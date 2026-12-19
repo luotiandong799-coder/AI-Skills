@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.23.0
+version: 1.24.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -164,20 +164,7 @@ modules: VI,KI
 
 - **与 `wb-debug-loop` r1286B-2 分工**：那条管**重启怎么排空与合并**；本条管**判断"值不值得/能不能"重启的证据门槛**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（健康证据分级）／工作流（先证在服务再决定动作）／可复用 Skill（启动故障排查四步：PID→service→serving owner→依赖）。触发词：serving owner、loaded service、PID 不算、leaves untouched、reinstallation not a remedy、wait for readiness、status --deep。
 
-## r1287B-2 · 运行时不是模型也不是 provider：四层各管一段，整 agent 级的旧键会被静默忽略（来源：OpenClaw《Agent runtimes》`docs.openclaw.ai/concepts/agent-runtimes` 281,104 字符，2026-12-13 r1287B 实拉；逐串命中 `the low-level loop or backend that executes the prepared turn` / `whole-agent runtime keys are legacy and ignored` / `claude-cli is not an embedded harness id and must not be passed to AgentHarness selection` / `openclaw doctor --fix removes old whole-agent runtime pins` / `A harness is the implementation that provides an agent runtime`；全库 `whole-agent runtime keys` 0）
-
-- **★四层拆开看，混层就会配错**：`Provider`＝怎么认证、发现模型、拼 model ref；`Model`＝这一轮选哪个模型；`Agent runtime`＝**真正跑这一轮的低层循环或后端**；`Channel`＝消息从哪进哪出。`A harness is the implementation that provides an agent runtime`。→ 判据：**"用哪个模型"与"用哪个壳跑"是两个旋钮**，排障先问是哪层坏了。
-
-- **★运行时配置只认 provider/model 项上的 `agentRuntime.id`**：`whole-agent runtime keys are legacy and ignored`——写在 agent 级的旧键**不报错，直接无效**。→ 判据：**配置生效面要按"键在哪一层"判**，静默忽略比报错更难查。
-
-- **★`--fix` 会做一次旧键迁移**：`doctor --fix removes old whole-agent runtime pins`，并把 legacy runtime model ref 改写成标准 `provider/model` + 模型作用域的运行时策略。→ 判据：**旧配置靠修复命令收口**，别手工猜原来的语义。
-
-- **★CLI 后端不是嵌入壳，不能混进壳选择**：`claude-cli is not an embedded harness id and must not be passed to AgentHarness selection`；它的正确写法是"选 anthropic 的模型 + 模型作用域 `agentRuntime.id: "claude-cli"`"，由本地 CLI 进程执行。→ 判据：**"模型 ref 保持标准形 + 运行时装在模型作用域"** 才是 CLI 后端的合法形态。
-
-- **★同名不同物要按面拆**：Codex 一个名字压着五种面（原生 app-server 运行时、OAuth 凭证、ACP 适配、聊天指令集、Platform API 路由），彼此独立；只有有效路由是"官方 HTTPS Responses 端点且没有任何自写请求覆盖"时才自动选中。→ 判据：**看到同名先问"这是哪一面"**，凭证配置与运行时配置不能互相替代。
-
-- **与 `wb-harness-audit` 既有"壳选择三档（显式/auto/作用域 `agentRuntime.id`）"分工**：那条管**选择优先级与资源声明**；本条管**四层分层、旧键静默失效、CLI 后端合法形态、同名五面**，重叠约 40%，独有增量 >55%。→ **提升层**：模型（运行时分层心智）/ 工作流（旧配置迁移走 --fix）/ 工具（配置键层级判定）。触发词：agent runtime、provider vs model vs runtime、whole-agent keys legacy、AgentHarness selection、claude-cli、doctor --fix pins、Codex surfaces。
-
+## r1287B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1289C-2 · 首启即配置：env 是唯一真源，字段在 UI 里锁死且每次重启重放（来源：docs.n8n.io `changelog/readme.md` §Instance bootstrapping（2.19，2026-04-28），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `applied on first boot, with no manual UI interaction required` / `Fields managed this way are locked in the UI and re-applied on every restart` / `before any user logs in`；全库 `re-applied on every restart` 0 / `locked in the UI` 0）
 
 - **★能被 env 配的东西要在"第一个用户登录前"就配好**：owner 账号、SSO（OIDC/SAML）、安全策略、日志外发目的地都在首启施加，无需人工点界面。→ 判据：**部署顺序决定了安全基线**——先让人登录再补策略，中间那段就是裸奔窗口；IaC 的正确姿势是把"策略"排在"开户"之前。
@@ -488,13 +475,16 @@ modules: VI,KI
 - **判据**：审计报告分两栏——"相对排序（可外推）"与"绝对充分性（逐案例校准）"；只用 Spearman 高就宣称样本量够，算越界外推。
 - **提升层**：工作流（评测外推边界）/ 可复用 Skill（排序-充分性双栏报告）。触发词：排序迁移、预算充分性、样本量、外推边界、DOE。
 
-## r1448C-1 · 组件价值随基准和数据量变化：只在单一基准上做消融会删错东西；耦合架构只影响成本，不影响成败（来源：arXiv 2612.29375《WAMology: What Matters in World Action Modeling》，2026-12-17 提交，200+ policies、300 万+ 闭环 trial、4 个基准（LIBERO 系列 / RoboDojo / RoboLab / MolmoSpaces），2026-12-19 r1448C 实拉；逐串判重 `2612.29375` 0 · `WAMology` 0 · `跨基准消融` 0）
-- **★同一组件在不同基准上是两个结论**：去掉视频损失在 LIBERO 上几乎无影响，但 DROID 训练下 RoboLab 成功率从 **38% 掉到 3%**。判据：消融表至少两个差异明显的基准，单基准删组件按"未验算"处理。
-- **★组件重要性随数据规模移动**：视频预训练在"强视觉扰动 + 低数据"时最关键，数据规模上来后相对重要性下降。判据：消融要两档数据量，只在一档下结论等于给规模外推。
-- **★架构选择常常只改成本**：视频与动作的耦合方式对成功率几乎无影响、但影响算力；真正带来提升的是观测历史与冻结的视觉-语言特征；编码器做重空间压缩会**掩盖**更大主干的收益。
-- **★判据三件套**：跨基准、两档规模、成本单列——报告里"架构更好"必须写明是效果还是成本。
-- **提升层**：工作流（消融协议）/ 可复用 Skill（消融表模板）。触发词：ablation across benchmarks、组件价值、规模依赖、架构耦合成本、观测历史。
-
+## r1448C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1449B-1 · 交接点才是静默错误源：跑记录带哈希、标签修订可重放、结果表由独立校验器从"标签＋预测"重算（来源：arXiv 2612.28355《MARSAD》；14 个植入故障 + 阿英法印英混合真实测试集 560 个故障，2026-12-19 r1449B 实拉；逐串判重 `2612.28355` 0 · `标签修订` 0 · `独立校验器` 1 处异轴）
 - **★四个工具四次交接，每次都是一次静默出错的机会**：选语料→标注→建模→写报告；典型错误是预测文件 join 到错的标签集、表格早于某次标签修正、文本中途被归一化过。可追溯靠**三件可执行物而非日志**——带哈希的 run 记录（输入/配置/产物）、标签修订历史且任一历史状态可重放、独立校验器只拿"标签＋预测"重算整张结果表；验证靠植错（14 个人工故障 + 560 个真实故障）。
 - **判据**：交付"跑出来的表"前三查——哈希、标签版本、能否用原始标签＋预测独立重算；缺一只能算草稿。**提升层**：工作流（交付前复核）/ 工具（校验器、版本化标签）。触发词：run record、标签修订、重放历史状态、独立重算、交接点静默错误。
+
+## r1452B-2 · harness 把多少分析"替模型做完"是设计变量：评测必须报三档遥测访问对照，并带一个非模型参考基线
+
+- **★性能不能只归给模型**：同一批故障诊断任务，模型表现取决于 harness 决定"数据怎么取、分析谁做、动作怎么执行"。把"分析工作"在模型与 harness 之间的分配当成**设计选择**来评测，而不是当成模型能力差异。
+- **★三档对照口径（可直接抄的消融设计）**：① 不给遥测；② 给一个**持久 Python 沙箱**读原始数据，分析由模型自己写代码完成；③ 给**只读分析工具**，直接返回统计方法的指标排序，但**不返回它的最终判定**——保留了"证据给到、结论留给人"的分界。
+- **★必须带一个非模型参考**：同一任务上跑一个统计式 RCA 方法（BARO）作为下限基准，否则分不清"harness 有效"与"模型碰巧猜对"。
+- **★评测要看到轨迹层**：除准确率外还分析工具调用、代码执行、模型决策的轨迹级行为（共 47 个故障注入案例 × 3 套微服务系统 × 17 个本地模型 + 13 个托管模型）；只看最终对错会漏掉"分析其实没做成、结论来自先验"这种情况。
+- **判据**：凡声称"模型/agent 在某诊断任务上达到 X%"，须同时报 harness 档位（无数据/原始沙箱/结构化只读工具）、非模型基线分数、以及是否做了轨迹级核查；缺任一项就只能写"某配置下的观测值"。
+- **提升层**：工作流（harness 消融设计）/ 可复用 Skill（三档遥测 + 非模型基线表）。触发词：harness matters、telemetry access、只读分析工具、结构化证据、BARO、非模型基线、轨迹级评测。

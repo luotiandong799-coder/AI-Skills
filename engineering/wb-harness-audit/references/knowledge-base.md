@@ -432,3 +432,26 @@
 - **与既有条分工**：`wb-harness-audit` 已有 harness readiness 与“解析基准≠隔离边界”；本条管**基线产物、旧账门禁豁免、增量范围、缺陷 id 稳定性**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（审→改→再审的闭环）／工具（baseline/--stale-only）／可复用 Skill（基线三字段：单元、内容 id、findings）。
 - **触发词**：baseline、--stale-only、incremental audit、旧账不阻塞合并、缺陷 id 稳定、--scope 不是增量审、13% 单元。
+
+
+## r1448C-1 · 组件价值随基准和数据量变化：只在单一基准上做消融会删错东西；耦合架构只影响成本，不影响成败（来源：arXiv 2612.29375《WAMology: What Matters in World Action Modeling》，2026-12-17 提交，200+ policies、300 万+ 闭环 trial、4 个基准（LIBERO 系列 / RoboDojo / RoboLab / MolmoSpaces），2026-12-19 r1448C 实拉；逐串判重 `2612.29375` 0 · `WAMology` 0 · `跨基准消融` 0）
+- **★同一组件在不同基准上是两个结论**：去掉视频损失在 LIBERO 上几乎无影响，但 DROID 训练下 RoboLab 成功率从 **38% 掉到 3%**。判据：消融表至少两个差异明显的基准，单基准删组件按"未验算"处理。
+- **★组件重要性随数据规模移动**：视频预训练在"强视觉扰动 + 低数据"时最关键，数据规模上来后相对重要性下降。判据：消融要两档数据量，只在一档下结论等于给规模外推。
+- **★架构选择常常只改成本**：视频与动作的耦合方式对成功率几乎无影响、但影响算力；真正带来提升的是观测历史与冻结的视觉-语言特征；编码器做重空间压缩会**掩盖**更大主干的收益。
+- **★判据三件套**：跨基准、两档规模、成本单列——报告里"架构更好"必须写明是效果还是成本。
+- **提升层**：工作流（消融协议）/ 可复用 Skill（消融表模板）。触发词：ablation across benchmarks、组件价值、规模依赖、架构耦合成本、观测历史。
+
+
+## r1287B-2 · 运行时不是模型也不是 provider：四层各管一段，整 agent 级的旧键会被静默忽略（来源：OpenClaw《Agent runtimes》`docs.openclaw.ai/concepts/agent-runtimes` 281,104 字符，2026-12-13 r1287B 实拉；逐串命中 `the low-level loop or backend that executes the prepared turn` / `whole-agent runtime keys are legacy and ignored` / `claude-cli is not an embedded harness id and must not be passed to AgentHarness selection` / `openclaw doctor --fix removes old whole-agent runtime pins` / `A harness is the implementation that provides an agent runtime`；全库 `whole-agent runtime keys` 0）
+
+- **★四层拆开看，混层就会配错**：`Provider`＝怎么认证、发现模型、拼 model ref；`Model`＝这一轮选哪个模型；`Agent runtime`＝**真正跑这一轮的低层循环或后端**；`Channel`＝消息从哪进哪出。`A harness is the implementation that provides an agent runtime`。→ 判据：**"用哪个模型"与"用哪个壳跑"是两个旋钮**，排障先问是哪层坏了。
+
+- **★运行时配置只认 provider/model 项上的 `agentRuntime.id`**：`whole-agent runtime keys are legacy and ignored`——写在 agent 级的旧键**不报错，直接无效**。→ 判据：**配置生效面要按"键在哪一层"判**，静默忽略比报错更难查。
+
+- **★`--fix` 会做一次旧键迁移**：`doctor --fix removes old whole-agent runtime pins`，并把 legacy runtime model ref 改写成标准 `provider/model` + 模型作用域的运行时策略。→ 判据：**旧配置靠修复命令收口**，别手工猜原来的语义。
+
+- **★CLI 后端不是嵌入壳，不能混进壳选择**：`claude-cli is not an embedded harness id and must not be passed to AgentHarness selection`；它的正确写法是"选 anthropic 的模型 + 模型作用域 `agentRuntime.id: "claude-cli"`"，由本地 CLI 进程执行。→ 判据：**"模型 ref 保持标准形 + 运行时装在模型作用域"** 才是 CLI 后端的合法形态。
+
+- **★同名不同物要按面拆**：Codex 一个名字压着五种面（原生 app-server 运行时、OAuth 凭证、ACP 适配、聊天指令集、Platform API 路由），彼此独立；只有有效路由是"官方 HTTPS Responses 端点且没有任何自写请求覆盖"时才自动选中。→ 判据：**看到同名先问"这是哪一面"**，凭证配置与运行时配置不能互相替代。
+
+- **与 `wb-harness-audit` 既有"壳选择三档（显式/auto/作用域 `agentRuntime.id`）"分工**：那条管**选择优先级与资源声明**；本条管**四层分层、旧键静默失效、CLI 后端合法形态、同名五面**，重叠约 40%，独有增量 >55%。→ **提升层**：模型（运行时分层心智）/ 工作流（旧配置迁移走 --fix）/ 工具（配置键层级判定）。触发词：agent runtime、provider vs model vs runtime、whole-agent keys legacy、AgentHarness selection、claude-cli、doctor --fix pins、Codex surfaces。
