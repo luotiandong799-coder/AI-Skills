@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.108.0
+version: 4.109.0
 module: CI
 modules: CI
 ---
@@ -223,18 +223,9 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 
 ## r1218B-1 · 全文已下沉至 references/knowledge-base.md
 ## r1225A-3 · 压缩轨迹不只留“结论”，还要留“可直接复制的命令”和“已排除的死路”（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` 2026-12-10 r1225A 本轮实拉；逐串命中 `Cache-friendly context engineering` / `Token-budgeted auto-compaction` / `summarizes long trajectories while retaining copy-ready commands and ruled-out dead ends` / `Inspect and reshape history anytime with /context, /compact, /fork, and /rewind` / `BYOK prompt-cache prefix reuse`）
-- **★压缩的保留对象有两类非叙事资产**：`copy-ready commands`（下一次能原样执行的命令/路径/参数）与 `ruled-out dead ends`（已经验证走不通的路）。→ 判据：**只留“我们决定了什么”不够**；下次重跑时，缺命令要重新拼，缺死路会再撞一遍。
-- **★死路要写成“为什么不通 + 证据”，否则会被当成没试过**：只写“方案 B 不行”，下一次仍可能再试；要带失败命令、错误码、被排除的版本/配置。→ 判据：**死路条目的验收标准是“读的人能据此不再尝试”**。
-- **★压缩要按 token 预算触发，并与 prompt 缓存前缀对齐**：原文用 token-budgeted auto-compaction 与 BYOK prompt-cache prefix reuse；压缩后仍要保持可复用的前缀，避免每次重写缓存。→ 判据：**压缩不是“写一段更短的摘要”**；要同时管预算、可执行资产与缓存前缀。
-- **★保留“可回看/可回滚”的操作面**：`/context`、`/compact`、`/fork`、`/rewind` 让压缩后的历史可检查、可分支、可回退。→ 判据：**压缩必须可逆到“哪一段被压了”**；不可检查的压缩等于把历史变成传闻。
-- **与既有压缩条目分工**：已有条目管状态块选择、工具输出外置、双 FTS5、当前轮投影；本条补**命令与死路两类可执行资产、死路证据、预算+缓存前缀、可回看操作面**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（压缩保留清单）/ 可复用 Skill（压缩资产模板）/ 工具（/context、/rewind）。触发词：copy-ready commands、ruled-out dead ends、token-budgeted auto-compaction、prompt-cache prefix reuse、/context、/rewind。
-
+（全文已下沉 references/knowledge-base.md 同名小节，r1470B-2 正文预算下沉）
 ## r1225C-1 · 数据源目录要按“提供方 / 信源层级 / 许可姿态 / 采集方式”四字段登记，并按新鲜度分组（来源：GitHub `koala73/worldmonitor`·`README.md` 2026-12-10 本轮实拉；逐串命中 `Curated feeds and freshness-tracked source groups are published in the full data sources catalog` / `with provider, feed-tier, license-posture, and collection-method details` / `provider, feed-tier, license-posture, and collection-method` / `Data Sources ... attributed upstream sources` / `3-tier cache`）
-- **★每条外部数据源至少记四件事**：`provider`（谁产的）、`feed-tier`（一手/权威二手/聚合/媒体）、`license-posture`（能否再分发、商用、缓存多久）、`collection-method`（API/RSS/抓取/人工录入）。→ 判据：**只记 URL 不记这四项，召回时无法判断“能不能引用、能存多久、下一次还抓不抓得到”**。
-- **★新鲜度是“按源分组”的属性，不是全局一个 TTL**：原文用 `freshness-tracked source groups` 把源按组跟踪；不同组更新频率不同，缓存与重抓节奏也应不同。→ 判据：**给所有源设同一个刷新间隔，要么浪费请求、要么拿到过期数据**；先分组，再给每组定 TTL。
-- **★引用时要连同“许可姿态”一起带走**：同一事实来自可再分发的官方源与来自禁止转载的媒体，交付时的可用范围不同。→ 判据：**“查到了”不等于“能写进交付物”**；许可字段缺省按“不可再分发”处理。
-- **与既有来源分级分工**：既有条目按权威性给一级/二级/专家/媒体；本条补**可运维的四字段登记与按组新鲜度**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（数据源登记与刷新）/ 可复用 Skill（数据源目录模板）/ 工具（三档缓存）。触发词：data sources catalog、provider、feed-tier、license-posture、collection-method、freshness-tracked source groups、3-tier cache、attributed upstream sources。
-
+（全文已下沉 references/knowledge-base.md 同名小节，r1470B-2 正文预算下沉）
 ## r1226C-3 · 长周期协调不要按工作流拆成一堆孤立会话：一条连续主会话 + 外置工作状态账本 + 可切换工作线（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` Bunny 小节，2026-12-11 r1226C 本轮实拉；逐串命中 `Rather than scattering context across isolated chat threads` / `one continuous main conversation` / `Persists spaces, active objectives, and task state in a dedicated SQLite store (bunny-store) while compacting older conversation segments in place` / `Organizes parallel workstreams into Spaces` / `verifies deliverables with read-only helper subagents (explore and verifier)` / `/space [query | clear]` / `/library` / `jump to the producing task session` / `/tasks` / `/new-bunny`）
 - **★不要“一个工作流一个聊天窗”**：原文明确 Bunny 不把上下文散落到孤立会话，而是维持**一条连续主会话**。→ 判据：**跨工作线的依赖、优先级、已否决方案只存在于主会话里**；每开一个新窗就丢一次，最后没人能回答“为什么这条线停了”。
 - **★工作状态要外置成账本，不靠对话历史记**：`spaces`、`active objectives`、`task state` 持久化在专用 SQLite（`bunny-store`），旧对话段原地压缩。→ 判据：**状态必须有独立于 transcript 的存放处**；只靠“翻聊天记录”恢复，压缩一次就断。
@@ -496,3 +487,10 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **判据**：压缩/交接时，把"做不到/不支持/无法访问"这类结论降级为**未证实假设**（写明证据缺失），不要当既定事实带进新上下文；否则下一轮直接复读放弃。
 - **边界**：收益递减，别无限续跑；先看"stop 响应占比"这个信号，占比高说明该换上下文而不是加轮次。
 - **提升层**：工作流（压缩时的事实分级）/ 工具（stop 信号监测）。触发词：早停、预算剩余、impossibility judgment、未证实标记、stop 密集压缩、能力覆盖率。
+
+## r1470B-2 · 可修订压缩态：按线索分桶与写回
+- **★压缩的失效不是"压得不够准"，是"没有跨轮共享与修订"**：C-DIC 指出朴素截断/摘要会掉保真度，而既有压缩器**缺少跨轮记忆共享与修订机制**，于是长对话里误差**复利**（compounding errors）。→ 判据：如果每轮都把历史重新摘要一遍、上一版摘要直接丢掉，那就是在累积漂移；压缩状态必须是**可修订的持久对象**，不是一次性产物。
+- **★把对话看成"交织的线索（interleaved contextual threads）"，每条线索各存一份可修订压缩态**：C-DIC 在单一紧凑对话记忆里为每个 thread 维护压缩状态，每轮只跑一个轻量 **retrieve → revise → write-back** 循环：取相关线索、修订过期状态、写回。→ 判据：长任务按"线索"分桶（人物/需求/约束/进度各一条），每轮只更新受影响的那桶；不要把所有内容混成一锅摘要。
+- **★过期记忆要显式"改写"，不是靠新摘要覆盖**：`revise` 这一步是独立动作——发现旧状态与当前事实冲突时，改的是那条状态的字段，而不是在末尾追加"更正"。→ 判据：状态桶里字段值唯一，冲突时改写字段并记时间；追加式更正会让模型读到两个版本。
+- **★效果口径**：在长对话基准上，C-DIC 在**数百轮**后仍保持**稳定推理延迟与困惑度**（对比基线随轮数劣化）。→ 判据：衡量压缩方案看"第 200 轮是否还稳"，不看"前 20 轮看着不错"。
+- **判重**：`2606.12411` 0 · `C-DIC` 0；与 `wb-context-compressor` 既有"低损折叠保留结论/来源"重叠约 45%，独有增量是**按线索分桶 + retrieve/revise/write-back 三动作 + 修订而非追加**。**提升层**：工作流（压缩循环）／工具（线程状态桶）。**触发词**：跨轮共享、可修订压缩态、compounding errors、线索分桶、write-back。
