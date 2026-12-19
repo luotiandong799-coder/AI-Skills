@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.20.0
+version: 1.21.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -461,13 +461,7 @@ modules: VI,KI
 - **★拒绝身份要统一到同一套码**：路径越界=`FS_SANDBOX_DENIED`，其他授权拒绝=`LiveshareForkDeniedError` + `FORK_*`；判据：同一原因出现两套码，调用方就没法做策略判断。
 - **提升层**：工具（能力面安装与拒绝）／工作流（失败升级路径）／可复用 Skill（"装不上就别跑"）。
 
-## r1338C-4 · 外部权威读失败要分三态：明确撤回 vs 明确拒绝 vs 读不清；读不清时保留既有判断但关死新入口（来源：同上，SHA `1cbc219591bc`；逐串命中 `Only a Relay answering that it has no such share — a 404 or a 410 — withdraws the share` / `A read that the Relay refuses — a 401 or a 403 — ends admission without withdrawing the share: no further viewer input is served, the calls and streams already open are released, and the owner's own turn keeps running` / `A read that times out, fails with another status, or answers unreadably leaves the held statement and everything it admits alone, while viewer ingress stays refused until a read succeeds again` / `Cancellation performs no per-viewer comparison, so a reader's stop of the shared Session also ends a turn the owner started`）
-
-- **★404/410=撤回**：结束它持有的授权，并停掉由该 viewer 起的轮（owner 自己的轮不动，按该轮的来源判）。
-- **★401/403=结束准入但不撤回**：不再服务新的 viewer 输入、释放已开的调用与流，但分享本身仍在、owner 自己的轮继续跑。判据：把 401 当撤回 ⇒ 一次登录过期就把分享删了；把 401 当"没事" ⇒ 继续给未认证的人服务。
-- **★超时/其他状态/读不懂=保持现状但不收新客**：既不改已有授权，也不撤回；viewer 入口保持拒绝直到下一次读成功。→ 这是"不确定就停在原地、但停止扩张"，与 A-1 的 `uncertain` 同构（那边管外发、这边管准入）。
-- **★明确写出的边界**：取消不做逐 viewer 比较，reader 停共享会话会连 owner 起的轮一起停；"缺失的权威快照拒绝准入"也不等于"立即的分布式停语义"。
-- **提升层**：工具（外部权威的失败分类）／工作流（in-flight 与新入分开处置）／可复用 Skill（"不确定就停扩张"）。
+## r1338C-4 · （全文已下沉 references/knowledge-base.md 同名小节，r1447B 正文预算下沉）
 
 ## r1346A-4 · 旁路调用要独立记账：observer-only 事件 + 绝不冒充主循环事件（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `Every physical attempt funnels through _relay_sync_completion / _relay_async_completion / _relay_sync_stream, where agent/auxiliary_hooks.py emits pre_auxiliary_call / post_auxiliary_call (observer-only, fail-open, aux_task set)` / `the main-loop pre/post_api_request events must NOT fire for aux calls (#79733)`；全库 `pre_auxiliary_call` 0 / `aux_task` 0）
 
@@ -495,3 +489,10 @@ modules: VI,KI
 
 ## r1358A-2 · 元数据审计账本的六条边界：默认开、不回补、不覆盖插件直发（来源：docs.openclaw.ai/gateway/config-observability，2026-12-15 r1358A 实拉；全文见 references/knowledge-base.md 同编号节）
 - **★账本只存元数据**：身份/时间/工具名/归一化结果，绝不存 prompt、消息体、工具参数、结果、原始错误文本；30 天过期、10 万行封顶，是 best-effort 账本不是无损合规归档。
+
+## r1447B-3 · 排名能迁移、预算不能：方法排序可跨案例用，"这点样本够不够"必须逐案例量（来源：arXiv 2612.28262《Benchmarking design-of-experiments guidance in physics-grounded engineering simulations》，2026-12-17 提交，20 组采样-代理组合 × 34 个确定性低阶仿真器 × 6 个工程域，2026-12-19 r1447B 实拉；逐串判重 `2612.28262` 0 · `预算充分性` 0）
+- **★排序稳、绝对量不稳**：每维 10 个样本时，方法排序与分析-物理对照面板一致（Spearman **0.914**）；但只有 7 个响应特征组里的 3 组有"至少一半方法达到预设精度"。排名可外推，充分性不可外推。
+- **★10d 只是起点不是结论**：预算评估应从 10d 起，再按各案例实测精度加样本，而不是拿"排名对得上"证明"样本够了"。
+- **★偏差结论对案例构成敏感**：失败概率估计整体偏正，但这一模式随案例组合变化，不能当成普遍偏差对外说。
+- **判据**：审计报告分两栏——"相对排序（可外推）"与"绝对充分性（逐案例校准）"；只用 Spearman 高就宣称样本量够，算越界外推。
+- **提升层**：工作流（评测外推边界）/ 可复用 Skill（排序-充分性双栏报告）。触发词：排序迁移、预算充分性、样本量、外推边界、DOE。
