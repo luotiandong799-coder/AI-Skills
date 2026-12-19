@@ -43,11 +43,17 @@ try {
 }
 
 # --- Execution policy ------------------------------------------------------
-$eff = Get-ExecutionPolicy
-if ($eff -eq 'Restricted' -or $eff -eq 'AllSigned') {
-    Add-Row 'ExecutionPolicy' 'GAP' ("effective={0}; run: Set-ExecutionPolicy RemoteSigned -Scope CurrentUser" -f $eff)
+# Read configured scopes only (ignore the per-process override set by -ExecutionPolicy Bypass).
+$scopes = @{}
+Get-ExecutionPolicy -List | ForEach-Object { $scopes[[string]$_.Scope] = [string]$_.ExecutionPolicy }
+$configured = 'Restricted'
+foreach ($sc in @('MachinePolicy', 'UserPolicy', 'CurrentUser', 'LocalMachine')) {
+    if ($scopes.ContainsKey($sc) -and $scopes[$sc] -ne 'Undefined') { $configured = $scopes[$sc]; break }
+}
+if ($configured -eq 'Restricted' -or $configured -eq 'AllSigned') {
+    Add-Row 'ExecutionPolicy' 'GAP' ("configured={0}; run: Set-ExecutionPolicy RemoteSigned -Scope CurrentUser" -f $configured)
 } else {
-    Add-Row 'ExecutionPolicy' 'OK' ("effective=" + $eff)
+    Add-Row 'ExecutionPolicy' 'OK' ("configured=" + $configured)
 }
 
 # --- System registry switches ---------------------------------------------
@@ -89,11 +95,10 @@ $wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue | Select-Object -First 
 if (-not $wsl) {
     Add-Row 'WSL' 'GAP' 'wsl.exe not found; elevated: wsl --install (WSL2 needed for Claude Code sandboxing)'
 } else {
-    $ws = (& wsl.exe --status 2>$null | Out-String)
+    & wsl.exe --status *> $null
     $code = $LASTEXITCODE
     if ($code -eq 0) {
-        $first = ($ws -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 1)
-        Add-Row 'WSL' 'OK' ("wsl --status ok: " + $first.Trim())
+        Add-Row 'WSL' 'OK' 'wsl --status exit 0 (do not print wsl text: UTF-16 output garbles in console)'
     } else {
         Add-Row 'WSL' 'WARN' 'wsl.exe present but wsl --status failed; install a distro: wsl --install -d Ubuntu'
     }

@@ -54,7 +54,7 @@ modules: OI,SI
 
 ## 四、查缺补漏（我们核查后补的，上游没做）
 
-> 先跑本技能自带的只读脚本 `powershell -ExecutionPolicy Bypass -File scripts/gapcheck.ps1`（`-Json` 可机读），把下面这些项一次查清。脚本只看不改。
+> 先跑本技能自带的只读脚本 `powershell -ExecutionPolicy Bypass -File scripts/gapcheck.ps1`（`-Json` 可机读），把下面这些项一次查清。脚本只看不改；执行策略读的是已配置的 User/Machine scope，不会被 `-ExecutionPolicy Bypass` 掩盖。
 
 **P0（不补，新机「跑满」是假象）**
 
