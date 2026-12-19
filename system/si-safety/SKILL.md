@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: "全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具同守安全规则时使用。是 13 模块中 SI 的载体。"
-version: 1.63.1
+version: 1.64.0
 module: SI
 modules: SI
 ---
@@ -90,18 +90,9 @@ modules: SI
 - **（r946C-5）第三方 skill / plugin 是"你选择信任的代码"，平台扫描不是安全边界**：ClawHub 页面会在安装前展示扫描状态，但 "**scans are not a complete security boundary**"；OpenClaw **在插件/技能安装或更新时并不内建本地危险代码阻断**，要靠 operator-owned `security.installPolicy` 做 allow / warn / block；更安全的模式=可信作者 + 固定版本 + 启用前读一遍 + 窄 allowlist + 沙箱跑 + 不给宽泛的文件/exec/浏览器/密钥权限。→ 判据：**"平台扫过"只能降一点风险，不能替代自己的安装策略**；装了第三方技能就等于给它那份权限。**提升层**：工作流（供应链）。
 
 ## 下沉批次（r1052B 三节：自动发现配置只给无害子集 / 凭据不进模型上下文 / 防护自报 best-effort，共 3 节，KB-only；全文见 references/knowledge-base.md）
-## r1054B · 外部内容边界要带"不可预测 nonce"，而且只能算纵深防御（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1054B 本轮 `.md` 实拉；逐串命中 `Content boundary markers (--content-boundaries)` / `the per-process CSPRNG nonce makes this impractical to predict` / `Content boundaries are defense-in-depth` / `A sufficiently capable adversarial page could attempt to mimic the boundary format`）
+## r1054B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **★边界标记必须是"随机不可猜"的，不能是固定字符串**：页面内容用 `--content-boundaries` 包裹时，标记内含**进程级 CSPRNG nonce**——恶意页可以照着格式伪造 `<page_content>`，但猜不到 nonce。→ 判据：**凡是"用标记区分可信/不可信"的方案，先问标记可不可预测**；固定标签（`<document>`、`===END===`）只能防误读，防不了伪造。
-- **★边界只是纵深防御的一层，要照实标注**：原文明确它是 defense-in-depth，依赖编排层尊重结构标记；能力足够强的对手仍可尝试模仿格式（nonce 让其不现实）。→ 判据：**不要把"打了边界"当作"内容已隔离"**；真正的隔离是"读不可信内容的模型没有工具权限"，边界标记只降低误判概率。
-- **提升层**：模型（输入侧注入防御）/ 工具（内容边界实现）。触发词：content boundaries、CSPRNG nonce、per-process、mimic the boundary format、defense-in-depth、untrusted page content。
-
-## r1054B · 凭据的"传输姿势"与"落盘权限"同样是安全边界：stdin 进、元数据出、600/700 存（来源：同上 `agent-browser.dev/security`；逐串命中 `Recommended: pipe password via stdin to avoid shell history / process listing exposure` / `List saved profiles (names and URLs only, no secrets)` / `always encrypted with AES-256-GCM` / `File permissions are enforced on both Unix (chmod 600/700) and Windows (icacls restricted to the current user)` / `Back up this file or set the environment variable explicitly for portability`）
-
-- **★密码走 stdin，不走命令行参数**：`--password-stdin` 的存在理由就是**避免 shell 历史与进程列表（ps）暴露**；直接 `--password pass` 会打警告。→ 判据：**"命令能跑通"不等于"没有泄漏面"**——argv 对同机所有用户可见、还会进 history；凡是机密都从管道/文件描述符进，别进参数。
-- **★读接口只回"非机密元数据"**：`auth list` 只给名字与 URL，`auth show` 只给元数据；要机密只能"用"，不能"取"。→ 判据：**列表/诊断接口的输出要按"会不会进日志"设计**，默认不回显机密字段。
-- **★静态加密 + 文件权限双保险，且密钥要可迁移**：profile 恒定 AES-256-GCM 加密，密钥在 `~/.agent-browser/.encryption-key`（未设 `AGENT_BROWSER_ENCRYPTION_KEY` 时自动生成）；Unix `chmod 600/700`、Windows `icacls` 限当前用户。→ 判据：**加密不替代权限**（同用户进程仍可读密钥）；换机/重建容器要显式备份密钥文件或设环境变量，否则密文全部作废——这是"备份策略"而不是可选优化。
-- **提升层**：工具（凭据传输与存储）/ 工作流（密钥生命周期）。触发词：password-stdin、shell history、process listing、auth list names and URLs only、AES-256-GCM、chmod 600、icacls、encryption-key backup。
+## r1054B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1054C · 外部扩展的错误按"出口"分级脱敏：对外一条 ≤240 字符的干净消息，对内保留原文（来源：agent-browser.dev/plugins.md 14,198B / `6008e10ffd46`；逐串命中 `reads one JSON request from stdin and writes one JSON response to stdout` / `omits plugin response error text and unsupported protocol values from diagnostics` / `at most 240 characters with no control, bidi, or line-separator characters` / `Raw \`error\` text and plugin stderr stay redacted` / `does not sandbox them`）
 
@@ -495,3 +486,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★散文式授权声明基本无效**：毛预防 22.1%（15/68），但声明本身诱发 8 次违规，净收益 7/192（p=0.21）。授权写在提示词里 = 靠模型自觉。
 - **★确定性工具边界门是唯一拦得住的一层**：349/349 配对违规全拦、1,981 次门控运行 UEC=0；代价是"安全地不完成"（54/72 场景放弃完成）；只做工具过滤会漏（完成度 32/120 vs 105/120）。
 - **判据**：凡"有余额就能用"的东西（券、额度、证书、他人账户权益），在**工具调用边界**校验授权类别；台账与日志要把"可用"与"已授权"分两列。**提升层**：工具（边界门）／工作流（授权分类与台账）。触发词：UEC、entitlement、非现金权益、边界门、可用≠授权。
+
+## r1466A-1 · 可信看谁能写数据：读前编译安全要求、只让可信部分细化（来源：arXiv 2612.17952《TOAST》，2026-12-11 提交，2026-12-20 r1466A 实拉；双键判重 `2612.17952` 0 · `trust propagation` 0 · `TOAST` 0）
+
+- **★判断"可信"看谁能写这份数据，不看它说了什么**：工具输出里不同字段的可信度由**工具本身的 spec/来源权限**决定（用户写的、系统写的、外部网页写的各不同），不是由文本内容像不像指令决定。攻击者能写工具响应，写不了用户消息——这是整个信任模型的锚点。
+- **★要求先编译、数据后读取**：在读到任何工具输出之前，把用户请求编译成一份**DSL 安全要求**（这次运行允许哪些前置条件、哪些动作、哪些参数域）；之后只允许"可信部分"去细化这份要求。计划式/策略式防御的毛病正是"先把计划或规则钉死"，于是数据依赖型任务（值要读了才知道）被一起挡掉。
+- **★运行期三道**：① 要求编译（读数据前）；② 信任传播（按工具 spec 推断输出各部分的信任级别，只让可信部分改要求）；③ 安全 harness 在**每个改状态调用前**对照当前要求校验，违规就回反馈让 agent 改，而不是静默放行或整单终止。判定环节**没有任何模型读不可信内容**。
+- **★判据**：给工具输出分级时按"写入方"分层（用户/系统/第三方站点），不要让模型读一遍再"感觉是否安全"；数据依赖的参数不要提前锁死，锁"前置条件"和"允许的写入面"。
+- **判重**：与既有"工具输出视为数据非指令"重叠约 40%（都属于间接注入防御），增量是 **信任随写入方 + 读数据前编译要求 + 只让可信部分细化要求 + 调用前 harness 校验回环**。**提升层**：工作流（防御顺序）／可复用 Skill（要求 DSL 骨架）。**触发词**：trust follows writer、requirement compilation、trust propagation、state-changing call 校验、间接注入。

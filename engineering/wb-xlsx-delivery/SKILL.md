@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.19.0
+version: 1.20.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -470,3 +470,10 @@ sources:
 
 ## r1377C-3 · `border` 是“一组八方位边框 + 两个对角线旗标 + `outline` 只管区域外框”，父位含差分格式（正文见 `references/knowledge-base.md` §r1377C-3；来源：Microsoft Learn《Border 类》spreadsheet.border 147,051B（引 ISO/IEC 29500-1 §18.8.6–18.8.44），2026-12-16 r1377C 实拉复核；逐串命中 `Expresses a single set of cell border formats (left, right, top, bottom, diagonal)` / `When missing, 'automatic' is implied` / `Parent Elements borders (§18.8.5); dxf (§18.8.14); ndxf (§18.11.1.4); odxf (§18.11.1.6)` / `start (Leading Edge Border)` / `end (Trailing Edge Border)` / `horizontal (Horizontal Inner Borders)` / `diagonalDown` / `starting at the top left corner of the cell and moving down to the bottom right corner` / `diagonalUp` / `applied only to outside borders of a cell range` / `CT_Border`；全库 `border` 0 / `borders` 0 / `diagonal` 0）
 
+## r1466A-3 · 大表先给公式感知的区域骨架，细节按需展开（来源：arXiv 2611.03705《Compact Formula-Aware Spreadsheet Abstraction》，2026-10-30 提交，2026-12-20 r1466A 实拉；双键判重 `2611.03705` 0 · `R1C1` 仅命名约束命中 · `同构区域` 0）
+
+- **★表格喂给模型前先做"公式感知的紧凑抽象"**：把大片同构区域压成 **位置 + 类型 + R1C1 公式模式 + 少量边界值**，而不是逐格文本。同构区域先由算法检测出来（连续同型行列块），再序列化。
+- **★顺序很关键**：**抽象先行**（先给区域骨架），需要细节时才提交具体单元格内容——很多查询只靠抽象就能答，答不了时再取细节，token 自然省下来。
+- **★收益口径**：50 个表格查询用例上，抽象层单独即可回答部分查询；需要细节时也显著降低提交量，同时提高处理可靠性与准确率（论文口径为"减少 token 消耗 + 提升可靠性"，未给统一百分比）。
+- **★判据**：读大表先问"这张表有几种同构区"——按区域建骨架（范围地址、列类型、公式模式、首尾样本值），把"逐格罗列"降级为按需展开；给模型看 R1C1 相对公式（`=RC[-1]*1.13`）比看绝对地址更能表达"整列同规则"。
+- **判重**：仓库内 R1C1 仅出现在"像单元格地址的名称是硬错误"这一命名约束里，与"读表抽象"不同轴；与"表格分块"类条目重叠约 35%，增量 ≥40% 故保留。**提升层**：工作流（读表顺序）／可复用 Skill（区域骨架描述格式）。**触发词**：R1C1 模式、同构区域、边界值、抽象先行、按需展开、省 token 读表。
