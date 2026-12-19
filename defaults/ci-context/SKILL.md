@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩·KV分层·FlashAttention(tiling增量softmax·重计算换HBM)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6·扫描·有损压缩·SSD对偶)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝头数·带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle(U形)。多agent结果合并(两两排序·GenFuser·自一致性·G-Eval·RRF·refine/compact/tree_summarize/map-reduce)。
-version: 2.27.0
+version: 2.28.0
 module: CI
 modules: CI
 ---
@@ -123,3 +123,9 @@ modules: CI
 - **独点2 · 多尺度 γ + 逐头 GroupNorm 是工程可用关键**：h=d_model/d 个头各配固定 γ（γ=1−2^(−5−arange(0,h))），不同 γ = 不同记忆时间窗；加 swish 门补非线性（retention 本体线性）；★每头单独 GroupNorm（SubLN）因多尺度致方差不同，统一归一化破坏精度，借其尺度不变性抬数值精度。判据：只说"衰减替 softmax"不提多尺度与逐头归一化 = 数值不稳残缺方案。
 - **独点3 · 架构位而非免训练技巧，与 KV 优化族正交**：须从头按该架构训练（160M–13B scaling、3B 万亿 token 训至 StableLM 相当），非现成 decoder-only 的推理插拔；与 prompt 缓存/KIVI 量化/H2O-SnapKV 驱逐/MQA-GQA/MLA/投机解码/PD 分离正交（后者都作用在 softmax attention+KV cache 链路上，RetNet 取消该链路）。与 YOCO 的 gated retention 同名同族但位不同（YOCO 仍 decoder-decoder 复用 KV，RetNet 全替换、推理无 KV cache），不可混一条。判重：RetNet/retention/多尺度保留全库 0 专节，四态=增。
 - 来源：arXiv:2307.08621 原论文 PDF（三范式公式/γ/分块 ζ·ξ/8.4×/70%）· 微软研究院官方 microsoft.com/en-us/research/articles/retnet（不可能三角/多尺度/GroupNorm）· 澎湃新闻+领研网+网易+CSDN 论文精读（循环 Sn=γS_{n−1}+Kn†Vn/并行 (QK⊤⊙D)V/块内块间）。均 2026-12-18 检索。
+
+## r1446A-1 · 长文档重排分两层：文档内先"列表式"选证据块，文档间再拿证据互比；请求数降 97.4%（来源：arXiv 2612.29110《J2List: Two-Level Listwise Scoring with JEV for Long-Document Reranking》，2026-12-17 提交，TREC DL19/DL23，2026-12-19 r1446A 实拉；逐串判重 `listwise` 8 处均旧文泛称、`document reranking` 0 · `2612.29110` 0）
+- **★别逐块独立打分**：内层把同一文档的块**联合**列表式打分，按期望相关（ER）挑出原始证据块；外层仍用同一决策模型比较文档，但**比较依据是各自选出的证据，内层分数不外传**——块级噪声不会污染文档级判断。
+- **数**：DL19/DL23 nDCG@10 = 0.759 / 0.481；相比逐块独立打分，请求数 **−97.4%**、输入 token **−57.3%**，效果不降反升。消融显示**外层列表式比较**贡献大于内层选择；证据选择用期望相关（ER）优于"取最可能档位（MLG）"。
+- **判据**：现有 RAG 若"每个块打一个分再加总"，改成"文档内联合选证据 → 文档间比证据"；只有单文档、块数很少时才保留逐块打分。
+- **提升层**：工具（重排器结构）/ 工作流（RAG 检索链）。触发词：two-level rerank、listwise、evidence selection、ER、MLG。

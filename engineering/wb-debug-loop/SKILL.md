@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.461.0
+version: 1.462.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -473,15 +473,7 @@ modules: RI,TI
 - **判重**：本节 r1396B-1 讲兜底值把失败**隐去**（错误没了）；本条讲错误**分级可见**（对内留全、对外收窄）＋存在性不泄露，重叠约 40%、独有增量 60%。
 - **提升层**：工作流（对外错误面）／可复用 Skill（错误对外口径三档：自用全量、协作通用、公开固定）。
 
-## r1400A-3 · 录制式调试：默认每跑即录、任意停点双向步进、按值判定“哪段不会再执行”（来源：GitHub `Zaneris/passenger`·`README.md`，SHA `b4727aa72a1a4ed75fb0c106b9841a7e946f9861`，2026-12-17 r1400A 经 GitHub MCP 实拉；逐串命中 `Every program you debug records as it runs, with nothing to turn on` / `Step Back and Step Forward walk the calls your code made, with their arguments, return values and exceptions` / `async methods followed across threads` / `about 0.27 µs a recorded call` / `a snapshot point captures a running program's stack and values at a line without stopping it` / `the editor grays the code ahead that the values say won't run` / `with the values its locals will take`）
-
-- **★录制是默认态，不是开关**：一旦在调试器下运行就全程记录每次调用（参数、返回值、异常，async 跨线程照样跟），所以“事后想回看”不需要事先埋点。
-- **★回退是双向的**：任意停点都能 Step Back 看“怎么走到这里”，也能 Step Forward 回去——不是重跑一遍，是读已记录的轨迹。
-- **★能用值证明的“不会执行”要直接标出来**：按当前局部值把后续不可能走到的代码灰显，并列出各变量将取的值——把“猜分支”换成“算分支”。
-- **★不打断的采样点**：`snapshot point` 在某行抓栈与值但不暂停程序，适合高频路径上看现场。
-- **★开销要可核**：录制约 0.27 µs/调用，所以可以默认开；只有敏感到这一档才关。
-- **判据**：靠“再加一行日志再跑一次”定位 ⇒ 缺的是录制不是日志；复盘时说不清“当时参数是什么” ⇒ 现场没被记下来。**提升层**：工具（录制式调试）／工作流（排障从“埋点”转向“回看”）。触发词：step back、snapshot point、recorded calls、按值灰显、不可达代码。
-- **判重**：`wb-artifact-verification` 的“失败瞬间快照/重放判据”管失败现场与重放，本条管**运行期全程记录 + 双向步进 + 按值判定不可达**，重叠 <40%。
+## r1400A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1446A 正文预算下沉）
 
 ## r1400A-4 · （全文已下沉 references/knowledge-base.md 同名小节，r1444A 正文预算下沉）
 ## r1433A-1·2 · 结算层失败不吞答案、读失败不证写失败（来源：docs.openclaw.ai `codex-harness-reference/timeouts.md` 一手 10,650B；全文见 references/knowledge-base.md 同名节）
@@ -498,3 +490,9 @@ modules: RI,TI
 - **★把"等了多久"换成"卡在哪一段"**：每次调用在入口分配一个唯一 ID，沿链路透传；每个阶段打一条"进入/完成"进度记录。超时时直接看最后一条进度，落点是阶段而不是总时长。
 - **★首现即诊，不重启复现**：9 个故障全部在第一次发生时就分类完成，无需重跑；凭"再跑一遍看还超不超"定位，等于把一次可诊断的失败换成多次不可诊断的等待。
 - **判据**：超时报告必须带三项——UID、最后完成的阶段、下一阶段第一条日志；缺一项只算"知道它超时了"。- **提升层**：工作流（排障）/ 工具（进度监视器、请求 ID）
+
+## r1446A-3 · 首帖诊断力：先给一张"根因机制码表"，只在高置信时下结论，并按故障族分开看召回（来源：arXiv 2612.27861《How Far Does the First Post Go? LLM and Human Diagnosis of Performance Problems Reported by FPGA HLS Developers》，2026-12-17 提交，485 个真实问题中取 120 个已有定论的首帖，2026-12-19 r1446A 实拉；逐串判重 `根因码表` 0 · `codebook` 9 处均属安全策略旧文，非同轴 · `2612.27861` 0）
+- **★只看首帖也能定根因，但前提是有码表**：Claude Opus 5.5 在 120 个首帖上命中已定论根因 **70.8%**，文本分类器基线 **33.3%**；两名人评判对 30 / 32 条，但在 52 帖里分别有 6 / 11 帖**拒答**——人不是更差，是更早承认信息不够。
+- **★置信档要当输出的一部分**：43 条高置信答案对了 40 条；低置信不该硬给结论，只列候选 + 说明缺哪条证据。
+- **★总命中率会掩盖族间差异**：三个大设计族 **81.2%**，工具族只有 **52.2%**——根因要归因到"工具本身"时最难。判据：诊断报告写清"用了哪张码表 / 选了哪一条 / 置信档"，并按故障族分别报召回。
+- **提升层**：工作流（排障流程）/ 可复用 Skill（根因码表模板）。触发词：first-post diagnosis、codebook、拒答、故障族召回。

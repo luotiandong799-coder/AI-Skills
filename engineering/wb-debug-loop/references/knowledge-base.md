@@ -5456,3 +5456,16 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★三处 agent 外的故障源按顺序排查**：① 上游节点传了残缺数据（下游 Agent 拿到的是不完整输入，不是它判断错）；② 分支路由走错（该走的没走、不该走的走了）；③ 校验器放行了本该拒的输出（门太宽）。→ 判据：**同一个坏结果，先证明这三处干净，再谈改提示词**；否则改的是接收端，坏的是发射端。
 - **★“校验器放行”是一类独立 bug，不是 agent 的幻觉**：原文点名 `a validator may accept an output it should reject`。→ 判据：**发现坏输出绕过了校验，修校验规则（或收紧断言），不是加一句“请不要输出错的内容”**；靠提示词堵门，门等于没装。
 - **与 `r1214B-3` 的分工**：那条管 agent 内部五组件（knowledge/instructions/skill/tools/permissions）的归属判定；本条管**agent 之外的上下游与校验门**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（分步证据定位）/ 可复用 Skill（三处外因排查单）。触发词：root cause may sit outside the agent、upstream node、incomplete data、branch route incorrectly、validator accept output、workflow-level trace、path inputs outputs timing failure state。
+
+
+## §r1400A-3（下沉自 SKILL.md，2026-12-19 r1446A，原因：正文达 500 行预算）
+
+## r1400A-3 · 录制式调试：默认每跑即录、任意停点双向步进、按值判定“哪段不会再执行”（来源：GitHub `Zaneris/passenger`·`README.md`，SHA `b4727aa72a1a4ed75fb0c106b9841a7e946f9861`，2026-12-17 r1400A 经 GitHub MCP 实拉；逐串命中 `Every program you debug records as it runs, with nothing to turn on` / `Step Back and Step Forward walk the calls your code made, with their arguments, return values and exceptions` / `async methods followed across threads` / `about 0.27 µs a recorded call` / `a snapshot point captures a running program's stack and values at a line without stopping it` / `the editor grays the code ahead that the values say won't run` / `with the values its locals will take`）
+
+- **★录制是默认态，不是开关**：一旦在调试器下运行就全程记录每次调用（参数、返回值、异常，async 跨线程照样跟），所以“事后想回看”不需要事先埋点。
+- **★回退是双向的**：任意停点都能 Step Back 看“怎么走到这里”，也能 Step Forward 回去——不是重跑一遍，是读已记录的轨迹。
+- **★能用值证明的“不会执行”要直接标出来**：按当前局部值把后续不可能走到的代码灰显，并列出各变量将取的值——把“猜分支”换成“算分支”。
+- **★不打断的采样点**：`snapshot point` 在某行抓栈与值但不暂停程序，适合高频路径上看现场。
+- **★开销要可核**：录制约 0.27 µs/调用，所以可以默认开；只有敏感到这一档才关。
+- **判据**：靠“再加一行日志再跑一次”定位 ⇒ 缺的是录制不是日志；复盘时说不清“当时参数是什么” ⇒ 现场没被记下来。**提升层**：工具（录制式调试）／工作流（排障从“埋点”转向“回看”）。触发词：step back、snapshot point、recorded calls、按值灰显、不可达代码。
+- **判重**：`wb-artifact-verification` 的“失败瞬间快照/重放判据”管失败现场与重放，本条管**运行期全程记录 + 双向步进 + 按值判定不可达**，重叠 <40%。
