@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.469.0
+version: 1.470.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -28,24 +28,9 @@ modules: RI,TI
 
 ## r1214B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1460B-1 正文预算下沉）
 
-## r1222B-2 · 容错不是重试：先分四层故障，再选重试/熔断/检查点/隔离（来源：n8n《How Fault Tolerance Supports Reliable AI Workflows》`https://blog.n8n.io/fault-tolerance/`，2026-11-27，2026-12-10 r1222B 实拉；逐串命中 `what if the component reports success` / `Retrying may produce another plausible mistake` / `Valid JSON doesn't prove that a customer ID exists` / `checkpoints can preserve earlier mistakes` / `fallback models meet the same acceptance criteria` / `Monitor incorrect outcomes alongside execution errors`）
+## r1222B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **★先分清“有备用”与“真容错”**：冗余只是有备件；容错要能检测故障、把工作改道、并让替代件拿到所需状态。高可用允许短暂中断，容错要求穿过故障继续正确运行。两者都要先消除共享单点（两台服务器共用同一数据库，数据库挂了都救不了）。→ 判据：**没有检测+改道+状态转移的“双机”只是摆设**。
-- **★按操作选恢复模式，不默认重试**：瞬时故障用有界重试 + 指数退避 + jitter，次数与总等待都封顶；写操作配幂等键，防重试重复已成功动作。持续故障用熔断：连续失败后暂停调用，等待后只放少量探测，熔断打开时必须有显式响应（排队/降级/转人工），不能静默卡住。→ 判据：**重试管瞬时、熔断管持续、检查点管已完成的进度**；三种模式混用会把故障放大。
-- **★检查点要能活过它所防的故障，并记录“下一步安全动作”**：只存“处理到哪”不够，要能识别已完成工作和下一安全步骤；检查点本身要持久化到故障域之外。→ 判据：**检查点跟着进程一起死，等于没有**；恢复后先验证保存状态，再继续。
-- **★隔离舱按故障风险切资源，不按团队切**：独立 worker pool / 并发上限可防慢 API 拖垮无关流程；但独立队列若仍共享同一内存或数据库连接，保护有限。→ 判据：**隔离边界要覆盖真正会一起耗尽的那一层**。
-- **★AI agent 的故障分四层，错误不都报在错误里**：LLM（编事实、误读指令、选错工具；重试可能再给一个“看起来合理”的错答案）；工具/API（超时前已部分成功）；状态（过期记录/上下文腐烂；检查点可能把早期错误一起保存）；安全（检索内容里的恶意指令；权限与审批必须独立于基础设施健康）。→ 判据：**HTTP 200 只证明调用完成，不证明业务动作正确**；静默错误要和执行错误一起监控。
-- **★设计容错工作流先定“允许做什么、怎么验成功”**：执行有界（步骤序列/显式停止条件/工具调用、时长、花费上限）；工具契约精确（名称、目的、必填输入、期望输出、敏感参数不由模型控制、最小权限）；结果先验业务规则（合法 JSON 不等于客户 ID 存在、退款金额合规）；在恢复边界保存已验证状态、动作 ID、确认结果，不确定的结果先对账再重放；测试超时/畸形响应/部分成功，fallback 模型必须过同一验收标准，并定义人工升级点。→ 判据：**没验过恢复路径的容错只是纸面设计**。
-- **与既有重试/熔断/持久执行条目的分工**：既有条目散落讲 retry/backoff、熔断三态、checkpoint；本条把它们收成**按故障层选模式 + 静默成功验证 + fallback 同验收**的一页判据，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（容错架构选择）/ 可复用 Skill（故障分层与恢复检查单）。触发词：fault tolerance vs redundancy、bounded retry、jitter、circuit breaker open response、checkpoint next safe step、bulkhead、silent success、partial success、valid JSON not business validity、fallback same acceptance criteria。
-
-## r1229C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445A 正文预算下沉）
-## r1230B-2 · 两种“假成功”：空返回让工具失败在 trace 里消失，传输层 200 不代表执行成功（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，`https://blog.n8n.io/production-ai-playbook-audit-trace-for-ai-agents/` 3,886 词，2026-12-11 r1230B 独立重拉；逐串命中 `an empty string gives the agent nothing to report` / `can still report success` / `empty HTTP 200` / `Check the execution status`）
-
-- **★空返回是“静默失败”的源头**：查不到订单的工具返回空字符串时，**执行记录与 span 仍可报成功**；agent 拿不到可陈述的事实，只能猜或沉默。原文要求让工具返回明确文本 **`"No order found"`**。判据：**空结果 / 未命中 / 无权限都要有可读文本**，不能让“没东西”长得像“成功了”。
-- **★调用方看到的状态码不是执行结果**：失败发生在最后响应节点之前时，客户端可能收到**空 HTTP 200**，也可能收到 500，取决于版本与用的是 Test URL 还是生产 URL。原文：**`Check the execution status in n8n instead of trusting the curl response.`**
-- **★排查顺序固定为三段**：① 看执行状态（成功/失败/等待）；② 看那一步的日志与返回载荷（是否空、是否缺字段）；③ 再看 trace 的时序与失败点。**先看状态码会把人带到错误的层**。
-- **与既有条分工**：r1213B-1 管“证据面分工与 item count 会骗人”，r967B-1 管“异步 API 的 200 只是准入占位”；本条补**工具空返回与最终响应前失败这两类假成功**，重叠约 40%，独有增量 >50%。
-- **提升层**：工具（返回哨兵文本）/ 工作流（排查顺序）/ 可复用 Skill（假成功清单）。触发词：No order found、empty string success、empty HTTP 200、check execution status、not the curl response。
+## r1230B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1231A-1 · 自愈提案的三条契约：只由生产失败触发、只交审阅不自动发、越界清单要一并给（来源：n8n《Introducing self-healing workflows》2026-12-01，`https://blog.n8n.io/introducing-self-healing-workflows/`，2026-12-11 r1231A 本轮实拉；逐串命中 `Investigate and draft a fix` / `Never publishes automatically` / `Fix ready` / `Needs attention` / `Could not fix`）
 
@@ -497,3 +482,15 @@ modules: RI,TI
 - **★数字**：ToolMaze 显式错误上，该形式让 7–8B 模型成功率 **+14.2 点**、32–70B **+10.5 点**；Loud/Quiet（24 个多轮任务，含静默篡改，按最终状态一致性判分）**无可测增益**——只对"明确报错"有效，对"静默错"无效。把**确切故障类型**告诉客户端，效果更好。
 - **★落地三段式**：工具失败后重建上下文＝重述任务＋原样保留失败调用与报错＋一句"换这条路"。静默错误（无报错但结果可疑）不要用这招，转结果核验。
 - **提升层：工作流（重试前的上下文重建）**。触发词：tool error、重试、失败对话、agent 停手、delivery。
+
+## r1465A-2 · 复用旧修复前先验因果支持：诊断按信息增益与成本排序（来源：arXiv 2612.16358）
+
+（来源：arXiv 2612.16358《Evidence-Driven Active Diagnosis and Trustworthy Causal Experience Reuse for Failure Recovery in CFD Agents》，v2 2026-12-13；2026-12-20 r1465A 实拉 abs；逐串判重 `2612.16358` 0 · `因果支持` 0 · `修复记忆` 仅泛提）
+
+- **★反直觉**：**修复经验越攒越容易用错**。症状相同但成因不同时，直接复用上一次的修法会带进不必要的改动和错误诊断；论文给的对照里"普通修复记忆复用"比"过了因果校验的复用"多耗 **49.4%** 运行时间。
+- **★数字**：加 EAD（证据驱动主动诊断）后五个主案例 **5/5 全修好**（原 agent 3/5），累计运行时间 **−53.9%**；正迁移测试里干预次数 **3→1**；负迁移测试里成功**拒绝复用一个不适用**的联合故障解释。
+- **★做法**：把诊断试验按 **期望信息增益 / 动作成本** 排序（不是按"最可能"排序）；经验入库时存**干预支撑**（哪次观测/干预证明了它有效），复用前查**因果支持 + 适用条件**两项，任一不过就不复用。
+- **用法**：踩坑记录写成"症状→成因假设→验证该假设的观测→有效动作→适用条件"五段；下次遇同类症状先跑验证观测，别直接套动作。
+- **边界**：单次预算内假设空间要收敛（联合假设会爆炸），复杂系统需先有可区分症状的观测通道。
+
+**提升层：工作流（可复用修复经验须过因果闸）**｜触发词：修复记忆复用、因果支持、信息增益排序、负迁移

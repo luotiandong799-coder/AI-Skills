@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.133.0
+version: 1.134.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -205,20 +205,9 @@ modules: MI,KI
 
 ## r1232A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-2 正文预算下沉）
 
-## r1232B-2 · 删除边界与审计“非声称”：forget 清可归属条目并挡再摄取，但不是物理擦除；账本只存身份/顺序/动作/结果码（来源：docs.openclaw.ai《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance.md` 867 词，2026-12-11 r1232B 本轮实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `They do not establish physical or cryptographic erasure of underlying storage` / `The audit ledger stores identity, ordering, action, and outcome codes. It never stores prompts, bodies, arguments, or filenames` / `absence of a row proves nothing` / `Decision receipts use a closed vocabulary where `enforced` marks decisions from a gate that actually governed the action` / `A bare success is never upgraded into authorization proof`）
-- **★“删除”要按覆盖清单写，不按一个动词写**：`memory forget` 清的是可归属条目、日记原句、索引行、向量、embedding 缓存、改写备份，并用持久 `forgotten-session` 记录挡住这些会话再被摄取。判据：**验收删除要逐类清点，且明确“这不等于物理/密码学擦除”**——底层存储、导出副本、别的 agent 的库、后续对话或直接写文件都不在覆盖内。
-- **★删除承诺与合规承诺必须分开写**：原文明确既不构成“普遍不可复活”，也不构成合规保证。判据：**对外别把“已忘记”说成“已抹除”**；要给合规口径，得另做存储层与备份层的证明。
-- **★审计账本只记“决定骨架”，不记内容**：只存身份、顺序、动作、结果码，永不存 prompt、正文、参数、文件名；查询有 30 天保留截断与行数上限，物理清理分批。判据：**账本能证明“谁在何时做了什么类动作”，不能用来复盘内容**——想复盘就得另建受控留痕，别把审计账本当日志。
-- **★审计的“没记录”不能反证“没发生”**：官方自己写 `absence of a row proves nothing`；结果码是闭词表，`enforced` 只标真正生效的门，**裸成功永不升级成授权证明**。判据：报“未被拦截”之前先确认那条路径确实在账本覆盖内。
-- **与既有来源门条目的分工**：既有条目管 origin class 与进 prompt 前的结构污点门；本条补**删除覆盖清单、再摄取挡板、审计账本的内容边界与非声称**，重叠约 35%，独有增量 >60%。
-- **提升层**：工具（删除/审计接口边界）/ 工作流（合规举证顺序）/ 可复用 Skill（删除覆盖清单模板）。触发词：forget purge scope、forgotten-session、physical erasure、audit ledger no prompts、absence of a row、enforced closed vocabulary、bare success not authorization。
+## r1232B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1233B-3 · 记忆删除要分清三类血缘记录：预览是现算不是计划、无二次确认、失败可能留半清理且不许手删证据（来源：OpenClaw `concepts/memory-provenance` 18,970 字，2026-12-11 r1233B 实拉；逐串命中 `Chunk provenance` / `Entry origins` / `Curated-write records` / `A preview is computed from current state, not saved as a deletion plan` / `There is no additional confirmation prompt` / `A failure can leave partial cleanup` / `do not delete that evidence manually` / `Pause direct agent edits and external writers` / `they do not share the memory plugin's mutation lock` / `reconciliation transfers the parents' origins to the surviving entry` / `the model does not own the origin rows`）
-- **本节不重述记录分类本身**：三类溯源记录（chunk provenance / entry origins / curated-write）与“合并时 origin 随幸存条目转移”已在 r737B 落地，属纯重复；本节只收该页新增的**清理操作纪律**。
-- **★预览是现算，不是删除计划**：dry-run 结果按当前状态即时计算、不落盘保存；清理期间暂停 agent 直写与外部写入者（它们不共享 mutation lock），跑完再预览一次查残留。
-- **★没有二次确认**：dry-run 去掉即立即删，既无 `--apply` 也无确认提示——所以“先 dry-run”必须是默认动作，不是可选项。
-- **★失败可能留下半清理**：存储/文件系统报错修好后用原命令重跑，再 dry-run 复验；语料与 origin 证据要留到依赖工件清完，**不许为消错手动删证据**。
-- **与既有条目分工**：r737B 管记录分类与 origin 转移；r1232B-2 管删除覆盖清单与审计非声称；本节管**dry-run 现算、无二次确认、半清理与写入暂停**，重叠约 45%，独有增量 >55%。→ **提升层**：工具（三类记录）/ 工作流（dry-run→暂停写入→重跑→复验）。触发词：chunk provenance、entry origins、curated-write、dry-run not a plan、no confirmation、partial cleanup、mutation lock、origin transfer。
+## r1233B-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1234A-1 · 记忆条目写成祈使句三词开头（Always/Never/Prefer），追加式存储拒收矛盾项，身份由分类代码判定而非记忆文本
 来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `Entries are imperative directives: \"Always\", \"Never\", \"Prefer\" — not` / `it never appends a contradicting one, because append-only preference` / `by classification code, never parsed out of memory text` / `Prose claiming`
@@ -493,3 +482,14 @@ modules: MI,KI
 
 **提升层：工作流（按任务成功率而非召回做 A/B）**｜触发词：召回陷阱、固定预算打包、按文件去重、召回@k
 
+## r1465A-3 · 拒答要专门构造不可答集：假答率随检索器从12.4%升到32.8%（来源：arXiv 2612.28091）
+
+（来源：arXiv 2612.28091《Faithful or Silent? Evaluating Retrieval Design and Abstention Behavior in Medical Retrieval-Augmented Generation》，2026-09-01，PubMedQA 留出证据构造；2026-12-20 r1465A 实拉 abs；逐串判重 `2612.28091` 0 · `拒答` 仅泛提无构造法 · `假答率` 0）
+
+- **★做法**：**不可答性可以构造出来测**——把 250 条留出问题的 gold 证据从 52,101 段语料里剔除，再用自动泄漏检查确认库里真没有答案；然后同时测"可答 400 题的准确率"和"不可答集的假答率"。论文放出 **244 条认证不可答问题**作可复用测试件。
+- **★数字（安全前沿不平）**：同一模型族内，假答率从 **12.4%（BM25）升到 32.8%（最强 dense 检索器）**；稀疏 vs 稠密的安全差在三个模型族都显著。也就是说**检索越强，越容易自信地编**。
+- **★提示词效应因族而异**："先讲理由再答"的提示在一族把假答率**减半**，第二族**无效**，第三族**翻倍**——安全干预必须逐模型族验证，不能跨族照抄。
+- **★诊断**：闭卷对照对所有问题都拒答，说明假答是**检索诱导**的；NLI 筛查显示假答跟"话题相似"走、而不是跟"证据支持"走。
+- **用法**：给自己的知识库造 20–50 条"库里确实没有"的问题，跑一遍看假答率；把"话题相关但无证据"设为拒绝条件，别只按相似度分数阈值。
+
+**提升层：工作流（不可答集 + 假答率作为 RAG 验收项）**｜触发词：拒答测试、假答率、不可答集、检索诱导幻觉

@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.106.0
+version: 4.107.0
 module: CI
 modules: CI
 ---
@@ -217,20 +217,9 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 
 ## r1211C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-1 正文预算下沉）
 
-## r1213A-1 · 工具输出入口四道闸：16,384B 拒整文件读、4,096B 替换/分块、2,048B 状态块；命中后必须回精确 `ctx_*` 调用（来源：GitHub `mksglu/context-mode`·`README.md` SHA `6acebb7a998bc9d2f4259aa9c6152ee1127237f1`，2026-12-10 r1213A 实拉；逐串命中 `the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over` / `OUTPUT_CAP` (16,384 B) / `the hook stops the call and its reply names the exact` / `ctx_*` call to use / `line range runs as usual` / `only what it prints comes back` / `EXEC_TIMEOUT_MS` (600,000 ms, default and maximum) / `taskkill /F /T` / `PostToolUse` / `REPLACE_TRIGGER_BYTES` (4,096 B) / `HOOK_TIMEOUT_MS` (5,000 ms) / `A hook always ends with exit 0`）
-- **★入口闸按固定顺序逐类拦，不做“大就拦”的一刀切**：`用户 deny list → WebFetch → curl/wget → inline HTTP/build → 整文件 Read 超过 OUTPUT_CAP=16,384B → cat/tail 单文件 dump`；**带行范围的 Read 正常放行**。→ 判据：真正该外置的是“整份无目标读”，不是所有长内容；按行读本来就只取需要的段。
-- **★拒绝必须带“下一步精确调用”，不能只报错**：命中后 hook 停下调用，回复直接给出 `ctx_execute` 的完整参数（`{"language":"shell","code":"<the command>","intent":"<what you need>"}`）；WebFetch 则给 `ctx_index` 再 `ctx_search`。→ 判据：**拦截的产出是替代路径**；只说“太大，请缩小”等于把重试成本推回模型。
-- **★Code Mode 只让“脚本打印的那几行”进上下文**：脚本在本地 sandbox 读数据，stdout 受 `OUTPUT_CAP` 限制；超时 `EXEC_TIMEOUT_MS=600,000ms`（默认也是上限），到点杀整个进程组（Windows `taskkill /F /T`）。→ 判据：**大数据用代码算，不用眼睛读**；只回结论，不回中间过程。
-- **★运行后替换也有一道闸**：`PostToolUse` 对超过 `REPLACE_TRIGGER_BYTES=4,096B` 的结果整段入索引，上下文只给最匹配 chunks + 一行 `ctx_search` 指针。→ 判据：入口没拦住（如宿主直接运行工具）时，出口仍要兜住。
-- **★hook 永不阻断 Agent**：任何错误都 `exit 0`，给宿主 allow 回复，并写 `~/.context-mode/hook-errors.log`；hook 自身 `HOOK_TIMEOUT_MS=5,000ms`。→ 判据：**上下文优化器不能成为新的单点故障**；失败要降级为“这次不优化”，不是“这次不能干活”。
-- **与 r1209A 分工**：r1209A 管压缩后 2,048B 状态块怎么选；本条管**进入上下文之前的四道闸、命中后的精确替代调用、hook 失败降级**。`STATE_BUDGET`/`RESUME_CAP` 均为 2,048B，只作为同一条链路的末端参数。→ **提升层**：工具（阈值与 `ctx_*` 路由）/ 工作流（先外置再检索）/ 可复用 Skill（工具输出分流单）。触发词：OUTPUT_CAP、REPLACE_TRIGGER_BYTES、EXEC_TIMEOUT_MS、HOOK_TIMEOUT_MS、精确 ctx 调用、带行范围 Read、taskkill /F /T、hook exit 0。
+## r1213A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1213A-2 · 双 FTS5 索引：Porter 管词、trigram 管路径/名字/词片段；分块不跨标题，RRF_K=60 合并（来源：同上 `README.md`；逐串命中 `MAX_CHUNK_BYTES` (4,096 B) / `A Markdown chunk stays inside one heading section, and a code block that fits stays whole` / `two SQLite FTS5 tables: a Porter-stemmed table for words and a trigram table for paths, names and parts of words` / `ranks each table with BM25 and joins the two lists with Reciprocal Rank Fusion` / `RRF_K` = 60 / `tries a spelling fix from the indexed words` / `SNIPPET_MAX_BYTES` (800 B) / `this session, this worktree (the default) or the whole project`）
-- **★一个 chunk 同时进两张表**：每块 ≤ `MAX_CHUNK_BYTES=4,096B`，同一份内容写进 Porter 词干表（自然语言词）和 trigram 表（路径、文件名、标识符片段、词的一部分）。→ 判据：**单一分词器必漏一类查询**——查概念靠词干，查 `foo_bar.ts` 或 `onClick` 靠 trigram。
-- **★分块边界服从文档结构**：Markdown 块不跨 heading；能放下的 code block 保持完整，不从一个函数中间切开。→ 判据：**检索命中要给可读上下文**；切碎代码块会让 snippet 变成半截语句。
-- **★两路各排各的，再 RRF 合并**：两张表分别用 BM25 排序，`1/(RRF_K + rank)`，`RRF_K=60`；返回前用索引词做一次拼写修正，空结果才修正后重查；snippet 上限 `SNIPPET_MAX_BYTES=800B`。→ 判据：**不要先拼一个混合分再做一次排序**；保留两路原始名次，融合才不被量纲差压垮。
-- **★检索范围三级**：session / worktree（默认）/ project；同一次 `ctx_search` 还可读 `AGENTS.md` 等记忆文件。→ 判据：**默认范围要最小可用**，跨项目检索必须显式扩大。
-- **与既有“BM25+向量+RRF”分工**：已有路线是语义+关键词异路融合；本条补的是**纯关键词内部的词干/子串双索引**——没有向量时也能查标识符和路径，且分块规则决定 snippet 是否可读。→ **提升层**：工具（双 FTS5/RRF）/ 工作流（按查询类型选范围）/ 可复用 Skill（本地代码索引检查单）。触发词：Porter、trigram、MAX_CHUNK_BYTES、RRF_K 60、SNIPPET_MAX_BYTES、不跨 heading、code block 完整、拼写修正。
+## r1213A-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1218B-1 · 恢复工作上下文要同时读“自己的记录”和“共享记录”，产出固定五段胶囊（来源：GitHub `backnotprop/pstack`·`skills/recall/SKILL.md`（SHA `8d49fb16d1deeec7abf64eb484806275d1f04d73`），2026-12-10 r1218B 本轮实拉；逐串命中 `Reconstruct your recent working context from your own chat history, live state, and the shared record` / `Your context lives in two records` / `default the last 7 days` / `Never quietly turn "all" into "recent N"` / `Null results are findings` / `Verify against live state` / `Capsule. At most 5 bullets` / `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]`, `[planned, not started]` / `Problems. At most 5` / `Next move. The single most useful next action`）
 - **★上下文有两个记录源，不能只翻聊天记录**：自己的会话历史记录“我做过什么、当时怎么决定”；共享记录（提交历史、issue/PR、团队频道、长文档、错误追踪）记录“同一块代码在别人名下发生过什么”——用户反复报的症状、上线后被回滚的修法、仍在报的错。→ 判据：**一个 bug 尾巴很长的功能，大部分故事不在自己的 transcript 里**；只读聊天记录会把“上次失败在哪”漏掉，下一次从同一个坑重新开始。
@@ -496,3 +485,14 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 
 **提升层：工作流（预算分配：整文件优先）+ 工具（文件级三选清单）**｜触发词：整文件选择、跳过压缩、补丁打不上、等预算
 
+## r1465A-4 · 压缩边界留快照：压缩前状态既是对照锚点也是恢复点（来源：arXiv 2612.23859）
+
+（来源：arXiv 2612.23859《Hinge: Learning Efficient Long-Horizon Software Agents from Compaction Boundaries》，v2 2026-12-16，Qwen3.5-9B / 64k 上下文；2026-12-20 r1465A 实拉 abs；逐串判重 `2612.23859` 0 · `Hinge` 0 · `压缩边界` 仅提"压缩前摘要"未涉对照点）
+
+- **★结构性观察**：**压缩边界是长任务的天然对照点**。同一段压缩前历史，换不同后续走法，就能把"历史本身的功劳"和"之后决策的功劳"分开——否则终局奖励会把两者混在一起，越到后面越说不清哪步有用。
+- **★数字**：SWE-rebench / SWE-bench Verified / SWE-bench Multilingual 成功率 **37.66% / 52.40% / 36.80%**，三榜均优于 CompactionRL 与 GRPO；在两者都解出的任务上**环境动作少 30.7–39.1%、生成 token 少 7.6–21.7%**。
+- **★可操作推论（个人可用部分）**：压缩前先落一份**状态快照**（已确认结论、待办、已改文件、失败尝试），压缩后拿同一快照重开；这份快照既是恢复锚点，也是"这段历史到底贡献了什么"的比较基准。
+- **用法**：长任务每到一个压缩点，写三行：已确证 / 未决 / 已排除；压缩后第一件事是回读这三行再继续，避免把已排除的路再走一遍。
+- **边界**：论文的收益来自训练侧（在压缩点上采样续写做信用分配），个人只能借它的**观测结构**，拿不到那部分训练增益。
+
+**提升层：工作流（压缩点快照即恢复锚点与对照基准）**｜触发词：压缩边界、状态快照、已确证未决已排除、长任务续跑
