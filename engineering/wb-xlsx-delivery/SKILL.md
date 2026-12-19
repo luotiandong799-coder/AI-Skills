@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.20.0
+version: 1.21.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -378,7 +378,6 @@ sources:
 - **★父元素只有 `comment`**：`commentPr` 挂在单条批注下，与 r1364B 的"作者表按表分、批注按 0 基索引取作者"是两条独立轴线——一个是身份，一个是外观。
 - **提升层**：工具（两个布尔的归属与作用）/ 工作流（模板批注的排布稳定性）/ 可复用 Skill（"批注框错位"归因）。触发词：commentPr、anchor、moveWithCells、sizeWithCells、autoFill、批注框位置。
 
-
 ## r1373C-1 · “缩放到一页”是两层开关：`sheetPr/pageSetUpPr/@fitToPage` 是总闸，`pageSetup/fitToWidth|fitToHeight` 只是页数（来源：Microsoft Learn《PageSetupProperties 类（pageSetUpPr）》《PageSetup 类（pageSetup）》spreadsheet.pagesetupproperties 132,569B、spreadsheet.pagesetup 146,237B，2026-12-16 r1373C 实拉；逐串命中 `Flag indicating whether the Fit to Page print option is enabled` / `Number of horizontal pages to fit on` / `Number of vertical pages to fit on` / `Parent Elements sheetPr`；全库 `fitToPage` 0、`pageSetUpPr` 0，`fitToWidth` 5 均为 r1369B-2 的“fitTo 压 scale”语境）
 
 - **★两处在两个部件里**：总闸 `sheetPr/pageSetUpPr/@fitToPage` 在 `sheetPr`（工作簿工作表级），页数 `fitToWidth`/`fitToHeight` 在 `worksheet/pageSetup`；只改 `pageSetup` 写 `fitToWidth="1"` 而 `fitToPage` 没开 = 不缩放、按 `scale` 打。
@@ -477,3 +476,10 @@ sources:
 - **★收益口径**：50 个表格查询用例上，抽象层单独即可回答部分查询；需要细节时也显著降低提交量，同时提高处理可靠性与准确率（论文口径为"减少 token 消耗 + 提升可靠性"，未给统一百分比）。
 - **★判据**：读大表先问"这张表有几种同构区"——按区域建骨架（范围地址、列类型、公式模式、首尾样本值），把"逐格罗列"降级为按需展开；给模型看 R1C1 相对公式（`=RC[-1]*1.13`）比看绝对地址更能表达"整列同规则"。
 - **判重**：仓库内 R1C1 仅出现在"像单元格地址的名称是硬错误"这一命名约束里，与"读表抽象"不同轴；与"表格分块"类条目重叠约 35%，增量 ≥40% 故保留。**提升层**：工作流（读表顺序）／可复用 Skill（区域骨架描述格式）。**触发词**：R1C1 模式、同构区域、边界值、抽象先行、按需展开、省 token 读表。
+
+## r1467B-2 · 结构化分析的可信度看证据路径：路径缺失就拒答，换表形态要复算（来源：arXiv 2608.24145《TrustDABench》，2026-12-20 实拉 abs 摘要）
+- **★可信的结构化分析 = "问题→证据"路径成立，而不是答案长得对**：TrustDABench 把可信度拆成两个可诊断问题——①**路径不存在时会不会拒答或要求澄清**；②**同一证据换成另一种表格形态后结论是否保持**。→ 判据：动手算之前先写出证据路径（问题 → 哪张表/哪列/哪些行 → 聚合口径），写不出就拒答或问一句，不许"先跑个数再解释"。
+- **数字（防自欺）**：19 个扰动算子生成 **2,340** 条人工核验实例、评测 8 个模型；最佳可靠性平均 **MRS 仅 24.21%**（GPT-5.5），最佳鲁棒性仍有 **9.10%** 平均 ASR（Claude-Sonnet-5）。→ 结论：结构化数据分析远未到"能直接信"的水平，别把一次跑通当能力。
+- **★三类系统性失败要主动查**：①**很少发现互相冲突的证据**（同一指标两个来源打架时不报警）；②**沿"可执行但无支撑"的路径继续算**（公式能跑、口径没依据）；③**对改变观测边界/跨表关系的扰动敏感**（筛选范围、连接键、汇总粒度一变就翻）。
+- **可执行的三条自检**：同一问题至少在**两种表形态**下复算（透视↔明细、宽表↔长表）；关键指标给出**口径句**（范围、时间窗、去重规则）；发现冲突先停并列出冲突项，不选一个继续算。
+- **提升层**：工作流（证据路径先行）/ 可复用 Skill（三失败自查清单）。触发词：证据路径、可执行但无支撑、观测边界、跨表关系、表形态复算、口径句。
