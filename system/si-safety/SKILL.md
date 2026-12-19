@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: "全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具同守安全规则时使用。是 13 模块中 SI 的载体。"
-version: 1.65.0
+version: 1.66.0
 module: SI
 modules: SI
 ---
@@ -93,13 +93,7 @@ modules: SI
 ## r1054B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1054C · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-## r1055A · 回放文件不是第二个凭据库：只存占位符，秘密值一律打码（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`，2026-12-03 r1055A 实拉；逐串命中 `It never saves cookies, authorization, or token and CSRF headers. Each run reads cookies from the live session` / `A value typed into a secret field is stored as {{secret}} and listed in redactedSteps` / `Values shorter than three characters are still params but are not replaced inside request URLs and bodies` / `Any request that carried the value ... is dropped from the flow` / `a credential query parameter, such as token, access_token, csrf, auth, apikey, signature or password` / `pagination cursors like pageToken are kept`）
-- **★认证材料不进回放文件，只从活会话取**：保存的流程**从不写 cookie、`authorization`、token 与 CSRF 头**，每次运行读当前浏览器的 cookie。→ 判据：**回放文件能否被单独拿走复用**——能，就说明它把凭据复制了一份；"为了方便离线跑"而存 auth 头是红线。
-- **★输入值只有两种归宿：参数占位符或打码**：`fill/type/inserttext` 的每个值要么变成命名 param（文件里只留 `{{name}}`，运行时 `--param` 传入），要么进 `redactedSteps`；密钥字段判定不只看 `type=password`，还包括 `autocomplete` 的 `current-password/new-password/one-time-code/cc-*`，以及 name/id/label/placeholder/aria-label 含 `pass/secret/otp/pin/cvv/card`。→ 判据：**"字段没标 password 就不算密码"是漏判**——按语义信号多路判定。
-- **★值一旦进过请求，就必须从流程里剔除**：任何携带该秘密的请求（原样、form、percent、JSON 转义任一编码）从 flow 中丢弃；若它是唯一请求，`flow save` 直接失败并让你改用非秘密字段或声明式工具。→ 判据：**打码字段不够，还要清"已经发出去的副本"**——URL query 里的 `token/access_token/csrf/auth/apikey/signature/password` 同样打码，但分页游标 `pageToken` 保留（别把正常翻页也废掉）。
-- **★短值不做全局替换，秘密无论长短都打码**：少于 3 字符的输入仍是 param，但**不在 URL/正文里替换**，避免误改无关文本；密钥字段不受长度豁免。→ 判据：**脱敏规则要区分"短值易撞"与"密钥必删"**，一刀切替换会把页面文本改坏。
-- **提升层**：工具（流程录制）/ 工作流（凭据生命周期）/ 可复用 Skill（回放安全基线）。触发词：never saves cookies、authorization、token and CSRF headers、reads cookies from live session、{{secret}}、redactedSteps、secret field signals、one-time-code、cc-*、request dropped、payload encoded、pageToken kept、shorter than three characters。
-
+## r1055A · 全文已下沉至 references/knowledge-base.md
 ## r1055B · 页面自报的工具目录：按 origin 分流，发现不等于授权（来源：agent-browser.dev/webmcp 7,319B / `9d9698dda7d7`，2026-12-03 r1055B 实拉；逐串命中 `[cross-origin <origin>] when the tool comes from an embedded frame on another origin` / `Before invoking a cross-origin tool, confirm that its origin matches the user's task` / `Discovery does not execute tools or grant authority` / `A one-time status: "ready" update with tools: [] clears previously advertised tools` / `status: "unavailable" invalidates them when observation fails` / `These labels are provenance cues, not a prompt-injection security boundary`）
 - **★工具按"注册帧的 origin"分流，跨域工具要单独过任务匹配**：同源工具可直接用，`[cross-origin …]` 来自嵌入帧的工具**必须先确认其 origin 与用户任务一致**；同名的多帧工具要用 frame id 消歧。→ 判据：**"页面上有这个工具"不等于"这个任务该用它"**——来源不同就是另一个信任域。
 - **★发现（discovery）零授权**：列举工具不执行、不授予权限；`readOnlyHint`/`untrustedContentHint` 之类页面自述不能绕过宿主的确认策略；域名过滤只限制可见 origin 与执行，不替代隔离。→ 判据：**目录是"候选清单"不是"能力凭证"**；看到工具就自动调用=把页面文本提升成了指令。
@@ -492,3 +486,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★FPR 38% 是明码标价的代价**：误报高的场合不能"全拦"，要分级——高置信才阻断，中置信标注后放行，低置信只记录。→ 判据：**先定误拦成本再定阈值**，别把研究里的 96% 检出直接当生产可用。
 - **豆包环境的最低可行版**：无自建代理时，每次工具调用留可核对回执（时间、参数摘要、返回码、产物路径），事后陈述逐条对回执；同一事实的多条"独立来源"先查是否同源改写。
 - **提升层**：工具（回执核对）/ 工作流（记忆写入闸、镜像折叠）/ 可复用 Skill（三缺口 checklist）。触发词：动作虚构、事后叙述、来源坍缩、镜像回声、回执出进程、记忆写入闸、按域 gate。
+
+## r1468B-3 · 防护叠加会互相拆台：三种叠加故障与 0.0% ASR 的修法（来源：arXiv 2611.37071《DefenseComposer》，2026-12-20 实拉 abs 摘要）
+
+- **★多层防护叠加不是相加，会互相拆台**：上游防护改掉上下文或工具面，下游检查就被改变，于是**低攻击成功率可能只是正常执行被打断的副作用**。DefenseComposer 实现 13 种防护、评测 66 种单层/多层组合、26,000+ 条轨迹，审计失败轨迹后归出三种叠加故障：**跨防护信息丢失、执行顺序不兼容、处置范围过宽**。
+- **怎么修**：针对冲突做定点修补，把结论沉淀成可复用规则；在含**未见过的防护**的栈上，知识引导的选栈/修栈流程把任务完成率提升 **15.3%**，同时保持 **0.0% ASR**。
+- **判据**：① 每加一层防护都要同时报"攻击成功率"和"正常任务完成率"，只报前者等于自欺；② 加层后必须重跑基线用例，看是否出现信息被上游删掉；③ 顺序固定为"识别/清洗 → 权限约束 → 输出校验"，别颠倒。
+- **边界**：这是 IPI（间接注入）场景的实测，其他攻击面的叠加顺序需另测。
+- **提升层**：工作流（防护栈编排）/ 可复用 Skill（叠加检查表）。触发词：防护叠加、跨防护信息丢失、执行顺序不兼容、处置范围过宽、ASR 与完成率同报。

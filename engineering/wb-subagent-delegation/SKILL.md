@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.83.0
+version: 2.84.0
 agent_created: true
 module: OI
 modules: OI
@@ -95,14 +95,7 @@ modules: OI
 ## r1221C-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1237A-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1238C-2 · 全文已下沉至 references/knowledge-base.md
-## r1239A-1 · 子代理配置的三处静默失败：未知字段不报错、后台工具面被悄悄裁掉、到限输出只标 partial（来源：code.claude.com/docs/en/sub-agents.md 15,089 词，2026-12-11 r1239A 本轮实拉；此前本技能只覆盖 OpenClaw 侧 spawn/嵌套/投递契约，`does not recognize or apply`/`SubagentHandback`/`propose_skills` 全 0 命中）
-
-- **★未知 frontmatter 字段被静默忽略，配置写了等于没写**：多词字段必须 camelCase 且与官方表逐字一致；Claude Code 对不认识的字段**不报错直接忽略**。要定位拼错的字段，在启动时加 `--debug`，然后去 `~/.claude/debug/<session-id>.txt` 里搜 `does not recognize or apply`（需 v2.1.296+）。**（原文）Claude Code ignores a field it doesn't recognize without reporting an error... search the debug log ... for `does not recognize or apply`**。→ 判据：**「我配了但没生效」先怀疑字段名**，别先怀疑运行时；**「没报错就是配上了」**：恰恰相反，没报错才是危险信号。
-- **★`tools`/`disallowedTools` 的写法会改变语义面**：`disallowedTools` 里带说明符（如 `Bash(git push *)`）仍会**整条移除该工具**，不是只挡那类调用；`tools` 列表里若没有一项能解析成真实工具，子代理通常**直接启动失败**并列出这些条目。`skills` 字段预加载的是**技能全文**而不只是描述，未列出的项目/用户/插件技能仍可通过 Skill 工具调用。**（原文）An entry with a specifier, such as `Bash(git push *)`, still removes the whole tool... The full skill content is injected, not only the description**。→ 判据：**「只禁 push」**：在这套语法里等于禁掉整个 Bash；**「预加载就是给个名字」**：给的是整份正文，按上下文预算算。
-- **★后台跑的默认会砍掉大部分内置工具，而且不报错**：子代理先继承主会话工具，再过两道过滤器。第一道对**所有**子代理移除固定一小撮（`Agent`（到深度上限时）、`AskUserQuestion`、`EndConversation`、`EnterPlanMode`、`ExitPlanMode`（除 `permissionMode: plan`）、`propose_skills`、`ScheduleWakeup`、`WaitForMcpServers`、`Workflow`）；第二道只对**后台**子代理生效：保留 MCP 全部工具与 `SubagentHandback`，保留 `Read`/`Grep`/`Glob`/`LSP`/`Bash`/`PowerShell`/`Edit`/`Write`/`NotebookEdit`/`WebFetch` 等，**其余内置工具会被移除且不报错**，只有整份 `tools` 列表解析为空时才失败。**（原文）Don't rely on other built-in tools in a background subagent: Claude Code removes most of them, whether inherited or listed in the tools field. The removal reports no error unless it leaves the tools list resolving to nothing**。→ 判据：**「我在 tools 里写了它就有」**：后台模式下写了也可能被裁；**「前台能用的工具后台也能用」**：两套过滤规则不一样。
-- **★`maxTurns` 到限不是失败，是 partial 可续**：达到上限时子代理停止，输出被标为 **partial**，Claude 可以 resume 它继续干（partial 标记需 v2.1.246+）。**（原文）When the subagent reaches the limit, Claude Code returns its output marked as partial, and Claude can resume it to continue**。→ 判据：**「到上限=这个子代理废了」**：它是可续的分段执行；**把 partial 当完整结果往下游传**：下游会缺最后一截。
-- **★`isolation: worktree` 的分支基点是默认分支，不是父会话 HEAD**：这让隔离副本从干净基线起步，也意味着父会话里未提交的改动**不会**出现在子代理工作树里；`omitClaudeMd` 可让子代理不加载用户/项目/本地 CLAUDE.md（托管策略文件仍加载）。**（原文）By default, the copy branches from your default branch rather than the parent session's HEAD**。→ 判据：**「子代理会看到我刚改的文件」**：worktree 隔离下看不到，先提交或显式传文件；**「不加载 CLAUDE.md 就等于没有规则」**：托管策略仍在。
-
+## r1239A-1 · 全文已下沉至 references/knowledge-base.md
 ## r1239C-1 · 动态工作流把「计划」移进脚本：与子代理/技能/团队的五行分工表，`ultracode` 只认人类输入，保存位置有就近与符号链接规则（来源：Claude Code《Orchestrate subagents at scale with dynamic workflows》`https://code.claude.com/docs/en/workflows.md` 6,761 词，2026-12-11 r1239C 本轮实拉；逐串命中 `A dynamic workflow is a JavaScript script that orchestrates many subagents at once` / `the orchestration itself` / `Script variables` / `Resumable in the same session` / `The keyword is an opt-in only in a prompt you type yourself` / `Workflow(<name>)` / `the project one runs` / `or the target file is a symlink` / `a global named args`）
 
 - **★谁持有计划，决定中间结果放哪、能不能续跑**：官方给的五行对照——子代理＝Claude 逐回合派工，中间结果在**上下文窗口**；技能＝Claude 按提示执行，结果也在上下文；agent team＝lead 逐回合调度，结果在**共享任务列表**；工作流＝**脚本**决定下一步，中间结果在**脚本变量**，可**同会话恢复（resumable）**，规模到**每次数十到数百个代理**。判据：要「读得懂、可重跑、可续」的编排选工作流；只需几个代理、要 Claude 临场判断的仍用子代理/团队。**这纠正了旧认知（「单 orchestrator prompt + 模型推理识别可并行」）——工作流的计划在代码里，不在逐回合判断里。**
@@ -495,3 +488,11 @@ modules: OI
 - **提醒义务只能缓解、不能消除**：加"你的职责是权衡/核验/转述"的提示能降低失败率，但同时**让对照条件的行为也漂移**——所以别把"提醒"当机制。
 - **落地判据**：汇总/审查类任务单列三项机械检查——① 是否逐条权衡而不是按多数票；② 是否回查过原始来源；③ 是否原样转述了下级的限定与局限。三项任一缺失即不许交付。
 - **提升层**：工作流（上级-下级材料处理）/ 可复用 Skill（职责完整性检查表）。触发词：角色诚信、上级 agent、下级报告、多数票、丢局限、义务提示。
+
+## r1468B-1 · 并行小队优于一支大队：100 个 agent 拆成 10 队，12 个任务赢 10 个（来源：arXiv 2611.09798《Parallel Agent Teams》，2026-12-20 实拉 abs 摘要）
+
+- **★加并行 agent 要"多支小队并行"，不是"一支大队接力"**：Best-of-N 独立采样很快饱和，一个大队随规模增长也不再变好；并行小队（各自内部协作、外面挑最好一队的结果）同时拿到"高均值"和"方差收益"。
+- **硬数字**：27B 模型、总预算 100 个 agent，**每队 10 个的并行小队**在 12 个长程任务里赢过"100 个独立并行 agent"的**10 个**；在跑了大队的 4 个任务上**全胜**（对比单个 100 人队）；**同等美元成本**下有一半任务赢过前沿模型。
+- **判据**：任务可被验证器打分、又能容忍延迟时，先分 3–5 支小队各做完整方案再择优；不要把所有预算堆进一支队做单一路线深挖。小队内部保留独立上下文，队间不共享中间结论，避免同一错误被放大成共识。
+- **边界**：收益依赖"有验证器能评分"；没有评分口径时小队结果无法择优，只会变成三倍成本。
+- **提升层**：工作流（测试时扩展）/ 可复用 Skill（小队并行编排）。触发词：并行小队、Best-of-N 饱和、大队不涨、equal dollar、择优、验证器打分。

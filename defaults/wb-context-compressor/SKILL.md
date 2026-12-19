@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.107.0
+version: 4.108.0
 module: CI
 modules: CI
 ---
@@ -221,15 +221,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 
 ## r1213A-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1218B-1 · 恢复工作上下文要同时读“自己的记录”和“共享记录”，产出固定五段胶囊（来源：GitHub `backnotprop/pstack`·`skills/recall/SKILL.md`（SHA `8d49fb16d1deeec7abf64eb484806275d1f04d73`），2026-12-10 r1218B 本轮实拉；逐串命中 `Reconstruct your recent working context from your own chat history, live state, and the shared record` / `Your context lives in two records` / `default the last 7 days` / `Never quietly turn "all" into "recent N"` / `Null results are findings` / `Verify against live state` / `Capsule. At most 5 bullets` / `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]`, `[planned, not started]` / `Problems. At most 5` / `Next move. The single most useful next action`）
-- **★上下文有两个记录源，不能只翻聊天记录**：自己的会话历史记录“我做过什么、当时怎么决定”；共享记录（提交历史、issue/PR、团队频道、长文档、错误追踪）记录“同一块代码在别人名下发生过什么”——用户反复报的症状、上线后被回滚的修法、仍在报的错。→ 判据：**一个 bug 尾巴很长的功能，大部分故事不在自己的 transcript 里**；只读聊天记录会把“上次失败在哪”漏掉，下一次从同一个坑重新开始。
-- **★恢复前先锁三件事并把范围复述回去**：时间窗（默认最近 7 天）、主题（用户点名就只查该主题）、工作区（默认当前，未授权不读别的项目）。→ 判据：**不许把“全部”悄悄收窄成“最近 N”**；范围不先声明，恢复出来的胶囊会看似完整却缺关键线程。
-- **★共享记录该查就查，“null 也是发现”**：只要主题点名了功能/文件/子系统/缺陷，就并行查共享记录；查不到也要写明“无相关记录”，不能当作没发生。→ 判据：**没有记录本身就是状态**（说明没人报过、或报在别处），比编一个“应该是这样”的推测有用。
-- **★结论必须对着活状态复核**：把 mining 找到的 PR、分支、ticket 用 `git` / `gh` 实际核对；涉及“agent 到底跑了什么工具、读了哪些文件、遇到什么错”时，读完整 transcript，不看裁剪副本。→ 判据：**恢复的是当前事实，不是上次叙述**；分支可能已合并、PR 可能已关闭、回滚可能已发生。
-- **★输出固定五段，每段有上限**：胶囊（≤5 条：这活是什么、整体到哪）→ 线程（一行一条，必须带且只带一个状态标签：`[merged #N]` / `[open PR #N]` / `[in flight <branch>]` / `[verified, uncommitted]` / `[reverted #N]` / `[planned, not started]`，没标签就是还没收口）→ 问题（≤5 条，含用户仍在报的症状与已上线又被回滚的修法）→ 下一步（唯一最有用且具体的动作）。→ 判据：**没有状态标签的线程等于没恢复完**；胶囊和线程超出一屏时先砍细节、不砍线程。
-- **★对外转述前先脱敏**：公开输出要去掉私有上下文；引用聊天按 UUID、引用共享记录按来源（PR 号、ticket ID、permalink、错误追踪 issue）。→ 判据：恢复胶囊经常被直接贴进交接或群聊，**未脱敏等于把内部状态泄露到外部**。
-- **与既有上下文压缩条目的分工**：`wb-context-compressor` 既有条目管“压缩时保留什么、状态块怎么选、工具输出怎么外置”；本条管**任务开始/恢复时如何从两个记录源重建当前状态，并以固定胶囊交接**，重叠约 20%，独有增量 >80%。→ **提升层**：工作流（恢复与交接顺序）/ 可复用 Skill（recall 胶囊模板）。触发词：recall、catch me up、where did I leave off、shared record、status tag、capsule、next move、null results are findings、last 7 days。
-
+## r1218B-1 · 全文已下沉至 references/knowledge-base.md
 ## r1225A-3 · 压缩轨迹不只留“结论”，还要留“可直接复制的命令”和“已排除的死路”（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` 2026-12-10 r1225A 本轮实拉；逐串命中 `Cache-friendly context engineering` / `Token-budgeted auto-compaction` / `summarizes long trajectories while retaining copy-ready commands and ruled-out dead ends` / `Inspect and reshape history anytime with /context, /compact, /fork, and /rewind` / `BYOK prompt-cache prefix reuse`）
 - **★压缩的保留对象有两类非叙事资产**：`copy-ready commands`（下一次能原样执行的命令/路径/参数）与 `ruled-out dead ends`（已经验证走不通的路）。→ 判据：**只留“我们决定了什么”不够**；下次重跑时，缺命令要重新拼，缺死路会再撞一遍。
 - **★死路要写成“为什么不通 + 证据”，否则会被当成没试过**：只写“方案 B 不行”，下一次仍可能再试；要带失败命令、错误码、被排除的版本/配置。→ 判据：**死路条目的验收标准是“读的人能据此不再尝试”**。
@@ -496,3 +488,11 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **边界**：论文的收益来自训练侧（在压缩点上采样续写做信用分配），个人只能借它的**观测结构**，拿不到那部分训练增益。
 
 **提升层：工作流（压缩点快照即恢复锚点与对照基准）**｜触发词：压缩边界、状态快照、已确证未决已排除、长任务续跑
+
+## r1468B-2 · 压缩时把「做不到」降级为未证实假设：早停不是能力上限（来源：arXiv 2611.22888《Stopping Is Not the Limit》，2026-12-20 实拉 abs 摘要）
+
+- **★"停下了"不等于"到极限了"**：长程任务里 agent 常在**预算还剩很多时自己停**；继续跑仍有额外已验证收益，但收益随更长执行递减。两种低效续跑信号：同一上下文里 stop 响应占比升高；早期停止的摘要里**保留了"这做不到"的判断**。
+- **硬数字**：ExploitBench 上 SCoRe 在 stop 密集处做压缩、并把"做不到"的判断**标记为未证实**，MiMo 到 2,000 轮时能力覆盖率 **67.0%**，对比原停止策略 **32.4%**、同任务 300 轮参考下 GPT-5.5 的 **58.6%**。
+- **判据**：压缩/交接时，把"做不到/不支持/无法访问"这类结论降级为**未证实假设**（写明证据缺失），不要当既定事实带进新上下文；否则下一轮直接复读放弃。
+- **边界**：收益递减，别无限续跑；先看"stop 响应占比"这个信号，占比高说明该换上下文而不是加轮次。
+- **提升层**：工作流（压缩时的事实分级）/ 工具（stop 信号监测）。触发词：早停、预算剩余、impossibility judgment、未证实标记、stop 密集压缩、能力覆盖率。
