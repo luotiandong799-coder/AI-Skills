@@ -1,7 +1,7 @@
 ---
 name: wb-doc-writing
 description: "技术文档写作与评审（设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求写设计文档、写方案/RFC、写 ADR、记录为什么这么决定、评审或润色技术文档时使用。核心：编辑即诊断、缺口标记法（source wanted / input wanted）、Why & What 决策框、ADR Negative 非空且 append-only、去名测试与冷读。不适用于做事前规约（走 wb-spec-driven）与生成物验证（走 wb-artifact-verification）。"
-version: 1.62.1
+version: 1.63.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -451,7 +451,6 @@ Instead of: [被否掉的选项] - [为何不选]
 ## r1371C · Word 导入外部内容块 `w:altChunk`（1 点，正文见 `references/knowledge-base.md` §r1371C-3；来源：Microsoft Learn《altChunk》页，2026-12-16 r1371C 实拉）
 ## r1372A · 断字与全角压缩三件套（3 点，正文见 `references/knowledge-base.md` §r1372A；来源：Microsoft Learn《autoHyphenation》《hyphenationZone》《CharacterSpacingControl》三页，2026-12-16 r1372A 实拉）
 
-
 ## r1373B-1 · `consecutiveHyphenLimit` 的 `val=0` 是“不限”，不是“禁止断字”；它只在开自动断字时才有意义（来源：Microsoft Learn《ConsecutiveHyphenLimit 类（w:consecutiveHyphenLimit）》wordprocessing.consecutivehyphenlimit 134,085B，2026-12-16 r1373B 实拉；逐串命中 `maximum number of consecutive lines of text that can end with a hyphen` / `Once this limit has been reached, the following line shall not be hyphenated regardless of whether or not it meets the criteria needed for hyphenation` / `shall have no limit on the number of consecutive lines of text that can end with a hyphen` / `<w:consecutiveHyphenLimit w:val="2" />` / `Parent Elements settings`；全库 `consecutiveHyphenLimit` 0）
 
 - 正文见 `references/knowledge-base.md` §r1373B-1（0 的语义反转、连续断字上限、父元素与量纲四点）。触发词：consecutiveHyphenLimit、断字上限。
@@ -489,3 +488,10 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★实测（14 人，265 条提示）**：72% 被读到，读到的里面 73% 被采纳；140 条被采纳的提示中 92 条对应到可观察的推理修改。响应率随缺口类型与写作阶段变化；部分"重新考虑"最终没改稿——**改了想法不一定改文字，这本身是有效结果**。
 - **判据**：长文/方案写完做一次"意图-改动"对账——先写下每节想解决什么（口述版即可），再逐节问"稿子里哪一段承担了它"；对不上就是缺口，按"补论证/补反例/删冗余/改结论"处理，不靠润色掩盖。
 - **提升层**：工作流（写作复盘）/ 可复用 Skill（意图-改动对账表）。触发词：推理缺口、think-aloud、意图与改动、六类缺口、写作复盘。
+
+## r1469C-2 · 证据锁定：查不到引用就写占位符
+
+- **★覆盖压力下，不设闸的写作会编 25% 的引用，而且从不承认缺口**：Paper Pilot 的对照实验（两个商用模型、真实 arXiv 论文、机械评分、无 LLM 裁判）显示——`under coverage pressure ungated drafters fabricated up to 25% of their citations and never flagged an evidence gap`；换成**证据锁定规则**后，同一批模型 `zero fabricated citations`，并把人为植入的证据缺口**显式标成占位符**。→ 判据：写带引用的文稿时，"这条引用对应哪份已批准证据"必须先有账；查不到就写占位符，不许补一个看起来合理的来源。
+- **★两类主张必须分开标**：框架区分 literature-grounded（文献支撑）与 artifact-grounded（自己产物/数据支撑）两类 claim，报出的数字与解释都必须能回溯到**已批准的证据**。→ 判据：每个数字旁标注它是"文献里的"还是"我这批数据算的"；混着写就是后面无法复核的根源。
+- **★八个审批闸 + 显式 no-pass 判据 + 审计日志**：从 idea 到 claim 设 8 个 approval gate，每个闸有明确的"不过"条件（不是"看起来可以"），修订走 evidence-locked revision control，另配 advisory LLM review（只建议、不替代人）。→ 判据：长文稿分 8 个节点自查（选题/方法/数据/结果/图表/引用/结论/交付），每节点写一条可判真假的过闸条件；改稿时锁住已批准证据，不许在改写中悄悄换证据。
+- **判重**：`2608.28596` 0 · `Paper Pilot` 0 · `证据锁定` 0 · `coverage pressure` 0；与 `wb-doc-writing` 既有"来源可溯"条重叠约 30%，独有增量是**25%→0 的实测对照 + 两类 claim 分类 + 8 闸形态**。**提升层**：工作流（写作闸门）／可复用 Skill（证据锁定修订清单）。**触发词**：证据锁定、占位符代替编造、literature-grounded vs artifact-grounded、八闸、25%。

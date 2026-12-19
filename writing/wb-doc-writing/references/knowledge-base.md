@@ -897,3 +897,11 @@
 - **★双向都用得上**：读旧 docx 时把 `hMerge` 段折算成 `gridSpan`（起始格 val＝组内格数），否则会与同表已有的 `gridSpan` 重复计数；生成时统一只写 `gridSpan`。
 - **增量**：r1364A-1 讲 `gridSpan`＋`vMerge` 的正写法；本节补“旧写法识别与换算”，不重复合并几何。
 - **提升层**：工具（`hMerge` 识别与换算规则）／工作流（旧文档迁移一次转净）／可复用 Skill（“合并数对不上”归因：两套写法混用）。触发词：hMerge、hmerge、旧式合并、水平合并、gridSpan 换算。
+
+## r1469C-2 · 证据锁定：查不到引用就写占位符
+
+- **★覆盖压力下，不设闸的写作会编 25% 的引用，而且从不承认缺口**：Paper Pilot 的对照实验（两个商用模型、真实 arXiv 论文、机械评分、无 LLM 裁判）显示——`under coverage pressure ungated drafters fabricated up to 25% of their citations and never flagged an evidence gap`；换成**证据锁定规则**后，同一批模型 `zero fabricated citations`，并把人为植入的证据缺口**显式标成占位符**。→ 判据：写带引用的文稿时，"这条引用对应哪份已批准证据"必须先有账；查不到就写占位符，不许补一个看起来合理的来源。
+- **★两类主张必须分开标**：框架区分 literature-grounded（文献支撑）与 artifact-grounded（自己产物/数据支撑）两类 claim，报出的数字与解释都必须能回溯到**已批准的证据**。→ 判据：每个数字旁标注它是"文献里的"还是"我这批数据算的"；混着写就是后面无法复核的根源。
+- **★八个审批闸 + 显式 no-pass 判据 + 审计日志**：从 idea 到 claim 设 8 个 approval gate，每个闸有明确的"不过"条件（不是"看起来可以"），修订走 evidence-locked revision control，另配 advisory LLM review（只建议、不替代人）。→ 判据：长文稿分 8 个节点自查（选题/方法/数据/结果/图表/引用/结论/交付），每节点写一条可判真假的过闸条件；改稿时锁住已批准证据，不许在改写中悄悄换证据。
+- **判重**：`2608.28596` 0 · `Paper Pilot` 0 · `证据锁定` 0 · `coverage pressure` 0；与 `wb-doc-writing` 既有"来源可溯"条重叠约 30%，独有增量是**25%→0 的实测对照 + 两类 claim 分类 + 8 闸形态**。**提升层**：工作流（写作闸门）／可复用 Skill（证据锁定修订清单）。**触发词**：证据锁定、占位符代替编造、literature-grounded vs artifact-grounded、八闸、25%。
+
