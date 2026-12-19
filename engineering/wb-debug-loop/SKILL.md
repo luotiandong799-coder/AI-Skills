@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.462.0
+version: 1.463.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -457,13 +457,7 @@ modules: RI,TI
 - **★看门狗触发当刻不上报，由下一次启动携带**：进程硬退 + emitter 异步，那一瞬的记录发不出去；所以要查"上一次死因"就去下一次启动的 `previous_exit` 里找，而不是等一条永远不会来的告警。
 - **判据**：把"没收到告警"当"没出事" ⇒ 硬退类故障全漏；把 stale 指标当当前值 ⇒ 压力判断滞后一整个心跳周期。**提升层**：模型（证据链归因）／工具（生命周期台账）。
 
-## r1396B-1 · 平台的"兜底值"把失败变成不可见：三档策略里只有 Fail Branch 留证据（来源：docs.dify.ai《Handle Errors》`https://docs.dify.ai/en/cloud/use-dify/build/predefined-error-handling-logic.md`，4,400 字节，2026-12-17 r1396B 实拉；逐串命中 `The default behavior. When a node fails, the whole workflow stops` / `The default value must match the node's output type` / `When a node fails, trigger a separate flow to handle the error` / `LLM, HTTP, Code, and Tool` / `When child nodes fail inside loops and iterations, these control flow nodes have their own error behaviors`）
-
-- **★三档的差别不是"停或不停"，是"失败还在不在账上"**：`None`＝整个流程停、拿到原始错误；`Default Value`＝塞备用值、流程继续跑；`Fail Branch`＝拉出一条橙色支路专门处理错误（发通知、换方案、记日志、调备份服务）。→ 判据：**选了 Default Value 就等于把错误对调用方隐去**——用户只看到"稍后再试"，日志里什么都没有；这类节点必须外部再写一条错误记录，否则故障量永远估不出来。
-- **★备用值必须与节点输出类型同型**：官方硬要求 `must match the node's output type`（输出字符串就得给字符串）。给错类型不是"更保险"，而是又一个失败点。
-- **★策略不是全局开关，按节点类型才有**：现成错误处理只覆盖 `LLM / HTTP / Code / Tool` 四类节点；循环/迭代里**子节点失败有自己的那套错误行为**（父节点的策略不接管）。→ 判据：把"根节点设了兜底"当成"整条链都兜住了"，是评估范围错误；批处理失败要单独看迭代节点的口径。
-- **判重**：与 `wb-flow-automation` r1394B-1「Make 五处理器选型（Skip/Resume/Retry/Commit/Rollback）」重叠约 45%（同属策略选型），独有增量 >55%（本条是"证据可见性 + 类型同型 + 按节点/子流作用域"三轴）。与本节「兜底不是修复/静默降级」分工：那两条给判据，本条给**平台里兜底落到哪一行、什么时候算没记账**。
-- **提升层**：工作流（错误面评审）／工具（Dify 三档语义）。触发词：Fail Branch、Default Value、error handling、兜底值静默、Loop 子节点错误、输出类型同型。
+## r1396B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1447A 正文预算下沉）
 
 ## r1397A-4 · 错误细节按执行主体分档：自家人看堆栈、外人看固定文案，"无权限"与"不存在"回同一句（来源：docs.langflow.org/authorization，52,400 B，2026-12-17 r1397A 实拉；逐串命中 `Only the flow owner can submit graph data or component-parameter tweaks. A non-owner receives the same not-found response as a caller without access` / `Owner-only execution retains detailed component errors for debugging. Delegated and public execution returns a stable generic workflow error without a component traceback or provider detail` / `Server logs and telemetry keep the original exception` / `Webhook request data is the one trusted server-generated tweak and is mapped only to the published Webhook Component`）
 
@@ -480,10 +474,7 @@ modules: RI,TI
 - **★三层完成分开**：原生完成／投影持久化／交付是三件事；有完整最终答案就按“降级成功”保住它并退役陈旧写，超时或断连永不升级为成功；结算事件必须报“卡在哪一阶段+耗时+预算”（`turn.settlement_warning`）。
 - **★读侧三件降级**：陈旧页可读、失败按调用者隔离（新调用者自带预算与鉴权，旧调用者保持失败）、连续 2 次源失败才起 5s→60s 有界退避；**超时或断连都不证明原生工作已停**。提升层：工作流（完成判定）／工具（只读降级契约）。
 
-## r1444A-1 · 归因结论必须配"空效应对照"：在"该变量不该起作用"的条件下同样强烈，就不是定位而是通用扰动（来源：arXiv 2612.29082《Specific or Generic? Localising Order Effects in LLM Judgements Across Two Cognitive Paradigms》，2026-12-17 提交，4 个开源权重模型 × 2 个认知范式，2026-12-19 r1444A 实拉；逐串判重 `空效应` 0 · `null effect` 0 · `2612.29082` 0）
-- **两个范式各配一个理论预测"无效应"的对照**：相似性判断（交换被比较两项）与陪审团判断（辩方证据接在控方陈述之后）；**加了对照，全部结论翻案**——单独看像"干净定位"的干预，在"本不该有效应"处响应同样强；多数"类人陪审团反转"被判定为测量假象（从模型自身评分分布直接读，再用 logit lens/activation patching）。
-- **规则**：任何"是 X 导致了这次失败/偏差"的归因，必须附一个空效应对照（把 X 换到不适用场景/去掉 X 的等价输入），对照响应强度 ≥ 主实验的 50% 即判"通用扰动"，归因作废、只能写"与该变量同现"。
-- **反例提醒**：只报主实验的"定位成功"最有欺骗性——干预在应无效应处也响应，说明抓到的是全局噪声（采样波动、格式变化），不是机制。
+## r1444A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1447A 正文预算下沉）
 
 ## r1445A-2 · 超时是"同一种静默终止"，掩盖着不同故障类：给每次请求一个 UID + 分阶段进度打点，才能首现即定位（来源：arXiv 2612.27919《A Transaction-Identity Framework for Deterministic Timeout Root-Cause Isolation》，2026-12-17 提交，3 类 AMBA 协议 DUT、9 个注入故障全首次命中、零重跑，2026-12-19 r1445A 实拉；逐串判重 `超时根因` 0 · `transaction identity` 0 · `2612.27919` 0）
 - **★超时不要当"一个故障"处理**：无响应至少分三类——静默死锁（有进度但永远到不了终点）、进度停滞（某阶段不再推进）、请求丢失（根本没进链路）。三类里只有最后一类靠重试能好。
@@ -496,3 +487,10 @@ modules: RI,TI
 - **★置信档要当输出的一部分**：43 条高置信答案对了 40 条；低置信不该硬给结论，只列候选 + 说明缺哪条证据。
 - **★总命中率会掩盖族间差异**：三个大设计族 **81.2%**，工具族只有 **52.2%**——根因要归因到"工具本身"时最难。判据：诊断报告写清"用了哪张码表 / 选了哪一条 / 置信档"，并按故障族分别报召回。
 - **提升层**：工作流（排障流程）/ 可复用 Skill（根因码表模板）。触发词：first-post diagnosis、codebook、拒答、故障族召回。
+
+## r1447A-1 · "再修一次"不等于"再试一次"：同一稿上连着修，候选高度同源，答案覆盖率远低于独立起草（来源：arXiv 2612.28808《Inter-Trajectory Dependence Limits Answer Coverage in Local dLLM Repair》，2026-12-17 提交，4 个 dLLM × 3 个可验证任务，2026-12-19 r1447A 实拉；逐串判重 `2612.28808` 0 · `答案覆盖` 2 处指上下文覆盖范围，非同轴）
+- **★修复链的候选是"一条链的连续状态"，彼此高度相关**：连续重掩码再生成，回答成对一致率高、唯一答案少，答案覆盖率明显低于独立采样；把独立采样器的块状核与去噪预算换进去也补不上这个差。
+- **★差异定位在"同一条链相邻状态之间的依赖"，不是采样器能力**：把不同初始化的独立链的状态合起来看，差距消失。所以"多跑几遍"若都从同一稿起步，等于一遍。
+- **★要 k 个候选就独立起草 k 份**（不同起点/不同假设/不同结构），修链只用来把选定方案收敛；报覆盖面时报三个数——唯一答案数、成对答案一致率、oracle pass@k，而不是"我试了 5 次"。
+- **判据**：诊断记录写清"这 5 次是 5 条独立起点，还是 1 条链上的 5 步"；只报次数不报唯一答案数的重试按未验算处理。
+- **提升层**：工作流（重试与候选生成策略）/ 可复用 Skill（候选多样性三元组）。触发词：独立采样、修复链、答案覆盖率、唯一答案数、oracle pass@k、重试同源。
