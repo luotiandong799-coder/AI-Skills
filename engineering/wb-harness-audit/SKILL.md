@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.21.0
+version: 1.22.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -131,16 +131,7 @@ modules: VI,KI
 - **提升层**：安全边界（隔离默认）／工具（运行时与令牌）／可复用 Skill（四问审清单）。
 - **触发词**：sharedModeAcknowledged、每 Bot 独立容器、runsc、gVisor、127.0.0.1 + per-container token、共享模式、隔离四问。
 
-## r1274A-1 · 基线复用：旧缺陷不进新门禁、增量只重审变更单元（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉；逐串命中 `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `the unit review with --baseline and --stale-only` / `about 13% of the units and 16-20% of the tokens of a full audit` / `Start with a full audit: it writes the baseline` / `A finding that is still present keeps its id` / `--scope is not an incremental audit`；全库 `不再报告` 0、`基线复用` 1、`增量审计` 6）
-
-- **★全审的第一产物不是报告，是基线**：原文要求先跑全审因为它 `writes the baseline that the diff review and the incremental audit use`。→ 判据：**把 vs 后续审的复用点建在 baseline 上**（每个被审单元的内容 id + findings），没有基线的“全审”只能一次性用。
-- **★旧账不重复报、更不阻塞合并**：diff review 用基线去重——`does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one`。→ 判据：**门禁只对新引入缺陷生效**；把历史遗留缺陷塞进每次合并的判据里，结果是团队直接绕过门禁。
-- **★增量审只重审“文件变了”的单元**：`--baseline` + `--stale-only`，实测约 `13% of the units and 16-20% of the tokens`。→ 判据：**成本省在范围上，不在深度上**；没变的单元沿用结论，变的单元照全标准审。
-- **★缺陷 id 要跨轮稳定**：`A finding that is still present keeps its id`。→ 判据：**id 是修复生命周期的锚**；每轮重新编号等于把“这个问题修了多久”抹掉。
-- **★`--scope` 不能当增量用**：原文明确 `--scope is not an incremental audit`——范围审会漏掉“单元内文件与范围外文件之间”的缺陷。→ 判据：**缩小范围 ≠ 只看变更**；要变更就用基线增量。
-- **与既有条分工**：`wb-harness-audit` 已有 harness readiness 与“解析基准≠隔离边界”；本条管**基线产物、旧账门禁豁免、增量范围、缺陷 id 稳定性**，重叠约 30%，独有增量 >65%。
-- **提升层**：工作流（审→改→再审的闭环）／工具（baseline/--stale-only）／可复用 Skill（基线三字段：单元、内容 id、findings）。
-- **触发词**：baseline、--stale-only、incremental audit、旧账不阻塞合并、缺陷 id 稳定、--scope 不是增量审、13% 单元。
+## r1274A-1 · 基线复用：旧缺陷不进新门禁、增量只重审变更单元（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉；逐串命中 `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `the unit review with --baseline and --stale-only` / `about 13% of the units and 16-20% of the tokens of a full audit` / `Start with a full audit: it writes the baseline` / `A finding that is still present keeps its id` / `--scope is not an incremental audit`；全库 `不再报告` 0、`基线复用` 1、`增量审计` 6） · （全文已下沉 references/knowledge-base.md 同名小节，r1448C 正文预算下沉）
 
 ## r1274C-2 · 承接上一轮审计结论的四条判定：旧 ref 不算证据、变了必须重验、rejected 不抑制覆盖、窄范围不得外推（来源：GitHub `cloudflare/security-audit-skill`·`skills/security-audit/SKILL.md`，SHA `89cb93dab31ea15a87e178056bfc1885b59272b6`，2026-12-12 r1274C 经 GitHub contents API 实拉；逐串命中 `A prior source ref alone is not evidence that a path is unchanged` / `only when its relevant source and conditions are unchanged and its evidence still meets the current contract` / `Do not put that record on the hunter exclusion list` / `A prior rejected record suppresses only the unchanged failed claim, not coverage of its unit` / `never an implied 'rest is fine'`；全库 `prior source ref` 0、`rest is fine` 0）
 
@@ -496,3 +487,10 @@ modules: VI,KI
 - **★偏差结论对案例构成敏感**：失败概率估计整体偏正，但这一模式随案例组合变化，不能当成普遍偏差对外说。
 - **判据**：审计报告分两栏——"相对排序（可外推）"与"绝对充分性（逐案例校准）"；只用 Spearman 高就宣称样本量够，算越界外推。
 - **提升层**：工作流（评测外推边界）/ 可复用 Skill（排序-充分性双栏报告）。触发词：排序迁移、预算充分性、样本量、外推边界、DOE。
+
+## r1448C-1 · 组件价值随基准和数据量变化：只在单一基准上做消融会删错东西；耦合架构只影响成本，不影响成败（来源：arXiv 2612.29375《WAMology: What Matters in World Action Modeling》，2026-12-17 提交，200+ policies、300 万+ 闭环 trial、4 个基准（LIBERO 系列 / RoboDojo / RoboLab / MolmoSpaces），2026-12-19 r1448C 实拉；逐串判重 `2612.29375` 0 · `WAMology` 0 · `跨基准消融` 0）
+- **★同一组件在不同基准上是两个结论**：去掉视频损失在 LIBERO 上几乎无影响，但 DROID 训练下 RoboLab 成功率从 **38% 掉到 3%**。判据：消融表至少两个差异明显的基准，单基准删组件按"未验算"处理。
+- **★组件重要性随数据规模移动**：视频预训练在"强视觉扰动 + 低数据"时最关键，数据规模上来后相对重要性下降。判据：消融要两档数据量，只在一档下结论等于给规模外推。
+- **★架构选择常常只改成本**：视频与动作的耦合方式对成功率几乎无影响、但影响算力；真正带来提升的是观测历史与冻结的视觉-语言特征；编码器做重空间压缩会**掩盖**更大主干的收益。
+- **★判据三件套**：跨基准、两档规模、成本单列——报告里"架构更好"必须写明是效果还是成本。
+- **提升层**：工作流（消融协议）/ 可复用 Skill（消融表模板）。触发词：ablation across benchmarks、组件价值、规模依赖、架构耦合成本、观测历史。

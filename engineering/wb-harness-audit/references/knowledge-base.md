@@ -420,3 +420,15 @@
 - **★超时/其他状态/读不懂=保持现状但不收新客**：既不改已有授权，也不撤回；viewer 入口保持拒绝直到下一次读成功。→ 这是"不确定就停在原地、但停止扩张"，与 A-1 的 `uncertain` 同构（那边管外发、这边管准入）。
 - **★明确写出的边界**：取消不做逐 viewer 比较，reader 停共享会话会连 owner 起的轮一起停；"缺失的权威快照拒绝准入"也不等于"立即的分布式停语义"。
 - **提升层**：工具（外部权威的失败分类）／工作流（in-flight 与新入分开处置）／可复用 Skill（"不确定就停扩张"）。
+
+
+## r1274A-1 · 基线复用：旧缺陷不进新门禁、增量只重审变更单元（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉；逐串命中 `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `the unit review with --baseline and --stale-only` / `about 13% of the units and 16-20% of the tokens of a full audit` / `Start with a full audit: it writes the baseline` / `A finding that is still present keeps its id` / `--scope is not an incremental audit`；全库 `不再报告` 0、`基线复用` 1、`增量审计` 6）（下沉自 SKILL.md，2026-12-19 r1448C，原因：正文预算）
+
+- **★全审的第一产物不是报告，是基线**：原文要求先跑全审因为它 `writes the baseline that the diff review and the incremental audit use`。→ 判据：**把 vs 后续审的复用点建在 baseline 上**（每个被审单元的内容 id + findings），没有基线的“全审”只能一次性用。
+- **★旧账不重复报、更不阻塞合并**：diff review 用基线去重——`does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one`。→ 判据：**门禁只对新引入缺陷生效**；把历史遗留缺陷塞进每次合并的判据里，结果是团队直接绕过门禁。
+- **★增量审只重审“文件变了”的单元**：`--baseline` + `--stale-only`，实测约 `13% of the units and 16-20% of the tokens`。→ 判据：**成本省在范围上，不在深度上**；没变的单元沿用结论，变的单元照全标准审。
+- **★缺陷 id 要跨轮稳定**：`A finding that is still present keeps its id`。→ 判据：**id 是修复生命周期的锚**；每轮重新编号等于把“这个问题修了多久”抹掉。
+- **★`--scope` 不能当增量用**：原文明确 `--scope is not an incremental audit`——范围审会漏掉“单元内文件与范围外文件之间”的缺陷。→ 判据：**缩小范围 ≠ 只看变更**；要变更就用基线增量。
+- **与既有条分工**：`wb-harness-audit` 已有 harness readiness 与“解析基准≠隔离边界”；本条管**基线产物、旧账门禁豁免、增量范围、缺陷 id 稳定性**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（审→改→再审的闭环）／工具（baseline/--stale-only）／可复用 Skill（基线三字段：单元、内容 id、findings）。
+- **触发词**：baseline、--stale-only、incremental audit、旧账不阻塞合并、缺陷 id 稳定、--scope 不是增量审、13% 单元。
