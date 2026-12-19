@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.535.0
+version: 1.536.0
 module: KI
 modules: KI
 ---
@@ -24,17 +24,9 @@ modules: KI
 ## r1199A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-1 正文预算下沉）
 ## r1201B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-1 正文预算下沉）
 ## r1201C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-1 正文预算下沉）
-## r1204A-3 · “零遥测/零外发”要由源码级哨兵测试守住，不能只写在 README（来源：GitHub `mksglu/context-mode`·`README.md` SHA `eba4e62f1c1240156790558ffa814233b3066307`，2026-12-10 r1204A 实拉；逐串命中 `The guard test D-PRIVACY-NET-1 ... scans the source for HTTP clients, sockets, DNS lookups, git network calls and gh or npm spawns` / `It flags each new call site, so this table stays true` / `Doctor and the debug report remove secrets by their structure before they print`）
-- 声明“零遥测/本地运行”很容易，**难的是让这句话可被证伪**。该项目的做法是加一条静态哨兵测试：扫描源码里的 HTTP 客户端、socket、DNS 查询、git 网络调用、`gh`/`npm` 子进程，**每出现一个新调用点就标红**，直到维护者把它登记进“何时、传什么、失败怎么办”的外发表。
-- 外发表不是装饰：每一行要有**触发条件 + 发往哪里 + 发什么字段 + 失败姿势**；新增网络点未经登记就过不了测试。这样“网络调用只有四条”从口号变成可执行断言。
-- 打印诊断/调试报告前按**结构**剥离密钥（不是按关键词碰运气）；测试要能抓到“新加的客户端库”，不能只 grep `http://`。
-- → 判据：技能或工具一旦写“不联网/零外发/数据不出本机”，就必须同时给出**哨兵测试 + 外发白名单 + 新增即失败**；三者缺一，按“未核实声明”处理，不得写进宣传语。
-- **提升层**：可复用 Skill（声明可证伪化）/ 工具（源码哨兵）。
+## r1204A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-4 正文预算下沉）
 
-## r1204C-1 · 叠加栈里 `active` 只标“谁排第一”，`hidden` 才标“被遮断”；合成策略下未胜出层仍在输出里（来源：GitHub `github/spec-kit`·`docs/overview/artifacts.md` SHA `35bbec9f4f2ad814cc4110fb3abeae4796e91018`，2026-12-10 r1204C 实拉；逐串命中 `stack is ordered by resolution precedence: index 0 is the winning layer` / `active and hidden are independent labels, not opposites` / `Composing strategies (wrap, prepend, append) keep lower layers in the composed output, so an inactive layer is not necessarily hidden: only layers below the first replace layer are marked hidden` / `active identifies the highest-precedence layer selected by the existing Spec Kit layer-resolution order; it does not validate that the layer content can be read or composed`）
-- 审“最终行为为什么是这样”时，不能只看 `active=true` 那一层。`active` 只回答“解析顺序谁第一”，不回答“其他层有没有参与”；只有第一个 `replace` 之下的层才会 `hidden=true`，`wrap`/`prepend`/`append` 的底层仍会拼进最终产物。
-- → 判据：① 排障先数 `replace` 出现在第几层，第一个之后才算被切断；② 看到 `active=false` 不能断言“没生效”，先问该层策略是替换还是合成；③ `active` 也不校验内容可读/可合成，它只是发现链标记，内容警告要另看 `sourcePath` 与合成结果。
-- **提升层**：模型（分层合成心智模型）/ 工作流（覆盖排障）。
+## r1204C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-4 正文预算下沉）
 
 ## r1204C-2 · 钩子层是“加法”不是“赢家通吃”：多个声明同时生效，同优先级执行顺序不作保证（来源：同 `artifacts.md`，2026-12-10 r1204C 实拉；逐串命中 `Hook stacks are additive rather than winner-based: multiple entries may be active` / `Stack entries are sorted by hook priority, with the resolver's deterministic declaration order used as the tiebreaker` / `This ordering describes the declaration inventory; it is not a promise that equal-priority hooks execute in the same order at runtime` / `active reports registration state from .specify/extensions.yml, not condition evaluation` / `Conditions are evaluated later when the hook executes`）
 - 钩子/回调/中间件这类“事件挂载”不能套用“高优先级覆盖低优先级”的模型。多个声明都 `active`，全部会跑；`priority` 只决定清单顺序，同优先级运行顺序无承诺。
@@ -494,3 +486,14 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **边界**：87 任务偏短程、单技能；组合场景的采用率只会更低，别把这里的 +9.8 当上限。
 
 **提升层：可复用 Skill（技能验收三段计数）+ 工作流（技能改动前后各测一次采用率）**｜触发词：技能采用率、发现-阅读-执行、技能验收、uptake
+
+## r1464A-4 · 以错误类别为技能修订单位：一类错误一个细粒度技能，避免混修互扰（来源：arXiv 2611.37670《SkillACE: Fine-Grained Agent Skill Evolution via an Adaptive Error Taxonomy》，2026-11-27，四个 agentic 基准 + 跨模型迁移；2026-12-20 r1464A 实拉 abs；逐串判重 `2611.37670` 0 · `SkillACE` 0 · `误差分类` 0)
+
+- **★问题**：一个技能被多个任务调用，而**这些任务的失败原因并不相同**；按"任务反馈"整体修订技能，会把互不相关的错误揉进同一份规则，修好 A 的规则反过来干扰 B。
+- **★单位切换**：把**错误类别**当作技能的组织与修订单位——从真实失败中归纳出**自适应误差分类学**，每个类别配一个**细粒度技能**，只吃该类失败的反馈修订；配对关系在演化过程中保持，所以每类纠错各自累积、不互相污染。
+- **★数字**：四个 agentic 基准上平均比"不用技能"高 **11.5 分**，且技能能迁移到其他 LLM。
+- **用法**：写技能前先给失败分桶（如：没读懂输入 / 选错工具 / 参数格式错 / 校验缺失 / 越权动作），一桶一个技能文件、一段"该类典型反例"；不要把五类错误写成同一节里的五条"注意"。
+- **边界**：错误类别要**从执行里长出来**，先验命名容易分错；类别过多会让每类样本不足（先控制在 5～7 类，样本 <3 的类先合并）。
+
+**提升层：可复用 Skill（误差分类学组织）+ 工作流（一类错误一技能）**｜触发词：误差分类、细粒度技能、混修互扰
+

@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.131.0
+version: 1.132.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -199,14 +199,7 @@ modules: MI,KI
 > 学习轮/来源条目共 140 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1214A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1462C-3 正文预算下沉）
-## r1214C-2 · 日志不是证据：签名方要与操作方分离，回执要能离线验（来源：Dify《From Logs to Evidence: Asqav》2026，116,955B / 11,728 字，2026-12-10 r1214C 本轮实拉；逐串命中 `Signed receipts add another layer: evidence that can be verified outside the system that produced it` / `Because Asqav holds the keys and is not the agent’s operator, the recorded party cannot forge or backdate its own record` / `without access to the originating Dify workspace or an Asqav API key` / `The same call that signs the record checks the action against configured policies` / `creates signed records for both allowed and blocked actions` / `binds intent, the policy decision, execution, the hash chain, and the timestamp`）
-- **日志回答“怎么跑的”，回执回答“凭什么能这样跑”**：内部日志用于理解工作流，但监管/审计/交易对手要的是**能在产出系统之外独立验证**的证据；两者不是替代关系。→ 判据：**只有本系统可读的日志，不构成可对外辩护的证据**。
-- **签名方不能是操作方**：由与 agent 运营方无关的第三方持钥并服务端签名，记录方就无法伪造或回填日期（`cannot forge or backdate`）。→ 判据：**谁运行 agent，谁就不能同时持有为它作证的私钥**；自签自证在争议中等于没有证据。
-- **回执要能“无权限验证”**：持回执者无需原始工作区访问权、也无需签名服务 API key 就能独立验签；否则“证据”仍被原系统扣着。→ 判据：**验证入口不能依赖被审计方的账号或密钥**。
-- **签名即门禁，不是橡皮章**：同一个调用在签记录的同时按策略检查动作，返回未授权就让工作流分支停在不可逆动作之前；允许与阻止**都签名留证**。→ 判据：**只给通过的动作留痕，等于把拒绝记录抹掉**；拒绝路径同样要可审计。
-- **回执绑定五件事**：意图（intent）、策略决定、实际执行、哈希链、时间戳；高风险动作再加多方签署（Request Action）。→ 判据：**能回答“想做什么、当时允许吗、实际做了什么、有没有被改动、什么时候发生”**，才叫完整回执。
-- **与既有 hash-chain 条目的分工**：已有条目管哈希链、签名算法与保留；本条补**签名方独立性、离线可验、允许/拒绝双签、签名与门禁同一次调用**，重叠约 45%，独有增量 >55%。
-- **提升层**：治理（审计证据设计）/ 工作流（敏感动作前签名与门禁）/ 可复用 Skill（证据回执检查单）。触发词：logs vs evidence、independent signing layer、holds the keys、cannot forge or backdate、verify without API key、allowed and blocked、intent policy execution chain timestamp。
+## r1214C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-3 正文预算下沉）
 
 ## r1230C-1 · 状态 ≠ 数据：记录要带四属性，数据库字段只是“被压缩过的状态痕迹”（来源：Dify《The Missing Infrastructure for Real-World State》2026-03-31 / 07-08 更新，`https://dify.ai/blog/the-missing-infrastructure-for-real-world-state` 3,424 词，2026-12-11 r1230C 实拉；逐串命中 `State ≠ Data` / `Temporality` / `Subjectivity` / `Confidence` / `Relational context` / `compressed traces of state`）
 - **★数据是“记录下来的值”，状态是“某实体在某时点的真实处境”**：`status: approved` 是数据；它是不是真的批了、谁判的、几时判的、还依赖谁，才是状态。判据：**只存字段值不叫掌握状态**。
@@ -494,3 +487,13 @@ modules: MI,KI
 - **★可复用发现**：MPNet-base 在**表格派生问题**上有严重失效模式——表格类文档别默认用它。
 - **★落地判据**：① 先测"证据是否已经在库里被保留"（保留率），再决定要不要动切块；② 要调就做**联合小网格**（解析器 × 切块 × 嵌入），别单变量调参；③ 排序/重排的投入回报高于换切块。
 **提升层：工作流（RAG 调参顺序）/ 工具（解析器与嵌入选型）**。触发词：RAG 调参、切块、解析器、重排、证据保留率。
+
+## r1464A-3 · RAG 组件不可独立排名：切块依赖检索器、融合随域改向、重排唯一稳赚（来源：arXiv 2612.27580《RAG Components Are Not Independently Rankable》，2026-10-02，全因子配对替换 × 五基准；2026-12-20 r1464A 实拉 abs；逐串判重 `2612.27580` 0 · `RAG组件` 0)
+
+- **★结论**：RAG 的组件**不能各自排名**。全因子设计（切块 × 检索 × 融合 × 重排，配对替换、等上下文预算，五个基准）显示：**切块器的效果取决于喂给哪个检索器**；**BM25 融合的正负随领域改向**；**重排是唯一跨上游配置都保持正收益的干预**。
+- **★更细的一层**：净召回相同的两种配置，在**实际被看见的证据条目**上可能差很多（claim-level 迁移分析），所以"召回率没掉"不等于"证据没变"。
+- **用法**：调 RAG 时不要抄"最佳切块 512/最佳 top-k"这类榜单值；固定一个检索器再选切块，换检索器要重测；预算只够做一件事时先上重排（跨上游最稳），融合开关按语料域实测决定，不默认开。
+- **边界**：结论来自英文学术/开放域五基准，中文长文档、表格密集语料的切块交互可能更强，需自测；全因子成本高，个人场景可按"检索器固定→切块二选一→重排必开"降维。
+
+**提升层：工作流（交互式评估而非单组件排名）**｜触发词：RAG组件交互、重排优先、切块依赖检索器
+
