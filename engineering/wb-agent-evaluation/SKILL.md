@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.271.1
+version: 1.271.2
 module: VI
 modules: VI
 ---
@@ -85,21 +85,16 @@ modules: VI
 
 ## 十、模型指纹：主动开放题 + 词对似然，能认模型也能认小版本漂移（r1212B-2）（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
-## r1217B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1453C 正文预算下沉）
+## r1217B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-3 正文预算下沉）
+
 ## 触发词与适用场景（全量）
 Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。多 agent trace、span 层级、handoff span、trace_include_sensitive_data、脱敏先于导出、flush_traces、group_id。、pass^k、MAST 十四类失败、三类失配、里程碑 KPI、拓扑对比、agent-as-a-judge、协调开销预算、委派环
 
 > 学习轮/来源条目共 100 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
-## r1213B-1 · 审计缺口要按五个证据面补：执行记录答“输入是什么”，trace 答“跨服务怎么走”，audit events 答“人做了什么”（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213B 实拉；逐串命中 `audit gap` / `custom executions data` / `workflow.execute span` / `node.execute` / `audit events` / `version history`） · （全文已下沉 references/knowledge-base.md 同名小节，r1448B 正文预算下沉）
+## r1213B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-3 正文预算下沉）
 
-## r1213C-3 · 跨服务 trace 要“接得上、等得回、抽得整”：traceparent 继承、Wait 新 trace link 回旧 span、按 trace ID 整条采样（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213C 本轮重拉；逐串命中 `the workflow joins the caller's trace` / `forwards the same trace ID with a new span ID` / `resumed workflow can start a new trace with a link back to the earlier span` / `Search by n8n.execution.id` / `n8n samples by trace ID` / `keeps a trace in full or drops it entirely` / `Treat it as a secret` / `take the reviewer’s identity from an authenticated login`）
-- **接得上**：入站请求带有效 `traceparent` 时，用它的 trace ID 与 parent span ID，工作流直接加入调用方 trace；出站开启注入后，HTTP 节点转发**同一 trace ID、新的 span ID**，下游被埋点的服务把工作记进同一条 trace；子工作流 span 挂在父工作流 span 下。→ 判据：**跨系统只对时间不够，必须能从一个入口追到下游**。
-- **等得回**：经过 Wait 恢复的那一段可以开**新 trace**，但必须用 link 指回之前的 span；按 `n8n.execution.id` 搜能把两段都找回来。没有 link 就会把一次业务拆成两条互不相认的时间线，审计断在等待点。
-- **抽得整**：n8n 按 **trace ID** 采样，一条 trace 要么整条保留、要么整条丢弃；降低采样率会让部分执行完全不出现。→ 判据：**先问“调查能不能容忍缺 trace”，再决定采样率**；为了省存储把关键链路抽没，等于把审计能力换成磁盘。
-- **审批恢复 URL 是 secret**：`resumeUrl` 带签名查询串，谁拿到谁能批准；要当秘密保管并限制 resume 端点访问。生产环境的审批人身份必须来自**已认证登录**，不能信请求体里的 `approver` 字段；`approved` 缺失/非布尔、`approver` 缺失都要校验失败。
-- **与 r1213B-1 分工**：B-1 管“选哪几个证据面回答哪类问题”，本条管“跨服务是否同一条 trace、等待恢复是否接回、采样是否整条、审批恢复是否授权到人”。
-- **提升层**：工作流（跨服务/等待恢复审计）/ 工具（span link 与采样）/ 可复用 Skill（审批恢复检查单）。触发词：traceparent、joins the caller's trace、new span ID、link back、n8n.execution.id、samples by trace ID、full or drop、resumeUrl、Treat it as a secret、authenticated login、approver field。
+## r1213C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-3 正文预算下沉）
 
 ## r1214C-1 · 成本要按“成功任务”结账：六本账、一条公式、三种证据层级（来源：Dify《Beyond the Token Bill》2026，122,033B / 18,197 字，2026-12-10 r1214C 本轮实拉；逐串命中 `measure cost per successful task` / `Cost per successful task = Total cost of all attempts ÷ Number of successful tasks` / `a workflow can be marked as successful while still producing an inaccurate or unusable answer` / `your total cost per completed task actually goes up` / `Always match the same task cohort, time period, and cost scope` / `label it estimated model cost per successful task`）
 - **六本账，不是一张 token 单**：完整成本视图覆盖 Models（路由/多步推理/回退/LLM 评审）、Knowledge and retrieval（解析/索引/向量存储/检索/Agentic RAG 迭代）、Tools and APIs（付费搜索/CRM/订单/支付/沙箱代码）、Infrastructure and runtime（平台/算力/数据库/日志留存/外部 tracing）、Retries and failures（重复调用/超时/废弃运行/恢复路径）、Evaluation and human review（质检/审批/升级/人工返修）。→ 判据：**只看 prompt+completion token，等于把最贵的返工与人工漏在账外**。
@@ -492,3 +487,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★瓶颈不在"选错专家"**：表现差的运行里 **75%** 也选对了专业族；真正决定质量的是**问题表述、视觉表征、空间分解与适配**——即"怎么把任务说清楚、怎么切分空间"，不是"调哪个专家"。
 - **判据**：评测一个模型/agent 前先声明角色（自己干 / 当教练），两种角色的排名不可互换引用；要省 token 又不想掉分，优先"强模型当专家 + 固定执行器"，但必须先把任务表述与分解写清，否则省下的是 token、赔上的是通过率。
 - **提升层**：工作流（角色分工与评测口径）/ 可复用 Skill（评测卡必填"角色"栏）。触发词：独立执行、专家指导、委派经济性、角色翻转、任务表述、空间分解。
+
+## r1454C-3 · 换模型不是"换个名字"：安全监视器是按旧模型激活训练的，换模型后必须整体迁移或重训（来源：arXiv 2612.11554《Keeping Safety Monitors When the Model Changes》，2026-12-07；2026-12-19 r1454C 实拉摘要；逐串判重 `线性探针` 4 处均指"用线性探针读表征"的泛述、无换模型迁移口径，`探测器` 26 处无迁移实验）
+- **★监视器与模型绑死**：扫"有害内容 / 提示注入 / 人设漂移"的线性检测器，**只在自己训练的那个模型上成立**；团队升级版本或换尺寸，就要对每个标注集重新抽激活、重训一遍——而标注文本有时已不可得或不许再用。
+- **★可行替代是"平移"而不是重训**：用**几百条无标注普通聊天**拟合两模型激活之间的**岭回归**，即可把旧检测器搬到新模型；跨 **5 个家族 8 个模型 × 7 种行为**，迁移后平均只差 **约 0.02 AUROC**（对比用全部标注重训的检测器）。
+- **★成本结构**：造一个"翻译器"约等于**重训 5 个检测器**的代价；若手上有该行为的少量新模型标注，**在迁移版上再拟合**比从头训更好。
+- **★语言与迁移可叠加**：只用英文文本训出的检测器在**另外 7 种语言**上同样能检出，迁移到新模型后这一能力保持。
+- **判据**：① 换模型/换版本后，**旧的安全监视结论一律作废重跑**，别沿用上一版的通过记录；② 没有标注时先做激活平移再验收（不能用"没报警"当通过）；③ 迁移后的检测器要在目标行为语料上复核，只报"平均差 0.02"不够，要看关键行为那一项。
+- **提升层**：工具（运行时监视）/ 工作流（换模型后的复验流程）。触发词：安全监视器、激活平移、岭回归、换模型复验、AUROC。

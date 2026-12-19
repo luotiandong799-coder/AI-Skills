@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、证据保留、压缩验收。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.596.0
+version: 2.596.1
 agent_created: true
 module: VI
 modules: VI
@@ -150,31 +150,19 @@ modules: VI
 - **提升层**：工作流（交付前完整性自检）/ 工具（禁用串扫描）/ 可复用 Skill（完整件验收单）。触发词：partial is broken、// TODO、for brevity、skeleton、完整件、交付前自检。
 
 ## 长输出断点续写 · （全文已下沉 references/knowledge-base.md 同名小节，r1445B 正文预算下沉）
-## r1217A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1444B 正文预算下沉）
+## r1217A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
+
 ## 触发词与适用场景（全量）
 
 对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥、答案+来源、sources、agent 检索来源、markerVerified、承重标记、漂移不等于回归、每平台出证。
 
 > 学习轮/来源条目共 263 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
-## r1219B-2 · 为项目生成可反复驱动真应用的验证技能（来源：GitHub `backnotprop/pstack`·`skills/create-verification-skill/SKILL.md`，SHA `442292dc607c81a421a2714066c14a338e061500`，2026-12-10 r1219B 实拉）
+## r1219B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
 
-- **访谈仓库，不是访谈用户**：从代码/脚本/README 答五问——用户碰什么界面（web/CLI/桌面/API/库，选主界面并记其余）、怎么本地启动（端口/环境变量/种子数据/鉴权）、agent 怎么程序化驱动（优先复用 Playwright/Cypress/expect/PTY/curl，再选通用 recipe）、能留什么证据（截图/终端 transcript/响应体/日志/退出码/DB 状态）、能否并行起两套（端口/数据目录/配置隔离）。答不出的才问人；仓库起不来先修或精确报告，不在坏基线上写验证步骤。
-- **生成 `verify-<app>/SKILL.md` 六段**：`Launch`（准确启动命令+可用就绪判据+teardown，空数据目录也要跑到可用，含迁移与种子）、`Doctor`（只读自检：进程/版本/端口归属/鉴权，异常先跑它）、`Drive`（真实选择器与命令，优先 ARIA/数据属性/路由/提示串而非坐标与 Tab 顺序）、`Evidence`（真实用户路径、动作+结果状态、副作用、生产边界才 mock；dry-run 要实测它到底跳过了什么）、`Cleanup`（只杀自己启动的，不按进程名杀；证据在清理后仍在指定位置）、`Helpers`（脚本可执行，调用写在正文，别让读者反推）。
-- **就绪=可用，不是进程应答**：数据库健康检查通过时 init 脚本可能还在跑；启动验收要能完成一次真实操作，不是端口 listen 就算好。
-- **建 feature map**：`features/README.md` 索引+每个用户可见功能一文件，固定四节 `Sub-features` / `How to get to it (user POV)` / `Driving it with <harness>` / `Gotchas`；先覆盖 top 3-5（从路由/命令/菜单/文档找）；precondition 缺失就让旅程报失败并写进 Gotchas，绝不削弱旅程让它通过。
-- **生成后自己跑一遍才算交付**：launch→doctor→drive 一个已映射功能→留证→cleanup→确认证据还在；失败迭代也要跑 cleanup，避免遗留进程/端口。没执行过的生成技能只是草稿。在替身环境（容器代 VM、本地栈代远端）跑过，要列出真目标不会做的步骤，标未验证。
-- **提升层**：工具（doctor/驱动脚本/证据目录）/ 工作流（访谈→生成→建图→自证→清理）/ 可复用 Skill（`verify-<app>` 模板）。触发词：create-verification-skill、control skill、drive the real app、feature map、user POV、Doctor、evidence survives cleanup、generated skill never executed。
+## r1219C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
 
-## r1219C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1445C 正文预算下沉）
-## r1230A-2 · 日志管“怎么跑”，签名回执管“被授权做什么”：证据要能带出系统独立核验（来源：Dify × Asqav《From Logs to Evidence》2026-08-18，`https://dify.ai/blog/asqav-joins-dify-marketplace-to-make-every-agent-action-verifiable` 1,816 词，2026-12-11 r1230A 实拉；逐串命中 `signed receipts` / `tamper-evident` / `without access to the originating Dify workspace` / `per-agent hash chains` / `ML-DSA-65` / `FIPS 204`）
-
-- **★两层证据各答一个问题**：日志/执行记录回答“这个工作流当时怎么跑的”；**签名回执回答“当时这个 agent 被授权做什么”**，把 **agent 身份 + 提交的动作载荷 + 签署时记录的授权决定**三者绑在一张回执里。原文：**“Logs remain essential for understanding how a workflow ran. Signed receipts add another layer: evidence that can be verified outside the system that produced it.”**
-- **★可独立核验是可交付属性，不是内部审计**：拿到回执的人**不需要访问原工作区、也不需要厂商 API key** 就能验；记录被改动则验签失败（`tamper-evident`，不是改不了）。判据：**证据离了生产系统还能不能被第三方验**——只能在自己后台看的，不算对外证据。
-- **★允许与阻断都要签，闸门要在敏感步骤之前**：回执保留签署时的策略决定（放行与拦下都签），同一调用兼作实时闸门，策略不满足就停在下游之前；高风险动作保持 pending 直到要求的多方都签完。
-- **★防后改还要防重排**：每 agent 一条哈希链 + 时间戳锚定，使事后修改或重排可检出；签名算法可选后量子标准 **ML-DSA-65（NIST FIPS 204）**，为长期验证留余量。
-- **与既有 r1213B-1 五证据面分工**：那条管“内部能否重建决定”（执行记录/trace/audit events/版本）；本条管“外部能否独立核验”，重叠约 40%，独有增量 >55%。
-- **提升层**：工具（回执字段与验签）/ 工作流（敏感步骤闸门与多方签署）/ 可复用 Skill（证据分层清单）。触发词：signed receipt、verifiable outside、tamper-evident、authorization decision、live gate、hash chain、timestamp anchoring、ML-DSA-65。
+## r1230A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
 
 ## r1234B-3 · 附件可下载性绑定“当前可见消息”：授权跟着可见性走，排队中/已停止但保留的输入也算可见
 
@@ -498,3 +486,11 @@ modules: VI
 - **★八个人工构造＝验收反例库**：覆盖 **6 种**"pass 掩盖违规"（如观测与需求维度错位、规则只覆盖已观测字段）与 **2 种**"检查误拒合法数据"；另 7 项"生成/推断校验规则"研究里只有 5 项写明比较基准、2 项报了在合法数据上的误报率。
 - **判据**：验收报告必须写三行——该检查**区分不了的等价类**、acceptance rule 与 release policy **分别由谁定**、误拒/漏放的**实测值或"未测"**；只写"通过/不通过"的验收单视为未完成。
 - **提升层**：工作流（验收契约四件套）/ 可复用 Skill（等价类与放行责任表）。触发词：validation oracle、pass 不等于可用、四分离、等价类、总变差上界、误拒合法数据。
+
+## r1454C-2 · 用测试验补丁：分层盲写 + 覆盖率重置 + 执行门控排序，别让一堆平铺生成的测试淹没真因（来源：arXiv 2612.20535《Structured Comp-UT: Regression-Aware Compositional Unit Tests and Execution-Gated Verification》，2026-12-13；2026-12-19 r1454C 实拉摘要；逐串判重 `执行门控` 1 处（仅词面）、`role separation` 2 处均非此用法）
+- **★平铺生成的代价**：一次性让模型多轮生成测试，会**抬高"有效补丁被误判为无效"的比例**，还会**漏掉回归不变量**（改完没坏别的功能，却验不出来）。
+- **★三层盲写按角色分工**：Single（单函数行为）/ Pair（两函数交互）/ Reg（回归角色）分开生成，互不看对方产出——盲写让"有效补丁假阴性"直接减半：K=8 时 **0.052 vs 0.098（p=0.039）**，不封顶时 **0.118 vs 0.284（p=0.001）**。
+- **★覆盖率饱和后要"重置"而不是继续堆**：经典最小化在分支饱和处停下，Cov-Reset 在饱和后**重新以"修改文件的未触分支"排序**；判别力在饱和后仍能提升 **+14.33pp（p=0.014）**，优于分层随机（+4.6pp）。
+- **★执行门控排序**：候选测试按"它包住的 AST 体上是否真能跑出失败"排序，而不是按文本相似度；这套组合把 580 个四层补丁压到 **612→130 条测试（−78.8%）**，仍保留 **97.2–98.6%** 缺陷检出与 **100%** 回归检出，Docker 汇总延迟 **−10.9%**。
+- **判据**：① 验证补丁的测试分角色写（行为/交互/回归），不要一份提示包打天下；② 测试集不是越多越好，先看"饱和后还有没有新判别力"，没有就压缩；③ 排序依据是"跑得出来的失败"，不是"看起来相关"。
+- **提升层**：工作流（补丁验收）/ 可复用 Skill（回归测试角色分工）。触发词：补丁验证、分层盲写、覆盖率饱和、执行门控、回归不变量。
