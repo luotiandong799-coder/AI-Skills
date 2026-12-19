@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.78.0
+version: 2.79.0
 agent_created: true
 module: OI
 modules: OI
@@ -87,17 +87,7 @@ modules: OI
 
 ## r1214B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-1 正文预算下沉）
 
-## r1214C-3 · 控制事件要有“超车道”：中断先同步占位，再取消；停止不得排在被停的工作后面（来源：OpenClaw《Session controller》2026，290,445B / 54,072 字，2026-12-10 r1214C 本轮实拉；逐串命中 `Stop and lifecycle requests are control events. They must not wait behind the work they are supposed to cancel, or be dropped by ordinary mailbox overflow` / `An interrupt reserves its priority synchronously before cancellation or any settlement wait can wake an older drain` / `Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`）
-
-- **控制事件与普通输入走两条通道**：Stop / lifecycle 请求是控制事件，不能排在它们要取消的工作后面，也不能被普通邮箱溢出丢掉。→ 判据：**取消请求的时延上限，不能由被取消任务的队列深度决定**；否则“停止”只是排在队尾的愿望。
-- **中断先同步预留优先级，再执行取消**：`An interrupt reserves its priority synchronously before cancellation or any settlement wait can wake an older drain`。→ 判据：**先把优先级钉住，再去等旧工作收尾**；反过来，旧工作的排空可能先把后来者挤掉。
-- **优先级属于那一条具体输入，不随“旧的被撤”消失**：`Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`。→ 判据：**撤旧中断不能顺手撤掉新中断的预约**；按“会话级中断标志”实现，会把后来的高优请求一起清掉。
-- **相邻边界**：排队中的请求不得因有可见 run ID 就显示成执行中，也不得继承活动运行的超时（该条已由 r953C 覆盖，本条不重复落）。→ 本条只补**控制事件的通道隔离、同步预留与预约身份**。
-- **与既有条目分工**：已有条目管“一个布尔答不了六个状态”“取消≠完成”；本条管**中断的优先级预约时序与身份归属**，重叠约 30%，独有增量 >70%。
-- **提升层**：工具（中断预约与队列旁路）/ 工作流（停止/中断的时序契约）/ 可复用 Skill（取消路径检查单）。触发词：control events、Stop and lifecycle、mailbox overflow、interrupt reserves priority synchronously、priority belongs to that exact input、newer reservation。
-
-> 学习轮/来源条目共 164 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
-
+## r1214C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1462C-1 正文预算下沉）
 ## r1221A-3 · 对抗评审的 finding 必须由一次真实运行证明：多路拆、逐条复跑、按根因合并，只报不修（来源：GitHub `backnotprop/pstack`·`skills/interrogate/SKILL.md`（SHA `7d9674b72b159e6c4ff5e6c177f583680b935242`），2026-12-10 r1221A 本轮实拉；逐串命中 `A finding survives only when a run proves it` / `Report the findings. Do not apply fixes` / `Break this change` / `Keep every verified finding` / `Dropped`）
 
 - **★先把“评审对象”和“意图”钉死**：默认范围是分支相对 merge base 的 diff 加工作树；先用 `in-your-own-words` 从用户消息、commit、PR 描述复述意图，意图不清就先问。→ 判据：**没有意图，任何行为差异都能被说成 bug**；评审必须先有“本来应该怎样”。
@@ -496,3 +486,11 @@ modules: OI
 - **★数字**：9 个 agent 的 DRS 仅 **19.2–45.1**，最低分集中在**重复报告**与**子代理失败**两类事件；异步投递下 9 个 agent 成功率**全部低于**批量投递（**26.0% vs 29.7%**）；"每来一个结果就重建计划"只涨 **2.6–3.5 分 DRS**——**重建计划不等于按契约处理**。
 - **★判据（结果到达时四问并留痕）**：这次结果改变了哪些已有产物？哪些产物必须原样保留？此刻哪些动作被禁止（已被别的结果覆盖/已提交）？哪些检查必须重跑？重复报告与失败报告单独计数，别混进"成功"。
 - **提升层：工作流（异步编排）/ 可复用 Skill（ERC 四栏表）**。触发词：异步子代理、subagent 回传、重复报告、DRS、结果处理。
+
+## r1462C-1 · 多候选工具要"分支里试、按证据采纳"：失败尝试留在隔离分支，输入 token 减半、MCP-Atlas 最多 +14.4 点（来源：arXiv 2610.22688《Explore Separately, Adopt Selectively: Execution-Guided Tool Use over Large Tool Libraries》，2026-10-15 v1 / 2026-11-06 v2，1,897 个工具目录、三族 LLM；2026-12-19 r1462C 实拉 abs；逐串判重 `2610.22688` 0 · `BRIA` 仅 2 处为基线名出现、方法未落地 · `Branch-Inspect-Adopt` 0）
+- **★问题**：工具库一大，"看起来都能用"的候选会有好几个；**顺序试探**有两个坑——第一个失败就停（过早收敛），或者把一堆失败尝试留在主上下文里（污染后续判断）。
+- **★做法**：每个候选工具在**隔离分支**里独立检索与执行；主任务 agent 只看各分支的**执行证据**，**选择性采纳**有用结果进自己的上下文；新能力需求出现时再触发新一轮检索。
+- **★数字**：1,897 个工具（PlanBench-XL + MCP-Atlas）上，对比最强基线，**输入 token 不到一半**即可达到同等或更高成功率；MCP-Atlas 任务表现最多 **+14.4 个百分点**。
+- **★判据**：候选 ≥2 且要先试才知道能不能用时，不要在主干里逐个试；分支执行 + 只回传证据（结论/输出片段），把"试错过程"隔离在主干上下文之外。
+- **★边界**：隔离分支的成本是并行执行开销，候选只有 1 个或执行极便宜时直接做，不必开分支。
+**提升层：工作流（工具探索）/ 可复用 Skill（分支-检视-采纳）**。触发词：BRIA、工具候选、隔离分支、选择性采纳、工具库。
