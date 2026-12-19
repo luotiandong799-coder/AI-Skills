@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.463.0
+version: 1.464.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -31,14 +31,7 @@ modules: RI,TI
 
 ## r1212A-1 · 安装失败先分五阶段再修：命令→取包→构建→写入→加载；四件证据同框，构建授权只给到包（全文见 references/knowledge-base.md §r1212A-1；触发词：Do not reinstall yet、五个安装阶段、allowBuilds、装完但列表没有、profile 装错、safe repair record）
 
-## r1217A-2 · 两次修同一道门仍失败：先写下"共享前提"并专门证伪，看失败分布而不是失败幅度（来源：GitHub `backnotprop/pstack`·`skills/principle-attack-the-premise/SKILL.md` SHA `b5042111923c99c03c87b637ce3609a0a286533d`，2026-12-10 r1217A 实拉）
-
-- **触发条件比"三次修复"更早**：原文 `When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes.` 判据：**两次修都卡在同一道门、且都默认了同一句话，就停止写第三个修**——不是"再试一次"，是前提可能错了。
-- **把前提写成一句人话**：原文 `Write the premise down: the one sentence every failed fix assumed.` 判据：**写不出这一句，说明你还没定位到共同假设**，此时继续修只是在换皮。
-- **先做一次"前提为假时会不同"的观察**：原文 `Find an observation that would come out differently if the premise were false, and make it.` 判据：**这条观察要先于下一次修复执行**，不能边修边找证据；与"3–5 条可证伪假设"分工：那条管单次 bug 的候选排序，本条管**多次修复共同默认的那一句**。
-- **看失败分布，不只看失败多大**：原文 `Look at how the failures are distributed, not only at how large they are.` 判据：**同一部分总落在输的一侧 = 结构性错位**；此时 `change what puts it there instead of adding a mechanism that cleans up after it`——改"是什么把它放那儿"的机制，别再加一层清理补丁。
-- **前提未写下并测过，不许开下一个修**：原文 `Do not start the next fix before the premise is written down and tested.` 判据：**这是门，不是建议**。
-- **提升层**：模型（根因层从"修法"上移到"假设"）/ 工作流（重复失败的分诊门）/ 可复用 Skill（前提证伪记录）。触发词：attack the premise、same premise、failed the same gate、write the premise down、falsifying observation、failure distribution、losing side、next fix。
+## r1217A-2 · 两次修同一道门仍失败：先写下"共享前提"并专门证伪，看失败分布而不是失败幅度（来源：GitHub `backnotprop/pstack`·`skills/principle-attack-the-premise/SKILL.md` SHA `b5042111923c99c03c87b637ce3609a0a286533d`，2026-12-10 r1217A 实拉） · （全文已下沉 references/knowledge-base.md 同名小节，r1448A 正文预算下沉）
 
 ## 触发词与适用场景（全量）
 
@@ -494,3 +487,10 @@ modules: RI,TI
 - **★要 k 个候选就独立起草 k 份**（不同起点/不同假设/不同结构），修链只用来把选定方案收敛；报覆盖面时报三个数——唯一答案数、成对答案一致率、oracle pass@k，而不是"我试了 5 次"。
 - **判据**：诊断记录写清"这 5 次是 5 条独立起点，还是 1 条链上的 5 步"；只报次数不报唯一答案数的重试按未验算处理。
 - **提升层**：工作流（重试与候选生成策略）/ 可复用 Skill（候选多样性三元组）。触发词：独立采样、修复链、答案覆盖率、唯一答案数、oracle pass@k、重试同源。
+
+## r1448A-2 · 长时程根因要一条"阶段化理由链"：异构遥测拆成可迁移阶段逐段自纠，位置准确率/类型准确率/宏 F1 各 +16.96%/+27.05%/+23.98%（来源：arXiv 2612.28117《RootReasoner: Root Cause Analysis with Self-Rectified LLMs》，2026-12-17 提交，四个 RCA 域数据集，2026-12-19 r1448A 实拉；逐串判重 `2612.28117` 0 · `RootReasoner` 0 · `阶段化理由链` 0）
+- **★异构多源遥测不能直接扔给模型"找原因"**：RCA 专用理由链把它拆成一条渐进、**跨系统可迁移**的阶段序列——现象归并 → 时间线对齐 → 依赖层定位 → 变更面收敛 → 候选根因，每段写清输入与产物。
+- **★没有人工标注的理由数据也能纠**：用细粒度分布优化在生成轨迹上做 token 级自纠，替代昂贵的"人工写推理链"监督；四个不同 RCA 域的数据集上一致超过常规方法与 LLM 基线。
+- **★判据**：失败复盘必须能标出"卡在第几段、该段缺哪条证据"；只给结论、指不出阶段，按未定位处理。
+- **判重**：库内 r1212A-1 是安装失败的五阶段（命令→取包→构建→写入→加载），属单机安装面；本条是跨源长时程归因的阶段理由链＋自纠，重叠约 45%，独有增量 55%。
+- **提升层**：工作流（排障推理结构）/ 可复用 Skill（RCA 阶段卡）。触发词：RCA rationale chain、阶段化归因、跨源遥测、自纠、根因定位。

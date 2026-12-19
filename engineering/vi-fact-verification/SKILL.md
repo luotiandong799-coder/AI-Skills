@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/AUPRC·precision随π·DeLong、conformal/split、模糊测试·SanitizerCoverage、成员推断MIA、对抗验证、训练服务偏斜、核验权分离、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（n/c定αβ·AQL/LTPD）·V&V（规格/产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin）·贝叶斯BF（不设阈）·GRADE（4级·5降/3升·SoF）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV10）·VIF（1/(1−R²)·Tolerance倒数·阈值随目标变·只膨胀系数方差·条件数补近奇异·BVA/EP（代表值+边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应）·MTMM（效度对角线最高·异trait低·方法变异·CFA3×3）·AIC/BIC/AICc（拟合+惩罚·最小者优·不可比陷阱·小样本AICc）·效标关联效度（三分正交·同时vs预测按效标时点·concurrent幸存偏差·r>0.7污染·信度封顶）
 module: VI
 modules: VI,EI
-version: 1.68.0
+version: 1.69.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -90,28 +90,7 @@ version: 1.68.0
 > 旧节「r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026」全文已下沉 `references/r1219D_down.md`（零丢失，按原顺序 retained）。
 ## 八、无 Oracle 时的验证（全文下沉 `references/r731B_down_无Oracle验证判据谱系.md`，摘要：验证前声明 oracle 来源+旧版当 oracle 的隐含假设·蜕变关系须≥2 次执行输出间约束·属性测试=属性+生成+shrinking+反例固化闭环；内容零丢失）
 
-## 九、变异测试：验证的是测试套件，不是代码（r743A 实拉 · 2026-11-14，3 独点）
-
-> 与 §8.2 蜕变关系 / §8.3 属性测试分工：那两条解决「没有 oracle 时怎么写断言」，本节解决「写好的断言到底有多强」。三者是验证能力的三个不同层，不互相替代。
-
-### 9.1（r743A-1）覆盖率只回答「跑没跑到」，不回答「错了会不会挂」
-- **原文**：PIT 官方首页逐字「Traditional test coverage (i.e line, statement, branch, etc.) **measures only which code is executed by your tests. It does not check that your tests are actually able to detect faults in the executed code. It is therefore only able to identify code that is definitely not tested.**」；极端例「tests with no assertions」。UCSB CS156 逐字「with code coverage, we can cheat: we can write a test suite that calls every single method ... if we then do **no assertions** ... the only thing we've shown is that our code doesn't compiles and doesn't crash. We have not shown that the code produces the correct result」，结论「in short, **it doesn't test our code; instead, it tests our tests**」。
-- **判据**：① 验收报告固定分两栏——**执行覆盖**（哪行被跑到）与**故障检出**（把故障注进已跑到的代码后测试会不会失败）；绿灯覆盖率只证明第一栏，不得写成「已验证」。② 「100% 行覆盖 + 零断言」是合法但零信息的绿色状态，须显式禁止作为完成证据。③ 与 §8.3 属性测试衔接：属性给「单跑可判」的谓词，变异给「断言强度」的度量，两者分别报数，不合并成一个分数。
-
-### 9.2（r743A-2）存活 ≠ 缺测试：七种结局先分诊，等价变异是分母污染
-- **原文**：PIT 官方 basic_concepts 逐字列出七态 **Killed / Survived / No coverage / Non viable / Timed Out / Memory error / Run error**，且「**No coverage is the same as Survived except there were no tests that exercised the line of code**」「A mutation may **time out** if it causes an infinite loop」「A **run error** means something went wrong when trying to test the mutation」「Under normal circumstances you should see no non viable mutations or run errors」。等价变异两类成因逐字：「The resulting mutant **behaves in exactly the same way as the original**」（官方 `i=2` 时 `>=1` 与 `>1` 等价例）与「behaves differently but **in a way that is outside the scope of testing**」（logging/debug，PIT 用 `FLOGCALL` 不生成此类）。UCSB 三解释：usually 缺测试 / sometimes 冗余代码该删 / rarely 等价变异。qaskills 逐字「**When a survivor is equivalent, do not add a silly test just to raise the score.** ... A mutation score that rewards meaningless assertions is worse than a lower score that reflects real risk」。
-- **判据**：① 见到 survived 先分诊七态：**No coverage** 才补测试；**等价变异**登记豁免、不给它补断言；**Timed Out / Memory error / Non viable / Run error** 是工具/环境噪声，须查测试隔离与堆配置，不得当作测试缺陷冲分。② 变异分数分母含不可杀变异体 ⇒ 「100%」不是必然可达目标，把等价变异计入分母却要求满分会诱发无意义断言。③ 存活也可能是「代码本身就是冗余的」，此时正确动作是删代码而非加测试。
-
-### 9.3（r743A-3）门禁是双阈值 + 增量 ratchet，不是一次性 100%
-- **原文**：UCSB 逐字「we first must have a '**green**' test suite ... **If even one fails, pitest won't even start** doing mutation testing」；「`-DmutationThreshold=100` means we want **100% of the mutants to be killed**, or else we'll fail the build」「`-DcoverageThreshold=100` means we want **100% of the lines of code** to be covered」——两个独立门。PIT 官方「**The most effective way to use mutation testing is to run it frequently against only the code that has been changed**」；官方运行机制「Before running the tests PIT performs a traditional line coverage analysis ... then uses this data along with the **timings of the tests** to pick a set of test cases targeted at the mutated code」。qaskills ratchet 逐字「If a package starts at 54 percent mutation score, **do not demand 90 percent next week. Set the threshold at 54 or slightly below, require new work not to reduce it**」「**Publish trends by package, not only a single repository score**」「Start with changed modules or critical packages」。
-- **判据**：① 前置条件写进验收——测试套件先全绿，否则变异分析根本不启动。② `mutationThreshold` 与 `coverageThreshold` 分列两个数、各自独立失败，禁止用一个「质量分」代替。③ 阈值按**包**取当前值做 ratchet（只准升不准降），不全局一刀切；范围限定在变更代码/关键包，按包发布趋势而非单一仓库分。④ 与 §9.2 合用：先分诊再决定「补断言 / 删冗余 / 登记等价」，ratchet 只允许抬真实检出力。
-
-**来源（r743A 独立实拉 2026-11-14，≥2 独立域交叉）**：
-- `pitest.org`（PIT Mutation Testing 官方首页，WebFetch 200 全文逐字：coverage 只测执行、gold standard、只跑变更代码）
-- `pitest.org/quickstart/basic_concepts`（PIT 官方基本概念页，WebFetch 200 全文逐字：等价变异两类成因、七态结局、行覆盖+测试耗时定向）
-- `ucsb-cs156.github.io/topics/testing/testing_pitest.html`（UCSB CS156 教学页，WebFetch 返回前 15000 字 + 搜索快照逐字：无断言作弊、tests our tests、三解释、双阈值、green suite 前置；**AI 摘要 60s 超时，如实登记**）
-- `qaskills.sh/blog/pit-java-mutation-testing-guide`（2026 独立一手全文逐字：等价变异不加傻测试、ratchet 54%、按包趋势、CI 调优；商业/教学立场登记，不作唯一结论来源）
-- `bell-sw.com/blog/a-comprehensive-guide-to-mutation-testing-in-java/`（BellSoft 一手实操交叉：38%/64% 分数报告与 mutator 清单）；`sourcegarden.com` 无关不采。
+## 九、变异测试：验证的是测试套件，不是代码（r743A 实拉 · 2026-11-14，3 独点） · （全文已下沉 references/knowledge-base.md 同名小节，r1448A 正文预算下沉）
 
 ## 十、评估独立性：验证分数虚高可能来自管线，不是模型（r748A 实拉 · 2026-11-15，3 独点）（全文见 `references/down_VI_r748A_评估独立性.md`，零丢失）
 
@@ -498,3 +477,11 @@ version: 1.68.0
 - **★换大模型没用，开思考有用**：Qwen3.5 2B→9B 无单调改善；开思考把这类静默失败从 **52.0%→12.7%**，且 96.9% 的集会跑满 3 次检索预算（不开思考 2.4%）。
 - **★事后核实只补一半**：换模型复核召回 43.4% > 自检 38.5%；开思考时自检只抓到 **8.5%**，交叉复核 27.7%；字符串匹配式支持检查放过了 **42%**——因为答案逐字出现在干扰段里。
 - **判据**：工具输出分三档（错误 / 成功 / **格式正常但无相关信息**），第三档必须触发"补检索或声明未查到"；检索型任务强制用满检索预算；支持性检查禁用纯字符串匹配，改换模型或换证据源复核。**提升层**：工作流（工具结果分档）／可复用 Skill（静默失败清单）。
+
+## r1448A-1 · "认出冲突"不等于"处理冲突"：决策前显式做一次来源冲突检查并把结果交给下游，冲突场景 grounded 成功率升到 62.51–100%（来源：arXiv 2612.28658《Agents Recognize Source Inconsistency but Rarely Act on It: Decision-Time Mediation for Grounded Resolution》，2026-12-17 提交，五个模型 × 受控 web-agent 设置，2026-12-19 r1448A 实拉；逐串判重 `2612.28658` 0 · `source inconsist` 0 · `SOIN` 0）
+- **★识别—行为落差是主症**：显式冲突识别最高到 **100.00%**，但自发处置率很低，模型表现为系统性的"来源承诺"（source-dependent commitment）——冲突没解决时会倒向某一类来源，而不是停下来。冲突源包括用户指令、外部网页观测、agent 自维护状态。
+- **★手段是训练无关的前置动作**：决策前跑一次 SOIN 检查，把"存在冲突 + 冲突的是哪几条声明"整体交给下游调解，而不是指望模型自觉避让。冲突场景 grounded 成功率 **62.51–100%**，五个模型里四个达 **99.13–100%**；无冲突场景保持 **98.82–100%**；DOM 观测与视觉观测冲突时同样有效。
+- **★只报"有冲突"会打折**：收益来自把候选声明一起交下去（完整检查结果），下游才能选、并或挂起。
+- **判据**：任何基于多来源的结论留一行——"来源冲突检查：有/无｜冲突项=…｜处置=采用谁/并列/挂起"；只写"已核对"按未检查算。
+- **判重**：库内既有条目管"跨源冲突先对齐口径再比、不对冲突数字取平均"（数值口径层）；本条管"识别与行动之间的落差"（决策动作层），重叠约 40%，独有增量 60%。
+- **提升层**：工作流（决策前置检查）/ 可复用 Skill（冲突检查三栏）。触发词：SOIN、source inconsistency、识别—行为落差、决策时冲突、来源承诺。

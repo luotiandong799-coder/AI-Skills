@@ -5481,3 +5481,13 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **两个范式各配一个理论预测"无效应"的对照**：相似性判断（交换被比较两项）与陪审团判断（辩方证据接在控方陈述之后）；**加了对照，全部结论翻案**——单独看像"干净定位"的干预，在"本不该有效应"处响应同样强；多数"类人陪审团反转"被判定为测量假象（从模型自身评分分布直接读，再用 logit lens/activation patching）。
 - **规则**：任何"是 X 导致了这次失败/偏差"的归因，必须附一个空效应对照（把 X 换到不适用场景/去掉 X 的等价输入），对照响应强度 ≥ 主实验的 50% 即判"通用扰动"，归因作废、只能写"与该变量同现"。
 - **反例提醒**：只报主实验的"定位成功"最有欺骗性——干预在应无效应处也响应，说明抓到的是全局噪声（采样波动、格式变化），不是机制。
+
+
+## r1217A-2 · 两次修同一道门仍失败：先写下"共享前提"并专门证伪，看失败分布而不是失败幅度（来源：GitHub `backnotprop/pstack`·`skills/principle-attack-the-premise/SKILL.md` SHA `b5042111923c99c03c87b637ce3609a0a286533d`，2026-12-10 r1217A 实拉）（下沉自 SKILL.md，2026-12-19 r1448A，原因：正文预算）
+
+- **触发条件比"三次修复"更早**：原文 `When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes.` 判据：**两次修都卡在同一道门、且都默认了同一句话，就停止写第三个修**——不是"再试一次"，是前提可能错了。
+- **把前提写成一句人话**：原文 `Write the premise down: the one sentence every failed fix assumed.` 判据：**写不出这一句，说明你还没定位到共同假设**，此时继续修只是在换皮。
+- **先做一次"前提为假时会不同"的观察**：原文 `Find an observation that would come out differently if the premise were false, and make it.` 判据：**这条观察要先于下一次修复执行**，不能边修边找证据；与"3–5 条可证伪假设"分工：那条管单次 bug 的候选排序，本条管**多次修复共同默认的那一句**。
+- **看失败分布，不只看失败多大**：原文 `Look at how the failures are distributed, not only at how large they are.` 判据：**同一部分总落在输的一侧 = 结构性错位**；此时 `change what puts it there instead of adding a mechanism that cleans up after it`——改"是什么把它放那儿"的机制，别再加一层清理补丁。
+- **前提未写下并测过，不许开下一个修**：原文 `Do not start the next fix before the premise is written down and tested.` 判据：**这是门，不是建议**。
+- **提升层**：模型（根因层从"修法"上移到"假设"）/ 工作流（重复失败的分诊门）/ 可复用 Skill（前提证伪记录）。触发词：attack the premise、same premise、failed the same gate、write the premise down、falsifying observation、failure distribution、losing side、next fix。
