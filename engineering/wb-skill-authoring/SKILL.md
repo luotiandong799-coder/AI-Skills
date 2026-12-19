@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.532.1
+version: 1.533.0
 module: KI
 modules: KI
 ---
@@ -21,12 +21,7 @@ modules: KI
 ## 撤销与审核分层：吊销只阻断后续发布、不推翻既有审核结论；恢复走 successor 重跑检查并保留失败尝试为审计史…（原文已下沉 references/knowledge-base.md §L495）
 ## 技能正文的「呈现格式」本身是自变量：「完整指南」与「最小提示」两种交付格式对成功率与成本均有影响（全文见 references/knowledge-base.md §下沉·呈现格式自变量；触发词：SkillAlign、完整指南 vs 最小提示、呈现格式自变量）
 ## 技能库成本要分两笔账：常驻目录占比（线性可算）与「引用文件全载」的最坏溢出（全文见 references/knowledge-base.md §下沉·技能库成本两笔账；触发词：7.1% of a 200,000-token reference window、112.7%、29 of the 46、一层深引用）
-## r1199A-3 · 能力包有两种执行形态：bundled skills 是 prompt-based（给指令由模型编排），多数 built-in commands 跑 fixed logic；可用性还有 feature gate 与三级关闭开关（来源：Anthropic 官方 `docs.claude.com/en/docs/claude-code/skills` 768,171B，2026-12-09 r1199A 本轮实拉；逐串命中 `prompt-based` / `give Claude detailed instructions and let it orchestrate work using its tools` / `most built-in commands execute fixed logic directly` / `most bundled skills are available every session` / `only when dynamic workflows are enabled` / `disableBundledSkills` / `DISABLE_DOCTOR_COMMAND` / `skillOverrides` `"doctor": "off"`）
-- **★同一入口可能是两种执行体，排查前先分清**：bundled skill 是“详细指令 + 模型用工具编排”，built-in command 多数是“直接执行固定逻辑”。判据：**提示型失败在指令与工具选择，代码型失败在实现与输入契约**；把代码型当提示型去改描述，永远修不好。
-- **★“没触发”先查 feature gate，再查触发词**：多数 bundled skills 每会话可用，少数依赖功能开关（如 `/workflow-authoring` 仅在 dynamic workflows 开启时）。判据：**功能没开时改 description 是白改**；排查顺序固定为 功能开关 → 是否被 disable → 描述/触发词。
-- **★关闭是三级，不是一刀切**：`disableBundledSkills` 关整包；但 `/doctor` 这类仍可输入，要 `DISABLE_DOCTOR_COMMAND` 或 `skillOverrides: {"doctor":"off"}` 才真正隐藏。判据：**验收要按入口逐个试**——总开关、单技能 override、环境变量各管一层，配置里关了不等于用户敲不出来。
-- **提升层**：可复用 Skill（能力包形态与可用性分层）/ 工作流（触发排查顺序）。
-
+## r1199A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1458A-2 正文预算下沉）
 ## r1201B-3 · 清理内置技能的安全删除边界：只删“字节一致且未改动”，改过/装的/自写的一律留（来源：Hermes Agent 官方 Skills 文档 691,367B，2026-12-09 r1201B 实拉；逐串命中 `deletes bundled skills only when they are unmodified (byte-identical to the version Hermes installed)` / `Skills you have edited, skills installed from the hub, and skills you wrote yourself are always kept` / `only stops future seeding — it never deletes anything already on disk`）
 - **删除判据不是“它在内置目录里”，而是“它与安装版本字节完全一致且从未改动”**：`--remove` 只删 byte-identical 的内置件；改过一个字的、从 hub 装的、自己写的，永远保留。
 - **停播种 ≠ 删盘**：`opt-out` 只阻止以后再把内置技能铺进来，不动磁盘上已有文件；要清才显式加 `--remove`，且先确认。
@@ -488,3 +483,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★把说明写成可执行判定就能直接验**：把"给特征写说明"改成在 token 及其上下文 one-hot 上学习布尔函数（(offset, token) 字面量的单调线性阈值），直接当逐 token 检测器在留出文本上打分；自然流行率下比 LLM 说明高 **5–24 倍**，14.7 万特征 7 小时单机跑完、全程不用 LLM。
 - **判据**：技能/规则里的"识别条件"必须写成可执行判定（满足什么就打标），并在真实样本上按自然分布算精确率；只写"明显异常""相关性强"这类形容词，等于没法验、也必然虚高。
 - **提升层**：可复用 Skill（可执行判定写法）/ 工具（检测器式验证）。触发词：natural prevalence、balanced accuracy、executable annotation、可执行判定。
+
+## r1458A-2 · 失败只能"提议修改"，不能"授权合并"：技能库改动要在隔离副本上回放五类用例才准入（来源：arXiv 2612.13341《EvoSkillQA: Failure-Driven, Regression-Gated Evolution of Web Question Answering Skill Libraries》2026-12-08；2026-12-19 r1458A 实拉 abs；逐串判重 `2612.13341` 0 · `regression-gated` 0 · `回放准入` 0 · `候选库版本` 0）
+- **★核心分离**：一次失败**可以触发变更提案**，但**不能授权准入**。技能库是共享状态，任何"被接受的编辑"都会波及历史行为与相邻技能，所以准入必须是独立的第二道门。
+- **★三阶段**：失败观察 → 候选构造 → 变更准入。局部修复产出**类型化约束**（必须做什么 / 禁止做什么两类），证据积累够了才升级为**结构性提案**。
+- **★准入方式**：每个改动先在**隔离的候选库版本**里实例化，然后回放五类用例——**目标用例、同族未见过用例（触发族的留出成员）、历史用例、聚类相邻用例、通用用例**；结构性提案另加覆盖度检查。只有全过才提交。
+- **★实测（135 个技能 / 1,275,341 条真实查询；120 个配对修复任务 × 3 seeds）**：只改目标用例的"整篇重写"修触发更凶（96.67% vs 94.72%），但 EvoSkillQA 把**整体回放通过率 88.35%→94.05%**、**历史回归 10.58%→5.10%**；400 条人工评审冻结集通过率 **82%→94%**、幻觉 **5%→1.75%**；2 万条时间隔离机器审计 **85.80%→90.22%**；固定 160 事件流上"回放门控" **93.08%** vs 无门控 **88.08%**。
+- **★判据**：① 修一个失败样例时，先问"这条改动会不会打坏同族的其他样例"，只测触发样例是自欺；② 技能改动必须留**候选版本**，能一键回到上一版；③ 用"整体回放通过率 + 历史回归率"两个指标验收，单看触发修复率会奖励过拟合。

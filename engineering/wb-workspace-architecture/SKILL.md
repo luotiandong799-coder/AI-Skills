@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -83,10 +83,7 @@ modules: EI,TI
 
 ## r1236C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1456B-1 正文预算下沉）
 
-## r1237A-2 · shell 沙箱默认继承全部环境变量（含密钥），且它对文件工具/网络工具/钩子/MCP 一律无效，默认还是 fail-open
-- **原文事实**（Claude Code《Configure the sandboxed Bash tool》`https://code.claude.com/docs/en/sandboxing.md`，2026-12-11 r1237A 本轮实拉 15,406 词；逐串命中 `Environment variables | Inherited from Claude Code, including any secrets in its environment` / `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` / `The sandbox covers shell commands only` / `command hooks, local MCP servers, plugin monitors, LSP servers, and helper commands such as your status line command and apiKeyHelper run with your full access` / `By default, when the platform doesn't support the sandbox or the dependency check at startup fails, Claude Code runs commands without sandboxing` / `sandbox.failIfUnavailable` / `Network | No direct route out. Connections go through a proxy on your machine ... which start empty`）
-- **判据**：① **边界三问**——挡不挡文件、挡不挡网络、挡不挡环境变量。大多数“沙箱”只做前两项，环境继承这条缝会把 `ANTHROPIC_API_KEY`/云凭证直接递给被沙箱的子进程；要做的是子进程环境清洗（`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`）或干脆不把密钥放进父进程环境。② **覆盖错位**：只包 shell 的边界，对 Read/Write/WebFetch/hooks/MCP/LSP/状态栏脚本全量放行，所以“已开沙箱”不等于“整体受控”，整体隔离必须把进程本身放进容器或 VM。③ **默认方向是 fail-open**：平台不支持或依赖检查失败就退化为无沙箱执行，需要“安全门”语义时必须显式设 `failIfUnavailable`，否则一次依赖缺失就静默降级。④ 网络侧默认 allowlist 为空、无直连、只走本机代理；验证方法：`curl --noproxy '*' https://example.com` 应报 DNS 失败，`touch ~/sandbox-probe` 应报 `Operation not permitted`——**在 `!` 提示符里自己敲是测不出来的，那里通常不走沙箱**。
-
+## r1237A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1458A-1 正文预算下沉）
 ## r1238B-3 · 大仓作用域的三把闸：启动目录决定“能读什么/装什么规则/用哪份设置”，排除表是静态的，额外目录的加载规则还分两种
 
 - **原文事实**（Claude Code《Set up Claude Code in a monorepo or large codebase》`https://code.claude.com/docs/en/large-codebases.md` 4,606 词，2026-12-11 r1238B 实拉；逐串命中 `Where you launch claude determines which files Claude can read and edit without an additional permission grant, which CLAUDE.md files load into context at startup, and which project settings apply` / `Project settings in .claude/settings.json aren't inherited from parent directories the way CLAUDE.md files are` / `The exclusion list is static, not a per-task switch` / `Arrays merge across scopes` / `a pattern that matches it doesn't skip it, whichever scope sets the pattern` / `Its directory patterns end with /**/* rather than /**` / `A Bash search such as grep -r or find over a directory that contains denied files includes them in its output` / `additionalDirectories setting` / `Never` / `Only with the environment variable below` / `All worktrees in a session share the same sparsePaths` / `Root-level files … are always checked out` / `the session's working directory is the worktree root, not the subdirectory you launched from`）
@@ -491,3 +488,9 @@ modules: EI,TI
 - **实测**：保留空间平均 **−77.1%**，checkpoint 等待**仅占运行时长 1.2%**，回滚额外重生成**不足 1%** 任务时长。
 - **判据**：① 建快照前先分两栏："删了能不能重跑出来"；能 → 侧车，不能 → 版本化；② 生成物、依赖目录、下载缓存一律不进版本库；③ 回滚脚本要包含重生成步骤，否则回滚后状态不完整。
 - **提升层**：工具（工作区分区策略）/ 工作流（快照—回滚流程）。触发词：快照、checkpoint、可重生成、侧车、回滚、工作区膨胀。
+
+## r1458A-1 · 回滚必须"代码与对话同一事务"：把会话树、快照、压缩、子代理分支、记忆都存成不可变 Git 对象（来源：arXiv 2611.40368《Everything Is a Commit: git-harness, a Git-Native Coding Agent Harness》v2 2026-12-07；2026-12-19 r1458A 实拉 abs；逐串判重 `2611.40368` 0 · `git-harness` 0 · `不可变 Git 对象` 0 · `单文件 bundle` 0）
+- **★病灶是"五套各自造轮子的版本控制"**：会话树、文件快照、上下文压缩、子代理工作树、记忆目录各存一处（不同日志 + 可变目录）。后果只有两条——**回滚文件会让对话历史错位**，**重写前缀会让 KV 缓存全失效**。
+- **★解法是"一切都进对象库"**：每一轮、每份工作区快照、每段外置的工具输出、每个子代理分支，都写成**隔离命名空间里的不可变 Git 对象**（宿主仓库不动）。一个存储同时给出四件事：**代码与对话的原子回滚**、**append-only 的提示词前缀**（缓存友好）、**压缩历史的精确召回**、**单文件 Git bundle 可复现**。
+- **★实测（Terminal-Bench v2.1，89 题）**：79/89 对基线 76/89（p=0.549，**结果无显著差异**），中位耗时 68.5s vs 72.9s，平均 API 成本 **−16%**（$0.238 vs $0.282，但中位 $0.150 vs $0.141 **略高**），Git 开销中位 **0.55%**，89/89 次导出可校验的取证 bundle；240 次跨 harness 试验覆盖 4 个前沿模型仍具竞争力（Opus 5.5 上 14/15）。
+- **★判据**：① 任何"撤销/回滚"动作必须**同时**回退文件与对话，只回一边等于制造不一致；② 压缩后必须能按对象哈希**逐字召回**原文，只留摘要不算无损；③ 交付可复现性用**单文件 bundle**（一个文件带走全部证据），不靠目录打包；④ 成本结论要看均值与中位两条，别只报有利的那个。
