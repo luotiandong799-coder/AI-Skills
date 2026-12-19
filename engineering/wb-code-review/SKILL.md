@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.15.0
+version: 1.16.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -87,7 +87,6 @@ modules: EN
 - **★基线必须是私有的**：它列着尚未修复的缺陷，等于一份未公开的弱点清单；报告与基线只进私有目录，不进仓库、不进公开 CI 产物。
 - 落地动作：任何"复核/复查/再检查"任务，先问"有没有上一轮基线"；没有就先做一次全量并落基线（文件 content id + 发现 id + 状态）；有基线就按指纹挑单元，报告头部写"实审 X/Y 单元、token 约为全量的 Z%"。
 - 提升层：工作流（增量复核）/ 工具（content id 与 id 延续）/ 可复用 Skill（基线文件模板）。触发词：审计基线、content id、差量复核、已登记缺陷不阻断、finding id 延续、13% 单元。
-
 
 ## r1278A-2 · 告警靠指纹跨运行认人、靠 category 与既有扫描器并存：路径不是身份，替换不是集成（来源：GitHub `pbakaus/impeccable`·`README.md`，SHA `a7227e8cf1af591264f72b9827f60529bf8a17e2`，2026-12-12 r1278A 经 GitHub contents API 实拉；逐串命中 `The upload action fills partialFingerprints.primaryLocationLineHash; detect leaves it unset.` / `category keeps this upload beside CodeQL instead of replacing it.` / `GitHub code scanning keeps these alerts on the pull request, lets reviewers dismiss them, and fails only on findings that are new in that PR.` / `A clean scan still prints a log with an empty results array, which is what closes alerts that were fixed.`）
 - **身份不由扫描器给**：指纹字段留空、由上传动作补 `primaryLocationLineHash`——同一缺陷换行、挪文件后仍算同一个告警；靠路径当身份会把重构读成新缺陷。
@@ -184,3 +183,10 @@ modules: EN
 - **边界**：排序器需训练；无训练条件时退化为"轨迹规则排序"（本轮已读降权、改动邻域加权），收益小于论文数字。
 
 **提升层：工作流（检索排序）+ 工具（上下文管理）**｜触发词：grep 排序、已读降权、轨迹上下文、代码定位省 token
+
+## r1467C-2 · 完成判定要换厂商，且真正的弱项是停不下来：三分之二轮次发生在实现已接受之后（来源：arXiv 2610.08900《Humanize》，2026-12-20 实拉 abs 摘要）
+- **★写的人不是合格的"完成判定者"，判定要换厂商、换角色**：Humanize 的结论直白——**写代码的 agent 判断"做完了没有"很弱**，所以让另一个厂商的 reviewer agent 决定完成，builder 与 reviewer 交替采样，缺陷要两个模型都漏才存活；路由与 72 道机械门由**确定性 hooks 执行，不交给模型**。
+- **★真正的弱项是"停"，不是"审"**：118 份真实循环复盘里，独立评审能抓到 builder 的无依据声明，但**分阶段统计下有三分之二的轮次发生在实现已被接受之后**。→ 判据：**验收之后必须硬停**——用机械条件（测试全绿 + 变更清单闭合 + 无新增未验证声明）关掉循环，而不是等模型"觉得可以了"。
+- **增量与已有条目的分工**：既有条目已收"确定性 hooks 做路由 + 72 机械门"，本条补的是**停止条件的量化证据**（2/3 轮次溢出）与"跨厂商 reviewer 决定完成"的角色分工；观察性证据，非受控对比。
+- **落地口径**：评审者与被评审者不同源（不同模型/不同人/不同工具链）；完成判定写成可机检清单；实现被接受后只允许"修复已列缺陷"，不允许再开新轮。
+- **提升层**：工作流（评审-停止分工）/ 可复用 Skill（完成判定清单）。触发词：完成判定、跨厂商评审、机械门路由、停止弱项、接受后硬停、缺陷双漏才存活。

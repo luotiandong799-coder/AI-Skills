@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.81.0
+version: 2.82.0
 agent_created: true
 module: OI
 modules: OI
@@ -92,18 +92,8 @@ modules: OI
 
 ## r1221B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1221C-1 · 多智能体上生产是三阶段而非一步到位：先验证架构、再建验证集、最后做可观测与可复用仓（来源：DeepLearning.AI《Engineering Multi-Agent Systems: A Path from Prototype to Production》`https://www.deeplearning.ai/blog/engineering-multi-agent-systems-a-path-from-prototype-to-production`，2026-12-10 r1221C 本轮实拉；逐串命中 `Phase 1 — Concept to Prototype` / `Phase 2 — Prototype to Reliability` / `Phase 3 — Reliability to Production` / `opt-in agency` / `adding AI decision-making only where it provides clear value` / `Create a validation set to measure improvements objectively`）
-
-- **★Phase 1 概念到原型：先画业务流程，再定义角色与任务，第一版只验证架构**：给每个角色写清 role / goal / backstory，给每个任务写清 description 与 expected output；本地跑通第一版，观察 agent 之间怎么交互、哪里卡住。→ 判据：**原型阶段的成功标准是“架构被验证”，不是“输出已经漂亮”**；过早打磨文案会掩盖编排缺陷。
-- **★Phase 2 原型到可靠：加确定性控制、记忆与关键决策 HITL，并建固定 validation set**：guardrails 能用代码判定就不要只写进 prompt；关键决策留人工检查点；每次改 instruction / tool / model 都用同一套代表任务与难例回归。→ 判据：**没有固定验证集的“感觉更好了”不算改进**；验证集是后续所有改动的共同标尺。
-- **★Phase 3 可靠到生产：Flows 细粒度编排 + 全链路 tracing + 可复用 agent/tool 仓 + 持续评估**：生产化补的不是更强模型，而是可观测（每次决策与工具调用可追）、可复用（常用 agent/tool 不重复造）、可持续评估（发布前后能对比）。→ 判据：**上生产看“可观测、可复用、可持续评估”三件事，缺一件就还是原型**。
-- **★opt-in agency：只在 AI 决策确实创造价值处放开自治**：Crews 适合自主探索，Flows 适合受控顺序流程；两者可组合，但每一步先问“这里让模型自由决定是否真的比写死流程更好”，否则用确定性代码。→ 判据：**自治是逐点选择，不是整套系统默认放开**。
-- **与 r1214A-3 的分工**：那条只管“任务定义占八成、persona 占两成、专才优于通才”；本条补**三阶段门槛、validation set、生产可观测与可复用仓、opt-in agency 的逐点选择**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（多智能体生产化阶段门）/ 可复用 Skill（阶段检查单与验证集模板）。触发词：concept to prototype、prototype to reliability、reliability to production、validation set、opt-in agency、Crews vs Flows、guardrails、HITL、tracing、reusable agent repository。
-
-## r1237A-3 · 并行调查要开“对抗组”而不是“分身组”：视角互不重叠、彼此证伪、每人 5-6 个任务
-- **原文事实**（Claude Code《Orchestrate teams of Claude Code sessions》`https://code.claude.com/docs/en/agent-teams.md`，2026-12-11 r1237A 本轮实拉 6,133 词；逐串命中 `Spawn three teammates to review PR #142: one focused on security implications, one checking performance impact, one validating test coverage` / `Have them talk to each other to try to disprove each other's theories, like a scientific debate` / `Sequential investigation suffers from anchoring` / `Start with 3-5 teammates for most workflows` / `If you have 15 independent tasks, 3 teammates is a good starting point` / `Having 5-6 tasks per teammate keeps everyone productive and lets the lead reassign work if someone gets stuck` / `Three focused teammates often outperform five scattered ones` / `Two teammates editing the same file leads to overwrites`）
-- **判据**：① **并行度由“可独立证伪的视角数”决定，不由任务条数决定**——15 个独立任务仍从 3 个开始，因为协调开销与冲突概率比人多更快膨胀。② 每个 worker 必须有一个**互不重叠的判据**（安全/性能/覆盖），重叠即重复劳动。③ 根因不明时用“竞争假设 + 互相反驳”，不用“轮流排查”：顺序调查会被首个合理解释锚定，对抗结构让幸存假设更接近真因（此条与既有“agent 团队三类社会性失败”互补：那边说谁会沉默/谁被当结论，这边给出可执行的反锚定排布）。④ 文件归属必须切开，同文件双写等于互相覆盖；只要结果的场景用子代理（结果摘要回主线，成本更低），需要互相挑战才开团队。
-
+## r1221C-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
+## r1237A-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1238C-2 · 四种多步编排按「计划归谁」选型：把计划搬进脚本，中间结果就不再挤上下文（来源：code.claude.com/docs/en/workflows.md 6,761 词，2026-12-11 r1238C 本轮实拉；KB 4851 行旧条把 dynamic workflow 描述为「模型推理识别可并行子任务、代码不管理并发」，与本轮官方原文冲突，此处按官方口径更正并补选型表；`script variables`/`计划归谁` 全 0 命中）
 
 - **★同一件多步任务有四种跑法，差别只在「谁决定下一步」和「中间结果放哪」**：子代理＝Claude 逐轮派一个工人，中间结果进上下文；技能＝Claude 按指令走；agent team＝一个 lead agent 逐轮分派同伴，中间结果进共享任务清单；workflow＝脚本决定，中间结果进脚本变量。**（原文）Subagents: Claude, turn by turn / Skills: Claude, following the prompt / Agent teams: The lead agent, turn by turn / Workflows: The script；Where intermediate results live: Claude's context window / … / Script variables**。→ 判据：**「多步任务一律上子代理」**：子代理不改变「结果落回上下文」这件事，步数一多就爆；**「要可重复的是那个工人」**：子代理可重复的是 worker 定义，workflow 可重复的是编排本身。
@@ -497,3 +487,10 @@ modules: OI
 - **★少交代与啰嗦都会传染**：一个说话人开始省略关键前提，后续队友也省；反之冗长也会传染。存在一条干净的 Pareto 前沿——"简洁 + 主动交底"的队友能让便宜模型达到前沿模型的接手可靠性，同时压低算力开销。
 - **★判据**：交接前先列"对方不知道但会影响判断的私有约束"（权限、范围、被否掉的方案、隐含前提），这些必须显式写出；**别用更礼貌/更长的总结替代交底**。验收协作不能只看任务分，要看"接手者能否在不追问的情况下继续"。
 - **判重**：与既有"子代理上下文隔离/交接四要素"重叠约 40%，增量是 **满分掩盖交接失败 + 私有规则是唯一有效变量（语气 0 效果）+ 传染性**。**提升层**：工作流（交接清单）／可复用 Skill（私有约束栏）。**触发词**：under-informing、少交代、私有规则、中途接手、满分假象、语气无效。
+
+## r1467C-1 · 并行循环按六要素定义并版本绑定审批：新提交让旧批准与旧证据一起失效（来源：arXiv 2611.18571《Loop Engineering》，2026-12-20 实拉 abs 摘要）
+- **★多个异步循环跑在共享仓库上，别靠"私聊交接"**：Loop Engineering 把每个循环写成**六个要素**——触发条件、上下文投影、权限边界、验证器、停止条件、**写回规则**；循环之间只通过共享、可审计的仓库状态交接，不靠对话历史传递。→ 判据：**交接物是仓库里的状态与契约，不是"我刚跟你说了"**；写不出这六项就别开并行循环。
+- **★版本绑定审批：新提交让旧批准与旧证据一起失效**：文中一次真实漂移事件是**故障关闭（fail-closed）**——新 commit 一来，先前的批准与 CI 证据作废，工作流拒绝复用过期结果。→ 判据：**批准必须钉在产物版本（commit/文件哈希）上**，并在版本变化时自动失效；"上次验过了"不构成放行。
+- **★验证证据要来自与请求无关的来源**：五个 PR 走到版本绑定的测试锁，其中 **3 个**凭"与部署请求不同来源"的运行时证据进入测试发布，**2 个**在合并前停住。→ 判据：**自我声明不算证据**，验收取独立来源（日志、生产指标、第三方复跑）。
+- **诚实的边界**：这是 26 个 GitHub 工作项、50 条持久标记记录的**设计与经验研究**，非受控基准，不能当因果结论用。
+- **提升层**：工作流（六要素循环）/ 可复用 Skill（版本绑定审批）。触发词：异步循环、上下文投影、权限边界、停止条件、写回规则、版本绑定审批、独立来源证据、fail-closed。
