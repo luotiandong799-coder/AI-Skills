@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.278.0
+version: 1.279.0
 module: VI
 modules: VI
 ---
@@ -101,22 +101,8 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 ## r1218C-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1221A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-## r1221C-2 · 指标必须绑定决策，评估分四维，修错先定位层级（来源：Dify《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation`，2026-12-10 r1221C 本轮实拉；逐串命中 `Choose Metrics That Lead to Decisions` / `Each metric should inform a decision` / `Technical completion and task success must remain separate` / `Outcome evaluation` / `Trajectory evaluation` / `Policy evaluation` / `Operational evaluation` / `Where should the fix live`）
-- **★六组指标各绑一个决策，没决策的指标不建**：可靠性（success / timeout / tool failure / retries→执行路径是否可靠）、性能（端到端时延 / 节点耗时→用户在哪等）、质量（完成度 / grounding / 相关性 / 规则遵守→是否达到任务标准）、行为与安全（被拒动作 / 异常工具使用 / 审批变化→是否越界）、成本（token / 模型花费 / 工具费→成本为何变）、业务结果（解决率 / 采纳 / 周期→是否创造有用结果）。→ 判据：**没有绑定决策的指标是仪表盘装饰**；先问“这个数变了我要做什么”，答不出就删。
-- **★评估四维分开：outcome / trajectory / policy / operational**：结果对不对、路径是否用了对的工具且步骤可接受、是否守住数据与审批边界、是否满足时延/成本/可靠性/升级限制；离线用代表任务+难题+历史失败+高风险场景，线上用生产交互+抽样复核+用户反馈+下游结果，自动 evaluator 必须用领域专家校准。→ 判据：**只看最终答案流畅度，会把“走错路径但碰巧答对”当成成功**。
-- **★坏结果先定位该修哪一层，再动手**：task definition（目标与约束是否清楚）/ knowledge（信息是否最新且检索正确）/ model or routing（选的模型是否适合）/ tool（参数与返回是否可靠）/ workflow（分支、校验、审批是否按预期）/ permissions（是否被误拦、越权或身份错）/ evaluation（测试是否反映业务要求）。→ 判据：**不要默认“再加一句 prompt”**；prompt patch 堆在数据、工具、权限问题上是负债。
-- **★改进环要有 owner 与 release reference**：business owner 定可接受结果，technical owner 维护 agent / workflow / integration，domain reviewer 在自动评分不足时给 ground truth；监控供证据，生命周期决定 keep / improve / limit / retire。→ 判据：**没有 owner 和上线版本锚点的改进环会停摆**；每条改动要能对到“哪个 release 前后、哪类请求”。
-- **与 r1215A-1 的分工**：那条管 run record 十段、三层观测、技术完成≠任务成功；本条补**六组指标到决策的映射、四维评估、七层修错定位、owner + release reference**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（生产评估与归因）/ 可复用 Skill（指标-决策表与修错层级表）。触发词：metrics lead to decisions、outcome/trajectory/policy/operational evaluation、where should the fix live、prompt patch、release reference、ground truth、keep/improve/limit/retire。
-
-## r1222A-2 · 审计缝隙：一次决策要同时留下执行载荷、跨服务 trace、操作审计与版本证据（来源：n8n《Production AI Playbook: Audit & trace for AI agents》`https://blog.n8n.io/production-ai-playbook-audit-trace-for-ai-agents/`，2026-11-24，2026-12-10 r1222A 实拉；逐串命中 `the workflow in front of you today cannot explain a decision it made last month` / `custom executions data` / `traceparent` / `Version history` / `Audit events record what people did to it` / `retention based on how far back an investigation may need to go`）
-- **★先承认审计缝隙：今天的 workflow 解释不了上个月的决策**：prompt 改过两次、订单记录已变、没人记下是哪次 run 做的决定——只靠当前配置复盘，等于用现在的代码给过去的输出背书。→ 判据：**决策不可重建 = 只能凭记忆辩护**；审计要从“保留证据”设计，不是出事后再翻日志。
-- **★四类记录分工，不能用一种替代另一种**：执行载荷（每个 node 收到/返回什么，查“回复是否有数据支持”）、trace span（跨 workflow/服务的时间、状态、父子关系，查“时间花在哪、哪步失败”）、操作审计事件（谁创建/修改/发布/登录/改凭据）、版本历史（当时跑的是哪一版定义）。→ 判据：**trace 能定位，但不能代替 payload；版本历史能证明改动，但不能证明这次 run 的输入**。
-- **★用可检索的决策标签，把“找得到”变成审计能力**：给每次执行写 `caseId` / `decision` 等业务键，键长 ≤50、值长 ≤255、每次执行 ≤10 条，写前先校验；用精确匹配筛出“批准退款”的所有 run。→ 判据：**标签键要选团队真实会搜的业务 ID**；先写超长值再截断，会把审计线索变成脏数据。
-- **★跨服务追一条链，靠 trace context 而不是靠时间猜**：入口带 `traceparent` 就加入调用方 trace，出站 HTTP 继续透传同 trace ID + 新 span ID；子 workflow span 挂在父 span 下；等待人工后恢复的 run 可能开新 trace，但要用 link 指回原 span。→ 判据：**按 execution ID 搜两次，才能把挂起前后两段接上**；只按时间排序会把并发 run 混在一起。
-- **★“成功”状态不等于“工作真的发生”**：工具返回空字符串时，执行和 span 仍可能报成功；AI 子节点成功调用后 item count 也可能为 0。空结果要返回明确消息（如 `No order found`），审计时同时看 payload 与 span，不只看状态码。→ 判据：**空数组/零计数是可疑信号，不是成功证据**。
-- **★保留期按“可能追多久”倒推，并让执行/trace/审计三套对齐**：执行数据保存载荷，trace 保存跨服务活动，审计事件保存人的操作；采样按 trace ID 整条保留或整条丢弃，低采样会让部分执行没有 trace。上线前先验证目标端保留与访问控制。→ 判据：**保留期短于调查窗口，等于审计能力有天花板**；审批恢复 URL 当秘密处理，审批人身份取认证登录而不是请求体自报。
-- **与 r1221A-1 决策台账的分工**：那条管长跑任务的决策/理由/证据指针与追加纠偏；本条管**生产系统里四类审计记录怎么分工、trace 怎么跨服务接、保留期怎么定**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（生产审计与取证）/ 工具（trace context 与执行标签）/ 可复用 Skill（审计证据包检查单）。触发词：audit gap、execution payload、traceparent、custom executions data、audit events、version history、retention horizon、resume URL secret、empty success。
-
+## r1221C-2 · 全文已下沉至 references/knowledge-base.md
+## r1222A-2 · 全文已下沉至 references/knowledge-base.md
 ## r1222C-1 · 流程评估要跑数据集，路由要拿概率而不是散文（来源：Langflow《Langflow 1.14 released》`https://www.langflow.org/blog/langflow-1-14/`，2026-12-08，2026-12-10 r1222C 实拉；逐串命中 `runs a flow against a dataset of test cases and scores every answer` / `returns probabilities instead of generated text` / `follow the most likely route by the returned probabilities` / `The API contract is now frozen` / `An unknown value returns 422`）
 - **★流程评估=同一数据集重跑并逐答打分，不是改完 prompt 凭感觉**：Evaluations 让 flow 跑一个 test cases 数据集，对每个答案打分；改完客服 bot 的 prompt 后，用同一批客户问题再跑一遍，比较前后。→ 判据：**没有固定数据集与逐例分数的“优化”无法证明有效**；数据集、评分口径、改动版本三样要一起留。
 - **★路由用概率模型，不用生成式散文**：decision model 只回答一个固定问题（如“这条消息该哪个团队处理”），返回每个选项的概率而不是生成文本；组件把概率以 JSON 交给下游，Smart Router 用同一模型按概率走最可能路线。→ 判据：**需要“走哪条路”时，要的是可比较的数值分布，不是一段解释**；概率可用于设放行门与人工复核带（阈值由业务定，不要照搬别人的数）。
@@ -496,3 +482,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★剩下的 6.3% 漏检全是"结构与 success 标志都合法的静默工具输出篡改"**：这是结构检查的天花板，不是调参能补的洞。→ 判据：**凡涉及语义正确性或副作用声明，必须挂独立校验器或显式弃答（abstention）**；结构通过只能写"路径完整"，不能写"结果正确"。
 - **评测集先修四类脏数据再谈分数**：遗留的来源标签、从 metadata 反推的生命周期事件、未配对的工具调用、"任务已完成但内部含失败信号"。→ 判据：**先列出这四类在自家 trace 里的出现次数**；未清理的语料上比分数，比的是标注噪音。
 - **提升层**：工作流（三段式过程闸）/ 可复用 Skill（trace 图检查清单）。触发词：outcome-only 假绿、事件序检查、trace 图完整性、静默工具输出篡改、结构通过≠语义正确、弃答兜底。
+
+## r1468C-3 · 改规则只标注「两种改法会分歧」的输入：6 个标签纠 10 个假阴性且零副作用（来源：arXiv 2612.06385《HARNESS-SHIFT》，2026-12-20 实拉 abs 摘要）
+
+- **★要改规则，只需问"两种改法会分歧"的输入**：HARNESS-SHIFT 不在全部样本上回归，而是先找**可采纳改法之间会产生不同决策**的输入，只在这些点上取结果，并把"原策略共识"留作回退。诊断查询的收益有上界——上界由"可采纳改动能翻转决策的输入比例"决定。
+- **硬数字**：24 个模拟 episode 里 **19** 个有唯一可识别目标；符号决策树用 **54** 个标签全数找回，本地小模型用 **59** 个标签找回 **13** 个。离线报销回放 **4,324** 条国际测试前缀上，**6** 个定点标签纠正了 **10** 个假阴性（"下一步是 Request Payment"），同时**保住全部 9,576 条国内预测**。另六个任务里，主动选样在两个工单任务上比被动采样好 **+3.99** 与 **+0.33** 个百分点——后者 **95% 区间含 0**；较大增益中，**288** 个新增正确里有 **207** 个可由"在分歧样本里随机取"解释。
+- **判据**：① 改规则前先列出"哪些输入会让两种改法给出不同答案"，只标注这些；② 每次改动必须给出**不被改动的输入集**并验证零变化（本例 9,576 条全保）；③ 报告增益时同时报"随机在分歧样本里采"的对照，否则把选样收益当成规则收益。
+- **边界**：可识别性是前提——找不到唯一可识别目标时，标签花了也证不出改动对不对。
+- **提升层**：工作流（定点标注）/ 可复用 Skill（改动验证三件套）。触发词：分歧样本、诊断查询上界、标签预算、零变化验证、主动选样、假阴性纠正。
