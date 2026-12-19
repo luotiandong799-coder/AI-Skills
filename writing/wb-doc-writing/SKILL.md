@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.61.0
+version: 1.62.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -483,3 +483,10 @@ Instead of: [被否掉的选项] - [为何不选]
 ## r1377B-2 · 竖排文字有三个作用域：段落是 `w:textFlow`，单元格与节是 `w:textDirection`，值和名字都不能照抄（正文见 `references/knowledge-base.md` §r1377B-2；来源：Microsoft Learn《TextDirection 类》wordprocessing.textDirection 200/18,040 字，2026-12-16 r1377B 实拉；逐串命中 `<w:textFlow w:val="btLr" />` / `<w:textDirection w:val="tbRl" />` / `the text flow should go top to bottom, then right to left` / `the table cell shall inherit the text flow settings from the parent section` / `CT_TextDirection`；全库 `textDirection` 0、`textFlow` 0）
 
 ## r1377B-3 · `w:hMerge` 是旧式水平合并：省略即关闭前组，规范要求读到就转成 `gridSpan`（正文见 `references/knowledge-base.md` §r1377B-3；来源：Microsoft Learn《HorizontalMerge 类（hMerge）》wordprocessing.horizontalMerge 200/16,651 字，2026-12-16 r1377B 实拉；逐串命中 `maintained for compatibility with legacy word processing documents which defined tables in this manner` / `this form or horizontal merges should not be produced` / `should be translated to the appropriate gridSpan` / `<w:hmerge w:val="restart"/>` / `CT_HMerge`；全库 `hMerge` 0、`hmerge` 0）
+
+## r1449B-2 · 写完先对"口述意图"与"实际改动"：抓六类未解决的推理缺口，别只改字面（来源：arXiv 2612.27601《Surfacing Latent Reasoning Gaps: Contextualized Nudges from Think-Aloud in AI-Assisted Writing》，2026-12-17 提交，14 名参与者写研究计划书，265 条提示，2026-12-19 r1449B 实拉；逐串判重 `2612.27601` 0 · `think-aloud` 0 · `出声思维` 1 处异轴 · `推理缺口` 2 处指多模态评测）
+- **★只看草稿的反馈抓不到"想法与动作脱节"**：写作者边写边说的目标、顾虑、备选方案，和最终落到稿上的改动经常不一致；这种偏离在成品里看不出来，改字句也补不上。
+- **★做法是把"想"和"做"各记成一张图再比对**：把口述内容记为 thought graph、把编辑与 AI 交互记为 action graph，找出**未解决的偏离**，分成六类，按类给上下文提示，并且**先给写作者自己解决的时间**再提示。
+- **★实测（14 人，265 条提示）**：72% 被读到，读到的里面 73% 被采纳；140 条被采纳的提示中 92 条对应到可观察的推理修改。响应率随缺口类型与写作阶段变化；部分"重新考虑"最终没改稿——**改了想法不一定改文字，这本身是有效结果**。
+- **判据**：长文/方案写完做一次"意图-改动"对账——先写下每节想解决什么（口述版即可），再逐节问"稿子里哪一段承担了它"；对不上就是缺口，按"补论证/补反例/删冗余/改结论"处理，不靠润色掩盖。
+- **提升层**：工作流（写作复盘）/ 可复用 Skill（意图-改动对账表）。触发词：推理缺口、think-aloud、意图与改动、六类缺口、写作复盘。
