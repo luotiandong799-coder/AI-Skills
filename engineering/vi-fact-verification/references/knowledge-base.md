@@ -221,3 +221,10 @@
 - `ucsb-cs156.github.io/topics/testing/testing_pitest.html`（UCSB CS156 教学页，WebFetch 返回前 15000 字 + 搜索快照逐字：无断言作弊、tests our tests、三解释、双阈值、green suite 前置；**AI 摘要 60s 超时，如实登记**）
 - `qaskills.sh/blog/pit-java-mutation-testing-guide`（2026 独立一手全文逐字：等价变异不加傻测试、ratchet 54%、按包趋势、CI 调优；商业/教学立场登记，不作唯一结论来源）
 - `bell-sw.com/blog/a-comprehensive-guide-to-mutation-testing-in-java/`（BellSoft 一手实操交叉：38%/64% 分数报告与 mutator 清单）；`sourcegarden.com` 无关不采。
+
+## r1461B-3 · 证明步校验不是越严越好：精度 +31/+46 点，代价是只答 35%/21%（来源：arXiv 2611.14794《When Is Proof-Step Verification Worth Its Cost? Operating Requirements of Certify-or-Decline Verification for Open-Weight Mathematical Reasoning》，2026-11-10，GPQA / AIME-2025 / MATH-500 子集；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.14794` 0 · `certify-or-decline` 0 · `证明步验证` 0）
+- **★机制**：把答案改写成**分型步骤**，让 LLM 判官**认证或拒答**（certify-or-decline）——本质是用覆盖率换精度。
+- **★数字（精度与覆盖率必须同报）**：GPQA 强配置答案键匹配精度 **+31 点**、AIME **+46 点**，但只回答了 **35% / 21%** 的尝试；MATH-500 近满分区间增益 **≤5 点**，却损失 **13–27 点覆盖率**。token 匹配的自一致性选择器：**82.9% 精度 @35% 覆盖**，校验器池化 **87.6%**，配对差 **+4.8 点，95% 区间 [-8.2, 18.5]**（不显著）。
+- **★两个隐藏损耗**：①88 道"已完成"题里 **52 道在到达判官之前就构造失败**——执行失败不是判断失败，混在一起报会把工程问题当模型问题；②外部 LLM 对"已认证链条"的接受率仅 **61.0–67.6%**，而答案键匹配 **87.6%**——链写得通不等于证得对；开放权重审计对之间 chance-corrected 一致性近零，说明它测的是**一致性**而非**证明真值**。
+- **★判据**：报验证效果时**三列分开**——执行失败率 / 选中答案精度 / 独立评估的证明有效性；任何"精度提升"必须同时给出覆盖率与拒答率，否则提升可能只是"少答"换来的。
+- **提升层：可复用 Skill（验证口径）/ 工作流（拒答预算）**。触发词：proof-step、certify-or-decline、覆盖率、精度-覆盖权衡、拒答。

@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.70.0
+version: 1.71.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -488,3 +488,10 @@ version: 1.70.0
 - **★独点2 · 四法分工与选型**：percentile（直接取 G⁻¹ 分位，不纠偏不纠偏斜）/ basic（`[2θ̂−θ*_(1−α/2), 2θ̂−θ*_(α/2)]`，反射纠位置偏但不纠偏斜）/ studentized bootstrap-t（`t*b=(θ*b−θ̂)/SE*b`，二阶精确但要嵌套 bootstrap B×B 或解析 SE，最贵）/ BCa（一般用途标准推荐，纠偏+纠偏斜、二阶精确且只需一层 bootstrap+jackknife）。B≥1000 做 95% CI（估 SE 只需 ≥500），端点本身有 Monte Carlo 误差，须固定随机种子保可复现。
 - **★独点3 · 边界与审计**：`0<c<B`（所有 bootstrap 值都大于或小于 θ̂ 时 z0 公式失效）；类别不均/群相关必须分层或分群重抽，异方差回归用 wild bootstrap；评估模型泛化用训练集 bootstrap+OOB，测试集只评一次不重抽；对 AUC/F1/损失做 CI 而非凭"差 0.3% 宣称 SOTA"。与 §r895A Bootstrap 乐观偏差分工：那条用 bootstrap 把 apparent 性能校正到真实（校正估计），本条用 bootstrap 构造区间量化不确定性（区间估计），同一重抽样工具两种用途。
 - 来源：MetricGate BCa 信赖区间(Efron, boot::boot.ci) · healtheconomics.wiki Bootstrapping（Efron&Tibshirani 三法与退化条件） · master-statistics.com Bootstrap confidence intervals（四法对比/studentized 二阶精确/BCa 标准推荐） · algorithm.tamnd.com BCa bootstrap interval（算法伪码与 0<c<B 约束） · GitHub yuanmomoya/ml-llm-math Bootstrap 方法（z0/a 直觉/B 选择/分层/wild/测试集只评一次）。均 2026-12-19。判重五重锁：VI SKILL 正文 0、refs 仅 r895A 乐观偏差（异命题）、module-memory VI 仅 r895A、co-learn 0 → 净新，四态=增。
+
+## r1461B-3 · 证明步校验不是越严越好：精度 +31/+46 点，代价是只答 35%/21%（来源：arXiv 2611.14794《When Is Proof-Step Verification Worth Its Cost? Operating Requirements of Certify-or-Decline Verification for Open-Weight Mathematical Reasoning》，2026-11-10，GPQA / AIME-2025 / MATH-500 子集；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.14794` 0 · `certify-or-decline` 0 · `证明步验证` 0）
+- **★机制**：把答案改写成**分型步骤**，让 LLM 判官**认证或拒答**（certify-or-decline）——本质是用覆盖率换精度。
+- **★数字（精度与覆盖率必须同报）**：GPQA 强配置答案键匹配精度 **+31 点**、AIME **+46 点**，但只回答了 **35% / 21%** 的尝试；MATH-500 近满分区间增益 **≤5 点**，却损失 **13–27 点覆盖率**。token 匹配的自一致性选择器：**82.9% 精度 @35% 覆盖**，校验器池化 **87.6%**，配对差 **+4.8 点，95% 区间 [-8.2, 18.5]**（不显著）。
+- **★两个隐藏损耗**：①88 道"已完成"题里 **52 道在到达判官之前就构造失败**——执行失败不是判断失败，混在一起报会把工程问题当模型问题；②外部 LLM 对"已认证链条"的接受率仅 **61.0–67.6%**，而答案键匹配 **87.6%**——链写得通不等于证得对；开放权重审计对之间 chance-corrected 一致性近零，说明它测的是**一致性**而非**证明真值**。
+- **★判据**：报验证效果时**三列分开**——执行失败率 / 选中答案精度 / 独立评估的证明有效性；任何"精度提升"必须同时给出覆盖率与拒答率，否则提升可能只是"少答"换来的。
+- **提升层：可复用 Skill（验证口径）/ 工作流（拒答预算）**。触发词：proof-step、certify-or-decline、覆盖率、精度-覆盖权衡、拒答。
