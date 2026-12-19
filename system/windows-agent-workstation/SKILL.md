@@ -1,0 +1,94 @@
+---
+name: windows-agent-workstation
+display_name: Windows AI Agent 工作站优化
+display_name_en: Windows AI Agent Workstation Optimization
+description: >-
+  把 Windows 10/11 配成给 AI Coding Agent（Claude Code / Codex / Gemini CLI / Cursor / DSH 等）当开发工作站的软件层体检、优化与补全。上游主体是已实拉核查的开源仓库 ziqingziqing/better-ai-windows（Scoop 工具链、Everything 搜索、PowerShell 双版本 UTF-8、QuickLook/PowerToys、7 区目录、HKCU 隐私、代理规则同步、doctor 前后对比），本技能补齐它漏掉的执行策略、Git 长路径、cmd UTF-8、WSL2、Dev Drive、winget configure 等缺口，并带一个只读 gapcheck 脚本。触发词：better-ai-windows、Windows AI 工作站、Windows 跑 Claude Code 优化、给 agent 配环境、Everything 搜索、Scoop 开发环境、UTF-8 乱码、LongPaths、Dev Drive、WSL2。
+version: 1.0.0
+agent_created: true
+module: OI
+modules: OI,SI
+---
+
+# Windows AI Agent 工作站优化（软件层）
+
+> 本技能是「把 Windows 配成 Agent 工作站」的**系统环境层**，只做环境体检、安装与配置建议；操控层（跑命令 / GUI / 控件识别）仍走既有技能。上游 `ziqingziqing/better-ai-windows`（MIT）已逐文件核查（2026-12-19，HEAD `1beeac4`），本技能 = 上游用法 + 我们的查缺补漏。
+
+## 一、先判分工（别重复造轮子）
+
+| 需求 | 走谁 |
+|---|---|
+| 给 Agent 配 Windows 开发环境：CLI、搜索、编码、长路径、沙箱、可回滚 | **本技能** |
+| 只是执行 PowerShell / CMD 命令、进程/服务/注册表 | `system/powershell-windows-cli` |
+| 桌面点击 / 截图 / 输入 | `system/computer-use-windows` |
+| UIA 控件识别 / 多引擎路由 / 原生应用（微信等） | `system/winapp-ui-automation` · `system/windows-automation` · `system/win-native-app-automation` |
+| 把目录迁到 D 盘（junction） | `system/windows-migrate-to-d-via-junction` |
+| 记录本次 Windows 操作教训 | `system/windows-ops-experience` |
+
+## 二、上游核查结论（真伪与边界）
+
+- **仓库真实**：`https://github.com/ziqingziqing/better-ai-windows`，MIT，Python + PowerShell，创建 2026-12-18，核查时 9 stars / 4 commits；README、SKILL、bootstrap、7 个模块、doctor、模板、CI、5 个测试文件逐项实拉，代码与 README 模块表基本一致。
+- **Issue #1 实况**：社区提的 4 个 bug（Everything.ini 覆盖写、快照被后写覆盖、回滚误删用户配置、doctor 误报）作者已全部采纳，HEAD `1beeac4` 修复，作者自述 pytest 23/23 通过。
+- **安全红线（它自己守住，也要替它守）**：不碰防火墙 / 网卡 / 代理 VPN / RDP / 剪贴板历史 / GPU 外设服务；不绕 UAC（管理员项全部汇总到一个脚本让用户自己跑）；不覆盖用户配置（标记块 + 备份 + rollback）；单 C 盘不在 `C:\` 根建目录。
+
+上游 7 个模块各自做什么、怎么回滚：
+
+| 模块 | 做什么 | 回滚 |
+|---|---|---|
+| 01 cli-scoop | Scoop 装到非 C 盘 `50_APPS\scoop`（单 C 盘则 `%USERPROFILE%\scoop`）；装 `ripgrep fd jq fzf bat 7zip`；设 `PYTHONUTF8=1`、`BAT_PAGING=never`、`GIT_PAGER=cat` | 无自动回滚（先 `scoop export` 存清单） |
+| 02 search-everything | 复用或安装 Everything + `es` CLI；非管理员只索引用户目录；Everything.ini 增量 upsert；`-Autostart` 写 HKCU Run | `-Restore` 删自启项，应用保留 |
+| 03 os-unlock | 给 PS 5.1 / 7 两份 profile 注入 UTF-8 + Scoop shims（标记块 + 备份）；生成 `run-admin-unlock.ps1`（长路径、开发者模式；可选遥测/任务计划） | `-Rollback` / 脚本内 `-Restore` |
+| 04 mac-feel | QuickLook（空格预览）+ PowerToys（winget user scope，官方默认即 user 安装） | `-Restore` 删自启项 |
+| 05 zone-tree | 7 区编号目录（00_INBOX…90_ARCHIVE）+ `zone` CLI；默认 `register-only` 零搬迁；单 C 盘落 `%USERPROFILE%\AIWorkspace` | `audit` 只读；搬迁需显式命令 |
+| 06 privacy-safe | 8 个 HKCU 隐私键 + 关 SoftLandingDeferralTask；HKLM 遥测需用户另行选择 | `snapshot-HKRestore` |
+| 07 agent-sync | 标记块写入 `~/.claude/CLAUDE.md`、`~/.gemini/GEMINI.md`、`~/.codex/AGENTS.md`、`~/.dsh/AGENTS.md`（Cursor 要 `--workspace`） | `rollback` 只剥标记块；`--hard-restore` 回 `.bak` |
+
+## 三、标准流程（只读先行，六步）
+
+1. **只读体检**：`powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -DoctorOnly`（识别真 Python，排除 `WindowsApps\python.exe` 占位 stub）。缺真 Python 时先问用户再装：`winget install --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements`。
+2. **存基线**：`python scripts/doctor.py --save-before`。
+3. **问一句偏好再动手**：启用哪些模块（默认 cli/search/os-unlock/mac-feel/zones/agent-sync，privacy 可选）、目标盘、zone 模式（默认 register-only）。
+4. **先 `-DryRun` 再执行** 01→06 中用户点名的模块（模块 03 只写用户级 profile 和生成管理员脚本，不改 HKLM）。
+5. **同步代理规则**：`python scripts/modules/07-agent-sync.py sync`；Windsurf / Cline / 其他工具不在自动检测里，按各工具规则文件路径传 `--custom-file <path>`（Cursor 用 `--workspace <path>`）。
+6. **验收**：`python scripts/doctor.py --save-after --report "$env:USERPROFILE\Desktop\Better-AI-Windows-Report.md"`，向用户分开说「已验证生效」与「还在 `run-admin-unlock.ps1` 里等管理员执行」。
+
+## 四、查缺补漏（我们核查后补的，上游没做）
+
+> 先跑本技能自带的只读脚本 `powershell -ExecutionPolicy Bypass -File scripts/gapcheck.ps1`（`-Json` 可机读），把下面这些项一次查清。脚本只看不改。
+
+**P0（不补，新机「跑满」是假象）**
+
+1. **执行策略没设**：Windows 客户端所有 scope 未定义时有效策略是 `Restricted`（微软文档），Agent 直接 `.\xxx.ps1` 会被拦，上游只是每条命令手写 `-ExecutionPolicy Bypass` 绕过。补：`Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`。
+2. **Git 长路径没设**：`LongPathsEnabled=1` 只是系统开关，Git for Windows 还要 `git config --global core.longpaths true`，否则长路径仓库照样 `Filename too long`（次级来源：Microsoft Q&A 与社区文档，非 git 官方页逐字核）。顺手 `git config --global core.quotepath false`，让中文文件名不在 `git status` 里变成八进制转义。
+3. **doctor 的 13 项「Golden CLI」不闭环**：`GOLDEN_CLIS` 含 `uv / gh / pwsh / git / zone`，但 01 只装 `scoop rg fd jq fzf bat 7z`、02 装 `es`、05 才提供 `zone` shim——`uv / gh / pwsh / git` 没有任何模块负责，新机不可能 13/13。缺的用 winget 补（包 ID 以 `winget search` 当场核对为准）。
+
+**P1（补上才谈得上「媲美 Mac」）**
+
+4. **cmd / Git Bash 的 UTF-8 缺口**：03 只改 PowerShell profile。旧版 cmd 需每次 `chcp 65001`；Windows Terminal 默认 UTF-8。**不要**改系统 ACP=65001（beta，可能破坏旧程序）；`[Console]::OutputEncoding` + `$OutputEncoding` 在 PS 5.1 要单独设（上游模板已做）。
+5. **没有 WSL2**：Claude Code 官方文档写明原生 Windows 不支持 sandboxing、WSL 2 支持（WSL 1 不支持）。管理员 PowerShell `wsl --install`（Win10 2004+ / Win11，需重启），`wsl --install -d <发行版>` 选发行版。需要 Agent 沙箱就必须补这一层。
+6. **没有 Dev Drive（Win11）**：微软官方称 Dev Drive 基于 ReFS，Defender 默认开 performance mode（异步扫描），比「文件夹排除」安全得多；放源代码仓库 / 包缓存 / 构建输出。前提：Win11 build 22621.2338+、管理员、卷 ≥50GB 空闲、只能新建卷不能把现有分区转换。建好后把包缓存指过去（`PIP_CACHE_DIR` / `npm_config_cache` / `CARGO_HOME` / `NUGET_PACKAGES` 等）；命令 `Format-Volume -DriveLetter <盘> -DevDrive`。
+7. **「通吃七家」是宣传口径**：07 自动检测只有 claude / gemini / codex / dsh + Cursor（要 `--workspace`）；Windsurf / Cline 需手传 `--custom-file`，Antigravity 也没在自动检测里。
+8. **doctor 不体检的项目**：执行策略、git 关键配置、WSL、Dev Drive、`python` 是否先命中 `WindowsApps` stub、代理规则同步过没过期——全在本技能 `gapcheck.ps1` 里补查。
+
+**P2（可重复与善后）**
+
+9. **没有声明式快照**：上游是一堆幂等 ps1；重装 / 多机复制可用 `winget configure <file.yaml>`（WinGet Configuration，DSC 底层，需 WinGet ≥ 1.6.2631，PowerToys 官方也支持）写期望状态。
+10. **无 Scoop 卸载清单**：改动前 `scoop export` 留快照，回退按清单显式 `scoop uninstall`；上游只有 03/05/06/07 有回滚。
+11. **别把隐私模块当「去臃肿」**：06 只动 3 个服务 + 8 个计划任务 + HKCU 8 个广告键。要深度精简可看 `ChrisTitusTech/winutil`（社区脚本，逐项人工确认，**不要一键全跑**）。
+
+## 五、相关 GitHub 项目（同题生态，2026-12-19 实拉）
+
+| 仓库 | 是什么 | 怎么用 / 注意 |
+|---|---|---|
+| `ziqingziqing/better-ai-windows` | 本技能上游，9★，MIT | 先 clone 到临时目录读一遍脚本再跑；01 直接拉 `get.scoop.sh` 执行、无哈希校验（上游常态，合规场景先人工核对） |
+| `xgbtxy/ap`（Agent Primitives） | Rust，16★，2026-11-15 建：`ap exec` 包装命令并压缩输出、`ap sieve` 压日志（作者示例 2641→655 字节）、`ap compat/undo/atlas/mod/gain/mcp` | 作者自述数字（如中位耗时 −15.8%）**未独立复现**，当候选工具评估，不写死结论 |
+| `20000419/fauxnix` | TS，792★：在 Windows 上把 bash 命令确定性翻译成 PowerShell，不用 WSL；MCP server + CLI | 给只会写 bash 的 Agent 用；与 WSL2 二选一，要沙箱还是走 WSL2 |
+| `ChrisTitusTech/winutil` | PowerShell，68,249★：去臃肿 / tweaks 合集 | 社区脚本，只用来看单项 tweak 的做法 |
+| 官方件 | PowerToys（winget 默认 user scope）、WSL、Dev Drive、WinGet Configuration、voidtools Everything + `es`（退出码 8 = IPC 未就绪）、Scoop、ripgrep / fd / jq / fzf / bat / 7z / uv / gh | 以微软 Learn / 项目官方文档为准；`uv gh pwsh git` 上游不装，需自补 |
+
+## 六、在本机执行时的注意
+
+- 先跑只读（`gapcheck.ps1`、`doctor.py --save-before`），把缺口讲清楚，**等用户确认要动哪几项**再写系统。
+- 需要管理员的部分只生成脚本或给命令，**不代跑 UAC**；改 HKLM 遥测 / 服务 / 计划任务前单独说明影响，公司设备先问 IT。
+- 每条结论标证据等级：官方文档（微软 Learn / 项目文档）＞次级来源（社区 / Q&A）＞上游自述（未复现）。没核到的写「未核实」，不补想象。
+- 细节证据、文件哈希、Issue 原文、官方链接与补齐命令见 `references/knowledge-base.md`。
