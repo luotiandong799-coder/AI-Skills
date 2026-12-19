@@ -1,7 +1,7 @@
 ---
 name: academic-humanizer-zh
-description: Detect, score, diagnose, and rewrite AI-like Chinese academic writing across broad paper types, including theses, journal papers, course papers, research reports, literature reviews, social science papers, humanities analysis, engineering papers, medical/education/management papers, abstracts, introductions, methods, results, discussion, conclusions, and defense materials. Scores per-paragraph AI-risk rate (0-100) with the concrete patterns that triggered it, then lowers it and reports a before/after document AI-rate comparison. Use when asked to 检测AI率/AI风险率, judge AI traces, lower AIGC feel, humanize Chinese academic text, remove template writing, revise over-polished paragraphs, or make claims more natural while preserving facts, data, citations, terminology, and argument logic.
-version: 1.0.0
+description: "Detect, score and rewrite AI-like Chinese academic writing (theses, journal papers, reviews, abstracts, defense materials). Reports per-paragraph AI-risk scores (0-100) with the triggering patterns, lowers the rate, and compares before/after while preserving facts, data, citations and terminology. Use when asked to 检测AI率/AI风险率、降 AI 味、去模板化 or humanize Chinese academic text."
+version: 1.0.1
 license: MIT
 module: KI
 modules: KI

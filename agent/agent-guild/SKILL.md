@@ -1,28 +1,9 @@
 ---
 name: agent-guild
-description: |
-  智能体协会（agent-guild）— cross-agent shared memory. 本机多个 AI agent 共享
-  同一份身份、规则、记忆与交接消息 — 纯本地 Markdown/JSON，无服务器。
-
-  触发（任何自然等价表达都算）：
-  · 身份/习惯："我是谁" "我的身份/习惯/偏好" "who am I" "my routine"
-  · 回忆/历史："你记得吗" "之前聊过" "上次我们" "what did we discuss"
-  · 写记忆："帮我记住" "记一下" "沉淀一下" "remember this" "记到日志"
-  · 跨 agent："告诉其他 agent" "交接给" "让 XX 也知道" "hand off to"
-  · 当前状态："现在在做什么" "当前任务/焦点/进度" "current focus"
-  · 数据卫生："整理一下协会" "清理过期数据" "协会瘦身/归档" "防止数据劣化"
-    "groom" "cleanup" "archive old data"
-  · 加入："加入协会" "初始化协会" "join agent guild" "install this skill"
-
-  能力：读/写共享身份、规则、焦点；收件箱交接；每日日志；跨 agent 学习台账
-  （错误/纠正/特性请求 → 复发追踪 → 晋升规则或萃取共享 skill）；数据卫生
-  （bootstrap 后自动 groom：过期日志/焦点/台账归档、审计轮转，防数据劣化）；
-  `ag init/adopt/bootstrap/doctor/groom/upgrade/learn/review/resolve`
-  （upgrade **只查新版并提示，绝不自动更新**——更新须用户授权，见 §升级纪律）。
-  未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
+description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.213.0
+version: 1.213.1
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild

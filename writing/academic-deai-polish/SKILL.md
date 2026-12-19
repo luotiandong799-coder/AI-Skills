@@ -1,16 +1,7 @@
 ---
 name: academic-deai-polish
-description: >-
-  Audits and rewrites Chinese academic writing (graduation theses, opening
-  reports, literature reviews, and research papers in .txt, .md, .docx, or .tex)
-  to eliminate LLM style fingerprints and lower AIGC detection ratios (CNKI/知网,
-  维普, 万方) while strictly preserving data, numbers, citations, and academic
-  rigor. Supports paragraph-level hotspot auditing, skeleton-first rewriting for
-  red-flagged passages, grounded codebase/experiment fact injection, and
-  automated before/after fidelity verification. Use when the user asks to reduce
-  AI flavor ("降AI味", "去AI感"), lower AIGC rates ("降AIGC率", "标红段落改写"),
-  audit a thesis draft for AI patterns, or polish machine-sounding academic Chinese.
-version: 2.2.0
+description: "Audits and rewrites Chinese academic writing (theses, opening reports, literature reviews, papers in .txt/.md/.docx/.tex) to remove LLM style fingerprints and lower AIGC detection ratios (CNKI/知网, 维普, 万方) while preserving data, numbers and citations. Use when the user asks to 降AI味/去AI感、降AIGC率、改写标红段落、检查 AI 痕迹，或润色机械感学术中文。"
+version: 2.2.1
 license: MIT
 module: KI
 modules: KI

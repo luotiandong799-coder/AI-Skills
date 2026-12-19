@@ -1,18 +1,7 @@
 ---
 name: aigc-reduce
-description: >
-  降低学术论文的 AIGC 查重率和 AI 味，中英文双轨。适用于 Claude Code 和 Codex。
-  中文轨基于知网、万方、PaperPass、PaperPure 等检测器原理，使用扫描定位、
-  确定性替换、句子级重构和 Anti-AI 审计，在保持学术语体、事实、数据、
-  引用和专业术语一致的前提下减少模板化 AI 痕迹。Use when 用户要求降 AI 味、
-  降低 AIGC 率、去 AI 检测、降低 AI 查重误判、让论文更像人写的，或提到
-  “去 AI 味”“降重”“AIGC 查重”。English track: lower the AI-detection score of an
-  English academic paper on Turnitin, GPTZero, Pangram or Copyleaks, with a
-  register floor, a fact gate and protected spans. Use when the user asks to lower
-  an AI score, reduce AI detection, pass Turnitin, humanize an academic paper or
-  fix an AI false positive, or mentions AI detector, GPTZero, Pangram, Copyleaks
-  or AIGC detection in English.
-version: 1.0.0
+description: "降低学术论文的 AIGC 查重率和 AI 味，中英文双轨（适用于 Claude Code / Codex）。中文轨针对知网、万方、PaperPass 等检测器：扫描定位、确定性替换、句子级重构与 Anti-AI 审计；英文轨针对 Turnitin/GPTZero/Pangram/Copyleaks。Use when 用户要求降 AI 味、降低 AIGC 率、去 AI 检测、降低英文论文 AI score，保持学术语体、事实、数据、引用与术语一致。"
+version: 1.0.1
 license: MIT
 module: KI
 modules: KI

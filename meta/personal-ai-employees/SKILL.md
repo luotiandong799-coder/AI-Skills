@@ -1,8 +1,7 @@
 ---
 name: personal-ai-employees
-description: >-
-  个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标自动分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗统一走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有 wb-* / 专家技能，不新建重复能力。多员工协作加五段泳道契约、并发双上限、isolated与fork分用、子员工注入面收敛、群聊双发言模式。触发词：个人AI员工、AI员工体系、AI战略顾问、AI供应链、AI职业发展、AI销售顾问、AI学习教练、AI信息分析、AI自动化工程师、AI知识管理、哪岗来做、分派任务、员工路由、agency、个人AI公司、我的AI团队。多 agent 组织时岗位卡格式校验、层级封顶两层、工具权限显式收窄、预算四件套、记忆私有/共享域、guardrail 三处放置、SOP 编译为产物契约。finalizer、终结器、两阶段删除、deletionTimestamp、finalizers 清空、删除钩子、owner reference 清理、卡住的 finalizer、强制删除 unsafe-delete、孤儿资源清理。Actor模型、actor、消息传递、mailbox、无共享状态、位置透明、有状态worker。工作流确定性、非确定性错误、replay重放、Event History、Command比对、版本化patch、Worker Versioning、SideEffect、计时器顺序；竞争消费者 competing consumers（N worker 挂同一队列·每消息只一个消费者·吞吐×N+吸收尖峰·前提消息独立或分区/幂等/受最慢下游约束·严格全局顺序是错误优化·receive-and-delete at-most-once vs peek-lock at-least-once·session 保组内序·按队列年龄扩缩并 cap 实例）
-version: 1.21.0
+description: "个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有技能。当用户提到个人 AI 员工、AI 团队、分派任务或某岗位时使用。"
+version: 1.21.1
 agent_created: true
 module: OI
 modules: OI,MI
