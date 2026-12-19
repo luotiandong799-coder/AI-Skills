@@ -2353,3 +2353,11 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **提升层**：工具（中断预约与队列旁路）/ 工作流（停止/中断的时序契约）/ 可复用 Skill（取消路径检查单）。触发词：control events、Stop and lifecycle、mailbox overflow、interrupt reserves priority synchronously、priority belongs to that exact input、newer reservation。
 
 > 学习轮/来源条目共 164 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1465C-3 · work scope 先声明子任务边界，内联优先、按完成态编译上下文（来源：arXiv 2610.37224《Spine》，2026-10 提交，2026-12-20 r1465C 实拉；双键判重 `SpineTree` 0 · `work scope` 0 · `2610.37224` 0）
+
+- **★核心手法：用 work scope 显式声明子任务边界**——子任务先写清"只负责哪块工作范围"，再决定**谁执行**：范围能被同一上下文容纳的，**内联执行**（不新开 agent）；只有**真正独立可并行**的才交给委派。默认不是"拆得越细越好"，而是"能不委派就不委派"。
+- **★机制 Spine**：持久化的 **SpineTree**（任务树，节点＝子任务），**每次模型调用前即时编译**上下文——**未完成**的子任务保留交互过程，**已完成**的只留结果。这样既压缩了上下文，又不打断**前缀缓存**（编译结果稳定、前缀不变）。
+- **★量级**：SWE-Milestone 解决率 **+11.8%**、成本 **−32.4%**；ProgramBench 测试通过率 **+17.3%**；与"递归子代理"方案**同分但成本 −73.7%**。
+- **★判据**：① 拆任务时先写 work scope 一行（谁负责什么、和谁不重叠）；② 判断"内联 vs 委派"的标准是**上下文能否容纳 + 是否真并行**，不是任务大小；③ 已完成子任务在上下文里只留**结论块**，交互过程留在树里按需取。
+- **判重**：与既有"子代理上下文隔离/委派成本"条目重叠约 50%，增量是 **work scope 边界声明 + 按完成态编译上下文（未完成留交互、已完成留结果）+ 内联优先**，增量 ≥40% 故保留。**提升层**：工作流（拆解与委派判定）／可复用 Skill（SpineTree 编译规则）。**触发词**：work scope、SpineTree、内联优先、子任务边界、按完成态编译、委派成本。

@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.79.0
+version: 2.80.0
 agent_created: true
 module: OI
 modules: OI
@@ -88,13 +88,7 @@ modules: OI
 ## r1214B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-1 正文预算下沉）
 
 ## r1214C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1462C-1 正文预算下沉）
-## r1221A-3 · 对抗评审的 finding 必须由一次真实运行证明：多路拆、逐条复跑、按根因合并，只报不修（来源：GitHub `backnotprop/pstack`·`skills/interrogate/SKILL.md`（SHA `7d9674b72b159e6c4ff5e6c177f583680b935242`），2026-12-10 r1221A 本轮实拉；逐串命中 `A finding survives only when a run proves it` / `Report the findings. Do not apply fixes` / `Break this change` / `Keep every verified finding` / `Dropped`）
-
-- **★先把“评审对象”和“意图”钉死**：默认范围是分支相对 merge base 的 diff 加工作树；先用 `in-your-own-words` 从用户消息、commit、PR 描述复述意图，意图不清就先问。→ 判据：**没有意图，任何行为差异都能被说成 bug**；评审必须先有“本来应该怎样”。
-- **★四路对抗者各在自己的 worktree 里破，未提交改动也复制过去**：给每个对抗者的 brief 固定为“破这个改动；每条 finding 必须用真实代码上的运行证明（失败测试、复现脚本、命令输出）；复现留在自己的 worktree；只报跑过的；风格/命名/结构/需要未来改动才成立的先不报；没有 finding 是合法结果”。→ 判据：**同一个 worktree 里互相改，会把证据和污染混在一起**；隔离后每条 finding 才能独立复跑。
-- **★主控逐条复跑验证，只留“输出显示失败且失败破坏意图”的**：风格、命名、结构、未来风险一律丢；同一根因合并；不采用 arena 的“选一个赢家”阶段——对抗者找到的是不同失败，verdict 保留全部已证 finding。→ 判据：**听起来对但没复跑过的 finding 不算 finding**；合并根因是为了不把同一 bug 报十遍。
-- **★输出三块，且不顺手修**：`Intent`（复述）→ `Findings`（命令、实际输出、如何破坏意图、哪些对抗者命中）→ `Dropped`（每个对抗者丢了几条、为什么）。→ 判据：**评审与修复分离**，才能先看清真实失败面，不被“边修边改目标”带跑。
-- **与既有评审条目的分工**：`wb-code-review` 管门槛、阻断项与结构优先级，r1221A-2 管爆炸半径；本条补**多路对抗生成、run-proof 准入、逐条复跑与根因合并、只报不修**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（对抗评审协议）/ 可复用 Skill（对抗者 brief 与 finding 格式）。触发词：interrogate、adversarial review、break this change、run proves it、repro、verified finding、dropped、do not apply fixes。
+## r1221A-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1221B-2 · 扇出前先声明形状与选择规则，worker 结果缺 SHA/方法就丢弃重派（来源：GitHub `backnotprop/pstack`·`skills/swarm/SKILL.md`（SHA `cf6d20c87258bc7753076d86f26a22c5734aae93`），2026-12-10 r1221B 本轮实拉；逐串命中 `State the done predicate and the artifact or report` / `Partition into slices, race N workers on identical briefs, or mix both` / `declare first pass, rank all, or best-of before spawning` / `each brief names the exact SHAs` / `A measurement brief also names the method` / `PASS, ISSUES, or BLOCKED with evidence` / `A gap does not count as a pass`）
 
@@ -494,3 +488,11 @@ modules: OI
 - **★判据**：候选 ≥2 且要先试才知道能不能用时，不要在主干里逐个试；分支执行 + 只回传证据（结论/输出片段），把"试错过程"隔离在主干上下文之外。
 - **★边界**：隔离分支的成本是并行执行开销，候选只有 1 个或执行极便宜时直接做，不必开分支。
 **提升层：工作流（工具探索）/ 可复用 Skill（分支-检视-采纳）**。触发词：BRIA、工具候选、隔离分支、选择性采纳、工具库。
+
+## r1465C-3 · work scope 先声明子任务边界，内联优先、按完成态编译上下文（来源：arXiv 2610.37224《Spine》，2026-10 提交，2026-12-20 r1465C 实拉；双键判重 `SpineTree` 0 · `work scope` 0 · `2610.37224` 0）
+
+- **★核心手法：用 work scope 显式声明子任务边界**——子任务先写清"只负责哪块工作范围"，再决定**谁执行**：范围能被同一上下文容纳的，**内联执行**（不新开 agent）；只有**真正独立可并行**的才交给委派。默认不是"拆得越细越好"，而是"能不委派就不委派"。
+- **★机制 Spine**：持久化的 **SpineTree**（任务树，节点＝子任务），**每次模型调用前即时编译**上下文——**未完成**的子任务保留交互过程，**已完成**的只留结果。这样既压缩了上下文，又不打断**前缀缓存**（编译结果稳定、前缀不变）。
+- **★量级**：SWE-Milestone 解决率 **+11.8%**、成本 **−32.4%**；ProgramBench 测试通过率 **+17.3%**；与"递归子代理"方案**同分但成本 −73.7%**。
+- **★判据**：① 拆任务时先写 work scope 一行（谁负责什么、和谁不重叠）；② 判断"内联 vs 委派"的标准是**上下文能否容纳 + 是否真并行**，不是任务大小；③ 已完成子任务在上下文里只留**结论块**，交互过程留在树里按需取。
+- **判重**：与既有"子代理上下文隔离/委派成本"条目重叠约 50%，增量是 **work scope 边界声明 + 按完成态编译上下文（未完成留交互、已完成留结果）+ 内联优先**，增量 ≥40% 故保留。**提升层**：工作流（拆解与委派判定）／可复用 Skill（SpineTree 编译规则）。**触发词**：work scope、SpineTree、内联优先、子任务边界、按完成态编译、委派成本。

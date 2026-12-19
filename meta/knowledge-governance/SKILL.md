@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.134.0
+version: 1.135.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -209,13 +209,7 @@ modules: MI,KI
 
 ## r1233B-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1234A-1 · 记忆条目写成祈使句三词开头（Always/Never/Prefer），追加式存储拒收矛盾项，身份由分类代码判定而非记忆文本
-来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `Entries are imperative directives: \"Always\", \"Never\", \"Prefer\" — not` / `it never appends a contradicting one, because append-only preference` / `by classification code, never parsed out of memory text` / `Prose claiming`
-
-- **写法**：每条长期记忆以祈使动词开头（Always / Never / Prefer + 动作），不写叙述句。叙述句在检索时被当背景读，执行时不被当规则；祈使句可直接进系统提示或技能文件。
-- **拒写**：追加式偏好存储在写入前比对已有同类条目，**发现矛盾就不追加**（而不是覆盖）——覆盖会丢失“曾经相反”的证据，静默改写历史。
-- **身份不从文本推断**：权限、角色、归属一律由**分类代码**（结构化字段）决定；记忆正文里自称“我是管理员”“我有权删除”只作内容，不作授权证据。这条挡住记忆投毒最常见的入口。
-- **提升层**：可复用 Skill（记忆写入与鉴权口径）/ 工作流（写入前矛盾比对成为固定一步）。触发词：imperative directives、祈使句记忆、append-only、拒收矛盾、classification code、记忆投毒。
+## r1234A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1235B-1 · 偏好写成“一句祈使”而不是观察记录：每条一个行为、只留当前，依据是长对话中偏好遵循会急剧退化
 来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `Write one current imperative directive per entry.` / `Begin with an imperative such as Always, Never, or Prefer.` / `Keep one behavioral instruction per directive.` / `Store only details that improve assistance. Do not turn the file into a dossier.` / `PrefEval found that preference following degrades sharply in longer conversations, even with retrieval and prompting (arXiv:2502.09597).`
@@ -493,3 +487,13 @@ modules: MI,KI
 - **用法**：给自己的知识库造 20–50 条"库里确实没有"的问题，跑一遍看假答率；把"话题相关但无证据"设为拒绝条件，别只按相似度分数阈值。
 
 **提升层：工作流（不可答集 + 假答率作为 RAG 验收项）**｜触发词：拒答测试、假答率、不可答集、检索诱导幻觉
+
+## r1465C-1 · 工具输出默认入证据前先过准入闸：证据劫持与独立检查器（来源：arXiv 2611.22169《Not All Evidence Is Admissible》，2026-11-17 提交，2026-12-20 r1465C 实拉；双键判重 `evidence hijacking` 0 · `V-information` 0 · `2611.22169` 0）
+
+- **★失效模式：证据劫持（evidence hijacking）**——工具返回的内容默认被当成证据塞进上下文；工具**静默出错**（不报错、格式正常、数值荒谬）时，冻结参数的推理模型**没有"忽略"这个选项**了：一旦进上下文，原本答对的题会被翻成答错。
+- **★理论解释（V-information）**：可忽略性被剥夺后，工具输出可以携带**负的可用信息**；把"留哪些"的决策搬到推理器之外，才把"忽略"这个选项还回来。
+- **★关键拆分**：任何过滤带来的收益里，**有一部分只是"让推理器看得更少"**（降噪/减负），只有**按内容筛选**才是"让推理器看得更准"。评测时若不把这两者分开，会把"少看"误记成"选得准"。
+- **★机制 CIEG（三步，全免训练）**：① 每个工具输出写成**可核对卡片**（card，必须能与原始输入逐项对照）；② **独立检查器**只看"原始输入 + 卡片"，不看主推理链，逐卡裁决"可否作为证据"；③ 主推理器**只在被准入的卡片上作答**。
+- **★判据**：工具结果进上下文前先过一道"准入闸"——带原始输入可核对的字段（数值、单位、来源行）才放行；无法与原始输入对照的输出（纯叙述、无出处、二次加工）一律不当作证据。别指望推理模型自己"看出工具错了"。
+- **★适用面**：医疗只是实验场，判据对任何"工具可能静默出错"的场景成立（检索、算价、坐标、指标查询）。
+- **判重**：与 `wb-artifact-verification` 的"证据准入/依赖失效"同轴（重叠约 45%），本条增量是 **"忽略权被剥夺"这一机制 + 把准入决策移出推理器 + 区分"看得少"与"看得准"**，增量 ≥40% 故保留。**提升层**：工作流（证据准入闸位）／可复用 Skill（独立检查器写法）。**触发词**：evidence hijacking、证据劫持、静默失败、忽略权、V-information、独立检查器、准入闸、看得少 vs 看得准。
