@@ -2739,7 +2739,7 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **判据**：① 不接受"某基准得分高"作为安全结论，先问它是否覆盖上下文与 horizon；② 自评安全时先写清"我的判断基于哪几步轨迹"，单步不算；③ 跨基准比较排名无效（W=0.10），只能比同一套件内的相对变化。
 - **提升层**：工作流（安全评测口径）/ 可复用 Skill（报告四要素模板）。触发词：护栏评测、guardrail、长时程安全、轨迹评测、部署证据。
 
-## r1464B-3 · 轻量轨迹评测：离线规则档+启发式失败信号+固定预算序列化+单次 judge，成本 1/6、定位对齐 +20~35pp（来源：arXiv 2610.03315《Lightweight, Rubric-Guided Trajectory Evaluation for Production AI Agents》，2026-10-02，Magentic-One 与 τ-bench 轨迹；2026-12-20 r1464B 实拉 abs；逐串判重 `2610.03315` 0 · `LiteTrajEval` 0)
+## r1464B-3 · 轻量轨迹评测：离线规则档+启发式失败信号+固定预算序列化+单次 judge，成本 1/6、定位对齐 +20~35pp（来源：arXiv 2610.03315《Lightweight, Rubric-Guided Trajectory Evaluation for Production AI Agents》，2026-10-02，Magentic-One 与 τ-bench 轨迹；2026-12-20 r1464B 实拉 abs；逐串判重 `2610.03315` 0 · `LiteTrajEval` 0）
 
 - **★做法**：轨迹评测贵在"每次都要重跑长 trace"。轻量路线四步——① **离线**为每个领域产出一份精简规则档（rubric profile）；② 在线对轨迹做**预处理**并打**启发式失败信号**（重试、空观察、工具报错、循环）；③ 按**固定全局预算**序列化（只留有信号的部分）；④ 只调**一次** rubric 引导的 judge，出结构化诊断报告。
 - **★数字**：相对 AgentRx，失败定位与人工标注的对齐率在 Magentic-One 类轨迹上 **+20～35pp**、τ-retail 上最高 **+23pp**；成本降到约 **1/6**，评测耗时降到 **1/8 以下**。
@@ -2748,7 +2748,7 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 
 **提升层：工具（离线规则档 + 信号裁剪）+ 工作流（单次 judge 定点诊断）**｜触发词：轨迹评测、失败信号、预算序列化、定位对齐
 
-## r1464B-4 · 单次施测的信度系数无法隔离 judge：KR-20 在 judge 与无错 gold 上几乎同值（来源：arXiv 2609.29709《Three Ways Classical Test Theory Can Mislead About LLM Judges》，2026-09-30 v2，Claude Haiku 4.5 × 210 条判定；2026-12-20 r1464B 实拉 abs；逐串判重 `2609.29709` 0 · `KR-20` 0 · 既有 `Kuder` 2 处仅在 VI 折半信度节讲 Spearman-Brown，无 judge 口径)
+## r1464B-4 · 单次施测的信度系数无法隔离 judge：KR-20 在 judge 与无错 gold 上几乎同值（来源：arXiv 2609.29709《Three Ways Classical Test Theory Can Mislead About LLM Judges》，2026-09-30 v2，Claude Haiku 4.5 × 210 条判定；2026-12-20 r1464B 实拉 abs；逐串判重 `2609.29709` 0 · `KR-20` 0 · 既有 `Kuder` 2 处仅在 VI 折半信度节讲 Spearman-Brown，无 judge 口径）
 
 - **★核心**：KR-20、Φ(λ)（dependability）、Livingston-Lewis 这三个"一次施测、不要人工标注"的信度统计，**都无法把 judge 单独隔离出来**——一个 judge 配一个 prompt，本身不提供方差成分，统计量量到的是**评分表的分散度**而不是 judge 好坏。
 - **★数字（可直接引用作反例）**：同一批判定，KR-20 在 judge 判定上 **0.5223**，在**无错 gold 判定**上 **0.5231**（几乎相同）；模拟里只改评分表设计，KR-20 就能在 judge 实测错误率 **4.72%** 时从 **0.01 漂到 0.68**。Φ(λ) 比 judge 对 gold 的准确率低 **0.22～0.38**，在无错 gold 上仍给 0.54～0.68；Livingston-Lewis 在 5 元素及格线下给无错 gold 打 **0.78**，judge 是 **0.81**。
@@ -2758,7 +2758,7 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 
 **提升层：工作流（judge 验证要有 gold 或评分者面）+ 工具（信度并报分散度）**｜触发词：judge 信度、KR-20、dependability、评分表分散度
 
-## r1464C-4 · 记忆稳健性用证据条件准确率 ECA：过期与投毒要相反写决策，单一固定规则管不住（来源：arXiv 2610.41056《Accept Changes, Reject Attacks: Robust Memory Management for LLM Agents》，2026-10-29，三骨干 + ECA 三问；2026-12-20 r1464C 实拉 abs；逐串判重 `2610.41056` 0 · `evidence-conditioned` 1 处为 skill-security-check 旧节无关)
+## r1464C-4 · 记忆稳健性用证据条件准确率 ECA：过期与投毒要相反写决策，单一固定规则管不住（来源：arXiv 2610.41056《Accept Changes, Reject Attacks: Robust Memory Management for LLM Agents》，2026-10-29，三骨干 + ECA 三问；2026-12-20 r1464C 实拉 abs；逐串判重 `2610.41056` 0 · `evidence-conditioned` 1 处为 skill-security-check 旧节无关）
 
 - **★两类错误要相反的写决策**：留着已被改变的事实＝**过期记忆**；把植入段落/注入指令存下来＝**记忆投毒**。前者要多写、后者要拒写，所以**没有一套固定写规则能同时管住两者**——这也是为什么多数"记忆管理器"在这两类上此消彼长。
 - **★度量要换成证据条件准确率（ECA）**：只看答案对不对会掩盖问题；ECA 还要求"管理器挑出来的记录**包含答案所需的全部证据**、是更新后的、且不含攻击内容"。三者同时成立才算对。

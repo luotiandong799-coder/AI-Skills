@@ -13066,7 +13066,7 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 
 **提升层：可复用 Skill（压缩路线的验收协议）+ 工作流（改压缩前后各跑一次三关）**｜触发词：压缩验收、上下文路线选型、PCS、可及性/回读/可执行
 
-## r1464B-1 · 等预算下应买整文件逐字给出，而非压缩或检索片段：压缩保留文件却改文字，补丁打不上（来源：arXiv 2610.21073《Skip the Compressor: Coding Agents Fix More Issues When They Pick Whole Files》，2026-10-15，300 条 SWE-rebench issue × 两模型；2026-12-20 r1464B 实拉 abs；逐串判重 `2610.21073` 0 · `CQ2-CARE` 0 · `整文件选择` 0)
+## r1464B-1 · 等预算下应买整文件逐字给出，而非压缩或检索片段：压缩保留文件却改文字，补丁打不上（来源：arXiv 2610.21073《Skip the Compressor: Coding Agents Fix More Issues When They Pick Whole Files》，2026-10-15，300 条 SWE-rebench issue × 两模型；2026-12-20 r1464B 实拉 abs；逐串判重 `2610.21073` 0 · `CQ2-CARE` 0 · `整文件选择` 0）
 
 - **★结论**：等 token 预算下，改代码任务的预算应该花在"**挑哪几个整文件、逐字给出**"，而不是花在压缩或检索片段上。300 条 SWE-rebench 新 issue、同一每条预算：整文件选择法 CQ2-CARE 在 GPT-5.6 上解 **43.7%**、Claude Opus 5 上 **46.7%**，比三种压缩器里最好的高 **6.3pp**，比三种检索器里最好的高 **9.3 / 12.7pp**；还高于两个为 issue 解析训练的专用方法（SweRank +0.7/+1.7，SWE-Pruner +2.0/+7.3）。
 - **★失败机理**：检索器按"与 issue 的相似度"排序，常**漏掉必须改的文件**；压缩器**保留了文件却改了文字**，模型没法逐字复现要改的行，补丁打不上。整文件选择不需要压缩模型，仓库里怎么写就怎么给，模型能直接引用。
