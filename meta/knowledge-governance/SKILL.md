@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.129.1
+version: 1.130.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -106,12 +106,7 @@ modules: MI,KI
 
 ## r1203B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-2 正文预算下沉）
 
-## r1209B · 大资料来源做“知识库技能”：瘦 SKILL.md 带核心心智模型 + 索引，按章一文件下沉 references，重学折入旧技能不另起（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`，2026-12-10 r1209B 实拉 692,518B；逐串命中 `expansive knowledge-base skill` / `a lean SKILL.md carrying the source's core mental models plus an index` / `one distilled file per chapter or topic under references/` / `plus a glossary or cheatsheet when the source earns them` / `Reference files cost nothing until a question needs one` / `Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate` / `synthesizes structure` / `never reproduces passages of the source text`）
-- **★一本书/一叠论文不压成一个文件，而是做成“知识库技能”**：`SKILL.md` 保持瘦，只放源材料的核心心智模型 + 一份索引；`references/` 下按章或按主题**一章一文件**，必要时再加术语表/速查表。→ 判据：**索引常驻、正文按需**——参考文件在被问到之前不占上下文，查询成本跟答案大小走，不跟原书厚度走。
-- **★蒸馏要“炼结构”，不是抄段落**：产出应是框架、定义、决策规则、反模式这类可复用结构，`never reproduces passages of the source text`。→ 判据：**能用自己的话重建判断规则，才算学进去**；成段复刻只是把原书换了个存放位置。
-- **★同主题再学要折入旧技能，不建第二条**：`Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate`。→ 判据：**先按主题查现有技能，再决定新建还是扩充**；每次新资料都另起一页，最后必然出现一堆近重复。
-- **与“写入五问”分工**：五问管“写不写、写哪一层”；本条管**长资料来源怎么组织成技能包**——瘦索引 + 分章参考 + 折入去重。→ **提升层**：工作流（长资料摄取）/ 工具（references 按需加载）/ 可复用 Skill（知识库技能骨架）。
-
+## r1209B · （全文已下沉 references/knowledge-base.md 同名小节，r1458B-1 正文预算下沉）
 ## 写入五问（防新增膨胀——写新记忆前自问）
 1. 与已有条目同主题？→ 合并更新，不新增
 2. 新说法覆盖旧说法？→ 替换旧的，不并存
@@ -492,3 +487,9 @@ modules: MI,KI
 - **★带门控**：只有被判定为有益的编辑才存活，其余回滚——规则库不是只增不减的日志。
 - **判据**：① 每条规则写清"适用情境 + 证据"两栏；② 增删改一次只动一条，并留旧版对照；③ 定期做留一验证：去掉这条规则，任务是否真的变差？不变差就该删。
 - **提升层**：工作流（规则库维护）/ 可复用 Skill（规则效用评估）。触发词：规则级进化、playbook 维护、留一验证、增益门控、规则稀释。
+
+## r1458B-1 · 资产库要有"退休"动作：写/改/退三权分离，池子压到 1/5 反而完成率更高（来源：arXiv 2612.08291《When to Write, Revise, and Retire: Asset Lifecycle Management for LLM Agents》v2 2026-12-14；2026-12-19 r1458B 实拉 abs；逐串判重 `2612.08291` 0 · `资产生命周期` 0 · `asset lifecycle` 0；与现有"生命周期八字段"重叠仅在退役记录，本文增量＝三权分离 + 压缩-覆盖权衡 + 边际收益递减）
+- **★一个池子，三个角色**：工具、技能、记忆**存进同一个持久池**，由三个各司其职的 agent 管——Worker 执行任务、Judge 评审轨迹并评估**每个交付资产的贡献**、Manager 只做**写 / 改 / 退**，且**不得改动任务开始时自带的种子资产**。
+- **★"退休"是主操作，不是清理**：只增不减的池子会同时烂在覆盖与冗余两端。论文用压缩-覆盖的理论口径给出"知识存多少最划算"，并让 Manager 主动合并、淘汰。
+- **★实测**：五个公开基准全部配对显著提升（AppWorld Test **86.1%→90.7%**，ScienceWorld **83.9%→95.3%**）；Manager 做增改退之后，AppWorld **池子只有"只增池"的约 1/5**，任务与场景完成率**反而更高**；资产记录显示**最佳压缩档位取决于检索方式**，且**继续演化的收益递减**。
+- **★判据**：① 技能/记忆库必须设"退休"动作与责任人，只写不退不算治理；② 每次改动要能归因到"哪个资产贡献了这个结果"（Judge 的角色），否则不知道该退谁；③ 压缩强度跟着**检索方式**调，不设全局固定值；④ 看到边际收益递减就停手，别为凑数量继续加资产；⑤ 种子/内置资产只读，演化产物另存，避免把基线改烂。
