@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.29.0
+version: 2.30.0
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL逆强化学习（演示反推奖励·歧义消歧·MaxEnt/GAIL/CIRL·迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3≈TD3）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心（ICM前向误差+逆向模型滤噪·RND固定目标r_int=||z_pred−z_target||²解noisy-TV·NGU长短探索57 Atari超人类）；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）；Ape-X分布式优先经验回放（行动学习解耦·集中优先replay+actor算|TD|初优先级·double-Q+nstep·57游戏数据百倍）；R2D2循环回放DQN（Ape-X加LSTM·回放致循环状态陈旧·stored state+burn-in）SIL自我模仿（只学R>V正部·下界Q免重要性采样）EfficientZero（SimSiam时序一致）Rainbow DQN（六改进集成Double/PER/Dueling/多步/分布式C51/Noisy·消融回答哪些可叠加且贡献不均·数据效率与终值SOTA）MADDPG（CTDE·联合动作critic·只对自身a_i求梯度·非平稳性）ORPO比值比偏好优化（无参考模型）
 license: MIT
 metadata:
@@ -472,29 +472,28 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★实证边界与后续**：摘要逐字组合在 Atari 2600「state-of-the-art performance ... both in terms of data efficiency and final performance」；后续 van Hasselt et al.2019 给数据高效版 Rainbow（针对 100K 交互步优化超参），CURL 用 Efficient Rainbow 作 Atari 100k backbone（在 Atari100k 上 CURL 比 Efficient Rainbow 高 2.5 倍口径）。→ 判据：**Rainbow 是「DQN 之上六改进的集成本」而非新算法族**；帧数/步数基准不同不可直接横比。与 §r1273B Ape-X/§r1277B R2D2（分布式+回放架构）分工=那些改数据生产与隐状态，Rainbow 集成价值函数层改进。
 - **提升层**：工作流（DQN baseline 该叠哪些改进的取舍）/ 可复用 Skill（Rainbow 六组件消融口径核对）。触发词：Rainbow DQN、Hessel 2017、六改进集成、Double/PER/Dueling/Noisy/C51、multi-step、Revisiting Rainbow、数据高效版。来源=arXiv:1710.02298 原论文摘要+凤凰科技 DeepMind 官方编译全文+澎湃 ICML2021 Revisiting+CURL 引用交叉，≥4 独立域均 2026-12-14。
 
-## r1347C-2 · 每个周期发生都要记账：先推进下一次再派发（至多一次），标记与恢复各一次（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `tick() advances next_run_at BEFORE dispatch (at-most-once across a mid-run crash) and stamps pending_slot in the same save` / `a scan that finds the stamp with a dead owner restores the instant ONCE, the executions ledger's scheduled_instant blocks a second fire` / `Never drop a slot silently` / `Background delegate_task is process-local; work that must survive restarts is a cron job`）
-
-- **★先记账再干活，才能"至多一次"**：派发前把"下一次时间"推进并把"本次触发槽位标记"在同一次保存里写下——中途崩了最多是这一次没跑（可检测），绝不会变成跑两次。
-- **★恢复只允许一次**：扫描发现"标记在、主人已死"时只把该时刻恢复一次；执行账本里已有"该计划时刻跑过"的记录就拒绝第二次发射。**恢复逻辑本身要有幂等门**。
-- **★静默丢槽位是硬缺陷**：跳过必须落一条带原因日志（超出宽限/被合并/门控拒绝），"任务看起来在但某次没动静"只能靠这条线索定位。
-- **★要活过重启的工作不能放在进程内后台**：进程内后台委派随重启消失；跨重启的工作要么是定时任务，要么是显式后台进程 + 完成通知。
-- **判据**：出现"某次没跑、也不知道为什么" ⇒ 查槽位标记与跳过原因；出现"同一时刻跑了两遍" ⇒ 查是否派发后才推进时间。
-
+## r1347C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1455 正文预算下沉）
 ## r1351B · MADDPG（正文下沉 `references/r1351B_MADDPG多智能体确定性策略梯度.md`，零丢失）：CTDE 训练看全局 critic、执行只看本地 actor，非平稳性动机 + 联合动作 critic 只对自身 a_i 求梯度。
 
-## r1355B · ORPO 比值比偏好优化：无参考模型、SFT 与对齐合成一步（AI · 2026-12-15 实拉，arXiv 官方 PDF 正文 + ACL Anthology + OpenReview PDF + alphaxiv + HF wiki 多独立域交叉，3 独点；全文见 `references/r1355B_ORPO比值比偏好优化.md`）
-
-- **★独点1 洞察**：SFT 的 NLL 在抬高 chosen log-prob 同时**也抬高 rejected 风格**→需惩罚。ORPO 逐字 `a minor penalty for the disfavored generation style is sufficient for preference-aligned SFT`——不设独立对齐阶段，SFT 里就完成偏好（monolithic 单体含义）。
-- **★独点2 目标**：`L_ORPO=L_SFT+λ·L_OR`，`L_OR=−log σ(log(odds(y_w|x)/odds(y_l|x)))`，`odds=P/(1−P)`。用 odds ratio 不用 probability ratio 因**分布更宽、log-odds 对称**（PR 与 SFT 结合会过度压制 dispreferred logits 致退化）；chosen 的 NLL 复用其 logprob→**一次前向同时算 SFT 与偏好信号**，无需第二模型；数值稳定用 log1p/expm1。λ 默认 0.1，过大惩罚盖过学习信号损基础能力。
-- **★独点3 效率+实证**：既不要 reference model 也不要独立 SFT 阶段，实际训练**算力不到 DPO 一半**；仅 UltraFeedback 单 epoch，Mistral-ORPO-β 达 AlpacaEval2.0 **12.20%**/MT-Bench **7.32**，超 13B SOTA；对 DPO 胜率随规模增大。判据：引用带模型规模与基准名，不写普适常数。
-- **分工**：vs §r808B DPO（需 reference+SFT 两阶段）/§r797C PPO+§r880B TRPO（在线 RL 要 reward model）/§r815B CQL+§r820B Decision Transformer（离线 RL 非偏好对齐）。触发词：ORPO、2403.07691、odds ratio、reference-free、monolithic、EMNLP2024。来源=arXiv:2403.07691+ACL 2024.emnlp-main.626+OpenReview+alphaxiv+HF wiki 多域逐字，2026-12-15。
-
-
-## r1357B · SimPO 简单偏好优化（无参考模型奖励）：DPO 的隐式奖励和生成指标不对齐，改用长度归一化平均对数概率（AI · 2026-12-15 实拉，arXiv:2405.14734 PDF + NeurIPS 2024 proceedings PDF + alphaXiv 中英 + GitHub llm-casefile 多域逐字，3 独点；全文见 `references/r1357B_SimPO无参考偏好优化.md`）
-- **★独点1 洞察/根因**：DPO 隐式奖励是策略与参考模型的对数比 `β log(πθ(y|x)/πref(y|x))`，**不是生成时排序用的分数**——原文 held-out 集仅约 50% 三元组满足 `reward 排序 → likelihood 排序`。SimPO 改用与生成 metric 对齐的**长度归一化平均对数概率**作隐式奖励 `r(x,y)=β/|y|·log πθ(y|x)=β/|y|·Σ log πθ(y_i|x,y_<i)`，直接消除 reference model，省显存算力。判据：报 SimPO 必说"对齐生成指标"这层动机，不只是"去掉 ref model"。
-- **★独点2 目标两件缺一不可**：`L_SimPO=−E[log σ(β/|y_w|·logπθ(y_w|x) − β/|y_l|·logπθ(y_l|x) − γ)]`；长度归一化是关键——去掉会**偏向生成长而低质序列**（消融证实）；`γ>0` 目标奖励边距来自 Bradley-Terry，过大质量反而退化（消融 γ=1.6 最佳、γ=0/0.8/1.6/2.4 测）；β=2.0（SimPO）vs DPO β=0.01 因缩放口径不同。判据：只有 margin 无长度归一化（或反之）不是 SimPO；IPO 也设 margin 但整体目标不如 SimPO。
-- **★独点3 实证/边界**：NeurIPS 2024，Mistral/Llama 3/Gemma 2 上 AlpacaEval 2 超 DPO 最多 6.4 分、Arena-Hard 最多 7.5 分，人工对比 78.6% vs 19.6%；训练快 17.8%（60 vs 73 分钟）、峰值显存少 10.4%（69 vs 77GB）；最佳 Gemma-2-9B-it AlpacaEval2 LC 72.4%/Arena-Hard 59.1%/<10B 第 1。边界=数学推理任务仍弱（偏好优化通病）。判据：引用带模型规模与基准名，不写成普适常数。
-- **分工**：vs §r1355B ORPO（SFT 内 monolithic odds 比、也无 ref）/§r808B DPO（需 ref+SFT 两阶段）/§r797C PPO（在线 RL 要 reward model）/§r1355B 已提 IPO 分工。触发词：SimPO、2405.14734、reference-free、length-normalized reward、average log probability、target reward margin、Bradley-Terry、AlpacaEval 2。来源=arXiv:2405.14734 v1 PDF+NeurIPS 2024 proceedings PDF(e099c1c9)+alphaXiv 中英+GitHub llm-casefile L2-27 多域逐字，2026-12-15。
-
+## r1355B · ORPO 比值比偏好优化（全文见 `references/r1355B_ORPO比值比偏好优化.md`；正文 r1455 下沉，KB 同名小节保留全文）
+## r1357B · SimPO 无参考偏好优化（全文见 `references/r1357B_SimPO无参考偏好优化.md`；正文 r1455 下沉，KB 同名小节保留全文）
 ## §r1378K · OPRO 大语言模型作为优化器（AI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378K_OPRO大语言模型优化器.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
 ## §r1412B · MAE 掩码自编码器：高掩码率+非对称编解码+只算被遮像素（AI · 2026-12-18 实拉，arXiv:2111.06377 + HF ViTMAE 官方文档 + DOCSAID/Mentra + CVPR2022 ≥4 独立域逐字，3 独点；全文见 `references/r1412B_MAE掩码自编码.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
+
+## r1455A · 自进化技能要过七道硬门：尺寸/增幅/内容保留/结构/测试/显著留出增益/人审（AI · 2026-12-19 GitHub 实拉 `NousResearch/hermes-agent-self-evolution` 6,012★；全文见 `references/r1455A_自进化技能护栏与显著门.md`）
+- **★DSPy+GEPA 改 SKILL.md，不是改完就收**：读当前 skill → 建 train/val/holdout（synthetic/sessiondb/golden）→ GEPA 或 MIPROv2 优化 → 7 道约束门 → 最佳变体进 PR；无 GPU、~$2–10/次。门：Skills ≤15KB（工具描述 ≤500 字符）／增幅 ≤+20%／内容保留 ≥80% 原 commands/flags/paths/代码片段／YAML frontmatter+非空正文／全套测试（嵌套 skill 标题、删正文过半、改 Warning/Important/Caution/Incident/Never 行也 fail）／显著 holdout 增益／人工复核。
+- **★“提升”必须显著**：paired permutation test p<0.05 才算 improved；至少 2 train + 1 holdout 才跑（否则 exit 4）；5 例 holdout 须全胜；分组数据每组一票；重复任务拒绝；**每个独立主张用新鲜 holdout——拿 holdout 选参会让显著性失效**；不完整 holdout 不给判决；heuristic 不能 `--apply`；关键词代理增益记 `proxy_gain` 并 exit 3（加 “decimal sum” 能涨重叠却破坏 numeric-only 契约）。
+- **★两反证：judge 不是 ground truth、字符串比较奖励序列化**：Qwen 2.5 3B judge 对正确与差一答案 16/16 全打满分；4 个示例没提升文件参数准确率（两模型都 11→11），而“紧凑排序字符串比较”把 Opus 0→3、Astra 3→3；要重放真工具行为。exact/json 契约：`--eval-source golden --metric exact`，每 split 的 expected_behavior 只能 `exact:<answer>`/`json:<object>`，JSON 比键与类型不比格式/键序、数组保序、拒重复键与非整数，不执行工具（只测显式参数契约，不等价于工具默认运行语义）。
+- **判据**：任何“自动改了技能/提示词”的流水线先问七道门、新鲜 holdout 的显著性、judge 校准过没有。**提升层**：工作流（自进化验收门）／可复用 Skill（七问清单）。触发词：hermes-agent-self-evolution、holdout significance、paired permutation test、p<0.05、proxy_gain、content retention、growth limit、judge calibration、exact contract。
+
+## r1455B · GEPA 官方仓：ASI 可执行副产品信息 / Pareto 前沿 / system-aware merge / 置信度适配器（AI · 2026-12-19 GitHub 实拉 `gepa-ai/gepa` 7,898★；全文见 `references/r1455B_GEPA_ASI与置信度适配器.md`）
+- **★五步循环 + system-aware merge**：从 Pareto 前沿选候选（不同任务子集上各自更强）→ minibatch 执行抓完整轨迹（报错/profiling/推理日志）→ 反思 → 结合全部祖先教训变异 → 更好才入池更新前沿；两个 Pareto 候选各有所长时合并优点。
+- **★ASI = 文本优化版梯度**：evaluator 返回的诊断文字（`oa.log(Output/Error)`）进反思，返回值只给 score——“分数说挂了，日志说为什么挂”；`optimize_anything` 可优化 code/agent 架构/配置/SVG 等任意文本产物。
+- **★ConfidenceAdapter 惩罚瞎蒙答对**：从 enum 约束的 JSON 输出抽 token 级 logprob，把 logprob/probability/top alternatives 喂反思。预算实证（README 自述）：100–500 evaluations vs GRPO 5,000–25,000+（自称 35× faster）、Databricks 90× cheaper、3 例可用；AIME 2025 GPT-4.1 Mini 46.6→56.6（+10pp，150 metric calls + gpt-5 反思）；DSPy Full Program MATH 67→93。
+- **判据**：evaluator 要能回文字诊断不只标量分；多子任务用 Pareto 保前沿再 merge；分类有多类时用置信度压蒙对。**提升层**：工具（评估器 ASI/置信度接口）／工作流（Pareto 多前沿）／可复用 Skill。触发词：Actionable Side Information、ASI、Pareto frontier、system-aware merge、ConfidenceAdapter、lucky guess、optimize_anything。
+
+## r1455C · PDO 对决 bandit 提示优化：无标签时靠两两对决 + Thompson 采样 + Copeland 排名（AI · 2026-12-19 GitHub 实拉 `meta-llama/prompt-ops` 981★；全文见 `references/r1455C_PDO对决bandit提示优化.md`）
+- **★没有标签也能选提示**：PDO（Prompt Duel Optimizer）= 维护提示池 → 两两“对决”比表现 → Thompson 采样选下一场打谁 → 从 top 表现者生成新变体进化池 → Copeland 排名定最优；论文 arXiv:2510.13907，README 自称在 BIG-bench Hard / MS MARCO SOTA（自述，未复跑）。
+- **★真实配置**：`use_labels: false`、30 轮、每轮 50 场对决、每场 1 例、初始池 20、`thompson_alpha: 1.2`、`ranking_method: copeland`、top3 合并变异 / 新生成 10 / 剪 10；Web of Lies 1000 题，Llama 3.3 70B 兼任 task 与 proposer。
+- **★prompt-ops 本体**：一条 `prompt-ops migrate` 把“别家 LLM 上好用的 prompt”改成 Llama 优化版；只要 50 条 query-response 例子 + YAML 配置，约 5 分钟出结果（底层 DSPy）。
+- **判据**：没标注/只有“哪个更好”的偏好时别硬造 metric，走 duel+Thompson+Copeland；有标注再走 GEPA/MIPROv2。**提升层**：工具（无标签优化器选型）／工作流（对决→排名→进化池）。触发词：PDO、Prompt Duel Optimizer、dueling bandit、Thompson sampling、Copeland、label-free、prompt-ops。
