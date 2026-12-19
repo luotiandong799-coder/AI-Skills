@@ -455,3 +455,11 @@
 - **★同名不同物要按面拆**：Codex 一个名字压着五种面（原生 app-server 运行时、OAuth 凭证、ACP 适配、聊天指令集、Platform API 路由），彼此独立；只有有效路由是"官方 HTTPS Responses 端点且没有任何自写请求覆盖"时才自动选中。→ 判据：**看到同名先问"这是哪一面"**，凭证配置与运行时配置不能互相替代。
 
 - **与 `wb-harness-audit` 既有"壳选择三档（显式/auto/作用域 `agentRuntime.id`）"分工**：那条管**选择优先级与资源声明**；本条管**四层分层、旧键静默失效、CLI 后端合法形态、同名五面**，重叠约 40%，独有增量 >55%。→ **提升层**：模型（运行时分层心智）/ 工作流（旧配置迁移走 --fix）/ 工具（配置键层级判定）。触发词：agent runtime、provider vs model vs runtime、whole-agent keys legacy、AgentHarness selection、claude-cli、doctor --fix pins、Codex surfaces。
+
+## r1453C-1 · 批组成会改答案：评测前先验"批不变性"，否则同题不同分（来源：arXiv 2612.29041《When One Sequence Stops: Stopping Semantics and Batched Expert Computation in Diffusion Language Model Serving》，2026-12-17 提交，DiffusionGemma / vLLM / Nemotron / SGLang 多引擎实测，2026-12-19 r1453C 实拉；逐串判重 `2612.29041` 0 · `batch invariance` 1（2026-10 旧文泛称）· `批不变` 0 · `邻居敏感` 0）
+- **★现象**：连续批处理里，把另一个**已完成请求**冻结（不再更新）就能改变本请求的答案——DiffusionGemma 中 **256 条答案有 16 条**文本变了；把每个专家矩阵乘的**行数固定**后差异消失。走 HTTP 的 vLLM 自回归模型同样对"邻居 prompt"敏感。
+- **★代价**：强制批不变会让 Gemma 4 平均延迟**增加约 1/3**——确定性不是免费的，要显式选择"要可复现还是要吞吐"。
+- **★指标会骗人**：Nemotron 案例里共享出口让**一半以上**抽取前缀残留掩码，但 exact-match 准确率变化**不显著**；即"聚合指标没动"不等于"输出没变"，必须看原始 token。
+- **★诊断三步**：① 看结束标记前的**原始 token**（不是看分数）；② 在改动邻居之前**先重放原 batch**；③ 把调度器结果与**固定批 / 单跑**两种基线对比。
+- **判据**：任何"同一输入两次跑分数不同"的排查，先固定批组成再谈模型随机性；评测跑批要么固定 batch 内容与顺序，要么在报告里写明"批不变性未保证"，且关键结论用单跑复核。
+- **提升层**：工具（评测/推理配置）/ 工作流（复现排查顺序）。触发词：批不变、batch invariance、连续批处理、邻居敏感、原始 token、复现差异。

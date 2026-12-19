@@ -2296,3 +2296,11 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★拆批前先判"元素间是否独立"**：元素彼此独立才拆批；有先后依赖就退回逐项循环。→ 判据：**独立性是拆批的前置条件，不是优化选项**。
 
 - **与 `wb-subagent-delegation` 既有"并行代理编排"分工**：那条管**多 agent 的任务分配与预算**；本条管**拆批运行的数据边界与完成语义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（拆批四判据）/ 模型（批=独立运行的上下文假设）/ 可复用 Skill（批任务模板：独立性→显式引用→失败批计数→汇总）。触发词：Process in Batches、separate run、exactly those outputs、pauses until all finished、items sequential、Loop on Items。
+
+## r1453C-3 · 后台/分叉技能不享用会话回滚：改到哪些文件、能不能用到的工具都要事先交代（来源：Anthropic Claude Code Skills 文档 https://code.claude.com/docs/en/skills.md，2026-12-19 r1453C 实拉，原文 109,746 字节 / 去标签 109,694；逐串判重 `checkpoint` 相关表述未成条 · `context: fork` 0 · `background: false` 0 · `回滚范围` 0）
+- **★回滚边界**：**后台运行的分叉技能，其编辑落在会话 checkpoint 之外**——`/rewind` 只恢复"会话里已经编辑过的文件"，技能改的**其他文件会留着**，官方明确要"用 git 回退"。
+- **★工具面变窄**：后台分叉运行使用**后台子代理那套更窄的工具集**，且"技能的子代理是常规 agent 类型"，**不享受分叉豁免**；若步骤依赖该集合之外的工具，必须显式设 `background: false`。
+- **★分叉只适合有明确指令的技能**：只写"遵循这些 API 约定"这类准则、没有具体任务的技能，分叉出去后子代理**只收到准则、没有可执行提示**，跑完返回但什么也没做。
+- **★版本坑**：v2.1.295 之前，后台运行时调用方**不等待**，技能结果回的是**主对话而不是发起它的 agent**——看结果要去错地方。
+- **判据**：启用后台/分叉技能前写三行：① 它会改哪些路径；② 这些路径在不在回滚范围内（不在就先 `git commit`）；③ 它需要的工具是否都在后台工具集内（不在就关后台）。只含"风格约定"的技能不要分叉。
+- **提升层**：工具（后台执行配置）/ 可复用 Skill（委派前检查三行）。触发词：后台技能、context fork、回滚范围、checkpoint、background false、子代理工具集。

@@ -2715,3 +2715,10 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★PR 正文只放一个主数字，跑次/范围/limiter 放链接产物**：主结论先写 faster / slower / no measurable difference / inconclusive，再给单位、跑次、范围与 limiter。→ 判据：**正文堆五个数字等于没有结论**；把支撑证据放 notes 或 artifact，评审者才能复核而不被淹没。
 - **与 r1101B 的分工**：r1101B 已覆盖“先写主张、物理上界、5 轮交替、计时区内工作真发生”；本条补**生产配置对齐、端到端占比、limiter 缺失即 inconclusive、单主数字**，重叠约 45%，独有增量 >55%。
 - **提升层**：工作流（性能声明的可比性门）/ 可复用 Skill（性能报告模板）。触发词：was it tuned、production parity、compared configurations、untuned side、cannot tune no winner、end-to-end share、1% helper、inconclusive、cannot name the limiter、one primary number。
+
+## r1453C-2 · 模型的排名会随"角色设定"翻转：独立执行 vs 当专家指导固定执行器，是两场考试（来源：arXiv 2612.29408《AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?》，2026-12-17 提交，46 个应用级 CV 问题 / 6 域 / 人类专家参照 + 算力预算，2026-12-19 r1453C 实拉；逐串判重 `2612.29408` 0 · `AutoCV` 0 · `角色设定` 6 处均指人物设定，非"独立 vs 专家"对照）
+- **★两种角色**：把同一批前沿模型分别当作 **Independent CV Agent**（端到端自己建系统）与 **CV Expert**（指导一个固定的编码 agent）——总体都超过编码 agent 基线、平均达到人类参照水平，但**排名翻转**：Claude Fable 5.2 在独立角色领先，Gemini 4 Neon 在专家角色最好。
+- **★委派是省钱的**：专家+固定执行器把分数从 **68.9 → 69.5**，同时 token 成本**低 59%**。
+- **★瓶颈不在"选错专家"**：表现差的运行里 **75%** 也选对了专业族；真正决定质量的是**问题表述、视觉表征、空间分解与适配**——即"怎么把任务说清楚、怎么切分空间"，不是"调哪个专家"。
+- **判据**：评测一个模型/agent 前先声明角色（自己干 / 当教练），两种角色的排名不可互换引用；要省 token 又不想掉分，优先"强模型当专家 + 固定执行器"，但必须先把任务表述与分解写清，否则省下的是 token、赔上的是通过率。
+- **提升层**：工作流（角色分工与评测口径）/ 可复用 Skill（评测卡必填"角色"栏）。触发词：独立执行、专家指导、委派经济性、角色翻转、任务表述、空间分解。

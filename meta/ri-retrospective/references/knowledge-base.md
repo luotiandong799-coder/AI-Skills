@@ -265,3 +265,11 @@ incident.io 逐字归纳（"How actions die"）：
 - `https://www.sciencedirect.com/science/article/abs/pii/S0925753520304793`（**《Assessing the HRO》WebSearch 逐字**：五实践逐条、pre-occupation/report weak signals、reluctance/sensitivity/commitment/deference 逐字、Mindfulness Audit 83 问 9 组、被误用为 checklist、三版书 6991 Google Scholar 引用）＋ `https://www.superscheme.govt.nz/...ANZAC-Day-Iroquois...PDF`（NZ 政府审查报告逐字：五原则、mindfulness 定义、Haddon Cave 七洞见含 hindsight bias 警告）— **第三、四域交叉（同行评议 + 政府审查，立场登记）**。
 - **判重**：全库 SKILL.md 精确扫描 `preoccupation with failure` / `reluctance to simplify` / `deference to expertise` / `集体正念` / `collective mindfulness` / `高可靠性组织` **全 0 命中**；初筛 `高可靠`/`HRO` 的 20+ 命中经逐条核为 `reliability`（工程可靠性、`ei-reliability` 技能名、STAMP「safety as control not reliability」）等**异命题**，无一本体命中；与 §7.1/§八/§十一/§十四/§十五 及 r734B STAMP/CAST、r759C FRAM 结论不复用；与 r762(TI/PI/PDI)/r761(OI/EI/SI)/r760(AI/VI/DI) 九模块结论不复用；豆包自留地 WB 0 落地。
 - **未采纳**：五原则具体问卷题项（83 问/MOS 9 问）当可直接套用模板、Heinrich/Leveson 完整理论对比、HRO vs Resilient Engineering 学派的优劣裁决（学界无定论，只记适用面）、航空/核电/医疗具体行业案例结论、Marais 2004 争端的唯一正确性裁定（只记「常态层级+异常下移」的操作含义）。
+
+## r1453B-2 · 复盘没有"对错信号"就是自残：无正确性反馈的反思把 77.5% 拉到 28.2%（来源：arXiv 2612.20113《DxSkill: How Feedback Shapes Clinical Agents' Learning from Experience》，2026-12-12 提交，MIMIC-CDM 基准五档反馈条件，2026-12-19 r1453B 实拉；逐串判重 `2612.20113` 0 · `DxSkill` 0 · `正确性反馈` 0 · `复盘无反馈` 0 · `反馈条件` 未单独成条）
+- **★反直觉的主结果**：让 agent 每轮"自我反思并改写技能"，但**不给对错信号**（只反思过程、不说结果对不对）→ 准确率 **77.5% → 28.2%**，比不学还差。**给了正确诊断** → **86.9%**；给"更强模型的个性化建议" → **89.1%**，且模拟临床成本更低。
+- **★复盘会写坏规则**：追踪技能修订发现 agent 会**丢掉有用的指令、留下有害的规则**——"它在反思"不等于"它在变好"。
+- **★增益随反馈质量单调**：无反馈 < 对错标签 < 正确做法/更强模型指导；且**正确诊断一给，"更强复盘者"的优势就缩小**——说明瓶颈在信号，不在模型。
+- **★还受组织方式影响**：技能怎么组织、案例出现的顺序都会改变学习结果（同一批经验，排序不同效果不同）。
+- **判据**：做任何"从经验里提炼规则"的复盘，先回答"对错信号从哪来"；没有可验证信号（单测、评分器、专家判定）时，**只许记事实（发生了什么/错误信息原文），不许提炼规则**。有信号时按"事实→规则→下次验证"三段写，并保留原轨迹以便回滚。
+- **提升层**：工作流（复盘闭环）/ 可复用 Skill（复盘模板：信号来源必填）。触发词：复盘、反思、经验提炼、反馈信号、技能修订、坏规则。
