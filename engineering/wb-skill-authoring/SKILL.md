@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、三条件诊断、scope 优先、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.531.0
+version: 1.532.0
 module: KI
 modules: KI
 ---
@@ -477,10 +477,7 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **提升层**：模型（文档写法与代理注意力机制）／可复用 Skill（写文档的自检单：两载荷 → 层级 → 共置 → 判据清晰+要求 → 引导词 → 否定转正面 → 四查剪枝）。
 ## r1300A · 用户修正沉淀成规则：五信号 / 三档层级 / 检查优先（1 点，正文在 references/knowledge-base.md）
 
-## r1303B-4 · 技能正文“记教训不记日志”：坑要写成“规则 + 一句为什么”，并盯三条 linter 阈值（来源：Hermes Agent 官方《Skills System》`https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`（13,950 字符），2026-12-13 r1303B 实拉；逐串命中 `captures lessons, not logs` / `a pitfall is a generalizable rule plus one clause of why (the mechanism), attached to the step it affects, stated once` / `Incident narration, PR or issue numbers, dates, and quoted chat are not skill content; the rule has to stand without the story behind it` / `Always-on rules live in SKILL.md itself` / `references/ holds a small set of files named by topic` / `extended in place rather than accumulated one file per session` / `Skills also do not restate what is already loaded every turn` / `incident-log-shape` / `references-sprawl` / `oversized-body` / `more than 60 reference files` / `past ~24k chars` / `skill_view loads the whole file and it stays in context for the rest of the session` / `They warn; they never block a write`）
-- **三条写法判据**：① 坑=可泛化规则 + 一句机制解释，挂到受影响的那一步，只说一次；② PR 号、issue 号、日期、聊天引文不算技能内容，规则要能脱离故事独立成立；③ 常驻规则写进 `SKILL.md`，`references/` 按主题少而稳、就地扩写，不按会话一篇篇堆。
-- **三条 linter 阈值**：`incident-log-shape`（正文堆 PR/issue 号）、`references-sprawl`（引用文件 >60）、`oversized-body`（SKILL 正文 >~24k 字符，因为 `skill_view` 载入全文后会驻留整段会话）。只告警不阻断——阈值用来提醒，不是用来卡发布。
-- **与既有条分工**：既有条管“技能四类测法、切分判据、描述与命名”；本条管**正文素材取舍与三条体积/形态阈值**，重叠 <25%。→ **提升层**：可复用 Skill（写作判据）／模型（上下文驻留成本）。
+## r1303B-4 · （全文已下沉 references/knowledge-base.md 同名小节，r1446B 正文预算下沉）
 
 ## r1306A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1444A 正文预算下沉）
 ## r1348B-5 · 技能索引发差量不发重建（全文已下沉 `references/knowledge-base.md` 同名小节）
@@ -495,3 +492,9 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **协议**：内层跑一个自足的自改进环，外层优化"改进机制本身"，且内层只能用可见反馈 X、评估只用封存留出 Y——两者物理隔离，否则"改得更快"与"变得更好"分不开。
 - **可诊断的负结果**：CyberGym 复现率 28.47%→42.87%，但在无客观在线反馈、基线余量小的 Harvey LAB 上无显著增益；A/B 显示筛选阈值落在测量噪声内、内层更新过拟合可见反馈而不泛化——**阈值落在噪声里就等于没设阈值**。
 - **落到技能库**：每次改 SKILL.md 的"改进"要先声明阈值与噪声带（同内容重跑 3 次的波动幅度），提升小于噪声带即记为"未证明改进"；留出集（历史真实任务）不得参与改写决策。
+
+## r1446B-2 · 说明写得好不好，要看它在真实分布里还能不能当检测器：平衡集上漂亮，按自然流行率重算就崩（来源：arXiv 2612.29416《Executable annotations of SAE features》，2026-12-17 提交，GemmaScope 三个字典 147k 特征，2026-12-19 r1446B 实拉；逐串判重 `自然流行率` 0 · `2612.29416` 0 · `流行率` 6 处均为 kappa/PR 旧文，非同轴）
+- **★评测集平衡 = 分数虚高**：特征真实出现率约 **1e-4**，而 LLM 写的说明是在平衡集上按平衡准确率评的；换到自然流行率重算，F1 掉到 **0.01–0.05**，且说明指向的概念比特征本身**常见 40–200 倍**——说的是"大类"，抓不住"这个"。
+- **★把说明写成可执行判定就能直接验**：把"给特征写说明"改成在 token 及其上下文 one-hot 上学习布尔函数（(offset, token) 字面量的单调线性阈值），直接当逐 token 检测器在留出文本上打分；自然流行率下比 LLM 说明高 **5–24 倍**，14.7 万特征 7 小时单机跑完、全程不用 LLM。
+- **判据**：技能/规则里的"识别条件"必须写成可执行判定（满足什么就打标），并在真实样本上按自然分布算精确率；只写"明显异常""相关性强"这类形容词，等于没法验、也必然虚高。
+- **提升层**：可复用 Skill（可执行判定写法）/ 工具（检测器式验证）。触发词：natural prevalence、balanced accuracy、executable annotation、可执行判定。

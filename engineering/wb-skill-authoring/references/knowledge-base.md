@@ -9241,3 +9241,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★别把静态不变式写进 skill**：本该由确定性路由保证的规则塞进 skill，等于把"必然执行"降级成"看模型心情"。
 - **★引入外部仓库=抄想法不抄依赖**：重包装成自有 rule/skill/脚本/MCP；功能被实质改造或重命名过就换名，避免和上游同名混淆；不写"先装一堆无关第三方包"的说明，除非该依赖被审计且是工作流核心。
 - **与既有条分工**：既有条管"技能怎么写、怎么切、怎么测"；本条管**写之前先定层、以及外部来的东西怎么改造成自有资产**，重叠 <25%。→ **提升层**：可复用 Skill（组织判据）／工作流（依赖治理）。
+
+
+## §r1303B-4（下沉自 SKILL.md，2026-12-19 r1446B，原因：正文达 500 行预算）
+
+## r1303B-4 · 技能正文“记教训不记日志”：坑要写成“规则 + 一句为什么”，并盯三条 linter 阈值（来源：Hermes Agent 官方《Skills System》`https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`（13,950 字符），2026-12-13 r1303B 实拉；逐串命中 `captures lessons, not logs` / `a pitfall is a generalizable rule plus one clause of why (the mechanism), attached to the step it affects, stated once` / `Incident narration, PR or issue numbers, dates, and quoted chat are not skill content; the rule has to stand without the story behind it` / `Always-on rules live in SKILL.md itself` / `references/ holds a small set of files named by topic` / `extended in place rather than accumulated one file per session` / `Skills also do not restate what is already loaded every turn` / `incident-log-shape` / `references-sprawl` / `oversized-body` / `more than 60 reference files` / `past ~24k chars` / `skill_view loads the whole file and it stays in context for the rest of the session` / `They warn; they never block a write`）
+- **三条写法判据**：① 坑=可泛化规则 + 一句机制解释，挂到受影响的那一步，只说一次；② PR 号、issue 号、日期、聊天引文不算技能内容，规则要能脱离故事独立成立；③ 常驻规则写进 `SKILL.md`，`references/` 按主题少而稳、就地扩写，不按会话一篇篇堆。
+- **三条 linter 阈值**：`incident-log-shape`（正文堆 PR/issue 号）、`references-sprawl`（引用文件 >60）、`oversized-body`（SKILL 正文 >~24k 字符，因为 `skill_view` 载入全文后会驻留整段会话）。只告警不阻断——阈值用来提醒，不是用来卡发布。
+- **与既有条分工**：既有条管“技能四类测法、切分判据、描述与命名”；本条管**正文素材取舍与三条体积/形态阈值**，重叠 <25%。→ **提升层**：可复用 Skill（写作判据）／模型（上下文驻留成本）。
