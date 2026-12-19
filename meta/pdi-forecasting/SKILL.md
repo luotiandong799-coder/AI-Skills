@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1）；X05/X50/X95/Cooke；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（PDM bottom-up趋势/FMM求和）；Informer概率稀疏注意力(ProbSparse·O(LlogL)·蒸馏·AAAI2021)TiDE密集编码（MLP编解码·协变量高速公路·线性残差）Crossformer跨维度依赖（DSW·TSA router·HED）；TCN（因果·膨胀卷积·感受野·残差块）；DCRNN时空图预测（双向随机游走·DCGRU·排程采样）
 module: PDI
 modules: PDI,TI,DI
-version: 1.64.0
+version: 1.65.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -484,17 +484,15 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## r1355C · DCRNN 扩散卷积时空图预测（正文下沉 `references/r1355C_DCRNN扩散卷积时空图预测.md`，零丢失）：有向图双向随机游走扩散嵌 GRU 成 DCGRU；scheduled sampling 治曝光偏差；METR-LA/PEMS-BAY 比当时 SOTA 提升 12–15%。
 
-## r1357C · FEDformer 频域增强分解 Transformer：point-wise 预测丢全局视图，用分解捕轮廓+频域稀疏捕细节（PDI · 2026-12-15 实拉，arXiv:2201.12740 PDF + 阿里云开发者 + 达摩院 CSDN + 腾讯云 ICML2022 汇总 4 独立域逐字，3 独点；全文见 `references/r1357C_FEDformer频域分解预测.md`）
-- **★独点1 双动机**：①vanilla Transformer **point-wise 独立预测每一步**→留不住序列整体属性/分布（原文 ETTm1 上预测分布与真值不同）；②O(L²) 计算贵。FEDformer=季节趋势分解（捕全局轮廓）+频域增强 Transformer（捕细节结构），复杂度对序列长度**线性**。判据：不是"又一个注意力变体"，是分解+频域稀疏两件事叠加。
-- **★独点2 FEB/FEA 五步 + MOE Decomp**：Frequency Enhanced Block/Attention 同流程=频域投影→采样→学习→频域补全→投影回时域；利用多数时序在傅里叶基上**稀疏表示**（保留极少频点即恢复大部分信息）。反复分解 MOE Decomp：编码器每层弃 trend 传 seasonal，解码器 seasonal 经 FEA 做编解码频域关联、trend 逐层累加回还原。傅里叶基全局/小波基局部，小波版复杂数据集更优但更慢。判据：频域采样是核心非普通 attention；报 FEDformer 必点"分解+频域"两支。
-- **★独点3 实证/边界**：ICML 2022（PMLR 162），6 基准多变量误差降 14.8%/单变量 22.6%（论文口径）；内存与运行时间比 Informer/Autoformer 更多；作者明说**无法理论证明**频域网络表征更强，是实证发现。判据：14.8%/22.6% 必须带"6 基准、相对当时 SOTA"口径，不写成普适。
-- **分工**：vs §r1277C Autoformer（自相关分解，同走分解但连接是时域周期 Roll）/§r1242C TimeMixer（多尺度双向混）/§r1325C Crossformer（跨维度 router）/§r1351C TCN（卷积归纳偏置）异命题。触发词：FEDformer、2201.12740、frequency enhanced、Fourier、wavelet、MOE Decomp、FEB、FEA、sparse representation、ICML2022。来源=arXiv:2201.12740 PDF 摘要/引言逐字+阿里云开发者社区+达摩院 CSDN 论文笔记+腾讯云 ICML2022 汇总 4 独立域逐字，2026-12-15。
+## r1357C · （全文已下沉 references/knowledge-base.md 同名小节，r1451B 正文预算下沉）
 
-## §r1378L · LSTNet 长短期时序预测（PDI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378L_LSTNet长短期预测.md`）
+## §r1378L · （全文已下沉 references/knowledge-base.md 同名小节，r1451B 正文预算下沉）
 
-- **独点1 · ** LSTNet=CNN（无池化，抓短期局部依赖与变量间关系）+RNN（抓长期趋势）+Skip-RNN（按周期 p 跳步抓更长周期依赖，p=24 用于小时级电力/交通，非季节需调）+Temporal Attention（周期动态时替代固定 p，对输入窗口隐态学加权组合）。
-- **独点2 · ** ★AR 线性分量解决尺度不敏感：CNN/RNN 非线性使输出尺度不随输入尺度变，而真实序列尺度常非周期变化致精度下降；仿 highway 把最终预测拆『线性 AR 部分 h_t,i^L=Σ W_k^ar y_{t−k,i}+b（所有维共享参数）』+『非线性循环部分』相加，让输出响应输入尺度变化。
-- **独点3 · ** 应用验证：与 VMD 分解组合（VMD-LSTNet）处理长期短期混合信息，水质溶解氧 MAE 0.0931/准确率 95%、户用光伏预测，均优于 BPNN/SVR/TCN/GRU/LSTM-AT；局限=p 需预设或调、非季节序列 Skip-RNN 不利由 attention 缓解。与 §r1351C TCN/§r1355C DCRNN 分工——那些是纯卷积/图卷积，本条是卷积+循环+AR 混合加周期跳。
-
-> 来源：arXiv:1703.07015v3《Modeling Long- and Short-Term Temporal Patterns with Deep Neural Networks》（Lai et al.，2018，2026-12-16） · 《科学技术与工程》VMDLSTNet 水质预测模型（stae.com.cn/jsygc，2026-12-16） · 《双向数据扩充和 LSTNet 的户用光伏发电预测》castjournals.cast.org.cn（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
 ## §r1412C · 分位数回归预测：pinball损失直接估条件分位+交叉修复+conformal校准（PDI · 2026-12-18 实拉，apxml + XGBoost官方文档 + MetricGate + Kaming Fung + Inferensys + Kronos ≥6 独立域逐字，3 独点；全文见 `references/r1412C_分位数回归预测.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
+
+## r1451B-3 · 预测不确定性别先边缘化：把"知识不足"和"过程固有波动"分层保留，再谈区间（来源：arXiv 2612.28936《Hierarchical Structural Uncertainty: A General Framework for Representing Uncertainty in Predictive Models》，2026-12-17 提交，模型无关框架（AI/ML/统计/科学预测通用），2026-12-19 r1451B 实拉；逐串判重 `2612.28936` 0 · `不确定性分层` 0 · `边缘化` 0 · `HSU` 0；`epistemic` 8 处均指集成/参数不确定性，非同轴）
+- **★问题出在"什么时候合并"**：现有做法多是把不确定性**边缘化成一条预测分布**再表示，结构上不同的来源被压成一个摘要——可解释性差，下游也没法据此决定"该补数据还是该接受波动"。
+- **★HSU 的位移：在边缘化之前保留层级**。显式区分**知识不足**（epistemic：模型/数据不够）与**数据生成过程固有波动**（aleatoric：重复观测也会变），全程保住层级而不是事后拆。
+- **★它不是又一个指标**：不提出新度量，卖点是"保住结构"；模型无关，统计模型与机器学习模型都适用。代价是要多维护一条分层估计路径。
+- **判据**：给预测区间必须分两层报（两层可分别估：参数/集成离散度 vs 残差噪声），并注明"只给一个总区间＝放弃分层"；决策建议要指到层——补数据/改模型（epistemic）还是接受波动、改流程容差（aleatoric）。
+- **提升层**：工作流（预测报告）/ 可复用 Skill（不确定性分层表）。触发词：不确定性分层、epistemic、aleatoric、边缘化、预测区间、补数据还是接受波动。

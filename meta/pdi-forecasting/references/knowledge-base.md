@@ -237,3 +237,19 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 
 ## r1357C · FEDformer 频域增强分解预测（全文见 `references/r1357C_FEDformer频域分解预测.md`）
 - 一句话：point-wise 预测丢全局视图，用分解捕轮廓 + 频域稀疏捕细节；三条独点与来源见该明细文件。
+
+## r1357C · FEDformer 频域增强分解 Transformer：point-wise 预测丢全局视图，用分解捕轮廓+频域稀疏捕细节（PDI · 2026-12-15 实拉，arXiv:2201.12740 PDF + 阿里云开发者 + 达摩院 CSDN + 腾讯云 ICML2022 汇总 4 独立域逐字，3 独点；全文见 `references/r1357C_FEDformer频域分解预测.md`）
+- **★独点1 双动机**：①vanilla Transformer **point-wise 独立预测每一步**→留不住序列整体属性/分布（原文 ETTm1 上预测分布与真值不同）；②O(L²) 计算贵。FEDformer=季节趋势分解（捕全局轮廓）+频域增强 Transformer（捕细节结构），复杂度对序列长度**线性**。判据：不是"又一个注意力变体"，是分解+频域稀疏两件事叠加。
+- **★独点2 FEB/FEA 五步 + MOE Decomp**：Frequency Enhanced Block/Attention 同流程=频域投影→采样→学习→频域补全→投影回时域；利用多数时序在傅里叶基上**稀疏表示**（保留极少频点即恢复大部分信息）。反复分解 MOE Decomp：编码器每层弃 trend 传 seasonal，解码器 seasonal 经 FEA 做编解码频域关联、trend 逐层累加回还原。傅里叶基全局/小波基局部，小波版复杂数据集更优但更慢。判据：频域采样是核心非普通 attention；报 FEDformer 必点"分解+频域"两支。
+- **★独点3 实证/边界**：ICML 2022（PMLR 162），6 基准多变量误差降 14.8%/单变量 22.6%（论文口径）；内存与运行时间比 Informer/Autoformer 更多；作者明说**无法理论证明**频域网络表征更强，是实证发现。判据：14.8%/22.6% 必须带"6 基准、相对当时 SOTA"口径，不写成普适。
+- **分工**：vs §r1277C Autoformer（自相关分解，同走分解但连接是时域周期 Roll）/§r1242C TimeMixer（多尺度双向混）/§r1325C Crossformer（跨维度 router）/§r1351C TCN（卷积归纳偏置）异命题。触发词：FEDformer、2201.12740、frequency enhanced、Fourier、wavelet、MOE Decomp、FEB、FEA、sparse representation、ICML2022。来源=arXiv:2201.12740 PDF 摘要/引言逐字+阿里云开发者社区+达摩院 CSDN 论文笔记+腾讯云 ICML2022 汇总 4 独立域逐字，2026-12-15。
+（下沉自 SKILL.md，2026-12-19 r1451B，原因：正文达 500 行预算）
+
+## §r1378L · LSTNet 长短期时序预测（PDI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378L_LSTNet长短期预测.md`）
+
+- **独点1 · ** LSTNet=CNN（无池化，抓短期局部依赖与变量间关系）+RNN（抓长期趋势）+Skip-RNN（按周期 p 跳步抓更长周期依赖，p=24 用于小时级电力/交通，非季节需调）+Temporal Attention（周期动态时替代固定 p，对输入窗口隐态学加权组合）。
+- **独点2 · ** ★AR 线性分量解决尺度不敏感：CNN/RNN 非线性使输出尺度不随输入尺度变，而真实序列尺度常非周期变化致精度下降；仿 highway 把最终预测拆『线性 AR 部分 h_t,i^L=Σ W_k^ar y_{t−k,i}+b（所有维共享参数）』+『非线性循环部分』相加，让输出响应输入尺度变化。
+- **独点3 · ** 应用验证：与 VMD 分解组合（VMD-LSTNet）处理长期短期混合信息，水质溶解氧 MAE 0.0931/准确率 95%、户用光伏预测，均优于 BPNN/SVR/TCN/GRU/LSTM-AT；局限=p 需预设或调、非季节序列 Skip-RNN 不利由 attention 缓解。与 §r1351C TCN/§r1355C DCRNN 分工——那些是纯卷积/图卷积，本条是卷积+循环+AR 混合加周期跳。
+
+> 来源：arXiv:1703.07015v3《Modeling Long- and Short-Term Temporal Patterns with Deep Neural Networks》（Lai et al.，2018，2026-12-16） · 《科学技术与工程》VMDLSTNet 水质预测模型（stae.com.cn/jsygc，2026-12-16） · 《双向数据扩充和 LSTNet 的户用光伏发电预测》castjournals.cast.org.cn（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
+（下沉自 SKILL.md，2026-12-19 r1451B，原因：正文达 500 行预算）
