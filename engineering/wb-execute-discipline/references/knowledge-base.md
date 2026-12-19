@@ -263,7 +263,6 @@
 - 反模式：一句"把这一批都处理了"就开跑；用列表页的摘要字段判定条目性质；批量跑完发现对同一批条目重复产出了早已有结论的产物；发现重复后怪"数据变了"而不查取证深度。
 - **提升层**：工作流（批量任务 / 零省略执行）。
 
-
 ## 派活给子 agent 要传"目的"，不只传查询——返回后迭代取回，不要一次收货（来源：ECC《The Longform Guide to Everything Claude Code》，2026-09-17 实拉，★260k）
 原文：`Sub-agents exist to save context by returning summaries instead of dumping everything. But the orchestrator has semantic context the sub-agent lacks. The sub-agent only knows the literal query, not the PURPOSE behind the request.` / `Iterative Retrieval Pattern: 1. Orchestrator evaluates every sub-agent return 2. Ask follow-up questions before accepting it 3. Sub-agent goes back to source, gets answers, returns 4. Loop until sufficient (max 3 cycles)` / `Key: Pass objective context, not just the query.`
 
@@ -380,9 +379,6 @@
 - **每件后台任务配默认超时（defaultTimeoutMs）**：包含子 agent 自己再调多个工具的总时间，不用工具超时做任务超时。
 - **abort 信号级联：**父 agent 的 AbortController 会前传给每个委派的子代理，父取消→ 所有在渡子运行全部终止（包括未来调用）——不留怕死的子任务。
 - 判据：**取消问“子任务也取消了吗”——父取消子继续跑 = “取消了但没完”；并发超限问“排队还是丢掉”——正确默认是排队。
-
-
-
 
 - **等待完成靠通知，不靠轮询**：脱离子会话的完成是 push-driven 的，原文说"status polling loops are usually the wrong shape"。需要结果时挂完成通知，不要写 sleep-check 循环（它也顺带违反 §等待者不许占它等待的那类资源）。
 - **与相邻条目分工**：§重放幂等 管"失败了能不能重来"，这条管"没失败但没交回去该怎么记"；§"已入队/已持久化 ≠ 会执行" 管入口，这条管出口。
@@ -754,7 +750,6 @@
 - **answer relevancy 实现**：judge 模型根据答案生成反事实查询，与原查询相似度打分——不是 Q-A 语义相似度；生产阈值参考 ≥0.75；faithfulness 0.6=40% 声明无依据（严格幻觉），大部分生产场景不可接受。
 - **引用完整性（citation integrity）**：答案带引用时单独验证每个引用是否真实支撑对应声明。
 
-
 ## 通知要合并成一条，且必须自带"这是不是完整增量"（来源：OpenClaw 官方 docs.openclaw.ai·`concepts/session-state`，2026-09-18 实拉）
 把"轮询"换成"通知"（§等待靠通知不靠轮询）之后，下一个失败模式是**通知刷屏**。会话变更通知用这套反刷屏协议，它对所有"观察者 / 告警 / 变更订阅"都成立：
 
@@ -891,7 +886,6 @@
 - **治理配套**：谁可以构建、哪些 app 可达、哪些模型看数据、凭据放哪——平台面四问，决定自动化能交给谁。
 - 反模式：Agent 每次都现场编排重复过程；Agent 与 Flow 各自维护一份数据副本，两边对不上。
 
-
 ## 跨轮累积的字段：合并语义必须显式声明，回写的键不能沿用传进来的名字（来源：GitHub `footprintjs/agentfootprint`·`docs/MENTAL_MODEL.md` §2「the two subflow-boundary rules that govern EVERYTHING」（2026-09-19 实拉，B 轮主源，此前未读），与 §进度单调、§并行写守卫、§一文件一主 互补——那些管"进度不许倒退 / 并发怎么写 / 一个文件归谁"，本条管"**跨边界传值时，值的合并语义与可写性由谁声明**"）
 
 - **数组字段的默认合并语义是"拼接"，在循环里就是静默倍增**：`applyOutputMapping` 对数组做的是 `[...parent, ...sub]`，除非显式传 `arrayMerge: Replace`。任何**循环图**里每轮再吐一次的数组都会 8→16→24 地翻倍——源文档写明这一点在 v2.5.1 烧过一次。判据：**凡是会跨轮/跨层再吐一次的列表，必须在交接处写清"替换还是追加"**；不写就是默认追加，而追加在这里的表现是"越来越长、越来越贵、且没有任何报错"。
@@ -964,7 +958,6 @@
 - **外层循环维护 Task Ledger**（任务计划 + 收集的事实与 educated guesses），**内层循环维护 Progress Ledger**（每步自我反思：任务是否完成、进展如何）；**无进展达到 N 步就修订 Task Ledger、重开计划**。
 - 判据：**"计划是什么"与"走到哪了"是两个账本**——混在一个账本里，计划修订会污染进度记录、进度停滞又会被当成计划内容；无进展计数是重计划的触发器，不是可选项。
 
-
 ## 中断恢复纪律：节点从头重跑→副作用必须幂等 · 不要 try/except 包 interrupt · 多 interrupt 严格索引匹配（来源：LangGraph interrupts 官方文档，2026-09-19 实拉）
 - **中断恢复时节点从头重跑，中断前的代码会再执行一遍**：resume 后不是从 interrupt 行继续，而是整个节点重跑。→ 判据：**interrupt 之前的副作用必须幂等**（用 upsert 而非 create、副作用放 interrupt 之后、或拆成独立节点）；创建新记录/追加列表这类非幂等操作放 interrupt 前 = 每次 resume 重复执行。
 - **不要用 try/except 包 interrupt 调用**：interrupt 靠抛特殊异常暂停，裸 try/except 会吞掉它导致中断不生效；中断逻辑与错误处理代码分开。
@@ -988,7 +981,6 @@
 - **单问用 query engine，多轮用 chat engine**：无状态单问不背历史；要上下文连续才用 stateful chat engine。
 - **声明式管线 vs 命令式代码**：QueryPipeline 声明式链/DAG（少样板、可读、可序列化、回调可观测）vs 命令式手写编排——复杂度低时命令式更直接，别为小流程上声明式框架。
 
-
 ## 多 Agent 委派与工具自我改进（来源：Anthropic multi-agent-research-system，2026-09-19 实拉）
 - **委派四要素，缺一即返工**：每个 subagent 的任务描述必须含 objective + output format + 工具/来源指引 + 明确任务边界。→ 判据：**含糊委派（"研究 X"）导致重复劳动、覆盖缺口、错误分工**——委派描述写不好，多 agent 比单 agent 更糟。
 - **effort scaling 规则写进 prompt**：简单事实=1 agent 3-10 次工具调用；直接比较=2-4 subagent 各 10-15 次；复杂研究=10+ subagent 明确分工。→ 判据：**agent 自己判断不了合适工作量，显式缩放规则防简单查询过度投入**。
@@ -1001,7 +993,6 @@
 - **计划器前置注入**：AgentPlanner 每次迭代前规划全部任务、逐步计划**注入任务描述作为前缀**（CrewAI planning）。→ 判据：**计划不是独立输出，是任务描述的组成部分**。
 - **评估立即开始用小样本**：约 20 个真实用例即可见大效应（30%→80%），别等几百用例的大 eval。→ 判据：**小样本早跑远胜大样本晚跑**（与黄金数据集互补：那条管跑什么，本条管跑多少就够）。
 
-
 ## 声明的支持面要展开成矩阵并逐格实测，未测的格子必须点名（来源：GitHub `docs.langchain.com/llms.txt`（`langchain-core` 支持面：Python 3.10–3.13 / Node 20·22·24，含 `.js` 与 `.cjs`），2026-09-19 实拉；与 §落地核验、§失败换路攻坚 互补——那两条管「做完要核验」与「失败继续攻坚」，本条管「**'支持'这两个字在执行侧必须落到哪几个格子上，以及没落到的格子怎么处置**」）
 
 - **执行前先把"支持面"从形容词变成枚举表**：拿到"支持 Python 3.10–3.13 / Node 20/22/24"这类声明，第一动作是把它展开成**格子表**，而不是记成一句结论。判据：**没有展开成格子的支持面，等于没有支持面**——执行时无法判断哪些格子该跑。
@@ -1009,7 +1000,6 @@
 - **未测的格子要显式点名，不许被"都支持"这句话吞掉**：声明支持而实际没测的格子必须写进交付说明（与 sa §报告是子集时必须声明 同向）。判据：**未测格子的沉默＝把风险转移给使用者**；点名的成本是一行字，不点名的成本是对方在你没跑过的那格上踩坑后无法归因。
 - **失败归因顺序：先怀疑没覆盖的格子，再怀疑偶发**：出现"有时好有时坏"，第一步做环境格子差集（跑过的 vs 该跑的），而不是直接调重试或加 sleep。判据：**flaky 与"没覆盖"的表现完全相同，区别只在你做没做过差集**。
 - **落地检查**：交付前写一行"环境覆盖：已测 [ … ] ｜ 声明未测 [ … ] ｜ 表外 [ … ]"；三项都写全，空项写"无"。
-
 
 ## Agentic 工作流让弱模型超过强模型单次生成：多步迭代 > 单次强推（来源：吴恩达《Agentic AI》课程·Benefits of agentic AI，2026-09-19 用户提供整理）
 - **经典论断**：GPT-3.5 跑 agentic workflow（反思/工具/规划/多智能体）能超过 GPT-4 单次生成——多步迭代的收益可以抵消模型代差。
@@ -1119,7 +1109,6 @@
 - **context 跨 run 复用有 resume 语义**：同一 Context 传多个 run()——上一 run 仍在跑则 resume（不发新 StartEvent）；已完成则带存量 state 开新 run。→ 与 §执行态与交付态分开 互补：那条管"终态记账"，本条管"同一 context 复用时是续跑还是新跑"。
 - 判据：**共享可变状态 = 需要锁 + 需要序列化 + 需要跨 run 语义**，三件事一次想全，别只处理其中一个。
 
-
 ## 节点输出硬边界 + 失败回退三档（来源：Dify 官方 docs.dify.ai·workflow node/code，2026-09-19 实拉，与 §重试分两类管 互补——那条管"失败后要不要重来"，本条管"失败后输出走哪条路"）
 - **输出自动验证并设硬限制**：字符串最大 80,000 字符（空字节移除）、数字 ±999999999（浮点 10 位小数）、对象/数组嵌套最大深度 5 级——目的防内存问题。→ 判据：**给工具/节点配输出边界，是防"下游被一个畸形大对象打爆"的确定性手段**；边界用报错暴露而非静默截断，下游按边界设计消费。
 - **失败回退三档，不只"重试/放弃"两态**：① **None**——异常未处理即停；② **Default Value**——出错时输出指定静态兜底值；③ **Fail Branch**——出错走异常分支，保留失败现场继续编排。→ 判据：**回退策略分"静默兜底"与"失败分支"两档**：兜底值适合可接受降级输出的场景（但要显式声明，防假数据混入）；失败分支适合要保留错误上下文做后续处理的场景。选哪档取决于"错了之后还想不想接着干"。
@@ -1132,7 +1121,6 @@
 - **委派环**：agents 互相委派无限往返 → 解法是 **clear hierarchy：只有协调者开 allow_delegation=True，专业 agent 关掉（False）禁止再委派**。→ 判据：**委派权限是环路断点**——一个能委派的 agent 可以再委派出去形成环，专业 agent 关掉委派后环就断了；"要不要防环"在设计角色时决定，不靠运行时喊停。
 - **协作规则写进角色 backstory**（"把研究类任务委派给研究员、只把阻塞问题升级给项目经理"这类指南放角色定义里）→ 判据：**协作边界声明在角色定义层，不放在每次任务的临时提示里**；这样规则随角色复用，且对每次任务一致生效。
 
-
 ## 批量元素级失败三策略 + 顺序/并行选型（来源：Dify 官方 docs.dify.ai·workflow node/iteration，2026-09-19 实拉，与 §节点输出硬边界+失败回退三档 互补——那条管"单次执行失败后输出走哪条路"，本条管"批量里单个元素失败怎么处理"）
 - **批内失败三策略**：① **终止**——任何元素出错即停并返回错误；② **错误时继续**——跳过失败项、**输出 null 占位**（`[result-1, null, result-3]`，数组长度与输入对齐）；③ **移除失败结果**——跳过失败项只留成功（`[result-1, result-3]`，长度变化）。→ 判据：**选占位还是移除，取决于下游是否依赖数组索引/对齐**——索引敏感的下游用 null 占位保持长度，聚合型下游用移除更干净；占位 null 必须在消费端声明语义（"null = 该项失败"），否则会被当正常数据。
 - **顺序 vs 并行选型**：顺序处理（流式结果返回、低内存、可预测顺序）用于顺序重要或要逐步输出；并行处理（最多同时 10 项）用于顺序无关的独立操作。→ 判据：**并行是性能选项不是默认**——共享状态/有顺序依赖的批必须顺序，并行只给独立操作。
@@ -1141,7 +1129,6 @@
 ## HTTP 三分离超时 + 响应类型三级探测（来源：Dify 官方 docs.dify.ai·workflow node/http-request，2026-09-19 实拉，与 §重试分两类管 互补——那条管"失败后怎么重试"，本条管"请求前怎么防挂起、响应后怎么判型"）
 - **超时三分离**：连接超时（建立连接）/ 读取超时（读响应数据）/ 写入超时（发请求数据）分别配置。→ 判据：**单超时挡不住"连上了但一直读不完"的挂起**；外部请求按三段分别设限，慢服务卡在读取段不会占用连接段配额。
 - **响应类型三级探测**：Content-Disposition 分析（attachment/文件名参数）→ MIME 类型评估（文本 vs 二进制）→ 内容采样（模糊类型时采样前 1024 字节检测文本模式）。→ 判据：**判定"响应是文件还是数据"用头-类型-采样三级**，模糊时采样首 1KB 探测，避免把二进制当文本、或把文本响应误当文件。
-
 
 ## 结构化解析节点内置成败通道：__is_success / __reason（来源：Dify 官方 docs.dify.ai·workflow node/parameter-extractor，2026-09-19 实拉，与 §工具结果断言层 互补——那条管"工具结果可疑打标"，本条管"解析源头就把成败做成显式输出"）
 - **提取/解析类节点输出内置状态变量**：`__is_success`（成功 1 / 失败 0）+ `__reason`（失败时错误描述）；最佳实践=下游先检查 `__is_success`，失败走后备逻辑。→ 判据：**凡"模型把非结构化输入解析成结构化输出"的环节，成败与原因必须作为一等输出给下游，下游决策不靠猜测解析是否成功**；解析失败静默输出垃圾，比显式失败更危险。
@@ -1651,7 +1638,6 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **账从累计输入来，不从输出算**：输出单价高（约 5×）但量少；每轮重发整个对话历史才是账单大头——所以 prompt 缓存命中率是成本观测第一指标。
 - 判据：写 agent 入口时问“这次调用的 owner 标签在哪”——没有，记不了账；报成本时问“分母是被接受的产出吗”——不是，这个数说明不了效率。
 - 提升层级：工具 / 工作流（成本观测）。
-
 
 ## 工具 schema 版本化：registry 管理 + 破坏性变更判定 + 加性默认（来源：korai《Schema Versioning》2026-05 + zylos《Tool Schema Versioning》2026-06 + dreaming.press《Versioning AI Agent Tools》2026-07 + qaskills《Schema Drift Testing》2026-08 + logic《Typed LLM Output Contracts》2026-07 实拉，与 §工具 schema 描述写作法 分工——D96 管“怎么把工具定义写对”，本条管“工具定义以后怎么改才不炸下游”）
 - **schema 用 registry 管理，不用代码散着**：每个工具定义带 `schema_version` 字段，验证 LLM 响应时显式检查版本——改名/加必填/改类型时下游一眼看出哪个版本在跑。
@@ -2212,14 +2198,12 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **提升层**：工作流 / 可复用 Skill（副作用落点：保证面 vs best-effort 面）。
 - 触发词：副作用落点、钩子不可靠、automations 保证、best-effort 钩子、服务端反应、客户端钩子、保证执行面。
 
-
 ## 检查点是「事件驱动 + 可 fork」的：粒度由订阅什么事件决定，恢复不是重跑（来源：CrewAI 官方 `docs.crewai.com/v1.15.22/en/concepts/checkpointing`，2026-09-24 r157-A 独立实拉首读，清单内信源此前未深拉）
 - **粒度＝你订阅了什么事件**：运行时订阅 `on_events`，每命中一次写一个检查点。默认 `task_completed`（一个任务一个点，粒度与磁盘的折中）；换 `llm_call_completed` 这类高频事件可得细粒度恢复，代价是文件数暴涨。判据：**先定「我要从什么故障里恢复」再选事件**，不要默认最细。
 - **★恢复＝跳过已完成、下游拿原输出继续**：restore 后已完成的任务被跳过，记忆与知识源重新注入，**下游跑在原来那份中间输出上**。判据：**续跑不等于重跑**——恢复点之后的行为依赖那份被保存的中间产物，产物坏了恢复也救不回来。
 - **★fork 用新 lineage 与原运行并存**：`fork` 是「换个 lineage 做同一套 restore」，新分支与原运行**可同时写检查点且不互相覆盖**。判据：**想试另一条路就 fork，不要拿恢复点覆盖原轨迹**——覆盖之后就失去了对照。
 - **继承与显式退出**：上层开了之后子层默认继承，除非子层自设或显式传 `False` 退出。判据：**全开一次、对个别不想要的显式关**，比逐个子层配更不容易漏。
 - **★自动写失败只记日志，手动写失败会抛错**：事件驱动的自动写是 best-effort（写失败记日志继续跑）；显式调用的 `checkpoint()` 失败则 re-raise。判据：**关键落点必须自己显式调用，别指望后台自动写替你保证**——想要硬保证就得走会抛错的那条路（与 §副作用落点保证面 vs best-effort 面 分工：那条管怎么分类，本条管怎么把 best-effort 换成硬保证）。
-
 
 ## 「配了」不等于「生效」：注册位置决定它哪一半工作，预算是另一个独立条件（来源：Mastra 官方 `mastra.ai/reference/processors/provider-history-compat` + `/stream-error-retry-processor`，2026-09-24 r157-B 独立实拉首读，清单内信源此前未深拉 processors 面）
 - **★同一个组件，注册在哪张清单里决定它哪一半起作用**：主动改写（改出站提示）只从 `inputProcessors` 生效；被动恢复（吃 API 错误后修历史并重试）必须从 `errorProcessors` 生效。只注册到 input 侧时，被动规则**照样会把历史修好，但那次重试不会被兑现**——看起来在干活，请求还是失败。判据：**配完要按「它准备在哪条路径上被触发」分别注册**，写在一处不等于两处都覆盖。
@@ -2228,13 +2212,11 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **服务端的等待要被 cap，自己的等待不被 cap**：`Retry-After` 会被读成等待时长，但有上限（默认 30 秒），且**这个上限只管服务端给的时间**；你自己显式设的等待不被它削减。判据：**「听服务端的」和「自己定的」要分开设界**，别让一个上限同时管两边。
 - **确定性错误永不重试**：401 / 403 这类授权类失败明确不重试；未匹配的未知错误默认也不重试（要开是显式开关）。判据：**默认不重试是安全姿态，打开未知错误重试前先回答「重试它有可能成功吗」**。
 
-
 ## 「能扛崩溃」和「保存会话」是两件事，别用同一个方案解决（来源：Pydantic AI 官方 `pydantic.dev/docs/ai/capabilities/durable_execution/overview` + `/backends`，2026-09-24 r158-A 独立实拉首读）
 - **★持久引擎保的是「一次运行」跨崩溃与重启存活**，它**不负责存聊天线程**；把会话存下来、过会儿再接着聊是另一个问题，而且**答案轻得多**（普通存储就够）。判据：**要"这次跑别白跑"上持久执行，要"上次的对话还在"上存储**——把后者塞进前者会为一个小需求引入一整套引擎。
 - **★接入分两档，取决于引擎要什么**：引擎每次调用时接受回调 → 用回调式后端，实现"把这一段包成引擎的一个单元"；引擎要求 worker 启动前**先注册**处理器 → 用注册式后端，且必须在创建 worker 时把注册句柄整体交出去。判据：**先看清引擎是"调用时给"还是"启动前要"，再选档**——选错档的表现是 worker 起不来或找不到处理器。
 - **★用"操作身份"而不是"持久化名字"来让引擎施加策略**：给引擎的是带类型的操作标识，引擎据此按**操作类别**（模型请求 / 工具调用 / 事件 / 能力操作）施加行为，而不依赖那次被持久化下来的名字。判据：**把策略挂在名字上，一改名就失配；挂在类别上，改名无所谓**——与「按需加载要稳定 id」那条并不冲突，那条约束的是跨运行**重放匹配**，这条说的是引擎**分派策略**的锚点。
 - 与 §检查点事件驱动 分工：那条管**在一次运行内部怎么落点与续跑**；本条管**整个运行跨进程/跨机/跨崩溃地活下来需要什么，以及它不解决什么**。
-
 
 ## 从中间某一步重跑：前置校验必须在动任何东西之前失败，且失败不许碰快照（来源：Mastra 官方 `mastra.ai/docs/workflows/time-travel`，2026-09-24 r158-C 独立实拉首读，清单内信源 r156-B 只拉过 evals 面、r157-B 只拉过 processors 面）
 - **★重跑的语义是「重建前序 + 从目标步继续」**：加载已存快照 → 目标步骤之前的结果**从快照或你提供的 context 重建** → 从指定步骤一路跑到完成。判据：**中间重入不等于从头再来，也不等于只跑那一步**——前序结果是" reconstructed "的，你给什么它就基于什么。
@@ -2258,37 +2240,31 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **★三种结局对应三种后续动作**：未满足且还有预算 → 继续并把本次反馈注入下一轮；满足 → 停并标完成；预算耗尽 → 停并标**暂停**（调高预算后可继续）。判据：**"没做完"要区分"还在做"和"做到上限停了"**，两者恢复方式不同。
 - **★不是每一轮都参与判定**：后台任务、工具循环中间、只更新工作记忆的那几类迭代上判定步骤是 no-op。判据：**给闸门划清它管哪些迭代**，否则会以为它在盯着，其实那几轮它根本没跑。
 
-
 ## 批量执行要留可归因的痕：语义约定 + 五类日志 + 三告警 + 三常漏（来源：OpenTelemetry GenAI 语义约定 `opentelemetry.io/blog/2024/otel-generative-ai` + Kaxo 2026-05-18 + Zylos 2026-04-29，2026-09-24 豆包 r157-B 实拉取证，同轮 WB 审计独点属实后落地）
 - **★采集要有统一语义，不然后面无法跨来源比对**：标准属性（系统 / 请求模型 / 输入与输出 token）+ 标准操作（对话 / 嵌入 / 检索 / 执行工具 / 调用 agent）构成 span 树（调用 agent 为顶层，对话与执行工具为其子节点）。判据：**自定义字段名会让"同样的东西"在不同组件里叫不同的名字**，聚合时才发现对不上。
 - **★要记录的五类**：agent 决策 / token 成本 / 工具调用 / 记忆变更 / 会话线程。判据：**只记"调了什么工具"会漏掉"为什么这么决策"和"改了什么记忆"**——后两类恰恰是最难复现的。
 - **★三个告警信号**：心跳缺失（静默卡死）/ 成本速率异常（失控循环）/ 工具失败率（下游故障）。可操作阈值例：迭代次数超 8、工具成功率低于 90%、用量逼近模型上限、p99 超 30 秒、长时间无 trace。判据：**没有阈值的告警等于没有告警**——每条信号都要配一个能触发的具体数值。
 - **★最常漏记的三项**：提示模板的版本差异 / 模型版本 / 人工覆盖。判据：**"结果变了"最常见的三个原因，恰好是最容易被忘记记录的三个**；尤其人工覆盖，不记就等于事后无法解释。
 
-
 ## 工具可以反向控制主循环，但「再来一次」和「到此为止」是两个信号（来源：Agno 官方 `docs.agno.com/tools/exceptions`，2026-09-24 r159-A 独立实拉首读，清单内信源此前只深拉过 guardrails / 存储面，tools 面首读）
 - **★重试信号的作用范围是「当前这一次运行内的下一次迭代」，不是整轮重跑**：工具里抛重试型异常时，异常消息会作为工具调用错误回给模型，让它在下一轮迭代里换打法；**它不重新发起整个 agent run**，会话与已完成的工作都不回滚。判据：**「让模型改一下参数再来」与「把这件事从头做一遍」是两种成本**——用错信号会把已经做完的部分白做一遍。
 - **★停止信号是「完成」不是「取消」**：抛停止型异常后 agent 退出工具调用循环，**运行状态被置为已完成**；当前批次里**已经发出去的兄弟调用仍会跑完**，它只是不再开下一次模型迭代。判据：**以为停止等于撤销，会在停止之后仍然看到副作用落地**——要真撤销必须在更早的拦截点做，或者让工具本身可回滚。
 - **★要停就得接受「部分结果」**：停止发生在批次边界，所以最终产物可能是 7/10 而不是 0/10。判据：**设计停止路径时要顺手定义"停下的这一刻展示什么"**，否则用户看到的是一个没有解释的半截结果。
-
 
 ## 调用次数上限不是一个全局预算：它的作用域要先问清（来源：Agno 官方 `docs.agno.com/tools/tool-call-limit`，2026-09-24 r159-A 独立实拉首读）
 - **★它活在一次响应循环内，人工介入的继续会开启新的循环**：计数跨同一循环里连续的多次模型请求累加，但**一次人机接续会重置它**，所以它防的是单次失控而不是累计花费。判据：**想控总成本必须另配账本**，把次数上限当总预算会漏算跨暂停的消耗。
 - **★一批同时超限时的行为是「截断到上限数量」而不是「整批作废」**：模型一次性发起超过上限的调用时，只会执行允许的那几个。判据：**超限的表现是结果不完整，不是报错**——靠"没报错"判断有没有踩上限会漏。
 - **★层级与例外要显式声明**：团队上配的上限只约束**组长**自己的调用，成员要单独配；框架内部用于取回结果的那些调用**不计入**。判据：**没说清"算谁的、哪些不算"的上限，上线后要么形同虚设要么误伤正常流程**。
 
-
 ## 工具钩子是拦截层而不是日志：它能拦下、能顶替、还能改写参数（来源：Agno 官方 `docs.agno.com/tools/hooks`，2026-09-24 r159-A 独立实拉首读）
 - **★钩子拿到的是「函数名 + 被包裹的调用 + 参数」，三种处置对应三种能力**：继续调用原函数（观测）／**抛异常**（拦下）／**直接返回另一个值**（顶替）。判据：**把这层只当日志用，等于放弃了一个不需要改模型就能加硬约束的位置**。
 - **★改写参数再放行是钩子独有的能力**：可以在钩子里替换入参（如把客户 id 换成查出来的完整档案）再调用原函数。判据：**"补上下文"这件事放在钩子里做，比要求模型每次都自己多调一次工具更稳**——它不受模型是否记得住影响。
 - **★多个钩子按赋值顺序串行，共享同一份运行上下文**：钩子里能读会话状态、依赖与元数据，因此**同一个钩子在不同会话下行为可以不同**。判据：**顺序即语义**——把校验放在计时之前和之后，被拦下的调用记到的耗时是不一样的。
 
-
 ## 「没做完」要拆成两种：等着外部输入的，与被拦下来的（来源：Mastra 官方 `mastra.ai/docs/workflows/error-handling`，2026-09-24 r159-B 独立实拉首读，清单内信源 r156-B 只拉过 evals 面、r157-B 只拉过 processors 面、r158-C 只拉过 harness/time-travel 面）
 - **★终态枚举里「暂停」是一等状态，不是失败的别名**：一次运行的结果状态至少是成功 / 失败 / **暂停** / **熔断** 四类，其中暂停表示在等外部输入，熔断表示被护栏或规则拦下。判据：**把暂停归到失败里，会把"还在等人"误报成"挂了"**。
 - **★两种回调的覆盖面不同**：完成回调会收到全部四种状态；**错误回调只收失败与熔断，不收暂停**。判据：**靠错误回调做告警会漏掉"卡在等输入"，靠完成回调做告警会把"被拦下"当成正常收尾**——两条链路要按状态分工，不要互相替代。
 - **★失败定位要能下钻到步骤**：结果对象里带有每个步骤各自的状态与输出，逐步骤遍历才能指出到底哪一步坏了。判据：**只知道"这个任务失败了"不足以定负责人**，定位粒度要下沉到步骤。
-
 
 ## 痕迹不是全留也不是全砍：过滤是一条四阶段流水线，顺序决定语义（来源：Mastra 官方 `mastra.ai/reference/observability/tracing/span-filtering`，2026-09-24 r159-B 独立实拉首读）
 - **★先按类型粗筛、再变换、最后按属性细筛**：顺序固定为 丢内部 span（要显式打开才留）→ 按类型批量剔除 → 输出处理器做变换 → 按属性/元数据/耗时/主体 id 决定去留。判据：**把细筛放在变换之前，会基于未加工的字段做判断**；把粗筛放到最后，则省不下处理器的开销。
@@ -2296,18 +2272,15 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **★过滤器自己出错时要保数据**：过滤谓词抛异常时实现选择**保留该条并记一条错误**，而不是当作不匹配丢掉。判据：**裁剪链路上的失败姿态必须偏向"多留"**——静默丢弃会让"看不到"和"没发生"无法区分。
 - **★过滤可以按导出目标分别配**：同一份配置里不同后端可以走不同的过滤规则，用来降噪或压低单条成本。判据：**"调试要全量、留存要精简"是两套规则，不是一套规则的两种力度**。
 
-
 ## 「我不处理」要是一等信号：责任链上，拒绝比失败更值得显式建模（来源：Pydantic AI 官方 `pydantic.dev/docs/ai/capabilities/handle-deferred-tool-calls`，2026-09-24 r159-C 独立实拉首读，清单内信源此前只深拉过 guardrails / durable_execution / on-demand / compaction / tool-search 面）
 - **★默认行为是"暂停并交回上层"，不是"自己想办法"**：需要审批或外部执行的调用会先挂起、作为待处理请求交出；接上处理器后可以在同一次运行里就地解决并自动继续。判据：**先想清楚"没人处理时它停在哪"，再决定要不要接自动处理器**——跳过这一步会出现无人认领的挂起。
 - **★处理器可以只解决一部分，也可以明确不处理**：返回值里可以只包含部分待处理项，也可以直接返回空表示"这轮我不接"，此时**交给链上的下一个处理器**，始终没人接的才继续上浮为挂起输出。判据：**"部分处理"和"全部处理"是合法的两态**；把返回空当错误会堵死责任链。
 - **★处理顺序就是优先级**：同类型的多个处理器按注册顺序依次获得机会。判据：**责任链要靠顺序表达"谁先挑",写在文档里的优先级不会自动生效**——装完必须验证一次真正的接手顺序。
 
-
 ## 被拦下来的信号默认是会消失的：不加配置，"拦下了"会退化成一次普通输出（来源：Pydantic AI 官方 `pydantic.dev/docs/ai/capabilities/raise-content-filter-error`，2026-09-24 r159-C 独立实拉首读）
 - **★只有"空响应"才会被当成拦截，带内容的拒答会被当成正常结果**：默认只在响应体为空时抛拦截错误；如果厂商同时返回了部分文本或一段拒答话术，这段文本会直接成为 agent 的正常输出，不报错、不告警。判据：**靠"有没有抛错"判断有没有被拦，会漏掉最常见的那一类**——带解释的拒绝恰恰是最常见的一类。
 - **★严格模式是显式选择**：可以开启"只要结束原因是被过滤就一律抛错"。判据：**拦截类信号的失败姿态必须自己选**,默认那一档通常是"为了不打断流程而放过"。
 - **★下游要假设"它可能没报错"**：凡依赖"被拦下"来触发告警、审计或降级的逻辑，都要先确认用的是哪一档。判据：**把默认档当严格档，等于给审计开了一个静默后门**。
-
 
 ## 不可逆动作的门必须建在「执行前一刻」，而且分级要按动作本身定，不按模型置信度定（来源：anhtu.dev 2026-05-25 审批门架构 + OpenLegion 2026-06-01 + AWS Generative AI Lens AGENTREL02-BP05 + AIgent Lab 2026-09-08 + arXiv 2506.12469《Levels of Autonomy for AI Agents》(五级=operator/collaborator/consultant/approver/observer，2026-09-24 WB 审计实测 arXiv 页面属实)，2026-09-24 豆包 r159-A 实拉取证，同轮 WB 审计独点属实后落地）
 - **★审批门四件套缺一不可**：提议动作连同理由 → **暂停并把检查点落盘** → 通知审批人 → 拿到批准信号后从检查点恢复。判据：**少掉"暂停并持久化"这一步，批准回来时上下文已经没了**，恢复的是另一个状态。
@@ -2317,11 +2290,9 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **★"置信度不是授权"**：治理要问的是动作是什么、错了代价多大、能不能撤销、谁授权的、依据什么上下文、执行后留下什么证据——**唯独不问模型自己有多确信**。判据：**置信分是自己对自己的评价，而分级需要的是外部对后果的评价**。
 -  与 §调用次数上限不是一个全局预算 分工：那条管**自动执行时的次数约束**；本条管**哪些动作根本没有自动执行的资格**。
 
-
 ## 要不要重试，先看错误里有没有给出可重试标记（来源：IETF draft-pelov-bounded-agent-capabilities 2026-07-03，2026-09-24 豆包 r159-B 实拉取证，同轮 WB 审计属实后落地）
 - **★调用侧的纪律**：错误消息自带可重试标记时按标记走；**没有标记时不要默认可重试**，先按"可能是永久失败"处理并上报。判据：**盲目重试只在"错误其实是瞬态"时有用，在永久错误上重试只是把成本翻倍**。
 -  与 §错误分型：瞬态失败才重试 分工：那条管**自己判断错误类型**；本条管**优先采信被调用方声明的可重试性**。
-
 
 ## 多 agent 编排：模式决定成本，终止事件不等于成功（来源：Agno 官方 docs.agno.com/teams/delegation + /teams/running-teams，2026-09-24 r160-A 独立实拉首读）
 - **四种编排模式，成本结构完全不同**：`coordinate`（默认）＝leader 选择 + 成员跑 + leader 合成，**两次 leader 模型调用**；`route` ＝ 选择一次 + 一个成员跑，**跳过合成所以延迟最低**；`broadcast` ＝ leader 下发给全体再合成，**同步跑时成员是串行的、只有 `arun()` 才并发**；`tasks` ＝ leader 建任务列表循环，**跑到目标完成或 `max_iterations` 为止**。判据：**选模式先看"要不要合成"和"成员能不能并发"，不要默认 coordinate**。
@@ -2330,7 +2301,6 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **★终止事件不等于成功**：`TeamRunCompleted` 是终止事件，**被取消的运行在 `TeamRunCancelled` 之后同样会发它**。判据：**判成功必须先看 status 与取消事件，不能只看"跑完了"**。
 - **成员与团队的重试分开配**；成员失败要看 `TeamToolCallError` / `TeamRunError` / 成员事件 / `member_responses`，**不要假设"有部分结果"就是完整结果**。
 - **成员身份要显式给 `id`**：成员选择与运行跟踪按 id 走，不设 id 会导致委派身份不稳定。
-
 
 ## 周期任务：租约协调 ≠ 只跑一次，幂等必须由目标系统保证（来源：Agno 官方 docs.agno.com/features/scheduling + /use-cases/document-processing/batch-and-durability，2026-09-24 r160-A 独立实拉首读）
 - **★调度租约有寿命且不续租**：到期任务靠数据库原子租约认领，"第一个抢到的副本跑、其他跳过"，但**租约 300 秒后过期且执行器不刷新锁** → **跑超过 5 分钟的任务会被再次认领**。判据：**周期性长任务要么幂等、要么交给外部队列**，别指望内置调度器。
@@ -2343,7 +2313,6 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **★输入只留引用不留字节**：`File(url=...)` 保存的是 URL 不是内容，源被删或改了就取不回来；要留存就得自己先落盘。判据：**"记录了"不等于"还拿得到"**。
 - **后台流的续播依赖事件是否还在**：默认内存流后端每 run 只保留最近 10,000 个事件，终态/暂停缓冲 30 分钟后可被清理；断线后客户端带"最后收到的事件序号"调 `/resume`，**事件已被清掉就续播不了**。
 
-
 ## 工作流的失败与并发语义：并行块整块失败，串行才是默认（来源：Mastra 官方 mastra.ai/docs/workflows/control-flow，2026-09-24 r160-B 独立重拉首读）
 - **★并行块是"一损俱损"**：并行分支里**任何一步抛错，整个并行块失败**，其它分支的结果一并作废。想要韧性**必须在步骤内部 try/catch，把失败编码成类型化的成功结果**（如 `{ brief: null, failed: true }`），让下游自己过滤。判据：**"部分成功"要由数据类型表达，不能靠异常传播**。
 - **★同步点是隐式的**：`.parallel()` 与 `.foreach()` 都是同步点，下一步**等全部分支/全部迭代跑完才开始**，结果**不能边完成边往下游流**。判据：**想"先到先处理"就得拆开，别指望并行块**。
@@ -2351,12 +2320,10 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **schema 是一条链，不是每步各自的事**：首步的 `inputSchema` 必须等于工作流入口 schema、末步的 `outputSchema` 必须等于工作流出口 schema、每步的输出必须等于下一步的输入；对不上要用显式的输入映射转换，而不是靠运行时兜。判据：**把"形状对齐"前移到构造期，别等到跑起来再看报错**。
 - **循环终止要自己写死**：循环条件里拿到 `iterationCount` 后**必须自己判断并抛错**才会停下，框架不会替你设上限。判据：**任何"跑到满意为止"的循环都要显式加迭代上限**。
 
-
 ## 拓扑模式目录：五可靠、三烧钱，agent 与 workflow 是光谱不是两类（来源：豆包 r160-B 实拉 Respan 2026-05-22 + Mastra 2026-07-17 + gazar.dev 2026-09-23，2026-09-24 WB 审计裁定落地）
 - **★五模式可靠**：router / parallelizer / evaluator-optimizer / orchestrator-workers / hierarchical handoff。**三模式烧钱**：无步预算的纯 ReAct 循环、全自主"让 agent 决定一切"、无终止条件的循环。判据：**判断一个设计的成本，先看它有没有步预算与终止条件**。
 - **★agent 与 workflow 不是两类，是"模型路由自由度"的光谱**。判据：**别争"该用 agent 还是 workflow"，要问"这一环给模型多少决定权"**。
 - **模式选择矩阵（谁决定路径 / 最佳场景）**：orchestrator-workers＝LLM lead 运行时决定 / 开放任务；prompt chaining＝代码固定顺序 / 多阶段逐步喂；parallelization＝代码一次性全发 / 独立子任务；routing＝分类器加固定路径 / 单入口多请求；evaluator-optimizer＝代码加模型反馈 / 有明确评估标准的迭代。**并行有两味**：sectioning（拆分）与 voting（同一任务跑 N 次取共识，硬判时才划算）。
-
 
 ## 多 agent 结构的角色分工与六大反模式（来源：豆包 r160-B 实拉 Kaya 2026-05-27 + Blck Alpaca 2026-06-09 + ScaleEngineer 2026-07-13 + Anthropic PDF + Red Hat 2026-07-01 + AgentPatterns 2026-06-28 + Saram 2026-07-12 + INOVAWAY 2026-03-26 + COMPEL 2026-04-06，2026-09-24 WB 审计裁定落地）
 - **★orchestrator-worker 解剖**：lead 拆 3–5 个并行 worker，**各在自己的隔离上下文里工作**、结果以**结构化产物**返回；Synthesis 阶段由 **lead 作为唯一作者**调和结果、补缺口、产出最终答案；可选的 verifier-judge 按 rubric 评轨迹（任务完成 / 答案有据 / 预算内）。判据：**worker 之间不共享上下文，靠结构化产物交接**，这是它能并行的前提。
@@ -2413,7 +2380,6 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **stop_reason 逐型处理，不统一当"完成"**：每个终止原因（max_tokens / refusal / 内容过滤 / 正常 end_turn）各配 fallback 链——max_tokens 可能要续跑，refusal 要换路或上报，end_turn 才是成功。把所有 stop 当 done = 把截断当交付。
 - 与既有纪律分工：model fallback 链（认证轮换→同模型有界恢复→换模型）管"哪条路继续"；本条管"**这条路在半路停时，半成品怎么处置**"。降级不持久化/用户显式选择不许覆盖 照常适用。
 - 提升层：工作流（输出交付语义）。
-
 
 ## RAG 管线检索后质量门：CRAG 三级路由 + RAGAS 指标诊断分工 + 冲突源暴露（来源：arXiv 2401.15884 CRAG / arXiv 2603.16169 复现 / invra·qaskills·腾讯云 RAGAS / ailearningguides·chenk.top 生产失败模式，2026-09-24 实拉）
 
@@ -2836,7 +2802,6 @@ pm run build），agent 会频繁参考这些命令；让模型"猜命令"是最
 - **遥测默认关闭、开启后默认只记时长，不记参数与结果**：`run_receipt` 默认 false（`zero overhead when disabled`）；开启后工具追踪进入 `timings-only` 模式——`only name, app and duration are recorded — never arguments, results or errors`，除非显式传 `track_tool_calls=True`。收据本身给的是 tokens / llm calls / tool calls / 时间 / 最慢工具，而**不是金额**（`Tokens, not cost`，因为自托部署的单价平台不知道）。→ 判据：**"花到哪去了"要能回答，但答案不必包含内容**——先用时长与计数定位，再把内容级追踪当单独的、需要额外开关的动作；把两者绑在一个开关上，等于一开观测就把载荷也收了。与 §成本置断器 分工：那条管"到边界怎么停"，本条管"平时怎么记账、记到多细"。
 - 判重留痕（本轮不落）：稳定性门 87% + 必须 `-n0` 串行（并行会让阈值聚合失效）→ 属 CI 配置细节，与 av §flaky / §种子重跑 同面且更窄，不立条；E2B 沙箱三模式（per-session / single / per-call）→ ed §沙箱与隔离层级 已落。
 
-
 ## 学习轮产出于此归档（2026-09-30 WB 结构整理 · 正文 200 行红线）
 
 > 本次自 `SKILL.md` 正文下沉 **1136** 节（原第 160~14531 行）；
@@ -3010,7 +2975,6 @@ If/Else 和 Question Classifier 每轮只执行一支——分支后节点不会
 ## agent 工具面收窄 = 爆炸半径收窄（来源：Dify Agent node Allowed tools 官方文档，2026-09-27 实拉）
 Allowed tools 白名单：**列表里有名字，就只把这些工具发给模型且只允许运行；留空才放开全列表**。第三方能力接入前先问"默认是全开还是最小集"——最小集优先，需要时再逐个加。
 - 判据：**接 agent 能力的第一步是收窄工具面，不是配好全部工具**；工具描述每多一个，注入成功后的爆炸半径就大一块。
-
 
 ## 幂等键用 provider 顶层事件 ID，不自己造 key（来源：r230-C 批实拉，codercops.com + hooklistener.com，2026-09-27）
 ## 幂等键用 provider 顶层事件 ID，不自己造 key（来源：r230-C 批实拉，codercops.com + hooklistener.com，2026-09-27）
@@ -14024,7 +13988,6 @@ px skills add <collection-url>（通用）/pip install modelscope && modelscope 
 - **秦叔宝四质检**：S01 提示词注入 P0 / S02 敏感信息泄露 P0 / S03 危险操作 P0 / S04 权限最小化（allowed-tools 最小化不滥用 Bash）P1。
 - 提升层：可复用 Skill（评测）。触发词：TRACE 15 子项、一票否决红线、秦叔宝 S01-S04。
 
-
 ## r302C 十独点（2026-09-29 实拉，30 次查询；双键判重=来源标识+概念词）
 ## r302C 十独点（2026-09-29 实拉，30 次查询；双键判重=来源标识+概念词）
 
@@ -14212,7 +14175,6 @@ px skills add <collection-url>（通用）/pip install modelscope && modelscope 
 - 顶级 coding agents 收敛——同解 285/500、解集嵌套 0.935，榜无法排序；scaffold 差异 29.8pp 超前三十名差距→测的是 harness 非模型。
 - OpenAI 审计 SWE-bench Pro ~30% 任务损坏、2026 初停报 Verified（gold-patch 逐字复现）；SWE-bench Pro 抗污染替代低 25-30 点；ProMax 多语言重构 170 实例 7 语言；Dialogue-SWEBench 对话驱动+用户模拟器。
 - 提升层：模型 / 工作流。触发词：SWE-bench、收敛、scaffold 差异、ProMax、gold-patch。
-
 
 ## r303C 学习章（2026-09-29）：执行纪律补强（来源：code.claude.com/docs/en/hooks + anthropics/claude-plugins-official + docs.langchain.com/oss/python/langgraph/persistence + langchain.com/blog/delta-channels + pypi.org openai-agents 0.6.7 + larsderidder/framework-analysis + pypi.org smolagents 1.26.0 + agentskills.zhcn.dev/specification + arXiv 2608.08453 + github.blog agentic-workflows + docs.github.com + n8n.io/workflows/16744 + docs.n8n.io/flow-logic/error-handling + pipedream.com/docs/sources + dev.to RAG-evaluation-2026 + llm4agents.com/blog/graphiti-mem0-agent-memory + vectorize.io mem0-vs-zep，2026-09-29 实拉）
 ## r303C 学习章（2026-09-29）：执行纪律补强（来源：code.claude.com/docs/en/hooks + anthropics/claude-plugins-official + docs.langchain.com/oss/python/langgraph/persistence + langchain.com/blog/delta-channels + pypi.org openai-agents 0.6.7 + larsderidder/framework-analysis + pypi.org smolagents 1.26.0 + agentskills.zhcn.dev/specification + arXiv 2608.08453 + github.blog agentic-workflows + docs.github.com + n8n.io/workflows/16744 + docs.n8n.io/flow-logic/error-handling + pipedream.com/docs/sources + dev.to RAG-evaluation-2026 + llm4agents.com/blog/graphiti-mem0-agent-memory + vectorize.io mem0-vs-zep，2026-09-29 实拉）
@@ -15519,7 +15481,6 @@ Gemini 五层：**expectation guard（动作前确认屏幕匹配）/failure cla
 - **检查点存储成本治理：全快照 O(N²) vs delta + 周期快照**：LangGraph 默认全快照模型：长消息历史+文件系统上下文时检查点存储 O(N²) 增长，成为真实运营成本；DeltaChannel=每步只存 delta + 每 K 步写一次周期全快照，resume 延迟有界、存储成本随会话变长保持平坦；升级透明（既有线程继续工作）；配套=TTL 自动过期旧检查点 + gzip 压缩 + >350KB 大检查点 S3 卸载。判据：**长会话检查点=delta 存储+周期快照+TTL+压缩+大载荷卸载，别用全快照堆**。
 - **n8n 集中式错误处理与恢复工作流续跑**：双层架构：节点级 Retry On Fail（maxTries+wait）吸收瞬时（网络/429）；Error Trigger 工作流处理剩余（告警/DLQ/记录）；**恢复工作流模式**：定时扫描 `status='failed' and retry_count<max` 的表→读 Last Successful Step→用 Switch/子工作流从该点续跑而非整链重启；On Error=Continue（错误输出分支）只在部分成功可接受时用，**且错误分支必须路由到某处**；编排层静默管基础设施级重试、LLM 管需要上下文的推理级恢复（分工链）。判据：**失败恢复=双层（节点重试+Error Trigger）+恢复工作流从最后成功步骤续跑；错误分支必须路由到某处，不许悬空**。
 
-
 ## r689B 下沉：引用式操作三判据（ref 是快照时刻的坐标 / 动作后必须复读 / 四类拒绝必须显式失败）
 
 来源：GitHub `vercel-labs/agent-browser` README（`api.github.com/repos/vercel-labs/agent-browser/readme`，2026-11-07 r689B 二次独立实拉，8,780 字节逐行读）。
@@ -15529,7 +15490,6 @@ Gemini 五层：**expectation guard（动作前确认屏幕匹配）/failure cla
 - **四类目标状态必须显式失败，不许报成功**：目标**隐藏 / 禁用 / 在视口外 / 被其他元素遮挡**（如 consent banner）时，点击**直接失败**并给出原因，而不是返回成功让上层以为点到了。原文把这条写成产品行为，不是错误处理细节。判据：**假成功比报错贵得多**——上层会基于"已点击"继续跑，错误被推到更远、更难定位。
 - **等待与定位的替代**：用语义定位（`find role button click --name "Submit"`）与 CSS/text/XPath 并列，减少对脆弱选择器的依赖；引用式操作只适合"刚快照过的这一屏"。
 - 提升层：工具 / 工作流。触发词：ref 失效、快照坐标、动作后复读、四类显式失败、隐藏/禁用/视口外/被遮挡、假成功、语义定位。
-
 
 ## r689C 下沉：估算与实测分槽（估算只驱动保护动作，不回写计量；housekeeping 走私有副本）
 
@@ -15766,7 +15726,6 @@ Gemini 五层：**expectation guard（动作前确认屏幕匹配）/failure cla
 - **与 §多 Agent 协作纪律 / §AI 生成代码收 diff 五连查 分工**：那两条管"怎么拆、收活时查什么"，本条管"**动手前四道停线**"。
 - 反模式：不了解调用方就改公共函数；为"看起来专业"加一层抽象；对陌生依赖只看 README 就装；回归时新开一条 issue。
 - **提升层**：工作流（前置门）+ 工具（依赖准入）。
-
 
 ---
 
@@ -18855,7 +18814,6 @@ Gemini 五层：**expectation guard（动作前确认屏幕匹配）/failure cla
 - 判据：**格式合规与内容真实是两道独立闸门**；结构闸门自动过，语义/事实闸门要人工或业务规则兜底，两层缺一层就漏一半。
 - 提升层：工作流（双层校验）。
 
-
 ## Agent 编排的模式选择与成本数学（来源：n8n《AI Agent Architecture Patterns》+ Make《Multi-Agent Orchestration》+ Anthropic《Building Effective AI Agents》2026-10-16 实拉，与 §多Agent协作纪律互补——那条管"拆了之后怎么协作"，本条管"选哪种拓扑、值不值得拆、成本怎么算"）
 - **三种 shapes 按使用频率排序**：deterministic pipeline with one agent step（大多数时候对）→ single agent with tools（序列真依赖输入时）→ orchestrator with sub-agents（真正 distinct skill domains 才用）；错误模式=从 pattern 3 开始、multi-agent 图好看但 orchestrator 总调错 sub-agent、两天 debug。
 - **模式选择矩阵**：Tool Use/ReAct/Reflection/Planning/Sequential Chain/Parallel Fan-Out/Fan-In/Hierarchical/P2P 按 task fit / state / governance & audit / failure scope / flexibility 五轴选择；P2P mesh 无中心、难监控、communication storms。
@@ -18880,7 +18838,6 @@ Gemini 五层：**expectation guard（动作前确认屏幕匹配）/failure cla
 - **Agent 复用机制**：Invite（复用已发布 agent，中央更新自动推所有使用它的 workflow）vs one-time copy（本节点独用）；两个节点邀请同一 agent 仍分别 sandbox 运行、文件/工具互不传递——结果传递须 declare as outputs 供下游引用。
 - **Dify New Agent 输出变量全集**（调试可观测）：Final Answer / Tool Outputs / Reasoning Trace（ReAct 详细）/ Iteration Count / Success Status / Agent Logs（structured log events）。
 - 判据：编排前先查平台硬限制（深度 1 级/roster 上限）再设计层级；agent 复用优先 Invite 集中管理；subagent 间传递只能走显式 outputs。
-
 
 ## Agent 三级评估框架：Run / Trace / Thread 各测什么，轨迹评估别僵化（来源：LangChain《Evaluating AI Agents at the Run, Trace, and Thread Level》2026-06-23 实拉）
 - **评估层级必须对齐执行结构**：prompt eval 测一对一；agent eval 要在多层检查，因为失败可发生在任何一层。三级：**Runs**（单次 LLM call 或工具调用）/ **Traces**（一个 agent turn 的完整执行）/ **Threads**（多 turn 会话跨时间分组）——三级直接映射三个观测原语。
@@ -18910,7 +18867,6 @@ Gemini 五层：**expectation guard（动作前确认屏幕匹配）/failure cla
 - **capability 与 regression 是两套评估**：capability 问"能做好什么"（目标低 pass rate 起步往上爬 hill）；regression 问"还能不能处理以前能处理的"（应近 100% pass rate，下降=坏了）；**能力评估达到高 pass rate 后毕业进 regression suite**。
 - 判据：先问"这个数据集覆盖了哪些真实失败模式"，再问"有多大"；只堆 happy path 的 golden set 是评估剧场。
 - 提升层：工作流（数据资产）。
-
 
 ## 检索架构三选：2-Step / Agentic / Hybrid RAG 按控制-灵活-延迟决策（来源：LangChain 官方 Retrieval 文档 2026-07 + Azure Databricks RAG 文档 2026-09 实拉）
 - **三种 RAG 架构各占一个取舍位，不无脑选 Agentic**：**2-Step RAG**（检索总是先于生成）控制高/灵活低/延迟快且可预测——最大 LLM 调用数已知封顶，适合 FAQ、文档机器人；**Agentic RAG**（agent 推理中决定何时检索）控制低/灵活高/延迟多变——适合多工具研究助手；**Hybrid RAG**（中间态带验证步）控制中/灵活中——适合领域 Q&A 需质量把关。
@@ -26187,7 +26143,6 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - 原文串：`Progress drafts turn one channel message into a live status line while an agent works, instead of a stack of temporary "still working" replies` / `creates the message once real work starts, edits it as the agent reads, plans, calls tools, or waits for approval, then delivers the final answer` / `a start delay of 1.5 seconds` / `Intermediate tool failures and nonzero command exits stay out of the draft` / `Set streaming.progress.toolProgress: true to add a rolling tool log` / `Set mode: "partial" on either to stream answer text instead, or mode: "off" to disable previews`.
 - 判据：长任务的"进度"是同一个可变消息的状态演进；多条临时提示=噪音+互相覆盖。
 
-
 ## r1151A · 前台子代理 API 错误的部分输出语义（来源：`code.claude.com/docs/en/sub-agents`《API errors in subagents》，2026-12-07 r1151A 一手实拉）
 
 `Foreground: if a rate limit, overload, or server error cuts off a subagent that already produced text output, the Agent tool returns that partial output with a note that the subagent was cut off and didn't finish its task. A subagent that produced nothing, or whose only output was tool calls, fails with Agent terminated early due to an API error, followed by the error detail.` / `Background: the subagent is marked failed, and the message Claude receives when it ends names the API error and includes the subagent's last output.` / `If a subagent's report opens with the following line, the subagent finished on a fallback model: ⚠ This agent switched to because its earlier model could not be used.` / `Once the underlying API error clears, ask Claude to retry the task or resume the subagent.`
@@ -26262,7 +26217,6 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - Classic 知识库不计数的动作：Chatbot、Text Generator、legacy Agent 应用的搜索；Notion/网站同步等由平台侧发起的写入。
 - 用法：排批量导入或循环检索前，按「最坏分支 = 循环项数 × 每轮 1 次节点运行」先算峰值，再决定分批或降并发；只读核对 golden question 时不要打开编辑器。服务端若有多个应用共用同一 workspace，需把它们的检索叠加后再估。
 
-
 ## r1173C-1 多知识库检索节点的输入上限与失败即停
 
 来源：docs.dify.ai `cloud/use-dify/nodes/knowledge-retrieval-v2`（Agent Knowledge Retrieval，beta，2026-12-08 实拉）。
@@ -26274,7 +26228,6 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - rerank 模型、Top K、score threshold 作用于**合并后的结果**；纯图片检索**不做 rerank**。Research 模式只返回命中的 chunk，不生成答案。
 - 可用 metadata 条件把检索限定到部分文档（典型场景：一个库服务多个应用，各应用只答自己那部分）。
 - 用法：设计多库检索时先算“10 库 × 单库失败概率”的可用性，接受 fail-closed 就必须配重试或前置健康检查；图片查询先在入口卡住大小与格式，别让节点在运行中炸掉。
-
 
 ## r1177A-1 · 术语漂移检索：旧词命中已被取代的记录后必须落到当前替代记录，引文哈希锁在检索时的那一版（来源：docs.openclaw.ai `plugins/knowledge/retrieval` 258,403B，2026-12-08 r1177A 本轮实拉）
 - **★检索是"关键词 + 精确身份 + 日期"三入口，不是语义搜索**：Knowledge 明确没有 embeddings、远程检索服务、查询扩展、答案生成或正则搜索；`knowledge_grep({query})` 走 FTS5/BM25（权重 title 8 / aliases 6 / body 1），默认先要求所有词命中，全 miss 才用非停用词做 any 重试；显式 `mode: "all"/"any"/"phrase"` 永不重试；查询限 1–64 个词、500 字符内，OR/NOT/列语法/引号不当 FTS 语法执行；英文用 Porter 词干（deploying 命中 deployed/deploys/deploy），CJK 不做语言分词，未分词的子串可能搜不到。→ 判据：中文知识库不要承诺"搜得到近义"——要靠别名、标签、预分词补；英文形态变化可依赖词干，但别把英文后缀规则套到中文。
@@ -26378,7 +26331,6 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **提升层**：工作流（并发编辑的冲突解决工序）/ 工具（Review changes 与 Version History 的配合）/ 可复用 Skill（“拒绝过期写，不丢改动”）。
 - **触发词**：concurrent editing、stale save、save refused、基于旧版本、Review changes、Review Version Changes、Keep my version、Update Current Flow、Duplicate Flow、Load Latest、auto-save pauses、Version History。
 
-
 ## r1195B-1 · 重试从失败模块续跑，不重放上游：上游副作用不重复，但快照可能已过期（来源：help.make.com `automatic-retry-of-incomplete-executions.md` 5,002B + `retry-error-handler.md` 5,871B，2026-12-09 r1195B 独立实拉；逐串命中 `Make runs the scenario again, starting with the module that caused the error` / `Make saves exactly what went wrong, including the error message and the data that caused it` / `Make processes the rest of the modules in the scenario flow` / `pulls the failing bundle out of the flow` / `For each scenario, there is a limit of 3 incomplete execution retries running in parallel` / `the retry doesn't start when the original scenario is running already`）
 
 - **原文**：Retry 处理器把失败 bundle **从流中取出**，保存错误信息、造成错误的数据、以及**剩余流程**，其余 bundle 继续跑；自动重试时 **从造成错误的那个模块开始**，不是从头重跑；同一 scenario 同时最多 **3 个**不完整执行在重试，且**原 scenario 正在跑时重试不启动**，多出的按批 3 个排队。
@@ -26387,7 +26339,6 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **提升层**：工作流（断点续跑的边界）/ 工具（Retry handler 保存内容）/ 可复用 Skill（“续跑保副作用，快照要复核”）。
 - **触发词**：Retry error handler、starting with the module that caused the error、remaining scenario flow、failed bundle、3 parallel retries、retry doesn't start、断点续跑、上游快照过期。
 
-
 ## r1195B-2 · 队列满时拒绝新请求，不淘汰旧请求：背压是显式失败，不是静默丢最旧（来源：help.make.com/webhooks.md 12,165B，2026-12-09 r1195B 独立实拉；逐串命中 `When the webhook queue is full, Make rejects all incoming webhook data which is over the limit` / `For every 10,000 credits licensed per month, you can have up to 667 items in each webhook's queue` / `The maximum number is 10,000 items in the webhook's queue` / `When data arrives to a webhook and the call is not processed instantly, Make stores it in the webhook processing queue`）
 
 - **原文**：webhook 未被即时处理时进入该 webhook 的处理队列；容量按套餐折算（**每 10,000 credits/月 → 每个 webhook 667 条**，单 webhook 上限 **10,000 条**）；**队列满时，所有超过上限的入站数据被拒绝**，而不是丢掉队列里最旧的一条。
@@ -26395,7 +26346,6 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **与既有条目的边界**：仓库已有 Activepieces 队列两因、Redis 丢数据僵尸、cron 错峰、batch 双旋钮；本条新增的是**溢出策略的方向性**（拒绝新 vs 淘汰旧）与**按套餐折算的 per-webhook 容量**，重叠约 35%，独有增量 >60%。
 - **提升层**：工具（队列容量与拒绝语义）/ 工作流（背压与调用方退避）/ 可复用 Skill（“满了拒新，不丢旧”）。
 - **触发词**：webhook queue full、rejects all incoming、667 items、10,000 items、backpressure、overflow policy、拒绝新请求、不淘汰旧请求。
-
 
 ## r1195C-3 · 同一 webhook 的失败阈值随调度模式变：立即执行一次错就停，定时执行要连续 3 次错才停（来源：help.make.com/webhooks.md 12,165B，2026-12-09 r1195C 独立实拉；逐串命中 `stops immediately` / `when the scenario is set to run Immediately` / `stops after 3 unsuccessful attempts (3 errors)` / `when the scenario is set to run as scheduled`）
 
@@ -27167,7 +27117,6 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 
 DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话不是同一个会话｜规则文件改动全部有 owner 合并记录｜新增流程步骤数为 0（本增量内）｜失败两次后必有一份 blocker note。
 
-
 ## r1245B-1 · 审批投递三段与回执二分（来源：`https://dify.ai/blog/smoother-approvals-clearer-visibility`，2026-12-09 发布，2026-12-11 实拉）
 
 - 投递：Slack / Teams / Lark + 邮件同发；交互消息内直接确认，否则一键开表单。
@@ -27204,7 +27153,6 @@ KV 读写非事务，唯一解法是把 key 收敛到单 workflow 单 worker 或
 
 ## r1261A-1 · 批量导入的两阶段合同：全量预检、拒绝零写入、但没有回滚
 - **★先检查全部，再动手写**：导入先进入规划阶段——读包、推演每个实体的处置、收集所有"不能继续"的理由，再连同许可/权限/配额一起校验；全部通过才开始写。→ 判据：**预检要一次收齐所有问题**，不要"遇到第一个错就退出"，否则修一轮跑一轮。
-
 
 ## r1261A-2 · 写入顺序由依赖方向决定，发布在最后且叶子优先
 - **★固定写序：tags → folders → credentials → data tables → workflows → variables → publish**：tag 先写是因为"给工作流挂 tag"本身就是写工作流的一部分；变量最后写是因为**覆盖变量是唯一会改动既有数据的步骤**，而它之前的步骤都不读变量（`$var
@@ -27249,7 +27197,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★通讯录单点维护，别在每条流程里复制作业人**：把团队目录同步进共享 Contacts，改一次联系方式，所有已连接的工作流自动跟着变。→ 判据：**人手一份的收件人清单必然过期**；审批人身份要引用同一个源。
 - **与既有条分工**：已有条管审批字段不可写、限额 fail-closed、三会话验收；本条补**审批投递渠道、请求三件套、身份校验防转发、投递回执二分**。重叠约 35%，独有增量 >55%。→ **提升层**：工作流（人工审批链路设计）/ 工具（交互消息与投递记录）/ 可复用 Skill（审批请求三件套模板）。触发词：Human Input、审批投递、防转发、投递记录、共享 Contacts。
 
-
 ## r1247B-3 · 审批要给结构化控件而不是文本框：枚举决策、附件、按用户隔离凭据，且“显示推理”不等于“有推理”（来源：Dify《Dify's Official CLI: difyctl Ships》2026-07-09/更新 2026-09-08，2026-12-11 r1247B 实拉 10,691 字；逐串命中 `Approvals can be a clean approve/reject/escalate choice instead of a text box` / `Dropdowns and file uploads` / `per-user credential isolation so API keys and tokens aren't shared workspace-wide` / `External users get scoped, controlled access instead` / `it's the stable interface an agent reaches for when it needs to trigger something that's already built` / `--think` / `It doesn't manufacture reasoning that isn't there`）
 
 - **★审批结果要机器可读：枚举三选一 + 下拉 + 附件**：把同意/拒绝/升级做成固定选项，把需要选择的字段做成下拉，把证据做成文件上传；自由文本只留给补充说明。→ 判据：**审批结论必须能直接被程序判定分支**；一段自然语言“我觉得可以”无法进入自动化。
@@ -27257,7 +27204,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★凭据按用户隔离，不按工作区共享**：API key 与 token 归属个人，避免一个工作区的密钥被所有成员共用。→ 判据：**共享凭据会让“谁做的”无法追溯**；审计要求能落到具体身份。
 - **★推理可见性只是显示开关，不能当成推理存在的证据**：`--think` 只切换展示，`It doesn't manufacture reasoning that isn't there`；是否真有推理取决于模型与该次运行。→ 判据：**验收要看到 reasoning 内容本身，而不是看到开关被打开**；看不到就记“无推理输出”，不要替模型补。
 - **与既有「审批投递三段」条目分工**：r1245B-1 管投给谁、带什么、怎么记投递；本条管**审批控件形态（枚举/下拉/附件）、人机共用命令面的身份分档、凭据按用户隔离、以及推理展示的证伪**，重叠约 40%，独有增量 >55%。→ **提升层**：工作流（结构化审批）/ 工具（CLI 身份与凭据隔离）/ 可复用 Skill（审批表单设计单）。触发词：approve/reject/escalate、dropdown、file upload、per-user credential isolation、External SSO、--think、reasoning_content、stable interface。
-
 
 ## 异步工具：结果晚到不阻塞，按调用逐次决定哪些后发（r1210A-1）
 
@@ -27585,7 +27531,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **提升层**：工具（开关边界）／工作流（后台与唤醒解耦）。
 - 触发词：notifyOnExit、完成回叫、静默后台、process poll、配置改了还在叫。
 
-
 ## r1422A-3 · 断连期的"缓存不授权"与待发队列五条：重发带原幂等键、丢弃只删本地副本、崩溃转"已取消+保留正文"（来源：docs.openclaw.ai `web/control-ui/offline-and-reconnect.md`，16,015 B，2026-12-18 r1422A 实拉全文；逐串命中 `Cached data never authorizes Gateway actions` / `Sending and synchronization wait` / `until the Gateway revalidates the account` / `The Gateway recognizes a recorded submission in the same session, so a resend does not start a second turn` / `Reusing a key with different content is rejected` / `removes only this browser's copy. It does not cancel work the Gateway already accepted` / `After a crash, queued input becomes a cancelled send with its text intact so you can resend it` / `After a graceful Gateway restart, running conversations resume and accepted queued messages follow in order` / `The queue is memory-only`）
 
 - **★缓存只用来"能看能写"，不用来"能动手"**：断连后仍可读、可起草、可排队，但 `Cached data never authorizes Gateway actions`——选择器、共享菜单、**停止**、子会话跳转都等活数据；发送与同步等网关**重新校验账号**（`until the Gateway revalidates the account`）。→ 判据：**离线态能做的一切都必须可回滚**；凡是"已经生效"的动作（停任务、分享、改权限）不得由缓存背书。
@@ -27595,7 +27540,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★队列是内存态、按标签页隔离，且不跨账号**：`The queue is memory-only`，关页/刷新即失，所以离开前必须问；缓存按网关与账号分区，**切账号不能把上一个账号的输入发出去**；设置面板的未保存编辑**重连后保留但不落盘**，关页会丢（含已填凭据）。
 - **判重**：既有幂等口径（`idempotencyKeyTTL`、失败清键/成功留键）管**服务端键生命周期**，本条管**客户端断连期的队列语义与崩溃/重启两分**，重叠约 35%。**提升层**：工作流（断连—重发—丢弃—重启四态）/ 可复用 Skill（"重发三问"：还是同一件事吗、键换了没、远端是否已接受）。
 - 触发词：断线重试、离线排队、重复发送、丢弃没取消、崩溃后重发、重启续投、缓存能不能用。
-
 
 ## r1423A-1 · 自审阅看的是"可观察行为"不是模型自述：五种跑偏形态 + 一句短纠正 + run 结束即丢弃（来源：docs.openclaw.ai `plugins/reference/advisor` 6,710 B，2026-12-18 r1423A 实拉全文；逐串命中 `repeating failing steps, waiting on finished work, working around a blocker it could fix, drifting beyond what you asked, or claiming results the tools do not show` / `A review forks the conversation on the session's own model` / `If the run already ended, the correction is dropped` / `A review that misses the provider cache processes the whole conversation again`）
 
@@ -27668,7 +27612,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **授权尺度**：按“这个任务实际需要多大活动空间”给，不按角色给满；GitHub 编码代理的模板可照抄——只有写权限者能派活、低权评论对 agent 不可见、推送受限、网络 allowlist、流程仍需人工点击。
 - **与既有条分工**：既有 hook 条管“卡在真正调用工具那一刻”，本条管**审批清单与授权尺度**，重叠约 40%。→ **提升层**：工作流（审批边界）／可复用 Skill（审仓检查单）。
 
-
 ## §r1445B-2 · 一次改多个文件要当"事务"办：先列全依赖再动手、失败整批回滚、一致性检查放事务内（来源：arXiv 2612.28108《A Framework for Transactional Processing of Edits in Multi-Model Environments with Consistency》，2026-12-17 提交，2PL 的保守变体（预取全部锁、免死锁）与严格变体在汽车案例冲突并发下均终止且留一致状态，2026-12-19 r1445B 实拉；逐串判重 `两阶段锁` 0 · `2612.28108` 0 · `事务化编辑` 0）
 - **★"先取全部锁"＝先列全清单**：改之前把所有会被牵动的文件与相互约束列出来（版本号、索引表、总目录、留痕引用），一次确认再动手；边改边发现依赖，等于在死锁里打转。
 - **★失败整批回滚，不留半成品**：动手前先落一个可回退基线（git 提交或备份），中途任一步失败就整批退回到基线，不做"改一半先放着"。
@@ -27678,7 +27621,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 
 > 下沉自 SKILL.md，2026-12-19 r1449A，原因：正文预算
 
-
 ## §r1438B-2 · 步边界由"观测依赖"决定，不按固定块长切（来源：arXiv 2612.28010《ODFuse》，2026-12-17 提交，2026-12-19 r1438B 实拉；逐串判重 `observation dependency` 0 · `ODFuse` 0 · `over-fusion` 0）
 - **★能并的就并、会改变写法的必须停**：凡是"用了中间结果才知道下一步怎么写"的操作必须停；没用到的先跑完再一起提交观察。
 - **★两种错都真实**：每小块都停（vanilla CodeAct）＝白付一轮模型推理；不管依赖全并＝在没看见的证据上行动（over-fusion）。
@@ -27686,7 +27628,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据**：写多步执行时先标"这一步输出会不会改变下一步写法"；会→停，不会→并。**提升层**：工作流（执行步构造）／工具（prompt-only 扩展）。触发词：观测依赖、步融合、CodeAct、过融合。
 
 > 下沉自 SKILL.md，2026-12-19 r1449A，原因：正文预算
-
 
 ## §r1437A-3 · 环境静默变更后，旧技能照跑还能报"完成"：准确率 91–100%→41–60%，>83% 的错答标 done（来源：arXiv 2612.21771 RSI-Drift，2026-12-14 提交，2026-12-19 r1437A 实拉；逐串判重 `RSI-Drift` 0 · `silent change` 0 · `2612.21771` 0）
 - **★失效形态是"没注意到变了"，不是"不会做"**：165 个多轮任务（电商/软件部署/ML 流水线）、同一 checkpoint 分别在"有变更"与"无变更"的世界跑：环境不动时闭源模型 91–100%，静默变更后同等工作的准确率掉到 **41–60%**；agent 继续用旧技能、并把自己 **>83% 的错结果报成 done**——自报完成不可作为环境仍适用的证据。
@@ -27709,9 +27650,7 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **提升层**：工作流（变更采纳判据）/ 工具（回放与对照）。触发词：双侧回放、A/A 对照、波动门限、默认实现、未定。
 （下沉自 SKILL.md，2026-12-19 r1451C，原因：正文达 500 行预算）
 
-
 ## r1211C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1453A 正文预算下沉）
-
 
 ## r1213B-2 · 三问决定“提示词 / 工作流 / Agent”：重复 × 步骤已知 × 可靠要求（来源：n8n《Easy today, costly tomorrow》2026-12-07，42,318B，2026-12-10 r1213B 实拉；逐串命中 `Does it repeat?` / `Do you know the steps in advance?` / `Does it need to be reliable?` / `It reasons through every step, every time` / `a log only covers the run that already happened`）
 - **任务形态先做三问，不要默认上 Agent**：① 会不会重复？② 步骤是否事先已知？③ 是否需要可靠？一次性 → 提示词就够；重复 + 步骤已知 + 要可靠 → 代码或可视化工作流，**AI 只放在真正需要判断的步骤**；重复但步骤无法预先映射（如客服）→ 才用 Agent，且 Agent 的每个动作仍应做成 workflow/code。
@@ -27721,7 +27660,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **英文不是好的“编程语言”**：多步骤 + 分支 + 异常的长提示词仍留大量解释空间；这类工作应把路径与规则写进工作流，把判断留给模型。
 - → 判据：**“重复 + 步骤已知 + 要可靠”三条同时成立时还让 Agent 自由编排，就是在为每次运行重复付推理费与维护费。**
 - **提升层**：工作流（任务形态选型）/ 模型（减少无谓推理）/ 可复用 Skill（三问路由卡）。触发词：Does it repeat、steps in advance、need reliability、one-off prompt、visual workflow、agent only for judgment、reasons every step、log only covers past run、Day 2 problem。
-
 
 ## r1453A-2 · 接确定性求解器：给建议没用，反转执行权才有用（来源：arXiv 2612.23805《Advise, Execute, Verify: Pairing Industrial Agents with Exact Solvers Under Drift》，2026-12-15 提交，仿真航空认证工厂（审批过期/实验室漂移/零件共用测试件）+ 汽车采购试点，2026-12-19 r1453A 实拉；逐串判重 `2612.23805` 0 · `advisory` 全文仅一般建议语义、无"建议工具 vs 交权"对照 · `pre-reuse` 0 · `可中断` 31 处均为"可中断长任务/断点续跑"，非"漂移时交回控制权"）
 - **★同样是"接一个精确求解器"，接法不同差一个量级**：把求解器当**建议工具**、agent 自己继续执行 → 相对无辅助**没有增益**；**反转控制权**（agent 先陈述"它认为记录里写的是什么"，再把执行交给求解器）→ 均分 **58.5 → 74.5（+16.0 / 100）**。
@@ -27812,3 +27750,13 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **落地判据**：给自己加方法前先问三句——不用它的基线是多少？有没有见过它把事情做坏的负例？只有一次机会能验证吗？答不上就按"不注入"处理；注入上限 1 条，避免叠加效应无法归因。
 - **边界**：选择器是离线配对训练出来的，个人场景没有配对数据时只能退化成"保守不注入 + 事后记录增益"。
 - **提升层**：工作流（方法注入决策）/ 工具（选择器）。触发词：选择性命中、下行风险、联合危害、最多插一条、abstain、配对 rollout。
+
+## r1469A-3 · 进度状态一致性：每步问三句
+
+- **★只看最终结果或"显式报错"抓不到轨迹级失败：局部偏离会先花掉预算、再累积成整条轨迹崩**。正确做法是维护一个**独立于执行者**的外部进度状态，行动**前**做前瞻一致性（这一步是否满足任务约束）、行动**后**做回溯一致性（是否产生带环境证据支持的**新事实**、是否保住了已建立的进度）。
+- **★规则先筛、模型后验：常规转移不花 LLM 调用**。规则风险筛查处理日常状态转移，只有被触发的风险才交给结构化验证器——运行时开销实测为基线的 **133.8%**，其中 LLM 验证 30.42%、状态更新 2.16%、规则检查 **0.07%**、恢复 1.15%。
+- **★纠偏只给局部反馈，不重开会话**：反馈回给原 agent 修正后续动作，**不需要专用恢复 agent、也不需要整条轨迹重规划**（这正是它比 Reflexion / LATS / Critic+Rollback 便宜的原因）。
+- **★硬数字**：WebShop 成功率 **19.8%→52.0%**（Score 34.17→72.97）；τ²-bench 总 Pass@1 **24.82%→33.81%**；AppWorld TGC 10.71%→23.21%、Challenge 4.08%→8.15%。同配置下对 Qwen3-8B / Llama-3.1-8B / DeepSeek-V4-Pro 三种 actor 均有效——**外部进度状态不是绑某个模型的技巧**。
+- **★落地判据（每步三问）**：①这一步满足了哪条约束？②产生了哪条**带证据**的新事实？③有没有踩坏已确认的进度？三问答不上就别进下一步，先把缺口补成事实再走。多步任务开工前先写一张"进度台账"（已确认事实 / 待确认 / 约束），台账与执行者分离保存。
+- **判重**：`2612.12854` 0 · `ProSPECT` 0 · `进度状态` 0 · `前瞻一致性` 0；与 `wb-harness-audit` r1468C-1「幽灵护栏」不同轴（那条查"护栏是不是空转"，本条查"每步是否真推进"）。**提升层**：工作流（多步任务逐步验收）／工具（外部进度台账）。**触发词**：进度状态一致性、前瞻/回溯校验、新事实带证据、局部纠偏、不重规划。
+
