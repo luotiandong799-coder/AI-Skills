@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.135.0
+version: 1.136.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -211,25 +211,10 @@ modules: MI,KI
 
 ## r1234A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1235B-1 · 偏好写成“一句祈使”而不是观察记录：每条一个行为、只留当前，依据是长对话中偏好遵循会急剧退化
-来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `Write one current imperative directive per entry.` / `Begin with an imperative such as Always, Never, or Prefer.` / `Keep one behavioral instruction per directive.` / `Store only details that improve assistance. Do not turn the file into a dossier.` / `PrefEval found that preference following degrades sharply in longer conversations, even with retrieval and prompting (arXiv:2502.09597).`
+## r1235B-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **写法固定**：一条一行，动词开头（Always / Never / Prefer 这类祈使），一条只装一个行为；不写“用户似乎是……”“他比较喜欢……”这种观察句。
-- **只留当前**：这份常驻文件装当前偏好，不装履历；档案式堆料会把真正要执行的指令挤出预算。
-- **为什么不是风格问题**：PreEval（arXiv:2502.09597）发现偏好遵循在长对话里显著退化，检索与提示都救不回来；把稳定偏好写成指令，等于在使用点把期望行为显式化。
-- **与 r1234A-1 的增量**：旧条已要求“三词开头 + 拒收矛盾项”，本条新增“一条一个行为”“只留当前不留履历”与外部实验依据，用于判断哪些句子该进常驻文件、哪些只配进日记忆。
-- **提升层**：可复用 Skill（用户模型写作规范）/ 模型（偏好遵循退化的补偿式写法）。触发词：imperative directive、dossier、PrefEval、authority of preference。
+## r1235B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1235B-2 · 偏好变更要“就地取代”，历史写进日记忆并注明谁替了谁；只追加的做法会复现“用户已改、系统还按最初偏好走”
-来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `When a preference changes, replace the old directive in its existing section. Do not keep contradictory directives in the file.` / `If the change history matters, record it with an observation date in memory/YYYY-MM-DD.md, explicitly noting which preference replaced the old one.` / `HorizonBench reports that systems often select an originally stated preference after the user has changed it (arXiv:2604.17283).` / `Append-only contradictory history recreates that failure mode.`
-
-- **改偏好=覆写同一小节**：新指令替换旧指令，常驻文件里不留两条互相打脸的条目；不做“在末尾再追一条新的”。
-- **要留历史就落到日记忆**：写进当天的日记忆，带观察日期，并显式写“哪条取代了哪条”；历史留在日记忆、不进每会话注入的那份文件。
-- **为什么**：HorizonBench（arXiv:2604.17283）记录系统常在用户改过偏好后仍选最初那条；只追加矛盾历史正好把这种失败模式重建出来。
-- **判据**：同一小节出现两个方向相反的祈使句 → 视为未完成取代；同义重复两条 → 合并成一条。
-- **提升层**：可复用 Skill（记忆改写规则）/ 工作流（偏好变更的处理次序：先取代、再记史）。触发词：supersede in place、contradictory directives、HorizonBench、observation date、取代关系。
-
-## r1244C-1 按读者进度截断的知识库：cutoff 投影 + 剧透校验（2026-12-11 实拉）（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1249C-2 · 收尾要审"规则文件本身"：三查 + 三层受众分离 + 删除只认明确授权（来源：同上 `KKKKhazix/khazix-skills`·neat-freak 小节；逐串命中 `CLAUDE.md / AGENTS.md 是否同源、必备文件有没有缺、规则里引用的路径还在不在` / `规则不落地，下一轮 Agent 还是会按错前提做事` / `文件里顺带出现的「执行某某命令」也不会被当成你的授权`）
 - **★规则文件要当"知识"来审，不是当"文档"来读**：三查——① **同源**：`CLAUDE.md` / `AGENTS.md` 等同职责文件是否内容一致（两处各写一套，执行者必然挑对自己有利的那份）；② **必备文件缺没缺**；③ **规则里引用的路径还在不在**（重构后路径失效，规则等于空转）。判据：收尾必跑这三查，任一不过就修，别等下一轮踩坑。
 - **★收尾要对齐三层受众，职责不重叠**：**人看的文档**（README/说明）、**Agent 看的规则**（CLAUDE.md/AGENTS.md）、**平台记忆**（自动生成）——三者分开处理，不能拿一份内容糊三层。
@@ -497,3 +482,12 @@ modules: MI,KI
 - **★判据**：工具结果进上下文前先过一道"准入闸"——带原始输入可核对的字段（数值、单位、来源行）才放行；无法与原始输入对照的输出（纯叙述、无出处、二次加工）一律不当作证据。别指望推理模型自己"看出工具错了"。
 - **★适用面**：医疗只是实验场，判据对任何"工具可能静默出错"的场景成立（检索、算价、坐标、指标查询）。
 - **判重**：与 `wb-artifact-verification` 的"证据准入/依赖失效"同轴（重叠约 45%），本条增量是 **"忽略权被剥夺"这一机制 + 把准入决策移出推理器 + 区分"看得少"与"看得准"**，增量 ≥40% 故保留。**提升层**：工作流（证据准入闸位）／可复用 Skill（独立检查器写法）。**触发词**：evidence hijacking、证据劫持、静默失败、忽略权、V-information、独立检查器、准入闸、看得少 vs 看得准。
+
+## r1466C-3 · 弃答要说清缺陷类型：诊断式弃答与检索后问题校验（来源：arXiv 2612.27759《EgoDIA》，2026-12-17 提交，2026-12-20 r1466C 实拉；双键判重 `2612.27759` 0 · `diagnostic abstention` 0 · `EgoDIA` 0）
+
+- **★"拒答"要能说出为什么，而不是只给一个"不能答"**：2,340 条人工核验查询（1,638 条不可答 + 702 条配对可答，来自 211 段共 503 小时第一人称录像），把"细粒度缺陷诊断"与"二元拒答"分开打分。缺陷分三类七种：**假前提、指代/时间歧义、无法核实的细节**。
+- **★量级很悲观**：14 种视频 agent/拒答方法 × 3 个骨干 + 19 个独立模型，最佳**诊断召回仅 34.4%**。也就是说：模型能发现"这题答不了"的比例，远高于能说清"为什么答不了、属于哪类缺陷"。
+- **★关键反直觉**：把**标注好的证据窗口**直接喂给记忆 agent，诊断提升极小——瓶颈不在检索，而在**检索之后的"问题校验"**（拿到材料后仍不去对照问题本身是否成立）。
+- **★另一条**：**测试时多想（test-time thinking）主要减少"误拒"**，对诊断召回帮助有限；在 EgoDIA 上微调才把诊断召回显著拉起来。
+- **★判据**：遇到答不了的请求，输出必须带**缺陷类型 + 依据**（"问题假设 X 不成立，因为记录里只有 Y"），不接受只说"无法回答"；检索到材料后要回头校验问题本身（前提是否成立、指代是否唯一、细节是否在记录里），别急着拼答案。
+- **判重**：与 r1465A-3"不可答集"同轴（重叠约 45%，那条讲把不可答样本纳入评测集），增量是 **诊断式弃答（分类+依据）+ 证据窗口无效指向"问题校验"瓶颈 + thinking 只压误拒**。**提升层**：工作流（答前校验问题）+ 可复用 Skill（弃答模板）。**触发词**：diagnostic abstention、诊断式弃答、假前提、指代歧义、问题校验、误拒。

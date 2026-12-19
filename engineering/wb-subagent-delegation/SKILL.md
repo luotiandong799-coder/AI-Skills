@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.80.0
+version: 2.81.0
 agent_created: true
 module: OI
 modules: OI
@@ -90,14 +90,7 @@ modules: OI
 ## r1214C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1462C-1 正文预算下沉）
 ## r1221A-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1221B-2 · 扇出前先声明形状与选择规则，worker 结果缺 SHA/方法就丢弃重派（来源：GitHub `backnotprop/pstack`·`skills/swarm/SKILL.md`（SHA `cf6d20c87258bc7753076d86f26a22c5734aae93`），2026-12-10 r1221B 本轮实拉；逐串命中 `State the done predicate and the artifact or report` / `Partition into slices, race N workers on identical briefs, or mix both` / `declare first pass, rank all, or best-of before spawning` / `each brief names the exact SHAs` / `A measurement brief also names the method` / `PASS, ISSUES, or BLOCKED with evidence` / `A gap does not count as a pass`）
-
-- **★开跑前先写完成谓词与要交的单一报告/工件**：扇出不是“多派几个”，而是先定“什么算完成、最后必须返回什么”。→ 判据：**完成谓词不写，worker 各自定义成功，汇总时无法判定**。
-- **★先选形状，再选规则，且规则必须在 spawn 前声明**：形状只有三种——按切片分区、同一 brief 多 worker 竞速、两者混合；竞速/混合必须先说清 `first pass`（第一个通过即收）、`rank all`（全排序取优）、`best-of`（取最好）。→ 判据：**跑完再选“取哪个结果”，就是事后挑赢家**；规则前置，结果才可比较。
-- **★每个 worker 有自己的可写输出；验证/测量 brief 必须带精确 SHA 与方法**：写文件就各给独立路径/工作树；验提交必须点名确切 SHA；测性能必须点名样本数、一个样本是什么、运行顺序；worker 在结果里同时记录 SHA 与方法。→ 判据：**没有 SHA 的“我验过了”无法复跑，没有方法的“快了”无法比较**。
-- **★报告只收 PASS / ISSUES / BLOCKED + 证据，能证明缺陷就列全**：不允许“看起来可以”；一个 worker 能证明多个缺陷时，必须把所有能证的都列出，不能只报第一个。→ 判据：**只报第一个会把后面的真问题留在盲区**。
-- **★汇总时先丢不合格结果，再重派一次；第二次仍缺就是 gap，gap 不算 pass**：结果没记录 brief 要求的 SHA 与方法，直接丢弃并重派同一 worker 一次；仍缺则记为缺口。覆盖型必须每个切片都有结果；竞速型严格按事先规则选；不粘贴 worker 原始长文，只出一张结果表 + 每条问题一行 + 缺口/掉线 + 使用的竞速规则。→ 判据：**把缺口当通过，是扇出最常见的假绿**；掉一个 worker 可以 N-1 继续，但必须显式记录。
-- **与既有 OpenClaw swarm 条目的分工**：已有条目管“程序即编排、collector、并发/总量上限、per-agent 开关”；本条补**完成谓词、三种形状与竞速规则前置、每 worker 输出隔离、SHA/方法证据契约、缺证据重派一次与 gap≠pass**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（扇出协议）/ 可复用 Skill（swarm brief 与汇总表）。触发词：swarm、done predicate、partition/race/mixed、first pass、rank all、best-of、exact SHAs、measurement method、PASS ISSUES BLOCKED、gap is not a pass。
+## r1221B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1221C-1 · 多智能体上生产是三阶段而非一步到位：先验证架构、再建验证集、最后做可观测与可复用仓（来源：DeepLearning.AI《Engineering Multi-Agent Systems: A Path from Prototype to Production》`https://www.deeplearning.ai/blog/engineering-multi-agent-systems-a-path-from-prototype-to-production`，2026-12-10 r1221C 本轮实拉；逐串命中 `Phase 1 — Concept to Prototype` / `Phase 2 — Prototype to Reliability` / `Phase 3 — Reliability to Production` / `opt-in agency` / `adding AI decision-making only where it provides clear value` / `Create a validation set to measure improvements objectively`）
 
@@ -496,3 +489,11 @@ modules: OI
 - **★量级**：SWE-Milestone 解决率 **+11.8%**、成本 **−32.4%**；ProgramBench 测试通过率 **+17.3%**；与"递归子代理"方案**同分但成本 −73.7%**。
 - **★判据**：① 拆任务时先写 work scope 一行（谁负责什么、和谁不重叠）；② 判断"内联 vs 委派"的标准是**上下文能否容纳 + 是否真并行**，不是任务大小；③ 已完成子任务在上下文里只留**结论块**，交互过程留在树里按需取。
 - **判重**：与既有"子代理上下文隔离/委派成本"条目重叠约 50%，增量是 **work scope 边界声明 + 按完成态编译上下文（未完成留交互、已完成留结果）+ 内联优先**，增量 ≥40% 故保留。**提升层**：工作流（拆解与委派判定）／可复用 Skill（SpineTree 编译规则）。**触发词**：work scope、SpineTree、内联优先、子任务边界、按完成态编译、委派成本。
+
+## r1466C-1 · 满分掩盖交接失败：私有规则必须显式交底，语气无效（来源：arXiv 2612.01514《Mighty Models, Terrible Teammates》，2026-12-01 提交，2026-12-20 r1466C 实拉；双键判重 `2612.01514` 0 · `under-informing` 0 · `Teammates` 仅 1 处留痕）
+
+- **★"任务 1.00 分"完全掩盖交接失败**：7 个前沿模型两两配对做 4 类协作工程任务（702 次实跑、4,042 条两两队友偏好、2,560 次中途接手），上游**少交代私有约束（under-informing）**时，任务分仍是满分、事后自评与留存检查都近 100%，但**匿名同伴偏好骤降**，中途接手成功率从 **100.0% 掉到 45.6%（p=0.0005）**。
+- **★少交代的是"私有规则"，不是语气**：受控转录替换实验里，补回被省略的任务关键规则带来 **+24.6 个百分点（p=0.0023）**；而"冷淡 vs 热情"的语气差异 **0/96 次顺序一致翻转（p=1.000）**、等长公开摘要也无效。**信息量才是变量，态度不是。**
+- **★少交代与啰嗦都会传染**：一个说话人开始省略关键前提，后续队友也省；反之冗长也会传染。存在一条干净的 Pareto 前沿——"简洁 + 主动交底"的队友能让便宜模型达到前沿模型的接手可靠性，同时压低算力开销。
+- **★判据**：交接前先列"对方不知道但会影响判断的私有约束"（权限、范围、被否掉的方案、隐含前提），这些必须显式写出；**别用更礼貌/更长的总结替代交底**。验收协作不能只看任务分，要看"接手者能否在不追问的情况下继续"。
+- **判重**：与既有"子代理上下文隔离/交接四要素"重叠约 40%，增量是 **满分掩盖交接失败 + 私有规则是唯一有效变量（语气 0 效果）+ 传染性**。**提升层**：工作流（交接清单）／可复用 Skill（私有约束栏）。**触发词**：under-informing、少交代、私有规则、中途接手、满分假象、语气无效。

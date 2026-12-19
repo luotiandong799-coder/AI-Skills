@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.71.0
+version: 1.72.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -361,22 +361,15 @@ version: 1.71.0
 ## r943A · 执行前核验四条：绑定要在启动前再查 · 白名单的单位是参数结构 · 校验器不得成预言机 · containment 看最严那层（来源：OpenClaw 官方《Exec approvals — advanced》`docs.openclaw.ai/tools/exec-approvals-advanced.md` 28,230 B / `3745c66e1320` +《apply_patch tool》`docs.openclaw.ai/tools/apply-patch.md` 4,785 B / `d57de7c8f067`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
 ## r948A · 事实核验五条：证据是原件的不可变描述符 · 引用回原文而非复制 · 上传与引用分两步 · 证据迁移先预览 · 读取预算下身份不裁（来源：OpenClaw 官方《Knowledge evidence files》`docs.openclaw.ai/plugins/knowledge/evidence.md` 5,956 B / `fea409f27429` +《Knowledge tools》`docs.openclaw.ai/plugins/knowledge/tools.md` 25,115 B / `51fc15eb0035`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
 ## r954A · 审查证据五条：审查器必须在同一沙箱且自身只读 · 审查者不拿宿主上下文 · findings 即完成且不许换引擎 · 补丁要写成可判定前置条件 · 本地检查≠线上健康（来源：OpenClaw 官方《Auto Review》`docs.openclaw.ai/tools/autoreview.md` 5,954 B / `65b745f8159f`、《apply_patch tool》4,785 B / `d57de7c8f067`、《Inspect and diagnose plugins》11,107 B / `3fb180e7262b`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
-## r1051B · 证据按"人真的投入了什么"加权，而不是按是否被编辑收录（来源：github.com/mvanhorn/last30days-skill README 36,604B / `c169817a7a9a`，2026-12-03 r1051B 本轮实拉真文；逐串命中 `A Reddit thread with 1,500 upvotes is a stronger signal than a blog post nobody read` / `A TikTok with 3.6M views tells you more about what's culturally relevant than a press release` / `Polymarket odds backed by $66K in volume are harder to argue with than a pundit's guess` / `The synthesis ranks by what real people actually engaged with. Social relevancy, not SEO relevancy.`）（全文见 references/knowledge-base.md）
-## r1051B · "秘密信号"只在反常或未发布时才成立：专利与招聘页是弱证据，不是预言（来源：同上 last30days README；逐串命中 `A filing becomes a Patent Secret Signal only when it is out of character for the company or describes something it has not shipped or announced` / `roles that hint at something unannounced become Jobs Page Secret Signals`）（全文见 references/knowledge-base.md）
-## r1081A · 来源状态账：八个失败态都不等于"没有"，计数也不等于结果（来源：GitHub `mvanhorn/last30days-skill`·`skills/last30days/SKILL.md` v4.9.0（SHA `2b8f766f201ca240f87cf7601aee405863ad66a1`），2026-12-04 r1081A 一手实拉；逐串命中 `no-results` means clean completion with zero matches / `partial`, `rate-limited`, `auth-failed`, `unreachable`, `timeout`, `schema-drift`, `skipped-unconfigured`, and `error` do not establish that a source was quiet / Never say "nothing on X/Reddit/YouTube" for those states / The footer has counts, not outcomes）（全文见 references/knowledge-base.md）
-## r1081A · 一手证据优先：本人发言是一等证据，互动关系在零赞时也成立（来源：同上 SKILL.md；逐串命中 `First-Party Posts are First-Class Evidence` / weigh the subject's own `from:{handle}` posts as primary signal / `interaction:→@handle` denotes the subject's reply/mention and is a relationship signal even at near-zero engagement / Do not substitute third-party coverage for the subject's available voice / if identity is uncertain, say so）（全文见 references/knowledge-base.md）
-## r1101C · 引用核验先用零成本逐字闸门拦三类假引用；判断题默认驳回、外部知识不可采信、足额支持要四要素齐（来源：raw.githubusercontent.com/tonydzi/verbatim-citation-gate/master/README.md 19,596B `aa45a958431d`，2026-12-05 r1101C 一手 raw 实拉；逐串命中 `fabricated` / `a frankenquote — every word is real, but the sentence was stitched together` / `misattributed — a real quote lifted from a different document` / `A judge model ... waves all three through` / `the match is contiguous, not bag-of-words` / `Default-refute` / `Outside knowledge is inadmissible` / `Full-strength support` / `If the judge's output does not parse it fails closed` / `A found verdict only means the words exist in the document. It does not mean the claim is true.`）（全文见 references/knowledge-base.md）
+## r1051B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r899A · V&V 验证与确认（全文见 `references/r899A_V&V验证与确认.md`，摘要：两问分层/四法按需求性质选/需求派生不完美/独立性三维；内容零丢失）
+## r1051B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r901A · 多重共线性与 VIF（全文下沉 `references/r901A_VIF多重共线性.md`，摘要：阈值是经验法则随推断/预测目标变·VIF 只膨胀系数方差不毁预测·只测线性依赖需条件数补近奇异且结构性共线性先中心化；内容零丢失）
+## r1081A · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r903A · 边界值分析 BVA 与等价类划分 EP（全文下沉 `references/r903A_边界值分析与等价类划分.md`，摘要：EP 一区一代表值、BVA 只测有序分区边界 min/max、3-value 比 2-value 严；内容零丢失）
+## r1081A · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r905A · 倾向性评分匹配 PSM：观察数据只在「可观测混杂」内做匹配（VI · 2026-12-08 实拉，科普中国全文 + ScienceDirect(R&R1983 定理) + Duke 讲义，≥2 独立域一手，3 独点；全文见 `references/r905A_倾向性评分匹配PSM.md`）
-- **两定理 + 两前提**：e(X)=P(trt|X) 由 logistic 把多维 X 降一维；R&R1983「倾向得分是平衡得分」「CIA 成立则潜在结果给定 p(X) 后独立于干预」（ScienceDirect: Theorems 1-4）。前提=CIA（控制 X 后分配近似随机）+ common support/覆盖（每组每个 X 值概率为正、处理组每人能在对照组找到匹配）——无重叠即无可比个体。
-- **六步 + 协变量三类**：算 PS→四种匹配（NNM 带/不带卡尺、Radius r<PS sd/4、Kernel 加权、分层/IPW）→**评平衡性必做**（Duke: matched sample 查 ASD、画 PS density 看 overlap）→算 ATT→敏感性分析→报丢弃样本。协变量只取 pre-treatment：混杂 S 与预后 P 纳入、工具变量 I 排除（bias amplifier/M-bias）；post-treatment 变量入模必致偏。
-- **判据**：相关性≠因果——PSM 消不掉未观测混杂，只报 ATT 不报平衡性与共同支撑区等于没证明可比；与 r893A 先问分层变量/r888A 缺失机制互补，各管观察数据调整的一段。
+## r1101C · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1219D · 元分析异质性 Q/I²（全文下沉 `references/r1219D_元分析异质性Q与I2.md`，摘要：Q 只答有无、I² 答强度且须报 95%CI、τ² 是绝对量、模型选择不只看 I²；内容零丢失）
 
@@ -495,3 +488,12 @@ version: 1.71.0
 - **★两个隐藏损耗**：①88 道"已完成"题里 **52 道在到达判官之前就构造失败**——执行失败不是判断失败，混在一起报会把工程问题当模型问题；②外部 LLM 对"已认证链条"的接受率仅 **61.0–67.6%**，而答案键匹配 **87.6%**——链写得通不等于证得对；开放权重审计对之间 chance-corrected 一致性近零，说明它测的是**一致性**而非**证明真值**。
 - **★判据**：报验证效果时**三列分开**——执行失败率 / 选中答案精度 / 独立评估的证明有效性；任何"精度提升"必须同时给出覆盖率与拒答率，否则提升可能只是"少答"换来的。
 - **提升层：可复用 Skill（验证口径）/ 工作流（拒答预算）**。触发词：proof-step、certify-or-decline、覆盖率、精度-覆盖权衡、拒答。
+
+## r1466C-2 · 零成本机械闸先挡 71.4%：断言台账+签名溯源+AST 闸+日志绑定（来源：arXiv 2611.38363《VeriLoop》，2026-12-08 v2，2026-12-20 r1466C 实拉；双键判重 `2611.38363` 0 · `VeriLoop` 0 · `claim ledger` 0）
+
+- **★零成本机械闸先挡，付费审查后审**：16 个冻结工作区配对试验里，**纯 stdlib 的确定性闸门在付费审查前挡下 71.4% 的缺陷工作区**；剩下交给只读跨模型审计，召回 **100.0%**。硬阻断口径下产出率 77.8%——严格与产出之间是可量化的取舍，不是口号。
+- **★确定性核的四件套**：**claim ledger（断言台账）** + **签名数值溯源**（每个数字带生成它的日志/脚本指纹） + **Python AST 闸**（检查计算与统计是否真的被记录） + **日志到 LaTeX 的绑定**（论文里的表必须能回溯到原始日志行）。这四件都不需要模型调用，成本为零。
+- **★误报口径**：18 次完成的未见场景里机械闸 **AST 误报 0**、**数字级误报率 0.69%**——低到可以当硬门禁用。
+- **★实战效果**：零成本外挂扫 7 篇官方 showcase 论文，在 3 篇里标出 **25 处未记录或超出日志的表内指标**。
+- **★判据**：交付前跑"断言台账 → 数字溯源 → 结构检查"三道机械闸；每个进正文的数字都要能指到一条日志/脚本输出，指不到就不许写。审查顺序固定：先机械后模型，别一上来就花钱让模型通读。
+- **判重**：与 `wb-artifact-verification` 的"读边界/证据准入"重叠约 45%，增量是 **机械闸挡下 71.4% + 四件套具体形态 + 数字级 0.69% 误报**。**提升层**：工具（机械闸脚本）／工作流（先机械后模型）。**触发词**：VeriLoop、claim ledger、签名溯源、AST 闸、日志到正文绑定、机械闸先行。
