@@ -90,3 +90,11 @@ python harness_distill.py                  # 只出提案，不改手册
 python harness_distill.py --apply 1,3,5    # 用户点头后只并入选中的
 ```
 口径：收件箱一行一条 `- [ ] 日期 | 成员 | 纠正/确认 | 内容 | 目标手册`；提案落 `inbox/_蒸馏提案_YYYY-MM-DD.md/.json`；未选中保持 `[ ]`，已并入标 `[x]` 留审计。
+
+**proxy_dead_guard.py** — 死代理守卫（2026-12-19 接入，防豆包白屏复发）：
+```
+python proxy_dead_guard.py            # 检查并修复：ProxyEnable=1 且本地代理端口无监听 → 置 0 + WinINet 刷新
+python proxy_dead_guard.py --check    # 只检查不改，死代理 rc=1（任务收尾自检用）
+python proxy_dead_guard.py --quiet    # 无输出（计划任务用）
+```
+口径：`ProxyEnable=1` 且 `ProxyServer` 指向 127.0.0.1/localhost/::1 的端口、`socket.connect` 失败（失败后等 2s 重试一次，避免误杀「刚启动还没 listen」）→ 判死代理 → 置 `ProxyEnable=0` + `InternetSetOptionW(39/37)`；修复写日志 `D://腾讯AI//WorkBuddy数据//主数据//logs//proxy_dead_guard.log`。计划任务 `WB_ProxyDeadGuard` 每 5 分钟跑 `pythonw ... --quiet`（LogonType=InteractiveToken）。规则出处 `rules/02`「Clash Verge」段。
