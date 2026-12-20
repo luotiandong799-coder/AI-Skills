@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.1
+version: 1.471.2
 agent_created: true
 module: RI
 modules: RI,TI
@@ -494,3 +494,5 @@ modules: RI,TI
 - **判重**：`2610.27645` 0 · `OS-RecoveryEval` 0 · `症状修补` 0；与 `wb-debug-loop` 既有"先复现再改"重叠约 40%，独有增量是**根因被逐出的机制 + 深度分层读数 + 修复仍过半失败**。**提升层**：工作流（回溯定位步骤）／可复用 Skill（检查点留痕清单）。**触发词**：静默失败、反向定位、根因逐出、症状修补、d≥20。
 
 ## r1478A-2 · 修不动时先问"哪一层假设错了"：生成器与验证器分离，验收判据全程不许变（全文见 `references/r1478A-2_失败分层归因与不变验收判据.md`，零丢失）；★验收判据在整轮循环里冻结：边改边放宽标准等于没验收。来源 arXiv 2612.25639《Automated Space Mission Design via Agentic Loops》；判重 `归因分层`/`acceptance criteria 不变` 全库 0；提升层 工作流／工具。
+
+## r1478C-3 · 验证"你的检查器能不能抓到错"：往自造数据里注入已知信号，再让同一套流程跑密封变体（全文见 `references/r1478C-3_注入已知信号与密封变体.md`，零丢失）；★检查器本身要先被检查：不注入已知错误，就不知道它是"真会抓"还是"只会说通过"。来源 arXiv 2611.28194《HEP-Ex-Bench》；判重 `sealed worlds`/`injection test`/`密封变体` 全库 0；提升层 工作流／工具。

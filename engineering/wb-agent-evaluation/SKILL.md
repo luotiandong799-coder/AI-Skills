@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.4
+version: 1.281.5
 module: VI
 modules: VI
 ---
@@ -49,14 +49,7 @@ modules: VI
 
 ## 七、计分不是单指标：多方法取平均过阈值，比较跑是版本序列（r1200A-2） · （全文已下沉至 references/knowledge-base.md 同名小节，r1200A-2）
 
-## 八、覆盖清单是“发现工具”，不是“验收门”（r1202C-2）
-来源：OpenClaw QA `qa-reporting`（200 / 41122 字，2026-12-09 r1202C 实拉），原文 `Treat coverage output as a discovery aid, not a gate replacement`。
-
-- **用途分离**：`coverage` 用来找“有没有对应用例、该跑哪个”，`coverage --match <改动点>` 按场景元数据/文档引用/代码引用/覆盖 ID/插件/ provider 需求匹配出 `qa suite --scenario` 目标。
-- **不能代替验收**：覆盖表里有这一行，不等于该行为被真实跑过；选中场景仍需正确的 provider 模式、真实传输、外部环境或发布通道。
-- **判据**：把“覆盖到了”当“验证过了”是最常见的假绿；覆盖只回答“该跑什么”，证据文件才回答“跑成什么样”。
-- **提升层**：工作流（选测范围）/ 模型（评测口径）。
-
+## 八、覆盖清单是“发现工具”，不是“验收门”（r1202C-2） · （全文已下沉至 references/knowledge-base.md「r1202C-2」节，零丢失）
 ## 九、`null` 不是 pass；不同 attempt 的通过行不能互相补洞（r1202C-3）
 来源同上，原文 `a null result means no result was recorded, not a pass`、`Passing rows from different attempts cannot fill each other's gaps`。
 
@@ -497,3 +490,5 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **边界**：实验场景是招聘筛选，接口结论（标量优于二元）在别的评审场景需自行验证；"降低未授权遵从"是相对效果，不等于消除。
 - **提升层**：工作流（评估接口选择与换序复跑）／可复用 Skill（评估记录四要素）。
 ## r1477B-2 · 挑测试用例别只按「预测力」：同级里优先分类多样性，且要定期重选（全文见 `references/r1477B-2_测试集挑选要保分类多样性.md`）；★只按预测精度选子集会让整类工作没被测，按「先列类型→同类里比预测力→显式列出没测到的类型→换配置就重选」；用极少近期历史选的子集对远期配置预测很差。来源 arXiv 2611.21452；判重 `taxonomic diversity`/`benchmark reduction` 全库 0；提升层 工作流／可复用 Skill。
+
+## r1478C-2 · 两个结论"一致"不等于互证：先追它们是不是同一条证据算出来的（全文见 `references/r1478C-2_同源证据会继承同一错误.md`，零丢失）；★一致性检验前必须先画证据依赖：同源候选一致＝同一个错被复制，不是两个独立确认。来源 arXiv 2611.28970《A Design Space for Data Agents: Insights from KDD Cup 2026》；判重 `inherit the same error`/`证据同源`/`KDD Cup 2026 Data Agents` 全库 0；提升层 工作流／可复用 Skill。
