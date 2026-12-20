@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.110.5
+version: 4.110.6
 module: CI
 modules: CI
 ---
@@ -230,13 +230,8 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1231A-2 · 沙箱节省率必须按任务类型分层报：检索型只省 ~77%，headline 只取 ≥10KB 行（来源：`https://github.com/mksglu/context-mode` README 实测表，2026-12-11 r1231A 本轮实拉；逐串命中 `99.5%` / `77.2%` / `93.1%` / `98.3%` / `99.8%` / `98.8%`）
-- **★分六类中位数**：sandbox 99.5% / **retrieval 77.2%** / batch 93.1% / externalize 98.3% / hook redirect 99.8% / session total 98.8%。
-- **★检索型是天花板最低的一类**：命中片段之外的上下文仍要进模型，原文必须回读，省不掉；拿“整体 98%”去承诺检索任务，是把最差场景算成最好场景。
-- **口径规则**：headline 只统计单行 ≥10KB 的输出，每行取 5 次运行的中位数；<10KB 的行不计入——否则小输出把比例稀释成无意义的数字。
-- **结论**：节省率按类型给区间，不给单一数字；报整体值时同时说明它主要来自沙箱/外部化，不覆盖检索。
-- **与 `KB:574` 的增量**：那条已落同仓库“工具输出进沙箱 + 整体 98%”；本条补**分类型口径与上限条件**，重叠约 55%，独有增量 45%。
-- **提升层**：可复用 Skill（节省率口径模板：类型/中位/样本门槛）/ 工作流（按任务类型设预期）。触发词：per-category savings、headline ≥10KB、retrieval 77%、median of 5 runs。
 
+（正文已下沉至 `references/knowledge-base.md`；批末套件体检：本节下沉为每轮腾 6 行头寸）
 ## r1232A-3 · 判定模式与生成模式分开：同一模型用“固定问题”只回概率向量，路由按最可能分支消费（来源：Langflow《Langflow 1.14 released: Evaluations, connections, decision models, and the generally available Workflow API》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 1,023 词，2026-12-11 r1232A 本轮实拉；逐串命中 `A decision model answers one fixed question about a text, and returns probabilities instead of generated text` / `returns a probability for each incoming message` / `returns its probabilities as JSON for other components to consume` / `can call the same models in Decision Model mode` / `follow the most likely route by the returned probabilities` / `added in the Model Providers pane, the same way as other LLMs`）
 - **★判定是模型的第二个角色，不是另一个模型**：同一个模型可在“生成文本”与“判定模式”间切换，判定模式只回答一个固定问题（如“这条消息该归哪个团队”），返回各类概率而不是自然语言。判据：**路由/分类这类有界判断别让模型写理由**——写理由既贵又引入不可解析的自由文本，概率向量才是可被下游程序消费的契约。
 - **★概率要作为组件间的一等中间产物**：Decision Model 把概率以 JSON 交给下游组件，Smart Router 复用同一批模型走“最可能分支”。判据：**路由分支必须由概率排序决定并能回读整条分布**，只回一个字符串标签就无法做阈值、兜底与事后归因。
