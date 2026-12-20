@@ -9224,3 +9224,11 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **★迭代闭环**：每被纠正一次，就把纠正写进 gotchas——官方称这是"最直接的迭代改进方式"（"one of the most direct ways to improve a skill iteratively"）。
 - **★配套：从真实任务提炼而不是让模型凭空写**——记录四样：走通的步骤 / 你做过的纠正（"用 X 不用 Y"）/ 输入输出格式 / 你补的项目背景；纯模型生成的技能只会产出"妥善处理错误"这种空话。首稿必须真跑一遍，**把成功和失败结果一起**回灌再改。
 - **判重**：`Gotchas` 5 处均为泛提，无"留在正文因其触发不可预判"这条理由；`steps that worked` 1 处。**提升层**：可复用 Skill（gotcha 段维护规则）。
+
+## r1488D-1 · 验证出口要独立成文件：每条检查＝命令＋「什么算通过」＋严重度＋何时跑，且禁止 LLM 当判官（来源：GitHub `muratcankoylan/BACKPRESSURE` SHA `eb84a13`，2026-12-23 经 GitHub MCP 实拉；全文 `references/r1488D_验证出口BACKPRESSURE.md`）
+
+- **三类关注点分文件**：AGENTS.md 管怎么做、SKILL.md 管能力怎么用、验证文件管怎么知道错了；`Mixing verification checks into agent instructions buries them`。
+- **五字段检查**：命令 —「什么算通过」／severity blocking|warning／when after-every-change|before-commit|on-demand／notes 为什么存在；命令必须从项目根可复制执行，15–20 条封顶。
+- **三铁律**：确定性优先（`If the check has opinions, it is not a check`）／blocking 真拦（`Soft enforcement is not enforcement`）／只用现成基建（已有 test·lint·typecheck 即检查）。
+- **维护法**：出一次没被抓住的错就补一条检查；Contracts 节＝对不可读源码的外部系统写 learning tests，升依赖重跑；人审设计、机器审正确性。
+- **与反合理化表成对（r698A）**：前者防借口，本条给"做完的证据"；技能若产出可机械判定物，正文加 `## 验证出口` 列 3–6 条能跑的命令。**提升层**：可复用 Skill / 工作流。
