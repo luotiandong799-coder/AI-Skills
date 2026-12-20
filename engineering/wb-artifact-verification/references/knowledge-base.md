@@ -7778,3 +7778,14 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★收据绑定五要素**：意图、策略决定、实际执行、哈希链、时间戳五件绑在一起，逐 agent 用 SHA-256 串链并做时间锚定；验证方**不需要 API key** 即可核验。判据：能被任何第三方离线核验才算证据，只有内部日志系统能读的只是自述。
 - **★适用范围**：多签方审批、监管口径（EU AI Act、DORA 等）的审计包属于同一族的强化版，个人使用取其结构即可，不必上链。
 - **★提升层**：工具（动作前签名与验证分离）／工作流（证据链五要素）。触发词：Sign Action、authorized flag、signature_id、before any irreversible action、holds the keys、hash chain、timestamp
+
+## r1473A-2 · 包级完整性要 fail-closed 六查，回执只证明"完整"不证明"为真"（来源：Knolo Knowledge Image）
+
+- **来源**：`github.com/HiveForensics-AI/knolo-core` README（raw 200 / 28,825 字符，2026-12-20 r1473A 实拉；逐串判重 `Knowledge Image` 0 · `stateRoot` 0 · `fail-closed` 仅安全配置语境出现、非包校验轴）
+- **★把知识做成"可挂载的字节产物"，而不是某应用里的隐藏索引**：知识打成自包含 Knowledge Image，可挂载、可检查、可校验、可复制、可跨运行时比对；V5 规范要求**确定编码 + 域分隔 SHA-256 根 + 有界 section + 提交历史**。
+- **★两个根不是一回事**：V5 的 `stateRoot` 标识这个镜像，KAR 的 `knowledgeRoot` 是另一个 digest。→ 判据："这份数据的指纹"要分别钉：**对象根**（整包状态）与**检索/证据根**（能回答什么）各一份，用一个 digest 冒充两者会在换检索配置时静默失配。
+- **★fail-closed 校验是六查，不是"能打开就行"**：必需 section 缺失、偏移越界、section 重叠、重复 section、整数溢出、digest 不匹配——**任一命中即拒**；对未知的**可选** section 才做前向兼容。→ 判据：交付物完整性检查照这六项列成一张表逐项过，"文件能打开"只是第 0 关。
+- **★头损坏不该毁包：双 superblock + 按代际恢复 + 活跃提交指针**：两套 superblock 互备，用代际号决定谁更新，另有一个显式指针标明当前活跃提交；每个 commit 记录 parent/object/event/view/schema/policy/runtime/sequence 多根。→ 判据：单点头部损坏要能退回上一代并说清"现在这份是哪个提交"，没有指针就只能靠时间戳猜。
+- **★回执 ≠ 结论**：原文明确 `It is an integrity check. It does not mean a claim is proven.`；`SATISFIED` 只表示**声明的证据要求被满足**，不表示命题为真；`UNSATISFIED_EVIDENCE_REQUIREMENTS` 也不表示命题为假。→ 判据：任何"核验通过"回执都要写两行——证明了什么（完整/未篡改/要求项齐备）、没证明什么（内容为真、结论正确）。
+- **判据（迁移到交付物验收）**：① 完整性六查制度化成脚本，结果按项报；② 双指纹：整包指纹与"可回答范围"指纹分开记；③ 有备用头与当前提交指针，损坏可回退可定位；④ 回执文案固定带"仅完整性"限定语，禁止外推成事实结论。
+- **判重**：与 r1472C-2 OfficeRL（规则化效果验收）不同轴——那条管**改得对不对**，本条管**这份包有没有被完整、未篡改地交付**；与 `digest pin` 在镜像部署里的用法不同轴（那是部署复现，本条是知识包携带）。**提升层**：工具（六查脚本）／工作流（回执口径）。
