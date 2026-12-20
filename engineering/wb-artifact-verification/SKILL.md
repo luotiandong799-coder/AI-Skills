@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.601.0
+version: 2.602.0
 agent_created: true
 module: VI
 modules: VI
@@ -163,26 +163,9 @@ modules: VI
 
 ## r1245C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-## r1249B-3 · 验证结论三出口：已证实 / 待验证 / 需外部 owner，读代码得到的只是线索（来源：同上 `cloudflare/security-audit-skill`·README；逐串命中 `Findings are strong leads from reading the code, not proof: the default audit runs no code. Confirm them before you act` / `Questions that only code outside the repository can answer are listed for the owners` / `NEEDS-VALIDATION.md` / `coverage-ledger.json`）
+## r1249B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-- **★默认审计不运行代码，所以"读出来的问题"只能叫线索**：原文明确 `strong leads ... not proof`，默认流程一行代码都不执行。判据：报告里"已证实"一栏只放**实际复现过**的条目；没复现的一律进"待验证"，不得用措辞升格成结论。
-- **★三出口分工写死，不许混在一张表里**：① **已证实**——有复现证据或独立 oracle 命中；② **待验证（NEEDS-VALIDATION）**——线索成立但当前环境跑不起来/缺依赖/缺数据；③ **需外部 owner**——只有仓库外的人能回答（上游依赖行为、线上配置、第三方接口语义）。第三类要**逐条列出并指名 owner**，不能含糊成"待确认"。
-- **★覆盖按"检查类别"记账，不按文件数记账**：六阶段流程产出 `coverage-ledger.json`，记的是**每类攻击面/检查项覆盖到没有**。判据：说"审了 80% 的文件"没有意义——一个文件可能只看了表层；要说"注入类已覆盖、越权类未覆盖"。
-- **★能不能复现决定流程档位，不是决定结论档位**：能跑代码才进沙箱复现（隔离的 hunter / critic / verifier 分工）；跑不起来不等于"没问题"，等于"待验证"。判据：环境能力不足时，输出降级的是**证据等级**，不是**检查范围**。
-- **★验证者要独立于生产者**：复现者不得由提出线索的人兼任，否则会不自觉地"按自己的假设构造复现"。
-- 落地动作：验证报告固定三栏（已证实/待验证/需外部 owner），每栏写明证据形态；覆盖台账按检查类别逐项打勾；"未复现"不得写成"未发现"。
-- 提升层：工作流（证据分级）/ 可复用 Skill（三出口报告模板）。触发词：线索不是证明、NEEDS-VALIDATION、需外部 owner、coverage ledger、能跑才复现、未复现≠未发现。
-
-## r1251C-1 · 增量审计：基线管"报过什么"，改动只跑变更单元，finding 编号跨轮稳定（来源：GitHub `cloudflare/security-audit-skill`·README（27,695 字符），2026-12-12 实拉；逐串命中 `incremental audit`=0 / `baseline` 无此用法 / `coverage-ledger`=5 仅交付物侧）
-
-- **★ 基线记两样东西，不只是结论**：`baseline.json` 存"审过的每个文件的**内容 id**"和"已有的每条 finding"。内容 id 让下一轮能判断"这个文件到底变没变"，finding 让下一轮能判断"这条是不是报过了"——只存结论不存输入指纹，就没法做增量。
-- **★ 三种跑法复用同一份基线**：① 每次 MR/PR 跑 **diff review**（1 个只读 reviewer，一轮 pass）；② 每次推主干/每晚跑**增量审计**（`--baseline` + `--stale-only`，只审内容 id 变了的单元，其余 finding 直接结转，实测约 13% 单元、16–20% token）；③ 发版前/每周跑**全量审计**（所有单元 + 后续各 pass）。先跑一次全量把基线写出来，后面两种才有得用。
-- **★ diff review 拿到基线后要"闭嘴"**：变更里已经出现在基线里的缺陷**不再报一次**，也**不因此阻断合并**（它是旧账，不是这次引入的）。合并门只看"这次改动带来的新缺陷"——否则同一缺陷每次提 PR 都被拦一遍，门禁会被绕过。
-- **★ finding 编号跨轮稳定**：下一轮复审时，仍存在的缺陷**保留原 id**，只更新状态与证据。id 一变，历史、去重、修复追踪全部断链。
-- **★ 一次跑不满，重要代码跑两次再合并**：实测单次只找到重复跑合计的约一半；`--also <第二次目录>` 合并时，每个缺陷只留一条 finding，标注"哪几次跑发现了它"，并统计"所有跑都发现 / 只有一次发现"的数量——覆盖率是算出来的，不是感觉出来的。
-- **★ `--scope` 不是增量**：只审某目录的 scope 模式会漏掉"域内文件与域外文件之间"的缺陷，那种要靠全仓 cross-unit pass；要"审上次以来"就用增量，不要用 scope 冒充。
-
-**分工**：本条管"多轮审计怎么复用已有结果"，不重复单轮怎么审；`coverage-ledger` 的账本写法沿用 `wb-artifact-verification` 既有条目，本条只补基线与增量三跑法。**提升层**：工作流层（多轮审计调度）+ 工具层（基线/内容 id/`--stale-only` 判据）。**触发词**：增量审计、baseline、只审改动、diff review、finding 编号、二次审计合并。
+## r1251C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
 ## r1253A-1 · 验收账本先行：GATES.md 每行 CHECK/EXPECT/EVIDENCE，判据只认声明的命令 oracle（来源：GitHub `Leonxlnx/unlazy` README（SHA `18f48c03dee2`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `Write the acceptance ledger first. Execute reviewed checks. Reverify returned work. Report only what the evidence supports.` / `A runnable gate passes only when its process exits 0 and EXPECT: matches combined output` / `The checker can prove only the command oracle you declare` / `print a success-only marker after all assertions pass` / `test an absence check against a known positive control` / `measure supplied figures instead of copying them into EXPECT:` / `--status is the only mode that is always non-executing` / `A valid abandonment is terminal handoff rather than success`）） · （全文已下沉 references/knowledge-base.md 同名小节，r1448B 正文预算下沉）
 
@@ -495,4 +478,14 @@ modules: VI
 - **判据**：① 交付验收换成"全判据通过"口径，别用"大部分对/平均分"——平均分掩盖整项缺失；② 集合型产出（清单、条目、引用列表、字段集合）逐项跑两遍：先查漏，再查多；③ 每条判据都要能落到可打开的对象上（单元格 / 段落 / 页码），落不到就说明这条判据写得太软，先改判据。
 - **与既有条分工**：r1452A-3 管"需求/观测/验收规则/放行策略四件拆分"、r1460C-3 管"计分时序污染"，本条管**计分口径本身**（全判据 vs 平均）与**集合双向核查**（重叠约 30%，独有增量 >65%）。
 - **提升层**：可复用 Skill（验收口径模板）／工作流（双向核查顺序）。触发词：strict pass@1、completeness、exclusivity、agentic judge、GDP.xlsx。
+
+## r1472C-2 · 验收规则化：把预期效果写成 675 条可执行规则 + 整文件完整性双层（来源：arXiv 2612.13448 OfficeRL）
+
+- **来源**：arXiv 2612.13448《OfficeRL: Training Office-Editing Agents via Verified Task Synthesis》（abs 200 实拉，2026-12-20 r1472C；逐串判重 `2612.13448` 0 · `OfficeRL` 0 · `整文件完整性` 0）
+- **★把"预期效果"写成对文件格式的可执行规则，而不是整文件比对**：把 Word/Excel/PowerPoint 三类编辑操作的预期效果统一编码为 **675 条可执行规则**（作用在 OOXML 上），打分器**确定性地**只跑相关规则，再叠加**整文件完整性检查**。→ 判据：验收办公产物时，"期望效果"要落成一条条能对文件结构求值的规则；"跟模板像不像/整份 diff 一不一样"既脆又说不清为什么失败。
+- **★规则可组合，才能造出多目标任务**：合成管线把规则**组合**成多目标编辑任务（文档来自 Common Crawl 或 LLM 生成）→ 一次任务里同时考若干条独立效果，而不是一条大规则。判据：复杂任务的验收拆成"可独立判定的效果集合"，每条都能单独报通过/失败。
+- **★确定性打分比模型当裁判更靠得住**：提交物逐条跑规则 + 整文件完整性；用这套奖励训出的 9B 模型在 SpreadsheetBench Verified / PPT-Eval / WordEval / OmegaUse-OfficeVal 四个外部基准上**全面超过 35B 基线**（PPT-Eval 成功率 +20.0pp、SpreadsheetBench Verified +18.8pp）。
+- **判据**：① 一个交付物先列"效果清单"（每条一句话，可机器判定），再谈怎么实现；② 每条效果对应一条规则，规则失败要能指出是哪条、在哪；③ 每次都跑一遍**整文件完整性**（能否打开、结构是否合法、有无元素丢失），它和效果规则是两层，不能互相替代；④ 别用"整文件 diff 一致"当验收——它只能证明一样，不能证明对。
+- **与 A 轮 r1472A-3 分工**：那条管**计分口径**（全判据通过 vs 平均分、完整性/排他性双向），本条管**判据怎么落地成可执行规则**（规则化 + 可组合 + 双层：效果规则 + 整文件完整性），重叠约 35%，独有增量 >60%。
+- **提升层**：工具（规则化验收）／工作流（效果清单先行）。触发词：OfficeRL、OOXML、675 rules、deterministic scorer、whole-file integrity。
 

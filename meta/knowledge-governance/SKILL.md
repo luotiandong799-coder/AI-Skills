@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.140.0
+version: 1.141.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -221,27 +221,11 @@ modules: MI,KI
 ## r1253C-1 · 知识分三层加载：有什么 / 本项目怎么用 / 这项技术本身怎么运作（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1254C-2 · 告警基线只认“文件 + 错误码 + 消息”不认行号；只在新告警上失败（来源：同上 `ratchet` README·`Keep it green in CI` 段；逐串命中 `A baseline entry is a file, a code and a message, with no line number` / `baseline --prune` / `a baseline that grew without a --reason` / `lint --strict` / `.ratchet/ignore`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1254C-2`）。
-## r1256C-3 · 知识条目要带证据档与“不适用边界”，并标出自己推断的那部分（来源：GitHub `crow-rojas/rails-lessons`·`README.md`（SHA `393b57606b84f37e95ca2ed6bb3284ad1548f291`，2026-12-12 r1256C 经 GitHub MCP 实拉）；逐串命中 `graded by the strength of its evidence` / `scoped to when it applies and when it doesn't` / `confidence is flat` / `Strong` = several independent talks + measured production figures or a concrete incident / `(ours, verify)` / `checked for contradictions` / `agree, disagree or stay silent`）
-- **★每条知识强制三件套：证据档、适用范围、原始出处**：Strong = 多场独立来源一致且至少一场给出生产数字或具体事故；Moderate = 有生产故事无论数字、或单一公司数据；Weak = 单场/演示/观点。另写清"什么时候不适用"。→ 判据：**模型对"某篇博客的一句话"和"多年生产事故"给出同等自信，就是扁平自信**；把档位写进条目，才谈得上权衡。
-- **★自己推断的要显式标记**：原始材料没说过、由整理者补的版本事实标 `(ours, verify)`，并指明回去核哪里（锁文件/官方文档）。→ 判据：**摘要最容易在细节上"顺手补全"**；标记出来，读者才知道哪句需要二次核。
-- **★蒸馏要走六步，不能一步到位**：全量清点 → 按主题筛除无关 → 转写 → 逐条笔记（主张/证据/适用条件）→ 归主题合并同类并查矛盾 → 与同类开源资料交叉核对（记录"一致/冲突/沉默"）。→ 判据：**没有"查矛盾"和交叉核对的知识库，只是把一堆说法搬了个位置**；冲突处才是需要人判断的地方。
-- **★发布前拿真实场景审一遍**：用一份真实项目/生产应用对照条目，至少能纠正一条过时注记。→ 判据：**没在真实材料上跑过的知识条目，等于未编译的代码**。
-- **★边界与样本偏差一起写**：会议样本偏大公司成功故事、摘要可能误读细节，所以"结论只用于决策方向，真正落地要回看一手"。→ 判据：**知识库的价值在可追溯，不在显得权威**。
-- 与既有"证据等级 / 适用边界"条分工：那些已覆盖分级词汇，本条补**三件套强制同现、`(ours, verify)` 自推断标记、六步蒸馏与"一致/冲突/沉默"交叉核对、真实场景审校**；重叠约 50%，独有增量 >50%。
-- 提升层：工作流（六步蒸馏）/ 可复用 Skill（条目三件套模板）/ 模型（扁平自信反模式）。触发词：证据档、not when、ours verify、查矛盾、agree-disagree-silent、真实场景审校。
+## r1256C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-## r1257A-2 · 换模型后要拆旧鹰架：每个额外步骤都得说清“现在还防什么”（来源：同上 `chengwesley/agent-engineering-audit`·`SKILL.md`（SHA `f6d71c44…`）；逐串命中 `過時鷹架清理` / `為舊模型弱點加的步驟拆解、重複提醒、硬塞範例，定期檢視還需不需要` / `說得出每個額外步驟現在防的是什麼` / `模型版本固定在設定裡，換版時重跑評測` / `換模型後有拿掉或簡化防護的紀錄`）
-- **★技能/提示里的“鹰架”要按模型能力代际重审**：为旧模型弱点加的步骤拆解、重复提醒、硬塞范例、窄工具、极小预算，换更强模型后逐条复核；能说清“这一步现在防什么”的保留并在注释写明，说不出的删。→ 判据：**说不清防护对象的步骤，就是在为已经不存在的弱点交税**；留着它既拖速度又限制发挥。
-- **★模型版本钉在配置里，换版必须重跑同一组评测**：写具体版本号，不写“最新版”；换前换后用同一批案例对照。→ 判据：**没有对照结果的“升级”，只是把行为变化当成了改进**。
-- **★拆的是仪式，留的是护栏**：该拆的是验证仪式、强制推理链、固定流程这类形式约束；权限边界、安全护栏、外部信源校验必须留。→ 判据：**拆约束前先问“它挡的是能力还是风险”**——挡风险的不能因为模型变强就拆。
-- **分工 + 提升层**：既有条目管技能重叠/分层与记忆膨胀；本条管**内容随模型代际减重**。→ **提升层：工作流（代际复核）/ 可复用 Skill（鹰架清理清单）**。触发词：过时鹰架、旧模型弱点、步骤拆解、重复提醒、模型版本钉住、换版重跑评测、拆仪式留护栏。
+## r1257A-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-## r1257B-3 · 一源多端分发要出“字段存活账”，并给每个落地文件建归属清单（来源：GitHub `Leeli0324/skillbridge`·`README.md`（SHA `ecf4627c5701a13c7530970ca1651b1a6d740413`，2026-12-12 r1257B 经 GitHub MCP 实拉）；逐串命中 `Write one skill. Ship it to every agent.` / `45 targets` / `sync --report` / `which canonical fields survive in each target and which are intentionally dropped` / `derived from the same field table the renderer uses, so the report cannot lie` / `Ownership manifest` / `with a content hash` / `byte-stable (a second run produces zero diff)` / `exit 1 when the tree drifts`）
-- **★同一技能多端落地，必须输出“哪些字段活下来、哪些被丢掉”的字段存活账**：每个目标端只保留它原生支持的字段（如某端只吃 name+description、某端把 `globs` 换成 `paths`、某端不支持 sidecar 的 `scripts/references/assets`），逐端列出 carries/drops。→ 判据：**没有这张账，分发就是静默降级**——用户以为装了完整技能，实际只剩描述。
-- **★账要从渲染器同一张字段表派生，报告不许手写**：报告由渲染实际使用的那张映射表演算，保证“报告说的”与“文件里写的”永远一致。→ 判据：**手写的能力矩阵迟早与产物脱节**；让报告和渲染共用一张表，账就不可能说谎。
-- **★归属清单 + 内容哈希：只覆盖自己的文件**：每个写出的文件记进 manifest（含哈希）；不在清单里的外来文件、或写后被手改过的文件，默认拒绝覆盖，要覆盖必须显式 `--force`；删技能时按清单精确清理。→ 判据：**“同步”最危险的动作是覆盖用户手改过的文件**；先认领再写，才不会把人的修改抹平。
-- **★合并块用标记 + 二次运行零 diff**：往共用文件（`AGENTS.md`/`copilot-instructions.md`）里只替换自己的 `<!-- name -->` 块，标记损坏时中止而不是截断；重复运行字节稳定，所以 `sync --check` 能用作 CI 漂移门（退出 1）。→ 判据：**不幂等的同步没法做门禁**——每次都有噪声 diff，门禁必然被绕过。
-- **分工 + 提升层**：既有「变更只进待审队列/消费者钉住版本」管版本与队列；本条管**跨端分发的字段损失与文件归属**。与 r1257A-2（技能减重）重叠约 20%，独有增量 >70%。→ **提升层：工具（manifest/report）/ 工作流（分发门禁）/ 可复用 Skill（跨端移植清单）**。触发词：字段存活账、carries/drops、能力矩阵、归属清单、content hash、拒绝覆盖、byte-stable、sync --check、分发漂移。
+## r1257B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
 ## r1258B-2 · 发布镜像按字节对账，大小相同也要比摘要（来源：mirroredrelease·`QidarSarhan/mirroredrelease` `README.md`（SHA `d59bd6c9a9f8c675b41e9a4e765e1a1fca268c2a`，2026-12-12 r1258B 经 GitHub MCP 实拉）；逐串命中 `compares staged release directories or a staged directory and a supplied manifest by path, size, SHA-256 digest and POSIX permission bits` / `The match stage should report IDENTICAL (exit 0)` / `CONTENT_MISMATCH at widget.txt (exit 3)` / `The two drift-stage copies have the same size and different digests` / `The release owner chooses the reference copy`）
 - **★对账四要素：路径 / 大小 / SHA-256 / 权限位**：两份暂存目录（或目录对 manifest）逐项比，缺一项就会放过一类漂移；权限位单独比，因为内容一致但执行位丢了同样会让产物跑不起来。→ 判据：**"大小一样"不是"东西一样"**——同尺寸不同摘要正是演示里的漂移样本。
@@ -498,3 +482,14 @@ modules: MI,KI
 - **★最反直觉的一条**：只标不强制对**尊重标签的模型代价最高，达 −30pp**——因为标签在合并时被继承，用户自己的回答也带上了不可信标签而失效。→ 判据：外部内容与用户自述**合并前先决定"这条算谁的"**，否则一次合并污染整条记忆。
 - **★成本口径要写进流程预算**：把"每个外部事实一次确认往返"当作固定开销列出来，而不是当成异常；报"零成本防注入"的方案基本没算这笔账。论文自陈植入文本简单、任务合成、用户模拟，故只能作**攻击下界与首次成本测量**。
 - **判重**：`2611.36401` 0 · `provenance-gated` 0 · `溯源门控` 0。与 r1466A-2 SRGuard（审计输出结构）不同轴，与"来源分级"也不同——本条量的是**标签 vs 强制之间的效力差与明确代价**。**提升层**：工具（门控实现位置）／工作流（确认往返预算）。
+
+## r1472C-1 · 防护开关只管开启之后：存量按库类型分流、一类永不扫描、扫描器不可用须显式选方向（来源：Dify File Security Scan）
+
+- **来源**：Dify 官方文档《File Security Scan》`docs.dify.ai/en/cloud/use-dify/knowledge/file-security-scan`（2026-12-20 r1472C 实拉 200，正文 3,000 字符段；逐串判重 `file security scan` 0 · 该页独有表述 `a document is scanned the next time it's processed` 0）
+- **★防护开关的生效范围只覆盖"开启之后"的输入**：Scanned files 是 "files uploaded **after** you turn it on"。→ 想全量受保护，唯一正确顺序是**先建空库 → 开扫描 → 再上传**；先有存量再开开关，存量默认不受管辖。
+- **★存量按"库类型"分流，其中一类永远不扫**：Classic 知识库里的旧文档在**下次被处理时**才扫（重试、改分块设置都算）；**Agent 知识库的文档永不扫描，连重试与重建索引都不扫**。要立刻扫只有一条路：**删掉重传**。→ 判据：**"我开了扫描" ≠ "库里都扫过"**；按库类型逐类确认，Agent 类库只能靠"先开开关再上传"。
+- **★扫描拿不到答案时必须显式选方向**：扫描器不可达/超时会落入"无法给出结论"的两态，产品要求你在**拦截该文件**与**放行未扫描文件**之间明确选择（fail-closed vs fail-open），不能默认糊过去。
+- **★自建端点有可用性前提**：Custom Endpoint 必须**公网可达**（只在内网跑的服务要先给公网地址），保存时**测连接，失败不保存**——这比"存下来再报错"更早截断无效配置。
+- **判据**（迁移到任何"新加一道检查"的场景）：① 先问"这道检查管的是新数据还是全部数据"，并把答案写成一句话贴在开关旁边；② 存量兜底要么给一次性重扫入口，要么明确写"这类数据永不检查"，不能让它默默留白；③ 检查器不可用时的默认方向必须显式声明，且要写进交付说明；④ 第三方检查端点先验证可达与鉴权，再登记为配置。
+- **提升层**：工作流（存量/增量分治）／可复用 Skill（防护开关生效面清单）。触发词：file security scan、存量不受新开关约束、Agent 知识库永不扫描、fail-closed、custom endpoint 可达性。
+
