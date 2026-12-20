@@ -13143,3 +13143,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **触发词**：排队消息、Ctrl+Enter、chat:sendNow、Esc 不丢队列、后台化、/effort 生效时机。
 
 ## r1487B-1 · 见 SKILL.md 同名节
+
+## r1252A-3 · 召回子代理的上下文预算：当前消息优先、头尾保留＋中段省略标记、只裁召回不看主模型（来源：docs.openclaw.ai/concepts/active-memory/tuning.md 5,155 字符，2026-12-12 r1252A 一手 `.md` 实拉；逐串命中 `All modes share a 4,000-character budget (UTF-16 code units) for the assembled conversation context` / `The current message takes priority: when it fits, it is kept intact, and the remaining space holds the newest eligible history` / `Older history is omitted first, with an explicit marker when only part of the history fits` / `its beginning and end are kept with a middle-omission marker` / `This only limits the recall sub-agent; the answering model still receives the original request`）
+- **★裁剪顺序是固定的三步，不是"截到够为止"**：① 当前消息整段优先（放得下就一字不裁）；② 剩余额度给**最新**的合格历史；③ 更早的先丢，并在只装进一部分时留显式标记。→ 判据：**预算分配顺序决定召回质量**——先裁当前消息会让子代理答错问题，后裁历史会让它看不到刚发生的事。
+- **★单条超预算时保头＋保尾、中段插省略标记**：原文对被裁对象是"保留开头与结尾，中间用 middle-omission marker"。→ 判据：**只截尾部会丢掉最新结论，只截头部会丢掉问题本身**；中间省略标记让子代理知道"这里断过"，不会把断点当成完整语义。
+- **★硬预算是字符（UTF-16 码元）而不是 token，且所有模式共用**：`message` / `recent` / `full` 三种查询模式共享同一个 4,000 字符预算，模式只决定"装什么"，不决定"装多少"。→ 判据：**预算按最坏编码单位算**，按 token 估会在中文/表情上超；模式与预算分离，才不会出现"full 模式必然爆"。
+- **★裁剪只作用于召回子代理，主回答模型仍收原文**：原文 `This only limits the recall sub-agent; the answering model still receives the original request`。→ 判据：**为省钱裁召回，不能顺手改主链输入**——主链被裁会直接改变答案；召回子代理被裁只影响"召回准不准"，可由 `NONE` 兜底。
+- **与已有"头尾保留"条目的分工**：既有条目管通用截断策略；本条补**4,000 码元硬预算、当前消息优先的分配序、单条超限的中段标记、以及"只裁召回子代理"的作用边界**，重叠约 40%，独有增量 >60%。
+- 提升层：工具（预算与裁剪算法）/ 工作流（召回子代理任务包）。触发词：4,000 字符预算、UTF-16 code units、当前消息优先、中段省略标记、只裁召回子代理、queryMode 三种模式、预算与模式分离。

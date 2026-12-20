@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.10
+version: 2.109.11
 module: MI
 modules: MI,AI
 ---
@@ -95,11 +95,7 @@ modules: MI,AI
 - **提升层**：工具（分词/折叠/词干规则）／模型（"查不到"不等于"没有"的判断）。触发词：NFC and NFD、canonically equivalent、fold to their base letters、Porter stemmer、join unrelated words
 
 ## r1266C-2 · 主体页只做"当前解释"：State 原地改写、不写 Timeline、已最新的页只补新事实（来源：同页《Knowledge ingestion workflows》9,327 字符正文，2026-12-12 r1266C 实拉；逐串命中 `Pages stay current explanations` / `routes each fact to the most specific existing page` / `rewrites State in place instead of appending dated or per-source sections` / `writes no Timeline entries` / `keeps every citation` / `leaves an already-current page alone apart from the new facts` / `agents retire older written ones when they edit the page` / `One event, many entities` / `A meeting event is one dated claim that lists every relevant entity, not duplicate event records`；全库 `current explanations` 0、`routes each fact to the most specific` 0、`leaves an already-current page alone` 0、`retire older written` 0、`One event, many entities` 0）
-- **★页面是"现在的解释"，不是流水账**：所有写主体页的路径（ingest / meetings / capture / entity updates / corrections）都必须：**按类型（project / person / company / concept）套对应小节**；**把每条事实路由到最具体的既有页**（不要新建一个泛页收全部）；**State 原地改写**，**不追加"带日期的/按来源的"小节**；**不写 Timeline 条目**；**每条引用都保留**；**对已经是最新状态的页，除新事实外不动它**。
-- **★时间线是派生的，不是手写的**：来源对实体的说法是**它们之间的一条关系**（`attended`=参与者→会议，`discusses`=来源→实体）的正文；**实体 Timeline 从这些 source note 与该来源的 claim 派生**；**页面没有 Timeline 小节**，**编辑页面时顺手退休旧的"手写时间线"**。→ 判据：**手写时间线一定会和事实漂移**，要么派生、要么删。
-- **★一个事件一条 claim**：**一个会议事件 = 一条带日期的 claim，列全部相关实体**，**不复制成多条事件记录**（避免"同一场会出现在五个页"的重复）。追加式更新只用于**再确认或更新**（`knowledge_annotate`），**真正的替换才走 correction**。
-- **提升层**：工作流（页面维护 SOP）／模型（"当前解释"的写法）／可复用 Skill（写入路由与退休规则）。触发词：current explanations、in place instead of appending、no Timeline entries、retire older written、One event many entities
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1267A-1 · 自动召回只注入"owner 批准过的摘要"：关键词检索永不算信任来源，纠正不继承批准（来源：OpenClaw 官方《Knowledge as memory provider》`https://docs.openclaw.ai/plugins/knowledge/memory-provider`（20,895 字符 main 正文，2026-12-12 r1267A 实拉；逐串命中 `Automatic prompt injection uses only summaries the owner approved with knowledge_recall` / `Keyword search is never a trusted source for injected context` / `up to 20 triggers, importance (1–10), and up to 20 host projects keys` / `Claims with assertion_origin of source or agent_inference cannot be approved` / `The service writes approved_by: owner-private and approved_at` / `Corrections do not inherit approval` / `Each candidate excerpt is exactly the approved summary`；全库 `approved summary` 0、`trigger candidates` 0、`recall gate` 0））
 - **★注入面只认"人批过的摘要"**：自动注入只用 owner 用 `knowledge_recall` **批准的 summary**（1–500 字符必填、≤20 个 triggers、importance 1–10、≤20 个 host project key）；**关键词检索永不作为注入上下文的信任来源**。→ 判据：**检索是候选生成器，不是授权**——搜到的内容可以给人看，不能自动塞进提示。
 - **★外部文本与 agent 推断都不能被批准**：`assertion_origin` 为 `source` 或 `agent_inference` 的 claim **不能批准**（外部或推断出来的文本不是 owner 批准过的上下文）；`approved_by: owner-private` 与 `approved_at` **由服务写入，调用者不能设**。
@@ -494,3 +490,12 @@ modules: MI,AI
 - 教训还包括测量本身：冲突集只在被检索到的边上构建，预设上限让 3/4 的植入矛盾根本取不到，机制最初只测出 +0.084——**先修 harness 的瓶颈再下结论**。
 
 自用：多源冲突时默认"并列呈现 + 标明来源与时间"，不要自动择一；"来源可信度打分"这类机制先在小样本上验证是否真能区分，别默认它有用。
+
+## r1488A-3 · 记忆检索最终分是三因子相乘：相关度 × 时衰 × 重要度——阈值判在衰减之前（MI · 2026-12-20 实拉；全文 `references/r1488A_三因子排序与阈值语义.md`）
+- **OpenClaw `concepts/memory-search` 的固定排序**：`hybrid relevance × recency decay × importance multiplier`；重要度**写入时算一次**，不随查询重算。
+- **★30 天半衰，但 curated 文件常青**：`MEMORY.md`、`USER.md` 这类人工维护文件不参与衰减（evergreen）。⇒ 长期偏好/规则放 curated 文件，事件型笔记才吃衰减。
+- **★阈值语义最易错**：`minScore` 比的是**衰减前**的相关度；一篇相关但很旧的笔记，最终分会低于 minScore **却仍然入选**。⇒ 排查"该召回没召回"，先看相关度是否过线，再看衰减把分压到多少，别拿最终分当阈值判据。
+- **★关键词不得压过语义**：混合打分时关键词命中最多拿到"最强语义分"的等值，其余按 BM25 比例折算、永不超过自身关键词分，避免一个高频词把排序整体拉偏。
+- **★MMR 只重排**：去冗余重排不改分数、不改阈值资格、不新增候选；"调 MMR 没效果"通常是候选集本身不够。
+- **★上限是硬的**：PostgreSQL 路径单查询 ≤4,096 UTF-16、≤128 词，最多 200 命中、片段 ≤700 字符，超限直接报错而非截断；转录召回另有 200 候选窗口，官方明说**不保证**窗口外完整召回。
+- **判重**：`三因子` 0 · `30 天半衰` 0 · `minScore` 0；与 r1183B-3（FTS5＋向量＋MMR 机制）重叠约 55%，增量是**打分公式与阈值/上限语义**。**提升层**：工具（检索参数）／可复用 Skill（召回排查顺序）。
