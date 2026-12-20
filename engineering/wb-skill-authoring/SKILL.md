@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.7
+version: 1.540.8
 module: KI
 modules: KI
 ---
@@ -66,17 +66,10 @@ modules: KI
 - **与既有条目的分工**：r206C 已落 Build Note 六组件；本条补**SaaS 补丁判定、真实任务→Skill 的草稿审门、只读探测优先、密钥五处禁放、最小 scope、单次成功≠系统**，重叠约 35%，独有增量 >65%。
 - **提升层**：工作流（真实任务→技能固化→工作流包装）/ 工具（MCP 只读探测与环境变量）/ 可复用 Skill（SaaS 补丁与连接验证检查单）。触发词：SaaS patch、missing action not missing product、Build Mode、Build Note、Build draft、review before applying、read-only probe、do not create change cancel、secrets only in env、minimum scope、single run is not a system。
 
-## r1219A-3 · 面向 agent 的散文先审计再删：能落成类型 / lint / 测试的先执行，剩下文字用三臂盲测证明价值（来源：GitHub `backnotprop/pstack`·`skills/no-prose/SKILL.md`（SHA `d3a4677ba5236d2a73c9b7e670d95fe2429c5da5`），2026-12-10 r1219A 实拉；逐串命中 `Classify each individual claim, not just whole files` / `restates code or types, mechanically enforceable, or irreducible judgment call` / `Verify each new check fails on a real violation, then delete the replaced prose completely` / `Never leave duplicate prose beside the check` / `Keep operational, risk, and policy guardrails until real enforcing code exists and passes verification` / `Keep task-specific judgment calls in on-demand skills` / `Pre-register the prune rule before running any arm` / `Run 3 fresh isolated replicates per condition` / `Audit every run's raw transcript for actual file opens and leaks` / `Grade blinded diffs and built artifacts only` / `Convert every recurring failure mode seen across replicates into a test, type, or lint`）
-- **★审计单位是“单条主张”，不是整份文件**：把 `AGENTS.md`、技能、规则、架构/spec 文档里的每条主张分成三类——**复述代码/类型**、**可机械执行**、**不可约的判断**。同一文件里三类会混在一起，按文件贴标签会漏掉可删项。判据：**一条主张只能落一类**；落不下去说明还没读懂它到底在约束什么。
-- **★先执行、再删文：能变成类型/typed API/带替换提示的 lint/测试的，一律变成检查**：每个新检查必须先在**真实违规**上失败，再把被替代的散文整段删除；不得在检查旁边保留同样的话。判据：**检查没红过，就不知道它是否真的能抓住违规**；留着双份，模型会读旧文案而不是新检查。
-- **★运行、风险、策略护栏在真检查落地前不许删**：没读到实际执行代码、没有通过验证的 enforcing code，就只能保留文字。判据：**“这段以后应该由代码管”不是删除理由**；猜测性的迁移会把安全规则变成空白。
-- **★常驻根文件只留检查抓不住的判断，任务性判断下沉按需技能**：把总是加载的根指令压到最短幸存集；具体任务的判断放按需技能或路径作用域规则，不要塞进根文件。判据：**根文件每多一行，所有任务都付一次上下文成本**。
-- **★幸存散文要做三臂盲测，且剪枝规则必须先注册**：A=当前完整指令+技能，B=仅领域指令，C=最小根指令（零技能零额外文档）；选 1–2 个真实任务，各配客观 rubric 与自动 probe；每个条件跑 **3 次独立复现**，用只差“被测文字”的干净 commit；跑前写死“什么结果才允许删”（如中位数至少高 2 分且 probe 不退）。判据：**没有预注册规则，看到分数后一定会为想留的文字找理由**。
-- **★审计 transcript 的真实打开与泄漏，评分只看盲化后的 diff/产物**：区分“真的被 agent 打开的文件”和“只是躺在系统提示里的文件”；标出跨条件读 git 历史、兄弟分支、其他 run 的泄漏；评分前去掉分支名、commit SHA、agent 注释。判据：**不查打开记录，会把“提示里存在”误判成“文字有用”**。
-- **★没被打开过的文档/技能直接删；重复失败改成检查**：报告每份文档/技能是否被打开、额外文字在哪些案例帮忙/添乱；按预注册规则删掉未达标者；复现中反复出现的失败模式转成测试/类型/lint，不再加新散文。判据：**“以后可能有用”不是保留理由**；价值要由打开行为与盲评分数证明。
-- **个人单 Agent 适配边界**：没有第二厂商评审模型时，用**确定性 probe + 双人盲评/留出用例**替代跨厂商 judge，并在记录里标注“未做跨模型复核”；不得伪造跨厂商结论。判据：**方法可降级，证据不能编**。
-- **与既有精简条目的分工**：既有条目管“只写模型不知道的、删不拉动产出的段落”；本条补**逐条分类、先执行后删、三臂盲测、transcript 打开审计、失败转检查**，重叠约 40%，独有增量 >60%。
-- **提升层**：工具（类型/lint/测试/probe）/ 工作流（审计→执行→盲测→剪枝）/ 可复用 Skill（三类主张分类与预注册剪枝规则）。触发词：no prose、agent-facing prose、restates code、mechanically enforceable、irreducible judgment、enforce first、delete duplicate prose、blinded ablation、three arms、pre-register prune rule、transcript file opens、grade blinded artifacts。
+## r1219A-3 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
+
+
 ## r1219B-3 · 从工作痕迹生成个人 mode 技能：切片挖掘、2+ 片交叉、只写非默认规则（来源：GitHub `backnotprop/pstack`·`skills/automate-me/SKILL.md`，SHA `c316d723475091312b39e833d3fec1c9e65c0312`，2026-12-10 r1219B 实拉）
 - **只挖当前工作区的会话目录**，不跨项目 glob（那会读到无关项目的私聊）；把最近 2-4 周切成 3 片并行读，每片返回带证据指针的模式清单，而不是一段自由总结。
 - **七类信号**：回复偏好（长度/语气/格式/“说人话”纠正）、委派习惯（子代理/并行/专用流程）、验证姿态（什么算 done、单测还是真机复现）、代码与散文纪律（风格/lint/引用原则）、流程惯例（worktree/commit/PR/review）、元偏好（改技能/提新技能）、自主边界。**2+ 片重复才是高置信，单片信号默认丢弃**——一个偏好出现一次又被反例推翻，是噪声，不固化。
@@ -205,15 +198,9 @@ modules: KI
 - 与既有"技能分桶/双榜/去重"条的分工：既有条管**内容质量与触发评测**；本条管**发布态与三处注册的一致性**，重叠约 35%，独有增量 >60%。
 - 提升层：工作流（技能发布流程）/ 可复用 Skill（技能库治理清单）。触发词：promoted bucket、三处注册、plugin.json skills、docs 四节、It's working if、router that lies、archived 墓碑。
 
-## r1254C-1 · 技能纪律句先分桶：“能被确定性规则强制”与“只能交给模型评测”（来源：GitHub `itsthecsguy/ratchet`·`README.md`（SHA `7828e882dfc19146f63e7cbb9be6cdebb60f6831`，2026-12-12 r1254C 经 GitHub MCP 实拉）；逐串命中 `unchecked claim` 写前 0 / `ratchet lint --fix --rules --dry-run` / `Claim split: 1 enforceable, 1 prose/judgment` / `37 fixtures passed` / `ok:` `bad:` / `.ratchet/checks.yaml` / `shadow < warn < ask < enforce` / `Blocked again (attempt #N)... Do not retry` / `≤ 600 bytes`）
-- **★每条纪律先判桶**：能写成 `when / deny / use / fix` 由机器判定的属“可强制”；含“尽量/优先/合理”的属判断句，只能作 prose 交给模型评测。→ 判据：**未分桶的纪律句一律报 `unchecked claim`**；分不出来的句子，等于没人执行。
-- **★可强制者自动生成规则块**（`--fix --rules`，先 `--dry-run` 打印将写入的块），不手抄；每条规则必须带 `ok:` 与 `bad:` 样例，安装时跑 fixture 自测（示例仓 37 条 fixtures 全过才算装好）。→ 判据：**没有反例的规则，等于没定义边界**。
-- **★规则放外部 YAML（`.ratchet/checks.yaml`），agent 从不读该文件**：同等强度、零 prompt token；内联只留给三五条最常触发的。→ 判据：**把规则搬出上下文，是省 token 与保强度同时成立的做法**。
-- **★四级灰度 `shadow → warn → ask → enforce`**：先影子测命中，再告警，再交互确认，最后阻断；降级必须留 `--reason`，本地临时静音用 `wrong` 而不是删规则。→ 判据：**一步上 enforce 会让正常操作被误挡，团队随即整体关掉**。
-- **★被挡时给 ≤600 字节结构化理由**：被挡动作、规则 ID、规则原文引用、可直接复制的 `fix:` 命令；同一会话内重试同一动作要升级为“已再次阻断（第 N 次）……不要重试”。→ 判据：**不给 fix 的阻断只会引发绕行**，不给升级的重试会白白烧轮次。
-- **★豁免要词汇级**：`approve` 只放行“那一次那条命令”（可带 ttl/uses），不要把规则关掉；`on_opaque: ask|deny` 与 `fail_closed` 用于解析不了的模糊命令。→ 判据：**解析不了就按高风险处理**，跳过等于默认放行。
-- 与既有条（“纪律要可执行”“规则配正反例”）重叠约 40%；独有增量是**分桶判据、自动生成规则块、fixture 自测门槛、规则外置零 token、四级灰度、阻断话术与升级、词汇级豁免**，>55%。
-- 提升层：可复用 Skill（技能编写流程）/ 工作流（规则上线灰度）/ 模型（判断句识别）。触发词：unchecked claim、可强制、ok/bad fixture、shadow/warn/ask/enforce、checks.yaml、approve 一次、Do not retry。
+## r1254C-1 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
+
 
 ## r1257A-3 · 装/升技能前先看“增量能力面”：字节级 diff + 九类指标 + 三态退出码（来源：GitHub `saiarung27/scopedelta`·`README.md`（SHA `69ede5d204154b7550b9414a35547f3deaa4d6b6`，2026-12-12 r1257A 经 GitHub MCP 实拉）；逐串命中 `See what an AI skill update adds before you trust it` / `An update can add a new destination, credential reference, tool declaration, or helper script` / `with file and line locations` / `A quiet report does not prove safety` / `All changes require review, including a plain wording edit with zero new indicators` / `Incomplete scans cannot create a baseline` / `UNCHANGED` `REVIEW_REQUIRED` `INCOMPLETE`）
 - **★审的是两次字节之间的差，不是作者声明的权限**：更新可能悄悄新增目的地、凭证引用、工具声明、辅助脚本；比对要落到 `文件:行号`，把新增项摆到审阅者眼前。→ 判据：**“作者说没加权限”不是证据**，字节差才是。
@@ -498,3 +485,9 @@ modules: KI
 - 单段删除对通过率影响 **≤6.9 点**（12 任务分辨不出），换轨迹指标才分开：删 procedure 使"首次编辑命中目标文件"**延迟最多（p<0.001）**——procedure 是把"定位到缺陷"变成"动手修"的那一步。**自检三问**：这条信息模型原本知道吗？排成第 1→2 步了吗？每步在当前环境（工具/权限/路径）能执行吗？有一否就别放进正文。全文 `references/r1479A-1_Skill四段留一消融.md`
 - **提升层**：可复用 Skill / 工作流
 
+## r1483A-3 · 技能要"测量门控"地长：修正是可重放任务、一次只加一条、净增益且无任务变差才留（来源：arXiv 2610.14216《Cortex: Measurement-Gated Evolution and Pruning of Coding-Agent Skills and Rules》，2026-10 提交，Claude Haiku 4.5 实测；2026-12-20 r1483A 实拉 abs；双键判重 `measurement-gated` 0 · `Cortex` 0 · `net gain` 0）
+- **★harness 三件**：项目文件 / 按需打开的 skill / 读匹配文件就自动加载的 rule；开发者每次纠正都往里加，但"成功一次"不算证据——同一 agent 这次过、下次可能挂。
+- **★加入流程**：把会话里的修正存成**可重放任务** → 找出反复出现的修正 → **一次只写一条** skill 或 rule → 有/无各跑多次，**净收益为正且没有任何任务明显变差**才保留。
+- **★删除也走同一套**：旧文本先跑对照再删；**从未被 agent 读到的文本不加也不删**（不许凭感觉增删）。
+- **★投放方式决定收益**：自动加载的 rule 干了大部分活；skill 只在"随该任务会读到的文件一起提供"时有用；**每轮都提供的 skill 很少被用**。
+- **判据**：每加一条先写清"替代哪次重复修正 / 对照怎么跑 / 允许的最大劣化"，三项缺一不入库。**提升层**：工具（技能治理）／工作流。
