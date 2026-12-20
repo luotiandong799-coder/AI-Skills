@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.6
+version: 1.4.7
 agent_created: true
 module: WB
 modules: WB,SI
@@ -120,3 +120,12 @@ description: >-
 - **做法（审自己的产出/审别人的 skill 都能用）**：①先列规则清单（编号），再列动作清单；②对每个动作逐条判"适用/不适用"，每格写一句依据；③**只有整列表都是"不适用"**才能写"无约束"；④判完回头看有没有动作一格都没填——那是漏审，不是自由。
 - 全文 `references/r1479B-2_规则适用性穷举审查.md`
 - **提升层**：工作流（合规审查流程）/ 可复用 Skill（审查清单）
+
+## r1479C-1 · 验证要另开一条"独立推导"通道：自己算出的答案与模型输出做等价判定，判不了就弃权（来源：arXiv 2611.33078《FOL-Proof: Verifying LLM Text-to-Logic Translations via Deterministic Semantics》，2026-12 提交，2026-12-20 r1479C 实拉 abs 摘要）
+
+- **★别用第二个模型审第一个模型，要自己算一遍**：FOL-Proof 先用确定性语义分析（English Resource Grammar + Minimal Recursion Semantics）独立生成一批候选解读，再用 SMT 求解器逐条判定"模型给出的公式是否与某个候选逻辑等价"——等价则放行，不等价则拒绝，并可选地回喂模型修复。**验证答案由验证方自己推导，不是再让模型复述一遍**。
+- **★三态而非两态，且保守方向写明**：搜索不完整、构造不支持、判定不结论，一律**弃权（abstention）而不是误拒（false rejection）**。→ 判据：审查闸的输出要允许"未能验证"，并且这个状态不能被当成"通过"，也不能被当成"不通过"。
+- **结果口径**：ProofWriter / RuleTaker / PrOntoQA 与新增对抗集 LongFaithCheck 上取得**近完美的选择性准确率**，而直接 LLM judge 与 round-trip 基线**明显更差**（摘要未给具体数字，只核到定性表述）。
+- **★round-trip 不算独立验证**：把输出翻回去再比对，用的是同一类模型误差，属同源复核。
+- **判重**：`2611.33078` / `FOL-Proof` / `semantic firewall` 全库 0；与 `r1471C-2`（评委降级为顾问）重叠约 45%，独有增量是**独立推导候选集 + 求解器等价判定 + 不可判定弃权**。
+- **提升层**：工作流（三态审查闸）/ 可复用 Skill（独立推导核对清单）。触发词：独立推导、等价判定、语义防火墙、不可判定弃权、round-trip 不算验证。

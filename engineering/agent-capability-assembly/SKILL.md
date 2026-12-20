@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.41.1
+version: 1.41.2
 agent_created: true
 module: EN
 description: >-
@@ -353,3 +353,11 @@ description: >-
 - **做法（可搬到我自己的委派与工具选择）**：①委派时不给子 agent 一张"候选能力清单"让它挑，而是把当前卡点写成"缺什么输入/什么产物"；②能力库索引按**它能供给什么**建，不按"它是什么"建；③检索失败先回看是"目标选错"还是"查询写错"，这两类要分开修。
 - 全节全文见 `references/r1479A-3_执行依赖反推能力检索.md`
 - **提升层**：工作流（委派与检索决策）/ 工具（能力索引结构）
+
+## r1479C-3 · 弃权阈值随候选池 K 漂移：库越大固定阈值越不准，置信度用"第一名与候选分布的分隔"（来源：arXiv 2611.25754《ADAPT: Adaptive Decision and Abstention with Pool-Size-Aware Thresholds for Service Routing》，2026-12 提交，2026-12-20 r1479C 实拉 abs 摘要）
+
+- **★阈值不是常数，是候选池的函数**：检索式路由在候选池从 K 变到 K+n 时，**置信度分布系统性平移**，固定弃权阈值随之失准（原文："the confidence distribution changes systematically with candidate-pool size K, making fixed abstention thresholds increasingly miscalibrated"；摘要未给具体数字）。
+- **★置信度用分隔度，不用绝对分**：ADAPT 取**最高相关分与候选分数分布之间的间隔**当路由置信度，并给出**K 感知阈值**——加服务/加技能不必重训分类器即可自适应；无合适候选时退回通用路径（显式 fallback）。
+- **判据**：① 技能库/工具集扩容后必须**重标阈值**，沿用旧阈值等于隐性降低门槛；② 弃权判据写"top1 与分布的间隔"，不要写死某个绝对分数；③ 把 K 与阈值的对应关系登记成表，每次扩容复算一次并留痕。
+- **判重**：`2611.25754` / `ADAPT` / `pool size` / `score separation` 全库 0（`K-aware` 命中均为 CJK-aware / NTK-aware 异命题）。
+- **提升层**：工作流（扩容后重标）/ 可复用 Skill（K↔阈值登记表）。触发词：候选池大小、弃权阈值漂移、K 感知阈值、分隔度、扩容重标。
