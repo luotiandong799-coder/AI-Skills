@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.9
+version: 1.540.11
 module: KI
 modules: KI
 ---
@@ -90,14 +90,6 @@ modules: KI
 - **★同步来的技能在消费端只读，版本历史可 diff**：不能就地编辑；要改就 Open in GitHub。接受更新前看 changed files，接受后进 version history。`Stop syncing` 是单向门，断开后不能恢复。→ 判据：**消费端可写会让“源”失去权威**；停止同步要当不可逆操作确认。
 - **★来源边界要写清，脚本能力要单独声明**：支持整个 repo、文件夹或单个 `SKILL.md`，但必须指向 github.com 上的 branch；tag、commit、GitHub Enterprise Server 不支持。同步会保留全部文件，但运行时当前不执行技能里的脚本。→ 判据：**“文件同步成功”不等于“脚本能跑”**；不要把不可执行脚本当成已生效能力。
 - **与既有版本 pin / 供应链条目的分工**：既有条目管“钉版本、审来源、装前验货”；本条管**源到运行时的持续同步、待接受闸门、发布版本钉住、只读消费端**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（技能源同步与发布治理）/ 工具（source、scope、update gate）/ 可复用 Skill（技能同步验收单）。触发词：Skill Sync、source of truth、hourly check、update available、accept update、published version pin、Passed/Warning/Blocked、read-only synced skill、Stop syncing、scope inheritance。
-
-## r1226A-4 · 修一次失败先选“修在哪一层”：源数据记录→技能步骤→工具/API→提示词，别用加一句 prompt 掩盖结构缺陷（来源：Dify《Introducing New Agent》2026-12，正文 15,008B / `01410ca188ca`，2026-12-11 r1226A 本轮实拉；逐串命中 `The useful question is not simply: "How do we fix this answer?" It is: "Where should the fix live?"` / `we separated each product's information into its own record and updated the Skill to retrieve products separately, verify the available evidence, and avoid inferring information that wasn't there` / `Instead of patching one answer, we improved the way the Agent handles the task` / `That improvement carries into every run that follows` / `Each part can be maintained on its own. You can replace a tool or refine a skill without rewriting the entire prompt` / `If the same CLI setup starts showing up again and again, turn it into a Skill`）
-- **★先问“这个修复该住在哪”，而不是“怎么把这次答案改对”**：两个产品营养值混在一起，不是再加一句“注意别混”，而是把每个产品拆成独立记录，再改 Skill 的分产品检索、证据核验与禁止推断。→ 判据：**能改数据结构就不要改话术**；结构错用提示词补，下一次换问法还会错。
-- **★四层归位顺序**：源数据/记录边界错→拆记录、加来源字段；检索或推理步骤错→改 Skill；一次性 CLI 反复出现→升为 Skill；稳定跨 Agent 能力→升为工具/API/MCP/Workflow Tool；只有语气、版式、偏好类要求才留在 prompt。→ 判据：**prompt 只装“偏好与边界”，不装业务规则、工具用法和长流程**。
-- **★验收“修法”而不是“修答案”**：问这次改动是否对后续同类任务持续生效、是否能覆盖同族边界问法（过敏原、库存、退款、隐私）；只过当前样例不算。→ 判据：**修复要能带着走**；只让当前回答变好，是补丁不是能力。
-- **与既有条目的分工**：r1216C 管真实任务→Build draft→Skill 固化与密钥；本条补**失败归位的四层判定顺序、记录拆分优先于提示词、按同族问法验收“修法”**，重叠约 35%，独有增量 >60%。→ **提升层**：可复用 Skill（失败归位检查单）/ 工作流（修一次、验一类）。触发词：Where should the fix live、separate records、retrieve separately、verify evidence、avoid inferring、Instead of patching one answer、carries into every run、prompt only preferences、repeated CLI to Skill。
-
-> 学习轮/来源条目共 415 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1225B-3 · 一个 API 面要同时供“人读、Agent 读、MCP 调”三份产物：改接口必须三处同波更新（来源：GitHub `langbot-app/LangBot`·`README.md` 2026-12-10 本轮实拉；逐串命中 `The skills/ directory is the single source of truth for working with LangBot` / `AGENTS.md — Every repo ships an AGENTS.md (symlinked to CLAUDE.md)` / `the rule that API changes must keep the MCP server and skills in sync` / `llms.txt — Machine-readable project context for LLMs is published on the website` / `MCP Server — ... mirroring the HTTP API`）
 - **★仓库里的 `skills/` 就是唯一事实源，不是“又一份文档”**：插件开发、核心开发、端到端测试、部署、MCP 运维都从这一目录取方法；外部文档与教程只能是它的投影。→ 判据：**同一个操作出现第二种写法时，先改 `skills/`，再让其他面跟着变**；否则三份说明书会各说各话。
@@ -260,14 +252,6 @@ modules: KI
 - **★自动瘦身的产物形态是"把过大 SKILL.md 拆成 references"，不是删内容**：每日 skill diet 只缩体积、不改规则，拆完可用 `skills workshop restore <name>` 回滚；同理 30 天无活动是归档而非删除。→ 判据：**瘦身=改结构（正文→references）+ 可 restore**，这与本库"SKILL.md 500 行上限先沉档到 references"是同一手法，可直接复用为常规动作。
 - **分工 + 提升层**：与库内既有"技能超长先沉 references"重叠约 40%，独有增量 >55%——本条给的是**四类具名修法**、**沙箱无工具与策略层定位**、**瘦身产物形态 + restore 命令**。→ **提升层：工具（写入校验反馈）／工作流（超长技能治理）。**
 - 触发词：error names the fix、rename/frontmatter/shorten/remove flagged line、sandboxed runs、tools.allow、split into references、skills workshop restore、30 天归档。
-
-## r1261C-3 · 技能更新的"省略即保留"契约：空数组也保留，SKILL.md 只能整篇替换（来源：OpenClaw 官方《Personal library authoring》`https://docs.openclaw.ai/tools/skill-workshop/personal-library`（229,739 字符，2026-12-12 r1261C 实拉；逐串命中 `Omit name or proposal_content on update to preserve them` / `omitting it or passing [] preserves all other files` / `Use delete_files to intentionally remove exact supporting paths` / `removal of SKILL.md are rejected` / `Publication does not replace the current session's selection` / `never returned as partial instructions or a base64 dump` / `Personal mutations require a current, authenticated human turn` / `only an administrator can transfer its management ownership`））
-- **★更新是"补丁语义"而不是"整包覆盖"**：`omit name / proposal_content` 保留原值；`files` 是命名支持文件的 upsert——**省略它或传 `[]` 都保留全部其它文件**；要真删只能 `delete_files` 指定确切路径。→ 判据：**"没传"与"传空"都要按保留处理**，只有显式删除清单才删文件；把空数组当清空是最常见的误删。
-- **★SKILL.md 不允许被删除，改全文要走 `proposal_content`**：重复或冲突编辑、删除 SKILL.md 一律拒绝；改正文只换整篇 body。→ 判据：**主文件保护 + 全文替换**，避免局部 patch 把结构改坏。
-- **★发布不等于本会话生效**：写成功只产生一个受管修订，当前会话的技能选择不变，必须显式 attach / refresh 才在下一轮可用。→ 判据：**"已发布"与"已生效"分开告知**，否则用户会以为改完立刻有效。
-- **★个人库写入必须是"当前真人回合"**：autonomous 复核、cron、子 run 都不会获得新的个人写入权限；换人操作要先发一条新消息再发布；共享只让别人"能用"，**只有管理员能把管理所有权转给团队**；也没有待审草稿动作——未经请求的改进只算建议，不算发布。→ 判据：**写权限绑定会话与人，不绑定进程**；顺带说明：二进制/超大文件只给可见的"已省略"提示，绝不返回 base64 或半截指令。
-- **分工 + 提升层**：与 r757A"`skill_library` 参数语义/个人库归属"重叠约 50%，独有增量 >45%——本条给的是**省略与空数组都保留**、**主文件保护与整篇替换**、**发布≠生效需 attach**、**真人回合与所有权转移**。→ **提升层：工具（更新参数语义）／工作流（发布-生效两段告知）。**
-- 触发词：omit preserves、passing [] preserves、delete_files、removal of SKILL.md rejected、proposal_content、does not replace the current session's selection、attach/refresh、authenticated human turn、transfer management ownership、base64 dump。
 
 ## r1266C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474B 预算下沉）
 
@@ -492,3 +476,20 @@ modules: KI
 - **★两个优化过的技能合并，直接糅会踩三个坑**：指令冲突、行为粒度不匹配、上下文无关的行为搬运（某个技能里"先列三个方案"的好行为被搬到不需要方案的场景就成噪声）。
 - **★做法（四步）**：① 从候选技能里选**一个主技能**立骨架；② 把其余技能与主技能的**行为差异单独抽出来**；③ 把每条差异挂回它自己优化史里的**收益/回归证据**；④ 对比正反效果，为每条行为推出**显式适用条件**，以「条件-行为对」形式写进主技能，按条件选择性激活。
 - **判据**：合并两条经验时，先问"这条在什么条件下才该生效"，答不出条件就说明它只是主技能默认行为的一部分，不要单列；答得出就写成 `当 <条件> 时 <行为>`，并附上它在原技能里带来过什么收益或回归。**提升层**：可复用 Skill（条件化合并）/ 工作流（多版技能收敛）。
+
+## r1485C-1 · 技能库的系统性浪费有实测分布：26.4% 没写路由描述、正文六成不可执行、引用文件一次注入上万 token（SA · 2026-12-20 实拉；全文 `references/r1485C_SkillReducer_技能瘦身两段式.md`）
+
+- **★先量化再改**：55,315 个公开技能的大样本实测——26.4% 完全没有路由描述（模型不知道何时该用它），正文超过 60% 是"背景/说明"而非可执行规则，引用文件单次调用可注入数万 token。
+- **两段式做法**：① 路由层——压缩冗长描述，缺描述的用对抗式差分调试（把描述当被逼近的补丁，反复删改看路由命中是否掉）生成；② 正文层——先按类型分类，再把"可执行核心规则"与"补充材料"用渐进披露拆开，补充材料按需加载；改完做忠实性校验（改后的规则是否仍与原意等价）+ 自纠循环。
+- **对我们的直接用法**：本库 140 个技能贴 500 行上限、KB 极巨，正是这个分布的样本。每条规则问一句"这是可执行指令还是背景说明"，背景下沉到 references，SKILL.md 只留能照做的句子；frontmatter 的 description 必须写"何时用"而不只是"是什么"。
+- **提升层**：可复用 Skill（技能写作与瘦身）；与 r1484C 过度工程量化分工：那条管"要不要加抽象"，本条管"已写的字该不该在这层"。
+- 来源：arXiv 2603.29919《SkillReducer: Optimizing LLM Agent Skills for Token Efficiency》摘要实拉（2026-12-20）。判重：`SkillReducer` 0 · `路由描述` 0，四态=增。
+
+## r1485C-2 · 渐进披露的效果要先看"运行时行为"，再看通过率：触及资源数 1.18→3.85，通过率仅 +4.1%（SA · 2026-12-20 实拉；全文 `references/r1485C_SkillJuror_组织形态的运行时指标.md`）
+
+- **★"说了什么"和"怎么组织"要分开测**：把任务知识固定，只改组织形态（渐进披露 vs 归一化平铺），82 题 SkillsBench、多轮配对。
+- **实测（410 对配对试验）**：每条轨迹触及的不同技能资源数 1.18→3.85，有效使用事件 1.33→3.92，通过数 +17（+4.1%）。行为层面的变化远大于结果层面的变化——**先量行为，再量结果**，否则组织改造看起来"没用"。
+- **边界**：收益依任务而定——支撑资源用于指导实现、检查、修复时收益明显；成功主要取决于别的因素时收益弱。
+- **判据**：改技能组织结构后，先看"轨迹里是否真的去读了支撑文件、是否真的按它改了"（可观测事件），再看通过率；只看通过率会把有效改造误判为无效。
+- **提升层**：工作流（技能改造的验收指标）；与 r1485C-1 分工：那条管怎么瘦，本条管改完怎么验。
+- 来源：arXiv 2606.11543《SkillJuror: Measuring How Agent Skill Organization Changes Runtime Behavior》摘要实拉（2026-12-20）。判重：`SkillJuror` 0 · `触及资源` 0，四态=增。

@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.110.2
+version: 4.110.3
 module: CI
 modules: CI
 ---
@@ -218,8 +218,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 
 ## r1213A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1213A-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1218B-1 · 全文已下沉至 references/knowledge-base.md
 ## r1225A-3 · 压缩轨迹不只留“结论”，还要留“可直接复制的命令”和“已排除的死路”（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` 2026-12-10 r1225A 本轮实拉；逐串命中 `Cache-friendly context engineering` / `Token-budgeted auto-compaction` / `summarizes long trajectories while retaining copy-ready commands and ruled-out dead ends` / `Inspect and reshape history anytime with /context, /compact, /fork, and /rewind` / `BYOK prompt-cache prefix reuse`）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470B-2 正文预算下沉）
@@ -338,16 +336,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★内容一变就全量再追加**：参数变化或动态命令输出不同，就把整份内容再贴一遍。→ 判据：**别把易变参数写进技能正文**，否则每次调用都在给上下文加一整份副本。
 - **★压缩时按 token 预算把已调用技能带过去**：`Auto-compaction carries invoked skills forward within a token budget`。→ 判据：**压缩后"技能还在不在"取决于预算而非意愿**；长技能要自带"压缩后仍需保留的三行摘要"。
 - **与既有条分工**：本技能 `r1209B` 管"会话中途增删技能不改系统提示、发变更便条等下次压缩"；本条补**渲染内容常驻、不重读、同内容去重、变则全量追加、压缩按预算携带**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（技能内容组织：常驻规则 vs 一次性步骤）／可复用 Skill（幂等技能写法）。触发词：single message stays、does not re-read、already loaded、full content appended、auto-compaction carries skills。
-
-## r1292A-3 · 压缩只能落在“已结算的工具边界”：续跑不重放、拒绝即本轮作废、降级不改配置（来源：OpenClaw `concepts/context-engine` 正文 63,464 字符，2026-12-13 r1292A 实拉；逐串命中 `no tool is still running or waiting for approval` / `tool calls are not replayed` / `compactionDeclined` / `Pre-turn assembly ignores this field` / `uses the legacy context path for the whole logical turn`；全库 `no tool is still running or waiting for approval` 0 / `tool calls are not replayed` 0 / `compactionDeclined` 0）
-- **★压缩请求只能在“已结算的工具边界”执行**：宿主等到 `every tool call has its result, no tool is still running or waiting for approval` 的边界，才带着 `force: true, reason: "budget"` 调压缩，然后**从 transcript 继续同一回合**，`tool calls are not replayed`。→ 判据：**压缩是一个"安全点"动作**；在工具跑到一半时切换上下文，等于让模型拿着被改写的历史去解释一个还没回来的结果。
-- **★一次压缩没压下去，本轮就别再试**：`compactionDeclined` —— 本轮早前请求的压缩什么都没压掉，宿主在本轮剩余时间内**忽略后续压缩请求**；因"太大"被 provider 拒的请求仍走溢出恢复。→ 判据：**同回合内的压缩要"一次为限"**，否则会在"请求→拒→再请求"里空转，把时间全花在压不动的历史上。
-- **★压缩标志只在工具循环阶段有效，回合前组装不吃**：`Pre-turn assembly ignores this field`。→ 判据：**触发点的作用域要写清**；把只在循环里成立的开关用到回合前，会得到一个永不生效的配置。
-- **★引擎不自带完整声明就整回合降级，但不改配置**：声明缺失或契约校验失败时，`OpenClaw uses the legacy context path for the whole logical turn, including retries`，**配置槽位保持不变**，下一个逻辑回合再试一次配置的引擎；同一回合内的降级还包括"围栏对不上"（被准入的那条消息缺失/被改写/已被游标越过）。→ 判据：**降级要按"回合"计价**：本回合退回保守路径保证不断线，下回合自动重试，别把一次失败写成永久降级。
-- **★自报的压缩阈值参与决策的范围要说清**：引擎回的 `estimatedTokens` 用于压缩阈值与诊断报告，**但不决定这一条请求发不发**；真正的外发准入由宿主逐请求检查，超窗直接按上下文溢出处理并调一次压缩后重试；落在压缩保留区里的压力留给引擎。→ 判据：**"我的估算"和"你敢不敢发"是两件事**，前者可以粗，后者不能松。
-- **★工具循环里的组装要逐字节稳定**：`Keep its output byte-stable between requests`，不要把预算数字渲染进组装出来的消息，否则**每个请求都会打掉 provider 的提示缓存**；组装抛异常时记一条带引擎 id 的 warning 并发送未组装的历史，回合继续。→ 判据：**缓存友好的写法是"内容不变、元数据另走"**；把动态数字塞进正文，是最常见的自伤缓存。
-- **与 `wb-context-compressor` 的 r1247B-1「压缩是 harness 的确定性动作」分工**：那条管"谁有权压、压完怎么重建现场"；本条管**压缩的落点（安全边界）、同回合重试上限、降级按回合计价、估算与准入分离**，重叠约 30%、独有增量 >65%。
-- **提升层**：工作流（压缩的触发与续跑协议）／工具（组装/压缩接口）／可复用 Skill（压缩检查单：找安全点 → 一次为限 → 标志作用域 → 回合内降级 → 估算不参与准入 → 组装字节稳定）。触发词：settled tool boundary、tool calls are not replayed、compactionDeclined、Pre-turn assembly ignores、legacy context path、estimatedTokens、byte-stable。
 
 ## r1293A-2 · 单条超长输入的收纳：留首尾、给附件+读法、只有在读不到时才砍中间（来源：OpenClaw `concepts/agent-loop` §Prompt assembly 正文 37,016 字符，2026-12-13 r1293A 实拉；逐串命中 `The Codex runtime accepts at most 1,048,576 characters of text per turn` / `which keep its instruction and any untrusted-content markers, with a marker in place of the middle` / `only the middle is cut` / `Smaller models can be unreliable at finding a fact that is only in the attachment`；全库 `only the middle is cut` 0）
 - **★超限不是"截断"，是"改形状"**：单回合文本上限 **1,048,576 字符**；超了就保留**请求的开头与结尾**（这两段带着指令与不可信内容标记），**中间用标记替代**。→ 判据：**掐头去尾最危险**——指令通常在头、结论与待办通常在尾，被裁掉的恰恰常是没用的中段。
@@ -496,3 +484,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **实操**：压缩产物要保留时间戳与发言序位（谁在第几轮说的），摘要正文里凡出现时间表述就原文引用不改写；时间类查询走"原文片段 + 时间字段"检索，不走摘要。
 - **提升层**：工作流（长对话记忆的分层检索策略）；与 r1484C 过度工程量化、r1472A 压缩阈值分工：本条管"压哪一类内容会坏"。
 - 来源：arXiv 2608.11775《The Sleeping Agent: What Gist-Based Context Compression Loses and Why》摘要实拉（2026-12-20，1,935 题 / 1,501 主题集，文章自述）。判重：`gist 压缩` 0 · `时间类` 0，四态=增。
+
+## r1485C-3 · "先读目录再取页"的省钱假设可能根本不成立：能力强的 agent 会直接从问题定位页面（CC · 2026-12-20 实拉；全文 `references/r1485C_渐进披露消融_省下的钱不存在.md`）
+
+- **★受控消融的结论比直觉更硬**：在 709 页、由 LLM 自己维护的 markdown 知识库上做预注册消融，四个版本页面完全相同、只差"怎么到达页面"；每个版本按固定协议、自选路径、强制先读目录三种方式跑，判分用另一族模型盲评。
+- **预实验推翻了原假设**：能力足够的 agent 根本不加载大索引——它直接从问题推出页面在哪、直接读那页；原计划要测的"省下的 token"在它身上不存在。
+- **对我们的用法**：别把"先读目录/先看索引"写成默认动作；索引只在"不知道去哪找"或"候选面很宽"时才值。判断依据是 agent 能否从问题本身定位到具体文件；能就直接读，省掉一层。
+- **怎么写进技能**：检索类流程写成"先尝试直接定位；定位失败再回索引/目录"，而不是"必须先读索引"。
+- **提升层**：工作流（检索入口设计）；与 r1485B-1 分工：那条管压缩会坏在哪，本条管"多层间接本身可能就是多余成本"。
+- 来源：arXiv 2607.04576《Progressive Disclosure for LLM-Maintained Wiki Knowledge Bases: a Preregistered Ablation》摘要实拉（2026-12-20）。判重：`Progressive Disclosure` 0 · `先读目录` 0，四态=增。

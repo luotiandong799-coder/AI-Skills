@@ -13117,3 +13117,5 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 ## r1200B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-1 正文预算下沉）
 
 ## r1485B-1 · 见 SKILL.md 同名节（正文另存 references/r1485B_摘要压缩的时间类失分.md）
+
+## r1485C-3 · 见 SKILL.md 同名节（正文另存 references/r1485C_渐进披露消融_省下的钱不存在.md）
