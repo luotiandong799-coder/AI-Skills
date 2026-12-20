@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.17
+version: 1.540.18
 module: KI
 modules: KI
 ---
@@ -465,14 +465,6 @@ modules: KI
 - **★每个决策文件自带可跑的验证口**：节奏问题指向"review the weak seconds"、并给 `tempo.py`、`fx_preview.py` 现成命令，读完能立刻验证而不是只读结论。
 - **判据**：扩写技能的 references 时先问"用户此刻要做的决策是什么"；按决策建文件、每个文件末尾挂一条可执行验证，SKILL.md 只留决策索引与硬规则。**提升层**：可复用 Skill（文档结构）。
 
-## r1492B-2 · 触发路由要"窄面 + 防空转"：只放 4 个技能进路由，全量打分会把 17/32 无关请求误派（来源：同上 `docs/skill-routing-and-contracts.md`，SHA `2da0d8ea`，2026-12-21 r1492B 实拉；逐串命中 `only /review, /qa, /build-check, and opt-in /digital-twin (when installed) route` / `scoring every gstack skill's triggers sent 17 of 32 non-fit Terminal-Bench prompts to some skill at 0.66; routing only the four routed skills of that time sent 4` / `A trigger that is only a noun phrase` / `Mentioning or reporting a trigger in the past tense is not asking for it` / `the hook alone got the bug-fix skill loaded in 45 of 60 and 48 of 60 unattended sessions, past the 39 of 60 the CLAUDE.md section managed`；双键 `routes_to` 全库 0 · `误派` 3 处均为工具选错，无触发路由）
-
-- **★路由面本身就是误派源，先收窄再谈打分**：32 个非适配 Terminal-Bench 请求逐技能打分，有 **17/32** 被派给某个技能；只放当时 4 个可路由技能，误派降到 **4**。→ 判据：**技能数不是路由能力，是可路由候选的集合大小**；候选集没经过实测筛选就不要开触发路由。
-- **★"提到"不等于"要做"**：只作名词短语的触发词、词序打乱的、动词只以过去时/完成态出现的（`I reviewed my changes`、`the checks already run`），一律不路由，日志记 `reason=mention`。→ 判据：**祈使/请求句才路由，叙述句不路由**；否则用户每汇报一次进度就被塞一次技能。
-- **★触发词是"技能作者的原文"，所以字段本身要设字符白名单**：≤12 条、每条 ≤200 字符、只允许字母数字空格与 `. , ' ? ! / -`，不合规整技能跳过并在 `--explain` 里点名——目的是不让触发词跑出引号、往 hook 注入标记或 shell 字符。
-- **★必跑约束用 hook 注入，不用文档段**：同一件事，UserPromptSubmit hook 在无人值守会话里让目标技能加载 **45/60 与 48/60**，项目 CLAUDE.md 里的同名段落只有 **39/60**，故官方把该段落撤下。→ 判据：**"请记得用某技能"写在文档里，命中率天然低于在提交点注入一行**。
-- **提升层**：工作流（触发路由设计）／可复用 Skill（triggers 字段与日志口径）。触发词：trigger routing、0.66 阈值、reason=mention、误派率、hook 注入优于文档段。
-
 ## r1494C-1 · 断言要按"两版对照"四分体检：两边都过的断言删掉（只抬通过率不证明价值）、两边都失败先疑断言本身、只 with_skill 过的才是技能价值所在；PASS 必须带可引用证据（来源：agentskills.io 官方 `skill-creation/evaluating-skills.md`，2026-12-21 r1494C 全文实拉 17,101 字符；逐串判重 `both configurations` 0 · `always pass` 0 · `evidence` 仅 1 处异义；与 §r513C（双跑/干净上下文/断言后置）、§r941B-1（基线取改前快照）分工：那两条管"怎么跑"，本条管"跑完怎么看结果"）
 
 - **★只看总通过率会被"白送断言"骗**：官方原话 `Remove or replace assertions that always pass in both configurations`——两版都过的断言不区分能力，只是把 with_skill 的分母撑好看。→ 判据：**一条断言如果"不装技能也能过"，它对该技能的价值为零**，留着只会让 benchmark 虚高。
@@ -492,3 +484,12 @@ modules: KI
 - **★它是离线启发式，只预测 picker 读的那点元数据**：v1 明说不跑真实 agent 循环，`--llm` 也仍是判断题。判据：**评分是"为什么不触发"的诊断，不是"一定会触发"的证明**，最终仍要用真实输入验一次。
 - **判重**：本技能既有条管 description 长度硬顶（1,536）、1% 列表预算与描述写法；本条补**激活面可测化**（分档、稀有词覆盖、碰撞簇、error 门禁），重叠约 40%，独有增量 >55%。
 - **提升层**：可复用 Skill（激活审计流程）／工具（离线评分与门禁）。触发词：skill-issue、A–F、rarity-weighted、would fire、collision cluster、exit code 门禁、死技能。
+
+## r1495C-3 · 能力包的两道闸：安装前"五验"，产出端"review-required"成熟度标记（来源：同上 knolo `README.md`（SHA `8e9bdff14821`，2026-12-21 r1495C 实拉）；逐串命中 `install one only after verifying its manifest, Blob bytes, digest, size, and local V4/V5 Knowledge Image structure` / `Their maturity is review-required` / `Human review is still required before those proposals are treated as validated semantics` / `Domain Pack extraction is not a validated automatic semantic layer`；全库 `review-required`、`安装前五验` 0 命中）
+
+- **★安装即验证，五项缺一不装**：`manifest` → `Blob bytes` → `digest` → `size` → 本地结构（含本地镜像格式校验）。判据：**"下载完了"不等于"装得对"**——按名字/版本装包最容易装到改过的内容，摘要比对必须在本机做。
+- **★AI 产出的规则包默认 `review-required`，不是"已验证"**：官方把 LLM 提案的 Domain Pack 标成 `review-required`，并明写"人工复核之前不得当作已验证语义"，且"自动抽取不等于已验证语义层"。判据：**产出端自带成熟度字段**——`draft / review-required / validated` 三档，未经人验的一律不进可信路径。
+- **★"能评估"和"能生成"分离**：评估器只吃**已提交**的图；提案通道与评估通道分开，提案再像也不能自我认证。判据：**同一个 Agent 不能既提案又盖章**。
+- **落地做法（本地技能库照搬）**：① 每条 AI 写入的技能小节标 `[未人工复核]`，被实际任务验证过一次再摘标；② 引用外部包/技能时记 manifest+digest+size，装前比摘要；③ 提案类产出（新技能草案、规则包）单独存放，不直接进主索引。
+- **判重**：本技能既有条管 description 评分、断言四分体检、触发路由窄面；本条补**供给侧成熟度与安装校验**，两条闸互不重叠（前者管写得对不对，本条管装得对不对、算不算已验证）。
+- **提升层**：工作流（技能入库流程）／可复用 Skill（五验清单 + 三档成熟度）。触发词：manifest/digest/size 五验、review-required、提案与盖章分离、自动抽取≠已验证语义。

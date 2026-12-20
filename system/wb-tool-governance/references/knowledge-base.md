@@ -882,3 +882,18 @@ modules: EI,TI
 - **★预演与执行分权，实验能力不进默认路径**：`stack validate` 校验清单、`stack plan` 预览"会改什么"，apply 与回滚仍是实验性且需显式 opt-in。判据：**凡是会改本机状态的动作，先出一份 plan 让人看**；"能跑"与"默认跑"要分成两个开关。
 - **判重**：本技能 r1492A-3 管"发现面与安装权分离"（远端读不到文件、装不了技能）；本条管**校验与认证的分离**（结构合法≠语义适配）与**不排序的职责边界**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（目录/校验器职责）／工作流（选装前的 plan 预览）。触发词：does not rank、结构校验≠认证、四轴免责、manifest 上限、stack plan、apply 需 opt-in。
+
+## r1490C-1 · 会话级环境覆盖是"临时注入"不是安全边界：备份不重放、分叉不跟随、重载即丢（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
+- **★覆盖是"替换"不是"合并"**：`The map replaces, rather than merges with, previous overrides`；空 map 等于清空；`JCODE_*` 前缀保留。
+- **★分叉拿快照、不跟随父更新**：forks / transfers / swarm children 各拿父当前覆盖的**独立副本**，父后续改动不影响已存在的子；清空历史时覆盖会转移到新会话 id。
+- **★寿命只到进程活着**：`Overrides are ephemeral and are explicitly lost on daemon restart or reload`，不写进 session JSON / journals / 恢复记录；恢复后必须由调用方**重新注入**，且 `this feature adds no fail-closed recovery barrier`。
+- **★官方自陈不是沙箱**：`This is environment isolation, not a security sandbox or secret-redaction system`——子进程可能把环境打印进工具输出或落盘。
+- **判据**：把"临时注入的上下文/凭据/配置"一律当作本回合有效：恢复、重连、换会话后先重放再干活；不要拿它当隔离或脱敏手段。**提升层**：工具 / 工作流（恢复纪律）。
+
+## r1495C-2 · 容器校验要 fail-closed：九类畸形一律拒收，未知可选段反向必须接受（来源：同上 knolo `README.md` V5 Knowledge Image 契约（SHA `8e9bdff14821`，2026-12-21 r1495C 实拉）；逐串命中 `fail-closed validation for required sections, offsets, overlaps, duplicate sections, integer overflow, and digest mismatches` / `forward-compatible handling of unknown optional sections` / `Corruption is treated as a normal operating condition to test`）
+
+- **★必填段与结构类畸形：一律 fail closed（宁可拒收，不可降级读取）**：截断、非法偏移、段重叠、重复段、必需段畸形、非法 generation、超限声明、整数溢出、摘要不匹配——九类全部拒收，不做"尽力解析"。判据：**"能读出来"不等于"读对了"**；结构损坏时给出部分内容比报错更危险。
+- **★未知"可选"段必须反向接受**：为前向兼容，未知可选段照收不报错；只有**必需**段缺失才拒。判据：**校验器要分"必需/可选"两栏**，否则升级一次格式就全体拒收。
+- **★把损坏当常态来测**：官方明说 corruption 是正常工况，测试集必须覆盖截断、重复段、超大声明、摘要不符等构造样本，而不是只测 happy path。判据：**验收用例里至少一半是畸形输入**。
+- **★双副本 + 代际恢复 + 提交指针**：两套超块按 generation 选新、写入中断可恢复，并带一个 active commit 指针。判据：**"写一半断电"要有确定的赢家**，否则同一份工件两次读能读出不同状态。
+- **提升层**：工具（校验器设计）／工作流（交付前完整性检查）。触发词：fail-closed、九类畸形、未知可选段前向兼容、corruption 常态化测试、双超块 generation。

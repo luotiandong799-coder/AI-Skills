@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.13
+version: 2.602.14
 agent_created: true
 module: VI
 modules: VI
@@ -473,15 +473,6 @@ modules: VI
 - **★与既有条分工**：r1268C-3 已定"同参可归因 / 换配置换目录 / 自评先禁网"三锁；本条补**泄题的实测证据、沙箱关闭时的降层结论、按答案位置列的域名清单**，重叠约 45%，独有增量 >55%。
 - **提升层**：工具（出口围栏）／工作流（评测前封网顺序）。触发词：rubric 自取、沙箱关闭、egress firewall、DNS policy、先装后封、限制随结果报。
 
-## r1493B-3 · 清单式验收的三个工程细节：条款打域标签、先判适用再判满足、分数只在域内比较（另：任一适用项不满足即整例作废）（来源：HF `adaptionlabs/automated-data-quality-control-agentic-checklist` 2026-12-16，2026-12-21 r1493B 实拉 16,056 字；逐串命中 `each tagged to the domains where it applies` / `decides which requirements apply to an example` / `Any example that misses an applicable requirement is removed` / `scores are compared within each domain` / `a cutoff is tuned per domain` / `a compaction pass merges similar requirements when the merge adds detail`）
-
-- **★条款要带域标签与难度**：同一份清单里，术语准确性只对医疗/法律生效，通用项才对所有样本生效。没有标签，判据会误伤无关样本；难度标签让"难条款"单独可见，不至于被简单条款淹没。
-- **★应用分两步**：先判"这条要求适不适用于这个样本"，再判"满足不满足"。原文实测必须用推理模式才判得准适用性——**先挂适用性再判合格，是两件事**。
-- **★含硬门槛的清单用"任一适用项不满足即整例作废"**，而不是平均分妥协：在"从样本里学"的场景（训练数据、范例库），一条明确错误比缺一条样本更伤。
-- **★打分只在同域内比**：各域适用条款数不同，跨域比总分是伪比较；每域单独定 cutoff，用"质量 vs 保留量"权衡。原文：按域筛掉低分 30% 后，医疗相对胜率 +12.1%、企业业务 +8%；同规模下筛过 vs 随机取样：通用 +11.4%、医疗 +10.1%、法律 +9.4%、技术 +13.2%。
-- **★清单要能演进但别膨胀**：每轮运行产生的批评（critique）沉淀成新条款，版本化累积；合并只在"合并能补进细节"时做，否则只删冗余。
-- **提升层**：工作流（清单验收协议）/ 可复用 Skill（域标签清单模板）。触发词：域标签、先判适用、任一不满足即拒、域内比较、逐域 cutoff、critique 驱动清单、compaction。
-
 ## r1494B-3 · 交付与验证是两个轴：按"用户要的结果"判交付，别按"我干了多少活"；测过了也不等于交付了（来源：同上 `1jehuang/jcode` `docs/TODO_FOLLOWUP_CONFIGURATION.md`，SHA `fde62d017f3d`，2026-12-21 r1494B 实拉全文；逐串命中 `Assess the user's requested outcome, not the amount of work performed` / `Passing tests does not promote delivery` / `checking a supporting lemma is undelivered with checked_in_isolation` / `an artifact can be delivered without having been checked end to end` / `are not evidence of delivery`）
 
 - **★`delivery_state` 三档**：`undelivered`（还没给到用户要的东西，尽管辅助工作可能已完成）、`partially_delivered`（用户已拿到可用的、可分离的一部分）、`delivered`（拿到了他要的结果）。
@@ -489,3 +480,12 @@ modules: VI
 - **★旧口径不能拿来充数**：`not_started`/`change_made`/`integrated`/`workflow_validated` 都不算交付证据，只有 `outcome_delivered` 映射到 delivered。
 - **★自用判据**：汇报时写两句——"你要的东西到位了吗"（交付）＋"我怎么核的、核到哪一层"（验证）；只有测试通过、文件生成，不能说"完成了"。
 - **分工**：本技能既有的 `verified/unverified/waived` 管"证据指针与豁免"，本条管**交付/验证两轴解耦**。**提升层**：可复用 Skill（交付汇报口径）/ 工作流（收尾自检）。触发词：delivery_state、verification_state、部分交付、测过≠交付、辅助件验证、outcome_delivered。
+
+## r1495C-1 · 分页枚举的完整性纪律：游标缺失才停、有页数上限、超限就报错不打印半份清单（来源：`HiveForensics-AI/knolo-core` `README.md`（SHA `8e9bdff14821`，2026-12-21 r1495C 经 GitHub MCP 实拉；逐串命中 `The command stops when nextCursor is absent, null, or empty` / `At most 100 pages are read` / `A longer catalog exits with an error and does not print a partial list` / `A cursor is only valid with the same filters and sort as the request that produced it`；全库 `nextCursor`/`分页完整性` 0 命中）
+
+- **★停止条件只看游标字段，不看"这页是不是空的"**：`nextCursor` 缺失 / `null` / 空串三者等价于结束；注册表压根不返 `nextCursor` 时就只认这一页。判据：**用"页空"当结束是最常见的漏页来源**——服务端分页常返回空页但仍有游标。
+- **★有页数上限，且超限必须报错、不许打印部分列表**：上限 100 页，超了就 `exits with an error and does not print a partial list`。判据：**半份清单比没有清单更危险**——下游会把它当全量做差集、去重、覆盖率统计。
+- **★游标与"产生它的 filters+sort"绑定**：换筛选或换排序必须重新从第一页开始；`invalid_cursor` 也按报错处理而不是静默重来。判据：**多条件翻页时先冻结查询参数**，中途改参数＝结果集在脚下换了一次。
+- **★"每页同一组参数"是硬要求**：每次请求都重发 `limit=100` 与同一套 filters。判据：**只在首页带筛选、后续页裸翻**会静默跨库。
+- **落地判据（自查三问）**：① 结束条件是游标还是空页？② 有页数/条目上限吗，超限是报错还是静默截断？③ 报告里是否标注"完整/受限于 N 页"？
+- **提升层**：工作流（批量抓取与目录枚举）／可复用 Skill（分页完整性三问）。触发词：nextCursor、absent/null/empty 三态、100 页上限、不打印部分列表、cursor 绑定 filters+sort。
