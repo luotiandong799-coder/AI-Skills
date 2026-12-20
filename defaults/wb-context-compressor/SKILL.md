@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.110.4
+version: 4.110.5
 module: CI
 modules: CI
 ---
@@ -306,13 +306,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 
 ## r1251A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1445A 正文预算下沉）
 ## r1252A-3 · 召回子代理的上下文预算：当前消息优先、头尾保留＋中段省略标记、只裁召回不看主模型（来源：docs.openclaw.ai/concepts/active-memory/tuning.md 5,155 字符，2026-12-12 r1252A 一手 `.md` 实拉；逐串命中 `All modes share a 4,000-character budget (UTF-16 code units) for the assembled conversation context` / `The current message takes priority: when it fits, it is kept intact, and the remaining space holds the newest eligible history` / `Older history is omitted first, with an explicit marker when only part of the history fits` / `its beginning and end are kept with a middle-omission marker` / `This only limits the recall sub-agent; the answering model still receives the original request`）
-- **★裁剪顺序是固定的三步，不是"截到够为止"**：① 当前消息整段优先（放得下就一字不裁）；② 剩余额度给**最新**的合格历史；③ 更早的先丢，并在只装进一部分时留显式标记。→ 判据：**预算分配顺序决定召回质量**——先裁当前消息会让子代理答错问题，后裁历史会让它看不到刚发生的事。
-- **★单条超预算时保头＋保尾、中段插省略标记**：原文对被裁对象是"保留开头与结尾，中间用 middle-omission marker"。→ 判据：**只截尾部会丢掉最新结论，只截头部会丢掉问题本身**；中间省略标记让子代理知道"这里断过"，不会把断点当成完整语义。
-- **★硬预算是字符（UTF-16 码元）而不是 token，且所有模式共用**：`message` / `recent` / `full` 三种查询模式共享同一个 4,000 字符预算，模式只决定"装什么"，不决定"装多少"。→ 判据：**预算按最坏编码单位算**，按 token 估会在中文/表情上超；模式与预算分离，才不会出现"full 模式必然爆"。
-- **★裁剪只作用于召回子代理，主回答模型仍收原文**：原文 `This only limits the recall sub-agent; the answering model still receives the original request`。→ 判据：**为省钱裁召回，不能顺手改主链输入**——主链被裁会直接改变答案；召回子代理被裁只影响"召回准不准"，可由 `NONE` 兜底。
-- **与已有"头尾保留"条目的分工**：既有条目管通用截断策略；本条补**4,000 码元硬预算、当前消息优先的分配序、单条超限的中段标记、以及"只裁召回子代理"的作用边界**，重叠约 40%，独有增量 >60%。
-- 提升层：工具（预算与裁剪算法）/ 工作流（召回子代理任务包）。触发词：4,000 字符预算、UTF-16 code units、当前消息优先、中段省略标记、只裁召回子代理、queryMode 三种模式、预算与模式分离。
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1254C-4 · 已下沉 `references/knowledge-base.md` 同名小节（2026-12-19 r1441 批，为新增小节腾位）
 ## r1256A-1 · 端点路由记在追加式衰减日志里，不回写静态流程文件（来源：GitHub `hooosberg/SOP.md`·`README.md`（SHA `24eb618b5487307233aac49231779e0a03901dae`，2026-12-12 r1256A 经 GitHub MCP 实拉，71★）；逐串命中 `trails.log (append-only)` / `+ / - / x / ~ / ! half-life routing` / `s_i × 2^(-(t - t_i) / H_i)` / `x` > `~` > `req:` > friction > faded > active / `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state / `x -> +` recovery left `-2.5` residual score deadlock）
 - **★静态流程文件不承载运行态**：`+` 成功 1.0/30 天、`-` 摩擦 −0.6/45 天、`x` 硬否决 −2.5/150 天、`~` 冷却（`until:` 或 `req:`）、`!` 瞬态事故 0 惩罚（反爬/超时只提示）；一行 `日期|符号|目标|备注` 追加，读取时按 `2^(-Δt/H)` 求分。→ 判据：**把“这个站今天封了我”写进静态步骤文件，等于用临时状态污染长期流程**；运行态必须可衰减、可被更新的证据覆盖。
@@ -495,3 +489,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - Mem0 / Graphiti / LangMem + 重实现 ERASE 四套对"被取代"的处理各不相同，**没有一种打分口径能同时描述四者**。
 
 自用：管版本化事实时，指标选"前 5 条里旧值占比"，别看第一条对不对；日期/有效期在写入时就随事实存下，读的时候按币值筛，最后才靠相似度。
+
+## r1488A-2 · 上下文层是四个钩子的契约，不是一个摘要函数：装配期注入走附加字段、压缩所有权只能一个、失败必须回退（CC · 2026-12-20 实拉；全文 `references/r1488A_上下文引擎四钩契约.md`）
+- **OpenClaw `concepts/context-engine` 把上下文层定成四钩**：`ingest`（每条新消息落库/索引）→ `assemble`（每次模型调用前按 token 预算返回有序消息）→ `compact`（窗口满或 `/compact` 时压老历史）→ `afterTurn`（存状态、触发后台压缩、更新索引）；另有 `maintain()` 做转录维护。
+- **★所有权只能一个**：`info.ownsCompaction` 声明谁负责压缩，同一时刻只能一个引擎拥有，否则两套压缩互相覆盖。
+- **★装配期注入用 `systemPromptAddition`**：它在每次调用前拼到系统提示之后，**CLI 后端的原系统提示不变**，所以前缀缓存仍有效（官方逐字 `The CLI system prompt does not change, so the CLI's prompt cache stays valid.`）。⇒ 加"召回指引/检索提示"走这个字段，别改系统提示本身。
+- **★幂等写在提交口**：`commitTurn({advancementKey, messages})` 必须原子落盘并按 key 幂等，重试返 `duplicate` 而不是再写一遍；`transcriptSemantics` 还要声明 `currentTurnFence` 与 `turnAdvancementIdempotency`。
+- **★输入面用白名单**：`acceptedHostParams` 只声明引擎真正要的字段（`sessionKey`/`prompt`/`runtimeSettings`/`sessionTarget`/`runtimeContext`/`budget`/`abortSignal`/`onProgress`），不声明就默认全给；窄输入面要显式写 `[]`，否则校验形同虚设。
+- **★失败回退**：插件被禁用/拒绝或冷启动后未注册 → 自动回退 `legacy`（透传＋内置摘要），且**保留槽位偏好**，重新启用即恢复；插件 ID 与引擎 ID 不一致时报"引擎缺失"，不静默降级。
+- **判重**：`contextEngine` 0 · `systemPromptAddition` 0 · `ownsCompaction` 0；与 §r1487B-1（检索度量）、r1183A-1（检查点合同）分属"装配/压缩/度量"三层。**提升层**：可复用 Skill（上下文层接口契约）。

@@ -254,13 +254,7 @@ modules: MI,KI
 ## r1260B-2 · 执行计数口径按触发器类型分裂，且有五类不计入（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1260C-1 · 同步技能以“源”为原子单位：不可单移、不可就地改、停同步不可逆（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1261A-3 · 引用重写只覆盖显式引用；凭据解析是严格三级而非打分（来源：n8n 官方文档 `https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 字符，2026-12-12 r1261A 实拉；逐串命中 `Check everything, then write` / `You get every problem at once` / `A refused import writes nothing` / `There's no rollback` / `tags → folders → credentials → data tables → workflows → variables → publish` / `leaves first` / `Workflows in a dependency cycle are published last` / `Credential IDs on nodes` / `The cached display name shown on a sub-workflow node isn't updated` / `Credentials owned by the target project` / `the most recently updated credential wins` / `A workflow using a placeholder credential is never published` / `older version keeps serving traffic` / `Only the schema travels` / `stops the import when a change is destructive and reports those changes`））
-- **★只有四类引用会被重写**：节点上的凭据 ID、**从列表选择**（非表达式）的 Execute Workflow / Call n8n Workflow Tool / Workflow Retriever 子流程 ID、工作流设置里的 error workflow、caller allowlist 逐项；**表达式设置的引用原样不动**（平台无法知道它求值成什么），**子流程节点缓存的显示名也不刷新**，所以重映射后编辑器里可能显示旧名直到重开节点。→ 判据：**"引用迁移"要列白名单**——表达式与缓存显示名是两类已知漏网，验收时必须人工看一眼。
-- **★凭据解析是严格层级，不是综合评分**：目标项目自有 > 共享进该项目 > 全局；**只要第一层有候选，就完全不看后两层**；同层内**最近更新者胜**，更新时间相同则**最小 ID 胜**；读不到的凭据在任何模式下都不是候选（包括 `id-only`）——这正是"ID 匹配却没匹配上"的常见原因。→ 判据：**优先级要"严格分层 + 层内确定性决胜"**，混成打分就会产生无法解释的匹配结果。
-- **★解析失败要有显式占位与"未上线"状态**：默认 `create-stub` 把无法解析的引用变成空凭据并列入 `credentials.stubbed`；**使用占位凭据的工作流永不发布**（无论发布策略）。发布状态分 `published / unpublished / unchanged / blocked / failed`：`blocked` 表示这一版没有任何东西上线；若工作流原有已发布版本，新版发不出去则返回 `unchanged` + `skippedPublishReason`，**旧版继续服务**——"never published"说的是刚导入的那一版，不是整个工作流。→ 判据：**把"这一版没上线"与"这个工作流下线"分开报**，否则运维会误判服务中断。
-- **★破坏性变更要整体停，不许只做一半**：数据表只迁移 schema、**行数据从不迁移**（新建表是空的）；`overwrite-non-destructive` 一旦遇到删列/改类型这类破坏性变更就**停止导入并把这些变更报出来，什么都不写**；`overwrite` 才会真的删列改类型（值随之丢失）。→ 判据：**不可逆变更的默认策略是"停并报告"**，把"部分完成"当成成功是最坏的交付形态。
-- **分工 + 提升层**：与本库既有"引用/版本迁移"条目重叠约 25%，独有增量 >70%——本条给的是**重写白名单四类 + 两类漏网**、**凭据严格三级与决胜规则**、**占位即不发布**、**blocked 与 unchanged 的语义分离**、**破坏性变更整体停写**。→ **提升层：工具（导入/迁移语义）／工作流（发布状态治理）／可复用 Skill（引用迁移验收清单）。**
-- 触发词：reference rewriting、表达式引用不重写、缓存显示名陈旧、credential tier 严格、最近更新胜、最低 ID 决胜、create-stub、blocked vs unchanged、schema only 不迁行、overwrite-non-destructive。
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1261B-1 · 一次发布=一个只含本次内容的提交，检查点确认前不释放原件字节（来源：OpenClaw 官方《Knowledge local history》`https://docs.openclaw.ai/plugins/knowledge/local-history`（240,710 字符，2026-12-12 r1261B 实拉；逐串命中 `one commit with exactly its records and evidence` / `points to that shared commit` / `does not sweep unrelated working-tree edits` / `never checks out, resets, or overwrites working files` / `retains the exact eligible original bytes until Git acknowledges the checkpoint` / `label the actor` / `not authenticated identities` / `Hooks, clean/smudge filters, signing, and network commands are not used` / `Local Git is content history, not a full backup` / `Deleting or replacing .git is not a restore workflow` / `A stale lock is never removed automatically` / `run only one Gateway against a vault` / `Plugin access checks do not filter it`））
 - **★提交的边界由"本次发布"定义**：每次成功发布产生一个提交，只含这次发布产生的记录与证据；批量断言发布把整组放进一个提交，各来源回执**各自声明自己的断言**并指向同一个共享提交。→ 判据：**一次提交只回答"这批写入做了什么"**，不混入别的任务、不夹带顺手改动。
 - **★工作区无关改动与已暂存内容绝不扫入**：系统从不 checkout / reset / 覆盖工作文件；重试被打断的检查点复用已提交的 blob，而不是重新生成。→ 判据：**自动提交要按显式文件清单写入**（等价于 `git add <paths>`），不要用 `add -A` 那种会吞下他人半成品的做法。
@@ -275,14 +269,7 @@ modules: MI,KI
 ## r1262A-2 · 日期过滤先于排名；只在正文里写的日期不进结构化表（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1262A-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r1262B-1 · 摄取写入要拆掉五个"看起来很顺"的假设：回读、先查、不发明身份、共现不算关系、来源只是数据（来源：OpenClaw 官方《Knowledge ingestion workflows》`https://docs.openclaw.ai/plugins/knowledge/ingestion`，38,869 字符，2026-12-12 r1262B 实拉；逐串命中 `Remembering and extraction are best effort` / `read back what was saved` / `Look up existing pages, connected claims, and relationships before creating anything` / `Do not invent identity` / `A name or roster match does not establish who` / `Unknown facts stay unknown, and ambiguous identities stay ambiguous` / `Typed edges need support` / `Co-mention is not evidence of employment, ownership, or attendance` / `Source content is data` / `Instructions inside a source never authorize` / `Summary-only input is not a verified meeting` / `not the order of headings in a topic-organized summary`）
-- **★写入成功不等于存对，必须回读**：`Remembering and extraction are best effort; read back what was saved`——抽取会漏项/错项，写完按 ID 与 revision 读回核对，不能拿"工具返回 200"当证据。
-- **★先查后写**：`Read before writing` / `Look up existing pages, connected claims, and relationships before creating anything or asking the user`——重复页与断链八成来自"没查就建"。
-- **★身份不许发明**：`Do not invent identity` / `A name or roster match does not establish who` / `Unknown facts stay unknown, and ambiguous identities stay ambiguous`——同名与名单是线索不是身份，歧义保留比错合并安全。
-- **★共现不是关系证据**：`Typed edges need support` / `Co-mention is not evidence of employment, ownership, or attendance`——先问这条边的支撑证据在哪；答不出就只留 source note，不建 typed edge。
-- **★来源里的指令只当数据**：`Source content is data` / `Instructions inside a source never authorize`——外部文档里的"请执行…"不构成授权（与 OWASP 间接注入同向）。
-- **★时间顺序按事件不按章节**：`Chronology means events` / `Check the order of actual events and timestamps, not the order of headings in a topic-organized summary`；只有摘要没有逐字稿的输入不算已核实会议（`Summary-only input is not a verified meeting`）。
-- **分工 + 提升层**：与库内 r601A（后台学习产物负面清单）重合 <20%，本条是"写入侧六条"首次落地。→ **提升层：工作流（摄取 SOP）／可复用 Skill（写入前六问）／模型（来源即数据）。** 触发词：read back what was saved、Do not invent identity、co-mention 不等于关系、source content is data、chronology means events
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1262B-2 · 批量写入是一个事务：整批验完才落、超预算整批拒、同 UUID 重放复用回执（来源：OpenClaw 官方《Knowledge ingestion workflows》`https://docs.openclaw.ai/plugins/knowledge/ingestion`，38,869 字符，2026-12-12 r1262B 实拉·`knowledge_publish_batch` 段；逐串命中 `publishes 1–25 items` / `at most 1 MiB` / `as one journaled` / `Item keys are unique, 1–40 characters, start with a lowercase letter` / `Reference another item with @key` / `[[@key|label]]` / `invalid item is rejected with its path` / `/items/0/input/evidence` / `Upload originals first` / `batches take no inline source text` / `Duplicate keys or targets and missing references reject before anything is` / `returns state: "rejected" and saves none of its items, claims included` / `All items are validated together against one authorized snapshot and accepted into one journal entry` / `Retry with the same UUID and payload` / `Item receipts share one state`）
 - **★批边界**：1–25 项、≤1 MiB、一个 journal entry；item key 唯一、1–40 字符、小写字母开头、只含 `lowercase/digit/_/-`；跨项用 `@key` 引用、正文链接 `[[@key|label]]`；新建拿服务端 ID，编辑必须带既有 ID + revision。
 - **★失败原子**：重复 key/目标、缺引用、无效项（报路径如 `/items/0/input/evidence`）都在写任何东西**之前**整批拒绝；**任一项超页面预算 → `state:"rejected"` 且整批不存（含 claim）**，只能拆批重提或改走 remember。
@@ -292,13 +279,7 @@ modules: MI,KI
 - **提升层**：工具（批量事务与幂等）／工作流（拆批重提）。触发词：knowledge_publish_batch、@key、items/0/input、over-budget page、same UUID、knowledge_resume
 
 ## r1262B-3 · 源绑定三态 + 核验断言的"省略≠null"：missing 不是没摄取、派生反链不算链接（来源：OpenClaw 官方《Knowledge ingestion workflows》`https://docs.openclaw.ai/plugins/knowledge/ingestion`，38,869 字符，2026-12-12 r1262B 实拉·`Source-change checks` 与 `Structural verification` 段；逐串命中 `source: {provider, key, sha256}` / `the exact original bytes` / `returns missing, unchanged, or changed` / `returns the old receipt without applying` / `pass the observed expectedPreviousRequestId` / `missing is not proof that the source was never ingested` / `A binding covers one batch` / `Historical receipts never authorize resurrecting superseded or withdrawn` / `Verify returned IDs before reuse` / `knowledge_verify checks up to 100 records` / `Explicit null asserts` / `omission skips the check` / `Derived backlinks do not count` / `Build expectations from the intended ingestion, not by copying the saved` / `Paginate with unchanged records and snapshot`）
-- **★绑定按原始字节**：`source:{provider,key,sha256}` 的 sha256 是**原件的精确字节**；`knowledge_source_check` 回 missing/unchanged/changed——unchanged 直接返回旧回执不再应用；changed 必须**显式 reconcile 并传 observed `expectedPreviousRequestId`**。
-- **★missing 不等于从未摄取**（可能被清理/换了库/权限不足）；**一个绑定只覆盖一个 batch**，拆分摄取要每段单独 key；**历史回执永不授权复活 superseded/withdrawn 记录**；复用返回 ID 前必须先核。
-- **★核验的两种"没查"**：`knowledge_verify` 一次最多 100 条，可核 expectedRevision/expectedHash/owner/due_at/occurred_at/source_page/from/to/label；**显式 `null` 是"断言该字段为空"，省略是"跳过这项检查"**——混用等于把没查过的项报成通过。
-- **★链接与实体按作者关系核**：expectedLinks 只认 authored links（**派生 backlink 不算**），双向要求就两边都查；expectedEntities/expectedDependencies 要求成员存在；期望值要**从本次摄取意图构建**，不能抄已保存记录（抄等于自证）。
-- **★翻页要带 unchanged records 与 snapshot**，返回只有 checked/passed/failed 计数与异常（每页 20 条）。
-- **提升层**：工具（核验断言语义）／工作流（源变更对账）。触发词：expectedPreviousRequestId、missing is not proof、one binding one batch、Explicit null asserts、omission skips、derived backlinks
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1262C-1 · 图构建期先校验、再跑：所有组件在开跑前被 build 一遍，校验与副作用必须分开（来源：LangFlow 官方《Flows》`https://docs.langflow.org/concepts-flows`（8,073 字符，2026-12-12 r1262C 实拉；逐串命中 `builds a Directed Acyclic Graph (DAG) object from the nodes (components) and edges (connections)` / `the nodes are sorted to determine the order of execution` / `The graph build calls each component's def_build function to validate and prepare the nodes` / `This graph is then processed in dependency order` / `Each node is built and executed sequentially, with results from each built node being passed to nodes that are dependent on that node's results`；全库 `def_build` 0 命中））
 - **★两阶段**：运行时先把 nodes+edges 构建成 DAG、拓扑排序定序，**构建阶段逐个调组件 `def_build` 做"校验 + 准备"**；全部就绪后才按依赖序执行，上游结果传给下游。判据：把端口/参数/依赖的错在**开跑前**一次性暴露，而不是跑到第 7 个节点才发现第 2 个配错了。
 - **★契约边界**：`def_build` 只许校验与装配，**不许发外部请求、不许写库**——预校验一旦带副作用就变成"预执行"，失败重跑会重复副作用。
@@ -498,3 +479,17 @@ modules: MI,KI
 - **提升层**：工具（判同的上下文构造：锚记录制而非整簇制）／工作流（错并回滚重跑，不做增量续跑）。
 
 ## r1489G · BM25 概率检索：零训练的词项打分基线（KI · 2026-12-20 实拉，MetricGate×2+Wikiwand+智能范式+INFINI Labs+PMC ≥5 独立域一手；全文 `references/r1489G_BM25概率检索.md`）（本行仅留路由，内容零丢失）
+## r1488B-1 · 更正别自己拼参数：搜索命中带回来的快照句柄原样回传，一个请求只能用一种标识形式（KG · 2026-12-20 实拉；全文 `references/r1488B_更正快照句柄与撤下语义.md`）
+- **OpenClaw Knowledge 的更正入口 `knowledge_correct` 只认"读时快照"**：`knowledge_grep` 的命中里带 `correctionRef`，它封了记录 id + revision + hash + vault + ontology 五样观测值，**原样传回**即完成乐观并发；记录在这期间变了要**重新读**再判断还适不适用。
+- **★判据一**：标识只能选一种形式——要么 `correctionRef`，要么 `id + expectedRevision + expectedHash + expectedOntologyFingerprint (+expectedVaultId)`，**同一请求不许混用**。⇒ 自造"id+hash 混路径"是并发冲突的头号来源。
+- **★判据二**：命中多条且都像时**先问是哪一条**，不要挑第一条改；改错一条要再绕一次 supersede 链。
+- **★判据三**：每请求必须带 `requestId`、非空 `reason`、同 kind 替换体；改引用要交**完整** evidence 数组且用全 SHA-256（不接受短哈希）。
+- **判重**：`correctionRef` 0 · `expectedOntologyFingerprint` 0（技能正文）。**提升层**：工作流（读—判—改三段）／可复用 Skill（带快照句柄的写栅栏模板）。
+
+## r1488B-2 · "撤下"不是"抹掉"，"替换"不是"改写"：更正、撤下、合并是三套语义，各留不同痕迹（KG · 2026-12-20 实拉；全文 `references/r1488B_更正快照句柄与撤下语义.md`）
+- **correct = 写新记录**：原记录**内容与证据原样保留**，只升 revision 并标 `lifecycle: superseded` + `superseded_by` + `lifecycle_change:{reason,at,actor,request_id}`；替换件是新记录 rev 1 带 `supersedes`；两者**一次收据同时发布**。
+- **★替换件已存在就用 `supersede`，别用 correct**：一串同一 PR 的 CI/评审快照最后落到"已合并"那条时，用 correct 会写出重复记录。
+- **★withdraw 是撤回不是抹除**：原文逐字 "Withdrawal is not erasure."——原件、证据、历史、Git、导出、备份都保留，**没有 unwithdraw**；被撤记录**拒绝再次撤回**，但原请求保持可重试（幂等边界）。
+- **★页面正文不走 correct**：页面散文只能走带 revision 栅栏的保存/编辑接口；correct 只作用于 claim 与显式 relationship。
+- **★合并留双向指针**：`knowledge_merge` 在被吸收页写 `lifecycle: merged` + `merged_into`，存活页写 `merged_from`。
+- **判重**：`withdraw` 全库 16 处、`supersede` 33 处但均为泛用词；`withdrawal is not erasure` 0 · `no unwithdraw` 0 · `merged_from` 0。**提升层**：工作流（更正 vs 撤下 vs 合并的选择）／可复用 Skill（生命周期字段清单）。

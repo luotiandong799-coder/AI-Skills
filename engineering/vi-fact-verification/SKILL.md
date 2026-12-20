@@ -416,15 +416,7 @@ version: 1.74.10
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1472B-1 · 幻觉引用是真实元素的模式化重组：30% 重复、逐字段核验优于判存在性（arXiv 2604.16407 + 2609.16574）
-
-- **来源**：arXiv 2604.16407《How unique are hallucinated citations offered by generative Artificial Intelligence models?》+ arXiv 2609.16574《Testing Our Foundations: Citation Trends, Errors, and Emerging Hallucinations in the Computing Education Literature》（两篇 abs 均 200 实拉，2026-12-20 r1472B；逐串判重 `2604.16407` 0 · `2609.16574` 0 · `幻影引用` 0 · `impossible page` 0）
-- **★幻觉引用不是随机发明，是真实元素的模式化重组**：追踪同一"幻影引用"（不存在的《Education Governance and Datafication》）在 137 篇可达源论文里的传播——它由**真实作者 + 真实期刊 + 真实日期 + 真实关键词**重新组合而成，且**近 30% 出现重复**（同一假引用在多篇里反复出现）。→ "我在别处也见过这条引用"**不是**真实性证据，恰恰是模式化重组的症状。
-- **★没有核验时，模型是"按模式重构"而不是"事实召回"**：对模型的直接询问显示，无核验环节时它从学到的模式重建一个"看起来对"的参考文献；10 篇 AI 生成论文里仍有 **9.2%** 引用是幻觉，**联网也不能完全消除**。
-- **★可核查的错误类型是有限的、字段级的**：impossible page ranges（页码区间不可能）、invented titles（标题虚构）、misattributed authors（作者归属错）；在计算教育领域 24,751 篇论文 / ACM 语料 723,000 篇 / 1,500 万条引用的对照下，2026 年 Technical Symposium 的已核实幻觉引用从 2025 年的 3 条涨到 **17 条，占 2026 论文集 2.3%**。
-- **判据**：① 核验引用**逐字段**做（作者归属 → 标题精确匹配 → 年份/卷期 → 页码区间是否落在该卷期可能范围内 → DOI 可解析），不做"这篇存在吗"的是/否判断；② 同一条参考文献在多个来源重复出现，按"传播模式"处理而非"多方印证"；③ 页码区间是最便宜的一条硬检查（起止倒置、超卷期范围、页数异常），先跑它；④ 自己写稿时把"我引的每条都能点开"当成交付条件，不能只保证格式对。
-- **提升层**：工具（字段级核查清单）／工作流（先硬检查后语义核查）。触发词：幻觉引用、phantom citation、patterned recombination、impossible page ranges、misattributed authors、2.3%。
-
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1473B-2 · 引用要能"密码学绑定到检索时刻"，文本引用只是表层归因（来源：arXiv 2612.20492 Policy-Gated Verifiable Inference for GraphRAG，2026-12-13，IST 2026/IEEE）
 - **文本引用的两个硬缺陷**：只做**表面归属**，既**不能把回答绑定到 query 时刻的检索状态**，也**保证不了时间完整性**（事后换了语料/改了图，引用看不出来）。
 - **回执四件套**：每个回答附**数字签名的 Verifiable Inference Receipt**，规范化序列化后记录 ①检索状态（queries、**chunk digests**、**traversed subgraphs**）②claim-entity bindings ③策略引擎 **allow / qualify / abstain 三态决策** ④**策略版本号绑进回执**（治理规则换了，旧回执仍可解释）。
@@ -498,3 +490,9 @@ version: 1.74.10
 自用：整理上下文/记忆时先问一句"这条改了会不会改我下一步做什么"。不会的降到背景层；会的那几条单独列出并标出依赖它的动作。
 
 ## r1489D · 测量等值性：跨群体比较前先问 scalar 过了没（VI · 2026-12-20 实拉，PMC7262996+PMC7869584+PMC5794665+PMC6877693+PLoS One ≥5 独立域一手；全文 `references/r1489D_测量等值性.md`）（本行仅留路由，内容零丢失）
+## r1488A-1 · "证据要求满足"不等于"主张为真"：证据门要按声明逐项判，回执只证明"读的是钉住的这一版"（VI · 2026-12-20 实拉；全文 `references/r1488A_证据门回执与覆盖三态.md`）
+- **Knolo（HiveForensics-AI/knolo-core，12-20 GitHub Trending）把证据层拆成三件可判的东西**：①知识包做成 Knowledge Image（双超级块＋不可变段＋提交记录＋每段边界与摘要），加载前 fail-closed 校验，截断/偏移重叠/重复段/摘要不符一律拒；②KAR 按声明计划取"最小证据集"，把**支持 / 反对 / 限定 / 时效 / 权威**五类保持成带类型的前沿，不塌成一个分数；③覆盖报告只回三态：要求满足 / 缺口 / 计划未决。
+- **★判据一**：官方逐字 `SATISFIED` means the declared evidence requirements were met. **It does not mean a claim is proven**；`UNSATISFIED_EVIDENCE_REQUIREMENTS` … **does not mean the claim is false**。⇒ 报告只能写"按 X 计划，证据要求满足/未满足"，不能写成"结论成立/不成立"。
+- **★判据二**：查询回执留在执行的那台机器上，作用只是与钉住的 digest 比对完整性——官方逐字 `It is an integrity check.` `It does not mean a claim is proven.` ⇒ 验收话术必须分成两句："来源未被篡改"（可机验）与"结论为真"（另走验证）。
+- **★判据三**：覆盖报告必须有"计划未决"这一档，别把"没判"混进"没证据"；缺口要写明缺的是**哪一类**前沿，否则补证据会补错方向。
+- **判重**：`Knowledge Image` 0 · `SATISFIED` 0 · `最小证据集` 0；与 §r1487C-1 互补（那条定"取哪些信息"，本条定"取到之后怎么判、怎么交底"）。**提升层**：工作流（证据门三态）／可复用 Skill（验收回执双句模板）。

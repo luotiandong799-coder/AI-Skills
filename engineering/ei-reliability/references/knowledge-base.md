@@ -2838,3 +2838,9 @@
 - **何时才值得上**：自己一个人、少量工作流、key 没人共享，内置凭据够用；一旦 key 被多条工作流、多个项目或多人共享，就必须决定它住哪、谁能用。第一步先把最敏感的 key 搬进 vault，再收项目 scope，再收紧角色。→ 判据：共享是触发器，不是规模；等泄露后再搬，成本是“一周清理”。
 - **与既有凭据条目的分工**：已有条目管“API key 不进 traces/export”“凭据只写不读”“代理值/身份键不可变”；本条补外置 vault 的引用只解析于凭据字段、vault 默认全局与项目 scope、三处最小权限（key/身份/人）、删旧值先于轮换、共享即迁移阈值。重叠约 45%，独有增量 >55%。
 - **提升层**：工具（vault 与项目 scope）/ 工作流（迁移顺序与轮换）/ 可复用 Skill（密钥共享检查单）。触发词：external secrets、$secrets、credential field only、vault global by default、project-scoped vault、IAM User vs Auto Detect、Secrets vaults vs Secrets、delete old value before rotate。
+
+
+## r1489C · 死信队列 DLQ：毒消息隔离、诊断与重放（EI · 2026-12-20 实拉；全文 `references/r1489C_死信队列DLQ.md`）
+- **DLQ 是第三条路**：没有 DLQ 时失败消息只有两种下场——无休止重投堵队列烧消费者，或静默丢弃；毒消息（畸形 payload / schema 变更 / 业务拒绝）重试多少次都不会成功，在严格有序队列里还能堵住后面所有消息。→ 判据：进 DLQ 的是「确定性失败」而非「暂时不可用」。
+- **三个旋钮**：maxReceiveCount（典型 3–5：太低瞬时故障也进、太高耗重试资源）、visibility timeout（要大于真实处理时间，AWS 建议 ≥ 函数 timeout 6×）、DLQ retention（SQS 到期按原始入队时间戳算→必须比源队列长；Service Bus 的 DLQ 不遵守 TTL、无自动清理，留到人取走 complete）。
+- **监控与重放**：按 DLQ 深度报警并指定 owner；深度突增常是新 bug/schema 变更/下游 outage 的第一信号；修复后按原消息重放，重放前确认幂等。触发词：DLQ、dead-letter、毒消息、maxReceiveCount、visibility timeout、redrive。

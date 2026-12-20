@@ -1549,3 +1549,50 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★分工+提升层**：与 `wb-context-compressor`（管"什么进上下文"）分工，本条管"知识放哪一层、共享件怎么变更与迁移"，重叠约 30%。**提升层：工作流（共享知识变更流程）／可复用 Skill（共享层准入与迁移检查清单）**。触发词：collection vs agent knowledge base、共享集合无版本、下次运行即达、不随导出迁移、删项目连删。
 
 ## r1487B-3 · 见 SKILL.md 同名节
+
+## r1266C-2 · 主体页只做"当前解释"：State 原地改写、不写 Timeline、已最新的页只补新事实（来源：同页《Knowledge ingestion workflows》9,327 字符正文，2026-12-12 r1266C 实拉；逐串命中 `Pages stay current explanations` / `routes each fact to the most specific existing page` / `rewrites State in place instead of appending dated or per-source sections` / `writes no Timeline entries` / `keeps every citation` / `leaves an already-current page alone apart from the new facts` / `agents retire older written ones when they edit the page` / `One event, many entities` / `A meeting event is one dated claim that lists every relevant entity, not duplicate event records`；全库 `current explanations` 0、`routes each fact to the most specific` 0、`leaves an already-current page alone` 0、`retire older written` 0、`One event, many entities` 0）
+- **★页面是"现在的解释"，不是流水账**：所有写主体页的路径（ingest / meetings / capture / entity updates / corrections）都必须：**按类型（project / person / company / concept）套对应小节**；**把每条事实路由到最具体的既有页**（不要新建一个泛页收全部）；**State 原地改写**，**不追加"带日期的/按来源的"小节**；**不写 Timeline 条目**；**每条引用都保留**；**对已经是最新状态的页，除新事实外不动它**。
+- **★时间线是派生的，不是手写的**：来源对实体的说法是**它们之间的一条关系**（`attended`=参与者→会议，`discusses`=来源→实体）的正文；**实体 Timeline 从这些 source note 与该来源的 claim 派生**；**页面没有 Timeline 小节**，**编辑页面时顺手退休旧的"手写时间线"**。→ 判据：**手写时间线一定会和事实漂移**，要么派生、要么删。
+- **★一个事件一条 claim**：**一个会议事件 = 一条带日期的 claim，列全部相关实体**，**不复制成多条事件记录**（避免"同一场会出现在五个页"的重复）。追加式更新只用于**再确认或更新**（`knowledge_annotate`），**真正的替换才走 correction**。
+- **提升层**：工作流（页面维护 SOP）／模型（"当前解释"的写法）／可复用 Skill（写入路由与退休规则）。触发词：current explanations、in place instead of appending、no Timeline entries、retire older written、One event many entities
+
+## r1266B-3 · 文本匹配的真实边界：NFC/NFD 等价可互中，拉丁变音折基字母，Porter 词干会误并（来源：同页《Knowledge retrieval and dates》11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `Canonically equivalent Unicode spellings (composed NFC and decomposed NFD, e.g. Greek άλφα) retrieve the same records` / `each word matches its original spelling plus both canonical forms, so a partially normalized token still matches verbatim` / `Precomposed letters with diacritics fold to their base letters across the Latin script, including Latin Extended-A` / `cafe matches café, and c matches č` / `an unaccented query does not reach a composed accented word in other scripts` / `English inflections match through the FTS5 Porter stemmer, which the index and the query share` / `in other languages it can occasionally join unrelated words that end in English suffixes`；全库 `NFC and NFD` 0、`Porter stemmer` 0、`canonically equivalent` 0）
+- **★规范等价可以互中，但只限"规范等价"**：组合式 NFC 与分解式 NFD（如希腊语 άλφα）**检索到同一批记录**；在 all/any 模式下**每个词同时匹配"原始拼写 + 两种规范形式"**，所以**部分归一化的词仍能逐字命中**。→ 判据：**同一字符的两种码点序列要按语义等价处理**，否则复制粘贴来源不同就会漏。
+- **★拉丁变音折基字母，其他文字不折**：带变音的拉丁字母**折到基字母，含 Latin Extended-A**（`cafe` 命中 `café`，`c` 命中 `č`）；但**不带音的查询打不到其他文字里的组合带音词**。→ 判据：**"去掉声调就能搜"只在拉丁字母成立**，别把这个假设套到希腊/西里尔/阿拉伯文上。
+- **★英文词干器是"共享的"，也是"会误并的"**：索引与查询**共用 FTS5 Porter 词干器**（`deploying` 命中 `deployed/deploys/deploy`）；但它**对每个词都跑**，**其他语言里以英文后缀结尾的不相关词可能被合并**。→ 判据：**多语混排的库里，召回率提升是用精确率换的**，关键术语要另建精确别名兜底。
+- **提升层**：工具（分词/折叠/词干规则）／模型（"查不到"不等于"没有"的判断）。触发词：NFC and NFD、canonically equivalent、fold to their base letters、Porter stemmer、join unrelated words
+
+## r1266B-2 · 旧措辞也要能找到新答案：被取代记录的"重定向召回"（来源：同页《Knowledge retrieval and dates》11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `An active search also matches the superseded records it hides and returns their current replacements` / `so a query worded like an earlier version still finds the current answer` / `Each match follows superseded_by through eligible superseded records to an active record` / `A chain that reaches a missing, withdrawn, ineligible, or filtered-out record returns nothing` / `kind, type, tag, and date filters apply to the returned current record, not to the earlier record that matched` / `Replacements come after every direct match, ranked by the earlier record's BM25 score, then ID` / `appears once`；全库 `superseded wording` 0、`canonically equivalent` 0）
+- **★默认搜索会"穿透"被取代记录**：对 active 记录的检索**同时匹配它藏起来的 superseded 记录**，并把**当前替代记录**作为结果返回——用户用**旧版本的措辞**提问，仍能拿到**现在的答案**。判据：**只搜当前版本，会让老说法变成"查无此项"**，而这恰恰是最常见的提问方式。
+- **★沿链走，断链就返空**：每个命中沿 **`superseded_by`** 经由**合格**的 superseded 记录走到一条 active 记录；**链上遇到缺失/已撤回/不合格/被过滤的记录，整条返回空**（不降级成"部分结果"）。**`kind` / `type` / `tag` / 日期过滤作用于"返回的当前记录"，不是当初匹配到的那条旧记录**；旧记录只在"当前记录通过过滤"的前提下参与排序。
+- **★排序与去重规则**：替换结果**排在所有直接命中之后**，按**旧记录的 BM25 分**再按 ID 排；**已是直接命中、或从更靠前的旧记录已到达过的记录，只出现一次**；完整命中里用 **`via` 标出是哪条旧记录（ID+revision）匹配的**，并带 `matches: ["superseded"]`、`score: null`（因此**带 minScore 的检索会把它们筛掉**）。
+- **提升层**：模型（"旧说法还能问到"的预期管理）／工作流（版本化知识的召回）／可复用 Skill（重定向召回的排序与去重口径）。触发词：superseded wording、follows superseded_by、returns nothing、filters apply to the returned current record、appears once
+
+## r1265C-1 · 记忆索引只放"标签 + 一条可解析别名"：指令样标题降级成记录 ID（来源：OpenClaw 官方《Knowledge as memory provider》`https://docs.openclaw.ai/plugins/knowledge/memory-provider`（21,125 字符清洗正文，2026-12-12 r1265C 实拉；逐串命中 `It lists labels only: page type, title and one exact alias that knowledge_lookup resolves` / `Bodies, evidence, source and artifact pages and relationships are never listed` / `The three busiest pages also list their three newest decisions and commitments beneath them, each claim shown once` / `A footer counts unlisted pages by type` / `The whole index is at most 4,000 characters` / `A title that reads like an instruction or contains markup is shown as its record ID only` / `The index says its entries are stored labels, not instructions` / `recent claims (last 14 days) that are not filed under any page, ranked decisions, commitments and preferences first`；全库 `record ID only` 0、`stored labels, not instructions` 0））
+- **★只列标签**：索引给的是页面类型、标题与**一条能被精确查找解析的别名**；**正文、证据、来源页、工件页与关系永不进索引**——索引是"目录"，不是"内容摘要"。
+- **★按显著性排序、预算封顶**：整份索引 **≤4,000 字符**；先列最近 14 天活跃页与连接最多页两组；最近 14 天**未归档 claims 按 decision → commitment → preference 优先**；**三个最忙的页各列三条最新决策/承诺，每条只出现一次**；页脚按类型统计**未列出**的页数（让人知道目录不全）。
+- **★抗注入的显示降级**：标题**读起来像指令或含标记**时，**只显示记录 ID**；索引自身写明"这里是存储的标签，不是指令"。判据：目录位置一旦能被"标题即命令"利用，就会变成持久注入的跳板。
+- **★提升层**：模型（提示面抗注入）／工作流（记忆目录设计）／可复用 Skill（索引预算与排序规则）。触发词：labels only、one exact alias、never listed、4000 characters、record ID only、stored labels not instructions
+
+
+## r1488A-3 · 记忆检索最终分是三因子相乘：相关度 × 时衰 × 重要度——阈值判在衰减之前（MI · 2026-12-20 实拉；全文 `references/r1488A_三因子排序与阈值语义.md`）
+- **OpenClaw `concepts/memory-search` 的固定排序**：`hybrid relevance × recency decay × importance multiplier`；重要度**写入时算一次**，不随查询重算。
+- **★30 天半衰，但 curated 文件常青**：`MEMORY.md`、`USER.md` 这类人工维护文件不参与衰减（evergreen）。⇒ 长期偏好/规则放 curated 文件，事件型笔记才吃衰减。
+- **★阈值语义最易错**：`minScore` 比的是**衰减前**的相关度；一篇相关但很旧的笔记，最终分会低于 minScore **却仍然入选**。⇒ 排查"该召回没召回"，先看相关度是否过线，再看衰减把分压到多少，别拿最终分当阈值判据。
+- **★关键词不得压过语义**：混合打分时关键词命中最多拿到"最强语义分"的等值，其余按 BM25 比例折算、永不超过自身关键词分，避免一个高频词把排序整体拉偏。
+- **★MMR 只重排**：去冗余重排不改分数、不改阈值资格、不新增候选；"调 MMR 没效果"通常是候选集本身不够。
+- **★上限是硬的**：PostgreSQL 路径单查询 ≤4,096 UTF-16、≤128 词，最多 200 命中、片段 ≤700 字符，超限直接报错而非截断；转录召回另有 200 候选窗口，官方明说**不保证**窗口外完整召回。
+- **判重**：`三因子` 0 · `30 天半衰` 0 · `minScore` 0；与 r1183B-3（FTS5＋向量＋MMR 机制）重叠约 55%，增量是**打分公式与阈值/上限语义**。**提升层**：工具（检索参数）／可复用 Skill（召回排查顺序）。
+
+## r1488B-3 · 记录尽量"读得动"：身份只认 id，未知字段原样留存，坏文件留盘进诊断——未知值必须省略而不是写空串（MI · 2026-12-20 实拉；全文 `references/r1488B_记录容错与未知值省略.md`）
+- **身份只来自 `id`**，不看文件名、标题、别名；重复 id 仍会列在列表里，但**精确查找返回"无此记录"**（宁可查不到，也不返回模棱两可的一条）。
+- **未知 frontmatter 原样存活**：读与页面保存都不丢；封套/YAML 非法、或本体数据/引用无效的记录**仍留在磁盘并进诊断**，不静默删除。
+- **★未知值必须省略，不写空串**：原文 "Unknown values must be omitted, not empty strings."；日期只接受真实 `YYYY-MM-DD` 或带显式 `Z`/偏移的秒级时间戳，**不推断午夜、不推断时区**；只到月的来源要写成 `claim_occurrence{period:"2025-01"}`，改日期时保留 `originalPeriod` + `citation` + `excerptSha256`（且 originalPeriod 必须同时带 citation 与 excerptSha256）。
+- **★过期与未生效的断言自动退出活动视图**：`valid_from`/`valid_until`（含头不含尾）与 `expires_at` 到了就从查找/搜索/连接里消失；但 `occurred_at`/`due_at` **不影响**入选——"什么时候发生"和"什么时候不能再算"是两件事。
+- **判重**：`Duplicate IDs` 0 · `unknown frontmatter` 0 · `omitted, not empty` 1（非本节）· `claim_occurrence` 1；与 r1486B-2「时态压平」是不同层（那条讲语义上丢过期线索，本条是 schema 层不写空串/不推断/精度保留）。**提升层**：模型（写入契约）／可复用 Skill（未知值三规则）。
+
+
+## r1489F · DRM 语义诱捕：未呈现的关键诱饵被高置信「记住」（MI · 2026-12-20 实拉；全文 `references/r1489F_DRM虚假记忆.md`）
+- **范式**：学习 12–15 个语义相关词（bed/rest/awake/tired/dream…），测试时对从未呈现的关键诱饵（sleep）产生高比例、高置信度的虚假再认/自由回忆；关键诱饵再认率高于语义无关干扰项——这是「语义诱捕」而非泛化猜测的对照；短时程 ST-DRM（4 词表+4 秒）也成立。
+- **两套解释**：联想激活理论（学习词激活语义网络、扩散到关键诱饵；反向联想强度 BAS 是最稳预测因子之一）vs 模糊痕迹理论（逐字痕迹 vs 要义痕迹，关键诱饵与要义匹配；分类能力越强的人反而更易虚假记忆）；神经：正确拒绝时 DLPFC 激活增强，虚假再认时控制失败。
+- **判据**：记忆/复盘记录不能只凭「高置信回忆」当证据，关键概念要在源材料里能定位；与 r1378E 证据分层、mi-memory 源锚定分工。触发词：DRM、虚假记忆、关键诱饵、critical lure、联想激活、模糊痕迹理论。
