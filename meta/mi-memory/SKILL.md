@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.0
+version: 2.109.1
 module: MI
 modules: MI,AI
 ---
@@ -62,22 +62,7 @@ modules: MI,AI
 
 ## r1244C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-2 正文预算下沉）
 
-## r1245C-1 · 记忆规则做成可修订制品，但底线由系统固定；记忆必须回指证据与修订（来源：GitHub `oceanbase/powercontext` README 25,813 B，2026-12-11 r1245C 实拉；Apache-2.0 仓库 2,123★）
-
-- **★把“提取/合并/画像/主题”的提示词当成 Scope 级制品，而不是服务级配置**：每个团队、项目、甚至个人用户都可以有自己的记忆规则，每次改动留成**可回滚的修订**；生成式修订（Dream）只从过往证据**提出建议**，必须经人批才生效。→ 判据：**记忆口径要能按用途分开**；一套“什么值得记”的规则套到所有场景，必然要么记太多要么记太少。
-- **★可变的只有“留什么、怎么组织”，不可变的是输出 schema / 工具与权限 / 证据边界 / 敏感数据护栏**：这四项由服务端固定，所以改规则不会把系统改坏；开启访问控制时，改规则需要 Scope 管理员权限。→ 判据：**“可配置”必须画出一条不能配置的线**；否则一次“优化提示词”就能悄悄放开数据边界。
-- **★每条记忆都要能回指来源证据与其确切修订，并能指到原文位置**：记忆不是二手结论，而是带指针的引用；任务结束时（真实完成或明确中断）就落证据，而不是事后补。→ 判据：**无法回指的记忆等同于传闻**；记忆库的价值在于“可核”，不在于“记得多”。
-- **★生成的经验与技能只在审阅后才可被召回，过期记忆退役但保留历史**：候选先入待审队列，通过后才进入召回面；淘汰只改“是否召回”，不删历史。→ 判据：**自学习必须有人闸**；让模型自己写技能又自己调用，等于把错误固化成流程。
-- **★交接要写成“已验证的进度 + 下一步”，而不是聊天摘要**：官方把手交接定义为：会话 1 留下已核实的进度与下一步，会话 2 从那里接着做。→ 判据：**交接的验收标准是“下一个人能直接开工”**；只写“讨论过什么”的交接等于让人重读一遍。
-- **★记忆生成本身也要吃缓存**：官方实测记忆抽取可复用求解请求的上下文前缀，带缓存字段的记忆生成调用里 **97%** 的输入命中缓存。→ 判据：**“记忆很贵”往往是实现问题**；把抽取放在同一前缀之后，成本能降一个量级。
-- **与既有条分工**：已有条管记忆分层、每日流水线、开放环台账、压缩即提取；本条补**规则制品化与不可变底线四分**、**证据-修订双指针**、**审阅后才召回/退役留史**、**交接的验收写法**、**抽取复用前缀缓存**。重叠约 40%，独有增量 >55%。→ **提升层**：工作流（记忆治理）/ 可复用 Skill（规则修订与不可变清单、交接模板）。触发词：PowerContext、Scope 记忆规则、证据修订、审阅后召回、handoff。
-
-## §r1248C · 想/不想范式 TNT：主动提取抑制有 N2/MFG 证据，但只压即时可及性且会回返（MI · 2026-12-11 实拉，≥4 独立域一手，4 独点；全文见 `references/r1248C_想不想范式TNT.md`）
-
-- **独点1 · TNT 是提取抑制，与"定向遗忘换线索验真删"异命题**：学线索-目标词对后，绿框"想"努力回忆 / 红框"不想"既不说也不回想、排除意识 / 不呈现作基线，再测全部词对；"不想"回忆率显著低于基线=负性控制效应（Anderson&Green2001），压制 accessibility 非擦除痕迹。
-- **独点2 · 抑制靠执行控制不靠意志**：抑制线索激活的优势通道+停止提取两作用；N2 幅度增大、MFG 自上而下调控海马；Wegner 压抑后回返=越刻意不想越易闯入⇒"一直压着"非稳定方案。
-- **独点3 · 效果短暂且情绪材料结论不一**：中性词即时下降一周后消失（只干扰即时提取非长期遗忘）、情绪词训练充分也不降；负性材料"更大负性控制"/"更侵入难抑"/"无差别"三派并存⇒不可推成永久清除。判重 Think/No-Think/TNT范式/Anderson&Green/压抑后回返/白熊 全 0，定向遗忘 22 命中异命题；豆包自留地 WB 0 落地。
-
+## r1245C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1263A-2 · 遗忘不等于擦除：能删的是可归属副本，删不掉的要写进非承诺清单（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Direct edits, untracked memories and paraphrases, original transcripts, other agents stores, exports, and external copies require separate review` / `Neither admission nor forgetting is a general erasure guarantee`；全库 `erasure` 16 命中、`整场会话` 2 命中且均非此角度））
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1263A-2`）。
 ## r1264A-2 · 来源绑定三态：unchanged 直接返回旧回执，missing 不证明"从未摄取"（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `Bind a batch to a source with source: {provider, key, sha256}` / `returns missing, unchanged, or changed` / `unchanged: knowledge_publish_batch returns the old receipt without applying the new payload` / `changed: reconcile explicitly and pass the observed expectedPreviousRequestId` / `missing is not proof that the source was never ingested` / `A binding covers one batch. For split ingestions, use a separate key per publication unit` / `Historical receipts never authorize resurrecting superseded or withdrawn records`））
@@ -496,3 +481,9 @@ modules: MI,AI
 - **★数字**：190 道固定题、4 个记忆框架、逐题配对重放——DeepSeek V4 Flash **0.825 → 0.920**，Kimi K2.6 **0.782 → 0.916**；决策污染效应均值 **0.106 → 0.030** 与 **0.109 → 0.038**。结论一句话：**可保留可追溯的历史，但不许重复信息支配当前决策**。
 - **★判据（可直接照做）**：① 检索结果**先按来源族去重再排序**，别让同一文档的多个切片占满 top-k；② 写回时带三个字段 **来源族 id / 首次写入时间 / 是否已被更正**，被更正的旧条目降为"历史证据"，默认不进上下文；③ 计票按**独立来源条数**，同源多片段只算一票。
 - **判重**：`2610.17763` 0 · `Memory Echo` 0 · `记忆回声` 0。与既有"记忆 utility 剪枝（该不该留）""压缩态字段改写（怎么改）"不同轴——本条管**同一来源占了多少位置**。**提升层**：工作流（检索去重 + 独立来源计票）／可复用 Skill（来源族字段）。
+
+## r1474C-1 · 长程任务流上"记忆"基本不成立：外部记忆只省探索、不保成功率；记忆自提升取决于验证器反馈的细节与频次（来源：arXiv 2612.10884《DejaVuBench: Do Agents Learn from Experience over Ultra-Long Horizons?》，2026-12-07 提交，六套超长程任务、九款前沿与开源模型，2026-12-20 r1474C 实拉；逐串判重 `DejaVuBench` 0 · `探索成本` 0 · `跨种子` 0）
+- **基准形态**：六个超长程套件（数据科学 / 金融与 API 工作流 / 运维工单 / 算法优化 / 软件工程），两种经验迁移——**持续学习**（相关任务流，单次运行处理 **600 万–3500 万新 token**，远超 100 万上下文窗口，且流中夹**策略变更**与**无关打断**）与**同题反复尝试的自提升**。
+- **三条冷结论**：① **被测的记忆机制对长程任务流不可靠**——成功率随随机种子大幅波动，因为"留下来的教训"不同，导致**跨次运行的性能差距持续存在**；② **外部记忆降低探索成本，但不稳定提升任务成功率**；③ **基于记忆的自我提升没有保证**——留住经验不必然胜过独立采样，其收益**取决于模型能力与验证器反馈的细节程度和频次**。
+- **判据**：① 判断"该不该给某任务上记忆库"，先看任务是否**长程、多次、同族**；短任务上记忆是纯开销。② 记忆系统的验收指标**必须含跨次运行的方差**，只报单次成功率等于掩盖了"教训抽到哪条"的运气。③ 记忆自提升前提是**验证器反馈足够细且足够频繁**——反馈只有对/错时，把经验写进记忆传不下去。④ 与本技能既有"记忆抽取复用前缀"互补：那条讲成本，这条讲**收益不稳定**，两条一起才是完整账。
+- **提升层**：工作流（记忆系统的验收口径：跨种子方差＋探索成本＋成功率三栏分开报）／可复用 Skill（"什么时候不该上记忆"的判据）。
