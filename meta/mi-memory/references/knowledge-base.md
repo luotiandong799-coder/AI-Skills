@@ -1573,3 +1573,20 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★按显著性排序、预算封顶**：整份索引 **≤4,000 字符**；先列最近 14 天活跃页与连接最多页两组；最近 14 天**未归档 claims 按 decision → commitment → preference 优先**；**三个最忙的页各列三条最新决策/承诺，每条只出现一次**；页脚按类型统计**未列出**的页数（让人知道目录不全）。
 - **★抗注入的显示降级**：标题**读起来像指令或含标记**时，**只显示记录 ID**；索引自身写明"这里是存储的标签，不是指令"。判据：目录位置一旦能被"标题即命令"利用，就会变成持久注入的跳板。
 - **★提升层**：模型（提示面抗注入）／工作流（记忆目录设计）／可复用 Skill（索引预算与排序规则）。触发词：labels only、one exact alias、never listed、4000 characters、record ID only、stored labels not instructions
+
+
+## r1488A-3 · 记忆检索最终分是三因子相乘：相关度 × 时衰 × 重要度——阈值判在衰减之前（MI · 2026-12-20 实拉；全文 `references/r1488A_三因子排序与阈值语义.md`）
+- **OpenClaw `concepts/memory-search` 的固定排序**：`hybrid relevance × recency decay × importance multiplier`；重要度**写入时算一次**，不随查询重算。
+- **★30 天半衰，但 curated 文件常青**：`MEMORY.md`、`USER.md` 这类人工维护文件不参与衰减（evergreen）。⇒ 长期偏好/规则放 curated 文件，事件型笔记才吃衰减。
+- **★阈值语义最易错**：`minScore` 比的是**衰减前**的相关度；一篇相关但很旧的笔记，最终分会低于 minScore **却仍然入选**。⇒ 排查"该召回没召回"，先看相关度是否过线，再看衰减把分压到多少，别拿最终分当阈值判据。
+- **★关键词不得压过语义**：混合打分时关键词命中最多拿到"最强语义分"的等值，其余按 BM25 比例折算、永不超过自身关键词分，避免一个高频词把排序整体拉偏。
+- **★MMR 只重排**：去冗余重排不改分数、不改阈值资格、不新增候选；"调 MMR 没效果"通常是候选集本身不够。
+- **★上限是硬的**：PostgreSQL 路径单查询 ≤4,096 UTF-16、≤128 词，最多 200 命中、片段 ≤700 字符，超限直接报错而非截断；转录召回另有 200 候选窗口，官方明说**不保证**窗口外完整召回。
+- **判重**：`三因子` 0 · `30 天半衰` 0 · `minScore` 0；与 r1183B-3（FTS5＋向量＋MMR 机制）重叠约 55%，增量是**打分公式与阈值/上限语义**。**提升层**：工具（检索参数）／可复用 Skill（召回排查顺序）。
+
+## r1488B-3 · 记录尽量"读得动"：身份只认 id，未知字段原样留存，坏文件留盘进诊断——未知值必须省略而不是写空串（MI · 2026-12-20 实拉；全文 `references/r1488B_记录容错与未知值省略.md`）
+- **身份只来自 `id`**，不看文件名、标题、别名；重复 id 仍会列在列表里，但**精确查找返回"无此记录"**（宁可查不到，也不返回模棱两可的一条）。
+- **未知 frontmatter 原样存活**：读与页面保存都不丢；封套/YAML 非法、或本体数据/引用无效的记录**仍留在磁盘并进诊断**，不静默删除。
+- **★未知值必须省略，不写空串**：原文 "Unknown values must be omitted, not empty strings."；日期只接受真实 `YYYY-MM-DD` 或带显式 `Z`/偏移的秒级时间戳，**不推断午夜、不推断时区**；只到月的来源要写成 `claim_occurrence{period:"2025-01"}`，改日期时保留 `originalPeriod` + `citation` + `excerptSha256`（且 originalPeriod 必须同时带 citation 与 excerptSha256）。
+- **★过期与未生效的断言自动退出活动视图**：`valid_from`/`valid_until`（含头不含尾）与 `expires_at` 到了就从查找/搜索/连接里消失；但 `occurred_at`/`due_at` **不影响**入选——"什么时候发生"和"什么时候不能再算"是两件事。
+- **判重**：`Duplicate IDs` 0 · `unknown frontmatter` 0 · `omitted, not empty` 1（非本节）· `claim_occurrence` 1；与 r1486B-2「时态压平」是不同层（那条讲语义上丢过期线索，本条是 schema 层不写空串/不推断/精度保留）。**提升层**：模型（写入契约）／可复用 Skill（未知值三规则）。

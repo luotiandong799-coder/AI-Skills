@@ -9209,3 +9209,18 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **★同步来的技能在消费端只读，版本历史可 diff**：不能就地编辑；要改就 Open in GitHub。接受更新前看 changed files，接受后进 version history。`Stop syncing` 是单向门，断开后不能恢复。→ 判据：**消费端可写会让“源”失去权威**；停止同步要当不可逆操作确认。
 - **★来源边界要写清，脚本能力要单独声明**：支持整个 repo、文件夹或单个 `SKILL.md`，但必须指向 github.com 上的 branch；tag、commit、GitHub Enterprise Server 不支持。同步会保留全部文件，但运行时当前不执行技能里的脚本。→ 判据：**“文件同步成功”不等于“脚本能跑”**；不要把不可执行脚本当成已生效能力。
 - **与既有版本 pin / 供应链条目的分工**：既有条目管“钉版本、审来源、装前验货”；本条管**源到运行时的持续同步、待接受闸门、发布版本钉住、只读消费端**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（技能源同步与发布治理）/ 工具（source、scope、update gate）/ 可复用 Skill（技能同步验收单）。触发词：Skill Sync、source of truth、hourly check、update available、accept update、published version pin、Passed/Warning/Blocked、read-only synced skill、Stop syncing、scope inheritance。
+
+
+## r1488C-2 · 指令强度按"脆弱度"校准：灵活处讲为什么、脆弱处写死命令；多方案只给一个默认 + 逃生口（SA · 2026-12-20 实拉；全文 `references/r1488C_指令强度校准与Gotchas.md`）
+- **官方把这条写成 "Match specificity to fragility"**：多路都对、任务容得下变化时**给自由 + 解释 why**（agent 理解目的后能在上下文里做更好判断）；操作脆弱、必须固定顺序时**写死**——逐字示范 `Run exactly this sequence` / `Do not modify the command or add additional flags.`
+- **★同一份技能里要分段校准**：不是整篇都硬或都软，按每段自己的脆弱度决定。
+- **★给默认，不给菜单**：逐字 "pick a default and mention alternatives briefly rather than presenting them as equal options"；反例是把 pypdf / pdfplumber / PyMuPDF / pdf2image 并列丢给 agent。
+- **★读轨迹诊断三类病因**：指令太模糊（agent 反复试几种做法才成功）／指令不适用当前任务（agent 照样照做）／选项太多没默认。看到这三种行为就先改指令，别怪模型。
+- **判重**：`fragility` 2 处（非本节口径）、`defaults, not menus` 1 处（弱）；与既有"description 触发词"条互补（那条管被不被激活，本条管激活后写多硬）。**提升层**：可复用 Skill（写作校准表）。
+
+## r1488C-3 · Gotchas 段要留在 SKILL.md 正文里，别下沉；每次被纠正就把那条纠正写进 Gotchas（SA · 2026-12-20 实拉；全文 `references/r1488C_指令强度校准与Gotchas.md`）
+- **官方判断**："The highest-value content in many skills is a list of gotchas"——指**违背合理假设的环境事实**（软删除表必须带 `deleted_at IS NULL`；同一 ID 在库里叫 `user_id`、在鉴权服务叫 `uid`、在计费 API 叫 `accountId`；`/health` 只要 web 在跑就 200，要看 `/ready` 才知 DB 通不通），不是"注意处理错误"这类泛建议。
+- **★摆放位置有硬理由**：gotcha 放在 `SKILL.md`，因为 **agent 认不出"什么时候该去读 reference"**；放 references 就得先有触发意识，那正好是 gotcha 要防的失败。
+- **★迭代闭环**：每被纠正一次，就把纠正写进 gotchas——官方称这是"最直接的迭代改进方式"（"one of the most direct ways to improve a skill iteratively"）。
+- **★配套：从真实任务提炼而不是让模型凭空写**——记录四样：走通的步骤 / 你做过的纠正（"用 X 不用 Y"）/ 输入输出格式 / 你补的项目背景；纯模型生成的技能只会产出"妥善处理错误"这种空话。首稿必须真跑一遍，**把成功和失败结果一起**回灌再改。
+- **判重**：`Gotchas` 5 处均为泛提，无"留在正文因其触发不可预判"这条理由；`steps that worked` 1 处。**提升层**：可复用 Skill（gotcha 段维护规则）。

@@ -371,3 +371,11 @@
 - **★可核查的错误类型是有限的、字段级的**：impossible page ranges（页码区间不可能）、invented titles（标题虚构）、misattributed authors（作者归属错）；在计算教育领域 24,751 篇论文 / ACM 语料 723,000 篇 / 1,500 万条引用的对照下，2026 年 Technical Symposium 的已核实幻觉引用从 2025 年的 3 条涨到 **17 条，占 2026 论文集 2.3%**。
 - **判据**：① 核验引用**逐字段**做（作者归属 → 标题精确匹配 → 年份/卷期 → 页码区间是否落在该卷期可能范围内 → DOI 可解析），不做"这篇存在吗"的是/否判断；② 同一条参考文献在多个来源重复出现，按"传播模式"处理而非"多方印证"；③ 页码区间是最便宜的一条硬检查（起止倒置、超卷期范围、页数异常），先跑它；④ 自己写稿时把"我引的每条都能点开"当成交付条件，不能只保证格式对。
 - **提升层**：工具（字段级核查清单）／工作流（先硬检查后语义核查）。触发词：幻觉引用、phantom citation、patterned recombination、impossible page ranges、misattributed authors、2.3%。
+
+
+## r1488A-1 · "证据要求满足"不等于"主张为真"：证据门要按声明逐项判，回执只证明"读的是钉住的这一版"（VI · 2026-12-20 实拉；全文 `references/r1488A_证据门回执与覆盖三态.md`）
+- **Knolo（HiveForensics-AI/knolo-core，12-20 GitHub Trending）把证据层拆成三件可判的东西**：①知识包做成 Knowledge Image（双超级块＋不可变段＋提交记录＋每段边界与摘要），加载前 fail-closed 校验，截断/偏移重叠/重复段/摘要不符一律拒；②KAR 按声明计划取"最小证据集"，把**支持 / 反对 / 限定 / 时效 / 权威**五类保持成带类型的前沿，不塌成一个分数；③覆盖报告只回三态：要求满足 / 缺口 / 计划未决。
+- **★判据一**：官方逐字 `SATISFIED` means the declared evidence requirements were met. **It does not mean a claim is proven**；`UNSATISFIED_EVIDENCE_REQUIREMENTS` … **does not mean the claim is false**。⇒ 报告只能写"按 X 计划，证据要求满足/未满足"，不能写成"结论成立/不成立"。
+- **★判据二**：查询回执留在执行的那台机器上，作用只是与钉住的 digest 比对完整性——官方逐字 `It is an integrity check.` `It does not mean a claim is proven.` ⇒ 验收话术必须分成两句："来源未被篡改"（可机验）与"结论为真"（另走验证）。
+- **★判据三**：覆盖报告必须有"计划未决"这一档，别把"没判"混进"没证据"；缺口要写明缺的是**哪一类**前沿，否则补证据会补错方向。
+- **判重**：`Knowledge Image` 0 · `SATISFIED` 0 · `最小证据集` 0；与 §r1487C-1 互补（那条定"取哪些信息"，本条定"取到之后怎么判、怎么交底"）。**提升层**：工作流（证据门三态）／可复用 Skill（验收回执双句模板）。

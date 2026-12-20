@@ -13151,3 +13151,13 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★裁剪只作用于召回子代理，主回答模型仍收原文**：原文 `This only limits the recall sub-agent; the answering model still receives the original request`。→ 判据：**为省钱裁召回，不能顺手改主链输入**——主链被裁会直接改变答案；召回子代理被裁只影响"召回准不准"，可由 `NONE` 兜底。
 - **与已有"头尾保留"条目的分工**：既有条目管通用截断策略；本条补**4,000 码元硬预算、当前消息优先的分配序、单条超限的中段标记、以及"只裁召回子代理"的作用边界**，重叠约 40%，独有增量 >60%。
 - 提升层：工具（预算与裁剪算法）/ 工作流（召回子代理任务包）。触发词：4,000 字符预算、UTF-16 code units、当前消息优先、中段省略标记、只裁召回子代理、queryMode 三种模式、预算与模式分离。
+
+
+## r1488A-2 · 上下文层是四个钩子的契约，不是一个摘要函数：装配期注入走附加字段、压缩所有权只能一个、失败必须回退（CC · 2026-12-20 实拉；全文 `references/r1488A_上下文引擎四钩契约.md`）
+- **OpenClaw `concepts/context-engine` 把上下文层定成四钩**：`ingest`（每条新消息落库/索引）→ `assemble`（每次模型调用前按 token 预算返回有序消息）→ `compact`（窗口满或 `/compact` 时压老历史）→ `afterTurn`（存状态、触发后台压缩、更新索引）；另有 `maintain()` 做转录维护。
+- **★所有权只能一个**：`info.ownsCompaction` 声明谁负责压缩，同一时刻只能一个引擎拥有，否则两套压缩互相覆盖。
+- **★装配期注入用 `systemPromptAddition`**：它在每次调用前拼到系统提示之后，**CLI 后端的原系统提示不变**，所以前缀缓存仍有效（官方逐字 `The CLI system prompt does not change, so the CLI's prompt cache stays valid.`）。⇒ 加"召回指引/检索提示"走这个字段，别改系统提示本身。
+- **★幂等写在提交口**：`commitTurn({advancementKey, messages})` 必须原子落盘并按 key 幂等，重试返 `duplicate` 而不是再写一遍；`transcriptSemantics` 还要声明 `currentTurnFence` 与 `turnAdvancementIdempotency`。
+- **★输入面用白名单**：`acceptedHostParams` 只声明引擎真正要的字段（`sessionKey`/`prompt`/`runtimeSettings`/`sessionTarget`/`runtimeContext`/`budget`/`abortSignal`/`onProgress`），不声明就默认全给；窄输入面要显式写 `[]`，否则校验形同虚设。
+- **★失败回退**：插件被禁用/拒绝或冷启动后未注册 → 自动回退 `legacy`（透传＋内置摘要），且**保留槽位偏好**，重新启用即恢复；插件 ID 与引擎 ID 不一致时报"引擎缺失"，不静默降级。
+- **判重**：`contextEngine` 0 · `systemPromptAddition` 0 · `ownsCompaction` 0；与 §r1487B-1（检索度量）、r1183A-1（检查点合同）分属"装配/压缩/度量"三层。**提升层**：可复用 Skill（上下文层接口契约）。
