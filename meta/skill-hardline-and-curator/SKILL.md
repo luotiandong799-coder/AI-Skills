@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.14.4
+version: 1.14.5
 agent_created: true
 module: META
 description: >-
@@ -222,3 +222,9 @@ description: >-
 - **★技能包的最小五件**：**Contract**（不变量与类型化 I/O）、**Effect**（可执行实现，不是让模型现编）、**Directive**（给宿主的指令）、**Assurance**（离线测试证明 Effect 守 Contract，**过了才允许入册**）、**Interface**（工具 schema）。缺 Assurance 的技能只能算提示词模板，不能算能力。
 - **★判据**：① 每个可复用能力记两条线——内容指纹 + 批准记录，回滚按批准记录走；② 上线前必须有离线测试证明"实现守契约"，测试不过不得入册；③ 迭代时只换 Effect/Interface，Contract 变更要走重新批准；④ 目录/索引只做发现，不做留存证明。
 - **提升层**：工具（双 hash 记账与门控）／工作流（交接连续性验证）／可复用 Skill（五件套模板）。触发词：capability retention、executable contract、qualification authority、rollback gating、Assurance、五件套。
+
+## r1483B-2 · 改 harness 能过回归测试却改坏分布外决策：用"分歧采样"定向取标签，并把共识留作回退（来源：arXiv 2612.06385《HARNESS-SHIFT: Evidence-Guided Self-Modification of Agent Harnesses Under Workflow Shift》，2026-12 提交；2026-12-20 r1483B 实拉 abs；双键判重 `HARNESS-SHIFT` 0 · `分歧采样` 0）
+- **★失效形态**：可允许的改动过了同一套回归测试，却在分布漂移下给出不同决策——旧回归集只覆盖旧分布，测不出分歧。
+- **★做法**：先采样"不同可允许改动会给出不同答案"的输入去取标签，再把"共识 / 原策略"存为回退。24 个模拟集里 19 个目标唯一可辨；符号决策树用 54 个标签全部恢复，本地小模型 59 个标签恢复 13 个。
+- **★收益**：6 个定向标签修好 10 个假阴性（下一个活动判为 Request Payment），同时 9,576 条国内预测**全部保持不变**；主动选择比被动采样在两个工单任务上高 3.99 / 0.33 个百分点。
+- **判据**：技能或规则改版必须同时报"分歧样本数 + 未变预测数"，只报通过率=没测。**提升层**：工作流／可复用 Skill。

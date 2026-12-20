@@ -771,3 +771,14 @@ modules: EI,TI
 - **★建不起绑定的形态一律拒绝（fail-closed）**：内联 eval、heredoc 等严格情形没有任何 fallback 能软化；**审批 UI 不可达时默认拒绝**。派生管道/命令链若追不到原始绑定，同样拒。
 - **★审计分层**：常规策略诊断在 debug 级别写出**命中哪一层、哪条 deny 规则**；持久审计账本只记**被阻止的结果**而不含匹配规则——诊断要细，账本要稳。
 - **判重**：与 r1470C-1 任务级权限信封不同层（那条管"给多少权限"，本条管"批准的是不是这一次"）；与既有"高风险操作人工审批"重叠约 45%，独有增量是**绑定四元组 + 漂移即拒 + 结构性缺席 + 派发前 scope 推导**。来源：docs.openclaw.ai `/start/why-openclaw/policy-as-code`（2026-12-20 r1471A 实拉，3,307 字符）。**提升层**：工具（审批契约）／工作流（漂移重批）。
+
+## r1322B-2 · 状态切换工具的失败语义要分开建模：继续=失败、放弃=approved:false 收尾、不可用=失败；工具可见性只增不减（来源：同上 `docs/subsystems/plan.md`，SHA `7d3256ed398e49ef7437c6345347185443f9bd2f`，2026-12-14 r1322B 经 GitHub 工具实拉全文；逐串命中 `disclosed progressively` / `Cancelling a first entry before it is appended removes it again` / `a call before the first entry returns \`UNKNOWN_TOOL\`` / `fails with \`PlanModeError\` \`PLAN_NOT_ACTIVE\`` / `requires a complete markdown plan starting with a \`#\` heading, rejecting any other plan with \`ToolArgsError\`` / `records a silent (non-narrated) pending exit` / `remains active for the rest of the assistant's current tool batch` / `Keep-planning is a failed call with \`PlanModeError\` \`PLAN_REVISION_REQUESTED\`` / `A dismissed review returns \`{ approved: false }\` and concludes the turn` / `also fail the call rather than silently leaving plan mode`；全库 `渐进披露` 0 · `PLAN_NOT_ACTIVE` 0 · `PLAN_REVISION_REQUESTED` 0 · `approved: false` 0）
+
+- **★“继续修改”要建模成失败，不是建模成继续**：用户要再改一轮时返回**失败调用** `PLAN_REVISION_REQUESTED` 并携带反馈，模型据此改稿再提交；只有“通过”才是成功。→ 判据：**把“再改改”做成 success + 一个字段 = 模型会当成已交付继续往下做**。
+- **★“放弃”是 approved:false 并结束回合**，不是错误、也不是留在原地：审阅被关闭后本轮收尾，状态保持到用户下一条消息。→ 判据：**把放弃做成异常 = 界面报错、回合还悬着**。
+- **★不可用和中断要失败，不许静默留在状态里**：缺交互通道（`ToolContextUnavailableError`）或审阅期间服务重载（`PLAN_REVIEW_INTERRUPTED`）都让这次调用失败，而不是“假装还在等”。→ 判据：**静默留在等待态 = 用户以为在等答复，其实通道早没了**。
+- **★工具按状态渐进披露，且进入后只增不减**：选中态生效后为该 Agent 加上 `exit_plan_mode`，一旦真正进入过就在整个 Session 保留（后续状态切换只改引导文本）；**首次进入在落盘前被取消则移除**；首次进入前调用是 `UNKNOWN_TOOL`，未提交时调用是 `PLAN_NOT_ACTIVE`。→ 判据：**状态来回切就把工具来回摘挂 = 模型每次都要重新发现工具，且批内调用会突然变未知**。
+- **★参数即契约**：退出必须交一份以 `#` 开头的完整 markdown 计划，其它形态一律 `ToolArgsError`。→ 判据：**接受任意文本当计划 = 审阅对象不可预期**。
+- **★批准不打断当前工具批次**：通过只记一条静默（不叙述）的 pending 退出，下一次 accepted pre-step 才落盘，所以**当前这一批工具调用仍在原引导下跑完**，转换由工具结果本身告知。→ 判据：**批准即立刻改引导 = 同一批调用前后遵循两套规则**。
+- **分工**：r203 与 `wb-skill-authoring` 已立“硬强制走钩子/deny、软引导走提示”；本条补**状态切换工具的失败分型与可见性生命周期**——另注：plan 与沙箱/审批**互不读写**对方状态（零耦合、可独立配置），重叠约 20%。→ **提升层**：工具（错误语义与渐进披露）／工作流（批内不改规则）／可复用 Skill（四问：继续算成功还是失败、放弃走哪条路、不可用怎么办、工具何时摘）。触发词：revision requested as failure、dismiss approved false、PLAN_REVIEW_INTERRUPTED、progressive disclosure、never retract、batch keeps guidance。
+

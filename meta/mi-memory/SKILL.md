@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.3
+version: 2.109.4
 module: MI
 modules: MI,AI
 ---
@@ -163,17 +163,9 @@ modules: MI,AI
 ## r1283B-1 · 记忆召回按「真实工作轨迹」评测：出题禁词面重合、只认前 8 命中、先量召回缺口（全文见 `references/knowledge-base.md` 同名节，r1481C 下沉）
 
 ## r1287A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445C 正文预算下沉）
-## r1292B-1 · 记忆写入的三道闸：模型只出“操作决策”、报告不进索引、回忆先摘掉再学（来源：OpenClaw `concepts/dreaming` 正文 15,986 字符，2026-12-13 r1292B 重拉；逐串命中 `The model returns operation decisions, not replacement memory prose` / `would otherwise outrank their sources` / `Runtime-marked recalled context is removed so recalled snippets cannot be learned again as new memory` / `An empty sweep records completion in plugin state without creating memory or dreaming files`；全库 上述四条均 0）
+## r1292B-1 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
 
-- **★模型只许出“操作决策”，不许出替换正文**：`The model returns operation decisions, not replacement memory prose`；写盘器再拿每条候选**自带、带出处**的 bounded entry 去执行 add / merge / supersede。→ 判据：**让模型决定"改哪条、怎么改"，不让它顺手重写整篇**；一旦允许它输出全文，无关条目会被静默改写而没人发现。
-- **★报告类产物不进索引、也不当晋升源**：`Memory search does not index anything under memory/dreaming/`，因为报告由已索引的记忆生成，**否则报告会盖过它的来源**；DREAMS.md 只供人读，`Diary/report artifacts are excluded from short-term promotion`，只有 grounded 片段可晋升。→ 判据：**衍生文本必须与事实层分开存放**，混在一起会让"关于记忆的记忆"排到原始证据前面。
-- **★回忆过的内容要先摘掉再学**：`Runtime-marked recalled context is removed so recalled snippets cannot be learned again as new memory`。→ 判据：**自学习管路要防"回音"**：模型读过的记忆若原样回流成语料，会把自己的旧结论当新证据，越滚越确信。
-- **★只有交互会话入语料**：cron、heartbeat、子代理、unknown 类会话一律不进持久候选；外来归档文件的 ownership 字段是"调用方可控"的，没有认证的血统契约就**进不了短期暂存**。→ 判据：**先按会话类型划边界，再谈内容质量**；自动任务的产出天然是"机器对自己说的话"。
-- **★空扫要留"跑过"的痕迹但不建文件**：`An empty sweep records completion in plugin state without creating memory or dreaming files, so it does not complete a new workspace's first-run setup`。→ 判据：**"执行过"与"产出过"要分成两个状态**，否则一次空扫会被误判成"这个工作区已经初始化好了"。
-- **★符号链接的 MEMORY.md 拒绝晋升**：晋升前若 MEMORY.md 是符号链接就停下、保持链接与其目标不变；要先把目标内容保住，再用普通文件替换链接才恢复晋升。→ 判据：**写入前先确认"这条路径到底是谁的文件"**，顺着链接写等于绕过所有权限判断。
-- **★失败要留可见痕迹**：日记生成失败或为空时写一条本地 fallback 并报 degraded，`missing model output leaves a visible trace`；降级占位符留在日记里但不进"近期连续性上下文"，把槽位留给有用条目。→ 判据：**静默成功比失败更危险**；后台工序必须能区分"没做"和"做了没结果"。
-- **与 `mi-memory` 既有「结构性污点闸」「maxPriorEntryLossFraction」「Source 引用」条分工**：那几条管候选准入与改写约束；本条管**模型输出形态、衍生文本隔离、回忆回流防护、空扫状态、链接拒绝**，重叠约 30%、独有增量 >65%。
-- **提升层**：模型（只出决策的输出契约）／工作流（记忆写入的三道闸）／可复用 Skill（记忆整理检查单：决策不写正文 → 衍生物不进索引 → 回忆先摘 → 只收交互会话 → 空扫留痕不建文件）。触发词：operation decisions、outrank their sources、recalled context is removed、empty sweep、symbolic link MEMORY.md。
 
 ## r1302A-1 · 三档检索的成本口径：索引大小比不是端到端节省，过滤只决定“取几条”不改变“每条多大”（来源：GitHub `thedotmack/claude-mem`·`README.md` v17.4.0，SHA `a4d0293b67bda89181ecf835a4851584c335c8d0`，2026-12-13 r1302A 实拉；逐串命中 `Index rows are about a tenth the size of a full record` / `Filtering decides how many records you pay to fetch, not how large each one is` / `not a measured recall or end-to-end saving`）
 
@@ -494,3 +486,9 @@ modules: MI,AI
 - **★正解是分工**：检索管线负责**找到单条证据**，agent 负责**把多条拼起来**，二者用"工具调用"连接。REMMI 在提问时把相关记忆**组织成事件**，同时调用优化后的检索器；强模型下多证据 QS **32.8→49.8**（Hard，n=31，三次跑），**每个 QS 点消耗的 token 还降约 30%**。
 - **★判据**：① 跨年资料类问题先问"需要几条证据"，需要多条时走 agent 编排而不是一次检索；② agent 必须能主动调检索（可改写查询），不要吃一次性召回；③ 回答前把证据组织成"事件"（时间+主体+事项），再作答；④ 检索器单独评测，别把检索差算成模型差。
 - **提升层**：工作流（多证据问答）／可复用 Skill（记忆组织模板）。
+
+## r1483B-4 · 自演化记忆在三处漏收益：评估噪声吞掉一半增益、共享组件改动带来非目标回归、修复不累积（来源：arXiv 2611.39847《Where Self-Evolving Memory Systems Lose Their Gains: Failure Modes of the Evolution Loop》，三个对话记忆基准 + question-level 独立证据；2026-12-20 r1483B 实拉 abs；双键判重 `answer flips` 0 · `passive sampling` 0）
+- **★假设一破：评估不稳**——系统不变重评，失败题集合就会变；至少一半被接受的单步增益落在这一噪声范围内。
+- **★假设二破：改 A 坏 B**——改"失败最多的阶段"提分更多，却不减回归，因为它改的组件被多个查询共享。
+- **★假设三破：修复不累积**——多轮后修复量回落到"答案翻转"水平，回归却留下。
+- **对策**：用验证过的反馈替代自评、加修复轮次、做配对比较。**判据**：记忆/规则改动必须报"未变题集上的变化"，只报提升=没测回归。**提升层**：工作流／可复用 Skill。
