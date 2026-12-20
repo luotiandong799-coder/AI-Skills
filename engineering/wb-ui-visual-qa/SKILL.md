@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.41.2
+version: 1.41.3
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -321,30 +321,7 @@ modules: VI
 
 ## r1244B-3 theme.js 快照 + new/sync/check 三命令：无浏览器也能挡住页面漂移（2026-12-11 实拉）
 
-来源：`https://github.com/getdiby/agent-skills`（`skills/vrd/scripts/vrd.mjs` 与 README，2026-12-11 抓取）。落地层：**工具**（可执行脚本）+ **可复用 Skill**。
-
-### 三命令闭环
-
-- `new docs/vrd/<feature>.html --theme docs/vrd/theme.js`：按统一模板生成一页，只有 `THEME` 与 `FEATURE` 两个块可变。
-- `sync docs/vrd/*.html --theme docs/vrd/theme.js`：把旧页搬到当前模板，用于设计系统或模板升级后批量追平。
-- `check docs/vrd/*.html --theme docs/vrd/theme.js`：三重校验——①跑页面自带数据校验；②把每个 mock 在 Node 里执行一遍；③页面与模板漂移即失败。
-
-关键在第三项：**没有浏览器也能验收**。页面不是"看起来对"就算完，脚本能在无 GUI 的 CI/云主机里把 mock 数据跑起来、把模板偏离判成失败，把视觉类产物纳入和代码一样的可复跑门禁。
-
-### 单文件主题快照（theme.js）
-
-一个项目只维护一份：light/dark 色值、字体、圆角、间距、应用名、真实菜单项，加上从真实按钮/卡片/列表行/输入框/标签栏抄下来的形状 CSS。所有页面共享，改一次全站一致；代价是它只是**快照**——设计系统变更后必须重读并 `sync`，否则页面会安静地过期。
-
-### 落地做法
-
-1. 任何"多页面同模板"的交付（需求页、报告页、案例页）都先落一份 `theme.js`，再批量生成，避免每页各自调样式。
-2. 交付前必跑 `check`，把结果贴进交付说明；`check` 失败不得交付。
-3. 设计系统变更时执行「重读设计系统 → 更新 theme.js → sync 全部页面 → 复跑 check」四步，缺一步即视为未同步。
-4. 把"快照非实时绑定"写进产物说明，防止下游误以为页面会跟着设计系统自动更新。
-
-### 判据
-
-`check` 退出码为 0｜漂移检测能真实报错（人为改一段模板后复跑必须红）｜同项目页面共用同一 theme.js｜说明里写明快照日期与同步方式。
+> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## r1253C-2 · 原子交付：候选先在同目录渲染并校验，通过才替换；失败保留上一版并给"可修回执"（来源：GitHub `tt-a1i/archify` README（SHA `2e70f4b742ad`，2026-12-12 r1253C 经 GitHub MCP 实拉；逐串命中 `A same-directory candidate is rendered and checked; only a passing artifact atomically replaces the target` / `keeps the previous verified diagram visible when a save is incomplete or invalid` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `within the Skill's two correction rounds`））
 
@@ -498,3 +475,10 @@ modules: VI
 - **★视频用四帧条带定 poster**：每段取**首帧、尾帧 + 按画面变化量挑的 3 帧**（共 5 点，含时间码），**先看首帧再定封面**；条带只是采样，浏览器可能漏掉剪辑点或缺解码器，要用的那一秒必须播放确认。
 - **★"必须存活区"用百分比框，验收在五档宽度上**：把不能裁掉的主体区域按左上右下写成百分比矩形（如 `1:15,10,75,90`），在五种屏宽下看 `cover` 效果；**露底=框该更窄或更矮**，输出建议框尺寸与 `objectPosition` 一起用，再逐档复查。
 - **提升层**：工具（素材总览与裁切验证）／工作流（排版前置检查）。触发词：接触表、look.mjs、可变字体三轴、回退字体、poster 首帧、cover 百分比。
+
+## r1484A-2 · 图转可编辑稿：让评审模型"看叠加在裁片上的几何"再改，验收分文本/形状/连线条三关（来源：arXiv 2612.05044 Pixel2Primitives）
+
+- **来源**：arXiv 2612.05044，2026-12 提交，2026-12-20 r1484A 实拉 abs；逐串判重 `2612.05044` 0 · `Pixel2Primitives` 0 · `P2PBench` 0。
+- **★感知与几何要分开**：区域提议（分割）→ VLM 把区域组织成重建任务 → 形状与连线条表达成「部件/路径/采样点」层级 → **VLM 评审把预测几何叠回原图裁片上**看偏差再改 → 数值拟合把修正后的观察转成参数化基本体与曲线。判据：**"看起来像"靠叠图比对，"改得动"靠参数化基本体**，两件事不能合成一个"像不像"的分数。
+- **★验收三关**：文本、形状、连接（连线关系）分别判——连线错位时整图语义就变了，但它常常在文本与形状都对的图上被漏掉。
+- **★数据侧的可用做法**：矢量 PDF 里被切碎的绘制路径要**先聚成完整元素**再当标注（本篇据此得到 98,861 张元素级标注图）；拿现成矢量稿当样本时，先做这一步聚合，否则标注的是碎片不是元素。

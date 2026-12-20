@@ -36,7 +36,6 @@
 
 `check` 退出码为 0｜漂移检测能真实报错（人为改一段模板后复跑必须红）｜同项目页面共用同一 theme.js｜说明里写明快照日期与同步方式。
 
-
 ## r1253C-2 · 原子交付：候选先在同目录渲染并校验，通过才替换；失败保留上一版并给"可修回执"（来源：GitHub `tt-a1i/archify` README（SHA `2e70f4b742ad`，2026-12-12 r1253C 经 GitHub MCP 实拉；逐串命中 `A same-directory candidate is rendered and checked; only a passing artifact atomically replaces the target` / `keeps the previous verified diagram visible when a save is incomplete or invalid` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `within the Skill's two correction rounds`）
 
 - **★候选产物与目标同目录生成，校验通过才原子替换**：不直接覆盖交付文件；先在旁边渲染一份 candidate，跑完全部校验（结构、布局、HTML/SVG、路由、标签避让），全过才替换。→ 判据：**直接改交付文件，失败时用户手里只剩一份坏文件**；原子替换保证"任何时刻打开都是好的那一版"。
@@ -338,3 +337,4 @@
 - **★只读**：标记与预览不改源图（标记在副本上）。
 - **判重**：`objectPosition` 0、`object-fit` 1（非同域）；`裁切` 21 命中均为图片处理/PDF 语境。重叠 <15%。
 - **提升层**：工具（裁切验证）/ 工作流（响应式图片验收）。触发词：主体被裁掉、objectPosition、cover 五档、灰区、呼吸空间。
+

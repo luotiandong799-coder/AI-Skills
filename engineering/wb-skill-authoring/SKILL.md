@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.8
+version: 1.540.9
 module: KI
 modules: KI
 ---
@@ -57,18 +57,12 @@ modules: KI
 ## r1215B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1477C-3）
 ## r1216A-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1477C-3）
 ## r1216C-1 · SaaS 补丁式造技能：真实任务跑通 → Build draft 审过 → 才落 Skill；连外部系统先只读探测，密钥只进环境变量（来源：dify.ai《I Patched Calendly with New Agent》2026-09-04 / 更新 09-08，9,618 字 +《Why We Redesigned Dify's Agent?》2026-08-27，10,081 字，2026-12-10 r1216C 本轮实拉；逐串命中 `A SaaS patch does not modify the product or unlock functionality inside it` / `the Agent connects to the product, reads the data available to me, applies my rules, and performs the missing action through another tool` / `Dify can turn the repeatable method into a Skill and preserve important setup decisions in a Build Note` / `review these proposed changes in the Build draft before applying them` / `Do not paste the real value into the Build conversation, Prompt, Build Note, Skill, or a File` / `Do not create, change, or cancel an event, and do not send any emails` / `A single successful run is not a system`）
-- **★SaaS 补丁：不改产品、不解锁功能，只补“产品与原工作方式之间那道缝”**：Agent 连上产品、读你有权读的数据、套你的规则、再通过另一个工具完成缺失动作；产品继续管它的核心功能。判据：**先问“这是缺一个功能，还是缺一个动作”**——缺动作就用补丁，别为了一个提醒去重做整套系统。
-- **★技能要从真实任务里长出来，不能先写想象版**：Build Mode 让人带着 Agent 跑几遍真实任务，边做边纠正；跑顺后 `Dify can turn the repeatable method into a Skill`，并把关键设置决策写进 `Build Note`。→ 判据：**先在真实任务上跑 3–5 次再固化**；一次成功只是样例，不是方法。
-- **★落 Skill 前必须有一道 Build draft 审**：系统把提议的改动先放进草稿，`review these proposed changes in the Build draft before applying them`；审的是“方法是否真的可重复、设置是否写对”，不是只看它跑通。判据：**草稿未审不得直接应用**；否则把一次偶然成功固化成长期指令。
-- **★连外部系统先做只读探测，第一次调用禁止写**：接好 MCP 后先让它 `list today's meetings and invitees`，同时明确 `Do not create, change, or cancel an event, and do not send any emails`；确认读得到、字段对，再测写动作。判据：**“连接成功”不等于“有权写”**——首次调用必须是只读，写动作要单独授权、单独试。
-- **★密钥只进环境变量，绝不进对话/提示词/Build Note/Skill/文件**：原文明确这些位置 `are for instructions and reference material, not secrets`。判据：**Skill 文件会被导出、分享、提交**；密钥写进去等于随技能一起泄漏。接第三方时只给它需要的 scope（本例只 `list scheduled events` 与 `retrieve invitees`），不要一上来给全量 API。
-- **★单次成功不是系统**：把补丁包进工作流，给清楚边界——`defined inputs and outputs, a schedule, permissions, failure handling, and monitoring`；否则它只是一次演示。判据：**能定时、能监控、能失败处理，才算交付**。
-- **与既有条目的分工**：r206C 已落 Build Note 六组件；本条补**SaaS 补丁判定、真实任务→Skill 的草稿审门、只读探测优先、密钥五处禁放、最小 scope、单次成功≠系统**，重叠约 35%，独有增量 >65%。
-- **提升层**：工作流（真实任务→技能固化→工作流包装）/ 工具（MCP 只读探测与环境变量）/ 可复用 Skill（SaaS 补丁与连接验证检查单）。触发词：SaaS patch、missing action not missing product、Build Mode、Build Note、Build draft、review before applying、read-only probe、do not create change cancel、secrets only in env、minimum scope、single run is not a system。
+
+> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## r1219A-3 · 已下沉
-- 全文见 `references/knowledge-base.md` 同名小节。
 
+> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## r1219B-3 · 从工作痕迹生成个人 mode 技能：切片挖掘、2+ 片交叉、只写非默认规则（来源：GitHub `backnotprop/pstack`·`skills/automate-me/SKILL.md`，SHA `c316d723475091312b39e833d3fec1c9e65c0312`，2026-12-10 r1219B 实拉）
 - **只挖当前工作区的会话目录**，不跨项目 glob（那会读到无关项目的私聊）；把最近 2-4 周切成 3 片并行读，每片返回带证据指针的模式清单，而不是一段自由总结。
@@ -491,3 +485,10 @@ modules: KI
 - **★删除也走同一套**：旧文本先跑对照再删；**从未被 agent 读到的文本不加也不删**（不许凭感觉增删）。
 - **★投放方式决定收益**：自动加载的 rule 干了大部分活；skill 只在"随该任务会读到的文件一起提供"时有用；**每轮都提供的 skill 很少被用**。
 - **判据**：每加一条先写清"替代哪次重复修正 / 对照怎么跑 / 允许的最大劣化"，三项缺一不入库。**提升层**：工具（技能治理）／工作流。
+
+## r1484A-1 · 技能合并别整篇糅：保留主技能骨架，只把差异行为按"适用条件"选择性激活（来源：arXiv 2611.36142《History-Based Behavior Transfer》）
+
+- **来源**：arXiv 2611.36142，2026-12 提交，2026-12-20 r1484A 实拉 abs；逐串判重 `2611.36142` 0 · `History-Based Behavior Transfer` 0 · `行为迁移` 仅 wb-execute-discipline 泛提 · `适用条件` 4 处均非"条件-行为对"口径。
+- **★两个优化过的技能合并，直接糅会踩三个坑**：指令冲突、行为粒度不匹配、上下文无关的行为搬运（某个技能里"先列三个方案"的好行为被搬到不需要方案的场景就成噪声）。
+- **★做法（四步）**：① 从候选技能里选**一个主技能**立骨架；② 把其余技能与主技能的**行为差异单独抽出来**；③ 把每条差异挂回它自己优化史里的**收益/回归证据**；④ 对比正反效果，为每条行为推出**显式适用条件**，以「条件-行为对」形式写进主技能，按条件选择性激活。
+- **判据**：合并两条经验时，先问"这条在什么条件下才该生效"，答不出条件就说明它只是主技能默认行为的一部分，不要单列；答得出就写成 `当 <条件> 时 <行为>`，并附上它在原技能里带来过什么收益或回归。**提升层**：可复用 Skill（条件化合并）/ 工作流（多版技能收敛）。
