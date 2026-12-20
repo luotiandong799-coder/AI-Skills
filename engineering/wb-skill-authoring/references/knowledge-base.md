@@ -9279,3 +9279,21 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **★stddev 高＝评测不稳或指令有歧义**：同一用例时而过时而不太平（benchmark 里 `stddev` 偏大），要么模型随机，要么技能说明含糊到模型每次理解不同。→ 处置：补例子或写得更具体，而不是判它"运气不好"。
 - **★停迭代的条件要事先写**：三选一——结果满意、人工反馈持续为空、相邻两轮无实质提升。→ 判据：**没有停止条件的 eval 循环会无限打补丁**。
 - **分工 + 提升层**：与 §r513C 重叠约 45%（都涉及双跑与断言），本条独有增量为"四分体检判据 + 证据制 PASS + stddev 处置 + 停止条件"，增量 >55%。**提升层**：工作流（评测结果解读）/ 可复用 Skill（断言体检清单）。触发词：断言体检、both configurations、always pass、stddev 高、PASS 要证据、停止条件、iteration 平台期。
+
+## r1214A-3 · 80/20 分配：八成精力写清 task，两成再写 persona；专才 agent 胜过通才 agent（来源：DeepLearning.AI《Engineering multi-agent systems: a path from prototype to production》2026-12-10 r1214A 实拉；逐串命中 `80% of your effort should go into defining well-structured tasks, and 20% into defining agent personas` / `Specialist agents outperform generalist agents` / `personas are just the seasoning`）
+- **先写任务，再写角色**：80% 的构建精力放在 task 的输入、输出、边界条件、失败处理与验收标准；20% 放在 persona 的角色、目标、背景故事。**persona 只是调味，不是主菜**；persona 写到超过两成，通常说明任务本身还没定义清楚。
+- **任务描述要具体到“交付什么”**：expected output 写形状与示例，而不是“帮我分析一下”。判据：**换一个没参与设计的人，能否按这段 task 独立做出可验收的结果**。
+- **优先拆专才，不造通才**：一个 agent 只负责一类判断，工具与权限围着这类判断收窄；通才 agent 的提示词会不断膨胀，且每次都在多个目标之间摇摆。
+- **落地顺序**：先手动跑通 3–5 次任务形成验收样例，再写 persona/编排；不要先给角色写一大段人设，再倒推它能干什么。
+- → 判据：**去掉 persona 这段，task 还能不能被独立执行并验收**；不能，说明精力分配反了。
+- **提升层**：模型（任务上下文质量）/ 可复用 Skill（task 合同模板）/ 工作流（专才拆分与验收）。
+
+## r1495A-2 · 技能能不能被选中是 description 的评分题：A–F 分档、稀有词覆盖、碰撞簇，error 级才挂门禁（来源：`mishanefedov/skill-issue` 的 `skills/skill-issue/SKILL.md`（SHA `f005e6170582`，2026-12-21 r1495A 经 GitHub MCP 实拉）；逐串命中 `grades each description A–F` / `reports collisions where two skills compete and one silently never runs` / `rarity-weighted vocabulary` / `Exit code is 1 when any skill has an error-level defect`；全库 `rarity-weighted` 0 命中）
+
+- **★F 级只有两种成因，且都是死技能**：空 description 或重复 description 的技能**永远无法被区分**；无 `Use when …` 从句、太模糊、太单薄/太重、复述名字只是 B–D 警告。判据：**先清 F（可自动化），再改措辞（需判断）**——把两者混在一个"描述不够好"里，就永远修不完。
+- **★用"稀有词覆盖率"解释选型，而不是看谁形容词多**：`--why` 把 prompt 里**显著且稀有**的词按覆盖度给每个技能打分，标 `← would fire`；**与第二名差距小=歧义**（该拆成互斥触发词），**`no skill reliably fires`=描述里缺了用户真的会说的词**。判据：新增技能前先拿 3–5 条真实问法跑一遍，别等上线后"怎么不触发"。
+- **★碰撞簇里只有一个能赢，其余静默变死技能**：`--collisions` 把共享触发词的技能聚成簇——同一个意图只有一个会被选中，其它技能不是"偶尔触发"而是**永不触发**。判据：**一簇一主入口**，其余要么合并、要么改写成互斥触发词；"多写几个近义技能提高命中率"是反向操作。
+- **★error 级才挂牌，警告级不拦提交**：退出码 1 只在存在 error 级缺陷时出现，可直接挂成 commit 前门禁；B–D 是分级警告不进退出码。判据：**门禁只拦"必然失效"，风格问题留给评审**，否则门禁会被绕过。
+- **★它是离线启发式，只预测 picker 读的那点元数据**：v1 明说不跑真实 agent 循环，`--llm` 也仍是判断题。判据：**评分是"为什么不触发"的诊断，不是"一定会触发"的证明**，最终仍要用真实输入验一次。
+- **判重**：本技能既有条管 description 长度硬顶（1,536）、1% 列表预算与描述写法；本条补**激活面可测化**（分档、稀有词覆盖、碰撞簇、error 门禁），重叠约 40%，独有增量 >55%。
+- **提升层**：可复用 Skill（激活审计流程）／工具（离线评分与门禁）。触发词：skill-issue、A–F、rarity-weighted、would fire、collision cluster、exit code 门禁、死技能。

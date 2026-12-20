@@ -476,3 +476,20 @@
 ## r1477C-2 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1057B · 切到外部浏览器时必须剥离"本地启动凭据"：attach 模式忽略启动设置，继承值一律丢弃（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1057B 本轮 `.md` 重新实拉；逐串命中 `are ignored for a session attached over --cdp, --auto-connect or a provider` / `appear in lifecycle.settings.changes with effect: "ignored"` / `Values of the sensitive ones (--state, --profile, --extension, --proxy and its credentials, --executable-path, --args) inherited from before the switch are dropped` / `a state file or proxy credentials from a local launch are never applied to an external browser` / `An empty --provider resets a provider session to a local launch` / `--cdp-headers values are credentials of an endpoint, not a target, and go only to the endpoint they were given for`）
+
+- **★连接的瞬间是"信任边界切换"，不是"参数继续沿用"**：一旦会话挂到 `--cdp` / `--auto-connect` / provider 上，`--profile`、`--args`、`--executable-path`、`--extension`、`--proxy`、`--state` 这类**只描述"本地自启浏览器"的设置全部被忽略**，在 `lifecycle.settings.changes` 里标 `effect: "ignored"`。→ 判据：**别指望"先本地调好再连远端"把配置带过去**；要按目标浏览器重新声明它能接受的设置，读 `effect` 确认是真生效还是被忽略。
+- **★切换前继承的敏感值会被主动丢弃，这是防泄漏而不是不便**：`--state`、`--profile`、`--extension`、`--proxy`（含其凭据）、`--executable-path`、`--args` 在切换后**不再沿用**，原文明确目的是"本地启动的状态文件或代理凭据永远不会被应用到外部浏览器"。→ 判据：**跨环境切换必须默认"凭据不跟随"**；如果业务确实需要，应在目标侧用目标侧的方式重新提供，而不是让旧值静默漂过去。
+- **★端点凭据有归属，跳过的端点连 header 都不发**：`--cdp-headers` 是"某个端点的凭据"而不是"会话目标"；命令点名了 A 端点但会话仍连着 B 时，A 的 headers **被丢弃，绝不发给 B**（无论来自环境、配置还是命令行）。→ 判据：**凭据要绑到它被签发的端点**，按"当前连接"复用 header 是最常见的串凭据路径。
+- **★降级回本地要显式**：空 `--provider` 把 provider 会话重置为本地启动，`--no-auto-connect` 对 `--auto-connect` 同理；环境/配置里的连接目标只是"会话还没有目标时"的默认值，**永远不会替换已连接的浏览器**。→ 判据：**"回到本地"是一次显式动作**，不是把参数删掉就自动发生。
+- **提升层**：工具（attach 模式设置语义）/ 可复用 Skill（跨环境凭据边界）。触发词：attached over cdp、effect ignored、sensitive values dropped、state file never applied、proxy credentials、endpoint-scoped headers、empty provider resets、no-auto-connect。
+
+## r1495A-1 · 技能安全审计要三家并集取最差：同一技能可同时"Safe"与"Critical"，Pending 不是通过（来源：skills.sh/audits 审计表，2026-12-21 r1495A 一手实拉 396,567B / 正文 3,589 字符；逐串命中 `Combined security audit results from Gen Agent Trust Hub, Socket, and Snyk` / `find-skills … Safe 0 alerts Critical` / `design-mobile-apps … Safe 0 alerts High Risk` / `ui-taste … Pending Pending Pending`；全库 `Socket` + `Snyk` 同表并列 0 命中）
+
+- **★三家审计看的是三层，分歧是常态不是噪声**：同一张表里 `find-skills` 是 **Gen=Safe / Socket=0 alerts / Snyk=Critical**，`design-mobile-apps` 是 **Safe / 0 alerts / High Risk**。判据：**"某一家说 Safe"不构成安全结论**——行为意图、依赖供应链、代码漏洞是三个轴，任何单轴通过都不能推出另一轴通过。
+- **★验收取最差（worst-of），不是取平均或取多数**：实际可用性判据是"三家全绿"，只要一家给 Critical/High 就按最差处置（隔离或不用）。理由：审计漏报的代价不对称——误判为安全要等到运行时才付账。
+- **★`Pending` 是第三态，不是通过**：`ui-taste` 三项全 Pending。判据：**未审 ≠ 通过 ≠ 失败**——未审项只能进"待用区"，不得混进"已验证可用"清单；把 Pending 当绿灯是本条最容易犯的错。
+- **★安装量是遥测不是评级**：skills.sh 明写排行来自 CLI 的匿名安装遥测（`aggregated usage data helps surface the most popular`），与 audits 是两套数。判据：**热度榜只回答"多少人在装"，不回答"安不安全/好不好用"**，选型时两列必须分开读。
+- **判重**：本技能既有条管"技能=可执行代码、12% 恶意、消费侧三层防线、OWASP 清单、sandbox 继承"（按单个扫描器/清单判），本条补**多审计源的判决合成规则**（并集取最差 + 三态 + 遥测≠评级），重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（外部技能验收口径）／可复用 Skill（三源并集检查表）。触发词：combined audit、Gen/Socket/Snyk、Safe vs Critical、worst-of、Pending 不是通过、安装量≠安全。
