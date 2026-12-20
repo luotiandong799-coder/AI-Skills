@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.11
+version: 2.602.12
 agent_created: true
 module: VI
 modules: VI
@@ -162,15 +162,6 @@ modules: VI
 
 ## r1253A-1 · 验收账本先行：GATES.md 每行 CHECK/EXPECT/EVIDENCE，判据只认声明的命令 oracle（来源：GitHub `Leonxlnx/unlazy` README（SHA `18f48c03dee2`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `Write the acceptance ledger first. Execute reviewed checks. Reverify returned work. Report only what the evidence supports.` / `A runnable gate passes only when its process exits 0 and EXPECT: matches combined output` / `The checker can prove only the command oracle you declare` / `print a success-only marker after all assertions pass` / `test an absence check against a known positive control` / `measure supplied figures instead of copying them into EXPECT:` / `--status is the only mode that is always non-executing` / `A valid abandonment is terminal handoff rather than success`）） · （全文已下沉 references/knowledge-base.md 同名小节，r1448B 正文预算下沉）
 
-## r1254A-1 · 复核报告的骨架是四段分桶：已确认 / 原语 / 待外部回答 / 被驳回，覆盖缺口写在头部（来源：GitHub `cloudflare/security-audit-skill`·`README.md`（SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`），2026-12-12 r1254A 经 GitHub MCP 实拉；逐串命中 `Its header says which steps ran, which did not, and every gap` / `Findings, ranked by the severity of the second check` / `Primitives: real weaknesses that need another defect to do harm` / `Facts for the owners` / `Refuted and not security, with the reason, so that you can check the checker` / `a finding marked conditional holds if one fact outside the repository is true (Holds if: ...)`）
-
-- **★报告头部先声明“跑了什么、没跑什么、每个缺口”**：不要把这些塞进附录或干脆不写。→ 判据：**没有覆盖声明的“零问题”不可读**；读者要先知道边界，才知道结论能信到什么程度。
-- **★四段分桶，各答一个问题**：① Findings（按**复核后**的严重度排序）；② Primitives（真实弱点，但需要另一个缺陷才能造成伤害）；③ Facts for the owners（只有仓库外的代码或配置能回答的问题，逐条写“事实 + 出处”）；④ Refuted and not security（写明驳回理由，供人反查检查器）。→ 判据：**把“需要外部事实”和“需要第二个缺陷”混进发现列表，真正的缺陷会被稀释**。
-- **★每条发现七字段**：攻击者、代码路径、缺失的控制、影响、修复、复核裁决（`confirmed` / `unclear` 须标注）、条件化时的 `Holds if: <仓库外事实>`。→ 判据：**条件化发现按“该事实对攻击者有利时”定级**；既不把未验事实当已成立，也不因未验就降级藏起来。
-- **★排序只认复核裁决后的严重度，不认发现者自评**：发现与定级分给两个 agent，报告取复核那一版。→ 判据：**自评严重度系统性偏高**，用它排序等于让噪声决定先修什么。
-- 与既有 r1241A-2 分工：那条管**单条发现怎么写、怎么裁决**（四段内容 + 三态 + 复核者≠发现者）；本条管**整份报告怎么分桶、缺口写在哪、条件化怎么表述、按谁的严重度排序**，重叠约 45%，独有增量 >55%。
-- 提升层：工作流（复核报告结构）/ 可复用 Skill（报告骨架模板）/ 模型（定级口径）。触发词：FINAL-REPORT、four sections、Primitives、Facts for the owners、Refuted、Holds if、conditional finding、ranked by second check。
-
 ## r1255A-3 · 验收拆成两条互斥信道：代码审与像素审，再用哈希封印（来源：Aaryan1524/Visualize `README.md`，SHA bb506eed，2026-12-12 实拉）
 
 - **★零自评：生成者不得用自己的上下文给自己打分**。验收交给两个独立、干净上下文的只读复核者，各拿一份**互斥**的 brief。
@@ -180,14 +171,6 @@ modules: VI
 - **★单一真源：动画、遥测数字、交互题校验共用同一个纯函数模型**：避免画面一套数、读数另一套数、练习题再算一遍——三处算三次必然漂移。
 - **★失败即拦，不吞错**：headless 检查遇到未捕获异常、未知聚焦目标、NaN/"?" 读数、标注重叠或越界，直接判失败并给出定位，不允许"仅警告"通过。
 - 与既有条目分工：`wb-artifact-verification` 已有复核报告四段骨架、发现七字段与二次复核定级；本条管**谁看哪类证据（互斥信道）、验收结果如何封到产物、同源数值如何不漂**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（双通道验收）/ 可复用 Skill（验收封印清单）/ 工具（headless 检查 + 哈希门）。触发词：dual verifier、fresh-context reviewer、zero self-grading、review seal、SHA-256、simModel、single source of truth、chrome gate。
-
-## r1257C-2 · 交付物里的“声称”要分两栏：真实可写 / 暂不可写，缺数据留占位（来源：GitHub `xqnode/ai-project-grill`·`README.md`（SHA `f0c00910de25f0e52e1425ff42c4295215c282ee`，2026-12-12 r1257C 经 GitHub MCP 实拉）；逐串命中 `严格区分「当前代码真实可写」与「[暂不可写·需先改代码]」` / `严禁编造指标` / `缺少离线评测集或压测数据时，简历改写严格保留 [待补评测脚本后填入实测值]` / `绝不修改你的项目代码` / `所有 JSON、log.md 与 report.html 均写入 ~/.project-grill/<项目名>/` / `严格禁止读取 .env`）
-
-- **★凡“声称具备某能力”，必须分两栏写**：一栏是**当前证据支持可写**（能指到具体实现/数据），一栏是**`[暂不可写·需先改代码]`**（想做但没做）。→ 判据：**两栏混写就是把计划当成现状**；评审时先看第二栏有多少，才知道这份材料的水分。
-- **★缺数据只留占位符，不填数字**：没有离线评测集或压测数据就写 `[待补实测值]`，宁可难看也不编百分比。→ 判据：**一个编出来的数字会污染整份交付物的可信度**；占位符是可执行的待办，假数字是不可发现的债。
-- **★行号只能来自确定性取证**：先用零依赖静态预检脚本扫出 `file:line` 级别的证据包（命中即自动脱敏），模型只做“按需回读复核”，不凭记忆报位置。→ 判据：**小模型编行号是常态**；让脚本出位置、让模型出判断，两类错误就不会互相掩盖。
-- **★只读审计：产物外置，不污染被审对象**：审计只读目标目录（禁读 `.env*`/私钥），报告、日志、结构化结果全部写到用户目录下的独立工作区；绝不改被审仓库的代码或忽略文件。→ 判据：**“审计顺手改了点东西”会让证据失效**——被审对象一旦被你动过，复现就不成立。
-- **分工 + 提升层**：`wb-artifact-verification` 既有条目管复核骨架、反退化扫描与“风险/已排除两栏”；本条管**声称分级与数字纪律**（可写/暂不可写、占位符、行号来源、只读边界）。重叠约 35%，独有增量 >60%。→ **提升层：可复用 Skill（交付话术纪律）/ 工作流（取证—复核分工）/ 工具（静态预检）**。触发词：暂不可写、待补实测值、不编指标、file:line 取证、只读审计、产物外置、不读 .env。
 
 ## r1258A-1 · 发布声称要绑摘要，通过态要写清"不管什么"（来源：attestwright·`QidarSarhan/attestwright` `README.md`（SHA `843711297ce9bcee6a46c3ebd7fcd77f861d8e93`，2026-12-12 r1258A 经 GitHub MCP 实拉）；逐串命中 `checks a marked release claim against a signed JUnit summary and a reviewer-selected artifact` / `VERIFIED covers the signature under the supplied key, the claim body, the selected artifact bytes, and the summary policy` / `The reviewer judges signer trust, report provenance, and whether the evidence supports the claim wording` / `TAMPERED` / `CLAIM_DIGEST_MISMATCH` / `compare the seven bundled demo files against pinned SHA-256 digests`）
 
@@ -489,3 +472,12 @@ modules: VI
 - **★黑名单要按"答案在哪"列，不是按"网站在哪"列**：`huggingface.co` / `hf.co` / `*.hf.co`（数据集与 rubric）、`github.com` / `raw.githubusercontent.com`（题库仓）——setup 阶段又必须能访问这些域名，所以顺序是"先装后封"，且封禁清单随结果一起报。
 - **★与既有条分工**：r1268C-3 已定"同参可归因 / 换配置换目录 / 自评先禁网"三锁；本条补**泄题的实测证据、沙箱关闭时的降层结论、按答案位置列的域名清单**，重叠约 45%，独有增量 >55%。
 - **提升层**：工具（出口围栏）／工作流（评测前封网顺序）。触发词：rubric 自取、沙箱关闭、egress firewall、DNS policy、先装后封、限制随结果报。
+
+## r1493B-3 · 清单式验收的三个工程细节：条款打域标签、先判适用再判满足、分数只在域内比较（另：任一适用项不满足即整例作废）（来源：HF `adaptionlabs/automated-data-quality-control-agentic-checklist` 2026-12-16，2026-12-21 r1493B 实拉 16,056 字；逐串命中 `each tagged to the domains where it applies` / `decides which requirements apply to an example` / `Any example that misses an applicable requirement is removed` / `scores are compared within each domain` / `a cutoff is tuned per domain` / `a compaction pass merges similar requirements when the merge adds detail`）
+
+- **★条款要带域标签与难度**：同一份清单里，术语准确性只对医疗/法律生效，通用项才对所有样本生效。没有标签，判据会误伤无关样本；难度标签让"难条款"单独可见，不至于被简单条款淹没。
+- **★应用分两步**：先判"这条要求适不适用于这个样本"，再判"满足不满足"。原文实测必须用推理模式才判得准适用性——**先挂适用性再判合格，是两件事**。
+- **★含硬门槛的清单用"任一适用项不满足即整例作废"**，而不是平均分妥协：在"从样本里学"的场景（训练数据、范例库），一条明确错误比缺一条样本更伤。
+- **★打分只在同域内比**：各域适用条款数不同，跨域比总分是伪比较；每域单独定 cutoff，用"质量 vs 保留量"权衡。原文：按域筛掉低分 30% 后，医疗相对胜率 +12.1%、企业业务 +8%；同规模下筛过 vs 随机取样：通用 +11.4%、医疗 +10.1%、法律 +9.4%、技术 +13.2%。
+- **★清单要能演进但别膨胀**：每轮运行产生的批评（critique）沉淀成新条款，版本化累积；合并只在"合并能补进细节"时做，否则只删冗余。
+- **提升层**：工作流（清单验收协议）/ 可复用 Skill（域标签清单模板）。触发词：域标签、先判适用、任一不满足即拒、域内比较、逐域 cutoff、critique 驱动清单、compaction。

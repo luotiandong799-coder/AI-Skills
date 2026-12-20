@@ -27889,3 +27889,33 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★取消是动作不是状态**：`{"cancel":[{"name":..., "reason":...}]}` 移除条目并记下撤回原因，`It does not count as successful completion`；有下游依赖要先重定向或同笔清依赖；撤销史落 `JCODE_HOME/todos/cancellations/`。
 - **★提醒会自停**：连续两轮自动提醒都没调工具就停发提醒（失败的工具调用也算重置），任务保持开放，`/poke` 或新消息恢复。
 - **判据**：不要为"卡住"新增状态；用条件字段表达并写明解除条件，取消必须带理由，交付统计里取消不计入完成。**提升层**：工作流 / 工具（状态机设计）。
+
+## 三十六、对外发送前过“无模型确定性闸”，别让生成模型自审（r1201A-2）
+来源：GitHub `ethanplusai/sellbird` README 17,720B，2026-12-09 r1201A 实拉；逐串命中 `a pre-send check with no model involved` / `rejects unfilled merge tags, banned phrases, overlong emails, extra links and undeliverable addresses` / `still holds back any email that links to a domain that isn't yours or quotes Sellbird's own instructions`
+
+- **闸门内容**：所有外发邮件先过**不调用模型**的 pre-send check，至少拒绝：未替换的 merge tag、禁用短语、超长、多余链接、不可投递地址；自动发送仍会扣下两类：**链接到不属于你的域名**、**引用了系统自身指令原文**。另有全局 `sending pause` 一次停掉全部外发。
+- → 判据：**不要让生成模型给自己放行**——模型能写内容，但不能做最终安全判定；外发前用确定性规则检查结构、域名白名单与指令泄露，规则失败就扣下等人。
+- **提升层**：工作流（外发闸门）/ 工具（确定性校验）/ 可复用 Skill（外发内容验收单）。
+
+## 三十七、托管 worktree 三契约：源码选择、加速克隆与状态围栏退役（r1202A）
+- **A-1 源码选择是仓库自有的稀疏配置，不是运行时 profile**：`--source-profile` 只选源码，运行时状态仍走 `--profile`；定义放 `.openclaw/worktree-profiles/<name>`，一行一个被跟踪目录，禁注释/glob/绝对路径/`..`，名字小写字母数字连字符且≤64；多个 profile 按排序取并集；定义从不可变提交读，不从工作区未提交文件读；已复用/恢复的 worktree 不能缩容，只能新建。（来源：OpenClaw `concepts/managed-worktrees` 617,589B，2026-12-09 r1202A 实拉；逐串命中 `source-profile` / `worktree-profiles` / `do not use comments, globs, absolute paths or parent traversal` / `sorted union` / `immutable checkout commit` / `cannot reshrink reused or restored worktrees`）
+- **A-2 克隆加速按文件系统选原生快照，不可用就整体回退 Git，绝不“半加速”**：Linux 用 Btrfs 原生快照或 XFS 逐文件 reflink，macOS 用 APFS 目录 clone，Windows 用 ReFS block clone；模板必须与新 checkout 在同一可写文件系统；NTFS/ext4/HFS+ 等不支持的文件系统走普通 Git；`worktreeAcceleration:false` 显式关闭；加速路径内不得悄悄用普通复制冒充 clone。（来源同上；逐串命中 `worktreeAcceleration` / `native Btrfs snapshots` / `per-file reflinks on XFS` / `APFS directory clone` / `ReFS block clones` / `never silently substitute ordinary file copies`）
+- **A-3 退役 detached HEAD 用“实测状态围栏”，任一漂移即拒**：`--exact-state` JSON 必须带 ownerKind/ownerId/createdAt/lastActiveAt/head/branchHead/indexSha256 的真实观测值；有活 run lease、外部 Git lock、owner/生命周期变化、或 HEAD/分支/index/捕获文件变化，一律保留 checkout；不得与 `--force`/`--if-lossless` 并用；它只授权退役“故意 detached”的托管 checkout，不授权删别的会话在跑的工作。（来源同上；逐串命中 `--exact-state` / `indexSha256` / `live run lease, foreign Git lock` / `changed HEAD, branch, index, or captured files preserves the checkout` / `cannot be combined with --force`）
+- **判据**：源码选择写成“仓库内可审计清单”，克隆加速写成“要么原生要么 Git”，破坏性退役写成“先核对观测状态再动手”。三者都是**工具/工作流**层，不靠操作者记忆。
+
+## 三十八、验证报告只答四问：成了什么 / 败了什么 / 卡在哪 / 下一批该补什么（r1202C-1）
+来源：OpenClaw QA 报告 `concepts/qa-e2e-automation/qa-reporting`（200 / 41122 字，2026-12-09 r1202C 实拉）。原文要求报告回答 `What worked / What failed / What stayed blocked / What follow-up scenarios are worth adding`。
+
+- **四问缺一不可**：只写“通过/失败”会丢掉“阻塞”和“下一批补什么”，而这两项才决定下一轮做什么。
+- **阻塞单独记**：`blocked` ≠ `failed`。失败是跑了但结果不对；阻塞是根本没跑到（缺凭证、缺环境、被门禁挡）。把阻塞混进失败会让人去修错的东西。
+- **证据落盘**：每轮产出 `qa-evidence.json`（逐场景）、`qa-suite-summary.json`（汇总）、`qa-suite-report.md`（人读）三件；报告从总线时间线导出，不靠回忆。
+- **判据**：报告拿不出“卡在哪”，下一轮一定重复撞同一堵墙。
+- **提升层**：工作流（验证报告）/ 可复用 Skill（批末报告模板）。
+
+## r1493B-1 · 校验失败只修被点名的那一次调用：局部修复用 Best-of-N 三分之一的 token 拿到同等增益，重跑整条流程几乎无效（来源：HF `ibm-research/programmatic-inference`《Programmatic Inference: Compiling Requests into Self-Verifying Programs》2026-12-14，2026-12-21 r1493B 实拉 19,019 字；逐串命中 `retry the associated call with feedback, up to a fixed attempt budget` / `preserving the program and any completed work from other calls` / `Local repair delivers gains comparable to Best-of-N and rejection sampling with fewer extra generated tokens` / `Re-running or regenerating the whole program helps less`）
+
+- **★修复粒度＝失败点，不是返工整体**：把"检查项→对应调用"绑定，失败只带反馈重试那一次，已完成的其他调用与中间产物保留。原文表 3（3B/8B，相对无修复的增益点数与每任务额外 token）：局部修复 **+2.3/+1.7，约 188/175 token**；拒绝采样 +2.1/+2.2，319/322；Best-of-N +2.7/+2.1，**495/631**；**重跑整程序仅 +0.9/+0.6（121/114）**；重新生成程序 +0.8/+0.5（460/380）。
+- **★判据**：① 修复预算按"每次调用"记，不按"整个任务"重跑；② 重试必须带失败原因（哪条检查没过、期望是什么），否则只是再抽一次；③ 重试次数设硬上限，用尽就报未通过而不是无限循环；④ 想靠"再整体做一遍"提升质量，先看它的性价比——实测最差。
+- **★适用边界**：检查项能被定位到具体调用时（格式/长度/字段/单段内容）；若检查失败源于上游输入误解，局部重试无效，必须回到需求澄清。
+- **分工**：与 `meta/agent-evolution` r876C（test-time scaling 三轴、verifier 是天花板）重叠约 30%，本条给的是**修复粒度与 token 性价比**；与 `r1476C-2`（Best-of-N 并列问题）重叠约 20%。
+- **提升层**：工作流（失败修复策略）/ 工具（重试预算与反馈格式）。触发词：局部修复、只重试失败调用、修复预算、重跑整程序无效、token 性价比、带反馈重试。

@@ -7634,3 +7634,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★黑名单要按"答案在哪"列，不是按"网站在哪"列**：`huggingface.co` / `hf.co` / `*.hf.co`（数据集与 rubric）、`github.com` / `raw.githubusercontent.com`（题库仓）——setup 阶段又必须能访问这些域名，所以顺序是"先装后封"，且封禁清单随结果一起报。
 - **★与既有条分工**：r1268C-3 已定"同参可归因 / 换配置换目录 / 自评先禁网"三锁；本条补**泄题的实测证据、沙箱关闭时的降层结论、按答案位置列的域名清单**，重叠约 45%，独有增量 >55%。
 - **提升层**：工具（出口围栏）／工作流（评测前封网顺序）。触发词：rubric 自取、沙箱关闭、egress firewall、DNS policy、先装后封、限制随结果报。
+
+## r1493B-3 · 清单式验收的三个工程细节：条款打域标签、先判适用再判满足、分数只在域内比较（另：任一适用项不满足即整例作废）（来源：HF `adaptionlabs/automated-data-quality-control-agentic-checklist` 2026-12-16，2026-12-21 r1493B 实拉 16,056 字；逐串命中 `each tagged to the domains where it applies` / `decides which requirements apply to an example` / `Any example that misses an applicable requirement is removed` / `scores are compared within each domain` / `a cutoff is tuned per domain` / `a compaction pass merges similar requirements when the merge adds detail`）
+
+- **★条款要带域标签与难度**：同一份清单里，术语准确性只对医疗/法律生效，通用项才对所有样本生效。没有标签，判据会误伤无关样本；难度标签让"难条款"单独可见，不至于被简单条款淹没。
+- **★应用分两步**：先判"这条要求适不适用于这个样本"，再判"满足不满足"。原文实测必须用推理模式才判得准适用性——**先挂适用性再判合格，是两件事**。
+- **★含硬门槛的清单用"任一适用项不满足即整例作废"**，而不是平均分妥协：在"从样本里学"的场景（训练数据、范例库），一条明确错误比缺一条样本更伤。
+- **★打分只在同域内比**：各域适用条款数不同，跨域比总分是伪比较；每域单独定 cutoff，用"质量 vs 保留量"权衡。原文：按域筛掉低分 30% 后，医疗相对胜率 +12.1%、企业业务 +8%；同规模下筛过 vs 随机取样：通用 +11.4%、医疗 +10.1%、法律 +9.4%、技术 +13.2%。
+- **★清单要能演进但别膨胀**：每轮运行产生的批评（critique）沉淀成新条款，版本化累积；合并只在"合并能补进细节"时做，否则只删冗余。
+- **提升层**：工作流（清单验收协议）/ 可复用 Skill（域标签清单模板）。触发词：域标签、先判适用、任一不满足即拒、域内比较、逐域 cutoff、critique 驱动清单、compaction。
