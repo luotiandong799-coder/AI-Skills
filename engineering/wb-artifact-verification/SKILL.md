@@ -481,7 +481,7 @@ modules: VI
 - **★自用判据**：汇报时写两句——"你要的东西到位了吗"（交付）＋"我怎么核的、核到哪一层"（验证）；只有测试通过、文件生成，不能说"完成了"。
 - **分工**：本技能既有的 `verified/unverified/waived` 管"证据指针与豁免"，本条管**交付/验证两轴解耦**。**提升层**：可复用 Skill（交付汇报口径）/ 工作流（收尾自检）。触发词：delivery_state、verification_state、部分交付、测过≠交付、辅助件验证、outcome_delivered。
 
-## r1495C-1 · 分页枚举的完整性纪律：游标缺失才停、有页数上限、超限就报错不打印半份清单（来源：`HiveForensics-AI/knolo-core` `README.md`（SHA `8e9bdff14821`，2026-12-21 r1495C 经 GitHub MCP 实拉；逐串命中 `The command stops when nextCursor is absent, null, or empty` / `At most 100 pages are read` / `A longer catalog exits with an error and does not print a partial list` / `A cursor is only valid with the same filters and sort as the request that produced it`；全库 `nextCursor`/`分页完整性` 0 命中）
+## r1495C-1 · 分页枚举的完整性纪律：游标缺失才停、有页数上限、超限就报错不打印半份清单（来源：`HiveForensics-AI/knolo-core` `README.md`（SHA `8e9bdff14821`，2026-12-21 r1495C 经 GitHub MCP 实拉；逐串命中 `The command stops when nextCursor is absent, null, or empty` / `At most 100 pages are read` / `A longer catalog exits with an error and does not print a partial list` / `A cursor is only valid with the same filters and sort as the request that produced it`；全库 `nextCursor`/`分页完整性` 0 命中））
 
 - **★停止条件只看游标字段，不看"这页是不是空的"**：`nextCursor` 缺失 / `null` / 空串三者等价于结束；注册表压根不返 `nextCursor` 时就只认这一页。判据：**用"页空"当结束是最常见的漏页来源**——服务端分页常返回空页但仍有游标。
 - **★有页数上限，且超限必须报错、不许打印部分列表**：上限 100 页，超了就 `exits with an error and does not print a partial list`。判据：**半份清单比没有清单更危险**——下游会把它当全量做差集、去重、覆盖率统计。
