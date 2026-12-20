@@ -1596,3 +1596,11 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **范式**：学习 12–15 个语义相关词（bed/rest/awake/tired/dream…），测试时对从未呈现的关键诱饵（sleep）产生高比例、高置信度的虚假再认/自由回忆；关键诱饵再认率高于语义无关干扰项——这是「语义诱捕」而非泛化猜测的对照；短时程 ST-DRM（4 词表+4 秒）也成立。
 - **两套解释**：联想激活理论（学习词激活语义网络、扩散到关键诱饵；反向联想强度 BAS 是最稳预测因子之一）vs 模糊痕迹理论（逐字痕迹 vs 要义痕迹，关键诱饵与要义匹配；分类能力越强的人反而更易虚假记忆）；神经：正确拒绝时 DLPFC 激活增强，虚假再认时控制失败。
 - **判据**：记忆/复盘记录不能只凭「高置信回忆」当证据，关键概念要在源材料里能定位；与 r1378E 证据分层、mi-memory 源锚定分工。触发词：DRM、虚假记忆、关键诱饵、critical lure、联想激活、模糊痕迹理论。
+
+## r1493C-2 · 记忆的瓶颈在写入不在检索：叙事与原子两种表示并存，改值用"追加+标记被替代"而非覆盖（来源：HF `adaptionlabs/better-agent-memory-starts-before-retrieval` 2026-12-17，2026-12-21 r1493C 实拉全文 7,864 字；逐串命中 `The highest-leverage optimization happens at write time` / `Retrieval can only search memories that exist` / `Narrative memories preserve causal context` / `Atomic memories preserve exact facts` / `we default to appending` / `mark what it superseded` / `LongMemEval 90.6` `71.6` / `75.6% to 94.9%` `76.7% to 96.7%`）
+
+- **★检索只能搜"已经写进去的"**：没被提取的信息，任何检索策略都救不回来；写对了，检索反而变简单。判据：回答错"上次说过的事"时，先查当时有没有写、写成什么，再查检索排序。
+- **★两种表示并存，别硬塞一种**：叙事条目保留因果（"因新 VP 整合供应商，账单从月付改年付"），原子条目保留精确值（续约日 3 月 31 日、金额 24 万、数据必须留 EU）。只做摘要丢数字，只做事实丢理由。
+- **★更新用追加＋标记被替代**：不删旧值、不覆盖；新状态写入并把旧状态标为 superseded，检索优先当前值、历史仍可查。理由：删除会连"为什么改"一起丢掉。
+- **★效果落在"依赖保存什么"的类别上**：LongMemEval 90.6 vs Mem0 OSS 71.6、LoCoMo 88.2 vs 82.2、BEAM 61.3 vs 39.7；**知识更新 75.6→94.9、偏好保持 76.7→96.7**——涨幅几乎全在这两类，正是写入表示决定的部分。
+- **别过度工程**：作者原以为要上知识图谱，实际"两种表示 + 写好"比"更复杂的检索"更值。**提升层**：可复用 Skill（记忆写入格式）+ 工作流（更新协议）。触发词：写入时优化、叙事记忆、原子记忆、追加不覆盖、superseded、知识更新、偏好保持。

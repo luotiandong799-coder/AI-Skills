@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.13
+version: None
 module: MI
 modules: MI,AI
 ---
@@ -439,8 +439,6 @@ modules: MI,AI
 - **★假设三破：修复不累积**——多轮后修复量回落到"答案翻转"水平，回归却留下。
 - **对策**：用验证过的反馈替代自评、加修复轮次、做配对比较。**判据**：记忆/规则改动必须报"未变题集上的变化"，只报提升=没测回归。**提升层**：工作流／可复用 Skill。
 
-## r1461A · FSRS 间隔重复调度：记忆是可测的 DSR 三变量（MI · 2026-12-19 实拉；正文下沉 `references/r1461A_FSRS间隔重复调度.md`，零丢失；摘要：D 难度/S 稳定性/R 可提取性各自排复核；S 是降到 90% 的天数、遗忘曲线是幂律非指数；评分须诚实、调度不保证事实为真）
-
 ## §r1485B · 生成效应 Generation effect：自己产出的记得更好（MI · 2026-12-20 实拉，Bertsch2007 meta+Slamecka1978+becisions+PMC3556209 ≥4 独立域一手，3 独点；全文 `references/r1485B_生成效应.md`）
 
 - **摘要**：生成效应 d≈0.40 半标准差非翻倍（Bertsch2007 445 效应/86 研究）；非词无意义材料反转、纯列表/组间设计脆弱；生成前提是已有知识可挂靠(陌生概念先建表征)，生成错误后纠正仍有效。判据：记忆写入用自己的话生成、先猜再查胜划线重读；与 testing effect 分工(生成在学习时/测试在提取时)。全文 refs。
@@ -451,14 +449,6 @@ modules: MI,AI
 - **对我们怎么用**：清理任何"不该留的敏感条目"（密钥、旧报价、别人隐私）时，第一步先列出它可能被推出来的旁路（同批次记录、时间线、唯一取值、可反查的引用），再挑一处删除覆盖多条旁路，删完做一次"假装不知道答案去复原"的复测。
 - **提升层**：可复用 Skill（记忆删除验收）；与 r1244C-2 开放环台账（存未闭合事项）、r1464C-1 投毒扩组（从告警沿关联扩组）分工：本条管"删除后是否真的不可复原"。
 - 来源：arXiv 2612.21492《Uproot: Black-Box Discovery of Re-Derivation Routes for Fact Forgetting in LLM Agent Memory》摘要实拉（2026-12-20）。判重：`Uproot` 0 · `hitting set` 0 · `推导路径` 仅 2 处泛指，无专节，四态=增。
-
-## r1486B-2 · 存记忆时改时态=偷偷删掉"可能过期"的线索（MM · 2026-12-20 实拉；全文 `references/r1486B_时态压平.md`）
-
-- **★把"我正在做"写成"用户在某某公司工作"**：整合笔记时把进行时改成一般现在时，看似只是措辞，实际丢掉了"这条可能只是暂态、会过期"的线索。作者称之为时态压平（aspectual flattening）。
-- **实测**：381 对只差时态的配对陈述里，三个写入模型 210 对出现压平（进行时被改写、其一般现在时配对保留），反向 0 次；11 个模型与 mem0 / Graphiti / Letta 全部出现单向丢失。读侧后果：只看到一般现在时的读者判定"这条仍成立"的概率更高；GLM-5.2 在"works"笔记上 64% 不追问直接行动，"is working"笔记上 40%。
-- **修法（最省事的一条）**：保留用户原话或自由文本笔记即可消除差异——"保留原话"本身就是证据；结构化改写才会压平。要在笔记里显式带时间范围与"截至某时"。
-- **提升层**：可复用 Skill（记忆写入格式）；与 r1486A-2 证据约束写入互补：那条管"值在不在原文"，本条管"原话的时态/范围别被规整掉"。
-- 来源：arXiv 2609.36457《Memory Consolidation Flattens the Temporal Shape of User Facts》摘要实拉（2026-12-20）。判重：`aspectual` 0 · `时态` 0，四态=增。
 
 ## r1487A-1 · "别记这个"其实是三种指令：别存 / 删掉 / 暂时别用——要分开执行，并验"受限信息还会不会被说出"（MI · 2026-12-20 实拉；全文 `references/r1487A_记忆控制三态.md`）
 
@@ -495,3 +485,11 @@ modules: MI,AI
 - **★未知值必须省略，不写空串**：原文 "Unknown values must be omitted, not empty strings."；日期只接受真实 `YYYY-MM-DD` 或带显式 `Z`/偏移的秒级时间戳，**不推断午夜、不推断时区**；只到月的来源要写成 `claim_occurrence{period:"2025-01"}`，改日期时保留 `originalPeriod` + `citation` + `excerptSha256`（且 originalPeriod 必须同时带 citation 与 excerptSha256）。
 - **★过期与未生效的断言自动退出活动视图**：`valid_from`/`valid_until`（含头不含尾）与 `expires_at` 到了就从查找/搜索/连接里消失；但 `occurred_at`/`due_at` **不影响**入选——"什么时候发生"和"什么时候不能再算"是两件事。
 - **判重**：`Duplicate IDs` 0 · `unknown frontmatter` 0 · `omitted, not empty` 1（非本节）· `claim_occurrence` 1；与 r1486B-2「时态压平」是不同层（那条讲语义上丢过期线索，本条是 schema 层不写空串/不推断/精度保留）。**提升层**：模型（写入契约）／可复用 Skill（未知值三规则）。
+
+## r1493C-2 · 记忆的瓶颈在写入不在检索：叙事与原子两种表示并存，改值用"追加+标记被替代"而非覆盖（来源：HF `adaptionlabs/better-agent-memory-starts-before-retrieval` 2026-12-17，2026-12-21 r1493C 实拉全文 7,864 字；逐串命中 `The highest-leverage optimization happens at write time` / `Retrieval can only search memories that exist` / `Narrative memories preserve causal context` / `Atomic memories preserve exact facts` / `we default to appending` / `mark what it superseded` / `LongMemEval 90.6` `71.6` / `75.6% to 94.9%` `76.7% to 96.7%`）
+
+- **★检索只能搜"已经写进去的"**：没被提取的信息，任何检索策略都救不回来；写对了，检索反而变简单。判据：回答错"上次说过的事"时，先查当时有没有写、写成什么，再查检索排序。
+- **★两种表示并存，别硬塞一种**：叙事条目保留因果（"因新 VP 整合供应商，账单从月付改年付"），原子条目保留精确值（续约日 3 月 31 日、金额 24 万、数据必须留 EU）。只做摘要丢数字，只做事实丢理由。
+- **★更新用追加＋标记被替代**：不删旧值、不覆盖；新状态写入并把旧状态标为 superseded，检索优先当前值、历史仍可查。理由：删除会连"为什么改"一起丢掉。
+- **★效果落在"依赖保存什么"的类别上**：LongMemEval 90.6 vs Mem0 OSS 71.6、LoCoMo 88.2 vs 82.2、BEAM 61.3 vs 39.7；**知识更新 75.6→94.9、偏好保持 76.7→96.7**——涨幅几乎全在这两类，正是写入表示决定的部分。
+- **别过度工程**：作者原以为要上知识图谱，实际"两种表示 + 写好"比"更复杂的检索"更值。**提升层**：可复用 Skill（记忆写入格式）+ 工作流（更新协议）。触发词：写入时优化、叙事记忆、原子记忆、追加不覆盖、superseded、知识更新、偏好保持。

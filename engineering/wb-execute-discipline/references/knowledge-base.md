@@ -27919,3 +27919,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★适用边界**：检查项能被定位到具体调用时（格式/长度/字段/单段内容）；若检查失败源于上游输入误解，局部重试无效，必须回到需求澄清。
 - **分工**：与 `meta/agent-evolution` r876C（test-time scaling 三轴、verifier 是天花板）重叠约 30%，本条给的是**修复粒度与 token 性价比**；与 `r1476C-2`（Best-of-N 并列问题）重叠约 20%。
 - **提升层**：工作流（失败修复策略）/ 工具（重试预算与反馈格式）。触发词：局部修复、只重试失败调用、修复预算、重跑整程序无效、token 性价比、带反馈重试。
+
+## r1493C-1 · 打分低先查执行与交付，别急着换模型：同权重下换 harness，Harvey LAB 判据通过率 67.10%→85.92%，输入 token 还少 54%（来源：HF `adaptionlabs/a-better-harness-can-unlock-smaller-models` 2026-12-17，2026-12-21 r1493C 实拉全文 6,251 字；逐串命中 `changing the harness moved the base model's criterion pass rate from 67.10% to 85.92%` / `Some runs ended without a usable file` / `looped on malformed tool calls` / `lost track of instructions after large file reads` / `Missing-path write failures fell from 120 to zero` / `8.06 million versus 17.48 million`）
+
+- **★四类失分先于能力失分**：跑完没有可用文件、坏工具调用打转、大文件读完后丢了指令、写不存在路径失败（120 次→0）。修法就四条：**限制单次读取体量、工具报错给可执行提示、压缩上下文时保留关键状态、退出前校验交付物**。权重没动，分从 67.10 到 85.92。
+- **★判据：低分先做归因再谈换模型**。同一 harness 给 GLM-5.2 也涨 88.39→90.64；反过来说，分数低不等于模型不行，先排除"没交付/打转/丢指令/写错路径"四类。
+- **★token 不是越多越好**：优化 harness 后 84.13% 用 8.06M 输入 token，对比 Prime Agent 的 17.48M（−54%）；token 更少的 OpenCode 只有 75.40%。**比"多少 token"更该比"每 token 换来多少通过判据"**。
+- **工序**：先修 harness 再补模型能力——修完后再 post-train，全判据通过率 5.67%→9.22%（总通过率 85.92→88.03）。留下的错误才是真能力上限。
+- **分工**：`wb-harness-audit` 管体检与漂移检测，本条给"四类执行失分"的具体修法与其量化收益。**提升层**：工作流（失分归因顺序）+ 工具（读取上限/错误提示/退出前校验）。触发词：harness 涨分、低分归因、没有可用文件、工具调用打转、写路径失败、token 效率、先修执行再换模型。
