@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.539.0
+version: 1.540.0
 module: KI
 modules: KI
 ---
@@ -42,11 +42,7 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 > 学习轮/来源条目共 414 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1208B · 技能版本撤销要做“比较并交换”，不能拿旧快照覆盖现在的库（来源：OpenClaw 发布说明 `https://docs.openclaw.ai/releases/2026.12.6`，2026-12-10 r1208B 实拉；逐串命中 `Undo also refuses stale actions and keeps any edits or replacement skill that appeared while it ran` / `Undoing an old Skill Workshop review no longer archives or overwrites a different skill that was later created with the same name` / `automatic cleanup no longer archives a skill you edited recently, even when that change has dropped out of the recent changes feed or an edit lands while cleanup is running`）
-- **★撤销/恢复必须先校验“动作是否已过期”，执行期间新出现的编辑或替换技能一律保留**：旧动作携带的基准版本与当前不一致时拒绝执行，而不是强行回滚；如果撤销运行期间用户又改了文件或换了技能，保住新的那份。→ 判据：**撤销是写操作，不是时间旅行**——拿旧快照覆盖当前状态，会把用户在等待期间做的修复一起抹掉；先比对基准再写，才叫可撤销。
-- **★按“旧审核记录”撤销时，不得归档或覆盖后来同名新建的另一份技能**：身份要绑创建实例（路径/ID/创建时间），不能只按名字找回；名字复用是常态，按名定位必然误伤。→ 判据：**“同名”不是“同一个”**——删错一份同名新技能，比不撤销更糟；身份键至少要到实例级。
-- **★自动清理在“最近编辑”与“清理运行中发生的编辑”两处都要复查，不能只信上一次扫描的清单**：编辑已掉出最近变更列表、或在清理执行途中刚发生，都必须重新拦下；清理前的候选清单只是线索，不是删除许可。→ 判据：**破坏性维护要用“执行前再读一次”收口**——扫描与删除之间的时间窗，正是误删用户刚改内容的窗口。
-- **与 §r1201C 清理分级分工**：那条管 stale/archive 的天数与宽限；本条管**撤销与清理的并发安全**——即使到了该归档的时候，也要先确认对象身份与最近编辑。→ **提升层**：工具（版本 CAS）/ 工作流（撤销与清理的二次确认）/ 可复用 Skill（技能库并发写检查单）。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1208B`）。
 ## r1209B · 合并技能要按“整包”搬：references/templates/scripts/assets 与相对链接要么重挂并改路径，要么整包归档，不能只把 SKILL.md 折进别人的 references（来源：Hermes Agent 官方 Curator 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/curator`，2026-12-10 r1209B 实拉 377,483B；逐串命中 `Consolidation treats a skill as a full package` / `references/` / `templates/` / `scripts/` / `assets/` / `relative links to those paths` / `must either keep it standalone, re-home the needed support files and rewrite paths, or archive the entire package unchanged` / `not flatten only SKILL.md into another skill's references/ file` / `absorbed_into`）
 - **★技能是整包，不是单个 SKILL.md**：一个技能可能带 `references/`、`templates/`、`scripts/`、`assets/`，正文里还有指向这些路径的相对链接。合并时若只搬正文，脚本找不到模板、引用指向空路径，技能表面还在、实际已坏。→ 判据：**先列包内文件与相对链接，再决定搬不搬**。
 - **★合并只有三条合法出路**：① 保持独立；② 把所需支持文件一起重挂到新位置，并**改写所有路径**；③ 整包原样归档。禁止“只把 SKILL.md 折进另一个技能的 `references/` 文件”。→ 判据：**要么完整迁移，要么完整保留**；半搬是最坏结果，既丢资产又留一个会误导人的空壳。
@@ -493,3 +489,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★加约束后几乎不损失命中，却修好交付性**：约束投影（token 预算 + 聚合风险 + 工具可用性）把**可交付率恢复到 100%**，命中率只掉 **1.14 个点**；同时把风险暴露**减半**，并**消除工具无关推荐带来的 44–81% 工具违规率**；在同样"三个服务"的预算下命中率由 **0.8864 提升到 0.9091**（对比固定 Top-3）。→ 判据：选技能的正确顺序是"先过三道硬约束（预算/风险/工具），再在可行集里排相关性"；反过来做再截断，会把"能用的"截掉、留下"违规的"。
 - **★只需部署可观测特征**：整套排序与打包只用运行时可观测的特征，不依赖训练标签。→ 判据：个人使用可以直接用"技能体积 + 声明工具 + 风险等级"三列手算预算，不必建模。
 - **判重**：`2607.00011` 0 · `SkillSelect` 仅 1 处（Strands 的选择准确性评测，讲"判选得对不对"，本条讲**元数据字段与预算打包算法**，增量 >60%）；`risk metadata` 0。**提升层**：工具（技能元数据 schema）／可复用 Skill（预算打包清单）。**触发词**：技能服务单元、上下文成本、风险元数据、预算投影、9.1%、44–81% 工具违规。
+
+## r1471C-3 · 过程逻辑出文档：技能拆成可编辑程序+描述性知识
+
+- **★技能维护难的根因是"两种知识揉在一个文档里"**：现有技能以**自然语言文档**承载，把**过程逻辑（procedural logic）**和**描述性知识（descriptive knowledge）**混在一起，结果是难维护、难演进——每次微调都要重写整篇自然语言。
+- **★做法：把可复用的过程逻辑拆成可编辑程序，文档只留描述性知识**。演进时**改程序里的可执行组件**，避免反复改写自然语言（PASE）。→ 判据：技能里凡是"步骤固定、能跑"的部分，落成脚本/命令；散文只写**判断规则、边界条件、为什么这么做**。
+- **★效果与边界**：跨多模型多基准稳定优于基线，提升 **>2.8%**；分析显示**演进稳定性与泛化能力更好**。注意这是相对同类"纯文档技能自演进"方法的增益，不是绝对能力提升。来源：arXiv 2611.14019（2026-11-11 v2，2026-12-20 r1471C 实拉）。
+- **★与既有"脚本化"论述的区别**：本条给的是**维护面**的理由——不是为了执行效率，而是为了让**修订动作可定位**（改哪一行脚本，而不是重读整篇再改写）。→ 判据：一次修订应当只触碰一到两处可执行片段；若每次修订都要重写全文，说明过程逻辑还没拆出去。
+- **判重**：`PASE` 0 · `2611.14019` 0 · `Program-Aided` 0。**提升层**：可复用 Skill（技能结构分层）／工作流（定点修订）。
