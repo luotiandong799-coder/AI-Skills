@@ -5605,3 +5605,10 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★取证顺序**：先按 turn id 对齐 `TURN_START`/`TURN_STOP`，再顺着 `RECOVERY_*` 看重试/等待/阻塞原因；`TURN_START` 无对应 `TURN_STOP` 本身就是线索（也可是进程被杀或日志轮转）。
 - **★任务没干完但只有 normal**：问题不在本轮停止，要看会话前后文与后续是否排了新轮（`RECOVERY_TURN_FOLLOWUP_DECISION`）。
 - **分工**：r1494A-1 管"怎么读完成信号"，本条管"停下来之后怎么归因"；与 r1487B-2（追到起始阶段）互补。**提升层**：工作流（失败归因）/ 工具（停止码与 needs_investigation 字段）。触发词：停止原因、needs_investigation、unknown 不是 normal、传输≠接受、TURN_START 无 STOP、停止码。
+
+## r1494C-2 · 编译成功证明不了生效：长驻进程握着旧二进制，符号链接不重指+不重启，新构建是"惰性"的；`strings` 查符号链接会读到几十字节的链接本身（来源：`1jehuang/jcode` 仓库 `AGENTS.md` SHA `b0a9b4e8e102`，2026-12-21 r1494C 经 GitHub MCP 实拉；逐串判重 `cargo build` 0 · `旧二进制` 0 · `readlink -f` 本技能 0）
+
+- **★"我改了、也构建了"不等于"跑的是新代码"**：原文 `cargo build alone proves nothing about behavior`——会话由长驻守护进程 `~/.jcode/builds/shared-server/jcode` 提供服务，而它是指向 `builds/versions/<version>/` 的符号链接；**不重指链接并重启守护进程，新二进制就是惰性的**，每一次"运行时验证"其实都在量旧代码。
+- **★查二进制先解引用再看**：`strings` 打在 `shared-server/jcode` 上读的是 **70 字节的符号链接本身**，不是程序。→ 判据：**先 `readlink -f` 拿到真实路径再检查**；否则会得出"改动没进二进制"的错误结论。
+- **★诊断输出可能根本不在你盯的地方**：`crate::logging::info` 写日志文件而非 stderr，用它给代码路径打点，`--trace` 下什么也看不到。→ 处置：临时用 `eprintln!`，提交前删掉；**"加了日志但没输出"先疑日志目的地，不疑代码没执行**。
+- **分工 + 提升层**：与 §r1494B-2（停止六类与 needs_investigation）、既有"无完成证据不算 Done"互补——那两条管"这轮停得对不对"，本条管"**你以为在跑的那份代码到底是不是新的**"，属更前置的一层。**提升层**：工具（构建/部署生效核对）/ 工作流（改完必走"重指+重启+解引用核对"三步）。触发词：构建不等于生效、惰性二进制、symlink 重指、守护进程旧版本、readlink -f、日志写到文件。
