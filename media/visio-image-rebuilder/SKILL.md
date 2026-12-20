@@ -1,7 +1,7 @@
 ---
 name: visio-image-rebuilder
 description: "Rebuild or restyle editable Microsoft Visio diagrams from reference images or existing .vsdx files, then export .vsdx, PNG, SVG, PDF or PPTX. Use when the user asks to open Visio, recreate a diagram from a PNG/JPG/screenshot, match a scientific model figure, or update colors/typography/layout while keeping native editable Visio shapes."
-version: 1.1.2
+version: 1.1.3
 license: MIT
 module: PI
 modules: PI
@@ -138,3 +138,10 @@ Use `scripts/visio_page_tools.ps1` for common inspection, backup, preview export
 - 定位：**从参考图 / 已有 .vsdx 复刻**，或对现有 Visio 图做样式迁移，再导出 .vsdx/PNG/SVG/PDF/PPTX（以 .vsdx 为母版，禁止整图嵌入冒充）。不是「自然语言→图」。
 - 同族分工：自然语言→流程图用 `media/auto-visio-helper`；没有 Visio 时图片/截图→可编辑 PPTX 用 `media/image-to-editable-pptx`。
 - 本机实测（2026-12-19）：这台 Windows 没装 Microsoft Visio（无 Visio.Application COM），COM 脚本不能真渲染；只能做 `.vsdx` 包结构检查或 dry-run 级校验。
+
+## r1482C-2 · 一张流程图要在五种画布上都能用：Parse/Style/Layout 三段各配"确定性检查 + 视觉反馈"双批评者，输出可编辑 mxGraph（来源：arXiv 2610.06852《One Figure, Every Canvas: Editable Flowchart Relayout via Agentic Pipeline》，100 张流程图 × 5 种比例基准，2026-12-20 r1482C 实拉 abs；双键判重 `2610.06852` 0 · `mxGraph` 0 · `flowchart relayout` 0）
+- **★换比例是独立任务，不是缩放**：同一张方法流程图要放进论文单栏、16:9 幻灯片、竖版海报、1:1 社交图、9:16 手机预览；**任何一条连线被静默改断，就等于把方法讲错了**。
+- **★三类现成做法各有固定败法**：图生图会拉伸方块且拒绝极端比例；文生图的 agent 会**凭空编内容**；先解析再渲染的系统会**接错边**。所以不能只靠一种模型"看着改"。
+- **★三段流水 + 双批评者**：Parse（结构）→ Style（样式）→ Layout（布局），每段由主 agent 产方案，**critic 同时做确定性约束检查与 VLM 视觉反馈**，连通性被显式校验、不允许"看起来对"；产物是**可编辑的 mxGraph XML**（draw.io 能打开），不是一张新图。
+- **★成绩与判据**：内容保真 **68.6%**，对照方法 **11.2–41.4%**。判据：① 改比例后逐条核对连接关系，不只看整体像不像；② 交付可编辑源文件而不是重绘位图；③ 极端比例要单独测，正常比例通过不代表 9:16 能用。
+- **提升层**：工作流（跨画布复用）／工具（mxGraph 产出与连通性校验）。触发词：flowchart relayout、画布比例、连接关系、mxGraph、draw.io、critic。
