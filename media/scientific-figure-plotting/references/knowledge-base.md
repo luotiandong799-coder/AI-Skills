@@ -1,6 +1,7 @@
 # 知识库 · 论文科研绘图生态实拉核验（2026-12-20）
 
 > 所有数字均来自 2026-12-20 通过 GitHub 工具实拉的仓库元数据与 README 正文；star/fork 是当日值，会随时间变化。未读到的字段一律标「未核实」。
+> **v1.1.0（2026-12-20 第二轮）**：用户决定只按已有 Python 方案做——§2–§3 的 Origin / EditaPlot / Origin MCP 路线仅留档、不再执行；现行方案见 §7 与 `SKILL.md` 正文。
 
 ## 1. 触发来源（抖音截图）
 
@@ -79,3 +80,10 @@
 - 各 MCP 仓库的实测可用性（需真机 Origin 才能验）——未验。
 - 星数/推送时间为 2026-12-20 的 GitHub 返回值，后续会变。
 - 本机环境实测（同一天）：`C:\Program Files\OriginLab`、`C:\Program Files (x86)\OriginLab`、注册表 `HKLM/HKCU \SOFTWARE\OriginLab`、COM `Origin.Application` / `Origin.ApplicationSI`、开始菜单快捷方式、`Origin*.exe`（C/D 浅层）——全部无；`python` 在本机是豆包 `sandbox_runtime` 别名（3.13.16 64-bit，含 matplotlib/numpy，非系统 Python）；无 `py` launcher；`D:\腾讯AI\skills`、`~/.codex/skills`、豆包工作 `.user_skills` 存在；`check-env.ps1` 实测输出 `ROUTE_ORIGIN = BLOCKED`、`ROUTE_PYTHON = SANDBOX_ONLY`。
+## 7. v1.1.0 Python 单路线重定版（2026-12-20 实测）
+
+- 决策：用户「只根据已有的 py 方案做」→ 删去 Origin 前置条件，技能改为「本机已有 Python（matplotlib + numpy + Pillow）」单路线；`scripts/check-env.ps1` 重写为 Python 栈体检（不再查 Origin）。
+- 本机实测栈（豆包 sandbox_runtime Python 3.13.16 64 位）：numpy 2.5.5 · matplotlib 3.11.2 · Pillow 13.0.0 · cycler 0.12.1 · PyYAML 6.0.5；**缺** pandas / scipy / seaborn / openpyxl / statsmodels / plotly。故读表用标准库 csv + zipfile/ElementTree 解析 .xlsx 第一张表，不依赖 pandas。
+- 实测证据：`scripts/selftest.py` → `SELFTEST OK`（PDF/SVG 151.3×68.3 mm、PNG 1786×806 px @300 dpi、31 个 `<text>`、0 重叠候选、0 失败）；`read_table` 读通自制 .xlsx（中文表头「浓度/吸光度」，2×2 数据）；`apply_style(zh=True)` 选中 Microsoft YaHei 并成功渲染中文标题；`check-env.ps1` 输出 `ROUTE_PYTHON = READY`。
+- 保留自其它 Python 方案的方法论（非复制代码，仅做法）：nature-figure 的「先确认证据架构 / 列用途再渲染 + 导出后审计」、easyplot 的「色带目录 + 色盲 / 灰度筛查」→ `palette()` 只收 Okabe–Ito / Tol / grayscale 三组公开色盲安全配色；scientific-figures 的「毫米级拼版 + style_guard / layout_guard 机检验收」（该仓无 LICENSE，仅参考方法）→ `figure_size()` 毫米定宽 + `verify_figure.py` 反读。
+- 未做 / 边界：不做拟合 / 统计检验 / 平滑；不生成 `.opju`；xlsx 只读第一张表；PDF MediaBox 若被压缩则宽度回读缺失（仅警告）。
