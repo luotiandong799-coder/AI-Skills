@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.31.1
+version: 2.32.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -273,7 +273,6 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## 二十三、安全探索：策略优化时「学的过程」本身要被约束，不只最终策略（r760A 独立实拉 2026-11-17，≥3 独立域一手交叉，3 独点；正文下沉 `references/down_AI_r760A_安全探索.md`，零丢失）
 
-## r9023 下沉条目（原文已下沉 references/knowledge-base.md §r9023）
 
 ## 二十六、异质性处理效应与因果森林（r772A 独立实拉 2026-11-19，≥2 独立域一手交叉，3 独点；正文下沉 `references/r772A_异质性处理效应与因果森林.md`）：§19 CUPED 估准整体 ATE、§21 SUTVA 管随机化独立，均只给平均效应；本章管「同一处理对不同人效果可能相反、ATE 把异质性平均掉」——ULE+unconfoundedness 下用因果森林估 CATE τ(x)。**独点1** honest splitting（构树/估计集分离）+ 分裂准则最大化处理效应异质性（非最小化 MSE），Wager&Athey JASA2018 证 pointwise consistent + 渐近正态 + 可构造置信区间，无关协变量多时强于最近邻匹配。**独点2** 变体分工：Causal Forest（直接平均诚实树 CATE）/ GRF（梯度分裂+importance weights 进局部矩条件，推广出 unconfoundedness）/ DML（DR efficient score 回归低维 CATE）/ DR-learner（高维 CATE 带 oracle 误差上界）/ mcf（多处理、CATE 的 MSE 找分裂），选型先对「统计推断/内部一致/新数据仅凭协变量预测」三性质表。**独点3** τ(x) 是条件平均非 ITE、依赖 unconfoundedness、pointwise 尾部方差大；输出 CATE+置信区间作差异化决策输入层，接 §十五 VOI 判「该 subgroup 再收集信息值不值」、§二十深不确定准则处理区间跨 0。判重：causal forest/因果森林/CATE/DML/GRF 全库本体 0；与 §19/§21/§25 分工不并存，豆包自留地 WB 0 落地。**三独立域逐字来源 + 判非全段见下沉文件。**
 
@@ -287,38 +286,23 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## 三十一、课程学习：同一批数据按什么顺序喂，也是自适应旋钮（r792B 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点；正文下沉 `references/r792B_课程学习.md`）：§27/§28/§29/§30 管预算/选点/跨任务初始化/奖励塑形，本章管「单任务内数据顺序」。**独点1** 一门课程 = scoring function（人工先验/教师置信度/自身 loss 三路定难度）+ pacing function（难样本进池速度）；自步学习用当前 loss 自构课程免教师，但阈值升太慢会锁死难样本成反馈环（JMLR 逐字过拟合/不稳定 + TheoremPath 反馈环）。**独点2** 全局难度（最优假设处的 loss）vs 局部难度（当前假设处的 loss）解开「课程 vs 难例挖掘」矛盾：课程按外在全局难度排、同时不在对当前假设太易的样本上浪费时间；收敛率随全局难度单调降、随固定全局下的局部难度单调升；hard mining/boosting 降梯度方差、课程找好 basin，解不同问题非互斥。**独点3** 收益比直觉少（Wu/Dyer/Neyshabur 数千次训练：标准图像基准上随机增长池追平易到难，只在预算受限/标签有噪时明显获益）；窄课程烤进 shortcut；RL 晋升规则须多迭代平均+换关后等待+低失败率与长 episode 双条件，单迭代规则被噪声带跑。与 continual/active/transfer learning 分工：那些改任务或标签，课程只重排单一固定任务数据。判重：课程学习/self-paced/scoring/pacing 全库本体 0，豆包自留地 WB 0 落地。**三独立域逐字来源 + 判非全段见下沉文件。**
 
-## r9022 下沉条目（原文已下沉 references/knowledge-base.md §r9022）
 
-## r9021 下沉条目（原文已下沉 references/knowledge-base.md §r9021）
 
-## r9020 下沉条目（原文已下沉 references/knowledge-base.md §r9020）
 
-## r9019 下沉条目（原文已下沉 references/knowledge-base.md §r9019）
 
-## r9018 下沉条目（原文已下沉 references/knowledge-base.md §r9018）
 
-## r9017 下沉条目（原文已下沉 references/knowledge-base.md §r9017）
 
-## r9016 下沉条目（原文已下沉 references/knowledge-base.md §r9016）
 
-## r9015 下沉条目（原文已下沉 references/knowledge-base.md §r9015）
 
-## r9014 下沉条目（原文已下沉 references/knowledge-base.md §r9014）
 
-## r9013 下沉条目（原文已下沉 references/knowledge-base.md §r9013）
 
-## r9012 下沉条目（原文已下沉 references/knowledge-base.md §r9012）
 
-## r9011 下沉条目（原文已下沉 references/knowledge-base.md §r9011）
 
-## r9010 下沉条目（原文已下沉 references/knowledge-base.md §r9010）
 
-## r9009 下沉条目（原文已下沉 references/knowledge-base.md §r9009）
 
-## r9008 下沉条目（原文已下沉 references/knowledge-base.md §r9008）
 
-## r9007 下沉条目（原文已下沉 references/knowledge-base.md §r9007）
 
+## r90xx 下沉条目（共 17 条：r9023、r9022、r9021、r9020、r9019、r9018、r9017、r9016、r9015、r9014、r9013、r9012、r9011、r9010、r9009、r9008、r9007，原文已下沉 references/knowledge-base.md 同名节，零丢失）
 ## 下沉批次（r9001，共 1 节，KB-only）（全文见 references/knowledge-base.md）
 ## r1117C · 多 agent 进化：档案库 + 双模型分工 + 可验证适应度 + 变异多样性（全文下沉 `references/r1117C_多agent进化全文.md`，零丢失）
 ## r1150C · 意图分三档：时钟/事件/愿望，别把三者混成一个"提醒"（来源：OpenClaw《Standing intents》`docs.openclaw.ai/concepts/standing-intents` 249,271B / 35,506 字符，2026-12-07 r1150C 一手实拉；逐串命中 `A standing intent is an event-conditioned instruction such as "when the release candidate is mentioned, remind me to verify rollback ownership."` / `Standing intents are prospective memory. They remember what to do when a trigger appears; they do not schedule work for a clock time.` / `Put aspirations in MEMORY.md, a project note, or another maintained Markdown file with an explicit review date.`）
@@ -498,3 +482,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - 来源：GitHub NLGithubWP/tech-notebook + aiknowledge.cn + PMC10073187 + PMC10948806 + CSDN DevPress + PMC11202081，均 2026-12-20。判重五重锁 AI refs 68 篇无 NAS/DARTS 同名，四态=增，豆包自留地 0 落地。触发词：NAS、DARTS、连续松弛、supernet、双层优化、架构参数、ENAS、SNAS、操作坍缩、depth gap。
 
 ## §r1489L · LoRA：冻结主干、只训低秩旁路（AI · 2026-12-20 实拉，Hu2021/Papers+DecodeAI+TheoremPath+EngineersOfAI+PraveenTN ≥5 独立域一手；全文 `references/r1489L_LoRA低秩适应.md`）（本行仅留路由，内容零丢失）
+
+## §r1490B · Hedge / 加权多数 MWU：在线专家建议的次线性遗憾（AI · 2026-12-20 实拉，USC CSCI699 Lecture2+Columbia IEOR6614+algorithm.tamnd+Microsoft Research 2002.08837 ≥4 独立域一手；全文 `references/r1490B_Hedge与MWU在线专家建议.md`）
+- **★独点1·softmax 替 max**：FTL 把全权重压当前最优专家在对抗设定失败；Hedge 用 p_t(i)∝exp(−ηL_{t−1}(i))，R_T≤lnN/η+ηT 取 η=√(lnN/T) 得 O(√(T lnN))，势函数 Φ_t 给中间界。与 §r717A bandit（部分反馈）/§r780A BO（昂贵选点）/§r776A Hyperband（预算分配）分工：本条管 full-information 专家损失可见。
+- **★独点2·MWU 两族**：randomized weighted majority 犯错权重×(1−ε)、E[M]≤(1+ε)m_i+O(log₂N)/ε；Hedge 权重 w←w·exp(−ηℓ)、ΣL≤Σℓ_i+εT+lnN/ε；Microsoft 区分 Hedge(exp) vs MWU(1−ηℓ) 都达 O(√(TlnK))，exp-concave 损失 Hedge 可 O(lnK)，partial info 换 EXP3 得 O(√(TKlnK))。
+- **★独点3·FTL 谱系与几何**：halving(≤⌊log₂n⌋错)/weighted majority(≤2.41(m*+log₂n))/Hedge(√(Tlnn/2))/FTL(最坏线性)/FTPL(O(√(nT)))/simplex 在线梯度下降(O(√T) 因子√n)；即 OCO 在 simplex 上线性损失特例，未知 horizon 用 doubling trick。报四件=η/·full-partial·基线·regret 界。判重五重锁 AI refs 70 篇无独立节；四态=增，豆包自留地 0 落地。触发词：Hedge、MWU、加权多数、expert problem、regret、online learning、multiplicative weights。

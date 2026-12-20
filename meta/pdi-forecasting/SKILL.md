@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet 等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.69.1
+version: 1.70.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -486,14 +486,13 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **独点3** 标签可交换须加排序/符号约束；★单区制零下转移概率不可识别（Davies1977/Hansen1992），LR 不服从标准 χ²，不能普通报 p 值。vs CUSUM（一次性变点）/GARCH（连续波动率）/粒子滤波（通用状态空间）分工：MSM 是可反复进出的循环离散区制。判重五重锁真空，四态=增。触发词：Markov switching、区制转换、Hamilton filter、Kim smoother、期望持续期、label switching。
 
 
-## §r1485C · 即时预测 Nowcasting：用高频早发数据估「当下」（PDI · 2026-12-20 实拉，ScienceDirect Ch4+Banbura+Bohrium+Wikipedia ≥4 独立域一手，3 独点；全文 `references/r1485C_即时预测.md`）
+## §r1485C · 即时预测 Nowcasting：用高频早发数据估当下（PDI · 2026-12-20 实拉，≥4 独立域一手；全文 `references/r1485C_即时预测.md`）（本行仅留路由，内容零丢失）
 
-- **摘要**：nowcast=用高频早发数据估当下(极近过去/现在/极近未来，τ=0)，因 GDP 等发布滞后；区别于 forecasting(未来 τ>0)/backcasting(事后平滑)。状态空间+卡尔曼随数据流实时修正、偏离预期时重估；方法族 bridge equations→MIDAS→BVAR/动态因子。判据：报预测必写 τ，目标滞后别干等。全文 refs。
-
-
-## §r1488C · 格兰杰因果检验：增额预测能力，不是哲学因果（PDI · 2026-12-20 实拉，百度百科+抖音百科+科普中国+MBA智库+Wikiwand+MetricGate ≥5 独立域一手；全文 `references/r1488C_格兰杰因果检验.md`）
-- **★独点1 · 定义**：控制 Y 自身过去后，X 过去仍显著解释 Y 未来 ⇒ X 是 Y 的 Granger 原因；核心前提"未来不影响过去"。Granger 因果=增额预测能力，非可操纵因果机制，报结果写"Granger-影响"不写"导致"。
-- **★独点2 · 构造**：受约束回归(仅 y 滞后)RSS_R vs 无约束(加 x 滞后)RSS_U，H0: α₁..α_q=0，F=[(RSS_R−RSS_U)/q]/[RSS_U/(n−k)]~F(q,n−k)；四情形单向/反向/双向反馈/独立。滞后阶用 AIC/BIC 选，阶数敏感；报结果必写阶数+准则+平稳处置。
-- **★独点3 · 前提与边界**：必须先平稳（ADF 单位根、不平稳差分），否则虚假回归；标准版未控第三变量/非线性，第三变量可致零假设被拒而误导；Granger 本人 2003 演说警告"many ridiculous papers"、结论只是统计估计非真因果。与 §r1250C VAR（建模框架）分工——本条是 VAR 上的特定零假设检验；MetricGate CCF 先行选阶、Granger 正式检验、双向查反馈。来源：上述六域均 2026-12-20；判重五重锁 PDI refs 65 篇无 Granger 同名，四态=增，豆包自留地 0 落地。触发词：格兰杰因果、Granger、增额预测能力、F 检验、ADF、AIC/BIC、第三变量、CCF。
+## §r1488C · 格兰杰因果检验：增额预测能力非哲学因果（PDI · 2026-12-20 实拉，≥5 独立域一手；全文 `references/r1488C_格兰杰因果检验.md`）（本行仅留路由，内容零丢失）
 
 ## §r1489M · BSTS 贝叶斯结构时间序列：状态空间分解+反事实（PDI · 2026-12-20 实拉，Google原论文+BayesianStatistics+MetricGate+topazape+Inferensys+FfLabs ≥5 独立域一手；全文 `references/r1489M_BSTS贝叶斯结构时间序列.md`）（本行仅留路由，内容零丢失）
+
+## §r1490C · HP 滤波：惩罚趋势二阶差分提取周期（PDI · 2026-12-20 实拉，statsmodels 官方源码+BDE dt0728e+MathWorks 官方+MetricGate ≥4 独立域一手；全文 `references/r1490C_HP滤波趋势周期分解.md`）
+- **★独点1·目标函数与 λ**：min Σ(y_t−τ_t)²+λΣ[(τ_{t+1}−τ_t)−(τ_t−τ_{t−1})]²，λ=0 趋势=序列、λ→∞ 退直线；statsmodels 用 T=(I+λK'K)⁻¹X 稀疏求解。季度 λ=1600/年 100/月 14400（HP原建议）；Ravn-Uhlig 时间加总一致 λ_D=k⁴λ_Q→年 6.25/月 129600；BDE 指 λ 无直观解释、年度取值文献分歧大（10/100/400）。报 HP 必写 λ+频率+依据。与 §r892C STL（Loess 季节趋势分解、robust 时变季节）分工：本条惩罚平滑提商业周期、无季节项。
+- **★独点2·端点偏误**：MathWorks 明示 two-sided 用未来值算 t 时刻→末端 anomalous end effects、unsuitable for forecasting；one-sided 因果不修订。HP 是平滑器/预处理非预测器，不给未来区间。
+- **★独点3·批评与交叉验证**：BDE 列 Cogley-Nason/Harvey/King-Rebelo 大量批评但 IMF/OECD/ECB 仍作商业周期核心范式；MetricGate 建议 STL+HP 双法交叉验趋势信号。判据：趋势判断双方法交叉、不单报一条 HP 趋势当真值。边界：不处理季节、λ 主观、端点偏误、无有限样本覆盖、结构突变期趋势被误抽。判重五重锁全库0专节；四态=增，豆包自留地 0 落地。触发词：HP滤波、Hodrick-Prescott、趋势周期分解、lambda 1600、Ravn-Uhlig、商业周期、平滑器。
