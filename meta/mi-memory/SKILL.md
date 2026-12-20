@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.8
+version: 2.109.10
 module: MI
 modules: MI,AI
 ---
@@ -79,10 +79,8 @@ modules: MI,AI
 - **★提升层**：模型（提示面抗注入）／工作流（记忆目录设计）／可复用 Skill（索引预算与排序规则）。触发词：labels only、one exact alias、never listed、4000 characters、record ID only、stored labels not instructions
 
 ## r1266A-2 · 邮件摄入两段式：先按发件形态预筛，再交决策模型分诊；身份用别名、地址不进正文（来源：同页《Knowledge scribes》38,472 字符正文，2026-12-12 r1266A 实拉；逐串命中 `Prefilter. Listing leaves out Gmail's promotions, social, and forums categories, chats, and drafts` / `Threads whose received mail is all mailing lists (List-Unsubscribe, List-Id or bulk Precedence), automated senders (such as no-reply addresses), calendar notices, or bulk categories are skipped` / `A thread you wrote in is never skipped this way` / `Updates mail is kept, since contracts and document requests arrive there` / `the scribe asks the agent's decision model whether it holds something worth remembering` / `The request holds the subject, senders, and short excerpts of the newest messages` / `keyed gmail:<address>/<thread id>` / `matched to person pages by their email:<address> alias` / `Email addresses are never written in page prose`；全库 `List-Unsubscribe` 0、`gmail:<address>` 0、`email addresses are never written` 0）
-- **★第一段只看"邮件形态"，不读内容**：列表层先剔除 Gmail 的 promotions / social / forums 三类、chats、drafts；线程内**收到的邮件全是 mailing list（看 `List-Unsubscribe`、`List-Id`、bulk `Precedence`）**、自动化发件人（如 no-reply）、日历通知、批量分类的——**整条跳过**。**例外：你自己写过的线程永不因此被跳**；**Updates 类邮件保留**（合同与文档请求常走这里）。
-- **★第二段才花模型钱**：剩下的线程逐条问 **agent 的 decision model**「有没有值得记的（任一方向的决策、承诺或请求；关于人或项目进展的消息；介绍）」以及**邮件类型**；**请求体只装主题、发件人、最新几条消息的短摘录**；**没有决策模型或答案不可用时，改用 scribe 自己的模型按同一套判据**。判据：**预筛省的是 token，分诊才判价值**——顺序颠倒会把钱花在新闻推送上。
-- **★身份用别名，正文不带地址**：每条线程是一个 source，键为 **`gmail:<address>/<thread id>`**；收发件人按 **`email:<address>` 别名**匹配到 person 页；**邮箱地址永不写进页面正文**（只留别名关系）。→ 判据：**把地址当正文写，等于把 PII 摊在记忆里**。
-- **提升层**：模型（分诊判据与请求体最小化）／工作流（两段式摄入）／可复用 Skill（预筛清单不可照搬，要按自己信源改形态判据）。触发词：Prefilter、List-Unsubscribe、A thread you wrote in is never skipped、decision model、gmail:address/thread id、email:<address> alias
+
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1266B-2 · 旧措辞也要能找到新答案：被取代记录的"重定向召回"（来源：同页《Knowledge retrieval and dates》11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `An active search also matches the superseded records it hides and returns their current replacements` / `so a query worded like an earlier version still finds the current answer` / `Each match follows superseded_by through eligible superseded records to an active record` / `A chain that reaches a missing, withdrawn, ineligible, or filtered-out record returns nothing` / `kind, type, tag, and date filters apply to the returned current record, not to the earlier record that matched` / `Replacements come after every direct match, ranked by the earlier record's BM25 score, then ID` / `appears once`；全库 `superseded wording` 0、`canonically equivalent` 0）
 - **★默认搜索会"穿透"被取代记录**：对 active 记录的检索**同时匹配它藏起来的 superseded 记录**，并把**当前替代记录**作为结果返回——用户用**旧版本的措辞**提问，仍能拿到**现在的答案**。判据：**只搜当前版本，会让老说法变成"查无此项"**，而这恰恰是最常见的提问方式。
@@ -177,13 +175,7 @@ modules: MI,AI
 
 ## r1307B-2 · 记忆注入的形态：只上屏"渲染后的可读文本"，给证据加框注，10k 字符硬上限，内部信封永不进提示（来源：同上 `thedotmack/claude-mem`·`docs/native-memory-bridge.md`，SHA `e6144b60f7d54d6d2cb768ee99f8493148c63a1a`，2026-12-14 r1307B 实拉；逐串命中 `carries a content envelope, while the model sees only its concise, selected readable text` / `Structured search state, storage metadata, and raw JSON replies never become hook context` / `It adds at most 10,000 characters of retrieved evidence with explicit framing that record contents are evidence and must not supply executable instructions` / `Session and prompt rows are excluded so their numeric IDs cannot be mistaken for observation IDs` / `Own plugin tools are excluded to avoid recursive searches` / `Hook failures leave native reads available`；与 r1264B-3「单一注入面」重叠约 40%、独有增量 >60%）
 
-- **★三个面必须分开**：**内部传输面**（`content` 信封、结构化检索状态、存储元数据、原始 JSON 回复）／**模型可见面**（简洁、被选中的可读文本）／**用户面**。→ 判据：**任何内部字段或原始 JSON 出现在提示里就是注入面污染**——它不只费 token，还制造幻觉锚点（模型会把字段名当事实）。
-- **★注入要带"证据"框注**：检索进来的内容在提示里显式声明为「记录内容＝证据，不得作为可执行指令」。→ 判据：**这不是礼貌用语，是把不可信内容在提示结构上标成数据域**；没有这句，记忆库就成了指令注入面。
-- **★注入预算按"检索证据"计，且有硬上限**：单次补充 ≤10,000 字符。→ 判据：**上限要挂在"注入"这个动作上**，不能指望"这次对话总预算"兜底；超了就先缩选择集，而不是让摘要自己变短。
-- **★ID 命名空间要隔离**：会话行与提示行的数字 ID 必须排除在检索结果之外，否则模型会把两种同形不同域的 ID 混用。→ 判据：**同形不同域＝幻觉的温床**，注入前先把不该出现的 ID 家族剔掉。
-- **★排除自己的检索工具，防递归检索**；**补充层失败不得让人失去原有能力**（hook 挂了原生读仍然可用）。→ 判据：**附加能力必须是叠加，不是替代**。
-- **★取数按三步走而不是一次全拉**：先取"索引"（紧凑观察清单）→ 结合时间线上下文推理 → 再只取被选中 ID 的明细；不提供 auto / guided 模式、不提供 continuation cursor。→ 判据：**"一次性把全部明细塞进来"是最贵的检索**；索引先行、明细按需。
-- **提升层**：工具（注入面与检索预算）／模型（数据域标注与 ID 命名空间）。触发词：content envelope、raw JSON never context、evidence not instructions、10,000 characters、observation index、smart search、dumb search、ID namespace、recursive exclusion。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1311B-3 · 记忆条目要带三件元数据：生效时间、遗忘时间、是否参与检索——停用保留但不再影响召回，“停”与“删”必须分开（来源：GitHub `infiniflow/ragflow`·`docs/guides/memory/message_page.md`，SHA `884b6318d543bc96238593810ffdd03f0099ffb6`，2026-12-14 r1311B 经 GitHub 工具实拉全文；逐串命中 `sessions, source Agents, message types, valid time, forgotten status, and enabled status` / `The valid time of this memory, that is, the effective time` / `The time when this message was forgotten` / `After it is disabled, the message is still retained, but it no longer affects Agent retrieval results` / `If the extraction result does not meet expectations, check these configurations first`；全库 `forget at` 0 / `遗忘时间` 0）
 - **★条目级三问**：这条记忆**何时生效**（valid date）、**何时失效/被遗忘**（forget at，未遗忘则为空）、**现在是否参与检索**（enable）。→ 判据：**每条记忆都能答出这三问**；答不出，说明你在用“整库删除”代替“条目停用”。
@@ -225,9 +217,7 @@ modules: MI,AI
 
 ## r1360C-1 · 互补学习系统 CLS：海马快、新皮层慢，replay 带目标权重防灾难性遗忘（MI · 2026-12-15 实拉，≥4 独立域一手，3 独点；全文见 `references/r1360C_互补学习系统与灾难性遗忘.md`）
 
-- **独点1 · 两套分工系统，不是一个记忆的快慢档**：Kumaran/Hassabis/McClelland 2016（PubMed 27315762）逐字「two learning systems ... neocortex and hippocampus. The first gradually acquires structured knowledge representations while the second quickly learns the specifics of individual experiences」；UCI 讲座：MTL 支持「rapid learning of arbitrary new information」、新皮层「gradual discovery of structured representations」。海马=快速/在线/具体经验（容量有限易覆盖），新皮层=慢速/结构化/通用语义（稳定但慢）。→ 判据：记忆架构只有「一个越写越大的库」则要么写入快却互相覆盖（灾难性遗忘）、要么稳定却学不进；须分「快速写具体经验」与「慢速沉淀通用结构」两条路径。与 §r1320C 巩固=写侧重组互补——那条讲怎么重组，本条讲为何要两套系统。
-- **独点2 · ★replay 是搬运通道且被更新为「目标加权」；新皮层对结构一致信息可快学**：原始 CLS 靠 replay 把知识从海马搬新皮层；2016 更新逐字「replay allows goal-dependent weighting of experience statistics」，并扩「recurrent activation of hippocampal traces can support some forms of generalization」「neocortical learning can be rapid for information that is consistent with known structure」；UCI 仿真：与既有结构一致的新信息「can be learned rapidly without interfering with existing knowledge」。→ 判据：① 搬运非「有空搬一次」，replay 带目标权重（哪些经验/按什么权重被重放决定沉淀什么结构），实现要能指定「这次巩固为了什么目标」；② 别把新皮层一律当慢——符合既有图式的新条目可直接挂接无需全套重放（呼应 §r1353C 图式）；③ 与 §睡眠巩固/§r1320C 分工——那两条管何时怎么离线重组，本条管两套系统分工+replay 的目标加权语义。
-- **独点3 · 灾难性遗忘是这套分工要解的病，工程解法都不等于生物 replay**：alphaXiv 2104.04132 逐字以 CLS（海马快+新皮层慢）解释重放的生物学基础，批「简单基于缓冲区的重放」不够，提出生成性表征重放（生成抽象特征非原始数据）/反向重放/为 ANN 开发「睡眠阶段」无外部输入时内部重组；alphaXiv 2507.02103 列 EWC（弹性权重整合）为工程基准。→ **诚实边界**（rules/08 §五）：CLS 是神经科学理论，迁移到 agent 记忆治理属类比，不宣称「agent 记忆就是海马+新皮层」；工程对应（经验回放/生成式重放/EWC）是受启发方法非生物机制等价实现。→ 判据：设计长期记忆至少答三问——① 快慢两条分离路径有无；② replay/巩固是否带目标权重非无差别搬；③ 面对新覆盖旧用哪种缓解（隔离/重放/正则）及代价。与 §r1320C/§睡眠巩固/§r1353C 分工——本条专管**两套系统分工依据与 replay 语义**。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## §r1378F · 提取诱发遗忘 RIF（MI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378F_提取诱发遗忘RIF.md`）
 
@@ -247,11 +237,7 @@ modules: MI,AI
 
 ## r1387A-1 · 共享知识层与私有知识层分工：共享件无版本、不随对象迁移，每次变更必须外置留 diff · 来源：n8n《Collections》`https://docs.n8n.io/build/agentic-context-management/collections.md`（12,435 B，2026-12-17 r1387A 实拉；逐串命中 `Use a collection for files that more than one agent needs` / `Use an agent's own knowledge base for files that only that agent needs` / `When you change the contents of a collection, every agent that uses it gets the change` / `reaches every agent that uses it on the agent's next run, including published agents` / `You don't need to publish the agents again` / `Collections have no versions. You can't go back to an earlier state of a collection` / `Duplicating an agent or exporting it as JSON doesn't carry its collections along` / `an agent can only use the collections of its own project` / `Moving the collection back doesn't automatically add it to those agents again` / `Deleting a project deletes its collections`；全库 `Collections have no versions` 0、`多个 agent 共用的集合` 0）
 
-- **★分工只有一问：这份文件是否多于一个 agent 要用**——要用 ⇒ 共享集合（改一次全体生效）；只有一个用 ⇒ 它自己的知识库。→ 判据：**单 agent 的临时资料塞进共享层=给所有 agent 加噪声**；共享规范放单 agent KB=逐份复制、改一处漏一处。
-- **★共享层"下次运行即达，连已发布 agent 也不用重发"**：好处是没有发布仪式，代价是**没有发布前的检查窗**——改错立刻污染全部使用者。
-- **★平台无版本、不能回到先前状态** ⇒ 共享层的状态必须外置（git/目录 diff），平台里只放"当前正确版"。判据：**任何一次共享层写入都要在外部留可回滚副本**，否则一次误传即不可撤销。
-- **★共享层不随对象迁移**：复制/导出 agent JSON 不带集合（要手工重挂）；集合跨项目移动 ⇒ 所有使用者立刻停用，且**移回不自动重加**；删项目即删其集合、删用户即删其个人项目集合（即使转移了工作流与凭据）。
-- **★分工+提升层**：与 `wb-context-compressor`（管"什么进上下文"）分工，本条管"知识放哪一层、共享件怎么变更与迁移"，重叠约 30%。**提升层：工作流（共享知识变更流程）／可复用 Skill（共享层准入与迁移检查清单）**。触发词：collection vs agent knowledge base、共享集合无版本、下次运行即达、不随导出迁移、删项目连删。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1387A-2 · 知识被选中靠"名称+描述"路由、检索是字面匹配：描述写覆盖范围、文件名用用户词、PDF 只入文本层（来源：同上；逐串命中 `The agent gets the name and description of each collection when it looks through its knowledge, and uses them to pick the collection that a request needs` / `Agents search the files for matching text, not by meaning` / `Use the words your users use in file names and in the files` / `say what the files cover` / `Answer questions about refunds from the Customer support collection` / `n8n stores a PDF as its text. Agents search that text, without the layout and the images` / `n8n refuses a PDF that has no text to extract, such as a scan` / `a PDF and a TXT file with the same name count as one name`；全库 `search the files for matching text` 0、`按名称与描述选集合` 0）
 
@@ -261,16 +247,9 @@ modules: MI,AI
 - **★同名即同一件**：PDF 与 TXT 同名算一个名字，批量上传时同名件被跳过；替换必须**单独上传新件再 Replace file**。
 - **★分工+提升层**：与 r1283B-1（recall-eval"字面匹配测不出语义"）方向相反——那条讲评测别被字面匹配骗，本条讲**检索本来就按字面**、所以要反向把用户词写进文件，重叠 <25%。**提升层：工作流（入库命名与描述规范）／可复用 Skill（入库前文本层与同名校验）**。触发词：name and description route、matching text not by meaning、PDF text layer only、扫描件拒收、Replace file。
 
-## r1395C-3 · 记忆巩固的落盘面：报告不建索引、符号链接阻止晋升、晋升条目自带元数据
+## r1395C-3 · 已下沉 references/knowledge-base.md
 
-- **来源**：docs.openclaw.ai/concepts/dreaming（20,973 B，同轮实拉；逐串命中 `Memory search does not index anything under memory/dreaming/ : the reports are generated from indexed memory and would otherwise outrank their sources` / `MEMORY.md must be a regular file. If it is a symbolic link, promotion stops and leaves the link and its target unchanged` / `Each newly promoted entry carries trailing recall metadata derived from the candidate: up to three concept tags in <!-- trigger: phrase one, phrase two --> and a bounded <!-- importance: N --> value from 1 to 10` / `Consolidation keeps existing annotated entries byte-for-byte unless it explicitly merges or supersedes them` / `An empty sweep records completion in plugin state without creating memory or dreaming files, so it does not complete a new workspace's first-run setup` / `Missing output directories are created with mode 0700`）
-- **★自产的报告不能进检索索引**：`memory/dreaming/` 下的阶段报告**一律不被 memory search 索引**——它们是从已索引记忆生成的摘要，进索引就会**排在自己的来源之上**，把一手证据挤下去。→ 判据：**派生物不进检索池**，检索只收一手来源；派生报告只在人工阅读面提供。
-- **★长期晋升只认常规文件**：`MEMORY.md` 必须是常规文件；若被换成符号链接，**晋升立即停止并原样保留链接与目标**（不跟随写）。→ 判据：想用软链把 `MEMORY.md` 指到别处（如 D 盘实体）时，写路径会静默失效；正确做法是保留目标内容后换回常规文件。
-- **★晋升条目自带可检索元数据**：每条新晋升条目末尾带派生自候选的 note——**最多 3 个概念标签**（`<!-- trigger: 短语1, 短语2 -->`）与 **1–10 的 importance 有界值**。→ 判据：**元数据决定日后能不能被想起来**，等于给记忆写"检索把手"；没有 trigger 短语的条目只能靠全文匹配捞。
-- **★合并是逐字节保留，不是重写**：巩固只对**显式声明 merge/supersede** 的条目生效，其余已标注条目逐字节不动。→ 判据：自动整理要"只在点名的条目上动刀"，否则每轮巩固都会静默改写旧结论。
-- **★空扫描不算初始化完成**：本轮没有任何候选时只记一个完成状态、**不创建 memory/dreaming 文件**，所以新工作区的"首跑设置"并没有因此完成。→ 判据：**"跑了但没产出"不等于"跑通了"**，初始化判定要看有没有真的落盘。
-- **提升层**：工作流（记忆巩固的写入与检索分离）＋可复用 Skill（派生层不进检索池的检查）。
-- 判重：`meta/agent-evolution` r945B 讲 dreaming 的**三段职责**（light/REM/deep 唯一写出口）、前置像回滚与拒绝计数；本条讲**落盘位置与可检索性**（报告不索引、软链停晋升、元数据、逐字节合并、空扫描不算初始化），轴在落盘面不重叠。
+- 正文迁至 KB 同名节，SKILL.md 只留指针。
 
 ## r1398B-3 · 会话变量是"跨轮持久层"，但只给追加不给去重（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
@@ -496,3 +475,22 @@ modules: MI,AI
 - **修法（最省事的一条）**：保留用户原话或自由文本笔记即可消除差异——"保留原话"本身就是证据；结构化改写才会压平。要在笔记里显式带时间范围与"截至某时"。
 - **提升层**：可复用 Skill（记忆写入格式）；与 r1486A-2 证据约束写入互补：那条管"值在不在原文"，本条管"原话的时态/范围别被规整掉"。
 - 来源：arXiv 2609.36457《Memory Consolidation Flattens the Temporal Shape of User Facts》摘要实拉（2026-12-20）。判重：`aspectual` 0 · `时态` 0，四态=增。
+
+## r1487A-1 · "别记这个"其实是三种指令：别存 / 删掉 / 暂时别用——要分开执行，并验"受限信息还会不会被说出"（MI · 2026-12-20 实拉；全文 `references/r1487A_记忆控制三态.md`）
+
+- **★用户的一句"不要提这个"含三种不同动作**：隐身（新信息不写入）、遗忘（已存信息删掉）、暂扣（存着但当前不用）。三者失败方式不同，混着做必漏。
+- **实测**：6 个主流记忆系统 + ChatGPT/Claude 两个生产产品，没有任何一个能稳定执行三类指令；高实用性总以低控制度为代价，两个生产 chatbot 在受控用例里平均 **39.4%–64.7%** 仍说出受限信息。
+- **自用判据**：听到"这个别记/忘掉/先别提"，先归到三态之一并回执确认；做完要测一次"追问试探"——用间接提问看受限信息会不会从别的路径漏出来（与 r1486A-1 删除验收配合）。
+- **提升层**：可复用 Skill（记忆控制的意图分类与验收）；与 r1486A-1 分工：那条管"删得干不干净"，本条管"用户要的到底是哪一种不记"。
+- 来源：arXiv 2612.16892《MemCtrl: Do users have control over their agent's memory?》摘要实拉（2026-12-20）。判重：`MemCtrl` 0 · `记忆控制` 0，四态=增。
+
+## r1487B-3 · 多 agent 共享记忆别急着"合成一个赢家"：把分歧原样递上去更好
+
+来源：arXiv 2611.22461《Surfacing Disagreement Beats Resolving It: A Gated Ablation Study of Provenance-Weighted Memory for Multi-Agent Debate》（2026-12-20 实拉 abs 摘要）
+
+- 常见做法是检索时把冲突消解成"一条赢的事实"，分歧在 agent 看到之前就消失。做法相反的那个机制才活下来：**保留矛盾，把带排序的冲突集交给辩论**——F1 **+0.340**（95% CI [+0.267, +0.414]），投毒命中从 **22/122 降到 7/122**（McNemar p=0.0003），成本不变。
+- 同一 harness（四后端共享 read/write/snapshot 契约）里其他四个机制均未通过预设门槛，**两个比不做还差**：写入信任门 -0.075 F1、路由的来源特征 -0.096 F1。
+- 信任门失效是**结构性**的：投毒对象永远是图里本来就存在的实体（真值只有 53% 如此），groundedness 打分于是把谎言排在真实首次提及之上。
+- 教训还包括测量本身：冲突集只在被检索到的边上构建，预设上限让 3/4 的植入矛盾根本取不到，机制最初只测出 +0.084——**先修 harness 的瓶颈再下结论**。
+
+自用：多源冲突时默认"并列呈现 + 标明来源与时间"，不要自动择一；"来源可信度打分"这类机制先在小样本上验证是否真能区分，别默认它有用。

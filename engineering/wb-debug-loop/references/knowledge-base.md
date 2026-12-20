@@ -5570,3 +5570,15 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 ## r1479B-1 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1232C-1 · 轨迹导出包是一份“可交付证据”，不是顺手 dump：审批门+私聊回执+只认“已结算”结果+硬上限（来源：docs.openclaw.ai《Trajectory bundles》`https://docs.openclaw.ai/tools/trajectory.md` 1,668 词，2026-12-11 r1232C 本轮实拉；逐串命中 `Trajectory bundles can contain prompts, model messages, tool schemas, tool results, runtime events, and local paths, so the chat command always runs through exec approval. Approve the export once when you intend to create the bundle; do not use allow-all` / `In group chats, OpenClaw sends the approval prompt and export result to the owner privately instead of posting trajectory details back to the shared room. The room receives only a status notice that distinguishes confirmed, pending, and suppressed private delivery` / `Absolute paths and `~` paths are rejected` / `Native tool results include `success` only for a settled outcome. A tool that is still running or has an unknown outcome omits `success`; it is not recorded as a successful completion` / `model.fallback_step`, including the source model, next model, failure reason/detail, chain position, and whether the chain advanced, succeeded, or was exhausted` / `Each session keeps a rolling 10 MiB runtime window. Global retention removes complete runs older than 14 days, then the oldest remaining runs to target a 512 MiB total` / `persisted runtime records are capped at 256 KiB each` / `workspace paths, replaced with `$WORKSPACE_DIR`` / `A process crash before a flush can lose the pending diagnostic events`）
+
+- **★导出的东西本身就带敏感面，所以导出必须过一次审批，且只能“这一次批准”**：包里含 prompt、模型消息、工具 schema、工具结果、运行时事件、本地路径——原文明确要求单次批准、不许 allow-all。判据：**“分享一段轨迹”等于“分享一次输入与输出”**，先把包里有什么列清再批。
+- **★群聊里回执走私聊，房间只收状态通知**：审批提示与导出结果私下发给 owner，群里只发一条状态提示，且要区分 `confirmed / pending / suppressed` 三种私下投递结果。判据：**协作场景的默认是“不把轨迹细节回流到共享频道”**——包括“被抑制”也要让房间知道发生了抑制，否则等于静默失败。
+- **★结果码只认“已结算”**：工具仍在运行或结果未知时**不写 success**，也不升级成“成功完成”。判据：**“没有 success 字段”≠“失败”**，读轨迹时要把这两种分开统计，否则会把手上的活当成失败的活。
+- **★降级链要记“走到第几环、是否越过、是否耗尽”**：`model.fallback_step` 记源模型、下一模型、失败原因、链中位置与推进/成功/耗尽状态。判据：**多模型降级排障不看最终谁答的，看链在哪一环断的**。
+- **★上限与保留是硬数**：单会话滚动 10 MiB 运行时窗口，全局保留“先删 14 天以上的完整运行，再删最旧的直到总量 512 MiB”，单条持久记录封顶 256 KiB，导出接受 SQLite 运行时库最多 50 MiB；工作区路径替换成 `$WORKSPACE_DIR`。判据：**“导全量”要写清截断与替换规则**——被替掉的路径与被丢的旧事件都要在报告里显式标注。
+- **与既有条目的分工**：既有条目管“脱敏保留骨架、换掉载荷”和“运行记录十段”；本条补**审批与投递面、未结算结果的语义、降级链字段、容量上限与崩溃丢事件的已知缺口**，重叠约 45%，独有增量 >50%。
+- **提升层**：工具（轨迹采集与导出接口）/ 工作流（排障取证与共享边界）/ 可复用 Skill（“先列包内容再批导出”检查单）。
+
+## r1487B-2 · 见 SKILL.md 同名节
