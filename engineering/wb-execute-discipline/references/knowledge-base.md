@@ -27927,3 +27927,13 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★token 不是越多越好**：优化 harness 后 84.13% 用 8.06M 输入 token，对比 Prime Agent 的 17.48M（−54%）；token 更少的 OpenCode 只有 75.40%。**比"多少 token"更该比"每 token 换来多少通过判据"**。
 - **工序**：先修 harness 再补模型能力——修完后再 post-train，全判据通过率 5.67%→9.22%（总通过率 85.92→88.03）。留下的错误才是真能力上限。
 - **分工**：`wb-harness-audit` 管体检与漂移检测，本条给"四类执行失分"的具体修法与其量化收益。**提升层**：工作流（失分归因顺序）+ 工具（读取上限/错误提示/退出前校验）。触发词：harness 涨分、低分归因、没有可用文件、工具调用打转、写路径失败、token 效率、先修执行再换模型。
+
+## r1487C-3 · 权限模式只约束文件工具、不约束 exec；记忆刷写给"只读 + 只追加"
+（正文已下沉至 `references/knowledge-base.md`）
+
+## r1494A-1 · "传输出事了"不等于"任务成功了"：完成状态要看显式 success，老版本缺字段时以上游事件判定，不得默认成功（来源：GitHub `1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-21 r1494A 经 GitHub MCP 实拉全文；逐串命中 `A bridge advertising turn_outcome includes success in turn_done` / `An abnormal stop emits false and stop_reason` / `Losing the transport is not a successful completion` / `use their earlier turn_stopped and error events rather than assuming success`）
+
+- **★三种"结束"要分开**：自然完成（`success:true`）、异常停止（`success:false` 且带 `stop_reason`，与 `turn_stopped.reason` 同一枚举）、连接断掉（**不是成功**，也不能当"没发生"）。
+- **★缺字段时不能默认成功**：老版本桥不开 `turn_outcome` 就不发这两个字段，此时必须回退读更早的 `turn_stopped` 与 `error` 事件；"没收到失败"≠"成功"。
+- **★自用判据**：任何一次长任务收尾，先确认"有没有显式完成信号"；只有输出文本、没有结束状态，一律按未确认处理，先查状态再汇报。
+- **与 r1490A-2/3 分工**：那两条管收尾复查与阻塞条件，本条管**如何读完成信号（含降级路径）**。**提升层**：工作流（完成判定）/ 工具（事件回退读取）。触发词：turn_done、stop_reason、传输中断、缺字段、默认成功、完成信号。

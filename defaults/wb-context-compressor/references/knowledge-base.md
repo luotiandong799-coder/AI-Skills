@@ -13161,3 +13161,19 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★输入面用白名单**：`acceptedHostParams` 只声明引擎真正要的字段（`sessionKey`/`prompt`/`runtimeSettings`/`sessionTarget`/`runtimeContext`/`budget`/`abortSignal`/`onProgress`），不声明就默认全给；窄输入面要显式写 `[]`，否则校验形同虚设。
 - **★失败回退**：插件被禁用/拒绝或冷启动后未注册 → 自动回退 `legacy`（透传＋内置摘要），且**保留槽位偏好**，重新启用即恢复；插件 ID 与引擎 ID 不一致时报"引擎缺失"，不静默降级。
 - **判重**：`contextEngine` 0 · `systemPromptAddition` 0 · `ownsCompaction` 0；与 §r1487B-1（检索度量）、r1183A-1（检查点合同）分属"装配/压缩/度量"三层。**提升层**：可复用 Skill（上下文层接口契约）。
+
+## r1471B-2 · 集合级删除风险：按组判安全性，没有安全组就弃权
+
+- **★"删这一条安不安全"问错了，要问"删这一组安不安全"**：现有压缩按**单条**打分，但多条一起删的安全性**不由各自的单条分决定**——冗余证据（删一条还有替代）、累积小效应、以及**删完之后剩下什么信息**，三者共同决定。论文把它形式化为**集合级删除风险（set-level deletion risk）**，在合法删除集合上做风险约束选择。
+- **★监督信号怎么来（可复用做法）**：离线**联合删除**一组协议合法的历史块，测**同一段录制输出**在 teacher-forced 下的似然变化，以此构造精确反事实监督；线上再用轻量打分器，从"候选历史与当前动作前状态的关系""被删/保留结构""两两交互"预测集合级伤害。
+- **★部署动作是"挑一组、删最大可行集，不行就弃权"**：在 recency / 协议 / 预算 / 学习到的风险四类约束下选**最大可行集合**；**没有任何一组足够安全时明确弃权（abstain）**。→ 判据：压缩器必须有"这轮不压"的出口，只会压不会不压的系统迟早删掉关键证据。
+- **★数字**：WorkBuddyBench Full260 上平均 reward **0.699 → 0.802**，同时总 token **−20.82%**；固定 Eval40 对比，**0.794 reward @1.211M token/任务**，比不压缩的 agent 少用 **35.85%** token。消融显示**决策条件关系、保留上下文信息、成对交互、弃权**四项各自都有贡献。
+- **判重**：`2609.27276` 0 · `DRSR` 0 · `集合级删除` 0（库内"集合级"仅指评测集合）。与 B-1 的三杠杆归因不同轴——那条讲**省在哪**，本条讲**删哪一组才算安全**。**提升层**：工作流（集合级删除 + 弃权口）／可复用 Skill（反事实监督构造）。
+
+## r1494A-2 · 上下文上限是"压缩预算"不是发送上限：生效值取 min(模型窗口, 会话上限)，调低不会打断当前请求也不重写历史（来源：同上 `1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-21 r1494A 实拉；逐串命中 `The effective budget is the smaller of the model's context window and the session ceiling` / `Lowering the ceiling does not interrupt the active request or immediately rewrite the transcript` / `The ceiling is a compaction budget, not an exact outbound token limit` / `Use compact to request compaction explicitly` / `Model changes recalculate the budget without discarding the override`）
+
+- **★上限只决定"何时触发压缩"，不决定"能发多少"**：把它当硬截断会让"设了 600k"被误读成单次请求上限；真正的单次长度由模型窗口与提供方限制决定。
+- **★调低是延后生效**：运行中的请求不被打断、历史不立刻重写，只有后续请求按新预算判定；要立即压缩必须显式发 `compact`。判据：**改完上限不要马上检查"上下文变小了没"**，那本来就不该变。
+- **★上限随会话保存、随模型变化重算**：会话覆盖值隔离且持久，换模型只重算预算不丢覆盖；`0/null` 才是清空回全局默认。
+- **★判据落地**：UI/自检要显示 `effective_budget`，别拿模型满窗口当"当前可用预算"——两者差一倍以上时，预算判断会整体错位。
+- **分工**：`wb-max-token-saver` 管成本口径，本条管"上限语义与生效时机"。**提升层**：工具（预算参数语义）/ 工作流（改配置后的验证时机）。触发词：压缩预算、会话上限、effective_budget、调低上限、显式 compact、换模型重算。
