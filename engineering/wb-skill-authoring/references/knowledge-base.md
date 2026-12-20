@@ -9252,3 +9252,11 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **上下文账**：技能装得多不等于上下文大，常驻只算每个技能的 name+description；一旦激活，全文进上下文，所以“正文短、引用按需”是硬约束，不是风格偏好。
 - **与既有条目的分工**：r1209B 管“技能是整包、搬包要重挂路径”，r1219A-3 管“常驻根文件只留不可编码判断”；本条管官方三段式加载边界与三目录职责，重叠约 35%，独有增量 >65%。
 - **提升层**：工具（技能目录与按需加载）/ 工作流（description 触发面→正文→脚本/引用）/ 可复用 Skill（渐进披露打包检查单）。触发词：progressive disclosure、Discovery/Activation/Execution、name and description only、full SKILL.md on match、scripts executed not read、references on demand、small context footprint。
+
+## r1492B-2 · 触发路由要"窄面 + 防空转"：只放 4 个技能进路由，全量打分会把 17/32 无关请求误派（来源：同上 `docs/skill-routing-and-contracts.md`，SHA `2da0d8ea`，2026-12-21 r1492B 实拉；逐串命中 `only /review, /qa, /build-check, and opt-in /digital-twin (when installed) route` / `scoring every gstack skill's triggers sent 17 of 32 non-fit Terminal-Bench prompts to some skill at 0.66; routing only the four routed skills of that time sent 4` / `A trigger that is only a noun phrase` / `Mentioning or reporting a trigger in the past tense is not asking for it` / `the hook alone got the bug-fix skill loaded in 45 of 60 and 48 of 60 unattended sessions, past the 39 of 60 the CLAUDE.md section managed`；双键 `routes_to` 全库 0 · `误派` 3 处均为工具选错，无触发路由）
+
+- **★路由面本身就是误派源，先收窄再谈打分**：32 个非适配 Terminal-Bench 请求逐技能打分，有 **17/32** 被派给某个技能；只放当时 4 个可路由技能，误派降到 **4**。→ 判据：**技能数不是路由能力，是可路由候选的集合大小**；候选集没经过实测筛选就不要开触发路由。
+- **★"提到"不等于"要做"**：只作名词短语的触发词、词序打乱的、动词只以过去时/完成态出现的（`I reviewed my changes`、`the checks already run`），一律不路由，日志记 `reason=mention`。→ 判据：**祈使/请求句才路由，叙述句不路由**；否则用户每汇报一次进度就被塞一次技能。
+- **★触发词是"技能作者的原文"，所以字段本身要设字符白名单**：≤12 条、每条 ≤200 字符、只允许字母数字空格与 `. , ' ? ! / -`，不合规整技能跳过并在 `--explain` 里点名——目的是不让触发词跑出引号、往 hook 注入标记或 shell 字符。
+- **★必跑约束用 hook 注入，不用文档段**：同一件事，UserPromptSubmit hook 在无人值守会话里让目标技能加载 **45/60 与 48/60**，项目 CLAUDE.md 里的同名段落只有 **39/60**，故官方把该段落撤下。→ 判据：**"请记得用某技能"写在文档里，命中率天然低于在提交点注入一行**。
+- **提升层**：工作流（触发路由设计）／可复用 Skill（triggers 字段与日志口径）。触发词：trigger routing、0.66 阈值、reason=mention、误派率、hook 注入优于文档段。

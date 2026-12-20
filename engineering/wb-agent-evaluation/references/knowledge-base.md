@@ -2918,3 +2918,19 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★成本要能归因到四个轴，否则只能砍预算不能改设计**：应用与工作流（哪个应用、哪条流程调了共享 agent）/ 业务归属与任务类别（哪个部门、哪类工作）/ 环境与变更历史（是需求涨了、沙箱测试，还是某次提示词或版本更新）/ 依赖与执行状态（调了哪些模型与外部工具、是否按预期完成）。→ 判据：**归因不到“哪一步”，降本只能靠猜**；四轴里缺“变更历史”，成本突增就永远被误判为“用得多了”。
 - **★同一份记录要能同时回答三问**：这个 agent 跑起来花多少、产出了什么可验证的结果、还值不值得继续投入。→ 判据：**成本面板与执行记录必须同源**；两套数据拼起来的报表，永远对不上账。
 - **与既有条分工**：已有条管 billed tokens 计分口径、缓存成本、单任务成本字样；本条补**六类成本清单**、**每完成任务总成本×已验证结果的比较单位**、**低价模型总成本反升的机制**、**四轴归因（含变更历史）**。重叠约 30%，独有增量 >65%。→ **提升层**：工作流（成本审计口径）/ 可复用 Skill（六类成本清单 + 四轴归因表）。触发词：cost per completed task、六类成本、重试与失败、人工返工、成本归因。
+
+## r1492B-3 · 步骤遵守率不能当效果指标：80% vs 3% 的遵守差，修复量是 −1.5 个点（来源：同上 `docs/skill-routing-and-contracts.md`，SHA `2da0d8ea`，2026-12-21 r1492B 实拉；逐串命中 `the bug-fix skill's steps were followed in 80% of sessions against 3%, but no more bugs were fixed (-1.5 points, 95% interval -3.8 to +0.9), so gstack dropped the rule` / `183 real Python bugs across Opus 5.5, GPT-6.2 Sol and particle-1`；双键 `遵守率≠效果` 0 · `步骤遵守` 0）
+
+- **★被遵守 ≠ 有产出**：183 个真 Python bug、三个模型上，让"修 bug 技能"在 bug 报告上优先路由，技能步骤遵守率从 3% 拉到 **80%**，修好的 bug 数却是 **−1.5 个点**（95% 区间 −3.8~+0.9）——规则被完整执行，结果没动，gstack 直接删掉该路由规则。→ 判据：**只报遵守率/步骤完成率的技能评估，等于在量"模型听不听话"，不是在量"任务有没有解决"**。
+- **★区间跨零就当无效，别解释成"有正向趋势"**：−3.8~+0.9 跨零且点估计为负，处理方式是丢弃规则而不是继续调提示词。→ 判据：**遵守率提升 + 结果区间跨零 = 这条流程是纯开销**。
+- **★遵守率仍有用，但只用来解释"为什么没效果"**：80% 说明流程确实被执行了，于是"没效果"不能归因于"模型没照做"，只能归因于流程本身无效——这是排除法证据，不是收益证据。
+- **与既有条分工**：Stage-0 饱和检查（r1483A-4）管"基线已打满就别上重流程"；本条管**流程已上线且被执行之后，用结果指标而非遵守率判定去留**，重叠约 25%。
+- **落地**：任何"加了步骤/加了检查"的自评，先给结果指标（修复数/通过数/返工数）与区间；遵守率只写在归因段，不进结论行。
+- **提升层**：工作流（评估口径）／可复用 Skill（代理指标禁用清单）。触发词：adherence、代理指标、区间跨零、process metric、规则被删除。
+
+## r1492C-1 · 三个"看起来在控、其实没控"的评测旋钮：seed 不管采样、max-tasks 是每域、数据集未钉版本（来源：GitHub `google-research/harness2`·`docs/EXPERIMENTS.md`，SHA `bd52e150`（2026-12-21 r1492C 经 GitHub MCP 实拉，README 之外深挖子页）；逐串命中 `Shuffle the task stream reproducibly; does not control model sampling` / `caps tasks **per domain**, not across the whole run` / `JobBench's dataset is resolved at download time rather than pinned to a commit` / `Setup records the downloaded Hugging Face revision in` / `Report that revision alongside JobBench results` / `the script refuses to overwrite an existing file`；双键 `seed 只` 0 · `train 0.5` 0）
+- **★`--seed` 管的是任务流顺序，不是模型采样**：原文 `does not control model sampling`——把 seed 写进报告会让读者以为"同 seed 可复现"，其实模型侧照样随机。→ 判据：**报 seed 必须同时报"它控什么"**，否则是可复现假象。
+- **★`--max-tasks` 的口径是"每域上限"**：`caps tasks per domain, not across the whole run`——跑 10 个域、`--max-tasks 5` 是 50 个任务，不是 5 个。→ 判据：**成本估算要看域数×上限**，按总量理解会超支十倍。
+- **★数据集在下载时解析、不钉 commit，就必须报 revision**：JobBench 数据非 commit 钉死，setup 把下载到的 Hugging Face revision 记进 `.harness2-download.json`，官方要求"和结果一起报"。→ 判据：**数据源没钉版本时，结果页必须带 revision**，否则同一份报告半年后无法复现。
+- **★划分文件要可复现且不覆盖**：`split_tasks.py --seed 42 --output splits/lab.json`，默认 train 比例 **0.5**，产物是本地文件（非发布资产）且**拒绝覆盖已存在文件**。→ 判据：划分是一次性冻结的资产，覆盖即等于换题。
+- **提升层**：工作流（评测口径）／可复用 Skill（旋钮语义表）。触发词：seed 不控采样、per-domain cap、dataset revision、split seed、拒绝覆盖。

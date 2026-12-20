@@ -857,3 +857,11 @@ modules: EI,TI
 - **自用落地**：笔记里给每条结论标来源类型（我本人说 / 我给的文档 / 网页或工具返回），整合/摘要时来源类型只增不减；涉及付款、删除、外发这类高风险动作，只认"我本人说"级别的依据。
 - **提升层**：工具（记忆中间件的准入设计）+ 工作流；与 r1486A-3 写路径越权分工：那条管"谁能读到"，本条管"读到的东西权威等级有没有被偷偷抬高"。
 - 来源：arXiv 2607.29167《Memory Provenance Laundering in LLM Agents: A Non-Amplification Firewall for Persistent Memory》摘要实拉（2026-12-20）。判重：`provenance laundering` 0 · `来源洗白` 0，四态=增。
+
+## r1492A-3 · 托管端读不到你的文件、也装不了技能：发现与安装必须分权（来源：`sickn33/agentic-awesome-skills` README（V22.9.0，SHA `86c92e2e`，2026-12-21 r1492A 经 GitHub MCP 实拉）；逐串命中 `The remote service cannot read your local files or install skills` / `Some entries are available for discovery only` / `every current catalog skill is individually searchable, readable, and available for agent selection`）
+
+- **★托管侧三不做**：读不到本地文件、装不了技能、部分条目**只能"发现"不能取用**（discovery only）。
+- **★全量可读可选只在本地**：安装、读文件、写清单都在本机完成；远端只给目录与比较。
+- **★判据**：给能力面分权时，把"能不能看到"与"能不能装/改"拆成两道权；对外部目录一律先当"只读发现面"处理，装与改留在本地并留痕。看到一篇好技能就直接装，是最容易踩的路径。
+- **判重**：r1491A-1 讲"凭据只走 API、上传走一次性授权"（通道分离）；本条讲**发现面与安装权的分离**，`cannot read your local files or install skills` 全库 0 命中，重叠约 30%。
+- **提升层**：工具（能力边界）/ 工作流（选装流程）。触发词：discovery only、remote cannot install、发现与安装分权。

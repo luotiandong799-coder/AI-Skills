@@ -523,3 +523,10 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - **★并行探宽、串行挖深**：`--k K --mode parallel` 先跑 K 个通用 + K 个领域专用候选再合成 K 份；`--k K --mode sequential` 让同一候选连续细化 K 步——「Parallel recursion explores wider; sequential recursion refines deeper」。判据：先声明本轮预算买广度还是买深度；两种模式的成绩不能混着比。
 - **事实（绑论文设定）**：「a single Harness² step improves ... with gains of up to 11.5 points on WorkBuddy-Bench, 4.5 points on JobBench, and 11.8 percentage points on LAB's partial pass rate」，权重固定不变——瓶颈常在 harness 而不在模型；加大 k 仍有增益，但收益随 k 递减，别把 11.5 当通用承诺。
 - **提升层：工作流**。判据：改动前后能说清动的是八格里的哪一格｜预算模式与结论一起记录。
+
+## r1492C-3 · 经验库按"域"分区且只读更早条目：防未来信息倒灌，基线要单独留一份（来源：同上 `docs/EXPERIMENTS.md`，SHA `bd52e150`，2026-12-21 r1492C 实拉；逐串命中 `a per-domain library` / `Tasks within a domain run in order and read only earlier entries` / `Libraries are separated by benchmark, executor, mode, budget, and seed` / `writing base_judged.json beside judged.json` / `harness2-report covers the refined harness only` / `Failed evaluations remain unscored rather than being counted as zero`；双键 `per-domain` 0 · `只读更早` 0）
+- **★经验库分区键是"域"，读权限是"只准往回看"**：`Tasks within a domain run in order and read only earlier entries`——同域内串行且只读更早条目，跨域才并发。→ 判据：**经验库一旦允许读后面的条目，评测就变成开卷**；防泄漏靠读写顺序，不靠事后审计。
+- **★库按五个维度分家：benchmark / executor / mode / budget / seed**：换任一维就换库，不许共用一套经验。→ 判据：**经验与产生它的配置绑定**；把 k=1 的经验拿去指导 k=3，等于用旧地图找新路。
+- **★基线必须单独落一份文件，报告只讲改后**：`harness2-judge --bases` 打分 reference executions 写出 `base_judged.json`，与 `judged.json` 并列；而 `harness2-report covers the refined harness only`。→ 判据：**报告页只有改后数字，对照必须能从旁边的 base 文件取到**；只有一条曲线的"提升"不可核。
+- **★失败的评测保持未计分，不补零**：`Failed evaluations remain unscored rather than being counted as zero`——补零会把"没跑成"算成"跑砸了"，同时把分母做小。→ 判据：**未跑 ≠ 失败**，两者要分开计数。
+- **提升层**：工具（分区库与对照文件）／工作流（读写顺序防泄漏）。触发词：per-domain library、earlier entries、base_judged、unscored、五维分库。
