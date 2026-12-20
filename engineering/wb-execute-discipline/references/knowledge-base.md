@@ -27776,3 +27776,13 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据**：① 多端点任务的安全底线是"幂等 + 至多一次"，不是"重试到成功"；② **退出码 0 不是验收**——要么独立复验结果，要么这条不算完成；③ 命令经验必须带环境键（OS/版本/shell），否则换台机器就是错的；④ 该文只给协议与性质、**无实测数字**，采纳时按设计主张对待，不当作已验证结论。
 - **提升层**：工作流（多环境执行的闭环与停止条件）／可复用 Skill（跨机命令配方库的键控规则）。
 
+
+
+三十四、批量评测先算运行边界：上限、超时、相同失败熔断与并发是四道闸（r1200A-3）
+
+来源：LangFlow docs `evaluations` 配置表（2026-12-09 r1200A 实拉，逐串命中 `LANGFLOW_EVALS_MAX_ITEMS` / `ROW_TIMEOUT_S` / `ABORT_AFTER_IDENTICAL_FAILURES` / `ROW_CONCURRENCY` / `CSV_MAX_ROWS` / `Deleting a dataset keeps` / `Project export does not include datasets`）
+
+- **四道运行闸**：单次最多 **1,000 行**（超出直接拒绝）；单行（flow+评分）超时 **300s** 记 timeout；**连续 3 次完全相同**的行失败提前中止（设 0 才关闭）；行并发 **2**、进程级并发 **4**；CSV 单次最多 **5,000 行 / 20MB**。
+- **删除与留存语义**：删 dataset **保留**已写入每条结果的 input/expected 副本；删 flow **保留**评测结果但 Re-run 失效；删 evaluation 才连 runs/results 一起删；**项目导出不含 datasets/evals**，但 flow 迁到别的项目仍保留其 evaluations。
+- → 判据：**"相同失败"计数是熔断器不是重试器**——连续同错说明系统性坏，不要用 0 关掉；批量前按 1,000 行 / 300s / 并发 2 估算墙钟与费用。
+- **提升层**：工具（运行限额）/ 工作流（批处理预算与留存策略）。
