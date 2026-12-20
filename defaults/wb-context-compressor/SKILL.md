@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.110.3
+version: 4.110.4
 module: CI
 modules: CI
 ---
@@ -226,10 +226,8 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 ## r1226C-3 · 长周期协调不要按工作流拆成一堆孤立会话：一条连续主会话 + 外置工作状态账本 + 可切换工作线（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` Bunny 小节，2026-12-11 r1226C 本轮实拉；逐串命中 `Rather than scattering context across isolated chat threads` / `one continuous main conversation` / `Persists spaces, active objectives, and task state in a dedicated SQLite store (bunny-store) while compacting older conversation segments in place` / `Organizes parallel workstreams into Spaces` / `verifies deliverables with read-only helper subagents (explore and verifier)` / `/space [query | clear]` / `/library` / `jump to the producing task session` / `/tasks` / `/new-bunny`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1226C-3`）。
 ## r1228C-3 · 大仓的上下文范围由“从哪启动”决定：启动目录是作用域开关，项目 settings 不像 CLAUDE.md 那样继承父目录，`claudeMdExcludes` 是静态排除不是按任务开关（来源：Claude Code《Set up Claude Code in a monorepo or large codebase》2026-12-11 实拉，https://code.claude.com/docs/en/large-codebases ，正文 187,021 字 / `7b3fcd2d42ef`；逐串命中 `Where you launch claude determines which files Claude can read and edit without an additional permission grant, which CLAUDE.md files load into context at startup, and which project settings apply` / `Project settings in .claude/settings.json aren’t inherited from parent directories the way CLAUDE.md files are` / `Claude Code loads the CLAUDE.md files from your working directory and its parent directories at launch, then loads each subdirectory’s file on demand` / `The exclusion list is static, not a per-task switch` / `To focus on one package today and another tomorrow, start Claude from that package’s directory instead of editing exclusions`）
-- **★启动目录同时决定三件事：免授权可读写的文件范围、启动时加载的 CLAUDE.md、生效的项目 settings**：从仓库根启动=全仓可读写但只加载根 CLAUDE.md；从子目录启动=只覆盖该子树，加载该目录与父链的 CLAUDE.md。→ 判据：**“今天只做一个包”就换启动目录，不要靠提示词让模型自觉别看别的包**；作用域是启动参数，不是叮嘱。
-- **★项目 settings 不按 CLAUDE.md 的父链继承**：根 `.claude/settings.json` 不会因为从子目录启动就自动生效；从子目录启动时要确认读的是哪一层 settings。→ 判据：**“规则怎么没生效”先分是 CLAUDE.md（会继承父链）还是 settings（不继承）**；两者作用域模型不同。
-- **★`claudeMdExcludes` 是静态排除列表，不是按任务切换的开关**：它按绝对路径 glob 跳过指定 CLAUDE.md/rules；要今天看 A 包、明天看 B 包，应换启动目录，而不是反复改排除表。→ 判据：**排除表只放“长期不碰”的团队/遗留/vendor 子树**；把临时任务焦点写进静态配置，会让配置越用越脏。
-- **与既有 CLAUDE.md 分层条的分工**：既有条管“每团队子目录独立 CLAUDE.md、claudeMdExcludes 排除、200 行目标”；本条补**启动目录同时管文件权限/加载链/settings 三面、settings 不继承、排除表静态性**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（大仓上下文作用域）/ 工具（启动目录与 settings 解析）/ 可复用 Skill（大仓启动检查单）。触发词：where you launch claude、starting directory、project settings not inherited、CLAUDE.md parent chain、claudeMdExcludes static、not a per-task switch、monorepo scoping。
+
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1231A-2 · 沙箱节省率必须按任务类型分层报：检索型只省 ~77%，headline 只取 ≥10KB 行（来源：`https://github.com/mksglu/context-mode` README 实测表，2026-12-11 r1231A 本轮实拉；逐串命中 `99.5%` / `77.2%` / `93.1%` / `98.3%` / `99.8%` / `98.8%`）
 - **★分六类中位数**：sandbox 99.5% / **retrieval 77.2%** / batch 93.1% / externalize 98.3% / hook redirect 99.8% / session total 98.8%。
@@ -274,20 +272,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工作流（静默上下文预算）/ 工具（分页自校验与降额重取）。触发词：job scratch、256 KiB、bounded run context、totalChars、nextOffset、truncation、maxChars。
 
 ## r1237B-3 · 压缩后什么会回来、什么会被总结掉：按“存活表”写指令，别把必须留的东西放在会被折叠的位置
-- **原文事实**（Claude Code《Explore the context window》`https://code.claude.com/docs/en/context-window.md`，2026-12-11 r1237B 本轮实拉 1,625 词；逐串命中 `What survives compaction` / `Project-root CLAUDE.md and unscoped rules | Reloaded from disk` / `Rules with `paths:` frontmatter | Claude Code reloads them on demand` / `Path-scoped rules and nested CLAUDE.md files load into message history when Claude reads, writes, or edits their trigger file, so compaction summarizes them away with everything else` / `If a rule must persist across compaction, drop the `paths:` frontmatter or move it to the project-root CLAUDE.md` / `Claude gets back up to five of the most recently modified files` / `Referenced file` / `a file over 5,000 tokens` / `Truncation keeps the start of the file, so put the most important instructions near the top of `SKILL.md`` / `SessionStart hooks that match the `compact` source` / `Background commands and background subagents | Keep running … so it doesn't start a duplicate`）
-- **存活表（可依赖）**：系统提示与输出风格、项目根 CLAUDE.md 与无作用域规则、auto memory、skill 描述、git 状态快照、plan mode 的计划、`compact` 源的 SessionStart 钩子输出——压缩后都重新加载。
-- **会消失（不可依赖）**：带 `paths:` 的规则与子目录 CLAUDE.md（它们随消息历史一起被摘要掉）；钩子早先注入的内容；除最近 5 个被改文件之外的一切文件内容，且 >5,000 token 的文件只给路径（终端显示为 `Referenced file`）。
-- **判据**：① **跨压缩必须留的规则，要么去掉 `paths:` 上提到项目根，要么用 `compact` 源的 SessionStart 钩子重新注入**；靠“写在某个按需加载的规则文件里”是不可靠的。② skill 正文压缩后按 per-skill 与总量预算加回，超限从**最早调用**的开始丢、截断只保留开头 ⇒ 关键指令必须写在 `SKILL.md` 靠前位置，长尾细节沉到 references。③ 压缩后后台命令与子代理仍在跑，会用提醒防止重复启动——不要以为“压缩=全清空”而重开同类任务。
+
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1239B-3 · 回合中插话的队列语义：消息在工具调用间隙送达、命令压到回合末、Esc 与 Ctrl+Enter 结果不同（来源：Claude Code《Interactive mode》`https://code.claude.com/docs/en/interactive-mode` 11,684 词，2026-12-11 r1239B 本轮实拉；逐串命中 `Queue messages while Claude works` / `as soon as those tool calls finish, within the same turn` / `holds them until the turn ends` / `Ctrl+Enter` / `chat:sendNow` / `Claude Code keeps what you queued and sends it right away` / `that work moves to the background and keeps running` / `Before v2.1.281, the key interrupted the turn in both cases`）
-- **★两条队列，投递时机不同**：正在跑时按 Enter 是**排队而非打断**——普通消息在当前**工具调用结束时**就交给模型（仍在同一回合内）；斜杠命令与 `!` shell 命令则**压到回合结束**再按原顺序逐条执行。要立刻发送按 `Ctrl+Enter`（v2.1.275+；旧终端用 `Ctrl+X Ctrl+S`，两者都绑定 `chat:sendNow`），排在你刚输入的草稿之前。
-- **★`Esc` 是「中断但不丢队列」**：停止当前回复或工具调用并保留已完成的工作，**已排队内容立即发出**，草稿不提交；输入框有内容时连按两次 `Esc` 清空草稿并存进历史（`Up` 可召回）。判据：想改方向先排队，想立刻改先按 `Esc` 让队列落地，别用「重新发一遍」把同一件事说两次。
-- **★同一个发送键有两种结局，取决于工作能否后台化**：排队后要立即发送时，若当前在跑 shell 命令、子代理等**可移到后台**的工作，这部分会转入后台继续跑，模型同回合读你的消息；若只是在写回复或跑不可后台化的任务，则**中断当前回合**再把消息发出去（v2.1.281 之前两种情况都中断）。判据：要「边跑边改」先确认目标是可后台化任务，否则按这个键就等于中断，别把中断当成并行。
-- **★改设置的命令不走队列、且生效时机各不相同**：`/model` 在确认缓存警告后从**本回合的下一个请求**生效；`/effort` 对**下一条消息**生效（要在当前回合生效，得在它跑工具调用时排队一条消息）；`/fast` 沿用**回合开始**时的设定，下一回合才变。判据：别把「我已经改了设置」当成「当前回合已按新设置跑」。
-- **边界**：这是宿主 TUI 的排队语义，不是模型侧调度；换宿主或纯 API 调用没有等价行为，把「排队—打断—后台化」写进自动化流程时要按宿主的键位与版本（v2.1.275 / v2.1.281）核对。
-- **提升层**：工作流（人机并行节奏与插话时机）/ 工具（快捷键与发送语义）。
-- **判非**：r1202B-1 讲 OpenClaw 队列的 cap 与超限合并策略（服务端队列容量）；本条讲 Claude Code 客户端的投递时序、中断与后台化分支，重叠 <40%。
-- **触发词**：排队消息、Ctrl+Enter、chat:sendNow、Esc 不丢队列、后台化、/effort 生效时机。
+
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1240A-2 · 恢复会话只恢复“会话内状态”，启动参数与会话锁必须另管（来源：Claude Code《Manage sessions》 https://code.claude.com/docs/en/sessions 、《Worktrees》 https://code.claude.com/docs/en/worktrees ，2026-12-11 r1240A 实拉 5,022 / 7,226 词；逐串命中 `Flags to pass again when you resume` / `both write to one transcript` / `Carried over` / `grants still apply`）
 - **★resume 恢复的是会话状态，不是启动配置**：会恢复对话（含最后一次 compact 的摘要+未摘要段+其后的消息）、模型、权限模式（仅终端 `--continue`/精确 id 或唯一 name 时；plan 会恢复，bypassPermissions 不会，auto 需账号仍满足条件）、活跃 goal、会话级定时任务；**不恢复** `--mcp-config`、`--plugin-dir`、`--add-dir`、`--settings`、`--fallback-model`、`--tools/--allowedTools/--disallowedTools`——这些必须在恢复命令里重传。
@@ -493,3 +483,15 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **怎么写进技能**：检索类流程写成"先尝试直接定位；定位失败再回索引/目录"，而不是"必须先读索引"。
 - **提升层**：工作流（检索入口设计）；与 r1486B-1 分工：那条管压缩会坏在哪，本条管"多层间接本身可能就是多余成本"。
 - 来源：arXiv 2607.04576《Progressive Disclosure for LLM-Maintained Wiki Knowledge Bases: a Preregistered Ablation》摘要实拉（2026-12-20）。判重：`Progressive Disclosure` 0 · `先读目录` 0，四态=增。
+
+## r1487B-1 · 同一事实多版本时，检索分会把策略排反：看"混进旧值的比例"，不看"第一条对不对"
+
+来源：arXiv 2611.19752《StaleBench: Isolating Stale Retrieval in Agent Memory》（2026-12-20 实拉 abs 摘要）
+
+- **失效形态**：库里同一事实留了多版（"X 现在效力哪队"）。相似度检索无法偏好当期版本——每一版都匹配查询里的实体。
+- **892 条真实更新事实**（币值标签来自源数据 Wikidata 有效期，不用检索分打标）：某保留策略与"全留"对照组，在每条查询的 rank-1 返回**同一条**陈述，但在两个 reader 上准确率差 **29.5 与 65.6 分**（未显示日期时）。即 current@1 / current@5 这两个常用指标**把两个截然不同的策略排成一样**。
+- **改用 contamination@5**（前 5 条里混进非当期版本的比例）才把两者排对。
+- 撤掉陈述自带的词面锚点，已部署的键控机制**新鲜度掉几十个点**；在**写入与查询两侧都做实体对齐**能挽回大部分损失。
+- Mem0 / Graphiti / LangMem + 重实现 ERASE 四套对"被取代"的处理各不相同，**没有一种打分口径能同时描述四者**。
+
+自用：管版本化事实时，指标选"前 5 条里旧值占比"，别看第一条对不对；日期/有效期在写入时就随事实存下，读的时候按币值筛，最后才靠相似度。

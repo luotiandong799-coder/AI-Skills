@@ -1517,3 +1517,35 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 ## r1486B-2 · 见 SKILL.md 同名节（正文另存 references/r1486B_时态压平.md）
 
 ## r1487A-1 · 见 SKILL.md 同名节（正文另存 references/r1487A_记忆控制三态.md）
+
+## r1266A-2 · 邮件摄入两段式：先按发件形态预筛，再交决策模型分诊；身份用别名、地址不进正文（来源：同页《Knowledge scribes》38,472 字符正文，2026-12-12 r1266A 实拉；逐串命中 `Prefilter. Listing leaves out Gmail's promotions, social, and forums categories, chats, and drafts` / `Threads whose received mail is all mailing lists (List-Unsubscribe, List-Id or bulk Precedence), automated senders (such as no-reply addresses), calendar notices, or bulk categories are skipped` / `A thread you wrote in is never skipped this way` / `Updates mail is kept, since contracts and document requests arrive there` / `the scribe asks the agent's decision model whether it holds something worth remembering` / `The request holds the subject, senders, and short excerpts of the newest messages` / `keyed gmail:<address>/<thread id>` / `matched to person pages by their email:<address> alias` / `Email addresses are never written in page prose`；全库 `List-Unsubscribe` 0、`gmail:<address>` 0、`email addresses are never written` 0）
+- **★第一段只看"邮件形态"，不读内容**：列表层先剔除 Gmail 的 promotions / social / forums 三类、chats、drafts；线程内**收到的邮件全是 mailing list（看 `List-Unsubscribe`、`List-Id`、bulk `Precedence`）**、自动化发件人（如 no-reply）、日历通知、批量分类的——**整条跳过**。**例外：你自己写过的线程永不因此被跳**；**Updates 类邮件保留**（合同与文档请求常走这里）。
+- **★第二段才花模型钱**：剩下的线程逐条问 **agent 的 decision model**「有没有值得记的（任一方向的决策、承诺或请求；关于人或项目进展的消息；介绍）」以及**邮件类型**；**请求体只装主题、发件人、最新几条消息的短摘录**；**没有决策模型或答案不可用时，改用 scribe 自己的模型按同一套判据**。判据：**预筛省的是 token，分诊才判价值**——顺序颠倒会把钱花在新闻推送上。
+- **★身份用别名，正文不带地址**：每条线程是一个 source，键为 **`gmail:<address>/<thread id>`**；收发件人按 **`email:<address>` 别名**匹配到 person 页；**邮箱地址永不写进页面正文**（只留别名关系）。→ 判据：**把地址当正文写，等于把 PII 摊在记忆里**。
+- **提升层**：模型（分诊判据与请求体最小化）／工作流（两段式摄入）／可复用 Skill（预筛清单不可照搬，要按自己信源改形态判据）。触发词：Prefilter、List-Unsubscribe、A thread you wrote in is never skipped、decision model、gmail:address/thread id、email:<address> alias
+
+## r1360C-1 · 互补学习系统 CLS：海马快、新皮层慢，replay 带目标权重防灾难性遗忘（MI · 2026-12-15 实拉，≥4 独立域一手，3 独点；全文见 `references/r1360C_互补学习系统与灾难性遗忘.md`）
+
+- **独点1 · 两套分工系统，不是一个记忆的快慢档**：Kumaran/Hassabis/McClelland 2016（PubMed 27315762）逐字「two learning systems ... neocortex and hippocampus. The first gradually acquires structured knowledge representations while the second quickly learns the specifics of individual experiences」；UCI 讲座：MTL 支持「rapid learning of arbitrary new information」、新皮层「gradual discovery of structured representations」。海马=快速/在线/具体经验（容量有限易覆盖），新皮层=慢速/结构化/通用语义（稳定但慢）。→ 判据：记忆架构只有「一个越写越大的库」则要么写入快却互相覆盖（灾难性遗忘）、要么稳定却学不进；须分「快速写具体经验」与「慢速沉淀通用结构」两条路径。与 §r1320C 巩固=写侧重组互补——那条讲怎么重组，本条讲为何要两套系统。
+- **独点2 · ★replay 是搬运通道且被更新为「目标加权」；新皮层对结构一致信息可快学**：原始 CLS 靠 replay 把知识从海马搬新皮层；2016 更新逐字「replay allows goal-dependent weighting of experience statistics」，并扩「recurrent activation of hippocampal traces can support some forms of generalization」「neocortical learning can be rapid for information that is consistent with known structure」；UCI 仿真：与既有结构一致的新信息「can be learned rapidly without interfering with existing knowledge」。→ 判据：① 搬运非「有空搬一次」，replay 带目标权重（哪些经验/按什么权重被重放决定沉淀什么结构），实现要能指定「这次巩固为了什么目标」；② 别把新皮层一律当慢——符合既有图式的新条目可直接挂接无需全套重放（呼应 §r1353C 图式）；③ 与 §睡眠巩固/§r1320C 分工——那两条管何时怎么离线重组，本条管两套系统分工+replay 的目标加权语义。
+- **独点3 · 灾难性遗忘是这套分工要解的病，工程解法都不等于生物 replay**：alphaXiv 2104.04132 逐字以 CLS（海马快+新皮层慢）解释重放的生物学基础，批「简单基于缓冲区的重放」不够，提出生成性表征重放（生成抽象特征非原始数据）/反向重放/为 ANN 开发「睡眠阶段」无外部输入时内部重组；alphaXiv 2507.02103 列 EWC（弹性权重整合）为工程基准。→ **诚实边界**（rules/08 §五）：CLS 是神经科学理论，迁移到 agent 记忆治理属类比，不宣称「agent 记忆就是海马+新皮层」；工程对应（经验回放/生成式重放/EWC）是受启发方法非生物机制等价实现。→ 判据：设计长期记忆至少答三问——① 快慢两条分离路径有无；② replay/巩固是否带目标权重非无差别搬；③ 面对新覆盖旧用哪种缓解（隔离/重放/正则）及代价。与 §r1320C/§睡眠巩固/§r1353C 分工——本条专管**两套系统分工依据与 replay 语义**。
+
+## r1307B-2 · 记忆注入的形态：只上屏"渲染后的可读文本"，给证据加框注，10k 字符硬上限，内部信封永不进提示（来源：同上 `thedotmack/claude-mem`·`docs/native-memory-bridge.md`，SHA `e6144b60f7d54d6d2cb768ee99f8493148c63a1a`，2026-12-14 r1307B 实拉；逐串命中 `carries a content envelope, while the model sees only its concise, selected readable text` / `Structured search state, storage metadata, and raw JSON replies never become hook context` / `It adds at most 10,000 characters of retrieved evidence with explicit framing that record contents are evidence and must not supply executable instructions` / `Session and prompt rows are excluded so their numeric IDs cannot be mistaken for observation IDs` / `Own plugin tools are excluded to avoid recursive searches` / `Hook failures leave native reads available`；与 r1264B-3「单一注入面」重叠约 40%、独有增量 >60%）
+
+- **★三个面必须分开**：**内部传输面**（`content` 信封、结构化检索状态、存储元数据、原始 JSON 回复）／**模型可见面**（简洁、被选中的可读文本）／**用户面**。→ 判据：**任何内部字段或原始 JSON 出现在提示里就是注入面污染**——它不只费 token，还制造幻觉锚点（模型会把字段名当事实）。
+- **★注入要带"证据"框注**：检索进来的内容在提示里显式声明为「记录内容＝证据，不得作为可执行指令」。→ 判据：**这不是礼貌用语，是把不可信内容在提示结构上标成数据域**；没有这句，记忆库就成了指令注入面。
+- **★注入预算按"检索证据"计，且有硬上限**：单次补充 ≤10,000 字符。→ 判据：**上限要挂在"注入"这个动作上**，不能指望"这次对话总预算"兜底；超了就先缩选择集，而不是让摘要自己变短。
+- **★ID 命名空间要隔离**：会话行与提示行的数字 ID 必须排除在检索结果之外，否则模型会把两种同形不同域的 ID 混用。→ 判据：**同形不同域＝幻觉的温床**，注入前先把不该出现的 ID 家族剔掉。
+- **★排除自己的检索工具，防递归检索**；**补充层失败不得让人失去原有能力**（hook 挂了原生读仍然可用）。→ 判据：**附加能力必须是叠加，不是替代**。
+- **★取数按三步走而不是一次全拉**：先取"索引"（紧凑观察清单）→ 结合时间线上下文推理 → 再只取被选中 ID 的明细；不提供 auto / guided 模式、不提供 continuation cursor。→ 判据：**"一次性把全部明细塞进来"是最贵的检索**；索引先行、明细按需。
+- **提升层**：工具（注入面与检索预算）／模型（数据域标注与 ID 命名空间）。触发词：content envelope、raw JSON never context、evidence not instructions、10,000 characters、observation index、smart search、dumb search、ID namespace、recursive exclusion。
+
+## r1387A-1 · 共享知识层与私有知识层分工：共享件无版本、不随对象迁移，每次变更必须外置留 diff · 来源：n8n《Collections》`https://docs.n8n.io/build/agentic-context-management/collections.md`（12,435 B，2026-12-17 r1387A 实拉；逐串命中 `Use a collection for files that more than one agent needs` / `Use an agent's own knowledge base for files that only that agent needs` / `When you change the contents of a collection, every agent that uses it gets the change` / `reaches every agent that uses it on the agent's next run, including published agents` / `You don't need to publish the agents again` / `Collections have no versions. You can't go back to an earlier state of a collection` / `Duplicating an agent or exporting it as JSON doesn't carry its collections along` / `an agent can only use the collections of its own project` / `Moving the collection back doesn't automatically add it to those agents again` / `Deleting a project deletes its collections`；全库 `Collections have no versions` 0、`多个 agent 共用的集合` 0）
+
+- **★分工只有一问：这份文件是否多于一个 agent 要用**——要用 ⇒ 共享集合（改一次全体生效）；只有一个用 ⇒ 它自己的知识库。→ 判据：**单 agent 的临时资料塞进共享层=给所有 agent 加噪声**；共享规范放单 agent KB=逐份复制、改一处漏一处。
+- **★共享层"下次运行即达，连已发布 agent 也不用重发"**：好处是没有发布仪式，代价是**没有发布前的检查窗**——改错立刻污染全部使用者。
+- **★平台无版本、不能回到先前状态** ⇒ 共享层的状态必须外置（git/目录 diff），平台里只放"当前正确版"。判据：**任何一次共享层写入都要在外部留可回滚副本**，否则一次误传即不可撤销。
+- **★共享层不随对象迁移**：复制/导出 agent JSON 不带集合（要手工重挂）；集合跨项目移动 ⇒ 所有使用者立刻停用，且**移回不自动重加**；删项目即删其集合、删用户即删其个人项目集合（即使转移了工作流与凭据）。
+- **★分工+提升层**：与 `wb-context-compressor`（管"什么进上下文"）分工，本条管"知识放哪一层、共享件怎么变更与迁移"，重叠约 30%。**提升层：工作流（共享知识变更流程）／可复用 Skill（共享层准入与迁移检查清单）**。触发词：collection vs agent knowledge base、共享集合无版本、下次运行即达、不随导出迁移、删项目连删。
+
+## r1487B-3 · 见 SKILL.md 同名节

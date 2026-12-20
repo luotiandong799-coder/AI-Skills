@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.3
+version: 1.471.4
 agent_created: true
 module: RI
 modules: RI,TI
@@ -44,13 +44,7 @@ modules: RI,TI
 
 ## r1232C-1 · 轨迹导出包是一份“可交付证据”，不是顺手 dump：审批门+私聊回执+只认“已结算”结果+硬上限（来源：docs.openclaw.ai《Trajectory bundles》`https://docs.openclaw.ai/tools/trajectory.md` 1,668 词，2026-12-11 r1232C 本轮实拉；逐串命中 `Trajectory bundles can contain prompts, model messages, tool schemas, tool results, runtime events, and local paths, so the chat command always runs through exec approval. Approve the export once when you intend to create the bundle; do not use allow-all` / `In group chats, OpenClaw sends the approval prompt and export result to the owner privately instead of posting trajectory details back to the shared room. The room receives only a status notice that distinguishes confirmed, pending, and suppressed private delivery` / `Absolute paths and `~` paths are rejected` / `Native tool results include `success` only for a settled outcome. A tool that is still running or has an unknown outcome omits `success`; it is not recorded as a successful completion` / `model.fallback_step`, including the source model, next model, failure reason/detail, chain position, and whether the chain advanced, succeeded, or was exhausted` / `Each session keeps a rolling 10 MiB runtime window. Global retention removes complete runs older than 14 days, then the oldest remaining runs to target a 512 MiB total` / `persisted runtime records are capped at 256 KiB each` / `workspace paths, replaced with `$WORKSPACE_DIR`` / `A process crash before a flush can lose the pending diagnostic events`）
 
-- **★导出的东西本身就带敏感面，所以导出必须过一次审批，且只能“这一次批准”**：包里含 prompt、模型消息、工具 schema、工具结果、运行时事件、本地路径——原文明确要求单次批准、不许 allow-all。判据：**“分享一段轨迹”等于“分享一次输入与输出”**，先把包里有什么列清再批。
-- **★群聊里回执走私聊，房间只收状态通知**：审批提示与导出结果私下发给 owner，群里只发一条状态提示，且要区分 `confirmed / pending / suppressed` 三种私下投递结果。判据：**协作场景的默认是“不把轨迹细节回流到共享频道”**——包括“被抑制”也要让房间知道发生了抑制，否则等于静默失败。
-- **★结果码只认“已结算”**：工具仍在运行或结果未知时**不写 success**，也不升级成“成功完成”。判据：**“没有 success 字段”≠“失败”**，读轨迹时要把这两种分开统计，否则会把手上的活当成失败的活。
-- **★降级链要记“走到第几环、是否越过、是否耗尽”**：`model.fallback_step` 记源模型、下一模型、失败原因、链中位置与推进/成功/耗尽状态。判据：**多模型降级排障不看最终谁答的，看链在哪一环断的**。
-- **★上限与保留是硬数**：单会话滚动 10 MiB 运行时窗口，全局保留“先删 14 天以上的完整运行，再删最旧的直到总量 512 MiB”，单条持久记录封顶 256 KiB，导出接受 SQLite 运行时库最多 50 MiB；工作区路径替换成 `$WORKSPACE_DIR`。判据：**“导全量”要写清截断与替换规则**——被替掉的路径与被丢的旧事件都要在报告里显式标注。
-- **与既有条目的分工**：既有条目管“脱敏保留骨架、换掉载荷”和“运行记录十段”；本条补**审批与投递面、未结算结果的语义、降级链字段、容量上限与崩溃丢事件的已知缺口**，重叠约 45%，独有增量 >50%。
-- **提升层**：工具（轨迹采集与导出接口）/ 工作流（排障取证与共享边界）/ 可复用 Skill（“先列包内容再批导出”检查单）。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1254C-3 · 账本式闭环：入口锁范围、失败回上游、出口三段证据齐了才许出结论（来源：GitHub `aels/redcat`·`README.md`（SHA `5cf01299ebbe7656b3eb5da600db848df1351f4c`，2026-12-12 r1254C 经 GitHub MCP 实拉）；逐串命中 `scope locked` 写前 0 / `RECON <-> ENUMERATE <-> VALIDATE -> EXPLOIT` / `append-only case ledger` / `SHA-256 hashed artifacts` / `every confirmed finding has observation + reproduction + impact` / `no provisional verdicts may remain` / `verify --report`）
 
@@ -491,3 +485,14 @@ modules: RI,TI
 - **做法（不涉模型内部也能用其结论）**：①同一任务要重试时，另起干净上下文重做一遍，不要在上次的失败稿上打补丁；②把失败稿单独放一处当"反面参照"，只在最后比对差异，不当成修改底稿；③失败稿别删，留着做对照样本，越多越有用；④需要一次给多版时，先各自独立做，再对比差异定位分歧点——分歧处往往就是该查的地方。
 - 全文 `references/r1479B-1_独立重采与失败稿对照.md`
 - **提升层**：工作流（重试与多版比较）/ 工具（对照集管理）
+
+## r1487B-2 · 诊断要把错误追到"起始阶段"，只接受能在现场找到的引用证据
+
+来源：arXiv 2611.21019《MemDoctor: Stage-wise Error Attribution and Repair for MLLM Agent Memory》（2026-12-20 实拉 abs 摘要）
+
+- 把多模态记忆拆成四阶段 **Write / Update / Retrieve / Answer**，跨阶段定义 **9 类错误**。按阶段归因后，多数失败源自某一个阶段，且**多数发生在 Answer 之前**。
+- 注入已知错误（对照"保留事实的编辑"）后跟踪每条被污染记录：**早段错误会以"看起来像证据"的形态活到答案**，在其他记录没有该事实时伤害最大。
+- 因此**信任被引证据的诊断会把"错误浮出水面的阶段"当成"错误开始的地方"**——这是系统性误判，不是偶发。
+- MemDoctor：由构建记忆的那个模型自诊，把每条所需事实沿四阶段**反向追溯**；**只有引用的证据能在记忆里找到时才接受该诊断**，修好那一阶段再重新作答。4B 骨干在两个基准上超过所有被测 8B 基线，同一循环在 MuRAG / A-Mem 上也有增益。
+
+自用：出错先问"这条事实是写错了、更新错了、没取到、还是答错了"，四选一；判定必须有可在库中定位到原文的证据，否则结论无效；修完必须从同一问题重跑，不能直接改答案。
