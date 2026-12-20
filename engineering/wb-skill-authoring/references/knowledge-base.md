@@ -9357,3 +9357,21 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **判据（要给某类任务写新技能时）**：① 先写**任务规格**，不先写步骤——规格=输入长什么样、产出长什么样、什么算对；② 规格写不出验收条件，说明任务还没想清，别急着写技能正文；③ 没有真实样本就**合成 5–10 条**（含边界 case：空值、超长、格式错乱），拿它当练手场；④ 用"跑一遍→看哪步错→只改那一步"的闭环迭代，而不是整篇重写；⑤ 技能是**给具体模型用**的：同一个技能换模型要重测失败模式，不能假设通用。
 - **边界**：+10.8 是四域平均的绝对分提升（论文口径），非某一域保证；合成数据只能覆盖想得到的失败模式。
 - **提升层**：可复用 Skill（技能生成的三步法：规格→数据集→闭环改稿）／工作流。
+
+## r1215B-3 · 改技能要先读执行轨迹，不只看最终产物：三类无效步骤各自对应一种改法（指令太泛 / 指令不适用 / 选项无默认）（来源：agentskills.io《Skill authoring best practices》2026-12-10 r1215B 本轮实拉 238,783B / 84,750 字；逐串命中 `Read agent execution traces, not just final outputs` / `instructions that are too vague` / `the agent tries several approaches before finding one that works` / `instructions that don't apply to the current task` / `the agent follows them anyway` / `too many options presented without a clear default`）
+- **最终产物只告诉你“成了没有”，执行轨迹才告诉你“为什么绕路”**：同一份合格产物，可能是一次做对，也可能是试了三条路才碰对；后者下次换个输入就会崩。→ 判据：**改技能前先看一遍轨迹里的步骤序列**，不要只对着最后那份输出改措辞。
+- **轨迹里出现反复试错 → 指令太泛**：模型在几个方案之间来回，说明它没被告知该用哪一个。→ 改法：把“选择合适的工具/方法”改成**指名道姓的具体做法**，并给一个默认。
+- **轨迹里出现“照做但没用”的步骤 → 指令不适用当前任务**：模型仍执行了某条只在特定场景成立的规则，说明缺**适用条件/退出条件**。→ 改法：给这条规则加前置判据（什么时候不适用），或移进按需加载的 reference。
+- **轨迹里出现长时间犹豫/比较 → 选项太多且没有默认**：把 A/B/C 并列摆着，模型每次都要重新选。→ 改法：**选一个默认并说明何时改用备选**，不要保留开放菜单。
+- **归因顺序**：先看轨迹定位“哪一步浪费”，再改对应那一条指令；改完重跑同一用例，确认浪费步骤消失。→ 判据：**改动应能让轨迹变短或变直，而不是只让最终答案看起来更好**。
+- **与既有条目的分工**：r916A 管“评测断言与基线”，本条管**从执行轨迹反推该改哪一条指令**；与“给默认不给菜单”相邻，但那条讲写法，本条讲**从轨迹症状定位到改法**，重叠约 40%，独有增量 >60%。
+- **提升层**：工作流（轨迹诊断→定点改指令）/ 可复用 Skill（无效步骤三型对照表）。触发词：execution traces、unproductive steps、instructions too vague、don't apply、too many options、clear default、trace-driven revision。
+
+## r1216A-2 · 市场指标先定义“数的哪一群人”：标签数≠在维护数、安装≠调用、缺计数的绝对值只能看趋势（来源：dify.ai《Trust Is a Feature: How Dify Is Governing a Growing Plugin Ecosystem》2026-09-09，22,436 字，2026-12-10 r1216A 本轮实拉；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `The 263 figure describes labeling ... 99 describes the operational baseline ... Treating one as proof of the other would be neat, convenient, and wrong` / `Installation records show distribution, while invocations show observed use ... neither alone measures reliability, business value, or maintenance health` / `underreported by roughly two to five times ... use it for relative trends, share, and ranking` / `A metric without a denominator is often just a confident-looking anecdote` / `60% invocation percentile and 40% install percentile` / `criticality score from 1 to 5`）
+- **同一个市场能数出五个合法但回答不同问题的数**：928 是可见条目、907 是有安装记录的条目、263 是带 Official 标签的记录、262 是官方仓库里的唯一插件 ID、99 是评审员确认“仍在维护”的运行基线。→ 判据：**“官方插件有多少”必须先问是标签数还是在维护数**；拿 263 当 99 的证据，是最典型的“数字都对、结论是错的”。
+- **安装量与调用量是两种事实，都不等于可靠或价值**：安装记录说明分发，调用说明某个窗口内的实际使用；单看任何一个都测不出可靠性、业务价值与维护健康。→ 判据：**选品/排期要同时看“装了多少”和“有没有人在跑”**，只看安装会奖励“装完就忘”的插件。
+- **缺计数的绝对值只能当趋势用**：调用统计因 pod 身份缺失与计数器重置，可能少报 2–5 倍；原文明确只用于相对趋势、份额与排名，不做精确总量声明。发布任何指标都要同时给快照日期、定义与局限。→ 判据：**没写分母与采集窗口的“多少多少”，只是看起来自信的轶事**；跨口径数字不可直接比大小。
+- **维护优先级 = 同队列内的需求分位 + 关键度，不是全局人气**：先分四个队列（官方模型 / 官方非模型 / 社区模型 / 社区非模型），在队列内算 demand index（60% 调用分位 + 40% 安装分位），再配 1–5 的关键度。P0=队列前 20% 且关键度≥4（或有书面 criticality-5 override）；P1=前 40% 且≥3，或任何≥4；P2=前 70% 或≥3；其余 Watch。→ 判据：**人气与运行重要性相关但不等同**；一个很少被调用但挂着认证/数据连接器的插件，仍可能是 P0。
+- **新鲜度与产能要写进同一张表**：Fresh=30 天内更新、Maintained=31–90 天、Older=>90 天；季度返工估算 S=1–2、M=3–5、L=6–10 人日。原文强调 30/60/120 人日是规划包络不是 SLA，“A maintenance plan without capacity is a wish wearing a spreadsheet.”→ 判据：**没有产能上限的维护计划不是计划**；优先级必须能被工时约束证伪。
+- **与既有市场条目的分工**：已有条目管官方/社区标签追来源仓库、权限面分级、可本地替代；本条补**多口径计数、安装 vs 调用、缺计数只做趋势、分队列需求分位+关键度+新鲜度+产能的排期公式**，重叠约 30%，独有增量 >70%。
+- **提升层**：可复用 Skill（市场指标口径表）/ 工作流（按队列与产能排维护优先级）/ 工具（分位与关键度打分）。触发词：count the right thing、listed vs install records、official label vs actively maintained、invocation percentile、demand index、criticality 1-5、P0/P1/P2、freshness 30/90、person-days per quarter。

@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: "全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具同守安全规则时使用。是 13 模块中 SI 的载体。"
-version: 1.67.1
+version: 1.67.2
 module: SI
 modules: SI
 ---
@@ -346,18 +346,7 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **提升层**：安全边界（写盘路径）/ 工作流（并发与回退）/ 可复用 Skill（写入器契约）。触发词：决策与执行分离、operation decisions、writer applies、origin rows by code、optimistic concurrency、content hash recheck、atomic rename、append fallback、entry loss limit、preimage、DREAMS.md 变更摘要、fixed checks model judgment inside。
 
 > 历史条目（r1134B 沙箱边界 / r1134C 技能加载即执行 / r1135C 代码节点能力收缩 / r1151B-r1155A-3 权限预检·沙箱免确认·规则顺序·拦截反馈·规则缺失失败·规则版本单向·API key·审批门位置）已下沉 `references/knowledge-base.md` 对应节，零丢失。
-## r1231C-3 · 内容入口的默认防护：上传即扫 + 调用面用窄令牌
-- **★知识库上传默认做恶意软件扫描**：文档一旦进库就会被解析、切片、预览、被下游模型读取——它是新的载荷入口；扫描必须发生在摄取阶段，不能押到"发布前审核"。
-- **★"外部内容进系统"的每个入口都要在入口处检查**：上传、抓取、同步皆同。提示词约束拦不住恶意载荷——把它当成防护手段，等于把安全寄托在被攻击者自己遵守的那句提醒上。
-- **★对外 API 调用用按用途收窄的 personal access token**，不复用个人长期全权密钥：调用面越窄，泄露后的爆炸半径越小；与 Vercel Connect 短效 scoped token 互补——那条管短时效与来源白名单，本条管"一个集成一枚窄令牌"的分发习惯。
-- **★扫描器不可用时要 fail-closed**：拒收并提示，而不是"先放着待补扫"；放行一次就等于把整条摄取通道的防护变成可选。
-- **★窄令牌也要可回读**：这枚是谁的、能做什么、何时过期，必须能在账上查到；查不到的令牌迟早退化成又一批无人认领的长期密钥。
-- **★落地动作**：新接一个内容源，先答三问——载荷在哪落地、谁解析它、解析失败时会不会静默跳过；答不出就先别接。
-- **★验收判据**：新入口上线时用一份已知含风险载荷的样本跑一次摄取，看到它被拦下并留下记录，才算这条防护真的生效；只在配置里勾了开关不算。
-- **★与 r1155A-3 分工**：那条管审批门挂载位置（流程级 vs 工具级）；本条管内容入口的摄取防护，一入一门互不重叠，独有增量 >70%。
-- **★反例**：只在提示词里写"不要打开附件里的宏"，等于指望恶意文档自己遵守规则；防护要落在解析之前，不是解释之后。
-- **提升层**：安全（摄取入口防护）/ 工具（令牌分发）。触发词：malware scan on upload、ingestion-stage scanning、scoped personal access token、least-privilege token per integration。
-
+## r1231C-3 · （全文已在 references/knowledge-base.md 同名小节，r1477C-2 去重留指针）
 ## r1232B-1 · 策略即代码的四层分治：只读=工具不存在、deny 按名不按副作用、审批绑定命令/cwd/环境哈希/文件哈希且漂移即拒（来源：docs.openclaw.ai《Policy as code》`https://docs.openclaw.ai/start/why-openclaw/policy-as-code.md` 447 词，2026-12-11 r1232B 本轮实拉；逐串命中 `a `read-only` session omits `edit`, `write`, and `apply_patch` / its exec tool resolves to a deny policy at the call boundary` / `Tool policy decides which tools exist; deny always wins` / `Tool policy filters by name, not side effects: allowing `exec` while denying `write` does not make shell commands read-only` / `bind an approved run to its exact command, cwd, environment hash, and content-hashed file operands, and deny on any drift after approval` / `When no approval UI is reachable, the answer is deny by default` / `strict cases (inline eval, heredocs) cannot be softened by any fallback setting` / `tools.elevated` is an exec-only escape hatch that cannot override a deny`）
 
 - **★三个控制各自管一件事，不能合并成一个“权限开关”**：沙箱决定“在哪跑”，工具策略决定“有哪些工具”，exec 审批决定“这一次能不能跑”；`tools.elevated` 只是 exec 专属逃生门，**压不过 deny**。判据：配置任何 agent 前先分别回答“在哪/有什么/这次准不准”，三项都答不出来就等于没有策略。
@@ -497,3 +486,13 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **判据（凡是 agent 会读外部内容再动手）**：① 任务开始时先落一张 mission file：**范围、上限、禁止项、必须确认项**，写具体值而不是形容词；② 显式约束用**确定性匹配**校验（数值范围、域名白名单、路径前缀），不交给模型"理解"；③ 外部内容只允许**提供参数值**，不允许**改变授权**；④ 用户批准记录必须绑定"哪个参数=什么值"，**不得顺带放开其它权限**；⑤ 接受误挡：干净任务约有 10% 量级被拦（本条 6/52），把"多问一句"计入成本而不是当缺陷。
 - **边界**：数字来自 AgentDojo / Janus / Progent 三个基准与模拟用户设定，真实工作流的误挡率会不同。
 - **提升层**：工具（mission file + 确定性值匹配）／工作流（未指定参数的人工批准闸）。
+
+
+## r1477C-2 · 规则写在上下文里 ≠ 会被遵守：关键约束要落成版本化工件 + 可核对检查点（来源：arXiv 2612.14807《Preserving Developer Intent in AI-Assisted Software Engineering: A Vision and a Research Roadmap》，2026-12 提交；2026-12-20 r1477C 实拉摘要；判重 `intent debt`/`意图债` 全库 0）
+
+- **★原文的病叫「意图债」**：开发者现在产出的不是代码而是**意图**（目标、要求、约束、权衡），它已经是系统规格、判据来源、解释"为什么这样"的记忆、以及问责依据；但它仍被当成**一段提示词**——会话结束就丢，或者只是一段**没人核对**的自由文本。
+- **★硬证据**：论文举了真实事故——**代理在上下文里明明有那条规则，仍然毁掉了生产数据**。→ 判据：「我把它写进指令/上下文了」**不构成约束**，只构成"它看见过"。
+- **★主张：把意图当第一类版本化工件**，用它**持续校验**代理的计划、代码、动作，并在所有者治理下运行；论文给出五条生命周期原则与七个研究挑战（摘要未展开具体条目，**未核实**）。
+- **可立刻做的四条（个人场景）**：① 关键约束单列一份文件并进版本控制，不散落在提示词里；② 交付前逐条核对，输出"已核对/未覆盖"两栏，覆盖不了的写明原因；③ 约束改动要留痕（改了什么、为什么），不许静默改；④ 出事复盘第一问固定为「哪条约束在上下文里但没被执行」，答案指向检查点缺失而不是"模型不听话"。
+- **边界**：论文是愿景与路线图（vision + roadmap），不是实测；可用的是问题定义与"工件化 + 持续校验"的方向，具体五原则条目未核实。
+- **提升层**：工作流（约束治理）／可复用 Skill（交付前核对表）。

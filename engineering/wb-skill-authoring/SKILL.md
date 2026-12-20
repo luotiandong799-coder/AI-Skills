@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.4
+version: 1.540.5
 module: KI
 modules: KI
 ---
@@ -54,24 +54,8 @@ modules: KI
 - → 判据：**去掉 persona 这段，task 还能不能被独立执行并验收**；不能，说明精力分配反了。
 - **提升层**：模型（任务上下文质量）/ 可复用 Skill（task 合同模板）/ 工作流（专才拆分与验收）。
 
-## r1215B-3 · 改技能要先读执行轨迹，不只看最终产物：三类无效步骤各自对应一种改法（指令太泛 / 指令不适用 / 选项无默认）（来源：agentskills.io《Skill authoring best practices》2026-12-10 r1215B 本轮实拉 238,783B / 84,750 字；逐串命中 `Read agent execution traces, not just final outputs` / `instructions that are too vague` / `the agent tries several approaches before finding one that works` / `instructions that don't apply to the current task` / `the agent follows them anyway` / `too many options presented without a clear default`）
-- **最终产物只告诉你“成了没有”，执行轨迹才告诉你“为什么绕路”**：同一份合格产物，可能是一次做对，也可能是试了三条路才碰对；后者下次换个输入就会崩。→ 判据：**改技能前先看一遍轨迹里的步骤序列**，不要只对着最后那份输出改措辞。
-- **轨迹里出现反复试错 → 指令太泛**：模型在几个方案之间来回，说明它没被告知该用哪一个。→ 改法：把“选择合适的工具/方法”改成**指名道姓的具体做法**，并给一个默认。
-- **轨迹里出现“照做但没用”的步骤 → 指令不适用当前任务**：模型仍执行了某条只在特定场景成立的规则，说明缺**适用条件/退出条件**。→ 改法：给这条规则加前置判据（什么时候不适用），或移进按需加载的 reference。
-- **轨迹里出现长时间犹豫/比较 → 选项太多且没有默认**：把 A/B/C 并列摆着，模型每次都要重新选。→ 改法：**选一个默认并说明何时改用备选**，不要保留开放菜单。
-- **归因顺序**：先看轨迹定位“哪一步浪费”，再改对应那一条指令；改完重跑同一用例，确认浪费步骤消失。→ 判据：**改动应能让轨迹变短或变直，而不是只让最终答案看起来更好**。
-- **与既有条目的分工**：r916A 管“评测断言与基线”，本条管**从执行轨迹反推该改哪一条指令**；与“给默认不给菜单”相邻，但那条讲写法，本条讲**从轨迹症状定位到改法**，重叠约 40%，独有增量 >60%。
-- **提升层**：工作流（轨迹诊断→定点改指令）/ 可复用 Skill（无效步骤三型对照表）。触发词：execution traces、unproductive steps、instructions too vague、don't apply、too many options、clear default、trace-driven revision。
-
-## r1216A-2 · 市场指标先定义“数的哪一群人”：标签数≠在维护数、安装≠调用、缺计数的绝对值只能看趋势（来源：dify.ai《Trust Is a Feature: How Dify Is Governing a Growing Plugin Ecosystem》2026-09-09，22,436 字，2026-12-10 r1216A 本轮实拉；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `The 263 figure describes labeling ... 99 describes the operational baseline ... Treating one as proof of the other would be neat, convenient, and wrong` / `Installation records show distribution, while invocations show observed use ... neither alone measures reliability, business value, or maintenance health` / `underreported by roughly two to five times ... use it for relative trends, share, and ranking` / `A metric without a denominator is often just a confident-looking anecdote` / `60% invocation percentile and 40% install percentile` / `criticality score from 1 to 5`）
-- **同一个市场能数出五个合法但回答不同问题的数**：928 是可见条目、907 是有安装记录的条目、263 是带 Official 标签的记录、262 是官方仓库里的唯一插件 ID、99 是评审员确认“仍在维护”的运行基线。→ 判据：**“官方插件有多少”必须先问是标签数还是在维护数**；拿 263 当 99 的证据，是最典型的“数字都对、结论是错的”。
-- **安装量与调用量是两种事实，都不等于可靠或价值**：安装记录说明分发，调用说明某个窗口内的实际使用；单看任何一个都测不出可靠性、业务价值与维护健康。→ 判据：**选品/排期要同时看“装了多少”和“有没有人在跑”**，只看安装会奖励“装完就忘”的插件。
-- **缺计数的绝对值只能当趋势用**：调用统计因 pod 身份缺失与计数器重置，可能少报 2–5 倍；原文明确只用于相对趋势、份额与排名，不做精确总量声明。发布任何指标都要同时给快照日期、定义与局限。→ 判据：**没写分母与采集窗口的“多少多少”，只是看起来自信的轶事**；跨口径数字不可直接比大小。
-- **维护优先级 = 同队列内的需求分位 + 关键度，不是全局人气**：先分四个队列（官方模型 / 官方非模型 / 社区模型 / 社区非模型），在队列内算 demand index（60% 调用分位 + 40% 安装分位），再配 1–5 的关键度。P0=队列前 20% 且关键度≥4（或有书面 criticality-5 override）；P1=前 40% 且≥3，或任何≥4；P2=前 70% 或≥3；其余 Watch。→ 判据：**人气与运行重要性相关但不等同**；一个很少被调用但挂着认证/数据连接器的插件，仍可能是 P0。
-- **新鲜度与产能要写进同一张表**：Fresh=30 天内更新、Maintained=31–90 天、Older=>90 天；季度返工估算 S=1–2、M=3–5、L=6–10 人日。原文强调 30/60/120 人日是规划包络不是 SLA，“A maintenance plan without capacity is a wish wearing a spreadsheet.”→ 判据：**没有产能上限的维护计划不是计划**；优先级必须能被工时约束证伪。
-- **与既有市场条目的分工**：已有条目管官方/社区标签追来源仓库、权限面分级、可本地替代；本条补**多口径计数、安装 vs 调用、缺计数只做趋势、分队列需求分位+关键度+新鲜度+产能的排期公式**，重叠约 30%，独有增量 >70%。
-- **提升层**：可复用 Skill（市场指标口径表）/ 工作流（按队列与产能排维护优先级）/ 工具（分位与关键度打分）。触发词：count the right thing、listed vs install records、official label vs actively maintained、invocation percentile、demand index、criticality 1-5、P0/P1/P2、freshness 30/90、person-days per quarter。
-
+## r1215B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1477C-3）
+## r1216A-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1477C-3）
 ## r1216C-1 · SaaS 补丁式造技能：真实任务跑通 → Build draft 审过 → 才落 Skill；连外部系统先只读探测，密钥只进环境变量（来源：dify.ai《I Patched Calendly with New Agent》2026-09-04 / 更新 09-08，9,618 字 +《Why We Redesigned Dify's Agent?》2026-08-27，10,081 字，2026-12-10 r1216C 本轮实拉；逐串命中 `A SaaS patch does not modify the product or unlock functionality inside it` / `the Agent connects to the product, reads the data available to me, applies my rules, and performs the missing action through another tool` / `Dify can turn the repeatable method into a Skill and preserve important setup decisions in a Build Note` / `review these proposed changes in the Build draft before applying them` / `Do not paste the real value into the Build conversation, Prompt, Build Note, Skill, or a File` / `Do not create, change, or cancel an event, and do not send any emails` / `A single successful run is not a system`）
 - **★SaaS 补丁：不改产品、不解锁功能，只补“产品与原工作方式之间那道缝”**：Agent 连上产品、读你有权读的数据、套你的规则、再通过另一个工具完成缺失动作；产品继续管它的核心功能。判据：**先问“这是缺一个功能，还是缺一个动作”**——缺动作就用补丁，别为了一个提醒去重做整套系统。
 - **★技能要从真实任务里长出来，不能先写想象版**：Build Mode 让人带着 Agent 跑几遍真实任务，边做边纠正；跑顺后 `Dify can turn the repeatable method into a Skill`，并把关键设置决策写进 `Build Note`。→ 判据：**先在真实任务上跑 3–5 次再固化**；一次成功只是样例，不是方法。
@@ -498,3 +482,13 @@ modules: KI
 - **判据（没有标准答案还要改自己的技能/流程时）**：① 把"**改什么**"与"**留不留**"分成两个独立步骤，别在同一次思考里既提改动又拍板保留；② 批评要具体到"哪一步、哪句输出、错在哪类失败"，笼统评"整体还行/不太好"不产生可用更新；③ 保留判据要**独立再评一次**，且优先看"这条改动是否解释了已知的失败案例"；④ 承认自我验证是短板：重要改动加一次**外部信号**（用户反馈、真实任务结果、他人复核），纯自评只用于低风险流程；⑤ 迁移性要测——把技能用到**没见过的任务**上，掉分说明它只记住了原任务的表面特征。
 - **边界**：GDPval / JobBench 是职业任务基准，+5.0 / +4.3 为绝对分提升，任务域不同不可直接套用；无参考不等于无成本，自我批评调用次数会增加。
 - **提升层**：可复用 Skill（改动-保留两段式）／工作流（无真值场景下的验证补位）。
+
+
+## r1477C-3 · 把理论写成技能的五步：规则原子化→语义合并→机制抽象→单一事实源→分层披露（来源：arXiv 2609.15188《MUSE: A Theory-Harnessed Story Engine for Vibe Narrativizing》，2026-09 提交；2026-12-20 r1477C 实拉摘要；判重 `rule atomization`/`layered disclosure`/`规则原子化` 全库 0）
+
+- **★五步是"把一套理论变成可执行规则"的通用工序**（原文用 Robert McKee 的故事理论做示范）：① **规则原子化**（一条规则只说一件事）② **语义合并**（同义/近义规则并成一条，去掉重复表述）③ **机制抽象**（把具体例子背后的因果抽出来，写成可迁移的机制句）④ **单一事实源**（同一约束只在一处定义，别处引用）⑤ **分层披露**（按需要逐步展开，不是一次倒完）。→ 判据：技能文件里一条规则塞了三个条件、两处重复定义同一约束，就是没做①②④。
+- **★典型例子负责"判边界"**：原文说典型例子用来澄清**依赖语境与审美目的**的判断——凡是靠"看情况"的规则，必须配 1 个正例 + 1 个会被误判的反例，否则规则不可执行。
+- **★中间交付物承载决策**：harness 把故事决策保存在设计、角色、场景、修订四个中间产物里，后面每一步都读前面的产物而不是重述。→ 判据：多步任务要落**中间产物**，不要靠"记得前面说过什么"。
+- **★效果（论文自述，未独立复核）**：四个基座模型上 WritingBench **+1.1~6.2 分**，是同类多阶段系统里唯一全面涨的；LongStoryEval 在其中三个模型上涨 **10 分以上**；消融显示**结构设计贡献最大**，人物线带来"声音"层面的效果，修订环节再加一层。
+- **边界**：指标是故事写作，但五步工序与写作域无关；本库用它写技能文件，比用它写小说价值大。
+- **提升层**：可复用 Skill（技能文件编写工序）／工作流（中间产物承载决策）。
