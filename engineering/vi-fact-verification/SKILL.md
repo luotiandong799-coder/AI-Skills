@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.73.0
+version: 1.74.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -375,28 +375,7 @@ version: 1.73.0
 
 ## r1222A · TRIPOD+AI 预测模型报告规范（全文下沉 `references/r1222A_TRIPODAI预测模型报告规范.md`，摘要：27条·D/E分类·报告规范≠偏倚工具；内容零丢失）
 
-## r1224A · 内容效度指数 CVI（全文下沉 `references/r1224A_down_内容效度指数CVI.md`，摘要：条目代表性用专家评分一致性判·I-CVI/S-CVI·k 修正；内容零丢失）
-
-## r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026-11-08 实拉）
-
-> 与既有「证据链 / 来源分级 / 原子主张分解」分工：那些管**怎么找证据、怎么标来源**；本节管**什么时候有资格下"已验证"结论**，以及**带数字/单位的声称该由谁算**。判重：全库 `证据族/来源族` 0 命中，`FEVER` / `NotEnoughInfo` 词边界 0 命中，"拆原子主张"已由 co-learn 豆包线落地 ⇒ 不重复。
-
-- **三态而非二值**：`Supported / Refuted / NotEnoughInfo(NEI)`。FEVER 一手（ACL N18-1074）：**185,445 条**人工核验声称、标注者 Fleiss κ=0.6841、**前两类必须记录构成判断所必需的句子**；NEI 是**一等输出**，不是"暂时没查到"的占位。
-- **证据充分性先于判真**：高模型置信度**不得**直接产出二值结论。判真/判假要同时满足 `p(标签) ≥ τ` **且** `证据充分度 s_evid ≥ τ_E`（所需变量是否都可观测）；缺任一，落 NEI 而非硬判。多份高置信证据互相矛盾 → 触发**歧义条件**，不做多数投票。判据：**"没有反证"不构成 SUPPORTED**。
-- **置信度要校准并单独报**：温度缩放校准用留出集；ECE 与分类质量**并列报告**——F1 上升但变得更过度自信，不算更可靠。弃权阈值（`when to abstain`）、top-k 截断、风险-覆盖曲线是同一组可调旋钮。
-- **"带正确证据"反而更差是硬证据**：FEVER 原文——给出正确证据时标签准确率 **31.87%**，忽略证据反是 **50.91%**。⇒ **检索到证据不等于会用证据**；验证管线要单独评测"证据选择"这一环（Evidence F1），FEVER Score 要求**标签正确 + 证据集完整**双达成，单看标签分会把"蒙对"当"验对"。
-- **数值声称交给确定性代码，不交给模型口算**：LLM 生成的数值最常错在**报告期 / 单位 / 口径 / 公式**（不是算术）。管道固定三步：① Verification Planner 声明 `metric / period / unit / operands / computation` → ② Provenance Verifier 把操作数落到**权威事实**（如 XBRL 字段）并从**候选无关的来源**授权公式 → ③ 用约束求解器（Z3）验候选值，输出 `Verified / Violated / Abstain`：**事实或公式无法唯一确定时必须弃权**，不许脑补。不一致时用 **unsatisfiable core** 直接点名冲突的「事实 / 公式 / 候选值」，便于定向修。判据：验收指标是 **false accept（错误数值被放行）**，不是平均分。
-- **跨源冲突先对齐口径再比**：单位、人口/总体、地域、期间、阈值、比较基线各自归一；**不对冲突数字取平均**（`$20` 与 `$18` 不报 `$19`，按主源报并附条件）；发布日期 ≠ 所述期间；`Unsupported ≠ Contradicted`、`Mixed ≠ Unverifiable`、`Misleading` 不要求每个细节都假、`Outdated` 必须有时间依据。
-- 判据：**一次验证的产出是「标签 + 证据集 + 充分性判定 + 校准后的置信度」四元组**，缺证据集或充分性判定的"已验证"是虚报。
-
-**来源（2026-11-08 实拉，逐串核验）**：
-- `aclanthology.org/N18-1074/`（FEVER, Thorne et al. NAACL 2018）— HTTP 200 / 41,998B，命中 185,445·NotEnoughInfo·31.87·50.91·Fleiss·evidence。
-- `arxiv.org/html/2608.10213v1`（VeriFin）— HTTP 200 / 213,480B，命中 Abstain·Verified·Violated·Z3·unsatisfiable core·false accept·Provenance Verifier·reporting period·unit。
-- 交叉：`github.com/sandbaseai/awesome-workbuddy/.../evidence-standards.md`（权威/邻近性/独立性分维、冲突不取平均、单位归一）；`github.com/moshiur00/claim-polygraph.../PROJECT_SPECIFICATION_AND_PLAN.md`（数值/时间确定性检查、判定分类学）；`ijsrtjournal.com/article/aeris-chart...`（证据充分性门 + 温度缩放 ECE + 矛盾触发 NEI）；`readever.app/zh/blogs/how-to-triangulate-sources`（对齐定义与时间框架、证据族独立性）。
-
-## r881A · NRI / IDI 净重分类改善（全文下沉 `references/r881A_NRI与IDI净重分类改善.md`，摘要：AUC没动也可能预测变好·先问指标是否proper；内容零丢失）
-
-## r907A · 信号检测论 d′ 与判据 c/β（全文下沉 `references/r907A_信号检测论dprime与判据.md`，摘要：辨别力vs反应倾向·H/FA·成本定最优判据；内容零丢失）
+## r1224A · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
 ## r1225B-1 · 传闻台账用四态而不是“真假二元”：Unconfirmed 是“官方没说过”，Confirmed 要带生效范围（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `Rumor Fact-Check Ledger` / `Debunked` / `Unconfirmed` / `Confirmed` / `Clarified` / `Verified directly against api-docs.deepseek.com/quick_start/pricing` / `neither DeepSeek's official news, API Change Log, nor GitHub has announced a release date` / `only returned context tokens are billed` / `Standalone /v1/tools/search remains $0.75 per 1,000` / `Both are retired`）
 
@@ -496,3 +475,13 @@ version: 1.73.0
 - **★使用前提三条，不满足就别上这套**：输出被当事实消费（消费者看不到、也读不懂查询）、需求结构性重复（少数形状反复出现）、错值会进决策而拒答只造成延迟。Grounder 生产运行约两年，用户是读不懂 SQL 的销售。
 - **★"基准看着快解决了"是假象**：Spider 2.0（真实工业库、常超一千列）上前沿模型 code-agent 只解 **21.3%**，同一类系统在原 Spider 上是 **91.2%**；BEAVER（私有仓库查询日志）上现成模型端到端**近似 0**，把金表与金列映射当提示给进去也只到**个位数低位**。
 - **判重**：`2608.13926` 0 · `Structural Abstention` 0 · `结构化弃答` 0；与 `knowledge-governance` r1466C-3「诊断式弃答」重叠约 30%（那条讲"为什么答不了"的诊断，本条讲"让答不了的请求不可表示"的结构），与 `rule-gate-authoring` 的"非法状态不可表示"同源但对象不同（那条是配置状态，本条是提问空间）。**提升层**：工作流（回答问题前的形状判定）／可复用 Skill（可答形状清单模板）。**触发词**：结构性弃答、不可表示、可答形状、确认在算值之前、Spider 2.0 21.3%。
+
+## r1472B-1 · 幻觉引用是真实元素的模式化重组：30% 重复、逐字段核验优于判存在性（arXiv 2604.16407 + 2609.16574）
+
+- **来源**：arXiv 2604.16407《How unique are hallucinated citations offered by generative Artificial Intelligence models?》+ arXiv 2609.16574《Testing Our Foundations: Citation Trends, Errors, and Emerging Hallucinations in the Computing Education Literature》（两篇 abs 均 200 实拉，2026-12-20 r1472B；逐串判重 `2604.16407` 0 · `2609.16574` 0 · `幻影引用` 0 · `impossible page` 0）
+- **★幻觉引用不是随机发明，是真实元素的模式化重组**：追踪同一"幻影引用"（不存在的《Education Governance and Datafication》）在 137 篇可达源论文里的传播——它由**真实作者 + 真实期刊 + 真实日期 + 真实关键词**重新组合而成，且**近 30% 出现重复**（同一假引用在多篇里反复出现）。→ "我在别处也见过这条引用"**不是**真实性证据，恰恰是模式化重组的症状。
+- **★没有核验时，模型是"按模式重构"而不是"事实召回"**：对模型的直接询问显示，无核验环节时它从学到的模式重建一个"看起来对"的参考文献；10 篇 AI 生成论文里仍有 **9.2%** 引用是幻觉，**联网也不能完全消除**。
+- **★可核查的错误类型是有限的、字段级的**：impossible page ranges（页码区间不可能）、invented titles（标题虚构）、misattributed authors（作者归属错）；在计算教育领域 24,751 篇论文 / ACM 语料 723,000 篇 / 1,500 万条引用的对照下，2026 年 Technical Symposium 的已核实幻觉引用从 2025 年的 3 条涨到 **17 条，占 2026 论文集 2.3%**。
+- **判据**：① 核验引用**逐字段**做（作者归属 → 标题精确匹配 → 年份/卷期 → 页码区间是否落在该卷期可能范围内 → DOI 可解析），不做"这篇存在吗"的是/否判断；② 同一条参考文献在多个来源重复出现，按"传播模式"处理而非"多方印证"；③ 页码区间是最便宜的一条硬检查（起止倒置、超卷期范围、页数异常），先跑它；④ 自己写稿时把"我引的每条都能点开"当成交付条件，不能只保证格式对。
+- **提升层**：工具（字段级核查清单）／工作流（先硬检查后语义核查）。触发词：幻觉引用、phantom citation、patterned recombination、impossible page ranges、misattributed authors、2.3%。
+

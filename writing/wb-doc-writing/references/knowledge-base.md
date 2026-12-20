@@ -905,3 +905,12 @@
 - **★八个审批闸 + 显式 no-pass 判据 + 审计日志**：从 idea 到 claim 设 8 个 approval gate，每个闸有明确的"不过"条件（不是"看起来可以"），修订走 evidence-locked revision control，另配 advisory LLM review（只建议、不替代人）。→ 判据：长文稿分 8 个节点自查（选题/方法/数据/结果/图表/引用/结论/交付），每节点写一条可判真假的过闸条件；改稿时锁住已批准证据，不许在改写中悄悄换证据。
 - **判重**：`2608.28596` 0 · `Paper Pilot` 0 · `证据锁定` 0 · `coverage pressure` 0；与 `wb-doc-writing` 既有"来源可溯"条重叠约 30%，独有增量是**25%→0 的实测对照 + 两类 claim 分类 + 8 闸形态**。**提升层**：工作流（写作闸门）／可复用 Skill（证据锁定修订清单）。**触发词**：证据锁定、占位符代替编造、literature-grounded vs artifact-grounded、八闸、25%。
 
+
+## r1472B-2 · 模板约束转换走双轨：离线抽 manifest、在线只让模型做判断类工作（arXiv 2606.23107）
+
+- **来源**：arXiv 2606.23107《A Dual-Track Framework for Template-Constrained LaTeX Conversion》（abs 200 实拉，2026-12-20 r1472B；逐串判重 `2606.23107` 0 · `Dual-Track` 0；7 个 LaTeX 模板 / 56 篇已发表论文验证）
+- **★两条常规路线各有确定死法**：纯**规则转换器**"fails to correctly handle asset insertions and template-specific constraints"（资源插入与模板特有约束处理不了）；纯**端到端 LLM 生成**会 **semantic drift**，产出"hallucinations that are difficult to debug"（漂移了还查不出来）。
+- **★双轨：离线抽约束成 manifest，在线做混合执行**。离线轨把模板约束**抽取成可复用的 manifest**（页面几何、字体字号、标题层级、图表题注格式、参考文献样式）；在线轨按能力分派——**LLM 只做推理密集的四类**（语义元数据、参考文献、复杂图表/表格布局），**确定性处理交给规则引擎**（编号、交叉引用、目录、样式映射）。
+- **判据**：① 拿到一个新模板，第一件事是**抽 manifest 并落盘**——manifest 是产物不是中间物，换文档可复用、可评审、可比对；② 分派原则：**能用规则确定性完成的绝不给模型**；模型只碰"需要判断"的部分，否则一次漂移会污染整篇且无法定位；③ 转换后**先跑编译/渲染**，失败时优先查 manifest 缺项与规则映射，而不是让模型整段重写——重写会把已经对的结构一起改坏。
+- **与既有条分工**：本条管**模板约束的抽取与分派**（离线 manifest + 在线混合），不重复"排版参数以学校手册/模板为准"这类口径条。
+- **提升层**：工作流（双轨分派）／可复用 Skill（模板 manifest 模板）。触发词：Dual-Track、template-constrained conversion、manifest、semantic drift、编译成功率。
