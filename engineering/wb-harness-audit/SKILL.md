@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.26.0
+version: 1.26.1
 agent_created: true
 module: VI
 modules: VI,KI
@@ -490,10 +490,8 @@ modules: VI,KI
 - **判据**：① 任何"自动加固/自动补规则"前，先用一个**已知正确动作是"不动"**的对照输入跑一遍；② 每条新护栏必须能指向**具体真实样本**，指不出就不许加；③ 验收口径不能只看"抑制率"，只增循环里抑制率不会变差，造出来的假护栏天然不可见。
 - **提升层**：工作流（加固前证伪）/ 可复用 Skill（空对照检查）。触发词：幽灵护栏、凭空造故障、空对照、只增循环、预设失败指令、oracle 驳回。
 
-## r1471B-3 · harness 七子系统审计与两个业界缺席
-
-- **★把"harness"当审计对象：7 个规范子系统，逐个子系统给最小/最大实现**。论文对 11 个生产级编程 harness（Claude Code、Codex CLI、Gemini CLI、Mistral Vibe、OpenHands、Aider、Mini-SWE-Agent、Hermes、Pi、OpenCode、OpenClaw）+ 首个 **meta-harness（Omnigent）** 做源码解剖，得到 **13 条横切观察、29 个复用设计模式、18 条设计建议**，并给出 **90 行最小可行 harness**。→ 判据：审计先按子系统列"我有没有、最小实现是什么"，**缺子系统比缺功能严重**。
-- **★两个"三重语料扩张后仍成立"的缺席，可直接当体检项**：在约 **400 万行** Python/TypeScript/Rust 中，**没有任何 agent runtime 引入通用 agent 框架**，**也没有任何系统用向量嵌入检索代码**——业界跑在**手写异步循环 + 确定性检索**上。→ 判据：① "要不要上通用编排框架"的默认答案是不要，除非能说出它替你省掉的具体子系统；② **代码定位别用向量检索**，用确定性检索（符号/grep/AST）。
-- **★行为策略正在从"提示散文"迁移到"配置"**：纵向样本（同一批 harness 跨一个季度做 source diff）显示**收敛变成互相模仿**，且**behavioral policy 从提示文本搬进配置**。→ 判据：同一条行为规则只应存在一处；写在提示里又被配置覆盖的规则，等于没有规则。
-- **★协议层的读数**：skills 在采用面上**领先 MCP（9/11 vs 8/11）**；ACP 已在 **6 个系统**落地，并出现新角色 **harness hosting**（把别人的 harness 托管起来跑）。→ 判据：能力扩展先看"能不能做成一个 skill"，再看要不要接协议服务。
-- **判重**：`behavioral policy` 0 · `七子系统` 0；`2609.00006` 仅在 `wb-execute-discipline` 的 KB 有简版罗列（未含 7 子系统审计法、两个缺席、策略迁移）。来源：arXiv 2609.00006（2026-07-15 提交，2026-12-20 r1471B 实拉摘要）。**提升层**：工具（子系统审计清单）／工作流（最小 harness 基线与"规则唯一处"检查）。
+## r1496C-3 · 技能库要有"死链门"：引用路径必须写显式前缀才可校验，裸路径会静默逃检（来源：docs.openclaw.ai `/cli/skills`（`openclaw skills lint`）原文 30,434 字符，2026-12-21 r1496C 实拉；逐串命中 `Each finding includes the skill file, its authored line number and the missing target` / `Findings produce exit code 1` / `a skill that points to files that don't exist shows Missing files instead of Ready` / `Relative Markdown links, {baseDir}/, ./ and ../ paths start in the folder advertised by the loader` / `Bare paths without ./, such as ... are not checked unless they name a known source tree` / `Fenced examples, external URLs and anchor-only links are skipped`）
+- **★状态词要改成"缺文件"**：指向不存在文件的技能不能显示 `Ready`，要显示 `Missing files`，并且能列出**第几个文件、第几行、缺什么**。判据：**"加载成功"不等于"引用都活着"**。
+- **★只有显式前缀才会被检查**：`./x`、`../x`、`{baseDir}/x`、相对 Markdown 链接会被校验；**裸路径（如 `refz/gone.md`）默认不检查**，除非它指向已知源码树或技能资源目录。所以写引用时**必须带前缀**，否则死链永远查不出来。
+- **★豁免要写清**：代码围栏里的示例、外链 URL、纯锚点链接不参与检查——豁免是白名单，不是"查不到就算了"。
+- **★落地口径**：技能库定期跑一次死链检查（文件＋行号＋缺失目标，有发现即非零退出），并把"引用一律带 `./` 或 `{baseDir}/`"写成硬规则；UI/索引里"缺文件"要独立一档，不许显示为可用。**提升层：工具＋可复用 Skill（能力面完整性）**。触发词：死链门、Missing files 不是 Ready、裸路径不校验、引用带前缀。

@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.18
+version: 1.540.19
 module: KI
 modules: KI
 ---
@@ -439,13 +439,6 @@ modules: KI
 - **★读轨迹诊断三类病因**：指令太模糊（agent 反复试几种做法才成功）／指令不适用当前任务（agent 照样照做）／选项太多没默认。看到这三种行为就先改指令，别怪模型。
 - **判重**：`fragility` 2 处（非本节口径）、`defaults, not menus` 1 处（弱）；与既有"description 触发词"条互补（那条管被不被激活，本条管激活后写多硬）。**提升层**：可复用 Skill（写作校准表）。
 
-## r1488C-3 · Gotchas 段要留在 SKILL.md 正文里，别下沉；每次被纠正就把那条纠正写进 Gotchas（SA · 2026-12-20 实拉；全文 `references/r1488C_指令强度校准与Gotchas.md`）
-- **官方判断**："The highest-value content in many skills is a list of gotchas"——指**违背合理假设的环境事实**（软删除表必须带 `deleted_at IS NULL`；同一 ID 在库里叫 `user_id`、在鉴权服务叫 `uid`、在计费 API 叫 `accountId`；`/health` 只要 web 在跑就 200，要看 `/ready` 才知 DB 通不通），不是"注意处理错误"这类泛建议。
-- **★摆放位置有硬理由**：gotcha 放在 `SKILL.md`，因为 **agent 认不出"什么时候该去读 reference"**；放 references 就得先有触发意识，那正好是 gotcha 要防的失败。
-- **★迭代闭环**：每被纠正一次，就把纠正写进 gotchas——官方称这是"最直接的迭代改进方式"（"one of the most direct ways to improve a skill iteratively"）。
-- **★配套：从真实任务提炼而不是让模型凭空写**——记录四样：走通的步骤 / 你做过的纠正（"用 X 不用 Y"）/ 输入输出格式 / 你补的项目背景；纯模型生成的技能只会产出"妥善处理错误"这种空话。首稿必须真跑一遍，**把成功和失败结果一起**回灌再改。
-- **判重**：`Gotchas` 5 处均为泛提，无"留在正文因其触发不可预判"这条理由；`steps that worked` 1 处。**提升层**：可复用 Skill（gotcha 段维护规则）。
-
 ## r1488D-1 · 验证出口要独立成文件：每条检查＝命令＋「什么算通过」＋严重度＋何时跑，且禁止 LLM 当判官（来源：GitHub `muratcankoylan/BACKPRESSURE` SHA `eb84a13`，README 9,246B / SKILL.md 4,187B / BACKPRESSURE.md 2,111B，2026-12-23 经 GitHub MCP 实拉；逐串命中 `how to know they are wrong` / `Mixing verification checks into agent instructions buries them` / `Deterministic over probabilistic` / `Soft enforcement is not enforcement` / `No LLM-as-judge checks` / `Max 15-20 checks total`；全文 `references/r1488D_验证出口BACKPRESSURE.md`）
 
 - **★三类关注点分文件**：`AGENTS.md`/`CLAUDE.md` 管"该怎么干"、`SKILL.md` 管"某能力怎么用"、验证文件管"怎么知道自己错了"——混进指令里会被埋掉（逐字 `buries them`），单列才把"我们凭什么判定它对了"写成显式合同。
@@ -493,3 +486,9 @@ modules: KI
 - **落地做法（本地技能库照搬）**：① 每条 AI 写入的技能小节标 `[未人工复核]`，被实际任务验证过一次再摘标；② 引用外部包/技能时记 manifest+digest+size，装前比摘要；③ 提案类产出（新技能草案、规则包）单独存放，不直接进主索引。
 - **判重**：本技能既有条管 description 评分、断言四分体检、触发路由窄面；本条补**供给侧成熟度与安装校验**，两条闸互不重叠（前者管写得对不对，本条管装得对不对、算不算已验证）。
 - **提升层**：工作流（技能入库流程）／可复用 Skill（五验清单 + 三档成熟度）。触发词：manifest/digest/size 五验、review-required、提案与盖章分离、自动抽取≠已验证语义。
+
+## r1496C-2 · 技能包的可检索面是有限预算：整包 50MB 上限，但语义检索只吃 SKILL.md + 约 40 个 UTF-8 文本文件（来源：docs.openclaw.ai `/clawhub/skill-format` 原文 9,493 字符，2026-12-21 r1496C 实拉；逐串命中 `Total bundle size: 50MB` / `Embedding text includes SKILL.md + up to ~40 bounded UTF-8 files (best-effort cap)` / `Other files keep their exact bytes and are available to download` / `text detection is a rendering and analysis concern, not an upload allowlist`）
+- **★"存得下"不等于"搜得到"**：包体上限 50MB 是**存储**口径；能被嵌入/检索的只有 `SKILL.md` 加**最多约 40 个 UTF-8 文本文件**（best-effort 上限）。非 UTF-8（图片、二进制、压缩包）只保原字节可供下载，不进检索面。
+- **★推论（自建技能库同样适用）**：关键方法、触发词、判据必须留在 `SKILL.md` 或前 40 个文本文件里；把核心规则埋在 `references/` 深处第 41 个文件之后，等于"写了但搜不到"。
+- **★上传不做扩展名白名单**：接受任意普通文件，安全检查交给扫描器而不是靠后缀拦。判据：**过滤靠扫描，不靠后缀**。
+- **落地口径**：技能包按"检索预算"排布——`SKILL.md` 放触发词与判据，紧随其后的少量文本放核心方法，长尾与二进制放后面并接受"只存不索引"。**提升层：可复用 Skill（包体与可发现性预算）**。触发词：50MB、40 个文件、可检索面、存得下搜不到、后缀不是安全边界。

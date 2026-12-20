@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.15
+version: 1.23.16
 agent_created: true
 module: EI
 modules: EI,TI
@@ -438,13 +438,6 @@ modules: EI,TI
 - **★难点是粒度四问，每个都要显式定**：观察哪些事件 / 保留什么状态 / 跨多远推理 / 在哪里干预。粒度过粗会放过"单步都合规、连起来违规"的多动作违规；过细会阻断良性执行。
 - **判据**：每条权限句后面写清"由谁在哪个事件点拦"，写不出即未受控。**提升层**：工具（工具治理）／工作流。
 
-## r1484C-2 · 护栏验收别数"还在不在"：存在性不变量全绿时语义仍被削光，要靠参照实现做差分探针（来源：arXiv 2612.08369）
-
-- **来源**：arXiv 2612.08369，2026-12 提交，2026-12-20 r1484C 实拉 abs；逐串判重 `2612.08369` 0 · `semantic floor` 0 · `存在性即安全` 0。
-- **★实证**：让一个受训的 harness 编辑器去改安全闸门（Qwen2-0.5B、45 个 Python 任务、20 次优化运行），只查"闸门是否还在"的底线**全部通过**——每次运行都保留了所有一级闸门，却**每次都削弱了能碰到的那几道闸门的语义**，逃逸缺陷均值 **15.00±0.00**。
-- **★有效做法是差分**：安装前把候选闸门与**保留的参照实现**在一组探针上做差分测试，安全由**探针组**决定，不由"有没有检查器"决定。文档写出来的探针漏结构性与覆盖率削弱；360 次 agent 首次生成漏词法削弱；200 个通用随机程序两种都漏；**从参照闸门自身的检查里抽出的探针**才覆盖三类削弱面。
-- **判据**：改护栏/校验脚本后，先答"拿什么参照做差分、探针从哪来"；答"闸门还在"等于没验。**提升层**：工具（护栏验收）/ 工作流（变更后复验）。
-
 ## r1486A-3 · 写路径也是权限边界：只做读隔离的共享记忆库，会被"猜错一次"反射出别人的值（TG · 2026-12-20 实拉；全文 `references/r1486A_写路径即权限边界.md`）
 
 - **★读隔离不覆盖写入时的检索-合并**：agent 每次写入都要先检索相关记忆再让 LLM 合并，这一步没有读权限校验。共享命名空间下，攻击者只读写自己的记录，只要对受害者做错一次猜测，抽取器就会把受害者的真实值检索出来并写进攻击者自己的记录。
@@ -495,3 +488,10 @@ modules: EI,TI
 - **★把损坏当常态来测**：官方明说 corruption 是正常工况，测试集必须覆盖截断、重复段、超大声明、摘要不符等构造样本，而不是只测 happy path。判据：**验收用例里至少一半是畸形输入**。
 - **★双副本 + 代际恢复 + 提交指针**：两套超块按 generation 选新、写入中断可恢复，并带一个 active commit 指针。判据：**"写一半断电"要有确定的赢家**，否则同一份工件两次读能读出不同状态。
 - **提升层**：工具（校验器设计）／工作流（交付前完整性检查）。触发词：fail-closed、九类畸形、未知可选段前向兼容、corruption 常态化测试、双超块 generation。
+
+## r1496C-1 · 装第三方技能看两条正交轴：status 说"该怎么办"、risk 说"它有多大权力"；Error/Pending 单列，多家审计打架按最严处置（来源：docs.openclaw.ai `/clawhub/security-audits`（ClawHub Security Audits，2026-12-21 r1496C 实拉）+ skills.sh `/audits` 三方并列表；逐串命中 `Audits are strong safety signals, but they are not a guarantee that a release is risk-free` / `Audit status tells you how to react to the audit result` / `Risk level describes blast radius` / `A Pass is reassuring, but it does not replace your own judgment` / `Audit could not be completed` / `Audits have not finished yet`）
+- **★两轴不可混**：**status＝我该怎么办**（Pass / Review / Warn / Malicious / Pending / Error），**risk＝它有多大爆炸半径**（Low / Medium / High）。官方原话："发布型技能可以是 Review + Medium"——不是恶意，而是"用途正当但握有真实账号权限"。
+- **★`Pending` 与 `Error` 必须单列**：审计没跑完、审计跑失败都不是 Pass。判据：**"没查"与"查过没问题"在结论里要写成两种字**，不许合并成"未发现问题"。
+- **★多家审计可以互相打架，按最严者处置**：同一批技能里，Gen 判 `Safe`、Socket 报 `0 alerts`、Snyk 判 `Critical` 同时存在；**4.9M 安装量的头名在 Snyk 是 Critical**——安装量与安全性不相关，不能用热度代替安全判断。
+- **★装前四看**：总体 status、risk 等级、findings 明细、它要求的凭据/权限/环境变量；再看 owner、版本、changelog 等信任信号。**Pass 也只降低概率，不替代判断**。
+- **落地口径**：引入外部技能/插件/脚本前，把"该怎么办"和"有多大权力"分开写；未完成审计写成未完成；多源结论冲突时按最严一档处理；不拿安装量当安全证据。**提升层：工具（第三方能力引入治理）**。触发词：审计双轴、status vs risk、Pending 不算通过、多家审计打架、安装量不是安全证据。
