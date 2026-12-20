@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet 等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.70.0
+version: 1.71.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -480,10 +480,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## r1452C-2 · 标定集被"见过"就把区间注水：同一批题既训练又标定，90% 名义覆盖率实际掉到 59.1%（正文下沉 `references/down_PDI_r1452C-2_标定泄漏.md`，零丢失，r1488 腾位）
 
-## r1455C · Markov 区制转换（Hamilton Regime Switching）：把固定参数改成隐状态驱动的多套参数（PDI · 2026-12-19 实拉，javiermeseguer 概念页+MS-AR 页+halo 两篇+financetoolkit 官方+SCIRP 论文 ≥4 独立域一手，3 独点；全文见 `references/r1455C_Markov区制转换预测.md`）
-- **独点1** 隐离散状态 S_t∈{1..K}+转移矩阵 P=[p_ij]+**期望持续期 1/(1−p_jj)**；可切均值/方差/AR 任一子集（Hamilton1989 切均值、McConnell-Perez-Quiros2000 切方差）。报区制必写切哪块+K+转移概率/持续期，只说"捕捉牛熊"不够。
-- **独点2** ★Hamilton 滤波给 `Pr(S_t|F_t)`（只用到 t、可交易）、Kim 平滑给 `Pr(S_t|F_T)`（全样本、仅描述）；halo 2400 天真值模拟：滤波择时 Sharpe −0.154→**0.195**、平滑择时虚高 **0.412**=偷看未来。MLE via EM+quasi-Newton，statsmodels 多随机起点治多局部最优。报参数必写滤波/平滑口径+随机起点数+log-lik 收敛值。
-- **独点3** 标签可交换须加排序/符号约束；★单区制零下转移概率不可识别（Davies1977/Hansen1992），LR 不服从标准 χ²，不能普通报 p 值。vs CUSUM（一次性变点）/GARCH（连续波动率）/粒子滤波（通用状态空间）分工：MSM 是可反复进出的循环离散区制。判重五重锁真空，四态=增。触发词：Markov switching、区制转换、Hamilton filter、Kim smoother、期望持续期、label switching。
+## r1455C · Markov 区制转换（正文下沉 `references/r1455C_Markov区制转换预测.md`，r1491 正文预算下沉，零丢失；摘要：隐离散状态切均值/方差/AR、期望持续期1/(1−p_jj)、Hamilton 滤波可交易 vs Kim 平滑偷看未来、标签可交换与零下转移概率不可识别）
+
 
 
 ## §r1485C · 即时预测 Nowcasting：用高频早发数据估当下（PDI · 2026-12-20 实拉，≥4 独立域一手；全文 `references/r1485C_即时预测.md`）（本行仅留路由，内容零丢失）
@@ -496,3 +494,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★独点1·目标函数与 λ**：min Σ(y_t−τ_t)²+λΣ[(τ_{t+1}−τ_t)−(τ_t−τ_{t−1})]²，λ=0 趋势=序列、λ→∞ 退直线；statsmodels 用 T=(I+λK'K)⁻¹X 稀疏求解。季度 λ=1600/年 100/月 14400（HP原建议）；Ravn-Uhlig 时间加总一致 λ_D=k⁴λ_Q→年 6.25/月 129600；BDE 指 λ 无直观解释、年度取值文献分歧大（10/100/400）。报 HP 必写 λ+频率+依据。与 §r892C STL（Loess 季节趋势分解、robust 时变季节）分工：本条惩罚平滑提商业周期、无季节项。
 - **★独点2·端点偏误**：MathWorks 明示 two-sided 用未来值算 t 时刻→末端 anomalous end effects、unsuitable for forecasting；one-sided 因果不修订。HP 是平滑器/预处理非预测器，不给未来区间。
 - **★独点3·批评与交叉验证**：BDE 列 Cogley-Nason/Harvey/King-Rebelo 大量批评但 IMF/OECD/ECB 仍作商业周期核心范式；MetricGate 建议 STL+HP 双法交叉验趋势信号。判据：趋势判断双方法交叉、不单报一条 HP 趋势当真值。边界：不处理季节、λ 主观、端点偏误、无有限样本覆盖、结构突变期趋势被误抽。判重五重锁全库0专节；四态=增，豆包自留地 0 落地。触发词：HP滤波、Hodrick-Prescott、趋势周期分解、lambda 1600、Ravn-Uhlig、商业周期、平滑器。
+## §r1491C · 经验模态分解 EMD / Hilbert-Huang：数据自适应基，无预设基底（PDI · 2026-12-21 实拉，百度百科+科普中国+国家学术搜索+MetricGate+黄金科学技术+国家图书馆 ≥6 独立域一手；全文 `references/r1491C_经验模态分解EMD.md`）
+- **★独点1·两步与 IMF 两条件**：HHT（黄锷1998）① EMD 把信号自适应分解为有限 IMF+残余，② 每 IMF 作 Hilbert 变换、相位求导得有物理意义的瞬时频率、汇总 Hilbert 谱。IMF 两条件：极值点总数与零交越点相等或至多差1、上下包络均值近零。基由数据局部时间尺度决定非预设——区别于傅里叶/小波固定基。与 §r892C STL（参数化、robust 季节）分工：本条数据自适应、提取多尺度本征模态与瞬时频率。
+- **★独点2·两缺陷与改进**：模态混叠（不同尺度混入同一 IMF 或同尺度被拆散，成因=密集模态相互作用+间断事件干扰）、端点效应（端点缺极值→样条包络失真）；改进=EEMD/CEEMDAN 加噪集合平均（相邻 IMF 相似则加大噪声或集合规模）、FM-CEEMD、镜像/多项式/欧氏+皮尔森综合指标 P 延拓。无闭合数学基础（算法定义非变换推导）、对终止准则 ε 敏感（发表须写明）、计算贵（EEMD 数百集合远慢于 FFT/DWT）。
+- **★独点3·适用与预测用法**：定态性不成立才用（非定态频谱随时间变/非线性频率调制/无合适预设基底/要瞬时频率/去趋势残差优于多项式），否则傅里叶/小波更快且理论完备。预测用法=分解后各 IMF+残差分别建模再叠加：EEMD 把边坡位移分趋势项(HW 三次指数平滑)+波动项(PSO-ELM)分项预测叠加，优于 BP/Elman 单模型（黄金科学技术实证）。与 §r815C GARCH（连续波动率聚集）分工——EMD 是信号分解预处理非波动率模型。判重五重锁全库0专节；四态=增，豆包自留地 0 落地。触发词：EMD、经验模态分解、IMF、本征模态函数、Hilbert-Huang、HHT、模态混叠、端点效应、EEMD、CEEMDAN、瞬时频率。

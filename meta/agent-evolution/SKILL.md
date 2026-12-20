@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.32.0
+version: 2.33.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -442,10 +442,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 ## §r1378K · OPRO 大语言模型作为优化器（AI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378K_OPRO大语言模型优化器.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
 ## §r1412B · MAE 掩码自编码器：高掩码率+非对称编解码+只算被遮像素（AI · 2026-12-18 实拉，arXiv:2111.06377 + HF ViTMAE 官方文档 + DOCSAID/Mentra + CVPR2022 ≥4 独立域逐字，3 独点；全文见 `references/r1412B_MAE掩码自编码.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
 
-## r1455B · KTO 前景理论对齐：把"偏好对比较"换成"单条好坏信号"，用损失厌恶直接最大化生成效用（AI · 2026-12-19 实拉，arXiv:2402.01306 原论文+AGI Frontier+魔搭+GitHub 解读+TT Lab+Google Scholar ≥4 独立域一手，3 独点；全文见 `references/r1455B_KTO前景理论对齐.md`）
-- **独点1** HALO 家族：对齐目标含价值函数 v 作用于"隐含奖励 `r_θ=βlog[π_θ/π_ref]` 与参考点之差"，DPO 成功部分因其属 HALO；KTO 直接最大化生成的前景理论效用而非偏好对数似然。★论文结论 `there is no one HALO that is universally superior`——无普适对齐损失，选哪个看场景归纳偏置。判据：报对齐损失须写价值函数/参考点假设，DPO/KTO/ORPO/SimPO 不可混称。
-- **独点2** 只需单条回答+二元标签（desirable/undesirable），成对标注成本是二元 5–10 倍；v(r) 收益区凹、损失区斜率 λ 倍（损失厌恶），`L_KTO=E[λ_y−v]` 好样本 λ_y=λ/坏样本=1；TT Lab 式含 z_ref（KL 估计），**KL 项仍在**。1B–30B 匹配或超 DPO；base model 直接训无 DPO 的 rambling；1:10 不平衡更鲁棒。判据：选 KTO 前提是反馈天然二元且不平衡。
-- **独点3** 边界：低噪声低非传递偏好 DPO 更优（KTO 有欠拟合风险，可降 β+加 epoch 缓解），噪声/非传递多时 KTO 最坏保证胜出（SHP/OpenAssistant 多人的噪声反馈）；论文自陈货币赌博价值函数≠文本感知、无单一 HALO、多数偏好化解不符 Rawlsian 公平。vs DPO/ORPO/SimPO/PPO 分工见 ref。判重五重锁仅 ORPO ref 一句"后续可另立"无展开，四态=增。触发词：KTO、2402.01306、HALO、前景理论、损失厌恶、二元反馈、z_ref。
+## r1455B · KTO 前景理论对齐（正文下沉 `references/r1455B_KTO前景理论对齐.md`，r1491 正文预算下沉，零丢失；摘要：HALO 家族无普适最优损失、KTO 用单条二元好坏信号+损失厌恶最大化生成效用、成对标注成本 5–10 倍、KL 项仍在、低噪声偏好 DPO 更优）
+
 
 ## r1455A · 自进化技能要过七道硬门：尺寸/增幅/内容保留/结构/测试/显著留出增益/人审（AI · 2026-12-19 GitHub 实拉 `NousResearch/hermes-agent-self-evolution` 6,012★；全文见 `references/r1455A_自进化技能护栏与显著门.md`）
 - **★DSPy+GEPA 改 SKILL.md，不是改完就收**：读当前 skill → 建 train/val/holdout（synthetic/sessiondb/golden）→ GEPA 或 MIPROv2 优化 → 7 道约束门 → 最佳变体进 PR；无 GPU、~$2–10/次。门：Skills ≤15KB（工具描述 ≤500 字符）／增幅 ≤+20%／内容保留 ≥80% 原 commands/flags/paths/代码片段／YAML frontmatter+非空正文／全套测试（嵌套 skill 标题、删正文过半、改 Warning/Important/Caution/Incident/Never 行也 fail）／显著 holdout 增益／人工复核。
@@ -487,3 +485,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点1·softmax 替 max**：FTL 把全权重压当前最优专家在对抗设定失败；Hedge 用 p_t(i)∝exp(−ηL_{t−1}(i))，R_T≤lnN/η+ηT 取 η=√(lnN/T) 得 O(√(T lnN))，势函数 Φ_t 给中间界。与 §r717A bandit（部分反馈）/§r780A BO（昂贵选点）/§r776A Hyperband（预算分配）分工：本条管 full-information 专家损失可见。
 - **★独点2·MWU 两族**：randomized weighted majority 犯错权重×(1−ε)、E[M]≤(1+ε)m_i+O(log₂N)/ε；Hedge 权重 w←w·exp(−ηℓ)、ΣL≤Σℓ_i+εT+lnN/ε；Microsoft 区分 Hedge(exp) vs MWU(1−ηℓ) 都达 O(√(TlnK))，exp-concave 损失 Hedge 可 O(lnK)，partial info 换 EXP3 得 O(√(TKlnK))。
 - **★独点3·FTL 谱系与几何**：halving(≤⌊log₂n⌋错)/weighted majority(≤2.41(m*+log₂n))/Hedge(√(Tlnn/2))/FTL(最坏线性)/FTPL(O(√(nT)))/simplex 在线梯度下降(O(√T) 因子√n)；即 OCO 在 simplex 上线性损失特例，未知 horizon 用 doubling trick。报四件=η/·full-partial·基线·regret 界。判重五重锁 AI refs 70 篇无独立节；四态=增，豆包自留地 0 落地。触发词：Hedge、MWU、加权多数、expert problem、regret、online learning、multiplicative weights。
+
+## §r1491B · 投机解码 Speculative Decoding：草稿-验证-拒绝采样，访存墙下无损加速（AI · 2026-12-21 实拉，火山方舟+腾讯云+阿里云+GitHub hello-tokenfactory+51CTO+Tokios ≥6 独立域一手；全文 `references/r1491B_投机解码.md`）
+- **★独点1·攻访存墙非省算力**：decode 是 memory-bound（每 token 读一遍全部权重），投机解码让同样一次权重读取产多 token——[K 候选]→目标一次并行验证→[多 token]，矩阵乘向量变回矩阵乘矩阵。与 continuous batching 分工：后者跨请求拼 batch，本条单请求内拼 token。
+- **★独点2·三步与无损**：草稿(小模型/头/n-gram/MTP 猜 K≈4–8)→验证(目标一次前向并行算 K+1 位完整分布)→接受/拒绝(目标概率≥草稿接受，否则按概率比随机接受，拒绝位从目标分布重采样修正 token、丢其后草稿)。第3步是拒绝采样→输出分布与目标独立生成**严格一致**（非近似；与量化有精度代价不同）；无损仅对标准采样器成立，vLLM `rejection_sample_method:"fly"` 类放宽验证器不保分布一致。
+- **★独点3·接受率与谱系**：加速比≈(1+α+…+αᴷ)/(1+K/r)，α≈0.6–0.8/K=4–8→2–3×、EAGLE-3 接受率80–85%→3–6×、α<0.5 反变慢；草稿小1–2数量级为宜。谱系：独立小模型/Medusa 多头/EAGLE 特征层自回归+EAGLE-3 融合多层+动态草稿树/MTP 训进主模型(DeepSeek V3)/n-gram 查表/SpecInfer 树形投机。实测口径分报：SGLang+EAGLE-3 单 H100 158→373 token/s、论文3–6.5×、vLLM 70B 代码仅1.6×——引用带引擎/模型/任务/硬件。判重全库 SKILL 仅 CI 词面、AI 正文/refs 0 专节；四态=增，豆包自留地 0 落地。触发词：投机解码、speculative decoding、speculative sampling、草稿模型、draft model、拒绝采样、接受率、EAGLE、Medusa、MTP、无损加速。
