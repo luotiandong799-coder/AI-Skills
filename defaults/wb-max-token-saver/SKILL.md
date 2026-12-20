@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.235.8
+version: 1.235.9
 module: CI
 modules: CI
 ---
@@ -466,13 +466,7 @@ modules: CI
 （正文已下沉至 `references/knowledge-base.md`）
 
 ## r1476A-3 · 长上下文别整篇塞：先用符号层抽出结构（schema/键/约束）再按它裁上下文，论文自述有效 token 降 50%+、复杂度从 O(n²) 趋近 O(n)（来源：arXiv 2609.00367《Neurosymbolics for Data Engineering: Achieving Long Context Token Reduction Without Finetuning》，2026-09 提交；2026-12-20 r1476A 实拉摘要；逐串判重 `2609.00367` 0 · `neurosymbolic` 2 处均指别的语境 · `符号化压缩` 仅 1 处旧表述）
-
-- **原文主张**：在 LLM 外面加一个**符号层（neurosymbolic layer）**，不动权重、不做微调，把数据工程任务（自然语言→结构化查询、Text-to-SQL、表格自动化）里的**结构化约束显式抽出来**，再用它去**筛和压上下文**；论文自述基准 BIRD-CRITIC / LiveSQLBench 上**平均准确率提升 85%**，长上下文任务**有效 token 降 50%+**，有效复杂度从 O(n²) 降到**约 O(n)**。
-- **能搬的只有机制，不是那个层**：个人环境装不了这层，但"**先符号化、再裁上下文**"这个顺序可以照做——**先把 schema、键、枚举值、约束条件抄成一份小清单**，再让模型只带这份清单 + 相关片段去做，而不是把整库/整表塞进去。
-- **判据**：① 上下文里若有大量**结构化但重复**的内容（表定义、字段清单、枚举、日志模板），先抽成紧凑符号表（字段名:类型:约束），正文只留符号表；② 只带**与当前问题相关的键与列**，其余用"另有 N 个字段未展开"占位，需要时再取；③ 抽取后做一次**等价检查**：符号表能否重建出原结构的关键约束，缺了什么就补什么；④ 压缩比不是目标，**答对率不降**才是——抽样 3–5 个历史问题回放验证。
-- **边界**：+85% 与 50% 均为论文自述、**未独立复核**，且是特定基准与特定层实现；O(n²)→O(n) 是"certain long context tasks"上的说法，不是普遍结论。本条的落地价值在顺序（符号化在前、裁剪在后），不在具体数字。
-- **提升层**：工作流（符号化先行的上下文裁剪顺序）／工具（符号表格式）。
-
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1477B-3 · 省成本的第一杠杆是「选对接口」，不是「把提示写短」：同一任务先比接口成本，接口知识要沉淀并在没见过的任务上验（来源：arXiv 2610.28601《Evolving Agent Interfaces》，2026-10 提交；2026-12-20 r1477B 实拉摘要；判重 `Evolving Agent Interfaces`/`Agent S4`/`接口成本` 全库 0）
 
@@ -484,12 +478,7 @@ modules: CI
 - **提升层**：工具（接口选择）／工作流（动手前的成本比较）／可复用 Skill（接口成本清单）。
 
 ## r1481B-1 · 长文验收的失败主因是"漏"不是"编"：用无参考的覆盖审计 agent 查漏，token 还少 36%（来源：arXiv 2601.04424《Gavel: Agent Meets Checklist for Evaluating LLMs on Long-Context Legal Summarization》，12 个前沿模型、多文档法律案例（单案常超 100K token）、160 小时人工标注；2026-12-20 r1481B 实拉 abs；双键判重 `2601.04424` 0 · `Gavel` 0）
-
-- **★排序变了**：长文摘要的主要缺陷是**漏掉关键信息**，不是**编造**——所以验收先查覆盖，再查幻觉。
-- **★漏在哪**：简单清单项（立案日期之类）大家都会；**稀有且复杂的项**（如和解协议）普遍漏。文档越长越差。
-- **★省 token 的查法**：**Gavel-Agent** 不做端到端读全文、也不逐块读，而是直接对着源文档做事实覆盖审计：比端到端与逐块法**至少省 36% token**，成绩仍有竞争力；换到医学域也**至少省 77% token** 且最好。
-- **★判据**：① 长文交付先跑"关键项覆盖清单"（把必须出现的事实列成 checklist 逐项核有无）；② 清单里专门留几项**稀有/复杂项**，别只放日期、标题这类必过项；③ 覆盖审计交给"只读源文 + 只答有没有"的轻量任务，别让它重写全文；④ 覆盖过了再查有没有凭空编的。
-- **提升层**：工作流（长文验收顺序）／可复用 Skill（覆盖清单模板）。
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1490C-2 · 用量是"最近一次请求的快照"不是累计：替换不累加，缺计数是未知不是 0（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
 - **★快照语义**：`token_usage` 是 latest **provider request** 的快照，`not a delta or a running turn total`；一轮多次调用要**替换**计数器而不是相加，流式期间提供方还可能改数。
@@ -497,3 +486,11 @@ modules: CI
 - **★缓存计价要按 TTL 拆**：`cache_write_ttls` 把 `cache_creation_input` 拆成 `five_minutes` / `one_hour`，拆出来的分项**不能再加进写总量**；OpenAI 把 cache reads 算在 `input` 里，Anthropic 分开报。
 - **★总量只认完整覆盖**：history 里的 turn total 要求该指标在所有 assistant 轮次上完整且不溢出，否则只能报"未知"。
 - **判据**：做用量/成本看板时先问"这是快照还是累计"，把 unknown / unpriced / partial 显式显示成未知，别在报表里悄悄变成 0。**提升层**：工具（计量口径）/ 工作流（成本核算）。
+
+## r1491B-2 · 预算闸在"价格未知"时必须降级成时间闸并明说，不许假装有预算（来源：openhackai/OpenHack README（SHA 2f2f0a70，v2.1.1，2026-12-21 r1491B 经 GitHub MCP 实拉）；逐串命中 `The spend limit needs the model's price` / `for other models only the time limit applies`）
+
+- **★双闸并列、先到先停**：每次任务同时设**时间上限**与**花费上限**，谁先到就停——只设一个等于没有上限。
+- **★花费闸依赖价目表，缺价就必须降级**：官方逐字 `The spend limit needs the model's price`；未知价的模型**只受时间限制**，而且页面必须**明说**这一点。默认扫描 `$50` 封顶，价格已知时在此停。
+- **★订阅制不是零成本，是未知成本**：走订阅登录的用量显示为 `unknown`，不能按 0 记；按 0 记会让"预算内"变成假结论。
+- **判据**：没有单价就别报"花了多少钱"，只报"用了多少次调用/多长时间"；预算承诺必须绑定价目表版本与更新时间。与 r1276A-3 双层预算闸分工：那条管"闸设几层"，本条管"价格缺失时闸怎么退"。
+- **提升层**：工具（预算闸设计）／工作流（成本口径）。触发词：spend limit、unknown price、时间闸、订阅成本。

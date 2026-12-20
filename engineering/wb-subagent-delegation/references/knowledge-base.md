@@ -2415,3 +2415,11 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★依赖只认"真完成"**：`Cancelled or deleted prerequisites do not satisfy the dependency`；`after` 必须非空、唯一、存在，且只能指向更早阶段的任务。
 - **★重名直接报错不猜**：`Ambiguous names in legacy saved lists are rejected rather than selecting an arbitrary task`——同名任务禁止"随便挑一个"，更新一律按 name 定位。
 - **判据**：编排并行时先问"这条依赖是阶段级的懒省事，还是任务级的真需求"；能用 `after` 就别用屏障，被取消的前置必须重定向或显式清除后才能真正放行。**提升层**：工作流（并行编排粒度）。
+
+## r1491B-3 · "已确认"要三段：候选 → 独立挑战 → 第二个 agent 真跑 PoC（来源：openhackai/OpenHack README（SHA 2f2f0a70，v2.1.1，2026-12-21 r1491B 经 GitHub MCP 实拉）；逐串命中 `challenge each candidate finding` / `reproduced by a separate agent` / `write and run a proof of concept`）
+
+- **★源扫描是两段，不是一段**：先 `challenge each candidate finding`（挑战每条候选），再 `judge the evidence`（判证据）——不挑战就判，等于自证。
+- **★动态验证要求"另一个 agent 复现 + 真跑"**：官方逐字 `have each finding reproduced by a separate agent, and write and run a proof of concept`；复现主体必须独立于提出者，PoC 必须**被真正执行**，纸面推理不算。
+- **★只有 confirmed 才进结果集**：未确认的单列在"未验证"里，界面另有 `Validated` 过滤，避免把候选当结论。
+- **判据**：任何"确认"标签都要能回答三问——谁提出的、谁**独立**复现的、跑了哪条命令/请求得到同样结果。与 r1483C-4 交接事故分工：那条管"收到后理解错"，本条管"结论要第二人独立跑出来"。
+- **提升层**：工作流（验证闭环）／可复用 Skill（确认三问）。触发词：challenge、reproduced by separate agent、PoC、confirmed。

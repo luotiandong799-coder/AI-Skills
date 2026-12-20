@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.85.3
+version: 2.85.4
 agent_created: true
 module: OI
 modules: OI
@@ -475,10 +475,7 @@ modules: OI
 - **判重**：`2606.14790` 0 · `XFlow` 0 · `prompt-harness` 0；与 `wb-subagent-delegation` 既有"任务包要自包含、回传要结构化"重叠约 35%，独有增量是**边界决策法 + 状态单元提交态 + 输出中介三层**。**提升层**：工作流（边界划分）／工具（状态单元校验）／可复用 Skill（中介三查）。**触发词**：prompt-harness 边界、状态单元、commit 状态、输出中介、承诺外化。
 
 ## r1483C-3 · 委派接口差异不稳健：可见性/摘要vs结构化/合并重读跨任务集没有一致效应（8,000+ 工作流、9 模型、7 层预注册）（来源：arXiv 2612.04274《What Survives Preregistered Testing in Multi-Agent Handoffs?》；2026-12-20 r1483C 实拉 abs；双键判重 `preregistered` 0 · `interface effect` 0）
-- **★结论**：**没有任何接口效应跨任务集成立**；可见性与交接形式的异质性 I²=86%/87%；合并处重读只对 Qwen3-8B 在原任务 +5.6pp（p=0.028），换新任务 +2.4pp（p=0.44）。
-- **★新模型复现（含两档 GPT-6.1）**：所有接口对比都落在 ±10 点内（等价检验）；只有 GLM-4.7-Flash 例外，且仅出现在输出触长度上限处。
-- **★两个早期"效应"来自实验工具**：空摘要、编排者自己回答而不委派。
-- **判据**：委派设计不照抄"给全文/给摘要"的教条，按自己的任务集实测；单 agent 读全文常常不差。**提升层**：工作流。
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1483C-4 · 交接事故多发生在"收到之后怎么理解"：同名 agent 会自问自答，投递成功也算不出对错（来源：arXiv 2612.13980《Who Said That? Identity and Intent in Coding-Agent Handoffs》，12 个 Claude Code 案例；2026-12-20 r1483C 实拉 abs；双键判重 `self-message` 0 · `identity and intent` 0）
 - **★实测事故**：两个后台 agent 同名 Alice，第二个给第一个发消息→收到自己的消息→报告"对方已回复"；投递成功，但它描述的往来从未发生。
@@ -491,3 +488,11 @@ modules: OI
 - **★依赖只认"真完成"**：`Cancelled or deleted prerequisites do not satisfy the dependency`；`after` 必须非空、唯一、存在，且只能指向更早阶段的任务。
 - **★重名直接报错不猜**：`Ambiguous names in legacy saved lists are rejected rather than selecting an arbitrary task`——同名任务禁止"随便挑一个"，更新一律按 name 定位。
 - **判据**：编排并行时先问"这条依赖是阶段级的懒省事，还是任务级的真需求"；能用 `after` 就别用屏障，被取消的前置必须重定向或显式清除后才能真正放行。**提升层**：工作流（并行编排粒度）。
+
+## r1491B-3 · "已确认"要三段：候选 → 独立挑战 → 第二个 agent 真跑 PoC（来源：openhackai/OpenHack README（SHA 2f2f0a70，v2.1.1，2026-12-21 r1491B 经 GitHub MCP 实拉）；逐串命中 `challenge each candidate finding` / `reproduced by a separate agent` / `write and run a proof of concept`）
+
+- **★源扫描是两段，不是一段**：先 `challenge each candidate finding`（挑战每条候选），再 `judge the evidence`（判证据）——不挑战就判，等于自证。
+- **★动态验证要求"另一个 agent 复现 + 真跑"**：官方逐字 `have each finding reproduced by a separate agent, and write and run a proof of concept`；复现主体必须独立于提出者，PoC 必须**被真正执行**，纸面推理不算。
+- **★只有 confirmed 才进结果集**：未确认的单列在"未验证"里，界面另有 `Validated` 过滤，避免把候选当结论。
+- **判据**：任何"确认"标签都要能回答三问——谁提出的、谁**独立**复现的、跑了哪条命令/请求得到同样结果。与 r1483C-4 交接事故分工：那条管"收到后理解错"，本条管"结论要第二人独立跑出来"。
+- **提升层**：工作流（验证闭环）／可复用 Skill（确认三问）。触发词：challenge、reproduced by separate agent、PoC、confirmed。

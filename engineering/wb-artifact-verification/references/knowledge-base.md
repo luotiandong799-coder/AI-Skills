@@ -7573,3 +7573,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★cursor 与产生它的筛选绑定**：换 filters 或 sort 后旧 cursor 失效，必须从头翻——不能拿旧游标接着下一页。
 - **判据**：任何"只给前 N 条"的输出必须显式带**未穷尽**标记，否则下游会当成完整集合用；list 结果要带"是否穷尽"字段。
 - **提升层**：工具（分页契约）／可复用 Skill（遍历三收尾）。触发词：nextCursor、partial list、invalid_cursor、filters 绑定。
+
+## r1491B-1 · 部分完成的扫描必须打 `Partial`，而且不能被读成"干净"（来源：openhackai/OpenHack README（SHA 2f2f0a70，v2.1.1，2026-12-21 r1491B 经 GitHub MCP 实拉）；逐串命中 `A partial scan does not mean the codebase is clean` / `Partial` / `--fail-on`）
+
+- **★输出三态，不是一个布尔**：`complete` / `partial` / `failed`；退出码也分开：`0` 完整、`1` 失败或部分、`2` 有通过的发现命中 `--fail-on` 阈值。
+- **★官方对 Partial 的定义就是防误读**：有结果但还有未完成任务 → 标 `Partial`，已出发现继续有效、resume 只重试未完成项；逐字 `A partial scan does not mean the codebase is clean`。
+- **★判据**：任何"没找到问题"的结论必须同时报**覆盖是否穷尽**；没穷尽只能写"本范围内未见"，不能写"没有"。与 r1491A-2 分工：那条管列表是否遍历完，本条管"否定结论有没有资格下"。
+- **提升层**：工作流（结论措辞）／可复用 Skill（三态输出模板）。触发词：partial、干净、未穷尽、--fail-on、退出码。

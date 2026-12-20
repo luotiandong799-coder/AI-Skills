@@ -2628,3 +2628,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★缓存计价要按 TTL 拆**：`cache_write_ttls` 把 `cache_creation_input` 拆成 `five_minutes` / `one_hour`，拆出来的分项**不能再加进写总量**；OpenAI 把 cache reads 算在 `input` 里，Anthropic 分开报。
 - **★总量只认完整覆盖**：history 里的 turn total 要求该指标在所有 assistant 轮次上完整且不溢出，否则只能报"未知"。
 - **判据**：做用量/成本看板时先问"这是快照还是累计"，把 unknown / unpriced / partial 显式显示成未知，别在报表里悄悄变成 0。**提升层**：工具（计量口径）/ 工作流（成本核算）。
+
+## r1491B-2 · 预算闸在"价格未知"时必须降级成时间闸并明说，不许假装有预算（来源：openhackai/OpenHack README（SHA 2f2f0a70，v2.1.1，2026-12-21 r1491B 经 GitHub MCP 实拉）；逐串命中 `The spend limit needs the model's price` / `for other models only the time limit applies`）
+
+- **★双闸并列、先到先停**：每次任务同时设**时间上限**与**花费上限**，谁先到就停——只设一个等于没有上限。
+- **★花费闸依赖价目表，缺价就必须降级**：官方逐字 `The spend limit needs the model's price`；未知价的模型**只受时间限制**，而且页面必须**明说**这一点。默认扫描 `$50` 封顶，价格已知时在此停。
+- **★订阅制不是零成本，是未知成本**：走订阅登录的用量显示为 `unknown`，不能按 0 记；按 0 记会让"预算内"变成假结论。
+- **判据**：没有单价就别报"花了多少钱"，只报"用了多少次调用/多长时间"；预算承诺必须绑定价目表版本与更新时间。与 r1276A-3 双层预算闸分工：那条管"闸设几层"，本条管"价格缺失时闸怎么退"。
+- **提升层**：工具（预算闸设计）／工作流（成本口径）。触发词：spend limit、unknown price、时间闸、订阅成本。
