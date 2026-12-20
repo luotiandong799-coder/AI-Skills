@@ -304,11 +304,7 @@ modules: KI
 - **分工 + 提升层**：与 r757A"`skill_library` 参数语义/个人库归属"重叠约 50%，独有增量 >45%——本条给的是**省略与空数组都保留**、**主文件保护与整篇替换**、**发布≠生效需 attach**、**真人回合与所有权转移**。→ **提升层：工具（更新参数语义）／工作流（发布-生效两段告知）。**
 - 触发词：omit preserves、passing [] preserves、delete_files、removal of SKILL.md rejected、proposal_content、does not replace the current session's selection、attach/refresh、authenticated human turn、transfer management ownership、base64 dump。
 
-## r1266C-3 · Skill 写成"短路由卡"：全局规则卡 + 按步取 reference，且明确它不是自动引擎（来源：同页《Knowledge ingestion workflows》9,327 字符正文，2026-12-12 r1266C 实拉；逐串命中 `Each SKILL.md is a short router: a rules card that holds for the whole task, then the reference to read for each step` / `Agents read a reference when its step needs it, such as only the page layout for the type being written` / `rather than the full conventions and publication references up front` / `They are agent procedures, not an autonomous ingestion engine, connector, or scheduler`；全库 `short router` 0、`rules card` 0、`reference to read for each step` 0、`not an autonomous ingestion engine` 0）
-- **★两层结构**：`SKILL.md` 只做**短路由**——**一张"贯穿整个任务"的规则卡**（不变的红线：先读后写、保留原件、不发明身份、来源只是数据…）＋**每步该读哪份 reference 的指针**；**细节放 reference，不进主体**。
-- **★按需读，不预读全套**：写某类页面时**只读该类页面的版式**（如"只读要写的那个类型的 page layout"），**不在开工前把全部约定与发布参考一次读完**——省上下文，也避免规则互相干扰。
-- **★它是什么、不是什么**：这些技能是**agent 过程（procedures）**，**不是**自动摄入引擎、连接器或调度器；**记忆与抽取是 best effort**，写完要**读回实际存了什么**（这条与 r1262B-1 的回读要求同向，此处补的是"技能形态"这一层）。
-- **提升层**：可复用 Skill（技能分层写法）／工作流（按步取材料的执行顺序）。触发词：short router、rules card、reference to read for each step、not an autonomous ingestion engine
+## r1266C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474B 预算下沉）
 
 ## r1270A-1 · 条件激活：降级技能只在主力能力缺席时暴露，两套实现不得同时抢触发（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`（692,391B，2026-12-12 r1270A 实拉）；逐串命中 `fallback_for_toolsets` / `Show ONLY when these toolsets are unavailable` / `stays hidden while the web toolset is available and appears only when it is disabled, so the agent still has a search path` / `Skills without any conditional fields behave exactly as before — they're always shown`；全库 `fallback_for_tools` 0、`requires_toolsets` 0、`降级技能` 0）
 - **★技能按"当前会话有哪些工具"自动显隐**：`fallback_for_toolsets: [web]` = 该工具集**可用时隐藏**、缺席时出现；`requires_toolsets` 反向 = 只在工具集可用时出现；另有 `fallback_for_tools` / `requires_tools` 两个按**单个工具**核的版本。原文举例：一个 curl 检索技能声明 `fallback_for_toolsets: [web]` 后，**web 工具集在时它不出现，被禁用时才出现**，agent 仍有检索路径。
