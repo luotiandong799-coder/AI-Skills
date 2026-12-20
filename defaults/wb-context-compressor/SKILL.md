@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.109.0
+version: 4.110.0
 module: CI
 modules: CI
 ---
@@ -227,14 +227,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 ## r1225C-1 · 数据源目录要按“提供方 / 信源层级 / 许可姿态 / 采集方式”四字段登记，并按新鲜度分组（来源：GitHub `koala73/worldmonitor`·`README.md` 2026-12-10 本轮实拉；逐串命中 `Curated feeds and freshness-tracked source groups are published in the full data sources catalog` / `with provider, feed-tier, license-posture, and collection-method details` / `provider, feed-tier, license-posture, and collection-method` / `Data Sources ... attributed upstream sources` / `3-tier cache`）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470B-2 正文预算下沉）
 ## r1226C-3 · 长周期协调不要按工作流拆成一堆孤立会话：一条连续主会话 + 外置工作状态账本 + 可切换工作线（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` Bunny 小节，2026-12-11 r1226C 本轮实拉；逐串命中 `Rather than scattering context across isolated chat threads` / `one continuous main conversation` / `Persists spaces, active objectives, and task state in a dedicated SQLite store (bunny-store) while compacting older conversation segments in place` / `Organizes parallel workstreams into Spaces` / `verifies deliverables with read-only helper subagents (explore and verifier)` / `/space [query | clear]` / `/library` / `jump to the producing task session` / `/tasks` / `/new-bunny`）
-- **★不要“一个工作流一个聊天窗”**：原文明确 Bunny 不把上下文散落到孤立会话，而是维持**一条连续主会话**。→ 判据：**跨工作线的依赖、优先级、已否决方案只存在于主会话里**；每开一个新窗就丢一次，最后没人能回答“为什么这条线停了”。
-- **★工作状态要外置成账本，不靠对话历史记**：`spaces`、`active objectives`、`task state` 持久化在专用 SQLite（`bunny-store`），旧对话段原地压缩。→ 判据：**状态必须有独立于 transcript 的存放处**；只靠“翻聊天记录”恢复，压缩一次就断。
-- **★并行工作线用 Space 隔离，主会话只留摘要与指针**：`/space [query | clear]` 切换/清空当前工作线；每个 Space 有自己的工作上下文，主会话不塞满各线细节。→ 判据：**隔离的是执行上下文，不是协调视图**；主会话要知道有几条线，但不必读每条线的全文。
-- **★长任务后台派发，验收用只读助手**：`Assignments` 在后台跑实现任务，`explore` 与 `verifier` 作为只读子代理验收交付物——验证者不改被验对象。→ 判据：**派发与验收分角色**；让执行者自证，等于让被告写判决书。
-- **★交付物要能反查“是哪条任务产出的”**：`/library` 浏览已交付文件并跳到 producing task session，`/tasks` 看运行中任务；`/new-bunny` 在原地开新对话段。→ 判据：**交付物必须带来源任务指针**；只给文件路径，过两周就说不清它是哪次跑的。
-- **★连续不等于臃肿：主会话连续、细节外置、段落可换**：主会话保持一条，但旧段可压缩、可新开 segment，工作线可清空；连续的是“协调状态”，不是“全部原文”。→ 判据：**要连续的是决策链，要外置的是素材**；把两者混在一起，最后既记不住也读不完。
-- **与既有上下文条目的分工**：已有条目管压缩保留命令/死路、状态块选择、任务恢复胶囊、工具输出外置、任务切换 clear；本条补**单主会话+外置账本、Space 工作线隔离、后台 Assignment、只读验收、交付物反查、段落原地换新**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（多工作线协调）/ 工具（ledger + Spaces + library）/ 可复用 Skill（工作线契约）。触发词：one continuous main conversation、working-state ledger、bunny-store、Spaces、Assignments、read-only verifier、library、producing task session、new-bunny。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1226C-3`）。
 ## r1228C-3 · 大仓的上下文范围由“从哪启动”决定：启动目录是作用域开关，项目 settings 不像 CLAUDE.md 那样继承父目录，`claudeMdExcludes` 是静态排除不是按任务开关（来源：Claude Code《Set up Claude Code in a monorepo or large codebase》2026-12-11 实拉，https://code.claude.com/docs/en/large-codebases ，正文 187,021 字 / `7b3fcd2d42ef`；逐串命中 `Where you launch claude determines which files Claude can read and edit without an additional permission grant, which CLAUDE.md files load into context at startup, and which project settings apply` / `Project settings in .claude/settings.json aren’t inherited from parent directories the way CLAUDE.md files are` / `Claude Code loads the CLAUDE.md files from your working directory and its parent directories at launch, then loads each subdirectory’s file on demand` / `The exclusion list is static, not a per-task switch` / `To focus on one package today and another tomorrow, start Claude from that package’s directory instead of editing exclusions`）
 - **★启动目录同时决定三件事：免授权可读写的文件范围、启动时加载的 CLAUDE.md、生效的项目 settings**：从仓库根启动=全仓可读写但只加载根 CLAUDE.md；从子目录启动=只覆盖该子树，加载该目录与父链的 CLAUDE.md。→ 判据：**“今天只做一个包”就换启动目录，不要靠提示词让模型自觉别看别的包**；作用域是启动参数，不是叮嘱。
 - **★项目 settings 不按 CLAUDE.md 的父链继承**：根 `.claude/settings.json` 不会因为从子目录启动就自动生效；从子目录启动时要确认读的是哪一层 settings。→ 判据：**“规则怎么没生效”先分是 CLAUDE.md（会继承父链）还是 settings（不继承）**；两者作用域模型不同。
@@ -494,3 +487,11 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★过期记忆要显式"改写"，不是靠新摘要覆盖**：`revise` 这一步是独立动作——发现旧状态与当前事实冲突时，改的是那条状态的字段，而不是在末尾追加"更正"。→ 判据：状态桶里字段值唯一，冲突时改写字段并记时间；追加式更正会让模型读到两个版本。
 - **★效果口径**：在长对话基准上，C-DIC 在**数百轮**后仍保持**稳定推理延迟与困惑度**（对比基线随轮数劣化）。→ 判据：衡量压缩方案看"第 200 轮是否还稳"，不看"前 20 轮看着不错"。
 - **判重**：`2606.12411` 0 · `C-DIC` 0；与 `wb-context-compressor` 既有"低损折叠保留结论/来源"重叠约 45%，独有增量是**按线索分桶 + retrieve/revise/write-back 三动作 + 修订而非追加**。**提升层**：工作流（压缩循环）／工具（线程状态桶）。**触发词**：跨轮共享、可修订压缩态、compounding errors、线索分桶、write-back。
+
+## r1471B-2 · 集合级删除风险：按组判安全性，没有安全组就弃权
+
+- **★"删这一条安不安全"问错了，要问"删这一组安不安全"**：现有压缩按**单条**打分，但多条一起删的安全性**不由各自的单条分决定**——冗余证据（删一条还有替代）、累积小效应、以及**删完之后剩下什么信息**，三者共同决定。论文把它形式化为**集合级删除风险（set-level deletion risk）**，在合法删除集合上做风险约束选择。
+- **★监督信号怎么来（可复用做法）**：离线**联合删除**一组协议合法的历史块，测**同一段录制输出**在 teacher-forced 下的似然变化，以此构造精确反事实监督；线上再用轻量打分器，从"候选历史与当前动作前状态的关系""被删/保留结构""两两交互"预测集合级伤害。
+- **★部署动作是"挑一组、删最大可行集，不行就弃权"**：在 recency / 协议 / 预算 / 学习到的风险四类约束下选**最大可行集合**；**没有任何一组足够安全时明确弃权（abstain）**。→ 判据：压缩器必须有"这轮不压"的出口，只会压不会不压的系统迟早删掉关键证据。
+- **★数字**：WorkBuddyBench Full260 上平均 reward **0.699 → 0.802**，同时总 token **−20.82%**；固定 Eval40 对比，**0.794 reward @1.211M token/任务**，比不压缩的 agent 少用 **35.85%** token。消融显示**决策条件关系、保留上下文信息、成对交互、弃权**四项各自都有贡献。
+- **判重**：`2609.27276` 0 · `DRSR` 0 · `集合级删除` 0（库内"集合级"仅指评测集合）。与 B-1 的三杠杆归因不同轴——那条讲**省在哪**，本条讲**删哪一组才算安全**。**提升层**：工作流（集合级删除 + 弃权口）／可复用 Skill（反事实监督构造）。

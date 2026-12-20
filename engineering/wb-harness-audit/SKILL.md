@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.25.0
+version: 1.26.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -453,8 +453,7 @@ modules: VI,KI
 - **判据**：长会话多了以后进程被 OOM/被 systemd 杀 ⇒ 只有条目数与 TTL、没有内存预算阀；驱逐后 RSS 不降 ⇒ 少了归还那一步。**提升层**：工具（运行时资源治理）／工作流（缓存预算三旋钮）。触发词：pins live transcript、entry cap and idle TTL blind、memory.stat anon、memory_high_mb auto、malloc_trim、protect_recent、transcript not finished reaching disk。
 
 ## r1358A-2 · 元数据审计账本的六条边界：默认开、不回补、不覆盖插件直发（来源：docs.openclaw.ai/gateway/config-observability，2026-12-15 r1358A 实拉；全文见 references/knowledge-base.md 同编号节）
-- **★账本只存元数据**：身份/时间/工具名/归一化结果，绝不存 prompt、消息体、工具参数、结果、原始错误文本；30 天过期、10 万行封顶，是 best-effort 账本不是无损合规归档。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1358A-2`）。
 ## r1447B-3 · 排名能迁移、预算不能：方法排序可跨案例用，"这点样本够不够"必须逐案例量（来源：arXiv 2612.28262《Benchmarking design-of-experiments guidance in physics-grounded engineering simulations》，2026-12-17 提交，20 组采样-代理组合 × 34 个确定性低阶仿真器 × 6 个工程域，2026-12-19 r1447B 实拉；逐串判重 `2612.28262` 0 · `预算充分性` 0）
 - **★排序稳、绝对量不稳**：每维 10 个样本时，方法排序与分析-物理对照面板一致（Spearman **0.914**）；但只有 7 个响应特征组里的 3 组有"至少一半方法达到预设精度"。排名可外推，充分性不可外推。
 - **★10d 只是起点不是结论**：预算评估应从 10d 起，再按各案例实测精度加样本，而不是拿"排名对得上"证明"样本够了"。
@@ -490,3 +489,11 @@ modules: VI,KI
 - **三个条件同时成立才发作**：规则形状的模式 + 开放式规则集 + 带"预设存在失败"的指令；去掉任一条件即消失。**只增不减的接受循环**更糟——即使去掉预设指令，它也会自己回到加护栏的动作。
 - **判据**：① 任何"自动加固/自动补规则"前，先用一个**已知正确动作是"不动"**的对照输入跑一遍；② 每条新护栏必须能指向**具体真实样本**，指不出就不许加；③ 验收口径不能只看"抑制率"，只增循环里抑制率不会变差，造出来的假护栏天然不可见。
 - **提升层**：工作流（加固前证伪）/ 可复用 Skill（空对照检查）。触发词：幽灵护栏、凭空造故障、空对照、只增循环、预设失败指令、oracle 驳回。
+
+## r1471B-3 · harness 七子系统审计与两个业界缺席
+
+- **★把"harness"当审计对象：7 个规范子系统，逐个子系统给最小/最大实现**。论文对 11 个生产级编程 harness（Claude Code、Codex CLI、Gemini CLI、Mistral Vibe、OpenHands、Aider、Mini-SWE-Agent、Hermes、Pi、OpenCode、OpenClaw）+ 首个 **meta-harness（Omnigent）** 做源码解剖，得到 **13 条横切观察、29 个复用设计模式、18 条设计建议**，并给出 **90 行最小可行 harness**。→ 判据：审计先按子系统列"我有没有、最小实现是什么"，**缺子系统比缺功能严重**。
+- **★两个"三重语料扩张后仍成立"的缺席，可直接当体检项**：在约 **400 万行** Python/TypeScript/Rust 中，**没有任何 agent runtime 引入通用 agent 框架**，**也没有任何系统用向量嵌入检索代码**——业界跑在**手写异步循环 + 确定性检索**上。→ 判据：① "要不要上通用编排框架"的默认答案是不要，除非能说出它替你省掉的具体子系统；② **代码定位别用向量检索**，用确定性检索（符号/grep/AST）。
+- **★行为策略正在从"提示散文"迁移到"配置"**：纵向样本（同一批 harness 跨一个季度做 source diff）显示**收敛变成互相模仿**，且**behavioral policy 从提示文本搬进配置**。→ 判据：同一条行为规则只应存在一处；写在提示里又被配置覆盖的规则，等于没有规则。
+- **★协议层的读数**：skills 在采用面上**领先 MCP（9/11 vs 8/11）**；ACP 已在 **6 个系统**落地，并出现新角色 **harness hosting**（把别人的 harness 托管起来跑）。→ 判据：能力扩展先看"能不能做成一个 skill"，再看要不要接协议服务。
+- **判重**：`behavioral policy` 0 · `七子系统` 0；`2609.00006` 仅在 `wb-execute-discipline` 的 KB 有简版罗列（未含 7 子系统审计法、两个缺席、策略迁移）。来源：arXiv 2609.00006（2026-07-15 提交，2026-12-20 r1471B 实拉摘要）。**提升层**：工具（子系统审计清单）／工作流（最小 harness 基线与"规则唯一处"检查）。
