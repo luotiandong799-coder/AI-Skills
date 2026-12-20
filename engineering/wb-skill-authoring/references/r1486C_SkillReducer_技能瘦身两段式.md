@@ -1,4 +1,4 @@
-# r1485C-1 · SkillReducer：技能库的系统性浪费与两段式瘦身
+# r1486C-1 · SkillReducer：技能库的系统性浪费与两段式瘦身
 
 来源：arXiv 2603.29919《SkillReducer: Optimizing LLM Agent Skills for Token Efficiency》（2026-12-20 摘要实拉）。
 

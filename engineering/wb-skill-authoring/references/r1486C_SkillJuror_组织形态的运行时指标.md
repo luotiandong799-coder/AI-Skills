@@ -1,4 +1,4 @@
-# r1485C-2 · SkillJuror：组织形态先改行为，再改结果
+# r1486C-2 · SkillJuror：组织形态先改行为，再改结果
 
 来源：arXiv 2606.11543《SkillJuror: Measuring How Agent Skill Organization Changes Runtime Behavior》（2026-12-20 摘要实拉）。
 

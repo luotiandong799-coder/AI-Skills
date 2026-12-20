@@ -1,4 +1,4 @@
-# r1485A-2 · 证据约束写入（ADMIT / ECMA）
+# r1486A-2 · 证据约束写入（ADMIT / ECMA）
 
 来源：arXiv 2612.18217《ADMIT: Support-Gated Memory-Write Admission for Document QA Agents》（2026-12-20 摘要实拉）。
 

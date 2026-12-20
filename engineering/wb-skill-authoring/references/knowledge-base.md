@@ -9187,6 +9187,6 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
 
-## r1485C-1 · 见 SKILL.md 同名节（正文另存 references/r1485C_SkillReducer_技能瘦身两段式.md）
+## r1486C-1 · 见 SKILL.md 同名节（正文另存 references/r1486C_SkillReducer_技能瘦身两段式.md）
 
-## r1485C-2 · 见 SKILL.md 同名节（正文另存 references/r1485C_SkillJuror_组织形态的运行时指标.md）
+## r1486C-2 · 见 SKILL.md 同名节（正文另存 references/r1486C_SkillJuror_组织形态的运行时指标.md）
