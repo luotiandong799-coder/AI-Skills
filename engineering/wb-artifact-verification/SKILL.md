@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.1
+version: 2.602.2
 agent_created: true
 module: VI
 modules: VI
@@ -216,13 +216,7 @@ modules: VI
 - 触发词：硬证据压观感、冲突挂起、转码抹证据、分集合报准确率、镜头边界召回、逆向拆解边界。
 
 ## r1263A-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
-## r1263B-3 · 证据胜过日志：签名要落在不可逆动作之前，且由"非行动者的第三方"持钥（来源：Dify Marketplace《From Logs to Evidence: Asqav》`https://dify.ai/blog/asqav-joins-dify-marketplace-to-make-every-agent-action-verifiable`（11,527 字符，2026-12-12 r1263B 实拉；逐串命中 `Place the Sign Action node right after the node that produces the decision and before any irreversible action` / `returns an authorized flag along with a signature_id` / `continues only when Asqav returns authorized with a signature_id` / `confirms the signature with no API key` / `Asqav holds the keys and is not the agent's operator, so the recorded party cannot forge or backdate its own record` / `Each receipt binds intent, the policy decision, execution, the hash chain, and the timestamp`；全库 `tamper-evident` 19、`ML-DSA` 8 已有，但"签名位置在不可逆动作之前"与"持钥方须非行动者"无成条））
-- **★签名位置**：签名节点放在**产出决策之后、任何不可逆动作之前**；返回 `authorized` + `signature_id`，用条件分支只在 authorized 时放行，否则走阻断或人工复核。判据：签完再做等于给既成事实盖章，签前拦才是闸门。
-- **★持钥方必须是第三方**：密钥归证据服务方而不归 agent 运营者，**被记录方无法伪造或回溯补签自己的记录**。判据：自己给自己签发的凭证只证明"我声明过"，不证明"当时是这样"。
-- **★收据绑定五要素**：意图、策略决定、实际执行、哈希链、时间戳五件绑在一起，逐 agent 用 SHA-256 串链并做时间锚定；验证方**不需要 API key** 即可核验。判据：能被任何第三方离线核验才算证据，只有内部日志系统能读的只是自述。
-- **★适用范围**：多签方审批、监管口径（EU AI Act、DORA 等）的审计包属于同一族的强化版，个人使用取其结构即可，不必上链。
-- **★提升层**：工具（动作前签名与验证分离）／工作流（证据链五要素）。触发词：Sign Action、authorized flag、signature_id、before any irreversible action、holds the keys、hash chain、timestamp
-
+## r1263B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1264A-3 · "删除观察"只在完整快照范围内成立：部分快照不能推断删除（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `one canonical page per provider and key, plus bounded snapshots with exact coverage, observation time, manifest hash, item count, completeness, and watermark` / `compares stable item IDs and hashes against the previous manifest` / `Complete snapshots can support deletion observations within their range; partial snapshots cannot`））
 - **★快照六要素**：每个 provider+key 一个**规范页** + 有界快照，快照必须带 **coverage / 观测时间 / manifest hash / item 数 / completeness / watermark**；比对靠**稳定 item ID + hash** 对上一份 manifest。
 - **★删除推断的硬边界**：**只有完整（complete）快照**能支持其覆盖范围内的删除观察；**部分（partial）快照不能**得出"某条被删了"的结论。
@@ -494,3 +488,10 @@ modules: VI
 - **★回执 ≠ 结论**：原文明确 `It is an integrity check. It does not mean a claim is proven.`；`SATISFIED` 只表示**声明的证据要求被满足**，不表示命题为真；`UNSATISFIED_EVIDENCE_REQUIREMENTS` 也不表示命题为假。→ 判据：任何"核验通过"回执都要写两行——证明了什么（完整/未篡改/要求项齐备）、没证明什么（内容为真、结论正确）。
 - **判据（迁移到交付物验收）**：① 完整性六查制度化成脚本，结果按项报；② 双指纹：整包指纹与"可回答范围"指纹分开记；③ 有备用头与当前提交指针，损坏可回退可定位；④ 回执文案固定带"仅完整性"限定语，禁止外推成事实结论。
 - **判重**：与 r1472C-2 OfficeRL（规则化效果验收）不同轴——那条管**改得对不对**，本条管**这份包有没有被完整、未篡改地交付**；与 `digest pin` 在镜像部署里的用法不同轴（那是部署复现，本条是知识包携带）。**提升层**：工具（六查脚本）／工作流（回执口径）。
+
+## r1474B-2 · 让 agent 产物"可读"要靠双标注＋按引用行对齐＋第三模型仲裁，不是让一个模型写总结（来源：arXiv 2612.28639《Agentic Data Integration: Towards Understanding Agent-generated Code》（MaDI-Lens），2026-12-17 提交，42 次 agent 运行 / 30 个抽样单元人工核，2026-12-20 r1474B 实拉；逐串判重 `2612.28639` 0 · `MaDI-Lens` 0 · `third LLM` 0）
+- **问题的真实形态**：agent 生成的管线**效果可能超过人类工程师**，代价是**可解释性**——一个用例产出约 **900 行、跨数十个文件**，全是针对该用例定制的既有技术变体；人类看不出它用了哪些技术、又试过并放弃了哪些。
+- **解法三段**：① 把 agent 代码**分解成功能单元**；② 每个单元按**125 条数据集成技术、6 类任务**（schema matching / value normalization / blocking / entity matching / correspondence clustering / data fusion）的**标注 schema** 打上"它实现的是哪个技术"；③ **两个 LLM 各自独立标注**，按**它们各自引用的代码行**对齐，**切分不一致或技术判断分歧处再请第三个 LLM 仲裁**。
+- **数字**：42 次运行中，两个模型对**双方都识别出的功能单元有 93%** 给出同一技术名；人工抽 **30 个单元**，两位专家各确认 **25 个**、各最多否掉 **2 个**。
+- **判据**：① 让产物可读的正确动作是"**先切单元、再给每个单元贴已知技术名**"，而不是让它写一段自由总结——自由总结不可核对，技术名可核对。② 双模型独立标注 + **按引用锚点对齐** 是廉价的一致性度量：对齐靠"引用了哪几行"这个客观锚，不靠自然语言比对。③ 分歧不是噪声而是信号，交给第三方仲裁，别取平均。④ 自评一致性（93%）**高于**人工认可率（25/30≈83%）——两者要分开报。
+- **提升层**：工具（分解-标注-对齐-仲裁四步）／工作流（审查 agent 产物时的可读化流程）。

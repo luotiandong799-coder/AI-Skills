@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.0
+version: 1.540.1
 module: KI
 modules: KI
 ---
@@ -35,12 +35,7 @@ modules: KI
 ## r1206A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-3 正文预算下沉）
 
 ## r1212A-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-## r1217B-4 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-## 触发词与适用场景（全量）
-Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核、叠加栈、active 不等于 hidden、替换才遮断、合成策略、钩子加法、同优先级顺序、安装 ID、逻辑 ID、双装、lookupId、运行级钉版、publication、草稿区、发布树只读、静默换版。
-
-> 学习轮/来源条目共 414 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
-
+## r1217B-4 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1208B · 技能版本撤销要做“比较并交换”，不能拿旧快照覆盖现在的库（来源：OpenClaw 发布说明 `https://docs.openclaw.ai/releases/2026.12.6`，2026-12-10 r1208B 实拉；逐串命中 `Undo also refuses stale actions and keeps any edits or replacement skill that appeared while it ran` / `Undoing an old Skill Workshop review no longer archives or overwrites a different skill that was later created with the same name` / `automatic cleanup no longer archives a skill you edited recently, even when that change has dropped out of the recent changes feed or an edit lands while cleanup is running`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1208B`）。
 ## r1209B · 合并技能要按“整包”搬：references/templates/scripts/assets 与相对链接要么重挂并改路径，要么整包归档，不能只把 SKILL.md 折进别人的 references（来源：Hermes Agent 官方 Curator 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/curator`，2026-12-10 r1209B 实拉 377,483B；逐串命中 `Consolidation treats a skill as a full package` / `references/` / `templates/` / `scripts/` / `assets/` / `relative links to those paths` / `must either keep it standalone, re-home the needed support files and rewrite paths, or archive the entire package unchanged` / `not flatten only SKILL.md into another skill's references/ file` / `absorbed_into`）
@@ -497,3 +492,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★效果与边界**：跨多模型多基准稳定优于基线，提升 **>2.8%**；分析显示**演进稳定性与泛化能力更好**。注意这是相对同类"纯文档技能自演进"方法的增益，不是绝对能力提升。来源：arXiv 2611.14019（2026-11-11 v2，2026-12-20 r1471C 实拉）。
 - **★与既有"脚本化"论述的区别**：本条给的是**维护面**的理由——不是为了执行效率，而是为了让**修订动作可定位**（改哪一行脚本，而不是重读整篇再改写）。→ 判据：一次修订应当只触碰一到两处可执行片段；若每次修订都要重写全文，说明过程逻辑还没拆出去。
 - **判重**：`PASE` 0 · `2611.14019` 0 · `Program-Aided` 0。**提升层**：可复用 Skill（技能结构分层）／工作流（定点修订）。
+
+## r1474B-1 · 技能条目就三样东西：情境、动作、这个动作有多大用；而且最好从自己的失败轨迹里蒸出来（来源：arXiv 2612.23799《In-Context Skill Libraries (ICSL): A Framework Study for Training-Free Skill Learning from Raw Experiences》，2026-12-16 提交，2026-12-20 r1474B 实拉；逐串判重 `ICSL` 0 · `skill extractor` 0 · `situation` 仅命中情境无关旧文）
+- **技能条目的最小结构**：写死的 agent skill 应当是一条**自足的指令**——给某个环境状态、指出理想动作。ICSL 把它落成三段式：**命名情境 → 给出该情境下的动作 → 附带"这个动作用起来有多管用"的教训（lesson）**。缺第三段，技能就只是操作手册，agent 无法判断该不该信它。
+- **从自己的轨迹里蒸，而不是手写**：技能库由 agent **自己的成功与失败尝试**里抽取，省掉人工撰写与反复修订。两种抽取器——**HT-ICSL**（分层轨迹：标注步骤 → 按 episode 蒸馏 → 聚合成列表）与 **RLM-ICSL**（把原始 rollout 放进 Python REPL，让模型自己决定看什么、怎么管上下文，再产出候选技能）。
+- **有效边界（关键）**：TextCraft **+0.104**、ALFWorld **+0.260** 任务成功率（直接放进 actor prompt 的最好技能）；但 **HotPotQA 只有 0.825 answer F1，无技能是 0.828**——**知识问答类任务上加技能等于不加**。
+- **判据**：① 判断"这事值不值得写成技能"，先看任务是**有状态、多步、可试错的环境**，还是**一次性知识问答**；后者别写技能，写了也不涨。② 每条技能三要素齐了才算条目（情境/动作/动作的可靠度），只写"该怎么做"的是手册不是技能。③ 技能来源优先"自己跑过的轨迹"——成功与失败都要，失败样本贡献的是"这个动作在什么情况下不管用"。④ 与 r1236A 的"只写 agent 不知道的"配合：结构管完整性，取舍管收录。
+- **提升层**：模型（技能的知识表示：情境-动作-效用三元）／可复用 Skill（技能条目模板与来源纪律）。
