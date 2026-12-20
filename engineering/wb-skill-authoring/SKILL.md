@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.12
+version: 1.540.13
 module: KI
 modules: KI
 ---
@@ -412,13 +412,7 @@ modules: KI
 - **★只需部署可观测特征**：整套排序与打包只用运行时可观测的特征，不依赖训练标签。→ 判据：个人使用可以直接用"技能体积 + 声明工具 + 风险等级"三列手算预算，不必建模。
 - **判重**：`2607.00011` 0 · `SkillSelect` 仅 1 处（Strands 的选择准确性评测，讲"判选得对不对"，本条讲**元数据字段与预算打包算法**，增量 >60%）；`risk metadata` 0。**提升层**：工具（技能元数据 schema）／可复用 Skill（预算打包清单）。**触发词**：技能服务单元、上下文成本、风险元数据、预算投影、9.1%、44–81% 工具违规。
 
-## r1471C-3 · 过程逻辑出文档：技能拆成可编辑程序+描述性知识
-
-- **★技能维护难的根因是"两种知识揉在一个文档里"**：现有技能以**自然语言文档**承载，把**过程逻辑（procedural logic）**和**描述性知识（descriptive knowledge）**混在一起，结果是难维护、难演进——每次微调都要重写整篇自然语言。
-- **★做法：把可复用的过程逻辑拆成可编辑程序，文档只留描述性知识**。演进时**改程序里的可执行组件**，避免反复改写自然语言（PASE）。→ 判据：技能里凡是"步骤固定、能跑"的部分，落成脚本/命令；散文只写**判断规则、边界条件、为什么这么做**。
-- **★效果与边界**：跨多模型多基准稳定优于基线，提升 **>2.8%**；分析显示**演进稳定性与泛化能力更好**。注意这是相对同类"纯文档技能自演进"方法的增益，不是绝对能力提升。来源：arXiv 2611.14019（2026-11-11 v2，2026-12-20 r1471C 实拉）。
-- **★与既有"脚本化"论述的区别**：本条给的是**维护面**的理由——不是为了执行效率，而是为了让**修订动作可定位**（改哪一行脚本，而不是重读整篇再改写）。→ 判据：一次修订应当只触碰一到两处可执行片段；若每次修订都要重写全文，说明过程逻辑还没拆出去。
-- **判重**：`PASE` 0 · `2611.14019` 0 · `Program-Aided` 0。**提升层**：可复用 Skill（技能结构分层）／工作流（定点修订）。
+## r1471C-3 · 过程逻辑出文档：技能拆成可编辑程序+描述性知识（全文已下沉至 references/knowledge-base.md 同名小节，r1488D 正文预算下沉）
 
 ## r1474B-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1475A）
 
@@ -493,3 +487,11 @@ modules: KI
 - **★迭代闭环**：每被纠正一次，就把纠正写进 gotchas——官方称这是"最直接的迭代改进方式"（"one of the most direct ways to improve a skill iteratively"）。
 - **★配套：从真实任务提炼而不是让模型凭空写**——记录四样：走通的步骤 / 你做过的纠正（"用 X 不用 Y"）/ 输入输出格式 / 你补的项目背景；纯模型生成的技能只会产出"妥善处理错误"这种空话。首稿必须真跑一遍，**把成功和失败结果一起**回灌再改。
 - **判重**：`Gotchas` 5 处均为泛提，无"留在正文因其触发不可预判"这条理由；`steps that worked` 1 处。**提升层**：可复用 Skill（gotcha 段维护规则）。
+
+## r1488D-1 · 验证出口要独立成文件：每条检查＝命令＋「什么算通过」＋严重度＋何时跑，且禁止 LLM 当判官（来源：GitHub `muratcankoylan/BACKPRESSURE` SHA `eb84a13`，README 9,246B / SKILL.md 4,187B / BACKPRESSURE.md 2,111B，2026-12-23 经 GitHub MCP 实拉；逐串命中 `how to know they are wrong` / `Mixing verification checks into agent instructions buries them` / `Deterministic over probabilistic` / `Soft enforcement is not enforcement` / `No LLM-as-judge checks` / `Max 15-20 checks total`；全文 `references/r1488D_验证出口BACKPRESSURE.md`）
+
+- **★三类关注点分文件**：`AGENTS.md`/`CLAUDE.md` 管"该怎么干"、`SKILL.md` 管"某能力怎么用"、验证文件管"怎么知道自己错了"——混进指令里会被埋掉（逐字 `buries them`），单列才把"我们凭什么判定它对了"写成显式合同。
+- **每条检查五字段**：`<命令> — <什么算通过>` + `severity: blocking|warning` + `when: after-every-change|before-commit|on-demand` + `notes: 为什么存在`；命令必须能从项目根复制执行、不得虚构，单文件 15–20 条封顶；节序 Build→Types→Tests→Lint→Architecture→Contracts→Performance→Custom（原文 SKILL.md 把 Lint 写在 Tests 前，两处不一致，以 README 表格为准）。
+- **★三条铁律**：确定性优先（同一输入同一结果，"检查要有观点就不是检查"）；blocking 必须真拦（`Soft enforcement is not enforcement`）；起步只用现成的——已有 test/lint/typecheck 就是检查，不新建基建。
+- **★按事故长大**：只在"发生了没被抓住的错误"时加一条，文件靠事故生长不靠事前设计；`Contracts` 节放 learning tests（对读不到源码的外部 API/SDK/CLI 写断言，升依赖重跑）。人审设计、机器审正确性。
+- **与反合理化表成对**：反合理化表（r698A）管"别找借口"，验证出口管"做完的证据是什么"——只前者把纪律写成口号，只后者漏掉绕过路径。**落地判据**：本库技能若产出可机械判定物，正文加 `## 验证出口`，列 3–6 条真能跑的命令（如 `python3 _tools/audit_skill_budget.py`、`python3 _tools/skill_gap_audit.py --full`），不写"确认无误"。**提升层**：可复用 Skill（自检契约）/ 工作流（改完即跑 blocking）。
