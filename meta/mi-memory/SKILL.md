@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.8
+version: 2.109.9
 module: MI
 modules: MI,AI
 ---
@@ -261,16 +261,9 @@ modules: MI,AI
 - **★同名即同一件**：PDF 与 TXT 同名算一个名字，批量上传时同名件被跳过；替换必须**单独上传新件再 Replace file**。
 - **★分工+提升层**：与 r1283B-1（recall-eval"字面匹配测不出语义"）方向相反——那条讲评测别被字面匹配骗，本条讲**检索本来就按字面**、所以要反向把用户词写进文件，重叠 <25%。**提升层：工作流（入库命名与描述规范）／可复用 Skill（入库前文本层与同名校验）**。触发词：name and description route、matching text not by meaning、PDF text layer only、扫描件拒收、Replace file。
 
-## r1395C-3 · 记忆巩固的落盘面：报告不建索引、符号链接阻止晋升、晋升条目自带元数据
+## r1395C-3 · 已下沉 references/knowledge-base.md
 
-- **来源**：docs.openclaw.ai/concepts/dreaming（20,973 B，同轮实拉；逐串命中 `Memory search does not index anything under memory/dreaming/ : the reports are generated from indexed memory and would otherwise outrank their sources` / `MEMORY.md must be a regular file. If it is a symbolic link, promotion stops and leaves the link and its target unchanged` / `Each newly promoted entry carries trailing recall metadata derived from the candidate: up to three concept tags in <!-- trigger: phrase one, phrase two --> and a bounded <!-- importance: N --> value from 1 to 10` / `Consolidation keeps existing annotated entries byte-for-byte unless it explicitly merges or supersedes them` / `An empty sweep records completion in plugin state without creating memory or dreaming files, so it does not complete a new workspace's first-run setup` / `Missing output directories are created with mode 0700`）
-- **★自产的报告不能进检索索引**：`memory/dreaming/` 下的阶段报告**一律不被 memory search 索引**——它们是从已索引记忆生成的摘要，进索引就会**排在自己的来源之上**，把一手证据挤下去。→ 判据：**派生物不进检索池**，检索只收一手来源；派生报告只在人工阅读面提供。
-- **★长期晋升只认常规文件**：`MEMORY.md` 必须是常规文件；若被换成符号链接，**晋升立即停止并原样保留链接与目标**（不跟随写）。→ 判据：想用软链把 `MEMORY.md` 指到别处（如 D 盘实体）时，写路径会静默失效；正确做法是保留目标内容后换回常规文件。
-- **★晋升条目自带可检索元数据**：每条新晋升条目末尾带派生自候选的 note——**最多 3 个概念标签**（`<!-- trigger: 短语1, 短语2 -->`）与 **1–10 的 importance 有界值**。→ 判据：**元数据决定日后能不能被想起来**，等于给记忆写"检索把手"；没有 trigger 短语的条目只能靠全文匹配捞。
-- **★合并是逐字节保留，不是重写**：巩固只对**显式声明 merge/supersede** 的条目生效，其余已标注条目逐字节不动。→ 判据：自动整理要"只在点名的条目上动刀"，否则每轮巩固都会静默改写旧结论。
-- **★空扫描不算初始化完成**：本轮没有任何候选时只记一个完成状态、**不创建 memory/dreaming 文件**，所以新工作区的"首跑设置"并没有因此完成。→ 判据：**"跑了但没产出"不等于"跑通了"**，初始化判定要看有没有真的落盘。
-- **提升层**：工作流（记忆巩固的写入与检索分离）＋可复用 Skill（派生层不进检索池的检查）。
-- 判重：`meta/agent-evolution` r945B 讲 dreaming 的**三段职责**（light/REM/deep 唯一写出口）、前置像回滚与拒绝计数；本条讲**落盘位置与可检索性**（报告不索引、软链停晋升、元数据、逐字节合并、空扫描不算初始化），轴在落盘面不重叠。
+- 正文迁至 KB 同名节，SKILL.md 只留指针。
 
 ## r1398B-3 · 会话变量是"跨轮持久层"，但只给追加不给去重（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
@@ -496,3 +489,11 @@ modules: MI,AI
 - **修法（最省事的一条）**：保留用户原话或自由文本笔记即可消除差异——"保留原话"本身就是证据；结构化改写才会压平。要在笔记里显式带时间范围与"截至某时"。
 - **提升层**：可复用 Skill（记忆写入格式）；与 r1486A-2 证据约束写入互补：那条管"值在不在原文"，本条管"原话的时态/范围别被规整掉"。
 - 来源：arXiv 2609.36457《Memory Consolidation Flattens the Temporal Shape of User Facts》摘要实拉（2026-12-20）。判重：`aspectual` 0 · `时态` 0，四态=增。
+
+## r1487A-1 · "别记这个"其实是三种指令：别存 / 删掉 / 暂时别用——要分开执行，并验"受限信息还会不会被说出"（MI · 2026-12-20 实拉；全文 `references/r1487A_记忆控制三态.md`）
+
+- **★用户的一句"不要提这个"含三种不同动作**：隐身（新信息不写入）、遗忘（已存信息删掉）、暂扣（存着但当前不用）。三者失败方式不同，混着做必漏。
+- **实测**：6 个主流记忆系统 + ChatGPT/Claude 两个生产产品，没有任何一个能稳定执行三类指令；高实用性总以低控制度为代价，两个生产 chatbot 在受控用例里平均 **39.4%–64.7%** 仍说出受限信息。
+- **自用判据**：听到"这个别记/忘掉/先别提"，先归到三态之一并回执确认；做完要测一次"追问试探"——用间接提问看受限信息会不会从别的路径漏出来（与 r1486A-1 删除验收配合）。
+- **提升层**：可复用 Skill（记忆控制的意图分类与验收）；与 r1486A-1 分工：那条管"删得干不干净"，本条管"用户要的到底是哪一种不记"。
+- 来源：arXiv 2612.16892《MemCtrl: Do users have control over their agent's memory?》摘要实拉（2026-12-20）。判重：`MemCtrl` 0 · `记忆控制` 0，四态=增。

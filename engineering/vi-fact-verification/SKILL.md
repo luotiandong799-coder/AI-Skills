@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.74.7
+version: 1.74.8
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -151,17 +151,8 @@ version: 1.74.7
 > 本节三独点（LR 定义与 portable 性 / 验前 odds×LR=验后 odds 与 Fagan / LR+≥3 与 DOR 与自然频率沟通）与四域一手来源逐字全文已下沉 `references/r768B_似然比.md`，结论仍有效：验前概率不同时预测值不能照搬，用 LR 迁移；与 §13 谱偏倚、§26 生存分析分工不复用。
 
 ## 十五、Conformal prediction：不信模型概率、只信校准集，给预测集合一个有限样本覆盖保证（r772B 独立实拉 2026-11-19，≥2 独立域一手交叉，3 独点）
-> §13 管「换个评测人群准确率就变」、§14 管「验前不同怎么迁移结论」，本章管一件更基础的事：**当模型的概率输出根本不可信时，还能不能给出一个"错率有证明"的验证结论**。Conformal prediction 的答案是——把点预测换成集合预测，用一块模型没见过的校准集，换一个可写进 SLA 的硬承诺 `P(Y∈C(x))≥1−α`。它验的不是"模型准不准"，而是"这个集合的覆盖是不是真的达到了你说的比例"。
-- **r772B-1 ★覆盖保证是 marginal、finite-sample、distribution-free，唯一前提是 exchangeability，不要求模型概率正确**：一手逐字（Cognis Digital）「a finite-sample, distribution-free guarantee that holds no matter how badly the underlying model is specified… P(Y∈C(x))≥1−α」，且「It does not ask you to believe the model's internal probabilities. It only asks that your future data look, statistically, like your calibration data — the assumption of exchangeability」。这和 calibrated softmax 是**两类契约**：后者把含义押在"模型是个好的概率拟合"上，前者只要求校准集与测试集可交换（比 IID 弱）。保证是 marginal（对所有测试点的随机性平均成立），不保证每个子群、每个个体都达到 1−α——「a method can hit ninety percent overall while under-covering a minority segment and over-covering the majority」。⇒ 验证报告引用 conformal 覆盖数时必须连三件事一起报：α、是否 marginal、exchangeability 假设是否成立；把 marginal 覆盖当成"每个子群都达标"是误用。
-- **r772B-2 ★split conformal 四步只加一次分位数计算，覆盖对分数选择不敏感但"集合有没有用"完全取决于分数**：四步逐字（Cognis/Inferensys 一致）：①留出模型从未训练的干净校准集；②定义 nonconformity score `s(x,y)`（分类常用 `1−softmax(真类概率)`，回归常用绝对残差 `|y−ŷ|`），分数越大表示输入与标签越不一致；③在校准分数上取 adjusted 经验分位数 `q̂ = Quantile(s₁..sₙ; ⌈(n+1)(1−α)⌉/n)`（n+1 与向上取整是有限样本有效性的关键修正）；④对新输入输出 `C(x)={y:s(x,y)≤q̂}`。关键分野：「The coverage guarantee is indifferent to the choice of nonconformity score, but the usefulness of the sets is not」——naive 分数能平均正确却在难例上给出无用集合；分类用 APS（按 softmax 降序累积直到真类入集）在模型真不确定处放大集合、RAPS 加正则抑制长尾标签空间集合爆炸；回归用 CQR（conformalized quantile regression，先训上下条件分位再对残差做 conformal 校准）得"可预测处窄、噪声大处宽"的自适应区间。⇒ 验收把两件事分开：**有效性**（覆盖）由 exchangeability + 分位数公式保证，换分数不动它；**效率**（平均集合大小）靠分数设计，这才是工程优化对象。
-- **r772B-3 ★这是一个可版本化、可审计的"操作契约"，但条款要读：子群欠覆盖、漂移失效、校准集必须自己持有**：Cognis 把 conformal 的本质定义为组织层面的收益——「converts uncertainty from a soft signal into a term you can put in writing… set α to your risk budget and the machinery honors it」，下游可据集合形态自动行动（单点→自动执行、集合大→升级人工、空集→拒绝），且集合大小可作 drift 监控信号。但同一篇明确列出条款：① marginal 覆盖在子群风险不等时是 liability，缓解要 group-balanced / class-conditional 分段算分位（代价是每段要有足够校准数据）；② distribution shift / temporal drift 下保证弱化，另有 weighted conformal / adaptive conformal inference / time-series 变体；③「you cannot conformalize what you cannot hold out, you cannot recalibrate on your distribution, and you cannot audit the quantile」——校准集必须留在自己的治理流水线内。⇒ VI 落地判据：优先本地校准而非消费远端不确定性服务；把"覆盖达标"写成带 α、带分段检查、带 drift 监控的可复算契约，而不是一个一次性的验证分数；子群有不同代价时主动分段报覆盖，不让 marginal 数字掩盖欠覆盖群。
 
-**来源（r772B 独立实拉 2026-11-19，≥2 独立域一手交叉）**：
-- `https://cognis.digital/research/library/distribution-free-coverage-with-conformal-prediction`（Cognis Research《Coverage You Can Prove》WebFetch 200 全文逐字）— finite-sample distribution-free guarantee 公式、exchangeability 契约、split conformal 四步与 ⌈(n+1)(1−α)⌉/n 分位、coverage indifferent to score but usefulness is not、APS/RAPS/CQR、marginal vs conditional 与 group-balanced 缓解、本地校准可审计论证。**第一独立域·一手工程文章**。
-- `https://inferensys.com/glossary/algorithmic-explainability-and-interpretability/conformal-prediction/split-conformal-prediction`（Inferensys split conformal 术语页 WebSearch 一手逐字）— nonconformity measure / calibration set / marginal coverage guarantee / inductive vs transductive 成本 / exchangeability 失效场景 / Mondrian / CQR / weighted conformal 分类体系。**第二独立域·一手术语库**。
-- 交叉快照（不冒充一手全文）：`https://inferensys.com/glossary/generative-engine-optimization/factual-grounding-techniques/conformal-prediction`（Conformal vs Bayesian/MC-Dropout/Ensemble 对比表、Conditional Coverage Extensions）· `https://www.sciencedirect.com/science/article/pii/S2590037425000536`（多尺度 conformal：按尺度分 α 仍保 marginal coverage、尺度依赖可致保守覆盖，ScienceDirect 摘要）· `https://vispikarkaria.github.io/Deep-UQ/methods/conformal`（Deep-UQ 文档：split/CQR/APS/RAPS 实现与公式）。
-- **判非 / 去重**：`conformal` / `保序预测` / `覆盖保证` / `nonconformity` / `CQR` 全库 SKILL.md **本体 0 命中**（唯一命中是本技能 §14 r768B 判非句里「与 PDI conformal 覆盖率…异命题」的一次"别处概念"提及，PDI 技能本体并未落地 conformal，本次为首次本体落地）。与 §13 spectrum bias（人群改变使准确率变）、§14 似然比（验前迁移）逐条分工——§13 管"分数依赖什么人群"、§14 管"验前不同怎么迁"，本章管"模型概率不可信时如何仍给出错率有证明的集合"；与 PDI 分位数预测是"给区间"vs"给有覆盖证明的区间"两件事，不并存。与 r771/r770/r769 九模块结论不复用。**豆包自留地 WB 0 落地**。
-- **未采纳**：full conformal（对每个测试点重训）的实现与计算成本、Mondrian conformal 的分组细节、weighted/adaptive conformal 的数学、多尺度 conformal 的 α 分配优化（多为异命题与建模细节，留给后续）。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## 十六、覆盖率引导模糊测试：验证「没想到的输入」时，把覆盖率当反馈而不是当结论（r776B 独立实拉 2026-11-19，≥2 独立域一手交叉，3 独点）
 > §8 蜕变/属性测试管「无 oracle 时怎么把关系写成断言」、§9 变异测试管「测试套件能不能抓错」，本章管一件更靠前的事：**当输入空间大到枚举不完、你根本不知道该测哪些输入时，怎么系统性地找到那些让系统出错的输入**。答案是让覆盖反馈驱动输入变异，而不是把覆盖率数字当验证通过的证据。
@@ -495,3 +486,11 @@ version: 1.74.7
 - **效果与边界**：三种 agent 设计下词面污染从 13.67% 降到 0，且比"同为零污染的拒答策略"高 5.56 pp；下游问答比继续存储高 3.50 pp。边界：只解决"值是否存在"，不解决"值是否被正确推断"——推断型结论仍需另做核验（见 r1477A-3 干预法）。
 - **提升层**：工作流（检索增强问答的写入闸）；与 r1472B-1 逐字段核验、r1474A-1 双向蕴含判定分工：本条管"进记忆前的准入"。
 - 来源：arXiv 2612.18217《ADMIT: Support-Gated Memory-Write Admission for Document QA Agents》摘要实拉（2026-12-20）。判重：`ADMIT` 0 · `可读原文` 0，四态=增。
+
+## r1487A-2 · 更正之后只说"改了什么"还不够：必须同时交代"仍然成立的相关事实"，否则是更正型遗漏（VI · 2026-12-20 实拉；全文 `references/r1487A_更正后遗漏.md`）
+
+- **★两种更正失败**：①报了更正后的事实，却漏掉另一条仍然有效的事实；②答案对但改动生效过早（在更正时点之前就用新值）。
+- **实测**：48 组英/印地/西语案例中，自动判分给 A-MEM 与 Mem0 1.0.11 的"更新事实"全对；但 A-MEM 48/48、Mem0 37/48 把仍然有效的那条漏掉了。查记忆记录发现：**10 条相关事实从未被写入，1 条在检索前被覆盖**——根因多在写入侧，不在检索。
+- **自用判据**：改一条设定后，回答里要显式列出"变了什么 + 没变但仍相关的是什么"；排查遗漏先查写入（有没有存过），再查检索（有没有召回），最后才怪模型。
+- **提升层**：工作流（更正应答模板＋写入侧自查）；与 r1486B-2 时态压平互补：那条防"暂态被写成常态"，本条防"更正把旁证一起吞掉"。
+- 来源：arXiv 2612.21429《LangState: Evaluating What Multilingual Agent Memory Keeps After a Correction》摘要实拉（2026-12-20）。判重：`LangState` 0 · `更正` 记忆域 0，四态=增。

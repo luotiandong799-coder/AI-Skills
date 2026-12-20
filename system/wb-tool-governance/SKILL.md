@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.7
+version: 1.23.8
 agent_created: true
 module: EI
 modules: EI,TI
@@ -126,14 +126,8 @@ modules: EI,TI
 ## r1315A-2 · 门禁红了只许改被指名的对象：放宽扫描、删掉失败段都是拆门禁（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `Editing the scan or relaxing its policy so that a change can land is not a normal edit` / `The fix goes into the manifest, never into the policy file or the scan` / `Relaxing PACKAGE_DEPENDENCY_POLICY, or dropping the scanned section that fails, to go green` / `Restating a required-devDependency package list or the field rules on this page instead of linking the policy file` / `a mismatch is a hard scan failure rather than a warning a reviewer can waive`；全库 `放宽门禁` 0 · `改策略` 0）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1315A-2`）。
 ## r1316A-1 · 调用者只从调用上下文读、资源要逐个点名：`@Remote` 的授权面与契约面（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/remote-and-api.md`，SHA `d79fa0309d20bb02488e197e028b7a39b7fdedef`，2026-12-14 r1316A 经 GitHub 工具实拉全文；逐串命中 `The caller is read only from this.ctx.invocation.peer.principal, never from arguments` / `a method returning several resources filters each item through this.ctx.remoteAccess.allows(resource)` / `access control never checks a resource they omit` / `never on a wrapper that forwards to the real implementation` / `A migration does not rename a remote method or field that a Client already calls` / `A rename or a new decode path states its benefit and the impact on existing callers first`；全库 `invocation.peer` 0 · `从参数读` 0 · `自批` 0）
-- **★身份只有一个来源**：调用者只从 `this.ctx.invocation.peer.principal` 读；**绝不由参数传入、绝不从线数据读、绝不沿 helper 参数下传**；需要"用户消息来源"就在方法内用 `principalOf(this.ctx.invocation)` 造好再往下传。→ 判据：**参数里的"我是谁"= 调用方可任意伪造**；每个调用路径都要显式命名 Peer。
-- **★资源要逐个点名**：`resources` 必须列出方法实际触碰的每一个资源——**权限检查永远不检查它没列出的资源**；返回多个资源的聚合必须对每一项过 `this.ctx.remoteAccess.allows(resource)`。→ 判据：**未过滤的聚合 = 拿调用者权限读全表再靠前端隐藏**。
-- **★注解打在"做事"的方法上**：`@Remote` 只标真正执行能力的具体方法（`list` / `prompt` / `interruptByParent`），不标转发 wrapper；wrapper 一包，暴露面就被藏起来了。
-- **★类型从生成器推，不手写第二份**：客户端类型用 `type SessionRemote = TypertClientRemote['session']` 从生成的映射取；手写副本不与生成物一起编译，漂了构建也不红。
-- **★线上走 JSON，方法不做输出侧解码**：解码、流重组、整块非 JSON 值都不许出现在带注解的方法里；流、分页、增量 reduce、投影、实身子流各有自己的注册模型，不塞进 Remote 方法。
-- **★既有名字只做加法**：已对 Client 暴露的方法/字段不许在迁移中改名或删除；改名与新解码路径是独立改动，**先写收益与对既有调用者的影响、再由域主确认，作者不得自批**。
-- **★一个能力一个服务**：按业务边界切，不按调用方数量切；今天只有一个调用方的新能力也自成一个服务；换了 owner 的端点搬到新 owner，不并进它离开的那个对象。
-- **分工**：r1315A-2 管"红了该改谁"的门禁归属；本条管**授权面（身份与资源）与远程契约面**。→ **提升层**：工具（`resources`/`allows` 机检点）／工作流（新增 Remote 方法的评审清单）／可复用 Skill（三问：身份从哪读、资源列全没、名字动了没）。触发词：invocation.peer.principal、principalOf、remoteAccess.allows、unfiltered aggregate、no wrapper、additive names、one capability one service。
+
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1316B-2 · 三条数据通路按路径分流审查档位：外发面严、可观测面轻、实例库免审（来源：GitHub `paperclipai/paperclip`·`rules/data-paths.mdc`，SHA `202c3732a511e9796337007443b745fb344c843e`，2026-12-14 r1316B 经 GitHub 工具实拉全文；逐串命中 `Telemetry is the Paperclip first-party event system. It is opt-out and it sends data to a Paperclip endpoint by default` / `Until an operator sets the endpoint, the tracer is a no-operation` / `The data stays in the instance database` / `Apply this rule by path, not by word match` / `a privacy review is not necessary while the change stays inside the closed span-attribute allowlist` / `Define the event and its payload where it is written; do not list it in a doc` / `a mistake sends data immediately`；全库 `OTLP` 0 · `span 属性` 0 · `端点未设` 0 · `隐私评审` 0）
 - **★按路径归路，不按单词判**：文件里出现 `observability`/`telemetry` **不等于**它走那条路（实例 `recovery-observability.ts` 里的词是另一个概念）。→ 判据：**按词匹配定档，等于把评审档位随机分给同名字的模块**。
@@ -143,13 +137,9 @@ modules: EI,TI
 - **★把写别的通路的数据叫 telemetry/observability 是缺陷**：名字错了，套上去的就是错的评审档位——本该严的被放轻，本该免的被拖进评审。
 - **分工**：r1314C-3 管生成物交付闸与修复回执；本条管**数据通路归属与对应审查档位**。→ **提升层**：工具（通路边界按路径的机检）／工作流（改前先问这条数据出不出实例）／可复用 Skill（一问：它落在哪条通路、对应的档是哪一档）。触发词：opt-out telemetry、OTLP endpoint gate、no-operation、span allowlist、instance database、by path not by word。
 
-## r1317A-1 · "当前在跑谁"不是授权：initiator 只做归因，授权必须显式命名主体（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/core.md`，SHA `c0ec04801e8b2489c0cdda7de2b66b382e0d751e`，2026-12-14 r1317A 经 GitHub 工具实拉全文；逐串命中 `Ambient presence is neither liveness proof nor authorization` / `subjects and owners remain explicit, as does identity at worker, process, persistence, and wire boundaries` / `A queue or wire receiver may establish this boundary only after validating explicit identity and resolving the exact live Agent; this method does neither` / `Use this for private helpers contractually below a driver, or for a deployment-owned outbound request whose contract forbids agentless calls` / `Use this while creating lazy shared timers, queue pumps, pool maintenance, watchers, or exporters so they do not inherit the first Agent that happens to initialize them` / `It clears only initiator attribution, not explicit fields, and does not own or drain detached resources`；全库 `withInitiator` 0 · `initiator 不是` 0 · `whenIdle` 0）
+## r1317A-1 · 已下沉 references/knowledge-base.md
 
-- **★归因 ≠ 授权**：`currentInitiator()` 只是"这条异步链是被谁发起的"的进程内因果标记；它**既不证明那个 Agent 还活着**，也不构成任何权限。授权必须来自显式主体字段（owner / principal）或资源侧校验，两者独立取证。→ 判据：**能拿到"当前是谁"就放行 = 任何能触发队列或定时器的人都借到了别人的身份**。
-- **★两种取用方式按契约选，不按方便选**：私有 helper 与"禁止无主体调用"的部署级外发请求用 `requireInitiator()`（没有就抛）；通用路径、允许无主体调用的路径用可选 `currentInitiator()`（可能为 undefined），并把主体作为显式参数往下传。
-- **★边界由接收方建立，且必须先验证身份**：`withInitiator(agent, op)` 保留原样的同步返回值 / Promise；但队列或线缆接收方**只有在校验了显式身份并解析到那个确切的活 Agent 之后**才可建立该边界——这个方法本身两件都不做。→ 判据：**"包一层 withInitiator"不等于调用者可信**。
-- **★共享基础设施要主动清空归因**：懒创建的共享定时器、队列泵、连接池维护、watcher、exporter 用 `withoutInitiator()` 包起来，否则它们会继承"碰巧第一个初始化它的那个 Agent"，之后所有账都记错人。→ 判据：**共享组件继承首个调用者 = 长期串账**；它只清归因，不清显式字段，也不接管或 drain 已分离的资源。
-- **分工**：r1316A-1 管"身份只从 invocation.peer 读、资源逐个点名"的远程调用面；本条管**归因与授权分家、共享组件不得继承首个调用者**，重叠约 30%。→ **提升层**：工具（initiator 边界与共享组件清单）／工作流（新增队列、定时器时的三问）／可复用 Skill（一问：这个决定靠"谁在跑"还是靠显式主体）。触发词：ambient presence is not authorization、requireInitiator、withoutInitiator、queue receiver validates identity、shared timer attribution。
+- 正文迁至 KB 同名节，SKILL.md 只留指针。
 
 ## r1317C-3 · 工具的"可见面"和"已知面"是两套：校验拼写用全集，判可用用当次可见集（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/system-prompt.md`，SHA `403cdbcb9847fc9c121bc241f47a8d8f47372d41`，2026-12-14 r1317C 经 GitHub 工具实拉全文；逐串命中 `ToolProviderResult.schemas is the model-visible set for the current assembly` / `knownNames is the provider's pre-restriction name universe used to distinguish a configured-name typo from a known tool that is deliberately hidden in this scope` / `the schemas this provider contributes to THIS assembly`；全库 `knownNames` 0 · `已知面` 0 · `隐藏工具` 0 · `tool visibility` 0 · `registry-only` 0）
 
@@ -496,3 +486,12 @@ modules: EI,TI
 - **自用落地**：笔记里给每条结论标来源类型（我本人说 / 我给的文档 / 网页或工具返回），整合/摘要时来源类型只增不减；涉及付款、删除、外发这类高风险动作，只认"我本人说"级别的依据。
 - **提升层**：工具（记忆中间件的准入设计）+ 工作流；与 r1486A-3 写路径越权分工：那条管"谁能读到"，本条管"读到的东西权威等级有没有被偷偷抬高"。
 - 来源：arXiv 2607.29167《Memory Provenance Laundering in LLM Agents: A Non-Amplification Firewall for Persistent Memory》摘要实拉（2026-12-20）。判重：`provenance laundering` 0 · `来源洗白` 0，四态=增。
+
+## r1487A-3 · 记忆包在生成前先量"方向性暴露"：相关性高不等于中立，选中的包本身带偏向（TG · 2026-12-20 实拉；全文 `references/r1487A_方向性暴露审计.md`）
+
+- **★检索说"相关"，没说"偏哪边"**：被塞进上下文的记忆包会整体偏向某个目标（支持 vs 反对、某立场、某结论）。相关性打分、来源校验都回答不了这个。
+- **做法（MADE，生成前审计）**：把四件事拆开看——相关性、声明的目标、来源、渲染顺序；输出三类暴露摘要（向量式、标量式、不可抵消式），支持在生成前对多个候选包做"成本显式"的对比选包。
+- **实测**：10 个 Schwartz 价值维度上，受控干预产生 **2.88 分**的支持-反对差、11 级剂量反应斜率 **1.83**；在检索分、来源、token 数、配对都对齐时，同向包比反向包高 **0.44 分**；效应集中在目标维度、也会溢到非目标维度；9 个生成模型上方向一致。
+- **自用判据**：需要中立/平衡输出时（评估、仲裁、给建议），先算这个包里支持与反对的条数与强度差；差得大就补反向证据或换包，别指望模型自己纠偏。
+- **提升层**：工具（上下文装配闸）；与 r1486B-3 来源洗白分工：那条管"权威等级被抬高"，本条管"整包证据分布本身倾斜"。
+- 来源：arXiv 2612.12621《MADE: Pre-Generation Auditing of Directional Exposure in Agent Memory》摘要实拉（2026-12-20）。判重：`MADE` 0 · `方向性暴露` 0，四态=增。

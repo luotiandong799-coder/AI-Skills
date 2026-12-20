@@ -802,3 +802,5 @@ modules: EI,TI
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
 
 ## r1486B-3 · 见 SKILL.md 同名节（正文另存 references/r1486B_来源洗白与不放大闸.md）
+
+## r1487A-3 · 见 SKILL.md 同名节（正文另存 references/r1487A_方向性暴露审计.md）
