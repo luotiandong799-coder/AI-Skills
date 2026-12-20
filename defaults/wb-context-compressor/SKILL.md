@@ -475,7 +475,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★判据落地**：UI/自检要显示 `effective_budget`，别拿模型满窗口当"当前可用预算"——两者差一倍以上时，预算判断会整体错位。
 - **分工**：`wb-max-token-saver` 管成本口径，本条管"上限语义与生效时机"。**提升层**：工具（预算参数语义）/ 工作流（改配置后的验证时机）。触发词：压缩预算、会话上限、effective_budget、调低上限、显式 compact、换模型重算。
 
-## r1497A-1 · 工具输出按"当前提问"定向折叠：折叠处必须自述折了什么，代码/SQL/diff 原样透传（来源：GitHub `JuliusBrussee/caveman` README（`d4a620ab75fc1bb64e36695a7fc7c3b8109017b3`，2026-12-21 r1497A 经 GitHub MCP 实拉；逐串命中 `A 3.6 MB local model inside caveman reads your ask and keeps only the lines of each tool result that answer it` / `Same bytes, same order, and verified summaries on folded runs (0 errors/warnings, folded symbol ranges, headings)` / `Code, UI, SQL, HCL, and diffs keep edit targets intact and pass through verbatim when trimming isn't clearly smaller` / `Shrinking tool outputs 85.7% on the wire (307,140 → 43,972 o200k_base tokens)`）
+## r1497A-1 · 工具输出按"当前提问"定向折叠：折叠处必须自述折了什么，代码/SQL/diff 原样透传（来源：GitHub `JuliusBrussee/caveman` README，SHA `d4a620ab75fc1bb64e36695a7fc7c3b8109017b3`，2026-12-21 r1497A 经 GitHub MCP 实拉；逐串命中 `A 3.6 MB local model inside caveman reads your ask and keeps only the lines of each tool result that answer it` / `Same bytes, same order, and verified summaries on folded runs (0 errors/warnings, folded symbol ranges, headings)` / `Code, UI, SQL, HCL, and diffs keep edit targets intact and pass through verbatim when trimming isn't clearly smaller` / `Shrinking tool outputs 85.7% on the wire (307,140 → 43,972 o200k_base tokens)`）
 - **★筛选条件是"本轮问题"，不是格式**：只保留每个工具结果里能回答当前提问的行，字节与顺序不变；折叠处必须写明折掉了什么（符号范围、标题、"0 errors/warnings"），否则 agent 会以为读到的就是全文，把"没看到"当成"没有"。
 - **★类型白名单原样透传**：代码、UI、SQL、HCL、diff 在"不明显更小"时逐字透传，保住编辑目标；说"继续"或要求全文审查时全量恢复；原文全部落盘可回取。
 - **★别压用户的需求表达**：Adobe Research 八模型实测把用户提示压成电报体反而降质，所以压缩只作用于注入给模型的内容（工具输出/文档），不动提问原话。
@@ -483,7 +483,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **反向**：全文审阅控制组 −2.5%（反而更贵）——必须整文件读的任务上压缩无益，别一刀切。
 - **判重**：`r1462A-2` 管"渲染层可逆折叠"，本条补**以提问为条件的行级筛选 + 折叠自述 + 类型透传/恢复口令**，重叠约 45%，独有增量 >50%。**提升层**：工作流（读入侧压缩契约）/ 工具（折叠注解）。触发词：trim、定向折叠、folded ranges、verbatim passthrough、别压用户提示。
 
-## r1497B-1 · 每轮都在付的"静态上下文"要分六层量，量不出来就写 null 不编数（来源：GitHub `LUgABeEEE/dsh-ctx-budget` `README.md`（`b3e4154322ddf7e970c7f334ce8c3dcb103f9442`，2026-12-21 r1497B 经 GitHub MCP 实拉；逐串命中 `一个会话在真正开始干活之前，就已经背着六层常驻内容：规则（AGENTS.md）、记忆库、技能元数据、工具 schema、会话日志、知识库` / `删掉一条过期指针，收益是「每一轮」的，而不是一次性的` / `本工具只报能算的，算不出来就输出 null` / `CN_CHARS_PER_TOKEN = 2.0` / `EN_CHARS_PER_TOKEN = 3.5`）
+## r1497B-1 · 每轮都在付的"静态上下文"要分六层量，量不出来就写 null 不编数（来源：GitHub `LUgABeEEE/dsh-ctx-budget` `README.md`，SHA `b3e4154322ddf7e970c7f334ce8c3dcb103f9442`，2026-12-21 r1497B 经 GitHub MCP 实拉；逐串命中 `一个会话在真正开始干活之前，就已经背着六层常驻内容：规则（AGENTS.md）、记忆库、技能元数据、工具 schema、会话日志、知识库` / `删掉一条过期指针，收益是「每一轮」的，而不是一次性的` / `本工具只报能算的，算不出来就输出 null` / `CN_CHARS_PER_TOKEN = 2.0` / `EN_CHARS_PER_TOKEN = 3.5`）
 - **★按六层拆清单**：L1 规则（AGENTS.md 字节）/ L2 记忆（条数、字符、token 估算）/ L3 技能元数据（frontmatter 描述）/ L4 工具面（插件条目、常驻 MCP）/ L5 会话日志（文件数、磁盘）/ L6 知识库（表与行）。→ 判据：**压上下文先压常驻层**，删一条过期指针省的是每一轮。
 - **★三种"算不出来"要如实报 null**：日志里的工具 description 是截断存储 → 工具面只能报**下界**；system prompt 不落盘 → 不可直接量；静态部分只在**冷启动**（`cacheReadTokens == 0`）时可按 `prompt1 − 首条用户消息 token` 推算，非冷启动一律 `null`。
 - **★估算口径要写死并声明不等于计费**：中文 2 字符/token、英文 3.5 字符/token，只用于横向比较与找超限，真实 token 以 usage 为准。

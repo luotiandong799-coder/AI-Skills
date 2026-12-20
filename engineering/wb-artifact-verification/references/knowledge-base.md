@@ -7692,3 +7692,20 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★交付三件套**：答案 + 检查程序 + 执行轨迹（检查了什么 / 重试了哪次 / 哪些检查仍未满足）。只交答案等于把"我验过"变成不可核的自述。
 - **★未满足项要留在交付里**：显式列出"哪条没过"，不静默丢弃、不用模糊措辞盖住——用户拿到的是一份可复核的结论，而不是一个分数。
 - **★推论（不训练也能用）**：长任务开工先写"可机检的要求清单"，答案出来后按清单逐条核，把"未满足项"写进交付。**提升层：工具＋工作流（把要求前置成检查，交付可核）**。触发词：检查从需求来、交付三件套、执行轨迹、未满足项显式列出。
+
+## r1497C-2 · 一个总分掩盖"回答了哪个问题"：证据画像拆四维，`not_evaluable` 与 `stale` 当一等状态（来源：同上 `zhaoxinghua09-cell/skillgate` README 的 `Evidence Profile v0` 段；逐串命中 `One score hides which question was answered` / `separates publisher · provenance · evaluation · repo posture` / `makes not_evaluable and stale first-class` / `binds each dimension to a version + digest + validity window` / `binds to a tree digest` / `keeps publisher/provenance/repo posture as not evaluable where they were not checked`）
+- **★总分要拆维**：publisher（谁发的）/ provenance（从哪来）/ evaluation（测过什么）/ repo posture（仓库卫生）四维分开报；一个 93 分既可能是"没测但没发现"，也可能是"测了没问题"，两者风险完全不同。
+- **★没测就写 `not_evaluable`，过期写 `stale`**：两者都是一等状态，不能被折叠成"通过"或"0 分"；没检查的维度必须留白。
+- **★每维绑版本 + 摘要 + 有效期**：维度结论绑到 `version + digest`（整棵树摘要）与有效期；树变了或过期，结论自动失效——不做"旧结论跟着新代码走"。
+- **落地**：证据画像单独出 JSON（`profile.json`）并配一个校验器，报告与校验器分离，避免"报告自己给自己打分"。
+- **判重**：`r1497C-1` 管分数权重与门槛，本条管**多维证据与失效语义**；与 `wb-artifact-verification` 既有"只报有回执的状态"同向但对象不同（那里是交付状态，这里是评估维度）；重叠约 30%。**提升层**：工作流（评估报告结构）/ 可复用 Skill（证据画像模板）。触发词：Evidence Profile、not_evaluable、stale、维度绑定 digest、有效期。
+
+## r1255A-3 · 验收拆成两条互斥信道：代码审与像素审，再用哈希封印（来源：Aaryan1524/Visualize `README.md`，SHA bb506eed，2026-12-12 实拉）
+
+- **★零自评：生成者不得用自己的上下文给自己打分**。验收交给两个独立、干净上下文的只读复核者，各拿一份**互斥**的 brief。
+- **★A 概念审只给模型与配置，不给截图**：审 simModel/参数/数据契约是否符合题目与物理，避免"图好看就放过"。
+- **★B 视觉审只给 4 张新截图，不给代码**：只看画面——标注是否压住主体、读数是否可读、主题是否一致；避免"读了代码就替实现找理由"。
+- **★封印把验收结果锁到产物上**：两份 brief、截图哈希、headless 检查戳（零未捕获错误 / 无 NaN 或问号遥测 / 标注重叠或裁切为零）用 SHA-256 绑定到最终 HTML；产物一变封印即失效，必须重跑。→ 判据：**没有封印的"已验收"只是口头状态**。
+- **★单一真源：动画、遥测数字、交互题校验共用同一个纯函数模型**：避免画面一套数、读数另一套数、练习题再算一遍——三处算三次必然漂移。
+- **★失败即拦，不吞错**：headless 检查遇到未捕获异常、未知聚焦目标、NaN/"?" 读数、标注重叠或越界，直接判失败并给出定位，不允许"仅警告"通过。
+- 与既有条目分工：`wb-artifact-verification` 已有复核报告四段骨架、发现七字段与二次复核定级；本条管**谁看哪类证据（互斥信道）、验收结果如何封到产物、同源数值如何不漂**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（双通道验收）/ 可复用 Skill（验收封印清单）/ 工具（headless 检查 + 哈希门）。触发词：dual verifier、fresh-context reviewer、zero self-grading、review seal、SHA-256、simModel、single source of truth、chrome gate。

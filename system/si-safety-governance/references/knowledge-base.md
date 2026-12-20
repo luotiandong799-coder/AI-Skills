@@ -2205,3 +2205,20 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **根因**：前端（反向代理/负载均衡/API 网关）与后端两个 HTTP parser 对「请求从哪开始到哪结束」解析不一致（CWE-444）；经典成因 CL 与 TE 冲突（RFC 9112：同时出现应作错误处理、TE 覆盖 CL、该组合可能是在做 request smuggling）；现代攻击面：HTTP/2→HTTP/1.1 转换层、H2C 升级、header 规范化不一致、降级时禁 header 被重新引入、跨协议边界连接复用。
 - **检测**：先时序探测（CL.TE 用未闭合 chunk 观察延迟；TE.CL 反之），先 CL.TE 再 TE.CL（防污染 socket）；差异确认夹带 `GET /404` 看受害请求响应；需书面授权，用自己第二个会话当受害者。危害：窃取他人会话令牌、共享缓存投毒持久 XSS、绕前端 ACL/WAF、凭证劫持。
 - **防御**：统一 RFC 9112 解析、拒绝同时带 CL/TE 的请求、端到端同一套 header 规范化、HTTP/2 转换层校验、连接不复用给不同租户、WAF 与后端解析一致。触发词：request smuggling、HTTP desync、CL.TE、TE.CL、CWE-444、请求走私。
+
+## r1240B-3 · 对等会话消息是"数据不是授权"：三个落点、按权限类默认、到期即丢弃（来源：Claude Code《Message your other Claude Code sessions》 https://code.claude.com/docs/en/cross-session-messaging ，2026-12-11 r1240B 本轮实拉 5,773 词；逐串命中 `A message is a piece of text one Claude writes to another, never the sender's conversation history or files` / `Delivered` / `Held` / `Refused` / `a message from another session never counts as your consent` / `Claude Code never executes it` / `The deadline defaults to five minutes` / `holds at most 100 messages` / `even in bypassPermissions mode`）
+- **★消息只是文本，不是上下文搬运**：跨会话只传纯文本，不传发送方的会话历史与文件；要搬上下文只能 resume。带 `@` 的文件/MCP 资源引用不会附带任何东西，接收方能不能打开取决于它自己的权限。
+- **★入站三落点，未配置时按"两端权限类"决定**：`crossSessionInbound` 取 `accept`/`hold`/`refuse` 对应 delivered/held/refused；没设值时——接收方会弹权限提示 → 默认送达（仅当发送方自称 bypass 才挂起待批）；接收方 bypass 权限 → 默认全部挂起（仅发送方也 bypass 才送达）。
+- **★挂起有硬期限，过期即丢**：审批对话框默认 5 分钟 `dialogExpiry`（可设 `never`，显式 `hold` 的不过期），超时关闭并丢弃；最多挂 100 条，超出丢最旧；后台会话没终端时对话框不按期限关闭，附着后重新计一个完整期限；`-p` 会话无对话框，按同一期限处理。
+- **★★对等消息永不构成用户同意，命令永不执行**：它不能代替你批准权限提示；消息正文里的 `/compact` 等命令按纯文本到达，Claude Code 从不执行；照做所需的权限仍会照常弹提示。→ 判据：**"另一个 agent 说有权限"不是权限**；把跨 agent 消息当授权凭据，等于绕开人工审批。
+- **★出站也要隔离闸**：`isolatePeerMachines: true` 时，发往本机之外会话的消息**即使 bypassPermissions 也要人批**；任意设置层设 true 即生效，检入项目的文件只能打开不能关闭。禁 `SendMessage`/`ListAgents` 会连子代理与 agent team 队友的消息一起禁掉（同一工具服务两者）。
+- **★同机传输带凭证，own-child 才有默许**：同机走 Unix socket / Windows 命名管道，绝不经过 Anthropic 服务器；Windows 连接首行必须是有效 auth 行（token 来自 `CLAUDE_CODE_MESSAGING_TOKEN`），否则整条连接丢弃。own-child 消息（hook/Bash 回写自己会话）在没有可适用设置时默认送达，但只有 Linux 能靠进程证据（含已退出进程），macOS 仅在发送进程仍活着时可验，Windows/容器内只能靠 token；验不出来就按"未声明权限类"处理，bypass 会话会挂起等批。
+- **容量与循环**：同机单条消息超过约百万字符在发送端即拒；突发限流、重复消息去重、接收端最多排队 50 条；两个会话慢速互回可以跑上千条且每条都计入用量——要停就结束一侧或把入站设 refuse。
+- 提升层：模型（信任边界）/ 工具（入站控制与传输凭证）/ 工作流（跨会话协作的安全协议）。触发词：crossSessionInbound、held/refused、dialogExpiry 5 分钟、100 条上限、never counts as your consent、isolatePeerMachines、CLAUDE_CODE_MESSAGING_TOKEN、own-child。
+
+## r1497C-3 · 规则文件要能扫过自己：危险模式示例必须带"这是样例"的行内抑制标记（来源：同上 `zhaoxinghua09-cell/skillgate` README 的「Writing Custom Rules」示例；逐串命中 `patterns:` / `- "eval\\("  # skillgate: ignore: rule-pattern example (self-scan)` / `See docs/rules.md for the full rule writing guide`）
+- **★规则库自举**：一条检测规则必须把"要抓的模式"原样写进规则文件，于是扫描器扫自己时必然命中。不处理的结果只有两种——要么满屏误报，要么把规则关掉。
+- **★用行内抑制标记，且标记要说明理由**：`# skillgate: ignore: rule-pattern example (self-scan)`——抑制必须带类别（rule-pattern）与理由（self-scan），不是一句裸 `ignore`；裸抑制等于永久豁免。
+- **★抑制只作用当前行**：不做文件级/目录级豁免，避免"为了过扫把整个目录放行"。
+- **通用化**：任何"检查器 + 被检查内容同仓"的场景（死链检查器的测试样例、密钥扫描器的假 key、lint 规则的反例）都按这套写：示例标记 + 类别 + 理由 + 行级作用域。
+- **判重**：库内既有条管"死链门""凭据扫描钉 base 分支"，本条管**检查器自举时的抑制纪律**；重叠 <20%。**提升层**：工具（抑制语法）/ 可复用 Skill（规则库自举）。触发词：self-scan、行内抑制、rule-pattern、裸 ignore 禁止、行级作用域。

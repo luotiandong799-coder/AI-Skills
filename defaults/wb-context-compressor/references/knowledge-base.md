@@ -13208,7 +13208,7 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★反例**：让模型输出“这条应归销售组，因为……”再用正则抓标签——理由措辞一变解析就断，每次还为理由多付生成 token。
 - **提升层**：工具（模型角色与输出契约）/ 工作流（概率路由与兜底）。触发词：decision model、probabilities not text、one fixed question、JSON 概率、most likely route、mode switch。
 
-## r1497B-1 · 每轮都在付的"静态上下文"要分六层量，量不出来就写 null 不编数（来源：GitHub `LUgABeEEE/dsh-ctx-budget` `README.md`（`b3e4154322ddf7e970c7f334ce8c3dcb103f9442`，2026-12-21 r1497B 经 GitHub MCP 实拉；逐串命中 `一个会话在真正开始干活之前，就已经背着六层常驻内容：规则（AGENTS.md）、记忆库、技能元数据、工具 schema、会话日志、知识库` / `删掉一条过期指针，收益是「每一轮」的，而不是一次性的` / `本工具只报能算的，算不出来就输出 null` / `CN_CHARS_PER_TOKEN = 2.0` / `EN_CHARS_PER_TOKEN = 3.5`）
+## r1497B-1 · 每轮都在付的"静态上下文"要分六层量，量不出来就写 null 不编数（来源：GitHub `LUgABeEEE/dsh-ctx-budget` `README.md`，SHA `b3e4154322ddf7e970c7f334ce8c3dcb103f9442`，2026-12-21 r1497B 经 GitHub MCP 实拉；逐串命中 `一个会话在真正开始干活之前，就已经背着六层常驻内容：规则（AGENTS.md）、记忆库、技能元数据、工具 schema、会话日志、知识库` / `删掉一条过期指针，收益是「每一轮」的，而不是一次性的` / `本工具只报能算的，算不出来就输出 null` / `CN_CHARS_PER_TOKEN = 2.0` / `EN_CHARS_PER_TOKEN = 3.5`）
 - **★按六层拆清单**：L1 规则（AGENTS.md 字节）/ L2 记忆（条数、字符、token 估算）/ L3 技能元数据（frontmatter 描述）/ L4 工具面（插件条目、常驻 MCP）/ L5 会话日志（文件数、磁盘）/ L6 知识库（表与行）。→ 判据：**压上下文先压常驻层**，删一条过期指针省的是每一轮。
 - **★三种"算不出来"要如实报 null**：日志里的工具 description 是截断存储 → 工具面只能报**下界**；system prompt 不落盘 → 不可直接量；静态部分只在**冷启动**（`cacheReadTokens == 0`）时可按 `prompt1 − 首条用户消息 token` 推算，非冷启动一律 `null`。
 - **★估算口径要写死并声明不等于计费**：中文 2 字符/token、英文 3.5 字符/token，只用于横向比较与找超限，真实 token 以 usage 为准。
