@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.85.0
+version: 2.85.2
 agent_created: true
 module: OI
 modules: OI
@@ -229,18 +229,9 @@ modules: OI
 - **与 `r1290C-2`（工具级人批闸门）、`r1285A-1`（互聊限流）、`r1291A-1`（放行作用域）分工**：那三条管"闸门放哪、谁在聊、授权记什么键"；本条管**凭据放在墙的哪一侧**，重叠约 30%、独有增量 >65%。
 - **提升层**：工具（能力封装边界）／工作流（草稿-发布流程）／可复用 Skill（"工作流即工具"封装模板：参数白名单 + 自带凭据 + 工具级审批）。触发词：workflow as a tool、with its own credentials、never holding write access、one turn one execution、draft vs published、tool-level approval。
 
-## r1293C-2 · 多代理实现成套：票是任务图不是步骤表、一个票一个新上下文、只递指针不递正文（来源：GitHub `mattpocock/skills`·`skills/engineering/implement-spec/SKILL.md`（SHA df8aaa39），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `The tickets are not a list of steps. They are a task graph with blocking relationships` / `Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window` / `confirm its worktree is based on the integration branch before starting, and resets onto it if not` / `merges the integration branch tip into its own branch before reporting done`；全库 `The tickets are not a list of steps` 0 / `confirms its worktree is based on the integration branch` 0）
+## r1293C-2 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
 
-- **★票是任务图，不是步骤表**：票之间有阻塞关系，所以任何时刻都存在一个**可立即拿的 frontier**；编排者的工作是"推 frontier"，不是"按顺序派活"。→ 判据：**能画出阻塞边，才谈得上并发**；排成一条线的"步骤",并发度永远是 1。
-- **★所有动手活（含调试）都交给子代理，且每个都开新上下文窗口**：主代理只留"读规格、看图、推 frontier"这点上下文预算。→ 判据：**主子代理共享上下文＝两边都变笨**；把探索、写码、调错都塞给主代理，它会先耗尽自己。
-- **★通信只递指针，不递正文**：指向 spec、票、研究笔记、前序 commit；**不复述指针已经能拿到的东西**。→ 判据：**每复述一次就多一份会过期的副本**；副本一多，谁也不知道哪份是真的。
-- **★每个实现子代理：自己的 worktree、自己的分支，开工先验"基于集成分支"**：不是就 **reset 上去**；完工前**把集成分支的最新提交合并进自己的分支**再报告完成。→ 判据：**"基于哪条分支"要在开工时校验、在交付时再对齐一次**，两头对齐才不会有隐藏的落后。
-- **★合并单独交给 merger 子代理；frontier 一变就再起实现代理**：完成后由 merger 合并进集成分支；合并改变了可用票集合，就顺势多开几个实现代理，把并发拉满。→ 判据：**合并是独立职责**，让实现者自己合自己，会让"合不进去"变成每个人的私事。
-- **★收尾分两段：先在一个全新实现代理里统一修完评审意见，再按 tracker 的习惯关票**：全票完成后在集成分支跑 code-review，**所有问题交给一个全新的实现代理一次修完**；draft PR **要等第一次合并之后才开**（分支还没有领先提交时开不出来）。→ 判据：**评审问题集中修一次**，比每条意见派一个代理更省也更容易一致。
-- **★探索结果要落盘到仓外共享目录**：探索子代理必须**有权写文件**，把 markdown 笔记存到**仓库之外、后续所有子代理都能访问**的目录，好让实现代理专心实现。→ 判据：**探索的产出是"可被引用的文件"而不是"一段被转述的话"**。
-- **★别忘清理 worktree**：全部结束后清掉实现代理的 worktree。→ 判据：**并发留下的工作树是最容易堆积的垃圾**。
-- **与 `wb-subagent-delegation` 既有「子代理要独立上下文/上下文指针」条分工**：那些是原则；本条给的是**整套可运行的编排脚本**（worktree/branch 校验、merger 角色、frontier 驱动、收尾两段），重叠约 25%、独有增量 >65%。
-- **提升层**：工作流（多代理实现流水线）／可复用 Skill（编排清单：任务图 → 一票一代理 → 指针通信 → 两头对齐 → merger → 集中修评审 → 清理）／工具（worktree、draft PR 时机）。触发词：implement-spec、task graph、frontier、worktree、merger subagent、integration branch、context pointers、draft PR。
 
 ## r1303C-1 · Run 只做收件箱、Task 走六态、完成权归 dispatch：重派后链接指向“当前 dispatch”（来源：Orca 官方文档《Orchestration》`https://orca.dev/docs/cli/orchestration`（4,454 字符），2026-12-13 r1303C 经 web_fetch 实拉；逐串命中 `Run — durable namespace and home inbox. Never schedules or places workers` / `Task — a work item with a spec, dependencies, and status: pending, ready, dispatched, completed, failed, or blocked` / `Dispatch — one attempt of a task on a terminal; lifecycle authority for worker_done` / `Completion authority comes from the active dispatch context. Worker completion messages should include both taskId and dispatchId` / `Clicking one asks the Orca runtime for the task's current dispatch` / `Group addresses: @all, @idle, @claude, @codex, @opencode, @gemini, @droid, @grok, @cursor, @worktree:<id> — never for worker_done`）
 - **★三层职责分开**：Run 只是持久命名空间 + 收件箱，**从不调度**；Task 是带前置依赖的工作项，六态 `pending/ready/dispatched/completed/failed/blocked`；Dispatch 才是“某一次尝试”，也是 `worker_done` 的生命周期权威。
@@ -495,3 +486,14 @@ modules: OI
 - **★actor 输出必须先经中介再进共享状态**：论文明确反对让输出"通过提示、转录或隐式记忆扩散"；actor 产出要经过中介层（检查/归并）才成为共享状态。→ 判据：子 agent 返回后先做三件事——格式校验、与既有状态冲突检查、写入指定字段；直接把它的话粘进主上下文，等于放弃控制。
 - **★读数**：在 Constrained Interaction、Long-Context Reasoning、Agentic Software Engineering 三类设置上，作者报告合规性提升、任务成功率保持可比（Retail 略降、Airline 升、Telecom 持平），结论是"显式协议约束能在不牺牲正确性的前提下提升可靠性"——注意这组是**定性/方向性**结果，未见统一的大幅百分比。→ 判据：把"约束外化"当稳定性投资，而不是当涨点手段。
 - **判重**：`2606.14790` 0 · `XFlow` 0 · `prompt-harness` 0；与 `wb-subagent-delegation` 既有"任务包要自包含、回传要结构化"重叠约 35%，独有增量是**边界决策法 + 状态单元提交态 + 输出中介三层**。**提升层**：工作流（边界划分）／工具（状态单元校验）／可复用 Skill（中介三查）。**触发词**：prompt-harness 边界、状态单元、commit 状态、输出中介、承诺外化。
+
+## r1483C-3 · 委派接口差异不稳健：可见性/摘要vs结构化/合并重读跨任务集没有一致效应（8,000+ 工作流、9 模型、7 层预注册）（来源：arXiv 2612.04274《What Survives Preregistered Testing in Multi-Agent Handoffs?》；2026-12-20 r1483C 实拉 abs；双键判重 `preregistered` 0 · `interface effect` 0）
+- **★结论**：**没有任何接口效应跨任务集成立**；可见性与交接形式的异质性 I²=86%/87%；合并处重读只对 Qwen3-8B 在原任务 +5.6pp（p=0.028），换新任务 +2.4pp（p=0.44）。
+- **★新模型复现（含两档 GPT-6.1）**：所有接口对比都落在 ±10 点内（等价检验）；只有 GLM-4.7-Flash 例外，且仅出现在输出触长度上限处。
+- **★两个早期"效应"来自实验工具**：空摘要、编排者自己回答而不委派。
+- **判据**：委派设计不照抄"给全文/给摘要"的教条，按自己的任务集实测；单 agent 读全文常常不差。**提升层**：工作流。
+
+## r1483C-4 · 交接事故多发生在"收到之后怎么理解"：同名 agent 会自问自答，投递成功也算不出对错（来源：arXiv 2612.13980《Who Said That? Identity and Intent in Coding-Agent Handoffs》，12 个 Claude Code 案例；2026-12-20 r1483C 实拉 abs；双键判重 `self-message` 0 · `identity and intent` 0）
+- **★实测事故**：两个后台 agent 同名 Alice，第二个给第一个发消息→收到自己的消息→报告"对方已回复"；投递成功，但它描述的往来从未发生。
+- **★其它形态**：把冒烟测试完成报告当成对另一个问题的回答；命令跑在旧会话工作区、回复不写在哪跑；Auto 队友在无审批下完成写入。
+- **判据**：交接验收问三件——**投递了什么 / 实际做了什么 / 哪条限制守住了**，并用系统记录核对 agent 自述；agent 名字必须唯一可辨。**提升层**：工作流／可复用 Skill。

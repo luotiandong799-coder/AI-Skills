@@ -2399,3 +2399,4 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★actor 输出必须先经中介再进共享状态**：论文明确反对让输出"通过提示、转录或隐式记忆扩散"；actor 产出要经过中介层（检查/归并）才成为共享状态。→ 判据：子 agent 返回后先做三件事——格式校验、与既有状态冲突检查、写入指定字段；直接把它的话粘进主上下文，等于放弃控制。
 - **★读数**：在 Constrained Interaction、Long-Context Reasoning、Agentic Software Engineering 三类设置上，作者报告合规性提升、任务成功率保持可比（Retail 略降、Airline 升、Telecom 持平），结论是"显式协议约束能在不牺牲正确性的前提下提升可靠性"——注意这组是**定性/方向性**结果，未见统一的大幅百分比。→ 判据：把"约束外化"当稳定性投资，而不是当涨点手段。
 - **判重**：`2606.14790` 0 · `XFlow` 0 · `prompt-harness` 0；与 `wb-subagent-delegation` 既有"任务包要自包含、回传要结构化"重叠约 35%，独有增量是**边界决策法 + 状态单元提交态 + 输出中介三层**。**提升层**：工作流（边界划分）／工具（状态单元校验）／可复用 Skill（中介三查）。**触发词**：prompt-harness 边界、状态单元、commit 状态、输出中介、承诺外化。
+

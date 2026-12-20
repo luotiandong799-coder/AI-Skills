@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.23.3
+version: 1.23.4
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -430,17 +430,9 @@ sources:
 
 - **提升层**：工具（`rPh` 三父＋`sb`/`eb` 约束）／工作流（中日文表格注音导出/清洗）／可复用 Skill（“注音错位/丢失”归因）。触发词：rPh、phoneticRun、sb、eb、注音、假名提示。
 
-## r1375C-3 · 外链缓存里的单元格 `externalCell` 只存值：不存公式、不许 `inlineStr`、不支持富文本、唯一子元素是 `v`（来源：Microsoft Learn《External Cell Data（cell）》spreadsheet.externalcell 136,793B／12,185 字，2026-12-16 r1375C 实拉；逐串命中 `This element is used to store cached values from external sources such as other workbooks` / `Formulas from external cells are not stored in the consuming workbook` / `the attribute t cannot have a value of inlineStr` / `Rich text is not supported in this context either` / `Child Elements v (Cell Value) §18.3.1.96` / `Parent Elements row (§18.14.12)`；全库 `externalCell` 0）
+## r1375C-3 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
 
-- **★缓存里只有值，没有公式**：原文写死 `Formulas from external cells are not stored` → 外链文件被删/改名后，公式重算不了但旧值还在，正是这份缓存；“打开提示更新链接但数字没变”就是这个机制。
-
-- **★缓存单元格的类型受限制**：`t` 不能是 `inlineStr`，也不支持富文本 → 外部参照过来的一律是纯值（数字/布尔/错误/普通文本）；想把外链内容当富文本用，只能先落成本表真实单元格（见 r1374C-2 的 `sheetDataSet` 链）。
-
-- **★结构极简**：父元素只有 `row`（§18.14.12），子元素只有 `v`，另有 `@r` 引用 → 排查外链只需四步：`externalLink` 部件 → `sheetDataSet→sheetData→row→cell` → 看 `v` 在不在 → 再看 rels 的 `Target`（r1374C-1/2/3 已立）。
-
-- **★与本节前两条的分工**：`sst` 管“本表文本串”，`externalCell` 管“外部缓存值”，两者不共用表 → 外链值不会进 `sharedStrings`，改 `count` 也救不回外部数据。
-
-- **提升层**：工具（`externalCell` 的取值限制）／工作流（外链断裂时的数据抢救路线）／可复用 Skill（“外链公式不重算/值还在”归因）。触发词：externalCell、externalRow、inlineStr、外链缓存、更新链接。
 
 ## r1376C-1 · `definedNames` 是工作簿级名称集合：名字可跨表、可代表常量与公式，且不能与单元格地址撞名（正文见 `references/knowledge-base.md` §r1376C-1；来源：Microsoft Learn《DefinedNames 类》《DefinedName 类》spreadsheet.definednames 200/12,064 字＋spreadsheet.definedname 200/14,087 字，2026-12-16 r1376C 实拉；逐串命中 `This element defines the collection of defined names for this workbook` / `Names are available to any sheet` / `A compliant producer or consumer considers a defined name in the range A1-XFD1048576 to be an error` / `LOG10 is always a cell reference, LOG10() is always formula` / `localSheetId="2"`；全库 `definedNames` 2（均为附录/留痕，技能正文 0）、`localSheetId` 2）
 
@@ -497,3 +489,9 @@ sources:
 - **提升层**：工作流（分析前置的探查协议）／工具（探查件的四段结构）。
 
 ## r1477B-1 · 造表按「状态转移／跨组件一致／带预算的修复」三轴自检，判最终工件不判中间步骤（全文见 `references/r1477B-1_表格构建三轴自检与预算式修复.md`，零丢失）；★修复要设预算：固定轮数「执行→读错→只改被报错点」，耗尽即如实报未修好，不许无限重试或静默交付。来源 arXiv 2611.40353；判重 `SheetCraft`/`budgeted repair` 全库 0；提升层 工作流／工具。
+
+## r1483C-2 · 大表先给"紧凑公式感知抽象"再给细节：同质区用位置+类型+R1C1 模式+边界值表示，省 token 且更准（来源：arXiv 2611.03705《A Compact Formula-Aware Spreadsheet Abstraction for Large Language Models》，50 个表格查询案例；2026-12-20 r1483C 实拉 abs；双键判重 `formula-aware` 0 · `R1C1 模式` 0）
+- **★问题**：表格的结构与"顺序文本"错配，整表塞给模型既贵又易错。
+- **★做法**：先检测同质大区（连续同型区域），用**位置 + 类型 + R1C1 公式模式 + 少量边界值**序列化成摘要层；摘要本身足够回答一部分查询，需要细节时再按需补内容。
+- **★收益**：减少提交数据量、降 token、提升可靠性与准确率（部分查询仅靠抽象即可答）。
+- **判据**：超过一定规模的表先出声明的"区域摘要 + 公式模式"，不要让模型逐格读。**提升层**：工具／工作流。
