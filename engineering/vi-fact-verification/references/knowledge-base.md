@@ -261,3 +261,35 @@
 **独点2 · MAR vs MNAR 无法从观测数据判定，结论强度随不可检验假设下调**：MCAR 遗漏与任何变量无关（例外非常态）；MAR 只依赖观测变量、纳入后可有效；MNAR 依赖未观测值本身、标准 MI 有偏须敏感性分析。Little's MCAR 检验不显著仅与 MCAR 一致不证明、显著确认非 MCAR 但**无法区分 MAR/MNAR（官方明言 fundamentally untestable from the observed data alone）** ⇒ 须声明机制假设并对 MNAR 做敏感性分析，禁把 MI 输出当"数据完整了"。
 **独点3 · 协调性 + 辅助变量决定 MI 是否真无偏；m 不是仪式**：插补模型须≥分析模型丰富度（含结果变量/协变量/交互非线性项/辅助变量）；排除结果变量把估计压向零、attenuate 目标关联（congeniality）。m：Rubin 1987 的 3–5 已过时，现代至少 m=20 稳定 SE、FMI>30% 用 50+；MetricGate 中文文档建议 m ≥ 不完整案例百分比（30% 遗漏→m≥30）。辅助变量改善质量不引偏，风险是漏掉驱动遗漏的变量。与 §r796D TOST（等效性界值）、§r788B Bland-Altman（两法一致性）分工：本章管"缺失数据下结论的方差是否诚实"。
 **来源与判非**：mice-py《Rubin's Rules》官方文档全文逐字（公式/自由度/三量/m=1 退化）· MetricGate 中文多重插补文档 + 常见错误博客全文逐字（扰动回归/RE/m/三机制/Little/不可平均）· 百度百科多重填补法全文逐字（Rubin1978/MCMC/PMM/三阶段）。均 2026-12-04 WebFetch 200 逐字。`multiple imputation`/`多重插补`/`MNAR` 全库 SKILL.md 本体 0（VI 既有 TOST/Bland-Altman 异命题）；豆包自留地 WB 0 落地；algorithm.tamnd 算法伪码页作二手登记不冒充一手论文。
+
+## r1264C-1 · 源身份是"描述符内容的哈希"：同字节不同来源算两个源，摘要不是访问凭证（来源：OpenClaw 官方《Knowledge evidence》`https://docs.openclaw.ai/plugins/knowledge/evidence`（6,212 字符清洗正文，2026-12-12 r1264C 实拉；逐串命中 `The ID is the SHA-256 of the canonical descriptor JSON. Path, content hash, and origin attribution all contribute, so equal bytes from different origins stay separate sources` / `Changed or redacted bytes need a new descriptor` / `a digest is an identity, not an access credential` / `Copying a record alone does not copy its source` / `Removing a citation never deletes a descriptor or original` / `Back up descriptor sidecars together with originals and record history`；全库 `不复制源` 0 命中））
+- **★身份算法**：描述符 id = **canonical descriptor JSON 的 SHA-256**，而描述符里含 **路径、内容哈希、来源归属**三样——所以**同样字节来自不同来源，就是两个不同的源**（去重不能只看内容 hash）。
+- **★摘要≠通行证**：摘要用于**标识**，不用于**授权**；解析发生在分区授权之后。拿到 id 不等于能读，判据：校验权限在先、比对摘要在后。
+- **★复制与删除的非对称**：**只复制记录不会复制源**（引用是单向的）；**删除引用也永不删除描述符或原件**。所以"清引用"不等于"清数据"，"搬记录"也不等于"搬证据"。
+- **★字节变了就换身份**：内容被改动或脱敏后必须**新描述符**，不能沿用旧 id。
+- **★备份三件套**：描述符 sidecar、原件、记录历史必须一起备份；只备份其中一项就恢复不出可校验的引用链。
+- **提升层**：工具（证据身份模型）／工作流（证据迁移与备份）。触发词：descriptor JSON SHA-256、equal bytes different origins、digest is identity not credential、copy record not source
+
+## §r1271A · 项目反应理论 IRT（全文下沉 `references/r1271A_项目反应理论IRT.md`，摘要：精度是 θ 的函数·参数不变性支撑 CAT·四假设门槛；内容零丢失）
+
+## §r1275A · Breusch-Pagan / White 异方差检验（全文下沉 `references/r1275A_BP与White异方差检验.md`，摘要：BP/White 共享 LM=nR² 架构只在辅助回归变量集不同·学生化默认·未拒绝≠同方差；内容零丢失）
+
+## §r1279A · 折半信度与 Spearman-Brown（全文下沉 `references/r1279A_折半信度与SpearmanBrown.md`，摘要：r_SB=2r_h/(1+r_h) 才全测验·两半不等值换 Guttman λ4·α=所有折半值均值·速度测验折半优于 α·KR20 二分 KR21 难度齐·折半只估内部一致不证单维；内容零丢失）
+
+## §r1320A · ICC 组内相关系数（全文下沉 `references/r1320A_ICC组内相关系数.md`，摘要：先定 Model×Type×Definition 默认 ICC(2,1)·绝对一致vs一致性平移仍=1·非量具固有属性依 95%CI 与样本异质判；内容零丢失）
+
+## §r1324A · EFA 探索 vs CFA 验证（全文下沉 `references/r1324A_EFA与CFA探索与验证因子分析.md`：分界是约束不是标签·PCA↔EFA箭头相反·分样本避循环；内容零丢失）
+
+## §r1327A · 重测信度 test-retest（全文下沉 `references/r1327A_重测信度.md`：报 ICC 非 Pearson r·间隔两头失真·练习效应靠设计不靠公式；内容零丢失）
+
+## §r1353A · 多质多法矩阵 MTMM（全文下沉 `references/r1353A_MTMM多质多法矩阵.md`，摘要：四角一起看·异trait同方法>异trait异方法暴露方法变异·CFA-MTMM≥3trait×3method才识别；内容零丢失）
+
+## §r1356A · AIC / BIC / AICc 信息准则（全文下沉 `references/r1356A_AIC与BIC信息准则.md`：拟合+惩罚·最小者优·★似然事件集不同不可比·小样本 AICc·BIC 偏简洁；内容零丢失）
+
+## §r1360A · 效标关联效度（全文下沉 `references/r1360A_效标关联效度.md`，摘要：四类效度正交·同时vs预测幸存偏差·r>0.7污染+信度封顶；内容零丢失）
+
+## §r1378D · Lin 一致性相关系数 CCC（全文下沉 `references/r1378D_一致性相关系数CCC.md`：ρc=2σ12/(σ1²+σ2²+(μ1−μ2)²) 同评准确+精密·★CCC≤|ρ| 诊断·ρ低精密度差/ρc/ρ小系统偏倚·二分类用kappa；内容零丢失）
+
+## §r1381D · 不确定度传播 Law of Propagation of Uncertainty（全文下沉 `references/r1381D_不确定度传播.md`，摘要：偏导=灵敏系数·uc²平方和开方·max/min阈值静默失效用MCM；内容零丢失）
+
+## §r1410A · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443B 正文预算下沉）

@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.74.2
+version: 1.74.3
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -393,37 +393,7 @@ version: 1.74.2
 
 ## r1255A-2 · 证据状态有序档位与独立组去重（全文下沉 `references/r1255A_down_证据状态有序档位.md`，摘要：主张给离散状态非置信度%·副本归同一 independence_group·互证需两个独立组·同名个体先隔离；内容零丢失）
 
-## r1264C-1 · 源身份是"描述符内容的哈希"：同字节不同来源算两个源，摘要不是访问凭证（来源：OpenClaw 官方《Knowledge evidence》`https://docs.openclaw.ai/plugins/knowledge/evidence`（6,212 字符清洗正文，2026-12-12 r1264C 实拉；逐串命中 `The ID is the SHA-256 of the canonical descriptor JSON. Path, content hash, and origin attribution all contribute, so equal bytes from different origins stay separate sources` / `Changed or redacted bytes need a new descriptor` / `a digest is an identity, not an access credential` / `Copying a record alone does not copy its source` / `Removing a citation never deletes a descriptor or original` / `Back up descriptor sidecars together with originals and record history`；全库 `不复制源` 0 命中））
-- **★身份算法**：描述符 id = **canonical descriptor JSON 的 SHA-256**，而描述符里含 **路径、内容哈希、来源归属**三样——所以**同样字节来自不同来源，就是两个不同的源**（去重不能只看内容 hash）。
-- **★摘要≠通行证**：摘要用于**标识**，不用于**授权**；解析发生在分区授权之后。拿到 id 不等于能读，判据：校验权限在先、比对摘要在后。
-- **★复制与删除的非对称**：**只复制记录不会复制源**（引用是单向的）；**删除引用也永不删除描述符或原件**。所以"清引用"不等于"清数据"，"搬记录"也不等于"搬证据"。
-- **★字节变了就换身份**：内容被改动或脱敏后必须**新描述符**，不能沿用旧 id。
-- **★备份三件套**：描述符 sidecar、原件、记录历史必须一起备份；只备份其中一项就恢复不出可校验的引用链。
-- **提升层**：工具（证据身份模型）／工作流（证据迁移与备份）。触发词：descriptor JSON SHA-256、equal bytes different origins、digest is identity not credential、copy record not source
-
-## §r1271A · 项目反应理论 IRT（全文下沉 `references/r1271A_项目反应理论IRT.md`，摘要：精度是 θ 的函数·参数不变性支撑 CAT·四假设门槛；内容零丢失）
-
-## §r1275A · Breusch-Pagan / White 异方差检验（全文下沉 `references/r1275A_BP与White异方差检验.md`，摘要：BP/White 共享 LM=nR² 架构只在辅助回归变量集不同·学生化默认·未拒绝≠同方差；内容零丢失）
-
-## §r1279A · 折半信度与 Spearman-Brown（全文下沉 `references/r1279A_折半信度与SpearmanBrown.md`，摘要：r_SB=2r_h/(1+r_h) 才全测验·两半不等值换 Guttman λ4·α=所有折半值均值·速度测验折半优于 α·KR20 二分 KR21 难度齐·折半只估内部一致不证单维；内容零丢失）
-
-## §r1320A · ICC 组内相关系数（全文下沉 `references/r1320A_ICC组内相关系数.md`，摘要：先定 Model×Type×Definition 默认 ICC(2,1)·绝对一致vs一致性平移仍=1·非量具固有属性依 95%CI 与样本异质判；内容零丢失）
-
-## §r1324A · EFA 探索 vs CFA 验证（全文下沉 `references/r1324A_EFA与CFA探索与验证因子分析.md`：分界是约束不是标签·PCA↔EFA箭头相反·分样本避循环；内容零丢失）
-
-## §r1327A · 重测信度 test-retest（全文下沉 `references/r1327A_重测信度.md`：报 ICC 非 Pearson r·间隔两头失真·练习效应靠设计不靠公式；内容零丢失）
-
-## §r1353A · 多质多法矩阵 MTMM（全文下沉 `references/r1353A_MTMM多质多法矩阵.md`，摘要：四角一起看·异trait同方法>异trait异方法暴露方法变异·CFA-MTMM≥3trait×3method才识别；内容零丢失）
-
-## §r1356A · AIC / BIC / AICc 信息准则（全文下沉 `references/r1356A_AIC与BIC信息准则.md`：拟合+惩罚·最小者优·★似然事件集不同不可比·小样本 AICc·BIC 偏简洁；内容零丢失）
-
-## §r1360A · 效标关联效度（全文下沉 `references/r1360A_效标关联效度.md`，摘要：四类效度正交·同时vs预测幸存偏差·r>0.7污染+信度封顶；内容零丢失）
-
-## §r1378D · Lin 一致性相关系数 CCC（全文下沉 `references/r1378D_一致性相关系数CCC.md`：ρc=2σ12/(σ1²+σ2²+(μ1−μ2)²) 同评准确+精密·★CCC≤|ρ| 诊断·ρ低精密度差/ρc/ρ小系统偏倚·二分类用kappa；内容零丢失）
-
-## §r1381D · 不确定度传播 Law of Propagation of Uncertainty（全文下沉 `references/r1381D_不确定度传播.md`，摘要：偏导=灵敏系数·uc²平方和开方·max/min阈值静默失效用MCM；内容零丢失）
-
-## §r1410A · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443B 正文预算下沉）
+## r1264C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1443B-1 · 工具"看着正常但没关系"时 agent 不会停：静默失败要单列一档（来源：arXiv 2612.26750《Silent Failures in Tool-Using LLM Agents》，150 题 × 6 条件 × 8 配置 = 7,199 集，2026-12-19 r1443B 实拉；逐串判重 `silent failure` 18 处均旧文泛称，无"格式正常但无证据"这一档）
 - **★失败可见就会停，失败隐形就不停**：工具报错后只有 **1.2%** 继续作答、返回空结果后 **1.8%**；但把金标证据删掉、仍返回像样的段落，**33.9%** 的集照答，其中 **78%** 是错的（宽松口径 61%）。
 - **★换大模型没用，开思考有用**：Qwen3.5 2B→9B 无单调改善；开思考把这类静默失败从 **52.0%→12.7%**，且 96.9% 的集会跑满 3 次检索预算（不开思考 2.4%）。
@@ -496,3 +466,11 @@ version: 1.74.2
 - **深度不是瓶颈**：**加深检索深度不能可靠提升难数据集的 Macro-F1**——证据"量"不是限制因素，须用 **oracle-evidence 实验**把"检索质量"与"证据解释"分开（作者留作 future work）。
 - **判据**：① 核验类任务先固定"正确证据是否已被召回"，再谈模型解释能力；② 不把"多检索几轮"当默认增益，换模型必须重测（不存在跨模型通用的检索策略）；③ 稳健核验＝可靠检索 ＋ **严格输出控制** ＋ 按模型定制的 agent 设计，三者缺一都会在复杂任务上崩。
 - **提升层**：工作流（核验分两段诊断：召回问题 vs 解释问题）/ 可复用 Skill（事实核查、引用审查、学术写作质检的评测口径）。
+
+## r1474A-1 · 判"证据是否支持结论"必须双向：单向蕴含会漏掉"关键词齐全但推不出"（来源：arXiv 2612.29410《Ask Twice: Bidirectional Cross-Encoder Scoring for Faithfulness Evaluation》，2026-12-17 提交，2026-12-20 r1474A 实拉；逐串判重 `2612.29410` 0 · `bidirectionality` 0 · `cross-encoder` 0）
+- **归因质量（attribution / faithfulness）不等于相关性**：判"这句话是否被它引的证据完整支持"，用词重叠（lexical overlap）与语义距离都不行——这正是老式 QA 相关性度量的残留。
+- **现状是二分天下且各有硬伤**：NLI 类模型、以及更大的微调模型（在 AttributionBench 这类专用基准上最强，但 **OOD 上明显吃力**）。
+- **该文的核心动作是把"方向"补上：引入双向（bidirectionality）**，并把这一想法固化成一种新的评测建模方式；作者称其**轻量、可扩展，且与 SOTA LLM 评测方法有竞争力**，从而同时避开标准 NLI 与词重叠两边的坑。
+- **为什么单向必然漏**：单向只问"证据能不能推出结论"，不问"结论是否把证据说全了"。前者放过"证据里出现了这些词、但结论多加了一层限定/因果"；后者靠词面一致就过。两个方向问的问题不同，缺一个就是半边检查。
+- **判据**：① 任何"引用是否支撑论断"的核验，写成两问——`证据 ⇒ 论断`（支持性）与 `论断 ⇒ 证据`（完整性与是否越界）；两问分别记分，不要合成一个模糊分。② 用轻量打分器（cross-encoder 双向）先筛，再上大模型复核，避免每句都调大模型。③ 论文**未给**具体准确率数字，只有"与 SOTA 有竞争力"的定性结论——引用时不要把轻量说成"更准"。
+- **提升层**：工具（核验打分器的双向结构）/ 可复用 Skill（引用核验、事实核查的口径：两问两分）。
