@@ -1604,3 +1604,22 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★更新用追加＋标记被替代**：不删旧值、不覆盖；新状态写入并把旧状态标为 superseded，检索优先当前值、历史仍可查。理由：删除会连"为什么改"一起丢掉。
 - **★效果落在"依赖保存什么"的类别上**：LongMemEval 90.6 vs Mem0 OSS 71.6、LoCoMo 88.2 vs 82.2、BEAM 61.3 vs 39.7；**知识更新 75.6→94.9、偏好保持 76.7→96.7**——涨幅几乎全在这两类，正是写入表示决定的部分。
 - **别过度工程**：作者原以为要上知识图谱，实际"两种表示 + 写好"比"更复杂的检索"更值。**提升层**：可复用 Skill（记忆写入格式）+ 工作流（更新协议）。触发词：写入时优化、叙事记忆、原子记忆、追加不覆盖、superseded、知识更新、偏好保持。
+
+## r1487B-3 · 多 agent 共享记忆别急着"合成一个赢家"：把分歧原样递上去更好
+
+来源：arXiv 2611.22461《Surfacing Disagreement Beats Resolving It: A Gated Ablation Study of Provenance-Weighted Memory for Multi-Agent Debate》（2026-12-20 实拉 abs 摘要）
+
+- 常见做法是检索时把冲突消解成"一条赢的事实"，分歧在 agent 看到之前就消失。做法相反的那个机制才活下来：**保留矛盾，把带排序的冲突集交给辩论**——F1 **+0.340**（95% CI [+0.267, +0.414]），投毒命中从 **22/122 降到 7/122**（McNemar p=0.0003），成本不变。
+- 同一 harness（四后端共享 read/write/snapshot 契约）里其他四个机制均未通过预设门槛，**两个比不做还差**：写入信任门 -0.075 F1、路由的来源特征 -0.096 F1。
+- 信任门失效是**结构性**的：投毒对象永远是图里本来就存在的实体（真值只有 53% 如此），groundedness 打分于是把谎言排在真实首次提及之上。
+- 教训还包括测量本身：冲突集只在被检索到的边上构建，预设上限让 3/4 的植入矛盾根本取不到，机制最初只测出 +0.084——**先修 harness 的瓶颈再下结论**。
+
+自用：多源冲突时默认"并列呈现 + 标明来源与时间"，不要自动择一；"来源可信度打分"这类机制先在小样本上验证是否真能区分，别默认它有用。
+
+## r1496A-1 · 检索结论的三重假象：自匹配、索引未确认、超时被当成"没有"（来源：OpenClaw Docs《Session search》docs.openclaw.ai/concepts/session-search，2026-12-21 r1496A 实拉 242,566B / 正文 10,091 字符；逐串命中 `An unscoped search can match the question you just asked` / `If all the matches are from the current session, that does not rule out earlier work` / `Retry with a few distinctive topic words` / `returns the matches it has with a completeness warning` / `A timeout does not mean that no matching conversation exists` / `at most 25 hits` / `300 UTF-16 code units` / `32 KiB`）
+
+- **★自匹配污染**：不带范围的一次检索会把"你刚问的这句话"本身搜出来。原文判据是反的：**命中全在当前会话，并不能证明之前没做过**。⇒ 报"查过，没有"之前先换几个独特词重搜，或先列会话再定点读；把"搜到我自己"当成"已检索过历史"是本条最常犯的错。
+- **★索引未确认就给部分结果**：工具不能在短时间内确认索引最新时，会带着 `completeness warning` 返回手上已有的命中，而不是报错。⇒ 看到告警必须把它标成"部分结果"，不得当作全集做差集或覆盖率判断（与 r1495C-1 分页完整性的"半份清单"同构）。
+- **★超时 ≠ 不存在**：单次检索有 90 秒预算（含派发与鉴权），超时只说明没查完。⇒ "没找到"要分三态回答：确实无 / 只查到一部分 / 根本没查完；后两态必须重试（限定 `sessionKey` 或换更具体的词）而不是下结论。
+- **★上限是契约不是建议**：单次最多 25 条命中、摘录 ≤300 UTF-16 单元、总结果 ≤32 KiB、查询词 ≤4,096 UTF-16 单元。宽泛查询撞上限时，"没出现"可能只是被截断。
+- **判重**：`completeness warning` 0 · `自匹配` 0 · `索引未更新` 0；与 r1488A-3（三因子打分与阈值语义）重叠约 25%——那条管"分怎么算、阈值卡在哪"，本条管"结论能不能信"。**提升层**：工作流（检索结论可信度三问）／可复用 Skill（查前先问：是不是我自己的问题、索引全不全、查完了没有）。触发词：自匹配、unscoped search、completeness warning、timeout≠empty、25 hits、32 KiB。

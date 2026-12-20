@@ -7669,3 +7669,20 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★"每页同一组参数"是硬要求**：每次请求都重发 `limit=100` 与同一套 filters。判据：**只在首页带筛选、后续页裸翻**会静默跨库。
 - **落地判据（自查三问）**：① 结束条件是游标还是空页？② 有页数/条目上限吗，超限是报错还是静默截断？③ 报告里是否标注"完整/受限于 N 页"？
 - **提升层**：工作流（批量抓取与目录枚举）／可复用 Skill（分页完整性三问）。触发词：nextCursor、absent/null/empty 三态、100 页上限、不打印部分列表、cursor 绑定 filters+sort。
+
+## r1492B-1 · 契约只收"模型不会自发做"的项：自发率 96%/89% 的动作写进 Stop 契约是净负债（来源：GitHub `garrytan/gstack`·`docs/skill-routing-and-contracts.md`，SHA `2da0d8ea`（2026-12-21 r1492B 经 GitHub MCP 实拉）；逐串命中 `There is no item for "run a test after your last edit"` / `Opus 5.5 and GPT-6.1 Sol already did it in 96% and 89% of runs` / `a Stop-hook item for it added no measurable gain (gstack-evals#356), so it was removed` / `A contract that still lists check_after_last_edit keeps its other items` / `A contract whose only items use that kind is invalid` / `SKILL_CONTRACT_SKIPPED`；双键 `check_after_last_edit` 全库 0 · `契约项取舍` 0）
+
+- **★收录判据倒过来问一句"不给它，模型会不会自己干"**：`run a test after your last edit` 曾被写进契约，实测 Opus 5.5 与 GPT-6.1 Sol 在 **96% / 89%** 的运行里本来就做了 → 这一项的可测增益为零，被整项删除。→ 判据：**契约只收"不写就必然漏"的项**；模型顺手会做的项加进去只是多一次 Stop 拦截、多一段提示词成本。
+- **★旧项不硬删、降级为跳过并出声明**：保留 `check_after_last_edit` 的旧契约不报错，校验器每次读到就跳过该项并在 stderr 打 `SKILL_CONTRACT_SKIPPED <SKILL.md>: <item id>`——消费方据此知道"这条没在管"，而不是以为它在管。→ 判据：**废弃判据要留"不再检查"的宣告，不能静默失效**。
+- **★只剩这类项的契约判非法，不判通过**：`A contract whose only items use that kind is invalid`——否则一个空契约会让 Stop hook 永远放行，看起来"全绿"。→ 判据：**空义务等于没有义务，应当报配置错，不是报成功**。
+- **与既有条分工**：r1304B-1 管契约 schema、只认工具输出、六态记录；本条管**项的取舍与废弃判据**，重叠约 30%，独有增量（自发率实测数字、SKIPPED 宣告、单项即非法）>70%。
+- **落地**：给自己的长流程技能写契约前先枚举"我没提醒它也会做的动作"，把这类从 items 里划掉；把"必须提醒才做"的留三项以内。
+- **提升层**：可复用 Skill（契约项取舍）／工作流（门禁成本控制）。触发词：check_after_last_edit、自发率、no measurable gain、SKILL_CONTRACT_SKIPPED、空契约非法。
+
+## r1496A-2 · 锚点读的三件套与三态拒绝：未命中返回空、不退回"最新尾部"，跨重置不混区间（来源：OpenClaw Docs《Session search》docs.openclaw.ai/concepts/session-search，2026-12-21 r1496A 实拉 242,566B / 正文 10,091 字符；逐串命中 `Pass the returned sessionKey, messageId, and sessionId together` / `Omit offset when using an anchor` / `a missing or off-path message returns empty history rather than the newest tail` / `a sessionId that does not belong to the selected session key is rejected` / `opens that original closed interval and does not mix later post-reset turns` / `Jump-to-message reads retain the requested message` / `directional history cursors continue through adjacent large messages without skipping them or reporting a false end of history`）
+
+- **★定位读必须三件套同传**：会话键 + 消息 id + 会话 id 一起给，才回到"那一条"的上下文；用锚点时**不要**再传 `offset`（锚点与偏移是两种定位语义，混用等于同时用两个原点）。
+- **★三态拒绝，不静默降级**：消息不存在、消息不在当前路径上、会话 id 不属于该会话键——三种都**返回空历史并拒收**，而不是退回"最新尾部"。返回尾部会把"引用失效"伪装成"引用还在"，这是引用可复核性的底线。
+- **★重置前保留的行是一个闭区间**：显式指向它的读只开那一段，**不把重置后的轮次混进来**；仍留在当前视图里的行才按当前视图读。判据：跨重置引用要明确"读的是旧段还是新段"，不许拼接成一个连续叙事。
+- **★大消息不许跳、不许假到底**：跳转读必须保留目标那条消息；方向游标穿过相邻大消息继续走，既不跳过也不误报"历史结束"。
+- **判重**：`锚点` 已有 r1354C/ci-context 的"投影可重放"（重放视图），本条是**单条引用的定点读取与原语拒绝语义**，重叠约 30%。**提升层**：工具（读取原语）／工作流（引用可复核）。触发词：anchor read、三件套、omit offset、empty not tail、closed interval、false end of history。

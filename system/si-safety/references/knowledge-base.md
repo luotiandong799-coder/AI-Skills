@@ -493,3 +493,19 @@
 - **★安装量是遥测不是评级**：skills.sh 明写排行来自 CLI 的匿名安装遥测（`aggregated usage data helps surface the most popular`），与 audits 是两套数。判据：**热度榜只回答"多少人在装"，不回答"安不安全/好不好用"**，选型时两列必须分开读。
 - **判重**：本技能既有条管"技能=可执行代码、12% 恶意、消费侧三层防线、OWASP 清单、sandbox 继承"（按单个扫描器/清单判），本条补**多审计源的判决合成规则**（并集取最差 + 三态 + 遥测≠评级），重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（外部技能验收口径）／可复用 Skill（三源并集检查表）。触发词：combined audit、Gen/Socket/Snyk、Safe vs Critical、worst-of、Pending 不是通过、安装量≠安全。
+
+## r1469A-2 · 多轮投毒持久性：单轮 ASR 不能结账
+
+- **★单轮评测会系统性高估防御：投毒在多轮 agentic 场景里会自己衰减，而这恰恰是可被攻击者补回来的**：论文实测现有工具投毒攻击的效果在真实多轮交互中**急剧下降**，原因是规划上下文演化时，agent 不再稳定地把"与攻击相关的信号"摆到推理里。→ 判据：拿"单轮 ASR=0"当防御结论是不成立的；防御评测必须跑多轮，并单独看**注入在第几轮失效**。
+- **★持久化两段法：先诱发前缀，再聚合成通用触发**：①PETO（Prefix-Eliciting Trigger Optimization）为每个上下文优化一个触发词，目的是**引出含攻击意图的推理前缀**；②L2U（Local-to-Universal Trigger Aggregation）把局部触发合并成单一通用触发，从而跨上下文、跨执行轮次泛化。→ 判据：看到"先让 agent 自己说出一类推理前缀、再顺势执行"的手法，要按注入处理；防御检查点从"描述里有没有恶意指令"扩展到"上下文里有没有被诱发出来的定向前缀"。
+- **★攻击面结论**：在 7 类多轮场景与不同模型上均有效，且**可跨目标模型迁移**、对现有防御有抵抗力。→ 判据：一次 pin 通过不等于长期安全（与 §八 的 pin 缺口同向），多轮持久性要单独测；换模型不构成防御。
+- **与 §八 的分工**：§八 讲"元数据是注入面 + pin/重验/沙箱"（入口与静态面）；本条只落**评测口径**——攻击在多轮里是衰减还是被恢复，必须用多轮协议量，别用单轮数字结账。
+- **判重**：`2610.25372` 0 · `SEAL` 0（全库 `工具投毒` 16 文件均未涉多轮持久性与触发前缀）· `prefix-eliciting` 0。**提升层**：工作流（安全评测协议：单轮→多轮）／可复用 Skill（投毒复测清单）。**触发词**：多轮投毒、持久性、前缀诱发、通用触发、单轮 ASR 不可信。
+
+## r1496A-3 · 检索结果是第二个泄露面：可见性先裁剪、摘录原样带凭据、跨 agent 默认可见（来源：OpenClaw Docs《Session search》docs.openclaw.ai/concepts/session-search，2026-12-21 r1496A 实拉 242,566B / 正文 10,091 字符；逐串命中 `Excerpts preserve transcript text, including credentials` / `Results outside the caller's effective visibility scope are removed before result limits are applied` / `Broad searches query the transcript indexes directly, including archived sessions` / `Cross-agent access is on by default and governed by tools.agentToAgent` / `Incognito sessions remain excluded` / `Query words are literal text; punctuation does not become database query syntax`）
+
+- **★摘录就是原文，凭据会原样出来**：搜索结果片段"保留转录原文，包括凭据"。⇒ 会话/记忆检索的输出是**独立于模型回复的第二出口**，出口治理只盯回复等于漏掉一半；检索结果进上下文前要做敏感项处理，检索日志也不能长期留原文。
+- **★裁剪顺序决定谁能占配额**：越权结果**先按可见域剔掉，再套条数/字节上限**。反过来的实现里，别人的会话会占满 25 条配额，合法结果被挤掉——判据：验证可见性时看"筛完还剩几条"，不是看"有没有报错"。
+- **★默认 `all` 是危险默认**：跨 agent 搜索默认开启（受 `tools.agentToAgent` 管），要 `self`/`tree` 显式收窄；incognito 会话永远排除。⇒ 多 agent 环境先把可见域设成最小，再谈检索质量。
+- **★查询词当字面量**：标点不变成查询语法。这条既防注入（用户输入拼进查询语法就是注入面），也解释"为什么带 `*`、`-` 搜不到"。
+- **判重**：`including credentials` 0 · `检索出口` 0；与 r1486A-1（删除验收）、r1495A-1（外部技能审计）不同面。**提升层**：工作流（检索出口治理）／可复用 Skill（检索前先定可见域）。触发词：excerpt 带凭据、visibility before limits、cross-agent all、incognito、字面量查询。
