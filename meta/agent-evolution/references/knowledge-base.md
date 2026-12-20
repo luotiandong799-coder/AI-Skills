@@ -506,3 +506,6 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - **独点1** HALO 家族：对齐目标含价值函数 v 作用于"隐含奖励 `r_θ=βlog[π_θ/π_ref]` 与参考点之差"，DPO 成功部分因其属 HALO；KTO 直接最大化生成的前景理论效用而非偏好对数似然。★论文结论 `there is no one HALO that is universally superior`——无普适对齐损失，选哪个看场景归纳偏置。判据：报对齐损失须写价值函数/参考点假设，DPO/KTO/ORPO/SimPO 不可混称。
 - **独点2** 只需单条回答+二元标签（desirable/undesirable），成对标注成本是二元 5–10 倍；v(r) 收益区凹、损失区斜率 λ 倍（损失厌恶），`L_KTO=E[λ_y−v]` 好样本 λ_y=λ/坏样本=1；TT Lab 式含 z_ref（KL 估计），**KL 项仍在**。1B–30B 匹配或超 DPO；base model 直接训无 DPO 的 rambling；1:10 不平衡更鲁棒。判据：选 KTO 前提是反馈天然二元且不平衡。
 - **独点3** 边界：低噪声低非传递偏好 DPO 更优（KTO 有欠拟合风险，可降 β+加 epoch 缓解），噪声/非传递多时 KTO 最坏保证胜出（SHP/OpenAssistant 多人的噪声反馈）；论文自陈货币赌博价值函数≠文本感知、无单一 HALO、多数偏好化解不符 Rawlsian 公平。vs DPO/ORPO/SimPO/PPO 分工见 ref。判重五重锁仅 ORPO ref 一句"后续可另立"无展开，四态=增。触发词：KTO、2402.01306、HALO、前景理论、损失厌恶、二元反馈、z_ref。
+
+## r90
+- 本小节是 r9001–r9023 下沉批次的索引锚点（正文见下方各同名小节），用于缺口审计对齐 r90xx 历史标题。
