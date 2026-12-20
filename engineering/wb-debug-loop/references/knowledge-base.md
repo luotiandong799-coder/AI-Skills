@@ -5544,3 +5544,17 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★硬数字（可引）**：619 条失败轨迹、6 个主流模型、184 个 MyPCBench 任务，构造 **2,250 个受控接管状态**，深度 d₀–d₂₅（窗口内/外）；结论三条——① **高层语义错误是静默失败**，不会触发模型自发察觉；② **反向故障定位是首要瓶颈**，且即使在有诊断提示下，前沿模型的状态修复仍有**超过一半**失败；③ 根因一旦离开工作记忆，无辅助恢复**完全塌缩为下游症状修补**。→ 判据：别指望模型自己发现"我早先搞错了"；把"回溯定位"当成独立步骤显式安排。
 - **★训练也救不了深度越界**：用 ReRail 串 OSWorld 种子任务 + 可执行金标轨迹合成训练后，窗口内（d ≤ 15）恢复提升 **+9.98pp**，但 **d ≥ 20 的"已被逐出后修复"仍是未解**。→ 判据：不靠模型能力，靠**工程留痕**——关键决策点主动写下"当时的依据与状态"，让根因在几十步后仍可被检索，而不是依赖模型记忆。
 - **判重**：`2610.27645` 0 · `OS-RecoveryEval` 0 · `症状修补` 0；与 `wb-debug-loop` 既有"先复现再改"重叠约 40%，独有增量是**根因被逐出的机制 + 深度分层读数 + 修复仍过半失败**。**提升层**：工作流（回溯定位步骤）／可复用 Skill（检查点留痕清单）。**触发词**：静默失败、反向定位、根因逐出、症状修补、d≥20。
+
+## r1286B-2 · 安全重启是「先预检、排空再合并一次」，超时强制；手动信号已换成 SIGUSR2（来源：OpenClaw《Restart and supervision》`docs.openclaw.ai/cli/gateway/restart-and-supervision` 290,446 字符，2026-12-13 r1286B 实拉；逐串命中 `--safe asks the running Gateway to preflight active work and schedule one coalesced restart after that work drains` / `The wait is bounded to 5 minutes; when the budget expires the restart is forced` / `--safe cannot combine with --force or --wait` / `Manual restart signals now use SIGUSR2` / `records running root sessions and aborts work promptly rather than waiting for active replies to finish` / `Queued heartbeat wakes settle as gateway-draining`；全库 `SIGUSR2` 仅 2 处旧记）
+
+- **★`--safe` 的语义是「预检 + 排空 + 只重启一次」**：它让**正在运行的服务自己**先检查活跃工作，等工作排空后**合并调度一次重启**；等待有界 **5 分钟**，超预算就强制重启。→ 判据：**重启不该撞上正在跑的活**，批量改配置后也只该重起一次。
+
+- **★三个重启参数互斥**：`--safe` 不能与 `--force` 或 `--wait` 同用；`--skip-deferral` 只能配 `--safe`（跳过排空闸）。→ 判据：**"安全"和"立刻"是两种意图**，同时给等于没定义。
+
+- **★手动重启信号换成 `SIGUSR2`**：`SIGUSR1` 现在启动 Node inspector，**不再重启**；更新脚本里发旧信号只会静默不生效。→ 判据：**信号语义变了要扫脚本**，优先用服务感知的 `gateway restart`。
+
+- **★提交关停后不再等回复，而是标记待恢复并快速中止**：`Once shutdown commits, the Gateway records running root sessions and aborts work promptly rather than waiting for active replies to finish`；队列里的心跳唤醒结算为 `gateway-draining`，**不能在排空中的运行时里再开一回合**；正在跑的唤醒被中止，只有正在写的最终回复保留很短的持久化宽限。→ 判据：**"优雅关停"= 记下待恢复 + 尽快中止**，不是无上限等模型写完。
+
+- **★服务加载或 PID 存在都不等于在服务**：这条留给下一条（`wb-harness-audit` r1286B-3）展开；此处只记：`--safe` 需要能确认"活着的服务主"，确认不了就不动进程。
+
+- **与 `wb-execute-discipline` 的 SIGUSR2 旧记、`ei-reliability` 的 gateway 重启补跑分工**：旧记只记"信号名"，`r1240C-2` 管启动期重排与补跑；本条补**安全重启的三段语义（预检/排空/合并一次）与关停时的中止策略**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（改配置后的重启姿势）／工具（信号与互斥参数）／可复用 Skill（重启检查单：谁能确认服务主 → 排空预算 → 只重起一次）。触发词：--safe、coalesced restart、5 minutes forced、--skip-deferral、SIGUSR2、SIGUSR1 inspector、gateway-draining、abort rather than wait。

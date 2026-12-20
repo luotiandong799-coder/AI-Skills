@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.2
+version: 1.471.3
 agent_created: true
 module: RI
 modules: RI,TI
@@ -88,19 +88,7 @@ modules: RI,TI
 - **★外部托管的凭据不能因为"别的工具在管"就判健康**：`Externally managed credentials remain identified as such`。→ 判据：**托管来源要单独标出**，健康判定只认本地证据。
 - **与 `r1283B-3`（来源链三档）、`wb-harness-audit` r1285A-2（壳选择）分工**：那条管记忆来源可信度、A-2 管壳怎么选；本条管**运行时凭据失败的诊断分类**，重叠 <20%，独有增量 >75%。→ **提升层**：工作流（故障分诊表）／可复用 Skill（桶+码对照）。触发词：status bucket、reasonCode、token expired vs sign-in、quota exhaustion、externally managed。
 
-## r1286B-2 · 安全重启是「先预检、排空再合并一次」，超时强制；手动信号已换成 SIGUSR2（来源：OpenClaw《Restart and supervision》`docs.openclaw.ai/cli/gateway/restart-and-supervision` 290,446 字符，2026-12-13 r1286B 实拉；逐串命中 `--safe asks the running Gateway to preflight active work and schedule one coalesced restart after that work drains` / `The wait is bounded to 5 minutes; when the budget expires the restart is forced` / `--safe cannot combine with --force or --wait` / `Manual restart signals now use SIGUSR2` / `records running root sessions and aborts work promptly rather than waiting for active replies to finish` / `Queued heartbeat wakes settle as gateway-draining`；全库 `SIGUSR2` 仅 2 处旧记）
-
-- **★`--safe` 的语义是「预检 + 排空 + 只重启一次」**：它让**正在运行的服务自己**先检查活跃工作，等工作排空后**合并调度一次重启**；等待有界 **5 分钟**，超预算就强制重启。→ 判据：**重启不该撞上正在跑的活**，批量改配置后也只该重起一次。
-
-- **★三个重启参数互斥**：`--safe` 不能与 `--force` 或 `--wait` 同用；`--skip-deferral` 只能配 `--safe`（跳过排空闸）。→ 判据：**"安全"和"立刻"是两种意图**，同时给等于没定义。
-
-- **★手动重启信号换成 `SIGUSR2`**：`SIGUSR1` 现在启动 Node inspector，**不再重启**；更新脚本里发旧信号只会静默不生效。→ 判据：**信号语义变了要扫脚本**，优先用服务感知的 `gateway restart`。
-
-- **★提交关停后不再等回复，而是标记待恢复并快速中止**：`Once shutdown commits, the Gateway records running root sessions and aborts work promptly rather than waiting for active replies to finish`；队列里的心跳唤醒结算为 `gateway-draining`，**不能在排空中的运行时里再开一回合**；正在跑的唤醒被中止，只有正在写的最终回复保留很短的持久化宽限。→ 判据：**"优雅关停"= 记下待恢复 + 尽快中止**，不是无上限等模型写完。
-
-- **★服务加载或 PID 存在都不等于在服务**：这条留给下一条（`wb-harness-audit` r1286B-3）展开；此处只记：`--safe` 需要能确认"活着的服务主"，确认不了就不动进程。
-
-- **与 `wb-execute-discipline` 的 SIGUSR2 旧记、`ei-reliability` 的 gateway 重启补跑分工**：旧记只记"信号名"，`r1240C-2` 管启动期重排与补跑；本条补**安全重启的三段语义（预检/排空/合并一次）与关停时的中止策略**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（改配置后的重启姿势）／工具（信号与互斥参数）／可复用 Skill（重启检查单：谁能确认服务主 → 排空预算 → 只重起一次）。触发词：--safe、coalesced restart、5 minutes forced、--skip-deferral、SIGUSR2、SIGUSR1 inspector、gateway-draining、abort rather than wait。
+## r1286B-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1479B）
 
 ## r1292A-1 · 把修复外包给编码 agent：给预算、用指标判改进、认“退出≠修好”（来源：OpenClaw `cli/triage` 正文 13,046 字符，2026-12-13 r1292A 实拉；逐串命中 `bounded repair prompt` / `A successful agent exit does not change the original updater failure into a successful update` / `using the number of error findings to measure improvement` / `Updates using --yes, JSON output, or a session without a TTY never start a repair agent`；全库 上述四条均 0）
 
@@ -496,3 +484,10 @@ modules: RI,TI
 ## r1478A-2 · 修不动时先问"哪一层假设错了"：生成器与验证器分离，验收判据全程不许变（全文见 `references/r1478A-2_失败分层归因与不变验收判据.md`，零丢失）；★验收判据在整轮循环里冻结：边改边放宽标准等于没验收。来源 arXiv 2612.25639《Automated Space Mission Design via Agentic Loops》；判重 `归因分层`/`acceptance criteria 不变` 全库 0；提升层 工作流／工具。
 
 ## r1478C-3 · 验证"你的检查器能不能抓到错"：往自造数据里注入已知信号，再让同一套流程跑密封变体（全文见 `references/r1478C-3_注入已知信号与密封变体.md`，零丢失）；★检查器本身要先被检查：不注入已知错误，就不知道它是"真会抓"还是"只会说通过"。来源 arXiv 2611.28194《HEP-Ex-Bench》；判重 `sealed worlds`/`injection test`/`密封变体` 全库 0；提升层 工作流／工具。
+
+## r1479B-1 · 重试别让模型"在失败稿上改"：让它另起一版独立重采，再把失败稿当对照——顺序修订会被失败推理困住，独立重采多解性更高（来源：arXiv 2612.21487《Thanks for Failing: Better Test-Time Search from Wrong Attempts》，六个数学/代码/指令遵循基准、8 个 4B–235B 模型，FLEx 无训练对比解码，2026-12-20 r1479B 实拉摘要；逐串判重 `2612.21487` 0 · `Failure Logit Extrapolation` 0 · `顺序修订` 0；与 KB「反思在有限答案空间≈独立重采样」重叠约 45%，本条增量为**失败稿的正确用法＝对照而非上下文**）
+- **★核心判据**：两种采样能力互补——**独立重采**探索面宽但用不上前面失败的信息；**顺序修订**（把失败稿塞回上下文让它改）能利用失败但解会收窄、常被失败的推理路径困住。所以正确的用法不是二选一，而是**两者之差**：独立采样的 logits 减去顺序修订的 logits 再外推。
+- 量化：solve@8 比纯独立采样 **+3.3 点**、比纯顺序修订 **+11.5 点**；数学题上唯一答案占比（多解性）**+5.9 点**，三法全败的难题上优势扩大到 **+7.3 点**；**保留的失败稿越多、采样预算越大，收益越大**。
+- **做法（不涉模型内部也能用其结论）**：①同一任务要重试时，另起干净上下文重做一遍，不要在上次的失败稿上打补丁；②把失败稿单独放一处当"反面参照"，只在最后比对差异，不当成修改底稿；③失败稿别删，留着做对照样本，越多越有用；④需要一次给多版时，先各自独立做，再对比差异定位分歧点——分歧处往往就是该查的地方。
+- 全文 `references/r1479B-1_独立重采与失败稿对照.md`
+- **提升层**：工作流（重试与多版比较）/ 工具（对照集管理）
