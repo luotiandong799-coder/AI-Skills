@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.10
+version: 1.281.11
 module: VI
 modules: VI
 ---
@@ -237,13 +237,6 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★噪声内也算「简化」的收益，但加复杂度必须实证**：原文 `Neutral results within noise still qualify requested/simplifying changes; added complexity needs demonstrated benefit`。判据：砍掉一层/去掉轮询这类「减法」即使没提速也可收；加缓存/加服务这类「加法」必须拿出超出噪声的收益。
 - **★失败样本保留 + 不确定度**：原文 `retain failed runs` 与 `Compare four paired block ratios with uncertainty`。判据：只报成功轮等于自选样本；报比率时带区间，不报单点。
 - **提升层**：工作流（测量设计与分账）/ 可复用 Skill（四区块协议 + 减法/加法两套收口标准）。
-
-## r1245B-3 · 成本要按“完成一个任务的总成本 × 已验证结果”算，六类成本一个都不能漏（来源：Dify 官方博客 `https://dify.ai/blog/beyond-the-token-bill-tracking-real-ai-agent-costs-and-value`，2026-11-12 发布 / 11-19 更新，2026-12-11 r1245B 逐字实拉 17,268 字符）
-- **★只算 prompt/completion token 会漏掉大半成本**：官方给的六类成本——① 模型（每次调用的输入输出，含任务路由、多步推理、fallback、LLM 参与的评估步骤）② 知识与检索（解析、索引、向量存储、召回查询、Agentic RAG 的改写与多次评估）③ 工具与 API（付费检索、CRM 写入、订单查询、支付、沙箱执行）④ 基础设施与运行时（订阅、算力、数据库、日志留存、外部 tracing）⑤ **重试与失败**（重复调用、超时、废弃运行、错误恢复路径）⑥ **评估与人工复核**（质检、审批、升级、员工返工时间）。→ 判据：**“这次花了多少钱”必须能落到这六格里**；只报 token 账单等于只报了第一格。
-- **★比较单位是“每完成一个任务的总成本 + 已验证的业务结果”**：原文把总任务成本（含重试与人工复核）与同一任务范围内已验证的结果并置比较。→ 判据：**便宜的模型如果引发重试、传错参数、逼人改写输出，单任务总成本反而更高**；单价表上的胜利在总成本表上经常是失败。
-- **★成本要能归因到四个轴，否则只能砍预算不能改设计**：应用与工作流（哪个应用、哪条流程调了共享 agent）/ 业务归属与任务类别（哪个部门、哪类工作）/ 环境与变更历史（是需求涨了、沙箱测试，还是某次提示词或版本更新）/ 依赖与执行状态（调了哪些模型与外部工具、是否按预期完成）。→ 判据：**归因不到“哪一步”，降本只能靠猜**；四轴里缺“变更历史”，成本突增就永远被误判为“用得多了”。
-- **★同一份记录要能同时回答三问**：这个 agent 跑起来花多少、产出了什么可验证的结果、还值不值得继续投入。→ 判据：**成本面板与执行记录必须同源**；两套数据拼起来的报表，永远对不上账。
-- **与既有条分工**：已有条管 billed tokens 计分口径、缓存成本、单任务成本字样；本条补**六类成本清单**、**每完成任务总成本×已验证结果的比较单位**、**低价模型总成本反升的机制**、**四轴归因（含变更历史）**。重叠约 30%，独有增量 >65%。→ **提升层**：工作流（成本审计口径）/ 可复用 Skill（六类成本清单 + 四轴归因表）。触发词：cost per completed task、六类成本、重试与失败、人工返工、成本归因。
 
 ## r1247A-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r1254B-3 · 对等验收的评分规则：must/should/could 加权，partial 记半分，故意不做不计分，缺 must 即不可交付（来源：GitHub `Jakeschincariol/replica-skill`·`README.md`（SHA `ba440b4539d4fe3505fdc045ffff0c74c56e180d`，2026-12-12 r1254B 经 GitHub MCP 实拉）；逐串命中 `weights must, should and could` / `counts partial as half` / `never scores what you left out on purpose or what you added` / `Missing must-haves means not shippable, and it says so` / `turns both screenshots into edge maps and compares where things are, so your new colours do not count against you` / `drops every review without a link` / `Themes with under three reviews or one source are marked thin` / `will not ship until the sweep is clean`）
@@ -496,3 +489,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **与既有条分工**：Stage-0 饱和检查（r1483A-4）管"基线已打满就别上重流程"；本条管**流程已上线且被执行之后，用结果指标而非遵守率判定去留**，重叠约 25%。
 - **落地**：任何"加了步骤/加了检查"的自评，先给结果指标（修复数/通过数/返工数）与区间；遵守率只写在归因段，不进结论行。
 - **提升层**：工作流（评估口径）／可复用 Skill（代理指标禁用清单）。触发词：adherence、代理指标、区间跨零、process metric、规则被删除。
+
+## r1492C-1 · 三个"看起来在控、其实没控"的评测旋钮：seed 不管采样、max-tasks 是每域、数据集未钉版本（来源：GitHub `google-research/harness2`·`docs/EXPERIMENTS.md`，SHA `bd52e150`（2026-12-21 r1492C 经 GitHub MCP 实拉，README 之外深挖子页）；逐串命中 `Shuffle the task stream reproducibly; does not control model sampling` / `caps tasks **per domain**, not across the whole run` / `JobBench's dataset is resolved at download time rather than pinned to a commit` / `Setup records the downloaded Hugging Face revision in` / `Report that revision alongside JobBench results` / `the script refuses to overwrite an existing file`；双键 `seed 只` 0 · `train 0.5` 0）
+- **★`--seed` 管的是任务流顺序，不是模型采样**：原文 `does not control model sampling`——把 seed 写进报告会让读者以为"同 seed 可复现"，其实模型侧照样随机。→ 判据：**报 seed 必须同时报"它控什么"**，否则是可复现假象。
+- **★`--max-tasks` 的口径是"每域上限"**：`caps tasks per domain, not across the whole run`——跑 10 个域、`--max-tasks 5` 是 50 个任务，不是 5 个。→ 判据：**成本估算要看域数×上限**，按总量理解会超支十倍。
+- **★数据集在下载时解析、不钉 commit，就必须报 revision**：JobBench 数据非 commit 钉死，setup 把下载到的 Hugging Face revision 记进 `.harness2-download.json`，官方要求"和结果一起报"。→ 判据：**数据源没钉版本时，结果页必须带 revision**，否则同一份报告半年后无法复现。
+- **★划分文件要可复现且不覆盖**：`split_tasks.py --seed 42 --output splits/lab.json`，默认 train 比例 **0.5**，产物是本地文件（非发布资产）且**拒绝覆盖已存在文件**。→ 判据：划分是一次性冻结的资产，覆盖即等于换题。
+- **提升层**：工作流（评测口径）／可复用 Skill（旋钮语义表）。触发词：seed 不控采样、per-domain cap、dataset revision、split seed、拒绝覆盖。

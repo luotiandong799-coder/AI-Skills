@@ -516,3 +516,10 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - **★只评"已提交"的那份**：KAR 评的是 already committed graph，不评提议——**提议 → 生效之间必须有一次显式提交动作**，跳过它等于把草稿当结论。
 - **判据**：自动生成的知识／规则／标签，元数据里必须有成熟度字段（proposed → review-required → validated），下游只认 validated；没字段就按 proposed 处理。
 - **提升层**：工作流（生成物成熟度闸）／可复用 Skill（元数据必填项）。触发词：review-required、提议 vs 已提交、maturity。
+
+## r1268C-2 八个可编辑组件 + 两种递归预算：先定「要广还是要深」（同源 README · 2026-12-12 实拉 · 2 独点）
+
+- **★八格定位**：harness =「system prompt, guardrails, memory, tool guidance, subagents, skills, scripts, and plugins」，分工是「construct context / define the tool interface / orchestrate delegated work / control middleware」。效果不动时按八格逐格问「哪一格缺内容」，而不是反复重写系统提示。
+- **★并行探宽、串行挖深**：`--k K --mode parallel` 先跑 K 个通用 + K 个领域专用候选再合成 K 份；`--k K --mode sequential` 让同一候选连续细化 K 步——「Parallel recursion explores wider; sequential recursion refines deeper」。判据：先声明本轮预算买广度还是买深度；两种模式的成绩不能混着比。
+- **事实（绑论文设定）**：「a single Harness² step improves ... with gains of up to 11.5 points on WorkBuddy-Bench, 4.5 points on JobBench, and 11.8 percentage points on LAB's partial pass rate」，权重固定不变——瓶颈常在 harness 而不在模型；加大 k 仍有增益，但收益随 k 递减，别把 11.5 当通用承诺。
+- **提升层：工作流**。判据：改动前后能说清动的是八格里的哪一格｜预算模式与结论一起记录。

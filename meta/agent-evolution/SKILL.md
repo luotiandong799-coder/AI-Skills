@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.33.1
+version: 2.34.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -398,13 +398,6 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★教训要「有证据支撑」才进常驻层**：Harnessing-level recursion「updates a persistent *improvement harness* with **adopted harnesses and evidence-supported lessons** from each task to guide future refinement」。结论与「哪次执行、差在哪」绑定存放；无证据的猜测留在任务日志里，不进改进层。
 - **提升层：工作流 / 可复用 Skill**。判据：每条教训都能指回一次具体执行对比｜改进层与任务日志分离存放｜下一任务开工前先读改进层。
 
-## r1268C-2 八个可编辑组件 + 两种递归预算：先定「要广还是要深」（同源 README · 2026-12-12 实拉 · 2 独点）
-
-- **★八格定位**：harness =「system prompt, guardrails, memory, tool guidance, subagents, skills, scripts, and plugins」，分工是「construct context / define the tool interface / orchestrate delegated work / control middleware」。效果不动时按八格逐格问「哪一格缺内容」，而不是反复重写系统提示。
-- **★并行探宽、串行挖深**：`--k K --mode parallel` 先跑 K 个通用 + K 个领域专用候选再合成 K 份；`--k K --mode sequential` 让同一候选连续细化 K 步——「Parallel recursion explores wider; sequential recursion refines deeper」。判据：先声明本轮预算买广度还是买深度；两种模式的成绩不能混着比。
-- **事实（绑论文设定）**：「a single Harness² step improves ... with gains of up to 11.5 points on WorkBuddy-Bench, 4.5 points on JobBench, and 11.8 percentage points on LAB's partial pass rate」，权重固定不变——瓶颈常在 harness 而不在模型；加大 k 仍有增益，但收益随 k 递减，别把 11.5 当通用承诺。
-- **提升层：工作流**。判据：改动前后能说清动的是八格里的哪一格｜预算模式与结论一起记录。
-
 ## r1273B · Ape-X 分布式优先经验回放：行动与学习解耦，百级 actor + 集中式优先 replay + 单 learner（AI · 2026-12-12 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1273B_ApeX分布式优先经验回放.md`）
 
 - **★三组件解耦，规模化的是「数据生成」而非算法本体**：摘要逐字「decouples acting from learning: the actors interact with their own instances of the environment ... accumulate the resulting experience in a shared experience replay memory; the learner replays samples ... and updates the neural network」——hundreds actor 跑 CPU、集中式优先 replay 居中、单 learner 跑 GPU。与 Gorila 差异逐字「uses a shared, centralized replay memory, and instead of sampling uniformly, it prioritizes」+ 批量通信换吞吐容延迟；360 actor≈50K FPS/12.5K transitions、learner≈9.7K transitions/s、每 400 帧（~2.8s）同步参数、replay 软上限 2M。→ 判据：**加 actor 只加快数据生成，学习更新数不随 actor 变**（论文逐字 the number of learning updates does not depend on the number of actors）。
@@ -497,3 +490,10 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★只评"已提交"的那份**：KAR 评的是 already committed graph，不评提议——**提议 → 生效之间必须有一次显式提交动作**，跳过它等于把草稿当结论。
 - **判据**：自动生成的知识／规则／标签，元数据里必须有成熟度字段（proposed → review-required → validated），下游只认 validated；没字段就按 proposed 处理。
 - **提升层**：工作流（生成物成熟度闸）／可复用 Skill（元数据必填项）。触发词：review-required、提议 vs 已提交、maturity。
+
+## r1492C-3 · 经验库按"域"分区且只读更早条目：防未来信息倒灌，基线要单独留一份（来源：同上 `docs/EXPERIMENTS.md`，SHA `bd52e150`，2026-12-21 r1492C 实拉；逐串命中 `a per-domain library` / `Tasks within a domain run in order and read only earlier entries` / `Libraries are separated by benchmark, executor, mode, budget, and seed` / `writing base_judged.json beside judged.json` / `harness2-report covers the refined harness only` / `Failed evaluations remain unscored rather than being counted as zero`；双键 `per-domain` 0 · `只读更早` 0）
+- **★经验库分区键是"域"，读权限是"只准往回看"**：`Tasks within a domain run in order and read only earlier entries`——同域内串行且只读更早条目，跨域才并发。→ 判据：**经验库一旦允许读后面的条目，评测就变成开卷**；防泄漏靠读写顺序，不靠事后审计。
+- **★库按五个维度分家：benchmark / executor / mode / budget / seed**：换任一维就换库，不许共用一套经验。→ 判据：**经验与产生它的配置绑定**；把 k=1 的经验拿去指导 k=3，等于用旧地图找新路。
+- **★基线必须单独落一份文件，报告只讲改后**：`harness2-judge --bases` 打分 reference executions 写出 `base_judged.json`，与 `judged.json` 并列；而 `harness2-report covers the refined harness only`。→ 判据：**报告页只有改后数字，对照必须能从旁边的 base 文件取到**；只有一条曲线的"提升"不可核。
+- **★失败的评测保持未计分，不补零**：`Failed evaluations remain unscored rather than being counted as zero`——补零会把"没跑成"算成"跑砸了"，同时把分母做小。→ 判据：**未跑 ≠ 失败**，两者要分开计数。
+- **提升层**：工具（分区库与对照文件）／工作流（读写顺序防泄漏）。触发词：per-domain library、earlier entries、base_judged、unscored、五维分库。
