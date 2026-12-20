@@ -27874,3 +27874,18 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★关键是中间那步校验**：不是"先想再做"，而是**把计划落成可被脚本检查的文件**；没有这一层，"计划"只是自然语言，错了照样往下走。
 - **★错误消息必须可自纠**：报 `Field 'signature_date' not found — available fields: customer_name, order_total, signature_date_signed` 这种"缺什么 + 可选项有什么"，agent 才能一轮改对；只报"校验失败"等于没报。
 - **判重**：`Plan-validate-execute` 0 · `plan-validate-execute` 0；与 `wb-artifact-verification` 的交付前核对分工：那条验产出，本条在**动作发生前**拦错。**提升层**：工作流（三段闸门）／可复用 Skill（计划文件 + 校验脚本模板）。
+
+## r1490A-2 · 完成最后一项的同一笔写入必须附"未来方向"，缺了就拒绝整笔写入（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490A 经 GitHub MCP 实拉；全库 `future_work` 0、`waiting_on` 0、`阶段屏障` 0）
+- **★收尾是一次强制复查**：`When a write completes the last open todo, include future_work in that same call`；`A missing review rejects the write before any item is marked complete`——不交复查，最后一项根本打不上勾。
+- **★比对基准是原始请求**：`Compare the result to the original user request, not just the last subtask`。判据：不要拿"最后一个子任务做完了"当交付合格。
+- **★四档 relevance 决定去向**：`requested`（用户明说）/`necessary`（交付必需）/`related`（授权范围内的直接推进）→ 自动生成下一阶段的待办；`optional` 只留笔记不排期。`Do not invent work`：没有就传 `[]`。
+- **★扩展有硬顶与去重**：自动扩展最多五轮（`the five-round automatic expansion limit`），`Repeated names do not reopen completed work`，被不可达目标挡住的方向标 `◌` 不排队。
+- **判据**：每批收尾写 2–3 条"跟原始请求比还差什么"，能落成动作的当场转成待办，纯念想只记笔记。**提升层**：工作流 / 可复用 Skill（收尾检查表）。
+
+## r1490A-3 · 不设 blocked 状态：阻塞写成三种条件，取消是动作＋理由并留审计（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490A 经 GitHub MCP 实拉；全库 `future_work` 0、`waiting_on` 0、`阶段屏障` 0）
+- **★状态只有 pending / in_progress / completed**：`A todo has no "blocked" state`；`These are conditions on unfinished work, not lifecycle statuses`，卡住时任务仍留 pending/in_progress。
+- **★三种条件各管一类**：`waiting_on: {ids, reason}`＝在等别处正在跑的活（后台任务或队员）；`requires_user_auth: {reason}`＝只有人才能做的登录/2FA；`cannot_complete: "<reason>"`（goal 级）＝真正做不到。清除用 `null`/`""`。
+- **★别把普通挫折当阻塞**：`A failed command, a retry, an approval, or a decision is not a reason to pause`——失败、重试、等审批都不算。
+- **★取消是动作不是状态**：`{"cancel":[{"name":..., "reason":...}]}` 移除条目并记下撤回原因，`It does not count as successful completion`；有下游依赖要先重定向或同笔清依赖；撤销史落 `JCODE_HOME/todos/cancellations/`。
+- **★提醒会自停**：连续两轮自动提醒都没调工具就停发提醒（失败的工具调用也算重置），任务保持开放，`/poke` 或新消息恢复。
+- **判据**：不要为"卡住"新增状态；用条件字段表达并写明解除条件，取消必须带理由，交付统计里取消不计入完成。**提升层**：工作流 / 工具（状态机设计）。
