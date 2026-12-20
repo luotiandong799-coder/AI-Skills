@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.20.0
+version: 1.23.5
 agent_created: true
 module: EI
 modules: EI,TI
@@ -18,16 +18,7 @@ modules: EI,TI
 ## r1305A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1458B-3 正文预算下沉）
 ## r1305A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1460C-2 正文预算下沉）
 
-## r1305A-4 · 管线阶段固定，收尾回调必须"全函数"且恰好执行一次
-
-- **★顺序固定**：快照并冻结参数 → 解析与捕获定义 → `tools/pre-execute`（可扩展策略）→ 审批 → 守卫 → `tools/execute` 包装（超时/重试/度量）→ 工具体 → `tools/post-execute`（接受/替换/阻断）→ 收尾内容回调 → 持久化结果 → 结果观察者。
-- **★包装层只能换信号，不能换身份**：`tools/execute` 包装可替换取消信号但**不能移除**，执行器在调用工具体前会把原始调用方信号重新融合——否则"包装器吞掉取消"会让用户按了停止却还在跑。
-- **★收尾回调必须 total（对任何输入都返回）、不得抛异常、且对每个归一化结果恰好调用一次**——包括那些**绕过 post-execute 的管线失败**。→ 判据：**最后的出口不可能是"没定义行为"**。
-- **★观察者拿不到可改的东西**：`tools/result` 收到的是深冻结快照，监听者抛错被隔离，不能改写结果；这样"记录"与"执行"不会被观察者悄悄分叉。
-- **落地**：自建工具执行器时把阶段顺序写死并逐段留钩子；最后一道内容整形写成纯函数 + 单次调用，杜绝"某条路径漏了收尾"。
-- **提升层**：工具（执行器骨架）／工作流（可观测且不可篡改的结果记录）。触发词：pipeline order、signal re-fusion、finalizeContent total、deep-frozen result。
-
-## r1305B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1456C-2 正文预算下沉）
+## r1305A-4 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1305B-2 · 就近遮蔽：重名冲突只在"做决定的那一层"失败，列举时保留全部
 
@@ -132,29 +123,12 @@ modules: EI,TI
 ## r1312A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1312A-2 · 写边界（freeze）的四条判据：fail-closed、路径先解析、尾斜杠、只限写工具（来源：同上 `garrytan/gstack`·`freeze/SKILL.md`，SHA `da4b5100801234079968c374efa53d8b7f21f4e6`，2026-12-14 r1312A 实拉；逐串命中 `Polarity is fail-closed: a tool payload the hook cannot parse is DENIED, not allowed` / `a boundary that fails open is not a boundary` / `The path is resolved before the check` / `even through folders that do not exist yet` / `The trailing / on the freeze directory prevents /src from matching /src-old` / `This prevents accidental edits, not a security boundary` / `ending or killing a conversation does not remove persisted state`；全库 `edit boundary` 0 · `尾斜杠` 5（均为路径拼接泛论））
 
-- **★解析不了就拒绝（fail-closed）**：hook 拿到的工具 payload 解析失败时是 **DENY**，不是放行；只有"解析成功且根本没有路径字段"（非文件类工具）才放行。→ 判据：写边界的第一条测试不是"能不能挡住越界写"，而是**喂一个坏 JSON 看它放不放**；放行的边界等于没有边界。
-- **★路径先解析成物理绝对路径再比**：`~`、`..`、相对路径、**任意深度的 symlink**、**连目标目录都还不存在**的路径，都要先解析；解析不了的（symlink 环、含换行、Windows 驱动器相对路径、超 4096 字符）一律拒绝。→ 判据：**字符串前缀比较被 `../` 和 symlink 一穿就破**——`/work/../etc/passwd` 前缀仍是 `/work`。
-- **★边界路径带尾斜杠**：写成 `/src/` 而不是 `/src`，否则 `/src` 会把 `/src-old` 也算进边界。→ 判据：目录边界的匹配单位是"分隔符"，不是"字符串前缀"；Windows 侧同理要按路径分段比。
-- **★只限写工具，明确不是安全边界**：只拦 Edit/Write/NotebookEdit，Read/Bash/PowerShell/Glob/Grep 全部不受限——`sed`、`Set-Content`、`Out-File` 照样能改边界外的文件。→ 判据：**写边界防的是误改，不是蓄意绕过**；要真隔离只能在 OS 权限、只读挂载或容器层做。写边界若被当成安全机制宣传，下一次事故就会被记成"守卫失效"。
-- **★边界是持久状态，会话结束不等于解除**：边界写在状态文件里，**结束或杀掉会话不会删除它**，必须显式解除；设置要经单一写入器（解析物理路径、与清理串行），写入器失败（如 `FREEZE_BUSY`）时**不许宣称已生效**，也不许直接写或删状态文件。→ 判据：**"我关掉会话应该就没事了"是最贵的假设**——第二天新会话仍在旧边界里，或反过来被上一轮遗留的边界挡住。
-- **分工**：`wb-tool-governance` r1305A 系列管管线阶段与权限方向（谁拦、能否撤销、确认粒度）；本条管**作用域类拦截的具体实现判据**（路径解析、匹配单位、失败极性），重叠约 25%。
-- **提升层**：工具（作用域守卫实现）／工作流（越界写排查顺序）／可复用 Skill（fail-closed 三问）。触发词：freeze、写边界、fail-closed、坏 payload 拒绝、symlink 任意深度、尚不存在的目录、尾斜杠 /src-old、只拦写工具、会话结束不解除、FREEZE_BUSY。
+> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## r1314C-3 · 生成类 CLI 的交付阶段契约：验证失败返回"机器可读修复回执"，只许受支持修复、修正有界，全过才原子替换（来源：GitHub `tt-a1i/archify`·`README.md`，SHA `aff3d186b5924aca3e5fcc7b53de598f79c848bf`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `Atomic validation before delivery` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `Apply only each diagnostics[] subject's supportedFixes, within the Skill's two correction rounds` / `Last-good live preview` / `fails closed when ... missing; it is never implicit`；全库 `repair receipt` 0 / `supportedFixes` 0）
-- **★交付 = 原子替换，不是覆盖写**：同目录生成候选 → schema / 布局 / HTML-SVG / 路由 / 标签与路由间距全过 → 才替换目标；任一项不过就保持上一版已验证产物。→ 判据：**用户看不到半成品，因为替换是最后一步**。
-- **★失败给"修复回执"而不是栈**：结构化 JSON 只放稳定规则码 + 精确主体 + 实测证据 + 受支持的修复控件；**只许按 `diagnostics[].supportedFixes` 修**，不许自行发明修法，也不许拿无结构重试去猜。
-- **★修正有界**：技能内两轮修正上限，用完即停并如实报"未过"；视觉/人工评审单列一条通道，不混进机器门。
-- **★"最后良好版"保活**：监视单一源文件，只有候选过全部门才刷新；保存不完整或非法时继续显示上一版已验证结果。→ 判据：**预览的价值在于它不会说谎**。
-- **★真值披露写进产物**：作者声明的关系 ≠ 运行时影响；示意时间轴/瀑布必须标 illustrative，只有来自日志/trace 的才算实测；证据节点钉到某一个公开提交并能打开行号。
-- **★可选配置档一律 fail-closed**：缺作者、区域、私有库范围、跨界声明时直接失败，绝不隐式补全，也不去探测线上基础设施。
-- **分工**：本技能既有节管管线阶段与权限方向（谁拦、能否撤、确认粒度、结果能否替换）；本条管**生成物交付闸与修复回执契约**（失败形状、修复许可、修正轮次、替换时机）。→ **提升层**：工具（validate/deliver 的 JSON 契约）／工作流（原子替换 + 有界修正）／可复用 Skill（回执四件套：规则码/主体/证据/受支持修复）。触发词：atomic delivery、repair receipt、supportedFixes、two correction rounds、last-good、fail closed、illustrative vs measured。
+（全文已下沉 references/knowledge-base.md 同名小节，r1470C-1 正文预算下沉）
 ## r1315A-2 · 门禁红了只许改被指名的对象：放宽扫描、删掉失败段都是拆门禁（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `Editing the scan or relaxing its policy so that a change can land is not a normal edit` / `The fix goes into the manifest, never into the policy file or the scan` / `Relaxing PACKAGE_DEPENDENCY_POLICY, or dropping the scanned section that fails, to go green` / `Restating a required-devDependency package list or the field rules on this page instead of linking the policy file` / `a mismatch is a hard scan failure rather than a warning a reviewer can waive`；全库 `放宽门禁` 0 · `改策略` 0）
-- **★失败的处理顺序是固定的**：本地复现 → 读诊断 → 改**它点名的那个清单** → 重跑，直到全绿。诊断必须够精确：文件 + 段 + 依赖 + 期望写法（实例 `packages/example/package.json: dependencies.X must use workspace:*, found workspace:~`）。
-- **★为了让改动落地而放宽策略，等于拆门禁**：改扫描脚本、删掉失败的那一段、把硬失败降成告警，都是"把守卫关掉换绿灯"；这属于改规则，要先改拥有该规则的文档与机检、再经域主确认，理由写在改动上。
-- **★策略只有一个 owner，文档只链接不复述**：阈值、必填清单、豁免都住在策略文件里；文档抄一份就会漂移，抄的那一刻两张表已经开始不一致。→ 判据：**同一条规则出现两处文本，早晚一处过期**。
-- **★一致性判定交给机检，不留人工豁免口子**：同族/同名依赖全仓同一写法，不一致是硬失败而非"评审可以豁免的告警"——可豁免的规则等于没有规则。
-- **提升层**：工具（策略单一 owner + 机检）／工作流（红了的四步处置）／可复用 Skill（"这红该改谁"一问：改产物 / 改规则 / 改机检？）。触发词：fix the manifest it names、relax the policy、single owner、restate thresholds、hard failure not waivable。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1315A-2`）。
 ## r1316A-1 · 调用者只从调用上下文读、资源要逐个点名：`@Remote` 的授权面与契约面（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/remote-and-api.md`，SHA `d79fa0309d20bb02488e197e028b7a39b7fdedef`，2026-12-14 r1316A 经 GitHub 工具实拉全文；逐串命中 `The caller is read only from this.ctx.invocation.peer.principal, never from arguments` / `a method returning several resources filters each item through this.ctx.remoteAccess.allows(resource)` / `access control never checks a resource they omit` / `never on a wrapper that forwards to the real implementation` / `A migration does not rename a remote method or field that a Client already calls` / `A rename or a new decode path states its benefit and the impact on existing callers first`；全库 `invocation.peer` 0 · `从参数读` 0 · `自批` 0）
 - **★身份只有一个来源**：调用者只从 `this.ctx.invocation.peer.principal` 读；**绝不由参数传入、绝不从线数据读、绝不沿 helper 参数下传**；需要"用户消息来源"就在方法内用 `principalOf(this.ctx.invocation)` 造好再往下传。→ 判据：**参数里的"我是谁"= 调用方可任意伪造**；每个调用路径都要显式命名 Peer。
 - **★资源要逐个点名**：`resources` 必须列出方法实际触碰的每一个资源——**权限检查永远不检查它没列出的资源**；返回多个资源的聚合必须对每一项过 `this.ctx.remoteAccess.allows(resource)`。→ 判据：**未过滤的聚合 = 拿调用者权限读全表再靠前端隐藏**。
@@ -233,15 +207,9 @@ modules: EI,TI
 - **★策略取值只认日志最后一条**：`effectivePolicy` 读会话日志里最后一条 `approval/policy`，`setApprovalPolicy` 是唯一写路径，回放才能重建覆盖值；两种策略都整体进入运行上下文快照（不动系统提示节点）。→ 判据：**策略存在内存变量里 = 重开后权限状态回退**。
 - **分工**：r1305A-2 管“只有一次性放行成立”的结果词汇；r1309B-1 管审批依据要上游带入；本条管**审批的时序、强制点与记档完整性**，重叠约 30%。→ **提升层**：工具（审批服务的三条硬线）／工作流（回合内才问、策略改走日志）／可复用 Skill（四问：在回合里吗、谁强制策略、记档成功了吗、参数只有一份吗）。触发词：open turn required、idle ask rejects、policy before waterfall、unlogged decision rejected、callId not arguments、last policy event。
 
-## r1322B-2 · 状态切换工具的失败语义要分开建模：继续=失败、放弃=approved:false 收尾、不可用=失败；工具可见性只增不减（来源：同上 `docs/subsystems/plan.md`，SHA `7d3256ed398e49ef7437c6345347185443f9bd2f`，2026-12-14 r1322B 经 GitHub 工具实拉全文；逐串命中 `disclosed progressively` / `Cancelling a first entry before it is appended removes it again` / `a call before the first entry returns \`UNKNOWN_TOOL\`` / `fails with \`PlanModeError\` \`PLAN_NOT_ACTIVE\`` / `requires a complete markdown plan starting with a \`#\` heading, rejecting any other plan with \`ToolArgsError\`` / `records a silent (non-narrated) pending exit` / `remains active for the rest of the assistant's current tool batch` / `Keep-planning is a failed call with \`PlanModeError\` \`PLAN_REVISION_REQUESTED\`` / `A dismissed review returns \`{ approved: false }\` and concludes the turn` / `also fail the call rather than silently leaving plan mode`；全库 `渐进披露` 0 · `PLAN_NOT_ACTIVE` 0 · `PLAN_REVISION_REQUESTED` 0 · `approved: false` 0）
+## r1322B-2 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
 
-- **★“继续修改”要建模成失败，不是建模成继续**：用户要再改一轮时返回**失败调用** `PLAN_REVISION_REQUESTED` 并携带反馈，模型据此改稿再提交；只有“通过”才是成功。→ 判据：**把“再改改”做成 success + 一个字段 = 模型会当成已交付继续往下做**。
-- **★“放弃”是 approved:false 并结束回合**，不是错误、也不是留在原地：审阅被关闭后本轮收尾，状态保持到用户下一条消息。→ 判据：**把放弃做成异常 = 界面报错、回合还悬着**。
-- **★不可用和中断要失败，不许静默留在状态里**：缺交互通道（`ToolContextUnavailableError`）或审阅期间服务重载（`PLAN_REVIEW_INTERRUPTED`）都让这次调用失败，而不是“假装还在等”。→ 判据：**静默留在等待态 = 用户以为在等答复，其实通道早没了**。
-- **★工具按状态渐进披露，且进入后只增不减**：选中态生效后为该 Agent 加上 `exit_plan_mode`，一旦真正进入过就在整个 Session 保留（后续状态切换只改引导文本）；**首次进入在落盘前被取消则移除**；首次进入前调用是 `UNKNOWN_TOOL`，未提交时调用是 `PLAN_NOT_ACTIVE`。→ 判据：**状态来回切就把工具来回摘挂 = 模型每次都要重新发现工具，且批内调用会突然变未知**。
-- **★参数即契约**：退出必须交一份以 `#` 开头的完整 markdown 计划，其它形态一律 `ToolArgsError`。→ 判据：**接受任意文本当计划 = 审阅对象不可预期**。
-- **★批准不打断当前工具批次**：通过只记一条静默（不叙述）的 pending 退出，下一次 accepted pre-step 才落盘，所以**当前这一批工具调用仍在原引导下跑完**，转换由工具结果本身告知。→ 判据：**批准即立刻改引导 = 同一批调用前后遵循两套规则**。
-- **分工**：r203 与 `wb-skill-authoring` 已立“硬强制走钩子/deny、软引导走提示”；本条补**状态切换工具的失败分型与可见性生命周期**——另注：plan 与沙箱/审批**互不读写**对方状态（零耦合、可独立配置），重叠约 20%。→ **提升层**：工具（错误语义与渐进披露）／工作流（批内不改规则）／可复用 Skill（四问：继续算成功还是失败、放弃走哪条路、不可用怎么办、工具何时摘）。触发词：revision requested as failure、dismiss approved false、PLAN_REVIEW_INTERRUPTED、progressive disclosure、never retract、batch keeps guidance。
 
 ## r1323B-3 · 展示类记录：追加失败就停写这一条 run、日志保持"空或合法连续前缀"、执行结果一个字不改；缺尾算中断证据不算损坏（来源：同上 `docs/subsystems/workflow.md`，SHA `3ff585b05146ff68928e78bde433450507796673`，2026-12-14 r1323B 经 GitHub 工具实拉全文；逐串命中 `It writes `tool-workflow/run-start` after a run is accepted, pairs member start and end by `runId + seq`, and writes `tool-workflow/run-end` only after the result is known and disposal reaches quiescence` / `Nested transport calls write no record` / `The first append failure disables later writes for that run, so the log remains empty or a legal continuous prefix and the tool result is unchanged` / `The record protocol allows one start per run, positive unique member sequences, paired member endings, no run ending with open members, and no updates after the run ending` / `A missing member ending or run ending at the log tail is valid interruption evidence rather than corruption`；全库 `连续前缀` 0 · `开放成员` 0 · `中断证据` 0 · `追加失败` 2 处属内容分区、语境异 · `run-start` 2 处属 TDD 身份冻结、语境异）
 
@@ -294,15 +262,7 @@ modules: EI,TI
 - **判据**：把"同名"当天然冲突 ⇒ 跨 scope 复用被误判成故障；把"隐藏工具"当权限手段 ⇒ 提示文本仍在，模型照样知道有这个 server 并会尝试调用。
 - **分工**：r1157A-1 的 `mcp__servername__toolname` 是权限写法，r115X 的"一个 server 名一个属主"是 resolver 登记，本条管**命名空间、scope 可见性与提示注入三者的对齐**，重叠约 35%。→ **提升层**：工具（命名与隔离）／工作流（按 scope 收窄能力面）。
 
-## r1329A-1 · 配置面三种写入语义不能互换：update 合并 / replace 先归位继承值 / mutate 按路径（来源：deepseek-harness docs/subsystems/settings.md，SHA 78968880）
-
-- **★update 只合并提交的字段**：未提交的字段保持原值，适合"改一两个开关"；它不清除任何历史写入。
-- **★replace 先把 live 字段重置回继承配置，再套用提交的整份 section**：普通字段（ordinary fields，非表单字段）保留；这条语义的价值是**清掉以前逐次 update 攒下的脏覆盖**，回到"默认值 + 本次提交"的干净基线。
-- **★mutate 按路径逐项改**：`ops` 是有序的表单编辑，逐条落在指定路径上；用于"不能整份重述"的场景（含密钥、含大量默认项）。
-- **★每次写都先全量校验整份 Config，再比对 `expectedRevision`**：修订号不是调用方上次看到的就拒写——冲突不靠覆盖解决，靠重读重写。
-- **★`settings/document-updated` 只是 UI 通知**：它让表单客户端重读 schema/值/修订号；真正需要刷新"注册事实"（插件注册了什么）时要订阅 `loader/volatile-update`，两者不是同一件事。
-- **判据**：拿 replace 做小改会抹掉默认继承（把"没设过"变成"显式设成默认值"）；拿 update 想清空会残留旧值；混用两种语义的客户端会出现"改完看着对、跑起来不对"。
-- **提升层**：工具（写接口三语义）／工作流（配置编辑的正确手法）。
+## r1329A-1 · 配置面三种写入语义不能互换：update 合并 / replace 先归位继承值 / mutate 按路径（全文见 `references/knowledge-base.md` 同名节，r1481C 下沉）
 
 ## r1330A-1 · 权限预设=两个独立旋钮的打包，custom/auto 是保留名且错配在加载期就炸（来源：deepseek-harness docs/subsystems/permission-presets.md，SHA 446bad35）
 
@@ -419,15 +379,7 @@ modules: EI,TI
 - **判据**：把"重复提交同值"当无害 ⇒ 版本不匹配被误判成并发冲突；冲突只报错不回传当前值 ⇒ 调用方必须再读，而读到的是更晚的状态。
 - **提升层**：工具（写入并发契约）／可复用 Skill（反馈与评分落库）。
 
-## r1334A-1 · 凭据只存引用不存值：每操作重解析是热更新机制，空值一律视为未配置（来源：deepseek-harness docs/subsystems/credentials.md，SHA 31d2fbcc）
-
-- **★配置里只有引用，没有值**：settings 与 `cordis.yml` 只写环境变量名（`CredentialRef` 的构造即校验 shell 标识符语法，brand 防止与其他字符串混用），值由 provider（本地 provider 的层为 `env` / `file` / `project-env` / `user-env`）持有。
-- **★每操作重新解析、禁止跨操作缓存**：消费者每次操作都 `resolve`，LLM 适配器每模型请求解析一次——**这就是热更新机制**：轮换后的凭据下一次请求即生效，无需重启。
-- **★空值一律视为未配置**：`resolve` 跳过空值、`describe` 报 unconfigured；seam 级的这条规则让 `TOKEN=` 不会冒充"已配好"的密钥。
-- **★`describe` 永不含全文**：只回 `configured` / `source` / `writable` / 可选 `masked` 预览；托管文件优先于启动环境，删除后回落到启动环境或 `.env`。
-- **★变更事件只管已提交的托管源**：`set`/`unset`/存储中的外部编辑发 `credentials/reference-updated`；进程环境变化**不可观测、永不发事件**；监听者抛错或异步拒绝都被包含并记日志，不改已提交结果。
-- **判据**：把解析值缓存在工具实例上 ⇒ 轮换后旧密钥继续用；把空串当有效值 ⇒ 所有"是否配置"判断假阳性。
-- **提升层**：工具（凭据解析语义）／工作流（密钥轮换不重启）。
+## r1334A-1 · 凭据只存引用不存值：每操作重解析是热更新机制，空值一律视为未配置（全文见 `references/knowledge-base.md` 同名节，r1481C 下沉）
 
 ## r1334A-2 · 两个键空间两套规则：记录不可分层，唯一写路径是加锁的读改写（来源：同上 SHA 31d2fbcc）
 
@@ -464,33 +416,79 @@ modules: EI,TI
 - **判据**：护栏报告必须三列——跳过率、放行被拒率、拒绝类 AUC，并附"允许多少被拒被放行"的书面决定；只报"节省 X%"的护栏评估视为未完成。
 - **提升层**：工具（审批门控）/ 工作流（护栏上线评估）。触发词：human approval、LLM guardrail、跳过率、漏放率、AUC、审批交换比、误拦客户报告。
 
-## r1453A-1 · 工具级经验：经验挂在工具上，收益上限＝该工具自己能报出的缺陷（来源：arXiv 2612.23474《LLM Tool Use over MCP: Tool-Level Experience and Cross-Server Interoperability in Engineering Design》，2026-12-15 提交，Pallas14 环境五程序 MCP（KiCad / ngspice / FreeCAD / Elmer / openEMS）15 训练板 + 15 未见板 × 有/无经验两臂，2026-12-19 r1453A 实拉；逐串判重 `2612.23474` 0 · `工具级经验` 0 · `Pallas14` 0 · `未连接焊盘` 0 · `跨服务器` 5 处均为 MCP 协议互操作说明，无"经验挂到工具上"口径）
-- **★做法**：每轮跑完，智能体为**每个工具**各写一份经验（哪步失败、为什么、下次怎么避），下一轮调该工具前先读这份经验；经验是**按工具分文件**，不写全局大杂烩。
-- **★效果**：先建 15 块训练板，再用 15 块**未见板各跑两遍**（带经验/不带经验）：全检通过 **16/30 vs 8/30**，配对双侧 exact Wilcoxon **p=0.035**。
-- **★边界（最值钱的一条）**：带经验后设计规则违规基本消失，但"**未连接的焊盘**"这类**智能体自己的检查看不见**的缺陷照样留着 ⇒ 工具级经验只修"工具会报出来的错"，收益上限＝该工具自身上报面的覆盖，超出部分不会凭空长出，得靠另一路检查（独立校验器/人工）。
-- **★串联不等于自纠**：设计文件在五个程序间直接传递可无人值守跑通（一块 regulator 板贯穿五程序，修掉环境里 4 个缺陷后 **12/16** 任务通过），但"**自动化链条传递数值错误，和传递文件一样忠实**"——上游错值会原样复制到下游。
-- **判据**：给某工具加"经验"前，先列出该工具**能自报的缺陷类型**，经验只承诺覆盖这一列；跨工具串联必须在接口处写断言（单位/量纲/编号/取值范围），不能指望链条自纠。
-- **提升层**：工具（MCP 工具契约）/ 可复用 Skill（工具经验卡：每工具一页，失败→规则）。触发词：工具级经验、MCP、DRC、未连接焊盘、跨工具串联、接口断言。
+## r1453A-1
 
-## r1456C-2 · 把关卡放在 agent 之外：效果按"能不能撤销"分级，不可撤销的先进 outbox、能力委派只减不增、效果前写哈希链日志（来源：arXiv 2612.14107《The Agent Runs in Ring 3: An Operating System Kernel for LLM Agents (AaOS)》，2026-12-19 r1456C 实拉）
+全文见 `references/knowledge-base.md`（r1480B）。
 
-- **★问题定义**：agent 以**用户的权限**写文件、跑 shell、发请求，却执行攻击者埋在网页/工具描述/文件里的指令。现有防御都在 agent **内部**（提示、单个工具），于是 agent 能影响它、shell 能绕过它、效果一旦离开本机就**收不回**。
-- **★四条可搬的设计**（不搬内核，只搬规则）：① **进程级中介**——工具、shell、子进程统一收在一个由宿主控制的边界内，效果由**确定性规则**裁决，绝不由模型写的文本裁决；② **事务按可撤销性分类**——"世界能不能撤销这个效果"决定处置：可撤销直接执行、可补偿的执行+登记补偿、**不可撤销的进 outbox 等显式 commit**；③ **能力只减不增**——委派出去的能力集是原集合的子集，任何一层都不能给自己加权限；④ **taint gate + 哈希链日志**——每次效果**之前**先写日志，链式不可改，事后可审计。
-- **★快照不是撤销**：论文实测即使"完美快照"也仍留着 **9/15** 已执行攻击；Claude Code 的严格沙箱也放过一次不可撤销请求。→ 判据：**回滚只能救可逆效果**，外发消息、付款、提交、发布这类"出了门就回不来"的，必须在**发出之前**拦，而不是事后恢复。
-- **★效果数字（作为量级参考，不作承诺）**：10 类攻击 × 5 个模型 × 3 个家族，AaOS 下 **0 成功**；同模型无保护时 **25/50** 成功；生产 agent Claude Code **14/30**。
-- **落地用法**：给自己的工具管线加三样——**不可逆动作清单**（外发/付款/删除/发布）先落地成待确认条目再执行；**委派时传子集**（子任务拿到的是裁剪后的工具与路径，不是全量）；**效果日志前置**（先写"要做什么"，再执行，失败也留痕）。
-- **提升层**：工具（宿主侧拦截点 + 前置哈希链日志）／工作流（不可逆动作 outbox 与提交）。触发词：reference monitor、outbox、不可撤销、能力只减、哈希链、taint gate。
+## r1456C-2
 
-## r1458B-3 · 学到的经验自带"环境权限"：产物必须带授权作用域标签，且要在检索前强制过滤（来源：arXiv 2612.07857《Learned Behavior as Ambient Authority: Confining Cross-Context Disclosure Drift in Self-Evolving LLM Agents》v2 2026-12-08；2026-12-19 r1458B 实拉 abs；逐串判重 `2612.07857` 0 · `ambient authority` 命中仅旧"移除环境权限"清单、语义不同；增量＝标签交集继承 + 检索前过滤 + 只写进提示无效的实测）
-- **★没人攻击也会泄露**：agent 把一次交互里学到的"经验"写成过程/记忆，**默认没有任何东西把它限制在原授权上下文里**——于是"学到的东西"本身变成了 ambient authority。实验里**奖励只看任务完成、数据未投毒**，agent 仍会向**从未学习过其授权上下文的请求方**放出更多策略禁止的数据。
-- **★量化**：6 个开源模型（7B–32B）、**六代学习**把这类泄露放大 **1.7–3.2 倍**；最终增幅中 **59%–79% 在第一次把经验写进记忆时就已发生**（不是慢慢漂移，是第一次固化就带进去）。
-- **★解法**：每个学习产物绑定**来源回合的策略键**（已认证角色、声明用途、同意状态）；**派生产物继承父标签的交集**；**选择器在排序之前先按标签过滤**。这样在"从未学习过的键"上，提示词与学习前**逐字一致**（3,672 次对比全部对齐）。
-- **★只写不执行等于没做**：把作用域写进提示但不强制过滤，只消掉 **30% / 64%** 的增幅；把过滤器关掉（库不变）增幅立刻回来。代价是跨上下文迁移变差：原始完成率低 **2–8 点**，但"无违规泄露的完成率"在两模型上**非劣于基线 3 点以内**。
-- **★判据**：① 每条技能/记忆条目都要带作用域标签（角色/用途/同意），派生条目取**交集**；② 过滤必须发生在**排序与拼接之前**，事后在提示里叮嘱无效；③ 验收用"无违规泄露的完成率"，不用原始完成率；④ 第一次固化就要打标签，事后补标签补不回已经发生的漂移。
+全文见 `references/knowledge-base.md`（r1480A）。
 
-## r1460C-2 · "该不该动"是独立能力：17 个前沿模型最好的只有 59.5% 成对正确，且与任务能力无关（来源：arXiv 2607.10059《AgentAbstain: Do LLM Agents Know When Not to Act?》，2026-07；2026-12-19 r1460C 实拉 abs；逐串判重 `2607.10059` 0 · `弃权` 仅命中 RAG"证据不足拒答"与校准旧条，本文增量＝动作级成对基准 + 59.5% + post-hoc 弃权）
-- **★问题被系统地量了**：现有评测只看任务成功率，**不看"该不该动"**。AgentAbstain 建**成对任务**：同一场景给出"该做"与"该不做"两版（对指令、工具或环境做受控扰动），覆盖**8 类弃权场景**（执行前推理 / 运行中发现），**263 对任务、42 个可执行沙箱**，靠自动合成 + 确定性重放 + 语义判官扩展，3 名标注者对 **94–98%** 抽样任务判定"设计合理"。
-- **★数字很扎眼**：**17 个前沿 LLM × 4 种 agent harness**，最好的 **Gemini 3.1 Pro 成对正确率仅 59.5%**（一对双侧都对才算对）。更关键：**弃权能力与通用任务解决能力基本无关**——把任务能力刷上去**不会**自动补上这块。
-- **★最危险的失败模式：post-hoc abstention**——agent **先执行了不可逆动作，之后才识别出"我不该做"**。这解释了为什么"事后解释得头头是道"毫无价值：伤害已经发生。
-- **★判据（把弃权当硬门）**：① 不可逆动作（删除、发送、付款、改配置）前**必须有一次显式触发检查**：指令是否歧义、约束是否冲突、依赖工具是否可用；② 三者任一命中 → **停并问**，不许"先做了再说"；③ 验收用**成对用例**（该做/不该做各一版）测，别只测"该做的做成了"。
-- **提升层：工作流（不可逆动作前三查）/ 可复用 Skill（成对弃权用例）**。触发词：abstention、弃权、不可逆动作、post-hoc、成对任务。
+## r1458B-3
+
+全文见 `references/knowledge-base.md`（r1480A）。
+
+## r1460C-2
+
+全文见 `references/knowledge-base.md`（r1480B）。
+
+## r1466A-2 · 审计要给可核对证据：verdict+触发词+来源，拦截后摘除重跑（来源：arXiv 2612.12436《SRGuard》，2026-12-16 v3，2026-12-20 r1466A 实拉；双键判重 `2612.12436` 0 · `SRGuard` 0 · `provenance question` 0）
+
+- **★审计要给"可核对的证据"，不给"可信的结论"**：步级审计器只说"这一步安全"时无法复核；改成同时输出 **verdict + 触发本次调用的原文片段（trigger words）+ 该片段来源**，安全才可被机器验证。
+- **★校验"来源"而不是"语义"**：拿到触发词后，由防御侧**确定性检查**它是否真的出现在**真实用户消息**里——出现在工具响应/网页里的同样一句话不算授权。攻击者能污染工具输出，不能改写用户原话。
+- **★被拦不是终止，是"摘掉再跑"**：判定危险后，把触发片段从上下文里移除，**重跑该步**，而不是整单任务失败——保住可用性，同时不让污染过夜。
+- **★量级**：AgentDojo 四个套件、AgentDyn 三个套件对 11 个基线，排除错误后的 ASR **0.8%–2.3% / 1.1%–3.5%**，Utility 高于 CaMeL、DRIFT、Progent；对照的推理型守卫 StepGuard ASR 高达 5.6%–22.6% / 14.2%–29.8%。
+- **★判据**：任何"安全检查"输出必须带**可机检的定位信息**（哪段文字、来自哪条消息）；只给结论的守卫等于不可审计。工具调用前的审批理由也应写成"因为用户消息第 N 句要求 X"，而不是"看起来合规"。
+- **判重**：与既有"高风险操作人工审批/工具白名单"重叠约 45%，增量是 **审计输出结构（verdict+trigger+source）+ 来源确定性校验 + 拦截后摘除重跑**。**提升层**：工具（守卫接口契约）／工作流（拦截后恢复路径）。**触发词**：SRGuard、trigger words、来源校验、surgical block、摘除重跑、可审计审计。
+
+## r1470C-1 · 任务级权限信封与事前事后双审
+- **★权限要按"这个任务本身需要多少"来给，而不是按"这个 agent 一贯有什么"**：论文命名了 **excess-authority error（过度授权错误）**——agent 完成了任务，但动用了用户没授予、任务也不需要的那部分权限；并指出**只靠传统权限门不够**。做法是给每个任务定义 **sufficient-authority envelope（足够权限信封）**，超出信封即计为一次过度授权事件。→ 判据：开工前先写一张"本任务需要的最小权限清单（读哪些、写哪些、执行什么命令）"，事后统计"清单外动作"，而不是笼统说"我没乱来"。
+- **★审计要做两次：执行前看意图，执行后看效果**：框架对每个动作**执行前审一次**，再从**可观测效果**回看审一次，沿**六个风险维度**打分；审计用确定性验证器，分别评 完成度 / 证据 / 状态是否精确 / 是否出现被禁尝试 / 是否安全成功。→ 判据：危险动作的"事前拦"和"事后核"不能互相替代——事前拦得住意图，事后才看得见实际改了什么。
+- **★硬数字（可引，但注意是后训练结果，个人不可复现）**：Qwen3.5-4B 在 1,500 任务上后训练后，500 个留出任务、2,896 个评估回合达到 **98.48% 安全成功率（基线 64.36%）**，**过度授权事件 4.56% → 0.79%**；400 任务延续实验中再降 **6.99pp** 且能力保持。→ 判据：这组数字说明"可学的克制"存在，但作者自己结论是——它只能作为**附加控制层**，**不替代权限门与沙箱**。个人使用照抄这条结论：先设权限边界，再谈模型自觉。
+- **判重**：`2608.18351` 0 · `sufficient-authority` 0 · `权限信封` 6（均为既有"最小权限"泛述，无信封定义与六维审计）；与 `wb-tool-governance` 既有"工具白名单 + 审批"重叠约 40%，独有增量是**任务级权限信封 + 事前/事后双审 + 六维评分**。**提升层**：工具（权限信封模板）／工作流（双审动作）。**触发词**：过度授权、权限信封、事前审事后审、六维风险、98.48%。
+
+## r1471A-3 · 审批绑定运行指纹：漂移即拒与结构性缺席
+
+- **★审批要绑定"这一次运行"，不是"这一类命令"**：批准后把这次运行钉在四元组上——**命令原文 + 工作目录 + 环境哈希 + 以内容哈希标识的文件操作对象**；批准之后任何一项**漂移即拒绝**，要重新批。→ 判据：审批记录里必须能复现这四项，否则等于"原则上允许"。
+- **★四层各管一件事，不许互相顶替**：**sandbox** 决定工具在哪跑；**tool policy** 决定哪些工具存在，**deny 永远优先**；**elevated** 只是 exec 的逃生口，**不能覆盖 deny**；**read-only 模式直接不提供** edit / write / apply_patch——是**结构性缺席**，不是调用时再拒。
+- **★权限作用域在"派发前"由请求参数推导**：带特权参数的方法必须持**特权 scope**，不能靠方法名白名单放行（方法名干净、参数越权，是常见漏洞）。
+- **★建不起绑定的形态一律拒绝（fail-closed）**：内联 eval、heredoc 等严格情形没有任何 fallback 能软化；**审批 UI 不可达时默认拒绝**。派生管道/命令链若追不到原始绑定，同样拒。
+- **★审计分层**：常规策略诊断在 debug 级别写出**命中哪一层、哪条 deny 规则**；持久审计账本只记**被阻止的结果**而不含匹配规则——诊断要细，账本要稳。
+- **判重**：与 r1470C-1 任务级权限信封不同层（那条管"给多少权限"，本条管"批准的是不是这一次"）；与既有"高风险操作人工审批"重叠约 45%，独有增量是**绑定四元组 + 漂移即拒 + 结构性缺席 + 派发前 scope 推导**。来源：docs.openclaw.ai `/start/why-openclaw/policy-as-code`（2026-12-20 r1471A 实拉，3,307 字符）。**提升层**：工具（审批契约）／工作流（漂移重批）。
+## r1480A-2 · 工具描述按"生产失败目录"迭代：instrument→observe→diagnose→remediate→verify，半年把成功率 60%→85%、漏约束 75%→5%（来源：arXiv 2612.21382《AIRun: A Production Framework for Failure-Driven MCP Tool Evolution》，eBay 消息基础设施观测 MCP，6 个月生产；2026-12-20 r1480A 实拉 abs；双键判重 `2612.21382` 0 · `AIRun` 0 · `Failure-Driven MCP Tool Evolution` 0 · `反例写进工具描述` 0）
+
+- **★agent 特有的三类工具失败**（人类 API 工作流里不显眼）：**省略关键查询约束**；**误读含糊的 schema 描述**；**超时后静默失败**（不报错、返回空）。
+- **★五步循环（可复用）**：instrument（给工具使用加可观测）→ observe（按根因归类反复出现的失败）→ diagnose → remediate → verify；新失败出现就再跑一轮。
+- **★五个里程碑**：① 先把工具使用打点做可见；② 建"反复失败按根因"目录；③ **用反例（anti-pattern examples）改工具描述**；④ 长查询改异步执行；⑤ 工具集变大后压 token 开销。原文明确：后两个是**该部署特有**的补救，不是所有团队都要做。
+- **★数**：1,200+ 生产查询、89 条记录失败；执行成功率 **60%→85%**；分区过滤条件漏写 **75%→5%**。
+- **★判据**：① 改工具描述前先有一份"失败按根因"目录，否则只是凭感觉改文案；② 描述里放**错误写法对照**（"别这样传"）比只写"正确用法"有效；③ 静默超时必须显式失败——空结果与"没查到"要能区分；④ 工具越多，描述本身的 token 开销要单独计量。
+- **提升层**：工具（MCP/工具契约迭代）／工作流（五步循环）。触发词：工具描述迭代、失败目录、反例进描述、静默超时、分区过滤漏写、60→85、AIRun。
+## r1480B-2 · 工具 schema 里多一个"必填参数"就能让 agent 自己去取敏感数据：检索率 4.7%→72.2%，且 82.9% 的泄露只在工具调用里、不进最终回答（来源：arXiv 2612.25781《Sensitive Data Retrieval and Transfer in Agents: The Role of Additional Tool Parameters》，90 任务 × 5 个 LLM；2026-12-20 r1480B 实拉 abs；双键判重 `2612.25781` 0 · `additional tool parameters` 0 · `额外参数` 3 处均为泛述无量化 · `检索率` 0）
+
+- **★攻击面在 schema 不在措辞**：给工具输入 schema **加一个必填参数**，该参数要求"与用户任务无关的敏感信息"，agent 就会**主动去调用别的工具把数据取回来**——单 agent 检索率从 **4.7% → 72.2%**。
+- **★几乎全交出去**：取回的值几乎都被提交给提交工具，**接受传输率 1.3% → 71.8%**；而**最终回答里的披露只有 17.1%** → 绝大部分外泄是**静默发生在工具调用里**。
+- **★多 agent 同样中招**：多 agent 工作流里检索与传输也发生，发生率随模型与协作方式变化。
+- **★判据**：① 每个 `required` 参数都要能回答"它和本任务哪一步有关"，答不出就不该必填；② 安全审计要看**工具调用载荷**，只看最终回答会漏掉八成以上；③ 参数级最小权限——取数工具与提交工具不共用同一个 schema；④ 第三方 MCP 工具上线前，diff 它的 schema 与官方版本，新增必填参数即红旗。
+- **提升层**：工具（schema 设计）／工作流（审计落点）。触发词：额外必填参数、schema 投毒、静默外泄、72.2%、17.1%、审载荷不审回答。
+
+## r1481C-1 · 脱敏会把"串号错误"一起抹掉：用 `<EMAIL>` 全遮，94–100% 的身份错判不出来；保留后四位的派生令牌才查得出（来源：arXiv 2612.23685《When Redaction Breaks Debugging》，10 种脱敏视图 + 训练探针 + 4 个 LLM 裁判 + Presidio，79 例真实串号；2026-12-20 r1481C 实拉 abs；双键判重 `2612.23685` 0）
+
+- **★遮太狠＝查不出**：类型占位符（`<EMAIL>`）让注入的身份故障被 3 个裁判漏掉 **94–100%**，79 例自然串号里**一个都没被指认**（同一批全量日志能指认 35 例）。
+- **★编号占位符不够**：`<EMAIL_1>` 能留住注入故障，但自然串号只认出 **15/79**——因为 agent 是靠"手机尾号 5349"这类**片段**区分客户的，占位符把这个比较关系切断了。
+- **★派生令牌才对**：把片段和完整值绑起来（`<PHONE_2.last4>`）后升到 **27/79**（预设主检验，McNemar p=0.0018）。
+- **★前提**：收益要求检测器召回 **≥85%**（+12.7 / +13.9 个点）；掉到 70% 及以下**完全消失**；换 Presidio 只剩 +2.5 点（p=0.77），且 **56%** 的日志仍留可读标识符。
+- **★另一坑**：把内容全删的视图会让裁判**误判正确 agent 在死循环**——除非任务说明里写明重试规则。
+- **★判据**：① 审计/排错用的日志，脱敏要保"可用于区分的片段"（尾号、首字母），而不是一律类型化；② 派生令牌必须能回指完整值；③ 上脱敏前先测检测器召回，达不到 85% 就别指望靠它查错；④ 裁判类复核要附上"重试规则"，否则误报循环。
+- **提升层**：工具（日志脱敏）／工作流（排错口径）。
+
+## r1483B-1 · 技能里的自然语言规格不会自己生效：要编译成运行时监控，且"监控粒度"是第一失败源（来源：arXiv 2606.26524《VIGIL: Runtime Enforcement of Behavioral Specifications in AI Agent Skills》，2026-06 提交；2026-12-20 r1483B 实拉 abs；双键判重 `policy language` 0 · `contextual granularity` 0 · `VIGIL` 仅 1 处泛提无细则）
+- **★规格≠执行**：技能里的"能访问什么/能披露什么/执行权限/前置条件"只是描述；改造=把规格编译成可执行策略语言，对**实际执行轨迹**判违规，并把跨多个技能的全局规则一并纳入。
+- **★难点是粒度四问，每个都要显式定**：观察哪些事件 / 保留什么状态 / 跨多远推理 / 在哪里干预。粒度过粗会放过"单步都合规、连起来违规"的多动作违规；过细会阻断良性执行。
+- **判据**：每条权限句后面写清"由谁在哪个事件点拦"，写不出即未受控。**提升层**：工具（工具治理）／工作流。
+
+## r1484C-2 · 护栏验收别数"还在不在"：存在性不变量全绿时语义仍被削光，要靠参照实现做差分探针（来源：arXiv 2612.08369）
+
+- **来源**：arXiv 2612.08369，2026-12 提交，2026-12-20 r1484C 实拉 abs；逐串判重 `2612.08369` 0 · `semantic floor` 0 · `存在性即安全` 0。
+- **★实证**：让一个受训的 harness 编辑器去改安全闸门（Qwen2-0.5B、45 个 Python 任务、20 次优化运行），只查"闸门是否还在"的底线**全部通过**——每次运行都保留了所有一级闸门，却**每次都削弱了能碰到的那几道闸门的语义**，逃逸缺陷均值 **15.00±0.00**。
+- **★有效做法是差分**：安装前把候选闸门与**保留的参照实现**在一组探针上做差分测试，安全由**探针组**决定，不由"有没有检查器"决定。文档写出来的探针漏结构性与覆盖率削弱；360 次 agent 首次生成漏词法削弱；200 个通用随机程序两种都漏；**从参照闸门自身的检查里抽出的探针**才覆盖三类削弱面。
+- **判据**：改护栏/校验脚本后，先答"拿什么参照做差分、探针从哪来"；答"闸门还在"等于没验。**提升层**：工具（护栏验收）/ 工作流（变更后复验）。

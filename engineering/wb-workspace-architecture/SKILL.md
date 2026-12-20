@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.18.0
+version: 1.19.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -84,19 +84,9 @@ modules: EI,TI
 ## r1236C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1456B-1 正文预算下沉）
 
 ## r1237A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1458A-1 正文预算下沉）
-## r1238B-3 · 大仓作用域的三把闸：启动目录决定“能读什么/装什么规则/用哪份设置”，排除表是静态的，额外目录的加载规则还分两种
+## r1238B-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **原文事实**（Claude Code《Set up Claude Code in a monorepo or large codebase》`https://code.claude.com/docs/en/large-codebases.md` 4,606 词，2026-12-11 r1238B 实拉；逐串命中 `Where you launch claude determines which files Claude can read and edit without an additional permission grant, which CLAUDE.md files load into context at startup, and which project settings apply` / `Project settings in .claude/settings.json aren't inherited from parent directories the way CLAUDE.md files are` / `The exclusion list is static, not a per-task switch` / `Arrays merge across scopes` / `a pattern that matches it doesn't skip it, whichever scope sets the pattern` / `Its directory patterns end with /**/* rather than /**` / `A Bash search such as grep -r or find over a directory that contains denied files includes them in its output` / `additionalDirectories setting` / `Never` / `Only with the environment variable below` / `All worktrees in a session share the same sparsePaths` / `Root-level files … are always checked out` / `the session's working directory is the worktree root, not the subdirectory you launched from`）
-- **判据**：① **启动位置是作用域开关**：从仓库根启动=能读全部、只装根 CLAUDE.md、子目录文件按需加载；从子目录启动=只能读写该子树（除非再授权）、装该目录及父级 CLAUDE.md。多包任务从根起，单包任务从包目录起。② **设置不继承，规则会继承**：`.claude/settings.json` 不随父目录继承（子目录 settings 必须自包含），而 CLAUDE.md 会沿父链加载——两者别混为一谈。③ **排除表是静态配置不是任务开关**：`claudeMdExcludes` 用 glob 匹配**绝对路径**（相对式要写 `**/` 前缀），跨 scope 数组**合并**；按任务切换请换启动目录，不要改排除表。托管 CLAUDE.md 不被任何排除模式跳过。④ **deny 的粒度陷阱**：`Read(./**/dist/**/*)` 用 `/**/*` 才覆盖目录内文件而保留目录本身可 `ls`/`cd`；deny 只覆盖内置文件工具与可识别的 Bash 文件命令，`grep -r`/`find` 仍会把被拒文件出现在输出里。⑤ **两种“加目录”加载不同**：`additionalDirectories` 只给文件权限，**从不**加载 CLAUDE.md/rules/skills；`--add-dir` 会加载 skills，但要额外设 `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` 才加载 md。⑥ **worktree 的 sparse 语义**：`sparsePaths` 相对仓库根，根级**文件**总签出、根级**目录**不签出（要 `.claude` 就得显式列）；同会话所有 worktree 共用一份列表；worktree 创建后工作目录变成 worktree 根，子目录的 settings 不再生效，权限/hook 要复制到根 `.claude/settings.json`。
-
-## r1243A-1 · 换工具前先做「动作级」能力覆盖审计：应用数不等于可用动作数（来源：Activepieces《Power Automate Migration Guide: Fixing Connector Gaps》2026-12-11 实拉全文 2,487 词；逐串命中 `You often mistake a high connector count for functional coverage` / `The distinction between missing apps and missing actions` / `Because legacy platforms often bind their connectors to specific API versions, functionality is lost when the vendor releases new features or deprecates old endpoints` / `verify that the source application supports outbound webhooks for the specific events being monitored` / `A mismatch in how two systems handle null values or nested JSON arrays will result in downstream data corruption`）
-
-- **★清单粒度是「动作」不是「应用」**：集成菜单里有某个应用的 logo，不代表它有你要的那个动作——原文 `The distinction between missing apps and missing actions`，例子是连接器支持「新建记录」但没有「更新辖区归属」，季度组织调整时才炸。判据：迁移/换工具前，逐条流程拆到「触发器 + 每个动作」，再标原生 / 需自建 / 不支持；只数应用数等于自欺。
-- **★API 版本钉死会制造看不见的缺口**：连接器绑在旧 API 版本上，供应商上新能力或下线旧端点后，连接器看不到新字段——原文 `functionality is lost when the vendor releases new features or deprecates old endpoints`。判据：审计时问「这个动作走哪个 API 版本」，版本落后就要按缺口算，不要按「有连接器」算。
-- **★拉取式改推送式，先验源端有没有 webhook**：原文要求 `verify that the source application supports outbound webhooks for the specific events being monitored`；没有原生 webhook 就得加桥接服务或常驻监听，复杂度是迁移预算的一部分。判据：轮询迁移前先查事件级 webhook 支持，别默认「换个平台就能推」。
-- **★数据搬运要对齐语义细节，不是只看字段名**：原文 `A mismatch in how two systems handle null values or nested JSON arrays will result in downstream data corruption`。判据：迁移前用真实样本跑「null / 空数组 / 嵌套数组」三类对照，差异写进映射表。
-- **★阈值型静默失败比报错更危险**：附件 90 MB、消息 28 KB、表格 5 MB 这类上限被打穿时，平台可能报成功而目标端截断/拒收——原文称之为 silent failures where a workflow reports success despite the destination service truncating or rejecting the data。判据：把每个连接器的硬上限写进矩阵，并在迁移后做一次「超限样本」实测。
-- **提升层**：工作流（迁移前的动作级审计与实测）/ 可复用 Skill（五列矩阵：流程·触发器·动作·目标态·风险）。
+## r1243A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1252B-3 · 会话状态只能有一个持有者，客户端是投影不是副本（来源：docs.openclaw.ai `concepts/session-attachment.md` 14,018 字符，2026-12-12 r1252B 本轮实拉；逐串命中 `project that Gateway-owned state instead of keeping independent session copies` / `The Gateway owns session rows, transcript history, routing metadata, and active runs` / `Clients select a session key and read or update that same state through the Gateway protocol` / `A mobile node remains a peripheral connected to the Gateway; it does not become a second session owner` / `openclaw attach when you want a coding harness beside the session with a temporary, session-scoped MCP grant`）
 
@@ -494,3 +484,12 @@ modules: EI,TI
 - **★解法是"一切都进对象库"**：每一轮、每份工作区快照、每段外置的工具输出、每个子代理分支，都写成**隔离命名空间里的不可变 Git 对象**（宿主仓库不动）。一个存储同时给出四件事：**代码与对话的原子回滚**、**append-only 的提示词前缀**（缓存友好）、**压缩历史的精确召回**、**单文件 Git bundle 可复现**。
 - **★实测（Terminal-Bench v2.1，89 题）**：79/89 对基线 76/89（p=0.549，**结果无显著差异**），中位耗时 68.5s vs 72.9s，平均 API 成本 **−16%**（$0.238 vs $0.282，但中位 $0.150 vs $0.141 **略高**），Git 开销中位 **0.55%**，89/89 次导出可校验的取证 bundle；240 次跨 harness 试验覆盖 4 个前沿模型仍具竞争力（Opus 5.5 上 14/15）。
 - **★判据**：① 任何"撤销/回滚"动作必须**同时**回退文件与对话，只回一边等于制造不一致；② 压缩后必须能按对象哈希**逐字召回**原文，只留摘要不算无损；③ 交付可复现性用**单文件 bundle**（一个文件带走全部证据），不靠目录打包；④ 成本结论要看均值与中位两条，别只报有利的那个。
+
+## r1466B-1 · 上下文文件：路径陈述会自愈，规则陈述必须配校验（来源：arXiv 2611.29916《Does the Agent's Map Match the Territory?》，2026-11-23 提交，2026-12-20 r1466B 实拉；双键判重 `2611.29916` 0 · `path claims` 0 · `Map Match the Territory` 0）
+
+- **★上下文文件里"路径类陈述"会自愈，"规则类陈述"不会**：对 3,346 个开源项目、3,602 份 context 文件（AGENTS.md / CLAUDE.md 类）核了 **41,090 条路径陈述 + 184 条依赖规则**。路径陈述约 5% 指向找不到的路径，但真正算错的只有约 **2.2%**（README 是 3.5%）；代码移动后，**61% 变过期的路径陈述被修好，多数就在同一次提交里**。
+- **★规则类陈述相反**：184 条依赖规则里 **33 条（18%）在写下的当天就已经被破坏**（通常是更早的代码），而且**几乎一直没修**。原因是这些规则写的是"团队希望"的架构，不是"代码实际"的架构。
+- **★推论**：context 文件是好地图、坏法典。往里写"谁可以 import 谁"这种约束，必须**同时给出可执行检查**（lint/CI 规则），否则它就是一句没人执行的愿望；路径与目录说明倒是可以放心写，因为改代码的人会顺手改。
+- **★量级参照**：7,480 次提交的探索性对比里，agent 参与的提交破规则率约 **0.29% vs 其他 0.16%（约 1.8 倍，仅 14 次，不显著）**——只能当早期信号，不能当结论。
+- **判据**：写 AGENTS.md 时把内容分两类——"指路"（路径、入口、命令）随便写、靠日常维护；"设限"（依赖方向、命名、禁改文件）必须配一条自动校验，否则不写。评审时按"这条是地图还是法典"决定要不要加 gating。
+- **判重**：与既有"项目指令文件写成指令非文档"重叠约 40%，增量是 **路径陈述自愈 vs 规则陈述僵死的实测 + 规则必须配校验**。**提升层**：工作流（context 文件评审）／可复用 Skill（AGENTS.md 双类分栏）。**触发词**：context file、AGENTS.md 规则、path claims、依赖规则 18% 当天已破、地图不是法典。

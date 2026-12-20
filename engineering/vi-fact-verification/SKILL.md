@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.70.0
+version: 1.74.6
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -347,13 +347,7 @@ version: 1.70.0
 ## r881A · NRI/IDI 净重分类改善（全文见 `references/r881A_NRI与IDI净重分类改善.md`，摘要：AUC 不动也可能预测改善、continuous/categorical NRI 定义、NRI 非 proper 须配校准与 DCA；内容零丢失）
 ## r884A · 嵌套交叉验证：同一份数据既选超参又报性能，分数必然乐观（VI · 2026-12-02 实拉，Cawley & Talbot JMLR 2010 原论文 + scikit-learn 官方 + EMDGroup 官方，≥2 独立域一手，3 独点；全文见 `references/r884A_嵌套交叉验证与选择偏差.md`）（全文下沉 `references/r895A_Bootstrap乐观偏差校正.md` 留路由行，零丢失）
 
-## r888A · 多重插补（MI）与 Rubin 合并规则：缺失值不是"填一下"，方差要把"填的不确定性"算进去（VI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888A_多重插补与Rubin规则.md`）
-
-**独点1 · 单一插补把猜测当已测数据，SE 必然偏小；MI 的正确性在 Rubin 合并的总方差**：mice-py 官方逐字给出合并公式 — θ̄=(1/m)Σθ̂ᵢ、插补内方差 Ū=(1/m)ΣUᵢ、插补间方差 B=(1/(m−1))Σ(θ̂ᵢ−θ̄)²、**总方差 T=Ū+(1+1/m)B**、标准误 √T、区间 θ̄±t_(ν,0.975)√T；m=1 时 B 无法估计、退化为完整数据自由度。MetricGate 逐字："Averaging imputed values discards the between-imputation variance... producing standard errors that are too small."。**验收**：报 θ̄/T/λ/fmi 四件，只报"填补后回归结果"判不合格；λ=(1+1/m)B/T、fmi γ=(r+2/(ν+3))/(r+1) 量化缺失代价，λ<0.10 影响轻微。
-**独点2 · MAR vs MNAR 无法从观测数据判定，结论强度随不可检验假设下调**：MCAR 遗漏与任何变量无关（例外非常态）；MAR 只依赖观测变量、纳入后可有效；MNAR 依赖未观测值本身、标准 MI 有偏须敏感性分析。Little's MCAR 检验不显著仅与 MCAR 一致不证明、显著确认非 MCAR 但**无法区分 MAR/MNAR（官方明言 fundamentally untestable from the observed data alone）** ⇒ 须声明机制假设并对 MNAR 做敏感性分析，禁把 MI 输出当"数据完整了"。
-**独点3 · 协调性 + 辅助变量决定 MI 是否真无偏；m 不是仪式**：插补模型须≥分析模型丰富度（含结果变量/协变量/交互非线性项/辅助变量）；排除结果变量把估计压向零、attenuate 目标关联（congeniality）。m：Rubin 1987 的 3–5 已过时，现代至少 m=20 稳定 SE、FMI>30% 用 50+；MetricGate 中文文档建议 m ≥ 不完整案例百分比（30% 遗漏→m≥30）。辅助变量改善质量不引偏，风险是漏掉驱动遗漏的变量。与 §r796D TOST（等效性界值）、§r788B Bland-Altman（两法一致性）分工：本章管"缺失数据下结论的方差是否诚实"。
-**来源与判非**：mice-py《Rubin's Rules》官方文档全文逐字（公式/自由度/三量/m=1 退化）· MetricGate 中文多重插补文档 + 常见错误博客全文逐字（扰动回归/RE/m/三机制/Little/不可平均）· 百度百科多重填补法全文逐字（Rubin1978/MCMC/PMM/三阶段）。均 2026-12-04 WebFetch 200 逐字。`multiple imputation`/`多重插补`/`MNAR` 全库 SKILL.md 本体 0（VI 既有 TOST/Bland-Altman 异命题）；豆包自留地 WB 0 落地；algorithm.tamnd 算法伪码页作二手登记不冒充一手论文。
-
+## r888A · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r891A · 贝叶斯因子 BF：假设检验要给「支持 H0」的证据，不是只能拒绝（VI · 2026-12-04 实拉，≥3 独立域一手，3 独点；全文见 `references/r891A_贝叶斯因子.md`）（全文见 references/knowledge-base.md）
 ## r893A · GRADE 证据确定性分级：按设计定起点、按 5 降级/3 升级域逐项判，不是给个分数（VI · 2026-12-05 实拉，≥2 独立域一手，3 独点）（全文见 references/knowledge-base.md）
 ## r895A · Bootstrap 乐观偏差校正：训练即评估的分数必然乐观，Harrell/.632/.632+ 校正的是apparent 偏差（VI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895A_Bootstrap乐观偏差校正.md`）（全文见 references/knowledge-base.md）
@@ -361,22 +355,11 @@ version: 1.70.0
 ## r943A · 执行前核验四条：绑定要在启动前再查 · 白名单的单位是参数结构 · 校验器不得成预言机 · containment 看最严那层（来源：OpenClaw 官方《Exec approvals — advanced》`docs.openclaw.ai/tools/exec-approvals-advanced.md` 28,230 B / `3745c66e1320` +《apply_patch tool》`docs.openclaw.ai/tools/apply-patch.md` 4,785 B / `d57de7c8f067`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
 ## r948A · 事实核验五条：证据是原件的不可变描述符 · 引用回原文而非复制 · 上传与引用分两步 · 证据迁移先预览 · 读取预算下身份不裁（来源：OpenClaw 官方《Knowledge evidence files》`docs.openclaw.ai/plugins/knowledge/evidence.md` 5,956 B / `fea409f27429` +《Knowledge tools》`docs.openclaw.ai/plugins/knowledge/tools.md` 25,115 B / `51fc15eb0035`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
 ## r954A · 审查证据五条：审查器必须在同一沙箱且自身只读 · 审查者不拿宿主上下文 · findings 即完成且不许换引擎 · 补丁要写成可判定前置条件 · 本地检查≠线上健康（来源：OpenClaw 官方《Auto Review》`docs.openclaw.ai/tools/autoreview.md` 5,954 B / `65b745f8159f`、《apply_patch tool》4,785 B / `d57de7c8f067`、《Inspect and diagnose plugins》11,107 B / `3fb180e7262b`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
-## r1051B · 证据按"人真的投入了什么"加权，而不是按是否被编辑收录（来源：github.com/mvanhorn/last30days-skill README 36,604B / `c169817a7a9a`，2026-12-03 r1051B 本轮实拉真文；逐串命中 `A Reddit thread with 1,500 upvotes is a stronger signal than a blog post nobody read` / `A TikTok with 3.6M views tells you more about what's culturally relevant than a press release` / `Polymarket odds backed by $66K in volume are harder to argue with than a pundit's guess` / `The synthesis ranks by what real people actually engaged with. Social relevancy, not SEO relevancy.`）（全文见 references/knowledge-base.md）
-## r1051B · "秘密信号"只在反常或未发布时才成立：专利与招聘页是弱证据，不是预言（来源：同上 last30days README；逐串命中 `A filing becomes a Patent Secret Signal only when it is out of character for the company or describes something it has not shipped or announced` / `roles that hint at something unannounced become Jobs Page Secret Signals`）（全文见 references/knowledge-base.md）
-## r1081A · 来源状态账：八个失败态都不等于"没有"，计数也不等于结果（来源：GitHub `mvanhorn/last30days-skill`·`skills/last30days/SKILL.md` v4.9.0（SHA `2b8f766f201ca240f87cf7601aee405863ad66a1`），2026-12-04 r1081A 一手实拉；逐串命中 `no-results` means clean completion with zero matches / `partial`, `rate-limited`, `auth-failed`, `unreachable`, `timeout`, `schema-drift`, `skipped-unconfigured`, and `error` do not establish that a source was quiet / Never say "nothing on X/Reddit/YouTube" for those states / The footer has counts, not outcomes）（全文见 references/knowledge-base.md）
-## r1081A · 一手证据优先：本人发言是一等证据，互动关系在零赞时也成立（来源：同上 SKILL.md；逐串命中 `First-Party Posts are First-Class Evidence` / weigh the subject's own `from:{handle}` posts as primary signal / `interaction:→@handle` denotes the subject's reply/mention and is a relationship signal even at near-zero engagement / Do not substitute third-party coverage for the subject's available voice / if identity is uncertain, say so）（全文见 references/knowledge-base.md）
-## r1101C · 引用核验先用零成本逐字闸门拦三类假引用；判断题默认驳回、外部知识不可采信、足额支持要四要素齐（来源：raw.githubusercontent.com/tonydzi/verbatim-citation-gate/master/README.md 19,596B `aa45a958431d`，2026-12-05 r1101C 一手 raw 实拉；逐串命中 `fabricated` / `a frankenquote — every word is real, but the sentence was stitched together` / `misattributed — a real quote lifted from a different document` / `A judge model ... waves all three through` / `the match is contiguous, not bag-of-words` / `Default-refute` / `Outside knowledge is inadmissible` / `Full-strength support` / `If the judge's output does not parse it fails closed` / `A found verdict only means the words exist in the document. It does not mean the claim is true.`）（全文见 references/knowledge-base.md）
+## r1051B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r899A · V&V 验证与确认（全文见 `references/r899A_V&V验证与确认.md`，摘要：两问分层/四法按需求性质选/需求派生不完美/独立性三维；内容零丢失）
+## r1081A · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r901A · 多重共线性与 VIF（全文下沉 `references/r901A_VIF多重共线性.md`，摘要：阈值是经验法则随推断/预测目标变·VIF 只膨胀系数方差不毁预测·只测线性依赖需条件数补近奇异且结构性共线性先中心化；内容零丢失）
-
-## r903A · 边界值分析 BVA 与等价类划分 EP（全文下沉 `references/r903A_边界值分析与等价类划分.md`，摘要：EP 一区一代表值、BVA 只测有序分区边界 min/max、3-value 比 2-value 严；内容零丢失）
-
-## r905A · 倾向性评分匹配 PSM：观察数据只在「可观测混杂」内做匹配（VI · 2026-12-08 实拉，科普中国全文 + ScienceDirect(R&R1983 定理) + Duke 讲义，≥2 独立域一手，3 独点；全文见 `references/r905A_倾向性评分匹配PSM.md`）
-- **两定理 + 两前提**：e(X)=P(trt|X) 由 logistic 把多维 X 降一维；R&R1983「倾向得分是平衡得分」「CIA 成立则潜在结果给定 p(X) 后独立于干预」（ScienceDirect: Theorems 1-4）。前提=CIA（控制 X 后分配近似随机）+ common support/覆盖（每组每个 X 值概率为正、处理组每人能在对照组找到匹配）——无重叠即无可比个体。
-- **六步 + 协变量三类**：算 PS→四种匹配（NNM 带/不带卡尺、Radius r<PS sd/4、Kernel 加权、分层/IPW）→**评平衡性必做**（Duke: matched sample 查 ASD、画 PS density 看 overlap）→算 ATT→敏感性分析→报丢弃样本。协变量只取 pre-treatment：混杂 S 与预后 P 纳入、工具变量 I 排除（bias amplifier/M-bias）；post-treatment 变量入模必致偏。
-- **判据**：相关性≠因果——PSM 消不掉未观测混杂，只报 ATT 不报平衡性与共同支撑区等于没证明可比；与 r893A 先问分层变量/r888A 缺失机制互补，各管观察数据调整的一段。
+## r1101C · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1219D · 元分析异质性 Q/I²（全文下沉 `references/r1219D_元分析异质性Q与I2.md`，摘要：Q 只答有无、I² 答强度且须报 95%CI、τ² 是绝对量、模型选择不只看 I²；内容零丢失）
 
@@ -386,28 +369,7 @@ version: 1.70.0
 
 ## r1222A · TRIPOD+AI 预测模型报告规范（全文下沉 `references/r1222A_TRIPODAI预测模型报告规范.md`，摘要：27条·D/E分类·报告规范≠偏倚工具；内容零丢失）
 
-## r1224A · 内容效度指数 CVI（全文下沉 `references/r1224A_down_内容效度指数CVI.md`，摘要：条目代表性用专家评分一致性判·I-CVI/S-CVI·k 修正；内容零丢失）
-
-## r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026-11-08 实拉）
-
-> 与既有「证据链 / 来源分级 / 原子主张分解」分工：那些管**怎么找证据、怎么标来源**；本节管**什么时候有资格下"已验证"结论**，以及**带数字/单位的声称该由谁算**。判重：全库 `证据族/来源族` 0 命中，`FEVER` / `NotEnoughInfo` 词边界 0 命中，"拆原子主张"已由 co-learn 豆包线落地 ⇒ 不重复。
-
-- **三态而非二值**：`Supported / Refuted / NotEnoughInfo(NEI)`。FEVER 一手（ACL N18-1074）：**185,445 条**人工核验声称、标注者 Fleiss κ=0.6841、**前两类必须记录构成判断所必需的句子**；NEI 是**一等输出**，不是"暂时没查到"的占位。
-- **证据充分性先于判真**：高模型置信度**不得**直接产出二值结论。判真/判假要同时满足 `p(标签) ≥ τ` **且** `证据充分度 s_evid ≥ τ_E`（所需变量是否都可观测）；缺任一，落 NEI 而非硬判。多份高置信证据互相矛盾 → 触发**歧义条件**，不做多数投票。判据：**"没有反证"不构成 SUPPORTED**。
-- **置信度要校准并单独报**：温度缩放校准用留出集；ECE 与分类质量**并列报告**——F1 上升但变得更过度自信，不算更可靠。弃权阈值（`when to abstain`）、top-k 截断、风险-覆盖曲线是同一组可调旋钮。
-- **"带正确证据"反而更差是硬证据**：FEVER 原文——给出正确证据时标签准确率 **31.87%**，忽略证据反是 **50.91%**。⇒ **检索到证据不等于会用证据**；验证管线要单独评测"证据选择"这一环（Evidence F1），FEVER Score 要求**标签正确 + 证据集完整**双达成，单看标签分会把"蒙对"当"验对"。
-- **数值声称交给确定性代码，不交给模型口算**：LLM 生成的数值最常错在**报告期 / 单位 / 口径 / 公式**（不是算术）。管道固定三步：① Verification Planner 声明 `metric / period / unit / operands / computation` → ② Provenance Verifier 把操作数落到**权威事实**（如 XBRL 字段）并从**候选无关的来源**授权公式 → ③ 用约束求解器（Z3）验候选值，输出 `Verified / Violated / Abstain`：**事实或公式无法唯一确定时必须弃权**，不许脑补。不一致时用 **unsatisfiable core** 直接点名冲突的「事实 / 公式 / 候选值」，便于定向修。判据：验收指标是 **false accept（错误数值被放行）**，不是平均分。
-- **跨源冲突先对齐口径再比**：单位、人口/总体、地域、期间、阈值、比较基线各自归一；**不对冲突数字取平均**（`$20` 与 `$18` 不报 `$19`，按主源报并附条件）；发布日期 ≠ 所述期间；`Unsupported ≠ Contradicted`、`Mixed ≠ Unverifiable`、`Misleading` 不要求每个细节都假、`Outdated` 必须有时间依据。
-- 判据：**一次验证的产出是「标签 + 证据集 + 充分性判定 + 校准后的置信度」四元组**，缺证据集或充分性判定的"已验证"是虚报。
-
-**来源（2026-11-08 实拉，逐串核验）**：
-- `aclanthology.org/N18-1074/`（FEVER, Thorne et al. NAACL 2018）— HTTP 200 / 41,998B，命中 185,445·NotEnoughInfo·31.87·50.91·Fleiss·evidence。
-- `arxiv.org/html/2608.10213v1`（VeriFin）— HTTP 200 / 213,480B，命中 Abstain·Verified·Violated·Z3·unsatisfiable core·false accept·Provenance Verifier·reporting period·unit。
-- 交叉：`github.com/sandbaseai/awesome-workbuddy/.../evidence-standards.md`（权威/邻近性/独立性分维、冲突不取平均、单位归一）；`github.com/moshiur00/claim-polygraph.../PROJECT_SPECIFICATION_AND_PLAN.md`（数值/时间确定性检查、判定分类学）；`ijsrtjournal.com/article/aeris-chart...`（证据充分性门 + 温度缩放 ECE + 矛盾触发 NEI）；`readever.app/zh/blogs/how-to-triangulate-sources`（对齐定义与时间框架、证据族独立性）。
-
-## r881A · NRI / IDI 净重分类改善（全文下沉 `references/r881A_NRI与IDI净重分类改善.md`，摘要：AUC没动也可能预测变好·先问指标是否proper；内容零丢失）
-
-## r907A · 信号检测论 d′ 与判据 c/β（全文下沉 `references/r907A_信号检测论dprime与判据.md`，摘要：辨别力vs反应倾向·H/FA·成本定最优判据；内容零丢失）
+## r1224A · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
 ## r1225B-1 · 传闻台账用四态而不是“真假二元”：Unconfirmed 是“官方没说过”，Confirmed 要带生效范围（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `Rumor Fact-Check Ledger` / `Debunked` / `Unconfirmed` / `Confirmed` / `Clarified` / `Verified directly against api-docs.deepseek.com/quick_start/pricing` / `neither DeepSeek's official news, API Change Log, nor GitHub has announced a release date` / `only returned context tokens are billed` / `Standalone /v1/tools/search remains $0.75 per 1,000` / `Both are retired`）
 
@@ -417,7 +379,6 @@ version: 1.70.0
 - **与既有评级分工**：§四的“真/误导/夸大/缺证据/假”用于单条声称的裁决；本条补**长期台账的四态、核验日期与生效范围**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（传闻跟踪与复核）/ 可复用 Skill（四态台账模板）。触发词：Rumor Fact-Check Ledger、Debunked、Unconfirmed、Confirmed、Clarified、verified date、primary source、no announcement、scope of confirmation。
 
 ## r1230A-3 · 同一生态五个合法数字（全文下沉 `references/r1230A_down_同生态五个数字.md`，摘要：数字须问数谁+并列日期/定义/局限·安装≠调用≠可靠·已知低估只做相对比较；内容零丢失）
-
 
 ## r1234C / r1235C · 授权粒度与就绪边界（全文下沉 `references/r1234C_r1235C_down_授权与就绪粒度.md`，摘要：仓库级授权不覆盖具名查询·网络来源授权不产生身份权·单次投影有上限；"就绪"只证准入与来源不证写权限/凭据/目的地/CI/评审/合并，缓存目标要标注；内容零丢失）
 
@@ -430,43 +391,9 @@ version: 1.70.0
 
 ## r1249C-3 · 来源关系分级（全文下沉 `references/r1249C_down_来源关系分级.md`，摘要：一手/二手/当事方自述分级+编号回溯+三类不干净结论显式标+按类型选用措辞；内容零丢失）
 
-
 ## r1255A-2 · 证据状态有序档位与独立组去重（全文下沉 `references/r1255A_down_证据状态有序档位.md`，摘要：主张给离散状态非置信度%·副本归同一 independence_group·互证需两个独立组·同名个体先隔离；内容零丢失）
 
-
-## r1264C-1 · 源身份是"描述符内容的哈希"：同字节不同来源算两个源，摘要不是访问凭证（来源：OpenClaw 官方《Knowledge evidence》`https://docs.openclaw.ai/plugins/knowledge/evidence`（6,212 字符清洗正文，2026-12-12 r1264C 实拉；逐串命中 `The ID is the SHA-256 of the canonical descriptor JSON. Path, content hash, and origin attribution all contribute, so equal bytes from different origins stay separate sources` / `Changed or redacted bytes need a new descriptor` / `a digest is an identity, not an access credential` / `Copying a record alone does not copy its source` / `Removing a citation never deletes a descriptor or original` / `Back up descriptor sidecars together with originals and record history`；全库 `不复制源` 0 命中））
-- **★身份算法**：描述符 id = **canonical descriptor JSON 的 SHA-256**，而描述符里含 **路径、内容哈希、来源归属**三样——所以**同样字节来自不同来源，就是两个不同的源**（去重不能只看内容 hash）。
-- **★摘要≠通行证**：摘要用于**标识**，不用于**授权**；解析发生在分区授权之后。拿到 id 不等于能读，判据：校验权限在先、比对摘要在后。
-- **★复制与删除的非对称**：**只复制记录不会复制源**（引用是单向的）；**删除引用也永不删除描述符或原件**。所以"清引用"不等于"清数据"，"搬记录"也不等于"搬证据"。
-- **★字节变了就换身份**：内容被改动或脱敏后必须**新描述符**，不能沿用旧 id。
-- **★备份三件套**：描述符 sidecar、原件、记录历史必须一起备份；只备份其中一项就恢复不出可校验的引用链。
-- **提升层**：工具（证据身份模型）／工作流（证据迁移与备份）。触发词：descriptor JSON SHA-256、equal bytes different origins、digest is identity not credential、copy record not source
-
-
-## §r1271A · 项目反应理论 IRT（全文下沉 `references/r1271A_项目反应理论IRT.md`，摘要：精度是 θ 的函数·参数不变性支撑 CAT·四假设门槛；内容零丢失）
-
-## §r1275A · Breusch-Pagan / White 异方差检验（全文下沉 `references/r1275A_BP与White异方差检验.md`，摘要：BP/White 共享 LM=nR² 架构只在辅助回归变量集不同·学生化默认·未拒绝≠同方差；内容零丢失）
-
-## §r1279A · 折半信度与 Spearman-Brown（全文下沉 `references/r1279A_折半信度与SpearmanBrown.md`，摘要：r_SB=2r_h/(1+r_h) 才全测验·两半不等值换 Guttman λ4·α=所有折半值均值·速度测验折半优于 α·KR20 二分 KR21 难度齐·折半只估内部一致不证单维；内容零丢失）
-
-## §r1320A · ICC 组内相关系数（全文下沉 `references/r1320A_ICC组内相关系数.md`，摘要：先定 Model×Type×Definition 默认 ICC(2,1)·绝对一致vs一致性平移仍=1·非量具固有属性依 95%CI 与样本异质判；内容零丢失）
-
-## §r1324A · EFA 探索 vs CFA 验证（全文下沉 `references/r1324A_EFA与CFA探索与验证因子分析.md`：分界是约束不是标签·PCA↔EFA箭头相反·分样本避循环；内容零丢失）
-
-## §r1327A · 重测信度 test-retest（全文下沉 `references/r1327A_重测信度.md`：报 ICC 非 Pearson r·间隔两头失真·练习效应靠设计不靠公式；内容零丢失）
-
-## §r1353A · 多质多法矩阵 MTMM（全文下沉 `references/r1353A_MTMM多质多法矩阵.md`，摘要：四角一起看·异trait同方法>异trait异方法暴露方法变异·CFA-MTMM≥3trait×3method才识别；内容零丢失）
-
-## §r1356A · AIC / BIC / AICc 信息准则（全文下沉 `references/r1356A_AIC与BIC信息准则.md`：拟合+惩罚·最小者优·★似然事件集不同不可比·小样本 AICc·BIC 偏简洁；内容零丢失）
-
-## §r1360A · 效标关联效度（全文下沉 `references/r1360A_效标关联效度.md`，摘要：四类效度正交·同时vs预测幸存偏差·r>0.7污染+信度封顶；内容零丢失）
-
-## §r1378D · Lin 一致性相关系数 CCC（全文下沉 `references/r1378D_一致性相关系数CCC.md`：ρc=2σ12/(σ1²+σ2²+(μ1−μ2)²) 同评准确+精密·★CCC≤|ρ| 诊断·ρ低精密度差/ρc/ρ小系统偏倚·二分类用kappa；内容零丢失）
-
-
-## §r1381D · 不确定度传播 Law of Propagation of Uncertainty（全文下沉 `references/r1381D_不确定度传播.md`，摘要：偏导=灵敏系数·uc²平方和开方·max/min阈值静默失效用MCM；内容零丢失）
-
-## §r1410A · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443B 正文预算下沉）
+## r1264C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1443B-1 · 工具"看着正常但没关系"时 agent 不会停：静默失败要单列一档（来源：arXiv 2612.26750《Silent Failures in Tool-Using LLM Agents》，150 题 × 6 条件 × 8 配置 = 7,199 集，2026-12-19 r1443B 实拉；逐串判重 `silent failure` 18 处均旧文泛称，无"格式正常但无证据"这一档）
 - **★失败可见就会停，失败隐形就不停**：工具报错后只有 **1.2%** 继续作答、返回空结果后 **1.8%**；但把金标证据删掉、仍返回像样的段落，**33.9%** 的集照答，其中 **78%** 是错的（宽松口径 61%）。
 - **★换大模型没用，开思考有用**：Qwen3.5 2B→9B 无单调改善；开思考把这类静默失败从 **52.0%→12.7%**，且 96.9% 的集会跑满 3 次检索预算（不开思考 2.4%）。
@@ -481,10 +408,90 @@ version: 1.70.0
 - **判重**：库内既有条目管"跨源冲突先对齐口径再比、不对冲突数字取平均"（数值口径层）；本条管"识别与行动之间的落差"（决策动作层），重叠约 40%，独有增量 60%。
 - **提升层**：工作流（决策前置检查）/ 可复用 Skill（冲突检查三栏）。触发词：SOIN、source inconsistency、识别—行为落差、决策时冲突、来源承诺。
 
-
 ## §r1459A · Bootstrap BCa 置信区间：偏差校正 + 加速（VI · 2026-12-19 实拉，≥5 独立域一手，3 独点；全文 `references/r1459A_BCa置信区间.md`）
 
 - **★独点1 · BCa 在百分位之上加两个从数据估的校正**：偏差校正 `z0=Φ⁻¹(#{θ*b<θ̂}/B)`（bootstrap 分布相对 θ̂ 的中位偏移）与加速 `a=Σd_i³/(6(Σd_i²)^{3/2})`（jackknife leave-one-out 影响值 `d_i=θ̂_(·)−θ̂_(i)` 的偏度，反映 SE 随真值变化）；端点 `α₁=Φ(z0+(z0+z_(α/2))/(1−a(z0+z_(α/2))))`，BCa 区间=`[G⁻¹(α₁),G⁻¹(α₂)]`；`z0=0 且 a=0` 时退化成百分位区间——口决「z0 管偏斜、a 管弯曲」。
 - **★独点2 · 四法分工与选型**：percentile（直接取 G⁻¹ 分位，不纠偏不纠偏斜）/ basic（`[2θ̂−θ*_(1−α/2), 2θ̂−θ*_(α/2)]`，反射纠位置偏但不纠偏斜）/ studentized bootstrap-t（`t*b=(θ*b−θ̂)/SE*b`，二阶精确但要嵌套 bootstrap B×B 或解析 SE，最贵）/ BCa（一般用途标准推荐，纠偏+纠偏斜、二阶精确且只需一层 bootstrap+jackknife）。B≥1000 做 95% CI（估 SE 只需 ≥500），端点本身有 Monte Carlo 误差，须固定随机种子保可复现。
 - **★独点3 · 边界与审计**：`0<c<B`（所有 bootstrap 值都大于或小于 θ̂ 时 z0 公式失效）；类别不均/群相关必须分层或分群重抽，异方差回归用 wild bootstrap；评估模型泛化用训练集 bootstrap+OOB，测试集只评一次不重抽；对 AUC/F1/损失做 CI 而非凭"差 0.3% 宣称 SOTA"。与 §r895A Bootstrap 乐观偏差分工：那条用 bootstrap 把 apparent 性能校正到真实（校正估计），本条用 bootstrap 构造区间量化不确定性（区间估计），同一重抽样工具两种用途。
 - 来源：MetricGate BCa 信赖区间(Efron, boot::boot.ci) · healtheconomics.wiki Bootstrapping（Efron&Tibshirani 三法与退化条件） · master-statistics.com Bootstrap confidence intervals（四法对比/studentized 二阶精确/BCa 标准推荐） · algorithm.tamnd.com BCa bootstrap interval（算法伪码与 0<c<B 约束） · GitHub yuanmomoya/ml-llm-math Bootstrap 方法（z0/a 直觉/B 选择/分层/wild/测试集只评一次）。均 2026-12-19。判重五重锁：VI SKILL 正文 0、refs 仅 r895A 乐观偏差（异命题）、module-memory VI 仅 r895A、co-learn 0 → 净新，四态=增。
+
+## r1461B-3 · 证明步校验不是越严越好：精度 +31/+46 点，代价是只答 35%/21%（来源：arXiv 2611.14794《When Is Proof-Step Verification Worth Its Cost? Operating Requirements of Certify-or-Decline Verification for Open-Weight Mathematical Reasoning》，2026-11-10，GPQA / AIME-2025 / MATH-500 子集；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.14794` 0 · `certify-or-decline` 0 · `证明步验证` 0）
+- **★机制**：把答案改写成**分型步骤**，让 LLM 判官**认证或拒答**（certify-or-decline）——本质是用覆盖率换精度。
+- **★数字（精度与覆盖率必须同报）**：GPQA 强配置答案键匹配精度 **+31 点**、AIME **+46 点**，但只回答了 **35% / 21%** 的尝试；MATH-500 近满分区间增益 **≤5 点**，却损失 **13–27 点覆盖率**。token 匹配的自一致性选择器：**82.9% 精度 @35% 覆盖**，校验器池化 **87.6%**，配对差 **+4.8 点，95% 区间 [-8.2, 18.5]**（不显著）。
+- **★两个隐藏损耗**：①88 道"已完成"题里 **52 道在到达判官之前就构造失败**——执行失败不是判断失败，混在一起报会把工程问题当模型问题；②外部 LLM 对"已认证链条"的接受率仅 **61.0–67.6%**，而答案键匹配 **87.6%**——链写得通不等于证得对；开放权重审计对之间 chance-corrected 一致性近零，说明它测的是**一致性**而非**证明真值**。
+- **★判据**：报验证效果时**三列分开**——执行失败率 / 选中答案精度 / 独立评估的证明有效性；任何"精度提升"必须同时给出覆盖率与拒答率，否则提升可能只是"少答"换来的。
+- **提升层：可复用 Skill（验证口径）/ 工作流（拒答预算）**。触发词：proof-step、certify-or-decline、覆盖率、精度-覆盖权衡、拒答。
+
+## r1466C-2 · 零成本机械闸先挡 71.4%：断言台账+签名溯源+AST 闸+日志绑定（来源：arXiv 2611.38363《VeriLoop》，2026-12-08 v2，2026-12-20 r1466C 实拉；双键判重 `2611.38363` 0 · `VeriLoop` 0 · `claim ledger` 0）
+
+- **★零成本机械闸先挡，付费审查后审**：16 个冻结工作区配对试验里，**纯 stdlib 的确定性闸门在付费审查前挡下 71.4% 的缺陷工作区**；剩下交给只读跨模型审计，召回 **100.0%**。硬阻断口径下产出率 77.8%——严格与产出之间是可量化的取舍，不是口号。
+- **★确定性核的四件套**：**claim ledger（断言台账）** + **签名数值溯源**（每个数字带生成它的日志/脚本指纹） + **Python AST 闸**（检查计算与统计是否真的被记录） + **日志到 LaTeX 的绑定**（论文里的表必须能回溯到原始日志行）。这四件都不需要模型调用，成本为零。
+- **★误报口径**：18 次完成的未见场景里机械闸 **AST 误报 0**、**数字级误报率 0.69%**——低到可以当硬门禁用。
+- **★实战效果**：零成本外挂扫 7 篇官方 showcase 论文，在 3 篇里标出 **25 处未记录或超出日志的表内指标**。
+- **★判据**：交付前跑"断言台账 → 数字溯源 → 结构检查"三道机械闸；每个进正文的数字都要能指到一条日志/脚本输出，指不到就不许写。审查顺序固定：先机械后模型，别一上来就花钱让模型通读。
+- **判重**：与 `wb-artifact-verification` 的"读边界/证据准入"重叠约 45%，增量是 **机械闸挡下 71.4% + 四件套具体形态 + 数字级 0.69% 误报**。**提升层**：工具（机械闸脚本）／工作流（先机械后模型）。**触发词**：VeriLoop、claim ledger、签名溯源、AST 闸、日志到正文绑定、机械闸先行。
+
+## r1469A-1 · 结构性弃答：让不可答的请求不可表示
+
+- **★结构性弃答：能编造的组件只能决定"回答哪个问题"，永远不能决定"返回哪个值"**：论文把不变式写成一句话——`a component that can fabricate may influence which question the system answers, never which value it returns`。生成层（理解模糊提问、组织措辞）与确定性内核（把完全指定的问题匹配到有限的"可答问题形状"、再确定性执行）只在一个**用户读得到的确认**处交接，确认发生在任何数值被计算之前；内核表达不了的请求**直接拒**，不许近似。→ 判据：凡是"是多少 / 多少钱 / 多少件"这类会被当事实用的回答，先判形状在不在可枚举集里，不在就拒，不要"尽量给个数"。
+- **★弃答分两类，结构性弃答不需要置信度**：统计弃答＝选择性预测 / 校准置信度，要先估"我有多不确定"；结构弃答＝不可答请求在系统里**不可表示**，拒是类型错误而非低分，`refusal here needs no confidence estimate`。→ 判据：能靠"枚举可答形状"挡掉的，别去调阈值；阈值会被分布漂移带走，形状枚举不会。
+- **★五决策（其中只有 2 个强依赖领域，故可迁移）**：①可答单元是什么（可判定的可枚举集，由懂数据的人编写）；②部分请求怎么表示（槽帧 / 实体向量，要能支持"完整性、缺口枚举、一致性"三种操作）；③请求→答案的映射必须是**函数**（编译到 SQL、受治理的指标 API、存储过程都可，越受限越不容易错）；④确认放在哪、显示什么（用提问者自己会用的词，不是技术词）；⑤拒绝时说什么（最弱环：必须说明"我能答什么"——最近可答请求、转人、或带差异标记的生成回退）。
+- **★使用前提三条，不满足就别上这套**：输出被当事实消费（消费者看不到、也读不懂查询）、需求结构性重复（少数形状反复出现）、错值会进决策而拒答只造成延迟。Grounder 生产运行约两年，用户是读不懂 SQL 的销售。
+- **★"基准看着快解决了"是假象**：Spider 2.0（真实工业库、常超一千列）上前沿模型 code-agent 只解 **21.3%**，同一类系统在原 Spider 上是 **91.2%**；BEAVER（私有仓库查询日志）上现成模型端到端**近似 0**，把金表与金列映射当提示给进去也只到**个位数低位**。
+- **判重**：`2608.13926` 0 · `Structural Abstention` 0 · `结构化弃答` 0；与 `knowledge-governance` r1466C-3「诊断式弃答」重叠约 30%（那条讲"为什么答不了"的诊断，本条讲"让答不了的请求不可表示"的结构），与 `rule-gate-authoring` 的"非法状态不可表示"同源但对象不同（那条是配置状态，本条是提问空间）。**提升层**：工作流（回答问题前的形状判定）／可复用 Skill（可答形状清单模板）。**触发词**：结构性弃答、不可表示、可答形状、确认在算值之前、Spider 2.0 21.3%。
+
+## r1472B-1 · 幻觉引用是真实元素的模式化重组：30% 重复、逐字段核验优于判存在性（arXiv 2604.16407 + 2609.16574）
+
+- **来源**：arXiv 2604.16407《How unique are hallucinated citations offered by generative Artificial Intelligence models?》+ arXiv 2609.16574《Testing Our Foundations: Citation Trends, Errors, and Emerging Hallucinations in the Computing Education Literature》（两篇 abs 均 200 实拉，2026-12-20 r1472B；逐串判重 `2604.16407` 0 · `2609.16574` 0 · `幻影引用` 0 · `impossible page` 0）
+- **★幻觉引用不是随机发明，是真实元素的模式化重组**：追踪同一"幻影引用"（不存在的《Education Governance and Datafication》）在 137 篇可达源论文里的传播——它由**真实作者 + 真实期刊 + 真实日期 + 真实关键词**重新组合而成，且**近 30% 出现重复**（同一假引用在多篇里反复出现）。→ "我在别处也见过这条引用"**不是**真实性证据，恰恰是模式化重组的症状。
+- **★没有核验时，模型是"按模式重构"而不是"事实召回"**：对模型的直接询问显示，无核验环节时它从学到的模式重建一个"看起来对"的参考文献；10 篇 AI 生成论文里仍有 **9.2%** 引用是幻觉，**联网也不能完全消除**。
+- **★可核查的错误类型是有限的、字段级的**：impossible page ranges（页码区间不可能）、invented titles（标题虚构）、misattributed authors（作者归属错）；在计算教育领域 24,751 篇论文 / ACM 语料 723,000 篇 / 1,500 万条引用的对照下，2026 年 Technical Symposium 的已核实幻觉引用从 2025 年的 3 条涨到 **17 条，占 2026 论文集 2.3%**。
+- **判据**：① 核验引用**逐字段**做（作者归属 → 标题精确匹配 → 年份/卷期 → 页码区间是否落在该卷期可能范围内 → DOI 可解析），不做"这篇存在吗"的是/否判断；② 同一条参考文献在多个来源重复出现，按"传播模式"处理而非"多方印证"；③ 页码区间是最便宜的一条硬检查（起止倒置、超卷期范围、页数异常），先跑它；④ 自己写稿时把"我引的每条都能点开"当成交付条件，不能只保证格式对。
+- **提升层**：工具（字段级核查清单）／工作流（先硬检查后语义核查）。触发词：幻觉引用、phantom citation、patterned recombination、impossible page ranges、misattributed authors、2.3%。
+
+
+## r1473B-2 · 引用要能"密码学绑定到检索时刻"，文本引用只是表层归因（来源：arXiv 2612.20492 Policy-Gated Verifiable Inference for GraphRAG，2026-12-13，IST 2026/IEEE）
+- **文本引用的两个硬缺陷**：只做**表面归属**，既**不能把回答绑定到 query 时刻的检索状态**，也**保证不了时间完整性**（事后换了语料/改了图，引用看不出来）。
+- **回执四件套**：每个回答附**数字签名的 Verifiable Inference Receipt**，规范化序列化后记录 ①检索状态（queries、**chunk digests**、**traversed subgraphs**）②claim-entity bindings ③策略引擎 **allow / qualify / abstain 三态决策** ④**策略版本号绑进回执**（治理规则换了，旧回执仍可解释）。
+- **只追加 Merkle log**：回执入 append-only Merkle log，第三方**仅凭公钥**即可验"日志包含性 + 消息完整性"，不需要信任服务方；这是"可审计"与"自称可审计"的分界。
+- **开销可忽略**：4,080 次逐层消融 × 6 个监管语料 × 2 个托管 LLM，回执生成相对图与策略操作的性能方差 **≤0.007**；另做三 judge 重打分与 signed-citation 基线对比。
+- **判据**：给可审计场景做"可核验引用"，要能回答三问——这条证据是**当时**检索到的吗（chunk digest）／走的是**哪条路径**（subgraph）／当时**哪版策略**允许它出现。三问缺一，就只是排版好看的归因。
+- **边界**：签名只证"回答与这次检索一致、未被篡改"，**不证内容为真**（与 r1473A-2 的 receipt 边界同构：receipt 只证完整不证为真）。
+- **提升层**：工具（回执结构 + 验签口径）/ 可复用 Skill（审计、合规、监管答复类交付的自检项）。
+
+## r1473B-3 · "引用真实但被误用"才是主战场；加深检索深度不等于提高核验准确率（来源：arXiv 2612.14537 Beyond Hallucinated References，2026-12-09）
+- **问题重定义**：既有工具只查**引用是否存在**（幻觉引用），查不到 **claim-source mismatch**——引用真实存在，但**不支持该论断**。后者才是 AI 辅助写作的主要风险形态。
+- **对照设置**：standard RAG vs **agentic RAG（迭代工具检索）**，3 数据集（FEVER / MMLongBench / scientific Error Detection）× 4 个 LLM；**任务越复杂，性能下降越明显**。
+- **agentic 检索并非普适更优（按模型分化）**：Gemma-4 31B **一致更好**；Qwen3.6-35B-A3B 与 GPT-OSS 120B **只在两个更复杂数据集上更好**；GPT 5.4-mini **除 Error Detection 外反而退化**。
+- **深度不是瓶颈**：**加深检索深度不能可靠提升难数据集的 Macro-F1**——证据"量"不是限制因素，须用 **oracle-evidence 实验**把"检索质量"与"证据解释"分开（作者留作 future work）。
+- **判据**：① 核验类任务先固定"正确证据是否已被召回"，再谈模型解释能力；② 不把"多检索几轮"当默认增益，换模型必须重测（不存在跨模型通用的检索策略）；③ 稳健核验＝可靠检索 ＋ **严格输出控制** ＋ 按模型定制的 agent 设计，三者缺一都会在复杂任务上崩。
+- **提升层**：工作流（核验分两段诊断：召回问题 vs 解释问题）/ 可复用 Skill（事实核查、引用审查、学术写作质检的评测口径）。
+
+## r1474A-1 · 判"证据是否支持结论"必须双向：单向蕴含会漏掉"关键词齐全但推不出"（来源：arXiv 2612.29410《Ask Twice: Bidirectional Cross-Encoder Scoring for Faithfulness Evaluation》，2026-12-17 提交，2026-12-20 r1474A 实拉；逐串判重 `2612.29410` 0 · `bidirectionality` 0 · `cross-encoder` 0）
+- **归因质量（attribution / faithfulness）不等于相关性**：判"这句话是否被它引的证据完整支持"，用词重叠（lexical overlap）与语义距离都不行——这正是老式 QA 相关性度量的残留。
+- **现状是二分天下且各有硬伤**：NLI 类模型、以及更大的微调模型（在 AttributionBench 这类专用基准上最强，但 **OOD 上明显吃力**）。
+- **该文的核心动作是把"方向"补上：引入双向（bidirectionality）**，并把这一想法固化成一种新的评测建模方式；作者称其**轻量、可扩展，且与 SOTA LLM 评测方法有竞争力**，从而同时避开标准 NLI 与词重叠两边的坑。
+- **为什么单向必然漏**：单向只问"证据能不能推出结论"，不问"结论是否把证据说全了"。前者放过"证据里出现了这些词、但结论多加了一层限定/因果"；后者靠词面一致就过。两个方向问的问题不同，缺一个就是半边检查。
+- **判据**：① 任何"引用是否支撑论断"的核验，写成两问——`证据 ⇒ 论断`（支持性）与 `论断 ⇒ 证据`（完整性与是否越界）；两问分别记分，不要合成一个模糊分。② 用轻量打分器（cross-encoder 双向）先筛，再上大模型复核，避免每句都调大模型。③ 论文**未给**具体准确率数字，只有"与 SOTA 有竞争力"的定性结论——引用时不要把轻量说成"更准"。
+- **提升层**：工具（核验打分器的双向结构）/ 可复用 Skill（引用核验、事实核查的口径：两问两分）。
+
+## r1475A-3 · 按权威文档起草条款这类活：先把检索与证据接地修好，别先加推理链——直白上下文提示在多组商品上打败 CoT 与 ToT（来源：arXiv 2612.14742《GRIPS: Evidence-grounded RAG for Sustainable Public Procurement》，2026-12 提交；2026-12-20 r1475A 实拉摘要；逐串判重 `2612.14742` 0 · `GRIPS` 0）
+
+- **原文管线**：GRIPS = **层级化文档摄取 + 混合检索 + cross-encoder 重排 + 自适应证据核验**，面向"按权威文件起草采购可持续性条款"这一知识密集写作任务；案例用瑞士国家级可持续采购建议书。
+- **八种生成策略对打**（直接上下文提示 / CoT / ToT / 检索接地的规划等），评测 = LLM-as-Judge **加** 德语母语采购研究者的专家评；四个维度：**证据接地、完整性、多样性、正确性**。
+- **结论（本条的独特增量）**：跨多个商品与服务品类，**直接上下文提示优于更复杂的推理策略**；而**证据接地检索管线显著提升事实接地与实践可用性**。也就是说，在这类"照权威文件写"的任务上，**收益来自检索与证据链，不来自让模型多想几步**。
+- **判据**：① 任务形态是"按既有权威文件起草/改写"（条款、标书、制度、评审要点）时，先投人力在**分层摄取 + 混合检索 + 重排 + 逐条证据回指**，不要先上 CoT/ToT；② 评测要双轨：自动判分 + 领域母语专家抽评，单靠 LLM 判官会把"读起来顺"当成"有依据"；③ 输出里每条要求/条款都挂来源片段，无来源的条款视为未完成。
+- **边界**：单国（瑞士）、单一文档体系、单一语言（德语）案例；"直白提示更好"是在**有检索接地**的前提下测的，不等于"任何任务都别用推理链"。
+- **提升层**：工具（证据接地检索管线四件套）／工作流（起草类任务的"先接地后推理"顺序与双轨评测）。
+
+## r1477A-3 · 引用对了不等于解释忠实：用"改证据看结论动不动"的干预法验（来源：arXiv 2612.20992《Cited, but Not Heard: Counterfactual Self-Explanations for Interpretable Spoken Language Assessment》，2026-12 提交；2026-12-20 r1477A 实拉摘要；判重 `Cited, but Not Heard`/`citation-intervention gap`/`行为忠实` 全库 0）
+
+- **★引对和解释对是两件事**：在一个 7B 全模态口语评分器上重建理由蒸馏管线（证据放在输入里，所以引用可核对），理由**引用准确率 97–99%**，但干预实验出现分裂：**换掉特征表 ⇒ Delivery 理由被改写、分数不动**；**从音频里去掉停顿 ⇒ 分数上升、理由不动**。→ 判据：`citation accuracy` 只证明"它指到了证据"，`behavioral fidelity` 才证明"结论真的由这条证据决定"。
+- **★干预法（任何带引用的解释都能套）**：对解释引用的每条证据做一次**可控替换或删除**，看结论动不动——动 ⇒ 该证据是真驱动；不动 ⇒ 装饰性引用。反向也要做：做一次**确实会动结论**的干预，看解释跟不跟得上。两种失败模式各对应一半：**解释与决策脱钩**、**决策变了解释没更新**。
+- **★三件套设计**：至少 1 条"应影响结论"的干预 + 1 条"应无影响"的**安慰剂**干预（用来抓"见什么都改口"的解释）+ 1 条未在训练中出现过的剂量，用来测外推。
+- **★论文的做法可借**：ISCE 训练模型直接陈述"如果这样改，我的分数会怎么变"，监督标签是**在它自己身上实测**的反应，同时保持原分数不变；三个未见测试表上 AUROC **0.68–0.77（去停顿）/ 0.76–0.84（截断）**，能泛化到未训练过的截断剂量；同一模型的**自由文本理由按同一尺度读接近随机**。→ 判据："让它预测自己的反应"比"让它解释自己"可信得多。
+- **用法（核查一份带引用的结论时）**：① 先问"这条结论由哪几条证据决定"；② 抽 1 条删掉重跑，结论应变化；③ 抽 1 条无关项改掉重跑，结论应不变；④ 两项都不符合就把整段解释降级为"叙述"、不作为依据。
+- **边界**：需要能动输入的场景；纯文本引用无法干预时，退化成"能否指出一个会推翻它的具体反例"，答不出即判不可信。
+- **提升层**：工作流（解释可信度验收步骤）／可复用 Skill（三件套干预清单）。
+
+## r1478A-1 · 证据互相冲突时：逐条对质、只有战胜每一条反论点才下结论（全文见 `references/r1478A-1_冲突证据逐条对质.md`，零丢失）；★禁"先定答案再找支持"：把每条反向观察列为待驳论点，逐条标"被压倒/被解释/仍阻塞"，仍有阻塞项就不许出结论。来源 arXiv 2612.26261《GeoVerdict》；判重 `GeoVerdict`/`evidential argumentation`/`对质` 全库 0；提升层 工作流／可复用 Skill。

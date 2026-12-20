@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.20.0
+version: 1.22.1
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -417,7 +417,6 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★渲染器不支持就不画，是规范允许的**：原文注“不是每个支持 OOXML 的应用都能渲染该图形对象” → 图表/OLE 换到别的软件（WPS/Keynote/网页预览）变空白不是文件坏了；对外交付把关键图表再存一份图片兜底。
 - **提升层**：工具（容器三层辨识）/ 工作流（跨软件交付兜底）/ 可复用 Skill（“图表变空白框”“这个框不能编辑”归因）。触发词：graphicFrame、graphicData、uri、图表空白、OLE。
 
-
 ## r1372C-1 · 表格外观 = `tableStyleId` 定样式 + `tblPr` 上的布尔开关决定哪些格式生效（来源：Microsoft Learn《TableProperties 类（a:tblPr）》drawing.tableproperties 144,935B，2026-12-16 r1372C 实拉；逐串命中 `<a:tblPr firstRow="1" bandRow="1">` / `<a:tableStyleId>{5940675A-B579-460E-94D1-54222C63F5DA}</a:tableStyleId>` / `the first column formatting and banded row formatting has been enabled` / `The table style defines the formatting applied with the two formatting options enabled`；全库 `tableStyleId` 0、`bandRow` 0、`firstRow` 3 均 Word/Excel 语境）
 
 - **★两者是“定义”与“启用”的关系**：`tableStyleId`（GUID 形如 `{5940675A-…}`）指向样式定义，`firstRow`/`bandRow` 等布尔只是“把样式里的哪些条件格式打开” → 只换 id 不改开关，斑马纹不会出现；只改开关不换 id，斑马纹用的是默认样式配色。
@@ -440,7 +439,6 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★每行格数必须等于列数**：原文 `there is a table cell defined in this row for each grid column` —— 少写一格会让后续单元格左移，错位不是渲染 bug。
 - **★与位置尺寸分层**：`gridCol`/`tr@h` 定“表内部几何”，表格在页面上的位置与整体缩放仍在外层 `graphicFrame` 的 `xfrm`（见 r1365C-3）→ "整表跑位"查 xfrm，"列宽不对"查 gridCol。
 - **提升层**：工具（结构三件与量纲）/ 工作流（按字数生成行高的表格排版）/ 可复用 Skill（“表格错位/列宽改不动”归因）。触发词：tblGrid、gridCol、tr h、列宽、行高、错位。
-
 
 ## r1373A-1 · 表格样式的“十四条 + 基准”：`wholeTbl` 是全关态，开关打开＝套用同名元素的格式，元素为空则开关白开（正文见 `references/knowledge-base.md` §r1373A-1；来源：Microsoft Learn《TableStyle 类（a:tblStyle）》drawing.tablestyle 155,202B，2026-12-16 r1373A 实拉；逐串命中 `Fourteen elements make up the styling information` / `The formatting associated with the wholeTbl element defines the table formatting when all options are off` / `do not define any formatting and therefore have no effect to the table when toggled` / `styleName="No Style, Table Grid"` / `Parent Elements tblPr`；全库 `wholeTbl` 0、`band1H` 0）
 
@@ -470,3 +468,27 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 ## r1377A-2 · `a:blur` 连 alpha 一起糊、`grow` 决定能否溢出边界，还能挂在 `blip` 上做图片级虚化（正文见 `references/knowledge-base.md` §r1377A-2；来源：Microsoft Learn《Blur 类（a:blur）》drawing.blur 200/16,002 字，2026-12-16 r1377A 实拉；逐串命中 `applied to the entire shape, including its fill` / `All color channels, including alpha, are affected` / `Specifies whether the bounds of the object should be grown as a result of the blurring` / `the blur effect does not extend beyond the original bounds of the object` / `Parent Elements blip` / `CT_BlurEffect`；全库 `CT_BlurEffect` 0、`grow (Grow Bounds)` 0）
 
 ## r1377A-3 · `a:fillOverlay` 是“第二层填充＋混合模式”，一个形状可以叠两套填充（正文见 `references/knowledge-base.md` §r1377A-3；来源：Microsoft Learn《FillOverlay 类（a:fillOverlay）》drawing.fillOverlay 200/20,457 字，2026-12-16 r1377A 实拉；逐串命中 `specify an additional fill for an object and blend the two fills together` / `blend (Blend)` `ST_BlendMode` / 子元素 `blipFill` / `gradFill` / `grpFill` / `noFill` / `pattFill` / `solidFill` / `CT_FillOverlayEffect`；全库 `fillOverlay` 仅作 r1375A-1/r1376A-3 的子元素或挂点名出现、`CT_FillOverlayEffect` 0）
+
+## r1471C-1 · 一次编辑一次观测：步级渲染反馈把版面错误钉到那一步
+
+- **★幻灯片返工的病根是"反馈太晚、粒度太粗"**：主流做法是**整版重写 → 事后渲染 → 轮末才评**，于是**溢出（overflow）/ 重叠（overlap）/ 裁切（clipping）/ 出画布（off-canvas）** 这类局部错误**无法归因到具体那一步**，只能整页重来。
+- **★改法：把改版拆成原子编辑动作，每步之后立刻返回渲染器观测——"一次编辑，一次观测"**。空间错误由**步级渲染反馈**兜住，语义与设计交给**轮级自适应 critic**，**提交级只做硬布局校验**（越界即驳）。→ 判据：一次只动一个元素，动完就渲染取几何读数，别攒到最后一起猜。
+- **★评测要三分解耦**：DeckQuiz 把**内容保真 / 空间正确 / 设计质量**拆成三项分别评，不再用一个总分吞掉全部信息。→ 判据：交付验收单上写三行（内容对不对、有没有压字出框、像不像样），混成一个"整体不错"等于没评。
+- **★结论强度**：在 **GPT-5.4 / Claude-4.6 / Gemini-3.1** 三套前沿模型上一致优于既有 slide agent；消融显示**反馈的时机与粒度**是可靠改版的关键变量（不是模型更强）。来源：arXiv 2609.00194《ReDeck》，2026-09-05 v2，2026-12-20 r1471C 实拉。
+- **判重**：`ReDeck` 0 · `2609.00194` 0。与既有"版式约束/母版规范"不同轴——那条管**长什么样**，本条管**改的节奏与观测点**。**提升层**：工作流（原子编辑 + 步级渲染读数）／可复用 Skill（三分解耦验收单）。
+
+## r1472A-1 · 推理预算只抬硬门槛、复看才抬细节：36 配置最好 77.34 而中位 24.38（来源：arXiv 2609.29718 PPTBench）
+
+- **来源**：arXiv 2609.29718《PPTBench: Can Coding Agents Reconstruct the Visual World through Structured, Editable Slides》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `PPTBench` 0 · `2609.29718` 0）
+- **★能生成合法 pptx ≠ 还原了结构**：500 个"从真实论文取的科研流程图"重建任务、10 个演示领域，四阶段 agentic judge 分四关——**产物有效性 / 流程与连接线保真 / 渲染质量 / 视觉保真**。10 个模型 × 36 个 model–harness–effort 配置：最高 **77.34**，配置**中位数 24.38**。原文结论：agent "generally produce valid slide files" 但在还原语义与视觉结构上明显不行。
+- **★推理预算抬的是"硬门槛通过率"，不是细节质量**：increase reasoning effort "primarily improves hard-gate passage rather than mean detail quality on each configuration's passing tasks"。→ 加预算能让"文件不坏、能打开"更容易过，但过线之后每页的细节并没有更好。
+- **★抬细节质量的是"看样张"，不是"想更久"**：configurations with more **inspection** tend to achieve higher overall scores。→ 想提升还原度，正确动作是把渲染出的页面**回看一遍再改**，而不是把 effort 再调高。
+- **判据**：① 校验必须分两层报——"文件合法性（能打开/无损坏/元素未爆版）"与"结构保真（形状层级、连接线语义、文字归属）"是两件事，不能因为能打开就判成功；② 调参顺序固定为**先过硬门槛，再靠 inspection 提细节**，两者不是同一个旋钮；③ 重绘流程图时把"连接线语义"单列一项自检：箭头方向、端点是否贴到形状边界、是否存在只有矩形没有连线的"假流程"。
+- **与既有条分工**：r1471C-1 管"原子编辑 + 步级渲染观测"（反馈时机与粒度），本条管**"提升路径选错"**——预算 vs 复看的产出差异（重叠约 25%，独有增量 >70%）。
+- **提升层**：工作流（校验分层 + 调参顺序）／可复用 Skill（PPT 重建自检三项）。触发词：PPTBench、visual coding、hard-gate passage、inspection、连接线保真。
+
+## r1473A-3 · 先按槽位容量约束写作、再渲染；通过率分母是全部请求（全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
+
+- 写作前先算每个槽位能放多少字（capacity-aware slots），溢出属上游字数问题，不是排版问题。
+- 四道确定性闸门（geometric / readability / asset-integrity / obvious-factual-error）先过，审美分（conditional CHE）只算在合格品上；可编辑性单独一栏。
+- 报通过率必须写分母（全请求 / 已产出 / 已交付）：论文点名既有系统只对已完成输出打分而隐藏请求级失败。PRR 81.3%（621 篇分母），单份成本 USD 0.38。来源：arXiv 2608.02218 PosterMELD，2026-12-20 r1473A 实拉；判重 `PosterMELD` 0 · `2608.02218` 0 · `capacity-aware` 0。

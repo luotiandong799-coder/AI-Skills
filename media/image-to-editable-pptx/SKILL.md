@@ -1,7 +1,7 @@
 ---
 name: image-to-editable-pptx
 description: Rebuild images, screenshots, diagrams, paper figures, and AI-generated layouts as element-level editable PowerPoint (.pptx), preserving content and visual relationships. Use for image-to-PPT conversion, 图片可编辑化, and 论文插图转PPT.
-version: 1.0.0
+version: 1.0.1
 license: MIT
 module: PI
 modules: PI
@@ -91,3 +91,10 @@ Deliver the PowerPoint with a brief account of what is native, what remains as i
 - 定位：图片/截图/论文插图 → 元素级可编辑 PPTX（原生文本、形状、连接线 + 独立图片），不依赖 Visio。是本机（无 Visio、有 PowerPoint 2021）做可编辑图最现实的路线。
 - 同族：要真 Visio 图 → `media/auto-visio-helper`（自然语言）/ `media/visio-image-rebuilder`（参考图复刻）。
 - 本机依赖现状（2026-12-19）：Python 3.13.16；未装 python-pptx / Pillow，用前先 `pip install python-pptx Pillow`。
+
+## r1482C-1 · 图转PPT的修复要"有影响证据才动"：结构靠包含层级/连线附着/图层顺序，修一处必须目标区变好且非目标区不变（来源：arXiv 2612.06764《GroundedPPT: From Slide Images to Editable PowerPoint via Relation-Aware Reconstruction and Render-Guided Local Refinement》，GroundedPPT-Bench 300 页 / 154 份演示，2026-12-20 r1482C 实拉 abs；双键判重 `2612.06764` 0 · `GroundedPPT` 0 · `影响证据` 0）
+- **★问题不是"像素像不像"**：整页图最像但没有可编辑结构；把每个视觉区都拆成独立图元又会打乱原有版式与对象关系。真正要定的是**每个区域该用哪种表示**。
+- **★先建关系再修**：文本 / 原生形状 / 连接线 / 必要局部图片恢复后，用**包含层级、连接线附着关系、图层顺序约束**拼出初版 PPTX——结构关系是"可编辑"的骨架，不是美化项。
+- **★修复靠"影响证据"定位**：在 PowerPoint 里真渲染一次，再逐个**隐藏候选对象**看渲染差异（object-hidden rendering）——差异指向谁，才允许改谁；修复必须同时满足**目标区改善**与**非目标区保持**，不满足就回退。这条替代"整页重画"。
+- **★双指标验收**：渲染保真（LPIPS **0.1452**）与**多余图片覆盖 2.59%**（用整页图冒充可编辑结构的作弊指标）必须同时看；只看相似度会奖励"贴一张大图"。
+- **提升层**：工具（对象级修复与影响证据）／工作流（图转PPT验收双指标）／可复用 Skill（关系重建清单）。触发词：GroundedPPT、containment hierarchy、图层顺序、object-hidden、非目标保持、LPIPS。

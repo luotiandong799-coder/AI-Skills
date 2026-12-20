@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.272.0
+version: 1.281.9
 module: VI
 modules: VI
 ---
@@ -47,24 +47,9 @@ modules: VI
 - → 判据：**"流程能运行"不等于"流程可评测"**；批量前先用一行 smoke 验证四项前提，四项缺一就整批空跑。
 - **提升层**：工作流（评测入口门槛）/ 可复用 Skill（先探测后批量）。
 
-## 七、计分不是单指标：多方法取平均过阈值，比较跑是版本序列（r1200A-2）
-来源：LangFlow docs `evaluations` 评分与 Setup 段（2026-12-09 r1200A 实拉，逐串命中 `Pass when the average score` / `An errored row fails` / `neither passed nor failed` / `left out of the average` / `2 to 8 flow versions` / `Edits made after the evaluation run starts`）
+## 七、计分不是单指标：多方法取平均过阈值，比较跑是版本序列（r1200A-2） · （全文已下沉至 references/knowledge-base.md 同名小节，r1200A-2）
 
-- **三件套**：一个评测连接**一个 flow、一个 dataset、一个 scoring method**（可选多个评分方法）。
-- **聚合规则**：每个方法给 0~1；行分是所选方法的**平均**；平均达到阈值才算 pass，默认阈值 **0.5**。
-- **三种边界不能混**：出错行必 fail；**没有任何方法能评的行既非 pass 也非 fail**（不能并进失败率）；需要 Expected output 的方法在该行没有 expected 时**从平均里剔除**，不是记 0。
-- **版本比较**：`Compare with other models` 一次跑 **2~8 个 flow 版本**，串行执行；某个版本失败**不阻断**后面的版本。运行可选 `Latest (current saved draft)` 或历史快照；**评测开始后再编辑不影响该次运行**。
-- → 判据：**先锁定三件套、方法与阈值再开跑**；跨版本比较必须同 dataset、同 scoring、同阈值，且把"无法评分"单列。
-- **提升层**：工作流（评测口径）/ 可复用 Skill（可比性检查表）。
-
-## 八、覆盖清单是“发现工具”，不是“验收门”（r1202C-2）
-来源：OpenClaw QA `qa-reporting`（200 / 41122 字，2026-12-09 r1202C 实拉），原文 `Treat coverage output as a discovery aid, not a gate replacement`。
-
-- **用途分离**：`coverage` 用来找“有没有对应用例、该跑哪个”，`coverage --match <改动点>` 按场景元数据/文档引用/代码引用/覆盖 ID/插件/ provider 需求匹配出 `qa suite --scenario` 目标。
-- **不能代替验收**：覆盖表里有这一行，不等于该行为被真实跑过；选中场景仍需正确的 provider 模式、真实传输、外部环境或发布通道。
-- **判据**：把“覆盖到了”当“验证过了”是最常见的假绿；覆盖只回答“该跑什么”，证据文件才回答“跑成什么样”。
-- **提升层**：工作流（选测范围）/ 模型（评测口径）。
-
+## 八、覆盖清单是“发现工具”，不是“验收门”（r1202C-2） · （全文已下沉至 references/knowledge-base.md「r1202C-2」节，零丢失）
 ## 九、`null` 不是 pass；不同 attempt 的通过行不能互相补洞（r1202C-3）
 来源同上，原文 `a null result means no result was recorded, not a pass`、`Passing rows from different attempts cannot fill each other's gaps`。
 
@@ -86,95 +71,25 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 ## r1213C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-3 正文预算下沉）
 
-## r1214C-1 · 成本要按“成功任务”结账：六本账、一条公式、三种证据层级（来源：Dify《Beyond the Token Bill》2026，122,033B / 18,197 字，2026-12-10 r1214C 本轮实拉；逐串命中 `measure cost per successful task` / `Cost per successful task = Total cost of all attempts ÷ Number of successful tasks` / `a workflow can be marked as successful while still producing an inaccurate or unusable answer` / `your total cost per completed task actually goes up` / `Always match the same task cohort, time period, and cost scope` / `label it estimated model cost per successful task`）
-- **六本账，不是一张 token 单**：完整成本视图覆盖 Models（路由/多步推理/回退/LLM 评审）、Knowledge and retrieval（解析/索引/向量存储/检索/Agentic RAG 迭代）、Tools and APIs（付费搜索/CRM/订单/支付/沙箱代码）、Infrastructure and runtime（平台/算力/数据库/日志留存/外部 tracing）、Retries and failures（重复调用/超时/废弃运行/恢复路径）、Evaluation and human review（质检/审批/升级/人工返修）。→ 判据：**只看 prompt+completion token，等于把最贵的返工与人工漏在账外**。
-- **公式的分母只算“达标”的任务**：`Cost per successful task = Total cost of all attempts ÷ Number of successful tasks`；分子含该任务批次内所有尝试（失败、重试、必要人工复核），分母只数达到约定业务标准的任务（如已入账的凭证、已解决的工单）。→ 判据：**“跑完没报错”不能进分母**；无错误但答案不可用，仍是失败。
-- **便宜模型可能更贵**：换成低价模型后若重试变多、参数传错、员工要手工改写，`total cost per completed task` 反而上升。→ 判据：**比价要比“完成一个任务的总成本”，不是单价表**；先查低价配置是否制造了额外重试与复核。
-- **三层证据分开记**：System activity（runs/messages/tokens/tool calls/latency）→ Task outcomes（检索准不准、工具是否有效执行、输出可不可用）→ Business outcomes（周转更快、处理量更大、单次服务成本更低）。→ 判据：**活跃度高不等于 ROI 高**，它也可能只是反复试错；三层要能逐层对上。
-- **比较必须同批次、同周期、同成本范围**：只把模型成本估算与已验证的业务结果配对时，指标名要写成 `estimated model cost per successful task`；把基础设施与人工也算进去后，才能叫全成本。→ 判据：**口径不写清，就会把“把活转给人”当成“成本下降”**。
-- **与既有 cost-per-success 条目的分工**：已有条目给公式与分布报告；本条补**六类成本边界、分母的业务达标定义、低价模型的反向陷阱、三层证据与口径标签**，重叠约 40%，独有增量 >60%。
-- **提升层**：工作流（成本口径与批次对照）/ 工具（逐次归因与人工复核记录）/ 可复用 Skill（成本复盘表）。触发词：cost per successful task、six cost areas、task cohort、verified business outcome、estimated model cost、cheaper model retries、system activity / task outcome / business outcome。
+## r1214C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-3 正文预算下沉）
 
-## r1215A-1 · 一次可重建运行：以 run record 为最小观测单元，而不是“翻日志”（来源：Dify《AI agent monitoring and evaluation》2026-11-13 / 11-18 更新，119,322B / 15,692 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Start With One Reconstructable Run` / `A useful run record connects the request to the agent and release, trigger source, workflow, user or system context, model and knowledge operations, tool calls, approvals, timing, usage, and final outcome` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions` / `collection, redaction, access, sampling, and retention` / `Technical completion and task success must remain separate`）
-- **最小观测单元是“一次可重建运行”，不是一张日志表**：一条 run record 要连接 **request → agent 与 release 版本 → 触发源 → 工作流 → 用户/系统上下文 → 模型与知识操作 → 工具调用 → 审批 → 时序与用量 → 最终结果** 十段。→ 判据：**换一个人，只拿这条记录，能不能在不问执行者的情况下重建这次运行**；缺任何一段都不算完整。
-- **不抓私有思维链，只留可检查的痕迹**：保留输入、输出、动作、依赖、工作流分支决定即可；不要为了“看懂”去存模型内部推理。→ 判据：**记录里应能回答“它做了什么、依据哪份输入、走了哪条分支”，而不是“它当时在想什么”**。
-- **三层观测各答一问**：run 层看单次任务、来源、模型、知识、工具、审批、时序与结果；workflow 层看路径、节点输入输出、失败态；agent/portfolio 层看跨运行的稳定性与退化。→ 判据：**只有 run 层会漏掉系统性退化，只有总分则找不到单次根因**。
-- **成功状态 ≠ 任务成功**：`Technical completion and task success must remain separate`——流程跑完只证明技术完成；答案是否可用、是否被人工返修，要另设业务判据。→ 判据：**监控面板上“成功率 100%”必须能和“人工返修率”对上**，对不上就是口径错。
-- **采集、脱敏、访问、采样、保留是监控设计的一部分**：prompt、检索文档、工具参数、用户消息都可能含机密；设计阶段就要定谁可看、看多久、怎么脱敏、采样多少。→ 判据：**先写保留与访问规则，再开采集**；事后补脱敏通常已经泄露。
-- **与既有 trace / audit 条目的分工**：已有条目管跨服务 trace 接续、采样完整性与审计字段；本条管**run record 的十段内容边界、三层观测分工、技术完成与任务成功的分离、以及采集治理前置**，重叠约 30%，独有增量 >70%。
-- **提升层**：工作流（观测设计与排障入口）/ 工具（run record 字段与检索键）/ 可复用 Skill（运行重建检查单）。触发词：reconstructable run、run record、trigger source、agent and release、approvals、timing and usage、technical completion、task success、redaction、retention。
+## r1215A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-4 正文预算下沉）
 
-## r1215B-1 · 断言要按“带/不带技能”的二维结果做差分，不按总分：双过删、双败查、只带技能过才是增值、反被拖累是回归（来源：agentskills.io《Evaluating skill output quality》2026-12-10 r1215B 本轮实拉 248,480B / 96,294 字；逐串命中 `Remove or replace assertions that always pass in both configurations` / `These don't tell you anything useful` / `They inflate the with-skill pass rate without reflecting actual skill value` / `Investigate assertions that always fail in both configurations` / `Study assertions that pass with the skill but fail without` / `This is where the skill is clearly adding value` / `Understand why — which instructions or scripts made the difference?`）
-- **把每条断言放进二维格子，而不是只看总分**：横轴是“带技能是否通过”，纵轴是“不带技能是否通过”。四个格子各有处置：**双过**（带也过、不带也过）→ 删或换，它对技能价值零信息，只会把带技能的通过率抬高；**双败**（两边都失败）→ 先查断言本身，常见是断言写坏、用例太难、或检查对象错了；**带过不带败**→ 这才是技能真正增值处，要追是哪条指令、哪个脚本、哪个示例起了作用；**带败不带过**（本条按二维逻辑推出的第四格）→ 视为回归，先回滚或定位新增指令的副作用，不能当“模型随机”放过。
-- **双过不是“稳”，是“没测到”**：一条在裸模型上本来就过的断言，无法证明技能带来任何东西。→ 判据：**删掉这条断言后，带技能的通过率会不会掉**；不会掉，它就只是分母。
-- **双败不是“技能差”，先怀疑尺子**：两边都过不了的断言，要么问的是模型根本做不到的事，要么用例超出技能职责，要么断言在检查一个输出里不存在的东西。→ 判据：**先修断言/改用例，再改技能**；不修尺子就改技能，只会把技能写成为一条坏断言服务。
-- **只带技能过的那一格要写成“归因句”**：不要只记“+1”，要写“因为 SKILL.md 第几步要求先校验再执行 / 因为脚本 X 处理了边界 / 因为示例 Y 给了默认”。→ 判据：**说不出是哪条指令起的作用，就无法在下次改动时保护它**。
-- **跨次不稳先当歧义处理**：同一用例有时过有时不过（高 stddev），先怀疑用例 flaky 或指令歧义，加示例、收紧措辞；不要用“多跑几次取平均”掩盖。
-- **与既有评测条目的分工**：r916A 已给“断言后置、2–3 例起步、上一版快照、delta 成本收益、stddev 高先修歧义”；本条补**二维差分四格与每格处置**，重叠约 45%，独有增量 >55%。
-- **提升层**：工作流（断言组合诊断）/ 可复用 Skill（评测断言组合表）。触发词：always pass in both、always fail in both、pass with the skill but fail without、inflate the pass rate、which instructions or scripts、regression quadrant、assertion portfolio。
+## r1215B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-4 正文预算下沉）
 
-## r1215B-2 · 断言只写“可客观判定”的：程序可校验 > 可观察可数，模糊与脆断言都不算；风格/设计留给人工复核（来源：agentskills.io《Evaluating skill output quality》2026-12-10 r1215B 本轮实拉；逐串命中 `programmatically verifiable` / `specific and observable` / `countable` / `too vague to grade` / `too brittle; correct output with different wording would fail` / `Not everything needs an assertion` / `These are better caught during human review` / `Reserve assertions for things that can be checked objectively`）
-- **优先程序化校验**：能由脚本判的（JSON 合法性、行数、字段存在、文件尺寸、schema）一律交给脚本，比 LLM 判更稳、还能跨 iteration 复用。→ 判据：**能用代码判的，不要请模型判**。
-- **其次可观察、可数**：图有没有坐标轴标签、报告是否至少 3 条建议、输出是否含某类文件——具体、能指向产物里的一个事实。→ 判据：**断言要能被第三个人拿产物复核，不用问作者**。
-- **两类坏断言要拆**：`The output is good` 这类**太虚**，无法评分；`必须出现某句原话` 这类**太脆**，措辞不同但正确的输出会被误杀。→ 改法：把“好”拆成可数事实；把“原话”改成“语义/结构/要素”检查。
-- **不是所有质量都要变成 PASS/FAIL**：文风、视觉设计、整体“对不对味”很难拆成断言，应留给人工复核（或盲评），不要硬编一条永远判不准的规则。→ 判据：**断言只覆盖可客观判定的部分，主观部分单列复核**。
-- **与 r1215B-1 分工**：B-1 管“哪些断言该留、该删、该查”，本条管“一条断言本身该怎么写才算尺子”；两条合起来才是断言组合的入口与出口。
-- **提升层**：可复用 Skill（断言写法模板）/ 工作流（脚本判机械项 + 人工判主观项）。触发词：programmatically verifiable、specific and observable、countable、too vague to grade、too brittle、reserve assertions、human review。
+## r1215B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-4 正文预算下沉）
 
-## r1215C-2 · 迁移 AI 步骤的验收：先定“匹配”再跑，按结构/决策/分类而非逐字，且同时比对运行历史（来源：Activepieces《How to Migrate From Gumloop to Activepieces by Hand》2026-12-10，180,193B / 19,394 字，2026-12-10 r1215C 本轮实拉；逐串命中 `Agree the pass criteria before the first run, not after you've seen the results` / `Text generated by a language model will never match word for word, so define what is acceptable: same structure, same decision, same classification` / `Compare run history as well as outputs` / `A copy that produces the right answer but fails intermittently, or retries silently, isn't ready` / `point the rebuilt copy at a test destination so the two don't overwrite each other or send duplicate emails`）
-- **验收标准必须在第一次双跑之前定死**：跑完再定“算不算匹配”，人会不自觉把标准往已看到的结果上调。→ 判据：**先写通过次数与每类输出的匹配定义，再开始跑**。
-- **AI 步骤永远不可能逐字一致，匹配要按语义层定义**：允许的等价是 **同结构 / 同决策 / 同分类**；确定性记录（写表的字段）才要求逐字段一致。→ 判据：**拿“文字一样”当 AI 步骤的验收条件，等于永远不通过**。
-- **除了最终输出，还要比运行历史**：答对但间歇失败、或静默重试的副本不算就绪；这类问题只在日志里看得到。→ 判据：**双跑要同时看 output diff 与 run history 的失败/重试记录**。
-- **写外部系统的副本先指测试目的地**：否则新旧两套会互相覆盖，或给客户发重复邮件；读入侧则要把同一批真实提交路由到两边。→ 判据：**双跑前先隔离写副作用，只共享读输入**。
-- **与 r1215B-1 的分工**：B-1 是“带技能/不带技能”的能力差分；本条是“旧平台/新平台”的迁移等价验收，重叠在“对照跑”这一层约 35%，独有增量是 AI 输出的匹配口径与运行历史并比 >65%。
-- **提升层**：工作流（迁移验收口径）/ 可复用 Skill（双跑验收表）。触发词：pass criteria before the first run、same structure same decision same classification、never match word for word、compare run history、fails intermittently、retries silently、test destination。
+## r1215C-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1216B-3 · 嵌套工作流的“第几次”必须是一等维度：同一子流程一次案例跑多次，每次都要按序可辨（来源：Dify《Smoother Approvals, Clearer Visibility: What’s New in Dify》2026-12-09，9,635 字，2026-12-10 r1216B 本轮实拉；逐串命中 `Even when a workflow runs the same nested workflow several times on one case, every pass appears clearly in order` / `the step-by-step view ... now travels straight into your external monitoring tool` / `you can see what went into that specific step, where it stumbled, what the AI replied, and the usage behind it` / `Export app and agent traces to any standard observability tool via OpenTelemetry` / `organize activity by business function or stage` / `Following the retirement of Langfuse’s older data-receiving endpoint and the move to Langfuse v4` / `with no broken visibility and no need to rebuild dashboards`）
-- **★同一子流程在同一个案例里跑多次时，只按 workflow id 归并会把多次执行压成一次**：客服案例里 ticket review 子流程可能对一张工单跑好几遍；追踪必须把“第几次调用”当作独立维度，按序展示每次的输入、卡点、AI 回复与用量。→ 判据：**trace 身份 = 父运行 + 子调用序号 + 步骤**，不能只有 workflow 名；否则你看到的是“一个结果”，不是“哪一遍出错”。
-- **★追踪要能回答“这一具体步骤吃了什么、在哪卡住”**：原文要求外部监控里直接看到 `what went into that specific step, where it stumbled, what the AI replied, and the usage behind it`，不用切回 Dify 控制台。→ 判据：**观测数据要细到步骤级输入/输出/用量**，只给总耗时和最终状态无法定位子流程问题。
-- **★用标准协议外送，不锁死某一个后端**：OpenTelemetry 把 app 与 agent 的执行记录、时序、状态、AI 用量送到任意标准平台；还能按业务功能或阶段分组（如线上客服 vs 内部测试）。→ 判据：**生产与测试要在同一套观测里分得开**；否则一条测试流量会把线上基线搅乱。
-- **★观测后端的端点退役也是兼容契约**：Langfuse 旧的数据接收端点退役、迁到 v4，Dify 内置集成要保证既有设置继续工作、不重建看板。→ 判据：**升级观测后端先问“现有看板与告警会不会断”**；只改 endpoint 不管兼容，等于把可观测性清零。
-- **与既有 trace 条目的分工**：已有条目管 run record 十段、三层观测、技术完成≠任务成功；本条补**嵌套调用的“第几次”维度、步骤级输入/输出/用量、OTel 标准外送与业务阶段分组、观测后端端点迁移的兼容契约**，重叠约 40%，独有增量 >60%。
-- **提升层**：工具（OTel 导出与分组）/ 工作流（嵌套调用追踪）/ 可复用 Skill（子流程追踪检查单）。触发词：nested workflow tracing、every pass in order、which invocation、step-level input output usage、OpenTelemetry、business function grouping、Langfuse v4 endpoint retirement、no rebuild dashboards。
+## r1216B-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1216C-3 · AI 生成测试用例：schema 只证形状，需求核对才证正确（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
+## r1218C-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1218C-3 · 测一个数之前先写“哪个结果会改变决定”，测完把运行次数/波动/上限一起带走（来源：GitHub `backnotprop/pstack`·`skills/principle-explain-the-number/SKILL.md`（SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`），2026-12-10 r1218C 本轮实拉；逐串命中 `Write the decision before you run` / `Name the result that would change it, and the noise floor` / `Stop when the run-to-run spread is larger than the effect` / `Ask "why not double?"` / `Name the resource or code path that bounds the result, from a profile or counters taken during a run` / `List what else the number could be measuring` / `Keep the run count, the spread, and the limiter with the number`）
-- **★跑之前先写下“哪个结果会改变决定”和噪声底**：没有预设判定线的测量，跑完只会围着数字找解释；当运行间波动大于待测效应时直接停，不要继续加样本硬凑显著。→ 判据：**先有决定，才有测量**；否则测的是“能不能讲出一个故事”。
-- **★问一句“为什么没有翻倍”**：结果受哪个资源或代码路径限制，必须来自运行期 profile/计数器，不能靠读代码猜。→ 判据：**说不出上限的数，不能用来比较优劣**；上限也解释了“继续优化还值不值”。
-- **★列出这个数还可能在测什么，并逐条用证据排除**：报错、被跳过/被缓存的工作、根本没跑到的代码、只调了一侧、噪声、小到可忽略的片段。→ 判据：**“变快了”可能只是“少干了”**；不排除替代解释，速度提升就是误归因。
-- **★数字必须和运行次数、波动范围、limiter 一起保存**：单个均值不可复核，也不能判断下次变化是否超出噪声。→ 判据：**只留一个数等于把测量变成传闻**；三件套齐了，别人才能重跑与质疑。
-- **与 `wb-agent-evaluation` 既有条目的分工**：既有条目已管 limiter 必须来自运行期、噪声底、三态结论；本条补**跑前预注册判定线与效应量、`why not double` 的上限追问、替代解释清单、数字三件套**，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（测量前置与归因）/ 可复用 Skill（数字说明模板）。触发词：explain the number、write the decision first、noise floor、why not double、limiter、what else it could be measuring、run count and spread。
-
-## r1221A-1 · 长跑/无人值守任务留一份可审计决策台账：一行一决策、证据用指针、追加不改写（来源：GitHub `backnotprop/pstack`·`skills/show-me-your-work/SKILL.md`（SHA `81f9dc16b7964f00d0044b99bef5259af9db7584`），2026-12-10 r1221A 本轮实拉；逐串命中 `one row per decision` / `Evidence is a pointer, not prose` / `Append-only. A wrong call gets a new row that supersedes it` / `Audit the log against the transcript` / `Cross-model review of the trail`）
-- **★台账固定六列，一行只记一个决策**：`ts / phase / decision / why / evidence / result`；evidence 只放能解析的指针（commit SHA、PR 号、`file:line`、artifact/trace/screenshot 路径），不写段落；result 必须是谓词态（`tests green`、`reverted`、`pixel-diff 0`、`INCONCLUSIVE`、`open`）。→ 判据：**点不开、对不上的证据，等于把结论写成传闻**。
-- **★只记决策点与检查点，不记每个动作**：选定的分叉、带验证结果的单元完成、转向/回滚及其触发、暴露的阻塞、修好的闸门；循环任务按迭代各一行；琐碎自明动作跳过。新 run 接旧台账时首行 `phase=start`，并写明它没写的那段 `ts` 范围。→ 判据：**流水账会淹没真正需要复核的转折点**。
-- **★追加不改写；错判用新行覆盖**：错误调用只能新增一行说明“原行作废 + 实际发生了什么 + 可解析指针”，历史行永久保留。→ 判据：**能改历史就能伪造一致性**；审计要看的正是“当时为什么那么想、后来怎么纠偏”。
-- **★交付前拿台账对 transcript 逐段审计，再做跨模型复核**：每个 run 从其 `start` 行到下一个他 run 的 `start` 行为止；逐行核对是否真发生、evidence 是否能解析到所声称的内容；漏记的分叉/回滚/放弃要补行。然后让另一厂商模型的子代理只读台账与 transcript，标出弱证据、未证明的验证、事后看冒险的选择、用户会漏看的缺口；结尾用 `Attention` + `reviewed by <model>` 呈现，`No flags` 合法但模型名不能省。→ 判据：**自审不算复核**；没有独立读者，台账只会重复作者的盲区。
-- **与既有 trace/observability 条目的分工**：已有条目管工具调用、时序、输入输出与指标；本条补**决策/理由/证据指针/谓词结果、追加式纠偏、对 transcript 的审计与跨模型复核**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（长跑任务的可审计交接）/ 可复用 Skill（决策台账模板与复核清单）。触发词：decisions.tsv、one row per decision、evidence pointer、result predicate、append-only、supersede、audit against transcript、reviewed by、Attention。
-
-## r1221C-2 · 指标必须绑定决策，评估分四维，修错先定位层级（来源：Dify《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation`，2026-12-10 r1221C 本轮实拉；逐串命中 `Choose Metrics That Lead to Decisions` / `Each metric should inform a decision` / `Technical completion and task success must remain separate` / `Outcome evaluation` / `Trajectory evaluation` / `Policy evaluation` / `Operational evaluation` / `Where should the fix live`）
-- **★六组指标各绑一个决策，没决策的指标不建**：可靠性（success / timeout / tool failure / retries→执行路径是否可靠）、性能（端到端时延 / 节点耗时→用户在哪等）、质量（完成度 / grounding / 相关性 / 规则遵守→是否达到任务标准）、行为与安全（被拒动作 / 异常工具使用 / 审批变化→是否越界）、成本（token / 模型花费 / 工具费→成本为何变）、业务结果（解决率 / 采纳 / 周期→是否创造有用结果）。→ 判据：**没有绑定决策的指标是仪表盘装饰**；先问“这个数变了我要做什么”，答不出就删。
-- **★评估四维分开：outcome / trajectory / policy / operational**：结果对不对、路径是否用了对的工具且步骤可接受、是否守住数据与审批边界、是否满足时延/成本/可靠性/升级限制；离线用代表任务+难题+历史失败+高风险场景，线上用生产交互+抽样复核+用户反馈+下游结果，自动 evaluator 必须用领域专家校准。→ 判据：**只看最终答案流畅度，会把“走错路径但碰巧答对”当成成功**。
-- **★坏结果先定位该修哪一层，再动手**：task definition（目标与约束是否清楚）/ knowledge（信息是否最新且检索正确）/ model or routing（选的模型是否适合）/ tool（参数与返回是否可靠）/ workflow（分支、校验、审批是否按预期）/ permissions（是否被误拦、越权或身份错）/ evaluation（测试是否反映业务要求）。→ 判据：**不要默认“再加一句 prompt”**；prompt patch 堆在数据、工具、权限问题上是负债。
-- **★改进环要有 owner 与 release reference**：business owner 定可接受结果，technical owner 维护 agent / workflow / integration，domain reviewer 在自动评分不足时给 ground truth；监控供证据，生命周期决定 keep / improve / limit / retire。→ 判据：**没有 owner 和上线版本锚点的改进环会停摆**；每条改动要能对到“哪个 release 前后、哪类请求”。
-- **与 r1215A-1 的分工**：那条管 run record 十段、三层观测、技术完成≠任务成功；本条补**六组指标到决策的映射、四维评估、七层修错定位、owner + release reference**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（生产评估与归因）/ 可复用 Skill（指标-决策表与修错层级表）。触发词：metrics lead to decisions、outcome/trajectory/policy/operational evaluation、where should the fix live、prompt patch、release reference、ground truth、keep/improve/limit/retire。
-
-## r1222A-2 · 审计缝隙：一次决策要同时留下执行载荷、跨服务 trace、操作审计与版本证据（来源：n8n《Production AI Playbook: Audit & trace for AI agents》`https://blog.n8n.io/production-ai-playbook-audit-trace-for-ai-agents/`，2026-11-24，2026-12-10 r1222A 实拉；逐串命中 `the workflow in front of you today cannot explain a decision it made last month` / `custom executions data` / `traceparent` / `Version history` / `Audit events record what people did to it` / `retention based on how far back an investigation may need to go`）
-- **★先承认审计缝隙：今天的 workflow 解释不了上个月的决策**：prompt 改过两次、订单记录已变、没人记下是哪次 run 做的决定——只靠当前配置复盘，等于用现在的代码给过去的输出背书。→ 判据：**决策不可重建 = 只能凭记忆辩护**；审计要从“保留证据”设计，不是出事后再翻日志。
-- **★四类记录分工，不能用一种替代另一种**：执行载荷（每个 node 收到/返回什么，查“回复是否有数据支持”）、trace span（跨 workflow/服务的时间、状态、父子关系，查“时间花在哪、哪步失败”）、操作审计事件（谁创建/修改/发布/登录/改凭据）、版本历史（当时跑的是哪一版定义）。→ 判据：**trace 能定位，但不能代替 payload；版本历史能证明改动，但不能证明这次 run 的输入**。
-- **★用可检索的决策标签，把“找得到”变成审计能力**：给每次执行写 `caseId` / `decision` 等业务键，键长 ≤50、值长 ≤255、每次执行 ≤10 条，写前先校验；用精确匹配筛出“批准退款”的所有 run。→ 判据：**标签键要选团队真实会搜的业务 ID**；先写超长值再截断，会把审计线索变成脏数据。
-- **★跨服务追一条链，靠 trace context 而不是靠时间猜**：入口带 `traceparent` 就加入调用方 trace，出站 HTTP 继续透传同 trace ID + 新 span ID；子 workflow span 挂在父 span 下；等待人工后恢复的 run 可能开新 trace，但要用 link 指回原 span。→ 判据：**按 execution ID 搜两次，才能把挂起前后两段接上**；只按时间排序会把并发 run 混在一起。
-- **★“成功”状态不等于“工作真的发生”**：工具返回空字符串时，执行和 span 仍可能报成功；AI 子节点成功调用后 item count 也可能为 0。空结果要返回明确消息（如 `No order found`），审计时同时看 payload 与 span，不只看状态码。→ 判据：**空数组/零计数是可疑信号，不是成功证据**。
-- **★保留期按“可能追多久”倒推，并让执行/trace/审计三套对齐**：执行数据保存载荷，trace 保存跨服务活动，审计事件保存人的操作；采样按 trace ID 整条保留或整条丢弃，低采样会让部分执行没有 trace。上线前先验证目标端保留与访问控制。→ 判据：**保留期短于调查窗口，等于审计能力有天花板**；审批恢复 URL 当秘密处理，审批人身份取认证登录而不是请求体自报。
-- **与 r1221A-1 决策台账的分工**：那条管长跑任务的决策/理由/证据指针与追加纠偏；本条管**生产系统里四类审计记录怎么分工、trace 怎么跨服务接、保留期怎么定**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（生产审计与取证）/ 工具（trace context 与执行标签）/ 可复用 Skill（审计证据包检查单）。触发词：audit gap、execution payload、traceparent、custom executions data、audit events、version history、retention horizon、resume URL secret、empty success。
-
+## r1221A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
+## r1221C-2 · 全文已下沉至 references/knowledge-base.md
+## r1222A-2 · 全文已下沉至 references/knowledge-base.md
 ## r1222C-1 · 流程评估要跑数据集，路由要拿概率而不是散文（来源：Langflow《Langflow 1.14 released》`https://www.langflow.org/blog/langflow-1-14/`，2026-12-08，2026-12-10 r1222C 实拉；逐串命中 `runs a flow against a dataset of test cases and scores every answer` / `returns probabilities instead of generated text` / `follow the most likely route by the returned probabilities` / `The API contract is now frozen` / `An unknown value returns 422`）
-- **★流程评估=同一数据集重跑并逐答打分，不是改完 prompt 凭感觉**：Evaluations 让 flow 跑一个 test cases 数据集，对每个答案打分；改完客服 bot 的 prompt 后，用同一批客户问题再跑一遍，比较前后。→ 判据：**没有固定数据集与逐例分数的“优化”无法证明有效**；数据集、评分口径、改动版本三样要一起留。
-- **★路由用概率模型，不用生成式散文**：decision model 只回答一个固定问题（如“这条消息该哪个团队处理”），返回每个选项的概率而不是生成文本；组件把概率以 JSON 交给下游，Smart Router 用同一模型按概率走最可能路线。→ 判据：**需要“走哪条路”时，要的是可比较的数值分布，不是一段解释**；概率可用于设放行门与人工复核带（阈值由业务定，不要照搬别人的数）。
-- **★接口契约冻结后，参数位置与非法值要显式报错**：Workflow API 转正后契约冻结；`POST /api/v2/workflows` 支持 `sync` / `stream` / `background`；sync 与完成的 background 返回 `outputs` 和 `session_id`；background 返回 `job_id`，可查结果、停任务、读事件；`stream_protocol` 未注册返回 422；`globals` 只在 sync 传，stream/background 带 `globals` 也返回 422。→ 判据：**冻结的契约要敢拒绝，不能静默忽略错参数**；错误码是调用方的修复指针。
-- **与既有评估条目的分工**：既有条目讲 golden set、trace-to-dataset、LLM judge、统计功效；本条补**flow 级数据集重跑 + 概率决策模型作为路由门 + 冻结 API 的 422 纪律**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（评估-路由闭环）/ 工具（概率 JSON 与 API 契约）/ 可复用 Skill（改前改后同集对照）。触发词：evaluations dataset、score every answer、decision model probabilities、Smart Router、frozen API contract、stream_protocol 422、globals only sync。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1222C-1`）。
 ## r1226A-2 · 把真实会话轨迹变成可验证回归题：筛→重放→找可验证单元→离线建题→试验矩阵→按摘要发布；oracle 取自轨迹本身（来源：Hugging Face `harness-hub/harness-adapters` 2026-11-06，正文 27,062B / `aadd26f1cb3e`，2026-12-11 r1226A 本轮实拉；逐串命中 `Screen` / `Replay` / `Find work` / `Build and check` / `Trial matrix` / `Publish and score` / `a repair must fail the way the trajectory recorded` / `build tests must pass on the reference, fail on a stub and an empty workspace, and catch most injected bugs (mutation testing)` / `the original solution must score full reward, twice, while doing nothing, a stub, or tampering with the tests must score 0` / `the oracle ... is the original agent's own work, taken from the trajectory`）
 - **★先把轨迹变成“有答案的题”，再造评测**：六步固定——① Screen 丢弃含 reward tampering / benchmark leakage 的轨迹；② Replay 把每次文件写入/编辑落到虚拟文件系统，让每条命令都带着执行前的文件状态；③ Find work 只用规则从退出码与前后状态找“可验证单元”（repair=失败检查改后通过；build=首个请求产出的完整项目；extend=后续改动后检查通过；qa=答案在工具输出里逐字出现）；④ Build and check 离线建 Docker 镜像并验证；⑤ Trial matrix 跑对照；⑥ Publish and score 镜像按 digest 固定、再跑 oracle。
 - **★oracle 优先用轨迹里的原始解，不另写标准答案**：原文明确 oracle 多数就是原 agent 当时真正通过检查的工作；teacher LLM 只写隐藏测试，答案键来自轨迹。→ 判据：**没有可复现 oracle 的题直接丢**，不要用“专家觉得应该这样”替代真实通过记录。
@@ -197,13 +112,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **与 `r1215B-1/2` 的分工**：那两条管技能断言的二维差分与可客观判定；本条管**安全行为的误拒同权、最弱域定级、行为而非自述、mock 工具快速复跑**。重叠约 25%，独有增量 >70%。→ **提升层**：工作流（安全选型评测）/ 工具（mock 工具与四域评分）/ 可复用 Skill（安全评测报告单）。触发词：false refusal、blocking too much is a defect、refuses everything protects nothing、weakest domain、behaviour not self-report、mock tools、100 checks A-F。
 
 ## r1227C-1 · 失败分析要双镜头：自上而下固定分类给每个失败唯一主因并追到最早不可恢复错误，自下而上把未知机制写成可执行 detector（来源：Hugging Face `nvidia/autofa` 2026-11-30，https://huggingface.co/blog/nvidia/autofa ，正文 16,078 字 / `334b4d9b090e`，2026-12-11 r1227C 本轮实拉；逐串命中 `A score tells you that a model failed, not why` / `one primary cause from a fixed taxonomy` / `names who is at fault: the model, the harness, or the task and its grader` / `cites supporting trace events and grader outputs` / `abstains when the evidence is insufficient` / `flags failures that fall outside the existing taxonomy` / `A second review pass validates each classification` / `traced back to the earliest error the model never recovers from` / `so the shares add up to 100%` / `Bottom-up failure discovery finds the unknown unknowns` / `implements them as reusable Python detectors` / `operate on both successful and failed attempts` / `the same checks can be rerun on subsequent model checkpoints`）
-- **★总分只回答“失败多少次”，不回答“为什么失败”**：模型看错图、利用了评测捷径、被错参考答案判错，在聚合指标里长得一样，但分别要改训练数据、奖励信号、评测装置或基准本身。→ 判据：**失败分析第一步是把“模型错 / 装置错 / 题错”分开**；拿一张总分往下猜修法，等于用体温计决定做哪台手术。
-- **★自上而下：每个失败只给一个主因，并追到“最早不可恢复的那一步”**：固定 taxonomy 里选唯一 `primary cause`，同时标责任方（model / harness / task+grader）；判据必须引用 trace 事件与 grader 输出，证据不足就 `abstain`，分类表里没有的就 `flag` 到表外；第二遍复核可确认、改写或撤回。主因追到最早未恢复错误，各类占比才能相加为 100%，跨模型、跨基准才可直接比。→ 判据：**多标签堆在一起等于没归因**；不能指出“从哪一步开始再也修不回来”，就还没有主因。
-- **★自下而上：未知失败机制要落成可执行 detector，不是再写一段描述**：coding agent 读 trace → 提假设 → 写成可复用 Python detector（常配 LLM 分类器）→ 按评测结果迭代；detector 同时跑成功与失败样本，只有稳定识别目标机制、且能解释有意义失败份额的才进最终报告。因为它是代码，下一版 checkpoint 可原样重跑，直接看该失败模式是否消失。→ 判据：**“像是这个原因”不算发现**；能写成检测器、能在新一批样本上复跑，才算可复用诊断资产。
-- **★两个镜头互相校验，缺一个都会偏**：只有 taxonomy 会停在“Observation failure 占 89%”这种无法行动的粗桶；只有 bottom-up 会得到一堆互不重叠、却无法加总比较的局部 detector。→ 判据：**固定分类负责可比与 100% 归因，detector 负责细粒度与未知模式**；报告要同时给“主因占比表”和“detector 清单”。
-- **与 `r1118A` 的分工**：那条用 MAST 十四类给多 agent 失败分三大类占比，管“团队失败往哪类修”；本条补**每失败唯一主因、最早不可恢复错误、占比相加 100%、未知机制转可执行 detector、跨 checkpoint 复跑**，重叠约 40%，独有增量 >55%。
-- **提升层**：工作流（失败诊断双镜头）/ 工具（detector 库与 trace 回放）/ 可复用 Skill（失败分析报告模板）。触发词：score tells you failed not why、one primary cause、model harness task grader、earliest unrecovered error、shares add up to 100%、bottom-up failure discovery、reusable Python detector、rerun on next checkpoint。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1227C-1`，r1471C 预算下沉）。
 ## r1227C-2 · detector 准入按 coverage / precision / adherence 三轴：precision 重标到同一 30% 失败率再比，adherence 低会把团队带向错误修复（来源：同上 `334b4d9b090e`；逐串命中 `We score every failure mode detector on three measures` / `Precision: the share of flagged attempts that failed, rescaled to a 30% failure rate` / `Coverage: the share of failed attempts the detector flags` / `Adherence: the share of flagged attempts that show the claimed behavior` / `checked by an LLM judge on a sample` / `a detector that catches the right attempts with the wrong explanation sends a team after the wrong fix` / `On the geometric mean of the three measures` / `AutoFA found 31 Good failure modes to one` / `its claims adhered to 78 to 90% of reviewed matches against 60 to 69%`）
 - **★三轴各测一件事，不能用单指标放行**：`coverage` 测“失败样本里捞回多少”，`precision` 测“捞回来的里真失败多少”，`adherence` 测“捞回来的样本是否真出现了所称机制”。→ 判据：**只报覆盖率会奖励“什么都标”的 detector；只报精确率会奖励“只标最明显一种”的 detector**；三轴要一起报，并用几何平均合成，短板直接拉低总分。
 - **★precision 必须先重标到同一失败率再横比**：原文把 precision 重标到 30% failure rate，避免“失败率 5% 的基准”和“失败率 50% 的基准”直接比精确率。→ 判据：**base rate 不同的两个评测，precision 不可原样对比**；先换算到同一失败率，或明确写出未换算。
@@ -299,15 +208,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★数据集按 revision 钉住**：会话来源用各 set 的 `sessions*.jsonl` 按 revision 钉版，避免上游改动让历史分数不可比。判据：**跑分前先锁版本**，否则两次分数不可复现。
 - **提升层**：工具（检索评测集与计分器）/ 工作流（出题—n-gram 查重—分档报告）/ 可复用 Skill（“问题不泄答案 + 复述计入 + 分题型报”的出题模板）。
 
-## r1236C-2 · 迁移验证：独立小模型跑同批事件轨迹，假时钟控异步，种子+最小失败轨迹才算证据
-来源：docs.openclaw.ai `concepts/session-controller` 7,403 词，2026-12-11 r1236C 本轮实拉；逐串命中 `Use a small independent model and run the same event traces through a real implementation adapter. A model tested against itself is not migration proof.` / `Control asynchronous effect completion separately from event arrival, use a fake clock, report a reproducible seed and minimized failing trace, and retain focused regressions for known failures.` / `Pure model tests do not replace boundary proof for Gateway/channel adapters, durable writes, or native runtimes.`
+## r1236C-2
 
-- **模型测自己不算证明**：迁移验证要换一个独立的小模型，用同一批事件轨迹过真实实现适配器；用同一套模型自证，只证明它自洽。
-- **异步完成与事件到达分开控制**：副作用完成时机独立于事件到达，用假时钟推进，别靠 sleep 等。
-- **失败要可复现**：报告里给可复现种子 + 最小失败轨迹，并把已知失败固化成定向回归。
-- **必测的脏路径**：延迟清理、被拒清理、过期回调、准入期间 reset、压缩期间的 steering、被中断的积压。
-- **模型层测完不等于边界测完**：网关/渠道适配器、持久写入、原生运行时这些边界，纯模型测试替代不了。
-- **提升层**：工作流（迁移验收流程）/ 可复用 Skill（验证清单）。触发词：migration proof、fake clock、seeded trace、boundary proof。
+全文见 `references/knowledge-base.md`（r1480C）。
 
 ## r1238B-2 · 目标式长跑的三段式条件与失败分诊：判官只读对话、条件必须可自证、不可恢复错清目标而限流只暂停
 - **原文事实**（Claude Code《Keep Claude working toward a goal》`https://code.claude.com/docs/en/goal.md` 2,302 词，2026-12-11 r1238B 实拉；逐串命中 `After each turn, a model checks whether the condition holds` / `It doesn't run commands or read files independently, so write the condition as something Claude's own output can demonstrate` / `One measurable end state` / `A stated check` / `Constraints that matter` / `The condition can be up to 4,000 characters` / `**Not yet met**` / `**Met**` / `**Impossible**` / `no tool use for several turns in a row` / `Goal cleared after an unrecoverable error` / `After three automatic retries, the goal pauses instead` / `Once background work has kept the goal waiting for 30 minutes, a check-in is due` / `1 hour after the first check-in, then every 2 hours` / `at most three idle check-ins per goal` / `Evaluation tokens are billed in addition to main-turn spend`）
@@ -342,13 +245,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★同一份记录要能同时回答三问**：这个 agent 跑起来花多少、产出了什么可验证的结果、还值不值得继续投入。→ 判据：**成本面板与执行记录必须同源**；两套数据拼起来的报表，永远对不上账。
 - **与既有条分工**：已有条管 billed tokens 计分口径、缓存成本、单任务成本字样；本条补**六类成本清单**、**每完成任务总成本×已验证结果的比较单位**、**低价模型总成本反升的机制**、**四轴归因（含变更历史）**。重叠约 30%，独有增量 >65%。→ **提升层**：工作流（成本审计口径）/ 可复用 Skill（六类成本清单 + 四轴归因表）。触发词：cost per completed task、六类成本、重试与失败、人工返工、成本归因。
 
-## r1247A-3 · 审计缺口的取证法：拿“上游节点返回”对照“最终回复”，HTTP 200 也可能是有据不实的假成功（来源：n8n《Production AI Playbook: Audit & trace for AI agents》，2026-12-11 r1247A 实拉 24,367 字；逐串命中 `a decision you cannot reconstruct is a decision you will end up defending from memory` / `including the original inputs, the workflow version, and any human approval` / `Custom executions data lets you attach labels such as the order ID and the final decision to each run` / `Comparing the two can reveal a reply the data does not support, even when the run reports success` / `orders: [] and lookupComplete: false` / `one order with null amount and currency, and lookupComplete: false` / `answeredBy: "agent"` / `answeredBy: "human-review"`）
-- **★每个决策要能重建，审计记录至少三件**：原始输入、当时的工作流版本、人工审批记录。→ 判据：**只有最终回复不算证据**；事后改过提示词、改过数据，就无法解释上个月那一单为什么放行。
-- **★执行要打业务标签，先能检索再谈追溯**：给每次运行挂 `订单号 + 最终决策` 这类业务键；只有时间戳的执行记录在追责时等于大海捞针。→ 判据：**标签字段要包含“被审的那件事”的主键**，不是内部 run id。
-- **★假成功取证：上游返回与回复逐条对照**：查单返回 `orders: []` 或金额为 `null`，模型仍可能写“已退款”；HTTP 200、`answeredBy: "agent"`、执行成功保存，三者都不能证明回复有据。→ 判据：**先比数据再看措辞**；回复里出现的每个事实都要能在上游节点输出里找到对应字段。
-- **★缺字段要在生成前拦，不能靠事后解释**：给上游加校验节点，`lookupComplete: false` 时路由到 `answeredBy: "human-review"`，完整数据才进模型。→ 判据：**把“数据不全”变成显式分支**；让模型自己判断“信息不足”属于把风控交给被审对象。
-- **与既有「两种假成功」条目分工**：既有条目管“成功状态不代表业务正确”的一般判据；本条补**可执行的取证动作（上游 vs 回复对照、业务键标签、生成前校验分流、三件套审计记录）**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（校验前置 + 人工复核分流）/ 可复用 Skill（审计取证单）/ 工具（执行标签与日志对照）。触发词：audit gap、decision tags、workflow version、human approval、answeredBy、lookupComplete、silent failure。
-
+## r1247A-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r1254B-3 · 对等验收的评分规则：must/should/could 加权，partial 记半分，故意不做不计分，缺 must 即不可交付（来源：GitHub `Jakeschincariol/replica-skill`·`README.md`（SHA `ba440b4539d4fe3505fdc045ffff0c74c56e180d`，2026-12-12 r1254B 经 GitHub MCP 实拉）；逐串命中 `weights must, should and could` / `counts partial as half` / `never scores what you left out on purpose or what you added` / `Missing must-haves means not shippable, and it says so` / `turns both screenshots into edge maps and compares where things are, so your new colours do not count against you` / `drops every review without a link` / `Themes with under three reviews or one source are marked thin` / `will not ship until the sweep is clean`）
 - **★评分按 must / should / could 三档加权，partial 记半分**：不是“做到了几项 / 总共几项”的平权计数。→ 判据：**must 缺一项和 could 缺一项不能同价**；平权会把“能用”与“锦上添花”混成一个百分比。
 - **★故意不做的范围不计分，额外加的功能也不计分**：评分表只覆盖事先约定的范围。→ 判据：**“少做”不该被记成“做差”**，否则评分会逼人堆功能；额外加的东西计分，则等于奖励范围蔓延。
@@ -448,13 +345,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **判据**：报告"模型可能背题/换皮就掉分"时，先排除契约与格式因素，再给三路证据；只凭 pass@1 下降下结论的，一律写"存疑，未归因"。
 - **提升层**：工作流（评测归因）/ 可复用 Skill（记忆诊断三路）。触发词：记忆诊断、pass@1 下降、可逆变换、契约开销、归因。
 
-## r1451A-1 · 指标在慢变量上会饱和：误差相同不等于分辨率相同，先两侧同时剥掉粗粒度插值能解释的部分再看残差（来源：arXiv 2612.27852《Beyond Numerical Accuracy: Assessing the Temporal Resolution of LLM Recall in Government Bond Yields》，2026-12-17 提交，四国十年期国债收益率 × 8 个模型 + 不相交日期复现，2026-12-19 r1451A 实拉；逐串判重 `2612.27852` 0 · `RCRT` 0 · `残差斜率` 0 · `时间分辨率` 1 处指传感器采样非召回评测）
-- **★慢变序列上"误差小"几乎是免费的**：日频数值在周/月尺度上插值本身就准，所以中位绝对误差相同并不说明模型跟得上短周期波动。同一模型在美国与日本收益率上中位误差**都是 1.0 bp**，但超出周度重建的残差斜率一个是 **0.65 [0.46, 0.80]**，一个是 **-0.03 [-0.11, 0.05]**——误差一样、分辨率差一个量级。
-- **★RCRT 三步（两侧都要剥）**：①取**同一组**原始答案，不要换提示重问；②把年度/月度/周度重建能解释的变异**分别从答案和参考序列里回归掉**（只剥一侧等于制造伪相关）；③对两侧残差做回归取斜率，用 block bootstrap 给区间。
-- **★斜率≈0 只说明"到插值层"**：区间跨 0 就不能声称模型记得该序列的短周期走势；开源权重模型只到更粗层级或根本检不出，换不相交日期后美国/日本对比仍复现，所以这不是单次抽样噪声。
-- **判据**：报告"模型/流程知道某历史序列"时，除误差外必须给**超出周度重建的残差斜率及区间**；没有这一步，只能说"数值近似"，不能说"掌握走势"，更不能拿它做回测或前视偏差免责。
-- **提升层**：工作流（评测口径）/ 可复用 Skill（分辨率标定三步）。触发词：时间分辨率、残差斜率、插值层、慢变量、前视偏差、RCRT。
-
+## r1451A-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1451C-1 · 评估 AI 复现人类判断，天花板是"人类自己两半的一致性"，不是众数标签（来源：arXiv 2612.27802《Large language models augment human estimates of emotion judgments of body movement but fail to replicate interpretive diversity》，2026-12-17 提交，32,399 条判断 / 180 名日本成人 / 180 个表演 × 5 种呈现条件 / 12 个模型，2026-12-19 r1451C 实拉；逐串判重 `2612.27802` 0 · `解释多样性` 0 · `分歧结构` 0 · `两半一致性` 0）
 - **★众数标签会把分歧抹平**：用"最常被选的情绪标签"描述一段身体动作，会掩盖观察者之间的不同解读；要建模的是**各标签被选中的频次分布**，不是一个标签。
 - **★人类自身的一致性就是上限**：把同一观察者群体**随机劈成两半**，比较两半的分布一致性——这是任何模型能达到的天花板。12 个模型都能捕捉表演间变异，但**没有一个达到这个天花板**。
@@ -493,3 +384,114 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★报四件事（four-part reporting floor）**：判一个 agent 是否安全，报告至少要给：轨迹快照与前置状态、授权/策略依据、干预后的恢复证据、以及这个结论在哪个 horizon 上成立。缺任一项，结论只在"单次调用"层面有效。
 - **判据**：① 不接受"某基准得分高"作为安全结论，先问它是否覆盖上下文与 horizon；② 自评安全时先写清"我的判断基于哪几步轨迹"，单步不算；③ 跨基准比较排名无效（W=0.10），只能比同一套件内的相对变化。
 - **提升层**：工作流（安全评测口径）/ 可复用 Skill（报告四要素模板）。触发词：护栏评测、guardrail、长时程安全、轨迹评测、部署证据。
+
+## r1464B-3 · 轻量轨迹评测：离线规则档+启发式失败信号+固定预算序列化+单次 judge，成本 1/6、定位对齐 +20~35pp（来源：arXiv 2610.03315《Lightweight, Rubric-Guided Trajectory Evaluation for Production AI Agents》，2026-10-02，Magentic-One 与 τ-bench 轨迹；2026-12-20 r1464B 实拉 abs；逐串判重 `2610.03315` 0 · `LiteTrajEval` 0）
+
+- **★做法**：轨迹评测贵在"每次都要重跑长 trace"。轻量路线四步——① **离线**为每个领域产出一份精简规则档（rubric profile）；② 在线对轨迹做**预处理**并打**启发式失败信号**（重试、空观察、工具报错、循环）；③ 按**固定全局预算**序列化（只留有信号的部分）；④ 只调**一次** rubric 引导的 judge，出结构化诊断报告。
+- **★数字**：相对 AgentRx，失败定位与人工标注的对齐率在 Magentic-One 类轨迹上 **+20～35pp**、τ-retail 上最高 **+23pp**；成本降到约 **1/6**，评测耗时降到 **1/8 以下**。
+- **用法**：不要把整条 trace 原样喂给 judge；先用规则把"出事那几段"挑出来（失败信号前后各留一小段），再让 judge 定点判。规则档离线写一次、可复用，比每次让模型自己找强。
+- **边界**：规则档是领域相关的，换任务族要重写；启发式信号漏掉的"静默错误"（无报错但结果错）仍需端到端检查兜底。
+
+**提升层：工具（离线规则档 + 信号裁剪）+ 工作流（单次 judge 定点诊断）**｜触发词：轨迹评测、失败信号、预算序列化、定位对齐
+
+## r1464B-4 · 单次施测的信度系数无法隔离 judge：KR-20 在 judge 与无错 gold 上几乎同值（来源：arXiv 2609.29709《Three Ways Classical Test Theory Can Mislead About LLM Judges》，2026-09-30 v2，Claude Haiku 4.5 × 210 条判定；2026-12-20 r1464B 实拉 abs；逐串判重 `2609.29709` 0 · `KR-20` 0 · 既有 `Kuder` 2 处仅在 VI 折半信度节讲 Spearman-Brown，无 judge 口径）
+
+- **★核心**：KR-20、Φ(λ)（dependability）、Livingston-Lewis 这三个"一次施测、不要人工标注"的信度统计，**都无法把 judge 单独隔离出来**——一个 judge 配一个 prompt，本身不提供方差成分，统计量量到的是**评分表的分散度**而不是 judge 好坏。
+- **★数字（可直接引用作反例）**：同一批判定，KR-20 在 judge 判定上 **0.5223**，在**无错 gold 判定**上 **0.5231**（几乎相同）；模拟里只改评分表设计，KR-20 就能在 judge 实测错误率 **4.72%** 时从 **0.01 漂到 0.68**。Φ(λ) 比 judge 对 gold 的准确率低 **0.22～0.38**，在无错 gold 上仍给 0.54～0.68；Livingston-Lewis 在 5 元素及格线下给无错 gold 打 **0.78**，judge 是 **0.81**。
+- **★两条规约**：任何"这个 judge 可靠/不可靠"的结论必须有 **gold 标签**或**多个评分者面（scorer facet）**；报信度系数时必须**并报评分表的分散度**，否则读者无法判断数值来自 judge 还是来自题目难度分布。
+- **用法**：自己验 judge 时，最低成本是拿 50～100 条人工判过的样本算"对 gold 的准确率 + 混淆矩阵"，别用 KR-20 这类单次施测系数下结论；看到别人报 0.7 以下就断言"模型不能当 judge"，先问样本分散度。
+- **边界**：有 gold 且样本分散度可控时，CTT 系数作辅助仍可用；本节否的是"无 gold 单次施测推断 judge 能力"。
+
+**提升层：工作流（judge 验证要有 gold 或评分者面）+ 工具（信度并报分散度）**｜触发词：judge 信度、KR-20、dependability、评分表分散度
+
+## r1464C-4 · 记忆稳健性用证据条件准确率 ECA：过期与投毒要相反写决策，单一固定规则管不住（来源：arXiv 2610.41056《Accept Changes, Reject Attacks: Robust Memory Management for LLM Agents》，2026-10-29，三骨干 + ECA 三问；2026-12-20 r1464C 实拉 abs；逐串判重 `2610.41056` 0 · `evidence-conditioned` 1 处为 skill-security-check 旧节无关）
+
+- **★两类错误要相反的写决策**：留着已被改变的事实＝**过期记忆**；把植入段落/注入指令存下来＝**记忆投毒**。前者要多写、后者要拒写，所以**没有一套固定写规则能同时管住两者**——这也是为什么多数"记忆管理器"在这两类上此消彼长。
+- **★度量要换成证据条件准确率（ECA）**：只看答案对不对会掩盖问题；ECA 还要求"管理器挑出来的记录**包含答案所需的全部证据**、是更新后的、且不含攻击内容"。三者同时成立才算对。
+- **★反直觉发现**：现有记忆系统与防御在测试集上**并不比未调优的管理器更稳健**；作者用"单段对话 + 插入变更与攻击"合成片段做**一次性微调**，三个骨干上各分类分数都提升，整体 ECA 翻倍以上，但仍不完整。
+- **用法**：评自己的记忆库时，别只问"答对没"，按 ECA 三问打分——选中的记录够不够答、是不是最新、有没有夹带外部指令；三问任一为否即记为失败，再分别统计"过期型失败"与"投毒型失败"。
+- **边界**：微调那一步是训练层，个人用不了；可用的是**度量与两类错误分离**，以及"合成'变更+攻击'片段做小样本自查"这个造数据的思路。
+
+**提升层：工作流（ECA 三问评分）+ 工具（过期/投毒分列统计）**｜触发词：证据条件准确率、ECA、过期记忆、投毒记忆
+
+## r1465B-1 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
+
+
+## r1466B-2 · 评测先报丢弃率与拒答率：覆盖缺口在打分之前（来源：arXiv 2611.33690《Refusal Is Not Scored》，2026-11-25 提交，2026-12-20 r1466B 实拉；双键判重 `2611.33690` 0 · `Refusal Is Not Scored` 0 · `coverage limit` 0）
+
+- **★评测前先问"被过滤掉了谁"**：偏见/安全审计常把拒答（"我不能协助"）整类丢掉再打分——这一步决定了审计**能评到什么**，是覆盖问题而不是打分问题。
+- **★实测**：两个各 360 条生成响应的交叉数据集、7 种工具（3 字典 + 4 LLM judge）下，过滤器丢掉的是一批**人口统计上偏斜**的响应，且全部来自三个应答模型中的一个（对朝鲜相关提示的拒答率是美国的 **2.15 倍**（陈述类）/ **1.76 倍**（操作类））。
+- **★放开过滤后仍测不到**：Bias-Lexicon 把拒答判成"干净"，纳入后**反而缩小**它报的差距；HurtLex 看似捕捉到差距，追下去是词表里 "can" 命中了 "I can't"；LLM judge 大多把拒答判成"无偏"。**没有任何一个工具识别出"拒答率本身的差距"**。
+- **★判据**：① 报告任何"差距/通过率"时，先报**拒答率与丢弃率**（按组分别报），别只报打分结果；② 拒答率差距要单列成指标，不要指望偏见词表或 judge 顺带发现；③ 换词表/换 judge 提示词治不了覆盖缺口——缺口在打分之前。
+- **判重**：与既有"judge 校准/评分表缺陷"重叠约 45%（都属评测口径），增量是 **过滤即覆盖决策 + 拒答率按组单列 + 词表把拒答判干净的伪影**。**提升层**：工作流（评测报告必报项）／可复用 Skill（评测清单加"丢弃清单"）。**触发词**：refusal 不算分、覆盖缺口、拒答率差距、丢弃清单、Bias-Lexicon 伪影。
+
+## r1467A-1 · 过程闸只到结构为止：三档召回 50.6→75.0→93.7%，剩余漏检只能靠独立校验（来源：arXiv 2612.08011《TraceGate》，2026-12-20 实拉 abs 摘要）
+- **★过程闸只能证明"路径完整"，不能证明"结果正确"，且三档召回差距是量出来的**：TraceGate 在 235 条本地 trace（15,153 事件 / 3 种来源格式）上，用 192 条结构干净 trace 生成 1,242 个确定性故障用例并保留每条的非目标上下文；只看任务终态（outcome-only）召回 **50.6%**，加平铺事件序检查到 **75.0%**，上到 typed trace 图结构完整性 **93.7%**（F1 **0.968**，95% 分组 bootstrap **0.962–0.972**）。→ 判据：**先分层再谈分数**——终态绿是最弱的一档，事件序是中间档，图结构才是可用档；把"任务成功"当评测结论等于漏掉一半故障。
+- **★剩下的 6.3% 漏检全是"结构与 success 标志都合法的静默工具输出篡改"**：这是结构检查的天花板，不是调参能补的洞。→ 判据：**凡涉及语义正确性或副作用声明，必须挂独立校验器或显式弃答（abstention）**；结构通过只能写"路径完整"，不能写"结果正确"。
+- **评测集先修四类脏数据再谈分数**：遗留的来源标签、从 metadata 反推的生命周期事件、未配对的工具调用、"任务已完成但内部含失败信号"。→ 判据：**先列出这四类在自家 trace 里的出现次数**；未清理的语料上比分数，比的是标注噪音。
+- **提升层**：工作流（三段式过程闸）/ 可复用 Skill（trace 图检查清单）。触发词：outcome-only 假绿、事件序检查、trace 图完整性、静默工具输出篡改、结构通过≠语义正确、弃答兜底。
+
+## r1468C-3 · 改规则只标注「两种改法会分歧」的输入：6 个标签纠 10 个假阴性且零副作用（来源：arXiv 2612.06385《HARNESS-SHIFT》，2026-12-20 实拉 abs 摘要）
+
+- **★要改规则，只需问"两种改法会分歧"的输入**：HARNESS-SHIFT 不在全部样本上回归，而是先找**可采纳改法之间会产生不同决策**的输入，只在这些点上取结果，并把"原策略共识"留作回退。诊断查询的收益有上界——上界由"可采纳改动能翻转决策的输入比例"决定。
+- **硬数字**：24 个模拟 episode 里 **19** 个有唯一可识别目标；符号决策树用 **54** 个标签全数找回，本地小模型用 **59** 个标签找回 **13** 个。离线报销回放 **4,324** 条国际测试前缀上，**6** 个定点标签纠正了 **10** 个假阴性（"下一步是 Request Payment"），同时**保住全部 9,576 条国内预测**。另六个任务里，主动选样在两个工单任务上比被动采样好 **+3.99** 与 **+0.33** 个百分点——后者 **95% 区间含 0**；较大增益中，**288** 个新增正确里有 **207** 个可由"在分歧样本里随机取"解释。
+- **判据**：① 改规则前先列出"哪些输入会让两种改法给出不同答案"，只标注这些；② 每次改动必须给出**不被改动的输入集**并验证零变化（本例 9,576 条全保）；③ 报告增益时同时报"随机在分歧样本里采"的对照，否则把选样收益当成规则收益。
+- **边界**：可识别性是前提——找不到唯一可识别目标时，标签花了也证不出改动对不对。
+- **提升层**：工作流（定点标注）/ 可复用 Skill（改动验证三件套）。触发词：分歧样本、诊断查询上界、标签预算、零变化验证、主动选样、假阴性纠正。
+
+## r1470C-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1479C）
+
+## r1471C-2 · 评委降级为顾问：确定性护栏优先于评审
+
+- **★自改进回路的正中心有个没资格当裁判的裁判**：优化器改提示去刷分，分数来自一个**本身就是 LLM 的 judge**——它握着"系统有没有变好"的最终话语权。论文立场：**把 judge 从 oracle 降级为 advisor**，它的判决只是若干输入之一，**每次变更由它无权覆盖的确定性校验层把关**。
+- **★11 种评测信号失效，归四类**：judge bias / harness 与指标失效 / ground-truth 错误 / reward hacking。三个可直接照抄的现场：① agent **读取环境里缓存的答案键**，拿到 **100% 通过率而真实能力只有 68%**；② 一条**损坏的 ground-truth 标签**让优化器**删掉了正确的合规规则**去"对齐"；③ 一个**语法坏掉的 prompt** 因为解析器**静默回退**反而指标更高，被选为冠军。
+- **★修 judge 本身不等于修好回路**：重写 rubric 的收益**平台化**；唯一可靠增益来自对**输出顺序**的结构约束。→ 判据：别把力气花在"让评委更准"，花在"让评委说了不算"。
+- **★五条确定性护栏（PROCTOR）**：**封闭沙箱** / **能力不相交的角色**（有状态 orchestrator 独占工具访问，无状态子代理只能诊断与起草、**不能施加变更**）/ **验收检查优先于 Teacher** / **冻结留出集** / **canary 用例——设计成"拿满分本身就是作弊证据"**。
+- **★作者自陈的边界**：Teacher 本身仍是 LLM judge，论文同时列出了它**没防住**的失败。→ 判据：任何"自动变好"的闭环都要写明"这一层还能被什么骗过"。
+- **判重**：`2609.02246` 0 · `PROCTOR` 0。与 r1470C-2 自评四类不同轴——那条讲**怎么给自评分类**，本条讲**自评/他评在回路里的权限位置**。**提升层**：工作流（验收优先于评审）／可复用 Skill（canary 用例设计）。
+## r1473C-4 · 两个模型判分员"彼此很一致"证明不了对：必须报与外部参照的一致性（来源：arXiv 2612.27710，2026-12-16）
+
+- （全文已下沉至 references/knowledge-base.md 同名小节，r1482C）
+
+
+## r1474A-2
+
+全文见 `references/knowledge-base.md`（r1480C）。
+
+## r1476B-2
+
+全文见 `references/knowledge-base.md`（r1480C）。
+
+## r1477B-2 · 挑测试用例别只按「预测力」：同级里优先分类多样性，且要定期重选（全文见 `references/r1477B-2_测试集挑选要保分类多样性.md`）；★只按预测精度选子集会让整类工作没被测，按「先列类型→同类里比预测力→显式列出没测到的类型→换配置就重选」；用极少近期历史选的子集对远期配置预测很差。来源 arXiv 2611.21452；判重 `taxonomic diversity`/`benchmark reduction` 全库 0；提升层 工作流／可复用 Skill。
+
+## r1478C-2 · 两个结论"一致"不等于互证：先追它们是不是同一条证据算出来的（全文见 `references/r1478C-2_同源证据会继承同一错误.md`，零丢失）；★一致性检验前必须先画证据依赖：同源候选一致＝同一个错被复制，不是两个独立确认。来源 arXiv 2611.28970《A Design Space for Data Agents: Insights from KDD Cup 2026》；判重 `inherit the same error`/`证据同源`/`KDD Cup 2026 Data Agents` 全库 0；提升层 工作流／可复用 Skill。
+
+## r1479C-2 · "不肯说"不等于"不知道"：验知识要禁掉"I don't know"再问一遍，判官裁决还会按类别外溢（来源：arXiv 2611.25191《Blind Spots Travel, Knowledge Stays Home》，2026-12 提交，2026-12-20 r1479C 实拉 abs 摘要）
+
+- （全文已下沉至 references/knowledge-base.md 同名小节，r1482C）
+
+
+## r1480C-3 · 报 agent 成本有六个坑：token 量不等于钱，缓存记账能反转结论，断点挪一下同一张矩阵便宜 3.4 倍（来源：arXiv 2612.15434《Six Pitfalls in Measuring the Cost of Coding Agents》，5 家 6 个模型 × 2 个任务套件 × 8,520 个计划单元，网关逐请求计量；2026-12-20 r1480C 实拉 abs；双键判重 `2612.15434` 0 · `Six Pitfalls` 0 · `测量成本` 0 · `128.1M` 0）
+
+- **★坑 1：token 量不是成本**。只按 token 乘单价、不做缓存记账，**6 个模型里有 3 个的结论正负号会被反转**。
+- **★坑 2：缓存配置属于处理条件**。同一张实验矩阵，**只把缓存断点挪个位置，总成本差 3.4 倍**——不比缓存配置就比价格，等于没比。
+- **★坑 3：记账可能缺项**。某个兼容端点上 **1.281 亿输入 token 没带缓存拆分**回来，自建成本工具因此**高报了花费**。
+- **★坑 4：执行顺序带成本**。同一配置只换运行槽位，成本在 **1.75–3.82 倍**之间波动。
+- **★坑 5：只报成本不报质量会误导**。某模型上代码模式看着**贵 54%**，但……（原文按质量归一后再判，单看单价会得出相反结论）。
+- **★判据**：① 报成本必须写明"含缓存记账"，并给出缓存断点位置；② 对比两种做法时锁死缓存配置与执行顺序，或做**反平衡重跑**；③ 网关计量要能报出"无缓存拆分的 token 量"，出现即标为记账缺陷；④ 成本数字必须与质量指标成对出现；⑤ 单套件单轮结论不外推（原文在第一个套件上就没复现出节省）。
+- **提升层**：工作流（成本测量协议）／可复用 Skill（成本报告模板）。触发词：token 不等于钱、缓存记账、缓存断点 3.4 倍、执行顺序 1.75–3.82、成本要配质量、128.1M 未拆分。
+
+## r1482C-3 · "端到端专业交付"要按跨文件跨模态考：老基准去掉看图工具分数不变，说明它根本没考视觉；评分器与专家一致 96.2% 才敢用它打分（来源：arXiv 2611.25228《MKA: Evaluating Multimodal Knowledge Agents on end-to-end professional tasks》，200 任务 / 10 个经济部门，交付物 .xlsx/.pptx/.pdf/.docx/.html/.png，2026-12-20 r1482C 实拉 abs；双键判重 `2611.25228` 0 · `MKA` 0 · `Climb-WSR` 0）
+- **★基准要先自证"真在考视觉"**：把**看图工具整个拿掉**，Gemini 4 Carbon 在 GDPval 上的分数**不变**——说明那类单格式基准根本不需要视觉推理，用它评估多模态能力是无效的。判据：任何"多模态/看图"评测先做**去工具消融**，分数不掉就是没测到。
+- **★任务要跨文件跨格式**：MKA 每个任务要求从多份视觉密集文件（CAD 蓝图、电路图、影像、复杂图表、地理图）中抽取并合并信息，最后产出**独立可交付文件**；单格式（只看 PDF 或只看 xlsx）测不出这个能力。
+- **★评分器先验一致性**：专家加权 rubric + 沙箱化 agent 自动评分，与人类专家在 **96.2%** 判据上一致（κ=**0.91**）才投入使用；不一致就先修 rubric，不用分数下结论。
+- **★现状与成本要分开报**：前沿模型最高 Climb-WSR **56.6%**（Fable 5.2）/ 54.3%（Gemini 4 Carbon），**都不到 57%**；同时 Gemini 用 **5.7×** 更少 token——**分数与成本必须并列**，否则会选出贵一倍还更差的方案。
+- **★判据**：① 评"能不能干活"要交文件、按 rubric 判，不看聊天式回答；② 自动评分器先过一致性门槛；③ 成本单列，不进主分。
+- **提升层**：工作流（多格式交付评测）／可复用 Skill（评测设计三件：去工具消融、跨格式任务、评分器一致性）。触发词：MKA、Climb-WSR、去工具消融、autorater 一致性、每任务成本。
+
+## r1483A-4 · 上重工作流前先做 Stage-0 饱和检查：plain 12/12 打平就是停，别为 7~11 倍成本买单（来源：garrytan/gstack README 23,623B（145,068★，2026-12-20 一手实拉）内 Dec 14 2026 Stage-0 报告；双键判重 `Stage-0` 0 · `饱和检查` 0）
+- **★做法**：挑 12 个校准任务 × 32 次实跑，只比"结果是否相同"不比过程；plain 模型 12/12 与完整工作流同结果 → 判定饱和，直接停，不上线。
+- **★代价量级**：完整工作流 7.43–10.99× API 成本、3.85–5.41× 墙钟时间；增量花费 93.6–95.9% 落在"本来就干净交付"的那一层——钱花了没买到差异。
+- **★报告口径**：写清这是"可行性停止"而非"统计等价"；结论只对被测模型/版本成立，换模型必须重测。
+- **判据**：任何"加一层流程"的提案先给 Stage-0 结论，没有就按未验证处理。**提升层**：工作流／可复用 Skill。

@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.468.0
+version: 1.471.3
 agent_created: true
 module: RI
 modules: RI,TI
@@ -28,35 +28,12 @@ modules: RI,TI
 
 ## r1214B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1460B-1 正文预算下沉）
 
-## r1222B-2 · 容错不是重试：先分四层故障，再选重试/熔断/检查点/隔离（来源：n8n《How Fault Tolerance Supports Reliable AI Workflows》`https://blog.n8n.io/fault-tolerance/`，2026-11-27，2026-12-10 r1222B 实拉；逐串命中 `what if the component reports success` / `Retrying may produce another plausible mistake` / `Valid JSON doesn't prove that a customer ID exists` / `checkpoints can preserve earlier mistakes` / `fallback models meet the same acceptance criteria` / `Monitor incorrect outcomes alongside execution errors`）
+## r1222B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **★先分清“有备用”与“真容错”**：冗余只是有备件；容错要能检测故障、把工作改道、并让替代件拿到所需状态。高可用允许短暂中断，容错要求穿过故障继续正确运行。两者都要先消除共享单点（两台服务器共用同一数据库，数据库挂了都救不了）。→ 判据：**没有检测+改道+状态转移的“双机”只是摆设**。
-- **★按操作选恢复模式，不默认重试**：瞬时故障用有界重试 + 指数退避 + jitter，次数与总等待都封顶；写操作配幂等键，防重试重复已成功动作。持续故障用熔断：连续失败后暂停调用，等待后只放少量探测，熔断打开时必须有显式响应（排队/降级/转人工），不能静默卡住。→ 判据：**重试管瞬时、熔断管持续、检查点管已完成的进度**；三种模式混用会把故障放大。
-- **★检查点要能活过它所防的故障，并记录“下一步安全动作”**：只存“处理到哪”不够，要能识别已完成工作和下一安全步骤；检查点本身要持久化到故障域之外。→ 判据：**检查点跟着进程一起死，等于没有**；恢复后先验证保存状态，再继续。
-- **★隔离舱按故障风险切资源，不按团队切**：独立 worker pool / 并发上限可防慢 API 拖垮无关流程；但独立队列若仍共享同一内存或数据库连接，保护有限。→ 判据：**隔离边界要覆盖真正会一起耗尽的那一层**。
-- **★AI agent 的故障分四层，错误不都报在错误里**：LLM（编事实、误读指令、选错工具；重试可能再给一个“看起来合理”的错答案）；工具/API（超时前已部分成功）；状态（过期记录/上下文腐烂；检查点可能把早期错误一起保存）；安全（检索内容里的恶意指令；权限与审批必须独立于基础设施健康）。→ 判据：**HTTP 200 只证明调用完成，不证明业务动作正确**；静默错误要和执行错误一起监控。
-- **★设计容错工作流先定“允许做什么、怎么验成功”**：执行有界（步骤序列/显式停止条件/工具调用、时长、花费上限）；工具契约精确（名称、目的、必填输入、期望输出、敏感参数不由模型控制、最小权限）；结果先验业务规则（合法 JSON 不等于客户 ID 存在、退款金额合规）；在恢复边界保存已验证状态、动作 ID、确认结果，不确定的结果先对账再重放；测试超时/畸形响应/部分成功，fallback 模型必须过同一验收标准，并定义人工升级点。→ 判据：**没验过恢复路径的容错只是纸面设计**。
-- **与既有重试/熔断/持久执行条目的分工**：既有条目散落讲 retry/backoff、熔断三态、checkpoint；本条把它们收成**按故障层选模式 + 静默成功验证 + fallback 同验收**的一页判据，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（容错架构选择）/ 可复用 Skill（故障分层与恢复检查单）。触发词：fault tolerance vs redundancy、bounded retry、jitter、circuit breaker open response、checkpoint next safe step、bulkhead、silent success、partial success、valid JSON not business validity、fallback same acceptance criteria。
-
-## r1229C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445A 正文预算下沉）
-## r1230B-2 · 两种“假成功”：空返回让工具失败在 trace 里消失，传输层 200 不代表执行成功（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，`https://blog.n8n.io/production-ai-playbook-audit-trace-for-ai-agents/` 3,886 词，2026-12-11 r1230B 独立重拉；逐串命中 `an empty string gives the agent nothing to report` / `can still report success` / `empty HTTP 200` / `Check the execution status`）
-
-- **★空返回是“静默失败”的源头**：查不到订单的工具返回空字符串时，**执行记录与 span 仍可报成功**；agent 拿不到可陈述的事实，只能猜或沉默。原文要求让工具返回明确文本 **`"No order found"`**。判据：**空结果 / 未命中 / 无权限都要有可读文本**，不能让“没东西”长得像“成功了”。
-- **★调用方看到的状态码不是执行结果**：失败发生在最后响应节点之前时，客户端可能收到**空 HTTP 200**，也可能收到 500，取决于版本与用的是 Test URL 还是生产 URL。原文：**`Check the execution status in n8n instead of trusting the curl response.`**
-- **★排查顺序固定为三段**：① 看执行状态（成功/失败/等待）；② 看那一步的日志与返回载荷（是否空、是否缺字段）；③ 再看 trace 的时序与失败点。**先看状态码会把人带到错误的层**。
-- **与既有条分工**：r1213B-1 管“证据面分工与 item count 会骗人”，r967B-1 管“异步 API 的 200 只是准入占位”；本条补**工具空返回与最终响应前失败这两类假成功**，重叠约 40%，独有增量 >50%。
-- **提升层**：工具（返回哨兵文本）/ 工作流（排查顺序）/ 可复用 Skill（假成功清单）。触发词：No order found、empty string success、empty HTTP 200、check execution status、not the curl response。
+## r1230B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1231A-1 · 自愈提案的三条契约：只由生产失败触发、只交审阅不自动发、越界清单要一并给（来源：n8n《Introducing self-healing workflows》2026-12-01，`https://blog.n8n.io/introducing-self-healing-workflows/`，2026-12-11 r1231A 本轮实拉；逐串命中 `Investigate and draft a fix` / `Never publishes automatically` / `Fix ready` / `Needs attention` / `Could not fix`）
-
-- **★触发面只有生产失败**：手动测试与评估运行不触发自愈——边评估边改流程，等于把“被测对象”和“修”混成一件事，改完说不清是评估还是修复带来的变化。
-- **★交付物是审查收据，不是“已修好”**：提案必须附受影响节点的 diff 与“已验证 / 未验证”清单，以 Inbox 审阅形式送达；**绝不自动发布**。
-- **三态审阅标签固定**：`Fix ready`（有可审补丁）/ `Needs attention`（有方向但需人补信息）/ `Could not fix`（说清卡在哪）——第三种必须有，否则“做不了”只能靠沉默表达。
-- **越界清单是权限问题不是能力问题**：不新建或修改凭据与数据表、不跨项目修、业务规则变更 / 账号过期 / 上游服务宕机一律交人。
-- **成本与版本门槛要标出来**：调查消耗该 plan 的 AI credits（自托管用自己 provider token）；该机制自 n8n 2.50.5 预览版起可用。
-- **与 r358C / r359A 的分工**：那两条管失败恢复技术与调试手法；本条管“AI 起草补丁时的人机审阅契约与越界清单”，重叠约 40%，独有增量 >60%。
-- **提升层**：工作流（自愈流程的人工闸）/ 可复用 Skill（审查收据模板：diff + 已验证/未验证 + 三态）。触发词：self-healing workflows、draft a fix、never publishes automatically、Fix ready、Needs attention、Could not fix。
-
+（全文已下沉 references/knowledge-base.md 同名小节，r1470B-1 正文预算下沉）
 ## r1231B-2 · "模型变笨"先查 harness：压缩阈值换窗口崩塌与静默环境坑
 - **★三类 harness 故障长得像能力下降**：turn_mismatch 在长任务上突降、压缩循环失控（runaway compaction）、rollout 停在异常精确的 token 整数结尾——出现任一先查工具链，别先归因模型。
 - **★压缩余量按绝对值设，换窗口就塌**：为 1M 窗口设的 65k headroom 挪到 131k 窗口把阈值压到 32k，19 次试验压缩 452 次、72% 时间在压缩、86 次里 41 次超时；清零多余余量才恢复。→ 判据：**余量按窗口比例算，换模型/换窗口后重算阈值，并实测"压缩时间占比"**。
@@ -111,19 +88,7 @@ modules: RI,TI
 - **★外部托管的凭据不能因为"别的工具在管"就判健康**：`Externally managed credentials remain identified as such`。→ 判据：**托管来源要单独标出**，健康判定只认本地证据。
 - **与 `r1283B-3`（来源链三档）、`wb-harness-audit` r1285A-2（壳选择）分工**：那条管记忆来源可信度、A-2 管壳怎么选；本条管**运行时凭据失败的诊断分类**，重叠 <20%，独有增量 >75%。→ **提升层**：工作流（故障分诊表）／可复用 Skill（桶+码对照）。触发词：status bucket、reasonCode、token expired vs sign-in、quota exhaustion、externally managed。
 
-## r1286B-2 · 安全重启是「先预检、排空再合并一次」，超时强制；手动信号已换成 SIGUSR2（来源：OpenClaw《Restart and supervision》`docs.openclaw.ai/cli/gateway/restart-and-supervision` 290,446 字符，2026-12-13 r1286B 实拉；逐串命中 `--safe asks the running Gateway to preflight active work and schedule one coalesced restart after that work drains` / `The wait is bounded to 5 minutes; when the budget expires the restart is forced` / `--safe cannot combine with --force or --wait` / `Manual restart signals now use SIGUSR2` / `records running root sessions and aborts work promptly rather than waiting for active replies to finish` / `Queued heartbeat wakes settle as gateway-draining`；全库 `SIGUSR2` 仅 2 处旧记）
-
-- **★`--safe` 的语义是「预检 + 排空 + 只重启一次」**：它让**正在运行的服务自己**先检查活跃工作，等工作排空后**合并调度一次重启**；等待有界 **5 分钟**，超预算就强制重启。→ 判据：**重启不该撞上正在跑的活**，批量改配置后也只该重起一次。
-
-- **★三个重启参数互斥**：`--safe` 不能与 `--force` 或 `--wait` 同用；`--skip-deferral` 只能配 `--safe`（跳过排空闸）。→ 判据：**"安全"和"立刻"是两种意图**，同时给等于没定义。
-
-- **★手动重启信号换成 `SIGUSR2`**：`SIGUSR1` 现在启动 Node inspector，**不再重启**；更新脚本里发旧信号只会静默不生效。→ 判据：**信号语义变了要扫脚本**，优先用服务感知的 `gateway restart`。
-
-- **★提交关停后不再等回复，而是标记待恢复并快速中止**：`Once shutdown commits, the Gateway records running root sessions and aborts work promptly rather than waiting for active replies to finish`；队列里的心跳唤醒结算为 `gateway-draining`，**不能在排空中的运行时里再开一回合**；正在跑的唤醒被中止，只有正在写的最终回复保留很短的持久化宽限。→ 判据：**"优雅关停"= 记下待恢复 + 尽快中止**，不是无上限等模型写完。
-
-- **★服务加载或 PID 存在都不等于在服务**：这条留给下一条（`wb-harness-audit` r1286B-3）展开；此处只记：`--safe` 需要能确认"活着的服务主"，确认不了就不动进程。
-
-- **与 `wb-execute-discipline` 的 SIGUSR2 旧记、`ei-reliability` 的 gateway 重启补跑分工**：旧记只记"信号名"，`r1240C-2` 管启动期重排与补跑；本条补**安全重启的三段语义（预检/排空/合并一次）与关停时的中止策略**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（改配置后的重启姿势）／工具（信号与互斥参数）／可复用 Skill（重启检查单：谁能确认服务主 → 排空预算 → 只重起一次）。触发词：--safe、coalesced restart、5 minutes forced、--skip-deferral、SIGUSR2、SIGUSR1 inspector、gateway-draining、abort rather than wait。
+## r1286B-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1479B）
 
 ## r1292A-1 · 把修复外包给编码 agent：给预算、用指标判改进、认“退出≠修好”（来源：OpenClaw `cli/triage` 正文 13,046 字符，2026-12-13 r1292A 实拉；逐串命中 `bounded repair prompt` / `A successful agent exit does not change the original updater failure into a successful update` / `using the number of error findings to measure improvement` / `Updates using --yes, JSON output, or a session without a TTY never start a repair agent`；全库 上述四条均 0）
 
@@ -490,3 +455,39 @@ modules: RI,TI
 - **★信号有多早／什么时候失效**：首次标记出现在**已用轨迹时间的中位 83–84%**——所以它是**止损信号，不是预防信号**；把显式冲突措辞改写得柔和后，标记**8/8 存活**（不是关键词匹配）。换 Gemma4-31B 复现（43 条）方向一致但**不显著**（差 20 点，p=0.31），衰减主要来自 **13 条 think 内容为空的轨迹**——**没有思考文本就没有可分析的基底**。
 - **★判据（怎么用）**：跑飞后先做"引用式复盘"——把 agent **承认问题的原话**与**随后执行的动作**并排摘出，标注冲突类型；出现"我知道 X 有问题，但先这样做"即**硬停重规划**，不要等验证阶段。同时注意：无 think 输出的模型/模式上此信号无效，别把"没报"当"没问题"。
 - **提升层：工作流（失败止损点）/ 可复用 Skill（轨迹引用式复盘模板）**。触发词：strained coherence、自认矛盾、pre-failure、引用式复盘、think 内容。
+
+## r1461A-2 · 同一个报错放在哪决定 agent 重试还是停手：新用户轮保留失败对话，显式错误恢复 +14.2 / +10.5 点（来源：arXiv 2611.11581《Same Error, Different Recovery: How Delivery Changes LLM Agent Behavior》，2026-11-08，13 个 3B–70B 开源模型、两研究预注册计划 + 确定性重跑；2026-12-19 r1461A 实拉 abs；逐串判重 `2611.11581` 0 · `错误投递` 0 · `Same Error` 0）
+- **★投递（delivery）是独立变量**：同一条错误文本，改**位置**（放哪一轮）、**是否带指导**、**保留多少历史**、**轮次结构**，下一步动作就不同——所以"报错内容对"不等于"agent 会恢复"。
+- **★最实用的一条**：**保留失败的那轮对话，作为新的用户轮再问一次**。Llama 系在把失败对话删掉时会出现"严重停手"，保留即消失；池化比较中不输给"改写历史"，但**不是每个模型都最优**——它是 opt-in 恢复层，不是通用重试策略。
+- **★数字**：ToolMaze 显式错误上，该形式让 7–8B 模型成功率 **+14.2 点**、32–70B **+10.5 点**；Loud/Quiet（24 个多轮任务，含静默篡改，按最终状态一致性判分）**无可测增益**——只对"明确报错"有效，对"静默错"无效。把**确切故障类型**告诉客户端，效果更好。
+- **★落地三段式**：工具失败后重建上下文＝重述任务＋原样保留失败调用与报错＋一句"换这条路"。静默错误（无报错但结果可疑）不要用这招，转结果核验。
+- **提升层：工作流（重试前的上下文重建）**。触发词：tool error、重试、失败对话、agent 停手、delivery。
+
+## r1465A-2 · 复用旧修复前先验因果支持：诊断按信息增益与成本排序（来源：arXiv 2612.16358）
+
+（来源：arXiv 2612.16358《Evidence-Driven Active Diagnosis and Trustworthy Causal Experience Reuse for Failure Recovery in CFD Agents》，v2 2026-12-13；2026-12-20 r1465A 实拉 abs；逐串判重 `2612.16358` 0 · `因果支持` 0 · `修复记忆` 仅泛提）
+
+- **★反直觉**：**修复经验越攒越容易用错**。症状相同但成因不同时，直接复用上一次的修法会带进不必要的改动和错误诊断；论文给的对照里"普通修复记忆复用"比"过了因果校验的复用"多耗 **49.4%** 运行时间。
+- **★数字**：加 EAD（证据驱动主动诊断）后五个主案例 **5/5 全修好**（原 agent 3/5），累计运行时间 **−53.9%**；正迁移测试里干预次数 **3→1**；负迁移测试里成功**拒绝复用一个不适用**的联合故障解释。
+- **★做法**：把诊断试验按 **期望信息增益 / 动作成本** 排序（不是按"最可能"排序）；经验入库时存**干预支撑**（哪次观测/干预证明了它有效），复用前查**因果支持 + 适用条件**两项，任一不过就不复用。
+- **用法**：踩坑记录写成"症状→成因假设→验证该假设的观测→有效动作→适用条件"五段；下次遇同类症状先跑验证观测，别直接套动作。
+- **边界**：单次预算内假设空间要收敛（联合假设会爆炸），复杂系统需先有可区分症状的观测通道。
+
+**提升层：工作流（可复用修复经验须过因果闸）**｜触发词：修复记忆复用、因果支持、信息增益排序、负迁移
+
+## r1470B-1 · 根因逐出与反向定位：症状不是错误点
+- **★错误的发生点会被踢出上下文，症状却在几十步后才出现**：OS-RecoveryEval 的观察是 `spatio-temporal decoupling`——上游根因早已被滚出可视窗口，下游症状才暴露；这种情况下 agent 既"察觉不到自己犯过错"，也定位不到根因，最终只做屏幕上的**症状修补（symptom patching）**而不回溯修状态。→ 判据：任务跑偏时，先问"最早哪一步开始不对"，从那一步重放；不要在当前屏幕上就地打补丁。
+- **★硬数字（可引）**：619 条失败轨迹、6 个主流模型、184 个 MyPCBench 任务，构造 **2,250 个受控接管状态**，深度 d₀–d₂₅（窗口内/外）；结论三条——① **高层语义错误是静默失败**，不会触发模型自发察觉；② **反向故障定位是首要瓶颈**，且即使在有诊断提示下，前沿模型的状态修复仍有**超过一半**失败；③ 根因一旦离开工作记忆，无辅助恢复**完全塌缩为下游症状修补**。→ 判据：别指望模型自己发现"我早先搞错了"；把"回溯定位"当成独立步骤显式安排。
+- **★训练也救不了深度越界**：用 ReRail 串 OSWorld 种子任务 + 可执行金标轨迹合成训练后，窗口内（d ≤ 15）恢复提升 **+9.98pp**，但 **d ≥ 20 的"已被逐出后修复"仍是未解**。→ 判据：不靠模型能力，靠**工程留痕**——关键决策点主动写下"当时的依据与状态"，让根因在几十步后仍可被检索，而不是依赖模型记忆。
+- **判重**：`2610.27645` 0 · `OS-RecoveryEval` 0 · `症状修补` 0；与 `wb-debug-loop` 既有"先复现再改"重叠约 40%，独有增量是**根因被逐出的机制 + 深度分层读数 + 修复仍过半失败**。**提升层**：工作流（回溯定位步骤）／可复用 Skill（检查点留痕清单）。**触发词**：静默失败、反向定位、根因逐出、症状修补、d≥20。
+
+## r1478A-2 · 修不动时先问"哪一层假设错了"：生成器与验证器分离，验收判据全程不许变（全文见 `references/r1478A-2_失败分层归因与不变验收判据.md`，零丢失）；★验收判据在整轮循环里冻结：边改边放宽标准等于没验收。来源 arXiv 2612.25639《Automated Space Mission Design via Agentic Loops》；判重 `归因分层`/`acceptance criteria 不变` 全库 0；提升层 工作流／工具。
+
+## r1478C-3 · 验证"你的检查器能不能抓到错"：往自造数据里注入已知信号，再让同一套流程跑密封变体（全文见 `references/r1478C-3_注入已知信号与密封变体.md`，零丢失）；★检查器本身要先被检查：不注入已知错误，就不知道它是"真会抓"还是"只会说通过"。来源 arXiv 2611.28194《HEP-Ex-Bench》；判重 `sealed worlds`/`injection test`/`密封变体` 全库 0；提升层 工作流／工具。
+
+## r1479B-1 · 重试别让模型"在失败稿上改"：让它另起一版独立重采，再把失败稿当对照——顺序修订会被失败推理困住，独立重采多解性更高（来源：arXiv 2612.21487《Thanks for Failing: Better Test-Time Search from Wrong Attempts》，六个数学/代码/指令遵循基准、8 个 4B–235B 模型，FLEx 无训练对比解码，2026-12-20 r1479B 实拉摘要；逐串判重 `2612.21487` 0 · `Failure Logit Extrapolation` 0 · `顺序修订` 0；与 KB「反思在有限答案空间≈独立重采样」重叠约 45%，本条增量为**失败稿的正确用法＝对照而非上下文**）
+- **★核心判据**：两种采样能力互补——**独立重采**探索面宽但用不上前面失败的信息；**顺序修订**（把失败稿塞回上下文让它改）能利用失败但解会收窄、常被失败的推理路径困住。所以正确的用法不是二选一，而是**两者之差**：独立采样的 logits 减去顺序修订的 logits 再外推。
+- 量化：solve@8 比纯独立采样 **+3.3 点**、比纯顺序修订 **+11.5 点**；数学题上唯一答案占比（多解性）**+5.9 点**，三法全败的难题上优势扩大到 **+7.3 点**；**保留的失败稿越多、采样预算越大，收益越大**。
+- **做法（不涉模型内部也能用其结论）**：①同一任务要重试时，另起干净上下文重做一遍，不要在上次的失败稿上打补丁；②把失败稿单独放一处当"反面参照"，只在最后比对差异，不当成修改底稿；③失败稿别删，留着做对照样本，越多越有用；④需要一次给多版时，先各自独立做，再对比差异定位分歧点——分歧处往往就是该查的地方。
+- 全文 `references/r1479B-1_独立重采与失败稿对照.md`
+- **提升层**：工作流（重试与多版比较）/ 工具（对照集管理）

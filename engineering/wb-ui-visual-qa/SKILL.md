@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.41.0
+version: 1.41.3
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -321,30 +321,7 @@ modules: VI
 
 ## r1244B-3 theme.js 快照 + new/sync/check 三命令：无浏览器也能挡住页面漂移（2026-12-11 实拉）
 
-来源：`https://github.com/getdiby/agent-skills`（`skills/vrd/scripts/vrd.mjs` 与 README，2026-12-11 抓取）。落地层：**工具**（可执行脚本）+ **可复用 Skill**。
-
-### 三命令闭环
-
-- `new docs/vrd/<feature>.html --theme docs/vrd/theme.js`：按统一模板生成一页，只有 `THEME` 与 `FEATURE` 两个块可变。
-- `sync docs/vrd/*.html --theme docs/vrd/theme.js`：把旧页搬到当前模板，用于设计系统或模板升级后批量追平。
-- `check docs/vrd/*.html --theme docs/vrd/theme.js`：三重校验——①跑页面自带数据校验；②把每个 mock 在 Node 里执行一遍；③页面与模板漂移即失败。
-
-关键在第三项：**没有浏览器也能验收**。页面不是"看起来对"就算完，脚本能在无 GUI 的 CI/云主机里把 mock 数据跑起来、把模板偏离判成失败，把视觉类产物纳入和代码一样的可复跑门禁。
-
-### 单文件主题快照（theme.js）
-
-一个项目只维护一份：light/dark 色值、字体、圆角、间距、应用名、真实菜单项，加上从真实按钮/卡片/列表行/输入框/标签栏抄下来的形状 CSS。所有页面共享，改一次全站一致；代价是它只是**快照**——设计系统变更后必须重读并 `sync`，否则页面会安静地过期。
-
-### 落地做法
-
-1. 任何"多页面同模板"的交付（需求页、报告页、案例页）都先落一份 `theme.js`，再批量生成，避免每页各自调样式。
-2. 交付前必跑 `check`，把结果贴进交付说明；`check` 失败不得交付。
-3. 设计系统变更时执行「重读设计系统 → 更新 theme.js → sync 全部页面 → 复跑 check」四步，缺一步即视为未同步。
-4. 把"快照非实时绑定"写进产物说明，防止下游误以为页面会跟着设计系统自动更新。
-
-### 判据
-
-`check` 退出码为 0｜漂移检测能真实报错（人为改一段模板后复跑必须红）｜同项目页面共用同一 theme.js｜说明里写明快照日期与同步方式。
+> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## r1253C-2 · 原子交付：候选先在同目录渲染并校验，通过才替换；失败保留上一版并给"可修回执"（来源：GitHub `tt-a1i/archify` README（SHA `2e70f4b742ad`，2026-12-12 r1253C 经 GitHub MCP 实拉；逐串命中 `A same-directory candidate is rendered and checked; only a passing artifact atomically replaces the target` / `keeps the previous verified diagram visible when a save is incomplete or invalid` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `within the Skill's two correction rounds`））
 
@@ -426,13 +403,10 @@ modules: VI
 - **提升层**：模型（层次判据）／可复用 Skill（状态词表 + 机器值格式约定）。触发词：hierarchy through structure、survive removal of one layer、semantic status token、learn the vocabulary once、machine values monospace、link vs button。
 
 ## r1314B-2 · 组件夹具（fixture）做展示层的秒级回路：一个组件一份夹具、截图即证据，只有真状态/IPC 才回到整机验证（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/component-fixtures.md`，SHA `7201f95f1b24ac5453bb95ea155ccee39859b954`，2026-12-14 r1314B 经 GitHub 工具实拉全文；逐串命中 `Render one renderer component in isolation and screenshot it headlessly in about a second, without booting Electron` / `Put a *.fixture.tsx file next to the component` / `Each named export built with defineFixture is one fixture` / `interact(frame)` / `Content portaled to <body> ... is included` / `Fixture ids are the file path ... followed by the export name` / `Fixtures are dev-only` / `any failure makes the command exit non-zero`；全库 `defineFixture` 0）
-- **★验证回路按"要不要真状态"分层**：纯展示改动用组件夹具 + 无头截图（约 1 秒、不起整机壳）；只有依赖真应用状态、IPC、终端、窗口装饰的改动才走整机路径。→ 判据：**为了看一个像素去启动整个应用，是把 1 秒的回路拖成 1 分钟**。
-- **★夹具写在组件旁边、一个导出一个场景**：`*.fixture.tsx` 紧邻组件，每个 `defineFixture` 导出即一个夹具；可选 `store`（局部注入状态，默认取切片默认值）、`setup()`（渲染前改 `window.api`）、`interact(frame)`（首帧后点开弹层，portal 到 body 的内容入镜）、`width`（高度随内容自适应）。
-- **★命名即寻址**：夹具 id = 源码根下去掉 `components/` 与 `.fixture.tsx` 的路径 + 导出名（如 `sidebar/DeleteWorktreeDirtyChangeHint:dirty`），于是可按单条、按文件、按 glob 取图。
-- **★夹具是 dev-only，别漏进产物**：通过 `import.meta.glob` 装载、不进生产构建；lint 拒绝对 `*.fixture` 的静态 import。
-- **★截图批处理 + 双主题 + 失败非零**：单条、整文件 `--theme both`、glob `--scale 2`、`--list`、`--stop`；图落缓存目录并打印路径，渲染错误与页面 console 错误逐条打印，任一失败命令退出非零。→ 判据：**"图存下来了"不等于"通过了"，失败必须让 CI 红**。
-- **★首启与热更成本要认**：首次调起 10–20 秒（起 Vite + 一个无头 Chromium），之后每张约 100ms，源码改动后首张 1–2 秒，空闲 20 分钟自退。
-- **分工**：`r1313C-1/C-2` 管视觉值来源与层次；本条管**展示层改动的取证回路**，重叠约 25%。→ **提升层**：工作流（秒级视觉回归）／工具（夹具与截图脚本）／可复用 Skill（"要不要真状态"分层问句）。触发词：component fixture、defineFixture、fixtures:shot、theme both、portal 入镜、dev-only、exit non-zero。
+
+- （全文已下沉至 references/knowledge-base.md 同名小节，r1482A）
+
+
 ## r1315B-3 · 共享 UI 的硬边界：窄注入、稳定注册、键化选择器、key 即身份（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/client-components.md`，SHA `ffc0fe6e8b2f5e8f13ac0c962173777e224f975f`，2026-12-14 r1315B 经 GitHub 工具实拉全文；逐串命中 `State arrives through injection` / `a prop is data or a callback; a React node travels through a declared slot` / `A component function created during render is a new component type on every pass` / `a rightmost compound names the element it styles through a class, an id, an attribute, or a type` / `spent about 3 s of main-thread style recalculation on one such rule` / `an array index is never that identity` / `Effects never push render-derived data to a parent` / `useLayoutEffect is not used by default`；全库 `css-selector` 0 · `useLayoutEffect` 0 · `useResource` 0）
 - **★注入面只给"要渲染的东西"**：子状态、动作、hook 座位，一个字段一个读；禁顶层读整店再往下传。判据：作者能说出"这个组件订阅了哪些子状态、哪些 prop 跨渲染保持身份"；每次渲染新建对象/数组/内联回调，会让无关字段变化也重渲整棵子树。
 - **★prop 只传数据与回调，不传 ReactNode**：节点走声明的 child slot，宿主传数据、注册方拥有自己的 markup；`ReactNode` / `ReactElement` / `() => JSX.Element` 出现在 props 或注入返回值即违规。
@@ -464,32 +438,23 @@ modules: VI
 
 ## r1339C-1 · 资源地址就是身份：按字符串精确比、只认规范小写拼写，其他 scheme 静默读成 none（来源：deepseek-harness docs/subsystems/client-resources.md，SHA 0e6d1bfc1524）
 
-- **★地址是 `dsh-resource://<type>/…`，host 必须是协议映射表的键**：文件协议把工作区范围写进路径（`…/file/session/<sessionId>/<path>`），路径由拥有者逐段百分号编码；模型侧只读 scheme + host（`protocolOf` 对非 `dsh-resource://` 一律返回 `undefined`）。
-- **★大小写不同 = 不同记录**：`DSH-RESOURCE://File/…` 与规范拼写**按字符串比较是两条记录**，`openResource` 只接受 `fileAddressFor` 产出的规范小写；`sidebar://guide`、裸路径都不是资源地址，读成 `none`。
-- **判据**：拼地址一律走构造函数/解析函数，不手拼字符串；「协议拼错读成 none」不会报错，只能靠构造侧保证。
-- **提升层**：工具（地址契约）／可复用 Skill（规范化入口）。
+- （全文已下沉至 references/knowledge-base.md 同名小节，r1482A）
+
 
 ## r1339C-2 · 资源四态里只有 failed 带「上一份成功值」：显示旧内容 + 失败码，下一帧 ok 才清（来源：同上，SHA 0e6d1bfc1524）
 
-- **★四态分工**：`none`（协议无 provider 或不是资源地址，value/failure 都 undefined）／`loading`（流已开未产出）／`live`（最新帧成功）／`failed`（最新帧失败，**保留最后一次 ok 的 value**，附 `RemoteFailure`）。
-- **★stale 是设计而不是 bug**：body 可以显示旧内容 + 提示条，而不是整块空白；下一次 `ok` 帧自动清除 failure。模型本身**不产生任何用户可见文案**，措辞全归消费者。
-- **判据**：渲染资源时四态都要有落点；只写 success/error 二分会让「有旧值可看」的失败被当成空白页。
-- **提升层**：工作流（四态渲染契约）／可复用 Skill（stale-with-notice 模式）。
+- （全文已下沉至 references/knowledge-base.md 同名小节，r1482A）
+
 
 ## r1339C-3 · 资源存活按 holder 计：首开末关、pin 可无订阅保活、释放后迟到帧直接丢（来源：同上，SHA 0e6d1bfc1524）
 
-- **★holder 有两种**：订阅中的 `useResource`，或 `pin(address, signal)`（不订阅但保活，已 abort 的 signal 等于不 pin）。右侧栏就用 pin 让每个已开标签的记录在标签存活期内不被关闭。
-- **★首个 holder 打开 provider 流，最后一个释放时 abort 流、丢弃值并回到 `loading`（有 provider）或 `none`（无 provider）**；释放后 provider 再 yield 的帧被丢弃且 iterator 被 return。
-- **★第二个组件挂载时若已有 holder 保活，直接读最新值、不重开流**（与 r1315B-3「资源只有一条读路径」互补：那条管读路径唯一，本条管谁把流撑着）。
-- **判据**：把「谁负责保活」写清楚；只靠组件挂载/卸载，切标签就会断流重连，长流资源每次都要重取。
-- **提升层**：工具（引用计数与保活）／工作流（标签切换不断流）。
+- （全文已下沉至 references/knowledge-base.md 同名小节，r1482A）
+
 
 ## r1339C-4 · 记录驻留页面生命周期，内存随「读过的不同地址数」增长；静默 none 要自己补诊断（来源：同上，SHA 0e6d1bfc1524）
 
-- **★地址记录在最后一个 holder 离开后**仍保留（不持流、不存值），所以内存随**曾经读过的不同地址数量**增长；长会话里换路径/换标签多，这条会累积。
-- **★provider 忽略 `signal` 会一直跑到下一帧才停**；协议拼错或地址畸形**一律读成 `none`、无其他诊断**。
-- **判据**：长会话的资源面板要监控「不同地址数」而不是只看当前打开数；资源读成 none 时先自查地址构造与 provider 注册，别把它当「没有内容」。
-- **提升层**：工作流（长会话内存）／可复用 Skill（静默降级必留自检项）。
+- （全文已下沉至 references/knowledge-base.md 同名小节，r1482A）
+
 
 ## r1345A-5 · WAAPI 只能驱动位移、不能编排时序：时间线交给 CSS，`getAnimations()` 读状态会强制同步重算（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/core-guidelines/frontend.md` F.1，SHA `08591ca1f67bab3e8e96018892d360a268bf90ca`，2026-12-15 r1345A 经 GitHub MCP 实拉全文；逐串命中 `Do not use the Web Animations API to control this timing. For example, reading animation state with getAnimations() before setting startTime can force synchronous style recalculation` / `Reject proposals to control visual timing through the Web Animations API, even if it is the only implementation that meets the requested timing` / `animation that writes styles frame by frame to reproduce what a CSS animation, scroll timeline or view timeline can express, such as a marquee, should also use CSS` / `use transition, @keyframes and scroll or view timelines instead of rAF` / `if CSS or a browser mechanism can do it, do not use JS`）
 
@@ -497,3 +462,23 @@ modules: VI
 - **★rAF 逐帧写样式的动画先找 CSS 等价物**：跑马灯、滚动淡入、视口进入这类效果换 `@keyframes` + `animation-timeline: view()` / 滚动时间线，只动 `transform`/`opacity`；只有 canvas 计算、指针跟随拖拽、输入驱动的弹簧才保留逐帧。
 - **★尺寸不订阅、布局不测量**：宽度区间用 `clamp()`；父容器给高就用 `container-type: size` + `100cqh`；要"看着变大"用 `scale()`。出现 ResizeObserver / MutationObserver 管尺寸或可见性时，先回答"CSS 为什么不行"（仅外部变更源例外）。
 - **★与 r1082B 分工**：那条讲"动的是哪级属性、跑在哪个线程"（属性成本 + 线程归属）；本条讲**时序控制该给谁、哪些逐帧动画有 CSS 等价物、尺寸为何不该订阅**，重叠约 45%。**提升层**：工具（时序与尺寸选型）/ 工作流（性能验收口径）。触发词：animation-timeline、view()、container-type、getAnimations、Web Animations 时序。
+
+## r1482A-1 · 视觉复核按三段递进：整页区段账 → 过渡帧序列 → 单点交互；区段数可数、散布小字可测（来源：GitHub `Leonxlnx/taste-skill`·`README.md` v2.6「How 2.6 works」，2026-12-20 r1482A 经 GitHub MCP 检出 + raw 实拉全文 73,775B；逐串命中 `Develop at least eight distinct sections including the opening unless the brief sets a smaller scope` / `A gallery, purchase form or plan comparison counts once` / `Keep navigation, footer and dialogs out of the count` / `Dashboard tasks have no length target` / `scattered-copy` / `The estimate uses rendered geometry. Hidden or clipped text can still affect it` / `A dark gap separates areas with missing coverage` / `An intentional pause can be fine` / `Exit 1 identifies observed breakage and exit 2 an incomplete run`；全库 `区段` 5 处均异义（不可信区段/取消窗口/替换范围）、`scattered-copy` 0、`至少八个区段` 0）
+- **★整页：先数区段，再看排布**。一个公开页至少 **8 个互不相同的区段**（含首屏），brief 缩小范围才可降；**画廊、购买表单、套餐对比各只算一节**，导航/页脚/弹窗不计入；看板类没有长度目标。滚动采样图上出现"同一段版式反复重复"或"访客每屏都要重做同一次选择"就是失败信号；区段间深色空隙=覆盖率缺口。
+- **★过渡：动画要按帧序列看，不按静态图判**。静帧正常的东西在运动里可能坏——压在图片上的字在滚动中消失、大面积钉住的视觉几乎不变。故意留的停顿可以接受，但要到指示的那段里看运动本身；判定用的是"观察到的破损"与"跑不完整的运行"两种不同退出码，别把"没跑完"当"没问题"。
+- **★交互：单点真操作一次**。表单提交/切换/展开各点一次，看结果是否落到它该落的位置；这一步替代不了前两步，前两步也替代不了它。
+- **提升层**：工作流（视觉验收三段）／可复用 Skill（区段账页）。触发词：整页复核、区段计数、八段、scattered-copy、过渡帧、motion strip、exit 1/2。
+
+## r1482A-2 · 排版前先看清素材：图片接触表、字体三轴三档、视频四帧条带；裁切框用百分比标"必须存活区"（来源：同上 `README.md`「Inspect supplied images, fonts and clips」/「Keep the subject in frame」，2026-12-20 r1482A raw 实拉；逐串命中 `--assets images` / `--assets fonts --name type` / `--assets footage --name film` / `up to 24 files directly in that folder, 12 MiB each and 48 MiB in total` / `compare the first three axes individually at the minimum, default and maximum` / `The preview flags font fallback in its Latin sample` / `Each strip includes the start, the end and three samples picked for changes in the picture and distance in time` / `Check the first frame before choosing a poster` / `A browser can miss a cut or lack a decoder` / `--cover 1:15,10,75,90` / `Read its left, top, right, and bottom edges as percentages`；全库 `字体回退` 3 处均为 CSS 度量修复语境、`font fallback` 0、`12 MiB` 0、`四帧` 0）
+- **★图片先拼接触表**：把目录里最多 24 张（单张 ≤12 MiB、合计 ≤48 MiB）缩略拼成一张带**文件名与尺寸**的总览，先选顺序、再挑细节；不先看总览直接排版，等于凭文件名猜主体形状与尺度。
+- **★字体看的是轴与回退，不是字样**：可变字体至少把**前三轴**分别在 min/默认/max 三档看一遍（旁边导出的轴范围表是浏览器报告值，不是设计稿声称值）；拉丁样本里**回退字体**会显形——正文字形与标点走样多半是回退，不是字体本身。
+- **★视频用四帧条带定 poster**：每段取**首帧、尾帧 + 按画面变化量挑的 3 帧**（共 5 点，含时间码），**先看首帧再定封面**；条带只是采样，浏览器可能漏掉剪辑点或缺解码器，要用的那一秒必须播放确认。
+- **★"必须存活区"用百分比框，验收在五档宽度上**：把不能裁掉的主体区域按左上右下写成百分比矩形（如 `1:15,10,75,90`），在五种屏宽下看 `cover` 效果；**露底=框该更窄或更矮**，输出建议框尺寸与 `objectPosition` 一起用，再逐档复查。
+- **提升层**：工具（素材总览与裁切验证）／工作流（排版前置检查）。触发词：接触表、look.mjs、可变字体三轴、回退字体、poster 首帧、cover 百分比。
+
+## r1484A-2 · 图转可编辑稿：让评审模型"看叠加在裁片上的几何"再改，验收分文本/形状/连线条三关（来源：arXiv 2612.05044 Pixel2Primitives）
+
+- **来源**：arXiv 2612.05044，2026-12 提交，2026-12-20 r1484A 实拉 abs；逐串判重 `2612.05044` 0 · `Pixel2Primitives` 0 · `P2PBench` 0。
+- **★感知与几何要分开**：区域提议（分割）→ VLM 把区域组织成重建任务 → 形状与连线条表达成「部件/路径/采样点」层级 → **VLM 评审把预测几何叠回原图裁片上**看偏差再改 → 数值拟合把修正后的观察转成参数化基本体与曲线。判据：**"看起来像"靠叠图比对，"改得动"靠参数化基本体**，两件事不能合成一个"像不像"的分数。
+- **★验收三关**：文本、形状、连接（连线关系）分别判——连线错位时整图语义就变了，但它常常在文本与形状都对的图上被漏掉。
+- **★数据侧的可用做法**：矢量 PDF 里被切碎的绘制路径要**先聚成完整元素**再当标注（本篇据此得到 98,861 张元素级标注图）；拿现成矢量稿当样本时，先做这一步聚合，否则标注的是碎片不是元素。

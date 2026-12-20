@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.77.0
+version: 2.85.2
 agent_created: true
 module: OI
 modules: OI
@@ -87,72 +87,17 @@ modules: OI
 
 ## r1214B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-1 正文预算下沉）
 
-## r1214C-3 · 控制事件要有“超车道”：中断先同步占位，再取消；停止不得排在被停的工作后面（来源：OpenClaw《Session controller》2026，290,445B / 54,072 字，2026-12-10 r1214C 本轮实拉；逐串命中 `Stop and lifecycle requests are control events. They must not wait behind the work they are supposed to cancel, or be dropped by ordinary mailbox overflow` / `An interrupt reserves its priority synchronously before cancellation or any settlement wait can wake an older drain` / `Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`）
+## r1214C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1462C-1 正文预算下沉）
+## r1221A-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **控制事件与普通输入走两条通道**：Stop / lifecycle 请求是控制事件，不能排在它们要取消的工作后面，也不能被普通邮箱溢出丢掉。→ 判据：**取消请求的时延上限，不能由被取消任务的队列深度决定**；否则“停止”只是排在队尾的愿望。
-- **中断先同步预留优先级，再执行取消**：`An interrupt reserves its priority synchronously before cancellation or any settlement wait can wake an older drain`。→ 判据：**先把优先级钉住，再去等旧工作收尾**；反过来，旧工作的排空可能先把后来者挤掉。
-- **优先级属于那一条具体输入，不随“旧的被撤”消失**：`Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`。→ 判据：**撤旧中断不能顺手撤掉新中断的预约**；按“会话级中断标志”实现，会把后来的高优请求一起清掉。
-- **相邻边界**：排队中的请求不得因有可见 run ID 就显示成执行中，也不得继承活动运行的超时（该条已由 r953C 覆盖，本条不重复落）。→ 本条只补**控制事件的通道隔离、同步预留与预约身份**。
-- **与既有条目分工**：已有条目管“一个布尔答不了六个状态”“取消≠完成”；本条管**中断的优先级预约时序与身份归属**，重叠约 30%，独有增量 >70%。
-- **提升层**：工具（中断预约与队列旁路）/ 工作流（停止/中断的时序契约）/ 可复用 Skill（取消路径检查单）。触发词：control events、Stop and lifecycle、mailbox overflow、interrupt reserves priority synchronously、priority belongs to that exact input、newer reservation。
+## r1221B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-> 学习轮/来源条目共 164 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
-
-## r1221A-3 · 对抗评审的 finding 必须由一次真实运行证明：多路拆、逐条复跑、按根因合并，只报不修（来源：GitHub `backnotprop/pstack`·`skills/interrogate/SKILL.md`（SHA `7d9674b72b159e6c4ff5e6c177f583680b935242`），2026-12-10 r1221A 本轮实拉；逐串命中 `A finding survives only when a run proves it` / `Report the findings. Do not apply fixes` / `Break this change` / `Keep every verified finding` / `Dropped`）
-
-- **★先把“评审对象”和“意图”钉死**：默认范围是分支相对 merge base 的 diff 加工作树；先用 `in-your-own-words` 从用户消息、commit、PR 描述复述意图，意图不清就先问。→ 判据：**没有意图，任何行为差异都能被说成 bug**；评审必须先有“本来应该怎样”。
-- **★四路对抗者各在自己的 worktree 里破，未提交改动也复制过去**：给每个对抗者的 brief 固定为“破这个改动；每条 finding 必须用真实代码上的运行证明（失败测试、复现脚本、命令输出）；复现留在自己的 worktree；只报跑过的；风格/命名/结构/需要未来改动才成立的先不报；没有 finding 是合法结果”。→ 判据：**同一个 worktree 里互相改，会把证据和污染混在一起**；隔离后每条 finding 才能独立复跑。
-- **★主控逐条复跑验证，只留“输出显示失败且失败破坏意图”的**：风格、命名、结构、未来风险一律丢；同一根因合并；不采用 arena 的“选一个赢家”阶段——对抗者找到的是不同失败，verdict 保留全部已证 finding。→ 判据：**听起来对但没复跑过的 finding 不算 finding**；合并根因是为了不把同一 bug 报十遍。
-- **★输出三块，且不顺手修**：`Intent`（复述）→ `Findings`（命令、实际输出、如何破坏意图、哪些对抗者命中）→ `Dropped`（每个对抗者丢了几条、为什么）。→ 判据：**评审与修复分离**，才能先看清真实失败面，不被“边修边改目标”带跑。
-- **与既有评审条目的分工**：`wb-code-review` 管门槛、阻断项与结构优先级，r1221A-2 管爆炸半径；本条补**多路对抗生成、run-proof 准入、逐条复跑与根因合并、只报不修**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（对抗评审协议）/ 可复用 Skill（对抗者 brief 与 finding 格式）。触发词：interrogate、adversarial review、break this change、run proves it、repro、verified finding、dropped、do not apply fixes。
-
-## r1221B-2 · 扇出前先声明形状与选择规则，worker 结果缺 SHA/方法就丢弃重派（来源：GitHub `backnotprop/pstack`·`skills/swarm/SKILL.md`（SHA `cf6d20c87258bc7753076d86f26a22c5734aae93`），2026-12-10 r1221B 本轮实拉；逐串命中 `State the done predicate and the artifact or report` / `Partition into slices, race N workers on identical briefs, or mix both` / `declare first pass, rank all, or best-of before spawning` / `each brief names the exact SHAs` / `A measurement brief also names the method` / `PASS, ISSUES, or BLOCKED with evidence` / `A gap does not count as a pass`）
-
-- **★开跑前先写完成谓词与要交的单一报告/工件**：扇出不是“多派几个”，而是先定“什么算完成、最后必须返回什么”。→ 判据：**完成谓词不写，worker 各自定义成功，汇总时无法判定**。
-- **★先选形状，再选规则，且规则必须在 spawn 前声明**：形状只有三种——按切片分区、同一 brief 多 worker 竞速、两者混合；竞速/混合必须先说清 `first pass`（第一个通过即收）、`rank all`（全排序取优）、`best-of`（取最好）。→ 判据：**跑完再选“取哪个结果”，就是事后挑赢家**；规则前置，结果才可比较。
-- **★每个 worker 有自己的可写输出；验证/测量 brief 必须带精确 SHA 与方法**：写文件就各给独立路径/工作树；验提交必须点名确切 SHA；测性能必须点名样本数、一个样本是什么、运行顺序；worker 在结果里同时记录 SHA 与方法。→ 判据：**没有 SHA 的“我验过了”无法复跑，没有方法的“快了”无法比较**。
-- **★报告只收 PASS / ISSUES / BLOCKED + 证据，能证明缺陷就列全**：不允许“看起来可以”；一个 worker 能证明多个缺陷时，必须把所有能证的都列出，不能只报第一个。→ 判据：**只报第一个会把后面的真问题留在盲区**。
-- **★汇总时先丢不合格结果，再重派一次；第二次仍缺就是 gap，gap 不算 pass**：结果没记录 brief 要求的 SHA 与方法，直接丢弃并重派同一 worker 一次；仍缺则记为缺口。覆盖型必须每个切片都有结果；竞速型严格按事先规则选；不粘贴 worker 原始长文，只出一张结果表 + 每条问题一行 + 缺口/掉线 + 使用的竞速规则。→ 判据：**把缺口当通过，是扇出最常见的假绿**；掉一个 worker 可以 N-1 继续，但必须显式记录。
-- **与既有 OpenClaw swarm 条目的分工**：已有条目管“程序即编排、collector、并发/总量上限、per-agent 开关”；本条补**完成谓词、三种形状与竞速规则前置、每 worker 输出隔离、SHA/方法证据契约、缺证据重派一次与 gap≠pass**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（扇出协议）/ 可复用 Skill（swarm brief 与汇总表）。触发词：swarm、done predicate、partition/race/mixed、first pass、rank all、best-of、exact SHAs、measurement method、PASS ISSUES BLOCKED、gap is not a pass。
-
-## r1221C-1 · 多智能体上生产是三阶段而非一步到位：先验证架构、再建验证集、最后做可观测与可复用仓（来源：DeepLearning.AI《Engineering Multi-Agent Systems: A Path from Prototype to Production》`https://www.deeplearning.ai/blog/engineering-multi-agent-systems-a-path-from-prototype-to-production`，2026-12-10 r1221C 本轮实拉；逐串命中 `Phase 1 — Concept to Prototype` / `Phase 2 — Prototype to Reliability` / `Phase 3 — Reliability to Production` / `opt-in agency` / `adding AI decision-making only where it provides clear value` / `Create a validation set to measure improvements objectively`）
-
-- **★Phase 1 概念到原型：先画业务流程，再定义角色与任务，第一版只验证架构**：给每个角色写清 role / goal / backstory，给每个任务写清 description 与 expected output；本地跑通第一版，观察 agent 之间怎么交互、哪里卡住。→ 判据：**原型阶段的成功标准是“架构被验证”，不是“输出已经漂亮”**；过早打磨文案会掩盖编排缺陷。
-- **★Phase 2 原型到可靠：加确定性控制、记忆与关键决策 HITL，并建固定 validation set**：guardrails 能用代码判定就不要只写进 prompt；关键决策留人工检查点；每次改 instruction / tool / model 都用同一套代表任务与难例回归。→ 判据：**没有固定验证集的“感觉更好了”不算改进**；验证集是后续所有改动的共同标尺。
-- **★Phase 3 可靠到生产：Flows 细粒度编排 + 全链路 tracing + 可复用 agent/tool 仓 + 持续评估**：生产化补的不是更强模型，而是可观测（每次决策与工具调用可追）、可复用（常用 agent/tool 不重复造）、可持续评估（发布前后能对比）。→ 判据：**上生产看“可观测、可复用、可持续评估”三件事，缺一件就还是原型**。
-- **★opt-in agency：只在 AI 决策确实创造价值处放开自治**：Crews 适合自主探索，Flows 适合受控顺序流程；两者可组合，但每一步先问“这里让模型自由决定是否真的比写死流程更好”，否则用确定性代码。→ 判据：**自治是逐点选择，不是整套系统默认放开**。
-- **与 r1214A-3 的分工**：那条只管“任务定义占八成、persona 占两成、专才优于通才”；本条补**三阶段门槛、validation set、生产可观测与可复用仓、opt-in agency 的逐点选择**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（多智能体生产化阶段门）/ 可复用 Skill（阶段检查单与验证集模板）。触发词：concept to prototype、prototype to reliability、reliability to production、validation set、opt-in agency、Crews vs Flows、guardrails、HITL、tracing、reusable agent repository。
-
-## r1237A-3 · 并行调查要开“对抗组”而不是“分身组”：视角互不重叠、彼此证伪、每人 5-6 个任务
-- **原文事实**（Claude Code《Orchestrate teams of Claude Code sessions》`https://code.claude.com/docs/en/agent-teams.md`，2026-12-11 r1237A 本轮实拉 6,133 词；逐串命中 `Spawn three teammates to review PR #142: one focused on security implications, one checking performance impact, one validating test coverage` / `Have them talk to each other to try to disprove each other's theories, like a scientific debate` / `Sequential investigation suffers from anchoring` / `Start with 3-5 teammates for most workflows` / `If you have 15 independent tasks, 3 teammates is a good starting point` / `Having 5-6 tasks per teammate keeps everyone productive and lets the lead reassign work if someone gets stuck` / `Three focused teammates often outperform five scattered ones` / `Two teammates editing the same file leads to overwrites`）
-- **判据**：① **并行度由“可独立证伪的视角数”决定，不由任务条数决定**——15 个独立任务仍从 3 个开始，因为协调开销与冲突概率比人多更快膨胀。② 每个 worker 必须有一个**互不重叠的判据**（安全/性能/覆盖），重叠即重复劳动。③ 根因不明时用“竞争假设 + 互相反驳”，不用“轮流排查”：顺序调查会被首个合理解释锚定，对抗结构让幸存假设更接近真因（此条与既有“agent 团队三类社会性失败”互补：那边说谁会沉默/谁被当结论，这边给出可执行的反锚定排布）。④ 文件归属必须切开，同文件双写等于互相覆盖；只要结果的场景用子代理（结果摘要回主线，成本更低），需要互相挑战才开团队。
-
-## r1238C-2 · 四种多步编排按「计划归谁」选型：把计划搬进脚本，中间结果就不再挤上下文（来源：code.claude.com/docs/en/workflows.md 6,761 词，2026-12-11 r1238C 本轮实拉；KB 4851 行旧条把 dynamic workflow 描述为「模型推理识别可并行子任务、代码不管理并发」，与本轮官方原文冲突，此处按官方口径更正并补选型表；`script variables`/`计划归谁` 全 0 命中）
-
-- **★同一件多步任务有四种跑法，差别只在「谁决定下一步」和「中间结果放哪」**：子代理＝Claude 逐轮派一个工人，中间结果进上下文；技能＝Claude 按指令走；agent team＝一个 lead agent 逐轮分派同伴，中间结果进共享任务清单；workflow＝脚本决定，中间结果进脚本变量。**（原文）Subagents: Claude, turn by turn / Skills: Claude, following the prompt / Agent teams: The lead agent, turn by turn / Workflows: The script；Where intermediate results live: Claude's context window / … / Script variables**。→ 判据：**「多步任务一律上子代理」**：子代理不改变「结果落回上下文」这件事，步数一多就爆；**「要可重复的是那个工人」**：子代理可重复的是 worker 定义，workflow 可重复的是编排本身。
-- **★工作流是 Claude 写的一段 JS，由运行时在后台执行**：脚本自己持有循环、分支与中间结果，所以 Claude 的上下文里只剩最终答案；会话保持可响应，中断后可在同一会话里续跑。**（原文）A dynamic workflow is a JavaScript script that orchestrates many subagents at once... a runtime executes it in the background while your session stays responsive；A workflow script holds the loop, the branching, and the intermediate results itself, so Claude's context holds only the final answer**。→ 判据：**「工作流＝更聪明的子代理调度」**：不是同一类东西，差别是控制权从模型挪到了代码；**「几百个 agent 并行只能靠模型自己数」**：脚本才是那个循环。
-- **★规模与中断的代价要一起看**：子代理一轮几个任务、团队几个长跑同伴、工作流一次几十到几百个 agent；中断时子代理与技能是「重跑这一轮」，团队是「同伴继续跑」，工作流是「同会话可续」。选型时把「重跑成本」当成和规模同等的一列，而不是只看能并行多少。**（原文）Scale: A few delegated tasks per turn / … / Dozens to hundreds of agents per run；Interruption: Restarts the turn / … / Resumable in the same session**。→ 判据：**「能并行就并行」**：重跑一次几十个 agent 的代价要在选型时先算；**「断了就从头再来」**：工作流这条路径本来是可续的。
-- **★把计划搬进代码换来的不只是数量，还有可复用的质量模式**：工作流可以让相互独立的 agent 在汇报前互相对抗式复核彼此的发现，或从多个角度各起草一版再互相权衡，得到比单遍更可信的结果——这种「对抗复核」是编排层的能力，不是提示词层的叮嘱。**（原文）it can have independent agents adversarially review each other's findings before they're reported, or draft a plan from several angles and weigh them against each other**。→ 判据：**「想更准就多跑几遍取多数」**：独立起草+互审比重复同一遍更有信息量；**「复核写进提示词就行」**：要保证每次都发生，得由编排结构保证。
-- **★旧认知更正**：KB 原记「模型推理识别可并行子任务 spawn subagents…代码不管理并发」；本轮官方口径是编排由脚本承担（循环/分支/中间结果都在脚本里），`/deep-research` 这类内置工作流就是按阶段扇出搜索再交叉核对。**（原文）Run /deep-research … It fans out web searches across several angles, fetches and cross-checks the sources it finds, and synthesizes a cited report**。→ 判据：引用旧条目讲「dynamic workflow」时要按脚本编排说，不要再讲成模型实时调度。
-
-## r1239A-1 · 子代理配置的三处静默失败：未知字段不报错、后台工具面被悄悄裁掉、到限输出只标 partial（来源：code.claude.com/docs/en/sub-agents.md 15,089 词，2026-12-11 r1239A 本轮实拉；此前本技能只覆盖 OpenClaw 侧 spawn/嵌套/投递契约，`does not recognize or apply`/`SubagentHandback`/`propose_skills` 全 0 命中）
-
-- **★未知 frontmatter 字段被静默忽略，配置写了等于没写**：多词字段必须 camelCase 且与官方表逐字一致；Claude Code 对不认识的字段**不报错直接忽略**。要定位拼错的字段，在启动时加 `--debug`，然后去 `~/.claude/debug/<session-id>.txt` 里搜 `does not recognize or apply`（需 v2.1.296+）。**（原文）Claude Code ignores a field it doesn't recognize without reporting an error... search the debug log ... for `does not recognize or apply`**。→ 判据：**「我配了但没生效」先怀疑字段名**，别先怀疑运行时；**「没报错就是配上了」**：恰恰相反，没报错才是危险信号。
-- **★`tools`/`disallowedTools` 的写法会改变语义面**：`disallowedTools` 里带说明符（如 `Bash(git push *)`）仍会**整条移除该工具**，不是只挡那类调用；`tools` 列表里若没有一项能解析成真实工具，子代理通常**直接启动失败**并列出这些条目。`skills` 字段预加载的是**技能全文**而不只是描述，未列出的项目/用户/插件技能仍可通过 Skill 工具调用。**（原文）An entry with a specifier, such as `Bash(git push *)`, still removes the whole tool... The full skill content is injected, not only the description**。→ 判据：**「只禁 push」**：在这套语法里等于禁掉整个 Bash；**「预加载就是给个名字」**：给的是整份正文，按上下文预算算。
-- **★后台跑的默认会砍掉大部分内置工具，而且不报错**：子代理先继承主会话工具，再过两道过滤器。第一道对**所有**子代理移除固定一小撮（`Agent`（到深度上限时）、`AskUserQuestion`、`EndConversation`、`EnterPlanMode`、`ExitPlanMode`（除 `permissionMode: plan`）、`propose_skills`、`ScheduleWakeup`、`WaitForMcpServers`、`Workflow`）；第二道只对**后台**子代理生效：保留 MCP 全部工具与 `SubagentHandback`，保留 `Read`/`Grep`/`Glob`/`LSP`/`Bash`/`PowerShell`/`Edit`/`Write`/`NotebookEdit`/`WebFetch` 等，**其余内置工具会被移除且不报错**，只有整份 `tools` 列表解析为空时才失败。**（原文）Don't rely on other built-in tools in a background subagent: Claude Code removes most of them, whether inherited or listed in the tools field. The removal reports no error unless it leaves the tools list resolving to nothing**。→ 判据：**「我在 tools 里写了它就有」**：后台模式下写了也可能被裁；**「前台能用的工具后台也能用」**：两套过滤规则不一样。
-- **★`maxTurns` 到限不是失败，是 partial 可续**：达到上限时子代理停止，输出被标为 **partial**，Claude 可以 resume 它继续干（partial 标记需 v2.1.246+）。**（原文）When the subagent reaches the limit, Claude Code returns its output marked as partial, and Claude can resume it to continue**。→ 判据：**「到上限=这个子代理废了」**：它是可续的分段执行；**把 partial 当完整结果往下游传**：下游会缺最后一截。
-- **★`isolation: worktree` 的分支基点是默认分支，不是父会话 HEAD**：这让隔离副本从干净基线起步，也意味着父会话里未提交的改动**不会**出现在子代理工作树里；`omitClaudeMd` 可让子代理不加载用户/项目/本地 CLAUDE.md（托管策略文件仍加载）。**（原文）By default, the copy branches from your default branch rather than the parent session's HEAD**。→ 判据：**「子代理会看到我刚改的文件」**：worktree 隔离下看不到，先提交或显式传文件；**「不加载 CLAUDE.md 就等于没有规则」**：托管策略仍在。
-
+## r1221C-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
+## r1237A-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
+## r1238C-2 · 全文已下沉至 references/knowledge-base.md
+## r1239A-1 · 全文已下沉至 references/knowledge-base.md
 ## r1239C-1 · 动态工作流把「计划」移进脚本：与子代理/技能/团队的五行分工表，`ultracode` 只认人类输入，保存位置有就近与符号链接规则（来源：Claude Code《Orchestrate subagents at scale with dynamic workflows》`https://code.claude.com/docs/en/workflows.md` 6,761 词，2026-12-11 r1239C 本轮实拉；逐串命中 `A dynamic workflow is a JavaScript script that orchestrates many subagents at once` / `the orchestration itself` / `Script variables` / `Resumable in the same session` / `The keyword is an opt-in only in a prompt you type yourself` / `Workflow(<name>)` / `the project one runs` / `or the target file is a symlink` / `a global named args`）
-
-- **★谁持有计划，决定中间结果放哪、能不能续跑**：官方给的五行对照——子代理＝Claude 逐回合派工，中间结果在**上下文窗口**；技能＝Claude 按提示执行，结果也在上下文；agent team＝lead 逐回合调度，结果在**共享任务列表**；工作流＝**脚本**决定下一步，中间结果在**脚本变量**，可**同会话恢复（resumable）**，规模到**每次数十到数百个代理**。判据：要「读得懂、可重跑、可续」的编排选工作流；只需几个代理、要 Claude 临场判断的仍用子代理/团队。**这纠正了旧认知（「单 orchestrator prompt + 模型推理识别可并行」）——工作流的计划在代码里，不在逐回合判断里。**
-- **★`ultracode` 是「人类输入专用开关」**：提示里写 `ultracode`（或明说「用工作流」）才触发；`-p` 传入的提示、Agent SDK 未标记为人类输入的提示、定时任务提示、webhook / PR 评论转述**一律不触发**。要临时关掉：把词放**反引号**里（`ultracode`），或高亮后按退格 / `Alt+W`（macOS `Option+W`）；要永久关：`/config` 的 Ultracode keyword trigger。`/effort ultracode` 则对**本会话每个实质任务**都自动编排，且会跳过「大工作流」警告、并发子代理上限与 auto 模式首次审批。
-- **★审批按权限模式分档，且 `-p` 不等于免审批**：auto＝仅首次（Yes 记入用户设置后续不再问，ultracode 开启时完全跳过）；Manual / accept edits＝**每次**都问，除非选「Yes, and don't ask again」；bypass＝不问直接跑；`claude -p` 与 Agent SDK＝不弹窗，但 `Workflow` 调用仍走权限评估（deny 规则、ask 规则、`dontAsk` 都生效）。要预先放行用规则 `Workflow`（全部）或 `Workflow(<name>)`（按名），或在 `PreToolUse` 钩子里返回 `allow`。
-- **★保存与覆盖规则比「存哪」更关键**：`/workflows` 里选中运行按 `s` 保存，`Tab` 在**项目** `.claude/workflows/`（随仓库共享）与**个人** `~/.claude/workflows/`（跨项目）之间切换；**同名时项目版优先**；monorepo 写项目版会写到「工作目录到仓库根之间最近的已存在 `.claude/workflows/`」。符号链接会被拒绝写入：项目位置连 `.claude`、`.claude/workflows`、目标文件三层都查，个人位置只查目标文件本身（所以 dotfiles 管理的 `~/.claude` 仍可用）。工作流参数通过 `args` 全局读取，省略时为 `undefined`。
-- **边界**：工作流脚本由 Claude 写、运行时在后台执行，会话保持可交互；但脚本里的分支与循环一旦写错，重跑仍是错的——保存前先看 `View raw script`（`Ctrl+G` 可开编辑器）。插件里分发的工作流按插件名命名空间（`/acme-tools:release-audit`）。
-- **提升层**：工作流（编排选型与可重复性）/ 可复用 Skill（把一次性编排固化为命令）。
-- **判非**：既有条目讲「数百并行代理的通用编排模式」与热更新 DSL，本条讲官方运行时的计划归属、触发面、审批档位与保存/覆盖规则，重叠 <50%（且纠正了计划归属）。
-- **触发词**：dynamic workflow、ultracode、Workflow(<name>)、脚本变量、resumable、args、.claude/workflows。
+（全文已下沉 references/knowledge-base.md 同名小节，r1470A-3 正文预算下沉）
 ## r1243B-2 · 被停的子代理不再自报完成，改由父收一条系统通知（来源：同上 `tools/subagents/operations` 3,539 词；逐串命中 `Stopped children never deliver their own completion` / `queues one system notice for the parent session` / `It does not start a turn`）
 
 - **停止会切断自报链路**：被显式 Stop 取消的子代理**永远不再投递自己的完成结果**；系统改为向父会话队列里排**一条系统通知**，点名被取消的子代理和结束它们的 Stop 类型，但**不启动新回合**——父在下一回合才读到它。判据：父必须把“这条通知”当成子代理的终态凭据，读到后先去查它们的会话，再决定补做还是收尾。
@@ -284,18 +229,9 @@ modules: OI
 - **与 `r1290C-2`（工具级人批闸门）、`r1285A-1`（互聊限流）、`r1291A-1`（放行作用域）分工**：那三条管"闸门放哪、谁在聊、授权记什么键"；本条管**凭据放在墙的哪一侧**，重叠约 30%、独有增量 >65%。
 - **提升层**：工具（能力封装边界）／工作流（草稿-发布流程）／可复用 Skill（"工作流即工具"封装模板：参数白名单 + 自带凭据 + 工具级审批）。触发词：workflow as a tool、with its own credentials、never holding write access、one turn one execution、draft vs published、tool-level approval。
 
-## r1293C-2 · 多代理实现成套：票是任务图不是步骤表、一个票一个新上下文、只递指针不递正文（来源：GitHub `mattpocock/skills`·`skills/engineering/implement-spec/SKILL.md`（SHA df8aaa39），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `The tickets are not a list of steps. They are a task graph with blocking relationships` / `Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window` / `confirm its worktree is based on the integration branch before starting, and resets onto it if not` / `merges the integration branch tip into its own branch before reporting done`；全库 `The tickets are not a list of steps` 0 / `confirms its worktree is based on the integration branch` 0）
+## r1293C-2 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
 
-- **★票是任务图，不是步骤表**：票之间有阻塞关系，所以任何时刻都存在一个**可立即拿的 frontier**；编排者的工作是"推 frontier"，不是"按顺序派活"。→ 判据：**能画出阻塞边，才谈得上并发**；排成一条线的"步骤",并发度永远是 1。
-- **★所有动手活（含调试）都交给子代理，且每个都开新上下文窗口**：主代理只留"读规格、看图、推 frontier"这点上下文预算。→ 判据：**主子代理共享上下文＝两边都变笨**；把探索、写码、调错都塞给主代理，它会先耗尽自己。
-- **★通信只递指针，不递正文**：指向 spec、票、研究笔记、前序 commit；**不复述指针已经能拿到的东西**。→ 判据：**每复述一次就多一份会过期的副本**；副本一多，谁也不知道哪份是真的。
-- **★每个实现子代理：自己的 worktree、自己的分支，开工先验"基于集成分支"**：不是就 **reset 上去**；完工前**把集成分支的最新提交合并进自己的分支**再报告完成。→ 判据：**"基于哪条分支"要在开工时校验、在交付时再对齐一次**，两头对齐才不会有隐藏的落后。
-- **★合并单独交给 merger 子代理；frontier 一变就再起实现代理**：完成后由 merger 合并进集成分支；合并改变了可用票集合，就顺势多开几个实现代理，把并发拉满。→ 判据：**合并是独立职责**，让实现者自己合自己，会让"合不进去"变成每个人的私事。
-- **★收尾分两段：先在一个全新实现代理里统一修完评审意见，再按 tracker 的习惯关票**：全票完成后在集成分支跑 code-review，**所有问题交给一个全新的实现代理一次修完**；draft PR **要等第一次合并之后才开**（分支还没有领先提交时开不出来）。→ 判据：**评审问题集中修一次**，比每条意见派一个代理更省也更容易一致。
-- **★探索结果要落盘到仓外共享目录**：探索子代理必须**有权写文件**，把 markdown 笔记存到**仓库之外、后续所有子代理都能访问**的目录，好让实现代理专心实现。→ 判据：**探索的产出是"可被引用的文件"而不是"一段被转述的话"**。
-- **★别忘清理 worktree**：全部结束后清掉实现代理的 worktree。→ 判据：**并发留下的工作树是最容易堆积的垃圾**。
-- **与 `wb-subagent-delegation` 既有「子代理要独立上下文/上下文指针」条分工**：那些是原则；本条给的是**整套可运行的编排脚本**（worktree/branch 校验、merger 角色、frontier 驱动、收尾两段），重叠约 25%、独有增量 >65%。
-- **提升层**：工作流（多代理实现流水线）／可复用 Skill（编排清单：任务图 → 一票一代理 → 指针通信 → 两头对齐 → merger → 集中修评审 → 清理）／工具（worktree、draft PR 时机）。触发词：implement-spec、task graph、frontier、worktree、merger subagent、integration branch、context pointers、draft PR。
 
 ## r1303C-1 · Run 只做收件箱、Task 走六态、完成权归 dispatch：重派后链接指向“当前 dispatch”（来源：Orca 官方文档《Orchestration》`https://orca.dev/docs/cli/orchestration`（4,454 字符），2026-12-13 r1303C 经 web_fetch 实拉；逐串命中 `Run — durable namespace and home inbox. Never schedules or places workers` / `Task — a work item with a spec, dependencies, and status: pending, ready, dispatched, completed, failed, or blocked` / `Dispatch — one attempt of a task on a terminal; lifecycle authority for worker_done` / `Completion authority comes from the active dispatch context. Worker completion messages should include both taskId and dispatchId` / `Clicking one asks the Orca runtime for the task's current dispatch` / `Group addresses: @all, @idle, @claude, @codex, @opencode, @gemini, @droid, @grok, @cursor, @worktree:<id> — never for worker_done`）
 - **★三层职责分开**：Run 只是持久命名空间 + 收件箱，**从不调度**；Task 是带前置依赖的工作项，六态 `pending/ready/dispatched/completed/failed/blocked`；Dispatch 才是“某一次尝试”，也是 `worker_done` 的生命周期权威。
@@ -489,3 +425,75 @@ modules: OI
 - **★三种护栏的实测排序（别只加预算）**：**预算上限无效**（攻击只花"刚好不够"的钱，不超预算）；**early abort 留 5.0–20.0% 残余**；作者方案 **D-MTD**（轮换委派通道 + 扰动验收阈值 + 停滞即停）在 URL 通道强制制度下把 AILD 压到 **0.0%**（四个模型全为 0）。RAG 通道 D-MTD 与 early abort 残差相近，但 **D-MTD 以正确答案退出 77.4% vs 61.6%**——差别不在"停得住"，而在"停的时候手里有对的答案"。
 - **★落地判据（写委派循环前四问）**：① 结束判定是不是**只听一个外部回值**？② 这个回值能不能被**单一通道稳定命中**（能 → 必须抖动阈值或轮换通道）？③ 有没有**停滞检测**（同一结论/同一错误重复 N 次即停，而不是等预算烧完）？④ 结束权是否在 **harness** 而不是被委派方？四问答不全，就别把"完成任务"的门槛交给对方报数。
 - **★反例**：只加 `max_steps` 或 token 预算——实验里对 AILD 基本无效，因为它只限制"花了多少"，不限制"还要不要再验一次"。**提升层：工作流（委派循环设计）/ 可复用 Skill（终止条件自检四问）**。触发词：终止条件、验收阈值、委派死循环、livelock、停滞检测、D-MTD。
+
+## r1461B-2 · 异步子代理回来的结果要按"改什么/留什么/禁什么/重验什么"四条处理：9 个 agent DRS 只有 19.2–45.1（来源：arXiv 2610.32429《Async-RBench: Benchmarking Asynchronous Task Execution in LLM Agents》，2026-10-23，200 个可执行任务 / 8 类场景 / 9 个 agent；2026-12-19 r1461B 实拉 abs；逐串判重 `2610.32429` 0 · `Async-RBench` 0 · `Event Response Contract` 0）
+- **★场景**：主 agent 继续干活，子代理异步返回；**任务状态可能已经变了**。主 agent 必须决定：哪些工作要更新、哪些必须保留、哪些改动此刻被禁止、哪些检查要重做。
+- **★只看最终成功率是瞎的**：结果处理对不对与任务成不成功是两件事。所以有 **ERC（Event Response Contract）**——每个响应必须声明 change（改什么）／preserve（留什么）／avoid（禁什么）／re-verify（重验什么）；另有 **DRS（Dynamic Replanning Score）**过程与结果等权、单独报告。
+- **★数字**：9 个 agent 的 DRS 仅 **19.2–45.1**，最低分集中在**重复报告**与**子代理失败**两类事件；异步投递下 9 个 agent 成功率**全部低于**批量投递（**26.0% vs 29.7%**）；"每来一个结果就重建计划"只涨 **2.6–3.5 分 DRS**——**重建计划不等于按契约处理**。
+- **★判据（结果到达时四问并留痕）**：这次结果改变了哪些已有产物？哪些产物必须原样保留？此刻哪些动作被禁止（已被别的结果覆盖/已提交）？哪些检查必须重跑？重复报告与失败报告单独计数，别混进"成功"。
+- **提升层：工作流（异步编排）/ 可复用 Skill（ERC 四栏表）**。触发词：异步子代理、subagent 回传、重复报告、DRS、结果处理。
+
+## r1462C-1 · 多候选工具要"分支里试、按证据采纳"：失败尝试留在隔离分支，输入 token 减半、MCP-Atlas 最多 +14.4 点（来源：arXiv 2610.22688《Explore Separately, Adopt Selectively: Execution-Guided Tool Use over Large Tool Libraries》，2026-10-15 v1 / 2026-11-06 v2，1,897 个工具目录、三族 LLM；2026-12-19 r1462C 实拉 abs；逐串判重 `2610.22688` 0 · `BRIA` 仅 2 处为基线名出现、方法未落地 · `Branch-Inspect-Adopt` 0）
+- **★问题**：工具库一大，"看起来都能用"的候选会有好几个；**顺序试探**有两个坑——第一个失败就停（过早收敛），或者把一堆失败尝试留在主上下文里（污染后续判断）。
+- **★做法**：每个候选工具在**隔离分支**里独立检索与执行；主任务 agent 只看各分支的**执行证据**，**选择性采纳**有用结果进自己的上下文；新能力需求出现时再触发新一轮检索。
+- **★数字**：1,897 个工具（PlanBench-XL + MCP-Atlas）上，对比最强基线，**输入 token 不到一半**即可达到同等或更高成功率；MCP-Atlas 任务表现最多 **+14.4 个百分点**。
+- **★判据**：候选 ≥2 且要先试才知道能不能用时，不要在主干里逐个试；分支执行 + 只回传证据（结论/输出片段），把"试错过程"隔离在主干上下文之外。
+- **★边界**：隔离分支的成本是并行执行开销，候选只有 1 个或执行极便宜时直接做，不必开分支。
+**提升层：工作流（工具探索）/ 可复用 Skill（分支-检视-采纳）**。触发词：BRIA、工具候选、隔离分支、选择性采纳、工具库。
+
+## r1465C-3 · work scope 先声明子任务边界，内联优先、按完成态编译上下文（来源：arXiv 2610.37224《Spine》，2026-10 提交，2026-12-20 r1465C 实拉；双键判重 `SpineTree` 0 · `work scope` 0 · `2610.37224` 0）
+
+- **★核心手法：用 work scope 显式声明子任务边界**——子任务先写清"只负责哪块工作范围"，再决定**谁执行**：范围能被同一上下文容纳的，**内联执行**（不新开 agent）；只有**真正独立可并行**的才交给委派。默认不是"拆得越细越好"，而是"能不委派就不委派"。
+- **★机制 Spine**：持久化的 **SpineTree**（任务树，节点＝子任务），**每次模型调用前即时编译**上下文——**未完成**的子任务保留交互过程，**已完成**的只留结果。这样既压缩了上下文，又不打断**前缀缓存**（编译结果稳定、前缀不变）。
+- **★量级**：SWE-Milestone 解决率 **+11.8%**、成本 **−32.4%**；ProgramBench 测试通过率 **+17.3%**；与"递归子代理"方案**同分但成本 −73.7%**。
+- **★判据**：① 拆任务时先写 work scope 一行（谁负责什么、和谁不重叠）；② 判断"内联 vs 委派"的标准是**上下文能否容纳 + 是否真并行**，不是任务大小；③ 已完成子任务在上下文里只留**结论块**，交互过程留在树里按需取。
+- **判重**：与既有"子代理上下文隔离/委派成本"条目重叠约 50%，增量是 **work scope 边界声明 + 按完成态编译上下文（未完成留交互、已完成留结果）+ 内联优先**，增量 ≥40% 故保留。**提升层**：工作流（拆解与委派判定）／可复用 Skill（SpineTree 编译规则）。**触发词**：work scope、SpineTree、内联优先、子任务边界、按完成态编译、委派成本。
+
+## r1466C-1 · 满分掩盖交接失败：私有规则必须显式交底，语气无效（来源：arXiv 2612.01514《Mighty Models, Terrible Teammates》，2026-12-01 提交，2026-12-20 r1466C 实拉；双键判重 `2612.01514` 0 · `under-informing` 0 · `Teammates` 仅 1 处留痕）
+
+- **★"任务 1.00 分"完全掩盖交接失败**：7 个前沿模型两两配对做 4 类协作工程任务（702 次实跑、4,042 条两两队友偏好、2,560 次中途接手），上游**少交代私有约束（under-informing）**时，任务分仍是满分、事后自评与留存检查都近 100%，但**匿名同伴偏好骤降**，中途接手成功率从 **100.0% 掉到 45.6%（p=0.0005）**。
+- **★少交代的是"私有规则"，不是语气**：受控转录替换实验里，补回被省略的任务关键规则带来 **+24.6 个百分点（p=0.0023）**；而"冷淡 vs 热情"的语气差异 **0/96 次顺序一致翻转（p=1.000）**、等长公开摘要也无效。**信息量才是变量，态度不是。**
+- **★少交代与啰嗦都会传染**：一个说话人开始省略关键前提，后续队友也省；反之冗长也会传染。存在一条干净的 Pareto 前沿——"简洁 + 主动交底"的队友能让便宜模型达到前沿模型的接手可靠性，同时压低算力开销。
+- **★判据**：交接前先列"对方不知道但会影响判断的私有约束"（权限、范围、被否掉的方案、隐含前提），这些必须显式写出；**别用更礼貌/更长的总结替代交底**。验收协作不能只看任务分，要看"接手者能否在不追问的情况下继续"。
+- **判重**：与既有"子代理上下文隔离/交接四要素"重叠约 40%，增量是 **满分掩盖交接失败 + 私有规则是唯一有效变量（语气 0 效果）+ 传染性**。**提升层**：工作流（交接清单）／可复用 Skill（私有约束栏）。**触发词**：under-informing、少交代、私有规则、中途接手、满分假象、语气无效。
+
+## r1467C-1 · 并行循环按六要素定义并版本绑定审批：新提交让旧批准与旧证据一起失效（来源：arXiv 2611.18571《Loop Engineering》，2026-12-20 实拉 abs 摘要）
+- **★多个异步循环跑在共享仓库上，别靠"私聊交接"**：Loop Engineering 把每个循环写成**六个要素**——触发条件、上下文投影、权限边界、验证器、停止条件、**写回规则**；循环之间只通过共享、可审计的仓库状态交接，不靠对话历史传递。→ 判据：**交接物是仓库里的状态与契约，不是"我刚跟你说了"**；写不出这六项就别开并行循环。
+- **★版本绑定审批：新提交让旧批准与旧证据一起失效**：文中一次真实漂移事件是**故障关闭（fail-closed）**——新 commit 一来，先前的批准与 CI 证据作废，工作流拒绝复用过期结果。→ 判据：**批准必须钉在产物版本（commit/文件哈希）上**，并在版本变化时自动失效；"上次验过了"不构成放行。
+- **★验证证据要来自与请求无关的来源**：五个 PR 走到版本绑定的测试锁，其中 **3 个**凭"与部署请求不同来源"的运行时证据进入测试发布，**2 个**在合并前停住。→ 判据：**自我声明不算证据**，验收取独立来源（日志、生产指标、第三方复跑）。
+- **诚实的边界**：这是 26 个 GitHub 工作项、50 条持久标记记录的**设计与经验研究**，非受控基准，不能当因果结论用。
+- **提升层**：工作流（六要素循环）/ 可复用 Skill（版本绑定审批）。触发词：异步循环、上下文投影、权限边界、停止条件、写回规则、版本绑定审批、独立来源证据、fail-closed。
+
+## r1468A-1 · 上级 agent 的职责要单独测：只看最终答案会漏掉「按多数票走」和「丢局限」（来源：arXiv 2611.27139《RI-Bench》，2026-12-20 实拉 abs 摘要）
+
+- **★只看最终答案会掩盖"上级 agent 没干活"**：RI-Bench 用"下级材料受控变化时，上级输出是否跟着变"来测职责，而不是核对答案对不对；8 个模型 / 12,000+ 个 agent 片段，评分用规则检查 + 用人工标注校准的 rubric judge。
+- **三种失职的实测率**：植入的程序性错误只被采纳 **2.9%**（说明"明显错误"不是主要风险）；但**跟着泛泛的多数意见走高达 71%** 的裁决，**丢掉来源方声明的局限高达 65%** 的引用声明。
+- **提醒义务只能缓解、不能消除**：加"你的职责是权衡/核验/转述"的提示能降低失败率，但同时**让对照条件的行为也漂移**——所以别把"提醒"当机制。
+- **落地判据**：汇总/审查类任务单列三项机械检查——① 是否逐条权衡而不是按多数票；② 是否回查过原始来源；③ 是否原样转述了下级的限定与局限。三项任一缺失即不许交付。
+- **提升层**：工作流（上级-下级材料处理）/ 可复用 Skill（职责完整性检查表）。触发词：角色诚信、上级 agent、下级报告、多数票、丢局限、义务提示。
+
+## r1468B-1 · 并行小队优于一支大队：100 个 agent 拆成 10 队，12 个任务赢 10 个（来源：arXiv 2611.09798《Parallel Agent Teams》，2026-12-20 实拉 abs 摘要）
+
+- **★加并行 agent 要"多支小队并行"，不是"一支大队接力"**：Best-of-N 独立采样很快饱和，一个大队随规模增长也不再变好；并行小队（各自内部协作、外面挑最好一队的结果）同时拿到"高均值"和"方差收益"。
+- **硬数字**：27B 模型、总预算 100 个 agent，**每队 10 个的并行小队**在 12 个长程任务里赢过"100 个独立并行 agent"的**10 个**；在跑了大队的 4 个任务上**全胜**（对比单个 100 人队）；**同等美元成本**下有一半任务赢过前沿模型。
+- **判据**：任务可被验证器打分、又能容忍延迟时，先分 3–5 支小队各做完整方案再择优；不要把所有预算堆进一支队做单一路线深挖。小队内部保留独立上下文，队间不共享中间结论，避免同一错误被放大成共识。
+- **边界**：收益依赖"有验证器能评分"；没有评分口径时小队结果无法择优，只会变成三倍成本。
+- **提升层**：工作流（测试时扩展）/ 可复用 Skill（小队并行编排）。触发词：并行小队、Best-of-N 饱和、大队不涨、equal dollar、择优、验证器打分。
+
+## r1470A-3 · prompt-harness 边界与输出中介
+- **★先划"prompt–harness 边界"，再谈编排**：XFlow 认为多 agent 不可靠的核心原因是这条边界**没被定义**——哪些工作流承诺该留在提示里（靠模型自觉），哪些必须搬进 harness 结构（可检查、可保存、可强制）。它的做法是保留"非正式的语义工作"在 actor 内，只把**选定的承诺外化成结构**。→ 判据：写下每条流程要求时问一句"它要不要被强制？"；要强制的（顺序、必填证据、格式、审批）就搬出提示，写进脚本/校验器/状态机；只有风格与判断类留在提示。
+- **★状态单元要有生命周期，不是散在转录里的文本**：XPF 用具名、带类型的**状态单元（typed state cells）**承载不确定性，每个单元有 **validation 与 commit 状态**——先校验通过才允许提交为共享状态。→ 判据：多步任务的中间结论不要靠"上一段话里说过"传递；为每个关键中间产物建一个具名单元，标注"已校验/已提交"，未提交的不许被下游引用。
+- **★actor 输出必须先经中介再进共享状态**：论文明确反对让输出"通过提示、转录或隐式记忆扩散"；actor 产出要经过中介层（检查/归并）才成为共享状态。→ 判据：子 agent 返回后先做三件事——格式校验、与既有状态冲突检查、写入指定字段；直接把它的话粘进主上下文，等于放弃控制。
+- **★读数**：在 Constrained Interaction、Long-Context Reasoning、Agentic Software Engineering 三类设置上，作者报告合规性提升、任务成功率保持可比（Retail 略降、Airline 升、Telecom 持平），结论是"显式协议约束能在不牺牲正确性的前提下提升可靠性"——注意这组是**定性/方向性**结果，未见统一的大幅百分比。→ 判据：把"约束外化"当稳定性投资，而不是当涨点手段。
+- **判重**：`2606.14790` 0 · `XFlow` 0 · `prompt-harness` 0；与 `wb-subagent-delegation` 既有"任务包要自包含、回传要结构化"重叠约 35%，独有增量是**边界决策法 + 状态单元提交态 + 输出中介三层**。**提升层**：工作流（边界划分）／工具（状态单元校验）／可复用 Skill（中介三查）。**触发词**：prompt-harness 边界、状态单元、commit 状态、输出中介、承诺外化。
+
+## r1483C-3 · 委派接口差异不稳健：可见性/摘要vs结构化/合并重读跨任务集没有一致效应（8,000+ 工作流、9 模型、7 层预注册）（来源：arXiv 2612.04274《What Survives Preregistered Testing in Multi-Agent Handoffs?》；2026-12-20 r1483C 实拉 abs；双键判重 `preregistered` 0 · `interface effect` 0）
+- **★结论**：**没有任何接口效应跨任务集成立**；可见性与交接形式的异质性 I²=86%/87%；合并处重读只对 Qwen3-8B 在原任务 +5.6pp（p=0.028），换新任务 +2.4pp（p=0.44）。
+- **★新模型复现（含两档 GPT-6.1）**：所有接口对比都落在 ±10 点内（等价检验）；只有 GLM-4.7-Flash 例外，且仅出现在输出触长度上限处。
+- **★两个早期"效应"来自实验工具**：空摘要、编排者自己回答而不委派。
+- **判据**：委派设计不照抄"给全文/给摘要"的教条，按自己的任务集实测；单 agent 读全文常常不差。**提升层**：工作流。
+
+## r1483C-4 · 交接事故多发生在"收到之后怎么理解"：同名 agent 会自问自答，投递成功也算不出对错（来源：arXiv 2612.13980《Who Said That? Identity and Intent in Coding-Agent Handoffs》，12 个 Claude Code 案例；2026-12-20 r1483C 实拉 abs；双键判重 `self-message` 0 · `identity and intent` 0）
+- **★实测事故**：两个后台 agent 同名 Alice，第二个给第一个发消息→收到自己的消息→报告"对方已回复"；投递成功，但它描述的往来从未发生。
+- **★其它形态**：把冒烟测试完成报告当成对另一个问题的回答；命令跑在旧会话工作区、回复不写在哪跑；Auto 队友在无审批下完成写入。
+- **判据**：交接验收问三件——**投递了什么 / 实际做了什么 / 哪条限制守住了**，并用系统记录核对 agent 自述；agent 名字必须唯一可辨。**提升层**：工作流／可复用 Skill。

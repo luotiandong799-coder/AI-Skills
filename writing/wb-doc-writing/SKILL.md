@@ -1,7 +1,7 @@
 ---
 name: wb-doc-writing
 description: "技术文档写作与评审（设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求写设计文档、写方案/RFC、写 ADR、记录为什么这么决定、评审或润色技术文档时使用。核心：编辑即诊断、缺口标记法（source wanted / input wanted）、Why & What 决策框、ADR Negative 非空且 append-only、去名测试与冷读。不适用于做事前规约（走 wb-spec-driven）与生成物验证（走 wb-artifact-verification）。"
-version: 1.62.1
+version: 1.64.3
 agent_created: true
 module: KI
 modules: KI,TI
@@ -249,24 +249,10 @@ Instead of: [被否掉的选项] - [为何不选]
 
 > 学习轮/来源条目共 43 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
-## r1219B-1 · 先定文档模式，再按句子载重与歧义边界写（来源：GitHub `backnotprop/pstack`·`skills/technical-writing/SKILL.md`，SHA `6f53776d935064370738bebe79f9fc8f39987ade`，2026-12-10 r1219B 实拉）
+## r1219B-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-- **一篇文档只服务一个模式**：教程=边做边学，每步有可见结果；How-to=假定读者已会，只给动作与分叉；Reference=只描述、干燥、完整、按被描述对象的结构镜像；Explanation=讲为什么，允许观点。混模式就拆文并互链，不在一篇里既教学又查表。
-- **规则是诊断器不是模板**：某条规则让句子更差时，换一种改法或不动；不为凑短句把事实切碎。写真实符号/文件/参数名，不写同义词或“那个东西”的描述。
-- **一句一载重**：操作句只装一个动作；操作句超过约 20 词、其他句超过约 25 词就拆；条件与警告放在被保护的步骤之前；保留 `the/a`；一个动作只用一个动词；步骤写命令句，不写叙述、不用被动、少用 -ing。
-- **消歧四查**：`only/not` 紧贴被修饰词；拆长名词串；`it/they/this` 必须指向唯一先行词，禁止用 `this/which` 指代整句；并列项重复冠词，明确 `and/or` 的结合范围；用句号不用分号/破折号；不用斜杠与 `(s)`；同一个东西全篇同名；不用习语、拉丁缩写、比喻。
-- **交付前抽查四项**：模式是否单一、句子是否超载、指代是否唯一、术语是否同名；按抽查改，不逐条机械套。
-- **提升层**：模型（写作判断）/ 工作流（模式先定→逐句载重→消歧）/ 可复用 Skill（文档模式判定+消歧抽查单）。触发词：Diátaxis、one document one mode、tutorial/how-to/reference/explanation、sentence load、20 words、25 words、long noun strings、only/not、this/which、Global English。
+## r1295C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-## r1295C-1 · 改既有 docx 是改 OOXML：先合并碎片 run、删除段落标记等于并入下一段、点线右对齐用定位制表符（来源：GitHub `anthropics/skills`·`skills/docx/SKILL.md`（SHA a95379e1bb058bbca8c51edbd30de4d31ae4785b），2026-12-13 r1295C 经 GitHub contents API 实拉；逐串命中 `A .docx` `is a ZIP archive of XML files` / `zipfile.ZipFile(sys.argv[1]).extractall('unpacked')` `# not unzip, which restores symlinks` / `coalesce fragmented runs so text is findable` / `do NOT reformat or pretty-print` / `(cd unpacked && rm -f ../out.docx && zip -XrDy ../out.docx .)` / `the text element is` `<w:delText>` `, not` `<w:t>` / `The` `<w:del/>` `must come before the rPr's other children; their order is schema-enforced` / `A deleted paragraph mark ... means "merge this paragraph into the next"` / `pandoc --track-changes=accept` `never joins the paragraphs` / `PositionalTab` / `leader: PositionalTabLeader.DOT` / `zip -d output.docx '*/'`；全库 `positionaltab` 0 / `dot-leader` 0 / `accept_changes` 0 / `keepnext` 0）
-
-- **★改文件之前先"合并相邻同样式的 run"**：Word 会把一句话拆成很多 `<w:r>`（修订 id、拼写检查标记），你在文档里看得见的句子在 XML 里常常**不是连续字符串**，直接做替换会替换不到。先跑合并脚本（不动内容、不改渲染），再改。→ 判据：**搜索命中 0 不一定是文字不存在，可能是被 run 切碎了**。
-- **★解包用 `zipfile.extractall`，不要用 `unzip`**：后者会还原符号链接，而**外来的 docx 是不可信输入**；回包在解包目录里执行且**先删旧包**（`rm -f ../out.docx`），否则删掉的部件会留在旧包里；**不要重新格式化或漂亮打印 XML**。→ 判据：**"体积没变但改动没生效"，先查是不是打进了旧包**。
-- **★修订痕迹的两个语义陷阱**：删除的文本元素是 `<w:delText>` 不是 `<w:t>`；`<w:del/>` 元素必须排在该 `rPr` 其他子元素之前（schema 强制顺序，换位置文件就打不开）；**删除段落标记的含义是"把本段并入下一段"**，所以彻底删一段 = 删标记 + 每个 run 包 `<w:del>`。→ 判据：**验收时用 `--author "<你用的名字>"` 跑一遍**，它会报出"改了文字却没包 ins/del"的地方——那类漏包在"接受所有修订"的视图里完全看不见。
-- **★"接受修订"后出现空项目符号，多半是视图伪影不是文档缺陷**：`pandoc --track-changes=accept` 从不合并段落；LibreOffice 版能合并，但"被删段落后面跟一个空段"时也不合并。→ 判据：**看到孤立空 bullet，去 XML 查那段是不是整段删除**，不要为了消掉它去改正文。
-- **★同一行左右对齐的目录/条款编号用定位制表符，不要用句点或空格填充**：`PositionalTab`（右对齐 + 点线引导）放在 `TextRun` 里。→ 判据：**用 `.` 或空格堆出来的点线，一改字号/换行就散**。
-- **★交付前必须转成图看一遍**：docx → PDF → 每页出图逐页读；打包前顺手删掉 ZIP 的目录条目（`zip -d output.docx '*/'`），否则某些云协作服务会拒开。→ 判据：**没渲染过的 docx 不算交付**，XML 校验通过只说明结构合法。
-- **提升层**：工具（OOXML 解包/回包与校验脚本）/ 工作流（合并 run → 改 XML → 回包 → 转图看）/ 可复用 Skill（修订痕迹与段落删除判据）。触发词：merge_runs、extractall 不用 unzip、delText、del 元素顺序、删段落标记=并入下段、PositionalTab、转图验收。
 ## r1300B · 论证接地 / 长文协作节奏 / 格式五问 / explore-exploit 分离（4 点，正文在 references/knowledge-base.md）
 
 ## r1361A-1 · 目录域不自算页码：生成端只能“标脏”，让 Word 打开时算（正文见 `references/knowledge-base.md` §r1361A-1；来源：Microsoft Learn《Generating Table of Contents and Applying a Custom Style》档案帖 3,830B 与《Open XML SDK v2 FAQ Part 1》§8/§9，2026-12-15 r1361A 实拉；逐串命中 `Creating a table of contents requires some kind of layout engine in order to determine page numbers` / `the Open XML SDK does not perform layout functionality` / `Set the dirty attribute to have a value of true within the fldChar element` / `Set the upateFileds element in Settings.xml to be true` / `let Word update the TOC on open` / `{ TOC \o "1-3" \h }`；全库 `updateFields` 0 / `目录域` 0）
@@ -451,7 +437,6 @@ Instead of: [被否掉的选项] - [为何不选]
 ## r1371C · Word 导入外部内容块 `w:altChunk`（1 点，正文见 `references/knowledge-base.md` §r1371C-3；来源：Microsoft Learn《altChunk》页，2026-12-16 r1371C 实拉）
 ## r1372A · 断字与全角压缩三件套（3 点，正文见 `references/knowledge-base.md` §r1372A；来源：Microsoft Learn《autoHyphenation》《hyphenationZone》《CharacterSpacingControl》三页，2026-12-16 r1372A 实拉）
 
-
 ## r1373B-1 · `consecutiveHyphenLimit` 的 `val=0` 是“不限”，不是“禁止断字”；它只在开自动断字时才有意义（来源：Microsoft Learn《ConsecutiveHyphenLimit 类（w:consecutiveHyphenLimit）》wordprocessing.consecutivehyphenlimit 134,085B，2026-12-16 r1373B 实拉；逐串命中 `maximum number of consecutive lines of text that can end with a hyphen` / `Once this limit has been reached, the following line shall not be hyphenated regardless of whether or not it meets the criteria needed for hyphenation` / `shall have no limit on the number of consecutive lines of text that can end with a hyphen` / `<w:consecutiveHyphenLimit w:val="2" />` / `Parent Elements settings`；全库 `consecutiveHyphenLimit` 0）
 
 - 正文见 `references/knowledge-base.md` §r1373B-1（0 的语义反转、连续断字上限、父元素与量纲四点）。触发词：consecutiveHyphenLimit、断字上限。
@@ -483,9 +468,32 @@ Instead of: [被否掉的选项] - [为何不选]
 
 ## r1377B-3 · `w:hMerge` 是旧式水平合并：省略即关闭前组，规范要求读到就转成 `gridSpan`（正文见 `references/knowledge-base.md` §r1377B-3；来源：Microsoft Learn《HorizontalMerge 类（hMerge）》wordprocessing.horizontalMerge 200/16,651 字，2026-12-16 r1377B 实拉；逐串命中 `maintained for compatibility with legacy word processing documents which defined tables in this manner` / `this form or horizontal merges should not be produced` / `should be translated to the appropriate gridSpan` / `<w:hmerge w:val="restart"/>` / `CT_HMerge`；全库 `hMerge` 0、`hmerge` 0）
 
-## r1449B-2 · 写完先对"口述意图"与"实际改动"：抓六类未解决的推理缺口，别只改字面（来源：arXiv 2612.27601《Surfacing Latent Reasoning Gaps: Contextualized Nudges from Think-Aloud in AI-Assisted Writing》，2026-12-17 提交，14 名参与者写研究计划书，265 条提示，2026-12-19 r1449B 实拉；逐串判重 `2612.27601` 0 · `think-aloud` 0 · `出声思维` 1 处异轴 · `推理缺口` 2 处指多模态评测）
-- **★只看草稿的反馈抓不到"想法与动作脱节"**：写作者边写边说的目标、顾虑、备选方案，和最终落到稿上的改动经常不一致；这种偏离在成品里看不出来，改字句也补不上。
-- **★做法是把"想"和"做"各记成一张图再比对**：把口述内容记为 thought graph、把编辑与 AI 交互记为 action graph，找出**未解决的偏离**，分成六类，按类给上下文提示，并且**先给写作者自己解决的时间**再提示。
-- **★实测（14 人，265 条提示）**：72% 被读到，读到的里面 73% 被采纳；140 条被采纳的提示中 92 条对应到可观察的推理修改。响应率随缺口类型与写作阶段变化；部分"重新考虑"最终没改稿——**改了想法不一定改文字，这本身是有效结果**。
-- **判据**：长文/方案写完做一次"意图-改动"对账——先写下每节想解决什么（口述版即可），再逐节问"稿子里哪一段承担了它"；对不上就是缺口，按"补论证/补反例/删冗余/改结论"处理，不靠润色掩盖。
-- **提升层**：工作流（写作复盘）/ 可复用 Skill（意图-改动对账表）。触发词：推理缺口、think-aloud、意图与改动、六类缺口、写作复盘。
+## r1449B-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
+## r1469C-2 · 证据锁定：查不到引用就写占位符
+
+- **★覆盖压力下，不设闸的写作会编 25% 的引用，而且从不承认缺口**：Paper Pilot 的对照实验（两个商用模型、真实 arXiv 论文、机械评分、无 LLM 裁判）显示——`under coverage pressure ungated drafters fabricated up to 25% of their citations and never flagged an evidence gap`；换成**证据锁定规则**后，同一批模型 `zero fabricated citations`，并把人为植入的证据缺口**显式标成占位符**。→ 判据：写带引用的文稿时，"这条引用对应哪份已批准证据"必须先有账；查不到就写占位符，不许补一个看起来合理的来源。
+- **★两类主张必须分开标**：框架区分 literature-grounded（文献支撑）与 artifact-grounded（自己产物/数据支撑）两类 claim，报出的数字与解释都必须能回溯到**已批准的证据**。→ 判据：每个数字旁标注它是"文献里的"还是"我这批数据算的"；混着写就是后面无法复核的根源。
+- **★八个审批闸 + 显式 no-pass 判据 + 审计日志**：从 idea 到 claim 设 8 个 approval gate，每个闸有明确的"不过"条件（不是"看起来可以"），修订走 evidence-locked revision control，另配 advisory LLM review（只建议、不替代人）。→ 判据：长文稿分 8 个节点自查（选题/方法/数据/结果/图表/引用/结论/交付），每节点写一条可判真假的过闸条件；改稿时锁住已批准证据，不许在改写中悄悄换证据。
+- **判重**：`2608.28596` 0 · `Paper Pilot` 0 · `证据锁定` 0 · `coverage pressure` 0；与 `wb-doc-writing` 既有"来源可溯"条重叠约 30%，独有增量是**25%→0 的实测对照 + 两类 claim 分类 + 8 闸形态**。**提升层**：工作流（写作闸门）／可复用 Skill（证据锁定修订清单）。**触发词**：证据锁定、占位符代替编造、literature-grounded vs artifact-grounded、八闸、25%。
+
+## r1472B-2 · 模板约束转换走双轨：离线抽 manifest、在线只让模型做判断类工作（arXiv 2606.23107）
+
+- **来源**：arXiv 2606.23107《A Dual-Track Framework for Template-Constrained LaTeX Conversion》（abs 200 实拉，2026-12-20 r1472B；逐串判重 `2606.23107` 0 · `Dual-Track` 0；7 个 LaTeX 模板 / 56 篇已发表论文验证）
+- **★两条常规路线各有确定死法**：纯**规则转换器**"fails to correctly handle asset insertions and template-specific constraints"（资源插入与模板特有约束处理不了）；纯**端到端 LLM 生成**会 **semantic drift**，产出"hallucinations that are difficult to debug"（漂移了还查不出来）。
+- **★双轨：离线抽约束成 manifest，在线做混合执行**。离线轨把模板约束**抽取成可复用的 manifest**（页面几何、字体字号、标题层级、图表题注格式、参考文献样式）；在线轨按能力分派——**LLM 只做推理密集的四类**（语义元数据、参考文献、复杂图表/表格布局），**确定性处理交给规则引擎**（编号、交叉引用、目录、样式映射）。
+- **判据**：① 拿到一个新模板，第一件事是**抽 manifest 并落盘**——manifest 是产物不是中间物，换文档可复用、可评审、可比对；② 分派原则：**能用规则确定性完成的绝不给模型**；模型只碰"需要判断"的部分，否则一次漂移会污染整篇且无法定位；③ 转换后**先跑编译/渲染**，失败时优先查 manifest 缺项与规则映射，而不是让模型整段重写——重写会把已经对的结构一起改坏。
+- **与既有条分工**：本条管**模板约束的抽取与分派**（离线 manifest + 在线混合），不重复"排版参数以学校手册/模板为准"这类口径条。
+- **提升层**：工作流（双轨分派）／可复用 Skill（模板 manifest 模板）。触发词：Dual-Track、template-constrained conversion、manifest、semantic drift、编译成功率。
+
+
+## r1473B-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
+## r1473C-3 · 长文质量来自"能定位失败"，不是来自一次性写成：把写作过程记成图并自动归因（来源：arXiv 2612.10703 MetaWriter，2026-12-07）
+- **反主流立场**：现有系统只盯**一次性输出的质量**，把生成当**不透明过程**，很少研究"模型在写的过程中怎么失败"。MetaWriter 的立场是——**识别与归因失败本身就是质量来源**，也是更可检查的写法。
+- **做法**：把长文写作切成**细粒度步骤并记为图**，在图上建**自动归因机制**处理这些错误模式，**不用 LLM-as-a-Judge**；系统维护一份**显式、可检查的自身写作状态**，把原本不透明的写作过程报出来，让人做**定向审阅**（而不是从头读一遍）。
+- **评测补位**：既有基准主要评**表面质量**，作者另建 **MetaBench** 评内容与引用质量；在 SurveyBench（CS 综述）与 SurveyLens（跨学科写作）上超过现有系统，并让人工审阅更省力。
+- **判据**：① 长文交付要能回答"这段是哪一步产的、当时缺什么"，出错时**按步骤归因**而不是整篇重写；② 与人协作时给**可定向审阅的中间态**（步骤图＋状态），别只交终稿；③ 自评口径必须包含内容与引用质量，只看排版/流畅度等于没评。提升层：工作流（步骤图 + 归因）/ 可复用 Skill（综述与长报告的生产流程）。
+
+## r1481A-2 · 文档任务别让模型"看上下文猜格式"：同一批文档，写全属性 62.9% 通过，让它自己推断只剩 40.7%（来源：arXiv 2611.15189《WordInferBench》，280 个基础实例 × 3 种指令条件，13 类对象 81 个属性，6 个编码 agent；2026-12-20 r1481A 实拉 abs；双键判重 `2611.15189` 0 · `WordInferBench` 0）
+- **★差距**：最好系统（Claude Code + Opus 4.6）在**描述式**指令（逐条列全属性改动）下任务级通过率 **62.9%**，换成**推断式**（要求从文档上下文自己判断该用什么格式）只剩 **40.7%**——差 22 个点。
+- **★判据**：① 文档改写指令把每个属性逐条写死（字体/字号/编号/边距/表格样式），别写"保持风格一致"；② 确实要推断时，先让它**回报推断结果**再动手；③ 用文档内已有样例做锚（基准本身就是"格式可从文档内范例恢复"设计的）。
+- **提升层**：工作流（指令写法）。

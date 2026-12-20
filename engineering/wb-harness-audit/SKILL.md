@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.24.1
+version: 1.26.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -47,21 +47,8 @@ modules: VI,KI
 
 判据：**只看总分不看分项，会把“数值接近但角色完全不同”误判为同模板**；先看 jaccard，若角色集合几乎不重叠，总相似度高也不能直接套用对方模板。用途：新任务先找最接近的现有模板，低于阈值就自己起草，不要硬套。提升层：工具（相似度计算）/ 可复用 Skill（模板匹配与复用边界）。
 
-## r1189C-1 · 体检报告要机器可读：单 JSON 对象、schemaVersion、稳定 id + 三态 status；自动化只认 id/status，不认显示名（来源：`ruvnet/ruflo` `docs/doctor-json.md`，2026-12-09 r1189C 本轮 GitHub 连接器实拉全文；逐串命中 `Standard output contains one JSON object, without banners, progress spinners, ANSI styling, or startup update notifications` / `schemaVersion identifies the output contract` / `stable id` / `status (pass, warn, or fail)` / `Checks may include fix with a suggested command` / `Use IDs and statuses for automation; display names and details can change` / `Component aliases share IDs` / `Native AgentDB integrity IDs use memory-native:<database path>`）
-
-- **★机器可读=stdout 只有一个 JSON 对象，且没有任何人类装饰**：banner、进度 spinner、ANSI 颜色、启动更新提示都不许混进来；否则 CI 的 `jq`/JSON.parse 会直接失败。判据：**“人能看”与“机能读”是两个输出面，不能靠同一个流凑合**——要么纯 JSON，要么另开文本模式。
-- **★契约靠 `schemaVersion` 钉住，字段分三层**：`id`（稳定标识，自动化用）、`status`（仅 `pass`/`warn`/`fail` 三态）、`name`/`detail`（给人看，可改）。判据：**凡自动化依赖的字段必须声明“稳定”，展示字段必须声明“可变”**；拿显示名做断言等于把文案当 API。
-- **★别名共享 id，分组组件返回多条检查，数据库类带路径区分**：`node` 的别名都落到同一个 `id`；`memory`/`proxy` 这类分组一次返回多条各有独立 `id` 的检查；原生 AgentDB 完整性检查的 `id` 用 `memory-native:<database path>`（正斜杠）区分同时存在的多个库。判据：**“一个组件一条结论”是错的**——分组要能拆到子项，同一逻辑对象的多实例要靠路径进 id，否则两条结果会互相覆盖。
-- **提升层**：工具（JSON 报告契约）/ 工作流（CI 消费）。
-
-## r1189C-2 · 体检的退出码与修复模式必须分离：任一 fail 才退出 1，warn 不拦；`--json` 不得与 `--fix` 同用，先体检再单独修复再复检（来源：同上 `docs/doctor-json.md` 同轮实拉；逐串命中 `The exit code is 1 when any check fails, and 0 for passing or warning-only results` / `An invalid component returns exit code 1 and a JSON object with schemaVersion: 1, checks: [], and an error string` / `JSON mode cannot be combined with --fix, --install, or --fix-handles` / `These combinations return the same JSON error shape before performing repairs` / `Run repairs separately, then repeat the JSON health check`）
-
-- **★退出码只表达“有没有 fail”，不表达“有没有 warn”**：pass 与 warn-only 都退 0；任一 `fail` 退 1。判据：**warn 是“看见了但不拦”，fail 才是“闸门关”**；把 warn 也退 1 会让 CI 长期红着被忽略。
-- **★参数非法也要吐同一种 JSON 错误形状，而不是空输出或人话**：无效组件仍退 1，但返回 `{schemaVersion:1, checks:[], error:"..."}`。判据：**“没有检查结果”和“检查全过”必须能被机器区分**——空 `checks` + `error` 是前者，`checks` 有内容且全 pass 是后者。
-- **★只读报告与写操作硬隔离：`--json` 不能和 `--fix`/`--install`/`--fix-handles` 组合，组合时在动手前就返回同样的 JSON 错误**；修复要单独跑，修完再跑一次 JSON 体检。判据：**“边报告边修”会让报告描述的状态与执行后的状态不一致**——先取证、再修、再取证，三次动作分开。
-- **★`fix` 建议随 JSON 返回，不需要靠 `--fix` 才给**：每条检查可带建议命令，但不执行。判据：**建议与执行分离**——报告可以告诉你“怎么修”，但是否动手由调用方决定。
-- **提升层**：工具（退出码与模式契约）/ 工作流（取证—修复—复检三段）。
-
+## r1189C-1 · 全文已下沉至 references/knowledge-base.md
+## r1189C-2 · 全文已下沉至 references/knowledge-base.md
 ## 与现有技能的分工
 
 - `wb-agent-evaluation` 管“一次执行好不好”（trace、过程/结果评估、judge）；本条管“整套配置配得齐不齐、升级后有没有漂移”。
@@ -466,8 +453,7 @@ modules: VI,KI
 - **判据**：长会话多了以后进程被 OOM/被 systemd 杀 ⇒ 只有条目数与 TTL、没有内存预算阀；驱逐后 RSS 不降 ⇒ 少了归还那一步。**提升层**：工具（运行时资源治理）／工作流（缓存预算三旋钮）。触发词：pins live transcript、entry cap and idle TTL blind、memory.stat anon、memory_high_mb auto、malloc_trim、protect_recent、transcript not finished reaching disk。
 
 ## r1358A-2 · 元数据审计账本的六条边界：默认开、不回补、不覆盖插件直发（来源：docs.openclaw.ai/gateway/config-observability，2026-12-15 r1358A 实拉；全文见 references/knowledge-base.md 同编号节）
-- **★账本只存元数据**：身份/时间/工具名/归一化结果，绝不存 prompt、消息体、工具参数、结果、原始错误文本；30 天过期、10 万行封顶，是 best-effort 账本不是无损合规归档。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1358A-2`）。
 ## r1447B-3 · 排名能迁移、预算不能：方法排序可跨案例用，"这点样本够不够"必须逐案例量（来源：arXiv 2612.28262《Benchmarking design-of-experiments guidance in physics-grounded engineering simulations》，2026-12-17 提交，20 组采样-代理组合 × 34 个确定性低阶仿真器 × 6 个工程域，2026-12-19 r1447B 实拉；逐串判重 `2612.28262` 0 · `预算充分性` 0）
 - **★排序稳、绝对量不稳**：每维 10 个样本时，方法排序与分析-物理对照面板一致（Spearman **0.914**）；但只有 7 个响应特征组里的 3 组有"至少一半方法达到预设精度"。排名可外推，充分性不可外推。
 - **★10d 只是起点不是结论**：预算评估应从 10d 起，再按各案例实测精度加样本，而不是拿"排名对得上"证明"样本够了"。
@@ -496,3 +482,18 @@ modules: VI,KI
 - **★诊断三步**：① 看结束标记前的**原始 token**（不是看分数）；② 在改动邻居之前**先重放原 batch**；③ 把调度器结果与**固定批 / 单跑**两种基线对比。
 - **判据**：任何"同一输入两次跑分数不同"的排查，先固定批组成再谈模型随机性；评测跑批要么固定 batch 内容与顺序，要么在报告里写明"批不变性未保证"，且关键结论用单跑复核。
 - **提升层**：工具（评测/推理配置）/ 工作流（复现排查顺序）。触发词：批不变、batch invariance、连续批处理、邻居敏感、原始 token、复现差异。
+
+## r1468C-1 · 自动加固会造出幽灵护栏：空对照 15/60 次凭空造故障（来源：arXiv 2607.13083《Phantom Guardrails》，2026-12-20 实拉 abs 摘要）
+
+- **★自动"修护栏"会修一个根本不存在的故障**：让模型 proposer 去改脚手架（提示、解析器、过滤器、校验器、护栏）时，它很少先问"这个失败真的发生了吗"。在**正确答案就是"什么都不做"**的确定性微实验室里：对真实违规它会照常修、对毫无特征的合法输入会弃权；但合法输入里夹一个**看起来像规则的无害模式**时，60 次里 **15 次**凭空造出一个故障并引用被 oracle 驳倒的"违规"，无特征时 **0/60**。
+- **三个条件同时成立才发作**：规则形状的模式 + 开放式规则集 + 带"预设存在失败"的指令；去掉任一条件即消失。**只增不减的接受循环**更糟——即使去掉预设指令，它也会自己回到加护栏的动作。
+- **判据**：① 任何"自动加固/自动补规则"前，先用一个**已知正确动作是"不动"**的对照输入跑一遍；② 每条新护栏必须能指向**具体真实样本**，指不出就不许加；③ 验收口径不能只看"抑制率"，只增循环里抑制率不会变差，造出来的假护栏天然不可见。
+- **提升层**：工作流（加固前证伪）/ 可复用 Skill（空对照检查）。触发词：幽灵护栏、凭空造故障、空对照、只增循环、预设失败指令、oracle 驳回。
+
+## r1471B-3 · harness 七子系统审计与两个业界缺席
+
+- **★把"harness"当审计对象：7 个规范子系统，逐个子系统给最小/最大实现**。论文对 11 个生产级编程 harness（Claude Code、Codex CLI、Gemini CLI、Mistral Vibe、OpenHands、Aider、Mini-SWE-Agent、Hermes、Pi、OpenCode、OpenClaw）+ 首个 **meta-harness（Omnigent）** 做源码解剖，得到 **13 条横切观察、29 个复用设计模式、18 条设计建议**，并给出 **90 行最小可行 harness**。→ 判据：审计先按子系统列"我有没有、最小实现是什么"，**缺子系统比缺功能严重**。
+- **★两个"三重语料扩张后仍成立"的缺席，可直接当体检项**：在约 **400 万行** Python/TypeScript/Rust 中，**没有任何 agent runtime 引入通用 agent 框架**，**也没有任何系统用向量嵌入检索代码**——业界跑在**手写异步循环 + 确定性检索**上。→ 判据：① "要不要上通用编排框架"的默认答案是不要，除非能说出它替你省掉的具体子系统；② **代码定位别用向量检索**，用确定性检索（符号/grep/AST）。
+- **★行为策略正在从"提示散文"迁移到"配置"**：纵向样本（同一批 harness 跨一个季度做 source diff）显示**收敛变成互相模仿**，且**behavioral policy 从提示文本搬进配置**。→ 判据：同一条行为规则只应存在一处；写在提示里又被配置覆盖的规则，等于没有规则。
+- **★协议层的读数**：skills 在采用面上**领先 MCP（9/11 vs 8/11）**；ACP 已在 **6 个系统**落地，并出现新角色 **harness hosting**（把别人的 harness 托管起来跑）。→ 判据：能力扩展先看"能不能做成一个 skill"，再看要不要接协议服务。
+- **判重**：`behavioral policy` 0 · `七子系统` 0；`2609.00006` 仅在 `wb-execute-discipline` 的 KB 有简版罗列（未含 7 子系统审计法、两个缺席、策略迁移）。来源：arXiv 2609.00006（2026-07-15 提交，2026-12-20 r1471B 实拉摘要）。**提升层**：工具（子系统审计清单）／工作流（最小 harness 基线与"规则唯一处"检查）。

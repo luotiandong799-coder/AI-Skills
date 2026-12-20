@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.598.0
+version: 2.602.5
 agent_created: true
 module: VI
 modules: VI
@@ -68,14 +68,7 @@ modules: VI
 
 ## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3）
 
-来源：GitHub `ruvnet/ruflo`·`verification/README.md`（SHA `10eb19dad9b23b2fc0d064d5c9fd72f98bd02c7c`，2026-12-10 r1206A 实拉）；逐串命中 `sha256 changed but marker present → drift; marker missing → regression` / `A regression that deletes the load-bearing line of a fix flips its markerVerified to false` / `File hashes drift across platforms` / `Each OS produces its own truthful snapshot` / `Pick a unique substring from the diff that's specifically created by the fix`
-
-- **回归判据不是“文件变了”，而是“承重标记消失”**：每个已修 bug 登记一条独特子串（修复本身创造的那行），外加文件 SHA-256；`marker` 还在而哈希变了 = 漂移（重构/格式化），只记录不告警；`marker` 没了 = 回归，阻断发布。
-- **标记要挑“修复特有的那一段”**：`function`、`TODO`、`import` 这类通用词会假阳性或反复抖动；要取 diff 里只可能由该修复产生的那一行。
-- **哈希与标记分工**：哈希证明“文件字节变了”，标记证明“承重逻辑还在”；只看哈希会把无害重构当回归，只看标记会漏掉“标记还在但周边被改坏”。
-- **每平台单独出证、单独签名**：换行符、路径分隔符、预编译二进制会让同一文件在不同 OS 上哈希不同；Linux 的 manifest 不能复制给 macOS，各平台用自己的快照验证。
-- → 判据：**回归报告必须写清 `drift / regressed / missing` 三态**；只有 `marker missing` 才升级为回归，签名无效或哈希不匹配按“见证被篡改/未证”处理。
-- **提升层**：工具（fix witness 与签名 manifest）/ 工作流（发布门禁）/ 可复用 Skill（回归见证登记单）。
+> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## 验收清单按触发器取子集：39 条只跑命中的 3–10 条（r1210B-1）
 
@@ -154,66 +147,18 @@ modules: VI
 
 ## r1230A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
 
-## r1234B-3 · 附件可下载性绑定“当前可见消息”：授权跟着可见性走，排队中/已停止但保留的输入也算可见
+## r1234B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1461A-3 正文预算下沉）
+## r1238B-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-来源：docs.openclaw.ai/web/control-ui/security-model 2,842 字，2026-12-11 r1234B 本轮实拉；逐串命中 `Saved message attachments also carry `messageId`. Readers with `operator.sessions.read` can open an attachment only when its current, visible message belongs to a conversation they can read, including retained queued or stopped inputs.` / `The Gateway verifies the source against that message’s saved attachment references` / `Anonymous readers receive a separate, read-only document, never an operator`
+## r1240C-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **判据不是“文件在不在”，而是“它挂的那条消息此刻可见不可见”**：消息被删、被撤回、被移出可读会话，附件随之不可下载；反之排队中、已停止但仍保留的输入仍算可见。
-- **用消息引用反查来源**：下载前核对附件确实是该消息保存的引用，防止拿 messageId 拼路径越权。
-- **匿名读者拿独立只读文档**：对外分享/公开阅读不得复用操作员的渲染结果与权限，否则一次分享就泄漏会话内其他内容。
-- **提升层**：工作流（交付前附件可见性核对）/ 工具（按 messageId 反查引用）。触发词：messageId、附件可见性、retained queued、匿名只读、不复用渲染。
+## r1241C-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1238B-1 · 结构化输出的验收要过四道：方言 draft-07、合成工具调用、success 不等于有答案、模型回退会撤回已完成输出
+## r1245C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-- **原文事实**（Claude Code《Get structured output from agents》`https://code.claude.com/docs/en/agent-sdk/structured-outputs.md` 2,698 词，2026-12-11 r1238B 实拉；逐串命中 `The SDK validates schemas with JSON Schema draft-07, so schemas that declare a newer version are rejected` / `Zod targets draft 2020-12 by default, so pass target: "draft-7" when converting your schema` / `A schema that isn't valid JSON Schema fails the run at startup with an error naming the problem` / `Before v2.1.205, an invalid schema was silently ignored and the agent returned unstructured text` / `The format keyword … is accepted as an annotation and isn't enforced by the SDK's validator` / `your message stream carries a tool call named StructuredOutput that you never defined` / `skip the ones named StructuredOutput` / `A success subtype doesn't by itself mean the run produced an answer` / `structured_output is absent` / `a model fallback can retract an already-completed output mid-stream` / `error_max_structured_output_retries`）
-- **判据**：① **方言必须先对齐**：SDK 按 draft-07 校验，带更新版本的 schema 会被**拒绝**；Zod 默认产出 2020-12，转 schema 时必须 `target: "draft-7"`。这与既有 r627C 的“方言要显式声明”是同一条规律在输出侧的应用：**消费者是哪一版，生产者就必须产出哪一版**。② **非法 schema 的失败模式分两代**：新版本启动即报错并点名问题；旧版本**静默忽略**、退回自由文本——所以“看起来跑通了但拿不到结构化数据”先查 schema 合法性。③ **`format` 只是注解不校验**（`email`/`date` 这类不会拦），格式约束必须自己写正则或用 `enum`/`const`。④ 收到结果流里会出现**你没定义过的合成工具调用** `StructuredOutput`：校验失败会 `is_error: true` 并重试，因此一次查询可能有多条调用；要展示或记录工具调用时**跳过它**，并用 `tool_use_id` 对应被跳过的调用。⑤ **验收三条件**：`subtype == success` **且** `is_error == false` **且** `structured_output` 存在；缺一即失败。⑥ 还有一条非校验失败路径：**模型回退会把已完成的输出中途撤回**，若没重试补上，同样以 `error_max_structured_output_retries` 结束——排障时先看 `errors` 列表分清“schema 太难”与“回退撤回”。⑦ 降低重试的写法：schema 别过度嵌套、信息可能缺失的字段设为可选、提示词别含糊。
+## r1249B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-## r1240C-1 · 发布态产物是"一张自包含页 + 浏览器侧运行时能力"，不是静态文件（来源：Claude Code《Share session output as artifacts》 https://code.claude.com/docs/en/artifacts ，2026-12-11 r1240C 本轮实拉 27,550 词；逐串命中 `one self-contained page with no backend, so it can't serve multiple routes` / `File downloads are a runtime capability that claude.ai enables per account` / `the call uses the account of the person viewing the page, not the account of the person who published it` / `claude.ai asks each viewer for permission before the page's first connector call` / `the artifact viewer on claude.ai blocks any download the page starts itself` / `At most 4,080 published files and 256 MiB in total`）
-
-- **★产物形态先定：单页、无后端、不能多路由**：artifact 是"一次工作的快照"，一个自包含页面；需要多路由/后端能力的内部工具不属于这一形态，应部署到自己的基础设施。→ 判据：**先问"它要不要服务端"**，要就不是发布型产物，别硬塞进单页。
-- **★运行时能力要在发布时声明，新增能力会再问一次**：页面要调 MCP connector 或提供文件下载，都算 runtime capability，发布前会单独征求同意；**页面自己发起的下载（含 `data:`/`blob:` 链接）会被查看器拦截**，只有走声明的下载能力才能落盘。
-- **★connector 调用用"看的人"的账号，不是发布者的**：默认每次打开页面都用查看者自己的连接器与权限，两个人打开同一看板可能看到不同数据；首次调用前逐人授权，拒绝只影响那一次加载（刷新会重新询问）；页面上的写操作也走查看者账号。**公开链接的未登录查看者不会触发 connector 调用**。
-- **★构建期能用的数据源 ≠ 发布后能用的**：Claude Code 里配置的本地 MCP server（如 `.mcp.json`）只能在构建时供数，发布后的页面调不到；要活数据必须用 claude.ai 账号里的 connector。
-- **容量护栏**：发布树最多 4,080 个文件、总计 256 MiB；超限要在构建阶段就拆页或裁资源，别等发布报错。
-- 提升层：工具（发布协议与运行时能力）/ 工作流（交付前先定形态与数据来源）。触发词：artifact、self-contained page、no backend、runtime capability、viewer's account、public link 不调 connector、4,080 files、256 MiB。
-
-## r1241C-2 · 用前必拉、拉完必校：模板只能来自权威源，本地副本不一致就替换（来源：GitHub `heygen-com/hyperframes` `skills/style-sampling/SKILL.md`（SHA `3da521aa6904`），2026-12-11 r1241C 一手实拉；逐串命中 `Pull every time, resuming included, before using templates/<slug>/` / `checks a copy already there, a received one too, against HeyGen's verified files and replaces any that differs` / `Never rebuild a template from memory, the web or a copy found elsewhere`）
-
-- **★每次使用前重拉，不用缓存凑**：连"已有副本"也要与上游已校验文件比对，不一致直接替换。→ 判据：**模板是会变的资产，不是一次性下载**；"上次拉过"不构成可用理由。
-- **★禁止凭记忆/网上搜到的副本重建**：重建的模板看似一样，细节（字体、时长、转场）已漂移，产出不可复现。→ 判据：**来源不可追溯的模板等于没有模板**。
-- **失败要停**：拉取被拒或失败，说明原因并停，不降级用旧件、不自己拼一个替代品。→ 判据：**"凑一个能跑的"会把权威性问题变成质量问题**。
-- **与"产物存在性校验"分工**：那条查交付物有没有、格式对不对；本条查**生成它的输入资产是否与权威源一致**，重叠约 25%，独有增量 >70%。
-- **提升层**：工具（拉取与比对）/ 工作流（用前校验）。触发词：pull before use、verified files、replaces any that differs、never rebuild from memory、权威源。
-
-## r1245C-3 · 证据门槛的三态语义与覆盖率报告：满足要求 ≠ 结论为真（来源：GitHub `HiveForensics-AI/knolo-core` README 28,825 B，Apache-2.0，199★，2026-12-11 实拉）
-
-- **★把“证据要求是否满足”与“结论是否为真”拆成两个判断**：官方把结果标成 `SATISFIED`（声明的证据要求已满足）与 `UNSATISFIED_EVIDENCE_REQUIREMENTS`（未满足），并明确两种都不代表主张为真或为假。→ 判据：**验收报告只能写“证据够不够”，不能写“对不对”**；一句“已核实”如果把两件事合并，就是在替事实背书。
-- **★覆盖率报告分三类：哪些要求已满足、哪些是缺口、哪些计划未决（did not decide）**：不是“通过/不通过”二分，而是把**未决**单列一类，避免把“没查”混进“没问题”。→ 判据：**任何清单都要有第三格“未决”**；只有两格的清单，会把遗漏伪装成合格。
-- **★查询产出 receipt + state root，receipt 留在执行查询的机器上，作为完整性检查而非真伪证明**：下一位 agent 用**pin（摘要）**核对挂载的知识镜像；摘要变了就是另一个镜像。→ 判据：**“谁跑了查询、跑的是哪份镜像”要能复现**；只有结论没有 receipt，跨人交接时无法分辨是同一份证据。
-- **★知识容器按 fail-closed 校验：必需 section 缺失、偏移越界、重叠、重复 section、整数溢出、摘要不匹配一律拒绝**：未知的可选 section 才走前向兼容忽略。→ 判据：**默认拒绝、显式放行**；宽进严出的解析器会把损坏数据当正常数据用。
-- **★把“最小充分证据集”当作目标，而不是“最相关段落”**：要求按声明计划取**支持、反对、限定、时效适用、权威等级**五类证据，评估可重放；这不是排序检索，也不替代普通 query。→ 判据：**只取支持性证据的检索是有偏的**；结论前至少要主动找一条反对或限定证据。
-- **与既有条分工**：已有条有证据要求、覆盖率报告、收据、digest 钉的同名概念，但多用于构建产物与发布核对；本条补**两判断分离的命名三态**、**“未决”单列**、**receipt 本地留存 + pin 核对镜像**、**fail-closed 六类拒绝**、**最小充分证据集含反对与限定**。重叠约 50%，独有增量约 48%（概念同名、语义与判据为新增）。→ **提升层**：工作流（核验）/ 可复用 Skill（核验报告三态模板）。触发词：Knolo、KAR、证据门槛、覆盖率报告、receipt。
-
-## r1249B-3 · 验证结论三出口：已证实 / 待验证 / 需外部 owner，读代码得到的只是线索（来源：同上 `cloudflare/security-audit-skill`·README；逐串命中 `Findings are strong leads from reading the code, not proof: the default audit runs no code. Confirm them before you act` / `Questions that only code outside the repository can answer are listed for the owners` / `NEEDS-VALIDATION.md` / `coverage-ledger.json`）
-
-- **★默认审计不运行代码，所以"读出来的问题"只能叫线索**：原文明确 `strong leads ... not proof`，默认流程一行代码都不执行。判据：报告里"已证实"一栏只放**实际复现过**的条目；没复现的一律进"待验证"，不得用措辞升格成结论。
-- **★三出口分工写死，不许混在一张表里**：① **已证实**——有复现证据或独立 oracle 命中；② **待验证（NEEDS-VALIDATION）**——线索成立但当前环境跑不起来/缺依赖/缺数据；③ **需外部 owner**——只有仓库外的人能回答（上游依赖行为、线上配置、第三方接口语义）。第三类要**逐条列出并指名 owner**，不能含糊成"待确认"。
-- **★覆盖按"检查类别"记账，不按文件数记账**：六阶段流程产出 `coverage-ledger.json`，记的是**每类攻击面/检查项覆盖到没有**。判据：说"审了 80% 的文件"没有意义——一个文件可能只看了表层；要说"注入类已覆盖、越权类未覆盖"。
-- **★能不能复现决定流程档位，不是决定结论档位**：能跑代码才进沙箱复现（隔离的 hunter / critic / verifier 分工）；跑不起来不等于"没问题"，等于"待验证"。判据：环境能力不足时，输出降级的是**证据等级**，不是**检查范围**。
-- **★验证者要独立于生产者**：复现者不得由提出线索的人兼任，否则会不自觉地"按自己的假设构造复现"。
-- 落地动作：验证报告固定三栏（已证实/待验证/需外部 owner），每栏写明证据形态；覆盖台账按检查类别逐项打勾；"未复现"不得写成"未发现"。
-- 提升层：工作流（证据分级）/ 可复用 Skill（三出口报告模板）。触发词：线索不是证明、NEEDS-VALIDATION、需外部 owner、coverage ledger、能跑才复现、未复现≠未发现。
-
-## r1251C-1 · 增量审计：基线管"报过什么"，改动只跑变更单元，finding 编号跨轮稳定（来源：GitHub `cloudflare/security-audit-skill`·README（27,695 字符），2026-12-12 实拉；逐串命中 `incremental audit`=0 / `baseline` 无此用法 / `coverage-ledger`=5 仅交付物侧）
-
-- **★ 基线记两样东西，不只是结论**：`baseline.json` 存"审过的每个文件的**内容 id**"和"已有的每条 finding"。内容 id 让下一轮能判断"这个文件到底变没变"，finding 让下一轮能判断"这条是不是报过了"——只存结论不存输入指纹，就没法做增量。
-- **★ 三种跑法复用同一份基线**：① 每次 MR/PR 跑 **diff review**（1 个只读 reviewer，一轮 pass）；② 每次推主干/每晚跑**增量审计**（`--baseline` + `--stale-only`，只审内容 id 变了的单元，其余 finding 直接结转，实测约 13% 单元、16–20% token）；③ 发版前/每周跑**全量审计**（所有单元 + 后续各 pass）。先跑一次全量把基线写出来，后面两种才有得用。
-- **★ diff review 拿到基线后要"闭嘴"**：变更里已经出现在基线里的缺陷**不再报一次**，也**不因此阻断合并**（它是旧账，不是这次引入的）。合并门只看"这次改动带来的新缺陷"——否则同一缺陷每次提 PR 都被拦一遍，门禁会被绕过。
-- **★ finding 编号跨轮稳定**：下一轮复审时，仍存在的缺陷**保留原 id**，只更新状态与证据。id 一变，历史、去重、修复追踪全部断链。
-- **★ 一次跑不满，重要代码跑两次再合并**：实测单次只找到重复跑合计的约一半；`--also <第二次目录>` 合并时，每个缺陷只留一条 finding，标注"哪几次跑发现了它"，并统计"所有跑都发现 / 只有一次发现"的数量——覆盖率是算出来的，不是感觉出来的。
-- **★ `--scope` 不是增量**：只审某目录的 scope 模式会漏掉"域内文件与域外文件之间"的缺陷，那种要靠全仓 cross-unit pass；要"审上次以来"就用增量，不要用 scope 冒充。
-
-**分工**：本条管"多轮审计怎么复用已有结果"，不重复单轮怎么审；`coverage-ledger` 的账本写法沿用 `wb-artifact-verification` 既有条目，本条只补基线与增量三跑法。**提升层**：工作流层（多轮审计调度）+ 工具层（基线/内容 id/`--stale-only` 判据）。**触发词**：增量审计、baseline、只审改动、diff review、finding 编号、二次审计合并。
+## r1251C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
 ## r1253A-1 · 验收账本先行：GATES.md 每行 CHECK/EXPECT/EVIDENCE，判据只认声明的命令 oracle（来源：GitHub `Leonxlnx/unlazy` README（SHA `18f48c03dee2`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `Write the acceptance ledger first. Execute reviewed checks. Reverify returned work. Report only what the evidence supports.` / `A runnable gate passes only when its process exits 0 and EXPECT: matches combined output` / `The checker can prove only the command oracle you declare` / `print a success-only marker after all assertions pass` / `test an absence check against a known positive control` / `measure supplied figures instead of copying them into EXPECT:` / `--status is the only mode that is always non-executing` / `A valid abandonment is terminal handoff rather than success`）） · （全文已下沉 references/knowledge-base.md 同名小节，r1448B 正文预算下沉）
 
@@ -263,20 +208,8 @@ modules: VI
 - **分工 + 提升层**：与 r1258A-1「声称绑摘要」重叠约 30%（那条管声称与证据的绑定格式，本条管多源证据的裁决顺序与样本失真），与 r1258B-3「审计分档」重叠约 25%。独有增量 >60%。→ **提升层：工作流（证据裁决三问）/ 工具（离线量测 + 视觉复核）/ 可复用 Skill（判定清单）**。
 - 触发词：硬证据压观感、冲突挂起、转码抹证据、分集合报准确率、镜头边界召回、逆向拆解边界。
 
-## r1263A-1 · 审计台账要少存：不存正文、缺席不证明、成功不等于授权（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `identity, ordering, action, and outcome codes` / `never stores prompts, bodies, arguments, or filenames` / `30-day retention cutoff with row caps` / `physical pruning is batched` / `A bare success is never upgraded into authorization proof` / `absence of a row proves nothing` / `enforced marks decisions from a gate that actually governed the action`；全库 `audit ledger` 13 命中、`审计台账` 11 命中、`row cap` 1 命中，但这三条约束无一处成条））
-- **★只存骨架**：审计台账存的字段是 **身份、顺序、动作、结果码**，明确**不存提示词、正文、参数、文件名**。判据：台账是"谁在何时做了什么、结果如何"的索引，不是内容仓库；把参数或正文抄进台账，等于把审计面变成第二个泄密面。
-- **★保留与清理是硬参数**：查询强制 **30 天保留截止 + 行数上限**，物理清理**批量执行**而不是逐行删。判据：台账会持续长出成本与风险，保留期和行数上限要在设计时写死，不能等库大了再治理。
-- **★回执用闭集词表**：`enforced` 只标记"由真正生效的闸门作出的决定"；**裸 success 永远不会升级成授权证明**。判据：成功只证明结果，不证明"被允许"；拿成功反推程序合规，是把结果当证据。
-- **★自陈非承诺**：官方明写 absence of a row proves nothing（没有行不证明没发生）、脱敏只是关联化不是匿名化。判据：拿台账下合规结论前先声明"能证明什么、不能证明什么"，否则缺行会被读成清白。
-- **提升层**：工作流（审计设计规范）／可复用 Skill（台账字段与回执词表）。触发词：audit ledger、outcome codes、30-day retention、row caps、absence of a row proves nothing、enforced、bare success
-
-## r1263B-3 · 证据胜过日志：签名要落在不可逆动作之前，且由"非行动者的第三方"持钥（来源：Dify Marketplace《From Logs to Evidence: Asqav》`https://dify.ai/blog/asqav-joins-dify-marketplace-to-make-every-agent-action-verifiable`（11,527 字符，2026-12-12 r1263B 实拉；逐串命中 `Place the Sign Action node right after the node that produces the decision and before any irreversible action` / `returns an authorized flag along with a signature_id` / `continues only when Asqav returns authorized with a signature_id` / `confirms the signature with no API key` / `Asqav holds the keys and is not the agent's operator, so the recorded party cannot forge or backdate its own record` / `Each receipt binds intent, the policy decision, execution, the hash chain, and the timestamp`；全库 `tamper-evident` 19、`ML-DSA` 8 已有，但"签名位置在不可逆动作之前"与"持钥方须非行动者"无成条））
-- **★签名位置**：签名节点放在**产出决策之后、任何不可逆动作之前**；返回 `authorized` + `signature_id`，用条件分支只在 authorized 时放行，否则走阻断或人工复核。判据：签完再做等于给既成事实盖章，签前拦才是闸门。
-- **★持钥方必须是第三方**：密钥归证据服务方而不归 agent 运营者，**被记录方无法伪造或回溯补签自己的记录**。判据：自己给自己签发的凭证只证明"我声明过"，不证明"当时是这样"。
-- **★收据绑定五要素**：意图、策略决定、实际执行、哈希链、时间戳五件绑在一起，逐 agent 用 SHA-256 串链并做时间锚定；验证方**不需要 API key** 即可核验。判据：能被任何第三方离线核验才算证据，只有内部日志系统能读的只是自述。
-- **★适用范围**：多签方审批、监管口径（EU AI Act、DORA 等）的审计包属于同一族的强化版，个人使用取其结构即可，不必上链。
-- **★提升层**：工具（动作前签名与验证分离）／工作流（证据链五要素）。触发词：Sign Action、authorized flag、signature_id、before any irreversible action、holds the keys、hash chain、timestamp
-
+## r1263A-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
+## r1263B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1264A-3 · "删除观察"只在完整快照范围内成立：部分快照不能推断删除（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `one canonical page per provider and key, plus bounded snapshots with exact coverage, observation time, manifest hash, item count, completeness, and watermark` / `compares stable item IDs and hashes against the previous manifest` / `Complete snapshots can support deletion observations within their range; partial snapshots cannot`））
 - **★快照六要素**：每个 provider+key 一个**规范页** + 有界快照，快照必须带 **coverage / 观测时间 / manifest hash / item 数 / completeness / watermark**；比对靠**稳定 item ID + hash** 对上一份 manifest。
 - **★删除推断的硬边界**：**只有完整（complete）快照**能支持其覆盖范围内的删除观察；**部分（partial）快照不能**得出"某条被删了"的结论。
@@ -497,3 +430,68 @@ modules: VI
 - **★核心发现（时序污染）**：上游报告（tau-bench PR #89 / issue #92）指出奖励导致的状态污染；本文量化后果——**在奖励时才重置参考状态**（rest 时状态还在），4,320 个 episode 上**数据库通过数从 4,194 掉到 2,883**，任务成功率**94.3% → 65.5%**。做**非均匀修正**后，每个 agent 被扣 **24–34 分**，且**最高分的名次会变**。
 - **★判据（评测/验收前五问）**：① 每个 episode 结束后**是否重置全部状态**（库、文件、缓存、会话）？② 计分发生在**动作后还是会话后**（会话后才扣分会把"污染通过"算成成功）？③ 不变量是否覆盖**异常吞掉、顺序依赖、格式容忍**三类？④ 数值比对是否**过宽**（允许误差太大 = 检查不到错）？⑤ 结论是否能**离线重算**（本文复现包除 AppWorld 探针外全部离线可复算、无模型调用）。
 - **★边界**：该方法**未能迁移到独立基准**，作者点名需要"契约"才能复用——别把它当万能审计器，要按基准自己的状态模型重写不变量。**提升层：可复用 Skill（评测五问）/ 工作流（计分前重置 + 不变量审计）**。触发词：oracle 完整性、计分时序、状态污染、不变量审计、通过率虚高。
+
+## r1461A-3 · 失败后"再来一遍"只是重采样：保留交互历史才涨分，agent 也很少回滚已撤销的子目标（来源：arXiv 2611.36670《LEAF: Do Agent-as-Policy Robots Notice and Fix Their Own Failures?》，2026-11-26，40 个带隐藏陷阱的任务 + 可换 harness 的 MCP 接口；2026-12-19 r1461A 实拉 abs；逐串判重 `2611.36670` 0 · `LEAF` 0 · `交互历史保留` 0）
+- **★三个指标必须分开**：clean success（一次过）／in-attempt repair（同一次内修好）／cross-attempt recovery（跨次恢复）。只报"重试 N 次后成功率"会把**重采样当修复能力**——多试几次本来就会涨。
+- **★瓶颈是因果诊断**：把隐藏原因直接告诉 agent，错误基本消失；弱 agent 的短板是**诊断与执行双差**。恢复能力的第一笔投入是"能不能说出为什么错"，不是"多试几次"。
+- **★两条硬事实**：保留交互历史**稳定优于**无记忆重试；但 agent **极少恢复已被撤销的子目标**（undo 掉的东西不会补回来），且常把细微异常**合理化成"已完成"**——与假完成同源。
+- **★做法**：`LEAF-Lite` 这种纯提示 harness 在受控比较里首试/三次成功率最高且 **token 更少**——不加重试次数，改在提示里加三步：先归因 → 再列出被撤销的子目标 → 最后才报完成。
+- **提升层：工作流（失败恢复与完成判定）**。触发词：retry、recovery、false completion、假完成、撤销子目标、交互历史。
+
+## r1465B-4 · 证据要在一个版本戳内读完：跨读拼接会混合版本（来源：arXiv 2611.19264）
+
+（来源：arXiv 2611.19264《Read Boundaries in Agent Memory: Consistency, Completeness, and Repair》，v2 2026-12-02，Cognee 600 次运行 + 160 次故障注入 + Hindsight 10 组对照；2026-12-20 r1465B 实拉 abs；逐串判重 `2611.19264` 0 · `read boundary` 0）
+
+- **★失败形态**：记忆服务靠**多次读**拼证据，两次读之间发生更新，就会把**旧断言和新版本正文**拼在一起——单看每条都对，合起来是错版本。这类错误不会报错。
+- **★数字**：默认增量更新下，12,010 次召回里出现 **199 条冲突响应**（间隔写入）/**284 条**（突发写入）；加读锁或乐观 epoch 校验后，**24,020 次召回全部一致**。epoch 校验比加锁**更新 p95 快 109ms**，代价是**召回 p95 慢 290ms**。
+- **★故障后要拒服务**：160 次增量失败里，"混合版本"和"派生内容已新但源记录仍旧"两类都必须**先拒绝服务再修**；首次默认重试通过**原生全量重建**把 80 次故障全部恢复。
+- **用法**：跨文件/跨表汇总证据时，先取一个**版本戳（epoch）**再读，读完校验版本没变；变了就重读，不要用"两次读拼出来的证据"下结论。产物被上游改动后，把它标过期而不是继续引用。
+- **边界**：需要存储层支持版本戳或快照；纯文件系统场景用"文件 mtime+大小"做弱版本戳，能挡住大部分拼接错误。
+
+**提升层：工作流（一致性读边界）**｜触发词：读边界、版本戳、拼接错误、过期产物
+
+## r1472A-3 · 验收按 strict pass@1：全判据同时满足才算过，完整性与排他性分开判（来源：arXiv 2611.17766 GDP.xlsx）
+
+- **来源**：arXiv 2611.17766《GDP.xlsx: Benchmarking Frontier Models on Professional Workbooks》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `GDP.xlsx` 0 · `2611.17766` 0 · `strict pass@1` 0）
+- **★验收口径用 strict pass@1，不用平均分**：70 个专业职场请求 / 13 个领域 / 218 万已填单元格 / 791 条二元判据；排名按 **strict pass@1**——一次尝试里**每一条** rubric criterion 都满足才算通过。20 个模型配置里最高 **38.3%**，中位数 **19.3%**。
+- **★"完整性"与"排他性"必须分开判**：Completeness 要求集合值**找全**，Exclusivity 要求**不多给**。只查漏会放过冗余条目（多写的表、多的引用、多的行），只查多会放过缺失。
+- **★判据要能被"打开文件"的 judge 核验**：judge 是 agentic 且能打开工作簿的，核到单元格级；对话里的自述不算证据。
+- **判据**：① 交付验收换成"全判据通过"口径，别用"大部分对/平均分"——平均分掩盖整项缺失；② 集合型产出（清单、条目、引用列表、字段集合）逐项跑两遍：先查漏，再查多；③ 每条判据都要能落到可打开的对象上（单元格 / 段落 / 页码），落不到就说明这条判据写得太软，先改判据。
+- **与既有条分工**：r1452A-3 管"需求/观测/验收规则/放行策略四件拆分"、r1460C-3 管"计分时序污染"，本条管**计分口径本身**（全判据 vs 平均）与**集合双向核查**（重叠约 30%，独有增量 >65%）。
+- **提升层**：可复用 Skill（验收口径模板）／工作流（双向核查顺序）。触发词：strict pass@1、completeness、exclusivity、agentic judge、GDP.xlsx。
+
+## r1472C-2 · 验收规则化：把预期效果写成 675 条可执行规则 + 整文件完整性双层（来源：arXiv 2612.13448 OfficeRL）
+
+- **来源**：arXiv 2612.13448《OfficeRL: Training Office-Editing Agents via Verified Task Synthesis》（abs 200 实拉，2026-12-20 r1472C；逐串判重 `2612.13448` 0 · `OfficeRL` 0 · `整文件完整性` 0）
+- **★把"预期效果"写成对文件格式的可执行规则，而不是整文件比对**：把 Word/Excel/PowerPoint 三类编辑操作的预期效果统一编码为 **675 条可执行规则**（作用在 OOXML 上），打分器**确定性地**只跑相关规则，再叠加**整文件完整性检查**。→ 判据：验收办公产物时，"期望效果"要落成一条条能对文件结构求值的规则；"跟模板像不像/整份 diff 一不一样"既脆又说不清为什么失败。
+- **★规则可组合，才能造出多目标任务**：合成管线把规则**组合**成多目标编辑任务（文档来自 Common Crawl 或 LLM 生成）→ 一次任务里同时考若干条独立效果，而不是一条大规则。判据：复杂任务的验收拆成"可独立判定的效果集合"，每条都能单独报通过/失败。
+- **★确定性打分比模型当裁判更靠得住**：提交物逐条跑规则 + 整文件完整性；用这套奖励训出的 9B 模型在 SpreadsheetBench Verified / PPT-Eval / WordEval / OmegaUse-OfficeVal 四个外部基准上**全面超过 35B 基线**（PPT-Eval 成功率 +20.0pp、SpreadsheetBench Verified +18.8pp）。
+- **判据**：① 一个交付物先列"效果清单"（每条一句话，可机器判定），再谈怎么实现；② 每条效果对应一条规则，规则失败要能指出是哪条、在哪；③ 每次都跑一遍**整文件完整性**（能否打开、结构是否合法、有无元素丢失），它和效果规则是两层，不能互相替代；④ 别用"整文件 diff 一致"当验收——它只能证明一样，不能证明对。
+- **与 A 轮 r1472A-3 分工**：那条管**计分口径**（全判据通过 vs 平均分、完整性/排他性双向），本条管**判据怎么落地成可执行规则**（规则化 + 可组合 + 双层：效果规则 + 整文件完整性），重叠约 35%，独有增量 >60%。
+- **提升层**：工具（规则化验收）／工作流（效果清单先行）。触发词：OfficeRL、OOXML、675 rules、deterministic scorer、whole-file integrity。
+
+
+## r1473A-2 · 包级完整性要 fail-closed 六查，回执只证明"完整"不证明"为真"（全文见 `references/knowledge-base.md` 同名节，r1481A 下沉）
+
+## r1474B-2 · 让 agent 产物"可读"要靠双标注＋按引用行对齐＋第三模型仲裁，不是让一个模型写总结（来源：arXiv 2612.28639《Agentic Data Integration: Towards Understanding Agent-generated Code》（MaDI-Lens），2026-12-17 提交，42 次 agent 运行 / 30 个抽样单元人工核，2026-12-20 r1474B 实拉；逐串判重 `2612.28639` 0 · `MaDI-Lens` 0 · `third LLM` 0）
+- **问题的真实形态**：agent 生成的管线**效果可能超过人类工程师**，代价是**可解释性**——一个用例产出约 **900 行、跨数十个文件**，全是针对该用例定制的既有技术变体；人类看不出它用了哪些技术、又试过并放弃了哪些。
+- **解法三段**：① 把 agent 代码**分解成功能单元**；② 每个单元按**125 条数据集成技术、6 类任务**（schema matching / value normalization / blocking / entity matching / correspondence clustering / data fusion）的**标注 schema** 打上"它实现的是哪个技术"；③ **两个 LLM 各自独立标注**，按**它们各自引用的代码行**对齐，**切分不一致或技术判断分歧处再请第三个 LLM 仲裁**。
+- **数字**：42 次运行中，两个模型对**双方都识别出的功能单元有 93%** 给出同一技术名；人工抽 **30 个单元**，两位专家各确认 **25 个**、各最多否掉 **2 个**。
+- **判据**：① 让产物可读的正确动作是"**先切单元、再给每个单元贴已知技术名**"，而不是让它写一段自由总结——自由总结不可核对，技术名可核对。② 双模型独立标注 + **按引用锚点对齐** 是廉价的一致性度量：对齐靠"引用了哪几行"这个客观锚，不靠自然语言比对。③ 分歧不是噪声而是信号，交给第三方仲裁，别取平均。④ 自评一致性（93%）**高于**人工认可率（25/30≈83%）——两者要分开报。
+- **提升层**：工具（分解-标注-对齐-仲裁四步）／工作流（审查 agent 产物时的可读化流程）。
+
+## r1478B-3 · 判"这个瑕疵要不要修"只有一个标准：它是否改变结论（全文见 `references/r1478B-3_缺陷是否改变结论的配对判别.md`，零丢失）；★"发现了一个缺陷"≠"结论错了"，也≠"该改"；另：加一轮复核会修好一些、弄坏另一些。来源 arXiv 2611.10329《SIRIS》；判重 `SIRIS`/`limitation invalidates`/`配对扰动判别` 全库 0；提升层 工作流／可复用 Skill。
+
+## r1481A-3 · 文档编辑验收要分"原子"和"组合"两层：642 例里所有系统组合题都比原子题差，且差多少因系统而异（来源：arXiv 2611.10475《WordEval》，15 个 Word 功能区、546 原子例覆盖 231 条命令、96 组合例；2026-12-20 r1481A 实拉 abs；双键判重 `2611.10475` 0 · `WordEval` 命中 1 处为另一篇 SpreadsheetBench 讨论，非同轴）
+- **★分层**：原子例＝一条命令是否落实（546 例 / 231 条命令）；组合例＝多个编辑叠在同一文档里（96 例）是否互相不破坏。
+- **★现象**：8 个 agent 系统**全部**在组合题上低于原子题，且差距因系统而异——原子题过不代表能组合。
+- **★判法**：用 **Word 对象属性 oracle** 判"这次编辑是否按要求落到对象属性上"，并检查**保持条件**（没让改的地方有没有被动）；不用截图比对、不用关键词命中。
+- **★诊断**：组合例要**回指到对应原子例**，失败时能判"是哪一条原子操作错了"，而不是只知道"整篇不对"。
+- **提升层**：工作流（验收分层）／可复用 Skill（对象属性级验收清单）。
+
+## r1484C-3 · PDF 的字节指纹指向"谁写的"，不指向"内容真假"：别把生成器指纹当造假证据（来源：arXiv 2612.10139）
+
+- **来源**：arXiv 2612.10139，2026-12 提交，2026-12-20 r1484C 实拉 abs；逐串判重 `2612.10139` 0 · `writer` 命中的是 agent-guild 规格文档，非 PDF 指纹口径。
+- **★实证**：读 5,026 份 PDF 的字节，作者署名字段主要由**写它的库/工具**决定（沙箱里没有 PDF 库时 Claude/GPT 直接手写 PDF 语法；装了 ReportLab 的环境里 ReportLab 写了 81.0% 的整篇文档），模型本身的痕迹很弱。
+- **★所以指纹只能做弱证据**：只看 writer 字段，会把 65.8% 的"金融类整篇文档"标成可疑，同时真文件里也有 4.76%（仅看全部 writer 时）被误标；把 Ghostscript 排除后误标降到 0.742%——**误报率随口径大幅摆动**。另有 87.5% 的真文件根本归不出 writer。
+- **★可复用的判据**：交付/收文时把"工具指纹"与"内容真伪"分成两栏：指纹能说明用什么工具生成（用于查"是否走了规定通道"），**不能单独用来判真假**；判真伪要另找内容侧证据。**提升层**：工具（PDF 取证）/ 工作流（交付验收）。

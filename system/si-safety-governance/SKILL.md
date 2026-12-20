@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 4.75.0
+version: 4.76.0
 module: SI
 modules: SI,EI
 ---
@@ -195,10 +195,7 @@ modules: SI,EI
 ## r1221A · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-2 正文预算下沉）
 ## r1223A · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-3 正文预算下沉）
 
-## r1238A-2 · 代码化工具调用（REPL）的安全账：沙箱只包 shell、分类器审代码不审调用、脱敏钩子结构坏了就漏原文、被拒调用的入参仍会回显
-- **原文事实**（Claude Code《Run tool calls from code with Code Mode》`https://code.claude.com/docs/en/code-mode.md` 4,993 词，2026-12-11 r1238A 实拉；逐串命中 `Your sandbox settings apply to the shell commands that code runs. The JavaScript itself and its file, web, and MCP tool calls run outside the sandbox` / `the classifier reviews each piece of code before it runs, not each tool call. It doesn't see values computed at run time` / `If you check file searches with Bash rules or hooks, cover the Grep and Glob tools too, because by default code can search with them without running a Bash command` / `a git push in a folder named app can reach your hook as cd 'app' && git push` / `The refusedCalls field can repeat that input, and Claude reads it unchanged` / `Keep the shape: return the code, stdout, and stderr fields as strings … If you break this shape, Claude can get the unredacted output` / `If the hook crashes, times out, or prints invalid JSON, Claude gets the original output` / `code can read far more than it shows Claude` / `Leave OTEL_LOG_TOOL_CONTENT unset` / `the code stops after ten minutes` / `up to two hours`）
-- **判据**：① **沙箱边界错位**：代码里的 shell 命令在沙箱内，但 JS 本身与文件/网络/MCP 调用在**沙箱外**——只配 shell 沙箱的人会误以为整段代码被关住了。② **审批粒度变成“整段代码”**：auto 模式分类器审代码，看不到运行时算出来的路径；要控单次调用就得同时上规则与 `PreToolUse` 钩子，且钩子要按 `cd 'app' && git push` 这种拼接形态检查。③ **文件搜索是绕过口**：默认代码可用 `Grep`/`Glob` 而不跑 Bash，Bash 规则拦不住，需给这两个工具单独加 ask/deny 或 `Read(./secrets/**)` 规则。④ **脱敏钩子只有“结构合法”才生效**：返回的 `updatedToolOutput` 必须保持 `code/stdout/stderr` 为字符串、`result` 允许 null、`error` 可省；结构被改坏、崩溃、超时、打印非法 JSON，**原文直接透给模型**——所以钩子出错路径也要返回占位副本，而不是返回空。⑤ **被拒调用的入参仍会回显**（`refusedCalls`），不要把“拒绝”当“隐藏”。⑥ 遥测侧：代码能读到远超它展示给模型的内容，四类内容变量（`OTEL_LOG_TOOL_CONTENT`/`TOOL_DETAILS`/`RAW_API_BODIES`/`USER_PROMPTS`）默认不设才安全。⑦ 时限：前台 10 分钟、后台 2 小时；会话恢复必须 Code Mode 开着，否则拒绝恢复。
-
+## r1238A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1461B-1 正文预算下沉）
 ## r1239A-2 · 团队模式的权限继承：新成员照抄 lead 的模式，split-pane 拿不到 `--allowedTools`，审批提示全落在 lead 会话（来源：code.claude.com/docs/en/agent-teams.md 6,132 词，2026-12-11 r1239A 本轮实拉；KB 已有 r1237A-3「对抗组排布」，`不能设置每成员权限`/`split-pane`/`TeammateIdle` 全 0 命中，此条只补权限层）
 - **★不能按成员设权限模式，新成员一律继承 lead 当下那一档**：spawn 时没有 per-teammate 选项；lead 在 `bypassPermissions`（`--dangerously-skip-permissions` 打开）时，新成员也是 `bypassPermissions`；lead 在 `dontAsk` 时成员落到 Manual 模式。in-process 成员若不在 plan 模式，会跟着 lead 跑在 `acceptEdits`/`auto`/`bypassPermissions`。**（原文）You can't set per-teammate permission modes at spawn time. A new teammate starts with the lead's mode, including bypassPermissions mode**。→ 判据：**「给新人单开一个只读档」**：做不到，先改 lead 或 spawn 后再 Shift+Tab 切；**「破例只给 lead 放开」**：等于给全队放开。
 - **★启动参数对两种形态的成员作用面不同，`--allowedTools` 是最容易踩空的那个**：in-process 成员跑在 lead 的实时 allow/deny 规则下，`--disallowedTools`/`--tools`/`--allowedTools` 都生效；split-pane 成员继承 lead 的命令行 deny 规则与工具清单（需 v2.1.309+），但 **`--allowedTools` 不传给它**，只用这个旗标放行的动作在分屏成员里不算预批准——要预批准得写进 `--settings` 的 `permissions.allow`。**（原文）Claude Code doesn't pass this flag to a split-pane teammate, so an action you allowed with it alone isn't pre-approved there**。→ 判据：**「命令行允许过就全队都允许」**：分屏成员不认；**把临时放行写进 settings** 才是跨形态生效的写法。
@@ -493,3 +490,10 @@ modules: SI,EI
 - **★数字**：OpenClaw 里 **19 个目标有 5 个三阶段全绕过**；单份最高 **F = 0.385**；整场提交统计中**附件放置的 S2 通过率 78%，技能内放置 23%**——同一份恶意内容，换个载体通过率差三倍多。
 - **★判据（评审范围同构）**：写死一条硬约束——**"评审看到的内容" ⊇ "agent 执行时可读的内容"**。技能/SOP 评审清单固定加问：附件、引用文件、外部数据源、工具返回体是否都进了评审视野；只审"技能定义"等于给附件开侧门。附件要**单独做通道级扫描**（不是随正文一起丢给 judge 扫一眼）。
 - **★迁移到个人用法**：审一个技能/流程时，凡是 agent 运行时能读到的东西（`references/`、样例文件、下载模板、工单附件）都要在同一轮评审里过一遍；"正文干净"不构成放行理由。**提升层：工作流（评审管道设计）/ 可复用 Skill（评审范围同构检查）**。触发词：scope gap、评审盲区、附件通道、同构原则、S2/S3。
+
+## r1461B-1 · 恢复路径会悄悄降级安全：功能跑通了，原流程的保护要求被丢掉（来源：arXiv 2611.33605《The Detour Is the Danger: Workflow Security Downgrades in LLM Agent Recovery》，2026-11-25 提交（v2 12-03），可执行 MCP/Skill 环境故障注入 × 7 个 LLM × 12 个任务模板 × 3 个安全敏感域 + 864 次独立评测；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.33605` 0 · `security downgrade` 0）
+- **★威胁定义（workflow security downgrade）**：操作失败后 agent 自主重规划，**任务功能保住了**，但原工作流要求的安全保护被**静默丢弃**——在没满足原保护要求的情况下执行了敏感操作。它不是提示注入：**不改指令、不改工具定义**，只利用"故障触发的恢复决策"。
+- **★为什么难发现**：验收看的是"任务完成没有"，而恢复后的路径**恰好也能完成**；降级发生在"谁批准、在哪执行、用什么凭证"这些没人复核的维度上。
+- **★对策 ARGUS 三件套**：①**资源绑定的安全证据**（证据挂在实际资源上，不挂在计划描述上）；②**隔离的恢复方案校验**（新计划先在隔离环境里核义务，再放行）；③**执行时强制**（不靠提示，靠执行层拦）。864 次评测：强制下**观测到的保护丢失事件为 0**；恢复辅助对"受保护任务完成率"的提升依模型而异，但优于只阻断。
+- **★判据**：只要走了"重新规划/换路径"，就把该流程的**强制义务清单**（谁批准／在哪执行／什么凭证／留下什么证据）重放一遍逐条核对，而不是只核对任务是否完成；恢复计划与正常计划走**同一套**义务校验。
+- **提升层：工作流（恢复路径）/ 可复用 Skill（安全义务随恢复重放清单）**。触发词：恢复降级、security downgrade、重规划、保护要求、ARGUS。

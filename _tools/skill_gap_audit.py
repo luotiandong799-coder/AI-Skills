@@ -138,7 +138,7 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
         if not version:
             warn.append(f"{rel}: no version field (allowed for external/research skills)")
 
-        lines = text.count("\n") + 1
+        lines = text.count("\n") + (0 if text.endswith("\n") else 1)  # 以换行结尾时不多算一行
         if lines > 500:
             warn.append(f"{rel}: {lines} lines > 500 budget")
 

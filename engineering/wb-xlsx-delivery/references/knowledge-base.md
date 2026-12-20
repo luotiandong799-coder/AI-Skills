@@ -440,3 +440,64 @@
 - **★颜色缺省＝automatic**：原文 `Color is optional. When missing, 'automatic' is implied`，别按“没颜色就是无色”理解。
 - **★父位含差分格式**：`borders`（样式表边框集合）、`dxf`／`ndxf`／`odxf`（条件格式与表样式的差分格式），同一段 XML 语义在三处复用。
 - **提升层**：工具（八方位/两旗标/outline）／工作流（区域外框、交叉删除线式表头）／可复用 Skill（“表格缺竖线”“外框加不上”归因）。触发词：border、diagonalUp、diagonalDown、outline、start、end、单元格边框。
+
+## r1466A-3 · 大表先给公式感知的区域骨架，细节按需展开（来源：arXiv 2611.03705《Compact Formula-Aware Spreadsheet Abstraction》，2026-10-30 提交，2026-12-20 r1466A 实拉；双键判重 `2611.03705` 0 · `R1C1` 仅命名约束命中 · `同构区域` 0）
+
+- **★表格喂给模型前先做"公式感知的紧凑抽象"**：把大片同构区域压成 **位置 + 类型 + R1C1 公式模式 + 少量边界值**，而不是逐格文本。同构区域先由算法检测出来（连续同型行列块），再序列化。
+- **★顺序很关键**：**抽象先行**（先给区域骨架），需要细节时才提交具体单元格内容——很多查询只靠抽象就能答，答不了时再取细节，token 自然省下来。
+- **★收益口径**：50 个表格查询用例上，抽象层单独即可回答部分查询；需要细节时也显著降低提交量，同时提高处理可靠性与准确率（论文口径为"减少 token 消耗 + 提升可靠性"，未给统一百分比）。
+- **★判据**：读大表先问"这张表有几种同构区"——按区域建骨架（范围地址、列类型、公式模式、首尾样本值），把"逐格罗列"降级为按需展开；给模型看 R1C1 相对公式（`=RC[-1]*1.13`）比看绝对地址更能表达"整列同规则"。
+- **判重**：仓库内 R1C1 仅出现在"像单元格地址的名称是硬错误"这一命名约束里，与"读表抽象"不同轴；与"表格分块"类条目重叠约 35%，增量 ≥40% 故保留。**提升层**：工作流（读表顺序）／可复用 Skill（区域骨架描述格式）。**触发词**：R1C1 模式、同构区域、边界值、抽象先行、按需展开、省 token 读表。
+
+## r1467B-2 · 结构化分析的可信度看证据路径：路径缺失就拒答，换表形态要复算（来源：arXiv 2608.24145《TrustDABench》，2026-12-20 实拉 abs 摘要）
+- **★可信的结构化分析 = "问题→证据"路径成立，而不是答案长得对**：TrustDABench 把可信度拆成两个可诊断问题——①**路径不存在时会不会拒答或要求澄清**；②**同一证据换成另一种表格形态后结论是否保持**。→ 判据：动手算之前先写出证据路径（问题 → 哪张表/哪列/哪些行 → 聚合口径），写不出就拒答或问一句，不许"先跑个数再解释"。
+- **数字（防自欺）**：19 个扰动算子生成 **2,340** 条人工核验实例、评测 8 个模型；最佳可靠性平均 **MRS 仅 24.21%**（GPT-5.5），最佳鲁棒性仍有 **9.10%** 平均 ASR（Claude-Sonnet-5）。→ 结论：结构化数据分析远未到"能直接信"的水平，别把一次跑通当能力。
+- **★三类系统性失败要主动查**：①**很少发现互相冲突的证据**（同一指标两个来源打架时不报警）；②**沿"可执行但无支撑"的路径继续算**（公式能跑、口径没依据）；③**对改变观测边界/跨表关系的扰动敏感**（筛选范围、连接键、汇总粒度一变就翻）。
+- **可执行的三条自检**：同一问题至少在**两种表形态**下复算（透视↔明细、宽表↔长表）；关键指标给出**口径句**（范围、时间窗、去重规则）；发现冲突先停并列出冲突项，不选一个继续算。
+- **提升层**：工作流（证据路径先行）/ 可复用 Skill（三失败自查清单）。触发词：证据路径、可执行但无支撑、观测边界、跨表关系、表形态复算、口径句。
+
+## r1469C-1 · 表图抽数：先结构与角色，算术交给执行器
+
+- **★表格提取不是"识别文字"，是"恢复结构 + 认出角色"**：DenTab 的口径是必须同时恢复 rows / columns / **merged cells** / headers，并解释 line items、**subtotals**、totals 这些角色——而且是带拍摄伪影的真实单据（2,000 张裁剪表图、2,208 问、11 类：检索 / 聚合 / 逻辑一致性；16 个系统 = 14 VLM + 2 OCR 基线）。→ 判据：从表图抽数，先输出"结构清单（合并区、表头层级）+ 角色标注（明细/小计/合计）"，再谈取数；跳过角色标注就会把小计当明细加总。
+- **★结构识别得再准，也算不对数——给金标表也一样**：论文的结论是 `strong structure recovery does not consistently translate into reliable performance on multi-step arithmetic and consistency questions`，而且**这些算术失败在喂入金标 HTML 表后依然存在**。→ 判据：模型读完表后**不要让它心算**；把算术拆出来交给确定性执行（Python/公式），模型只负责"选哪几列、按什么口径"。
+- **★Table Router Pipeline（可照抄的形态）**：VLM 产出三样东西——基准答案、结构化表表示、受约束的 table program；再由规则执行器在解析后的表上做精确计算。**无需训练**，只靠"让模型出程序、让执行器算数"。→ 判据：任何"多步算术"的表格问答，答案必须由一个可复算的程序产生，模型的原生数字只能当交叉校验。
+- **判重**：`2604.16099` 0 · `DenTab` 0；与 `wb-xlsx-delivery` r1466A-3（读表先出区域骨架）不同轴（那条讲"怎么把表压给模型"，本条讲"抽出来的表怎么保证算对"），与 r1467B-2（证据路径）重叠约 35%。**提升层**：工作流（下标→角色→程序→执行）／工具（table program + 执行器）。**触发词**：合并单元格、小计合计角色、算术路由、table program、金标表也会算错。
+
+## r1073B · 表格引擎三条硬语义：命令式撤销 / 就绪门 / 快照≠交换格式（来源：github `dream-num/univer` README 51,661B / `4a67febdfdcd`，2026-12-04 r1073B 实拉；逐串命中 `Inserting a row inside a filter range changes both the base content and the filter range; undo needs to restore both` / `Each feature supplies its own changes and undo data, and the command composes their execution and history` / `Wait for formula controllers before editing a newly created workbook` / `getCurrentLifecycleStage()` / `LifecycleStages.Steady` / `workbook.save()` returns a JSON snapshot containing the workbook and its registered plugin data / `restore the snapshot instead of creating a blank workbook` / `Snapshot persistence is separate from XLSX import and export`）
+
+- **★一次编辑改了"内容 + 某特性的元数据"时，两份状态必须同改同撤销；所以局部改动不能用整块覆盖代替**：在筛选区内插入一行，**基础内容和筛选范围同时变**，撤销必须把两者都还原——**每个特性各自提供自己的变更与撤销数据，由命令统一合成执行与历史**。→ 判据：**"值对了"不等于"表对了"**——`ws['A1:D10'] = values` 这类整块重写会绕过条件格式、合并锚点、筛选范围、数据校验各自持有的元数据，表面数字对、结构已被清；**改哪格写哪格，批量也按单元格落**，需要跨特性改动时先列出"哪些特性会被牵连"，再决定是否可逆。**提升层**：工作流（最小改动面）/ 可复用 Skill（改写的原子性判据）。
+
+- **★"实例创建成功"不是就绪：等引擎自报进入 Steady 阶段再读写，否则公式控制器还没注册**：官方示例在编辑新建工作簿前**显式等待 `getCurrentLifecycleStage() >= LifecycleStages.Steady`**，否则监听 `LifeCycleChanged` 直到该阶段；就绪后公式改动才会自动重算。→ 判据：**就绪信号要来自引擎的阶段/事件，不是"对象拿到了""进程起来了"**——过早写入会把公式当字符串存下，或算出空值；无头链路同理：**转换/recalc 的完成判据是"产物可读且重算结果已应用"，不是进程退出码**（与 §一 的"退出码 0 不等于干净"配对：那条查错误，本条查时序）。**提升层**：工具（就绪判据）。
+
+- **★持久化存引擎快照（含各插件注册的数据），恢复时原样加载；快照格式与交换格式（XLSX 导入导出）是两条链**：`workbook.save()` 返回的是**包含工作簿与已注册插件数据的 JSON 快照**；下次加载应**用该快照恢复，而不是新建空白再回填**；官方明确**快照持久化与 XLSX 导入导出相互独立**。→ 判据：**模板复用=复制原文件/原快照再改，不是"新建空白 + 逐格回填"**——图表、条件格式、透视、宏、外部链接缓存这些非单元格资产没有"格子"可回填，只能在原载体里活着；**工作态与交付态分开存**：工作态保留全量，导出只保证交换语义，交付前必须打开导出件核对这些资产是否还在（配合 §三 的 `.xlsm` 保宏、外部链接先抄值）。**提升层**：工作流（模板复用与持久化分层）/ 工具（导出验收项）。
+
+## r1472A-2 · 模板填充靠三段修复：定位到区域→回滚脏模板→重新接地可写槽（来源：arXiv 2610.04437 CRAFT/FormFillBench）
+
+- **来源**：arXiv 2610.04437《CRAFT: An Agentic Spreadsheet Form Filling System with Template Awareness》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `FormFillBench` 0 · `2610.04437` 0 · `可写槽` 0）
+- **★模板填充的失效不是"填错值"，是"早期编辑把模板改脏"**：covering labels or misaligning fields in early edits 会让后续每一步判断都建立在错位的表上。原文明说这是 template structure preservation 问题，不是抽取准确率问题。
+- **★三段修复链（可照搬）**：检测到错误 → **把错误定位到具体区域** → **必要时回滚被破坏的模板状态** → **重新接地可写槽位**，然后才继续后续编辑。四件事的顺序不能换：不先回滚就在脏状态上叠加修复，只会越修越乱。
+- **★"可写槽位"要显式建模**：Rectangle-Aware Slot Grounder 提议哪些单元格可写，配上 label–slot hints 与 **protected regions** 约束后续编辑。→ 填表前先声明三张集合：**可写槽 / 标签与表头保护区 / 完全不动区**；没有这三张集合，"别改坏模板"只能靠模型自觉。
+- **数字**：FormFillBench 327 个表单、两轨（Instruction-Only / Multi-File），pair accuracy 相对最强基线 **+8.51pp / +23.38pp**；去掉结构裁决或槽位重接地各自掉分。
+- **判据**：① 修表用**区域级**（指定单元格矩形）修，禁止"整表重生成"——重生成是唯一能保证改坏模板的动作；② 一旦发现表头/标签被改，先回滚到模板基线再继续，不许在脏表上做二次修复；③ 交付前把三张集合与实际改动逐一对照，落在保护区里的任何改动都算失败。
+- **提升层**：工作流（填表状态机：定位→回滚→重接地→继续）／工具（区域级修复原语）。触发词：CRAFT、FormFillBench、protected regions、slot re-grounding、模板污染。
+
+## r1127C · 表格里三个「存进去就不是那个数」的层：日期系统 / 双精度 / 容器上限（来源：Microsoft Learn 浮点与规格页、MS-XLSB 产品行为、Document Foundation OOXML 迁移文档、openpyxl/n8n 官方页，2026-12-06 r1127C 实拉逐字）
+
+> 与 §一「公式必须真算」分工：那条管**算没算**，本条管**存进去的还是不是你写的那个值**；与 §三「读写陷阱」分工：那条管 openpyxl 的缓存与合并格，本条管文件格式与数值表示本身的边界。
+
+- **★1900 日期系统里有一个不存在的 2 月 29 日，且日期基准是 1899-12-30 不是 1900-01-01**。Microsoft Learn 归档逐字：「Excel uses January 1, 1900 as the base date, meaning January 1, 1900 is stored as '1'. The problem is that **1900 was not a leap year** ... Unfortunately this bug occurs because, **February 29, 1900 is actually treated as a date** when the indexes are calculated. This means that **every date after February 29, 1900 is off by one**」；Document Foundation 的 OOXML 迁移文档逐字：「The base date for this system is 00:00:00 on **December 30th, 1899**, which has a serial date-time of 0 ... to preserve compatibility with Lotus 1-2-3 ... the serial date arithmetic must include a **phantom February 29, 1900**」；Microsoft `[MS-XLSB]` 产品行为条也记「treat this value as the **non-existent date February 29, 1900**」。→ 判据：① 自己按「1900-01-01 = 1」做序列号↔日期换算，会在 1900-03-01 之后整体差一天；② 还有 **1904 日期系统**（Mac  legacy），同一串数字在两套系统下差 **4 年零 1 天**，读文件必须先读工作簿的 `date1904` 标志再换算；③ 只做 2000 年以后的业务表通常不受影响，但**一碰"工龄/账龄/合同起始日"的历史数据或跨系统导出就会静默错位**。**提升层**：工具（日期换算）/ 工作流（读文件先读日期系统）。
+- **★Excel 只有 15 位有效数字，超出部分在写入时就没了，不是显示问题**。Microsoft 官方逐字：「although Excel can store numbers from 1.79769313486232E308 to 2.2250738585072E-308, it can only do so **within 15 digits of precision**」；示例 A1=1.2E+200、B1=1E+100、C1=A1+B1 的结果仍等于 A1，`IF(A1=C1)` 返回 TRUE；另一例 `0.000123456789012345 + 1` 得 `1.00012345678901`。→ 判据：① 18 位订单号/身份证/银行卡号写进数值格，**后 3 位在文件里已经不存在**，任何"读出来再格式化"都救不回；② 大整数超过 2^53 后相邻整数不可区分，做计数/对账会莫名差 1；③ 金额做等值比较必须先 `ROUND(x,2)`，不能直接 `==`。**提升层**：工具（数值落盘类型选择）。
+- **★0.1 在二进制里是无限循环小数，浮点误差会以"差一点点"的形式出现在汇总行**。官方逐字：「the fraction 1/10 ... in binary format becomes ... 0001100110011100110011 (and so on) ... rounded down by approximately **-2.8E-17**」；`=(43.1-43.2)+1` 按 15 位小数显示为 `0.899999999999999`。同页给出两种补救：`ROUND` 与「**Set precision as displayed**」，后者「forces the value of each number in the worksheet to be the **displayed value**」。→ 判据：**`Precision as displayed` 是破坏性开关**——打开后所有数被永久截成显示精度，模型里再改格式也回不来；交付模型绝不建议用户开。汇总差异优先用 `ROUND` 在**比较处**收敛，不要全局改精度。**提升层**：工作流（误差收敛位置）。
+- **★CSV/文本导入默认会把长数字"猜"成数值，`Read As String` 是保真的唯一开关**。n8n Spreadsheet File 官方逐字：`Read As String`「This toggle enables you to **parse all input data as strings**」，`RAW Data`「skip the parsing of data」。→ 判据：含编号/邮编/带前导零的编码，**读入即按字符串**，否则 `00123` 变 `123`、`1E+17` 变科学计数；写出后**回读一次断言类型仍是 str 且逐字相等**（不是看单元格长得像）。**提升层**：工具（导入类型）/ 工作流（回读断言）。
+- **★容器上限要在生成前校验，超限不是报错而是静默截断或另存失败**。Microsoft 官方规格逐字：工作表「**1,048,576 rows by 16,384 columns**」；单元格「**32,767 characters**」；文件名长度「**218 characters** - This includes the file path」；计算规格里「Earliest date allowed for calculation: **January 1, 1900** (January 1, 1904, if 1904 date system is used)」。→ 判据：① 行数接近上限时先分表，别等写到最后一行才发现丢数据；② 单格超 32,767 字符（长文本/JSON 塞一格）会被截；③ 工作表名 31 字符上限与禁用字符 `: \ / ? * [ ]` 要在命名时校验，否则库会抛错或自动改名导致下游引用断。**提升层**：工具（预检）/ 可复用 Skill（交付前校验清单）。
+- **★"时间"是"天"的小数，秒不是整数单位**。由官方浮点机制直接推出：一天 = 1.0，1 秒 = 1/86400（二进制不可精确表示），故把 `00:00:01` 累加 86400 次不等于 1.0。→ 判据：**时长汇总先统一到整数秒/毫秒再换算**，不要用 `SUM` 直接累加时间格式单元格后判等；跨天工时（24:00 以上）还要确认格式是 `[h]:mm` 而不是 `hh:mm`，否则显示回绕成 0。**提升层**：工作流（时间口径）。
+
+
+## r1475C-2 · 表格任务拆成"在哪改 / 改什么 / 怎么改"三段，先看工作簿与可用接口再写代码；只加"接地接口"不训练也能把 4B 模型从 13.5% 提到 29.2%（来源：arXiv 2611.26069《SheetAlign: Grounded Interaction and Stage-Isolated Learning for Spreadsheet Agents》，2026-11 提交；2026-12-20 r1475C 实拉摘要；逐串判重 `2611.26069` 0 · `SheetAlign` 0 · `stage-isolated` 0）
+
+- **原文拆法**：把表格操作按**三个阶段**隔离——**在哪操作（where）/ 改什么（what）/ 怎么实现（how）**；配套两个接地手段：**任务引导的检查（inspect workbook）** 与 **API grounding**（把可用操作接口摆给模型），让生成代码锚在"真实工作簿观察 + 真实可用接口"上，而不是凭想象写 pandas 片段。
+- **可迁移的硬数字**：**只加"接地的任务接口"、不做任何训练**，Qwen3-4B 在 SpreadsheetBench 上平均准确率 **13.5% → 29.2%**；再加阶段隔离学习与"**执行一致性**"选程序（多个候选程序跑出的工作簿状态一致才采用），到 **32.8%**（SpreadsheetBench）与 **30.1%**（Domain-Spreadsheet）。
+- **判据（让模型改表/写表）**：① 先把工作簿**读成结构化摘要**（sheet 名、表头、数据区范围、公式区、合并单元格），再让模型决定改哪里；② 把**允许调用的接口清单**（openpyxl / pandas 的具体函数与限制）写进任务书，禁止自由发挥；③ 三问分开问，不要一句"帮我处理这个表"——在哪（sheet/区域）、改什么（列/公式/格式）、怎么改（接口与顺序）；④ 生成多个候选程序时，用**执行后的工作簿状态是否一致**做选择器：一致=可信，不一致=回到"改什么"重问；⑤ 交付前比对关键单元格的值与格式（不是只比文件能打开）。
+- **边界**：数字是 SpreadsheetBench / Domain-Spreadsheet 上的平均准确率，任务类型偏"按指令改表"，不含开放式建模；32.8% 仍是低绝对值，说明表格自动化远未到可放任的程度。
+- **提升层**：工作流（三段式任务书 + 执行一致性选择器）／工具（工作簿结构化摘要与接口白名单）。
+

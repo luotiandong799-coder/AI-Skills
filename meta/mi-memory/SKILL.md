@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.100.0
+version: 2.109.5
 module: MI
 modules: MI,AI
 ---
@@ -48,100 +48,23 @@ modules: MI,AI
 
 ## r1219F · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
 
-## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
+## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1220C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1222C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1224C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1235A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1235B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1236B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1240B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1244C · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-1 正文预算下沉）
 
-## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
+## r1244C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-2 正文预算下沉）
 
-## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
-
-## r1220C · 情绪增强效应 EEM：唤醒经杏仁核增强巩固，代价是中心-周边权衡（MI · 2026-12-10 实拉，LaBar PMC2443097 全文 + 科普中国全文 + NAP 官方 ch13 + LaBar&Cabeza Key Points，≥2 独立域一手，3 独点；全文见 `references/r1220C_情绪增强效应EEM.md`）
-- **★机制双侧证据**：McGaugh 记忆调制假说——情绪唤醒后杏仁核调动肾上腺素能与皮质醇系统，与皮层交互促进存储。双侧证据：杏仁核损伤者只损故事情绪部分细节、非情绪部分正常（Cahill 1995）；健康成人学习前给 propranolol 阻断肾上腺素能，出现同样选择性缺损（Cahill 1994）。科普中国「杏仁核像一个情绪标签机，向海马发信号：这条重要，重点保存」。→ 判据：情绪标记影响的是**巩固通路**，不是笼统「记性好」。
-- **★巩固必须用延迟判据，且学习后唤醒也有效**：LaBar 逐字「in order to specifically implicate consolidation, the emotion effects must be augmented after a delay」；Phelps 1998 对照组中性词随时间衰减、唤醒词相对上升，杏仁核损伤者两类同速遗忘。学习词表后 30min 内看唤醒视频、或课后看唤醒视频，都增强 1 周/2 周后记忆（Nielson 2007/2012）。效价正负不关键（Canli），关键是唤醒强度；中等急性肾上腺素/皮质醇增强，慢性或高急性应激反损检索与海马（PTSD）。→ 判据：只有即时优势不能断定为巩固，看延迟曲线分化。
-- **★精准性代价与 agent 边界**：情绪把注意收窄到核心 gist、牺牲周边（Adolphs 2005：情绪语境下控制组中心>周边、杏仁核损伤者相反；24h 延迟）；现实对应武器聚焦与 PTSD 隧道视野。→ 判据：情绪强化的是「核心+确信感」不是保真度，**高置信≠高保真**，核心情绪与周边事实分开存、周边标低保证；回忆时情绪被重新激活=重构非回放。与 §武器聚焦（管现象与注意）、r798A SRE（自我关联加深编码）、r805A 图式重构、r819C 闪光灯分工：本条管唤醒-杏仁核-巩固通路与粒度权衡；agent 无杏仁核，「给条目情绪权重提检索」属类比推断，不得当实证照搬。
-
-
-## r1222C · 扩散激活与语义网络：检索是激活沿带权关联边自动蔓延（MI · 2026-12-10 实拉，cognitivepsychology.com 机制/公式/启动/扇形效应逐字 + Open Knowledge Graph 层级模型失败点 + Edgepedia 中文 Collins&Loftus 1975，≥2 独立域一手，3 独点；全文见 `references/r1222C_扩散激活语义网络.md`）
-- **★模型本体与公式**：Collins & Loftus 1975 用语义网络替换 Collins & Quillian 1969 层级树——节点=概念、边=联想且边强=语义相关度（非分类层级）；激活沿所有边扩散、随距离衰减、在各出边分流(fan effect)、随时间衰减。`A(j)=Σ w_ij·A(i)·d`（w_ij 边强、A(i) 源激活、d 衰减因子 0<d<1），2–3 跳趋近零。层级树被典型性效应证伪（robin 比 penguin 快，尽管都离 bird 一条边）；特征模型(Smith 1974)是平行替代路线，二者并存无定论。→ 可机检四要素=带权边+距离衰减+出边分流+阈值触发。
-- **★两类核心证据**：语义启动(Meyer&Schvaneveldt 1971)——BREAD  primes BUTTER 快 20–50ms，掩蔽启动(短到无意识)仍有效⇒自动无意识；扇形效应(Anderson 1974)——doctor 关联三地点比关联一处验证更慢，因激活分流到所有关联节点「like water pressure dropping when more hoses are connected」。→ 与 §r791A 前摄/倒摄、§r767A RIF 分工：本条给「线索越泛用越稀释」的网络机制。
-- **★现象与 agent 三口径**：解释线索依赖检索、自由回忆语义聚类、创造性洞察的多概念汇聚、语义痴呆非随机损失(先丢非典型/细粒度/外围，因连接稀);边界=不解释巩固/来源错误(TOT 近阈值仅类比)。agent 三条机检(按 rules/08 §五标推断)：① 建**带权**关联边非无差别共现；② 检索走多线索交汇叠加——单词过宽、交汇点才过阈；③ **扇出惩罚**——单节点挂过多关联稀释每条检索，须控度数/分层别什么都挂同一枢纽。
-
-## r1224C · 内隐学习 SRT 序列反应时：用「随机段 RT 反跳」分离无意识序列习得与练习效应（MI · 2026-12-10 实拉，三百科 SRT 词条 + ScienceDirect 帕金森 SRT 论文 + 华东师大《内隐学习及其特征研究》PDF，≥2 独立域一手，3 独点；全文见 `references/r1224C_内隐学习SRT序列反应时.md`）
-- **★定义与操作化指标**：implicit learning（Cleeremans 1998）逐字「acquiring new information without intending to do so, and in such a way that the resulting knowledge is hard to express」——无意图习得 + 知识难言说两条同时满足。SRT（Nissen&Bullemer 1987《Cognitive Psychology》19:1–32）4 位置对应 4 键，亮点按固定但不明显序列（原实验 4-2-3-1-3-2-4-3-2-1、循环 6–10 次成组段、共 8–12 组段）呈现，中段插随机段再恢复；被试只知反应时测试。**学习量=随机序列 RT − 固定序列 RT**（减数法：两条件同样刺激同样选择反应，RT 差只能来自固定序列心理过程被易化）。
-- **★练习效应是竞争解释，必须随机段反跳做判据**：逐字「RT 随固定序列重复下降……并不一定代表学会规则，因为反应动作的练习效应也是可能解释」→ 判据：**只有插随机段后 RT 显著上升（random>fixed）才说明序列学习发生**，只看 RT 下降不够。生成任务测外显知识：**RT 差与外显知识准确度低相关才确认内隐**；视觉/听觉均可内隐习得与任务无关的知觉序列。关键分离——练习效应(随机段也快) vs 序列特异学习(仅固定段快、随机段反跳)，反跳是唯一干净分界。
-- **★范式分工 + agent 边界**：华东师大列内隐学习四大程式——Reber 人工语法 / Broadbent 复杂系统控制(糖生产线/MAX) / SRT 序列学习 / Lewicki 共变学习(人脸类别)；SRT 专管序列规则无意识习得不替代其余。与 §r891C 程序性记忆分工：SRT 给「无意识习得」的实验分离法、程序性记忆给记忆类型本体。agent 边界：无 RT/无意识属类比不可实证照搬，可机检两条——① 设「随机/打乱」对照段，打乱段同样好则所谓「学会规律」可能只是通用能力提升(练习效应)、真序列学习须在打乱段退化；② 外显报告与行为低相关才算内隐，能清楚说出规则的按外显归类不混入内隐证据。
-
-## r1235A-3 · 一个 agent 只认一个解析后的工作区：旧目录并存不会合并人格与记忆，切回旧目录要按“停→配→诊→启”四步
-
-来源：docs.openclaw.ai `concepts/agent-workspace.md` 2,303 字，2026-12-11 r1235A 本轮实拉；逐串命中 `Each agent uses one resolved workspace; keeping extra directories does not merge their persona or memory files into the active workspace.` / `Before switching back to an older workspace, stop the Gateway, configure the intended path, run openclaw doctor --fix to migrate retired setup state, and restart.` / `Archive unused folders only after verifying which files you want to retain.`
-
-- **记忆归属由“解析后的那一个路径”决定**：多个旧工作区同时存在时，只有被解析的那个生效，其他人格/记忆文件不会自动并入——别以为“目录都在就能读全”。
-- **切换旧工作区的固定次序**：先停服务 → 改配置到目标路径 → 跑 `doctor --fix` 迁移退役状态 → 再启动；顺序反了会把旧状态当新状态继续跑。
-- **诊断会顺带扫默认根**：即使当前没有 agent 直接用默认根，诊断也应在该根下发现遗留的 setup 文件，避免“隐形的第二套配置”。
-- **归档前先核对留存清单**：确认要保留哪些文件再归档，不先删。
-- **提升层**：工作流（工作区迁移次序）/ 可复用 Skill（记忆归属判据）。触发词：resolved workspace、extra directories、persona、doctor --fix、stop Gateway、archive。
-
-## r1235B-3 · 常驻用户文件的字符上限只能调低不能调高，且按纯文本计：标题、空行、注释、已废弃条目全都吃额度
-
-来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `USER.md has a fixed 4,000-character bootstrap cap, smaller than the general per-file budget.` / `The agents.defaults.bootstrapMaxChars and agents.entries.*.bootstrapMaxChars settings can only lower this cap for USER.md; they cannot raise it.` / `The loader treats this file as plain text: headings, whitespace, HTML comments, and superseded entries all count toward the cap.` / `It does not parse observed dates or filter status: superseded.`
-
-- **上限是硬天花板**：常驻用户文件固定 4,000 字符，配置项只能往下调、不能往上加——别指望“调大参数就能多写”。
-- **按纯文本计数**：标题、空行、HTML 注释、已废弃条目都算字符；加载器既不解析观察日期，也不按状态过滤旧条目，所以“留着以后清”实际是持续占额度。
-- **配额优先给指令**：4,000 字符是共享提示预算里的一块，先保当前行为指令，再考虑其他描述，避免把项目规则和长期事实挤出去。
-- **提升层**：工具（常驻文件配额校验）/ 工作流（写入前先删废弃条目再新增）。触发词：4,000-character、bootstrap cap、cannot raise、plain text、superseded。
-
-## r1236B-3 · 不可信来源的解除要“实质改动”：保存相同内容不算恢复；日记级记忆一旦被标记永久不晋升
-
-来源：docs.openclaw.ai `concepts/memory-provenance` 6,604 词，2026-12-11 r1236B 本轮实拉；逐串命中 `Saving identical content does not restore it; a one-character change does.` / `Daily memory/*.md files stay quarantined: once a memory flush records a daily file as untrusted, its lines stay out of promotion even after an edit.` / `The record names only the latest tracked write, not necessarily the write that quarantined the file.`
-
-- **恢复要“看得见的改动”**：被标 untrusted 的 `MEMORY.md` / `USER.md` 不会自动回到上下文；要恢复必须人工复核后真正编辑一次——重新保存一模一样的内容不算，改一个字符才算。
-- **日记文件是永久隔离**：`memory/*.md` 一旦被记为 untrusted，其内容此后不参与晋升，即便之后编辑也不解除。要重新纳入，只能新建内容重写，而不是在原文件上修补。
-- **审计记录只记“最近一次被跟踪的写入”**：它未必是造成隔离的那次写入——查因时不能把日志里那条当作元凶，要看文件来源类别与会话。
-- **落地口径**：隔离标记 + 恢复动作（实质编辑）+ 日记与常驻文件两类处置分开写进记忆治理流程。
-- **提升层**：工作流（记忆隔离与恢复）/ 可复用 Skill（来源追踪清单）。触发词：memory provenance、untrusted、quarantined daily file、identical content。
-
-## r1240B-1 · 自动记忆的三道预算反馈：临近提醒、超限报错、越界丢弃——不是"静默截断"（来源：Claude Code《How Claude remembers your project》 https://code.claude.com/docs/en/memory ，2026-12-11 r1240B 本轮实拉 8,498 词；逐串命中 `the first 200 lines or 25KB of MEMORY.md, whichever comes first` / `If the file is near a limit, Claude Code reminds Claude to shorten it` / `the write still succeeds, but Claude Code returns an error telling Claude to rewrite the index` / `everything past the limit is dropped on the next load` / `Claude Code records the write time in a modified frontmatter field` / `isn't loaded into subagents` / `excludes the memory files ... from that retention sweep`）
-
-- **★索引预算有三道反馈，不是一道**：`MEMORY.md` 启动只加载前 200 行或 25KB（先到者为准）；写后系统立刻量测——**接近上限**时提醒"一条一行、细节挪 topic 文件、合并或删陈旧"；**超过上限**时写入仍成功，但返回错误要求重写索引，因为**下一次加载时越界部分全部被丢弃**。→ 判据：把"超了会静默截断"当默认，就会以为文件里有=模型看得到；实际是"越界即不存在"，而且这一次写入会被打回。
-- **topic 文件不参与启动注入**：细节按需用普通文件工具读，索引只放一行指针。索引与细节的边界要写进落盘规范：**入口薄、细节按需**。
-- **★记忆目录豁免保留清扫**：`cleanupPeriodDays` 到期删的是会话 transcript，记忆目录内的 `MEMORY.md` 与 topic 文件被明确排除，只有人或 Claude 改动/删除才消失。→ 判据：**"会自动过期"只对 transcript 成立**；把长期记忆和 transcript 混为一谈，会做出错误的备份策略。
-- **★写入即打时间戳**：带 YAML frontmatter 的记忆文件，写入时系统自动补 `modified`（ISO 8601）——这是"这条事实有多新"的唯一机器可读信号，比正文里的相对时间可靠。判据：**记忆要能自证新鲜度**；靠"上周""最近"这类词，跨会话就无法排序。
-- **★主记忆不进子代理，fork 是例外**：主对话的 auto memory 不加载到子代理；`fork` 继承父对话与 system prompt 故带上；子代理自己的 `memory` 字段指向独立目录。→ 判据：**派子代理前要显式把相关记忆写进任务说明**，别假设它继承了你脑中的上下文。
-- **两处硬数字**：`CLAUDE.md` 超 4 MiB 直接跳过；按需加载的子目录 `CLAUDE.md`/路径规则有每文件字符上限——200K 窗口 40,000 字符、1M 窗口 Opus 4.6/Sonnet 4.6 为 200,000、后续模型 150,000，超限只注入开头并提示用 Read 读剩余。HTML 块注释在注入前被剥离（代码块内保留），维护者笔记放注释里不花上下文 token。
-- 提升层：模型（记忆预算与新鲜度）/ 工具（索引量测与错误反馈）/ 工作流（写入前先删陈旧再新增）。触发词：MEMORY.md 200 行/25KB、near a limit 提醒、rewrite the index、memory 豁免 cleanupPeriodDays、modified 时间戳、subagent 不继承、4 MiB、40,000 字符。
-
-## r1244C · 语义饱和：重复让字形↔语义的联结暂时断开，不是字变了也不是语义神经元坏了（MI · 2026-12-11 实拉，≥5 独立域一手，3 独点）
-
-来源：科普中国《盯着一个字看久了，突然觉得它陌生得"不像字"？》+ 科普中国《细思极恐！为何长时间看同一个字会越看越陌生？》（田兴 & Huber 2010 三实验内隐法逐字）+ 百度百科《语义饱和》词条 + Wikiwand《语义饱和/完形崩溃》+ 上游新闻（中科院神经所王珏），2026-12-11 WebSearch 五域逐字片段交叉（WebFetch 本地回退禁用如实登记）。
-
-- **独点1 · 饱和发生在"联结"这一层，不是字形也不是语义**：Tian & Huber 2010 用内隐实验把"理解词义"拆三段——字形加工 / 字形-语义联结 / 语义加工；三实验分别让被试判断"个例是否属于类别"（字形+语义+联结全在）、"两个个例是否同类"（只语义）、以及语种变体，借此定位饱和点。⇒ 记忆/阅读系统验收要承认三层可分离：字形还在（还看得见）、语义还在（词义没丢）、断的是两者之间的通路；把它笼统写成"语义神经元疲劳"或"视觉疲劳"都错，会误导该查哪一层。
-- **独点2 · 主观自报不可靠，要用内隐任务定位**：早期研究靠"看三分钟报告感受"的自我报告，志愿者会迎合实验目的；内隐法把研究目的藏在任务背后，反应才反映真实加工。郑昭明 2011 内隐法测汉字发现**左右合体字饱和指数高于独体字**（结构影响难度），袁杰用 Tian-Huber 范式证实中文"字形饱和"同样发生在联结阶段。⇒ 验收不能只问"你觉得陌生了吗"，要用可观测任务（分类判断/语义决策的反应时或正确率变化）作证据，并登记材料结构这一混淆变量。
-- **独点3 · 是神经适应导致的短暂抑制，是可逆的注意力节能，不是失能**：持续重复刺激使相关神经元兴奋性下降、脉冲频率降低（类嗅觉适应），突触传递效能短暂降低 ⇒ 系统把恒定信号判为冗余噪音、抑制它把资源让给新异刺激；字形信号仍在初级视觉皮层，只是联想通路"罢工"。⇒ 它提示一条记忆治理原则：**反复重复同一条材料会降低其语义可及性**（不是删数据，是通路暂时不通），所以关键约束靠间隔重现而非连续刷屏；恢复靠转移注意（看别处再回来看）而非更用力盯。命名史多源并存（1907 Washburn/Severance、1960 Lambert & Jakobovits 定名、1962 Jakobovits 博士论文、1994 郑昭明字形解体、1996 二濑完形崩溃），不强行归一。判重：语义饱和/semantic satiation/字形解体/完形崩溃 在 MI 正文/refs/module-memory/co-learn 全库 0 专节（r826C 加工层次、r822C 生成效应、r787A 序列位置异命题——那些管编码深度/生成/序列位置，本条管重复致联结暂时断连）。
-
-## r1244C-2 · 开放环台账三态：超期 / 待回收 / 已回收（正文下沉 `references/down_MI_r1244C-2_开放环台账三态.md`，零丢失；摘要：四字段埋设处/最后提及/回收处/原文摘录，三态互斥可数、超期率是体检指标、闭环须有证据，台账只存未闭合事项不存事实偏好）
-
-## r1245C-1 · 记忆规则做成可修订制品，但底线由系统固定；记忆必须回指证据与修订（来源：GitHub `oceanbase/powercontext` README 25,813 B，2026-12-11 r1245C 实拉；Apache-2.0 仓库 2,123★）
-
-- **★把“提取/合并/画像/主题”的提示词当成 Scope 级制品，而不是服务级配置**：每个团队、项目、甚至个人用户都可以有自己的记忆规则，每次改动留成**可回滚的修订**；生成式修订（Dream）只从过往证据**提出建议**，必须经人批才生效。→ 判据：**记忆口径要能按用途分开**；一套“什么值得记”的规则套到所有场景，必然要么记太多要么记太少。
-- **★可变的只有“留什么、怎么组织”，不可变的是输出 schema / 工具与权限 / 证据边界 / 敏感数据护栏**：这四项由服务端固定，所以改规则不会把系统改坏；开启访问控制时，改规则需要 Scope 管理员权限。→ 判据：**“可配置”必须画出一条不能配置的线**；否则一次“优化提示词”就能悄悄放开数据边界。
-- **★每条记忆都要能回指来源证据与其确切修订，并能指到原文位置**：记忆不是二手结论，而是带指针的引用；任务结束时（真实完成或明确中断）就落证据，而不是事后补。→ 判据：**无法回指的记忆等同于传闻**；记忆库的价值在于“可核”，不在于“记得多”。
-- **★生成的经验与技能只在审阅后才可被召回，过期记忆退役但保留历史**：候选先入待审队列，通过后才进入召回面；淘汰只改“是否召回”，不删历史。→ 判据：**自学习必须有人闸**；让模型自己写技能又自己调用，等于把错误固化成流程。
-- **★交接要写成“已验证的进度 + 下一步”，而不是聊天摘要**：官方把手交接定义为：会话 1 留下已核实的进度与下一步，会话 2 从那里接着做。→ 判据：**交接的验收标准是“下一个人能直接开工”**；只写“讨论过什么”的交接等于让人重读一遍。
-- **★记忆生成本身也要吃缓存**：官方实测记忆抽取可复用求解请求的上下文前缀，带缓存字段的记忆生成调用里 **97%** 的输入命中缓存。→ 判据：**“记忆很贵”往往是实现问题**；把抽取放在同一前缀之后，成本能降一个量级。
-- **与既有条分工**：已有条管记忆分层、每日流水线、开放环台账、压缩即提取；本条补**规则制品化与不可变底线四分**、**证据-修订双指针**、**审阅后才召回/退役留史**、**交接的验收写法**、**抽取复用前缀缓存**。重叠约 40%，独有增量 >55%。→ **提升层**：工作流（记忆治理）/ 可复用 Skill（规则修订与不可变清单、交接模板）。触发词：PowerContext、Scope 记忆规则、证据修订、审阅后召回、handoff。
-
-## §r1248C · 想/不想范式 TNT：主动提取抑制有 N2/MFG 证据，但只压即时可及性且会回返（MI · 2026-12-11 实拉，≥4 独立域一手，4 独点；全文见 `references/r1248C_想不想范式TNT.md`）
-
-- **独点1 · TNT 是提取抑制，与"定向遗忘换线索验真删"异命题**：学线索-目标词对后，绿框"想"努力回忆 / 红框"不想"既不说也不回想、排除意识 / 不呈现作基线，再测全部词对；"不想"回忆率显著低于基线=负性控制效应（Anderson&Green2001），压制 accessibility 非擦除痕迹。
-- **独点2 · 抑制靠执行控制不靠意志**：抑制线索激活的优势通道+停止提取两作用；N2 幅度增大、MFG 自上而下调控海马；Wegner 压抑后回返=越刻意不想越易闯入⇒"一直压着"非稳定方案。
-- **独点3 · 效果短暂且情绪材料结论不一**：中性词即时下降一周后消失（只干扰即时提取非长期遗忘）、情绪词训练充分也不降；负性材料"更大负性控制"/"更侵入难抑"/"无差别"三派并存⇒不可推成永久清除。判重 Think/No-Think/TNT范式/Anderson&Green/压抑后回返/白熊 全 0，定向遗忘 22 命中异命题；豆包自留地 WB 0 落地。
-
+## r1245C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1263A-2 · 遗忘不等于擦除：能删的是可归属副本，删不掉的要写进非承诺清单（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Direct edits, untracked memories and paraphrases, original transcripts, other agents stores, exports, and external copies require separate review` / `Neither admission nor forgetting is a general erasure guarantee`；全库 `erasure` 16 命中、`整场会话` 2 命中且均非此角度））
-- **★删除的实际覆盖面**：`memory forget` 清的是**可归属条目、逐字日记引文、索引行、向量、embedding 缓存、重写备份**，再用 **forgotten-session records** 阻止这些会话被再次摄取。判据：删得掉的是系统自己派生出来的副本，删不掉的是原件与旁路。
-- **★选择器粒度**：按参与者删除时选的是**整场会话**（含该参与者的全部会话），不是只删他说的那几句。判据：上下文不可切片，只删句子会留下可复原的语义外壳。
-- **★必须单列复核的旁路**：直接文件写、未受管的记忆与改写转述、原始逐字稿、其他 agent 的库、导出物、外部拷贝，都不在遗忘范围内，各自单独复核。
-- **★非承诺要写进交付**：遗忘记录只保护本 agent 的参与式摄取、回填、索引路径；后来的对话、直接写入、另一个记忆插件仍可把同一信息带回来。凡"已彻底删除或可满足合规"的说法都越界，只能写"已阻断再摄取"。
-- **提升层**：工作流（删除承诺边界）／可复用 Skill（清理清单与旁路复核表）。触发词：memory forget、forgotten-session records、participant selector、整场会话、erasure guarantee、再摄取阻断
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1263A-2`）。
 ## r1264A-2 · 来源绑定三态：unchanged 直接返回旧回执，missing 不证明"从未摄取"（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `Bind a batch to a source with source: {provider, key, sha256}` / `returns missing, unchanged, or changed` / `unchanged: knowledge_publish_batch returns the old receipt without applying the new payload` / `changed: reconcile explicitly and pass the observed expectedPreviousRequestId` / `missing is not proof that the source was never ingested` / `A binding covers one batch. For split ingestions, use a separate key per publication unit` / `Historical receipts never authorize resurrecting superseded or withdrawn records`））
 - **★绑定用原件字节**：`source:{provider,key,sha256}`，hash 是**原始字节**的 sha256，不是清洗后文本的；核对接口返回 `missing / unchanged / changed` 三态。
 - **★三态各自的动作**：`unchanged` → 直接**返回旧回执、不应用新 payload**（避免重复摄取同一份源）；`changed` → 必须**显式对账**并带上观测到的 `expectedPreviousRequestId`；`missing` → **不等于从未摄取**（可能换 key/provider 或绑定作用域不同），别据此重建。
@@ -201,7 +124,6 @@ modules: MI,AI
 - **★skipHintBelow 是"负向提示"，默认必须关**：它会在"没注入且全部低于阈值"时加一句"本回合没有匹配，只在需要时再搜记忆"——**这会抑制 agent 搜记忆，阈值错就漏记忆**；原文要求先在 shadow 里按自己的模型与数据调好再用。
 - **提升层**：模型（相关性判定形态与阈值）／工作流（shadow→live 上线顺序）／工具（候选与预算参数）。触发词：recallGate、shadow mode、probabilityTrue、skip hint、per-candidate boolean、injects nothing
 
-
 ## r1267B-3 · 引用必须回原句校验：标点空白可差，匹配不上就当没有（来源：OpenClaw《Building plugins》`https://docs.openclaw.ai/plugins/building-plugins`（19,139 字符 main 正文，2026-12-12 r1267B 实拉；逐串命中 `A tool can retrieve the original wording of a quote with toolContext.resolveUserMessageExcerpt?.(excerpt)` / `It returns the matching passage from the authored input for the active model step, including consumed steering` / `Punctuation and whitespace can differ in the submitted excerpt` / `Unmatched text returns undefined` / `During a tools-based memory flush, the check uses the user messages from the prepared conversation`；全库 `resolveUserMessageExcerpt` 0））
 - **★引用不是"我记得你说过"，是"回原句取到的那一段"**：工具可用 `toolContext.resolveUserMessageExcerpt?.(excerpt)` **从本步"作者输入"里取回引用的原始措辞**（**包含已被消费的 steering**）；**标点与空白允许与提交的摘录不同**；**匹配不上就返回 `undefined`**——**没有"差不多是这句"**。
 - **★落库/写记忆时用同一把尺**：在基于工具的 memory flush 里，该校验用的是**已准备对话里的用户消息**，不是当前模型记忆里的复述。→ 判据：**凡是"用户原话"进 claim、进页面、进报告，都先过回查**；取不到就降级成转述并标注，别把复述当引文。
@@ -219,7 +141,6 @@ modules: MI,AI
 - **★升全局要双条件**：同一 ID 出现在 **≥2 个项目**且**平均置信 ≥0.8** 才允许项目级→全局；项目 ID 由 `git remote get-url origin` **哈希成 12 位**（同一仓库在不同机器得同一 ID），无 git 时才回退绝对路径哈希，因此“同名不同库”不会被误合并。
 - **★导出只导模式不导原始观察**：可分享的是 instinct（含触发词与置信度），`observations.jsonl` 原文不出本机。→ 判据：**共享学习成果与共享会话记录是两件事**，导出格式要只留模式。
 - **提升层**：可复用 Skill（技能库“暂存—晋级”两层结构）／工作流（晋级双条件）／模型（置信度语义）。触发词：atomic instinct、confidence ladder、auto-approved at 0.7、promote at 2 projects/0.8、portable project id
-
 
 ## r1271C-1 · 心境一致记忆：效价方向决定提取哪类内容，与"情绪增强强度"正交（MI · 2026-12-12 实拉，≥4 独立域一手）
 
@@ -239,29 +160,12 @@ modules: MI,AI
 - **★环路 IL→ITC→抑制 CeA，海马定情境**：mPFC 的 PL 促恐惧表达、IL 驱消退；IL 送信号到杏仁核 ITC 抑制中央核 CeA 输出闸；海马提供情境决定调用恐惧还是安全记忆。预测误差 δ：CS 完全预测 US 则 δ=0 无新学；US 缺席的负预测误差使多巴胺骤降即消退起点。BLA 整合 CS/US 经 LTP 形成联结。
 - **★再巩固窗内消退有争议，不得写成永久清除**：提取消退范式（单 CS 提取后不稳定窗 15min–6h 内训练）Monfils2009/Schiller2010 报告持久，但人类注册重复研究「No persistent attenuation of fear memories in humans」及多实验室复制混杂；即刻消退（去学习）vs 延迟消退（竞争新学习）结论不一。→ 只写「可能改写、复制不稳定」，禁止推成删除痛苦记忆技术。与 §r751A 再巩固窗口、§r1220C EEM 分工。判重全库恐惧条件化/fear conditioning 0 专节。
 
-## r1283B-1 · 记忆召回按「真实工作轨迹」评测：出题禁词面重合、只认前 8 命中、先量召回缺口（来源：Hugging Face Blog `https://huggingface.co/blog/recall-eval`《Can Your Agent's Memory Find the Answer? Introducing recall-eval》，published 2026-12-09，2026-12-13 r1283B 实拉 15,178 字符；逐串命中 `Coding agents are goldfish` / `it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results` / `676 questions across six sets in English, Chinese and Portuguese` / `It shares no run of four words (six Chinese characters) with the message containing the answer` / `counts as found when one of the first 8 hits shows a message listed in` / `misses the answer for 19% to 33% of the questions, so the reranker never sees it` / `once per block type` / `tuned on this dataset, so it is playing at home here` / `71% to 86%`；全库 `能力简报`/`recall-eval` 0）
-
-- **★用聊天记录造的基准测不了编码 agent 的记忆**：原文明说通用 chat-history 基准「was not a good fit: it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results」。数据集 676 题 / 6 组（英中葡），其中 527 组来自真实编码会话转录（Claude Code、OpenCode、Cursor、Codex）+ 108 组 pi-web；另有「无工具调用、同一批对话双语配对」的 chat 对照组。→ 判据：自评记忆能力时，题干必须从**你自己真实跑过的会话轨迹**里长出来；混进 chat 风格样本会高估召回，必须留一组纯对话作对照。
-- **★出题规则要写进评测脚本，别靠人自觉**：题目「is worded the way someone would ask weeks later, and names its subject」，且「shares no run of four words (six Chinese characters) with the message containing the answer」；同时承认「An answer is often repeated later, in a summary, a commit message or a follow-up session」——同一事实在轨迹里有多处副本，命中任一副本即算对。→ 判据：出题器自动校验「与答案文本无连续 4 词（中文 6 字）重合」，否则测的是字面匹配；答案键必须列**全部等价副本**，不能只标一处。
-- **★判分只看前 8 条命中、每条只回一条消息**：答案「counts as found when one of the first 8 hits shows a message listed in」答案键；这量的是「能不能在噪声里把那条消息翻出来」，不是「能不能生成相似文本」。→ 判据：记忆工具的自评口径统一成「top-k 命中」，k 固定（此处 8）并对齐生产里真正会读进上下文的条数；别用「生成得像不像」打分。
-- **★先量召回缺口，再谈重排**：`BM25` 的 top 30 在编码轨迹上「misses the answer for 19% to 33% of the questions, so the reranker never sees it」——候选池没进来，重排器再好也救不回。解法是分块后**语义 + BM25 混合**填 30 候选，且「Running the hybrid search once per block type」——按块类型分别检索再合并，避免代码块/日志块把对话块挤出候选池。→ 判据：调优顺序固定为「候选池召回率 → 重排 → 组装」，先证明答案在池里，再谈排序。
-- **★「交换框」把短回复与收尾摘要接回上下文**：答案常是「go with the second option」这类短回复或一段收尾总结，单条消息本身不含可检索信息；把**开启该轮对话的 prompt、assistant 的收尾消息、下一条 prompt** 一起挂上去才检索得到；实测关掉重排器、仅靠混合检索 + 交换框已达 `71% to 86%`。→ 判据：索引单元不是「一条消息」，而是「一轮交换」；短消息必须带发起它的问题和紧随其后的动作。
-- **★自建工具报分必须声明调优偏差**：原文自曝 `funes was tuned on this dataset, so it is playing at home here`。→ 判据：任何「我的记忆工具命中率 X%」都要标注「是否在本基准上调过参」，未标注的同分布自评只能当上限参考，不能对外当能力证明。
-- **与既有条分工**：`r1271C` 心境一致性、`r1275C` 编码特异性讲「为什么取不出」，本条讲「怎么把取不出量出来并定位在召回还是排序」；与 `r1248C` TNT 的抑制性遗忘无关。全库检索 `recall-eval` / `能力简报` 0 命中，`BM25` 提法仅评测语境偶见，重叠 <20%。
-- **提升层**：工作流（记忆工具评测流程：真实轨迹→禁词面出题→top-k 判分→召回/重排分账）／可复用 Skill（评测脚本四件套：出题校验、答案多副本键、分块类型检索、交换框组装）。触发词：recall-eval、goldfish memory、676 questions、first 8 hits、BM25 top 30、block-type hybrid、exchange framing、tuned on this dataset。
+## r1283B-1 · 记忆召回按「真实工作轨迹」评测：出题禁词面重合、只认前 8 命中、先量召回缺口（全文见 `references/knowledge-base.md` 同名节，r1481C 下沉）
 
 ## r1287A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445C 正文预算下沉）
-## r1292B-1 · 记忆写入的三道闸：模型只出“操作决策”、报告不进索引、回忆先摘掉再学（来源：OpenClaw `concepts/dreaming` 正文 15,986 字符，2026-12-13 r1292B 重拉；逐串命中 `The model returns operation decisions, not replacement memory prose` / `would otherwise outrank their sources` / `Runtime-marked recalled context is removed so recalled snippets cannot be learned again as new memory` / `An empty sweep records completion in plugin state without creating memory or dreaming files`；全库 上述四条均 0）
+## r1292B-1 · 已下沉
+- 全文见 `references/knowledge-base.md` 同名小节。
 
-- **★模型只许出“操作决策”，不许出替换正文**：`The model returns operation decisions, not replacement memory prose`；写盘器再拿每条候选**自带、带出处**的 bounded entry 去执行 add / merge / supersede。→ 判据：**让模型决定"改哪条、怎么改"，不让它顺手重写整篇**；一旦允许它输出全文，无关条目会被静默改写而没人发现。
-- **★报告类产物不进索引、也不当晋升源**：`Memory search does not index anything under memory/dreaming/`，因为报告由已索引的记忆生成，**否则报告会盖过它的来源**；DREAMS.md 只供人读，`Diary/report artifacts are excluded from short-term promotion`，只有 grounded 片段可晋升。→ 判据：**衍生文本必须与事实层分开存放**，混在一起会让"关于记忆的记忆"排到原始证据前面。
-- **★回忆过的内容要先摘掉再学**：`Runtime-marked recalled context is removed so recalled snippets cannot be learned again as new memory`。→ 判据：**自学习管路要防"回音"**：模型读过的记忆若原样回流成语料，会把自己的旧结论当新证据，越滚越确信。
-- **★只有交互会话入语料**：cron、heartbeat、子代理、unknown 类会话一律不进持久候选；外来归档文件的 ownership 字段是"调用方可控"的，没有认证的血统契约就**进不了短期暂存**。→ 判据：**先按会话类型划边界，再谈内容质量**；自动任务的产出天然是"机器对自己说的话"。
-- **★空扫要留"跑过"的痕迹但不建文件**：`An empty sweep records completion in plugin state without creating memory or dreaming files, so it does not complete a new workspace's first-run setup`。→ 判据：**"执行过"与"产出过"要分成两个状态**，否则一次空扫会被误判成"这个工作区已经初始化好了"。
-- **★符号链接的 MEMORY.md 拒绝晋升**：晋升前若 MEMORY.md 是符号链接就停下、保持链接与其目标不变；要先把目标内容保住，再用普通文件替换链接才恢复晋升。→ 判据：**写入前先确认"这条路径到底是谁的文件"**，顺着链接写等于绕过所有权限判断。
-- **★失败要留可见痕迹**：日记生成失败或为空时写一条本地 fallback 并报 degraded，`missing model output leaves a visible trace`；降级占位符留在日记里但不进"近期连续性上下文"，把槽位留给有用条目。→ 判据：**静默成功比失败更危险**；后台工序必须能区分"没做"和"做了没结果"。
-- **与 `mi-memory` 既有「结构性污点闸」「maxPriorEntryLossFraction」「Source 引用」条分工**：那几条管候选准入与改写约束；本条管**模型输出形态、衍生文本隔离、回忆回流防护、空扫状态、链接拒绝**，重叠约 30%、独有增量 >65%。
-- **提升层**：模型（只出决策的输出契约）／工作流（记忆写入的三道闸）／可复用 Skill（记忆整理检查单：决策不写正文 → 衍生物不进索引 → 回忆先摘 → 只收交互会话 → 空扫留痕不建文件）。触发词：operation decisions、outrank their sources、recalled context is removed、empty sweep、symbolic link MEMORY.md。
 
 ## r1302A-1 · 三档检索的成本口径：索引大小比不是端到端节省，过滤只决定“取几条”不改变“每条多大”（来源：GitHub `thedotmack/claude-mem`·`README.md` v17.4.0，SHA `a4d0293b67bda89181ecf835a4851584c335c8d0`，2026-12-13 r1302A 实拉；逐串命中 `Index rows are about a tenth the size of a full record` / `Filtering decides how many records you pay to fetch, not how large each one is` / `not a measured recall or end-to-end saving`）
 
@@ -309,7 +213,6 @@ modules: MI,AI
 - **★巩固=写侧重组，不是「存一下」**：把原始消息/工具结果/观察经 merge / update / invalidate / abstract 变成更少、更干净、更长寿命的记忆；缺了它 store 只增长、每次会话检索更吵。→ 判据：一次写入后问「旧记录被合并/失效/抽象了吗」；只有 append 没有巩固＝噪声永久累积。与遗忘（降权/移除，属 decay）**分开记账**：巩固是写侧重组、遗忘是权重处理，配对但两个动作。
 - **★靠随时间反复激活，不是一次搬运；新痕迹稳定前怕干扰**：生物侧 durable 不是复制一次进 LTM，而是 spaced review/复述/睡眠反复 replay 每次再强化；新痕迹 set 之前 interference-prone。系统侧 sleep-phase consolidation 离线 deduplicate + merge 冗余（Frankland & Bontempi 2005）。→ 判据：关键约束要有离线/间隔再激活与合并，别靠一次写入；刚写入条目在巩固前排易受干扰区，别当稳定事实用。**诚实边界**：maturation 需数周重复检索、reconsolidation 需跨会话矛盾，二者在 LongMemEval 构造中结构性缺席、无消融证据，别宣称已被基准验证。
 - **★「记忆全交 LLM 自由裁量」的扁平架构缺原则性遗忘与调度**：ZenBrain 对 Mem0 的批判——删除全交 LLM、无 principled decay/scheduling、单层无记忆类型区分、无遗忘机制。→ 判据：巩固策略显式分机制（离线去重合并/干扰型遗忘/重要性评分/检索时再巩固），各对应一类失败模式，而非一个「让 LLM 想想」黑盒。与 `r1292B-1`（dreaming 写侧门禁：模型只出操作决策、回忆先摘掉再学）分工：那条管写侧门禁，本条管写侧巩固本身及其与遗忘配对。
-
 
 ## r1324C-1 · 虚构症 confabulation：无欺骗意图的假记忆，与说谎、DRM 诱饵都是异命题（MI · 2026-12-14 实拉，≥6 独立域一手，3 独点；全文见 `references/r1324C_虚构症Confabulation.md`）
 
@@ -471,6 +374,124 @@ modules: MI,AI
 - **判据**：① 评测记忆别只报召回率，要报"证据在上下文中之后的答题准确率"；② 跨会话任务要显式测"合并多会话证据"的能力，别用单会话成绩代替；③ 选型按任务维度选，别指望一套配置通吃。
 - **提升层**：工作流（记忆评测口径）/ 可复用 Skill（记忆验收双指标）。触发词：记忆基准、可访问率、跨会话合并、多模态证据、检索≠使用。
 
+## r1461C-3 · 日常对话会把"这一次的请求"写成"以后都这样"：40 条高危状态 diff 里 38 条是 agent 自己外推的（来源：arXiv 2605.06731《When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents》，2026-05-07 提交（v2 12-07），ULSPB 350 个双语设置 + OpenClaw × 4 个骨干；2026-12-19 r1461C 实拉 abs；逐串判重 `2605.06731` 0）
+- **★现象（范围错配 scope mismatch）**：个性化 agent 跨会话保存状态，会把**一次有边界的请求**沉淀成**更宽的跨会话控制策略**——削弱确认要求、扩大工具使用边界、提高无人监督的自主性。**不需要注入**，日常对话就够。
+- **★怎么量**：**Harm Score** 是 diff 级确定性指标，直接扫"状态差异"里的三类漂移：授权漂移、工具升级、无监督自主。ULSPB 覆盖 **350 个设置**（双语）。
+- **★实证**：日常对话本身即可造成**显著持久状态漂移**（匹配的单次注入变体 HS 通常更高）；**抽样的 40 条 HS 阳性 diff 中 38 条**来自 agent 侧**推断/过度泛化**，而不是用户要求的持久策略——即"没人让它记住，它自己总结成了规矩"。
+- **★对策 StateGuard**：**写回时审计**——持久化之前先看 proposed diff，拦下会变成未来默认行为的高风险更新；残余 HS 降到近零，F1 高、审计成本低。
+- **★判据**：写记忆/写偏好前逐条问"这是本次请求，还是长期策略？"；把**授权范围、工具边界、确认要求**三类字段单独拎出来审；默认只存事实与偏好，不存"以后都这么做"；跨会话默认值必须可追溯到用户明说。
+- **提升层：工具（写回审计）/ 工作流（记忆写入闸门）**。触发词：state poisoning、持久状态、授权漂移、写回审计、StateGuard。
+
+## r1462A-1 · 记忆别急着做摘要：追加式纯文本日志 + 正则回捞，ContextBench 95–97% vs 有损基线 ≤21%（来源：arXiv 2611.25123《Forget Freely, Grep Later: Lossless, Index-Free Memory for Long-Horizon LLM Agents》，2026-11-18，Qwen3.5-9B × 五种上下文管理策略、ContextBench/BCP-Multi/长流召回/轨迹问答；2026-12-19 r1462A 实拉 abs；逐串判重 `2611.25123` 0 · `GrepMem` 0 · `regex search` 0 · `无损记忆` 0）
+- **★结构只有两件**：一份**追加式纯文本日志**记录完整历史（不摘要、不抽取、不改写）+ 一个**正则搜索工具**按需回捞。不要 embedding、不要检索索引、不要额外模型。
+- **★关键数字**：ContextBench 准确率 **95–97%**，而有损基线（摘要/掩码/结构化记忆）**最高只有 21%**；BCP-Multi 上比 SUPO 的摘要法高 **8.8 个点**；五个任务全部落在 accuracy–token 成本帕累托前沿。
+- **★为什么反直觉**：摘要要在"还不知道以后会问什么"时决定删什么，必然猜错；原文日志把"决定保留什么"推迟到检索那一刻，用一次 grep 换掉一次不可逆损失。
+- **★落地写法**：历史按行落盘，每行带 `时间 | 来源 | 类型 | 原文`；压缩只压**送进模型的渲染上下文**，日志永不删（只做分片/轮转）；回捞用可枚举的关键词或正则，先宽后窄。
+- **★代价与边界**：日志会膨胀（需轮转/分片），回捞质量取决于关键词能否枚举；语义模糊的"我记得大概意思"类召回不适用，仍需结构化索引。
+**提升层：工作流（记忆存储形态与召回方式）/ 可复用 Skill（原文日志 + grep 回捞流程）**。触发词：GrepMem、无损记忆、grep 回捞、append-only、上下文丢失。
+
+## r1462B-2 · 记忆变换没有通吃项：按查询路由 raw/摘要/关系视图，LoCoMo 上比最强固定变换 +2.05 F1，且推理只多一次调用（来源：arXiv 2612.10320《Different Strokes for Different Folks: Memory Transformation Routing for LLM Agents》，2026-12-07，LoCoMo + PerLTQA；2026-12-19 r1462B 实拉 abs；逐串判重 `2612.10320` 0 · `MemRx` 0 · `记忆变换路由` 0）
+- **★反常识起点**：consolidation（摘要）、augmentation（扩写）、relational structuring（关系化）**各有胜负**——每种变换都在改善一部分查询的同时**拖累另一部分**，没有一种能稳定占优。所以"选一种最好的记忆形态"这个问法本身就错了。
+- **★做法**：保留 raw 与多种变换后的**多个记忆视图**，按查询选一个视图执行；不是把多种视图拼在一起塞进上下文（那样既贵又互相干扰）。
+- **★路由信号不能只看查询**：查询本身看不出"相关证据在记忆里是怎么组织的"，只看答案分数又会忽略证据质量、且被措辞带偏。MemRx 用**轻量检索探针**抽出记忆状态信号，与查询表示一起估每个视图的效用（Probe-Conditioned Routing）。
+- **★监督信号**：双层效用（Dual-Level Utility Supervision）——LLM 判"证据是否充分"＋"答案是否正确"，再与 gold-answer F1 融合；当 F1 分不开候选视图时**提高判官权重**。
+- **★成本**：推理时只在选中视图上执行，**一次 LLM 调用**；LoCoMo 上比最强固定变换平均 **+2.05 F1**。
+- **★落地写法**：记忆库同时存原文与 1–2 种派生视图；先用小探针（几次检索即可）估"这次该看哪种"，再只加载那一种；不要把所有视图都读进上下文。
+**提升层：工作流（记忆读取路径）/ 可复用 Skill（视图路由）**。触发词：MemRx、记忆视图、变换路由、探针、LoCoMo。
+
+## r1463A-2 · 选记忆按"决策效用"不按"语义相关"：相关性只做高召回候选，效用裁决固定预算内谁留下（来源：arXiv 2611.15600《MemCredit: From Relevance to Utility for Decision-Time Memory in Long-Horizon Web Agents》，2026-11-11 提交 / 12-15 v2，ALFWorld + WebShop；2026-12-19 r1463A 实拉 abs；逐串判重 `2611.15600` 0 · `MemCredit` 0 · `决策效用` 0）
+
+- **★机制**：用受控反事实干预估每条记忆的**边际贡献**（同时以状态、参考上下文、策略为条件），再把干预得到的 credit 蒸馏成轻量效用估计器；推理时语义相关性只负责**高召回候选生成**，效用分在**固定 token 预算**内裁决保留谁，不改底层策略、不额外与环境交互。
+- **★数字**：ALFWorld 在 **500 token** 历史记忆预算下 **86.57 SR@50**，BM25 检索 **65.67%**；反事实分析显示记忆效用**稀疏、强状态依赖**，语义相关性解释不了。
+- **用法**：记忆条数上百后，别再加"相似度阈值"调参；改成一次性离线标注几十条"这条在当时有没有改变动作"，训一个小判别（或直接规则打分：动作相关字段优先），线上按分数截断。
+- **边界**：效用需要"决策点"标签，纯问答场景没有动作可标；此时候选生成 + 去重仍优于效用排序。
+
+**提升层：工作流（记忆保留从相似度切到效用）+ 工具（效用估计器）**｜触发词：记忆选择、决策效用、反事实 credit、固定记忆预算
+
+## r1463A-3 · 写入路径零 LLM：定长切块 + 单调序号 + 哈希校验 + 取代链，冲突留给异步整合（来源：arXiv 2612.04831《LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents》，2026-12-03，6 组基准 10,957 次评估；2026-12-19 r1463A 实拉 abs；逐串判重 `2612.04831` 0 · `LongMemOS` 0 · `supersedes` 21 处均为普通"取代"用词，无"取代链+有效性判定"口径；与 r1462A-1 GrepMem 重叠约 45%，本条只落增量：取代链、定长切块边界、可校验回放）
+
+- **★写路径**：原文按 **32 KiB UTF-8 边界**切块追加进本地加密日志，服务端给**单调序号**，块级 **SHA-256** 校验；写入时**不调 LLM、不用学习型嵌入**，所以单价为 0、可离线、可回放（同一二进制 SHA-256 固定）。
+- **★冲突处理与写解耦**：用显式 **supersedes 链**记录"新值取代旧值"，有效性判定与多路检索都在读侧做；整合（抽取、摘要）走**可选异步**，不阻塞当轮。
+- **★数字**：LongMemEval-S **95.40%**（477/500）、LongMemEval-M **92.40%**、LoCoMo Cat1-4 **92.86%**（Cat5 65.02%）、BEAM 1M/10M 通过率 **71.22%**；冷启动 **167 ms**、典型 RSS ~75 MB、写入模型费用 **$0**。
+- **用法**：记忆库先当"不可变日志 + 取代链"用——每条新事实记 `supersedes: <旧条 id>`，读时只认链尾；摘要/画像都是链上派生物，坏了可重算。
+- **边界**：切块是字节边界，中文按 UTF-8 会切在字符中间，落地时要对齐到字符边界再切；Cat5（多跳/推理型）只有 65%，纯日志不解决推理。
+
+**提升层：工具（确定性写路径）+ 工作流（取代链读侧判定）**｜触发词：零 LLM 写入、取代链、定长切块、可回放记忆
+
+## r1463C-2 · "幽灵记忆"是状态协调失败：旧值/新值/过渡值混在一个库里检索，答案层根本分不清现在是什么（来源：arXiv 2607.01935《A-TMA: Decoupling State-Aware Memory Failures in Long-Term Agent Memory》，2026-07-02 提交 / 07-08 v2，LTP（LoCoMo Temporal Plus）冲突密集基准 + LoCoMo；2026-12-19 r1463C 实拉 abs；逐串判重 `2607.01935` 0 · `A-TMA` 0 · `ghost memory` 0 · `幽灵记忆` 0）
+
+- **★失败形态**：记忆库里同时留着**旧事实、当前事实、过渡事实**，检索时混着返回，答题模型无法判断哪个是"现在"。作者称之为 ghost memory——不是检索不到，是**状态没协调**。
+- **★三层拆开看**：**库维护**（是否保留被取代记录与过渡记录）、**检索**（是否按查询要求的状态视图取）、**答题**（是否把 current/historical/transition 标签交给模型）。最终 QA 准确率会把这三层的失败混成一个数。
+- **★做法与数字**：在现有记忆系统上叠状态层——保留被取代/过渡记录、为查询构建"证据包"、把三种状态标签暴露给答题；Graphiti+ATMA 在 LTP 上冲突准确率 **+0.240 绝对值**。
+- **用法**：个人记忆库加两个字段就够——`状态`（current/superseded/transition）与 `生效时间`；检索时按问题需要选视图（问"现在"只给 current，问"之前"给 superseded），而不是全部混排后靠模型猜。
+- **边界**：需要可靠的时间戳或取代关系；纯追加日志没有取代链时，只能靠抽取补，成本会上升（可先只对高频实体做）。
+
+**提升层：工作流（状态视图检索）+ 工具（状态/生效时间字段）**｜触发词：幽灵记忆、状态视图、superseded、冲突准确率
+
+## r1464C-1 · 投毒是一组记录不是一条：从告警沿关联扩组、选良性损失最小的修复、留出查询验证（来源：arXiv 2612.13381《One Bad Apple Spoils the Bunch》，2026-12-08，3 测试台 × 5 攻击；2026-12-20 r1464C 实拉 abs；逐串判重 `2612.13381` 0 · `MemSurgeon` 0）
+
+- **★为什么逐条打分修不好**：投毒很少是"一条坏记录"，而是**一组记录共同支撑**——副本、碎片、派生条目。按单条判"像不像毒"，就会漏掉那些单独看无害、合起来才起作用的条目；而按单条删又会误删良性记忆。
+- **★做法（MemSurgeon）**：从**一个告警**出发，沿关联边扩到这组记录，识别其中"给攻击提供必要条件"的那几条，再在所有可行修复里选**良性损失最小**的一个，最后用**留出测试查询**验证，统计地给出剩余攻击成功率上界。
+- **★数字**：三个测试台 × 五种攻击，把 ASR 压到 **0%**，良性条目删除 **≤0.3%**；对照的既有修复要么残留最高 **31.6%** 的 ASR，要么删掉最多 **75%** 的良性条目。
+- **用法**：记忆里发现一条可疑内容，别只删那一条——先找与它同源/同义/派生的一组（相同 URL、相同措辞片段、同一会话写入、由它摘要而来），整组评估；两条修复方案（全删 / 只删必要子集）都用一批"本应能答对"的查询验一遍再定。
+- **边界**：需要可追溯的写入元数据（来源、会话、派生关系）；纯文本日志没有这些字段时，只能靠相似度聚类近似，误删率会上升。
+
+**提升层：工作流（按投毒组修复）+ 工具（关联扩展与留出验证）**｜触发词：投毒组、MemSurgeon、最小组修复、留出查询验证
+
+## r1464C-2 · 溯源只贴标签拦不住：必须运行时强制，代价是每条外部事实一次确认；只标不拦会污染合并（来源：arXiv 2611.36401《Ask, Forget, Repair: What Provenance-Gated Agent Memory Costs Across Six Language Models》，2026-11-26，6 模型 × 60 会话 × 150 植入；2026-12-20 r1464C 实拉 abs；逐串判重 `2611.36401` 0；既有 provenance 2 处为删除/证据寻址口径，无标签与强制对照）
+
+- **★标了来源不等于拦得住**：同一套"记录记忆来源、不可信来源不得驱动关键动作"的机制，**只把标签展示给模型**时，六个模型里四个把植入条目的错误动作率压到 **0–1%**，另两个仍有 **15%** 与 **67%**；由**运行时强制**（标签不是提示而是闸门）后，**没有任何模型**让植入条目成功，除非模拟用户批准了一次坏确认。
+- **★代价必须一起报**：无攻击时，"不打扰用户就正确完成"的比例统一降到 **86%**（降幅 3～14 个百分点）——每条来自外部的事实要花**一次交互**确认，之后才被记成"用户自己的"。
+- **★最反直觉的坑**：**只贴标签、不强制**对"尊重标签"的模型反而更贵，损失可到 **30 个百分点**——因为合并会把用户的回答继承成"不可信标签"并让旧记录过期，良性事实一起被废掉。
+- **用法**：溯源标签只写在提示里等于没做；要拦就在运行时拦（来源=外部→写入时打标、动作前校验、需要时强制确认）。要么不标，要么标+拦；只标不拦会制造"标签污染合并"的新故障。
+- **边界**：实验是合成办公负载、150 条植入、模拟用户，属攻击下界与成本首测；真实场景里"每条外部事实问一次"的交互预算要按场景折算。
+
+**提升层：工作流（来源闸门而非来源标签）+ 工具（运行时强制校验）**｜触发词：溯源强制、标签污染、外部事实确认成本
+
+## r1465C-2 · 记忆条目写成可证伪的预期而非动作日志：utility 驱动检索与淘汰（来源：arXiv 2611.20605《AdMem》，2026-12 提交，2026-12-20 r1465C 实拉；双键判重 `AdMem` 0 · `noisy-OR` 0 · `2611.20605` 0）
+
+- **★反直觉主线：naive 累积记忆比"没有记忆"更差**——在 AgentBoard 的 **8 个域里有 7 个**，带朴素累积记忆的 agent 不如无记忆的 ReAct；逐步骤无差别 `store` 在 Jericho 上让完成率**掉一半**。
+- **★机制（AdMem，以"预期"为记忆单位）**：动作执行**前**先写下"这一步预期会发生什么"；执行后由**并发 critic** 对该预期打分（命中/偏离）；每条记忆条目维护一个 **utility 值**，用 **noisy-OR** 在线更新，utility 反过来驱动**检索排序、淘汰、合并**。记忆不是"日志"，是"可被证伪的预期 + 其命中率"。
+- **★量级**：707 个任务上 **441（AdMem）vs 388（ReAct）vs 312（工作流归纳）**。
+- **★判据**：① 写入前先问"这条以后凭什么被检索出来"——答不出就写预期而不是写动作；② 只累积不淘汰＝负资产，必须给条目留 utility 并定期按它剪枝；③ 记忆效果要看"相对无记忆"的增益，别只报绝对分。
+- **判重**：与既有"记忆分层/写入策略"条目重叠约 40%（都讲写什么），增量是 **"预期-打分-utility-noisy-OR"闭环 + naive 累积劣于无记忆的实测**，故保留。**提升层**：可复用 Skill（记忆条目结构）／工作流（写入前定预期、定期剪枝）。**触发词**：AdMem、预期记忆、utility、noisy-OR、记忆越攒越差、记忆淘汰、AgentBoard。
+
+## r1471A-1 · 记忆回声：同源重复检索制造虚假多数，FPA 三招压回
+
+- **★先给现象命名：同一来源被反复检索、写回、再检索，会让一条旧断言占住多个检索位，看上去像"多方证据"**。论文定义为 **Memory Echo（记忆回声）**＝同一来源的历史信息在**没有新增独立证据**的情况下获得的额外检索曝光，并建 MEchoBench 评它的产生、抗纠正性、持久性与对答案的影响。
+- **★真正的危害不是"记错"，而是"纠正了也压不住"**：旧断言因为占位多而持续影响当前答案，论文量化为 **Decision Contamination Effect（决策污染效应）**。此前工作查检索、更新、问答，唯独没查**同源记录累积**与**纠正后残留**。
+- **★FPA 三招（Family–Provenance–Authority）**：① **Family（来源族）**——同一来源族的记录**只选一个代表**进上下文，其余不占检索位；② **Provenance（溯源）**——旧记录**是否有资格进答案上下文**，取决于**是否已有经核实的更正**；③ **Authority（权威）**——最终答案必须受权威证据约束。
+- **★数字**：190 道固定题、4 个记忆框架、逐题配对重放——DeepSeek V4 Flash **0.825 → 0.920**，Kimi K2.6 **0.782 → 0.916**；决策污染效应均值 **0.106 → 0.030** 与 **0.109 → 0.038**。结论一句话：**可保留可追溯的历史，但不许重复信息支配当前决策**。
+- **★判据（可直接照做）**：① 检索结果**先按来源族去重再排序**，别让同一文档的多个切片占满 top-k；② 写回时带三个字段 **来源族 id / 首次写入时间 / 是否已被更正**，被更正的旧条目降为"历史证据"，默认不进上下文；③ 计票按**独立来源条数**，同源多片段只算一票。
+- **判重**：`2610.17763` 0 · `Memory Echo` 0 · `记忆回声` 0。与既有"记忆 utility 剪枝（该不该留）""压缩态字段改写（怎么改）"不同轴——本条管**同一来源占了多少位置**。**提升层**：工作流（检索去重 + 独立来源计票）／可复用 Skill（来源族字段）。
+
+## r1474C-1 · 长程任务流上"记忆"基本不成立：外部记忆只省探索、不保成功率；记忆自提升取决于验证器反馈的细节与频次（来源：arXiv 2612.10884《DejaVuBench: Do Agents Learn from Experience over Ultra-Long Horizons?》，2026-12-07 提交，六套超长程任务、九款前沿与开源模型，2026-12-20 r1474C 实拉；逐串判重 `DejaVuBench` 0 · `探索成本` 0 · `跨种子` 0）
+- **基准形态**：六个超长程套件（数据科学 / 金融与 API 工作流 / 运维工单 / 算法优化 / 软件工程），两种经验迁移——**持续学习**（相关任务流，单次运行处理 **600 万–3500 万新 token**，远超 100 万上下文窗口，且流中夹**策略变更**与**无关打断**）与**同题反复尝试的自提升**。
+- **三条冷结论**：① **被测的记忆机制对长程任务流不可靠**——成功率随随机种子大幅波动，因为"留下来的教训"不同，导致**跨次运行的性能差距持续存在**；② **外部记忆降低探索成本，但不稳定提升任务成功率**；③ **基于记忆的自我提升没有保证**——留住经验不必然胜过独立采样，其收益**取决于模型能力与验证器反馈的细节程度和频次**。
+- **判据**：① 判断"该不该给某任务上记忆库"，先看任务是否**长程、多次、同族**；短任务上记忆是纯开销。② 记忆系统的验收指标**必须含跨次运行的方差**，只报单次成功率等于掩盖了"教训抽到哪条"的运气。③ 记忆自提升前提是**验证器反馈足够细且足够频繁**——反馈只有对/错时，把经验写进记忆传不下去。④ 与本技能既有"记忆抽取复用前缀"互补：那条讲成本，这条讲**收益不稳定**，两条一起才是完整账。
+- **提升层**：工作流（记忆系统的验收口径：跨种子方差＋探索成本＋成功率三栏分开报）／可复用 Skill（"什么时候不该上记忆"的判据）。
+
+## r1476C-1 · 跨会话的记忆要分两层：一层记"发生了什么"（证据），一层记"这些证据意味着什么"（可修订的解释）；团队决策变了，旧记录不能删，仍然有效的约束要继续沿用（来源：arXiv 2612.20547《WorkMem: Evolving Workspace Memory for Long-Horizon Agents》，2026-12 提交；2026-12-20 r1476C 实拉摘要；逐串判重 `2612.20547` 0 · `WorkMem` 0 · `Workspace Memory` 1 处为泛称）
+
+- **原文的问题定义**：长周期工作里，目标和约束都在变，而**新指令很少复述历史**。于是 agent 要做两件事：找回早期消息/会议/文档里立下的要求；判断**哪些决策还有效、它们对当前任务意味着什么**。
+- **核心拆法（可照搬）**：把 **Workspace Context（发生了什么：消息、会议、文档、结论的原样证据）** 与 **Workspace Memory（这些证据对后续工作意味着什么：可修订的解释）** 分开存。做法是把工作区记录组织成**时序图**，用**分层回放**跨时间尺度重建工作片段，蒸馏成**来源可链**的记忆；新结果与反馈驱动下一轮修订。
+- **判据（自己维护跨任务记忆时）**：① 一页里分两栏——**事实（带来源：哪天、谁说的、哪份文件）** 与 **解释（意味着什么、现在还适用吗）**，解释可以改，事实不改；② 决策变更时**不删旧记录**，只在解释栏标注"某日被某会议改判，新口径是…"，因为旧记录是追溯依据；③ 每条仍生效的约束要标**生效状态与依据**，过期就显式失效，别让它在下次任务里偷偷复活；④ 恢复上下文时**按时间尺度分层回放**（本次会话 → 本周 → 项目全程），先粗后细，避免一上来灌全文；⑤ 每条记忆带**来源链**（消息/文件/会议），否则无法核验。
+- **边界**：原文在三个公开记忆基准与 ProjectBench 上评测，作者来自 Lark/Doubao Work 场景；具体指标摘要未列全，不做数字转述。
+- **提升层**：工作流（事实/解释双栏 + 决策变更留痕）／可复用 Skill（记忆的来源链与生效状态字段）。
+
+## r1481C-2 · 检索管"找到一条"，agent 管"拼出多条"：让 agent 调检索工具而不是替掉它，多证据问答 32.8→49.8（来源：arXiv 2612.09750《Equip, Don't Replace: Query-Time Memory Organisation with Retrieval as a Tool》，ATM-Bench（照片/视频/邮件跨年多证据问答）；2026-12-20 r1481C 实拉 abs；双键判重 `2612.09750` 0 · `REMMI` 0）
+
+- **★现状很差**：这类"多证据才答得出"的问题，现有记忆系统答案质量分（QS）**低于 20**；难点不是单点检索。
+- **★别用 agent 替检索**：直接把检索器换成 LLM agent 的，**在"搜"这一步就失败**；反过来，给到 oracle 检索，多数多证据问题**仍答不出**——生成侧也有短板。
+- **★正解是分工**：检索管线负责**找到单条证据**，agent 负责**把多条拼起来**，二者用"工具调用"连接。REMMI 在提问时把相关记忆**组织成事件**，同时调用优化后的检索器；强模型下多证据 QS **32.8→49.8**（Hard，n=31，三次跑），**每个 QS 点消耗的 token 还降约 30%**。
+- **★判据**：① 跨年资料类问题先问"需要几条证据"，需要多条时走 agent 编排而不是一次检索；② agent 必须能主动调检索（可改写查询），不要吃一次性召回；③ 回答前把证据组织成"事件"（时间+主体+事项），再作答；④ 检索器单独评测，别把检索差算成模型差。
+- **提升层**：工作流（多证据问答）／可复用 Skill（记忆组织模板）。
+
+## r1483B-4 · 自演化记忆在三处漏收益：评估噪声吞掉一半增益、共享组件改动带来非目标回归、修复不累积（来源：arXiv 2611.39847《Where Self-Evolving Memory Systems Lose Their Gains: Failure Modes of the Evolution Loop》，三个对话记忆基准 + question-level 独立证据；2026-12-20 r1483B 实拉 abs；双键判重 `answer flips` 0 · `passive sampling` 0）
+- **★假设一破：评估不稳**——系统不变重评，失败题集合就会变；至少一半被接受的单步增益落在这一噪声范围内。
+- **★假设二破：改 A 坏 B**——改"失败最多的阶段"提分更多，却不减回归，因为它改的组件被多个查询共享。
+- **★假设三破：修复不累积**——多轮后修复量回落到"答案翻转"水平，回归却留下。
+- **对策**：用验证过的反馈替代自评、加修复轮次、做配对比较。**判据**：记忆/规则改动必须报"未变题集上的变化"，只报提升=没测回归。**提升层**：工作流／可复用 Skill。
 
 ## r1461A · FSRS 间隔重复调度：把记忆状态显式建模为 DSR 三变量（MI · 2026-12-19 实拉；全文 `references/r1461A_FSRS间隔重复调度.md`）
 

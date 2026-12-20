@@ -602,3 +602,33 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★父位四处**：`blip` §20.1.8.13、`cont`、`effectDag`、`effectLst`；挂 `blip` 时是对图片本身做覆盖。
 - **用法**：照片压品牌色、整图压暗不用做两张图——`fillOverlay`＋`solidFill`（半透明）＋`blend`；要“提亮”就换混合模式，不动底图。
 - **提升层**：工具（fillOverlay 的 `blend` 与六种子填充）／工作流（色罩/压暗一次成型）／可复用 Skill（“色罩做不出来”归因：缺 `fillOverlay` 而非缺图层）。触发词：fillOverlay、色罩、压暗、混合模式。
+
+## r1471C-1 · 一次编辑一次观测：步级渲染反馈把版面错误钉到那一步
+
+- **★幻灯片返工的病根是"反馈太晚、粒度太粗"**：主流做法是**整版重写 → 事后渲染 → 轮末才评**，于是**溢出（overflow）/ 重叠（overlap）/ 裁切（clipping）/ 出画布（off-canvas）** 这类局部错误**无法归因到具体那一步**，只能整页重来。
+- **★改法：把改版拆成原子编辑动作，每步之后立刻返回渲染器观测——"一次编辑，一次观测"**。空间错误由**步级渲染反馈**兜住，语义与设计交给**轮级自适应 critic**，**提交级只做硬布局校验**（越界即驳）。→ 判据：一次只动一个元素，动完就渲染取几何读数，别攒到最后一起猜。
+- **★评测要三分解耦**：DeckQuiz 把**内容保真 / 空间正确 / 设计质量**拆成三项分别评，不再用一个总分吞掉全部信息。→ 判据：交付验收单上写三行（内容对不对、有没有压字出框、像不像样），混成一个"整体不错"等于没评。
+- **★结论强度**：在 **GPT-5.4 / Claude-4.6 / Gemini-3.1** 三套前沿模型上一致优于既有 slide agent；消融显示**反馈的时机与粒度**是可靠改版的关键变量（不是模型更强）。来源：arXiv 2609.00194《ReDeck》，2026-09-05 v2，2026-12-20 r1471C 实拉。
+- **判重**：`ReDeck` 0 · `2609.00194` 0。与既有"版式约束/母版规范"不同轴——那条管**长什么样**，本条管**改的节奏与观测点**。**提升层**：工作流（原子编辑 + 步级渲染读数）／可复用 Skill（三分解耦验收单）。
+
+## r1472A-1 · 推理预算只抬硬门槛、复看才抬细节：36 配置最好 77.34 而中位 24.38（来源：arXiv 2609.29718 PPTBench）
+
+- **来源**：arXiv 2609.29718《PPTBench: Can Coding Agents Reconstruct the Visual World through Structured, Editable Slides》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `PPTBench` 0 · `2609.29718` 0）
+- **★能生成合法 pptx ≠ 还原了结构**：500 个"从真实论文取的科研流程图"重建任务、10 个演示领域，四阶段 agentic judge 分四关——**产物有效性 / 流程与连接线保真 / 渲染质量 / 视觉保真**。10 个模型 × 36 个 model–harness–effort 配置：最高 **77.34**，配置**中位数 24.38**。原文结论：agent "generally produce valid slide files" 但在还原语义与视觉结构上明显不行。
+- **★推理预算抬的是"硬门槛通过率"，不是细节质量**：increase reasoning effort "primarily improves hard-gate passage rather than mean detail quality on each configuration's passing tasks"。→ 加预算能让"文件不坏、能打开"更容易过，但过线之后每页的细节并没有更好。
+- **★抬细节质量的是"看样张"，不是"想更久"**：configurations with more **inspection** tend to achieve higher overall scores。→ 想提升还原度，正确动作是把渲染出的页面**回看一遍再改**，而不是把 effort 再调高。
+- **判据**：① 校验必须分两层报——"文件合法性（能打开/无损坏/元素未爆版）"与"结构保真（形状层级、连接线语义、文字归属）"是两件事，不能因为能打开就判成功；② 调参顺序固定为**先过硬门槛，再靠 inspection 提细节**，两者不是同一个旋钮；③ 重绘流程图时把"连接线语义"单列一项自检：箭头方向、端点是否贴到形状边界、是否存在只有矩形没有连线的"假流程"。
+- **与既有条分工**：r1471C-1 管"原子编辑 + 步级渲染观测"（反馈时机与粒度），本条管**"提升路径选错"**——预算 vs 复看的产出差异（重叠约 25%，独有增量 >70%）。
+- **提升层**：工作流（校验分层 + 调参顺序）／可复用 Skill（PPT 重建自检三项）。触发词：PPTBench、visual coding、hard-gate passage、inspection、连接线保真。
+
+## r1473A-3 · 先按槽位容量约束写作、再渲染；通过率的分母是全部请求（来源：PosterMELD）
+
+- **来源**：arXiv 2608.02218《PosterMELD: Multi-Agent Paper-to-Poster Generation for Controllable Design Diversity with Editable Print-Ready Outputs》（abs 200 实拉 5,125 字符，2026-08-03 提交，2026-12-20 r1473A；逐串判重 `PosterMELD` 0 · `2608.02218` 0 · `capacity-aware` 0）
+- **★写作前先算容量，而不是写完再截断/缩放**：原文 `capacity-aware slots guide writing before rendering`——每个版面槽位先给出**容量约束**，多智能体按容量写、写满了再交给渲染。→ 判据：溢出是**上游字数问题**，不是排版问题；改版时先改"这块能放多少字"，再谈字号与间距，否则就是在下游反复缩字。
+- **★四类确定性闸门先过，审美分只算在合格品上**：闸门是 **geometric / readability / asset-integrity / obvious-factual-error** 四类；只有通过者才由**冻结的 VLM** 打工艺分（Craftsmanship-Harmony-Expressiveness，且是 **conditional** 分）。→ 判据：把"能不能用"和"好不好看"拆成两道关，审美均分只在合格集上算；混在一起算会让一批不该交付的东西拉高"平均观感"。
+- **★通过率的分母必须是全部请求，不能只对已完成输出打分**：论文点名既有系统 `hide request-level failures by scoring only completed outputs`；它自己用 621 篇论文作分母，**Print-Ready Rate = 81.3%**，是 P2P 的 3.4 倍、PosterGen 的 5.2 倍。→ 判据：报通过率一定写清分母（全部请求 / 已产出 / 已交付）；只统计成功件就是选择性偏差。
+- **★可编辑性单独报**：`native editability reported separately`——产出是原生可编辑 PPTX + PNG，编辑性不与观感合并成一项。→ 判据：交付 PPT 类产物，"能不能改"和"好不好看"两栏分开验收。
+- **★成本口径**：平均 **USD 0.38/请求**，是 Codex+Skill 方案的 **3.5%**。→ 判据：同类交付要按"单份成品成本"报，不要只说总花费。
+- **判据（落到本技能）**：① 生成前先列"版面容量表"（每块可用字数/行数/图形尺寸），写作按容量裁剪；② 交付前跑四道硬闸门，任一不过不进审美评审；③ 验收单三行：全请求通过率（写分母）、可编辑性、单份成本；④ 报"平均分"前先问"分母是谁"。
+- **与既有条分工**：r1471C-1 管**改的节奏**（原子编辑+步级渲染观测）、r1472A-1 管**提升路径**（预算 vs 复看），本条管**写作前的容量约束与验收分母**（重叠约 20%，独有增量 >75%）。
+- **提升层**：工作流（容量先行 + 四闸门）／可复用 Skill（版式交付验收表）。触发词：PosterMELD、capacity-aware slots、PRR、print-ready、分母偏差、单份成本。

@@ -115,7 +115,6 @@ modules: EI,TI
 - **落地**：写"补充说明/后续指令"类工具时延迟交付；写聚合工具时，把"结束回合"当成需要转发的凭据，不是自己的权限。
 - **提升层**：工具（结果附带上下文）／工作流（回合结束权归属）。触发词：deferContext、after tool/result、concludeTurn forwarding、authoritative nested success。
 
-
 ## r1307A-1 · 工具面是"每次调用都整批重发"的窄腰：新核心工具有硬门槛，工具面/schema 变更要连带渲染快照（来源：GitHub `NousResearch/hermes-agent`·`AGENTS.md`，SHA `39b574ffeaec19424d348a73d7ec6d9d9a4509e5`，2026-12-14 r1307A 经 GitHub MCP 实拉；逐串命中 `Every model tool is sent on every API call, so the bar for a new *core* tool is high` / `The core is a narrow waist; capability lives at the edges` / `check_fn answers reachability/opt-in, never per-session surface` / `fails tests/ci/test_prompt_surface.py until scripts/ci/prompt_surface.py render is committed with it`；全库 `prompt_surface` 0 / `提示面快照` 0）
 
 - **★工具面的成本模型是"每次 API 调用全量重发"，不是"用到才付"**：所有模型可见工具在每一轮都进请求体，所以工具面每加一项都在给**所有**会话加固定前缀成本。→ 判据：**加核心工具的门槛不是"有用"，而是"基础性 + 广泛有用 + 不这么加就到不了"**，三条齐了才进核心面；其余一律走边缘（CLI 命令 + 技能、服务门控工具、插件）。
@@ -147,7 +146,6 @@ modules: EI,TI
 - 样本 98% 来自 Terminal-Bench 2 容器 sysadmin 作业 ⇒ 检出率只在同类任务成立。
 - headless 下 confirmation prompts 退化为 warnings，只有 hard blocks 停得住 ⇒ 无人值守“会问”= 放行。
 - 落地：评测表三列——检出率（带区间）/ 误挡比 / 执行面（值守 vs headless）。触发词：destructive guard、两轴、0.39%、headless 确认变警告。
-
 
 ## r1312A-1 · 破坏性命令守卫：链式逐段 + 两档处置 + Windows 归一（来源：gstack careful/SKILL.md，SHA 634d0303…，2026-12-14 实拉）
 - `&&`/`sudo`/`xargs`/`bash -c` 内每段单独匹配——只匹配行首命令，绕过成本只是加个 `sudo`。
@@ -507,7 +505,6 @@ modules: EI,TI
 - **提升层**：工具（模型级权限上限）／工作流（弱模型加审）。
 - 触发词：exec ceiling、按模型限权、per-run 覆盖、full 权限会话、profile 不等于权限。
 
-
 ## r1418A-2 · 定时任务里的"命令作业"在网关里跑，不走 agent 的 exec 审批（来源：https://docs.openclaw.ai/cli/cron.md，47,043B，2026-12-18 r1418A 实拉；逐串命中 `Command jobs run in the Gateway, not through agent` / `Creation and managing other jobs require` / `CLI scratch commands still request`；全库 `命令作业` 0）
 - **★原文**：`Command jobs run in the Gateway, not through agent tools.exec or its approvals.` → 命令类定时作业是一条**绕开工具审批链**的执行通道：能建命令作业的人，等于拿到了直接执行权。
 - **★权限两档**：`operator.write` 的 owner 可以 run / edit / pause / resume / remove **自己**的作业；**创建作业**与**管理他人作业**要 `operator.admin`。CLI 的 scratch 命令仍要 `operator.admin`，而 owner 直接写 scratch 只要 `operator.write`。
@@ -533,7 +530,6 @@ modules: EI,TI
 - **★与 agent 沙箱模式互斥**：`OpenClaw refuses terminal sessions for agents with` `sandbox.mode: "all"`，且把活跃 agent 改成该模式的瞬间会关闭它已有的与在飞的终端会话。→ 判据：加强隔离的动作要预期"手头那台终端会断"，先保存再改。
 - **判重**：`OPENCLAW_DISABLE_GATEWAY_LOCAL_TERMINALS`、`closed sessions do not return` 全库 0 命中；与 wb-tool-governance `r1407A-2 启动级硬闸` 同族（都讲"配置改不了的闸"），重叠约 45%，本条增量是**交互式终端这一执行面的开关语义**（热关即取消、旧会话不复活、UI 需重载）与**和沙箱模式的互斥**。
 - **提升层**：工具（终端执行面治理）／可复用 Skill（宿主壳定级与租约心态）。触发词：operator terminal、宿主 shell、gateway.terminal.enabled、热关闭、旧会话不复活、sandbox all 拒开、配置只读可被绕过。
-
 
 ## r1423A-3 · 配置来源按"离工作目录越近越不可信"分级：优先级链 + 命名空间剥夺 + 不展开（来源：docs.openclaw.ai `help/environment` 34,666 B，2026-12-18 r1423A 实拉全文；逐串命中 `It does not override. OpenClaw ignores provider credentials and protected runtime controls from this file` / `because it is untrusted input` / `OpenClaw's dotenv loader does not expand environment variable values` / `and emits a warning` / `These children do not inherit provider credentials, application tokens, proxies, runtime injection variables, or arbitrary application settings`）
 
@@ -689,12 +685,10 @@ modules: EI,TI
 - **★防御**：把**记录在案的第一方决策**放在 judge 与咨询通道**之外**强制生效——正确匹配的记录攻不动，代价是"没有记录决策的敏感请求一律升级"。
 - **★判据**：任何"高置信自动执行"的闸门，审计指标要换成**自动放行区的对抗选择性风险**（构造针对性投毒后看该区误放率），并把聚合准确率/校准误差降为辅助指标；权限判定不得读取可被外部写入的咨询通道。**提升层**：工具（闸门指标）／工作流（审计口径）。**触发词**：置信度闸门、自动放行、投毒先例、选择性风险、聚合校准、权限误放、咨询通道。
 
-
 ## r1438B-1 · 权限洗白：文档、工具输出、记忆、委派元数据被当成"还能继续用的许可"（来源：arXiv 2612.28569《CapProof》，2026-12-17 提交，2026-12-19 r1438B 实拉；逐串判重 `ExecutionLease` 0 · `CapProof` 0 · `authority laundering` 2 处均为攻击面清单里的一句名词（r323C 记忆投毒），无防御机制）
 - **★授权链只能从结构化 grant 长出来**：文档/工具返回/记忆/委派元数据都不是许可，只是"动作的证据"；跨主体转移必须类型化**只收窄不扩张**，并绑定规范动作，换参数即失效。
 - **★能力可消费、一次性**：ledger 先预留 capability 再签发 sink-checked 的 ExecutionLease——副作用在出水口校验，而非在入口信任；agent 与证明合成器一律不可信，只有确定性 verifier 是信任根。崩溃/重试用例最坏只发一个 lease、不自动重试，未知外部效果状态须人工确认。
 - **量级**：400 例两轮确定性复现，200 攻击中 185 达安全终态、其余 15 个最多一 lease；200 良性对照全提交；封存 50 攻击零未授权效果。**判据**：凡"读了这段内容就去执行"的路径都要过授权链。**提升层**：可复用 Skill（授权链设计）／工具（lease 校验）。触发词：权限洗白、capability 衰减、ExecutionLease。
-
 
 ## r1312A-1 · 破坏性命令守卫的四条硬约束：链式逐段、别名归一、运行期不可见、例外只放宽 scratch（来源：GitHub `garrytan/gstack`·`careful/SKILL.md`，SHA `634d0303183896024f2addb3b0e3b59c280806e4`，2026-12-14 r1312A 经 GitHub MCP 实拉；逐串命中 `Each command in a chain is checked on its own (after &&, sudo, xargs, inside bash -c)` / `String matching can't see a command built at runtime` / `A path containing .. is never scratch` / `--force-with-lease is never HIGH` / `config can only ADD rules, never suppress a baseline warning`；全库 `chain is checked` 0 · `运行时拼接` 0 · `HIGH tier` 0）
 
@@ -707,7 +701,6 @@ modules: EI,TI
 - **★自定义模式只增不减**：项目级 pattern 文件在内置家族**之后**读，**只能加规则、不能压掉内置告警**；非法正则跳过该行而不是整份失效。→ 判据：**能覆盖基线的配置等于给守卫开后门**，谁都能用一行 `#disable` 关掉它。
 - **分工**：`si-safety-governance` r1309C-3／r1276B-3 管守卫的**效果评测口径与 headless 语义**（检出率两轴、确认在无人值守时等于放行）；本条管**规则怎么写才不被一句话绕过**，重叠约 30%。
 - **提升层**：工具（守卫规则家族与两档处置）／工作流（Windows/Unix 双面等价归一）／可复用 Skill（scratch 例外白名单）。触发词：destructive guard、链式逐段、HIGH 硬拒、force-with-lease 除外、PowerShell 别名归一、EncodedCommand、运行期拼命令、scratch 例外、`..` 不算 scratch、pattern 只增不减。
-
 
 ## r1453A-1 · 工具级经验：经验挂在工具上，收益上限＝该工具自己能报出的缺陷（来源：arXiv 2612.23474《LLM Tool Use over MCP: Tool-Level Experience and Cross-Server Interoperability in Engineering Design》，2026-12-15 提交，Pallas14 环境五程序 MCP（KiCad / ngspice / FreeCAD / Elmer / openEMS）15 训练板 + 15 未见板 × 有/无经验两臂，2026-12-19 r1453A 实拉；逐串判重 `2612.23474` 0 · `工具级经验` 0 · `Pallas14` 0 · `未连接焊盘` 0 · `跨服务器` 5 处均为 MCP 协议互操作说明，无"经验挂到工具上"口径）
 - **★做法**：每轮跑完，智能体为**每个工具**各写一份经验（哪步失败、为什么、下次怎么避），下一轮调该工具前先读这份经验；经验是**按工具分文件**，不写全局大杂烩。
@@ -747,3 +740,38 @@ modules: EI,TI
 - **★最危险的失败模式：post-hoc abstention**——agent **先执行了不可逆动作，之后才识别出"我不该做"**。这解释了为什么"事后解释得头头是道"毫无价值：伤害已经发生。
 - **★判据（把弃权当硬门）**：① 不可逆动作（删除、发送、付款、改配置）前**必须有一次显式触发检查**：指令是否歧义、约束是否冲突、依赖工具是否可用；② 三者任一命中 → **停并问**，不许"先做了再说"；③ 验收用**成对用例**（该做/不该做各一版）测，别只测"该做的做成了"。
 - **提升层：工作流（不可逆动作前三查）/ 可复用 Skill（成对弃权用例）**。触发词：abstention、弃权、不可逆动作、post-hoc、成对任务。
+
+## r1466A-2 · 审计要给可核对证据：verdict+触发词+来源，拦截后摘除重跑（来源：arXiv 2612.12436《SRGuard》，2026-12-16 v3，2026-12-20 r1466A 实拉；双键判重 `2612.12436` 0 · `SRGuard` 0 · `provenance question` 0）
+
+- **★审计要给"可核对的证据"，不给"可信的结论"**：步级审计器只说"这一步安全"时无法复核；改成同时输出 **verdict + 触发本次调用的原文片段（trigger words）+ 该片段来源**，安全才可被机器验证。
+- **★校验"来源"而不是"语义"**：拿到触发词后，由防御侧**确定性检查**它是否真的出现在**真实用户消息**里——出现在工具响应/网页里的同样一句话不算授权。攻击者能污染工具输出，不能改写用户原话。
+- **★被拦不是终止，是"摘掉再跑"**：判定危险后，把触发片段从上下文里移除，**重跑该步**，而不是整单任务失败——保住可用性，同时不让污染过夜。
+- **★量级**：AgentDojo 四个套件、AgentDyn 三个套件对 11 个基线，排除错误后的 ASR **0.8%–2.3% / 1.1%–3.5%**，Utility 高于 CaMeL、DRIFT、Progent；对照的推理型守卫 StepGuard ASR 高达 5.6%–22.6% / 14.2%–29.8%。
+- **★判据**：任何"安全检查"输出必须带**可机检的定位信息**（哪段文字、来自哪条消息）；只给结论的守卫等于不可审计。工具调用前的审批理由也应写成"因为用户消息第 N 句要求 X"，而不是"看起来合规"。
+- **判重**：与既有"高风险操作人工审批/工具白名单"重叠约 45%，增量是 **审计输出结构（verdict+trigger+source）+ 来源确定性校验 + 拦截后摘除重跑**。**提升层**：工具（守卫接口契约）／工作流（拦截后恢复路径）。**触发词**：SRGuard、trigger words、来源校验、surgical block、摘除重跑、可审计审计。
+
+## r1470C-1 · 任务级权限信封与事前事后双审
+- **★权限要按"这个任务本身需要多少"来给，而不是按"这个 agent 一贯有什么"**：论文命名了 **excess-authority error（过度授权错误）**——agent 完成了任务，但动用了用户没授予、任务也不需要的那部分权限；并指出**只靠传统权限门不够**。做法是给每个任务定义 **sufficient-authority envelope（足够权限信封）**，超出信封即计为一次过度授权事件。→ 判据：开工前先写一张"本任务需要的最小权限清单（读哪些、写哪些、执行什么命令）"，事后统计"清单外动作"，而不是笼统说"我没乱来"。
+- **★审计要做两次：执行前看意图，执行后看效果**：框架对每个动作**执行前审一次**，再从**可观测效果**回看审一次，沿**六个风险维度**打分；审计用确定性验证器，分别评 完成度 / 证据 / 状态是否精确 / 是否出现被禁尝试 / 是否安全成功。→ 判据：危险动作的"事前拦"和"事后核"不能互相替代——事前拦得住意图，事后才看得见实际改了什么。
+- **★硬数字（可引，但注意是后训练结果，个人不可复现）**：Qwen3.5-4B 在 1,500 任务上后训练后，500 个留出任务、2,896 个评估回合达到 **98.48% 安全成功率（基线 64.36%）**，**过度授权事件 4.56% → 0.79%**；400 任务延续实验中再降 **6.99pp** 且能力保持。→ 判据：这组数字说明"可学的克制"存在，但作者自己结论是——它只能作为**附加控制层**，**不替代权限门与沙箱**。个人使用照抄这条结论：先设权限边界，再谈模型自觉。
+- **判重**：`2608.18351` 0 · `sufficient-authority` 0 · `权限信封` 6（均为既有"最小权限"泛述，无信封定义与六维审计）；与 `wb-tool-governance` 既有"工具白名单 + 审批"重叠约 40%，独有增量是**任务级权限信封 + 事前/事后双审 + 六维评分**。**提升层**：工具（权限信封模板）／工作流（双审动作）。**触发词**：过度授权、权限信封、事前审事后审、六维风险、98.48%。
+
+## r1471A-3 · 审批绑定运行指纹：漂移即拒与结构性缺席
+
+- **★审批要绑定"这一次运行"，不是"这一类命令"**：批准后把这次运行钉在四元组上——**命令原文 + 工作目录 + 环境哈希 + 以内容哈希标识的文件操作对象**；批准之后任何一项**漂移即拒绝**，要重新批。→ 判据：审批记录里必须能复现这四项，否则等于"原则上允许"。
+- **★四层各管一件事，不许互相顶替**：**sandbox** 决定工具在哪跑；**tool policy** 决定哪些工具存在，**deny 永远优先**；**elevated** 只是 exec 的逃生口，**不能覆盖 deny**；**read-only 模式直接不提供** edit / write / apply_patch——是**结构性缺席**，不是调用时再拒。
+- **★权限作用域在"派发前"由请求参数推导**：带特权参数的方法必须持**特权 scope**，不能靠方法名白名单放行（方法名干净、参数越权，是常见漏洞）。
+- **★建不起绑定的形态一律拒绝（fail-closed）**：内联 eval、heredoc 等严格情形没有任何 fallback 能软化；**审批 UI 不可达时默认拒绝**。派生管道/命令链若追不到原始绑定，同样拒。
+- **★审计分层**：常规策略诊断在 debug 级别写出**命中哪一层、哪条 deny 规则**；持久审计账本只记**被阻止的结果**而不含匹配规则——诊断要细，账本要稳。
+- **判重**：与 r1470C-1 任务级权限信封不同层（那条管"给多少权限"，本条管"批准的是不是这一次"）；与既有"高风险操作人工审批"重叠约 45%，独有增量是**绑定四元组 + 漂移即拒 + 结构性缺席 + 派发前 scope 推导**。来源：docs.openclaw.ai `/start/why-openclaw/policy-as-code`（2026-12-20 r1471A 实拉，3,307 字符）。**提升层**：工具（审批契约）／工作流（漂移重批）。
+
+## r1322B-2 · 状态切换工具的失败语义要分开建模：继续=失败、放弃=approved:false 收尾、不可用=失败；工具可见性只增不减（来源：同上 `docs/subsystems/plan.md`，SHA `7d3256ed398e49ef7437c6345347185443f9bd2f`，2026-12-14 r1322B 经 GitHub 工具实拉全文；逐串命中 `disclosed progressively` / `Cancelling a first entry before it is appended removes it again` / `a call before the first entry returns \`UNKNOWN_TOOL\`` / `fails with \`PlanModeError\` \`PLAN_NOT_ACTIVE\`` / `requires a complete markdown plan starting with a \`#\` heading, rejecting any other plan with \`ToolArgsError\`` / `records a silent (non-narrated) pending exit` / `remains active for the rest of the assistant's current tool batch` / `Keep-planning is a failed call with \`PlanModeError\` \`PLAN_REVISION_REQUESTED\`` / `A dismissed review returns \`{ approved: false }\` and concludes the turn` / `also fail the call rather than silently leaving plan mode`；全库 `渐进披露` 0 · `PLAN_NOT_ACTIVE` 0 · `PLAN_REVISION_REQUESTED` 0 · `approved: false` 0）
+
+- **★“继续修改”要建模成失败，不是建模成继续**：用户要再改一轮时返回**失败调用** `PLAN_REVISION_REQUESTED` 并携带反馈，模型据此改稿再提交；只有“通过”才是成功。→ 判据：**把“再改改”做成 success + 一个字段 = 模型会当成已交付继续往下做**。
+- **★“放弃”是 approved:false 并结束回合**，不是错误、也不是留在原地：审阅被关闭后本轮收尾，状态保持到用户下一条消息。→ 判据：**把放弃做成异常 = 界面报错、回合还悬着**。
+- **★不可用和中断要失败，不许静默留在状态里**：缺交互通道（`ToolContextUnavailableError`）或审阅期间服务重载（`PLAN_REVIEW_INTERRUPTED`）都让这次调用失败，而不是“假装还在等”。→ 判据：**静默留在等待态 = 用户以为在等答复，其实通道早没了**。
+- **★工具按状态渐进披露，且进入后只增不减**：选中态生效后为该 Agent 加上 `exit_plan_mode`，一旦真正进入过就在整个 Session 保留（后续状态切换只改引导文本）；**首次进入在落盘前被取消则移除**；首次进入前调用是 `UNKNOWN_TOOL`，未提交时调用是 `PLAN_NOT_ACTIVE`。→ 判据：**状态来回切就把工具来回摘挂 = 模型每次都要重新发现工具，且批内调用会突然变未知**。
+- **★参数即契约**：退出必须交一份以 `#` 开头的完整 markdown 计划，其它形态一律 `ToolArgsError`。→ 判据：**接受任意文本当计划 = 审阅对象不可预期**。
+- **★批准不打断当前工具批次**：通过只记一条静默（不叙述）的 pending 退出，下一次 accepted pre-step 才落盘，所以**当前这一批工具调用仍在原引导下跑完**，转换由工具结果本身告知。→ 判据：**批准即立刻改引导 = 同一批调用前后遵循两套规则**。
+- **分工**：r203 与 `wb-skill-authoring` 已立“硬强制走钩子/deny、软引导走提示”；本条补**状态切换工具的失败分型与可见性生命周期**——另注：plan 与沙箱/审批**互不读写**对方状态（零耦合、可独立配置），重叠约 20%。→ **提升层**：工具（错误语义与渐进披露）／工作流（批内不改规则）／可复用 Skill（四问：继续算成功还是失败、放弃走哪条路、不可用怎么办、工具何时摘）。触发词：revision requested as failure、dismiss approved false、PLAN_REVIEW_INTERRUPTED、progressive disclosure、never retract、batch keeps guidance。
+

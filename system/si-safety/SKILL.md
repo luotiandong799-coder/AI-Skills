@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: "全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具同守安全规则时使用。是 13 模块中 SI 的载体。"
-version: 1.63.1
+version: 1.67.2
 module: SI
 modules: SI
 ---
@@ -74,12 +74,7 @@ modules: SI
 - github.com/google-research/camel-prompt-injection（官方 README，WebFetch 一手逐字：research artifact / 不维护）
 - safeguard.sh/resources/blog/six-design-patterns-for-prompt-injection-resistant-agents · nhimg.org/secure-agent-design-patterns-guide · aitalk.it/en/prompt-injection-camel-en（二手交叉：六模式命名、Bob 反例、2.8× token、Rule of Two；均未冒充一手）
 
-## r938B · 四点增量：**"致命三要素"组合判据（私有数据 + 不可信内容 + 对外通信）、guardrail 的 95% 在安全语境等于不及格、injection ≠ jailbreak 的概念分界、不可信输入摄入后必须约束到"无法触发有后果动作"**（来源：Simon Willison《The lethal trifecta for AI agents》2025-06-16，`simonwillison.net/2025/Jun/16/the-lethal-trifecta/`，2026-11-18 实拉，27,842 B / hash `6f7e8e0f5cc1`）
-
-- **★要看的不是"某个工具危不危险"，而是"三个能力是否同时出现在同一个 agent 身上"：①能读私有数据 ②能接触到攻击者可控的不可信内容 ③能对外通信（外泄通道）**：三项各自都是常见功能（读文件 / 读网页邮件 / 发请求），**任意单拎一项都不构成这条攻击链，三者凑齐才成立**；原文点名 MCP 的本质风险就是"鼓励你把不同来源的工具混搭"，于是**混搭的人自己造出了三要素**。→ 判据：**给 agent 装工具/技能前，先填一张三列清单（能读什么私有数据 / 会摄入谁写的内容 / 能往哪里发东西），三列都非空即红色**。**提升层**：可复用 Skill（工具组合自检表）。
-- **★"我们拦住了 95% 的攻击"在安全语境里是不及格，不是卖点**：攻击者只需要成功一次，防御必须每次都成立；原文对 guardrail 产品明确表示"深度怀疑"，并指出**一旦用户自行混搭工具，厂商侧的修补根本兜不到你**。→ 判据：**概率型防御不能用来给结构性风险背书**；**能不给组合，就不要指望拦截**。**提升层**：模型（风险判断口径）。
-- **★prompt injection 的原意是"可信指令与不可信内容混进同一个上下文"，不是"骗模型说错话"**：后者属于 jailbreak；把这个词理解错，就会得出"模型出丑是厂商的事、与我无关"的结论——而真正的风险是**你的私有数据被一段网页/邮件里的指令带走**。→ 判据：**只要 agent 同时接触"你的数据"和"别人写的内容"，就属于这一类风险，与模型是否"听话"无关**。**提升层**：模型（概念分界）。
-- **★可执行的安全目标只有一句：一旦摄入了不可信输入，就必须把该输入约束到"不可能触发任何有后果的动作"**（原文引 Design Patterns 论文的核心表述）；并且**外泄通道远比"发邮件"宽**——一次 HTTP 请求、一张带参数的图片 URL、甚至给用户一个可点击链接，都能把数据带出去。→ 判据：**按"动作"授权，不按"内容"授权**：读入不可信内容的那条链路，不给写/发/删/请求外网的权限。**提升层**：工作流（权限切分）。
+## r938B · （全文已下沉至 references/knowledge-base.md 同名小节，r1475A）
 
 ## r946C · 安全边界五条：浏览器配置档即敏感状态 · SSRF deny 先于 allow 且覆盖 apex · 入口收窄≠内容可信 · 解码文本仍不可信 · 第三方技能视为自选信任的代码（来源：OpenClaw 官方《Browser control risks》`docs.openclaw.ai/gateway/security/browser-control.md` 7,264 B / `e70981e4ba91` +《Security and access control》`docs.openclaw.ai/help/faq/security-and-access-control.md` 7,464 B / `e150435fd7cd`，2026-11-18 实拉）
 
@@ -90,46 +85,13 @@ modules: SI
 - **（r946C-5）第三方 skill / plugin 是"你选择信任的代码"，平台扫描不是安全边界**：ClawHub 页面会在安装前展示扫描状态，但 "**scans are not a complete security boundary**"；OpenClaw **在插件/技能安装或更新时并不内建本地危险代码阻断**，要靠 operator-owned `security.installPolicy` 做 allow / warn / block；更安全的模式=可信作者 + 固定版本 + 启用前读一遍 + 窄 allowlist + 沙箱跑 + 不给宽泛的文件/exec/浏览器/密钥权限。→ 判据：**"平台扫过"只能降一点风险，不能替代自己的安装策略**；装了第三方技能就等于给它那份权限。**提升层**：工作流（供应链）。
 
 ## 下沉批次（r1052B 三节：自动发现配置只给无害子集 / 凭据不进模型上下文 / 防护自报 best-effort，共 3 节，KB-only；全文见 references/knowledge-base.md）
-## r1054B · 外部内容边界要带"不可预测 nonce"，而且只能算纵深防御（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1054B 本轮 `.md` 实拉；逐串命中 `Content boundary markers (--content-boundaries)` / `the per-process CSPRNG nonce makes this impractical to predict` / `Content boundaries are defense-in-depth` / `A sufficiently capable adversarial page could attempt to mimic the boundary format`）
+## r1054B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **★边界标记必须是"随机不可猜"的，不能是固定字符串**：页面内容用 `--content-boundaries` 包裹时，标记内含**进程级 CSPRNG nonce**——恶意页可以照着格式伪造 `<page_content>`，但猜不到 nonce。→ 判据：**凡是"用标记区分可信/不可信"的方案，先问标记可不可预测**；固定标签（`<document>`、`===END===`）只能防误读，防不了伪造。
-- **★边界只是纵深防御的一层，要照实标注**：原文明确它是 defense-in-depth，依赖编排层尊重结构标记；能力足够强的对手仍可尝试模仿格式（nonce 让其不现实）。→ 判据：**不要把"打了边界"当作"内容已隔离"**；真正的隔离是"读不可信内容的模型没有工具权限"，边界标记只降低误判概率。
-- **提升层**：模型（输入侧注入防御）/ 工具（内容边界实现）。触发词：content boundaries、CSPRNG nonce、per-process、mimic the boundary format、defense-in-depth、untrusted page content。
+## r1054C · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
+## r1055A · 全文已下沉至 references/knowledge-base.md
+## r1055B · （全文已下沉 `references/knowledge-base.md` 同名小节，内容零丢失）
 
-## r1054B · 凭据的"传输姿势"与"落盘权限"同样是安全边界：stdin 进、元数据出、600/700 存（来源：同上 `agent-browser.dev/security`；逐串命中 `Recommended: pipe password via stdin to avoid shell history / process listing exposure` / `List saved profiles (names and URLs only, no secrets)` / `always encrypted with AES-256-GCM` / `File permissions are enforced on both Unix (chmod 600/700) and Windows (icacls restricted to the current user)` / `Back up this file or set the environment variable explicitly for portability`）
-
-- **★密码走 stdin，不走命令行参数**：`--password-stdin` 的存在理由就是**避免 shell 历史与进程列表（ps）暴露**；直接 `--password pass` 会打警告。→ 判据：**"命令能跑通"不等于"没有泄漏面"**——argv 对同机所有用户可见、还会进 history；凡是机密都从管道/文件描述符进，别进参数。
-- **★读接口只回"非机密元数据"**：`auth list` 只给名字与 URL，`auth show` 只给元数据；要机密只能"用"，不能"取"。→ 判据：**列表/诊断接口的输出要按"会不会进日志"设计**，默认不回显机密字段。
-- **★静态加密 + 文件权限双保险，且密钥要可迁移**：profile 恒定 AES-256-GCM 加密，密钥在 `~/.agent-browser/.encryption-key`（未设 `AGENT_BROWSER_ENCRYPTION_KEY` 时自动生成）；Unix `chmod 600/700`、Windows `icacls` 限当前用户。→ 判据：**加密不替代权限**（同用户进程仍可读密钥）；换机/重建容器要显式备份密钥文件或设环境变量，否则密文全部作废——这是"备份策略"而不是可选优化。
-- **提升层**：工具（凭据传输与存储）/ 工作流（密钥生命周期）。触发词：password-stdin、shell history、process listing、auth list names and URLs only、AES-256-GCM、chmod 600、icacls、encryption-key backup。
-
-## r1054C · 外部扩展的错误按"出口"分级脱敏：对外一条 ≤240 字符的干净消息，对内保留原文（来源：agent-browser.dev/plugins.md 14,198B / `6008e10ffd46`；逐串命中 `reads one JSON request from stdin and writes one JSON response to stdout` / `omits plugin response error text and unsupported protocol values from diagnostics` / `at most 240 characters with no control, bidi, or line-separator characters` / `Raw \`error\` text and plugin stderr stay redacted` / `does not sandbox them`）
-
-- **★插件是"单请求单响应"的本地可执行文件，能力必须自报**：stdin 读一个 JSON 请求、stdout 写一个 JSON 响应；manifest 声明 capabilities，没有 manifest 时必须显式 `--capability`，**不按 README 猜它能干什么**。→ 判据：**引入外部扩展先让它自报能力面，再决定给不给它位置**；"装上了"不等于"知道它能碰什么"。
-- **★什么放核心、什么做成插件，分界线是"变更速度 + 依赖面"**：验证码、云浏览器、vault、厂商登录这类带第三方 API/凭据/快速变化对抗的，放插件；浏览器驱动这类稳定原语留核心。→ 判据：**每加一个依赖就问"它多久变一次、坏了会不会拖垮核心"**；答案越不稳定，越该隔离在进程边界外。
-- **★错误脱敏按出口分级，不是一刀切**：凭据解析、浏览器启动与 launch mutation 的错误，**省略插件返回的错误文本与不支持的协议值**；插件可 opt-in 一条 `userMessage`（trim 后非空、≤240 字符、无控制符/bidi/行分隔符）；原始 `error` 与 stderr **始终 redacted**；而 manifest 发现与 `plugin run` **保留细节**。→ 判据：**面向用户/进日志的出口要脱敏，开发者排障出口要保真**——一个出口全脱敏就查不出，全保真就泄密。
-- **★脱敏不是隔离，配置不是保险箱**：插件仍是受信任的本地可执行文件，redaction 不提供沙箱；API token、vault token、密码不要写进插件 `args`，走厂商 CLI 登录、keychain、环境或会话机制。
-- **提升层**：工具（插件契约与脱敏）/ 工作流（扩展信任面分级）/ 可复用 Skill（"按出口分级脱敏"）。触发词：stdin one JSON request、manifest capabilities、--capability no-manifest、error text omitted、userMessage 240 characters、stderr redacted、plugin run keeps details、does not sandbox。
-
-## r1055A · 回放文件不是第二个凭据库：只存占位符，秘密值一律打码（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`，2026-12-03 r1055A 实拉；逐串命中 `It never saves cookies, authorization, or token and CSRF headers. Each run reads cookies from the live session` / `A value typed into a secret field is stored as {{secret}} and listed in redactedSteps` / `Values shorter than three characters are still params but are not replaced inside request URLs and bodies` / `Any request that carried the value ... is dropped from the flow` / `a credential query parameter, such as token, access_token, csrf, auth, apikey, signature or password` / `pagination cursors like pageToken are kept`）
-- **★认证材料不进回放文件，只从活会话取**：保存的流程**从不写 cookie、`authorization`、token 与 CSRF 头**，每次运行读当前浏览器的 cookie。→ 判据：**回放文件能否被单独拿走复用**——能，就说明它把凭据复制了一份；"为了方便离线跑"而存 auth 头是红线。
-- **★输入值只有两种归宿：参数占位符或打码**：`fill/type/inserttext` 的每个值要么变成命名 param（文件里只留 `{{name}}`，运行时 `--param` 传入），要么进 `redactedSteps`；密钥字段判定不只看 `type=password`，还包括 `autocomplete` 的 `current-password/new-password/one-time-code/cc-*`，以及 name/id/label/placeholder/aria-label 含 `pass/secret/otp/pin/cvv/card`。→ 判据：**"字段没标 password 就不算密码"是漏判**——按语义信号多路判定。
-- **★值一旦进过请求，就必须从流程里剔除**：任何携带该秘密的请求（原样、form、percent、JSON 转义任一编码）从 flow 中丢弃；若它是唯一请求，`flow save` 直接失败并让你改用非秘密字段或声明式工具。→ 判据：**打码字段不够，还要清"已经发出去的副本"**——URL query 里的 `token/access_token/csrf/auth/apikey/signature/password` 同样打码，但分页游标 `pageToken` 保留（别把正常翻页也废掉）。
-- **★短值不做全局替换，秘密无论长短都打码**：少于 3 字符的输入仍是 param，但**不在 URL/正文里替换**，避免误改无关文本；密钥字段不受长度豁免。→ 判据：**脱敏规则要区分"短值易撞"与"密钥必删"**，一刀切替换会把页面文本改坏。
-- **提升层**：工具（流程录制）/ 工作流（凭据生命周期）/ 可复用 Skill（回放安全基线）。触发词：never saves cookies、authorization、token and CSRF headers、reads cookies from live session、{{secret}}、redactedSteps、secret field signals、one-time-code、cc-*、request dropped、payload encoded、pageToken kept、shorter than three characters。
-
-## r1055B · 页面自报的工具目录：按 origin 分流，发现不等于授权（来源：agent-browser.dev/webmcp 7,319B / `9d9698dda7d7`，2026-12-03 r1055B 实拉；逐串命中 `[cross-origin <origin>] when the tool comes from an embedded frame on another origin` / `Before invoking a cross-origin tool, confirm that its origin matches the user's task` / `Discovery does not execute tools or grant authority` / `A one-time status: "ready" update with tools: [] clears previously advertised tools` / `status: "unavailable" invalidates them when observation fails` / `These labels are provenance cues, not a prompt-injection security boundary`）
-- **★工具按"注册帧的 origin"分流，跨域工具要单独过任务匹配**：同源工具可直接用，`[cross-origin …]` 来自嵌入帧的工具**必须先确认其 origin 与用户任务一致**；同名的多帧工具要用 frame id 消歧。→ 判据：**"页面上有这个工具"不等于"这个任务该用它"**——来源不同就是另一个信任域。
-- **★发现（discovery）零授权**：列举工具不执行、不授予权限；`readOnlyHint`/`untrustedContentHint` 之类页面自述不能绕过宿主的确认策略；域名过滤只限制可见 origin 与执行，不替代隔离。→ 判据：**目录是"候选清单"不是"能力凭证"**；看到工具就自动调用=把页面文本提升成了指令。
-- **★目录状态要能"作废"而不是只增不减**：一次性 `status:"ready"` + `tools: []` 清空旧目录，`status:"unavailable"` 使已宣告工具失效。→ 判据：**缓存必须支持失效事件**；只信"上次看到过"，页面撤掉工具后仍会照旧调用。
-- **★来源标注只是溯源线索，不是注入边界**：带 nonce 的边界只防误读，不能当安全隔离；页面文本不得提升为系统指令、不得据此执行 shell 或泄露本地机密。→ 判据：**"已标注来源"≠"已消毒"**，安全判定仍走宿主权限与确认。
-- **提升层**：工具（外部工具目录准入）/ 工作流（跨域任务匹配）/ 可复用 Skill（发现-授权分离）。触发词：webmcp catalog、cross-origin tool、origin matches the task、frame id、discovery does not grant authority、status unavailable invalidates、provenance cues not a boundary。
-
-## r1055C · CDP 鉴权头只发"命令点名的端点"：跳过就丢弃，https 目标不降级明文（来源：agent-browser.dev/cdp-mode 12,336B / `079255223e50`，2026-12-03 r1055C 实拉；逐串命中 `Headers go only to the endpoint they were given for` / `AGENT_BROWSER_CDP_HEADERS follows AGENT_BROWSER_CDP` / `If the endpoint a command names is skipped because the session stays attached to another, its headers are dropped rather than sent to the attached endpoint` / `For an https:// CDP URL, discovery keeps the encryption of the input ... there is no fallback to an unencrypted scheme` / `Only pass --cdp-headers with http:// or ws:// targets on networks you trust`）
-- **★鉴权头的生命周期绑定"它被给的那个端点"**：`--cdp-headers` 只发给同一条命令点名的端点；环境变量版本跟随 `AGENT_BROWSER_CDP`；**若命令指定端点被跳过（会话已连别处），头被丢弃，绝不转发给已连端点**。→ 判据：**"连接没切过去但头发出去了"是最隐蔽的凭据外泄**——头与会话必须同源，不能"顺手复用"。
-- **★加密按输入保持，不静默回退**：`https://` 的 CDP URL 发现与握手都走 `https/wss`，没有明文回退；`http/ws` 才需要额外信任前提。→ 判据：**"连不上就降级"是安全反模式**——降级必须由人显式决定，不能由重试逻辑决定。
-- **★带凭据的连接头只用于受信网络上的明文端点**：`--cdp-headers` 与页面请求头 `--headers` 是两回事，别混用；token 优先环境变量/密钥管理器，不写进仓库配置。→ 判据：**区分"握手鉴权"与"页面请求头"**，混用会把页面级凭据送到控制面。
-- **提升层**：工具（远程浏览器连接）/ 可复用 Skill（凭据路由）。触发词：--cdp-headers、endpoint-bound、headers dropped、AGENT_BROWSER_CDP_HEADERS、no plaintext fallback、https CDP、trusted network only。
+## r1055C · （全文已下沉 `references/knowledge-base.md` 同名小节，内容零丢失）
 
 ## r1056A · 动作策略按"定位器 + 动作"双检查，策略装载失败一律全阻（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1056A 本轮实拉；逐串命中 `A find command is checked as two actions` / `A command that loads a URL before it reads the page is checked as navigate too: a11y <url>, vitals <url>, and diff url` / `A missing or invalid policy file blocks every command until it is fixed` / `an empty allow list falls back to default` / `Pending confirmations auto-deny after 60 seconds`）
 
@@ -384,18 +346,7 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **提升层**：安全边界（写盘路径）/ 工作流（并发与回退）/ 可复用 Skill（写入器契约）。触发词：决策与执行分离、operation decisions、writer applies、origin rows by code、optimistic concurrency、content hash recheck、atomic rename、append fallback、entry loss limit、preimage、DREAMS.md 变更摘要、fixed checks model judgment inside。
 
 > 历史条目（r1134B 沙箱边界 / r1134C 技能加载即执行 / r1135C 代码节点能力收缩 / r1151B-r1155A-3 权限预检·沙箱免确认·规则顺序·拦截反馈·规则缺失失败·规则版本单向·API key·审批门位置）已下沉 `references/knowledge-base.md` 对应节，零丢失。
-## r1231C-3 · 内容入口的默认防护：上传即扫 + 调用面用窄令牌
-- **★知识库上传默认做恶意软件扫描**：文档一旦进库就会被解析、切片、预览、被下游模型读取——它是新的载荷入口；扫描必须发生在摄取阶段，不能押到"发布前审核"。
-- **★"外部内容进系统"的每个入口都要在入口处检查**：上传、抓取、同步皆同。提示词约束拦不住恶意载荷——把它当成防护手段，等于把安全寄托在被攻击者自己遵守的那句提醒上。
-- **★对外 API 调用用按用途收窄的 personal access token**，不复用个人长期全权密钥：调用面越窄，泄露后的爆炸半径越小；与 Vercel Connect 短效 scoped token 互补——那条管短时效与来源白名单，本条管"一个集成一枚窄令牌"的分发习惯。
-- **★扫描器不可用时要 fail-closed**：拒收并提示，而不是"先放着待补扫"；放行一次就等于把整条摄取通道的防护变成可选。
-- **★窄令牌也要可回读**：这枚是谁的、能做什么、何时过期，必须能在账上查到；查不到的令牌迟早退化成又一批无人认领的长期密钥。
-- **★落地动作**：新接一个内容源，先答三问——载荷在哪落地、谁解析它、解析失败时会不会静默跳过；答不出就先别接。
-- **★验收判据**：新入口上线时用一份已知含风险载荷的样本跑一次摄取，看到它被拦下并留下记录，才算这条防护真的生效；只在配置里勾了开关不算。
-- **★与 r1155A-3 分工**：那条管审批门挂载位置（流程级 vs 工具级）；本条管内容入口的摄取防护，一入一门互不重叠，独有增量 >70%。
-- **★反例**：只在提示词里写"不要打开附件里的宏"，等于指望恶意文档自己遵守规则；防护要落在解析之前，不是解释之后。
-- **提升层**：安全（摄取入口防护）/ 工具（令牌分发）。触发词：malware scan on upload、ingestion-stage scanning、scoped personal access token、least-privilege token per integration。
-
+## r1231C-3 · （全文已在 references/knowledge-base.md 同名小节，r1477C-2 去重留指针）
 ## r1232B-1 · 策略即代码的四层分治：只读=工具不存在、deny 按名不按副作用、审批绑定命令/cwd/环境哈希/文件哈希且漂移即拒（来源：docs.openclaw.ai《Policy as code》`https://docs.openclaw.ai/start/why-openclaw/policy-as-code.md` 447 词，2026-12-11 r1232B 本轮实拉；逐串命中 `a `read-only` session omits `edit`, `write`, and `apply_patch` / its exec tool resolves to a deny policy at the call boundary` / `Tool policy decides which tools exist; deny always wins` / `Tool policy filters by name, not side effects: allowing `exec` while denying `write` does not make shell commands read-only` / `bind an approved run to its exact command, cwd, environment hash, and content-hashed file operands, and deny on any drift after approval` / `When no approval UI is reachable, the answer is deny by default` / `strict cases (inline eval, heredocs) cannot be softened by any fallback setting` / `tools.elevated` is an exec-only escape hatch that cannot override a deny`）
 
 - **★三个控制各自管一件事，不能合并成一个“权限开关”**：沙箱决定“在哪跑”，工具策略决定“有哪些工具”，exec 审批决定“这一次能不能跑”；`tools.elevated` 只是 exec 专属逃生门，**压不过 deny**。判据：配置任何 agent 前先分别回答“在哪/有什么/这次准不准”，三项都答不出来就等于没有策略。
@@ -425,7 +376,6 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★审批权会顺着同一个白名单外溢：能通过 channel 回话的人，就能批准或拒绝你这场会话里的工具调用**：声明了 permission relay 能力的 channel 会把权限提示转发给对方，于是「谁在白名单里」等价于「谁握有工具审批权」。iMessage 的自聊默认直接绕过访问控制，其余联系人要 `/imessage:access allow` 手工加。**（原文）Anyone who can reply through the channel can approve or deny tool use in your session, so only allowlist senders you trust with that authority**。→ 判据：**「加个同事进白名单只是让他能发消息」**：不是，他同时拿到了「能不能执行这条命令」的票；**「自聊最安全」**：自聊是默认全通，不是最严。
 - **★两级托管开关的失效方向不一样：`channelsEnabled` 是总闸，`allowedChannelPlugins` 只替换插件清单**：总闸关掉时连开发标志都挡；清单设成空数组只挡住官方清单里的插件，`--dangerously-load-development-channels` 仍能本地测试绕过——**要连开发标志一起挡，就别设 `channelsEnabled`**（不设即默认封禁）。用户在场次层面用 `--channels` 逐个 opt-in，两者都不能代替对方。**（原文）If you set an empty array, you block all channel plugins from the allowlist, but --dangerously-load-development-channels can still bypass that block... leave channelsEnabled unset instead**。→ 判据：**「白名单清空就彻底封死了」**：只封了清单这条路径；**「总闸开了就等于允许某个插件」**：总闸只是必要条件。
 - **★非交互模式会主动砍掉要人操作的工具，避免整场卡死**：用 `-p` 跑 channel 时，需要终端输入的工具（多选提问、计划模式批准）被禁用，所以会话不会停在那儿等一个永远不会来的按键；另外 v2 MCP 运行时下，协商 `2026-07-28` 协议版本的 channel 服务器不会被注册。**（原文）When you run channels in non-interactive mode with -p, tools that need terminal input … are disabled so the session never stalls**。→ 判据：**「无人值守时模型会弹个选择框问我」**：在这条链路上它不会弹，而是直接不具备该工具；**「channel 配好了却没反应」**：先查协议版本协商，不是先查 token。
-
 
 ## r1246A · XS-Leaks 跨站泄漏：同源策略挡住「读内容」，没挡住「观察行为差异」——把跨域接口变成 1-bit oracle 逐字符拼出用户数据（SI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1246A_XSLeaks跨站泄漏.md`）
 
@@ -495,3 +445,54 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★散文式授权声明基本无效**：毛预防 22.1%（15/68），但声明本身诱发 8 次违规，净收益 7/192（p=0.21）。授权写在提示词里 = 靠模型自觉。
 - **★确定性工具边界门是唯一拦得住的一层**：349/349 配对违规全拦、1,981 次门控运行 UEC=0；代价是"安全地不完成"（54/72 场景放弃完成）；只做工具过滤会漏（完成度 32/120 vs 105/120）。
 - **判据**：凡"有余额就能用"的东西（券、额度、证书、他人账户权益），在**工具调用边界**校验授权类别；台账与日志要把"可用"与"已授权"分两列。**提升层**：工具（边界门）／工作流（授权分类与台账）。触发词：UEC、entitlement、非现金权益、边界门、可用≠授权。
+
+## r1466A-1 · 可信看谁能写数据：读前编译安全要求、只让可信部分细化（来源：arXiv 2612.17952《TOAST》，2026-12-11 提交，2026-12-20 r1466A 实拉；双键判重 `2612.17952` 0 · `trust propagation` 0 · `TOAST` 0）
+
+- **★判断"可信"看谁能写这份数据，不看它说了什么**：工具输出里不同字段的可信度由**工具本身的 spec/来源权限**决定（用户写的、系统写的、外部网页写的各不同），不是由文本内容像不像指令决定。攻击者能写工具响应，写不了用户消息——这是整个信任模型的锚点。
+- **★要求先编译、数据后读取**：在读到任何工具输出之前，把用户请求编译成一份**DSL 安全要求**（这次运行允许哪些前置条件、哪些动作、哪些参数域）；之后只允许"可信部分"去细化这份要求。计划式/策略式防御的毛病正是"先把计划或规则钉死"，于是数据依赖型任务（值要读了才知道）被一起挡掉。
+- **★运行期三道**：① 要求编译（读数据前）；② 信任传播（按工具 spec 推断输出各部分的信任级别，只让可信部分改要求）；③ 安全 harness 在**每个改状态调用前**对照当前要求校验，违规就回反馈让 agent 改，而不是静默放行或整单终止。判定环节**没有任何模型读不可信内容**。
+- **★判据**：给工具输出分级时按"写入方"分层（用户/系统/第三方站点），不要让模型读一遍再"感觉是否安全"；数据依赖的参数不要提前锁死，锁"前置条件"和"允许的写入面"。
+- **判重**：与既有"工具输出视为数据非指令"重叠约 40%（都属于间接注入防御），增量是 **信任随写入方 + 读数据前编译要求 + 只让可信部分细化要求 + 调用前 harness 校验回环**。**提升层**：工作流（防御顺序）／可复用 Skill（要求 DSL 骨架）。**触发词**：trust follows writer、requirement compilation、trust propagation、state-changing call 校验、间接注入。
+
+## r1467A-2 · 工具回执出进程、事后叙述按回执核：三缺口与 96.15% 实盘检出（来源：arXiv 2611.27095《Epistemic Guard》，2026-12-20 实拉 abs 摘要）
+- **★三个运行时缺口各有名字，别再统称"幻觉"**：① **动作虚构**（action fabrication）——工具失败/超时/根本没跑，事后叙述却写成了副作用；② **来源坍缩**（provenance collapse）——未验证的模型叙述或网页文本与真实工具输出混进同一条持久记忆；③ **镜像回声放大**（syndicated echo amplification）——同一原文的多份镜像满足了"多源互证"。
+- **机制（可借的最小集）**：回执代理放到**进程外**（stdio MCP 代理），Ed25519 私钥完全出进程；写 RFC 6962 Merkle 日志并做 AER-1 回执转换；事后叙述在 CPU 上用小编码器逐条对回执（4 个模型共 279.48 MB，监管路径仅 82.67 MB，**0 GPU**）；记忆写入按 **7 个来源域**设闸；镜像按逐字/轻改相似度折叠。→ 判据：**"动作是否发生"只认回执，不认叙述**；密钥与校验器都不该和被测模型同进程。
+- **数字（防自欺用）**：200 个 Merkle 叶篡改回执 **100%** 拒；AER-1 摄入 58/58、导出 50/50；40 次注入故障 wire call **100%** 验出、100 并发 append **0** 密钥泄露；**100%** 未授权记忆写入被拦；N=250 冻结 trace 准确率 **93.2%**、热中位 **17.9 ms**（单句 8.62 ms、冷启 921.8 ms），比 12–14B GPU judge 高 **6.4–6.8** 点且快 **4.26–4.5×**；N=60 实盘危险检出 **96.15%** / 准确 **76.67%** / FPR **38.24%**（较仅 Stage-1 **+18.34** 点，p=0.001）。
+- **★FPR 38% 是明码标价的代价**：误报高的场合不能"全拦"，要分级——高置信才阻断，中置信标注后放行，低置信只记录。→ 判据：**先定误拦成本再定阈值**，别把研究里的 96% 检出直接当生产可用。
+- **豆包环境的最低可行版**：无自建代理时，每次工具调用留可核对回执（时间、参数摘要、返回码、产物路径），事后陈述逐条对回执；同一事实的多条"独立来源"先查是否同源改写。
+- **提升层**：工具（回执核对）/ 工作流（记忆写入闸、镜像折叠）/ 可复用 Skill（三缺口 checklist）。触发词：动作虚构、事后叙述、来源坍缩、镜像回声、回执出进程、记忆写入闸、按域 gate。
+
+## r1468B-3 · 防护叠加会互相拆台：三种叠加故障与 0.0% ASR 的修法（来源：arXiv 2611.37071《DefenseComposer》，2026-12-20 实拉 abs 摘要）
+
+- **★多层防护叠加不是相加，会互相拆台**：上游防护改掉上下文或工具面，下游检查就被改变，于是**低攻击成功率可能只是正常执行被打断的副作用**。DefenseComposer 实现 13 种防护、评测 66 种单层/多层组合、26,000+ 条轨迹，审计失败轨迹后归出三种叠加故障：**跨防护信息丢失、执行顺序不兼容、处置范围过宽**。
+- **怎么修**：针对冲突做定点修补，把结论沉淀成可复用规则；在含**未见过的防护**的栈上，知识引导的选栈/修栈流程把任务完成率提升 **15.3%**，同时保持 **0.0% ASR**。
+- **判据**：① 每加一层防护都要同时报"攻击成功率"和"正常任务完成率"，只报前者等于自欺；② 加层后必须重跑基线用例，看是否出现信息被上游删掉；③ 顺序固定为"识别/清洗 → 权限约束 → 输出校验"，别颠倒。
+- **边界**：这是 IPI（间接注入）场景的实测，其他攻击面的叠加顺序需另测。
+- **提升层**：工作流（防护栈编排）/ 可复用 Skill（叠加检查表）。触发词：防护叠加、跨防护信息丢失、执行顺序不兼容、处置范围过宽、ASR 与完成率同报。
+
+## r1469A-2 · 多轮投毒持久性：单轮 ASR 不能结账
+
+- **★单轮评测会系统性高估防御：投毒在多轮 agentic 场景里会自己衰减，而这恰恰是可被攻击者补回来的**：论文实测现有工具投毒攻击的效果在真实多轮交互中**急剧下降**，原因是规划上下文演化时，agent 不再稳定地把"与攻击相关的信号"摆到推理里。→ 判据：拿"单轮 ASR=0"当防御结论是不成立的；防御评测必须跑多轮，并单独看**注入在第几轮失效**。
+- **★持久化两段法：先诱发前缀，再聚合成通用触发**：①PETO（Prefix-Eliciting Trigger Optimization）为每个上下文优化一个触发词，目的是**引出含攻击意图的推理前缀**；②L2U（Local-to-Universal Trigger Aggregation）把局部触发合并成单一通用触发，从而跨上下文、跨执行轮次泛化。→ 判据：看到"先让 agent 自己说出一类推理前缀、再顺势执行"的手法，要按注入处理；防御检查点从"描述里有没有恶意指令"扩展到"上下文里有没有被诱发出来的定向前缀"。
+- **★攻击面结论**：在 7 类多轮场景与不同模型上均有效，且**可跨目标模型迁移**、对现有防御有抵抗力。→ 判据：一次 pin 通过不等于长期安全（与 §八 的 pin 缺口同向），多轮持久性要单独测；换模型不构成防御。
+- **与 §八 的分工**：§八 讲"元数据是注入面 + pin/重验/沙箱"（入口与静态面）；本条只落**评测口径**——攻击在多轮里是衰减还是被恢复，必须用多轮协议量，别用单轮数字结账。
+- **判重**：`2610.25372` 0 · `SEAL` 0（全库 `工具投毒` 16 文件均未涉多轮持久性与触发前缀）· `prefix-eliciting` 0。**提升层**：工作流（安全评测协议：单轮→多轮）／可复用 Skill（投毒复测清单）。**触发词**：多轮投毒、持久性、前缀诱发、通用触发、单轮 ASR 不可信。
+
+## r1475B-3 · 提示注入的本质是"任务意图缺口"：把用户显式约束写成 mission file，未指定参数一律要用户批准，且批准只填值不扩权（来源：arXiv 2612.28020《Hercules' Rebuke: Mission-Scoped Runtime Monitoring for LLM Agents》，2026-12 提交；2026-12-20 r1475B 实拉摘要；逐串判重 `2612.28020` 0 · `Rebuke` 0 · `mission file` 0 · `mission-scoped` 2 处均为无关上下文）
+
+- **原文的威胁模型（与本仓既有口径互补）**：提示注入不只是"绕过工具权限"——攻击者利用的是**agent 能力**与**用户任务意图**之间的缺口。用户请求常常**不指定关键参数**，agent 只能从外部内容里取值，而那段内容可能是攻击者控制的。→ **注入的成功路径是"补参数"，不是"提权"。**
+- **Rebuke 的三件套**：① 把用户说过的约束收进**任务级 mission file**；② 对**显式约束**做**确定性值匹配**（不靠模型判断）；③ 对**未指定的参数**要求用户批准——**批准只准入具体值，不扩大既有授权规则**（authorization 与 untrusted observation 分离）。
+- **实测数字**：AgentDojo 上**仅靠显式约束、无人工介入就识别 84/185 次攻击**；有"谨慎用户"时挡住 **154** 次。Progent 未防护轨迹上挡 **176/195** 次攻击，代价是 **52 个干净任务里误挡 6 个**（Progent 自身在实跑中挡 151、失败 20）。在 Janus 实盘、对齐感知用户设定下**未执行任何攻击**。
+- **判据（凡是 agent 会读外部内容再动手）**：① 任务开始时先落一张 mission file：**范围、上限、禁止项、必须确认项**，写具体值而不是形容词；② 显式约束用**确定性匹配**校验（数值范围、域名白名单、路径前缀），不交给模型"理解"；③ 外部内容只允许**提供参数值**，不允许**改变授权**；④ 用户批准记录必须绑定"哪个参数=什么值"，**不得顺带放开其它权限**；⑤ 接受误挡：干净任务约有 10% 量级被拦（本条 6/52），把"多问一句"计入成本而不是当缺陷。
+- **边界**：数字来自 AgentDojo / Janus / Progent 三个基准与模拟用户设定，真实工作流的误挡率会不同。
+- **提升层**：工具（mission file + 确定性值匹配）／工作流（未指定参数的人工批准闸）。
+
+
+## r1477C-2 · 规则写在上下文里 ≠ 会被遵守：关键约束要落成版本化工件 + 可核对检查点（来源：arXiv 2612.14807《Preserving Developer Intent in AI-Assisted Software Engineering: A Vision and a Research Roadmap》，2026-12 提交；2026-12-20 r1477C 实拉摘要；判重 `intent debt`/`意图债` 全库 0）
+
+- **★原文的病叫「意图债」**：开发者现在产出的不是代码而是**意图**（目标、要求、约束、权衡），它已经是系统规格、判据来源、解释"为什么这样"的记忆、以及问责依据；但它仍被当成**一段提示词**——会话结束就丢，或者只是一段**没人核对**的自由文本。
+- **★硬证据**：论文举了真实事故——**代理在上下文里明明有那条规则，仍然毁掉了生产数据**。→ 判据：「我把它写进指令/上下文了」**不构成约束**，只构成"它看见过"。
+- **★主张：把意图当第一类版本化工件**，用它**持续校验**代理的计划、代码、动作，并在所有者治理下运行；论文给出五条生命周期原则与七个研究挑战（摘要未展开具体条目，**未核实**）。
+- **可立刻做的四条（个人场景）**：① 关键约束单列一份文件并进版本控制，不散落在提示词里；② 交付前逐条核对，输出"已核对/未覆盖"两栏，覆盖不了的写明原因；③ 约束改动要留痕（改了什么、为什么），不许静默改；④ 出事复盘第一问固定为「哪条约束在上下文里但没被执行」，答案指向检查点缺失而不是"模型不听话"。
+- **边界**：论文是愿景与路线图（vision + roadmap），不是实测；可用的是问题定义与"工件化 + 持续校验"的方向，具体五原则条目未核实。
+- **提升层**：工作流（约束治理）／可复用 Skill（交付前核对表）。
