@@ -27758,7 +27758,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★落地判据（每步三问）**：①这一步满足了哪条约束？②产生了哪条**带证据**的新事实？③有没有踩坏已确认的进度？三问答不上就别进下一步，先把缺口补成事实再走。多步任务开工前先写一张"进度台账"（已确认事实 / 待确认 / 约束），台账与执行者分离保存。
 - **判重**：`2612.12854` 0 · `ProSPECT` 0 · `进度状态` 0 · `前瞻一致性` 0；与 `wb-harness-audit` r1468C-1「幽灵护栏」不同轴（那条查"护栏是不是空转"，本条查"每步是否真推进"）。**提升层**：工作流（多步任务逐步验收）／工具（外部进度台账）。**触发词**：进度状态一致性、前瞻/回溯校验、新事实带证据、局部纠偏、不重规划。
 
-
 ## r1472B-3 · 欠定检测先于执行、提问按复杂度校准：拆开检测与执行后解决率 69.40%（arXiv 2603.26233）
 
 - **来源**：arXiv 2603.26233《Ask or Assume? Uncertainty-Aware Clarification-Seeking in Coding Agents》（abs 200 实拉，2026-12-20 r1472B；逐串判重 `2603.26233` 0 · `Ask or Assume` 0；基准为 underspecified 版 SWE-bench Verified）
@@ -27776,8 +27775,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据**：① 多端点任务的安全底线是"幂等 + 至多一次"，不是"重试到成功"；② **退出码 0 不是验收**——要么独立复验结果，要么这条不算完成；③ 命令经验必须带环境键（OS/版本/shell），否则换台机器就是错的；④ 该文只给协议与性质、**无实测数字**，采纳时按设计主张对待，不当作已验证结论。
 - **提升层**：工作流（多环境执行的闭环与停止条件）／可复用 Skill（跨机命令配方库的键控规则）。
 
-
-
 三十四、批量评测先算运行边界：上限、超时、相同失败熔断与并发是四道闸（r1200A-3）
 
 来源：LangFlow docs `evaluations` 配置表（2026-12-09 r1200A 实拉，逐串命中 `LANGFLOW_EVALS_MAX_ITEMS` / `ROW_TIMEOUT_S` / `ABORT_AFTER_IDENTICAL_FAILURES` / `ROW_CONCURRENCY` / `CSV_MAX_ROWS` / `Deleting a dataset keeps` / `Project export does not include datasets`）
@@ -27786,3 +27783,4 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **删除与留存语义**：删 dataset **保留**已写入每条结果的 input/expected 副本；删 flow **保留**评测结果但 Re-run 失效；删 evaluation 才连 runs/results 一起删；**项目导出不含 datasets/evals**，但 flow 迁到别的项目仍保留其 evaluations。
 - → 判据：**"相同失败"计数是熔断器不是重试器**——连续同错说明系统性坏，不要用 0 关掉；批量前按 1,000 行 / 300s / 并发 2 估算墙钟与费用。
 - **提升层**：工具（运行限额）/ 工作流（批处理预算与留存策略）。
+

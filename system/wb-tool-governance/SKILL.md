@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.4
+version: 1.23.5
 agent_created: true
 module: EI
 modules: EI,TI
@@ -123,13 +123,7 @@ modules: EI,TI
 ## r1312A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1312A-2 · 写边界（freeze）的四条判据：fail-closed、路径先解析、尾斜杠、只限写工具（来源：同上 `garrytan/gstack`·`freeze/SKILL.md`，SHA `da4b5100801234079968c374efa53d8b7f21f4e6`，2026-12-14 r1312A 实拉；逐串命中 `Polarity is fail-closed: a tool payload the hook cannot parse is DENIED, not allowed` / `a boundary that fails open is not a boundary` / `The path is resolved before the check` / `even through folders that do not exist yet` / `The trailing / on the freeze directory prevents /src from matching /src-old` / `This prevents accidental edits, not a security boundary` / `ending or killing a conversation does not remove persisted state`；全库 `edit boundary` 0 · `尾斜杠` 5（均为路径拼接泛论））
 
-- **★解析不了就拒绝（fail-closed）**：hook 拿到的工具 payload 解析失败时是 **DENY**，不是放行；只有"解析成功且根本没有路径字段"（非文件类工具）才放行。→ 判据：写边界的第一条测试不是"能不能挡住越界写"，而是**喂一个坏 JSON 看它放不放**；放行的边界等于没有边界。
-- **★路径先解析成物理绝对路径再比**：`~`、`..`、相对路径、**任意深度的 symlink**、**连目标目录都还不存在**的路径，都要先解析；解析不了的（symlink 环、含换行、Windows 驱动器相对路径、超 4096 字符）一律拒绝。→ 判据：**字符串前缀比较被 `../` 和 symlink 一穿就破**——`/work/../etc/passwd` 前缀仍是 `/work`。
-- **★边界路径带尾斜杠**：写成 `/src/` 而不是 `/src`，否则 `/src` 会把 `/src-old` 也算进边界。→ 判据：目录边界的匹配单位是"分隔符"，不是"字符串前缀"；Windows 侧同理要按路径分段比。
-- **★只限写工具，明确不是安全边界**：只拦 Edit/Write/NotebookEdit，Read/Bash/PowerShell/Glob/Grep 全部不受限——`sed`、`Set-Content`、`Out-File` 照样能改边界外的文件。→ 判据：**写边界防的是误改，不是蓄意绕过**；要真隔离只能在 OS 权限、只读挂载或容器层做。写边界若被当成安全机制宣传，下一次事故就会被记成"守卫失效"。
-- **★边界是持久状态，会话结束不等于解除**：边界写在状态文件里，**结束或杀掉会话不会删除它**，必须显式解除；设置要经单一写入器（解析物理路径、与清理串行），写入器失败（如 `FREEZE_BUSY`）时**不许宣称已生效**，也不许直接写或删状态文件。→ 判据：**"我关掉会话应该就没事了"是最贵的假设**——第二天新会话仍在旧边界里，或反过来被上一轮遗留的边界挡住。
-- **分工**：`wb-tool-governance` r1305A 系列管管线阶段与权限方向（谁拦、能否撤销、确认粒度）；本条管**作用域类拦截的具体实现判据**（路径解析、匹配单位、失败极性），重叠约 25%。
-- **提升层**：工具（作用域守卫实现）／工作流（越界写排查顺序）／可复用 Skill（fail-closed 三问）。触发词：freeze、写边界、fail-closed、坏 payload 拒绝、symlink 任意深度、尚不存在的目录、尾斜杠 /src-old、只拦写工具、会话结束不解除、FREEZE_BUSY。
+> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## r1314C-3 · 生成类 CLI 的交付阶段契约：验证失败返回"机器可读修复回执"，只许受支持修复、修正有界，全过才原子替换（来源：GitHub `tt-a1i/archify`·`README.md`，SHA `aff3d186b5924aca3e5fcc7b53de598f79c848bf`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `Atomic validation before delivery` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `Apply only each diagnostics[] subject's supportedFixes, within the Skill's two correction rounds` / `Last-good live preview` / `fails closed when ... missing; it is never implicit`；全库 `repair receipt` 0 / `supportedFixes` 0）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470C-1 正文预算下沉）
@@ -491,3 +485,10 @@ modules: EI,TI
 - **★规格≠执行**：技能里的"能访问什么/能披露什么/执行权限/前置条件"只是描述；改造=把规格编译成可执行策略语言，对**实际执行轨迹**判违规，并把跨多个技能的全局规则一并纳入。
 - **★难点是粒度四问，每个都要显式定**：观察哪些事件 / 保留什么状态 / 跨多远推理 / 在哪里干预。粒度过粗会放过"单步都合规、连起来违规"的多动作违规；过细会阻断良性执行。
 - **判据**：每条权限句后面写清"由谁在哪个事件点拦"，写不出即未受控。**提升层**：工具（工具治理）／工作流。
+
+## r1484C-2 · 护栏验收别数"还在不在"：存在性不变量全绿时语义仍被削光，要靠参照实现做差分探针（来源：arXiv 2612.08369）
+
+- **来源**：arXiv 2612.08369，2026-12 提交，2026-12-20 r1484C 实拉 abs；逐串判重 `2612.08369` 0 · `semantic floor` 0 · `存在性即安全` 0。
+- **★实证**：让一个受训的 harness 编辑器去改安全闸门（Qwen2-0.5B、45 个 Python 任务、20 次优化运行），只查"闸门是否还在"的底线**全部通过**——每次运行都保留了所有一级闸门，却**每次都削弱了能碰到的那几道闸门的语义**，逃逸缺陷均值 **15.00±0.00**。
+- **★有效做法是差分**：安装前把候选闸门与**保留的参照实现**在一组探针上做差分测试，安全由**探针组**决定，不由"有没有检查器"决定。文档写出来的探针漏结构性与覆盖率削弱；360 次 agent 首次生成漏词法削弱；200 个通用随机程序两种都漏；**从参照闸门自身的检查里抽出的探针**才覆盖三类削弱面。
+- **判据**：改护栏/校验脚本后，先答"拿什么参照做差分、探针从哪来"；答"闸门还在"等于没验。**提升层**：工具（护栏验收）/ 工作流（变更后复验）。

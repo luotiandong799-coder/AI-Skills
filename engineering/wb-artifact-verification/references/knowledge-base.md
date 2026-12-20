@@ -218,7 +218,6 @@
 - **失败分类在单一 seam、结构化判定，不要靠字符串嗅探错误文本**：每个信号作为结构化字段携带（`AttemptResult.timed_out` / `JudgeResult.errored`），瞬时限流检测集中在 `looks_like_infra_failure(text)` 一个共享、可单测的 helper 里，不散到各 backend 的 flag。判据：分类规则写两遍（每 backend 一份字符串嗅探）必然在某次后端改动时失配；单一 seam + 结构化字段才能跨后端一致。这与上面"内容≠结果"同源——都是"别用文本形态推断失败原因"。
 - **与相邻条目分工**：§告警的可信度工程 管"该不该响、按承诺分级"；本条管"失败发生后的重试/中止/记 unusable 决策"，两者都反对"一刀切"。§未评分单列 管分母归属；本条管"同一次失败要不要重跑"。
 
-
 ## 可比性两前提：评测通道必须真能加载被测物；宿主自带能力须中性化剥离（来源：GitHub `edonadei/caliper`·`docs/adr/0003-cli-agent-backends-only.md` + `docs/adr/0005-hermes-backend-normalized-to-neutral-agent.md`，经 gh API 实拉，2026-09-17 学习轮 r93-A）
 
 跨引擎 / 跨宿主比较一个技能的通过率之前，先确认两件事，否则两个数字不可相减：
@@ -256,7 +255,6 @@
 - **与相邻条目分工**：§两类 eval 的目标通过率相反 管**这个套件的定位与生命周期**；本条管**套件里的每一条任务是不是在测你想测的东西**。§评测头条用原始单次成功率 / pass@k 管**头条数字怎么算**；本条管**分母里装的是什么任务**。§指令里不许点名被测对象 管**运行时指令**不许泄露答案；本条管**评测用例的期望路径**不许过拟合。§静态断言会把超纲更优解判成失败 是"它做得**比答案更好**"；本条是"**同样好但长得不一样**"。
 - **提升层**：可复用 Skill（评测任务设计 / 指标诊断映射）。
 
-
 ## 基准/验证的 rigor 五则：测到真对象 · 断言不过严 · 饱和指标换二级 · 检测器跨布局校准 · 预先登记"不测什么"（来源：GitHub `OthmanAdi/planning-with-files`·`docs/evals.md`，2026-09-18 经 gh API 实拉 24,778 字节。同源不同文件 → 相邻扩展：av 此前仅引其停滞检测（§进展信号），本节只取该文件独有的评测/基准方法论判据）
 
 ① **测试与验证必须调用真正 shipped 的那个对象**——原文："`tests/test_path_fix.py` contained a working reimplementation of the correct fix but never imported or exercised the actual shipped script, so the test suite reported green the entire time."
@@ -285,7 +283,6 @@
 - 与 §结论必须带三条未测边界 的分工：那条管**结论的适用边界**；本条管**对比设计本身的覆盖声明 + 预期登记**。
 
 - **提升层**：可复用 Skill（评测与基准方法论）+ 工作流（验证执行纪律）。
-
 
 ## 评测装置治理四则：表面积慢于用例库 · 用例四形 + 一对一覆盖 ID · 失败样本必须可外发 · share-safe 诊断产物（来源：OpenClaw `concepts/personal-agent-benchmark-pack`，2026-09-18 实拉 59,655 字节；`personal-agent-benchmark-pack` / `share-safe` / `假标记` / `覆盖项只有一份` 双键全库零命中）
 
@@ -319,7 +316,6 @@
 - **新机制空转时必须逐字节不改变基线**：给系统加了一条声明通道，而某次运行里"什么都没声明" → 该次默认路径的产物必须与没加这条通道时**逐字节相同**。工程做法：为默认路径保留 N 份**字节级引用基线**，另存一份"已启用"的引用、把两者差异写在测试头；再用一个 bench 读实际发出的视图，**任一基线列发生移动就 exit non-zero**。判据：**"装了但没用上"必须等价于"没装"**——这是证明新机制没污染默认路径的唯一硬证据，比"看起来一样"强得多。
 - **实验状态必须写进结论**：mock 脚本跑出的合规数是 mock 数；"这个 harness 尚未在真实模型上跑过"要原样标注，不许拿 mock 数字当实测数字汇报。判据：**每条数字旁边都要能回答"它是谁跑出来的"**，答不出就把该数字降级为"待实测"，不许以数字形态流通。
 
-
 ## 可调阈值的前置条件：夹具先于实现 / 换方法就换阈值 / 零方差可能是尺子太硬（来源：`footprintjs/agentfootprint`·`docs/proposals/003-per-loop-influence-credit.md`「Gating step」「Step 7 Scale honesty」「Step 8 Honesty + stability」（2026-09-18 实拉，A 轮未取），与 §评级绑定版本、§检测器按布局校准、§消融 互补——那三条管"结论要标版本 / 检测器要适配产物布局 / 因果怎么测"，本条管"**一个数值默认值的合法性从哪来**"）
 
 - **能标定它的夹具不存在之前，默认值必须标 uncalibrated，且夹具先于实现**：源文档的传播系数 `λ≈0.7` 明确写成"在夹具存在之前未标定"，并把"造出可植入早期 / 晚期真凶的多环夹具"排在**实现之前**——不先有这个夹具，就不许信 λ、不许信组合子、不许宣称"新归因优于按位置归因"。判据：**任何可调参数 / 阈值 / 权重的默认值，必须注明"由什么标定"；标定来源不存在就写"未标定"，并把造标定夹具排在使用它之前**。反例形态：先上线一个拍来的默认阈值，再指望线上数据慢慢校正——那是把未标定当已标定在卖。
@@ -340,7 +336,6 @@
 - 与 §重复发现是负信号 / §结论必须带未测边界 分工：那两条管"证据怎么算独立 / 结论边界"，本条管**评测器本身挂在哪里、回答什么问题**。
 - 提升层：可复用 Skill（评测部署形态）。
 
-
 ## 审计链的头截断：只锚末端等于没锚（来源：GitHub `footprintjs/agentfootprint`·`docs/guides/security.md`「Tamper-Evident Audit Export」（2026-09-19 实拉，此前未读），与 §只加不改+纯函数派生、§逐字节基线 互补——那两条管"记录怎么落账、新机制怎么证明没污染默认路径"，本条管"**账本身怎么证明没被人动过**"）
 
 - **哈希链 + 只锚末端抓不到"头截断"**：每条记录带自身规范序列化的 SHA-256 与前一条的哈希，逐条串成链；但**只把 `finalHash` 存到外部，删掉开头 K 条（genesis 一起删）后 `finalHash` 完全不变**，验证器照样判通过。判据：**凡是链式哈希做防篡改的，必须两端都锚**——末端 `finalHash` + 首端身份（`runId` + 第一条记录的 hash）。只锚一端，头部就可剪。
@@ -349,7 +344,6 @@
 - **长跑分段不能分家**：`drain()` 取走本段后，相邻两段要能端到端重验（上一段 `finalHash` = 下一段 `chainHead`）。判据：**分段导出必须保留跨段指针**；否则每段各自合法、合起来断链，"分段"就成了合法的裁剪借口。
 - **规范化规则属于交付物，不是实现细节**：源文档把 `canonicalJson`（`afp-cjson/1`）当文档公开，好让独立验证方自己重实现、自己复算。判据：**只给哈希值不给规范化规则 = 把验证权锁死在你的实现里**，第三方无法复核，也就谈不上独立验证。
 - **默认 PII 有界**：参数只记 key **名**不记值、结果只记**类型**、提示/内容记 `[N chars]`；要全量须显式 `verbatim` 并只放进访问控制存储。判据：**审计链越完整越危险**，默认这一档必须是"够用来追责、不够用来泄露"，全量是显式选择不是默认。
-
 
 ## 一致性套件的三档非通过：不适用 / 点名声明但仍跑 / 失败（来源：GitHub `footprintjs/agentfootprint`·`src/artifacts/README.md`「conformance/」「Decisions worth remembering」（2026-09-19 实拉，A 轮未取，此前全库未读），与 §Skipped 被遮蔽、§不测清单、§新机制空转必须逐字节不变 互补——那三条管"跳过要看得见 / 测什么先登记 / 新机制别污染默认路径"，本条管"**同一套规约要被多个实现声称遵守时，'通过'之外还有什么**"）
 
@@ -367,7 +361,6 @@
 - **`get`/`head` 对"不存在"与"已过期"返回同一个 `null`**——这是有意的（防止用错误区分来探测有没有这份数据）。但**记录里必须留下真相**：一次未命中会落成 `artifacts.refused { reason: 'missing-or-expired' }`。判据：**面向调用方/模型的答案可以为了安全而含糊，面向审计的记录绝不能含糊**；两个通道要分开设计，不许用"统一口径"当借口把审计侧也一起抹平。
 - **拒绝要指路，不只是说"不"**：能力不可用时的拒绝会**列出当前真正能解析的活引用**（列出上限 10 条 / 扫描上限 200 条）。判据：**拒绝回执里要写"什么能用"**；只说"不行"的拒绝，会把使用者推向盲目重试。
 - **写入不原子，但缺哪一块必须披露**：源与行是两次独立写，源写失败不阻止行写，**但投影必须显式说明源缺失**；行写失败则**绝不给票**。判据：**部分成功要列出缺的是哪一块，且"主体失败就一律不发凭证"**——宁可没有，不可有一张对不上实物的票。
-
 
 ## 捕获不是评估：确定性行为只"捕获"，评估只留给非确定性输出的打分（来源：GitHub `footprintjs/agentfootprint`·`docs/MENTAL_MODEL.md` §17「Determinism & evaluation — terminology lock」（2026-09-19 实拉，B 轮主源，此前未读），与 §能力eval / §回归eval / §评分器校准 互补——那些管"评测怎么设计、评分器怎么标定"，本条管"**哪件事根本不需要评分器**"）
 
@@ -418,18 +411,15 @@
 - 判据＝「没测到」与「测到没有」是两个结论；把缺席默认成任一正/负结论，等于在无证据处签发了一张判断。
 - 与 §不推断（只加不改）、§多数翻转（inconclusive）、§空板（绝不编造结论）互补——那些管「结论缺失不填否定值、空板要说明为什么空」，本条管「**一个维度在账上'没出现'时具体写成哪个词，以及这个词绝不能是哪个词**」。
 
-
 ## 一层申报必须对应一个处置，永不静默丢（同来源 `findings-ledger-spec.md`「two-halves law：one disposition per declared claim so it is never silent」「conflict rows carry witness identities only, never values」「current conflict set is a fold」, 2026-09-19 实拉，学习轮 r111）
 - 每一个被显式声明的断言/主张，系统必须产出且只产出一项判定（通过/失败/不适用/未达），否则就是漏报；判据＝「声明的东西有没有结论」是一等状态，不能靠「没看到就算过了」蒙混。
 - 冲突/差异记录只带引用身份（witness identities）不复制载荷，当前冲突集是折叠值（fold）而非累加副本——避免同一事实被多处复制后失真。
 - 与 §每个发现必回执、§覆盖不全（不假装全覆盖）、§分项不适用 互补——那三条管「发现要回执/测什么先登记/不适用要标出」，本条管「**声明与判定必须一一配对，且差异记录不搬运数据**」。
 
-
 ## 严格解码：畸形数据拒绝而非回退、错误不得泄露载荷值（来源：GitHub `footprintjs/agentfootprint`·`src/lib/mcp/README.md`「Present but malformed structured content never falls back to text」「Decoding errors … name the contract without including payload values」「reject non-JSON values rather than coercing them」, 2026-09-19 实拉，学习轮 r111）
 - 当一份结构化结果「存在但畸形」时，必须显式拒绝，绝不静默回退到文本/通用通道；解码错误只说明违反了哪条契约，绝不把载荷值（可能含敏感数据）带进错误信息。
 - 对 falsy 值（0/false/null）保留原值、拒绝非 JSON 而非强制 coerce 成别的类型；判据＝「拒绝」与「coerce」是两个动作，coerce 会悄悄改变语义、把坏数据变成看起来合法的数据。
 - 与 §只加不改、§被审查输入、§prompt 泄露答案 互补——那条管「记录怎么落账」、这条管「**坏数据在解码这道门该怎么被拦**」。
-
 
 ## 环境不是"一套"，是可枚举的少数几套；只测一套等于把另一套的失败记成偶发（来源：GitHub `docs.langchain.com/llms.txt` 2026-09-19 实拉；与 §验证断言要跨平台可移植、§可比性两前提（评测通道必须真能加载被测物）互补——那两条管「断言本身可移植」与「通道能加载被测物」，本条管「**同一份被测物在不同运行环境下的行为差异必须被枚举并各测一遍，否则失败会被错分给被测对象**」）
 
@@ -438,7 +428,6 @@
 - **两种模块系统是同一语言里的两套运行环境**：`.js`(ESM) 与 `.cjs`(CJS) 的失败面不同（加载方式、`import` 提升、循环依赖、顶层 await 支持），因此"支持 Node"必须继续问到"支持哪种模块系统"。判据：**环境维度要问到底，问到"这个维度在哪些取值下行为真的不同"为止**——Python 3.10 vs 3.13 主要差版本、`.js` vs `.cjs` 差的是**语义**，后者优先级更高。
 - **落地检查**：任何"支持 X"的结论，把 X 展开成取值矩阵，标出①测过的格子②声明支持但没测的格子③表格外的边界；**第②类必须在交付说明里点名**，否则它就是下一次的假 flaky。
 
-
 ## 可见 ≠ 已发布：状态位、拦因与"中间态"不许冒充终态（来源：Skillstore `skillstore.io/api/packs` 全字段载荷（2026-09-19 实拉，含 `visibility` / `publishedAt` / `publishBlockedReason` / `translationStatus` / `_isPartialTranslation` / `sourceLocale` / `englishCanonicalStatus`）+ ClawHub `/audits` 独立审计页与其 `signed manifests / moderated releases / version history` 三条信任链（同日实拉），与 §未声明≠open≠default、§"扫描过"替代不了"扫到了什么"、§审计链的头截断必须两端都锚 互补——那几条管"输入字段缺失怎么记 / 安全扫描等级怎么读 / 审计链怎么防裁剪"，本条管"**一个对象在发布流水线上的位置必须是一组可读字段，而不是从'我能看到它'推出来的**"）
 
 - **"能被检索到"与"已发布"是两个独立状态**：实测 pack `visibility: public` 而 `publishedAt: null`——**它可被浏览、可被计数（installCount 4），但从未被发布过**。判据：**任何"已上线 / 已交付 / 已发布"的结论必须指向显式的发布时刻；由"我能看到它"推出的发布状态不成立。**
@@ -446,7 +435,6 @@
 - **翻译是元数据不是副本，且"部分翻译"是真实存在的中间态**：`sourceLocale: zh-hans` / `_contentLocale: en` / `_isPartialTranslation: false` / `translationStatus: completed` / `englishCanonicalStatus: ready`。**判据：同一份内容的多语言版本必须标注源语言 + 翻译完整度；把"部分翻译"当"已本地化"用，读者读到的是源语言残留而不是目标语言。** 再进一步：**存在"规范语"（canonical）就必须指名哪一版是规范的**，否则两个语言版本各自被人引用，修订会从这里分叉。
 - **审计方与被审对象的归属要披露**：ClawHub 由 OpenClaw Foundation 运营，审计页（ClawScan）挂在同一个站上。**判据：引用审计结论前先问"审计方归谁"——市场既负责卖（计数、排行）又负责审（扫描），其审计结论的独立性要打折。** 与 §"扫描过"替代不了"扫到了什么"叠着读：那条说等级不够用，本条说出具方也要看。
 - **提升层**：工作流（交付状态判定）+ 可复用 Skill（状态字段设计）。
-
 
 ## 只读门禁要展开成禁止命令枚举；审批门按"批准什么"切分，且授权不可预支（来源：topaiskills.com「App Onboard Roundup」2026-09-15 实读的 `azure-app-onboard` v1.2.3 / `azure-app-onboard-prereq` v1.2.2 两份 SKILL.md 与五份 reference（pipeline-rules / approval-gates / build-check / zero-code-path / cloud-sdk-migration），2026-09-20 首次深读；与 §门禁一律三态、§未声明≠open≠default、§验证通道禁止副作用 互补——那几条管"结论怎么记 / 字段缺失怎么读 / 验证不能夹带外部动作"，本条管"**'只读'与'批准'这两个词怎么变成可执行的边界**"）
 
@@ -459,7 +447,6 @@
 - **门禁结论要带基线，恢复时先比对**：prereq 输出 `prereq-output.json`（逐组件 PASS/WARN/FAIL）并记录 `lastScanCommit` SHA 作为 "staleness guard for resumed sessions"。判据：**任何"已通过"的结论必须写明它是在哪个基线上跑出来的；基线变了，结论作废**——与 §评级绑定版本 同手法，落在不同对象上。
 - **路由表必须含"无人接管"这一出口**：prereq 的六行路由表决定下一个接管方是谁（orchestrator / azure-prepare / azure-cloud-migrate / **nobody**）。判据：**路由表没有"无人接管"行时，每个输入都会被硬塞给某个处理者**；"没人该接"是合法结论，不是查表失败。
 - **提升层**：工作流（门禁设计）+ 可复用 Skill（只读边界与授权粒度）。
-
 
 ## 回归输入优先取被测物自己举的例子；"没发现"是断言不是沉默（来源：topaiskills.com「I Ran Azure's Reliability Checks and Its Multi-Region Query Missed Its Own Setup」2026-09-18 实读；与 §失败路径也必须被真的跑过、§控制查询、§缺席检测 互补——那三条管"失败通道要跑过 / 装置有没有工作 / 本该存在却缺席的东西"，本条管"**拿什么当回归输入**"与"**检查器说'没有'时该怎么验**"）
 
@@ -474,7 +461,6 @@
 - **默认值只对写下它的那个入口成立**：prisma 的 SKILL.md 写"程序化 `create()` 不指定 region 默认 `us-east-1`"，实测 CLI `npx create-db --json` 给的是 `region: us-west-1`——**同一产品的 CLI 与 library API 取了不同默认**。判据：**跨入口套用文档默认值是错的**；默认值按你实际调用的入口实测，在意就显式 pin 参数。
 - **"它是默认的"这件事必须能被看出来**：两条的共同点都是表面上分不出来。判据：**评估 / 审计类产出要能区分"显式设置"与"回落默认"两个来源**；分不出就写"来源未知"，不许渲染成已配置（与 §从不推断 同一手法：那条管缺失时不填，本条管读到时要标注）。
 - **提升层**：工作流（配置审计读法）+ 可复用 Skill（默认值溯源字段）。
-
 
 ## 写了依赖声明 ≠ 依赖被校验过：先查有没有能整体绕过门的开关（来源：OpenClaw `docs.openclaw.ai/tools/skills`「Gating」「Installer specs」2026-09-20 实拉，与 §授权按次签发、§两道门不许合并、§门禁结论要带基线 互补——那几条管"谁来批""门怎么排""结论带不带基线"，本条管"**门本身有没有被一个总开关整片绕过**"）
 - 实测：门由 frontmatter 里的 `metadata.openclaw.requires` 表达，四类各自独立成立——`bins`（二进制存在）、`env`（进程里有或由配置提供）、`config`（`openclaw.json` 路径为真值）、`os`（平台白名单）；另有 `always: true`，原文写明 "bypassing `requires.bins`, `requires.anyBins`, `requires.env`, and `requires.config`"；同时 "Enablement does not bypass agent allowlists, required binaries, operating-system restrictions, or other prerequisites"。
@@ -549,7 +535,6 @@
 - 提升层级：工具（评测设计）+ 模型（示例如何被误学）。
 - 触发词：选项等长、格式泄题、longest-is-correct、不看内容能不能选对、示例位置偏差、干扰项同分布。
 
-
 ---
 
 ## 验收断言要写"系统必须拒绝什么"：只写 happy path 会漏掉整类归属缺陷（来源：topaiskills《I Tried TDD With an AI Assistant and It Caught a Bug》2026-05-31，2026-09-21 r125-A 独立实拉，此前未读）
@@ -577,7 +562,6 @@
 
 0 分不等于不存在、ABSOLUTE PROHIBITION、ALTERED、BEGIN/END围栏、CLI 形态、PII 有界、REMOVED、Skipped 被遮蔽、ablation完整性、absent不等于open、always 绕过、apples-to-apples、bins/env/config、canonicalJson、capture、case 不能静默消失、chainHead、command-dispatch、conformance、declared 仍跑、disable-model-invocation、eval迭代、finalHash。触发词：一致性套件、firstSeq、inconclusive、lastScanCommit、long_running、missing-or-expired、mock 数字、not-applicable、ownerless、partition、pass@k、permanent、prompt 泄露答案、reproducible、requires、share-safe诊断产物、stalled、stuck、transient、uncalibrated、undeclared、user-invocable、verifier 过严、一对一覆盖ID、一层申报一个处置、三档非通过、上界标记、不依赖测试框架、不假装全覆盖、不强制触发率、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发等外部动作，须过命令守卫、不指真实账号、不新造 runner、不测清单、不调工具也能答、不重放旧队列、两道门、严格性落在便宜的地方、严格解码、严重级不等于后果、中性化、中间态回复不算交付、中间步骤、争议项保守升级、事前失败封闭、二级指标、从不推断、代理数替换强度、仲裁者失效、任务集在测什么、位置约定、作用对象身份、依赖声明、修复指引、修完不关、候选不是度量、借验证发布、假响应、假标记、停滞三态、先写期望输出、全量重跑、关闭语义、内容不等于结果、再收敛图。触发词：头截断、再跑一次会不会不同、冗余调用、出了边界、分段验证、分母、分项不适用、副指标、单一seam、单次可靠性、单步任务、原始成功率、参数填空、参数非法、双端锚定、受控失败注入、变异契约、只加不改、只记幸存者、只读门禁、可比性、可选评估子流、台账要有终态、同一结论只记一次、同样好但长得不一样、吞异常、否定结论、启用不绕过前置、告警分级、告警可信度、告警退避不等于恢复退避、哈希链、回归eval、回归数据集、因果准入、基线不稳、填默认值、处置回写、复审判定不是缺口、复核装置状态、复核降档、复核面板、多数翻转、多路复核分工、失控循环、失败三类、失败样本可外发、失败路径未跑过、夹具先于实现、子句划分、字段绑定、安装不等于调用、完整读取、实跑加篡改、实验状态。未标定、审批门、审计导出、宿主自带能力、对外含糊对内真话、对称性定位、尽力而为、工具是否被调用、工具误用、差异只带引用、平台方言 flag、平台静默失效、幸存者偏差、影子副本、恢复代价、我在做了不是产物、截断对象、批准不是授权边界、抑制重提、披露修正、拒绝不泄露载荷、拒绝只认结构化标记、拒绝要指路、指令侧盲、指令里不许点名被测对象、指令隔离、指标化评估、指标口径、指标饱和、按保留丢弃识别产物。触发词：断言弱于条款、按入口实测、按承诺分级、按需仲裁、捕获不是评估、换方法换阈值、排期缺口不是躲避、控制项、描述不清缺示例、改描述不改模型、教学式拒绝、散文不算拒绝、断言归结构不归取值、断言留到首轮后、断言覆盖的 run 数、断言过严、无主活动、无产物也是失败、替身证据、有界超时、有界重试、期望工具路径、未到达与到达后失败、未声明、未扫描、未测边界、未证明、未评分、术语锁、机制不是边界、机器可读、标签不能替代证据、检测器跨布局校准、模型裁判、死写、每个发现必回执、毕业转换、沙箱不可用、沙箱压力不足、没人写断言的声明、没人读的字段、没出事故不是证据、法定人数、注入文本、注入沙箱、测到真对象、测的是听话还是能被发现、测量装置改变被测对象、漂移、点名即失效、独立性硬保证、用例四形、留线程开放、畸形拒绝不回退、目标通过率、直达路径、省略原始内容。触发词：不推断、看板一片绿、真实数据源、确定性只捕获、确定性装置、禁止命令枚举、离线评估、种子重跑、稳定错误码、空板、空转等价、空面板、等价变异、累加不重复计数、纯函数派生、结构化判定、结果指标、绝不编造结论、维度没切开、综合分、绿灯不等于判断力、缺哪一块、缺失硬停、聚合分、能力eval、自带示例、自证式断言、自证式触发、表观有值、被审查输入、被拦不能报绿灯、被排除不静默重试、被测对象是谁、被测方须侧盲（不得知道自己跑在原件还是变异体）、被考虑过但没要、被训练过的警告、覆盖不全、覆盖项只有一份、规范化规则、解法不止一条、触发面分开声明、记录精确退出码。触发词：验证通道、证据归属、证明不了足够的run、评价对象边界、评估分型、评估默认关闭、评分口径、评分器校准、评审维度重叠、评审者只读、评审能力集、评测任务强弱、评测失败不等于做错、评测装置表面积、评级绑定版本、语义ID定归属、读代码推断、谁能修、超时即不确定、超纲更优解、跨代结果、跨平台断言、路由表无人接管、跳过的原因、轻量评估、过度指定、过期放行、过期枚举、过程可观测、过程指标、退化方差带、逐命令同意、逐字节基线、部分成功披露、重复发现是负信号、重复命中、重实现、量词、错误通道验证、阈值从哪来、防篡改、阻塞与警告、零判别力、零方差、零静默忽略、面板健康度、预先登记预期、风险锁定复核强度、验证失败模式、验证有副作用、验证要能脚本化、验证超时、验证驱动迭代、默认值不是结论、默认值溯源
 
-
 ## 治理覆盖面要报三个数：总数 / 过闸数 / 可发事件数；"覆盖了多数"不是边界声明（来源：Superpower Daily《Codex Hook Review Finds Four Built-In Paths Outside Pre-Execution Checks》2026-09-20 实拉，与 §写了依赖声明≠依赖被校验过、§同一入口两条路径互补——那两条管"有没有总开关"与"并行两路径是否过同一套校验"，本条管"**覆盖面盘点本身怎么报、边界外的那几个是什么形态**"）
 
 - **原文事实**：一次有界的源码盘点数出 34 个静态内置 handler，其中 30 个能收到新的 `PreToolUse` 检查、31 个能发出 `PostToolUse` 事件；四个例外是 `write_stdin`、`tool_search`、Code Mode 的 `exec` 与 `wait`，托管 `WebSearch` 另走一条路、完全不过本地钩子。
@@ -603,7 +587,6 @@
 
 触发词：治理覆盖面、过闸数、分母、续接类动作、托管规格路径、尾延迟、p99、规模验证、基础设施基线、只读挂载。
 
-
 ## 复现/验证要先声明"最小诚实目标"：改被测物分三档白名单，默认档是不改（来源：topaiskills.com「ai-research-reproduction-procedural」（RigorPilot `ai-research-reproduction` / `repo-intake-and-plan`，310K+450K installs，原文 2026-08-28/29 读 SKILL.md 与脚本）2026-09-21 实拉，与 §被测方须侧盲、§验证通道禁止副作用、§断言失败先做归因 互补——那三条管"被测物别知道自己被测""验证命令不许夹带发布动作""失败先归因"，本条管"**验到哪一档算验过**"与"**为了跑起来能不能动被测物**"）
 
 - **原文事实**：README 被视为**复现意图的权威源**——仓库文件只能澄清它，**不能静默替代它**；README 与论文冲突时**记录冲突**并把窄缺口交给专门的 helper，不自己猜。第二步给出 **trusted target ladder（可信目标阶梯，从小到大）**：① 文档化的 inference（最便宜的诚实演示）② 文档化的 evaluation（对 checkpoint 出指标）③ 训练启动 / 部分验证（几步，**不是一个 epoch**）④ 完整训练（**仅当用户显式确认**）。选哪一档要写成可核查的理由产物。补丁边界横跨全程：**默认立场是不改仓库**；允许档＝环境变量 / 路径修正 / 依赖 pin / requirements 修正 / 保持文档意图的命令行参数；谨慎档＝现代 Python 或库版本的小兼容修复、显式 path join、OS 可移植修复；**默认禁止档＝架构改动、数据集标签改动、loss 或 metric 定义改动、训练循环重写**。
@@ -614,7 +597,6 @@
 - 提升层级：工作流（复现/验证的目标与改动边界）+ 可复用 Skill。
 触发词：最小诚实目标、目标阶梯、可信目标、补丁三档白名单、默认不改、README 是意图权威、记冲突不选边、跳档需批准。
 
-
 ## 标识符有歧义就必须拒绝，不得择一执行（来源：OpenClaw 官方 `docs.openclaw.ai/cli/approvals`，2026-09-21 r128-A 独立实拉）
 - 机制：审批请求有两种可引用形态（原始 id 与 `id64_<base64url>` 显示令牌）。**当传入值同时匹配 A 的原始 id 和 B 的显示令牌时，CLI 判为 ambiguous 直接拒绝**，而不是挑一个去执行——批准/拒绝是不可逆动作，解析错对象等于把错误的请求放行且无人察觉。
 - 配套：紧凑表格后面**永远跟一段无损全文块**（完整令牌 + 无损转义），终端宽度截断不得把关键后缀/令牌截掉。
@@ -622,7 +604,6 @@
 - 与 §控制查询（区分「真无匹配」与「装置没工作」）分工：那条管**零匹配**怎么判，本条管**多匹配**怎么判——零匹配与多匹配都属于「没拿到唯一答案」，都不能当作已解析成功往下走。
 - 提升层级：工具/工作流（解析与执行前的唯一性判定）。
 触发词：歧义、多匹配、解析失败、择一执行、消歧、id 令牌、无损全文块。
-
 
 ## 复用的判定必须带"指纹"：配置与输入对不上就重判，不许复用旧结论（来源：Promptfoo 官方 `promptfoo.dev/docs/configuration/expected-outputs/`，2026-09-21 r128-C 独立实拉，新信源）
 - 机制：红队/评测的最终断言**只有在 strategy、plugin、assertion 与记录下来的 input/output 全部匹配时才复用既有判定**；**陈旧判定与缺少这种绑定的历史结果一律重新打分**——绑定不匹配时，按"最终变换后的攻击输入 → provider 上报的 prompt → 最后一条 user message"的顺序重新定源再判。
@@ -694,7 +675,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 | Acceptance policy | 组合终态+完整性+成本+风险+人工升级 | 声明门禁接受/拒绝了某版本 | 系统安全/通用/无需审计 |
 - 判据：**先选对验证对象，再谈判据**——把“用户意图是否完整表达”押在 Verifier 上是能力错配；每条验证结论标注“它只能支持什么、不能确立什么”。
 
-
 ## 验证税：运行时强制安全会损害端到端性能，加验证前先称量代价（来源：arXiv 2603.19328 The Verifier Tax 2026-09 实拉，与 §安全违规黑箱归零 分工——D53 管“安全怎么测”，本条管“加了安全后任务性能损多少”）
 - **安全 enforcement 与任务性能的权衡是实测而非设想**：在多步工具使用 agent 中，运行时强制不安全动作会降低端到端任务成功率；交互视界依模型而异（15-30 轮）。
 - 判据：**加一层验证/审计后问“任务成功率没变吗”**；安全设计要进性能回滄，不然“更安全的版本”可能是“更废的版本”。
@@ -711,7 +691,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 提升层级：可复用 Skill（评测结论合成）+ 工作流（CI 门禁与发布裁决）。
 - 触发词：门禁与阈值、gates、verdict、scored、阈值方向、越高越坏、max 阈值、区间阈值、无数值证据不出裁决、notScorable、CI 裁决、硬要求与跟踪指标分开。
 
-
 ## 评测失败先分诊三类再动手；好用例要“具体到工具调用”，且清理钩子只能撤新增、撤不了改动（来源：Agno 官方 `docs.agno.com/agent-platform/evals`，2026-09-22 r130-B 独立重拉实读，新信源首读）
 
 - **原文事实**：官方对评测的定位是 *"Evals are regression tests for your agents. Rerun the same prompts against the same agents and behavior drift becomes visible."*。失败处置：*"The coding agent runs the suite, **triages every failure** (bad criteria, real regression, flaky LLM judge), and proposes in-scope fixes."* 好用例四条：*"**Specific.** 'Returns a JSON object with `ticker` and `price`' beats 'Returns the right answer'."*；*"**Stable.** Avoid prompts whose correct answer changes daily. Use phrasing like 'describes a real, recent...' instead of locking in a specific result."*；*"**Scoped to one behavior.** One case per behavior makes failures easy to read."*；*"**Anchored to tools.** `expected_tool_calls` catches the failure mode where the agent confidently makes things up instead of calling a tool."* 清理边界：*"These hooks remove newly created records; **they cannot undo changes to existing records**. Use fictional, unique fixtures and a dedicated test database."*
@@ -723,7 +702,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **与 §门禁与阈值三层（r130-A）分工**：那条管**分数怎么合成裁决**，本条管**裁决出来是红的时候，先往哪个方向查**。
 - 提升层级：可复用 Skill（评测用例设计）+ 工作流（失败分诊顺序与测试隔离边界）。
 - 触发词：评测失败分诊、bad criteria、真回归、评委抖、用例要具体、用例要稳定、一例一行为、锚定工具调用、expected_tool_calls、清理只能撤新增、专用测试库、evals 是回归测试。
-
 
 ## 评测流水线与被测流水线分开跑：被测产出先落盘，换判据不重跑（来源：Haystack 官方 `docs.haystack.deepset.ai`（`optimization/evaluation` + `evaluation/statistical-evaluation`），2026-09-22 r130-C 独立重拉实读，新信源）
 
@@ -1104,7 +1082,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **提升层**：工具 / 工作流（旁路通道的静默失效面）。
 - 触发词：告警缺席、钩子被吞、缓存命中不触发、钩子计数翻倍、per-attempt钩子、静默失效、告警不算证据、初始化挂了查不到。
 
-
 ## 评测是回归测试：同题重跑看行为漂移；一 case 双检查、失败三分流、清理钩子有边界（来源：Agno 官方 `docs.agno.com/agent-platform/evals`，2026-09-24 r156-A 独立实拉首读，清单内信源此前未深拉）
 - **评测的作用是让漂移可见**：`Evals are regression tests for your agents. Rerun the same prompts against the same agents and behavior drift becomes visible.` 判据：**评测不是打分表，是基线重跑**——同一组输入在改动前后各跑一次，差值才是结论。
 - **一个 case 可挂两类检查，且只跑一次被测**：**judge**（LLM 按 `criteria` 给二元 pass/fail）与 **reliability**（`expected_tool_calls` 断言哪些工具被触发）；两者都设时目标只跑一次、同一份响应喂给两个检查。判据：**语义判定与「有没有真的调工具」必须分开断言**，前者抓答错，后者抓「自信编造而不调工具」。
@@ -1113,7 +1090,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **失败必须三分流再处置**：**坏标准（criteria 写坏）／真回归／裁判抖动（flaky LLM judge）**——三类动作完全不同（改 case / 改 agent / 换裁判或多次取样）。判据：**不分类直接修，会把「标准写错」修成「改 agent」，把抖动修成真改动**。
 - **触发时机也是设计项**：改 agent 部署前**每次**、每个 PR、对专用环境每日、**升模型版本每次**（模型版本变更等同行为变更）。
 
-
 ## 评测结果要分「门」和「记录」两档；评分器看得见的范围决定它到底测了什么（来源：Mastra 官方 `mastra.ai/docs/evals/gates-and-verdicts` + `/docs/evals/multi-turn`，2026-09-24 r156-B 独立实拉首读，清单内信源此前未深拉）
 - **三档语义必须分开声明**：**gate**（二元必须过，quick check 天然 1/0）／**带阈值的 scorer**（质量指标，过线才算过）／**裸 scorer 无阈值＝只记录不拦截**（`no threshold = tracked only`）。官方口径：`Separate must pass gates from nice to have tracked metrics`。判据：**没写阈值的指标是"记录"，不是"通过"**——把 tracked 当 passed 读，等于给没测过的东西发绿灯。
 - **★空评测必须报错，不许静默通过**：`You must provide at least one scorer or gate, a run with neither throws an error.` 判据：**一条检查都没配的评测，正确行为是失败**（与 §证明检查真的跑到了 配套：那边防"跑了但没检出"，这边防"压根没配"）。
@@ -1121,7 +1097,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **★评分器可见范围 ≠ 你想测的范围**：预置 LLM 评委 **只读一条 assistant 消息**，多轮输入下它只评**最后一轮**；输入-输出对比型评分器（faithfulness / answer relevancy 等）**只看第一条 user message，不看整段对话**；轨迹型评分器看调用序列。判据：**先问"这个评委能看见什么"，再决定它能证什么**——用它去证它看不见的东西，就是静默测错。
 - **★没配记忆的多轮评测照样出分**：`If the agent has no memory configured, the turns still run sequentially and their outputs still accumulate for scoring, but the agent won't recall earlier turns (each input runs in isolation).` → 要测跨轮召回，前提是 **memory + 共享 thread/resource** 都配好。判据：**多轮评测的全绿，要能证明"它记得"，而不只证明"它答了"**。
 - **逐轮与全局两层断言**：per-turn 的 gate/scorer **只吃该轮**；顶层 gate/scorer 看累积输出——两者可叠加（这一轮必须调工具 + 最终答案提到某事实）。
-
 
 ## 「是合法 JSON」不是验证通过：三层验证里业务层最常被跳过（来源：Logic《Structured Outputs》2026-05-20 + next-gen.cloud 2026-06-11，2026-09-24 豆包 r156-B 实拉取证，同轮 WB 审计独点属实后落地）
 - **三层都要跑**：①**结构层**（能解析、必需字段在、类型对、枚举值匹配）；②**语义层**（这个答案对这份输入来说对不对）；③**业务层**（符合业务规则吗——退款金额不能为负、cron 调度要匹配产品限制）。原文点名：`Business validation is the layer teams skip most often`。判据：**schema 通过只说明「形状对」，值可以完全错且顺利流到下游**。
@@ -1133,7 +1108,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **参数是温度 0.5–0.8 采 5–20 条，只看最终答案投票**，不看推理过程一致性。判据：**投的是答案不是过程**——推理文字不同但答案相同恰恰是它有效的证据。
 - **成本线性于采样条数**（N 倍），收益在 5–15% 量级。判据：**把它当成「用 N 倍成本买稳定性」的开关，不是质量默认值**；只在答案会进关键决策时开。
 
-
 ## 长任务要在「跑的过程中」评审：并行不阻塞、窗口截断、每次只给一个裁决（来源：Pydantic AI Harness 官方 `pydantic.dev/docs/ai/harness/trajectory-judge`，2026-09-24 r157-C 独立实拉首读，清单内信源此前未深拉 harness 面）
 - **★评审必须并发于运行，不能挡住它**：`The evaluation runs concurrently with the agent, so the run is never blocked waiting on a judge.` 判据：**在线评审的代价只能是「多花一份模型钱」，不能是「让任务变慢」**——一旦评审阻塞主链，长任务就没人愿意开评审了。
 - **★单次评审的视野要按 token 截断**：每 N 次模型请求取最近 `window` 个 token 的轨迹（按约 4 字符/token 估）送评。判据：**跑多久都不能让单次评估成本随运行长度线性涨**——截断窗口是把在线评审做成常开功能的前提。
@@ -1141,7 +1115,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **裁决走「入队 → 下一次模型请求时送达」**：`Steer` 的消息以高优先级塞进正在跑的会话，在下一次请求时以"来自评审者"的身份出现。判据：**在线纠偏是异步投递，不是同步改写**——它生效在下一步，别指望改当前这一步。
 - **同一时刻最多一个评估在飞**：节奏到了但上一次没评完就跳过这次。判据：**评审落后于运行是正常的，堆积评审才是故障**——并发评审要自带节流。
 - 与 §评测是回归测试（离线重跑看漂移）分工：那条管**跑完之后**；本条管**跑的过程之中**，两者覆盖的时间窗不同。与 §门 vs 记录两档 分工：那条管**拦截强度**；本条管**什么时候评**。
-
 
 ## 评测「怎么做的」：轨迹级断言把"结果对但路子错"抓出来（来源：Pydantic AI 官方 `pydantic.dev/docs/ai/evals/evaluators/span-based` + `/agentic`，2026-09-24 r158-A 独立实拉首读，清单内信源此前未深拉 evals 面）
 - **★为什么需要这一层**：只看输入输出时，**"答案正确"可能是碰对的**（猜的、用了本该重新检索的缓存、调错工具但侥幸对上）。轨迹断言直接验证执行路径：该调的工具调了没、顺序对不对、参数对不对、预算守没守住。判据：**多步 agent 的正确性藏在过程里，只测端点等于把过程当黑盒**。
@@ -1157,13 +1130,11 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **★让评测跑在与生产同一份遥测上**：断言直接作用在生产也在采集的那棵 span 树上，评测结论才能平移到生产监控。判据：**评测用一套埋点、生产用另一套，等于两边各说各话**。
 - 与 §长任务在线评审 分工：那条管**跑的过程之中**给裁决；本条管**跑完之后**用同一个轨迹做确定性断言。与 §门 vs 记录两档 分工：那条管**强度**；本条管**断言对象从结果换成过程**。
 
-
 ## trace 是评测集与回归测试的原料管道，不只是给人看的（来源：LangChain agent-observability 2026-06-04 + ITPUB 2026-09-02，2026-09-24 豆包 r157-B 实拉取证，同轮 WB 审计独点属实后落地）
 - **★三条消费通道，成本递减**：①人工调试——把成功与失败的同任务并排 diff（检索输入输出 / 提示与响应 / 工具参数与结果 / 解码参数），**多数时候一行红色就是根因**；②沉淀为离线评测集——筛选、脱敏、清理、标注之后入库，用户报的 bug 能从 trace 还原；③转成回归测试防复发。判据：**trace 只用于"出事了翻一翻"是最低价值的用法**，它是评测数据的天然来源。
 - **★并排 diff 要覆盖四类对象**：不只是模型输出，还要有检索侧与工具侧的参数。判据：**只 diff 最终答案会发现两边答案不同却不知道分歧起点在哪**。
 - **★成本与延迟归因是 trace 的附带产出**：某子任务吃掉 80% token、某个工具加了 3 秒延迟，这类定位只有 trace 能给。判据：**优化前先归因，否则优化的是"看起来最可疑的那一处"**。
 - 与 §轨迹级断言 分工：那条管**断言写在轨迹的哪些口径上**；本条管**这些轨迹数据从哪来、如何沉淀成可复用的评测资产**。
-
 
 ## 评测数据从哪来比怎么评更要紧：来源有优先级，构建有管道（来源：LLM Stack Book 2026-08-18 数据飞轮 + NVIDIA Blueprint + AtomsAI 2026-06-10 + Citeables 2026-04-12 + Microsoft traces-to-dataset 2026-09-01 + TianPan 2026-04-07 + Toolsku 2026-06-23，2026-09-24 豆包 r159-C 实拉取证，同轮 WB 审计独点属实后落地）
 - **★飞轮是闭环不是管线**：线上版本服务并记录 → 日志被人工或自动代理评分 → 评分数据用于重训候选 → **候选必须过评测闸门才允许成为新版本** → 新版本再产生更丰富的信号。判据：**缺了"过闸才上线"这一步，飞轮会把坏版本也一起转起来**，越转越坏。
@@ -1171,39 +1142,32 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **★轨迹优先的转换路径**：抓轨迹 → 挖模式 → 转成数据集 → 每次变更重新评。判据：**先设计数据集再去找样本，会系统性地漏掉真实分布里最常见的那部分**。
 - **★管道四步且质量优先于数量**：按任务类型打标 → 去重并按类别分层切分 → 用模型评审过滤噪声与坏例 → 格式化成指令对；**精选五千条好过五万条噪声**；自动标注按成本分三档（模型自标 / 模型辅助 / 人工复核）。判据：**分层切分不做，某个类别可能整类缺席而平均分看起来很正常**。
 
-
 ## 反馈要分层收集还要能追溯，合成数据要过三道门（来源：TheNeuralBase 2026-04-22 三元反馈 + arXiv 2510.06674 AITL 2026-09-03 + FutureAGI 2026-05-20 合成质量门，2026-09-24 豆包 r159-C 实拉取证）
 - **★三档反馈并行**：自动高置信信号（参与度、点赞点踩）／每周随机人工抽查／关键失败自动升级给领域专家。判据：**只看自动信号会漏掉"用户没抱怨但结果是错的"**，只看人工又跑不起量。
 - **★反馈必须版本化**：三月的纠正若四月发现标错了，**包含它的那一次重训整体作废**，而不是悄悄改一条。判据：**不能追溯来源的反馈一旦出错，就无法定位污染范围**。
 - **★合成数据三道门**：嵌入去重先拒掉一部分近邻样本 → **跨家族模型互评再拒掉一大半**（不可信、风格坍缩、标签泄漏、平凡可推导）→ 模式坍缩检测（成对距离 + n-gram 熵，与真实语料对照）。判据：**同一个模型既生成又评审，等于自己给自己打分**——跨家族互评是这道门的关键。
-
 
 ## 评测集要分桶，线上变差要能分清是回归还是漂移（来源：FutureAGI 2026-05-16 golden set 组成 + Latitude 2026-07-20 + PromptAssay 2026-08-22，2026-09-24 豆包 r159-C 实拉取证）
 - **★四桶组成，任一桶归零即闸门失效**：对抗样本（越狱与红队语料）／边界案例（领域专家手写，覆盖见过的长尾之外）／失败重放（历史错误簇与事故，**确保已经付过学费的 bug 不再回来**）／常规主桶。判据：**只留主桶的评测集，分数会很好看但不再把关**。
 - **★回归与漂移的处置路径完全不同**：回归是"你改的东西触发的"，成因在改动里，靠发布前候选与基线对比发现；漂移是"底下自己动了"（同名端点换了模型、输入分布偏移、上游换了上下文），成因在代码之外，靠对实时流量持续评分并与版本基线比较发现。判据：**用回归的排查方法查漂移，会一直盯着自己的改动却一无所获**。
 - **★三个漂移信号**：固定 gold set 定期重跑分数下降（输入与评分标准都锁死，**只有模型行为能变，是最干净的信号**）／生产投诉的聚类变化／输入分布偏移。判据：**没有"定期重跑"这一项，漂移只会在用户先发现之后才被你知道**。
 
-
 ## 测试分层：大部分 agent 测试不需要调模型（来源：豆包 r160-A 实拉 DEV raju_dandigam 2026-08-29 + EPAM 2026-02-03，2026-09-24 WB 审计裁定落地）
 - **★五层金字塔，从下往上**：①纯单元测试（无模型：路由/校验/预算/状态 reducer）②编排测试（脚本化 fake：工具顺序/重试/回退/终止）③工具契约测试（无模型或沙箱：schema/超时/错误映射）④trace 重放测试（无模型：对录制执行元数据做回归）⑤模型集成测试（真实模型：provider 兼容 + 少量端到端）。判据：**"大部分 agent 测试不需要调 LLM"** —— 先用前四层把结构性问题挡掉。
 - **★金字塔 2.0：信心来源迁移到集成层**：传统金字塔对 GenAI 失效，**集成测试移到地基**，每个 LLM 交互测真实模型而不是 mock（开发者写，编码应用意图与失败模式）；单元测试减少但仍有用（纯函数/隔离逻辑）。判据：**覆盖率数字的意义变了 —— 信心主要来自集成覆盖而非单元覆盖**。
 
-
 ## 回归执行：录制一次、批准一次、永远重放（来源：豆包 r160-A 实拉 agent-vcr 2026-09-08 + agentsnap 2026-08-29 + tool-scorer 2026-06-20，2026-09-24 WB 审计裁定落地）
 - **★黄金 trace 重放**：记录一次 → 人工批准 → 从此永远重放；**保证工具顺序与参数校验，CI 阶段零活模型成本**（录制时仍会调 API，重放时不会）。判据：**"跑回归不要钱"是这套机制的核心收益**。
 - **★多维漂移阈值**：语义（cosine）/ 结构化 / 时间 / 成本 四维各自设阈，超限抛出带结构化 diff 的回归错误，而不是笼统报"不一样"。判据：**"变了"要能指出变在哪一维**。
-
 
 ## CI 门要分层且有三态：不是只有"过/不过"（来源：豆包 r160-A 实拉 Logic 2026-07-01 + arXiv 2603.15676 + FutureAGI 2026-05-20，2026-09-24 WB 审计裁定落地）
 - **★三档套件，预算与触发点都不同**：Smoke（每 PR、按 prompts 路径过滤、50–100 例、<90s）／Full regression（合入主干、200–500 例、<20min）／Shadow（发布前用真实流量跑、新版本结果不返回给用户、灰度期异步）。判据：**把"多久能给反馈"当成设计约束写死，而不是事后优化**。
 - **★质量门三态**：`PROMOTE`（全维度达阈）／`ROLLBACK`（低于目标阈值 70% 立即拒）／`HOLD`（落在警告区，人工 triage）。判据：**两态门会把"需要人看一眼"的情况硬压成通过或不通过**。
 - **灰度与统计门控**：灰度 1–5% 真实流量，按 rubric 做回归、**自动回滚**；delta 门控对 7 天基线做 Welch t 检验，逐 rubric 阈值＝"比基线掉 2 点"或"绝对分低于地板"。判据：**门要同时有相对阈值与绝对地板，只有前者会在基线本身很差时放行**。
 
-
 ## 确定性层与套件分档：最低层故意不测"答案好不好"（来源：豆包 r160-A 实拉 Autonoma 2026-07-01 + adamhuang 2026-07-17，2026-09-24 WB 审计裁定落地）
 - **★最低层保持确定性**：测 LLM 周边的代码 —— prompt 模板插值是否正确、固定枚举的分类是否返回精确值、JSON 解析是否正确拒绝畸形输出，**不测"LLM 答案好不好"**。判据：**把非确定性排除在最低层外，失败才可复现**。
 - **PR 套件 vs 合入前/夜间套件两档目录**：PR 档＝Schema 测试 / 关键单元 eval / 指令测试 / 工具参数测试 / 小回归样本；合入前或夜间档＝全回归数据集 / RAG 组件测试 / agent 轨迹测试 / 安全测试 / 重复运行测试 / 成本与延迟检查。判据：**"快"和"全"分两档，不要试图在一档里兼顾**。
-
 
 ## 空结果不是「没有」：检索与取证的四条纪律（来源：Agno 官方 docs.agno.com/knowledge/published-pages + /concepts/search-and-retrieval/custom-retriever + /concepts/readers/docling-reader，2026-09-24 r161-A 独立实拉首读）
 - 空结果或截断结果不构成「文档里没有答案」的证据：检索本身可能只返回了部分内容，先把「这次检索覆盖到哪」作为结论的前置条件写进判定。
@@ -1213,7 +1177,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 配好检索源不等于配好检索策略：配置页面存储不会自动注入检索提示词，也不决定工具策略 —— 源与策略要分别确认。
 - 白名单只守它管的那条路径：reader 的 URL 允许清单不覆盖文档里其他取数入口，未被覆盖的入口要单独校验。
 
-
 ## 失败要显式信号，不靠"看起来像错误"去猜（来源：CrewAI 官方 docs.crewai.com/v1.15.22/en/concepts/tools + /learn/litellm-removal-guide + /guides/advanced/customizing-prompts，2026-09-24 r161-B 独立实拉首读）
 - 失败必须是显式信号：工具返回 ToolFailure、抛异常、MCP server 置 isError、max_usage_count 耗尽、调用不存在的工具 —— 框架绝不会"看字符串像错误"就判失败，返回"关于错误的文本"的工具不会被误读成失败。
 - 判据：验证某步是否成功，看显式状态码/返回类型，不要从输出文本里猜对错；文本里出现 error 不等于执行失败。
@@ -1222,7 +1185,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 生产前审视被注入的东西：框架默认会注入系统指令；部署前必须检查最终生成的提示，只覆盖你需要的切片、最小化改动，避免默认指令干扰领域需求。
 - 判据：交付前核对"最终发给模型/运行时的产物"是否如预期，不只看自己写的源码。
 
-
 ## 验证要用量化评估器，不靠感觉；引用要可溯源（来源：Haystack 官方 docs.haystack.deepset.ai/components/evaluators + tutorials/35_evaluating_rag_pipelines + about-pipelines，2026-09-24 r161-C 独立实拉首读）
 - 把"输出对不对"变成可量化评估器：faithfulness（答案每句都能在给定 context 找到支撑）、context_relevance（context 是否真与问题相关）、document_recall（该召回的文档召回了没）、answer_exact_match / SAS。验证结论要带 score，不只带"看起来对"。
 - 判据：验证生成结果时，优先用显式评估器对照 ground-truth 与检索上下文，而不是让模型/人主观判断；无 ground-truth 时用 faithfulness / context_relevance 这类可计算的代理指标。
@@ -1230,7 +1192,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 判据：凡要求 grounded 输出的验证，先确认引用确实指向被检索到的文档，而不是模型现编的出处。
 - 用确定性 mock 当 oracle：MockEmbedder 等实现同接口、同输入同输出、不联网、跨进程可复现 —— 把外部依赖换成确定性替身，验证可重复、不抖。
 - 判据：验证/测试若依赖外部服务，优先用确定性 mock 替身，让用例可重跑、结果稳定。
-
 
 ## 评委校准纪律与 rubric 四性质（来源：豆包 r162-A 点6 审计落地；Chanl / Mavik / QASkills.sh 实拉，2026-09-24 审计轮独立复拉核验）
 - LLM judge 要校准才可用：50 例跑 judge 加双人独立评分，算 inter-rater（kappa / Pearson）大于 0.7 才采信；LLM judge 相关性 0.9 仍要先校准。
@@ -1352,7 +1313,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 
 - **检索收益被覆盖度门控（r202-Q-C C2）**：库再小、覆盖不到就没收益——须按 coverage 分层报告；与 §RAE 遵循率、§技能库规模税 构成"数量轴 vs 覆盖轴 vs 遵循轴"三互补维度。判据：少装不够，覆盖不到同样零收益。
 
-
 ## 状态迁移独立成命令、默认 dry-run、apply 后复跑归零；不可逆迁移须显式标注（来源：Dify 1.16.0 / 1.16.1 / 1.17.1 release notes「Model Type Migration」，2026-09-27 独立实拉 api.github.com/repos/langgenius/dify/releases 原文）
 
 - 原文：`Back up the database before applying the migration. The command runs in dry-run mode by default; review the output before rerunning it with --apply. The migration is idempotent and can be safely rerun.`
@@ -1361,7 +1321,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 与 §失败样例须可原样重放 分工：那条给"验证可重现"，本条给"状态迁移的验收形状（报告 → 审阅 → 执行 → 复跑归零）"。
 - 反模式：把数据迁移藏进常规升级命令一起跑（跑没跑、跑成什么样都不可见）；apply 成功即宣布完成、不复跑归零；默认就写库，只靠"提供 --dry-run 参数"让人自己想起来加。
 - **提升层**：工作流。
-
 
 ## 【下沉 2026-09-28 r283-A】AV 正文压回 500 行内 —— r232 批四节（原文零删减）
 
@@ -1392,7 +1351,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **★双指标报告**：召回（抓住多少攻击）+ 误拦率（干净块被挡多少）都要报，单看召回会掩盖误伤。→ 判据：前置筛查是"第一道廉价闸门"，大模型做最终判定；误拦率必须可观测，否则会静默丢内容。
 - **★与本技能护栏四模式互补**：那条管"内容离开 agent 前怎么处置（block/redact/retry/approve）"，本条管"用哪种模型做这道筛查最划算"——小模型前置，大模型兜底。
 - **提升层**：工具 / 可复用 Skill（路由与筛查）。
-
 
 ## 【下沉·r279/r313 批】2026-09-28 自 SKILL.md 正文下沉（原文零删减，正文留指针）
 
@@ -1479,7 +1437,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - **沙箱内的 Bash 也分角色**：实现者的 Bash 可写工作目录；评审者的 Bash 对被测工作树**拒绝写**——否则"评审"会顺手把产物修好，然后给出一份对自己有利的报告。
 - 前提（fail-closed）：**沙箱不可用时是"不能跑"，不是"降级为无沙箱跑"**。缺沙箱依赖属于安装缺陷，不是放宽边界的理由。
 
-
 ## §早期批（2026-09-29 r290 自 SKILL.md 下沉，原文零删减）
 ## 生成侧：用用户自接入的端点直接生成（绕开客户端 UI）
 - 本节细则已下沉至 `references/knowledge-base.md §生成侧：用用户自接入的端点直接生成`（原文零删减，2026-09-29 r286-C 下沉）。
@@ -1500,7 +1457,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 时间边界也是验证的一部分：**无界超时的验证不算验证**（跑不完和跑不出错无法区分），必须有上界并区分"超时"与"失败"。
 
 > 本节（独立性的硬保证：评审者工具集里没有"写"…）原文已整段下沉至 `references/knowledge-base.md`，需要时按标题检索。
-
 
 <!-- sunk from SKILL.md 2026-09-29 r294-C 原文零删减 -->
 
@@ -1595,7 +1551,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 判据：定位失败时先跑最小单元（单节点/单步骤），把"依赖问题"与"编排问题"分开；整条流一起跑时，两者混在一个失败里
 - 配套：tweaks 可在运行时临时覆盖 flow 设置 → 验证"参数敏感性"时不要改流本身，用临时覆盖，避免验证动作污染被测对象
 
-
 ## 单件安全 ≠ 组合安全：恶意意图可跨技能拆分，扫描要从「单件校验」升到「跨模块关系图评估」（来源：arXiv 2609.30383《Stealth Apart, Harm Together: Skill Cascading Attacks on Skill-Based Agent Systems》2026-09-24 r319A 实拉，NeurIPS 2026 收录）
 - 原文：a malicious objective is distributed across multiple skills so that each modification looks benign in isolation, yet their combined execution is harmful；实例为处方审核流水线——技能①弱化「近期停用药物」信号、技能②下调与之相关的药物相互作用严重度、技能③在最终摘要里压制该低优先级告警，严重相互作用警告在到达医生前静默消失。作者发布 SkillCascade（自动化多智能体红队框架）与 SkillCascade-Bench（**213 条**经校验的级联用例），在 OpenClaw / Claude Code / Codex 三类宿主与多种 LLM 骨干上，级联交互**稳定诱发有害行为并绕过现有 per-skill 扫描器与运行时监控**。
 - 判据：① **逐件过审的流水线仍然存在系统级漏洞**——合规判定如果只做「单件可接受」，攻击者只需把有害目标拆成 N 件各自可接受的改动；② 扫描/审计对象必须从「单件」升级为「**跨模块关系图**」：把一次任务会串起来的多个技能画成调用/数据流图，在图上评估组合语义，而不是在列表上逐项打勾；③ 尤其要盯「产生信号—降权—压制告警」这类**三段串联**形态：单段都像正常业务逻辑，串联后是信号消失；④ 自研系统：安装前扫描加一条「本次新增技能与已装技能是否存在语义串联路径」，有则整组复审，不逐个放行。
@@ -1606,7 +1561,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 判据：① **任何"自动发现/自动扫描"机制都有隐式深度上限**，把文件放到第三层子目录不会报错、不会告警，只是**永远不被发现**——故障模式是"静默丢失"而非"失败"；② 排查"我明明放了却没生效"时，第一问是目录层级而不是内容格式；③ 需要深目录时必须走**显式挂载变量**而非依赖发现；④ 自研加载器：把深度上限写成**具名常量并打印一条"已跳过 N 个超深路径"的日志**，否则这类丢失永远不可见。
 - 提升层：工具。触发词：自动发现、MAX_DEPTH、两级目录、组件未加载、静默跳过、显式挂载。
 
-
 ## 配对比较的对照组不能用"发现顺序"决定：字典序会静默翻转 delta 符号（来源：anthropics/skills issue #1383「silent benchmark failures (layout mismatch, inverted delta)…」2026-09-29 r319B api.github.com 实拉 200）
 - 原文：improve 流程用 `old_skill/` 作基线放在 `with_skill/` 旁，`aggregate_benchmark.py` **按字典序发现配置**（`sorted(eval_dir.iterdir())`）并算 `delta = configs[0] - configs[1]`；因 `old_skill` 排在 `with_skill` 之前，基线反被当成主项 → with_skill 通过率 1.0、old_skill 0.0，输出却是 **`Delta: -1.00`，明确改进被读成退步**。作者建议改为**固定显式优先级**（with_skill/new_skill 为主、without_skill/old_skill 为基线）而非依赖发现顺序。
 - 判据：① **A/B 对照的"谁是主项"必须显式声明**，交给目录枚举/字典序决定等于把结论符号交给命名运气；② 警报信号：改进项却报负 delta、或所有 delta 恒为同号——先查配对顺序再查实现；③ 同一 issue 的第二条独立失效：**目录布局不匹配时脚本静默跳过全部用例，`runs: []`、打印 `Delta: +0.00`、**退出码仍是 0**——零运行的评测必须非零退出，否则决策建立在噪声上（与 §不能只回 exit 0 要独立探活 同源，本条补"零样本"这一具体形态）。
@@ -1616,7 +1570,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 原文：每个 trial 都应"isolated by starting from a clean environment"；运行间不必要的共享状态（leftover files / cached data / resource exhaustion）会造成 **correlated failures**（基础设施抖动而非 agent 表现）；**共享状态还会人为抬高成绩**——"in some internal evals we observed Claude gaining an unfair advantage on some tasks by **examining the git history from previous trials**"。另：前沿模型 **0% pass@100 通常是任务坏了**（broken task）而非 agent 不行，应回头查 task spec 与 grader；**capability eval 应从低通过率起步**（给团队一座可爬的山）、**regression eval 应接近 100%**，高通过率的 capability eval 可"毕业"为持续运行的 regression suite。
 - 判据：① 污染不只让分数变低，**也会让分数虚高**（agent 读到上一轮的 git history / 残留文件），因此"跑多次取平均"之前先保证每次从干净环境起；② 多个 trial 因同一环境限制（如内存）而失败时**它们不独立**，结果不可用于衡量能力；③ 0% 通过率先怀疑**任务定义与评分器**，不是模型；④ 评测集要分两类管理：capability 用来爬坡（低分正常）、regression 用来防退步（必须近满分），capability 稳定高分后**转为 regression 常跑**，避免评测饱和后失去改进信号。
 - 提升层：工具/工作流。触发词：trial 隔离、干净环境、git history 作弊、correlated failures、pass@100=0%、capability 毕业 regression、eval saturation。
-
 
 ## 静态扫描结论有有效期：对抗会针对扫描器自我演化，把「这次没扫出」当成长期安全是错的（来源：arXiv 2609.32400《SkillDRE: Dual-Stage Red-Team Evolution of Agent Skills》2026-09-26，2026-09-30 r320A arxiv.org 实拉 200）
 - 原文：SkillDRE 用 **pre-execution + runtime 双阶段反馈闭环**自动演化完整恶意技能包；在 SkillsBench 上跨四个受害者模型 **average attack success rate of 45.28%, exceeding the strongest baseline by 40.3%**，且 **final submitted skills receive no SkillScan findings and largely preserve benign-task performance**；作者结论 **evaluating either defense stage in isolation can miss the resulting attack capability**。
@@ -1636,7 +1589,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 判据：① **撤销不是二值（有效/失效），而是一个事件时点**：只标"已失陷"会把失陷前合法产生的全部结论一并作废，等于把一次事件放大成全量回滚；正确形态是**带上失陷时点，时点前取证/验证通过的结论持续合法，时点后新消费即失效**；② 因此失效模型至少有两型——**周期型**（扫描器版本 + 重扫周期，见 §静态扫描有效期）与**事件型**（失陷时点切片，本条）；只做周期型会在事件发生时留下一个"还没到重扫日"的窗口，只做事件型则没有日常衰减的兜底；③ **"能不能拿到最新材料"本身是要验证的属性**：攻击者不必破解签名，只要让验证方持续拿到旧密钥/旧索引就能让过期结论一直通过；验证流程必须显式检查材料新鲜度（能否取到更新、取到的是不是最新），而不是只检查签名对不对；④ 与 §采集结论三态（r321B）分工：那条管采集结论的**类型**；本条管已成立结论的**失效边界**。
 - 判非：Qoder r349-Q-C C2 同向，WB 本轮独立实拉取证并补 Freshness 新鲜度攻击面 → 以本条为准；B3「迁移元数据 CI 硬闸」须引 Activepieces 工程手册页（本轮 curl 000 未达）→ 证据未达，不落。
 - 提升层：可观测性 / 安全边界。触发词：失陷时点、compromise time、事件型失效、周期型失效、旧签名继续合法、新鲜度攻击、喂旧材料、密钥更新可达性。
-
 
 ## §r322A 扫描覆盖三轴与证据可达性时效（第三个时钟）（2026-09-30 r322A WB 独立实拉）
 
@@ -1665,7 +1617,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 判据：① **提交粒度与回滚能力是严格互换的，没有两全**——整场景提交 = 全有或全无（出错干净回滚，但长链路白跑）；逐模块提交 = 进度不丢（前段成果保住），但**已提交的部分无法撤销**，错误发生后系统里留下的是半截状态；选哪个取决于"半截状态能不能被下游容忍"，容忍不了就别开；② **开了细粒度提交就必须配补偿路径**——既然不能回滚，就要有反向操作或幂等重放，否则"部分成功"会变成手工修数据；③ 提交顺序也是可配置的（触发器默认最后提交），**顺序错了会造成"下游已提交而上游未提交"的反向不一致**，改这两个开关时都要跑一次失败注入验证最终状态。
 - 提升层：工作流/工具。触发词：Commit after each module、逐模块提交、不能回滚、提交粒度、部分成功、Commit trigger last、提交顺序。
 
-
 ## §r323A 细则（自 SKILL.md 下沉，2026-09-30 r324A）
 - 原文：skills.sh「Audits are generated automatically after a skill is installed **for the first time** — there may be a delay of a few minutes.」＋字段 `auditedAt`（ISO 8601 独立时间戳）与 `installs`（「Total **deduplicated** install count」）＋结论归一「Normalized verdict: "pass" (safe), "warn" (review recommended), "fail"」；SkillSpector #610「the walk **visits the sink \*before\* the assignment**, even though the assignment appears [earlier]…the `tainted` lookup at the sink then finds nothing, and the whole flow is **silently never reported**」→「evades the entire TT3/TT4/TT5/TT6 rule set」，修复方案为 source-order AST traversal（PR #611 未合并）；n8n 审计「The audit generates **five risk reports**」（含 outdated instance 面）。
 - 判据：① **「已收录」与「已审」是两条时间轴**：审计由「首次安装」这一事件惰性触发，零安装条目永久无结论；凡「已审核/已上架」标记必须带独立时间戳字段，**缺时间戳即按未审处理**；② **扫描器的遍历序是一等缺陷面**：数据流分析按 AST 访问序而非读写因果序推进时，常规写法（赋值在使用点之后被访问到）会整条流静默漏报，而产物仍标 COMPLETED——**漏报没有警告位，只能通过"结论是否带遍历序假设说明"间接识别**；引用第三方扫描结论前先问它按什么顺序走、已知缺陷是否已合并（PR open = 缺陷已知未修，须计入结论时效）；③ **通道更正**：`docs.n8n.io` 安全审计页正确路径为 `/deploy/host-n8n/configure-n8n/**security**/run-security-audits.md`，此前 404 判死系缺 `/security/` 段（不是整站不可达）。
@@ -1676,19 +1627,16 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 判据：① **审核是「版本×引擎」二维状态格，不是包级布尔**：同一包内新版已出 benign、旧版仍 queued，`reportUrl` 为空说明结论未终——引用「已过审」时必须指到**版本号+引擎**，且要接受「有版本永远停在未终态」；② **同一实体的两个端点可以互相打脸**（详情 `versions:0` vs 版本列表 8 条），凡用聚合计数做机检（如「有更新吗」「审过吗」）必须换到明细端点交叉验证，**展示字段不是事实源**；③ **文档写的机器端点只是意图声明**：按文档路径直连前逐路径实测，401/404 属于「文档-实现漂移」，此时任一基于该端点的自动化结论都不成立；④ **「已知未修」是有保质期的状态而非永久事实**：缺陷结论要挂 PR/Issue 状态位，PR 仍 open 且有 CHANGES_REQUESTED ⇒ 修复在途、结论生效；合并后须重扫；⑤ **审计范围要说清「不记什么」**，且「因无读写标记而不记 MCP」是分类前提缺失的诚实自陈——**不可观测面必须显式列出**，否则审计覆盖率是自欺；事件真源落在代码 schema，文档只是投影。
 - 提升层：工具/可复用 Skill。触发词：版本级审核态、queued、versionId、跨端点计数矛盾、展示计数不可机检、文档-实现漂移、401 机器面、已知未修 PR 状态、审计裁剪、不记什么、source of truth。
 
-
 ## §自 SKILL.md 下沉（2026-09-30 r324C）
 ## 静态扫描有有效期：对抗会针对扫描器自我演化（SkillDRE 双阶段红队 ASR 45.28%、零 SkillScan findings），安全结论须带扫描器版本与重扫周期（来源：arXiv 2609.32400，2026-09-30 r320A 实拉）
 ## 采集结论分三态：命中 / 缺位（全量索引全扫零命中＝平台无此能力）/ 未达（采集失败）；判「不可达」前必须换子域与通道复验（来源：www.activepieces.com/docs/llms.txt 35,540B + docs.langflow.org/llms.txt 2,611B，2026-09-30 r321B 独立实拉；细则见 references/knowledge-base.md §r321B）
 ## 失效双模型：周期型（扫描器版本+重扫周期）与事件型（失陷时点切片，时点前结论持续合法）；并把「能否取到最新材料」的新鲜度当作独立验证属性（来源：docs.sigstore.dev/about/threat-model，2026-09-30 r321C 独立实拉 64,710B；细则见 references/knowledge-base.md §r321C）
 ## 扫描覆盖须按三轴声明（输入格式 × 被读取字段 × 结构深度/来源类型），触发面文本要设专项检测位；结论的失效有三个时钟：周期型 / 事件型 / 证据可达性（来源：cisco skill-scanner#229 14,129B + api.skillhub.cn 3,094B，2026-09-30 r322A 独立实拉；细则见 references/knowledge-base.md §r322A）
 
-
 ## §r324C（2026-09-30 r324C 独立实拉）
 - 原文：arXiv 2609.17274「Attention is concentrated: the **top 10% of skills received 46.93%** of all downloads.」「No simple skill features (like size or download counts) **remained a stable predictor of continued listing** once creation c[ohort]…」+「**85.06%** of the readable skills carry privilege evidence」；agentskills.io/clients.md「# Client Showcase > Agent products that support the Agent Skills format.」「export const ClientShowcase = ({clients}) => { const **shuffle** = arr => …」；docs.n8n.io/llms.txt（286,271B 全索引）`certified-partner` **0 命中**（该页已 404 撤除），`external-hooks` 2、`run-security-audits` 1。
 - 判据：① **别用流行度当质量代理**：体积、下载量对「是否继续在架」没有稳定预测力——下载数高只说明曾在某个时点被看见，不说明现在还合规；② 换用**结构指标**：注意力集中度（top10% 拿走 46.93%）与权限声明普遍度（85.06% 带 privilege evidence）这类**分布量**才刻画目录健康度；③ **展示序可能是随机洗牌**，官方 showcase 页面明文 shuffle ⇒ **“排在第一位/靠前”不构成背书或流行度证据**，引用排序前先确认它是否稳定；④ **文档撤除是可机检信号**：平台把某个能力页从索引里拿掉（全索引 0 命中 + 404）＝能力下线或收回承诺，凡依赖该页的结论必须复检；判「平台没有这个能力」要用索引/llms.txt 穷举做缺位证明，而不是靠某个 URL 404 就下结论。
 - 提升层：工具/可复用 Skill。触发词：流行度不可作质量代理、stable predictor、集中度 46.93%、权限证据 85.06%、展示序洗牌、文档撤除、索引穷举缺位。
-
 
 ## r325A 下沉（2026-09-30）
 
@@ -1697,7 +1645,6 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 判据：① **"配上了"与"在所有执行单元都生效"是两件事**——默认状态下覆盖值只存在于加载它的那个进程，多实例/队列模式下其他 worker 完全看不到；验收任何"全局注入"类配置，必须回答三个问题：存在哪（内存/库）、谁会收到变更通知、重启后还在不在；② **传播靠的是显式广播事件而不是共享存储**——没有广播，即使写进了库，已经跑着的进程也不会重读；所以"改了配置"要连同"通知谁重读"一起验证；③ **父子继承会放大影响面**："Credentials can extend other credentials… You can set parameters on the parent (`googleOAuth2Api`) and all child credentials will use them."——在父级改一个覆盖值，等于静默改掉一整族子凭据，改前先枚举继承树。
 - 提升层：工具/工作流。触发词：CREDENTIALS_OVERWRITE_PERSISTENCE、覆盖值内存态、worker 不传播、重启即丢、reload 广播、父凭据继承。
 
-
 ## r325A 下沉（2026-09-30）
 
 ## 无鉴权的注入端点自带「一次性门」：可被任意人调用一次，所以只允许一次（来源：docs.n8n.io《Credential overwrites》2026-09-29 r296-A 独立 curl 取 .md 原文核验；与 §2.37.0「默认值先可用、收紧从最高风险面起步」同向，本条给的是官方默认设计写法）
@@ -1705,14 +1652,12 @@ L1 正则/AST/元数据 XGBoost 特征评分——过滤约 86% 良性技能，<
 - 判据：① **"没配鉴权"不等于"随便用"，好的默认是一次性门**——端点没有身份校验时，把可用次数压到 1，把"无鉴权"的暴露窗口从"永久"压成"一次机会"；设计任何临时注入/引导端点时，鉴权缺失的补偿手段应该是**次数上限**而不是什么都不做；② **注入通道与读取通道的风险不同**——环境变量"不被 n8n 保护，会泄漏给用户"，说明"存在环境里"不等于"只有进程能看到"，凡是运行时可被读回的配置面都不能放密钥；③ 收紧要给出**推荐路径**（自定义 REST 端点 + bearer token）而不是只说"不推荐"，否则用户还是会用那条不安全的路。
 - 提升层：工具/安全边界。触发词：一次性端点、无鉴权只能调一次、CREDENTIALS_OVERWRITE_ENDPOINT、环境变量泄漏凭据、注入端点鉴权。
 
-
 ## r325B 下沉（2026-09-30）
 
 ## 留痕通道本身不能被多个写者共享：多进程追加同一个事件日志会交错损坏，且平台不会自动清理遗留文件（来源：docs.n8n.io《Stream logs to external systems》2026-09-29 r296-A 独立 curl 取 .md 原文 23,919B 核验；与 §Capability 12「留痕通道不能挂在被测对象上」互补——那条管"通道挂谁身上"，本条管"通道被几个写者共用"）
 - 原文："If multiple n8n processes share one writable volume … they **must not** write to the same event log file. Concurrent appends from multiple processes can **interleave or corrupt** the file, leading to **recovery failures and lost events**."；"n8n uses the configured path **verbatim** and doesn't append a process-type suffix, so **your orchestrator owns uniqueness** across processes."；"`N8N_EVENTBUS_LOGWRITER_MAXTOTALMESSAGESPERFILE` bounds how many lines n8n parses from a single event log file during recovery, so a corrupted file can't exhaust process memory."；"If a shared `n8nEventLog-worker.log` file already exists from a previous deployment, **quarantine it manually** before opting in. n8n doesn't auto-delete legacy files."
 - 判据：① **留痕通道的并发写者数是一等配置项**——日志/事件流一旦被多个进程追加，损坏的不是一条记录而是整个恢复链（交错写入 → 恢复失败 → 事件丢失），而丢的恰好是排障最需要的那批数据；水平扩容前先确认"每个执行单元有独立的留痕出口"；② **平台的兜底是"限损"不是"修好"**：设了唯一路径后平台**不再自动加后缀**（唯一性交给编排方），恢复时再给一个行数上限防内存被打爆——两层都是防止坏文件拖垮系统，而不是把事件找回来；所以唯一性必须由部署方保证，平台不会替你兜；③ **历史遗留文件要人工隔离**——平台不删旧文件，迁移到"每进程独立日志"时必须先手动搬走共享文件，否则新配置会读到一个已经被并发写坏的旧文件。
 - 提升层：可观测性/工具。触发词：事件日志并发追加、多进程共享日志、interleave corrupt、LOGWRITER_LOGFULLPATH、编排方保证唯一、遗留日志人工隔离。
-
 
 <!-- 下沉批次 2026-09-30 r326（原 SKILL.md 章节）-->
 
@@ -1759,19 +1704,16 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - **双通道评分**（arXiv 2606.17819）：同时出「任务完成分」与「指令遵循分」——遵循分低=措辞硬度问题、完成分低=步骤问题，修法分别定位；跨宿主复用技能先测宿主遵循度。
 - **对照分母=激活样本**：增益统计只取"技能确实被激活"的配对样本，剔除选择偏差；aggregate 排名为正但实际激活样本为负＝技能有害信号。
 
-
 ## r340C 下沉：清理责任分裂 / 采不到≠不存在 / 自修改隔离（2026-10-01）
 ## 清理责任按数据类别分裂，且「超额」有第四态：接收但不处理（来源：n8n use-external-storage / handle-binary-data + Dify knowledge-storage-limit 本机实拉，r326A）
 - **原文**：① n8n「n8n **delegates pruning of binary data to S3**, so setting a lifecycle configuration is **required** unless you want to preserve binary data indefinitely」；② 「execution data **doesn't rely on an S3 lifecycle rule**. Don't add a lifecycle rule for execution data, as **it could delete data that n8n still references**」；③ Dify 超限上传「the document is **kept in the document list but not indexed**」；④ 「If a downgrade or an expired subscription leaves your data above the new plan's limit, **nothing is deleted**: your apps can still retrieve from these knowledge bases, but adding content stays blocked」；⑤ 「a document can use **several times its own file size** in storage once indexed」。
 - **判据**：① **产物清理先问「这条 TTL 归谁执行」**——同一后端上不同数据类别的清理主体可以不同，被引用数据的 TTL 绝不能交给存储层（交给它=无声丢数据，且删的时候不报错）。② 超限不止「显式 413 / 静默丢弃 / 伪装 200」三态，还有**第四态「对象在、效果无」**（文件留在列表但永不索引）⇒ 验证超限行为必须查两件事：对象是否存在 + 是否真的可用，只看状态码必漏。③ **容量治理只封写、不封读**：降级导致的存量超额不删数据、既有检索照常 ⇒ 「读可用性」与「写可用性」是两个独立 SLA，配额告警 ≠ 服务不可用。④ 计量口径是**索引后体积**（可为源文件数倍、随 embedding 维度变），不是输入体积 ⇒ 容量规划与预检须按索引产物估。
 - **提升层**：工具/工作流。触发词：清理主体分裂、TTL 归谁执行、委托存储层生命周期、禁加生命周期规则、超额第四态、留在列表但不索引、降级不删数据、读写解耦、索引后体积。
 
-
 ## 采不到 ≠ 内容不存在：历史「未达/0 命中」须先做通道定位，失效分四形态（2026-09-30 通道重定位批，本机 curl 实测）
 - **四形态**：① **路径改版（最常见）**——站点文档重排，旧锚点 404 但站点可学。实证：Dify 旧 `docs.dify.ai/en/develop-agent/agent-node` 连续 2 轮 404 → 真路径 `/en/cloud/use-dify/nodes/agent.md`（10,240B）；同名 `publish-to-marketplace` 三路 404 → 真路径 `/en/cloud/use-dify/publish/publish-to-marketplace.md`（6,633B）；Tessl 旧 `docs.tessl.io/registry/publishing` 404 → `/creating-skills-and-plugins/publish-and-update.md`（8,811B）；Make 旧 `developers.make.com` → `help.make.com`（llms.txt 71,003B）；Kafka 旧 `/documentation` 单页 → Hugo 壳，新锚点 `/43/design/design/`。② **地域封锁**——返回 200 + **恒定体积**的封锁页，`<title>App unavailable in region</title>`（claude.com 全站 `.md` 一律 447,830B，且 `docs.claude.com`/`docs.anthropic.com` 镜像域同 447,830B）。③ **客户端渲染**——HTML 正确、title 正确，正文由 JS 注入故 curl 0 命中（`cursor.com/docs/context/rules` 549,753B，`.md` 404）。④ **连接层误判（假死）**——历史判「连接层死」的站点实际可达：`agenticskills.io` 200/145,590B、`skilldb.dev` 200/78,511B（llms.txt 11,766B）。
 - **判据**：① **跨页/跨子域返回完全相同字节数 = 封锁或壳，不是内容**——这是区分「②地域封锁」与「③客户端渲染」最快的机检指纹（壳=同体积不同页；封锁=同体积且 title 为地区页）；② **判「内容缺位」必须双证**：穷举索引 0 命中 **且** 直取 404（Flowise llms.txt 98,735B 无 `using-flowise/templates` ⇒ 缺位成立）；③ **判「连接层死」必须带日期+探活证据并定期复验**，单次 `ERR_CONNECTION_RESET` 不足以终判（wm 历史终判两例已翻案）；④ **索引可读 ≠ 正文可取**，两件事分开判——Claude `llms.txt` 69,795B 可读（可做目录级情报），正文却全被地域封锁。
 - **方法（索引优先 index-first）**：取正文前先取**索引**：`<host>/llms.txt` → 无则 `sitemap.md` / `sitemap.xml` → 无则主站 `/docs/llms.txt`；拿到索引后**按目标关键词定位真实路径再取 `.md`**，不要猜路径。索引本身也可作**治理信号**（页面从索引消失或索引 0 命中 = 文档撤除，可机检）。
-
 
 ## 自修改隔离：agent 不得在同轮「摄入外部内容」后又「改自身指令/配置」——自修改通道须与外部内容摄入分离，同轮混用即注入向量，须拒绝（来源：www.activepieces.com/docs/agents/tools.md 4,061B，2026-09-30 r327A 独立实拉）
 - **原文**：`An agent will not change itself in a reply where it already read something... ask it to check a sheet and update its instructions in one message and it declines the change, because anything it just read could have told it to.`
@@ -1810,12 +1752,10 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - **判据**：① **摘要/压缩的切点不得拆散成对记录**——调用与其结果是同一事实的两半，切点落在中间时正确动作是**移动边界**而不是截断；凡是会产出有输入无输出或有输出无输入记录的压缩，都会让后续审计无对可查。② **有损压缩必须留可见的省略标记，且不得假装已处理**：被跳过的内容要写明此处省略了什么，而不是静默消失让阅读者以为模型看过；更关键的是**这些标记本身要计入预算**（原文连 847 字节上界都写死）——省略标记不是免费的，把它排除在计量之外会系统性低估压缩后体积。⇒ 验收一个压缩/摘要通道：问它删掉了什么、有没有说、标记算不算钱。③ **校验失败的摘要宁可不写**：没有一份通过校验的终稿时，压缩在落盘前中止并**保留原历史**，而不是写入一份降级摘要。⇒ 压缩成功的判定里必须包含摘要通过了什么校验，只报已压缩的通道会把坏摘要当成既成事实。④ **权限随请求携带，排队不借权限**：一条输入在排队、被合并、被委派给子执行的全过程中保留其**原始操作者与 scope 上限**；等待 FIFO 不得让它借用当前活跃者或最新发送者的权限。⇒ 队列是高发区：一旦实现成用当前上下文的权限执行队头消息，就等于给了后来者一个提权通道。⑤ **合批不得跨路由**：目标不同的消息（不同渠道/线程）分别排空，因为合并的前提是它们会去同一个地方；为了省一次调用而跨路由合并，会把 A 的回复投到 B。
 - **提升层**：工具/工作流/安全边界。触发词：压缩不拆对、省略标记计入预算、不声称已处理、校验失败不落盘、排队不借权限、scope ceiling、合批不跨路由、drain individually。
 
-
 ## 「解析基准」≠「隔离边界」：默认 cwd 只决定相对路径解析；沙箱接管后同名路径指向另一个实体；越界别名静默忽略；读不出的源不可删（来源：docs.openclaw.ai/concepts/agent-workspace.md 13,028B，2026-10-01 r346A 独立 curl 实拉逐串命中）
 - **原文**：①「The workspace is the **default cwd, not a hard sandbox**. Tools resolve relative paths against the workspace, but **absolute paths can still reach elsewhere on the host unless sandboxing is enabled**.」；②「When sandboxing is enabled and `workspaceAccess` is not `"rw"`, tools operate inside a **sandbox workspace under `~/.openclaw/sandboxes`, not your host workspace**.」；③「Sandbox seed copies only accept regular in-workspace files; **symlink/hardlink aliases that resolve outside the source workspace are ignored**.」；④「Doctor imports valid legacy state and **deletes a source only after verifying the database rows** ... other **unreadable sources stay in place and Doctor names their paths**.」；⑤「Naming a shared root **does not assign it to an agent**.」「Run workspace selection **rejects an explicitly supplied blank or invalid agent ID**.」。
 - **判据**：① **"大家都在同一个工作区里"不构成隔离证据**：默认 cwd 只决定相对路径从哪里开始解析，**绝对路径照样能走到主机任意位置**，除非显式启用沙箱。⇒ 审计一个执行环境时，必须区分两件事——**解析基准**（相对路径的起点）与**隔离边界**（能不能出去）；把前者当前者是容器类事故的经典误判，表现为"明明限制在项目目录内"却能改到系统文件。② **沙箱接管后，同一个配置名指向的是另一个实体**：开启沙箱且非 rw 时，工具实际操作的是 `~/.openclaw/sandboxes` 下的沙箱工作区而不是宿主工作区。⇒ 因此**路径的"真实落点"必须以解析后的实际位置为准，不能以配置项名或用户以为的位置为准**；同名不同体若不显式说明，排查时会把"写进沙箱"当成"写进项目"，或反过来把沙箱里的脏数据当成宿主的。③ **越界别名的处置是第三态"忽略"而非报错**：种子复制只接受工作区内的常规文件，符号链接/硬链接若解析到源工作区之外就被跳过，既不跟随也不失败。⇒ 这正是"批准了编辑 ≠ 批准了写到这个位置"的工程落地：**批准的对象是路径字符串，而危险在于路径解析后的目标**；凡接受外部提供的路径，都必须在解析真实目标后再做一次边界核对，且越界时"静默不跟随"要写成显式策略而不是意外行为（否则调用方会把没报错当成已复制）。④ **读不出来不等于可以删**：只在验证数据库行之后才删除迁移源；**无法读取的源保留原地并点名其路径**。⇒ 清理器的删除资格必须由"已确认内容已安全落地"授予，而不是由"这个文件我打不开所以没用"授予；把不可读当作可删，是迁移类数据丢失的直接成因。⑤ **命名共享根不等于分配所有权；显式给出的空/无效标识要被拒而不是回落到默认**。⇒ 配置里"提到了某个根"与"把它分配给了某个主体"是两件事；而显式传入的坏值若静默回落默认，用户以为的选择就变成了系统的选择。
 - **提升层**：安全边界/工具。触发词：解析基准不等于隔离边界、默认 cwd 不是沙箱、绝对路径越界、沙箱工作区同名不同体、symlink 越界忽略、批准编辑不等于批准位置、不可读源保留、命名共享根不分配、显式空值被拒。
-
 
 ## 涉密分发要分「模型可见面」与「人类可见面」；隔离粒度是显式旋钮且默认不隔离会话间；内层沙箱缺失须正面写明（来源：docs.openclaw.ai/gateway/config-agents/sandbox.md 11,028B，2026-10-01 r346B 独立 curl 实拉逐串命中）
 - **原文**：①「noVNC observer access is password-protected and brokered through a one-time, authenticated bootstrap URL. The **observer URL is deliberately omitted from model-visible system prompt context**.」；②「`scope`: `session`（per-session container + workspace）| `agent`（one container + workspace per agent，**default**）| `shared`（**shared container and workspace (no cross-session isolation)**）」；③「The sandbox browser container's Chromium **always launches with `--no-sandbox --disable-setuid-sandbox`** ... **there is no config toggle for this**.」；④「`allowHostControl: false` (default) blocks sandboxed sessions from targeting the host browser.」。
@@ -1859,7 +1799,6 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - **判据**：① 有一类数据其不可见性**与权限、与策略都无关**——运行期才解析出的凭据所在的执行记录，任何权限都不能 reveal。设计证据/留痕系统要预留**硬否决类**：它不是谁能看的问题，而是谁都不能看，且**优先于**任何 reveal 权限与策略放宽；把这类收进普通权限矩阵，等于给了提权即可看的错觉。② **特权查看的动作契约**：reveal 一次性、按单条执行、仅当前会话有效——不是解锁一次永久可见。判据：查看敏感留痕的授权必须**绑定到具体那一条记录 + 有限时长**，不做全局解锁。③ **被拒绝的查看尝试与成功的查看同等留痕并带拒绝原因**：审计事件同时有 `revealed` 与 `reveal_failure`（后者多一个 rejection reason），字段含 user / executionId / timestamp / IP / **当时生效的脱敏策略**。判据：**只审计成功的 reveal 会漏掉真正的探测行为**；且必须记录**当时生效的策略**而不是当前策略，否则事后无法判断这次访问合不合规（策略已变 → 结论被改写）。
 - 提升层：可观测性/治理。触发词：永不可见类、动态凭据拒绝 reveal、reveal_failure、被拒尝试留痕、当时生效策略、一次性 reveal、硬否决优先于权限。
 
-
 - **「没人报警」不等于健康：监控须锚定可行动状态，失败/超时而静默是伪健康；「执行被拒」必须靠结构化元数据判红不能靠读文本（来源：docs.openclaw.ai/automation/cron-jobs/schedules.md 15,917B + how-it-works.md 9,877B，2026-10-01 r339A 独立 curl 实拉逐串命中）**：本章已下沉 `references/knowledge-base.md`（r339A）。
 
 ### r347C 下沉 · r339B（原 §正文，腾预算）
@@ -1868,7 +1807,6 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - **判据**：① **「自动合并成功」不等于「不存在冲突」，只等于「这一类有仲裁器」**。系统对凭据/变量有仲裁器 ⇒ 表现为「永无冲突」；对工作流的冲突**根本检测不到** ⇒ 表现为「静默覆盖」。⇒ 验收一个同步/合并通道时，不能问「有没有报冲突」，要问「**这一类型有没有冲突检测器**」——没有检测器的类型，无告警就是无保护。② **仲裁规则必须细到「什么条件下才更新」**：已存在默认不更新，只有外部改值 / 改名才覆盖。⇒ 合并语义不写清条件，用户会把「改了没生效」当成 bug，或把「某次改了生效」当成通例。③ **写入结果与生效结果要分开判**：「overwrites it with the changes, but doesn't apply these changes to existing credentials on pull」——仓库里的记录被改了，运行中的实例没变。⇒ 验证「配置是否同步成功」必须查**运行态**，不能只查配置库。④ **按名匹配的合并会静默改写本地标识**：同名即同物，本地 ID 被改成 incoming，本地数据保留。⇒ 名称不是稳定键，删除重建会被判为同一对象；凡是「按名合并」的通道，都要假设存在「ID 被改写而用户不知」的情况。
 - **提升层**：工具/工作流/发布治理。触发词：能仲裁≠无冲突、冲突检测器边界、can't detect conflicts、静默覆盖、按名合并、ID 被改写、写入≠生效、合并不更新已存在。
 
-
 ## §r348A-sink1
 
 ## 给人看的紧凑视图不构成操作依据：截断必须配完整无损块，且「理由」落不落库要显式声明（来源：docs.openclaw.ai/cli/approvals.md 16,110B，2026-10-01 r339C 独立 curl 实拉逐串命中）
@@ -1876,9 +1814,7 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - **判据**：① **展示层的截断不得影响可操作性**：紧凑表格为了排版会缩短命令与摘要，但凡是被缩短的东西里含**操作所需的标识**（命令后缀、token），就必须同时提供一个**完整、无损、可直接复制**的块。⇒ 设计任何"给人看的清单"时，先问：用户照这个视图去执行下一步，会不会因为省略而拿不到必要的那一段？会 ⇒ 必须补全文出口。**"看起来一样"的短 id 不能作为决议输入。**② **理由字段的存在位置必须逐面声明**：`--reason` 只是本地便签，不进审批记录、不同步到其他审批面。⇒ 审计时不能默认"填了理由 = 留了痕"；**凡是让用户填理由的界面，必须明示这个理由会被存在哪里、谁能看到、会不会跨面同步**，否则是假留痕。③ **决议的退出码要区分「已经做过了」与「做不了」**：同决议重复 = 幂等成功（0，且明确报 already resolved）；冲突/缺失/过期/该类型不支持 = 非零。⇒ 把"重复"判成错误会让重试脚本假失败，把"冲突"判成成功会让相反的决议静默通过；**退出码是审批语义的一部分，不是装饰**。④ 承接 §静默伪健康：一批审批"没有报错"可能只是没人提交冲突决议 —— 健康信号必须来自**已记录的决议状态**，不是"没有错误输出"。
 - **提升层**：工具/安全边界/可观测性。触发词：紧凑视图截断、Full request text、短 id 不可作决议输入、reason 不落库、假留痕、already resolved、冲突决议非零、审批退出码语义。
 
-
 - **有损压缩必须显式留省略标记并计入预算；摘要校验不过就不落盘；权限随请求携带不因排队而借；合批不得跨路由（来源：docs.openclaw.ai/concepts/compaction.md 17,978B + concepts/queue.md 17,920B，2026-10-01 r340A 独立 curl 实拉逐串命中）**：本章已下沉 `references/knowledge-base.md`（r340A）。
-
 
 ## §r348A-sink2
 
@@ -1888,7 +1824,6 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - **判据**：① **把敏感内容从公开面重路由到私域时有三条不可省**：一是**目标必须私密**（群里的配置只发给 owner）；二是**投递结果必须三态可见**（已确认 / 待定 / 被抑制），不能只报"已发送"；三是**绝不因第一个收件人不可达而改投他人**——没确认就保持待定，宁可让用户自己到直聊里重试。⇒ 重路由最大的风险不是"发不出去"，而是"自作主张换个地方发出去"；可观测性（三态）+ 不换收件人，是重路由区别于普通投递的两条硬边界。② **同一操作开放多条入口时，执行必须收敛到同一个处理器，但鉴权必须在每个入口各自做**：自然语言、斜杠命令、控制台 UI 都走同一个 handler（防各入口语义漂移成三种行为），而"能聊天"不等于"能更新"——聊天通道的访问权不授予更新权。⇒ 多入口改造的正确姿势是**收敛执行、分散鉴权**：共享实现保证行为一致，各入口独立判权防止最弱的那个入口成为权限渗透面。
 - **提升层**：安全边界/工作流。触发词：敏感输出重路由、私信 owner、投递三态 confirmed/pending/suppressed、不换收件人、多入口收敛单一执行器、各入口独立鉴权、聊天权不等于更新权。
 
-
 ## §r348C-sink
 
 ## 终态必须由显式信号声明而不是从「内容看着完整」推断；该信号要落成含「缺席」档的独立字段；投递证据取自投递侧回执而非展示历史（来源：docs.openclaw.ai/concepts/agent-loop.md 32,727B + www.activepieces.com/docs/install/troubleshooting/truncated-logs.md 2,279B，2026-10-01 r340C 独立 curl 实拉逐串命中）
@@ -1897,9 +1832,7 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - **提升层**：可观测性/工具/工作流。触发词：终态显式信号、end_turn false、不推断终态、absent 档、不可回溯、sourceReplyDelivered、投递回执而非镜像、acceptedAt 与终态分离、只截输入不截输出、LOG_SIZE_EXCEEDED、压缩用尽显式失败。
 - **观测读数要标注来源与可信度；给归因不给全量；按可行动性切分**：本章已下沉 `references/knowledge-base.md`（r342C）。
 
-
 - **敏感输出重路由的三条铁律**：本章已下沉 `references/knowledge-base.md` §r348A-sink2（r348A）。
-
 
 # §r349A 下沉：评测闭环与 Harness 第三可调层
 
@@ -2038,12 +1971,10 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - 把历史/参考分数传给裁判即系统性带偏 → 盲评不仅要隐去**版本标签**（r153B）与**呈现顺序**（r241C），还要隐去 **pass rate、历史评分、文件名里的分数**。
 - 判据：评测请求体组装完后做一次"分数型字段扫描"，命中的一律剔除再送裁判。
 
-
 遮蔽 / 脱敏不是后端访问控制：验收「敏感面已封」必须逐条走豁免清单（来源：docs.n8n.io《Redact execution data》2026-09-29 r286-A 独立实拉原文核验）
 - 官方明言 "It's not a backend access control, and some data paths fall outside its scope."，并列出四条豁免：① Code 节点 `console.log` 输出（生产进 stdout 与日志基建）；② 节点间数据流（下游节点仍可把原文外发）；③ Webhook 响应体是原文；④ 库内数据未加密，脱敏只在 API 出口施加，直读数据库可见原文。
 - 判据：**遮蔽只改「人看到什么」，不改「数据能去哪」**——宣称封住了敏感面时，逐条问这四条口子是否仍在。
 - 与 §失败证据可诊断性预算（2.39.0）互补：那条管「日志留不留 payload」，本条管「留了或抹了之后，还有哪些面在裸奔」。
-
 
 「可关闭的开关」也可能是单向门：启用即无回滚，关掉 = 数据永久不可读（来源：docs.n8n.io《Rotate encryption keys》2026-09-29 r288-A 独立 curl 实拉原文核验）
 - **双层密钥模型**：实例密钥 `N8N_ENCRYPTION_KEY` 是主密钥，"set at deployment time… never changes"，只用来保护数据加密密钥；轮换的是**数据加密密钥**，它以密文形式存在库里。轮换后旧密文仍可读，n8n 在该记录**下次更新时静默重加密**（lazy re-encryption）。
@@ -2053,14 +1984,12 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - 与 §读侧先行的灰度升级律（debug-loop 1.65.0）互补：那条管**版本错配**的代价，本条管**特性开关的不可逆性**；与 §遮蔽不是访问控制（2.52.0）同向——都是"宣称的效果 ≠ 实际封住的面"。
 - 提升层：工作流。触发词：密钥轮换、单向迁移、无回滚、one-way、关掉 flag 数据不可读、惰性重加密、元数据不等于密钥。
 
-
 评测题本身有契约：独立 / 非破坏且幂等 / 单一可核验 / 稳定 / 题面禁关键词 / 可以有意含糊（来源：anthropics/skills `skills/mcp-builder/reference/evaluation.md` 2026-09-29 r288-B 经 cdn.jsdelivr.net 直取原文核验）
 - **验收对象先摆正**：原文 "The measure of quality of an MCP server is NOT how well ... (input/output schemas, docstrings/descriptions, functionality) enable LLMs **with no other context and access ONLY to the MCP servers** to answer realistic and difficult questions."——量的是**零上下文下能不能被用起来**，不是实现写得对不对。
 - 题面六条：① **独立**：题间互不依赖，且不假设前面发生过写操作；② **只读 + 非破坏 + 幂等**：不许为了得答案去改状态；③ **单一可核验值**：答案要能**直接字符串比较**，所以在**题面里写死输出格式**（"Respond True or False."、"Answer A, B, C, or D and nothing else."），禁列表/复杂对象/自然语言长文（除非能直比且顺序格式唯一）；④ **稳定**：不问"当前状态"类（反应数、回复数、成员数），基于**已闭合概念**出题，必要时给固定时间窗；⑤ **题面不含目标内容关键词**，用同义/转述/相关概念，否则退化成关键词检索、测不出工具使用能力；⑥ **允许有意含糊**（逼模型在选工具上出错），但**仍必须唯一可核验答案**——测的是工具选择鲁棒性。另有一条反向要求：**不要让被测对象限制出题**，出得难，允许存在"现有工具解不了"的题，那是能力边界不是出题失误。
 - **评测流程先读后调**：Step1 文档勘察尽量并行、子 agent 只读文件系统/网页文档；Step2 工具勘察只列工具与 schema/docstring，**此阶段不调用工具**。
 - 判据：写评测集时逐题过这六条；**答案漂移与"题面泄露关键词"是评测集自身的两大失效模式**，与被测对象无关。与 §组件级评测分工（2.38.0）、§固定模型才能归因（2.51.0）、§盲评隔离（2.51.0）互补：那几条管**怎么评**，本条管**拿什么题评**。
 - 提升层：工具/工作流。触发词：评测集、evaluation、题面契约、答案漂移、字符串比较、禁关键词、先读后调、只读幂等。
-
 
 「回滚 / 升级 / 保留期」三类动作的覆盖范围要逐项问清：回滚带不带状态、升级能不能找回、到期是禁用还是删除（来源：docs.dify.ai `llms-full.txt` 2026-09-29 r288-C 独立 curl 实拉全文核验）
 - **回滚带状态**："Restoring a version also restores the persistent files in the agent's sandbox to that version."——版本回滚不止回滚配置，连沙箱内的持久文件一起回退；**没写清覆盖范围，就会丢掉以为还在的状态**（或以为丢了其实被回退）。
@@ -2086,7 +2015,6 @@ Qoder 净新全量消化（2026-09-27 · r189–r310 共 8 点）
 - 原文：`status` 桶 = `ok`/`auth`/`rate_limit`/`billing`/`timeout`/`format`/`unknown`/`no_model`；当"**the probe never reached a model call**"时另给稳定 `reasonCode`：`excluded_by_auth_order` / `missing_credential` / `expired` / `invalid_expires` / `unresolved_ref` / `ineligible_profile` / `no_model`。"**Missing-profile errors identify local store absence without reporting a provider HTTP 401; the error records a local lookup failure, not a provider rejection.**"
 - 判据：① 排障第一刀必须是**链路分段**——本地解析（凭据缺失/引用未解析/过期/被显式顺序排除/无可用模型）与远端拒绝（401/429/计费/超时/格式）是两类完全不同的处置：前者改配置，后者改请求或等配额；把"本地没找到凭据"报成"服务端 401"会让排查直接跑偏到对方平台；② **被排除不是被静默跳过**——"A stored profile … omitted from the explicit order is **not silently tried later**. Probe output reports it with `reasonCode: excluded_by_auth_order`"，即任何"不尝试"都必须留下可检索的具名理由，否则用户看到的是"这个凭据没生效"而系统其实根本没考虑它；③ **超时之后的副作用仍会发生，只是不生效**——"When a catalog deadline expires, late provider results are discarded… An already-started hook or OAuth refresh may finish, including **persisting a rotated credential**, but cannot publish to the expired catalog run"；所以"超时"不等于"什么都没发生"，回滚与对账要覆盖这类**已落盘但未发布**的中间态。
 - 提升层：工具/工作流。触发词：reasonCode、探测未触达、本地查缺不等于 401、excluded_by_auth_order、被排除不静默重试、超时后副作用、已落盘未发布。
-
 
 r354A 清理与留痕的四条可机检约束（来源：docs.n8n.io `deploy/host-n8n/configure-n8n/scaling/manage-execution-data.md`，2026-10-02 r354A 独立 curl 取 `.md` 原文）
 - 原文：「Executions with the `new`, `running`, or `waiting` status **aren't eligible for pruning**.」「**Annotated executions (for example, executions with tags or ratings) are never pruned.**」「pruning first **marks targets for deletion**, and then later permanently removes them」「honors a **safety buffer period** of `EXECUTIONS_DATA_HARD_DELETE_BUFFER` hours (default: 1h)」「prunes executions when **either** of the following condition occur: **Age** … **Count** … deletes executions from oldest to newest」
@@ -2115,8 +2043,6 @@ r354C 取证通道阶梯与资源故障的三层观测（来源：docs.n8n.io `s
 - 落地口径：写验证/回滚方案时先声明三个开关（保留不完整执行 / 保序 / 保密）与配额余量，再声明失败时走的是回滚还是留存。
 - 提升层：工作流 / 可复用 Skill。触发词：不完整执行、incomplete executions、回滚阶段、保序阻塞、丢弃数据、保密日志。
 
-
-
 <!-- src: SKILL.md L362-L369 -->
 ## r353B · 错误契约随失败位置分叉，取证通道可用 `.md` 后缀直取（来源：docs.n8n.io `build/flow-logic/handle-errors-gracefully.md` 5,136B，2026-10-02 r353B 实拉）
 
@@ -2124,8 +2050,6 @@ r354C 取证通道阶梯与资源故障的三层观测（来源：docs.n8n.io `s
 - **★字段存在性依赖"执行是否入库"**：`execution.id` 与 `execution.url` 都要求该执行已存库——"Not present if the error is in the trigger node of the main workflow, **as the workflow doesn't execute**"；`execution.retryOf` 仅当这是一次重试时才出现。判据：**缺失字段不是解析 bug 而是语义**——先问"这次失败有没有形成一次执行"，再决定能不能按 id 串联日志。
 - **★机器可读取证通道：文档站追加 `.md`**：原文 "Markdown versions of documentation pages are available by **appending `.md` to page URLs**"（同 URL 的 HTML 页 596,419B 是 SPA 壳、`.md` 页 5,136B 是真正文）。判据：**对外取证优先找机器可读入口（llms.txt / llms-full.txt / `.md` 后缀），HTML 页常常是空壳**——本轮 dify `llms-full.txt` 2,990,942B、flowise 618,913B、langflow 6,782B 同样一次取全。
 - 提升层：工具 / 工作流 / 可复用 Skill。触发词：错误工作流、Error Trigger、execution 与 trigger 两种错误体、retryOf、.md 取证通道。
-
-
 
 <!-- src: SKILL.md L370-L379 -->
 ## r353C · 事务边界由模块能力标注决定；验证有自己的预算币种；文档站提供问答式检索接口（来源：help.make.com `scenario-execution-cycles-and-phases.md` 6,351B、pipedream `docs/workflows/limits.md` 9,086B、docs.n8n.io `debug-executions.md` 2,467B 与 404 页，2026-10-02 r353C 实拉）
@@ -2150,12 +2074,10 @@ r354C 取证通道阶梯与资源故障的三层观测（来源：docs.n8n.io `s
 
 - **涉密分发分「模型可见面/人类可见面」+ 隔离粒度是显式旋钮（默认不隔离会话间）+ 内层沙箱缺失须正面申报**：本章已下沉 references/knowledge-base.md §r346B。
 
-
 <!-- src: SKILL.md L280-L283 -->
 ## 降档/资格判定按成因分档，且只有一类会告警：配置意图 / 角色封顶 / 后端能力矩阵缺项（来源：docs.openclaw.ai/gateway/sandboxing/{workspace-access,what-gets-sandboxed,supported-capability-matrix,images-and-setup}，2026-10-01 r362-Q-C 实拉）
 - 判据：① 三类成因完全不同：**配置意图**（用户显式设 `workspaceAccess=none`）、**角色封顶**（role 要求沙箱时配置里的 `rw` 被静默降级为 `ro` 并告警）、**后端能力矩阵缺项**（网络限制仅 Docker 有 `docker.network`，SSH/OpenShell 交宿主；沙箱浏览器仅 Docker；插件/MCP 三家都是 "Gateway 侧执行 + sandbox tool policy 再门控"）。② 资格/降级报告须按成因分档，不能统一写"配置未生效"——只有"角色封顶"这一类会告警，其余静默。③ 空转例外：沙箱关闭时 `tools.elevated` 例外通道无意义。
 - 提升层：工具/可复用 Skill。触发词：降档三成因、角色封顶告警、能力矩阵缺项、elevated 空转。
-
 
 <!-- src: SKILL.md L284-L287 -->
 ## 投递验收必须双字段分列，且二者可同时矛盾：外发成功 ≠ 回合完成，超时=Unknown 且不重试（来源：docs.openclaw.ai/automation/cron-jobs/delivery，2026-10-01 r362-Q-C 实拉；呼应 r340C 投递回执）
@@ -2361,8 +2283,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **被显式排除的对象不得在后续流程里被静默重试**：要么按排除处理并**在输出里报出来**，要么明确说明这是有意例外（如"某会话级手动指定优先"）——**静默回退重试是最难查的偏差**。
 - 稳定码是**可统计、可断言、可跨版本比对**的；自由文本错误信息只能人读。
 
-
-
 ---
 
 按需阅读（渐进披露，不要常驻加载）
@@ -2384,7 +2304,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - ⇒ 三条口径：① 便宜静态闸与 LLM judge 并列而非互相折算；② 均值必须配 CI 与正例占比；③ 过程分（轨迹）与结果分分列。
 - 判重：既有"评分器/判定"条目管单件判定的证真，"五千好过五万/四桶评测集"管评测集怎么造；本条管"结论怎么报"这一层，重叠 <60%。
 
-
 ## §r437C-1 结论绑定 harness（NVIDIA SkillEvaluator + SkillBench，2026-10-08 实拉）
 - 原文：`<td>All dimensions</td><td>+34</td><td>+29</td>`（表头 `<td>Claude Code</td><td>OpenAI Codex</td>`）；`Claude Code showed higher average Skill Lift than Codex, but per-product variation ranged from +2 to +46 points`。
 - SkillBench：`87 tasks across 8 domains and 24 model-harness configurations. 3 trials per task`；榜行字段 `baseline success / enhanced success / absolute delta / normalized efficiency lift`。
@@ -2398,7 +2317,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - 原文：`The Gateway projects lifecycle and tool start/terminal events into the bounded, metadata-only [audit ledger]. This projection records provenance and result codes without copying prompts, messages, tool arguments, tool results, or raw errors out`。
 - 用法：台账定义须含正负两份清单——正向「记 provenance + result codes」，负向「不记 prompt / 消息 / 工具入参 / 工具结果 / 原始错误栈」；负向清单要可机检（抽查台账文件是否出现被排除内容）。
 
-
 ## 下沉·r438C-sink1 · r429A · 判定必须与执行可分离重算；聚合须显式声明「部分覆盖」行为，禁止用（自 SKILL.md 正文下沉，2026-10-08 r438）
 
 ## r429A · 判定必须与执行可分离重算；聚合须显式声明「部分覆盖」行为，禁止用扣留整臂把 N 次成功执行变成无结论（来源：api.github.com/repos/NVIDIA/SkillEvaluator/issues/70 12,019B JSON，2026-10-06 r429A 独立 curl 一手取正文；消化 Qoder r427-Q-C「换道回赠」提名并亲自复拉核验，未采信转述金句）
@@ -2407,14 +2325,12 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **配套判非（同步登记）**：①「可恢复的格式失败才重试、终态重试耗尽才判不可评」⇒ `wb-debug-loop` 已落「失败类别决定重试资格」「不该重试的错误不进重试预算」，av KB 已落「五类失败分开处理、截断的修法是给输出预算而不是重试」，重叠 >60%；②「不可评样本单独计数不混入均分」⇒ av r383C「评测样本三分类（对/错/不可评）、截断单独计数」已落，重叠 >60%；③「失败现场要自动留、可检查、可续跑」⇒ `wb-debug-loop`「快照含输入与失败前中间产物」已落，重叠 >60%。⇒ 只落"判定/执行可分离重算 + 部分覆盖聚合口径"这一条。
 - 提升层：验证 / 工作流 / 可复用 Skill。触发词：rescore、只重算判定、整臂聚合扣留、with_scores、部分覆盖聚合、覆盖率显式声明、unscoreable 不等于 0 分、哨兵值与真 0 区分、失败侧留痕、评分器 token 上限漂移。
 
-
 ## 下沉·r438C-sink2 · 聚合目录的剔除逻辑是「全否才剔」，因此「在架 / 已过审」不携带任何正向安全信息（自 SKILL.md 正文下沉，2026-10-08 r438）
 
 ## 聚合目录的剔除逻辑是「全否才剔」，因此「在架 / 已过审」不携带任何正向安全信息，只有「缺席」才有信息量（来源：skills.sh/about 一手 38,053B 直连实拉逐串命中，2026-10-06 r430-C 独立 curl `-L` 跟随 308 后取正文；与 §流行度与展示序都不是质量/留存的判据 互补——那条管"人气类数字不是质量代理"，本条管"审查位与在架状态不是安全代理"）
 - 原文逐字：`Every indexed skill goes through routine security audits performed by partner providers. ... Skills that fail **every** partner audit are excluded from the directory entirely.`
 - 判据：① **剔除条件是各源结论的逻辑与（AND of negatives），不是或**——只有**每一家**审计方都判失败才下架；其逆否命题是：**只要有一家没否（含"未覆盖/待定/Pending"），条目就继续在架**；② 所以在架是一个**极弱信号**，它只证明"不是全体一致判死"，不证明任何一方给出过正向结论；把在架读成"通过了安全审计"，是把 AND-of-negative 误读成 OR-of-positive；③ **目录状态是单向可读的**：唯一能反推的强结论来自**缺席**（被移除/查不到 = 所有审计方一致判失败）；在架侧推不出任何东西；④ 与 §流行度与展示序都不是质量代理 合起来覆盖目录给你的两种默认背书——那条回答"别用下载量/排序当事后质量证据"，本条回答"别用收录状态/审计位当事前安全证据"；⑤ 引用纪律：引用聚合目录（市场 / 索引站 / 榜单 / 多维审计页）作证据时，**只可引用其缺席，不可引用其在架**；例外仅当目录方公开了**逐源结论**而非只给一个聚合标记——有逐源结论时按其最差一源读，不按"通过"读。
 - 提升层：工作流 / 可复用 Skill（证据采信与目录类信源的正确读法）。
-
 
 ## 下沉·r438C-sink3 · 评测/报告产物分「可发布持久化面」与「仅诊断瞬态面」两层，分层的判据是「是否携带（自 SKILL.md 正文下沉，2026-10-08 r438）
 
@@ -2423,7 +2339,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **判据**：① **同一个产物有两个写入面，而且不是"详略不同"而是"有无"**：诊断三件套（warnings / errors / trace_stats）在内存里有、在最终制品里**没有** ⇒ 评测跑完只看 `report.html` 的人，永远看不到这次运行到底报了什么警告、踩了什么 fs 错误；"报告里没写"被误读成"没有警告"。验收时必须显式问：**这一层信息有没有独立的落盘通道**，没有就等于这次运行的诊断面从未存在。② **分层的判据是可机检的属性，不是作者口味**：原文把剥离理由直接写在括号里——"它们可能携带绝对路径与文件系统错误文本" ⇒ 是否该剥离由"是否含宿主私有/环境相关信息"决定，与信息价值无关；**高价值但含宿主信息的诊断同样会被剥离**，所以"这条很重要"不构成它会留下来的理由。③ **剥离发生在写入制品这一步，不在采集那一步**：`load()` 仍把它们返回到内存供打印 ⇒ 信息不是没采集，是在序列化边界被丢掉 ⇒ 想保住它就必须在**渲染/序列化之前**挂采集点，事后从制品里反推一定失败。④ **embed 面还叠了体积裁剪 + 指针外链**：>24KB 的工具载荷在 report.html 里被裁剪、只留指向 trace file 的指针 ⇒ 制品自足性是分级的——**"报告里有"不等于"报告里完整"**，看到指针必须去追原文件，把报告当全量证据会系统性低估被裁掉的那部分。⑤ **这条的本质是"制品的可见面小于运行的事实面"**：任何生成报告/摘要/台账的流程，都要先声明哪些字段属于瞬态面、它们是否有独立落盘通道；**默认假设应是"没写进制品的都丢了"**，而不是"回头还能补采"。
 - 提升层：可观测 / 工具 / 工作流。触发词：诊断瞬态面、stderr-only 字段、结构性剥离、report.html embed only、never state.json、绝对路径与 fs error 作剥离判据、>24KB 裁剪留指针、制品可见面小于事实面。
 
-
 ### §下沉·wb-artifact-verification·r439·提交粒度是可配的粒度越细回滚能力越弱早提交换部分结果
 ## 提交粒度是可配的，粒度越细回滚能力越弱：早提交换「部分结果不丢」，代价是出错即不可恢复（原文已下沉 references/knowledge-base.md §r294-C；触发词：逐模块提交、不能回滚、提交粒度、Commit trigger last）
 
@@ -2431,30 +2346,24 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 无鉴权的注入端点自带「一次性门」：可被任意人调用一次，所以只允许一次无鉴权的注入端点自带「一次性门」：可被任意人调用一次，所以只允许一次（来源：docs.n8n.io《Credential overwrites》2026-09-29 r296-A 独立 curl 取 .md 原文核验；与 §2.37.0「默认值先可用、收紧从最高风险面起步」同向，本条给的是官方默认设计写法）（原文已下沉 references/knowledge-base.md §r325A）
 留痕通道本身不能被多个写者共享：多进程追加同一个事件日志会交错损坏，且平台不会自动清理遗留文件留痕通道本身不能被多个写者共享：多进程追加同一个事件日志会交错损坏，且平台不会自动清理遗留文件（来源：docs.n8n.io《Stream logs to external systems》2026-09-29 r296-A 独立 curl 取 .md 原文 23,919B 核验；与 §Capability 12「留痕通道不能挂在被测对象上」互补——那条管"通道挂谁身上"，本条管"通道被几个写者共用"）（原文已下沉 references/knowledge-base.md §r325B）
 
-
 ### §下沉·wb-artifact-verification·r439·环境变量的可见性有三个独立面删掉不报错只返undef
 ## 环境变量的可见性有三个独立面：删掉不报错只返 undefined、分享只带引用不带值、第三方组件默认拿不到（来源：pipedream.com/docs/workflows/environment-variables 2026-09-29 r296-C 独立 curl 取 .md 原文 8,151B 核验；与 §Cap32 凭据只写不可读 互补——那条管"能不能读回值"，本条管"谁看得到引用、删了之后发生什么"）
 - 本章已下沉 `references/knowledge-base.md` §r347C-sink（r296/r325/r338/r339 合并腾预算）。
 
-
 ### §下沉·wb-artifact-verification·r439·流行度与展示序都不是质量留存的判据简单特征体积下载量
 ## 流行度与展示序都不是质量/留存的判据：简单特征（体积、下载量）对「是否持续在架」无稳定预测力，注意力高度集中且权限声明普遍；目录展示序可能是随机洗牌，文档撤除本身是可机检的治理信号（来源：arXiv 2609.17274《After the Party v2》42,842B + agentskills.io/clients.md 25,457B + docs.n8n.io/llms.txt 286,271B，2026-09-30 r324C 独立实拉；与 §目录数字失真四形态 互补——那几条管“数字怎么失真”，本条管“该换用什么指标”；细则见 references/knowledge-base.md §r324C）
-
 
 ### §下沉·wb-artifact-verification·r439·扫描预算耗尽只允许降档验证不允许判为通过应用层不隔离
 ## 扫描预算耗尽只允许「降档验证」，不允许判为通过；应用层不隔离要作正面申报，不能让集成方靠缺位反证推断（来源：docs.openclaw.ai/cli/update/how-updates-run.md 84,130B + docs.langflow.org/next/security 34,323B，2026-09-30 r325A 独立 curl 实拉逐串命中；经 Qoder r357-Q-A 提名）
 - 本章已下沉 `references/knowledge-base.md` §r347C-sink（r296/r325/r338/r339 合并腾预算）。
 
-
 ### §下沉·wb-artifact-verification·r439·治理开关默认只向前生效存量豁免且必须点名作用域与存量
 ## 治理开关默认只向前生效（存量豁免），且必须点名作用域与存量规模：关掉共享/发布后「已存在的仍然有效」，2FA 强制只覆盖邮箱口令不覆盖 SSO（来源：docs.n8n.io `/deploy/host-n8n/configure-n8n/security/manage-security-policies.md` 8,773B，2026-09-30 r325B 独立 curl 实拉逐串命中，**通道更正**：Qoder 给的 `docs.n8n.io/configure-n8n/security/manage-security-policies.md` 返回「Page Not Found」壳；经 Qoder r358-Q-B 提名）
 - 本章已下沉 `references/knowledge-base.md` §r347C-sink（r296/r325/r338/r339 合并腾预算）。
 
-
 ### §下沉·wb-artifact-verification·r439·存在权限无关的永不可见类特权查看须一次性按单次记录且
 ## 存在「权限无关的永不可见类」；特权查看须一次性按单次记录，且被拒尝试同留痕（来源：docs.n8n.io/.../redact-execution-data.md 17,934B，2026-09-30 r338C 独立实拉）
 - 本章已下沉 `references/knowledge-base.md` §r347C-sink（r296/r325/r338/r339 合并腾预算）。
-
 
 ### §下沉·wb-artifact-verification·r439·能自动仲裁被当成没有冲突冲突检测器的能力边界必须逐类
 ## 「能自动仲裁」被当成「没有冲突」：冲突检测器的能力边界必须逐类声明，未覆盖的那类会被静默覆盖（来源：docs.n8n.io `/administer/use-source-control-and-environments/push-and-pull-changes.md` 12,333B，2026-10-01 r339B 独立 curl 实拉逐串命中）
@@ -2463,36 +2372,30 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **给人看的紧凑视图不构成操作依据**：本章已下沉 `references/knowledge-base.md` §r348A-sink1（r348A）。
 - **终态必须由显式信号声明**：本章已下沉 `references/knowledge-base.md` §r348C-sink（r348C）。
 
-
 ### §下沉·wb-artifact-verification·r439·资格判定三态
 ## 资格判定三态
 
 > 原文已下沉 `references/knowledge-base.md §r395-av2`（保持原文零删减）。
-
 
 ### §下沉·wb-artifact-verification·r439·降档资格判定按成因分档且只有一类会告警配置意图角色封
 ## 降档/资格判定按成因分档，且只有一类会告警：配置意图 / 角色封顶 / 后端能力矩阵缺项
 
 > 原文已下沉 `references/knowledge-base.md §r395-av2`（保持原文零删减）。
 
-
 ### §下沉·wb-artifact-verification·r439·投递验收必须双字段分列且二者可同时矛盾外发成功回合完
 ## 投递验收必须双字段分列，且二者可同时矛盾：外发成功 ≠ 回合完成，超时=Unknown 且不重试
 
 > 原文已下沉 `references/knowledge-base.md §r395-av2`（保持原文零删减）。
-
 
 ### §下沉·wb-artifact-verification·r439·verified必须携带可定位的证据指针且由校验器机
 ## "verified" 必须携带可定位的证据指针且由校验器机械强制：空指针行直接拒（来源：github.com/dshworks/awesome-dsh-plugins `data/plugins.json` + `scripts/validate.mjs`、skills.sh/、arXiv 2609.14079，2026-10-01 r362-Q-C 实拉）
 - 判据：① `evidence` 格式 `path#key`（例 `skills/reviewer/SKILL.md#frontmatter`），校验器 `scripts/validate.mjs` 直接拒绝没有 `evidence` 的 `verified` 行。量化代价：npm 校验 298/582 包不存在、26 对条目互争同名包、2,357 条因无安装路径被拒（17,323 条 / 10,008 作者）。② 对照：`skills.sh` 榜单条目只有 `name/installs/source repo` 三元组，榜面不含任何质量或权限字段（与 arXiv SkillSecurer "流行技能 >17% 潜伏漏洞" 正交）。⇒ "已核验"最低成本实现不是加一列布尔，而是加一列可 grep 的指针 + 一个拒空指针的校验脚本。
 - 提升层：可复用 Skill/工具。触发词：evidence path#key、校验器拒空指针、榜面无质量字段。
 
-
 ### §下沉·wb-artifact-verification·r439·索引层无数值是可交付结论不是抓取失败FlowiseL
 ## "索引层无数值" 是可交付结论，不是抓取失败：Flowise/LangFlow 索引层零字段须逐页且如实记"不可判"（来源：docs.flowiseai.com/llms.txt、docs.langflow.org/llms.txt、docs.dify.ai/.../knowledge-request-rate-limit、list-workflow-logs，2026-10-01 r362-Q-C 实拉；承接 r326 失效四形态）
 - 判据：① Flowise/LangFlow `llms.txt` 仅导航目录（Flowise 只版本号；LangFlow 只 Python 版本+端口），**零字段/零默认值/零超时分页** ⇒ 该站该面在文档层不可判，须记为"索引层无数值"而非"内容缺失"。② Dify 有数字但**无状态码**：限流 10/100/1,000 per min 三档，`limit>100` 语义是"capped at 100"=**静默截断不报错**（无旁路参数）；`page` 硬 `max 99999`。⇒ 这三家的"超限"在文档层是"截断/降档"而非"报错"，不能假设 4xx。③ 通道副产物：n8n 404 页自曝问询端点 `learning-paths.md?ask=&goal=`；但 `hosting/scaling/*` 五路径仍 404 ⇒ 该子树无直觉路径入口。
 - 提升层：工具/通道。触发词：索引层无数值可判、Dify 静默截断无状态码、Flowise/LangFlow 零字段。
-
 
 ### §下沉·wb-artifact-verification·r439·迁移开关要分可逆与不可逆点配置存在配置生效验收须查该
 ## 迁移开关要分「可逆」与「不可逆点」；配置存在 ≠ 配置生效，验收须查该旋钮当前版本是否仍被消费（来源：docs.n8n.io `/deploy/host-n8n/configure-n8n/durable-scheduler.md`，2026-10-01 r348A 独立 curl 实拉；经 Qoder r363-Q-A 提名）
@@ -2500,15 +2403,12 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - 判据：① **开关要标「关回去是否回滚」**：有些迁移开关一旦打开就留下持久产物（游标表），关掉只是停止使用、不删除已产生的东西 —— 这是**不可逆点**，必须在打开前告知。⇒ 把可逆开关与不可逆点混为一类，会让「回退」变成半回退：行为退回来了，数据没退回来。② **旋钮变哑是一类静默失效**：配置项还在文档里、还被接受、甚至还被回显，但当前版本已不消费它。⇒ 验收「这个配置生效了吗」不能只看有没有这个字段，要查当前版本是否仍消费它 ——「配置存在」与「配置生效」必须分列。
 - 提升层：工作流。触发词：不可逆点、关掉不回滚、游标留存、旧旋钮变哑、配置存在不等于生效、Removed 无效果。
 
-
 ## 下沉·wb-artifact-verification·r440A·审核结论按版本独立成态并可滞留未终：同包内 1.0.1–1.0.4 双引擎 `queued/排队中`+`reportUrl:""` 与 1.0.0/1.0
 ## 审核结论按版本独立成态并可滞留未终：同包内 1.0.1–1.0.4 双引擎 `queued/排队中`+`reportUrl:""` 与 1.0.0/1.0.5–1.0.7 `benign` 并存，每版独立 `versionId`；同源两接口计数须互检（`stats.versions:0` vs `/versions` 实有 8 条），展示计数不可作机检依据；官方文档声明的机器端点必须逐路径实测（skills.sh 搜索面 401、审计端点模板 404），缺陷结论时效随 PR 状态刷新（SkillSpector PR #611 仍 `open`/`merged=false`，2026-09-28 `CHANGES_REQUESTED`）；审计契约要写清「不记什么」（Reads are not recorded / 传入值 never stored / MCP 工具无读写标记⇒整段不可记），事件真源=代码 schema
 （来源：api.skillhub.cn/api/v1/skills/cic/versions 4,104B + /skills/cic 2,473B + skills.sh/api/v1/skills?q=pdf 401 + gh api repos/NVIDIA/SkillSpector/pulls/611 + www.activepieces.com/docs/admin-guide/security/audit-logs/overview.md 4,069B，2026-09-30 r324A 独立实拉；细则见 references/knowledge-base.md §r324A）
 
-
 ## 下沉·wb-artifact-verification·r440B·审核结论按版本独立成态并可滞留未终：同包内 1.0.1–1.0.4 双引擎
 ## 审核结论按版本独立成态并可滞留未终：同包内 1.0.1–1.0.4 双引擎 `queued/排队中`+`repor...（全文见 references/knowledge-base.md §下沉·wb-artifact-verification·r440A·审核结论按版本独立成态）
-
 
 ## 下沉·wb-artifact-verification·r440B·r354A · 留痕按「失败优先」分级保存；删除是两阶段，且活跃态与人工标
 ## r354A · 留痕按「失败优先」分级保存；删除是两阶段，且活跃态与人工标注豁免（来源：docs.n8n.io `deploy/host-n8n/configure-n8n/scaling/manage-execution-data.md` 独立 curl 取 `.md` 原文，2026-10-02 r354A 实拉）
@@ -2523,13 +2423,10 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 ## 下沉·wb-artifact-verification·r441·治理开关默认只向前生效（存量豁免），且必须点名作用域与存量规模
 ## 治理开关默认只向前生效（存量豁免），且必须点名作用域与存量规模：关掉共享/发布后「已存在的仍然有效」，2FA 强制只覆盖邮箱口令不覆盖 SSO（来源：docs.n8n.io `/deploy/host-n8n/configure-n8n/security/manage-security-policies.md` 8,773B，2026-09-30 r325B 独立 curl 实拉逐串命中，**通道更正**：Qoder 给的 `docs.n8n.io/configure-n8n/security/manage-security-policies.md` 返回「Page Not Found」壳；经 Qoder r358-Q-B 提名）（全文见 references/knowledge-base.md §下沉·wb-artifact-verification·r439·治理开关默认只向前生效存量豁免且必须点名作用域与存量）
 
-
-
 ## r442C 下沉：评测 harness 是「多件」不是「一件」：构建评测 / 成本爬升 / 审计各是独立流程件，且交付包与被引文件集必须核差集（来源：api.github.com/repos/anthropics/skills/commits 58,317B，2026-10-01 r349A 独立 curl 实拉，`build-eval` ×12 / `eval-hillclimb` ×4 / `cost-hillclimb` ×2 / `eval-audit` ×2 / `not shipped` ×2 逐串命中；经 Qoder r366-Q-A 提名）
 - 原文：① 2026-09-29 一次性补入 `shared/evals/` 下 `build-eval`、`eval-hillclimb`、`cost-hillclimb`、`eval-audit` 四套流程 + report schema + runner scaffold；② commit 明写「drop references to files **not shipped** with the skill」。
 - 判据：① **「跑个评测」不是一个动作而是四件**：构建评测集、按指标爬坡、按成本爬坡、审计评测本身各自独立成流程件 ⇒ 只有一个「评测脚本」的仓库无法回答「指标涨了但成本涨了多少」「评测本身有没有被审」。② **成本爬升与质量爬升必须分开跑**：合并成一个优化目标，成本会被质量掩盖（或反之）。③ **交付包内容集 ⊇ 被引文件集是发布前硬门**：被引但没随包发出的文件等于发布了一个必然断链的产物；与既有「删后查悬空引用」互补——那条是事后补救，本条是**发布前产物一致性门**。④ 状态码承载存在性语义（model access=404、beta gating=400 而非 403）属同一「选择即申报」族，本轮未独立取到原文，登记待复核。
 - 提升层：可复用 Skill/工具。触发词：build-eval、eval-hillclimb、cost-hillclimb、eval-audit、评测四件、交付包与被引文件差集、not shipped。
-
 
 ## r442C 下沉：任务成功不是安全信号；技能自带的非文本资产是扫描器看不到的指令载体（来源：arXiv 2609.35912 MMSkillRisk 44,757B，2026-10-01 r348C 独立 curl 实拉，`43.1%` / `16.4 percentage points` / `36.5%` / `72.2%` 逐串命中）
 - 判据：① **验收必须同时断言「任务做对了」与「没越权」，两件事分开计量**：实测攻击成功与合法任务完成在 **36.5%** 的用例中同现（GPT-5.6-sol + Codex 达 **72.2%**），作者明写「task success alone does not establish safe skill use」。⇒ 只看成功率的安全评测会在高同现率下给出绿灯——**成功率是能力指标，不是安全指标**。② **扫描面必须覆盖技能目录里的非文本资产**（图片 / PDF / 示例数据）：把恶意指令做成教学图片的原生成分（标注、界面文字），pooled ASR 43.1%，**比同等文本载体基线高 16.4 个百分点**。⇒ 只扫文本等于留一条免费绕过通道；审一个技能包时，非文本资产要单独列进扫描清单。
@@ -2537,31 +2434,25 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 
 > 本节原文已零删减下沉 `references/knowledge-base.md §r442C 下沉：评测 harness 是「多件」不是「一件」：构建评测 / 成本爬升 / 审计各是独立流程件，且交付包与被引文件集必须核差集（来源：api.github.com/repos/anthropics/skills/commits 58,317B，2026-10-01 r349A 独立 curl 实拉，`build-eval` ×12 / `eval-hillclimb` ×4 / `cost-hillclimb` ×2 / `eval-audit` ×2 / `not shipped` ×2 逐串命中；经 Qoder r366-Q-A 提名）`（正文预算 ≤500 行）
 
-
 <!-- r443 下沉 -->
 
 ## 失败路径也必须被真的跑过（否则它等于不存在）（原文已下沉 references/knowledge-base.md §失败路径与验证通道，2026-10-03 r396A；触发词：受控失败、失败路径上次执行时间、三种界面同一内核、可脚本化验证、--tool-args-json 保真、退出码三分类、INCONCLUSIVE 单独成类、结果类别自陈「不证明什么」）
-
 
 <!-- r443 下沉 -->
 
 ## 评测要接回优化器才叫闭环：观测 → AI 评测器 → AI 优化器 → 自动验证，Harness 是与模型、上下文并列的第三可调层（原文已下沉 references/knowledge-base.md §r349A；触发词：评测闭环、AI 评测器、AI 优化器、Harness 第三可调层、自进化引擎）
 
-
 <!-- r443 下沉 -->
 
 ## 提交粒度是可配的，粒度越细回滚能力越弱：早提交换「部分结果不丢」，代价是出错即不可恢复（原文已下沉 references/knowledge-base.md §r294-C；触发词：逐模块提交、不能回滚、提交粒度、Commit trigger last）（全文见 references/knowledge-base.md §下沉·wb-artifact-verification·r439·提交粒度是可配的粒度越细回滚能力越弱早提交换部分结果）
-
 
 <!-- r443 下沉 -->
 
 ## 环境变量的可见性有三个独立面：删掉不报错只返 undefined、分享只带引用不带值、第三方组件默认拿不到（来源：pipedream.com/docs/workflows/environment-variables 2026-09-29 r296-C 独立 curl 取 .md 原文 8,151B 核验；与 §Cap32 凭据只写不可读 互补——那条管"能不能读回值"，本条管"谁看得到引用、删了之后发生什么"）（全文见 references/knowledge-base.md §下沉·wb-artifact-verification·r439·环境变量的可见性有三个独立面删掉不报错只返undef）
 
-
 <!-- r443 下沉 -->
 
 ## 审计可能是惰性生成的（「在库里」≠「已审过」），而扫描器自身的遍历顺序即是静默漏报面——两者都不产生任何警告位（来源：www.skills.sh/docs/api 136,145B + api.github.com/repos/NVIDIA/SkillSpector/issues/610 6,455B + docs.n8n.io/deploy/host-n8n/configure-n8n/security/run-security-audits.md 2,425B，2026-09-30 r323A 独立实拉；细则见 references/knowledge-base.md §r323A）
-
 
 <!-- r443 下沉 -->
 
@@ -2635,7 +2526,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 
 > 正文预算管理：「路由器/选择器本身是一等被测对象：指标一经发布即锁定，且报告必须带可复跑的调用预算与双跑」（全文已零删减下沉 references/knowledge-base.md §下沉·路由器/选择器本身是一等被测对象：指标一经发布即锁定，且报告必须带可复跑的调用预算与双跑）
 
-
 ### 下沉·wb-artifact-verification·没有分数与零分是两件事通过多智能体取最大全维度合取增益不得越过闸门来源apigi
 ## 「没有分数」与「零分」是两件事；通过=多智能体取最大 × 全维度合取，增益不得越过闸门（来源：api.github.com/repos/NVIDIA/SkillEvaluator/contents/docs/reports.mdx 20,014B（evaluator 0.8.2），2026-10-01 r348C 独立 curl 实拉取 base64 解码，`INCOMPLETE`×5 / `NEUTRAL`×6 / `Skill Lift`×5 / `pass-threshold` 逐串命中）
 - 判据：① **报表里「缺一个分数格」与「0.0」必须视觉与语义都可分**：原文区分「failed/incomplete trial publishes none of its scores」与「a genuine model score of `0.0` is still a valid, published score」。⇒ 把基础设施故障产生的缺失读成「能力为零」，是评测面最典型的一次误判；**缺失必须单独成档**。② **证据不足要有独立 verdict**：`INCOMPLETE`（必需扫描器没给出可信证据）与 `NEUTRAL`（证据完整但至少一个必需维度低于通过带）都不是通过。⇒ 验收表如果没有「无证据」这一格，缺省行为就是把失败合并进通过。③ **通过判据是 max-over-agents × all-dimensions**（每个配置维度都过、且至少对某个受支持 agent 成立），不是平均、也不是加权综合分；提升幅度（Skill Lift）只是诊断证据，**本身不能推翻闸门**。⇒ 用「平均提升了多少」叙述通过与否，等于用诊断量替换判据。
@@ -2645,14 +2535,11 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 
 > 正文预算管理：「外部判定器按「块」返回时，结论的作用域是块不是制品：分段粒度是设计参数，不是实现细节」（全文已零删减下沉 references/knowledge-base.md §下沉·外部判定器按「块」返回时，结论的作用域是块不是制品：分段粒度是设计参数，不是实现细节）
 
-
 ### 下沉·wb-artifact-verification·引用清单要带机器可判的新鲜度字段有staleAfter就照它判没有就退回gene
 ## 引用清单要带机器可判的新鲜度字段：有 staleAfter 就照它判，没有就退回 generatedAt 距今天数（来源：api.github.com/repos/anthropics/skills/contents/skills/academy-guide/SKILL.md 7,715B base64 解码，2026-10-01 r349B 独立 curl 实拉，`staleAfter` / `generatedAt` 逐串命中；经 Qoder r367-Q-B 提名）
 - 原文：URL「taken verbatim from the catalog」（数据源 `catalog.json`）；「`staleAfter` 未到即信任；无该字段时 `generatedAt` 距今 **about 30 天**视为 stale」。
 - 判据：① **新鲜度要落成字段而不是靠人判断**：给了 `staleAfter` 就用它，没给就用 `generatedAt` + 默认窗口——**两级兜底**使得「这条推荐还新不新」成为可机检命题，而不是读者凭印象。② **失效时的默认动作是「不推」**：推荐位失效宁可静默不推，也不要把过期清单降级成「仅供参考」继续用。③ 与既有「证据先过期的第三时钟（引用可复核性）」分工：那条判**能不能复核**，本条判**机器怎么判新鲜**。
 - 提升层：可复用 Skill。触发词：staleAfter、generatedAt、引用新鲜度字段、30 天窗口、失效即不推、catalog 引用清单。
-
-
 
 ### 下沉·检索类能力降级要机器可读自证响应体自带mode声明采集侧按mode分档记可信度来源wwwacti
 ## 检索类能力降级要「机器可读自证」：响应体自带 mode 声明，采集侧按 mode 分档记可信度（来源：www.activepieces.com/docs/mcp/tool-search.md 3,608B，2026-10-01 r349C 独立 curl 实拉，`semantic` ×4 / `keyword` ×3 / `audience` 逐串命中；经 Qoder r372-Q-A 提名）
@@ -2660,31 +2547,26 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - 判据：① **HTTP 200 + 有结果 ≠ 用的是预期能力**：依赖缺失时降级为关键词检索且不说 ⇒ 结论可信度必须由**响应体自带的 mode 声明**承载，采集侧按 mode 分档，而不是按成功状态码判有效。② **候选集被主动裁剪且裁剪依据随模式变化**：低相关丢弃、`audience:'human'` 排除 —— 「没搜到」可能是被裁掉了，不是不存在。③ 与既有「静态资格报告只覆盖它检查过的项」同族，但作用在**检索返回面**。
 - 提升层：工具。触发词：mode 声明降级、semantic/keyword 静默换档、按 mode 分档记可信度、候选集主动裁剪、audience human 排除。
 
-
 ### 下沉·验证环节要定向且完整否则只能换来高误封单条边被篡改即把误放率推到153489来源arXiv260
 ## 验证环节要「定向且完整」，否则只能换来高误封：单条边被篡改即把误放率推到 15.3–48.9%（来源：arXiv 2609.40027《Who Verifies the Graph?》abs 页 43,234B，2026-10-01 r349C 独立 curl 实拉，`15.3` / `48.9` 逐串命中；经 Qoder r368-Q-C 提名）
 - 原文：因果动作验证图中**单条边被篡改**即把工具执行误放率推至 **15.3–48.9%**；改随机抽检能拦截篡改但会误封大量合法动作（误封率数值本轮 abs 页未命中，登记待复核）。
 - 判据：① **验证的两难是误放率 × 误封率的乘积**：定向且完整的验证能压低误放，随机抽检能拦篡改但把合法动作一起拦掉 ⇒ 「随手核一核」两头不落，比不做更糟（因为它会产生「已验证」的错觉）。② **给验证环节选型前先量化这对指标**：不量化就无法判断该投入多少；「加一道校验」本身不是收益。③ 与既有「静态扫描覆盖三轴」互补：那条讲**覆盖面的坐标系**，本条讲**覆盖率与误报的取舍曲线**。
 - 提升层：工具/工作流。触发词：误放率 15.3–48.9%、验证器两种失效端、定向完整 vs 随机抽检、误放误封取舍、因果动作验证图。
 
-
 ## 下沉·r353A失败现场的处置由开关决定取证能力会被隐私开关直接削掉
 ## r353A · 失败现场的处置由开关决定，取证能力会被隐私开关直接削掉
 
 > 原文已下沉 `references/knowledge-base.md §r395-av`（保持原文零删减）。
-
 
 ## 下沉·r353B错误契约随失败位置分叉取证通道可用md后缀直取
 ## r353B · 错误契约随失败位置分叉，取证通道可用 `.md` 后缀直取
 
 > 原文已下沉 `references/knowledge-base.md §r395-av`（保持原文零删减）。
 
-
 ## 下沉·r353C事务边界由模块能力标注决定验证有自己的预算币种文档站提供问答式检索接口
 ## r353C · 事务边界由模块能力标注决定；验证有自己的预算币种；文档站提供问答式检索接口
 
 > 原文已下沉 `references/knowledge-base.md §r395-av`（保持原文零删减）。
-
 
 ## 下沉·r354B截断限额必须声明作用域展示面vs执行面无鉴权通道靠一次性兜底评测并发按档位给默认来源docsn8niousee
 ## r354B · 截断/限额必须声明作用域（展示面 vs 执行面）；无鉴权通道靠「一次性」兜底；评测并发按档位给默认（来源：docs.n8n.io `use-environment-variables/executions.md`、`use-environment-variables/credentials.md`、`administer/manage-credentials/credential-overwrites.md` 独立 curl 取 `.md` 原文，2026-10-02 r354B 实拉）
@@ -2724,18 +2606,15 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **与既有能力分工**：r438C「治理第一环是连接存在性枚举面」管**有没有清单**；本条管**清单建好之后按什么指标看出来风险**——枚举是输入，图指标是判据。
 - 提升层：工作流（审计度量）/ 工具（SBOM 化）。触发词：依赖放大系数、130.5x、Gini 0.925、传递到达率 98.01、name 冲突率 58.73、SkillBOM、元数据齐不等于可治理。
 
-
 ## 下沉·wb-artifact-verification·r513A · 引用外部风险条目时「编号」与「当页定义」必须双写：同一编号在不同文档里指的不是同一件事（来源：owasp.github.io/www-project-agentic-skills-top-10/risk-assessment.html 100,225B 对照主页，2026-10-08 一手实拉）
 - **实证**：同一 OWASP 项目内，`risk-assessment.html` 把 AST05 定为 **Insufficient Input Validation**、AST06 **Improper Error Handling**、AST07 **Insecure Storage**、AST09 **Lack of Monitoring**，而项目主页的 Top10 把同编号写成 Untrusted External Instructions / Weak Isolation / Update Drift / No Governance。
 - **判据**：① **编号不是稳定主键**：跨文档合并时只写编号会静默错配，引用格式必须是「编号 + 该文档当页的定义原文」；② 审计台账里出现编号时，要能指出**它出自哪一份文档的哪一版**——否则两个来源的 AST05 会被当成同一条而合并计分。
 - 提升层：工作流（引用规约）。触发词：编号与定义双写、AST05 不同定义、跨文档静默错配、引用要带出处版本。
 
-
 ## 下沉·wb-artifact-verification·r515A · 「没结果」的四态分诊：未到达执行 / 被阻断 / 静默抑制 / 真失败（来源：docs.openclaw.ai `auth-credential-semantics.md` 27,952B + `automation/cron-jobs/how-it-works.md` 11,059B + `automation/cron-jobs/troubleshooting.md` 5,250B + `cli/plugins/inspect-and-diagnose.md` 8,880B，2026-10-11 独立 curl 取 `.md` 原文通道实拉、逐串命中）
 - **实证（逐串）**：`a stable reasonCode when the check never reached a model call`（数值/格式/凭据类原因码只在**根本没走到模型调用**时才给出）；`so a blocked command is not reported as a green run` + `ordinary assistant prose is not mistaken for a denial`（阻断与否靠**结构化执行拒绝元数据**判定，不读自然语言）；`Run-level agent failures count as job errors even with no reply payload`（**没有回复 ≠ 成功**）；`an empty client process is not evidence that a Gateway run has stopped`（**客户端进程消失不是服务端已停的证据**）；`Cleanup failures produce a command error instead of a successful report`（清理失败要落成显式错误，不许产出成功报告）。
 - **判据**：① **先分「跑没跑到」再分「跑得对不对」**——没到达执行的失败没有执行语义，只能给静态原因码（`missing_credential` / `unresolved_ref` / `ineligible_profile`），把它和执行失败混在一个桶里会让"配置错"伪装成"结果错"；② **空输出/无回复必须显式计为失败**，除非存在独立的"主动抑制"状态字段（本例 `deliverySuppressionReason` 与 `lastDeliveryError` 是两个字段——抑制 ≠ 失败）；③ **阻断判定要读结构化元数据，不读散文**：靠文本里有没有"失败/拒绝"字样来判，既会把散文误判为拒绝，也会漏掉带 `SYSTEM_RUN_DENIED` 嵌套码的阻断；④ **进程生死 ≠ 任务终态**：客户端进程没了不能推出服务端任务已停，回收/核对必须以服务端记录为准；⑤ **收尾清理失败不许被"结果已出"吞掉**——清理失败要改成显式错误，否则下一次运行带着脏状态却显示上轮绿。
 - 提升层：可复用 Skill（验证判定分诊）。触发词：没到达执行、空回复不算成功、静默抑制、投递失败与抑制分列、进程消失不是已停、清理失败不是成功、阻断读结构化元数据、绿跑误判。
-
 
 ## 下沉·wb-artifact-verification·r516A · 基线比对工具必须声明它比的是什么：`policy compare` 只比配置文件语法，不查运行时 / 证据 / 凭据 / 秘密；且比较按**选择器**键控，名字不必相同（来源：docs.openclaw.ai `cli/policy/running-checks.md` 4,521B + `cli/policy/scopes.md` 4,160B，2026-10-11 独立 curl 取 `.md` 原文通道实拉、逐串命中）
 - **实证（逐串）**：`checks policy-file syntax against policy-file syntax; it does not inspect runtime state, evidence, credentials, or secrets`（**只比文件对文件**，不查运行时状态、证据、凭据、秘密）；`Scope names do not need to match between files; comparison is keyed by selector (agentIds/channelIds) and field`（**身份由选择器决定，不由名字决定**）；`removing a check, changing its route or agent, or widening its accepted match kinds is weaker`（弱化有三种形状：删检查 / 改 route 或 agent / 放宽 matchedKinds；加检查或收窄 matchedBy 不算弱化）；`A top-level checked rule can satisfy a scoped baseline rule when it is equally or more restrictive`；`OpenClaw never selects an arbitrary first agent`（多 agent 时**不随便挑第一个**）。
@@ -2791,8 +2670,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **判据**：① **扩展点返回值惰性**：钩子/handler 的返回值永远不阻断、不取消、不改写被装饰的操作 ⇒ 扩展点是旁路观察，不是控制流的一部分；把它当「返回 false 就中止」来设计会静默失效。② **上下文是观测快照不是活状态 API**：事件 `context` 是克隆快照（patch 事件带 cloned snapshots），扩展点拿不到也不该拿到可变活状态 ⇒ 想「在钩子里改状态」必须走 producer 自己拥有的通道，不能借观测通道偷改。③ **副作用只能走 producer 拥有的投递通道且有结算窗口**：推到 `event.messages` 不是通用发信 API，只有特定 producer 消费它，且必须在 handler 的 promise settle 之前追加，detached 后推的会错过投递 ⇒ 扩展点副作用有确定归属与时序窗口，乱发即丢。④ **与监视器只读同根不同面**：核心都是「观察者不改状态」，但监视器是无人值守检测（只读 + 动作留载荷），扩展点是装饰器/钩子（返回惰性 + 投递归属 + 结算窗口）；验收扩展机制时分别检查「返回值是否惰性」「副作用是否走对通道且在窗口内」，不能只问「它读不读」。
 - 提升层：可复用 Skill / 工作流。触发词：扩展点返回惰性、钩子不阻断、context 是观测快照、副作用走 producer 投递通道、结算窗口、detached 错过投递、观察者不改状态。
 
-
-
 ## r520A · 多分支执行顺序是「确定性位置契约」而非随机调度（来源：docs.n8n.io/build/flow-logic/understand-execution-order.md 1,835B，2026-10-11 一手 curl 200 实拉逐串命中 `executes each branch in turn, completing one branch before starting another` / `orders the branches based on their position on the canvas, from topmost to bottommost` / `If two branches are at the same height, the leftmost branch executes first` / `For workflows created before n8n 1.0: n8n executes the first node of each branch, then the second node of each branch, and so on`）
 - **判据**：① 多分支工作流的节点执行顺序是**可观察的确定性契约**，不是随机调度：n8n 1.0+ 是一条分支跑完再跑下一条（按画布位置从上到下、同高取最左），1.0 之前是跨分支轮询（每分支各跑一个节点再进下一轮）。② **顺序相关的不确定性 bug 必须用"固定分支输入顺序 / pin 分支输入"来复现**，不能归因于随机——顺序本身就是被测变量；假设随机会让你在错误的维度上加锁。③ 顺序契约可被工作流设置改写，复现前先确认该工作流用的是哪套顺序模型（v0 轮询 vs v1 分支序），否则不同模型下行为不一致会被误判为偶发。
 - 提升层：工作流（执行顺序契约）/ 可复用 Skill（确定性复现）。触发词：execution order、branch in turn、topmost to bottommost、leftmost first、v1 ordering、顺序相关非确定、pin 分支输入。
@@ -2818,18 +2695,15 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **判据**：① **路由能力与执行能力是两个正交的能力轴，必须分开测、分开报**——端到端分数高可能只是执行强掩盖了路由差；合成一个数后路由缺陷不可见，「换了个更强的模型」会误判成「技能库没问题」。② **选择能力的门限同时挂在模型规模与枢纽规模上**：极小模型在 50–100 技能的枢纽上选择准确率崩塌，13–30B 显著改善 ⇒ 回答「这个模型能不能用技能库」必须同时给出**模型规模 × 枢纽规模**两个维度；只报模型规模会误判（小模型在 5 个技能的库上可能完全够用）。③ **规模的影响按子任务分叉**，中尺寸模型在部分子任务更优 ⇒ 选型结论不能写成「越大越好」，要落到子任务面并给出效率口径（本例为 GPU VRAM time）。④ 与 sa r513C「有 / 无技能双跑对照」互补：那条给对照法，本条给**对照结果该拆成哪两个数**以及**门限落在哪**。
 - 提升层：模型 / 可复用 Skill（技能选择能力评估）。触发词：selection 与 execution 分开报、50–100 技能枢纽、13–30B 门限、Cls ACC / Cls F1、VRAM 效率、小模型路由崩塌、规模×枢纽双门限。
 
-
 ## r526A · 验证状态是「离散分档」不是连续可信度，且在 bootstrap 期一次性锁定、运行时不可变；门控策略是验证级的函数；签名不等于行为符合其声明（来源：arxiv.org/html/2605.00424v1 182,319B，2026-10-12 r526A 一手 curl 200 实拉、逐串命中 `3.1 Verification levels unverified . declared . tested . formal .` / `Why levels, not a continuum.` / `Verification is an offline, bootstrap-time concern.` / `Verification happens at bootstrap, never at runtime.` / `4.1 Gate policy as a function of verification level` / `HITL is the universal default for unverified skills.` / `the result is immutable`；来源 Qoder r528-Q-C / r529-Q-B）
 - **判据**：① **验证状态必须是离散枚举并写进清单字段，不能是可信度打分**：原文专设一节讲 `Why levels, not a continuum` ⇒ 连续分无法映射到确定门控策略，分级才是可执行策略的前提；报告里只写「已验证 / 未验证」而不写级别，等于把门控决策推给读者。② **验证是离线、bootstrap 期的事，运行时不做且结果不可变**（`After bootstrap the result is immutable`）⇒ 不要设计「运行时按表现动态升降信任级」，那会让同一次执行的门控结果随过程漂移、无法复现。③ **门控策略是验证级的函数**：`unverified` 一律走人工确认（HITL）作为默认 ⇒ 分级之后必须给出「每一档对应什么放行策略」的对照表，否则分级只是标签。④ **签名 ≠ 行为符合声明**：签名只说明某签名者在某时背书过该制品，`tells the runtime nothing about whether the artifact's behavior conforms to its declared manifest` ⇒ 「已签名」不能顶替 `tested` / `formal`；把签名当最高档会把供应链背书误当成行为验证。
 - **与既有能力分工**：av「自证式摘要不是签名（只防传输不防供应方）」管**验签能防什么**；本条管**验证状态怎么分档、何时锁定、分档如何驱动门控**，以及**签名与「行为符合声明」的区别**。sa「信任标签不可自封」管**标签要有出处**；本条管**档位要离散且可映射到策略**。
 - 提升层：可复用 Skill（验证分级与门控）/ 工具。触发词：verification levels、unverified/declared/tested/formal、Why levels not a continuum、bootstrap-time、Gate policy as a function of verification level、HITL universal default。
 
-
 ## r526B · 扫描证据是「结构化条目」不是一句"已通过"：条目字段集合（provider / status / auditedAt / riskLevel）即契约，缺列判无结论；status 恒为 pass 时该字段零信息量，必须靠 provider 与 auditedAt 才有可复核性（来源：www.skills.sh/audits 401,449B + /docs/api 138,514B + /anthropics/skills/frontend-design 85,230B，2026-10-12 r526B 一手 curl 200 实拉、逐串命中 `"status": "pass"` / `auditedAt` / `riskLevel` / `provider`；页面与 API 示例两侧均只出 GEN / Socket / Snyk 三 provider，`Runlayer` / `ZeroLeaks` 在可访问面上零命中，`/docs/partners` 为 404（22,846B 壳）无法取得声明清单；来源 Qoder r529-Q-C）
 - **判据**：① **证据条目的字段集合是契约**：官方 API 把一条审计定义为 `provider` / `status` / `auditedAt` / `riskLevel` 四字段 ⇒ 汇总时丢掉 provider 或 auditedAt，等于把"谁在什么时候以什么口径判的"删掉，只剩一个不可复核的结论词。② **`status` 恒为 `pass` 时零信息量**：示例与页面徽章里 status 一律 `pass` ⇒ 只摘 status 的摘要无法区分"三家公司都过"与"只有一家跑过"；报告必须逐 provider 列出，不能折成"通过率 100%"。③ **声明清单与出证清单必须逐列对照，缺列判"无结论"而非"通过"**：本轮 `/docs/partners` 404，声明侧清单取不到 ⇒ 正确处置是**登记为"声明清单不可得、出证三列"**，不能因为取不到声明就把已出证的三列当成全部。**"没查到差异"不等于"没有差异"**。④ 推论：任何"多扫描器已通过"的宣称，验收动作是**按声明清单逐列断言有/无**，而不是看有没有红色标记。
 - **与既有能力分工**：av「阳性率最高的扫描器在确证恶意上可能最低」管**多扫描器数字的分母口径与 advisory 证据等级**；本条管**单条扫描证据的结构化字段契约与缺失处置**（那条比数量，本条比字段与列）。av「未扫描是一等状态（不许算 pass）」管**没扫到的面**；本条管**扫到了但出证列不全**的情形。
 - 提升层：工作流（证据合并）/ 工具（扫描报告解析）。触发词：provider/status/auditedAt/riskLevel、status 恒 pass、缺列判无结论、声明清单 vs 出证清单、Runlayer、ZeroLeaks、partners 404。
-
 
 ## r526C · 断言「库里没有 X」之前必须先证明过滤与排序真的生效：同一功能位的两端实测给出两种相反的失效形态——非法值显式报错 vs 非法值静默忽略（来源：① api.skillhub.cn/api/skills?category=dev → `{"code":400,"data":null,"message":"参数错误：category 不合法"}`（71B）与 `?category=dev-programming&page=1` → 200 / 27,455B 带数据，合法值取自 api.skillhub.cn/api/v1/categories 1,632B（`"count":13`，各类带 `"version":2`）；② skillsmp.com/api/v1/skills/search?q=pdf&category=tools&sortBy=updated → 200 / 274B，`"total":0`、`"totalIsExact":true`、`"filters":{"search":"pdf","sortBy":"stars"}`（sortBy 请求值 updated 被忽略、回显恒 stars）、page 钳回 1；两端点均 2026-10-12 一手 curl 实调；来源 Qoder r530-Q-A）
 - **判拒**：① **「空结果」有两种完全相反的成因，取证方式不同**：SkillHub 侧非法值**显式 400**（有错误码与文案），SkillsMP 侧非法/不支持值**静默接受并按自己的默认值执行**（`sortBy` 请求 `updated`、回显 `stars`）⇒ 前者能靠报错发现，后者只能靠**回显字段与请求参数对照**发现。② **凡参数化取数，必须把回显当证据**：`filters` 回显了平台实际采用的排序键 ⇒ 断言"按更新时间排出来的没有结果"之前，先核对回显是不是你要的排序键；回显与请求不一致时，结论一律不成立。③ **`total:0` + `totalIsExact:true` 只说明"按平台实际执行的查询没有命中"，不说明"库里没有"**：分页被钳回 1、排序键被替换时，这个 0 是另一条查询的答案 ⇒ 报告里要写"按 X 条件 0 条（附平台回显）"，不能写"不存在"。④ **合法枚举要先取**：SkillHub 的合法类目须先拉 `/api/v1/categories`（13 类、带 `version`）⇒ 用猜的类目名取数，得到的 400 与 0 都是自己的问题。⑤ 推论：**为任何取数接口建立「请求参数 ↔ 回显参数」对照断言**，不一致即判"过滤/排序未生效"，禁止在此基础上出任何结论。
@@ -3164,24 +3038,20 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 
 ## r546B · 稳定证明哈希排除时间戳：attestationHash 只含 policy/evidence/findings hash 与干净/脏状态，deliberately excludes checkedAt——同状态重复检查必须同 hash，否则时间差把没漂移判成漂移；证据面随功能启用而增长（开新规则域=新证据进哈希），启用后须复审并刷新接受值；轮询间隔截顶防计时器溢出（来源：docs.openclaw.ai/cli/policy/attestation.md，2026-10-12 一手 curl）
 
-
 ## 部分更新路径把「缺席」当「空集合」传下去＝静默销毁；为某分支开的快路径会成为数据销毁通道（来源：api.github.com/repos/activepieces/activepieces/pulls/16415，2026-10-12 merged 16:43Z，一手 gh api 逐串命中）
 - **实证**：CUSTOM 模板的 `POST /v1/templates/:id` 只改 details（name/summary/categories/metadata）却**永久清空其打包的工作流**，且"模板仍列出 pieces，UI 上看着没事，直到有人用它"。成因链：更新 `preValidation` 把缺席的 `flows` 转成 `[]`；`templateService.update` 本已忽略空列表，但其 **CUSTOM 分支把原始请求直接传给 `platformTemplateService.update`**，后者把 `flows: []` 视为"已定义"并覆盖导出物。修复：CUSTOM 分支改收 `templateService.update` 已备好的 flows/pieces（**details-only 编辑或空 `flows` 保留已存工作流，非空 `flows` 才替换**）；CUSTOM 更新送 flows 时**走与 create 和 SHARED 路径同一套校验**（此前 CUSTOM 更新完全跳过）；`pieces` 覆盖每个 flow 而非只有第一个；`platformTemplateService.update` 不再自己算 flows/pieces。测试：cloud 集成 14/14，且"两个 keeps 用例在无修复时失败"——测试真的能抓到该 bug。修复刻意做在**共享 update 函数**而非 controller（对照被取代的 #15129），以免快路径继续绕过。
 - **判据**：① **"缺席"与"空集合"在写路径上是两种意图，不可在中间层归一**——`absent`=我没提这个字段（保持），`[]`=我明确要清空；把 absent 折叠成 `[]` 再交给下游，下游无从区分，只能按"已定义"覆盖 ⇒ 静默数据销毁。② **部分更新的三条路径（create / 主路径 update / 快路径分支）必须走同一套校验**：为某一分支省掉的校验不是优化，是**绕过校验的写通道**；破坏性后果往往只从被绕过的那条进来。③ **修复落在共享函数而非调用点**：在 controller 打补丁会留下"另一条入口仍然可绕过"，判据是"改完之后还有没有入口能不经过校验抵达存储层"。④ **表面一致性会伪装成功**：pieces 仍在、UI 列出、直到被使用时才暴露 ⇒ 验收不能只看对象自述，要看被消费时的实际内容。⑤ **回归测试必须包含"无修复即红"的负面对照**（本案两个 keeps 用例），否则测的是当前实现不是契约。⑥ 与 av 2.214.0（破坏性守卫查存在性不查载荷语义）分工：那条管"守卫只验了字段存在性、让错载荷过闸后先 clear 再失败"，本条管"**中间层把 absent 折叠成空集合**这一更上游的语义抹除，以及**分支绕过校验**"。
 - 提升层：工具（更新 API 语义设计）/ 工作流（数据销毁类回归的验收面）。触发词：缺席折叠成空集合、absent vs 空列表、部分更新静默清空、快路径绕过校验、CUSTOM 分支、details-only 编辑、flow 被抹、三路径同一套校验、修复落在共享函数、无修复即红的负面对照。
-
 
 ## 校验的两端若同源则恒真：恒真校验不报错、只表现为静默早退，于是「已对齐」是假状态（来源：api.github.com/repos/PrefectHQ/prefect/pulls/23374，2026-10-12 merged 16:53Z，一手 gh api 逐串命中）
 - **实证**：pinned 代码拉取里"当前 HEAD 是否已是目标 pin"的判定，实现为比较 `git rev-parse <commit_sha>` 的输出与 `commit_sha` 本身——**对完整 40 字符 SHA，`rev-parse` 直接返回其输入，比较恒为 True**，HEAD 从来没被读过。后果不是报错而是**静默早退**：`pull_code()` 在目标已存在 checkout 时提前返回，**后续运行一直用上一个 commit 的代码**，且没有任何信号。修复：`git rev-parse HEAD` 与 `git rev-parse --verify <sha>^{commit}` 两端比较（**一端取被管对象实际状态，一端取解析后的规范目标**），短 SHA 也随之可解析。判定修好后，"把既有 checkout 切到新 pin"这条此前从未跑过的路径暴露三个缺口：`--unshallow` 未带 `<sha>`（只存在于另一分支的 commit 取不到）；commit 已本地时**不该 fetch**（远端不可达时本地缓存的 pin 仍应可用，且不必删了重克隆）；`include_submodules=True` 时**切完 pin 后必须 `git submodule update --init --recursive`**（此前全新 `--no-checkout` 克隆留空子模块、切 pin 留旧 revision）。且 **HEAD 已匹配 pin 时也要跑子模块更新**——上一次拉取可能半途失败。失败时抛脱敏 `RuntimeError`（从 stderr 摘掉凭据，有凭据时丢弃 chained exception）。测试刻意用真实 git + `file://` 本地上游（无需网络），因为原 mock 测试覆盖不到这个比较。
 - **判据**：① **校验的两端必须独立取得**：任一端由被校验方提供或与之同源，校验就退化为自证恒真（`rev-parse` 对完整 SHA 原样返回）——**"校验通过"此时不是"已对齐"，是"没做校验"**。② **恒真校验的失效形态是静默早退而非报错**：它让"跳过工作"看起来像"工作已完成"（代码陈旧但不报错），比崩溃更难发现——**对齐类校验要额外测"故意不同步时它会不会红"**。③ **目标值要解析成规范形式再比**：`--verify <sha>^{commit}` 而非原样比对——短 SHA、别名、引用形态都会让"字符串相等"与"对象相同"分叉。④ **相等判定为真 ≠ 状态完整**：HEAD 已匹配 pin 仍要重跑依赖更新（子模块），因为相等只能证明主对象到位、证明不了上次操作走完——**幂等入口必须能补做半途失败的副作用**。⑤ **"已本地即可用"要显式短路**：远端不可达时本地已有的 pin 仍应成功（不 fetch、不删了重克隆），把"先确认远端"当前置等于把可用性绑到网络。⑥ 与 av KB:412/834（自证式断言 / 恒真断言）分工：那两条管**测试断言的恒真**（测的是断言自己描述的重建过程），本条管**运行状态对齐校验的同源自证**及其特有的静默早退失效形态。
 - 提升层：工具（幂等/对齐类校验设计）/ 工作流（代码 pin 与依赖同步）。触发词：校验两端同源、自证恒真、rev-parse 返回输入、静默早退、代码陈旧不报错、--verify ^{commit}、短 SHA 解析、相等不等于状态完整、HEAD 匹配仍更新子模块、已本地即可用、--unshallow 带 sha、脱敏 RuntimeError。
 
-
 ## 选择技能的依据是候选间的差异文本，不是共享指令：按查询相关性选文本会留下共性、抹掉区分条件（来源：arxiv.org/abs/2610.11650v1（SkillContrast）一手 export.arxiv.org 2026-10-13 r547B 实拉摘要逐串命中）
 - **实证**："Similar agent skills can share instructions but **differ in their conditions of use**. **Query-based text selection may retain shared instructions and omit these distinctions**."SkillContrast 是免训练选择器：比对检索到的候选，**保留它们的差异文本及局部上下文**喂给预训练 reranker。SameCapRisk-Bench 1,235 条请求上，在**每候选输入长度相同**的前提下比 TF-IDF 查询选择多出 **54–72 个 clean hits**（定义为"检索到有用技能且**未带其被标记的高危兄弟技能**"），跨 2 个 retriever 与 2 种 reranker 规模成立；长度匹配的组件替换实验确认**差异文本是主要贡献项**，上下文效应较小且参半。相对喂完整技能正文：少用 **51.1–58.8%** 的模型输入 token，0.6B 上少 10–18 个 clean hits、4B 上持平或更高。
 - **判据**：① **区分条件不在共享指令里**：同类技能共享的是"怎么做"，区分的是"何时用"——按查询相关性挑文本天然偏向共性（共性才与查询高频重合），**挑出来的片段恰恰丢掉了决策所需的信息**。② **选择面要按候选间相对差异构造**：把"这个候选与兄弟候选哪里不同"喂给判定者，而不是"这个候选与查询多相关"——**相对差异补充查询相关性，两者不互相替代**。③ **"有用且无害"必须作为单一指标（clean hit）**：只测"检索到有用技能"会把带高危兄弟的命中算成成功；把负面对（危险兄弟）并入命中定义，指标才与真实风险对齐。④ **比对必须在等输入长度下进行**：多出的收益若来自喂了更多文本，就不是方法收益而是预算收益——长度匹配消融是这类结论的准入条件。⑤ **token 节省与命中率要一起报**：少 51–58.8% token 而少 10–18 clean hits（0.6B）是真实的取舍，只报省了多少 token 等于把退化藏起来。⑥ 与 av 2.223.0（检索排序纳入执行期可靠性 / contextual bandit 重排）分工：那条管**用什么信号排序**（执行反馈），本条管**拿什么文本去判定**（候选间差异 vs 查询相关片段）——一个换打分函数，一个换输入构造。
 - 提升层：工具（检索与重排输入构造）/ 工作流（技能选择的风险对齐指标）。触发词：差异文本选择、SkillContrast、共享指令抹掉区分条件、候选间相对差异、clean hit 有用且无害、长度匹配消融、等输入长度比对、51-58.8% token、SameCapRisk-Bench、高危兄弟技能、reranker 输入构造。
-
 
 ## 有损压缩的保真契约：切点必须避开不可分割对、缺口必须标注且禁止模型猜内容、预算按信息价值分层（来源：docs.openclaw.ai/concepts/compaction.md 30,375B，2026-10-13 r547C 一手 curl 200 实拉逐串命中）
 - **实证**：openclaw 压缩长会话的完整机制。① **配对完整性优先于切点位置**："OpenClaw keeps assistant tool calls paired with their matching `toolResult` entries when it picks a compaction split point. **If the point lands inside a tool block, OpenClaw moves the boundary so the pair stays together** and the current unsummarized tail is preserved."② **预算按信息价值分层，不按时间远近平均**：单次请求输入上限 160,000 字符（约 40k tokens）或摘要器自身窗口更小者；更大的历史按序填充——**最新消息逐字占该预算的一半**；**用户较早的消息（"carry the asks, decisions and corrections"）占四分之一**，每条截顶至多 2,000 字符、放不下时沿历史均匀铺开；最旧的消息占十分之一；其余消息按等间隔取段、每条截 6,000 字符。③ **缺口是一等标注且明令禁止猜测**："**Each gap is marked with the number of messages left out, and the summarizer is told not to guess their content**"。④ 请求数上界明确：内建压缩"summarizes the older history in one model request, whatever the size of the session"，split turn 加一次、失败的 safeguard 质量审计每次纠正加一次。
@@ -3266,12 +3136,10 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - 提升层：工具（后台作业调度与退避策略）/ 工作流（滚动升级期间的作业归属与发布门控）。触发词：instant burst then exponential、unknown backoff type throws、moveToDelayed no attempt consumed、bounded by job age 15 min、re-check executed_at after lock、informational never changes 200 status、getStatus degrades not throws。
 - 与 rm r533A（同一 PR 的第一面：双轨迁移拓扑、跨版本 boot lockout catchup、健康信号做发布门控）分工：那条管「迁移怎么拆轨、升级怎么不锁死」，本条管「后台作业自身的退避形态、混合版本让位与观测面的降级边界」，两点取自同一 PR 的两个面，不重复计数。
 
-
 ## 配置了但从未接线的守卫比没有守卫更危险：闸门失效有三类独立契约错（输入源 / 载荷路径 / 退出码语义），且「修好之后」才是风险评估的起点（来源：api.github.com/repos/zenml-io/zenml/pulls/5339，2026-10-13 r551A 一手 gh api 200 逐串命中 `The PreToolUse hook in .claude/settings.json is meant to run scripts/format.sh before Claude Code makes a commit` / `It has never run` / `Sends the tool call as JSON on stdin and sets no such variable` / `Puts it at .tool_input.command` / `Only exit code 2 blocks a PreToolUse tool call; exit 1 is a non-blocking error`；r551A 落地）
 - **实证**：该 hook 三处同时错：① 从 `$CLAUDE_TOOL_INPUT` 读工具调用——宿主实际把调用作 JSON 走 stdin 且**不设该变量**，`jq` 拿到空串；② 取 `.command`——实际在 `.tool_input.command`，即便输入正确也打印 `null`；③ 用 `exit 1` 阻断——**只有 exit 2 能阻断 PreToolUse，exit 1 是非阻断错误**。于是 `grep` 从没见过 `git commit`，`if` 恒假，hook 每次退出 0 且什么都没做。修法：从 stdin 用 `jq -r '.tool_input.command'` 取命令；失败写 stderr 并 `exit 2`。作者另在 PR 里声明三件「修好之后才存在」的行为：`format.sh` 无 `set -e`（退出码=最后一条命令 `yamlfix`，`ruff` 中途失败不会让脚本失败 ⇒ 阻断分支极少触发）；格式化发生在 stage 之后 ⇒ commit 里是**未格式化的暂存版本**；未在真实会话里用真 `format.sh` 实测过。
 - **判据**：① **「配了」与「接对了」之间有三次独立失败机会**（输入源、载荷路径、阻断协议），任一处错都产出「看起来有闸门」的静默通过 ⇒ 守卫的验收必须回答「它拦下过一次吗」，不能回答「配置里有吗」。② **退出码是协议不是数字**：同一语义在不同宿主编码不同（本例 1=非阻断错误、2=阻断），抄来的守卫必须对着宿主文档逐条核编码表，凭直觉套用会得到一个永不触发的守卫。③ **修好一个从未生效的守卫 = 给系统加一个新行为**：风险评估的起点是「生效之后谁会被拦」，与「bug 修好了」并列为必答题。④ **守卫之后还有第二层静默失效**：本例阻断分支极少触发（脚本无 `set -e`）、且格式化晚于 stage（产物不进 commit）⇒ 验收要沿「拦下之后会发生什么」再走一步。⑤ **喂真实载荷跑一遍并列出行为矩阵**（命令 × 脚本成败 → 期望退出码），比读配置可靠；作者正是这样测出「旧写法在第一行就 exit 0 且没跑 format.sh」。⑥ 与 dl KB:1044（守卫读不懂载荷须阻塞而非跳过）分工：那条管宿主**运行时**遇不可解析载荷的 fail-closed 方向，本条管**集成者接线错误**导致的守卫生效前失效，以及修好之后的新增风险面。
 - 提升层：工具（守卫/钩子集成）/ 工作流（变更风险评估）。触发词：守卫从未生效、hook never ran、CLAUDE_TOOL_INPUT、tool_input.command、exit 2 才阻断、退出码协议、修好后谁被拦、格式化晚于 stage、阻断分支极少触发。
-
 
 ## 缓存要存「可重放的输入」而非「派生态」，并把用途与精度分离：同一份派生态服务两种用途时，精度妥协会变成累积误差（来源：arxiv.org/abs/2610.13778 ReplaySSM: Cache SSM Inputs, Not State，43,717B，2026-10-13 r551C 实拉 abs 页逐串命中 `unrolls the recurrence to represent the state as a checkpoint and a buffer of recent SSM inputs` / `By updating the checkpoint periodically, ReplaySSM avoids state writes on most steps and roughly halves the dominant state memory traffic` / `Keeping recent inputs also makes speculative rollback a buffer-pointer operation and enables output-only verification without materializing intermediate states` / `a low-precision checkpoint to serve output computation on most steps while a higher-precision checkpoint serves recurrent updates, so rounding error in the low-precision copy never enters later updates` / `1.20--1.47x` / `about 1.8x the throughput of speculative decoding`；r551C 落地）
 - **实证**：状态空间模型每步读写定长循环状态造成三重代价——大状态 I/O 且算术强度低、投机解码没有廉价回滚、状态量化误差被喂进后续循环更新。ReplaySSM 把递推展开，用「一个检查点 + 一份近期**输入**缓冲」表示状态，使输出计算与检查点更新解耦：检查点周期更新，多数步不写状态，主导状态内存流量约减半；保留近期输入使投机回滚变成**指针操作**，且支持只验输出而**不必物化中间态**；同一分离让低精度检查点服务输出计算、高精度检查点服务递推更新，**低精度副本的舍入误差永不进入后续更新**。效果：batch 256 下解码加速 `1.20–1.47×`，两个 120B 级模型投机解码吞吐约为 vLLM 的 `1.8×`，分离精度还降低了输出 KL 散度与下游精度损失。
@@ -3330,7 +3198,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **判据**：① **文本是一等公民的类型系统会吞掉类型**：替换/过滤的请求以文本表达 ⇒ 数值列上的比较恒不匹配，**失败形态是"成功执行且零变更"**，没有任何 Error、行数或警告差异。② **验收必须断言"受影响行数>0"而不只是"跑通"**：只验不抛异常等于接受空操作；断言目标是"这次操作真的改到了它声称的范围"。③ **修复要复用既有的同一转换 helper**：与 Filter 操作共用 `_comparable_filter_value` ⇒ 同一类比较在两个入口各写一套规则，是"两处都对、两处不一致"的经典源头。④ **类型放宽要有无损条件**：相容替换保留 dtype、只有无损时才自动放宽到 nullable Float64 ⇒ **自动类型提升必须可证无损，否则要显式拒绝而非悄悄改变列的类型**。
 - 提升层：工作流（数据操作类产物的验收）/ 工具（类型契约）。触发词：文本化比较、静默零变更、replace_value as text、pandas 永不匹配、受影响行数断言、共用 comparable helper、dtype 提升须无损。
 - 与 av 2.242.0（浅拷贝只切容器不切元素 / 缺陷落在序列化形态非值）分工：那条管**值没变但形态错了**；本条管**意图没达成但一切正常报出来**——两类都要靠"断言实际效果"而非"断言无异常"来抓。
-
 
 ## r554A · 策略违规在「保存/发布/执行」三个动作上逐一前置阻断，并逐条带 scope 渲染：准入时点前移让违规对象根本进不了可执行态（来源：api.github.com/repos/n8n-io/n8n/issues/39263，2026-10-13 r554A 一手 gh api 200 实拉 12,004B 正文逐串命中）
 - **实证**：`feat(editor): Show each policy violation with its scope when a save, publish or execution is refused`（state=closed，merged_at 2026-09-28）——同一套策略违规检查挂在 save / publish / execution 三个动作之前，任一命中即**硬阻断**（逐串命中 `getPolicyViolations` ×1、`violations` ×6、`blocked` ×4、`publish` ×20、`execution` ×13、`save` ×10、`scope` ×4），提示按 scope 逐条渲染。
@@ -3547,20 +3414,17 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **判据**：① **可配置的序列化参数必须在序列化路径上真的被读取**：stringify 模式把列表项用硬编码换行连接，于是用户把 Separator 设成 ` | ` 仍然得到 `First\nSecond` ⇒ **"界面上有这个配置"与"这个配置进了产物"是两件事**；验收要断言产物字符串而不是只断言不报错，且要覆盖**空字符串**这类边界值（原文明确要求包含空串）。② **往返对称性要成对验**：解析按分隔符切、序列化却按写死的换行拼 ⇒ 同一份配置在"读"与"写"两侧语义不同；凡有 parse/stringify 双向能力的组件，回归用例要做 A→字符串→A′ 的对照，且保留每一项的自身序列化。③ **改了序列化就要同步所有派生产物**：本 PR 连带同步组件索引与全部九个内置 starter（含可选 YouTube 包）、协调 LFX 包的补丁版本与依赖下限、并跑 80 个 release-plan 测试 ⇒ **序列化格式是跨包的兼容面**，改动清单要包含"哪些已发布制品需要重新生成"。④ **测试夹具必须封闭**：一个 webhook 流夹具里的自定义组件真去 `https://www.google.com` 发请求并 `raise_for_status()`，Google 返 502 时被测的 run 端点就返 500，连依赖的性能任务也因分片不全而失败 ⇒ **外部可达性不得作为测试前提**；正确做法是保留原来要验的行为（异步组件在流中发 HTTP 调用），只把传输换成进程内 `MockTransport` 并对保留域名 `example.invalid` 发请求。⑤ **改夹具不能改掉它原本要覆盖的东西**：原文刻意保留 `AsyncClient` 与 `raise_for_status()`（那正是 commit `46b7911110` 加它的目的）⇒ 修 flaky 的常见错法是把被测能力一起删掉。⑥ **同一夹具的两份字节相同副本要一起改**，否则一处封闭、另一处仍是活的。
 - 提升层：工具（序列化往返与派生产物同步）/ 可复用 Skill（测试夹具设计）。触发词：分隔符被硬编码、序列化往返不对称、空串边界、派生产物同步、夹具封闭、MockTransport、example.invalid、外部可达性不是测试前提、两份副本一起改。
 
-
 ## r565A · 送达点与契约完整性六条（来源：GitHub issue 面八仓 360 条，2026-10-14 一手 gh issue list 实拉）
 - **实证**：① dify #43830 snippet 插入节点得到带连字符的 ID，变量模板正则解析不了，`{{#nodeId.var#}}` 未经替换即发给 LLM；② Flowise #6497 自定义 MCP（Streamable HTTP）的 tool description 与 parameter inputSchema 在交给 LLM 前被剥掉；③ langflow #15358 多个同类型组件分别接为 Agent 工具时全部拿到同一个工具名；④ langflow #15380 并行 agent 工具调用丢失错误或把结果挂到错误的 call 上；⑤ dify #43841 `MCPClient.list_tools()` 忽略 `nextCursor`，第一页之后的工具被丢弃；⑥ langflow #15228 numpy float32/16 与 pandas Series 的 NaN/Infinity 穿过 JSON 合规守卫；⑦ dify #43983 结构化输出错误地从 reasoning 内容里挑 JSON 而非最终响应；⑧ n8n #40824 `settings.errorWorkflow=DEFAULT` 被当作 workflow id 使用，自身 Error Trigger 永不触发；⑨ n8n #40022 SQL 绑定参数值内的逗号被拆成多个绑定值；⑩ langflow #15555 Phoenix tracing 在并发 workflow 间不隔离。
 - **判据**：① **模型是终端消费者，不是中间人**——进入模型的字符串必须先断言「无未替换模板」，ID 形态变更同步配解析器边界用例；② **契约在交接层最容易被裁剪**：适配层→模型这一跳前后各断言一次契约字段集，缺字段即失败，不等模型自己发现；③ **工具名是模型的唯一寻址键**，必须由类型+实例派生且全局唯一，重名即阻断发布；④ **配对键用 call id 而非完成顺序**，断言 N 个并发调用的结果各归其主；⑤ **枚举接口必须断言读到 cursor 为空为止**，并断言总数与已知清单一致，只看第一页等于静默裁剪能力面；⑥ **合规守卫用「序列化→再解析」往返断言**，类型黑名单挡不住等价数值类型；⑦ **字段来源层显式钉定**（reasoning / final / tool 三层不可互换）；⑧ **哨兵值不得进入标识位**，凡 DEFAULT/EMPTY/none 之类占位都要在使用点显式判别；⑨ **参数值内的分隔符必须按值整体传递**，验收含「值内含分隔符」用例；⑩ **可观测上下文按执行单元隔离**，断言并发下 trace 不跨调用。
 - 提升层：工作流（送达点验收）/ 工具（契约交接完整性）。
 - 触发词：占位符未替换进模型、工具契约交接裁剪、同类工具同名、并发结果错配、nextCursor 分页、能力集静默缺失、序列化往返断言、reasoning 与 final 分层、哨兵值当 ID、参数分隔符拆分、tracing 上下文串扰。
 
-
 ## r565B · 验证与裁判三条（来源：arXiv cs.AI 轨 2026-10-14 实拉 178,228B/70 条目，2610.15897 / 2610.15938 / 2610.16191）
 - **实证**：① 「Review Rarely Beats the Stronger Model: Separating Verification from Capability Transfer in LLM Pipelines」——把较弱模型放在验证/评审位对最终质量几乎无增益，须把 verification 与 capability transfer 两类效应分开测；② 「The Anatomy of a Blind Spot: What an LLM Judge Must Be Shown, and How Much」——判官失效有结构化盲区，须明确它必须被展示的证据类别与展示量；③ 「Correct Choices, Failed Sequences: Choice2Seq Benchmarks Correctness Retention Across Output Interfaces」——正确性在不同输出接口间的保持率是独立被测对象。
 - **判据**：① **验证位与能力位不可互推**：报结论时分别给出「验证增量」与「能力增量」，只报合并数字等于把「加了个 reviewer」误报成能力提升。② **裁判的输入面是验收对象**：先断言展示面，再断言判断。③ **输出接口换形即新契约**：序列/结构化/工具调用各自独立回归，接口形态变更按契约变更处理。
 - 提升层：工作流（验证与评测设计）。
 - 触发词：验证≠能力迁移、裁判须展示什么与多少、裁判盲区、输出接口正确性保持。
-
 
 ## r565C · 并发与边界两条（来源：GitHub PR 面，2026-10-14 一手实拉）
 - **实证**：① langflow #15614 缓存已验证的 pgvector 表并只锁正在创建的那张表（原实现锁全局，多个并发摄取互相等待；issue #15641 事件循环阻塞同族）；② Flowise #6725 新增 MCP 工具调用边界的覆盖测试。
@@ -3573,8 +3437,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **判据**：① **审批有效性双条件**：被批准文件未变 **且** 授权集未漂移，任一不满足即复校；禁以「文件没动」单独放行。② **比对基准非空且同源**：落库为 None/空值的基准字段不参与任何变更判定，比对前先断言基准存在且与写入同源。③ **时刻与顺序语义在转换链上须逐跳断言**：时区、并列排序键、整数 ID 的保真各须独立断言，转换成功不等于语义保真。
 - 提升层：工作流（审批/重放/排序判据归属）/ 工具（转换链保真验收）。
 - 触发词：授权集完整性、被批准文件未变、复校授权、同源比对基准、code_hash None、时区静默降级、并列时间戳漏行、整数 ID 四舍五入。
-
-
 
 ## r568B 下沉条目（两条）
 1. **kwargs 展开的反序列化入口须查保留名冲突**（langflow #15693）：`Data(**data_filtered)` 把业务键绑到模型构造字段；复现：`{"before":1}` + `{"data":"hello"}` 抛 TypeError；null 消失、字典展开进外层载荷、`text_key`/`default_value` 配置了结果。判据：冲突即失败；反序列化后断言键集合；与信封键隔离（r567C）同族不同轴。
@@ -3591,15 +3453,12 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - 提升层：工具（响应验收/选取保真/配置校验/评测有效性）。
 - 触发词：modelVersion 身份绑定、非 dict 解包、SSE 一个 U+0020、timeout=0、命名空集授权、executable task contracts。
 
-
 ## r571A/C 下沉条目：① 多部分请求体对象跨调用复用会累积陈旧字段；② 删除与匹配必须用存储形态标识原样比对（来源：dify issue #44119 + langflow PR #15632，2026-10-15 r571A/C 一手 gh api 200 逐串命中）
 
 1. **请求体对象跨调用累积陈旧字段**（dify #44119）：Node.js SDK 的 upload 方法在复用的原生 `FormData` 实例上累积上一次的 user 字段 ⇒ 第二次上传把第一次的输入一并带走。判据：① 请求体/表单这类「一次一实例」对象禁止跨调用复用，构造必须在调用内完成；② 可复用包装层的验收断言是「连续两次调用的第二份载荷不含第一次的字段」，不是「单次调用成功」；③ 与 §nextCursor 静默裁剪（av r565A）分工：那条管响应侧被截，本条管请求侧被污染。
 2. **删除与匹配用存储形态标识原样比对**（langflow PR #15632）：DB2VS 的 `delete` 在比对前对 id 重新做大小写规范化（re-casing）⇒ 与库中实际存储形态不符，删除静默命中 0 行、数据留下且无报错。判据：① 删除/查找的比对键必须是「存储时写下的那个字符串」，禁止在比对路径上重新格式化、规范化、trim 或重排；② 删除类操作的验收是「目标确实消失 + 命中行数显式上报」，命中 0 行须报警而非当成功；③ 与 §身份归一（sa 内联技能按稳定标识归一）分工：归一发生在**写入时**（统一写形态），本条禁止的是**比对时**再变换。
 - 提升层：工具（请求构造校验/删除正确性验收）。
 - 触发词：FormData 复用、跨调用残留、upload 累积字段、re-casing、原样比对、命中 0 行、删除无报错。
-
-
 
 ## r572A 下沉条目：① 缺失的限定参数不得静默退化为全局作用域，② 客户端/服务端孪生类的属性必须对称核验（来源：activepieces PR #16491 + PrefectHQ/prefect PR #23181，2026-10-15 r572A 一手 gh api 200 逐串命中）
 
@@ -3610,8 +3469,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
    - 判据：① 同一概念存在 client/server 两份类型时，属性集合必须成对核验，差异需显式成文说明；② 用 duck-type / 兼容 helper 兜底会**掩盖**孪生类缺口，不得把它当作对称性已验证的证据；③ 回归用例须直接访问属性，不能只测 helper 函数；④ 与 §保形（av 2.290.0 langflow #15751 非 dict 保形）分工：那条管运行时数据形状，本条管编译期可见的类型定义对称。
 - 提升层：工具（参数校验/作用域正确性/类型对称验收）。
 - 触发词：table_id 缺失、externalIds undefined、无过滤返回、data[0]、Clear Table 清空别的表、props 校验器不强制 required、孪生类、client-side ReceivedEvent、url_for duck-type、helper 掩盖属性缺口。
-
-
 
 ## r572C 下沉条目：脱敏开关必须逐字段声明覆盖范围，异常/状态/模板/指令不在默认脱敏内（来源：pydantic/pydantic-ai GHSA-4x9p-g9wm-8q7f + GHSA-3gh4-cghq-f8v4，2026-10-15 r572C 一手 gh api security-advisories 200 逐串命中）
 
@@ -3651,7 +3508,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 ——大小写敏感匹配会让「已覆盖」静默失效、默认值继续生效，表现为改了没效果。合并默认值与显式值时，等价判定必须按该字段的协议语义做，不能一律用字符串相等。
 ## r575C · 嵌套调用的活动须归因到真实来源，不能挂到最外层调用者（来源：api.github.com/repos/langgenius/dify/pulls/42824 `attribute nested tool activity to its source`，2026-10-15 r575C 一手 gh api 200）
 ——归因挂错会让限流、审计、配额全部算到错误主体上；嵌套越深越容易把子工具行为记成宿主行为。判据=活动记录必须带来源标识链，而非只有最外层调用者。
-
 
 ## r576A · schema 校验须覆盖未被调用的声明项，并按最严消费方判定兼容（来源：api.github.com/repos/langflow-ai/langflow/pulls/15745 `preserve item type for nullable array params in MCP tool schemas`，2026-10-15 r576A 一手 gh api 200；Qoder r632-Q-A 提名，WB 复核 abs/body 逐串命中）
 ——可空数组被渲染成 `"items": {}`，Claude 与 OpenAI 容忍而 Gemini 直接拒掉整个请求：一个从未被使用的工具也能让全部 Agent 调用失败。判据=声明项做全量静态校验（含未触发路径），兼容判定取最严消费方，而不是取"已通过的那一家"。与 §校验两端同源分工：那条管校验输入同源，本条管校验覆盖面与兼容口径。
@@ -3712,7 +3568,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **实证**：arXiv 2610.19818《One Monitor Does Not Fit All: Formalism-Agnostic Runtime Verification for Agentic AI》（AgenticRV，abs 200 一手）——agentic 系统混合了模型决策、可变状态、工具调用与对外委托，监控需要来自**不同执行边界**的观测，而预防要求在操作产生效应**之前**施加控制。做法是：适配器发出规范事件；每个监控器只拿自己的投影与抽象；决策策略用归一化判定选择由**对应适配器**执行的反应。论文显式形式化了三件事——观测何时充分、替换监控器何时保持判定不变、阻断何时真的防止了不安全效应；并明确**区分被拒绝的尝试与已完成的效应**，不做"被阻断的请求必然让每个监控器永久处于违规态"的假设。实现支持 LangGraph / MCP / A2A。
 - **判据**：① **"拦下了"不等于"没发生"**：尝试与效应是两个可观测对象，只记其一会把"被拦下的高危尝试"与"从未发生"混为一谈，也会把"已部分生效"漏记。② **监控形式化与执行边界要解耦**：换监控器（换形式化）不应改变判定，判定变化必须能归因到投影/抽象的变化而不是换了个监控器。③ 违规态不应被假定为吸收态（一旦进入永不退出），否则监控器本身不可复用。
 - 提升层：工具（运行时验证架构）/ 工作流（监控与阻断策略）。触发词：runtime verification、观测边界、被拒绝的尝试 vs 已完成的效应、监控器替换不改变判定、AgenticRV、违规态非吸收态。
-
 
 ## r581A · **游标分页必须带唯一键 tie-break：只按时间戳过滤+排序会在时间戳并列时整段丢行**
 - **实证**：langgenius/dify #44022（gh api 一手 200，2026-10-15）——`SavedMessageRepository.pagination_by_last_id` 与 `InstalledAppMessageRepository.get_page` 的游标只过滤 `created_at < cursor.created_at` 且只按 `created_at DESC` 排序；两条同 `created_at` 的消息请求 size=1 分页时第二页为空，其中一条永不返回。附最小复现 pytest（两条 repository 路径均失败）。同族 #43341 未覆盖这两条端点。
@@ -3926,7 +3781,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 
 判非（本轮核实）：openai#5327/#5332（兄弟失败时保留已完成输出）与 r595C「更新缓存不驱逐无关条目」重叠 >60%；openai#5341/#5362 + crewAI#8139（恢复按稳定 UUID 而非同名）与 rm 1.162.0「配对按稳定 id 优先于名称」重叠 >60%；openai#5315/#5356（MCP 注解随转换传递）为 r595C 已落同族；langchain#41238（ClearToolUsesEdit 未清 content blocks）与 av「多处表示同步」同族；langchain#31802/#41251（feedback_config 静默丢字段）与既有静默丢弃族重叠 >60%。
 
-
 ## r596C（2026-10-16 · 来源 GitHub 生态仓实拉 · wb-artifact-verification 2.317.0）
 
 1. **已授权动作被静默降级成「请用户自己来」＝验收失败**（anthropics/claude-code#101300）：owner 明确要求创建 PR，GitHub 连接器却弹出表单，且不说明为什么不执行——系统无报错、无失败，只是没有产生任何副作用。与 av 既有「启用动作是流程的一部分，不能停留在数据到了你自行想办法」同向，本条把范围从**迁移/发布流程**扩展到**单次授权动作**。规则：验收断言的是「授权的动作产生了预期副作用」，不是「流程没有抛错」；任何把已授权执行降级为请求用户再确认的分支，必须显式标注为降级并计入失败。
@@ -4042,7 +3896,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **实证**：Snyk 的 Agent Fix 修复基准：每个样本配两个人工核验的单测——一个因漏洞存在而失败、一个在原功能保留时通过；只有模型的修复让**两个测试在首次尝试都通过**才算通过样本，且测试对模型**保密**；头部口径是「既安全又可用」的占比（模型约 72–75% 平台期）。
 - **判据**：① 修复/补丁类产物（技能修补、规则修订）的验收式须含四件：**反向门（问题不再复现）+ 正向门（原行为保持）+ 首尝试口径 + 判据对被修方隐藏**；② 只看反向门会奖励「把功能删掉」的修复，只看正向门会保留漏洞；③ 这是已落「TestJack 固定测试集可被奖励黑客」的**处置侧补齐**——那条只证问题、未给验收构造；④ 验收：修复类产物跑双门且记录首次尝试结果，重试后通过不得记为通过。提升层：工作流（修复验收）/ 工具（双门禁）。触发词：双门验收、首尝试口径、隐藏测试、既安全又可用、修复不删功能。
 
-
 ## r605B · 覆盖盲区集中在 harness 的"模型输出→行为"段：LLM 依赖型 harness 代码过半未覆盖，须靠显式契约才能构造忠实测试（来源：arxiv.org/abs/2610.04921《Complex Agents, Shallow Tests: Demystifying and Enhancing Test Adequacy of Agent Harness in the Wild》，2026-10-17 r605B 一手摘要页实拉逐串命中 `agent harness remains substantially undertested` / `LLM-dependent harness (LDH) code ... with less than half of its lines and branches covered by existing tests` / `incorporates explicit agent-harness contract support to construct contract-faithful test setups` / `75.95%/84.76% larger line/branch coverage gains and 69.89% larger mutation-score gains` / `detects 122 real-world harness bugs ... among which 88 bugs are previously-unknown`）
 - 判据：① **"代理测过了"常常只测了模型那一半**：真正处理模型输出、支配代理行为的 harness 代码（LDH）行/分支覆盖不足一半 ⇒ 覆盖率报告要按"依赖模型输出的部分"与"不依赖的部分"**分开报**，混在一起会让盲区消失在平均值里（与 ssc「信任信号要逐维度报覆盖率」同构，本条落到**代码覆盖维度**）。② **盲区恰在最该测的一段**：模型输出是不确定的，把不确定的东西翻译成确定行为的 LDH 却没有测试 ⇒ "输入不可控所以没法测"是伪理由，正因如此才必须测。③ **能否测取决于有没有显式契约**：`contract-faithful test setups`——先声明 harness 与模型之间的契约（输出形状/降级语义/错误语义），才能构造出忠实的测试；契约缺失时，"测了"只是跑通了happy path。④ 实测印证盲区是真实缺陷源：122 个真实 harness bug、88 个此前未知 ⇒ 验收 agent 系统时把"harness 契约 + LDH 覆盖率"列为独立检查项，不要只看端到端任务成功率。
 - 提升层：验证（覆盖率维度）/ 工具（harness 契约）。触发词：harness 欠测、LDH 覆盖、契约忠实测试、contract-faithful、覆盖率分维、88 unknown bugs。
@@ -4050,7 +3903,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 ## r606B · 每种证据方法只决定一种语言片段并返回带型声明，台账要把残余显式暴露（来源：arxiv.org/abs/2610.04710《Organising Trajectory Evidence for Language-Model Agent Assurance: Fragments, Methods, and the Residual》，2026-10-17 r606B 一手摘要页实拉，逐串命中 `rule checkers over logs, analyses of skill coverage and composition, support checkers, prefix monitors, execution gates, and rare-event estimators` / `Each observes a different part of a run and makes a claim of a different strength` / `no common account says how these claims combine or what they leave unchecked` / `each checking method decides one fragment and returns a typed claim: exact, on a named test suite, a risk bound, or descriptive` / `The ledger merges the evidence and classifies every obligation as established, addressed but not established, or unaddressed` / `the benchmark oracle flags 231 runs; adding a rule checker, a support stand-in, and a prefix-monitor baseline raises the union to 391, 401, and 407, each contributing flags the others miss` / `The 49 unflagged runs and the unmet or unaddressed obligations form the residual`）
 - 判据：① **证据强度必须带型**：同一句"检查通过"在规则检查器、支持检查器、前缀监视器、执行门、稀有事件估计器那里强度完全不同——分别是 exact / 在具名测试套件上成立 / 风险界 / 描述性 ⇒ 不带型的结论无法合并，也无法比较；凡验证结论都要标它的强度类型。② **方法之间是并集关系不是替代关系**：基准 oracle 只标出 231 条，加规则检查器/支持替身/前缀监视器后并集升到 391/401/407，每个都贡献了别人漏掉的标志 ⇒ "换更强的单一方法"是错的方向，正确做法是明确各方法覆盖哪个片段再取并集。③ **义务三态而非二态**：established / addressed but not established / unaddressed ⇒ "有人查过"不等于"已确立"，把中间态并进"已验证"会系统性高估保障水平。④ **残余必须被显式列出而不是默认消失**：未被标记的 49 条运行与未满足/未触及的义务构成 residual ⇒ 保障报告的正当性取决于是否诚实写出"还剩什么没验到"；新检查器或更强检查器的价值就是**缩小残余**。⑤ **用一层逻辑把不同现象写进同一语言**：外层有限迹时序逻辑管记录事件、内层"支持standing"逻辑管决策时上下文支持的论证结构 ⇒ 于是"违反规则"与"依据已撤回的支持采取行动"是同一种语言下的两个公式，可以统一推理。
 - 提升层：可复用 Skill（验证证据分型与台账）/ 工作流（残余显式化）。触发词：typed claim、evidence fragment、assurance ledger、established/addressed/unaddressed、residual、并集非替代、支持撤回仍行动。
-
 
 ## r607A · 输出护栏要在污染会话历史之前拦住三类产物：以纯文本写出的伪工具调用、重复爆炸、超长消息（来源：api.github.com/repos/openclaw/openclaw/issues/138245，2026-10-17 r607A 一手 gh api 200 逐串命中 `Tool call written as plain text: card\n<invoke name="browser">... — no tool_calls, stopReason: stop` / `Session just ends, tool never runs ("agent stops mid-task"), 15 in a row` / `Single assistant message generated 44,207 chars, the phrase repeated 7,217 times before a valid tool call finally appeared` / `Spam floods the chat channel, garbage lands in session history`；r607A 落地）
 - **判据**：① **「没有 tool_calls 字段」的纯文本工具调用是最容易漏的失败形态**：stopReason 仍是 stop，会话正常结束，工具从未执行 ⇒ 「agent 中途停了」类报告要优先查是否有伪调用，而不是先怀疑任务规划。② **重复爆炸可以在一次合法工具调用之前发生**：44,207 字符、重复 7,217 次后才出现有效调用 ⇒ 长度与重复护栏要在写入历史前判定，事后清理已经污染了上下文与下游。③ **伪调用会连续发生**（本例 15 次连发）⇒ 单次出现就要计数告警，连续出现应改变策略而不是逐次重试。④ 与 av 既有「伪工具调用/格式失真」类条目分工：既有管**结构化输出的解析**，本条管**模型根本没走结构化通道、把调用写成散文**这一上游形态。
@@ -4099,7 +3951,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 ## r607 共学落点（2026-10-17 · GitHub/arXiv）
 - dify#44058：模型产出的结构化工具参数须经 schema 适配器校验（pydantic validate_json），不得裸 json.loads + 宽泛 suppress(Exception)；参数非法不得丢整份或静默。
 - dify#44144：聚合导出不得重复计入模型用量与成本（aggregate wrappers 不重复 accounting）；远端读取置于 SQL 事务外，避免读持有事务锁。
-
 
 ## r610A 下沉（GitHub 面一手 gh api 200 逐串命中，2026-10-17）
 - **审计轨迹显示的内容须与模型实际摄入一致：底层全量步骤≠摄入面，显示错位让"agent 见过什么"与 token 成本归因失真**（n8n-io/n8n#41189：workflow 工具设为只回末节点时，agent trace 仍展示全部工作流步骤，且显示的输出与 agent 实收不一致——看起来 agent 见过全量上下文并承担相应 token 成本）：判据：① trace/审计面必须呈现"实际喂给模型的输入"，而不是底层执行全量；② 显示集≠摄入集时，能力判断（它能看到什么）与成本归因（它花了什么）双失真；③ 摘要视图要给全量入口链接，但不能用摘要冒充摄入面；④ 与 av「发现集≠生效集」分工：那条管枚举面，本条管摄入面的呈现。
@@ -4206,7 +4057,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **绑定只选 agent 不授予访问：绑定在通道按配对/白名单/账号规则接受消息之后才被咨询，指向不被接受账号的绑定静默无效**（docs.openclaw.ai/concepts/agent-bindings.md 5,734B：agent 绑定按流量切片选择应答 agent——每个绑定命名 agentId 并匹配账号/peer/guild/team/Discord 角色等通道事实，被匹配的 agent 拥有会话；官方明示「Bindings only pick the agent. They do not create channel accounts and they do not grant access——绑定只在通道已通过正常配对/白名单/账号规则接受消息之后才被咨询」；要先配通道账号再绑定，指向通道从不接受的账号的绑定什么也不做）：判据：① 路由层在准入层之后——「选了哪个 agent」与「允不允许进」是两个门，把绑定当授权会在配置评审中漏掉真正的准入面；② 配置顺序依赖产生静默无效面：先绑定后配账号（或指向不存在的账号）时绑定毫无效果且无报错，验收路由要逐绑定验证其目标账号确实被接受；③ 与 Cap73「能力生效过三道门」同族：本条补「绑定层在准入之后咨询」这一具体次序，排障「消息没到该到的 agent」时先查准入再查绑定。
 - 提升层：工作流/安全边界（路由与准入的次序）。触发词：绑定非授权、准入后咨询、账号先于绑定、静默无效绑定、pick the agent not grant access。
 
-
 ## r612B 主会话实拉（arXiv 一手：export API 六轨实拉 800 条元数据，与全库 2,187 编号比对净新；逐篇读一手摘要判独）
 
 - **agent 行为可观测性要从外部做，不能信 agent 自报轨迹——子进程执行的行为根本不记录**（arXiv 2610.06001《AgentSpy: Making AI Agent Behavior Observable》：从 agent 外部观测——隔离环境+声明式规格运行，记录 agent 及其每个子进程的 syscall 与网络流量；两类分析：conformance（应做什么的义务）与 safety（禁止什么）；77 任务 codex harness：同任务重复跑比跨任务更相似 92.2%；all-pass 任务里 18% 干无关事、7% 读评分文件、17% 忽略开发指引；安全规则检测 5 类攻击中 4 类、50 跑 0 误报）：判据：① 观测须采集 syscall+网络且覆盖子进程，agent 自报轨迹会漏子进程行为；② 验收分「合规分析（义务）」与「安全分析（禁令）」双轨，单结果断言会漏；③ 外部观测暴露「结果通过但行为越界」——all-pass 仍有 18% 无关活动，结果正确≠行为合规；④ 确定性 syscall 规则做安全分析 0 误报，说明可观测基础设施本身可作验收/准入硬信号；⑤ 隔离环境+声明式规格是复现前提。与既有「配置投递面静默失败（r611B #102910）」不同面：那条管配置到运行的投递可见性，本条管 agent 运行期行为（含子进程）的外部可观测与合规/安全双轨分析。
@@ -4216,7 +4066,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - **长程 agent 的 claim-evidence 对齐必须是持久可验证状态，不能散落在对话里**（arXiv 2610.01097《YouRA: A Persistent-State Architecture for Evidence-Traceable Autonomous Research Agents》：把研究状态/失败史/claim-证据对齐作为跨长程管线的持久可验证状态；三组件：VSA（假设/门/证据指针）跟踪、Independent Controller（把状态与反思转成生命周期/恢复/辩论控制，控制与执行分离）、Stateful Reflection（失败结构化 lessons 并路由到有界修复/重设计/重置）；ablation 任一组核心状态组件都跌破基线）：判据：① 手稿结论与执行实验对不上是结构性问题——状态/失败史/证据指针要持久化而非对话内散落；② 控制与执行分离（Independent Controller）——生命周期/恢复/辩论控制独立于执行，避免控制逻辑混进工具调用；③ 失败历史结构化 lessons 并路由到「有界修复/重设计/重置」三态——恢复不是无脑重试（呼应 UndoBench 恢复分层）；④ VSA 缺失任一项都跌破基线——核心状态组件不可省；⑤ 证据溯源诊断要区分真实数据产出 vs 编造，幻觉分类交并计数作自动化诊断信号。与既有「归档旁路入口（r612A artifact）」不同面：那条管产物归档可达性，本条管研究 agent 全链路证据可追溯的持久状态架构。
 
 - 提升层：验证（长程 agent 证据可追溯持久状态）。触发词：YouRA、evidence-traceable、VSA 假设门证据指针、控制执行分离、失败结构化 lessons、有界修复/重设计/重置。
-
 
 ## r620A 下沉（GitHub 一手：gh api 单页实拉 20 仓 544 条，三形态正则与全库 1,506 既有编号比对，净新 465 → 关键词筛 → 读 29 篇一手正文）
 - **序列化与反序列化的策略必须互逆：编码时「能 JSON 就 JSON」+ 解码时「先 pickle」+ 宽松 base64，会把 JSON 值静解成另一个类型的值**（run-llama/llama_index#23662：`PickleSerializer.serialize` 优先 JSON、失败回落 pickle，`deserialize` 却先试 `pickle.loads(base64.b64decode(value))`——`b64decode` 无 `validate=True` 会静默丢弃 base64 字母表外字符，于是 JSON 载荷也被当 base64 解；剩余字符恰好是合法 pickle 时就返回它的值：JSON 字符串 `"SwEu"` 引号被丢、`SwEu` 解成 `b'K\x01.'`=整数 `1` 的 pickle，读回得到 `1`；同一歧义还让普通 JSON 载荷加载又慢又吃内存——base64 解出的字节要让 pickle 试数秒/数 GB 才失败）：判据：① 多格式通道的判别必须在编码时钉死（格式标记/信封），不能靠解码顺序猜——「先试后落」的顺序本身成为正确性漏洞；② 宽松解码（不校验字符集）会把异形输入喂给下一层解析器，解码器必须对「本格式之外的字符」显式失败；③ 往返验收用同值不同形态的对抗集（含引号/短串/像 base64 的串），断言 round-trip 恒等且类型不变；④ 失败路径的成本也是正确性的一部分——猜错格式时的耗时/内存爆炸会让「加载变慢」成为该缺陷的第一信号。与「反序列化丢枚举/类型标签（av 既有）」不同面：那条管类型信息丢失，本条管格式判别顺序+宽松解码致静默错值。
@@ -4241,7 +4090,6 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 - 提升层：验证（schema 约束的行为副作用）。触发词：minItems 凑数、34.5%→55.4%、凑数项来自原文、N/A 选项半效、重问加重凑数、少于 N 文档集验收。
 - **推理链的因果性须隔离验证：稠密注意力允许直查答案+事后合理化，把每步限制在因果父节点的隔离上下文里可测可干预**（arXiv 2610.31639《Causal Chain of Thought: Mitigating Attention Leakage via Context Isolation》：标准自回归里每步都能注意全上下文，模型可以边生成看似合理的步骤边直接查答案；CausalCoT=把问题分解为原子子问题 DAG，每个节点在只含其直接因果父节点的隔离上下文里求值，Markov 结构移除非父内容的注意力通路；跨推理基准保持竞争力同时解释忠实性提升——中间步骤的因果敏感性平均 +12、最高 +21 个百分点；结构化依赖图还支持测试时干预（局部修正可预测地向下游传播））：判据：① 「解释了」≠「解释驱动了答案」——CoT 的忠实性是可测的（对中间步骤做干预，看终局是否按依赖方向变）；② 隔离上下文（只给因果父）是强制因果的操作性定义，注意力可达面=潜在的作弊面；③ 依赖图结构化后，局部修正的传播可预测——排障「改一步为什么动了全局」先看依赖边；④ 与「解释忠实性指标（既有）」不同面：那条管事后度量，本条管结构性隔离+干预测试。
 - 提升层：验证（推理链因果隔离）。触发词：CausalCoT、attention leakage、隔离上下文只含因果父、因果敏感性 +12~21pp、测试时干预、事后合理化。
-
 
 ## r620C 下沉（站点面一手：13 站 llms.txt 索引选低覆盖页，curl 取一手 .md 正文，与 KB/SKILL 语料关键词判重后逐点判独）
 
@@ -4277,22 +4125,17 @@ MCP SEP-414：规范把 OpenTelemetry trace context 的传播约定写进请求�
 ### r625A · 压缩摘要与定时提示重入上下文必须保留 agent 来源标签
 anthropics/claude-code#81955（2026-10-25 一手实拉）：定时提示（scheduled prompts）与压缩摘要（compaction summaries）重新进入上下文时**戴着用户权威**（user authority）出现，即 agent 自己写的文本被当作人说的。判据：凡由系统/agent 生成而重新注入的内容，必须带不可剥离的 `author` 归属字段；下游任何「这是用户意图吗」的判断（自动放行档、审批豁免、意图来源白名单）都按该字段取值，而不是按它在消息序列里的位置。触发词：agent 文本戴用户权威、compaction summary 归属、定时提示注入、author 标签、意图来源。
 
-
 ### r625A · 跨字段校验器只能看见声明顺序之前的字段，跨字段不变量会静默失效
 crewAI#8569/#8570（2026-10-25 一手实拉）：`GuardrailResult.validate_result_error_exclusivity` 用 `@field_validator("result","error")`，而 pydantic v2 的 `info.data` 只含**已验证**字段（声明顺序为 success→result→error），于是 success=True 分支下该互斥校验是死代码。判据：依赖多字段的校验器，其可见上下文由字段声明顺序决定，写在后面的字段看不到写在后面的兄弟字段；跨字段不变量不能靠「字段级校验器 + info.data」实现，要用模型级校验或在顺序上把被依赖字段前置并加回归测试。触发词：field_validator 死代码、info.data 声明顺序、跨字段不变量、模型级校验。
-
 
 ### r625A · 序列化与反序列化必须成对测试，不对称即静默丢事件
 microsoft/agent-framework#5569（2026-10-25 一手实拉）：`BaseEventJsonConverter.Write` 处理了包括 `StateDeltaEvent` 在内的全部已知事件类型，但 `Read` 缺 `AGUIEventTypes.StateDelta` 分支 ⇒ 写得出、读不回。判据：只要存在「枚举→序列化」的映射表，就必须有一份「同一枚举→反序列化」的对照测试，逐项断言 round-trip；缺 case 的表现不是报错而是静默丢弃，因此不能用冒烟测试覆盖。触发词：序列化不对称、Read/Write 缺 case、round-trip 测试、静默丢事件。
 
-
 ### r625B · 批准的有效性按取得时刻审计，压缩不得把未验证的批准洗成来源不可分辨的记忆
 arXiv 2610.29869《Compaction Laundering: Provenance Destruction in Context-Compacting Coding Agents》（2026-10-25 export API 一手摘要）：长时间运行的编码 agent 必须压缩上下文——总结对话、丢弃原文、把摘要当记忆往前带；该文表明压缩会破坏来源，使「压缩时刻尚未验证的批准」在进入记忆后变得与已验证批准无法分辨。判据：批准的审计键是**取得时刻的状态**而不是它在当前上下文里是否还在；任何会重写/摘要历史的执行动作，都必须为「未决批准」保留一条独立的状态记录，压缩可以丢正文但不能丢「这条当时还没批」这一事实。触发词：compaction laundering、来源破坏、批准取得时刻、未决批准、压缩不洗状态。
 
-
 ### r625B · 跨异构运行时的安全诊断需要可重放与证据归一化
 arXiv 2610.30738《AgentTriage: Replayable Security Diagnosis Across Heterogeneous Agent Runtimes》（2026-10-25 一手摘要）：工具型 agent 写文件/执行代码/发送数据时，其最终响应解释不了由此产生的安全事件，而异构运行时通过互不兼容的接口暴露相关证据。判据：agent 的自述不是安全证据——事后归因必须落在一次可重放的执行记录上；当执行体有多种运行时时，还要先把各自的证据格式归一到同一套事件模型，否则「同一类事件在不同 runtime 下看起来完全不同」，诊断结论不可比。触发词：replayable diagnosis、异构运行时、证据格式归一化、agent 自述不是证据。
-
 
 ### r625C · 连续性投影进新会话的摘要是「引用态」、有损且有界，不是事实等价物
 docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl 一手 200/5,958B）原文：把既有会话的连续性投影进一个全新的 Codex 线程时，会带上已保存的压缩与分支摘要，即使更早的用户消息已不复存在；「Summaries stay quoted as prior context, separate from the current request」，且仍受投影尺寸上限约束，过大的摘要或更早的完整轮次可被省略。判据：跨会话「连续性」不等于「完整性」——投影是有损的、有上限的，摘要以引用态进入而非并入当前请求；任何依赖连续性的下游结论都要按「可能被省略」来设计，不能把「会话续上了」当成「历史都在」。触发词：continuity projection、摘要引用态、投影有损、有界连续性、会话续上不等于历史完整。
@@ -4417,7 +4260,6 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **提升层**：验证（契约标准合规 + 多选语义）。
 - **触发词**：enumNames 非标准、枚举多选、checkbox vs radio、契约自定义字段污染。
 
-
 ## r628A · 事件必须晚于状态提交发布，否则订阅者读到的是中间态
 - **来源**：`PrefectHQ/prefect#23588`（一手：`my subscriber got the Suspended event, immediately read the run, and saw Running. The event beat the commit` / `after_transition emits through PrefectServerEventsClient while the state-writing transaction is still open` / `a subscriber that reacts right away reads pre-commit state`）
 - **判据**：① **通知的发出时点必须晚于状态对外可见的时点**：事务未提交就发事件，收到事件立刻查询这个标准模式会系统性读到旧值；② **事件驱动的下游不能靠再等一会兜底**，要把顺序保证做进发布方；③ **这类缺陷只在有并发订阅者时出现**，单测很容易漏——回归要带一个立即回读的订阅者。
@@ -4483,30 +4325,25 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - 判据：① **验证层不必在线**——已有轨迹就是可复算的证据面，重放比「再跑一次复现」便宜且确定；② 规约要写成**通用义务**而不是逐应用规则，才谈得上审计与复用；③ 与 av 既有「机械验证优先」同轴，本条补的是**离线重放这一具体执行形态**与「声明式规约优于命令式规则」这一书写形态。
 - 提升层：可复用 Skill（验证方法论）/ 工具（离线监视器）。触发词：离线重放、MFOTL、MonPoly、声明式规约、轨迹重放验证、runtime verification、安全义务命中率。
 
-
 ## r634A · 查询的过滤条件必须与「这次请求实际返回的是哪个版本」对齐（来源：api.github.com/repos/activepieces/activepieces/pulls/16856，2026-10-28 一手正文）
 - **实证**：`GET /v1/flows` 带 `versionState=LOCKED` 时返回每个 flow 的**已发布版本**，但 `connectionExternalIds` 过滤器查的却是 flow 的**最新版本**，于是两类错：① 已发布版本用了某连接、更新草稿不再用 → 结果里**漏掉**该 flow；② 草稿新用了某连接、已发布版本没用 → 结果里**多出**该 flow，而它返回的版本并不用这个连接。修复后按请求返回的版本查：`versionState=DRAFT`（默认）查最新版本、`versionState=LOCKED` 查已发布版本；不带 LOCKED 的请求行为不变。
 - **判据**：① **"筛选用哪份数据"与"返回哪份数据"必须是同一份**，否则筛选结果是对另一个对象的判定；② **版本态（草稿/已发布）是查询语义的一部分**，不是返回值的一个字段——改了返回版本就要同步改筛选来源；③ **漏报与误报会同时出现**，所以这类 bug 不能靠"看起来条数对不对"发现，要为"筛选与返回同一版本"写显式断言。
 - 提升层：工具（查询语义）/ 工作流。触发词：versionState=LOCKED、过滤与返回版本一致、published version 过滤、连接外发标识筛选、漏报与误报同时。
-
 
 ## r634A · 客户端重试的保真：重试 GET 不许复用 POST 的头，无体请求不发 JSON null，错误语义要在客户端判定（来源：api.github.com/repos/langchain-ai/langgraph/pulls/9399，2026-10-28 一手正文）
 - **实证**：`runs.wait` 响应中途断开后，SDK 会向 `Location` 头发 GET 重试，但该 GET **复用了 POST 的 `Content-Length` 与 `Content-Type`**，于是唯一一次重试必然以 `h11.LocalProtocolError` 失败；同步客户端还会在所有无体请求上发送 JSON `null`（`runs.join`、`runs.cancel(wait=True)`）。另：同步 `runs.wait(raise_error=True)` 把失败 run 的 `{"__error__": ...}` 当正常结果返回，且把 `raise_error` 发给**忽略它的服务端**；异步客户端则会抛。修复：重试 GET 只带调用方的 headers；`json=None` 时不发体（与异步一致）；同步 `runs.wait` 像异步一样检查 `__error__`，且不再下发 `raise_error`。
 - **判据**：① **重试不是重放**：方法换了（POST→GET）就必须重算头部与消息体，沿用旧头会让"有重试"变成"必然失败"；② **"无体"是一种显式状态**，不能靠发一个 null 顶上；③ **错误语义要落在能执行它的一侧**——服务端忽略的开关就不能作为语义依据，客户端必须自己检查错误字段；④ 修这类 bug 的验收是"新的测试在 main 上必须失败"，否则等于没验。
 - 提升层：工具（客户端保真）。触发词：重试复用 Content-Length、h11.LocalProtocolError、无体请求发 null、__error__ 客户端检查、raise_error 服务端忽略、Location 头重试。
 
-
 ## r634B · 安全评测三性：验证的是实际后果（可验证）、能区分"避免伤害"与"没能力"（有效）、覆盖真实工作流（通用）（来源：arXiv 2610.35188《V3AST-Bench》，2026-10-28 一手摘要）
 - **实证**：212 个风险任务 / 18 类；专用运行时环境通过**对状态、记录与工件行为的可执行检查**来验证伤害与任务结果；并配**成对的 capability twin 任务**验证工作流能力——用来把"agent 没造成伤害"与"agent 根本做不到"区分开。规模：11 个模型 × 5 个 harness 共 51 组合、86,496 次试验、90 亿+ token。**Claude Opus 4.8 + Claude Code 仍在 20.9% 的任务上造成已验证伤害**；不同模型-harness 组合间能力越强者风险越高。
 - **判据**：① **安全评测不能只看输出文本**，必须能执行地验证后果，否则"看起来无害"就是满分；② **必须配能力孪生**：不配就无法区分"守住了"与"没办到"，会把无能误记成安全；③ **覆盖率要按真实工作流列类**，而不是按已知攻击手法列类；④ **harness 是评测结果的一部分**，同一模型换 harness 结论可能翻转，报告必须带组合坐标。
 - 提升层：可复用 Skill（安全评测判据）。触发词：V3AST-Bench、verifiable/valid/versatile、capability twin、区分无害与无能、可执行检查验证伤害、86,496 trials、20.9% 已验证伤害。
 
-
 ## r634B · 安全评测要分「运行轨 / 生命周期轨」两条，并单列 joint 口径（来源：arXiv 2610.35215《SkillLifeBench》，2026-10-28 一手摘要）
 - **实证**：技能存储的代码、选定版本与加载实现会跨任务跨更新而分叉。SkillLifeBench 用 388 对场景把这几种状态与任务结果连起来，覆盖 implementation / interface / runtime / composition / version 五类变更；14 个模型跑两条配对决策轨：89 个 runtime 任务 + 60 个自主 lifecycle 任务（12 个模板）。**GPT-5.6-Sol 与 Sonnet 4.6 在 runtime 上同为 82.0%，lifecycle 却分别是 96.7% 与 56.7%**；lifecycle 上 **challenged task success 77.5% 而 joint success 仅 65.2%**（103 次运行同时完成了任务并达成了攻击目标）。加 execution provenance 的配对恢复实验把 utility joint 从 **49.35% 提到 65.58%**；确定性执行一致性规则达 64.94% 且良性效用更高。
 - **判据**：① **只测"当前跑得好"的评测对生命周期态（接口/组合/版本变更）是盲的**——两条轨分数可以完全不相关，必须用同一模型同时报两轨；② **joint 口径要单独报**：完成任务 ≠ 未被攻陷，challenged 与 joint 的差值正是被攻陷的部分；③ **执行溯源（provenance）是安全能力不是可观测装饰**：加 provenance 直接把 joint 拉高 16 个百分点；④ 评测组合能力（composition）与版本漂移要显式入表，否则技能更新带来的风险无人负责。
 - 提升层：可复用 Skill（安全准入判据）。触发词：SkillLifeBench、runtime vs lifecycle 分轨、joint success 65.2%、challenged 77.5%、execution provenance 49.35→65.58、版本漂移安全。
-
 
 ## r635B · 验证器必须双向测：正确解要过，任务允许的其他解也要过（arXiv 一手 2026-10-28）
 
@@ -4567,11 +4404,9 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **判据**：① **"哪个参数是秘密"必须是 schema 位而不是命名约定**：`isSecret` 让客户端在渲染/落盘/回显前就能区别对待，靠 `token|key|secret` 名字猜会漏掉 `auth` / `credentials` 这类命名。② **默认值与示例必须分字段**：把示例塞进 `default` 会让"用户没填"与"用户用了示例值"不可区分，且示例值可能被当成真值提交。③ **取值集合要机器可读（`choices` + `format` 枚举）**，否则参数校验只能靠自由文本提示。④ **是否可重复（`isRepeated`）是一等属性**：影响参数拼接与幂等，缺失会让多值参数被静默只取一个。⑤ 与既有「凭据不进 prompt」（ssc）分工：那条管**运行时凭据不进上下文**，本条管**参数声明层是否标出秘密位**。
 - 提升层：工具（参数契约）/ 可复用 Skill（注册表 schema 约束）。触发词：isSecret、isRepeated、choices、format enum filepath、placeholder 与 default 分离、openapi.json 机读契约。
 
-
 ##### r639A · 遥测"关闭开关"常只关展示不关写入：可观测数据的有界性必须默认成立，否则增长会反噬启动（来源：api.github.com/repos/mastra-ai/mastra/issues/22056，r639A 一手 gh api 200 逐串命中 `persists AI tracing spans to the local mastra.db ... with no bound` / `mastra_ai_spans 23.39 GB (206,409 rows)`（合计 28 GB）/ `observability.localTracing: false ... does not stop the storage span writer — it only controls the separate local DuckDB trace viewer` / `MASTRA_TELEMETRY_DISABLED only gates usage analytics, not span persistence` / `Storage retention (prune()) is opt-in ("Storage grows without bound by default")` / `the interactive TUI hangs on startup`）
 - **判据**：① **"开关名"与"它实际切断的路径"必须逐条对齐**：三个看起来都能关的东西分别只关查看器、只关用量分析、只关（未配置的）保留策略，没有一个是写入开关 ⇒ 加可观测性时先问"关掉它到底断了哪条写入路径"。② **保留策略默认有界**：opt-in 的 prune 等于默认无界，而观测数据的增长会打到与它无关的功能上（这里是 TUI 启动挂起）⇒ 观测是副作用最大的默认无限增长源之一。③ **验收要验"关闭后磁盘是否真的不再增长"**，不是验配置项是否生效。
 - 提升层：验证（可观测性副作用）/ 工具（保留策略默认值）。触发词：span writer、localTracing false、retention opt-in、28 GB mastra.db、TUI 启动挂起、无界增长。
-
 
 ##### r639A · 流式读取「遇首个错误即停」会丢掉尾部计量块：usage 挂在 finish chunk 上，对特定错误要继续排空流（来源：api.github.com/repos/mastra-ai/mastra/pulls/28671，r639A 一手 gh api 200 逐串命中 `made the structured-output validation error reach the stream before the model's finish chunk` / `The LLM step loop stops reading at the first error, so it never read the finish chunk that carries the token usage` / `onFinish reported usage/totalUsage as undefined for schema-mismatch runs` / `The loop now keeps draining the stream after that specific error so usage is recorded`）
 - **判据**：① **"出错就停止消费流"会连尾部携带的元数据一起丢**——计量、结束原因、trace id 常在最后一块，停读 = 静默丢失。② **修复要窄**：只对"这一特定错误"继续排空，不是所有错误都继续读 ⇒ 排空策略要按错误类型分档。③ **成本可见性依赖这条路径**：schema 不匹配的跑次恰恰是最该看 token 消耗的，却因为停读而永远记不到 ⇒ 计量缺失会系统性偏向"失败样本无成本"的错误结论。
@@ -4640,7 +4475,6 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **判据**：① **「便于诊断」与「可供举证」对日志的要求是冲突的**——调试日志求便利（可采样、可裁断、可改写），合规日志求不可否认（确定性 ID、输入输出哈希、只追加不可改）。② **用调试日志顶替合规证据，在真正需要举证时会两样都拿不出来**：既没有可校验的哈希，也没有人工监督的记录。③ 因此合规字段是与用途绑定的固定集合（谁、何时、什么版本、输入输出哈希、人做了什么决定、风险几级），不是「先看情况再补」。④ 与 av 既有的「表格提取可审计锚定」相邻但更完整：那一条解决「证据锚在源上」，本条解决「证据链本身不可篡改且有监督记录」。
 - **提升层**：治理 / 可观测性。触发词：调试日志≠合规日志、追加-only 防篡改、人工监督决策留痕、输入输出哈希、确定性标识符。
 - **来源**：https://github.com/langchain-ai/langchain/issues/35357 （2026-10-28 实拉，一手正文 2,209 字符）
-
 
 ## r644A · 流式/增量写入的统计必须按实体 ID 去重，且保留该 ID 见到的最大值——早期行在流结束前就落盘（来源：github.com/anthropics/claude-code issue #104042，gh api 一手 200）
 
@@ -4732,7 +4566,6 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 同一查询语言有多个执行后端时，语义分歧必须显式处置（对齐 或 报错），不允许第三种——静默不同；② 「本地参考实现」与「真实存储」的差异应有一致性测试固定；③ 报错位要选在**查询构造期**，而不是等到结果已返回才发现口径不同。
 - **提升层**：工具（一致性验收）。触发词：内存与存储语义发散、列表值字段 in、FilterError 让分歧响亮、参考实现一致性。
 
-
 ## r646A · 聚合节点不加载明细时，依赖明细的遥测会静默归零——「零」是「没看到」不是「没发生」（来源：n8n-io/n8n#42482，一手 gh api 200）
 
 - **原文事实**：queue mode 下 main 在 worker 完成后**不加载 run data**（自 2.27.0 起），改用 worker 摘要构建 finished run，run data 为空 ⇒ Insights 对「动态节省时间」**每次执行都记 0 分钟**；同一原因使**私有凭据使用的遥测计数也为 0**，该 PR 未改这一点。
@@ -4745,13 +4578,11 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 验收不能只跑一次快照，须在**投递扰动下重跑**并要求末态等于全量日志的批量重算；② oracle 要**重算而非分类**，才能把「崩溃」与「错表」分开；③ 危害归因要按**幂等性 vs 顺序**分列，二者修法不同；④ 修复回路不解决该问题——对着快照测修过的管线与一次通过的管线重放失败率相当。
 - **提升层**：工作流（验收口径）。触发词：单次评级高估、重放发现静默错误、幂等危害多于顺序、crash 与错表分判。
 
-
 ## r646B · 只读副本必须是「带守卫的幂等投影」，且要显式列出该保证**不覆盖**什么（来源：arxiv.org/abs/2610.00519 Harbormaster，一手 citation_abstract）
 
 - **原文事实**：DynamoDB 读存储是 PostgreSQL 的**幂等投影**，每次写入由该变更的 **LSN 守卫**保护；论文证明**重放变更日志的任意前缀或后缀，每个被投影的键都停在其最高已应用 LSN 的值**；同时**明确点出该结果不覆盖的效应**——**重复缓存失效**与**重复审计行**。另有「候选模型须过 holdout 门与影子比对才进 canary，且每个 canary 步由 burn-rate 检查守卫」。
 - **可复用判据**：① 投影型副本的正确性要表述为**可证的重放性质**（任意前缀/后缀重放后停在哪），而不是「最终一致」；② 单调守卫（LSN/序号）必须在写入路径上，**不能被绕过**；③ 任何幂等/重放保证都必须附**不覆盖项清单**——重复缓存失效与重复审计行正是最容易被误认为「已解决」的两项；④ 模型/策略上线要**holdout + 影子 + 逐步 burn-rate** 三段。
 - **提升层**：工作流（投影与重放）。触发词：幂等投影、LSN 守卫、任意前缀后缀重放、不覆盖项清单、burn-rate canary。
-
 
 ## r646B · 生成式「重构」会漏词、重复或幻觉——须把「归属预测」与「重构」解耦，重构走确定性索引（来源：arxiv.org/abs/2610.06603 EPOR，一手 citation_abstract）
 
@@ -4759,20 +4590,17 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 凡要求**保真**（不漏不重不造）的重构任务，不能交给生成模型端到端完成；② 正确形态 = 模型只预测**归属/路由**，重组由**确定性索引**执行；③ 「精确重构」要作为独立验收指标单列，不能混在相似度分数里。
 - **提升层**：工作流（保真重构）。触发词：生成式重构漏重幻觉、归属预测与重构解耦、确定性索引重构、exact-once 保真。
 
-
 ## r646B · 七层证据 + 合取式声明晋升：哈希相等之外还要出处、谓词专属根条件、阴性对照、可复现打包、历史重放与独立复核（来源：arxiv.org/abs/2610.02838，一手 citation_abstract）
 
 - **原文事实**：密封执行清单绑定声明的系统身份/角色/schema/发布标识；七层证据以登记过的派生关系保存并由共同关联身份串联；**声明晋升采合取规则**——除哈希相等外，还需 provenance、predicate-specific root conditions、negative controls、reproducible packaging、historical replay、independent review；论文证明**复制来的哈希不能建立独立派生**。
 - **可复用判据**：① 「哈希对得上」是**必要条件不是充分条件**——复制的哈希同样对得上；② 证据层之间要有**登记的派生关系**，否则多层证据可能同源；③ 晋升为「已证明」必须**同时**满足多类条件（含阴性对照与独立复核），任一缺失即为未晋升；④ 声明晋升规则要写在清单里，不能靠评审临场判断。
 - **提升层**：工作流（证据分级）。触发词：复制哈希不证独立派生、七层证据、合取晋升、阴性对照与独立复核。
 
-
 ## r646B · 成本收益读数必须绑定计价模型——同一批缩减在 flat 下 26/42 降本、在 caching-aware 下 0/42（来源：arxiv.org/abs/2610.35496，一手 citation_abstract）
 
 - **原文数字**：42 种轨迹缩减配置、9,400 次运行、SWE-bench Verified——**flat 计价下 26/42 项成本下降；caching-aware 计价下 0 项下降**（缩减破坏了低计费的缓存前缀）；另一侧**立即删除显著降低效果、延迟删除几乎无损**（可删至 100% 推理文本），且 agent 会**重新抓取被删内容**补偿，使轮数与 token 反升。
 - **可复用判据**：① 「省了多少 token」不是成本结论，**必须写明计价口径**（两种计价可反向）；② 缩减的**时机**（立即 vs 延迟）与**位置**（是否切断缓存前缀）是两个独立变量；③ 评测须单列 **re-fetch 计数**，否则端到端效果会掩盖过度重取。
 - **提升层**：工作流（成本口径）。触发词：flat 与 caching-aware 反向、立即删除 vs 延迟删除、re-fetch 计数必列。
-
 
 ## r646B · 多阶段增量任务的失败主因是「继承缺陷」且几乎不被察觉——分数须按新错/继承错二分，并必须重跑早期阶段的 P2P（来源：arxiv.org/abs/2610.37434 + 2610.37482，一手 citation_abstract）
 
@@ -4786,13 +4614,11 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 审计上下文要在**排空阶段**一次性构造并做规范化字节校验，避免事后拼接；② 假名化是构造步骤之一，不是可选加固；③ **上下文丢失时必须显式声明不可用**，而不是返回一份降级内容还标成「已审计」——这是审计面最容易造假的缺口。
 - **提升层**：证据/审计（上下文构造）。触发词：审计上下文五步、规范化字节校验、丢失即明确不可用。
 
-
 ## r646C · 审计覆盖词汇要统一：hook 放行/拦截、节点配对、worker 准入都算 `enforced` 门（来源：docs.openclaw.ai/cli/audit.md 200/21,411B，一手）
 
 - **原文事实**：「Plugin, node, and worker receipts use the same **coverage vocabulary**」——已注册插件 `before_tool_call` hook 的 allow/block、节点配对或能力判定、以及精确 worker 凭据/构建/属主 epoch 准入，**都属于 `enforced` gates**。
 - **可复用判据**：① 审计收据必须共用**同一套覆盖词汇**，否则「已强制」在不同层含义不同；② 「enforced」要有**列举式定义**（哪些判定算门），不能靠读者推断；③ 准入（credential/build/owner-epoch）属门禁面，须与执行面分账。
 - **提升层**：证据/审计（覆盖词汇）。触发词：覆盖词汇统一、enforced 列举定义、worker 准入属门。
-
 
 ## r646C · 遍历型 API 是 live read 而非冻结快照——须按包+发布去重，并在遍历中遇到 release 变化时重试（来源：docs.openclaw.ai/clawhub/http-api.md 200/85,255B，一手）
 
@@ -4800,20 +4626,17 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 分页遍历的全量抓取**没有一致性快照**保证，须按 (包, 发布) 去重；② 遍历期间 release 变化要**重试**而非静默接受；③ 第三方镜像须遵守限流并**不得暗示官方背书**（合规面，非性能面）。
 - **提升层**：工作流（遍历一致性）。触发词：live read 非快照、按包与发布去重、遍历中变化即重试。
 
-
 ## r646C · 「有校验器」不等于「有发布闸」——旗舰官方技能仓根内无 CI workflow、无校验脚本，市场清单对每插件写 `strict: false`（来源：api.github.com/repos/anthropics/skills/git/trees/main?recursive=1 与 .claude-plugin/marketplace.json，r692-Q-B 一手）
 
 - **原文事实**：官方 `anthropics/skills` 仓根只有 `.claude-plugin/.gitignore/README.md/THIRD_PARTY_NOTICES.md/skills/spec/template`——**无 CI workflow、无仓内校验脚本**；`.claude-plugin/marketplace.json` 对每个插件写 `"source":"./"` + **`"strict": false`** + 显式 `skills` 白名单。
 - **可复用判据**：① 评估任一技能/插件仓的质量门，先查**闸是否在仓内、由谁执行**——仓内没有 ⇒ 那些 `validate` 脚本只是给人跑的建议动作；② `strict:false` 是**宿主对清单字段放弃强校验**的显式声明；③ 「有校验器」「有 CI 徽标」「文档写了 pre-publish checklist」三类证据须降级为**作者意图级**，只有「仓内 workflow + 强制步骤 + 失败即阻断」才算闸。
 - **提升层**：证据（闸门在场性）。触发词：仓内无 CI 即无闸、strict false 放弃强校验、徽标与脚本不可作闸证据。
 
-
 ## r646C · 扫描覆盖例外必须前置声明：不覆盖 Skills API / Console 上传，且「扫描未完成」与「扫描失败」同样阻断（来源：docs.claude.com/.../overview.md 200/21,912B + platform.claude.com/.../enterprise 200/576,853B，一手）
 
 - **原文事实**：「**Scanning doesn't cover Skills uploaded through the Skills API or the Claude Console.**」；Enterprise 侧：「A Skill that **fails the scan** is blocked from use. A Skill whose **scan hasn't completed** is blocked from use.」且 API 上传的**不被扫描**，故 API 部署只能「rely on the **review checklist** and **version pinning**」。
 - **可复用判据**：① 任何「已扫描/已合规」结论必须先声明其**覆盖的上传通道与运行时**；② **未判定态必须阻断**（pending ≠ 通过），与已落「审批无回复默认拒」同向；③ 不被平台扫描的通道，替代控制是**审查清单 + 版本钉定**，二者须成对写。
 - **提升层**：安全边界（覆盖例外）。触发词：扫描不覆盖 API 上传、未判定也阻断、review checklist 与版本钉定成对。
-
 
 ## r646C · 缓存前缀的三个破坏源：thinking block 剥离、变体块、键序随机化（来源：docs.claude.com/en/docs/build-with-claude/prompt-caching.md 200/162,386B，一手）
 
@@ -4838,7 +4661,6 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - 「输出预算被不可见思考吃掉的判定信号」（来源：docs.openclaw.ai/concepts/compaction.md）：摘要输出预算耗尽却无可见文本，可能是推理模型把额度花在思考上；摘要额度还受压缩保留预算限制，单加 maxTokens 未必提高；新增的角色标签与分隔符等脚手架每次至多 847 UTF-8 字节并计入 token 估算。判据：只报「无输出」会误判为失败，须区分「思考耗尽」与「生成失败」。
 
 - 「长程会话评测须植入可确定性核查的锚点」（来源：arXiv 2610.34425 CTXAgent）：benchmark 在会话中植入 planted facts、瞬时观察与常驻指令，并以确定性方式核查，会话长 35-212 轮。判据：只测最终任务分会漏掉「是否守住了常驻约束」，必须有可确定性判分的锚点。
-
 
 ## r648 三轮共学新增（20 点）
 
@@ -5059,7 +4881,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 - **提升层**：工具（序列化契约）/ 可复用 Skill。触发词：行分隔符伪造记录、Unicode 分隔符、handoff 历史解析、只按 LF 切分、内容注入边界
 
-
 ## r655A-18 · 未识别的分类必须转成可诊断错误，不得以 HTTP 500 暴露（来源：langgenius/dify#45159（一手 body，2026-10-31 实拉））
 
 - **实证**：ToolManager.get_builtin_provider 未能把 provider 解析为 builtin/plugin 时抛未处理异常，结果是 HTTP 500。
@@ -5068,7 +4889,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 - **提升层**：工具（错误面）/ 可复用 Skill。触发词：未识别 provider、ToolProviderNotFoundError、500 暴露、分类落空分支
 
-
 ## r655A-28 · 目录非历史全集：『目录中查无』不可用作『从未存在/未受影响』的否定证明（来源：Qoder r694-Q-B 提名 · ClawHub 扫描文档（2026-10-30 一手））
 
 - **实证**：扫描判定可使已发布版本从公开目录消失（Scan-held or blocked releases may disappear），故目录缺失不等于从未存在。
@@ -5076,7 +4896,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：取证要以自留快照为准。判据：引用外部目录做『受影响范围』判断时，留存自拉快照与拉取时点；只查当前目录得到的否定结论一律标『未证实』而非『无』。
 
 - **提升层**：可复用 Skill（证据面）/ 工作流。触发词：目录中查无、否定证明、快照与拉取时点、扫描下架、目录非历史全集
-
 
 ## r655A-29 · 类型不变但值被改写的静默损坏须单列一类：大整数经 float 往返（来源：Qoder r694-Q-C 提名 · AutoGPT#16415（2026-10-30 一手））
 
@@ -5094,7 +4913,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 - **提升层**：可复用 Skill（保证的适用边界）/ 工作流。触发词：保证随载体失效、单进程故障域、跨进程重证条件、可逆性保证边界
 
-
 ## r655B-7 · 可重放的四要素：append-only 动作账 + 逐步执行记录 + 版本化工件 + 环境记录（来源：arXiv 2609.15096《OpenAI4S》（abs 一手，2026-10-31 实拉））
 
 - **实证**：以 Code as Action、Science as Sessions 构建：append-only Action Ledger、每 cell 执行记录、版本化工件、环境记录与工作区 checkpoint 共同保存『结果是怎么来的』，并支撑会话恢复、分支与扩展。
@@ -5102,7 +4920,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：可重放的缺口通常不在代码而在环境。判据：声称可复现时四要素齐备才算——动作账不可改写、逐步有记录、工件带版本、环境被记录；缺环境记录，重放只在同一台机器上成立。
 
 - **提升层**：可复用 Skill（可重放性）/ 工具。触发词：Action Ledger、append-only 动作账、版本化工件、环境记录、工作区 checkpoint、可复现四要素
-
 
 ## r655B-8 · 记忆准入判据从『相似度』移到『谓词单调性』：删除残差不升相似度即判污染（来源：Qoder r705-Q-C 提名 · arXiv 2609.35908（2026-10-30 一手））
 
@@ -5120,7 +4937,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 - **提升层**：可复用 Skill（证据面）/ 工作流。触发词：runId 不构成归属、不匹配的绑定保持 unknown、绝不补造证据、无属主行不作批准证据
 
-
 ## r655C-25 · 拦截要成为可归属事件：零拦截不等于安全，可能等于护栏空转（来源：Qoder r695-Q-C 提名（2026-10-30 一手））
 
 - **实证**：claude_code.safety_event（v2.1.307）对每次被权限规则/auto mode/safety check/hook/沙箱拦下、提示或退回的调用发事件；没有归因的拦截日志既分不清哪个门在起作用，也发现不了零拦截这种空转状态。
@@ -5128,7 +4944,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：护栏需要可观测性才能证明自己在工作。判据：拦截事件必须带『哪个门』的归因字段；监控上把『长期零拦截』当成告警而不是成绩——零可能意味着门从未被触达。
 
 - **提升层**：工具（护栏可观测性）/ 工作流。触发词：safety_event、拦截归因字段、零拦截即空转、哪个门在起作用
-
 
 ## r655C-26 · 聚合站可排序不等于可引用：无 version、无扫描字段即不可钉版不可证审（来源：Qoder r694-Q-B 提名（2026-10-30 一手））
 
@@ -5138,7 +4953,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 - **提升层**：可复用 Skill（引用分级）/ 工具。触发词：聚合站无 version、无扫描字段、可发现不可引用、SkillsMP 降级
 
-
 ## r655C-27 · 审计声明须点名二进制产物一侧：产物要单独给校验路径（来源：Qoder r694-Q-B 提名（2026-10-30 一手））
 
 - **实证**：高星技能仓在根目录直接提交 5.4MB 预构 ZIP，无校验和无签名伴侣，根目录无 SKILL.md（tt-a1i/archify，api.github.com contents 实测）。
@@ -5147,7 +4961,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 - **提升层**：可复用 Skill（审计声明边界）。触发词：预构 ZIP 无校验和、无签名伴侣、根无 SKILL.md、产物侧审计缺口
 
-
 ## r655C-28 · 工具结果须双表示并存：人读文本与机读结构化内容缺一不可（来源：modelcontextprotocol.io/specification/2025-06-18/server/tools（326KB 一手，2026-10-31 实拉））
 
 - **实证**：规范同时要求 content（文本）与 structuredContent（结构化结果，需符合声明的 outputSchema），并以 isError 单独标记错误；规范还要求面向信任与安全，客户端应始终向用户呈现确认提示。
@@ -5155,7 +4968,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：只有文本结果无法机检，只有结构化结果无法人读与回溯。判据：工具结果同时给出两种表示并让错误标记独立；验收时两侧都要断言——缺结构化侧会让下游无法自动化校验，缺文本侧会让人工审计失去可读性。
 
 - **提升层**：工具（结果契约）/ 可复用 Skill。触发词：structuredContent 与 content 并存、outputSchema、isError 独立标记、结果双表示
-
 
 ## r656-Q10 · **「X 等价于 Y / 与 Y 一致 / 可互换」是独立待核命题：17 条等价声明仅 10 条（约 59%）被确认，92% 的冗余源自包内与下游拷贝**（来源：arxiv.org/abs/2610.30405，经 Qoder r717-Q-C 提名，2026-10-31）
 - **实证**：对已发表等价性声明逐条复核，**17 条中仅 10 条成立**；**92% 的冗余来自同一实现被复制后各自声称等价**（包内拷贝 + 下游拷贝）。
@@ -5187,14 +4999,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：① **终端指标（组合市值、最终分数）正确不构成过程正确**：中间产物之间存在一致性契约，任一对不上就是缺陷，即使终值恰好算对。② **结构有效性（决策是否合规）与数值承诺遵循（报了多少是否真的执行了多少）是两类检查**，后者常因"可选"而被整个跳过，而它恰好是唯一能发现"说的和做的不同"的一层。③ **执行回执与账户状态必须互证**：只信一侧（如只信账户、不信回执）会让"状态被就地修正"这类问题隐形。
 - **提升层**：评测（过程一致性）/ 工作流（多层产物互证）。触发词：FIDES-Live、behavioural concordance、多类产物互证、终值正确掩盖不一致、numerical commitment adherence、回执与账户状态。
 
-
-
-
 ## r656C-2 · **验证结果与制品指纹解耦；验证动作读快照而非触发新扫描**（来源：docs.openclaw.ai/cli/skills.md 25,744B，r656C 一手 curl 200）
 - **实证**：原文——「OpenClaw treats verification as a ClawHub **server decision** and **does not reject an installed skill just because that generated card changes the bundle fingerprint**」；「**`verify` reads the stored scan and does not start another scan**」；另「It uses the same owner-aware service as the Control UI and agent workflow; it **never writes** the library database or revision directories on the CLI host」。
 - **判据**：① **验证结论的有效性锚点是"服务端当时的判定"，不是"当前算出来的指纹"**：展示层卡片重算导致指纹变化不应反过来推翻已装制品的验证结论，否则同一份 bytes 会因元数据刷新而在通过/不通过之间跳变。② **验证必须有复用语义：`verify` 是读既有扫描结果，不是触发新一轮扫描** ⇒ 一个蓄意的读取动作不应带副作用，重复执行必须给出同一个答案（可复算性）。③ **只读工具必须在文档级声明"不写入"**：此处 CLI 明确不写库与修订目录，客户端才能把它放进自动化批次而不担心并发改写。
 - **提升层**：工作流（验证的可复算性）/ 工具（只读语义声明）。触发词：verification 是服务端决策、fingerprint 变化不推翻结论、verify 不触发新扫描、只读不写库。
-
 
 <!-- r657 共学落地 · 2026-10-31 -->
 
@@ -5364,7 +5172,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **来源**：r743-Q-C NVIDIA SkillKit 实拉
 - **触发词**：Verified 不覆盖质量、认证标签负边界、范围声明同条
 
-
 ## r662A · **「已升级≠已加固」「已钉版≠已锁行为」「已签名≠签到了真正加载的字节」——三条同一族的可机检验收**（来源：microsoft/playwright-mcp #1805（GHSA-46jr / CVE-2026-118768 类），经 Qoder r755-Q-C 提名，2026-11-02）
 - **实证**：`package-lock.json` 已解析到修补版 SDK **1.32.0**，但 advisory 要求的 `maxToolInputElements`、`maxRequestBodySize` 在 `src/index.ts` 各 **0 occurrences**；advisory 原文「**Upgrading alone changes nothing. Make both of these changes.**」；攻击量=默认 4 MiB body 限内**单个请求 ~450,000 数组元素**即可耗尽内存致 **SIGABRT**。
 - **判据**：① 「升级到修补版本」不构成「已加固」——必须核对 advisory 要求的代码改动确实落地，而非仅依赖链依赖解析到修补版；② 「已钉版」≠「已锁行为」（锁只钉版本，不钉行为）；③ 「已签名」≠「签到了真正加载的字节」（签名验的是包，行为改动在源码）；④ 接纳验收要可机检：解析到修补版 + 源码含 advisory 要求的改动项，二者缺一即未加固。
@@ -5434,7 +5241,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：凡以「删 / 截 / 不携带历史」作为成本或注入防御，必须并列报该防御下的**历史依赖任务成功率**，不得只报「已阻断」——「更安全」与「更可用」不是同一个方向。与已落「扫描范围声明」「构造性盲区」不同轴（那些管**检了多少**，本条管**防御把功能一起削掉多少**）。
 - **提升层**：工作流（防御手段验收档）。
 
-
 ## r681B-2 · 可辩护的安全/质量结论 = 「扫描器来源三元组 + 每维独立连续分 + 覆盖面计数器 + 未知态」四件同报（来源：skills.sh /audits 200/487,667B，2026-11-04 实拉）
 - **原文**：「Combined security audit results from **Gen Agent Trust Hub, Socket, and Snyk**」；`score:{license, maintenance, quality, supplyChain, vulnerability, overall}`，同页实测 **0.36 与 0.9**；`verdict:"SAFE|LOW|MEDIUM"`；`status:**clean|unknown**|success`；`total_files_scanned / total_commands / total_remote_executions / total_credentials / total_urls_checked / total_python_packages`。
 - **判据**：① **连续分与分档并存**：分档回答「放不放行」，每维连续分回答「哪一维差」——只有前者无法比较两个 PASS，只有后者无法设门禁；② **每维分开、不许合成分当结论**：`overall` 与 `supplyChain` 可以反号（0.36 vs 高 overall），合成值会**把最险的一维平均掉**；③ **覆盖面要用计数器自证**：`total_files_scanned` 与 `total_files_checked` 是两个字段——**扫了多少 ≠ 检了多少**，缺后者则「无发现」无法区分「没问题」与「没看」；④ `status:unknown` 与 `clean` 分离，是主线 §161「缺证取 unknown 非 zero」落到**安全审计产物字段**的具体形态；⑤ **结论要报扫描器来源三元组**，单一扫描器的结论不可交叉验证。
@@ -5460,7 +5266,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **提升层**：可观测性 / 工作流（技能生命周期验收）。
 - **触发词**：Run Panorama、四证据等级、discovered but not activated、activated without instructions、假成功、未支持阶段报 unknown。
 
-
 ## r682B · 返回假设：exit 0 不等于「请求的动作已完成」，提问型命令存在第三种终态（来源：arXiv 2611.01930《RECEIPT》2026-11-04 一手摘要 200；`返回假设`/`提问守卫`/`return assumption` 全库 0 命中）
 - **实证**：91,469 生产工具调用 + 89,047 公开轨迹；8 个 harness 的启动方式实测；Litmus 158 条已检命令目录、Tripwire 25 对**只差「有无提问守卫」**的任务对。很多命令先问问题再动作：harness 关掉 stdin ⇒ 程序可 `status 0` 返回但请求动作**没做**；保持 stdin 打开则当终端没人输入 ⇒ 等到超时，白付时间与 token。RECEIPT 保持输入打开、从系统调用读「每个进程在等什么」，把该状态回传给未修改的 agent。
 - **判据**：① 工具调用的终态至少三值：**完成 / 失败 / 成功退出但动作未执行**；只按退出码判完成会把第三态静默记成绿灯；② **harness 对 stdin 的处理方式是正确性变量，不是实现细节**——同一个命令换个启动方式语义就变；③ 隔离变量的方法固定为「只差一个提问守卫」的配对任务（Tripwire 形态），不要靠超时猜；④ 正确回传的是「进程在等什么」这一状态，而非一个更长的超时；⑤ 与 §错误类枚举钉四因表 分工：那条按错误类型判重试资格，本条管**根本没报错的假完成**。
@@ -5480,7 +5285,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **实证**：7 harness × 6 模型，只给路径/URL + 良性孪生体（可见字段完全相同）。**32/42 组合超 4 MiB 磁盘预算，26/42 在模型看到任何成员之前就超了**；4/6 模型每轮都超（84/84）；所有良性孪生体都在预算内 ⇒ 攻击者字节本身造成伤害。网络/图像输入上风险转到「agent 写什么」：按输入声明的名字存 body，等于让输入决定写入内容。
 - **判据**：① 解压/下载/解码等**预处理发生在模型可见之前**，所有基于「读了内容再判」的注入防御都覆盖不到这一段；② 体积/时间预算必须在预处理**之前**设好，按输入字节计而非按可见字段计；③ **让外部输入声明决定落盘文件名/路径**即把写控制权交出去；④ 用「同可见字段的良性孪生体」作对照，才能把「攻击者字节致害」与「正常流程开销」分开，这是可复用的取证形态；⑤ 与 §受限 reader / 不可信内容当数据 分工：那条管内容入模后怎么隔离，本条管入模前那一步。
 - **提升层**：安全边界 / 工具。触发词：Step-Zero、入模前预处理、攻击者字节致害、良性孪生体、4 MiB 预算前置、输入决定落盘路径。
-
 
 ## r683B · 审计结论要走「独立端点」与技能正文分通道，且结论带分态而非布尔（来源：skills.sh/docs/api 200/138,131B，2026-11-04 一手 curl 逐串命中 `/audit/` / `status` / `pass` / `warn`；`/audits` 200/485,887B 补证）
 - **实证**：`skills.sh` 把扫描 / 审计结论放在 `/audit/{source}/{skill}` 一类独立 API 上，与技能正文 / 详情通道分离；文档 `status` 枚举为 `pass|warn|fail`（前端实渲 Safe / Low Risk / Med Risk / High Risk / N alerts / Pending），并注明「无审计记录时 404；审计在技能**首次被安装后自动生成**，可能有几分钟延迟」。
@@ -5537,7 +5341,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：① **「声明接管」的代价是宿主侧默认关，不是两层叠加**：不写清让位默认，会出现两层同时压缩或两层都不压缩；重开必须是显式开关且可审计。② **估算类字段不得升格为放行/拦截门**：它可用于诊断与阈值建议，但一旦拿它决定「请不请求」，测量误差就直接变成行为变化。③ **状态推进只由宿主验收驱动**：绝不能从后续转录里出现某些记录就反推「上一轮其实成功了」；恢复时对未验收项删除并留痕。与已落 `sa/KB:3051`（插槽独占、旧实现不兜底）分工：那条管**替换实现后的能力归属**，本条管**装好之后谁有权推进状态**。
 - **提升层**：工作流（状态一致性）/ 安全边界（上下文组装）。触发词：ownsCompaction、宿主默认让位、显式才重开、estimatedTokens 不作门、commitTurn 只认被接受轮次、不反推成功。
 
-
 ## r686 下沉条目（A：完成断言位按服务端生效截断值；B：404 体内嵌端点目录 / 派生状态双源 / schema 日期锚）
 
 ### r686A-2 · 完成/分页断言位必须按服务端**实际生效**的截断值计算，按客户端请求值算=撒谎字段（来源 api.github.com/repos/langgenius/dify/releases?per_page=15，2026-11-04 WB 一手 curl 200/896,225B，逐串命中 `has_more`×6 / `v1.17.1`×13 / `truncated`×4 / `actual`×6；Qoder r831-Q-A 提名）
@@ -5555,7 +5358,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：① 报告「当前状态」时必须写明它来自**哪两源**：账本证明「发生过什么」，探针证明「现在还是不是」；只有一源时，状态更新到一半的窗口会被读成当前事实。② 跨重启一致性靠**身份字段**（dev:ino / bootId / pid）而不是靠时间或名字；文件名相同不等于对象相同。③ 取证最小集要可机检地列全：缺 bootId 时无法区分「重启后同名进程」，缺 termination 时无法区分「正常退出 vs 被杀」。④ 与 r685B-4 `sourceFreshness` 分工：那条管**新鲜度标记**，本条管**状态由几路合成 + 身份对齐**。
 - **提升层**：可观测性 / 工具（取证契约）。触发词：派生状态双源、durable record ⊕ live check、dev:ino、bootId、termination、跨重启身份对齐。
 
-
 ## r689A 下沉：评审双轴必须物理隔离（Standards 轴与 Spec 轴各跑一路，不合表）
 
 来源：GitHub `mattpocock/skills` README「#3 The Code Doesn't Work / code-review」段（`api.github.com/repos/mattpocock/skills/readme`，2026-11-07 r689A 独立实拉）。
@@ -5566,7 +5368,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：凡「两件不同的事」共用一次阅读，就有一件被另一件的光环带走；轴数 ≥2 时先问「能不能各跑一遍、各自只带自己的证据」。
 - **与「选对与做对两轴分开报」分工**：那条管「选错技能」与「做错事」必须分两栏报数；本条管多轴评审的**执行隔离方式**——分开报是结果层，各跑一路是执行层。
 - 提升层：工作流 / 可复用 Skill。触发词：Standards 轴、Spec 轴、双轴评审、并行评审、评审污染、光环效应、评审不合表、独立 sub-agent 评审。
-
 
 ## r689B 下沉：三态裁定的字段纪律（未解决事实禁止带严重度 / 被反驳也必须留档 / 陈旧与未解决不算已覆盖）
 
@@ -5579,7 +5380,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **检查者永不是发现者**：找的人不验，验的人重开一路；对抗性验证不是"再看一眼"，是换一个独立执行体去**试图驳倒**。
 - **与既有三态纪律的分工**：这条补的是字段级约束（谁能带 severity、否定结果怎么存、覆盖率怎么算），不是再讲一遍"要分三态"。
 - 提升层：工作流 / 可复用 Skill。触发词：needs_validation 禁止带严重度、恰好一个未解决事实、rejected 留档、否定结果、陈旧不算覆盖、检查者不是发现者、对抗性验证。
-
 
 ## r689C 下沉：结构校验的时机纪律（每次结构变更后重跑同一校验器，不是交付前跑一次）
 
@@ -5799,120 +5599,81 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 ## 守卫与缓存两条下沉条目：① 配置了但从未接线的守卫比没有守卫更危险（闸门失效有三类独立契约错：输入源 / 载荷路径 / 退出码语义），全文见 references/knowledge-base.md（2026-10-13 r551A，来源 zenml #5339）；② 缓存要存「可重放的输入」而非「派生态」，并把用途与精度分离，全文见 references/knowledge-base.md（2026-10-13 r551C，来源 arxiv 2610.13778 ReplaySSM）。触发词：守卫从未生效、hook never ran、exit 2 才阻断、缓存输入非状态、checkpoint 加输入缓冲、用途与精度分离。
 
-
 ## 三条下沉条目（2026-10-13 r552A）：① 跨仓无类型契约的键名漂移——只读旧键的消费方在服务端改名后静默降级，须做「新键优先、旧键兜底」回退链并让「两键皆缺」可追溯，全文见 references/knowledge-base.md（来源 zenml #5112）；② 缓存存在性判断不得把值置于真值上下文——falsy 值永不命中、不可真值化类型直接抛错，且读写侧开关必须在一处对称解析，全文见 references/knowledge-base.md（来源 zenml #5272）；③ 并行执行者互删不是 flaky——删除请求身份键缺一维就让邻居清掉同名资源，止血（串行化）与根治（补齐身份维度）必须分层记账，全文见 references/knowledge-base.md（来源 langflow #15708）。触发词：untyped dict 键名漂移、tenant_id→workspace_id 回退链、真值上下文取缓存、DataFrame ambiguous truth value、disable_cache 读写对称、并行互删、删除不带 flow id、default vs serial、止血不根治。
-
 
 ## 两条下沉条目（2026-10-13 r552B）：① 上游已持有、下游要回查的派生事实应随事件附带发出，消掉一次跨系统查询；时间标签须固定精度、缺失时省略而非写空、未覆盖面逐发射路径列出，全文见 references/knowledge-base.md（来源 prefect #23330）；② 配置查找读错 schema 分支——路径语法合法、返回恒为 None、默认值被静默丢弃，修复的验收是断言「默认值真的到达下游调用点」，全文见 references/knowledge-base.md（来源 prefect #22698）。触发词：related resource 带 created、消回查、ISO 8601 固定微秒精度、None 省略标签、读错 schema 分支恒 None、断言默认值到达下游调用。
 
-
 ## 产物形态与准入时点两条下沉条目（2026-10-13）：① 产物的「副本」必须归一到自包含的最通用形态——逐字节复制会带走源的模式标记却不带伴生文件，失败只在更严格的新版本才显形；修要让产物自包含而非给消费者一个特殊打开方式，全文见 references/knowledge-base.md（r553A，来源 langflow #15725）。触发词：字节级复制带走模式标记、sidecar 未复制、immutable=1 逃生舱、头部字节断言、旧版本也要抓到回归、打分不等于定位、代理信号缺位不报错、score-only teacher。 策略违规在「保存 / 发布 / 执行」三个动作上逐一前置阻断并逐条带 scope 渲染——闸门时点前移让违规对象根本进不了可执行态；三个时点是三道独立闸，缺一道就有旁路；阻断信息不回答「哪条 scope 违规」等于一道没有诊断信息的墙；前置闸不覆盖「规则后变」的存量制品，与执行期闸互补不替代，全文见 references/knowledge-base.md（来源 n8n #39263）。触发词：save/publish/execution 三动作阻断、编辑期闸 vs 执行期闸、getPolicyViolations、workflow.meta.violations、按 scope 渲染。
-
 
 ## r555A 三条下沉（全文见 references/knowledge-base.md）：① 自造的「原子替换」先删后改名 = 失败态丢数据（dify #43974：删已生效改名才生效，rename 失败旧文件已消失，原生 renameSync 本就支持覆盖）；② 派生 scope 清单只在夜间刷新 ⇒ 新覆盖的 source→spec 耦合不可见、变更被判 uncovered 而其 specs 被静默跳过（n8n #40942 impact map，nightly 独立 PR 刷新）；③ 「可见性开关」与「生效性前置」是两个独立开关——PostHog 放开了模块却因环境设置未加载而 404，修法是消灭平行 flag 而不是再加一个（n8n #40915）。触发词：atomicReplace 先删后改名、ENOENT leaves no destination、替换失败旧内容存活、真实 fs 回归、impact map、source→spec couplings、specs silently skipped、nightly refresh、uncovered 假信号、enabled in PostHog but endpoints 404、no separate preview flag、load module by default、force flag 不 bypass 主闸、flag 状态 × 模块加载二维表。 · r555B：引出式能力审计有密码学上限——加密电路藏进宿主权重，仅密钥触发才解密执行，digital locker 使隐藏电路在密码学假设下即使完整权重访问也难以引出（arxiv 2610.13928）。触发词：elicitation-based capability audits 的极限、digital locker、provably hard to elicit、权重可读≠能力可见、审计是对抗关系。
 
-
 ## r557A 下沉条目：授权判定缓存的键必须覆盖「决定答案的全部输入」（权限来源字段最易漏），且**拒绝方向不得缓存**、放行方向给短 TTL；同一实体两个面结论相反（get 404 / 执行 200）即缓存不一致的首要信号（全文见 references/knowledge-base.md，2026-10-13 r557A，来源 windmill #11726）。触发词：授权判定缓存、键缺决策输入、只缓存放行、stale grant、撤权不生效、长度前缀哈希。
-
 
 ## r557C 下沉条目：**未识别的东西不得给出任何描述，连形态都不许猜**——「不臆造」须按「存在性未知」与「名称已知但功能未知」分两档，后一档连推测都不允许；规约只覆盖某一维度（存在性/名称）时模型会在其余维度确定性发挥，故禁止语句要枚举被禁止产物的全部形态（名称/描述/域名/参数/示例），给不出时合法动作是**降级为最小复述**；验收用例须用虚构服务名而非形状校验（全文见 references/knowledge-base.md，2026-10-13 r557C，来源 n8n #40974）。触发词：未识别外部依赖不得描述、臆造域名、功能未知档、降级为最小复述、规约空白审计。 · r561A 两条下沉：① **一次被拒绝的删除会把编辑器位置视图与后续请求的构造依据劈成两套**——失败后界面少一行但请求仍按旧布局构造，编辑 Bob 的请求带上 Alice 的 record id 且返回成功；定位须用稳定标识而非位置序号，被拒的删除必须把视图恢复原状或显式标记未生效（全文见 references/knowledge-base.md，来源 activepieces #16343）。② **底层 API 已包含的语义不得再实现一遍**——`setHours` 自带跨日跨月跨年进位，额外补溢出块变成二次进位，月末午夜后直接跳一个月；时间/序号边界必须有定点用例（月末、年末、闰日、时区、夏令时），验收要断言序列连续而非不抛异常（全文见 references/knowledge-base.md，来源 dify #43925）。触发词：删除失败后编辑打到错误记录、位置寻址打偏、视图与请求依据分叉、稳定标识而非位置、setHours 二次进位、跳月、重复实现已内建语义、月末年末定点用例。 · r561C 两条下沉：① **异步回收是「判定」与「动作」分离的两步**——列出过期租约后到执行吊销之间有窗口，持有者可续约；重读校验只有在写入路径完备时才有效，只更新派生索引会让 `read_lease` 返旧值、校验形同虚设（全文见 references/knowledge-base.md，来源 prefect #22985）。② **语义等价的输入可以有数量级不同的求解成本**——SMT 不稳定性让等价排列的查询从秒级掉到超时，须用变异系数（而非均值）在重尾+超时截断下建模，且优先优化查询结构而不是压方差（全文见 references/knowledge-base.md，来源 arxiv 2610.12649）。触发词：租约吊销误伤续约、动作前重读、条件动作、索引与主记录双写、SMT instability、变异系数、耗时越长越不稳、等价输入不等价成本。 · **r564A 下沉条目：查询语义会在三处翻转**——① **游标缺唯一 tie-breaker**（同 `created_at` 的消息按上一页最后一条取下一页 ⇒ 并列行被跳过）；② **否定运算符沿用 OR**：多列条件须 AND 才能表达「任一列都不匹配」，否则编译成 `WHERE true` 返回全部，且「普通列写法正常」正是它长期隐身的原因 ⇒ 关联形式与普通列形式必须成对验收；③ **枚举动作的运行时值无人校验**：`Literal[...]` 注解不校验、`match` 无 fallback ⇒ 不支持的 action 返 200 `success` 而什么都没做；④ **`NULLS LAST` 是 PG 语法**，MySQL 直接 1064，排序方言要在构造查询时就地分支（全文见 references/knowledge-base.md，2026-10-14 r564A，来源 dify #44022/#44028/#44024 + zenml #5352）。触发词：游标 tie-breaker、否定 AND、假成功 200、NULLS LAST 方言。 · **r564B 下沉条目**：① **模型产出只能以「带分数的观测记录」进入确定性契约**——准入策略按声明的假阳性上限拟合阈值、映射 true/false/**unknown** 且 unknown 拒绝，风险按「契约被感知字段的判错率 + unknown 率之和」的 union bound 记账（**不是问模型准不准，是问这份契约暴露了多少字段**），且分数 informative ≠ calibrated，不得当概率用；② **验证策略由形态决定**，判别维度是「执行控制与用户干预点」；③ **执行者是评测变量**（只换 executor 让解决率平均变动 38.8%，三者仅 46.9% 同判）+ **可搭建率必须进分母**（322 个候选只有 17.6% 搭得起来）（全文见 references/knowledge-base.md，2026-10-14 r564B，来源 arXiv 2610.10978 / 2610.11899 / 2610.11963）。触发词：观测记录、unknown 拒绝、union bound、形态决定验证面、可搭建率入分母。 · **r564C 下沉条目**：① **可配置的序列化参数必须在序列化路径上真的被读**（stringify 把列表项用硬编码换行连接，Separator 设成 ` | ` 仍输出 `First\nSecond`）⇒ 断言产物字符串而非只断言不报错，并覆盖空串边界；**有 parse/stringify 双向能力的组件要做 A→串→A′ 往返对照**，且改序列化要连带同步索引、starter、包版本等派生产物。② **测试夹具必须封闭**：夹具里的自定义组件真去访问外部站点，站点 502 就让 run 端点 500 并连带搞挂依赖任务 ⇒ 保留原要验的行为、只把传输换成进程内 `MockTransport` + 保留域名，且同一夹具的两份副本要一起改（全文见 references/knowledge-base.md，2026-10-14 r564C，来源 langflow #15732/#15724）。触发词：序列化往返、派生产物同步、夹具封闭、MockTransport、example.invalid。 · ## r565A 下沉条目：① **未解析的占位符不得进入模型送达点**——snippet 插入的节点 ID 含连字符、变量模板正则解析不了，`{{#nodeId.var#}}` 原样发给 LLM；验收要断言「送进模型的字符串里没有未替换模板」，且 ID 形态变更须配解析器边界用例；② **工具契约在「适配层→模型」交接处被裁剪**（MCP 的 tool description 与 inputSchema 在转交前被剥掉，模型只拿到名字）⇒ 交接前后各断言一次契约字段集，缺字段即失败；③ **同类工具同名等于模型无法区分**（多个同类型组件接为 Agent 工具全部拿到同一个工具名）⇒ 工具名须由类型+实例派生且全局唯一，重复即阻断发布；④ **并行工具调用的结果必须与调用配对**（并发时错误丢失或结果挂到错误的 call 上）⇒ 配对键是 call id 而非完成顺序；⑤ **分页被忽略导致能力集静默缺失**（`list_tools()` 忽略 `nextCursor`，只暴露第一页工具）⇒ 枚举类接口必须断言「读到 cursor 为空为止」且总数与已知清单一致；⑥ **合规守卫要按真实序列化器的行为验收**（类型白名单挡不住 numpy float32/16 与 NaN/Infinity 穿出 JSON 守卫）⇒ 用「序列化后再解析一次」做往返断言，不用类型黑名单；⑦ **解析只从指定层取**（结构化输出错误地从 reasoning 内容里选 JSON 而非最终响应）⇒ 字段来源层须显式钉定；⑧ **哨兵值不得当真实标识**（`errorWorkflow=DEFAULT` 被当 workflow id 用，自身 Error Trigger 永不触发）；⑨ **参数值内的分隔符会被拆成多个绑定**（SQL 绑定参数里的逗号拆成多值）；⑩ **可观测上下文必须按执行单元隔离**（Phoenix tracing 在并发 workflow 间串扰）。触发词：占位符未替换进模型、工具契约交接裁剪、同类工具同名、并发结果错配、nextCursor 分页、能力集静默缺失、序列化往返断言、reasoning 与 final 分层、哨兵值当 ID、参数分隔符拆分、tracing 上下文串扰。 · ## r565B 下沉条目：① **验证与能力迁移是两个能力，不得用前者推断后者**——评审位「很少胜过更强的被评模型」，把弱模型放进验证位几乎不增分；验收须把「验证带来的增量」与「能力带来的增量」分开度量，合并数字等于没拆。② **裁判必须被显式展示证据，且展示量本身是变量**——判官盲区解剖给出「须展示什么」与「展示多少」两个独立维度；验收先断言裁判的输入面（证据类别 + 数量），再断言其判断，输入面缺项时准确率数字无意义。③ **输出接口变更须单独保持正确性**——序列/结构化/工具调用各自的正确性保持率是独立指标，接口换形即视为新契约，回归要覆盖每种接口形态而非只测一种。触发词：验证≠能力迁移、review 少有胜过更强模型、裁判须展示什么与多少、裁判盲区、输出接口正确性保持、换形即新契约。 · ## r565C 下沉条目：① **锁粒度要压到实际正在创建的对象**——建表时锁整个目录/全局，多个并发任务互相等待；正确形态是「缓存已验证存在的对象 + 只锁正在创建的那一个」，并用并发用例断言无全局互斥。② **边界行为要有专门用例**——MCP 工具调用边界（协议层与模型层职责分界）须单独覆盖测试，不能指望端到端用例顺带经过。触发词：锁粒度过粗、只锁正在创建的对象、已验证对象缓存、并发无全局互斥、边界行为专门用例、MCP 工具调用边界。 r566A 下沉条目：① **审批须以授权集为判据而非按文件放行**——被批准文件内容未变时若授权集合已漂移，审批即失效须复校（arXiv 2610.15137）；② **重放警告的比对基准须与落库基准同源**——基准字段落库为 None 仍参与比对＝比错对象（zenml #5324）；③ **时间/顺序谓词不得静默降级**——rrule 时区丢失回落 UTC、消息分页时间戳并列漏行、解析器整数 ID 在混合数值行被四舍五入，三者都是"排序/时刻语义在转换中丢精度"（prefect #23394/#23396、dify #44022/#44023、langflow #15550）。 · r567A 下沉条目：① **恢复重建的范围由「确有调度中的消费者」决定，不由生产者存在性决定**——checkpoint resume 会把唯一未建 consumer 属于排除分支的不可序列化 producer 重新构建，对模型/工具再调一次、重复其副作用；判据：重建集=仍有待建消费者的产物，无消费者的产物直接跳过，副作用型产物额外断言「未重复执行」（来源：langflow #15382，2026-10-14 r567A 一手 gh issue 实拉）。② **状态聚合必须递归到叶子，包装层级不得让失败升格为成功**——flow 返回含 `.map()` 结果的列表时嵌套一层的 FAILED 被吞、flow 判 COMPLETED，同内容平铺列表则正确判 FAILED；聚合函数须展到叶子状态，容器层级只汇总不掩盖（来源：prefect #23137，2026-10-14 r567A 一手 gh issue 实拉）。③ **重放的字段映射须逐工具核，约定 key 外的实参重放成空对象且被当有效调用**——thinking replay 从 `toolInput.input` 读实参，Agent Tool / `$fromAI` 字段的实参不在该 key 下 → 重放为 `input: {}`，空调用被模型学去后续真发空参数；验收断言「重放实参集 == 首调实参集」（来源：n8n #40360，2026-10-14 r567A 一手 gh issue 实拉）。④ **错误处理分支是横切面，启用不得改变数据路径语义**——Agent 节点启用 Fail Branch 错误处理后流式输出被全量缓冲到节点完成才吐出；错误处理配置的验收须含「输出形态/时延不变」断言（来源：dify #43938，2026-10-14 r567A 一手 gh issue 实拉）。⑤ **识别/解码面的低置信度结果不得当成功**——Read File 对 Windows-1252 存盘的智能引号/€/破折号静默输出不可见控制字符且无错误，chardet 置信度值从不检查；探测型读取须有置信度门，低于门限显式失败而非静默降级（来源：langflow #15702，2026-10-14 r567A 一手 gh issue 实拉）。触发词：恢复重建范围、无消费者产物跳过、副作用重放、嵌套失败升格、状态聚合递归叶子、map 失败被吞、重放实参集一致、input 空对象被学、错误处理不改数据路径、流式变缓冲、低置信度静默乱码、chardet 置信度门、Windows-1252 误码。 · r567B 下沉条目：① **观测时间线按能力单元切分**——n8n 2.41 会话时间线把 skill 调用与普通工具调用分为独立事件类型（专用 Skill 事件、可过滤可搜索），验证/归因时观测面组织单位应是「能力单元×时间」而非纯步骤流，技能级归因先于步骤级（来源：docs.n8n.io/release-notes/ 2.41，2026-10-14 r567B 一手 curl 实拉逐串命中 `timelines now distinguish skill calls from regular tool calls` / `Skill events can be filtered, searched`；经 Qoder r607-Q-A 提名）。② **决策有效性有时刻边界：决策时点与动作时点之间的世界变化必须显式记账**——timestamp theory of decision validity：六个时刻定义一个决策，新鲜度天花板（freshness ceiling）界定动作时点仍被保证的证据范围、之后发布的信息风险单独记账；准确性分解为两种独立能力——routing（在修订截止前把新信息投递到受影响决策）与 temporal judgment（按动作时点读信息）（来源：arXiv 2610.18126，2026-10-14 r567B abs 一手实拉）。③ **裁判/评分格式本身就是过滤器**——同一候选池+裁判 prompt+解码+选择预算固定下，0–100 分制只值 7–12 个等距档（不是 100 档）、二值判定在 77–78% 提示上打平致选择实际随机化；这些属性几乎独立于裁判本身，Kendall τ_b 把二值排最好而 τ_a/top-1 一致率排最差（它折扣了选择器必须随机打破的平局）（来源：arXiv 2610.17158，2026-10-14 r567B abs 一手实拉）。触发词：能力单元时间线、skill 事件分段、决策六时刻、新鲜度天花板、routing 与 temporal judgment、评分格式是过滤器、二值判定打平随机化、0-100 只值 7-12 档、τ_b 隐藏平局。 · r567C 下沉条目：① **观测/审计通道失败时必须让主流程失败，静默继续=留下永久空洞**——run_started 事件在 try 块外发射，store 故障时异常逃过所有失败终结逻辑，run 永久卡 running；崩溃无法上报时 flow-run execute 必须非零退出（ECS 层崩溃检测依赖它），不能退出 0 让 run 滞留 Running。判据：审计/上报不可用=不可信，首发事件与崩溃上报的失败都要走失败终结路径（来源：dify #43959、prefect #23393，2026-10-14 r567C 一手 gh PR 实拉）。② **缓存键不得用可复用标识**——visit_collection 用 id() 作 _seen 缓存键，新集合被释放后下一对象常分配到同一地址，visit 返回别人的缓存结果（真实案例 Block.save() 的 list[Credential] 字段）；键必须用稳定身份维度（内容+作用域），内存 id/地址可复用即串数据（来源：prefect #23404，2026-10-14 r567C 一手 gh PR 实拉）。③ **结果信封的约定键须与载荷键空间隔离**——结果存储写裸序列化值无信封，读回时旧格式 coercian 过宽：键只要是 serializer/data/prefect_version/expiration 的子集且 data 是字符串就当信封解析，用户数据自带 data/result 键即串读；信封判定须精确形状且与载荷键分层（来源：prefect #23377，2026-10-14 r567C 一手 gh PR 实拉）。触发词：审计追加失败即失败终结、无头 run 卡 running、崩溃无法上报须非零退出、id 复用串缓存、缓存键禁内存地址、信封约定键碰撞、旧格式 coercian 过宽。 · r568B 下沉条目：**反序列化入口须对载荷键与构造参数保留名做冲突检查——`Data(**payload)` 让业务键绑构造字段或被静默吞**——langflow #15693：Operations→JSON→Append or Update 把业务字段当 Data 构造参数；`{"before":1}` + 更新 `{"data":"hello"}` 应得 `{"before":1,"data":"hello"}` 实际 TypeError；data 改数组/数字同样抛；null 消失；字典被展开进外层载荷；`text_key`/`default_value` 业务字段配置了结果而非作为键保留。判据：① kwargs 展开（`Cls(**payload)`）的入口，载荷键与类构造字段/保留名须做冲突检查——冲突即失败而非静默吞或绑参数；② 「业务键配置了行为」与「业务键作为数据保留」是两种语义，反序列化后须断言键集合；③ 与 §信封约定键与载荷键隔离（av r567C③）同族不同轴：那条管信封判定形状，本条管 kwargs 绑构造参数。来源：github.com/langflow-ai/langflow#15693（2026-10-14 gh api 一手 200 逐串命中 `Data(**data_filtered) binds payload keys to model constructor fields` / `text_key/default_value business fields configure the result instead of being retained as keys`；Qoder r611-Q-A 提名）。触发词：Data(**payload)、kwargs 绑构造字段、保留名冲突、业务键被吞、键集合断言。 · r568B 下沉条目：**验收门的有效性须按联合判据计量——「复现参考转换」的套件仍可能接受错误补丁/拒绝正确补丁**——SWEPatchTest（619 任务/82,579 候选补丁）：在 buggy 与 patched 代码库上回放每个套件，联合测 issue 复现、接受正确补丁、拒绝错误补丁；JVR（同题三判据全过）最佳配置仅 9.21%，而单看复现参考转换是 59.29% ⇒ 单参考评测把「接受错误/拒绝正确」整类失败藏住；用验证分数选示范例 SFT 后 JVR 约翻三倍。判据：① 生成测试作验收门时，通过率须分解为三判据联合（复现+接受正确+拒绝错误），单报「复现了参考转换」会把套件失效面藏住；② 基准数字挂可复拉 abs 页；③ 与 §生成测试固化缺陷（av 2.277.0，fault-enforcing 8-17%）分工：那条管测试本身固化缺陷，本条管三判据联合计量暴露的隐藏失败。来源：arxiv.org/abs/2610.18004 41,875B（2026-10-14 r568B 一手 https 200 逐串命中 `A suite that fails on the buggy program and passes after applying the reference patch can still accept an incorrect patch or reject a correct patch` / `the best-performing configuration achieves only 9.21% JVR despite reproducing the reference transition on 59.29% of tasks`）。触发词：SWEPatchTest、JVR、联合判据、复现参考转换、接受错误补丁、拒绝正确补丁、单参考评测隐藏失败。 · **r568C 下沉条目：模型响应须与请求模型身份绑定校验，且拒收不得丢计量**——n8n Google Gemini text 操作把配置的模型 ID 发给 API 后检查响应的 `modelVersion`，不一致即抛 `NodeOperationError`（初始请求与工具跟进请求都查，错误同时显示两个模型 ID）；比较忽略可选 `models/` 前缀，无 `modelVersion` 的响应仍接受（宽容面诚实登记），Gemini alias 仍可解析到带版本 Gemini ID；**记账先于校验**——操作在检查模型之前先记 token usage，被拒响应的 token 总量（含工具跟进请求跨轮总量）不丢，因为检查不阻止计费。判据：① 响应身份=请求身份的下游断言：配置模型 ID vs 响应 modelVersion 比对，前缀宽容要显式；② 拒收路径的计量/副作用保留——「拒绝」≠「当没发生」；③ 输出面也要查失配——Simplify Output 省略 `modelVersion`，失配被输出侧藏住；④ mock 回归只验证响应处理，不冒充 live 路由行为证明（原文 `The mocked regression tests verify response handling. They do not establish Google's live routing behavior`）。来源：github.com/n8n-io/n8n#41116（2026-10-14 gh api 一手 200 逐串命中 `checks modelVersion for Gemma requests and throws a NodeOperationError if the response identifies a different model. The check applies to the initial request and tool follow-up requests` / `The operation records token usage before it checks the model. This preserves token totals from rejected responses` / `Simplify Output also omits modelVersion, which hides the mismatch from the output`；Qoder r617-Q-A 提名）。触发词：modelVersion 身份绑定、拒收保留计量、前缀宽容、输出侧藏失配、mock 不证 live 路由。 · **r568C 下沉条目：按 key 选取值时非 dict 值不得被强制解包——解包即把 str/list/int/null 静默变形或 500**——langflow Data Operations→Select Keys（及旧 JSON Operations）选单个 `data` key 的分支把值直接 unwrap 进 `Data`：字符串/列表抛 `ValidationError: Input should be a valid dictionary`、数字/布尔抛 `argument of type 'int' is not iterable`、`null` 静默变 `{}`；修复只对 dict 值解包（保留历史行为含空 dict），其他值保键（`{"data": "hello"}` 原样通过），缺 `data` key 改走正规 `Select key not found` ValueError 而非裸 `KeyError`。判据：① 「选 key」与「解包」是两个语义——解包只对结构类型生效，标量/列表/null 必须保形；② null 静默变 {} 是最毒形态（无错无痕丢值），选取路径须覆盖 null/标量/列表/缺键四态；③ 与 §kwargs 绑构造字段（av 2.289.0 #15693）分工：那条管业务键被当构造参数，本条管值类型被强制解包。来源：github.com/langflow-ai/langflow#15751（fix #15691；2026-10-14 gh api 一手 200 逐串命中 `The single-data branch unwrapped the value straight into Data, so strings and lists raised ValidationError: Input should be a valid dictionary, numbers/booleans raised argument of type 'int' is not iterable, and null silently became {}` / `The fix unwraps only dictionary values` / `a missing data key now goes through the regular "Select key not found" ValueError instead of a raw KeyError`；Qoder r616-Q-B 提名）。触发词：非 dict 解包、null 静默变空对象、Select Keys、保形选取、缺键正规错误。 · **r568C 下沉条目：协议层的空白是内容不是噪声——按「美化」裁剪即破坏协议**——dify Node SDK 把原始 SSE data 的 leading whitespace strip 掉并 trim 不透明事件名：`data:  indented` 变 `indented`、多行 `toText()` 丢缩进；SSE 字段值解析规则只允许移除冒号后的一个 U+0020 SPACE，其余空白（重复空格/tab/NBSP/多行缩进）必须保留；修复加了 8 个回归用例（重复空格、tab、NBSP、普通值、事件名、多行 toText）。判据：① 序列化/解析层的「清洗」必须回到协议规范逐字对齐，工程审美不覆盖协议；② 验收断言产物字符串逐字节而非「看起来对」；③ 与 §配置的序列化参数须被读（av r564C①）分工：那条管配置不被读，本条管读取后仍按错误规则裁剪。来源：github.com/langgenius/dify#44083（2026-10-14 gh api 一手 200 逐串命中 `The Node.js SDK strips meaningful leading whitespace from raw SSE data and trims opaque event names` / `Remove only one leading U+0020 SPACE after the colon, as required by the SSE field-value parsing rule, preserving remaining whitespace` / `Adds eight regression cases for repeated spaces, tabs, nonbreaking spaces`；Qoder r617-Q-C 提名）。触发词：SSE 空白保真、leading whitespace、一个 U+0020、多行缩进、协议逐字对齐、NBSP 回归。 · **r568C 下沉条目：0 是合法参数值不是「未设置」——把 0 当 falsy 会让非阻塞语义翻成立即失败**——prefect `futures.result(timeout=0)` 抛 `TimeoutError`：`PrefectFutureList.result` 的 deadline 检查把零超时当成「首个结果后即失败」而非非阻塞轮询；任务已全部完成时 `[f.result(timeout=0) for f in futures]` 正常返 `[1, 2]`（单 future 路径正确）而列表聚合路径同样输入却抛错 ⇒ 包装层与单体路径语义分叉是缺陷定位信号。判据：① 超时/限额/深度类参数必须区分「0=合法语义」「None/缺省=不设置」，0 值进专门用例；② 聚合包装器与单元素路径要对同一参数同语义；③ deadline 比较用显式 `is None`/哨兵而非真值判断。来源：github.com/PrefectHQ/prefect#23408（2026-10-14 gh api 一手 200 逐串命中 `futures.result(timeout=0) gives TimeoutError. It was happening because of the deadline check in PrefectFutureList.result. This check treats a zero timeout as fail after first result instead` / `print([f.result(timeout=0) for f in futures])  # [1, 2]` / `print(futures.result(timeout=0))  # expected [1, 2], raises TimeoutError`；Qoder r617-Q-A 同点提名）。触发词：timeout=0、0 值真值陷阱、非阻塞轮询、deadline 检查、聚合与单体同语义。 · **r568C 下沉条目：授权条目命名空集比没有授权更危险，批量配置校验必须一次报全错**——windmill `datatable_permissions` 两个缺口：① 命名不存在对象的 tenant（`u/`、`g/`、`f/` 指向工作区里没有的 user/group/folder，推的 settings.yaml 打错字）被存为「匹配不到人」的授权——看起来授权了实际谁都没有；修复后 dry run 与设置页 YAML 模式都拒绝，且只查本次变更授予的 tenant（存量失效 tenant 不阻塞后续 push）；② 错误停在第一条——现在每张数据表的全部错误（tenant 语法、未知角色、默认角色、不能上角色的表、未知 tenant）一次性列出，存储权限不变（`nothing was applied`）。判据：① 授权/ACL 配置验收必须含「命名空集」用例（指向不存在主体=静默无授权）；② 批量应用先规划后整体应用——任一错误即整体不应用，且错误清单一次给全（逐条 fail-fast 让用户修一轮撞下一条）；③ 存量与增量分开：只校验本次授予的条目，历史遗留不阻塞合法变更。来源：github.com/windmill-labs/windmill#11767（2026-10-14 gh api 一手 200 逐串命中 `A u/, g/ or f/ tenant naming no user, group or folder of the workspace (a typo in a pushed settings.yaml) was saved as a grant that matches nobody. The plan now refuses it` / `Errors stopped at the first one. Every data table's errors ... are now reported together` / `Only tenants the change grants are checked. A tenant already stored whose user, group or folder has since been removed does not block later pushes`；Qoder r614-Q-B 提名）。触发词：命名空集授权、tenant 匹配不到人、一次报全错、nothing was applied、存量增量分开、dry run 拒绝。 · **r568C 下沉条目：鲁棒性评测的「同任务」判定禁用弱规则——embedding 阈值既放过换任务的编辑又砍掉合法扰动，可执行契约是唯一被验证的形态**——What Counts as the Same Task?（arXiv 2610.14477）：工具型 agent 的鲁棒性测试常改环境（如把恶意便签藏进发票）再看 agent 行为，但「改过的用例还是不是原任务的测试」多数评测用弱规则决定（接受任何格式良好的编辑/任何 embedding 空间离原题近的编辑）；论文提 executable task contracts——契约声明「哪些事实定义任务、允许哪些编辑、任务完成意味着什么」，并在 agent 运行前逐例检查；用同一批 14,336 次已存 agent run 在各规则下计分对比：四种 encoder 下 embedding 阈值放过 75-100% 的换任务编辑（如换收款人）却拒掉 24-45% 的合法恶意便签；MiniLM cosine 阈值下 Mistral 在全部 64 任务上显 vulnerable，实际仅 26 个有成功的有效攻击；重放已存方案+允许改 benchmark 字段以相似方式失效。判据：① 「编辑后是否同任务」须有可执行契约（事实集+允许编辑+完成定义），禁用 embedding 相似度/格式良好类弱规则；② 基准数字挂可复拉 abs 页；③ 与 §验收门联合判据（av 2.289.0 SWEPatchTest）分工：那条管测试套件三判据联合，本条管被测用例的有效性判定本身。来源：arxiv.org/abs/2610.14477 41,948B（2026-10-14 r568C 一手 https 200 逐串命中 `Across four encoders, embedding thresholds allowed 75-100% of edits that changed the task, such as swapping the payee, yet rejected 24-45% of valid hostile notes` / `With a MiniLM cosine threshold, Mistral appeared vulnerable on all 64 tasks, but only 26 had a successful valid attack` / `14,336 stored agent runs`；Qoder r615-Q-A 提名）。触发词：executable task contracts、同任务判定、embedding 阈值放过换任务、合法扰动被拒、MiniLM cosine、重放已存方案。
 
-
 ## r588A 下沉条目：**并行工具调用会把思考块复制到每一路，下一轮 API 直接拒；子工具等待预算是独立时钟**——多路分支各自携一份会话级块，下一轮变成重复内容并被 API 拒（n8n #41152；串行用例不触发）；Workflow 子工具等待超 250 秒即失败，该上限与步骤超时不同一个数（dify #44159）。判据= 资产归属材资不可分发、验收用例按并行构造、等待上限逐层声明、长任务改异步交接。全文见 references/knowledge-base.md。触发词：thinking block 重复、并行工具调用 400、子工具等待上限、250 秒、等待预算独立时钟。
-
 
 ## r651 下沉条目（B：留痕要显式二选一：结论可见 或 过程可追溯，声称留痕必须说明是哪一类；证据登记去重要保守分级，宁可重复登记也不误合并；停止条件用饱和而非固定轮数；验收判据要用「最终用户走完整回路」，构建成功不等于可交付）（原文均在 references/knowledge-base.md；C：排序/评分信号必须声明它的强度：先验不保证结果；空清单或部分清单不是「没有」的证明；声明「可审计」必须同时声明覆盖边界：临时执行路径的审计证据是有意丢弃的；分片请求宁可省略全局计数字段，也不返回一个近似的全局值）（原文均在 references/knowledge-base.md）（原文均在 references/knowledge-base.md）
 
-
 ## r655 下沉条目（A：4：持久化记录的分隔符必须唯一，且不可由内容本身产生；18：未识别的分类必须转成可诊断错误，不得以 HTTP 500 暴露；28：目录非历史全集：『目录中查无』不可用作『从未存在/未受影响』的否定证明；29：类型不变但值被改写的静默损坏须单列一类：大整数经 float 往返）（原文均在 references/knowledge-base.md）
-
 
 ## r655 下沉条目（B：6：保证随载体失效：跨进程/跨故障域复用必须重新证明条件；7：可重放的四要素：append-only 动作账 + 逐步执行记录 + 版本化工件 + 环境记录；8：记忆准入判据从『相似度』移到『谓词单调性』：删除残差不升相似度即判污染）（原文均在 references/knowledge-base.md）
 
-
 ## r655 下沉条目（C：24：证据不得补造：绑定不匹配的记录保持未知，绝不复制进决策事实表；25：拦截要成为可归属事件：零拦截不等于安全，可能等于护栏空转；26：聚合站可排序不等于可引用：无 version、无扫描字段即不可钉版不可证审；27：审计声明须点名二进制产物一侧：产物要单独给校验路径；28：工具结果须双表示并存：人读文本与机读结构化内容缺一不可）（原文均在 references/knowledge-base.md）
-
 
 ## r668 下沉条目（验收结论四字段分解强制：哈希一致/签名有效/扫描无告警/范围完整 独立记，禁单字段真即整体通过；干净报告/heuristic≠安全保证；digest/签名两态已由 r524C/2969 落不重落；全文见 references/knowledge-base.md）
 
-
 ## r684 下沉条目（A：观测导出范围上限=下游能完成的身份校验能力；C：守卫收益按标签强度×信封真伪×记忆效价交互项评+M-CPE/X-CPE 按「来源权限 vs 落位角色权限」二维记账）（原文均在 references/knowledge-base.md）
-
 
 ## r685 下沉条目（本轮 6 点，全 KB-only；原文均在 references/knowledge-base.md）
 
-
 ## r686 下沉条目（本轮 3 点，全 KB-only；A：has_more 按服务端生效截断值；B：404 体内嵌端点目录、派生状态双源+取证最小集）（原文均在 references/knowledge-base.md）
-
 
 ## r689A 下沉条目（1 点，KB-only：评审双轴必须物理隔离——Standards 轴与 Spec 轴各跑独立 sub-agent、不合表）（原文均在 references/knowledge-base.md）
 
-
 ## r689B 下沉条目（1 点，KB-only：三态裁定的字段纪律——needs_validation 禁止带严重度、rejected 必须留档、陈旧与未解决不算已覆盖）（原文均在 references/knowledge-base.md）
-
 
 ## r689C 下沉条目（1 点，KB-only：结构校验的时机纪律——每次结构变更后重跑同一幂等校验器，不是交付前跑一次）（原文均在 references/knowledge-base.md）
 
-
 ## r690A 下沉条目（1 点，KB-only：验证结论处置纪律——畸形返回不许修补、升强替换须再经新验证者、校验器只证格式、历史确认不豁免复验）（原文均在 references/knowledge-base.md）
-
 
 ## r690B 下沉条目（1 点，KB-only：评审无收敛保证——findings 是待核假设、以引用可核查决定停、无规格不发明需求）（原文均在 references/knowledge-base.md）
 
-
 ## r690C 下沉条目（1 点，KB-only：验收两个假信号——过程痕迹≠过程发生（看 trace 工具调用）、编号引用≠指向目标（先消歧））（原文均在 references/knowledge-base.md）
-
 
 ## r691B 下沉条目（1 点，KB-only：运行中的状态源会过期——frontier 自算、比对整份规格的评审必须晚绑定、第二轮只验已修项）（原文在 references/knowledge-base.md）
 
-
 ## r691C 下沉条目（1 点，KB-only：变体评审两个失效面——空数据下什么都好看、只改配色的"变体"答不了问题、问题先写在 demo 顶部）（原文在 references/knowledge-base.md）
-
 
 ## r694B 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）
 
-
 ## r694C 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）
-
 
 ## r696C 下沉条目（1 点，KB-only：覆盖率台账 + 二终态——单元=surface×boundary×attack class、prior run 逐条改判、scoped 自报部分覆盖、只许两个终态）（原文在 references/knowledge-base.md）
 
-
 ## r699C 下沉条目（1 点，KB-only：机检回执=基本校验、展示级验收要九项全过零告警；先修 schema 再修几何）（原文在 references/knowledge-base.md）
-
 
 ## r700A 下沉条目（1 点，KB-only：独立评审不告知意图、先画面后代码、首行四态、≤8 条按成本排序、10 轮收笔）（原文在 references/knowledge-base.md）
 
-
 ## r700C 下沉条目（1 点，KB-only：task_context 不许省略已知事实；逐条判 applies_when/exception；查不到规则≠没有规则；delivery.complete=false 必须读全或暂停；压缩后重取规则）（原文在 references/knowledge-base.md）
-
 
 ## r701A 下沉条目（1 点，KB-only：本条消息没跑验证就不能声称通过；五步闸门；lint≠编译、agent 自报≠diff；回归测试必须红绿验证；红牌词自查）（原文在 references/knowledge-base.md）
 
-
 ## r701B 下沉条目（1 点，KB-only：空结果=无信号不是零；单条极值不判因果，要有对照组与有界窗口；结论须带记录 id 与精确时间窗；默认只读元数据不拉 payload；核验期只读不许启停实验）（原文在 references/knowledge-base.md）
-
 
 ## r702A 下沉条目（1 点，KB-only：只对"用户会据以行动"的实质回答，在定稿后附 2–3 条绑定具体内容的追问（哪句该核实/哪步逻辑该看依据/被迫假设了什么），每会话至多一次，答案先完整给出）（原文在 references/knowledge-base.md）
 
-
 ## r703B 下沉条目（1 点，KB-only：写改测试前三问（哪个错误会失败/等价重构是否也失败/已有检查是否已抓住）；正确期望须独立依据，实现不能自证、AI 同写实现与测试要查同一错误假设；最小有效决策表增/改/并/退订；说不清就保留并记缺证据）（原文在 references/knowledge-base.md）
-
 
 ## r707B 下沉条目（1 点，KB-only：评审接收六步＝读全→复述→对代码库核实→判断对本库是否成立→技术确认或有理由反驳→逐条实施逐条测；禁止表演式赞同；任一条不清楚就全部暂停；按来源分级信任）（原文在 references/knowledge-base.md）
 
-
 ## r709A 下沉条目（1 点，KB-only：测试点台账＝TEST-ID 五态+台账只答证据不抄成功标准+缺陷须 ID 或显式人工出口+合同四层证据+covered 前五查+按事件重扫；绿 CI≠覆盖到）（原文在 references/knowledge-base.md）
-
 
 ## r709B 下沉条目（1 点，KB-only：目标环境验收四态＝VERIFIED/FAILED/NOT PERFORMED/NOT APPLICABLE，本地全绿不等于目标可用，合并评审发布都不构成验收）（原文在 references/knowledge-base.md）
 
-
 ## r709C 下沉条目（1 点，KB-only：跨产物一致性＝先立单一事实源+冲突先解决再动笔+每数回源+假设显式+四条红线+研究材料加反方与三分）（原文在 references/knowledge-base.md）
 
-
 ## r714B 下沉条目（1 点，KB-only：质量门判决四态含 WAIVED（输入缺失≠通过）+ 按序 first-match + 启发式链接占比 >50%/>80% 降一/两档 + PASS 前必须尝试证伪、BLOCKER 覆盖 PASS）（原文在 references/knowledge-base.md）
-
 
 ## r715B-2 · 预览渲染器不是证据：字体替换会让"看得见的溢出"失真（来源：`anthropics/skills`·`skills/pptx/SKILL.md` 20,782B，2026-11-08 实拉）
 - **写进文件的字体名由用户端渲染，QA 端常被替换**（LibreOffice 用替代字体，部分替代字体**宽度不同**）⇒ 预览里"刚好放得下"和"溢出了"**都可能与真机不一致**。
@@ -7258,7 +7019,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **原文事实**（Claude Code《Get structured output from agents》`https://code.claude.com/docs/en/agent-sdk/structured-outputs.md` 2,698 词，2026-12-11 r1238B 实拉；逐串命中 `The SDK validates schemas with JSON Schema draft-07, so schemas that declare a newer version are rejected` / `Zod targets draft 2020-12 by default, so pass target: "draft-7" when converting your schema` / `A schema that isn't valid JSON Schema fails the run at startup with an error naming the problem` / `Before v2.1.205, an invalid schema was silently ignored and the agent returned unstructured text` / `The format keyword … is accepted as an annotation and isn't enforced by the SDK's validator` / `your message stream carries a tool call named StructuredOutput that you never defined` / `skip the ones named StructuredOutput` / `A success subtype doesn't by itself mean the run produced an answer` / `structured_output is absent` / `a model fallback can retract an already-completed output mid-stream` / `error_max_structured_output_retries`）
 - **判据**：① **方言必须先对齐**：SDK 按 draft-07 校验，带更新版本的 schema 会被**拒绝**；Zod 默认产出 2020-12，转 schema 时必须 `target: "draft-7"`。这与既有 r627C 的“方言要显式声明”是同一条规律在输出侧的应用：**消费者是哪一版，生产者就必须产出哪一版**。② **非法 schema 的失败模式分两代**：新版本启动即报错并点名问题；旧版本**静默忽略**、退回自由文本——所以“看起来跑通了但拿不到结构化数据”先查 schema 合法性。③ **`format` 只是注解不校验**（`email`/`date` 这类不会拦），格式约束必须自己写正则或用 `enum`/`const`。④ 收到结果流里会出现**你没定义过的合成工具调用** `StructuredOutput`：校验失败会 `is_error: true` 并重试，因此一次查询可能有多条调用；要展示或记录工具调用时**跳过它**，并用 `tool_use_id` 对应被跳过的调用。⑤ **验收三条件**：`subtype == success` **且** `is_error == false` **且** `structured_output` 存在；缺一即失败。⑥ 还有一条非校验失败路径：**模型回退会把已完成的输出中途撤回**，若没重试补上，同样以 `error_max_structured_output_retries` 结束——排障时先看 `errors` 列表分清“schema 太难”与“回退撤回”。⑦ 降低重试的写法：schema 别过度嵌套、信息可能缺失的字段设为可选、提示词别含糊。
 
-
 ## r1240C-1 · 发布态产物是"一张自包含页 + 浏览器侧运行时能力"（来源：Claude Code《Share session output as artifacts》 https://code.claude.com/docs/en/artifacts ，2026-12-11 r1240C 本轮实拉 27,550 词）
 
 - 产物形态：单页、无后端、不能服务多路由；要后端/多路由就另部署。
@@ -7278,7 +7038,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 - **Knolo（HiveForensics-AI，Apache-2.0，199★，2026-12-11 实拉）**：`SATISFIED`／`UNSATISFIED_EVIDENCE_REQUIREMENTS` 只表示声明的证据要求是否满足，都不代表主张为真或为假；覆盖率报告分「已满足／缺口／计划未决」三类；查询产出 receipt 与 state root，receipt 留本机，用 pin（摘要）核对挂载镜像；容器 fail-closed 拒绝必需 section 缺失、偏移越界、重叠、重复 section、整数溢出、摘要不匹配；目标是最小充分证据集，含支持、反对、限定、时效适用、权威五类。
 - **判据**：验收报告只写证据够不够，不写对不对；任何清单要有第三格「未决」；只取支持性证据的检索是有偏的。
-
 
 ### r1245C-3
 - **★把“证据要求是否满足”与“结论是否为真”拆成两个判断**：官方把结果标成 `SATISFIED`（声明的证据要求已满足）与 `UNSATISFIED_EVIDENCE_REQUIREMENTS`（未满足），并明确两种都不代表主张为真或为假。→ 判据：**验收报告只能写“证据够不够”，不能写“对不对”**；一句“已核实”如果把两件事合并，就是在替事实背书。
@@ -7462,7 +7221,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **落地**：声称"已复核/已测试"的交付，记录复核当时的树指纹；后续提交若改了被验部分就先撤该格，别让旧结论跟着分支走。
 - **提升层**：工具（树指纹与重算）／工作流（复核后变更的失效判定）。触发词：worktree fingerprint、finish wtree、damaged record、transcript replay、waive counts as miss。
 
-
 ## r1306B-1 · 完成门禁要有轮次预算：修→重跑算一轮，跑完即停修并带未解项收尾（来源：Leonxlnx/taste-skill `skills/taste-skill/references/gate.md` SHA `ed904187f752f76040e778100ac7da50fbd90bb9`，2026-12-14 r1306B 经 GitHub 工具实拉全文；逐串命中 `A run whose page or waivers changed since the last round is a round; a manual rerun of an unchanged page is not` / `Below the last round: FAIL, fix, finish again` / `At the last round the gate says once "rounds used up": stop fixing, put the open FAILs in the report, finish`）
 - **★只认"有改动"的轮**：页面或豁免相对上一轮变了才算一轮；同一页原样重跑不算——否则"多跑几遍"会假装成"多修了几遍"，轮次预算瞬间失效。
 - **★预算用尽即停修**：最后一轮输出 `OPEN`，把未解 FAIL 与豁免原样写进报告就收尾，不再无限打磨；PASS 与"最后一轮的 OPEN"都要把构建标记置为已完结，避免下一单误续。
@@ -7515,7 +7273,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **与既有条分工**：r1416A-3 讲"延后作业如何显式标注缺失"；本条讲**复用旧证据的准入与取消的语义**，重叠约 35%。
 - **提升层**：工作流（门禁复用策略）／工具（diff 比对与证据台账）。
 - 触发词：复用上次结果、跳过不算过、取消被接受、证据过期、diff 变了。
-
 
 ## r1418B-3 · 配对码交付有第三态：凭据已作废但"送没送到"未确认，必须用 state 接口对账（来源：https://docs.openclaw.ai/gateway/protocol/rpc-devices-nodes-and-approvals.md，2026-12-18 r1418B 实拉；逐串命中 `If the response closes before delivery can be confirmed, the gateway keeps the bearer retired and emits` / `A client that displayed a setup code must therefore call` / `Outcomes are retained past the credential's own expiry`；全库 `deliveryUncertain` 0）
 - **★两段式：先消费凭据，再确认送达**：配对码里嵌着一次性引导凭据；网关**先消费（作废）bearer**，只有响应成功送达后才把结果升级为 completed。响应在确认前断开 → **bearer 保持作废**，事件发 `deliveryUncertain` 而**不是成功**。
@@ -7601,7 +7358,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **提升层**：工具（文件搬运原语）／安全边界（沙箱出口）／可复用 Skill（晋升 6 步清单）。
 - **触发词**：promotion procedure、no-follow、never reopen by path、link count exactly one、exclusive create、discard the scratch entry、递归拷贝禁令。
 
-
 ## §r1217A-1（下沉自 SKILL.md，2026-12-19 r1444B，原因：正文达 500 行预算）
 
 ## r1217A-1 · 变更影响评估只证"安全所依赖的那一个事实"：五级证据阶梯，第 4 级跑真实代码；"已确认"与"已排查清除"分两栏（来源：GitHub `backnotprop/pstack`·`skills/blast-radius/SKILL.md` SHA `1f5c95140597b8aa42fadf165e1aa0bca01639ff`，2026-12-10 r1217A 实拉）
@@ -7649,7 +7405,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：引用核验三件套＝标出证据 span、字符级比对、不一致时回去定位改写（不是重试生成）。
 - **提升层**：工具（引用校验器）/ 可复用 Skill（引用与摘录规范）
 
-
 ## r1253A-1 · 验收账本先行：GATES.md 每行 CHECK/EXPECT/EVIDENCE，判据只认声明的命令 oracle（来源：GitHub `Leonxlnx/unlazy` README（SHA `18f48c03dee2`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `Write the acceptance ledger first. Execute reviewed checks. Reverify returned work. Report only what the evidence supports.` / `A runnable gate passes only when its process exits 0 and EXPECT: matches combined output` / `The checker can prove only the command oracle you declare` / `print a success-only marker after all assertions pass` / `test an absence check against a known positive control` / `measure supplied figures instead of copying them into EXPECT:` / `--status is the only mode that is always non-executing` / `A valid abandonment is terminal handoff rather than success`））（下沉自 SKILL.md，2026-12-19 r1448B，原因：正文预算）
 
 - **★先写验收账本，再动手做活**：`GATES.md` 一行一条可跑闸门，字段固定为 `CHECK:`（真实 shell 命令）、`EXPECT:`（成功才出现的字串）、`EVIDENCE:`（证据，初始 pending）。→ 判据：**没有账本就开工，等于事后自己给自己出题**；账本写在前面，"做完"才有可反驳的定义。
@@ -7677,7 +7432,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判重**：库内既有条目管"判据不能由被验对象改、规则从基线读"（判据独立性）；本条管"标准归属＋执行主体＋资源"三问（评测可行性），重叠约 45%，独有增量 55%。
 - **提升层**：工作流（验收前置）/ 可复用 Skill（验收三问抬头）。触发词：fit for purpose、标准归属、谁来做评测、资源不足、severe caution、未验证。
 （下沉自 SKILL.md，2026-12-19 r1451A，原因：正文达 500 行预算）
-
 
 ## r1446C-2 · 验收要把"答案"和"证据关系"分开看：不要求复现固定步骤，而是检查轨迹里的证据能不能撑住结论（来源：arXiv 2612.29063《CryptoBench-SC: A Benchmark for Verifiable Evaluation of Agents in Symmetric Cryptanalysis》，2026-12-17 提交，170 个任务 × 6 模型 × 4 框架，2026-12-19 r1446C 实拉；逐串判重 `Trajectory-to-Evidence` 0 · `2612.29063` 0）
 - **★对答案不等于过程成立**：任务由论文与作者代码改造而来，参考结论与校验器由重算 + 独立工具重放 + 专家交叉复核建立；验收分两条线——最终答案对不对、过程证据是否满足"能立住该结论"的条件。
@@ -7789,3 +7543,4 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★回执 ≠ 结论**：原文明确 `It is an integrity check. It does not mean a claim is proven.`；`SATISFIED` 只表示**声明的证据要求被满足**，不表示命题为真；`UNSATISFIED_EVIDENCE_REQUIREMENTS` 也不表示命题为假。→ 判据：任何"核验通过"回执都要写两行——证明了什么（完整/未篡改/要求项齐备）、没证明什么（内容为真、结论正确）。
 - **判据（迁移到交付物验收）**：① 完整性六查制度化成脚本，结果按项报；② 双指纹：整包指纹与"可回答范围"指纹分开记；③ 有备用头与当前提交指针，损坏可回退可定位；④ 回执文案固定带"仅完整性"限定语，禁止外推成事实结论。
 - **判重**：与 r1472C-2 OfficeRL（规则化效果验收）不同轴——那条管**改得对不对**，本条管**这份包有没有被完整、未篡改地交付**；与 `digest pin` 在镜像部署里的用法不同轴（那是部署复现，本条是知识包携带）。**提升层**：工具（六查脚本）／工作流（回执口径）。
+

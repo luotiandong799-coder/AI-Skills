@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.4
+version: 2.602.5
 agent_created: true
 module: VI
 modules: VI
@@ -68,14 +68,7 @@ modules: VI
 
 ## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3）
 
-来源：GitHub `ruvnet/ruflo`·`verification/README.md`（SHA `10eb19dad9b23b2fc0d064d5c9fd72f98bd02c7c`，2026-12-10 r1206A 实拉）；逐串命中 `sha256 changed but marker present → drift; marker missing → regression` / `A regression that deletes the load-bearing line of a fix flips its markerVerified to false` / `File hashes drift across platforms` / `Each OS produces its own truthful snapshot` / `Pick a unique substring from the diff that's specifically created by the fix`
-
-- **回归判据不是“文件变了”，而是“承重标记消失”**：每个已修 bug 登记一条独特子串（修复本身创造的那行），外加文件 SHA-256；`marker` 还在而哈希变了 = 漂移（重构/格式化），只记录不告警；`marker` 没了 = 回归，阻断发布。
-- **标记要挑“修复特有的那一段”**：`function`、`TODO`、`import` 这类通用词会假阳性或反复抖动；要取 diff 里只可能由该修复产生的那一行。
-- **哈希与标记分工**：哈希证明“文件字节变了”，标记证明“承重逻辑还在”；只看哈希会把无害重构当回归，只看标记会漏掉“标记还在但周边被改坏”。
-- **每平台单独出证、单独签名**：换行符、路径分隔符、预编译二进制会让同一文件在不同 OS 上哈希不同；Linux 的 manifest 不能复制给 macOS，各平台用自己的快照验证。
-- → 判据：**回归报告必须写清 `drift / regressed / missing` 三态**；只有 `marker missing` 才升级为回归，签名无效或哈希不匹配按“见证被篡改/未证”处理。
-- **提升层**：工具（fix witness 与签名 manifest）/ 工作流（发布门禁）/ 可复用 Skill（回归见证登记单）。
+> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## 验收清单按触发器取子集：39 条只跑命中的 3–10 条（r1210B-1）
 
@@ -495,3 +488,10 @@ modules: VI
 - **★判法**：用 **Word 对象属性 oracle** 判"这次编辑是否按要求落到对象属性上"，并检查**保持条件**（没让改的地方有没有被动）；不用截图比对、不用关键词命中。
 - **★诊断**：组合例要**回指到对应原子例**，失败时能判"是哪一条原子操作错了"，而不是只知道"整篇不对"。
 - **提升层**：工作流（验收分层）／可复用 Skill（对象属性级验收清单）。
+
+## r1484C-3 · PDF 的字节指纹指向"谁写的"，不指向"内容真假"：别把生成器指纹当造假证据（来源：arXiv 2612.10139）
+
+- **来源**：arXiv 2612.10139，2026-12 提交，2026-12-20 r1484C 实拉 abs；逐串判重 `2612.10139` 0 · `writer` 命中的是 agent-guild 规格文档，非 PDF 指纹口径。
+- **★实证**：读 5,026 份 PDF 的字节，作者署名字段主要由**写它的库/工具**决定（沙箱里没有 PDF 库时 Claude/GPT 直接手写 PDF 语法；装了 ReportLab 的环境里 ReportLab 写了 81.0% 的整篇文档），模型本身的痕迹很弱。
+- **★所以指纹只能做弱证据**：只看 writer 字段，会把 65.8% 的"金融类整篇文档"标成可疑，同时真文件里也有 4.76%（仅看全部 writer 时）被误标；把 Ghostscript 排除后误标降到 0.742%——**误报率随口径大幅摆动**。另有 87.5% 的真文件根本归不出 writer。
+- **★可复用的判据**：交付/收文时把"工具指纹"与"内容真伪"分成两栏：指纹能说明用什么工具生成（用于查"是否走了规定通道"），**不能单独用来判真假**；判真伪要另找内容侧证据。**提升层**：工具（PDF 取证）/ 工作流（交付验收）。
