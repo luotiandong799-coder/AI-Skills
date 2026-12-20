@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.2
+version: 2.109.3
 module: MI
 modules: MI,AI
 ---
@@ -160,16 +160,7 @@ modules: MI,AI
 - **★环路 IL→ITC→抑制 CeA，海马定情境**：mPFC 的 PL 促恐惧表达、IL 驱消退；IL 送信号到杏仁核 ITC 抑制中央核 CeA 输出闸；海马提供情境决定调用恐惧还是安全记忆。预测误差 δ：CS 完全预测 US 则 δ=0 无新学；US 缺席的负预测误差使多巴胺骤降即消退起点。BLA 整合 CS/US 经 LTP 形成联结。
 - **★再巩固窗内消退有争议，不得写成永久清除**：提取消退范式（单 CS 提取后不稳定窗 15min–6h 内训练）Monfils2009/Schiller2010 报告持久，但人类注册重复研究「No persistent attenuation of fear memories in humans」及多实验室复制混杂；即刻消退（去学习）vs 延迟消退（竞争新学习）结论不一。→ 只写「可能改写、复制不稳定」，禁止推成删除痛苦记忆技术。与 §r751A 再巩固窗口、§r1220C EEM 分工。判重全库恐惧条件化/fear conditioning 0 专节。
 
-## r1283B-1 · 记忆召回按「真实工作轨迹」评测：出题禁词面重合、只认前 8 命中、先量召回缺口（来源：Hugging Face Blog `https://huggingface.co/blog/recall-eval`《Can Your Agent's Memory Find the Answer? Introducing recall-eval》，published 2026-12-09，2026-12-13 r1283B 实拉 15,178 字符；逐串命中 `Coding agents are goldfish` / `it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results` / `676 questions across six sets in English, Chinese and Portuguese` / `It shares no run of four words (six Chinese characters) with the message containing the answer` / `counts as found when one of the first 8 hits shows a message listed in` / `misses the answer for 19% to 33% of the questions, so the reranker never sees it` / `once per block type` / `tuned on this dataset, so it is playing at home here` / `71% to 86%`；全库 `能力简报`/`recall-eval` 0）
-
-- **★用聊天记录造的基准测不了编码 agent 的记忆**：原文明说通用 chat-history 基准「was not a good fit: it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results」。数据集 676 题 / 6 组（英中葡），其中 527 组来自真实编码会话转录（Claude Code、OpenCode、Cursor、Codex）+ 108 组 pi-web；另有「无工具调用、同一批对话双语配对」的 chat 对照组。→ 判据：自评记忆能力时，题干必须从**你自己真实跑过的会话轨迹**里长出来；混进 chat 风格样本会高估召回，必须留一组纯对话作对照。
-- **★出题规则要写进评测脚本，别靠人自觉**：题目「is worded the way someone would ask weeks later, and names its subject」，且「shares no run of four words (six Chinese characters) with the message containing the answer」；同时承认「An answer is often repeated later, in a summary, a commit message or a follow-up session」——同一事实在轨迹里有多处副本，命中任一副本即算对。→ 判据：出题器自动校验「与答案文本无连续 4 词（中文 6 字）重合」，否则测的是字面匹配；答案键必须列**全部等价副本**，不能只标一处。
-- **★判分只看前 8 条命中、每条只回一条消息**：答案「counts as found when one of the first 8 hits shows a message listed in」答案键；这量的是「能不能在噪声里把那条消息翻出来」，不是「能不能生成相似文本」。→ 判据：记忆工具的自评口径统一成「top-k 命中」，k 固定（此处 8）并对齐生产里真正会读进上下文的条数；别用「生成得像不像」打分。
-- **★先量召回缺口，再谈重排**：`BM25` 的 top 30 在编码轨迹上「misses the answer for 19% to 33% of the questions, so the reranker never sees it」——候选池没进来，重排器再好也救不回。解法是分块后**语义 + BM25 混合**填 30 候选，且「Running the hybrid search once per block type」——按块类型分别检索再合并，避免代码块/日志块把对话块挤出候选池。→ 判据：调优顺序固定为「候选池召回率 → 重排 → 组装」，先证明答案在池里，再谈排序。
-- **★「交换框」把短回复与收尾摘要接回上下文**：答案常是「go with the second option」这类短回复或一段收尾总结，单条消息本身不含可检索信息；把**开启该轮对话的 prompt、assistant 的收尾消息、下一条 prompt** 一起挂上去才检索得到；实测关掉重排器、仅靠混合检索 + 交换框已达 `71% to 86%`。→ 判据：索引单元不是「一条消息」，而是「一轮交换」；短消息必须带发起它的问题和紧随其后的动作。
-- **★自建工具报分必须声明调优偏差**：原文自曝 `funes was tuned on this dataset, so it is playing at home here`。→ 判据：任何「我的记忆工具命中率 X%」都要标注「是否在本基准上调过参」，未标注的同分布自评只能当上限参考，不能对外当能力证明。
-- **与既有条分工**：`r1271C` 心境一致性、`r1275C` 编码特异性讲「为什么取不出」，本条讲「怎么把取不出量出来并定位在召回还是排序」；与 `r1248C` TNT 的抑制性遗忘无关。全库检索 `recall-eval` / `能力简报` 0 命中，`BM25` 提法仅评测语境偶见，重叠 <20%。
-- **提升层**：工作流（记忆工具评测流程：真实轨迹→禁词面出题→top-k 判分→召回/重排分账）／可复用 Skill（评测脚本四件套：出题校验、答案多副本键、分块类型检索、交换框组装）。触发词：recall-eval、goldfish memory、676 questions、first 8 hits、BM25 top 30、block-type hybrid、exchange framing、tuned on this dataset。
+## r1283B-1 · 记忆召回按「真实工作轨迹」评测：出题禁词面重合、只认前 8 命中、先量召回缺口（全文见 `references/knowledge-base.md` 同名节，r1481C 下沉）
 
 ## r1287A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445C 正文预算下沉）
 ## r1292B-1 · 记忆写入的三道闸：模型只出“操作决策”、报告不进索引、回忆先摘掉再学（来源：OpenClaw `concepts/dreaming` 正文 15,986 字符，2026-12-13 r1292B 重拉；逐串命中 `The model returns operation decisions, not replacement memory prose` / `would otherwise outrank their sources` / `Runtime-marked recalled context is removed so recalled snippets cannot be learned again as new memory` / `An empty sweep records completion in plugin state without creating memory or dreaming files`；全库 上述四条均 0）
@@ -495,3 +486,11 @@ modules: MI,AI
 - **判据（自己维护跨任务记忆时）**：① 一页里分两栏——**事实（带来源：哪天、谁说的、哪份文件）** 与 **解释（意味着什么、现在还适用吗）**，解释可以改，事实不改；② 决策变更时**不删旧记录**，只在解释栏标注"某日被某会议改判，新口径是…"，因为旧记录是追溯依据；③ 每条仍生效的约束要标**生效状态与依据**，过期就显式失效，别让它在下次任务里偷偷复活；④ 恢复上下文时**按时间尺度分层回放**（本次会话 → 本周 → 项目全程），先粗后细，避免一上来灌全文；⑤ 每条记忆带**来源链**（消息/文件/会议），否则无法核验。
 - **边界**：原文在三个公开记忆基准与 ProjectBench 上评测，作者来自 Lark/Doubao Work 场景；具体指标摘要未列全，不做数字转述。
 - **提升层**：工作流（事实/解释双栏 + 决策变更留痕）／可复用 Skill（记忆的来源链与生效状态字段）。
+
+## r1481C-2 · 检索管"找到一条"，agent 管"拼出多条"：让 agent 调检索工具而不是替掉它，多证据问答 32.8→49.8（来源：arXiv 2612.09750《Equip, Don't Replace: Query-Time Memory Organisation with Retrieval as a Tool》，ATM-Bench（照片/视频/邮件跨年多证据问答）；2026-12-20 r1481C 实拉 abs；双键判重 `2612.09750` 0 · `REMMI` 0）
+
+- **★现状很差**：这类"多证据才答得出"的问题，现有记忆系统答案质量分（QS）**低于 20**；难点不是单点检索。
+- **★别用 agent 替检索**：直接把检索器换成 LLM agent 的，**在"搜"这一步就失败**；反过来，给到 oracle 检索，多数多证据问题**仍答不出**——生成侧也有短板。
+- **★正解是分工**：检索管线负责**找到单条证据**，agent 负责**把多条拼起来**，二者用"工具调用"连接。REMMI 在提问时把相关记忆**组织成事件**，同时调用优化后的检索器；强模型下多证据 QS **32.8→49.8**（Hard，n=31，三次跑），**每个 QS 点消耗的 token 还降约 30%**。
+- **★判据**：① 跨年资料类问题先问"需要几条证据"，需要多条时走 agent 编排而不是一次检索；② agent 必须能主动调检索（可改写查询），不要吃一次性召回；③ 回答前把证据组织成"事件"（时间+主体+事项），再作答；④ 检索器单独评测，别把检索差算成模型差。
+- **提升层**：工作流（多证据问答）／可复用 Skill（记忆组织模板）。
