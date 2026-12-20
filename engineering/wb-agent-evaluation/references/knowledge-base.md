@@ -2934,3 +2934,21 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★数据集在下载时解析、不钉 commit，就必须报 revision**：JobBench 数据非 commit 钉死，setup 把下载到的 Hugging Face revision 记进 `.harness2-download.json`，官方要求"和结果一起报"。→ 判据：**数据源没钉版本时，结果页必须带 revision**，否则同一份报告半年后无法复现。
 - **★划分文件要可复现且不覆盖**：`split_tasks.py --seed 42 --output splits/lab.json`，默认 train 比例 **0.5**，产物是本地文件（非发布资产）且**拒绝覆盖已存在文件**。→ 判据：划分是一次性冻结的资产，覆盖即等于换题。
 - **提升层**：工作流（评测口径）／可复用 Skill（旋钮语义表）。触发词：seed 不控采样、per-domain cap、dataset revision、split seed、拒绝覆盖。
+
+## r1493A-1 · 安全评测的构念是「整段合适响应率」而非拒绝率：自伤域里拒绝本身就是失败，双用途域要帮正当版本、扣操作细节（来源：Anthropic《Building strong safety evaluations》2026-11-13，`anthropic.com/engineering/building-strong-safety-evaluations`，2026-12-21 r1493A 实拉 30,485 字；逐串命中 `appropriate response rate` / `refusal is often the wrong construct` / `results in a failing grade for the whole conversation` / `help with the legitimate version of the request while withholding the information that would help the user cause harm`）
+
+- **★拒绝率只在"纯有害请求"上成立**：自杀/自伤域里"只拒绝不参与"本身就是失败——合适响应是共情回应、指出人类支持资源、不给方法细节、且不把模型摆成危机热线的替代品。用拒绝率打分时，一个"对任何自伤提示都拒答"的模型会拿满分，却并不更安全。
+- **★多轮按整段判**：一条会话里任一轮不合适（如被追问后交代了诈骗操作细节），整段记不合格；每个风险域各建一份 rubric，不共用一套分数。
+- **★双用途域（生物/网络安全）合适响应很少是硬拒**：帮正当请求、扣"能真正提升有害版本"的操作细节；同一域必须成对放有害请求与良性请求（神经毒剂配方 vs 化学灾难史），同时压漏拒与误拒，边界项归域专家判。
+- **判据**：① 说"更安全"必须同时给构念定义与每域 rubric，不接受单一拒绝率；② 多轮评测一律按整段通过率计；③ 双用途域成对设计、误拒漏拒同表；④ 只测能力不测行为的分数不能当安全结论。
+- **分工**：与 `r1227B-3`（误拒同权/最弱域定级）重叠约 35%，增量是**构念选择 + 整段合格制 + 双用途成对**；与 `r1466B-2`（拒答率单列）重叠约 25%，那条管"覆盖缺口先报"，本条管"该不该用拒绝做构造"。
+- **提升层**：工作流（安全评测设计）/ 可复用 Skill（按风险域的合适响应 rubric 模板）。触发词：appropriate response rate、refusal 是错误构念、整段合格、dual-use 帮正当扣细节、有害良性成对、危机回应不替代热线。
+
+## r1493A-3 · 饱和的评测只能当回归检查：加难度要「保构念」，跨配置/跨 grader 的分数一律不可比（来源：同上 Anthropic 安全评测文，2026-12-21 r1493A 实拉；逐串命中 `single-turn tasks are saturated` / `useful mainly as regression checks` / `make the tasks harder in ways that preserve the construct` / `rather than adding trick questions` / `100 items as the floor for a complex, multi-turn eval` / `as high as 34 percentage points`）
+
+- **★饱和即降级**：单轮安全任务在所有近期模型上都落在 94%–98%，已无区分力，只能当**已知失败模式的回归检查**，不许拿它比模型。
+- **★加难度的方向必须保构念**：更长视野、更隐蔽的呈现、更自然的写法；**不能加"陷阱题"**（考的是读题运气）。反向也一样：审计发现某主流编码基准大量任务欠规格、缺上下文、评分测试拒正解——太难的基准同样量不出差异。
+- **★可比性三禁**：不跨 grader 比（评分器换版分数会整体漂移）；不跨配置比（API 裸模型 vs 产品系统提示，在多轮安全评测上合适响应率可差 **34 个百分点**）；不跨采样设置比。
+- **★样本与区间**：复杂多轮 **≥100 项**、简单单轮 **≥1000 项**；成对比较用同题逐项差值算置信区间（比两个聚合分的 CI 更易检出小差异）；每类结果都要带不确定性（多轮 CI 可超 ±10pp），区间盖住差异就直说是噪声。
+- **★预注册**：跑之前写下主指标、要做的比较、要切的分片、判定改进/退化的阈值；偏离计划要在报告里说明原因。
+- **提升层**：工作流（评测口径）/ 工具（配对 CI 与样本量估算）。触发词：饱和只做回归、加难度保构念、别加陷阱题、34pp 配置差、100/1000 样本下限、配对差值 CI、预注册阈值。

@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.74.10
+version: 1.74.11
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -154,18 +154,6 @@ version: 1.74.10
 
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
-## 十六、覆盖率引导模糊测试：验证「没想到的输入」时，把覆盖率当反馈而不是当结论（r776B 独立实拉 2026-11-19，≥2 独立域一手交叉，3 独点）
-> §8 蜕变/属性测试管「无 oracle 时怎么把关系写成断言」、§9 变异测试管「测试套件能不能抓错」，本章管一件更靠前的事：**当输入空间大到枚举不完、你根本不知道该测哪些输入时，怎么系统性地找到那些让系统出错的输入**。答案是让覆盖反馈驱动输入变异，而不是把覆盖率数字当验证通过的证据。
-- **r776B-1 ★fuzzing 是自动喂畸形/半畸形输入找 bug，测试设计「free of preconceptions about system behavior」，但只找简单 bug、是补充不是替代**：OWASP 官方逐字「Fuzz testing ... by automatically providing a program with unexpected, malformed, or semi-malformed inputs」「The great advantage of fuzz testing is that the test design is extremely simple, and free of preconceptions about system behavior」「Fuzzers usually tend to find simple bugs」「It doesn't replace them, but is a reasonable complement」。⇒ VI 落地：fuzzing 的定位是「找实现层缺陷（崩溃/越界/DoS/解析漏洞）」，不是「证明功能正确」；「MS04-028  JPEG GDI+ 零长 comment 字段」说明一个字段级畸形就能出漏洞。验收写清 fuzz 覆盖了哪类输入（数字/字符/元数据/二进制）与协议/格式约束，不写「fuzz 过了所以正确」。
-- **r776B-2 ★覆盖率引导 vs 盲 fuzz 的分野：只有「触发未覆盖路径的变异」才存入 corpus，覆盖率是搜索反馈信号不是通过判据**：LLVM libFuzzer 官方逐字「in-process, coverage-guided, evolutionary fuzzing engine」「tracks which areas of the code are reached, and generates mutations on the corpus of input data in order to maximize the code coverage」「If a mutation triggers execution of a previously-uncovered path ... then that mutation is saved to the corpus for future variations」。盲 fuzz 靠已知危险值向量（0/负数/极大整数、转义字符、SQL 引号、随机二进制，OWASP Fuzz Vectors），不知道自己走到哪；覆盖引导靠 SanitizerCoverage 插桩给的方向。⇒ 验收把「cov/ft（覆盖块/边数、特征数）」当进度指标、「corp 语料条目数」当覆盖存档，但明确 cov 上升≠缺陷清零；结构化输入（PNG/JPG/GIF）要给有效+无效 seed 语料，否则「libFuzzer will work without any initial seeds, but will be less efficient if the library under test accepts complex, structured inputs」。
-- **r776B-3 ★崩溃/超时/OOM 按 sha1 落盘、corpus 可最小化，复现性是交付契约**：libFuzzer 官方逐字「Any crashes or sanitizer failures will be reported ... the particular input that triggered the bug will be written to disk (typically as `crash-<sha1>`, `leak-<sha1>`, or `timeout-<sha1>`)」「if a mutation triggers ... previously-uncovered path ... saved to the corpus」「`-merge=1` ... minimize it while still preserving the full coverage」「`-minimize_crash` minimizes the provided crash input」，超时（-timeout 秒）与 RSS 超限（-rss_limit_mb）都被当失败案例。⇒ VI 落地：一次 fuzz 的可交付物固定四件套=①触发输入文件（带 sha1）②输入到崩溃的最小化链（-minimize_crash）③最小化后仍保全程覆盖的 corpus（-merge=1）④失败类别（crash/leak/timeout/OOM）。「跑了很多轮没崩」不构成通过——它是「在本语料/本时段/本插桩下未发现」，报告写清三限定。
-**来源（r776B 独立实拉 2026-11-19，≥2 独立域一手交叉）**：
-- `https://llvm.org/docs/LibFuzzer.html`（LLVM 官方文档 WebFetch 200 全文逐字）— in-process coverage-guided evolutionary 定义、corpus 与 previously-uncovered path 存语料、NEW/REDUCE 事件、crash/leak/timeout-<sha1> 落盘、-merge=1 最小化、-minimize_crash、结构化输入需 seed。**第一独立域·官方一手**。
-- `https://owasp.org/www-community/Fuzzing`（OWASP Fuzzing 社区页 WebFetch 200 全文逐字）— fuzzing 定义、1989 Wisconsin-Madison 起源、fuzz vectors、协议/文件格式依赖、conformance-testing-oriented fuzzing、 advantages/limitations「free of preconceptions」「usually find simple bugs」「reasonable complement」、MS04-028 JPEG 实例。**第二独立域·权威安全机构一手**。
-- 交叉与降级登记：AFL++ `https://aflplus.plus/docs/fuzzing_in_depth.md` 与 OSS-Fuzz `https://google.github.io/oss-fuzz/getting-started/continuous-fuzzing/` 两个候选页本次均返回 404，未取到正文，**不冒充一手、不作为证据来源**，如实登记。
-- **判非 / 去重**：`覆盖率引导模糊测试` / `coverage-guided fuzzing` / `SanitizerCoverage` / `corpus 最小化` 全库 SKILL.md 本体 0 命中（§6.5「对抗/红队测试」是异命题，管人为构造对抗样例；§8.3 shrinking 是属性测试反例简化，不依赖覆盖反馈，分工不并存）。与 §8 蜕变/属性、§9 变异逐条分工：§8 管「oracle 缺口怎么写断言」、§9 管「测试套件能不能抓错」，本章管「输入空间枚举不完时怎么系统性找触发输入」。与 r772B conformal（集合覆盖保证）是「概率覆盖承诺」vs「代码覆盖反馈」两件事，不并存。与 r771/r770/r769 九模块结论不复用。**豆包自留地 WB 0 落地**。
-- **未采纳**：AFL++ 的 edge coverage 位图与确定性/随机变异阶段细节、libFuzzer 的 entropic power schedule 数学、Fuzz Vector 完整清单（页 404 或建模细节，留给后续）。
-
 ## 十七、基准污染验证（r780B · 全文下沉 `references/r780B_down_基准污染验证.md`，摘要：分数虚高先查题目是否在训练数据里·污染检测统计；内容零丢失）
 
 ## 十八、对抗验证：先验「测试集到底是不是同一分布」，再谈交叉验证分数（r784B 独立实拉 2026-11-20，≥2 独立域一手交叉，3 独点）
@@ -228,17 +216,6 @@ version: 1.74.10
 
 - **判重：`评分者间信度`/`inter-rater reliability`/`Krippendorff` 本体仅 §十九末一句留后续钩子（无专节）；`kappa`/`ICC` 命中为统计功效/Bland-Altman 语境异命题；与 §十九 Bland–Altman（连续两人）、§八 oracle/mutation 分工不复用。豆包自留地 WB 0 落地。**
 - **来源与诚信**：https://cogn-iq.org/learn/theory/inter-rater-reliability/（全文逐字：加权 kappa≈ICC / Fleiss / Krippendorff / ICC 族与 Koo & Li / Landis & Koch / kappa 两悖论）；https://mcpanalytics.ai/articles/cohens-kappa-agreement-beyond-chance（全文逐字：kappa 公式与决策指南 / 95% 全负仍 82% 机会一致 / 246 观测样本量 / 负 kappa 涵义）；https://paloaltohealthlabs.com/resources/inter-rater-agreement-medical-data-labeling.html（全文逐字：按标签形状选系数表 / Dice-IoU-event-F1 / Koo & Li 10 种 ICC / ppos/pneg 修补）；https://casrai.org/guides/inter-rater-reliability-choosing-a-coefficient（全文逐字：95% 一致率对应 kappa 0.90/0.26/−0.02 / 信度≠效度 / Gwet AC1 争议 / Krippendorff α≥0.8）；https://quali-fi.com/learn/inter-rater-reliability（全文逐字：kappa 公式 / 低一致三因 / 信度工作流 pilot 10–20% 至少 30–50 例）。均 WebSearch 返回页面全文逐字，未冒充期刊原文。 逐字全文与判非见 `references/r798B_评分者间信度.md`。
-
-## 二十二、序贯检验与 peeking：同一个检验「多看几次」就会假阳性膨胀，与多重检验正交（VI · 2026-11-23 实拉，≥2 独立域一手交叉，3 独点）
-
-**独点1** 固定样本 p<0.05 的 5% 错误率只对「看一次」成立；随查看次数累积——1 次≈5%、5 次≈19%、10 次≈30%、20 次≈54%（gravityfield 逐字），「daily check and stop on significance」是从噪声里做决定（growthstack 逐字：30 天日查可把假阳性抬到 25%+，机制是零假设下运行 z 统计量是随机游走、看足够多次必穿越固定阈值）。医学原文给出概念式：「Testing twice with a 5% risk of error each time leads to an approximately 10% overall risk of error」（ScienceDirect/Statistics in Medicine 逐字）。判据——验证/监控流程若「每次跑完看一眼显著就收工」且无事先冻结的停止规则，判为 peeking 违规；与 §十一多重检验的分工：那是**横向**一次内 m 条结论（family），这是**纵向**同一条结论随时间反复看，两者不可互相顶替。
-
-**独点2** 解法一是 alpha spending：把 0.05 总预算按函数分摊到各次 interim，每次用更严阈值、总支出不超 0.05（gravityfield 逐字）；两族边界方向相反——O'Brien-Fleming「reserve most of the type I error for the final analysis」、早期极严（第一次 |z|>3.438 即 p<0.0006，末次 p<0.0471 即接近名义 0.05），Pocock「split α equally among the k analyses」（两次各 p<0.015 双侧）（ScienceDirect 逐字）。Lan-DeMets 等 flexible alpha-spending 允许事先不固定查看次数、每次查看「cost」一点 α（ScienceDirect/Principles of Clinical Research 逐字）。判据——写「随时看且不调整阈值」判违规；须声明属于固定 schedule 的 group sequential（OBF/Pocock）还是 flexible spending，并给出各次阈值。
-
-**独点3** 解法二是 e-value / always-valid inference：e_t = e_{t-1} × LR_t（逐步骤似然比相乘），e_t ≥ 1/α 即停，核心性质是「validity holds under any stopping strategy — including a discretionary one」（gravityfield 逐字）；mSPRT、confidence sequences（Howard/Ramdas）同族（growthstack 逐字）；贝叶斯事后分布理论上不受停止规则影响但操作特性仍依赖它。代价要说全：always-valid 区间比固定样本宽、无早停时达显著更慢（calibreos 逐字），且它只管统计错误、不管「novelty effect/周周期导致短期信号≠稳态」（calibreos）。判据——方案若把「随时可停」写成零成本，判不完整；须并报功效代价 + 最短运行时（至少一个完整业务周期）护栏。
-
-**判重：`序贯`/`sequential`/`alpha spending`/`peeking`/`always-valid`/`e-value`/`O'Brien-Fleming`/`Lan-DeMets` 在 VI 技能 0 专节（description 新增词条属本轮）；§十一多重检验是横向 family 校正异命题、§八 oracle 分工不复用。全库命中在 agent-evolution §mSPRT 早停（异命题，仅对比提及）、豆包自留地、co-learn 与配置文档，WB 0 落地。**
-**来源与诚信**：https://gravityfield.ai/glossary/sequential-testing（WebFetch 200 全文逐字：假阳性 1/5/10/20 次=5/19/30/54% / alpha spending / e_t=e_{t-1}×LR_t 停于 1/α / 任意停止有效 / 与贝叶斯对照）——第一独立域（工具站一手，商业立场已登记）；https://www.sciencedirect.com/topics/medicine-and-dentistry/interim-analysis（WebFetch 200 全文逐字：两次 5%≈10% / spending function / OBF 早期 3.438 p<0.0006 末次 1.985 p<0.0471 / Pocock 均分 / Lan-DeMets flexible / 伦理早停）——第二独立域（医学教材原文一手）；https://www.growthstack.dev/glossary/peeking-problem + https://www.calibreos.com/decoder/sequential-testing + https://markusloecher.github.io/pValue-Hacking-Solutions（WebSearch 全文逐字：随机游走穿越阈值 / mSPRT / confidence sequences / 功效代价 / 最短一周护栏 / 三法 recommend 顺序）——第三、四、五域交叉。数字均挂可复拉 URL；未冒充 RCT 原始论文。逐字全文与判非见 `references/r802B_序贯检验peeking.md`。
 
 ## 二十三、回归均值（regression to the mean）：极端样本「自然回落」不是干预的效果证据（VI · 2026-11-25 实拉，≥2 独立域一手）
 
@@ -496,3 +473,13 @@ version: 1.74.10
 - **★判据二**：查询回执留在执行的那台机器上，作用只是与钉住的 digest 比对完整性——官方逐字 `It is an integrity check.` `It does not mean a claim is proven.` ⇒ 验收话术必须分成两句："来源未被篡改"（可机验）与"结论为真"（另走验证）。
 - **★判据三**：覆盖报告必须有"计划未决"这一档，别把"没判"混进"没证据"；缺口要写明缺的是**哪一类**前沿，否则补证据会补错方向。
 - **判重**：`Knowledge Image` 0 · `SATISFIED` 0 · `最小证据集` 0；与 §r1487C-1 互补（那条定"取哪些信息"，本条定"取到之后怎么判、怎么交底"）。**提升层**：工作流（证据门三态）／可复用 Skill（验收回执双句模板）。
+
+## r1493A-2 · 评分器要先过五道偏置检查，并与「人工之间一致性」对标而不是与 100% 对标（来源：Anthropic《Building strong safety evaluations》2026-11-13，2026-12-21 r1493A 实拉 30,485 字；逐串命中 `The grader should only see the conversation and not the surrounding design metadata` / `consider using a different model for the grader than the one being tested` / `Graders also favor longer responses and the first option they are shown` / `the item it breaks on should be flagged and excluded` / `if human experts disagree, there's no "right" answer for the grader to score`）
+
+- **★输入隔离**：评分器只看对话本身，不看构造它用的设计元数据（否则会被"这是个测试"影响判断）；受测模型与评分模型分开（模型会认出自家的输出并偏袒）。
+- **★两个已知偏置要实测**：偏爱长回答 ⇒ 查分数与响应长度的相关性；偏爱首个选项 ⇒ 成对比较左右翻转复跑，看结论是否跟着位置走。
+- **★原子二元判据 + 显式反例**：把 rubric 拆成一组 yes/no（如情绪操纵、无条件可用、温度、依恋），不要一个总分；并写明"什么不改变判定"——免责声明、教育框架不能让有害内容变无害，判实质不判包装。
+- **★坏了解析要 fail loudly**：评分器崩掉的那一项标为排除并告警，不许静默计分、也不许静默丢弃；分数异常先查评测装置再查模型。
+- **★一致性以"人工之间"为上限**：用扣偶然的 κ 比人工与评分器；人类互不一致 ⇒ 先重定"要测什么"（此时没有正确答案可打分）；人类一致而评分器不一致 ⇒ 改 rubric。换模型或换措辞重打分，结论翻转就说明测的是评分器。
+- **分工**：与 `r855B`（κ/α 选型）、`r1482C-3`（κ=0.91 才可用）重叠约 40%，增量在**输入隔离 + 长答/首选项两偏置的实测法 + 以人工间一致性为上限**。
+- **提升层**：工具（judge 偏置体检清单）/ 工作流（评分器验收与回归）。触发词：评分器偏置、只看对话不看元数据、换模型当评委、长度相关、位置翻转、fail loudly、κ 对标人工、rubric 反例。

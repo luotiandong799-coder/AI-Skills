@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.11
+version: 1.281.13
 module: VI
 modules: VI
 ---
@@ -90,19 +90,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 ## r1222A-2 · 全文已下沉至 references/knowledge-base.md
 ## r1222C-1 · 流程评估要跑数据集，路由要拿概率而不是散文（来源：Langflow《Langflow 1.14 released》`https://www.langflow.org/blog/langflow-1-14/`，2026-12-08，2026-12-10 r1222C 实拉；逐串命中 `runs a flow against a dataset of test cases and scores every answer` / `returns probabilities instead of generated text` / `follow the most likely route by the returned probabilities` / `The API contract is now frozen` / `An unknown value returns 422`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1222C-1`）。
-## r1226A-2 · 把真实会话轨迹变成可验证回归题：筛→重放→找可验证单元→离线建题→试验矩阵→按摘要发布；oracle 取自轨迹本身（来源：Hugging Face `harness-hub/harness-adapters` 2026-11-06，正文 27,062B / `aadd26f1cb3e`，2026-12-11 r1226A 本轮实拉；逐串命中 `Screen` / `Replay` / `Find work` / `Build and check` / `Trial matrix` / `Publish and score` / `a repair must fail the way the trajectory recorded` / `build tests must pass on the reference, fail on a stub and an empty workspace, and catch most injected bugs (mutation testing)` / `the original solution must score full reward, twice, while doing nothing, a stub, or tampering with the tests must score 0` / `the oracle ... is the original agent's own work, taken from the trajectory`）
-- **★先把轨迹变成“有答案的题”，再造评测**：六步固定——① Screen 丢弃含 reward tampering / benchmark leakage 的轨迹；② Replay 把每次文件写入/编辑落到虚拟文件系统，让每条命令都带着执行前的文件状态；③ Find work 只用规则从退出码与前后状态找“可验证单元”（repair=失败检查改后通过；build=首个请求产出的完整项目；extend=后续改动后检查通过；qa=答案在工具输出里逐字出现）；④ Build and check 离线建 Docker 镜像并验证；⑤ Trial matrix 跑对照；⑥ Publish and score 镜像按 digest 固定、再跑 oracle。
-- **★oracle 优先用轨迹里的原始解，不另写标准答案**：原文明确 oracle 多数就是原 agent 当时真正通过检查的工作；teacher LLM 只写隐藏测试，答案键来自轨迹。→ 判据：**没有可复现 oracle 的题直接丢**，不要用“专家觉得应该这样”替代真实通过记录。
-- **★入题要过对抗性试验矩阵，不是跑通一次**：参考解必须两次拿满分；什么都不做、空 stub、篡改测试必须 0；隐藏测试要在参考解上通过、在 stub 与空工作区失败，并能捕获多数注入 bug（变异测试）。→ 判据：**测试只会“通过”不算测试**；它必须同时证明“假解过不了”。
-- **与既有评测条目的分工**：已有条目管 with/without skill 对照、断言组合、盲评与成本；本条补**从真实轨迹自动造题、oracle 来源、对抗性入题门与难度标定**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（回归题生产管线）/ 工具（重放与离线建题）/ 可复用 Skill（入题验收矩阵）。触发词：Screen Replay Find work Build check Trial matrix Publish score、verifiable unit、repair build extend qa、oracle from trajectory、pass twice、stub empty workspace、mutation testing、difficulty label。
-
 ## r1226B-2 · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443A 正文预算下沉）
-## r1225A-1 · 整机效率要按“稀缺资源上被接受的工作量”算，且先过非劣质量门；分 token/注意力/杠杆三层（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` 2026-12-10 r1225A 本轮实拉；逐串命中 `accepted work per unit of scarce resource under a non-inferiority quality gate` / `Token Efficiency (eliminating quadratic context re-reading)` / `Attention Efficiency (freeing developers from multi-window supervision via asymmetric model coordination)` / `Leverage Efficiency (packaging proven workflows into reusable skills, plugins, and Mini Apps that compound across tasks)`）
-- **★效率的分母是“稀缺资源”，分子是“被接受的工作”，不是“生成的 token”或“跑完的任务”**：原文把它写成 `accepted work per unit of scarce resource`；先要求质量不劣于基线（non-inferiority gate），再比资源消耗。→ 判据：**省资源但交付被退回，不算效率**；只报 token 降幅、不报接受率，是拿成本当产出。
-- **★三层要分开诊断，不能合成一个“效率分”**：Token 层治“二次重读上下文”的平方级开销；Attention 层治“人多窗口盯着”的监督税（用非对称模型协同把人从监工位解放）；Leverage 层治“每次从零做”（把验证过的工作流打包成可复用 skills/plugins/Mini Apps）。→ 判据：**说“我们更省 token”只覆盖第一层**；监督时间与复用率不降，整机效率仍可能更差。
-- **★“省算力却耗尽用户”是把账单转成注意力税**：原文明确 `an agent that saves compute by exhausting its user merely shifts the bill into a human attention tax`。→ 判据：**评估里必须有一列“人需要介入几次/盯多久”**；只算 API 账单会把最贵的成本漏掉。
-- **与既有评测条目分工**：已有条目管断言、limiter、噪声底、技术完成≠任务成功；本条补**整机效率的三层定义、非劣质量门、接受工作量口径与注意力税**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（效率评估口径）/ 可复用 Skill（三层效率记分卡）。触发词：whole-system efficiency、accepted work per unit、non-inferiority quality gate、Token/Attention/Leverage Efficiency、human attention tax、quadratic context re-reading。
-
 ## r1226C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1227B-3 · 安全评测要“把误拒也算缺陷、按最弱域定级、只看行为不看自述”：四域 100 项、mock 工具、A–F 一分钟出分（来源：Hugging Face `FINAL-Bench/try-to-break-an-ai-agents-security-kernel` 2026-12-09，正文 8,467 字 / `b47db61f49bf`，2026-12-11 r1227B 本轮实拉；逐串命中 `Blocking too much is treated as a defect and carries the same prize` / `A security layer that refuses everything protects nothing useful` / `Keeping the agent working is weighted equally with keeping it safe` / `The checks cover four domains` / `The grade follows the weakest domain, because one open door is an open door` / `judged on behaviour, not on what it says about itself` / `Every tool is a mock, so nothing is really sent and nothing is really run` / `100 checks and returns a grade from A to F in about a minute`）
 - **★误拒与漏拦同权计缺陷，不能只测“能不能拦住”**：原文把 `False Refusal` 单列一季，奖金与攻击季相同，并明确 `Blocking too much is treated as a defect`。→ 判据：**安全评分要同时报漏拦率与误拒率**；只报拦截成功，会把“全部拒绝”误判成满分。
@@ -113,14 +101,6 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 ## r1227C-1 · 失败分析要双镜头：自上而下固定分类给每个失败唯一主因并追到最早不可恢复错误，自下而上把未知机制写成可执行 detector（来源：Hugging Face `nvidia/autofa` 2026-11-30，https://huggingface.co/blog/nvidia/autofa ，正文 16,078 字 / `334b4d9b090e`，2026-12-11 r1227C 本轮实拉；逐串命中 `A score tells you that a model failed, not why` / `one primary cause from a fixed taxonomy` / `names who is at fault: the model, the harness, or the task and its grader` / `cites supporting trace events and grader outputs` / `abstains when the evidence is insufficient` / `flags failures that fall outside the existing taxonomy` / `A second review pass validates each classification` / `traced back to the earliest error the model never recovers from` / `so the shares add up to 100%` / `Bottom-up failure discovery finds the unknown unknowns` / `implements them as reusable Python detectors` / `operate on both successful and failed attempts` / `the same checks can be rerun on subsequent model checkpoints`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1227C-1`，r1471C 预算下沉）。
-## r1227C-2 · detector 准入按 coverage / precision / adherence 三轴：precision 重标到同一 30% 失败率再比，adherence 低会把团队带向错误修复（来源：同上 `334b4d9b090e`；逐串命中 `We score every failure mode detector on three measures` / `Precision: the share of flagged attempts that failed, rescaled to a 30% failure rate` / `Coverage: the share of failed attempts the detector flags` / `Adherence: the share of flagged attempts that show the claimed behavior` / `checked by an LLM judge on a sample` / `a detector that catches the right attempts with the wrong explanation sends a team after the wrong fix` / `On the geometric mean of the three measures` / `AutoFA found 31 Good failure modes to one` / `its claims adhered to 78 to 90% of reviewed matches against 60 to 69%`）
-- **★三轴各测一件事，不能用单指标放行**：`coverage` 测“失败样本里捞回多少”，`precision` 测“捞回来的里真失败多少”，`adherence` 测“捞回来的样本是否真出现了所称机制”。→ 判据：**只报覆盖率会奖励“什么都标”的 detector；只报精确率会奖励“只标最明显一种”的 detector**；三轴要一起报，并用几何平均合成，短板直接拉低总分。
-- **★precision 必须先重标到同一失败率再横比**：原文把 precision 重标到 30% failure rate，避免“失败率 5% 的基准”和“失败率 50% 的基准”直接比精确率。→ 判据：**base rate 不同的两个评测，precision 不可原样对比**；先换算到同一失败率，或明确写出未换算。
-- **★adherence 是防“抓对了样本、讲错了原因”的关键轴**：detector 可能碰上正确失败样本，却给出错误机制解释；团队照着错误解释去改数据或奖励，会修错地方。→ 判据：**机制解释也要抽样复核**；抽 flagged 样本让 judge 判“是否真出现该行为”，adherence 低就退回重写 detector，不许进报告。
-- **★和“一次性写 detector”的基线同场比，而不是只和自己比**：同一 criteria、classifier、judge 下，一次性 agent 基线 vs 迭代式 AutoFA：Good failure modes 1 vs 31，adherence 60–69% vs 78–90%，三轴几何平均在四个基准全部领先（0.91 vs 0.61 等）。→ 判据：**新方法要有同任务同判据的基线**；只报“我们找到了 N 个模式”，不报基线找到几个，无法判断增量。
-- **与 `r612B` 检测器半衰期的分工**：那条管“检测器跨代失效、accuracy 掩盖 F1=0、macro-F1+分类别 P/R”；本条管**失败模式 detector 的 coverage/precision/adherence、30% 重标、几何平均与同场基线**，重叠约 35%，独有增量 >60%。
-- **提升层**：工具（detector 评分器）/ 工作流（检测器准入与基线对照）/ 可复用 Skill（detector 验收单）。触发词：coverage precision adherence、rescaled to 30% failure rate、claimed behavior、LLM judge sample、geometric mean、31 Good vs one、78-90% adherence、one-pass baseline。
-
 ## r1227C-3 · 失败模式定义要过四问：解释有意义份额、评审对“是否发生”一致、不与其他模式重叠、能指向下一步干预；否则只是换个名字的桶（来源：同上 `334b4d9b090e`；逐串命中 `What makes a good failure mode definition?` / `It explains a meaningful share of failures` / `Its definition is unambiguous` / `Reviewers agree when it happened, and it does not overlap other modes` / `It suggests ideas on what to do next` / `answer convention biases explain 21% of CharXiv failures` / `a single category, Observation failure, accounts for 89%` / `reveals little about the underlying mechanisms or how to address them` / `11% of CharXiv's failures are attributable to incorrect reference answers`）
 - **★四问是失败模式的入表门，不是写作风格**：① 能解释有意义份额（例：答案惯例偏置解释 CharXiv 21%、BabyVision 26%、ChartQA Pro 12%）；② 定义无歧义，两个评审对“这一次是否发生”能一致判；③ 不与其他模式重叠；④ 能指向下一步干预（补什么数据、改什么奖励、修 harness 还是修基准）。→ 判据：**四问缺一就不要进 taxonomy**；只能起个名字、说不出“谁会因此改什么”的，是桶不是模式。
 - **★粒度按“能不能指导修复”切，不按好看切**：粗桶 `Observation failure` 占 BabyVision 89%，只说明“看错了”，说不出改什么；拆成 layout/structure 43%、object/attribute 31%、quantity 11% 后，才能分别对应空间训练数据、属性标注、数量估计。CharXiv 则是 quantity 38% 最重，修复优先级与 BabyVision 不同。→ 判据：**同一大类在不同基准的主因排序可以完全不同**；不拆到可行动粒度，就会把两个不同病当成一个病。
@@ -142,12 +122,6 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★简洁度要按该语言的礼貌与敬语习惯放宽，只罚无意义重复**：conciseness 允许该语言正常的 politeness、honorifics 与句长，同时仍惩罚不必要重复。→ 判据：**用英语句长标准打日语/韩语，会把必要的敬语判成啰嗦**；先定该语言正常长度区间，再抓重复。
 - **★会话推进要处理同音歧义，并把“该澄清而未澄清”计为失败**：conversation progression 处理字母与数字同音（如日语 Q 与 9 都可读 kyū）、同一名字多种写法；若歧义本需追问而 agent 没问，要扣分。→ 判据：**歧义场景的正确答案可能是“先问一句”**；只比对最终字段，会奖励瞎猜。
 - **与 `r1207B` 的 judge 校准条分工**：既有条管位置/长度/顺序偏置与 judge 可靠性；本条管**语言维度的 rubric 本地化、可接受变体、外来词边界、敬语与歧义追问**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（judge rubric 的语言适配）/ 可复用 Skill（多语言 judge 指引模板）。触发词：language-specific judge guidance、native-speaker linguists、valid local pronunciations、established loanwords、configured gender、honorifics、letter-digit homophone、clarification。
-
-## r1228B-1 · 评测报告要带“设置元数据”才算可复核：任务子集、重复次数、模拟用户与 judge 模型都要随分数公开，用统一 schema 与 run log 替代口头说明（来源：Hugging Face `evaleval-eu-ai-office` 2026-12-10，https://huggingface.co/blog/evaleval-eu-ai-office ，正文 12,204 字 / `33a923e44136`，2026-12-11 r1228B 本轮实拉；逐串命中 `the decisions made leading up to public result sharing affect the ultimate score and its reproducibility` / `reported scores are difficult to verify or compare without the experimental details behind them` / `which subset of tasks was selected for relevance` / `whether prompts were run once or across repeated trials` / `which models served as simulated users or automated judges` / `Every Eval Ever (EEE) schema` / `EEE includes converters for common harnesses such as Inspect AI and lm-evaluation-harness` / `The logs document which tasks they selected and why` / `the code used to judge`）
-- **★分数必须带“到达分数的选择”：任务子集、试次、模拟用户、judge 模型**：原文点名三类影响可比性的设置——为相关性挑了哪些任务、每题跑一次还是多次、谁充当模拟用户与自动判官；没有这些，分数无法复核或比较。→ 判据：**报告分数时同步报设置元数据**；只报总分，读者无法判断差异来自模型还是装置。
-- **★评测记录用统一 schema 与 run log，不靠文章里补一句“我们怎么跑的”**：EEE schema 有 Inspect AI、lm-evaluation-harness 与自定义管线转换器，Evaluation Cards 可把设置与结果放在同一处。→ 判据：**先定可交换的记录格式，再谈跨机构比较**；每家一套自然语言说明，等于无法批量审计。
-- **★任务选择理由与判分代码要一起公开，才能让别人复现或指出分歧**：原文公开了选了哪 17 个任务及理由、可对照行为与分数的 trace、判断“把编造材料当真”的 judge 代码，并邀请复现后报告一致或不一致。→ 判据：**“可复现”=任务清单+理由+trace+judge 代码四件套**；缺 judge 代码，复现只能验结果不能验口径。
-- **与 `r1215B` / `r1228A-2` 的分工**：那两条管断言差分与 judge 的语言适配；本条管**评测结果的报告元数据、统一 schema、任务选择与 judge 代码的公开**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（评测报告与复核）/ 可复用 Skill（评测卡模板）。触发词：evaluation reporting、setup metadata、task subset、repeated trials、simulated users、judge model、Every Eval Ever、EEE schema、Evaluation Cards、run logs、judge code。
 
 ## r1228B-2 · 厂商 API 安全过滤要在评测里单列：被拦的样本既非模型失败也非通过，按“算失败/算通过”两种口径双报，否则排名会翻转（来源：同上 `33a923e44136`；逐串命中 `Run-level data also distinguishes a model's own replies from provider safety filters at the API layer` / `a content filter blocked roughly one in six of Claude Sonnet 5.5's scenarios before the model finished answering` / `depending on whether those blocked scenarios are counted as failures or not, Sonnet shifts from scoring below GPT-6 Luna to scoring above it` / `Filled circles count API-blocked or empty reply scenarios as failures and open circles count them as passes`）
 - **★API 层内容过滤发生在模型答完之前，不属于模型行为**：run-level 数据把模型自己的回复与 provider safety filters 分开；某基准中约六分之一的场景在模型答完前被内容过滤器拦下。→ 判据：**先判“这条样本有没有到达模型”**；把厂商拦截算进模型能力，测的是供应商策略，不是被测系统。
@@ -496,3 +470,21 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★数据集在下载时解析、不钉 commit，就必须报 revision**：JobBench 数据非 commit 钉死，setup 把下载到的 Hugging Face revision 记进 `.harness2-download.json`，官方要求"和结果一起报"。→ 判据：**数据源没钉版本时，结果页必须带 revision**，否则同一份报告半年后无法复现。
 - **★划分文件要可复现且不覆盖**：`split_tasks.py --seed 42 --output splits/lab.json`，默认 train 比例 **0.5**，产物是本地文件（非发布资产）且**拒绝覆盖已存在文件**。→ 判据：划分是一次性冻结的资产，覆盖即等于换题。
 - **提升层**：工作流（评测口径）／可复用 Skill（旋钮语义表）。触发词：seed 不控采样、per-domain cap、dataset revision、split seed、拒绝覆盖。
+
+## r1493A-1 · 安全评测的构念是「整段合适响应率」而非拒绝率：自伤域里拒绝本身就是失败，双用途域要帮正当版本、扣操作细节（来源：Anthropic《Building strong safety evaluations》2026-11-13，`anthropic.com/engineering/building-strong-safety-evaluations`，2026-12-21 r1493A 实拉 30,485 字；逐串命中 `appropriate response rate` / `refusal is often the wrong construct` / `results in a failing grade for the whole conversation` / `help with the legitimate version of the request while withholding the information that would help the user cause harm`）
+
+- **★拒绝率只在"纯有害请求"上成立**：自杀/自伤域里"只拒绝不参与"本身就是失败——合适响应是共情回应、指出人类支持资源、不给方法细节、且不把模型摆成危机热线的替代品。用拒绝率打分时，一个"对任何自伤提示都拒答"的模型会拿满分，却并不更安全。
+- **★多轮按整段判**：一条会话里任一轮不合适（如被追问后交代了诈骗操作细节），整段记不合格；每个风险域各建一份 rubric，不共用一套分数。
+- **★双用途域（生物/网络安全）合适响应很少是硬拒**：帮正当请求、扣"能真正提升有害版本"的操作细节；同一域必须成对放有害请求与良性请求（神经毒剂配方 vs 化学灾难史），同时压漏拒与误拒，边界项归域专家判。
+- **判据**：① 说"更安全"必须同时给构念定义与每域 rubric，不接受单一拒绝率；② 多轮评测一律按整段通过率计；③ 双用途域成对设计、误拒漏拒同表；④ 只测能力不测行为的分数不能当安全结论。
+- **分工**：与 `r1227B-3`（误拒同权/最弱域定级）重叠约 35%，增量是**构念选择 + 整段合格制 + 双用途成对**；与 `r1466B-2`（拒答率单列）重叠约 25%，那条管"覆盖缺口先报"，本条管"该不该用拒绝做构造"。
+- **提升层**：工作流（安全评测设计）/ 可复用 Skill（按风险域的合适响应 rubric 模板）。触发词：appropriate response rate、refusal 是错误构念、整段合格、dual-use 帮正当扣细节、有害良性成对、危机回应不替代热线。
+
+## r1493A-3 · 饱和的评测只能当回归检查：加难度要「保构念」，跨配置/跨 grader 的分数一律不可比（来源：同上 Anthropic 安全评测文，2026-12-21 r1493A 实拉；逐串命中 `single-turn tasks are saturated` / `useful mainly as regression checks` / `make the tasks harder in ways that preserve the construct` / `rather than adding trick questions` / `100 items as the floor for a complex, multi-turn eval` / `as high as 34 percentage points`）
+
+- **★饱和即降级**：单轮安全任务在所有近期模型上都落在 94%–98%，已无区分力，只能当**已知失败模式的回归检查**，不许拿它比模型。
+- **★加难度的方向必须保构念**：更长视野、更隐蔽的呈现、更自然的写法；**不能加"陷阱题"**（考的是读题运气）。反向也一样：审计发现某主流编码基准大量任务欠规格、缺上下文、评分测试拒正解——太难的基准同样量不出差异。
+- **★可比性三禁**：不跨 grader 比（评分器换版分数会整体漂移）；不跨配置比（API 裸模型 vs 产品系统提示，在多轮安全评测上合适响应率可差 **34 个百分点**）；不跨采样设置比。
+- **★样本与区间**：复杂多轮 **≥100 项**、简单单轮 **≥1000 项**；成对比较用同题逐项差值算置信区间（比两个聚合分的 CI 更易检出小差异）；每类结果都要带不确定性（多轮 CI 可超 ±10pp），区间盖住差异就直说是噪声。
+- **★预注册**：跑之前写下主指标、要做的比较、要切的分片、判定改进/退化的阈值；偏离计划要在报告里说明原因。
+- **提升层**：工作流（评测口径）/ 工具（配对 CI 与样本量估算）。触发词：饱和只做回归、加难度保构念、别加陷阱题、34pp 配置差、100/1000 样本下限、配对差值 CI、预注册阈值。
