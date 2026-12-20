@@ -274,3 +274,11 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **独点1** 隐离散状态 S_t∈{1..K}+转移矩阵 P=[p_ij]+**期望持续期 1/(1−p_jj)**；可切均值/方差/AR 任一子集（Hamilton1989 切均值、McConnell-Perez-Quiros2000 切方差）。报区制必写切哪块+K+转移概率/持续期，只说"捕捉牛熊"不够。
 - **独点2** ★Hamilton 滤波给 `Pr(S_t|F_t)`（只用到 t、可交易）、Kim 平滑给 `Pr(S_t|F_T)`（全样本、仅描述）；halo 2400 天真值模拟：滤波择时 Sharpe −0.154→**0.195**、平滑择时虚高 **0.412**=偷看未来。MLE via EM+quasi-Newton，statsmodels 多随机起点治多局部最优。报参数必写滤波/平滑口径+随机起点数+log-lik 收敛值。
 - **独点3** 标签可交换须加排序/符号约束；★单区制零下转移概率不可识别（Davies1977/Hansen1992），LR 不服从标准 χ²，不能普通报 p 值。vs CUSUM（一次性变点）/GARCH（连续波动率）/粒子滤波（通用状态空间）分工：MSM 是可反复进出的循环离散区制。判重五重锁真空，四态=增。触发词：Markov switching、区制转换、Hamilton filter、Kim smoother、期望持续期、label switching。
+
+## r1451B-3 · 见 SKILL.md 同名节（正文未下沉，归档指针）
+
+- 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1461C · 见 SKILL.md 同名节（正文未下沉，归档指针）
+
+- 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。

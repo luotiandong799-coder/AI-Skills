@@ -2205,3 +2205,7 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★状态爆炸是真边界，归约只对可交换并发有效**：n 个独立二态部件→2ⁿ 标识；偏序归约/net unfolding(McMillan1992 有限完全前缀)只对 preset/postset 不相交的独立变迁省状态，有冲突处仍展开。判据：要证"资源不被两方同时占用""步骤永不跳过"这类全状态性质才上 Petri；描述执行顺序用状态机/有向图即可。
 - **分工**：与 §r1378H 编排器-工人、§r1381H Gossip、§r1398A 选主、§r1400C 递归派发、§r1413A 工作窃取正交（那些管分发调度，本条管并发建模+性质证明）；与 personal-ai-employees 的 DAG(r795I)/向量时钟(r882B)互补（DAG 管先后、向量时钟管因果、Petri 管并发冲突资源+可达性证明）。升级形态=着色/时间/随机 Petri 网。
 - 来源：崔加才形式语言讲义 + algorithm.tamnd + Lingenic + Topos Institute(Oxford2026) + Wikiwand + Tex4TUM + 台大CAV讲义。全库 0 专节，四态=增。
+
+## r1473C-2 · 见 SKILL.md 同名节（正文未下沉，归档指针）
+
+- 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
