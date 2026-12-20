@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.600.0
+version: 2.601.0
 agent_created: true
 module: VI
 modules: VI
@@ -161,14 +161,7 @@ modules: VI
 
 ## r1241C-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1245C-3 · 证据门槛的三态语义与覆盖率报告：满足要求 ≠ 结论为真（来源：GitHub `HiveForensics-AI/knolo-core` README 28,825 B，Apache-2.0，199★，2026-12-11 实拉）
-
-- **★把“证据要求是否满足”与“结论是否为真”拆成两个判断**：官方把结果标成 `SATISFIED`（声明的证据要求已满足）与 `UNSATISFIED_EVIDENCE_REQUIREMENTS`（未满足），并明确两种都不代表主张为真或为假。→ 判据：**验收报告只能写“证据够不够”，不能写“对不对”**；一句“已核实”如果把两件事合并，就是在替事实背书。
-- **★覆盖率报告分三类：哪些要求已满足、哪些是缺口、哪些计划未决（did not decide）**：不是“通过/不通过”二分，而是把**未决**单列一类，避免把“没查”混进“没问题”。→ 判据：**任何清单都要有第三格“未决”**；只有两格的清单，会把遗漏伪装成合格。
-- **★查询产出 receipt + state root，receipt 留在执行查询的机器上，作为完整性检查而非真伪证明**：下一位 agent 用**pin（摘要）**核对挂载的知识镜像；摘要变了就是另一个镜像。→ 判据：**“谁跑了查询、跑的是哪份镜像”要能复现**；只有结论没有 receipt，跨人交接时无法分辨是同一份证据。
-- **★知识容器按 fail-closed 校验：必需 section 缺失、偏移越界、重叠、重复 section、整数溢出、摘要不匹配一律拒绝**：未知的可选 section 才走前向兼容忽略。→ 判据：**默认拒绝、显式放行**；宽进严出的解析器会把损坏数据当正常数据用。
-- **★把“最小充分证据集”当作目标，而不是“最相关段落”**：要求按声明计划取**支持、反对、限定、时效适用、权威等级**五类证据，评估可重放；这不是排序检索，也不替代普通 query。→ 判据：**只取支持性证据的检索是有偏的**；结论前至少要主动找一条反对或限定证据。
-- **与既有条分工**：已有条有证据要求、覆盖率报告、收据、digest 钉的同名概念，但多用于构建产物与发布核对；本条补**两判断分离的命名三态**、**“未决”单列**、**receipt 本地留存 + pin 核对镜像**、**fail-closed 六类拒绝**、**最小充分证据集含反对与限定**。重叠约 50%，独有增量约 48%（概念同名、语义与判据为新增）。→ **提升层**：工作流（核验）/ 可复用 Skill（核验报告三态模板）。触发词：Knolo、KAR、证据门槛、覆盖率报告、receipt。
+## r1245C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
 ## r1249B-3 · 验证结论三出口：已证实 / 待验证 / 需外部 owner，读代码得到的只是线索（来源：同上 `cloudflare/security-audit-skill`·README；逐串命中 `Findings are strong leads from reading the code, not proof: the default audit runs no code. Confirm them before you act` / `Questions that only code outside the repository can answer are listed for the owners` / `NEEDS-VALIDATION.md` / `coverage-ledger.json`）
 
@@ -492,3 +485,14 @@ modules: VI
 - **边界**：需要存储层支持版本戳或快照；纯文件系统场景用"文件 mtime+大小"做弱版本戳，能挡住大部分拼接错误。
 
 **提升层：工作流（一致性读边界）**｜触发词：读边界、版本戳、拼接错误、过期产物
+
+## r1472A-3 · 验收按 strict pass@1：全判据同时满足才算过，完整性与排他性分开判（来源：arXiv 2611.17766 GDP.xlsx）
+
+- **来源**：arXiv 2611.17766《GDP.xlsx: Benchmarking Frontier Models on Professional Workbooks》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `GDP.xlsx` 0 · `2611.17766` 0 · `strict pass@1` 0）
+- **★验收口径用 strict pass@1，不用平均分**：70 个专业职场请求 / 13 个领域 / 218 万已填单元格 / 791 条二元判据；排名按 **strict pass@1**——一次尝试里**每一条** rubric criterion 都满足才算通过。20 个模型配置里最高 **38.3%**，中位数 **19.3%**。
+- **★"完整性"与"排他性"必须分开判**：Completeness 要求集合值**找全**，Exclusivity 要求**不多给**。只查漏会放过冗余条目（多写的表、多的引用、多的行），只查多会放过缺失。
+- **★判据要能被"打开文件"的 judge 核验**：judge 是 agentic 且能打开工作簿的，核到单元格级；对话里的自述不算证据。
+- **判据**：① 交付验收换成"全判据通过"口径，别用"大部分对/平均分"——平均分掩盖整项缺失；② 集合型产出（清单、条目、引用列表、字段集合）逐项跑两遍：先查漏，再查多；③ 每条判据都要能落到可打开的对象上（单元格 / 段落 / 页码），落不到就说明这条判据写得太软，先改判据。
+- **与既有条分工**：r1452A-3 管"需求/观测/验收规则/放行策略四件拆分"、r1460C-3 管"计分时序污染"，本条管**计分口径本身**（全判据 vs 平均）与**集合双向核查**（重叠约 30%，独有增量 >65%）。
+- **提升层**：可复用 Skill（验收口径模板）／工作流（双向核查顺序）。触发词：strict pass@1、completeness、exclusivity、agentic judge、GDP.xlsx。
+

@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.21.0
+version: 1.22.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -476,3 +476,14 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★评测要三分解耦**：DeckQuiz 把**内容保真 / 空间正确 / 设计质量**拆成三项分别评，不再用一个总分吞掉全部信息。→ 判据：交付验收单上写三行（内容对不对、有没有压字出框、像不像样），混成一个"整体不错"等于没评。
 - **★结论强度**：在 **GPT-5.4 / Claude-4.6 / Gemini-3.1** 三套前沿模型上一致优于既有 slide agent；消融显示**反馈的时机与粒度**是可靠改版的关键变量（不是模型更强）。来源：arXiv 2609.00194《ReDeck》，2026-09-05 v2，2026-12-20 r1471C 实拉。
 - **判重**：`ReDeck` 0 · `2609.00194` 0。与既有"版式约束/母版规范"不同轴——那条管**长什么样**，本条管**改的节奏与观测点**。**提升层**：工作流（原子编辑 + 步级渲染读数）／可复用 Skill（三分解耦验收单）。
+
+## r1472A-1 · 推理预算只抬硬门槛、复看才抬细节：36 配置最好 77.34 而中位 24.38（来源：arXiv 2609.29718 PPTBench）
+
+- **来源**：arXiv 2609.29718《PPTBench: Can Coding Agents Reconstruct the Visual World through Structured, Editable Slides》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `PPTBench` 0 · `2609.29718` 0）
+- **★能生成合法 pptx ≠ 还原了结构**：500 个"从真实论文取的科研流程图"重建任务、10 个演示领域，四阶段 agentic judge 分四关——**产物有效性 / 流程与连接线保真 / 渲染质量 / 视觉保真**。10 个模型 × 36 个 model–harness–effort 配置：最高 **77.34**，配置**中位数 24.38**。原文结论：agent "generally produce valid slide files" 但在还原语义与视觉结构上明显不行。
+- **★推理预算抬的是"硬门槛通过率"，不是细节质量**：increase reasoning effort "primarily improves hard-gate passage rather than mean detail quality on each configuration's passing tasks"。→ 加预算能让"文件不坏、能打开"更容易过，但过线之后每页的细节并没有更好。
+- **★抬细节质量的是"看样张"，不是"想更久"**：configurations with more **inspection** tend to achieve higher overall scores。→ 想提升还原度，正确动作是把渲染出的页面**回看一遍再改**，而不是把 effort 再调高。
+- **判据**：① 校验必须分两层报——"文件合法性（能打开/无损坏/元素未爆版）"与"结构保真（形状层级、连接线语义、文字归属）"是两件事，不能因为能打开就判成功；② 调参顺序固定为**先过硬门槛，再靠 inspection 提细节**，两者不是同一个旋钮；③ 重绘流程图时把"连接线语义"单列一项自检：箭头方向、端点是否贴到形状边界、是否存在只有矩形没有连线的"假流程"。
+- **与既有条分工**：r1471C-1 管"原子编辑 + 步级渲染观测"（反馈时机与粒度），本条管**"提升路径选错"**——预算 vs 复看的产出差异（重叠约 25%，独有增量 >70%）。
+- **提升层**：工作流（校验分层 + 调参顺序）／可复用 Skill（PPT 重建自检三项）。触发词：PPTBench、visual coding、hard-gate passage、inspection、连接线保真。
+

@@ -463,3 +463,20 @@
 - **★Table Router Pipeline（可照抄的形态）**：VLM 产出三样东西——基准答案、结构化表表示、受约束的 table program；再由规则执行器在解析后的表上做精确计算。**无需训练**，只靠"让模型出程序、让执行器算数"。→ 判据：任何"多步算术"的表格问答，答案必须由一个可复算的程序产生，模型的原生数字只能当交叉校验。
 - **判重**：`2604.16099` 0 · `DenTab` 0；与 `wb-xlsx-delivery` r1466A-3（读表先出区域骨架）不同轴（那条讲"怎么把表压给模型"，本条讲"抽出来的表怎么保证算对"），与 r1467B-2（证据路径）重叠约 35%。**提升层**：工作流（下标→角色→程序→执行）／工具（table program + 执行器）。**触发词**：合并单元格、小计合计角色、算术路由、table program、金标表也会算错。
 
+## r1073B · 表格引擎三条硬语义：命令式撤销 / 就绪门 / 快照≠交换格式（来源：github `dream-num/univer` README 51,661B / `4a67febdfdcd`，2026-12-04 r1073B 实拉；逐串命中 `Inserting a row inside a filter range changes both the base content and the filter range; undo needs to restore both` / `Each feature supplies its own changes and undo data, and the command composes their execution and history` / `Wait for formula controllers before editing a newly created workbook` / `getCurrentLifecycleStage()` / `LifecycleStages.Steady` / `workbook.save()` returns a JSON snapshot containing the workbook and its registered plugin data / `restore the snapshot instead of creating a blank workbook` / `Snapshot persistence is separate from XLSX import and export`）
+
+- **★一次编辑改了"内容 + 某特性的元数据"时，两份状态必须同改同撤销；所以局部改动不能用整块覆盖代替**：在筛选区内插入一行，**基础内容和筛选范围同时变**，撤销必须把两者都还原——**每个特性各自提供自己的变更与撤销数据，由命令统一合成执行与历史**。→ 判据：**"值对了"不等于"表对了"**——`ws['A1:D10'] = values` 这类整块重写会绕过条件格式、合并锚点、筛选范围、数据校验各自持有的元数据，表面数字对、结构已被清；**改哪格写哪格，批量也按单元格落**，需要跨特性改动时先列出"哪些特性会被牵连"，再决定是否可逆。**提升层**：工作流（最小改动面）/ 可复用 Skill（改写的原子性判据）。
+
+- **★"实例创建成功"不是就绪：等引擎自报进入 Steady 阶段再读写，否则公式控制器还没注册**：官方示例在编辑新建工作簿前**显式等待 `getCurrentLifecycleStage() >= LifecycleStages.Steady`**，否则监听 `LifeCycleChanged` 直到该阶段；就绪后公式改动才会自动重算。→ 判据：**就绪信号要来自引擎的阶段/事件，不是"对象拿到了""进程起来了"**——过早写入会把公式当字符串存下，或算出空值；无头链路同理：**转换/recalc 的完成判据是"产物可读且重算结果已应用"，不是进程退出码**（与 §一 的"退出码 0 不等于干净"配对：那条查错误，本条查时序）。**提升层**：工具（就绪判据）。
+
+- **★持久化存引擎快照（含各插件注册的数据），恢复时原样加载；快照格式与交换格式（XLSX 导入导出）是两条链**：`workbook.save()` 返回的是**包含工作簿与已注册插件数据的 JSON 快照**；下次加载应**用该快照恢复，而不是新建空白再回填**；官方明确**快照持久化与 XLSX 导入导出相互独立**。→ 判据：**模板复用=复制原文件/原快照再改，不是"新建空白 + 逐格回填"**——图表、条件格式、透视、宏、外部链接缓存这些非单元格资产没有"格子"可回填，只能在原载体里活着；**工作态与交付态分开存**：工作态保留全量，导出只保证交换语义，交付前必须打开导出件核对这些资产是否还在（配合 §三 的 `.xlsm` 保宏、外部链接先抄值）。**提升层**：工作流（模板复用与持久化分层）/ 工具（导出验收项）。
+
+## r1472A-2 · 模板填充靠三段修复：定位到区域→回滚脏模板→重新接地可写槽（来源：arXiv 2610.04437 CRAFT/FormFillBench）
+
+- **来源**：arXiv 2610.04437《CRAFT: An Agentic Spreadsheet Form Filling System with Template Awareness》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `FormFillBench` 0 · `2610.04437` 0 · `可写槽` 0）
+- **★模板填充的失效不是"填错值"，是"早期编辑把模板改脏"**：covering labels or misaligning fields in early edits 会让后续每一步判断都建立在错位的表上。原文明说这是 template structure preservation 问题，不是抽取准确率问题。
+- **★三段修复链（可照搬）**：检测到错误 → **把错误定位到具体区域** → **必要时回滚被破坏的模板状态** → **重新接地可写槽位**，然后才继续后续编辑。四件事的顺序不能换：不先回滚就在脏状态上叠加修复，只会越修越乱。
+- **★"可写槽位"要显式建模**：Rectangle-Aware Slot Grounder 提议哪些单元格可写，配上 label–slot hints 与 **protected regions** 约束后续编辑。→ 填表前先声明三张集合：**可写槽 / 标签与表头保护区 / 完全不动区**；没有这三张集合，"别改坏模板"只能靠模型自觉。
+- **数字**：FormFillBench 327 个表单、两轨（Instruction-Only / Multi-File），pair accuracy 相对最强基线 **+8.51pp / +23.38pp**；去掉结构裁决或槽位重接地各自掉分。
+- **判据**：① 修表用**区域级**（指定单元格矩形）修，禁止"整表重生成"——重生成是唯一能保证改坏模板的动作；② 一旦发现表头/标签被改，先回滚到模板基线再继续，不许在脏表上做二次修复；③ 交付前把三张集合与实际改动逐一对照，落在保护区里的任何改动都算失败。
+- **提升层**：工作流（填表状态机：定位→回滚→重接地→继续）／工具（区域级修复原语）。触发词：CRAFT、FormFillBench、protected regions、slot re-grounding、模板污染。
