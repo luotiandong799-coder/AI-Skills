@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.9
+version: 1.281.11
 module: VI
 modules: VI
 ---
@@ -238,13 +238,6 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★失败样本保留 + 不确定度**：原文 `retain failed runs` 与 `Compare four paired block ratios with uncertainty`。判据：只报成功轮等于自选样本；报比率时带区间，不报单点。
 - **提升层**：工作流（测量设计与分账）/ 可复用 Skill（四区块协议 + 减法/加法两套收口标准）。
 
-## r1245B-3 · 成本要按“完成一个任务的总成本 × 已验证结果”算，六类成本一个都不能漏（来源：Dify 官方博客 `https://dify.ai/blog/beyond-the-token-bill-tracking-real-ai-agent-costs-and-value`，2026-11-12 发布 / 11-19 更新，2026-12-11 r1245B 逐字实拉 17,268 字符）
-- **★只算 prompt/completion token 会漏掉大半成本**：官方给的六类成本——① 模型（每次调用的输入输出，含任务路由、多步推理、fallback、LLM 参与的评估步骤）② 知识与检索（解析、索引、向量存储、召回查询、Agentic RAG 的改写与多次评估）③ 工具与 API（付费检索、CRM 写入、订单查询、支付、沙箱执行）④ 基础设施与运行时（订阅、算力、数据库、日志留存、外部 tracing）⑤ **重试与失败**（重复调用、超时、废弃运行、错误恢复路径）⑥ **评估与人工复核**（质检、审批、升级、员工返工时间）。→ 判据：**“这次花了多少钱”必须能落到这六格里**；只报 token 账单等于只报了第一格。
-- **★比较单位是“每完成一个任务的总成本 + 已验证的业务结果”**：原文把总任务成本（含重试与人工复核）与同一任务范围内已验证的结果并置比较。→ 判据：**便宜的模型如果引发重试、传错参数、逼人改写输出，单任务总成本反而更高**；单价表上的胜利在总成本表上经常是失败。
-- **★成本要能归因到四个轴，否则只能砍预算不能改设计**：应用与工作流（哪个应用、哪条流程调了共享 agent）/ 业务归属与任务类别（哪个部门、哪类工作）/ 环境与变更历史（是需求涨了、沙箱测试，还是某次提示词或版本更新）/ 依赖与执行状态（调了哪些模型与外部工具、是否按预期完成）。→ 判据：**归因不到“哪一步”，降本只能靠猜**；四轴里缺“变更历史”，成本突增就永远被误判为“用得多了”。
-- **★同一份记录要能同时回答三问**：这个 agent 跑起来花多少、产出了什么可验证的结果、还值不值得继续投入。→ 判据：**成本面板与执行记录必须同源**；两套数据拼起来的报表，永远对不上账。
-- **与既有条分工**：已有条管 billed tokens 计分口径、缓存成本、单任务成本字样；本条补**六类成本清单**、**每完成任务总成本×已验证结果的比较单位**、**低价模型总成本反升的机制**、**四轴归因（含变更历史）**。重叠约 30%，独有增量 >65%。→ **提升层**：工作流（成本审计口径）/ 可复用 Skill（六类成本清单 + 四轴归因表）。触发词：cost per completed task、六类成本、重试与失败、人工返工、成本归因。
-
 ## r1247A-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r1254B-3 · 对等验收的评分规则：must/should/could 加权，partial 记半分，故意不做不计分，缺 must 即不可交付（来源：GitHub `Jakeschincariol/replica-skill`·`README.md`（SHA `ba440b4539d4fe3505fdc045ffff0c74c56e180d`，2026-12-12 r1254B 经 GitHub MCP 实拉）；逐串命中 `weights must, should and could` / `counts partial as half` / `never scores what you left out on purpose or what you added` / `Missing must-haves means not shippable, and it says so` / `turns both screenshots into edge maps and compares where things are, so your new colours do not count against you` / `drops every review without a link` / `Themes with under three reviews or one source are marked thin` / `will not ship until the sweep is clean`）
 - **★评分按 must / should / could 三档加权，partial 记半分**：不是“做到了几项 / 总共几项”的平权计数。→ 判据：**must 缺一项和 could 缺一项不能同价**；平权会把“能用”与“锦上添花”混成一个百分比。
@@ -377,14 +370,6 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **判据**：① 换模型/换版本后，**旧的安全监视结论一律作废重跑**，别沿用上一版的通过记录；② 没有标注时先做激活平移再验收（不能用"没报警"当通过）；③ 迁移后的检测器要在目标行为语料上复核，只报"平均差 0.02"不够，要看关键行为那一项。
 - **提升层**：工具（运行时监视）/ 工作流（换模型后的复验流程）。触发词：安全监视器、激活平移、岭回归、换模型复验、AUROC。
 
-## r1456B-2 · 安全评测的排序几乎互不相关：150 个基准里 0 个测到"部署级证据"，看单次调用等于没测（来源：arXiv 2612.26529《Long-Horizon Security, Short-Horizon Benchmarks: A Critical Review of AI Agent Guardrail Evaluation》，150 个基准 / 10 族 / 8 轴，2026-12-19 r1456B 实拉 abs；逐串判重 `2612.26529` 0 · `deployment-evidence` 0 · `Kendall` 0）
-- **★症状**：一百多个自称评测 agent 安全/护栏的基准，跨基准的系统排名**几乎不相关**（Kendall's **W=0.10，p=0.94**）；每篇新防御论文还是另造一套，**41/150** 是自建套件。**0/150** 落在"部署证据"象限。
-- **★根因是范式错配**：agent 安全本质是**上下文 + 长时程**的，而评测沿用了无状态 NLP 内容审核的"短时、去上下文、快照"范式。
-- **★两个必须补齐的维度**：① **上下文**——授权、明示策略、来源（provenance）、工具语义；② **轨迹长度**——此前读过什么、已提交的前置、干预后能否恢复、累计人工成本。
-- **★报四件事（four-part reporting floor）**：判一个 agent 是否安全，报告至少要给：轨迹快照与前置状态、授权/策略依据、干预后的恢复证据、以及这个结论在哪个 horizon 上成立。缺任一项，结论只在"单次调用"层面有效。
-- **判据**：① 不接受"某基准得分高"作为安全结论，先问它是否覆盖上下文与 horizon；② 自评安全时先写清"我的判断基于哪几步轨迹"，单步不算；③ 跨基准比较排名无效（W=0.10），只能比同一套件内的相对变化。
-- **提升层**：工作流（安全评测口径）/ 可复用 Skill（报告四要素模板）。触发词：护栏评测、guardrail、长时程安全、轨迹评测、部署证据。
-
 ## r1464B-3 · 轻量轨迹评测：离线规则档+启发式失败信号+固定预算序列化+单次 judge，成本 1/6、定位对齐 +20~35pp（来源：arXiv 2610.03315《Lightweight, Rubric-Guided Trajectory Evaluation for Production AI Agents》，2026-10-02，Magentic-One 与 τ-bench 轨迹；2026-12-20 r1464B 实拉 abs；逐串判重 `2610.03315` 0 · `LiteTrajEval` 0）
 
 - **★做法**：轨迹评测贵在"每次都要重跑长 trace"。轻量路线四步——① **离线**为每个领域产出一份精简规则档（rubric profile）；② 在线对轨迹做**预处理**并打**启发式失败信号**（重试、空观察、工具报错、循环）；③ 按**固定全局预算**序列化（只留有信号的部分）；④ 只调**一次** rubric 引导的 judge，出结构化诊断报告。
@@ -495,3 +480,19 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★代价量级**：完整工作流 7.43–10.99× API 成本、3.85–5.41× 墙钟时间；增量花费 93.6–95.9% 落在"本来就干净交付"的那一层——钱花了没买到差异。
 - **★报告口径**：写清这是"可行性停止"而非"统计等价"；结论只对被测模型/版本成立，换模型必须重测。
 - **判据**：任何"加一层流程"的提案先给 Stage-0 结论，没有就按未验证处理。**提升层**：工作流／可复用 Skill。
+
+## r1492B-3 · 步骤遵守率不能当效果指标：80% vs 3% 的遵守差，修复量是 −1.5 个点（来源：同上 `docs/skill-routing-and-contracts.md`，SHA `2da0d8ea`，2026-12-21 r1492B 实拉；逐串命中 `the bug-fix skill's steps were followed in 80% of sessions against 3%, but no more bugs were fixed (-1.5 points, 95% interval -3.8 to +0.9), so gstack dropped the rule` / `183 real Python bugs across Opus 5.5, GPT-6.2 Sol and particle-1`；双键 `遵守率≠效果` 0 · `步骤遵守` 0）
+
+- **★被遵守 ≠ 有产出**：183 个真 Python bug、三个模型上，让"修 bug 技能"在 bug 报告上优先路由，技能步骤遵守率从 3% 拉到 **80%**，修好的 bug 数却是 **−1.5 个点**（95% 区间 −3.8~+0.9）——规则被完整执行，结果没动，gstack 直接删掉该路由规则。→ 判据：**只报遵守率/步骤完成率的技能评估，等于在量"模型听不听话"，不是在量"任务有没有解决"**。
+- **★区间跨零就当无效，别解释成"有正向趋势"**：−3.8~+0.9 跨零且点估计为负，处理方式是丢弃规则而不是继续调提示词。→ 判据：**遵守率提升 + 结果区间跨零 = 这条流程是纯开销**。
+- **★遵守率仍有用，但只用来解释"为什么没效果"**：80% 说明流程确实被执行了，于是"没效果"不能归因于"模型没照做"，只能归因于流程本身无效——这是排除法证据，不是收益证据。
+- **与既有条分工**：Stage-0 饱和检查（r1483A-4）管"基线已打满就别上重流程"；本条管**流程已上线且被执行之后，用结果指标而非遵守率判定去留**，重叠约 25%。
+- **落地**：任何"加了步骤/加了检查"的自评，先给结果指标（修复数/通过数/返工数）与区间；遵守率只写在归因段，不进结论行。
+- **提升层**：工作流（评估口径）／可复用 Skill（代理指标禁用清单）。触发词：adherence、代理指标、区间跨零、process metric、规则被删除。
+
+## r1492C-1 · 三个"看起来在控、其实没控"的评测旋钮：seed 不管采样、max-tasks 是每域、数据集未钉版本（来源：GitHub `google-research/harness2`·`docs/EXPERIMENTS.md`，SHA `bd52e150`（2026-12-21 r1492C 经 GitHub MCP 实拉，README 之外深挖子页）；逐串命中 `Shuffle the task stream reproducibly; does not control model sampling` / `caps tasks **per domain**, not across the whole run` / `JobBench's dataset is resolved at download time rather than pinned to a commit` / `Setup records the downloaded Hugging Face revision in` / `Report that revision alongside JobBench results` / `the script refuses to overwrite an existing file`；双键 `seed 只` 0 · `train 0.5` 0）
+- **★`--seed` 管的是任务流顺序，不是模型采样**：原文 `does not control model sampling`——把 seed 写进报告会让读者以为"同 seed 可复现"，其实模型侧照样随机。→ 判据：**报 seed 必须同时报"它控什么"**，否则是可复现假象。
+- **★`--max-tasks` 的口径是"每域上限"**：`caps tasks per domain, not across the whole run`——跑 10 个域、`--max-tasks 5` 是 50 个任务，不是 5 个。→ 判据：**成本估算要看域数×上限**，按总量理解会超支十倍。
+- **★数据集在下载时解析、不钉 commit，就必须报 revision**：JobBench 数据非 commit 钉死，setup 把下载到的 Hugging Face revision 记进 `.harness2-download.json`，官方要求"和结果一起报"。→ 判据：**数据源没钉版本时，结果页必须带 revision**，否则同一份报告半年后无法复现。
+- **★划分文件要可复现且不覆盖**：`split_tasks.py --seed 42 --output splits/lab.json`，默认 train 比例 **0.5**，产物是本地文件（非发布资产）且**拒绝覆盖已存在文件**。→ 判据：划分是一次性冻结的资产，覆盖即等于换题。
+- **提升层**：工作流（评测口径）／可复用 Skill（旋钮语义表）。触发词：seed 不控采样、per-domain cap、dataset revision、split seed、拒绝覆盖。
