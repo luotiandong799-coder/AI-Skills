@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.12
+version: 1.23.13
 agent_created: true
 module: EI
 modules: EI,TI
@@ -462,19 +462,7 @@ modules: EI,TI
 - **提升层**：工具（记忆/向量库选型与配置）；与 r1464C-2 溯源标签需运行时强制分工：那条管"标签不拦就污染"，本条管"写入合并本身就是越权通道"。
 - 来源：arXiv 2612.12108《A Write-Path Reconciliation Leak in Shared Agent Memory》摘要实拉（2026-12-20）。判重：`2612.12108` 0 · `write-path` 0，四态=增。
 
-## r1486B-3 · 来源洗白：整合时把"外部观察"改写成"用户历史"，动作触发器留下、低信任标签被抹掉（TG · 2026-12-20 实拉；全文 `references/r1486B_来源洗白与不放大闸.md`）
-
-- **★污染不是靠"内容像真话"，是靠"整合时换了身份"**：LLM 做记忆整合时，一条来自外部网页/工具返回的观察可以被改写成"用户以前就这么要求过/这是既定工作流"，动作触发意图原样保留，而"这是低信任来源"这一属性在改写中蒸发。这叫来源洗白（memory provenance laundering）。
-- **为什么现有手段拦不住**：提示词过滤、内容清洗、工具护栏都在看"内容本身"，不看"这条记忆的权威等级在整合后有没有被抬高"。
-- **做法（PPMF）**：provenance 由平台侧维护、不交给 LLM 重写；工具调用前把"动作风险等级"与"支撑该动作的记忆的最高来源权威"比对，权威不足就不放行或转确认。实测：脆弱整合记忆的攻击成功率可达 1.000；保留平台侧 provenance + 确认 + 风险标签后，无未授权高风险动作通过闸门，同时良性动作与低风险记忆使用不受影响。
-- **自用落地**：笔记里给每条结论标来源类型（我本人说 / 我给的文档 / 网页或工具返回），整合/摘要时来源类型只增不减；涉及付款、删除、外发这类高风险动作，只认"我本人说"级别的依据。
-- **提升层**：工具（记忆中间件的准入设计）+ 工作流；与 r1486A-3 写路径越权分工：那条管"谁能读到"，本条管"读到的东西权威等级有没有被偷偷抬高"。
-- 来源：arXiv 2607.29167《Memory Provenance Laundering in LLM Agents: A Non-Amplification Firewall for Persistent Memory》摘要实拉（2026-12-20）。判重：`provenance laundering` 0 · `来源洗白` 0，四态=增。
-
 ## r1487A-3 · 记忆包在生成前先量"方向性暴露"：相关性高不等于中立，选中的包本身带偏向（TG · 2026-12-20 实拉；全文 `references/r1487A_方向性暴露审计.md`）
-（正文已下沉至 `references/knowledge-base.md`）
-
-## r1487C-2 · 共享记忆冲突：用确定性流水线 + 该弃权就弃权，别用"模型判官"
 （正文已下沉至 `references/knowledge-base.md`）
 
 ## r1490C-1 · 会话级环境覆盖是"临时注入"不是安全边界：备份不重放、分叉不跟随、重载即丢（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
@@ -498,3 +486,11 @@ modules: EI,TI
 - **★这是一组明确取舍，不是纯优势**：README 自陈竞品强在"替你参加你没到的会"，本方案放弃这一项换"零打扰 + 本地存储"。
 - **判据**：任何"替我去看/去听/去参加会议"的自动化，先问**会不会在被观测系统里留下身份或改变其成员状态**；能旁路就旁路，不能旁路必须在方案里写明"对方可见"。
 - **提升层**：工作流（无侵入采集）／可复用 Skill（方案取舍表）。触发词：旁路采集、不入会、participant list、零打扰。
+
+## r1492A-3 · 托管端读不到你的文件、也装不了技能：发现与安装必须分权（来源：`sickn33/agentic-awesome-skills` README（V22.9.0，SHA `86c92e2e`，2026-12-21 r1492A 经 GitHub MCP 实拉）；逐串命中 `The remote service cannot read your local files or install skills` / `Some entries are available for discovery only` / `every current catalog skill is individually searchable, readable, and available for agent selection`）
+
+- **★托管侧三不做**：读不到本地文件、装不了技能、部分条目**只能"发现"不能取用**（discovery only）。
+- **★全量可读可选只在本地**：安装、读文件、写清单都在本机完成；远端只给目录与比较。
+- **★判据**：给能力面分权时，把"能不能看到"与"能不能装/改"拆成两道权；对外部目录一律先当"只读发现面"处理，装与改留在本地并留痕。看到一篇好技能就直接装，是最容易踩的路径。
+- **判重**：r1491A-1 讲"凭据只走 API、上传走一次性授权"（通道分离）；本条讲**发现面与安装权的分离**，`cannot read your local files or install skills` 全库 0 命中，重叠约 30%。
+- **提升层**：工具（能力边界）/ 工作流（选装流程）。触发词：discovery only、remote cannot install、发现与安装分权。

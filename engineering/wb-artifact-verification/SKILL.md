@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.8
+version: 2.602.9
 agent_created: true
 module: VI
 modules: VI
@@ -438,18 +438,6 @@ modules: VI
 - **★做法**：`LEAF-Lite` 这种纯提示 harness 在受控比较里首试/三次成功率最高且 **token 更少**——不加重试次数，改在提示里加三步：先归因 → 再列出被撤销的子目标 → 最后才报完成。
 - **提升层：工作流（失败恢复与完成判定）**。触发词：retry、recovery、false completion、假完成、撤销子目标、交互历史。
 
-## r1465B-4 · 证据要在一个版本戳内读完：跨读拼接会混合版本（来源：arXiv 2611.19264）
-
-（来源：arXiv 2611.19264《Read Boundaries in Agent Memory: Consistency, Completeness, and Repair》，v2 2026-12-02，Cognee 600 次运行 + 160 次故障注入 + Hindsight 10 组对照；2026-12-20 r1465B 实拉 abs；逐串判重 `2611.19264` 0 · `read boundary` 0）
-
-- **★失败形态**：记忆服务靠**多次读**拼证据，两次读之间发生更新，就会把**旧断言和新版本正文**拼在一起——单看每条都对，合起来是错版本。这类错误不会报错。
-- **★数字**：默认增量更新下，12,010 次召回里出现 **199 条冲突响应**（间隔写入）/**284 条**（突发写入）；加读锁或乐观 epoch 校验后，**24,020 次召回全部一致**。epoch 校验比加锁**更新 p95 快 109ms**，代价是**召回 p95 慢 290ms**。
-- **★故障后要拒服务**：160 次增量失败里，"混合版本"和"派生内容已新但源记录仍旧"两类都必须**先拒绝服务再修**；首次默认重试通过**原生全量重建**把 80 次故障全部恢复。
-- **用法**：跨文件/跨表汇总证据时，先取一个**版本戳（epoch）**再读，读完校验版本没变；变了就重读，不要用"两次读拼出来的证据"下结论。产物被上游改动后，把它标过期而不是继续引用。
-- **边界**：需要存储层支持版本戳或快照；纯文件系统场景用"文件 mtime+大小"做弱版本戳，能挡住大部分拼接错误。
-
-**提升层：工作流（一致性读边界）**｜触发词：读边界、版本戳、拼接错误、过期产物
-
 ## r1472A-3 · 验收按 strict pass@1：全判据同时满足才算过，完整性与排他性分开判（来源：arXiv 2611.17766 GDP.xlsx）
 
 - **来源**：arXiv 2611.17766《GDP.xlsx: Benchmarking Frontier Models on Professional Workbooks》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `GDP.xlsx` 0 · `2611.17766` 0 · `strict pass@1` 0）
@@ -473,9 +461,6 @@ modules: VI
 ## r1481A-3 · 文档编辑验收要分"原子"和"组合"两层：642 例里所有系统组合题都比原子题差，且差多少因系统而异（来源：arXiv 2611.10475《WordEval》，15 个 Word 功能区、546 原子例覆盖 231 条命令、96 组合例；2026-12-20 r1481A 实拉 abs；双键判重 `2611.10475` 0 · `WordEval` 命中 1 处为另一篇 SpreadsheetBench 讨论，非同轴）
 （正文已下沉至 `references/knowledge-base.md`）
 
-## r1484C-3 · PDF 的字节指纹指向"谁写的"，不指向"内容真假"：别把生成器指纹当造假证据（来源：arXiv 2612.10139）
-（正文已下沉至 `references/knowledge-base.md`）
-
 ## r1490B-3 · 主观质量也要落成可比较的量化中间产物，再决定动不动手（来源：`Leonxlnx/cinetic` v3.0.0 'motion design skill for coding agents'，`README.md` SHA `1a61ba4c23b1` + `skills/cinetic-studio`，2026-12-20 r1490B 经 GitHub MCP 实拉；全库 `--pack` 0、`决策索引` 1 处为异义、`pace.json` 0）
 - **★"节奏不好"先量化再看**：`tempo.py out/FX.mp4 --out out/pace.json --tail 1` 生成节奏数据，再 `Play the quietest passage against the busiest one`——把最静段与最忙段并置比较，**先判断观众需不需要这个停顿，再下手剪**。
 - **★比较要配对，不要单看**：同一条目还给了 `side-by-side playback`（两个时刻并排播放）与 `export checks`（对已交付文件复核），三个动作分别覆盖"段间对比 / 时刻对比 / 交付后复核"。
@@ -495,3 +480,11 @@ modules: VI
 - **★官方对 Partial 的定义就是防误读**：有结果但还有未完成任务 → 标 `Partial`，已出发现继续有效、resume 只重试未完成项；逐字 `A partial scan does not mean the codebase is clean`。
 - **★判据**：任何"没找到问题"的结论必须同时报**覆盖是否穷尽**；没穷尽只能写"本范围内未见"，不能写"没有"。与 r1491A-2 分工：那条管列表是否遍历完，本条管"否定结论有没有资格下"。
 - **提升层**：工作流（结论措辞）／可复用 Skill（三态输出模板）。触发词：partial、干净、未穷尽、--fail-on、退出码。
+
+## r1492A-1 · 校验通过只证明"结构与身份"，不证明"适配与安全"：五类问题校验器一律不管（来源：`sickn33/agentic-awesome-skills` README（V22.9.0，skills=3882，SHA `86c92e2e`，2026-12-21 r1492A 经 GitHub MCP 实拉）；逐串命中 `Structural and identity validity does not certify semantic fit, compatibility, setup correctness, operational safety, or safety to apply` / `Apply and recovery require experimental opt-in and remain outside the supported preview`）
+
+- **★一句话切五刀**：校验器能证的只有 **structural / identity**；以下五类**全在效力之外**——语义适配（semantic fit）、兼容性、安装与配置正确性、运行时安全、以及"敢不敢真应用"（safety to apply）。
+- **★最狠的一刀是应用与回滚**：apply 与 recovery 要实验性开关才可用，且原文明确"留在受支持的预览之外"——**回滚没演练过就当没有回滚**。
+- **★判据**：validator / CI 绿灯，结论只能写"结构合法、身份可解析"；要写"能用"，必须另附三类证据（语义适配、环境兼容、运行安全）。报告里把"通过"拆成这两列，别混成一句"已验证"。
+- **判重**：r1415A-3 讲"扫描覆盖已发布文件与配置，不认证远端服务及其未来工具"（包≠服务）；本条讲**同一产物上校验力的五维缺口 + 应用/回滚被明确排除**，重叠约 45%，独有增量为五维枚举与 apply/recovery 出界。
+- **提升层**：工作流（验收结论措辞）／可复用 Skill（校验声明模板）。触发词：structural validity、semantic fit、safety to apply、apply 与 recovery、绿灯范围。
