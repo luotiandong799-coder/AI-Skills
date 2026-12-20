@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.30.0
+version: 2.30.1
 module: CI
 modules: CI
 ---
@@ -144,3 +144,12 @@ modules: CI
 - **独点2 · 三种模式 + 两阶段逼近 + 专用内核**：识别三种普适空间模式 A-shape（首 token+对角线）、Vertical-Slash（竖线+斜线）、Block-Sparse（块聚类）；① 内核感知搜索离线为每个头选模式（以内核执行效率为准，不只稀疏率）；② 推理时低成本在线逼近索引——Vertical-Slash 用最后 last_q 个 query 与全部 key 估竖/斜线重要索引，Block-Sparse 对 q/k 按 64 块 mean pooling 利用其与 MatMul 可交换算块级权重；③ 三个专用 GPU 内核基于 PIT/Triton/FlashAttention 执行。减 95% 注意力 FLOPs、A100 上 1M 上下文 30→3 分钟（最高 10×）、免训练可直接用于现有 LLM。
 - **★边界与报数**：只加速预填充不加速解码（与 H2O/SnapKV 互补）；与 NSA（原生可训练、预填充+解码分层稀疏）路线不同。报倍率带模型/上下文长/硬件/基线/阶段五件。判重：CI 正文 0、refs 仅"MInference 只预填充"词面提及，净新四态=增。
 - 来源：arXiv:2407.02490 原论文 HTML/PDF（微软+萨里大学）+ 网易 + 腾讯云开发者 + 大数跨境 + HuggingFace iofu728，均 2026-12-19。触发词：MInference、动态稀疏、A-shape、Vertical-Slash、Block-Sparse、kernel-aware、prefill 加速、TTFT。
+
+
+## §r1485B · 上下文腐烂 Context rot：窗口大小 ≠ 有效召回（CI · 2026-12-20 实拉，Chroma2025+Anthropic2025-09-29+百度百科+Ultralytics ≥4 独立域一手，3 独点；全文 `references/r1485B_上下文腐烂.md`）
+
+**★独点1 · 全模型退化**：Chroma 2025 报告测 18 个模型(GPT-4.1/Claude Opus 4/Gemini 2.5 Pro/Qwen3)，随输入变长准确率全下降，连「重复词里找一个不同词」这种人不会错的任务也退化(约 500-750 词开始生成输入中没有的词)。NoLiMa(降低问答字面重合) 32K 下 13 模型中 11 个跌破短上下文一半，GPT-4o 99.3%→69.7%。判据：标称窗口不是等质量注意力。
+**★独点2 · 干扰项与结构**：一个「像答案但不对」的段落就降准确率，四个更低；★连贯文本比打乱句子更伤(自然结构把注意力从关键句拉走)；LongMemEval 上所有模型用聚焦 ~300 token 远胜含同答案的全量 ~113K 历史。失败方式不同：Claude 倾向弃答、GPT 倾向自信地用干扰项答。判据：清理陈旧工具输出、去干扰比加窗口有效。
+**★独点3 · 四种混淆 + 修法是减法**：overflow(超窗报错，可见)/lost-in-the-middle(位置 U 形，答案在中段最差)/context rot(长度本身渐变，不报错)/context poisoning(错误事实进上下文被反复用)。★修法=retrieve wide send narrow + rerank + 清陈旧输出 + 关键约束放提示两端；Anthropic 测上下文编辑在 100 轮评测降 84% token。与 §r1461B MInference 分工——那条加速预填充，本条管**送什么进窗口**。
+- 来源：Chroma 2025-07《Context Rot: How Increasing Input Tokens Impacts LLM Performance》(18 模型) · Anthropic Applied AI 2025-09-29 工程指南(注意力预算/有限资源/84% token) · 百度百科「上下文腐烂」 · Ultralytics  Glossary(NoLiMa/RULER/LongMemEval)。均 2026-12-20。
+- 判重五重锁：全库 `context rot` 54(泛)、`上下文腐化` 2，ci-context 正文无此节(已有 r1461B MInference 异命题)；module-memory CI/co-learn 0 专节。四态=增，豆包自留地 0 落地。触发词：上下文腐烂、context rot、lost in the middle、注意力预算、NoLiMa、干扰项、retrieve wide send narrow。

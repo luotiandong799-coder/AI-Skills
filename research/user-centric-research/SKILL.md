@@ -1,5 +1,6 @@
 ---
 name: user-centric-research
+version: 1.0.1
 agent_created: true
 title: "需求驱动·市面搜索"
 description: >
@@ -99,3 +100,12 @@ modules: VI,TI
 - **饱和信号**：连续两次追问都没有新信息 → 复述收束、写模块；还有新信息就不算完。
 - **落盘两段式**：`Raw` 存原话与例子，`Synthesis` 存解读、三个候选表述、开放问题、参与者之间的矛盾；状态文件记录已完成/进行中/下一个模块，支持跨会话续接。
 - 判据：**访谈质量不取决于问了多少题，而取决于薄答案有没有被追问成可核验的具体证据**。
+
+
+## §r1485A · 基准泄漏 Benchmark leakage：分数上行先排除污染（VI · 2026-12-20 实拉，CapBencher2505.18102+2412.03597+NoblerWorks ≥3 独立域一手，3 独点；全文 `references/r1485A_基准泄漏.md`）
+
+**★独点1 · CapBencher 封顶检测**：把每题准备多个逻辑正确答案、随机选一个发布，使 Bayes 准确率封顶(如 50%)但不改核心难度；被污染模型会记住实现值(如「19」)→准确率超 ceiling 即暴露。优于 Min-k%/Min-k%++，且黑盒可用、不依赖模型内部或精确基准文本。判据：只看精确匹配会漏污染，需设计能区分「记忆」与「能力」的题目。
+**★独点2 · 四类检测法**：①时间切分(LiveCodeBench 只评训练截止后题，GPT-5.2 Pro held-out 50% vs 可访问 18%=无过拟合证据)；②held-out 对比(给开发者的 vs 扣留的，差异大即可疑)；③直接探查(verbatim recall、Min-K% Prob、Oren 顺序检验——背过则原顺序比打乱更可能)；④金丝雀串预防(BIG-bench/Terminal-Bench 唯一 GUID，仅当数据管线真过滤才有效)。
+**★独点3 · 判据**：报评测分数必附污染审计；饱和(benchmark half-life 从年缩到月，MMLU 2025-01  frontier >90%)与泄漏分开报；模糊/低字面重合的问题才暴露腐烂，精确 NIAH 近满分会掩盖。判据：分数上行先排除 leaderboard hacking 再归因能力提升。
+- 来源：arXiv:2505.18102《CapBencher》· arXiv:2412.03597《The Vulnerability of Language Model Benchmarks》· NoblerWorks《Contamination and Saturation》(GSM-Symbolic/LiveCodeBench/Min-K%/Epoch AI 2026)。均 2026-12-20。
+- 判重五重锁：全库 `benchmark leakage` 3、`基准泄漏` 4(泛)，user-centric-research 正文无此节；module-memory VI/co-learn 0 专节。四态=增，豆包自留地 0 落地。触发词：基准泄漏、data contamination、CapBencher、Min-K%、held-out、leaderboard hacking、benchmark 饱和。

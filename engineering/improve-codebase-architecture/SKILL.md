@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.12.0
+version: 1.12.1
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -232,3 +232,12 @@ modules: EI,TI
 - **★阶段耗时是重叠的聚合，不可相加**：`chat.send.preparation` 这类 span 没有 run id，只能按并发轮归组，**相加或按时间戳拼关键路径都是编数据**；要关键路径就用每轮 waterfall。
 - **★对照纪律**：baseline 与候选用**同一套 tooling/选项/sandbox/全新 fixture** 且顺序交叉平衡；归因前先跑 **A/A 对照**；小样本尾部只作描述；两条臂传**同一个新鲜 epoch-ms** 作 fixture 时钟（旧时钟会让预热群体提前过期，工作量就变了）。
 - 判据：有人拿"平均启动时间"或"把各阶段加起来"汇报，先问 cohort、缺失样本与 A/A；与 r1313C-3（零视觉改动要被证明）分工：那条管 UI 基线，本条管**延迟类指标的对照协议**，重叠约 25%。**提升层**：工具（基准测量）／工作流（改动前后对比）／可复用 Skill（性能验收清单）。触发词：fresh vs warm cohort、p50/p90/p95、missing receipts fail、overlapping totals、A/A control、same epoch-ms。
+
+
+## §r1485A · 混沌工程 Chaos engineering：用证伪稳态假设替代「确认没坏」（EI · 2026-12-20 实拉，principlesofchaos.org+百度百科+极客百科+天翼云 ≥4 独立域一手，3 独点；全文 `references/r1485A_混沌工程.md`）
+
+**★独点1 · 四步受控实验**：①定义可测稳态(吞吐/错误率/延迟分位)②假设对照组与实验组稳态持续③注入真实世界事件(服务器死/磁盘坏/连接断/流量峰)④找两组稳态差异以**证伪**假设。越难扰乱稳态，信心越高；发现弱点即改进靶点。判据：验证靠「试图证伪」不是「确认没报错」。
+**★独点2 · 五原则与爆炸半径**：围绕稳态行为建假设/引入真实事件/在**生产**跑(测试环境行为不代表生产)/自动化持续跑/最小化爆炸半径。Chaos Monkey 故意在白天工作时段终止 EC2(工程师在线)，Simian Army 分级(Chaos Gorilla 可用区、Latency Monkey 注入延迟、Chaos Kong 整区)，控制爆炸半径是责任边界。
+**★独点3 · 判据与分工**：每个注入必须有回滚与半径边界；与 §r1457C 公平队列/§r777B 优雅关闭分工——那些是被测的恢复机制，本条是**主动找弱点的方法**。触发场景：改架构后用故障注入验证韧性，而非只跑正常路径测试。
+- 来源：principlesofchaos.org《Principles of Chaos Engineering》官方四步+五原则 · 百度百科「混沌工程」(Netflix 2008/Chaos Monkey 2010/Simian Army 2012) · 极客百科 baike.io · 天翼云开发者社区。均 2026-12-20。
+- 判重五重锁：全库 `chaos engineering` 1、`混沌工程` 15(泛)，improve-codebase-architecture 正文无专节；module-memory EI/co-learn 0。四态=增，豆包自留地 0 落地。触发词：混沌工程、chaos engineering、稳态假设、爆炸半径、Chaos Monkey、故障注入、证伪。

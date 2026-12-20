@@ -1,6 +1,6 @@
 ---
 name: grill-me
-version: 1.6.0
+version: 1.6.1
 description: >-
   把 AI 从"好好先生"变"拷问官"。当用户提出方案、需求、选题、架构或功能想法并希望先对齐再动手时使用。触发场景与词语：用户说"grill me"、"拷问一下"、"先挑毛病"、"先当杠精"、"先别写，先问"、"帮我审审这个方案/需求"、"跟 AI 对方案"；或任务涉及写功能、改架构、定选题、讨论方案，且关键假设、依赖、边界或验收标准尚未对齐。核心行为：先提问后输出，顺决策树挖依赖/边界/验收标准/隐藏假设，可查证的自己查，每问附推荐答法，挑完反例再下结论。不适用于：用户要的是现成的提示词模板/话术参考（走 `prompt-library-40`）。不适用于：需要跨经典交叉研判的人生/商业综合决策分析（走 `distill-cat`）。
 module: TI
@@ -152,3 +152,12 @@ Du 等（arXiv:2305.14325）的关键工程选择是：**所有任务使用完�
 - **★要预设"模型会硬着头皮执行错误指令"这一失败模式**：原文指出模型会按不合理指令照做。→ 判据：**错误提示不会因为你不确定而被模型挡下**；挡下的责任在设计侧，所以前置审查是必需件，不是加分件。
 - 与既有 grill-me 的分工：既有条管"动手前拷问方案"；本条把它落到**创作流水线**（生成前门禁＋否决带替代＋评审与生成分离），重叠约 40%，独有增量 >55%。
 - 提升层：工作流（创作前评审门）/ 可复用 Skill（审查型导演 skill）。触发词：敢唱反调、生成前审查、否决带替代、评审与生成分离、导演 skill、废片止损。
+
+
+## §r1485A · 接种理论 Inoculation：抗反驳预演产生伞形保护（TI · 2026-12-20 实拉，Banas&Rains2010 meta+Frontiers2016+McGuire1964 ≥3 独立域一手，3 独点；全文 `references/r1485A_接种理论.md`）
+
+**★独点1 · 双成分**：接种=预警威胁(forewarning，让对方感到立场易被攻)+反驳预先反驳(refutational preemption，提出并反驳可能反对)。meta 分析 54 案例显示接种信息优于支持信息与无处理对照；★refutational same 与 refutational different 同等有效——不必精准猜中未来每条反对，也给「伞形保护」。
+**★独点2 · 反直觉边界**：主动反驳(接收者自己生成)与被动反驳同样有效；威胁强度与卷入度**不显著**增加抗性(与叙述综述预测不符)；延迟 immedate 与 moderate 相当，**两周后衰减**。判据：抗反驳预演要做、但别指望靠加大恐吓提效，且时效有限需重打。
+**★独点3 · 落地判据**：给方案做「先预警哪里会被攻击→自己生成并反驳最强反对」的预演，用于动手前拷问(grill-me 本职)；与既有 grill-me 分工——那条拷问方案漏洞，本条给**免疫机制**：预演过一次对没预测到的攻击也有部分保护。
+- 来源：Banas & Rains 2010《A meta-analysis of research on inoculation theory》Communication Monographs 77(3):281-311（54 cases）· Frontiers in Psychology 2016 Pfau 等（threat + refutational preemption 双成分）· McGuire 1964/1962（forewarning）。均 2026-12-20。
+- 判重五重锁：grill-me 正文/KB/module-memory TI/co-learn 全库 `inoculation theory` 0、`接种理论` 3(泛)。四态=增，豆包自留地 0 落地。触发词：接种理论、inoculation、refutational preemption、伞形保护、抗反驳预演。

@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.38.0
+version: 1.38.1
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -154,3 +154,12 @@ version: 1.38.0
 - **★独点2 · 风险与模糊是两种不确定**：风险(risk，概率已知，Knight 1917) vs 模糊(ambiguity，概率未知)——「模糊」指「关于相对可能性所掌握信息的性质」（数量/类型/可靠性/一致性，Ellsberg 1961 p.657），不是「分布更宽」。非 EU 模型族各放松一条：Choquet 期望效用(Schmeidler 1989，非加性容量 capacity)、maxmin EU(Gilboa-Schmeidler 1989，先验集合取最小期望)、α-maxmin、variational preferences、平滑模糊偏好(Klibanoff 2005)、累积前景理论(Tversky-Kahneman 1992)。判据：模糊厌恶场景别报单个 EU 数，报先验集合上的期望区间 `[min,max]` 或说明用哪一族模型。
 - **★独点3 · 与 DI 既有条目分工 + 边界**：贝叶斯决策(r1378B)/D-S(r1412A)/minimax regret(r768C) 都给定不确定表征再算；本条判「该用哪种表征」：概率本身可信→贝叶斯；多源证据要合成→D-ST；连概率是否存在都争→模糊厌恶模型。Allais/Ellsberg 表明 EU 是规范基准非描述模型（KB 有词面注脚，本条是系统建模落地）。边界：模糊厌恶是描述性发现不提供规范性「应该怎么选」，且 Machina 50/51 与 reflection 例子对 Choquet 的 tail-separability 提出新挑战，非 EU 模型族仍在演进。触发词：Ellsberg、ambiguity aversion、sure-thing principle、maxmin EU、Choquet、模糊厌恶、已知概率偏好。
 - 来源：百度百科/科普中国《埃尔斯伯格悖论》 · ScienceDirect Ch13《Ambiguity and Ambiguity Aversion》(Handbook) · ScienceDirect S0304406817301404（量子框架下 Ellsberg/Machina 实验检验） · ScienceDirect S030440680300140X（Choquet 公理） · PMC8667021（60 年文献计量，Ellsberg1961 被引 9411）。均 2026-12-19。判重五重锁：DI SKILL 正文 0 专节、KB 仅 EU 基准词面注脚、module-memory DI 0、co-learn 0（r700A EVPI 异命题）→ 净新，四态=增，豆包自留地 0 落地。
+
+
+## §r1485A · 承诺升级 Escalation of commitment：负反馈下为何越投越多（DI · 2026-12-20 实拉，Staw1976+心理科学进展+百度百科+abstractopedia ≥4 独立域一手，3 独点；全文 `references/r1485A_承诺升级.md`）
+
+**★独点1 · 不是单纯沉没成本**：Staw 1976 2(责任)×2(结果)实验——只有「高责任+负反馈」格显著追加投资。三解释机制：自我申辩(维护自我认知、减认知失调)、前景理论(损失域风险寻求、想翻盘)、决策困境(模糊结果助长希望)。判据：责任越大、退出越被公开读作失败，升级压力越强。
+**★独点2 · 心理账户计算模型**：沉没成本记入心理账户改变参照点；决策权衡「继续」与「退出」时，若更看重退出的沉没损失→沉没成本越高越续投，若更看重未来边际成本→越高越停。背外侧前额叶活动与权重相关。判据：沉没成本是否「相关」取决于引用了哪个参照点，非天然该忽略。
+**★独点3 · 制度化解药**：预设退出标准(exit criteria)、交**未参与初始决策的第三方**决定续停、轮换决策权、独立复核。判据：继续投入必须只用未来现金流/机会成本论证，把「已投入」显式排除；与 §r1459B 模糊厌恶分工——那条管概率不可知，本条管已投入绑架未来。
+- 来源：Staw 1976《Knee deep in the big muddy》· 李锐/李爱梅/凌文辁《承诺续扩现象及其心理机制》心理科学进展（暨南大学）· 百度百科「承诺升级」· abstractopedia《Escalation of Commitment》。均 2026-12-20。
+- 判重五重锁：DI 正文 `承诺升级` 6(泛)、`escalation of commitment` 3(词面)，无独立小节；module-memory DI 0、co-learn 0。四态=增，豆包自留地 0 落地。触发词：承诺升级、承诺续扩、escalation of commitment、sunk cost、自我申辩、退出标准。

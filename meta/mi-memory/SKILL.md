@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.5
+version: 2.109.6
 module: MI
 modules: MI,AI
 ---
@@ -165,7 +165,6 @@ modules: MI,AI
 ## r1287A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445C 正文预算下沉）
 ## r1292B-1 · 已下沉
 - 全文见 `references/knowledge-base.md` 同名小节。
-
 
 ## r1302A-1 · 三档检索的成本口径：索引大小比不是端到端节省，过滤只决定“取几条”不改变“每条多大”（来源：GitHub `thedotmack/claude-mem`·`README.md` v17.4.0，SHA `a4d0293b67bda89181ecf835a4851584c335c8d0`，2026-12-13 r1302A 实拉；逐串命中 `Index rows are about a tenth the size of a full record` / `Filtering decides how many records you pay to fetch, not how large each one is` / `not a measured recall or end-to-end saving`）
 
@@ -494,3 +493,7 @@ modules: MI,AI
 - **对策**：用验证过的反馈替代自评、加修复轮次、做配对比较。**判据**：记忆/规则改动必须报"未变题集上的变化"，只报提升=没测回归。**提升层**：工作流／可复用 Skill。
 
 ## r1461A · FSRS 间隔重复调度：记忆是可测的 DSR 三变量（MI · 2026-12-19 实拉；正文下沉 `references/r1461A_FSRS间隔重复调度.md`，零丢失；摘要：D 难度/S 稳定性/R 可提取性各自排复核；S 是降到 90% 的天数、遗忘曲线是幂律非指数；评分须诚实、调度不保证事实为真）
+
+## §r1485B · 生成效应 Generation effect：自己产出的记得更好（MI · 2026-12-20 实拉，Bertsch2007 meta+Slamecka1978+becisions+PMC3556209 ≥4 独立域一手，3 独点；全文 `references/r1485B_生成效应.md`）
+
+- **摘要**：生成效应 d≈0.40 半标准差非翻倍（Bertsch2007 445 效应/86 研究）；非词无意义材料反转、纯列表/组间设计脆弱；生成前提是已有知识可挂靠(陌生概念先建表征)，生成错误后纠正仍有效。判据：记忆写入用自己的话生成、先猜再查胜划线重读；与 testing effect 分工(生成在学习时/测试在提取时)。全文 refs。

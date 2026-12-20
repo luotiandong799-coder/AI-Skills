@@ -3,7 +3,7 @@ name: ri-retrospective
 description: "经验复盘与持续改进（Reflection Intelligence）。完成或失败后沉淀经验：比较预期与实际、根因分析、总结可复用规则；可提议修改 Skills/提示词/规则/工作流（未授权不改系统核心），支持跨事故聚合。当任务结束需要复盘、写事后总结、做根因分析，或把教训沉淀成规则/Skill 时使用。"
 module: RI
 modules: RI,EI
-version: 2.56.0
+version: 2.56.1
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -375,7 +375,6 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **★无指责要落到"blame-aware"的四个偏差对策**：PagerDuty 引 Dekker 的旧/新错误观，并给四组对策——基本归因误差→聚焦情境而非个人特质；确认偏差→指定反方/跨团队提问；后见偏差→**从事件前向后果顺推**，不要从结果倒推；负面偏差→同时记录处理得好的部分。提问用 what/how，避免 why（why 会逼人自证）。→ 判据：**复盘纪要检查四件事：时间线是否顺推、是否有反方、是否只写负面、问题是否全用 why**。**提升层**：工作流（会议语言）。
 - **提升层**：工作流（分类/抽样/验证分层/时限/提问）/ 工具（归因复核、trace 留存）。触发词：MAST、FC1/FC2/FC3、14 模式、成功轨迹也有失败、致命与非致命、验证分层、high-level verification、Who&When、53.5%、14.2%、TRAIL、11%、blame-aware、后见偏差、从事件前顺推。
 
-
 ## r899B · 欣赏式探询（Appreciative Inquiry）：先查「什么有效」再设计，4D 不是问题分析的镜像（RI · 2026-12-07 实拉，WRHA/Cooperrider & Whitney 官方 PDF 原文 + 中欧商业评论 2012 + 维基百科 4D/DEFINE 条目，≥2 独立域一手，3 独点；全文见 `references/r899B_欣赏式探询4D.md`）
 - **定义与出发点**：Cooperrider & Whitney 原文"the cooperative search for the best in people, their organizations, and the world around them... systematic discovery of what gives a system 'life' when it is most effective"，提问"strengthen a system's capacity to heighten positive potential"。AI 1980 由 Cooperrider 与 Srivastva 在 Case Western Reserve 创立（另有 1987 起源说，如实登记两说）。⇒ 复盘不只问「哪里坏」，要独立问「哪里最好、为什么还活着」；成功核心是复盘一等字段。
 - **4D 四步各有产物**：Discover「 inquire into the best of the past and the present」→ 成功故事与积极核心；Dream「create a compelling, memorable and ambitious picture of the desired future」→ 结果导向愿景；Design「determine what should be」→ 共同愿景与关系/角色/职责约定；Destiny「determine what will be」→ 自组织行动。中文源逐字「发现：探询组织成功的原因，确定从过去走向现在和未来最核心的成功要素」「实现：帮助员工设计自己的方法和手段去实现梦想」。⇒ 验收按四段分别交产物，禁把 Dream 当 Design 跳过。
@@ -394,7 +393,6 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **NASA STEP**：多线性时序事件矩阵，事件用严格「actor+action」格式；缺口用逻辑树（Back STEP/FTA）系统假设；质量控制=poison word lists + event pairing + 每个 event/link 的必要充分逻辑检验，工作表通常改 3-5 次才定稿；产出 nonjudgmental descriptive product。
 - **判据**：HSE「start with a factual timeline；sequence alone does not prove causation」——事件发生时间与报告时间分开、冲突显示不确定、不可用叙事抹平缺口；事件≠条件≠causal factor（后者不自动是根因）；图上显示「当时知道什么」防后见之明；与 r767C AAR/r819B 鱼骨分工：ECFC/STEP 是二者底座，管时序+因果链可视化。
 
-
 ## r1219E · 个人构念储备格栅（全文下沉 `references/r1219E_个人构念与储备格栅.md`，摘要：元素→三元组引两极构念→1-7 打分成网格、聚类/PCA 显两难、构念随时间变；内容零丢失）
 
 ## r907B · 因果回路图与系统基模（全文下沉 `references/r1220B_down_cld.md`，摘要：CLD 先画结构再定根因、R/B 环负链接奇偶、饮鸩止渴 vs 舍本逐末、延迟致振荡；内容零丢失）
@@ -404,7 +402,6 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - Wind 推进力 / Anchor 当前拖累 / Rocks 前方风险 / Island 目的地目标，Sun（可选）近况正向；Speedboat 只有 engine+anchor，Sailboat 多了 rocks 与 island。它把抽象列名换成可视叙事，且 island+rocks 天然把讨论拉出当前 sprint。→ 硬判据：**先达成 island 共识再贴任何便签**——CoolRetrospectives 逐字「without an agreed destination, wind and anchors are just vibes with no direction to be judged against」。
 - **★六步时间盒（45–60min）**：Set stage 5min（定岛）→Silent brainstorm 10min（一便签一想法）→Share&discuss 20min（顺序 Island→Wind→Anchor→Rocks，追「这个 anchor 会不会撞上那个 rock」的关联）→Dot voting 5min→Action 10min（Anchor 怎么砍/Rock 怎么绕/Wind 怎么维持，各带 owner+date）→Close 5min。→ 判据：讨论聚焦 anchors 与 rocks，因二者产出最清晰行动项；**每条 rock 必须有 watcher**（「a rock that never gets discussed is a risk nobody owns」），否则只是好看的图。
 - **★分工与边界**：<30min→Start Stop Continue；纯情绪→Mad Sad Glad；行动导向→DAKI/Starfish；首次复盘→更简单格式；3–12 人，大组分组各画船。与 §KPT/§SSC（诊断与快定）、§AAR（每次行动 15min 薄门）、§个人构念格栅（挖评价尺子）分工：帆船复盘管「可视化 + 目标对齐 + 前瞻风险 + 落 owner/date」。→ 边界：无 dot voting 收敛、无 action owner/date、无 rock watcher 时，视觉化反而掩盖「没做出决定」。
-
 
 ## r1222B · ORID 焦点讨论法：对话按 事实→感受→意义→决定 四层推进，跳层即会议失败常态（RI · 2026-12-10 实拉，ICA Associates 官方全文 + 北京市教委督导论文 + 百度百科/心创国际 ToP 起源，≥2 独立域一手，3 独点；全文见 `references/r1222B_ORID焦点讨论法.md`）
 - **★四层各问什么、反应层最常被砍但砍是错**：Objective「deals only in observable facts」先把组锚在共享信息、人人可答；Reflective 邀情绪/联想/记忆，ICA 逐字「Cutting it is a mistake. Feelings shape interpretation whether or not they are voiced... resurface later as resistance that appears to come from nowhere」；Interpretive 连事实与反应成 shared meaning；Decisional 落 what/who/by when，决定才 genuine 非 nominal。→ 判据：四层问题串缺 R 层=未完成。
@@ -477,7 +474,6 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 ## §r1381E · 服务补救悖论 Service Recovery Paradox（2026-12-16 实拉，≥2 一手，3 独点；全文见 `references/r1381E_服务补救悖论.md`）
 
-
 ## §r1410B · 名义群体技术 NGT：结构化收敛，把"谁嗓门大"从决策里拿掉（RI · 2026-12-17 实拉，≥4 独立域一手，3 独点；全文见 `references/r1410B_名义群体技术NGT.md`）
 
 - **独点1 · ★四步固定顺序，讨论在投票之前但不是"讨论到达成共识"**：独立静默书写方案→轮流逐条陈述记录（每人每次一条、直到全部记完）→集体讨论澄清每条优缺点→独立投票排序取最高。5–9 人、60–90 分钟；管理者保留最终接受/拒绝权但排序来自投票非领导拍板。51CTO 软考明确纠错："讨论放在投票之后"是错误选项——讨论只为让人理解每条真实含义。
@@ -493,7 +489,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **判据**：做任何"从经验里提炼规则"的复盘，先回答"对错信号从哪来"；没有可验证信号（单测、评分器、专家判定）时，**只许记事实（发生了什么/错误信息原文），不许提炼规则**。有信号时按"事实→规则→下次验证"三段写，并保留原轨迹以便回滚。
 - **提升层**：工作流（复盘闭环）/ 可复用 Skill（复盘模板：信号来源必填）。触发词：复盘、反思、经验提炼、反馈信号、技能修订、坏规则。
 
-## r1455A · 阿比林悖论（Abilene Paradox）：复盘先分离"表面一致"与"真实同意"，无人反对≠有人支持（RI · 2026-12-19 实拉，New Dynamics+百度百科+IAEC+Leadership+TheWhyWeProject+北方网 ≥4 独立域一手，3 独点；全文见 `references/r1455A_阿比林悖论.md`）
-- **独点1** Harvey1974《Management of Agreement》德州全家 104°F 开 53 英里去阿比林、无人真想去却全票同意。★失败来自"一致同意"非分歧——群体共同做了无人想要的决定。vs 群体思维（Janis 压制异议、成员可能被说服）分野：阿比林是无人被说服、人人私下反对、人人以为只有自己是异见者。四阶段：private doubt→public agreement→action nobody wants→blame afterwards。判据：复盘开场问"当时真有人支持吗"，把"全票通过"当风险信号。
-- **独点2** 机制=人众无知 pluralistic ignorance（群体级共享误判，区别于个体级 false consensus 会相互抵消）；三心理机制=怕社会排斥/错误归因沉默为热情/防御性默许；权力不对称下"发言职业风险>沉默质量风险"是理性反应非怯懦；行动偏见让带图表的提案压过"只有疑虑"的反对。诚实边界：Harvey 故事是寓言无测量率，只作机制画像不写百分比。
-- **独点3** 反制改结构非喊"大胆说"：主动征集疑虑/领导最后说/先书面收集/指定挑战者/事后复盘；盲测四问 Clean Slate（明早取消你松口气吗）/Budget（自掏预算续 90 天吗）/Ghost Advocate（说支持前每人写最强反对）/Cross-Industry。复盘模板加"表面一致 vs 事后真实立场"栏逐人记。vs §r1410B NGT 分工：那条排序去嗓门大，本条暴露被隐藏的私下反对。判重五重锁真空，四态=增。触发词：Abilene、人众无知、表面一致、盲测四问、防御性默许。
+## r1455A · 阿比林悖论（Abilene Paradox）：复盘先分离"表面一致"与"真实同意"，无人反对≠有人支持（RI · 2026-12-19 实拉，New Dynamics+百度百科+IAEC+Leadership+TheWhyWeProject+北方网 ≥4 独立域一手，3 独点；全文见 `references/r1455A_阿比林悖论.md`）（**正文已下沉** `references/r1455A_阿比林悖论.md`，零丢失）
+
+## §r1485B · 未遂事件 Near miss：报告是学习系统不是计数（RI · 2026-12-20 实拉，DEKRA+SSRN deaf profession+TNO2013+HBS Edmondson ≥4 独立域一手，3 独点；全文 `references/r1485B_未遂事件.md`）
+
+- **摘要**：未遂报告是学习系统非计数指标（惩罚致崩塌、奖励致稀释）；三条件=后果计算/系统摩擦/弱闭环致信息不上行，「聋职业」=强责任与弱倾听并存；越接近伤害的未遂越依赖心理安全上报。判据：KPI 从「报告数」改「学习转化数」，每条指派 owner+缩闭环。全文 refs。

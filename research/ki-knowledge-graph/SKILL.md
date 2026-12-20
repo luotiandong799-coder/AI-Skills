@@ -1,6 +1,6 @@
 ---
 name: ki-knowledge-graph
-version: 1.1.0
+version: 1.1.1
 description: 知识图谱 / GraphRAG（Knowledge Intelligence）。当需要从大量文档/语料构建知识图谱、做跨文档多跳问答、全局主题归纳、实体关系推理，或问"GraphRAG 怎么用 / 知识图谱怎么搭 / 文档间关系"时调用。提供 GraphRAG 四阶段（实体关系抽取→Leiden 社区检测→分层社区摘要→local/global 查询）、LightRAG 双层检索与增量更新、图谱何时优于向量 RAG 的判据，以及实体漂移/陈旧图/成本等坑。不用于单点事实查询（向量 RAG 更优）。
 module: KI
 modules: KI,CI
@@ -85,3 +85,12 @@ modules: KI,CI
 - **★冲突不静默覆盖**：同一 (subject, predicate) 出现多值时，保留多值 + 各自 provenance + 时间，查询按信任或时间选；`last-write-wins` 会丢掉"谁在什么时候说过不同的话"。→ 判据：**合并前先做实体消歧（canonical ID + alias），冲突条目进待裁决队列**，不自动抹平。**提升层**：工具。
 
 **判非**：本技能原有 GraphRAG 四阶段、LightRAG 增量、实体漂移与 r712C 的"边级取证/also_seen/内容哈希"是**单条抽取流水线**的证据治理；本节新增的是**多写入者并发**场景——写隔离、委托链、共享/私有分层、冲突裁决，重叠 <40%。
+
+
+## §r1485B · 渐进摘要 Progressive summarization：按复用次数分层蒸馏（KI · 2026-12-20 实拉，Forte2017/2022+mindly+websnips+barside ≥4 独立域一手，3 独点；全文 `references/r1485B_渐进摘要.md`）
+
+**★独点1 · 分层不替换**：L0 原始捕获→L1 加粗最重句→L2 在高亮里再高亮→L3 用自己的话写执行摘要→L5 remix 成自己的产出；每层是下层的门，原文始终保留。Forte CODE 的 Distill 步。判据：同一笔记 5 秒速览与 5 分钟精读都能满足，且不丢细节。
+**★独点2 · 机会主义触发**：只在真正复用一篇笔记时加一层，从不给没用的笔记预先压缩（「没再打开就永远停在 L1」是设计生效不是失败）。与单次高亮对比：Dunlosky 2013 把高亮/重读评为十法中的「低效用」，分层摘要强制深层语义加工(Craik & Lockhart 1972 加工层次)。判据：蒸馏在**用的时候(in context)** 做，不搞「蒸馏日」批量处理。
+**★独点3 · 边界与知识图谱分工**：压缩过度失上下文(回头不知加粗词指什么)、压缩不足等于没压(一半都加粗则无突出)；约 10-15% 高价值笔记才需到 L3。与既有 GraphRAG/社区摘要分工——那些管**图谱化与多写入者并发**，本条管**单篇笔记的分层蒸馏节奏**。判据：知识条目按被复用次数决定是否精炼。
+- 来源：Tiago Forte 2017-12-27《Progressive Summarization》Forte Labs + 2022《Building a Second Brain》Distill 步 · Mindly · WebSnips(引 Dunlosky 2013/Craik&Lockhart 1972) · Barside。均 2026-12-20。
+- 判重五重锁：全库 `progressive summarization` 6、`渐进摘要` 1(泛)，ki-knowledge-graph 正文无此节；module-memory KI/co-learn 0 专节。四态=增，豆包自留地 0 落地。触发词：渐进摘要、progressive summarization、Tiago Forte、CODE、分层蒸馏、机会主义压缩、第二大脑。
