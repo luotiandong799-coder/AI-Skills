@@ -2653,3 +2653,21 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★能证明的边界要写出来**：自动重放只接受 7 天内、收据保留 8 天；"绿的探针只证明现在可用，不证明历史上没缺口"；本地测试通过≠生产修复。判据：**报告里必须区分"观测到的用量"与"账单级完整"**，缺的就说缺。
 - **判重**：本技能既有条管"隐形开销四类、按请求不按流程、重试信封与用量回退"；本条补**记账口径（单位/缓存两约定/重叠流量）与投递幂等四律**，重叠约 40%，独有增量 >55%。
 - **提升层**：工具（用量账本设计）／工作流（对账与延迟归属）／可复用 Skill（幂等四律）。触发词：provider response 为单位、disjoint buckets、cached input 已在 input 内、durable ack、去重窗口=重放窗口、按发生日归属。
+
+## r1240A-1 · 前缀缓存只认“前缀”：失效面与保缓存面必须分开记（来源：Claude Code《How Claude Code uses prompt caching》 https://code.claude.com/docs/en/prompt-caching ，2026-12-11 r1240A 实拉 6,743 词；逐串命中 `no per-file or per-segment caching` / `Denying an entire tool` / `Rewinding truncates back to a prefix that is already cached` / `ephemeral_1h_input_tokens`）
+
+- **★缓存是“整段前缀精确匹配”，没有按文件或按段缓存**：每回合重发系统提示（核心指令+工具定义）、项目上下文（CLAUDE.md/auto memory/无 paths 的 rules）、全部历史；改动落在前缀任何位置，其后的全部重算。⇒ 判据：**别问“这个文件改了要不要重算”，要问“这次改动在第几层”**——只动会话层（追加消息/工具结果）不失效；动系统提示层（工具定义集合变了）整段归零。
+- **★失效清单（按代价排序）**：换模型（每模型独立缓存，`opusplan` 进出计划模式=换模型）、改 effort、开/关 fast（两种速度各自缓存，首开把整段按 cache write 计费）、MCP server 连/断（tool search 延迟加载时不失效）、插件增删（skills/commands/agents/hooks 只追加不失效，带 MCP 的按 MCP 规则）、**整工具 deny**（裸名/`Bash(*)`/`mcp__*` 这类工具名位 glob；`Bash(rm *)` 这种带参数的 deny 不失效）、compact、图片/PDF 累积（按批淘汰最老，每批一次慢回合）、升级。
+- **★保缓存清单**：改仓库文件、会话中改 CLAUDE.md（启动时读入内存）、切权限模式（除 opusplan）、换输出风格、调用 skill/command、`/recap`、`/rewind`、派子代理（父前缀不受影响）。
+- **★TTL 是“按桶”而不是“按会话”**：主对话——订阅计划内 1h，计划外用额度/API key/云厂商 5m；子代理/工作流/teammate/压缩/会话标题——5m。控制项 `promptCacheTtl` / `subagentPromptCacheTtl`（或对应 env），取值只认 `5m`/`1h`；优先级 `FORCE_PROMPT_CACHING_5M` > 桶 env > 桶 setting > 子代理 `experimental.cacheTtl` > `ENABLE_PROMPT_CACHING_1H` > 默认。
+- **★compact 与 rewind 的成本模型相反**：`/compact` 另发一条摘要请求（复用同一系统提示+历史+摘要指令），热缓存时只花“生成摘要”的钱，冷缓存（久未用后 resume 旧会话）最贵；`/rewind` 截回“已经在缓存里的前缀”，不新建前缀，通常比 compact 便宜。⇒ 判据：**要丢弃整条路径用 rewind，要保留结论压缩上下文用 compact，且放在任务自然断点**。
+- **★验收看两个计数，不看感觉**：`claude -p "hello" --output-format json` 读 `usage.cache_creation.ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens`；`/usage` 的 `Prompt cache (main)` 行给命中率/未命中数/当前是否 warm，并点名最近一次 miss 的可能原因（如 `tool definitions changed`）；read:create 比持续偏低就是前缀在抖。
+- 缓存范围：同机同目录才共享；并行同目录会话可互读；顺序会话还需启动时 git 快照一致；fork 继承父前缀，subagent 不继承（首请求不读父缓存）。
+- 提升层：工具（成本预算）/ 工作流（会话编排）。触发词：前缀缓存、cache_creation、ephemeral_1h、rewind vs compact、整工具 deny、TTL 桶、tool definitions changed。
+
+## r1497A-2 · 反复重写的临时脚本要固化成"块库"：只提示不拦截，每块留一个更贵的反例（来源：同上 `JuliusBrussee/caveman` README 的 Blocks 段与 `caveman-ai/blocks`，2026-12-21 r1497A 实拉；逐串命中 `Code mode is the agent writing a script instead of making tool call after tool call` / `agent write same script every session, throw it away, write it again` / `In one week, agents on one machine wrote the same script 394 times` / `When the agent starts typing a script a block already covers, it gets one line: use the block. Never denies or rewrites a command` / `grep-defs loses to a bare grep; row stays`）
+- **★先量再固化**：同一台机器一周内 agent 把同一脚本重写了 **394 次**；Purdue 测到这类习惯最高占任务成本 **9.57%** → 先扫历史里重写最多的命令，再建块。
+- **★块只提示、不拦截**：命中时只回一行"用这个块"，不拒绝也不改写命令——拦截会打断正常任务，提示则由 agent 自己选。
+- **★按"命令输出结构"沉淀，每块必须留反例**：`test-summary` 让 `go test -v`（326 用例）从 10,561 token 降到 **76**；`json-peek` 让 1.4 MB JSON 从 251,893 降到 **227**；但 `grep-defs` 把 366 行 Go 文件从 3,111 做到 **489**，比裸 `grep -n` 的 250 更贵——这行反例不删。
+- **判据**：块库进仓库并随 PR 校验（可复现、可 review），不是塞进个人 dotfile；块与"一次提示"配对，不写成强制规则。
+- **判重**：库内既有条管工具输出外置与折叠，本条管**把重复编写的脚本本身资产化**；重叠约 25%。**提升层**：工具（块库）/ 工作流（脚本复用回路）。触发词：blocks、code mode、脚本固化、394 次、块库反例。

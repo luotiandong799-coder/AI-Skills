@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.14
+version: 1.281.15
 module: VI
 modules: VI
 ---
@@ -171,15 +171,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★与 r1226B-2 分工**：那条管 eval 防泄漏、found@8 与回复体积；本条管"分数到底有没有拿到"和零优势组的分型修法，重叠约 40%，独有增量 >60%。
 - **提升层**：工作流（评估口径）/ 可复用 Skill（评估报告模板加两列：score coverage、zero-advantage 分型）。触发词：score coverage、zero-advantage group、all-pass、all-zero、pass rate 对照。
 
-## r1232C-3 · 记忆检索基准的出题纪律：问题不泄答案（与答案无连续四词/六汉字重合）、gold 记到消息级并收全部复述、found@8+MRR 按 kind 分档（来源：Hugging Face《Can Your Agent's Memory Find the Answer? Introducing recall-eval》`https://huggingface.co/blog/recall-eval`，2026-12-09 发布 / 2,245 词，2026-12-11 r1232C 本轮实拉；逐串命中 `LongMemEval was not a good fit: it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results` / `It is worded the way someone would ask weeks later, and names its subject` / `It carries none of the answer` / `It shares no run of four words (six Chinese characters) with the message containing the answer` / `An answer is often repeated later, in a summary, a commit message or a follow-up session. gold lists these restatements too, and finding any of them counts` / `gold points to message 341, which holds the answer but never mentions …` / `scored on their first 8 hits` / `hit@1 hit@5 found@8 MRR`）
-- **★先选对语料形态再谈分数**：LongMemEval 由聊天史构建，而编码 agent 的会话主体是工具调用与工具结果，直接拿来测“记忆能不能找到答案”不成立；recall-eval 用 676 题、六组、英中葡三语，其中两组 sharegpt 无工具调用、同批对话双语对照，充当**干净聊天对照**。判据：**基准与目标会话形态不一致，分数再高也不外推**。
-- **★题目必须“换个说法问、且不给出答案”**：按人隔几周才会问的方式措辞、点名主题，但**不带任何答案内容**，且与含答案的那条消息**不共享连续四个词（中文六个字）的重合串**。判据：**能靠字面重合命中的题，测的是检索器不是记忆**——出题后跑一次 n-gram 重合检查，命中就重写。
-- **★gold 落到消息级，并收全部“复述”**：答案常在后来的摘要、commit message 或后续会话里再次出现，gold 把这些复述一起列出，**命中任意一处即算找到**；示例里 gold 指向第 341 条消息，而该消息本身从不出现题面里的项目名、PR 号与关键词。判据：**判分要接受“同一个答案的多个落点”**，只认唯一位置会把正确答案判成错。
-- **★计分用 hit@1 / hit@5 / found@8 / MRR，并必须按题型拆开**：只看前 8 条命中，`found@8` 才算“找到”；funes 基线整体 hit@1 38、hit@5 79、found@8 87、MRR 0.543，按 kind 拆开 decision 0.646 / investigation 0.496 / verdict 0.750——**同一工具在不同题型上差 15 个百分点**。判据：**只报总分等于掩盖最弱题型**。
-- **★回复体量要入账**：记录每次回答的字符数，funes 中位 **15,656 字符**。判据：**“找到”若以几万字回吐换来，就等于把检索问题转成上下文问题**——命中率与体量必须一起报。
-- **★数据集按 revision 钉住**：会话来源用各 set 的 `sessions*.jsonl` 按 revision 钉版，避免上游改动让历史分数不可比。判据：**跑分前先锁版本**，否则两次分数不可复现。
-- **提升层**：工具（检索评测集与计分器）/ 工作流（出题—n-gram 查重—分档报告）/ 可复用 Skill（“问题不泄答案 + 复述计入 + 分题型报”的出题模板）。
-
+## r1232C-3 · 记忆检索基准的出题纪律：问题不泄答案（与答案无连续四词/六汉字重合）、gold 记到消息级并收全部复述、found@8+MRR 按 kind 分档（来源：Hugging Face《Can Your Agent's Memory Find the Answer? Introducing recall-eval》`https://huggingface.co/blog/recall-eval`，2026-12-09 发布 / 2,245 词，2026-12-11 r1232C 本轮实拉；逐串命中 `LongMemEval was not a good fit: it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results` / `It is worded the way someone would ask weeks later, and names its subject` / `It carries none of the answer` / `It shares no run of four words (six Chinese characters) with the message containing the answer` / `An answer is often repeated later, in a summary, a commit message or a follow-up session. gold lists these restatements too, and finding any of them counts` / `gold points to message 341, which holds the answer but never mentions …` / `scored on their first 8 hits` / `hit@1 hit@5 found@8 MRR`）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1236C-2
 
 全文见 `references/knowledge-base.md`（r1480C）。
@@ -490,3 +482,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★一条适用要求没满足 = 删掉这个例子**（`a miss is a clear error`）：错例会被学成"这是对的"，比少一个例子更糟。判据：**宁缺不错**——错例的代价是负的，缺例的代价只是样本量。
 - **★其余按"满足条数"打分，且只在同域内比较**；跨域分数不可比。
 - **落地口径**：做训练集/评测集标注时，每条标注先过"适用性"再过"满足性"，适用性用强推理档判；有一处适用要求落空就整例剔除；打分记满足条数、同域比较。**提升层：工具（评测集与训练集的标注卫生）**。触发词：适用性先判、两步判定、宁缺不错、适用要求落空即删例。
+
+## r1497A-3 · 压缩类改动的收益要按负载分档报，并强制留一个"必须读全文"的负对照（来源：同上 `JuliusBrussee/caveman` README 32 任务成本表，2026-12-21 r1497A 实拉；逐串命中 `Fail-closed control: full-file review (1)` / `43,993 → 43,998` / `-2.5%` / `-16.3%` / `42.9%`）
+- **★别只报一个总均值**：同一方案四类负载分别 34.3% / 39.5% / 50.7% / 52.8%，合成"−42.9%"就看不出哪类任务其实没受益；分档报才知道该用在哪。
+- **★负对照要挑"本来就该整文件读"的任务**：full-file review 组 43,993→43,998（**−2.5%，更贵**）。负对照若也变便宜，多半是测到噪声或缓存漂移，不是方案有效。
+- **★成本口径与 token 口径分开报**：总输入 token 只降 **16.3%**、成本却降 **42.9%**，差额全在缓存写（1.25×）与缓存读（0.1×）的价差上——只报 token 会误判收益来源。
+- **★兜底/恢复调用计入总数，不剔除**：3 次 recovery（1 legal、2 finance）留在账上，否则收益虚高。
+- **判重**：`r1493A-3` 管饱和评测当回归、`r1464C-4` 管 ECA 稳健性，本条管**成本类改动的分档与负对照设计**，重叠 <25%。**提升层**：工作流（成本评测设计）/ 可复用 Skill（成本归因表）。触发词：负对照、fail-closed control、成本口径、分档收益、cache write 价差。
