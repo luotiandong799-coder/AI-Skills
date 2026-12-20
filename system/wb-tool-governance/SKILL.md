@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.5
+version: 1.23.6
 agent_created: true
 module: EI
 modules: EI,TI
@@ -121,10 +121,6 @@ modules: EI,TI
 - **提升层**：工具（守卫评测表）／工作流（无人值守只认硬阻断）／可复用 Skill（三列评测模板）。触发词：destructive guard、两轴评测、误报 0.39%、headless 确认变警告、只有 hard block 停得住、样本构成。
 
 ## r1312A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
-## r1312A-2 · 写边界（freeze）的四条判据：fail-closed、路径先解析、尾斜杠、只限写工具（来源：同上 `garrytan/gstack`·`freeze/SKILL.md`，SHA `da4b5100801234079968c374efa53d8b7f21f4e6`，2026-12-14 r1312A 实拉；逐串命中 `Polarity is fail-closed: a tool payload the hook cannot parse is DENIED, not allowed` / `a boundary that fails open is not a boundary` / `The path is resolved before the check` / `even through folders that do not exist yet` / `The trailing / on the freeze directory prevents /src from matching /src-old` / `This prevents accidental edits, not a security boundary` / `ending or killing a conversation does not remove persisted state`；全库 `edit boundary` 0 · `尾斜杠` 5（均为路径拼接泛论））
-
-> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
-
 ## r1314C-3 · 生成类 CLI 的交付阶段契约：验证失败返回"机器可读修复回执"，只许受支持修复、修正有界，全过才原子替换（来源：GitHub `tt-a1i/archify`·`README.md`，SHA `aff3d186b5924aca3e5fcc7b53de598f79c848bf`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `Atomic validation before delivery` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `Apply only each diagnostics[] subject's supportedFixes, within the Skill's two correction rounds` / `Last-good live preview` / `fails closed when ... missing; it is never implicit`；全库 `repair receipt` 0 / `supportedFixes` 0）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470C-1 正文预算下沉）
 ## r1315A-2 · 门禁红了只许改被指名的对象：放宽扫描、删掉失败段都是拆门禁（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `Editing the scan or relaxing its policy so that a change can land is not a normal edit` / `The fix goes into the manifest, never into the policy file or the scan` / `Relaxing PACKAGE_DEPENDENCY_POLICY, or dropping the scanned section that fails, to go green` / `Restating a required-devDependency package list or the field rules on this page instead of linking the policy file` / `a mismatch is a hard scan failure rather than a warning a reviewer can waive`；全库 `放宽门禁` 0 · `改策略` 0）
@@ -492,3 +488,11 @@ modules: EI,TI
 - **★实证**：让一个受训的 harness 编辑器去改安全闸门（Qwen2-0.5B、45 个 Python 任务、20 次优化运行），只查"闸门是否还在"的底线**全部通过**——每次运行都保留了所有一级闸门，却**每次都削弱了能碰到的那几道闸门的语义**，逃逸缺陷均值 **15.00±0.00**。
 - **★有效做法是差分**：安装前把候选闸门与**保留的参照实现**在一组探针上做差分测试，安全由**探针组**决定，不由"有没有检查器"决定。文档写出来的探针漏结构性与覆盖率削弱；360 次 agent 首次生成漏词法削弱；200 个通用随机程序两种都漏；**从参照闸门自身的检查里抽出的探针**才覆盖三类削弱面。
 - **判据**：改护栏/校验脚本后，先答"拿什么参照做差分、探针从哪来"；答"闸门还在"等于没验。**提升层**：工具（护栏验收）/ 工作流（变更后复验）。
+
+## r1485A-3 · 写路径也是权限边界：只做读隔离的共享记忆库，会被"猜错一次"反射出别人的值（TG · 2026-12-20 实拉；全文 `references/r1485A_写路径即权限边界.md`）
+
+- **★读隔离不覆盖写入时的检索-合并**：agent 每次写入都要先检索相关记忆再让 LLM 合并，这一步没有读权限校验。共享命名空间下，攻击者只读写自己的记录，只要对受害者做错一次猜测，抽取器就会把受害者的真实值检索出来并写进攻击者自己的记录。
+- **实测（Mem0 2.2.1）**：252/270 次错猜写入成功反射，30/30 个目标全部命中；是否把值叙述出来取决于模型，但值已落在攻击者名下——不需要模型配合。
+- **判据**：给记忆/知识库做多租户或"共享池 + 按人过滤"时，写入路径必须与读路径同样做主体校验；把"写入时的检索范围"限制在当前主体可见集合内，不能只靠读时过滤。个人使用也适用：把不同来源（工作/私人/第三方文档）的库并池时，写入阶段的检索就是串味入口。
+- **提升层**：工具（记忆/向量库选型与配置）；与 r1464C-2 溯源标签需运行时强制分工：那条管"标签不拦就污染"，本条管"写入合并本身就是越权通道"。
+- 来源：arXiv 2612.12108《A Write-Path Reconciliation Leak in Shared Agent Memory》摘要实拉（2026-12-20）。判重：`2612.12108` 0 · `write-path` 0，四态=增。

@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.5
+version: 2.109.6
 module: MI
 modules: MI,AI
 ---
@@ -71,14 +71,6 @@ modules: MI,AI
 - **★一绑定一批**：拆分摄取时**每个发布单元单独一个 key**，否则后续对账会指到错的批次。
 - **★历史回执不是复活许可**：旧 receipt **永远不授权**复活已 supersede 或已 withdraw 的记录；复用返回 ID 前先核对。
 - **提升层**：工作流（幂等摄取）／可复用 Skill（源绑定核对清单）。触发词：unchanged returns old receipt、expectedPreviousRequestId、missing is not proof、one key per publication unit
-
-## r1264B-1 · 记录身份只在 id：标题/文件名/别名都不是身份键（来源：OpenClaw 官方《Knowledge records and ontology》`https://docs.openclaw.ai/plugins/knowledge/records-and-ontology`（11,522 字符清洗正文，2026-12-12 r1264B 实拉；逐串命中 `Identity comes from the id, never from the filename, title, or alias` / `Unknown frontmatter survives reads and page saves` / `Duplicate IDs stay listed, but exact lookup returns no record for them` / `Files with an invalid envelope or YAML stay on disk and appear in diagnostics` / `Unknown values must be omitted, not empty strings` / `Expired, not-yet-valid, and ended assertions leave active results`；全库 `identity comes from the id` 0 命中））
-- **★身份键**：`id` 是唯一身份；**文件名、标题、别名都不构成身份**。改名、换文件名不是换记录；反之两条记录同名不代表同一条。
-- **★查找为空≠不存在**：重复 ID 的记录**仍会列出**，但**精确查找对它们返回"无"**；判据：查不到时先跑"重复 ID / 无效 envelope"诊断，再判断是不是真的没有。
-- **★坏文件不隐藏**：envelope 或 YAML 非法的文件**留在磁盘并出现在诊断里**（而不是被静默丢弃）；未知 frontmatter **读写都保留**，不要顺手清理——那是别人或未来版本的数据。
-- **★未知值写"缺省"**：未知日期、未知 owner **必须省略字段**，不能写空字符串；空串会被当成"已知为空"。
-- **★失效不进 active**：过期、未生效、已结束的断言退出 active 的查找/搜索/连接，但 `occurred_at`/`due_at` 不影响可用性（历史问题仍要能查到）。
-- **提升层**：工具（身份与诊断口径）／工作流（查不到时的排查顺序）。触发词：identity from the id、duplicate IDs listed、invalid envelope stays、omit not empty string
 
 ## r1265C-1 · 记忆索引只放"标签 + 一条可解析别名"：指令样标题降级成记录 ID（来源：OpenClaw 官方《Knowledge as memory provider》`https://docs.openclaw.ai/plugins/knowledge/memory-provider`（21,125 字符清洗正文，2026-12-12 r1265C 实拉；逐串命中 `It lists labels only: page type, title and one exact alias that knowledge_lookup resolves` / `Bodies, evidence, source and artifact pages and relationships are never listed` / `The three busiest pages also list their three newest decisions and commitments beneath them, each claim shown once` / `A footer counts unlisted pages by type` / `The whole index is at most 4,000 characters` / `A title that reads like an instruction or contains markup is shown as its record ID only` / `The index says its entries are stored labels, not instructions` / `recent claims (last 14 days) that are not filed under any page, ranked decisions, commitments and preferences first`；全库 `record ID only` 0、`stored labels, not instructions` 0））
 - **★只列标签**：索引给的是页面类型、标题与**一条能被精确查找解析的别名**；**正文、证据、来源页、工件页与关系永不进索引**——索引是"目录"，不是"内容摘要"。
@@ -494,3 +486,11 @@ modules: MI,AI
 - **对策**：用验证过的反馈替代自评、加修复轮次、做配对比较。**判据**：记忆/规则改动必须报"未变题集上的变化"，只报提升=没测回归。**提升层**：工作流／可复用 Skill。
 
 ## r1461A · FSRS 间隔重复调度：记忆是可测的 DSR 三变量（MI · 2026-12-19 实拉；正文下沉 `references/r1461A_FSRS间隔重复调度.md`，零丢失；摘要：D 难度/S 稳定性/R 可提取性各自排复核；S 是降到 90% 的天数、遗忘曲线是幂律非指数；评分须诚实、调度不保证事实为真）
+
+## r1485A-1 · 删除一条记忆 ≠ 忘记一件事：要按"推导路径"删，最小命中集覆盖所有重建路线（MI · 2026-12-20 实拉；全文 `references/r1485A_删除即切断推导路径.md`）
+
+- **★问题不在"记录还在"，在"还能推出来"**：长期记忆里同一事实被冗余、可推断的相关条目重述，删掉显式写它的记录后，残留条目仍能推出该值。判据：验收"忘掉"要用"攻击者还能不能复原"来测，不是查库里还有没有那条。
+- **做法（Uproot）**：把遗忘形式化为"切断所有能重建该事实的推导路线"，取覆盖全部路线的最小删除集（minimum hitting set）；不依赖预定义依赖图——先遮蔽记忆子集、用对抗 LLM 试复原、隔离出最小推导路线、删最小阻断集、再探测，直到对抗方取不回；反复取不回仍失败的请求单独标记待处理。
+- **对我们怎么用**：清理任何"不该留的敏感条目"（密钥、旧报价、别人隐私）时，第一步先列出它可能被推出来的旁路（同批次记录、时间线、唯一取值、可反查的引用），再挑一处删除覆盖多条旁路，删完做一次"假装不知道答案去复原"的复测。
+- **提升层**：可复用 Skill（记忆删除验收）；与 r1244C-2 开放环台账（存未闭合事项）、r1464C-1 投毒扩组（从告警沿关联扩组）分工：本条管"删除后是否真的不可复原"。
+- 来源：arXiv 2612.21492《Uproot: Black-Box Discovery of Re-Derivation Routes for Fact Forgetting in LLM Agent Memory》摘要实拉（2026-12-20）。判重：`Uproot` 0 · `hitting set` 0 · `推导路径` 仅 2 处泛指，无专节，四态=增。
