@@ -7764,3 +7764,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：① 一个交付物先列"效果清单"（每条一句话，可机器判定），再谈怎么实现；② 每条效果对应一条规则，规则失败要能指出是哪条、在哪；③ 每次都跑一遍**整文件完整性**（能否打开、结构是否合法、有无元素丢失），它和效果规则是两层，不能互相替代；④ 别用"整文件 diff 一致"当验收——它只能证明一样，不能证明对。
 - **与 A 轮 r1472A-3 分工**：那条管**计分口径**（全判据通过 vs 平均分、完整性/排他性双向），本条管**判据怎么落地成可执行规则**（规则化 + 可组合 + 双层：效果规则 + 整文件完整性），重叠约 35%，独有增量 >60%。
 - **提升层**：工具（规则化验收）／工作流（效果清单先行）。触发词：OfficeRL、OOXML、675 rules、deterministic scorer、whole-file integrity。
+
+## r1263A-1 · 审计台账要少存：不存正文、缺席不证明、成功不等于授权（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `identity, ordering, action, and outcome codes` / `never stores prompts, bodies, arguments, or filenames` / `30-day retention cutoff with row caps` / `physical pruning is batched` / `A bare success is never upgraded into authorization proof` / `absence of a row proves nothing` / `enforced marks decisions from a gate that actually governed the action`；全库 `audit ledger` 13 命中、`审计台账` 11 命中、`row cap` 1 命中，但这三条约束无一处成条））
+- **★只存骨架**：审计台账存的字段是 **身份、顺序、动作、结果码**，明确**不存提示词、正文、参数、文件名**。判据：台账是"谁在何时做了什么、结果如何"的索引，不是内容仓库；把参数或正文抄进台账，等于把审计面变成第二个泄密面。
+- **★保留与清理是硬参数**：查询强制 **30 天保留截止 + 行数上限**，物理清理**批量执行**而不是逐行删。判据：台账会持续长出成本与风险，保留期和行数上限要在设计时写死，不能等库大了再治理。
+- **★回执用闭集词表**：`enforced` 只标记"由真正生效的闸门作出的决定"；**裸 success 永远不会升级成授权证明**。判据：成功只证明结果，不证明"被允许"；拿成功反推程序合规，是把结果当证据。
+- **★自陈非承诺**：官方明写 absence of a row proves nothing（没有行不证明没发生）、脱敏只是关联化不是匿名化。判据：拿台账下合规结论前先声明"能证明什么、不能证明什么"，否则缺行会被读成清白。
+- **提升层**：工作流（审计设计规范）／可复用 Skill（台账字段与回执词表）。触发词：audit ledger、outcome codes、30-day retention、row caps、absence of a row proves nothing、enforced、bare success

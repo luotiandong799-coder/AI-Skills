@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.0
+version: 2.602.1
 agent_created: true
 module: VI
 modules: VI
@@ -215,13 +215,7 @@ modules: VI
 - **分工 + 提升层**：与 r1258A-1「声称绑摘要」重叠约 30%（那条管声称与证据的绑定格式，本条管多源证据的裁决顺序与样本失真），与 r1258B-3「审计分档」重叠约 25%。独有增量 >60%。→ **提升层：工作流（证据裁决三问）/ 工具（离线量测 + 视觉复核）/ 可复用 Skill（判定清单）**。
 - 触发词：硬证据压观感、冲突挂起、转码抹证据、分集合报准确率、镜头边界召回、逆向拆解边界。
 
-## r1263A-1 · 审计台账要少存：不存正文、缺席不证明、成功不等于授权（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `identity, ordering, action, and outcome codes` / `never stores prompts, bodies, arguments, or filenames` / `30-day retention cutoff with row caps` / `physical pruning is batched` / `A bare success is never upgraded into authorization proof` / `absence of a row proves nothing` / `enforced marks decisions from a gate that actually governed the action`；全库 `audit ledger` 13 命中、`审计台账` 11 命中、`row cap` 1 命中，但这三条约束无一处成条））
-- **★只存骨架**：审计台账存的字段是 **身份、顺序、动作、结果码**，明确**不存提示词、正文、参数、文件名**。判据：台账是"谁在何时做了什么、结果如何"的索引，不是内容仓库；把参数或正文抄进台账，等于把审计面变成第二个泄密面。
-- **★保留与清理是硬参数**：查询强制 **30 天保留截止 + 行数上限**，物理清理**批量执行**而不是逐行删。判据：台账会持续长出成本与风险，保留期和行数上限要在设计时写死，不能等库大了再治理。
-- **★回执用闭集词表**：`enforced` 只标记"由真正生效的闸门作出的决定"；**裸 success 永远不会升级成授权证明**。判据：成功只证明结果，不证明"被允许"；拿成功反推程序合规，是把结果当证据。
-- **★自陈非承诺**：官方明写 absence of a row proves nothing（没有行不证明没发生）、脱敏只是关联化不是匿名化。判据：拿台账下合规结论前先声明"能证明什么、不能证明什么"，否则缺行会被读成清白。
-- **提升层**：工作流（审计设计规范）／可复用 Skill（台账字段与回执词表）。触发词：audit ledger、outcome codes、30-day retention、row caps、absence of a row proves nothing、enforced、bare success
-
+## r1263A-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r1263B-3 · 证据胜过日志：签名要落在不可逆动作之前，且由"非行动者的第三方"持钥（来源：Dify Marketplace《From Logs to Evidence: Asqav》`https://dify.ai/blog/asqav-joins-dify-marketplace-to-make-every-agent-action-verifiable`（11,527 字符，2026-12-12 r1263B 实拉；逐串命中 `Place the Sign Action node right after the node that produces the decision and before any irreversible action` / `returns an authorized flag along with a signature_id` / `continues only when Asqav returns authorized with a signature_id` / `confirms the signature with no API key` / `Asqav holds the keys and is not the agent's operator, so the recorded party cannot forge or backdate its own record` / `Each receipt binds intent, the policy decision, execution, the hash chain, and the timestamp`；全库 `tamper-evident` 19、`ML-DSA` 8 已有，但"签名位置在不可逆动作之前"与"持钥方须非行动者"无成条））
 - **★签名位置**：签名节点放在**产出决策之后、任何不可逆动作之前**；返回 `authorized` + `signature_id`，用条件分支只在 authorized 时放行，否则走阻断或人工复核。判据：签完再做等于给既成事实盖章，签前拦才是闸门。
 - **★持钥方必须是第三方**：密钥归证据服务方而不归 agent 运营者，**被记录方无法伪造或回溯补签自己的记录**。判据：自己给自己签发的凭证只证明"我声明过"，不证明"当时是这样"。
@@ -489,3 +483,14 @@ modules: VI
 - **与 A 轮 r1472A-3 分工**：那条管**计分口径**（全判据通过 vs 平均分、完整性/排他性双向），本条管**判据怎么落地成可执行规则**（规则化 + 可组合 + 双层：效果规则 + 整文件完整性），重叠约 35%，独有增量 >60%。
 - **提升层**：工具（规则化验收）／工作流（效果清单先行）。触发词：OfficeRL、OOXML、675 rules、deterministic scorer、whole-file integrity。
 
+
+## r1473A-2 · 包级完整性要 fail-closed 六查，回执只证明"完整"不证明"为真"（来源：Knolo Knowledge Image）
+
+- **来源**：`github.com/HiveForensics-AI/knolo-core` README（raw 200 / 28,825 字符，2026-12-20 r1473A 实拉；逐串判重 `Knowledge Image` 0 · `stateRoot` 0 · `fail-closed` 仅安全配置语境出现、非包校验轴）
+- **★把知识做成"可挂载的字节产物"，而不是某应用里的隐藏索引**：知识打成自包含 Knowledge Image，可挂载、可检查、可校验、可复制、可跨运行时比对；V5 规范要求**确定编码 + 域分隔 SHA-256 根 + 有界 section + 提交历史**。
+- **★两个根不是一回事**：V5 的 `stateRoot` 标识这个镜像，KAR 的 `knowledgeRoot` 是另一个 digest。→ 判据："这份数据的指纹"要分别钉：**对象根**（整包状态）与**检索/证据根**（能回答什么）各一份，用一个 digest 冒充两者会在换检索配置时静默失配。
+- **★fail-closed 校验是六查，不是"能打开就行"**：必需 section 缺失、偏移越界、section 重叠、重复 section、整数溢出、digest 不匹配——**任一命中即拒**；对未知的**可选** section 才做前向兼容。→ 判据：交付物完整性检查照这六项列成一张表逐项过，"文件能打开"只是第 0 关。
+- **★头损坏不该毁包：双 superblock + 按代际恢复 + 活跃提交指针**：两套 superblock 互备，用代际号决定谁更新，另有一个显式指针标明当前活跃提交；每个 commit 记录 parent/object/event/view/schema/policy/runtime/sequence 多根。→ 判据：单点头部损坏要能退回上一代并说清"现在这份是哪个提交"，没有指针就只能靠时间戳猜。
+- **★回执 ≠ 结论**：原文明确 `It is an integrity check. It does not mean a claim is proven.`；`SATISFIED` 只表示**声明的证据要求被满足**，不表示命题为真；`UNSATISFIED_EVIDENCE_REQUIREMENTS` 也不表示命题为假。→ 判据：任何"核验通过"回执都要写两行——证明了什么（完整/未篡改/要求项齐备）、没证明什么（内容为真、结论正确）。
+- **判据（迁移到交付物验收）**：① 完整性六查制度化成脚本，结果按项报；② 双指纹：整包指纹与"可回答范围"指纹分开记；③ 有备用头与当前提交指针，损坏可回退可定位；④ 回执文案固定带"仅完整性"限定语，禁止外推成事实结论。
+- **判重**：与 r1472C-2 OfficeRL（规则化效果验收）不同轴——那条管**改得对不对**，本条管**这份包有没有被完整、未篡改地交付**；与 `digest pin` 在镜像部署里的用法不同轴（那是部署复现，本条是知识包携带）。**提升层**：工具（六查脚本）／工作流（回执口径）。

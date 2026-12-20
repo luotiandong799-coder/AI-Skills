@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.22.0
+version: 1.22.1
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -487,3 +487,8 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **与既有条分工**：r1471C-1 管"原子编辑 + 步级渲染观测"（反馈时机与粒度），本条管**"提升路径选错"**——预算 vs 复看的产出差异（重叠约 25%，独有增量 >70%）。
 - **提升层**：工作流（校验分层 + 调参顺序）／可复用 Skill（PPT 重建自检三项）。触发词：PPTBench、visual coding、hard-gate passage、inspection、连接线保真。
 
+## r1473A-3 · 先按槽位容量约束写作、再渲染；通过率分母是全部请求（全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
+
+- 写作前先算每个槽位能放多少字（capacity-aware slots），溢出属上游字数问题，不是排版问题。
+- 四道确定性闸门（geometric / readability / asset-integrity / obvious-factual-error）先过，审美分（conditional CHE）只算在合格品上；可编辑性单独一栏。
+- 报通过率必须写分母（全请求 / 已产出 / 已交付）：论文点名既有系统只对已完成输出打分而隐藏请求级失败。PRR 81.3%（621 篇分母），单份成本 USD 0.38。来源：arXiv 2608.02218 PosterMELD，2026-12-20 r1473A 实拉；判重 `PosterMELD` 0 · `2608.02218` 0 · `capacity-aware` 0。

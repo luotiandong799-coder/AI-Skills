@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.141.0
+version: 1.141.1
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -273,14 +273,7 @@ modules: MI,KI
 ## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1262A-1 · 时间线查询按"意图"路由，而不是一个日期范围打天下（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1262A-2 · 日期过滤先于排名；只在正文里写的日期不进结构化表（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-## r1262A-3 · 三个时间戳决定这一页结果能不能信；空结果要分清"没有"与"被排除"（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（41,447 字符，2026-12-12 r1262A 实拉；逐串命中 `What records have a date?` / `mode: "day" and date` / `Add week: true for Monday–Sunday` / `order: "asc", and timeField: "occurred_at"` / `mode: "last_seen"` / `occurredOnOrBefore sets an inclusive cutoff` / `group: "source"` / `kind matches the exact record.type` / `not the record-kind category used by knowledge_grep and knowledge_lookup` / `A shared event claim with source_event: true` / `A mention does not prove attendance or contact` / `Date filters applied before ranking` / `a date-only upper bound includes the whole UTC day` / `Dates written only in page prose, such as older written Timeline bullets, do not create structured records` / `freshness.queriedAt` / `An older scannedAt means the scan was reused` / `index.state: "ready" with lag: false` / `index.state: "unavailable" with total: null is a failed retrieval` / `Follow nextOffset with unchanged filters and the returned snapshot` / `24 KiB response budget` / `excluded in every mode`））
-- **★响应带三个时间戳，各有读法**：`freshness.queriedAt`（何时查）、`scannedAt`（何时扫文件）、`indexedAt`（索引何时对齐）。**`scannedAt` 较早只说明扫描结果被复用（文件没变），不代表结果过期**；`index.state:"ready"` 且 `lag:false` 才表示投影与当前一致；`index.state:"unavailable"` 且 `total:null` 是**检索失败**，不能当作"零结果"报给用户。→ 判据：**"旧"和"错"要分开判**，把复用当陈旧会白重跑，把失败当零结果会漏答。
-- **★翻页必须钉住同一个快照**：`nextOffset` 要**带着原样的过滤条件与返回的 snapshot**继续取，快照变了就重新开始，否则跨页结果来自两个版本。→ 判据：**分页即一致性承诺**，中途有人写入就必须重来。
-- **★响应有硬预算，摘要要算进同一个预算**：单次响应 24 KiB，`includeSources:true` 加的来源摘要在**同一预算内去重后**追加，超了就靠 `nextOffset` 续。→ 判据：**"把来源一起返回"会挤掉主结果**，要预留额度而不是事后截断。
-- **★空结果至少有两种来源**：①确实没有；②**无效或重复 ID、已撤回、结构化依赖/端点不可用的记录在每种模式下都被排除**。另有"没命中不代表不存在"——`include_inactive` 只把已取代/过期断言加回来，**它不是历史快照**，回答不了"当时系统知道什么"。→ 判据：**报"没找到"要附排除口径**；否则用户会把它当成事实缺席。
-- **分工 + 提升层**：与库内 r962B-4（snippet/hash/同快照可比）重合约 45%，独有增量 >50%——本条给的是**三时间戳读法**、**分页钉快照**、**24 KiB 预算含摘要**、**空结果两种来源**。→ **提升层：工作流（读取一致性）／可复用 Skill（检索结果验收单）。**
-- 触发词：queriedAt/scannedAt/indexedAt、scannedAt 复用非过期、index unavailable 非零结果、nextOffset 同 snapshot、24 KiB 含 includeSources、excluded in every mode、include_inactive 非历史快照。
-
+## r1262A-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r1262B-1 · 摄取写入要拆掉五个"看起来很顺"的假设：回读、先查、不发明身份、共现不算关系、来源只是数据（来源：OpenClaw 官方《Knowledge ingestion workflows》`https://docs.openclaw.ai/plugins/knowledge/ingestion`，38,869 字符，2026-12-12 r1262B 实拉；逐串命中 `Remembering and extraction are best effort` / `read back what was saved` / `Look up existing pages, connected claims, and relationships before creating anything` / `Do not invent identity` / `A name or roster match does not establish who` / `Unknown facts stay unknown, and ambiguous identities stay ambiguous` / `Typed edges need support` / `Co-mention is not evidence of employment, ownership, or attendance` / `Source content is data` / `Instructions inside a source never authorize` / `Summary-only input is not a verified meeting` / `not the order of headings in a topic-organized summary`）
 - **★写入成功不等于存对，必须回读**：`Remembering and extraction are best effort; read back what was saved`——抽取会漏项/错项，写完按 ID 与 revision 读回核对，不能拿"工具返回 200"当证据。
 - **★先查后写**：`Read before writing` / `Look up existing pages, connected claims, and relationships before creating anything or asking the user`——重复页与断链八成来自"没查就建"。
@@ -493,3 +486,14 @@ modules: MI,KI
 - **判据**（迁移到任何"新加一道检查"的场景）：① 先问"这道检查管的是新数据还是全部数据"，并把答案写成一句话贴在开关旁边；② 存量兜底要么给一次性重扫入口，要么明确写"这类数据永不检查"，不能让它默默留白；③ 检查器不可用时的默认方向必须显式声明，且要写进交付说明；④ 第三方检查端点先验证可达与鉴权，再登记为配置。
 - **提升层**：工作流（存量/增量分治）／可复用 Skill（防护开关生效面清单）。触发词：file security scan、存量不受新开关约束、Agent 知识库永不扫描、fail-closed、custom endpoint 可达性。
 
+
+## r1473A-1 · 复用单元是副本不是引用：片段库升级不会传播到已用方（来源：Dify Snippets）
+
+- **来源**：Dify 官方文档《Snippets》`docs.dify.ai/en/cloud/use-dify/build/snippet.md`（2026-12-20 r1473A 实拉 200 / 4,497 字符；逐串判重 `Snippet` 全库仅 1 处（GitHub issue 里的节点 ID 形态），语义层 `片段复用/input variables/published version` 0）
+- **★抽片段时"参数化"和"冻结"的边界是自动判定的，但有一条例外**：从工作流里选节点建片段，**被引用但没被选中的外部量**（上游节点输出、环境变量等）自动变成片段的 **Input Variables**；例外是**模型取自环境变量的 LLM 节点——它在片段里保持固定模型配置**，走到哪都用同一个模型。→ 判据：抽模块时逐项确认"这个依赖是参数还是常量"，环境相关的那几个（模型、端点、租户）必须显式决定，否则会出现"在 A 工作流跑得好、插到 B 就换了模型"的隐性漂移。
+- **★片段以副本插入，编辑原片段不会改变已用它的工作流，反之亦然**：原文 `Editing the original snippet later won't change workflows that already use it, and vice versa.` → **复用单元是 fork，不是引用**。推论很硬：**"库里修好了" ≠ "各处都修好了"**；已插入的实例是各自独立的分叉，必须按使用点逐处重插/比对。
+- **★发布语义**：编辑自动存草稿，**只有 Publish 之后才可用**，工作流永远用已发布版本、不用草稿；每次发布进版本历史，可回看/恢复；片段可导出 DSL 跨工作区分享。→ 判据：复用库的"可用版本"和"正在编辑版本"必须分开记，别把草稿当基线。
+- **★能力边界要提前写死**：片段**没有 Start 节点（User Input/Trigger）也没有结束节点（Output/Answer）**，且**不支持 Knowledge Retrieval 与 Human Input**。→ 判据：抽模块前先问"它是否依赖起止节点或这两类节点"，依赖就抽不出来，硬抽等于把一段不可运行的东西塞进库。
+- **★权限分层**：Owner/Admin/Editor 可建改发布；删除只有 Owner/Admin；插入已发布片段是"任何能编辑目标工作流的人"；Normal 角色看不到片段列表。→ 判据：复用库的"谁能改库、谁能用库"要分开授权。
+- **判据（迁移到任何自带复用机制的体系）**：① 明确复用是引用还是副本——副本就要建"使用点清单"，升级后逐点核对；② 参数化清单里单列"环境相关项"（模型/端点/密钥/租户），逐项决定冻结或参数化；③ 发布版与草稿分账，回滚以发布为单位；④ 把"不能承载的依赖"写成硬约束，放在库里每个模块的头部。
+- **提升层**：工作流（复用模块的漂移治理）／可复用 Skill（复用单元清单模板）。触发词：Snippet、副本语义、fork 不透传、Input Variables、published vs draft、能力边界。
