@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.32.0
+version: 2.32.1
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -487,3 +487,10 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点1·softmax 替 max**：FTL 把全权重压当前最优专家在对抗设定失败；Hedge 用 p_t(i)∝exp(−ηL_{t−1}(i))，R_T≤lnN/η+ηT 取 η=√(lnN/T) 得 O(√(T lnN))，势函数 Φ_t 给中间界。与 §r717A bandit（部分反馈）/§r780A BO（昂贵选点）/§r776A Hyperband（预算分配）分工：本条管 full-information 专家损失可见。
 - **★独点2·MWU 两族**：randomized weighted majority 犯错权重×(1−ε)、E[M]≤(1+ε)m_i+O(log₂N)/ε；Hedge 权重 w←w·exp(−ηℓ)、ΣL≤Σℓ_i+εT+lnN/ε；Microsoft 区分 Hedge(exp) vs MWU(1−ηℓ) 都达 O(√(TlnK))，exp-concave 损失 Hedge 可 O(lnK)，partial info 换 EXP3 得 O(√(TKlnK))。
 - **★独点3·FTL 谱系与几何**：halving(≤⌊log₂n⌋错)/weighted majority(≤2.41(m*+log₂n))/Hedge(√(Tlnn/2))/FTL(最坏线性)/FTPL(O(√(nT)))/simplex 在线梯度下降(O(√T) 因子√n)；即 OCO 在 simplex 上线性损失特例，未知 horizon 用 doubling trick。报四件=η/·full-partial·基线·regret 界。判重五重锁 AI refs 70 篇无独立节；四态=增，豆包自留地 0 落地。触发词：Hedge、MWU、加权多数、expert problem、regret、online learning、multiplicative weights。
+
+## §r1491A · 机器生成的语义包出厂默认 `review-required`：没经人审不得当"已验证语义"（来源：HiveForensics-AI/knolo-core README（SHA 8e9bdff1，2026-12-21 r1491A 经 GitHub MCP 实拉）；逐串命中 `review-required` / `Human review is still required before those proposals are treated as validated semantics`）
+
+- **★提议权与生效权分开**：Domain Pack 只能"提议" CEG Source，maturity 恒为 `review-required`；人审之前，这些提议**不算已验证语义**。
+- **★只评"已提交"的那份**：KAR 评的是 already committed graph，不评提议——**提议 → 生效之间必须有一次显式提交动作**，跳过它等于把草稿当结论。
+- **判据**：自动生成的知识／规则／标签，元数据里必须有成熟度字段（proposed → review-required → validated），下游只认 validated；没字段就按 proposed 处理。
+- **提升层**：工作流（生成物成熟度闸）／可复用 Skill（元数据必填项）。触发词：review-required、提议 vs 已提交、maturity。

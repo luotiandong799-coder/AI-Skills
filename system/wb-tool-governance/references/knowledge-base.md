@@ -830,3 +830,11 @@ modules: EI,TI
 - **★寿命只到进程活着**：`Overrides are ephemeral and are explicitly lost on daemon restart or reload`，不写进 session JSON / journals / 恢复记录；恢复后必须由调用方**重新注入**，且 `this feature adds no fail-closed recovery barrier`。
 - **★官方自陈不是沙箱**：`This is environment isolation, not a security sandbox or secret-redaction system`——子进程可能把环境打印进工具输出或落盘。
 - **判据**：把"临时注入的上下文/凭据/配置"一律当作本回合有效：恢复、重连、换会话后先重放再干活；不要拿它当隔离或脱敏手段。**提升层**：工具 / 工作流（恢复纪律）。
+
+## r1491A-1 · 凭据只管 API、大文件走一次性授权链接：令牌绝不能跟进上传通道（来源：HiveForensics-AI/knolo-core README（SHA 8e9bdff1，2026-12-21 r1491A 经 GitHub MCP 实拉）；逐串命中 `never with the kno_… token` / `public Blob PUT grant` / `sha256/<64-lowercase-hex>.knolo`）
+
+- **★两种凭据不能混用**：写 API 认 `Authorization: Bearer kno_…`；上传字节走 Hub 发的**一次性 public Blob PUT grant URL**，官方逐字 `uploads bytes to the grant URL (never with the kno_… token)`——**query string、cookie、pack bytes 里都不许带**。
+- **★产物按内容寻址命名**：pathname 固定 `sha256/<64 位小写 hex>.knolo`；且**拒绝私有 Blob host**，因为校验方必须能自己取回这份 artifact。
+- **★"校验方取不回"就等于没有可验证性**：发布前先自己以无名分取一次，取不回就先修可达性，别先发。
+- **判据**：只要"我方长期令牌 + 第三方存储 URL"同时在同一个调用里出现，先问令牌会不会被一起送出去；上传前先确认对方能取回。
+- **提升层**：工具（凭据边界）／可复用 Skill（发布前可达性自检）。触发词：Bearer、grant URL、内容寻址、private blob host、presigned。

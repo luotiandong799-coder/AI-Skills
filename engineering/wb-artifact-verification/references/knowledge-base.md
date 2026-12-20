@@ -7565,3 +7565,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★"节奏不好"先量化再看**：`tempo.py out/FX.mp4 --out out/pace.json --tail 1` 生成节奏数据，再 `Play the quietest passage against the busiest one`——把最静段与最忙段并置比较，**先判断观众需不需要这个停顿，再下手剪**。
 - **★比较要配对，不要单看**：同一条目还给了 `side-by-side playback`（两个时刻并排播放）与 `export checks`（对已交付文件复核），三个动作分别覆盖"段间对比 / 时刻对比 / 交付后复核"。
 - **判据**：验收主观项（节奏、留白、语气、视觉密度）时先产出一个可比较的中间产物（计数/时长/对比表/并排预览），用"最 X 与最 Y"的配对读法判断，再决定改动；改完用同一脚本复算。**提升层**：工具 / 工作流（交付验收）。
+
+## r1491A-2 · 列表遍历只有三种收尾：翻到 cursor 消失、翻到上限就报错、绝不交部分列表（来源：HiveForensics-AI/knolo-core README（SHA 8e9bdff1，2026-12-21 r1491A 经 GitHub MCP 实拉）；`knolo search` 段逐串命中 `nextCursor` / `does not print a partial list` / `only valid with the same filters and sort`）
+
+- **★停止条件只有一个**：响应里 `nextCursor` 缺失、null 或空才停；每页 `limit=100`，**filters 与 sort 全程不变**。
+- **★翻到上限宁可整体失败**：最多 100 页，超长目录**直接报错退出、不打印部分列表**；`400 invalid_cursor` 同样报错、要重跑整条命令。
+- **★cursor 与产生它的筛选绑定**：换 filters 或 sort 后旧 cursor 失效，必须从头翻——不能拿旧游标接着下一页。
+- **判据**：任何"只给前 N 条"的输出必须显式带**未穷尽**标记，否则下游会当成完整集合用；list 结果要带"是否穷尽"字段。
+- **提升层**：工具（分页契约）／可复用 Skill（遍历三收尾）。触发词：nextCursor、partial list、invalid_cursor、filters 绑定。
