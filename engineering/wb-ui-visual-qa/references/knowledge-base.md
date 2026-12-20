@@ -338,3 +338,41 @@
 - **★只读**：标记与预览不改源图（标记在副本上）。
 - **判重**：`objectPosition` 0、`object-fit` 1（非同域）；`裁切` 21 命中均为图片处理/PDF 语境。重叠 <15%。
 - **提升层**：工具（裁切验证）/ 工作流（响应式图片验收）。触发词：主体被裁掉、objectPosition、cover 五档、灰区、呼吸空间。
+
+## r1339C-1 · 资源地址就是身份：按字符串精确比、只认规范小写拼写，其他 scheme 静默读成 none（来源：deepseek-harness docs/subsystems/client-resources.md，SHA 0e6d1bfc1524）
+
+- **★地址是 `dsh-resource://<type>/…`，host 必须是协议映射表的键**：文件协议把工作区范围写进路径（`…/file/session/<sessionId>/<path>`），路径由拥有者逐段百分号编码；模型侧只读 scheme + host（`protocolOf` 对非 `dsh-resource://` 一律返回 `undefined`）。
+- **★大小写不同 = 不同记录**：`DSH-RESOURCE://File/…` 与规范拼写**按字符串比较是两条记录**，`openResource` 只接受 `fileAddressFor` 产出的规范小写；`sidebar://guide`、裸路径都不是资源地址，读成 `none`。
+- **判据**：拼地址一律走构造函数/解析函数，不手拼字符串；「协议拼错读成 none」不会报错，只能靠构造侧保证。
+- **提升层**：工具（地址契约）／可复用 Skill（规范化入口）。
+
+## r1339C-2 · 资源四态里只有 failed 带「上一份成功值」：显示旧内容 + 失败码，下一帧 ok 才清（来源：同上，SHA 0e6d1bfc1524）
+
+- **★四态分工**：`none`（协议无 provider 或不是资源地址，value/failure 都 undefined）／`loading`（流已开未产出）／`live`（最新帧成功）／`failed`（最新帧失败，**保留最后一次 ok 的 value**，附 `RemoteFailure`）。
+- **★stale 是设计而不是 bug**：body 可以显示旧内容 + 提示条，而不是整块空白；下一次 `ok` 帧自动清除 failure。模型本身**不产生任何用户可见文案**，措辞全归消费者。
+- **判据**：渲染资源时四态都要有落点；只写 success/error 二分会让「有旧值可看」的失败被当成空白页。
+- **提升层**：工作流（四态渲染契约）／可复用 Skill（stale-with-notice 模式）。
+
+## r1339C-3 · 资源存活按 holder 计：首开末关、pin 可无订阅保活、释放后迟到帧直接丢（来源：同上，SHA 0e6d1bfc1524）
+
+- **★holder 有两种**：订阅中的 `useResource`，或 `pin(address, signal)`（不订阅但保活，已 abort 的 signal 等于不 pin）。右侧栏就用 pin 让每个已开标签的记录在标签存活期内不被关闭。
+- **★首个 holder 打开 provider 流，最后一个释放时 abort 流、丢弃值并回到 `loading`（有 provider）或 `none`（无 provider）**；释放后 provider 再 yield 的帧被丢弃且 iterator 被 return。
+- **★第二个组件挂载时若已有 holder 保活，直接读最新值、不重开流**（与 r1315B-3「资源只有一条读路径」互补：那条管读路径唯一，本条管谁把流撑着）。
+- **判据**：把「谁负责保活」写清楚；只靠组件挂载/卸载，切标签就会断流重连，长流资源每次都要重取。
+- **提升层**：工具（引用计数与保活）／工作流（标签切换不断流）。
+
+## r1339C-4 · 记录驻留页面生命周期，内存随「读过的不同地址数」增长；静默 none 要自己补诊断（来源：同上，SHA 0e6d1bfc1524）
+
+- **★地址记录在最后一个 holder 离开后**仍保留（不持流、不存值），所以内存随**曾经读过的不同地址数量**增长；长会话里换路径/换标签多，这条会累积。
+- **★provider 忽略 `signal` 会一直跑到下一帧才停**；协议拼错或地址畸形**一律读成 `none`、无其他诊断**。
+- **判据**：长会话的资源面板要监控「不同地址数」而不是只看当前打开数；资源读成 none 时先自查地址构造与 provider 注册，别把它当「没有内容」。
+- **提升层**：工作流（长会话内存）／可复用 Skill（静默降级必留自检项）。
+
+## r1314B-2 · 组件夹具（fixture）做展示层的秒级回路：一个组件一份夹具、截图即证据，只有真状态/IPC 才回到整机验证（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/component-fixtures.md`，SHA `7201f95f1b24ac5453bb95ea155ccee39859b954`，2026-12-14 r1314B 经 GitHub 工具实拉全文；逐串命中 `Render one renderer component in isolation and screenshot it headlessly in about a second, without booting Electron` / `Put a *.fixture.tsx file next to the component` / `Each named export built with defineFixture is one fixture` / `interact(frame)` / `Content portaled to <body> ... is included` / `Fixture ids are the file path ... followed by the export name` / `Fixtures are dev-only` / `any failure makes the command exit non-zero`；全库 `defineFixture` 0）
+- **★验证回路按"要不要真状态"分层**：纯展示改动用组件夹具 + 无头截图（约 1 秒、不起整机壳）；只有依赖真应用状态、IPC、终端、窗口装饰的改动才走整机路径。→ 判据：**为了看一个像素去启动整个应用，是把 1 秒的回路拖成 1 分钟**。
+- **★夹具写在组件旁边、一个导出一个场景**：`*.fixture.tsx` 紧邻组件，每个 `defineFixture` 导出即一个夹具；可选 `store`（局部注入状态，默认取切片默认值）、`setup()`（渲染前改 `window.api`）、`interact(frame)`（首帧后点开弹层，portal 到 body 的内容入镜）、`width`（高度随内容自适应）。
+- **★命名即寻址**：夹具 id = 源码根下去掉 `components/` 与 `.fixture.tsx` 的路径 + 导出名（如 `sidebar/DeleteWorktreeDirtyChangeHint:dirty`），于是可按单条、按文件、按 glob 取图。
+- **★夹具是 dev-only，别漏进产物**：通过 `import.meta.glob` 装载、不进生产构建；lint 拒绝对 `*.fixture` 的静态 import。
+- **★截图批处理 + 双主题 + 失败非零**：单条、整文件 `--theme both`、glob `--scale 2`、`--list`、`--stop`；图落缓存目录并打印路径，渲染错误与页面 console 错误逐条打印，任一失败命令退出非零。→ 判据：**"图存下来了"不等于"通过了"，失败必须让 CI 红**。
+- **★首启与热更成本要认**：首次调起 10–20 秒（起 Vite + 一个无头 Chromium），之后每张约 100ms，源码改动后首张 1–2 秒，空闲 20 分钟自退。
+- **分工**：`r1313C-1/C-2` 管视觉值来源与层次；本条管**展示层改动的取证回路**，重叠约 25%。→ **提升层**：工作流（秒级视觉回归）／工具（夹具与截图脚本）／可复用 Skill（"要不要真状态"分层问句）。触发词：component fixture、defineFixture、fixtures:shot、theme both、portal 入镜、dev-only、exit non-zero。
