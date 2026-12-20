@@ -11,6 +11,7 @@
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
 ## 规则与经验
+- ｜2026-12-20｜agent/grill-me｜接种理论双成分=预警威胁+反驳预先反驳(refutational preemption)；meta54案例显示接种优于支持/无处理，且 refutational same 与 different 同等有效→不必精准猜中未来反对即给伞形保护；威胁强度与卷入度不显著增抗性、两周后衰减。判据：动手前做「先预警被攻击点→自己生成并反驳最强反对」的预演，别靠加大恐吓提效。｜Banas&Rains2010 Communication Monographs 77(3):281-311 + Frontiers2016 Pfau + McGuire1964；r1485A；grill-me §r1485A
 - ｜2026-11-07｜纠错协作协议（用户强制）｜发现用户判断/方案有误、过窄或前后冲突时应主动提、可以改，但须先讲「哪里不对+为什么+改后影响」并等确认再动手；不闷头照做、不闷头改；规则别写成死限定，以后续明确指令为准并主动报旧新矛盾。（仅纠错场景；明确指令仍直接执行到底）
 - ｜2026-11-08｜meta/ti-critical-reasoning｜论证评估拆「有效性(结构)」与「健全性(前提真)」两轴；结论与前提皆真仍可能推理无效 ⇒ 结果达标不反推推理成立，归纳结论须带置信度｜superlore.ai/learn/critical-thinking-exercises 2026-11-08 一手 WebFetch；B_SK §8.1
 - ｜2026-11-08｜meta/ti-critical-reasoning｜Steelmanning 五步是理解门（重构到对方认可前不许开批）；Socratic 六问按澄清/证据/理据/后果/替代/可证伪分型，「什么会改变你的想法」是可证伪门；偏差须挂具体动作，知道名字不产生免疫｜同上 + criticalthinkingexercisez.com 交叉；B_SK §8.2
@@ -133,3 +134,10 @@
 - ｜2026-12-19｜meta/ti-critical-reasoning（r1454C）｜达克效应原始发现是组均值现象非个人诊断：底四分位者平均把排名估得远高于实际(12th→自评62nd)、顶四分位略低估，但低分者自评绝对值仍低于高分者且是特定任务偏差，不能据自信判能力/据谨慎判不专业。双重负担假说(能力低既做错又丧失察觉错的能力)+研究4训练可校正(受训低组显著下调自评)=元认知是中介变量。｜Kruger&Dunning1999 JPSP77:1121+Dunning2011综述+心理科学进展石伟2013；落 §r1454C 独点1+refs/r1454C_达克效应.md
 - ｜2026-12-19｜meta/ti-critical-reasoning（r1454C）｜★回归均值争议必须一并报：McIntosh2022注册报告(Royal Society Open Science)反驳双重负担解释——低能者难辨对错≠元认知差/过度自信，DKE 可能是「非对称回归假象」(任何难知分数任务都出现)；Jansen2021复现支持「低分者难判对错」模型；网络「愚昧之巅」固定曲线不在原论文。判据：判断某人是否高估自己避免单次成绩分组后相减，需多次测量控制回归均值。｜PMC9727674+Jansen2021+橙星云/PsychologyToday；落 §r1454C 独点2
 - ｜2026-12-19｜meta/ti-critical-reasoning（r1454C）｜三种过度自信分开：overestimation(技能vs自我感知)/overplacement(认为自己强于他人，低能者最常见)/overprecision(过度确信答案正确)，相反面=冒充者综合征；落地用「先写预期→对照结果→多次取均值」外部校准自信不靠事后回忆。与 r852B认知负荷/r887A双加工/十一能力圈分工(均无达克专节)。｜PsychologyToday一手+人民日报+Wikiwand；判重全库0专节，四态=增，豆包自留地0落地 → SKILL 2.18.0→2.19.0；落 §r1454C 独点3
+
+- ｜2026-12-19｜meta/ti-critical-reasoning（r1459C）｜Wason 四卡片：规则「元音→偶数」，卡面 E/K/4/7，正确只翻 E(前件真P)与7(后件假¬Q)，翻4是肯定后件谬误。抽象版正确率 Wason 原实验4%/Ragni2017 meta19%/fMRI12%，46%选E+4(证真匹配偏差)、33%只选E。判据：条件命题验证必须翻前件真+后件假，只列支持证据的验证判不合格｜证据：ResearchGate meta+超星慕课+搜狐+cognitivebiases.academy+江汉职院 五域 2026-12-19 逐字；落 references/r1459C_Wason选择任务.md → SKILL 2.20.0
+- ｜2026-12-19｜meta/ti-critical-reasoning（r1459C）｜内容促进效应：社会契约规则正确率跃升(Wason-Shapiro 曼彻斯特62%/Griggs-Cox 喝酒19岁73% vs 抽象4-10%)；Ragni2017 证卡片选择非独立(选P/¬P与Q/¬Q成对相依)。判据：改写成「违反后果」情境提升的是熟悉场景表现非抽象逻辑能力；确认偏误隐藏益处(Mercier-Sperber)只在需客观真理领域才管控｜证据：同上五域；落同上 ref
+- ｜2026-12-19｜meta/ti-critical-reasoning（r1459C）｜分工：证伪主义(r818A)管划界、推论阶梯(r1219A)管哪级推理跳了、grill-me confirmation→找反证是口号，本条给翻卡判据+实验基线。判重五重锁 TI SKILL 正文0专节(仅confirmation词面)、refs0、module-memory TI 0、co-learn 0 → 增；旧节 §r1398B 心智模型/§r1384A 预测加工下沉 refs 留路由腾位，TI 498 行｜证据：本地 Grep 五重锁；落 SKILL §r1459C
+- ｜2026-12-20｜meta/ti-critical-reasoning v2.20.1（r1489）｜确认偏误是一族非单一：Nickerson1998 定义 gathering/interpreting evidence confirming rather than disconfirming；三形式=选择性搜索/解读/记忆，须分别操作化，证其一不等于其余都发生｜证据：TI refs/r1489*
+- ｜2026-12-20｜meta/ti-critical-reasoning v2.20.1（r1489）｜三处错误实验：Wason1960 2-4-6 只测符合猜测不测证伪(29人仅6人首答对)；Lord Ross Lepper1979 双方把合意研究评更好且读完更坚定；正向检验策略常合理(Klayman&Ha1987)，真相比猜测宽+诱导yes才出错｜证据：TI refs/r1489*
+- ｜2026-12-20｜meta/ti-critical-reasoning v2.20.1（r1489）｜判据与去偏：似然比P(E|H1)/P(E|H2)>1才算偏向、无对照标准贴偏误无信息；PMC综述17实验多数只测近迁移、唯一测真迁移；与r1459C Wason证伪/r1378A自洽性正交｜证据：TI refs/r1489*

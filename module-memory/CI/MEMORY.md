@@ -10,6 +10,7 @@
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
 ## 规则与经验
+- ｜2026-12-20｜defaults/ci-context｜上下文腐烂：Chroma2025 测18模型随输入变长全退化(连重复词复制也退化，500-750词开始生成输入中没有的词)；NoLiMa 32K 下13模型11个跌破短上下文一半(GPT-4o 99.3%→69.7%)；干扰项最伤、连贯文本比打乱更伤、Claude弃答GPT自信用干扰项。判据：修法是减法(retrieve wide send narrow+rerank+清陈旧输出+关键约束放两端)，窗口≠有效召回。｜Chroma2025 Context Rot + Anthropic2025-09-29 + 百度百科 + Ultralytics；r1485B；ci-context §r1485B
 - ｜2026-09-10｜defaults 三件套｜ponytail（决策少写）/ max-token-saver（输出压缩，已合并 caveman）/ context-compressor（输入压缩）长期默认运行，逻辑自动适配默认与 hooks 模式。
 - ｜2026-11-08｜defaults/wb-max-token-saver｜有效上下文窗口是任务复杂度的函数而非标称容量：检索类可扛几千 token，排序/摘要类 400-1200 即崩；退化静默无报错（实测 40% fill 开始跳过旧规则）⇒ 预算须显式告警、按最重操作测窗口｜dotex.org/epic/meta-programming/context-engineering 2026-11-08 一手 WebFetch；A_KB r710A-1
 - ｜2026-11-08｜defaults/wb-max-token-saver｜规则上限按条数不按行数：~200 条 ceiling（system prompt 已占 ~50），超出后遵守率约 70% 且与文件长度无关；必须每次成立的约束放确定性 hook 而非 advisory context file；规则增退役成对｜arXiv 2602.11988 经 dotex 回读原文 p=.87/+20% cost；A_KB r710A-2
@@ -121,3 +122,9 @@
 - ｜2026-12-19｜defaults/ci-context（r1454A）｜信息瓶颈 IB 是「好表示」的理论标尺而非某压缩算法：对 (X,Y) 求 P(T|X) 使 Markov 链 Y↔X↔T，最小化 L_β=I(X;T)−β·I(T;Y)，β→0 偏压缩 β→∞ 保预测；是最小充分统计量(MSS)的信息论松弛(允许随机化映射+α近似充分)，可视为率失真推广(失真由 X,Y 联合统计决定非手工设定)。判据：问「压缩有没有丢该留的」=问「T 对下游 Y 是否仍充分」，不是「字面是否更短」。｜Tishby1999原论文(physics/0004057)+Goldfeld2020 tutorial(arXiv:2004.14941)+Alemi Deep VIB+科普中国/Edgepedia；落 SKILL §r1454A 独点1 + refs/r1454A_信息瓶颈.md
 - ｜2026-12-19｜defaults/ci-context（r1454A）｜IB 最优解三条自洽方程 p(t|x)∝p(t)·exp(−β·D_KL[p(y|x)‖p(y|t)]) 等由 Blahut-Arimoto 迭代收敛；信息平面 (I(X;T),I(T;Y)) 严格凹曲线分隔可达/不可达区、每点斜率 β⁻¹；高斯 IB 解析解 T=到 CCA 基的噪声线性投影、β 决定投影秩且维数不连续跳变(β≤β₁* 纯噪声)。｜Shwartz-Ziv&Tishby2017 Eq.9+Goldfeld 高斯IB节；落 §r1454A 独点2
 - ｜2026-12-19｜defaults/ci-context（r1454A）｜★「压缩驱动泛化」是未证断言别当因果：原主张信息平面两阶段(拟合→压缩)，Goldfeld&Polyanskiy 三层反驳——①确定性网络 MI 空洞(双Lipschitz 激活 I(X;T_ℓ)=∞、离散时与参数无关常数) ②分箱代理 H(Q_m[T_ℓ]) 强依赖任意分辨率 m ③Saxe 反例(ReLU 无压缩相、泛化好却无压缩、过拟合却压缩)；噪声网络下压缩=潜表示聚类。报「压缩提升泛化」须附同预算对照+可测 MI 估计法。与 LLMLingua(提示侧硬删)/KIVI-H2O(KV侧剪枝)/gisting(软token)/PagedAttention(存储)分工：IB 是统一理论目标，前几者是实现手段。｜同上4独立域；落 §r1454A 独点3+分工；五重锁全库0专节，四态=增，豆包自留地0落地
+- ｜2026-12-19｜defaults/ci-context（r1461B）｜MInference 定位瓶颈在预填充非解码：注意力二次复杂度使单 A100 上 LLaMA-3-8B 处理 1M token 提示要 30 分钟出首 token，自注意力占预填充延迟 90%+；固定稀疏(Longformer/BigBird)因注意力分布随输入变而失效或需昂贵训练。判据：长上下文慢先分清预填充(TTFT 高)还是解码(每步慢)再选工具——MInference 族管预填充、KIVI/H2O/SnapKV 管解码、前缀缓存族管跨请求复用｜证据 arXiv:2407.02490 原论文 HTML/PDF+腾讯云开发者；全文 references/r1461B_MInference动态稀疏预填充.md
+- ｜2026-12-19｜defaults/ci-context（r1461B）｜三模式 A-shape(首token+对角线)/Vertical-Slash(竖线+斜线)/Block-Sparse(块聚类)+两阶段：① 内核感知搜索离线为每头选模式(以内核效率为准非稀疏率) ② 在线逼近索引(VS 用最后 last_q query 与全部 key 估竖/斜线，BS 对 q/k 按64块 mean pooling 利用其与 MatMul 可交换算块级权重) ③ 三专用 GPU 内核基于 PIT/Triton/FlashAttention。减 95% 注意力 FLOPs、1M 上下文 30→3 分钟 10×、免训练｜证据 原论文算法1-3+网易+大数跨境；同上 ref
+- ｜2026-12-19｜defaults/ci-context（r1461B）｜★边界：MInference 只加速预填充不加速解码(与 H2O/SnapKV 互补)；与 NSA(原生可训练预填充+解码分层稀疏)路线不同。报倍率带模型/上下文长/硬件/基线/阶段五件。判重 CI 正文 0、refs 仅「MInference 只预填充」词面提及，净新四态=增｜证据 HuggingFace iofu728+原论文；同上 ref
+- ｜2026-12-20｜defaults/ci-context（r1489）｜FlashAttention(Dao2022 arXiv2205.14135 NeurIPS2022)是IO-aware精确注意力、非低秩近似、仍O(N²d)FLOPs；问题=标准attn把S/P两个O(N²)矩阵写HBM(N=4096/FP32共128MB)反复往返是memory-bound｜证据：CI refs/r1489*
+- ｜2026-12-20｜defaults/ci-context（r1489）｜四支柱=Tiling(Q/K/V切块进SRAM,S/P从不回HBM)+Online Softmax(维护m/l/O,correction=exp(m−m_new)重缩放旧输出再合并)+重计算(反向不存P,+33%FLOPs换IO)+Kernel Fusion(单kernel)｜证据：CI refs/r1489*
+- ｜2026-12-20｜defaults/ci-context（r1489）｜收益BERT-large+15%/GPT-2 3×/LRA2.4×、N=4096显存130MB→1MB(-95%)；<256token收益极小、2K-16K显著、16K+必需；FA1/2/3谱系(并行/异步FP8)；与RingAttention同源于online softmax｜证据：CI refs/r1489*

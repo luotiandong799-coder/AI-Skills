@@ -12,6 +12,7 @@
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
 ## 规则与经验
+- ｜2026-12-20｜system/si-safety-governance｜STRIDE 六类各违反一安全属性：S认证/T完整/R不可否认/I机密/D可用/E授权；元素类型→适用类别映射(进程六类全适用最暴露、存储不可被 spoof、数据流仅 T/I/D)避免浪费也不漏；STRIDE 只分类不评级配 Likelihood×Impact 或 DREAD。判据：Elevation 必查服务端授权(IDOR)，跨信任边界输入查注入/穿越。｜Microsoft Learn + Kohnfelder&Garg1999 + vanara-agents stride-method + Wikiwand；r1485C；si-safety-governance §r1485C
 - ｜2026-12-05｜si-safety-governance（r894A）｜CRLF 注入/HTTP 响应拆分 CWE-113 根因=不可信数据进 outgoing header 前未中和 CR(%0d/%0a)与 HT(%09)/SP(+/%20)，连续两 CRLF 结束头部构造体⇒攻击者控制第二条完整消息；CWE 4.8 起同条覆盖 request/response splitting 两别名，与 §r804C 请求走私（前后端请求边界分歧）分工｜MITRE CWE-113 官方页 WebFetch200 逐字(CWE5.0 2026-10-28)；落 system/si-safety-governance §r894A → 2.28.0
 - ｜2026-12-05｜si-safety-governance（r894A）｜四环节链注入→拆分→投毒(缓存键只含 URL 不含头致会话固定)→利用；过滤 %0d%0a 不够(%250d%250a 双重编码/\u000d/%E5%98%8A%8D UTF-8 变体)，验收拿同一分隔符另一表示去撞。CVE-2020-15811 substring 搜 TE｜卫方智能 CRLF 防御实战 WebFetch200 全文；落 §r894A 独点2
 - ｜2026-12-05｜si-safety-governance（r894A）｜防御=写入点白名单(唯一根因修复)→应用端口回环→Nginx map 编码检测返400→ModSecurity→proxy_no_cache 禁缓存 Set-Cookie；CWE 四缓解含 accept-known-good/显式 output encoding/先解码规范化再校验且不重复解码(CWE-180/174)；SAST source→sink 检出 High，不防内网直连绕 Nginx｜同上+CWE 官方；落 §r894A 独点3
@@ -239,3 +240,6 @@
 - ｜2026-12-16｜system/si-safety-governance（r1381J）｜认证≠授权：authentication 识别身份、authorization 检查权限，授权检查须紧随认证；垂直越权=低权限执行高权限功能（force-browse 隐藏端点）、水平越权=同角色访问他人数据（IDOR 改对象 ID）。｜证据：OWASP Access Control Cheat Sheet + M6 + IDOR 专页 + M3(2023)（2026-12-16 检索）；落 SKILL §r1381J → 4.71.2
 - ｜2026-12-16｜system/si-safety-governance（r1381J）｜IDOR（OWASP A01:2025 Broken Access Control）：暴露内部引用（DB键/文件/记录ID）却不校验请求者授权；即使 ID 非连续只要可猜可获仍能利用；修复=服务端对每对象校验 current_user.id==user_id 否则 403；反模式=硬编码角色/缺集中授权/依赖隐藏字段或客户端角色/默认开放，正解=集中 ACL 控制器+按活动编码+服务端加载权限+DENY 优先+失败授权记安全日志；★不可信数据绝不驱动授权决策。｜证据：OWASP Access Control Cheat Sheet + M6 + IDOR 专页 + M3(2023)（2026-12-16 检索）；落 SKILL §r1381J → 4.71.2
 - ｜2026-12-16｜system/si-safety-governance（r1381J）｜判重：水平/垂直越权全库 0 命中，SI 安全域真空；与 PKCE（r1378J）分工——那条管授权码注入，本条管认证后越权。｜证据：OWASP Access Control Cheat Sheet + M6 + IDOR 专页 + M3(2023)（2026-12-16 检索）；落 SKILL §r1381J → 4.71.2
+- ｜2026-12-20｜system/si-safety-governance（r1489）｜HTTP请求走私=前后端对请求边界解析不一致(CWE-444,OWASP WSTG-INPV-16)；经典因CL与TE冲突(RFC9112规定同时出现应报错,TE覆盖CL)；现代面=HTTP2→HTTP1.1转换/H2C升级/header规范化/降级禁header重引入/跨协议连接复用｜证据：SI refs/r1489*
+- ｜2026-12-20｜system/si-safety-governance（r1489）｜变体CL.TE(前端CL后端TE)/TE.CL(反)/TE.TE(混淆header欺骗一方)/CL.0/H2.CL/H2.TE/CSD(浏览器可触发Tomcat CVE-2024-21733)；检测先时序(后端等下一chunk挂起超时)后差异(夹带GET/404看受害响应),顺序不可倒否则污染真实用户｜证据：SI refs/r1489*
+- ｜2026-12-20｜system/si-safety-governance（r1489）｜危害=捕获他人请求/会话令牌+缓存投毒+绕过前端ACL+WAF绕过；防御①全链路HTTP2不降级②拒绝同时含CL与TE的歧义请求并规范化③前后端同配置④禁后端连接复用；须逐端点测(不同端点路由不同后端)｜证据：SI refs/r1489*

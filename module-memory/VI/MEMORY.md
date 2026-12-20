@@ -12,6 +12,7 @@
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
 ## 规则与经验
+- ｜2026-12-20｜research/user-centric-research｜基准泄漏检测要区分记忆与能力：CapBencher 把每题多答案随机选一使 Bayes 准确率封顶(如50%)，被污染模型记实现值→超 ceiling 暴露，黑盒可用优于 Min-k%。四类检测=时间切分(LiveCodeBench)/held-out 对比/直接探查(verbatim recall、Min-K%、Oren 顺序检验)/金丝雀串。判据：报分数必附污染审计，分数上行先排除 leaderboard hacking。｜arXiv2505.18102 CapBencher + arXiv2412.03597 + NoblerWorks；r1485A；user-centric-research §r1485A
 - ｜2026-12-12｜engineering/vi-fact-verification（r1275A）｜BP 与 White 共享 LM=nR²aux~χ²(k) 架构，差异只在辅助回归右侧变量集：BP 仅原始 xₖ 测线性方差、White 加 xⱼ² 与 xⱼ·xₗ 测 U 形/交互（3 变量 9 regressors χ²(9)）；BP 未拒但残差图仍可疑须上 White，未拒绝≠证明同方差｜证据：BC EC228 Chapter8 PDF + Bristol heteroTests vignette + GitCode statsmodels diagnostic.py + EconometricsTutor + hanspub 中文实证；落 references/r1275A
 - ｜2026-12-12｜engineering/vi-fact-verification（r1275A）｜原始 BP(1979) 用 ê²/σ̂² 假设正态、厚尾误拒；Koenker(1981) 学生化直接取 nR² 不依赖正态、改进 heavy-tail Type I；R bptest/statsmodels het_breuschpagan(robust=True) 默认为学生化版；小样本优先 F(k,n−k−1) 更保守可靠；报 BP 必写版本｜证据：MetricGate 中文 BP 解读 + Bristol heteroTests + statsmodels L1153；同上 refs
 - ｜2026-12-12｜engineering/vi-fact-verification（r1275A）｜异方差不偏系数但毁推断（标准误失真、t/F/LM 失效、OLS 非 BLUE）；修正链=稳健 HC 三明治 SE 默认→能建模方差才 WLS→右偏反应变量 log→补遗漏非线性项重设；p≥0.05 只写『该检验未检出』须与残差图并列。判重全库 BP/White 检验 0 专节（异方差仅 Bland-Altman 比例偏倚词面），与 r901A VIF 共线性异命题｜证据：EconometricsTutor + hanspub 中文实证；同上 refs
@@ -242,3 +243,10 @@
 - ｜2026-12-17｜engineering/vi-fact-verification（r1410A）｜方法比对先画散点图+差值/百分比/排序偏差图定误差结构（恒定SD/恒定CV/混合/线性/非线性）再选回归：恒定SD且R²≥0.95才OLR，恒定CV用WLS或恒定CV Deming/P-B，混合用Deming/P-B（高值差异变化大Deming仍残留、P-B更适合），非线性不回归改偏差图；R²只说明线性密切度检不出恒定/比例偏倚。｜证据：CLSI EP09 Ed3官方(clsi.org/shop/standards/ep09)+中华医学期刊网EP9-A3应用(cs.medjournals.cn)+医谷网(rs.yiigle.com)（2026-12-17逐字）；落 SKILL §r1410A →1.67.0
 - ｜2026-12-17｜engineering/vi-fact-verification（r1410A）｜Passing-Bablok是非参数、前提=两法测量误差同分布+方差比恒定+任意样本分布，容忍较多异常值；Deming考虑X向误差须给方差比λ，WLS假定恒定CV；误差分布不同或方差比随浓度变则P-B前提不成立须换模型或改偏差图。｜证据：医学界EP9-A3生化比对(yxj.org.cn)+国家学术搜索肌酐酶法/苦味酸法可比性(napstic.cn)（2026-12-17逐字）；落 §r1410A 独点2
 - ｜2026-12-17｜engineering/vi-fact-verification（r1410A）｜★偏移置信区间算法绑模型不可跨模型套：OLR/WLS公式直接算、Deming推荐Jackknife、P-B推荐bootstrap；EP09第三版更正P-B描述+新增bootstrap迭代详述+ESD离群值检验；报斜率95%CI必须写模型+CI算法。判重：Passing-Bablok/约登全库0，与CCC r1378D/BA r788B/误差传播r1381D分工，四态=增。｜证据：同上五源（2026-12-17）；落 §r1410A 独点3
+
+- ｜2026-12-19｜engineering/vi-fact-verification（r1459A）｜BCa 置信区间在百分位之上加两个从数据估的校正：z0=Φ⁻¹(#{θ*b<θ̂}/B) 捕捉中位偏移、a=Σd_i³/(6(Σd_i²)^{3/2}) 用 jackknife 影响值捕捉偏度；端点 α=Φ(z0+(z0+z)/(1−a(z0+z)))，z0=0且a=0 退化成百分位。判据：报区间须写用哪一法/纠偏还是纠偏斜/B≥1000/种子，四法(percentile/basic/studentized/BCa)不可混称｜证据：MetricGate+HealthEconomics.wiki+MasterStatistics+algorithm.tamnd+GitHub ml-llm-math 五域 2026-12-19 逐字；落 references/r1459A_BCa置信区间.md → SKILL 1.70.0
+- ｜2026-12-19｜engineering/vi-fact-verification（r1459A）｜BCa 边界：要求 0<c<B(所有 bootstrap 值同侧则 z0 无定义)；类别不均分层/分群相关分群/异方差回归 wild bootstrap；评估泛化用训练集 bootstrap+OOB、测试集只评一次。与 r895A Bootstrap 乐观偏差分工——那条校正估计(apparent→真实)、本条区间估计(量化不确定性)，同一工具两用途不可互替｜证据：同上五域；落同上 ref
+- ｜2026-12-19｜engineering/vi-fact-verification（r1459A）｜判重五重锁：VI SKILL 正文 0 专节、refs 仅 r895A 乐观偏差(异命题)、module-memory VI 仅 r895A、co-learn 0 → 净新四态=增；旧节 §r1378D Lin CCC 下沉 refs 留路由腾位(内容零丢失)，VI 491 行｜证据：本地 Grep 五重锁；落 SKILL §r1459A
+- ｜2026-12-20｜engineering/vi-fact-verification（r1489）｜测量等值性四级嵌套(configural因子结构同→metric载荷相等→scalar截距相等才能比均值→strict残差相等)，层级依赖不可跳；MG-CFA是最常用方法(vs MIMIC)｜证据：VI refs/r1489*
+- ｜2026-12-20｜engineering/vi-fact-verification（r1489）｜判据用Δ拟合指数非χ²差(后者对样本量敏感)：Cheung&Rensvold ΔCFI≤.01/ΔNCI≤.02；Meade更严ΔCFI≤.002且每组n≥400；Chen分n>300与n<300两套；TALIS metric/scalar各一套阈值｜证据：VI refs/r1489*
+- ｜2026-12-20｜engineering/vi-fact-verification（r1489）｜ΔCFI可为负(拟合改善)=等值成立；无scalar等值比较跨组均值是把测量工具差异误读为真实差异；只报Δχ²不报ΔCFI/ΔRMSEA的等值结论不采信｜证据：VI refs/r1489*
