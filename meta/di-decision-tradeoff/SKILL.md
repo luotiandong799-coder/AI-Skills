@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.39.0
+version: 1.39.1
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -171,3 +171,9 @@ version: 1.39.0
 - **★独点2 · 满意化=顺序搜索+期望水平阈值**：三步=设 α→选第一个 ≥α 的选项→β 时内无满足则调 γ 继续；阈值随经验升降（好选项易得则升、环境严苛则降）。628 家二手车商 97% 用满意化（中位价起、24 天未售降约 3%）。报满意化必写阈值来源/搜索顺序/调整规则，否则退化成"够好就行"。
 - **★独点3 · 两路线互不支配**：Simon 诺贝尔演说——简化世界求最优 vs 现实世界求满意，一般无一方支配。与 §r1378B 贝叶斯决策/§r768C minimax regret 分工：那些给定表征算最优，本条先判算力/信息是否允许算最优；与 §r853B 前景理论（偏好偏离）异命题。
 - 来源：cognitivepsychology.com + mystmg.com + Gobet&Lane 学术 PDF + HealthEconomics.wiki + 北大心理科学进展 PDF + Wikipedia，均 2026-12-20。判重五重锁 DI 正文/refs/module-memory/co-learn 无独立节，四态=增，豆包自留地 0 落地。触发词：有限理性、满意化、satisficing、bounded rationality、程序理性、期望水平、满意即止。
+
+## §r1489B · 信息价值 VOI：该不该先买信息再决策（DI · 2026-12-20 实拉，ISPOR Task Force/HTA Course+Bohrium+Imperial 指南+Value in Health TNBC+中国药物经济学指南 ≥5 独立域一手；全文 `references/r1489B_信息价值VOI.md`）
+- **★独点1·EVPI 定义与公式**：EVPI=E[max_d NMB(d,θ)]−max_d E[NMB(d,θ)]；只有信息能改变决定、避免机会损失时才有价值，所有真相同一决定则=0。五步算法（逐轮净收益→逐轮最大→方案均值→人均EVPI→乘人群）。
+- **★独点2·四阶递进**：EVPI（消全部不确定）→EVPPI（消某参数组，估计问题=var(Y)−E_φ[var(Y|φ)]）→EVSI（具体设计样本量）→ENBS=人群EVSI−研究成本。硬不等式 0≤EVSI≤EVPI，EVPI 是任何研究价值硬上限；ISPOR 选 ENBS 最大设计。
+- **★独点3·实例与边界**：TNBC 案例 EVPI≈€693M、EVPPI 最高参数组≈€639M、联合研究 ENBS≈€2.074B 且"分别优化单项≠优化组合"；EVPI 依赖概率模型、假设完美信息可达故可能高估、PSA 不解决模型结构不确定。分工：D-S 管证据合成、贝叶斯决策管选动作、VOI 管要不要先买信息。
+- 判重五重锁全库0专节；四态=增。触发词：VOI、EVPI、EVPPI、EVSI、ENBS、净货币效益、概率敏感性分析、研究优先级。

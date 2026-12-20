@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.27.1
+version: 1.27.2
 module: PI
 modules: PI
 ---
@@ -366,3 +366,9 @@ modules: PI
 **★独点3 · 边界**：异构采样率(视觉 30Hz vs 力 1000Hz)直接拼接引入插值/降采样误差；模态失衡(一路主导)与缺失是主要挑战；早融合对噪声敏感。判据：别默认全通道拼接——同质传感器(RGB+深度+红外)适合早融合，异构(视觉+触觉+力)通常需中间层对齐。
 - 来源：《多模态信息融合研究进展》中国科技期刊研究会(castjournals) 表1 三架构对比 · autodrive-interview-300 第25题(前/后/特征级) · aiknowledge.cn 2.4 多模态融合策略 · Chip Foundry《Multimodal Fusion》Taxonomy+When to Use。均 2026-12-20。
 - 判重五重锁：全库 `early fusion` 0、`多模态融合` 3(泛)，pi-perception 正文无融合层判据节；module-memory PI/co-learn 0 专节。四态=增，豆包自留地 0 落地。触发词：早期融合、early fusion、late fusion、特征级融合、交叉注意力、模态缺失、Q-Former、融合层选择。
+
+## §r1489J · ICP 点云配准：对应未知时的迭代最近点刚体对齐（PI · 2026-12-20 实拉，OpenSourceRobotics+百度百科+古月居+algorithm.tamnd+cv-learn ≥5 独立域一手；全文 `references/r1489J_ICP点云配准.md`）
+- **★独点1·两步交替**：Besl&McKay1992；①最近邻建对应（k-d树）②SVD 闭式求刚体——去中心化互协方差 H=Σp'q'^T=USV^T，R=VU^T（det=−1 须翻 V 末列），t=q̄−Rp̄；单调收敛 E(R_{k+1},t_{k+1})≤E(R_k,t_k)、有限步到不动点。
+- **★独点2·局部极小是主边界**：只收敛局部极小、需好初值（里程计/IMU/粗配准）；初值差则最近邻错、锁定错误位姿；平坦地面/长隧道退化方向漂移；标准 ICP 只估刚体不处理缩放形变；Kabsch/四元数只解给定对应的 fit，ICP 多了搜索对应。
+- **★独点3·变体与协作**：点到平面（结构化场景收敛快）、Generalized ICP（双点云表面协方差）、PL-ICP/NICP；降采样+剔除远距/法线不一致点对；应用 LiDAR 里程计/SLAM回环/抓取位姿。分工：r1385C 标定求内参、r1411C BA 联合优化、r1382B RANSAC 粗配准，ICP 做精细配准。
+- 判重五重锁全库0专节；四态=增。触发词：ICP、iterative closest point、点云配准、SVD、Kabsch、点到平面、局部极小、扫描匹配。

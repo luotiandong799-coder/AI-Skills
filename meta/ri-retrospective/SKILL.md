@@ -3,7 +3,7 @@ name: ri-retrospective
 description: "经验复盘与持续改进（Reflection Intelligence）。完成或失败后沉淀经验：比较预期与实际、根因分析、总结可复用规则；可提议修改 Skills/提示词/规则/工作流（未授权不改系统核心），支持跨事故聚合。当任务结束需要复盘、写事后总结、做根因分析，或把教训沉淀成规则/Skill 时使用。"
 module: RI
 modules: RI,EI
-version: 2.56.1
+version: 2.56.2
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -494,3 +494,5 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 ## §r1485B · 未遂事件 Near miss：报告是学习系统不是计数（RI · 2026-12-20 实拉，DEKRA+SSRN deaf profession+TNO2013+HBS Edmondson ≥4 独立域一手，3 独点；全文 `references/r1485B_未遂事件.md`）
 
 - **摘要**：未遂报告是学习系统非计数指标（惩罚致崩塌、奖励致稀释）；三条件=后果计算/系统摩擦/弱闭环致信息不上行，「聋职业」=强责任与弱倾听并存；越接近伤害的未遂越依赖心理安全上报。判据：KPI 从「报告数」改「学习转化数」，每条指派 owner+缩闭环。全文 refs。
+
+## r1489E · 双环学习：复盘只改动作还是改到背后假设/目标（RI · 2026-12-20 实拉，CUHK+经理人+百度百科+上财三环PDF+澳门PDF+MBA智库 ≥5 独立域一手；全文 `references/r1489E_双环学习.md`）（本行仅留路由，内容零丢失）

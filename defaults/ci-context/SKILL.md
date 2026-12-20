@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.30.1
+version: 2.30.2
 module: CI
 modules: CI
 ---
@@ -153,3 +153,9 @@ modules: CI
 **★独点3 · 四种混淆 + 修法是减法**：overflow(超窗报错，可见)/lost-in-the-middle(位置 U 形，答案在中段最差)/context rot(长度本身渐变，不报错)/context poisoning(错误事实进上下文被反复用)。★修法=retrieve wide send narrow + rerank + 清陈旧输出 + 关键约束放提示两端；Anthropic 测上下文编辑在 100 轮评测降 84% token。与 §r1461B MInference 分工——那条加速预填充，本条管**送什么进窗口**。
 - 来源：Chroma 2025-07《Context Rot: How Increasing Input Tokens Impacts LLM Performance》(18 模型) · Anthropic Applied AI 2025-09-29 工程指南(注意力预算/有限资源/84% token) · 百度百科「上下文腐烂」 · Ultralytics  Glossary(NoLiMa/RULER/LongMemEval)。均 2026-12-20。
 - 判重五重锁：全库 `context rot` 54(泛)、`上下文腐化` 2，ci-context 正文无此节(已有 r1461B MInference 异命题)；module-memory CI/co-learn 0 专节。四态=增，豆包自留地 0 落地。触发词：上下文腐烂、context rot、lost in the middle、注意力预算、NoLiMa、干扰项、retrieve wide send narrow。
+
+## §r1489H · FlashAttention：IO 感知精确注意力，不掉点的提速（CI · 2026-12-20 实拉，arXiv2205.14135+alphaXiv+GitHub 论文笔记+llm_wiki+cuflash+AI-fundamentals ≥5 独立域一手；全文 `references/r1489H_FlashAttention.md`）
+- **★独点1·问题即 IO 瓶颈**：标准 attention 把 S/P 两个 O(N²) 矩阵写回 HBM（N=4096/FP32 各64MB合计128MB），GPU 反复往返 HBM 是 memory-bound；FA 主张按内存流量设计，保持精确、非低秩近似、仍 O(N²d) FLOPs。
+- **★独点2·四支柱**：Tiling（Q/K/V 切块进 SRAM，S/P 从不回 HBM）+Online Softmax（维护 m/l/O，correction=exp(m−m_new) 重新缩放旧输出再合并新 tile）+重计算（反向不存 P 从 Q/K/V/O/L 重算，+33% FLOPs 换 IO）+Kernel Fusion（单 kernel）。
+- **★独点3·收益边界**：BERT-large +15% wall-clock、GPT-2 3×、LRA 2.4×；N=4096 显存 130MB→1MB（−95%）；<256 token 收益极小、2K–16K 显著、16K+ 必需。FA1/2/3 谱系（并行/异步FP8）；与 RingAttention 同源于 online softmax。
+- 判重五重锁全库0专节；四态=增。触发词：FlashAttention、IO-aware、tiling、online softmax、HBM、SRAM、kernel fusion、logsumexp。

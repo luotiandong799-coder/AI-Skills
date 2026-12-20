@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.31.0
+version: 2.31.1
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -469,7 +469,6 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★两反证：judge 不是 ground truth、字符串比较奖励序列化**：Qwen 2.5 3B judge 对正确与差一答案 16/16 全打满分；4 个示例没提升文件参数准确率（两模型都 11→11），而“紧凑排序字符串比较”把 Opus 0→3、Astra 3→3；要重放真工具行为。exact/json 契约：`--eval-source golden --metric exact`，每 split 的 expected_behavior 只能 `exact:<answer>`/`json:<object>`，JSON 比键与类型不比格式/键序、数组保序、拒重复键与非整数，不执行工具（只测显式参数契约，不等价于工具默认运行语义）。
 - **判据**：任何“自动改了技能/提示词”的流水线先问七道门、新鲜 holdout 的显著性、judge 校准过没有。**提升层**：工作流（自进化验收门）／可复用 Skill（七问清单）。触发词：hermes-agent-self-evolution、holdout significance、paired permutation test、p<0.05、proxy_gain、content retention、growth limit、judge calibration、exact contract。
 
-## r1455B · GEPA 官方仓：ASI 可执行副产品信息 / Pareto 前沿 / system-aware merge / 置信度适配器（AI · 2026-12-19 GitHub 实拉 `gepa-ai/gepa` 7,898★；全文见 `references/r1455B_GEPA_ASI与置信度适配器.md`）
 - **★五步循环 + system-aware merge**：从 Pareto 前沿选候选（不同任务子集上各自更强）→ minibatch 执行抓完整轨迹（报错/profiling/推理日志）→ 反思 → 结合全部祖先教训变异 → 更好才入池更新前沿；两个 Pareto 候选各有所长时合并优点。
 - **★ASI = 文本优化版梯度**：evaluator 返回的诊断文字（`oa.log(Output/Error)`）进反思，返回值只给 score——“分数说挂了，日志说为什么挂”；`optimize_anything` 可优化 code/agent 架构/配置/SVG 等任意文本产物。
 - **★ConfidenceAdapter 惩罚瞎蒙答对**：从 enum 约束的 JSON 输出抽 token 级 logprob，把 logprob/probability/top alternatives 喂反思。预算实证（README 自述）：100–500 evaluations vs GRPO 5,000–25,000+（自称 35× faster）、Databricks 90× cheaper、3 例可用；AIME 2025 GPT-4.1 Mini 46.6→56.6（+10pp，150 metric calls + gpt-5 反思）；DSPy Full Program MATH 67→93。
@@ -497,3 +496,5 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点2 · 一阶近似+离散化**：架构梯度用当前 w 代最优 w*，链式项用有限差分近似把 O(|α||w|) 降到线性；离散化每节点保留 top-k 最强操作后从头重训。GPU-days 是论文口径（单卡几天 vs NASNet 数百 GPU 天），引用带基准名。
 - **★独点3 · 两毛病+改进谱系**：退化（边收敛到只靠 Identity/池化）+ 性能 gap（连续搜索与离散重训对不上）；SNAS 用 Gumbel-Softmax 随机松弛、ENAS 权重共享降成本 1000×、ProxylessNAS 路径二值化、P-DARTS 补 depth gap、PC-DARTS 通道采样。与 MAML(r784A)/OPRO(r1378K)/CMA-ES(r1485C)/Hyperband(r776A) 分工——本条搜网络结构本身。
 - 来源：GitHub NLGithubWP/tech-notebook + aiknowledge.cn + PMC10073187 + PMC10948806 + CSDN DevPress + PMC11202081，均 2026-12-20。判重五重锁 AI refs 68 篇无 NAS/DARTS 同名，四态=增，豆包自留地 0 落地。触发词：NAS、DARTS、连续松弛、supernet、双层优化、架构参数、ENAS、SNAS、操作坍缩、depth gap。
+
+## §r1489L · LoRA：冻结主干、只训低秩旁路（AI · 2026-12-20 实拉，Hu2021/Papers+DecodeAI+TheoremPath+EngineersOfAI+PraveenTN ≥5 独立域一手；全文 `references/r1489L_LoRA低秩适应.md`）（本行仅留路由，内容零丢失）

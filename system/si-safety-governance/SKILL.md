@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 4.76.1
+version: 4.76.2
 module: SI
 modules: SI,EI
 ---
@@ -192,7 +192,6 @@ modules: SI,EI
 - 扫描结论 → **MI** 留痕；反复出现的中危 → **RI** 复盘。
 
 ## r1219J · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-2 正文预算下沉）
-## r1221A · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-2 正文预算下沉）
 ## r1223A · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-3 正文预算下沉）
 
 ## r1238A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1461B-1 正文预算下沉）
@@ -497,3 +496,5 @@ modules: SI,EI
 ## §r1485C · STRIDE 威胁建模：逐元素过六类而非靠「想到的攻击」（SI · 2026-12-20 实拉，Microsoft Learn+Kohnfelder/Garg1999+vanara-agents+Wikiwand ≥4 独立域一手，3 独点；全文 `references/r1485C_STRIDE.md`）
 
 - **摘要**：STRIDE 六类各违反一安全属性：S认证/T完整/R不可否认/I机密/D可用/E授权。元素类型→适用类别映射(进程六类全适用最暴露；存储不可被 spoof；数据流仅 T/I/D)避免浪费也不漏。STRIDE 只分类不评级，配 Likelihood×Impact 或 DREAD；Elevation 必查服务端授权(IDOR)。全文 refs。
+
+## r1489K · HTTP 请求走私：前后端请求边界 desync（SI · 2026-12-20 实拉，OWASP WSTG-INPV-16+web-security+PortSwigger论文+PTS+SecureLayer7+BugHunter ≥5 独立域一手；全文 `references/r1489K_HTTP请求走私.md`）（本行仅留路由，内容零丢失）

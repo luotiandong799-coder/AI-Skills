@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.214.1
+version: 1.214.2
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -339,3 +339,9 @@ the CLI only adds atomicity and an audit trail.
 - **共享底座**：信息表示为 **Faceted Memory Units**（分面记忆单元），相关或**冲突**单元通过**持久的主/次主题链接**组织——冲突不是靠"覆盖"解决，而是留下两条并带关系边。
 - **路由器怎么学**：最优技能没有直接标注 → 先用**效用排序的教师示范**初始化路由器，再用端到端问答效用 + 格式合规作奖励做 GRPO 优化。
 - **判据**：① 记忆系统出问题先定位是**哪个旋钮**错了（写偏好？冲突策略？检索模式？），而不是重写整段提示；② 冲突信息必须**双份保留 + 关系边**，单值覆盖会丢掉"曾经有过另一种说法"；③ 换场景只换旋钮组合，不重做管线。提升层：工作流（策略分层）/ 可复用 Skill（记忆技能对象）。
+
+## §r1489I · 一致性哈希：节点增删只搬 K/N 键（OI · 2026-12-20 实拉，HSM讲义+pproenca+TASTEDEV+Vetora+Wikipedia+Archon ≥5 独立域一手；全文 `references/r1489I_一致性哈希.md`）
+- **★独点1·问题与不变量**：hash(key)%N 在 N→N+1 时搬 (N−1)/N 键（N=100 搬99%）→缓存全冷风暴；一致性哈希（Karger1997 STOC）键与节点都上环、顺时针找首个节点，增删只搬 K/N（理论最小：新节点必须拿到 1/(N+1) 的键）。
+- **★独点2·虚拟节点**：每物理节点 100–256 vnode 使份额是多个小弧之和而均匀化（Dynamo=150、Cassandra=256）；生产甜点 100–500 vnode 负载 std 3–5%。实证 10万键 10→11节点：mod 搬90.9%、1vnode 搬12.2%但最忙2.25×、100vnode 搬8.2%最忙1.20×。
+- **★独点3·替代谱系**：Rendezvous/HRW（无需环、易加权）、Jump CH（零内存但只能末尾追加删）、Maglev（负载均衡器、重建贵）、Bounded-load（封顶(1+ε)均值）。固定分片数/无状态直接 modulo 更简单。落地：ketama/DynamoDB/Cassandra/Akamai/Nginx/Chord/Discord。与 r1381H Gossip 互补（Gossip 管谁在、本条管键归谁）。
+- 判重五重锁全库0专节；四态=增。触发词：一致性哈希、consistent hashing、虚拟节点、hash ring、Karger、HRW、Jump hash、ketama、最小重映射。
