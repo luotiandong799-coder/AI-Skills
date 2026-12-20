@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.5
+version: 2.602.6
 agent_created: true
 module: VI
 modules: VI
@@ -461,15 +461,7 @@ modules: VI
 - **提升层**：可复用 Skill（验收口径模板）／工作流（双向核查顺序）。触发词：strict pass@1、completeness、exclusivity、agentic judge、GDP.xlsx。
 
 ## r1472C-2 · 验收规则化：把预期效果写成 675 条可执行规则 + 整文件完整性双层（来源：arXiv 2612.13448 OfficeRL）
-
-- **来源**：arXiv 2612.13448《OfficeRL: Training Office-Editing Agents via Verified Task Synthesis》（abs 200 实拉，2026-12-20 r1472C；逐串判重 `2612.13448` 0 · `OfficeRL` 0 · `整文件完整性` 0）
-- **★把"预期效果"写成对文件格式的可执行规则，而不是整文件比对**：把 Word/Excel/PowerPoint 三类编辑操作的预期效果统一编码为 **675 条可执行规则**（作用在 OOXML 上），打分器**确定性地**只跑相关规则，再叠加**整文件完整性检查**。→ 判据：验收办公产物时，"期望效果"要落成一条条能对文件结构求值的规则；"跟模板像不像/整份 diff 一不一样"既脆又说不清为什么失败。
-- **★规则可组合，才能造出多目标任务**：合成管线把规则**组合**成多目标编辑任务（文档来自 Common Crawl 或 LLM 生成）→ 一次任务里同时考若干条独立效果，而不是一条大规则。判据：复杂任务的验收拆成"可独立判定的效果集合"，每条都能单独报通过/失败。
-- **★确定性打分比模型当裁判更靠得住**：提交物逐条跑规则 + 整文件完整性；用这套奖励训出的 9B 模型在 SpreadsheetBench Verified / PPT-Eval / WordEval / OmegaUse-OfficeVal 四个外部基准上**全面超过 35B 基线**（PPT-Eval 成功率 +20.0pp、SpreadsheetBench Verified +18.8pp）。
-- **判据**：① 一个交付物先列"效果清单"（每条一句话，可机器判定），再谈怎么实现；② 每条效果对应一条规则，规则失败要能指出是哪条、在哪；③ 每次都跑一遍**整文件完整性**（能否打开、结构是否合法、有无元素丢失），它和效果规则是两层，不能互相替代；④ 别用"整文件 diff 一致"当验收——它只能证明一样，不能证明对。
-- **与 A 轮 r1472A-3 分工**：那条管**计分口径**（全判据通过 vs 平均分、完整性/排他性双向），本条管**判据怎么落地成可执行规则**（规则化 + 可组合 + 双层：效果规则 + 整文件完整性），重叠约 35%，独有增量 >60%。
-- **提升层**：工具（规则化验收）／工作流（效果清单先行）。触发词：OfficeRL、OOXML、675 rules、deterministic scorer、whole-file integrity。
-
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1473A-2 · 包级完整性要 fail-closed 六查，回执只证明"完整"不证明"为真"（全文见 `references/knowledge-base.md` 同名节，r1481A 下沉）
 
@@ -495,3 +487,8 @@ modules: VI
 - **★实证**：读 5,026 份 PDF 的字节，作者署名字段主要由**写它的库/工具**决定（沙箱里没有 PDF 库时 Claude/GPT 直接手写 PDF 语法；装了 ReportLab 的环境里 ReportLab 写了 81.0% 的整篇文档），模型本身的痕迹很弱。
 - **★所以指纹只能做弱证据**：只看 writer 字段，会把 65.8% 的"金融类整篇文档"标成可疑，同时真文件里也有 4.76%（仅看全部 writer 时）被误标；把 Ghostscript 排除后误标降到 0.742%——**误报率随口径大幅摆动**。另有 87.5% 的真文件根本归不出 writer。
 - **★可复用的判据**：交付/收文时把"工具指纹"与"内容真伪"分成两栏：指纹能说明用什么工具生成（用于查"是否走了规定通道"），**不能单独用来判真假**；判真伪要另找内容侧证据。**提升层**：工具（PDF 取证）/ 工作流（交付验收）。
+
+## r1490B-3 · 主观质量也要落成可比较的量化中间产物，再决定动不动手（来源：`Leonxlnx/cinetic` v3.0.0 'motion design skill for coding agents'，`README.md` SHA `1a61ba4c23b1` + `skills/cinetic-studio`，2026-12-20 r1490B 经 GitHub MCP 实拉；全库 `--pack` 0、`决策索引` 1 处为异义、`pace.json` 0）
+- **★"节奏不好"先量化再看**：`tempo.py out/FX.mp4 --out out/pace.json --tail 1` 生成节奏数据，再 `Play the quietest passage against the busiest one`——把最静段与最忙段并置比较，**先判断观众需不需要这个停顿，再下手剪**。
+- **★比较要配对，不要单看**：同一条目还给了 `side-by-side playback`（两个时刻并排播放）与 `export checks`（对已交付文件复核），三个动作分别覆盖"段间对比 / 时刻对比 / 交付后复核"。
+- **判据**：验收主观项（节奏、留白、语气、视觉密度）时先产出一个可比较的中间产物（计数/时长/对比表/并排预览），用"最 X 与最 Y"的配对读法判断，再决定改动；改完用同一脚本复算。**提升层**：工具 / 工作流（交付验收）。

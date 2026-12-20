@@ -2408,3 +2408,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 ## r1483C-4 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1490A-1 · 依赖按"任务名"声明、不要用整阶段屏障；并行单位是 lane（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490A 经 GitHub MCP 实拉；全库 `future_work` 0、`waiting_on` 0、`阶段屏障` 0）
+- **★计划是三层：phase → lane → item**：同一 phase 内的 lane 并行，同一 lane 内的 item 串行；只有一项时也照三层写（"Plans with only one phase or lane"）。
+- **★整阶段屏障可以按名打穿**：lane 默认等上一阶段全部完成；给了 `after: ["<任务名>"]` 就只等列出的前置，`The tests lane can start as soon as Implement the change is successfully completed, even if an unrelated lane in phase 1 is still running`。
+- **★依赖只认"真完成"**：`Cancelled or deleted prerequisites do not satisfy the dependency`；`after` 必须非空、唯一、存在，且只能指向更早阶段的任务。
+- **★重名直接报错不猜**：`Ambiguous names in legacy saved lists are rejected rather than selecting an arbitrary task`——同名任务禁止"随便挑一个"，更新一律按 name 定位。
+- **判据**：编排并行时先问"这条依赖是阶段级的懒省事，还是任务级的真需求"；能用 `after` 就别用屏障，被取消的前置必须重定向或显式清除后才能真正放行。**提升层**：工作流（并行编排粒度）。

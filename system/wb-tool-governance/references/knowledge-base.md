@@ -823,3 +823,10 @@ modules: EI,TI
 - **分工**：r1317A-1 管归因与授权分家；本条管**流式收尾时的保留刀与终态顺序**，重叠约 20%。→ **提升层**：工具（装配器的 keep/drop 同一决策）／工作流（中断后的可见内容裁剪）／可复用 Skill（三问：这段是截断的吗、要丢的元数据丢了吗、终态后还有事件吗）。触发词：max-tokens drops tool calls、keep/drop one decision、replay entry pruned together、interruptedBlocks、closed index ignores deltas、usage before finish。
 
 ## r1487C-2 · 见 SKILL.md 同名节
+
+## r1490C-1 · 会话级环境覆盖是"临时注入"不是安全边界：备份不重放、分叉不跟随、重载即丢（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
+- **★覆盖是"替换"不是"合并"**：`The map replaces, rather than merges with, previous overrides`；空 map 等于清空；`JCODE_*` 前缀保留。
+- **★分叉拿快照、不跟随父更新**：forks / transfers / swarm children 各拿父当前覆盖的**独立副本**，父后续改动不影响已存在的子；清空历史时覆盖会转移到新会话 id。
+- **★寿命只到进程活着**：`Overrides are ephemeral and are explicitly lost on daemon restart or reload`，不写进 session JSON / journals / 恢复记录；恢复后必须由调用方**重新注入**，且 `this feature adds no fail-closed recovery barrier`。
+- **★官方自陈不是沙箱**：`This is environment isolation, not a security sandbox or secret-redaction system`——子进程可能把环境打印进工具输出或落盘。
+- **判据**：把"临时注入的上下文/凭据/配置"一律当作本回合有效：恢复、重连、换会话后先重放再干活；不要拿它当隔离或脱敏手段。**提升层**：工具 / 工作流（恢复纪律）。

@@ -350,3 +350,10 @@
 ## r1484A-2 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1490C-3 · 内联可视化要按连接协商、只在该轮生效，渲染内容一律当不可信（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
+- **★能力必须每次连接重发**：客户端在 `hello` 里带 `"supports_inline_html": true`，重连要重发；`Omitted means off, even if the client name contains inline_html_v1`——名字里含关键字不算协商。
+- **★作用域是"发起连接的那一轮"**：该工具只对该连接当轮可用，会话里其他客户端看不到；没有独立的能力帧或回调。
+- **★只渲染匹配成功的调用**：按 call id 匹配，渲染持久化的 input（`title` + `html`，两者非空，html ≤ 262144 UTF-8 字节）；`Never render partial, failed or unmatched calls`，历史回放同规则。
+- **★HTML 一律不可信**：即使回放也要放进无网络、无文件、无外部导航的沙箱，与应用数据和原生桥隔离；标题按纯文本显示。
+- **判据**：给用户看"可交互预览"时先确认对端是否真协商过、当轮是否有效，再把 HTML 关进沙箱；渲染失败就退回普通文本行，不要半渲染。**提升层**：工具（能力协商）/ 工作流（渲染安全）。

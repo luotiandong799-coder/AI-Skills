@@ -9232,3 +9232,14 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **三铁律**：确定性优先（`If the check has opinions, it is not a check`）／blocking 真拦（`Soft enforcement is not enforcement`）／只用现成基建（已有 test·lint·typecheck 即检查）。
 - **维护法**：出一次没被抓住的错就补一条检查；Contracts 节＝对不可读源码的外部系统写 learning tests，升依赖重跑；人审设计、机器审正确性。
 - **与反合理化表成对（r698A）**：前者防借口，本条给"做完的证据"；技能若产出可机械判定物，正文加 `## 验证出口` 列 3–6 条能跑的命令。**提升层**：可复用 Skill / 工作流。
+
+## r1490B-1 · 发布物必须是"刚被 eval 跑过的那一份副本"：测试对象与发布对象同一份（来源：`Leonxlnx/cinetic` v3.0.0 'motion design skill for coding agents'，`README.md` SHA `1a61ba4c23b1` + `skills/cinetic-studio`，2026-12-20 r1490B 经 GitHub MCP 实拉；全库 `--pack` 0、`决策索引` 1 处为异义、`pace.json` 0）
+- **★三层交付同源**：同一个文件夹既是技能源目录、也是 ZIP、也是 `.skill` 单文件包，`Keep the folder name and contents intact`——不要为发布另存一份。
+- **★eval 在隔离副本上跑、打包打已测副本**：`python evals/studio.py` 测的是 Studio 的 isolated copy，加 `--pack cinetic-studio.zip` 把**这份测过的文件夹**保存到新路径。判据：**测的就是发的**——先在副本上改、测、再打包，禁止"测 A 发 B"。
+- **$HOME `.skill` 单文件形态**：`npx skills add <repo> --skill <name>` 精确取单个技能（跟 `skills.sh` 的 CLI 同一路径），也可直接 copy 目录。
+- **判据**：任何"发布/交付技能或模板"的动作收尾问三件：测的是不是这份、包里有没有测试残留、三形态是否同源。**提升层**：可复用 Skill（发布纪律）/ 工作流。
+
+## r1490B-2 · references 按"要做哪个决策"切，不按功能罗列；SKILL.md 只当决策索引（来源：`Leonxlnx/cinetic` v3.0.0 'motion design skill for coding agents'，`README.md` SHA `1a61ba4c23b1` + `skills/cinetic-studio`，2026-12-20 r1490B 经 GitHub MCP 实拉；全库 `--pack` 0、`决策索引` 1 处为异义、`pace.json` 0）
+- **★切分单位是创作决策，不是能力模块**：`什么先动`→`launch.md`、`跨剪辑什么保持不变`→`type-and-vfx.md`、`一镜如何变另一镜`→`effects.md`、`哪段配乐`→`tools.md`；README 用一张表把"决策 → 该读哪份"直接摆出来。
+- **★每个决策文件自带可跑的验证口**：节奏问题指向"review the weak seconds"、并给 `tempo.py`、`fx_preview.py` 现成命令，读完能立刻验证而不是只读结论。
+- **判据**：扩写技能的 references 时先问"用户此刻要做的决策是什么"；按决策建文件、每个文件末尾挂一条可执行验证，SKILL.md 只留决策索引与硬规则。**提升层**：可复用 Skill（文档结构）。

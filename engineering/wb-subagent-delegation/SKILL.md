@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.85.2
+version: 2.85.3
 agent_created: true
 module: OI
 modules: OI
@@ -136,15 +136,7 @@ modules: OI
 - 提升层：工作流（委派预算）/ 工具（`--second-pass` 排名）/ 可复用 Skill（预算单模板）。触发词：agent per unit、per 10 findings、budget before agents、second unit pass、6-9 h、120-150 agents。
 
 ## r1263B-2 · 人工审批节点：首个回复即放行、按钮即分支、超时要有专用分支（来源：Dify 官方《The Human Input Node》`https://dify.ai/blog/the-human-input-node-bringing-human-judgment-into-automated-workflows`（10,777 字符，2026-12-12 r1263B 实拉；逐串命中 `the form closes as soon as the first response comes in, and the workflow picks back up` / `Each button maps to a branch` / `Web App` 与 `Email` 两种交付方式 / `Input fields can be pre-filled` / `You can set a wait duration so the workflow ends automatically if time runs out` / `configure a dedicated timeout branch`；全库 `首个回复` 1 命中、`超时分支` 14 命中但无"首答即闭"与"按钮即分支"两条））
-- **★首答即闭**：表单在**第一个人回复到达时就关闭**、流程立即继续，不是收集全员意见。判据：多人审批要么串行排队，要么明确"谁先答谁定"；把"等所有人"当默认，流程会被沉默的人卡死。
-- **★按钮就是分支**：决策按钮的数量和文案由你定，**每个按钮映射一条分支**；按钮旁输入框的内容随分支作为变量流向下游（如"重新生成"把修改意见直接喂给下一个 LLM）。
-- **★交付方式决定"决策者是不是本人"**：Web App 在前台当场答复，适合自己盖章（发布前审稿）；Email 发给别人，适合操作者与决策者分离（敏感数据要主管签字）；可自定义主题正文并加工作区成员或外部地址。
-- **★表单可预填上游草稿**：内容区支持 Markdown 并可引用上游变量，输入框能预填 LLM 草稿让人就地改；留空则由人从零写。判据：预填把"审"变成"改"，比空白表单省一轮返工。
-- **★超时两选一**：要么设等待时长到点自动结束流程，要么配**专用超时分支**（发提醒、转派他人）。判据：超时无人处理必须落到一个明确结局，不能悬空。
-- **★（r1398B）超时的默认结局是"流程直接结束"，不是报错也不是挂起**：`The default is 3 days` / `If no timeout branch is connected, the workflow ends`。→ 判据：人工门不接超时分支＝**没人答就当成功走完**，看起来一切正常；审批类节点必须显式接 timeout 分支并落一条"超时未决"记录。
-- **★（r1398B）通道受启动方式与分发范围限制**：`Webapp ... Not available in workflows started by a Trigger`；Email 是 `Anyone with the link can respond, no Dify account required`。→ 判据：**邮件审批的授权面＝链接转发范围**，不能当"仅收件人可见"；定时/触发器启动的流只能用邮件通道。
-- **★（r1398B）校验发生在提交前，且渲染文本不是数据本体**：只有 Paragraph 可选，`Select, Single File, and File List are mandatory`、`action buttons stay disabled until all mandatory fields are filled`；回填后整表以 `__rendered_content` 进下游，文件字段只渲染 `[file]` / `[N files]` 占位。→ 判据：要文件本体必须另行引用文件变量，从渲染文本里取只能拿到占位符。
-- **★提升层**：工作流（人机分工与审批分支设计）／可复用 Skill（审批表单四要素：交付方式·按钮分支·预填·超时）。触发词：Human Input、first response、button maps to a branch、Web App vs Email、pre-filled、timeout branch
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1269B-1 · 通知≠已读、入队≠取走：唤醒只算“去看一眼”，回执只在取件时写（来源：GitHub `avivsinai/agent-message-queue`·`README.md`，SHA `37603e61c42636c8263f135ec9e7a3b2e3d39a26`，2026-12-12 r1269B 经 GitHub contents API 实拉；逐串命中 `Receipts distinguish a queued message from one the recipient drained` / `A wake notification asks an agent to check its inbox; it is not evidence that the agent read or completed the request` / `Messages that arrive before a recipient's wake starts remain unread but do not trigger that new wake` / `drain` 把消息移出 new 收件箱并写回执）
 
@@ -348,12 +340,7 @@ modules: OI
 - **提升层**：工作流（开关语义与幂等重试）／工具（生效与持久化解耦）。
 
 ## r1338C-1 · 共享会话的工具天花板按"这一轮是谁起的"装：来源判在准入时定、只存宿主内存、不写会话日志，重启从下一步重算（来源：deepseek-harness `docs/subsystems/liveshare.md`，SHA `1cbc219591bc`，2026-12-15 r1338C 经 GitHub 工具实拉；逐串命中 `agent/pre-step records, in Host memory, whether a turn's admitted input names a share viewer` / `A viewer-started turn runs those replacements and nothing else; a turn the owner starts keeps the Session's own tools, including bash and its unrestricted filesystem tools` / `The answer is decided when the turn is admitted and never written to the Session log; a restart recomputes it from the next admitted step` / `An owner's steering input inside a viewer's turn stays confined with it`）
-
-- **★能力面按"调用者来源"分，而不是按会话分**：同一会话上，viewer 起的轮只跑受限替换版（read/glob/grep/present + 无本地文件效果的工具，写共享再给 edit/write 的有界版），owner 自己起的轮保留原工具（含 `bash` 与不受限文件工具）。判据：按会话一刀切 ⇒ 要么 owner 被废，要么 viewer 拿到 bash。
-- **★来源判定钉在轮准入那一步**：`agent/pre-step` 在宿主内存里记下"这一轮的准入输入是否署名 share viewer"，guard 与替换版每次执行都读这个答案；**owner 在 viewer 轮里追加的 steering 输入仍受同一约束**（不因换了发话人而放开）。
-- **★这个答案不落盘**：不进 Session 日志，重启后从下一个准入步重算。判据：把它写进日志 ⇒ 恢复时拿旧结论套新轮次，最坏是给错的人 owner 工具。
-- **★装不上也是事实，要报**：安装函数返回"这个会话实际是否被关住"；部署缺 `read` 工具、或 scope 拒绝注册该替换 ⇒ guard 留着并报告拒绝。
-- **提升层**：工具（按调用者来源的能力面）／工作流（准入即定权）／可复用 Skill（"谁起的这一轮决定它能用什么"）。
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1338C-2 · 对外共享的 fork：幂等身份只绑不可变量，可变边界单独比较；无法闭合的窗口要写明（来源：同上，SHA `1cbc219591bc`；逐串命中 `Its identity binds the trusted viewer, the share, the source, and the caller's operation id; the boundary is compared against that identity rather than folded into it, so a retry repeats the child it already produced, an identity naming another boundary conflicts instead of silently receiving the earlier child` / `the reservation is durable before any child exists` / `a host that dies between creating the child and recording it cannot name that child on retry and creates a second one` / `ForkRegistry refuses every prompt for a child whose guard is not installed`）
 
@@ -497,3 +484,10 @@ modules: OI
 - **★实测事故**：两个后台 agent 同名 Alice，第二个给第一个发消息→收到自己的消息→报告"对方已回复"；投递成功，但它描述的往来从未发生。
 - **★其它形态**：把冒烟测试完成报告当成对另一个问题的回答；命令跑在旧会话工作区、回复不写在哪跑；Auto 队友在无审批下完成写入。
 - **判据**：交接验收问三件——**投递了什么 / 实际做了什么 / 哪条限制守住了**，并用系统记录核对 agent 自述；agent 名字必须唯一可辨。**提升层**：工作流／可复用 Skill。
+
+## r1490A-1 · 依赖按"任务名"声明、不要用整阶段屏障；并行单位是 lane（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490A 经 GitHub MCP 实拉；全库 `future_work` 0、`waiting_on` 0、`阶段屏障` 0）
+- **★计划是三层：phase → lane → item**：同一 phase 内的 lane 并行，同一 lane 内的 item 串行；只有一项时也照三层写（"Plans with only one phase or lane"）。
+- **★整阶段屏障可以按名打穿**：lane 默认等上一阶段全部完成；给了 `after: ["<任务名>"]` 就只等列出的前置，`The tests lane can start as soon as Implement the change is successfully completed, even if an unrelated lane in phase 1 is still running`。
+- **★依赖只认"真完成"**：`Cancelled or deleted prerequisites do not satisfy the dependency`；`after` 必须非空、唯一、存在，且只能指向更早阶段的任务。
+- **★重名直接报错不猜**：`Ambiguous names in legacy saved lists are rejected rather than selecting an arbitrary task`——同名任务禁止"随便挑一个"，更新一律按 name 定位。
+- **判据**：编排并行时先问"这条依赖是阶段级的懒省事，还是任务级的真需求"；能用 `after` 就别用屏障，被取消的前置必须重定向或显式清除后才能真正放行。**提升层**：工作流（并行编排粒度）。

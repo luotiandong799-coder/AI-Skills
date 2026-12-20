@@ -7560,3 +7560,8 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 ## r1484C-3 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1490B-3 · 主观质量也要落成可比较的量化中间产物，再决定动不动手（来源：`Leonxlnx/cinetic` v3.0.0 'motion design skill for coding agents'，`README.md` SHA `1a61ba4c23b1` + `skills/cinetic-studio`，2026-12-20 r1490B 经 GitHub MCP 实拉；全库 `--pack` 0、`决策索引` 1 处为异义、`pace.json` 0）
+- **★"节奏不好"先量化再看**：`tempo.py out/FX.mp4 --out out/pace.json --tail 1` 生成节奏数据，再 `Play the quietest passage against the busiest one`——把最静段与最忙段并置比较，**先判断观众需不需要这个停顿，再下手剪**。
+- **★比较要配对，不要单看**：同一条目还给了 `side-by-side playback`（两个时刻并排播放）与 `export checks`（对已交付文件复核），三个动作分别覆盖"段间对比 / 时刻对比 / 交付后复核"。
+- **判据**：验收主观项（节奏、留白、语气、视觉密度）时先产出一个可比较的中间产物（计数/时长/对比表/并排预览），用"最 X 与最 Y"的配对读法判断，再决定改动；改完用同一脚本复算。**提升层**：工具 / 工作流（交付验收）。
