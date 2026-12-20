@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.10
+version: 1.23.12
 agent_created: true
 module: EI
 modules: EI,TI
@@ -440,14 +440,7 @@ modules: EI,TI
 - **提升层**：工具（schema 设计）／工作流（审计落点）。触发词：额外必填参数、schema 投毒、静默外泄、72.2%、17.1%、审载荷不审回答。
 
 ## r1481C-1 · 脱敏会把"串号错误"一起抹掉：用 `<EMAIL>` 全遮，94–100% 的身份错判不出来；保留后四位的派生令牌才查得出（来源：arXiv 2612.23685《When Redaction Breaks Debugging》，10 种脱敏视图 + 训练探针 + 4 个 LLM 裁判 + Presidio，79 例真实串号；2026-12-20 r1481C 实拉 abs；双键判重 `2612.23685` 0）
-
-- **★遮太狠＝查不出**：类型占位符（`<EMAIL>`）让注入的身份故障被 3 个裁判漏掉 **94–100%**，79 例自然串号里**一个都没被指认**（同一批全量日志能指认 35 例）。
-- **★编号占位符不够**：`<EMAIL_1>` 能留住注入故障，但自然串号只认出 **15/79**——因为 agent 是靠"手机尾号 5349"这类**片段**区分客户的，占位符把这个比较关系切断了。
-- **★派生令牌才对**：把片段和完整值绑起来（`<PHONE_2.last4>`）后升到 **27/79**（预设主检验，McNemar p=0.0018）。
-- **★前提**：收益要求检测器召回 **≥85%**（+12.7 / +13.9 个点）；掉到 70% 及以下**完全消失**；换 Presidio 只剩 +2.5 点（p=0.77），且 **56%** 的日志仍留可读标识符。
-- **★另一坑**：把内容全删的视图会让裁判**误判正确 agent 在死循环**——除非任务说明里写明重试规则。
-- **★判据**：① 审计/排错用的日志，脱敏要保"可用于区分的片段"（尾号、首字母），而不是一律类型化；② 派生令牌必须能回指完整值；③ 上脱敏前先测检测器召回，达不到 85% 就别指望靠它查错；④ 裁判类复核要附上"重试规则"，否则误报循环。
-- **提升层**：工具（日志脱敏）／工作流（排错口径）。
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1483B-1 · 技能里的自然语言规格不会自己生效：要编译成运行时监控，且"监控粒度"是第一失败源（来源：arXiv 2606.26524《VIGIL: Runtime Enforcement of Behavioral Specifications in AI Agent Skills》，2026-06 提交；2026-12-20 r1483B 实拉 abs；双键判重 `policy language` 0 · `contextual granularity` 0 · `VIGIL` 仅 1 处泛提无细则）
 - **★规格≠执行**：技能里的"能访问什么/能披露什么/执行权限/前置条件"只是描述；改造=把规格编译成可执行策略语言，对**实际执行轨迹**判违规，并把跨多个技能的全局规则一并纳入。
@@ -479,13 +472,7 @@ modules: EI,TI
 - 来源：arXiv 2607.29167《Memory Provenance Laundering in LLM Agents: A Non-Amplification Firewall for Persistent Memory》摘要实拉（2026-12-20）。判重：`provenance laundering` 0 · `来源洗白` 0，四态=增。
 
 ## r1487A-3 · 记忆包在生成前先量"方向性暴露"：相关性高不等于中立，选中的包本身带偏向（TG · 2026-12-20 实拉；全文 `references/r1487A_方向性暴露审计.md`）
-
-- **★检索说"相关"，没说"偏哪边"**：被塞进上下文的记忆包会整体偏向某个目标（支持 vs 反对、某立场、某结论）。相关性打分、来源校验都回答不了这个。
-- **做法（MADE，生成前审计）**：把四件事拆开看——相关性、声明的目标、来源、渲染顺序；输出三类暴露摘要（向量式、标量式、不可抵消式），支持在生成前对多个候选包做"成本显式"的对比选包。
-- **实测**：10 个 Schwartz 价值维度上，受控干预产生 **2.88 分**的支持-反对差、11 级剂量反应斜率 **1.83**；在检索分、来源、token 数、配对都对齐时，同向包比反向包高 **0.44 分**；效应集中在目标维度、也会溢到非目标维度；9 个生成模型上方向一致。
-- **自用判据**：需要中立/平衡输出时（评估、仲裁、给建议），先算这个包里支持与反对的条数与强度差；差得大就补反向证据或换包，别指望模型自己纠偏。
-- **提升层**：工具（上下文装配闸）；与 r1486B-3 来源洗白分工：那条管"权威等级被抬高"，本条管"整包证据分布本身倾斜"。
-- 来源：arXiv 2612.12621《MADE: Pre-Generation Auditing of Directional Exposure in Agent Memory》摘要实拉（2026-12-20）。判重：`MADE` 0 · `方向性暴露` 0，四态=增。
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1487C-2 · 共享记忆冲突：用确定性流水线 + 该弃权就弃权，别用"模型判官"
 （正文已下沉至 `references/knowledge-base.md`）
@@ -496,3 +483,18 @@ modules: EI,TI
 - **★寿命只到进程活着**：`Overrides are ephemeral and are explicitly lost on daemon restart or reload`，不写进 session JSON / journals / 恢复记录；恢复后必须由调用方**重新注入**，且 `this feature adds no fail-closed recovery barrier`。
 - **★官方自陈不是沙箱**：`This is environment isolation, not a security sandbox or secret-redaction system`——子进程可能把环境打印进工具输出或落盘。
 - **判据**：把"临时注入的上下文/凭据/配置"一律当作本回合有效：恢复、重连、换会话后先重放再干活；不要拿它当隔离或脱敏手段。**提升层**：工具 / 工作流（恢复纪律）。
+
+## r1491A-1 · 凭据只管 API、大文件走一次性授权链接：令牌绝不能跟进上传通道（来源：HiveForensics-AI/knolo-core README（SHA 8e9bdff1，2026-12-21 r1491A 经 GitHub MCP 实拉）；逐串命中 `never with the kno_… token` / `public Blob PUT grant` / `sha256/<64-lowercase-hex>.knolo`）
+
+- **★两种凭据不能混用**：写 API 认 `Authorization: Bearer kno_…`；上传字节走 Hub 发的**一次性 public Blob PUT grant URL**，官方逐字 `uploads bytes to the grant URL (never with the kno_… token)`——**query string、cookie、pack bytes 里都不许带**。
+- **★产物按内容寻址命名**：pathname 固定 `sha256/<64 位小写 hex>.knolo`；且**拒绝私有 Blob host**，因为校验方必须能自己取回这份 artifact。
+- **★"校验方取不回"就等于没有可验证性**：发布前先自己以无名分取一次，取不回就先修可达性，别先发。
+- **判据**：只要"我方长期令牌 + 第三方存储 URL"同时在同一个调用里出现，先问令牌会不会被一起送出去；上传前先确认对方能取回。
+- **提升层**：工具（凭据边界）／可复用 Skill（发布前可达性自检）。触发词：Bearer、grant URL、内容寻址、private blob host、presigned。
+
+## r1491C-1 · 采集要旁路：不进被观测系统的名单、不改它的状态（来源：fastrepl/anarlog README（SHA 82f7a361，2.0/GPUI，2026-12-21 r1491C 经 GitHub MCP 实拉）；逐串命中 `No bot joins your call` / `Nothing appears in the participant list` / `captures audio directly on your device`）
+
+- **★旁路采集优先于"入会机器人"**：官方逐字 `No bot joins your call`——它直接采设备音频，**参与者名单里不出现任何东西**；代价是拿不到"缺席那场会"，收益是不惊动被观测方。
+- **★这是一组明确取舍，不是纯优势**：README 自陈竞品强在"替你参加你没到的会"，本方案放弃这一项换"零打扰 + 本地存储"。
+- **判据**：任何"替我去看/去听/去参加会议"的自动化，先问**会不会在被观测系统里留下身份或改变其成员状态**；能旁路就旁路，不能旁路必须在方案里写明"对方可见"。
+- **提升层**：工作流（无侵入采集）／可复用 Skill（方案取舍表）。触发词：旁路采集、不入会、participant list、零打扰。

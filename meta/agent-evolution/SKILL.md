@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.33.0
+version: 2.33.1
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -490,3 +490,10 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点1·攻访存墙非省算力**：decode 是 memory-bound（每 token 读一遍全部权重），投机解码让同样一次权重读取产多 token——[K 候选]→目标一次并行验证→[多 token]，矩阵乘向量变回矩阵乘矩阵。与 continuous batching 分工：后者跨请求拼 batch，本条单请求内拼 token。
 - **★独点2·三步与无损**：草稿(小模型/头/n-gram/MTP 猜 K≈4–8)→验证(目标一次前向并行算 K+1 位完整分布)→接受/拒绝(目标概率≥草稿接受，否则按概率比随机接受，拒绝位从目标分布重采样修正 token、丢其后草稿)。第3步是拒绝采样→输出分布与目标独立生成**严格一致**（非近似；与量化有精度代价不同）；无损仅对标准采样器成立，vLLM `rejection_sample_method:"fly"` 类放宽验证器不保分布一致。
 - **★独点3·接受率与谱系**：加速比≈(1+α+…+αᴷ)/(1+K/r)，α≈0.6–0.8/K=4–8→2–3×、EAGLE-3 接受率80–85%→3–6×、α<0.5 反变慢；草稿小1–2数量级为宜。谱系：独立小模型/Medusa 多头/EAGLE 特征层自回归+EAGLE-3 融合多层+动态草稿树/MTP 训进主模型(DeepSeek V3)/n-gram 查表/SpecInfer 树形投机。实测口径分报：SGLang+EAGLE-3 单 H100 158→373 token/s、论文3–6.5×、vLLM 70B 代码仅1.6×——引用带引擎/模型/任务/硬件。判重全库 SKILL 仅 CI 词面、AI 正文/refs 0 专节；四态=增，豆包自留地 0 落地。触发词：投机解码、speculative decoding、speculative sampling、草稿模型、draft model、拒绝采样、接受率、EAGLE、Medusa、MTP、无损加速。
+
+## §r1491A · 机器生成的语义包出厂默认 `review-required`：没经人审不得当"已验证语义"（来源：HiveForensics-AI/knolo-core README（SHA 8e9bdff1，2026-12-21 r1491A 经 GitHub MCP 实拉）；逐串命中 `review-required` / `Human review is still required before those proposals are treated as validated semantics`）
+
+- **★提议权与生效权分开**：Domain Pack 只能"提议" CEG Source，maturity 恒为 `review-required`；人审之前，这些提议**不算已验证语义**。
+- **★只评"已提交"的那份**：KAR 评的是 already committed graph，不评提议——**提议 → 生效之间必须有一次显式提交动作**，跳过它等于把草稿当结论。
+- **判据**：自动生成的知识／规则／标签，元数据里必须有成熟度字段（proposed → review-required → validated），下游只认 validated；没字段就按 proposed 处理。
+- **提升层**：工作流（生成物成熟度闸）／可复用 Skill（元数据必填项）。触发词：review-required、提议 vs 已提交、maturity。
