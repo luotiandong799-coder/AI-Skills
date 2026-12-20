@@ -9190,3 +9190,22 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 ## r1486C-1 · 见 SKILL.md 同名节（正文另存 references/r1486C_SkillReducer_技能瘦身两段式.md）
 
 ## r1486C-2 · 见 SKILL.md 同名节（正文另存 references/r1486C_SkillJuror_组织形态的运行时指标.md）
+
+## r1294A-1 · 写给代理看的文档：两种载荷、信息层级阶梯、完成判据的清晰与要求、引导词与否定陷阱（来源：GitHub `mattpocock/skills`·`skills/productivity/writing-for-agents/SKILL.md`（SHA a37608da），2026-12-13 r1294A 经 GitHub contents API 实拉；逐串命中 `Every document and pointer you add spends one of two budgets` / `Context load` / `Cognitive load` / `the human is the index` / `information hierarchy, a ladder ranked by how immediately the agent needs the material` / `Progressive disclosure is the move down the ladder` / `premature completion` / `sharpen the bound first` / `Hiding only works across a real context boundary` / `Leading words` / `steering by prohibition drags the forbidden behaviour into context` / `no-op`）
+- **★两种载荷，任何一种都不能白花**：一是**上下文载荷**（每轮都躺在窗口里、不管触发不触发的成本：`AGENTS.md` 一行、技能描述、常驻提示），二是**认知载荷**（压在人身上的成本：有哪些文档、什么时候该去翻哪本——**人是索引**）。→ 判据：**认知载荷不是要最小化的东西，它是人类主体性的价格**；该花在人判断值钱的地方，不值钱的地方才去掉。
+- **★信息层级是一架按"多急着要"排序的阶梯**：① 文件内步骤（代理按顺序做什么，主层）② 文件内参考（按需查，可以是扁平的并列规则集，不算毛病）③ 披露出去的参考（挪到别的文件，靠指针按需加载）。**推进去太少→顶层膨胀；推进去太多→把真需要的东西藏起来**，这个张力就是全部决策。→ 判据：**渐进披露首先不是省 token，是保护层级**；最干净的披露判据是**分支**——每条分支都要的留在文件内，只有部分分支会走的推到指针后面。
+- **★共置 vs 散布**：同一概念的**定义、规则、例外要压在一个标题下**，读一处就带出邻居；散布会把一个意思碎成多处（与"重复"不同：重复是同义两处，散布是一义多片）。文件整体读起来像"为代理写的文档"，就是共置做对了。
+- **★完成判据要同时清晰且要求高**：每一步收尾都要有"怎么算做完"。不清晰会招来**提前完工**（还没真做完就滑向"已做完"，因为后面步骤在眼前晃）；对抗顺序是**先磨清晰边界（本地、便宜）**，只有在边界确实模糊且真的观察到抢跑时，才用拆分把后续步骤藏起来——而**藏只在真正的上下文边界上有效**（交接或子代理派发）；同一次调用内联调用什么都清不掉。要求则决定**腿力**（自动去挖的深度）："每个改过的模型都交代过" 比 "产出一份改动清单" 硬得多；全参考型文档也靠"每条规则都适用过"这样的穷尽条款绑住。
+- **★引导词（leading word）**：挑一个**模型预训练里本来就有的紧凑概念**（*课*、*战争迷雾*、*曳光弹*），当 token 反复用、绝不当句子用——它自己会积累出一份分布式定义，用最少 token 锚住一整片行为，因为借了模型已有的先验。**自造词要先付定义成本**，能借就借；同一组三元组在三个地方各写一遍，就是该收成一个词的信号。
+- **★否定是引导词的孪生陷阱**：用禁令驾驶会把被禁行为**拖进上下文并让它更可得**（"别想大象"，满脑子都是大象）；禁令只是弱修饰，被强激活的概念会压过去。→ 做法：**正面写目标行为**（"写一行注释"），让被禁的那种根本不被说出口；只有当它真的是无法正面表述的硬护栏时才留禁令，且必须配上正面目标。
+- **★剪枝四查**：① 单一真源（同义两处＝维护翻倍、还会把它的层级抬虚高）② **环境也是真源**（`package.json` 脚本、配置、目录布局、`--help`），文档复述它就是**缓存**，只在"查起来贵"时才配；缓存该写的是**查不到的东西**：没写下来的约定、选型理由、配置不承认的坑 ③ 相关性（早就不承重或已过时的行要删）④ **逐句查 no-op**（模型默认就会照做的话＝花了载荷什么也没说），且这个判定**是模型相对的**，两个人争"是不是 no-op"其实是在争默认行为，靠实跑文档定胜负，不靠辩论——失败了整句删，别抠字。
+- **★默认命运是沉积（sediment）**：加一条感觉安全、删一条感觉危险，于是层层堆到必须往下钻芯才找得到还活着的那层。→ 判据：**定期按上面四查往回收，而不是只往上加**。
+- **提升层**：模型（文档写法与代理注意力机制）／可复用 Skill（写文档的自检单：两载荷 → 层级 → 共置 → 判据清晰+要求 → 引导词 → 否定转正面 → 四查剪枝）。
+
+## r1222A-3 · 技能源同步：GitHub 是源、运行时是消费端，变更必须过「待接受」闸门（来源：n8n《Skill Sync in n8n》`https://blog.n8n.io/skill-sync-in-n8n/`，2026-12-07，2026-12-10 r1222A 实拉；逐串命中 `GitHub stays the source of truth` / `checks the source for changes every hour` / `waits as an update for you to review` / `Published agents keep the version they were published with until you publish them again` / `Passed, Warning or Blocked` / `cannot edit its content in n8n` / `Stop syncing`）
+- **★把“写技能”和“用技能”拆成两端，中间只做同步**：GitHub 保留 branch / PR / code review；运行时只负责把源里的技能发给 agent、Assistant、MCP client。同步器不成为第二编辑面。→ 判据：**两处都能改，就一定会漂移**；要改内容回源仓库改，再回来接受更新。
+- **★更新默认不即时生效：先变成“待接受”，当前版本继续服务**：源每小时检查一次；有变更只标 update available，展示 changed files，等人接受后才生成新版本。已发布 agent 继续用发布时钉住的版本，直到重新发布。→ 判据：**“源变了”与“生产变了”必须分开**；自动跟随 main 等于把未评审改动直接推给用户。
+- **★入口安全门分三档，Blocked 不可覆盖**：Passed 直接导入；Warning（如指向新域名、隐藏 Unicode 字符）必须由人读过再决定；Blocked 直接拒绝，没有 override。每个来源再绑定 scope（global / team project / personal project），同一来源的技能继承同一 scope。→ 判据：**警告要有人读，阻断不能点“仍要继续”**；只做二值通过/拒绝会逼人绕过。
+- **★同步来的技能在消费端只读，版本历史可 diff**：不能就地编辑；要改就 Open in GitHub。接受更新前看 changed files，接受后进 version history。`Stop syncing` 是单向门，断开后不能恢复。→ 判据：**消费端可写会让“源”失去权威**；停止同步要当不可逆操作确认。
+- **★来源边界要写清，脚本能力要单独声明**：支持整个 repo、文件夹或单个 `SKILL.md`，但必须指向 github.com 上的 branch；tag、commit、GitHub Enterprise Server 不支持。同步会保留全部文件，但运行时当前不执行技能里的脚本。→ 判据：**“文件同步成功”不等于“脚本能跑”**；不要把不可执行脚本当成已生效能力。
+- **与既有版本 pin / 供应链条目的分工**：既有条目管“钉版本、审来源、装前验货”；本条管**源到运行时的持续同步、待接受闸门、发布版本钉住、只读消费端**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（技能源同步与发布治理）/ 工具（source、scope、update gate）/ 可复用 Skill（技能同步验收单）。触发词：Skill Sync、source of truth、hourly check、update available、accept update、published version pin、Passed/Warning/Blocked、read-only synced skill、Stop syncing、scope inheritance。

@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.11
+version: 1.540.12
 module: KI
 modules: KI
 ---
@@ -84,13 +84,7 @@ modules: KI
 - **提升层**：工具（技能目录与按需加载）/ 工作流（description 触发面→正文→脚本/引用）/ 可复用 Skill（渐进披露打包检查单）。触发词：progressive disclosure、Discovery/Activation/Execution、name and description only、full SKILL.md on match、scripts executed not read、references on demand、small context footprint。
 
 ## r1222A-3 · 技能源同步：GitHub 是源、运行时是消费端，变更必须过「待接受」闸门（来源：n8n《Skill Sync in n8n》`https://blog.n8n.io/skill-sync-in-n8n/`，2026-12-07，2026-12-10 r1222A 实拉；逐串命中 `GitHub stays the source of truth` / `checks the source for changes every hour` / `waits as an update for you to review` / `Published agents keep the version they were published with until you publish them again` / `Passed, Warning or Blocked` / `cannot edit its content in n8n` / `Stop syncing`）
-- **★把“写技能”和“用技能”拆成两端，中间只做同步**：GitHub 保留 branch / PR / code review；运行时只负责把源里的技能发给 agent、Assistant、MCP client。同步器不成为第二编辑面。→ 判据：**两处都能改，就一定会漂移**；要改内容回源仓库改，再回来接受更新。
-- **★更新默认不即时生效：先变成“待接受”，当前版本继续服务**：源每小时检查一次；有变更只标 update available，展示 changed files，等人接受后才生成新版本。已发布 agent 继续用发布时钉住的版本，直到重新发布。→ 判据：**“源变了”与“生产变了”必须分开**；自动跟随 main 等于把未评审改动直接推给用户。
-- **★入口安全门分三档，Blocked 不可覆盖**：Passed 直接导入；Warning（如指向新域名、隐藏 Unicode 字符）必须由人读过再决定；Blocked 直接拒绝，没有 override。每个来源再绑定 scope（global / team project / personal project），同一来源的技能继承同一 scope。→ 判据：**警告要有人读，阻断不能点“仍要继续”**；只做二值通过/拒绝会逼人绕过。
-- **★同步来的技能在消费端只读，版本历史可 diff**：不能就地编辑；要改就 Open in GitHub。接受更新前看 changed files，接受后进 version history。`Stop syncing` 是单向门，断开后不能恢复。→ 判据：**消费端可写会让“源”失去权威**；停止同步要当不可逆操作确认。
-- **★来源边界要写清，脚本能力要单独声明**：支持整个 repo、文件夹或单个 `SKILL.md`，但必须指向 github.com 上的 branch；tag、commit、GitHub Enterprise Server 不支持。同步会保留全部文件，但运行时当前不执行技能里的脚本。→ 判据：**“文件同步成功”不等于“脚本能跑”**；不要把不可执行脚本当成已生效能力。
-- **与既有版本 pin / 供应链条目的分工**：既有条目管“钉版本、审来源、装前验货”；本条管**源到运行时的持续同步、待接受闸门、发布版本钉住、只读消费端**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（技能源同步与发布治理）/ 工具（source、scope、update gate）/ 可复用 Skill（技能同步验收单）。触发词：Skill Sync、source of truth、hourly check、update available、accept update、published version pin、Passed/Warning/Blocked、read-only synced skill、Stop syncing、scope inheritance。
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1225B-3 · 一个 API 面要同时供“人读、Agent 读、MCP 调”三份产物：改接口必须三处同波更新（来源：GitHub `langbot-app/LangBot`·`README.md` 2026-12-10 本轮实拉；逐串命中 `The skills/ directory is the single source of truth for working with LangBot` / `AGENTS.md — Every repo ships an AGENTS.md (symlinked to CLAUDE.md)` / `the rule that API changes must keep the MCP server and skills in sync` / `llms.txt — Machine-readable project context for LLMs is published on the website` / `MCP Server — ... mirroring the HTTP API`）
 - **★仓库里的 `skills/` 就是唯一事实源，不是“又一份文档”**：插件开发、核心开发、端到端测试、部署、MCP 运维都从这一目录取方法；外部文档与教程只能是它的投影。→ 判据：**同一个操作出现第二种写法时，先改 `skills/`，再让其他面跟着变**；否则三份说明书会各说各话。
 - **★`AGENTS.md` 与 `CLAUDE.md` 用符号链接指向同一份，避免两套指令漂移**：原文 `symlinked to CLAUDE.md`；内容写架构、约定，以及“API 变更必须让 MCP server 与 skills 同步”的硬规则。→ 判据：**同一语义不要复制两份**；复制出来的第二份迟早只改一半。
@@ -340,15 +334,7 @@ modules: KI
 - **与既有条分工**：`wb-skill-authoring` 既有条管**frontmatter 六字段可移植性与越界字段硬报错**、`skills-security-check` 管**安装前扫描**；本条管**执行特性在远端全部失效这一整类边界**，重叠约 30%、独有增量 >65%。→ **提升层**：可复用 Skill（远端/本地双包拆分）／工作流（分发前自检：有没有 `!`、`@`、路径变量）。触发词：MCP-provided skills、features that don't apply、`!` 命令不执行、`@` 不附带、${CLAUDE_PROJECT_DIR}、知识包与执行包。
 
 ## r1294A-1 · 写给代理看的文档：两种载荷、信息层级阶梯、完成判据的清晰与要求、引导词与否定陷阱（来源：GitHub `mattpocock/skills`·`skills/productivity/writing-for-agents/SKILL.md`（SHA a37608da），2026-12-13 r1294A 经 GitHub contents API 实拉；逐串命中 `Every document and pointer you add spends one of two budgets` / `Context load` / `Cognitive load` / `the human is the index` / `information hierarchy, a ladder ranked by how immediately the agent needs the material` / `Progressive disclosure is the move down the ladder` / `premature completion` / `sharpen the bound first` / `Hiding only works across a real context boundary` / `Leading words` / `steering by prohibition drags the forbidden behaviour into context` / `no-op`）
-- **★两种载荷，任何一种都不能白花**：一是**上下文载荷**（每轮都躺在窗口里、不管触发不触发的成本：`AGENTS.md` 一行、技能描述、常驻提示），二是**认知载荷**（压在人身上的成本：有哪些文档、什么时候该去翻哪本——**人是索引**）。→ 判据：**认知载荷不是要最小化的东西，它是人类主体性的价格**；该花在人判断值钱的地方，不值钱的地方才去掉。
-- **★信息层级是一架按"多急着要"排序的阶梯**：① 文件内步骤（代理按顺序做什么，主层）② 文件内参考（按需查，可以是扁平的并列规则集，不算毛病）③ 披露出去的参考（挪到别的文件，靠指针按需加载）。**推进去太少→顶层膨胀；推进去太多→把真需要的东西藏起来**，这个张力就是全部决策。→ 判据：**渐进披露首先不是省 token，是保护层级**；最干净的披露判据是**分支**——每条分支都要的留在文件内，只有部分分支会走的推到指针后面。
-- **★共置 vs 散布**：同一概念的**定义、规则、例外要压在一个标题下**，读一处就带出邻居；散布会把一个意思碎成多处（与"重复"不同：重复是同义两处，散布是一义多片）。文件整体读起来像"为代理写的文档"，就是共置做对了。
-- **★完成判据要同时清晰且要求高**：每一步收尾都要有"怎么算做完"。不清晰会招来**提前完工**（还没真做完就滑向"已做完"，因为后面步骤在眼前晃）；对抗顺序是**先磨清晰边界（本地、便宜）**，只有在边界确实模糊且真的观察到抢跑时，才用拆分把后续步骤藏起来——而**藏只在真正的上下文边界上有效**（交接或子代理派发）；同一次调用内联调用什么都清不掉。要求则决定**腿力**（自动去挖的深度）："每个改过的模型都交代过" 比 "产出一份改动清单" 硬得多；全参考型文档也靠"每条规则都适用过"这样的穷尽条款绑住。
-- **★引导词（leading word）**：挑一个**模型预训练里本来就有的紧凑概念**（*课*、*战争迷雾*、*曳光弹*），当 token 反复用、绝不当句子用——它自己会积累出一份分布式定义，用最少 token 锚住一整片行为，因为借了模型已有的先验。**自造词要先付定义成本**，能借就借；同一组三元组在三个地方各写一遍，就是该收成一个词的信号。
-- **★否定是引导词的孪生陷阱**：用禁令驾驶会把被禁行为**拖进上下文并让它更可得**（"别想大象"，满脑子都是大象）；禁令只是弱修饰，被强激活的概念会压过去。→ 做法：**正面写目标行为**（"写一行注释"），让被禁的那种根本不被说出口；只有当它真的是无法正面表述的硬护栏时才留禁令，且必须配上正面目标。
-- **★剪枝四查**：① 单一真源（同义两处＝维护翻倍、还会把它的层级抬虚高）② **环境也是真源**（`package.json` 脚本、配置、目录布局、`--help`），文档复述它就是**缓存**，只在"查起来贵"时才配；缓存该写的是**查不到的东西**：没写下来的约定、选型理由、配置不承认的坑 ③ 相关性（早就不承重或已过时的行要删）④ **逐句查 no-op**（模型默认就会照做的话＝花了载荷什么也没说），且这个判定**是模型相对的**，两个人争"是不是 no-op"其实是在争默认行为，靠实跑文档定胜负，不靠辩论——失败了整句删，别抠字。
-- **★默认命运是沉积（sediment）**：加一条感觉安全、删一条感觉危险，于是层层堆到必须往下钻芯才找得到还活着的那层。→ 判据：**定期按上面四查往回收，而不是只往上加**。
-- **提升层**：模型（文档写法与代理注意力机制）／可复用 Skill（写文档的自检单：两载荷 → 层级 → 共置 → 判据清晰+要求 → 引导词 → 否定转正面 → 四查剪枝）。
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1300A · 用户修正沉淀成规则：五信号 / 三档层级 / 检查优先（1 点，正文在 references/knowledge-base.md）
 
 ## r1303B-4 · （全文已下沉 references/knowledge-base.md 同名小节，r1446B 正文预算下沉）
@@ -493,3 +479,17 @@ modules: KI
 - **判据**：改技能组织结构后，先看"轨迹里是否真的去读了支撑文件、是否真的按它改了"（可观测事件），再看通过率；只看通过率会把有效改造误判为无效。
 - **提升层**：工作流（技能改造的验收指标）；与 r1486C-1 分工：那条管怎么瘦，本条管改完怎么验。
 - 来源：arXiv 2606.11543《SkillJuror: Measuring How Agent Skill Organization Changes Runtime Behavior》摘要实拉（2026-12-20）。判重：`SkillJuror` 0 · `触及资源` 0，四态=增。
+
+## r1488C-2 · 指令强度按"脆弱度"校准：灵活处讲为什么、脆弱处写死命令；多方案只给一个默认 + 逃生口（SA · 2026-12-20 实拉；全文 `references/r1488C_指令强度校准与Gotchas.md`）
+- **官方把这条写成 "Match specificity to fragility"**：多路都对、任务容得下变化时**给自由 + 解释 why**（agent 理解目的后能在上下文里做更好判断）；操作脆弱、必须固定顺序时**写死**——逐字示范 `Run exactly this sequence` / `Do not modify the command or add additional flags.`
+- **★同一份技能里要分段校准**：不是整篇都硬或都软，按每段自己的脆弱度决定。
+- **★给默认，不给菜单**：逐字 "pick a default and mention alternatives briefly rather than presenting them as equal options"；反例是把 pypdf / pdfplumber / PyMuPDF / pdf2image 并列丢给 agent。
+- **★读轨迹诊断三类病因**：指令太模糊（agent 反复试几种做法才成功）／指令不适用当前任务（agent 照样照做）／选项太多没默认。看到这三种行为就先改指令，别怪模型。
+- **判重**：`fragility` 2 处（非本节口径）、`defaults, not menus` 1 处（弱）；与既有"description 触发词"条互补（那条管被不被激活，本条管激活后写多硬）。**提升层**：可复用 Skill（写作校准表）。
+
+## r1488C-3 · Gotchas 段要留在 SKILL.md 正文里，别下沉；每次被纠正就把那条纠正写进 Gotchas（SA · 2026-12-20 实拉；全文 `references/r1488C_指令强度校准与Gotchas.md`）
+- **官方判断**："The highest-value content in many skills is a list of gotchas"——指**违背合理假设的环境事实**（软删除表必须带 `deleted_at IS NULL`；同一 ID 在库里叫 `user_id`、在鉴权服务叫 `uid`、在计费 API 叫 `accountId`；`/health` 只要 web 在跑就 200，要看 `/ready` 才知 DB 通不通），不是"注意处理错误"这类泛建议。
+- **★摆放位置有硬理由**：gotcha 放在 `SKILL.md`，因为 **agent 认不出"什么时候该去读 reference"**；放 references 就得先有触发意识，那正好是 gotcha 要防的失败。
+- **★迭代闭环**：每被纠正一次，就把纠正写进 gotchas——官方称这是"最直接的迭代改进方式"（"one of the most direct ways to improve a skill iteratively"）。
+- **★配套：从真实任务提炼而不是让模型凭空写**——记录四样：走通的步骤 / 你做过的纠正（"用 X 不用 Y"）/ 输入输出格式 / 你补的项目背景；纯模型生成的技能只会产出"妥善处理错误"这种空话。首稿必须真跑一遍，**把成功和失败结果一起**回灌再改。
+- **判重**：`Gotchas` 5 处均为泛提，无"留在正文因其触发不可预判"这条理由；`steps that worked` 1 处。**提升层**：可复用 Skill（gotcha 段维护规则）。
