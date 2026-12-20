@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.30.2
+version: 2.31.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -489,3 +489,11 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 **★独点3 · 边界**：O(n²)/代 C 更新 + O(n³) 特征分解⇒n 到约 100 尚可，更高维用 sep-CMA-ES/VD-CMA；需若干代 λ≈4n 次评估(最少 max(20,4n))，评估 <1ms 时开销不划算。与既有 bandit/PBT 分工——那些调超参调度/种群，本条是**单个连续黑盒目标的自适配分布搜索**。判据：报结果带维度/预算/变体(IPOP/BIPOP 重启)。
 - 来源：Hansen 2016《The CMA Evolution Strategy: A Tutorial》arXiv:1604.00772 + Hansen & Ostermeier 2001 · INRIA HAL PPSN2024 CMA Tutorial(CSA/步长控制) · Omnipedia CMA-ES(μ_eff 推导) · HumpDay(DEAP/cmaes 参数与适用边界)。均 2026-12-20。
 - 判重五重锁：全库 `CMA-ES` 3、`协方差矩阵自适应` 0，agent-evolution 正文无专节(已有 PBT r894B/bandit r717A)；module-memory AI/co-learn 0。四态=增，豆包自留地 0 落地。触发词：CMA-ES、协方差矩阵自适应、Hansen、进化路径、CSA、rank-1、μ_eff、仿射不变、黑盒优化。
+
+
+## §r1488B · 神经架构搜索 DARTS：离散架构松弛成可微双层优化（AI · 2026-12-20 实拉，GitHub 论文笔记+aiknowledge+PMC10073187+PMC10948806+CSDN DevPress+PMC11202081 ≥5 独立域一手；全文 `references/r1488B_神经架构搜索DARTS.md`）
+
+- **★独点1 · 三支柱**：连续松弛（softmax 把架构参数 α 变各操作概率加权和）+ 超网络 supernet（所有候选架构共享权重、一次训练评估所有子网）+ 双层优化（固定 α 训 w 最小化训练损失、固定 w 优化 α 最小化验证损失）。报 DARTS 必写清 α/w 双层、softmax 松弛、cell 的 DAG 三件。
+- **★独点2 · 一阶近似+离散化**：架构梯度用当前 w 代最优 w*，链式项用有限差分近似把 O(|α||w|) 降到线性；离散化每节点保留 top-k 最强操作后从头重训。GPU-days 是论文口径（单卡几天 vs NASNet 数百 GPU 天），引用带基准名。
+- **★独点3 · 两毛病+改进谱系**：退化（边收敛到只靠 Identity/池化）+ 性能 gap（连续搜索与离散重训对不上）；SNAS 用 Gumbel-Softmax 随机松弛、ENAS 权重共享降成本 1000×、ProxylessNAS 路径二值化、P-DARTS 补 depth gap、PC-DARTS 通道采样。与 MAML(r784A)/OPRO(r1378K)/CMA-ES(r1485C)/Hyperband(r776A) 分工——本条搜网络结构本身。
+- 来源：GitHub NLGithubWP/tech-notebook + aiknowledge.cn + PMC10073187 + PMC10948806 + CSDN DevPress + PMC11202081，均 2026-12-20。判重五重锁 AI refs 68 篇无 NAS/DARTS 同名，四态=增，豆包自留地 0 落地。触发词：NAS、DARTS、连续松弛、supernet、双层优化、架构参数、ENAS、SNAS、操作坍缩、depth gap。

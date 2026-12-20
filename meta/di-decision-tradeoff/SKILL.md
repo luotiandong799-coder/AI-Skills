@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.38.1
+version: 1.39.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -163,3 +163,11 @@ version: 1.38.1
 **★独点3 · 制度化解药**：预设退出标准(exit criteria)、交**未参与初始决策的第三方**决定续停、轮换决策权、独立复核。判据：继续投入必须只用未来现金流/机会成本论证，把「已投入」显式排除；与 §r1459B 模糊厌恶分工——那条管概率不可知，本条管已投入绑架未来。
 - 来源：Staw 1976《Knee deep in the big muddy》· 李锐/李爱梅/凌文辁《承诺续扩现象及其心理机制》心理科学进展（暨南大学）· 百度百科「承诺升级」· abstractopedia《Escalation of Commitment》。均 2026-12-20。
 - 判重五重锁：DI 正文 `承诺升级` 6(泛)、`escalation of commitment` 3(词面)，无独立小节；module-memory DI 0、co-learn 0。四态=增，豆包自留地 0 落地。触发词：承诺升级、承诺续扩、escalation of commitment、sunk cost、自我申辩、退出标准。
+
+
+## §r1488A · 有限理性与满意化：优化不可执行时，程序理性是唯一可用理性（DI · 2026-12-20 实拉，cognitivepsychology/Gobet&Lane PDF/HealthEconomics.wiki/北大心理科学进展/Wikipedia ≥5 独立域一手；全文 `references/r1488A_有限理性与满意化.md`）
+
+- **★独点1 · 有限理性≠非理性**：Simon(1955/1979) 三约束=问题难度+心智有限计算容量+可用时间；用可行程序而非算最优。程序理性按过程评判（给定信息/资源下合理），实质理性按结果评判（是否客观最优）。报"非理性"前先分是偏离结果还是过程已合理。
+- **★独点2 · 满意化=顺序搜索+期望水平阈值**：三步=设 α→选第一个 ≥α 的选项→β 时内无满足则调 γ 继续；阈值随经验升降（好选项易得则升、环境严苛则降）。628 家二手车商 97% 用满意化（中位价起、24 天未售降约 3%）。报满意化必写阈值来源/搜索顺序/调整规则，否则退化成"够好就行"。
+- **★独点3 · 两路线互不支配**：Simon 诺贝尔演说——简化世界求最优 vs 现实世界求满意，一般无一方支配。与 §r1378B 贝叶斯决策/§r768C minimax regret 分工：那些给定表征算最优，本条先判算力/信息是否允许算最优；与 §r853B 前景理论（偏好偏离）异命题。
+- 来源：cognitivepsychology.com + mystmg.com + Gobet&Lane 学术 PDF + HealthEconomics.wiki + 北大心理科学进展 PDF + Wikipedia，均 2026-12-20。判重五重锁 DI 正文/refs/module-memory/co-learn 无独立节，四态=增，豆包自留地 0 落地。触发词：有限理性、满意化、satisficing、bounded rationality、程序理性、期望水平、满意即止。
