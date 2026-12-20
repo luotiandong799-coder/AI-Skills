@@ -1,7 +1,7 @@
 ---
 name: wb-ponytail
 description: "写代码/实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性或修 bug 涉及编码时自动应用：先判断是否真需要、有没有现成方案或标准库/平台原生能力，最后才写最简可用代码；非代码任务不套用，生成类视觉任务转 `wb-visual-gen`。"
-version: 1.118.1
+version: 1.118.2
 module: CI
 modules: CI
 ---
@@ -478,3 +478,12 @@ modules: CI
 **失败必须非零**：压缩失败或 Gateway 不可达一律非零退出，脚本与定时任务才不会把"静默无操作"当成功；会话不存在在两种模式下都是错误；会话存在但无历史/无可截断则是**显式 no-op**。
 
 **斜杠命令不是压缩入口**：从 CLI 用消息方式发 `/compact` 会被授权发送者检查拒掉并给出正确指引，不会静默成功——判断一个"命令"是否真的执行，看它有没有对应 CLI/RPC 路径，别看输出像不像。
+
+## r1495B-3 · 优化验收的三条硬纪律：度量口径分层、只收"无交易"收益、两轮无候选即停（来源：`1jehuang/jcode` `docs/MEMORY_BUDGET.md`（SHA `69ca3257f58f`，41,514B，2026-12-21 r1495B 经 GitHub MCP 实拉）；逐串命中 `JSON size is an attribution proxy, not a guaranteed heap bound` / `Removing a serialization allocation does not qualify as a no-tradeoff gain when it adds that CPU cost` / `Two ranked follow-up passes finding no further actionable candidate establish a practical stopping point`；全库 `attribution proxy` 0 命中）
+
+- **★度量口径必须分层，别拿代理当上界**：文档把 allocator-live 字节、进程 PSS/private、唯一 backing、字符串容量、序列化 JSON 大小分开列，并明说 `JSON size is an attribution proxy, not a guaranteed heap bound`。判据：**报"省了多少"必须同时报是哪一种口径**——用序列化大小冒充堆占用是最常见的虚报。
+- **★只收"无交易"的收益，有代价的一律拒**：一个 4 KiB 有界哈希写入器省了分配却让 CPU 涨 **26%/31%/16%**（小请求/多小字段/大 Unicode），被明确拒绝；wire 压缩省了容量但**没有可测的峰值内存收益**，也被拒。判据：**"省了 X"必须附"没花 Y"**；只改善计数器的优化不算优化。
+- **★停止判据是"两轮排序复查找不到可行动候选"**，不是"理论上还能优化"：官方写明这不构成"不存在优化"的定理，但**不得仅因理论潜力重开已盘过的清单**；每个剩余归属项都要留下处置结论或"缺归因"的说明。判据：**优化轮要有终点声明**，否则会变成无限"再挖一层"。
+- **★落地验证要用隔离工作负载，不用生产重启推断**：固定二进制、私有 home/socket、同 session 数下的稳定采样，并显式排除繁忙 profile；每次结论都要标注"这是该 fixture 的测量，不是生产 RSS"。判据：**没有配对测量的"节省"只能标"结构改善"**。
+- **判重**：本技能既有条管"token 节省率分层、压缩策略、脚本失败非零"；本条补**性能/内存优化的验收纪律与停止条件**，重叠约 25%，独有增量 >70%。
+- **提升层**：工作流（优化验收流程）／可复用 Skill（三层口径表 + 两轮停止法）。触发词：attribution proxy、no-tradeoff、CPU 涨被拒、两轮无候选即停、隔离 fixture、不是生产 RSS。

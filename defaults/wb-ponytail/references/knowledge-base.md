@@ -598,3 +598,12 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **★必要插件的最小面原则**：默认只挂一个最常用工具，其余显式开启；插件卸载时要把宿主原有行为还回去（恢复被替换的实现、关掉常驻进程）。
 - **判重**：`少一层壳`/`失败链路`/`双段式` 全库 0（r1426C-5 讲"为什么卸"与"换工具怎么绑定"，本条讲**新增能力的默认路线与四问判据**，是决策层而非话术层）。**提升层**：工作流（新增能力的路线选择）/ 可复用 Skill（四问清单）。
 - 触发词：能不能不装插件、本地 skill 化、插件能不能卸、多一层壳、自带能力够用、最小面、还权宿主、验证真的在用。
+
+## r1495B-3 · 优化验收的三条硬纪律：度量口径分层、只收"无交易"收益、两轮无候选即停（来源：`1jehuang/jcode` `docs/MEMORY_BUDGET.md`（SHA `69ca3257f58f`，41,514B，2026-12-21 r1495B 经 GitHub MCP 实拉）；逐串命中 `JSON size is an attribution proxy, not a guaranteed heap bound` / `Removing a serialization allocation does not qualify as a no-tradeoff gain when it adds that CPU cost` / `Two ranked follow-up passes finding no further actionable candidate establish a practical stopping point`；全库 `attribution proxy` 0 命中）
+
+- **★度量口径必须分层，别拿代理当上界**：文档把 allocator-live 字节、进程 PSS/private、唯一 backing、字符串容量、序列化 JSON 大小分开列，并明说 `JSON size is an attribution proxy, not a guaranteed heap bound`。判据：**报"省了多少"必须同时报是哪一种口径**——用序列化大小冒充堆占用是最常见的虚报。
+- **★只收"无交易"的收益，有代价的一律拒**：一个 4 KiB 有界哈希写入器省了分配却让 CPU 涨 **26%/31%/16%**（小请求/多小字段/大 Unicode），被明确拒绝；wire 压缩省了容量但**没有可测的峰值内存收益**，也被拒。判据：**"省了 X"必须附"没花 Y"**；只改善计数器的优化不算优化。
+- **★停止判据是"两轮排序复查找不到可行动候选"**，不是"理论上还能优化"：官方写明这不构成"不存在优化"的定理，但**不得仅因理论潜力重开已盘过的清单**；每个剩余归属项都要留下处置结论或"缺归因"的说明。判据：**优化轮要有终点声明**，否则会变成无限"再挖一层"。
+- **★落地验证要用隔离工作负载，不用生产重启推断**：固定二进制、私有 home/socket、同 session 数下的稳定采样，并显式排除繁忙 profile；每次结论都要标注"这是该 fixture 的测量，不是生产 RSS"。判据：**没有配对测量的"节省"只能标"结构改善"**。
+- **判重**：本技能既有条管"token 节省率分层、压缩策略、脚本失败非零"；本条补**性能/内存优化的验收纪律与停止条件**，重叠约 25%，独有增量 >70%。
+- **提升层**：工作流（优化验收流程）／可复用 Skill（三层口径表 + 两轮停止法）。触发词：attribution proxy、no-tradeoff、CPU 涨被拒、两轮无候选即停、隔离 fixture、不是生产 RSS。

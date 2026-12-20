@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.235.9
+version: 1.235.10
 module: CI
 modules: CI
 ---
@@ -439,7 +439,6 @@ modules: CI
 - **与既有条分工**：本条管**答案级复用与阈值门**；`wb-context-compressor` 的"快路径"指上下文裁剪路径，不是答案复用，重叠 <20%。
 - **提升层**：工作流（沉淀-命中-缺口复盘闭环）／可复用 Skill（批准答案集）。触发词：annotation reply、fast path、相似度阈值、命中率、重建索引。
 
-
 ## r1473C-1 · 省 token 不等于省账单：压缩必须保住"可复用的前缀"，重压缩本身有缓存失效成本（来源：arXiv 2612.28833 SkillZip Pro MAX，2026-12-17）
 - **核心反直觉**：**fewer tokens ≠ less real billing cost**。压缩若打散了推理缓存可复用的那段输入，token 降了而账单没降甚至升。省 token 与省账单是**两个不同轴**（衔接 r658B-1 的"整包加载量"口径，本条补成本记账面）。
 - **算法要求**：对每个"仍满足技能要求"的候选方案，**按完整请求分词并分别计 cached / uncached token**，算总成本＝构建这些文件的成本 ＋ 处理其输入的成本；不是只数技能文件省了几个字。
@@ -480,13 +479,6 @@ modules: CI
 ## r1481B-1 · 长文验收的失败主因是"漏"不是"编"：用无参考的覆盖审计 agent 查漏，token 还少 36%（来源：arXiv 2601.04424《Gavel: Agent Meets Checklist for Evaluating LLMs on Long-Context Legal Summarization》，12 个前沿模型、多文档法律案例（单案常超 100K token）、160 小时人工标注；2026-12-20 r1481B 实拉 abs；双键判重 `2601.04424` 0 · `Gavel` 0）
 （正文已下沉至 `references/knowledge-base.md`）
 
-## r1490C-2 · 用量是"最近一次请求的快照"不是累计：替换不累加，缺计数是未知不是 0（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
-- **★快照语义**：`token_usage` 是 latest **provider request** 的快照，`not a delta or a running turn total`；一轮多次调用要**替换**计数器而不是相加，流式期间提供方还可能改数。
-- **★缺的不能当零**：`Missing counters are unknown, not zero`；`An absent price is not zero`；`{"status":"unpriced"}` 与 `{"status":"partial"}`（必填字段可能是 0 占位）都不许计价。
-- **★缓存计价要按 TTL 拆**：`cache_write_ttls` 把 `cache_creation_input` 拆成 `five_minutes` / `one_hour`，拆出来的分项**不能再加进写总量**；OpenAI 把 cache reads 算在 `input` 里，Anthropic 分开报。
-- **★总量只认完整覆盖**：history 里的 turn total 要求该指标在所有 assistant 轮次上完整且不溢出，否则只能报"未知"。
-- **判据**：做用量/成本看板时先问"这是快照还是累计"，把 unknown / unpriced / partial 显式显示成未知，别在报表里悄悄变成 0。**提升层**：工具（计量口径）/ 工作流（成本核算）。
-
 ## r1491B-2 · 预算闸在"价格未知"时必须降级成时间闸并明说，不许假装有预算（来源：openhackai/OpenHack README（SHA 2f2f0a70，v2.1.1，2026-12-21 r1491B 经 GitHub MCP 实拉）；逐串命中 `The spend limit needs the model's price` / `for other models only the time limit applies`）
 
 - **★双闸并列、先到先停**：每次任务同时设**时间上限**与**花费上限**，谁先到就停——只设一个等于没有上限。
@@ -494,3 +486,13 @@ modules: CI
 - **★订阅制不是零成本，是未知成本**：走订阅登录的用量显示为 `unknown`，不能按 0 记；按 0 记会让"预算内"变成假结论。
 - **判据**：没有单价就别报"花了多少钱"，只报"用了多少次调用/多长时间"；预算承诺必须绑定价目表版本与更新时间。与 r1276A-3 双层预算闸分工：那条管"闸设几层"，本条管"价格缺失时闸怎么退"。
 - **提升层**：工具（预算闸设计）／工作流（成本口径）。触发词：spend limit、unknown price、时间闸、订阅成本。
+
+## r1495B-2 · 用量记账的口径与幂等：单位是单次响应、缓存两种约定、先落盘再投递、持久 ack 才删（来源：`1jehuang/jcode` `docs/token-accounting-reliability.md`（SHA `ce5ec77cf472`，2026-12-21 r1495B 经 GitHub MCP 实拉）；逐串命中 `The authoritative accounting unit is a provider response, not a user turn or a session` / `Some providers include cached input inside input tokens, while others report disjoint buckets` / `Remove a pending report only after a positive durable database acknowledgment` / `Attribute delayed reports to the day the usage occurred`；全库 `disjoint buckets` 0 命中）
+
+- **★计数单位是"单次响应"，不是"一轮"也不是"会话"**：`An agent turn can make many responses`；**压缩请求与 sidecar 请求也消耗 token，必须单独列账**；**不要把上游 rollup 再累加进会话总量**——那是重叠流量，相加即重复计费。判据：**先定单位再谈总量**；"一轮花了多少"本身是聚合口径，不能和逐次响应账并列。
+- **★缓存有两种约定，别按一种算法套两家**：有的 provider 把 cached input **算在 input tokens 内**，有的报**互斥分桶**；v2 报文已是互斥桶，**再减一次缓存就是重复扣**。判据：**拿到 usage 先问"缓存是否已在 input 里"**，否则总量与金额都会错。
+- **★记账幂等四律**：① 先持久化再异步投递；② 重试与重启时**事件身份与发生时间不变**；③ 只在**持久化 ack** 之后删 pending（备份 firehose 写成功不算）；④ **去重保留窗口与重放接受窗口绑定**——剪了收据又接受旧重试，等于双计。
+- **★按发生日归属，不按重试日**：延迟上报记到 usage 真正发生的那天。判据：**日账单错位通常不是漏记，是按了重试日期落账**。
+- **★能证明的边界要写出来**：自动重放只接受 7 天内、收据保留 8 天；"绿的探针只证明现在可用，不证明历史上没缺口"；本地测试通过≠生产修复。判据：**报告里必须区分"观测到的用量"与"账单级完整"**，缺的就说缺。
+- **判重**：本技能既有条管"隐形开销四类、按请求不按流程、重试信封与用量回退"；本条补**记账口径（单位/缓存两约定/重叠流量）与投递幂等四律**，重叠约 40%，独有增量 >55%。
+- **提升层**：工具（用量账本设计）／工作流（对账与延迟归属）／可复用 Skill（幂等四律）。触发词：provider response 为单位、disjoint buckets、cached input 已在 input 内、durable ack、去重窗口=重放窗口、按发生日归属。

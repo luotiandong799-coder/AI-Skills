@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.10
+version: 1.562.11
 agent_created: true
 module: EI
 modules: EI
@@ -464,14 +464,6 @@ modules: EI
 - **★扩展有硬顶与去重**：自动扩展最多五轮（`the five-round automatic expansion limit`），`Repeated names do not reopen completed work`，被不可达目标挡住的方向标 `◌` 不排队。
 - **判据**：每批收尾写 2–3 条"跟原始请求比还差什么"，能落成动作的当场转成待办，纯念想只记笔记。**提升层**：工作流 / 可复用 Skill（收尾检查表）。
 
-## r1490A-3 · 不设 blocked 状态：阻塞写成三种条件，取消是动作＋理由并留审计（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490A 经 GitHub MCP 实拉；全库 `future_work` 0、`waiting_on` 0、`阶段屏障` 0）
-- **★状态只有 pending / in_progress / completed**：`A todo has no "blocked" state`；`These are conditions on unfinished work, not lifecycle statuses`，卡住时任务仍留 pending/in_progress。
-- **★三种条件各管一类**：`waiting_on: {ids, reason}`＝在等别处正在跑的活（后台任务或队员）；`requires_user_auth: {reason}`＝只有人才能做的登录/2FA；`cannot_complete: "<reason>"`（goal 级）＝真正做不到。清除用 `null`/`""`。
-- **★别把普通挫折当阻塞**：`A failed command, a retry, an approval, or a decision is not a reason to pause`——失败、重试、等审批都不算。
-- **★取消是动作不是状态**：`{"cancel":[{"name":..., "reason":...}]}` 移除条目并记下撤回原因，`It does not count as successful completion`；有下游依赖要先重定向或同笔清依赖；撤销史落 `JCODE_HOME/todos/cancellations/`。
-- **★提醒会自停**：连续两轮自动提醒都没调工具就停发提醒（失败的工具调用也算重置），任务保持开放，`/poke` 或新消息恢复。
-- **判据**：不要为"卡住"新增状态；用条件字段表达并写明解除条件，取消必须带理由，交付统计里取消不计入完成。**提升层**：工作流 / 工具（状态机设计）。
-
 ## r1493B-1 · 校验失败只修被点名的那一次调用：局部修复用 Best-of-N 三分之一的 token 拿到同等增益，重跑整条流程几乎无效（来源：HF `ibm-research/programmatic-inference`《Programmatic Inference: Compiling Requests into Self-Verifying Programs》2026-12-14，2026-12-21 r1493B 实拉 19,019 字；逐串命中 `retry the associated call with feedback, up to a fixed attempt budget` / `preserving the program and any completed work from other calls` / `Local repair delivers gains comparable to Best-of-N and rejection sampling with fewer extra generated tokens` / `Re-running or regenerating the whole program helps less`）
 
 - **★修复粒度＝失败点，不是返工整体**：把"检查项→对应调用"绑定，失败只带反馈重试那一次，已完成的其他调用与中间产物保留。原文表 3（3B/8B，相对无修复的增益点数与每任务额外 token）：局部修复 **+2.3/+1.7，约 188/175 token**；拒绝采样 +2.1/+2.2，319/322；Best-of-N +2.7/+2.1，**495/631**；**重跑整程序仅 +0.9/+0.6（121/114）**；重新生成程序 +0.8/+0.5（460/380）。
@@ -494,3 +486,12 @@ modules: EI
 - **★缺字段时不能默认成功**：老版本桥不开 `turn_outcome` 就不发这两个字段，此时必须回退读更早的 `turn_stopped` 与 `error` 事件；"没收到失败"≠"成功"。
 - **★自用判据**：任何一次长任务收尾，先确认"有没有显式完成信号"；只有输出文本、没有结束状态，一律按未确认处理，先查状态再汇报。
 - **与 r1490A-2/3 分工**：那两条管收尾复查与阻塞条件，本条管**如何读完成信号（含降级路径）**。**提升层**：工作流（完成判定）/ 工具（事件回退读取）。触发词：turn_done、stop_reason、传输中断、缺字段、默认成功、完成信号。
+
+## r1495B-1 · 前台预算是"交棒线"不是"执行截止"：超时把仍在跑的调用转后台，不取消也不重启（来源：`1jehuang/jcode` `docs/TOOL_BACKGROUND_TIMEOUT.md`（SHA `5a921f7aecfb`，2026-12-21 r1495B 经 GitHub MCP 实拉）；逐串命中 `adopts the still-running tool as a background task` / `It does not cancel or restart the operation` / `This setting is not an execution deadline` / `bg wait itself is exempt`；全库 `auto_background_timeout_ms` 0 命中）
+
+- **★交棒 ≠ 取消**：预算到期时宿主"收养"仍在跑的工具为后台任务，返回 task ID，agent 继续往下走；`It does not cancel or restart the operation`。判据：**把"慢"和"错"分开**——慢任务该交棒等结果，不该被杀掉重跑（重跑会重复副作用）。
+- **★预算在调用开始时快照**：每次调用启动时取一次配置值，中途改配置不影响在飞调用。判据：**调参是给下一次调用用的**，别指望改配置去救当前卡住的那次。
+- **★默认 3 秒，且 `0` 只关自动交棒**：默认 `3000ms`；设 0 只停用自动交棒，**不动工具自身的超时、显式后台选项、以及工具专属的前台转后台行为**。判据：**这是三个开关，不是一个**——"自动交棒/工具自带超时/显式 background" 要分别设，关掉一个不代表关掉全部。
+- **★等待动作自身必须豁免**：`bg wait` 不参与自动交棒，否则"等依赖"会一次次被转后台，形成链式等待。判据：**同步原语（wait/join/lock）不进异步化名单**。
+- **判重**：本技能既有条管"半个超时就交棒给 fallback"（重试预算视角）；本条管**交棒动作本身的语义边界**（不取消、快照、三开关、wait 豁免），重叠约 35%，独有增量 >60%。
+- **提升层**：工具（前台预算配置）／工作流（长任务交棒与回收）。触发词：auto_background_timeout_ms、交棒不取消、per-call snapshot、bg wait 豁免、0 只关自动交棒。
