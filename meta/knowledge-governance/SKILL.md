@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.141.1
+version: 1.141.2
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -487,13 +487,12 @@ modules: MI,KI
 - **提升层**：工作流（存量/增量分治）／可复用 Skill（防护开关生效面清单）。触发词：file security scan、存量不受新开关约束、Agent 知识库永不扫描、fail-closed、custom endpoint 可达性。
 
 
-## r1473A-1 · 复用单元是副本不是引用：片段库升级不会传播到已用方（来源：Dify Snippets）
+## r1473A-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1475A）
 
-- **来源**：Dify 官方文档《Snippets》`docs.dify.ai/en/cloud/use-dify/build/snippet.md`（2026-12-20 r1473A 实拉 200 / 4,497 字符；逐串判重 `Snippet` 全库仅 1 处（GitHub issue 里的节点 ID 形态），语义层 `片段复用/input variables/published version` 0）
-- **★抽片段时"参数化"和"冻结"的边界是自动判定的，但有一条例外**：从工作流里选节点建片段，**被引用但没被选中的外部量**（上游节点输出、环境变量等）自动变成片段的 **Input Variables**；例外是**模型取自环境变量的 LLM 节点——它在片段里保持固定模型配置**，走到哪都用同一个模型。→ 判据：抽模块时逐项确认"这个依赖是参数还是常量"，环境相关的那几个（模型、端点、租户）必须显式决定，否则会出现"在 A 工作流跑得好、插到 B 就换了模型"的隐性漂移。
-- **★片段以副本插入，编辑原片段不会改变已用它的工作流，反之亦然**：原文 `Editing the original snippet later won't change workflows that already use it, and vice versa.` → **复用单元是 fork，不是引用**。推论很硬：**"库里修好了" ≠ "各处都修好了"**；已插入的实例是各自独立的分叉，必须按使用点逐处重插/比对。
-- **★发布语义**：编辑自动存草稿，**只有 Publish 之后才可用**，工作流永远用已发布版本、不用草稿；每次发布进版本历史，可回看/恢复；片段可导出 DSL 跨工作区分享。→ 判据：复用库的"可用版本"和"正在编辑版本"必须分开记，别把草稿当基线。
-- **★能力边界要提前写死**：片段**没有 Start 节点（User Input/Trigger）也没有结束节点（Output/Answer）**，且**不支持 Knowledge Retrieval 与 Human Input**。→ 判据：抽模块前先问"它是否依赖起止节点或这两类节点"，依赖就抽不出来，硬抽等于把一段不可运行的东西塞进库。
-- **★权限分层**：Owner/Admin/Editor 可建改发布；删除只有 Owner/Admin；插入已发布片段是"任何能编辑目标工作流的人"；Normal 角色看不到片段列表。→ 判据：复用库的"谁能改库、谁能用库"要分开授权。
-- **判据（迁移到任何自带复用机制的体系）**：① 明确复用是引用还是副本——副本就要建"使用点清单"，升级后逐点核对；② 参数化清单里单列"环境相关项"（模型/端点/密钥/租户），逐项决定冻结或参数化；③ 发布版与草稿分账，回滚以发布为单位；④ 把"不能承载的依赖"写成硬约束，放在库里每个模块的头部。
-- **提升层**：工作流（复用模块的漂移治理）／可复用 Skill（复用单元清单模板）。触发词：Snippet、副本语义、fork 不透传、Input Variables、published vs draft、能力边界。
+## r1475A-2 · 判同别把整簇端给模型：给 16 条簇内成员 vs 给 1 条，模型会悄悄下调"同一实体"的门槛，且一次错并会传染（来源：arXiv 2611.22485《Growing Clusters Lower the Bar: Profile Accretion in LLM-Based Incremental Entity Resolution》，2026-12 提交；2026-12-20 r1475A 实拉摘要；逐串判重 `2611.22485` 0 · `profile accretion` 0 · `实体归并` 0 · `实体消解` 3 处均非本机制）
+
+- **原文机制**：增量实体消解里，LLM 被问"这条新记录是否并入已有簇"，并看到该簇的 **profile（已并入的记录）**。对被测的 LLM 匹配器，答案**不只取决于被比较的两条记录**：**簇越大，模型并入的门槛越低**，原文把这一效应命名为 **profile accretion**。
+- **实测（法国政府采购供应商 FOPPA，SIREN 为真值）**：固定新记录、只改变展示的已核成员数——**展示 16 条 vs 1 条，所有被测模型（含开源与 Claude）都把更多"名字相似但不同"的公司判成同一实体**，而它区分真成员/假成员的能力**只有轻微提升**。换街道地址、换提示变体、换 BatchER / ComEM 格式，效应仍在；**被一条错误合并污染后，开源模型更愿意接受入侵者的其它记录**（传染）。在捷克/保加利亚 TED 公告上不出现——因为**一条含完整地址的记录已足以识别公司**。
+- **可用的那半句**：在易混块上做在线链接时，用标注数据把**阈值定到精度匹配**后，"与簇内 1 条锚记录比对"相比"与簇成员逐一比对"，**6 个模型里 5 个召回提升、精度无可测损失、且不多花 LLM 调用**。
+- **判据（查重/判同/主数据去重/记录归并）**：① 默认**只给一条锚记录**做比对，不要为了"更准"把整簇喂进去——簇越大越容易并错；② 存在**唯一强标识**（税号、统一社会信用代码、完整地址）时，先按强标识定簇，再让模型判；③ **一次错并必须回滚重跑**，不能在污染后的簇上继续增量（传染会扩散）；④ 阈值用少量标注样本定，按精度优先设线，再上线做在线链接。
+- **提升层**：工具（判同的上下文构造：锚记录制而非整簇制）／工作流（错并回滚重跑，不做增量续跑）。
