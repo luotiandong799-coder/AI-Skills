@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.13.0
+version: 1.13.1
 agent_created: true
 module: EI
 description: >-
@@ -202,3 +202,12 @@ description: >-
 - **★个人版落地**：给自己的自动化配三件——异常判定规则（什么算异常）、证据留存位置（日志/回执）、停止入口（谁能停、怎么停）；缺"证据怎么送到能停的人手里"这一环，等于没装开关。
 - **判据**：能回答"谁在什么条件下、凭哪条证据、按哪个入口停"，才算有停机能力；只写"可随时停止"不算。
 - **提升层**：工作流（自动化治理）/ 工具（上报与路由）
+
+## r1494B-1 · 用户中途插话不要取消重来：排进队列，在三个安全注入点并进去；tool_use 与 tool_result 之间绝不能插话（来源：GitHub `1jehuang/jcode` `docs/SOFT_INTERRUPT.md`，SHA `e510eb99b904`，2026-12-21 r1494B 经 GitHub MCP 实拉全文 11,322B；逐串命中 `Instead of the disruptive cancel-and-restart flow, messages are queued and naturally incorporated at safe points` / `we can only inject when not actively streaming from the model provider` / `every tool_use block must be immediately followed by its corresponding tool_result block` / `Must add stub tool_results first` / `[Skipped: user interrupted]` / `Combine into single message`）
+
+- **★取消重来的代价是四份**：丢掉已做的一半、等取消完成的延迟、下一次 API 调用重发全文、体验断裂。改成队列后这四项全没了。
+- **★三个安全点，选最保守的默认**：B＝本轮无工具调用、文本刚结束；C＝工具循环中间（急停用，必须先把被跳过的调用补上 `[Skipped: user interrupted]` 的 tool_result）；D＝所有工具跑完、下次请求前（**默认用这个**）。
+- **★硬约束**：`tool_use` 后必须紧跟对应 `tool_result`，中间不能插用户文本——插话前要先把配对补齐，否则接口直接报错。
+- **★多条插话合并成一条**（`\n\n` 连接）；流式出错时先清空插话队列再报错，不带着半截指令重试。
+- **自用判据**：用户在我执行中途补了一句，默认不当"新任务重开"，而是记进队列、等当前工具批次落地后并入；只有用户明确说"停下/别继续"才走急停。
+- **提升层**：工作流（中断处理）/ 工具（队列与注入点）。触发词：中途插话、软中断、注入点、tool_use 配对、跳过补齐、合并插话、取消重来。

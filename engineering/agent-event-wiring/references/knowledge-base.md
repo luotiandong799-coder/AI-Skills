@@ -181,3 +181,12 @@
 - **判断三问**：这条事件凭什么可信（来源）？处理过没有（id + 作用域）？漏了能不能补（游标语义）？三问答不全 = 回调没接对。
 - **提升层**：工作流（事件接入可靠性）／可复用 Skill（回调接入三问清单）。触发词：signature、raw body、eventId、source binding、null cursor、replay truncated。
 - **判重**：`signatures do not` 全库 1 次、`exact request body` 0 次、`deduplicates on` 0 次，判为真独有；与 r1400A-2（游标两态/对账优于补偿）互补：那条讲**游标语义**，本条讲**信任边界与验签实现**。
+
+## r1494B-1 · 用户中途插话不要取消重来：排进队列，在三个安全注入点并进去；tool_use 与 tool_result 之间绝不能插话（来源：GitHub `1jehuang/jcode` `docs/SOFT_INTERRUPT.md`，SHA `e510eb99b904`，2026-12-21 r1494B 经 GitHub MCP 实拉全文 11,322B；逐串命中 `Instead of the disruptive cancel-and-restart flow, messages are queued and naturally incorporated at safe points` / `we can only inject when not actively streaming from the model provider` / `every tool_use block must be immediately followed by its corresponding tool_result block` / `Must add stub tool_results first` / `[Skipped: user interrupted]` / `Combine into single message`）
+
+- **★取消重来的代价是四份**：丢掉已做的一半、等取消完成的延迟、下一次 API 调用重发全文、体验断裂。改成队列后这四项全没了。
+- **★三个安全点，选最保守的默认**：B＝本轮无工具调用、文本刚结束；C＝工具循环中间（急停用，必须先把被跳过的调用补上 `[Skipped: user interrupted]` 的 tool_result）；D＝所有工具跑完、下次请求前（**默认用这个**）。
+- **★硬约束**：`tool_use` 后必须紧跟对应 `tool_result`，中间不能插用户文本——插话前要先把配对补齐，否则接口直接报错。
+- **★多条插话合并成一条**（`\n\n` 连接）；流式出错时先清空插话队列再报错，不带着半截指令重试。
+- **自用判据**：用户在我执行中途补了一句，默认不当"新任务重开"，而是记进队列、等当前工具批次落地后并入；只有用户明确说"停下/别继续"才走急停。
+- **提升层**：工作流（中断处理）/ 工具（队列与注入点）。触发词：中途插话、软中断、注入点、tool_use 配对、跳过补齐、合并插话、取消重来。

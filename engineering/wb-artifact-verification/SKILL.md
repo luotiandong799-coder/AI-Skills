@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.12
+version: 2.602.13
 agent_created: true
 module: VI
 modules: VI
@@ -481,3 +481,11 @@ modules: VI
 - **★打分只在同域内比**：各域适用条款数不同，跨域比总分是伪比较；每域单独定 cutoff，用"质量 vs 保留量"权衡。原文：按域筛掉低分 30% 后，医疗相对胜率 +12.1%、企业业务 +8%；同规模下筛过 vs 随机取样：通用 +11.4%、医疗 +10.1%、法律 +9.4%、技术 +13.2%。
 - **★清单要能演进但别膨胀**：每轮运行产生的批评（critique）沉淀成新条款，版本化累积；合并只在"合并能补进细节"时做，否则只删冗余。
 - **提升层**：工作流（清单验收协议）/ 可复用 Skill（域标签清单模板）。触发词：域标签、先判适用、任一不满足即拒、域内比较、逐域 cutoff、critique 驱动清单、compaction。
+
+## r1494B-3 · 交付与验证是两个轴：按"用户要的结果"判交付，别按"我干了多少活"；测过了也不等于交付了（来源：同上 `1jehuang/jcode` `docs/TODO_FOLLOWUP_CONFIGURATION.md`，SHA `fde62d017f3d`，2026-12-21 r1494B 实拉全文；逐串命中 `Assess the user's requested outcome, not the amount of work performed` / `Passing tests does not promote delivery` / `checking a supporting lemma is undelivered with checked_in_isolation` / `an artifact can be delivered without having been checked end to end` / `are not evidence of delivery`）
+
+- **★`delivery_state` 三档**：`undelivered`（还没给到用户要的东西，尽管辅助工作可能已完成）、`partially_delivered`（用户已拿到可用的、可分离的一部分）、`delivered`（拿到了他要的结果）。
+- **★`verification_state` 独立三档**：`unchecked` / `checked_in_isolation`（只验了局部或支撑件）/ `checked_end_to_end`。两轴可任意组合——用户要的是证明，你只验了辅助引理 → 交付是 undelivered，验证是 checked_in_isolation，**不是"部分交付"**。
+- **★旧口径不能拿来充数**：`not_started`/`change_made`/`integrated`/`workflow_validated` 都不算交付证据，只有 `outcome_delivered` 映射到 delivered。
+- **★自用判据**：汇报时写两句——"你要的东西到位了吗"（交付）＋"我怎么核的、核到哪一层"（验证）；只有测试通过、文件生成，不能说"完成了"。
+- **分工**：本技能既有的 `verified/unverified/waived` 管"证据指针与豁免"，本条管**交付/验证两轴解耦**。**提升层**：可复用 Skill（交付汇报口径）/ 工作流（收尾自检）。触发词：delivery_state、verification_state、部分交付、测过≠交付、辅助件验证、outcome_delivered。

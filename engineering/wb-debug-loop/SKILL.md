@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.4
+version: 1.471.5
 agent_created: true
 module: RI
 modules: RI,TI
@@ -83,19 +83,6 @@ modules: RI,TI
 - **与 `r1283B-3`（来源链三档）、`wb-harness-audit` r1285A-2（壳选择）分工**：那条管记忆来源可信度、A-2 管壳怎么选；本条管**运行时凭据失败的诊断分类**，重叠 <20%，独有增量 >75%。→ **提升层**：工作流（故障分诊表）／可复用 Skill（桶+码对照）。触发词：status bucket、reasonCode、token expired vs sign-in、quota exhaustion、externally managed。
 
 ## r1286B-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1479B）
-
-## r1292A-1 · 把修复外包给编码 agent：给预算、用指标判改进、认“退出≠修好”（来源：OpenClaw `cli/triage` 正文 13,046 字符，2026-12-13 r1292A 实拉；逐串命中 `bounded repair prompt` / `A successful agent exit does not change the original updater failure into a successful update` / `using the number of error findings to measure improvement` / `Updates using --yes, JSON output, or a session without a TTY never start a repair agent`；全库 上述四条均 0）
-
-- **★先收集证据，再交给 agent，而不是让它自己现场勘查**：`openclaw triage` 先产出一份**只读**诊断归档，然后把一段 `bounded repair prompt` 交给本机已装的编码 agent；prompt 里带版本、平台、运行时版本、按优先级排序的 Doctor findings 与 repair hints、归档路径。→ 判据：**诊断与修复要分两段**；让修复者先跑一遍排查，会把同一份环境噪声采两遍，还会让它在坏现场里越改越乱。
-- **★预算写死在数字上**：失败记录 ≤ 4 KiB、整个 prompt ≤ 8 KiB、只允许**一个修复回合**、总 10 分钟／单回合 5 分钟／**40 次工具调用**；超了就把安装标记为未修复。→ 判据：**外包修复必须带上限**，否则一个跑飞的 agent 会把你原本还能救的状态改烂。
-- **★用可测指标判改进，不用"它说修好了"**：修复回合前后各跑一次 lint，`using the number of error findings to measure improvement`；一开始就健康则直接输出 already resolved、根本不起推理；回合后错误数变多就报未修复。→ 判据：**先定指标再开工**；无指标的"修好了"只是又一条待验证的断言。
-- **★成功退出不等于修好**：`A successful agent exit does not change the original updater failure into a successful update`——更新失败场景下，即使 lint 全清也不算成功，必须拿到一次**完成的更新结果**并核对安装包／Git 运行时、findings、网关安装与就绪。→ 判据：**验收看的是被修的那个对象的终态**，不是修复进程的退出码。
-- **★一次干净的健康检查不许擦掉失败记录**：`A healthy Doctor check does not erase the failed attempt`；prompt 里保留原错误、前后版本、恢复状态，且排在当前 findings 之前；缺重启裁决时保持 unknown。→ 判据：**证据的时序不能倒**——现在健康不代表刚才没坏，把历史失败留在 prompt 前面，agent 才不会只修表象。
-- **★没有终端、用了 `--yes`、或输出 JSON 时，绝不自启修复 agent**：`Updates using --yes, JSON output, or a session without a TTY never start a repair agent`，只留诊断并打印显式 opt-in 命令；交互场景下默认也改成**超时即跳过**（30 秒无回答就打印一条手工下一步），不再"超时即同意"。→ 判据：**自治的默认值必须是"不做"**，让"没人看着"成为最安全的分支。
-- **★启动第三方 agent 时要卸掉它的项目级自定义**：Claude Code 用 `--safe-mode` 起，禁用自定义 hooks、plugins、skills、MCP servers 与项目指令，只保留认证与内置工具，避免项目启动钩子（如依赖安装）拖住修复。→ 判据：**修复会话要跑在"干净壳"里**；否则你请来的修理工先被仓库里的钩子改了一遍环境。
-- **★给 shell 真路径，给 prompt 相对路径**：诊断归档与打印的交接命令保留真实绝对路径，prompt 里路径显示为相对 `~` 或状态目录；标识符（电话、邮箱、用户/会话 ID、token）在多处一致地替换成**不含哈希的有序占位符**。→ 判据：**脱敏与可用要分两条通道**：人/agent 读的那份脱敏，机器执行的那份保真。
-- **与 `wb-debug-loop` 既有"按证据强度×成本分档"条分工**：那条管取证的档位；本条管**把修复外包出去时的预算、指标与验收**，重叠约 20%、独有增量 >75%。
-- **提升层**：工作流（外包修复的交接协议）／工具（triage + 编码 agent 的桥接）／可复用 Skill（外包修复检查单：只读归档 → 有界 prompt → 单回合预算 → 前后指标 → 终态验收 → 自治默认关）。触发词：triage、bounded repair prompt、40 tool calls、error findings、successful agent exit、--safe-mode、opt-in。
 
 ## r1301C-3 · 遥测要自证：先写 2–4 个“值班会问的问题”，再人为制造一次故障、只用遥测定位（来源：GitHub `addyosmani/agent-skills`·`skills/observability-and-instrumentation/SKILL.md`，SHA `7cfd593d226bf66bdd557a2f248e6f95780d618e`，2026-12-13 r1301C 实拉；全库 `制造故障` 0 / `仅凭遥测` 0 / `先定义问题` 0）
 
@@ -475,8 +462,6 @@ modules: RI,TI
 - **★训练也救不了深度越界**：用 ReRail 串 OSWorld 种子任务 + 可执行金标轨迹合成训练后，窗口内（d ≤ 15）恢复提升 **+9.98pp**，但 **d ≥ 20 的"已被逐出后修复"仍是未解**。→ 判据：不靠模型能力，靠**工程留痕**——关键决策点主动写下"当时的依据与状态"，让根因在几十步后仍可被检索，而不是依赖模型记忆。
 - **判重**：`2610.27645` 0 · `OS-RecoveryEval` 0 · `症状修补` 0；与 `wb-debug-loop` 既有"先复现再改"重叠约 40%，独有增量是**根因被逐出的机制 + 深度分层读数 + 修复仍过半失败**。**提升层**：工作流（回溯定位步骤）／可复用 Skill（检查点留痕清单）。**触发词**：静默失败、反向定位、根因逐出、症状修补、d≥20。
 
-## r1478A-2 · 修不动时先问"哪一层假设错了"：生成器与验证器分离，验收判据全程不许变（全文见 `references/r1478A-2_失败分层归因与不变验收判据.md`，零丢失）；★验收判据在整轮循环里冻结：边改边放宽标准等于没验收。来源 arXiv 2612.25639《Automated Space Mission Design via Agentic Loops》；判重 `归因分层`/`acceptance criteria 不变` 全库 0；提升层 工作流／工具。
-
 ## r1478C-3 · 验证"你的检查器能不能抓到错"：往自造数据里注入已知信号，再让同一套流程跑密封变体（全文见 `references/r1478C-3_注入已知信号与密封变体.md`，零丢失）；★检查器本身要先被检查：不注入已知错误，就不知道它是"真会抓"还是"只会说通过"。来源 arXiv 2611.28194《HEP-Ex-Bench》；判重 `sealed worlds`/`injection test`/`密封变体` 全库 0；提升层 工作流／工具。
 
 ## r1479B-1 · 重试别让模型"在失败稿上改"：让它另起一版独立重采，再把失败稿当对照——顺序修订会被失败推理困住，独立重采多解性更高（来源：arXiv 2612.21487《Thanks for Failing: Better Test-Time Search from Wrong Attempts》，六个数学/代码/指令遵循基准、8 个 4B–235B 模型，FLEx 无训练对比解码，2026-12-20 r1479B 实拉摘要；逐串判重 `2612.21487` 0 · `Failure Logit Extrapolation` 0 · `顺序修订` 0；与 KB「反思在有限答案空间≈独立重采样」重叠约 45%，本条增量为**失败稿的正确用法＝对照而非上下文**）
@@ -496,3 +481,11 @@ modules: RI,TI
 - MemDoctor：由构建记忆的那个模型自诊，把每条所需事实沿四阶段**反向追溯**；**只有引用的证据能在记忆里找到时才接受该诊断**，修好那一阶段再重新作答。4B 骨干在两个基准上超过所有被测 8B 基线，同一循环在 MuRAG / A-Mem 上也有增益。
 
 自用：出错先问"这条事实是写错了、更新错了、没取到、还是答错了"，四选一；判定必须有可在库中定位到原文的证据，否则结论无效；修完必须从同一问题重跑，不能直接改答案。
+
+## r1494B-2 · 停下来的原因要分六类并带"该不该查"：normal 只证明提供方正常结束，不证明任务完成（来源：同上 `1jehuang/jcode` `docs/TURN_STOP_DIAGNOSTICS.md`，SHA `3bd9be39e96b`，2026-12-21 r1494B 实拉全文；逐串命中 `normal` `interrupted` `failure` `crash` `limit` `guardrail` `unknown` / `needs_investigation` / `A successful Done without provider completion evidence is unknown, not assumed normal` / `SENT/SUBMITTED means the transport write succeeded, not that the server accepted or completed a turn`）
+
+- **★六类停止＋一个布尔**：`normal`（提供方正常完成）、`interrupted`（用户/控制显式中断）两类 `needs_investigation=false`；`failure`、`crash`、`limit`、`guardrail`、`unknown` 全部要查。**没有完成证据的"成功 Done"归 unknown**，不许当正常。
+- **★三层证据别混**：传输写成功（SENT/SUBMITTED）≠ 服务端接受 ≠ 任务完成。判据：日志里出现"成功"只能证明最外层。
+- **★取证顺序**：先按 turn id 对齐 `TURN_START`/`TURN_STOP`，再顺着 `RECOVERY_*` 看重试/等待/阻塞原因；`TURN_START` 无对应 `TURN_STOP` 本身就是线索（也可是进程被杀或日志轮转）。
+- **★任务没干完但只有 normal**：问题不在本轮停止，要看会话前后文与后续是否排了新轮（`RECOVERY_TURN_FOLLOWUP_DECISION`）。
+- **分工**：r1494A-1 管"怎么读完成信号"，本条管"停下来之后怎么归因"；与 r1487B-2（追到起始阶段）互补。**提升层**：工作流（失败归因）/ 工具（停止码与 needs_investigation 字段）。触发词：停止原因、needs_investigation、unknown 不是 normal、传输≠接受、TURN_START 无 STOP、停止码。
