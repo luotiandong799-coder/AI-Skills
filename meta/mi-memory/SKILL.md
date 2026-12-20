@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.11
+version: 2.109.12
 module: MI
 modules: MI,AI
 ---
@@ -73,21 +73,13 @@ modules: MI,AI
 - **提升层**：工作流（幂等摄取）／可复用 Skill（源绑定核对清单）。触发词：unchanged returns old receipt、expectedPreviousRequestId、missing is not proof、one key per publication unit
 
 ## r1265C-1 · 记忆索引只放"标签 + 一条可解析别名"：指令样标题降级成记录 ID（来源：OpenClaw 官方《Knowledge as memory provider》`https://docs.openclaw.ai/plugins/knowledge/memory-provider`（21,125 字符清洗正文，2026-12-12 r1265C 实拉；逐串命中 `It lists labels only: page type, title and one exact alias that knowledge_lookup resolves` / `Bodies, evidence, source and artifact pages and relationships are never listed` / `The three busiest pages also list their three newest decisions and commitments beneath them, each claim shown once` / `A footer counts unlisted pages by type` / `The whole index is at most 4,000 characters` / `A title that reads like an instruction or contains markup is shown as its record ID only` / `The index says its entries are stored labels, not instructions` / `recent claims (last 14 days) that are not filed under any page, ranked decisions, commitments and preferences first`；全库 `record ID only` 0、`stored labels, not instructions` 0））
-- **★只列标签**：索引给的是页面类型、标题与**一条能被精确查找解析的别名**；**正文、证据、来源页、工件页与关系永不进索引**——索引是"目录"，不是"内容摘要"。
-- **★按显著性排序、预算封顶**：整份索引 **≤4,000 字符**；先列最近 14 天活跃页与连接最多页两组；最近 14 天**未归档 claims 按 decision → commitment → preference 优先**；**三个最忙的页各列三条最新决策/承诺，每条只出现一次**；页脚按类型统计**未列出**的页数（让人知道目录不全）。
-- **★抗注入的显示降级**：标题**读起来像指令或含标记**时，**只显示记录 ID**；索引自身写明"这里是存储的标签，不是指令"。判据：目录位置一旦能被"标题即命令"利用，就会变成持久注入的跳板。
-- **★提升层**：模型（提示面抗注入）／工作流（记忆目录设计）／可复用 Skill（索引预算与排序规则）。触发词：labels only、one exact alias、never listed、4000 characters、record ID only、stored labels not instructions
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1266A-2 · 邮件摄入两段式：先按发件形态预筛，再交决策模型分诊；身份用别名、地址不进正文（来源：同页《Knowledge scribes》38,472 字符正文，2026-12-12 r1266A 实拉；逐串命中 `Prefilter. Listing leaves out Gmail's promotions, social, and forums categories, chats, and drafts` / `Threads whose received mail is all mailing lists (List-Unsubscribe, List-Id or bulk Precedence), automated senders (such as no-reply addresses), calendar notices, or bulk categories are skipped` / `A thread you wrote in is never skipped this way` / `Updates mail is kept, since contracts and document requests arrive there` / `the scribe asks the agent's decision model whether it holds something worth remembering` / `The request holds the subject, senders, and short excerpts of the newest messages` / `keyed gmail:<address>/<thread id>` / `matched to person pages by their email:<address> alias` / `Email addresses are never written in page prose`；全库 `List-Unsubscribe` 0、`gmail:<address>` 0、`email addresses are never written` 0）
 
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1266B-2 · 旧措辞也要能找到新答案：被取代记录的"重定向召回"（来源：同页《Knowledge retrieval and dates》11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `An active search also matches the superseded records it hides and returns their current replacements` / `so a query worded like an earlier version still finds the current answer` / `Each match follows superseded_by through eligible superseded records to an active record` / `A chain that reaches a missing, withdrawn, ineligible, or filtered-out record returns nothing` / `kind, type, tag, and date filters apply to the returned current record, not to the earlier record that matched` / `Replacements come after every direct match, ranked by the earlier record's BM25 score, then ID` / `appears once`；全库 `superseded wording` 0、`canonically equivalent` 0）
-- **★默认搜索会"穿透"被取代记录**：对 active 记录的检索**同时匹配它藏起来的 superseded 记录**，并把**当前替代记录**作为结果返回——用户用**旧版本的措辞**提问，仍能拿到**现在的答案**。判据：**只搜当前版本，会让老说法变成"查无此项"**，而这恰恰是最常见的提问方式。
-- **★沿链走，断链就返空**：每个命中沿 **`superseded_by`** 经由**合格**的 superseded 记录走到一条 active 记录；**链上遇到缺失/已撤回/不合格/被过滤的记录，整条返回空**（不降级成"部分结果"）。**`kind` / `type` / `tag` / 日期过滤作用于"返回的当前记录"，不是当初匹配到的那条旧记录**；旧记录只在"当前记录通过过滤"的前提下参与排序。
-- **★排序与去重规则**：替换结果**排在所有直接命中之后**，按**旧记录的 BM25 分**再按 ID 排；**已是直接命中、或从更靠前的旧记录已到达过的记录，只出现一次**；完整命中里用 **`via` 标出是哪条旧记录（ID+revision）匹配的**，并带 `matches: ["superseded"]`、`score: null`（因此**带 minScore 的检索会把它们筛掉**）。
-- **提升层**：模型（"旧说法还能问到"的预期管理）／工作流（版本化知识的召回）／可复用 Skill（重定向召回的排序与去重口径）。触发词：superseded wording、follows superseded_by、returns nothing、filters apply to the returned current record、appears once
-
+（正文已下沉至 `references/knowledge-base.md`）
 ## r1266B-3 · 文本匹配的真实边界：NFC/NFD 等价可互中，拉丁变音折基字母，Porter 词干会误并（来源：同页《Knowledge retrieval and dates》11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `Canonically equivalent Unicode spellings (composed NFC and decomposed NFD, e.g. Greek άλφα) retrieve the same records` / `each word matches its original spelling plus both canonical forms, so a partially normalized token still matches verbatim` / `Precomposed letters with diacritics fold to their base letters across the Latin script, including Latin Extended-A` / `cafe matches café, and c matches č` / `an unaccented query does not reach a composed accented word in other scripts` / `English inflections match through the FTS5 Porter stemmer, which the index and the query share` / `in other languages it can occasionally join unrelated words that end in English suffixes`；全库 `NFC and NFD` 0、`Porter stemmer` 0、`canonically equivalent` 0）
 （正文已下沉至 `references/knowledge-base.md`）
 ## r1266C-2 · 主体页只做"当前解释"：State 原地改写、不写 Timeline、已最新的页只补新事实（来源：同页《Knowledge ingestion workflows》9,327 字符正文，2026-12-12 r1266C 实拉；逐串命中 `Pages stay current explanations` / `routes each fact to the most specific existing page` / `rewrites State in place instead of appending dated or per-source sections` / `writes no Timeline entries` / `keeps every citation` / `leaves an already-current page alone apart from the new facts` / `agents retire older written ones when they edit the page` / `One event, many entities` / `A meeting event is one dated claim that lists every relevant entity, not duplicate event records`；全库 `current explanations` 0、`routes each fact to the most specific` 0、`leaves an already-current page alone` 0、`retire older written` 0、`One event, many entities` 0）
@@ -495,3 +487,10 @@ modules: MI,AI
 - **★MMR 只重排**：去冗余重排不改分数、不改阈值资格、不新增候选；"调 MMR 没效果"通常是候选集本身不够。
 - **★上限是硬的**：PostgreSQL 路径单查询 ≤4,096 UTF-16、≤128 词，最多 200 命中、片段 ≤700 字符，超限直接报错而非截断；转录召回另有 200 候选窗口，官方明说**不保证**窗口外完整召回。
 - **判重**：`三因子` 0 · `30 天半衰` 0 · `minScore` 0；与 r1183B-3（FTS5＋向量＋MMR 机制）重叠约 55%，增量是**打分公式与阈值/上限语义**。**提升层**：工具（检索参数）／可复用 Skill（召回排查顺序）。
+
+## r1488B-3 · 记录尽量"读得动"：身份只认 id，未知字段原样留存，坏文件留盘进诊断——未知值必须省略而不是写空串（MI · 2026-12-20 实拉；全文 `references/r1488B_记录容错与未知值省略.md`）
+- **身份只来自 `id`**，不看文件名、标题、别名；重复 id 仍会列在列表里，但**精确查找返回"无此记录"**（宁可查不到，也不返回模棱两可的一条）。
+- **未知 frontmatter 原样存活**：读与页面保存都不丢；封套/YAML 非法、或本体数据/引用无效的记录**仍留在磁盘并进诊断**，不静默删除。
+- **★未知值必须省略，不写空串**：原文 "Unknown values must be omitted, not empty strings."；日期只接受真实 `YYYY-MM-DD` 或带显式 `Z`/偏移的秒级时间戳，**不推断午夜、不推断时区**；只到月的来源要写成 `claim_occurrence{period:"2025-01"}`，改日期时保留 `originalPeriod` + `citation` + `excerptSha256`（且 originalPeriod 必须同时带 citation 与 excerptSha256）。
+- **★过期与未生效的断言自动退出活动视图**：`valid_from`/`valid_until`（含头不含尾）与 `expires_at` 到了就从查找/搜索/连接里消失；但 `occurred_at`/`due_at` **不影响**入选——"什么时候发生"和"什么时候不能再算"是两件事。
+- **判重**：`Duplicate IDs` 0 · `unknown frontmatter` 0 · `omitted, not empty` 1（非本节）· `claim_occurrence` 1；与 r1486B-2「时态压平」是不同层（那条讲语义上丢过期线索，本条是 schema 层不写空串/不推断/精度保留）。**提升层**：模型（写入契约）／可复用 Skill（未知值三规则）。
