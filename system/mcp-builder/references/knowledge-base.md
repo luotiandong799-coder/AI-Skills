@@ -1007,3 +1007,11 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★转 GA 时把契约冻结写进文档**：原文 `The API contract is now frozen.`——冻结的是**形状**（模式、字段、错误码），后续只能加不能改语义；同时要注意破坏性变更（如不再接受 `X-LANGFLOW-*-*` 头）必须显式迁移到 body 字段。
 - **与既有“配置校验全匹配否则不启动”分工**：那条管**启动期配置**的严格校验；本条管**运行期请求参数**按模式分面与 422 硬拒，重叠约 30%，独有增量 >60%。
 - **提升层**：工具（请求契约分模式）/ 可复用 Skill（异步接口三端点清单）。触发词：sync stream background、globals only in sync、422 on unknown adapter、job_id、stop endpoint、events endpoint、contract frozen。
+
+## r1491C-2 · 本机只读 MCP 是同一份数据的最省事出口：stdio、不开端口、不外发（来源：fastrepl/anarlog README（SHA 82f7a361，2.0/GPUI，2026-12-21 r1491C 经 GitHub MCP 实拉）；逐串命中 `CLI and a local MCP server in one executable` / `opens no port and sends no meeting data`）
+
+- **★CLI 与 MCP 服务同一个可执行文件**：一条 `anarlog mcp` 以 stdio 接入 MCP 客户端，**读的是桌面应用已经在用的本地库**，不另建副本、不做导出。
+- **★默认不开端口、不外发**：官方逐字 `It opens no port and sends no meeting data to Anarlog's servers`——能力靠"本机 + stdio + 只读"三件套拿到，而不是靠公网服务。
+- **★代价写清楚**：仅 direct-download 构建含 CLI；商店版没有，要自己 `cargo install` 从源码构建——**只读出口不是天然存在，是构建选项**。
+- **判据**：给自己或别人接"本地数据"时，先选 stdio + 只读 + 现有库直读；要开端口就先写清监听范围与鉴权，别默认暴露。
+- **提升层**：工具（本地 MCP 形态）／可复用 Skill（三件套检查表）。触发词：stdio MCP、no port、local DB、read-only。

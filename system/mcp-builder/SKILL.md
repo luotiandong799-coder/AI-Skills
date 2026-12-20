@@ -2,7 +2,7 @@
 name: mcp-builder
 description: "Guide for building high-quality MCP (Model Context Protocol) servers that expose external APIs or services as tools, in Python (FastMCP) or Node/TypeScript (MCP SDK). Use when creating, refactoring or testing an MCP server, designing its tools, or adding on-demand/progressive tool discovery."
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.92.0
+version: 1.31.2
 module: OI
 modules: OI
 ---
@@ -484,10 +484,12 @@ Load these resources as needed during development:
 - **提升层：工具（MCP server 错误契约）/ 可复用 Skill（报错文案模板）**。触发词：MCP 报错、error message、下一步、凭证过期、限流、工具契约。
 
 ## r1462B-1 · 工具调用与 JSON Schema 同时开会把工具"锁死"：约束语法掩码让工具 token 不可达，TIR 100%→0%，改两遍执行 0%→100%（来源：arXiv 2606.25605《Constraint Tax in Open-Weight LLMs: An Empirical Study of Tool Calling Suppression Under Structured Output Constraints》，2026-06-24，生产 Agent 系统复现 + 多模型族/多部署；2026-12-19 r1462B 实拉 abs 与 html 表格；逐串判重 `2606.25605` 0 · `Tool Suppression` 0 · `约束税` 0）
-- **★现象**：同时开启 Tool Calling 与 JSON Schema 约束后，多个开源权重模型**完全不调用工具**，但单独测工具调用正常、单独测 schema 合规也正常——各自都 100%，合在一起 TIR 归零。
-- **★机制（实现层解释）**：JSON Schema 被编译成**语法驱动的 token 掩码**，解码时把所有工具调用 token 掩蔽成**不可达**；不是模型"不想调"，是**采样空间里没有这条路**。
-- **★消融（三组都压不住）**：schema 复杂度 1–3 / 5–10 / 20+ 字段，T2 下 TIR 全 **0%**；约束强度可选 / 用户提示要求 / 系统提示要求 / `tool_choice="required"`，全 **0%**；微调 Tool Mandatory 200 样本、Schema Injection 200、GRPO 200、SFT 6000 样本，T2 下仍 **0%**——**这不是提示词能修的，也不是训一遍能解的**。
-- **★解法：Transparent Two-Pass（两遍执行）**：第一遍只做工具选择与调用（不加 schema 约束），第二遍把结果按 schema 生成结构化输出；工具执行与约束生成**在解码层解耦**。
-- **★实测**：两遍后工具调用率 **0%→100%**、JSON 合规 **100%**、端到端成功率 **0%→100%**，每会话 5–8 次工具调用。
-- **★落地判据**：只要"要工具 + 要严格 JSON"同时存在，就别指望一次生成；先规划调用、再格式化。评测也要**联合测**——分开测会漏掉这个 0%。
-**提升层：工具（工具契约设计）/ 工作流（两遍执行）**。触发词：Tool Suppression、约束税、结构化输出、tool_choice、两遍执行。
+（正文已下沉至 `references/knowledge-base.md`）
+
+## r1491C-2 · 本机只读 MCP 是同一份数据的最省事出口：stdio、不开端口、不外发（来源：fastrepl/anarlog README（SHA 82f7a361，2.0/GPUI，2026-12-21 r1491C 经 GitHub MCP 实拉）；逐串命中 `CLI and a local MCP server in one executable` / `opens no port and sends no meeting data`）
+
+- **★CLI 与 MCP 服务同一个可执行文件**：一条 `anarlog mcp` 以 stdio 接入 MCP 客户端，**读的是桌面应用已经在用的本地库**，不另建副本、不做导出。
+- **★默认不开端口、不外发**：官方逐字 `It opens no port and sends no meeting data to Anarlog's servers`——能力靠"本机 + stdio + 只读"三件套拿到，而不是靠公网服务。
+- **★代价写清楚**：仅 direct-download 构建含 CLI；商店版没有，要自己 `cargo install` 从源码构建——**只读出口不是天然存在，是构建选项**。
+- **判据**：给自己或别人接"本地数据"时，先选 stdio + 只读 + 现有库直读；要开端口就先写清监听范围与鉴权，别默认暴露。
+- **提升层**：工具（本地 MCP 形态）／可复用 Skill（三件套检查表）。触发词：stdio MCP、no port、local DB、read-only。

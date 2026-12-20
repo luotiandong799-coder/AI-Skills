@@ -1,7 +1,7 @@
 ---
 name: personal-ai-os
 description: "Personal AI OS（个人 AI 操作系统）总控规则与模块路由。定义九大模块（Computer Agent / AI Learning / PC Maintenance / AI Radar / Personal Knowledge / Skill Management / MCP Management / Agent Harness / Evaluation）与自主执行纪律（前置检查、三级权限、执行预算、停止条件、幂等与回滚、异常恢复、任务后清理）。凡涉及操作电脑与软件、装卸 Skill/MCP、电脑维护清理、AI 学习与信息雷达、任务自主执行与收尾，一律先加载本技能。"
-version: 3.5.1
+version: 2.11.2
 agent_created: true
 module: MI
 modules: MI,AI
@@ -470,18 +470,10 @@ modules: MI,AI
 - **与 `defaults/wb-max-token-saver` 的"项目级指令文件写成指令非文档"分工**：那条管**文件里怎么写**；本条管**偏好存哪层、冲突怎么让位、限额多少**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（偏好分层与冲突播报）/ 工具（`get_user_preferences` 时序）/ 可复用 Skill（偏好库容量与去重规则）。触发词：preference scope、Global/Project、set aside、2,000 characters、50、duplicate text refused、get_user_preferences。
 
 ## r1345B-5 · 指令文件分两层：根做"处处适用 + 路由表"、局部按目录自动加载，长度用脚本封顶（来源：同上；逐串命中 `This root file is a hub: what applies everywhere, then a routing table. Each area's AGENTS.md loads automatically when you work in that directory; read it before editing there` / `python scripts/check caps this file at 12k chars and every root-to-area chain at 30k: long form goes in apps/docs/content/en/developer-guide/`）
-- **★根指令文件只放两样**：处处适用的规则 + **路由表**（哪个目录读哪份、覆盖什么）；局部规则放各目录自己的指令文件，进到该目录工作时自动加载，"改之前先读"。
-- **★长度用脚本封顶，不靠自觉**：根 12k 字符、根到区域链 30k；超了就把长文搬到文档目录，根里只留指针。
-- **★判据**：根文件开始出现"只有某个模块才需要的细节"⇒ 分层错了；同一条规则在根和局部各写一遍 ⇒ 两处必然漂移，留一处 + 指针。
-- **★与 r969C 分工**：那条讲系统提示装配（三层装配 / 缓存边界分段 / 外部目录只带 AGENTS.md / 快照漂移进 CI）；本条讲**指令文件的目录分层与长度帽**，重叠约 45%。**提升层**：工作流（指令架构）+ 工具（长度门禁）。触发词：instruction hub、route table、area AGENTS.md、12k cap。
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1346A-2 · 会话内注入面阶梯：系统提示逐字节不变，中途内容只能挂用户行或工具结果（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `The system prompt is byte-stable for the life of a conversation; the ONLY context mutation is compression` / `Anything that must inject content mid-conversation rides a user message or tool result, never the system prompt` / `skill slash commands (agent/skill_commands.py) inject as a user message` / `/steer`, delivered as a standalone user row after a tool result (assistant(tool_calls) → tool → user is legal on every provider path)` / `never smeared onto the already-persisted tool row, which append-only persistence would leave divergent from the live request` / `Cron deliveries live in their own session for this reason`；全库 `byte-stable for the life` 0 / `smeared onto` 0）
-
-- **★注入位置有阶梯，不是"塞进提示就行"**：会话中唯一被许可的系统提示变更=压缩；其余一律降到用户消息或工具结果。技能斜杠命令走用户消息，子目录指令提示追加在工具结果里；**系统提示在整个会话生命周期内逐字节稳定**。
-- **★"追加在工具行上"与"单独一行"是两回事**：`/steer` 这类中途指令要作为**工具结果之后的独立用户行**（`assistant(tool_calls) → tool → user` 在所有 provider 路径都合法）；涂抹到已持久化的工具行上，append-only 持久化会让磁盘历史与真实请求分叉，下次重放就对不上。
-- **★严格角色交替是硬约束**：不出现连续两条同角色消息、不在循环中途塞合成用户消息；为躲这条约束而"合并相邻行"的路由，会把"5 条输入"折算成"1 轮"（见压缩的轮数预算）。
-- **★定时/异步投递另起会话**：cron 结果单独开会话，就是为了不往正在跑的对话里插一条消息。
-- **★判据**：任何"运行中要加一段指令"的设计，先问它落在哪一层（系统提示=铁定不行 / 用户行 / 工具结果）；答"系统提示"的方案直接驳回。**提升层**：工作流（注入面治理）+ 工具（消息流构造）。与 r969C-2 分工：那条管系统提示内部的稳定/易变分段，本条管系统提示之外的注入落点；与 r1345B-1 分工：那条管"谁能打散缓存前缀"，本条管"往哪儿注入才不打散"。
+（正文已下沉至 `references/knowledge-base.md`）
 
 ## r1347A-4 · 三个配置加载器必须分清：同一份文件三种口径，"某处看得见某处看不见"就是走错了（来源：GitHub `NousResearch/hermes-agent`·`hermes_cli/AGENTS.md`，SHA `e63c2da788f56a540e278f3151d8cd13401bb471`，2026-12-15 r1347A 经 GitHub MCP 实拉全文；逐串命中 `Three loaders — know which you're in:` / `If the CLI sees a key and the gateway doesn't (or vice versa), you're on the wrong loader` / `NO defaults — for presence-sensitive readers` / `Never hand-roll raw-read → overlay → expand`）
 
@@ -496,3 +488,11 @@ modules: MI,AI
 - **★"扫描未配置项"要成为一条命令**：遍历所有启用技能找没配的键并提示；用户不配也能用默认值继续，不阻塞加载。
 - **★激活时把值直接注入技能消息**：注入一行 `[Skill config (from …): key = value]`，agent 拿到即用——**少一次工具往返，也少一处"我读的和运行时用的是不是同一份"的分歧**。；**★秘密与设置分两个存储面**：秘密进 `.env`、不进上下文；设置在配置文件、激活即注入可读。同一个键不许两处都存。
 - **判据**：技能文档出现"先读 config.yaml 找 X" ⇒ 改成声明式注入。**提升层**：工具（配置供给）/ 工作流（装配）。触发词：skills.config、config migrate、default in declaration、注入技能消息、agent 不必读配置文件。
+
+## r1491C-3 · 对外分享按"字段级最小集 + 逐项开关"，并说明分享后是否持续更新（来源：fastrepl/anarlog README（SHA 82f7a361，2.0/GPUI，2026-12-21 r1491C 经 GitHub MCP 实拉）；逐串命中 `A note share sends the title, meeting time, participants, and summary` / `Share audio` / `keeps the summary updated while shared`）
+
+- **★单条分享默认只发四样**：标题、会议时间、参与者、摘要；**录音默认不发**，要单独开 `Share audio`。
+- **★分享不是快照，是持续同步**：`keeps the summary updated while shared`——对方会一直看到更新后的摘要，这一点必须在分享前讲明。
+- **★文件夹分享是"指令 + 每条内容"**：发送该文件夹的说明与其中每条 note（有摘要发摘要、没有发正文），**不含录音**；粒度比单条更粗，所以要单独确认。
+- **判据**：任何对外共享先答三问——**发哪些字段、发一次还是持续同步、能不能撤回**；默认只发元数据与摘要，原始音视频/附件要单独开关。
+- **提升层**：工作流（分享口径）／可复用 Skill（分享前三问）。触发词：字段级分享、持续更新、Share audio、最小集。

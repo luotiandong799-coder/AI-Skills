@@ -530,3 +530,11 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 - **★激活时把值直接注入技能消息**：注入一行 `[Skill config (from …): key = value]`，agent 拿到即用——**少一次工具往返，也少一处"我读的和运行时用的是不是同一份"的分歧**。
 - **★秘密与设置分两个存储面**：秘密进 `.env`、不进上下文；设置在配置文件、激活即注入可读。同一个键不许两处都存。
 - **判据**：技能文档出现"先读 config.yaml 找 X" ⇒ 改成声明式注入。**提升层**：工具（配置供给）/ 工作流（装配）。触发词：skills.config、config migrate、default in declaration、注入技能消息、agent 不必读配置文件。
+
+## r1491C-3 · 对外分享按"字段级最小集 + 逐项开关"，并说明分享后是否持续更新（来源：fastrepl/anarlog README（SHA 82f7a361，2.0/GPUI，2026-12-21 r1491C 经 GitHub MCP 实拉）；逐串命中 `A note share sends the title, meeting time, participants, and summary` / `Share audio` / `keeps the summary updated while shared`）
+
+- **★单条分享默认只发四样**：标题、会议时间、参与者、摘要；**录音默认不发**，要单独开 `Share audio`。
+- **★分享不是快照，是持续同步**：`keeps the summary updated while shared`——对方会一直看到更新后的摘要，这一点必须在分享前讲明。
+- **★文件夹分享是"指令 + 每条内容"**：发送该文件夹的说明与其中每条 note（有摘要发摘要、没有发正文），**不含录音**；粒度比单条更粗，所以要单独确认。
+- **判据**：任何对外共享先答三问——**发哪些字段、发一次还是持续同步、能不能撤回**；默认只发元数据与摘要，原始音视频/附件要单独开关。
+- **提升层**：工作流（分享口径）／可复用 Skill（分享前三问）。触发词：字段级分享、持续更新、Share audio、最小集。
