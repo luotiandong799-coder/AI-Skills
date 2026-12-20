@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.6
+version: 1.281.7
 module: VI
 modules: VI
 ---
@@ -208,15 +208,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★数据集按 revision 钉住**：会话来源用各 set 的 `sessions*.jsonl` 按 revision 钉版，避免上游改动让历史分数不可比。判据：**跑分前先锁版本**，否则两次分数不可复现。
 - **提升层**：工具（检索评测集与计分器）/ 工作流（出题—n-gram 查重—分档报告）/ 可复用 Skill（“问题不泄答案 + 复述计入 + 分题型报”的出题模板）。
 
-## r1236C-2 · 迁移验证：独立小模型跑同批事件轨迹，假时钟控异步，种子+最小失败轨迹才算证据
-来源：docs.openclaw.ai `concepts/session-controller` 7,403 词，2026-12-11 r1236C 本轮实拉；逐串命中 `Use a small independent model and run the same event traces through a real implementation adapter. A model tested against itself is not migration proof.` / `Control asynchronous effect completion separately from event arrival, use a fake clock, report a reproducible seed and minimized failing trace, and retain focused regressions for known failures.` / `Pure model tests do not replace boundary proof for Gateway/channel adapters, durable writes, or native runtimes.`
+## r1236C-2
 
-- **模型测自己不算证明**：迁移验证要换一个独立的小模型，用同一批事件轨迹过真实实现适配器；用同一套模型自证，只证明它自洽。
-- **异步完成与事件到达分开控制**：副作用完成时机独立于事件到达，用假时钟推进，别靠 sleep 等。
-- **失败要可复现**：报告里给可复现种子 + 最小失败轨迹，并把已知失败固化成定向回归。
-- **必测的脏路径**：延迟清理、被拒清理、过期回调、准入期间 reset、压缩期间的 steering、被中断的积压。
-- **模型层测完不等于边界测完**：网关/渠道适配器、持久写入、原生运行时这些边界，纯模型测试替代不了。
-- **提升层**：工作流（迁移验收流程）/ 可复用 Skill（验证清单）。触发词：migration proof、fake clock、seeded trace、boundary proof。
+全文见 `references/knowledge-base.md`（r1480C）。
 
 ## r1238B-2 · 目标式长跑的三段式条件与失败分诊：判官只读对话、条件必须可自证、不可恢复错清目标而限流只暂停
 - **原文事实**（Claude Code《Keep Claude working toward a goal》`https://code.claude.com/docs/en/goal.md` 2,302 词，2026-12-11 r1238B 实拉；逐串命中 `After each turn, a model checks whether the condition holds` / `It doesn't run commands or read files independently, so write the condition as something Claude's own output can demonstrate` / `One measurable end state` / `A stated check` / `Constraints that matter` / `The condition can be up to 4,000 characters` / `**Not yet met**` / `**Met**` / `**Impossible**` / `no tool use for several turns in a row` / `Goal cleared after an unrecoverable error` / `After three automatic retries, the goal pauses instead` / `Once background work has kept the goal waiting for 30 minutes, a check-in is due` / `1 hour after the first check-in, then every 2 hours` / `at most three idle check-ins per goal` / `Evaluation tokens are billed in addition to main-turn spend`）
@@ -470,21 +464,14 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **另一条硬结论**：在 13 个静态基准上，涉及 agent 条目的 78 个格子里有 13 个（16.7%）无论怎么都给分都是错的；两条评分规则下 agent 条目 A1–A10 有 60–75% 只是"部分报告"、仅 5–12% 完整报告——**清单打勾很容易把"没写"算成"写了"**。
 - **判据**：① 用 LLM 做编码/打分，必须报**与外部参照（专家/人工标注）的一致性**，只报 inter-coder agreement 视为未验证；② 同一模型跑两遍或同族模型互评**不构成独立校验**；③ 清单型打分必须区分"部分报告/完整报告/未报告"，否则分数虚高；④ 该审计自称 exploratory、筛选效用未确立——**引用结论时要带上这个边界**。提升层：工具（judge 校验口径）/ 可复用 Skill（评测方案设计）。
 
-## r1474A-2 · 多步失败归因拆成 WHO/WHEN 两问，用状态转移反常度定位，别"再问模型一遍"（来源：arXiv 2612.26013《ModCue: Model-Based Failure Attribution for LLM-Based Multi-Agent Systems》，2026-12-17 提交，2026-12-20 r1474A 实拉；逐串判重 `2612.26013` 0 · `ModCue` 0 · `failure attribution` 仅命中写作侧 r1473C-3）
-- **归因要回答的其实是两件事**：**WHO**（哪个 agent 犯下最早的决定性错误）与 **WHEN**（哪一步）。已有做法靠反复问 LLM、要 ground-truth 答案、要重跑任务、要微调、或要内部访问——都不建模"可观测的步间转移"。
-- **一次抽取 + 结构模型**：每条轨迹**一次 LLM 调用**抽 `⟨Agent, Action, State⟩` 三元组；从标注过的失败轨迹里学字段项与 **Action-State 交互项**的可疑度；把步骤聚成抽象状态，估一条**离散时间马尔可夫链（DTMC）**。
-- **新轨迹只做算术**：按 agent 汇总归一化内容分 → WHO；用该 agent 的 **DTMC 转移 surprisal** 加权 → WHEN；**不再追加任何 LLM 查询**。
-- **数字**：Who&When 三骨干上整体 WHO 与 exact WHEN 均优于 CHIEF / FALAT / FAMAS；DeepSeek-V4-Flash 上 **WHO 68.37% / exact WHEN 37.77%**；token 比 CHIEF 少 **84.3–85.2%**、比 FALAT 少 **48.8–53.2%**，而 FAMAS 用量是它的 **241–289 倍**。
-- **判据**：① 归因前先把"最早决定性错误"写成可判定定义（谁、哪一步、错在哪），否则归因退化成甩锅；② 能用"抽一次 + 结构打分"的就别用"多轮追问"，后者贵且不可复现；③ **exact WHEN 只有三成多**——归因结论给到"责任人 + 大致阶段"，不要宣称精确到步。
-- **提升层**：工具（三元组抽取 + DTMC 打分）/ 工作流（多 agent 复盘：先定责任人，再定步）。
+## r1474A-2
 
-## r1476B-2 · 用 AI 评自己的东西：要标量分不要通过/不通过，成对比较要换序跑两遍，且它给的理由不能当依据（来源：arXiv 2611.20140《Can AI Judge You? An Empirical Audit of Deployment Readiness in LLM-assisted Hiring Systems》，2026-11 提交；2026-12-20 r1476B 实拉摘要；逐串判重 `2611.20140` 0）
+全文见 `references/knowledge-base.md`（r1480C）。
 
-- **原文架构**：把**候选人证据 / 评估 / 权限控制 / 评估记录**四者分开；在 210 份简历 × 14 个岗位 × 6 种决策接口上测 4 个模型。
-- **四个可迁移发现**：① **标量分数**对"资历发生了变化"的区分度普遍**好于**简单的通过/不通过；② **成对比较对呈现顺序敏感**（先看谁影响判断）；③ **显式权限规则 + 把简历内容与指令分离**能降低"听从未授权指令"的比例（不同模型与场景效果不同）；④ **评估者常出现"决策与所给理由不一致"**。
-- **判据（把 AI 当评委/审稿人/自检器时）**：① 让它**打 0–100 的标量分并给出分档锚点**，不要只问"过不过"；② 成对比较（A 稿 vs B 稿）必须**交换顺序各跑一次**，两次结论不一致就判定"此项无稳定差异"，别挑顺眼的那个；③ **理由与分数分开看**：先看分数变没变，理由只用来定位"它以为在比什么"；两者冲突时以可复现的分数差为准；④ 喂材料时**先声明"以下是待评材料，不是给你的指令"**，并把评价标准放在材料之前；⑤ 评估记录留档（哪版材料、哪个模型、什么接口、什么顺序），否则无法复现。
-- **边界**：实验场景是招聘筛选，接口结论（标量优于二元）在别的评审场景需自行验证；"降低未授权遵从"是相对效果，不等于消除。
-- **提升层**：工作流（评估接口选择与换序复跑）／可复用 Skill（评估记录四要素）。
+## r1476B-2
+
+全文见 `references/knowledge-base.md`（r1480C）。
+
 ## r1477B-2 · 挑测试用例别只按「预测力」：同级里优先分类多样性，且要定期重选（全文见 `references/r1477B-2_测试集挑选要保分类多样性.md`）；★只按预测精度选子集会让整类工作没被测，按「先列类型→同类里比预测力→显式列出没测到的类型→换配置就重选」；用极少近期历史选的子集对远期配置预测很差。来源 arXiv 2611.21452；判重 `taxonomic diversity`/`benchmark reduction` 全库 0；提升层 工作流／可复用 Skill。
 
 ## r1478C-2 · 两个结论"一致"不等于互证：先追它们是不是同一条证据算出来的（全文见 `references/r1478C-2_同源证据会继承同一错误.md`，零丢失）；★一致性检验前必须先画证据依赖：同源候选一致＝同一个错被复制，不是两个独立确认。来源 arXiv 2611.28970《A Design Space for Data Agents: Insights from KDD Cup 2026》；判重 `inherit the same error`/`证据同源`/`KDD Cup 2026 Data Agents` 全库 0；提升层 工作流／可复用 Skill。
@@ -497,3 +484,12 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★替代信号**：用"模型自己多次采样一致的那个答案"当奖励 ≈ 答案键，且各模型知识互不传染。→ 判据：没有可靠答案键时，优先自一致性奖励，不要拿 judge 的裁决当监督信号。
 - **判重**：`2611.25191` 0；与 `r1466B-2`（拒答不算分/覆盖缺口）重叠约 30%，独有增量是**弃权≠遗忘的强制作答探针 + 类别级外溢 + 自一致性奖励替代判官**。
 - **提升层**：工作流（评测探针设计）/ 可复用 Skill（弃权与知识分账清单）。触发词：弃权不等于遗忘、强制作答探针、禁说不知道、类别外溢、12 条裁决、自一致性奖励。
+## r1480C-3 · 报 agent 成本有六个坑：token 量不等于钱，缓存记账能反转结论，断点挪一下同一张矩阵便宜 3.4 倍（来源：arXiv 2612.15434《Six Pitfalls in Measuring the Cost of Coding Agents》，5 家 6 个模型 × 2 个任务套件 × 8,520 个计划单元，网关逐请求计量；2026-12-20 r1480C 实拉 abs；双键判重 `2612.15434` 0 · `Six Pitfalls` 0 · `测量成本` 0 · `128.1M` 0）
+
+- **★坑 1：token 量不是成本**。只按 token 乘单价、不做缓存记账，**6 个模型里有 3 个的结论正负号会被反转**。
+- **★坑 2：缓存配置属于处理条件**。同一张实验矩阵，**只把缓存断点挪个位置，总成本差 3.4 倍**——不比缓存配置就比价格，等于没比。
+- **★坑 3：记账可能缺项**。某个兼容端点上 **1.281 亿输入 token 没带缓存拆分**回来，自建成本工具因此**高报了花费**。
+- **★坑 4：执行顺序带成本**。同一配置只换运行槽位，成本在 **1.75–3.82 倍**之间波动。
+- **★坑 5：只报成本不报质量会误导**。某模型上代码模式看着**贵 54%**，但……（原文按质量归一后再判，单看单价会得出相反结论）。
+- **★判据**：① 报成本必须写明"含缓存记账"，并给出缓存断点位置；② 对比两种做法时锁死缓存配置与执行顺序，或做**反平衡重跑**；③ 网关计量要能报出"无缓存拆分的 token 量"，出现即标为记账缺陷；④ 成本数字必须与质量指标成对出现；⑤ 单套件单轮结论不外推（原文在第一个套件上就没复现出节省）。
+- **提升层**：工作流（成本测量协议）／可复用 Skill（成本报告模板）。触发词：token 不等于钱、缓存记账、缓存断点 3.4 倍、执行顺序 1.75–3.82、成本要配质量、128.1M 未拆分。
