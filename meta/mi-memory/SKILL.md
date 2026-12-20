@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.6
+version: 2.109.8
 module: MI
 modules: MI,AI
 ---
@@ -72,14 +72,6 @@ modules: MI,AI
 - **★历史回执不是复活许可**：旧 receipt **永远不授权**复活已 supersede 或已 withdraw 的记录；复用返回 ID 前先核对。
 - **提升层**：工作流（幂等摄取）／可复用 Skill（源绑定核对清单）。触发词：unchanged returns old receipt、expectedPreviousRequestId、missing is not proof、one key per publication unit
 
-## r1264B-1 · 记录身份只在 id：标题/文件名/别名都不是身份键（来源：OpenClaw 官方《Knowledge records and ontology》`https://docs.openclaw.ai/plugins/knowledge/records-and-ontology`（11,522 字符清洗正文，2026-12-12 r1264B 实拉；逐串命中 `Identity comes from the id, never from the filename, title, or alias` / `Unknown frontmatter survives reads and page saves` / `Duplicate IDs stay listed, but exact lookup returns no record for them` / `Files with an invalid envelope or YAML stay on disk and appear in diagnostics` / `Unknown values must be omitted, not empty strings` / `Expired, not-yet-valid, and ended assertions leave active results`；全库 `identity comes from the id` 0 命中））
-- **★身份键**：`id` 是唯一身份；**文件名、标题、别名都不构成身份**。改名、换文件名不是换记录；反之两条记录同名不代表同一条。
-- **★查找为空≠不存在**：重复 ID 的记录**仍会列出**，但**精确查找对它们返回"无"**；判据：查不到时先跑"重复 ID / 无效 envelope"诊断，再判断是不是真的没有。
-- **★坏文件不隐藏**：envelope 或 YAML 非法的文件**留在磁盘并出现在诊断里**（而不是被静默丢弃）；未知 frontmatter **读写都保留**，不要顺手清理——那是别人或未来版本的数据。
-- **★未知值写"缺省"**：未知日期、未知 owner **必须省略字段**，不能写空字符串；空串会被当成"已知为空"。
-- **★失效不进 active**：过期、未生效、已结束的断言退出 active 的查找/搜索/连接，但 `occurred_at`/`due_at` 不影响可用性（历史问题仍要能查到）。
-- **提升层**：工具（身份与诊断口径）／工作流（查不到时的排查顺序）。触发词：identity from the id、duplicate IDs listed、invalid envelope stays、omit not empty string
-
 ## r1265C-1 · 记忆索引只放"标签 + 一条可解析别名"：指令样标题降级成记录 ID（来源：OpenClaw 官方《Knowledge as memory provider》`https://docs.openclaw.ai/plugins/knowledge/memory-provider`（21,125 字符清洗正文，2026-12-12 r1265C 实拉；逐串命中 `It lists labels only: page type, title and one exact alias that knowledge_lookup resolves` / `Bodies, evidence, source and artifact pages and relationships are never listed` / `The three busiest pages also list their three newest decisions and commitments beneath them, each claim shown once` / `A footer counts unlisted pages by type` / `The whole index is at most 4,000 characters` / `A title that reads like an instruction or contains markup is shown as its record ID only` / `The index says its entries are stored labels, not instructions` / `recent claims (last 14 days) that are not filed under any page, ranked decisions, commitments and preferences first`；全库 `record ID only` 0、`stored labels, not instructions` 0））
 - **★只列标签**：索引给的是页面类型、标题与**一条能被精确查找解析的别名**；**正文、证据、来源页、工件页与关系永不进索引**——索引是"目录"，不是"内容摘要"。
 - **★按显著性排序、预算封顶**：整份索引 **≤4,000 字符**；先列最近 14 天活跃页与连接最多页两组；最近 14 天**未归档 claims 按 decision → commitment → preference 优先**；**三个最忙的页各列三条最新决策/承诺，每条只出现一次**；页脚按类型统计**未列出**的页数（让人知道目录不全）。
@@ -115,14 +107,6 @@ modules: MI,AI
 - **★外部文本与 agent 推断都不能被批准**：`assertion_origin` 为 `source` 或 `agent_inference` 的 claim **不能批准**（外部或推断出来的文本不是 owner 批准过的上下文）；`approved_by: owner-private` 与 `approved_at` **由服务写入，调用者不能设**。
 - **★纠正不继承批准**：替换后的新 record **必须再批一次**；候选摘录**就是那条批准摘要本身**，**record 正文与摄入原文永不进入**；候选只对 owner-private 或获读授权的会话可见，默认上限 48、最大 200。
 - **提升层**：工作流（谁能写入上下文的分权）／模型（"检索分数 ≠ 批准"的判断）。触发词：approved summary、keyword search is never a trusted source、approved_by、corrections do not inherit approval
-
-## r1267A-2 · 召回门的三道闸：先 shadow 后 live、逐候选独立判定、失败就零注入（来源：同页 recallGate 小节，2026-12-12 r1267A 实拉；逐串命中 `it starts in shadow mode` / `One Decision request asks an independent boolean question per candidate` / `would this page help answer the message` / `so two pages that are both needed can both clear the threshold` / `never gets page text injected` / `injects nothing, logs the outcome, and the turn continues` / `This hint discourages a memory search` / `Logs never contain message or record text` / `one choice question per 254 entries` / `Pages that share no word with the message are never sent`；全库 `one choice question` 0、`skip hint` 0、`would this page help` 0）
-- **★默认关、开启先进 shadow**：`recallGate` 三模式 `off | shadow | live`，**默认 shadow 只记日志**；推荐 reranker（`gte-reranker-modernbert-base`，约 150M，本地 CPU 可跑）；**reranker 分数是相关性不是校准概率、每个模型一套尺度**——换模型必须**先在 shadow 读日志分数、重调 highThreshold 再上 live**（默认 0.75、全门预算 1,500ms、注入块含页眉 ≤6,000 字符）。
-- **★两段候选：先词面召回，零共词不入模**：keyword 模式对每页标题+正文做 BM25（标题命中加权），**只保留与消息共享至少一个词的 top maxCandidates（默认 10）**；英文按轻后缀折叠（deploying/deployed、changes/changed），**其他文字只折尾 s**；**与消息零共词的页永不送进决策模型**；每候选按空行切段取最佳段落（默认 4 段 × 1,000 字符、每页 ≤2,800）。model 模式只送**标签索引**（≤24,000 字符），条目超 maxCandidates 时**每 254 条一个选择题、每题带 None of these**。
-- **★逐候选独立布尔问题，而不是一次排序**：一次 Decision 请求对每个候选问独立的 "would this page help answer the message?"；keyword 模式问句只带**标题+摘录**、state 是**裸用户消息**（正是 rerank 模型训练时的 (query, document) 形态），返回的 `probabilityTrue` 即该页相关性——**两页都必需时可以双双过阈值**，不互斥。
-- **★任何失败都不注入，回合照常继续**：无决策模型、过载、超时、provider 报错 → **注入零内容、记 outcome、回合继续**；**provider 只答 true 不给概率 → 永不注入正文**，最多给指针，且**不触发 skip hint**；**每回合一行日志只记模式/outcome/延迟/候选与入围数/每条记录 ID+分数+档位，永不记消息或记录正文**。
-- **★skipHintBelow 是"负向提示"，默认必须关**：它会在"没注入且全部低于阈值"时加一句"本回合没有匹配，只在需要时再搜记忆"——**这会抑制 agent 搜记忆，阈值错就漏记忆**；原文要求先在 shadow 里按自己的模型与数据调好再用。
-- **提升层**：模型（相关性判定形态与阈值）／工作流（shadow→live 上线顺序）／工具（候选与预算参数）。触发词：recallGate、shadow mode、probabilityTrue、skip hint、per-candidate boolean、injects nothing
 
 ## r1267B-3 · 引用必须回原句校验：标点空白可差，匹配不上就当没有（来源：OpenClaw《Building plugins》`https://docs.openclaw.ai/plugins/building-plugins`（19,139 字符 main 正文，2026-12-12 r1267B 实拉；逐串命中 `A tool can retrieve the original wording of a quote with toolContext.resolveUserMessageExcerpt?.(excerpt)` / `It returns the matching passage from the authored input for the active model step, including consumed steering` / `Punctuation and whitespace can differ in the submitted excerpt` / `Unmatched text returns undefined` / `During a tools-based memory flush, the check uses the user messages from the prepared conversation`；全库 `resolveUserMessageExcerpt` 0））
 - **★引用不是"我记得你说过"，是"回原句取到的那一段"**：工具可用 `toolContext.resolveUserMessageExcerpt?.(excerpt)` **从本步"作者输入"里取回引用的原始措辞**（**包含已被消费的 steering**）；**标点与空白允许与提交的摘录不同**；**匹配不上就返回 `undefined`**——**没有"差不多是这句"**。
@@ -497,3 +481,18 @@ modules: MI,AI
 ## §r1485B · 生成效应 Generation effect：自己产出的记得更好（MI · 2026-12-20 实拉，Bertsch2007 meta+Slamecka1978+becisions+PMC3556209 ≥4 独立域一手，3 独点；全文 `references/r1485B_生成效应.md`）
 
 - **摘要**：生成效应 d≈0.40 半标准差非翻倍（Bertsch2007 445 效应/86 研究）；非词无意义材料反转、纯列表/组间设计脆弱；生成前提是已有知识可挂靠(陌生概念先建表征)，生成错误后纠正仍有效。判据：记忆写入用自己的话生成、先猜再查胜划线重读；与 testing effect 分工(生成在学习时/测试在提取时)。全文 refs。
+## r1486A-1 · 删除一条记忆 ≠ 忘记一件事：要按"推导路径"删，最小命中集覆盖所有重建路线（MI · 2026-12-20 实拉；全文 `references/r1486A_删除即切断推导路径.md`）
+
+- **★问题不在"记录还在"，在"还能推出来"**：长期记忆里同一事实被冗余、可推断的相关条目重述，删掉显式写它的记录后，残留条目仍能推出该值。判据：验收"忘掉"要用"攻击者还能不能复原"来测，不是查库里还有没有那条。
+- **做法（Uproot）**：把遗忘形式化为"切断所有能重建该事实的推导路线"，取覆盖全部路线的最小删除集（minimum hitting set）；不依赖预定义依赖图——先遮蔽记忆子集、用对抗 LLM 试复原、隔离出最小推导路线、删最小阻断集、再探测，直到对抗方取不回；反复取不回仍失败的请求单独标记待处理。
+- **对我们怎么用**：清理任何"不该留的敏感条目"（密钥、旧报价、别人隐私）时，第一步先列出它可能被推出来的旁路（同批次记录、时间线、唯一取值、可反查的引用），再挑一处删除覆盖多条旁路，删完做一次"假装不知道答案去复原"的复测。
+- **提升层**：可复用 Skill（记忆删除验收）；与 r1244C-2 开放环台账（存未闭合事项）、r1464C-1 投毒扩组（从告警沿关联扩组）分工：本条管"删除后是否真的不可复原"。
+- 来源：arXiv 2612.21492《Uproot: Black-Box Discovery of Re-Derivation Routes for Fact Forgetting in LLM Agent Memory》摘要实拉（2026-12-20）。判重：`Uproot` 0 · `hitting set` 0 · `推导路径` 仅 2 处泛指，无专节，四态=增。
+
+## r1486B-2 · 存记忆时改时态=偷偷删掉"可能过期"的线索（MM · 2026-12-20 实拉；全文 `references/r1486B_时态压平.md`）
+
+- **★把"我正在做"写成"用户在某某公司工作"**：整合笔记时把进行时改成一般现在时，看似只是措辞，实际丢掉了"这条可能只是暂态、会过期"的线索。作者称之为时态压平（aspectual flattening）。
+- **实测**：381 对只差时态的配对陈述里，三个写入模型 210 对出现压平（进行时被改写、其一般现在时配对保留），反向 0 次；11 个模型与 mem0 / Graphiti / Letta 全部出现单向丢失。读侧后果：只看到一般现在时的读者判定"这条仍成立"的概率更高；GLM-5.2 在"works"笔记上 64% 不追问直接行动，"is working"笔记上 40%。
+- **修法（最省事的一条）**：保留用户原话或自由文本笔记即可消除差异——"保留原话"本身就是证据；结构化改写才会压平。要在笔记里显式带时间范围与"截至某时"。
+- **提升层**：可复用 Skill（记忆写入格式）；与 r1486A-2 证据约束写入互补：那条管"值在不在原文"，本条管"原话的时态/范围别被规整掉"。
+- 来源：arXiv 2609.36457《Memory Consolidation Flattens the Temporal Shape of User Facts》摘要实拉（2026-12-20）。判重：`aspectual` 0 · `时态` 0，四态=增。

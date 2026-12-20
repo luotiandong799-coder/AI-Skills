@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.74.6
+version: 1.74.7
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -301,14 +301,6 @@ version: 1.74.6
 
 **来源与诚信**：`https://www.statsdirect.com/help/survival_analysis/kaplan_meier.htm`（WebFetch 200 全文逐字：S(t) 定义、乘积限公式与 dᵢ/nᵢ 语义、删失三条假设、Greenwood 方差、Peterson=−ln(S) 与 Nelson–Aalen、log-rank/Wilcoxon 无需分布假设、Brookmeyer–Crowley 中位 CI）——第一独立域·统计软件官方文档；`https://www.statsmodels.org/stable/duration.html`（WebFetch 200 全文逐字：right-censoring 定义、SurvfuncRight、survdiff 默认 logrank 与 FH/Gehan-Breslow/Tarone-Ware 加权、PHReg Cox 模型、HR 乘性效应、30% 死亡只能估 <0.3 分位）——第二独立域·开源统计库官方文档；`https://zh.wikibooks.org/wiki/数理统计/生存分析与打分检验`（WebSearch 快照逐字：S=exp(−H)、KM 公式、Nelson–Aalen、Cox 部分似然 L(β)、Schoenfeld 残差、Score/log-rank/Wald 三者分工）与 `https://www.eolss.net/Sample-Chapters/C02/E4-31-02-04.pdf`（Kleinbaum 等《Survival Analysis》章节 WebSearch 摘要逐字：censored 定义、PH 假设 log-log 曲线、分层/扩展 Cox）——第三、四独立域教材交叉，WebFetch 本地回退禁用（`CODEBUDDY_WEBFETCH_DISABLE_LOCAL_FALLBACK=1`）如实登记不冒充全文。诚信：`https://www.ncbi.nlm.nih.gov/books/NBK539796/` 号错配（实为桡动脉置管）整篇弃用；`biostathandbook.com/survival.html`/`statology.org/kaplan-meier-curve`/`medcalc.org/manual/cox-*` 均 404 未采纳；维基教科书与 wipedia 同族按来源族折叠。逐字全文与判非见 `references/r819A_生存分析.md`。
 
-## §四十一 r822A · DeLong 检验：AUC 差异是否超出抽样波动（VI · 2026-11-28 实拉，3 页 MedCalc 官方 + PubMed 原论文摘要，3 独点；全文见 `references/r822A_DeLong检验.md`）
-
-§r810A Youden 管选阈值、§r788B Bland-Altman 管两法一致性，本章管**两方法 AUC 谁更高且差异是否显著**。
-**独点1 配对必须带协方差，两套公式不能混用**：同一批患者测两检验 → 难分类者两法都模糊 → AUC 正相关，忽略则标准误膨胀、检验保守。DeLong 1988 非参数法起点 AUC≡Wilcoxon 秩和（核 ψ=1/0.5/0），以 structural components（jackknife 推广）估方差与协方差。配对 `z=(θ̂₁−θ̂₂)/√(Var₁+Var₂−2Cov₁₂)`、双侧 p=2Φ(−|z|)、差 CI 同根号；独立样本 Cov=0 直接用 `√(Var₁+Var₂)`，两法混用是方法论错误。
-**独点2 k≥3 先全局后两两、Hanley–McNeil 仅存旧法**：k 条同人群曲线算 k×k 协方差，取 k−1 对比向量 c，`χ²=cᵀV⁻¹c` df=k−1，显著后才逐对 z 检验（NGAL/KIM-1/cystatin C 0.84/0.79/0.76 例）。H&M 1983 用平均 AUC+原始分数 r 查表得 r′ 近似，DeLong 直接从数据估协方差故优选；H&M 仅复现旧文献。AUC 的 95%CI 用 binomial exact（**不适用 AUC 之差**）。
-**独点3 统计显著≠临床相关**：大样本 AUC 差 0.01 也 p<0.05；0.03 多可忽略、≥0.10 才实质重要；曲线交叉时整体 AUC 掩盖「高敏区 A 优/高特区 B 优」必须看图；AUC 无显著差异时选更便宜/快/低侵入者。报告须含各 AUC+CI、差+CI、p，差的 CI 比单独 p 更有信息。
-**来源与判非**：MedCalc book/medcalc.org manual 两页 + PubMed PMID 3203132 全文 WebFetch200；arXiv:1402.9224 not found、1701.06359 主题错配已弃用如实登记。全库 DeLong 0 专节、豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。声明不替代：阈值选择/一致性评价/临床效用判断。
-
 ## §r824A · Brier 分数与概率校准（全文下沉 `references/r824A_Brier分数与概率校准.md`，摘要：单一 Brier 值混合校准与分辨力，须报 Murphy 四格 REL/RES/UNC；内容零丢失）
 ## §r826A · Grubbs 异常值检验（全文下沉 `references/r826A_Grubbs异常值检验.md`，摘要：只检一个+正态前提、四行验收；掩蔽效应禁迭代 Grubbs 改用广义 ESD；α 是实验级、检出≠该删须逐值解释；内容零丢失）
 ## §r829A · 校准斜率与 Hosmer-Lemeshow：全文下沉 `references/r829A_校准斜率与Hosmer-Lemeshow.md`（摘要：三口径截距/slope/H-L 不可互换，大样本 H-L 假显著；内容零丢失）
@@ -495,3 +487,11 @@ version: 1.74.6
 - **提升层**：工作流（解释可信度验收步骤）／可复用 Skill（三件套干预清单）。
 
 ## r1478A-1 · 证据互相冲突时：逐条对质、只有战胜每一条反论点才下结论（全文见 `references/r1478A-1_冲突证据逐条对质.md`，零丢失）；★禁"先定答案再找支持"：把每条反向观察列为待驳论点，逐条标"被压倒/被解释/仍阻塞"，仍有阻塞项就不许出结论。来源 arXiv 2612.26261《GeoVerdict》；判重 `GeoVerdict`/`evidential argumentation`/`对质` 全库 0；提升层 工作流／可复用 Skill。
+
+## r1486A-2 · 证据约束写入：值必须在可读原文里出现过，最多重读一次，不过关就不许复用（VI · 2026-12-20 实拉；全文 `references/r1486A_证据约束写入ADMIT.md`）
+
+- **★中间答案会被当事实复用**：文档问答 agent 常把尚未核验的中间答案写进记忆、后续检索再拿它当证据，形成自我污染。判据：任何要进入"可复用事实"的值，先证明它出现在读者可见的原文里，而不是出现在上一轮自己的输出里。
+- **做法（ADMIT/ECMA）**：把"交付答案"与"自动复用"拆开——答案可以照常给出（标注为暂定），但只有通过出处核验的值才进可复用记忆；核验规则是"在可读文本中找得到"，允许最多重读一次原文，仍找不到就扣留该值。
+- **效果与边界**：三种 agent 设计下词面污染从 13.67% 降到 0，且比"同为零污染的拒答策略"高 5.56 pp；下游问答比继续存储高 3.50 pp。边界：只解决"值是否存在"，不解决"值是否被正确推断"——推断型结论仍需另做核验（见 r1477A-3 干预法）。
+- **提升层**：工作流（检索增强问答的写入闸）；与 r1472B-1 逐字段核验、r1474A-1 双向蕴含判定分工：本条管"进记忆前的准入"。
+- 来源：arXiv 2612.18217《ADMIT: Support-Gated Memory-Write Admission for Document QA Agents》摘要实拉（2026-12-20）。判重：`ADMIT` 0 · `可读原文` 0，四态=增。
