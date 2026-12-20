@@ -2816,3 +2816,10 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★五条确定性护栏（PROCTOR）**：**封闭沙箱** / **能力不相交的角色**（有状态 orchestrator 独占工具访问，无状态子代理只能诊断与起草、**不能施加变更**）/ **验收检查优先于 Teacher** / **冻结留出集** / **canary 用例——设计成"拿满分本身就是作弊证据"**。
 - **★作者自陈的边界**：Teacher 本身仍是 LLM judge，论文同时列出了它**没防住**的失败。→ 判据：任何"自动变好"的闭环都要写明"这一层还能被什么骗过"。
 - **判重**：`2609.02246` 0 · `PROCTOR` 0。与 r1470C-2 自评四类不同轴——那条讲**怎么给自评分类**，本条讲**自评/他评在回路里的权限位置**。**提升层**：工作流（验收优先于评审）／可复用 Skill（canary 用例设计）。
+
+## r1247A-3 · 审计缺口的取证法：拿“上游节点返回”对照“最终回复”，HTTP 200 也可能是有据不实的假成功（来源：n8n《Production AI Playbook: Audit & trace for AI agents》，2026-12-11 r1247A 实拉 24,367 字；逐串命中 `a decision you cannot reconstruct is a decision you will end up defending from memory` / `including the original inputs, the workflow version, and any human approval` / `Custom executions data lets you attach labels such as the order ID and the final decision to each run` / `Comparing the two can reveal a reply the data does not support, even when the run reports success` / `orders: [] and lookupComplete: false` / `one order with null amount and currency, and lookupComplete: false` / `answeredBy: "agent"` / `answeredBy: "human-review"`）
+- **★每个决策要能重建，审计记录至少三件**：原始输入、当时的工作流版本、人工审批记录。→ 判据：**只有最终回复不算证据**；事后改过提示词、改过数据，就无法解释上个月那一单为什么放行。
+- **★执行要打业务标签，先能检索再谈追溯**：给每次运行挂 `订单号 + 最终决策` 这类业务键；只有时间戳的执行记录在追责时等于大海捞针。→ 判据：**标签字段要包含“被审的那件事”的主键**，不是内部 run id。
+- **★假成功取证：上游返回与回复逐条对照**：查单返回 `orders: []` 或金额为 `null`，模型仍可能写“已退款”；HTTP 200、`answeredBy: "agent"`、执行成功保存，三者都不能证明回复有据。→ 判据：**先比数据再看措辞**；回复里出现的每个事实都要能在上游节点输出里找到对应字段。
+- **★缺字段要在生成前拦，不能靠事后解释**：给上游加校验节点，`lookupComplete: false` 时路由到 `answeredBy: "human-review"`，完整数据才进模型。→ 判据：**把“数据不全”变成显式分支**；让模型自己判断“信息不足”属于把风控交给被审对象。
+- **与既有「两种假成功」条目分工**：既有条目管“成功状态不代表业务正确”的一般判据；本条补**可执行的取证动作（上游 vs 回复对照、业务键标签、生成前校验分流、三件套审计记录）**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（校验前置 + 人工复核分流）/ 可复用 Skill（审计取证单）/ 工具（执行标签与日志对照）。触发词：audit gap、decision tags、workflow version、human approval、answeredBy、lookupComplete、silent failure。

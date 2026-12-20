@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.214.0
+version: 1.214.1
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -332,3 +332,10 @@ the CLI only adds atomicity and an audit trail.
 - **★状态爆炸是真边界，归约只对可交换并发有效**：n 个独立二态部件→2ⁿ 标识；偏序归约/net unfolding(McMillan1992 有限完全前缀)只对 preset/postset 不相交的独立变迁省状态，有冲突处仍展开。判据：要证"资源不被两方同时占用""步骤永不跳过"这类全状态性质才上 Petri；描述执行顺序用状态机/有向图即可。
 - **分工**：与 §r1378H 编排器-工人、§r1381H Gossip、§r1398A 选主、§r1400C 递归派发、§r1413A 工作窃取正交（那些管分发调度，本条管并发建模+性质证明）；与 personal-ai-employees 的 DAG(r795I)/向量时钟(r882B)互补（DAG 管先后、向量时钟管因果、Petri 管并发冲突资源+可达性证明）。升级形态=着色/时间/随机 Petri 网。
 - 来源：崔加才形式语言讲义 + algorithm.tamnd + Lingenic + Topos Institute(Oxford2026) + Wikiwand + Tex4TUM + 台大CAV讲义。全库 0 专节，四态=增。
+
+## r1473C-2 · 记忆策略要拆成六个可枚举旋钮，而不是一段自由提示（来源：arXiv 2612.29028 MemDirector，2026-12-17）
+- **问题**：长期记忆系统靠"场景专用提示词 + 手工配置工作流"取得好成绩，但记忆特性或任务要求一变，就得重新做策略工程——**自由指令换不来可迁移的策略**。
+- **结构化旋钮（六项）**：把"技能"定义成同时指定 **写作偏好 / 冲突策略 / 主题策略 / 检索模式 / 融合策略 / 回答策略** 的结构化对象；每一项**下发到执行管线的对应阶段**，实现 **finite and verifiable control**，不依赖自由文本。
+- **共享底座**：信息表示为 **Faceted Memory Units**（分面记忆单元），相关或**冲突**单元通过**持久的主/次主题链接**组织——冲突不是靠"覆盖"解决，而是留下两条并带关系边。
+- **路由器怎么学**：最优技能没有直接标注 → 先用**效用排序的教师示范**初始化路由器，再用端到端问答效用 + 格式合规作奖励做 GRPO 优化。
+- **判据**：① 记忆系统出问题先定位是**哪个旋钮**错了（写偏好？冲突策略？检索模式？），而不是重写整段提示；② 冲突信息必须**双份保留 + 关系边**，单值覆盖会丢掉"曾经有过另一种说法"；③ 换场景只换旋钮组合，不重做管线。提升层：工作流（策略分层）/ 可复用 Skill（记忆技能对象）。

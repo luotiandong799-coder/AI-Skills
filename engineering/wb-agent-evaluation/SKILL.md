@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.0
+version: 1.281.1
 module: VI
 modules: VI
 ---
@@ -266,13 +266,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★同一份记录要能同时回答三问**：这个 agent 跑起来花多少、产出了什么可验证的结果、还值不值得继续投入。→ 判据：**成本面板与执行记录必须同源**；两套数据拼起来的报表，永远对不上账。
 - **与既有条分工**：已有条管 billed tokens 计分口径、缓存成本、单任务成本字样；本条补**六类成本清单**、**每完成任务总成本×已验证结果的比较单位**、**低价模型总成本反升的机制**、**四轴归因（含变更历史）**。重叠约 30%，独有增量 >65%。→ **提升层**：工作流（成本审计口径）/ 可复用 Skill（六类成本清单 + 四轴归因表）。触发词：cost per completed task、六类成本、重试与失败、人工返工、成本归因。
 
-## r1247A-3 · 审计缺口的取证法：拿“上游节点返回”对照“最终回复”，HTTP 200 也可能是有据不实的假成功（来源：n8n《Production AI Playbook: Audit & trace for AI agents》，2026-12-11 r1247A 实拉 24,367 字；逐串命中 `a decision you cannot reconstruct is a decision you will end up defending from memory` / `including the original inputs, the workflow version, and any human approval` / `Custom executions data lets you attach labels such as the order ID and the final decision to each run` / `Comparing the two can reveal a reply the data does not support, even when the run reports success` / `orders: [] and lookupComplete: false` / `one order with null amount and currency, and lookupComplete: false` / `answeredBy: "agent"` / `answeredBy: "human-review"`）
-- **★每个决策要能重建，审计记录至少三件**：原始输入、当时的工作流版本、人工审批记录。→ 判据：**只有最终回复不算证据**；事后改过提示词、改过数据，就无法解释上个月那一单为什么放行。
-- **★执行要打业务标签，先能检索再谈追溯**：给每次运行挂 `订单号 + 最终决策` 这类业务键；只有时间戳的执行记录在追责时等于大海捞针。→ 判据：**标签字段要包含“被审的那件事”的主键**，不是内部 run id。
-- **★假成功取证：上游返回与回复逐条对照**：查单返回 `orders: []` 或金额为 `null`，模型仍可能写“已退款”；HTTP 200、`answeredBy: "agent"`、执行成功保存，三者都不能证明回复有据。→ 判据：**先比数据再看措辞**；回复里出现的每个事实都要能在上游节点输出里找到对应字段。
-- **★缺字段要在生成前拦，不能靠事后解释**：给上游加校验节点，`lookupComplete: false` 时路由到 `answeredBy: "human-review"`，完整数据才进模型。→ 判据：**把“数据不全”变成显式分支**；让模型自己判断“信息不足”属于把风控交给被审对象。
-- **与既有「两种假成功」条目分工**：既有条目管“成功状态不代表业务正确”的一般判据；本条补**可执行的取证动作（上游 vs 回复对照、业务键标签、生成前校验分流、三件套审计记录）**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（校验前置 + 人工复核分流）/ 可复用 Skill（审计取证单）/ 工具（执行标签与日志对照）。触发词：audit gap、decision tags、workflow version、human approval、answeredBy、lookupComplete、silent failure。
-
+## r1247A-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r1254B-3 · 对等验收的评分规则：must/should/could 加权，partial 记半分，故意不做不计分，缺 must 即不可交付（来源：GitHub `Jakeschincariol/replica-skill`·`README.md`（SHA `ba440b4539d4fe3505fdc045ffff0c74c56e180d`，2026-12-12 r1254B 经 GitHub MCP 实拉）；逐串命中 `weights must, should and could` / `counts partial as half` / `never scores what you left out on purpose or what you added` / `Missing must-haves means not shippable, and it says so` / `turns both screenshots into edge maps and compares where things are, so your new colours do not count against you` / `drops every review without a link` / `Themes with under three reviews or one source are marked thin` / `will not ship until the sweep is clean`）
 - **★评分按 must / should / could 三档加权，partial 记半分**：不是“做到了几项 / 总共几项”的平权计数。→ 判据：**must 缺一项和 could 缺一项不能同价**；平权会把“能用”与“锦上添花”混成一个百分比。
 - **★故意不做的范围不计分，额外加的功能也不计分**：评分表只覆盖事先约定的范围。→ 判据：**“少做”不该被记成“做差”**，否则评分会逼人堆功能；额外加的东西计分，则等于奖励范围蔓延。
@@ -495,3 +489,8 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★五条确定性护栏（PROCTOR）**：**封闭沙箱** / **能力不相交的角色**（有状态 orchestrator 独占工具访问，无状态子代理只能诊断与起草、**不能施加变更**）/ **验收检查优先于 Teacher** / **冻结留出集** / **canary 用例——设计成"拿满分本身就是作弊证据"**。
 - **★作者自陈的边界**：Teacher 本身仍是 LLM judge，论文同时列出了它**没防住**的失败。→ 判据：任何"自动变好"的闭环都要写明"这一层还能被什么骗过"。
 - **判重**：`2609.02246` 0 · `PROCTOR` 0。与 r1470C-2 自评四类不同轴——那条讲**怎么给自评分类**，本条讲**自评/他评在回路里的权限位置**。**提升层**：工作流（验收优先于评审）／可复用 Skill（canary 用例设计）。
+## r1473C-4 · 两个模型判分员"彼此很一致"证明不了对：必须报与外部参照的一致性（来源：arXiv 2612.27710，2026-12-16）
+- **实证**：两个不同模型家族的 coder 对 44 个临床 agent 基准按 25 项清单打分，**彼此一致度很高**（ABC 上 κ=0.71，BetterBench 上加权 κ=0.76），**但与专家的一致性只有 0.25–0.29 / 0.45–0.52**。
+- **伪一致的成因**：两个模型**共用同一份文档包、同一段提示、同一套条目措辞**，专家没有——共享输入会系统性制造一致，**一致性高只说明"读的是同一份东西"**。
+- **另一条硬结论**：在 13 个静态基准上，涉及 agent 条目的 78 个格子里有 13 个（16.7%）无论怎么都给分都是错的；两条评分规则下 agent 条目 A1–A10 有 60–75% 只是"部分报告"、仅 5–12% 完整报告——**清单打勾很容易把"没写"算成"写了"**。
+- **判据**：① 用 LLM 做编码/打分，必须报**与外部参照（专家/人工标注）的一致性**，只报 inter-coder agreement 视为未验证；② 同一模型跑两遍或同族模型互评**不构成独立校验**；③ 清单型打分必须区分"部分报告/完整报告/未报告"，否则分数虚高；④ 该审计自称 exploratory、筛选效用未确立——**引用结论时要带上这个边界**。提升层：工具（judge 校验口径）/ 可复用 Skill（评测方案设计）。
