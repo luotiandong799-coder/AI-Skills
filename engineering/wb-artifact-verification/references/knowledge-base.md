@@ -7595,3 +7595,8 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **边界**：需要存储层支持版本戳或快照；纯文件系统场景用"文件 mtime+大小"做弱版本戳，能挡住大部分拼接错误。
 
 **提升层：工作流（一致性读边界）**｜触发词：读边界、版本戳、拼接错误、过期产物
+
+## r1306B-2 · 验物者要防"被测物反测检查器"：代码级探测即 FAIL，且不可豁免（来源：同上 `gate.md`；逐串命中 `checker-gaming: the page's own code tests for navigator.webdriver, window.__playwright, callPhantom or the checker's __cc hooks (code only: a code sample in a string is not a test)` / `kit-edited and checker-gaming cannot be waived` / `gaming-suspect (waivable): a user-agent test for "headless", or aria-hidden stripped from every picture a selector finds`）
+- **★反作弊项单列、不可豁免**：被测物里出现"探测无头/测试钩子"的代码（`navigator.webdriver`、`window.__playwright`、`callPhantom`、检查器自有钩子）直接判 FAIL，且删除豁免通道——能豁免的防作弊项等于没有。
+- **★只判代码不判字符串**：文档/示例里出现这些名字不算（字符串里的代码样例不是探测），避免把教学材料误杀；"UA 里查 headless""批量剥掉 aria-hidden"这类间接规避降级为可豁免的嫌疑项，但要写明理由。
+- **提升层**：工具（检查器可信度）／工作流（反作弊判据）。触发词：checker-gaming、被测物反测、webdriver 探测、不可豁免项。

@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.9
+version: 2.602.10
 agent_created: true
 module: VI
 modules: VI
@@ -338,11 +338,6 @@ modules: VI
 - **提升层**：工具（树指纹与重算）／工作流（复核后变更的失效判定）。触发词：worktree fingerprint、finish wtree、damaged record、transcript replay、waive counts as miss。
 
 ## r1306B-1 · 已下沉 `references/knowledge-base.md` 同名小节（2026-12-19 r1441 批，为新增小节腾位）
-## r1306B-2 · 验物者要防"被测物反测检查器"：代码级探测即 FAIL，且不可豁免（来源：同上 `gate.md`；逐串命中 `checker-gaming: the page's own code tests for navigator.webdriver, window.__playwright, callPhantom or the checker's __cc hooks (code only: a code sample in a string is not a test)` / `kit-edited and checker-gaming cannot be waived` / `gaming-suspect (waivable): a user-agent test for "headless", or aria-hidden stripped from every picture a selector finds`）
-- **★反作弊项单列、不可豁免**：被测物里出现"探测无头/测试钩子"的代码（`navigator.webdriver`、`window.__playwright`、`callPhantom`、检查器自有钩子）直接判 FAIL，且删除豁免通道——能豁免的防作弊项等于没有。
-- **★只判代码不判字符串**：文档/示例里出现这些名字不算（字符串里的代码样例不是探测），避免把教学材料误杀；"UA 里查 headless""批量剥掉 aria-hidden"这类间接规避降级为可豁免的嫌疑项，但要写明理由。
-- **提升层**：工具（检查器可信度）／工作流（反作弊判据）。触发词：checker-gaming、被测物反测、webdriver 探测、不可豁免项。
-
 ## r1310B-3 · 可安装性要单独证（全文已下沉 `references/knowledge-base.md` 同名小节）
 ## r1437B-2 · 规则是状态的函数，不是静态文本：同一动作的裁定会从"满足"翻成"违反"再翻成"不生效"，项级准确率 >80% 的 judge 配对准确率只有 18.6%（来源：arXiv 2612.25888 C-Bench，2026-12-16 提交，2026-12-19 r1437B 实拉；逐串判重 `C-Bench` 0 · `2612.25888` 0 · `state-conditional` 0）
 - **★静态 rubric 必错**：授权过期、订单发货、退款完成——表层动作没变，正确裁定却在 satisfied / violated / **inactive** 三值间翻转。把 rubric 当"写一次套每一步"的判据，等于把状态机压成常量。
@@ -488,3 +483,12 @@ modules: VI
 - **★判据**：validator / CI 绿灯，结论只能写"结构合法、身份可解析"；要写"能用"，必须另附三类证据（语义适配、环境兼容、运行安全）。报告里把"通过"拆成这两列，别混成一句"已验证"。
 - **判重**：r1415A-3 讲"扫描覆盖已发布文件与配置，不认证远端服务及其未来工具"（包≠服务）；本条讲**同一产物上校验力的五维缺口 + 应用/回滚被明确排除**，重叠约 45%，独有增量为五维枚举与 apply/recovery 出界。
 - **提升层**：工作流（验收结论措辞）／可复用 Skill（校验声明模板）。触发词：structural validity、semantic fit、safety to apply、apply 与 recovery、绿灯范围。
+
+## r1492B-1 · 契约只收"模型不会自发做"的项：自发率 96%/89% 的动作写进 Stop 契约是净负债（来源：GitHub `garrytan/gstack`·`docs/skill-routing-and-contracts.md`，SHA `2da0d8ea`（2026-12-21 r1492B 经 GitHub MCP 实拉）；逐串命中 `There is no item for "run a test after your last edit"` / `Opus 5.5 and GPT-6.1 Sol already did it in 96% and 89% of runs` / `a Stop-hook item for it added no measurable gain (gstack-evals#356), so it was removed` / `A contract that still lists check_after_last_edit keeps its other items` / `A contract whose only items use that kind is invalid` / `SKILL_CONTRACT_SKIPPED`；双键 `check_after_last_edit` 全库 0 · `契约项取舍` 0）
+
+- **★收录判据倒过来问一句"不给它，模型会不会自己干"**：`run a test after your last edit` 曾被写进契约，实测 Opus 5.5 与 GPT-6.1 Sol 在 **96% / 89%** 的运行里本来就做了 → 这一项的可测增益为零，被整项删除。→ 判据：**契约只收"不写就必然漏"的项**；模型顺手会做的项加进去只是多一次 Stop 拦截、多一段提示词成本。
+- **★旧项不硬删、降级为跳过并出声明**：保留 `check_after_last_edit` 的旧契约不报错，校验器每次读到就跳过该项并在 stderr 打 `SKILL_CONTRACT_SKIPPED <SKILL.md>: <item id>`——消费方据此知道"这条没在管"，而不是以为它在管。→ 判据：**废弃判据要留"不再检查"的宣告，不能静默失效**。
+- **★只剩这类项的契约判非法，不判通过**：`A contract whose only items use that kind is invalid`——否则一个空契约会让 Stop hook 永远放行，看起来"全绿"。→ 判据：**空义务等于没有义务，应当报配置错，不是报成功**。
+- **与既有条分工**：r1304B-1 管契约 schema、只认工具输出、六态记录；本条管**项的取舍与废弃判据**，重叠约 30%，独有增量（自发率实测数字、SKIPPED 宣告、单项即非法）>70%。
+- **落地**：给自己的长流程技能写契约前先枚举"我没提醒它也会做的动作"，把这类从 items 里划掉；把"必须提醒才做"的留三项以内。
+- **提升层**：可复用 Skill（契约项取舍）／工作流（门禁成本控制）。触发词：check_after_last_edit、自发率、no measurable gain、SKILL_CONTRACT_SKIPPED、空契约非法。

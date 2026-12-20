@@ -9243,3 +9243,12 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **★切分单位是创作决策，不是能力模块**：`什么先动`→`launch.md`、`跨剪辑什么保持不变`→`type-and-vfx.md`、`一镜如何变另一镜`→`effects.md`、`哪段配乐`→`tools.md`；README 用一张表把"决策 → 该读哪份"直接摆出来。
 - **★每个决策文件自带可跑的验证口**：节奏问题指向"review the weak seconds"、并给 `tempo.py`、`fx_preview.py` 现成命令，读完能立刻验证而不是只读结论。
 - **判据**：扩写技能的 references 时先问"用户此刻要做的决策是什么"；按决策建文件、每个文件末尾挂一条可执行验证，SKILL.md 只留决策索引与硬规则。**提升层**：可复用 Skill（文档结构）。
+
+## r1219C-3 · 技能按官方三段式渐进披露：启动只读 name+description，命中才读全文，执行才取脚本/引用（来源：`agentskills.io` 官方 Overview，2026-12-10 r1219C 实拉 144,115B；逐串命中 `progressive disclosure, in three stages` / `Discovery: At startup, agents load only the name and description` / `Activation: When a task matches a skill’s description, the agent reads the full SKILL.md` / `Execution: ... optionally executing bundled code or loading referenced files as needed` / `Full instructions load only when a task calls for them` / `small context footprint`）
+- **一个技能是一个文件夹，不是一个文件**：`SKILL.md` 必需（至少 `name` 与 `description`），`scripts/` 可执行代码、`references/` 文档、`assets/` 模板与资源都可选；打包时按实际需要建，不为了“完整”塞空目录。
+- **Discovery（启动）只加载 name + description**：description 是唯一常驻触发面，必须写清“何时用、解决什么、不适用什么”；写不清就会误触发或永不触发。
+- **Activation（命中）才把完整 `SKILL.md` 读进上下文**：所以正文只放“命中后必须照着做”的流程与判据；历史、长例、来源清单下沉 `references/`，不要常驻。
+- **Execution（执行）才按需取脚本与引用**：能由脚本确定性完成的事，让 agent 执行脚本，不把脚本全文读进上下文；引用文件只在对应步骤读，不预加载整包。
+- **上下文账**：技能装得多不等于上下文大，常驻只算每个技能的 name+description；一旦激活，全文进上下文，所以“正文短、引用按需”是硬约束，不是风格偏好。
+- **与既有条目的分工**：r1209B 管“技能是整包、搬包要重挂路径”，r1219A-3 管“常驻根文件只留不可编码判断”；本条管官方三段式加载边界与三目录职责，重叠约 35%，独有增量 >65%。
+- **提升层**：工具（技能目录与按需加载）/ 工作流（description 触发面→正文→脚本/引用）/ 可复用 Skill（渐进披露打包检查单）。触发词：progressive disclosure、Discovery/Activation/Execution、name and description only、full SKILL.md on match、scripts executed not read、references on demand、small context footprint。
