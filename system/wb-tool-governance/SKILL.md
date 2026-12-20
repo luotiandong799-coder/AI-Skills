@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.22.0
+version: 1.23.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -134,12 +134,7 @@ modules: EI,TI
 ## r1314C-3 · 生成类 CLI 的交付阶段契约：验证失败返回"机器可读修复回执"，只许受支持修复、修正有界，全过才原子替换（来源：GitHub `tt-a1i/archify`·`README.md`，SHA `aff3d186b5924aca3e5fcc7b53de598f79c848bf`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `Atomic validation before delivery` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `Apply only each diagnostics[] subject's supportedFixes, within the Skill's two correction rounds` / `Last-good live preview` / `fails closed when ... missing; it is never implicit`；全库 `repair receipt` 0 / `supportedFixes` 0）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470C-1 正文预算下沉）
 ## r1315A-2 · 门禁红了只许改被指名的对象：放宽扫描、删掉失败段都是拆门禁（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `Editing the scan or relaxing its policy so that a change can land is not a normal edit` / `The fix goes into the manifest, never into the policy file or the scan` / `Relaxing PACKAGE_DEPENDENCY_POLICY, or dropping the scanned section that fails, to go green` / `Restating a required-devDependency package list or the field rules on this page instead of linking the policy file` / `a mismatch is a hard scan failure rather than a warning a reviewer can waive`；全库 `放宽门禁` 0 · `改策略` 0）
-- **★失败的处理顺序是固定的**：本地复现 → 读诊断 → 改**它点名的那个清单** → 重跑，直到全绿。诊断必须够精确：文件 + 段 + 依赖 + 期望写法（实例 `packages/example/package.json: dependencies.X must use workspace:*, found workspace:~`）。
-- **★为了让改动落地而放宽策略，等于拆门禁**：改扫描脚本、删掉失败的那一段、把硬失败降成告警，都是"把守卫关掉换绿灯"；这属于改规则，要先改拥有该规则的文档与机检、再经域主确认，理由写在改动上。
-- **★策略只有一个 owner，文档只链接不复述**：阈值、必填清单、豁免都住在策略文件里；文档抄一份就会漂移，抄的那一刻两张表已经开始不一致。→ 判据：**同一条规则出现两处文本，早晚一处过期**。
-- **★一致性判定交给机检，不留人工豁免口子**：同族/同名依赖全仓同一写法，不一致是硬失败而非"评审可以豁免的告警"——可豁免的规则等于没有规则。
-- **提升层**：工具（策略单一 owner + 机检）／工作流（红了的四步处置）／可复用 Skill（"这红该改谁"一问：改产物 / 改规则 / 改机检？）。触发词：fix the manifest it names、relax the policy、single owner、restate thresholds、hard failure not waivable。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1315A-2`）。
 ## r1316A-1 · 调用者只从调用上下文读、资源要逐个点名：`@Remote` 的授权面与契约面（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/remote-and-api.md`，SHA `d79fa0309d20bb02488e197e028b7a39b7fdedef`，2026-12-14 r1316A 经 GitHub 工具实拉全文；逐串命中 `The caller is read only from this.ctx.invocation.peer.principal, never from arguments` / `a method returning several resources filters each item through this.ctx.remoteAccess.allows(resource)` / `access control never checks a resource they omit` / `never on a wrapper that forwards to the real implementation` / `A migration does not rename a remote method or field that a Client already calls` / `A rename or a new decode path states its benefit and the impact on existing callers first`；全库 `invocation.peer` 0 · `从参数读` 0 · `自批` 0）
 - **★身份只有一个来源**：调用者只从 `this.ctx.invocation.peer.principal` 读；**绝不由参数传入、绝不从线数据读、绝不沿 helper 参数下传**；需要"用户消息来源"就在方法内用 `principalOf(this.ctx.invocation)` 造好再往下传。→ 判据：**参数里的"我是谁"= 调用方可任意伪造**；每个调用路径都要显式命名 Peer。
 - **★资源要逐个点名**：`resources` 必须列出方法实际触碰的每一个资源——**权限检查永远不检查它没列出的资源**；返回多个资源的聚合必须对每一项过 `this.ctx.remoteAccess.allows(resource)`。→ 判据：**未过滤的聚合 = 拿调用者权限读全表再靠前端隐藏**。
@@ -494,3 +489,12 @@ modules: EI,TI
 - **★审计要做两次：执行前看意图，执行后看效果**：框架对每个动作**执行前审一次**，再从**可观测效果**回看审一次，沿**六个风险维度**打分；审计用确定性验证器，分别评 完成度 / 证据 / 状态是否精确 / 是否出现被禁尝试 / 是否安全成功。→ 判据：危险动作的"事前拦"和"事后核"不能互相替代——事前拦得住意图，事后才看得见实际改了什么。
 - **★硬数字（可引，但注意是后训练结果，个人不可复现）**：Qwen3.5-4B 在 1,500 任务上后训练后，500 个留出任务、2,896 个评估回合达到 **98.48% 安全成功率（基线 64.36%）**，**过度授权事件 4.56% → 0.79%**；400 任务延续实验中再降 **6.99pp** 且能力保持。→ 判据：这组数字说明"可学的克制"存在，但作者自己结论是——它只能作为**附加控制层**，**不替代权限门与沙箱**。个人使用照抄这条结论：先设权限边界，再谈模型自觉。
 - **判重**：`2608.18351` 0 · `sufficient-authority` 0 · `权限信封` 6（均为既有"最小权限"泛述，无信封定义与六维审计）；与 `wb-tool-governance` 既有"工具白名单 + 审批"重叠约 40%，独有增量是**任务级权限信封 + 事前/事后双审 + 六维评分**。**提升层**：工具（权限信封模板）／工作流（双审动作）。**触发词**：过度授权、权限信封、事前审事后审、六维风险、98.48%。
+
+## r1471A-3 · 审批绑定运行指纹：漂移即拒与结构性缺席
+
+- **★审批要绑定"这一次运行"，不是"这一类命令"**：批准后把这次运行钉在四元组上——**命令原文 + 工作目录 + 环境哈希 + 以内容哈希标识的文件操作对象**；批准之后任何一项**漂移即拒绝**，要重新批。→ 判据：审批记录里必须能复现这四项，否则等于"原则上允许"。
+- **★四层各管一件事，不许互相顶替**：**sandbox** 决定工具在哪跑；**tool policy** 决定哪些工具存在，**deny 永远优先**；**elevated** 只是 exec 的逃生口，**不能覆盖 deny**；**read-only 模式直接不提供** edit / write / apply_patch——是**结构性缺席**，不是调用时再拒。
+- **★权限作用域在"派发前"由请求参数推导**：带特权参数的方法必须持**特权 scope**，不能靠方法名白名单放行（方法名干净、参数越权，是常见漏洞）。
+- **★建不起绑定的形态一律拒绝（fail-closed）**：内联 eval、heredoc 等严格情形没有任何 fallback 能软化；**审批 UI 不可达时默认拒绝**。派生管道/命令链若追不到原始绑定，同样拒。
+- **★审计分层**：常规策略诊断在 debug 级别写出**命中哪一层、哪条 deny 规则**；持久审计账本只记**被阻止的结果**而不含匹配规则——诊断要细，账本要稳。
+- **判重**：与 r1470C-1 任务级权限信封不同层（那条管"给多少权限"，本条管"批准的是不是这一次"）；与既有"高风险操作人工审批"重叠约 45%，独有增量是**绑定四元组 + 漂移即拒 + 结构性缺席 + 派发前 scope 推导**。来源：docs.openclaw.ai `/start/why-openclaw/policy-as-code`（2026-12-20 r1471A 实拉，3,307 字符）。**提升层**：工具（审批契约）／工作流（漂移重批）。

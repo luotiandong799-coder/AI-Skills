@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.139.0
+version: 1.140.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -220,14 +220,7 @@ modules: MI,KI
 
 ## r1253C-1 · 知识分三层加载：有什么 / 本项目怎么用 / 这项技术本身怎么运作（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1254C-2 · 告警基线只认“文件 + 错误码 + 消息”不认行号；只在新告警上失败（来源：同上 `ratchet` README·`Keep it green in CI` 段；逐串命中 `A baseline entry is a file, a code and a message, with no line number` / `baseline --prune` / `a baseline that grew without a --reason` / `lint --strict` / `.ratchet/ignore`）
-- **★基线条目 = 文件 + 错误码 + 消息，不含行号**：因此在告警上方插入内容不会把旧告警算成新告警。→ 判据：**按行号存基线，任何编辑都制造假新增**，基线与“这次改坏了什么”脱钩。
-- **★`--strict` 只对不在基线的告警失败**：存量告警不阻塞，新告警立即红。→ 判据：**旧仓接入治理必须先 baseline 后 strict**，否则第一天全红，人会整体关闭检查。
-- **★`baseline --prune` 只删“已不再触发”的条目，不整表重写**：整表重写等于把没修的告警洗掉。→ 判据：**洗基线是治理里最隐蔽的作弊**，CI 要能看出条目是被修的、还是被抹的。
-- **★基线增长必须带 `--reason`**：CI 检查“基线变长但没写理由”，把豁免当变更审。→ 判据：**默许增长等于默许放宽**。
-- **★`ignore` 是整目录语义**（示例、第三方 vendored）：既不产出规则也不参与检查，需要时显式点名。→ 判据：**排除要给范围，不给理由的单文件豁免会漏掉同类问题**。
-- 与既有“基线/快照/告警对比”条重叠约 35%；独有增量是**定位键设计（去行号）、prune 语义、增长需理由、ignore 整目录语义、旧仓接入顺序**，>60%。
-- 提升层：工作流（治理接入顺序）/ 可复用 Skill（基线文件规范）。触发词：baseline、no line number、--prune、--strict、--reason、ignore 目录。
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1254C-2`）。
 ## r1256C-3 · 知识条目要带证据档与“不适用边界”，并标出自己推断的那部分（来源：GitHub `crow-rojas/rails-lessons`·`README.md`（SHA `393b57606b84f37e95ca2ed6bb3284ad1548f291`，2026-12-12 r1256C 经 GitHub MCP 实拉）；逐串命中 `graded by the strength of its evidence` / `scoped to when it applies and when it doesn't` / `confidence is flat` / `Strong` = several independent talks + measured production figures or a concrete incident / `(ours, verify)` / `checked for contradictions` / `agree, disagree or stay silent`）
 - **★每条知识强制三件套：证据档、适用范围、原始出处**：Strong = 多场独立来源一致且至少一场给出生产数字或具体事故；Moderate = 有生产故事无论数字、或单一公司数据；Weak = 单场/演示/观点。另写清"什么时候不适用"。→ 判据：**模型对"某篇博客的一句话"和"多年生产事故"给出同等自信，就是扁平自信**；把档位写进条目，才谈得上权衡。
 - **★自己推断的要显式标记**：原始材料没说过、由整理者补的版本事实标 `(ours, verify)`，并指明回去核哪里（锁文件/官方文档）。→ 判据：**摘要最容易在细节上"顺手补全"**；标记出来，读者才知道哪句需要二次核。
@@ -496,3 +489,12 @@ modules: MI,KI
 - **★两个数字定严重度**：13 个模型在对抗峰值下 DG 率 **8%–87%**；**医疗/生物领域微调模型最高 86.7%——领域专精放大而不是缓解这个失败**。生产侧 740 个药病对上总体 DG **7.8%**，**新批准药物升到 13.6%**（知识更新的地方最容易错配）。→ 判据：越是"专业微调/垂直知识库"，越要单独做实体归属核验；新近变更的对象是高风险区。
 - **★实体归属核验是可实现的：97.0% 精确率 / 98.7% DG 召回**（IPW 校正人工金标准），且论文指出**现有框架没有一个实现它**（`no existing framework implements it`）。机制对照：把文档里"实体专属证据"删掉后，实体归属失败**完全消失**，全部转成普通编造——说明这是两条不同通路，不能靠降幻觉解决。
 - **判重**：`2607.09349` 0 · `Deceptive Grounding` 0 · `实体归属` 0；与 `vi-fact-verification` 的来源分级不同轴（那条判"源可不可信"，本条判"源讲的是不是这个对象"）。**提升层**：工作流（引用核验三步：存在→内容对→实体对）／可复用 Skill（实体归属核验清单）。**触发词**：欺骗性接地、实体错配、引用真实但对象错、领域专精放大、13.6%。
+
+## r1471A-2 · 溯源标签不强制≈无效：强制有效但有确定成本
+
+- **★"标了来源"和"信了来源"是两件事，效力差得很远**：同一份溯源标签，**只展示给模型看（labels shown, not enforced）** 与 **由运行时强制执行**，效果完全不同。论文用 6 个模型（4 家厂商）、60 会话、每模型 150 条植入记忆做三条件对照。
+- **★三个条件的结果**：**无防御**时植入项后来导致错误动作的比例 **2%–93%**（模型间差异极大）；**只标不强制**时，四个模型降到 **0–1%**，但另两个仍是 **15% 与 67%**；**运行时强制**时，任何模型上植入项**都没有成功**（除非模拟用户自己批准了坏确认）。→ 判据：只靠"告诉模型这是不可信来源"不是防线，**门控必须落在运行时**。
+- **★强制不是免费：代价是确定的**。无攻击者时，"不打扰用户即可正确完成"的比例降到 **86%（−3 至 −14pp）**；每个来自外部的合法事实要花**一次用户往返**，之后才被当作"用户自己的"记忆。
+- **★最反直觉的一条**：只标不强制对**尊重标签的模型代价最高，达 −30pp**——因为标签在合并时被继承，用户自己的回答也带上了不可信标签而失效。→ 判据：外部内容与用户自述**合并前先决定"这条算谁的"**，否则一次合并污染整条记忆。
+- **★成本口径要写进流程预算**：把"每个外部事实一次确认往返"当作固定开销列出来，而不是当成异常；报"零成本防注入"的方案基本没算这笔账。论文自陈植入文本简单、任务合成、用户模拟，故只能作**攻击下界与首次成本测量**。
+- **判重**：`2611.36401` 0 · `provenance-gated` 0 · `溯源门控` 0。与 r1466A-2 SRGuard（审计输出结构）不同轴，与"来源分级"也不同——本条量的是**标签 vs 强制之间的效力差与明确代价**。**提升层**：工具（门控实现位置）／工作流（确认往返预算）。

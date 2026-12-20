@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.108.0
+version: 2.109.0
 module: MI
 modules: MI,AI
 ---
@@ -79,12 +79,7 @@ modules: MI,AI
 - **独点3 · 效果短暂且情绪材料结论不一**：中性词即时下降一周后消失（只干扰即时提取非长期遗忘）、情绪词训练充分也不降；负性材料"更大负性控制"/"更侵入难抑"/"无差别"三派并存⇒不可推成永久清除。判重 Think/No-Think/TNT范式/Anderson&Green/压抑后回返/白熊 全 0，定向遗忘 22 命中异命题；豆包自留地 WB 0 落地。
 
 ## r1263A-2 · 遗忘不等于擦除：能删的是可归属副本，删不掉的要写进非承诺清单（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Direct edits, untracked memories and paraphrases, original transcripts, other agents stores, exports, and external copies require separate review` / `Neither admission nor forgetting is a general erasure guarantee`；全库 `erasure` 16 命中、`整场会话` 2 命中且均非此角度））
-- **★删除的实际覆盖面**：`memory forget` 清的是**可归属条目、逐字日记引文、索引行、向量、embedding 缓存、重写备份**，再用 **forgotten-session records** 阻止这些会话被再次摄取。判据：删得掉的是系统自己派生出来的副本，删不掉的是原件与旁路。
-- **★选择器粒度**：按参与者删除时选的是**整场会话**（含该参与者的全部会话），不是只删他说的那几句。判据：上下文不可切片，只删句子会留下可复原的语义外壳。
-- **★必须单列复核的旁路**：直接文件写、未受管的记忆与改写转述、原始逐字稿、其他 agent 的库、导出物、外部拷贝，都不在遗忘范围内，各自单独复核。
-- **★非承诺要写进交付**：遗忘记录只保护本 agent 的参与式摄取、回填、索引路径；后来的对话、直接写入、另一个记忆插件仍可把同一信息带回来。凡"已彻底删除或可满足合规"的说法都越界，只能写"已阻断再摄取"。
-- **提升层**：工作流（删除承诺边界）／可复用 Skill（清理清单与旁路复核表）。触发词：memory forget、forgotten-session records、participant selector、整场会话、erasure guarantee、再摄取阻断
-
+- 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1263A-2`）。
 ## r1264A-2 · 来源绑定三态：unchanged 直接返回旧回执，missing 不证明"从未摄取"（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `Bind a batch to a source with source: {provider, key, sha256}` / `returns missing, unchanged, or changed` / `unchanged: knowledge_publish_batch returns the old receipt without applying the new payload` / `changed: reconcile explicitly and pass the observed expectedPreviousRequestId` / `missing is not proof that the source was never ingested` / `A binding covers one batch. For split ingestions, use a separate key per publication unit` / `Historical receipts never authorize resurrecting superseded or withdrawn records`））
 - **★绑定用原件字节**：`source:{provider,key,sha256}`，hash 是**原始字节**的 sha256，不是清洗后文本的；核对接口返回 `missing / unchanged / changed` 三态。
 - **★三态各自的动作**：`unchanged` → 直接**返回旧回执、不应用新 payload**（避免重复摄取同一份源）；`changed` → 必须**显式对账**并带上观测到的 `expectedPreviousRequestId`；`missing` → **不等于从未摄取**（可能换 key/provider 或绑定作用域不同），别据此重建。
@@ -492,3 +487,12 @@ modules: MI,AI
 - **★量级**：707 个任务上 **441（AdMem）vs 388（ReAct）vs 312（工作流归纳）**。
 - **★判据**：① 写入前先问"这条以后凭什么被检索出来"——答不出就写预期而不是写动作；② 只累积不淘汰＝负资产，必须给条目留 utility 并定期按它剪枝；③ 记忆效果要看"相对无记忆"的增益，别只报绝对分。
 - **判重**：与既有"记忆分层/写入策略"条目重叠约 40%（都讲写什么），增量是 **"预期-打分-utility-noisy-OR"闭环 + naive 累积劣于无记忆的实测**，故保留。**提升层**：可复用 Skill（记忆条目结构）／工作流（写入前定预期、定期剪枝）。**触发词**：AdMem、预期记忆、utility、noisy-OR、记忆越攒越差、记忆淘汰、AgentBoard。
+
+## r1471A-1 · 记忆回声：同源重复检索制造虚假多数，FPA 三招压回
+
+- **★先给现象命名：同一来源被反复检索、写回、再检索，会让一条旧断言占住多个检索位，看上去像"多方证据"**。论文定义为 **Memory Echo（记忆回声）**＝同一来源的历史信息在**没有新增独立证据**的情况下获得的额外检索曝光，并建 MEchoBench 评它的产生、抗纠正性、持久性与对答案的影响。
+- **★真正的危害不是"记错"，而是"纠正了也压不住"**：旧断言因为占位多而持续影响当前答案，论文量化为 **Decision Contamination Effect（决策污染效应）**。此前工作查检索、更新、问答，唯独没查**同源记录累积**与**纠正后残留**。
+- **★FPA 三招（Family–Provenance–Authority）**：① **Family（来源族）**——同一来源族的记录**只选一个代表**进上下文，其余不占检索位；② **Provenance（溯源）**——旧记录**是否有资格进答案上下文**，取决于**是否已有经核实的更正**；③ **Authority（权威）**——最终答案必须受权威证据约束。
+- **★数字**：190 道固定题、4 个记忆框架、逐题配对重放——DeepSeek V4 Flash **0.825 → 0.920**，Kimi K2.6 **0.782 → 0.916**；决策污染效应均值 **0.106 → 0.030** 与 **0.109 → 0.038**。结论一句话：**可保留可追溯的历史，但不许重复信息支配当前决策**。
+- **★判据（可直接照做）**：① 检索结果**先按来源族去重再排序**，别让同一文档的多个切片占满 top-k；② 写回时带三个字段 **来源族 id / 首次写入时间 / 是否已被更正**，被更正的旧条目降为"历史证据"，默认不进上下文；③ 计票按**独立来源条数**，同源多片段只算一票。
+- **判重**：`2610.17763` 0 · `Memory Echo` 0 · `记忆回声` 0。与既有"记忆 utility 剪枝（该不该留）""压缩态字段改写（怎么改）"不同轴——本条管**同一来源占了多少位置**。**提升层**：工作流（检索去重 + 独立来源计票）／可复用 Skill（来源族字段）。
