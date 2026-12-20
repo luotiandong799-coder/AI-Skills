@@ -113,3 +113,10 @@ description: >-
 ## r1484B-2 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1496B-1 · 评审清单要"从批评里长出来"：每轮加一条、只合并能加细节的近义项、按域定阈值（来源：Hugging Face `adaptionlabs/automated-data-quality-control-agentic-checklist` 2026-12-16，13,875 字符，2026-12-21 r1496B 实拉全文；逐串命中 `A Checklist Built by an Agent With Minimal Human Input` / `compaction pass merges similar requirements when the merge adds detail` / `scores are compared within each domain, and a cutoff is tuned per domain` / `9.4% to 13.2%`；配套数据：Prompt 16 条 · Completions 148 条，Easy 47 / Medium 73 / Hard 44）
+- **★清单是长出来的，不是一次写完的**：每次 run 后由发现 agent 从本轮**批评（critique）**里抽出一条新要求追加进清单，下一版基于上一版生长，人只在末尾把关。判据：**清单条目必须能追到"哪一轮被指出的哪句话"**。
+- **★合并门**：两条要求只在"合并后能多出细节（例如补一个具体例子）"时才合并，纯冗余直接丢——否则清单会膨胀成一堆近义句，既占上下文又让评分互相抵消。
+- **★每条带 domain + difficulty 两个标签**；评分只在**同域内比较**，阈值**按域单独调**（跨域阈值不可移植：一个域的松紧换个域就是误判）。
+- **★算力靠分域省**：只跑"通用要求 + 同域要求"，同域外的条目不评。判据：要求数与域数的乘积是预算来源，先分域再评。
+- **落地口径**：做评审/验收清单时，条目从上一轮被指出的问题里长出；合并只在能加细节时做；每条挂域与难度；打分同域比、阈值按域定。**提升层：工作流（评审清单的自我生长与分域评分）**。触发词：清单生长、批评转条目、合并要加细节、分域阈值、同域比较。
