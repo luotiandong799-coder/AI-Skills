@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.9
+version: 1.23.10
 agent_created: true
 module: EI
 modules: EI,TI
@@ -488,13 +488,11 @@ modules: EI,TI
 - 来源：arXiv 2612.12621《MADE: Pre-Generation Auditing of Directional Exposure in Agent Memory》摘要实拉（2026-12-20）。判重：`MADE` 0 · `方向性暴露` 0，四态=增。
 
 ## r1487C-2 · 共享记忆冲突：用确定性流水线 + 该弃权就弃权，别用"模型判官"
+（正文已下沉至 `references/knowledge-base.md`）
 
-来源：arXiv 2611.41382《Deterministic Conflict Resolution for Shared Memory in Multi-Agent LLM Systems》（2026-12-20 实拉 abs 摘要）
-
-- 现有做法（后写覆盖、摘要合并、模型判官）各有硬伤：覆盖掉有效信息、判定不可复现、**重复出现的无据主张靠次数取得合法性**。
-- CRT 是零 LLM 的中间件，固定写管线：**来源校验 → 振荡检测（同一路径反复翻转就停）→ 按路径加锁 → 证据仲裁 → 不可变谱系**。
-- 仲裁分数只看：时间新近、中间件核验过的证据可信度、该域历史信任；**明确排除 agent 自报置信度**。
-- **无法充分区分时弃权，两条都保留**，不强行裁决。
-- 三个异构基准：选择性准确率全面不低于后写覆盖，仅合成 MSM 上显著；问答场景**错误覆盖下降 67.8%**。
-
-自用：多来源写同一事实时，(1) 先看是不是振荡（来回改），(2) 分不出高下就并列存档并标"未决"，(3) 别把 agent 自己说的把握度当证据，(4) 每次改写留不可变谱系，能回答"这条是谁在哪一步写的"。
+## r1490C-1 · 会话级环境覆盖是"临时注入"不是安全边界：备份不重放、分叉不跟随、重载即丢（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
+- **★覆盖是"替换"不是"合并"**：`The map replaces, rather than merges with, previous overrides`；空 map 等于清空；`JCODE_*` 前缀保留。
+- **★分叉拿快照、不跟随父更新**：forks / transfers / swarm children 各拿父当前覆盖的**独立副本**，父后续改动不影响已存在的子；清空历史时覆盖会转移到新会话 id。
+- **★寿命只到进程活着**：`Overrides are ephemeral and are explicitly lost on daemon restart or reload`，不写进 session JSON / journals / 恢复记录；恢复后必须由调用方**重新注入**，且 `this feature adds no fail-closed recovery barrier`。
+- **★官方自陈不是沙箱**：`This is environment isolation, not a security sandbox or secret-redaction system`——子进程可能把环境打印进工具输出或落盘。
+- **判据**：把"临时注入的上下文/凭据/配置"一律当作本回合有效：恢复、重连、换会话后先重放再干活；不要拿它当隔离或脱敏手段。**提升层**：工具 / 工作流（恢复纪律）。

@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.41.3
+version: 1.41.4
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -482,3 +482,10 @@ modules: VI
 - **★感知与几何要分开**：区域提议（分割）→ VLM 把区域组织成重建任务 → 形状与连线条表达成「部件/路径/采样点」层级 → **VLM 评审把预测几何叠回原图裁片上**看偏差再改 → 数值拟合把修正后的观察转成参数化基本体与曲线。判据：**"看起来像"靠叠图比对，"改得动"靠参数化基本体**，两件事不能合成一个"像不像"的分数。
 - **★验收三关**：文本、形状、连接（连线关系）分别判——连线错位时整图语义就变了，但它常常在文本与形状都对的图上被漏掉。
 - **★数据侧的可用做法**：矢量 PDF 里被切碎的绘制路径要**先聚成完整元素**再当标注（本篇据此得到 98,861 张元素级标注图）；拿现成矢量稿当样本时，先做这一步聚合，否则标注的是碎片不是元素。
+
+## r1490C-3 · 内联可视化要按连接协商、只在该轮生效，渲染内容一律当不可信（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
+- **★能力必须每次连接重发**：客户端在 `hello` 里带 `"supports_inline_html": true`，重连要重发；`Omitted means off, even if the client name contains inline_html_v1`——名字里含关键字不算协商。
+- **★作用域是"发起连接的那一轮"**：该工具只对该连接当轮可用，会话里其他客户端看不到；没有独立的能力帧或回调。
+- **★只渲染匹配成功的调用**：按 call id 匹配，渲染持久化的 input（`title` + `html`，两者非空，html ≤ 262144 UTF-8 字节）；`Never render partial, failed or unmatched calls`，历史回放同规则。
+- **★HTML 一律不可信**：即使回放也要放进无网络、无文件、无外部导航的沙箱，与应用数据和原生桥隔离；标题按纯文本显示。
+- **判据**：给用户看"可交互预览"时先确认对端是否真协商过、当轮是否有效，再把 HTML 关进沙箱；渲染失败就退回普通文本行，不要半渲染。**提升层**：工具（能力协商）/ 工作流（渲染安全）。

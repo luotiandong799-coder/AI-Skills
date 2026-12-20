@@ -2621,3 +2621,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## r1481B-1 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1490C-2 · 用量是"最近一次请求的快照"不是累计：替换不累加，缺计数是未知不是 0（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490C 经 GitHub MCP 实拉；全库 `不是安全沙箱` 0、`cache_write_ttls` 0、`inline_html` 0）
+- **★快照语义**：`token_usage` 是 latest **provider request** 的快照，`not a delta or a running turn total`；一轮多次调用要**替换**计数器而不是相加，流式期间提供方还可能改数。
+- **★缺的不能当零**：`Missing counters are unknown, not zero`；`An absent price is not zero`；`{"status":"unpriced"}` 与 `{"status":"partial"}`（必填字段可能是 0 占位）都不许计价。
+- **★缓存计价要按 TTL 拆**：`cache_write_ttls` 把 `cache_creation_input` 拆成 `five_minutes` / `one_hour`，拆出来的分项**不能再加进写总量**；OpenAI 把 cache reads 算在 `input` 里，Anthropic 分开报。
+- **★总量只认完整覆盖**：history 里的 turn total 要求该指标在所有 assistant 轮次上完整且不溢出，否则只能报"未知"。
+- **判据**：做用量/成本看板时先问"这是快照还是累计"，把 unknown / unpriced / partial 显式显示成未知，别在报表里悄悄变成 0。**提升层**：工具（计量口径）/ 工作流（成本核算）。
