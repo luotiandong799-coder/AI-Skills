@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.0.1
+version: 1.0.2
 module: MI
 modules: MI,AI
 ---
@@ -65,13 +65,7 @@ modules: MI,AI
 ## r1245C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1263A-2 · 遗忘不等于擦除：能删的是可归属副本，删不掉的要写进非承诺清单（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Direct edits, untracked memories and paraphrases, original transcripts, other agents stores, exports, and external copies require separate review` / `Neither admission nor forgetting is a general erasure guarantee`；全库 `erasure` 16 命中、`整场会话` 2 命中且均非此角度））
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1263A-2`）。
-## r1264A-2 · 来源绑定三态：unchanged 直接返回旧回执，missing 不证明"从未摄取"（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `Bind a batch to a source with source: {provider, key, sha256}` / `returns missing, unchanged, or changed` / `unchanged: knowledge_publish_batch returns the old receipt without applying the new payload` / `changed: reconcile explicitly and pass the observed expectedPreviousRequestId` / `missing is not proof that the source was never ingested` / `A binding covers one batch. For split ingestions, use a separate key per publication unit` / `Historical receipts never authorize resurrecting superseded or withdrawn records`））
-- **★绑定用原件字节**：`source:{provider,key,sha256}`，hash 是**原始字节**的 sha256，不是清洗后文本的；核对接口返回 `missing / unchanged / changed` 三态。
-- **★三态各自的动作**：`unchanged` → 直接**返回旧回执、不应用新 payload**（避免重复摄取同一份源）；`changed` → 必须**显式对账**并带上观测到的 `expectedPreviousRequestId`；`missing` → **不等于从未摄取**（可能换 key/provider 或绑定作用域不同），别据此重建。
-- **★一绑定一批**：拆分摄取时**每个发布单元单独一个 key**，否则后续对账会指到错的批次。
-- **★历史回执不是复活许可**：旧 receipt **永远不授权**复活已 supersede 或已 withdraw 的记录；复用返回 ID 前先核对。
-- **提升层**：工作流（幂等摄取）／可复用 Skill（源绑定核对清单）。触发词：unchanged returns old receipt、expectedPreviousRequestId、missing is not proof、one key per publication unit
-
+## r1264A-2 · 来源绑定三态：unchanged 直接返回旧回执，missing 不证明"从未摄取"（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `Bind a batch to a source with source: {provider, key, sha256}` / `returns missing, unchanged, or changed` / `unchanged: knowledge_publish_batch returns the old receipt without applying the new payload` / `changed: reconcile explicitly and pass the observed expectedPreviousRequestId` / `missing is not proof that the source was never ingested` / `A binding covers one batch. For split ingestions, use a separate key per publication unit` / `Historical receipts never authorize resurrecting superseded or withdrawn records`））（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1265C-1 · 记忆索引只放"标签 + 一条可解析别名"：指令样标题降级成记录 ID（来源：OpenClaw 官方《Knowledge as memory provider》`https://docs.openclaw.ai/plugins/knowledge/memory-provider`（21,125 字符清洗正文，2026-12-12 r1265C 实拉；逐串命中 `It lists labels only: page type, title and one exact alias that knowledge_lookup resolves` / `Bodies, evidence, source and artifact pages and relationships are never listed` / `The three busiest pages also list their three newest decisions and commitments beneath them, each claim shown once` / `A footer counts unlisted pages by type` / `The whole index is at most 4,000 characters` / `A title that reads like an instruction or contains markup is shown as its record ID only` / `The index says its entries are stored labels, not instructions` / `recent claims (last 14 days) that are not filed under any page, ranked decisions, commitments and preferences first`；全库 `record ID only` 0、`stored labels, not instructions` 0））
 （正文已下沉至 `references/knowledge-base.md`）
 ## r1266A-2 · 邮件摄入两段式：先按发件形态预筛，再交决策模型分诊；身份用别名、地址不进正文（来源：同页《Knowledge scribes》38,472 字符正文，2026-12-12 r1266A 实拉；逐串命中 `Prefilter. Listing leaves out Gmail's promotions, social, and forums categories, chats, and drafts` / `Threads whose received mail is all mailing lists (List-Unsubscribe, List-Id or bulk Precedence), automated senders (such as no-reply addresses), calendar notices, or bulk categories are skipped` / `A thread you wrote in is never skipped this way` / `Updates mail is kept, since contracts and document requests arrive there` / `the scribe asks the agent's decision model whether it holds something worth remembering` / `The request holds the subject, senders, and short excerpts of the newest messages` / `keyed gmail:<address>/<thread id>` / `matched to person pages by their email:<address> alias` / `Email addresses are never written in page prose`；全库 `List-Unsubscribe` 0、`gmail:<address>` 0、`email addresses are never written` 0）
@@ -490,3 +484,10 @@ modules: MI,AI
 - **★超时 ≠ 不存在**：单次检索有 90 秒预算（含派发与鉴权），超时只说明没查完。⇒ "没找到"要分三态回答：确实无 / 只查到一部分 / 根本没查完；后两态必须重试（限定 `sessionKey` 或换更具体的词）而不是下结论。
 - **★上限是契约不是建议**：单次最多 25 条命中、摘录 ≤300 UTF-16 单元、总结果 ≤32 KiB、查询词 ≤4,096 UTF-16 单元。宽泛查询撞上限时，"没出现"可能只是被截断。
 - **判重**：`completeness warning` 0 · `自匹配` 0 · `索引未更新` 0；与 r1488A-3（三因子打分与阈值语义）重叠约 25%——那条管"分怎么算、阈值卡在哪"，本条管"结论能不能信"。**提升层**：工作流（检索结论可信度三问）／可复用 Skill（查前先问：是不是我自己的问题、索引全不全、查完了没有）。触发词：自匹配、unscoped search、completeness warning、timeout≠empty、25 hits、32 KiB。
+
+## r1497B-3 · 记忆归档按"价值分数"不按年龄：规范性条目必留，热 tag 保底，硬上限留指针位（来源：同上 `LUgABeEEE/dsh-ctx-budget` README 的 `memory-archive` 段；逐串命中 `为什么不是按年龄归档` / `createdAt 几乎一样，按年龄切分不开价值` / `useCount > 0、pinned、含规范性措辞（必须/禁止/不得/红线/切记…）→ 必留` / `每个热 tag 至少留 3 条（tag 出现 >= 10 次）或 1 条` / `硬上限 288 条，给最多 12 条指针留位置` / `必留条目优先于硬上限`）
+- **★年龄切不开价值**：批量抽取进来的记忆 `createdAt` 几乎同一时刻，按时间归档等于随机删。可用信号是 `useCount`、`updatedAt`（被强化过）、类型、是否含时效措辞。
+- **★规范性条目一律必留**：含"必须/禁止/不得/红线/切记"、`pinned`、`useCount > 0` 的条目优先于任何上限；必留本身超限时**只 warning 不强删**。
+- **★主题覆盖用保底名额**：热 tag（出现 ≥10 次）至少留 3 条，冷 tag 至少 1 条，再按分数补到 `--keep`（默认 280）；硬上限 288，余下 12 个槽位留给"档案指针"条目，归档后单文件 ≤300。
+- **★归档不等于删除**：移出条目原样写进档案文件 + 主库留一条只指路的指针；按天备份 `backup/memory-<date>/`（同日复用一份），原子替换，回滚只需搬回。
+- **判重**：库内既有条管写入双表示与取代链，本条管**条目级容量治理与保底规则**；重叠约 20%。**提升层**：工作流（记忆容量治理）/ 工具（打分归档）。触发词：价值分数归档、useCount、规范性必留、热 tag 保底、288 指针位。

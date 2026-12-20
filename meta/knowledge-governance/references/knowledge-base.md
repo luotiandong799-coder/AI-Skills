@@ -1982,3 +1982,17 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **三旋钮**：`k1` 词项饱和（典型 1.2–2.0；越高重复词越能继续加分，越低越接近二元存在性）、`b` 长度归一化（[0,1]，默认 0.75）、`avgdl` 语料平均文档长度；饱和因子 f(k1+1)/(f+K) 随 f 渐近 k1+1——同一词出现第 10 次边际贡献远小于第 3 次。
 - **比 TF-IDF 强在**：词频饱和、文档长度归一化、可调超参；BM25+ 加 delta 下限修超长文档被过罚；Elasticsearch 7.x 起默认。
 - **边界**：只有词项匹配、有词汇鸿沟（自动驾驶 vs 无人驾驶）→ 向量检索/重排存在的理由；调参按域走（新闻 k1=1.5/b=0.75，法律 k1=1.2/b=0.3）。触发词：BM25、Okapi BM25、k1、b、BM25+、TF-IDF、词项检索。
+
+## r1258B-2 · 发布镜像按字节对账，大小相同也要比摘要（来源：mirroredrelease·`QidarSarhan/mirroredrelease` `README.md`（SHA `d59bd6c9a9f8c675b41e9a4e765e1a1fca268c2a`，2026-12-12 r1258B 经 GitHub MCP 实拉）；逐串命中 `compares staged release directories or a staged directory and a supplied manifest by path, size, SHA-256 digest and POSIX permission bits` / `The match stage should report IDENTICAL (exit 0)` / `CONTENT_MISMATCH at widget.txt (exit 3)` / `The two drift-stage copies have the same size and different digests` / `The release owner chooses the reference copy`）
+- **★对账四要素：路径 / 大小 / SHA-256 / 权限位**：两份暂存目录（或目录对 manifest）逐项比，缺一项就会放过一类漂移；权限位单独比，因为内容一致但执行位丢了同样会让产物跑不起来。→ 判据：**"大小一样"不是"东西一样"**——同尺寸不同摘要正是演示里的漂移样本。
+- **★参考副本由发布负责人指定，工具不自作主张**：哪份算"正确"是人的决定，工具只报差异位置与类型。→ 判据：**让工具猜基准 = 把发布权交给脚本**；基准一旦由人指定，争议就变成"改哪边"。
+- **★差异必须落到具体文件再给结论**：报 `CONTENT_MISMATCH at widget.txt` 而不是"目录不一致"；结论三态 `IDENTICAL / CONTENT_MISMATCH / …` 各配退出码，CI 能直接卡。→ 判据：**没有定位的差异 = 让人重头再查一遍**。
+- **★未证实项照写**：CLI 行为、平台覆盖标 UNPROVEN，不因为"演示过了"就宣称通用。→ 判据：**平台假设是最容易在别人机器上翻车的一层**。
+- **分工 + 提升层**：与 r1257B-3「一源多端字段存活账」重叠约 35%（那条管字段在分发中各端吃不吃，本条管产物字节与权限是否一致），独有增量 >55%。→ **提升层：工具（字节对账）/ 工作流（发布前 parity 门）/ 可复用 Skill（对账清单）**。
+- 触发词：镜像对账、parity、CONTENT_MISMATCH、SHA-256、权限位、IDENTICAL、参考副本、发布前比对。
+
+## r1497B-2 · 能力地图要静态查"失效引用"：路径判死、裸命令名不判死（来源：同上 `LUgABeEEE/dsh-ctx-budget` README 的 `capabilities` 子命令；逐串命中 `解析 markdown 里的行内反引号 token` / `绝对路径 / 相对路径 token：必须真实存在，否则记为 broken` / `单段命令名：shutil.which 找得到就记一次 ok；找不到不算 broken（文档里常把普通英文词包进反引号，硬判会大量误报）` / `有 broken 时退出码为 1，适合放进 CI`）
+- **★只把"路径"当硬断言**：文档里反引号包住的绝对/相对路径必须真实存在，否则 `broken`；**单段命令名**（普通英文词也常被反引号包）找不到不算 broken，只记一次 ok 尝试。→ 判据：**硬判命令名 = 大量误报**，误报多了这条校验就会被关掉。
+- **★失效引用要在静态阶段抓**：能力地图里 `tools/old-script.py` 这类 token，脚本删了地图没删，模型会照着调用不存在的东西；静态校验比等执行失败便宜一个数量级。
+- **★接 CI 用退出码**：有 broken 返回 1，可在推送前拦住"文档指向已删文件"。
+- **判重**：库内 `r1497A-3` 管评测负对照、`wb-harness-audit` 管死链门，本条专指**能力地图里的反引号 token 两级判定（路径/命令名不同标准）**；重叠 <30%。**提升层**：工具（校验脚本）/ 可复用 Skill（能力地图维护）。触发词：能力地图、失效引用、反引号 token、shutil.which、broken 退出码。

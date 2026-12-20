@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.141.3
+version: 1.0.2
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -227,14 +227,7 @@ modules: MI,KI
 
 ## r1257B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-## r1258B-2 · 发布镜像按字节对账，大小相同也要比摘要（来源：mirroredrelease·`QidarSarhan/mirroredrelease` `README.md`（SHA `d59bd6c9a9f8c675b41e9a4e765e1a1fca268c2a`，2026-12-12 r1258B 经 GitHub MCP 实拉）；逐串命中 `compares staged release directories or a staged directory and a supplied manifest by path, size, SHA-256 digest and POSIX permission bits` / `The match stage should report IDENTICAL (exit 0)` / `CONTENT_MISMATCH at widget.txt (exit 3)` / `The two drift-stage copies have the same size and different digests` / `The release owner chooses the reference copy`）
-- **★对账四要素：路径 / 大小 / SHA-256 / 权限位**：两份暂存目录（或目录对 manifest）逐项比，缺一项就会放过一类漂移；权限位单独比，因为内容一致但执行位丢了同样会让产物跑不起来。→ 判据：**"大小一样"不是"东西一样"**——同尺寸不同摘要正是演示里的漂移样本。
-- **★参考副本由发布负责人指定，工具不自作主张**：哪份算"正确"是人的决定，工具只报差异位置与类型。→ 判据：**让工具猜基准 = 把发布权交给脚本**；基准一旦由人指定，争议就变成"改哪边"。
-- **★差异必须落到具体文件再给结论**：报 `CONTENT_MISMATCH at widget.txt` 而不是"目录不一致"；结论三态 `IDENTICAL / CONTENT_MISMATCH / …` 各配退出码，CI 能直接卡。→ 判据：**没有定位的差异 = 让人重头再查一遍**。
-- **★未证实项照写**：CLI 行为、平台覆盖标 UNPROVEN，不因为"演示过了"就宣称通用。→ 判据：**平台假设是最容易在别人机器上翻车的一层**。
-- **分工 + 提升层**：与 r1257B-3「一源多端字段存活账」重叠约 35%（那条管字段在分发中各端吃不吃，本条管产物字节与权限是否一致），独有增量 >55%。→ **提升层：工具（字节对账）/ 工作流（发布前 parity 门）/ 可复用 Skill（对账清单）**。
-- 触发词：镜像对账、parity、CONTENT_MISMATCH、SHA-256、权限位、IDENTICAL、参考副本、发布前比对。
-
+## r1258B-2 · 发布镜像按字节对账，大小相同也要比摘要（来源：mirroredrelease·`QidarSarhan/mirroredrelease` `README.md`（SHA `d59bd6c9a9f8c675b41e9a4e765e1a1fca268c2a`，2026-12-12 r1258B 经 GitHub MCP 实拉）；逐串命中 `compares staged release directories or a staged directory and a supplied manifest by path, size, SHA-256 digest and POSIX permission bits` / `The match stage should report IDENTICAL (exit 0)` / `CONTENT_MISMATCH at widget.txt (exit 3)` / `The two drift-stage copies have the same size and different digests` / `The release owner chooses the reference copy`）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1258C-3 · 给 agent 读的长产物分五级：卡片→概览地图→时间线→单件→原始；每级自报 token，看见与推断分栏（来源：VIDEO.md 规范·`videomd/videomd` `README.md`（SHA `34e12167ff3599b1364080c2ab2db8218c42f47b`，2026-12-12 r1258C 经 GitHub MCP 实拉）；逐串命中 `It starts with a small card and opens up level by level, down to a single shot` / `Every file says how many tokens it holds, and what was seen is kept apart from what was inferred` / `The map lists every file with its size in tokens` / `Six fields make a valid card` / `Unknown fields, keys and files are ignored, so the format can grow` / 时间线语法 `made~` 后缀表示推断项）
 - **★五级分层与预算**：L0 卡片（几百 token，够决定是否打开）→ L1 概览 + 地图（约 2k）→ L2 时间线一镜一行 / 分主题文件（约 4k）→ L3 单镜文件 → L4 原始帧与媒体。→ 判据：**"一次全读"是默认失败**；先给卡片，按问题逐级下钻。
 - **★每个文件自报体积**：地图列出每个文件的 token 数，读之前就知道代价。→ 判据：**不标体积 = 模型只能盲读**；标了体积，预算才能在打开前分配。
@@ -493,3 +486,9 @@ modules: MI,KI
 - **★页面正文不走 correct**：页面散文只能走带 revision 栅栏的保存/编辑接口；correct 只作用于 claim 与显式 relationship。
 - **★合并留双向指针**：`knowledge_merge` 在被吸收页写 `lifecycle: merged` + `merged_into`，存活页写 `merged_from`。
 - **判重**：`withdraw` 全库 16 处、`supersede` 33 处但均为泛用词；`withdrawal is not erasure` 0 · `no unwithdraw` 0 · `merged_from` 0。**提升层**：工作流（更正 vs 撤下 vs 合并的选择）／可复用 Skill（生命周期字段清单）。
+
+## r1497B-2 · 能力地图要静态查"失效引用"：路径判死、裸命令名不判死（来源：同上 `LUgABeEEE/dsh-ctx-budget` README 的 `capabilities` 子命令；逐串命中 `解析 markdown 里的行内反引号 token` / `绝对路径 / 相对路径 token：必须真实存在，否则记为 broken` / `单段命令名：shutil.which 找得到就记一次 ok；找不到不算 broken（文档里常把普通英文词包进反引号，硬判会大量误报）` / `有 broken 时退出码为 1，适合放进 CI`）
+- **★只把"路径"当硬断言**：文档里反引号包住的绝对/相对路径必须真实存在，否则 `broken`；**单段命令名**（普通英文词也常被反引号包）找不到不算 broken，只记一次 ok 尝试。→ 判据：**硬判命令名 = 大量误报**，误报多了这条校验就会被关掉。
+- **★失效引用要在静态阶段抓**：能力地图里 `tools/old-script.py` 这类 token，脚本删了地图没删，模型会照着调用不存在的东西；静态校验比等执行失败便宜一个数量级。
+- **★接 CI 用退出码**：有 broken 返回 1，可在推送前拦住"文档指向已删文件"。
+- **判重**：库内 `r1497A-3` 管评测负对照、`wb-harness-audit` 管死链门，本条专指**能力地图里的反引号 token 两级判定（路径/命令名不同标准）**；重叠 <30%。**提升层**：工具（校验脚本）/ 可复用 Skill（能力地图维护）。触发词：能力地图、失效引用、反引号 token、shutil.which、broken 退出码。

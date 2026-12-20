@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.110.8
+version: 4.110.9
 module: CI
 modules: CI
 ---
@@ -220,15 +220,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 ## r1231A-2 · 沙箱节省率必须按任务类型分层报：检索型只省 ~77%，headline 只取 ≥10KB 行（来源：`https://github.com/mksglu/context-mode` README 实测表，2026-12-11 r1231A 本轮实拉；逐串命中 `99.5%` / `77.2%` / `93.1%` / `98.3%` / `99.8%` / `98.8%`）
 
 （正文已下沉至 `references/knowledge-base.md`；批末套件体检：本节下沉为每轮腾 6 行头寸）
-## r1232A-3 · 判定模式与生成模式分开：同一模型用“固定问题”只回概率向量，路由按最可能分支消费（来源：Langflow《Langflow 1.14 released: Evaluations, connections, decision models, and the generally available Workflow API》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 1,023 词，2026-12-11 r1232A 本轮实拉；逐串命中 `A decision model answers one fixed question about a text, and returns probabilities instead of generated text` / `returns a probability for each incoming message` / `returns its probabilities as JSON for other components to consume` / `can call the same models in Decision Model mode` / `follow the most likely route by the returned probabilities` / `added in the Model Providers pane, the same way as other LLMs`）
-- **★判定是模型的第二个角色，不是另一个模型**：同一个模型可在“生成文本”与“判定模式”间切换，判定模式只回答一个固定问题（如“这条消息该归哪个团队”），返回各类概率而不是自然语言。判据：**路由/分类这类有界判断别让模型写理由**——写理由既贵又引入不可解析的自由文本，概率向量才是可被下游程序消费的契约。
-- **★概率要作为组件间的一等中间产物**：Decision Model 把概率以 JSON 交给下游组件，Smart Router 复用同一批模型走“最可能分支”。判据：**路由分支必须由概率排序决定并能回读整条分布**，只回一个字符串标签就无法做阈值、兜底与事后归因。
-- **★低置信要有兜底出口**：按“最可能”走之前先设概率下限，低于下限转人工或转生成模式复核；否则 51% 对 49% 也会被当成确定答案。
-- **★与既有路由条目的分工**：KB §AI Router（`Otherwise` 真选项、逐路由提问、置信下限、失败不静默兜底）管“路由怎么问、失败怎么办”；§置信度阈值路由与 ECE 再校准管“阈值怎么定、怎么校准”；本条补**判定模式与生成模式的角色分离、概率向量作组件契约、同模型双模式切换**，重叠约 55%，独有增量 ≥40%。
-- **★落地动作**：先问“能不能写成一个固定问题 + 有限选项”，能就上判定模式拿概率；只有需要解释、需要生成计划时才回生成模式，两类调用分开计量成本。
-- **★反例**：让模型输出“这条应归销售组，因为……”再用正则抓标签——理由措辞一变解析就断，每次还为理由多付生成 token。
-- **提升层**：工具（模型角色与输出契约）/ 工作流（概率路由与兜底）。触发词：decision model、probabilities not text、one fixed question、JSON 概率、most likely route、mode switch。
-
+## r1232A-3 · 判定模式与生成模式分开：同一模型用“固定问题”只回概率向量，路由按最可能分支消费（来源：Langflow《Langflow 1.14 released: Evaluations, connections, decision models, and the generally available Workflow API》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 1,023 词，2026-12-11 r1232A 本轮实拉；逐串命中 `A decision model answers one fixed question about a text, and returns probabilities instead of generated text` / `returns a probability for each incoming message` / `returns its probabilities as JSON for other components to consume` / `can call the same models in Decision Model mode` / `follow the most likely route by the returned probabilities` / `added in the Model Providers pane, the same way as other LLMs`）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1234A-3 · 上下文注入要设双配额：每回合最多三条项目记忆 + 多 Agent 共享工作区的启动配额取“各 Agent 上限最小值”
 来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `context block, at most three per turn.` / `per-file bootstrap limit among agents sharing the workspace, capped by the` / `writer's own limit. If an append still cannot fit after older generated`
 
@@ -490,3 +482,10 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **数字**：线上工具输出压掉 85.7%（307,140→43,972 o200k token），provider 缓存写 token −57.2%，32/32 任务全过，会话成本 −42.9%（Sonnet 5.5，每任务 n=1）。
 - **反向**：全文审阅控制组 −2.5%（反而更贵）——必须整文件读的任务上压缩无益，别一刀切。
 - **判重**：`r1462A-2` 管"渲染层可逆折叠"，本条补**以提问为条件的行级筛选 + 折叠自述 + 类型透传/恢复口令**，重叠约 45%，独有增量 >50%。**提升层**：工作流（读入侧压缩契约）/ 工具（折叠注解）。触发词：trim、定向折叠、folded ranges、verbatim passthrough、别压用户提示。
+
+## r1497B-1 · 每轮都在付的"静态上下文"要分六层量，量不出来就写 null 不编数（来源：GitHub `LUgABeEEE/dsh-ctx-budget` `README.md`（`b3e4154322ddf7e970c7f334ce8c3dcb103f9442`，2026-12-21 r1497B 经 GitHub MCP 实拉；逐串命中 `一个会话在真正开始干活之前，就已经背着六层常驻内容：规则（AGENTS.md）、记忆库、技能元数据、工具 schema、会话日志、知识库` / `删掉一条过期指针，收益是「每一轮」的，而不是一次性的` / `本工具只报能算的，算不出来就输出 null` / `CN_CHARS_PER_TOKEN = 2.0` / `EN_CHARS_PER_TOKEN = 3.5`）
+- **★按六层拆清单**：L1 规则（AGENTS.md 字节）/ L2 记忆（条数、字符、token 估算）/ L3 技能元数据（frontmatter 描述）/ L4 工具面（插件条目、常驻 MCP）/ L5 会话日志（文件数、磁盘）/ L6 知识库（表与行）。→ 判据：**压上下文先压常驻层**，删一条过期指针省的是每一轮。
+- **★三种"算不出来"要如实报 null**：日志里的工具 description 是截断存储 → 工具面只能报**下界**；system prompt 不落盘 → 不可直接量；静态部分只在**冷启动**（`cacheReadTokens == 0`）时可按 `prompt1 − 首条用户消息 token` 推算，非冷启动一律 `null`。
+- **★估算口径要写死并声明不等于计费**：中文 2 字符/token、英文 3.5 字符/token，只用于横向比较与找超限，真实 token 以 usage 为准。
+- **落地口径**：默认只读、默认 dry-run，只有 `--apply` 才写，写前自动备份并打印备份路径；原子替换（`.tmp` → `os.replace`）。
+- **判重**：库内既有条管"窗口满时的四步降级"与"材料准入"，本条补**常驻层的六层量化与 null 诚实性**；重叠约 25%。**提升层**：工具（审计脚本）/ 工作流（每次改动先看常驻预算）。触发词：静态上下文、六层预算、tools 下界、冷启动推算、null 不编数。
