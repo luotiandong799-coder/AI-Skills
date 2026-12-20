@@ -1513,3 +1513,5 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 ## r1485A-1 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1485B-2 · 见 SKILL.md 同名节（正文另存 references/r1485B_时态压平.md）

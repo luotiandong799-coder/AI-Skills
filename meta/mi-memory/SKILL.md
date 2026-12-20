@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.109.6
+version: 2.109.7
 module: MI
 modules: MI,AI
 ---
@@ -107,14 +107,6 @@ modules: MI,AI
 - **★外部文本与 agent 推断都不能被批准**：`assertion_origin` 为 `source` 或 `agent_inference` 的 claim **不能批准**（外部或推断出来的文本不是 owner 批准过的上下文）；`approved_by: owner-private` 与 `approved_at` **由服务写入，调用者不能设**。
 - **★纠正不继承批准**：替换后的新 record **必须再批一次**；候选摘录**就是那条批准摘要本身**，**record 正文与摄入原文永不进入**；候选只对 owner-private 或获读授权的会话可见，默认上限 48、最大 200。
 - **提升层**：工作流（谁能写入上下文的分权）／模型（"检索分数 ≠ 批准"的判断）。触发词：approved summary、keyword search is never a trusted source、approved_by、corrections do not inherit approval
-
-## r1267A-2 · 召回门的三道闸：先 shadow 后 live、逐候选独立判定、失败就零注入（来源：同页 recallGate 小节，2026-12-12 r1267A 实拉；逐串命中 `it starts in shadow mode` / `One Decision request asks an independent boolean question per candidate` / `would this page help answer the message` / `so two pages that are both needed can both clear the threshold` / `never gets page text injected` / `injects nothing, logs the outcome, and the turn continues` / `This hint discourages a memory search` / `Logs never contain message or record text` / `one choice question per 254 entries` / `Pages that share no word with the message are never sent`；全库 `one choice question` 0、`skip hint` 0、`would this page help` 0）
-- **★默认关、开启先进 shadow**：`recallGate` 三模式 `off | shadow | live`，**默认 shadow 只记日志**；推荐 reranker（`gte-reranker-modernbert-base`，约 150M，本地 CPU 可跑）；**reranker 分数是相关性不是校准概率、每个模型一套尺度**——换模型必须**先在 shadow 读日志分数、重调 highThreshold 再上 live**（默认 0.75、全门预算 1,500ms、注入块含页眉 ≤6,000 字符）。
-- **★两段候选：先词面召回，零共词不入模**：keyword 模式对每页标题+正文做 BM25（标题命中加权），**只保留与消息共享至少一个词的 top maxCandidates（默认 10）**；英文按轻后缀折叠（deploying/deployed、changes/changed），**其他文字只折尾 s**；**与消息零共词的页永不送进决策模型**；每候选按空行切段取最佳段落（默认 4 段 × 1,000 字符、每页 ≤2,800）。model 模式只送**标签索引**（≤24,000 字符），条目超 maxCandidates 时**每 254 条一个选择题、每题带 None of these**。
-- **★逐候选独立布尔问题，而不是一次排序**：一次 Decision 请求对每个候选问独立的 "would this page help answer the message?"；keyword 模式问句只带**标题+摘录**、state 是**裸用户消息**（正是 rerank 模型训练时的 (query, document) 形态），返回的 `probabilityTrue` 即该页相关性——**两页都必需时可以双双过阈值**，不互斥。
-- **★任何失败都不注入，回合照常继续**：无决策模型、过载、超时、provider 报错 → **注入零内容、记 outcome、回合继续**；**provider 只答 true 不给概率 → 永不注入正文**，最多给指针，且**不触发 skip hint**；**每回合一行日志只记模式/outcome/延迟/候选与入围数/每条记录 ID+分数+档位，永不记消息或记录正文**。
-- **★skipHintBelow 是"负向提示"，默认必须关**：它会在"没注入且全部低于阈值"时加一句"本回合没有匹配，只在需要时再搜记忆"——**这会抑制 agent 搜记忆，阈值错就漏记忆**；原文要求先在 shadow 里按自己的模型与数据调好再用。
-- **提升层**：模型（相关性判定形态与阈值）／工作流（shadow→live 上线顺序）／工具（候选与预算参数）。触发词：recallGate、shadow mode、probabilityTrue、skip hint、per-candidate boolean、injects nothing
 
 ## r1267B-3 · 引用必须回原句校验：标点空白可差，匹配不上就当没有（来源：OpenClaw《Building plugins》`https://docs.openclaw.ai/plugins/building-plugins`（19,139 字符 main 正文，2026-12-12 r1267B 实拉；逐串命中 `A tool can retrieve the original wording of a quote with toolContext.resolveUserMessageExcerpt?.(excerpt)` / `It returns the matching passage from the authored input for the active model step, including consumed steering` / `Punctuation and whitespace can differ in the submitted excerpt` / `Unmatched text returns undefined` / `During a tools-based memory flush, the check uses the user messages from the prepared conversation`；全库 `resolveUserMessageExcerpt` 0））
 - **★引用不是"我记得你说过"，是"回原句取到的那一段"**：工具可用 `toolContext.resolveUserMessageExcerpt?.(excerpt)` **从本步"作者输入"里取回引用的原始措辞**（**包含已被消费的 steering**）；**标点与空白允许与提交的摘录不同**；**匹配不上就返回 `undefined`**——**没有"差不多是这句"**。
@@ -494,3 +486,11 @@ modules: MI,AI
 - **对我们怎么用**：清理任何"不该留的敏感条目"（密钥、旧报价、别人隐私）时，第一步先列出它可能被推出来的旁路（同批次记录、时间线、唯一取值、可反查的引用），再挑一处删除覆盖多条旁路，删完做一次"假装不知道答案去复原"的复测。
 - **提升层**：可复用 Skill（记忆删除验收）；与 r1244C-2 开放环台账（存未闭合事项）、r1464C-1 投毒扩组（从告警沿关联扩组）分工：本条管"删除后是否真的不可复原"。
 - 来源：arXiv 2612.21492《Uproot: Black-Box Discovery of Re-Derivation Routes for Fact Forgetting in LLM Agent Memory》摘要实拉（2026-12-20）。判重：`Uproot` 0 · `hitting set` 0 · `推导路径` 仅 2 处泛指，无专节，四态=增。
+
+## r1485B-2 · 存记忆时改时态=偷偷删掉"可能过期"的线索（MM · 2026-12-20 实拉；全文 `references/r1485B_时态压平.md`）
+
+- **★把"我正在做"写成"用户在某某公司工作"**：整合笔记时把进行时改成一般现在时，看似只是措辞，实际丢掉了"这条可能只是暂态、会过期"的线索。作者称之为时态压平（aspectual flattening）。
+- **实测**：381 对只差时态的配对陈述里，三个写入模型 210 对出现压平（进行时被改写、其一般现在时配对保留），反向 0 次；11 个模型与 mem0 / Graphiti / Letta 全部出现单向丢失。读侧后果：只看到一般现在时的读者判定"这条仍成立"的概率更高；GLM-5.2 在"works"笔记上 64% 不追问直接行动，"is working"笔记上 40%。
+- **修法（最省事的一条）**：保留用户原话或自由文本笔记即可消除差异——"保留原话"本身就是证据；结构化改写才会压平。要在笔记里显式带时间范围与"截至某时"。
+- **提升层**：可复用 Skill（记忆写入格式）；与 r1485A-2 证据约束写入互补：那条管"值在不在原文"，本条管"原话的时态/范围别被规整掉"。
+- 来源：arXiv 2609.36457《Memory Consolidation Flattens the Temporal Shape of User Facts》摘要实拉（2026-12-20）。判重：`aspectual` 0 · `时态` 0，四态=增。

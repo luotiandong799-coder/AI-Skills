@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.6
+version: 1.23.7
 agent_created: true
 module: EI
 modules: EI,TI
@@ -193,15 +193,6 @@ modules: EI,TI
 - **★来源字段只描述、不鉴权**：`source` 记录是哪个工具调用或哪个被引用的会话，纯描述，不能当访问控制依据。→ 判据：**拿 source 判断“能不能读” = 伪造一个字段就绕过权限**。
 - **★建议名只是命名提示**：`suggestedName` 由后端清洗成单段安全名，永远不等于实际文件名，更不是路径。→ 判据：**把建议名当路径拼 = 路径穿越**。
 - **分工**：r1319A-3 管就地裁剪的切片语义；本条管**外置后的句柄契约**，重叠约 15%；与 `skills-security-check` 的输入校验分工：那边管内容，本条管句柄与鉴权边界。→ **提升层**：工具（句柄不透传为路径）／可复用 Skill（两问：我解析它了吗、我硬编码读法了吗）。触发词：opaque locator、retrievalHint、descriptive source、naming hint not path。
-
-## r1322A-3 · 审批三硬线：审计对必须被回合边界包住、`never` 在服务层先斩、记不进档就不许给结论（来源：同上 `docs/subsystems/approval.md`，SHA `5a2513775a5841819e1218a5dc0e30425af0d81c`，2026-12-14 r1322A 经 GitHub 工具实拉全文；逐串命中 `requires the requesting session to be inside an open turn` / `an idle ask rejects before appending anything` / `The \`never\` policy is enforced inside the service before waterfall dispatch, so even an answerer registered later with \`prepend\` cannot bypass it` / `A failure that prevents either audit append from committing still rejects because returning an unlogged decision would violate the pair` / `It deliberately omits tool arguments` / `lets a UI attach the prompt to the tool call it already streamed` / `Optional \`displayReason\` carries requester-owned locale strings to presentation; \`reason\` remains the audit text` / `The effective value is the last \`approval/policy\` event in the session log`；全库 `open turn` 0 · `审计对` 0 · `displayReason` 0 · `未记档` 0）
-
-- **★审计对必须被 commit/replay 边界包住**：`asked` 与 `decided` 是一对，所以请求只能在**打开的回合内**发；空闲态提问在写任何事件之前就拒。→ 判据：**回合外也能问 = 回放时对不上另一半，审计链断**。
-- **★策略的强制点在服务层，不在应答者链里**：`never` 在水瀑布派发**之前**就定型为 `rejected`，后注册的 `prepend` 应答者绕不过；`ask` 在没有应答者时落到 fail-closed 的 `unavailable`。→ 判据：**靠“插一个更高优先级应答者”来兜底 = 策略可被插件覆盖**。
-- **★记不进档就不返回结论**：任一条审计 append 提交失败，整个请求 reject——**不允许返回一个没进日志的决策**；反过来，提交点之后的旁观者故障不许反过来否掉请求。→ 判据：**先返回值再补日志 = 出了事没有依据可查**。
-- **★审批请求不复制工具参数**：`ApprovalRequest` 有意不带 arguments，靠 `callId` 挂到**已经流式发出**的那次工具调用，避免第二份副本漂移；`displayReason` 只给人看（可本地化），`reason` 才是审计文本。→ 判据：**审批卡上再渲染一份参数 = 两份参数迟早不一致，用户批的和执行的不是同一件事**。
-- **★策略取值只认日志最后一条**：`effectivePolicy` 读会话日志里最后一条 `approval/policy`，`setApprovalPolicy` 是唯一写路径，回放才能重建覆盖值；两种策略都整体进入运行上下文快照（不动系统提示节点）。→ 判据：**策略存在内存变量里 = 重开后权限状态回退**。
-- **分工**：r1305A-2 管“只有一次性放行成立”的结果词汇；r1309B-1 管审批依据要上游带入；本条管**审批的时序、强制点与记档完整性**，重叠约 30%。→ **提升层**：工具（审批服务的三条硬线）／工作流（回合内才问、策略改走日志）／可复用 Skill（四问：在回合里吗、谁强制策略、记档成功了吗、参数只有一份吗）。触发词：open turn required、idle ask rejects、policy before waterfall、unlogged decision rejected、callId not arguments、last policy event。
 
 ## r1322B-2 · 已下沉
 - 全文见 `references/knowledge-base.md` 同名小节。
@@ -496,3 +487,12 @@ modules: EI,TI
 - **判据**：给记忆/知识库做多租户或"共享池 + 按人过滤"时，写入路径必须与读路径同样做主体校验；把"写入时的检索范围"限制在当前主体可见集合内，不能只靠读时过滤。个人使用也适用：把不同来源（工作/私人/第三方文档）的库并池时，写入阶段的检索就是串味入口。
 - **提升层**：工具（记忆/向量库选型与配置）；与 r1464C-2 溯源标签需运行时强制分工：那条管"标签不拦就污染"，本条管"写入合并本身就是越权通道"。
 - 来源：arXiv 2612.12108《A Write-Path Reconciliation Leak in Shared Agent Memory》摘要实拉（2026-12-20）。判重：`2612.12108` 0 · `write-path` 0，四态=增。
+
+## r1485B-3 · 来源洗白：整合时把"外部观察"改写成"用户历史"，动作触发器留下、低信任标签被抹掉（TG · 2026-12-20 实拉；全文 `references/r1485B_来源洗白与不放大闸.md`）
+
+- **★污染不是靠"内容像真话"，是靠"整合时换了身份"**：LLM 做记忆整合时，一条来自外部网页/工具返回的观察可以被改写成"用户以前就这么要求过/这是既定工作流"，动作触发意图原样保留，而"这是低信任来源"这一属性在改写中蒸发。这叫来源洗白（memory provenance laundering）。
+- **为什么现有手段拦不住**：提示词过滤、内容清洗、工具护栏都在看"内容本身"，不看"这条记忆的权威等级在整合后有没有被抬高"。
+- **做法（PPMF）**：provenance 由平台侧维护、不交给 LLM 重写；工具调用前把"动作风险等级"与"支撑该动作的记忆的最高来源权威"比对，权威不足就不放行或转确认。实测：脆弱整合记忆的攻击成功率可达 1.000；保留平台侧 provenance + 确认 + 风险标签后，无未授权高风险动作通过闸门，同时良性动作与低风险记忆使用不受影响。
+- **自用落地**：笔记里给每条结论标来源类型（我本人说 / 我给的文档 / 网页或工具返回），整合/摘要时来源类型只增不减；涉及付款、删除、外发这类高风险动作，只认"我本人说"级别的依据。
+- **提升层**：工具（记忆中间件的准入设计）+ 工作流；与 r1485A-3 写路径越权分工：那条管"谁能读到"，本条管"读到的东西权威等级有没有被偷偷抬高"。
+- 来源：arXiv 2607.29167《Memory Provenance Laundering in LLM Agents: A Non-Amplification Firewall for Persistent Memory》摘要实拉（2026-12-20）。判重：`provenance laundering` 0 · `来源洗白` 0，四态=增。

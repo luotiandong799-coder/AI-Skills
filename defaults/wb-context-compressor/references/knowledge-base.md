@@ -13113,3 +13113,7 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 ## r1480A-1 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1200B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-1 正文预算下沉）
+
+## r1485B-1 · 见 SKILL.md 同名节（正文另存 references/r1485B_摘要压缩的时间类失分.md）

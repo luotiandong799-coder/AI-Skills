@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.110.1
+version: 4.110.2
 module: CI
 modules: CI
 ---
@@ -185,7 +185,6 @@ Agent 记忆与上下文工程 2026；提示工程与推理质量 2026；可复�
 Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示工程结构层/Sandwich Defence/四层威；RAG 与检索增强 2026：检索两段制与RRF/分块策略谱系/四指标评测与两级拒答/Agentic检索循环/查询改写与；Agent 记忆与状态管理 2026：四类记忆/write gate 三信号/consolidation/遗忘即特性/d。
 多模态 Agent 与多模态工具 2026：输入层纪律/视觉决策点/组成式视觉工具/执行三规约/VLM 取代 OCR/查；深度研究 Agent 与信息综合 2026：研究循环/协同规划/三阶段分解/报告非摘要/证据日志/证据门/约束生成防引文；个人知识管理与第二大脑 2026。
 
-## r1200B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-1 正文预算下沉）
 ## r1201C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-1 正文预算下沉）
 ## r1202B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-1 正文预算下沉）
 ## r1203A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-1 正文预算下沉）
@@ -250,15 +249,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★落地动作**：先问“能不能写成一个固定问题 + 有限选项”，能就上判定模式拿概率；只有需要解释、需要生成计划时才回生成模式，两类调用分开计量成本。
 - **★反例**：让模型输出“这条应归销售组，因为……”再用正则抓标签——理由措辞一变解析就断，每次还为理由多付生成 token。
 - **提升层**：工具（模型角色与输出契约）/ 工作流（概率路由与兜底）。触发词：decision model、probabilities not text、one fixed question、JSON 概率、most likely route、mode switch。
-
-## r1232C-2 · 静默回合契约与冲刷的私有视图：两道上限把 32,768 窗口算成 8,192+4,000、flush 在回复交付后跑且不进原 transcript（来源：docs.openclaw.ai《Silent turns and the memory flush》`https://docs.openclaw.ai/reference/session-management-compaction/housekeeping.md` 840 词，2026-12-11 r1232C 本轮实拉；逐串命中 `The assistant returns an entire final that trims to uppercase `NO_REPLY` to request no user-visible text. Lowercase, punctuation, quotes, JSON, and trailing tokens remain visible` / `One literal leading `NO_REPLY\n` removes only that control line and preserves the remainder as visible text` / `Use this for intentional silence, not missing output. External turns honor it even when a reply was required; internal result-required turns still need an answer` / `The flush runs after the reply has been delivered, so it never delays the user's answer` / `Memory flushing runs against a private, detached view of the conversation. Its internal prompts and replies never enter the original transcript, including when a new user message interrupts it` / `The default 20,000-token reserve is capped at one quarter of the context window. The default 4,000-token soft margin is capped at half the window left after that reserve. For a 32,768-token window, the host therefore uses an 8,192-token reserve and a 4,000-token soft margin` / `This recovery checkpoint disables automatic SDK, provider-native, and overflow-recovery compaction`）
-- **★静默是“整段最终答复裁成大写的 NO_REPLY 才算”，否则全可见**：小写、标点、引号、JSON、尾随 token 都会把消息变成可见；只有**行首一个字面 `NO_REPLY\n`** 才只删这一行控制符、保留其余正文。判据：**控制标记是精确串匹配，不是“包含即静默”**——写“NO_REPLY.”或“no_reply”等于什么都没做。
-- **★静默只用于“有意不说”，不能当失败兜底**：原文明确外部回合即使本应回复也尊重静默，但内部“必须有结果”的回合仍需作答。判据：**用静默掩盖空输出=把故障伪装成正常**——空回复要报错，不要返回 NO_REPLY。
-- **★flushed turn 跑在回复交付之后，且跑在私有分离视图上**：它不延迟用户答案，内部 prompt 与回复**永不进入原 transcript**（哪怕新用户消息打断它）；flush 内的压缩只影响它自己的视图，原会话另有独立压缩步。判据：**后台存盘的写入必须与主会话记录隔离**，否则每次冲刷都在污染上下文。
-- **★两道额度都要封顶，不然小窗口算法失真**：20,000 token 的 reserve 上限是**窗口的四分之一**，4,000 的 soft margin 上限是**扣掉 reserve 后剩余的一半**——32,768 窗口实得 **8,192 reserve + 4,000 soft margin**。判据：**照抄默认值前先算比例**，小窗口直接套 20,000 会把会话压死。
-- **★token 计数陈旧时用字节兜底**：`forceFlushTranscriptBytes` 默认 `"2mb"`，活动 transcript 达此估算字节数就强制冲刷，即使计数器没动；置 `0` 关闭。判据：**只信 token 计数会在长工具输出下漏刷**——要给“计数不动但体量在涨”留一条独立触发线。
-- **★超限被拒时的补救检查点每轮只试一次，且必须关掉三类自动压缩**：用当前会话模型与同一预算，禁用 SDK / provider-native / overflow-recovery 自动压缩；装不下就失败并继续 recovery，日志必须记 completed / skipped / failed。判据：**“补救”不能再顺手触发一次压缩**，否则一边救一边压，永远收敛不了。
-- **提升层**：工具（静默令牌与 flush 配置）/ 工作流（后台存盘与主记录隔离）/ 可复用 Skill（小窗口额度换算表）。
 
 ## r1234A-3 · 上下文注入要设双配额：每回合最多三条项目记忆 + 多 Agent 共享工作区的启动配额取“各 Agent 上限最小值”
 来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `context block, at most three per turn.` / `per-file bootstrap limit among agents sharing the workspace, capped by the` / `writer's own limit. If an append still cannot fit after older generated`
@@ -498,3 +488,11 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★数**：四个长程基准上相对标准 harness 的平均相对增益 —— 仅 Context Manager **+11.6%**，仅技能路由 **+8.9%**，两者同用 **+11.8%**（不是相加）。
 - **★判据**：① 长任务里"记下来"和"想清楚"分工——压缩决策不要由正在推理的主 agent 兼任；② 任何摘要都必须留**原文可取**通道（可回溯），否则省下的 token 换成不可复盘；③ 子代理要维护**结论↔证据**的对应表，并有权指出主 agent 的推理错误；④ 技能按需路由优于全量注入，两者收益不同源、合并只多 +0.2 点，别指望叠满。
 - **提升层**：工作流（上下文管理分工）／可复用 Skill（结论-证据台账、按需路由）。触发词：长驻子代理、上下文管理器、结论证据台账、标出推理错误、摘要但原文可取、按需路由技能、11.6、11.8。
+
+## r1485B-1 · 摘要式压缩不是"全都变差"：多跳/单跳变好，时间类问题显著变坏——因为它先丢掉时间线索（CC · 2026-12-20 实拉；全文 `references/r1485B_摘要压缩的时间类失分.md`）
+
+- **★按任务类型决定压不压**：同一套 gist 压缩，在 10 段 LoCoMo 长对话上比截断明显更好（多跳推理、单跳事实），但时间类问题显著变差，低于同段全文参考。机制：摘要抽象把"当时/之前/后来"这类相对时间与先后顺序抹平，留下的是去时间的语义。
+- **判据**：压缩前先给问题打类型标签——多跳、单跳事实可压；涉及"什么时候/多久前/先后/是否仍然"的问题，检索路径不能走摘要层，必须回到带时间戳的原文片段。
+- **实操**：压缩产物要保留时间戳与发言序位（谁在第几轮说的），摘要正文里凡出现时间表述就原文引用不改写；时间类查询走"原文片段 + 时间字段"检索，不走摘要。
+- **提升层**：工作流（长对话记忆的分层检索策略）；与 r1484C 过度工程量化、r1472A 压缩阈值分工：本条管"压哪一类内容会坏"。
+- 来源：arXiv 2608.11775《The Sleeping Agent: What Gist-Based Context Compression Loses and Why》摘要实拉（2026-12-20，1,935 题 / 1,501 主题集，文章自述）。判重：`gist 压缩` 0 · `时间类` 0，四态=增。
