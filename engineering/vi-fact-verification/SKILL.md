@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.74.8
+version: 1.74.9
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -356,10 +356,7 @@ version: 1.74.8
 
 ## r1225B-1 · 传闻台账用四态而不是“真假二元”：Unconfirmed 是“官方没说过”，Confirmed 要带生效范围（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `Rumor Fact-Check Ledger` / `Debunked` / `Unconfirmed` / `Confirmed` / `Clarified` / `Verified directly against api-docs.deepseek.com/quick_start/pricing` / `neither DeepSeek's official news, API Change Log, nor GitHub has announced a release date` / `only returned context tokens are billed` / `Standalone /v1/tools/search remains $0.75 per 1,000` / `Both are retired`）
 
-- **★四态各回答一个不同问题，不能压成“真/假”**：`Debunked`＝已用一手价目/接口表反证；`Unconfirmed`＝官方渠道没有发布过该消息（不等于假）；`Confirmed`＝一手来源逐条对上；`Clarified`＝传闻部分对、但边界要说清（例如“模型调用内搜索免工具费”成立，独立 Search API 仍按次收费）。→ 判据：**“没找到官方说法”只能记 Unconfirmed，不能记 Debunked**；把未知写成假，是把沉默当反证。
-- **★每条台账都带“核验日期 + 一手链接”，不写“据了解”**：原文对已证伪项直接给出 `api-docs.deepseek.com/quick_start/pricing`，对未确认项点名“官方新闻、API Change Log、GitHub 都没有发布日期”。→ 判据：**没有一手链接的条目只能进观察区**；日期一过就要重核，否则台账会变成过期断言集合。
-- **★Confirmed 必须带生效范围，否则会被读成“全免费/全下线”**：同一句“搜索免费”拆成两栏——模型调用内触发免工具费、只计回传 context token；独立 `/v1/tools/search` 仍 `$0.75/1,000` 成功请求。→ 判据：**确认的是“哪个入口、哪段计费、从哪一刻起”**，不是一句口号。
-- **与既有评级分工**：§四的“真/误导/夸大/缺证据/假”用于单条声称的裁决；本条补**长期台账的四态、核验日期与生效范围**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（传闻跟踪与复核）/ 可复用 Skill（四态台账模板）。触发词：Rumor Fact-Check Ledger、Debunked、Unconfirmed、Confirmed、Clarified、verified date、primary source、no announcement、scope of confirmation。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1230A-3 · 同一生态五个合法数字（全文下沉 `references/r1230A_down_同生态五个数字.md`，摘要：数字须问数谁+并列日期/定义/局限·安装≠调用≠可靠·已知低估只做相对比较；内容零丢失）
 
@@ -416,12 +413,7 @@ version: 1.74.8
 
 ## r1469A-1 · 结构性弃答：让不可答的请求不可表示
 
-- **★结构性弃答：能编造的组件只能决定"回答哪个问题"，永远不能决定"返回哪个值"**：论文把不变式写成一句话——`a component that can fabricate may influence which question the system answers, never which value it returns`。生成层（理解模糊提问、组织措辞）与确定性内核（把完全指定的问题匹配到有限的"可答问题形状"、再确定性执行）只在一个**用户读得到的确认**处交接，确认发生在任何数值被计算之前；内核表达不了的请求**直接拒**，不许近似。→ 判据：凡是"是多少 / 多少钱 / 多少件"这类会被当事实用的回答，先判形状在不在可枚举集里，不在就拒，不要"尽量给个数"。
-- **★弃答分两类，结构性弃答不需要置信度**：统计弃答＝选择性预测 / 校准置信度，要先估"我有多不确定"；结构弃答＝不可答请求在系统里**不可表示**，拒是类型错误而非低分，`refusal here needs no confidence estimate`。→ 判据：能靠"枚举可答形状"挡掉的，别去调阈值；阈值会被分布漂移带走，形状枚举不会。
-- **★五决策（其中只有 2 个强依赖领域，故可迁移）**：①可答单元是什么（可判定的可枚举集，由懂数据的人编写）；②部分请求怎么表示（槽帧 / 实体向量，要能支持"完整性、缺口枚举、一致性"三种操作）；③请求→答案的映射必须是**函数**（编译到 SQL、受治理的指标 API、存储过程都可，越受限越不容易错）；④确认放在哪、显示什么（用提问者自己会用的词，不是技术词）；⑤拒绝时说什么（最弱环：必须说明"我能答什么"——最近可答请求、转人、或带差异标记的生成回退）。
-- **★使用前提三条，不满足就别上这套**：输出被当事实消费（消费者看不到、也读不懂查询）、需求结构性重复（少数形状反复出现）、错值会进决策而拒答只造成延迟。Grounder 生产运行约两年，用户是读不懂 SQL 的销售。
-- **★"基准看着快解决了"是假象**：Spider 2.0（真实工业库、常超一千列）上前沿模型 code-agent 只解 **21.3%**，同一类系统在原 Spider 上是 **91.2%**；BEAVER（私有仓库查询日志）上现成模型端到端**近似 0**，把金表与金列映射当提示给进去也只到**个位数低位**。
-- **判重**：`2608.13926` 0 · `Structural Abstention` 0 · `结构化弃答` 0；与 `knowledge-governance` r1466C-3「诊断式弃答」重叠约 30%（那条讲"为什么答不了"的诊断，本条讲"让答不了的请求不可表示"的结构），与 `rule-gate-authoring` 的"非法状态不可表示"同源但对象不同（那条是配置状态，本条是提问空间）。**提升层**：工作流（回答问题前的形状判定）／可复用 Skill（可答形状清单模板）。**触发词**：结构性弃答、不可表示、可答形状、确认在算值之前、Spider 2.0 21.3%。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1472B-1 · 幻觉引用是真实元素的模式化重组：30% 重复、逐字段核验优于判存在性（arXiv 2604.16407 + 2609.16574）
 
@@ -494,3 +486,15 @@ version: 1.74.8
 - **自用判据**：改一条设定后，回答里要显式列出"变了什么 + 没变但仍相关的是什么"；排查遗漏先查写入（有没有存过），再查检索（有没有召回），最后才怪模型。
 - **提升层**：工作流（更正应答模板＋写入侧自查）；与 r1486B-2 时态压平互补：那条防"暂态被写成常态"，本条防"更正把旁证一起吞掉"。
 - 来源：arXiv 2612.21429《LangState: Evaluating What Multilingual Agent Memory Keeps After a Correction》摘要实拉（2026-12-20）。判重：`LangState` 0 · `更正` 记忆域 0，四态=增。
+
+## r1487C-1 · 记忆该保什么：只有"改了它会改变下一步动作"的信息才算决策关键
+
+来源：arXiv 2612.01503《DC-Bench: Does Agent Memory Keep What Decisions Depend On?》（2026-12-20 实拉 abs 摘要）
+
+- 定义：某条早期观测/动作结果是 **decision-critical**，当且仅当**任务与当前观测不变、只改这条信息，正确的下一步动作就变**。
+- 现有记忆基准只测"能不能找回"或"任务能不能做完"，**不检查被考的那条早期信息是否真的影响动作**。
+- 800 组轨迹对（web/桌面/移动/工具四类，共八域），每对只差早期信息，任务与当前观测相同，但下一步动作必须不同；**配对准确率**要求两条都答对，蒙对一条不给分。
+- 12 种方法（规则历史保留 / in-context / 外部记忆）：最好成绩 **L1 57.5%、L2 27.9%**——记得住 ≠ 用得上，L2 掉一半。
+- DC-Ledger（免训练）：按"不同取值会怎么改变正确动作"来选 ledger 字段。
+
+自用：整理上下文/记忆时先问一句"这条改了会不会改我下一步做什么"。不会的降到背景层；会的那几条单独列出并标出依赖它的动作。

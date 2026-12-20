@@ -344,3 +344,21 @@
 - **未采纳**：full conformal（对每个测试点重训）的实现与计算成本、Mondrian conformal 的分组细节、weighted/adaptive conformal 的数学、多尺度 conformal 的 α 分配优化（多为异命题与建模细节，留给后续）。
 
 ## r1487A-2 · 见 SKILL.md 同名节（正文另存 references/r1487A_更正后遗漏.md）
+
+## r1225B-1 · 传闻台账用四态而不是“真假二元”：Unconfirmed 是“官方没说过”，Confirmed 要带生效范围（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `Rumor Fact-Check Ledger` / `Debunked` / `Unconfirmed` / `Confirmed` / `Clarified` / `Verified directly against api-docs.deepseek.com/quick_start/pricing` / `neither DeepSeek's official news, API Change Log, nor GitHub has announced a release date` / `only returned context tokens are billed` / `Standalone /v1/tools/search remains $0.75 per 1,000` / `Both are retired`）
+
+- **★四态各回答一个不同问题，不能压成“真/假”**：`Debunked`＝已用一手价目/接口表反证；`Unconfirmed`＝官方渠道没有发布过该消息（不等于假）；`Confirmed`＝一手来源逐条对上；`Clarified`＝传闻部分对、但边界要说清（例如“模型调用内搜索免工具费”成立，独立 Search API 仍按次收费）。→ 判据：**“没找到官方说法”只能记 Unconfirmed，不能记 Debunked**；把未知写成假，是把沉默当反证。
+- **★每条台账都带“核验日期 + 一手链接”，不写“据了解”**：原文对已证伪项直接给出 `api-docs.deepseek.com/quick_start/pricing`，对未确认项点名“官方新闻、API Change Log、GitHub 都没有发布日期”。→ 判据：**没有一手链接的条目只能进观察区**；日期一过就要重核，否则台账会变成过期断言集合。
+- **★Confirmed 必须带生效范围，否则会被读成“全免费/全下线”**：同一句“搜索免费”拆成两栏——模型调用内触发免工具费、只计回传 context token；独立 `/v1/tools/search` 仍 `$0.75/1,000` 成功请求。→ 判据：**确认的是“哪个入口、哪段计费、从哪一刻起”**，不是一句口号。
+- **与既有评级分工**：§四的“真/误导/夸大/缺证据/假”用于单条声称的裁决；本条补**长期台账的四态、核验日期与生效范围**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（传闻跟踪与复核）/ 可复用 Skill（四态台账模板）。触发词：Rumor Fact-Check Ledger、Debunked、Unconfirmed、Confirmed、Clarified、verified date、primary source、no announcement、scope of confirmation。
+
+## r1469A-1 · 结构性弃答：让不可答的请求不可表示
+
+- **★结构性弃答：能编造的组件只能决定"回答哪个问题"，永远不能决定"返回哪个值"**：论文把不变式写成一句话——`a component that can fabricate may influence which question the system answers, never which value it returns`。生成层（理解模糊提问、组织措辞）与确定性内核（把完全指定的问题匹配到有限的"可答问题形状"、再确定性执行）只在一个**用户读得到的确认**处交接，确认发生在任何数值被计算之前；内核表达不了的请求**直接拒**，不许近似。→ 判据：凡是"是多少 / 多少钱 / 多少件"这类会被当事实用的回答，先判形状在不在可枚举集里，不在就拒，不要"尽量给个数"。
+- **★弃答分两类，结构性弃答不需要置信度**：统计弃答＝选择性预测 / 校准置信度，要先估"我有多不确定"；结构弃答＝不可答请求在系统里**不可表示**，拒是类型错误而非低分，`refusal here needs no confidence estimate`。→ 判据：能靠"枚举可答形状"挡掉的，别去调阈值；阈值会被分布漂移带走，形状枚举不会。
+- **★五决策（其中只有 2 个强依赖领域，故可迁移）**：①可答单元是什么（可判定的可枚举集，由懂数据的人编写）；②部分请求怎么表示（槽帧 / 实体向量，要能支持"完整性、缺口枚举、一致性"三种操作）；③请求→答案的映射必须是**函数**（编译到 SQL、受治理的指标 API、存储过程都可，越受限越不容易错）；④确认放在哪、显示什么（用提问者自己会用的词，不是技术词）；⑤拒绝时说什么（最弱环：必须说明"我能答什么"——最近可答请求、转人、或带差异标记的生成回退）。
+- **★使用前提三条，不满足就别上这套**：输出被当事实消费（消费者看不到、也读不懂查询）、需求结构性重复（少数形状反复出现）、错值会进决策而拒答只造成延迟。Grounder 生产运行约两年，用户是读不懂 SQL 的销售。
+- **★"基准看着快解决了"是假象**：Spider 2.0（真实工业库、常超一千列）上前沿模型 code-agent 只解 **21.3%**，同一类系统在原 Spider 上是 **91.2%**；BEAVER（私有仓库查询日志）上现成模型端到端**近似 0**，把金表与金列映射当提示给进去也只到**个位数低位**。
+- **判重**：`2608.13926` 0 · `Structural Abstention` 0 · `结构化弃答` 0；与 `knowledge-governance` r1466C-3「诊断式弃答」重叠约 30%（那条讲"为什么答不了"的诊断，本条讲"让答不了的请求不可表示"的结构），与 `rule-gate-authoring` 的"非法状态不可表示"同源但对象不同（那条是配置状态，本条是提问空间）。**提升层**：工作流（回答问题前的形状判定）／可复用 Skill（可答形状清单模板）。**触发词**：结构性弃答、不可表示、可答形状、确认在算值之前、Spider 2.0 21.3%。
+
+## r1487C-1 · 见 SKILL.md 同名节

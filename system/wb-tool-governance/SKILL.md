@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.8
+version: 1.23.9
 agent_created: true
 module: EI
 modules: EI,TI
@@ -151,12 +151,7 @@ modules: EI,TI
 
 ## r1318A-1 · 截断与中断的同一个“保留刀”：内容与元数据同删，可疑调用绝不落地（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/llm-streaming.md`，SHA `5746c4d93b8dc68001a2b53a835d41dcd6c4e542`，2026-12-14 r1318A 经 GitHub 工具实拉全文；逐串命中 `A max-tokens finish drops every tool call because a truncated call is unsafe to execute` / `the same decision prunes the replay envelope's per-block entry at each dropped position` / `blocks() and replayState therefore cannot disagree` / `Tool calls are omitted because interruption precedes dispatch; retaining one would require a fabricated result` / `deltas arriving for an index already closed by block-end are ignored` / `a misbehaving adapter cannot grow memory or corrupt a completed block` / `usage before finish, nothing after finish`；全库 `同一刀` 0 · `interruptedBlocks` 0 · `replayState` 0 · `已关闭 index` 0）
 
-- **★保留/丢弃是一次决策，不是两次**：`max-tokens` 截断时**整批 tool call 全丢**（被截断的调用执行不安全），同时把重放信封里**同位置的每块条目一起删**；内容和元数据必须用同一张判决书。→ 判据：**删了内容没删元数据 = 盘上留着一份描述不存在内容的元数据**。
-- **★“JSON 恰好闭合”不是可执行证据**：截断原因才是权威；被截断的调用哪怕参数拼起来是合法 JSON，也一律不执行。→ 判据：**用“看起来完整”代替 finish 原因 = 执行一个模型没写完的副作用**。
-- **★中断只终结能安全终结的**：取消/中断后只保留**已闭合或未闭合但有非空白内容的文本与推理块**（按流序）；**工具调用一律不保留**——中断发生在派发之前，想留下它就得伪造一个结果。→ 判据：**中断后还留着半截调用 = 逼下游编一个假结果**。
-- **★已关闭块的后续增量一律忽略**：迟到/重复的 delta 不能改动已定块，也不能让内存继续长；只有**从未闭合的未知块**才该抛错。→ 判据：**畸形流要么被忽略要么被报错，不能变成改已完成内容**。
-- **★收尾顺序固定：先结账，再终态**：用量在 `finish` 之前发出，`finish` 之后不再有事件（尾随的 usage-only 分片同样算违约）。→ 判据：**终态之后还有事件 = 下游会把已结案的一步再记一次账**。
-- **分工**：r1317A-1 管归因与授权分家；本条管**流式收尾时的保留刀与终态顺序**，重叠约 20%。→ **提升层**：工具（装配器的 keep/drop 同一决策）／工作流（中断后的可见内容裁剪）／可复用 Skill（三问：这段是截断的吗、要丢的元数据丢了吗、终态后还有事件吗）。触发词：max-tokens drops tool calls、keep/drop one decision、replay entry pruned together、interruptedBlocks、closed index ignores deltas、usage before finish。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1318B-1 · 作用域例外必须登记：例外只给审计上下文，不给权限，也不改配置与正式记录（来源：GitHub `paperclipai/paperclip`·`rules/company-scope-exceptions.mdc`，SHA `7d907af4a09d2a08131064c974f20ea2aadbdb98`，2026-12-14 r1318B 经 GitHub 工具实拉全文；逐串命中 `Do not add another instance-wide entity unless you add it to this list in the same pull request and state why company scope does not fit` / `Their audit context must still validate company membership` / `An instance-wide preference must not change what an actor is allowed to do` / `They never grant execution authority, change company capabilities or agent configuration, or rewrite canonical work records` / `Flag a new table, route, or service that holds domain data without a company scope and is not listed here` / `Flag an exception that skips company membership validation for its audit context`；全库 `租户作用域` 0 · `不得授予权限` 0 · `例外清单` 10 处均为“模式匹配例外/命名例外”，语境异）
 
@@ -190,11 +185,7 @@ modules: EI,TI
 
 ## r1323B-3 · 展示类记录：追加失败就停写这一条 run、日志保持"空或合法连续前缀"、执行结果一个字不改；缺尾算中断证据不算损坏（来源：同上 `docs/subsystems/workflow.md`，SHA `3ff585b05146ff68928e78bde433450507796673`，2026-12-14 r1323B 经 GitHub 工具实拉全文；逐串命中 `It writes `tool-workflow/run-start` after a run is accepted, pairs member start and end by `runId + seq`, and writes `tool-workflow/run-end` only after the result is known and disposal reaches quiescence` / `Nested transport calls write no record` / `The first append failure disables later writes for that run, so the log remains empty or a legal continuous prefix and the tool result is unchanged` / `The record protocol allows one start per run, positive unique member sequences, paired member endings, no run ending with open members, and no updates after the run ending` / `A missing member ending or run ending at the log tail is valid interruption evidence rather than corruption`；全库 `连续前缀` 0 · `开放成员` 0 · `中断证据` 0 · `追加失败` 2 处属内容分区、语境异 · `run-start` 2 处属 TDD 身份冻结、语境异）
 
-- **★展示记录与审计记录处置相反，别混成一个口径**：`r1322A-3` 的审计追加失败要**拒绝操作**；这里的展示记录追加失败则**只停写这一条 run**——日志保持"空"或"合法连续前缀"，**执行结果与工具返回一个字不改**。→ 判据：**展示写失败就回滚执行**＝为了好看把活干了的事推翻；**反过来审计写失败只 warn**＝合规证据缺了一截还照跑。
-- **★协议五条硬约束**：一条 run 只能一个 start；成员序号为正且唯一；成员 start/end 必须配对；**不允许带着未闭合成员写 run-end**；**run-end 之后不再有任何更新**。→ 判据：**允许"结束之后再补一条"**＝读者无法判断日志是完整的还是被后改过。
-- **★尾巴缺失是合法证据，不是损坏**：日志尾部缺成员 end 或缺 run-end，判为**中断证据**；只有"结束后仍更新"或"序号重复/为负"才是真损坏。→ 判据：**看到缺尾就报"日志损坏"**＝把一次正常崩溃说成数据问题，掩盖真实的中断点。
-- **★`run-end` 有前置条件**：结果已知**且**释放过程达到静止后才写；嵌套的传输调用**不写**记录，避免同一次运行在多层各记一遍。→ 判据：**结果一出就写 end**＝清理还没完成，日志说结束而进程还在动。
-- **分工**：r1322A-3 管审批审计 append 失败即 reject、r1322A-2 管 log-only 指针；本条管**展示类记录失败时的降级姿势与记录协议合法性**，重叠约 25%。→ **提升层**：工具（记录写入的失败策略）／工作流（崩溃后按"合法前缀"读日志）／可复用 Skill（三问：这是审计还是展示、失败要拒绝还是停写、缺尾该判什么）。触发词：first append failure disables、legal continuous prefix、one start per run、no open members、no updates after end、tail truncation is interruption evidence、no nested records。
+- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1324B-1 · 查询词永远当数据、游标绑定归一化后的完整请求（来源：docs/subsystems/session-query.md，SHA 1de45c10）
 
@@ -495,3 +486,15 @@ modules: EI,TI
 - **自用判据**：需要中立/平衡输出时（评估、仲裁、给建议），先算这个包里支持与反对的条数与强度差；差得大就补反向证据或换包，别指望模型自己纠偏。
 - **提升层**：工具（上下文装配闸）；与 r1486B-3 来源洗白分工：那条管"权威等级被抬高"，本条管"整包证据分布本身倾斜"。
 - 来源：arXiv 2612.12621《MADE: Pre-Generation Auditing of Directional Exposure in Agent Memory》摘要实拉（2026-12-20）。判重：`MADE` 0 · `方向性暴露` 0，四态=增。
+
+## r1487C-2 · 共享记忆冲突：用确定性流水线 + 该弃权就弃权，别用"模型判官"
+
+来源：arXiv 2611.41382《Deterministic Conflict Resolution for Shared Memory in Multi-Agent LLM Systems》（2026-12-20 实拉 abs 摘要）
+
+- 现有做法（后写覆盖、摘要合并、模型判官）各有硬伤：覆盖掉有效信息、判定不可复现、**重复出现的无据主张靠次数取得合法性**。
+- CRT 是零 LLM 的中间件，固定写管线：**来源校验 → 振荡检测（同一路径反复翻转就停）→ 按路径加锁 → 证据仲裁 → 不可变谱系**。
+- 仲裁分数只看：时间新近、中间件核验过的证据可信度、该域历史信任；**明确排除 agent 自报置信度**。
+- **无法充分区分时弃权，两条都保留**，不强行裁决。
+- 三个异构基准：选择性准确率全面不低于后写覆盖，仅合成 MSM 上显著；问答场景**错误覆盖下降 67.8%**。
+
+自用：多来源写同一事实时，(1) 先看是不是振荡（来回改），(2) 分不出高下就并列存档并标"未决"，(3) 别把 agent 自己说的把握度当证据，(4) 每次改写留不可变谱系，能回答"这条是谁在哪一步写的"。
