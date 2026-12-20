@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.74.0
+version: 1.74.2
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -347,13 +347,7 @@ version: 1.74.0
 ## r881A · NRI/IDI 净重分类改善（全文见 `references/r881A_NRI与IDI净重分类改善.md`，摘要：AUC 不动也可能预测改善、continuous/categorical NRI 定义、NRI 非 proper 须配校准与 DCA；内容零丢失）
 ## r884A · 嵌套交叉验证：同一份数据既选超参又报性能，分数必然乐观（VI · 2026-12-02 实拉，Cawley & Talbot JMLR 2010 原论文 + scikit-learn 官方 + EMDGroup 官方，≥2 独立域一手，3 独点；全文见 `references/r884A_嵌套交叉验证与选择偏差.md`）（全文下沉 `references/r895A_Bootstrap乐观偏差校正.md` 留路由行，零丢失）
 
-## r888A · 多重插补（MI）与 Rubin 合并规则：缺失值不是"填一下"，方差要把"填的不确定性"算进去（VI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888A_多重插补与Rubin规则.md`）
-
-**独点1 · 单一插补把猜测当已测数据，SE 必然偏小；MI 的正确性在 Rubin 合并的总方差**：mice-py 官方逐字给出合并公式 — θ̄=(1/m)Σθ̂ᵢ、插补内方差 Ū=(1/m)ΣUᵢ、插补间方差 B=(1/(m−1))Σ(θ̂ᵢ−θ̄)²、**总方差 T=Ū+(1+1/m)B**、标准误 √T、区间 θ̄±t_(ν,0.975)√T；m=1 时 B 无法估计、退化为完整数据自由度。MetricGate 逐字："Averaging imputed values discards the between-imputation variance... producing standard errors that are too small."。**验收**：报 θ̄/T/λ/fmi 四件，只报"填补后回归结果"判不合格；λ=(1+1/m)B/T、fmi γ=(r+2/(ν+3))/(r+1) 量化缺失代价，λ<0.10 影响轻微。
-**独点2 · MAR vs MNAR 无法从观测数据判定，结论强度随不可检验假设下调**：MCAR 遗漏与任何变量无关（例外非常态）；MAR 只依赖观测变量、纳入后可有效；MNAR 依赖未观测值本身、标准 MI 有偏须敏感性分析。Little's MCAR 检验不显著仅与 MCAR 一致不证明、显著确认非 MCAR 但**无法区分 MAR/MNAR（官方明言 fundamentally untestable from the observed data alone）** ⇒ 须声明机制假设并对 MNAR 做敏感性分析，禁把 MI 输出当"数据完整了"。
-**独点3 · 协调性 + 辅助变量决定 MI 是否真无偏；m 不是仪式**：插补模型须≥分析模型丰富度（含结果变量/协变量/交互非线性项/辅助变量）；排除结果变量把估计压向零、attenuate 目标关联（congeniality）。m：Rubin 1987 的 3–5 已过时，现代至少 m=20 稳定 SE、FMI>30% 用 50+；MetricGate 中文文档建议 m ≥ 不完整案例百分比（30% 遗漏→m≥30）。辅助变量改善质量不引偏，风险是漏掉驱动遗漏的变量。与 §r796D TOST（等效性界值）、§r788B Bland-Altman（两法一致性）分工：本章管"缺失数据下结论的方差是否诚实"。
-**来源与判非**：mice-py《Rubin's Rules》官方文档全文逐字（公式/自由度/三量/m=1 退化）· MetricGate 中文多重插补文档 + 常见错误博客全文逐字（扰动回归/RE/m/三机制/Little/不可平均）· 百度百科多重填补法全文逐字（Rubin1978/MCMC/PMM/三阶段）。均 2026-12-04 WebFetch 200 逐字。`multiple imputation`/`多重插补`/`MNAR` 全库 SKILL.md 本体 0（VI 既有 TOST/Bland-Altman 异命题）；豆包自留地 WB 0 落地；algorithm.tamnd 算法伪码页作二手登记不冒充一手论文。
-
+## r888A · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r891A · 贝叶斯因子 BF：假设检验要给「支持 H0」的证据，不是只能拒绝（VI · 2026-12-04 实拉，≥3 独立域一手，3 独点；全文见 `references/r891A_贝叶斯因子.md`）（全文见 references/knowledge-base.md）
 ## r893A · GRADE 证据确定性分级：按设计定起点、按 5 降级/3 升级域逐项判，不是给个分数（VI · 2026-12-05 实拉，≥2 独立域一手，3 独点）（全文见 references/knowledge-base.md）
 ## r895A · Bootstrap 乐观偏差校正：训练即评估的分数必然乐观，Harrell/.632/.632+ 校正的是apparent 偏差（VI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895A_Bootstrap乐观偏差校正.md`）（全文见 references/knowledge-base.md）
@@ -485,3 +479,20 @@ version: 1.74.0
 - **判据**：① 核验引用**逐字段**做（作者归属 → 标题精确匹配 → 年份/卷期 → 页码区间是否落在该卷期可能范围内 → DOI 可解析），不做"这篇存在吗"的是/否判断；② 同一条参考文献在多个来源重复出现，按"传播模式"处理而非"多方印证"；③ 页码区间是最便宜的一条硬检查（起止倒置、超卷期范围、页数异常），先跑它；④ 自己写稿时把"我引的每条都能点开"当成交付条件，不能只保证格式对。
 - **提升层**：工具（字段级核查清单）／工作流（先硬检查后语义核查）。触发词：幻觉引用、phantom citation、patterned recombination、impossible page ranges、misattributed authors、2.3%。
 
+
+## r1473B-2 · 引用要能"密码学绑定到检索时刻"，文本引用只是表层归因（来源：arXiv 2612.20492 Policy-Gated Verifiable Inference for GraphRAG，2026-12-13，IST 2026/IEEE）
+- **文本引用的两个硬缺陷**：只做**表面归属**，既**不能把回答绑定到 query 时刻的检索状态**，也**保证不了时间完整性**（事后换了语料/改了图，引用看不出来）。
+- **回执四件套**：每个回答附**数字签名的 Verifiable Inference Receipt**，规范化序列化后记录 ①检索状态（queries、**chunk digests**、**traversed subgraphs**）②claim-entity bindings ③策略引擎 **allow / qualify / abstain 三态决策** ④**策略版本号绑进回执**（治理规则换了，旧回执仍可解释）。
+- **只追加 Merkle log**：回执入 append-only Merkle log，第三方**仅凭公钥**即可验"日志包含性 + 消息完整性"，不需要信任服务方；这是"可审计"与"自称可审计"的分界。
+- **开销可忽略**：4,080 次逐层消融 × 6 个监管语料 × 2 个托管 LLM，回执生成相对图与策略操作的性能方差 **≤0.007**；另做三 judge 重打分与 signed-citation 基线对比。
+- **判据**：给可审计场景做"可核验引用"，要能回答三问——这条证据是**当时**检索到的吗（chunk digest）／走的是**哪条路径**（subgraph）／当时**哪版策略**允许它出现。三问缺一，就只是排版好看的归因。
+- **边界**：签名只证"回答与这次检索一致、未被篡改"，**不证内容为真**（与 r1473A-2 的 receipt 边界同构：receipt 只证完整不证为真）。
+- **提升层**：工具（回执结构 + 验签口径）/ 可复用 Skill（审计、合规、监管答复类交付的自检项）。
+
+## r1473B-3 · "引用真实但被误用"才是主战场；加深检索深度不等于提高核验准确率（来源：arXiv 2612.14537 Beyond Hallucinated References，2026-12-09）
+- **问题重定义**：既有工具只查**引用是否存在**（幻觉引用），查不到 **claim-source mismatch**——引用真实存在，但**不支持该论断**。后者才是 AI 辅助写作的主要风险形态。
+- **对照设置**：standard RAG vs **agentic RAG（迭代工具检索）**，3 数据集（FEVER / MMLongBench / scientific Error Detection）× 4 个 LLM；**任务越复杂，性能下降越明显**。
+- **agentic 检索并非普适更优（按模型分化）**：Gemma-4 31B **一致更好**；Qwen3.6-35B-A3B 与 GPT-OSS 120B **只在两个更复杂数据集上更好**；GPT 5.4-mini **除 Error Detection 外反而退化**。
+- **深度不是瓶颈**：**加深检索深度不能可靠提升难数据集的 Macro-F1**——证据"量"不是限制因素，须用 **oracle-evidence 实验**把"检索质量"与"证据解释"分开（作者留作 future work）。
+- **判据**：① 核验类任务先固定"正确证据是否已被召回"，再谈模型解释能力；② 不把"多检索几轮"当默认增益，换模型必须重测（不存在跨模型通用的检索策略）；③ 稳健核验＝可靠检索 ＋ **严格输出控制** ＋ 按模型定制的 agent 设计，三者缺一都会在复杂任务上崩。
+- **提升层**：工作流（核验分两段诊断：召回问题 vs 解释问题）/ 可复用 Skill（事实核查、引用审查、学术写作质检的评测口径）。

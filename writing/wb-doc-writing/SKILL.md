@@ -1,7 +1,7 @@
 ---
 name: wb-doc-writing
 description: "技术文档写作与评审（设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求写设计文档、写方案/RFC、写 ADR、记录为什么这么决定、评审或润色技术文档时使用。核心：编辑即诊断、缺口标记法（source wanted / input wanted）、Why & What 决策框、ADR Negative 非空且 append-only、去名测试与冷读。不适用于做事前规约（走 wb-spec-driven）与生成物验证（走 wb-artifact-verification）。"
-version: 1.64.0
+version: 1.64.1
 agent_created: true
 module: KI
 modules: KI,TI
@@ -468,13 +468,7 @@ Instead of: [被否掉的选项] - [为何不选]
 
 ## r1377B-3 · `w:hMerge` 是旧式水平合并：省略即关闭前组，规范要求读到就转成 `gridSpan`（正文见 `references/knowledge-base.md` §r1377B-3；来源：Microsoft Learn《HorizontalMerge 类（hMerge）》wordprocessing.horizontalMerge 200/16,651 字，2026-12-16 r1377B 实拉；逐串命中 `maintained for compatibility with legacy word processing documents which defined tables in this manner` / `this form or horizontal merges should not be produced` / `should be translated to the appropriate gridSpan` / `<w:hmerge w:val="restart"/>` / `CT_HMerge`；全库 `hMerge` 0、`hmerge` 0）
 
-## r1449B-2 · 写完先对"口述意图"与"实际改动"：抓六类未解决的推理缺口，别只改字面（来源：arXiv 2612.27601《Surfacing Latent Reasoning Gaps: Contextualized Nudges from Think-Aloud in AI-Assisted Writing》，2026-12-17 提交，14 名参与者写研究计划书，265 条提示，2026-12-19 r1449B 实拉；逐串判重 `2612.27601` 0 · `think-aloud` 0 · `出声思维` 1 处异轴 · `推理缺口` 2 处指多模态评测）
-- **★只看草稿的反馈抓不到"想法与动作脱节"**：写作者边写边说的目标、顾虑、备选方案，和最终落到稿上的改动经常不一致；这种偏离在成品里看不出来，改字句也补不上。
-- **★做法是把"想"和"做"各记成一张图再比对**：把口述内容记为 thought graph、把编辑与 AI 交互记为 action graph，找出**未解决的偏离**，分成六类，按类给上下文提示，并且**先给写作者自己解决的时间**再提示。
-- **★实测（14 人，265 条提示）**：72% 被读到，读到的里面 73% 被采纳；140 条被采纳的提示中 92 条对应到可观察的推理修改。响应率随缺口类型与写作阶段变化；部分"重新考虑"最终没改稿——**改了想法不一定改文字，这本身是有效结果**。
-- **判据**：长文/方案写完做一次"意图-改动"对账——先写下每节想解决什么（口述版即可），再逐节问"稿子里哪一段承担了它"；对不上就是缺口，按"补论证/补反例/删冗余/改结论"处理，不靠润色掩盖。
-- **提升层**：工作流（写作复盘）/ 可复用 Skill（意图-改动对账表）。触发词：推理缺口、think-aloud、意图与改动、六类缺口、写作复盘。
-
+## r1449B-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 ## r1469C-2 · 证据锁定：查不到引用就写占位符
 
 - **★覆盖压力下，不设闸的写作会编 25% 的引用，而且从不承认缺口**：Paper Pilot 的对照实验（两个商用模型、真实 arXiv 论文、机械评分、无 LLM 裁判）显示——`under coverage pressure ungated drafters fabricated up to 25% of their citations and never flagged an evidence gap`；换成**证据锁定规则**后，同一批模型 `zero fabricated citations`，并把人为植入的证据缺口**显式标成占位符**。→ 判据：写带引用的文稿时，"这条引用对应哪份已批准证据"必须先有账；查不到就写占位符，不许补一个看起来合理的来源。
@@ -491,3 +485,10 @@ Instead of: [被否掉的选项] - [为何不选]
 - **与既有条分工**：本条管**模板约束的抽取与分派**（离线 manifest + 在线混合），不重复"排版参数以学校手册/模板为准"这类口径条。
 - **提升层**：工作流（双轨分派）／可复用 Skill（模板 manifest 模板）。触发词：Dual-Track、template-constrained conversion、manifest、semantic drift、编译成功率。
 
+
+## r1473B-1 · 源接地写作要给"可编辑内容地图"，不能让作者只接触合成后的散文（来源：arXiv 2612.21949 WriTrace，2026-12-14，N=14 内被试）
+- **中介缺口（mediation gaps）三连损**：agent 代读源→选材→成稿，作者只接触**合成后的散文**，后果是 ①对源知识的掌握被侵蚀 ②对"什么进入了草稿"的控制被遮蔽 ③对内容与引用准确性的信任下降。**不是"写得不好"，是作者被移出了信息流**。
+- **解法＝共享可编辑内容地图**：分层级、**逐段挂源（passage-linked）的 bullet 大纲**，作者与 agent **共同编辑**；内容在 **sources → content map → draft** 三层全程可回溯，任一成稿句子都能回到地图条目再回到源段落。
+- **实证**：N=14 within-subjects 对照 chat-and-canvas 基线——偏好 WriTrace，源知识/控制感/信任三项均更高，成稿覆盖 **vital source content 多 39%**，可用性与连贯性**无显著代价**（说明可追溯不等于难用）。
+- **落地判据**：交付源接地写作（综述/报告/带引用的方案）时，**先给内容地图、再给成稿**；地图每条 bullet 标来源段落，作者改地图而不是改终稿。只给"成稿＋参考文献列表"＝表面归因，作者既看不到漏了哪条关键源，也判断不了某句到底来自哪段。
+- **提升层**：工作流（选材与成稿之间插入可审的一层）/ 可复用 Skill（文献综述、竞品调研、政策解读类任务的默认交付形态）。
