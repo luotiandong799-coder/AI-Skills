@@ -1,7 +1,7 @@
 ---
 name: computer-use-windows
 display_name: Windows桌面操控
-version: 1.2.0
+version: 1.2.1
 agent_created: true
 description: >-
   Windows 桌面级操控（手）：鼠标移动/点击/拖拽、键盘输入、窗口切换与前置、截图、视觉与 OCR 定位、等待与桌面级交互。优先用 windows-mcp 的 Snapshot/Screenshot/Click/Type/Shortcut/Clipboard；中文输入走剪贴板+Ctrl+V（SendKeys 不支持非 ASCII）；坐标点击仅作兜底，能用控件/键盘解决就不点坐标。需要像素级或跨应用桌面交互时结合截图+视觉/OCR。触发词：computer use、桌面操控、鼠标点击、键盘输入、截图、视觉定位、OCR定位、窗口切换、屏幕交互、GUI点击、桌面自动化。
@@ -87,3 +87,11 @@ modules: PI,OI
 - **原文事实（链路）**：模型结合用户需求、App 状态与 Computer-Use Skill Prompt，直接给一段 JS；代码跑在 `node_repl`，通过 `nodeRepl.rpc("sky", {type:"execute", method:"click", args:[...]})` 转发给**另一个 Node 服务进程**；该服务进程是 `很薄的网关层`，负责 `RPC 的转发`、`入参出参校验`、`权限审批`；再交给 `SkyComputerUseService` 这个后台 Swift 程序，后者承担 `很重的逻辑处理`：AXTree/Screenshot 处理、坐标 or 元素定位、Action 指令转发，最后附着到目标 App 执行。
 - **判据**：① 模型侧接口要薄：只表达"点哪个节点/做什么动作"，不要把坐标换算、树解析、权限判断写进提示词。② 模型与平台之间必须有**独立网关**做 schema 校验与权限审批；校验失败在网关拒绝，不要等平台层执行到一半才报错。③ 平台重逻辑（树/图/坐标/分发）沉到服务层，模型只拿结构化结果；这样换模型不换实现，换平台只换服务层。④ 每一段只做一件事：REPL 负责执行模型产出的脚本，网关负责准入，平台服务负责落地。
 - 提升层：工作流（Agent 工具架构）/ 工具（动作分发）。触发词：node_repl、薄网关、入参出参校验、权限审批、平台服务层、AXTree 处理、坐标定位、Action 转发、三段分层。
+
+## r1516B-3 · 指针移动只认桌面绝对坐标：窗口相对坐标一律拒绝，不做"猜偏移"的自动换算（来源：docs.openclaw.ai `releases/2026.12.3`，2026-12-22 r1516B 实拉；逐串命中 `Rejects window-relative pointer moves on Windows and Linux instead of moving to the wrong place. To move the pointer, use coordinates from a desktop screenshot. Window clicks and Mac behavior are unchanged`）
+
+- **★坐标必须先回答"属于哪个坐标系"**：屏幕绝对 / 窗口相对 / 元素相对。窗口相对坐标在 Windows/Linux 上会**落到错的地方**（标题栏、不可见边框、DPI 虚拟化、多屏偏移叠加），官方选择直接**拒绝**而不是换算。
+- **★规则：移动类动作只接受屏幕绝对坐标**——来源必须是**桌面截图**读出的点（或 UI 树给出的屏幕坐标）；窗口相对坐标报错。窗口内**点击**可以带窗口上下文（本来就是传给该窗口的），**移动指针不可以**——两者不是同一个语义。
+- **★为什么禁止自动换算**：窗口位置在"截图 → 计算 → 执行"之间可能已变（被移动、最大化、切屏、DPI 变化），换算出的点会打到别的窗口上。**误点比报错贵得多**：报错可重试，误点可能已经提交/删除。
+- **★判据**：坐标入参强制带 `frame: screen|window|element` 字段；移动动作遇到 `window` 直接拒绝并提示"改用桌面截图的绝对坐标"；缺 `frame` 字段同样拒绝，不许默认成 screen。
+- **提升层**：工具（坐标系显式化 + 拒绝策略）。触发词：窗口相对坐标、window-relative、指针移动、桌面截图取点、坐标系字段、误点、不做自动换算。

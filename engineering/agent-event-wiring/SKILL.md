@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.6
+version: 1.18.7
 agent_created: true
 module: EI
 description: >-
@@ -333,3 +333,11 @@ description: >-
 - **★取消 = 状态回滚 + 产物清理，两步都做**：准备阶段被取消的更新如果只停了流程、没清临时产物/标记，下次启动会"意外生效"——变成幽灵更新。规则：取消路径必须显式失效临时产物，并在启动时校验"未完成的准备不得被当作已完成"。
 - **★健康对象不要被"修复"打扰**：预览/检查的结论要能区分"确实需要修"与"只是有历史中断记录"，否则会给健康对象触发无谓重启。判据：修复动作的触发条件是"当前状态不一致"，不是"存在历史事件"。
 - **提升层**：工作流（编辑原子性、预览真实性、取消两段式）／工具（状态快照与临时产物失效）。触发词：部分保存、整条回滚、预览隐藏中断、幽灵更新、取消后仍生效、复活旧配置、不必要的重启。
+
+## r1516B-2 · 一次性作业必须静态拒绝"需要下一回合"的工具：挂着等一个不会来的回合，比报错更坏（来源：docs.openclaw.ai `releases/2026.12.3`，2026-12-22 r1516B 实拉；逐串命中 `Refuses tools that need a later agent turn in one-shot jobs, rather than leaving the job waiting for a turn that will not happen` / `Lets a script automation start a command explicitly in the background and continue without waiting` / `Commands on paired nodes, or scripts without the process tool, still run in the foreground`）
+
+- **★工具的"回合契约"要显式声明**：每个工具都要回答"结果是否承诺在本回合返回"。声明为**需要后续回合**的工具（异步回调、多轮确认、等待人工）在 one-shot / 单回合作业里必须**调用前拒绝**——官方原文的措辞是 `Refuses ... rather than leaving the job waiting for a turn that will not happen`。
+- **★最坏的失败形态不是报错，是"静默挂死"**：任务既不完成也不失败，卡在等待；后续排期、超时告警、重试策略全部失效，因为系统认为它还在"进行中"。规则：**作业类型与工具契约在编排期做匹配校验**，不匹配就当场报错，运行期禁止进入"等待未知回合"状态。
+- **★拒绝要给替代路径，不是一律禁用**：能背景执行的就显式声明后台 + 不阻塞（`start a command explicitly in the background and continue without waiting`）；不能背景执行的（配对节点、无进程工具）继续前台同步跑，并把"为什么必须前台"写进返回。
+- **★判据**：编排器里维护 `job.type ∈ {single-turn, multi-turn}` × `tool.turn_contract ∈ {same-turn, next-turn}` 的 2×2 表；只有 `multi-turn × next-turn` 允许等待，其余三格要么直接执行要么调用前报错。
+- **提升层**：工具（回合契约字段）／工作流（编排期匹配校验）。触发词：one-shot、单回合作业、等不到的回合、静默挂死、turn contract、后台启动、编排期校验。

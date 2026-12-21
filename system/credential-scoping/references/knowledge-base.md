@@ -340,3 +340,11 @@
 - **★空值语义写死，别让"省略"与"空串"等价**：可省略字段 → 用默认路由；显式传空/空白 → 报错。否则"我没指定"和"我指定了个空"会走成同一条路，事后无法归因。
 - **★判据**：任何对外暴露的 ID 入口（CLI 参数、API 字段、会话标签、Skill 名）都要有一条"畸形 ID 必须 400/报错"的测试用例，且断言**没有对象被修改**。
 - **提升层**：工具（标识符校验与归一化白名单）／可复用 Skill（ID 输入规范）。触发词：畸形 ID、兜底匹配、丢字符、改错 agent、scope.agentId、省略与空串、ID 归一化白名单。
+
+## r1516B-1 · 白名单"解析后为空"必须拒绝：不能退化成"未配置"，也不能用房间级放行顶替成员级（来源：docs.openclaw.ai `releases/2026.12.3`（95,324 字符），2026-12-22 r1516B 实拉；逐串命中 `Blocks outbound WhatsApp direct messages and actions when the configured allowlist contains only invalid entries. An empty or unset list behaves as before` / `Enforces Matrix's group sender allowlist even when it has no usable entries. Allowing the room alone no longer lets its members trigger the agent` / `Keeps a linked sender's assigned role from the time a channel message arrives, including when they forward a large batch at once`）
+
+- **★"空"有三种，授权决策完全不同**：① **未配置**（`raw_count==0`）→ 按旧行为/默认策略；② **显式空**（人为写空）→ 明确定为"无人可入"；③ **解析后为空**（写了条目但全是无效/过期/拼错）→ **必须拒绝**。前两种可以宽松，第三种一旦被当成第一种，就等于"配置写错了 ⇒ 全体放行"。
+- **★一手证据与规则**：官方原文 `contains only invalid entries` 时直接**阻断出站消息与动作**，且明确 `An empty or unset list behaves as before`——即把第三种与第一/二种分开处理。规则：解析函数必须返回 `(raw_count, valid_count, invalid_items[])`，`valid_count==0 && raw_count>0` ⇒ fail-closed 并列出无效项。
+- **★房间级放行 ≠ 成员级放行**：`Allowing the room alone no longer lets its members trigger the agent`——两个门要分别判定，"这个群里允许用"不等于"这个群里任何人都能用"。成员名单无有效项时仍拒。
+- **★身份要按"消息到达时刻"快照绑定**：`the time a channel message arrives`，一次批量转发里几十条消息不能因为后到的状态变化而换了角色判定。规则：权限上下文随消息落库（sender + role + 判定时刻），处理阶段只读不改判。
+- **提升层**：工具（白名单解析与空集语义）／可复用 Skill（三态空值：未配置／显式空／解析后空）。触发词：全无效条目、invalid entries、allowlist 空、fail-closed 空集、房间放行、成员放行、角色快照。
