@@ -2088,3 +2088,26 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★失效引用要在静态阶段抓**：能力地图里 `tools/old-script.py` 这类 token，脚本删了地图没删，模型会照着调用不存在的东西；静态校验比等执行失败便宜一个数量级。
 - **★接 CI 用退出码**：有 broken 返回 1，可在推送前拦住"文档指向已删文件"。
 - **判重**：库内 `r1497A-3` 管评测负对照、`wb-harness-audit` 管死链门，本条专指**能力地图里的反引号 token 两级判定（路径/命令名不同标准）**；重叠 <30%。**提升层**：工具（校验脚本）/ 可复用 Skill（能力地图维护）。触发词：能力地图、失效引用、反引号 token、shutil.which、broken 退出码。
+
+## r1502A-1 · 能力面按五档路由：rule→skill→MCP→CLI→直调 API，默认从最小面起步，MCP 只在边界回本时升级（来源：GitHub `affaan-m/ECC`·`docs/capability-surface-selection.md`，SHA `58749dcbb288910eafe63fe521fe4180beb05596`，2026-12-21 r1502A 实拉全文；逐串命中 `rules/ are for deterministic, always-on constraints` / `skills/ are for on-demand workflows` / `prefer the smaller runtime surface` / `prefer the lower token overhead` / `start smaller` / `promote to MCP only when the structured server boundary is clearly paying for itself` / `copy the underlying idea, not the external dependency` / `repackage it as an ECC-native rule, skill, script, or MCP surface`；全库 `promote to MCP` / `narrowest surface` / `copy the underlying idea` 均 0 命中）
+- **★五问按顺序问**：① 每次路径/事件匹配都必须执行、无模型判断 → `rule`；② 按需加载的 playbook/workflow/判断型指南 → `skill`；③ 跨 harness/客户端反复调用、需要结构化 tool/resource 接口 → `MCP`；④ 简单确定性本地动作 → 本地 `CLI`/repo script，可用 skill 包裹；⑤ 工作流中的窄远程一步 → skill 内直调 API。判据：**不是哪种更强，而是哪种最窄且保正确**。
+- **★两案皆可行就选更小面**：更小运行面、更低 token 开销、更少外部活动件；不确定就从 rule/skill/script 起步，**MCP 只有结构化服务器边界明显回本时才升级**。不要把 skill 当静态不变量的垃圾桶。
+- **★抄点子不抄依赖**：引入外部仓库时复制底层思路，重打包成原生 rule/skill/script/MCP；功能被实质改写就改名；不为“抄个点子”要求用户安装无关第三方包。
+- **提升层**：工作流（能力面选型）／工具（最小运行面）／可复用 Skill（rule/skill/MCP 判据）。触发词：capability surface、rule vs skill vs MCP、promote to MCP、start smaller、copy idea not dependency。
+
+## r1502A-2 · 技能四类货架：只有 curated 进仓可发布，learned/imported 永不随库出货且必须带来源文件，evolved 继承来源（来源：GitHub `affaan-m/ECC`·`docs/SKILL-PLACEMENT-POLICY.md`，SHA `58749dcbb288910eafe63fe521fe4180beb05596`，2026-12-21 r1502A 实拉全文；逐串命中 `Curated | skills/ (repo) | Yes | Not required` / `Learned ... Not in repo. Not shipped.` / `Imported ... Not in repo. Not shipped.` / `Evolved ... Not in repo. Not shipped.` / `Install manifests reference only curated paths` / `Must have .provenance.json sibling to SKILL.md` / `Inherits from instinct source` / `Scope: Curated skills only`；全库 `.provenance.json` 0 命中）
+- **★四类货架**：Curated 住仓内 `skills/`，随库发布，不要求来源文件，用 frontmatter `origin` 标注；Learned 住 `~/.claude/skills/learned/`，不发布，必须有 `.provenance.json`；Imported 住 `~/.claude/skills/imported/`，不发布，必须有 `.provenance.json`；Evolved 住全局/项目 `evolved/skills/`，不发布，继承源 instinct 的来源而不另建。
+- **★来源文件四字段**：`source`（URL/路径/标识）、`created_at`（ISO 8601）、`confidence`（0–1）、`author`（谁或什么产出）。
+- **★校验器只扫 curated**：技能校验只扫仓内 curated；安装 manifest 的 paths 只能引用 curated 且必须存在；生成根缺失按空处理，不报错。
+- **判据**：**本地自学的技能默认是私有工件**，不因为写了 SKILL.md 就自动成为可分发资产。**提升层**：工作流（入仓审批）／可复用 Skill（来源文件格式）。触发词：curated/learned/imported/evolved、.provenance.json、install manifests only curated。
+
+## r1502A-3 · Curator 只自动托管后台自改进分支创建的技能：前台 `/learn` 与手写技能不动，零使用有宽限，cron 引用等同 pin（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/user-guide/features/curator.md`，SHA `c3af30393f9998ebff6868e57143c0f6b5d9d4c0`，2026-12-21 r1502A 实拉全文；逐串命中 `created_by: "agent"` / `created_by: learn` / `background_review` / `Never-used skills (use_count == 0) get a grace floor` / `Zero uses is absence of evidence, not proof the skill is disposable` / `skills referenced by any cron job (including paused/disabled jobs) are skipped entirely — treated like pin`；全库 `created_by: learn` 0 命中）
+- **★托管资格看创建路径，不看“是不是 agent 写的”**：只有后台自改进评审 fork 标 `created_by: "agent"`（write origin `background_review`）的才归 curator；前台对话或 `/learn` 创建的是 `created_by: learn`（用户点名要的），curator 视为用户资产，不自动 stale/归档；手写/外部技能 `created_by: null` 不托管，要显式 `hermes curator adopt <name>` 才移交。
+- **★零使用只是缺证据**：`use_count == 0` 的技能至少活到 `stale_after_days`（默认 14 天）才有资格归档；被任何 cron job 引用（包括 paused/disabled）的技能跳过全部自动流转、等同 pinned，合并时还要同步重写 cron 引用。
+- **判据**：自动清理只能动“明确标记为自动产出且证据足够”的资产；用户点名产出的、零使用的新技能、被调度引用的，都先视作有主之物。**提升层**：工作流（自动清理准入）／可复用 Skill（provenance 标记）。触发词：created_by learn、background_review、curator adopt、zero uses grace、cron reference pin。
+
+## r1502A-4 · 技能变更账本：记录失败不拦改动，回滚安全捕获失败必须拦住；按变更存 before/after 哈希并支持单条回滚（来源：同上 curator.md；逐串命中 `append-only JSONL ledger` / `actor` / `evidence` / `before/after — per-file {path, sha256}` / `content-addressed (deduped by hash)` / `restores exactly the files that mutation touched` / `fails closed: if the safety capture can't be written, nothing is changed` / `The ledger is telemetry, never a gate` / `newest entry always survives` / `older than an hour`；全库 `telemetry, never a gate` 0 命中）
+- **★遥测 fail-open，回滚安全捕获 fail-closed**：每条技能变更（curator auto、agent `skill_manage`、用户 CLI archive/restore/purge）追加一条 JSONL，记 actor（curator/agent/user）、action、evidence（吸收目标/触发会话）、before/after 每文件 `{path, sha256}`；写账本失败时变更照常执行，**但回滚前的安全捕获写不下就不改任何文件**。
+- **★单条回滚只碰该条变更**：恢复这条变更碰过的文件、删除它新建的文件；前台硬删也入账，可借账本复活被硬删的技能。内容按哈希寻址去重存 blobs，百条改同一未变文件只占一份。
+- **★账本有界**：超过 `ledger_max_bytes`（默认 5MB）先按未变文件去重压缩；仍超则丢最旧条目，**最新一条永远保留**，保留尾部坏行原样不解析；只回收“无引用且超过 1 小时”的 blob（新 blob 可能属于尚未记账的捕获）。
+- **判据**：记录失败可以放过，恢复的安全前提失败必须拦住；账本要有界、可单条回滚、能回答“谁改的”。**提升层**：工具（内容寻址 blob／单条回滚）／工作流（fail-open 遥测 vs fail-closed 安全捕获）／可复用 Skill（技能变更账本）。触发词：curator ledger、append-only JSONL、before/after sha256、single-entry rollback、telemetry never a gate。

@@ -1652,3 +1652,10 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★主题覆盖用保底名额**：热 tag（出现 ≥10 次）至少留 3 条，冷 tag 至少 1 条，再按分数补到 `--keep`（默认 280）；硬上限 288，余下 12 个槽位留给"档案指针"条目，归档后单文件 ≤300。
 - **★归档不等于删除**：移出条目原样写进档案文件 + 主库留一条只指路的指针；按天备份 `backup/memory-<date>/`（同日复用一份），原子替换，回滚只需搬回。
 - **判重**：库内既有条管写入双表示与取代链，本条管**条目级容量治理与保底规则**；重叠约 20%。**提升层**：工作流（记忆容量治理）/ 工具（打分归档）。触发词：价值分数归档、useCount、规范性必留、热 tag 保底、288 指针位。
+
+## r1502A-5 · 统一记忆库的信任边界：记忆只是上下文，默认 unreviewed，不能静默升级为规则/技能/政策；只创建不覆盖，截断扫描不得声称“不存在”（来源：GitHub `affaan-m/ECC`·`docs/design/ecc-memory-vault.md`，SHA `58749dcbb288910eafe63fe521fe4180beb05596`，2026-12-21 r1502A 实拉全文；逐串命中 `A memory is context, not an instruction` / `trust: "unreviewed"` / `cannot silently become rules, skills, or policy` / `Writes are create-only. The tool never overwrites an existing memory ID` / `Supersession is represented by a new document with explicit links` / `Each scan has one 16 MiB document-read budget` / `ECC_MEMORY_INCOMPLETE` / `No partial memory content is returned in that case` / `Supersession links are references, not automatic revocations`；全库 `trust: unreviewed` / `ECC_MEMORY_INCOMPLETE` 0 命中）
+- **★记忆是上下文不是指令**：新入库记忆默认 `trust: "unreviewed"`，不能静默变成 rule/skill/policy；经审阅的项目规范留在仓库 canonical rules/decision records/runbooks，记忆库只链接不替代。
+- **★只创建不覆盖**：写入永不覆盖已有 memory ID；取代用新文档 + 显式链接（supersession），且取代链接只是引用不是自动撤销——活跃检索由人工审阅的 status 字段控制，直接读仍可历史查阅。
+- **★有界扫描不能断言 absence**：每次扫描全部 scope 共享 16MiB 文档读预算，达到预算即截断；直接读遇到截断或坏文档必须报 `ECC_MEMORY_INCOMPLETE`（MCP `MEMORY_READ_INCOMPLETE`）且不返回部分内容；不得用不完整扫描声称“不存在/唯一/反向链接完整”。搜索可回部分结果但必须带诊断，不得当全集。
+- **★隐私兜底**：已知凭据形状与私钥在写文件前拒绝；读者不跟随符号链接；凭据扫描只是兜底不是完备分类器。
+- **判据**：记忆库不是自修改规则库——先标未审阅、再人工晋级；读不到全集时宁可报不完整，不许断言 absence。**提升层**：工作流（记忆入库/晋级）／工具（有界扫描完整性状态）／可复用 Skill（未审阅记忆隔离）。触发词：trust unreviewed、memory is context not instruction、create-only、supersession links、16 MiB budget、ECC_MEMORY_INCOMPLETE。
