@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.16.0
+version: 1.17.0
 agent_created: true
 module: SI
 description: >-
@@ -251,3 +251,11 @@ description: >-
 - **★最外层永远不可解**：即使在 `full` 模式，**required workspace roots 与沙箱文件系统边界照样生效**；改 `cwd` 不能拓宽会话记录的 root 或 required root，唯一出路是换一个被授权、记录 root 覆盖目标仓库的会话。
 - **★有运行场景根本不给这个工具**：memory-flush 运行只暴露 `read` 与**只追加** `write`，所以 `apply_patch` 连 `full` 模式都不可用。→ 判据：在 flush 里指望用 patch 改文件，是把工具面想当然了。
 - **★新增与移动要求目标不存在**：`*** Add File:` 与非自身的 `*** Move to:` 都要求目标路径**不存在**；要替换必须**在同一补丁里先 delete 再 add/move**。工作区内 update 可跟随目录别名，但 add/move 到新文件**拒绝别名父路径**；删最终符号链接只删链接本身。被拒时 operator log 会点名是哪一层拒的（config / session policy / worker default / required root）。**提升层**：工具（容器边界语义）／可复用 Skill（"边界五层"排查单）。触发词：workspaceOnly 默认 false、两层独立、full 不解边界、required root 不可解、memory-flush 无 patch、Add/Move 目标须不存在、先 delete 再 add。
+
+## r1509B-3 · 会话短链只认 UUID 前缀：slug 是装饰，歧义只给十个候选、绝不自选（来源：docs.openclaw.ai `concepts/session-attachment.md`，14,018 字符，2026-12-21 r1509B 实拉；逐串命中 `The short ID is authoritative` / `The display-name slug is decorative unless two sessions share the same prefix` / `8 to 32 lowercase hexadecimal characters from the start of that UUID, with UUID dashes removed` / `the agent segment is also decorative` / `Short-ID ambiguity results contain at most ten recent candidates` / `so clients can ask you for a longer prefix without guessing` / `Session URLs must not contain credentials` / `The argument encodes only the exact agent-qualified session key and selected Gateway WebSocket URL` / `bounded to 512 user-perceived characters` / `a missing session produces recovery guidance instead of creating another session`；全库 `shortId` 0 · `sessions.resolve` 0）
+
+- **★短链是"取 UUID 前缀"，不是哈希或自增**：键的余段以 UUID 结尾时，可分享短形取该 UUID **去掉横线后的前 8–32 位小写十六进制**；**短 ID 权威**，展示名 slug 只是装饰——只有当两个会话共享同一前缀时，才用一个精确 slug 匹配来破平。
+- **★URL 里哪些段是真的**：`/{chat|dashboard}/<agentId>/<slug>-<shortId>` 中，CLI 的短链目标里 **agent 段也是装饰**——Gateway 解析短 ID 时不受该段约束；但显式全键路径里的分段是真的。
+- **★歧义不猜，只给候选**：短 ID 歧义时返回**最多 10 个近期候选**，让客户端提示用户给更长前缀；`sessions.resolve` 是唯一解析者（精确键、原始 session ID、label、短 ID 都走它），发现类选择器还要按调用方的会话可见性过滤。→ 判据：客户端自己拼/猜前缀必错，一律回 Gateway 解析。
+- **★凭据绝不进 URL**：会话 URL 不得含凭据，首次配对用 `--token` / `--password` 另行传入；"在终端继续"给的是**无凭据**的 `resume` 命令，一个不透明、带版本的单参数只编码**精确的 agent 限定键 + Gateway WebSocket URL**，长度上限 **512 个用户可见字符**、URL-safe 字母表无需 shell 转义，POSIX/PowerShell/cmd 都能直接粘。
+- **★会话不存在时不新建**：TUI 附着前 Gateway 会归一化键，**缺会话只给恢复指引**，不会顺手创建一个新会话；会话 ACL 照旧生效；旧版或自定义 Gateway 拒绝 `shortId` 选择器时，必须升级或改用完整键。**提升层**：工具（短链解析）/ 工作流（分享会话与跨端接力的正确姿势）。触发词：shortId 权威、slug 装饰、8–32 hex、十个候选、sessions.resolve、URL 不含凭据、resume 512 字符、缺会话不新建。
