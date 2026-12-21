@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.5
+version: 1.23.6
 agent_created: true
 module: SI
 description: >-
@@ -358,3 +358,10 @@ description: >-
 - **★房间级放行 ≠ 成员级放行**：`Allowing the room alone no longer lets its members trigger the agent`——两个门要分别判定，"这个群里允许用"不等于"这个群里任何人都能用"。成员名单无有效项时仍拒。
 - **★身份要按"消息到达时刻"快照绑定**：`the time a channel message arrives`，一次批量转发里几十条消息不能因为后到的状态变化而换了角色判定。规则：权限上下文随消息落库（sender + role + 判定时刻），处理阶段只读不改判。
 - **提升层**：工具（白名单解析与空集语义）／可复用 Skill（三态空值：未配置／显式空／解析后空）。触发词：全无效条目、invalid entries、allowlist 空、fail-closed 空集、房间放行、成员放行、角色快照。
+
+## r1517B-1 · 授权检查放在入口、只查一次：飞行中复查会把已批准的操作打成"空决定"（来源：docs.openclaw.ai `releases/2026.12.1`，954,148 字符，2026-12-22 r1517B 实拉；逐串命中 `Checks exec approval run authority once when an approval request starts so granted approvals are not refused or dropped while in-flight work finishes` / `Checks node dispatch run authority once at caller entry so an already-started node command is not refused if the calling run closes mid-flight` / `Stops started node plugin approvals from being cancelled or turned into null decisions mid-flight by redundant re-checks` / `Checks system-agent approval authority once at request start so human-approved config or plugin changes are still applied if the requesting run finishes first`）
+
+- **★授权判定绑在"请求开始"这一刻**：exec 审批、节点派发、系统 agent 配置改动都在入口处校验一次运行权限，之后按已授予的权限走完——飞行中调用方 run 结束、绑定变化，都不该让已批准的动作被拒。
+- **★冗余复查比不复查更坏**：同一次审批被反复校验，会把已开始的批准**取消或改写成 null 决定**——人点了"允许"，系统在自己复查时把它抹掉。
+- **★判据**：出现"批准了但没执行""批准记录为空"，先查同一条审批链路上有几处在复查权限，而不是查用户是不是点错了。
+- **★提升层**：工具（审批生命周期）／可复用 Skill（授权检查点清单：入口一次、执行体不再判定）。触发词：approve once at request start、in-flight recheck、null decision、run closed mid-flight。

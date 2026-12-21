@@ -279,3 +279,10 @@
 - **★过渡期要显式**：修复前已发的码在原过期时间前仍可用——这类"存量豁免"必须写进说明，否则用户会以为撤销立即生效。
 - **★自检**：撤销一个集成后，问"它还签过什么没用的东西？"
 - **提升层**：工具（凭据生命周期）／工作流（撤销语义）。触发词：配对码、TTL、签发者失效、撤销、短期凭据、一次性码。
+
+## r1517B-2 · 解释器的启动期变量与选项是审批盲区：`BASH_ENV`/`ENV` 经 `env -S` 注入、`zsh -O`/`fish` 带选项都会让"审批的那个文件"不是"真正执行的那个"（来源：同上；逐串命中 `Rejects hidden shell startup variables such as BASH_ENV and ENV passed through env -S or --split-string during command execution and approval checks` / `Fixes exec script approvals misidentifying the target file when a zsh command uses -O or +O switches, and requires explicit approval for fish invocations with options`）
+
+- **★只看命令行参数会漏掉"启动期加载"**：`BASH_ENV` / `ENV` 指向的文件会在非交互 shell 启动时被 source，等于把任意代码塞进一条"看起来干净"的命令；`env -S` / `--split-string` 还能把一个参数字符串拆成多个参数绕过检查。→ 执行与审批两侧都要拒绝这类隐藏启动变量。
+- **★解释器选项会改变"被执行的目标文件"**：`zsh -O`/`+O` 这类开关足以让审批阶段解析到的脚本与真正跑的不是同一个；解析不了的（`fish` 带选项）就不许猜——直接要求显式批准。
+- **★判据**：审批面必须回答"最终执行体是谁"，答不出就 fail-closed；把参数按空白切成数组再判断，等于自己制造绕过点。
+- **★提升层**：工具（命令审批解析）／可复用 Skill（命令审批四问：谁启动、启动时加载什么、选项改了目标吗、解析不确定怎么办）。触发词：BASH_ENV、ENV、env -S、--split-string、zsh -O、fish options、approval target mismatch。

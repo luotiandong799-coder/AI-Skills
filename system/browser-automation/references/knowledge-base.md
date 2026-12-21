@@ -114,3 +114,10 @@
 - **★状态查询是被动的**：列 profile / status 不会启动浏览器、不会附加、不会开 CDP 连接——所以"查状态成功"不等于"浏览器能用"，要动必须显式 start 或动作调用。
 - **判重**：库内 §r1310C-3 只给"持久 / 每次干净 / 接管已在跑"三档的并存关系，§r1058C 讲自动登录的来源一致校验；本条给**在场性作为选档变量 + 隔离档端口/目录 + 登录形态约束 + 同档切换 + 被动查询**，重叠约 35%。
 - **提升层**：工作流（选档判据）/ 可复用 Skill（登录与切档检查单）。触发词：isolated default、extension when away、approve attach prompt、dedicated user data dir、avoid 9222、headless shell no login window、same profile、reset-profile、credentials out of chat。
+
+## r1517B-3 · 读要绑定"那一页的那一版"，探活超时不等于会话已死：探测结果三分且禁止跨路由静默重放（来源：同上；逐串命中 `Stops browser page text reads from returning text from a new page when a tab navigates or reloads while the read is waiting` / `Keeps remote and attachOnly browser tabs usable over slow tunnels or proxies when a short CDP health probe times out while the open Playwright session is still healthy` / `Profile discovery reports unavailable or disabled node discovery separately from an empty list and never silently replays actions on another route`）
+
+- **★读取必须绑到"发起时那一页那一版"**：等待期间 tab 导航或重载，返回的若是新页正文，就等于把 A 页的读取接到 B 页内容上——宁可失败重读，不可串页。绑定物用导航 id／快照版本，不用 URL（同 URL 重载也算换版）。
+- **★短探活超时≠会话死亡**：慢隧道／代理下 CDP 健康探测超时，而 Playwright 会话仍健康——此时重开会话会丢登录态与已开标签；探活只用来"提示可疑"，判死要另有一条更重的判据。
+- **★探测结果必须三分**：可用／不可用或被禁用／空列表。把"禁用"说成"空"，人就会去新建一个本该被禁的配置；把动作静默重放到另一条路由，等于在没批准的路由上执行。
+- **★提升层**：工具（浏览器读一致性）／工作流（探活与判死分离）／可复用 Skill（跨路由重放禁令）。触发词：navigated during read、stale page text、probe timeout vs dead session、unavailable vs empty、silent replay on another route。
