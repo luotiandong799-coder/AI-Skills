@@ -87,3 +87,12 @@
 - **★正则上生产前必须过滤**：非法模式与**危险嵌套重复**直接忽略（不回退成"匹配一切"），否则一条群消息就能把匹配引擎拖死。
 - **判据**：群里"该醒没醒/不该醒老醒"先看三通道谁在生效；给正则化触发条件前先问有没有 safe-regex 闸。
 - **提升层**：工具（触发条件配置）／可复用 Skill（触发面三通道检查表）。
+
+## r1508B-2 · 没有"逐 token 流"这回事：块流与预览流是两层，各自合并、各自结算（来源：docs.openclaw.ai `concepts/streaming.md`，34,481 字符，2026-12-21 r1508B 实拉；逐串命中 `There is no true token-delta streaming to channel messages` / `Rapid provider deltas are coalesced before channel preview callbacks and worker preview snapshots, with a 75 ms cadence` / `Message boundaries and final settlement flush pending text` / `An answer delta or attempt-level finishing signal alone does not mark the session idle` / `Approval status takes precedence while a tool is waiting for operator action` / `blockStreamingDefault` / `text_end` / `message_end` / `streaming.chunkMode: "newline" splits on blank lines (paragraph boundaries), not every newline` / `The flat *.chunkMode / *.blockStreaming / *.blockStreamingCoalesce spellings are rejected by validation`；全库 `75 ms` 0 · `blockStreamingBreak` 0）
+
+- **★两层流别混为一谈**：块流（把**完整的块**当普通消息发出去）与预览流（先发一条临时预览再编辑/追加）是两套独立机制，**都没有 token 级增量**；块流默认 `off`。→ 判据：用户抱怨"字一个个蹦出来很卡"时改的是预览层节奏，抱怨"半句话被切成多条"时改的是块流边界——调错层等于没调。
+- **★合并节奏是 75 ms，边界与结算才强制冲刷**：provider 的快速增量在进入渠道预览回调前被合并（75 ms 一档），但 `message boundaries and final settlement flush pending text`；provider 停顿会让最后一段半截一直悬着等下一个事件。→ 判据：**"最后一句话迟迟不出现"是合并等待，不是丢包**；最终回复与存下来的 transcript 一定是完整文本。
+- **★切块策略按"段落"还是"长度"是两件事**：`chunkMode: "newline"` 只按**空行**（段落边界）切，超长才回落到按长度；默认 `"length"`；各渠道还有硬上限（如 WhatsApp 4000）与软行数上限（如 Discord 17 行防裁切）。→ 判据：长文被硬切在句中先看 `chunkMode`，再看渠道 `textChunkLimit`；两者不是一回事。
+- **★"还在流"不等于"还在忙"**：单条回答的 delta 或"尝试层结束"信号都不足以把会话标成空闲；会话列表/侧栏活动要等整轮结算，工具等人工审批时**审批状态优先级最高**。→ 判据：做"忙/闲"指示灯或自动回复时，别把首个 delta 当开工、别把 delta 停止当完工。
+- **★旧扁平配置键会被校验直接拒**：`*.chunkMode` / `*.blockStreaming` / `*.blockStreamingCoalesce` 必须写成嵌套形状（`channels.<id>.streaming.{chunkMode,block.enabled,block.coalesce}`），迁移用 `openclaw doctor --fix`。→ 判据：升级后"配置突然不生效"多为键形变更，先跑 doctor 再改代码。
+- **与 §r1239B-3（工具间隙插话）分工**：那条管输入时机，本条管**输出节奏与结算**。→ **提升层**：工作流（消息呈现节奏）/ 工具（流式与切块配置）。触发词：block streaming、preview streaming、no token delta、75 ms coalesce、settlement flush、chunkMode newline、textChunkLimit、approval precedence、doctor --fix。

@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.37.0
+version: 1.38.0
 agent_created: true
 module: SI
 description: >-
@@ -453,3 +453,12 @@ description: >-
 - **★崩溃后的重试不保证恰好一次**：突发崩溃给新重试，并要求 agent 先与前序工作对账；**工具副作用不保证 exactly-once**，可能已发生的投递、命令/脚本载荷、事件或进程退出型调度**一律不重放**。→ 判据：**有副作用的步骤自己写幂等键**，别指望调度器去重。
 - **★退避与"活性"判断**：执行前被延后的时间任务保留原 occurrence，**30 秒后重试、逐次翻倍到 5 分钟上限**，状态记原因与下次重试，5 次后页面告警，且这份等待跨重启存活；另外——**空的客户端进程不代表 Gateway 里的运行已停止**（运行状态看 job state 与历史）。→ 判据：**别用"进程在不在"判断任务活没活**。
 - **与 `ei-reliability` 既有"启动期重排而非重放/回补时间窗边界"分工**：那条给的是原则，本条补**具体阈值（30s→5min、5 次告警）**、**同 run record 恢复**、**崩溃不等幂**、**不重放清单**，重叠约 45%、独有增量 >55%。→ **提升层**：工作流（重启/崩溃后的恢复判断）／工具（退避参数与 skipMissedJobs）。触发词：rescheduled not replayed、skipMissedJobs、terminal result restored、delivery Unknown、remaining timeout、not guaranteed exactly once、30 seconds doubling to five minutes、empty client process。
+
+## r1508B-1 · 拿到句柄不等于保住进程：普通 yield 随宿主一起死，只有显式 durable 才活过重启（来源：docs.openclaw.ai `gateway/background-process.md`，41,063 字符，2026-12-21 r1508B 实拉；逐串命中 `Returning a session ID does not stop the timeout` / `yieldMs runs inherit tools.exec.timeoutSeconds as their kill deadline` / `A smaller timeoutSeconds returns the handle earlier and keeps that deadline` / `Ordinary background processes, including every yielded command, end with the Gateway, and their handles are not restored` / `One session can run at most 16 services and the Gateway at most 64` / `OpenClaw never stops an older process to make room` / `These leftover processes do not count toward the service limit` / `Their later output is discarded, so redirect it to a file to keep it` / `process remove hides the record immediately, so use kill then poll`；全库 `yieldMs` 0 · `awaitResults` 0）
+
+- **★返回句柄 ≠ 解除超时**：`yieldMs` 到期只是把调用变成 `status: "running"` + `sessionId`，那条命令仍继承 `tools.exec.timeoutSeconds` 作为**杀灭截止**；`timeoutSeconds` 填小只是"更早拿到句柄、截止照旧"，填大才延长，`0` 才取消。→ 判据：**"我看到它还在跑"不是"它不会被杀"**；长任务要活，靠的是 durable 而不是句柄。
+- **★"后台"分两档，只有一档能活过重启**：普通 yield 的命令与所有非 durable 后台进程**随 Gateway 一起结束、句柄不恢复**；只有 `background: true` 在 Linux/macOS 上是 durable（systemd user unit / launchd 瞬态任务），能跨重启。→ 判据：无人在旁边等、且可能超过两分钟的任务一律显式 durable；拿 yield 当"后台服务"是最常见的误判。
+- **★配额到顶就失败，绝不清旧腾位**：一个会话最多 16 个 background 服务、Gateway 最多 64；满了新的 `background: true` 直接失败，**从不为了腾位置杀掉旧进程**。→ 判据：长跑服务要自己管生命周期（`process list` 看、`process kill` 收），别指望系统帮你回收。
+- **★命令"自己留下"的进程不计配额、但会被静默收割**：`cmd &`、`nohup`、`setsid`、`disown` 或自 fork 的守护进程会各成一个后台会话，**不计入服务上限**，但在会话重置/删除/归档、子代理结束、Gateway 停止时被清掉，**后续输出直接丢弃**。→ 判据：要留证据必须重定向到文件；"它 fork 出去了"不代表它活着。
+- **★Stop 管请求、不管服务；`process remove` 不是核实手段**：Stop 会取消该请求内的命令并等清理，但 `background: true` 服务照跑；`remove` 只是立刻隐藏记录，核实存活要用 `kill` 后 `poll`/`log`；无法确认已停的进程会继续被追踪并如实报告。→ 判据：**"列表里没了" ≠ "进程没了"**。
+- **与 §r1507A-3（等待释放地板）、§r1507C-3（重启重排不重放）分工**：那两条管等待原语与定时任务重启语义，本条管**进程句柄与宿主生命周期的绑定**。→ **提升层**：工作流（长任务托管）/ 工具（exec 超时与 durable 语义）。触发词：yieldMs、awaitResults、session id does not stop timeout、durable process、16/64 配额、never stops an older process、leftover processes、output discarded、process remove。

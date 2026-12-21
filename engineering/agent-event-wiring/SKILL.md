@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 module: EI
 description: >-
@@ -247,3 +247,12 @@ description: >-
 - **★这些事件是观察点，不是审计面，也不是阻断面**：被抑制/重复的入站派发、没有 session key 的路径根本不产生事件；快速原生命令路径会跳过预处理事件；`preprocessed` 只表示该阶段过了，不代表每个附件/链接都解析成功；压缩在 before 之后仍可能失败，重试会让 before 再次发出。→ 判据：**别拿钩子当"完整传输审计"或"拦截点"**，需要拦截要走工具权限层。
 - **★有界等待只限"等多久"，不取消 handler**：关闭类事件初次等待有上限以便独立清理继续，但**超时不取消 handler**；关停前核心仍会 join 实际完成——一个永不结束的 handler 能让进程内关停卡住。→ 判据：关停期钩子里别做无上限阻塞；要么自己带超时，要么别放进关停路径。
 - **与既有"钩子等待语义（awaited/异步/有界）"分工**：那条管**怎么等**，本条管**订哪个键、以及哪些事件根本不存在**，重叠约 25%。→ **提升层**：工具（钩子订阅与调试）／工作流（事件接入的可观测性预期）。触发词：command:new、session:compact:before、bare family、hooks info、unknown subscription、observation point、timeout does not cancel。
+
+## r1508B-3 · 取消请求不等于取消完成：槽释放不等于旧写者结清，四个身份不可互相替代（来源：docs.openclaw.ai `concepts/session-controller.md`，29,739 字符，2026-12-21 r1508B 实拉；逐串命中 `Requesting cancellation is not cancellation completion` / `releasing the scheduling slot is not proof that every old writer has settled` / `Never rediscover a successor by session key when an earlier operation finishes` / `old callbacks can outlive reset, permission changes, or replacement` / `An ambiguous key-only query never chooses one arbitrarily` / `Do not replace all queries with one interchangeable Boolean` / `A failed or cancelled run reports its outcome to its caller. That outcome alone does not fail source settlement` / `Accepted durable user-input rows retain custody independently of the process-local mailbox; execution still needs fresh admission`；全库 `custody` 0 · `fresh admission` 0）
+
+- **★四层身份必须分开记账**：逻辑会话键、存储实例（incarnation）、回复操作、后端尝试是四个不同身份——重置换存储实例、重试换后端但**不产生新的用户轮**、别名可指向同一存储实例。→ 判据：拿"会话键"去仲裁所有事必然串账；按操作/尝试的**捕获句柄**做延迟取消、插话与完成。
+- **★别在旧操作结束时按会话键去找"继任者"**：这是并发下最典型的错——旧回调可能活过重置、权限变更或实例替换，所以**代际检查**即使没有重启也必须做。→ 判据：任何"完成回调"都要带被捕获的操作身份与代际，靠键重查等于把结果写到别人的会话里。
+- **★取消/槽位/结算三件事不同步**：请求取消只是请求；**释放调度槽不证明所有旧写者已结清**；用户 Stop 在持久化、命令钩子、必须的命令与 MCP 清理、排队输入取消通知、子进程清理之后才确认，但**不等**原始准备或活跃生产者返回——控制器继续持有该工作并把下一轮挡在门外直到它真正排空。→ 判据：报"已取消"前要问"谁还握着这次工作的托管权"；失败/取消的运行把结果报给调用方，**这个结果本身不等于源侧结算成功**。
+- **★七个调度相位不是装饰**：`idle`（槽空但可能有未清的准入屏障）/ `admitting` / `preparing` / `running` / `finishing`（已提交终态，普通取消不再能替换）/ `settling`（取消、投递、持久化、清理仍有未结所有者）/ `mutating`（生命周期变更占住会话）。流式、压缩、工具、等人工输入都只是能力或活动事实，**不是另一个所有者**。→ 判据：用一个布尔"忙不忙"去回答所有问题是错的；要按相位分别派生出"槽是否被占/是否还能取消/是否已结算"。
+- **★"收下"与"能跑"是两道门**：持久化的用户输入行**独立于进程内邮箱**保留托管权，执行仍需**重新准入**；邮箱只负责排序与去抖/溢出/批量策略，不构成第二份可运行清单。→ 判据：重启或换进程后，"消息在库里"不代表"它会自己跑起来"，要重新走准入。
+- **与 §r1494B-1（插话注入点）、§r1507C-3（重启重排不重放）分工**：那两条管注入时机与重启语义，本条管**取消/结算/身份代际的三重不一致**。→ **提升层**：工作流（取消与结算的正确断言）/ 工具（操作身份与代际检查）。触发词：cancellation is not completion、slot release、old writers settled、successor by session key、incarnation、fresh admission、settling、finishing、one Boolean。
