@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.604.0
+version: 2.605.0
 agent_created: true
 module: VI
 modules: VI
@@ -495,3 +495,4 @@ modules: VI
 - **★复现不了就明说**：模型仓库当前不可达时，文档要直说"复现说明暂不可得，请先确认位置"，而不是让人以为模型被删或去猜。
 - **判重**：库内 §r1504A-1 讲证据分型与最小充分集（缺哪类证据），`负例` 5 处多为"闸门自测""参数非法组合"；本条讲**配对负例 + 边界声明 + 模型≠实现 + 不可复现要明说**，重叠 <35%。
 - **提升层**：可复用 Skill（验证结论书写模板）/ 工作流（先造负例再信正例）。触发词：model-check、paired negative model、counterexample trace、bounded state space、drift、not a proof、reproduction unavailable。
+## r1511A-1 · 见 `references/r1511A-1_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）

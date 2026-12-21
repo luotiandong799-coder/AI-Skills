@@ -3082,3 +3082,9 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★根因常在 agent 之外**：上游节点传了不完整数据、分支路由错、校验器放过了本该拒绝的输出——都是"agent 表现差"的外部原因。→ 判据：先按"输入/路由/校验/agent"四层定位，再改 agent。
 - **判重**：库内 §r1504B-2 是十场景回归包（怎么测），§r1497 系评测口径讲打分；本条讲**三问分工与各自盲区 + 成功≠成功 + 根因四层定位**，重叠 <35%。
 - **提升层**：工作流（排障顺序）/ 可复用 Skill（监控三问清单）。触发词：monitoring what changed、observability why、evaluation good enough、blind spots、successful status not task success、root cause outside agent。
+## r1511A-2 · 差分验证："变了就算失败待复核"，"两边都坏＝结论不确定"——别把回归对比读成通过（来源：docs.openclaw.ai `concepts/qa-e2e-automation/command-surface`，14,507 字符，2026-12-21 r1511A 实拉；逐串命中 `A change fails the check for review, even if intentional` / `An incomplete run or a failing reference is inconclusive, even when both commands exit zero` / `A bug shared by the release and the candidate is not a regression against that release` / `steps taking at least twice as long` / `keeps both sides of each observation`）
+- **★"有变化"本身就是失败信号**：候选版与上一发布版跑同一组旅程，任何差异（步骤退出码变了、值变了、错误签名新出现、某步耗时≥2倍）都判失败待复核，**哪怕这个变化是有意的**——有意的改动要回去改基线或写进发布说明，不许在对比里放行。
+- **★两边都失败＝不确定，不是通过**：任一侧跑不完整、或参考侧本身失败，结论是 inconclusive；典型反例是"旧版和新版都搜不到那篇笔记"，这根本不是搜索能力对比通过。
+- **★发布版也有的 bug 不算候选版回归**：判"是不是这次改坏的"要看是不是**新引入**的，别把存量问题算到候选头上。
+- **★观察要留双侧**：记录必须同时保留参考侧与候选侧的同一步骤观测（退出码、变化的值、错误签名、耗时），单侧记录无法归因；比耗时时主机档次与平台要一致。
+- **提升层**：工作流（改动前后对比的判据）／可复用 Skill（回归对比记录模板）。触发词：differential、回归对比、baseline、inconclusive、新错误签名、耗时翻倍、change fails review。

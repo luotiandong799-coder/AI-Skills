@@ -7742,3 +7742,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★复现不了就明说**：模型仓库当前不可达时，文档要直说"复现说明暂不可得，请先确认位置"，而不是让人以为模型被删或去猜。
 - **判重**：库内 §r1504A-1 讲证据分型与最小充分集（缺哪类证据），`负例` 5 处多为"闸门自测""参数非法组合"；本条讲**配对负例 + 边界声明 + 模型≠实现 + 不可复现要明说**，重叠 <35%。
 - **提升层**：可复用 Skill（验证结论书写模板）/ 工作流（先造负例再信正例）。触发词：model-check、paired negative model、counterexample trace、bounded state space、drift、not a proof、reproduction unavailable。
+## r1511A-1 · 覆盖映射不是证据：真证据是"执行记录里写了场景/覆盖ID/驱动/结果"，且场景与覆盖ID必须解耦（来源：docs.openclaw.ai `concepts/qa-e2e-automation/scenario-coverage`，3,082 字符，2026-12-21 r1511A 实拉；逐串命中 `Static `qa coverage` output reports the taxonomy-to-scenario mapping` / `Actual proof comes from `qa-evidence.json`, which records the executed scenario, coverage IDs, channel, driver actually used, and result` / `Channel and driver are report dimensions, not additional coverage-ID vocabularies` / `An all-blank selection is rejected before the transport runner is dispatched` / `declare the exact primary coverage ID they prove`）
+- **★静态覆盖表只能说"打算测什么"，不能当"测过了"**：盘点命令输出的是 taxonomy→scenario 的映射；**证明确认来自执行记录**（`qa-evidence.json`：实际跑了哪个场景、命中哪些覆盖ID、用了哪个渠道与驱动、结果如何）。写验收报告时这两者要分开写，别拿映射表充当通过证据。
+- **★渠道与驱动是"报告维度"，不是新的覆盖词表**：同一场景在 Telegram/Discord/Slack 上跑，覆盖ID不变，只是记录里多两个维度；否则每加一个渠道就要翻一倍ID，覆盖表迅速失真。
+- **★场景与覆盖ID解耦、每个场景只认一个"主覆盖ID"**：语义ID集中定义，场景YAML声明"我证明哪个ID"，选择器按ID/类别挑，而不是维护第二份场景白名单（原文 `there is no second scenario-ID list`）。场景文件还要"小、本地可跑、单点位"——一个场景证一个行为，才好定位失败。
+- **★空选择要在派发前就被拒**：`--scenario` 传了但全是空白/只含空白字符，必须在启动运行器之前报错，而不是跑完一轮"0 场景"再报成功。
+- **提升层**：工具（证据文件结构）／工作流（验收先要证据再要映射）。触发词：coverage、覆盖ID、证据文件、qa-evidence、scenario mapping、空选择、single primary coverage ID。

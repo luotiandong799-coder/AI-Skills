@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.283.0
+version: 1.284.0
 module: VI
 modules: VI
 ---
@@ -496,3 +496,4 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★根因常在 agent 之外**：上游节点传了不完整数据、分支路由错、校验器放过了本该拒绝的输出——都是"agent 表现差"的外部原因。→ 判据：先按"输入/路由/校验/agent"四层定位，再改 agent。
 - **判重**：库内 §r1504B-2 是十场景回归包（怎么测），§r1497 系评测口径讲打分；本条讲**三问分工与各自盲区 + 成功≠成功 + 根因四层定位**，重叠 <35%。
 - **提升层**：工作流（排障顺序）/ 可复用 Skill（监控三问清单）。触发词：monitoring what changed、observability why、evaluation good enough、blind spots、successful status not task success、root cause outside agent。
+## r1511A-2 · 见 `references/r1511A-2_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）

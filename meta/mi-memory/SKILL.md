@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.3.0
+version: 1.4.0
 module: MI
 modules: MI,AI
 ---
@@ -496,3 +496,4 @@ modules: MI,AI
 - **★跨会话召回有硬边界**：群聊与频道既不是召回来源、也不是召回目的地。
 - **判重**：库内 §r1500A-2 是"仓库不能自证可信"（信任状态放仓库外），§r1267A-1 是"自动注入只认 owner 批准的摘要"；本条讲**块级来源类 + 不默认 owner + 轮内污染传播 + 群聊双向排除**，重叠 <40%。
 - **提升层**：工具（记忆块元数据）/ 工作流（本轮污染后如何归档）。触发词：origin class、outside the prose、cannot promote its own trust、never defaults to owner、taint within a turn、groups neither source nor destination。
+## r1511A-3 · 见 `references/r1511A-3_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）

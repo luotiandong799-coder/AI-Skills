@@ -1684,3 +1684,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★跨会话召回有硬边界**：群聊与频道既不是召回来源、也不是召回目的地。
 - **判重**：库内 §r1500A-2 是"仓库不能自证可信"（信任状态放仓库外），§r1267A-1 是"自动注入只认 owner 批准的摘要"；本条讲**块级来源类 + 不默认 owner + 轮内污染传播 + 群聊双向排除**，重叠 <40%。
 - **提升层**：工具（记忆块元数据）/ 工作流（本轮污染后如何归档）。触发词：origin class、outside the prose、cannot promote its own trust、never defaults to owner、taint within a turn、groups neither source nor destination。
+## r1511A-3 · 记忆更新要能被检验：教一次纠正＋空会话重问，指标看"错答/旧答/无支撑引用"，引用必须逐字出现在纠正文本里（来源：docs.openclaw.ai `concepts/qa-e2e-automation/command-surface` 的 knowledge-eval 段，2026-12-21 r1511A 实拉；逐串命中 `The teaching chat receives a correction to older facts` / `An empty private chat asks the original question` / `Each build runs 90 trials with fixed model snapshots, sampling seeds and an independent store for each trial` / `unsupported citations out of all claim citations` / `A citation counts as unsupported if verification fails or its full passage does not appear verbatim in the correction` / `Pass the same checkout twice to measure run-to-run variation`）
+- **★记忆改动别用"我记住了"验收，用"隔一轮重问"验收**：流程是 A 会话里教一条对旧事实的纠正 → 换**空会话**问原问题 → 看回答是否更新。同会话里问等于给模型看答案。
+- **★四类指标分开数**：错答、旧答（还在用被纠正的旧事实）、已存声明数、**无支撑引用占比**。混成一个总分就看不出到底是"没更新"还是"更新了但瞎引"。
+- **★引用支撑是逐字的**：一条引用只有在纠正文本里**逐字出现整段原文**才算有支撑，校验失败或不逐字出现都计入 unsupported——"大意相符"不算。
+- **★噪声要先量**：同一份代码跑两次当基线，先测出 run-to-run 波动，再看两版差异是否超出波动；试验要固定模型快照与采样种子，每个 trial 用独立 store，避免互相污染（原文 90 trials）。
+- **提升层**：工作流（记忆/知识更新验收）／工具（引用支撑判定）。触发词：knowledge-eval、纠正后重问、旧答率、unsupported citation、逐字引用、固定种子、独立store。
