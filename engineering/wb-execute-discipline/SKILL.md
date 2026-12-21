@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.13
+version: 1.562.14
 agent_created: true
 module: EI
 modules: EI
@@ -286,15 +286,7 @@ modules: EI
 - **一个画布只能有一个触发器节点**：API 保存/导入会直接拒绝多触发器画布；已有画布可打开修复，但**多余节点删掉前触发器不能激活**。→ 判据：**"装两个触发器做冗余"不是高可用，是重复执行**。
 - **提升层**：工具（202/404、签名与限额）/ 工作流（事件入口幂等与审计）。
 
-## 三十九、自主循环的下一步由“可数状态”决定，不花模型调用做调度（r1205A-3）
-来源：GitHub `ethanplusai/sellbird`·`docs/how-it-works.md`（SHA `402fb60841bd6503457377c044e51956a0bd490d`，2026-12-10 r1205A 实拉）；逐串命中 `It decides deterministically, not by asking a model what to do — that would burn a call on something derivable from four counts` / `handle replies  >  send campaigns  >  write campaigns  >  prospect  >  idle (analyze)` / `Profiling and outbox draining ride along on every cycle regardless, because they cost nothing and have to happen on schedule`
-
-- **每轮“做什么”从计数推导，不让模型投票**：回复待处理数、待发活动数、待写活动数、可拓客数四个计数一排，按固定优先级取第一个非零动作（回回复 > 发活动 > 写活动 > 拓客 > 空闲分析）。优先级写死，模型只负责执行被选中的那一步。
-- **零成本且有期限的步骤“搭车”每轮跑**：资料补全与发件箱排空不参与优先级竞争，固定随每轮执行——它们不花模型调用，但漏一轮就会积压。
-- **调度与执行分离**：调度器只读状态、选动作、记日志；执行器才调模型。把“下一步做什么”也交给模型，会让一个可数问题变成一次不可复现的生成。
-- → 判据：**能由计数决定的事不要开模型；每轮固定搭车的步骤要单列，不塞进优先级队列**。
-- **提升层**：工作流（自主循环调度）/ 工具（状态计数）/ 可复用 Skill（优先级表）。
-
+## 三十九、自主循环的下一步由“可数状态”决定，不花模型调用做调度 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## 四十、交互式命令要养在持久终端里，靠提示符检测接话（r1205B-1）
 来源：GitHub `BitterSecurity/Decepticon`·`README.md`（SHA `fa62db1fd2b3a7f7f29e9110c7ac50f7d4e18b76`，2026-12-10 r1205B 实拉）；逐串命中 `Decepticon runs every command inside persistent tmux sessions with automatic prompt detection` / `when a tool drops into an interactive prompt, the agent sends follow-up commands without workarounds`
 
@@ -491,3 +483,13 @@ modules: EI
 - **落地口径**：我自己的执行里，同一步骤连续失败两次就停手报告，不再换措辞重试；修别人（或别的 agent）产出的东西，先整体重跑并点名字段，不做局部缝合。
 - **判重**：库内既有条管失败分类与重试上限的一般写法；本条补**检查次数预算 + 委托产物不可就地改 + 缺失/非法分流**，重叠约 40%，独有增量 >55%。**提升层**：工作流（验证与修复的责任边界）/ 工具（决策记录里的 check n/N）。
 - 触发词：check budget 3、check n/3、no inline patches、re-invoke author、handoff missing vs invalid、same error twice = stop。
+
+## r1501C-1 · 把「目标」存成线程级状态而非一句消息，并让评估器只放行一类阻断：目标续跑要过类型化闸门（来源：GitHub `bytedance/deer-flow` 的 `docs/guide/context.md`，SHA `6570f824dd921b41198535fcca4085f9d0d85d7b`，2026-12-21 r1501C 经 GitHub MCP 实拉；逐串命中 `The goal is thread-scoped state, not a skill activation` / `the agent sees the active goal on every model call, so it keeps working toward it after context compaction removes the message that stated it` / `A successful tool result alone does not satisfy a goal` / `The evaluator must return a typed blocker (missing_evidence, needs_user_input, run_failed, external_wait, or goal_not_met_yet) plus visible evidence` / `safety cap defaults to 8 hidden continuations, and repeated identical non-progress evaluations stop after 2 attempts`）
+- **★目标要独立于对话历史存放**：压缩会删掉"我要什么"那句话，但目标必须每次调用都可见；把目标写进线程状态（而非 prompt 里的一句话）才能跨压缩存活。
+- **★工具成功 ≠ 目标达成**：评估器单独判目标，不能被"上一步工具返回 200"糊过去——成功结果是证据，不是结论。
+- **★续跑必须给阻断原因分类**：证据不足 / 需要用户输入 / 运行失败 / 等外部 / 尚未达成——只有"尚未达成"这一类才允许自动续跑；其余应停下等人或等外部，别用续跑掩盖缺证据。
+- **★续跑闸门四条同时满足才注入**：最新一轮已持久化、分类是"尚未达成"、线程在评估期间没变、无进度断路器未触发；安全上限默认 8 次、连续两次同样的"无进展"判定即停（第 2 次就停，别等到 8 次）。
+- **★用户新输入优先于排队续跑**：队列里待续的任务遇到人插话必须让位；重新生成旧回答不恢复已清掉的目标。
+- **判据**：开长任务前先写清"完成条件"与"什么情况算需要人来定"，否则跑十轮也只是在动。
+- **判重**：库内"类型化阻断"0 命中、`producer metadata` 0 命中；与 `wb-execute-discipline` 既有"停手条件"重叠约 35%，增量在**目标存状态 + 阻断分类 + 四道续跑闸门**。**提升层**：工作流（长任务治理）。
+- 触发词：goal as thread state、typed blocker、工具成功≠目标达成、hidden continuation 上限、无进展两次即停。

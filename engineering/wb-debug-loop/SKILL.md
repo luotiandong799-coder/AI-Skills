@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.7
+version: 1.471.8
 agent_created: true
 module: RI
 modules: RI,TI
@@ -174,14 +174,7 @@ modules: RI,TI
 - **判据**：把 denial 当任务失败 ⇒ 反复改命令却永远改不动（边界本来就不许）；把 runner 失败当 denial ⇒ 让人去查权限，实际是沙箱没装起来。
 - **分工**：r1326B-3 管转换类四码，r1328A-3 管 MCP 失败码结果已知性，本条管**沙箱两类失败的分诊顺序与方言匹配**，重叠约 15%。→ **提升层**：工作流（失败归因顺序）／可复用 Skill（denial vs runner 双判据）。
 
-## r1329A-3 · 配置写失败只有两类：conflict 可重读重试、rejected 重试无用；且 secret 永不回读（来源：deepseek-harness docs/subsystems/settings.md，SHA 78968880）
-
-- **★每个远程读都强制 `redactSecrets: true`**：标了 `role('secret')` 的字段根本不会随响应回来。所以客户端手里的视图**天然是不完整的**，写侧必须提供"不重述密钥"的路径式编辑（mutate），否则整份 replace 会把密钥写成空。
-- **★拒绝分两类，处置相反**：`settings/conflict` = 修订号过期（别人先写了），**重读后重试有效**；`settings/rejected` = 内容/校验不过（provider 拒收），**原样重试永远失败，必须改内容**。
-- **★provider 未挂载是第三种独立失败**：不是 conflict 也不是 rejected，重试写操作没有意义，要么等 provider 起来，要么换写入路径。
-- **判据**：把三类都当"写失败"塞进同一个有限重试循环 ⇒ 真冲突被重试掩盖成"偶发"、真拒绝被重试放大成"服务不稳"、无 provider 被重试拖成超时。
-- **提升层**：模型（失败归因分档）／工作流（重试策略分流）。
-
+## r1329A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1329C-3 · 已发出的运行永不重放：取消与断线不回滚已完成副作用，进行中不换注册（来源：deepseek-harness docs/subsystems/exec-host.md，SHA 15974ac0）
 
 - **★只有"还没发出去"的工作可以重连一次**：队列里未发送的条目在连接恢复后允许再试一次；**已经发出的 run 绝不重放**——重放等于把副作用做两遍。连接在第一次调用时打开、关闭后下次调用再开，但在途 run 随连接关闭而失败，不补跑。
@@ -491,3 +484,12 @@ modules: RI,TI
 - **★等待用"有界只读轮询"而不是 sleep**：`wait_and_verify` = 轮询直到条件成立、有上限、只读、不需要 shell。自造 `sleep 30` 要么浪费要么不够，且无法证明条件真的成立。
 - **落地**：重放差异只能来自代码改动，不能来自模型随机性——这就是把"模型不确定性"从 debug 变量里排除掉。
 - **判重**：`record-to`/`wait_and_verify` 全库 0 命中，`scripted` 命中 3 个 SKILL 但均为"脚本化执行"非重放。重叠 <20%。**提升层**：工具（录制/回放）/ 工作流（有界验证）。触发词：record-to、scripted provider、离线重放、wait_and_verify、bounded poll。
+
+## r1501C-2 · 错误归因只认「生产者元数据」：页面标题、被引用的报错文本、"timeout/no results" 字样都不能定失败类别（来源：同仓 `docs/guide/context.md`「Evidence-based agent decisions」段，SHA `6570f824dd921b41198535fcca4085f9d0d85d7b`，2026-12-21 r1501C 实拉；逐串命中 `Page titles, quoted errors and words such as "timeout" or "no results" do not establish a failure category or permanent tool unavailability` / `Providers without HTTP status evidence preserve page text without guessing from it` / `producer-stamped successful reads preserve document examples, including text beginning with Error:` / `File reads report actual failures and truncation at the producer` / `It does not verify the truth or completeness of an uncited narrative; a report with no receipt citations is shown as unverified`）
+- **★归因只认四类证据**：producer 元数据、原生 exit status、真实异常类型、结构化 HTTP/provider 字段。抓到的网页里写着"超时"、返回文本里出现"no results"，都不等于工具失败或永久不可用。
+- **★没状态就只留原文**：provider 不返回 HTTP 状态时，保留页面文本但**不据此推断**成败；把"我看到错误字样"降级为"我看到这段文字"。
+- **★以生产者盖章为准**：生产者标注成功的读取，即使正文以 `Error:` 开头也是文档内容（示例代码、错误日志），不能当读取失败；只有生产者报的失败与截断才算。
+- **★报告要分"有回执"和"无回执"**：引用可解析到回执的才算被核对；没有引用的叙述一律标未核实，回执只证引用存在、不证结论为真。
+- **★别把网络抖动升级成"能力缺失"**：一次连接错误走重试预算（默认总三次），其余无状态码的 APIError 至多再试一次；不要写成"该工具不可用"。
+- **判重**：库内 `producer metadata` 0 命中、"错误归因只认"未见；与既有"失败分类"重叠约 30%，增量在**以生产者盖章为准 + 无状态不推断 + 回执≠为真**。**提升层**：工作流（排障归因）／工具（调用判定）。
+- 触发词：producer-stamped、无 HTTP 状态不推断、Error: 开头的成功读取、回执只证引用、timeout 字样不算失败。

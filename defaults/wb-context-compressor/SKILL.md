@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.110.10
+version: 4.110.11
 module: CI
 modules: CI
 ---
@@ -489,3 +489,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★断路器只认离散状态，不认散文**：① 继任者被指向一个已 `done` 的阶段 → 立刻停并报告；② 接力次数 > 30 → 停并问人。理由是 `next_step` 是人类可读文本、"不是字节稳定的"，拿它当循环条件必然误判。
 - **落地口径**：我的"接力"= 把「做过什么/哪里失败/为什么转向/下一步」写进一个固定文件，再由新执行单元读它续跑；接力次数与已完阶段都记在文件里，不靠记忆。
 - **判重**：库内 `r1462A-2` 管渲染层可逆折叠、`r1497B-1` 管常驻六层预算、"窗口满四步降级"管压缩顺序；本条补**跨会话接力的触发阈值、继任者隔离、离散断路器**，重叠约 35%，独有增量 >60%。**提升层**：工作流（长任务续跑）/ 可复用 Skill（handoff 四要素）。触发词：stateless orchestrator、10% 上下文、~100k、fresh successor、never resume、relay_count 30、discrete state。
+
+## r1501C-3 · 上下文用量要分三个口径看（检查点快照 / 线程累计花费 / 单次请求构成），压缩失败的语义与冷却必须写死在流程里（来源：同仓 `docs/guide/context.md`「Manual Context Compaction」与「Context Engineering」段，SHA `6570f824dd921b41198535fcca4085f9d0d85d7b`，2026-12-21 r1501C 实拉；逐串命中 `The gauge, the pill total and the composer ring answer different questions — checkpoint messages, cumulative usage, and the full model request — so they are not expected to agree` / `A manual compaction clears the retained snapshot because it counted messages that were just removed` / `A pass is limited to 64 chunks and leaves history unchanged on failure or limit exhaustion` / `A limit breach starts a five-minute per-process cooldown` / `summarization.trim_tokens_to_summarize` / `generated summaries use at most half to leave room for source`）
+- **★三个数字别混用**：检查点消息量（当前窗口占用）、线程累计 input+output（花了多少）、最近一次请求构成（system prompt / 内置与 MCP 工具 / 已加载技能正文 / 记忆与注入 / 对话）——回答的是三个不同问题，不一致是正常的，别拿"累计"当"还剩多少"。
+- **★压缩后必须作废旧快照**：快照统计的是刚被删掉的消息；手动压缩后要清快照，紧随其后的工具输出也要判为过期，等下一条真实请求再记。
+- **★压缩是原子的**：一次最多处理 64 块，失败或超限**历史原样不动**（不要半截替换）；同一线程窗口超限后进入 5 分钟进程级冷却，想立刻重试只能靠调大输入预算或缩小源窗口。
+- **★预算切分固定**：原文输入按 `trim_tokens_to_summarize`（默认 4000）裁，摘要最多占一半、另一半留给源文本；摘要提示词要显式要求保留"仍在生效的用户要求与审批条件"。
+- **★技能正文占用要单独可见**：请求构成里把"已加载技能正文"单列，才能在装太多技能时看出是谁在吃窗口。
+- **判重**：库内"上下文计量"已有条目（r857B），重叠约 40%，增量在**三口径不可混用 + 压缩后快照作废 + 64 块原子失败 + 5 分钟冷却**。**提升层**：工作流（上下文治理）／工具（用量面板口径）。
+- 触发词：三个 token 口径、压缩后快照过期、64 块上限、失败不改历史、5 分钟冷却、技能正文占用。

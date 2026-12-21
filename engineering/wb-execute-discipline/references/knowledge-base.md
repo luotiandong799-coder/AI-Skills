@@ -28004,3 +28004,13 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **落地口径**：我自己的执行里，同一步骤连续失败两次就停手报告，不再换措辞重试；修别人（或别的 agent）产出的东西，先整体重跑并点名字段，不做局部缝合。
 - **判重**：库内既有条管失败分类与重试上限的一般写法；本条补**检查次数预算 + 委托产物不可就地改 + 缺失/非法分流**，重叠约 40%，独有增量 >55%。**提升层**：工作流（验证与修复的责任边界）/ 工具（决策记录里的 check n/N）。
 - 触发词：check budget 3、check n/3、no inline patches、re-invoke author、handoff missing vs invalid、same error twice = stop。
+
+## r1501C-1 · 把「目标」存成线程级状态而非一句消息，并让评估器只放行一类阻断：目标续跑要过类型化闸门（来源：GitHub `bytedance/deer-flow` 的 `docs/guide/context.md`，SHA `6570f824dd921b41198535fcca4085f9d0d85d7b`，2026-12-21 r1501C 经 GitHub MCP 实拉；逐串命中 `The goal is thread-scoped state, not a skill activation` / `the agent sees the active goal on every model call, so it keeps working toward it after context compaction removes the message that stated it` / `A successful tool result alone does not satisfy a goal` / `The evaluator must return a typed blocker (missing_evidence, needs_user_input, run_failed, external_wait, or goal_not_met_yet) plus visible evidence` / `safety cap defaults to 8 hidden continuations, and repeated identical non-progress evaluations stop after 2 attempts`）
+- **★目标要独立于对话历史存放**：压缩会删掉"我要什么"那句话，但目标必须每次调用都可见；把目标写进线程状态（而非 prompt 里的一句话）才能跨压缩存活。
+- **★工具成功 ≠ 目标达成**：评估器单独判目标，不能被"上一步工具返回 200"糊过去——成功结果是证据，不是结论。
+- **★续跑必须给阻断原因分类**：证据不足 / 需要用户输入 / 运行失败 / 等外部 / 尚未达成——只有"尚未达成"这一类才允许自动续跑；其余应停下等人或等外部，别用续跑掩盖缺证据。
+- **★续跑闸门四条同时满足才注入**：最新一轮已持久化、分类是"尚未达成"、线程在评估期间没变、无进度断路器未触发；安全上限默认 8 次、连续两次同样的"无进展"判定即停（第 2 次就停，别等到 8 次）。
+- **★用户新输入优先于排队续跑**：队列里待续的任务遇到人插话必须让位；重新生成旧回答不恢复已清掉的目标。
+- **判据**：开长任务前先写清"完成条件"与"什么情况算需要人来定"，否则跑十轮也只是在动。
+- **判重**：库内"类型化阻断"0 命中、`producer metadata` 0 命中；与 `wb-execute-discipline` 既有"停手条件"重叠约 35%，增量在**目标存状态 + 阻断分类 + 四道续跑闸门**。**提升层**：工作流（长任务治理）。
+- 触发词：goal as thread state、typed blocker、工具成功≠目标达成、hidden continuation 上限、无进展两次即停。

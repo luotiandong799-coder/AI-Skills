@@ -5643,3 +5643,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★等待用"有界只读轮询"而不是 sleep**：`wait_and_verify` = 轮询直到条件成立、有上限、只读、不需要 shell。自造 `sleep 30` 要么浪费要么不够，且无法证明条件真的成立。
 - **落地**：重放差异只能来自代码改动，不能来自模型随机性——这就是把"模型不确定性"从 debug 变量里排除掉。
 - **判重**：`record-to`/`wait_and_verify` 全库 0 命中，`scripted` 命中 3 个 SKILL 但均为"脚本化执行"非重放。重叠 <20%。**提升层**：工具（录制/回放）/ 工作流（有界验证）。触发词：record-to、scripted provider、离线重放、wait_and_verify、bounded poll。
+
+## r1501C-2 · 错误归因只认「生产者元数据」：页面标题、被引用的报错文本、"timeout/no results" 字样都不能定失败类别（来源：同仓 `docs/guide/context.md`「Evidence-based agent decisions」段，SHA `6570f824dd921b41198535fcca4085f9d0d85d7b`，2026-12-21 r1501C 实拉；逐串命中 `Page titles, quoted errors and words such as "timeout" or "no results" do not establish a failure category or permanent tool unavailability` / `Providers without HTTP status evidence preserve page text without guessing from it` / `producer-stamped successful reads preserve document examples, including text beginning with Error:` / `File reads report actual failures and truncation at the producer` / `It does not verify the truth or completeness of an uncited narrative; a report with no receipt citations is shown as unverified`）
+- **★归因只认四类证据**：producer 元数据、原生 exit status、真实异常类型、结构化 HTTP/provider 字段。抓到的网页里写着"超时"、返回文本里出现"no results"，都不等于工具失败或永久不可用。
+- **★没状态就只留原文**：provider 不返回 HTTP 状态时，保留页面文本但**不据此推断**成败；把"我看到错误字样"降级为"我看到这段文字"。
+- **★以生产者盖章为准**：生产者标注成功的读取，即使正文以 `Error:` 开头也是文档内容（示例代码、错误日志），不能当读取失败；只有生产者报的失败与截断才算。
+- **★报告要分"有回执"和"无回执"**：引用可解析到回执的才算被核对；没有引用的叙述一律标未核实，回执只证引用存在、不证结论为真。
+- **★别把网络抖动升级成"能力缺失"**：一次连接错误走重试预算（默认总三次），其余无状态码的 APIError 至多再试一次；不要写成"该工具不可用"。
+- **判重**：库内 `producer metadata` 0 命中、"错误归因只认"未见；与既有"失败分类"重叠约 30%，增量在**以生产者盖章为准 + 无状态不推断 + 回执≠为真**。**提升层**：工作流（排障归因）／工具（调用判定）。
+- 触发词：producer-stamped、无 HTTP 状态不推断、Error: 开头的成功读取、回执只证引用、timeout 字样不算失败。
