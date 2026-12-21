@@ -144,3 +144,11 @@
 - **★什么时候必须升版本**：只有当老 reader 仍安全时才可不升。**可兼容列**＝可空 + SQLite `STRICT` 类型（ANY/BLOB/INT/INTEGER/REAL/TEXT）+ 无默认值或默认 NULL + 列内 `CHECK` 必须接受 NULL、且不依赖其他列或非确定性函数。**永不可兼容**：主键/唯一键、引用、生成列、非空列、非 NULL 默认值。
 - **★地板要按"最老读者也能安全"来定**：每个 agent 发布者走 `agentReaderFloor(previous, targetVersion)`；PostgreSQL 取"已存地板"与"本步地板"的较大者；**没有 `minReader` 的步骤按严格处理**。地板只能升不能降，且"升到某值"要对**该值及以上的所有 reader** 都安全（包括启动中断后重开的情形）。
 - **提升层**：工具（本地库/技能库版本治理）／工作流（升级-回滚决策顺序：先看地板再看版本）。触发词：schema version、user_version、reader floor、min_reader、exit 78、前向迁移、降级、同版本不同形状、STRICT、兼容列。
+
+## r1515A-1 · 破坏性替换/重置前先做"路径包含关系"校验：源∩目标、保留集⊂待删集都在动手前拦住（来源：docs.openclaw.ai `releases/2026.12.16`，2026-12-22 r1515A 逐站实拉后深挖子页，逐串命中 `Stops plugin, hook and skill replacements before they can delete or modify the local files you're installing from` / `The error explains which folders overlap` / `Stops a reset before it deletes anything if the credentials folder also contains a workspace or database you're keeping`）
+
+- **★两类真实毁坏**：①**装的时候把源拆了**——替换 skill/plugin/hook 时，安装源目录与目标目录重叠，替换过程会删改"正在读取的源文件"，装到一半源没了；②**重置把保留物一起清了**——reset 只看"要清的目录"，不看"这个目录里是否还放着你保留的 workspace/数据库"，一次重置连带清空。
+- **★校验要在动手前、按规范绝对路径算三种关系**：`源 ⊂ 目标` 或 `目标 ⊂ 源`（重叠）／`待删集 ⊂ 保留集`（误删）／待删目录的**祖先链**上存在跨用途内容（牵连）。命中任一即**中止**，不许"先删了再说"。
+- **★报错必须点名重叠的两个目录**：只说"路径无效/参数错误"，用户无法自助修复；要给出"哪两个文件夹重叠 + 先把它移到单独位置再试"的可执行下一步。判据：错误信息里能不能直接读到两个路径名。
+- **★默认值也要守这条**：新建/上传的落点默认放在共享目录之外，已存在的旧副本不擅自搬动——"默认不进入共享区"比事后审计便宜。
+- **提升层**：工具（破坏性操作前置校验与可读报错）／可复用 Skill（delete/move/replace 前的三关系检查）。触发词：源目录重叠、安装来自的目录、reset 前检查、保留集、祖先链、删除前校验、which folders overlap。

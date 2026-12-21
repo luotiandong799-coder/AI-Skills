@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.5
+version: 1.18.6
 agent_created: true
 module: EI
 description: >-
@@ -325,3 +325,11 @@ description: >-
 - **★判据**：出现"结果暂时读不到"时先查写入是否成功落盘，别急着重跑补数据——重跑会把副作用做第二遍。
 - **★设计要点**：完成态写入要能被单独重放（拿到作业 ID 就能补写），而不是依赖运行期上下文。
 - **提升层**：工具（存储写重试）／工作流（完成与结账分离）。触发词：running 卡住、结果丢失、SQLite 锁、busy timeout、finalization、写重试不重跑。
+
+## r1515A-3 · 编辑与预览的对象完整性：部分校验失败不落半盘，预览必须暴露"中断/未完成"状态（来源：docs.openclaw.ai `releases/2026.12.16`，2026-12-22 r1515A 实拉，逐串命中 `Editing a scheduled command with invalid arguments now leaves the entire job unchanged instead of saving other edits while keeping the old command` / `Previewing an update no longer hides a recent interrupted update from repair or prompts an unnecessary restart of a healthy Gateway` / `Fixes a local update cancelled during preparation unexpectedly taking effect on the next Gateway start`）
+
+- **★"参数无效却保存了其它改动"是最坏的部分写**：一条 job 里新参数不合法、其它字段照样存盘、旧命令留着 → 库里是"半新半旧"的第三种状态，没人能复现。规则：**写入前整对象校验，任一字段失败整条回滚**（要么全落，要么一个字都不动）。
+- **★预览必须渲染"含中断态的真实状态"**：预览若只看"当前干净配置"，会把上一次中断/未完成的更新藏起来，用户按预览做的决定就是错的。判据：**预览与提交读同一份状态快照**，快照里含 `interrupted / pending / failed` 标记。
+- **★取消 = 状态回滚 + 产物清理，两步都做**：准备阶段被取消的更新如果只停了流程、没清临时产物/标记，下次启动会"意外生效"——变成幽灵更新。规则：取消路径必须显式失效临时产物，并在启动时校验"未完成的准备不得被当作已完成"。
+- **★健康对象不要被"修复"打扰**：预览/检查的结论要能区分"确实需要修"与"只是有历史中断记录"，否则会给健康对象触发无谓重启。判据：修复动作的触发条件是"当前状态不一致"，不是"存在历史事件"。
+- **提升层**：工作流（编辑原子性、预览真实性、取消两段式）／工具（状态快照与临时产物失效）。触发词：部分保存、整条回滚、预览隐藏中断、幽灵更新、取消后仍生效、复活旧配置、不必要的重启。

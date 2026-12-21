@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.1
+version: 1.23.2
 agent_created: true
 module: SYS
 description: >-
@@ -279,3 +279,11 @@ description: >-
 - **★转换不是提权**：脚本化之后每次启动**仍需当前请求者的权限**。把"自动化"当"长期授权"是最常见的越权路径。
 - **★保存即校验**：选中脚本在保存时做校验，不合格当场拦下，别等第一次触发才炸。
 - **提升层**：可复用 Skill（规则演进路径）／工作流（自动化上线门槛）。触发词：脚本化、固化规则、准入门槛、quiet/alert、样本量、保真四件、仍需请求者权限。
+
+## r1515A-2 · 自动重试的否决条件：任务自报"可能已产生改动"时禁止自动重放（周期计划保留、退避继续）（来源：docs.openclaw.ai `releases/2026.12.16`，2026-12-22 r1515A 实拉，逐串命中 `Stops automatic retries when a failed or interrupted scheduled run reports it may have made changes` / `Check what changed before rerunning it` / `Recurring jobs keep their next scheduled run, subject to backoff` / `Stops a fallback alert in your chat from triggering a second repair attempt for the same series of automation failures`）
+
+- **★重试的安全性由"副作用是否可判"决定，不由错误类型决定**：失败/中断的任务如果自报**可能已经改动过外部状态**，自动重试就是把未知副作用叠加一次。规则：**"可能已改动" ⇒ 不可自动重试**，先核查改了什么再决定重跑。
+- **★三档重试决策表**（写进规则而非临场判断）：`已知无副作用` → 直接重试；`已知有副作用且幂等` → 带幂等键重试；`未知、可能已改动` → **停手 + 核查 + 人工确认后再跑**。
+- **★周期任务与一次性任务分开处置**：周期任务**保留 next scheduled run**（受退避约束），只跳过本次失败——不要因为一次失败把整条计划停掉；一次性任务置为"待核查"，不自动重跑。
+- **★告警不得成为第二次重试的来源**：故障告警/回退提示本身若触发"修复流程"，会对着同一串失败再修一遍（同源重复修复）。判据：修复入口要有"这条失败已被处理"的标记，告警只通知不触发。
+- **提升层**：工作流（重试门禁与副作用核查顺序）／可复用 Skill（重试决策表）。触发词：may have made changes、可能已改动、禁自动重试、先核查再重跑、周期任务退避、二次修复、告警触发重试。
