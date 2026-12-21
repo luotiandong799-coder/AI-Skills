@@ -6,11 +6,14 @@
 > - `agent/grill-me`
 > - `agent/prompt-library-40`
 > - `meta/ti-critical-reasoning`
+> - `meta/shendeng-psychology`
+> - `meta/thinking-model-router`
 > - `engineering/wb-instruction-prior`
 > 收录范围：只存 **TI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
 ## 规则与经验
+- ｜2026-12-21｜meta/thinking-model-router｜新建 1.0.0：思维模型路由与组合（28 卡）。① NONE 优先：默认 0/1 个主模型，2+ 候选才评分——问题匹配 30%、输入 20%、时间 15%、干系人 15%、胜任 20%，需匹配≥4 且加权≥3.5，否则回 NONE；最多 3 个且每个回答不同 unique_question；② 组合：先锁 pattern（顺序/并行/嵌套/对抗）与冲突裁决规则，各模型只做自己角色，只综合一次；删掉某模型若建议/证据/置信/残余风险/缓解五项全不变就删，无裁决规则不得平均；③ 验收：每模型固定五段（含 Falsify/stop + 防过度套用），证据分级 S/M/P/V/A/C/X，争议框架（SWOT/ACH/Five Whys/Eisenhower 等）caveat-first 仅显式请求；原仓审计 global provisional/no_automatic_elevation，scientific-method +4.0pp 低于 +5pp 效用线，不宣称提升准确率。｜tjboudreaux/cc-thinking-skills（MIT，HEAD 7b8fece，1821★，28 skills）+ analysis/AUDIT.md 2026-12-21 实拉；同类 mattnowdev/thinking-partner 246★、product-on-purpose/thinking-framework-skills 32★；SKILL.md + references/thinking-model-cards.md + references/knowledge-base.md
 - ｜2026-12-20｜agent/grill-me｜接种理论双成分=预警威胁+反驳预先反驳(refutational preemption)；meta54案例显示接种优于支持/无处理，且 refutational same 与 different 同等有效→不必精准猜中未来反对即给伞形保护；威胁强度与卷入度不显著增抗性、两周后衰减。判据：动手前做「先预警被攻击点→自己生成并反驳最强反对」的预演，别靠加大恐吓提效。｜Banas&Rains2010 Communication Monographs 77(3):281-311 + Frontiers2016 Pfau + McGuire1964；r1485A；grill-me §r1485A
 - ｜2026-11-07｜纠错协作协议（用户强制）｜发现用户判断/方案有误、过窄或前后冲突时应主动提、可以改，但须先讲「哪里不对+为什么+改后影响」并等确认再动手；不闷头照做、不闷头改；规则别写成死限定，以后续明确指令为准并主动报旧新矛盾。（仅纠错场景；明确指令仍直接执行到底）
 - ｜2026-11-08｜meta/ti-critical-reasoning｜论证评估拆「有效性(结构)」与「健全性(前提真)」两轴；结论与前提皆真仍可能推理无效 ⇒ 结果达标不反推推理成立，归纳结论须带置信度｜superlore.ai/learn/critical-thinking-exercises 2026-11-08 一手 WebFetch；B_SK §8.1
