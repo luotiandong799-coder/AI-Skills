@@ -9452,3 +9452,12 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **★切换阈值**：命令只是"一个工具 + 几个 flag"→ 留成一次性命令；**第一次就写不对的复杂命令**→ 搬进 `scripts/` 目录并用真实输入跑通过一次再写进技能。反过来把简单命令写成脚本，只增加维护面。
 - **判重**：库内 `--dry-run`/退出码分型/输出体积三件属 §r1282C-1（脚本接口契约），`非交互优先`属 §r1074A；本条只补**依赖自描述与运行时钉版本**这一层包装问题，重叠约 35%。**提升层**：工具（脚本可移植性）／可复用 Skill（技能包依赖契约）。
 - 触发词：PEP 723、`# /// script`、uv run、uv lock --script、uvx/pipx、npx@version、deno npm:、bundler inline、node_modules 禁用自动装、一次性命令 vs scripts。
+
+## r1510B-1 · 技能描述要按"触发率"评测而不是凭感觉改：20 条近失负例＋每条跑 3 次＋train/val 分割（来源：agentskills.io `skill-creation/optimizing-descriptions.md`，13,719 字符，2026-12-21 r1510B 实拉；逐串命中 `the description carries the entire burden of triggering` / `Aim for about 20 queries: 8-10 that should trigger and 8-10 that shouldn't` / `The most valuable negative test cases are near-misses` / `A should-trigger query passes if its trigger rate is above a threshold (0.5 is a reasonable default)` / `Train set (~60%)` / `the best description may not be the last one you produced` / `Avoid adding specific keywords from failed queries — that's overfitting`）
+
+- **★描述独自承担触发责任**：启动时只加载 `name` + `description`（渐进披露），没有别的字段参与决策。所以描述要写成**祈使句**（"Use this skill when…"）、写**用户意图**而不是实现机制、并且**宁可推一把**把"用户没点名领域但其实适用"的场景也列出来；上限 1024 字符。
+- **★只会为"超出自身能力"的任务找技能**：像"读这个 PDF"这种一步能做的事，描述再准也可能不触发。要写清"专门知识/不熟悉的 API/领域工作流/非常见格式"，别把技能卖给通用能力。
+- **★评测集要 20 条，负例必须是"近失"**：8–10 正 + 8–10 负。硬负例＝共享关键词但要的其实是别的东西（"改 Excel 预算里的公式"对 CSV 分析技能、"读 CSV 写进 Postgres"对分析技能）；"写斐波那契""今天天气"这种零重叠负例测不出东西。正例要变语气（正式/口语/错别字）、显式度（点名领域 vs 只描述需求）、细节量、复杂度，并带真实路径与人称。
+- **★打分是"触发率"不是"单次过"**：每条 query 跑 **3 次**，算 trigger rate；正例 >0.5 通过、负例 <0.5 通过（20×3＝60 次调用，必须脚本化，并支持"看出结果就提前停"省成本）。
+- **★train 60% / val 40%，只用 train 的失败改描述**：val 只在两处用——判断是否泛化、以及**按 val 通过率挑版本**（最好的版本常常不是最后一版）。改法：正例不触发→放宽范围/补适用场景；负例误触发→补"不做什么"、划清与相邻能力的边界；**禁止把失败 query 里的关键词直接塞进描述**（这是过拟合），要抽象成类别。通常 5 轮收敛；收尾再用 5–10 条**全新** query 做一次诚实检查。
+- **提升层**：可复用 Skill（描述评测流程）／工作流（改描述前先建评测集）。触发词：description、触发率、trigger rate、should_trigger、near-miss、trian/val 分割、overfitting、技能不触发、误触发。

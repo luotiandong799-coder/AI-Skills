@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.541.0
+version: 1.542.0
 module: KI
 modules: KI
 ---
@@ -497,3 +497,4 @@ modules: KI
 - **★切换阈值**：命令只是"一个工具 + 几个 flag"→ 留成一次性命令；**第一次就写不对的复杂命令**→ 搬进 `scripts/` 目录并用真实输入跑通过一次再写进技能。反过来把简单命令写成脚本，只增加维护面。
 - **判重**：库内 `--dry-run`/退出码分型/输出体积三件属 §r1282C-1（脚本接口契约），`非交互优先`属 §r1074A；本条只补**依赖自描述与运行时钉版本**这一层包装问题，重叠约 35%。**提升层**：工具（脚本可移植性）／可复用 Skill（技能包依赖契约）。
 - 触发词：PEP 723、`# /// script`、uv run、uv lock --script、uvx/pipx、npx@version、deno npm:、bundler inline、node_modules 禁用自动装、一次性命令 vs scripts。
+## r1510B-1 · 技能描述要按"触发率"评测而不是凭感觉改：20 条近失负例＋每条跑 3 次＋train/val 分割（全文见 `references/r1510B-1_描述触发率评测.md` 与 KB 同名小节）

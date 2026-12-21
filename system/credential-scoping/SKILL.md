@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.21.0
+version: 1.22.0
 agent_created: true
 module: SI
 description: >-
@@ -305,3 +305,11 @@ description: >-
 - **★主机清单是"提议"，落库的是"人看到的+"**：agent 可提 `allowedHosts`；省略时替换请求沿用该条目**当前**主机、新条目从空表起、显式空表保持空。提交时保存的是界面显示/人改过的那份，**即使等待期间有别的写入改了条目**。空表只关闭 egress 替换，不妨碍 config 里的 SecretRef 解析；egress 还需代理启用——**绝不用"把明文塞进命令/URL/日志"绕过缺代理或缺权限**。
 - **★提交即定局，后续失败不回滚**：写入 commit 后请求不能再提交；之后运行时刷新失败**不会撤销该写入**，正确动作是修好报错再 `secrets reload`，不是重提。返回的 `currentPolicy` 是**当前主机清单**而非不可变审批凭证——`missing` / `kind_changed` / `unavailable` 都不撤销已存结果，agent 必须报"当前"而不是自己的提案；序列化超 512 字符时只报 `allowedHostCount`。
 - **★删除是软删除**：`delete` 按名软删，**30 天后才清除**；web/TUI/Apple 的请求输入都是单行（多行凭据走 CLI `--value-file`），TUI 里主机清单只读、要改去 Control UI；local 模式（`openclaw chat` / `tui --local`）**无法满足 store 绑定请求**，会给出"去跑 `openclaw secrets store` 或用带 Gateway 的 Control UI"的阻断提示。**提升层**：工具（凭据写入边界）／工作流（请求凭据的标准动作序列）。触发词：secrets 工具、人肉写值、SecretRef、subagent 不给、protected-secret only、15 分钟、绑定 run、currentPolicy 非凭证、30 天软删、local 模式不满足。
+
+## r1510B-3 · 凭据面清单必须"代码生成 + CI 校验"，生成失败宁可失败也不发半份（来源：docs.openclaw.ai `reference/secretref-credential-surface`，11,867 字符，2026-12-21 r1510B 实拉；逐串命中 `strictly user-supplied credentials that OpenClaw does not mint or rotate` / `Out of scope: runtime-minted or rotating credentials, OAuth refresh material, and session-like artifacts` / `generated from the source target registry and checked against ... in CI; do not hand-edit entries` / `Source generation fails if a present channel secret-contract artifact cannot load, rather than publishing an incomplete list` / `A plugin without that optional artifact contributes no channel targets` / `This generation check does not change runtime SecretRef owner-isolation behavior`）
+
+- **★谁算"可被引用"的凭据，先划线**：只收**用户自己提供、系统不代为铸造/轮换**的那类；**运行时铸造/轮换的、OAuth refresh 材料、类会话产物**明确排除。判据：一个凭据如果会被系统自动换新，就不该让你用引用指向它（引用会指向已轮换的旧值）。
+- **★清单由注册表生成、CI 比对，禁止手改**：支持面来自源目标注册表，并与仓库里的矩阵 JSON 做 CI 校验；手改条目会被校验打回。这条的意义是**防止"文档说支持、代码其实不支持"的漂移**。
+- **★生成失败＝发布失败**：只要有一个"存在的"渠道密钥契约产物加载不了，生成就直接失败，**不允许发布一份不完整的清单**（宁缺毋滥）；而插件**没有**这个可选产物时，合法地贡献零个目标——"缺"与"坏"要区别对待。
+- **★生成校验不改运行时隔离**：清单是"哪些字段接受引用"的静态事实，不改变运行期 owner 隔离策略；别拿"它在清单里"当作"我能读它"的依据。
+- **提升层**：工具（凭据引用面盘点）／工作流（新增可引用凭据时的落地顺序：改注册表→跑 CI→再写文档）。触发词：SecretRef、凭据面、credential surface、user-supplied、runner-minted、OAuth refresh、矩阵校验、生成式文档、清单漂移。

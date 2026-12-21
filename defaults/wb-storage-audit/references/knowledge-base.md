@@ -135,3 +135,12 @@
 - **★"没报错"不等于"没坏"**：损坏页只要没被请求读到，Gateway 就能一直跑。反过来，**已记录损坏永不获得有限准入**，在 Doctor 校验并清除前拒绝读写。判据：感觉数据可疑就走显式校验，别指望启动日志。
 - **★大库要绕开冻结快照**：库与 journal 合计超过 **64 MiB** 时 `database ownership status` 会跳过冻结 SQLite 快照；要查所有权就改用**已合并备份**跑 `preflight <path> --json`。冷归档会话要先恢复，否则启动维护无法重建其投影。
 - **提升层**：工具（本地库体检）／工作流（"先停写者再修库"的顺序纪律）。触发词：single writer、数据库所有权、bounded admission、integrity_check、quick_check、PRAGMA、quarantine、offline maintenance、冷归档。
+
+## r1510B-2 · schema 只前向迁移 + "读者地板"：低版本读到高版本库只能退出，降级要按地板判断而不是按版本号（来源：docs.openclaw.ai `reference/database-schemas/versioning`，26,783 字符，2026-12-21 r1510B 实拉；逐串命中 `Migrations run forward only` / `Each store also records a reader floor: the oldest schema reader that can safely use its content` / `A missing or null floor means the writer version` / `Never lower a floor or a version marker by hand` / `The Gateway exits with status 78` / `Two databases at the same version can have different shapes`）
+
+- **★两个标记各管一件事**：`PRAGMA user_version` + `schema_meta.schema_version` 记**写者版本**（还记 `role`/`agent_id`/最后写入者 `app_version`）；`min_reader` 记**读者地板**——"能安全使用这份内容的最老 reader"。开库判据是"我这个 build 支持的版本 ≥ 地板"，而不是"版本相等"；地板缺失或为 null 时**默认等于写者版本**（等价于最严格）。
+- **★拒绝是可识别的终态**：不兼容时 Gateway **退出码 78**（systemd 用 `RestartPreventExitStatus=78` 停止重启；launcher 托管版按 1/2/5/10 秒后每 30 秒重试；macOS 会把 LaunchAgent 停泊）。此时**老版本不能靠 `doctor --fix` 修库**，要用支持地板的 build 起；Doctor 在停服务前就会拒绝更新 schema，若本 build 能读地板（如 launcher 回滚后）会明说"不必恢复备份"。`openclaw update` 的目标检查比写者版本并列出全部不兼容库但不改；launcher 回滚按地板判断。
+- **★同版本 ≠ 同形状**：一个 release 可以在**不升版本**的情况下加"首次使用建表/启动修复"的表、列、索引、触发器。所以"版本号相同"不能当作"结构相同"，要靠运行期校验本 release 自己拥有的定义。
+- **★什么时候必须升版本**：只有当老 reader 仍安全时才可不升。**可兼容列**＝可空 + SQLite `STRICT` 类型（ANY/BLOB/INT/INTEGER/REAL/TEXT）+ 无默认值或默认 NULL + 列内 `CHECK` 必须接受 NULL、且不依赖其他列或非确定性函数。**永不可兼容**：主键/唯一键、引用、生成列、非空列、非 NULL 默认值。
+- **★地板要按"最老读者也能安全"来定**：每个 agent 发布者走 `agentReaderFloor(previous, targetVersion)`；PostgreSQL 取"已存地板"与"本步地板"的较大者；**没有 `minReader` 的步骤按严格处理**。地板只能升不能降，且"升到某值"要对**该值及以上的所有 reader** 都安全（包括启动中断后重开的情形）。
+- **提升层**：工具（本地库/技能库版本治理）／工作流（升级-回滚决策顺序：先看地板再看版本）。触发词：schema version、user_version、reader floor、min_reader、exit 78、前向迁移、降级、同版本不同形状、STRICT、兼容列。
