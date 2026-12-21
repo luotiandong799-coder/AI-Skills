@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.4
+version: 2.31.6
 module: CI
 modules: CI
 ---
@@ -205,3 +205,19 @@ modules: CI
 - **★要有溢出策略，不是无限长**：清单过长时按"最近改动 > 只读 > 早期"截断，并明确写出"已省略 N 条"——**省略要可见**，否则读者以为这就是全部。
 - **★同一条纪律可推广**：凡是"后续动作要精确依赖"的字段（路径、ID、URL、命令、阈值）都属于强制保留项；"理解、意图、结论"才交给模型自由压缩。
 - **提升层**：工作流（压缩保留字段清单）／可复用 Skill（硬事实 vs 叙述的分层）。触发词：文件路径清单、压缩后遗忘、模型漏写、强制保留字段、省略要可见、hard facts in summary。
+
+## r1516C-1 · 溢出判定用"实测复用"而不是每轮重估：模型路由与固定前缀不变才可复用，变一个字就重测（来源：docs.openclaw.ai `releases/2026.12.2`（35,302 字符），2026-12-22 r1516C 实拉；逐串命中 `Prevents false context-overflow errors and unnecessary compaction at the start of a turn by reusing the last measured request size when the session keeps the same model route and pinned prompt prefix`）
+
+- **★每轮重新估"这个请求有多大"会误判**：估算一偏，就出现**假溢出**（明明放得下却去压缩）和**无谓压缩**（把可用历史压掉、丢事实、还可能引来重试）。官方做法是：同一会话里**复用上一次的实测请求大小**作为本回合判定基准。
+- **★复用只有两个前提，缺一即重测（硬条件，不是建议）**：① **模型路由不变**（同一模型、同一端点）；② **固定前缀不变**（system prompt / 工具定义 / pinned prefix 一字不改）。改配置、换模型、动一个空格 → 前缀哈希变化 → 立刻失效重测。
+- **★用哈希判"前缀有没有变"，不要用"我觉得没改"**：把固定部分的规范化文本取哈希存进会话状态，每回合比对；哈希一致才允许复用测量值。
+- **★代价不对称，所以宁多重测**：误判溢出 → 无谓压缩（丢事实 + 可能重跑）；漏判溢出 → 请求失败后补救。省一次测量的收益远小于误判损失 → **条件不满足就老老实实测一次**。
+- **提升层**：工作流（判定基准的复用条件）／工具（前缀哈希 + 测量值缓存）。触发词：假溢出、无谓压缩、复用实测、请求大小、pinned prompt、前缀哈希、测量失效。
+
+## r1516C-2 · 压缩的不可压集合与顺序：待处理输入不许丢、固定提示不许压，压完仍超要显式失败（来源：docs.openclaw.ai `releases/2026.12.2`，2026-12-22 r1516C 实拉；逐串命中 `Lets long chats resume on models with small context windows when conversation history pushes the request over the limit by summarizing more of the older conversation without dropping the pending message` / `Recovery can still fail if the fixed prompt or pending input leaves too little room`）
+
+- **★先划"不可压集合"，再谈压多少**：① **本次待处理的那条输入**（用户刚提交的消息/待执行指令）——压掉它等于换了任务；② **固定提示词与工具定义**——压了就是改契约。可压的只有"更早的对话历史"。
+- **★顺序写死成一条链**：压最老的历史 → 仍超 → 继续多压历史（可多轮）→ 仍超 → **显式失败**。不许为了"让请求发出去"而截断 pending 输入或掐掉工具定义。
+- **★失败必须报"是谁占满了"**：区分"固定开销本身已超限"（换模型/缩工具）与"待处理输入本身太大"（拆分输入），否则用户只会无脑重试同一句。
+- **★判据**：压缩前后各记一份账 `{fixed_tokens, pending_tokens, history_tokens, budget}`；只要 `fixed+pending > budget`，压缩就是白做，应当直接报错而不是压缩历史浪费一轮。
+- **提升层**：工作流（压缩顺序与失败分支）／可复用 Skill（上下文预算四分量账本）。触发词：不可压集合、pending 不许丢、固定提示超限、压完仍超、预算四分量、显式失败。
