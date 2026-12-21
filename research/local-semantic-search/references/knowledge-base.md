@@ -60,3 +60,24 @@
 ## r1474C-3 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1514B-1 · 增量摄取靠"已完成清单＋变更检测"，不是靠全量重扫（来源：docs.openclaw.ai `releases/2026.12.6`，687,137 字符，2026-12-21 r1514B 实拉；逐串命中 `Learn from Memory now remembers which files it finished, so starting it again with the same files skips unchanged ones it already learned from while changed or unfinished files are checked again` / `Eligible runs interrupted by a Gateway restart can also continue on their own` / `later runs read only new messages without adding duplicate lessons`）
+- **★断点集合要记"完成"，不是记"开始"**：摄取器把自己**已学完的文件**记成集合；再跑同一批文件时跳过未变更的，只复审"变更过的"和"没学完的"。只记"已开始"会让中断的文件永久漏学。
+- **★三态判定**：`已完成且未变更` → 跳过；`已完成但内容变更` → 重学并覆盖；`未完成` → 补学。缺第三态是最常见的漏。
+- **★被打断的运行要能自续**：合规的、被重启打断的摄取可在下次自动继续，而不是等人重新点一遍——把"进度"落盘到可恢复的地方。
+- **★消息流等价规则**：后续运行只读**新消息**、不重复产出同一条教训；去重键取"来源标识＋内容指纹"，不取时间戳。
+- **提升层**：工作流（增量摄取）／可复用 Skill（断点清单设计）。触发词：增量摄取、已完成清单、变更检测、断点续跑、不重复学习、增量 lessons。
+
+## r1514B-2 · 摄取结果回执分四态：别用模型自述当计数（来源：同页；逐串命中 `Scribe now reports what it actually saved, telling apart an exact count, an at-least count, nothing saved and an unknown result, instead of trusting the model's own summary` / `Scribe result messages, including saved counts and no-change results, are now translated in 22 languages`）
+- **★"存了几条"有四个答案**：精确计数（exact）／至少计数（at-least）／零（nothing saved）／未知（unknown）。把后三者统统说成"已保存"就是自欺。
+- **★"至少 N"要显式说出来**：当写入是分批且部分失败时，只能说"至少存了 N 条"，并且要带失败的那部分去哪了。
+- **★不采信模型自述**：回执数字来自**写入侧的实际结果**（成功/失败条数与 ID），不是模型在总结里写的数字。
+- **★零与未知都必须可见**：零结果要单独成句（"本次无新增"），未知要说明为什么不知道（如写入未回执），不许静悄悄返回空。
+- **提升层**：工作流（结果回执）／可复用 Skill（四态回执模板）。触发词：摄取回执、四态、至少 N、未知结果、不采信模型自述、saved count。
+
+## r1514B-3 · 写入幂等：重投递返回原结果，不重复写（来源：同页；逐串命中 `Ordinary knowledge saves no longer need a request ID, and a redelivered save returns its original result instead of saving again` / `Interrupted saves can be retried safely`）
+- **★幂等要由写入侧保证**：同一条保存被重投递时，返回**首次**的结果（含原 ID），而不是再写一份。要求调用方每次生成 request ID 才能幂等的做法，一旦中断就必然重写。
+- **★中断可安全重试**：写入中途断掉后重试不得产生第二条记录；判据是"是否存在同一内容指纹的既有记录"。
+- **★与"至少计数"配套**：重试成功了但不确定首次是否落盘时，先用内容指纹查一次再写，查不到才写。
+- **★推论**：批量摄取的重试单位应是"单条内容"，不是"整批"——整批重试会把已完成的部分再做一遍。
+- **提升层**：工具（幂等写）／工作流（重试单位）。触发词：幂等、重投递、原结果、request ID、内容指纹、安全重试。
