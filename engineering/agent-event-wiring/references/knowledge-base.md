@@ -216,3 +216,13 @@
 - **★延迟重试有上限且跨重启存活**：延后执行保留原发生时刻，30 秒起倍增至 5 分钟，状态里记原因与下次重试，跨重启保留；超过阈次要有告警。
 - **判重**：库内 `错过` 多为内容遗漏，`补跑` 讲批量重跑，`定时任务` 多为工具用法；本条四条边界重叠 <30%。
 - **提升层**：工具（调度语义）/ 工作流（排障顺序：进程→配置生效点→权限→槽位）。触发词：runs in gateway、idle wait no slot、config at start、reload next run、no replay、owner gone no run、success vs skipped slots、30s doubling、survives restart。
+
+
+## r1507C-1 · 钩子订阅键的语义边界：家族订阅会双触发、压缩事件不是家族、未知键能注册但永不触发（来源：docs.openclaw.ai `automation/hooks/event-types`，10,883 字符，2026-12-21 r1507C 实拉；逐串命中 `Subscribe to an exact key below or a bare family` / `Do not subscribe the same handler to both \`command\` and \`command:new\` unless you want it called twice for a new command` / `\`session:compact\` is not a family or a wildcard; subscribe to the two exact compaction keys` / `Unknown subscriptions such as \`command:nwe\` are still registered, but the loader warns and \`hooks info\` reports them. Core does not emit them` / `A custom key only fires if custom code explicitly emits it; declaring it in metadata does not create a trigger` / `These are observation points, not a complete transport audit or a way to block message processing` / `\`preprocessed\` means that phase was passed, not that every attachment or link was successfully understood` / `A timeout does not cancel the handler`；全库 `command:new` 0 · `session:compact` 0 · `订阅键` 0）
+
+- **★家族订阅与精确订阅会叠成"同一事件跑两遍"**：订 `command` 会收到该家族全部动作，再订 `command:new` 就对同一次新会话触发两次。→ 判据：**一个 handler 只选一层粒度**（要么家族、要么精确键）；怀疑"钩子跑两次"先看订阅清单有没有父子重复。
+- **★"看起来该被家族覆盖"的键常常不覆盖**：`session:compact` 既不是家族也不是通配符，必须分别订 `session:compact:before` / `:after`。→ 判据：**订阅名写错不会报错，只会永不触发**；加钩子后第一件事是确认它真被调用过一次。
+- **★拼错的键照样"注册成功"**：未知键仍被登记，只在发现时告警、由 `hooks info` 显示，核心永不 emit；自定义键只有代码显式 emit 才触发，**在元数据里声明不产生触发器**。→ 判据：**"注册成功"不等于"会被触发"**；把"没反应"当"没装上"是常见误判。
+- **★这些事件是观察点，不是审计面，也不是阻断面**：被抑制/重复的入站派发、没有 session key 的路径根本不产生事件；快速原生命令路径会跳过预处理事件；`preprocessed` 只表示该阶段过了，不代表每个附件/链接都解析成功；压缩在 before 之后仍可能失败，重试会让 before 再次发出。→ 判据：**别拿钩子当"完整传输审计"或"拦截点"**，需要拦截要走工具权限层。
+- **★有界等待只限"等多久"，不取消 handler**：关闭类事件初次等待有上限以便独立清理继续，但**超时不取消 handler**；关停前核心仍会 join 实际完成——一个永不结束的 handler 能让进程内关停卡住。→ 判据：关停期钩子里别做无上限阻塞；要么自己带超时，要么别放进关停路径。
+- **与既有"钩子等待语义（awaited/异步/有界）"分工**：那条管**怎么等**，本条管**订哪个键、以及哪些事件根本不存在**，重叠约 25%。→ **提升层**：工具（钩子订阅与调试）／工作流（事件接入的可观测性预期）。触发词：command:new、session:compact:before、bare family、hooks info、unknown subscription、observation point、timeout does not cancel。

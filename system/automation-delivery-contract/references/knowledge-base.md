@@ -413,3 +413,24 @@
 - **★按类型分别设上限，别用一个总数**：视频直通 16MB、文档 100MB、音轨转 Opus/OGG（48kHz 单声道 64kbps，20 分钟封顶）——不同类别的容忍度差一个量级。→ 判据：限流/限体积要按媒体类别给，一个全局上限要么误伤文档要么放过大视频。
 - **★发送前先 dry-run 看解析后的载荷**：`--dry-run` 打印解析结果不真发。→ 判据：调试"发出去的图和我想的不一样"先用 dry-run 看最终形态（格式、尺寸、文件名），比反复真发便宜。
 - **与 `automation-delivery-contract` §r1506C-3（扇出四态）分工**：那条管"投递结果怎么读"，本条管**载荷在投递前被怎么改造**，重叠约 20%、独有增量 >70%。→ **提升层**：工具（媒体投递参数）／工作流（发图前的分类与保真判断）。触发词：rejected not flattened、transparency stay PNG、force-document、magic bytes > extension > headers、octet-stream never overrides、16MB / 100MB、dry-run。
+
+
+## r1507C-2 · 定时任务"不跑/没到"的排查阶梯：先分层定位，再认静默失败的五种形状（来源：docs.openclaw.ai `automation/cron-jobs/troubleshooting`，8,581 字符，2026-12-21 r1507C 实拉；逐串命中 `openclaw automations runs --limit 20` / `Deleting or rescheduling a job before its queued run starts skips the old run silently` / `` `cron: queue drain delayed` `` / `a permanent failure, such as refused operator authority, can disable an automation after one run without recording an auto-disable reason` / `may have paused because its creating conversation was removed, archived, or lost its worktree` / `For \`cron\` schedules, verify timezone (\`--tz\`) vs the host timezone` / `` `reason: not-due` `` / `Operator cancellations and restart interruptions show in history but do not count as failures` / `Empty delivery targets are rejected before normalization` / `` `schedule.kind: "at"` cannot have a \`trigger\` ``）
+
+- **★排查顺序固定为"宿主活着→调度开着→任务没被静默禁掉→队列没被堵住→时区/是否到点"**：`status → gateway status → automations status → automations list → automations runs --limit 20 → automations show → logs --follow → doctor`。→ 判据：**"没动静"是所有故障的共同表现**，所以必须分层走；跳层直接改任务会把真正的病灶（宿主/调度开关）留在原地。
+- **★静默失败有五种形状，历史里都有痕迹**：①任务在其排队运行开始前被删除或重排 → 旧运行**静默跳过**；②队列排空受阻（`cron: queue drain delayed`，常见于存储写失败）→ 请求仍排队，须先修存储错误；③永久失败（如拒绝操作者权限）可在跑一次后**无原因地禁用**任务；④创建它的会话被删除/归档/工作树丢失 → 任务被暂停，历史里记着那个会话；⑤投递目标为空在归一时就被整单拒绝。→ 判据：**先读历史找"为什么跳过/为什么禁用"，不要靠重跑碰运气**。
+- **★"一次性 + 条件"是互斥的**：一次性 `schedule.kind: "at"` 不能带 `trigger`；要条件就用周期型。被拒的请求不会创建任务，改字段再重试，别以为"提交了就有"。→ 判据：**失败在创建期，不在运行期**——看不到任务就是没建上。
+- **★取消与重启中断不算失败，但会改任务状态**：操作者取消与重启中断在历史里可见、不计失败；启用且未改的时间型 agent-turn 任务在投递前被中断会**自动重试一次（含一次性）**，其他被中断的一次性任务**保持禁用**，要人工确认历史再继续。→ 判据：**"它自己停了"先看是被中断还是被禁用**，两者恢复动作不同。
+- **★时区与"是否到点"是两个独立错因**：`--tz` 与宿主时区不一致是最常见的"按点没跑"；`reason: not-due` 表示你用手动运行带了 `--due` 语义而任务还没到点。→ 判据：对不上时间先比时区，再看 not-due，不要先怀疑调度器坏了。
+- **与 §r1507C-3（重启后补齐/重放边界）分工**：本条是**运行前的定位阶梯**，C-3 是**运行被打断后的状态语义**，同源不同面，重叠约 20%。→ **提升层**：工作流（定时任务排障顺序）／可复用 Skill（排障命令阶梯模板）。触发词：不触发、没收到、命令阶梯、automations runs、queue drain delayed、auto-disable、creating conversation、--tz、not-due、one-shot stays disabled。
+
+
+## r1507C-3 · 重启后是"重排"不是"重放"：终态不重跑、已错过的槽不补、副作用不保证恰好一次（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works`，9,770 字符，2026-12-21 r1507C 实拉；逐串命中 `overdue jobs that need agent execution are rescheduled instead of replayed immediately` / `Cron slots that pass during a successful or skipped scheduled run are not replayed at restart` / `A recorded terminal result is restored without rerunning the payload or delivery` / `gets one automatic retry (one-shots too)` / `resumes its recorded session once, with the same run record, authority, and remaining timeout` / `tool effects are not guaranteed exactly once` / `Possible prior delivery, command/script payloads, and event or process-exit schedules are not replayed` / `Queued manual or event requests whose payload was lost record a skipped outcome` / `retries after 30 seconds, doubling up to five minutes` / `An empty client process is not evidence that a Gateway run has stopped`）
+
+- **★启动时"重排"而不是"立刻补跑"**：过期的、需要 agent 执行的任务被重新排期，启动过程不等命令/脚本的补跑；补跑结果只进运行历史。→ 判据：**重启后别去历史里找"立刻又跑了一遍"**，它按新排期走。
+- **★已错过的槽有明确边界，不是全都补**：在一次成功或被跳过的计划运行**期间**错过的 cron 槽不在重启时补；**那次运行结束之后**错过的槽才可补；要彻底不补就设 `skipMissedJobs`。→ 判据：**"少跑了一次"先看漏槽发生在运行中还是运行后**，这决定它是设计如此还是故障。
+- **★终态不重跑，中断变 Unknown**：已记录终态的结果在重启后**恢复而不重跑载荷与投递**；否则该次运行变 interrupted，投递记 **Unknown**（不是失败）。→ 判据：**"可能已经发过了"就按 Unknown 处理**，别直接重发，先查历史与接收方。
+- **★自动重试只给一类任务，恢复是"同一个 run record"**：启用且未改的时间型 agent-turn 任务在投递前被打断 → 自动重试一次（含一次性）；detached 运行被优雅重启打断 → 按记录的会话**恢复一次**，沿用同一 run record、同一权限、剩余超时；压缩把工作搬到新 transcript 就在新处恢复；记录会话不可用则直接结束，不从头再来。→ 判据：**恢复要沿用原授权与剩余预算**，重开一个新运行等于把权限与超时重置。
+- **★崩溃后的重试不保证恰好一次**：突发崩溃给新重试，并要求 agent 先与前序工作对账；**工具副作用不保证 exactly-once**，可能已发生的投递、命令/脚本载荷、事件或进程退出型调度**一律不重放**。→ 判据：**有副作用的步骤自己写幂等键**，别指望调度器去重。
+- **★退避与"活性"判断**：执行前被延后的时间任务保留原 occurrence，**30 秒后重试、逐次翻倍到 5 分钟上限**，状态记原因与下次重试，5 次后页面告警，且这份等待跨重启存活；另外——**空的客户端进程不代表 Gateway 里的运行已停止**（运行状态看 job state 与历史）。→ 判据：**别用"进程在不在"判断任务活没活**。
+- **与 `ei-reliability` 既有"启动期重排而非重放/回补时间窗边界"分工**：那条给的是原则，本条补**具体阈值（30s→5min、5 次告警）**、**同 run record 恢复**、**崩溃不等幂**、**不重放清单**，重叠约 45%、独有增量 >55%。→ **提升层**：工作流（重启/崩溃后的恢复判断）／工具（退避参数与 skipMissedJobs）。触发词：rescheduled not replayed、skipMissedJobs、terminal result restored、delivery Unknown、remaining timeout、not guaranteed exactly once、30 seconds doubling to five minutes、empty client process。
