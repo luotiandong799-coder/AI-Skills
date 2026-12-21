@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.18.4
+version: 1.19.0
 agent_created: true
 module: SI
 description: >-
@@ -279,3 +279,11 @@ description: >-
 - **★凭据配置面在组件层，可被全局变量引用**：这决定了轮换方式——换全局变量即换全链路凭据（一次改动影响所有引用者）。→ 判据：改前先查引用者清单，别在共享变量上做定点轮换。
 - **与 §r1506A-1（读侧可见性跟随凭据可用性）与 §r1502B-3（执行期快照）分工**：那两条管"能不能看"与"何时生效"，本条管**多跳调用时用谁的身份**，重叠约 30%、独有增量 >60%。→ **提升层**：工具（多跳凭据配置）／工作流（加跳数即重验身份）。触发词：global variables in header、x-api-key propagation、nested MCP server、caller identity、service credential。
 
+
+## r1507B-2 · 委托令牌的三道闸：一次性短时、权限只取签发者子集、绑定"用户×环境"两维（来源：pipedream.com/docs/connect/managed-auth/tokens，2,201 字符，2026-12-21 r1507B 实拉；逐串命中 `Connect tokens currently have a 4-hour expiry, and can only be used once` / `Always pass scope when you create a Connect token` / `A Connect token can only get scopes that your API client also has` / `Tokens are scoped to end users and environments` / `you pass an external_user_id and an environment` / `it will be saved for that external_user_id in the specified environment` / `webhook_uri`）
+
+- **★委托令牌的权限上限是签发者自身权限的子集，不会更大**：令牌能拿到的 scope 只能 ≤ 调用方 API client 自己拥有的那部分，且要**每次签发时显式列**、只列前端真正要用的那一个（如 `connect:accounts:write`）。→ 判据：**"给子流程/子 agent 发令牌"不能顺手发全量 scope**；默认收紧到本步必需，签发者没有的权限连授都授不出去。
+- **★绑定必须写满两维：操作者 × 环境**：令牌创建时就钉死 `external_user_id` 与 `environment`，之后用该令牌连成的账号只落在"这个用户 × 这个环境"格子里。→ 判据：少绑一维就串——只绑用户会在测试/生产间串号，只绑环境会串用户；**绑定维度是设计决定，不是实现细节**。
+- **★短时 + 一次性是配套的**：4 小时过期且只能用一次；用完即废，泄漏窗口≈一次点击。→ 判据：前端拿令牌换连接的场景一律用一次性短票，别发长效 key 到浏览器。
+- **★连接流程要有回调面**：签发时可带 `webhook_uri` 接收连接状态与错误，UI 不必轮询。→ 判据：异步授权一定要留一个服务端可收的状态通道，否则"用户说连上了但系统没记录"无从排查。
+- **与 §r1397A-3（分享只委派动作不委派身份）、§r1506C-1（多跳凭据两身份）分工**：那两条管"谁是执行主体"，本条管**令牌的权限上限与绑定维度怎么设**，重叠约 35%、独有增量 >55%。→ **提升层**：工具（令牌签发参数）／工作流（授权链路设计）。触发词：4-hour expiry、used once、scope subset、API client also has、external_user_id、environment、webhook_uri、一次性短票。

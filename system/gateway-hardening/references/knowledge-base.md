@@ -210,3 +210,11 @@
 - **★容量是双上限 + 天数封顶**：活动账 30 天/10 万行、外发进度 30 天/20 万行、身份上下文 30 天/10 万行、决策事实 30 天/25 万行；**查询即使未清理也永不返回超 30 天数据**；采集关闭后清理照跑。
 - **★升降级的真实后果要写进运维文档**：身份/进度/决策表**首次使用时建表、不升 schema 版本**，旧构建直接忽略；但旧读者会把带 authority subject 的决策回执读成 `corrupt`/`unknown`，**升回去才恢复**；反过来，旧构建可拒绝打开更新 schema 的库。
 - **分工**：r1404A-2 管失败告警归并、r1405A-2 管打包边界；本条管**审计台账自身的设计约束**，重叠约 15%。→ **提升层**：工具（台账字段与容量设计）／可复用 Skill（审计台账五问：存不存内容、假名可逆吗、密钥坏了怎么办、超限谁清、旧版本读得懂吗）。触发词：metadata_only、键控假名、HMAC 相关性别名、密钥不轮转、admission 入队、30 天上限、行数上限、旧版本读 corrupt。
+
+
+## r1507B-1 · 隔离优先于密度：并发度就是隔离开关，调高并发等于把"单任务故障域"换成"共享命运域"（来源：activepieces.com/docs/install/guarantees/reserved-resources.md，3,806 字符，2026-12-21 r1507B 实拉；逐串命中 `Every flow runs alone in its own worker, with a guaranteed slice of CPU and memory that nothing else can take` / `We chose this: isolation over density` / `The worker is OOM-killed with MEMORY_LIMIT_EXCEEDED, the run is requeued and retried elsewhere` / `About 300 MB of a 1 GB budget is overhead for a warm process with pieces loaded` / `Running AP_WORKER_CONCURRENCY higher packs multiple flows into one container and reintroduces the shared fate it removes` / `a single OOM takes down all in-flight jobs in that container` / `To handle larger work, split it into multiple flows`；全库 `isolation over density` 0 · `共享命运` 0）
+
+- **★同一台机器上"能跑几个"和"出事死几个"是同一个旋钮**：并发度 1 时每个容器只跑一个任务，OOM 只杀自己这个 job，其余在飞任务不受影响；并发度一提，多个任务塞进同一容器、共用同一个 CPU/内存上限，**一次 OOM 带走容器里全部在飞任务**。→ 判据：把并发度当"故障域开关"而不是"吞吐旋钮"；本地同时跑多 agent/多任务时，一个进程跑多个任务＝共享命运，要隔离就一个任务一个进程。
+- **★内存预算要先扣常驻开销**：1 GB 配额里约 300 MB 是热身进程 + 已加载插件的固定开销，真正属于任务的是剩下的部分。→ 判据：算"这个任务要多少内存"用**可用额 = 配额 − 常驻**，别拿总配额当任务预算，否则压着上限跑必然 OOM。
+- **★任务变大先拆任务，不要先加并发**：官方给的扩容路径是"拆成多个流程（一个流程用 webhook 调另一个，或每个只处理更小的一批）"，而不是提高单容器并发。→ 判据：先拆再并；用并发换吞吐会同时把隔离保证退掉。
+- **与 `si-safety-governance`（沙箱/权限面）分工**：那条管"能碰到什么"，本条管**资源与故障域怎么切**（同机多任务的 OOM 半径）。→ **提升层**：工作流（并发与故障域设计）／工具（容器资源上限语义）。触发词：isolation over density、AP_WORKER_CONCURRENCY、MEMORY_LIMIT_EXCEEDED、shared fate、300 MB overhead、split into multiple flows。

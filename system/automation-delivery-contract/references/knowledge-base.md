@@ -403,3 +403,13 @@
 - **★摘要要截断，计数不能丢**：`total ≤ 100` 才附 `signals` 明细，超过只传计数并置 `signalsTruncated`；单次等待上限 `AP_MAX_BARRIER_SIGNALS` 默认 10 000。→ 判据：汇总结构分"计数层必在、明细层可截"，别让宽扇出把回执撑爆。
 - **★超时不是删除，是死信**：`deadLetteredAt` 置位后，到期扫描直接跳过该行、运行停在暂停态。→ 判据：排查"卡住的等待"先看有没有死信标记，别只看时间——"到期没动"和"到期被跳过"是两种状态。
 - **与 §r1506C-3（四态怎么读）分工**：那条管"跑完怎么记账"，本条管**等待原语的设计不变量与令牌粒度**，重叠约 30%、独有增量 >60%。→ **提升层**：工作流（汇合点设计）／工具（waitpoint/barrier 语义）。触发词：floor rule、no configuration can produce a hang、releaseOnFirstFailure、requiredSuccesses、resume-link token、unguessable、signalsTruncated、deadLetteredAt。
+
+
+## r1507B-3 · 媒体的可压/不可压要分流：动图宁拒不变形，保真要留原字节通道，类型嗅探有明确优先级（来源：docs.openclaw.ai `nodes/images`，7,314 字符，2026-12-21 r1507B 实拉；逐串命中 `Opaque images are recompressed to JPEG (starting at 2048px on the long side); images with transparency stay PNG` / `JPEG/PNG/WebP sources already within budget are sent unchanged` / `GIFs and animated WebP keep their original bytes; oversize animations are rejected, not flattened` / `--force-document` / `MIME detection prefers sniffed magic bytes, then the file extension, then response headers` / `a generic sniffed container (application/octet-stream, zip) never overrides a more specific extension mapping` / `Video: pass-through up to 16MB` / `Documents: anything else, up to 100MB` / `--dry-run`）
+
+- **★压缩前先分类，不能一把梭**：不透明图才重压 JPEG（长边从 2048px 起压），带透明度的留 PNG，预算内的原样发；**动图（GIF/动画 WebP）保留原字节，超限直接拒，不压平**。→ 判据：**"压平"是内容损坏不是优化**；把动画压成单帧等于换了个东西发出去，宁可报错让用户改小。
+- **★要有保真通道**：`--force-document` 用文档形态发送以保住原始图像字节、避开渠道二次压缩。→ 判据：图里有细小文字/线条/配色要求时走保真通道，别指望"看着差不多"。
+- **★类型嗅探有优先级，通用容器不许覆盖具体扩展名**：magic bytes > 扩展名 > 响应头；`application/octet-stream`、`zip` 这类通用判定**不得**盖掉更具体的映射（XLSX 不能被当成 ZIP）。→ 判据：文件"被当成别的类型"先查嗅探顺序；拿通用容器结果去覆盖具体扩展名，是批量误判的常见根因。
+- **★按类型分别设上限，别用一个总数**：视频直通 16MB、文档 100MB、音轨转 Opus/OGG（48kHz 单声道 64kbps，20 分钟封顶）——不同类别的容忍度差一个量级。→ 判据：限流/限体积要按媒体类别给，一个全局上限要么误伤文档要么放过大视频。
+- **★发送前先 dry-run 看解析后的载荷**：`--dry-run` 打印解析结果不真发。→ 判据：调试"发出去的图和我想的不一样"先用 dry-run 看最终形态（格式、尺寸、文件名），比反复真发便宜。
+- **与 `automation-delivery-contract` §r1506C-3（扇出四态）分工**：那条管"投递结果怎么读"，本条管**载荷在投递前被怎么改造**，重叠约 20%、独有增量 >70%。→ **提升层**：工具（媒体投递参数）／工作流（发图前的分类与保真判断）。触发词：rejected not flattened、transparency stay PNG、force-document、magic bytes > extension > headers、octet-stream never overrides、16MB / 100MB、dry-run。
