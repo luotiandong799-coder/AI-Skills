@@ -5612,3 +5612,34 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★查二进制先解引用再看**：`strings` 打在 `shared-server/jcode` 上读的是 **70 字节的符号链接本身**，不是程序。→ 判据：**先 `readlink -f` 拿到真实路径再检查**；否则会得出"改动没进二进制"的错误结论。
 - **★诊断输出可能根本不在你盯的地方**：`crate::logging::info` 写日志文件而非 stderr，用它给代码路径打点，`--trace` 下什么也看不到。→ 处置：临时用 `eprintln!`，提交前删掉；**"加了日志但没输出"先疑日志目的地，不疑代码没执行**。
 - **分工 + 提升层**：与 §r1494B-2（停止六类与 needs_investigation）、既有"无完成证据不算 Done"互补——那两条管"这轮停得对不对"，本条管"**你以为在跑的那份代码到底是不是新的**"，属更前置的一层。**提升层**：工具（构建/部署生效核对）/ 工作流（改完必走"重指+重启+解引用核对"三步）。触发词：构建不等于生效、惰性二进制、symlink 重指、守护进程旧版本、readlink -f、日志写到文件。
+
+
+## 下沉·r1231B-2
+
+## r1231B-2 · "模型变笨"先查 harness：压缩阈值换窗口崩塌与静默环境坑
+- **★三类 harness 故障长得像能力下降**：turn_mismatch 在长任务上突降、压缩循环失控（runaway compaction）、rollout 停在异常精确的 token 整数结尾——出现任一先查工具链，别先归因模型。
+- **★压缩余量按绝对值设，换窗口就塌**：为 1M 窗口设的 65k headroom 挪到 131k 窗口把阈值压到 32k，19 次试验压缩 452 次、72% 时间在压缩、86 次里 41 次超时；清零多余余量才恢复。→ 判据：**余量按窗口比例算，换模型/换窗口后重算阈值，并实测"压缩时间占比"**。
+- **★两侧账本口径不一致会静默丢样本**：一次无工具请求被 harness 记成 agent step、采集代理标成 auxiliary，两边错位 → 训练侧拒收约 12% 长任务 rollout，直到对齐 auxiliary step 口径才恢复；跨系统对账必须显式约定"这一步算谁的一步"。
+- **★环境故障不响铃，只掉分**：验证器 60s 上限遇上中位 68s、p99 232s 的成功校验 → 负载一高超时从 0 涨到 63%；testbed 未进 PATH 批量报 "No module named pytest"；grader 抛异常不写 reward 文件，坏补丁被静默放过而不是判 0；sandbox 标签超 100 字符导致 704 次 rollout 一步没跑。
+- **★落地动作**：长任务回归前先跑 harness 健康三查；任一项不通过，结论只能标"工具链未验证"，不得写成模型性能对比。
+- **提升层**：工作流（排障假设清单先 harness 后模型）/ 可复用 Skill（harness 健康三查：阈值是否随规模重算、对账口径是否一致、失败是否都落成显式分数）。触发词：runaway compaction、turn_mismatch、compaction headroom、verifier timeout、silent grader crash。
+
+
+## 下沉·r1254C-3
+
+## r1254C-3 · 账本式闭环：入口锁范围、失败回上游、出口三段证据齐了才许出结论（来源：GitHub `aels/redcat`·`README.md`（SHA `5cf01299ebbe7656b3eb5da600db848df1351f4c`，2026-12-12 r1254C 经 GitHub MCP 实拉）；逐串命中 `scope locked` 写前 0 / `RECON <-> ENUMERATE <-> VALIDATE -> EXPLOIT` / `append-only case ledger` / `SHA-256 hashed artifacts` / `every confirmed finding has observation + reproduction + impact` / `no provisional verdicts may remain` / `verify --report`）
+
+- **★入口闸：范围（目标/深度/时间窗/边界规则）一次性锁定前不许任何动作**，锁定后本次会话不可改。→ 判据：**范围漂移是越界最常见的起点**；把它当“执行细节”而不是前置条件，后面所有证据都不可信。
+- **★每个观察先写成假设，再用证据判真判假；判假就回上游**（观察↔枚举↔验证 之间留回边），不是继续往下走。→ 判据：**流水线式“这步失败就跳过”会把失败藏进最终报告**；回边才是闭环。
+- **★账本 append-only，证据件按 SHA-256 入账**：改过的证据无法冒充原件；每条确认发现必须有 observation（看到什么）+ reproduction（怎么复现）+ impact（影响是什么）三段。→ 判据：**三段缺一即不算确认**；“我觉得有风险”只能进疑似栏。
+- **★出口闸：`verify --report` 不通过就阻断结论**；账本里残留任何 provisional 裁决也不许出报告。→ 判据：**结论前先让机器证明证据链完整**，比人自查可靠。
+- **★“确认”与“疑似”分两栏**：疑似不进结论段，只进待办段，并写明“缺哪一段证据”。→ 判据：**混栏会把待查项读成已证事实**。
+- 与 r1217A-2（共享前提专项证伪）重叠约 40%；独有增量是**入口锁范围、失败回边、哈希账本、出口三段闸、provisional 禁残留、确认/疑似分栏**，>55%。
+- 提升层：工作流（闭环顺序）/ 可复用 Skill（账本与报告模板）/ 工具（哈希入账与校验）。触发词：scope locked、回边、append-only、SHA-256、observation/reproduction/impact、verify --report、provisional。
+
+## r1498B-3 · 复现要能离线重放：录制一次真实会话，再用脚本化 provider 无凭据重跑（来源：同上 `go-steer/core-agent` README「Providers」段；逐串命中 `Mock providers for credential-free testing: --provider=echo and --provider=scripted --script=path.jsonl` / `--record-to=path.jsonl captures any real session for later replay` / `wait_and_verify — bounded, read-only poll-until-condition, no shell required`）
+- **★先录后放**：把一次真实（失败的）会话原样录成 jsonl，再用 scripted provider 按脚本逐条回放模型输出——**不花 token、不需凭据**，把"偶发"变成"可复现"。
+- **★三种假 provider 分工**：`echo` 只验管道通不通；`scripted` 按脚本回放固定回复（测编排/工具循环）；录制文件供回归。判据：修 bug 前先有一条能复现的录制样本。
+- **★等待用"有界只读轮询"而不是 sleep**：`wait_and_verify` = 轮询直到条件成立、有上限、只读、不需要 shell。自造 `sleep 30` 要么浪费要么不够，且无法证明条件真的成立。
+- **落地**：重放差异只能来自代码改动，不能来自模型随机性——这就是把"模型不确定性"从 debug 变量里排除掉。
+- **判重**：`record-to`/`wait_and_verify` 全库 0 命中，`scripted` 命中 3 个 SKILL 但均为"脚本化执行"非重放。重叠 <20%。**提升层**：工具（录制/回放）/ 工作流（有界验证）。触发词：record-to、scripted provider、离线重放、wait_and_verify、bounded poll。

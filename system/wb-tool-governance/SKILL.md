@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.16
+version: 1.23.17
 agent_created: true
 module: EI
 modules: EI,TI
@@ -22,21 +22,10 @@ modules: EI,TI
 
 ## r1305B-3 · 根被卸载后仍保持选中并"大声失败"，绝不静默回退到别的根
 
-- **★卸载不等于回退**：所选根卸载后，查找与调用以 `TOOL_REGISTRY_UNAVAILABLE` 失败；**未加载的根保持选中状态**，不会悄悄去用另一个根。→ 判据：**能力消失要表现为错误，不能表现为"换了个来源照常工作"**，否则权限边界被静默改写。
-- **★根不得包含或读取自身**：`setRoot()` 直接拒绝这样的注册表，避免"根通过自己查询自己"形成环。
-- **★同一个根重复选中不重复包含**：注册贡献只被包含一次，避免工具被注册两遍后产生重名冲突。
-- **落地**：给工具集/插件集设计"根"概念时，把"根丢失=硬错误"写进契约；宁可任务失败，也不要落到另一个权限面。
-- **提升层**：工具（根生命周期）／工作流（权限面稳定）。触发词：TOOL_REGISTRY_UNAVAILABLE、unloaded root stays selected、no silent fallback。
-
+（全文已下沉 references/knowledge-base.md 同名小节）
 ## r1305B-4 · 每个模型步在请求前冻结工具清单：本步之后才出现的工具一律 UNKNOWN_TOOL
 
-- **★可见性按步冻结**：每次模型请求前，把当时可见的条目捕获成 `ToolStep`；该步的 schema、批量执行、程序内调用都只能用这份清单。
-- **★这带来一个可预期副作用，且应当被接受**：调用"同名替换后的新定义"，或调用"模型响应期间才加进来的工具"，在本步内一律 `UNKNOWN_TOOL`，下一步才生效。→ 判据：**工具面在一步之内不可变**，换来的是可复现与可审计。
-- **★错误要教会模型下一步怎么做**：失败消息要列出本步可调用的条目（例如只暴露程序入口时，明确告诉模型"用 run_code"），而不是只说"没有这个工具"。
-- **★派发只跑"调用被准备时捕获的那份定义"**：注册表在执行开始时已不再提供该定义，也按 UNKNOWN_TOOL 失败，避免"检查和执行用了两个不同版本"。
-- **落地**：自建 agent 循环时，在组装请求处快照工具清单并全程引用；工具热更新留到下一步生效，别在步内换实现。
-- **提升层**：工具（清单冻结）／工作流（步内可复现）。触发词：ToolStep、UNKNOWN_TOOL、snapshot at request assembly、step-frozen tool surface。
-
+（全文已下沉 references/knowledge-base.md 同名小节）
 ## r1305C-1 · 模型看到的 schema 是"投影"出来的：宿主侧字段一律不许进请求（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/tools.md`（SHA `e09822597394d784db4dbcff4f258d3d3477d7ed`，2026-12-14 r1305C 实拉） §ToolDefinition 头段；命中 `projectToolSchema() builds each model-facing ToolSchema by an explicit allowlist` / `must never leak into a model request`）
 
 - **★进请求的只有名字、描述、参数**，其余全部留在宿主侧：规范化输出声明、执行函数、收尾回调、超时预算、prompt guidance、并发安全标记、界面 presenter。实现方式是**显式白名单投影**，而不是"结构性删字段"。
@@ -495,3 +484,10 @@ modules: EI,TI
 - **★多家审计可以互相打架，按最严者处置**：同一批技能里，Gen 判 `Safe`、Socket 报 `0 alerts`、Snyk 判 `Critical` 同时存在；**4.9M 安装量的头名在 Snyk 是 Critical**——安装量与安全性不相关，不能用热度代替安全判断。
 - **★装前四看**：总体 status、risk 等级、findings 明细、它要求的凭据/权限/环境变量；再看 owner、版本、changelog 等信任信号。**Pass 也只降低概率，不替代判断**。
 - **落地口径**：引入外部技能/插件/脚本前，把"该怎么办"和"有多大权力"分开写；未完成审计写成未完成；多源结论冲突时按最严一档处理；不拿安装量当安全证据。**提升层：工具（第三方能力引入治理）**。触发词：审计双轴、status vs risk、Pending 不算通过、多家审计打架、安装量不是安全证据。
+
+## r1498B-1 · 把"先计划后执行"做成门，不是写成叮嘱：要求模式下没记录计划就拒绝改数据的调用（来源：GitHub `go-steer/core-agent` `README.md`，SHA `2b9a1dd22a231c537f05aa9791b0f12f4f4fa3c1`，2026-12-21 r1498B 经 GitHub MCP 实拉；逐串命中 `Plan-first enforcement (permissions.plan_mode + record_plan tool + /replan slash)` / `under required, denies mutating tool calls until the model has recorded a plan for the current turn` / `turns "research → approve → execute" from a prompt convention into a substrate primitive` / `Under advisory (v2.9+) the plan artifact is still recorded but nothing is blocked, for unattended runs with no operator to approve` / `ask / auto / acceptEdits / plan / allow / yolo` / `auto places an approver model in front of the person`）
+- **★需求分级**：`required` = 未记录本轮计划即拒绝所有变更类调用（读、搜不拦）；`advisory` = 只强制记录、不拦（无人值守时用）。同一套机制两档，避免"要么全拦要么全放"。
+- **★计划是产物不是感想**：`record_plan` 落一条可检视的计划记录，改主意走 `/replan`——计划必须有版本痕迹，不能口头改。
+- **★批准者分档**：`ask` 问人、`auto` 先过一个批准模型再问人、`acceptEdits` 自动接受编辑、`plan` 只读规划、`allow`/`yolo` 全放。**默认不是 yolo**；"谁批准"要显式选，不能靠模型自觉。
+- **★配套**：变更类调用被拒时要把"去记录计划"作为下一步提示返回，而不是空拒。
+- **判重**：库内 `plan_mode` 仅 KB 2 处、`SKILL.md` 0 处；无"required/advisory 双档 + 计划版本痕迹"表述。重叠 <20%。**提升层**：工作流（执行门）/ 工具（计划记录器）。触发词：plan_mode、record_plan、required/advisory、变更类调用拦截。

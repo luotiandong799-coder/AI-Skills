@@ -9343,3 +9343,33 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **★技能里的事实断言要机检**：安装命令、版本号、包名、import 路径、API/参数名这类"会过期的事实"（该仓库 152 条）用 `verify-upstream.mjs` 对着上游源码校验——技能最贵的错不是写得不好，是**写着一个已经不存在的 API**。
 - **落地判据**：一份技能新增 ≥5 条外部事实，就必须有一条可重跑的上游核验（脚本或命令），结果进 CI；核不了的事实标"未核实"而不是省略。
 - **判重**：库内"适配器/上游"命中多（24/48 个文件），但均为单客户端适配或阅读上游；本条是**单一源生成 + 同步即失败 + 事实机检**三件套。重叠约 35%。**提升层**：工具（生成与校验脚本）/ 工作流（CI 同步门）。触发词：build:adapters、适配器同步、verify-upstream、事实断言机检。
+
+
+## 下沉·r1219B-3
+
+## r1219B-3 · 从工作痕迹生成个人 mode 技能：切片挖掘、2+ 片交叉、只写非默认规则（来源：GitHub `backnotprop/pstack`·`skills/automate-me/SKILL.md`，SHA `c316d723475091312b39e833d3fec1c9e65c0312`，2026-12-10 r1219B 实拉）
+- **只挖当前工作区的会话目录**，不跨项目 glob（那会读到无关项目的私聊）；把最近 2-4 周切成 3 片并行读，每片返回带证据指针的模式清单，而不是一段自由总结。
+- **七类信号**：回复偏好（长度/语气/格式/“说人话”纠正）、委派习惯（子代理/并行/专用流程）、验证姿态（什么算 done、单测还是真机复现）、代码与散文纪律（风格/lint/引用原则）、流程惯例（worktree/commit/PR/review）、元偏好（改技能/提新技能）、自主边界。**2+ 片重复才是高置信，单片信号默认丢弃**——一个偏好出现一次又被反例推翻，是噪声，不固化。
+- **先多选题再自由补充**：1-2 题、每题 4-6 个选项、可多选；先问“哪些领域最重要”，再对选中领域追问具体规则；最后一题自由文本收选项漏掉的；不要一次抛 20 题。
+- **聚类只写非默认规则**：响应风格/自主性/先理解/子代理/散文代码纪律/评审验证/流程/技能；像“沟通清晰”这种默认要求不立节；用户没有流程规则就整节省略；不强行对称。
+- **生成 `<handle>-mode/SKILL.md`**：description 触发写“名字 + `/<handle>-mode` + 按其风格工作”，不写 write code/review PR 这类通用词；默认 `disable-model-invocation: true`，只有用户明确要求每轮生效才关；更新模式只挖该 skill 最后修改之后的记录（`git log -1 --format=%cI <path>`），保留未被新证据推翻的旧节。
+- **引用不内联**：别的技能写路径引用，不粘贴全文；不发明比喻、不为 agent 写“诗”；模式技能是操作手册不是自传。
+- **交付前 vibe-check**：像不像本人、漏了什么；主观产物不用 create-skill 的 benchmark 循环，只有触发准确率真出问题才做 description 优化。改动走 worktree + PR，不直推 main。
+- **提升层**：工作流（切片挖掘→2+ 片交叉→结构化问→聚类→draft→迭代）/ 可复用 Skill（mode 技能模板）/ 模型（只写非默认规则）。触发词：automate me、-mode skill、working style、transcript slices、2+ slices、high-confidence pattern、only non-default rules、reference don't inline。
+
+
+## 下沉·r1225B-3
+
+## r1225B-3 · 一个 API 面要同时供“人读、Agent 读、MCP 调”三份产物：改接口必须三处同波更新（来源：GitHub `langbot-app/LangBot`·`README.md` 2026-12-10 本轮实拉；逐串命中 `The skills/ directory is the single source of truth for working with LangBot` / `AGENTS.md — Every repo ships an AGENTS.md (symlinked to CLAUDE.md)` / `the rule that API changes must keep the MCP server and skills in sync` / `llms.txt — Machine-readable project context for LLMs is published on the website` / `MCP Server — ... mirroring the HTTP API`）
+- **★仓库里的 `skills/` 就是唯一事实源，不是“又一份文档”**：插件开发、核心开发、端到端测试、部署、MCP 运维都从这一目录取方法；外部文档与教程只能是它的投影。→ 判据：**同一个操作出现第二种写法时，先改 `skills/`，再让其他面跟着变**；否则三份说明书会各说各话。
+- **★`AGENTS.md` 与 `CLAUDE.md` 用符号链接指向同一份，避免两套指令漂移**：原文 `symlinked to CLAUDE.md`；内容写架构、约定，以及“API 变更必须让 MCP server 与 skills 同步”的硬规则。→ 判据：**同一语义不要复制两份**；复制出来的第二份迟早只改一半。
+- **★API 面有三条发布通道，必须同波版本化**：HTTP API、镜像它的 MCP server、`skills/` 里的调用说明；再加网站上的 `llms.txt` 作为机器可读上下文。改一个端点/参数，三处都要在同一提交里更新并跑一遍端到端。→ 判据：**“HTTP 能通”只证明一条通道没坏**；MCP 工具描述与技能步骤仍可能指向旧参数，Agent 会照旧说明做错。
+- **与既有“单一事实源/环境是事实源”分工**：已有条目管文档去重与环境缓存；本条补**面向 Agent 的三通道同步契约（HTTP ↔ MCP ↔ skills ↔ llms.txt）与 symlink 防漂移**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（接口变更三处同波）/ 可复用 Skill（三通道发布检查单）/ 工具（MCP 镜像与 symlink）。触发词：single source of truth、skills/ directory、AGENTS.md symlinked to CLAUDE.md、API changes keep MCP server and skills in sync、llms.txt、mirroring the HTTP API、three surfaces。
+
+## r1498B-2 · 技能自己声明前置能力，装载时验不过就摘掉：别让指令去要求一个跑不了的环境（来源：同上 `go-steer/core-agent` README「Instructions, tools, MCP, skills」段；逐串命中 `A skill may declare requires: [shell, kubectl, gcloud] in its frontmatter` / `one whose requirements this runtime can't meet is withheld from the toolset at startup and named on stderr` / `instead of instructing the model to do something a distroless image cannot do`）
+- **★frontmatter 里写 `requires`**：技能声明它依赖的可执行物/工具（shell、git、python、某 CLI、某 MCP server），而不是在正文里写"请先安装"。
+- **★装载期判定，不满足就摘除**：运行时能验则验（命令存在、工具在场），验不过的技能**从工具集中移除**，并在启动日志点名——比让模型调用时撞墙省一整轮。
+- **★失败要可解释**：摘除时输出"缺什么"，而不是静默消失；否则用户以为技能不存在。
+- **★与"可选依赖"分开**：必备依赖缺失 = 摘除；可选依赖缺失 = 降级并在正文标注"此步不可用"。
+- **落地到自己**：技能顶部加 `requires:`（工具名/命令名），CLI 有 `which` 就验；无法验的（联网、账号）不写进 requires，改写"前置检查"一步。
+- **判重**：`requires` 命中 44 个 SKILL（多为正文表述"需要…"），无 frontmatter 声明位与"装载期摘除 + 点名"机制。重叠约 25%。**提升层**：工具（装载期校验）/ 可复用 Skill（依赖声明位）。触发词：requires、frontmatter 依赖、装载期摘除、stderr 点名。
