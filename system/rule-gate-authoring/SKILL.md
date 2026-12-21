@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.3
+version: 1.23.5
 agent_created: true
 module: SYS
 description: >-
@@ -294,3 +294,19 @@ description: >-
 - **★工作区提供的"执行配置"默认不可信**：仓库里的 `.npmrc`/registry/登录设置这类东西能改变"从哪里取包、用谁的凭据"，等于让代码仓库选择执行环境。规则：工作区来源的此类设置**整类忽略或白名单**，需要时由操作者在启动环境/全局设置里显式给。
 - **★判定方法一句话**：问"这份配置被改之后，下一个动作会去哪、用谁的身份、读哪个目录"——只要答案落在被治理对象手里，就要搬出去。
 - **提升层**：工具（策略文件位置校验）／工作流（信任边界清单：策略／归档／执行配置）。触发词：策略文件放哪、自举提权、工作区 npmrc、registry 设置、mirrored 目录、operator control。
+
+## r1516A-1 · 预演的成功不等于可执行：放行判据=阻断清单为空，退出码只管"预演跑完了"（来源：docs.openclaw.ai `releases/2026.12.17`（114,318 字符），2026-12-22 r1516A 实拉；逐串命中 `Lists database compatibility problems and invalid or unreadable settings in the JSON failure list when they would block an update` / `A preview can still exit successfully, so check that list in your automation` / `Inspect failures in openclaw update --dry-run --json for database-schema-preflight, invalid-config and config-read-failed`）
+
+- **★一个信号只能证明一件事**：预演/试运行（`--dry-run`）的进程退出码只证明**预演这个程序自己跑完了**，不证明被预演的动作可以执行——官方原文直接写明"preview 仍可能成功退出，所以要在自动化里查那份清单"。规则：**预演结果必须分成两个字段返回 `{exit, failures[]}`，放行判据只看 `failures[] 为空`**，退出码只用来判断"预演本身是否崩溃"。
+- **★阻断项必须带稳定错误码，按码分支而不是按文案匹配**：三个一手码 `database-schema-preflight`（库结构不兼容，禁止继续）、`invalid-config`（配置非法）、`config-read-failed`（配置读不到）对应三种不同处置——前两个是"改"，第三个是"先修可读性"。只给一句"升级失败"的预演等于没给信息。
+- **★"读不到"必须与"不合格"分开编码**：把不可读配置塞进同一个 failures 列表但给独立码，才能让自动化知道"这条不许自动改，只能人工补权限"；混成一个布尔值就会把权限问题当配置错误去"修"。
+- **★判据（可直接抄进门禁）**：① 预演输出必须是机器可读 JSON 且含 failures 数组；② CI 断言 `len(failures)==0`，断言失败时打印每条的 `code` + 目标对象；③ 任何"退出码 0 所以放行"的写法视为门禁缺陷。
+- **提升层**：工作流（放行判据分层）／可复用 Skill（预演报告 schema：exit / failures[{code,target,message}]）。触发词：dry-run 成功但受阻、预演退出码、failures 清单、预检错误码、schema-preflight、放行判据。
+
+## r1516A-2 · 先核"谁在判定"再信判定：检校器版本落后会把合法旧格式判成违规，且"无法检查"不等于"不合格"（来源：docs.openclaw.ai `releases/2026.12.17`，2026-12-22 r1516A 实拉；逐串命中 `This change must be in the installed updater. If an older updater rejects supported legacy settings, run openclaw doctor --fix and retry the update` / `Lets updates proceed with supported older settings in a single configuration file so Doctor can migrate them` / `Names the unavailable plugin folder during an upgrade instead of incorrectly reporting that individual plugins failed to load their repairs. OpenClaw leaves settings it cannot inspect unchanged` / `Fixes Doctor leaving plugin repairs unfinished after an update because it incorrectly reported that an installed provider such as DeepSeek was not ready while checking model references`）
+
+- **★"校验失败"要先分成两种，再决定信不信**：① 对象真的不合格；② **判定者不认识这种格式**。第二类最阴——旧版校验器把合法的旧设置判成非法，用户照着报错去改，反而把能用的配置改坏。规则：报错必须能回答"**是谁、哪个版本**在判定"；判定前先确认执行体版本 ≥ 引入该格式的版本，版本落后就先自更新修复器再重试，而不是先改被检对象。
+- **★"无法检查"是第三种状态，不许折算成"不合格"**：插件目录不可用、配置读不到、provider 引用查不动时，正确行为是**报出不可用的具体对象名 + 原样保留该项配置**，而不是"这一项修复失败"或"顺手清掉"。一手证据：官方把"误报 provider 未就绪导致修复中途停摆"和"把不可用插件目录误报成插件自身修复失败"都当 bug 修。
+- **★三类判定写进门禁输出**：`通过` / `明确不合格（必须引用被违反的规则 + 具体项）` / `无法判定（必须写原因：读不到、版本不支持、依赖不可用）`；只有第二类可以触发自动修复，第三类只能出报告并交人工。
+- **★迁移要有"支持旧格式"的显式阶段**：允许受支持的旧设置在单文件里先通过，再由迁移器改写；未知设置与跨文件拆分仍然硬失败——**兼容是白名单，不是"宽松"**。
+- **提升层**：工具（版本自检 + 三类状态返回）／工作流（先核判定者再改被检对象）。触发词：校验器版本、旧版判违规、无法检查、修复器自更新、provider 误报、迁移白名单。

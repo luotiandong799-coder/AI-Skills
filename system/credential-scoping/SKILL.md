@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.3
+version: 1.23.4
 agent_created: true
 module: SI
 description: >-
@@ -341,3 +341,12 @@ description: >-
 - **★排队中的动作要复检授权时效**：SDK 提交的系统事件在排队期间可能跨过网关重启、提交设备失权——执行前必须重新校验"提交者现在还有没有这个权"，失权即丢弃，而不是"已经排上了就跑"。
 - **★判据**：任何"把工作挪到别处继续"的动作（fork／share／delegate／replay）都要带三样东西——约束、身份、过期时间；缺一样就按最严处理。
 - **提升层**：工作流（派生对象权限继承与复检）／工具（队列执行前的授权再校验）。触发词：fork 后失约束、共享会话权限、委派 ACP、约束交集、排队事件失权、replay 前复检。
+
+## r1516A-3 · 标识符解析只许"精确命中或报错"：容错截断/模糊匹配会把写操作落到别人身上（来源：docs.openclaw.ai `releases/2026.12.17`，2026-12-22 r1516A 实拉；逐串命中 `Rejects malformed agent IDs that could change another agent's identity, bindings, credentials, files or sessions` / `Surrounding spaces and differences in ASCII letter case still work` / `Fixes saved conversation searches returning another agent's chats when a nested filter contains a malformed agent ID. The Gateway now reports an invalid request instead of dropping characters to find a match`）
+
+- **★ID 解析是权限边界，不是输入美化**：一个畸形 agent ID 若被"尽力匹配"到另一个真实对象，后果是**身份、绑定、凭据、文件、会话**五样一起被改/被读——不是"查无此项"，而是"改错人"。
+- **★归一化白名单只有两条**：首尾空白、ASCII 大小写差异。除此之外（截字符、去分隔符、前缀/模糊/编辑距离匹配）**一律报错**。一手证据：官方明确把"丢字符去凑一个匹配（dropping characters to find a match）"当缺陷修掉，改成整请求报错。
+- **★检索接口也必须同规则**：嵌套过滤器（`scope.agentId` 之类）里的畸形 ID 若降级成模糊搜索，返回的是**别人的数据**——读接口的越界同样算越权。规则：检索参数校验与写操作同一套，不因为"只是查询"就放宽。
+- **★空值语义写死，别让"省略"与"空串"等价**：可省略字段 → 用默认路由；显式传空/空白 → 报错。否则"我没指定"和"我指定了个空"会走成同一条路，事后无法归因。
+- **★判据**：任何对外暴露的 ID 入口（CLI 参数、API 字段、会话标签、Skill 名）都要有一条"畸形 ID 必须 400/报错"的测试用例，且断言**没有对象被修改**。
+- **提升层**：工具（标识符校验与归一化白名单）／可复用 Skill（ID 输入规范）。触发词：畸形 ID、兜底匹配、丢字符、改错 agent、scope.agentId、省略与空串、ID 归一化白名单。
