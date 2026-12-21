@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.10
+version: 1.18.11
 agent_created: true
 module: EI
 description: >-
@@ -362,3 +362,13 @@ description: >-
 - **★归属由宿主验证，不由消息内容自报**：请求人身份取宿主侧已验证的 ingress 账户，跨渠道一致；文本里写"我是管理员"不算。
 - **★运行前重验所有者，缺失就暂停并给修复指引**：所有者配置缺失时**不跑**（不猜、不降级成默认人），给出可执行指引让人补，而不是静默失败后继续投递。
 - **提升层**：工具（任务归属与授权）／可复用 Skill（派生任务归属三问：谁提的、谁验的、缺了怎么办）。触发词：verified requester、originating opener、owner profile missing、pause not guess。
+
+## r1519C-2 · 错误处理器的载荷有两种形状：主流程节点失败 vs 触发节点自身失败，字段不可假设
+
+- **来源**：n8n《Handle errors gracefully》`https://docs.n8n.io/build/flow-logic/handle-errors-gracefully.md`（5,551 B，2026-12-22 r1519C 实拉；逐串命中 `All information is always present, except:` / `execution.id: requires the execution to be saved in the database. Not present if the error is in the trigger node of the main workflow, as the workflow doesn't execute` / `execution.retryOf: only present when the execution is a retry of a failed execution` / `If the error is caused by the trigger node of the main workflow ... the data sent to the error workflow is different. There's less information in execution{} and more in trigger{}` / `WorkflowActivationError` / `Use the Stop And Error node ... to force executions to fail`）
+- **★常规形状**：`execution{id,url,retryOf,error{message,stack},lastNodeExecuted,mode}` + `workflow{id,name}`——定位靠三件套 `lastNodeExecuted`（哪一步）+ `error.message` + `error.stack`，`mode` 区分手动还是自动触发。
+- **★三个字段是有条件的，不是恒有**：`execution.id` / `execution.url` 需要执行记录已入库；**触发节点自身失败时工作流根本没执行**，所以这两个字段直接不存在。`execution.retryOf` 只在"这次是上次失败的重试"时出现——判断是否重试只能看它，不能靠 id 变化猜。
+- **★触发节点失败会换成另一套结构**：信息从 `execution{}` 挪到 `trigger{error{name:'WorkflowActivationError',context,cause{message,stack},timestamp,message,node},mode:'trigger'}`，`execution{}` 里反而更少。→ 错误处理器若写死读 `execution.id`，遇到"上游压根没启动"这类最需要告警的场景会拿到空值。
+- **★错误链必须主动验证**：用 Stop And Error 一类节点在指定条件下强制失败，确认错误处理器真被触发、字段真到手——否则只是"写了没测"。
+- **判据**：告警里 id/url 为空 ⇒ 先分清是"触发节点失败"还是"执行未入库"，按 `trigger{}` 分支取字段；错误处理器上线前至少做一次强制失败演练。
+- **提升层**：工具（错误载荷契约）／工作流（强制失败演练）。触发词：Error Trigger、lastNodeExecuted、retryOf、WorkflowActivationError、Stop And Error。

@@ -116,3 +116,13 @@
 - **★选择参数的空值要在派发前拒**：给了场景列表就至少一个非空 ID，纯空白的选择在派发执行器之前就报错，不能"空选择=跑全部"地静默兜底。
 - **★并行要隔离 worker**：默认并发 4 且**上限=选中场景数**，每个场景跑在独立 worker 里；要串行就 `--concurrency 1`，别靠"看起来是顺序的"假设。
 - **提升层**：可复用 Skill（测试证据契约）／工作流（CI 退出码策略）。触发词：测试证据、覆盖率映射、qa-evidence、allow-failures、并发 worker、空选择。
+
+## r1519C-1 · 评测分两档按阶段选：部署前轻评测看人眼，部署后指标化；缺陷必须入集并跑全量回归
+
+- **来源**：n8n《Understand why to test》`https://docs.n8n.io/build/integrate-ai/test-and-improve-ai-workflows/understand-why-to-test.md`（6,453 B）+《Run quick evaluations》（7,803 B），2026-12-22 r1519C 实拉；逐串命中 `Light evaluation (pre-deployment)` / `Metric-based evaluation (post-deployment)` / `Building a clean, comprehensive dataset is hard` / `When you discover a bug, you can add the input that caused it to the dataset` / `it's important to run the whole dataset over the workflow again as a regression test to check that the fix hasn't inadvertently made something else worse` / `Since there are too many test cases to check individually, evaluations measure the quality of the outputs using a metric`）
+- **★两档的差别不是精度，是阶段**：轻评测在部署前——数据集小、手造或 AI 造、**实际输出必需、期望输出可选、指标可选**，每轮迭代收益大；指标评测在部署后——数据集大、主要来自生产执行、**期望输出通常必需、指标必需**，每轮收益小。选错档：前期搭指标是浪费，后期靠人眼是没有回归网。
+- **★轻评测的最小闭环四步**：建数据集（输入列 + 可选期望输出列 + 空的输出列）→ 接评测触发器逐行跑 → 用"设输出"把结果写回数据集 → 并排看。单行调试时把"最多处理行数"设成 1，别一上来跑全集。
+- **★缺陷入集是硬规矩**：发现 bug 就把**引发它的那条输入**加进数据集；修的时候跑**全量**做回归，确认没有把别处弄坏。"修好了"只针对一条样例不算修好。
+- **★期望输出可选的代价**：没有标准答案时人能评，但一旦要做自动比对/趋势追踪就必须补期望值——轻评测转指标评测的第一步是补标签，不是先写指标函数。
+- **判据**：还在"逐条看输出对不对"⇒ 轻评测，别急着上指标；已经上线还在逐条肉眼看 ⇒ 缺回归网，先建集再谈指标。
+- **提升层**：工作流（评测档位与回归闭环）／可复用 Skill（评测清单）。触发词：light evaluation、metric-based、defect to dataset、regression test、expected output optional。

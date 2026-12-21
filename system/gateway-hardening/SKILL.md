@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.3
+version: 1.18.4
 agent_created: true
 module: SI
 description: >-
@@ -303,3 +303,14 @@ description: >-
 - **★解释器选项会改变"被执行的目标文件"**：`zsh -O`/`+O` 这类开关足以让审批阶段解析到的脚本与真正跑的不是同一个；解析不了的（`fish` 带选项）就不许猜——直接要求显式批准。
 - **★判据**：审批面必须回答"最终执行体是谁"，答不出就 fail-closed；把参数按空白切成数组再判断，等于自己制造绕过点。
 - **★提升层**：工具（命令审批解析）／可复用 Skill（命令审批四问：谁启动、启动时加载什么、选项改了目标吗、解析不确定怎么办）。触发词：BASH_ENV、ENV、env -S、--split-string、zsh -O、fish options、approval target mismatch。
+
+## r1519C-3 · 护栏按"检查点 × 响应"两维配：模型类检查只能拦或送审，不能定点遮盖
+
+- **来源**：n8n《Guardrails and approvals》`https://docs.n8n.io/build/build-and-manage-agents/guardrails-and-approvals.md`（10,148 B，2026-12-22 r1519C 实拉；逐串命中 `Guardrails are rules you attach to an agent. They apply to the whole agent, so you set them up once instead of on each tool` / `User messages agent` / `Agent responds to user` / `Agent calls a tool` / `Tool responds to agent` / `n8n selects all four by default, and you must keep at least one` / `Block execution` / `Redact the match` / `Send to review` / `Pattern-based types ... support all three. Model-based types ... and custom workflow guardrails support Block execution or Send to review`）
+- **★先定检查点，再定规则**：四个位置——用户→agent、agent→用户、agent→工具、工具→agent（后两个受"所有工具/指定工具"开关控制）；默认四个全开，**至少要留一个**。→ 只在"用户输入"上设防，等于对"工具返回内容"完全裸奔，而后者正是间接注入的入口。
+- **★三响应是三种不同后果**：Block（整单不执行）、Redact（删掉命中片段后继续）、Send to review（送审批后按决定继续）。选哪个决定了用户体验与安全强度，不是配置细节。
+- **★能力矩阵决定可选响应**：pattern 类（关键词 / PII / 密钥 / URL）三种都支持；**model 类（越狱、NSFW、话题跑偏）与自定义 workflow 护栏只支持 Block 或 Send to review**——模型判断给不出"该删哪一段"的边界，所以无法定点遮盖。→ 想要"遮盖后继续"就别用模型类规则，改用可定位的 pattern 规则。
+- **★护栏绑在 agent 整体，不逐工具配**："set them up once instead of on each tool"；workflow 里的 Guardrails 节点是另一套（查流程内文本），两者不要混谈。
+- **判据**：想对模型类命中做"遮盖后继续"⇒ 做不到，改走拦或送审；只想给某个工具加限制 ⇒ 关掉"所有工具"再逐个勾；配完拿一条**应当被拦**的请求实测一次，跑通了才算配上。
+- **与 r1392C-3 分工**：那条讲送审无人接时 fail-open（失效模式）；本条讲**检查点维度与响应可选范围**（怎么配）。重叠 <35%。
+- **提升层**：工具（护栏配置矩阵）／可复用 Skill（配置检查单）。触发词：guardrail checkpoints、redact、send to review、pattern vs model-based、run on all tools。
