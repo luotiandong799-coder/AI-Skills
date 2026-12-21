@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.4
+version: 1.18.5
 agent_created: true
 module: SI
 description: >-
@@ -314,3 +314,13 @@ description: >-
 - **判据**：想对模型类命中做"遮盖后继续"⇒ 做不到，改走拦或送审；只想给某个工具加限制 ⇒ 关掉"所有工具"再逐个勾；配完拿一条**应当被拦**的请求实测一次，跑通了才算配上。
 - **与 r1392C-3 分工**：那条讲送审无人接时 fail-open（失效模式）；本条讲**检查点维度与响应可选范围**（怎么配）。重叠 <35%。
 - **提升层**：工具（护栏配置矩阵）／可复用 Skill（配置检查单）。触发词：guardrail checkpoints、redact、send to review、pattern vs model-based、run on all tools。
+
+## r1520B-1 · 审批要分作用域：一次 / 整会话 / 带理由拒绝，且"能否升级为整会话"由工具自己声明
+
+- **来源**：n8n《Connect an agent to your app with the API channel》`https://docs.n8n.io/build/build-and-manage-agents/api.md`（15,460 B，2026-12-22 r1520B 实拉；逐串命中 `supports_session_approval` / `Whether you can approve this tool for the rest of the conversation` / `scope` / `once (default) or session` / `With session, the agent can use the tool for the rest of the conversation without asking again` / `Only allowed when supports_session_approval is true` / `reason` / `Why you denied the action. The agent reads it and can explain the denial in its reply` / `The message text can be empty, because the agent pauses as soon as it calls the tool`）
+- **★批复不是布尔值，是三件套**：`approved`（true/false）+ `scope`（`once` 默认 / `session`：本对话内该工具不再问）+ `reason`（拒绝理由）。把审批做成"点通过/点拒绝"等于丢掉两个字段。
+- **★"整会话放行"要看工具自己声明**：只有 `supports_session_approval=true` 的工具才允许 `scope=session`。→ 危险操作（对外发信、删除、付款）不该声明这一项；一次性同意必须是一次性。
+- **★拒绝理由会被 agent 读进去并解释**：`reason` 不是给人看的备注，是给模型的输入——拒绝时写清约束（如"非工作时间不要给客户发邮件"），模型下一轮就会按这个约束说话；留空等于让模型自己猜为什么被拒。
+- **★待批时回答可能是空的**：agent 一调用需审批的工具就暂停，消息正文可以为空，真正的待办在 `approval_request` 项里。→ 集成的 UI 不能把"空回复"当失败，要读 output 里的待批项。
+- **与 r1394C-2 分工**：那条讲"审批三档 + 宿主策略 + CAS"（谁说了算）；本条讲**批复字段的作用域语义**（一次/整会话/带理由）。重叠约 35%。
+- **提升层**：工具（审批接口契约）／工作流（拒绝理由写作规范）。触发词：approval scope、session approval、拒绝理由回流、approval_request。
