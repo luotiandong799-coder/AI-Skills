@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.46.0
+version: 1.47.0
 agent_created: true
 module: EN
 description: >-
@@ -470,3 +470,10 @@ description: >-
 - **★`idempotent` 是给调用方的重试契约，不是去重实现**：它声明"同参重复调是否安全"（读、upsert、置值＝安全；创建、发送、追加＝不安全），但本身"既不触发也不阻止重试"。→ 判据：**声明幂等的工具，服务端仍要自建幂等键**（与 `ei-reliability` 的 `sagaId:stepName` 同源）；这条只在"要不要重试"那一步替调用方省掉猜测。
 - **★给 agent 的工具要四件齐：原子、显式入参、输出 schema、写明何时用哪个**：一个动作对一项能力（Create Task 优于 Create Task and Notify，多步由 agent 自己拼）；每个行为都要有 documented prop 可触达（agent 从 schema 填参，不点 UI）；要有输出 schema；相似动作在 aiMetadata.description 里写"何时用这个"——原文点明那句话往往决定检索挑中谁。
 - **与 §r1506A-3（工具命名与负向边界）、§r1397B-3（发现面语义检索）分工**：那两条管"叫什么、怎么被搜到"，本条管**元数据能承诺什么、不能承诺什么**，重叠约 30%、独有增量 >60%。→ **提升层**：工具（工具元数据语义）／可复用 Skill（写工具描述的四问）。触发词：audience discovery filter、not a permission、does not prevent execution、idempotent declaration、does not prevent retries、atomic over composite、documented prop、say which one to use when。
+
+## r1508A-1 · 工具档只"选工具"，不授执行权；代理的工具清单是快照，全局后加不会回填（来源：docs.openclaw.ai `gateway/config-tools/tool-policy.md`，28,225 字符，2026-12-21 r1508A 实拉；逐串命中 `Full selects tools; it does not grant **Full access** execution permissions` / `A catalog entry does not mean a tool or plugin is configured, connected, or authorized in the current session` / `When you grant an agent its first extra tool, its own list starts with the tools it already inherits` / `Later changes to global grants don't change that list` / `Turning a tool off doesn't stop the agent from inheriting grants` / `tools blocked by global settings have no switch` / `**Disable All** also adds explicit denies for them` / `Their catalog rows do not bypass the GitHub workspace and identity checks`；全库 `Full selects tools` 0 · `catalog entry` 0）
+
+- **★"工具档选满了"只是选工具，不是给权限**：`full` 档只决定候选面，真正的执行权由会话里的 Permissions、全局/代理/提供方/allow-deny/owner/文件系统/沙箱层层再判；目录里有条目**不代表**该工具在当前会话已配置、已连通、已授权。→ 判据：报"工具已开但调不动"时先分清是**选择层**没选、还是**执行层**拒了，两层日志不同。
+- **★代理的工具清单是一次快照，不是实时视图**：给某个代理加第一个"额外工具"时，它自己的清单以**当时已经继承到的工具**为起点；此后全局再放开新工具，**不会**自动进这个代理的清单；反过来，全局关掉某工具也**不阻止**该代理继续继承已有的授予。→ 判据：改全局工具策略后必须**逐个代理**核对，不能假设"全局改了大家都变"。
+- **★被全局挡住的工具在代理界面没有开关**：没有开关不是 UI 缺陷，是上层在压；而 `Disable All` 会给运行期才出现的工具（身份、发布、transcript 一类）补上**显式 deny**——它们不会因为"目录里还能搜到"而绕过工作区/身份/调用者检查。
+- **与 §r1402C-2（插件 `toolsAlsoAllow` 边界）、§r1397B-3（发现面语义检索）分工**：那条管插件能否追加工具、核心名与歧义名被拒；本条管**档位/代理/全局三层之间的继承与时点**。→ **提升层**：工具（工具策略分层）／工作流（改完策略的逐代理复核）。触发词：tools.profile、Full selects tools、not execution permissions、catalog entry、first extra tool、later global grants、no switch、Disable All explicit denies。

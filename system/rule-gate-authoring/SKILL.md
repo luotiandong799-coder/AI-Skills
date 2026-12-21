@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.21.0
+version: 1.22.0
 agent_created: true
 module: SYS
 description: >-
@@ -248,3 +248,10 @@ description: >-
 - **★三类闸互补，覆盖不同失效面**：①**静态 AST 查询**——查代码模式（禁用 API、目录越界、命名约定）；②**运行时 shell shim**——拦截被禁止的命令（真正执行前断）；③**架构校验器**——守结构性规则（分层依赖、模块边界）。→ 判据：一条规则先判它属于"看代码能查 / 跑起来才现 / 结构层面"，再选对应闸型；只用 prompt 或只用自我反思都覆盖不全。
 - **★硬数字**：SWE-bench Lite（12 仓、300 任务）上约束遵守率 **88.3%**，对比 prompt-only **67.0%**、LLM 反思 **50.3%**；同时反馈成本低 **3.4 倍**，功能正确性不降。违规时返回**即时、可复现的违规轨迹**，让 agent 在改动落定前自我纠正。→ 判据：闸的输出必须是"哪条规则、哪一行、怎么复现"，只报"违反了规范"等于没报。
 - **判重**：`2603.00822` 0 · `ContextCov` 0；与 `rule-gate-authoring` 既有"非法状态不可表示"同源但不同层（那条管状态空间，本条管**指令文本→三类闸**的编译路径）。**提升层**：工具（三类闸实现）／可复用 Skill（规则→闸型映射表）。**触发词**：指令文件被动文本、AST 查询、shell shim、架构校验器、88.3%、3.4 倍。
+
+## r1508A-2 · `write` 与 `apply_patch` 不是同一把锁：allow 会连带、deny 不连带，校验只告警不改权限（来源：同上 `gateway/config-tools/tool-policy.md`，28,225 字符，2026-12-21 r1508A 实拉；逐串命中 `**write** and **apply_patch** are separate tool ids` / `allow: [\"write\"] also enables apply_patch unless that write grant is denied` / `A deny-only deny: [\"write\"] does not deny apply_patch, and an independent apply_patch grant remains allowed` / `The warning does not change permissions` / `To block all file mutation, deny group:fs or list each mutating tool explicitly` / `Global tool allow/deny policy (deny wins). Case-insensitive, supports * wildcards. Applied even when Docker sandbox is off`；全库 `apply_patch` 仅出现在只读模式缺席与 r1232B 条目，无本条不对称语义）
+
+- **★允许是"父子连带"，禁止是"各管各"**：`allow: ["write"]` 会**顺带**打开 `apply_patch`（除非那条 write 授予本身被 deny）；而 `deny: ["write"]` **不会**连带禁掉 `apply_patch`，单独的 `apply_patch` 授予照样有效。→ 判据：**"我禁了 write" 不等于 "改不了文件"**——只禁 write 是最常见的假安全。
+- **★要真禁改文件，只有两条路**：禁 `group:fs`，或把 `write` / `edit` / `apply_patch` 逐个列全。原文对"allow 与 deny 同时提到 write 却没有独立 patch 授予"只在**配置校验、Doctor、启动时告警**，并明说 `The warning does not change permissions`——告警不是拦截。→ 判据：看到告警就当"配置有问题但仍在跑"，别当已生效。
+- **★deny 的作用面比想象宽**：deny 优先、大小写不敏感、支持 `*` 通配，并且**即使 Docker 沙箱关闭也照样生效**——它是策略层不是容器层。→ 判据：别把 deny 当"沙箱附属品"，无沙箱环境同样受它约束；反过来也不能靠"没开沙箱"绕过它。
+- **与 §r1232B-1（只读=工具缺席 / deny 优先 / 按名不按副作用）分工**：那条讲"策略四层各管什么"，本条讲**同一能力被拆成多个工具 id 时开关的不对称**，重叠约 40%、独有增量 >55%。→ **提升层**：工具（allow/deny 语义）／可复用 Skill（禁改文件的三件套清单）。触发词：separate tool ids、allow write enables apply_patch、deny-only does not、warning does not change permissions、deny group:fs、applied even when Docker sandbox is off。

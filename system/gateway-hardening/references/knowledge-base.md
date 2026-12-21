@@ -218,3 +218,11 @@
 - **★内存预算要先扣常驻开销**：1 GB 配额里约 300 MB 是热身进程 + 已加载插件的固定开销，真正属于任务的是剩下的部分。→ 判据：算"这个任务要多少内存"用**可用额 = 配额 − 常驻**，别拿总配额当任务预算，否则压着上限跑必然 OOM。
 - **★任务变大先拆任务，不要先加并发**：官方给的扩容路径是"拆成多个流程（一个流程用 webhook 调另一个，或每个只处理更小的一批）"，而不是提高单容器并发。→ 判据：先拆再并；用并发换吞吐会同时把隔离保证退掉。
 - **与 `si-safety-governance`（沙箱/权限面）分工**：那条管"能碰到什么"，本条管**资源与故障域怎么切**（同机多任务的 OOM 半径）。→ **提升层**：工作流（并发与故障域设计）／工具（容器资源上限语义）。触发词：isolation over density、AP_WORKER_CONCURRENCY、MEMORY_LIMIT_EXCEEDED、shared fate、300 MB overhead、split into multiple flows。
+
+## r1508A-3 · MCP 工具在沙箱里要过第二道门：服务器加载成功 ≠ 工具到了模型手里（来源：同上 `gateway/config-tools/tool-policy.md`，28,225 字符，2026-12-21 r1508A 实拉；逐串命中 `tools.sandbox.tools is an additional gate for sandboxed sessions` / `the MCP server can still load successfully while its tools are filtered before the provider request` / `bundle-mcp for OpenClaw-managed MCP servers from mcp.servers` / `group:plugins for all loaded plugin-owned tools` / `Non-[A-Za-z0-9_-] characters become -` / `names that do not start with a letter get an mcp- prefix` / `Discovery is conservative and can run even when no tool ultimately matches` / `does not enumerate those sources yet`）
+
+- **★沙箱里有两道门，第二道常被漏掉**：普通 tool profile 放行只是第一道；沙箱模式为 `all` / `non-main` 时，还要在 `tools.sandbox.tools` 里列 `bundle-mcp`（OpenClaw 托管的 `mcp.servers`）、具体插件 id、或 `group:plugins`。漏了这层，**MCP 服务器照常加载成功，但它的工具在发往 provider 的请求之前就被过滤掉**——现象是"连上了却一个工具都没有"。→ 判据：先看服务器日志"已连接"，再看沙箱白名单；两者都过才算通。
+- **★glob 要用 provider-safe 前缀，不是配置里的键名**：非 `[A-Za-z0-9_-]` 字符变 `-`，不以字母开头的加 `mcp-`，过长或重名会被截断/加后缀——`mcp.servers["Outlook Graph"]` 对应 `outlook-graph__*`。→ 判据：照配置键写 glob 匹配不上不是 bug；先看规范化后的前缀。
+- **★"发现"比"匹配"更宽，代价是可能白跑**：per-run 的 `toolsAllow` glob（如 `outlook*`）会触发**跨全部已启用静态 MCP 服务器**的目录发现，即使最终没有任何工具匹配；被禁用的服务器仍被排除，requester-scoped 服务器仍要求已验证的请求者上下文。→ 判据：宽 glob 不是"顺手过滤"，是一次全量发现，别在热路径上乱用。
+- **★诊断工具本身有盲区**：`openclaw doctor` 能抓 OpenClaw 托管服务器这个形状，但**尚未枚举**来自插件清单或 Claude `.mcp.json` 的服务器——它们走同一道沙箱门，却不在这条诊断里报。→ 判据：doctor 干净不等于没问题；非托管来源要手工按同一套白名单核。
+- **与 §r1507B-1（隔离优先于密度）分工**：那条管资源与故障域，本条管**沙箱内工具可见性的第二道门**。→ **提升层**：工具（沙箱工具门与 glob 规范化）／工作流（MCP 接不通的排查顺序：加载→沙箱白名单→glob 规范化→发现范围→诊断盲区）。触发词：tools.sandbox.tools、bundle-mcp、filtered before the provider request、provider-safe prefix、mcp- prefix、discovery conservative、doctor blind spot。
