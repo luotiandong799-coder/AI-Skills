@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.13.0
+version: 1.13.1
 agent_created: true
 module: SI
 description: >-
@@ -216,3 +216,14 @@ description: >-
 **摘要不是完整性检查**：任务计数与审计总数读的是只读元数据摘要，**不加载每条任务载荷与投递历史**，重叠请求共享同一份待读摘要；数据库工作跑在共享 SQLite worker 上，**实时任务归属仍由 Gateway 判定**。所以"计数正常"最多说明索引一致，**不等于**物理库完整性——后者仍归完整注册表恢复与 Doctor。
 
 **写法判据**：每个诊断项都要能回答"它为真说明什么、为假说明什么、拿不到时是什么"；三态里缺任何一个，报告就会把"没测"读成"没问题"。
+## r1502C-2 · 审计台账的四条工程硬约束：只存元数据、键控假名只算相关性、密钥坏了丢新记录不轮转、行数天数双封顶（来源：同上 docs.openclaw.ai `gateway/audit` 页，2026-12-21 r1502C 实拉；逐串命中 `redaction: \"metadata_only\"` / `The ledger never stores prompts, message bodies, tool arguments, tool results` / `correlation, not anonymization` / `drops new message records instead of rotating the key` / `Admission only validates, bounds, freezes, and enqueues` / `Audit failure never delays or aborts execution` / `not isolation between hostile tenants` / `Queries never return data past a 30-day limit` / `created on first use without a schema version bump` / `Older readers show decision receipts` `as corrupt or unknown` / `An older build can still refuse to open a database with a newer schema version`；与 r1397A-2 分工：那条管"审计与变更同事务"，本条管台账自身的字段、密钥、容量与跨版本）
+
+- **★字段禁令是硬边界，不是建议**：台账**永不**存 prompt、消息体、工具参数、工具结果、附件、文件名、URL、命令输出、原始错误文本；每条只带事件 id、序号、时间、actor、action、status、`schemaVersion`、`redaction: "metadata_only"`。→ 判据：审计里出现自由文本 = 该台账会变成第二个泄漏面。
+- **★键控假名只保证相关性，不是匿名化**：标识按 `hmac-sha256:v1:<keyId>:<digest>` 导出，同一安装内稳定（同一会话的行可关联），但**拿到状态库的人同时拿到密钥**，可对候选标识逐个试探；导出不带密钥，所以"导出安全"不等于"库安全"。→ 判据：把假名当脱敏 = 把可关联误当不可识别。
+- **★密钥丢了就丢新记录，不轮转**：密钥缺失或损坏而旧消息行还在时，系统**丢弃新的消息记录**而不是换密钥——轮转会切断历史相关性，宁可少记。→ 判据：为了"继续记"去轮转密钥 = 让新旧记录再也对不上同一会话。
+- **★记录面按需差异化，不是一刀切**：run/tool 记录保留 `sessionKey`/`sessionId`（可能带平台账号或对端 id），message 记录两者都不留。→ 判据：给所有记录开同一套字段 = 为了排查方便把标识散到全库。
+- **★审计不阻塞主流程**：准入只做**校验、限额、冻结、入队**，不做同步数据库/文件/密钥工作；**审计失败永不延迟或中止执行**；队列溢出只在首次告警，同进程后续溢出静默。→ 判据：把审计做成同步写 = 审计故障变成业务故障。
+- **★读权限不是隔离**：同一 Gateway 里所有 `operator.read` 都能读身份证据；要做到操作员之间互不可见，只能**分 Gateway**，别指望 scope 隔开。
+- **★容量是双上限 + 天数封顶**：活动账 30 天/10 万行、外发进度 30 天/20 万行、身份上下文 30 天/10 万行、决策事实 30 天/25 万行；**查询即使未清理也永不返回超 30 天数据**；采集关闭后清理照跑。
+- **★升降级的真实后果要写进运维文档**：身份/进度/决策表**首次使用时建表、不升 schema 版本**，旧构建直接忽略；但旧读者会把带 authority subject 的决策回执读成 `corrupt`/`unknown`，**升回去才恢复**；反过来，旧构建可拒绝打开更新 schema 的库。
+- **分工**：r1404A-2 管失败告警归并、r1405A-2 管打包边界；本条管**审计台账自身的设计约束**，重叠约 15%。→ **提升层**：工具（台账字段与容量设计）／可复用 Skill（审计台账五问：存不存内容、假名可逆吗、密钥坏了怎么办、超限谁清、旧版本读得懂吗）。触发词：metadata_only、键控假名、HMAC 相关性别名、密钥不轮转、admission 入队、30 天上限、行数上限、旧版本读 corrupt。

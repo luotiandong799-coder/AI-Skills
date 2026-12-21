@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.21.0
+version: 1.21.1
 agent_created: true
 module: SI
 description: >-
@@ -88,13 +88,7 @@ node ...\audit.mjs --json
 - **★审计先声明口径**：报“这次花了多少”必须说清用的是计费输入、输出还是总额；同一份报告混用两种口径，两次审计就不可比。→ 判据：**口径不写死 = 优化前后无法对照**。
 - **分工**：r1318A-2 管紧凑流与单遍读；本条管**用量字段的分解口径**，重叠约 20%；与 `wb-max-token-saver` 的节省率计分口径分工：那边管“分子分母怎么定”，本条管“分项怎么不相交”。→ **提升层**：工具（审计脚本按三段读字段）／工作流（报告先写口径）／可复用 Skill（两问：这段是缓存吗、推理加了几次）。触发词：disjoint counts、uncached input、cacheRead/cacheWrite、billed input sum、reasoning already in output、total only when recomputable。
 
-## r1319A-1 · 压缩锁三条硬规：先开锁后收锁留孤儿证据、标记是时间点不是排他容器、旧生命周期的 start 要忽略（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/compaction.md`，SHA `474daa160bdca695eecc937098aee5fa6a44cdd9`，2026-12-14 r1319A 经 GitHub 工具实拉全文；逐串命中 `compaction/start` is appended first, then summarization, the `compaction/summary` record, and the `user/message` replacement all land, and only then `compaction/end` / `turns a crash mid-operation into a detectable orphaned lock` / `The markers are lock time points, not an exclusive container` / `revalidates only its selected positional span` / `An unmatched start before a newer session/end-seed is stale evidence from a prior lifecycle and is ignored` / `returns null without writing when no useful range exists`；全库 `孤儿锁` 0 · `compaction` 0 · `end-seed` 0 · `no-op` 0）
-
-- **★锁括住整个操作，`end` 必须最后落**：`start` 先落，然后摘要、`summary` 记录、替换消息依次落地，最后才 `end`。崩溃发生在中途 → 留下“有 start 无 end”的**孤儿锁**，可被检出，而不是被一条 `end` 谎称已完成。→ 判据：**先释放锁再写结果 = 把崩溃伪装成成功**。
-- **★锁是时间点，不是排他容器**：手动压缩在 start 与 end 之间允许无关的空闲注入插进来；手动路径**只重验它选中的那一段位置跨度**是否稳定，两标记之间飘进来的上下文在替换后仍然存活。→ 判据：**按“区间内不许有任何别人”校验 = 白丢合法注入**。
-- **★未配对的 start 分两种**：活着的未配对 start 阻塞所有入口；但比更新的 `session/end-seed` 更旧的未配对 start 属于上一生命周期，是陈旧证据，**直接忽略**。→ 判据：**一条陈年孤儿锁永久堵死压缩 = 把历史当现状**。
-- **★no-op 不写**：没有安全且有用的区间就返回 `null`，不落 start、不落 summary、不落替换。→ 判据：**为了“跑过一遍”写空记录 = 日志里多一条假动作**。
-- **分工**：r1317B-1 管日志三态、r1318A-2 管紧凑流；本条管**压缩过程的锁与生命周期**，重叠约 15%。→ **提升层**：工作流（压缩脚本的加锁顺序与异常退出）／可复用 Skill（三问：锁最后放了吗、期间允许注入吗、这条 start 是哪个生命周期的）。触发词：orphaned lock、lock time points、positional span revalidation、stale start before end-seed、no-op no write。
+## r1319A-1 · （全文已下沉 references/knowledge-base.md 同名小节，2026-12-21 r1502C 正文预算下沉）
 
 ## r1319C-3 · 价格分两套：路由价做门控、启发式价做替换记账，折叠账必须与追加账同价（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/token-meter.md`，SHA `1aa56a8d2412ee44f1c2cd30123ec0693d54bc7d`，2026-12-14 r1319C 经 GitHub 工具实拉全文；逐串命中 `image occurrences carry the route's declared visual price when the routed adapter declares one` / `Fixed-heuristic tokens for the same message, independent of any route` / `The shadow-price protocol prices replacements with this value so the O(1) projection fold stays in agreement with its own appends` / `Surface order is authoritative; replacement nodes can have higher durable seqs than later positional nodes`；全库 `两套价格` 0 · `heuristic` 0 · `视觉 token` 0 · `计价` 0）
 
@@ -140,13 +134,7 @@ node ...\audit.mjs --json
 - **★目标校验要做两次**：武装时在管理 FIFO 内校验——存在、未归档、**不是委派子会话**；投递时**复查归档**。新建会话按目录加入已注册工作区、未命名期间沿用任务标题；加入或改名失败只记日志、不阻塞投递。→ 判据：**只在武装时查**＝武装后会话被归档，投递仍发进死会话。
 - **分工**：r1323A-3 管技能目录消息，r1322B-1 管选择落盘窗口；本条管**投递目标的会话归属与预留/校验时机**，重叠约 20%。→ **提升层**：工具（先落盘再创建）／工作流（重试幂等于同一会话）／可复用 Skill（三问：这目标是三态里的哪种、id 何时预留、校验查了几次）。触发词：session / new_once / new、reserve before first delivery、pendingDelivery.targetSessionId、default new_once、invalid_rule when no provider、arming + delivery recheck。
 
-## r1324A-3 · 摘要投影与全量投影分离：类型标记与运行期键集必须双写一致（来源：docs/subsystems/session-projection.md，SHA 40f8fa71）
-
-- **★两个开关各管一半，缺一就漂**：类型侧的排除标记是**纯类型**（无运行期表示），决定客户端看到的类型；运行期键集由 `wire.summary` 决定（省略＝true）。带类型标记的键必须显式声明 `summary:false`，让两边一致——类型系统**不会替你强制**。
-- **★列表行只承载摘要，不承载全量**：列表行承诺的只有摘要键集，全量投影留给"打开会话"的基线。摘要键集由活注册派生，**同一实例保持到注册或释放改变键表**，直接传给已有的带 key 读面即可，不要再造一套摘要专用读接口。
-- **★集合按原样使用，列表才复制**：读面的 key 选择既接受显式列表也接受现成 Set；Set 直接使用、只复制列表，避免每行一次深拷贝。
-- **★跨格式版本读的开关要"点名信任"**：从缓存读时，只有调用方愿意**点名自己信任哪些键**才开"接受更低格式版本"；更高版本的记录永不服务。行可以陈旧，但绝不错、绝不来自无关日志。
-- **分工**：r1323A-3 管目录消息生命周期与正文不缓存，本条管**摘要读面与全量读面的键集契约**；重叠约 20%。→ **提升层**：可复用 Skill（读面分层与键集契约）。
+## r1324A-3 · （全文已下沉 references/knowledge-base.md 同名小节，2026-12-21 r1502C 正文预算下沉）
 
 ## r1324B-3 · 上下文面三分类：current / shadowed / log-only，位置替换链与引用来源必须分开（来源：docs/subsystems/session-query.md，SHA 1de45c10）
 
@@ -486,3 +474,11 @@ node ...\audit.mjs --json
 - **★可操作的对抗做法**：把条件做成**每步复述的表格/清单**（而不是只在开头出现一次），并在中间产物里明确标"此值引用自条件 #k"，让引用可回查；对多条件数值任务，宁可分段重述也不要一次长推。
 - **判据**：长推理数值任务必须报"条件条数"与"输出长度/正确率"两列；出现"输出异常长"时按条件稀释排查（先查条件是否在轨迹中被改写或遗漏），不得只归因于模型能力。作者给出的理论侧证据是：在注意力分数有界时，对原始提示条件的注意力随上下文长度呈渐近反比上界下降——这是可检验假设，不是完整机制解释。
 - **提升层**：工作流（长推理条件管理）/ 可复用 Skill（条件清单复述表）。触发词：condition dilution、条件稀释、注意力衰减、8.55%、错答更长、条件复述表、多步数值。
+## r1502C-1 · 审计回执的证明强度只有三档：enforced / attribution-only / unknown，"没查到记录"永远不是"没发生"（来源：docs.openclaw.ai `gateway/audit`，2026-12-21 r1502C 实拉 41,101 字符；逐串命中 `It does not prove authorization` / `An empty result means only that no matching evidence was retained` / `a correlation and can match several executions` / `A restart resume is a new turn with its own evidence` / `Enabling it does not backfill earlier activity` / `Absence of a row proves nothing` / `An approval does not prove that the` `approved action ran` / `decision_context_link_missing`；与 r1401C-1/r1402A-2 分工：那两条管观测面与导出，本条管"回执能证明什么"）
+
+- **★三种覆盖度对应三种可用性**：`enforced` = 这条记录**改变过**动作能否继续（可直接当"被拦住/被放行"的依据）；`attribution-only` = 只观察到结果，**不证明授权**；`unknown` = 证据缺失/混杂/不一致。→ 判据：把 `attribution-only` 当授权证据 = 把"看见了"写成"批准了"。
+- **★审批回执 ≠ 动作已执行**：审批行只证明有人批过；动作是否落地要另一条工具/运行记录，两者不可互相顶替。审批指向的 run 上下文缺失时返回 `decision_context_link_missing`，只能退回审批历史查，不能推断为"未执行"。
+- **★空结果三问先答再下结论**：查的是不是**处理该动作的那个** Gateway、选择器与时间窗对不对、当时采集是否开着。三问答不上，空结果就只能读作"没留证据"。
+- **★`runId` 只是相关性**：一个 runId 可匹配多次执行；每次准入回合发新 `executionId` + 不可变 `contextId`，**重启续跑算新回合、有自己的证据**；采集开关只对未来生效，**不回溯补历史**。→ 判据：拿 runId 当唯一执行身份 = 跨回合串证据。
+- **★五种诊断态要分别处理**：`unknown`（不存在/上下文损坏或已过期）、`unsupported`（有活动但无上下文，如采集当时没开）、`ambiguous`（多个执行，必须挑一个 id）、`unattributed`（无可用调用者）、`attribution-only`（知道调用者但没做过授权判定）——**别把 unsupported 读成 unknown**。
+- **分工**：r1403A-3 管"重启对账凭终态记录"，本条管**回执的证明强度与空结果语义**；重叠约 20%。→ **提升层**：工作流（取证与追责口径）／可复用 Skill（回执解读四问：谁记的、覆盖度是哪档、空结果三问、是否同一 execution）。触发词：attribution-only、enforced、unknown 三态、空结果、approval receipt、executionId、不回溯补历史。

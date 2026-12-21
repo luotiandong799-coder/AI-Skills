@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.2
+version: 1.225.3
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -154,13 +154,7 @@ modules: EI
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）
 
-## r1217C-1 · 外壳操作一律按“现状 → 目标 → 只补差值”实现：任何残留都要能被下一次运行证明已过期（来源：GitHub `backnotprop/pstack`·`skills/principle-make-operations-idempotent/SKILL.md`（SHA `7c61fe4b203bfae1de7db570af4c57fd0ba0a3d3`），2026-12-10 r1217C 本轮实拉；逐串命中 `Design every state-changing operation to converge to the correct state however many times it runs` / `Derive each step from the state that exists, not from what the previous run meant to do` / `Read the current state, compare it to the goal, and apply only the difference` / `Anything a run leaves behind ... must be recognizable as stale by the next run` / `by evidence that holds wherever the previous run could have stopped` / `Write to a temporary path and rename it into place` / `what happens if this runs twice? What if the previous run crashed at every possible point?` / `If the answer depends on what was left behind, add a reconciliation step`；与 `wb-agent-native-cli` 的「重试安全：幂等 + dry-run + 机器可读成功输出」重叠约 30%，那条管 CLI 副作用契约，本条管发布/恢复/迁移步骤的状态收敛与残留可判）
-
-- **★每一步都从“现在有什么”推导，不从“上次想做什么”推导**：读当前状态 → 对比目标 → **只应用差值**。→ 判据：**依赖上次运行意图的步骤一旦中途崩溃就会重复或漏做**；发布、回滚、迁移、恢复都按现状重算，才能在任意断点重入。
-- **★残留必须能被下一次运行证明“已过期”，且证据要在上次可能停下的任何位置都成立**：锁、临时文件、半写记录、已认领作业——都要带上可判定的过期证据（内容哈希、版本号、时间戳+归属、目标状态）。→ 判据：**“看起来像残留”不算证据**；判不了就让下一次运行卡死或误判“已完成”。
-- **★写入走“临时路径 + 原子改名”，不做原地半写**：任何对外可见的文件/配置先写临时路径，校验通过再 rename 就位。→ 判据：**原地写到一半就崩＝留下一个既非旧态也非新态的文件**，下次运行无法从现状推导。
-- **★两次运行测试 + 每个崩溃点测试**：问“这段再跑一次会怎样？上次在每一个可能的位置崩掉会怎样？”→ 判据：**答案取决于“留下了什么”就必须加一步对账（reconciliation）**；答不出崩溃点行为就不是幂等设计。
-- **提升层**：工作流（发布/恢复步骤的状态收敛）/ 可复用 Skill（幂等步骤与对账检查清单）。触发词：idempotent、runs twice、converge、derive from current state、apply only the difference、stale leftover、recognizable as stale、temp path rename、crashed at every point、reconciliation step。
+## r1217C-1 · （全文已下沉 references/knowledge-base.md 同名小节，2026-12-21 r1502C 正文预算下沉）
 
 ## r1218A-3 · 计划内重写按终态收敛：过渡期可断，但断点必须声明、可逆、完成时全量验证（来源：GitHub `backnotprop/pstack`·`skills/principle-outcome-oriented-execution/SKILL.md`（SHA `c49be0bc74783f0dee013101365ae09b2abb48a2`），2026-12-10 r1218A 本轮实拉；逐串命中 `Optimize for the intended, verifiable end state rather than preserving smooth intermediate states` / `Keeping every intermediate step fully stable often creates temporary compatibility code that becomes long-lived debt` / `Prioritize end-state integrity over transitional stability` / `Intermediate breakage is acceptable when it is planned, scoped, and reversible` / `Use this for planned rewrites and migrations with explicit phase boundaries` / `Declare where temporary breakage is acceptable` / `Keep high-signal checks for actively touched areas while migrating` / `Require full static and runtime verification at plan completion`）
 
@@ -194,13 +188,7 @@ modules: EI
 - **★发布走不可变包与保守通道，缺数据就报错不回退 latest**：四条通道（stable / extended-stable / beta / dev）+ 日历版本 + 不可变 npm publish；extended-stable 重新抓取并校验所选精确包，registry 缺失或不一致直接报错，绝不 fallback `latest`；发布串行化并有 Sigstore/npm provenance。→ 判据：**“找不到指定版本就装最新”是把可复现升级变成赌博**；升级目标必须可预检、可验证、可回滚。
 - **与既有发布/回滚条目的分工**：既有条目管 canary/回滚/版本钉住；本条管**有状态 agent 的数据库契约、schema 双向门、迁移 receipt、备份验证与崩溃恢复策略**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（有状态升级与恢复）/ 工具（schema 门与备份校验）/ 可复用 Skill（升级前检查单）。触发词：database-first、schema two-place version、build refuses newer DB、doctor --fix receipt、online-backup hash、restore never in place、graceful resume、crash resume nothing、crash-loop breaker、never fallback latest。
 
-## r1225C-3 · 模型/工具名退休有三档，不是“能用/不能用”两档：硬下线、自动路由别名、规范名；调用成功不能证明已迁移（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `The active API model IDs are deepseek-flash and deepseek-v4-pro` / `only deepseek-v4-flash and deepseek-v4-flash-vision-exp still auto-route` / `Both are retired. ... Update all configs immediately` / `API name remains deepseek-flash; legacy deepseek-v4-flash routes automatically`）
-
-- **★退休状态至少三档**：① 规范名（应迁移到）；② 自动路由别名（旧名仍能调通，但已被静默转到新模型）；③ 硬下线（旧名直接报错/404）。三档的验收动作完全不同。→ 判据：**只写“已弃用”不够**；不写清属于哪档，读者会把“还能调通”当成“没影响”。
-- **★自动路由别名最危险：调用成功是假阳性**：`deepseek-v4-flash` 仍自动路由到现行模型，旧配置不改也能跑；但模型行为、价格、上下文上限可能已变。→ 判据：**迁移验收必须断言“请求里发的是规范名”，不能只断言“返回 200”**；否则永远发现不了配置还钉在别名上。
-- **★硬下线要单独测“预期失败”**：`deepseek-chat` / `deepseek-reasoner` 已 retired，配置里残留就应报错；测试要断言错误类型与提示，而不是等人肉发现。→ 判据：**迁移清单同时列“必须成功的规范名”和“必须失败的旧名”**，两组用例缺一不可。
-- **★别名表要带替换目标与生效日**：每行写 `旧名 → 新名 / 档位 / 生效日期 / 验收断言`；只写“改用新模型”而不写旧名映射，代码里散落的旧名永远搜不干净。→ 判据：**没有映射表的弃用通知，只是一句公告**。
-- **与既有外部工具名漂移分工**：已有条目分“改名=静默找不到、下线=运行时报错”两档；本条补**第三档“自动路由别名”与“成功≠已迁移”的验收断言**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（弃用迁移与验收）/ 可复用 Skill（别名映射表）/ 工具（配置扫描）。触发词：active model IDs、auto-route、legacy alias、retired、update all configs、canonical name、expected failure、migration assertion。
+## r1225C-3 · （全文已下沉 references/knowledge-base.md 同名小节，2026-12-21 r1502C 正文预算下沉）
 
 ## r1229B-3 · 备份与迁移副本是秘密的第二份拷贝：capture 目录默认排除、迁移原件默认包含、删 agent 本地 auth 不撤销共享登录（来源：OpenClaw `gateway/security/secrets-and-storage` 273,022B / `be8b6fc33904`，2026-12-11 r1229B 本轮实拉；逐串命中 `OpenClaw's ordinary backups and support exports exclude this directory` / `By default, openclaw backup create archives include originals that sit inside the backed-up directories, and --exclude-migration-backups omits them` / `Existing captures are never overwritten, may be kept until they are retired, and may contain the same secrets as their sources` / `Removing only agent-local auth tables or legacy auth-profiles.json files does not remove shared model sign-ins` / `Full archives preserve both stores`）
 
@@ -494,3 +482,12 @@ modules: EI
 - **★检查只报不改**：历史陈述（"2026-08-27 发布的 0.13.0"）当时是对的，不得重写；只报"提到了尚不存在的版本"。唯一真源（`stack.json`）由测量生成，README 表格是生成物、禁手改。
 - **判重**：库内 `undecidable` 0、`不可测量` 0、`版本表格` 0；与 `wb-release-maintain` 既有"版本号纪律"重叠约 30%，增量在**三类静默漂移清单 + 真起服务探字段 + undecidable 三态退出码**。**提升层**：工具（三查脚本）/ 工作流（发布后顺序）。
 - 触发词：silent drift、版本表漂移、契约探针、字段被改成 null、散文版本提及、undecidable 退出码 2、测不到不算一致、生成物禁手改。
+## r1502C-3 · 大版本升级先换环境再换版本：身份密钥随数据同搬、原地升级会留下不兼容的可选依赖、先隔离实例试导入（来源：docs.langflow.org `release-notes`，1.14.x 版，6,308 字符，2026-12-21 r1502C 实拉；逐串命中 `An in-place package upgrade can retain incompatible optional providers` / `preserves the instance's database, encryption key, files, and knowledge storage` / `Keep backups taken before the first new-version startup` / `Install the new version in a new virtual environment` / `Python 3.10 support is discontinued` / `templates only support top-level fields` / `headers are no longer accepted` / `Create backup flow before updating`；与 r1388C-1/r1388C-2 分工：那两条管回退点与原地迁移的硬前置，本条管"选哪种升级方式 + 身份密钥必须同搬"）
+
+- **★默认路径是新环境装新版本，不是原地升级**：官方明确**原地包升级会保留旧全量安装里不兼容的可选 provider**；正确做法是新虚拟环境/新容器装新版本，把 flows 导入测试，主安装保持可用。
+- **★必须随数据同搬的四样：实例数据库、加密密钥、文件、知识库存储**。密钥不搬 → 数据还在但已存的凭据/密钥字段解不开，表现为"升级后全都要重配"。→ 判据：迁移清单里没有"密钥"这一行 = 迁完必返工。
+- **★首次用新版本启动前先留备份**，否则回退点消失（r1388C-1 同轴，此处是它的操作前置）。
+- **★隔离实例先跑通再动主实例**：桌面版可原地升级，但要隔离必须装到另一台机器再导入 flows；Docker 用独立容器并行跑；隔离实例里改过的 flow 要导回主实例，避免组件升级做两遍。
+- **★组件升级前先自动建 flow 备份**（"Create backup flow before updating"），没有导出过的项目靠它兜底。
+- **★升级前先读 breaking 段，别按旧口径写调用**：本例 1.14 的破坏性变更是——Python 3.10 停止支持（3.11–3.14，3.15 仅实验）；请求级全局变量从 `X-LANGFLOW-GLOBAL-VAR-*` 头改到 body `globals`，且**仅 sync 接受**，stream/background 带 globals 直接 422；含 Human Input 组件的 flow 不能再跑 sync/stream，必须 background；Parser 模板只支持顶层字段。→ 判据：**"升级后跑不通"先查这类请求形态与组件模式的收窄，而不是先怀疑环境**。
+- → **提升层**：工作流（升级方式选择与迁移清单）／可复用 Skill（升级四查：新环境了吗、密钥同搬了吗、备份在哪、breaking 段读了吗）。触发词：new virtual environment upgrade、encryption key 迁移、in-place 保留不兼容 provider、隔离实例导入 flows、globals 仅 sync、Human Input 仅 background、Parser 顶层字段。

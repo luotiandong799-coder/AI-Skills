@@ -461,3 +461,11 @@
 **边界与失败**：单次导入最多读 **50,000 条 / 64 MiB**，触限时**保留最新历史**并警告旧历史被略过（不是静默截断）。`--all` 按目录行**顺序**导入，**一个源失败不阻断其余**，但只要有任何导入或目录分页失败，命令仍非零退出。`--dry-run` 只列会选中的源，**既不预测条目数，也不跑写权限检查**——别拿它当权限预演。
 
 **用途判据**：跨机器取历史时，`--host` 要指明确（本地 Gateway 优先，否则必须唯一，否则显式指定）；拿目录行上的 host 与 sourceHomeId 才能选到另一台机器或另一个原生命目录。
+## r1502C-1 · 审计回执的证明强度只有三档：enforced / attribution-only / unknown，"没查到记录"永远不是"没发生"（来源：docs.openclaw.ai `gateway/audit`，2026-12-21 r1502C 实拉 41,101 字符；逐串命中 `It does not prove authorization` / `An empty result means only that no matching evidence was retained` / `a correlation and can match several executions` / `A restart resume is a new turn with its own evidence` / `Enabling it does not backfill earlier activity` / `Absence of a row proves nothing` / `An approval does not prove that the` `approved action ran` / `decision_context_link_missing`；与 r1401C-1/r1402A-2 分工：那两条管观测面与导出，本条管"回执能证明什么"）
+
+- **★三种覆盖度对应三种可用性**：`enforced` = 这条记录**改变过**动作能否继续（可直接当"被拦住/被放行"的依据）；`attribution-only` = 只观察到结果，**不证明授权**；`unknown` = 证据缺失/混杂/不一致。→ 判据：把 `attribution-only` 当授权证据 = 把"看见了"写成"批准了"。
+- **★审批回执 ≠ 动作已执行**：审批行只证明有人批过；动作是否落地要另一条工具/运行记录，两者不可互相顶替。审批指向的 run 上下文缺失时返回 `decision_context_link_missing`，只能退回审批历史查，不能推断为"未执行"。
+- **★空结果三问先答再下结论**：查的是不是**处理该动作的那个** Gateway、选择器与时间窗对不对、当时采集是否开着。三问答不上，空结果就只能读作"没留证据"。
+- **★`runId` 只是相关性**：一个 runId 可匹配多次执行；每次准入回合发新 `executionId` + 不可变 `contextId`，**重启续跑算新回合、有自己的证据**；采集开关只对未来生效，**不回溯补历史**。→ 判据：拿 runId 当唯一执行身份 = 跨回合串证据。
+- **★五种诊断态要分别处理**：`unknown`（不存在/上下文损坏或已过期）、`unsupported`（有活动但无上下文，如采集当时没开）、`ambiguous`（多个执行，必须挑一个 id）、`unattributed`（无可用调用者）、`attribution-only`（知道调用者但没做过授权判定）——**别把 unsupported 读成 unknown**。
+- **分工**：r1403A-3 管"重启对账凭终态记录"，本条管**回执的证明强度与空结果语义**；重叠约 20%。→ **提升层**：工作流（取证与追责口径）／可复用 Skill（回执解读四问：谁记的、覆盖度是哪档、空结果三问、是否同一 execution）。触发词：attribution-only、enforced、unknown 三态、空结果、approval receipt、executionId、不回溯补历史。

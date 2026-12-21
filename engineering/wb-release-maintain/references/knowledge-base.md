@@ -4246,3 +4246,12 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★检查只报不改**：历史陈述（"2026-08-27 发布的 0.13.0"）当时是对的，不得重写；只报"提到了尚不存在的版本"。唯一真源（`stack.json`）由测量生成，README 表格是生成物、禁手改。
 - **判重**：库内 `undecidable` 0、`不可测量` 0、`版本表格` 0；与 `wb-release-maintain` 既有"版本号纪律"重叠约 30%，增量在**三类静默漂移清单 + 真起服务探字段 + undecidable 三态退出码**。**提升层**：工具（三查脚本）/ 工作流（发布后顺序）。
 - 触发词：silent drift、版本表漂移、契约探针、字段被改成 null、散文版本提及、undecidable 退出码 2、测不到不算一致、生成物禁手改。
+## r1502C-3 · 大版本升级先换环境再换版本：身份密钥随数据同搬、原地升级会留下不兼容的可选依赖、先隔离实例试导入（来源：docs.langflow.org `release-notes`，1.14.x 版，6,308 字符，2026-12-21 r1502C 实拉；逐串命中 `An in-place package upgrade can retain incompatible optional providers` / `preserves the instance's database, encryption key, files, and knowledge storage` / `Keep backups taken before the first new-version startup` / `Install the new version in a new virtual environment` / `Python 3.10 support is discontinued` / `templates only support top-level fields` / `headers are no longer accepted` / `Create backup flow before updating`；与 r1388C-1/r1388C-2 分工：那两条管回退点与原地迁移的硬前置，本条管"选哪种升级方式 + 身份密钥必须同搬"）
+
+- **★默认路径是新环境装新版本，不是原地升级**：官方明确**原地包升级会保留旧全量安装里不兼容的可选 provider**；正确做法是新虚拟环境/新容器装新版本，把 flows 导入测试，主安装保持可用。
+- **★必须随数据同搬的四样：实例数据库、加密密钥、文件、知识库存储**。密钥不搬 → 数据还在但已存的凭据/密钥字段解不开，表现为"升级后全都要重配"。→ 判据：迁移清单里没有"密钥"这一行 = 迁完必返工。
+- **★首次用新版本启动前先留备份**，否则回退点消失（r1388C-1 同轴，此处是它的操作前置）。
+- **★隔离实例先跑通再动主实例**：桌面版可原地升级，但要隔离必须装到另一台机器再导入 flows；Docker 用独立容器并行跑；隔离实例里改过的 flow 要导回主实例，避免组件升级做两遍。
+- **★组件升级前先自动建 flow 备份**（"Create backup flow before updating"），没有导出过的项目靠它兜底。
+- **★升级前先读 breaking 段，别按旧口径写调用**：本例 1.14 的破坏性变更是——Python 3.10 停止支持（3.11–3.14，3.15 仅实验）；请求级全局变量从 `X-LANGFLOW-GLOBAL-VAR-*` 头改到 body `globals`，且**仅 sync 接受**，stream/background 带 globals 直接 422；含 Human Input 组件的 flow 不能再跑 sync/stream，必须 background；Parser 模板只支持顶层字段。→ 判据：**"升级后跑不通"先查这类请求形态与组件模式的收窄，而不是先怀疑环境**。
+- → **提升层**：工作流（升级方式选择与迁移清单）／可复用 Skill（升级四查：新环境了吗、密钥同搬了吗、备份在哪、breaking 段读了吗）。触发词：new virtual environment upgrade、encryption key 迁移、in-place 保留不兼容 provider、隔离实例导入 flows、globals 仅 sync、Human Input 仅 background、Parser 顶层字段。
