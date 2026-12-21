@@ -255,3 +255,10 @@
 - **★单值 64 KiB 上限**、名字沿用环境变量文法；`secret` 类默认**从不**注入子进程环境，只有显式开启默认关闭的出口代理后才以进程内 sentinel 出现。
 - **与既有条分工**：既有条管 sentinel 形态、出网白名单与撤销顺序；本条管**执行期快照时点**与**两类访问模式的可读性差异**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（凭据变更后的验证时序）／工具（访问模式选型）／可复用 Skill（凭据变更检查单）。触发词：store snapshot、next reply、write-only、no reveal RPC、agent-readable env、64 KiB。
+## r1506A-1 · 读侧可见性跟随凭据可用性：看得见"跑过"，看不见"跑出什么"（来源：docs.n8n.io《Understand executions》，2026-12-21 r1506A 实拉；逐串命中 `If an execution used a credential you can't use, n8n hides its data from you` / `You still see the execution's status and timing` / `This includes data that came back from a sub-workflow that used the credential, even when the parent workflow doesn't use it itself` / `The same rules apply to executions you read through the public API or the n8n MCP server`）
+
+- **★缺凭据只藏数据、不藏状态与耗时**：用了你没有的凭据的执行，数据对你隐藏，但**状态与耗时照常可见**。→ 判据：排障时"跑没跑、跑多久"和"它处理了什么"是两条独立可见度；看见 Failed 与时长，不等于有资格读输入输出。
+- **★遮蔽沿子流程向下传染，与父流自己用没用凭据无关**：`even when the parent workflow doesn't use it itself`。→ 判据：父流全用自有凭据也可能整段被遮；查"为什么这条全看不见"要往嵌套里查，别只盯父流节点。
+- **★三个入口同一套规则**：界面、public API、n8n MCP server 一致。→ 判据：**换接口不能绕过遮蔽**；给 agent 接 MCP 时，这条直接决定它读到的是空还是数据，别在提示词里许"能看全部执行记录"。
+- **与 `si-safety-governance` §r1289A-3（三向分离：看得见用了谁 ≠ 能跑 ≠ 能看它产出的数据）分工**：那条管授权面分离与发布前核对；本条补**半遮蔽形态（状态可见/数据不可见）**、**子流程向下传染**、**API 与 MCP 同规则**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（排障先分状态面与数据面）／工具（API／MCP 读执行数据的预期）。触发词：execution data hidden、status and timing、sub-workflow data、public API、n8n MCP server、半遮蔽。
+

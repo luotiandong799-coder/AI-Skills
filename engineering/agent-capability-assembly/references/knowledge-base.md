@@ -493,3 +493,10 @@
 - **判据**：新建一条路由前问三句——这算准入还是路由？它比现有规则更具体吗？同层里它排第几？
 - **判重**：库内 `路由规则` 三处分别是 agent 选择、输入增强、评测口径，`先鉴权` 0 命中；本条给"鉴权先于路由 + 具体度优先 + 同层配置序 + 对象先行"四条，重叠 <30%。
 - **提升层**：工作流（路由与准入的分层设计）/ 可复用 Skill（路由规则清单模板）。触发词：binding、routing vs access、specificity precedence、config order、narrow before broad、account first。
+## r1506A-3 · MCP 把流当工具时，"名字与描述"就是函数名与注释：默认名是流 UUID 等于零信号，写得越限定越是负向边界（来源：docs.langflow.org/mcp-server，23,806 字符，2026-12-21 r1506A 实拉；逐串命中 `a flow's default tool name is the flow ID, such as` / `Because MCP clients treat your Langflow project as a single MCP server with all of your enabled flows listed as tools, unclear names and descriptions can cause the agent to select tools incorrectly or inconsistently` / `Think of these names and descriptions as function names and code comments` / `A flow for analyzing Emily's resume` / `the agent can decide that this tool isn't relevant to this request`）
+
+- **★一个项目＝一个 MCP server，所有启用流平铺成工具**：默认工具名取流的 ID（如 `adbbf8c7-0a34-...`），对 agent 零信息。→ 判据：名字达意与否不是美观问题，是**选错工具**的直接原因；上线前逐条改名。
+- **★名字与描述按"函数名 + 代码注释"写**：描述要写它**解决什么问题**（`a flow for analyzing Emily's resume`），不是"一个流"。→ 判据：写"很强大、支持很多场景"等于没写，agent 拿不到可用信号。
+- **★越限定越是负向边界**：描述限定到"Emily 的简历"后，被问 Alex 时 agent 能正确判定不相关并说明没有该数据，而不是硬调。→ 判据：给工具写"只管 X"比写"能力全面"更有用；**排除条件与职责边界要写进 description**。
+- **与 §r1402C-2（能力按类型化可选扩展）与 §r1397B-3（工具发现面语义检索）分工**：那两条管装配与发现机制，本条管**暴露面的命名/描述文本**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（MCP 工具描述面）／可复用 Skill（工具命名检查单）。触发词：tool name、flow ID default、function names and code comments、single MCP server、negative boundary、选择不一致。
+

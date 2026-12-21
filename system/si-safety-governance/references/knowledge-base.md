@@ -2268,3 +2268,12 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **判据**：任取一条被质疑的运行，若无法只凭记录回答"谁在什么版本、被什么触发、动了哪些工具、谁批的、花了多少、结果如何"，记录就不合格。
 - **判重**：库内 `trace` 多处讲调用链，§r1500A-2 讲信任状态与凭据不进项目文件；本条给**九项字段集 + 不存 CoT + 采集即设计（含脱敏/采样/留存）**，重叠 <35%。
 - **提升层**：工具（日志字段 schema）/ 工作流（复盘前置条件）。触发词：run record、agent and release、trigger source、approvals、inspectable not chain-of-thought、collection redaction access sampling retention。
+## r1506A-2 · 脱敏要设"下限"而不是"上限"：强制策略是地板、执行时才生效、存量不追溯（来源：docs.n8n.io《Redact execution data》，16,387 字符，2026-12-21 r1506A 实拉；逐串命中 `Enforcement sets a minimum redaction policy (a "floor") that applies everywhere` / `Enforcement applies when execution data is read` / `Workflow settings can't be weaker than the enforced scope` / `The scope controls whether you can reveal the data, not what you see when you open the execution` / `New workflows start at the floor` / `Existing workflow settings stay as they are` / `prevents revealing them, even for users with reveal access` / `preserving only the error type and HTTP status code`）
+
+- **★强制策略是地板不是天花板**：`Workflow settings can't be weaker than the enforced scope`。→ 判据：下级（流/项目）只能加严不能放宽；判断"这条到底会不会露"要看两层里**更严**的那层，而不是看流自己的设置。
+- **★在"读"的那一刻判定，且与 reveal 权限是两件事**：`Enforcement applies when execution data is read`；`The scope controls whether you can reveal the data, not what you see when you open the execution`。→ 判据：**打开就已遮**，reveal 只决定"能不能主动解开"；把 reveal 权限当成"默认可见"是最常见的误判。
+- **★存量不追溯，新建落在地板**：`New workflows start at the floor` / `Existing workflow settings stay as they are`。→ 判据：开启强制后老流照旧，别把"老流还露着"记成漏配；要么单列一轮迁移盘点，要么在文档里写明差异。
+- **★字段级声明压过角色，报错正文也算数据**：声明为敏感的字段即便有 reveal 权限也不可解；错误只保留类型与 HTTP 状态码。→ 判据：排障要拿 message 就得先放宽该字段声明，**不是提权**；把"错误正文"当无敏感信息处理是漏点。
+- **★强制开关按"生产 / 手动"分开，推荐只强制生产**：一刀切会把手动调试也锁死。→ 判据：取舍点是"线上不可见、调试可见"，两个开关不要捆在一起发。
+- **提升层**：工作流（策略分层与迁移盘点）／工具（reveal 与 floor 的区别）。触发词：redaction floor、minimum policy、can't be weaker、reveal scope、new workflows start at the floor、error metadata、production vs manual。
+

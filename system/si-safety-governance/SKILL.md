@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.1.0
+version: 1.2.0
 module: SI
 modules: SI,EI
 ---
@@ -350,21 +350,7 @@ modules: SI,EI
 - **★组与直填条目可混用，匹配沿用该渠道原有 `allowFrom` 规则**。→ 判据：**迁移时不必一次全搬**，可先补组再逐步收口。
 - **与 `r1216B`（IP 策略跨应用复用）分工**：那条管网络层 IP 白名单与暂停语义；本条管**身份层命名组与跨渠道 id 语义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（权限清单治理）／可复用 Skill（组引用审计清单）。触发词：accessGroups、message.senders、accessGroup:name、wildcard "*"、no id translation。
 
-## r1286A-3 · 凭证入库的五道硬约束：名字正则、64 KiB、空密钥不可存、遮蔽占位符不许写回、`--value` 对 secret 关闭（来源：OpenClaw《Secrets CLI》`docs.openclaw.ai/cli/secrets` 290,878 字符，2026-12-13 r1286A 实拉；逐串命中 `Names must match ^[A-Z][A-Z0-9_]{0,127}$` / `Values are limited to 64 KiB` / `an empty credential cannot be diagnosed later` / `cannot be stored as values` / `--value is refused with exit code 2 because command-line arguments can leak through shell history and process listings` / `it does not replay the write locally` / `counts them as unresolved credentials (exit 2)`；全库 `__OPENCLAW_REDACTED__` 0）
-- **★名字与体积是硬门**：名字必须匹配 `^[A-Z][A-Z0-9_]{0,127}$`；值上限 **64 KiB**，超限不论来自 stdin、`--value` 还是 `--value-file` 都 **exit 2**；文件与 stdin 必须是合法 UTF-8，非法输入**在改库之前**就失败。→ 判据：**格式错误要在写入前挡住**，别写进去一半再回滚。
-
-- **★空值只对 env 放开，secret 不许为空**：原文理由是 `an empty credential cannot be diagnosed later`——空密钥事后无法分辨"没配"还是"配坏了"。→ 判据：**必填类配置禁止空字符串落库**，宁可缺失也不要空占位。
-
-- **★遮蔽占位符不能当值写回**：`__OPENCLAW_REDACTED__` 这类已知掩码值不允许存储；对已有可用条目，set/import 会**跳过并明示 unchanged**，没有旧值时 **exit 2**。→ 判据：**从界面复制出来的掩码粘回系统会覆盖真值**，这条正是防它；遇到 unchanged 提示＝值没变，不是成功写入。
-
-- **★`--value` 只对 env 放开，secret 一律拒绝**：原文 `--value is refused with exit code 2 because command-line arguments can leak through shell history and process listings`；若另一个写入方先把该条目改成 secret，本次写入也会被拒。安全输入只有三种：**非 TTY 的 stdin / `--value-file`（`-` 表示 stdin）/ 无回显交互提示**。→ 判据：**密钥永远不走进命令行参数**；给运维脚本传密钥只走管道或文件。
-
-- **★写后刷新失败只报「已保存 + 去 reload」，不本地重放**：在线写入会顺带刷新配置引用，刷新失败时错误会说明"已保存"并指向 `secrets reload`；`audit` 把存过或解析出的占位符记为 `PLACEHOLDER_VALUE` 并**算作未解析凭证（exit 2）**。→ 判据：**"写成功、引用没刷新"是一个独立状态**，要报成两件事。
-
-- **★出口替换先要"精确主机白名单"**：每条密钥至少有一个**精确允许主机**（`--allow-host` 可重复）之前，出网替换被阻断。→ 判据：**先绑主机再放行**，不要用通配域开闸。
-
-- **与 `r982C-2`（Vault 只读 token / KV v2 最小策略）与 `skills-security-check` 的 `secrets audit` 分工**：那两条管**从哪取、用多大权限取**；本条管**怎么安全写进本地库、写坏怎么报**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（凭据入库面）／安全边界（防掩码回写、防命令行泄漏）／工作流（轮转闭环：audit → configure plan → dry-run → apply → audit → reload）。触发词：A-Z0-9_ 名字正则、64 KiB、empty credential、__OPENCLAW_REDACTED__、--value refused、value-file、not replay locally、PLACEHOLDER_VALUE、allow-host。
-
+## r1286A-3 · 凭证入库的五道硬约束：名字正则、64 KiB、空密钥不可存、遮蔽占位符不许写回、`--value` 对 secret 关闭 · （全文已下沉 references/knowledge-base.md 同名小节，r1506A 正文预算下沉）
 ## r1287C-1 · 审批门的绕过面在「谁的身份」，不在开关：管理员直通、API key 既跳过又能批准 · （全文已下沉 references/knowledge-base.md 同名小节，r1505C-2 正文预算下沉）
 
 ## r1289A-3 · 凭据三向分离：看得见"用了谁" ≠ 能跑 ≠ 能看它产出的数据（来源：docs.n8n.io `changelog/readme.md` §Use your personal credentials in team projects（2.46.0，2026-10-27），85,388 字符，2026-12-13 r1289A 实拉；逐串命中 `Every workflow run acts as a person, and can only use the credentials that person is allowed to use` / `They can't run or publish the workflow with it, or see the execution data it produced` / `Publish checks` / `Existing published workflows keep running` / `projects that use the credential without a share as **Can view**`；全库 `Every workflow run acts as a person` 0 / `can't run or publish the workflow with it` 0）
@@ -494,3 +480,12 @@ modules: SI,EI
 - **判据**：任取一条被质疑的运行，若无法只凭记录回答"谁在什么版本、被什么触发、动了哪些工具、谁批的、花了多少、结果如何"，记录就不合格。
 - **判重**：库内 `trace` 多处讲调用链，§r1500A-2 讲信任状态与凭据不进项目文件；本条给**九项字段集 + 不存 CoT + 采集即设计（含脱敏/采样/留存）**，重叠 <35%。
 - **提升层**：工具（日志字段 schema）/ 工作流（复盘前置条件）。触发词：run record、agent and release、trigger source、approvals、inspectable not chain-of-thought、collection redaction access sampling retention。
+## r1506A-2 · 脱敏要设"下限"而不是"上限"：强制策略是地板、执行时才生效、存量不追溯（来源：docs.n8n.io《Redact execution data》，16,387 字符，2026-12-21 r1506A 实拉；逐串命中 `Enforcement sets a minimum redaction policy (a "floor") that applies everywhere` / `Enforcement applies when execution data is read` / `Workflow settings can't be weaker than the enforced scope` / `The scope controls whether you can reveal the data, not what you see when you open the execution` / `New workflows start at the floor` / `Existing workflow settings stay as they are` / `prevents revealing them, even for users with reveal access` / `preserving only the error type and HTTP status code`）
+
+- **★强制策略是地板不是天花板**：`Workflow settings can't be weaker than the enforced scope`。→ 判据：下级（流/项目）只能加严不能放宽；判断"这条到底会不会露"要看两层里**更严**的那层，而不是看流自己的设置。
+- **★在"读"的那一刻判定，且与 reveal 权限是两件事**：`Enforcement applies when execution data is read`；`The scope controls whether you can reveal the data, not what you see when you open the execution`。→ 判据：**打开就已遮**，reveal 只决定"能不能主动解开"；把 reveal 权限当成"默认可见"是最常见的误判。
+- **★存量不追溯，新建落在地板**：`New workflows start at the floor` / `Existing workflow settings stay as they are`。→ 判据：开启强制后老流照旧，别把"老流还露着"记成漏配；要么单列一轮迁移盘点，要么在文档里写明差异。
+- **★字段级声明压过角色，报错正文也算数据**：声明为敏感的字段即便有 reveal 权限也不可解；错误只保留类型与 HTTP 状态码。→ 判据：排障要拿 message 就得先放宽该字段声明，**不是提权**；把"错误正文"当无敏感信息处理是漏点。
+- **★强制开关按"生产 / 手动"分开，推荐只强制生产**：一刀切会把手动调试也锁死。→ 判据：取舍点是"线上不可见、调试可见"，两个开关不要捆在一起发。
+- **提升层**：工作流（策略分层与迁移盘点）／工具（reveal 与 floor 的区别）。触发词：redaction floor、minimum policy、can't be weaker、reveal scope、new workflows start at the floor、error metadata、production vs manual。
+
