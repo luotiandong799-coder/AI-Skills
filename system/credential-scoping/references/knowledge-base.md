@@ -309,3 +309,17 @@
 - **★四类写法在文档里一律禁用**：PEM 私钥的头/尾行；像真凭据的前缀（`sk-`、`xoxb-`、`AKIA`）；从运行日志里拷出来的"看着像真的" bearer token；以及把真实值截断几位当"示意"。
 - **★写文档/写技能示例时同样适用**：示例越像真的越容易被扫描器拦、被复制到生产。判据：**宁可假得明显，也不要真得像**。
 - **提升层**：工具（文档与示例审查）／工作流（发布前扫占位符）。触发词：占位符、placeholder、示例密钥、secret scanning、PEM、sk-、xoxb、AKIA、bearer token、文档泄露。
+
+## r1515B-1 · 批准的对象是"将要执行的那一份"：参数被改写、策略列表被增删替换，都必须重新审批（来源：docs.openclaw.ai `releases/2026.12.13`，2026-12-22 r1515B 逐站重拉后深挖子页，逐串命中 `Rechecks trusted tool policies when a plugin changes a tool's inputs so approval for the original request cannot carry over to a different action` / `Fixes missing approval prompts when a delegated agent could expand automatic approvals by editing the agent list by position, removing an override or replacing the list`）
+
+- **★批的是"那一次调用"，不是"那个工具名"**：插件可以在请求发出前改写工具入参，审批若只绑"工具名 + 首次参数"，改写后的动作就带着旧批准溜过去。规则：**审批的键必须包含实际执行参数**；参数在批准后被任何一层改写 → 批准失效，按新参数重新征询。
+- **★"改策略"本身是高危动作，必须单独过审批**：自动批准的边界写在配置里（agent 列表、override、白名单），那么"编辑这份列表"就等于间接放开全部审批。真实漏洞：**按位置寻址**（第 N 条）删掉 override、整表替换、或在列表里塞进一个更宽松的 agent。规则：①策略结构的增删改本身就是受审动作；②引用一律用**稳定 ID**，不用位置/序号；③"列表被整体替换"与"逐项删除"同等对待，都要审。
+- **★批准后的失效条件要写死**：执行参数变、策略表变、被委派者身份变、目标路径变——任一变化即视为新请求。判据：问一句"用户当初看到的那个东西，和现在要执行的东西是不是同一份"，答否就必须重新问。
+- **提升层**：工具（审批键绑定执行参数与稳定 ID）／可复用 Skill（"改策略=高危操作"清单）。触发词：参数被改写、旧批准沿用、按位置删除、整表替换、自动批准被放大、repair by position、approval carry over。
+
+## r1515B-3 · 权限按"调用者身份 + 接收方身份"解析：相对路径与同会话都不是豁免（来源：docs.openclaw.ai `releases/2026.12.13` + `2026.12.14`，2026-12-22 r1515B 实拉，逐串命中 `Fixes relative workspace attachments bypassing the sender's read permissions` / `Leaves out local files the requesting room cannot read when a reply goes back to that room in the same session` / `Prevents read-only chats from changing managed skills and keeps Skill Workshop suggestions in chat history without applying them` / `giving the hooks read-only access`）
+
+- **★相对路径是权限绕过的经典缺口**：附件写成工作区内的相对路径时，若直接按"工作区可读"放行，就绕过了**发送者本人的读权限**。规则：文件读取一律**先解析成规范绝对路径，再按发起者身份校验**；"在同一个工作区/同一个会话里"不构成豁免。
+- **★回传也要按接收方过滤**：回复回到某个房间时，把该房间读不到的本机文件带出去同样是泄露。规则：**发送前按接收方身份再过一遍**，读不到就只发文本 + 失败说明，不静默丢文件也不硬发。
+- **★只读不是"少个按钮"，是写路径被切断**：只读会话不得修改受管资产（技能/配置）；助手给出的修改建议**只进对话历史，不落盘**——"建议"与"应用"必须分开两个动作。收尾钩子在被取消的运行里应拿到**只读**权限而不是全失效（清点要读，不要写）。
+- **提升层**：工具（路径规范化 + 双身份校验）／工作流（建议与应用的分离、只读边界）。触发词：相对路径绕过、sender local、会话内豁免、只读会话改文件、建议未应用、钩子只读、接收方过滤。

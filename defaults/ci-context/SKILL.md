@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.2
+version: 2.31.3
 module: CI
 modules: CI
 ---
@@ -190,3 +190,10 @@ modules: CI
 - **★顺序也有讲究**：逐字「Put the most task-critical content **last** in context.」→ 稳定规则/规格放最前，**当前任务材料放最后**（贴近生成点）；中间位置最容易被忽略（lost-in-the-middle，Liu et al., 2023）。
 - **★量化红线**：非任务相关的上下文超 **~5,000 行**会明显失焦；单个任务的聚焦上下文目标 **<2,000 行**。→ 判据：不是"能塞多少"，而是"这段和当前任务有没有关系"。
 - **判重**：`剪枝顺序` 0 处；库内已有 lost-in-the-middle（30 处）与折叠压缩概念，本节增量为**四级剪枝顺序表 + 保护清单 + 压缩模板 + 5k/2k 量化线**。**提升层**：工作流（每轮收尾剪枝）／可复用 Skill（剪枝顺序检查表）。触发词：剪枝顺序、keep the conclusion、压缩而非删除、关键内容放最后、5k 失焦、2k 聚焦。
+
+## r1515B-2 · 审批/审阅请求要"只带待审对象"：不掺聊天历史与旧工具结果，重复拒绝也不升级为弹窗（来源：docs.openclaw.ai `releases/2026.12.13`，2026-12-22 r1515B 实拉，逐串命中 `Keeps chat history and earlier tool results out of automatic command reviews and stops repeated denials alone from triggering approval prompts`）
+
+- **★审阅请求的上下文是攻击面**：把整段聊天历史和之前的工具结果塞进"命令自动审阅"的输入，等于让被审对象自己讲情——历史里的一句"请允许"就能把判定推向放行。规则：**审阅输入只包含待审命令本身（+必要的策略条款）**，历史与旧工具结果不进。
+- **★"被拒多次"不是升级理由**：连续被拒只说明这个动作不合适，不能因为次数多就弹出人工审批（弹窗疲劳会把人训练成点"同意"）。规则：**升级条件只能是"风险性质变化"，不是"重试次数"**。
+- **★两条要同时写**：输入最小化（少给说服材料）+ 拒绝不升级（不给压力通道），否则单做一条都会被另一条绕过。
+- **提升层**：工作流（审批请求构造与升级判据）／可复用 Skill（审阅输入白名单）。触发词：自动命令审阅、审阅输入、带历史去审、重复拒绝弹窗、approval fatigue、denial escalation。
