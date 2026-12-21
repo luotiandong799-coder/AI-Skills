@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.1.0
+version: 1.1.1
 agent_created: true
 module: EN
 description: >-
@@ -67,3 +67,10 @@ description: >-
 - **★命名与授权是平台定死的**：`name` 与父目录同名、1–64 位小写字母/数字/连字符；全站 MIT-0，**不能在 SKILL.md 里加冲突条款，也不支持付费技能**（接第三方付费服务只能在正文写清外部成本）。
 - **提升层**：工具（发布前声明自检）／可复用 Skill（技能包目录与声明规范）。
 - 判重：`wb-skill-sync` r1389A-1~5 管 n8n 侧的"接受即升版/作用域冲突/限额 8 层 200 个/失败降级"；本条管 **ClawHub 侧的声明契约与上传口差异**，轴在"包内元数据与代码一致性"，不重叠。
+
+## r1518B-1 · 外部技能源只做"审阅式更新"：不自动跟随上游 · 来源：n8n《Skills》`https://docs.n8n.io/build/agentic-context-management/skills.md`（41,598 B，2026-12-22 r1518B 实拉）
+
+- **★接仓库≠跟随仓库**：导入后 `n8n checks the repository for changes, and you decide which updates your skills get`。上游一改就自动生效的技能库，等于把别人的 main 分支变成自己的生产配置。→ 规矩：**外部源默认手动接受更新，每次接受先看 diff**；只有自己写的技能才允许自动同步。
+- **源是一等对象，不是一次性导入**：一个 source 可以改 scope、改凭据、整源删除；且关掉同步后 `The sources and the synced skills stay, and agents keep using the skills`——"停止跟随"与"立即失效"是两件事。→ 判据：**先停跟随、再评估、最后才删**，别把停同步当撤回。
+- **接受范围三级可选**：整仓 / 某个文件夹 / 单个 `SKILL.md`（repo / folder / one skill）。→ 大户仓库只挑目录接，别整仓拉进来再删。
+- **导入前跑安全检查，作用域移动按删除处理**：导入时 `checks each one for security issues`；改作用域时 `You need permission to delete the skill in its current scope, because a move removes it from there`，且**使用者够不到新作用域时直接拒绝移动**。→ 跨域搬迁前先确认下游 agent 能看见新域，否则搬完等于下线。

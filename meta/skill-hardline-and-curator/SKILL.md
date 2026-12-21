@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.15.0
+version: 1.15.1
 agent_created: true
 module: META
 description: >-
@@ -238,3 +238,10 @@ description: >-
 - **判据**：技能数涨到几百后仍能一问一答不炸窗 ⇒ 走的是懒读；出现"我先通读一遍所有技能"这类动作 ⇒ 已经反模式。
 - **判重**：库内 `懒加载` 两处分别是 harness 能力分层（`paths:` 前缀懒加载）与 MCP provider 启动期初始化，均非技能目录；`manifest` 24 处讲包/索引但无"逐 id 懒读 + 根校验 + 每轮上限"三件套，重叠 <35%。
 - **提升层**：工具（manifest 契约与路径校验）/ 工作流（按需装载替代预载）/ 可复用 Skill（技能库宿主接入单）。触发词：skills_index.json、lazy load、per-turn maximum、SKILLS_ROOT、compatibility mirror。
+
+## r1518B-1 · 技能包的容量硬线与内容类型边界（可当自检表） · 来源：n8n《Skills》同页（41,598 B，2026-12-22 r1518B 实拉）
+
+- **★可量化的六条硬线**：`name` ≤128 字符且**同作用域内唯一**；`description` ≤1,024 字符；正文（frontmatter 之后）≤65,536 字符；引用文件 ≤500 个、单文本文件 ≤1,048,576 字符、**全部 references 合计 ≤2,097,152 字符**；二进制**按 Base64 长度计入总额**（`A binary file counts with its Base64 length`）。→ 最容易踩的是最后一条：以为放一张 1MB 的图安全，实际按 Base64 记 1.33MB，几张就把总预算吃掉。
+- **★同名即路由歧义**：名称在作用域内唯一是硬约束，因为 agent 是靠 name+description 选技能的。→ 建新技能前先查**同域同名**，撞名要改名合并，不许覆盖式新增；否则两个近似技能互相抢活，表现成"时好时坏"。
+- **★内容类型边界：声明式与可执行分开治理**：该平台明确 `n8n never runs scripts`，早期版本直接拒收含脚本/模板/非 Markdown 引用文件的技能包。→ 收外部技能先查有没有可执行文件；**要跑代码的技能不能与纯声明式技能混在同一信任级**，脚本要么单独隔离执行，要么不进技能包。
+- **落库自检顺序**（按此顺序查，先查廉价项）：同名 → description 长度 → 正文长度 → references 数量与总量（含二进制换算）。前四项任一不过就不该进库，不要等门禁脚本报。

@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.17
+version: 1.4.18
 agent_created: true
 module: WB
 modules: WB,SI
@@ -198,3 +198,11 @@ description: >-
 - **★复核闸自检三问**（设计任何人工确认点都过一遍）：它被允许做什么？它实际做了什么（谁的记录、能不能读懂）？我能不能低成本退回/叫停？三问缺一，别把它计进安全边界。
 - **★用后果量化闸的价值**：48% 的组织出现过"无人批准的动作"，41% 员工上月收到需返工的 AI 产出、每份清理近 2 小时——复核闸该报**退回率与返工工时**，而不是"已复核"的勾选数。
 - **★提升层**：工作流（复核点设计）／可复用 Skill（复核闸三问清单）。触发词：crumple zone、复核者无控制权、退回不是选项、workslop、退回率。
+
+## r1518B-1 · 审批点下沉到单个工具：送审包三要素与"驳回必须回传" · 来源：n8n《Human in the loop for tools》`https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools.md`（11,324 B，2026-12-22 r1518B 实拉）
+
+- **★审批粒度按工具切，不按输出切**：同一批工具可以整体开审，也可以只对选定的几个开审——`HITL can be applied to all tools connected to an AI Agent node, or just selected individual tools, offering more precise control than general output gating`。风险按"这个动作能不能撤回"分布，不按"这段文本像不像危险"分布。→ 判据：**只对不可逆/对外发布/花钱/写库的工具开审，只读工具一律不审**；全量开审的必然结局是审批疲劳，人开始盲批。
+- **★送审包三要素缺一即盲批**：①工具名 `$tool.name`；②**完整参数** `$tool.parameters`——`This includes any fields in the tool's input schema that are configured with $fromAI() expressions`，也就是模型现场填的那部分必须展开给审批人看；③依据（`Source clause` 来源条款 + `Policy version` 政策版本）。只发"申请执行某操作"不给参数，审批人只能点同意。
+- **★驳回不是取消，是回传**：`Deny: The action is canceled and doesn't run` 且 `the AI is informed of the rejection`。静默丢弃驳回结果的后果是 agent 换个写法重试同一动作，或直接把任务标成完成。→ 驳回消息里要写"哪个参数不过、按哪条政策不过"，否则 agent 只能猜。
+- **审批通道可以与主会话分离**：`route approval requests to a specific person in Slack`——主对话继续跑，审批请求投给指定的人。分离之后审批人≠操作者，也避免了"自己的请求自己在聊天里点同意"。
+- **起步策略是全开再收窄**：`Start with human review enabled, then reduce oversight as confidence grows`。收窄的依据是记录下来的误批/漏批，不是"用久了觉得稳"。→ 每次收窄要能说出"最近 N 次该类动作零事故"。
