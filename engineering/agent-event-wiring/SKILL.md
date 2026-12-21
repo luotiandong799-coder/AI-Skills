@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.7
+version: 1.18.10
 agent_created: true
 module: EI
 description: >-
@@ -341,3 +341,24 @@ description: >-
 - **★拒绝要给替代路径，不是一律禁用**：能背景执行的就显式声明后台 + 不阻塞（`start a command explicitly in the background and continue without waiting`）；不能背景执行的（配对节点、无进程工具）继续前台同步跑，并把"为什么必须前台"写进返回。
 - **★判据**：编排器里维护 `job.type ∈ {single-turn, multi-turn}` × `tool.turn_contract ∈ {same-turn, next-turn}` 的 2×2 表；只有 `multi-turn × next-turn` 允许等待，其余三格要么直接执行要么调用前报错。
 - **提升层**：工具（回合契约字段）／工作流（编排期匹配校验）。触发词：one-shot、单回合作业、等不到的回合、静默挂死、turn contract、后台启动、编排期校验。
+
+## r1517A-1 · 编辑不改写正在跑的那一轮：改动从下一次生效，运行体与起源会话生命周期解耦（来源：docs.openclaw.ai `releases/2026.12.1`，954,148 字符，2026-12-22 r1517A 实拉；逐串命中 `Keeps an already-started cron turn running when its job is edited instead of aborting the turn or stopping a self-repairing job` / `Fixes chat-created automations stopping and recurring watchers being permanently disabled when their originating chat is edited, reset, or compacted while the automation runs` / `Separates configured schedule timing from live run status in the automation editor`）
+
+- **★运行中的那一轮按启动时快照跑完**：任务被编辑时不得中止进行中的轮——中止会把"自修复型作业"打死在修复途中。判据：保存编辑后去历史里看那一轮有没有被标成中断。
+- **★运行体不寄生于创建它的会话**：起源会话被编辑／重置／压缩时，由它创建的自动化与定期 watcher 必须照跑，且不能被**永久禁用**——永久禁用等于一次无关操作删掉了别人的闹钟。
+- **★"计划的时间"与"本轮的实况"要分开展示**：编辑器里是计划口径，卡片上是运行口径；混在一起，改时间会看起来像改结果。
+- **提升层**：工作流（作业生命周期）／可复用 Skill（编辑语义检查表）。触发词：edit during run、snapshot at start、self-repairing job、originating chat edited、watcher permanently disabled。
+
+## r1517A-2 · 可操作按钮由错误的终态性决定：终态不给重试，"已创建"只认调度器确认（来源：同上；逐串命中 `Marks deleted automations as Removed on their original chat card without offering a Retry button, while keeping Retry for temporary loading failures` / `Shows automation cards in chat only after the scheduler confirms a save, updating them during the active turn for Code Mode saves instead of displaying uncreated plans or failed attempts`）
+
+- **★重试只属于瞬态**：已删除／已完成的对象保留历史痕迹并标 Removed，**不给 Retry**；只有加载失败这类瞬态才给。给终态配重试按钮＝教人点一个必然失败的键。
+- **★"已创建"要由持久层确认**：卡片只在调度器确认保存后出现；本轮内可以先乐观更新，但未创建的计划、失败的尝试一律不上屏。判据：刷新一次，卡片还在不在。
+- **★两种"没有"要分开命名**：不存在（Removed，终态）与暂时取不到（可重试）——界面与日志都用两个词，不要都叫"不可用"。
+- **提升层**：工具（状态呈现面）／工作流（失败分类→可用操作）。触发词：terminal vs transient、no Retry on removed、card after scheduler confirms、optimistic update scope。
+
+## r1517A-3 · 派生任务归属"提出请求的那个真人"：不是 agent、不是原会话发起者，运行前重验所有者（来源：同上；逐串命中 `Assigns child sessions and scheduled jobs created from a shared conversation to the verified person who asked rather than the agent or original conversation opener` / `Verifies automation owner profiles before running scheduled tasks and pauses legacy runs with openclaw doctor --fix recovery guidance when the recorded owner profile is missing` / `Extends host-verified requester tracking for scheduled automations to all messaging channels`）
+
+- **★共享会话里的派生任务，owner＝当次请求人**：子会话与计划任务挂到"经验证提出这次要求的人"名下，不挂 agent、也不挂把会话开起来的人——否则 A 让 agent 建的闹钟算在 B 头上，权限与投递对象全错。
+- **★归属由宿主验证，不由消息内容自报**：请求人身份取宿主侧已验证的 ingress 账户，跨渠道一致；文本里写"我是管理员"不算。
+- **★运行前重验所有者，缺失就暂停并给修复指引**：所有者配置缺失时**不跑**（不猜、不降级成默认人），给出可执行指引让人补，而不是静默失败后继续投递。
+- **提升层**：工具（任务归属与授权）／可复用 Skill（派生任务归属三问：谁提的、谁验的、缺了怎么办）。触发词：verified requester、originating opener、owner profile missing、pause not guess。
