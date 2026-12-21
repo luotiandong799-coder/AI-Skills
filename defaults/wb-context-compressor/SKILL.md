@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.110.11
+version: 4.111.0
 module: CI
 modules: CI
 ---
@@ -283,19 +283,8 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 ## r1252A-3 · 召回子代理的上下文预算：当前消息优先、头尾保留＋中段省略标记、只裁召回不看主模型（来源：docs.openclaw.ai/concepts/active-memory/tuning.md 5,155 字符，2026-12-12 r1252A 一手 `.md` 实拉；逐串命中 `All modes share a 4,000-character budget (UTF-16 code units) for the assembled conversation context` / `The current message takes priority: when it fits, it is kept intact, and the remaining space holds the newest eligible history` / `Older history is omitted first, with an explicit marker when only part of the history fits` / `its beginning and end are kept with a middle-omission marker` / `This only limits the recall sub-agent; the answering model still receives the original request`）
 （正文已下沉至 `references/knowledge-base.md`）
 ## r1254C-4 · 已下沉 `references/knowledge-base.md` 同名小节（2026-12-19 r1441 批，为新增小节腾位）
-## r1256A-1 · 端点路由记在追加式衰减日志里，不回写静态流程文件（来源：GitHub `hooosberg/SOP.md`·`README.md`（SHA `24eb618b5487307233aac49231779e0a03901dae`，2026-12-12 r1256A 经 GitHub MCP 实拉，71★）；逐串命中 `trails.log (append-only)` / `+ / - / x / ~ / ! half-life routing` / `s_i × 2^(-(t - t_i) / H_i)` / `x` > `~` > `req:` > friction > faded > active / `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state / `x -> +` recovery left `-2.5` residual score deadlock）
-- **★静态流程文件不承载运行态**：`+` 成功 1.0/30 天、`-` 摩擦 −0.6/45 天、`x` 硬否决 −2.5/150 天、`~` 冷却（`until:` 或 `req:`）、`!` 瞬态事故 0 惩罚（反爬/超时只提示）；一行 `日期|符号|目标|备注` 追加，读取时按 `2^(-Δt/H)` 求分。→ 判据：**把“这个站今天封了我”写进静态步骤文件，等于用临时状态污染长期流程**；运行态必须可衰减、可被更新的证据覆盖。
-- **★符号有严格优先级，更新的成功能推翻旧否决**：`x > ~ > req: > friction > faded > active`；v0.3.3 修的正是 `x → +` 后仍残留 −2.5 的死锁，改按 `(date, seq)` 重置状态。→ 判据：**否决权要能被后续实证解除**，否则一次误判永久封死目标。
-- **★记硬否决必须先过人**：`human_signoff` 之后才允许写 `x`。→ 判据：**路由记忆是攻击面**——外部页面或工具输出若能直接写 `x`，就能让 agent 永久绕开正确端点。
-- **★瞬态失败零惩罚，与“这个目标不行”分开**：`!` 只提示（反爬、要人工提交、超时），不动基础分；`-` 才是摩擦。→ 判据：**把“这次被限流”记成“这个目标坏了”，会把可用端点一个个误杀**。
-- 与 §状态块年龄半衰期（`0.25 + 0.75 · 2^(−age/4)`）分工：那条决定**哪些行进入上下文**，本条决定**下次还走不走这个端点**；对象与动作不同，重叠约 45%，独有增量 >50%。提升层：工作流（跨会话运行记忆）/ 工具（append-only 日志与读取时计算）/ 可复用 Skill（五符号路由表）。触发词：trails.log、半衰期路由、硬否决、瞬态零惩罚、符号优先级、human_signoff 防投毒。
-## r1284B-2 · 技能一旦调用就常驻对话，不会重读文件：同内容只记一行，内容变了全量再灌一遍（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills`，400,972 字符，2026-12-13 r1284B 本轮实拉；逐串命中 `enters the conversation as a single message and stays there across later turns` / `does not re-read the skill file on later turns` / `adds a short note that the skill is already loaded rather than a second copy` / `Auto-compaction carries invoked skills forward within a token budget`）
-- **★技能内容是"一次性注入、长期常驻"，不是每次重读**：调用时渲染后的 SKILL.md 作为**一条消息**进入对话并跨轮保留，`Claude Code does not re-read the skill file on later turns`。→ 判据：**要写"全程适用"的常驻规则，不要写"第 1 步第 2 步"的一次性流程**；中途改文件不会自动生效。
-- **★重复调用同内容只加一行提示**：渲染结果与已在上下文中的副本相同时，只记 `already loaded`，不重复灌入。→ 判据：**技能要幂等**；同一指令重复触发不该让上下文翻倍。
-- **★内容一变就全量再追加**：参数变化或动态命令输出不同，就把整份内容再贴一遍。→ 判据：**别把易变参数写进技能正文**，否则每次调用都在给上下文加一整份副本。
-- **★压缩时按 token 预算把已调用技能带过去**：`Auto-compaction carries invoked skills forward within a token budget`。→ 判据：**压缩后"技能还在不在"取决于预算而非意愿**；长技能要自带"压缩后仍需保留的三行摘要"。
-- **与既有条分工**：本技能 `r1209B` 管"会话中途增删技能不改系统提示、发变更便条等下次压缩"；本条补**渲染内容常驻、不重读、同内容去重、变则全量追加、压缩按预算携带**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（技能内容组织：常驻规则 vs 一次性步骤）／可复用 Skill（幂等技能写法）。触发词：single message stays、does not re-read、already loaded、full content appended、auto-compaction carries skills。
-
+## r1256A-1 · （全文已下沉 references/knowledge-base.md 同名小节）
+## r1284B-2 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1293A-2 · 单条超长输入的收纳：留首尾、给附件+读法、只有在读不到时才砍中间（来源：OpenClaw `concepts/agent-loop` §Prompt assembly 正文 37,016 字符，2026-12-13 r1293A 实拉；逐串命中 `The Codex runtime accepts at most 1,048,576 characters of text per turn` / `which keep its instruction and any untrusted-content markers, with a marker in place of the middle` / `only the middle is cut` / `Smaller models can be unreliable at finding a fact that is only in the attachment`；全库 `only the middle is cut` 0）
 - **★超限不是"截断"，是"改形状"**：单回合文本上限 **1,048,576 字符**；超了就保留**请求的开头与结尾**（这两段带着指令与不可信内容标记），**中间用标记替代**。→ 判据：**掐头去尾最危险**——指令通常在头、结论与待办通常在尾，被裁掉的恰恰常是没用的中段。
 - **★能读文件就转成附件，不能读才砍**：若本次运行可在同主机读文件，完整请求存为 inbound attachment `current-request.txt`，模型拿到**路径 + "回答前先搜索或读它"的指示**；沙箱、远程工作区或无读工具时 `only the middle is cut`。→ 判据：**降级前先问"有没有第二条可用通道"**；有读工具却直接砍，是自废能力。
@@ -498,3 +487,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★技能正文占用要单独可见**：请求构成里把"已加载技能正文"单列，才能在装太多技能时看出是谁在吃窗口。
 - **判重**：库内"上下文计量"已有条目（r857B），重叠约 40%，增量在**三口径不可混用 + 压缩后快照作废 + 64 块原子失败 + 5 分钟冷却**。**提升层**：工作流（上下文治理）／工具（用量面板口径）。
 - 触发词：三个 token 口径、压缩后快照过期、64 块上限、失败不改历史、5 分钟冷却、技能正文占用。
+
+## r1503B-1 · 压缩检查点是"十段固定表格"而非自由摘要：空段写 (none)、完成项下移 Done、超预算先删最旧 Done（来源：OpenClaw《Compaction》`https://docs.openclaw.ai/concepts/compaction`（13,621 字符清洗正文，2026-12-21 r1503-B 实拉）；逐串命中 `The model writes the checkpoint under these headings, always in this order` / `A heading with nothing to record says (none); no heading is dropped` / `The request states a budget of 6,000 tokens for the checkpoint` / `A reply more than half again over that budget is sent back for a rewrite` / `the previous checkpoint is updated in place` / `unchanged items are kept word for word` / `the oldest Done items are removed first` / `Your own messages are kept word for word` / `cites messages by number instead of paraphrasing them` / `at least keepRecentTokens worth (20,000 tokens by default)` / `Tool calls stay together with their results` / `compaction stops rather than applying a stale checkpoint`；全库 `Pending asks` 0 · `原地更新` 0 指检查点）
+
+- **★固定十段、顺序不变、空段不删**：Goal / Pending asks / In progress / Next / Done / Decisions / Constraints / Exact identifiers / Unverified；无事可记写 `(none)`，**任何段都不许省**。→ 判据：自由摘要会顺手丢掉"约束"与"未核实"两段，而这两段正是下一轮最容易出错的地方。
+- **★检查点有预算、有退回**：预算 6,000 token，超过 1.5 倍退回重写**一次**（第二次仍不过就放弃，不硬塞）。→ 判据：不设预算的检查点自己会变成新的上下文炸弹。
+- **★重压时原地更新，不重写**：未变条目逐字保留、完成项移入 Done、新条目追加；超预算**先删最旧的 Done**。→ 判据：每次整份重写等于每次重新丢一遍细节；Done 是最先可牺牲的（已交付、可从历史回捞）。
+- **★用户原话逐字保留并按消息编号引用**：检查点用编号指消息、把被引消息原文贴在引用行之后；超约 2,000 token 的整段粘贴只留开头加一个指向会话历史的指针。→ 判据：**摘要自己的话安全，摘要用户的话危险**——一句被改写的需求会被当成新需求执行。
+- **★最近段不摘要、工具调用不与结果拆开**：检查点之后保留至少 `keepRecentTokens`（默认 20,000）原文；切点落在"调用—结果"中间会让模型看到无结果的调用。→ 判据：压缩切点要落在回合边界，不是 token 边界。
+- **★历史被编辑或分支切换就中止**：宁可这次不压，也不套用过期检查点；检查点末尾还要告诉模型"细节靠搜索加回读，不许猜"。**提升层**：工作流（压缩点产物规格）/ 可复用 Skill（十段检查点模板）。触发词：checkpoint headings、Pending asks、Unverified、6k 预算、Done 先删、消息编号引用、keepRecentTokens。

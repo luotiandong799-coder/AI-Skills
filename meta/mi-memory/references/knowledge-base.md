@@ -1659,3 +1659,10 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★有界扫描不能断言 absence**：每次扫描全部 scope 共享 16MiB 文档读预算，达到预算即截断；直接读遇到截断或坏文档必须报 `ECC_MEMORY_INCOMPLETE`（MCP `MEMORY_READ_INCOMPLETE`）且不返回部分内容；不得用不完整扫描声称“不存在/唯一/反向链接完整”。搜索可回部分结果但必须带诊断，不得当全集。
 - **★隐私兜底**：已知凭据形状与私钥在写文件前拒绝；读者不跟随符号链接；凭据扫描只是兜底不是完备分类器。
 - **判据**：记忆库不是自修改规则库——先标未审阅、再人工晋级；读不到全集时宁可报不完整，不许断言 absence。**提升层**：工作流（记忆入库/晋级）／工具（有界扫描完整性状态）／可复用 Skill（未审阅记忆隔离）。触发词：trust unreviewed、memory is context not instruction、create-only、supersession links、16 MiB budget、ECC_MEMORY_INCOMPLETE。
+
+## r1503B-3 · 记忆要在"压缩之前"落盘：阈值压在压缩线之下、冲刷跑在回复之后、用私有视图不污染主记录（来源：OpenClaw《Silent housekeeping》`https://docs.openclaw.ai/reference/session-management-compaction/housekeeping`（5,665 字符，2026-12-21 r1503-B 实拉）；逐串命中 `once it crosses a soft threshold below the compaction threshold, it sends a silent "write memory now" directive` / `The flush runs after the reply has been delivered, so it never delays the user's answer` / `Because its threshold sits below the compaction threshold, the flush normally runs in the turn before the one that compacts` / `Memory flushing runs against a private, detached view of the conversation` / `Its internal prompts and replies never enter the original transcript` / `Memory-file writes remain durable` / `Any compaction inside the flush affects only its private view` / `The default 20,000-token reserve is capped at one quarter of the context window` / `The default 4,000-token soft margin is capped at half the window left after that reserve`；全库 `softThreshold` 0）
+
+- **★阈值必须分层**：冲刷软阈值设在压缩阈值**之下**（缺省 4,000 token 软边距），所以正常情况在"要压缩的前一回合"就已把状态写进记忆文件，压缩永远不会是唯一保存机会。→ 判据：**只有压缩阈值、没有提前量，等于把记忆押在一次可能失败的摘要上**。
+- **★冲刷排在回复之后**：先答用户，再做记忆写盘，绝不让持久化拖慢回答。
+- **★用派生私有视图跑冲刷**：内部提示与回复不进主 transcript（新消息打断也一样），但写出的记忆文件是持久事实；冲刷内部若触发压缩只作用于它自己的视图，主线仍按原计划压。→ 判据：**内务不能改病史**。
+- **★再给一道字节兜底**：token 计数会滞后，另设"transcript 估算字节达 2 MiB 就强制冲刷"，阈值取非正值即关闭该项。窗口很小时按比例缩：reserve 上限为窗口 1/4、软边距上限为剩余一半（32,768 窗口 → reserve 8,192、边距 4,000，早冲刷在 20,576、阻断压缩在 24,576）。**提升层**：工作流（阈值分层与先答后写）/ 可复用 Skill（冲刷参数表）。触发词：memory flush、软阈值、私有视图、字节兜底、先答后写。

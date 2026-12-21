@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.29.0
+version: 1.30.0
 module: AUTO
 modules: AUTO
 ---
@@ -275,14 +275,7 @@ modules: AUTO
 - **判据**：批处理里加 IF 判停却仍正常结束时，多了一个永不触发的节点——它掩盖了"其实靠自带终止"的事实，日后改动 Batch Size 会误判。
 - **提升层**：工作流（批处理与限速）。
 
-## r1391C-3 · pin 住数据是开发期手段：生产不生效、只支持单主输出节点、含二进制不能 pin
-
-- **来源**：n8n《Pin and mock data》（build/work-with-data/pin-and-mock-data.md，9,779 B，同轮实拉；逐串命中 `Data pinning isn't available for production workflow executions` / `You can only pin data for nodes that have a single main output ("error" outputs don't count for this purpose)` / `You can't pin data if the output data includes binary data` / `you can edit pinned data` / `Data editing isn't available for production workflow executions`）。
-- **★三条硬限制**：生产执行里 pin 不生效（别把"我本地跑通了"当成生产行为）；只能给"单一主输出"的节点 pin（error 输出不算主输出）；输出含二进制不能 pin。
-- **★编辑 pin 数据可直接造边界 case**，也可把历史执行里取到的 JSON 复制进来当样本——测试数据与真实数据同形但可控。
-- **判据**：pinned 样本让每次测试的输入完全一致，但**也意味着测不到上游真实波动**；上线前必须 unpin 跑一遍真实数据。
-- **提升层**：工作流（可复现测试）+ 工具（构建期取样）。
-
+## r1391C-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1392A-1 · Code 节点不跑表达式引擎：`Custom n8n functionality` 标记的方法在代码里会静默给错值
 
 - **来源**：n8n《Use built-in shortcuts》（build/code-in-n8n/use-built-in-shortcuts.md，3,734 B，2026-12-17 r1392A 实拉；逐串命中 `The Code node runs plain JavaScript against native Luxon, not n8n's expression engine` / `any entry marked Source: Custom n8n functionality … may not exist, or may behave differently` / `use toFormat() instead of the n8n-only DateTime.format()` / `n8n's expression version accepts (amount, unit), while native Luxon's version only accepts a single Duration-like object` / `Using the expression-style signature in the Code node won't error, but won't produce the expected result either` / `All data transformation functions … are only available in the expressions editor, not the Code node`）。
@@ -336,14 +329,7 @@ modules: AUTO
 - **★嵌套只挡一步、挡不住深度**：批体里不能再放 Process in Batches，但可以调用一个内部含该步的 flow，深度无上限、10000 硬顶只按单步算 → 重试外层会把重跑量按深度×宽度放大。
 - **提升层**：工作流（扇出可观测性）+ 工具（运行查询路径）。
 
-## r1393B-1 · `.item` 三种失败形态：断链、一对多、跨分支；第三种只给 null 不报错
-
-- **来源**：n8n《Item linking errors》（build/work-with-data/reference-data/link-data-items/item-linking-errors.md，6,416 B，2026-12-17 r1393B 实拉；逐串命中 `The thread is broken` / `The thread points to more than one item in the previous node` / `The node you reference is on a different branch from the current item` / `Info for expression missing from previous node` / `Code nodes: make sure you return which input items the node used to produce each output item` / `Sometimes n8n uses multiple items to create a single item … Summarize, Aggregate, and Merge` / `The expression resolves to null and the node still succeeds, so the execution doesn't stop`）。
-- **★配对线程**：`.item` 靠一条"这个条目由上游哪几个条目生成"的线回溯；线断、线指向多条、或引用的节点不在当前条目的分支上，都会失败。
-- **★三形态**：① `Info for expression missing from previous node`——前节点没返回配对信息（Code 节点要自己返回用了哪些输入项，社区节点得作者改）；② `Multiple matching items`——Summarize/Aggregate/Merge 把多条输入合成一条，`.item` 分不清用哪条；③ `is on another branch`——Merge Append 里来自 Input1 的条目去引用 Input2 的节点，**解析成 `null`、节点照样成功、整条执行不停**。
-- **判据**：第三种最阴——表达式预览能看到错、运行却不报错；批量写外部系统时它就是"某些行字段空着"。绕法是改用 `.first()/.last()/.all()[index]`（按位置取，不需配对），或引用一个只有一条匹配的节点。
-- **提升层**：工具（表达式取值语义）+ 工作流（跨节点传值的静默缺口）。
-
+## r1393B-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1393B-2 · HTTP Request 自带分页三模式，`$pageCount` 是零基，从 1 计页的 API 必须 `+1`
 
 - **来源**：n8n《Pagination》（build/code-in-n8n/cookbook/http-request-node/pagination.md，4,502 B，同轮实拉；逐串命中 `Add Option > Pagination` / `Response Contains Next URL` / `Update a Parameter in Each Request` / `$pageCount is the number of pages the HTTP Request node has fetched. It starts at zero` / `Most API pagination counts from one (the first page is page one)` / `If the API allows you to paginate through the body parameters` / `Enter limit to set page size`）。
@@ -498,3 +484,12 @@ modules: AUTO
 
 - 五样东西同时占内存（步骤输出跑完才释放、循环每轮都留）、三种失败要分清（内存/日志体积/超时）、修法有优先级（先限取数再分批后拆流）；表达式里空串必须写 `""`，`if_empty` 与 `if_null` 是两种回退。全文见 `references/r1398C_内存预算与表达式三态.md`。
 ## r1407A-1 · 外部调度器包裹：CLI 自己会收信号，仍要包一层硬杀升级（全文见 `references/r1407A-1_外部调度包裹.md`，本行仅留路由）
+
+## r1503B-2 · 无人值守任务要先把"输出契约"写死：最终回复即交付物、静默用精确 NO_REPLY、只错一个工具仍算失败（来源：OpenClaw《Cron payloads》`https://docs.openclaw.ai/automation/cron-jobs/payloads`（24,925 字符）与《Silent housekeeping》`https://docs.openclaw.ai/reference/session-management-compaction/housekeeping`（5,665 字符），2026-12-21 r1503-B 实拉；逐串命中 `Isolated automation and hook turns are unattended: the final reply must be the deliverable, not a plan or a question` / `An intentionally quiet check returns` / `The assistant returns an entire final that trims to uppercase` / `Lowercase, punctuation, quotes, JSON, and trailing tokens remain visible` / `removes only that control line and preserves the remainder as visible text` / `Use this for intentional silence, not missing output` / `A run that only failed a tool call and then ended silently is still a failure` / `Use a condition trigger only when a separate read-only check can skip the run` / `max 16 KB, saved only after a successful run with confirmed required delivery`；全库 `NO_REPLY` 0）
+
+- **★先选 payload 形态再写提示**：模型回合（贵、能判断）/ 命令（不起模型，只跑 shell）/ headless 脚本（用属主 agent 的工具、不走对话）。→ 判据：**能用命令解决的定时任务不要用模型回合**，模型回合只在"要看情况判断"时才值。
+- **★无人值守回合的最终回复就是交付物**：不能是计划、不能是反问、不能"我准备去查"。→ 判据：任何需要人回一句才继续的自动化，本质上是坏掉的自动化。
+- **★静默必须显式且精确**：整条回复 trim 后正好是大写 `NO_REPLY` 才算静默；小写、带标点、带引号、JSON、后面多一个词都会照常发出；以单独一行 `NO_REPLY` 开头只剥掉这一行、余下正文照发。→ 判据：**想静默就只输出这四个大写字母**，别写"本次无需汇报"。
+- **★控制行在生产端缓冲**：判断在产出侧做一次，投递与客户端读结果而不是再解析文本，否则控制行会漏进草稿与流式打字。→ 判据：静默是协议字段，不是字符串匹配游戏。
+- **★静默不等于没输出**：静默用于"有意不打扰"，不能掩盖失败；"只失败了一个工具然后静默结束"仍记失败。条件触发器只在**另有一个只读检查能判定要不要跑**时才用，别拿它替代失败处理。
+- **★状态与工具面都要收窄**：任务状态上限 16 KB、只在"成功且必需投递已确认"后保存；`--tools ""` 会连条件检查用的工具一起禁掉；只读属主会话创建的任务永远只读。**提升层**：工具（payload 选择与静默协议）/ 工作流（无人值守验收清单）。触发词：NO_REPLY、静默成功、无人值守、payload 形态、condition trigger、16KB state。

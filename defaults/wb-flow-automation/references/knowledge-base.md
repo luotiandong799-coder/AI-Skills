@@ -471,3 +471,12 @@
 - **★待办计数要封顶显示**：徽章最多显示 `10+`——**精确数字在超过阈值后没有决策价值，反而拖慢界面**。
 - **判重**：`待审` 70 命中、`撤回` 183 命中、`驳回` 39 命中，但均为零散语义（多在他域），"四要素成套 + 线上不冻结 + 按对象去重"组合 0 命中；与本技能既有"回滚覆盖草稿"条互补（那条讲已发布版本的替换，本条讲未发布变更的审批期行为）。重叠约 25%。
 - **提升层**：工作流（审批交互设计）/ 可复用 Skill。触发词：Flow Approvals、待审期、旧版继续跑、替换待审请求、Withdraw、驳回转草稿、10+ 徽章。
+
+## r1503B-2 · 无人值守任务要先把"输出契约"写死：最终回复即交付物、静默用精确 NO_REPLY、只错一个工具仍算失败（来源：OpenClaw《Cron payloads》`https://docs.openclaw.ai/automation/cron-jobs/payloads`（24,925 字符）与《Silent housekeeping》`https://docs.openclaw.ai/reference/session-management-compaction/housekeeping`（5,665 字符），2026-12-21 r1503-B 实拉；逐串命中 `Isolated automation and hook turns are unattended: the final reply must be the deliverable, not a plan or a question` / `An intentionally quiet check returns` / `The assistant returns an entire final that trims to uppercase` / `Lowercase, punctuation, quotes, JSON, and trailing tokens remain visible` / `removes only that control line and preserves the remainder as visible text` / `Use this for intentional silence, not missing output` / `A run that only failed a tool call and then ended silently is still a failure` / `Use a condition trigger only when a separate read-only check can skip the run` / `max 16 KB, saved only after a successful run with confirmed required delivery`；全库 `NO_REPLY` 0）
+
+- **★先选 payload 形态再写提示**：模型回合（贵、能判断）/ 命令（不起模型，只跑 shell）/ headless 脚本（用属主 agent 的工具、不走对话）。→ 判据：**能用命令解决的定时任务不要用模型回合**，模型回合只在"要看情况判断"时才值。
+- **★无人值守回合的最终回复就是交付物**：不能是计划、不能是反问、不能"我准备去查"。→ 判据：任何需要人回一句才继续的自动化，本质上是坏掉的自动化。
+- **★静默必须显式且精确**：整条回复 trim 后正好是大写 `NO_REPLY` 才算静默；小写、带标点、带引号、JSON、后面多一个词都会照常发出；以单独一行 `NO_REPLY` 开头只剥掉这一行、余下正文照发。→ 判据：**想静默就只输出这四个大写字母**，别写"本次无需汇报"。
+- **★控制行在生产端缓冲**：判断在产出侧做一次，投递与客户端读结果而不是再解析文本，否则控制行会漏进草稿与流式打字。→ 判据：静默是协议字段，不是字符串匹配游戏。
+- **★静默不等于没输出**：静默用于"有意不打扰"，不能掩盖失败；"只失败了一个工具然后静默结束"仍记失败。条件触发器只在**另有一个只读检查能判定要不要跑**时才用，别拿它替代失败处理。
+- **★状态与工具面都要收窄**：任务状态上限 16 KB、只在"成功且必需投递已确认"后保存；`--tools ""` 会连条件检查用的工具一起禁掉；只读属主会话创建的任务永远只读。**提升层**：工具（payload 选择与静默协议）/ 工作流（无人值守验收清单）。触发词：NO_REPLY、静默成功、无人值守、payload 形态、condition trigger、16KB state。

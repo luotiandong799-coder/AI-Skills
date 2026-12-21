@@ -13240,3 +13240,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★技能正文占用要单独可见**：请求构成里把"已加载技能正文"单列，才能在装太多技能时看出是谁在吃窗口。
 - **判重**：库内"上下文计量"已有条目（r857B），重叠约 40%，增量在**三口径不可混用 + 压缩后快照作废 + 64 块原子失败 + 5 分钟冷却**。**提升层**：工作流（上下文治理）／工具（用量面板口径）。
 - 触发词：三个 token 口径、压缩后快照过期、64 块上限、失败不改历史、5 分钟冷却、技能正文占用。
+
+## r1503B-1 · 压缩检查点是"十段固定表格"而非自由摘要：空段写 (none)、完成项下移 Done、超预算先删最旧 Done（来源：OpenClaw《Compaction》`https://docs.openclaw.ai/concepts/compaction`（13,621 字符清洗正文，2026-12-21 r1503-B 实拉）；逐串命中 `The model writes the checkpoint under these headings, always in this order` / `A heading with nothing to record says (none); no heading is dropped` / `The request states a budget of 6,000 tokens for the checkpoint` / `A reply more than half again over that budget is sent back for a rewrite` / `the previous checkpoint is updated in place` / `unchanged items are kept word for word` / `the oldest Done items are removed first` / `Your own messages are kept word for word` / `cites messages by number instead of paraphrasing them` / `at least keepRecentTokens worth (20,000 tokens by default)` / `Tool calls stay together with their results` / `compaction stops rather than applying a stale checkpoint`；全库 `Pending asks` 0 · `原地更新` 0 指检查点）
+
+- **★固定十段、顺序不变、空段不删**：Goal / Pending asks / In progress / Next / Done / Decisions / Constraints / Exact identifiers / Unverified；无事可记写 `(none)`，**任何段都不许省**。→ 判据：自由摘要会顺手丢掉"约束"与"未核实"两段，而这两段正是下一轮最容易出错的地方。
+- **★检查点有预算、有退回**：预算 6,000 token，超过 1.5 倍退回重写**一次**（第二次仍不过就放弃，不硬塞）。→ 判据：不设预算的检查点自己会变成新的上下文炸弹。
+- **★重压时原地更新，不重写**：未变条目逐字保留、完成项移入 Done、新条目追加；超预算**先删最旧的 Done**。→ 判据：每次整份重写等于每次重新丢一遍细节；Done 是最先可牺牲的（已交付、可从历史回捞）。
+- **★用户原话逐字保留并按消息编号引用**：检查点用编号指消息、把被引消息原文贴在引用行之后；超约 2,000 token 的整段粘贴只留开头加一个指向会话历史的指针。→ 判据：**摘要自己的话安全，摘要用户的话危险**——一句被改写的需求会被当成新需求执行。
+- **★最近段不摘要、工具调用不与结果拆开**：检查点之后保留至少 `keepRecentTokens`（默认 20,000）原文；切点落在"调用—结果"中间会让模型看到无结果的调用。→ 判据：压缩切点要落在回合边界，不是 token 边界。
+- **★历史被编辑或分支切换就中止**：宁可这次不压，也不套用过期检查点；检查点末尾还要告诉模型"细节靠搜索加回读，不许猜"。**提升层**：工作流（压缩点产物规格）/ 可复用 Skill（十段检查点模板）。触发词：checkpoint headings、Pending asks、Unverified、6k 预算、Done 先删、消息编号引用、keepRecentTokens。
