@@ -246,3 +246,11 @@
 - **★`ask` 只能变严，不能变松**：单次调用的 `ask` 参数只能加固基线；渠道来源的模型调用在宿主 `ask` 为 `off` 时**直接忽略**它。`askFallback`（提示无人应答/超时）默认 `deny`，`full` 也不豁免白名单与内联求值等显式批准要求。
 - **★内联求值是"审批专属"，不给常设授予**：`strictInlineEval: true` 把 `python -c` / `node -e|-p` / `ruby -e` / `perl -e|-E` / `php -r` / `lua -e` / `osascript -e` 以及 `awk` / `sed` / `make` / `find -exec` / `xargs` 的内联形式一律降为**逐次审批**，即使策略是 `full`/`off` 或解释器在白名单里；原文明确 `allow-always does not persist inline-eval entries`。
 - **★`full` 不等于"内联检测也关了"**：`mode:"full"` 单独**不**绕过该检查；只有"full-permission Gateway 会话（effective full/off）或 elevated-full 双策略 full/off"才跳过宿主审批求值、连带跳过内联检测，而 **ask-only 收紧即可把该路径恢复**。**提升层**：工具（授予持续性）／工作流（审批收紧后的复核顺序）。触发词：allowAlways false、旧授予仍在、pending 失效、ask 只能变严、strictInlineEval、allow-always 不持久化、full 不绕内联。
+
+## r1513C-1 · 规则固化成脚本的准入门槛：观察过两种结果、最近 20 次里有 4 次相符，才准转（来源：docs.openclaw.ai `releases/2026.12.9`（251,754 字符，2026-12-21 r1513C 实拉）；逐串命中 `Offers an explicit opt-in conversion to a script for tightly qualifying single-command numerical checks, preserving the command, alert text, schedule, and delivery` / `Eligibility requires observed quiet and alert outcomes plus four later agreeing runs within the newest 20 runs, excludes incompatible policies and parent-bound jobs, and converted scripts still require current requester permissions on future starts` / `Adds validation for selected scripts on save, preserves output`）
+- **★转换要有准入门槛，不是"想到了就写死"**：只允许**紧匹配的单命令数值检查**转成脚本；范围一放宽（多命令、带判断分支、跨服务）就不能转——脚本化的是**判定**，不是**流程**。
+- **★三条硬准入**：① 必须**已观察过 quiet 与 alert 两种结果**（只见过一种状态的规则等于没验证过）；② 最近 **20 次运行里至少有 4 次后续运行与预期相符**；③ 排除不兼容策略与父绑定任务（父改子不改会漂移）。
+- **★转换必须保真四件**：命令原文、告警文案、调度、投递方式，一样不许在转换中改写；并保留产出物（`preserves output`），否则转换后无从比对行为是否等价。
+- **★转换不是提权**：脚本化之后每次启动**仍需当前请求者的权限**。把"自动化"当"长期授权"是最常见的越权路径。
+- **★保存即校验**：选中脚本在保存时做校验，不合格当场拦下，别等第一次触发才炸。
+- **提升层**：可复用 Skill（规则演进路径）／工作流（自动化上线门槛）。触发词：脚本化、固化规则、准入门槛、quiet/alert、样本量、保真四件、仍需请求者权限。
