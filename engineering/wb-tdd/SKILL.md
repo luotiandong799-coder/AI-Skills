@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.6.1
+version: 1.6.2
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -195,3 +195,9 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★两个坑**：温度设 0 时，**六个模型里有一个会反复生成同一份文件**（换了 seed 也一样）；不同厂商的"档位"含义并不一致，别跨厂商类比。
 - **判据**：要提升检出先升推理档，别先调温度；预算有限时优先"一档推理一次"而不是"同一档采多次"；跑测试生成别默认温度 0，先看会不会复读同一份文件。
 - **提升层**：工具（生成参数）/ 工作流（先升档再增采样）。触发词：温度、推理档位、单元测试生成、复读、同预算对比。
+## r1512C-3 · "覆盖映射"不是证据：测试证据要落到逐场景执行记录（来源：docs.openclaw.ai `concepts/qa-e2e-automation/scenario-coverage.md`，3,082 字符，2026-12-21 r1512C 实拉；逐串命中 `Static qa coverage output reports the taxonomy-to-scenario mapping` / `records the executed scenario` / `allow-failures` / `all-blank selection is rejected` / `including when a scenario fails` / `isolated gateway workers`）
+- **★静态覆盖表只能证明"有映射"，证明"跑过"的是执行记录**：证据文件要逐条记 **执行的场景 / 命中的覆盖 ID / 渠道 / 实际用的驱动 / 结果**；渠道与驱动是报告维度，不许另造一套覆盖 ID。
+- **★失败也必须落产物**：报告与摘要要在场景失败时照样写回（`including when a scenario fails`）；**任一场景失败即非零退出**，想"先拿产物"必须显式 `--allow-failures`——别让 CI 把失败当成功。
+- **★选择参数的空值要在派发前拒**：给了场景列表就至少一个非空 ID，纯空白的选择在派发执行器之前就报错，不能"空选择=跑全部"地静默兜底。
+- **★并行要隔离 worker**：默认并发 4 且**上限=选中场景数**，每个场景跑在独立 worker 里；要串行就 `--concurrency 1`，别靠"看起来是顺序的"假设。
+- **提升层**：可复用 Skill（测试证据契约）／工作流（CI 退出码策略）。触发词：测试证据、覆盖率映射、qa-evidence、allow-failures、并发 worker、空选择。

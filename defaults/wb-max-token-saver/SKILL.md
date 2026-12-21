@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.237.0
+version: 1.237.1
 module: CI
 modules: CI
 ---
@@ -487,4 +487,9 @@ modules: CI
 - **★子流程与错误工作流不计费**：`Execute Sub-workflow` 只有顶层父执行算一次；设为 error workflow 的运行不算。→ 判据：把重活拆进子流程对配额是**免费**的，把错误处理挂成独立 error workflow 也不增成本。
 - **★agent 与 workflow 共用一个池**：`Agents and workflows share this quota`。→ 判据：agent 侧自动运行会吃掉流程侧预算，估算必须合池算，不能分账。
 - **与 §r1230A-4（cost per successful task）分工**：那条管成本维度，本条管**计数口径**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（按触发器类型建预算账）／工具（配额面板解读）。触发词：execution quota、production executions、schedule 每次算、polling 命中才算、webhook 空体也算、sub-workflow 只算父、error workflow 不计、共享池。
-
+## r1512C-2 · 把日期时区放进"当轮上下文"而不是系统提示词，才能既准又不破缓存（来源：docs.openclaw.ai `concepts/timezone.md`，2,974 字符，2026-12-21 r1512C 实拉；逐串命中 `outside the system prompt` / `prefix-cache reuse` / `omits the live clock`）
+- **★日期与时区走当轮运行时上下文（Temporal Context），不进系统提示**：日界翻转只更新这一小块，**系统提示与历史对话字节保持不动**，前缀缓存照旧命中；写进系统提示则每天（甚至每分钟）全量失效。
+- **★这块故意不带"实时钟"**：只给本地日期与时区，需要精确时间就调工具；把 HH:MM:SS 塞进每轮提示，等于每轮换一次前缀。
+- **★工具返回的时间要双字段**：provider 原生时间 + 归一化的 `timestampMs` / `timestampUtc`，UTC 字段永远存在——跨时区比较只信归一化字段。
+- **★回退链**：没配用户时区就从主机解析（`Intl.DateTimeFormat().resolvedOptions().timeZone`），并且**同一解析结果**同时供消息信封、队列事件、提示里的本地日期、定时任务的活跃窗口使用；12/24 小时制跟系统区域设置走，没有独立开关。
+- **提升层**：工具（时间注入位）／工作流（缓存友好）。触发词：时区、日期注入、Temporal Context、前缀缓存、UTC 字段、activeHours。

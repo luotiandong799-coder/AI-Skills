@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.74.12
+version: 1.74.13
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -491,3 +491,10 @@ version: 1.74.12
 - **★自述标签一律降级为线索**：读到元数据里的版本号、格式声明、`generator`、自评分数，先当"被检查对象的主张"，再用实测去证实或推翻；同一逻辑适用于自己写的 `SKILL.md` 自评、README 徽章、模型自称能力。
 - **判重**：库内 `符合性` 0 命中、`元数据自称` 0；与 `wb-artifact-verification` 的"发布门三项"互补（那条管发布前查什么，本条管**结论怎么写才不失真**），重叠约 35%。**提升层**：工作流（结论口径三档）／可复用 Skill（声明-符合-验证分档模板）。
 - 触发词：declaration vs conformance vs validation、自述不是证据、pass 等于没失败、校验器覆盖面、代码裁决模型解释、元数据降级为线索。
+## r1512C-1 · 验证与解释按"证据五级 + 四段回执"，性能话术按三级降级（来源：raw.githubusercontent.com/MengTo/Skills `agent-skills/codex/audit-verify-explain-grade-5/SKILL.md`，3,679 字符，2026-12-21 r1512C 实拉；逐串命中 `only inferred` / `Clearly labeled inference` / `still not proven` / `checked parts work` / `before/after measurements exist`）
+- **★证据有五级、按强度从高到低选**：① 自动化测试/构建/lint/类型检查/校验器 ② 真跑一遍应用或流程 ③ 日志、进程状态、截图、产物、实时输出 ④ 跑不起来才静态读码 ⑤ 什么都拿不到时，**明确标注这是推断**——不许把推断写成已验证（`Do not pretend something was verified if it was only inferred`）。
+- **★回执四段固定**：What changed / Why it matters / How I verified it / **What is still not proven**——最后一段是这套方法的要点，没有它就不算完成验证。
+- **★覆盖多少说多少**：只测了部分就说 `the checked parts work`，不说 everything works；验证失败要报"卡在哪、这意味着什么"。
+- **★性能结论三级降级**：有前后测量才说 `measured faster`；只在代码层面消除重复劳动说 "this removes repeated work"；没测过只能说 "should improve"。
+- **★事实与判断分开写**：`The tests passed`（事实）／`That gives confidence in X but not Y`（判断），并在结尾只给"最值得补的一个测试"。
+- **提升层**：可复用 Skill（验证回执模板）／工作流（证据选择顺序）。触发词：验证、审计、怎么证明、性能声明、still not proven、回执。
