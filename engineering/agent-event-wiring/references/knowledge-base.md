@@ -283,3 +283,24 @@
 - **★暂停粒度是单任务**：暂停/恢复一个自动化**不能锁住其他自动化的控件**。批量锁是设计缺陷，不是安全特性。
 - **★排队的提醒要跨重启存活**：已排队未发的提醒通知在网关重启后仍然保留；与"漏跑的槽位不补"是两条规则，别混——**已排队=要保住，未触发=不补**。
 - **提升层**：工具（时区归属）／工作流（告警路由与并发控制粒度）。触发词：sender-local、发送者时区、告警归属、单任务暂停、排队提醒、跨重启。
+
+## r1514A-1 · "没有待办"不是收工理由：yield 前要自检三类 pending（来源：docs.openclaw.ai `releases/2026.12.7`，83,067 字符，2026-12-21 r1514A 实拉；逐串命中 `Fixes scheduled and in-session automations ending early and reporting success when they yield with no pending background command, runtime claim, or child task` / `When nothing is pending, the automation now stays active in the same turn so it can finish its work and deliver its response, while genuinely pending work still waits for its wake or scheduler handoff`）
+- **★"这一轮没东西等"≠"任务做完了"**：定时与会话内自动化在 yield 时若既没有后台命令、也没有运行时认领、也没有子任务，系统会**提前结束并报成功**。空手收工还记成功，是最隐蔽的一类假完成。
+- **★三类 pending 是唯一合法等待理由**：① 后台命令（还在跑）② 运行时认领（有执行面持有）③ 子任务（派生但未回收）。三者皆空就必须**在同一轮继续干并投递结果**，不许把控制权交回去"等一个不会来的唤醒"。
+- **★判据可写成一行**：交还控制权之前问一句"我现在在等什么？"——答不出具体对象就别 yield。
+- **★与"挂起等审批"要分清**：等人工审批是 pending（有对象有期限），空 yield 是无对象。把前者做成后者，任务就永远停在半步。
+- **提升层**：工作流（轮次收尾判据）／可复用 Skill（yield 前自检）。触发词：yield、pending、假成功、提前结束、空手收工、在同一轮收尾。
+
+## r1514A-2 · 游标只在投递成功后才前移：告警失败要保住上一次观察（来源：同页；逐串命中 `Fixes recurring change-only watchers marking a new observation as already seen when required webhook delivery fails, which suppressed the alert even after the receiver recovered` / `Failed required delivery now retains the prior observation so a later check can detect and rerun the alert`）
+- **★"已见"是投递的后果，不是检测的后果**：变更监控在必需 webhook 投递失败时仍把新观察标成已见，于是接收端恢复后**再也不会告警**——数据看是"监控正常"，实际告警通道早已断。
+- **★正确顺序**：检测到变化 → 先投递 → 投递成功才推进游标／写已见标记；投递失败则**保留上一次观察**，让下一轮重新检出并重发。
+- **★推论一**：游标是"对方已收到"的水位，不是"我看过了"的水位。两者混用会把所有下游故障静默成"没有变化"。
+- **★推论二**：重发要有幂等键（同一观察多次投递不产生重复告警），否则修好重发会把用户刷屏。
+- **提升层**：工作流（告警管道）／工具（游标语义）。触发词：已见标记、change-only、变更监控、投递失败、保留上次观察、游标前移。
+
+## r1514A-3 · 完成态的写入要重试，已完成的任务不许重跑（来源：同页；逐串命中 `Fixes finished cron jobs losing their result and staying stuck in a running state until Gateway restart when another SQLite writer holds the database lock past the busy timeout` / `Finalization and late timeout-receipt writes now retry until the lock clears without re-running the completed job`）
+- **★"卡在 running"多半是结账写不进去**：任务本身跑完了，但把结果/状态写回存储时撞上他人长事务超时，于是结果丢失、状态停在 running，直到重启才恢复。
+- **★重试的边界要切在"写"上，不是"跑"上**：finalization 与迟到的超时回执写入重试到锁释放，而**已完成的作业绝不重跑**。写重试是幂等的，跑重试是有副作用的。
+- **★判据**：出现"结果暂时读不到"时先查写入是否成功落盘，别急着重跑补数据——重跑会把副作用做第二遍。
+- **★设计要点**：完成态写入要能被单独重放（拿到作业 ID 就能补写），而不是依赖运行期上下文。
+- **提升层**：工具（存储写重试）／工作流（完成与结账分离）。触发词：running 卡住、结果丢失、SQLite 锁、busy timeout、finalization、写重试不重跑。
