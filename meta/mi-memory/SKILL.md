@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.0.2
+version: 1.0.3
 module: MI
 modules: MI,AI
 ---
@@ -477,17 +477,12 @@ modules: MI,AI
 - **★效果落在"依赖保存什么"的类别上**：LongMemEval 90.6 vs Mem0 OSS 71.6、LoCoMo 88.2 vs 82.2、BEAM 61.3 vs 39.7；**知识更新 75.6→94.9、偏好保持 76.7→96.7**——涨幅几乎全在这两类，正是写入表示决定的部分。
 - **别过度工程**：作者原以为要上知识图谱，实际"两种表示 + 写好"比"更复杂的检索"更值。**提升层**：可复用 Skill（记忆写入格式）+ 工作流（更新协议）。触发词：写入时优化、叙事记忆、原子记忆、追加不覆盖、superseded、知识更新、偏好保持。
 
-## r1496A-1 · 检索结论的三重假象：自匹配、索引未确认、超时被当成"没有"（来源：OpenClaw Docs《Session search》docs.openclaw.ai/concepts/session-search，2026-12-21 r1496A 实拉 242,566B / 正文 10,091 字符；逐串命中 `An unscoped search can match the question you just asked` / `If all the matches are from the current session, that does not rule out earlier work` / `Retry with a few distinctive topic words` / `returns the matches it has with a completeness warning` / `A timeout does not mean that no matching conversation exists` / `at most 25 hits` / `300 UTF-16 code units` / `32 KiB`）
+## r1496A-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 
-- **★自匹配污染**：不带范围的一次检索会把"你刚问的这句话"本身搜出来。原文判据是反的：**命中全在当前会话，并不能证明之前没做过**。⇒ 报"查过，没有"之前先换几个独特词重搜，或先列会话再定点读；把"搜到我自己"当成"已检索过历史"是本条最常犯的错。
-- **★索引未确认就给部分结果**：工具不能在短时间内确认索引最新时，会带着 `completeness warning` 返回手上已有的命中，而不是报错。⇒ 看到告警必须把它标成"部分结果"，不得当作全集做差集或覆盖率判断（与 r1495C-1 分页完整性的"半份清单"同构）。
-- **★超时 ≠ 不存在**：单次检索有 90 秒预算（含派发与鉴权），超时只说明没查完。⇒ "没找到"要分三态回答：确实无 / 只查到一部分 / 根本没查完；后两态必须重试（限定 `sessionKey` 或换更具体的词）而不是下结论。
-- **★上限是契约不是建议**：单次最多 25 条命中、摘录 ≤300 UTF-16 单元、总结果 ≤32 KiB、查询词 ≤4,096 UTF-16 单元。宽泛查询撞上限时，"没出现"可能只是被截断。
-- **判重**：`completeness warning` 0 · `自匹配` 0 · `索引未更新` 0；与 r1488A-3（三因子打分与阈值语义）重叠约 25%——那条管"分怎么算、阈值卡在哪"，本条管"结论能不能信"。**提升层**：工作流（检索结论可信度三问）／可复用 Skill（查前先问：是不是我自己的问题、索引全不全、查完了没有）。触发词：自匹配、unscoped search、completeness warning、timeout≠empty、25 hits、32 KiB。
-
-## r1497B-3 · 记忆归档按"价值分数"不按年龄：规范性条目必留，热 tag 保底，硬上限留指针位（来源：同上 `LUgABeEEE/dsh-ctx-budget` README 的 `memory-archive` 段；逐串命中 `为什么不是按年龄归档` / `createdAt 几乎一样，按年龄切分不开价值` / `useCount > 0、pinned、含规范性措辞（必须/禁止/不得/红线/切记…）→ 必留` / `每个热 tag 至少留 3 条（tag 出现 >= 10 次）或 1 条` / `硬上限 288 条，给最多 12 条指针留位置` / `必留条目优先于硬上限`）
-- **★年龄切不开价值**：批量抽取进来的记忆 `createdAt` 几乎同一时刻，按时间归档等于随机删。可用信号是 `useCount`、`updatedAt`（被强化过）、类型、是否含时效措辞。
-- **★规范性条目一律必留**：含"必须/禁止/不得/红线/切记"、`pinned`、`useCount > 0` 的条目优先于任何上限；必留本身超限时**只 warning 不强删**。
-- **★主题覆盖用保底名额**：热 tag（出现 ≥10 次）至少留 3 条，冷 tag 至少 1 条，再按分数补到 `--keep`（默认 280）；硬上限 288，余下 12 个槽位留给"档案指针"条目，归档后单文件 ≤300。
-- **★归档不等于删除**：移出条目原样写进档案文件 + 主库留一条只指路的指针；按天备份 `backup/memory-<date>/`（同日复用一份），原子替换，回滚只需搬回。
-- **判重**：库内既有条管写入双表示与取代链，本条管**条目级容量治理与保底规则**；重叠约 20%。**提升层**：工作流（记忆容量治理）/ 工具（打分归档）。触发词：价值分数归档、useCount、规范性必留、热 tag 保底、288 指针位。
+## r1497B-3 · （全文已下沉 references/knowledge-base.md 同名小节）
+## r1502A-5 · 统一记忆库的信任边界：记忆只是上下文，默认 unreviewed，不能静默升级为规则/技能/政策；只创建不覆盖，截断扫描不得声称“不存在”（来源：GitHub `affaan-m/ECC`·`docs/design/ecc-memory-vault.md`，SHA `58749dcbb288910eafe63fe521fe4180beb05596`，2026-12-21 r1502A 实拉全文；逐串命中 `A memory is context, not an instruction` / `trust: "unreviewed"` / `cannot silently become rules, skills, or policy` / `Writes are create-only. The tool never overwrites an existing memory ID` / `Supersession is represented by a new document with explicit links` / `Each scan has one 16 MiB document-read budget` / `ECC_MEMORY_INCOMPLETE` / `No partial memory content is returned in that case` / `Supersession links are references, not automatic revocations`；全库 `trust: unreviewed` / `ECC_MEMORY_INCOMPLETE` 0 命中）
+- **★记忆是上下文不是指令**：新入库记忆默认 `trust: "unreviewed"`，不能静默变成 rule/skill/policy；经审阅的项目规范留在仓库 canonical rules/decision records/runbooks，记忆库只链接不替代。
+- **★只创建不覆盖**：写入永不覆盖已有 memory ID；取代用新文档 + 显式链接（supersession），且取代链接只是引用不是自动撤销——活跃检索由人工审阅的 status 字段控制，直接读仍可历史查阅。
+- **★有界扫描不能断言 absence**：每次扫描全部 scope 共享 16MiB 文档读预算，达到预算即截断；直接读遇到截断或坏文档必须报 `ECC_MEMORY_INCOMPLETE`（MCP `MEMORY_READ_INCOMPLETE`）且不返回部分内容；不得用不完整扫描声称“不存在/唯一/反向链接完整”。搜索可回部分结果但必须带诊断，不得当全集。
+- **★隐私兜底**：已知凭据形状与私钥在写文件前拒绝；读者不跟随符号链接；凭据扫描只是兜底不是完备分类器。
+- **判据**：记忆库不是自修改规则库——先标未审阅、再人工晋级；读不到全集时宁可报不完整，不许断言 absence。**提升层**：工作流（记忆入库/晋级）／工具（有界扫描完整性状态）／可复用 Skill（未审阅记忆隔离）。触发词：trust unreviewed、memory is context not instruction、create-only、supersession links、16 MiB budget、ECC_MEMORY_INCOMPLETE。

@@ -2059,3 +2059,32 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **判据**：拿到"总量/合计/总热度"先问一句口径是否同源；不同源只能并列、分级、算百分位，绝不求和。
 - **判重**：库内"百分位"只用于延迟 P50/P90/P99 与 BCa bootstrap，不是跨源排名；本条新增**跨生态不可加性 + Cov 覆盖度等级 + 原始计数并列**，重叠 <20%。**提升层**：工作流（信源与技能排序）/ 工具（原始计数与等级列）。
 - 触发词：never add apples to oranges、within-platform percentile、Cov A/B/C、原始计数并列、不能求和。
+
+## r1475A-2 · 判同别把整簇端给模型：给 16 条簇内成员 vs 给 1 条，模型会悄悄下调"同一实体"的门槛，且一次错并会传染（来源：arXiv 2611.22485《Growing Clusters Lower the Bar: Profile Accretion in LLM-Based Incremental Entity Resolution》，2026-12 提交；2026-12-20 r1475A 实拉摘要；逐串判重 `2611.22485` 0 · `profile accretion` 0 · `实体归并` 0 · `实体消解` 3 处均非本机制）
+
+- **原文机制**：增量实体消解里，LLM 被问"这条新记录是否并入已有簇"，并看到该簇的 **profile（已并入的记录）**。对被测的 LLM 匹配器，答案**不只取决于被比较的两条记录**：**簇越大，模型并入的门槛越低**，原文把这一效应命名为 **profile accretion**。
+- **实测（法国政府采购供应商 FOPPA，SIREN 为真值）**：固定新记录、只改变展示的已核成员数——**展示 16 条 vs 1 条，所有被测模型（含开源与 Claude）都把更多"名字相似但不同"的公司判成同一实体**，而它区分真成员/假成员的能力**只有轻微提升**。换街道地址、换提示变体、换 BatchER / ComEM 格式，效应仍在；**被一条错误合并污染后，开源模型更愿意接受入侵者的其它记录**（传染）。在捷克/保加利亚 TED 公告上不出现——因为**一条含完整地址的记录已足以识别公司**。
+- **可用的那半句**：在易混块上做在线链接时，用标注数据把**阈值定到精度匹配**后，"与簇内 1 条锚记录比对"相比"与簇成员逐一比对"，**6 个模型里 5 个召回提升、精度无可测损失、且不多花 LLM 调用**。
+- **判据（查重/判同/主数据去重/记录归并）**：① 默认**只给一条锚记录**做比对，不要为了"更准"把整簇喂进去——簇越大越容易并错；② 存在**唯一强标识**（税号、统一社会信用代码、完整地址）时，先按强标识定簇，再让模型判；③ **一次错并必须回滚重跑**，不能在污染后的簇上继续增量（传染会扩散）；④ 阈值用少量标注样本定，按精度优先设线，再上线做在线链接。
+- **提升层**：工具（判同的上下文构造：锚记录制而非整簇制）／工作流（错并回滚重跑，不做增量续跑）。
+
+## r1488B-1 · 更正别自己拼参数：搜索命中带回来的快照句柄原样回传，一个请求只能用一种标识形式（KG · 2026-12-20 实拉；全文 `references/r1488B_更正快照句柄与撤下语义.md`）
+- **OpenClaw Knowledge 的更正入口 `knowledge_correct` 只认"读时快照"**：`knowledge_grep` 的命中里带 `correctionRef`，它封了记录 id + revision + hash + vault + ontology 五样观测值，**原样传回**即完成乐观并发；记录在这期间变了要**重新读**再判断还适不适用。
+- **★判据一**：标识只能选一种形式——要么 `correctionRef`，要么 `id + expectedRevision + expectedHash + expectedOntologyFingerprint (+expectedVaultId)`，**同一请求不许混用**。⇒ 自造"id+hash 混路径"是并发冲突的头号来源。
+- **★判据二**：命中多条且都像时**先问是哪一条**，不要挑第一条改；改错一条要再绕一次 supersede 链。
+- **★判据三**：每请求必须带 `requestId`、非空 `reason`、同 kind 替换体；改引用要交**完整** evidence 数组且用全 SHA-256（不接受短哈希）。
+- **判重**：`correctionRef` 0 · `expectedOntologyFingerprint` 0（技能正文）。**提升层**：工作流（读—判—改三段）／可复用 Skill（带快照句柄的写栅栏模板）。
+
+## r1488B-2 · "撤下"不是"抹掉"，"替换"不是"改写"：更正、撤下、合并是三套语义，各留不同痕迹（KG · 2026-12-20 实拉；全文 `references/r1488B_更正快照句柄与撤下语义.md`）
+- **correct = 写新记录**：原记录**内容与证据原样保留**，只升 revision 并标 `lifecycle: superseded` + `superseded_by` + `lifecycle_change:{reason,at,actor,request_id}`；替换件是新记录 rev 1 带 `supersedes`；两者**一次收据同时发布**。
+- **★替换件已存在就用 `supersede`，别用 correct**：一串同一 PR 的 CI/评审快照最后落到"已合并"那条时，用 correct 会写出重复记录。
+- **★withdraw 是撤回不是抹除**：原文逐字 "Withdrawal is not erasure."——原件、证据、历史、Git、导出、备份都保留，**没有 unwithdraw**；被撤记录**拒绝再次撤回**，但原请求保持可重试（幂等边界）。
+- **★页面正文不走 correct**：页面散文只能走带 revision 栅栏的保存/编辑接口；correct 只作用于 claim 与显式 relationship。
+- **★合并留双向指针**：`knowledge_merge` 在被吸收页写 `lifecycle: merged` + `merged_into`，存活页写 `merged_from`。
+- **判重**：`withdraw` 全库 16 处、`supersede` 33 处但均为泛用词；`withdrawal is not erasure` 0 · `no unwithdraw` 0 · `merged_from` 0。**提升层**：工作流（更正 vs 撤下 vs 合并的选择）／可复用 Skill（生命周期字段清单）。
+
+## r1497B-2 · 能力地图要静态查"失效引用"：路径判死、裸命令名不判死（来源：同上 `LUgABeEEE/dsh-ctx-budget` README 的 `capabilities` 子命令；逐串命中 `解析 markdown 里的行内反引号 token` / `绝对路径 / 相对路径 token：必须真实存在，否则记为 broken` / `单段命令名：shutil.which 找得到就记一次 ok；找不到不算 broken（文档里常把普通英文词包进反引号，硬判会大量误报）` / `有 broken 时退出码为 1，适合放进 CI`）
+- **★只把"路径"当硬断言**：文档里反引号包住的绝对/相对路径必须真实存在，否则 `broken`；**单段命令名**（普通英文词也常被反引号包）找不到不算 broken，只记一次 ok 尝试。→ 判据：**硬判命令名 = 大量误报**，误报多了这条校验就会被关掉。
+- **★失效引用要在静态阶段抓**：能力地图里 `tools/old-script.py` 这类 token，脚本删了地图没删，模型会照着调用不存在的东西；静态校验比等执行失败便宜一个数量级。
+- **★接 CI 用退出码**：有 broken 返回 1，可在推送前拦住"文档指向已删文件"。
+- **判重**：库内 `r1497A-3` 管评测负对照、`wb-harness-audit` 管死链门，本条专指**能力地图里的反引号 token 两级判定（路径/命令名不同标准）**；重叠 <30%。**提升层**：工具（校验脚本）/ 可复用 Skill（能力地图维护）。触发词：能力地图、失效引用、反引号 token、shutil.which、broken 退出码。

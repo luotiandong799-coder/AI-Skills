@@ -1637,3 +1637,18 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★主题覆盖用保底名额**：热 tag（出现 ≥10 次）至少留 3 条，冷 tag 至少 1 条，再按分数补到 `--keep`（默认 280）；硬上限 288，余下 12 个槽位留给"档案指针"条目，归档后单文件 ≤300。
 - **★归档不等于删除**：移出条目原样写进档案文件 + 主库留一条只指路的指针；按天备份 `backup/memory-<date>/`（同日复用一份），原子替换，回滚只需搬回。
 - **判重**：库内既有条管写入双表示与取代链，本条管**条目级容量治理与保底规则**；重叠约 20%。**提升层**：工作流（记忆容量治理）/ 工具（打分归档）。触发词：价值分数归档、useCount、规范性必留、热 tag 保底、288 指针位。
+
+## r1496A-1 · 检索结论的三重假象：自匹配、索引未确认、超时被当成"没有"（来源：OpenClaw Docs《Session search》docs.openclaw.ai/concepts/session-search，2026-12-21 r1496A 实拉 242,566B / 正文 10,091 字符；逐串命中 `An unscoped search can match the question you just asked` / `If all the matches are from the current session, that does not rule out earlier work` / `Retry with a few distinctive topic words` / `returns the matches it has with a completeness warning` / `A timeout does not mean that no matching conversation exists` / `at most 25 hits` / `300 UTF-16 code units` / `32 KiB`）
+
+- **★自匹配污染**：不带范围的一次检索会把"你刚问的这句话"本身搜出来。原文判据是反的：**命中全在当前会话，并不能证明之前没做过**。⇒ 报"查过，没有"之前先换几个独特词重搜，或先列会话再定点读；把"搜到我自己"当成"已检索过历史"是本条最常犯的错。
+- **★索引未确认就给部分结果**：工具不能在短时间内确认索引最新时，会带着 `completeness warning` 返回手上已有的命中，而不是报错。⇒ 看到告警必须把它标成"部分结果"，不得当作全集做差集或覆盖率判断（与 r1495C-1 分页完整性的"半份清单"同构）。
+- **★超时 ≠ 不存在**：单次检索有 90 秒预算（含派发与鉴权），超时只说明没查完。⇒ "没找到"要分三态回答：确实无 / 只查到一部分 / 根本没查完；后两态必须重试（限定 `sessionKey` 或换更具体的词）而不是下结论。
+- **★上限是契约不是建议**：单次最多 25 条命中、摘录 ≤300 UTF-16 单元、总结果 ≤32 KiB、查询词 ≤4,096 UTF-16 单元。宽泛查询撞上限时，"没出现"可能只是被截断。
+- **判重**：`completeness warning` 0 · `自匹配` 0 · `索引未更新` 0；与 r1488A-3（三因子打分与阈值语义）重叠约 25%——那条管"分怎么算、阈值卡在哪"，本条管"结论能不能信"。**提升层**：工作流（检索结论可信度三问）／可复用 Skill（查前先问：是不是我自己的问题、索引全不全、查完了没有）。触发词：自匹配、unscoped search、completeness warning、timeout≠empty、25 hits、32 KiB。
+
+## r1497B-3 · 记忆归档按"价值分数"不按年龄：规范性条目必留，热 tag 保底，硬上限留指针位（来源：同上 `LUgABeEEE/dsh-ctx-budget` README 的 `memory-archive` 段；逐串命中 `为什么不是按年龄归档` / `createdAt 几乎一样，按年龄切分不开价值` / `useCount > 0、pinned、含规范性措辞（必须/禁止/不得/红线/切记…）→ 必留` / `每个热 tag 至少留 3 条（tag 出现 >= 10 次）或 1 条` / `硬上限 288 条，给最多 12 条指针留位置` / `必留条目优先于硬上限`）
+- **★年龄切不开价值**：批量抽取进来的记忆 `createdAt` 几乎同一时刻，按时间归档等于随机删。可用信号是 `useCount`、`updatedAt`（被强化过）、类型、是否含时效措辞。
+- **★规范性条目一律必留**：含"必须/禁止/不得/红线/切记"、`pinned`、`useCount > 0` 的条目优先于任何上限；必留本身超限时**只 warning 不强删**。
+- **★主题覆盖用保底名额**：热 tag（出现 ≥10 次）至少留 3 条，冷 tag 至少 1 条，再按分数补到 `--keep`（默认 280）；硬上限 288，余下 12 个槽位留给"档案指针"条目，归档后单文件 ≤300。
+- **★归档不等于删除**：移出条目原样写进档案文件 + 主库留一条只指路的指针；按天备份 `backup/memory-<date>/`（同日复用一份），原子替换，回滚只需搬回。
+- **判重**：库内既有条管写入双表示与取代链，本条管**条目级容量治理与保底规则**；重叠约 20%。**提升层**：工作流（记忆容量治理）/ 工具（打分归档）。触发词：价值分数归档、useCount、规范性必留、热 tag 保底、288 指针位。
