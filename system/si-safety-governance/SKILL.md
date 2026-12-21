@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.0.3
+version: 1.0.4
 module: SI
 modules: SI,EI
 ---
@@ -479,13 +479,7 @@ modules: SI,EI
 
 ## r1489K · HTTP 请求走私：前后端请求边界 desync（SI · 2026-12-20 实拉，OWASP WSTG-INPV-16+web-security+PortSwigger论文+PTS+SecureLayer7+BugHunter ≥5 独立域一手；全文 `references/r1489K_HTTP请求走私.md`）（本行仅留路由，内容零丢失）
 
-## r1497C-3 · 规则文件要能扫过自己：危险模式示例必须带"这是样例"的行内抑制标记（来源：同上 `zhaoxinghua09-cell/skillgate` README 的「Writing Custom Rules」示例；逐串命中 `patterns:` 与 `skillgate: ignore: rule-pattern example` 抑制注释 / `See docs/rules.md for the full rule writing guide`）
-- **★规则库自举**：一条检测规则必须把"要抓的模式"原样写进规则文件，于是扫描器扫自己时必然命中。不处理的结果只有两种——要么满屏误报，要么把规则关掉。
-- **★用行内抑制标记，且标记要说明理由**：`# skillgate: ignore: rule-pattern example (self-scan)`——抑制必须带类别（rule-pattern）与理由（self-scan），不是一句裸 `ignore`；裸抑制等于永久豁免。
-- **★抑制只作用当前行**：不做文件级/目录级豁免，避免"为了过扫把整个目录放行"。
-- **通用化**：任何"检查器 + 被检查内容同仓"的场景（死链检查器的测试样例、密钥扫描器的假 key、lint 规则的反例）都按这套写：示例标记 + 类别 + 理由 + 行级作用域。
-- **判重**：库内既有条管"死链门""凭据扫描钉 base 分支"，本条管**检查器自举时的抑制纪律**；重叠 <20%。**提升层**：工具（抑制语法）/ 可复用 Skill（规则库自举）。触发词：self-scan、行内抑制、rule-pattern、裸 ignore 禁止、行级作用域。
-
+## r1497C-3 · 规则文件要能扫过自己：危险模式示例必须带"这是样例"的行内抑制标记（来源：同上 `zhaoxinghua09-cell/skillgate` README 的「Writing Custom Rules」示例；逐串命中 `patterns:` 与 `skillgate: ignore: rule-pattern example` 抑制注释 / `See docs/rules.md for the full rule writing guide`） · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1499C-2 · 新护栏规则先跑"影子"再逐条资格化：全局开执行也不会放过未认证的规则（来源：同上 `cisco-ai-defense/skill-scanner` README「CEL Decision Layer」与 CLI 段，逐串命中 `a bounded CEL decision layer over typed detector facts` / `--cel-mode MODE` / `Every bundled CEL rule currently has rollout: shadow, so even a global --cel-mode enforce retains findings until an individual rule is qualified and promoted` / `Inspect CEL decisions without suppressing findings`）
 - **★护栏规则有两态：影子（记录判定但不压制发现）与执行（真拦）**。新规则一律先影子跑一段，用真实流量校准阈值，再升级——直接上执行态就是用用户的活干当试验场。
 - **★资格化是逐条的，不是全局开关**：`--cel-mode enforce` 也不会让未认证规则生效；升级动作落在单条规则上，可回滚、可审计。
@@ -493,3 +487,12 @@ modules: SI,EI
 - **判据**：任何新加的自动拦截（hooks、拒绝写入、强制审批）先只记录不拦，攒够误报/漏报样本再单条转执行；全局开关只作为兜底，不作为上线手段。
 - **判重**：库内 `si-safety-governance` 管守卫的双指标与分层，本条补**影子态→逐条资格化→全局开关不越过单条认证**的推进机制，重叠约 35%，独有增量 >60%。**提升层**：工具（`--cel-mode shadow` 日志）/ 工作流（护栏上线流程）。
 - 触发词：shadow rollout、per-rule qualification、global enforce ≠ all rules、judgment log、护栏上线顺序。
+
+## r1500A-2 · 信任状态必须存在仓库之外：仓库不能自证可信，项目文件不能覆盖 shell 凭据，路径按 realpath 判界（来源：GitHub `ConardLi/easy-agent` `README.md`，SHA `e00e0462cb24e97911c154a041f3dc54505ad225`，2026-12-21 r1500A 经 GitHub MCP 实拉；逐串命中 `Trust is stored in your home directory, so a repository cannot mark itself trusted` / `project files cannot replace credentials inherited from your shell` / `A project .env is applied after project and local settings, only for a trusted folder` / `Deny rules always win` / `Headless runs (-p) deny calls that would prompt unless you pass --dangerously-skip-permissions` / `File tools resolve real paths and refuse to follow symbolic links out of the workspace and its allowed directories` / `If the sandbox cannot start, the command is blocked rather than run unsandboxed`）
+- **★信任状态存仓库外，仓库才不能自证**：trust 记在用户 home，仓库内任何文件都无法把自己标成已信任；把信任写进项目配置（如 `.xxx/trusted`）等于让被审对象自己开证明。
+- **★凭据优先序要写死**：项目 `.env` 只在受信目录生效，且排在用户/项目设置之后，永远不能覆盖从 shell 继承的凭据——否则一个恶意仓库就能改掉你的 key 指向。
+- **★deny 永远优先，非交互默认拒绝**：headless 模式下凡会弹确认的调用一律拒绝，除非显式加危险开关；证明只读的命令才免确认。
+- **★路径按 realpath 判界**：文件工具先解析真实路径，指向工作区外或经符号链接越界的直接拒；沙箱起不来就拦命令，不降级裸跑。
+- **判据**：审"某个目录/仓库是否可信"时，先问三句——信任状态存在哪、凭据从哪来、路径怎么判界；三问答不出就当作不可信。
+- **判重**：库内 r1143C 讲 `-p` 跳过信任流程、r1249A-2 讲目录授权不等于配置加载；本条补**信任状态存放位置 / 凭据优先序 / realpath 判界 / 沙箱失败即拦**四条机制，重叠约 40%，独有增量 >55%。**提升层**：工具 / 工作流。
+- 触发词：trust 存 home、仓库不能自证、.env 不覆盖 shell 凭据、deny 优先、headless 默认拒、realpath 判界、沙箱失败即拦。

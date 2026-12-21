@@ -9419,3 +9419,19 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **落地口径**：我给技能定"命令专属"，就同时写清触发条件、写明"不要自行启动"、并在技能内部留确认门；三件齐了才算落地，只加一个字段不算。
 - **判重**：`r1233B-2` 管字段语义（怎么把技能藏起来、`user-invocable`、description 长度）；本条补**哪些必须藏、怎么机检不许绕过、跨 agent 失效时靠什么兜底**，重叠约 45%，独有增量 >50%。**提升层**：可复用 Skill（技能发布口径）/ 工具（lint 双向校验）。
 - 触发词：command-only skills、disable-model-invocation、wrong guess cannot take it back、lint 双向一致、skill tells agent to start it、Claude-only field。
+
+## r1498C-2 · 新技能先走隔离道：<3 次不降级、≥3 次且成功率 ≥0.8 才毕业（来源：同上 `Greatbeing/SkillsEco` README「Selection-pressure policy」与「Evidence」段；逐串命中 `cold-start protection (skills with <3 runs are never demoted or retired)` / `a quarantine lane for self-generated skills without ledger evidence: exploration trials only, graduation at ≥3 runs, ≥0.8 success, 0 regressions` / `60 self-generated skills hijacked 3/10 tasks without quarantine, 0/10 with it` / `min_runs: 3, min_success_rate: 0.8, max_regressions: 0`）
+- **★冷启动保护**：跑不满 **3 次**的技能不参与降级/淘汰——样本不足时任何"它没用"的判断都是噪声。
+- **★自生成技能走隔离道**：自己写/自动生成的技能没有账本证据，只允许"探索试跑"，不进主力选择；毕业线 = **≥3 次运行、成功率 ≥0.8、0 次回归**（三个条件同时满足）。
+- **★隔离的量化价值**：合成洪水测试里 60 个自生成技能在无隔离时**劫持 3/10 任务**，隔离后 **0/10**。
+- **★所有降级/淘汰都是提案**：策略输出 `action: proposal`，经审批才生效——自动应用会把一次坏记录变成永久判死。
+- **判重**：`隔离道` 0 命中，`冷启动` 11 个 SKILL 但均为模型冷启动/缓存语义，无"运行次数+成功率+回归数"三条件毕业线。重叠 <20%。**提升层**：工作流（技能准入）/ 可复用 Skill（隔离道规则）。触发词：quarantine lane、冷启动保护、毕业线 0.8、3 次运行、提案不自动应用。
+
+## r1500A-1 · 技能包要有不可手改的源：片段编译 + 三命令校验 + 发布快照仓只读（来源：GitHub `edithatogo/authentext` `README.md`，SHA `5f2c6abf1d6d03a40a8185ae0583bf7d3559f3d3`，2026-12-21 r1500A 经 GitHub MCP 实拉；逐串命中 `The repo is organized around the source fragments in src/, the compiled root skill files, and the maintenance scripts that rebuild and validate them` / `SKILL_PROFESSIONAL.md (generated, non-discoverable routing reference)` / `npm run sync` / `npm run validate` / `npm test runs the Node test suite, the sync check, and the skill tests` / `a pinned v3.2.0 compatibility snapshot, not a development source` / `Do not edit or release the snapshot independently`）
+- **★技能包只能有一个可手改的源**：正文写在 `src/` 片段，`npm run sync` 编译出根 `SKILL.md` 与 `references/`；编译产物手改过就再也说不清哪份是真的。
+- **★校验拆三件事，各证一件事**：`sync` 重建、`validate` 校文档面、`test` 同时跑单测 + sync check + skill tests——第三条才证明「产物 == 源」，前两条都不证明。
+- **★重内容与发现面分开**：额外生成的 `SKILL_PROFESSIONAL.md` 明确标注 generated、non-discoverable，把长参考挡在路由之外，发现面只留 `SKILL.md`。
+- **★发布快照仓只读**：dist 仓是 pinned v3.2.0 兼容快照，"not a development source"，禁止独立编辑发布；改动一律回源仓。
+- **判据**：一个技能若同时存在「手改版」和「生成版」就是双真源；先加 sync check 再允许生成，否则宁可不生成。
+- **判重**：库内已有「生成物须可复现」「快照仓只读」零散条目；本条补**片段→编译→三命令校验→dist 快照**整条链与「哪些命令各证什么」，重叠约 35%，独有增量 >55%。**提升层**：可复用 Skill / 工作流。
+- 触发词：src 片段编译、sync check、non-discoverable 变体、dist 快照只读、双真源、三命令校验。

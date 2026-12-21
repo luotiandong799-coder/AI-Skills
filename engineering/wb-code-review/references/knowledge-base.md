@@ -124,3 +124,10 @@
 - **★工业侧数字**：在字节跳动部署，驱动自进化评审系统后性能提升 **61.98%**；同时 8 个模型都"远未达到人类评审水平"——别把模型评审当终审。→ 判据：把模型评审当**第一道过滤**，人只看它标出的行级问题与自身不确定处。
 - **判重**：`ContextCRBench` 0 · `2511.07017` 0 · `67,910` 0 · `61.98` 0。**提升层**：工作流（评审前先取意图、评审落到行级）。**触发词**：行级评审、意图先行、hunk 级、ContextCRBench、模型评审不是终审。
 
+## r1500A-3 · 代码评审按运行流走而不是按 diff 顺序：一次一步、先路由再改、进度放可丢弃 TODO（来源：GitHub `xpepper/pr-review-agent-skill` `README.md`，SHA `e676c5e610cccbb64af9da56630e3425431b1fa4`，2026-12-21 r1500A 经 GitHub MCP 实拉；逐串命中 `It follows the runtime flow instead of diff order` / `presents one evidence-led step at a time` / `waits for the author to route every finding before changing code` / `Decisions and progress are kept in a disposable, resumable review TODO` / `re-triggers Copilot until all critical issues are resolved or 3 cycles are complete` / `an external shell loop that spawns a fresh agent session for each PR comment`）
+- **★评审顺序按运行流，不按 diff 顺序**：diff 是字母序的巧合，运行流才是缺陷的因果链；顺着「请求进来→鉴权→取数→写回」走，才能看出跨文件的状态错配。
+- **★一次只呈现一步，且先让作者路由再动代码**：每条发现先归位（改/不改/另开单），全部分流完才允许改代码；边看边改会把评审变成边写边猜。
+- **★进度写进可丢弃、可恢复的评审 TODO**：会话丢了不丢进度，评审结论本身不依赖这份 TODO，随时可弃。
+- **★长循环用「每单元一个全新会话」而不是一个长会话**：Ralph 模式每个评论开新会话、只修一条就停；Copilot 回路给硬上限 3 轮，超了升级给人，不让循环自转。
+- **判重**：库内无「评审按运行流 / 先路由再改 / 每评论一会话」条目；与既有「评审门禁」「检查预算」重叠约 30%，独有增量 >60%。**提升层**：工作流 / 可复用 Skill。
+- 触发词：运行流评审、一次一步、先路由再改、disposable TODO、每评论一会话、3 轮上限。
