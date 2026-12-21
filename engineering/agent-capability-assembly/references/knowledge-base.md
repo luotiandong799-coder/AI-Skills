@@ -500,3 +500,10 @@
 - **★越限定越是负向边界**：描述限定到"Emily 的简历"后，被问 Alex 时 agent 能正确判定不相关并说明没有该数据，而不是硬调。→ 判据：给工具写"只管 X"比写"能力全面"更有用；**排除条件与职责边界要写进 description**。
 - **与 §r1402C-2（能力按类型化可选扩展）与 §r1397B-3（工具发现面语义检索）分工**：那两条管装配与发现机制，本条管**暴露面的命名/描述文本**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（MCP 工具描述面）／可复用 Skill（工具命名检查单）。触发词：tool name、flow ID default、function names and code comments、single MCP server、negative boundary、选择不一致。
 
+## r1506B-2 · 超时按"最内层显式 → 全局 → 默认"三层解析，`0` 是"关闭覆盖"的哨兵而不是零秒超时（来源：docs.langflow.org/mcp-server，23,806 字符，2026-12-21 r1506B 实拉；逐串命中 `A value of 0 disables the per-component override and falls back to the global setting` / `The default is 180 seconds` / `If LANGFLOW_MCP_SERVER_TIMEOUT is set to a value greater than LANGFLOW_MCP_TOOL_EXECUTION_TIMEOUT, the server timeout takes precedence and becomes the actual limit for tool calls`）
+
+- **★求值顺序是三层**：组件级 `Tool Execution Timeout` → 全局 `LANGFLOW_MCP_TOOL_EXECUTION_TIMEOUT`（默认 180s）→ 内置默认 180s。→ 判据：调不动超时时先确认自己改的是哪一层，别在组件上填了数字却被全局压着。
+- **★`0` 不是"零秒超时"，是"撤掉这一层覆盖"**：`A value of 0 disables the per-component override and falls back to the global setting`。→ 判据：**哨兵值必须显式定义并写进文档**——否则运维填 0 期待"立即失败"，实际得到"回落全局"，故障现象与预期完全相反。
+- **★更大的外层上限会压过内层**：当 `MCP_SERVER_TIMEOUT` 大于工具级超时，服务器超时成为实际上限。→ 判据：只把组件值调大可能**毫无效果**；调超时要按"最大那个赢"的心智模型，从外到内一起看。
+- **提升层**：工具（MCP 超时配置面）／工作流（调参顺序：先定外层上限再定内层覆盖）。触发词：tool execution timeout、per-component override、0 disables、180 秒默认、server timeout takes precedence、三层求值。
+

@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.236.0
+version: 1.237.0
 module: CI
 modules: CI
 ---
@@ -121,17 +121,7 @@ modules: CI
 
 ## r1240A-1 · 前缀缓存只认“前缀”：失效面与保缓存面必须分开记（来源：Claude Code《How Claude Code uses prompt caching》 https://code.claude.com/docs/en/prompt-caching ，2026-12-11 r1240A 实拉 6,743 词；逐串命中 `no per-file or per-segment caching` / `Denying an entire tool` / `Rewinding truncates back to a prefix that is already cached` / `ephemeral_1h_input_tokens`）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1245A-2 · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443C 正文预算下沉）
-## r1247C-1 · 工具输出外置要按“字节阈值 + 固定拦截序 + 检索回流”三层落地，参数级阈值可照抄（来源：GitHub `mksglu/context-mode`·`README.md`（ELv2，36,294★，2026-12-11 r1247C 一手实拉 49,621 字符；同日 GitHub Trending 第 1，469 stars today）；逐串命中 `checks the call in a fixed order: the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over OUTPUT_CAP (16,384 B) and one-file shell dumps such as cat or tail` / `A Read with a line range runs as usual` / `its reply names the exact ctx_* call to use` / `Output over REPLACE_TRIGGER_BYTES (4,096 B) goes into the index whole, and the agent gets the best-matching chunks and one ctx_search line for the rest` / `chunks of at most MAX_CHUNK_BYTES (4,096 B)` / `A Markdown chunk stays inside one heading section, and a code block that fits stays whole` / `a Porter-stemmed table for words and a trigram table for paths, names and parts of words` / `ranks each table with BM25 and joins the two lists with Reciprocal Rank Fusion ... RRF_K = 60` / `it tries a spelling fix from the indexed words` / `SNIPPET_MAX_BYTES (800 B)` / `STATE_BUDGET (2,048 B)` / `ctx_resume(seq) pointer` / `median reply is 99.4% smaller` / `The data is 1,039,898 B; the agent gets 254 B`）
-
-- **★拦截不是“看到大就拦”，而是一张有序表 + 行范围豁免**：先用户 deny list，再 WebFetch，再 curl/wget，再内联 HTTP 与构建命令，最后才是整文件 Read 超过 `OUTPUT_CAP`(16,384 B) 与单文件 shell dump（cat/tail）。**带行范围的 Read 明确放行**（精确读本来就便宜），别把“分页读大文件”也赶进沙箱，否则只是把成本换了个地方。
-- **★拦截回复必须点名“替代调用的完整参数”**：不是提示“建议用沙箱”，而是直接给出 `ctx_execute` 及 `{"language":"shell","code":"<命令>","intent":"<你要什么>"}`；WebFetch 则点名先 `ctx_index` 再 `ctx_search`。模型少一次猜接口，就少一轮往返。
-- **★宿主已先执行完的工具走“事后替换”档**：输出超过 `REPLACE_TRIGGER_BYTES`(4,096 B) 就整段落索引，只回**最匹配的块** + 一行 `ctx_search` 提示；这样对不支持事前拦截的宿主也能降载。
-- **★索引分块按“语义边界”而不是等长切**：单块 ≤ `MAX_CHUNK_BYTES`(4,096 B)，Markdown 块不跨标题小节，能装下的代码块保持完整；双 FTS5 表——Porter 词干表管词，trigram 表管路径、文件名与词内片段。
-- **★检索层用 BM25 双表 + RRF 融合，空结果前先做拼写修正**：每表 BM25 排序后按 `1/(RRF_K+rank)`、`RRF_K=60` 融合；返回空列表前用索引词做一次拼写修正；单条片段 ≤ `SNIPPET_MAX_BYTES`(800 B)；检索范围分 session / worktree / 整项目三档。
-- **★压缩后恢复用“状态块 + 指针”，不重放全文**：状态块 ≤ `STATE_BUDGET`(2,048 B)，长行变成 `ctx_resume(seq)` 指针回原行，单次恢复回复 ≤ `RESUME_CAP`(2,048 B)——恢复是“按需取行”，不是“把账本再灌一遍”。
-- **量化基线（可当验收线）**：≥10 KB 原始输出的 36 行基准中位节省 **99.4%** 字节；1,039,898 B 的 JSON 经 Code Mode 只回 254 B；钩子开销 7.5–12.3 ms，20 次检索/8 文件 1.62 ms 中位。
-- 分工：与 r1204A 的“拦截顺序 + 数据沙箱 + 零遥测哨兵”同源但本点补的是**参数级阈值、行范围豁免、双表融合与指针式恢复**；提升层：工具（外置管线）/ 工作流（读大文件前先选档）/ 可复用 Skill（阈值表）。触发词：OUTPUT_CAP、REPLACE_TRIGGER_BYTES、MAX_CHUNK_BYTES、RRF_K、ctx_resume、行范围豁免、事后替换。
-
+## r1247C-1 · 工具输出外置要按“字节阈值 + 固定拦截序 + 检索回流”三层落地，参数级阈值可照抄 · （全文已下沉 references/knowledge-base.md 同名小节，r1506B 正文预算下沉）
 ## r1249A-3 · 记忆系统的小判断应下沉到“类型化决策模型”，别让大模型解析自由文本（来源：GitHub `hindsightai/hindsight`·`README.md`（MIT，70,487★，2026-12-11 r1249A 一手实拉 25,843 字符；同日 Trending 第 6）；逐串命中 `A decision model answers those directly, with a typed answer instead of text to parse` / `so Hindsight sends far fewer of them to your LLM` / `is this fact new, which of these memories matter for the question, could this change a page` / `hs-decide-1-flash` / `0.8B` / `hs-rerank-1` / `114M` / `hs-embed-1` / `384-dimensional vectors` / `disposition traits (skepticism, literalism, empathy)`）
 
 - **★把“记忆维护中的三问”单独建模**：是否新事实、哪些记忆与问题相关、这条是否会改动某个页面——这三类判断高频、答案空间小，适合返回**枚举/结构体**而不是一段解释文本；让主模型只做“用判断结果”，不再逐条读写解释。
@@ -490,3 +480,11 @@ modules: CI
 - **★四类一律不压**：超时结果（要保留重试指引）、已溢写到文件的结果（要保留全文链接）、超长输出、纯空白/转义序列堆砌的输出。→ 判据：这四类的价值在"链接与指引"，压掉就等于把可回取变成不可回取。
 - **★压不动就退回原文**：规则文件写坏了、匹配不到模板，返回原结果而不是截断或部分压缩。→ 判据：压缩器的失败模式必须是"多花 token"，不能是"少给内容"。
 - **★规则缓存要按工作目录数设上限**：用过的不同工作目录超过 128 个就释放编译后的规则缓存，旧 worktree 的规则集不常驻。**提升层**：工具（输出压缩准入）/ 工作流（回灌前分流）。触发词：safe-inventory、原文透传、溢出链接、压不动退回、规则缓存上限。
+## r1506B-1 · 计价单位是"生产执行"而不是"运行次数"：按触发器类型分别计数，子流程与错误工作流不计（来源：docs.n8n.io《Executions》，4,797 字符，2026-12-21 r1506B 实拉；逐串命中 `only production executions count toward the quota` / `Count one execution every time the node fires, regardless of outcome` / `Count one execution only when new data is found. Polls that return no results don't count as an execution` / `Count one execution for every inbound request that activates the trigger. This includes requests with an empty body` / `only the parent (top-level) execution counts` / `Runs of a workflow set as an error workflow` / `Agents and workflows share this quota`）
+
+- **★只有生产执行计数**：触发器/调度/轮询自动起的算，编辑器里手动跑的（含测试）不算。→ 判据：搭建期反复手测看不到任何消耗；预算只能按生产路径估，"测了很多但配额没动"不是漏算。
+- **★四类触发器四种口径**：调度**每次触发都算**（不论成没成）；轮询**只有发现新数据才算**，空轮不计；webhook **每个进入并激活触发器的请求都算**，含空体 `{}`，但工作流启动前就失败的畸形请求不算。→ 判据：同样的"跑了几次"，贵的种类完全不同——高频调度最贵、轮询近乎免费、公网 webhook 连攻击性空请求都计费。
+- **★子流程与错误工作流不计费**：`Execute Sub-workflow` 只有顶层父执行算一次；设为 error workflow 的运行不算。→ 判据：把重活拆进子流程对配额是**免费**的，把错误处理挂成独立 error workflow 也不增成本。
+- **★agent 与 workflow 共用一个池**：`Agents and workflows share this quota`。→ 判据：agent 侧自动运行会吃掉流程侧预算，估算必须合池算，不能分账。
+- **与 §r1230A-4（cost per successful task）分工**：那条管成本维度，本条管**计数口径**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（按触发器类型建预算账）／工具（配额面板解读）。触发词：execution quota、production executions、schedule 每次算、polling 命中才算、webhook 空体也算、sub-workflow 只算父、error workflow 不计、共享池。
+

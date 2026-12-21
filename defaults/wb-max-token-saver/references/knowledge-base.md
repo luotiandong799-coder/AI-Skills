@@ -2679,3 +2679,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★四类一律不压**：超时结果（要保留重试指引）、已溢写到文件的结果（要保留全文链接）、超长输出、纯空白/转义序列堆砌的输出。→ 判据：这四类的价值在"链接与指引"，压掉就等于把可回取变成不可回取。
 - **★压不动就退回原文**：规则文件写坏了、匹配不到模板，返回原结果而不是截断或部分压缩。→ 判据：压缩器的失败模式必须是"多花 token"，不能是"少给内容"。
 - **★规则缓存要按工作目录数设上限**：用过的不同工作目录超过 128 个就释放编译后的规则缓存，旧 worktree 的规则集不常驻。**提升层**：工具（输出压缩准入）/ 工作流（回灌前分流）。触发词：safe-inventory、原文透传、溢出链接、压不动退回、规则缓存上限。
+## r1506B-1 · 计价单位是"生产执行"而不是"运行次数"：按触发器类型分别计数，子流程与错误工作流不计（来源：docs.n8n.io《Executions》，4,797 字符，2026-12-21 r1506B 实拉；逐串命中 `only production executions count toward the quota` / `Count one execution every time the node fires, regardless of outcome` / `Count one execution only when new data is found. Polls that return no results don't count as an execution` / `Count one execution for every inbound request that activates the trigger. This includes requests with an empty body` / `only the parent (top-level) execution counts` / `Runs of a workflow set as an error workflow` / `Agents and workflows share this quota`）
+
+- **★只有生产执行计数**：触发器/调度/轮询自动起的算，编辑器里手动跑的（含测试）不算。→ 判据：搭建期反复手测看不到任何消耗；预算只能按生产路径估，"测了很多但配额没动"不是漏算。
+- **★四类触发器四种口径**：调度**每次触发都算**（不论成没成）；轮询**只有发现新数据才算**，空轮不计；webhook **每个进入并激活触发器的请求都算**，含空体 `{}`，但工作流启动前就失败的畸形请求不算。→ 判据：同样的"跑了几次"，贵的种类完全不同——高频调度最贵、轮询近乎免费、公网 webhook 连攻击性空请求都计费。
+- **★子流程与错误工作流不计费**：`Execute Sub-workflow` 只有顶层父执行算一次；设为 error workflow 的运行不算。→ 判据：把重活拆进子流程对配额是**免费**的，把错误处理挂成独立 error workflow 也不增成本。
+- **★agent 与 workflow 共用一个池**：`Agents and workflows share this quota`。→ 判据：agent 侧自动运行会吃掉流程侧预算，估算必须合池算，不能分账。
+- **与 §r1230A-4（cost per successful task）分工**：那条管成本维度，本条管**计数口径**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（按触发器类型建预算账）／工具（配额面板解读）。触发词：execution quota、production executions、schedule 每次算、polling 命中才算、webhook 空体也算、sub-workflow 只算父、error workflow 不计、共享池。
+
