@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.18
+version: 1.281.19
 module: VI
 modules: VI
 ---
@@ -158,15 +158,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **与 `r1229C-2` 分工**：那条管“不把私有思维链当必备证据、字段与保留怎么定”；本条管**可见性开关的语义边界与三入口对账**，重叠约 40%，独有增量 >50%。
 - **提升层**：工具（推理通道与开关）/ 工作流（审计对账字段）/ 可复用 Skill（推理可见性检查单）。触发词：--think、reasoning_content、thinking panel、toggles the display only、doesn't manufacture reasoning、per-node setting。
 
-## r1231B-1 · 通过率必须配"分数覆盖率"，零优势组要先分型再修
-- **★pass rate 单独看会骗人，必须并列 score coverage**：6 次 rollout 里只有 2 次真正拿到分数（1 通过、1 记 0；验证器崩、启动被拒、回执重复冲突、回执缺失各占其余）时，观测通过率 1/2 与全覆盖对照组的 3/6 数值上"一样"，置信完全不同。→ 判据：**报告任何通过率都要同列"已拿到分数的 rollout / 计划 rollout 数"**，覆盖率不足时通过率只能当线索不能当结论。
-- **★"无分数"结果必须单列，不许并进失败分母**：验证器崩溃、启动被拒、回执重复冲突、回执缺失四类都是"结果未决"；混进分母等于把环境故障记成模型能力缺口，优化方向会被带偏。
-- **★零优势组（全 8 rollout 全对或全错，advantage 恒 0、不进梯度）超 40–50% 要先分型再修**：全对=题太简单（降采样或换更难题），全错=环境坏了（多为上下文被截断、测试环境缺依赖）；两者修法相反，混着修会一边恶化一边浪费。
-- **★过滤有效的量化判据**：未过滤时零优势率 53.4%（编码类）/45.5%（难题类），按型过滤后降到 23.2%——降不到这个量级说明分型没做对，只是随机砍样本。
-- **★落地动作**：评估脚本先出 coverage 与零优势率两项统计；覆盖率 <80% 或零优势 >40% 时先修环境与分型，禁止直接拿两版通过率做比较。
-- **★与 r1226B-2 分工**：那条管 eval 防泄漏、found@8 与回复体积；本条管"分数到底有没有拿到"和零优势组的分型修法，重叠约 40%，独有增量 >60%。
-- **提升层**：工作流（评估口径）/ 可复用 Skill（评估报告模板加两列：score coverage、zero-advantage 分型）。触发词：score coverage、zero-advantage group、all-pass、all-zero、pass rate 对照。
-
+## r1231B-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1232C-3 · 记忆检索基准的出题纪律：问题不泄答案（与答案无连续四词/六汉字重合）、gold 记到消息级并收全部复述、found@8+MRR 按 kind 分档（来源：Hugging Face《Can Your Agent's Memory Find the Answer? Introducing recall-eval》`https://huggingface.co/blog/recall-eval`，2026-12-09 发布 / 2,245 词，2026-12-11 r1232C 本轮实拉；逐串命中 `LongMemEval was not a good fit: it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results` / `It is worded the way someone would ask weeks later, and names its subject` / `It carries none of the answer` / `It shares no run of four words (six Chinese characters) with the message containing the answer` / `An answer is often repeated later, in a summary, a commit message or a follow-up session. gold lists these restatements too, and finding any of them counts` / `gold points to message 341, which holds the answer but never mentions …` / `scored on their first 8 hits` / `hit@1 hit@5 found@8 MRR`）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1236C-2
 
@@ -494,3 +486,14 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★二次复核常常是负收益**：meta-analyzer 这种"再看一遍"的复核层实测掉 16.4 个点 recall，默认关闭才对；复核层只在误报真的贵时才开，且必须实测。
 - **判重**：`ai-input-enhancement` 的 r1378A 讲自洽性投票的机理（为何多数投票有效）；本条补**计票细则、分母定义、可复现边界、复核层负收益**，重叠约 45%，独有增量 >55%。**提升层**：模型调用结构（共识计票）/ 工具（runs 与 severity 规则）。
 - 触发词：consensus runs 3、more than half、denominator includes failures、highest severity order-independent、meta-analyzer -16.4 recall。
+
+## r1501A-2 · 技能价值用「有技能 / 无技能」双跑 + 成本收益 delta 表达，断言要反查恒过与恒败（来源：agentskills.io `/skill-creation/evaluating-skills.md`，17,101 字符，2026-12-21 r1501A 实拉；逐串命中 `run each test case twice: once with the skill and once without it` / `This gives you a baseline to compare against` / `a skill that dramatically improves output quality but triples token usage is a different trade-off` / `The delta tells you what the skill costs (more time, more tokens) and what it buys (higher pass rate)` / `Each eval run should start with a clean context` / `Remove or replace assertions that always pass in both configurations` / `Investigate assertions that always fail in both configurations` / `Require concrete evidence for a PASS` / `the label is there but the substance isn't` / `try blind comparison` / `the skill's instructions may be ambiguous enough that the model interprets them differently each time`）
+- **★没有基线就没有"技能有用"**：每条用例跑两遍——带技能与不带技能（改进已有技能时用旧版快照当基线），只报绝对分数等于不知道技能贡献了什么。
+- **★delta 是三列不是一列**：通过率 / 耗时 / token 一起报；"+13 秒 +1700 token 换 +50 个百分点"与"token 翻倍换 2 个百分点"是两种结论。技能的成本要写在收益旁边。
+- **★每次 run 必须干净上下文**：残留状态会让"技能起作用"变成"上一轮记忆起作用"。
+- **★断言本身要被审**：两配置都恒过的断言删掉（模型本来就会，白抬分）；两配置都恒败的断言先怀疑断言写错或用例过难。
+- **★PASS 要引证据，不给"看着还行"**：断言"含摘要"而输出只有一个标题加一句空话＝FAIL——标签在、实质不在。机械项（JSON 合法、行数、文件存在）用脚本判，别交给 LLM。
+- **★两版都过断言时用盲评**：隐去来源让评委按自有 rubric 打整体质量（结构/可用性/打磨度），补断言看不到的差异。
+- **★同用例时过时不过＝指令含糊**：stddev 高先当"指令有歧义"处理，加例子或写死路径，而不是加大样本掩盖。
+- **判重**：库内 `without_skill` 0、`恒过` 0、`blind comparison` 0；与 §r1498C-3「评分与决策分开、A baseline 必须指向同一任务的记录评估」重叠约 35%，本条增量在**双跑结构 + 三列 delta + 断言反查 + 证据式 PASS + 盲评补位**。**提升层**：工具（评测装置）／工作流（技能收益报告）。
+- 触发词：with/without skill、baseline、delta、clean context、恒过断言、恒败断言、concrete evidence for PASS、盲评、stddev 高即歧义。

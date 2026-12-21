@@ -3043,3 +3043,14 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★二次复核常常是负收益**：meta-analyzer 这种"再看一遍"的复核层实测掉 16.4 个点 recall，默认关闭才对；复核层只在误报真的贵时才开，且必须实测。
 - **判重**：`ai-input-enhancement` 的 r1378A 讲自洽性投票的机理（为何多数投票有效）；本条补**计票细则、分母定义、可复现边界、复核层负收益**，重叠约 45%，独有增量 >55%。**提升层**：模型调用结构（共识计票）/ 工具（runs 与 severity 规则）。
 - 触发词：consensus runs 3、more than half、denominator includes failures、highest severity order-independent、meta-analyzer -16.4 recall。
+
+## r1501A-2 · 技能价值用「有技能 / 无技能」双跑 + 成本收益 delta 表达，断言要反查恒过与恒败（来源：agentskills.io `/skill-creation/evaluating-skills.md`，17,101 字符，2026-12-21 r1501A 实拉；逐串命中 `run each test case twice: once with the skill and once without it` / `This gives you a baseline to compare against` / `a skill that dramatically improves output quality but triples token usage is a different trade-off` / `The delta tells you what the skill costs (more time, more tokens) and what it buys (higher pass rate)` / `Each eval run should start with a clean context` / `Remove or replace assertions that always pass in both configurations` / `Investigate assertions that always fail in both configurations` / `Require concrete evidence for a PASS` / `the label is there but the substance isn't` / `try blind comparison` / `the skill's instructions may be ambiguous enough that the model interprets them differently each time`）
+- **★没有基线就没有"技能有用"**：每条用例跑两遍——带技能与不带技能（改进已有技能时用旧版快照当基线），只报绝对分数等于不知道技能贡献了什么。
+- **★delta 是三列不是一列**：通过率 / 耗时 / token 一起报；"+13 秒 +1700 token 换 +50 个百分点"与"token 翻倍换 2 个百分点"是两种结论。技能的成本要写在收益旁边。
+- **★每次 run 必须干净上下文**：残留状态会让"技能起作用"变成"上一轮记忆起作用"。
+- **★断言本身要被审**：两配置都恒过的断言删掉（模型本来就会，白抬分）；两配置都恒败的断言先怀疑断言写错或用例过难。
+- **★PASS 要引证据，不给"看着还行"**：断言"含摘要"而输出只有一个标题加一句空话＝FAIL——标签在、实质不在。机械项（JSON 合法、行数、文件存在）用脚本判，别交给 LLM。
+- **★两版都过断言时用盲评**：隐去来源让评委按自有 rubric 打整体质量（结构/可用性/打磨度），补断言看不到的差异。
+- **★同用例时过时不过＝指令含糊**：stddev 高先当"指令有歧义"处理，加例子或写死路径，而不是加大样本掩盖。
+- **判重**：库内 `without_skill` 0、`恒过` 0、`blind comparison` 0；与 §r1498C-3「评分与决策分开、A baseline 必须指向同一任务的记录评估」重叠约 35%，本条增量在**双跑结构 + 三列 delta + 断言反查 + 证据式 PASS + 盲评补位**。**提升层**：工具（评测装置）／工作流（技能收益报告）。
+- 触发词：with/without skill、baseline、delta、clean context、恒过断言、恒败断言、concrete evidence for PASS、盲评、stddev 高即歧义。

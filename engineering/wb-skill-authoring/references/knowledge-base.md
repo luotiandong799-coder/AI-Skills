@@ -9435,3 +9435,13 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **判据**：一个技能若同时存在「手改版」和「生成版」就是双真源；先加 sync check 再允许生成，否则宁可不生成。
 - **判重**：库内已有「生成物须可复现」「快照仓只读」零散条目；本条补**片段→编译→三命令校验→dist 快照**整条链与「哪些命令各证什么」，重叠约 35%，独有增量 >55%。**提升层**：可复用 Skill / 工作流。
 - 触发词：src 片段编译、sync check、non-discoverable 变体、dist 快照只读、双真源、三命令校验。
+
+## r1501A-1 · 描述触发率要按「触发率协议」量化：20 条含近邻负例、每条 3 跑、60/40 固定切分、按验证集成效选最优（来源：agentskills.io `/skill-creation/optimizing-descriptions.md`，13,719 字符，2026-12-21 r1501A 实拉；逐串命中 `An under-specified description means the skill won't trigger when it should; an over-broad description means it triggers when it shouldn't` / `Aim for about 20 queries: 8-10 that should trigger and 8-10 that shouldn't` / `queries that share keywords or concepts with your skill but actually need something different` / `Run each query multiple times (3 is a reasonable starting point)` / `A should-trigger query passes if its trigger rate is above a threshold (0.5 is a reasonable default)` / `queries you set aside and only use to check whether improvements generalize` / `Only use train set failures to guide your changes` / `an earlier iteration might have a higher validation pass rate than later ones that overfit to the train set` / `Avoid adding specific keywords from failed queries` / `Five iterations is usually enough` / `descriptions tend to grow during optimization`）
+- **★描述管的是"该不该载入"，不是"好不好用"**：启动时只加载 name 与 description，描述欠具体则该触发不触发，描述过宽则会误触发；此外简单一步任务本来就不该触发技能（agent 自己能做），写描述别指望它抢简单活。
+- **★测试集要 20 条、正负各 8–10**：负例必须是**近邻误触发**（共享关键词但要做别的事，如"改 Excel 预算表公式"之于 CSV 分析），"写个斐波那契""今天天气"这类零重叠负例测不出精度。
+- **★判定按触发率而非单次**：每条 query 跑 3 次，触发率 >0.5 判过（正例）；负例 <0.5 判过。每条只跑一次会把随机性当结论。
+- **★60/40 固定切分防过拟合**：约 60% 训练集用于找失败并改描述，40% 验证集只用来检验泛化；切分后**固定不动**（且两边正负比例一致）。修改只允许依据训练集失败，看验证集去调＝自己给自己判卷。
+- **★按验证集通过率选版本，最优未必是最后一版**：迭代 5 轮左右够；描述会在优化中变长，每轮都要查 1024 字符上限；改完再拿 5–10 条**从未参与优化**的新 query 做一次诚实检验。
+- **★别把失败 query 的关键词塞进描述**：那是记答案不是泛化；应抽象成"这类需求"再补适用场景。
+- **判重**：库内 `trigger rate` 0、`validation set` 0；与 §r1282A-3「描述往前推」互补（那条给加场景句的方向，本条给可复现的量化判据），重叠约 30%。**提升层**：可复用 Skill（触发率评测协议）／工作流（描述迭代五步）。
+- 触发词：trigger rate、should_trigger、near-miss 负例、20 queries、train/validation 切分、best iteration not last、5 轮上限、1024 字符膨胀。
