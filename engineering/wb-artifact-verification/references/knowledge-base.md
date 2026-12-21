@@ -7709,3 +7709,17 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★单一真源：动画、遥测数字、交互题校验共用同一个纯函数模型**：避免画面一套数、读数另一套数、练习题再算一遍——三处算三次必然漂移。
 - **★失败即拦，不吞错**：headless 检查遇到未捕获异常、未知聚焦目标、NaN/"?" 读数、标注重叠或越界，直接判失败并给出定位，不允许"仅警告"通过。
 - 与既有条目分工：`wb-artifact-verification` 已有复核报告四段骨架、发现七字段与二次复核定级；本条管**谁看哪类证据（互斥信道）、验收结果如何封到产物、同源数值如何不漂**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（双通道验收）/ 可复用 Skill（验收封印清单）/ 工具（headless 检查 + 哈希门）。触发词：dual verifier、fresh-context reviewer、zero self-grading、review seal、SHA-256、simModel、single source of truth、chrome gate。
+
+## r1496B-2 · 交付要附"检查程序＋执行轨迹"：检查来自需求编译，不是事后自评；未满足的检查必须显式列出来（来源：Hugging Face `ibm-research/programmatic-inference` 2026-12-14，17,629 字符，2026-12-21 r1496B 实拉全文；逐串命中 `Program Generator` / `Executor` / `an answer you can inspect` / `4.7 points at 3B and 5.3 points at 8B` / `42.1 vs 41.0`；与 §r1493B-1 的边界：那条只讲"失败只重试受影响调用"，本条讲检查从哪来、交付长什么样）
+- **★检查必须由需求编译而来**：Generator 把请求里的显式要求翻成可执行的 checks（字数、条数、必须包含的字段、合计一致、顺序），Executor 跑模型调用时逐条判。判据：**检查项能在需求原文里指到出处**；指不到的检查是自造标准，会误杀。
+- **★交付三件套**：答案 + 检查程序 + 执行轨迹（检查了什么 / 重试了哪次 / 哪些检查仍未满足）。只交答案等于把"我验过"变成不可核的自述。
+- **★未满足项要留在交付里**：显式列出"哪条没过"，不静默丢弃、不用模糊措辞盖住——用户拿到的是一份可复核的结论，而不是一个分数。
+- **★推论（不训练也能用）**：长任务开工先写"可机检的要求清单"，答案出来后按清单逐条核，把"未满足项"写进交付。**提升层：工具＋工作流（把要求前置成检查，交付可核）**。触发词：检查从需求来、交付三件套、执行轨迹、未满足项显式列出。
+
+## r1500B-2 · 局部改动的范围门：先记 intended scope，再让确定性门确认"没改到范围外"才发布（来源：同上 `hustcer/pptx-nova` `README.md`「Scoped edit safety」段，逐串命中 `records the intended scope before writing and publishes the candidate only after a deterministic gate confirms that` / `requested targets were covered without reliable out-of-scope changes` / `source, candidate, and validation evidence still belong together` / `Failures are blocked with a specific next action instead of being silently delivered`）
+- **★写之前先记下"我要改哪些目标"**：范围是发布门禁的比对基准，事后补的范围等于没有范围。
+- **★发布门要同时确认三件事**：请求目标全部覆盖、没有可靠的范围外改动、源文件/候选文件/校验证据仍属同一次改动——三者缺一就不许发布。
+- **★失败要拦下并给具体下一步**，不许静默交付：静默交付把判断成本转给了用户，且用户往往看不出已经被改坏。
+- **落地口径**：改 PPT/Word/表格这类有版式的产物，先列目标清单（页码/对象/字段），改完用 diff 或对象级比对确认范围外零变化，再交。
+- **判重**：库内「生成物验证」讲独立 oracle 与故障注入，「检查不得改树」讲检查通道无副作用；本条补**范围前置声明 + 三项发布门 + 失败即拦**，重叠约 35%，独有增量 >60%。**提升层**：工作流 / 工具。
+- 触发词：intended scope、范围门、out-of-scope 变更、源/候选/证据同源、失败即拦不静默交付。

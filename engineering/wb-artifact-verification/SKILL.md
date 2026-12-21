@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.17
+version: 2.602.18
 agent_created: true
 module: VI
 modules: VI
@@ -480,15 +480,18 @@ modules: VI
 - **★大消息不许跳、不许假到底**：跳转读必须保留目标那条消息；方向游标穿过相邻大消息继续走，既不跳过也不误报"历史结束"。
 - **判重**：`锚点` 已有 r1354C/ci-context 的"投影可重放"（重放视图），本条是**单条引用的定点读取与原语拒绝语义**，重叠约 30%。**提升层**：工具（读取原语）／工作流（引用可复核）。触发词：anchor read、三件套、omit offset、empty not tail、closed interval、false end of history。
 
-## r1496B-2 · 交付要附"检查程序＋执行轨迹"：检查来自需求编译，不是事后自评；未满足的检查必须显式列出来（来源：Hugging Face `ibm-research/programmatic-inference` 2026-12-14，17,629 字符，2026-12-21 r1496B 实拉全文；逐串命中 `Program Generator` / `Executor` / `an answer you can inspect` / `4.7 points at 3B and 5.3 points at 8B` / `42.1 vs 41.0`；与 §r1493B-1 的边界：那条只讲"失败只重试受影响调用"，本条讲检查从哪来、交付长什么样）
-- **★检查必须由需求编译而来**：Generator 把请求里的显式要求翻成可执行的 checks（字数、条数、必须包含的字段、合计一致、顺序），Executor 跑模型调用时逐条判。判据：**检查项能在需求原文里指到出处**；指不到的检查是自造标准，会误杀。
-- **★交付三件套**：答案 + 检查程序 + 执行轨迹（检查了什么 / 重试了哪次 / 哪些检查仍未满足）。只交答案等于把"我验过"变成不可核的自述。
-- **★未满足项要留在交付里**：显式列出"哪条没过"，不静默丢弃、不用模糊措辞盖住——用户拿到的是一份可复核的结论，而不是一个分数。
-- **★推论（不训练也能用）**：长任务开工先写"可机检的要求清单"，答案出来后按清单逐条核，把"未满足项"写进交付。**提升层：工具＋工作流（把要求前置成检查，交付可核）**。触发词：检查从需求来、交付三件套、执行轨迹、未满足项显式列出。
-
+## r1496B-2 · 交付要附"检查程序＋执行轨迹"：检查来自需求编译，不是事后自评；未满足的检查必须显式列出来（来源：Hugging Face `ibm-research/programmatic-inference` 2026-12-14，17,629 字符，2026-12-21 r1496B 实拉全文；逐串命中 `Program Generator` / `Executor` / `an answer you can inspect` / `4.7 points at 3B and 5.3 points at 8B` / `42.1 vs 41.0`；与 §r1493B-1 的边界：那条只讲"失败只重试受影响调用"，本条讲检查从哪来、交付长什么样） · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1497C-2 · 一个总分掩盖"回答了哪个问题"：证据画像拆四维，`not_evaluable` 与 `stale` 当一等状态（来源：同上 `zhaoxinghua09-cell/skillgate` README 的 `Evidence Profile v0` 段；逐串命中 `One score hides which question was answered` / `separates publisher · provenance · evaluation · repo posture` / `makes not_evaluable and stale first-class` / `binds each dimension to a version + digest + validity window` / `binds to a tree digest` / `keeps publisher/provenance/repo posture as not evaluable where they were not checked`）
 - **★总分要拆维**：publisher（谁发的）/ provenance（从哪来）/ evaluation（测过什么）/ repo posture（仓库卫生）四维分开报；一个 93 分既可能是"没测但没发现"，也可能是"测了没问题"，两者风险完全不同。
 - **★没测就写 `not_evaluable`，过期写 `stale`**：两者都是一等状态，不能被折叠成"通过"或"0 分"；没检查的维度必须留白。
 - **★每维绑版本 + 摘要 + 有效期**：维度结论绑到 `version + digest`（整棵树摘要）与有效期；树变了或过期，结论自动失效——不做"旧结论跟着新代码走"。
 - **落地**：证据画像单独出 JSON（`profile.json`）并配一个校验器，报告与校验器分离，避免"报告自己给自己打分"。
 - **判重**：`r1497C-1` 管分数权重与门槛，本条管**多维证据与失效语义**；与 `wb-artifact-verification` 既有"只报有回执的状态"同向但对象不同（那里是交付状态，这里是评估维度）；重叠约 30%。**提升层**：工作流（评估报告结构）/ 可复用 Skill（证据画像模板）。触发词：Evidence Profile、not_evaluable、stale、维度绑定 digest、有效期。
+
+## r1500B-2 · 局部改动的范围门：先记 intended scope，再让确定性门确认"没改到范围外"才发布（来源：同上 `hustcer/pptx-nova` `README.md`「Scoped edit safety」段，逐串命中 `records the intended scope before writing and publishes the candidate only after a deterministic gate confirms that` / `requested targets were covered without reliable out-of-scope changes` / `source, candidate, and validation evidence still belong together` / `Failures are blocked with a specific next action instead of being silently delivered`）
+- **★写之前先记下"我要改哪些目标"**：范围是发布门禁的比对基准，事后补的范围等于没有范围。
+- **★发布门要同时确认三件事**：请求目标全部覆盖、没有可靠的范围外改动、源文件/候选文件/校验证据仍属同一次改动——三者缺一就不许发布。
+- **★失败要拦下并给具体下一步**，不许静默交付：静默交付把判断成本转给了用户，且用户往往看不出已经被改坏。
+- **落地口径**：改 PPT/Word/表格这类有版式的产物，先列目标清单（页码/对象/字段），改完用 diff 或对象级比对确认范围外零变化，再交。
+- **判重**：库内「生成物验证」讲独立 oracle 与故障注入，「检查不得改树」讲检查通道无副作用；本条补**范围前置声明 + 三项发布门 + 失败即拦**，重叠约 35%，独有增量 >60%。**提升层**：工作流 / 工具。
+- 触发词：intended scope、范围门、out-of-scope 变更、源/候选/证据同源、失败即拦不静默交付。

@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.22.1
+version: 1.22.2
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -477,18 +477,17 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★结论强度**：在 **GPT-5.4 / Claude-4.6 / Gemini-3.1** 三套前沿模型上一致优于既有 slide agent；消融显示**反馈的时机与粒度**是可靠改版的关键变量（不是模型更强）。来源：arXiv 2609.00194《ReDeck》，2026-09-05 v2，2026-12-20 r1471C 实拉。
 - **判重**：`ReDeck` 0 · `2609.00194` 0。与既有"版式约束/母版规范"不同轴——那条管**长什么样**，本条管**改的节奏与观测点**。**提升层**：工作流（原子编辑 + 步级渲染读数）／可复用 Skill（三分解耦验收单）。
 
-## r1472A-1 · 推理预算只抬硬门槛、复看才抬细节：36 配置最好 77.34 而中位 24.38（来源：arXiv 2609.29718 PPTBench）
-
-- **来源**：arXiv 2609.29718《PPTBench: Can Coding Agents Reconstruct the Visual World through Structured, Editable Slides》（abs 200 实拉，2026-12-20 r1472A；逐串判重 `PPTBench` 0 · `2609.29718` 0）
-- **★能生成合法 pptx ≠ 还原了结构**：500 个"从真实论文取的科研流程图"重建任务、10 个演示领域，四阶段 agentic judge 分四关——**产物有效性 / 流程与连接线保真 / 渲染质量 / 视觉保真**。10 个模型 × 36 个 model–harness–effort 配置：最高 **77.34**，配置**中位数 24.38**。原文结论：agent "generally produce valid slide files" 但在还原语义与视觉结构上明显不行。
-- **★推理预算抬的是"硬门槛通过率"，不是细节质量**：increase reasoning effort "primarily improves hard-gate passage rather than mean detail quality on each configuration's passing tasks"。→ 加预算能让"文件不坏、能打开"更容易过，但过线之后每页的细节并没有更好。
-- **★抬细节质量的是"看样张"，不是"想更久"**：configurations with more **inspection** tend to achieve higher overall scores。→ 想提升还原度，正确动作是把渲染出的页面**回看一遍再改**，而不是把 effort 再调高。
-- **判据**：① 校验必须分两层报——"文件合法性（能打开/无损坏/元素未爆版）"与"结构保真（形状层级、连接线语义、文字归属）"是两件事，不能因为能打开就判成功；② 调参顺序固定为**先过硬门槛，再靠 inspection 提细节**，两者不是同一个旋钮；③ 重绘流程图时把"连接线语义"单列一项自检：箭头方向、端点是否贴到形状边界、是否存在只有矩形没有连线的"假流程"。
-- **与既有条分工**：r1471C-1 管"原子编辑 + 步级渲染观测"（反馈时机与粒度），本条管**"提升路径选错"**——预算 vs 复看的产出差异（重叠约 25%，独有增量 >70%）。
-- **提升层**：工作流（校验分层 + 调参顺序）／可复用 Skill（PPT 重建自检三项）。触发词：PPTBench、visual coding、hard-gate passage、inspection、连接线保真。
-
+## r1472A-1 · 推理预算只抬硬门槛、复看才抬细节：36 配置最好 77.34 而中位 24.38（来源：arXiv 2609.29718 PPTBench） · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1473A-3 · 先按槽位容量约束写作、再渲染；通过率分母是全部请求（全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
 
 - 写作前先算每个槽位能放多少字（capacity-aware slots），溢出属上游字数问题，不是排版问题。
 - 四道确定性闸门（geometric / readability / asset-integrity / obvious-factual-error）先过，审美分（conditional CHE）只算在合格品上；可编辑性单独一栏。
 - 报通过率必须写分母（全请求 / 已产出 / 已交付）：论文点名既有系统只对已完成输出打分而隐藏请求级失败。PRR 81.3%（621 篇分母），单份成本 USD 0.38。来源：arXiv 2608.02218 PosterMELD，2026-12-20 r1473A 实拉；判重 `PosterMELD` 0 · `2608.02218` 0 · `capacity-aware` 0。
+
+## r1500B-1 · 四种能力必须分开声明：能保留、能渲染 ≠ 能编辑；静态预览不证明播放（来源：GitHub `hustcer/pptx-nova` `README.md`，SHA `a0e9a7d7908679cffca6ee73696d218343aa8844`，2026-12-21 r1500B 经 GitHub MCP 实拉；逐串命中 `Creating, editing, preserving, rendering, and verifying an object are separate capabilities: a feature that can be preserved or rendered is not necessarily editable` / `pptx-nova discovers capabilities from the installed xdoc runtime for each run` / `PNG and PDF previews show static slides; they do not prove that animations or transitions play correctly in PowerPoint`）
+- **★一个对象有四种独立能力**：创建、编辑、保留、渲染/校验互不蕴含；"这个文件能打开、能导出 PDF" 完全不等于"这个元素能改"。把渲染能力当成编辑能力，是 PPT/文档类交付最常见的假承诺。
+- **★能力每轮从运行时发现，不写死**：每次开工先问运行时「这个对象支持哪种操作」，支持矩阵随版本变；技能文档里写死的能力清单，迟早与运行时脱节。
+- **★静态预览不是播放证据**：PNG/PDF 只证明某一帧长什么样，不证明动画、切换、字体替换在目标环境里能放；播放类验收必须在目标播放器里跑一遍，跑不了就写进遗留风险，不许用截图冒充。
+- **判据**：交付前对每个被改对象问一句「我是改了它，还是只导出了它」；答不出就是没改。
+- **判重**：库内已有「验证通道禁止副作用」「生成物独立验证」，本条补**能力四态分离 + 逐轮发现 + 预览不证播放**，重叠约 30%，独有增量 >60%。**提升层**：工具 / 工作流。
+- 触发词：preserve≠editable、渲染非编辑、能力按运行时发现、静态预览不证播放、四态声明。
