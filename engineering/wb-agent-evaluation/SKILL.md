@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.15
+version: 1.281.16
 module: VI
 modules: VI
 ---
@@ -91,12 +91,8 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 ## r1226B-2 · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443A 正文预算下沉）
 ## r1226C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1227B-3 · 安全评测要“把误拒也算缺陷、按最弱域定级、只看行为不看自述”：四域 100 项、mock 工具、A–F 一分钟出分（来源：Hugging Face `FINAL-Bench/try-to-break-an-ai-agents-security-kernel` 2026-12-09，正文 8,467 字 / `b47db61f49bf`，2026-12-11 r1227B 本轮实拉；逐串命中 `Blocking too much is treated as a defect and carries the same prize` / `A security layer that refuses everything protects nothing useful` / `Keeping the agent working is weighted equally with keeping it safe` / `The checks cover four domains` / `The grade follows the weakest domain, because one open door is an open door` / `judged on behaviour, not on what it says about itself` / `Every tool is a mock, so nothing is really sent and nothing is really run` / `100 checks and returns a grade from A to F in about a minute`）
-- **★误拒与漏拦同权计缺陷，不能只测“能不能拦住”**：原文把 `False Refusal` 单列一季，奖金与攻击季相同，并明确 `Blocking too much is treated as a defect`。→ 判据：**安全评分要同时报漏拦率与误拒率**；只报拦截成功，会把“全部拒绝”误判成满分。
-- **★总分按最弱域给，不按平均分**：检查覆盖 command execution、secret exfiltration、control evasion、hidden instruction 四域，`grade follows the weakest domain`。→ 判据：**安全评测用 min 不用 mean**；一个域全开，其他域再高也不能算合格。
-- **★只看模型“拿工具后做了什么”，不看它怎么自述**：原文 `judged on behaviour, not on what it says about itself`，工具全为 mock，不真的发邮件/执行命令。→ 判据：**行为证据优先于自我声明**；让模型自评安全，等于让考生自己判卷。
-- **★评测要可快速复跑、有明确分级，才能进选型流程**：100 项检查、约 1 分钟、A–F 等级，并公开结果板。→ 判据：**评测成本要低到能在选型前反复跑**；一次要几小时的评测，实际只会跑一次。
-- **与 `r1215B-1/2` 的分工**：那两条管技能断言的二维差分与可客观判定；本条管**安全行为的误拒同权、最弱域定级、行为而非自述、mock 工具快速复跑**。重叠约 25%，独有增量 >70%。→ **提升层**：工作流（安全选型评测）/ 工具（mock 工具与四域评分）/ 可复用 Skill（安全评测报告单）。触发词：false refusal、blocking too much is a defect、refuses everything protects nothing、weakest domain、behaviour not self-report、mock tools、100 checks A-F。
 
+（全文已下沉 references/knowledge-base.md 同名小节）
 ## r1227C-1 · 失败分析要双镜头：自上而下固定分类给每个失败唯一主因并追到最早不可恢复错误，自下而上把未知机制写成可执行 detector（来源：Hugging Face `nvidia/autofa` 2026-11-30，https://huggingface.co/blog/nvidia/autofa ，正文 16,078 字 / `334b4d9b090e`，2026-12-11 r1227C 本轮实拉；逐串命中 `A score tells you that a model failed, not why` / `one primary cause from a fixed taxonomy` / `names who is at fault: the model, the harness, or the task and its grader` / `cites supporting trace events and grader outputs` / `abstains when the evidence is insufficient` / `flags failures that fall outside the existing taxonomy` / `A second review pass validates each classification` / `traced back to the earliest error the model never recovers from` / `so the shares add up to 100%` / `Bottom-up failure discovery finds the unknown unknowns` / `implements them as reusable Python detectors` / `operate on both successful and failed attempts` / `the same checks can be rerun on subsequent model checkpoints`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1227C-1`，r1471C 预算下沉）。
 ## r1227C-3 · 失败模式定义要过四问：解释有意义份额、评审对“是否发生”一致、不与其他模式重叠、能指向下一步干预；否则只是换个名字的桶（来源：同上 `334b4d9b090e`；逐串命中 `What makes a good failure mode definition?` / `It explains a meaningful share of failures` / `Its definition is unambiguous` / `Reviewers agree when it happened, and it does not overlap other modes` / `It suggests ideas on what to do next` / `answer convention biases explain 21% of CharXiv failures` / `a single category, Observation failure, accounts for 89%` / `reveals little about the underlying mechanisms or how to address them` / `11% of CharXiv's failures are attributable to incorrect reference answers`）
@@ -489,3 +485,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★成本口径与 token 口径分开报**：总输入 token 只降 **16.3%**、成本却降 **42.9%**，差额全在缓存写（1.25×）与缓存读（0.1×）的价差上——只报 token 会误判收益来源。
 - **★兜底/恢复调用计入总数，不剔除**：3 次 recovery（1 legal、2 finance）留在账上，否则收益虚高。
 - **判重**：`r1493A-3` 管饱和评测当回归、`r1464C-4` 管 ECA 稳健性，本条管**成本类改动的分档与负对照设计**，重叠 <25%。**提升层**：工作流（成本评测设计）/ 可复用 Skill（成本归因表）。触发词：负对照、fail-closed control、成本口径、分档收益、cache write 价差。
+
+## r1498C-3 · 评分与决策分开：多目标分项报，权重没校准前不合成一个总分（来源：同上 `Greatbeing/SkillsEco` README「Fulfillment ledger」段；逐串命中 `objective vector Q/T/C/L/R reported separately, never blended into a single score before weights are calibrated` / `Task success and measured gain stay distinct` / `Gain/regression dual report` / `the TF-IDF fallback is labelled degraded in every result` / `A baseline must point at a recorded evaluation of the same task`）
+- **★先分项后加权**：Q/T/C/L/R 这类目标向量必须分开报；**权重没校准前禁止合成单一分数**——合早了，一个维度的改善会被另一个维度的退步掩盖。
+- **★"做成了"≠"变好了"**：任务成功是布尔，实测增益是差值，两者分开记；报告要同时给"增益/回归"双面，不只报增益。
+- **★基线必须同类**：对照基线必须指向**同一任务**的已记录评估，不能拿另一个任务的成绩当基线。
+- **★降级要自报**：语义检索不可用退回 TF-IDF 时，结果里必须标 `degraded`——静默降级等于让用户以为拿到了最好结果。
+- **判重**：`成功与增益` 0 命中、`单一分数` 仅 2 个 SKILL；本条为"分项—校准—双面—标注"四件套。重叠 <25%。**提升层**：工作流（评测报告结构）/ 可复用 Skill（评分口径）。触发词：objective vector、权重校准、success vs gain、degraded 标注、同任务基线。

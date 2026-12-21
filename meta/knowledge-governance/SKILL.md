@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.0.3
+version: 1.0.4
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -232,25 +232,15 @@ modules: MI,KI
 
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1259A-1 · 库存类数字必须逐项标口径：标签数 ≠ 活跃数，安装 ≠ 调用（来源：Dify 官方博客·`dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem`（2026-12-12 r1259A 实拉，正文 22,157 字符）；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `Two precise numbers can still answer two entirely different questions.` / `Treating one as proof of the other would be neat, convenient, and wrong.` / `The same discipline applies to installs and invocations.` / `Installation records show distribution, while invocations show observed use during a defined window; neither alone measures reliability, business value, or maintenance health.`）
-- **★一个"官方插件数"能给出五个数字，每个答的是不同问题**：`928` 列表页可见条目（快照口径）、`907` 有安装记录、`263` 带 Official 标签、`262` 钉住仓库里的唯一 ID、`99` 评审人报告的**活跃维护基线**。→ 判据：**把 263 当"有 263 个在维护"就是拿标签冒充事实**——原文直接写"两个精确数字可以回答两个完全不同的问题"。
-- **★口径字段要和数值同处一行**：表头固定 `Metric / Meaning / Correct interpretation` 三列，任何数字都先回答"它数的是什么、在哪个快照/窗口内"。→ 判据：**同比、环比、写进汇报前先把口径对齐**；口径不明的精确数字比模糊估计更危险，因为它看起来可直接引用。
-- **★安装量 ≠ 使用量**：安装记录反映分发，调用记录反映**定义窗口内的观测使用**；原文明确"两者单独都不能衡量可靠性、商业价值或维护健康"。→ 判据：判断一个插件/技能"值不值得学"，要看调用与维护证据，不看下载数。
-- **★反向校验：把"看起来能互相印证"的两个数放在一起，问它们是否同源**：`263` 与 `99` 都关于官方，但一个数标签、一个数维护——"用其中一个证明另一个很方便、很整齐，而且是错的"。→ 判据：写结论时若两个数字能互相替代，先怀疑它们不是同一件事。
-- **分工 + 提升层**：既有条目管记忆/知识库的分层与版本对账；本条管**对外报数时的口径标注与"安装≠调用"的替代关系**。与既有 `口径` 相关条目重叠约 30%，独有增量 >60%。→ **提升层：工作流（汇报前口径核对）／可复用 Skill（库存指标三列模板）**。触发词：口径、标签数不等于活跃数、install records、invocations、快照口径、指标三列表、数字同源校验。
 
+（全文已下沉 references/knowledge-base.md 同名小节）
 ## r1260B-2 · 执行计数口径按触发器类型分裂，且有五类不计入（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1260C-1 · 同步技能以“源”为原子单位：不可单移、不可就地改、停同步不可逆（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1261A-3 · 引用重写只覆盖显式引用；凭据解析是严格三级而非打分（来源：n8n 官方文档 `https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 字符，2026-12-12 r1261A 实拉；逐串命中 `Check everything, then write` / `You get every problem at once` / `A refused import writes nothing` / `There's no rollback` / `tags → folders → credentials → data tables → workflows → variables → publish` / `leaves first` / `Workflows in a dependency cycle are published last` / `Credential IDs on nodes` / `The cached display name shown on a sub-workflow node isn't updated` / `Credentials owned by the target project` / `the most recently updated credential wins` / `A workflow using a placeholder credential is never published` / `older version keeps serving traffic` / `Only the schema travels` / `stops the import when a change is destructive and reports those changes`））
 （正文已下沉至 `references/knowledge-base.md`）
 ## r1261B-1 · 一次发布=一个只含本次内容的提交，检查点确认前不释放原件字节（来源：OpenClaw 官方《Knowledge local history》`https://docs.openclaw.ai/plugins/knowledge/local-history`（240,710 字符，2026-12-12 r1261B 实拉；逐串命中 `one commit with exactly its records and evidence` / `points to that shared commit` / `does not sweep unrelated working-tree edits` / `never checks out, resets, or overwrites working files` / `retains the exact eligible original bytes until Git acknowledges the checkpoint` / `label the actor` / `not authenticated identities` / `Hooks, clean/smudge filters, signing, and network commands are not used` / `Local Git is content history, not a full backup` / `Deleting or replacing .git is not a restore workflow` / `A stale lock is never removed automatically` / `run only one Gateway against a vault` / `Plugin access checks do not filter it`））
-- **★提交的边界由"本次发布"定义**：每次成功发布产生一个提交，只含这次发布产生的记录与证据；批量断言发布把整组放进一个提交，各来源回执**各自声明自己的断言**并指向同一个共享提交。→ 判据：**一次提交只回答"这批写入做了什么"**，不混入别的任务、不夹带顺手改动。
-- **★工作区无关改动与已暂存内容绝不扫入**：系统从不 checkout / reset / 覆盖工作文件；重试被打断的检查点复用已提交的 blob，而不是重新生成。→ 判据：**自动提交要按显式文件清单写入**（等价于 `git add <paths>`），不要用 `add -A` 那种会吞下他人半成品的做法。
-- **★原件字节要保留到 Git 确认检查点才释放**：这样即使附件被移动或编辑，也不会卡住后续检查点。→ 判据：**"写盘完成"与"提交确认"是两个时间点**，回收只能等在后者。
-- **★来源标签是粗粒度出处，不是身份认证**：提交署名固定为服务本身，另标 actor=agent / operator / 外部观察；不启用 hooks、clean/smudge 过滤器、签名与网络命令，也不改用户级与全局 git 配置；vault.json、.knowledge-history/、SQLite 一律不入提交。→ 判据：**不要拿提交里的 actor 字段当审计身份**；自动提交要绕开用户 hooks，避免改写他人提交习惯。
-- **★首扫建基线，后续扫描把外部编辑/改名/删除聚成一个检查点**：两次扫描之间发生的编辑**无法重建**。→ 判据：**自动快照有感知盲区**，要恢复就得靠更密的扫描或显式备份，不能宣称"全过程可回溯"。
-- **分工 + 提升层**：与库内既有"提交信息规范/原子提交"条目重叠约 30%，独有增量 >65%——本条给的是**提交边界=本次发布**、**显式清单取代 add -A**、**字节保留到确认**、**actor 非身份**、**扫描盲区**。→ **提升层：工作流（提交卫生）／可复用 Skill（自动提交检查清单）。**
-- 触发词：one commit、shared commit、working-tree 不扫入、never checkout/reset、retain until acknowledged、actor label、hooks 不用、两次扫描之间无法重建。
 
+（全文已下沉 references/knowledge-base.md 同名小节）
 ## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1262A-1 · 时间线查询按"意图"路由，而不是一个日期范围打天下（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1262A-2 · 日期过滤先于排名；只在正文里写的日期不进结构化表（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
@@ -493,3 +483,10 @@ modules: MI,KI
 - **★退出码分层**：契约不合法 = 2（调用方不该重试，得改文件）；校验不通过 = 1（内容有问题）。同一份错误清单两种命令都要打印，避免入口不同结论不同。
 - **★连带语义**：契约不合法的前提下，所有依赖它的子命令（lint/detect/normalize/hook）全部停，不产生半成品。
 - **判重**：库内"did you mean"仅在 KB 3 处、`SKILL.md` 0 处；无"先用前校验 + 退出码分层"成套表述。重叠 <20%。**提升层**：工具（校验器）/ 可复用 Skill（契约校验骨架）。触发词：schema 校验、did you mean、退出码 2、先校验后用。
+
+## r1498C-1 · 技能"加工成资产"没增益，增益在选择与治理：三条带数字的负结果（来源：GitHub `Greatbeing/SkillsEco` `README.md`，SHA `5eb46f8e975e10ac0d8019fac7feb2cfe00dd7fb`，2026-12-21 r1498C 经 GitHub MCP 实拉；逐串命中 `processing skills into "contract assets" adds no increment (pre-registered test: contract-processed 0.917 < progressive-disclosure 1.000, heavier review burden)` / `The increment is in selection and governance, not asset form` / `unconditional ledger credit scored −0.125/task vs no ledger (seed credit self-reinforcing)` / `a 10-task retest put ledger credit positive (B−A = +0.500/task)` / `contextual credit did not beat global credit (C−B = −0.075/task)`）
+- **★别再折腾"资产形态"**：预先注册的对照实验里，把技能重写成结构化契约资产 **0.917**，还不如渐进披露 **1.000**，且评审负担更重；同实验里技能本身确实有效（0.917 vs 无技能 0.667），但"全塞进去"造成唯一一次负迁移。→ 结论：做**选择与治理**，不做**格式美容**。
+- **★账本信用必须打折且过期**：无条件记账（跑过就给分）实测 **−0.125/task**，比不记账更差——因为种子分自我强化；加 seed 折扣 + 过期 + 只认真实记录后 10 任务重测转正 **+0.500/task**。
+- **★别加"上下文信用"**：按场景分别记权（contextual）反而不如全局信用（**−0.075/task**），简单全局即可，不要声称上下文增量。
+- **落地**：技能评分只用真实使用记录，不因为"被引用/被写进索引"加分；评分带衰减。
+- **判重**：`quarantine` 库内 2 处、`记账` 无同义条目；本条三条数字结论均未入库。重叠 <20%。**提升层**：工作流（治理决策）/ 可复用 Skill（评分口径）。触发词：契约资产、负迁移、seed 折扣、contextual credit。

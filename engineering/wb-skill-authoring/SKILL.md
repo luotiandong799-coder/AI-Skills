@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.21
+version: 1.540.22
 module: KI
 modules: KI
 ---
@@ -62,21 +62,11 @@ modules: KI
 
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1230A-1 · 发布包只装技能本体：包内容卫生是供应链控制，不是审美（来源：Dify《Trust Is a Feature: How Dify Is Governing a Growing Plugin Ecosystem》2026-09-09，`https://dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem` 3,218 词，2026-12-11 r1230A 实拉；逐串命中 `.difypkg` / `.env` / `.git metadata` / `__pycache__` / `virtual environments` / `package hygiene is therefore a supply-chain control`）
-- **★包里常见的不该有的东西**：实测 `.difypkg` 归档里出现过 `.env` 文件、可能暴露凭据的 `.git` 元数据、整份 virtualenv、`.DS_Store`、`__pycache__`、日志与平台专用二进制。原文判定：**“A plugin package should contain a plugin, not the author’s entire laptop autobiography.”**
-- **★为什么算供应链风险而不是整洁问题**：安装时包内文件被解到插件运行时，**执行期对插件进程可见**；密钥、可执行行为、攻击面都随包进去。判据：**打包前问“这文件在本机算垃圾，进包算不算泄露”**——`.env` / `.git` / `venv` / `__pycache__` / `*.log` 一律不入包。
-- **★品牌与下载量不能替代版本级核验**：GlassWorm 经 OpenVSX 与 VS Code Marketplace 污染多个扩展，累计影响 35,800 次安装；伪 Prettier Plus 四小时内下架、仅 6 次下载 3 次安装——**小爆炸半径是响应及时的结果，不是“控制没必要”的证据**；npm 账号被钓鱼后连发 3 个恶意版本才出干净版。判据：**按版本验，不按作者名气验**。
-- **★校验要左移，且贡献模板就是元数据表**：作者在开 PR 前本地跑 Marketplace Toolkit；提交模板记录 **作者 / 插件 / 版本 / 源仓 / 联系方式 / 一个风险级 / 隐私与安全声明**；本地校验覆盖安全解包、包内容、密钥模式、二进制、manifest（含源、联系、隐私字段）、README 质量、依赖 OSV 漏洞、Python 编译与安全模式。
-- **与既有条目分工**：已有条目管组合风险与静态危险模式（`curl | bash` 等）、`requires.env` 依赖声明；本条补**“包内残留物”这一类发布前卫生**，重叠约 30%，独有增量 >60%。
-- **提升层**：工具（打包前卫生扫描）/ 工作流（发布左移 + 贡献元数据）/ 可复用 Skill（发布包卫生清单）。触发词：package hygiene、.difypkg、.env in package、.git metadata、supply-chain control、OSV、risk level、laptop autobiography。
 
+（全文已下沉 references/knowledge-base.md 同名小节）
 ## r1233A-1 · 技能同步要留“待审更新”而不是直连生效：源在 GitHub、发布版本冻结、导入三级分类、同步态只读（来源：n8n《Skill Sync in n8n》2026-12-07，8,131 字，2026-12-11 r1233A 实拉；逐串命中 `checks the source for changes every hour` / `the change waits as an update for you to review` / `your agents keep using the current version until someone accepts it` / `Published agents keep the version they were published with until you publish them again` / `sorted into Passed, Warning or Blocked` / `Blocked means blocked, and nobody can override it` / `A synced skill shows a ‘Synced from’ banner, and you can't edit its content` / `you cannot undo that one`）
-- **★同步的方向是“拉变更、不落地”**：源仓库是唯一事实源，平台每小时轮询；发现变更不立即生效，而是生成一条待审更新并列出被改文件，接受后才成为新版本。→ 判据：**自动化最多把变更送到待审队列，不能绕过人直接改线上指令**；直连生效等于删掉了评审环节。
-- **★发布即冻结版本**：已发布 agent 一直用发布时的技能版本，直到重新发布；技能更新不会静默改变线上行为。→ 判据：**技能版本要跟 agent 发布版本绑定**；遇到“昨天还好今天变了”，先查有没有人重新发布。
-- **导入三级分类**：Passed / Warning（新域名、隐藏 Unicode 等要人读一遍）/ Blocked（不可覆盖，任何角色都不能放行）。→ 判据：**Warning 是必须有人签字的清单，Blocked 是没有 override 按钮**；两者都做成“可跳过的提示”等于没有分级。
-- **同步态只读**：带 Synced from 横幅的技能不能就地编辑，要改回源仓库再接受更新；“停止同步”不可撤销。→ 判据：**一份内容只能有一个写入口**，双向可写必然分叉。
-- **作用域随源继承**：一个源一个 scope（Global/Team/Personal），源内技能不单独设权限；私有仓库用只读凭据（fine-grained token 或 GitHub App）。
-- **与 r1225B-3（三通道单一事实源）分工**：那条管接口变更三处同波；本条管**变更怎么从源进到运行时**（待审队列、版本冻结、分级放行、同步只读），重叠约 30%，独有增量 >70%。→ **提升层**：工作流（拉取→待审→接受→发布）/ 可复用 Skill（技能同步治理检查单）/ 工具（定时轮询与只读凭据）。触发词：Skill Sync、source、pending update、accept、published version、Passed Warning Blocked、Synced from、stop syncing、scope inheritance。
 
+（全文已下沉 references/knowledge-base.md 同名小节）
 ## r1233B-2 · 让命令绕过模型：`command-dispatch: tool` 直连工具、`{baseDir}` 免硬编码路径、技能改动后旧会话拿不到新清单（来源：OpenClaw `tools/creating-skills` 7,809 字，2026-12-11 r1233B 实拉；逐串命中 `Set to tool to route the slash command directly to a tool, bypassing the model` / `command-tool` / `command-arg-mode` / `forwards the raw args string to the tool` / `resolves {baseDir} against the skill's own directory` / `start a new one so the agent receives the refreshed list` / `Keep the directory name and frontmatter name aligned` / `under 160 characters` / `disable-model-invocation`）
 - **★确定性别交给模型**：`command-dispatch: tool` + `command-tool` + `command-arg-mode: raw` 让 `/命令 参数` 把原文参数直接交给工具，模型不参与——省 token、零歧义、结果可复现。→ 判据：**参数已知、动作固定的操作用直连**，只有需要判断时才留给模型。
 - **★技能内部路径用 `{baseDir}`**：脚本与参考文件脚本与参考文件一律写成「占位符 + 相对路径」形式，随包迁移不改路径；硬编码绝对路径换机器即断。
@@ -494,3 +484,10 @@ modules: KI
 - **★与"可选依赖"分开**：必备依赖缺失 = 摘除；可选依赖缺失 = 降级并在正文标注"此步不可用"。
 - **落地到自己**：技能顶部加 `requires:`（工具名/命令名），CLI 有 `which` 就验；无法验的（联网、账号）不写进 requires，改写"前置检查"一步。
 - **判重**：`requires` 命中 44 个 SKILL（多为正文表述"需要…"），无 frontmatter 声明位与"装载期摘除 + 点名"机制。重叠约 25%。**提升层**：工具（装载期校验）/ 可复用 Skill（依赖声明位）。触发词：requires、frontmatter 依赖、装载期摘除、stderr 点名。
+
+## r1498C-2 · 新技能先走隔离道：<3 次不降级、≥3 次且成功率 ≥0.8 才毕业（来源：同上 `Greatbeing/SkillsEco` README「Selection-pressure policy」与「Evidence」段；逐串命中 `cold-start protection (skills with <3 runs are never demoted or retired)` / `a quarantine lane for self-generated skills without ledger evidence: exploration trials only, graduation at ≥3 runs, ≥0.8 success, 0 regressions` / `60 self-generated skills hijacked 3/10 tasks without quarantine, 0/10 with it` / `min_runs: 3, min_success_rate: 0.8, max_regressions: 0`）
+- **★冷启动保护**：跑不满 **3 次**的技能不参与降级/淘汰——样本不足时任何"它没用"的判断都是噪声。
+- **★自生成技能走隔离道**：自己写/自动生成的技能没有账本证据，只允许"探索试跑"，不进主力选择；毕业线 = **≥3 次运行、成功率 ≥0.8、0 次回归**（三个条件同时满足）。
+- **★隔离的量化价值**：合成洪水测试里 60 个自生成技能在无隔离时**劫持 3/10 任务**，隔离后 **0/10**。
+- **★所有降级/淘汰都是提案**：策略输出 `action: proposal`，经审批才生效——自动应用会把一次坏记录变成永久判死。
+- **判重**：`隔离道` 0 命中，`冷启动` 11 个 SKILL 但均为模型冷启动/缓存语义，无"运行次数+成功率+回归数"三条件毕业线。重叠 <20%。**提升层**：工作流（技能准入）/ 可复用 Skill（隔离道规则）。触发词：quarantine lane、冷启动保护、毕业线 0.8、3 次运行、提案不自动应用。
