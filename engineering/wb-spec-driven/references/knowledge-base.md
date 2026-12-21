@@ -1801,3 +1801,10 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 ## r1480C-1 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1513A-3 · 多步任务先发一条「内联计划」并默认继续；缺需求要停下问，不许自己发明（来源：GitHub `addyosmani/agent-skills` `skills/context-engineering/SKILL.md`，SHA `7c8084e595107679326e5beed531f2cd3a1a8b84`，2026-12-21 r1513-A 经 GitHub MCP 实拉）
+- **★内联计划模板**：动手前先发三行——`PLAN:` ①要改什么（含校验）②接到哪 ③怎么验，末尾一句 `→ Executing unless you redirect.`。→ 判据：30 秒的计划能挡掉 30 分钟的返工；默认继续而不是等确认，才不会把"等批准"变成拖期。
+- **★计划要带"落点"**：每条写清落到哪个文件/接口/测试，不写"优化一下""完善文档"这种无法验收的动词。
+- **★需求缺口不许自己补**：逐字「Don't invent requirements — that's the human's job.」→ 先查既有先例；没有先例就**停下问**，并给 2–3 个选项与各自代价，而不是挑一个默认执行。
+- **★冲突要显式摆出来**：规格说 A、代码里是 B 时，不要静默择一；写成"冲突 + 三个选项（按规格／按现状／请裁决）"，把决定权交回。
+- **判重**：`内联计划` 0 处、`Executing unless you redirect` 0 处；库内 `wb-spec-driven` 已有规格漂移审计，本节增量为**计划三行 + 默认继续 + 缺需求停问 + 冲突三选**。**提升层**：可复用 Skill（计划模板）／工作流（需求澄清关口）。触发词：inline plan、Executing unless you redirect、不发明需求、冲突三选。
