@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.20
+version: 1.4.21
 agent_created: true
 module: WB
 modules: WB,SI
@@ -225,3 +225,12 @@ description: >-
 - **判据**：交付物附"检查清单 + 未通过项 + 未覆盖项"三行；出现"全部通过"字样时，先问清单里有没有覆盖这次真正容易错的那条要求。
 - **与 r1493B-1 分工**：那条讲修复粒度与 token 性价比（只重试失败调用）；本条讲**检查本身的覆盖边界**（trace 证明不了什么）。重叠约 25%。
 - **提升层**：可复用 Skill（交付自检说明格式）／工作流（覆盖率与通过率分开报）。触发词：trace 边界、检查覆盖率、best attempt、attempt budget exhausted、不能自证完备。
+
+## r1521A-1 · 评测分两段：上线前少量样例肉眼比对，上线后指标化大集；修 bug 必须全量回归重跑
+
+- **来源**：n8n Docs《Understand why to test》《Use metrics to measure quality》`https://docs.n8n.io/build/integrate-ai/test-and-improve-ai-workflows/understand-why-to-test`＋`/use-metrics-to-measure-quality`（514,785 / 560,404 B 整页，2026-12-22 r1521A 实拉；逐串命中 `Light evaluation (pre-deployment)` / `generate just a handful of examples ... You can visually compare the results` / `Metric-based evaluation (post-deployment)` / `you must evaluate LLM output by running data through them and observing the output` / `you can add the input that caused it to the dataset` / `it's important to run the whole dataset over the workflow again as a regression check to check that the fix hasn't inadvertently made something else worse`）
+- **★两段分工，别一上来就搭指标**：上线前只求"能不能发"——几个样例跑通、肉眼比对照着改；上线后数据集大到看不过来，才需要数值化指标。**分界判据是"样例数是否超出能逐条看的量"**，不是流程正规不正规。
+- **★LLM 不可推理，只能实测**：代码可以推演，模型是黑盒，唯一建立信心的方式是"喂数据、看输出"，不是读 prompt 猜结果。
+- **★修 bug 的铁律：全量回归重跑，不是只测那个 case**。原文把两件事绑在一起——把出错输入**加进数据集**（此后永久覆盖），再把**整个数据集**跑一遍作回归，确认没把别处改坏。→ 判据：只跑修复 case 的验收不算验收。
+- **判据**：任何"改好了"的结论必须能说出①新增/沿用的用例数 ②这次跑的是全集还是子集。
+- **提升层**：工作流（两段评测与回归纪律）／可复用 Skill（回归重跑检查单）。触发词：light evaluation、metric-based evaluation、regression check、把 case 加进数据集。

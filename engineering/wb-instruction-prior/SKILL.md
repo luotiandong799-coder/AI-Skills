@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.15.2
+version: 1.15.3
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -288,3 +288,12 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★不从小样本推长期偏好**：模糊反馈（"感觉不太对"）只能触发追问或最小试探改动，不得据此建"用户偏好画像"，更不得跨项目复用画像。
 - **判重**：库内 `一次性覆盖` 0、`跨项目画像` 0；与 `wb-instruction-prior` 既有"指令先验审计"（空指令/矛盾指令）互补——那条查**收到的指令本身**，本条查**多轮指令随版本演化的生命周期**，重叠约 30%。**提升层**：工作流（多轮修正台账）/ 可复用 Skill（revision-bound 指令表）。
 - 触发词：revision-bound、口头修正失效、一次性覆盖、冲突显式解析、最终文件验收、不从模糊反馈推偏好、不建跨项目画像。
+
+## r1521A-3 · 可复用上下文分三层（短规则／任务技能＋参考文件／可检索文件集），作用域分三级，权限直接当过滤器
+
+- **来源**：n8n Docs《Agentic context management》`https://docs.n8n.io/build/agentic-context-management`（486,378 B，2026-12-22 r1521A 实拉；逐串命中 `give AI tools ... reusable context, such as your naming rules and preferred nodes, so you don't repeat it in every prompt` / `Preferences: short instructions ... You can save a preference for yourself, for a project, or for everyone on the instance` / `Skills: instructions, with optional reference files ... You can share a skill across multiple agents ... import them from GitHub` / `Collections: sets of files that the agents in a project can search and read` / `Context follows n8n's permissions. Each person only receives the context they're allowed to see, and only people with the right role can change context that applies to others` / `reads context on every message you send, so an edit applies from your next message`）
+- **★三层按"长度与是否需检索"分，不按主题分**：① Preferences = 一两句永远生效的短规则（例：永远挂错误工作流）；② Skills = 某类任务的说明书 + 可附参考文件，一个技能可被多个 agent 共用，也能从 GitHub 导入；③ Collections = 成堆文件，由 agent 运行时检索。→ 判据：能一句话写完的别塞技能，需要翻文件的别塞进指令。
+- **★作用域三级：自己 / 项目 / 全实例**。默认写自己那一级；要影响别人就得有对应角色。这样避免"某人的临时偏好变成全组织铁律"。
+- **★权限即过滤器，不是事后审查**：每人只拿到自己有权看的上下文；改共享上下文需要相应角色。→ 判据：上下文注入点必须带"谁在看"的判断，不能把所有规则一股脑塞给所有会话。
+- **★改完下一条生效**：上下文按消息读取，不必重建会话或重装；但这也意味着旧对话里已注入的旧规则不会自动回退——判据是"改规则后先确认本会话是否已缓存旧版"。
+- **提升层**：工作流（三层上下文与作用域决策）／可复用 Skill（上下文分层清单）。触发词：preferences/skills/collections、作用域 self/project/instance、权限过滤上下文。

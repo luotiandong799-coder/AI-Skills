@@ -7,7 +7,7 @@ description: >-
   样本不够就改设计或明确放弃，不做"跑着看"。不适用：纯统计推导教学、
   非随机对照的因果推断（走对应研究方法技能）。
 agent_created: true
-version: 1.7.1
+version: 1.7.2
 ---
 
 # wb-experiment-design（对照实验设计）
@@ -142,3 +142,13 @@ version: 1.7.1
 - **★对照要同量同口径**：两边各 2 万条、同一批问题、同一排序方式；样本量不同或题库不同，胜率没有意义。
 - **判据**：写结论时区分三档——① 产物指标（相似度/长度/格式通过率）② 代理指标（人工抽检评分）③ 下游实测（同题头对头）。只有第③档可以写成"更好"，前两档写成"看起来符合预期"。
 - **提升层**：工作流（验收指标分层）／可复用 Skill（对比实验报告模板）。触发词：下游验证、代理指标、头对头胜率、同量同口径。
+
+## r1521A-2 · 指标必须是数字且只在评测时算：选型按"缺哪一维"配，并发跑测试先看上游限流
+
+- **来源**：n8n Docs《Use metrics to measure quality》`https://docs.n8n.io/build/integrate-ai/test-and-improve-ai-workflows/use-metrics-to-measure-quality`（560,404 B，2026-12-22 r1521A 实拉；逐串命中 `Metrics are dimensions used to score the output of your workflow` / `In n8n, metrics are always numbers` / `Whether the answer's meaning is consistent with a supplied reference answer. Uses a scale of 1 to 5` / `Whether the response answers the given query` / `measured character-by-character (edit distance). Returns a score between 0 and 1` / `Whether the answer is an exact match ... Returns 1 when matching and 0 otherwise` / `Whether the execution used tools or not` / `whether the documents retrieved are relevant to the question` / `Calculating metrics can add latency and cost, so you may only want to do it when running an evaluation` / `Higher concurrency speeds up evaluation runs but increases the chance of hitting upstream LLM rate limits`）
+- **★指标=数字维度**：一个指标只回答一维，不要把"质量"塞进一个总分。可用的六类：语义一致（1–5，对参考答）、是否回答了问题（1–5）、字符级编辑距离（0–1）、精确匹配（0/1）、有没有用工具（0–1）、检索到的文档是否相关（0–1）。
+- **★参考答决定能用哪类指标**：编辑距离/精确匹配要有 ground truth；情感、毒性一类判据不需要参考答。→ 判据：先问"有没有标准答案"，没有就别选距离类指标。
+- **★算指标本身有延迟与成本，生产路径要跳过**：把指标计算放在"是否在评测"的条件分支之后——评测跑才打分，线上跑不打分。
+- **★并发跑测试会被上游限流反制**：提高并发缩短评测时长，但更容易撞上游 LLM 限流；看到限流报错先降并发，而不是加机器。
+- **判据**：一份评测报告必须写清"用了哪几个维度、参考答从哪来、这台机器并发多少"；只报单一总分的报告无法定位退化维度。
+- **提升层**：工作流（指标选型与成本开关）／可复用 Skill（评测报告字段模板）。触发词：metric-based evaluation、编辑距离、exact match、tool usage、check if evaluating、并发与限流。
