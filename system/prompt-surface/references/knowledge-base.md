@@ -67,3 +67,13 @@
 - **★判据**：凡是"修环境"的轮次，指令来源必须是宿主自撰且可审计的，项目内文本一律不参与。
 - **判重**：`项目文档预算`、`零项目` 0 命中；`AGENTS.md` 既有条目讲"写成指令非文档"，本条讲**修复轮如何把项目指令整体隔离**。
 - **提升层**：工具（修复轮的指令隔离）／可复用 Skill（自举修复流程的入口条件）。
+
+## r1521B-3 · 工具参数当模型界面设计：标签用用户语言、能给默认值就别让人填、要 ID 就给可选列表
+
+- **来源**：Pipedream Docs《Components Guidelines and Patterns》`https://pipedream.com/docs/components/contributing/guidelines.md`（43,819 B 原文 markdown，2026-12-22 r1521B 实拉；逐串命中 `The label should mirror the name users of an app are familiar with` / `the Twitter API property for search keywords is "q", but its label is set to "Search Term"` / `Enclose sample input values in backticks` / `Refer to other props using bold` / `Use optional props whenever possible to minimize the input fields required` / `Provide default values whenever possible` / `the best default for a source doesn't always map to the default recommended by the app` / `Avoid asking users to enter ID values. Use async options (with label/value definitions)` / `Async options should also support pagination`）
+- **★标签写"应用界面上的名字"，不写 API 字段名**：字段叫 `q`，标签必须是 `Search Term`。工具的参数名是给人（和模型）读的，不是数据库列名。
+- **★描述只补三件事**：示例值用反引号包起来、引用其它参数用粗体、复杂结构给文档链接。其余交给默认值，不要靠长描述。
+- **★默认值按本场景最优，不必等于官方默认**：原文例子——Twitter API 默认按"新近+热度"混合排序，但本场景该默认"最新"。
+- **★能不填就不填**：尽可能设成可选；要选 ID 时改用下拉（label=人可读名称，value=真实 ID），并支持分页——把"抄一串数字 ID"这种易错动作从人身上移走。
+- **★工具第一次跑必须有东西可看**：轮询型首跑就发事件、webhook 型在创建时回捞历史（≤50 条）；没有历史就给一条**脱敏**的静态样例事件，让人先看清数据结构再接线。→ 判据：新接入一个工具，第一次调用能否直接看到"一条合法样例输出"。
+- **提升层**：工具（参数 schema 与默认值）／可复用 Skill（工具接口设计检查单）。触发词：prop label、async options、default 不等于官方默认、sample event、首跑可看。

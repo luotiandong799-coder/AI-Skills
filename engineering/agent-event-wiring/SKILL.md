@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.12
+version: 1.18.13
 agent_created: true
 module: EI
 description: >-
@@ -381,3 +381,13 @@ description: >-
 - **★并行分支要隔离失败**：单支失败不该拖垮整条流程——把失败限制在该分支内，其余分支照常完成，最后汇总时标注哪一支降级。
 - **判据**：给每条外部调用写"失败时下游该拿到什么"（默认值/跳过/告警），并在并行结构里验证"一支挂掉其余仍产出"。
 - **提升层**：工作流（错误分诊表）／工具（默认值契约）。触发词：错误分支、预定义输出、按状态码分诊、并行分支隔离。
+
+## r1521B-1 · 有界智能：LLM 只当"固定检查点里的分类员"，路由与执行仍由确定性规则持有
+
+- **来源**：Dify《Designing Intent-Based Email Routing with Dify Workflow》`https://dify.ai/blog/designing-intent-based-email-routing-with-dify-workflow`（111,915 B，2026-12-22 r1521B 实拉；逐串命中 `support leaders do not need creativity in routing decisions; they need controlled interpretation` / `we embedded it at a controlled checkpoint inside a deterministic workflow` / `within predefined categories` / `Final routing decisions remain rule-driven and observable` / `It selects from a predefined category set and returns intent, confidence, and structured verification` / `High-confidence, non-sensitive cases are routed automatically. Sensitive or low-confidence cases enter a review path` / `signatures, unsubscribe links, and forwarded thread history are removed. Only the most recent user-authored message is retained` / `Approximately 85% of inbound emails are now routed automatically` / `maintaining routing rules became a continuous operational burden`）
+- **★两个极端都别选**：纯关键词规则透明但维护成本随语言演化持续上涨；全自主 agent 在计费/合规/安全类场景"不可预测即不可接受"。中间态 = **把 LLM 钉在确定性流程里的一个固定节点**，它只输出"类别 + 置信度 + 结构化核对项"，执行与最终裁决归规则。
+- **★约束模型的三件事**：① 输出必须在**预定义类别集**内选，不许自创类别；② 必须带**置信度**，用于后续分流；③ 必须带**结构化核对项**（可被程序校验），不是一段散文。
+- **★分流靠置信度与敏感度双门**：高置信且非敏感 → 自动走；低置信或敏感 → 进人工复核。判据是"错了代价多大"，不是"模型多有信心"。
+- **★输入先清噪再分类**：签名档、退订链接、转发历史全部剥掉，只留最近一条用户本人正文——原文称这一步显著提升路由稳定性。→ 判据：分类前先问"这段文本里有几成是系统自动生成/历史引用"。
+- **★可观测是硬要求**：每个决定留审计轨迹（意图、置信度、核对项、命中规则）。原文实测约 **85%** 邮件自动路由，人工只处理真正的边缘 case。——注意这是其自述运营数据，非独立评测。
+- **提升层**：工作流（LLM 节点边界与双门分流）／可复用 Skill（有界分类器模板）。触发词：bounded intelligence、controlled interpretation、predefined categories、intent + confidence + structured verification、人工复核门。

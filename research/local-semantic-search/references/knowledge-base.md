@@ -81,3 +81,13 @@
 - **★与"至少计数"配套**：重试成功了但不确定首次是否落盘时，先用内容指纹查一次再写，查不到才写。
 - **★推论**：批量摄取的重试单位应是"单条内容"，不是"整批"——整批重试会把已完成的部分再做一遍。
 - **提升层**：工具（幂等写）／工作流（重试单位）。触发词：幂等、重投递、原结果、request ID、内容指纹、安全重试。
+
+## r1521B-2 · 人工标注答案库当"第一层直返"：命中即绕过模型与检索，未命中才走正常链路
+
+- **来源**：Dify《Boosting Chatbot Quality & Cutting Costs with Annotation Reply》`https://dify.ai/blog/boosting-chatbot-quality-cutting-costs-with-dify-annotation-replies`（113,657 B，2026-12-22 r1521B 实拉；逐串命中 `allows manually editing historical conversations or importing Q&A batches so that similar user questions will be matched and replied with annotated responses first` / `every AI application can only achieve 60% expected performance initially. The remaining 40% requires continuous refinement` / `If there is a match, the corresponding annotated response is returned directly without going through LLMs or RAGs. If no match, the regular workflow applies` / `data handling has an independent RAG (Retrieval Augmented System) mechanism, separate from the knowledge base` / `persists custom annotated responses to reduce LLM requests ... storing production-quality data more reliably for retrieval` / `Fixed responses for sensitive questions` / `Standardized question replies` / `50-100 effective examples` / `at least a 20x potential speedup at no additional cost`）
+- **★命中优先于生成**：问题向量化后先比人工标注库，命中就直接返回标注答案，**完全不走 LLM 与知识库检索**；未命中才落回常规链路。这层独立于知识库，因此不会污染 RAG 语料。
+- **★三类内容最该被标注**：① 敏感/不该展开的问题（如"你用的什么模型"→固定话术）；② 高频标准化问答（价格、服务范围）；③ 业务方已有的一批标准 Q&A 直接批量导入——业务方比工程师更懂"最佳回答"。
+- **★把"初版只能到 60%"当基线**：原文主张应用初次上线只有约 60% 的预期表现，剩 40% 靠上线后持续打磨回复与提示——这决定了必须有一个**不改代码就能改答案**的入口。
+- **★与自动语义缓存的分工**：自动缓存存的是"上次模型说了什么"，人工标注存的是"人认可的标准答案"，后者质量可控、可作为微调语料积累（原文提到 50–100 条有效样例即可用于微调）。第三方引述语义缓存可带来约 **20x** 加速——数字来自被引文章，非本文实测。
+- **★自判补充（非原文）**：缓存命中最怕过期——价格/政策类标注答案必须带生效日期与复审人，否则会把旧答案当标准答案直返。
+- **提升层**：工作流（标注直返层与回退链路）／可复用 Skill（标注库字段与复审模板）。触发词：annotation reply、命中直返、绕过 LLM 与 RAG、60/40 迭代、标注语料转微调。
