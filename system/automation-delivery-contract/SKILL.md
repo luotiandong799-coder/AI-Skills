@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.0
+version: 1.40.1
 agent_created: true
 module: SI
 description: >-
@@ -486,3 +486,10 @@ description: >-
 - **★引用块前缀在渲染期加**：`>` + 空格逐行加，**计入渠道上限但不改 IR 偏移**；续到后续块的行也要加；**围栏代码块内的行不加引用符**，保留字面行。判据：算长度必须在加完前缀之后算，否则每块都超一点。
 - **★别自己拼 HTML 当渠道通用格式**：原始内联 HTML 词素按原字节保留、属性值里的 Markdown 标记不解析，HTML 块解析默认关闭（容器里的 Markdown 仍生效）。输出端要的是"IR → 渠道 native markup"，不是"一份 HTML 打天下"。
 - **提升层**：工具（跨渠道排版）／可复用 Skill（长文分段模板）。触发词：Markdown IR、切块、chunk、UTF-16 偏移、rendered-size、引用前缀、渠道渲染、消息超限。
+## r1512B-3 · 定时任务"没跑/没送到"按四层签名定位，并把"安静成功"与"投递失败"分开（来源：docs.openclaw.ai `gateway/troubleshooting/channel-delivery-and-tools.md`，8,552 字符，2026-12-21 r1512B 实拉；逐串命中 `scheduler disabled; jobs will not run` / `successful quiet result is also distinct from a delivery failure` / `no longer skips execution` / `NODE_BACKGROUND_UNAVAILABLE` / `allowlist miss`）
+- **★第一层先看调度器本身开没开**：`scheduler disabled; jobs will not run automatically` = 调度器被关，任务列表再正常也不会跑；`migration is incomplete; run ... --fix` = 迁移没走完；`timer tick failed` 要连运行时/存储错误一起看——这三种都不是"任务配置错了"。
+- **★第二层看"被策略挡住"**：`activeHours` 窗口、`idleOnly`、`skipIfScratchEmpty` 都会让任务看着该跑却没跑；**空 scratch 指显式只含空行/注释/标题/围栏/空清单项的清单，scratch 缺失并不跳过**——"配置了跳过却没跳"多半是 scratch 根本不存在。
+- **★第三层看投递路由，"安静的成功"不是失败**：任务成功但按 `directPolicy: "block"` 之类主动不出声，与"投递失败"是两件事，报障时要分别记；反过来，**缺少 owner 私聊不再等于跳过执行**——现在会照常执行并记下"该路由不可达"，所以"没收到"可能是"跑了但没路可走"。
+- **★第四层看节点/工具的四类签名**：`NODE_BACKGROUND_UNAVAILABLE` = 节点 App 必须在前台；`*_PERMISSION_REQUIRED` = 缺系统权限；`SYSTEM_RUN_DENIED: approval required` = 等人工审批；`SYSTEM_RUN_DENIED: allowlist miss` = 命令不在白名单。四类修法完全不同，别一律当"网络问题"。
+- **★"桌面还在关闭中"不等于"桌面可用"**：`Computer close still pending` 表示上一轮的执行器还没确认关闭，下一条消息可能要等本轮结算完才能跑，但这不代表桌面已经能接新的操作——它的提供方还持有这次关闭。
+- **提升层**：工作流（四层定位顺序）／工具（错误签名对照）。触发词：定时没跑、没收到、scheduler disabled、delivery unknown、quiet、allowlist miss、NODE_BACKGROUND。
