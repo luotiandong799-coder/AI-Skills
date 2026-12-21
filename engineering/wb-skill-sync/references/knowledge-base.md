@@ -60,3 +60,22 @@
 - **源是一等对象，不是一次性导入**：一个 source 可以改 scope、改凭据、整源删除；且关掉同步后 `The sources and the synced skills stay, and agents keep using the skills`——"停止跟随"与"立即失效"是两件事。→ 判据：**先停跟随、再评估、最后才删**，别把停同步当撤回。
 - **接受范围三级可选**：整仓 / 某个文件夹 / 单个 `SKILL.md`（repo / folder / one skill）。→ 大户仓库只挑目录接，别整仓拉进来再删。
 - **导入前跑安全检查，作用域移动按删除处理**：导入时 `checks each one for security issues`；改作用域时 `You need permission to delete the skill in its current scope, because a move removes it from there`，且**使用者够不到新作用域时直接拒绝移动**。→ 跨域搬迁前先确认下游 agent 能看见新域，否则搬完等于下线。
+
+## r1519B-1 · 导入分两阶段：先全量计划再落笔，被拒时一次吐全部原因且零写入
+
+- **来源**：n8n《How import works》`https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 B，2026-12-22 r1519B 实拉；逐串命中 `An import runs in two phases. First n8n plans it: it reads the package, works out what it would do with every entity, and collects any reason the import can't go ahead` / `You get every problem at once. A refused import returns all the reasons together in an issues array, rather than stopping at the first one` / `A refused import writes nothing` / `There's no rollback` / `Checking first makes this rare, not impossible`）
+- **★先"计划"再"写"是两步，不是一步带校验**：第一阶段只做只读推演——读包、对每个实体算出"会新建/会覆盖/会跳过"、把阻断原因全收进 issues；再加许可、配额、授权校验；**零阻断才进入写阶段**。只读推演让人可以在动手前把整张变更单看完。
+- **★一次给全所有问题，不是报第一个就停**：`issues` 数组一次返回全部原因，所以修一轮能修完，而不是"改一个、重跑、再报下一个"。→ 判据：批量导入/合并时，校验器如果只吐第一个错，说明它的设计目标写错了。
+- **★被拒绝 = 一个字都没写**：没有工作流、文件夹、凭据、数据表、变量、标签被创建或改动。这让"先试一次"变成零成本动作。
+- **★别把"先检查"当回滚**：原文直说没有事务、`no rollback`，承诺只覆盖"它能预测的问题"；写到一半掉连接，已经落盘的部分就留着，且没有清理。→ 规矩：**导入前对目标侧做快照/备份**，别指望导入器自己回滚。
+- **判据**：一次导入失败后目标库"干净"⇒ 走的是两阶段；失败后留下半套实体 ⇒ 边写边校验，需要补快照。
+- **提升层**：工作流（导入流程两阶段）／工具（批量导入器的 issues 聚合口径）。触发词：plan then write、issues array、refused import writes nothing、no rollback。
+## r1519B-2 · 写序有理由：改动既有数据的那一步排最后，发布单独一趟且被调用者先发、依赖环最后
+
+- **来源**：同上（逐串命中 `tags → folders → credentials → data tables → workflows → variables → publish` / `Variables go last because overwriting one is the only step that changes pre-existing data, and nothing before it reads a variable` / `Publishing is a separate pass at the end` / `The publish pass is what's ordered by the sub-workflow graph, leaves first` / `Workflows in a dependency cycle are published last`）
+- **★固定写序**：标签 → 文件夹 → 凭据 → 数据表 → 工作流 → 变量 → 发布。理由不是"顺手"：标签先是因为"贴标签"本身是写工作流的一部分；**变量最后，因为它是整条链上唯一会覆写既有数据的动作，而它之前没有任何步骤读变量**（变量按名在运行时解析，不在导入时）。
+- **★发布是独立的一趟，不是写入的最后一步**：所有实体的内容先全部写完，再统一做发布；否则会发出"引用了还不存在的东西"的工作流。
+- **★发布顺序按依赖图拓扑**：被调用者（叶子）先发，调用者在后——被调用者没发布就发调用者必失败；**成环的一组排到最后**，因为环内谁先发都不满足。
+- **★判据**：迁移/批量合并时，把"覆写既有配置"（变量、密钥、阈值、默认参数）单独排到最后一步并单独确认；发布/启用另起一趟，按依赖顺序发，环单独人工看。
+- **与 r1389A-1 分工**：那条讲"接受更新才升版、审阅期源变即作废"（什么时候允许升版）；本条讲**同一批写入内部的顺序与发布趟次**（按什么顺序落）。重叠 <35%。
+- **提升层**：工作流（批量写入与发布排序）。

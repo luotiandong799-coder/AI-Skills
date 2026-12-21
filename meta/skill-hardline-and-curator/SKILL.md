@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.15.1
+version: 1.15.2
 agent_created: true
 module: META
 description: >-
@@ -245,3 +245,14 @@ description: >-
 - **★同名即路由歧义**：名称在作用域内唯一是硬约束，因为 agent 是靠 name+description 选技能的。→ 建新技能前先查**同域同名**，撞名要改名合并，不许覆盖式新增；否则两个近似技能互相抢活，表现成"时好时坏"。
 - **★内容类型边界：声明式与可执行分开治理**：该平台明确 `n8n never runs scripts`，早期版本直接拒收含脚本/模板/非 Markdown 引用文件的技能包。→ 收外部技能先查有没有可执行文件；**要跑代码的技能不能与纯声明式技能混在同一信任级**，脚本要么单独隔离执行，要么不进技能包。
 - **落库自检顺序**（按此顺序查，先查廉价项）：同名 → description 长度 → 正文长度 → references 数量与总量（含二进制换算）。前四项任一不过就不该进库，不要等门禁脚本报。
+
+## r1519B-3 · 导入成功 ≠ 已上线：发布结果五态，blocked 与 unchanged 是两回事
+
+- **来源**：n8n《How import works》`https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 B，2026-12-22 r1519B 实拉；逐串命中 `publishing.state` / `published` / `unpublished` / `unchanged` / `blocked` / `failed` / `blockedReason is stub-credential, incomplete-credential, or missing-node-type` / `A workflow blocked for a credential and a missing node type reports missing-node-type, because that one means it physically can't run` / `A publishing failure never fails the import` / `"never published" refers to the version you just imported, not to the workflow`）
+- **★发布结果要按五态读，不能按"成功/失败"二分**：`published`（已生效）、`unpublished`（按策略就不该上线）、`unchanged`（没尝试或跳过，**既有在线版本继续跑**）、`blocked`（被拒，附 blockedReason）、`failed`（尝试了但失败，附 error）。
+- **★blocked 只有三种原因，且多因并存时报最硬的那个**：缺桩凭据 / 凭据不完整 / 缺节点类型——同时缺凭据和节点类型时报 `missing-node-type`，因为那一项意味着物理上跑不起来。
+- **★blocked 与 unchanged 的差别是"线上现在有没有东西"**：从没上线过 ⇒ `blocked`（什么都没跑）；已经有旧版本在服务、新版发不出去 ⇒ `unchanged` + `skippedPublishReason`，旧版继续接流量。→ 这两种混为一谈就会误判"线上挂了"。
+- **★"从未发布"指的是版本，不是工作流**：看状态时必须先问"问的是哪个版本"，否则会得出"这个工作流不存在"的错误结论。
+- **★发布失败不连坐导入**：包已经写进去了，响应只说明"没上线"；两者分开计。同理 webhook 路径冲突时先发的那条成功、第二条 `failed`，导入本身仍算成功。
+- **判据**：交差前逐条看 `publishing.state`；`blocked` 去补前置件（凭据/节点类型），`failed` 去查冲突与运行错——两条路径不同，别一起归为"发布失败"。
+- **提升层**：可复用 Skill（发布验收判据表）／工作流（导入与发布分开验收）。触发词：publishing.state、blocked、unchanged、skippedPublishReason、never published。
