@@ -351,3 +351,12 @@
 - **★错误链必须主动验证**：用 Stop And Error 一类节点在指定条件下强制失败，确认错误处理器真被触发、字段真到手——否则只是"写了没测"。
 - **判据**：告警里 id/url 为空 ⇒ 先分清是"触发节点失败"还是"执行未入库"，按 `trigger{}` 分支取字段；错误处理器上线前至少做一次强制失败演练。
 - **提升层**：工具（错误载荷契约）／工作流（强制失败演练）。触发词：Error Trigger、lastNodeExecuted、retryOf、WorkflowActivationError、Stop And Error。
+
+## r1520C-2 · 错误分支按状态码分诊：403 提示权限、404 记缺失、429 延后重试、500 切备用或告警
+
+- **来源**：Dify《Dify v0.14.0: Boost AI Workflow Resilience with Error Handling》`https://dify.ai/blog/boost-ai-workflow-resilience-with-error-handling`（106,594 B，2026-12-22 r1520C 实拉；逐串命中 `Predefined output values allow downstream nodes to continue functioning even with missing, incorrect, or malformed input` / `redirects to an alternative branch, using the ... variables to capture error details` / `in parallel workflows, a single branch failure previously halted the entire process` / `403 (Forbidden): Displays a permissions message` / `404 (Not Found): Logs a "resource not found" message` / `429 (Too Many Requests): Suggests retrying later` / `500 (Server Error): Switches to a backup service or triggers an alert`）
+- **★三种降级手段各管一段**：① **预定义输出值**——节点失败时吐一个约定形状的空/默认值，让下游继续跑（适合"缺一个字段不该炸整条链"）；② **替代分支**——失败转备用路径，并用错误变量把细节带过去做通知/补偿；③ **重试间隔**——只对可重试类错误（超时、限流）用。
+- **★按状态码分诊，而不是一律重试**：403 权限问题重试一万次也没用（应提示权限）；404 资源缺失应记录并跳过；429 应延后；500 才切备用或告警。→ 判据：错误处理分支里若只有"重试 / 失败"两档，说明没做分诊。
+- **★并行分支要隔离失败**：单支失败不该拖垮整条流程——把失败限制在该分支内，其余分支照常完成，最后汇总时标注哪一支降级。
+- **判据**：给每条外部调用写"失败时下游该拿到什么"（默认值/跳过/告警），并在并行结构里验证"一支挂掉其余仍产出"。
+- **提升层**：工作流（错误分诊表）／工具（默认值契约）。触发词：错误分支、预定义输出、按状态码分诊、并行分支隔离。

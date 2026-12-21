@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.7
+version: 2.31.8
 module: CI
 modules: CI
 ---
@@ -228,3 +228,14 @@ modules: CI
 - **判据**：比两版 harness／两版提示，至少并排报"分数 + 输入 token"两列（更好：每百万输入 token 的通过率）；只报一列等于没比。
 - **解释**：差别不在用量而在**上下文的生产率**——同样一段历史，有的 harness 把它变成可执行状态，有的只是堆着占位。
 - **提升层**：工作流（对比实验的报告口径）／工具（token 计量与分数同表）。
+
+## r1520C-1 · 成本按"每成功任务"记，不按 token 账单：分子含全部失败与返工，分母只算达标产物
+
+- **来源**：Dify《Beyond the Token Bill: Tracking Real AI Agent Costs and Value》`https://dify.ai/blog/beyond-the-token-bill-tracking-real-ai-agent-costs-and-value`（121,398 B，2026-12-22 r1520C 实拉；逐串命中 `Cost per successful task = Total cost of all attempts ÷ Number of successful tasks` / `the numerator includes the cost of every attempt within a defined task cohort, including failed runs, retries, and required human review` / `the denominator counts only the tasks that meet an agreed business standard` / `a workflow can be marked as successful while still producing an inaccurate or unusable answer` / `Switching to a lower-priced model ... if that cheaper model triggers repeated retries ... your total cost per completed task actually goes up` / `label it estimated model cost per successful task`）
+- **★口径公式**：`每成功任务成本 = 该任务群全部尝试的总成本 ÷ 达标任务数`。分子含失败运行、重试、必要的人工复核；分母只数符合事先约定标准的任务（如"审批通过的记账条目""已解决的工单"）。
+- **★"运行成功"不等于"结果可用"**：工作流可以状态成功、却给出不可用的答案；按 run 计成本会把这类"成功但白干"算成高效。
+- **★换便宜模型可能更贵**：单价降了，但重试变多、参数传错、人工重写增加，**每成功任务成本反而上升**。→ 判据：比较模型/方案只能用每成功任务成本，不能用单价或 token 单价。
+- **★口径必须标注范围**：只算模型估算成本 ⇒ 写 `estimated model cost per successful task`；把基建与人力也算进去 ⇒ 另标一档。混着比，等于把成本从 token 转移到人身上还说降本。
+- **★同群同时段同范围才可比**：任务群、时间窗、成本范围三者任一不同，比较无效。
+- **判据**：报"降本"时必须同时给分子分母（尝试总成本、达标任务数）；只给总 token 或月账单的降本结论不成立。
+- **提升层**：工作流（成本核算口径）／可复用 Skill（降本验收模板）。触发词：每成功任务成本、cost per successful task、失败重试成本、人工复核成本。

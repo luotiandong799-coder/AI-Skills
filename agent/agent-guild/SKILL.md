@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.215.0
+version: 1.215.1
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -355,3 +355,13 @@ the CLI only adds atomicity and an audit trail.
 - **判据**：并行度拉高后若"等工具"的墙钟没降，说明瓶颈不在模型——加车道无效，该加的是工具池或减少会话内争用。
 - **判重**：库内 `车道` 两处均指发布验收车道（包验收 / 多目标 Docker 并行），`二次委派` 0 命中；本条讲多 agent 的争用账本与车道契约，重叠 <25%。
 - **提升层**：工作流（车道划分与优先级）/ 可复用 Skill（车道契约六段模板）。触发词：specialist lane、contention、session lock、tool capacity、chat budget、non-goals、no further delegation。
+
+## r1520C-3 · 监控/可观测/评估是三件事；"跑成功"与"任务成功"必须分开记
+
+- **来源**：Dify《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation`（120,647 B，2026-12-22 r1520C 实拉；逐串命中 `Monitoring shows what changed. Observability helps explain why. Evaluation determines whether the result was good enough` / `An AI agent can complete a request without throwing an error and still fail at its job` / `The run succeeded technically; the task failed operationally` / `A successful status does not prove task success` / `The root cause may sit outside the agent: an upstream node may pass incomplete data, a branch may route incorrectly, or a validator may accept an output it should reject` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions`）
+- **★三分工别混**：监控答"变了什么"（量、失败率、延迟、反馈、成本）；可观测答"为什么这样跑"（trace、模型与工具调用、上下文、路径）；评估答"结果够不够好"（任务成功、依据是否落地、策略检查、人工复核）。只做其中一个：监控看不见质量、评估查不出原因、可观测攒了一堆没人看的 trace。
+- **★"技术成功"与"任务成功"是两个字段**：请求没报错、状态成功，仍可能选错工具、检索到弱证据、走了多余路径。→ 报表里必须同时有 `run status` 与 `task verdict`，且**成功状态不能当任务成功**。
+- **★根因常在 agent 之外**：上游节点传了不完整数据、分支路由错、校验器放行了本该拒的输出。→ 判据：定位时先看上游与校验环节，不要一上来调 prompt。
+- **★要能重建一次运行，而不是要思维链**：保留可检查的输入、输出、动作、依赖与分支决策（请求→agent 与版本→触发源→工作流→上下文→模型与知识操作→工具调用→审批→耗时→用量→结果）。原文明确不采集私密思维链。
+- **判据**：任一被质疑的结果，能否在不问执行人的情况下按上面字段复原全过程？不能 ⇒ 观测面缺字段，先补记录再谈优化。
+- **提升层**：工作流（三分工与报表字段）／可复用 Skill（运行记录 schema）。触发词：monitoring vs observability vs evaluation、任务成功、可重建运行、根因在上游。
