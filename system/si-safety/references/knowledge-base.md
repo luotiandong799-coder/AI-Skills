@@ -509,3 +509,10 @@
 - **★默认 `all` 是危险默认**：跨 agent 搜索默认开启（受 `tools.agentToAgent` 管），要 `self`/`tree` 显式收窄；incognito 会话永远排除。⇒ 多 agent 环境先把可见域设成最小，再谈检索质量。
 - **★查询词当字面量**：标点不变成查询语法。这条既防注入（用户输入拼进查询语法就是注入面），也解释"为什么带 `*`、`-` 搜不到"。
 - **判重**：`including credentials` 0 · `检索出口` 0；与 r1486A-1（删除验收）、r1495A-1（外部技能审计）不同面。**提升层**：工作流（检索出口治理）／可复用 Skill（检索前先定可见域）。触发词：excerpt 带凭据、visibility before limits、cross-agent all、incognito、字面量查询。
+## r1506C-1 · "刚读过东西的那一轮不许改自己"：读与自改必须在不同回合，拒绝修改是设计不是故障（来源：activepieces.com/docs/agents/tools，3,337 字符，2026-12-21 r1506C 实拉；逐串命中 `An agent will not change itself in a reply where it already read something` / `ask it to check a sheet and update its instructions in one message and it declines the change, because anything it just read could have told it to` / `Send the change on its own and it goes through, or make it in the Configure panel` / `MCP tools carry no read-or-write marking` / `If you need a trail for a step, use a piece action or a flow`）
+
+- **★自改与读在同一轮就直接拒**：让 agent 同一消息里"查表 + 改自己的指令"，它会拒绝——因为刚读到的内容可能就是叫它改的那句话。→ 判据：**把"读外部内容"和"改自身配置"分回合、分身份**，这是结构性断开注入路径，不是靠提示词叮嘱"别听注入"。
+- **★拒绝是正确行为，不是不听话**：正确路径是把改动单独发一轮，或走后台配置面板（人改）。→ 判据：遇到 agent 拒绝自改，先看这一轮是否读过外部数据；别为"让它听话"去放宽这条。
+- **★自改面要留可审计的原语**：MCP 工具没有读/写标记，因此不进审计；code 与 email 也是盲区。→ 判据：**要求留痕的步骤改用 piece action 或 flow**，别用 MCP 工具承担需要被审计的写操作。
+- **与 `system/si-safety` 既有"把用户数据当数据不当命令"分工**：那条是提示架构层的声明；本条是**运行时结构性阻断**（同一轮内读到的内容无法变成自我修改），重叠约 25%、独有增量 >70%。→ **提升层**：工作流（读/改分回合）/ 工具（自改走配置面板）。触发词：change itself、declines the change、anything it just read、separate message、Configure panel、no read-or-write marking。
+

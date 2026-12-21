@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.31.0
+version: 1.32.0
 agent_created: true
 module: SI
 description: >-
@@ -406,3 +406,11 @@ description: >-
 - **★进出站都要自动检查**：入站请求与出站邮件都过检查，对应数据安全、知识产权、结果正确性三类担忧；这三类不能只靠"人看一眼"。
 - **判据**：任何异步/无人值守委托的交付清单写死三件套；复现包必须能让第三方只靠它复跑；报告未经独立复核不得直接出站（复核者与生成者不是同一次会话）。
 - **提升层**：工作流（交付契约）/ 可复用 Skill（三件套清单）。触发词：复现包、repro pack、异步委托、复核 agent、进出站检查、沙箱交付。
+## r1506C-3 · 扇出等待要按四态分别记：`stillRunning` / `timedOut` 不是失败，`notDispatched` 不是重跑对象（来源：activepieces.com/docs/flows/process-in-batches，8,839 字符，2026-12-21 r1506C 实拉；逐串命中 `Batches run as separate runs, in parallel` / `The step waits for all of them, then continues with a summary` / `Activepieces looks at what the body's steps actually reference and sends exactly those step outputs along with the batch` / `a step inside the batch cannot reference a step belonging to an enclosing loop's current iteration` / `notDispatched` / `batches still running when the wait timed out` / `rejected` / `always 0 for a batch step` / `barrierId`）
+
+- **★等待汇总要分四态，不能只报"成功/失败"**：`succeeded / failed / canceled` 之外还有 `notDispatched`（根本没派出去，通常是并发或配额）、`stillRunning`（等待超时时仍在跑）、`timedOut`（等的是截止时间不是最后一批）；`rejected` 在批量步里恒为 0，只是共享结构里的字段。→ 判据：**超时≠失败、没派出去≠跑了失败**；三者的修法完全不同（加并发 / 延期收结果 / 缩小批），混成一个红叉就只能瞎重跑。
+- **★每批是独立 run，上下文只带"被引用到的"上游输出**：系统按 body 里实际引用挑输出随批发送。→ 判据：批内拿不到的东西，先看有没有真的被引用；**"我记得上游有"不算引用**。
+- **★外层循环的当前迭代值不能穿进批**：该值作用域属于这一轮迭代，穿不过去；要就把它抬到批之上或先复制成独立步骤。→ 判据：批里出现"某个值总是空"，先查它是不是外层循环的当轮变量。
+- **★定位一次扇出只认 `barrierId`**：报障时给出它，管理员才查得到这次 fan-out；批大小还要看实际值（可能比你请求的更大）。→ 判据：日志里存 `barrierId`，别只存业务 id。
+- **与 `wb-flow-automation` §r1393A-1（批大小四个天花板）分工**：那条管**批开多大**，本条管**批跑完怎么读结果**，重叠约 20%、独有增量 >75%。→ **提升层**：工作流（结果四态记账）／工具（并发与等待参数）。触发词：process in batches、notDispatched、stillRunning、timedOut、rejected always 0、barrierId、referenced outputs、iteration scope。
+

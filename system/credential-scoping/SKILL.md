@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.18.3
+version: 1.18.4
 agent_created: true
 module: SI
 description: >-
@@ -271,4 +271,11 @@ description: >-
 - **★遮蔽沿子流程向下传染，与父流自己用没用凭据无关**：`even when the parent workflow doesn't use it itself`。→ 判据：父流全用自有凭据也可能整段被遮；查"为什么这条全看不见"要往嵌套里查，别只盯父流节点。
 - **★三个入口同一套规则**：界面、public API、n8n MCP server 一致。→ 判据：**换接口不能绕过遮蔽**；给 agent 接 MCP 时，这条直接决定它读到的是空还是数据，别在提示词里许"能看全部执行记录"。
 - **与 `si-safety-governance` §r1289A-3（三向分离：看得见用了谁 ≠ 能跑 ≠ 能看它产出的数据）分工**：那条管授权面分离与发布前核对；本条补**半遮蔽形态（状态可见/数据不可见）**、**子流程向下传染**、**API 与 MCP 同规则**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（排障先分状态面与数据面）／工具（API／MCP 读执行数据的预期）。触发词：execution data hidden、status and timing、sub-workflow data、public API、n8n MCP server、半遮蔽。
+
+## r1506C-1 · 多跳 MCP 的凭据有两条路：静态全局变量 header（服务身份）vs 运行时透传入站 `Authorization`（调用者身份）（来源：docs.langflow.org/mcp-client，15,972 字符，2026-12-21 r1506C 实拉；逐串命中 `You can use global variables in header values by entering the global variable name as the header value` / `If this server is nested inside a Langflow flow that runs as an MCP server, you can propagate the incoming request's x-api-key or Authorization header directly to this server at runtime`）
+
+- **★两条路是两种身份语义，选错就变成"代所有人签"**：header 里填全局变量＝**一个服务凭据**给所有调用者用；透传入站的 `x-api-key` / `Authorization`＝**沿用调用者身份**。→ 判据：多用户场景优先透传；只要写死一份全局凭据，下游就分不清是谁在调，权限与审计一起失真。
+- **★透传只在"嵌套在本系统 MCP server 内"时成立**：它是运行时条件，不是默认行为。→ 判据：加一层嵌套就要重验一次"身份还传得下去吗"，跳数变化会悄悄把调用者身份换成服务身份。
+- **★凭据配置面在组件层，可被全局变量引用**：这决定了轮换方式——换全局变量即换全链路凭据（一次改动影响所有引用者）。→ 判据：改前先查引用者清单，别在共享变量上做定点轮换。
+- **与 §r1506A-1（读侧可见性跟随凭据可用性）与 §r1502B-3（执行期快照）分工**：那两条管"能不能看"与"何时生效"，本条管**多跳调用时用谁的身份**，重叠约 30%、独有增量 >60%。→ **提升层**：工具（多跳凭据配置）／工作流（加跳数即重验身份）。触发词：global variables in header、x-api-key propagation、nested MCP server、caller identity、service credential。
 

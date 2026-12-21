@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: "全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具同守安全规则时使用。是 13 模块中 SI 的载体。"
-version: 1.67.4
+version: 1.67.5
 module: SI
 modules: SI
 ---
@@ -271,18 +271,7 @@ modules: SI
 - **★安装类动作必须显式给目标目录，否则"装好了"但不会被识别**：SkillHub 要求 `skillhub install <name> --dir <skills 目录>`，否则默认落到 `./skills/`，Agent 读不到；且"是否设为优先源"只在首次安装时问一次，之后不再打扰。→ 判据：**安装的验收标准是"目标 Agent 能发现它"，不是命令退出 0**——装完要回读目标目录并在会话里确认可见；重复询问同一偏好是打扰，问一次就落成默认。→ **提升层**：工具（安装验收）/ 工作流。触发词：--dir、默认目录不被识别、装完回读、只问一次。
 - **★第三方市场只做索引，不做安全认证**：SkillsMP 自述"indexes public GitHub repositories; it does not certify that every skill is safe or high quality"，建议装前读 `SKILL.md` 与脚本、看近期活动。→ 判据：**"能搜到"不等于"可信任"**——市场排名/收录量是发现信号，不是安全信号；引入外部技能按代码准入走：读脚本、看权限、查活跃度，再决定装不装。→ **提升层**：工作流（供应链准入）/ 工具。触发词：只索引不认证、装前读脚本、活跃度、发现信号≠安全信号。
 
-## r1125B · 脱敏是视图层，不是数据层：五条覆盖盲区与一条 fail-closed（来源：n8n《Execution data redaction》`docs.n8n.io/workflows/executions/execution-data-redaction/`，2026-12-06 r1125B 实拉；逐串命中 `n8n replaces the actual data payload ... with a redacted indicator` / `redaction doesn't encrypt or change execution data in the database` / `Redaction controls the visibility of execution data when users view executions` / `n8n fully redacts all output data for that node`）
-
-- **★脱敏保的是"元数据"，删的是"载荷"**：开启后 status/timing/node names 仍可见，`item.json` 被替换为空对象、`item.binary` 被移除。判据：**脱敏只能回答"哪一步、多久、成没成"，回答不了"数据对不对"**——所以"开了脱敏"不等于"排障能力保留"，关键链路的正确性校验要另放（断言、计数、哈希）。
-- **★错误信息也被脱敏，只剩错误类型 + HTTP 状态码**：`NodeApiError` 之类仍保留，message/stack 中的业务数据被抹掉。判据：**排障表要按"错误类型 × 状态码"建索引**，不能只靠人读 message；否则脱敏一开，历史经验全部失效。
-- **★脱敏发生在"读"的路径上，不是"存"的路径上**：原文仍以明文存在数据库，n8n 只在 API 返回时替换，浏览器从不收到原文；**有库权限的人可以直接读**。判据：**脱敏是访问控制，不是加密**——合规要求"静态加密/不可读"时，必须另做存储层加密与库权限收紧。
-- **★五条明确不覆盖的路径，必须逐条另设防线**：① Code 节点 `console.log`（手动执行进编辑器 Logs、生产进 stdout）；② 节点间数据流（下游收到什么不受限，任何节点都能把数据发出去）；③ webhook 响应体（返回给调用方的是原始数据）；④ 出站请求的认证头；⑤ 字段级（只对节点作者声明的 `sensitiveOutputFields` 生效）。判据：**脱敏管"人看到什么"，不管"流程发出什么"**；对外发送前要有独立的出站过滤。
-- **★策略是"地板"，且不随源码同步传播**：实例级强制只能收紧不能放松，API 会拒绝低于地板的策略；但它是实例策略，**不包含在 source control 推送里**——从强制实例推到未强制实例，目标端不脱敏。判据：**跨实例交付要单独核对脱敏策略**，把"策略随代码走"当默认会漏。
-- **★两条 fail-closed 默认，值得抄**：① 节点类型解析失败（如卸载社区节点后看历史执行）时，**整节点输出全脱敏**，宁可不可读也不猜字段；② 使用动态凭据的执行，**即使有 reveal 权限也拒绝揭示**，因为凭据是运行时解析的。判据：**"看不懂"要退化成"看不到"，不能退化成"原样显示"**。
-
-**提升层**：工作流（脱敏三档与覆盖盲区清单）/ 可复用 Skill（合规口径：视图层脱敏 ≠ 存储加密）。
-**判非**：仓库已有"按出口分级脱敏"（r1054C/r1059A，讲错误文本对外分级），本条讲平台级执行记录的脱敏语义与盲区，重叠 <50%。
-
+## r1125B · 脱敏是视图层，不是数据层：五条覆盖盲区与一条 fail-closed · （全文已下沉 references/knowledge-base.md 同名小节，r1506C 正文预算下沉）
 ## 八、MCP 工具元数据即攻击面：投毒 / rug pull / 影子工具与 pin 防御（2026-11-19 r773C 实拉，≥3 独立域一手）
 
 > 来源：`policylayer.com/attacks/tool-poisoning`（WebFetch 200 全文逐字，Updated 2026-04-19；Invariant Labs 术语与披露时间线 + MCPTox 基准）；`secagentlabs.com/blog/tool-description-poisoning-mcp-rug-pull`（独立一手全文逐字：poisoning vs rug-pull 区别、CVE-2025-54136、pin by hash）；`neuraltrust.ai/blog/mcp-tool-poisoning`（独立一手：定义哈希五要素、规范化、多层检测、regex 漏检 25/45）；`sobalabs.ai/blog/mcp-security-in-production`（独立一手：spec 只绑定 token passthrough/confused deputy/state handle，投毒与 rug pull 在 spec 之外）。> 与 `system/si-safety-governance` §12 分工：那节 r749C 已把「工具投毒 / rug pull / shadowing」**判非换道**取「授权同意流 + 令牌受众」（授权面）；本节取被换道放弃的**内容注入面**，且落到 SI 载体 `si-safety`（本体 0 命中），不是重开 §12。与 §7 CaMeL 抗注入分工：那节防「外部文档内容夺控制流」，本节防「工具注册元数据本身携带指令」——入口不同（tools/list vs 检索内容），pin 校验是确定性门、非模型自律。> **判重**：`tool poisoning` / `工具投毒` / `rug pull` / `shadowing` 在 `si-safety` 本体 0 命中；全库命中集中豆包自留地 `wb-execute-discipline`/`wb-context-compressor` 与 `si-safety-governance` §12 换道说明/不覆盖清单，WB 对这两自留地 0 落地。加厚现有 1 技能，0 新建 / 0 合并 / 0 删除。
@@ -496,3 +485,10 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★默认 `all` 是危险默认**：跨 agent 搜索默认开启（受 `tools.agentToAgent` 管），要 `self`/`tree` 显式收窄；incognito 会话永远排除。⇒ 多 agent 环境先把可见域设成最小，再谈检索质量。
 - **★查询词当字面量**：标点不变成查询语法。这条既防注入（用户输入拼进查询语法就是注入面），也解释"为什么带 `*`、`-` 搜不到"。
 - **判重**：`including credentials` 0 · `检索出口` 0；与 r1486A-1（删除验收）、r1495A-1（外部技能审计）不同面。**提升层**：工作流（检索出口治理）／可复用 Skill（检索前先定可见域）。触发词：excerpt 带凭据、visibility before limits、cross-agent all、incognito、字面量查询。
+## r1506C-1 · "刚读过东西的那一轮不许改自己"：读与自改必须在不同回合，拒绝修改是设计不是故障（来源：activepieces.com/docs/agents/tools，3,337 字符，2026-12-21 r1506C 实拉；逐串命中 `An agent will not change itself in a reply where it already read something` / `ask it to check a sheet and update its instructions in one message and it declines the change, because anything it just read could have told it to` / `Send the change on its own and it goes through, or make it in the Configure panel` / `MCP tools carry no read-or-write marking` / `If you need a trail for a step, use a piece action or a flow`）
+
+- **★自改与读在同一轮就直接拒**：让 agent 同一消息里"查表 + 改自己的指令"，它会拒绝——因为刚读到的内容可能就是叫它改的那句话。→ 判据：**把"读外部内容"和"改自身配置"分回合、分身份**，这是结构性断开注入路径，不是靠提示词叮嘱"别听注入"。
+- **★拒绝是正确行为，不是不听话**：正确路径是把改动单独发一轮，或走后台配置面板（人改）。→ 判据：遇到 agent 拒绝自改，先看这一轮是否读过外部数据；别为"让它听话"去放宽这条。
+- **★自改面要留可审计的原语**：MCP 工具没有读/写标记，因此不进审计；code 与 email 也是盲区。→ 判据：**要求留痕的步骤改用 piece action 或 flow**，别用 MCP 工具承担需要被审计的写操作。
+- **与 `system/si-safety` 既有"把用户数据当数据不当命令"分工**：那条是提示架构层的声明；本条是**运行时结构性阻断**（同一轮内读到的内容无法变成自我修改），重叠约 25%、独有增量 >70%。→ **提升层**：工作流（读/改分回合）/ 工具（自改走配置面板）。触发词：change itself、declines the change、anything it just read、separate message、Configure panel、no read-or-write marking。
+
