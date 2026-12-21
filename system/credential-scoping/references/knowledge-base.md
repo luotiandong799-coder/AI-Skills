@@ -355,3 +355,11 @@
 - **★冗余复查比不复查更坏**：同一次审批被反复校验，会把已开始的批准**取消或改写成 null 决定**——人点了"允许"，系统在自己复查时把它抹掉。
 - **★判据**：出现"批准了但没执行""批准记录为空"，先查同一条审批链路上有几处在复查权限，而不是查用户是不是点错了。
 - **★提升层**：工具（审批生命周期）／可复用 Skill（授权检查点清单：入口一次、执行体不再判定）。触发词：approve once at request start、in-flight recheck、null decision、run closed mid-flight。
+
+## r1518A-1 · 批准要给到期日：新连接或新写权限一到，旧批准就作废（来源：make.com `/blog/ai-agent-accountability`，250,452 字符，2026-12-22 r1518A 实拉；逐串命中 `Record what the agent may do, with the approver's name and an end date beside it, and treat any new connection or new write access as the end of that approval` / `Then ask when each agent's scope was last approved. If nobody knows, it has already expired` / `someone other than the person who built it` / `they should be able to stop the agent or send its work back without being penalized for slowing things down` / `If rejecting an output is not an option, you have a scapegoat in waiting`）
+
+- **★批准不是一个状态，是一段有起止的租期**：每条授权记下三样——能力范围、批准人、**到期日**；没有到期日的授权在系统里和永久授权没区别。
+- **★scope 扩张＝旧批准立即终止**：新增一个连接、新增一处写权限，都必须重新批准；不允许"在旧批准下顺手扩权"。
+- **★一句判据**：问"这个 agent 的权限上次是什么时候批准的"——**没人答得出，就等于已过期**，先收权再跑。
+- **★谁能说不**：批准人必须不是建造者本人，且退回/叫停**不会因为"拖慢进度"被追责**；退回不是选项时，那个"owner"只是替罪的人。
+- **★提升层**：工作流（授权台账四列：能力/批准人/批准日/到期日）／可复用 Skill（到期判定问句）。触发词：approval expiry、end date、new write access resets approval、scope 扩张重批、能说不的人。

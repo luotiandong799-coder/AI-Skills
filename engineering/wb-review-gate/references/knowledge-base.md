@@ -141,3 +141,11 @@ description: >-
 - **★护栏自己也要计费**：预算口径必须含模型调用＋记忆＋护栏检查——护栏越多越贵，把护栏当"免费的安全层"会让预算模型失真。两层闸：单会话上限（防一次跑飞）＋月度预算（防慢性超支），并配百分比告警。
 - **★撞顶不要静默中断**：停下来之后要给"提高上限继续"的动作，否则人只会以为 agent 坏了，重开一轮再烧一遍。
 - **提升层**：工具（审计与预算面）／工作流（命中→解释→处置）。触发词：which guardrail ran、what it matched、response it produced、budget includes guardrail checks、increase cap and continue。
+
+## r1518A-3 · 复核人只"看得见"才叫复核，否则只是缓冲垫：复核闸自检三问（来源：同上 make.com `/blog/ai-agent-accountability`，逐串命中 `the person closest to the agent tends to carry the most blame even though they don't necessarily have the control` / `people often cannot do the oversight those policies expect, because they trust the system too much or lack the information to judge it` / `An owner without authority and without evidence is a crumple zone with a job title` / `48% had at least one incident where an AI system or agent took an action nobody approved` / `41% of workers received this kind of workslop in the previous month. Each case took close to two hours to clean up`）
+
+- **★缓冲垫效应（Elish 的 crumple zone）**：自动系统把冲击转移给离它最近的人——责任落在复核者身上，控制权却不在他手里；"有人在环里"不等于"有人在做判断"。
+- **★复核失效的两个信号**：①复核者要**去问执行者**才知道它做过什么（记录没起到作用）；②**退回不是选项**（退回会被视为拖慢，或退了也会被绕过）。任一成立，这道复核闸就是形式。
+- **★复核闸自检三问**（设计任何人工确认点都过一遍）：它被允许做什么？它实际做了什么（谁的记录、能不能读懂）？我能不能低成本退回/叫停？三问缺一，别把它计进安全边界。
+- **★用后果量化闸的价值**：48% 的组织出现过"无人批准的动作"，41% 员工上月收到需返工的 AI 产出、每份清理近 2 小时——复核闸该报**退回率与返工工时**，而不是"已复核"的勾选数。
+- **★提升层**：工作流（复核点设计）／可复用 Skill（复核闸三问清单）。触发词：crumple zone、复核者无控制权、退回不是选项、workslop、退回率。
