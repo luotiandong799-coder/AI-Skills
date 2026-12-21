@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.26.1
+version: 1.26.2
 agent_created: true
 module: VI
 modules: VI,KI
@@ -79,15 +79,7 @@ modules: VI,KI
 - **★建议与执行分两栏**：能自己改的直接改并留记录，不能改的只输出 advice。判据：**报告里每条优化项都要带“谁执行、执行了没有”**，否则建议栏会被当成已完成。
 - **提升层**：工作流（7 天窗口基线 → 单变量改动 → 同窗口复测）/ 工具（cost/latency/usage 三命令分工）。
 
-## r1251A-3 · 运行位置要拆成两句话：搬工具还是搬整个 agent；搬不动的地方应当报错而不是静默降级（来源：同上 PraisonAI README 72,843 字符同轮实拉；逐串命中 `Thinking stays on your machine` / `tools_run_on=` / `run_on=` / `only shell, file and code tools move` / `Your own tools (check_db) still run on this machine` / `TypeError: Agent(run_on='e2b') is not valid` / `run_on= places the whole agent -- model calls, loop and tools -- on a managed runtime` / `praisonai managed ps` / `auto_shutdown` / `idle_timeout_s` / `.praisonai/environment.yaml`）
-
-- **★"在哪跑"必须拆成三处分别声明**：**思考**（模型调用）、**工具**（shell/文件/代码执行）、**自建工具**（自己写的业务函数）。`tools_run_on="docker"` 只搬后两类里的通用工具，思考与自建工具留在本机（自建工具仍读写本机文件）；`run_on="docker"` 才把模型调用、循环、工具整包搬走。判据：**一句话说"跑在云上"是不可审计的**——必须能回答"模型在哪、shell 在哪、我自己的函数在哪"。
-- **★放置位置不合法要当场报错，不能悄悄降级**：把"整个 agent"放到一个只能执行命令、不能承载 agent loop 的运行时（如 `run_on="e2b"`），库直接抛 `TypeError` 并给出替代写法（"只搬工具用 `tools_run_on='e2b'`"）。判据：**"命名了一个干不了这活的地方"是类型错误，不是偏好**；静默降级的后果是"以为搬走了，其实还在本机跑"，权限与隔离假设全部失效。
-- **★共享沙箱让多步之间能交接文件**：`AgentFlow(tools_run_on="docker")` 让整个流程**共用一个沙箱**，第 1 步写的 `/workspace/note.txt` 第 2 步能直接读。判据：**多步协作必须声明"是否共用一个执行空间"**，否则每步各起一个容器，文件传不过去。
-- **★临时沙箱要能自己收尸**：空闲自动关闭（`auto_shutdown` / `idle_timeout_s`）、起完拍一张 post-setup 快照复用（下次跳过拉镜像与装依赖）、提供 `ps` 列在跑的沙箱与 `stop --all` 回收；环境定义随仓库走（`.praisonai/environment.yaml`）。判据：**没有回收命令的沙箱一定会攒垃圾**；没有快照复用，每次都要重装一遍。
-- 落地动作：自建/托管执行前先写三行归属表（思考/工具/自建工具）；不支持的运行时组合直接报错；共享沙箱声明在流程级；配回收与快照。
-- 提升层：工具（运行时归属）/ 工作流（沙箱生命周期）。触发词：tools_run_on、run_on、思考留在本机、自建工具仍在本地、runtime cannot host agent loop、shared sandbox、auto_shutdown、idle_timeout、environment.yaml。
-
+## r1251A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1251C-3 · 大任务启动前先出"预算书"与三道外部数据闸；没有沙箱就降级为待验证（来源：GitHub `cloudflare/security-audit-skill`·README，2026-12-12 实拉；逐串命中 `OSV`=21 但无"先报价后开跑"用法 / `symlink` 无"审计中混版本"用法）
 
 - **★ 先跑 advise，再动 agent**：启动前先算出一份**预算书**——要跑哪些步骤、几个 agent、大概多久、大概多少钱、以及**要问用户的清单**，展示给人看再开工。没有这份预算书，"要不要做"这个决定被默认成了"已经开始做"。
@@ -495,3 +487,12 @@ modules: VI,KI
 - **★只有显式前缀才会被检查**：`./x`、`../x`、`{baseDir}/x`、相对 Markdown 链接会被校验；**裸路径（如 `refz/gone.md`）默认不检查**，除非它指向已知源码树或技能资源目录。所以写引用时**必须带前缀**，否则死链永远查不出来。
 - **★豁免要写清**：代码围栏里的示例、外链 URL、纯锚点链接不参与检查——豁免是白名单，不是"查不到就算了"。
 - **★落地口径**：技能库定期跑一次死链检查（文件＋行号＋缺失目标，有发现即非零退出），并把"引用一律带 `./` 或 `{baseDir}/`"写成硬规则；UI/索引里"缺文件"要独立一档，不许显示为可用。**提升层：工具＋可复用 Skill（能力面完整性）**。触发词：死链门、Missing files 不是 Ready、裸路径不校验、引用带前缀。
+
+## r1501B-1 · 「harness」拆成八个可编辑组件做改造清单，并用双层递归自我改进：任务级 提议—试跑—组合、跨任务写回带证据的经验（来源：GitHub `google-research/harness2` 的 `README.md`，SHA `a5e91206948cd3d5bbed30c2a951923020e780d2`，2026-12-21 r1501B 经 GitHub MCP 实拉；逐串命中 `A harness is the system around a model that enables it to act as an agent: prompts, tools, memory, skills, orchestration, and more` / `system prompt, guardrails, memory, tool guidance, subagents, skills, scripts, and plugins` / `propose edits, probe their effects on the same task, and compose a refined harness from behavioral contrasts between executions, without ground-truth feedback` / `updates a persistent improvement harness with adopted harnesses and evidence-supported lessons from each task` / `Parallel recursion explores wider; sequential recursion refines deeper`）
+- **★改造清单固定八格**：system prompt / guardrails / memory / tool guidance / subagents / skills / scripts / plugins——按运行时角色分三组（构造上下文的四格、定义工具界面的两格、管委派与中间件各一格）。做"这个 agent 哪里不行"的诊断时按八格逐格对照，比笼统说"提示词不好"能定位到具体可改件。
+- **★任务级改进不需要标准答案**：提议（改哪几件）→ 在同一任务上试跑（probe）→ 从两次执行的**行为差异**里组合出改进版（compose）。没有 ground truth 时靠"改前改后同一任务的表现差"取值，这是可操作的自评方式。
+- **★跨任务要留一层"改进用的 harness"**：每个任务结束后把**采纳的 harness** 与**有证据支撑的教训**写回一个持久的 improvement harness，下次改从它出发；否则每次都在原地重学。
+- **★并行扩广度、顺序挖深度**：`k` 是任务级递归预算；并行＝探 k 个通用 + k 个领域候选再组合 k 份，顺序＝连续 k 轮在上一轮结果上再改。预算加大收益继续涨（论文报 WorkBuddy-Bench +11.5、JobBench +4.5、LAB 部分通过率 +11.8pp），说明收益来自"多轮试探"而非换模型。
+- **判据**：报"agent 能力提升"必须说明改的是八格里的哪几格、改进循环跑了几轮、教训以什么证据写回；只说"调了 prompt"不算。
+- **判重**：库内无 `harness2`、`Propose–Probe–Compose`；与 `wb-harness-audit` 既有"审计维度"重叠约 30%，增量在**八格清单 + 无 GT 的行为对比 + 双层递归写回**。**提升层**：工作流（改进循环）／可复用 Skill（八格诊断表）。
+- 触发词：harness 八组件、Propose-Probe-Compose、无需 ground truth、improvement harness、parallel vs sequential recursion、递归预算 k。

@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.18.0
+version: 1.18.1
 agent_created: true
 module: SI
 description: >-
@@ -249,3 +249,10 @@ description: >-
 - **判重**：`oc-sent-v2` 全库 0 命中；r1402A-3 讲"只在生效面校验 + owner 类降级三态"，本条讲**出口注入点与拒发**，重叠约 20%。**提升层**：工具（凭据注入时机）/ 工作流（密钥卫生检查单）。
 - 触发词：出口哨兵、oc-sent-v2、未知哨兵拒发、精确值日志脱敏、哨兵不是进程隔离、OPENCLAW_SECRET_SENTINELS、轮换后 reload。
 
+## r1501B-3 · 本地优先工具要交一张「哪一步在哪跑」的边界表，默认开启的云同步必须可见可关，本地 MCP 不开放端口（来源：GitHub `fastrepl/anarlog` 的 `README.md`「What runs where」与「CLI and MCP」段，SHA `82f7a3610cbd298cad58e6a8d36ce787cf403d98`，2026-12-21 r1501B 经 GitHub MCP 实拉；逐串命中 `Audio capture and recording | Your device` / `Notes and transcript storage | Local SQLite plus local files` / `With Pro, CloudSync is on by default and starts once encryption setup finishes; turn it off in Settings → Sync` / `The local server opens no port and sends no meeting data to Anarlog's servers` / `anarlog claims no SOC 2, ISO 27001, or HIPAA`）
+- **★边界表按"环节"列，不按"功能"列**：采集 / 转录 / 存储 / 摘要与对话 / 同步 / 分享，每一行写清"在本机 / 在你选的 provider / 在厂商云"，以及可选项的开与关。用户判断隐私风险看的是这张表，不是隐私政策长文。
+- **★默认开启的云能力必须同时满足三条**：显式可见（设置里有入口）、可单独关、**有前置条件**（如加密初始化完成后才启动）——三条缺一条，"默认开"就等于默认泄露。
+- **★本地 MCP 的承诺要可核**：不监听端口、不向厂商服务器发数据、只读本地库；这三句要能被 `netstat` 与配置文件验证，不能只在文案里写。
+- **★能力声明要主动写"我没有什么"**：明说无 SOC 2 / ISO 27001 / HIPAA、云在哪个区域、哪些是可选付费能力——把缺口写在前面比被追问后承认成本低得多。
+- **判重**：库内 `哪一步在哪跑` 0、`不开端口` 0、`SOC 2` 0；与 `credential-scoping` 既有"凭据作用域"重叠约 30%（那条管密钥能碰什么，本条管**数据在哪个环节离开本机**）。**提升层**：工作流（交付物附边界表）／可复用 Skill（默认开关三条件）。
+- 触发词：数据流边界表、runs where、默认开启的云同步、加密完成才启动、本地 MCP 不开端口、无 SOC2 主动披露。

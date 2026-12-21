@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.19
+version: 1.281.20
 module: VI
 modules: VI
 ---
@@ -150,14 +150,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★保留期按风险、隐私、调查窗口与成本定，长期保存不等于更安全**：原文 `Longer retention is not automatically safer`，因为日志里可能有对话、检索内容、工具参数与业务数据。→ 判据：**保留策略的默认答案不是“永久”**；按“出问题多久内要查”倒推，而不是按存储便宜程度。
 - **与 `KB:2817`（session replay 四要素）的分工**：那条管“怎么把一次执行重放出来”（全文请求响应、工具参数、上下文状态、时序）；本条管**记录字段的取舍边界与隐私/保留设计**，重叠约 40%，独有增量 >60%。→ **提升层**：工具（遥测字段清单）/ 工作流（证据与隐私同设计）。触发词：run record、agent and release、trigger source、approvals、usage、final outcome、not capture private chain-of-thought、collection redaction access sampling retention、longer retention not safer。
 
-## r1230C-3 · 推理可见性开关只控制“显示”，不产生“证据”：审计要记本次运行是否真产出了推理（来源：同上 Dify《difyctl Ships》1,694 词，2026-12-11 r1230C 实拉；逐串命中 `--think flag` / `just toggles the display` / `doesn't manufacture reasoning that isn't there` / `reasoning_content field`）
-- **★三个入口是同一件事的三张皮**：聊天里是可折叠的 thinking 面板、工作流调试里是 `reasoning_content` 字段、CLI 里是 `--think`；打开的前提是**该 LLM 节点用的是支持推理的模型且逐节点开了设置**。
-- **★`--think` 只是显示开关**：原文 `just toggles the display`，`doesn't manufacture reasoning that isn't there`。判据：**面板空白可能是“没开”“模型不支持”“本次运行没产出”三种完全不同的原因**，不能一律读成“没有思考”或“思考被隐藏”。
-- **★审计要记“本次是否产出推理”，而不是“开关是否打开”**：对账字段写 `模型是否支持推理 / 节点设置是否开 / 本次运行是否真有 reasoning 内容`；只有第三项为真才算拿到可查的推理证据。
-- **★这把“相信模型”换成“能查模型怎么做的”，但仅限审计可读性**：对财务、法务、临床这类要复核的场景有价值；同时要记住推理内容仍是敏感面，采集与保留按 r1229C-2 的规则走。
-- **与 `r1229C-2` 分工**：那条管“不把私有思维链当必备证据、字段与保留怎么定”；本条管**可见性开关的语义边界与三入口对账**，重叠约 40%，独有增量 >50%。
-- **提升层**：工具（推理通道与开关）/ 工作流（审计对账字段）/ 可复用 Skill（推理可见性检查单）。触发词：--think、reasoning_content、thinking panel、toggles the display only、doesn't manufacture reasoning、per-node setting。
-
+## r1230C-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1231B-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1232C-3 · 记忆检索基准的出题纪律：问题不泄答案（与答案无连续四词/六汉字重合）、gold 记到消息级并收全部复述、found@8+MRR 按 kind 分档（来源：Hugging Face《Can Your Agent's Memory Find the Answer? Introducing recall-eval》`https://huggingface.co/blog/recall-eval`，2026-12-09 发布 / 2,245 词，2026-12-11 r1232C 本轮实拉；逐串命中 `LongMemEval was not a good fit: it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results` / `It is worded the way someone would ask weeks later, and names its subject` / `It carries none of the answer` / `It shares no run of four words (six Chinese characters) with the message containing the answer` / `An answer is often repeated later, in a summary, a commit message or a follow-up session. gold lists these restatements too, and finding any of them counts` / `gold points to message 341, which holds the answer but never mentions …` / `scored on their first 8 hits` / `hit@1 hit@5 found@8 MRR`）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1236C-2
@@ -497,3 +490,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★同用例时过时不过＝指令含糊**：stddev 高先当"指令有歧义"处理，加例子或写死路径，而不是加大样本掩盖。
 - **判重**：库内 `without_skill` 0、`恒过` 0、`blind comparison` 0；与 §r1498C-3「评分与决策分开、A baseline 必须指向同一任务的记录评估」重叠约 35%，本条增量在**双跑结构 + 三列 delta + 断言反查 + 证据式 PASS + 盲评补位**。**提升层**：工具（评测装置）／工作流（技能收益报告）。
 - 触发词：with/without skill、baseline、delta、clean context、恒过断言、恒败断言、concrete evidence for PASS、盲评、stddev 高即歧义。
+
+## r1501B-2 · 评测前先堵"答案可达"：执行器联网与关沙箱会把评分变成抄答案，判分与报告还必须与细化跑同参数（来源：同仓 `README.md`「Web access」与「Run a benchmark」段，SHA `a5e91206948cd3d5bbed30c2a951923020e780d2`，2026-12-21 r1501B 实拉；逐串命中 `Executor network access is unrestricted, and Codex runs with its sandbox disabled` / `Public benchmark rubrics may be accessible online` / `configure network restrictions to prevent access to benchmark answers and grading criteria` / `Judging and reporting must use the same benchmark, executor, subset, --k, --mode, and seed as the refinement run` / `Repeat the same command to resume` / `Use a new HARNESS2_RUNS_DIR when changing models or task selection`）
+- **★评分污染的头号来源是"能上网"**：执行器网络不限制、沙箱关闭时，agent 可以直接取到公开的评分 rubric 甚至答案；跑分前必须先限网/断网，把"能否访问评分标准"当成评测装置的一部分。
+- **★判分必须与细化跑同参数**：benchmark / executor（OpenCode 或 Codex）/ subset / `--k` / `--mode` / seed 六项任一不同，分数就不可比；报告里要把这六项写出来，否则复现不了。
+- **★重跑即续跑，换条件就换目录**：同一命令再跑＝从上次结果续；**换模型或换任务子集必须换结果目录**，否则新旧结果混在一起，delta 变成假的。
+- **★预检与干跑是默认动作**：`--dry-run` 先看会选哪些任务、`harness2-check` 先验环境；上真跑之前先证"选中的题目是对的"。
+- **判重**：与 §r1501A-2「干净上下文、双跑基线」互补（那条管对照设计，本条管**评测装置的可污染面与参数一致性**），重叠约 35%。**提升层**：工作流（评测前检查单）／工具（结果目录与参数记录）。
+- 触发词：答案可达、关沙箱评测、限网、同参数判分、seed 一致、换模型换 runs 目录、dry-run 预检。

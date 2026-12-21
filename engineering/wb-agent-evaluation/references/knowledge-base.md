@@ -3054,3 +3054,11 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★同用例时过时不过＝指令含糊**：stddev 高先当"指令有歧义"处理，加例子或写死路径，而不是加大样本掩盖。
 - **判重**：库内 `without_skill` 0、`恒过` 0、`blind comparison` 0；与 §r1498C-3「评分与决策分开、A baseline 必须指向同一任务的记录评估」重叠约 35%，本条增量在**双跑结构 + 三列 delta + 断言反查 + 证据式 PASS + 盲评补位**。**提升层**：工具（评测装置）／工作流（技能收益报告）。
 - 触发词：with/without skill、baseline、delta、clean context、恒过断言、恒败断言、concrete evidence for PASS、盲评、stddev 高即歧义。
+
+## r1501B-2 · 评测前先堵"答案可达"：执行器联网与关沙箱会把评分变成抄答案，判分与报告还必须与细化跑同参数（来源：同仓 `README.md`「Web access」与「Run a benchmark」段，SHA `a5e91206948cd3d5bbed30c2a951923020e780d2`，2026-12-21 r1501B 实拉；逐串命中 `Executor network access is unrestricted, and Codex runs with its sandbox disabled` / `Public benchmark rubrics may be accessible online` / `configure network restrictions to prevent access to benchmark answers and grading criteria` / `Judging and reporting must use the same benchmark, executor, subset, --k, --mode, and seed as the refinement run` / `Repeat the same command to resume` / `Use a new HARNESS2_RUNS_DIR when changing models or task selection`）
+- **★评分污染的头号来源是"能上网"**：执行器网络不限制、沙箱关闭时，agent 可以直接取到公开的评分 rubric 甚至答案；跑分前必须先限网/断网，把"能否访问评分标准"当成评测装置的一部分。
+- **★判分必须与细化跑同参数**：benchmark / executor（OpenCode 或 Codex）/ subset / `--k` / `--mode` / seed 六项任一不同，分数就不可比；报告里要把这六项写出来，否则复现不了。
+- **★重跑即续跑，换条件就换目录**：同一命令再跑＝从上次结果续；**换模型或换任务子集必须换结果目录**，否则新旧结果混在一起，delta 变成假的。
+- **★预检与干跑是默认动作**：`--dry-run` 先看会选哪些任务、`harness2-check` 先验环境；上真跑之前先证"选中的题目是对的"。
+- **判重**：与 §r1501A-2「干净上下文、双跑基线」互补（那条管对照设计，本条管**评测装置的可污染面与参数一致性**），重叠约 35%。**提升层**：工作流（评测前检查单）／工具（结果目录与参数记录）。
+- 触发词：答案可达、关沙箱评测、限网、同参数判分、seed 一致、换模型换 runs 目录、dry-run 预检。

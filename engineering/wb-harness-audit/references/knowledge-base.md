@@ -500,3 +500,12 @@
 - **★只有显式前缀才会被检查**：`./x`、`../x`、`{baseDir}/x`、相对 Markdown 链接会被校验；**裸路径（如 `refz/gone.md`）默认不检查**，除非它指向已知源码树或技能资源目录。所以写引用时**必须带前缀**，否则死链永远查不出来。
 - **★豁免要写清**：代码围栏里的示例、外链 URL、纯锚点链接不参与检查——豁免是白名单，不是"查不到就算了"。
 - **★落地口径**：技能库定期跑一次死链检查（文件＋行号＋缺失目标，有发现即非零退出），并把"引用一律带 `./` 或 `{baseDir}/`"写成硬规则；UI/索引里"缺文件"要独立一档，不许显示为可用。**提升层：工具＋可复用 Skill（能力面完整性）**。触发词：死链门、Missing files 不是 Ready、裸路径不校验、引用带前缀。
+
+## r1501B-1 · 「harness」拆成八个可编辑组件做改造清单，并用双层递归自我改进：任务级 提议—试跑—组合、跨任务写回带证据的经验（来源：GitHub `google-research/harness2` 的 `README.md`，SHA `a5e91206948cd3d5bbed30c2a951923020e780d2`，2026-12-21 r1501B 经 GitHub MCP 实拉；逐串命中 `A harness is the system around a model that enables it to act as an agent: prompts, tools, memory, skills, orchestration, and more` / `system prompt, guardrails, memory, tool guidance, subagents, skills, scripts, and plugins` / `propose edits, probe their effects on the same task, and compose a refined harness from behavioral contrasts between executions, without ground-truth feedback` / `updates a persistent improvement harness with adopted harnesses and evidence-supported lessons from each task` / `Parallel recursion explores wider; sequential recursion refines deeper`）
+- **★改造清单固定八格**：system prompt / guardrails / memory / tool guidance / subagents / skills / scripts / plugins——按运行时角色分三组（构造上下文的四格、定义工具界面的两格、管委派与中间件各一格）。做"这个 agent 哪里不行"的诊断时按八格逐格对照，比笼统说"提示词不好"能定位到具体可改件。
+- **★任务级改进不需要标准答案**：提议（改哪几件）→ 在同一任务上试跑（probe）→ 从两次执行的**行为差异**里组合出改进版（compose）。没有 ground truth 时靠"改前改后同一任务的表现差"取值，这是可操作的自评方式。
+- **★跨任务要留一层"改进用的 harness"**：每个任务结束后把**采纳的 harness** 与**有证据支撑的教训**写回一个持久的 improvement harness，下次改从它出发；否则每次都在原地重学。
+- **★并行扩广度、顺序挖深度**：`k` 是任务级递归预算；并行＝探 k 个通用 + k 个领域候选再组合 k 份，顺序＝连续 k 轮在上一轮结果上再改。预算加大收益继续涨（论文报 WorkBuddy-Bench +11.5、JobBench +4.5、LAB 部分通过率 +11.8pp），说明收益来自"多轮试探"而非换模型。
+- **判据**：报"agent 能力提升"必须说明改的是八格里的哪几格、改进循环跑了几轮、教训以什么证据写回；只说"调了 prompt"不算。
+- **判重**：库内无 `harness2`、`Propose–Probe–Compose`；与 `wb-harness-audit` 既有"审计维度"重叠约 30%，增量在**八格清单 + 无 GT 的行为对比 + 双层递归写回**。**提升层**：工作流（改进循环）／可复用 Skill（八格诊断表）。
+- 触发词：harness 八组件、Propose-Probe-Compose、无需 ground truth、improvement harness、parallel vs sequential recursion、递归预算 k。
