@@ -104,3 +104,13 @@
 - **★四条命中只是"够得上"，还要等平台期**：命中后每 400ms 复核一次，**连续 2 轮节点数不再增长**才判就绪。实测后段是 2610 → 2619 → 10094 → 10358 → 12137 这种跳变，只复核一次会正好采到涨势中的稳定间隙（v2.4 因此在 2617 节点误判完成）。代价约 2–3 秒。
 - **判重**：`平台期` 既有 23 处均在上下文/路由语境；r1037A 讲服务级"多探针共享总预算"，本条讲**页面级锚点与增长平台**，分工不同。**提升层**：工具（就绪探针）/ 工作流（自动化启动串行）。
 - 触发词：界面画完没有、contenteditable 锚点、节点数阈值过拟合、连续两轮不增长、2610 到 12137 跳变、骨架屏有句柄、等平台期。
+
+## r1505A-1 · 代操作浏览器按"人是否在场"选模式：默认隔离档、人不在走扩展、人在电脑前才等附加弹窗（来源：docs.openclaw.ai `/tools/browser/profiles`（13,858 字符，2026-12-21 r1505A 实拉）；逐串命中 `Default: use the isolated openclaw browser` / `Prefer profile="chrome" (extension) when existing logged-in sessions matter and the user is away from the computer` / `Prefer profile="user" (Chrome MCP) when existing logged-in sessions matter and the user is at the computer to approve the attach prompt` / `The managed openclaw profile uses a dedicated user data directory that never touches your personal browser profile, and dedicated CDP ports that avoid 9222 so it does not collide with dev workflows` / `Automated logins often trigger anti-bot defenses and can lock the account` / `headless shell cannot show a login window` / `Do not reuse its data directory across shell/full distributions` / `Keep the same profile when switching between headed and headless modes of the same full browser. Do not use reset-profile, which removes its saved browser data` / `Keep credentials out of chat and replies` / `Status and profile listing are passive: they never start a browser, attach Chrome MCP, or open a CDP WebSocket`）
+
+- **★模式选择的第一变量是"人在不在"**：默认走隔离档；**要用已登录会话且人不在电脑前** → 走浏览器扩展通道（不弹"允许远程调试"）；**人在电脑前能点允许** → 才走 Chrome MCP 附加。→ 判据：把"要不要人点一下"当选择条件，而不是随机挑一条能连上的路。
+- **★隔离档必须真的隔离**：独立 user-data 目录（永不碰个人浏览器 profile）+ 专用 CDP 端口避开 `9222`，避免撞上自己的开发进程。
+- **★登录只能人工在可见窗口完成**：自动登录常触发反机器人并可能锁号；headless shell 根本弹不出登录窗，需要**完整版 Chrome 单独建档**，且**shell 版与完整版不得共用同一数据目录**。
+- **★切 headed/headless 只切形态、不换档**：同一完整浏览器保持同一 profile；**不要 `reset-profile`**（会清掉已保存的浏览器数据）。凭证走 owner 授权填表，**绝不进聊天与回复**。
+- **★状态查询是被动的**：列 profile / status 不会启动浏览器、不会附加、不会开 CDP 连接——所以"查状态成功"不等于"浏览器能用"，要动必须显式 start 或动作调用。
+- **判重**：库内 §r1310C-3 只给"持久 / 每次干净 / 接管已在跑"三档的并存关系，§r1058C 讲自动登录的来源一致校验；本条给**在场性作为选档变量 + 隔离档端口/目录 + 登录形态约束 + 同档切换 + 被动查询**，重叠约 35%。
+- **提升层**：工作流（选档判据）/ 可复用 Skill（登录与切档检查单）。触发词：isolated default、extension when away、approve attach prompt、dedicated user data dir、avoid 9222、headless shell no login window、same profile、reset-profile、credentials out of chat。

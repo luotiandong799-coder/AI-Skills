@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
-version: 2.8.8
+version: 2.9.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -390,3 +390,13 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **判据**：把「这轮没有浏览器」写成**可见的能力降级**并告知用户；静默重试或偷偷换实例，会让后续点击落在错的状态上。
 - **提升层**：工作流（降级可见、不重试）／可复用 Skill（会话隔离清单）。
 
+
+## r1505A-1 · 代操作浏览器按"人是否在场"选模式：默认隔离档、人不在走扩展、人在电脑前才等附加弹窗（来源：docs.openclaw.ai `/tools/browser/profiles`（13,858 字符，2026-12-21 r1505A 实拉）；逐串命中 `Default: use the isolated openclaw browser` / `Prefer profile="chrome" (extension) when existing logged-in sessions matter and the user is away from the computer` / `Prefer profile="user" (Chrome MCP) when existing logged-in sessions matter and the user is at the computer to approve the attach prompt` / `The managed openclaw profile uses a dedicated user data directory that never touches your personal browser profile, and dedicated CDP ports that avoid 9222 so it does not collide with dev workflows` / `Automated logins often trigger anti-bot defenses and can lock the account` / `headless shell cannot show a login window` / `Do not reuse its data directory across shell/full distributions` / `Keep the same profile when switching between headed and headless modes of the same full browser. Do not use reset-profile, which removes its saved browser data` / `Keep credentials out of chat and replies` / `Status and profile listing are passive: they never start a browser, attach Chrome MCP, or open a CDP WebSocket`）
+
+- **★模式选择的第一变量是"人在不在"**：默认走隔离档；**要用已登录会话且人不在电脑前** → 走浏览器扩展通道（不弹"允许远程调试"）；**人在电脑前能点允许** → 才走 Chrome MCP 附加。→ 判据：把"要不要人点一下"当选择条件，而不是随机挑一条能连上的路。
+- **★隔离档必须真的隔离**：独立 user-data 目录（永不碰个人浏览器 profile）+ 专用 CDP 端口避开 `9222`，避免撞上自己的开发进程。
+- **★登录只能人工在可见窗口完成**：自动登录常触发反机器人并可能锁号；headless shell 根本弹不出登录窗，需要**完整版 Chrome 单独建档**，且**shell 版与完整版不得共用同一数据目录**。
+- **★切 headed/headless 只切形态、不换档**：同一完整浏览器保持同一 profile；**不要 `reset-profile`**（会清掉已保存的浏览器数据）。凭证走 owner 授权填表，**绝不进聊天与回复**。
+- **★状态查询是被动的**：列 profile / status 不会启动浏览器、不会附加、不会开 CDP 连接——所以"查状态成功"不等于"浏览器能用"，要动必须显式 start 或动作调用。
+- **判重**：库内 §r1310C-3 只给"持久 / 每次干净 / 接管已在跑"三档的并存关系，§r1058C 讲自动登录的来源一致校验；本条给**在场性作为选档变量 + 隔离档端口/目录 + 登录形态约束 + 同档切换 + 被动查询**，重叠约 35%。
+- **提升层**：工作流（选档判据）/ 可复用 Skill（登录与切档检查单）。触发词：isolated default、extension when away、approve attach prompt、dedicated user data dir、avoid 9222、headless shell no login window、same profile、reset-profile、credentials out of chat。

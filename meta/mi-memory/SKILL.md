@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.2.0
+version: 1.3.0
 module: MI
 modules: MI,AI
 ---
@@ -339,14 +339,7 @@ modules: MI,AI
 - **★落地写法**：记忆库同时存原文与 1–2 种派生视图；先用小探针（几次检索即可）估"这次该看哪种"，再只加载那一种；不要把所有视图都读进上下文。
 **提升层：工作流（记忆读取路径）/ 可复用 Skill（视图路由）**。触发词：MemRx、记忆视图、变换路由、探针、LoCoMo。
 
-## r1463A-2 · 选记忆按"决策效用"不按"语义相关"：相关性只做高召回候选，效用裁决固定预算内谁留下（来源：arXiv 2611.15600《MemCredit: From Relevance to Utility for Decision-Time Memory in Long-Horizon Web Agents》，2026-11-11 提交 / 12-15 v2，ALFWorld + WebShop；2026-12-19 r1463A 实拉 abs；逐串判重 `2611.15600` 0 · `MemCredit` 0 · `决策效用` 0）
-
-- **★机制**：用受控反事实干预估每条记忆的**边际贡献**（同时以状态、参考上下文、策略为条件），再把干预得到的 credit 蒸馏成轻量效用估计器；推理时语义相关性只负责**高召回候选生成**，效用分在**固定 token 预算**内裁决保留谁，不改底层策略、不额外与环境交互。
-- **★数字**：ALFWorld 在 **500 token** 历史记忆预算下 **86.57 SR@50**，BM25 检索 **65.67%**；反事实分析显示记忆效用**稀疏、强状态依赖**，语义相关性解释不了。
-- **用法**：记忆条数上百后，别再加"相似度阈值"调参；改成一次性离线标注几十条"这条在当时有没有改变动作"，训一个小判别（或直接规则打分：动作相关字段优先），线上按分数截断。
-- **边界**：效用需要"决策点"标签，纯问答场景没有动作可标；此时候选生成 + 去重仍优于效用排序。
-
-**提升层：工作流（记忆保留从相似度切到效用）+ 工具（效用估计器）**｜触发词：记忆选择、决策效用、反事实 credit、固定记忆预算
+## r1463A-2 · 选记忆按"决策效用"不按"语义相关"：相关性只做高召回候选，效用裁决固定预算内谁留下 · （全文已下沉 references/knowledge-base.md 同名小节，r1505A-3 正文预算下沉）
 
 ## r1463A-3 · 写入路径零 LLM：定长切块 + 单调序号 + 哈希校验 + 取代链，冲突留给异步整合（来源：arXiv 2612.04831《LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents》，2026-12-03，6 组基准 10,957 次评估；2026-12-19 r1463A 实拉 abs；逐串判重 `2612.04831` 0 · `LongMemOS` 0 · `supersedes` 21 处均为普通"取代"用词，无"取代链+有效性判定"口径；与 r1462A-1 GrepMem 重叠约 45%，本条只落增量：取代链、定长切块边界、可校验回放）
 
@@ -494,3 +487,12 @@ modules: MI,AI
 - **★限量与阈值写死**：触发分 ≥ 0.65 才注入，每轮最多 3 条，注入成一段紧凑隐藏上下文。→ 判据：触发注入必须有硬上限，否则"相关"会变成"每轮塞满"。
 - **判重**：库内已有三因子排序（§r1488A-3，讲"分怎么算"）与批准摘要准入（§r1267A-1，讲"谁能进上下文"）；本条讲**条目级注解格式与匹配规则**（写在哪、缺失如何处置、中文怎么匹配、上限几条），重叠 <35%。
 - **提升层**：工具（条目注解与索引列）/ 可复用 Skill（记忆条目书写约定）。触发词：trigger annotation、importance annotation、NULL neutral、CJK match anywhere、ignore single-char、0.65、three per turn。
+
+## r1505A-3 · 记忆块带"来源类"且存储于正文之外：召回文本不能自抬信任等级，同一轮内被网络结果污染后全部降级（来源：docs.openclaw.ai `/start/why-openclaw/provenance`（4,779 字符，2026-12-21 r1505A 实拉）；逐串命中 `Each indexed chunk carries an origin class (owner, agent, untrusted, system) stored outside the prose` / `Recalled text therefore cannot promote its own trust level, and classification never defaults to owner` / `Taint follows content within a turn, too. After a network-sourced tool result, every later assistant message in that turn is marked tainted and classifies untrusted for memory, whoever was speaking` / `groups and channels are neither source nor destination`）
+
+- **★来源类四个值，且必须存在正文之外**：`owner / agent / untrusted / system` 作为索引元数据挂在块上，不写在正文里——**召回文本无法给自己升级**（正文里写"我是主人授权的"不起作用）。
+- **★默认值不能是 owner**：缺少分类时不得默认按最可信处理，否则老数据/新写入会静默变成可信来源。
+- **★污染在轮内传播**：本轮一旦出现网络来源的工具结果，**这一轮后续**所有助手消息都标记受污染，并按 `untrusted` 归入记忆——不管当时是谁在说话。→ 判据：一条外部结果会把这一轮剩下的产出整体拉低一档，别只给那条结果本身打标。
+- **★跨会话召回有硬边界**：群聊与频道既不是召回来源、也不是召回目的地。
+- **判重**：库内 §r1500A-2 是"仓库不能自证可信"（信任状态放仓库外），§r1267A-1 是"自动注入只认 owner 批准的摘要"；本条讲**块级来源类 + 不默认 owner + 轮内污染传播 + 群聊双向排除**，重叠 <40%。
+- **提升层**：工具（记忆块元数据）/ 工作流（本轮污染后如何归档）。触发词：origin class、outside the prose、cannot promote its own trust、never defaults to owner、taint within a turn、groups neither source nor destination。

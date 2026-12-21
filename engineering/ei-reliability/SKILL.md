@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.90.1
+version: 3.91.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -67,14 +67,7 @@ version: 3.90.1
 
 > 学习轮/来源条目共 287 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
-## r1222C-2 · 自愈的边界：只提案不发布，只修它验过的（来源：n8n《Introducing Self-healing workflows》`https://blog.n8n.io/introducing-self-healing-workflows/`，2026-12-01，2026-12-10 r1222C 实拉；逐串命中 `when a covered workflow fails in production` / `Nothing is published until someone reviews it and says yes` / `A change that makes an error go away isn't the same as one that makes the workflow do the right thing` / `doesn't create or change credentials or data tables` / `a check that couldn't use real credentials isn't proof`）
-
-- **★只对“已发布工作流的生产失败”启动调查**：手动测试运行与 evaluations 不触发；调查读错误与执行数据，推断可能原因、起草改动、在能验的地方先验，最后把“失败什么/查到什么/想改什么/验了什么”放进复核收件箱。→ 判据：**测试环境的失败不该自动改生产**；触发面按“已发布 + 生产执行 + 失败”三重限定。
-- **★自愈只提案，发布权留在人**：复核后可 Apply and publish、打开编辑器继续改（保存到最新版但不发布）、或丢弃；多个 workflow 同一项目可合并复核。→ 判据：**“谁改的、改了什么、是否真修好”三问必须在复核页答清**；自动发布再好的补丁也会破坏责任链。
-- **★“错误消失”不等于“做对了”**：官方明确 `A change that makes an error go away isn't the same as one that makes the workflow do the right thing`；复核要显示哪些验证做了、哪些没做。→ 判据：**只验证不报错、不验证业务结果，就是把静默错误洗白**。
-- **★能力边界写死，越界就停**：不创建/修改凭据与数据表；需要新凭据时提示并停下；无法用真实凭据的检查不算生产验证；只修同一项目内，开 “Include sub-workflows” 才能提子工作流，跨项目不修。→ 判据：**自愈系统的权限边界要比修复能力窄**；越界修复比不修更危险。
-- **★复核结果分三态，失败也要给“排除了什么”**：Fix ready（有 diff 可审）/ Needs attention（缺凭据或需人决策）/ Could not fix（说明试过什么、排除了什么）。→ 判据：**修不了也要留下排除路径**，否则下一班人仍从零开始。
-- **与既有自愈条目的分工**：`wb-context-compressor` 有自愈编排/恢复预算/验证器；本条补**生产事故自愈的触发面、提案-复核-发布三段权限、凭据与项目边界、三态复核**，重叠约 55%，独有增量 >45%。→ **提升层**：工作流（事故自愈权限链）/ 工具（复核 diff 与验证披露）/ 可复用 Skill（自愈上线检查单）。触发词：self-healing workflows、failed production execution only、review before publish、diff review、fix ready / needs attention / could not fix、no credential changes、project boundary。
+## r1222C-2 · 自愈的边界：只提案不发布，只修它验过的 · （全文已下沉 references/knowledge-base.md 同名小节，r1505A-2 正文预算下沉）
 
 ## r1226C-2 · 容错不是“有备件/会重试”：备件要能检测+改道+给状态；checkpoint 必须活过它所防的故障，语义校验不能拿 schema 顶替（来源：n8n《Fault Tolerance》2026 年博文，正文 11,018 字 / 40,774B，2026-12-11 r1226C 本轮实拉；逐串命中 `fault tolerance vs redundancy vs high availability` / `The checkpoint needs to survive the failure it's meant to protect against` / `Valid JSON doesn't prove that a customer ID exists or that a refund amount is allowed` / `Retrying may produce another plausible mistake, so a successful response still needs validation` / `shared points of failure` / `bulkhead boundaries need to match the failure risk` / `monitor incorrect outcomes alongside execution errors` / `A failed request doesn't always need another attempt`）
 
@@ -494,3 +487,13 @@ version: 3.90.1
 - 来源：Wikipedia WFQ/DRR + 华为拥塞管理 + Emory CS + 波士顿大学 + algorithm.tamnd + SIGCOMM2003。EI 本体 0 专节，四态=增。
 
 ## r1489C · 死信队列 DLQ：毒消息隔离、诊断与重放（EI · 2026-12-20 实拉，AWS SQS/Azure+Redisson+Vetora+AWSLabs+MichaelSam ≥5 独立域一手；全文 `references/r1489C_死信队列DLQ.md`）（本行仅留路由，内容零丢失）
+
+## r1505A-2 · 状态库升级四不：不降级、不自作主张重放、迁移单一所有者带回执、恢复不在原地（来源：docs.openclaw.ai `/start/why-openclaw/versioned-state-guarded-upgrades`（2,534 字符，2026-12-21 r1505A 实拉）；逐串命中 `Schema carry a two-place version contract; a build refuses to open a database newer than itself`（原文 `Schemas carry a two-place version contract; a build refuses to open a database newer than itself`） / `openclaw update refuses targets whose declared schema support is older than your on-disk databases` / `openclaw doctor --fix is the single owner of file-to-SQLite migrations and records a receipt for each one` / `Whole-archive verification does not bind ordinary file payloads to content hashes; restore never happens in place` / `Restart recovery sends one ordinary resume input per running root session after graceful shutdown; crashes deliberately resume nothing, and a crash-loop breaker keeps the control plane reachable while suppressing channel autostart` / `missing or inconsistent registry data is an error, never a fallback to latest`）
+
+- **★双向拒绝**：新版本构建**拒开**比自己新的库（不猜字段）；更新器**拒装**声明的 schema 支持比磁盘库更老的版本（不赌兼容）。→ 判据：升级/回滚两侧都要有硬拒绝，缺一侧就等于允许"用旧代码读新库"。
+- **★迁移只有一个所有者，且每次留回执**：文件到库的迁移由单一入口执行并逐条记 receipt；散落在多处做迁移，失败后没人说得清做到第几步。
+- **★"整包校验过"不等于"每个文件都对得上"**：整档校验不把普通文件载荷绑到内容哈希；恢复也**不在原地覆盖**。→ 判据：恢复走旁路目录验证完再切换，别就地回灌。
+- **★崩溃不自动续跑**：优雅关闭才发一次恢复输入；崩溃后**故意什么都不恢复**，并让崩溃环断路器保住控制面可达、同时抑制自动启动。→ 判据："崩了自动接着跑"会把一次坏状态变成连环坏状态。
+- **★元数据缺失就报错，不回落最新版**：注册表数据缺失/不一致按错误处理，绝不静默 fallback 到 latest。
+- **判重**：库内 `降级` 多为模型/能力降级，`回执` 一处讲回执证明强度，`迁移` 讲数据迁移不涉及双向拒绝；本条四条纪律重叠 <30%。
+- **提升层**：工作流（升级与恢复纪律）/ 工具（schema 版本契约）。触发词：two-place schema version、refuse newer DB、no downgrade、single owner migration、receipt、restore not in place、crash resumes nothing、no fallback to latest。

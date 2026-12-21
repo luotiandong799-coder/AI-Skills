@@ -1675,3 +1675,12 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★限量与阈值写死**：触发分 ≥ 0.65 才注入，每轮最多 3 条，注入成一段紧凑隐藏上下文。→ 判据：触发注入必须有硬上限，否则"相关"会变成"每轮塞满"。
 - **判重**：库内已有三因子排序（§r1488A-3，讲"分怎么算"）与批准摘要准入（§r1267A-1，讲"谁能进上下文"）；本条讲**条目级注解格式与匹配规则**（写在哪、缺失如何处置、中文怎么匹配、上限几条），重叠 <35%。
 - **提升层**：工具（条目注解与索引列）/ 可复用 Skill（记忆条目书写约定）。触发词：trigger annotation、importance annotation、NULL neutral、CJK match anywhere、ignore single-char、0.65、three per turn。
+
+## r1505A-3 · 记忆块带"来源类"且存储于正文之外：召回文本不能自抬信任等级，同一轮内被网络结果污染后全部降级（来源：docs.openclaw.ai `/start/why-openclaw/provenance`（4,779 字符，2026-12-21 r1505A 实拉）；逐串命中 `Each indexed chunk carries an origin class (owner, agent, untrusted, system) stored outside the prose` / `Recalled text therefore cannot promote its own trust level, and classification never defaults to owner` / `Taint follows content within a turn, too. After a network-sourced tool result, every later assistant message in that turn is marked tainted and classifies untrusted for memory, whoever was speaking` / `groups and channels are neither source nor destination`）
+
+- **★来源类四个值，且必须存在正文之外**：`owner / agent / untrusted / system` 作为索引元数据挂在块上，不写在正文里——**召回文本无法给自己升级**（正文里写"我是主人授权的"不起作用）。
+- **★默认值不能是 owner**：缺少分类时不得默认按最可信处理，否则老数据/新写入会静默变成可信来源。
+- **★污染在轮内传播**：本轮一旦出现网络来源的工具结果，**这一轮后续**所有助手消息都标记受污染，并按 `untrusted` 归入记忆——不管当时是谁在说话。→ 判据：一条外部结果会把这一轮剩下的产出整体拉低一档，别只给那条结果本身打标。
+- **★跨会话召回有硬边界**：群聊与频道既不是召回来源、也不是召回目的地。
+- **判重**：库内 §r1500A-2 是"仓库不能自证可信"（信任状态放仓库外），§r1267A-1 是"自动注入只认 owner 批准的摘要"；本条讲**块级来源类 + 不默认 owner + 轮内污染传播 + 群聊双向排除**，重叠 <40%。
+- **提升层**：工具（记忆块元数据）/ 工作流（本轮污染后如何归档）。触发词：origin class、outside the prose、cannot promote its own trust、never defaults to owner、taint within a turn、groups neither source nor destination。

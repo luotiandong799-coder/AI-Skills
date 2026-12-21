@@ -2844,3 +2844,13 @@
 - **DLQ 是第三条路**：没有 DLQ 时失败消息只有两种下场——无休止重投堵队列烧消费者，或静默丢弃；毒消息（畸形 payload / schema 变更 / 业务拒绝）重试多少次都不会成功，在严格有序队列里还能堵住后面所有消息。→ 判据：进 DLQ 的是「确定性失败」而非「暂时不可用」。
 - **三个旋钮**：maxReceiveCount（典型 3–5：太低瞬时故障也进、太高耗重试资源）、visibility timeout（要大于真实处理时间，AWS 建议 ≥ 函数 timeout 6×）、DLQ retention（SQS 到期按原始入队时间戳算→必须比源队列长；Service Bus 的 DLQ 不遵守 TTL、无自动清理，留到人取走 complete）。
 - **监控与重放**：按 DLQ 深度报警并指定 owner；深度突增常是新 bug/schema 变更/下游 outage 的第一信号；修复后按原消息重放，重放前确认幂等。触发词：DLQ、dead-letter、毒消息、maxReceiveCount、visibility timeout、redrive。
+
+## r1505A-2 · 状态库升级四不：不降级、不自作主张重放、迁移单一所有者带回执、恢复不在原地（来源：docs.openclaw.ai `/start/why-openclaw/versioned-state-guarded-upgrades`（2,534 字符，2026-12-21 r1505A 实拉）；逐串命中 `Schema carry a two-place version contract; a build refuses to open a database newer than itself`（原文 `Schemas carry a two-place version contract; a build refuses to open a database newer than itself`） / `openclaw update refuses targets whose declared schema support is older than your on-disk databases` / `openclaw doctor --fix is the single owner of file-to-SQLite migrations and records a receipt for each one` / `Whole-archive verification does not bind ordinary file payloads to content hashes; restore never happens in place` / `Restart recovery sends one ordinary resume input per running root session after graceful shutdown; crashes deliberately resume nothing, and a crash-loop breaker keeps the control plane reachable while suppressing channel autostart` / `missing or inconsistent registry data is an error, never a fallback to latest`）
+
+- **★双向拒绝**：新版本构建**拒开**比自己新的库（不猜字段）；更新器**拒装**声明的 schema 支持比磁盘库更老的版本（不赌兼容）。→ 判据：升级/回滚两侧都要有硬拒绝，缺一侧就等于允许"用旧代码读新库"。
+- **★迁移只有一个所有者，且每次留回执**：文件到库的迁移由单一入口执行并逐条记 receipt；散落在多处做迁移，失败后没人说得清做到第几步。
+- **★"整包校验过"不等于"每个文件都对得上"**：整档校验不把普通文件载荷绑到内容哈希；恢复也**不在原地覆盖**。→ 判据：恢复走旁路目录验证完再切换，别就地回灌。
+- **★崩溃不自动续跑**：优雅关闭才发一次恢复输入；崩溃后**故意什么都不恢复**，并让崩溃环断路器保住控制面可达、同时抑制自动启动。→ 判据："崩了自动接着跑"会把一次坏状态变成连环坏状态。
+- **★元数据缺失就报错，不回落最新版**：注册表数据缺失/不一致按错误处理，绝不静默 fallback 到 latest。
+- **判重**：库内 `降级` 多为模型/能力降级，`回执` 一处讲回执证明强度，`迁移` 讲数据迁移不涉及双向拒绝；本条四条纪律重叠 <30%。
+- **提升层**：工作流（升级与恢复纪律）/ 工具（schema 版本契约）。触发词：two-place schema version、refuse newer DB、no downgrade、single owner migration、receipt、restore not in place、crash resumes nothing、no fallback to latest。
