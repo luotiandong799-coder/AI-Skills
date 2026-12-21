@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.14
+version: 1.4.16
 agent_created: true
 module: WB
 modules: WB,SI
@@ -176,3 +176,17 @@ description: >-
 - **★别指望审批卡自带政策版本**：审批步里的 `$json` 是 agent 收到的输入项；若政策是 agent 自己用工具（如向量库）取的，`policyVersion`/`sourceClause` 会是**空的**。要自动校验版本，就把校验放进**被门控的工具内部**（动作前查版本），而不是写在卡上靠人眼对。
 - **★系统提示必须写清审批行为**：哪些工具要审批、被拒之后怎么办（告知用户/给替代方案/请求澄清）。不写，agent 被拒后会自己换个工具再试同一件事——那正是审批要防的。
 - **提升层**：工作流（审批闸门设计）／工具（审批卡字段）。触发词：human in the loop、审批、approve/deny、被拒后重试、policy version、gated tool。
+
+## r1517C-2 · 响应动作受检测器类型约束：模式型可"阻断／脱敏／送审"三选，模型型只能"阻断／送审"（来源：同上；逐串命中 `Pattern-based types (keywords, PII, secret keys, URLs) support all three` / `Model-based types (jailbreak, NSFW, topical alignment) and custom workflow guardrails support Block execution or Send to review` / `Redact the match` / `Send to review`）
+
+- **★"脱敏后继续"要求能定位到精确片段**：只有靠字面/正则命中的检测器（关键词、PII、密钥、URL）才知道要删哪几个字；模型型判定给的是"这段话有问题"，没有边界，删不了 ⇒ 只能阻断或送审。给模型型配"脱敏继续"，实际结果是原样放行。
+- **★先选检测器类型，再选响应**：同一件事（比如"别把内部链接发出去"）用 URL 白名单＝可脱敏可继续；用主题漂移模型＝只能拦或送审。设计时先问"我要不要保留可继续的能力"。
+- **★判据**：出现"拦了但内容照发""脱敏后语义全变"，先查检测器有没有精确命中区间，而不是调阈值。
+- **提升层**：可复用 Skill（检测器×响应能力矩阵）／工作流（护栏设计顺序）。触发词：pattern-based vs model-based、redact the match、no span no redaction、block or review only。
+
+## r1517C-3 · 每次命中都要能回答"哪条规则、匹配了什么、产生了什么响应"；预算要连护栏与记忆成本一起算，撞顶给的是"提高上限继续"（来源：同上；逐串命中 `Every guardrail that fires is visible in the agent session` / `see which guardrail ran, what it matched, and the response it produced` / `Budgets cover the estimated cost of the agent's model, including memory and guardrail checks` / `Cost cap per session` / `Monthly budget` / `Set a Budget alert to get a warning at a percentage of the budget first` / `When a run stops, the chat offers Increase cap to raise the limit and continue`）
+
+- **★命中记录三要素**：哪条规则（ID/名字）、匹配到什么（原文片段）、产生了什么响应（阻断/脱敏/送审）。缺任一项，事后只能猜"为什么这次没发出"。
+- **★护栏自己也要计费**：预算口径必须含模型调用＋记忆＋护栏检查——护栏越多越贵，把护栏当"免费的安全层"会让预算模型失真。两层闸：单会话上限（防一次跑飞）＋月度预算（防慢性超支），并配百分比告警。
+- **★撞顶不要静默中断**：停下来之后要给"提高上限继续"的动作，否则人只会以为 agent 坏了，重开一轮再烧一遍。
+- **提升层**：工具（审计与预算面）／工作流（命中→解释→处置）。触发词：which guardrail ran、what it matched、response it produced、budget includes guardrail checks、increase cap and continue。

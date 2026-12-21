@@ -2277,3 +2277,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★强制开关按"生产 / 手动"分开，推荐只强制生产**：一刀切会把手动调试也锁死。→ 判据：取舍点是"线上不可见、调试可见"，两个开关不要捆在一起发。
 - **提升层**：工作流（策略分层与迁移盘点）／工具（reveal 与 floor 的区别）。触发词：redaction floor、minimum policy、can't be weaker、reveal scope、new workflows start at the floor、error metadata、production vs manual。
 
+## r1517C-1 · 护栏要按"四个检查位置"布点，而它的失效面是人工复核通道：复核关掉→护栏整个不跑，送审送不到人→工具照跑（来源：docs.n8n.io `build/build-and-manage-agents/guardrails-and-approvals.md`，10,148 字符，2026-12-22 r1517C 实拉；逐串命中 `If human review is off on the instance, the agent's guardrails don't run` / `If a review request can't reach a reviewer, the tool call continues` / `User messages agent` / `Agent responds to user` / `Agent calls a tool` / `Tool responds to agent` / `n8n selects all four by default, and you must keep at least one`）
+
+- **★护栏不是一个开关，是四个位置**：用户→agent、agent→用户、agent→工具、工具→agent；工具那一侧要单独管"结果回来时"（工具输出就是注入面）。至少留一个位置、默认全开——只挡输入不挡工具回包，等于只看前门。
+- **★真正决定它生不生效的是"人能不能被找到"**：实例关掉人工复核 ⇒ 护栏**整条不跑**（不是降级成阻断）；送审请求送不到复核人 ⇒ **工具调用继续**。这两条是 fail-open，必须在自己系统里写明：要么把"送审不可达"改成阻断，要么在审计里把这段风险标红。
+- **★判据**：问三句——复核人是谁、他不在线时怎样、关掉复核后护栏还在不在。三问答不出来的护栏，只是文档里的护栏。
+- **提升层**：工具（检查点布点）／可复用 Skill（护栏可达性检查表）。触发词：four check points、review off means guardrails off、unreachable reviewer、fail-open guardrail。
