@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.0
+version: 1.48.1
 agent_created: true
 module: EN
 description: >-
@@ -485,3 +485,11 @@ description: >-
 - **★可见性按"族"和"必需"兜底**：工具族整体显示或整体延迟（`sessions_spawn`/`subagents`/`agents_wait` 只一起出现）；核心编码原语与运行时必需工具**即使被选中也保持可见**；客户端提供的工具**只能搜到**，名字与描述永不进系统提示。
 - **★目录有硬预算**：目录限 **18,000 字符**、catalog 不变时复用（保住前缀缓存）；插件可用 `"loading": "always"` 让高频工具常驻，但所有常驻工具共分 **13,000 字节**定义预算。
 - **★大结果与坏参数的处理口径**：`dispatch_action` 遇到超大结果只给首尾内联 + `Full output:` 私有文件（沙箱/远程 agent 无路径），并且明令**不要在截断文本里追"续读游标"**；非法参数在工具执行前就失败，报被拒字段与收到的类型，schema ≤8,192 字符时全量回传，否则给有界签名 + `tool_describe`。**提升层**：工具（工具面预算与选择器语义）／工作流（大结果取全文的正确路径）。触发词：presentation not authorization、include 空数组、exclusion wins、bash→exec 别名、工具族整体、18,000 字符、13,000 字节常驻预算、续读游标不要追。
+
+## r1519A-2 · 同一模型换 harness 涨 18.8 个百分点：先分清"能力缺口"与"执行/交付失败"再决定换不换模型（来源：HF Blog `adaptionlabs/a-better-harness-can-unlock-smaller-models` 2026-12-17，2026-12-22 r1519A 实拉；逐串命中 `changing the harness moved the base model's criterion pass rate from 67.10% to 85.92%` / `much of Qwen's lost score came from failures in execution and delivery, before the quality of the legal answer could be evaluated` / `Some runs ended without a usable file` / `looped on malformed tool calls` / `lost track of instructions after large file reads` / `bounded file reads` / `returned actionable tool errors` / `preserved key state during context compaction` / `validated deliverables before exit` / `Missing-path write failures fell from 120 to zero`）
+
+- **★分数低不等于模型弱**：Harvey LAB 140 道固定题、权重不变，只换 harness：67.10% → 85.92%（+18.82pp），后训练只再推到 88.03%；同一 harness 换更大模型（GLM-5.2）也有 88.39% → 90.64%。
+- **★先清四类执行/交付失败，再谈能力**：① 读文件不设上限（读过大文件后丢指令）；② 工具错误不可行动（模型不知道该改什么，于是反复畸形调用）；③ 压缩上下文时丢关键状态；④ 退出前不校验交付物（跑完了却没有可用文件）。四项修完，缺路径写入失败 120 → 0。
+- **判据**：一轮结果很差时先给失败轨迹分类——"压根没产出可交付物／卡在工具调用／压缩后忘了要求"归执行层，改 harness；只有清掉这些之后剩下的错，才可能是真实能力上限（作者原话：剩下的错更可能反映真实能力限制）。
+- **顺序也有讲究**：harness 稳了才做后训练——可靠 harness 产出的轨迹才是"模型还不会什么"的干净证据，否则在用噪声教模型。
+- **提升层**：工作流（失败归因顺序）／可复用 Skill（交付前四检：读量有界、工具错误可行动、压缩保状态、退出验交付物）。

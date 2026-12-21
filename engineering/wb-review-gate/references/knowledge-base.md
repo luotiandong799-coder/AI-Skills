@@ -157,3 +157,12 @@ description: >-
 - **★驳回不是取消，是回传**：`Deny: The action is canceled and doesn't run` 且 `the AI is informed of the rejection`。静默丢弃驳回结果的后果是 agent 换个写法重试同一动作，或直接把任务标成完成。→ 驳回消息里要写"哪个参数不过、按哪条政策不过"，否则 agent 只能猜。
 - **审批通道可以与主会话分离**：`route approval requests to a specific person in Slack`——主对话继续跑，审批请求投给指定的人。分离之后审批人≠操作者，也避免了"自己的请求自己在聊天里点同意"。
 - **起步策略是全开再收窄**：`Start with human review enabled, then reduce oversight as confidence grows`。收窄的依据是记录下来的误批/漏批，不是"用久了觉得稳"。→ 每次收窄要能说出"最近 N 次该类动作零事故"。
+
+## r1519A-1 · 验收清单要能"自己长出来"：域标签 + 两段式判定 + 任一适用项不过即否决 + 按域定阈值（来源：HF Blog `adaptionlabs/automated-data-quality-control-agentic-checklist` 2026-12-17，2026-12-22 r1519A 实拉；逐串命中 `replacing the vague question "is this example good?" with specific yes-or-no questions` / `each tagged to the domains where it applies` / `It first decides which requirements apply to an example` / `checks whether the example meets each one` / `Any example that misses an applicable requirement is removed` / `A miss is a clear error` / `scores are compared within each domain, and a cutoff is tuned per domain` / `the list is written and updated by an agent with minimal human input` / `a compaction pass merges similar requirements when the merge adds detail`）
+
+- **★清单写成可判定的 yes/no，不写形容词**：把"这份交付好不好"换成逐条 yes/no 要求，每条打**适用域标签**（无标签＝对所有样品生效）与**难度档**。
+- **★两段式判定，顺序不能倒**：先判"这条要求对这份样品适不适用"，再判"满不满足"；拿医学术语规则去评商业邮件只是噪声。作者明确：判适用性本身要推理模式，非推理模式判不准相关性。
+- **★任一适用项不过即否决，不给加权平均**：miss 是明确错误，用总分把它稀释掉等于放过错。通过否决的样品再按"满足条目数"排序，且**只在同域内比**（各域适用条目数不同，跨域比分数是假的），阈值按域调。
+- **★清单要能自己长**：由 agent 从既往失败评语里抽新要求、去重合并（仅当合并能带来更具体的例子时才合并），逐版累积，人可审但非必须。
+- **判据**：复核清单若还写着"是否清晰/是否专业"，先改成可判 yes/no 的条目；若所有条目对所有对象都适用，说明还没做域切分。
+- **与 §r1518A-3 复核闸自检三问分工**：那条管"复核人有没有证据与否决权"，本条管"清单条目本身怎么长、怎么判"，重叠约 15%。**提升层**：可复用 Skill（验收清单结构：条目 + 域标签 + 难度 + 否决语义）／工作流（两段式判定顺序、按域阈值）。

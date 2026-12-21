@@ -733,3 +733,10 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★失败必须报"是谁占满了"**：区分"固定开销本身已超限"（换模型/缩工具）与"待处理输入本身太大"（拆分输入），否则用户只会无脑重试同一句。
 - **★判据**：压缩前后各记一份账 `{fixed_tokens, pending_tokens, history_tokens, budget}`；只要 `fixed+pending > budget`，压缩就是白做，应当直接报错而不是压缩历史浪费一轮。
 - **提升层**：工作流（压缩顺序与失败分支）／可复用 Skill（上下文预算四分量账本）。触发词：不可压集合、pending 不许丢、固定提示超限、压完仍超、预算四分量、显式失败。
+
+## r1519A-3 · harness 横向比要双轴：分数与输入 token 一起报，省 token 不等于更强（来源：同上 `a-better-harness-can-unlock-smaller-models`，2026-12-22 r1519A 实拉；逐串命中 `within 0.79 percentage points of Prime Agent, while using 54% fewer input tokens (8.06 million versus 17.48 million)` / `OpenCode used fewer tokens at 6.38 million, but scored 75.40%` / `Token volume alone did not explain performance` / `Harness design changed how productively each model used its context`）
+
+- **★单看 token 会把"省"当成"好"**：同模型下 8.06M 输入 token 拿 84.13%、17.48M 拿 84.92%（差 0.79pp）；但 6.38M 的 OpenCode 只有 75.40%——最省的那个最差。
+- **判据**：比两版 harness／两版提示，至少并排报"分数 + 输入 token"两列（更好：每百万输入 token 的通过率）；只报一列等于没比。
+- **解释**：差别不在用量而在**上下文的生产率**——同样一段历史，有的 harness 把它变成可执行状态，有的只是堆着占位。
+- **提升层**：工作流（对比实验的报告口径）／工具（token 计量与分数同表）。
