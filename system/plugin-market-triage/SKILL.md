@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.18.0
+version: 1.18.1
 agent_created: true
 module: SI
 description: >-
@@ -375,3 +375,10 @@ node ...\triage.mjs localizable 25
 - **★兼容过滤发生在分发端，不在客户端**：实例上报自己的 release → registry 只回能跑的版本 → 实例安装 → **registry 没回的版本被丢弃**。→ 判据：**"目录里看不到"不等于"不存在"**，是分发端按你的版本筛过；反过来也意味着不兼容项不会残留成可选项等人误点。
 - **★低版本会被整段断供**：新包把 `minimumSupportedRelease` 抬过某条线后，线下实例连新包和修复都收不到（原文：低于 0.82.0 拿不到任何新发布）。→ 判据：自托管要单独盯"最低兼容线"，别等报错才发现已经断供。
 - **与 §r1399B-1（清单策略位/来源）、§r1405A-3（能力包 path vs ref 精确版本）分工**：那两条管"装什么、怎么声明"，本条管**分发端如何按运行版本裁剪可用集**，重叠约 35%、独有增量 >55%。→ **提升层**：工具（插件版本解析）／工作流（升级前兼容核对）。触发词：pinned to an exact version、never auto-upgrade、minimumSupportedRelease、catalog filters、discards、minor or major boundary、版本断供。
+
+## r1518C-2 · 插件信任四问 + "路线图不许冒充已发布" · 来源：Dify《Trust is a feature…》同页（129,909 字符，2026-12-22 r1518C 实拉）
+
+- **★信任靠可重复控制，不靠徽章和形容词**：`trust can no longer be communicated with a badge and a reassuring adjective. A marketplace earns confidence through repeatable controls: what enters a package, what a plugin can reach, which version was examined, and what happens when evidence changes`。→ 选型四问，缺一条就不能定：**包里装了什么／它能触达什么／审的是哪个版本／证据变了以后怎么办**。
+- **★"证据变化即重审"，审的不是插件而是版本**：四问里 `which version was examined` 与 `what happens when evidence changes` 是两条，意味着一份通过记录只对当时那个版本有效；升级即回到未审状态。→ 判据：**记录里必须钉版本号**，只写"某插件已审"等于没有审。
+- **★路线图不许戴假胡子冒充上线**：`trust declines quickly when a roadmap puts on a fake mustache and introduces itself as shipped`。宣称"已有控制"而实际在路线图里，比承认没有更快摧毁信任。→ 对外描述能力时，**已上线／预研／路线图三段必须分开写**，混写一次，后面所有"已完成"都要打折。
+- **目标是让风险可见、可测、可处置，而不是承诺零风险**：`make risk visible, testable, and actionable`。→ 安全评审输出三列：可见（谁受影响）／可测（怎么复现）／可处置（谁来修、多久），写不出"可测"的那条不算发现。→ 提升层：工作流（插件选型与复核）/ 可复用 Skill（四问 + 三段声明模板）。

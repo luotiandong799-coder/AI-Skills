@@ -81,3 +81,10 @@
 - **★阶段耗时是重叠的聚合，不可相加**：`chat.send.preparation` 这类 span 没有 run id，只能按并发轮归组，**相加或按时间戳拼关键路径都是编数据**；要关键路径就用每轮 waterfall。
 - **★对照纪律**：baseline 与候选用**同一套 tooling/选项/sandbox/全新 fixture** 且顺序交叉平衡；归因前先跑 **A/A 对照**；小样本尾部只作描述；两条臂传**同一个新鲜 epoch-ms** 作 fixture 时钟（旧时钟会让预热群体提前过期，工作量就变了）。
 - 判据：有人拿"平均启动时间"或"把各阶段加起来"汇报，先问 cohort、缺失样本与 A/A；与 r1313C-3（零视觉改动要被证明）分工：那条管 UI 基线，本条管**延迟类指标的对照协议**，重叠约 25%。**提升层**：工具（基准测量）／工作流（改动前后对比）／可复用 Skill（性能验收清单）。触发词：fresh vs warm cohort、p50/p90/p95、missing receipts fail、overlapping totals、A/A control、same epoch-ms。
+
+## r1518C-3 · 分工的隐性成本是"提交之后变黑盒"：修复手段是重建反馈回路，不是加监控指标 · 来源：Dify《Software Engineering: Divide and Converge》`https://dify.ai/blog/software-engineering-divide-and-converge`（127,209 字符，2026-12-22 r1518C 实拉）
+
+- **★专业化抬高了系统上限，也切断了反馈**：`Many engineers spend their entire career at a company without ever touching a production server. What happens after the code is committed is a black box to them`。→ 判断一个团队/自己的工作流是否健康，看的不是用了多少工具，而是**改完东西之后，改的人能不能看到它上线后的表现**。
+- **★CI/CD、IaC、监控都只是手段，目的是重建回路**：`But these are all means to a deeper end -- to rebuild the feedback loop`。→ 引入任何一个自动化环节前先问："它把哪一段黑盒变透明？"答不出来的自动化只是把黑盒往前挪了一格。
+- **★落地判据（三步，缺一不算闭环）**：①改动后能拿到**真实使用面的结果**（不是构建通过）；②结果能回到**做改动的那个人**手上（不是只进团队大盘）；③异常时有**下一个人接得住**的记录。三步任一缺失，就先补这条回路，再谈加功能。
+- **与既有条目的分工**：既有条目管可观测性字段、评测四问、发布-回滚；本条管**分工导致的反馈断裂**这一结构性问题，以及"先补回路再谈架构"的决策顺序。→ 提升层：工作流（个人/小团队的闭环设计）。

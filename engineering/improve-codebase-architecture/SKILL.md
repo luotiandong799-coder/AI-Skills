@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.12.1
+version: 1.12.2
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -241,3 +241,10 @@ modules: EI,TI
 **★独点3 · 判据与分工**：每个注入必须有回滚与半径边界；与 §r1457C 公平队列/§r777B 优雅关闭分工——那些是被测的恢复机制，本条是**主动找弱点的方法**。触发场景：改架构后用故障注入验证韧性，而非只跑正常路径测试。
 - 来源：principlesofchaos.org《Principles of Chaos Engineering》官方四步+五原则 · 百度百科「混沌工程」(Netflix 2008/Chaos Monkey 2010/Simian Army 2012) · 极客百科 baike.io · 天翼云开发者社区。均 2026-12-20。
 - 判重五重锁：全库 `chaos engineering` 1、`混沌工程` 15(泛)，improve-codebase-architecture 正文无专节；module-memory EI/co-learn 0。四态=增，豆包自留地 0 落地。触发词：混沌工程、chaos engineering、稳态假设、爆炸半径、Chaos Monkey、故障注入、证伪。
+
+## r1518C-3 · 分工的隐性成本是"提交之后变黑盒"：修复手段是重建反馈回路，不是加监控指标 · 来源：Dify《Software Engineering: Divide and Converge》`https://dify.ai/blog/software-engineering-divide-and-converge`（127,209 字符，2026-12-22 r1518C 实拉）
+
+- **★专业化抬高了系统上限，也切断了反馈**：`Many engineers spend their entire career at a company without ever touching a production server. What happens after the code is committed is a black box to them`。→ 判断一个团队/自己的工作流是否健康，看的不是用了多少工具，而是**改完东西之后，改的人能不能看到它上线后的表现**。
+- **★CI/CD、IaC、监控都只是手段，目的是重建回路**：`But these are all means to a deeper end -- to rebuild the feedback loop`。→ 引入任何一个自动化环节前先问："它把哪一段黑盒变透明？"答不出来的自动化只是把黑盒往前挪了一格。
+- **★落地判据（三步，缺一不算闭环）**：①改动后能拿到**真实使用面的结果**（不是构建通过）；②结果能回到**做改动的那个人**手上（不是只进团队大盘）；③异常时有**下一个人接得住**的记录。三步任一缺失，就先补这条回路，再谈加功能。
+- **与既有条目的分工**：既有条目管可观测性字段、评测四问、发布-回滚；本条管**分工导致的反馈断裂**这一结构性问题，以及"先补回路再谈架构"的决策顺序。→ 提升层：工作流（个人/小团队的闭环设计）。

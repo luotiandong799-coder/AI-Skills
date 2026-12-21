@@ -636,3 +636,10 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - **★独点2 Dempster 组合规则 + 冲突陷阱**：`m(A)=(1/(1−k))Σ_{B∩C=A}m1(B)m2(C)`，`k=Σ_{B∩C=∅}m1m2` 为冲突度；满足交换/结合律可串行或并行组合，对相同证据组合有"聚焦"效应（少元素焦元 mass 增、多元素减）。**k→1 或 Zadeh 悖论（两专家都判 b 极不可能、组合后 m(b)=1）时归一化丢冲突会反直觉**——先查 k 与源可靠性，改用 Yager（冲突并入 Θ）/Murphy 平均/Dubois-Prade/PCR5-6，或 Shafer 折扣 `m_λ(A)=λm(A)(A⊂Θ), m_λ(Θ)=λm(Θ)+1−λ` 把不可靠转成"完全未知"。
 - **★独点3 决策判据与边界**：多源组合后输出信任区间 [Bel,Pl] 而非硬点概率；DST 是主观概率的推广非替代（深不确定无 mass 依据时仍无效）；"组合顺序无关"仅对可交换/结合的 CRC/DRC/PCR 成立。分工 vs §r768C minimax regret（无概率换准则）/§r760C 影响图（可视化结构）/§一 RDM：本条管有证据要合成的信任融合算子。
 - 来源：自动化学报 aas.net.cn/article/id/18921 + Wikibooks DST(两页) + Weisberg 讲义 jonathanweisberg.org/pdf/NIP-DST.pdf + Mercier PFIA2022 + MDPI 1999-4893/19/7/511 + PMC10212963 + Taylor&Francis 10.1080/19479832.2018.1513957（2026-12-18 逐字）。判重五重锁全库 0 专节，四态=增（加厚现有）。
+
+## r1518C-1 · 两个精确数字可能回答两个完全不同的问题：指标口径必须标 population／窗口／计数者 · 来源：Dify《Trust is a feature: how Dify is governing a growing plugin ecosystem》`https://dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem`（129,909 字符，2026-12-22 r1518C 实拉）
+
+- **★同量级的两个数不等于同一个事实**：一次快照同时给出 263 与 99，前者是"市场快照里打了标签的条目"，后者是"评审人员确认在活跃维护的基线"——`Two precise numbers can still answer two entirely different questions`，把其一当另一的证明是"整洁、方便、且错"（`Treating one as proof of the other would be neat, convenient, and wrong`）。
+- **★安装量≠使用量≠可靠性≠价值**：`Installation records show distribution, while invocations show observed use during a defined window; neither alone measures reliability, business value, or maintenance health`。四个问题四套证据，任何单指标都答不了全部。→ 判据：**看到一个漂亮数字先问三件事——population 是谁、时间窗多长、谁在数**；三问答不全就只当"数量"，不当"质量"。
+- **★先定义"我们在数什么"再谈治理**：`Good governance starts with an unglamorous question: what, exactly, are we counting?`。跳过定义直接上仪表盘，等于用不同分母的比率互相比较。
+- **落到自己的用法**：技能库/工具库体检时，"文件数""被引用次数""最近修改"分别是分发、使用、维护三条线；**不许用"条目多"证明"库健康"**，也不许用"最近改过"证明"在用"。→ 提升层：工作流（指标口径定义）/ 可复用 Skill（三问检查单）。

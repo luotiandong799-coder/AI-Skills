@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.41.0
+version: 1.41.1
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -187,3 +187,10 @@ version: 1.41.0
 - **★独点1·阈值 vs 尾部深度**：VaR=给定置信 α 与持有期的损失分位，每个 VaR 必带三件（持有期+置信+损失额）；ES/CVaR=突破 VaR 后的条件平均损失 `ES_α=E[X|X≥VaR_α]`，同置信下 ES≥VaR。CVaR/VaR 比揭示尾部厚度：≈1.28 正态 / 1.5–2.0 Student-t / >2 厚尾。与 §r1459B（风险已知 vs 模糊未知）/§r1378B（给定表征选动作）/§r1398C（按 edge 定投入比例）分工：本条管风险度量指标本身。
 - **★独点2·三估算法**：历史模拟（排序取尾部均值，无分布假设但样本缺尾部则低估）/参数法（正态 `ES_α=σφ(z_α)/(1−α)−μ`，快但依赖分布假设、真实尾部更厚则低估）/蒙特卡洛（非线性组合适用，贵且模型风险高）。正态倍数 95% VaR 1.645σ/ES 2.063σ、99% 2.326σ/2.665σ。
 - **★独点3·一致性与监管**：ES 满足次可加（合并组合 ES≤各部分之和，反映分散化），VaR 一般不满足→惩罚分散化；"VaR 套利"卖深度虚值期权收权利金藏尾部催生 Basel III FRTB 改 97.5% ES。VaR 四缺陷=非可加/模型风险/顺周期/无视流动性；VaR 易回测（二元突破计数）、ES 难验证（99% 一年样本尾部观测稀少）。判据：日常限额用 VaR+ES 补充、组合优化/监管/压力测试/期权用 ES，报风险必给 VaR+ES+同一持有期/置信/情景+payoff 形状。判重五重锁全库0专节（agent-evolution 仅"异命题留给后续"词面），四态=增，豆包自留地 0 落地。触发词：VaR、CVaR、Expected Shortfall、在险价值、条件风险价值、尾部风险、次可加、FRTB、VaR 套利。
+
+## r1518C-1 · 两个精确数字可能回答两个完全不同的问题：指标口径必须标 population／窗口／计数者 · 来源：Dify《Trust is a feature: how Dify is governing a growing plugin ecosystem》`https://dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem`（129,909 字符，2026-12-22 r1518C 实拉）
+
+- **★同量级的两个数不等于同一个事实**：一次快照同时给出 263 与 99，前者是"市场快照里打了标签的条目"，后者是"评审人员确认在活跃维护的基线"——`Two precise numbers can still answer two entirely different questions`，把其一当另一的证明是"整洁、方便、且错"（`Treating one as proof of the other would be neat, convenient, and wrong`）。
+- **★安装量≠使用量≠可靠性≠价值**：`Installation records show distribution, while invocations show observed use during a defined window; neither alone measures reliability, business value, or maintenance health`。四个问题四套证据，任何单指标都答不了全部。→ 判据：**看到一个漂亮数字先问三件事——population 是谁、时间窗多长、谁在数**；三问答不全就只当"数量"，不当"质量"。
+- **★先定义"我们在数什么"再谈治理**：`Good governance starts with an unglamorous question: what, exactly, are we counting?`。跳过定义直接上仪表盘，等于用不同分母的比率互相比较。
+- **落到自己的用法**：技能库/工具库体检时，"文件数""被引用次数""最近修改"分别是分发、使用、维护三条线；**不许用"条目多"证明"库健康"**，也不许用"最近改过"证明"在用"。→ 提升层：工作流（指标口径定义）/ 可复用 Skill（三问检查单）。
