@@ -248,3 +248,24 @@
 - **★关闭保留的是定义与会话历史，不是进度**：agent 定义、session 历史都在，但排队与定时那部分丢了。
 - **★共享组件要按"改一处影响两处"看**：agent 与助手共用同一个 sandbox 连接，调它会同时改变两边的执行环境；而关掉 agent 能力**不影响**工作流里的 AI Agent 节点——两套东西别混。
 - **提升层**：工作流（停机窗口语义）／工具（开关影响面）。触发词：关闭能力、停用、排队消息、定时漏跑、in-flight、sandbox 共用。
+
+## r1513B-1 · 投递成败看"可见载荷"，不看"调过发送函数"（来源：docs.openclaw.ai `releases/2026.11.11`（47,203 字符，2026-12-21 r1513B 实拉）；逐串命中 `Fixes route-less automations that produce only channel-native payloads without visible text or media reporting delivered to WebChat instead of "Not delivered"`）
+- **★"已发送"是调用事实，"已投递"是接收事实**：无目标路由的自动化只产出渠道原生载荷、没有可见文本或媒体时，状态必须记 **`Not delivered`**，而不是记成"已投递到 WebChat"。把"调用了发送 API"当成"用户收到了"，是这类管道最常见的假成功。
+- **★可见载荷的定义要写死**：接收端能看见的正文文本，或能播放/查看的媒体。只有交互元件、只有附件外壳、只有元数据，都算无可见载荷。
+- **★自检三问**（每轮投递后）：① 这次发出去的东西里有正文吗？② 正文是不是只藏在外壳/附件里？③ 日志说成功、用户说没收到，谁在说谎——先怀疑可见载荷为空。
+- **★与"静默"要分开**：静默是有意的"不发"，无可见载荷是"发了但等于没发"；两者在日志里必须能区分，否则永远查不清"为什么没收到"。
+- **提升层**：工作流（投递断言）／可复用 Skill（完成判据检查表）。触发词：Not delivered、可见载荷、投递成功、空消息、route-less、假成功。
+
+## r1513B-2 · 请求头名不敏感、载荷字段敏感——模板渲染空值先查变量归属（来源：docs.openclaw.ai `releases/2026.11.11`（47,203 字符，2026-12-21 r1513B 实拉）；逐串命中 `rendering empty values or rejecting requests when they reference mixed-case header names such as {{headers.X-GitHub-Event}}` / `Header lookups are now case-insensitive across text, message, sessionKey, and delivery templates, while payload.* and query.* references remain case-sensitive`）
+- **★一条通道两套规则**：`headers.*` 按 HTTP 规范**大小写不敏感**（`x-github-event` ≡ `X-GitHub-Event`）；`payload.*` 与 `query.*` 按数据本义**大小写敏感**。混着写就会一半能取到、一半渲染成空。
+- **★渲染空值的排查顺序**：先定位变量属于 header 还是 payload/query → 再查大小写与连字符（`X-GitHub-Event` 的连字符不能换成下划线）→ 最后才怀疑上游没发。
+- **★"请求被拒"和"渲染为空"是两类故障**：同一处错误配置既可能让模板悄悄填空串（难发现），也可能直接 4xx（好发现）。默认按"悄悄填空"防，因为后者会自己暴露。
+- **★落地做法**：模板里取头一律小写书写并统一走 `headers` 前缀；取业务字段一律原样大小写并加存在性断言，缺字段就报错不填空。
+- **提升层**：工具（webhook 模板）／工作流（回调接入校验）。触发词：headers、大小写敏感、渲染空值、模板变量、callback、webhook mapping。
+
+## r1513B-3 · 一次性任务的完成判据与运行时恢复：等"后端执行结束"，容器被停要"复用重启"（来源：docs.openclaw.ai `releases/2026.11.11`（47,203 字符，2026-12-21 r1513B 实拉）；逐串命中 `Fixes one-shot cron jobs staying stuck until timeout after a spawned child finishes and returns its result` / `Cron runs now signal that backend execution is done before awaiting child delivery while keeping cancellation and retry handling intact` / `failing after their Docker sandbox container is stopped externally by restarting the existing container before the next run`）
+- **★"有结果"不等于"已结账"**：一次性任务在派生子任务返回结果后仍可能挂到超时——因为它在等子投递，而没人发"后端执行结束"的信号。完成判据是两段：**后端执行结束 + 子投递结果**；只等后半段必然超时。
+- **★卡住先分类，别急着重跑**：日志里"结果已产出但任务未结束"属结账问题（补结束信号）；"结果一直没有"才属执行问题（查运行时）。分错类会重复执行副作用。
+- **★外部停掉的运行时要"复用重启"，不是新建**：定时脚本与条件检查依赖的容器被外部停止后，正确动作是**重启同一个已有容器**再跑，保住容器内状态；新建等于丢现场。
+- **★取消与重试必须留在修复里**：加结束信号时不能顺手砍掉取消与重试路径，否则从"挂到超时"退化成"不可取消"。
+- **提升层**：工作流（触发生命周期）／工具（运行时恢复）。触发词：one-shot、cron 卡住、超时、后端执行结束信号、容器被停、复用重启、结账。
