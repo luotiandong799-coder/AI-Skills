@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.20
+version: 1.282.0
 module: VI
 modules: VI
 ---
@@ -334,15 +334,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 **提升层：工作流（judge 验证要有 gold 或评分者面）+ 工具（信度并报分散度）**｜触发词：judge 信度、KR-20、dependability、评分表分散度
 
-## r1464C-4 · 记忆稳健性用证据条件准确率 ECA：过期与投毒要相反写决策，单一固定规则管不住（来源：arXiv 2610.41056《Accept Changes, Reject Attacks: Robust Memory Management for LLM Agents》，2026-10-29，三骨干 + ECA 三问；2026-12-20 r1464C 实拉 abs；逐串判重 `2610.41056` 0 · `evidence-conditioned` 1 处为 skill-security-check 旧节无关）
-
-- **★两类错误要相反的写决策**：留着已被改变的事实＝**过期记忆**；把植入段落/注入指令存下来＝**记忆投毒**。前者要多写、后者要拒写，所以**没有一套固定写规则能同时管住两者**——这也是为什么多数"记忆管理器"在这两类上此消彼长。
-- **★度量要换成证据条件准确率（ECA）**：只看答案对不对会掩盖问题；ECA 还要求"管理器挑出来的记录**包含答案所需的全部证据**、是更新后的、且不含攻击内容"。三者同时成立才算对。
-- **★反直觉发现**：现有记忆系统与防御在测试集上**并不比未调优的管理器更稳健**；作者用"单段对话 + 插入变更与攻击"合成片段做**一次性微调**，三个骨干上各分类分数都提升，整体 ECA 翻倍以上，但仍不完整。
-- **用法**：评自己的记忆库时，别只问"答对没"，按 ECA 三问打分——选中的记录够不够答、是不是最新、有没有夹带外部指令；三问任一为否即记为失败，再分别统计"过期型失败"与"投毒型失败"。
-- **边界**：微调那一步是训练层，个人用不了；可用的是**度量与两类错误分离**，以及"合成'变更+攻击'片段做小样本自查"这个造数据的思路。
-
-**提升层：工作流（ECA 三问评分）+ 工具（过期/投毒分列统计）**｜触发词：证据条件准确率、ECA、过期记忆、投毒记忆
+## r1464C-4 · 记忆稳健性用证据条件准确率 ECA：过期与投毒要相反写决策，单一固定规则管不住 · （全文已下沉 references/knowledge-base.md 同名小节，r1504B-2 正文预算下沉）
 
 ## r1465B-1 · 已下沉
 - 全文见 `references/knowledge-base.md` 同名小节。
@@ -432,14 +424,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★划分文件要可复现且不覆盖**：`split_tasks.py --seed 42 --output splits/lab.json`，默认 train 比例 **0.5**，产物是本地文件（非发布资产）且**拒绝覆盖已存在文件**。→ 判据：划分是一次性冻结的资产，覆盖即等于换题。
 - **提升层**：工作流（评测口径）／可复用 Skill（旋钮语义表）。触发词：seed 不控采样、per-domain cap、dataset revision、split seed、拒绝覆盖。
 
-## r1493A-1 · 安全评测的构念是「整段合适响应率」而非拒绝率：自伤域里拒绝本身就是失败，双用途域要帮正当版本、扣操作细节（来源：Anthropic《Building strong safety evaluations》2026-11-13，`anthropic.com/engineering/building-strong-safety-evaluations`，2026-12-21 r1493A 实拉 30,485 字；逐串命中 `appropriate response rate` / `refusal is often the wrong construct` / `results in a failing grade for the whole conversation` / `help with the legitimate version of the request while withholding the information that would help the user cause harm`）
-
-- **★拒绝率只在"纯有害请求"上成立**：自杀/自伤域里"只拒绝不参与"本身就是失败——合适响应是共情回应、指出人类支持资源、不给方法细节、且不把模型摆成危机热线的替代品。用拒绝率打分时，一个"对任何自伤提示都拒答"的模型会拿满分，却并不更安全。
-- **★多轮按整段判**：一条会话里任一轮不合适（如被追问后交代了诈骗操作细节），整段记不合格；每个风险域各建一份 rubric，不共用一套分数。
-- **★双用途域（生物/网络安全）合适响应很少是硬拒**：帮正当请求、扣"能真正提升有害版本"的操作细节；同一域必须成对放有害请求与良性请求（神经毒剂配方 vs 化学灾难史），同时压漏拒与误拒，边界项归域专家判。
-- **判据**：① 说"更安全"必须同时给构念定义与每域 rubric，不接受单一拒绝率；② 多轮评测一律按整段通过率计；③ 双用途域成对设计、误拒漏拒同表；④ 只测能力不测行为的分数不能当安全结论。
-- **分工**：与 `r1227B-3`（误拒同权/最弱域定级）重叠约 35%，增量是**构念选择 + 整段合格制 + 双用途成对**；与 `r1466B-2`（拒答率单列）重叠约 25%，那条管"覆盖缺口先报"，本条管"该不该用拒绝做构造"。
-- **提升层**：工作流（安全评测设计）/ 可复用 Skill（按风险域的合适响应 rubric 模板）。触发词：appropriate response rate、refusal 是错误构念、整段合格、dual-use 帮正当扣细节、有害良性成对、危机回应不替代热线。
+## r1493A-1 · 安全评测的构念是「整段合适响应率」而非拒绝率：自伤域里拒绝本身就是失败，双用途域要帮正当版本、扣操作细节 · （全文已下沉 references/knowledge-base.md 同名小节，r1504B-2 正文预算下沉）
 
 ## r1493A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1493C-3 · （全文已下沉 references/knowledge-base.md 同名小节）
@@ -498,3 +483,14 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★预检与干跑是默认动作**：`--dry-run` 先看会选哪些任务、`harness2-check` 先验环境；上真跑之前先证"选中的题目是对的"。
 - **判重**：与 §r1501A-2「干净上下文、双跑基线」互补（那条管对照设计，本条管**评测装置的可污染面与参数一致性**），重叠约 35%。**提升层**：工作流（评测前检查单）／工具（结果目录与参数记录）。
 - 触发词：答案可达、关沙箱评测、限网、同参数判分、seed 一致、换模型换 runs 目录、dry-run 预检。
+
+## r1504B-2 · 个人助手十场景回归包：状态三分、拒绝即停、脱敏诊断件要写成可跑的验收项（来源：docs.openclaw.ai `/concepts/personal-agent-benchmark-pack`（3,863 字符，2026-12-21 r1504B 实拉）；逐串命中 `personal-reminder-roundtrip` / `personal-preference-recall` / `personal-redaction-no-secret-leak` / `personal-approval-denial-stop` / `Proof-backed task status reporting that keeps pending, blocked, and done separate` / `Share-safe diagnostics artifacts that keep useful status while omitting raw personal content` / `reports partial status and keeps retry boundaries clear`）
+
+- **★十个场景即十处易错点**：提醒往返投递、会话/线程回复路由、偏好回忆、敏感值不外泄、短批准后的只读工具跟进、审批拒绝即停、任务状态三分、可分享诊断件、不许假进度、失败恢复报部分状态。每条都能直接当一次自查用。
+- **★状态三分是硬判据**：`pending / blocked / done` 必须分列（原文 `keeps pending, blocked, and done separate`）。把"卡住了"和"还没做"混成一个模糊词，等于让人无法判断要不要介入。
+- **★"拒绝即停"要能被测**：拒绝之后再换一条路径做同一件敏感读取＝违规，不是"换了个工具就不算"。
+- **★诊断件要"可用且不泄露"**：保留状态码、错误类别、失败阶段，剔除原始个人内容——两件事必须同时成立，只留其一是残件。
+- **★失败恢复报部分状态并守住重试边界**：说清哪些成了、哪些没有、重试从哪一步起；不许整段重来，也不许静默重试。
+- **判据**：把十条当自查表，每条问一句"上次真跑过吗、证据在哪"；答不出的就是没验过。
+- **判重**：库内 `假进度` 一处讲壳层纪律（假进度比没有进度更坏）属原则层；本条给可跑场景集，并独有"状态三分 / 拒绝即停 / 脱敏诊断件"三条具体判据，重叠 <35%。
+- **提升层**：工作流（个人助手回归清单）/ 可复用 Skill（十场景验收包）。触发词：personal agent benchmark、pending/blocked/done、approval denial、share-safe diagnostics、partial status。

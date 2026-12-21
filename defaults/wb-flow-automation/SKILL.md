@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.30.0
+version: 1.31.0
 module: AUTO
 modules: AUTO
 ---
@@ -402,16 +402,7 @@ modules: AUTO
 - **★占位的空 `Machine` 消息不是空结果**：它先占位再被 token 填满，收到它不代表模型返回了空串。
 - **提升层**：工作流（流式完成判定）+ 可复用 Skill（对接任意 SSE/流式接口时的收尾判据）。
 
-## r1395A-1 · 运行失败有三种"账"：内存、日志、超时各自一本，别用一个阈值去调
-
-- **来源**：activepieces.com/docs/flows/managing-memory（16,654 B，2026-12-17 r1395A 实拉；逐串命中 `Memory Limit Exceeded` / `Log Size Exceeded` / `Run failed due to exceeding the memory limit of 1024 MB` / `Run history size | 25 MB` / `File size per step | 10 MB` / `Run time | 10 minutes` / `Webhook size | 5 MB` / `Storage value | 512 KB` / `about 128 MB` / `AP_MAX_FLOW_RUN_LOG_SIZE_MB`）
-- **★内存装的是"全程还在用的一切"**：触发数据、**每一步的输出（一直留到流程结束）**、**循环每一轮的结果（不只最后一轮）**、下载或生成的文件、Code 步的数据。→ 循环 100 轮就是 100 份输出同时在内存里，轮数是内存的乘数。
-- **★三种失败对应三个阈值、三种修法**：`Memory Limit Exceeded`（工作空间不够）、`Log Size Exceeded`（产出多于运行历史能存，Cloud 25 MB／自建默认 50 MB）、`Timeout`（Cloud 10 分钟）。日志超限与内存超限诱因高度重合，但一个是"存不下"、一个是"跑不下"，改法也不同。
-- **★Cloud 限值表（不可改）**：内存 1 GB/次、单步文件 10 MB、运行历史 25 MB、运行 10 分钟、webhook 5 MB、Storage 单值 512 KB；**Code 步另有约 128 MB 的独立上限**，会先于主流程崩。
-- **★大列表不进 Storage，进 Tables**：Storage 只放跨运行的小值（游标、计数器、上次处理到的 id）。
-- **判据**：先在运行历史读**状态名**定位是哪本账，再按账调法（限流取数／分页／拆子流程／传文件不传内容／精简 Code 返回），不要一律"加内存"。
-- **提升层**：工具（平台失败面分类与定位）＋工作流（拆分与分页设计）。
-- 判重：`wb-flow-automation` r1394B-1 是 Pipedream 的 body/QPS/内存档位价目；本条是 Activepieces「三种失败状态各一本账 + 日志随循环轮数线性增长」的分类与定位法，轴在失败归因，不重叠。
+## r1395A-1 · 运行失败有三种"账"：内存、日志、超时各自一本，别用一个阈值去调 · （全文已下沉 references/knowledge-base.md 同名小节，r1504B-3 正文预算下沉）
 
 ## r1395A-2 · 超时只算"流内干活的时间"，排队与等审批不算
 
@@ -493,3 +484,14 @@ modules: AUTO
 - **★控制行在生产端缓冲**：判断在产出侧做一次，投递与客户端读结果而不是再解析文本，否则控制行会漏进草稿与流式打字。→ 判据：静默是协议字段，不是字符串匹配游戏。
 - **★静默不等于没输出**：静默用于"有意不打扰"，不能掩盖失败；"只失败了一个工具然后静默结束"仍记失败。条件触发器只在**另有一个只读检查能判定要不要跑**时才用，别拿它替代失败处理。
 - **★状态与工具面都要收窄**：任务状态上限 16 KB、只在"成功且必需投递已确认"后保存；`--tools ""` 会连条件检查用的工具一起禁掉；只读属主会话创建的任务永远只读。**提升层**：工具（payload 选择与静默协议）/ 工作流（无人值守验收清单）。触发词：NO_REPLY、静默成功、无人值守、payload 形态、condition trigger、16KB state。
+
+## r1504B-3 · 进度只发一条原地更新的状态行：延迟起步、中间失败不入稿、工具日志要显式开（来源：docs.openclaw.ai `/concepts/progress-drafts`（20,244 字符，2026-12-21 r1504B 实拉）；逐串命中 `turn one channel message into a live status line while an agent works, instead of a stack of temporary "still working" replies` / `Intermediate tool failures and nonzero command exits stay out of the draft` / `a start delay of 1.5 seconds` / `A straightforward text reply can finish without a progress draft` / `Either finalizes the draft or sends a separate answer and cleans up or stops updating the draft`）
+
+- **★形态先定**：一条状态行随工作推进被原地改写（读文件→跑测试→等批准），最后用终稿替换；不是每步发一条"还在处理"，把对话刷成状态堆。
+- **★延迟起步**：默认 1.5 秒后才建草稿；短任务在延迟内结束就**根本不产生草稿**——没有草稿也是正确结果。
+- **★中间失败默认不入稿**：工具报错与非零退出不进默认草稿（原文 `stay out of the draft`）；要看就显式打开工具行日志，此时失败行才出现，并逐工具一行。
+- **★标题与标签二选一**：已有状态标题时隐式标签不再显示，避免"Working + 正在做 X"两行同义互相挤位。
+- **★收尾只有两种合法形态**：把草稿定稿，或另发最终答案并停止更新草稿。**草稿停在半句，是最坏的一种"完成"**。
+- **判据**：长任务里用户看到的进度行数量应恒定（1 条在变），而不是随步数线性增长。
+- **判重**：库内 `假进度` 讲"不许暗示尚未发生的进度"（原则层），静默协议讲 NO_REPLY（是否发言）；本条讲**呈现形态**（单条原地更新、延迟起步、失败不入稿、收尾两态），重叠 <30%。
+- **提升层**：工作流（进度呈现纪律）/ 工具（草稿合成与延迟参数）。触发词：progress draft、live status line、start delay、toolProgress、finalize or replace、still working stack。

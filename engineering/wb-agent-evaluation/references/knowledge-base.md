@@ -3062,3 +3062,14 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★预检与干跑是默认动作**：`--dry-run` 先看会选哪些任务、`harness2-check` 先验环境；上真跑之前先证"选中的题目是对的"。
 - **判重**：与 §r1501A-2「干净上下文、双跑基线」互补（那条管对照设计，本条管**评测装置的可污染面与参数一致性**），重叠约 35%。**提升层**：工作流（评测前检查单）／工具（结果目录与参数记录）。
 - 触发词：答案可达、关沙箱评测、限网、同参数判分、seed 一致、换模型换 runs 目录、dry-run 预检。
+
+## r1504B-2 · 个人助手十场景回归包：状态三分、拒绝即停、脱敏诊断件要写成可跑的验收项（来源：docs.openclaw.ai `/concepts/personal-agent-benchmark-pack`（3,863 字符，2026-12-21 r1504B 实拉）；逐串命中 `personal-reminder-roundtrip` / `personal-preference-recall` / `personal-redaction-no-secret-leak` / `personal-approval-denial-stop` / `Proof-backed task status reporting that keeps pending, blocked, and done separate` / `Share-safe diagnostics artifacts that keep useful status while omitting raw personal content` / `reports partial status and keeps retry boundaries clear`）
+
+- **★十个场景即十处易错点**：提醒往返投递、会话/线程回复路由、偏好回忆、敏感值不外泄、短批准后的只读工具跟进、审批拒绝即停、任务状态三分、可分享诊断件、不许假进度、失败恢复报部分状态。每条都能直接当一次自查用。
+- **★状态三分是硬判据**：`pending / blocked / done` 必须分列（原文 `keeps pending, blocked, and done separate`）。把"卡住了"和"还没做"混成一个模糊词，等于让人无法判断要不要介入。
+- **★"拒绝即停"要能被测**：拒绝之后再换一条路径做同一件敏感读取＝违规，不是"换了个工具就不算"。
+- **★诊断件要"可用且不泄露"**：保留状态码、错误类别、失败阶段，剔除原始个人内容——两件事必须同时成立，只留其一是残件。
+- **★失败恢复报部分状态并守住重试边界**：说清哪些成了、哪些没有、重试从哪一步起；不许整段重来，也不许静默重试。
+- **判据**：把十条当自查表，每条问一句"上次真跑过吗、证据在哪"；答不出的就是没验过。
+- **判重**：库内 `假进度` 一处讲壳层纪律（假进度比没有进度更坏）属原则层；本条给可跑场景集，并独有"状态三分 / 拒绝即停 / 脱敏诊断件"三条具体判据，重叠 <35%。
+- **提升层**：工作流（个人助手回归清单）/ 可复用 Skill（十场景验收包）。触发词：personal agent benchmark、pending/blocked/done、approval denial、share-safe diagnostics、partial status。

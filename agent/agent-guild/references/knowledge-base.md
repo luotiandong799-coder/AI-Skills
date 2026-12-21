@@ -2209,3 +2209,13 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 ## r1473C-2 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1504B-1 · 并行的收益只在"减少争用"时成立：先写车道契约，再谈开几条（来源：docs.openclaw.ai `/concepts/parallel-specialist-lanes`（4,431 字符，2026-12-21 r1504B 直连实拉）；逐串命中 `Treat parallelism as a scarce-resource design problem, not just "more agents"` / `only one run should mutate a given session at a time` / `Tool capacity: shell, browser, network, and repository work can be slower than the model turn itself` / `Context budget: long transcripts make every future turn slower and less focused` / `Ownership ambiguity: duplicate agents doing the same job waste capacity` / `Non-goals: work it should hand off instead of attempting` / `Chat budget: quick answers stay in chat; long tasks acknowledge briefly, then run in a background sub-agent or task` / `instructs specialists to return results without further delegation`）
+
+- **★先算争用账，再决定开几条**：五处瓶颈——会话锁（同一会话同时只能有一个 run 在改）、全局模型容量、工具容量（shell/浏览器/网络/仓库常常比模型轮次更慢）、上下文预算（长记录让之后每一轮都更慢更散）、归属重叠（两个 agent 干同一件事）。新开的车道若改善不了这五点中的任何一点，只是多花配额。
+- **★车道契约落到每会话自动加载的那份指令文件里**，六段写死：目的 / 非目标（该转出去的就转出去）/ 对话预算（快答留在对话；长任务只回一句确认再转后台）/ 交接规则（不属于自己就说清归属并给紧凑交接摘要）/ 工具风险（能用最小工具面就用最小）/ 出口规则。
+- **★"专家不再向下委派"要明写**：专家拿到任务直接交结果，不许再开下一层——一条链能把并发预算吃空，还让责任归属消失。
+- **★优先级按业务价值分流**：直接对话与生产运维走高优先；调研、起草、批量编码在系统忙时转后台，别和人在抢同一条车道。
+- **判据**：并行度拉高后若"等工具"的墙钟没降，说明瓶颈不在模型——加车道无效，该加的是工具池或减少会话内争用。
+- **判重**：库内 `车道` 两处均指发布验收车道（包验收 / 多目标 Docker 并行），`二次委派` 0 命中；本条讲多 agent 的争用账本与车道契约，重叠 <25%。
+- **提升层**：工作流（车道划分与优先级）/ 可复用 Skill（车道契约六段模板）。触发词：specialist lane、contention、session lock、tool capacity、chat budget、non-goals、no further delegation。

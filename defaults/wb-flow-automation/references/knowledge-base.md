@@ -480,3 +480,14 @@
 - **★控制行在生产端缓冲**：判断在产出侧做一次，投递与客户端读结果而不是再解析文本，否则控制行会漏进草稿与流式打字。→ 判据：静默是协议字段，不是字符串匹配游戏。
 - **★静默不等于没输出**：静默用于"有意不打扰"，不能掩盖失败；"只失败了一个工具然后静默结束"仍记失败。条件触发器只在**另有一个只读检查能判定要不要跑**时才用，别拿它替代失败处理。
 - **★状态与工具面都要收窄**：任务状态上限 16 KB、只在"成功且必需投递已确认"后保存；`--tools ""` 会连条件检查用的工具一起禁掉；只读属主会话创建的任务永远只读。**提升层**：工具（payload 选择与静默协议）/ 工作流（无人值守验收清单）。触发词：NO_REPLY、静默成功、无人值守、payload 形态、condition trigger、16KB state。
+
+## r1504B-3 · 进度只发一条原地更新的状态行：延迟起步、中间失败不入稿、工具日志要显式开（来源：docs.openclaw.ai `/concepts/progress-drafts`（20,244 字符，2026-12-21 r1504B 实拉）；逐串命中 `turn one channel message into a live status line while an agent works, instead of a stack of temporary "still working" replies` / `Intermediate tool failures and nonzero command exits stay out of the draft` / `a start delay of 1.5 seconds` / `A straightforward text reply can finish without a progress draft` / `Either finalizes the draft or sends a separate answer and cleans up or stops updating the draft`）
+
+- **★形态先定**：一条状态行随工作推进被原地改写（读文件→跑测试→等批准），最后用终稿替换；不是每步发一条"还在处理"，把对话刷成状态堆。
+- **★延迟起步**：默认 1.5 秒后才建草稿；短任务在延迟内结束就**根本不产生草稿**——没有草稿也是正确结果。
+- **★中间失败默认不入稿**：工具报错与非零退出不进默认草稿（原文 `stay out of the draft`）；要看就显式打开工具行日志，此时失败行才出现，并逐工具一行。
+- **★标题与标签二选一**：已有状态标题时隐式标签不再显示，避免"Working + 正在做 X"两行同义互相挤位。
+- **★收尾只有两种合法形态**：把草稿定稿，或另发最终答案并停止更新草稿。**草稿停在半句，是最坏的一种"完成"**。
+- **判据**：长任务里用户看到的进度行数量应恒定（1 条在变），而不是随步数线性增长。
+- **判重**：库内 `假进度` 讲"不许暗示尚未发生的进度"（原则层），静默协议讲 NO_REPLY（是否发言）；本条讲**呈现形态**（单条原地更新、延迟起步、失败不入稿、收尾两态），重叠 <30%。
+- **提升层**：工作流（进度呈现纪律）/ 工具（草稿合成与延迟参数）。触发词：progress draft、live status line、start delay、toolProgress、finalize or replace、still working stack。

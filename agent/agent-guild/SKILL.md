@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.214.2
+version: 1.215.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -345,3 +345,13 @@ the CLI only adds atomicity and an audit trail.
 - **★独点2·虚拟节点**：每物理节点 100–256 vnode 使份额是多个小弧之和而均匀化（Dynamo=150、Cassandra=256）；生产甜点 100–500 vnode 负载 std 3–5%。实证 10万键 10→11节点：mod 搬90.9%、1vnode 搬12.2%但最忙2.25×、100vnode 搬8.2%最忙1.20×。
 - **★独点3·替代谱系**：Rendezvous/HRW（无需环、易加权）、Jump CH（零内存但只能末尾追加删）、Maglev（负载均衡器、重建贵）、Bounded-load（封顶(1+ε)均值）。固定分片数/无状态直接 modulo 更简单。落地：ketama/DynamoDB/Cassandra/Akamai/Nginx/Chord/Discord。与 r1381H Gossip 互补（Gossip 管谁在、本条管键归谁）。
 - 判重五重锁全库0专节；四态=增。触发词：一致性哈希、consistent hashing、虚拟节点、hash ring、Karger、HRW、Jump hash、ketama、最小重映射。
+
+## r1504B-1 · 并行的收益只在"减少争用"时成立：先写车道契约，再谈开几条（来源：docs.openclaw.ai `/concepts/parallel-specialist-lanes`（4,431 字符，2026-12-21 r1504B 直连实拉）；逐串命中 `Treat parallelism as a scarce-resource design problem, not just "more agents"` / `only one run should mutate a given session at a time` / `Tool capacity: shell, browser, network, and repository work can be slower than the model turn itself` / `Context budget: long transcripts make every future turn slower and less focused` / `Ownership ambiguity: duplicate agents doing the same job waste capacity` / `Non-goals: work it should hand off instead of attempting` / `Chat budget: quick answers stay in chat; long tasks acknowledge briefly, then run in a background sub-agent or task` / `instructs specialists to return results without further delegation`）
+
+- **★先算争用账，再决定开几条**：五处瓶颈——会话锁（同一会话同时只能有一个 run 在改）、全局模型容量、工具容量（shell/浏览器/网络/仓库常常比模型轮次更慢）、上下文预算（长记录让之后每一轮都更慢更散）、归属重叠（两个 agent 干同一件事）。新开的车道若改善不了这五点中的任何一点，只是多花配额。
+- **★车道契约落到每会话自动加载的那份指令文件里**，六段写死：目的 / 非目标（该转出去的就转出去）/ 对话预算（快答留在对话；长任务只回一句确认再转后台）/ 交接规则（不属于自己就说清归属并给紧凑交接摘要）/ 工具风险（能用最小工具面就用最小）/ 出口规则。
+- **★"专家不再向下委派"要明写**：专家拿到任务直接交结果，不许再开下一层——一条链能把并发预算吃空，还让责任归属消失。
+- **★优先级按业务价值分流**：直接对话与生产运维走高优先；调研、起草、批量编码在系统忙时转后台，别和人在抢同一条车道。
+- **判据**：并行度拉高后若"等工具"的墙钟没降，说明瓶颈不在模型——加车道无效，该加的是工具池或减少会话内争用。
+- **判重**：库内 `车道` 两处均指发布验收车道（包验收 / 多目标 Docker 并行），`二次委派` 0 命中；本条讲多 agent 的争用账本与车道契约，重叠 <25%。
+- **提升层**：工作流（车道划分与优先级）/ 可复用 Skill（车道契约六段模板）。触发词：specialist lane、contention、session lock、tool capacity、chat budget、non-goals、no further delegation。
