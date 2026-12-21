@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.0.4
+version: 1.1.0
 module: SI
 modules: SI,EI
 ---
@@ -365,18 +365,7 @@ modules: SI,EI
 
 - **与 `r982C-2`（Vault 只读 token / KV v2 最小策略）与 `skills-security-check` 的 `secrets audit` 分工**：那两条管**从哪取、用多大权限取**；本条管**怎么安全写进本地库、写坏怎么报**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（凭据入库面）／安全边界（防掩码回写、防命令行泄漏）／工作流（轮转闭环：audit → configure plan → dry-run → apply → audit → reload）。触发词：A-Z0-9_ 名字正则、64 KiB、empty credential、__OPENCLAW_REDACTED__、--value refused、value-file、not replay locally、PLACEHOLDER_VALUE、allow-host。
 
-## r1287C-1 · 审批门的绕过面在「谁的身份」，不在开关：管理员直通、API key 既跳过又能批准（来源：Activepieces《Flow Approvals》`activepieces.com/docs/flows/flow-approvals` 185,810 字符，2026-12-13 r1287C 实拉；逐串命中 `marked Sensitive and a user without the project Admin role publishes` / `the gate is skipped for them` / `A publish made with an API key skips the gate, and an API key can also approve or reject a request` / `The role editor can't give this right to a custom role` / `the flow stays offline until an approver reviews it`；全库 `skips the gate` 0）
-- **★审批只在「敏感项目 + 无管理员角色」这一交集上触发**：项目打上 `Sensitive` 标记（默认关，按项目开）后，**没有项目 Admin 角色的用户**发布时才生成审批请求，且**流程一直离线到有人批准**。→ 判据：**审批门按"对象敏感度 × 发布者角色"算**，不是全局开关。
-
-- **★管理员是直通、不是"批得更快"**：`the gate is skipped for them`——管理员既能直接发布又能批别人的请求。→ 判据：**门要算"谁能跳过"**，跳过的身份要能审计。
-
-- **★API key 是最大的绕过面，而且是双向的**：`A publish made with an API key skips the gate, and an API key can also approve or reject a request`——机器凭据**既免审批又自带审批权**。→ 判据：**自动化凭据不能同时是发布者和审批者**；要么禁 API key 发布敏感项目，要么把批准权只给人。
-
-- **★这个权利不能下放给自定义角色**：`The role editor can't give this right to a custom role`。→ 判据：**审批权是内置角色专属**，别指望靠加角色解决。
-
-- **★审批对象的粒度是"已发布的版本"**：草稿随便改，点 Request approval 才进入待审；批准前线上仍跑旧版本。→ 判据：**审的是将上线的那一版**，不是整个项目。
-
-- **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**策略叠加**；本条管**发布审批门的触发条件与绕过身份**，重叠约 25%，独有增量 >70%。→ **提升层**：安全边界（审批门绕过面）/ 工作流（敏感标记→请求→审批→上线）/ 可复用 Skill（发布审批自查：谁能跳、谁能批）。触发词：Flow Approvals、Sensitive project、Admin skip、API key approve、custom role、offline until approved。
+## r1287C-1 · 审批门的绕过面在「谁的身份」，不在开关：管理员直通、API key 既跳过又能批准 · （全文已下沉 references/knowledge-base.md 同名小节，r1505C-2 正文预算下沉）
 
 ## r1289A-3 · 凭据三向分离：看得见"用了谁" ≠ 能跑 ≠ 能看它产出的数据（来源：docs.n8n.io `changelog/readme.md` §Use your personal credentials in team projects（2.46.0，2026-10-27），85,388 字符，2026-12-13 r1289A 实拉；逐串命中 `Every workflow run acts as a person, and can only use the credentials that person is allowed to use` / `They can't run or publish the workflow with it, or see the execution data it produced` / `Publish checks` / `Existing published workflows keep running` / `projects that use the credential without a share as **Can view**`；全库 `Every workflow run acts as a person` 0 / `can't run or publish the workflow with it` 0）
 - **★权限判定的主体是"人"，不是"工作流"**：`Every workflow run acts as a person, and can only use the credentials that person is allowed to use`。→ 判据：**共享一条流不等于共享它的权限**——谁触发就以谁的凭据面为准，"换个人跑"换的是权限边界，不是执行者名字。
@@ -496,3 +485,12 @@ modules: SI,EI
 - **判据**：审"某个目录/仓库是否可信"时，先问三句——信任状态存在哪、凭据从哪来、路径怎么判界；三问答不出就当作不可信。
 - **判重**：库内 r1143C 讲 `-p` 跳过信任流程、r1249A-2 讲目录授权不等于配置加载；本条补**信任状态存放位置 / 凭据优先序 / realpath 判界 / 沙箱失败即拦**四条机制，重叠约 40%，独有增量 >55%。**提升层**：工具 / 工作流。
 - 触发词：trust 存 home、仓库不能自证、.env 不覆盖 shell 凭据、deny 优先、headless 默认拒、realpath 判界、沙箱失败即拦。
+
+## r1505C-2 · 运行记录的最小字段集：连到"发布版本"与"审批"，只留可检视的输入输出动作依赖，不留私有思维链（来源：同上 Dify 博客《How to Monitor and Evaluate AI Agents in Production》（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `A useful run record connects the request to the agent and release, trigger source, workflow, user or system context, model and knowledge operations, tool calls, approvals, timing, usage, and final outcome` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions` / `More data is not automatically better. Prompts, retrieved documents, tool parameters, and user messages may contain confidential information` / `treats collection, redaction, access, sampling, and retention as part of monitoring design`）
+
+- **★最小可重建字段集（九项）**：请求 → agent 与**发布版本** → 触发来源 → 工作流 → 用户/系统上下文 → 模型与知识操作 → 工具调用 → **审批** → 时序与用量 → 最终结果。缺"发布版本"就无法回答"是不是这次改动弄坏的"；缺"审批"就无法复现"谁放行的"。
+- **★要的是可检视件，不是内心戏**：留输入、输出、动作、依赖、流程决策；**不采集私有思维链**——CoT 既不可靠也不该留。
+- **★数据多不等于好**：提示、检索文档、工具参数、用户消息都可能含机密；采集、脱敏、访问控制、采样、留存期限**属于监控设计本身**，不是上线后再补的事。
+- **判据**：任取一条被质疑的运行，若无法只凭记录回答"谁在什么版本、被什么触发、动了哪些工具、谁批的、花了多少、结果如何"，记录就不合格。
+- **判重**：库内 `trace` 多处讲调用链，§r1500A-2 讲信任状态与凭据不进项目文件；本条给**九项字段集 + 不存 CoT + 采集即设计（含脱敏/采样/留存）**，重叠 <35%。
+- **提升层**：工具（日志字段 schema）/ 工作流（复盘前置条件）。触发词：run record、agent and release、trigger source、approvals、inspectable not chain-of-thought、collection redaction access sampling retention。

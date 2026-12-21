@@ -2259,3 +2259,12 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **判据**：审"某个目录/仓库是否可信"时，先问三句——信任状态存在哪、凭据从哪来、路径怎么判界；三问答不出就当作不可信。
 - **判重**：库内 r1143C 讲 `-p` 跳过信任流程、r1249A-2 讲目录授权不等于配置加载；本条补**信任状态存放位置 / 凭据优先序 / realpath 判界 / 沙箱失败即拦**四条机制，重叠约 40%，独有增量 >55%。**提升层**：工具 / 工作流。
 - 触发词：trust 存 home、仓库不能自证、.env 不覆盖 shell 凭据、deny 优先、headless 默认拒、realpath 判界、沙箱失败即拦。
+
+## r1505C-2 · 运行记录的最小字段集：连到"发布版本"与"审批"，只留可检视的输入输出动作依赖，不留私有思维链（来源：同上 Dify 博客《How to Monitor and Evaluate AI Agents in Production》（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `A useful run record connects the request to the agent and release, trigger source, workflow, user or system context, model and knowledge operations, tool calls, approvals, timing, usage, and final outcome` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions` / `More data is not automatically better. Prompts, retrieved documents, tool parameters, and user messages may contain confidential information` / `treats collection, redaction, access, sampling, and retention as part of monitoring design`）
+
+- **★最小可重建字段集（九项）**：请求 → agent 与**发布版本** → 触发来源 → 工作流 → 用户/系统上下文 → 模型与知识操作 → 工具调用 → **审批** → 时序与用量 → 最终结果。缺"发布版本"就无法回答"是不是这次改动弄坏的"；缺"审批"就无法复现"谁放行的"。
+- **★要的是可检视件，不是内心戏**：留输入、输出、动作、依赖、流程决策；**不采集私有思维链**——CoT 既不可靠也不该留。
+- **★数据多不等于好**：提示、检索文档、工具参数、用户消息都可能含机密；采集、脱敏、访问控制、采样、留存期限**属于监控设计本身**，不是上线后再补的事。
+- **判据**：任取一条被质疑的运行，若无法只凭记录回答"谁在什么版本、被什么触发、动了哪些工具、谁批的、花了多少、结果如何"，记录就不合格。
+- **判重**：库内 `trace` 多处讲调用链，§r1500A-2 讲信任状态与凭据不进项目文件；本条给**九项字段集 + 不存 CoT + 采集即设计（含脱敏/采样/留存）**，重叠 <35%。
+- **提升层**：工具（日志字段 schema）/ 工作流（复盘前置条件）。触发词：run record、agent and release、trigger source、approvals、inspectable not chain-of-thought、collection redaction access sampling retention。

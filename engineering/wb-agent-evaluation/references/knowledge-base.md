@@ -3073,3 +3073,12 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **判据**：把十条当自查表，每条问一句"上次真跑过吗、证据在哪"；答不出的就是没验过。
 - **判重**：库内 `假进度` 一处讲壳层纪律（假进度比没有进度更坏）属原则层；本条给可跑场景集，并独有"状态三分 / 拒绝即停 / 脱敏诊断件"三条具体判据，重叠 <35%。
 - **提升层**：工作流（个人助手回归清单）/ 可复用 Skill（十场景验收包）。触发词：personal agent benchmark、pending/blocked/done、approval denial、share-safe diagnostics、partial status。
+
+## r1505C-1 · 监控/可观测/评估三问分工，缺一门各有盲区；"状态成功"不等于任务成功，根因常在 agent 之外（来源：Dify 博客《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation`（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `Monitoring shows what changed. Observability helps explain why. Evaluation determines whether the result was good enough` / `What changed over time?` / `Why did this run behave this way?` / `Was the result good enough?` / `Monitoring without evaluation can show that an agent is fast and inexpensive without showing whether it is useful. Evaluation without observability can identify a poor result without revealing the cause` / `A successful status does not prove task success` / `The root cause may sit outside the agent: an upstream node may pass incomplete data, a branch may route incorrectly, or a validator may accept an output it should reject`）
+
+- **★三问问的是不同事**：监控问"时间上变了什么"（量、失败、延迟、反馈、token、成本）；可观测问"这次运行为什么这样"（轨迹、模型与工具调用、上下文、流程路径）；评估问"结果够不够好"（任务成功、接地、策略、人工复核）。
+- **★缺一门的盲区是确定的**：只监控不评估 → 只知道又快又便宜，不知道有没有用；只评估不可观测 → 知道结果差但说不清原因；只可观测不监控 → 轨迹很详细但没人看，直到用户报错。
+- **★成功状态不证明任务成功**：运行层面"没报错"只证执行路径跑通；判任务成败要另有一套。
+- **★根因常在 agent 之外**：上游节点传了不完整数据、分支路由错、校验器放过了本该拒绝的输出——都是"agent 表现差"的外部原因。→ 判据：先按"输入/路由/校验/agent"四层定位，再改 agent。
+- **判重**：库内 §r1504B-2 是十场景回归包（怎么测），§r1497 系评测口径讲打分；本条讲**三问分工与各自盲区 + 成功≠成功 + 根因四层定位**，重叠 <35%。
+- **提升层**：工作流（排障顺序）/ 可复用 Skill（监控三问清单）。触发词：monitoring what changed、observability why、evaluation good enough、blind spots、successful status not task success、root cause outside agent。

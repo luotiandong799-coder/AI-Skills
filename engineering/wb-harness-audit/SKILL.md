@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.26.2
+version: 1.27.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -80,16 +80,7 @@ modules: VI,KI
 - **提升层**：工作流（7 天窗口基线 → 单变量改动 → 同窗口复测）/ 工具（cost/latency/usage 三命令分工）。
 
 ## r1251A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
-## r1251C-3 · 大任务启动前先出"预算书"与三道外部数据闸；没有沙箱就降级为待验证（来源：GitHub `cloudflare/security-audit-skill`·README，2026-12-12 实拉；逐串命中 `OSV`=21 但无"先报价后开跑"用法 / `symlink` 无"审计中混版本"用法）
-
-- **★ 先跑 advise，再动 agent**：启动前先算出一份**预算书**——要跑哪些步骤、几个 agent、大概多久、大概多少钱、以及**要问用户的清单**，展示给人看再开工。没有这份预算书，"要不要做"这个决定被默认成了"已经开始做"。
-- **★ 三道闸各管一类外部数据**：① 起 agent 之前（花算力）② 把公开包名/版本发给外部 advisory 库（OSV）之前（出网）③ 取第三方依赖源码之前（入不可信代码）。三件事分开问，因为风险类型不同：花钱、出网、引进不可信输入。
-- **★ 代码只去一个地方**：只发给自己 harness 的模型供应商，"你的代码不在别处"要作为承诺写出来；报告与基线**默认私有**，因为它们列出的是尚未修复的缺陷。
-- **★ 没有 OS 级沙箱就不执行目标代码**：六阶段里要跑构建/测试/浏览器/fuzzer 时，沙箱必须禁外网、用净化白名单环境、设资源上限、只允许写指定 scratch；这些控制缺一项，就把线索保留为 `needs_validation` 并写清"还缺哪个事实"，**不硬跑**。能力不足时降级，比带着不确定执行更安全。
-- **★ 审计期间被审对象必须是冻结的**：技能/工具要**拷贝**进 harness 而不是软链——审计中途仓库变更会混进两个版本的结果；工具自己也会警告"软链或未提交改动"。
-- **★ 怎么选跑法看触发频率**：每次 MR 跑 diff、每次推主干或每晚跑增量、发版前/大功能后/每周跑全量、要害代码跑两次或加第二遍单元；按"多久变一次 + 值多少钱"选，不按"哪种最全"选。
-
-**分工**：本条管"审计/大任务开工前的成本与数据边界"，不重复 `wb-harness-audit` 已有的运行时归属与环境隔离条目，也不重复 `wb-execute-discipline` 的预算超限机制。**提升层**：工作流层（开工前闸门）+ 工具层（advise 预算书 / needs_validation 降级）。**触发词**：审计预算、开工前确认、外部数据边界、沙箱缺失、needs_validation、审计冻结。
+## r1251C-3 · 大任务启动前先出"预算书"与三道外部数据闸；没有沙箱就降级为待验证 · （全文已下沉 references/knowledge-base.md 同名小节，r1505C-3 正文预算下沉）
 
 ## r1272A-1 · 审计先行：审计行写不成，动作就不许发生（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272A 经 GitHub contents API 实拉；逐串命中 `The gateway is the only way in` / `writes the audit row, and only then calls the computer` / `There is no path that acts without the record existing first` / `every refusal carries the rule that caused it` / `resolves the target from a server-held snapshot`；全库 `审计先行` 0、`先落审计` 0、`audit row` 仅 3 处且均为“审批决策要留一行”用法）
 
@@ -496,3 +487,12 @@ modules: VI,KI
 - **判据**：报"agent 能力提升"必须说明改的是八格里的哪几格、改进循环跑了几轮、教训以什么证据写回；只说"调了 prompt"不算。
 - **判重**：库内无 `harness2`、`Propose–Probe–Compose`；与 `wb-harness-audit` 既有"审计维度"重叠约 30%，增量在**八格清单 + 无 GT 的行为对比 + 双层递归写回**。**提升层**：工作流（改进循环）／可复用 Skill（八格诊断表）。
 - 触发词：harness 八组件、Propose-Probe-Compose、无需 ground truth、improvement harness、parallel vs sequential recursion、递归预算 k。
+
+## r1505C-3 · 评估分四族（结果/轨迹/策略/运行），单一总分掩盖"该修哪里"：接地差指向检索，工具用错指向路由，成本要按价值判读（来源：同上 Dify 博客《How to Monitor and Evaluate AI Agents in Production》（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `Outcome evaluation asks whether the task was completed correctly` / `Trajectory evaluation asks whether the agent used the right tools and followed an acceptable path` / `Policy evaluation asks whether the run stayed inside required data, action, and approval boundaries` / `Operational evaluation asks whether the result met acceptable time, cost, reliability, and escalation limits` / `A single overall quality score can also hide where the fix belongs: poor grounding points toward retrieval or source data, while incorrect tool use points toward routing or tool configuration` / `A more expensive run may be justified if it completes a high-value task reliably, while a cheap run that creates rework destroys value` / `Offline evaluation tests proposed changes against representative tasks, difficult cases, historical failures, and high-risk scenarios before release`）
+
+- **★四族分开打分**：结果（做得对不对）、轨迹（工具用对没、路径可接受吗）、策略（有没有越出数据/动作/审批边界）、运行（时间、成本、可靠性、升级上限）。
+- **★单一总分是遮盖器**：接地差 → 查检索与源数据；工具用错 → 查路由与工具配置。→ 判据：报分必须能指到"该改哪一层"，只报一个总分的评估不能拿去排优先级。
+- **★离线先行、在线校准**：离线用代表性任务、难题、历史失败与高风险场景做发布前回归；在线用真实交互抽样补盲区。两边测的不是同一件事，不能互相替代。
+- **★成本按价值判读**：贵的运行若能可靠完成高价值任务就值；便宜的运行若制造返工就在毁灭价值。→ 判据：把返工成本算进"便宜"的账里。
+- **判重**：库内 §r1504B-2 是十场景回归包（用例面），§r1505C-1 是监控三问（证据面）；本条讲**评估四族 + 总分遮盖归因 + 离线/在线分工 + 成本价值判读**，重叠 <35%。
+- **提升层**：可复用 Skill（评估维度表）/ 工作流（按归因排修复优先级）。触发词：outcome/trajectory/policy/operational evaluation、single score hides fix、grounding points to retrieval、tool misuse points to routing、offline vs online、cheap run rework。

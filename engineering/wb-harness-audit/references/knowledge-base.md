@@ -509,3 +509,12 @@
 - **判据**：报"agent 能力提升"必须说明改的是八格里的哪几格、改进循环跑了几轮、教训以什么证据写回；只说"调了 prompt"不算。
 - **判重**：库内无 `harness2`、`Propose–Probe–Compose`；与 `wb-harness-audit` 既有"审计维度"重叠约 30%，增量在**八格清单 + 无 GT 的行为对比 + 双层递归写回**。**提升层**：工作流（改进循环）／可复用 Skill（八格诊断表）。
 - 触发词：harness 八组件、Propose-Probe-Compose、无需 ground truth、improvement harness、parallel vs sequential recursion、递归预算 k。
+
+## r1505C-3 · 评估分四族（结果/轨迹/策略/运行），单一总分掩盖"该修哪里"：接地差指向检索，工具用错指向路由，成本要按价值判读（来源：同上 Dify 博客《How to Monitor and Evaluate AI Agents in Production》（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `Outcome evaluation asks whether the task was completed correctly` / `Trajectory evaluation asks whether the agent used the right tools and followed an acceptable path` / `Policy evaluation asks whether the run stayed inside required data, action, and approval boundaries` / `Operational evaluation asks whether the result met acceptable time, cost, reliability, and escalation limits` / `A single overall quality score can also hide where the fix belongs: poor grounding points toward retrieval or source data, while incorrect tool use points toward routing or tool configuration` / `A more expensive run may be justified if it completes a high-value task reliably, while a cheap run that creates rework destroys value` / `Offline evaluation tests proposed changes against representative tasks, difficult cases, historical failures, and high-risk scenarios before release`）
+
+- **★四族分开打分**：结果（做得对不对）、轨迹（工具用对没、路径可接受吗）、策略（有没有越出数据/动作/审批边界）、运行（时间、成本、可靠性、升级上限）。
+- **★单一总分是遮盖器**：接地差 → 查检索与源数据；工具用错 → 查路由与工具配置。→ 判据：报分必须能指到"该改哪一层"，只报一个总分的评估不能拿去排优先级。
+- **★离线先行、在线校准**：离线用代表性任务、难题、历史失败与高风险场景做发布前回归；在线用真实交互抽样补盲区。两边测的不是同一件事，不能互相替代。
+- **★成本按价值判读**：贵的运行若能可靠完成高价值任务就值；便宜的运行若制造返工就在毁灭价值。→ 判据：把返工成本算进"便宜"的账里。
+- **判重**：库内 §r1504B-2 是十场景回归包（用例面），§r1505C-1 是监控三问（证据面）；本条讲**评估四族 + 总分遮盖归因 + 离线/在线分工 + 成本价值判读**，重叠 <35%。
+- **提升层**：可复用 Skill（评估维度表）/ 工作流（按归因排修复优先级）。触发词：outcome/trajectory/policy/operational evaluation、single score hides fix、grounding points to retrieval、tool misuse points to routing、offline vs online、cheap run rework。
