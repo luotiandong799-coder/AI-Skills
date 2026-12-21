@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.15.0
+version: 1.16.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -227,3 +227,11 @@ version: 1.15.0
 - **★`success` 只在"已结清"时出现**：仍在运行或结果未知的工具**省略 `success`**，不会被记成成功完成。→ 判据：统计成功率必须同时数"缺 success"的条数，否则把未决算成了失败或漏算。
 - **★脱敏是尽力而为，不是保证**：导出前替换凭据与已知秘密字段、图片数据、本地状态路径、工作区路径（`$WORKSPACE_DIR`）与家目录；但**redaction 不知道每个业务自己的秘密**——对外分享前必须人工过一遍。导出命令本身是 **owner 命令**（要常规命令授权＋渠道 owner 校验）。
 - **★要关要在启动前关**：`OPENCLAW_TRAJECTORY=0` 必须**在启动 OpenClaw 之前**设，运行中改无效；关闭后 `/export-trajectory` 仍能导 transcript 分支，但编译后上下文、provider artifacts、prompt 元数据会缺。慢盘上用 `OPENCLAW_TRAJECTORY_FLUSH_TIMEOUT_MS`（默认 **10,000 ms**）延长冲刷等待——它只影响超时日志，**不改尺寸上限**。bundle 由 `manifest.json` + `events.jsonl` + 分支/元数据/artifacts/prompts/系统提示/工具定义等文件组成，会话没采到的部分会缺文件而非空文件。**提升层**：工具（轨迹采集与导出限额）／工作流（排障取证的取数顺序）。触发词：10 MiB 滚动窗口、50 MiB 导出、200k/250k 事件、256 KiB 记录、success 只给结清、redaction best-effort、导出要 owner、启动前关采集。
+
+## r1510A-3 · 单写者所有权 + "有限准入≠完整性裁决"：启动不跑全库检查，损坏页可能一直没被读到（来源：docs.openclaw.ai `reference/database-schemas/integrity-and-recovery`，29,876 字符，2026-12-21 r1510A 实拉；逐串命中 `The Gateway process owns every OpenClaw database and its state` / `either go through the Gateway or hold exclusive ownership while the Gateway is stopped` / `On Windows, path casing and extended-length prefixes do not create separate owners` / `Bounded admission is not a full integrity verdict. Damaged pages that no request has read can exist while the Gateway runs` / `Recorded corruption never receives bounded admission and refuses later reads and writes until Doctor verifies and clears it` / `never run `PRAGMA integrity_check`, `PRAGMA quick_check`, or a whole-file `PRAGMA foreign_key_check` on a live database`）
+
+- **★所有权是排他的、按进程而不是按路径**：Gateway 拥有所有库；CLI / Doctor / cron / 插件子进程要么走 Gateway，要么在 **Gateway 停止时**独占。Windows 上**大小写与长路径前缀不产生第二个 owner**。所以"修库/恢复库"必须先停 Gateway，否则拿到的是 `undergoing offline maintenance`（别人持有状态）或 `Internal state ownership error`（本次命令丢了维护范围）。
+- **★启动只做"有限准入"，不是完整性结论**：常规启动只做 WAL 恢复、schema/所有权检查、有界头部检查；普通打开记录 `deferred`/`pending` 且**没有任何东西会去调度它**。全库 `integrity_check`/`quick_check`/外键检查**只在显式 `openclaw doctor`、备份、复制、恢复时跑**——活库上跑全库检查本身是被禁止的。
+- **★"没报错"不等于"没坏"**：损坏页只要没被请求读到，Gateway 就能一直跑。反过来，**已记录损坏永不获得有限准入**，在 Doctor 校验并清除前拒绝读写。判据：感觉数据可疑就走显式校验，别指望启动日志。
+- **★大库要绕开冻结快照**：库与 journal 合计超过 **64 MiB** 时 `database ownership status` 会跳过冻结 SQLite 快照；要查所有权就改用**已合并备份**跑 `preflight <path> --json`。冷归档会话要先恢复，否则启动维护无法重建其投影。
+- **提升层**：工具（本地库体检）／工作流（"先停写者再修库"的顺序纪律）。触发词：single writer、数据库所有权、bounded admission、integrity_check、quick_check、PRAGMA、quarantine、offline maintenance、冷归档。

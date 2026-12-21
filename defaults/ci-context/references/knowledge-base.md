@@ -671,3 +671,11 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★只有推理的回合要剔，但先判成因**：只含 thinking/redacted-thinking 的回合，在「输出上限把回合截断」或「静默清理删掉了唯一的 NO_REPLY 文本」之后，才从内存重放副本里省略——目的是**防止隐藏推理并入后续 assistant 工具回合**；有可见文本、工具调用或未知内容块的回合不动，存储 transcript 不改。
 - **★无可见输出的语音回合按语音文本重放**：一个既无可见文本也无工具调用、但记录了语音（`openclawDelivery.tts.text`）的 assistant 回合，把这段语音当作它的文本重放，后续回合才看得到答案。
 - 判据：清理空块时必须先问"这条空块有没有签名/有没有不透明重放状态/是不是语音回合"，三个问题决定删、留、还是替换成占位。提升层：**模型**（前缀稳定性与推理边界）＋**工作流**（重放清理的判定顺序）。触发词：空块清理、byte-for-byte、opaque replay state、omitted-content 占位、NO_REPLY 静默清理、tts.text 语音回合。
+
+## r1510A-4 · 用量有四个互不通兑的口径：会话快照、每消息页脚、跨会话面板、供应商配额窗口（来源：docs.openclaw.ai `reference/api-usage-costs`，11,789 字符，2026-12-21 r1510A 实拉；逐串命中 `These totals describe the available local session history, not a provider invoice or lifetime billing ledger` / `If the live session snapshot is sparse, `/status` recovers token/cache counters and the active model label from the latest transcript usage entry. Existing nonzero live values win over transcript data` / `Subscription-style OAuth/token and CLI runtimes show tokens only unless they supply compatible usage metadata plus an explicit local price` / `Missing dates count as zero-usage calendar days; they are not skipped to create a denser window` / `A `√` badge means square-root compression is keeping low-usage days visible` / `MiniMax's raw `usage_percent` / `usagePercent` fields report remaining quota, so OpenClaw inverts them; count-based fields win when present`）
+
+- **★四个口径别混账**：`/status`＝当前会话快照＋最后一条回复的**估算成本**；`/usage full|tokens|cost|off`＝每消息页脚；Control UI Usage＝跨会话按 provider/model/agent/channel/token 类型拆分；`status --usage`/`channels list`＝**供应商配额窗口**（`X% left`）。面板自己写明：这些是**本地会话历史，不是供应商发票或终身账单**。
+- **★快照稀疏时要"补"但别覆盖**：`/status` 在实时快照稀疏时从 transcript 最近一条 usage 记录补 token/缓存计数与模型名，**已有的非零实时值优先**；只有当存储总量缺失或更小时，prompt 级的 transcript 总量才可能胜出。
+- **★订阅制/CLI 只能给 token**：OAuth 订阅与 CLI 运行时**默认只显示 token**，除非既提供兼容的 usage 元数据又显式配了本地价格；Claude CLI 无逐消息美元估算，`/usage full` 也显示不出成本。判据：报价前先问"这口径给的是 token 还是钱"。
+- **★图表与缺口规则**：短窗口对比时**缺失日期按零使用日计入**，不许跳过缺失日期把曲线"拉密"；日轴用 `√` 压缩是为了让小用量日仍可见；同一 session ID 挂在**不同 agent** 下是两条独立记录，会话 reset 后分组历史仍可见；**缺价格的条目要显式告警**，不许静默当 0。
+- **提升层**：工具（token/成本核算）／工作流（选口径再报数）。触发词：/status、/usage、usage footer、成本估算、配额窗口、token 统计、供应商账单、sqrt 压缩。

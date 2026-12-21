@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.39.0
+version: 1.40.0
 agent_created: true
 module: SI
 description: >-
@@ -470,3 +470,19 @@ description: >-
 - **★顺序可显式改，别靠摆位碰运气**：工作流设置里能改执行顺序。→ 判据：有竞态疑虑的流程，把顺序改成显式配置并写进交付说明，而不是"我记得当时摆在上边"。
 - **接手/交付时的自检**：①这条流程是 1.0 前还是后建的？②两条分支会写同一个东西吗？③顺序是摆位决定的还是设置里定死的？三问任一答不上，就别声称"顺序无关"。
 - **与 §r1508B-1（句柄不保活）分工**：那条管进程活多久，本条管**同一次执行内哪条分支先动**。→ **提升层**：工作流（分支顺序与竞态规避）/ 可复用 Skill（接手流程的三问自检）。触发词：execution order、canvas position、branch order、complete one branch before starting another、topmost to bottommost、leftmost first。
+
+## r1510A-1 · 富输出的三条通道各管一件事：结构化字段管附件、`[[...]]` 管呈现提示、`[embed]` 只管 Web 渲染（来源：docs.openclaw.ai `reference/rich-output-protocol`，7,215 字符，2026-12-21 r1510A 实拉；逐串命中 `Structured `mediaUrl` / `mediaUrls` fields for attachment delivery` / `Structured media fields and `[[...]]` tags are delivery metadata. `[embed ...]` is the separate web-only rich-render path; it is not a media alias` / `Tools, plugins, browser output, message actions, and streaming block payloads must use structured attachment fields, not text commands` / `put `MEDIA:` and the file reference on their own line` / `These remain ordinary text and do not attach media`）
+
+- **★三通道分工**：结构化 `mediaUrl`/`mediaUrls`＝附件交付；`[[audio_as_voice]]`、`[[reply_to_current]]`/`[[reply_to:<id>]]`＝呈现与回复元数据；`[embed ref|url=... /]`＝仅 Control UI 的富渲染。**`[embed]` 不是媒体别名**，`[view ...]` 自 2026.4.11 起对**新输出无效**；只有 URL 型 embed 能渲染，块级内联 HTML 写法不渲染，Web UI 会把 shortcode 从可见文本里剥掉再内联渲染。
+- **★`MEDIA:` 行的三条硬规则**：必须**独占一行**（整行可加粗/斜体/包反引号，仍算合法）；**行首前面还有文字就退化为普通文本**（`Here is your image: MEDIA:/path` 不挂附件）；路径/URL 里带标点用**双引号**包住（`MEDIA:"https://…?token=ends,"`），标点仍属于引用。
+- **★远程附件只收公开 https**：`http:`、loopback、link-local、私网、内部主机名一律拒绝；本地附件收绝对路径、工作区相对路径、`~/`，但仍过读取策略与媒体类型检查；跨执行主机的文件必须先以托管附件形式送达。**`text` 返回里塞附件不是通道**：工具/插件/流式块必须走结构化字段（`{ "text": "...", "mediaUrl": "/workspace/image.png" }`、`message(action=send)` 用 `media`/`attachments[]`）。
+- 判据：交付媒体先问"这是附件、是提示、还是 Web 卡片"，再选通道；**绝不用一句 Markdown 图片语法冒充附件**（普通 `![alt](url)` 默认仍是文本，只有渠道出站适配器显式 opt-in 才转媒体）。WebChat 允许从**已提交的 commentary** 里挂媒体，但那是兼容路径、绑定具体已提交消息与当前 run，不扩大文件读取权限。
+- **提升层**：工具（交付通道选择）／工作流（附件失败排查顺序：先看是不是独占行→再看是否公开 https→再看策略）。触发词：富输出、rich output、mediaUrl、MEDIA 行、embed、reply_to、audio_as_voice、附件交付失败。
+
+## r1510A-2 · 长消息切块要"先转 IR 再按渲染后尺寸切"：按源字符切会在渠道转义后爆上限、把格式切断（来源：docs.openclaw.ai `concepts/markdown-formatting`，9,993 字符，2026-12-21 r1510A 实拉；逐串命中 `OpenClaw converts outbound Markdown into a shared intermediate representation (IR) before rendering channel-specific output` / `Offsets are UTF-16 code units so Signal style ranges align with its API directly` / `The rendered-size chunker measures each candidate after channel escaping and link rewriting, and returns the accepted source slice together with its rendered payload` / `style and link spans are sliced with the text` / `Prefixes are added while rendering, so they count toward each channel's message limit without changing IR span offsets` / `Fenced code contents keep their literal lines rather than receiving quote markers`）
+
+- **★三段流水线**：Markdown → IR（纯文本＋样式跨度＋链接跨度）→ 按渠道 marker 表渲染。IR 的偏移单位是 **UTF-16 code unit**（Signal 的 style range 直接用）；表格只有在渠道 opt-in table mode 时才解析。
+- **★切块量的是"渲染后"而不是"源文本"**：候选块先做渠道转义与链接重写，再按渲染尺寸判断，返回的是"被接受的源切片 + 它渲染出的 payload"。这样一条长消息在 Slack `<url|label>`、Telegram HTML 之后仍然合规；切块时**样式与链接跨度随文本一起切片**，不会在跨度中间断开。
+- **★引用块前缀在渲染期加**：`>` + 空格逐行加，**计入渠道上限但不改 IR 偏移**；续到后续块的行也要加；**围栏代码块内的行不加引用符**，保留字面行。判据：算长度必须在加完前缀之后算，否则每块都超一点。
+- **★别自己拼 HTML 当渠道通用格式**：原始内联 HTML 词素按原字节保留、属性值里的 Markdown 标记不解析，HTML 块解析默认关闭（容器里的 Markdown 仍生效）。输出端要的是"IR → 渠道 native markup"，不是"一份 HTML 打天下"。
+- **提升层**：工具（跨渠道排版）／可复用 Skill（长文分段模板）。触发词：Markdown IR、切块、chunk、UTF-16 偏移、rendered-size、引用前缀、渠道渲染、消息超限。

@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.30.2
+version: 2.31.0
 module: CI
 modules: CI
 ---
@@ -159,3 +159,11 @@ modules: CI
 - **★独点2·四支柱**：Tiling（Q/K/V 切块进 SRAM，S/P 从不回 HBM）+Online Softmax（维护 m/l/O，correction=exp(m−m_new) 重新缩放旧输出再合并新 tile）+重计算（反向不存 P 从 Q/K/V/O/L 重算，+33% FLOPs 换 IO）+Kernel Fusion（单 kernel）。
 - **★独点3·收益边界**：BERT-large +15% wall-clock、GPT-2 3×、LRA 2.4×；N=4096 显存 130MB→1MB（−95%）；<256 token 收益极小、2K–16K 显著、16K+ 必需。FA1/2/3 谱系（并行/异步FP8）；与 RingAttention 同源于 online softmax。
 - 判重五重锁全库0专节；四态=增。触发词：FlashAttention、IO-aware、tiling、online softmax、HBM、SRAM、kernel fusion、logsumexp。
+
+## r1510A-4 · 用量有四个互不通兑的口径：会话快照、每消息页脚、跨会话面板、供应商配额窗口（来源：docs.openclaw.ai `reference/api-usage-costs`，11,789 字符，2026-12-21 r1510A 实拉；逐串命中 `These totals describe the available local session history, not a provider invoice or lifetime billing ledger` / `If the live session snapshot is sparse, `/status` recovers token/cache counters and the active model label from the latest transcript usage entry. Existing nonzero live values win over transcript data` / `Subscription-style OAuth/token and CLI runtimes show tokens only unless they supply compatible usage metadata plus an explicit local price` / `Missing dates count as zero-usage calendar days; they are not skipped to create a denser window` / `A `√` badge means square-root compression is keeping low-usage days visible` / `MiniMax's raw `usage_percent` / `usagePercent` fields report remaining quota, so OpenClaw inverts them; count-based fields win when present`）
+
+- **★四个口径别混账**：`/status`＝当前会话快照＋最后一条回复的**估算成本**；`/usage full|tokens|cost|off`＝每消息页脚；Control UI Usage＝跨会话按 provider/model/agent/channel/token 类型拆分；`status --usage`/`channels list`＝**供应商配额窗口**（`X% left`）。面板自己写明：这些是**本地会话历史，不是供应商发票或终身账单**。
+- **★快照稀疏时要"补"但别覆盖**：`/status` 在实时快照稀疏时从 transcript 最近一条 usage 记录补 token/缓存计数与模型名，**已有的非零实时值优先**；只有当存储总量缺失或更小时，prompt 级的 transcript 总量才可能胜出。
+- **★订阅制/CLI 只能给 token**：OAuth 订阅与 CLI 运行时**默认只显示 token**，除非既提供兼容的 usage 元数据又显式配了本地价格；Claude CLI 无逐消息美元估算，`/usage full` 也显示不出成本。判据：报价前先问"这口径给的是 token 还是钱"。
+- **★图表与缺口规则**：短窗口对比时**缺失日期按零使用日计入**，不许跳过缺失日期把曲线"拉密"；日轴用 `√` 压缩是为了让小用量日仍可见；同一 session ID 挂在**不同 agent** 下是两条独立记录，会话 reset 后分组历史仍可见；**缺价格的条目要显式告警**，不许静默当 0。
+- **提升层**：工具（token/成本核算）／工作流（选口径再报数）。触发词：/status、/usage、usage footer、成本估算、配额窗口、token 统计、供应商账单、sqrt 压缩。
