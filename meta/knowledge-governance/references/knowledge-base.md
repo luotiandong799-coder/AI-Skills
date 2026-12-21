@@ -1996,3 +1996,22 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★失效引用要在静态阶段抓**：能力地图里 `tools/old-script.py` 这类 token，脚本删了地图没删，模型会照着调用不存在的东西；静态校验比等执行失败便宜一个数量级。
 - **★接 CI 用退出码**：有 broken 返回 1，可在推送前拦住"文档指向已删文件"。
 - **判重**：库内 `r1497A-3` 管评测负对照、`wb-harness-audit` 管死链门，本条专指**能力地图里的反引号 token 两级判定（路径/命令名不同标准）**；重叠 <30%。**提升层**：工具（校验脚本）/ 可复用 Skill（能力地图维护）。触发词：能力地图、失效引用、反引号 token、shutil.which、broken 退出码。
+
+
+## 下沉·r1258C-3
+
+## r1258C-3 · 给 agent 读的长产物分五级：卡片→概览地图→时间线→单件→原始；每级自报 token，看见与推断分栏（来源：VIDEO.md 规范·`videomd/videomd` `README.md`（SHA `34e12167ff3599b1364080c2ab2db8218c42f47b`，2026-12-12 r1258C 经 GitHub MCP 实拉）；逐串命中 `It starts with a small card and opens up level by level, down to a single shot` / `Every file says how many tokens it holds, and what was seen is kept apart from what was inferred` / `The map lists every file with its size in tokens` / `Six fields make a valid card` / `Unknown fields, keys and files are ignored, so the format can grow` / 时间线语法 `made~` 后缀表示推断项）
+- **★五级分层与预算**：L0 卡片（几百 token，够决定是否打开）→ L1 概览 + 地图（约 2k）→ L2 时间线一镜一行 / 分主题文件（约 4k）→ L3 单镜文件 → L4 原始帧与媒体。→ 判据：**"一次全读"是默认失败**；先给卡片，按问题逐级下钻。
+- **★每个文件自报体积**：地图列出每个文件的 token 数，读之前就知道代价。→ 判据：**不标体积 = 模型只能盲读**；标了体积，预算才能在打开前分配。
+- **★"看见的"与"推断的"结构性分离**：语法层用 `made~` 后缀，数据层带概率与"谁判的"；时间线里 `seen` 与 `made~` 分行。→ 判据：混在一行，下游会把猜测当事实复述（规范给出的理由正是 `tends to repeat guesses as facts`）。
+- **★先能小、再能长、再能验**：六个字段就能构成合法卡片；未知字段 / 键 / 文件一律忽略，格式因此可生长；frontmatter 由 JSON Schema 校验，`videomd check` 逐条列违规并 `exit 1`，还配"每个只违反一条规则"的 conformance 包。→ 判据：**只做严格校验会把新生产者挡在门外**；最小必填 + 宽容未知 + 可执行检查，三者要同时存在。
+- **★长报告照此办，别压成一段摘要**：几万 token 的产物拆成"卡片 + 地图 + 分主题文件 + 单件"，每级标注预算。→ 判据：摘要丢结构，分层保留结构且可按需取。
+- **分工 + 提升层**：与 r1258B-2「字节对账」重叠约 20%（那条管副本一致性，本条管阅读分层），与既有"按标题层级分块"重叠约 35%（那条管检索切块，本条管产物分级与体积自报）。独有增量 >60%。→ **提升层：可复用 Skill（分层产物格式）/ 工作流（按问题下钻）/ 工具（schema + check）**。
+- 触发词：五级分层、卡片先行、地图标 token、seen 与 made~、最小合法卡片、未知字段忽略、conformance 包。
+
+## r1498A-3 · 契约先校验再用：报错要点名到字段、给出最近邻、退出码分层（来源：同上 `bodenberg/appdimens-skills` README「The project contract」段；逐串命中 `The contract is validated before it is used` / `If it fails, lint, detect, normalize and the hook stop with exit 2 and name each field` / `/design/baseScreen/width: must be number, got string` / `unknown property "widht" (did you mean "width"?)` / `validate prints the same list and exits 1`）
+- **★顺序死规定：先校验，后用**。契约文件（配置/清单/参数集）在使用前跑 schema 校验，失败即停，绝不"先跑起来再报错"。
+- **★报错三要素**：路径到字段（`/design/baseScreen/width`）、期望与实际（`must be number, got string`）、最近邻建议（`unknown property "widht" (did you mean "width"?)`）。只报"配置错误"等于让人猜。
+- **★退出码分层**：契约不合法 = 2（调用方不该重试，得改文件）；校验不通过 = 1（内容有问题）。同一份错误清单两种命令都要打印，避免入口不同结论不同。
+- **★连带语义**：契约不合法的前提下，所有依赖它的子命令（lint/detect/normalize/hook）全部停，不产生半成品。
+- **判重**：库内"did you mean"仅在 KB 3 处、`SKILL.md` 0 处；无"先用前校验 + 退出码分层"成套表述。重叠 <20%。**提升层**：工具（校验器）/ 可复用 Skill（契约校验骨架）。触发词：schema 校验、did you mean、退出码 2、先校验后用。

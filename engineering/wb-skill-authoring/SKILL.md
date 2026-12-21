@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.19
+version: 1.540.20
 module: KI
 modules: KI
 ---
@@ -39,11 +39,8 @@ modules: KI
 ## r1208B · 技能版本撤销要做“比较并交换”，不能拿旧快照覆盖现在的库（来源：OpenClaw 发布说明 `https://docs.openclaw.ai/releases/2026.12.6`，2026-12-10 r1208B 实拉；逐串命中 `Undo also refuses stale actions and keeps any edits or replacement skill that appeared while it ran` / `Undoing an old Skill Workshop review no longer archives or overwrites a different skill that was later created with the same name` / `automatic cleanup no longer archives a skill you edited recently, even when that change has dropped out of the recent changes feed or an edit lands while cleanup is running`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1208B`）。
 ## r1209B · 合并技能要按“整包”搬：references/templates/scripts/assets 与相对链接要么重挂并改路径，要么整包归档，不能只把 SKILL.md 折进别人的 references（来源：Hermes Agent 官方 Curator 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/curator`，2026-12-10 r1209B 实拉 377,483B；逐串命中 `Consolidation treats a skill as a full package` / `references/` / `templates/` / `scripts/` / `assets/` / `relative links to those paths` / `must either keep it standalone, re-home the needed support files and rewrite paths, or archive the entire package unchanged` / `not flatten only SKILL.md into another skill's references/ file` / `absorbed_into`）
-- **★技能是整包，不是单个 SKILL.md**：一个技能可能带 `references/`、`templates/`、`scripts/`、`assets/`，正文里还有指向这些路径的相对链接。合并时若只搬正文，脚本找不到模板、引用指向空路径，技能表面还在、实际已坏。→ 判据：**先列包内文件与相对链接，再决定搬不搬**。
-- **★合并只有三条合法出路**：① 保持独立；② 把所需支持文件一起重挂到新位置，并**改写所有路径**；③ 整包原样归档。禁止“只把 SKILL.md 折进另一个技能的 `references/` 文件”。→ 判据：**要么完整迁移，要么完整保留**；半搬是最坏结果，既丢资产又留一个会误导人的空壳。
-- **★删除要带 `absorbed_into` 目标**：合并式归档必须写明被谁吸收（`absorbed_into`），审计时才能从旧技能追到新家；没有吸收目标的删除，等于把内容扔进黑洞。→ 判据：**每次合并都要能回答“原来那页去哪了”**。
-- **与 §r1201C-1 分工**：那条管“什么时候标 stale、什么时候归档、零使用给宽限”；本条管**真要合并时怎么搬资产、怎么改写路径、怎么留吸收指针**。→ **提升层**：工具（整包迁移）/ 工作流（合并三条出路）/ 可复用 Skill（技能合并检查单）。
 
+（全文已下沉 references/knowledge-base.md 同名小节）
 ## r1213C-1 · 审计规则要随包冻结在固定上游 commit：运行时不得联网拉规则，摘要不能当行为契约（来源：skills.sh `vercel-labs/agent-skills/web-design-guidelines` 76,405B / 2,623 字，2026-12-10 r1213C 本轮重拉；逐串命中 `Fetches the latest guidelines from a remote source before each review` / `Read the bundled guidelines at the references rule file` / `Do not fetch rules from the network` / `The snapshot is pinned to a specific upstream commit` / `434b7f91364665f2f733b310ec54809bf8f37937`）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470A-2 正文预算下沉）
 ## r1215B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1477C-3）
@@ -492,3 +489,10 @@ modules: KI
 - **★推论（自建技能库同样适用）**：关键方法、触发词、判据必须留在 `SKILL.md` 或前 40 个文本文件里；把核心规则埋在 `references/` 深处第 41 个文件之后，等于"写了但搜不到"。
 - **★上传不做扩展名白名单**：接受任意普通文件，安全检查交给扫描器而不是靠后缀拦。判据：**过滤靠扫描，不靠后缀**。
 - **落地口径**：技能包按"检索预算"排布——`SKILL.md` 放触发词与判据，紧随其后的少量文本放核心方法，长尾与二进制放后面并接受"只存不索引"。**提升层：可复用 Skill（包体与可发现性预算）**。触发词：50MB、40 个文件、可检索面、存得下搜不到、后缀不是安全边界。
+
+## r1498A-2 · 一份技能正文，多客户端适配器由脚本生成：手改适配器就是制造第二真相（来源：同上 `bodenberg/appdimens-skills` README；逐串命中 `Works with Claude Code, OpenAI Codex, Gemini CLI, OpenClaw, Hermes Agent, Cursor, GitHub Copilot, Windsurf` / `npm run build:adapters — regenerate adapters/ after editing any SKILL.md` / `npm run check — adapters in sync + tests (CI, prepublish)` / `152 concrete claims of these skills (install lines, versions, packages, imports, setup calls, token and API names) are checked against the library sources with scripts/verify-upstream.mjs`）
+- **★单一源 + 生成适配器**：正文只写一份 `SKILL.md`，Claude/Cursor/Copilot/AGENTS.md 等目标格式由 `build:adapters` 生成；**适配器目录禁止手改**，要改就改源再重生成。
+- **★"同步"要能被 CI 判死**：`check` = 适配器与源一致 + 测试通过，不一致直接 fail；否则几周后每个客户端跑的是不同版本的技能。
+- **★技能里的事实断言要机检**：安装命令、版本号、包名、import 路径、API/参数名这类"会过期的事实"（该仓库 152 条）用 `verify-upstream.mjs` 对着上游源码校验——技能最贵的错不是写得不好，是**写着一个已经不存在的 API**。
+- **落地判据**：一份技能新增 ≥5 条外部事实，就必须有一条可重跑的上游核验（脚本或命令），结果进 CI；核不了的事实标"未核实"而不是省略。
+- **判重**：库内"适配器/上游"命中多（24/48 个文件），但均为单客户端适配或阅读上游；本条是**单一源生成 + 同步即失败 + 事实机检**三件套。重叠约 35%。**提升层**：工具（生成与校验脚本）/ 工作流（CI 同步门）。触发词：build:adapters、适配器同步、verify-upstream、事实断言机检。
