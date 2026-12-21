@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.1
+version: 1.225.2
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -485,3 +485,12 @@ modules: EI
 - **★两打缺陷归纳成十二条不变量**（症状/修法/可迁移的预防机制），比逐条修 bug 更能防复发。
 - **★对外能力清单必须三分**：已实现 / 计划中 / 未建；不许把"计划中"说成"有"。
 - **判据**：写发布说明或交接文档时，能力表按三分标；排期时每项先标不可逆与恢复成本。**提升层**：工作流（排序与交付口径）／可复用 Skill（能力分区模板）。
+
+## r1500C-2 · 多组件仓库要专设「静默漂移」检查：三处不报错却失真的地方各配一条对齐检查，且测不到必须判 undecidable 而不是"一致"（来源：同仓 `README.md`「Three checks for version drift」节，SHA `689cf299134e90685a263de9ad58092017d76c14`，2026-12-21 r1500C 实拉；逐串命中 `In three places a drift makes nothing fail, so each has its own check` / `A Skill's branch is skipped without raising an error` / `the result is not "drift" but undecidable, and the script exits 2` / `so that "could not measure" is never counted as "match"` / `does not rewrite anything` / `it reports only the places that name a future version`）
+- **★漂移按"是否报错"筛，不按"是否重要"筛**：真正危险的是**改了但什么都不失败**的三类——① 组件清单/文档里的版本表与真实发布版不一致（表停在旧版）；② 技能分支依赖的字段与已发布版本的返回不一致（对方把 `metadata` 改成 `null`，分支**静默不触发**）；③ 散文里提到的版本与现存版本不一致（写着"某版本已存在"，其实还没发）。
+- **★每类配一条专用检查，且要真起服务调用**：只比对静态文件不够，第 ② 类必须**真的启动 MCP server 并调一次**，比对"分支所依赖的字段"是否还在、类型是否变了。
+- **★测不到 ≠ 一致**：网络/`npm view` 无响应时结果判为 **undecidable 并退出码 2**，独立于"有漂移（退出码 1）"，让"没法测"永远不会被算成"对得上"。
+- **★顺序有依赖**：发布后先跑"生成/同步"把真源对齐，再跑"散文版本提及"检查；反序会把刚发布的版本报成"尚不存在的未来版本"（曾一次误报 7 条）。
+- **★检查只报不改**：历史陈述（"2026-08-27 发布的 0.13.0"）当时是对的，不得重写；只报"提到了尚不存在的版本"。唯一真源（`stack.json`）由测量生成，README 表格是生成物、禁手改。
+- **判重**：库内 `undecidable` 0、`不可测量` 0、`版本表格` 0；与 `wb-release-maintain` 既有"版本号纪律"重叠约 30%，增量在**三类静默漂移清单 + 真起服务探字段 + undecidable 三态退出码**。**提升层**：工具（三查脚本）/ 工作流（发布后顺序）。
+- 触发词：silent drift、版本表漂移、契约探针、字段被改成 null、散文版本提及、undecidable 退出码 2、测不到不算一致、生成物禁手改。

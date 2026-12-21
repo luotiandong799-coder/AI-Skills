@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.15.1
+version: 1.15.2
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -279,3 +279,12 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★审的对象是所有面向 agent 的文本**：AGENTS.md、CLAUDE.md、rules、skills、docs 一起审，只审一个文件会漏掉重复条款。
 - **判重**：`wb-instruction-prior` 管"收到的指令本身是否空/矛盾"（先验审计），本条管**规则文本的机器化与实证瘦身**，重叠约 30%，独有增量 >60%。**提升层**：工作流（规则库瘦身）/ 可复用 Skill（agent-text-audit 四步）。
 - 触发词：agent-text-audit、rule to lint before deleting prose、blinded ablation、rule registered before any run、AGENTS.md 瘦身。
+
+## r1500C-3 · 多轮口头修正要绑到「当前产物版本」并逐轮失效：冲突要显式解析、覆盖只算一次、交付在最终文件上验，且不从模糊反馈推长期偏好（来源：GitHub `hustcer/pptx-nova` 的 `README.md`「Follow-up rules」节，SHA `a0e9a7d7908679cffca6ee73696d218343aa8844`，2026-12-21 r1500C 经 GitHub MCP 实拉；逐串命中 `records the rule against the current deck revision` / `resolves conflicts and one-time overrides` / `verifies supported style rules in the final PPTX before delivery` / `does not infer long-term preferences from vague feedback` / `create a cross-project user profile` / `Rules that do not apply to the current edit add no extra edit target or delivery evidence`）
+- **★每条口头修正都记录"作用于哪个版本"**：用户说"第 3 页换个图"是相对**当时那一版**说的；重排版/重生成后版本号变了，旧指令不得默认继续生效，要重新确认或明确继承。
+- **★两类歧义必须显式裁决**：① **冲突**——本轮指令与上一轮相反（先要蓝色后来要深蓝），以最新为准但要写清"覆盖了哪条"；② **一次性覆盖**——"这次先别加页脚"只对本轮有效，不得沉淀成默认规则。
+- **★交付前在最终产物里验，不在中间态验**：合并所有修正后重新打开最终文件逐条对照（页码、页数、文字、样式），中间稿通过不算通过。
+- **★不适用的规则不产出副作用**：某条遗留规则与本次编辑无关时，不得为它额外造改动、也不得塞进交付证据里充数。
+- **★不从小样本推长期偏好**：模糊反馈（"感觉不太对"）只能触发追问或最小试探改动，不得据此建"用户偏好画像"，更不得跨项目复用画像。
+- **判重**：库内 `一次性覆盖` 0、`跨项目画像` 0；与 `wb-instruction-prior` 既有"指令先验审计"（空指令/矛盾指令）互补——那条查**收到的指令本身**，本条查**多轮指令随版本演化的生命周期**，重叠约 30%。**提升层**：工作流（多轮修正台账）/ 可复用 Skill（revision-bound 指令表）。
+- 触发词：revision-bound、口头修正失效、一次性覆盖、冲突显式解析、最终文件验收、不从模糊反馈推偏好、不建跨项目画像。

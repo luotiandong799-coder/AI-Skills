@@ -418,3 +418,11 @@
 - **★一致性以"人工之间"为上限**：用扣偶然的 κ 比人工与评分器；人类互不一致 ⇒ 先重定"要测什么"（此时没有正确答案可打分）；人类一致而评分器不一致 ⇒ 改 rubric。换模型或换措辞重打分，结论翻转就说明测的是评分器。
 - **分工**：与 `r855B`（κ/α 选型）、`r1482C-3`（κ=0.91 才可用）重叠约 40%，增量在**输入隔离 + 长答/首选项两偏置的实测法 + 以人工间一致性为上限**。
 - **提升层**：工具（judge 偏置体检清单）/ 工作流（评分器验收与回归）。触发词：评分器偏置、只看对话不看元数据、换模型当评委、长度相关、位置翻转、fail loudly、κ 对标人工、rubric 反例。
+
+## r1500C-1 · 合规类结论要分三档说清证据强度：自述声明／符合性／验证通过，且通过只等于「这些检查没失败」（来源：GitHub `shuji-bonji/pdf-agent-stack` 的 `README.md`「three distinctions」节，SHA `689cf299134e90685a263de9ad58092017d76c14`，2026-12-21 r1500C 经 GitHub MCP 实拉；逐串命中 `A label the file wrote about itself` / `Being written there is not evidence` / `There is no way to prove all of it` / `all you can do is find violations` / `A pass means "these checks did not fail"` / `code returns the verdict and the LLM is placed on the side that explains the reasons`）
+- **★三档不能混说**：① **声明（Declaration）**＝对象自己写在元数据/头部/自述里的标签，"我是 PDF/A"只有这层含义，**写在上面不构成证据**；② **符合性（Conformance）**＝确实满足标准，**没有任何办法证明全部**，只能反向找违规；③ **验证（Validation）**＝某个校验器用它那套检查跑过，通过的意思是"这些检查没失败"，**不等于"符合标准"**。
+- **★报告用词跟着档位走**：交付/审计结论只能写"校验器 X 的 N 项检查无失败"，不能升级成"符合 XX 标准"；要写"符合"必须同时写清是哪套检查、哪一版、覆盖哪些条款、哪些没覆盖。
+- **★裁决权归代码，解释权归模型**：判定由确定性代码/校验器返回，"为什么判成这样"的说明交给 LLM；反过来让 LLM 当裁决方，等于把可复现的判定换成不可复现的措辞。
+- **★自述标签一律降级为线索**：读到元数据里的版本号、格式声明、`generator`、自评分数，先当"被检查对象的主张"，再用实测去证实或推翻；同一逻辑适用于自己写的 `SKILL.md` 自评、README 徽章、模型自称能力。
+- **判重**：库内 `符合性` 0 命中、`元数据自称` 0；与 `wb-artifact-verification` 的"发布门三项"互补（那条管发布前查什么，本条管**结论怎么写才不失真**），重叠约 35%。**提升层**：工作流（结论口径三档）／可复用 Skill（声明-符合-验证分档模板）。
+- 触发词：declaration vs conformance vs validation、自述不是证据、pass 等于没失败、校验器覆盖面、代码裁决模型解释、元数据降级为线索。

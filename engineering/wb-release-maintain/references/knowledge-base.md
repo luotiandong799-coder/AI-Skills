@@ -4237,3 +4237,12 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★验收要覆盖"非硬错误差异"**：拷贝后检索变**精确匹配**，原先并列的结果**顺序可能变**——这类差异不进错误日志，只能靠验收项主动发现。
 - **★退役组件连带**：用到被退役组件（Chroma / `Local DB`）的 flow 在替换组件前**根本跑不起来**，先换成知识库或受支持的远程库再跑。
 - **判据**：库显示 Ready 但 flow 跑出"找不到数据"或结果顺序突变 ⇒ 查是否在迁移窗口内跑过。**提升层**：工作流（长事务迁移的可观测性与验收口径）。
+
+## r1500C-2 · 多组件仓库要专设「静默漂移」检查：三处不报错却失真的地方各配一条对齐检查，且测不到必须判 undecidable 而不是"一致"（来源：同仓 `README.md`「Three checks for version drift」节，SHA `689cf299134e90685a263de9ad58092017d76c14`，2026-12-21 r1500C 实拉；逐串命中 `In three places a drift makes nothing fail, so each has its own check` / `A Skill's branch is skipped without raising an error` / `the result is not "drift" but undecidable, and the script exits 2` / `so that "could not measure" is never counted as "match"` / `does not rewrite anything` / `it reports only the places that name a future version`）
+- **★漂移按"是否报错"筛，不按"是否重要"筛**：真正危险的是**改了但什么都不失败**的三类——① 组件清单/文档里的版本表与真实发布版不一致（表停在旧版）；② 技能分支依赖的字段与已发布版本的返回不一致（对方把 `metadata` 改成 `null`，分支**静默不触发**）；③ 散文里提到的版本与现存版本不一致（写着"某版本已存在"，其实还没发）。
+- **★每类配一条专用检查，且要真起服务调用**：只比对静态文件不够，第 ② 类必须**真的启动 MCP server 并调一次**，比对"分支所依赖的字段"是否还在、类型是否变了。
+- **★测不到 ≠ 一致**：网络/`npm view` 无响应时结果判为 **undecidable 并退出码 2**，独立于"有漂移（退出码 1）"，让"没法测"永远不会被算成"对得上"。
+- **★顺序有依赖**：发布后先跑"生成/同步"把真源对齐，再跑"散文版本提及"检查；反序会把刚发布的版本报成"尚不存在的未来版本"（曾一次误报 7 条）。
+- **★检查只报不改**：历史陈述（"2026-08-27 发布的 0.13.0"）当时是对的，不得重写；只报"提到了尚不存在的版本"。唯一真源（`stack.json`）由测量生成，README 表格是生成物、禁手改。
+- **判重**：库内 `undecidable` 0、`不可测量` 0、`版本表格` 0；与 `wb-release-maintain` 既有"版本号纪律"重叠约 30%，增量在**三类静默漂移清单 + 真起服务探字段 + undecidable 三态退出码**。**提升层**：工具（三查脚本）/ 工作流（发布后顺序）。
+- 触发词：silent drift、版本表漂移、契约探针、字段被改成 null、散文版本提及、undecidable 退出码 2、测不到不算一致、生成物禁手改。
