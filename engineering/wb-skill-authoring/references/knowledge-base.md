@@ -9402,3 +9402,20 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 - **★隔离的量化价值**：合成洪水测试里 60 个自生成技能在无隔离时**劫持 3/10 任务**，隔离后 **0/10**。
 - **★所有降级/淘汰都是提案**：策略输出 `action: proposal`，经审批才生效——自动应用会把一次坏记录变成永久判死。
 - **判重**：`隔离道` 0 命中，`冷启动` 11 个 SKILL 但均为模型冷启动/缓存语义，无"运行次数+成功率+回归数"三条件毕业线。重叠 <20%。**提升层**：工作流（技能准入）/ 可复用 Skill（隔离道规则）。触发词：quarantine lane、冷启动保护、毕业线 0.8、3 次运行、提案不自动应用。
+
+## r1495C-3 · 能力包的两道闸：安装前"五验"，产出端"review-required"成熟度标记（来源：同上 knolo `README.md`（SHA `8e9bdff14821`，2026-12-21 r1495C 实拉）；逐串命中 `install one only after verifying its manifest, Blob bytes, digest, size, and local V4/V5 Knowledge Image structure` / `Their maturity is review-required` / `Human review is still required before those proposals are treated as validated semantics` / `Domain Pack extraction is not a validated automatic semantic layer`；全库 `review-required`、`安装前五验` 0 命中）
+
+- **★安装即验证，五项缺一不装**：`manifest` → `Blob bytes` → `digest` → `size` → 本地结构（含本地镜像格式校验）。判据：**"下载完了"不等于"装得对"**——按名字/版本装包最容易装到改过的内容，摘要比对必须在本机做。
+- **★AI 产出的规则包默认 `review-required`，不是"已验证"**：官方把 LLM 提案的 Domain Pack 标成 `review-required`，并明写"人工复核之前不得当作已验证语义"，且"自动抽取不等于已验证语义层"。判据：**产出端自带成熟度字段**——`draft / review-required / validated` 三档，未经人验的一律不进可信路径。
+- **★"能评估"和"能生成"分离**：评估器只吃**已提交**的图；提案通道与评估通道分开，提案再像也不能自我认证。判据：**同一个 Agent 不能既提案又盖章**。
+- **落地做法（本地技能库照搬）**：① 每条 AI 写入的技能小节标 `[未人工复核]`，被实际任务验证过一次再摘标；② 引用外部包/技能时记 manifest+digest+size，装前比摘要；③ 提案类产出（新技能草案、规则包）单独存放，不直接进主索引。
+- **判重**：本技能既有条管 description 评分、断言四分体检、触发路由窄面；本条补**供给侧成熟度与安装校验**，两条闸互不重叠（前者管写得对不对，本条管装得对不对、算不算已验证）。
+- **提升层**：工作流（技能入库流程）／可复用 Skill（五验清单 + 三档成熟度）。触发词：manifest/digest/size 五验、review-required、提案与盖章分离、自动抽取≠已验证语义。
+
+## r1499A-3 · 会"改不回来"的技能必须禁止自动触发，且清单与 frontmatter 要双向机检（来源：GitHub `khasky/agent-skills` 的 `README.md`，SHA `c102066bbf1d19216177968407c728902311728a`，2026-12-21 r1499A 经 GitHub MCP 实拉；逐串命中 `Some skills never start on a matching request and run only when you name them. Each one changes something a wrong guess cannot take back, or costs far more than the request that would have set it off` / `In Claude Code these carry disable-model-invocation: true` / `scripts/lint.py fails when this list and the skills' frontmatter disagree, and when a skill tells the agent to start one of them itself` / `The field is Claude Code's, not part of the Agent Skills specification, so an agent that does not read it still matches these skills by description; there the confirmation gates inside each skill are what holds`；全库 `命令专属` 0 / `仅手动` 0）
+- **★判据要可判，不要形容词**：只有两条能进"命令专属"——① 一次错误猜测就收不回来的动作（重写已发布历史、发到真实账号、批量删除）；② 成本远大于触发它那句话（跨多会话的长任务）。其余一律保持自然触发，否则技能等于不存在。
+- **★清单与 frontmatter 双向机检**：README 里那张命令专属清单与各技能 frontmatter 不一致 → lint 失败；**技能正文里教模型"自己去启动某个命令专属技能" → 也失败**。后半条是关键：光打标记不够，还要禁止文档诱导绕过。
+- **★字段是宿主专有的，跨 agent 会静默降级**：`disable-model-invocation` 只有 Claude Code 读；别的 agent 仍按 description 匹配。所以"标记 + 技能内部确认门"必须同时存在——标记管本宿主，确认门管其它宿主，缺一个就在某处失守。
+- **落地口径**：我给技能定"命令专属"，就同时写清触发条件、写明"不要自行启动"、并在技能内部留确认门；三件齐了才算落地，只加一个字段不算。
+- **判重**：`r1233B-2` 管字段语义（怎么把技能藏起来、`user-invocable`、description 长度）；本条补**哪些必须藏、怎么机检不许绕过、跨 agent 失效时靠什么兜底**，重叠约 45%，独有增量 >50%。**提升层**：可复用 Skill（技能发布口径）/ 工具（lint 双向校验）。
+- 触发词：command-only skills、disable-model-invocation、wrong guess cannot take it back、lint 双向一致、skill tells agent to start it、Claude-only field。

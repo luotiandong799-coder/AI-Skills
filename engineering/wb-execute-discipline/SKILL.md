@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.12
+version: 1.562.13
 agent_created: true
 module: EI
 modules: EI
@@ -450,13 +450,7 @@ modules: EI
 ## r1488C-1 · 批量/破坏性操作走"计划—校验—执行"三段：中间计划先对着"源真相"校验，错误消息要列出可选项（EX · 2026-12-20 实拉；全文 `references/r1488C_计划校验执行三段.md`）
 
 （全文已下沉 references/knowledge-base.md 同名小节）
-## r1490A-2 · 完成最后一项的同一笔写入必须附"未来方向"，缺了就拒绝整笔写入（来源：`1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-20 r1490A 经 GitHub MCP 实拉；全库 `future_work` 0、`waiting_on` 0、`阶段屏障` 0）
-- **★收尾是一次强制复查**：`When a write completes the last open todo, include future_work in that same call`；`A missing review rejects the write before any item is marked complete`——不交复查，最后一项根本打不上勾。
-- **★比对基准是原始请求**：`Compare the result to the original user request, not just the last subtask`。判据：不要拿"最后一个子任务做完了"当交付合格。
-- **★四档 relevance 决定去向**：`requested`（用户明说）/`necessary`（交付必需）/`related`（授权范围内的直接推进）→ 自动生成下一阶段的待办；`optional` 只留笔记不排期。`Do not invent work`：没有就传 `[]`。
-- **★扩展有硬顶与去重**：自动扩展最多五轮（`the five-round automatic expansion limit`），`Repeated names do not reopen completed work`，被不可达目标挡住的方向标 `◌` 不排队。
-- **判据**：每批收尾写 2–3 条"跟原始请求比还差什么"，能落成动作的当场转成待办，纯念想只记笔记。**提升层**：工作流 / 可复用 Skill（收尾检查表）。
-
+## r1490A-2 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1493B-1 · 校验失败只修被点名的那一次调用：局部修复用 Best-of-N 三分之一的 token 拿到同等增益，重跑整条流程几乎无效（来源：HF `ibm-research/programmatic-inference`《Programmatic Inference: Compiling Requests into Self-Verifying Programs》2026-12-14，2026-12-21 r1493B 实拉 19,019 字；逐串命中 `retry the associated call with feedback, up to a fixed attempt budget` / `preserving the program and any completed work from other calls` / `Local repair delivers gains comparable to Best-of-N and rejection sampling with fewer extra generated tokens` / `Re-running or regenerating the whole program helps less`）
 
 - **★修复粒度＝失败点，不是返工整体**：把"检查项→对应调用"绑定，失败只带反馈重试那一次，已完成的其他调用与中间产物保留。原文表 3（3B/8B，相对无修复的增益点数与每任务额外 token）：局部修复 **+2.3/+1.7，约 188/175 token**；拒绝采样 +2.1/+2.2，319/322；Best-of-N +2.7/+2.1，**495/631**；**重跑整程序仅 +0.9/+0.6（121/114）**；重新生成程序 +0.8/+0.5（460/380）。
@@ -465,14 +459,7 @@ modules: EI
 - **分工**：与 `meta/agent-evolution` r876C（test-time scaling 三轴、verifier 是天花板）重叠约 30%，本条给的是**修复粒度与 token 性价比**；与 `r1476C-2`（Best-of-N 并列问题）重叠约 20%。
 - **提升层**：工作流（失败修复策略）/ 工具（重试预算与反馈格式）。触发词：局部修复、只重试失败调用、修复预算、重跑整程序无效、token 性价比、带反馈重试。
 
-## r1493C-1 · 打分低先查执行与交付，别急着换模型：同权重下换 harness，Harvey LAB 判据通过率 67.10%→85.92%，输入 token 还少 54%（来源：HF `adaptionlabs/a-better-harness-can-unlock-smaller-models` 2026-12-17，2026-12-21 r1493C 实拉全文 6,251 字；逐串命中 `changing the harness moved the base model's criterion pass rate from 67.10% to 85.92%` / `Some runs ended without a usable file` / `looped on malformed tool calls` / `lost track of instructions after large file reads` / `Missing-path write failures fell from 120 to zero` / `8.06 million versus 17.48 million`）
-
-- **★四类失分先于能力失分**：跑完没有可用文件、坏工具调用打转、大文件读完后丢了指令、写不存在路径失败（120 次→0）。修法就四条：**限制单次读取体量、工具报错给可执行提示、压缩上下文时保留关键状态、退出前校验交付物**。权重没动，分从 67.10 到 85.92。
-- **★判据：低分先做归因再谈换模型**。同一 harness 给 GLM-5.2 也涨 88.39→90.64；反过来说，分数低不等于模型不行，先排除"没交付/打转/丢指令/写错路径"四类。
-- **★token 不是越多越好**：优化 harness 后 84.13% 用 8.06M 输入 token，对比 Prime Agent 的 17.48M（−54%）；token 更少的 OpenCode 只有 75.40%。**比"多少 token"更该比"每 token 换来多少通过判据"**。
-- **工序**：先修 harness 再补模型能力——修完后再 post-train，全判据通过率 5.67%→9.22%（总通过率 85.92→88.03）。留下的错误才是真能力上限。
-- **分工**：`wb-harness-audit` 管体检与漂移检测，本条给"四类执行失分"的具体修法与其量化收益。**提升层**：工作流（失分归因顺序）+ 工具（读取上限/错误提示/退出前校验）。触发词：harness 涨分、低分归因、没有可用文件、工具调用打转、写路径失败、token 效率、先修执行再换模型。
-
+## r1493C-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1494A-1 · "传输出事了"不等于"任务成功了"：完成状态要看显式 success，老版本缺字段时以上游事件判定，不得默认成功（来源：GitHub `1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-21 r1494A 经 GitHub MCP 实拉全文；逐串命中 `A bridge advertising turn_outcome includes success in turn_done` / `An abnormal stop emits false and stop_reason` / `Losing the transport is not a successful completion` / `use their earlier turn_stopped and error events rather than assuming success`）
 
 - **★三种"结束"要分开**：自然完成（`success:true`）、异常停止（`success:false` 且带 `stop_reason`，与 `turn_stopped.reason` 同一枚举）、连接断掉（**不是成功**，也不能当"没发生"）。
@@ -495,3 +482,12 @@ modules: EI
 - **★"同数字直搬"是最贵的错**：同一串数字搬到另一种基准上，实测偏差 25–37%（同一套设计值在基准屏上只差 0.2–1.3%）。差的不是算法，是基准没对齐。
 - **落地写法**：基准写进配置文件（不是聊天里），派生值必须由工具按基准算，改基准 → 所有派生值重算，不允许在原值上逐个手改。
 - **判重**：库内 `wn-*` 已有"口径/单位/版本对齐"零散条目，但无"基准声明闸门 + confirmed 前置"；`基准屏` 全库 0 命中。重叠 <25%。**提升层**：工作流（先基准后派生）/ 可复用 Skill（基准配置模板）。触发词：基准屏、baseScreen、confirmed、同数字直搬、重算不手改。
+
+## r1499A-2 · 验证要有硬预算，被委托者的产物只能"整体重跑作者"来修（来源：同上，`skills/coder/SKILL.md` 的 Check budget / Retry Policy / Handoff Validation 三节）
+- **★检查次数是预算不是愿望**：一个会话最多 3 次 CHECK；每次都要在决策记录里写 `check <n>/3: <reason>`（initial / build-retry / review / ci / inline-comments）。第 3 次仍 fail，或出现第 4 次 spawn → 停并问人，别无限重验。
+- **★委托产物禁止就地打补丁**：agent 写出的文件只能"整角色重跑 + 在指令里点名字段"来修；只有编排者自己写的计划文件允许原地改写。原因：就地 patch 绕过了作者手里的证据链，还会让"谁负责"变模糊。
+- **★交接"缺失"与"交接非法"是两种处置**：missing = fatal（重派作者一次，仍缺就停）；invalid = 按 hint 一次只修一个字段，直到退出码 0。把两者混成"再试一次"会无限循环。
+- **★重试按类分流，同类两次即停**：机械类（schema 拒绝、派发失败、瞬时故障）最多 3 次且每次换一个补救动作；语义类（检查 fail、review 要求改）自动重派一次，连续两次失败停并问；"同一操作同一错误连续两次"立刻停，只报那一个字段。
+- **落地口径**：我自己的执行里，同一步骤连续失败两次就停手报告，不再换措辞重试；修别人（或别的 agent）产出的东西，先整体重跑并点名字段，不做局部缝合。
+- **判重**：库内既有条管失败分类与重试上限的一般写法；本条补**检查次数预算 + 委托产物不可就地改 + 缺失/非法分流**，重叠约 40%，独有增量 >55%。**提升层**：工作流（验证与修复的责任边界）/ 工具（决策记录里的 check n/N）。
+- 触发词：check budget 3、check n/3、no inline patches、re-invoke author、handoff missing vs invalid、same error twice = stop。

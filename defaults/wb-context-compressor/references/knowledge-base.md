@@ -13214,3 +13214,20 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★估算口径要写死并声明不等于计费**：中文 2 字符/token、英文 3.5 字符/token，只用于横向比较与找超限，真实 token 以 usage 为准。
 - **落地口径**：默认只读、默认 dry-run，只有 `--apply` 才写，写前自动备份并打印备份路径；原子替换（`.tmp` → `os.replace`）。
 - **判重**：库内既有条管"窗口满时的四步降级"与"材料准入"，本条补**常驻层的六层量化与 null 诚实性**；重叠约 25%。**提升层**：工具（审计脚本）/ 工作流（每次改动先看常驻预算）。触发词：静态上下文、六层预算、tools 下界、冷启动推算、null 不编数。
+
+## r1486C-3 · "先读目录再取页"的省钱假设可能根本不成立：能力强的 agent 会直接从问题定位页面（CC · 2026-12-20 实拉；全文 `references/r1486C_渐进披露消融_省下的钱不存在.md`）
+
+- **★受控消融的结论比直觉更硬**：在 709 页、由 LLM 自己维护的 markdown 知识库上做预注册消融，四个版本页面完全相同、只差"怎么到达页面"；每个版本按固定协议、自选路径、强制先读目录三种方式跑，判分用另一族模型盲评。
+- **预实验推翻了原假设**：能力足够的 agent 根本不加载大索引——它直接从问题推出页面在哪、直接读那页；原计划要测的"省下的 token"在它身上不存在。
+- **对我们的用法**：别把"先读目录/先看索引"写成默认动作；索引只在"不知道去哪找"或"候选面很宽"时才值。判断依据是 agent 能否从问题本身定位到具体文件；能就直接读，省掉一层。
+- **怎么写进技能**：检索类流程写成"先尝试直接定位；定位失败再回索引/目录"，而不是"必须先读索引"。
+- **提升层**：工作流（检索入口设计）；与 r1486B-1 分工：那条管压缩会坏在哪，本条管"多层间接本身可能就是多余成本"。
+- 来源：arXiv 2607.04576《Progressive Disclosure for LLM-Maintained Wiki Knowledge Bases: a Preregistered Ablation》摘要实拉（2026-12-20）。判重：`Progressive Disclosure` 0 · `先读目录` 0，四态=增。
+
+## r1499A-1 · 长任务靠"接力"续命而不是靠压缩：状态只活在文件里，继任者是全新会话（来源：GitHub `clouatre-labs/agentic-coder-skill` 的 `skills/coder/SKILL.md`，SHA `4aa14364ce922da5177babf8995c687f2a7a8cc7`，2026-12-21 r1499A 经 GitHub MCP 实拉；逐串命中 `The orchestrator is stateless: all pipeline state lives in 00-progress.json, never in context` / `at any tier on a context-limit warning or 10% of the context window used (~100k of 1M, the empirically observed degradation onset on glm-5.3-flash and Claude models)` / `The successor is always brand-new with fresh context: never resume the predecessor's session` / `Circuit breakers use discrete state only, never next_step text (LLM prose is not byte-stable)` / `relay_count > 30 trips and asks the user` / `a successor pointed at a phase already done in phases halts and reports` / `Compaction is a safety net only`；全库 `relay_ready` 0 / `relay_count` 0）
+- **★状态写在文件里，不写在上下文里**：进度落一个固定文件——阶段状态只用 `pending|in_progress|done|skipped` 四个词，`next_step` 写成"下一个具体动作"而不是心情描述；每次阶段切换由编排者重写该文件，继任者只读文件接手，不读前任的对话记录。
+- **★触发点写死两类，不靠"感觉快满了"**：① 每个阶段边界；② **上下文用到 10%（1M 窗口的 ~100k）就触发**——这是观测到的质量退化起点（glm-5.3-flash 与 Claude 系），不是等窗口撑满。压缩只当兜底安全网，不是主路径。
+- **★继任者必须全新**：禁止 resume / fork 前任会话，只交一个 handoff 目录 + `next_step`；否则等于把要丢掉的那段上下文又搬回来。
+- **★断路器只认离散状态，不认散文**：① 继任者被指向一个已 `done` 的阶段 → 立刻停并报告；② 接力次数 > 30 → 停并问人。理由是 `next_step` 是人类可读文本、"不是字节稳定的"，拿它当循环条件必然误判。
+- **落地口径**：我的"接力"= 把「做过什么/哪里失败/为什么转向/下一步」写进一个固定文件，再由新执行单元读它续跑；接力次数与已完阶段都记在文件里，不靠记忆。
+- **判重**：库内 `r1462A-2` 管渲染层可逆折叠、`r1497B-1` 管常驻六层预算、"窗口满四步降级"管压缩顺序；本条补**跨会话接力的触发阈值、继任者隔离、离散断路器**，重叠约 35%，独有增量 >60%。**提升层**：工作流（长任务续跑）/ 可复用 Skill（handoff 四要素）。触发词：stateless orchestrator、10% 上下文、~100k、fresh successor、never resume、relay_count 30、discrete state。
