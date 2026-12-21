@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.0.4
+version: 1.0.5
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -477,16 +477,18 @@ modules: MI,KI
 - **★接 CI 用退出码**：有 broken 返回 1，可在推送前拦住"文档指向已删文件"。
 - **判重**：库内 `r1497A-3` 管评测负对照、`wb-harness-audit` 管死链门，本条专指**能力地图里的反引号 token 两级判定（路径/命令名不同标准）**；重叠 <30%。**提升层**：工具（校验脚本）/ 可复用 Skill（能力地图维护）。触发词：能力地图、失效引用、反引号 token、shutil.which、broken 退出码。
 
-## r1498A-3 · 契约先校验再用：报错要点名到字段、给出最近邻、退出码分层（来源：同上 `bodenberg/appdimens-skills` README「The project contract」段；逐串命中 `The contract is validated before it is used` / `If it fails, lint, detect, normalize and the hook stop with exit 2 and name each field` / `/design/baseScreen/width: must be number, got string` / `unknown property "widht" (did you mean "width"?)` / `validate prints the same list and exits 1`）
-- **★顺序死规定：先校验，后用**。契约文件（配置/清单/参数集）在使用前跑 schema 校验，失败即停，绝不"先跑起来再报错"。
-- **★报错三要素**：路径到字段（`/design/baseScreen/width`）、期望与实际（`must be number, got string`）、最近邻建议（`unknown property "widht" (did you mean "width"?)`）。只报"配置错误"等于让人猜。
-- **★退出码分层**：契约不合法 = 2（调用方不该重试，得改文件）；校验不通过 = 1（内容有问题）。同一份错误清单两种命令都要打印，避免入口不同结论不同。
-- **★连带语义**：契约不合法的前提下，所有依赖它的子命令（lint/detect/normalize/hook）全部停，不产生半成品。
-- **判重**：库内"did you mean"仅在 KB 3 处、`SKILL.md` 0 处；无"先用前校验 + 退出码分层"成套表述。重叠 <20%。**提升层**：工具（校验器）/ 可复用 Skill（契约校验骨架）。触发词：schema 校验、did you mean、退出码 2、先校验后用。
-
+## r1498A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1498C-1 · 技能"加工成资产"没增益，增益在选择与治理：三条带数字的负结果（来源：GitHub `Greatbeing/SkillsEco` `README.md`，SHA `5eb46f8e975e10ac0d8019fac7feb2cfe00dd7fb`，2026-12-21 r1498C 经 GitHub MCP 实拉；逐串命中 `processing skills into "contract assets" adds no increment (pre-registered test: contract-processed 0.917 < progressive-disclosure 1.000, heavier review burden)` / `The increment is in selection and governance, not asset form` / `unconditional ledger credit scored −0.125/task vs no ledger (seed credit self-reinforcing)` / `a 10-task retest put ledger credit positive (B−A = +0.500/task)` / `contextual credit did not beat global credit (C−B = −0.075/task)`）
 - **★别再折腾"资产形态"**：预先注册的对照实验里，把技能重写成结构化契约资产 **0.917**，还不如渐进披露 **1.000**，且评审负担更重；同实验里技能本身确实有效（0.917 vs 无技能 0.667），但"全塞进去"造成唯一一次负迁移。→ 结论：做**选择与治理**，不做**格式美容**。
 - **★账本信用必须打折且过期**：无条件记账（跑过就给分）实测 **−0.125/task**，比不记账更差——因为种子分自我强化；加 seed 折扣 + 过期 + 只认真实记录后 10 任务重测转正 **+0.500/task**。
 - **★别加"上下文信用"**：按场景分别记权（contextual）反而不如全局信用（**−0.075/task**），简单全局即可，不要声称上下文增量。
 - **落地**：技能评分只用真实使用记录，不因为"被引用/被写进索引"加分；评分带衰减。
 - **判重**：`quarantine` 库内 2 处、`记账` 无同义条目；本条三条数字结论均未入库。重叠 <20%。**提升层**：工作流（治理决策）/ 可复用 Skill（评分口径）。触发词：契约资产、负迁移、seed 折扣、contextual credit。
+
+## r1499B-1 · 跨生态的计数不可相加：只在平台内算百分位，并把"覆盖度"与分数同显（来源：GitHub `LinklyAI/best-skills` `README.md`，SHA `e24f41e45c9bd4c1ad5565e265e9c69180add058`，2026-12-21 r1499B 经 GitHub MCP 实拉；逐串命中 `every skills registry only sees its own ecosystem` / `Never adds apples to oranges — cross-platform numbers are shown side by side, ranked by within-platform percentile composite` / `Cov tells you how many registries a score rests on (A = all three, C = one)` / `every CSV keeps per-platform original counts so anyone can verify or re-rank`）
+- **★三个注册表的安装量口径不同就不能求和**：skills.sh 记 CLI 安装、ClawHub 记下载、SkillHub 记国内安装，同一技能在三处差一个量级很常见。做法是**只在平台内算百分位再合成**，而不是把三处数字加起来当"总热度"。
+- **★分数必须与覆盖度同显**：`Cov` A＝三源齐全、B＝两源、C＝单源。一个 C 级条目排第一，只说明它在唯一那个平台里高，不代表全局强——排名不带 Cov 就是误导。
+- **★原始计数并列保留**：合成分数旁边永远保留各平台原始数，任何人能复核或按自己口径重排；只给一个黑盒分等于不给。
+- **判据**：拿到"总量/合计/总热度"先问一句口径是否同源；不同源只能并列、分级、算百分位，绝不求和。
+- **判重**：库内"百分位"只用于延迟 P50/P90/P99 与 BCa bootstrap，不是跨源排名；本条新增**跨生态不可加性 + Cov 覆盖度等级 + 原始计数并列**，重叠 <20%。**提升层**：工作流（信源与技能排序）/ 工具（原始计数与等级列）。
+- 触发词：never add apples to oranges、within-platform percentile、Cov A/B/C、原始计数并列、不能求和。

@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.15.0
+version: 1.15.1
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -271,3 +271,11 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **边界**：开源权重模型为主，闭源前沿模型的位置效应方向一致但幅度未测。
 
 **提升层：工作流（提示结构）+ 可复用 Skill（规则放置判据）**｜触发词：指令冲突、位置效应、规则放哪、system 提示失效
+
+## r1499B-3 · 规则瘦身的正确顺序：先把可检的规则变成 lint/test，再用"预先登记规则的盲法消融"证明剩下的散文有用（来源：GitHub `luongnv89/skills` 的 `README.md`「What's New in 8.1.0」，SHA `570bb7e67bc82def5597a79118b4b10931ea6de8`，2026-12-21 r1499B 经 GitHub MCP 实拉；逐串命中 `audits the instructions a repo gives its coding agents (AGENTS.md, CLAUDE.md, rules, skills, docs)` / `it turns each rule that can be checked into a lint, type or test before deleting its prose` / `measures by blinded ablation which of the remaining text actually helps` / `prune the rest by a blinded ablation whose rule is registered before any run`）
+- **★顺序不可颠倒**：先把每条**可机检**的规则变成 lint / 类型检查 / 测试，再去删它对应的散文。没变成检查就删＝这条规则从此消失，只是当下没触发。
+- **★剩下删不动的文本要靠对照证明**：拿掉那段、跑同一批任务，看结果是否真的变差——这就是盲法消融。"这条规则很重要"是作者自信，不是证据。
+- **★消融规则必须在跑之前登记**：用哪批任务、判据是什么、样本多少，先写下来再跑；跑完再调规则＝自证。
+- **★审的对象是所有面向 agent 的文本**：AGENTS.md、CLAUDE.md、rules、skills、docs 一起审，只审一个文件会漏掉重复条款。
+- **判重**：`wb-instruction-prior` 管"收到的指令本身是否空/矛盾"（先验审计），本条管**规则文本的机器化与实证瘦身**，重叠约 30%，独有增量 >60%。**提升层**：工作流（规则库瘦身）/ 可复用 Skill（agent-text-audit 四步）。
+- 触发词：agent-text-audit、rule to lint before deleting prose、blinded ablation、rule registered before any run、AGENTS.md 瘦身。

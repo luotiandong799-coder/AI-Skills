@@ -3011,3 +3011,20 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★基线必须同类**：对照基线必须指向**同一任务**的已记录评估，不能拿另一个任务的成绩当基线。
 - **★降级要自报**：语义检索不可用退回 TF-IDF 时，结果里必须标 `degraded`——静默降级等于让用户以为拿到了最好结果。
 - **判重**：`成功与增益` 0 命中、`单一分数` 仅 2 个 SKILL；本条为"分项—校准—双面—标注"四件套。重叠 <25%。**提升层**：工作流（评测报告结构）/ 可复用 Skill（评分口径）。触发词：objective vector、权重校准、success vs gain、degraded 标注、同任务基线。
+
+## r1493A-3 · 饱和的评测只能当回归检查：加难度要「保构念」，跨配置/跨 grader 的分数一律不可比（来源：同上 Anthropic 安全评测文，2026-12-21 r1493A 实拉；逐串命中 `single-turn tasks are saturated` / `useful mainly as regression checks` / `make the tasks harder in ways that preserve the construct` / `rather than adding trick questions` / `100 items as the floor for a complex, multi-turn eval` / `as high as 34 percentage points`）
+
+- **★饱和即降级**：单轮安全任务在所有近期模型上都落在 94%–98%，已无区分力，只能当**已知失败模式的回归检查**，不许拿它比模型。
+- **★加难度的方向必须保构念**：更长视野、更隐蔽的呈现、更自然的写法；**不能加"陷阱题"**（考的是读题运气）。反向也一样：审计发现某主流编码基准大量任务欠规格、缺上下文、评分测试拒正解——太难的基准同样量不出差异。
+- **★可比性三禁**：不跨 grader 比（评分器换版分数会整体漂移）；不跨配置比（API 裸模型 vs 产品系统提示，在多轮安全评测上合适响应率可差 **34 个百分点**）；不跨采样设置比。
+- **★样本与区间**：复杂多轮 **≥100 项**、简单单轮 **≥1000 项**；成对比较用同题逐项差值算置信区间（比两个聚合分的 CI 更易检出小差异）；每类结果都要带不确定性（多轮 CI 可超 ±10pp），区间盖住差异就直说是噪声。
+- **★预注册**：跑之前写下主指标、要做的比较、要切的分片、判定改进/退化的阈值；偏离计划要在报告里说明原因。
+- **提升层**：工作流（评测口径）/ 工具（配对 CI 与样本量估算）。触发词：饱和只做回归、加难度保构念、别加陷阱题、34pp 配置差、100/1000 样本下限、配对差值 CI、预注册阈值。
+
+## r1499B-2 · 收录与归类交给判别模型并公开概率，占位／废弃／有害直接出榜（来源：同上 `LinklyAI/best-skills` README「Why this exists」与 methodology，逐串命中 `Judged by jev, not keyword counts` / `TypeSafe's decision model checks whether each social post is really about the skill, whether a listing is a real, maintained skill, and which category it belongs to` / `placeholders, deprecated and harmful listings are left out of the rankings` / `every probability is published`）
+- **★不要用关键词计数冒充判断**：同一句话里出现技能名，不等于在讲这个技能（也可能是同名产品、反讽、模板转发）。用判别模型逐条判三件事：是否真的在讲它、这个条目是否真实且在维护、属于哪一类；输出概率而不是布尔。
+- **★三类硬出榜而不是降权**：占位条目、已废弃、有害内容直接不进榜——降权会让它们靠数量重新爬上来。
+- **★概率必须落盘可查**：每条判定连同概率一起公开，任何人能复核"为什么它没进榜"；只给结论不给概率，等于不可审计。
+- **判据**：凡是要"从一堆候选里挑出真的"，先定义判别器的三个问题，再要求它给概率并落盘；不要用出现次数、star 数、安装量当替代。
+- **判重**：`wb-agent-evaluation` 既有条管"分项报、权重未校准不合成总分"，本条补**收录/归类的三问判别器 + 概率公开 + 三类硬出榜**，重叠约 25%。**提升层**：模型调用结构（判别器）/ 工具（judgments 落盘）。
+- 触发词：judged not counted、decision model、probability published、placeholder/deprecated/harmful excluded、三问判别器。
