@@ -166,3 +166,13 @@ description: >-
 - **★清单要能自己长**：由 agent 从既往失败评语里抽新要求、去重合并（仅当合并能带来更具体的例子时才合并），逐版累积，人可审但非必须。
 - **判据**：复核清单若还写着"是否清晰/是否专业"，先改成可判 yes/no 的条目；若所有条目对所有对象都适用，说明还没做域切分。
 - **与 §r1518A-3 复核闸自检三问分工**：那条管"复核人有没有证据与否决权"，本条管"清单条目本身怎么长、怎么判"，重叠约 15%。**提升层**：可复用 Skill（验收清单结构：条目 + 域标签 + 难度 + 否决语义）／工作流（两段式判定顺序、按域阈值）。
+
+## r1520A-1 · 校验只能证明"写进检查的那几条"：trace 全绿不等于答案合格，预算耗尽返回的是"最好的一次"
+
+- **来源**：HF `ibm-research/programmatic-inference`《Programmatic Inference: Compiling Requests into Self-Verifying Programs》`https://huggingface.co/blog/ibm-research/programmatic-inference`（237,669 B，2026-12-22 r1520A 实拉；逐串命中 `The trace shows which generated checks ran and whether they passed` / `It cannot reveal a requirement that the program omitted or interpreted incorrectly` / `If the attempt budget runs out, the returned answer may still fail a check` / `then returns the best attempt` / `An answer you can inspect`）
+- **★两处天然盲区，必须写在交付说明里**：① trace 只覆盖"被写进程序的检查"，**没写进去的要求、被理解错的要求，trace 一律看不到**；② 重试预算（原文示例 3 次）用尽后返回的是 **best attempt**，它可能仍然不满足检查。
+- **★所以"检查通过"只等于"写下来的那几条通过"**：交付时要把两件事分开报——**检查了哪些项（覆盖率）** 与 **通过了几项**；只报"全绿"等于把盲区藏起来。
+- **★可检查的要求才有这层保障**：能写成判定的（字数、条数、顺序、禁用词、格式、合计一致）能自查；"写得好不好""论证是否成立"这类无法机械判定的，只能交人看或交给模型判官，而模型判官的结论本身又是一次待核的输出。
+- **判据**：交付物附"检查清单 + 未通过项 + 未覆盖项"三行；出现"全部通过"字样时，先问清单里有没有覆盖这次真正容易错的那条要求。
+- **与 r1493B-1 分工**：那条讲修复粒度与 token 性价比（只重试失败调用）；本条讲**检查本身的覆盖边界**（trace 证明不了什么）。重叠约 25%。
+- **提升层**：可复用 Skill（交付自检说明格式）／工作流（覆盖率与通过率分开报）。触发词：trace 边界、检查覆盖率、best attempt、attempt budget exhausted、不能自证完备。
