@@ -241,3 +241,10 @@
 - **★升级是三段：通知人 → 回告用户 → 记下上下文**：通知里要带用户原话；回告用户要明确"已转人工"，不许让用户以为还在自动处理。
 - **★判据**：一个 agent 若没有"我答不了"的出口，它必然用编造来填补——这比答不出更贵。
 - **提升层**：工作流（升级链路）／可复用 Skill（兜底模板）。触发词：human fallback、dont_know、升级人工、转人工、confidence 低、回联方式。
+## r1512A-1 · 关掉一个能力时的状态语义：在跑的能跑完、排队的作废不补、定时的漏跑不补（来源：docs.n8n.io `build/build-and-manage-agents.md`，25,568 字符，2026-12-21 r1512A 实拉；逐串命中 `Active runs can finish, including runs waiting for approval` / `n8n cancels queued messages for future runs. They don't run after you enable agents again` / `n8n doesn't replay schedule triggers that occurred while agents was off` / `n8n keeps saved agents and session history` / `This setting doesn't affect the AI Agent workflow node` / `Agents and n8n Assistant share the same sandbox connection`）
+- **★开关是一道"软闸"，不是急停**：关闭后**正在跑的运行会跑完（含停在等人工审批的那条）**，这既是好处也是风险——你以为关了就不再动数据，其实手上的那条还会继续写。
+- **★排队中未开始的消息直接作废，重开后不补跑**：这点最容易被误解成"恢复后会继续"。要补跑必须人工重投。
+- **★定时触发在关闭期间的漏跑不补**：判断"今天为什么少了一次任务"时，先看当时是不是被关过。
+- **★关闭保留的是定义与会话历史，不是进度**：agent 定义、session 历史都在，但排队与定时那部分丢了。
+- **★共享组件要按"改一处影响两处"看**：agent 与助手共用同一个 sandbox 连接，调它会同时改变两边的执行环境；而关掉 agent 能力**不影响**工作流里的 AI Agent 节点——两套东西别混。
+- **提升层**：工作流（停机窗口语义）／工具（开关影响面）。触发词：关闭能力、停用、排队消息、定时漏跑、in-flight、sandbox 共用。

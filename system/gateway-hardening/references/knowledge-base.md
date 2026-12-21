@@ -251,3 +251,10 @@
 - **★三态不是三档松紧，warn 也会停**：`warn` 在 commit 前**停止安装**（等人确认），`block` 直接终止，`allow` 才继续；`warn` 超过 **100 条有效 findings** 时**阻断且不可确认**，`allow` / `block` 只保留前 100 条；`reason` 与 finding 文本各限 **1,000 字符**。
 - **★展示预算也是安全边界**：`warn` 的完整提示（标题、目标、脱敏后的 reason 与 findings、恢复指引）超过 **4,000 字符** 时**直接阻断，绝不显示"部分评审"**；`block` 超预算仍是终态（给有界拒绝文案），`allow` 超预算的 findings 只做有界摘要。→ 判据：**看不全就不许放行**，这是防"只看到前几条就点通过"。
 - **★`targets` 省略是有意的**：省略即覆盖所有支持目标，这样将来新增安装类型不会"漏配即放行"；超时默认 `timeoutMs` / `noOutputTimeoutMs` 各 **10,000 ms**、输出上限 **1 MiB**，无输出超时同样按失败处理。**提升层**：工具（安装闸协议）／工作流（接第三方 skill/plugin 前的准入流程）。触发词：installPolicy、stage 后未落地、无 exec 即阻断、绝对路径不走 shell、allow/warn/block、100 findings、4000 字符、targets 省略。
+## r1512A-3 · 多目录挂载的覆盖顺序与生效时机：同目标后写覆盖前写、浏览器容器单独一套、改完要重建沙箱（来源：docs.openclaw.ai `gateway/sandboxing/multiple-folders-for-one-agent`，6,704 字符，2026-12-21 r1512A 实拉；逐串命中 `the last entry wins, including its source and read-only mode` / `Per-agent entries follow global entries` / `When set (including []), it replaces docker.binds for the browser container` / `does not disable OpenClaw's blocked system, credential, Docker socket, symlink-parent, or reserved-target checks` / `recreate the sandbox after changing mounts` / `A host-side path allowlist cannot provide the same complete boundary`）
+- **★同一容器路径被绑多次时，最后一条赢，连 `ro/rw` 一起赢**：per-agent 的 bind 排在 global 之后，所以"全局给了 rw、agent 想收成 ro"时，后写的 ro 才生效；反过来写就把只读又打开了。
+- **★浏览器容器是独立的一套**：`sandbox.browser.binds` 一旦设置（哪怕是 `[]`）就**替换**掉 `docker.binds`，不设才回落到 `docker.binds`——排查"浏览器里读不到某个目录"先看这一条。
+- **★放开外部源不等于放开危险检查**：`dangerouslyAllowExternalBindSources` 只允许工作区之外的**源目录**，系统目录、凭据、docker socket、symlink 父目录、保留目标这些拒绝规则照旧。
+- **★挂载改动要重建沙箱才生效**（`sandbox recreate --agent <id>`），改配置不重建会以为没生效而反复改错地方。
+- **★为什么用挂载而不是路径白名单**：挂载由容器文件系统视图隔离，`ro/rw` 对沙箱内每个进程都成立；宿主侧的路径白名单挡不住"被允许的 shell 或依赖直接读文件"。
+- **提升层**：工具（bind 优先级与浏览器分支）／工作流（改挂载→重建→验证）。触发词：多目录、bind mount、ro/rw、browser binds、sandbox recreate、外部源。

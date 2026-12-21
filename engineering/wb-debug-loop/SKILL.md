@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.8
+version: 1.471.9
 agent_created: true
 module: RI
 modules: RI,TI
@@ -493,3 +493,8 @@ modules: RI,TI
 - **★别把网络抖动升级成"能力缺失"**：一次连接错误走重试预算（默认总三次），其余无状态码的 APIError 至多再试一次；不要写成"该工具不可用"。
 - **判重**：库内 `producer metadata` 0 命中、"错误归因只认"未见；与既有"失败分类"重叠约 30%，增量在**以生产者盖章为准 + 无状态不推断 + 回执≠为真**。**提升层**：工作流（排障归因）／工具（调用判定）。
 - 触发词：producer-stamped、无 HTTP 状态不推断、Error: 开头的成功读取、回执只证引用、timeout 字样不算失败。
+## r1512A-2 · "0 行"在管道里常常是"1 个空 item"：计数要双判据（来源：docs.n8n.io `build/code-in-n8n/cookbook/code-node/get-number-of-items-returned-by-last-node.md`，1,494 字符，2026-12-21 r1512A 实拉；逐串命中 `if (Object.keys(items[0].json).length === 0)` / `results: 0` / `results: items.length`）
+- **★空结果会伪装成一条**：上游没数据时，`items` 里往往还留着一个 `json: {}` 的空条目，直接 `items.length` 会得到 1，下游据此判断"有数据"，继续走成功分支。
+- **★计数写法要两级**：先判 `Object.keys(items[0].json).length === 0` 且 `items.length === 1` → 记 0；否则用 `items.length`。Python 侧同理：`len(items[0].json) == 0`。
+- **★这就是"零结果"被吞掉的典型现场**：报表少一行、通知没发、循环空转，日志里全是成功。
+- **提升层**：工具（计数判据）／工作流（空结果分支）。触发词：空结果、items.length、0 行、空 item、计数为 1。
