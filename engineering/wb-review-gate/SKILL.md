@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.13
+version: 1.4.14
 agent_created: true
 module: WB
 modules: WB,SI
@@ -169,3 +169,10 @@ description: >-
 - **★每条带 domain + difficulty 两个标签**；评分只在**同域内比较**，阈值**按域单独调**（跨域阈值不可移植：一个域的松紧换个域就是误判）。
 - **★算力靠分域省**：只跑"通用要求 + 同域要求"，同域外的条目不评。判据：要求数与域数的乘积是预算来源，先分域再评。
 - **落地口径**：做评审/验收清单时，条目从上一轮被指出的问题里长出；合并只在能加细节时做；每条挂域与难度；打分同域比、阈值按域定。**提升层：工作流（评审清单的自我生长与分域评分）**。触发词：清单生长、批评转条目、合并要加细节、分域阈值、同域比较。
+## r1511C-1 · 逐工具审批闸门：卡上要给"工具名＋完整参数"，政策版本不能指望卡自带（来源：docs.n8n.io `build/integrate-ai/ai-examples/human-in-the-loop-for-tools`，11,324 字符，2026-12-21 r1511C 实拉；逐串命中 `Approve` / `Deny` / `more precise control than general output gating` / `If approved, the tool executes with the AI-specified input` / `The review step can happen through a different channel than the main interaction` / `In a human review step, $json is the input item the AI Agent received` / `If the agent gets the policy through one of its own tools, such as a vector store, these fields are empty` / `put the check inside the gated tool`）
+- **★审批要按工具开，不要只做输出闸门**：把"发消息、改记录、删数据"这类工具单独挂审批，比在最后拦整段输出精确得多——拦输出时副作用已经发生了。
+- **★批准即按卡上参数原样执行**：所以卡上必须完整列出工具名与参数（含模型自己填的值），人看的就是将要执行的东西；卡上只写"AI 想执行一个动作"等于让人盲签。
+- **★审批渠道可以与交互渠道分离**：用户在主界面聊，审批请求发到某个人的私聊/邮箱——不必让当事人守着主界面。
+- **★别指望审批卡自带政策版本**：审批步里的 `$json` 是 agent 收到的输入项；若政策是 agent 自己用工具（如向量库）取的，`policyVersion`/`sourceClause` 会是**空的**。要自动校验版本，就把校验放进**被门控的工具内部**（动作前查版本），而不是写在卡上靠人眼对。
+- **★系统提示必须写清审批行为**：哪些工具要审批、被拒之后怎么办（告知用户/给替代方案/请求澄清）。不写，agent 被拒后会自己换个工具再试同一件事——那正是审批要防的。
+- **提升层**：工作流（审批闸门设计）／工具（审批卡字段）。触发词：human in the loop、审批、approve/deny、被拒后重试、policy version、gated tool。

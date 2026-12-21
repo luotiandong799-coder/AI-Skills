@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.0
+version: 1.18.1
 agent_created: true
 module: EI
 description: >-
@@ -256,3 +256,9 @@ description: >-
 - **★七个调度相位不是装饰**：`idle`（槽空但可能有未清的准入屏障）/ `admitting` / `preparing` / `running` / `finishing`（已提交终态，普通取消不再能替换）/ `settling`（取消、投递、持久化、清理仍有未结所有者）/ `mutating`（生命周期变更占住会话）。流式、压缩、工具、等人工输入都只是能力或活动事实，**不是另一个所有者**。→ 判据：用一个布尔"忙不忙"去回答所有问题是错的；要按相位分别派生出"槽是否被占/是否还能取消/是否已结算"。
 - **★"收下"与"能跑"是两道门**：持久化的用户输入行**独立于进程内邮箱**保留托管权，执行仍需**重新准入**；邮箱只负责排序与去抖/溢出/批量策略，不构成第二份可运行清单。→ 判据：重启或换进程后，"消息在库里"不代表"它会自己跑起来"，要重新走准入。
 - **与 §r1494B-1（插话注入点）、§r1507C-3（重启重排不重放）分工**：那两条管注入时机与重启语义，本条管**取消/结算/身份代际的三重不一致**。→ **提升层**：工作流（取消与结算的正确断言）/ 工具（操作身份与代际检查）。触发词：cancellation is not completion、slot release、old writers settled、successor by session key、incarnation、fresh admission、settling、finishing、one Boolean。
+## r1511C-2 · 把"我不会"做成一个工具：兜底升级要带联系方式、要通知到人、要回告用户（来源：docs.n8n.io `build/integrate-ai/ai-examples/set-a-human-fallback-for-ai-workflows`，22,830 字符，2026-12-21 r1511C 实拉；逐串命中 `Use this tool if you don't know the answer to the user's question, or if you're not very confident about your answer` / `When you use the dont_know_tool, respond with the message from the tool` / `Check if user has provided email` / `Message Slack for help` / `I've messaged a human to help`）
+- **★"不知道"要是一个可调用动作，不是一句免责声明**：给 agent 一个 `dont_know` 工具（描述写"不知道或没把握时用"），系统提示要求"用了这个工具就把工具返回的话原样回给用户"。这样兜底可被审计、可被统计，而不是模型自己编一句"建议咨询专业人士"。
+- **★升级前先拿到回联方式**：兜底子流程先判"用户给没给邮箱/联系方式"，没给就先问；拿到才发通知。没回联方式的升级等于把问题丢进黑洞。
+- **★升级是三段：通知人 → 回告用户 → 记下上下文**：通知里要带用户原话；回告用户要明确"已转人工"，不许让用户以为还在自动处理。
+- **★判据**：一个 agent 若没有"我答不了"的出口，它必然用编造来填补——这比答不出更贵。
+- **提升层**：工作流（升级链路）／可复用 Skill（兜底模板）。触发词：human fallback、dont_know、升级人工、转人工、confidence 低、回联方式。

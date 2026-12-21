@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.3
+version: 1.225.4
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -491,3 +491,9 @@ modules: EI
 - **★组件升级前先自动建 flow 备份**（"Create backup flow before updating"），没有导出过的项目靠它兜底。
 - **★升级前先读 breaking 段，别按旧口径写调用**：本例 1.14 的破坏性变更是——Python 3.10 停止支持（3.11–3.14，3.15 仅实验）；请求级全局变量从 `X-LANGFLOW-GLOBAL-VAR-*` 头改到 body `globals`，且**仅 sync 接受**，stream/background 带 globals 直接 422；含 Human Input 组件的 flow 不能再跑 sync/stream，必须 background；Parser 模板只支持顶层字段。→ 判据：**"升级后跑不通"先查这类请求形态与组件模式的收窄，而不是先怀疑环境**。
 - → **提升层**：工作流（升级方式选择与迁移清单）／可复用 Skill（升级四查：新环境了吗、密钥同搬了吗、备份在哪、breaking 段读了吗）。触发词：new virtual environment upgrade、encryption key 迁移、in-place 保留不兼容 provider、隔离实例导入 flows、globals 仅 sync、Human Input 仅 background、Parser 顶层字段。
+## r1511C-3 · "命令回 OK"不等于"已生效"：升级/发布后要独立核验在线版本与构建号，预期失败也要证明旧版仍在服务（来源：docs.openclaw.ai `concepts/qa-e2e-automation/extending-the-stack`，15,119 字符，2026-12-21 r1511C 实拉；逐串命中 `An update.run acknowledgement starts work; it does not prove the update activated` / `compares the live Gateway version and build ID with package/dist/build-info.json` / `An already-current run can pass without a new trial only when the selected build is already serving` / `must leave the previous build serving` / `missing or invalid evidence still fails verification`）
+- **★受理回执 ≠ 生效**：`update.run` 的 ack 只说明"工作开始了"；必须跟 run ID、再比对**实际在线版本与构建号**和包内 `build-info.json`。判据：报告里写的是"在线版本＝X、构建号＝Y"，不是"已下发更新"。
+- **★"本来就是最新"与"刚升成功"要分开判**：只有所选构建本来就在服务时，才允许不跑新 trial 直接判过；否则必须看到新 trial。
+- **★故意失败也要验证**：预演（preparation）与回滚（rollback）两类预期结果，必须保持**旧版本继续服务**——把"没升上去"当成通过，前提是旧版确实还在跑。
+- **★证据缺失/无效就算失败**，不因命令退出码为 0 放行；读不到在线版本等于未验证。
+- **提升层**：工作流（发布后核验）／工具（版本与构建号比对）。触发词：发布核验、update 回执、build-info、在线版本、回滚验证、old build still serving。
