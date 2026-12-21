@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.14.0
+version: 1.15.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -219,3 +219,11 @@ version: 1.14.0
 - **★分支还有别人没有的提交就不删分支**：记录的 branch 若含 HEAD 缺失的提交、在别处被检出、或被改名分支挡住，工作树保留为 `branch-moved`；删除时用 `git branch -d`（不是 `-D`），**且清理永远不跑 `git worktree prune`**。
 - **★释放名字在前、删文件在后**：普通移除先放开检出名，文件在后台删——磁盘空间可能**稍后**才回来；宿主 I/O 压力、仍有进程占用、Btrfs 元数据预留都会让删除暂停（Linux 上 Btrfs 子卷可整卷删）。
 - **★保留期与重试是分级的**：快照可恢复 **30 天**；保留型工作树的自动重试按原因分档——Git 超时 **2 小时起、翻倍至 24 小时**，缺对象/`EACCES`/`EPERM` **2、4 小时后停止**，嵌套仓库、被拒沙箱检查点、**超 64 MiB 的文件**、不安全路径**不自动重试**（须人工搬走/改名）；一次失败不影响同仓其他检出。**提升层**：工具（保留/删除判据）/ 可复用 Skill（清理前的"证据三问"：有未推送提交吗、快照成功吗、有 live 占用吗）。触发词：scratch 24h、双空判据、7 天 idle、快照失败即停、if-lossless、branch-moved、不跑 worktree prune、30 天保留、64 MiB 上限。
+
+## r1509C-3 · 事件轨迹是"滚动窗口＋分级上限"，且未决结果不许记成成功（来源：docs.openclaw.ai `tools/trajectory.md`，16,425 字符，2026-12-21 r1509C 实拉；逐串命中 `the live capture is a rolling window capped at 10 MiB, dropping the oldest events` / `export accepts up to 50 MiB of runtime data` / `runtime events per export: 200,000` / `total exported events: 250,000` / `persisted runtime records are capped at 256 KiB each` / `A tool that is still running or has an unknown outcome omits success; it is not recorded as a successful completion` / `These are per-source limits, not a bound on total process memory` / `Oversized sources fail with a size error before an export bundle is created` / `Redaction is best-effort` / `Trajectory export is an owner command`；全库 `events.jsonl` 0 · `rolling window capped` 0）
+
+- **★默认在采，而且是覆盖式**：agent run 的轨迹捕获**默认开启**（连纯 CLI 后端会话也记：会话生命周期、提交的 prompt、工具调用与结果、模型完成与用量），但**更早的 CLI 轮次不回填**；实时捕获是**上限 10 MiB 的滚动窗口，满了丢最旧事件**。→ 判据："事后去导出全量历史"是错的，超出窗口的已经不在。
+- **★导出的上限是分级的，且先判大小再解析**：运行时数据导出上限 **50 MiB**、会话 transcript 源 **50 MiB**、每次导出运行时事件 **200,000 条**、总事件 **250,000 条**、单条持久化记录 **256 KiB**、字符串上限 **65,536 个 UTF-16 码元**；超限源在解析前就以尺寸错误失败、**不产出半份 bundle**。**这些是单源上限，不是内存上限**——解析/投影/脱敏/序列化还会多份拷贝。
+- **★`success` 只在"已结清"时出现**：仍在运行或结果未知的工具**省略 `success`**，不会被记成成功完成。→ 判据：统计成功率必须同时数"缺 success"的条数，否则把未决算成了失败或漏算。
+- **★脱敏是尽力而为，不是保证**：导出前替换凭据与已知秘密字段、图片数据、本地状态路径、工作区路径（`$WORKSPACE_DIR`）与家目录；但**redaction 不知道每个业务自己的秘密**——对外分享前必须人工过一遍。导出命令本身是 **owner 命令**（要常规命令授权＋渠道 owner 校验）。
+- **★要关要在启动前关**：`OPENCLAW_TRAJECTORY=0` 必须**在启动 OpenClaw 之前**设，运行中改无效；关闭后 `/export-trajectory` 仍能导 transcript 分支，但编译后上下文、provider artifacts、prompt 元数据会缺。慢盘上用 `OPENCLAW_TRAJECTORY_FLUSH_TIMEOUT_MS`（默认 **10,000 ms**）延长冲刷等待——它只影响超时日志，**不改尺寸上限**。bundle 由 `manifest.json` + `events.jsonl` + 分支/元数据/artifacts/prompts/系统提示/工具定义等文件组成，会话没采到的部分会缺文件而非空文件。**提升层**：工具（轨迹采集与导出限额）／工作流（排障取证的取数顺序）。触发词：10 MiB 滚动窗口、50 MiB 导出、200k/250k 事件、256 KiB 记录、success 只给结清、redaction best-effort、导出要 owner、启动前关采集。

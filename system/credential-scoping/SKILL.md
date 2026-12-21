@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.20.0
+version: 1.21.0
 agent_created: true
 module: SI
 description: >-
@@ -296,3 +296,12 @@ description: >-
 - **★脚本型任务的两条隐性成本**：`连接时间`计入脚本超时（不是只有执行时间），每次工具调用计入工具预算；脚本 payload **不能**与条件触发放在同一个任务里。→ 判据：脚本里先建连接再干活的写法会吃掉超时额度，重网络任务要预留连接时间。
 - **★定时任务借宿在主 agent 的会话队列与上下文里，但不刷新"新鲜度"**：它使用所属 agent 的 session queue/context，却**不会延长** daily / idle reset 的新鲜度。→ 判据：别把"每小时跑一次"当成"会话永不过期"；跨任务依赖的上下文该落文件就落文件。
 - **与 §r1507B-2（委托令牌三道闸）分工**：那条管令牌本身的时效与范围，本条管**长期任务的身份与权限在生命周期里怎么漂移**。→ **提升层**：工作流（长驻任务的授权巡检）/ 工具（任务身份与预算）。触发词：cron job permissions、manual start、re-enabling、reauthorize、tool cap、original scopes、script timeout、condition trigger、idle reset。
+
+## r1509C-1 · 凭据只能由人写进库：agent 有提案权没有写值权，且只拿得到 SecretRef（来源：docs.openclaw.ai `tools/secrets.md`，11,209 字符，2026-12-21 r1509C 实拉；逐串命中 `The value never appears in the chat, the session transcript, the tool result, or the model's context` / `the agent receives only entry metadata and its store SecretRef` / `Subagent and ACP worker sessions do not receive it` / `There is deliberately no action that writes a value the agent supplies` / `Requests are protected-secret only` / `an env value is readable through list, so requesting one would break the promise` / `The request is bound to the requesting agent run` / `if that authority closes before you answer, the pending prompt is cancelled and the write is refused` / `Deleted entries are purged after 30 days` / `The agent must report current hosts instead of its proposal`；全库 `SecretRef` 仅 2 处且为网关侧语义、`no action that writes a value the agent supplies` 0）
+
+- **★写值权只在人手里**：`secrets` 只有 `request` / `list` / `delete` 三个动作，**故意没有"写入 agent 提供的值"这个动作**；人把值敲进可信提示框，Gateway 直写共享 secret store，值不进对话、不进 transcript、不进工具结果、不进模型上下文，agent 只拿到元数据与 `SecretRef`。→ 判据：任何"让模型把密钥写进文件/命令"的做法都绕过了这条边界。
+- **★只给主会话，不给子会话**：该工具在 primary agent 会话可用，**subagent 与 ACP worker 会话拿不到**；默认开启、无专用配置键，要关就按普通工具 deny（如 `tools.deny: ["secrets"]`）。
+- **★只能请求"受保护秘密"，不能请求 env**：`request` 只接受 protected-secret——`env` 值本来就能被 `list` 读出，请求它等于破了遮罩提示的承诺。请求会**阻塞等人**，默认 15 分钟、可调 30–3600 秒；请求**绑定发起它的 agent run**，人还没答而该权限已关闭时，提示被取消、写入被拒。
+- **★主机清单是"提议"，落库的是"人看到的+"**：agent 可提 `allowedHosts`；省略时替换请求沿用该条目**当前**主机、新条目从空表起、显式空表保持空。提交时保存的是界面显示/人改过的那份，**即使等待期间有别的写入改了条目**。空表只关闭 egress 替换，不妨碍 config 里的 SecretRef 解析；egress 还需代理启用——**绝不用"把明文塞进命令/URL/日志"绕过缺代理或缺权限**。
+- **★提交即定局，后续失败不回滚**：写入 commit 后请求不能再提交；之后运行时刷新失败**不会撤销该写入**，正确动作是修好报错再 `secrets reload`，不是重提。返回的 `currentPolicy` 是**当前主机清单**而非不可变审批凭证——`missing` / `kind_changed` / `unavailable` 都不撤销已存结果，agent 必须报"当前"而不是自己的提案；序列化超 512 字符时只报 `allowedHostCount`。
+- **★删除是软删除**：`delete` 按名软删，**30 天后才清除**；web/TUI/Apple 的请求输入都是单行（多行凭据走 CLI `--value-file`），TUI 里主机清单只读、要改去 Control UI；local 模式（`openclaw chat` / `tui --local`）**无法满足 store 绑定请求**，会给出"去跑 `openclaw secrets store` 或用带 Gateway 的 Control UI"的阻断提示。**提升层**：工具（凭据写入边界）／工作流（请求凭据的标准动作序列）。触发词：secrets 工具、人肉写值、SecretRef、subagent 不给、protected-secret only、15 分钟、绑定 run、currentPolicy 非凭证、30 天软删、local 模式不满足。
