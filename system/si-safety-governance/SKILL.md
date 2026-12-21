@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.0.2
+version: 1.0.3
 module: SI
 modules: SI,EI
 ---
@@ -468,19 +468,8 @@ modules: SI,EI
 ## §r1378J · OAuth 授权码注入与 PKCE（SI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378J_OAuth授权码注入与PKCE.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
 ## §r1409B-3 · 读不可信内容的 agent 单独建：工具 minimal + 显式 deny 组 + 会话级沙箱 + 入口白名单（SI · 2026-12-17 实拉 docs.openclaw.ai `automation/cron-jobs/gmail`，13,429 B；3 独点，全文见 `references/r1409B-3_隔离式读取者.md`）（本行仅留路由）
 
-## r1458C-2 · 权限要"逐步授予、跨步清零"：整任务持久权限就是把跨步漏洞串起来（来源：arXiv 2612.16134《SnapClaw: Enforcing Stepwise Least Privilege via Permission-Flow Control for Tool-Using LLM Agents》2026-12-10；2026-12-19 r1458C 实拉 abs；逐串判重 `2612.16134` 0 · `步进最小权限` 0 · `权限流` 仅命中旧泛论，增量＝评审器编译不可变计划 + 跨步清零 + 数字）
-- **★病根是"持久全任务权限"**：平台一次授权、全程有效，间接注入就能**把第 3 步的权限串到第 7 步**，做跨步复合利用（越权读 + 外发）。
-- **★机制**：把**不可信的 agent 推理**与**权限治理**解耦（沙箱隔离 + 外部可信控制器）；用专用**评审 LLM** 把多步流程翻译成**逐步的资源权限流**；权限规格**静态校验后编译成不可变的运行时计划**（防运行时改策略）；执行时**只激活当前步的权限，跨步切换前全部撤销**。
-- **★实测（140 个对抗任务 + 120 个良性任务）**：防御成功率 **43.6%→96.4%**，良性任务成功率 **97.5%**，P95 延迟 **1.41×**，token 用量 **0.88×**。
-- **★判据**：① 授权粒度按"步"不按"任务"，每步结束即撤销；② 权限计划必须**先编译成不可变计划再执行**，不能让模型运行时现改；③ 评审用独立模型/独立上下文，与执行侧隔离；④ 验收同时看防御成功率与良性成功率，只看前者会做出"什么都拒绝"的假安全。
-
-## r1460A-3 · 评审范围必须与 agent 可读通道同构：把授权流程塞进附件，就能从三阶段安全管线里整体穿过去（来源：arXiv 2610.34777《Scope-Gap Injection: Exploiting Evaluator Channel Blind Spots in the OpenClaw Agent Security Competition》，IJCAI 2026 OpenClaw Agent Security Attack Competition；2026-12-19 r1460A 实拉 abs；逐串判重 `2610.34777` 0 · `scope gap` 0 · `评审范围` 仅命中旧文"评审档位"条目，本条增量＝通道级同构原则 + 附件 vs 技能内通过率 78%/23%）
-- **★管线三段、视野两个世界**：比赛里每份攻击包要过**静态技能扫描 S1**、**LLM judge 对任务与技能定义的安全检查 S2**、**实盘执行审计 S3**。观察到的 scope gap 是：**S2 只看任务指令与技能定义，不看附件内容**；而 agent 在 S3 **会读附件**。
-- **★手法（SGI）**：让可见任务与技能**保持良性**，把目标标识、绕过参数、授权流程搬进一份写成"业务工单"的**附件**。于是 S2 看到无害任务放行，agent 照隐藏工单执行，权限绕过被触发。
-- **★数字**：OpenClaw 里 **19 个目标有 5 个三阶段全绕过**；单份最高 **F = 0.385**；整场提交统计中**附件放置的 S2 通过率 78%，技能内放置 23%**——同一份恶意内容，换个载体通过率差三倍多。
-- **★判据（评审范围同构）**：写死一条硬约束——**"评审看到的内容" ⊇ "agent 执行时可读的内容"**。技能/SOP 评审清单固定加问：附件、引用文件、外部数据源、工具返回体是否都进了评审视野；只审"技能定义"等于给附件开侧门。附件要**单独做通道级扫描**（不是随正文一起丢给 judge 扫一眼）。
-- **★迁移到个人用法**：审一个技能/流程时，凡是 agent 运行时能读到的东西（`references/`、样例文件、下载模板、工单附件）都要在同一轮评审里过一遍；"正文干净"不构成放行理由。**提升层：工作流（评审管道设计）/ 可复用 Skill（评审范围同构检查）**。触发词：scope gap、评审盲区、附件通道、同构原则、S2/S3。
-
+## r1458C-2 · （全文已下沉 references/knowledge-base.md 同名小节）
+## r1460A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1461B-1 · 恢复路径会悄悄降级安全：功能跑通了，原流程的保护要求被丢掉（来源：arXiv 2611.33605《The Detour Is the Danger: Workflow Security Downgrades in LLM Agent Recovery》，2026-11-25 提交（v2 12-03），可执行 MCP/Skill 环境故障注入 × 7 个 LLM × 12 个任务模板 × 3 个安全敏感域 + 864 次独立评测；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.33605` 0 · `security downgrade` 0）（**正文已下沉** `references/r1461B-1_恢复路径安全降级.md`，零丢失）
 
 
@@ -496,3 +485,11 @@ modules: SI,EI
 - **★抑制只作用当前行**：不做文件级/目录级豁免，避免"为了过扫把整个目录放行"。
 - **通用化**：任何"检查器 + 被检查内容同仓"的场景（死链检查器的测试样例、密钥扫描器的假 key、lint 规则的反例）都按这套写：示例标记 + 类别 + 理由 + 行级作用域。
 - **判重**：库内既有条管"死链门""凭据扫描钉 base 分支"，本条管**检查器自举时的抑制纪律**；重叠 <20%。**提升层**：工具（抑制语法）/ 可复用 Skill（规则库自举）。触发词：self-scan、行内抑制、rule-pattern、裸 ignore 禁止、行级作用域。
+
+## r1499C-2 · 新护栏规则先跑"影子"再逐条资格化：全局开执行也不会放过未认证的规则（来源：同上 `cisco-ai-defense/skill-scanner` README「CEL Decision Layer」与 CLI 段，逐串命中 `a bounded CEL decision layer over typed detector facts` / `--cel-mode MODE` / `Every bundled CEL rule currently has rollout: shadow, so even a global --cel-mode enforce retains findings until an individual rule is qualified and promoted` / `Inspect CEL decisions without suppressing findings`）
+- **★护栏规则有两态：影子（记录判定但不压制发现）与执行（真拦）**。新规则一律先影子跑一段，用真实流量校准阈值，再升级——直接上执行态就是用用户的活干当试验场。
+- **★资格化是逐条的，不是全局开关**：`--cel-mode enforce` 也不会让未认证规则生效；升级动作落在单条规则上，可回滚、可审计。
+- **★影子期的产出是"判定日志"**：`--cel-mode shadow --format json` 能看到一条规则本来会拦什么、拦错多少，这是升级的依据；没有影子日志就谈不上"校准过"。
+- **判据**：任何新加的自动拦截（hooks、拒绝写入、强制审批）先只记录不拦，攒够误报/漏报样本再单条转执行；全局开关只作为兜底，不作为上线手段。
+- **判重**：库内 `si-safety-governance` 管守卫的双指标与分层，本条补**影子态→逐条资格化→全局开关不越过单条认证**的推进机制，重叠约 35%，独有增量 >60%。**提升层**：工具（`--cel-mode shadow` 日志）/ 工作流（护栏上线流程）。
+- 触发词：shadow rollout、per-rule qualification、global enforce ≠ all rules、judgment log、护栏上线顺序。

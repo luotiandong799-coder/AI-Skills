@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品的 Skill 安全审查工具。对用户指定的 skill.md 文件及其配套文档、程序、脚本进行安全审计：引用安全、秘密引用解析、变量作用域与日志不回显、权限与账户隔离、OAuth 与 TOCTOU 风险、提示注入与数据外泄等。当需要安装前审查一个 skill/技能包、或对某个 skill 目录做安全体检时使用。"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.0.2
+version: 1.0.3
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -488,3 +488,11 @@ modules: SI
 - **★只扫不跑**：176 条规则 × 22 类，纯静态、全离线、不执行被扫代码——技能是"带指令的可执行物"，扫它时不能先跑它。
 - **输出要分两类读者**：`--format sarif/junit` 给 CI 与代码扫描平台，`--format agent` 给 agent 读的摘要；同一份结果两种口径。
 - **判重**：`skills-security-check` 的 `r1216A-3` 管"包内卫生 + 按当前版本重评"，本条补**分数权重、等级线与 CI 门槛**；重叠约 35%。**提升层**：工具（打分器）/ 工作流（准入闸门）。触发词：Trust Score、fail-under、严重度权重、等级线、静态不执行。
+
+## r1499C-1 · 技能安全扫描：规则引擎单独只捞到 7.7%，必须叠语义判官，且预设要连漏报一起公布（来源：GitHub `cisco-ai-defense/skill-scanner` `README.md`，SHA `623714e2009d4428820fb7a4971568f33439160e`，2026-12-21 r1499C 经 GitHub MCP 实拉；逐串命中 `Rules alone catch 7.7% of malicious skills at HIGH, at a 4.0% false-positive rate` / `With the LLM judge (Gemma 4 26B, balanced), 66.7% reach review at MEDIUM+ (15.4% FPR), and 33.7% are blocked at HIGH (6.4% FPR)` / `No findings ≠ no risk` / `A scan that returns "No findings" does not guarantee that a skill is free of all vulnerabilities`）
+- **★"我扫过了没问题"基本等于没扫**：纯规则命中只有 7.7%（HIGH 档、4.0% 误报）。叠语义判官后升到 66.7%（MEDIUM+ 复核档，15.4% 误报）、33.7% 直接拦（HIGH 档，6.4% 误报）。规则是筛子，判官才是判断。
+- **★预设不是三档档位，是三个不同的取舍点**：最高 F1 66.7/15.4/75.5、低噪音 63.2/13.4/73.5、最低误报 50.3/7.2/64.9（recall / FPR / F1）。选哪个取决于"漏一个"和"烦一次"哪个更贵，不能笼统说"用严格模式"。
+- **★结论必须自带范围声明**：零发现只能说"未命中已知模式"，不能说"安全"；扫描器能力上限要写在结果里，而不是靠使用者自己记得。
+- **落地口径**：我给技能/插件做安全检查时，报三件事——命中了什么、这层检出的漏报率大概多少、这轮没命中不等于安全；只用规则扫一遍就宣布通过属于假安全。
+- **判重**：`si-safety-governance` 已有"守卫要同时报漏放率与误报率"；本条补**规则/判官分层的量化差距 + 预设取舍表 + 零发现的措辞边界**，重叠约 40%，独有增量 >55%。**提升层**：工具（扫描配置与预设）/ 工作流（结论措辞）。
+- 触发词：rules alone 7.7%、LLM judge、recall/FPR/F1 三档、no findings ≠ no risk、零发现措辞。

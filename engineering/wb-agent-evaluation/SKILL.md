@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.281.17
+version: 1.281.18
 module: VI
 modules: VI
 ---
@@ -457,13 +457,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **提升层**：工作流（安全评测设计）/ 可复用 Skill（按风险域的合适响应 rubric 模板）。触发词：appropriate response rate、refusal 是错误构念、整段合格、dual-use 帮正当扣细节、有害良性成对、危机回应不替代热线。
 
 ## r1493A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
-## r1493C-3 · 全量历史不是能力上限：同模型下 60.6% vs 记忆系统 90.6%，且长对话 token 降 97%（来源：同上 HF `adaptionlabs/better-agent-memory-starts-before-retrieval`，2026-12-21 r1493C 实拉；逐串命中 `full history is not the ceiling you might expect` / `On LongMemEval it scored 60.6% against our 90.6% with the same model` / `97% fewer tokens on long conversations` / `57% fewer on standard ones` / `mean latency down 45% and p95 down 67%`）
-
-- **★"全塞进上下文"不是上界**：同模型同题，全历史 60.6%，有记忆 90.6%——素材都在 prompt 里 ≠ 用得上；长对话里全历史根本放不下（BEAM 100K 无法整体塞入）。
-- **★成本与关系长度解耦**：长对话省 97% token、标准对话省 57%，平均延迟 −45%、p95 −67%。判据：**回答成本应跟"这次问题多难"走，不该跟"认识用户多久"走**。
-- **★评测口径**：比总分更有信息量的是分项——知识更新、偏好保持这两类才区分得出记忆系统好坏；做自评时至少要单列这两项，否则平均分掩盖差异。
-- **分工**：`meta/mi-memory` r1462B-2 / r1463C-2 分别管视图路由与状态解耦，本条给"全历史基线"的参照值与成本量级，用于说服自己别用长上下文硬扛。**提升层**：工作流（记忆评测口径）+ 模型侧（可用上下文预算）。触发词：全历史基线、长上下文不是上界、token 解耦、延迟 p95、记忆评测分项。
-
+## r1493C-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1496B-3 · 判分前先判"这条要求适不适用"：适用性判定要 reasoning，任一适用要求没满足就删掉这个例子（来源：同上 `adaptionlabs/automated-data-quality-control-agentic-checklist`，2026-12-16，2026-12-21 r1496B 实拉；逐串命中 `a miss is a clear error` / `A requirement is first judged for whether it applies to this example` / `scores are compared within each domain`；全库 `适用这条要求` 0 命中）
 - **★两步判定，不许合并**：先判"这条要求对**本例**是否适用"，再判"适用的话满不满足"。合成一步会让不适用的要求被当成不满足，评分系统性偏低。
 - **★适用性判定必须走 reasoning 模式**：快模型判不对适用性，只判满足与否；判错的适用性会把整批标注带偏。判据：模型档位先按这一问选，再谈别的。
@@ -492,3 +486,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **判据**：凡是要"从一堆候选里挑出真的"，先定义判别器的三个问题，再要求它给概率并落盘；不要用出现次数、star 数、安装量当替代。
 - **判重**：`wb-agent-evaluation` 既有条管"分项报、权重未校准不合成总分"，本条补**收录/归类的三问判别器 + 概率公开 + 三类硬出榜**，重叠约 25%。**提升层**：模型调用结构（判别器）/ 工具（judgments 落盘）。
 - 触发词：judged not counted、decision model、probability published、placeholder/deprecated/harmful excluded、三问判别器。
+
+## r1499C-3 · 多次采样取共识，计票规则要写死：过半才留、严重度取最高、失败与"没提到"都算分母（来源：同上 `cisco-ai-defense/skill-scanner` README 的 consensus 段与 meta-analyzer 段，逐串命中 `keeps a finding only when it appears in more than half of the configured runs` / `When those votes disagree on severity, the highest observed severity wins, independent of response order` / `Failed runs and successful runs that omit the finding cast no vote but remain in the denominator` / `It does not make an individual LLM sample deterministic` / `--llm-consensus-runs 3` / `it cost 16.4 points of recall in measurement`）
+- **★"过半"要用全部分母算**：失败运行、以及成功但没提到该发现的运行，都不投票但计入分母——否则三次里一次提到就算通过，等于没投票。
+- **★严重度取最高且与顺序无关**：票里出现 HIGH 与 MEDIUM 就按 HIGH 报，避免"哪次先跑"决定结论。
+- **★共识不制造确定性**：单次采样仍不确定，描述性字段（位置、说明）在等票之间仍会漂移；能稳定的只有"是否算发现"和"最高严重度"这两项。别把共识当可复现性。
+- **★二次复核常常是负收益**：meta-analyzer 这种"再看一遍"的复核层实测掉 16.4 个点 recall，默认关闭才对；复核层只在误报真的贵时才开，且必须实测。
+- **判重**：`ai-input-enhancement` 的 r1378A 讲自洽性投票的机理（为何多数投票有效）；本条补**计票细则、分母定义、可复现边界、复核层负收益**，重叠约 45%，独有增量 >55%。**提升层**：模型调用结构（共识计票）/ 工具（runs 与 severity 规则）。
+- 触发词：consensus runs 3、more than half、denominator includes failures、highest severity order-independent、meta-analyzer -16.4 recall。
