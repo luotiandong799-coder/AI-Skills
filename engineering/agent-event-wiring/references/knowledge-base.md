@@ -197,3 +197,12 @@
 - **★闸的键是无序配对（A→B 与 B→A 算同一对）**，指标是滑动窗口内的事件数：默认 20 条 / 60 秒，超预算后该对进入 60 秒冷却。→ 判据：按发送方或按会话计数都会漏——真正自激的是"这一对"。
 - **★闸放在入站派发前，只掐"超预算的那一对"**：人发的消息、只有一个机器人的部署、自己发的消息、预算内的正常回话一概不动。→ 判据：闸太宽会把正常的人机协作一起掐死，最后只能整体关掉。
 - **★抑制的是"这一轮的准入"，不是消息本身**：被抑制的消息仍可作为会话上下文可见。→ 判据：删消息会让审计断链，看不出曾经发生过互喷。**提升层**：工作流（多自动化身份共处一室的准入闸）/ 工具（配对窗口与冷却参数）。触发词：pair loop、互喷、滑动窗口、冷却、入站闸、按对计数。
+
+## r1504C-1 · 钩子三契约：上下文是观测快照、消息必须在 promise 落定前入列、"没回复"有四种成因（来源：docs.openclaw.ai `/automation/hooks/writing-hooks`（7,237 字符，2026-12-21 r1504C 实拉）；逐串命中 `Treat context as an observation, not a live state-editing API. Fields vary by producer, and cfg is not present on every event` / `Append messages before the handler's promise settles; detached work that pushes later can miss the producer's delivery step` / `A missing recipient, unsupported route, send policy, or delivery failure can prevent a reply` / `Discovery checks, in order, handler.ts, handler.js, index.ts, then index.js, using the first file it finds`）
+
+- **★事件上下文只读**：`context` 是观测快照，不是可写状态 API；字段随生产者变，`cfg` 这类字段并非每个事件都有。→ 判据：**在 handler 里改 context 期望影响后续流程 = 设计错**，要改状态得走状态接口。
+- **★要发的消息必须在 handler 的 promise 落定前 push**：脱离的异步任务晚一步 push，会错过生产者那一步投递（原文 `detached work that pushes later can miss the producer's delivery step`）。→ 判据：**"先 return 再异步补发"在这种投递模型里=丢消息**，不是延迟送达。
+- **★"没回复"至少有四种成因**：缺收件人、路由不支持、发送策略不允许、投递失败。→ 判据：排障顺序按这四问走，别一上来就归因"事件没触发"；日志里要能区分这四种，否则每次都要重跑一遍。
+- **★发现顺序是契约的一部分**：`handler.ts → handler.js → index.ts → index.js`，取第一个命中的。→ 判据：同名双实现并存时，实际跑的那份可能不是你以为的那份；改完要确认命中路径。
+- **判重**：库内 `detached` 一处讲"脱离 effect 的轮询循环无主"，`落定` 讲异步收尾，均非投递时序；本条给上下文只读、入列时序、四因排障、发现顺序四条契约，重叠 <30%。
+- **提升层**：工具（钩子契约与投递时序）/ 工作流（排障顺序）。触发词：hook contract、observation not state API、before promise settles、detached push、delivery failure、discovery order。

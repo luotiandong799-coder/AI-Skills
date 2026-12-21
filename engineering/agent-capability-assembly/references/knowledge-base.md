@@ -484,3 +484,12 @@
 - **判据**：装配清单逐维对齐；任一维度既没有件、也没有 gap 或 N/A 标注 ⇒ 退回重做该维。
 - **判重**：库内 `能力域` 仅命中 n8n"一个包只整合一个服务"（讲拆分粒度），`非冗余` 0 命中；本条讲装配清单的维度完备性与缺口显式化，重叠 <25%。
 - **提升层**：工作流（装配清单生成顺序）/ 可复用 Skill（十维装配模板）。触发词：capability coverage、catalog gap、N/A 不省行、最小栈、非冗余件。
+
+## r1504C-2 · 路由规则只决定"谁来做"，不决定"能不能做"：鉴权在前、具体度优先、同层按配置序（来源：docs.openclaw.ai `/concepts/agent-bindings`（5,425 字符，2026-12-21 r1504C 实拉）；逐串命中 `Bindings only pick the agent. They do not create channel accounts and they do not grant access — a binding is consulted only after the channel has already accepted the message through its normal pairing, allowlist, and account rules` / `Precedence is by specificity: concrete conversation and group-space matches win over account and channel fallbacks. Within the same tier, the first binding in config order wins — put narrow rules before broad ones when they share a tier` / `Configure the channel account first, then bind it. A binding pointing at an account the channel never accepts does nothing`）
+
+- **★两件事必须分开**：路由只回答"这条输入归谁"，准入回答"这条输入能不能进"。绑定在准入通过之后才被查询——**把权限判断写进路由规则，等于给路由加了它不该有的授权力**。
+- **★优先级按具体度**：具体会话/具体群空间的匹配胜过账号级与通道级兜底；**同层内按配置顺序，先配的赢**——所以窄规则要写在宽规则前面。
+- **★先有对象，再谈绑定**：绑到一个通道根本不接受的账号上，绑定是空转。→ 判据：绑定失效先查"被绑对象是否存在且被接受"，再查匹配条件。
+- **判据**：新建一条路由前问三句——这算准入还是路由？它比现有规则更具体吗？同层里它排第几？
+- **判重**：库内 `路由规则` 三处分别是 agent 选择、输入增强、评测口径，`先鉴权` 0 命中；本条给"鉴权先于路由 + 具体度优先 + 同层配置序 + 对象先行"四条，重叠 <30%。
+- **提升层**：工作流（路由与准入的分层设计）/ 可复用 Skill（路由规则清单模板）。触发词：binding、routing vs access、specificity precedence、config order、narrow before broad、account first。

@@ -1666,3 +1666,12 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★冲刷排在回复之后**：先答用户，再做记忆写盘，绝不让持久化拖慢回答。
 - **★用派生私有视图跑冲刷**：内部提示与回复不进主 transcript（新消息打断也一样），但写出的记忆文件是持久事实；冲刷内部若触发压缩只作用于它自己的视图，主线仍按原计划压。→ 判据：**内务不能改病史**。
 - **★再给一道字节兜底**：token 计数会滞后，另设"transcript 估算字节达 2 MiB 就强制冲刷"，阈值取非正值即关闭该项。窗口很小时按比例缩：reserve 上限为窗口 1/4、软边距上限为剩余一半（32,768 窗口 → reserve 8,192、边距 4,000，早冲刷在 20,576、阻断压缩在 24,576）。**提升层**：工作流（阈值分层与先答后写）/ 可复用 Skill（冲刷参数表）。触发词：memory flush、软阈值、私有视图、字节兜底、先答后写。
+
+## r1504C-3 · 记忆条目把"何时相关"与"多重要"挂成行尾注释：缺注解保持中立，中文按任意位置命中且单字忽略（来源：docs.openclaw.ai `/concepts/memory-architecture`（15,631 字符，2026-12-21 r1504C 实拉）；逐串命中 `Writers store both signals as trailing comments on the same MEMORY.md or USER.md entry line` / `<!-- trigger: gateway setup, network safety --> <!-- importance: 9 -->` / `When either annotation is absent, the index keeps its column NULL, so older entries remain neutral and never become trigger candidates until a writer adds metadata` / `A trigger word matches a whole word of the message; a word containing CJK (Han, Hiragana, Katakana, or Hangul) matches anywhere in the message` / `One-character words are ignored` / `score at or above 0.65` / `at most three per turn`）
+
+- **★两个信号挂在同一条目行尾**：`<!-- trigger: 触发短语, 触发短语 -->` 与 `<!-- importance: 1–10 -->`，和条目正文同一行——不另开索引文件，避免正文与索引两处漂移。
+- **★缺注解＝中立，不是默认高分**：任一注解缺失时索引列保持 NULL，老条目**永不成为触发性候选**，直到有人补上元数据。→ 判据：**"没写"要落到"不参与"，不能落到"按默认值参与"**，否则历史条目会靠默认值抢注入位。
+- **★中文匹配规则与英文不同**：含 CJK 的词在整条消息任意位置出现即命中（中日文不用空格分词，韩语助词粘在词后）；非 CJK 按整词匹配；**单字词一律忽略**，否则"的/了"这类词会天天命中。
+- **★限量与阈值写死**：触发分 ≥ 0.65 才注入，每轮最多 3 条，注入成一段紧凑隐藏上下文。→ 判据：触发注入必须有硬上限，否则"相关"会变成"每轮塞满"。
+- **判重**：库内已有三因子排序（§r1488A-3，讲"分怎么算"）与批准摘要准入（§r1267A-1，讲"谁能进上下文"）；本条讲**条目级注解格式与匹配规则**（写在哪、缺失如何处置、中文怎么匹配、上限几条），重叠 <35%。
+- **提升层**：工具（条目注解与索引列）/ 可复用 Skill（记忆条目书写约定）。触发词：trigger annotation、importance annotation、NULL neutral、CJK match anywhere、ignore single-char、0.65、three per turn。
