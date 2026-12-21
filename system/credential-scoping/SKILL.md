@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.2
+version: 1.23.3
 agent_created: true
 module: SI
 description: >-
@@ -333,3 +333,11 @@ description: >-
 - **★回传也要按接收方过滤**：回复回到某个房间时，把该房间读不到的本机文件带出去同样是泄露。规则：**发送前按接收方身份再过一遍**，读不到就只发文本 + 失败说明，不静默丢文件也不硬发。
 - **★只读不是"少个按钮"，是写路径被切断**：只读会话不得修改受管资产（技能/配置）；助手给出的修改建议**只进对话历史，不落盘**——"建议"与"应用"必须分开两个动作。收尾钩子在被取消的运行里应拿到**只读**权限而不是全失效（清点要读，不要写）。
 - **提升层**：工具（路径规范化 + 双身份校验）／工作流（建议与应用的分离、只读边界）。触发词：相对路径绕过、sender local、会话内豁免、只读会话改文件、建议未应用、钩子只读、接收方过滤。
+
+## r1515C-3 · 派生即继承：fork、跨房间共享、委派给外部 agent 都不解除原有约束（来源：docs.openclaw.ai `releases/2026.12.11`，2026-12-22 r1515C 实拉，逐串命中 `Keeps room and sender restrictions on tools in effect when you fork a chat, share a session across rooms or connect a chat to an ACP agent` / `Prevents queued system events submitted through the SDK from starting after their Gateway shuts down or the submitting device loses access`）
+
+- **★"复制上下文"不等于"重置权限"**：把一段对话 fork 出去、把会话共享到另一个房间、或把会话接到外部 agent，工具/发送者/房间的限制都必须**跟着复制**。否则一次 fork 就是一次洗白：受限上下文变成不受限上下文。
+- **★约束的传递是"交集"，不是"取新"**：派生对象的有效权限 = 原约束 ∩ 新环境约束，任一为空则该动作不可做；不要"以新环境为准"。
+- **★排队中的动作要复检授权时效**：SDK 提交的系统事件在排队期间可能跨过网关重启、提交设备失权——执行前必须重新校验"提交者现在还有没有这个权"，失权即丢弃，而不是"已经排上了就跑"。
+- **★判据**：任何"把工作挪到别处继续"的动作（fork／share／delegate／replay）都要带三样东西——约束、身份、过期时间；缺一样就按最严处理。
+- **提升层**：工作流（派生对象权限继承与复检）／工具（队列执行前的授权再校验）。触发词：fork 后失约束、共享会话权限、委派 ACP、约束交集、排队事件失权、replay 前复检。

@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.2
+version: 1.23.3
 agent_created: true
 module: SYS
 description: >-
@@ -287,3 +287,10 @@ description: >-
 - **★周期任务与一次性任务分开处置**：周期任务**保留 next scheduled run**（受退避约束），只跳过本次失败——不要因为一次失败把整条计划停掉；一次性任务置为"待核查"，不自动重跑。
 - **★告警不得成为第二次重试的来源**：故障告警/回退提示本身若触发"修复流程"，会对着同一串失败再修一遍（同源重复修复）。判据：修复入口要有"这条失败已被处理"的标记，告警只通知不触发。
 - **提升层**：工作流（重试门禁与副作用核查顺序）／可复用 Skill（重试决策表）。触发词：may have made changes、可能已改动、禁自动重试、先核查再重跑、周期任务退避、二次修复、告警触发重试。
+
+## r1515C-2 · 治理文件必须放在被治理者写不到的地方：策略、策略归档、执行配置都不许落进工作区（来源：docs.openclaw.ai `releases/2026.12.11` + `2026.12.14`，2026-12-22 r1515C 实拉，逐串命中 `Requires OpenShell policies and local filesystem archives to be under operator control and outside agent workspaces and mirrored directories` / `Ignores four Yarn registry and sign-in settings supplied by the workspace`）
+
+- **★自举提权：被管的目录里放着管它的规则**：策略文件与策略归档如果放在 agent 工作区（或镜像目录）里，agent 改写自己的约束就只是"写一个文件"。规则：**策略、备份归档、包管理器凭据配置一律位于被治理对象不可写的路径**，由操作者掌握。
+- **★工作区提供的"执行配置"默认不可信**：仓库里的 `.npmrc`/registry/登录设置这类东西能改变"从哪里取包、用谁的凭据"，等于让代码仓库选择执行环境。规则：工作区来源的此类设置**整类忽略或白名单**，需要时由操作者在启动环境/全局设置里显式给。
+- **★判定方法一句话**：问"这份配置被改之后，下一个动作会去哪、用谁的身份、读哪个目录"——只要答案落在被治理对象手里，就要搬出去。
+- **提升层**：工具（策略文件位置校验）／工作流（信任边界清单：策略／归档／执行配置）。触发词：策略文件放哪、自举提权、工作区 npmrc、registry 设置、mirrored 目录、operator control。
