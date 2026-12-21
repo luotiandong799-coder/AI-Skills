@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.14.5
+version: 1.15.0
 agent_created: true
 module: META
 description: >-
@@ -228,3 +228,13 @@ description: >-
 - **★做法**：先采样"不同可允许改动会给出不同答案"的输入去取标签，再把"共识 / 原策略"存为回退。24 个模拟集里 19 个目标唯一可辨；符号决策树用 54 个标签全部恢复，本地小模型 59 个标签恢复 13 个。
 - **★收益**：6 个定向标签修好 10 个假阴性（下一个活动判为 Request Payment），同时 9,576 条国内预测**全部保持不变**；主动选择比被动采样在两个工单任务上高 3.99 / 0.33 个百分点。
 - **判据**：技能或规则改版必须同时报"分歧样本数 + 未变预测数"，只报通过率=没测。**提升层**：工作流／可复用 Skill。
+
+## r1504A-3 · 技能库对外只给 manifest，按 id 懒读单文件：预载全部指令等于把上下文一次烧光（来源：同批量 `docs/users/discovery-manifest.md`（2,779 B，2026-12-21 r1504A 实拉）；逐串命中 `Stable integrations must not load every skill instruction file up front` / `Resolve only the requested @skill-id values from the conversation` / `read that one SKILL.md lazily` / `Enforce a per-turn maximum so user prompts stay below context limits` / `Validate each resolved path stays under your configured SKILLS_ROOT` / `an exact compatibility mirror` / `the main prevention for context truncation and trajectory conversion errors`）
+
+- **★反模式先点名**：为"稳妥"一次把所有技能说明装进上下文，等于用静态占位吃掉动态预算；原文把这条列为自定义宿主里上下文截断与轨迹转换错误的主因。
+- **★四步链路**：① 读 manifest（id / path / category / name / description / risk / source / date_added）；② 只解析本轮会话里真正出现的 id；③ 每个 id 懒读它自己那一份 SKILL.md；④ 设每轮解析上限，让提示不越上下文线。
+- **★路径必须锁根**：解析出来的路径要校验仍落在配置的技能根内，否则 `../` 一类相对路径能把根外的文件读进来。
+- **★镜像必须逐字节同物**：manifest 与兼容镜像文件内容必须完全一致（原文 `exact compatibility mirror`）；两份漂移会让不同宿主看到两个目录，同一个 id 指到两处。
+- **判据**：技能数涨到几百后仍能一问一答不炸窗 ⇒ 走的是懒读；出现"我先通读一遍所有技能"这类动作 ⇒ 已经反模式。
+- **判重**：库内 `懒加载` 两处分别是 harness 能力分层（`paths:` 前缀懒加载）与 MCP provider 启动期初始化，均非技能目录；`manifest` 24 处讲包/索引但无"逐 id 懒读 + 根校验 + 每轮上限"三件套，重叠 <35%。
+- **提升层**：工具（manifest 契约与路径校验）/ 工作流（按需装载替代预载）/ 可复用 Skill（技能库宿主接入单）。触发词：skills_index.json、lazy load、per-turn maximum、SKILLS_ROOT、compatibility mirror。

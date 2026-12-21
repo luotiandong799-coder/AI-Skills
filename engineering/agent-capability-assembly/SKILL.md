@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.41.11
+version: 1.42.0
 agent_created: true
 module: EN
 description: >-
@@ -430,3 +430,13 @@ description: >-
 - **★TMPDIR 是最容易漏的一处**：后台任务状态与输出走 OS 临时目录（`$TMPDIR/<app>-bg-tasks`）而不是应用 HOME。→ 判据：**只设 HOME 不设 TMPDIR，隔离跑的压测任务会和真实守护进程互相看见后台任务**。
 - **★判据式自查**：跑前问三句——① 这次写入会落到哪个目录？② 那个目录是私有的吗？③ 跑完能整目录删掉吗（原文用 `mktemp -d` 并只在进程与后台任务都停后才删）。任何一句答不上就别跑。
 - **分工 + 提升层**：与既有"评测要干净上下文/干净工作区"互补——那条管**模型侧上下文**不被污染，本条管**磁盘侧状态**不被污染（会话库、后台任务表、缓存）。**提升层**：工具（隔离目录与测试标记）/ 工作流（压测前置检查）。触发词：合成提示污染、私有 HOME、TMPDIR、JCODE_TEST_SESSION、压测隔离、后台任务串台、mktemp 清理。
+
+## r1504A-2 · 能力装配按"维度全覆盖"走：缺的显式记 gap，不适用标 N/A，不许省行也不许为最小栈优化（来源：`sickn33/agentic-awesome-skills` `docs/users/aas-core.md`（44,206 B，2026-12-21 r1504A 直连 raw 实拉）；逐串命中 `enumerate the project's primary capability areas` / `Select at least one non-redundant valid skill for every covered capability. Explicitly report as a catalog gap any capability for which the catalog has no valid match` / `mark dimensions not applicable instead of silently omitting them` / `Do not stop at the first few matches or optimize for the smallest stack`）
+
+- **★十维清单先枚举再检索**：架构与运行时、语言与框架、业务域行为、数据与存储、外部集成、测试与质量、安全与隐私、用户界面与可达性（仅有界面时）、部署与运维、维护工作流。每维一次定向检索，翻页或改写直到出现可比较的候选。
+- **★每维至少一个"非冗余有效件"**：有候选就选，没候选显式写 `catalog gap`，不适用显式写 N/A。**整行缺失等于没做这一维**，比写了"无"更差。
+- **★两条禁令**：不许停在头几个匹配（`Do not stop at the first few matches`），不许为"最小栈"优化（`optimize for the smallest stack`）——清单格式上限（原文 128 个）只是技术天花板，不是目标值。
+- **★gap 是产出不是失败**：把"库里确实没有"写清楚，比硬凑一个近似件有价值得多；硬凑的件在真正执行时才暴露不匹配，代价被放大成事故。
+- **判据**：装配清单逐维对齐；任一维度既没有件、也没有 gap 或 N/A 标注 ⇒ 退回重做该维。
+- **判重**：库内 `能力域` 仅命中 n8n"一个包只整合一个服务"（讲拆分粒度），`非冗余` 0 命中；本条讲装配清单的维度完备性与缺口显式化，重叠 <25%。
+- **提升层**：工作流（装配清单生成顺序）/ 可复用 Skill（十维装配模板）。触发词：capability coverage、catalog gap、N/A 不省行、最小栈、非冗余件。

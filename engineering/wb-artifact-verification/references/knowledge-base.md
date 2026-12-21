@@ -7723,3 +7723,13 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **落地口径**：改 PPT/Word/表格这类有版式的产物，先列目标清单（页码/对象/字段），改完用 diff 或对象级比对确认范围外零变化，再交。
 - **判重**：库内「生成物验证」讲独立 oracle 与故障注入，「检查不得改树」讲检查通道无副作用；本条补**范围前置声明 + 三项发布门 + 失败即拦**，重叠约 35%，独有增量 >60%。**提升层**：工作流 / 工具。
 - 触发词：intended scope、范围门、out-of-scope 变更、源/候选/证据同源、失败即拦不静默交付。
+
+## r1504A-1 · 取证按"证据类型"取最小充分集，不按相似度取 top-k：只列支持性来源等于没做反对检索（来源：`HiveForensics-AI/knolo-core` `docs/kar/README.md`（3,553 B，2026-12-21 r1504A 直连 raw 实拉）+ 仓库 README；逐串命中 `retrieves a minimum evidence set under explicit evidence requirements rather than returning another ranked list of similar passages` / `Evidence remains typed as support, opposition, qualification, temporal/applicability, or authority according to the declared plan` / `A coverage report says which supplied requirements are met, which are gaps, and which plans did not decide` / `SATISFIED means the declared evidence requirements were met. It does not mean a claim is proven`；双键检索 `反对证据` 0 · `限定条件证据` 0）
+
+- **★先写证据要求，再开检索**：不是"这条像不像"，而是"要判这条命题，必须看到哪几类证据"。原文把检索目标从"相似段落排序"换成"声明式证据要求下的最小充分集"（minimum sufficient typed evidence set）。
+- **★五型强制分型**：支持 / 反对 / 限定条件 / 时效与适用范围 / 权威度。结果按型归档；**一份结论里只有支持性来源 = 根本没做反对检索**，不是"没找到反例"。
+- **★覆盖率报告三态**：已满足（met）/ 缺口（gap）/ 计划未裁决（plans did not decide）。未裁决必须单列，不能并进 met 也不能算 gap——它表示"这条要求本轮没有适用的取证方案"。
+- **★两个轴不能合并**：`SATISFIED` 只说明声明的证据要求被满足，不说明命题为真（`It does not mean a claim is proven`）。输出写"证据齐、要求满足"，不写"结论成立"。
+- **判据**：调研/事实核查类结论缺 opposition 或 qualification 两类条目 ⇒ 退回重取；只拿到一条反对证据时，必须同时标出它的权威度与时效，不能当"已被反驳"。
+- **判重**：库内 `反证` 三处分别指规则准入的三检查者反证、UI 视觉核验、媒体取证，讲的是"谁来反驳"；本条讲"证据按型取齐 + 最小充分集收敛 + 覆盖率三态"，重叠 <30%。
+- **提升层**：工作流（取证结构从单轮检索改为要求驱动）/ 可复用 Skill（证据要求单 + 覆盖率表模板）。触发词：minimum evidence set、typed evidence、opposition、qualification、coverage report、未裁决。

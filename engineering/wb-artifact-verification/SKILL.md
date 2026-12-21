@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.602.18
+version: 2.603.0
 agent_created: true
 module: VI
 modules: VI
@@ -36,15 +36,7 @@ modules: VI
 > 正文预算管理：「单轮评测会系统性低估：只看首轮会把「多轮后能做成」误判为「做不成」；攻击轨迹库是比又一份」（全文已零删减下沉 references/knowledge-base.md §下沉·单轮评测会系统性低估：只看首轮会把「多轮后能做成」误判为「做不成」；攻击轨迹库是比又一份）
 ## 验收权限面：声明集合 ≠ 生效集合（全文见 references/knowledge-base.md §下沉·wb-artifact-verification·验收权限面）
 ## 留痕的四态覆盖等级与「有留痕 ≠ 完整留痕」（全文见 references/knowledge-base.md §下沉·wb-artifact-verification·留痕四态）
-## 空结果必须带“为什么空”：抓取失败不得计成零结果（r1205A-2）
-
-来源：GitHub `ethanplusai/sellbird`·`docs/how-it-works.md`（SHA `402fb60841bd6503457377c044e51956a0bd490d`，2026-12-10 r1205A 实拉）；逐串命中 `A failure is an observation, not silence` / `"No team page found" is a finding` / `"Overpass is throttling" is a finding` / `Silent failures look exactly like clean results, which is how a broken run gets mistaken for an empty market`
-
-- **空数组不是结论，是待解释的观测**：搜到 0 条时，至少要能说清“查了哪些源、每个源的成功/失败计数、失败原因码”。“没有团队页”是一个 finding，“上游限流”是另一个 finding；两者都不能写成“这个市场没有”。
-- **最危险的误判是“坏 run 被当成空市场”**：静默失败与干净结果长得一模一样——都是 0 条、都没有异常。把抓取错误吞掉，等于用“零结果”给下游一个看似合法的结论。
-- **验收要查分母，不只查结果**：报告必须同时给 `attempted / succeeded / failed / empty` 四个数；`failed > 0 && succeeded == 0` 时只能判“未完成”，不能判“没有”。
-- → 判据：**看到 0 先问“是查过了没有，还是没查成”**；答案缺分母或错误计数的，按“不可判定”处理。
-- **提升层**：工作流（空结果诊断）/ 工具（四计数验收）/ 可复用 Skill（零结果报告模板）。
+## 空结果必须带“为什么空”：抓取失败不得计成零结果（r1205A-2） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
 
 ## 源码合并不等于运行版本：验收要打正在跑的那个制品（r1205B-2）
 
@@ -66,9 +58,7 @@ modules: VI
 - → 判据：**委托检索的交付物不是一个答案，而是“答案 + 可点开的来源”**；没有 sources 的 agent 结果只算线索，不算证据。
 - **提升层**：工作流（委托检索）/ 工具（agent + schema）/ 可复用 Skill（来源核对单）。
 
-## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3）
-
-> 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
+## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
 
 ## 验收清单按触发器取子集：39 条只跑命中的 3–10 条（r1210B-1）
 
@@ -407,8 +397,7 @@ modules: VI
 - **与既有条分工**：r1452A-3 管"需求/观测/验收规则/放行策略四件拆分"、r1460C-3 管"计分时序污染"，本条管**计分口径本身**（全判据 vs 平均）与**集合双向核查**（重叠约 30%，独有增量 >65%）。
 - **提升层**：可复用 Skill（验收口径模板）／工作流（双向核查顺序）。触发词：strict pass@1、completeness、exclusivity、agentic judge、GDP.xlsx。
 
-## r1472C-2 · 验收规则化：把预期效果写成 675 条可执行规则 + 整文件完整性双层（来源：arXiv 2612.13448 OfficeRL）
-（正文已下沉至 `references/knowledge-base.md`）
+## r1472C-2 · 验收规则化：把预期效果写成 675 条可执行规则 + 整文件完整性双层 · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
 
 ## r1473A-2 · 包级完整性要 fail-closed 六查，回执只证明"完整"不证明"为真"（全文见 `references/knowledge-base.md` 同名节，r1481A 下沉）
 
@@ -495,3 +484,13 @@ modules: VI
 - **落地口径**：改 PPT/Word/表格这类有版式的产物，先列目标清单（页码/对象/字段），改完用 diff 或对象级比对确认范围外零变化，再交。
 - **判重**：库内「生成物验证」讲独立 oracle 与故障注入，「检查不得改树」讲检查通道无副作用；本条补**范围前置声明 + 三项发布门 + 失败即拦**，重叠约 35%，独有增量 >60%。**提升层**：工作流 / 工具。
 - 触发词：intended scope、范围门、out-of-scope 变更、源/候选/证据同源、失败即拦不静默交付。
+
+## r1504A-1 · 取证按"证据类型"取最小充分集，不按相似度取 top-k：只列支持性来源等于没做反对检索（来源：`HiveForensics-AI/knolo-core` `docs/kar/README.md`（3,553 B，2026-12-21 r1504A 直连 raw 实拉）+ 仓库 README；逐串命中 `retrieves a minimum evidence set under explicit evidence requirements rather than returning another ranked list of similar passages` / `Evidence remains typed as support, opposition, qualification, temporal/applicability, or authority according to the declared plan` / `A coverage report says which supplied requirements are met, which are gaps, and which plans did not decide` / `SATISFIED means the declared evidence requirements were met. It does not mean a claim is proven`；双键检索 `反对证据` 0 · `限定条件证据` 0）
+
+- **★先写证据要求，再开检索**：不是"这条像不像"，而是"要判这条命题，必须看到哪几类证据"。原文把检索目标从"相似段落排序"换成"声明式证据要求下的最小充分集"（minimum sufficient typed evidence set）。
+- **★五型强制分型**：支持 / 反对 / 限定条件 / 时效与适用范围 / 权威度。结果按型归档；**一份结论里只有支持性来源 = 根本没做反对检索**，不是"没找到反例"。
+- **★覆盖率报告三态**：已满足（met）/ 缺口（gap）/ 计划未裁决（plans did not decide）。未裁决必须单列，不能并进 met 也不能算 gap——它表示"这条要求本轮没有适用的取证方案"。
+- **★两个轴不能合并**：`SATISFIED` 只说明声明的证据要求被满足，不说明命题为真（`It does not mean a claim is proven`）。输出写"证据齐、要求满足"，不写"结论成立"。
+- **判据**：调研/事实核查类结论缺 opposition 或 qualification 两类条目 ⇒ 退回重取；只拿到一条反对证据时，必须同时标出它的权威度与时效，不能当"已被反驳"。
+- **判重**：库内 `反证` 三处分别指规则准入的三检查者反证、UI 视觉核验、媒体取证，讲的是"谁来反驳"；本条讲"证据按型取齐 + 最小充分集收敛 + 覆盖率三态"，重叠 <30%。
+- **提升层**：工作流（取证结构从单轮检索改为要求驱动）/ 可复用 Skill（证据要求单 + 覆盖率表模板）。触发词：minimum evidence set、typed evidence、opposition、qualification、coverage report、未裁决。
