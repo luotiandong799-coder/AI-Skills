@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.18.1
+version: 1.18.2
 agent_created: true
 module: SI
 description: >-
@@ -256,3 +256,12 @@ description: >-
 - **★能力声明要主动写"我没有什么"**：明说无 SOC 2 / ISO 27001 / HIPAA、云在哪个区域、哪些是可选付费能力——把缺口写在前面比被追问后承认成本低得多。
 - **判重**：库内 `哪一步在哪跑` 0、`不开端口` 0、`SOC 2` 0；与 `credential-scoping` 既有"凭据作用域"重叠约 30%（那条管密钥能碰什么，本条管**数据在哪个环节离开本机**）。**提升层**：工作流（交付物附边界表）／可复用 Skill（默认开关三条件）。
 - 触发词：数据流边界表、runs where、默认开启的云同步、加密完成才启动、本地 MCP 不开端口、无 SOC2 主动披露。
+
+## r1502B-3 · 执行期看到的是"本 run 第一次执行时拍下的环境快照"：之后存的凭据下一轮才生效，两类访问模式的外泄面完全不同（来源：docs.openclaw.ai `gateway/secrets/secret-store-and-egress`，30,835 字符，2026-12-21 r1502B 实拉；逐串命中 `captures the store snapshot on its first execution in a run` / `apply from the next reply` / `storing a credential does not refresh an already-captured exec snapshot` / `write-only after saving` / `no reveal RPC` / `remain visible to admins` / `do not reach Codex native shell` / `never injected into subprocess environments` / `64 KiB`；全库 `already-captured` 0 · `首次执行捕获` 0）
+
+- **★快照时点决定"改了看起来没生效"**：Gateway 托管 exec 在本 run **第一次执行时**捕获 store 快照；此后新增、替换、删除、宿主机改动都从**下一次回复**生效——"存了凭据"不刷新已捕获快照。→ 判据：改完凭据立刻重试同一条命令，看到的可能还是旧环境；必须新开一轮再验，别把时序问题当成配置错。
+- **★两种访问模式不是同一类东西**：`kind: secret` 保存即**写后不可读**（列表/界面/CLI 都不返回，没有 reveal 接口），在被 SecretRef 引用或被目的地绑定的出口代理使用前是**惰性**的；`kind: env` 对管理员**可见**、可被列表/读取返回，并以明文注入 Gateway 托管命令——**agent 能打印、外传、落盘**。→ 判据：要"agent 用得上"只能选 env 类，同时接受它不再保密。
+- **★env 类明文不会跨到所有子环境**：不进入 Codex 原生 shell、Codex 沙箱 exec-server、ACP 子进程（如 Claude Code）、OpenClaw 沙箱 exec、远程 node——这些路径各自装配子环境。→ 判据：回答"这个变量 agent 能不能读到"必须指明**哪条执行路径**，笼统答"注入了"是错的。
+- **★单值 64 KiB 上限**、名字沿用环境变量文法；`secret` 类默认**从不**注入子进程环境，只有显式开启默认关闭的出口代理后才以进程内 sentinel 出现。
+- **与既有条分工**：既有条管 sentinel 形态、出网白名单与撤销顺序；本条管**执行期快照时点**与**两类访问模式的可读性差异**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（凭据变更后的验证时序）／工具（访问模式选型）／可复用 Skill（凭据变更检查单）。触发词：store snapshot、next reply、write-only、no reveal RPC、agent-readable env、64 KiB。

@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.19.0
+version: 1.19.1
 agent_created: true
 module: EI
 modules: EI,TI
@@ -88,15 +88,7 @@ modules: EI,TI
 
 ## r1243A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1252B-3 · 会话状态只能有一个持有者，客户端是投影不是副本（来源：docs.openclaw.ai `concepts/session-attachment.md` 14,018 字符，2026-12-12 r1252B 本轮实拉；逐串命中 `project that Gateway-owned state instead of keeping independent session copies` / `The Gateway owns session rows, transcript history, routing metadata, and active runs` / `Clients select a session key and read or update that same state through the Gateway protocol` / `A mobile node remains a peripheral connected to the Gateway; it does not become a second session owner` / `openclaw attach when you want a coding harness beside the session with a temporary, session-scoped MCP grant`）
-
-- **★多端接续的前提是"状态单一持有者 + 客户端只投影"**：会话行、transcript、路由元数据、正在跑的 run 都归 Gateway；Control UI、移动端、CLI、coding harness 只是投影同一份状态，**不各自保存副本**。→ 判据：**一旦某个客户端私自存副本，多端就必然分叉**——"我在手机上看到的是旧版本"不是同步 bug，是架构选错。
-- **★移动端永远是外围，不当第二持有者**：移动节点连回 Gateway，只做外围设备，不成为第二个 session owner。→ 判据：**"离线在手机上继续跑"这种设计，要么把执行留在 Gateway（回来取结果），要么明确承认它是独立会话**，别假装是同一个。
-- **★在旁挂 harness 时授"临时、会话级"的工具权限**：需要 coding harness 陪跑时用 attach，给的是**session-scoped 的临时 MCP 授权**，会话结束即失效。→ 判据：**旁挂工具的权限要绑在会话上，而不是绑在账号上**；否则一次 attach 变成永久扩权。
-- **★会话键由客户端选，状态由 Gateway 改写**：客户端只选 session key 并读写同一份状态，不能自己造本地的"第二份真相"。→ 判据：**跨端排查先核 session key 是否同一个**，键不同就是两个会话，不必再查同步。
-- 与既有条分工：既有条管上下文在不同端之间的截断与注入；本条管**状态所有权与投影关系**（谁是唯一持有者、旁挂权限的生命周期），重叠约 35%，独有增量 >60%。
-- 提升层：工作流（多端/多 harness 接续架构）/ 工具（attach 的会话级授权）。触发词：session attachment、投影不是副本、second owner、session key、session-scoped MCP grant、多端接续、旁挂 harness。
-
+## r1252B-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1269C-1 · 并行先分树：共享克隆只做维护源，任务目录不得建在克隆里；"已快照"必须能和"尝试过"分开看
 
 来源：docs.openclaw.ai `concepts/managed-worktrees`（621,398 字节，2026-12-12 r1269C 本轮实拉）；逐串命中 `Managed worktrees give an agent task its own git branch and checkout without placing temporary directories inside the source repository` / `The shared clone is the maintenance-owned source for refreshes, Git objects, and templates` / `Do not create task worktrees inside a shared project clone` / `snapshots their tracked and non-ignored untracked contents before ordinary removal` / `Capacity eviction also preserves the checkout if its recovery snapshot cannot be completed` / `Omitting worktree or setting it to false does not opt out`
@@ -493,3 +485,12 @@ modules: EI,TI
 - **★量级参照**：7,480 次提交的探索性对比里，agent 参与的提交破规则率约 **0.29% vs 其他 0.16%（约 1.8 倍，仅 14 次，不显著）**——只能当早期信号，不能当结论。
 - **判据**：写 AGENTS.md 时把内容分两类——"指路"（路径、入口、命令）随便写、靠日常维护；"设限"（依赖方向、命名、禁改文件）必须配一条自动校验，否则不写。评审时按"这条是地图还是法典"决定要不要加 gating。
 - **判重**：与既有"项目指令文件写成指令非文档"重叠约 40%，增量是 **路径陈述自愈 vs 规则陈述僵死的实测 + 规则必须配校验**。**提升层**：工作流（context 文件评审）／可复用 Skill（AGENTS.md 双类分栏）。**触发词**：context file、AGENTS.md 规则、path claims、依赖规则 18% 当天已破、地图不是法典。
+
+## r1502B-2 · 挂载路径要校验两遍，第二遍按"最深已存在祖先"解析后再判；叶子不存在也照样判（来源：同上 `gateway/sandbox-vs-tool-policy-vs-elevated`「Bind mounts」段，2026-12-21 r1502B 实拉；逐串命中 `validate bind sources twice` / `first on the normalized source path, then again after resolving through the deepest existing ancestor` / `Symlink-parent escapes do not bypass blocked-path or allowed-root checks` / `Non-existent leaf paths are still checked safely` / `Default is read-write if you omit the mode` / `scope: "shared" ignores per-agent binds` / `workspaceAccess` is independent of bind modes；全库 `最深存在祖先` 0 · `bind sources twice` 0）
+
+- **★两遍校验的对象不同**：先校验规范化后的源路径，再按"最深已存在祖先"解析一次后重新校验——符号链接父目录的逃逸只在第二遍被拦住。→ 判据：只做一次 `realpath` 再比对前缀，等于把"父目录是链接"的情况放过去了。
+- **★叶子不存在不是免检理由**：`/workspace/alias-out/new-file` 这种尚未创建的路径，若父链解析到被禁路径或允许根之外，绑定**照样拒绝**。→ 判据：校验函数要能吃"不存在的最后一段"。
+- **★默认读写是危险默认**：不显式写 `:ro` 就是 `:rw`；源码与密钥目录必须写只读。`scope: "shared"` 会**忽略 per-agent 绑定**，只剩全局绑定生效。→ 判据：共享作用域下"我给它单独挂了个只读目录"这句话不成立。
+- **★两样东西别混**：`workspaceAccess`（沙箱能看见什么）与 bind 模式（挂进来给什么权限）彼此独立，改一个不会带动另一个。
+- **与既有条分工**：既有条管"写边界由挂载点与文件描述符决定"、符号链接预埋与独占创建；本条管**校验次数与解析时机、默认模式、作用域覆盖面**，重叠约 35%。
+- **提升层**：工具（路径校验实现）／工作流（挂载审单三问）。触发词：bind sources twice、deepest existing ancestor、non-existent leaf、default rw、shared ignores per-agent binds。

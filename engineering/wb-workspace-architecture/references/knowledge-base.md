@@ -428,3 +428,12 @@
 - **★量级参照**：7,480 次提交的探索性对比里，agent 参与的提交破规则率约 **0.29% vs 其他 0.16%（约 1.8 倍，仅 14 次，不显著）**——只能当早期信号，不能当结论。
 - **判据**：写 AGENTS.md 时把内容分两类——"指路"（路径、入口、命令）随便写、靠日常维护；"设限"（依赖方向、命名、禁改文件）必须配一条自动校验，否则不写。评审时按"这条是地图还是法典"决定要不要加 gating。
 - **判重**：与既有"项目指令文件写成指令非文档"重叠约 40%，增量是 **路径陈述自愈 vs 规则陈述僵死的实测 + 规则必须配校验**。**提升层**：工作流（context 文件评审）／可复用 Skill（AGENTS.md 双类分栏）。**触发词**：context file、AGENTS.md 规则、path claims、依赖规则 18% 当天已破、地图不是法典。
+
+## r1502B-2 · 挂载路径要校验两遍，第二遍按"最深已存在祖先"解析后再判；叶子不存在也照样判（来源：同上 `gateway/sandbox-vs-tool-policy-vs-elevated`「Bind mounts」段，2026-12-21 r1502B 实拉；逐串命中 `validate bind sources twice` / `first on the normalized source path, then again after resolving through the deepest existing ancestor` / `Symlink-parent escapes do not bypass blocked-path or allowed-root checks` / `Non-existent leaf paths are still checked safely` / `Default is read-write if you omit the mode` / `scope: "shared" ignores per-agent binds` / `workspaceAccess` is independent of bind modes；全库 `最深存在祖先` 0 · `bind sources twice` 0）
+
+- **★两遍校验的对象不同**：先校验规范化后的源路径，再按"最深已存在祖先"解析一次后重新校验——符号链接父目录的逃逸只在第二遍被拦住。→ 判据：只做一次 `realpath` 再比对前缀，等于把"父目录是链接"的情况放过去了。
+- **★叶子不存在不是免检理由**：`/workspace/alias-out/new-file` 这种尚未创建的路径，若父链解析到被禁路径或允许根之外，绑定**照样拒绝**。→ 判据：校验函数要能吃"不存在的最后一段"。
+- **★默认读写是危险默认**：不显式写 `:ro` 就是 `:rw`；源码与密钥目录必须写只读。`scope: "shared"` 会**忽略 per-agent 绑定**，只剩全局绑定生效。→ 判据：共享作用域下"我给它单独挂了个只读目录"这句话不成立。
+- **★两样东西别混**：`workspaceAccess`（沙箱能看见什么）与 bind 模式（挂进来给什么权限）彼此独立，改一个不会带动另一个。
+- **与既有条分工**：既有条管"写边界由挂载点与文件描述符决定"、符号链接预埋与独占创建；本条管**校验次数与解析时机、默认模式、作用域覆盖面**，重叠约 35%。
+- **提升层**：工具（路径校验实现）／工作流（挂载审单三问）。触发词：bind sources twice、deepest existing ancestor、non-existent leaf、default rw、shared ignores per-agent binds。

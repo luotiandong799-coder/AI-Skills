@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.17
+version: 1.23.18
 agent_created: true
 module: EI
 modules: EI,TI
@@ -26,14 +26,7 @@ modules: EI,TI
 ## r1305B-4 · 每个模型步在请求前冻结工具清单：本步之后才出现的工具一律 UNKNOWN_TOOL
 
 （全文已下沉 references/knowledge-base.md 同名小节）
-## r1305C-1 · 模型看到的 schema 是"投影"出来的：宿主侧字段一律不许进请求（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/tools.md`（SHA `e09822597394d784db4dbcff4f258d3d3477d7ed`，2026-12-14 r1305C 实拉） §ToolDefinition 头段；命中 `projectToolSchema() builds each model-facing ToolSchema by an explicit allowlist` / `must never leak into a model request`）
-
-- **★进请求的只有名字、描述、参数**，其余全部留在宿主侧：规范化输出声明、执行函数、收尾回调、超时预算、prompt guidance、并发安全标记、界面 presenter。实现方式是**显式白名单投影**，而不是"结构性删字段"。
-- **★白名单胜过黑名单，因为新加字段默认不泄漏**：字段是不断加的，黑名单会让每次新增都成为一次泄漏风险；白名单下新增默认不出现，只有明确放行的才出。
-- **★投影的时点是"组装每一次请求"**：执行与展示共用同一份已解析定义，但线上只保留投影后的那三样，回调函数不可能出现在请求体里。
-- **落地**：给模型拼工具/函数定义时写死三字段；任何时候从内部定义对象序列化出去前，先过投影函数。
-- **提升层**：工具（schema 投影）／工作流（请求组装）。触发词：projectToolSchema、explicit allowlist、never leak into a model request。
-
+## r1305C-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1305C-2 · 超时是宿主元数据、永不发给模型；声明超时等于承诺"能响应取消"
 
 - **★超时预算不写进模型可见 schema**：它由执行管线的包装层实施（超时策略包在 `tools/execute` 外面），模型看不到也不需要看到。
@@ -491,3 +484,12 @@ modules: EI,TI
 - **★批准者分档**：`ask` 问人、`auto` 先过一个批准模型再问人、`acceptEdits` 自动接受编辑、`plan` 只读规划、`allow`/`yolo` 全放。**默认不是 yolo**；"谁批准"要显式选，不能靠模型自觉。
 - **★配套**：变更类调用被拒时要把"去记录计划"作为下一步提示返回，而不是空拒。
 - **判重**：库内 `plan_mode` 仅 KB 2 处、`SKILL.md` 0 处；无"required/advisory 双档 + 计划版本痕迹"表述。重叠 <20%。**提升层**：工作流（执行门）/ 工具（计划记录器）。触发词：plan_mode、record_plan、required/advisory、变更类调用拦截。
+
+## r1502B-1 · 权限"改了没生效"先问是哪一层把它关掉的：一条 explain 同时打印生效档位、来源层与修复位点（来源：docs.openclaw.ai `gateway/sandbox-vs-tool-policy-vs-elevated`，8,532 字符，2026-12-21 r1502B 实拉；逐串命中 `openclaw sandbox explain` / `effective sandbox mode/scope/workspace access` / `whether the session is currently sandboxed (main vs non-main)` / `effective sandbox tool allow/deny (and whether it came from agent/global/default)` / `elevated gates and fix-it key paths` / `only non-main sessions are sandboxed (common "surprise" for groups/channels)` / `overrides agent mode`；全库 `sandbox explain` 0 · `fix-it key paths` 0）
+
+- **★一次答四问**：`sandbox explain` 打印四样——生效的 sandbox 模式/作用域/工作区可见性；当前会话**到底有没有被沙箱**（main 与非 main 不同）；生效的工具 allow/deny **以及它来自 agent/global/default 哪一层**；elevated 闸门与修复配置的键路径。→ 判据：权限结论必须先有这份输出，再去改配置；只读单个配置文件永远答不出"现在生效的是什么"。
+- **★层叠覆盖是常态**：operator role 的 `sandbox: "required"` 覆盖 agent 级 mode，且不能被 elevated 或 host 覆盖绕过；沙箱起不来时阻断执行，**不退回宿主**。→ 判据：看到"设了 all 还是跑在宿主"，先查角色级强制位，而不是继续加配置。
+- **★默认档有个反复踩的坑**：`non-main` 只沙箱非主会话——群聊/频道这类"看起来被管、实际没被管"的场景正落在缺口里。→ 判据：写隔离结论必须带**会话类别**，不能只写"我们开了沙箱"。
+- **落地**：任何权限判断走三步——跑 explain 留输出 → 改配置 → 复跑对比档位与来源层；两次输出一起存档，作为"确实生效"的证据。
+- **与既有条分工**：既有条管四层各自职责、deny 优先、只读为结构性缺席；本条管**生效值的来源层与诊断入口**，重叠约 40%，独有增量 >55%。
+- **提升层**：工具（explain 诊断）／工作流（改前改后双快照对比）／可复用 Skill（权限排障四问）。触发词：sandbox explain、来源层 agent/global/default、non-main 缺口、operator role required、fix-it key paths。
