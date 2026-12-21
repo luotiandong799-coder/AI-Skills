@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.21.1
+version: 1.22.0
 agent_created: true
 module: SI
 description: >-
@@ -482,3 +482,11 @@ node ...\audit.mjs --json
 - **★`runId` 只是相关性**：一个 runId 可匹配多次执行；每次准入回合发新 `executionId` + 不可变 `contextId`，**重启续跑算新回合、有自己的证据**；采集开关只对未来生效，**不回溯补历史**。→ 判据：拿 runId 当唯一执行身份 = 跨回合串证据。
 - **★五种诊断态要分别处理**：`unknown`（不存在/上下文损坏或已过期）、`unsupported`（有活动但无上下文，如采集当时没开）、`ambiguous`（多个执行，必须挑一个 id）、`unattributed`（无可用调用者）、`attribution-only`（知道调用者但没做过授权判定）——**别把 unsupported 读成 unknown**。
 - **分工**：r1403A-3 管"重启对账凭终态记录"，本条管**回执的证明强度与空结果语义**；重叠约 20%。→ **提升层**：工作流（取证与追责口径）／可复用 Skill（回执解读四问：谁记的、覆盖度是哪档、空结果三问、是否同一 execution）。触发词：attribution-only、enforced、unknown 三态、空结果、approval receipt、executionId、不回溯补历史。
+## r1503A-2 · 后台产出回灌上下文必须投影成"带来源标签的用户消息"：重放成助手回合，模型会把它当自己的习惯并续编未来报告（来源：docs.openclaw.ai `reference/transcript-hygiene`，25,082 字符，2026-12-21 r1503A 实拉；逐串命中 `The model never produced these rows in this conversation, and nothing in the conversation prompted them` / `Replayed as assistant turns, a run of consecutive hourly automation results looked like the model's own spontaneous habit, and the model continued it with fabricated future reports` / `an [OpenClaw background result] line says the agent sent the text to the user from a separate background run, the user saw it, and it is a record, not a new request` / `The projection is the same for a row on every request` / `it runs before turn merging, so a result can never merge into an assistant turn on any route` / `Sessions that already hold results get one prompt-cache miss when this projection first applies`）
+- **★失败模式是"续编"，不是"读错"**：定时/后台结果按 assistant 回合回放后，模型把连续几条每小时报告当成**自己自发在做的事**，于是继续编造未来的报告——上下文里没有产生过这些行，也没有任何请求催生它们。
+- **★投影成带标签的用户消息，标签必须说三件事**：来自另一次后台运行、用户已经看到、**这是记录不是新请求**；能查到来源就把来源写进标签（定时任务 id / 子代理 / 哪个会话发出的），查不到就用通用标签，且**标签只用行上已有的字段**，保证每次请求投影完全一致。
+- **★投影先于回合合并**：结果行在合并之前就定形，任何路由下都不能并进 assistant 回合；历史去重过滤器可以删"无标记的投递镜像"，但**永不删后台结果行**，哪怕文本与上一条助手回复一模一样。
+- **★代价与失败帧**：这套投影首次生效会让已有会话吃**一次 prompt-cache miss**（前缀变了），是预期而非异常；失败帧同理要投影——空错误回合、没有完成结果的工具帧丢弃，已完成的工具调用连同其签名思考保留。
+- **判据**：历史里出现"连续的助手主动汇报"却没有对应请求，就是投影错了；"运行时上下文/系统注入"不得写成可见用户回合（可见回合用 transcript body，不用注入了运行时的 prompt）。
+- **判重**：§r1403C-1 管跨会话投递的 user 回合要带 `isUser=false`；本条管**后台/定时产出的角色选择（user 带标签 vs assistant 重放）与续编失效模式**，重叠约 45%，独有增量在"重放成 assistant 会诱发虚构后续报告"与"投影同构 + 失败帧"两点。**提升层**：模型（自产内容与自身行为的边界）／工作流（定时结果回灌规程）。
+- 触发词：background result、automation result、assistant 重放、fabricated future reports、isUser=false、投影同构、prompt-cache miss、失败帧投影。

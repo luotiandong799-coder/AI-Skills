@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.540.25
+version: 1.541.0
 module: KI
 modules: KI
 ---
@@ -214,13 +214,7 @@ modules: KI
 - **★修正"必须开新会话"的单一说法**：既有条写的是 watcher 型宿主（清单是启动快照，旧会话不刷新）；本条补**注记型宿主**（无需 `/reload skills`，下一条消息即见）。核对"装完怎么没生效"前先分宿主类型：快照型→开新会话；注记型→下一条消息；即时型→立即。
 - **提升层**：工具（清单注入时机）／工作流（技能发布后的生效核对）。触发词：prompt cache、system prompt stays fixed、note sent once per change、next compaction、/reload skills not needed。
 
-## r1270B-3 · 卸载技能只摘菜单、不摘已载入正文；同步目录不被监听（来源：Claude Code《Extend Claude with skills》`https://docs.claude.com/en/docs/claude-code/skills`「How you remove a skill depends on where it came from」段，2026-12-12 r1270B 实拉 768,525B；逐串命中 `Claude Code watches skill directories for file changes` / `drops it from / in the current session` / `content Claude Code already loaded from it follows the skill content lifecycle` / `If you delete the directory by hand instead, the next sync downloads it again while the skill stays enabled on claude.ai` / `.mcp.json … need /reload-plugins to take effect`）
-- **★删除目录只等于“从 `/` 菜单摘除”，不等于“从上下文清除”**：个人/项目技能删掉目录后，本会话的 `/` 菜单里消失，但**已经载入过的那份正文仍按 skill content lifecycle 留在上下文**（要继续影响回答，直到压缩/新会话）。→ 判据：**验收“技能已移除”要看两处**——菜单里没有 ≠ 它不再起作用；删除后模型还在按旧规则做事，那是已载入正文而不是残留文件。
-- **★热载监听有边界：同步目录不在监听范围**：个人/项目/被加入目录里的技能增改删会在**当前会话内**生效，没出现就 `/reload-skills`；插件类技能目录里的 `.mcp.json`、`agents/`、`output-styles/`（以及 `hooks/`）要 `/reload-plugins` 才生效；**synced 目录不被 watch**。→ 判据：**“改了没反应”先按来源分档**，别一律重启；插件目录下的非正文文件属于第二档。
-- **★同步技能必须“在上游关”，手删会被下一次同步装回来**：手工删 synced 目录里的技能，只要它在 claude.ai 侧仍是启用状态，**下次同步会重新下载**；正确做法是在账号侧关掉。→ 判据：**本地删除对同步型资产无效**——凡“下发的、只读的”东西，卸载入口必须回到上游，这与 §同步型技能只下不上同一条线。
-- **与既有条分工**：`r1258B-1` 管“热载分 SKILL.md 与插件资源两层”，本条补**卸载的作用域（菜单/上下文分离）与同步目录不监听**，重叠约 35%，独有增量 >55%。
-- **提升层**：工作流（技能卸载验收）／可复用 Skill（来源分档排障）。触发词：卸载技能、drops it from /、skill content lifecycle、watches skill directories、reload-skills、reload-plugins、synced 不监听、手删会被同步回来。
-
+## r1270B-3 · 卸载技能只摘菜单、不摘已载入正文；同步目录不被监听 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1272A-3 · 技能是“指令”不是“能力”：写入走批准卡片、creator 先访谈、按归属定可见域（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272A 实拉；逐串命中 `Skills are instructions, not capabilities` / `personal skills attach only to Bots their author owns` / `deployment skills are admin-owned` / `saves it only when you approve the card` / `a Bot granted the shipped skill-creator skill also interviews you about it first`；全库 `instructions, not capabilities` 0、`approve the card` 0、`保存前确认` 0、`批准后写入` 0）
 - **★技能给的是“怎么做”，不是“能做什么”**：原文「Skills are instructions, not capabilities」。→ 判据：**“装了技能还是干不了”先查工具/权限面，不要继续改技能正文**；把权限写进技能描述里只是许愿，真正的边界在工具授权那一层。
 - **★代理写技能是“提议”，落盘要人批卡片**：原文「saves it only when you approve the card」。→ 判据：**起草与落盘分成两步**——代理可以在会话里攒草稿，但写进技能库前必须有一次明确的批准动作；否则模型会把自己的臆测固化成“规则”，下一轮所有人按错的规矩办事。
@@ -496,3 +490,10 @@ modules: KI
 - **★别把失败 query 的关键词塞进描述**：那是记答案不是泛化；应抽象成"这类需求"再补适用场景。
 - **判重**：库内 `trigger rate` 0、`validation set` 0；与 §r1282A-3「描述往前推」互补（那条给加场景句的方向，本条给可复现的量化判据），重叠约 30%。**提升层**：可复用 Skill（触发率评测协议）／工作流（描述迭代五步）。
 - 触发词：trigger rate、should_trigger、near-miss 负例、20 queries、train/validation 切分、best iteration not last、5 轮上限、1024 字符膨胀。
+## r1503A-1 · 技能自带脚本要"零安装"：PEP 723 内联依赖 + `uv run`，一次性命令按运行时钉版本，复杂到写不对就搬进 scripts/（来源：agentskills.io `/skill-creation/using-scripts`，10,697 字符，2026-12-21 r1503A 实拉；逐串命中 `PEP 723 defines a standard format for inline script metadata` / `uv run creates an isolated environment, installs the declared dependencies, and runs the script` / `uv lock --script` / `Pin versions with PEP 508 specifiers` / `When a command grows complex enough that it's hard to get right on the first try, a tested script in scripts/ is more reliable` / `Pin versions (e.g., npx eslint@9.0.0)` / `If a node_modules directory exists anywhere up the directory tree, auto-install is disabled` / `An existing Gemfile or BUNDLE_GEMFILE env var in the working directory can interfere`；全库 `PEP 723` 0 命中、`uv run` 0 命中）
+- **★脚本自己声明依赖，别让用户先装环境**：Python 用 PEP 723 的 `# /// script` TOML 块写 `dependencies`/`requires-python`，之后在技能根目录用 `uv run` 直接跑那个脚本，一条命令建隔离环境、装依赖、跑；版本用 PEP 508 区间（`"beautifulsoup4>=4.12,<5"`），要完全可复现就 `uv lock --script` 落锁。→ 判据：**技能里出现"请先 pip install X"就是把可执行性外包给环境**，那一步迟早在不同的机器上失败。
+- **★一次性命令按运行时钉版本**：`uvx ruff@0.8.0`、`pipx run 'black==24.10.0'`、`npx eslint@9.0.0`、`bunx`、`deno run npm:pkg@1.0.0`（Deno 用 `--allow-*` 且 `--` 分隔工具自身参数）、`go run pkg@v1.0.0`。前置条件写进 SKILL.md 或 frontmatter `compatibility`，不要假设环境已有。
+- **★三条"自动装依赖"的暗坑**：Bun 在工作目录树里**任何** `node_modules` 存在时关闭自动安装、回落到普通 Node 解析；Ruby `bundler/inline` 无锁文件，且已有 `Gemfile` 或 `BUNDLE_GEMFILE` 会干扰；`uvx`/`pipx` 不随 Python 附带，需要单独安装。
+- **★切换阈值**：命令只是"一个工具 + 几个 flag"→ 留成一次性命令；**第一次就写不对的复杂命令**→ 搬进 `scripts/` 目录并用真实输入跑通过一次再写进技能。反过来把简单命令写成脚本，只增加维护面。
+- **判重**：库内 `--dry-run`/退出码分型/输出体积三件属 §r1282C-1（脚本接口契约），`非交互优先`属 §r1074A；本条只补**依赖自描述与运行时钉版本**这一层包装问题，重叠约 35%。**提升层**：工具（脚本可移植性）／可复用 Skill（技能包依赖契约）。
+- 触发词：PEP 723、`# /// script`、uv run、uv lock --script、uvx/pipx、npx@version、deno npm:、bundler inline、node_modules 禁用自动装、一次性命令 vs scripts。

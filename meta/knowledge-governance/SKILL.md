@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.1.0
+version: 1.2.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -290,13 +290,7 @@ modules: MI,KI
 - **分隔符在切分时被移除，不在块里保留**：`Delimiters are removed during chunking.` → 判据：**用会被正文自然出现的字符当分隔符 = 静默删正文**；要选文档里天然不出现的非内容字符（`use non-content characters that don't naturally appear in your documents`）。
 - **与既有条分工**：`r1018B` 管分隔符吃正文与 Full Doc 父块双上限；本条管**可逆性边界（模式锁死／参数可调）与"强拆优先于分隔符"的调参次序**，重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（建库前决策清单与调参次序）/ 可复用 Skill（分块参数自检三问：模式要不要重建、块长是否压过最长段落、分隔符是否会出现在正文）。触发词：chunk mode cannot be changed、模式锁死、参数可调、force-split、最大块长硬顶、分隔符被移除、non-content characters。
-## r1288C-2 · overlap 是"前块末 N 即下块首 N"的复制，不能当结构边界用（来源：docs.dify.ai 同上页 61,835 字符，2026-12-13 r1288C 实拉；逐串命中 `the last 50 characters of one chunk will also appear as the first 50 characters of the next chunk`、`prevents important information from being split across chunk boundaries`；全库 `chunk overlap` 0）
-- **★overlap 的精确语义是复制，不是留白**：`with a 50-character overlap, the last 50 characters of one chunk will also appear as the first 50 characters of the next chunk` → 判据：**重叠部分在检索命中时会被重复计入上下文**，重复率≈overlap/块长；把 overlap 设成块长的一半 = 一半内容进两遍。
-- **overlap 只解决"切在句子中间"，不解决"切错主题"**：原文说它 `helps preserve semantic connections and prevents important information from being split across chunk boundaries` → 判据：**语义被切断靠 overlap 补，语义被混装靠分隔符修**，两者不可互替。
-- **反例钉死**：长块 + 大 overlap 是最差组合（上下文膨胀且检索更钝）；正解是先用分隔符切到主题边界，再给小 overlap（约块长的 10–20%）兜底。
-- **与既有条分工**：与本文件 `r1018B`、`r1288C-1` 同页但不同机制——那两条管模式锁死与分隔符，本条管**重叠参数的量化语义与误用边界**，重叠约 30%，独有增量 >60%。
-- **提升层**：工作流（RAG 分块参数配比）/ 可复用 Skill（overlap 反例检查：overlap ≥ 块长 1/3 即判错配）。触发词：chunk overlap、重叠语义、前块末即下块首、重复计入上下文、切在句中、overlap 10-20%。
-
+## r1288C-2 · overlap 是"前块末 N 即下块首 N"的复制，不能当结构边界用 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1293C-3 · 术语要就地收紧：冲突立刻点破、含糊词收成一个规范词、与代码矛盾要摆出来、解析即写（来源：GitHub `mattpocock/skills`·`skills/engineering/domain-modeling/SKILL.md`（SHA 310b16e0），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?` / `GLOSSARY.md should be totally devoid of implementation details` / `Do not treat GLOSSARY.md as a spec, a scratch pad, or a repository for implementation decisions` / `Update GLOSSARY.md right there. Don't batch these up`；全库 `totally devoid of implementation details` 0 / `Which is it?` 0）
 - **★冲突当场点破，不攒到会后**：用户用了一个与 `GLOSSARY.md` 冲突的词，**立刻叫停**："你的词表把 cancellation 定义为 X，你现在像是说 Y——到底是哪个？"→ 判据：**术语冲突拖一轮，后面整段讨论都建在混用的词上**。
 - **★含糊词要收成一个规范词，且要问清"你说的 account 是 Customer 还是 User"**：这是两个不同的东西，先分清再继续。→ 判据：**一个词承载两个概念时，任何需求都自相矛盾**。
@@ -493,3 +487,10 @@ modules: MI,KI
 - **★单条回滚只碰该条变更**：恢复这条变更碰过的文件、删除它新建的文件；前台硬删也入账，可借账本复活被硬删的技能。内容按哈希寻址去重存 blobs，百条改同一未变文件只占一份。
 - **★账本有界**：超过 `ledger_max_bytes`（默认 5MB）先按未变文件去重压缩；仍超则丢最旧条目，**最新一条永远保留**，保留尾部坏行原样不解析；只回收“无引用且超过 1 小时”的 blob（新 blob 可能属于尚未记账的捕获）。
 - **判据**：记录失败可以放过，恢复的安全前提失败必须拦住；账本要有界、可单条回滚、能回答“谁改的”。**提升层**：工具（内容寻址 blob／单条回滚）／工作流（fail-open 遥测 vs fail-closed 安全捕获）／可复用 Skill（技能变更账本）。触发词：curator ledger、append-only JSONL、before/after sha256、single-entry rollback、telemetry never a gate。
+## r1503A-3 · 自学习复盘按"迭代数＋空闲"节流：一次只改一处、先看后改、重叠不是合并理由、失败不重放（来源：docs.openclaw.ai `tools/self-learning`，9,875 字符，2026-12-21 r1503A 实拉；逐串命中 `When a session reaches 10 since its last review, a review is queued and the count starts over` / `A queued review normally starts after 30 seconds with no agent or reply run active` / `A review makes at most one change` / `The review must view a skill before it patches, writes, or archives it` / `Overlap alone is no reason to merge skills` / `an archive needs absorbed_into or reason` / `Failed or interrupted reviews are discarded instead of retried` / `pauses all background reviews in this Gateway for 15 minutes`；全库 `absorbed_into` 仅见 §r1209B 的整包搬移语境）
+- **★触发按"模型迭代数"累计，不按消息数**：同一会话跨回合累计 10 次模型迭代就排一次复盘，计数清零重来；**前台这一回合自己已经改过技能**也清零（已存的不重复审）。排上后要等 30 秒无活动才跑，之后有活动就重新等；会话重置、权限变更、被审历史被改写都会取消这次复盘。
+- **★一次复盘最多改一处，且必须先看后改**：先列已学技能 → 优先**更新覆盖该任务的那个** → 只有"确实是新的重复任务且没有合适归属"才新建；允许替换过时步骤，但必须保留必要的检查、示例与链接；归档必须给 `absorbed_into` 或 `reason`。→ 判据：**"重叠"本身不是合并理由**，合并要有归属与吸收目标。
+- **★失败不重放、按会话合并、限流要退避**：失败或被打断的复盘直接丢弃而不是重试，待办按会话合并；一次限流暂停该网关所有后台复盘 15 分钟，反复饱和升到 30、最长 60 分钟，前台再被限流会延长，成功一次才重置。
+- **★哪些回合不算**：报错回合不计、cron／heartbeat／hook／子代理／memory／隐身会话不计，后台复盘自己也不计；被用户中断的回合**仍然算**。`propose` 模式只存草稿（供人审），`auto` 立即生效但必须可撤销（每次改动存上一版）。
+- **判重**：§r1502A-3/4 管"哪些技能可被 curator 托管"与"变更账本"；本条管**复盘何时触发、一次改多少、凭什么合并、失败怎么办**，重叠约 40%。**提升层**：工作流（自动学习节奏与准入）／可复用 Skill（复盘触发参数表）。
+- 触发词：self-learning review、10 iterations、30 秒空闲、one change per review、view before patch、overlap is no reason to merge、absorbed_into、失败不重放、propose 草稿、15/30/60 退避。

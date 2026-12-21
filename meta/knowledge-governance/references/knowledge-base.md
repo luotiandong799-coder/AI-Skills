@@ -2111,3 +2111,10 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★单条回滚只碰该条变更**：恢复这条变更碰过的文件、删除它新建的文件；前台硬删也入账，可借账本复活被硬删的技能。内容按哈希寻址去重存 blobs，百条改同一未变文件只占一份。
 - **★账本有界**：超过 `ledger_max_bytes`（默认 5MB）先按未变文件去重压缩；仍超则丢最旧条目，**最新一条永远保留**，保留尾部坏行原样不解析；只回收“无引用且超过 1 小时”的 blob（新 blob 可能属于尚未记账的捕获）。
 - **判据**：记录失败可以放过，恢复的安全前提失败必须拦住；账本要有界、可单条回滚、能回答“谁改的”。**提升层**：工具（内容寻址 blob／单条回滚）／工作流（fail-open 遥测 vs fail-closed 安全捕获）／可复用 Skill（技能变更账本）。触发词：curator ledger、append-only JSONL、before/after sha256、single-entry rollback、telemetry never a gate。
+## r1503A-3 · 自学习复盘按"迭代数＋空闲"节流：一次只改一处、先看后改、重叠不是合并理由、失败不重放（来源：docs.openclaw.ai `tools/self-learning`，9,875 字符，2026-12-21 r1503A 实拉；逐串命中 `When a session reaches 10 since its last review, a review is queued and the count starts over` / `A queued review normally starts after 30 seconds with no agent or reply run active` / `A review makes at most one change` / `The review must view a skill before it patches, writes, or archives it` / `Overlap alone is no reason to merge skills` / `an archive needs absorbed_into or reason` / `Failed or interrupted reviews are discarded instead of retried` / `pauses all background reviews in this Gateway for 15 minutes`；全库 `absorbed_into` 仅见 §r1209B 的整包搬移语境）
+- **★触发按"模型迭代数"累计，不按消息数**：同一会话跨回合累计 10 次模型迭代就排一次复盘，计数清零重来；**前台这一回合自己已经改过技能**也清零（已存的不重复审）。排上后要等 30 秒无活动才跑，之后有活动就重新等；会话重置、权限变更、被审历史被改写都会取消这次复盘。
+- **★一次复盘最多改一处，且必须先看后改**：先列已学技能 → 优先**更新覆盖该任务的那个** → 只有"确实是新的重复任务且没有合适归属"才新建；允许替换过时步骤，但必须保留必要的检查、示例与链接；归档必须给 `absorbed_into` 或 `reason`。→ 判据：**"重叠"本身不是合并理由**，合并要有归属与吸收目标。
+- **★失败不重放、按会话合并、限流要退避**：失败或被打断的复盘直接丢弃而不是重试，待办按会话合并；一次限流暂停该网关所有后台复盘 15 分钟，反复饱和升到 30、最长 60 分钟，前台再被限流会延长，成功一次才重置。
+- **★哪些回合不算**：报错回合不计、cron／heartbeat／hook／子代理／memory／隐身会话不计，后台复盘自己也不计；被用户中断的回合**仍然算**。`propose` 模式只存草稿（供人审），`auto` 立即生效但必须可撤销（每次改动存上一版）。
+- **判重**：§r1502A-3/4 管"哪些技能可被 curator 托管"与"变更账本"；本条管**复盘何时触发、一次改多少、凭什么合并、失败怎么办**，重叠约 40%。**提升层**：工作流（自动学习节奏与准入）／可复用 Skill（复盘触发参数表）。
+- 触发词：self-learning review、10 iterations、30 秒空闲、one change per review、view before patch、overlap is no reason to merge、absorbed_into、失败不重放、propose 草稿、15/30/60 退避。
