@@ -508,3 +508,8 @@
 - **★一个工作流只能有一套评测**：要分块测就把块拆成 sub-workflow 分别评测；触发器和评测触发器并存时，两条入口的分支要**先统一成同一数据形状**（Set 节点重排 + No-op 汇合）再往下走，否则下游引用会漂。
 - **★指标有噪声就复制数据行**：同一 workflow 多次评测指标会抖（工作流本身或 LLM 型指标都有方差），把数据集每行**重复出现**等价于同一输入跑多次，用来平滑波动——不是改阈值掩盖抖动。
 - **提升层**：工作流（自动化评测接线）／可复用 Skill（评测接线检查单）。触发词：evaluation、评测节点、intermediateSteps、chat 输出被抢、sub-workflow 评测、数据行复制、指标噪声。
+## r1511B-3 · 合并数据先判"合的是哪种东西"：三条流 / 同一节点多次执行 / 需要先比对（来源：docs.n8n.io `build/flow-logic/merge-data`，4,801 字符，2026-12-21 r1511B 实拉；逐串命中 `Merge data from different data streams` / `Merge data from multiple node executions` / `Compare and merge data` / `Use the Code node for complex scenarios where you need to merge data from multiple executions of a node or multiple nodes` / `This section describes merging data from multiple node executions`）
+- **★合并不是一种操作，先分类再选工具**：①不同数据流/不同节点→Merge 节点（append / 只留新项 / 只留既有项）；②**同一节点在一次工作流里执行多次**→Code 节点聚合，Merge 节点管不了这层；③要先比对再合并→Compare Datasets 节点。选错不会报错，只会静默丢行。
+- **★"节点执行"与"工作流执行"是两个层级**：循环里同一节点跑 N 次，得到的是 N 次执行产物，必须显式聚合成一个数据集再往下走，否则下游只拿到最后一次。
+- **★合并结果的形状要当场验**：合并后先看条数与来源标记（哪些来自 A、哪些来自 B），再谈内容对不对——条数对不上通常是键没对齐而不是节点选错。
+- **提升层**：工作流（分支汇合判定）／可复用 Skill（合并三问）。触发词：merge、合并数据流、多次执行聚合、Compare Datasets、静默丢行、循环聚合。

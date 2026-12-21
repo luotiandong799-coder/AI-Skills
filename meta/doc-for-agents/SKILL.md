@@ -1,7 +1,7 @@
 ---
 name: doc-for-agents
 display_name: 写给 agent 读的文档
-version: 1.0.2
+version: 1.0.3
 agent_created: true
 module: META
 description: >-
@@ -58,3 +58,10 @@ description: >-
 - **★落地用法（写简报时逐条过）**：① 目标一句话，含"完成的标准"；② 材料清单（文件路径 + 每个文件用来做什么）；③ 口径（口径不同结论就不同的地方必须写明）；④ 禁止项（不许改的、不许加的）；⑤ 输出格式与验收方式；⑥ 安全红线单列，不混进质量分。
 - **边界**：882 个会话来自软件工程场景，评分由 rubric 引导的模型给出，属探索性结论（原文自述注入实验隔离不完美）；四维本身可跨场景用，分数不能当绝对标尺。
 - **提升层**：工作流（简报六项清单）／可复用 Skill（上下文健康检查表）。
+## 文档站四层取用：llms.txt 目录 → 页面加 `.md` 取正文 → 找不到页就 `?ask=&goal=` 定向问 → `sitemap.md` / `llms-full.txt` 兜底（来源：docs.n8n.io `build/integrate-ai/mcp-servers/index.md` 的取用指引 + 本轮实际取页验证，2,226 字符，2026-12-21 r1511B 实拉；逐串命中 `Perform an HTTP GET request on the following URL with the ask and goal query parameters` / `ask is the immediate question: it should be specific, self-contained` / `goal is what the user is ultimately trying to achieve` / `a goal like automate deployments from your CI pipeline lets GitBook tailor the answer` / `Full index: https://docs.n8n.io/sitemap.md` / `Full export: https://docs.n8n.io/llms-full.txt` / `Markdown versions of documentation pages are available by appending .md to page URLs`）
+- **★第 0 步永远是 `llms.txt`**：GitBook/Mintlify 一类文档站根目录的 `llms.txt` 给的是"全站页面清单＋路径"，先拿清单再决定抓哪页，比盲搜省一整轮。
+- **★第 1 步：URL 末尾加 `.md` 拿干净 Markdown**：`docs.x.io/build/foo` → `docs.x.io/build/foo.md`，直接去掉导航/广告噪音；本轮 n8n 四页均用此法取到正文。
+- **★第 2 步（关键增量）：路径猜错时用 `?ask=&goal=` 定向问答**：`GET <page>.md?ask=<具体问题>&goal=<最终目的>` 返回"直接答案＋相关摘录＋来源"。`ask` 要**自包含、具体**（不要写成"这个怎么用"）；`goal` 写**想达成的结果**而不是复述问题（例：`ask=how do I create an API token` + `goal=automate deployments from our CI pipeline`），站点会按目的裁剪答案。
+- **★第 3 步：`sitemap.md` 找有效路径、`llms-full.txt` 拿全量**：路径失效时先看 `sitemap.md` 的真实路径表，再决定是否拉 `llms-full.txt`（整站导出，体积大，只在需要跨页检索时用）。
+- **★判定**：抓文档先问"这站有没有 `llms.txt`"→ 有就走清单；单页拿不到正文先试 `.md`；`.md` 也没有就在 URL 后加 `?ask=&goal=`，别急着上无头浏览器。
+- **提升层**：工具（文档抓取路径选择）／工作流（文档站取数顺序）。触发词：llms.txt、llms-full.txt、sitemap.md、`.md` 后缀、ask&goal、GitBook、文档站抓取、正文取不到。
