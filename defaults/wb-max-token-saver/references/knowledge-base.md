@@ -2671,3 +2671,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★按"命令输出结构"沉淀，每块必须留反例**：`test-summary` 让 `go test -v`（326 用例）从 10,561 token 降到 **76**；`json-peek` 让 1.4 MB JSON 从 251,893 降到 **227**；但 `grep-defs` 把 366 行 Go 文件从 3,111 做到 **489**，比裸 `grep -n` 的 250 更贵——这行反例不删。
 - **判据**：块库进仓库并随 PR 校验（可复现、可 review），不是塞进个人 dotfile；块与"一次提示"配对，不写成强制规则。
 - **判重**：库内既有条管工具输出外置与折叠，本条管**把重复编写的脚本本身资产化**；重叠约 25%。**提升层**：工具（块库）/ 工作流（脚本复用回路）。触发词：blocks、code mode、脚本固化、394 次、块库反例。
+
+## r1503C-1 · Shell 输出该不该压，看命令语义分三类：精确读文件原样、单条盘点可压、读写混合不压（来源：OpenClaw《Tokenjuice》`https://docs.openclaw.ai/tools/tokenjuice`（5,211 字符，2026-12-21 r1503-C 实拉）；逐串命中 `Compacts noisy exec and bash results before they are fed back into the session` / `Keeps the original command execution untouched` / `Applies a safe-inventory policy: exact file-content reads stay raw, standalone repository-inventory commands can compact, and unsafe mixed command sequences stay raw` / `Keeps timeout and spilled-output results unchanged so OpenClaw's retry guidance and full-output links remain available` / `Keeps oversized output and whitespace-heavy output unchanged, including runs of whitespace separated only by terminal escape sequences` / `Keeps the original result if Tokenjuice fails to compact it` / `128 distinct selected working directories`；全库 `safe-inventory` 0 · `清单类命令` 0）
+
+- **★准入看"这条命令要产出什么"，不看长短**：精确读文件内容（`cat`/`sed -n`/单文件读取）**原文不动**；单条仓库盘点类命令（`ls`/`tree`/`git status`）**可压**；读与改混在一起的复合序列（`&&` 串起来、中间有写/删/装）**原文不动**。→ 判据：压了"待编辑的原文"，后面补丁就打不上；压了混合序列，就分不清哪段输出对应哪个动作。
+- **★只压回灌给模型的那一段，命令执行本身不碰**：压缩发生在"结果进会话之前"，不改变真实副作用。
+- **★四类一律不压**：超时结果（要保留重试指引）、已溢写到文件的结果（要保留全文链接）、超长输出、纯空白/转义序列堆砌的输出。→ 判据：这四类的价值在"链接与指引"，压掉就等于把可回取变成不可回取。
+- **★压不动就退回原文**：规则文件写坏了、匹配不到模板，返回原结果而不是截断或部分压缩。→ 判据：压缩器的失败模式必须是"多花 token"，不能是"少给内容"。
+- **★规则缓存要按工作目录数设上限**：用过的不同工作目录超过 128 个就释放编译后的规则缓存，旧 worktree 的规则集不常驻。**提升层**：工具（输出压缩准入）/ 工作流（回灌前分流）。触发词：safe-inventory、原文透传、溢出链接、压不动退回、规则缓存上限。

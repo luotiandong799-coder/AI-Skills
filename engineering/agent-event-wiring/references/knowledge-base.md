@@ -190,3 +190,10 @@
 - **★多条插话合并成一条**（`\n\n` 连接）；流式出错时先清空插话队列再报错，不带着半截指令重试。
 - **自用判据**：用户在我执行中途补了一句，默认不当"新任务重开"，而是记进队列、等当前工具批次落地后并入；只有用户明确说"停下/别继续"才走急停。
 - **提升层**：工作流（中断处理）/ 工具（队列与注入点）。触发词：中途插话、软中断、注入点、tool_use 配对、跳过补齐、合并插话、取消重来。
+
+## r1503C-2 · 两个自动化身份在同一会话里必须设"配对级"限流闸，闸在入站派发前而不是生成后（来源：OpenClaw《Bot loop protection》`https://docs.openclaw.ai/channels/bot-loop-protection`（6,992 字符，2026-12-21 r1503-C 实拉）；逐串命中 `Pair loop protection bounds rapid exchanges between two bot identities` / `a sliding-window rate guard` / `Core tracks the participant pair in both directions (A to B and B to A count as the same pair)` / `maxEventsPerWindow` 20 / `windowSeconds` 60 / `cooldownSeconds` 60 / `The guard does not affect human-authored messages, single-bot deployments, self-message filtering, or bot replies that stay under the budget` / `Bot messages can remain visible as conversation context independently of turn admission`；全库 `配对级` 0 · `互喷` 1 处为反例描述）
+
+- **★自激是结构问题，不是礼貌问题**：两个机器人/两个自动化身份互相回话，只要彼此都把对方的消息当新输入，就会无限对答；写"别回太快"这类叮嘱无效。→ 判据：**凡是同一会话里存在 ≥2 个会自动回复的身份，就必须有闸**。
+- **★闸的键是无序配对（A→B 与 B→A 算同一对）**，指标是滑动窗口内的事件数：默认 20 条 / 60 秒，超预算后该对进入 60 秒冷却。→ 判据：按发送方或按会话计数都会漏——真正自激的是"这一对"。
+- **★闸放在入站派发前，只掐"超预算的那一对"**：人发的消息、只有一个机器人的部署、自己发的消息、预算内的正常回话一概不动。→ 判据：闸太宽会把正常的人机协作一起掐死，最后只能整体关掉。
+- **★抑制的是"这一轮的准入"，不是消息本身**：被抑制的消息仍可作为会话上下文可见。→ 判据：删消息会让审计断链，看不出曾经发生过互喷。**提升层**：工作流（多自动化身份共处一室的准入闸）/ 工具（配对窗口与冷却参数）。触发词：pair loop、互喷、滑动窗口、冷却、入站闸、按对计数。

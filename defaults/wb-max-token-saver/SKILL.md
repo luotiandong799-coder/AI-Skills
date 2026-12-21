@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.235.11
+version: 1.236.0
 module: CI
 modules: CI
 ---
@@ -88,13 +88,7 @@ modules: CI
 - **★质量与成本要画在同一条 Pareto 前沿上**：原文用“质量不低、token 更少”定义前沿，并给出 57% fewer tokens 的对照；只有质量不劣时，省 token 才算优势。→ 判据：**先过质量门，再谈省**；拿“更便宜”换“返工率上升”，不是前沿，是降级。
 - **与既有性能对比条目分工**：已有条目管生产配置对齐、端到端占比、limiter、单主数字；本条补**harness 作为成本变量、每任务 token 指标、质量-成本 Pareto 前沿**，重叠约 40%，独有增量 >60%。→ **提升层**：工具（成本采集）/ 工作流（harness 选型）/ 可复用 Skill（每任务成本表）。触发词：same checkpoint、eight harnesses、per-task token cost、nearly threefold、Pareto frontier、57% fewer tokens、accepted task。
 
-## r1225B-2 · 同一搜索能力按“调用位置”分两种计费：模型内触发只算回传 token，独立 API 按次收费（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `server-side web search inside model calls becomes free` / `Effective 2026-11-18 12:00 UTC+8, server-side search and fetch triggered inside model calls incur $0 tool fee — only returned context tokens are billed` / `Standalone Search / Fetch APIs stay $0.75 per 1,000 successful requests` / `deepseek_web_search` / `deepseek_read_url`）
-
-- **★先问“这次搜索是谁触发的”，再问单价**：同一个搜索能力，由模型在调用内触发时工具费为 0、只按回传的上下文 token 计费；作为独立 `/v1/tools/search` 调用时按 `$0.75/1,000` 成功请求计费。→ 判据：**成本对比必须写清入口**；拿独立 API 单价去估“模型内搜索”的成本，会高估到无法决策。
-- **★“免工具费”不等于“免费”**：模型内搜索仍把结果作为 context token 计费，回传多少直接进账单。→ 判据：**省的是调用费，不是 token 费**；优化重点仍是“回传长度与相关性”，不是“多用搜索”。
-- **★选型要按“任务形态”分流**：需要模型自己决定何时搜、边想边查 → 走模型内工具调用，成本随回传内容；需要固定批量、可缓存、独立重试的检索 → 走独立 API，成本按成功请求数，便于预算与限流。→ 判据：**同一能力两条计费曲线，按调用模式选，不按能力名选**。
-- **与既有 token 经济学分工**：既有条目管输入/输出/缓存的价格比与压缩优先级；本条补**工具费与回传 token 费分离、按触发位置分账、两种入口的任务分流**，重叠约 25%，独有增量 >75%。→ **提升层**：工具（计费入口与预算）/ 工作流（搜索模式选型）/ 可复用 Skill（成本对比表）。触发词：server-side search、inside model calls、$0 tool fee、returned context tokens、standalone Search API、per 1,000 successful requests、billing boundary。
-
+## r1225B-2 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1230A-4 · 单任务总成本按六面算：换便宜模型可能是假省，重试与人工返工照样进账（来源：Dify《Beyond the Token Bill: Tracking Real AI Agent Costs and Value》2026-11-12，`https://dify.ai/blog/beyond-the-token-bill-tracking-real-ai-agent-costs-and-value` 2,673 词，2026-12-11 r1230A 实拉；逐串命中 `cost per successful task` / `Retries and failures` / `Evaluation and human review` / `total cost per completed task actually goes up` / `Application and workflow` / `Environment and change history`）
 
 - **★只算 prompt/completion token 会漏掉大部分足迹**：一次任务可能跨多个模型、查知识库、调付费 API、重试失败步骤、停下来等人审批。完整成本六面：**模型**（路由、多步推理、回退、LLM 评估调用）/ **知识与检索**（解析、索引、向量存储、查询、Agentic RAG 多轮改写）/ **工具与 API**（付费搜索、CRM、支付、沙箱执行）/ **基础设施与运行时**（订阅、算力、数据库、日志保留、外部 tracing）/ **重试与失败**（重复调用、超时、放弃运行、错误恢复路径）/ **评估与人工复核**（质检、审批、升级、人工修不可用输出）。
@@ -113,12 +107,7 @@ modules: CI
 - **★固化不是"降级"而是"换载体"**：切换只把 agent 回合换成重复同一 `exec` 的脚本载荷，告警原文保留、调度与投递不变；**保存的超时必须是 1–900 的整数秒**才带过去，`0`/小数/更长都不提议，无超时则用脚本默认 300 秒；**编辑指令或工具即重置比较**，提议只对产生它的那个版本有效。
 - → 判据：**"每次都这么判"和"判得一模一样"是两件事**——前者靠提示词，后者只能靠计数证据；**提升层**：工作流（把确定性判定下沉为脚本载荷）/ 工具（提议版本绑定与超时继承）/ 可复用 Skill（"触发词：scriptOffer、one comparison、two distinct readings、four more runs、1-900 integer timeout"）。
 
-## r1237A-1 · 用量归因行给的是“覆盖多少用量”，不是“能省多少”；空闲期还有七个后台源在烧 token
-- **原文事实**（Claude Code《Manage costs effectively》`https://code.claude.com/docs/en/costs.md`，2026-12-11 r1237A 本轮实拉 6,305 词；逐串命中 `Each row starts with a share of your recent usage, at least 10%` / `How to read the share: it tells you how much of your usage the row applies to, not how much the change saves` / `One request can count toward several rows, so the shares can add up to more than 100%` / `25% Trim ~/code/api/CLAUDE.md · 49k tokens per request` / `Stopped and re-created loops: Claude Code keys a row by the task's prompt, so a loop you stop and re-create stays one row` / `a one-line question in a session that has been open all day still draws usage for the whole conversation`）
-- **判据**：① 优化排序用“该行为占近期用量的份额”排，不用“预计省多少”排——份额相加可超 100%，说明它是覆盖度而非预算，拿它当“省下 X%”会系统性高估收益。② 份额<10% 的行为官方不给建议行，说明**优先修大户、别修碎项**。③ 停在建的 loop 仍按原 prompt 归同一行，说明“改 prompt 内容”才真正消行，“换入口/换名字”只是换个壳继续烧。
-- **空闲期七个后台源**（原文章节 `Why usage climbs in a long session` 逐条）：`Long context`（每请求全量重发，包括每个工具结果批次）/ `Cache misses`（间隔超过 cache lifetime 后首次消息全量重算）/ `Scheduled tasks`（空闲也触发，每次发全量上下文）/ `Background command check-ins`（后台命令无输出时仍逐次 check-in）/ `Cross-session messages`（可设 `crossSessionInbound: hold` 收件不投递）/ `Goal check-ins`（默认空闲最多 3 次，可 `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` 关闭）/ `subagents 与 workflows` 与 `teammates`（各自独立请求、常驻即计费）。另 `Background token usage` 一节：会话回顾、空闲压缩、提示建议都是空闲消耗源，提示建议可关。
-- **落地用法**：核算长期定时批的成本时，先扣“定时任务在空闲时段发的全量上下文”这一项再谈压缩收益；把无人值守的 loop 改成“无变化即静默退出”，而不是每轮照发。
-
+## r1237A-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1237B-1 · 缓存命中要按“两列清单”管：9 个动作破前缀、8 个动作不破；切模型/切 effort 都是重新计费
 - **原文事实**（Claude Code《How Claude Code uses prompt caching》`https://code.claude.com/docs/en/prompt-caching.md`，2026-12-11 r1237B 本轮实拉 5,850 词；逐串命中 `Actions that invalidate the cache` / `Switching models` / `Changing effort level` / `Turning on fast mode` / `Connecting or removing an MCP server` / `Enabling or disabling a plugin` / `Denying an entire tool` / `Compacting the conversation` / `Accumulating many images` / `Upgrading Claude Code` / `Actions that keep the cache` / `Editing CLAUDE.md mid-session` / `Invoking skills and commands` / `Rewinding the conversation` / `opusplan … each plan-mode toggle is a model switch and starts a fresh cache`）
 - **破缓存的 9 类**：换模型、改 effort、开/关 fast mode、增删 MCP server（工具定义进系统提示层）、启停插件（含 MCP 的插件）、按工具名整体 deny、压缩对话、图片累积到上限被批量剔除、升级版本。
@@ -493,3 +482,11 @@ modules: CI
 - **★按"命令输出结构"沉淀，每块必须留反例**：`test-summary` 让 `go test -v`（326 用例）从 10,561 token 降到 **76**；`json-peek` 让 1.4 MB JSON 从 251,893 降到 **227**；但 `grep-defs` 把 366 行 Go 文件从 3,111 做到 **489**，比裸 `grep -n` 的 250 更贵——这行反例不删。
 - **判据**：块库进仓库并随 PR 校验（可复现、可 review），不是塞进个人 dotfile；块与"一次提示"配对，不写成强制规则。
 - **判重**：库内既有条管工具输出外置与折叠，本条管**把重复编写的脚本本身资产化**；重叠约 25%。**提升层**：工具（块库）/ 工作流（脚本复用回路）。触发词：blocks、code mode、脚本固化、394 次、块库反例。
+
+## r1503C-1 · Shell 输出该不该压，看命令语义分三类：精确读文件原样、单条盘点可压、读写混合不压（来源：OpenClaw《Tokenjuice》`https://docs.openclaw.ai/tools/tokenjuice`（5,211 字符，2026-12-21 r1503-C 实拉）；逐串命中 `Compacts noisy exec and bash results before they are fed back into the session` / `Keeps the original command execution untouched` / `Applies a safe-inventory policy: exact file-content reads stay raw, standalone repository-inventory commands can compact, and unsafe mixed command sequences stay raw` / `Keeps timeout and spilled-output results unchanged so OpenClaw's retry guidance and full-output links remain available` / `Keeps oversized output and whitespace-heavy output unchanged, including runs of whitespace separated only by terminal escape sequences` / `Keeps the original result if Tokenjuice fails to compact it` / `128 distinct selected working directories`；全库 `safe-inventory` 0 · `清单类命令` 0）
+
+- **★准入看"这条命令要产出什么"，不看长短**：精确读文件内容（`cat`/`sed -n`/单文件读取）**原文不动**；单条仓库盘点类命令（`ls`/`tree`/`git status`）**可压**；读与改混在一起的复合序列（`&&` 串起来、中间有写/删/装）**原文不动**。→ 判据：压了"待编辑的原文"，后面补丁就打不上；压了混合序列，就分不清哪段输出对应哪个动作。
+- **★只压回灌给模型的那一段，命令执行本身不碰**：压缩发生在"结果进会话之前"，不改变真实副作用。
+- **★四类一律不压**：超时结果（要保留重试指引）、已溢写到文件的结果（要保留全文链接）、超长输出、纯空白/转义序列堆砌的输出。→ 判据：这四类的价值在"链接与指引"，压掉就等于把可回取变成不可回取。
+- **★压不动就退回原文**：规则文件写坏了、匹配不到模板，返回原结果而不是截断或部分压缩。→ 判据：压缩器的失败模式必须是"多花 token"，不能是"少给内容"。
+- **★规则缓存要按工作目录数设上限**：用过的不同工作目录超过 128 个就释放编译后的规则缓存，旧 worktree 的规则集不常驻。**提升层**：工具（输出压缩准入）/ 工作流（回灌前分流）。触发词：safe-inventory、原文透传、溢出链接、压不动退回、规则缓存上限。

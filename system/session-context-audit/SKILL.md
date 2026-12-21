@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.22.0
+version: 1.23.0
 agent_created: true
 module: SI
 description: >-
@@ -490,3 +490,9 @@ node ...\audit.mjs --json
 - **判据**：历史里出现"连续的助手主动汇报"却没有对应请求，就是投影错了；"运行时上下文/系统注入"不得写成可见用户回合（可见回合用 transcript body，不用注入了运行时的 prompt）。
 - **判重**：§r1403C-1 管跨会话投递的 user 回合要带 `isUser=false`；本条管**后台/定时产出的角色选择（user 带标签 vs assistant 重放）与续编失效模式**，重叠约 45%，独有增量在"重放成 assistant 会诱发虚构后续报告"与"投影同构 + 失败帧"两点。**提升层**：模型（自产内容与自身行为的边界）／工作流（定时结果回灌规程）。
 - 触发词：background result、automation result、assistant 重放、fabricated future reports、isUser=false、投影同构、prompt-cache miss、失败帧投影。
+
+## r1503C-3 · 主动记忆召回只对"持久且面向人"的会话开放，后台与子代理一律不召回（来源：OpenClaw《Active memory · how it works》`https://docs.openclaw.ai/concepts/active-memory/how-it-works`（5,832 字符，2026-12-21 r1503-C 实拉）；逐串命中 `Headless one-shot runs` / `Heartbeat/background runs` / `Sub-agent/internal helper execution` / `Inter-session messages and child completion deliveries do not run Active Memory, even when they arrive in a visible conversation` / `If the connection between the query and available memory is weak, it returns NONE and the main reply proceeds without extra context` / `Intentional no-intent skips and unavailable recall add only a fixed, bounded outcome note`；全库 `主动召回` 3 处均泛指检索，无准入面条款）
+
+- **★准入按"会话类型"判，不按"消息看得见"判**：持久 UI/渠道会话可召回；一次性 headless、heartbeat/后台、子代理与内部助手、跨会话消息与子任务完成投递**一律不召回**——即使它们落在同一个可见会话里，也靠投递来源的类型跳过。
+- **★召回是独立子代理，权限只到记忆工具**：关联弱就直接返回 `NONE`，主回复不带额外上下文继续；不因"召回了但没命中"改写答案。
+- **★跳过要留痕但不许自由发挥**：无意图跳过与召回不可用只追加一条**固定、有界**的结果说明，避免模型自己编理由。→ 判据：**让后台任务吃"个性化记忆"是事故不是贴心**；个性化只服务人在场的对话。**提升层**：工作流（召回准入面）/ 工具（按投递来源判定）。触发词：active memory、召回准入、NONE、后台不召回、投递来源判定。
