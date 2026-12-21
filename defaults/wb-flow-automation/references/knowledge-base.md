@@ -491,3 +491,13 @@
 - **判据**：长任务里用户看到的进度行数量应恒定（1 条在变），而不是随步数线性增长。
 - **判重**：库内 `假进度` 讲"不许暗示尚未发生的进度"（原则层），静默协议讲 NO_REPLY（是否发言）；本条讲**呈现形态**（单条原地更新、延迟起步、失败不入稿、收尾两态），重叠 <30%。
 - **提升层**：工作流（进度呈现纪律）/ 工具（草稿合成与延迟参数）。触发词：progress draft、live status line、start delay、toolProgress、finalize or replace、still working stack。
+
+## r1505B-2 · 通知投递四态：Delivered 只证"送达确认"、Not delivered 可能是主动静默、Unknown 先看目的地再决定重跑（来源：docs.openclaw.ai `/automation/cron-jobs/delivery`（30,020 字符，2026-12-21 r1505B 实拉）；逐串命中 `Delivered means OpenClaw received confirmation, not that you read the message` / `Not delivered can mean the automation intentionally stayed silent or the send failed` / `Unknown means OpenClaw can't tell whether the message arrived. Look in the destination first. Running the job again can repeat the work or send a second report` / `No delivery requested means the run has no recorded delivery request` / `A successful run with no nonblank summary skips the POST and records deliverySuppressionReason: "empty"` / `An HTTP 2xx records Delivered. An HTTP rejection records Not delivered. A lost or timed-out response records Unknown and is not retried` / `If a Gateway restart interrupts a running script before webhook delivery, OpenClaw sends the usual finished/error POST with an error saying the Gateway restarted and the script was not rerun. The run stays failed` / `OpenClaw writes the content actually sent as one assistant message in that chat's transcript, so the next reply can use it as context. Retries do not duplicate it`）
+
+- **★四态各有含义，不能互相代用**：`Delivered`＝收到对端确认（不等于人读了）；`Not delivered`＝可能是有意静默，也可能是发送失败；`Unknown`＝无法判断是否到达；`No delivery requested`＝这次运行压根没记投递请求（不是失败）。
+- **★Unknown 的处理顺序是"先看目的地，再决定是否重跑"**：重跑会重复劳动或再发一份报告；超时/响应丢失按 Unknown 记且**不重试**。
+- **★静默要有原因码**：成功但无正文内容时跳过发送并记 `deliverySuppressionReason: "empty"`；执行出错仍要发错误事件——静默与失败必须是两种可区分状态。
+- **★中断要自己说清楚**：投递前进程重启打断脚本时，照样发一条"已重启、脚本未重跑、运行仍判失败"的说明，而不是留个悬念；这类通知有短预算、不重试。
+- **★投递落地要写"实际发出的内容"**：投递成功后把真正发出去的文本作为该会话的一条消息写入记录，下轮可直接当上下文；**重试不重复写**。→ 判据：记录写实际送达版，不写草稿版。
+- **判重**：库内 §r1504B-3 讲进度消息的原地更新与收尾两态，`投递状态` 仅 2 处工具用法；本条讲**投递结果四态语义 + 静默原因码 + 中断说明 + 实际内容入记录**，重叠 <35%。
+- **提升层**：工作流（通知排障顺序）/ 可复用 Skill（投递结论模板）。触发词：Delivered vs read、Not delivered silent、Unknown look first、no delivery requested、suppression reason empty、2xx/no retry on timeout、restart notice、actual content written。

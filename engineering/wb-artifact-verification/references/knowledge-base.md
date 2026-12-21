@@ -7733,3 +7733,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：调研/事实核查类结论缺 opposition 或 qualification 两类条目 ⇒ 退回重取；只拿到一条反对证据时，必须同时标出它的权威度与时效，不能当"已被反驳"。
 - **判重**：库内 `反证` 三处分别指规则准入的三检查者反证、UI 视觉核验、媒体取证，讲的是"谁来反驳"；本条讲"证据按型取齐 + 最小充分集收敛 + 覆盖率三态"，重叠 <30%。
 - **提升层**：工作流（取证结构从单轮检索改为要求驱动）/ 可复用 Skill（证据要求单 + 覆盖率表模板）。触发词：minimum evidence set、typed evidence、opposition、qualification、coverage report、未裁决。
+
+## r1505B-3 · 验证结论要带"边界声明 + 配对负例"：绿只在其假设与状态空间内成立，模型不是实现（来源：docs.openclaw.ai `/security/formal-verification`（6,359 字符，2026-12-21 r1505B 实拉）；逐串命中 `Each claim has a runnable model-check over a finite state space` / `Many claims have a paired negative model that produces a counterexample trace for a realistic bug class` / `This is not a proof that OpenClaw is secure in all respects, and it does not verify the full TypeScript implementation` / `Results are bounded by the state space TLC explores. Green does not imply security beyond the modeled assumptions and bounds` / `These are models, not the full TypeScript implementation — drift between model and code is possible` / `Reproduction instructions are unavailable while the previously documented models repository is not publicly reachable`）
+
+- **★一条主张配一次可跑的检查，再配一个"应该红"的负模型**：正例告诉你"没发现坏"，负例（带反例轨迹）证明这套检查真的能抓到那类坏。→ 判据：**只有绿、没有配对的"预期红"，不算验证过**。
+- **★绿只在边界内成立**：结论受"建模假设 + 有限状态空间"限制，不能外推成"整体安全/整体正确"。→ 写结论时必须带上这两条边界，否则就是过度声称。
+- **★模型不是实现**：模型与代码会漂移，验证的是模型不是那份代码。→ 判据：把"验证通过"写成"在 X 模型、Y 假设下通过"，别写成"功能已验证"。
+- **★复现不了就明说**：模型仓库当前不可达时，文档要直说"复现说明暂不可得，请先确认位置"，而不是让人以为模型被删或去猜。
+- **判重**：库内 §r1504A-1 讲证据分型与最小充分集（缺哪类证据），`负例` 5 处多为"闸门自测""参数非法组合"；本条讲**配对负例 + 边界声明 + 模型≠实现 + 不可复现要明说**，重叠 <35%。
+- **提升层**：可复用 Skill（验证结论书写模板）/ 工作流（先造负例再信正例）。触发词：model-check、paired negative model、counterexample trace、bounded state space、drift、not a proof、reproduction unavailable。

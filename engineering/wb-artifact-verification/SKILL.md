@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.603.0
+version: 2.604.0
 agent_created: true
 module: VI
 modules: VI
@@ -48,15 +48,7 @@ modules: VI
 - → 判据：**先问“我验的是哪一层”，再拿该层的版本标识**；拿不到运行中版本时，只能报“源码已改，运行态未证”。
 - **提升层**：工作流（部署验收分层）/ 工具（版本端点与镜像 digest）/ 可复用 Skill（运行态验收单）。
 
-## Agentic 检索要同时收“答案 + 来源清单”，别只收一段结论（r1205C-2）
-
-来源：GitHub `firecrawl/firecrawl`·`README.md`（SHA `fbf0dbe521fa0fb14fe36277224f146efd33f5b6`，2026-12-10 r1205C 实拉）；逐串命中 `Describe what you need, and our AI agent searches, navigates and retrieves it with no URLs required` / `"sources": ["https://www.notion.so/pricing"]` / `Pass a schema to get structured data back`
-
-- **没有 URL 也能查，但必须回来源**：委托检索可以不给起始链接，由 agent 自己搜索、导航、取回；返回结构里同时有答案与 `sources`。只取答案不取来源，结论无法回溯。
-- **要字段化就传 schema**：需要结构化结果时传 schema，拿 `data` 而不是一段自然语言；schema 给字段描述，减少字段错位。
-- **验收看三件**：答案、来源 URL、来源是否真的支持该结论；来源缺失或与结论对不上，按未证实处理。
-- → 判据：**委托检索的交付物不是一个答案，而是“答案 + 可点开的来源”**；没有 sources 的 agent 结果只算线索，不算证据。
-- **提升层**：工作流（委托检索）/ 工具（agent + schema）/ 可复用 Skill（来源核对单）。
+## Agentic 检索要同时收“答案 + 来源清单”，别只收一段结论（r1205C-2） · （全文已下沉 references/knowledge-base.md 同名小节，r1505B-3 正文预算下沉）
 
 ## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
 
@@ -494,3 +486,12 @@ modules: VI
 - **判据**：调研/事实核查类结论缺 opposition 或 qualification 两类条目 ⇒ 退回重取；只拿到一条反对证据时，必须同时标出它的权威度与时效，不能当"已被反驳"。
 - **判重**：库内 `反证` 三处分别指规则准入的三检查者反证、UI 视觉核验、媒体取证，讲的是"谁来反驳"；本条讲"证据按型取齐 + 最小充分集收敛 + 覆盖率三态"，重叠 <30%。
 - **提升层**：工作流（取证结构从单轮检索改为要求驱动）/ 可复用 Skill（证据要求单 + 覆盖率表模板）。触发词：minimum evidence set、typed evidence、opposition、qualification、coverage report、未裁决。
+
+## r1505B-3 · 验证结论要带"边界声明 + 配对负例"：绿只在其假设与状态空间内成立，模型不是实现（来源：docs.openclaw.ai `/security/formal-verification`（6,359 字符，2026-12-21 r1505B 实拉）；逐串命中 `Each claim has a runnable model-check over a finite state space` / `Many claims have a paired negative model that produces a counterexample trace for a realistic bug class` / `This is not a proof that OpenClaw is secure in all respects, and it does not verify the full TypeScript implementation` / `Results are bounded by the state space TLC explores. Green does not imply security beyond the modeled assumptions and bounds` / `These are models, not the full TypeScript implementation — drift between model and code is possible` / `Reproduction instructions are unavailable while the previously documented models repository is not publicly reachable`）
+
+- **★一条主张配一次可跑的检查，再配一个"应该红"的负模型**：正例告诉你"没发现坏"，负例（带反例轨迹）证明这套检查真的能抓到那类坏。→ 判据：**只有绿、没有配对的"预期红"，不算验证过**。
+- **★绿只在边界内成立**：结论受"建模假设 + 有限状态空间"限制，不能外推成"整体安全/整体正确"。→ 写结论时必须带上这两条边界，否则就是过度声称。
+- **★模型不是实现**：模型与代码会漂移，验证的是模型不是那份代码。→ 判据：把"验证通过"写成"在 X 模型、Y 假设下通过"，别写成"功能已验证"。
+- **★复现不了就明说**：模型仓库当前不可达时，文档要直说"复现说明暂不可得，请先确认位置"，而不是让人以为模型被删或去猜。
+- **判重**：库内 §r1504A-1 讲证据分型与最小充分集（缺哪类证据），`负例` 5 处多为"闸门自测""参数非法组合"；本条讲**配对负例 + 边界声明 + 模型≠实现 + 不可复现要明说**，重叠 <35%。
+- **提升层**：可复用 Skill（验证结论书写模板）/ 工作流（先造负例再信正例）。触发词：model-check、paired negative model、counterexample trace、bounded state space、drift、not a proof、reproduction unavailable。

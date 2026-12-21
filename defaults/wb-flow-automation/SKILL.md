@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.0
+version: 1.32.0
 module: AUTO
 modules: AUTO
 ---
@@ -284,15 +284,7 @@ modules: AUTO
 - **判据**：Code 里报 `... is not a function` 或**不报错但结果不对**，先查该方法是否被标 Custom；后者更危险——签名不合不抛错，只算错。
 - **提升层**：工具（节点 API）+ 工作流（表达式/代码分界）。
 
-## r1392A-2 · Code 节点能力边界：默认整批跑一次、碰不到文件与网络、Cloud 只给 crypto/moment
-
-- **来源**：n8n《Using the Code node》（build/code-in-n8n/using-the-code-node.md，10,524 B，同轮实拉；逐串命中 `Run Once for All Items: this is the default` / `You can't access the file system or make HTTP requests` / `n8n Cloud, you can't import external npm modules … crypto … moment` / `Pyodide is removed from n8n 2.0` / `It doesn't include a Python executable` / `The Code node takes longer to process Python than JavaScript` / `Supports … Promises`）。
-- **★模式默认是"整批一次"**：`Run Once for All Items` 为默认，要逐条才算 `Run Once for Each Item`——与"节点逐 item 迭代"是两件事，别混。
-- **★能力三缺**：不能读文件系统、不能发 HTTP（改用 Read/Write File 与 HTTP Request 节点）；Cloud 版只能 import `crypto` 与 `moment`，引外部 npm 只有自托管可配。
-- **★Python 不可依赖**：Pyodide（WebAssembly 版，非真 Python 解释器，包仅限 Pyodide 自带）已在 2.0 移除；即便可用也比 JS 慢（多一层编译）。判据：脚本里 `require('axios')`、`import requests`、`fs.readFile` 一律不可能通。
-- **★（r1398A）Python 现走 task runners 的原生解释器，但语义被砍到只剩两项**：`Native Python support using task runners is available from n8n 1.111.0` / `stable as of n8n 2`，只支持 `_items`（全项模式）与 `_item`（逐项模式），**其它内置方法与变量一律没有**；且只认方括号取值 `item["json"]["my_new_field"]`，点号写法会挂。→ 判据：从 Pyodide 迁过来的脚本不能直接搬，先改取值写法和内置方法。
-- **★（r1398A）能 import 什么由镜像决定、不是由代码决定**：自托管要 `n8nio/runners` 镜像里装好并显式 allowlist 才有三方包，原生 Python 还默认禁不安全 builtins；Cloud 版则一个库都不许 import。→ 判据：报 `ModuleNotFoundError` 时改代码没用，要改 runner 镜像与 allowlist。
-- **提升层**：工具（节点约束）+ 工作流（该用节点还是该写代码）。
+## r1392A-2 · Code 节点能力边界：默认整批跑一次、碰不到文件与网络、Cloud 只给 crypto/moment · （全文已下沉 references/knowledge-base.md 同名小节，r1505B-2 正文预算下沉）
 
 ## r1392A-3 · 数据单元只有 `json` 与 `binary` 两个口袋；`$input` 取值要带分支号与运行序号
 
@@ -320,14 +312,7 @@ modules: AUTO
 - **判据**：写外部系统的步骤必须按**条目级幂等键**去重（不能用"这批做过了"当护身符），因为重试以整表为单位；否则一次全量重试就是 N 倍重复写。
 - **提升层**：工作流（重试语义）+ 可复用 Skill（幂等设计）。
 
-## r1393A-3 · 扇出后的汇总形状决定能不能拿它做判定：成功批也在 signals 里，超时批没有 id
-
-- **来源**：同上 Activepieces 页（逐串命中 `"signals" | one entry per batch, in order` / `Unlike the old exceptions list, signals covers every batch, not only the ones that failed` / `present and true instead of signals when the step waited on more than 100 batches` / `The only trace is timedOut: true and a stillRunning count — the summary carries no ids for those batches` / `quote it when asking an administrator to look a run up`（`barrierId`）/ `A batch's logs can expire before its parent's` / `a batch's run is not listed anywhere on its own` / `Failure emails are deduplicated per flow version for a day` / `whichever fails first claims the alert and the other is silent for 24 hours` / `The parent's step count under-reports` / `A batch body cannot hold another Process in Batches, but it can call a flow that does`）。
-- **★signals 全覆盖但会饱和**：每批一条（`SUCCEEDED/FAILED/CANCELED/NOT_DISPATCHED/PENDING` + `runId` + `result`），**>100 批只剩 `signalsTruncated: true`**——拿它做"全成功了吗"的判定在宽扇出上直接失效，得改用 `succeeded/failed/total` 计数。
-- **★超时是"假成功"**：`Continue on Failure` + 等待超时 → 运行标成功、但仍有批在写；唯一痕迹是 `timedOut: true` + `stillRunning` 计数，**没有批 id**，只能凭 `barrierId` 让管理员查。
-- **★可见性三缺口**：批不出现在主运行列表（只能从父进）；批日志按各自"最后写入"计时，快照上批可能先过期（审批挂起时差到几天）；失败告警按 flow 版本**按天去重**，批与父共用版本 → 24 小时内只响第一条，还可能点名的是某个批而不是父。
-- **★嵌套只挡一步、挡不住深度**：批体里不能再放 Process in Batches，但可以调用一个内部含该步的 flow，深度无上限、10000 硬顶只按单步算 → 重试外层会把重跑量按深度×宽度放大。
-- **提升层**：工作流（扇出可观测性）+ 工具（运行查询路径）。
+## r1393A-3 · 扇出后的汇总形状决定能不能拿它做判定：成功批也在 signals 里，超时批没有 id · （全文已下沉 references/knowledge-base.md 同名小节，r1505B-2 正文预算下沉）
 
 ## r1393B-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1393B-2 · HTTP Request 自带分页三模式，`$pageCount` 是零基，从 1 计页的 API 必须 `+1`
@@ -495,3 +480,13 @@ modules: AUTO
 - **判据**：长任务里用户看到的进度行数量应恒定（1 条在变），而不是随步数线性增长。
 - **判重**：库内 `假进度` 讲"不许暗示尚未发生的进度"（原则层），静默协议讲 NO_REPLY（是否发言）；本条讲**呈现形态**（单条原地更新、延迟起步、失败不入稿、收尾两态），重叠 <30%。
 - **提升层**：工作流（进度呈现纪律）/ 工具（草稿合成与延迟参数）。触发词：progress draft、live status line、start delay、toolProgress、finalize or replace、still working stack。
+
+## r1505B-2 · 通知投递四态：Delivered 只证"送达确认"、Not delivered 可能是主动静默、Unknown 先看目的地再决定重跑（来源：docs.openclaw.ai `/automation/cron-jobs/delivery`（30,020 字符，2026-12-21 r1505B 实拉）；逐串命中 `Delivered means OpenClaw received confirmation, not that you read the message` / `Not delivered can mean the automation intentionally stayed silent or the send failed` / `Unknown means OpenClaw can't tell whether the message arrived. Look in the destination first. Running the job again can repeat the work or send a second report` / `No delivery requested means the run has no recorded delivery request` / `A successful run with no nonblank summary skips the POST and records deliverySuppressionReason: "empty"` / `An HTTP 2xx records Delivered. An HTTP rejection records Not delivered. A lost or timed-out response records Unknown and is not retried` / `If a Gateway restart interrupts a running script before webhook delivery, OpenClaw sends the usual finished/error POST with an error saying the Gateway restarted and the script was not rerun. The run stays failed` / `OpenClaw writes the content actually sent as one assistant message in that chat's transcript, so the next reply can use it as context. Retries do not duplicate it`）
+
+- **★四态各有含义，不能互相代用**：`Delivered`＝收到对端确认（不等于人读了）；`Not delivered`＝可能是有意静默，也可能是发送失败；`Unknown`＝无法判断是否到达；`No delivery requested`＝这次运行压根没记投递请求（不是失败）。
+- **★Unknown 的处理顺序是"先看目的地，再决定是否重跑"**：重跑会重复劳动或再发一份报告；超时/响应丢失按 Unknown 记且**不重试**。
+- **★静默要有原因码**：成功但无正文内容时跳过发送并记 `deliverySuppressionReason: "empty"`；执行出错仍要发错误事件——静默与失败必须是两种可区分状态。
+- **★中断要自己说清楚**：投递前进程重启打断脚本时，照样发一条"已重启、脚本未重跑、运行仍判失败"的说明，而不是留个悬念；这类通知有短预算、不重试。
+- **★投递落地要写"实际发出的内容"**：投递成功后把真正发出去的文本作为该会话的一条消息写入记录，下轮可直接当上下文；**重试不重复写**。→ 判据：记录写实际送达版，不写草稿版。
+- **判重**：库内 §r1504B-3 讲进度消息的原地更新与收尾两态，`投递状态` 仅 2 处工具用法；本条讲**投递结果四态语义 + 静默原因码 + 中断说明 + 实际内容入记录**，重叠 <35%。
+- **提升层**：工作流（通知排障顺序）/ 可复用 Skill（投递结论模板）。触发词：Delivered vs read、Not delivered silent、Unknown look first、no delivery requested、suppression reason empty、2xx/no retry on timeout、restart notice、actual content written。

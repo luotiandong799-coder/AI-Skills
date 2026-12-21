@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 module: EI
 description: >-
@@ -227,3 +227,13 @@ description: >-
 - **★发现顺序是契约的一部分**：`handler.ts → handler.js → index.ts → index.js`，取第一个命中的。→ 判据：同名双实现并存时，实际跑的那份可能不是你以为的那份；改完要确认命中路径。
 - **判重**：库内 `detached` 一处讲"脱离 effect 的轮询循环无主"，`落定` 讲异步收尾，均非投递时序；本条给上下文只读、入列时序、四因排障、发现顺序四条契约，重叠 <30%。
 - **提升层**：工具（钩子契约与投递时序）/ 工作流（排障顺序）。触发词：hook contract、observation not state API、before promise settles、detached push、delivery failure、discovery order。
+
+## r1505B-1 · 定时任务的四条边界：在网关里跑不在模型里跑、取消/改配/重启各自只影响一段、错过槽位按"运行是否成功"决定补不补（来源：docs.openclaw.ai `/automation/cron-jobs/how-it-works`（9,707 字符，2026-12-21 r1505B 实拉）；逐串命中 `Automations run inside the Gateway process, not inside the model. The Gateway must be running for schedules to fire` / `A job targeting session:<key> waits for that conversation to be idle before it starts. While waiting it holds no run slot or condition check` / `A started run finishes under the configuration it started with; reloads apply to the next run` / `A restart before the turn starts records one interrupted failure and does not replay the reminder` / `An automation whose owner no longer exists does not run` / `Cron slots that pass during a successful or skipped scheduled run are not replayed at restart; slots missed after it finishes can catch up` / `Up to eight jobs run at once ... Condition checks do not use these slots` / `retries after 30 seconds, doubling up to five minutes ... The wait survives restarts`）
+
+- **★调度属于运行时，不属于模型**：任务跑在网关进程里，网关不在就根本不触发；模型只是被叫来执行那一次。→ 判据：别把"提醒没响"归因于模型，先看进程与调度状态。
+- **★三类变更各管一段**：已开跑的任务用它启动时的配置跑完，重载只对下一次生效；开跑前重启 → 记一次"被打断的失败"，**不重放**这条提醒；发起人权限按**当前**权限算，发起人不存在则任务不跑。
+- **★错过槽位看那次运行为何结束**：运行成功或被跳过期间错过的槽位，重启后**不补**；运行结束之后才错过的槽位**可以补**。→ 判据：补跑规则按"运行结局"分叉，不按"时间差"补。
+- **★排队不占额度**：目标会话未空闲时任务等待且不占运行位，条件检查也不占位；并发上限是硬位，超了就等而不挤。
+- **★延迟重试有上限且跨重启存活**：延后执行保留原发生时刻，30 秒起倍增至 5 分钟，状态里记原因与下次重试，跨重启保留；超过阈次要有告警。
+- **判重**：库内 `错过` 多为内容遗漏，`补跑` 讲批量重跑，`定时任务` 多为工具用法；本条四条边界重叠 <30%。
+- **提升层**：工具（调度语义）/ 工作流（排障顺序：进程→配置生效点→权限→槽位）。触发词：runs in gateway、idle wait no slot、config at start、reload next run、no replay、owner gone no run、success vs skipped slots、30s doubling、survives restart。
