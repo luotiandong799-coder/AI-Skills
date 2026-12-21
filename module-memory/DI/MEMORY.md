@@ -142,3 +142,10 @@
 - ｜2026-12-20｜meta/di-decision-tradeoff（r1489）｜EVPI定义=E[max_d NMB(d,θ)]−max_d E[NMB(d,θ)]，只有信息能改变决定才有价值、所有真相同一决定则=0；五步算法(逐轮净收益→逐轮最大→方案均值→人均EVPI→乘人群)｜证据：DI refs/r1489*
 - ｜2026-12-20｜meta/di-decision-tradeoff（r1489）｜四阶递进 EVPI→EVPPI(消某参数组,估计问题=var(Y)−E_φ[var(Y|φ)])→EVSI→ENBS=人群EVSI−成本；硬不等式0≤EVSI≤EVPI是任何研究价值硬上限；ISPOR选ENBS最大设计｜证据：DI refs/r1489*
 - ｜2026-12-20｜meta/di-decision-tradeoff（r1489）｜TNBC案例EVPI≈€693M/EVPPI最高组€639M/联合ENBS€2.074B且分别优化单项≠优化组合；EVPI依赖概率模型+假设完美信息故可能高估；分工D-S管证据、贝叶斯决策管选动作、VOI管要不要先买信息｜证据：DI refs/r1489*
+- ｜2026-12-20｜meta/di-decision-tradeoff（r1490A）｜信息级联=顺序决策+每人看前人动作+私有信号不可被直接观察；当前人行动累积证据强过自身信号时，贝叶斯理性放弃自己信号跟随（Banerjee1992 QJE/BHW1992 JPE）——餐厅例前5人巧合选错→第6人理性跟错。个体理性、加总错误。｜MIT OCW 14.15 Lecture23+negotiuminfinitum+UCL CBP16+MBA智库+Wikipedia，均2026-12-20；落 SKILL §r1490A + references/r1490A_信息级联.md → 1.40.0
+- ｜2026-12-20｜meta/di-decision-tradeoff（r1490A）｜级联脆弱性：建立在行为非硬证据上，一点强新信息即可打断/翻转（反向级联）；Anderson瓮实验56轮41轮出现级联；序列型(贝叶斯依次)vs非序列型(弱模仿高斯/强模仿崩溃)。判据：破级联须匿名同步投票切断行动链或引入独立强信号，不能靠再问一次｜同上五域逐字；落 §r1490A 独点2
+- ｜2026-12-20｜meta/di-decision-tradeoff（r1490A）｜负羊群外部性=私有信息被行动淹没、观察者无法反推被压制信号（组织安全：随同事忽视漏洞）；与 §r736B 偏好聚合/§r1378B 单主体EU/§r760C 影响图分工——本条管多主体顺序决策信息经行动传播。判重五重锁DI正文/refs31篇/module-memory/co-learn无独立节(羊群仅r735C词面)，四态=增，豆包自留地0落地｜同上；落 §r1490A 独点3
+
+- ｜2026-12-21｜di-decision-tradeoff（r1491A）｜VaR=给定置信α与持有期的损失分位，必带持有期+置信+损失额三件；ES/CVaR=突破VaR后的条件平均损失 ES_α=E[X|X≥VaR_α]，同置信下ES≥VaR。CVaR/VaR比揭尾部厚度：≈1.28正态/1.5–2.0 Student-t/>2厚尾。｜证据：长桥+GaiaEx简繁+Trading Metrics引Hull2017+Quant Decoded+InsiderFinance ≥6域2026-12-21逐字；落 SKILL §r1491A → 1.41.0 + refs/r1491A_VaR与CVaR风险度量.md
+- ｜2026-12-21｜di-decision-tradeoff（r1491A）｜三估算法：历史模拟(排序取尾部均值、无分布假设但样本缺尾部则低估)/参数法(正态ES_α=σφ(z_α)/(1−α)−μ、快但依赖分布假设)/蒙特卡洛(非线性组合适用、贵且模型风险高)。正态倍数95% VaR1.645σ/ES2.063σ、99% 2.326σ/2.665σ。｜同上六域；落 §r1491A 独点2
+- ｜2026-12-21｜di-decision-tradeoff（r1491A）｜ES满足次可加(合并组合ES≤各部分和、反映分散化)、VaR一般不满足→惩罚分散化；VaR套利卖深度虚值期权藏尾部催生Basel III FRTB改97.5%ES。VaR四缺陷=非可加/模型风险/顺周期/无视流动性。判据：日常限额VaR+ES补充、优化/监管/压力/期权用ES，报风险必给VaR+ES+同一持有期/置信/情景+payoff形状。判重全库0专节(agent-evolution仅异命题词面)、四态=增、豆包自留地0落地｜同上；落 §r1491A 独点3
