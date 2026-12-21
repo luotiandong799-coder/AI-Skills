@@ -303,3 +303,9 @@
 - **★生成失败＝发布失败**：只要有一个"存在的"渠道密钥契约产物加载不了，生成就直接失败，**不允许发布一份不完整的清单**（宁缺毋滥）；而插件**没有**这个可选产物时，合法地贡献零个目标——"缺"与"坏"要区别对待。
 - **★生成校验不改运行时隔离**：清单是"哪些字段接受引用"的静态事实，不改变运行期 owner 隔离策略；别拿"它在清单里"当作"我能读它"的依据。
 - **提升层**：工具（凭据引用面盘点）／工作流（新增可引用凭据时的落地顺序：改注册表→跑 CI→再写文档）。触发词：SecretRef、凭据面、credential surface、user-supplied、runner-minted、OAuth refresh、矩阵校验、生成式文档、清单漂移。
+
+## r1510C-3 · 文档与示例里的密钥要用"明显假的描述性占位符"：真实前缀、PEM 头尾、日志里的 bearer 都会被密钥扫描器判成泄露（来源：docs.openclaw.ai `reference/secret-placeholder-conventions`，1,066 字符，2026-12-21 r1510C 实拉；逐串命中 `Use placeholders that are human-readable but do not resemble real secrets` / `Prefer descriptive values like `example-openai-key-not-real`` / `For shell snippets, prefer `${OPENAI_API_KEY}` over inline token-like strings` / `Literal PEM private-key header or footer text` / `Prefixes that resemble live credentials, e.g. `sk-...`, `xoxb-...`, `AKIA...`` / `Realistic-looking bearer tokens copied from runtime logs`）
+- **★占位符要"人看得懂、机器不误判"**：写 `example-openai-key-not-real`、`example-discord-bot-token`，并带上用途（provider/渠道/认证类型）；shell 片段优先写 `"${OPENAI_API_KEY}"` 而不是塞一串像 token 的字符。
+- **★四类写法在文档里一律禁用**：PEM 私钥的头/尾行；像真凭据的前缀（`sk-`、`xoxb-`、`AKIA`）；从运行日志里拷出来的"看着像真的" bearer token；以及把真实值截断几位当"示意"。
+- **★写文档/写技能示例时同样适用**：示例越像真的越容易被扫描器拦、被复制到生产。判据：**宁可假得明显，也不要真得像**。
+- **提升层**：工具（文档与示例审查）／工作流（发布前扫占位符）。触发词：占位符、placeholder、示例密钥、secret scanning、PEM、sk-、xoxb、AKIA、bearer token、文档泄露。

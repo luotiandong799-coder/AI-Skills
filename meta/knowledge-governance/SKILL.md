@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.2.0
+version: 1.20.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -494,3 +494,5 @@ modules: MI,KI
 - **★哪些回合不算**：报错回合不计、cron／heartbeat／hook／子代理／memory／隐身会话不计，后台复盘自己也不计；被用户中断的回合**仍然算**。`propose` 模式只存草稿（供人审），`auto` 立即生效但必须可撤销（每次改动存上一版）。
 - **判重**：§r1502A-3/4 管"哪些技能可被 curator 托管"与"变更账本"；本条管**复盘何时触发、一次改多少、凭什么合并、失败怎么办**，重叠约 40%。**提升层**：工作流（自动学习节奏与准入）／可复用 Skill（复盘触发参数表）。
 - 触发词：self-learning review、10 iterations、30 秒空闲、one change per review、view before patch、overlap is no reason to merge、absorbed_into、失败不重放、propose 草稿、15/30/60 退避。
+
+## r1510C-2 · 技能正文只写"模型猜不到的"：具体度按脆弱度校准、给默认不给菜单、渐进披露要写清"何时读哪个文件"（全文见 `references/r1510C-2_技能正文写法.md` 与 KB 同名小节）

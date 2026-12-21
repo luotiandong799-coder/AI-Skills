@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.32.0
+version: 1.31.0
 module: AUTO
 modules: AUTO
 ---
@@ -490,3 +490,10 @@ modules: AUTO
 - **★投递落地要写"实际发出的内容"**：投递成功后把真正发出去的文本作为该会话的一条消息写入记录，下轮可直接当上下文；**重试不重复写**。→ 判据：记录写实际送达版，不写草稿版。
 - **判重**：库内 §r1504B-3 讲进度消息的原地更新与收尾两态，`投递状态` 仅 2 处工具用法；本条讲**投递结果四态语义 + 静默原因码 + 中断说明 + 实际内容入记录**，重叠 <35%。
 - **提升层**：工作流（通知排障顺序）/ 可复用 Skill（投递结论模板）。触发词：Delivered vs read、Not delivered silent、Unknown look first、no delivery requested、suppression reason empty、2xx/no retry on timeout、restart notice、actual content written。
+
+## r1510C-1 · 给 AI 工作流加评测时，评测分支必须"最后跑"且不抢聊天输出；工具是否被调用要看中间步骤而不是流程外表（来源：docs.n8n.io `build/integrate-ai/test-and-improve-ai-workflows/*`，6,453+6,170 字符，2026-12-21 r1510C 实拉；逐串命中 `n8n's internal chat reads the output data of the last executed node in the workflow` / `Lower branches execute later` / `You can't reference these nodes directly with expressions` / `enable the Return intermediate steps option in the agent` / `intermediateSteps` / `You can only have one evaluation set up per workflow` / `duplicating the rows of your dataset`）
+- **★评测会打断聊天，因为聊天读"最后执行节点"的输出**：加了 set-outputs 评测节点后，聊天拿到的可能不是回复。修法是从 agent 再拉一条**支路**接 No-op，靠"下面的分支后执行"让它最后跑，把 agent 输出原样透传。
+- **★要断言"工具被调用过"只能看 `intermediateSteps`**：子节点无法用表达式直接引用；必须在 agent 上打开 **Return intermediate steps**，拿额外字段 `intermediateSteps` 再做指标。
+- **★一个工作流只能有一套评测**：要分块测就把块拆成 sub-workflow 分别评测；触发器和评测触发器并存时，两条入口的分支要**先统一成同一数据形状**（Set 节点重排 + No-op 汇合）再往下走，否则下游引用会漂。
+- **★指标有噪声就复制数据行**：同一 workflow 多次评测指标会抖（工作流本身或 LLM 型指标都有方差），把数据集每行**重复出现**等价于同一输入跑多次，用来平滑波动——不是改阈值掩盖抖动。
+- **提升层**：工作流（自动化评测接线）／可复用 Skill（评测接线检查单）。触发词：evaluation、评测节点、intermediateSteps、chat 输出被抢、sub-workflow 评测、数据行复制、指标噪声。
