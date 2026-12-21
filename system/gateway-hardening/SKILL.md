@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 module: SI
 description: >-
@@ -243,3 +243,11 @@ description: >-
 - **★"发现"比"匹配"更宽，代价是可能白跑**：per-run 的 `toolsAllow` glob（如 `outlook*`）会触发**跨全部已启用静态 MCP 服务器**的目录发现，即使最终没有任何工具匹配；被禁用的服务器仍被排除，requester-scoped 服务器仍要求已验证的请求者上下文。→ 判据：宽 glob 不是"顺手过滤"，是一次全量发现，别在热路径上乱用。
 - **★诊断工具本身有盲区**：`openclaw doctor` 能抓 OpenClaw 托管服务器这个形状，但**尚未枚举**来自插件清单或 Claude `.mcp.json` 的服务器——它们走同一道沙箱门，却不在这条诊断里报。→ 判据：doctor 干净不等于没问题；非托管来源要手工按同一套白名单核。
 - **与 §r1507B-1（隔离优先于密度）分工**：那条管资源与故障域，本条管**沙箱内工具可见性的第二道门**。→ **提升层**：工具（沙箱工具门与 glob 规范化）／工作流（MCP 接不通的排查顺序：加载→沙箱白名单→glob 规范化→发现范围→诊断盲区）。触发词：tools.sandbox.tools、bundle-mcp、filtered before the provider request、provider-safe prefix、mcp- prefix、discovery conservative、doctor blind spot。
+
+## r1509A-3 · 改文件的工作区边界是五层叠加，任何一层单独清掉都不算解开（来源：docs.openclaw.ai `tools/apply-patch.md`，4,563 字符，2026-12-21 r1509A 实拉；逐串命中 `tools.exec.applyPatch.workspaceOnly defaults to false` / `This setting is independent of tools.exec.mode` / `Setting tools.exec.mode: "full" does not lift the apply_patch workspace boundary` / `tools.fs.workspaceOnly contains apply_patch independently, so clearing one setting can leave the other in force` / `An explicit session permission mode overrides both configuration settings` / `Memory-flush runs expose only read and append-only write` / `Required workspace roots and sandbox restrictions still apply in full mode` / `require the destination path to be absent`；全库 `workspaceOnly` 0 · `memory-flush 下 patch 不可用` 0）
+
+- **★边界是叠加的，不是开关**：`tools.exec.applyPatch.workspaceOnly`（默认 **false**）与 `tools.fs.workspaceOnly` **各自独立**containment 住 apply_patch——"我清了其中一个"不代表解开，另一个仍在生效。→ 判据：patch 还能写到工作区外时，先查这两个键有没有都关。
+- **★`exec.mode` 与它是两条线**：`mode: "full"` **不**解除 apply_patch 的工作区边界；而显式 session permission mode **覆盖两者**——`full` 解除它们的收敛、`guarded`/`workspace` 收敛、`read-only` 直接把工具从工具面移除。
+- **★最外层永远不可解**：即使在 `full` 模式，**required workspace roots 与沙箱文件系统边界照样生效**；改 `cwd` 不能拓宽会话记录的 root 或 required root，唯一出路是换一个被授权、记录 root 覆盖目标仓库的会话。
+- **★有运行场景根本不给这个工具**：memory-flush 运行只暴露 `read` 与**只追加** `write`，所以 `apply_patch` 连 `full` 模式都不可用。→ 判据：在 flush 里指望用 patch 改文件，是把工具面想当然了。
+- **★新增与移动要求目标不存在**：`*** Add File:` 与非自身的 `*** Move to:` 都要求目标路径**不存在**；要替换必须**在同一补丁里先 delete 再 add/move**。工作区内 update 可跟随目录别名，但 add/move 到新文件**拒绝别名父路径**；删最终符号链接只删链接本身。被拒时 operator log 会点名是哪一层拒的（config / session policy / worker default / required root）。**提升层**：工具（容器边界语义）／可复用 Skill（"边界五层"排查单）。触发词：workspaceOnly 默认 false、两层独立、full 不解边界、required root 不可解、memory-flush 无 patch、Add/Move 目标须不存在、先 delete 再 add。

@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.47.0
+version: 1.48.0
 agent_created: true
 module: EN
 description: >-
@@ -477,3 +477,11 @@ description: >-
 - **★代理的工具清单是一次快照，不是实时视图**：给某个代理加第一个"额外工具"时，它自己的清单以**当时已经继承到的工具**为起点；此后全局再放开新工具，**不会**自动进这个代理的清单；反过来，全局关掉某工具也**不阻止**该代理继续继承已有的授予。→ 判据：改全局工具策略后必须**逐个代理**核对，不能假设"全局改了大家都变"。
 - **★被全局挡住的工具在代理界面没有开关**：没有开关不是 UI 缺陷，是上层在压；而 `Disable All` 会给运行期才出现的工具（身份、发布、transcript 一类）补上**显式 deny**——它们不会因为"目录里还能搜到"而绕过工作区/身份/调用者检查。
 - **与 §r1402C-2（插件 `toolsAlsoAllow` 边界）、§r1397B-3（发现面语义检索）分工**：那条管插件能否追加工具、核心名与歧义名被拒；本条管**档位/代理/全局三层之间的继承与时点**。→ **提升层**：工具（工具策略分层）／工作流（改完策略的逐代理复核）。触发词：tools.profile、Full selects tools、not execution permissions、catalog entry、first extra tool、later global grants、no switch、Disable All explicit denies。
+
+## r1509A-4 · 工具检索的选择器只改"看不看得见"，不改"允不允许"（来源：docs.openclaw.ai `tools/tool-search.md`，16,257 字符，2026-12-21 r1509A 实拉；逐串命中 `Selectors control presentation, not authorization` / `allow/deny, sandbox, provider, and session restrictions apply first` / `include: [] defers nothing` / `Exclusion wins` / `No regex or group:* expansion` / `A tool family is shown or deferred as one unit` / `Client-provided tools are search-only; their names and descriptions never enter the system prompt` / `The directory is limited to 18,000 characters` / `Do not follow a continuation cursor in truncated text`；全库 `tool_search` 0 · `dispatch_action` 0 · `catalogMode` 0）
+
+- **★选择器不是授权层**：`include`/`exclude` 只决定哪些 schema 延迟、哪些直连；allow/deny、沙箱、provider、会话限制**先生效**。同一选择器内字段 AND、选择器之间 OR、**排除优先**；`include: []` 表示**一个都不延迟**；空选择器、未知字段、不支持的 source 一律被拒。
+- **★名字匹配有它的脾气**：只写 `name` 的选择器**跨所有 source** 匹配；名字会 trim + 转小写，并接受别名（`bash`→`exec`）；`*` 是通配但**不支持正则、不展开 `group:*`**；MCP 工具注册名是 `<safe-server>__<safe-tool>`，非法字符转 `-`、不以字母开头加 `mcp-`/`tool-` 前缀、撞名加数字后缀——`mcp probe --json` 只能预览，运行期后缀可能不同。
+- **★可见性按"族"和"必需"兜底**：工具族整体显示或整体延迟（`sessions_spawn`/`subagents`/`agents_wait` 只一起出现）；核心编码原语与运行时必需工具**即使被选中也保持可见**；客户端提供的工具**只能搜到**，名字与描述永不进系统提示。
+- **★目录有硬预算**：目录限 **18,000 字符**、catalog 不变时复用（保住前缀缓存）；插件可用 `"loading": "always"` 让高频工具常驻，但所有常驻工具共分 **13,000 字节**定义预算。
+- **★大结果与坏参数的处理口径**：`dispatch_action` 遇到超大结果只给首尾内联 + `Full output:` 私有文件（沙箱/远程 agent 无路径），并且明令**不要在截断文本里追"续读游标"**；非法参数在工具执行前就失败，报被拒字段与收到的类型，schema ≤8,192 字符时全量回传，否则给有界签名 + `tool_describe`。**提升层**：工具（工具面预算与选择器语义）／工作流（大结果取全文的正确路径）。触发词：presentation not authorization、include 空数组、exclusion wins、bash→exec 别名、工具族整体、18,000 字符、13,000 字节常驻预算、续读游标不要追。
