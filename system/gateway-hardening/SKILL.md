@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.1
+version: 1.18.2
 agent_created: true
 module: SI
 description: >-
@@ -275,3 +275,24 @@ description: >-
 - **★挂载改动要重建沙箱才生效**（`sandbox recreate --agent <id>`），改配置不重建会以为没生效而反复改错地方。
 - **★为什么用挂载而不是路径白名单**：挂载由容器文件系统视图隔离，`ro/rw` 对沙箱内每个进程都成立；宿主侧的路径白名单挡不住"被允许的 shell 或依赖直接读文件"。
 - **提升层**：工具（bind 优先级与浏览器分支）／工作流（改挂载→重建→验证）。触发词：多目录、bind mount、ro/rw、browser binds、sandbox recreate、外部源。
+
+## r1514C-1 · 启动期"限制未就绪"要拒绝并让调用方重试，不许先跑（来源：docs.openclaw.ai `releases/2026.12.5`，28,616 字符，2026-12-21 r1514C 实拉；逐串命中 `Fixes authenticated HTTP tool requests running before configured plugin restrictions could take effect during Gateway startup or restart` / `While startup plugins are not ready, requests receive a retryable error and the tool does not run` / `Those requests now receive a retryable error until startup completes`）
+- **★"限制还没加载完"不等于"没有限制"**：启动/重启窗口里，插件限制与防护尚未就绪，此刻放行工具调用等于**无约束执行**。正确行为是**拒绝并返回可重试错误**，且工具真的不跑。
+- **★两种入口要一致**：HTTP 工具请求与 WebSocket 工具请求必须共用同一条"未就绪即拒"规则；只堵一条等于没堵。
+- **★错误要标成 retryable**：让调用方知道"现在不行、稍后可以"，而不是当成配置错误去改参数。
+- **★自检**：重启后第一批自动化调用最容易踩——若看到"启动后前几条工具调用成功但没受策略约束"，先查就绪门，而不是查策略本身。
+- **提升层**：工具（就绪门）／工作流（启动顺序）。触发词：启动期、未就绪、retryable、无约束执行、plugin restrictions、就绪门。
+
+## r1514C-2 · 重试边界按"副作用是否已发生"切：工具已启动就不许换模型重跑（来源：同页；逐串命中 `Fixes commands and other actions being repeated when a CLI model task times out after a tool has started` / `OpenClaw now stops instead of retrying the task with another model; timeouts before a tool starts can still fall back`）
+- **★同一句"超时"，副作用状态不同，处置相反**：工具**启动前**超时 → 可安全回退到别的模型重试；工具**启动后**超时 → 只能停，不许换模型重跑，否则命令被做两遍。
+- **★判定点只有一个**：有没有已经产生外部效果（写了文件、发了消息、改了库）。有则停，无则退。
+- **★"换模型重试"是最隐蔽的重复执行**：看起来是换了个执行者，实际把同一动作又做了一遍；日志里表现为两条相似记录、ID 不同。
+- **★落地写法**：在工具执行前打一个"已进入执行"标记，超时分支只读这个标记决定可否重试，别用"有没有返回结果"来判断。
+- **提升层**：工作流（重试边界）／工具（执行标记）。触发词：超时重试、副作用、工具已启动、换模型重跑、重复执行、执行标记。
+
+## r1514C-3 · 短期凭据绑定签发者生命周期，不只靠 TTL（来源：同页；逐串命中 `Fixes unused MCP Relay pairing codes issued after this update remaining usable after the issuing app is disconnected or its access is replaced` / `Unused codes issued before the update can still work until their original ten-minute expiration`）
+- **★TTL 只解决"多久过期"，不解决"谁还能用"**：未使用的配对码在签发应用已断开、或访问权已被替换后仍然有效，等于给撤销留了个后门。
+- **★规则**：一次性/短期凭据必须绑定**签发者身份与其当前授权**；签发者失联或授权被替换，未用凭据立即作废。
+- **★过渡期要显式**：修复前已发的码在原过期时间前仍可用——这类"存量豁免"必须写进说明，否则用户会以为撤销立即生效。
+- **★自检**：撤销一个集成后，问"它还签过什么没用的东西？"
+- **提升层**：工具（凭据生命周期）／工作流（撤销语义）。触发词：配对码、TTL、签发者失效、撤销、短期凭据、一次性码。
