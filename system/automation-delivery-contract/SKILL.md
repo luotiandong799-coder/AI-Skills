@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.38.0
+version: 1.39.0
 agent_created: true
 module: SI
 description: >-
@@ -462,3 +462,11 @@ description: >-
 - **★命令"自己留下"的进程不计配额、但会被静默收割**：`cmd &`、`nohup`、`setsid`、`disown` 或自 fork 的守护进程会各成一个后台会话，**不计入服务上限**，但在会话重置/删除/归档、子代理结束、Gateway 停止时被清掉，**后续输出直接丢弃**。→ 判据：要留证据必须重定向到文件；"它 fork 出去了"不代表它活着。
 - **★Stop 管请求、不管服务；`process remove` 不是核实手段**：Stop 会取消该请求内的命令并等清理，但 `background: true` 服务照跑；`remove` 只是立刻隐藏记录，核实存活要用 `kill` 后 `poll`/`log`；无法确认已停的进程会继续被追踪并如实报告。→ 判据：**"列表里没了" ≠ "进程没了"**。
 - **与 §r1507A-3（等待释放地板）、§r1507C-3（重启重排不重放）分工**：那两条管等待原语与定时任务重启语义，本条管**进程句柄与宿主生命周期的绑定**。→ **提升层**：工作流（长任务托管）/ 工具（exec 超时与 durable 语义）。触发词：yieldMs、awaitResults、session id does not stop timeout、durable process、16/64 配额、never stops an older process、leftover processes、output discarded、process remove。
+
+## r1508C-1 · 分支执行顺序由画布位置决定：布局即语义，改布局等于改行为（来源：docs.n8n.io `build/flow-logic/understand-execution-order.md`，2,155 字符，2026-12-21 r1508C 实拉；逐串命中 `n8n executes the first node of each branch, then the second node of each branch, and so on` / `executes each branch in turn, completing one branch before starting another` / `n8n orders the branches based on their position on the canvas` / `from topmost to bottommost. If two branches are at the same height, the leftmost branch executes first` / `You can change the execution order in your workflow settings`；全库 `execution order` 0 · `画布位置` 0）
+
+- **★两套执行模型按"创建时间"分叉，不是按配置**：n8n 1.0 之前创建的工作流是**按层交错**（先跑每条分支的第一个节点，再跑第二条）；1.0 起创建的是**逐分支串行**（一条分支跑完再跑下一条）。→ 判据：同一个画布在两条工作流里可能跑出不同顺序，接手别人的流程时先确认它是哪个版本建的，别照画面推断。
+- **★顺序的判据是画布坐标，不是连线也不-是数据依赖**：`based on their position on the canvas`，从上到下；同高则**最左的先跑**。→ 判据：**拖一下节点就是改行为**——两个分支都写同一个资源（同一行表格、同一个文件、同一个 API 计数）时，先后由布局决定；想固定顺序就把节点摆到确定位置或显式做串行依赖。
+- **★顺序可显式改，别靠摆位碰运气**：工作流设置里能改执行顺序。→ 判据：有竞态疑虑的流程，把顺序改成显式配置并写进交付说明，而不是"我记得当时摆在上边"。
+- **接手/交付时的自检**：①这条流程是 1.0 前还是后建的？②两条分支会写同一个东西吗？③顺序是摆位决定的还是设置里定死的？三问任一答不上，就别声称"顺序无关"。
+- **与 §r1508B-1（句柄不保活）分工**：那条管进程活多久，本条管**同一次执行内哪条分支先动**。→ **提升层**：工作流（分支顺序与竞态规避）/ 可复用 Skill（接手流程的三问自检）。触发词：execution order、canvas position、branch order、complete one branch before starting another、topmost to bottommost、leftmost first。

@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.12.0
+version: 1.13.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -195,3 +195,11 @@ version: 1.12.0
 **计数口径与字节口径分离**：符合条件的**空文件也算作"已移除产物"计入摘要，尽管它释放 0 字节**——报告里的"移除数"和"省下多少空间"是两回事，别用一个数当两个结论。
 
 **被引用的不删**：只剪早于保留线且**未被 SQLite 会话行引用**的遗留/归档 transcript 产物、压缩检查点与旁车；仍被引用的产物一律保留。按年龄归档是**就地归档**，保住 ID 与全部 transcript 代次，只改可见性。
+
+## r1508C-2 · 临时目录里的文件默认会消失：要外链就同步成 30 分钟的无鉴权链接，判断"这是不是文件入参"要看 `format`（来源：pipedream.com/docs/connect/components/files，12,032 字符，2026-12-21 r1508C 实拉；逐串命中 `When a trigger or action downloads files to the /tmp directory in Pipedream's execution environment` / `those files normally only exist within Pipedream's execution environment` / `Files created in /tmp during execution are synced with File Stash when you pass stashId in the action execution payload` / `Each file is assigned a presigned URL that remains valid for 30 minutes` / `These URLs allow anyone with the link to download the file directly` / `Props with format set to "file-ref" accept both a URL of a file and a path to a file in /tmp` / `Some file-related props may not have format: "file-ref" set`；全库 `File Stash` 0 · `stashId` 0）
+
+- **★执行环境里的 `/tmp` 是一次性的**：动作跑完，写进 `/tmp` 的文件**只存在于那次执行环境**，不传 `stashId` 就等于没留下。→ 判据：任何"跑完再取文件"的设计都必须显式带 `stashId`，否则成功执行也拿不到产物。
+- **★外链是"无鉴权 + 30 分钟"的**：同步后每个文件拿到一条 presigned URL，**30 分钟有效**，且**任何拿到链接的人都能直接下载**。→ 判据：这是**临时交接通道，不是归档**——别把它写进交付文档、别贴进群里长期留着；30 分钟后失效要重新生成，涉及隐私/合同的文件不要走这条路。
+- **★判断"这是文件入参"的唯一可靠依据是 `format: "file-ref"`**：带这个 format 的 prop **同时接受文件 URL 和 `/tmp` 路径**；不带的可能只收 URL、也可能只收 `/tmp` 路径（`not necessarily both`）。→ 判据：靠名字/描述猜"这个字段要文件"会踩空；从组件定义（Retrieve/List components）里读 `format` 再决定传什么。
+- **落地顺序**：先读组件定义确认 `format` → 有 `file-ref` 就按需给 URL 或 `/tmp` 路径 → 需要把产物交出去时在 payload 里加 `stashId` → 拿到 presigned URL 后**当次用完即弃**，并记下 30 分钟这一硬期限。
+- **与 §r1406B-3（破坏性清理要独占所有权）、§r1506A-2（交付前核实产物）分工**：那两条管本地清理与产物核实，本条管**跨执行环境的临时产物如何外化、以及外化后的暴露面**。→ **提升层**：工具（文件入参与产出外化）/ 工作流（临时链接的时效与保密纪律）。触发词：File Stash、stashId、presigned URL、30 minutes、/tmp、file-ref、format。
