@@ -314,3 +314,11 @@
 - **判据**：结论记录缺 ruleset 版本＝不可复算；改了阈值却不升 ruleset 版本＝历史结论与新结论混在同一口径里，事后无法解释"为什么上周能过这周不过"。
 - **判重**：`ruleset` 8 命中均为 GitHub branch rulesets（仓库治理），`规则集版本` 3 命中不含门禁自版本化；本案首次把"规则集版本+生效日期"用于插件选品门禁。
 - **提升层**：工作流（门禁治理）/ 可复用 Skill（评分卡模板带版本行）。
+
+
+## r1507A-2 · 版本钉在"步骤"不在"平台"＋兼容过滤在分发端：不兼容版本直接从目录消失（来源：activepieces.com/docs/install/architecture/piece-syncing.md，3,566 字符，2026-12-21 r1507A 实拉；逐串命中 `Each step is pinned to an exact version` / `Flows never auto-upgrade. Version bumps are explicit, through the builder` / `Every piece declares a minimumSupportedRelease` / `The catalog filters pieces against the running server's release` / `an out-of-range piece is never listed in the builder and never served from the registry` / `Your instance sends its release to the registry` / `Your instance discards the piece versions that the registry didn't return` / `The dialog warns when the change crosses a minor or major boundary`；全库 `minimumSupportedRelease` 0 · `兼容过滤` 0）
+
+- **★版本钉在步骤层，不钉在平台层**：加一步就记下当时的精确版本（如 `0.5.3`），此后不自动跟随；升级是显式动作，跨 minor/major 还会告警。→ 判据：**"平台升级"和"这一步用哪个版本"是两件事**；指望整体升平台把流程都带到新版，等于用可复现性换省事。
+- **★兼容过滤发生在分发端，不在客户端**：实例上报自己的 release → registry 只回能跑的版本 → 实例安装 → **registry 没回的版本被丢弃**。→ 判据：**"目录里看不到"不等于"不存在"**，是分发端按你的版本筛过；反过来也意味着不兼容项不会残留成可选项等人误点。
+- **★低版本会被整段断供**：新包把 `minimumSupportedRelease` 抬过某条线后，线下实例连新包和修复都收不到（原文：低于 0.82.0 拿不到任何新发布）。→ 判据：自托管要单独盯"最低兼容线"，别等报错才发现已经断供。
+- **与 §r1399B-1（清单策略位/来源）、§r1405A-3（能力包 path vs ref 精确版本）分工**：那两条管"装什么、怎么声明"，本条管**分发端如何按运行版本裁剪可用集**，重叠约 35%、独有增量 >55%。→ **提升层**：工具（插件版本解析）／工作流（升级前兼容核对）。触发词：pinned to an exact version、never auto-upgrade、minimumSupportedRelease、catalog filters、discards、minor or major boundary、版本断供。

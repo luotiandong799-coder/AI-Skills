@@ -395,3 +395,11 @@
 - **★定位一次扇出只认 `barrierId`**：报障时给出它，管理员才查得到这次 fan-out；批大小还要看实际值（可能比你请求的更大）。→ 判据：日志里存 `barrierId`，别只存业务 id。
 - **与 `wb-flow-automation` §r1393A-1（批大小四个天花板）分工**：那条管**批开多大**，本条管**批跑完怎么读结果**，重叠约 20%、独有增量 >75%。→ **提升层**：工作流（结果四态记账）／工具（并发与等待参数）。触发词：process in batches、notDispatched、stillRunning、timedOut、rejected always 0、barrierId、referenced outputs、iteration scope。
 
+
+## r1507A-3 · 等待原语要有"不可配置掉"的释放地板：策略只能提前不能拖延，每个信号一枚不可猜令牌（来源：activepieces.com/docs/install/architecture/waitpoints.md，9,865 字符，2026-12-21 r1507A 实拉；逐串命中 `Release is an unconditional floor rule: a sealed barrier releases once no signal is still PENDING` / `No configuration can produce a hang` / `policy only ever releases sooner` / `Random and unguessable, so possession of one link never lets you forge another` / `The signals array is present only when total <= 100` / `signalsTruncated` / `AP_MAX_BARRIER_SIGNALS` / `deadLetteredAt` / `the deadline sweep then skips the row, and the run stays paused`）
+
+- **★释放条件是地板规则，不是策略**：密封屏障只要"没有信号还在 PENDING"就释放；`requiredSuccesses`（2-of-3 审批）、`releaseOnFirstFailure`（一票否决）这类策略**只能让它更早释放**，任何配置都造不出挂死。→ 判据：设计汇合/等待先写一条"无论怎么配都会走"的保底出口，再谈加速策略；顺序反了就是把系统交给配置。
+- **★一个信号一枚随机不可猜令牌**：信号的 `id` 既是主键也是 resume-link token，"拿到一条链接也推不出另一条"。→ 判据：扇出的每条回执链接都要独立随机签发，**不要用序号或父 id 推导**——可推导即等于可伪造。
+- **★摘要要截断，计数不能丢**：`total ≤ 100` 才附 `signals` 明细，超过只传计数并置 `signalsTruncated`；单次等待上限 `AP_MAX_BARRIER_SIGNALS` 默认 10 000。→ 判据：汇总结构分"计数层必在、明细层可截"，别让宽扇出把回执撑爆。
+- **★超时不是删除，是死信**：`deadLetteredAt` 置位后，到期扫描直接跳过该行、运行停在暂停态。→ 判据：排查"卡住的等待"先看有没有死信标记，别只看时间——"到期没动"和"到期被跳过"是两种状态。
+- **与 §r1506C-3（四态怎么读）分工**：那条管"跑完怎么记账"，本条管**等待原语的设计不变量与令牌粒度**，重叠约 30%、独有增量 >60%。→ **提升层**：工作流（汇合点设计）／工具（waitpoint/barrier 语义）。触发词：floor rule、no configuration can produce a hang、releaseOnFirstFailure、requiredSuccesses、resume-link token、unguessable、signalsTruncated、deadLetteredAt。

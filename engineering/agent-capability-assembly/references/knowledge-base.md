@@ -507,3 +507,10 @@
 - **★更大的外层上限会压过内层**：当 `MCP_SERVER_TIMEOUT` 大于工具级超时，服务器超时成为实际上限。→ 判据：只把组件值调大可能**毫无效果**；调超时要按"最大那个赢"的心智模型，从外到内一起看。
 - **提升层**：工具（MCP 超时配置面）／工作流（调参顺序：先定外层上限再定内层覆盖）。触发词：tool execution timeout、per-component override、0 disables、180 秒默认、server timeout takes precedence、三层求值。
 
+
+## r1507A-1 · 工具元数据只做"告知面"：`audience` 是发现过滤不是权限，`idempotent` 声明不等于去重实现（来源：activepieces.com/docs/build-pieces/piece-reference/ai-metadata.md，4,834 字符，2026-12-21 r1507A 实拉；逐串命中 `audience is a discovery filter, not a permission` / `It controls which catalogs an action appears in; it does not prevent execution` / `so don't rely on it to keep a dangerous action away from agents` / `idempotent declares whether calling the operation twice with the same input is safe` / `it does not by itself prevent or trigger retries` / `Reads, upserts, and set-value operations are idempotent; anything that creates, sends, or appends on every call is not` / `Atomic over composite` / `agents fill inputs from the property schema, not from a UI` / `say which one to use when` / `Mark an action human when it only makes sense with the builder around it`）
+
+- **★`audience` 只裁剪目录，不拦调用**：标 `human` 只是让它不出现在 agent 的发现面，执行侧照旧可调；原文直说 `a discovery filter, not a permission`、`does not prevent execution`、`don't rely on it to keep a dangerous action away from agents`。→ 判据：**"没暴露给 agent" ≠ "agent 调不动"**；要挡危险动作必须在执行侧加校验（作用域/审批/白名单），可见性只能减少误选，挡不住越权。
+- **★`idempotent` 是给调用方的重试契约，不是去重实现**：它声明"同参重复调是否安全"（读、upsert、置值＝安全；创建、发送、追加＝不安全），但本身"既不触发也不阻止重试"。→ 判据：**声明幂等的工具，服务端仍要自建幂等键**（与 `ei-reliability` 的 `sagaId:stepName` 同源）；这条只在"要不要重试"那一步替调用方省掉猜测。
+- **★给 agent 的工具要四件齐：原子、显式入参、输出 schema、写明何时用哪个**：一个动作对一项能力（Create Task 优于 Create Task and Notify，多步由 agent 自己拼）；每个行为都要有 documented prop 可触达（agent 从 schema 填参，不点 UI）；要有输出 schema；相似动作在 aiMetadata.description 里写"何时用这个"——原文点明那句话往往决定检索挑中谁。
+- **与 §r1506A-3（工具命名与负向边界）、§r1397B-3（发现面语义检索）分工**：那两条管"叫什么、怎么被搜到"，本条管**元数据能承诺什么、不能承诺什么**，重叠约 30%、独有增量 >60%。→ **提升层**：工具（工具元数据语义）／可复用 Skill（写工具描述的四问）。触发词：audience discovery filter、not a permission、does not prevent execution、idempotent declaration、does not prevent retries、atomic over composite、documented prop、say which one to use when。

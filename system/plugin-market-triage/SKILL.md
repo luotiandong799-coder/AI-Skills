@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 module: SI
 description: >-
@@ -367,3 +367,11 @@ node ...\triage.mjs localizable 25
 - **★抓 HTML 的后端是实验路径，不是生产路径**：它抓的是无 JS 的 HTML 搜索页、不是官方 API，会遇到 bot 挑战页与结构变更；**生产建议换带 API 的提供方**（有免费额度也算），把免费件留在"没凭据也能先跑通"的场景。
 - **★安全默认写死在通道侧**：SafeSearch 未配时默认 `moderate`；每次查询的 `region`/`safeSearch` 参数**覆盖**插件配置——按查询分级比全局关掉更可控。
 - 判据：选搜索/抓取类插件先问三句——**它有没有凭据面（决定会不会被自动选中）、它是不是抓页面（决定能不能进生产）、默认安全档是多少**；与 r1346A-5/C-3（作用域与回落）分工：那两条管"读到不该读的"，本条管**无凭据通道的选型与启用边界**，重叠约 25%。**提升层**：工具（提供方选型）／工作流（上线前能力核对）。触发词：key-free provider、never auto-selected、usable credentials、scrapes HTML pages、bot-challenge、production use API-backed、safeSearch default moderate。
+
+
+## r1507A-2 · 版本钉在"步骤"不在"平台"＋兼容过滤在分发端：不兼容版本直接从目录消失（来源：activepieces.com/docs/install/architecture/piece-syncing.md，3,566 字符，2026-12-21 r1507A 实拉；逐串命中 `Each step is pinned to an exact version` / `Flows never auto-upgrade. Version bumps are explicit, through the builder` / `Every piece declares a minimumSupportedRelease` / `The catalog filters pieces against the running server's release` / `an out-of-range piece is never listed in the builder and never served from the registry` / `Your instance sends its release to the registry` / `Your instance discards the piece versions that the registry didn't return` / `The dialog warns when the change crosses a minor or major boundary`；全库 `minimumSupportedRelease` 0 · `兼容过滤` 0）
+
+- **★版本钉在步骤层，不钉在平台层**：加一步就记下当时的精确版本（如 `0.5.3`），此后不自动跟随；升级是显式动作，跨 minor/major 还会告警。→ 判据：**"平台升级"和"这一步用哪个版本"是两件事**；指望整体升平台把流程都带到新版，等于用可复现性换省事。
+- **★兼容过滤发生在分发端，不在客户端**：实例上报自己的 release → registry 只回能跑的版本 → 实例安装 → **registry 没回的版本被丢弃**。→ 判据：**"目录里看不到"不等于"不存在"**，是分发端按你的版本筛过；反过来也意味着不兼容项不会残留成可选项等人误点。
+- **★低版本会被整段断供**：新包把 `minimumSupportedRelease` 抬过某条线后，线下实例连新包和修复都收不到（原文：低于 0.82.0 拿不到任何新发布）。→ 判据：自托管要单独盯"最低兼容线"，别等报错才发现已经断供。
+- **与 §r1399B-1（清单策略位/来源）、§r1405A-3（能力包 path vs ref 精确版本）分工**：那两条管"装什么、怎么声明"，本条管**分发端如何按运行版本裁剪可用集**，重叠约 35%、独有增量 >55%。→ **提升层**：工具（插件版本解析）／工作流（升级前兼容核对）。触发词：pinned to an exact version、never auto-upgrade、minimumSupportedRelease、catalog filters、discards、minor or major boundary、版本断供。
