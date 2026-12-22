@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
-version: 2.9.1
+version: 2.9.2
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -407,3 +407,11 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★短探活超时≠会话死亡**：慢隧道／代理下 CDP 健康探测超时，而 Playwright 会话仍健康——此时重开会话会丢登录态与已开标签；探活只用来"提示可疑"，判死要另有一条更重的判据。
 - **★探测结果必须三分**：可用／不可用或被禁用／空列表。把"禁用"说成"空"，人就会去新建一个本该被禁的配置；把动作静默重放到另一条路由，等于在没批准的路由上执行。
 - **★提升层**：工具（浏览器读一致性）／工作流（探活与判死分离）／可复用 Skill（跨路由重放禁令）。触发词：navigated during read、stale page text、probe timeout vs dead session、unavailable vs empty、silent replay on another route。
+
+## r1524B-3 · 凭证不走命令行、填表前再验一次现场：进程列表会泄露参数，挂三分钟的审批卡期间页面可能已被改写（来源：同上《从第一性原理构建 Personal Agent》`https://www.waytoagi.com/kb/ai-agents/personal-agent-first-principles`，2026-12-22 r1524B 实拉；逐串命中 `要把凭证输入浏览器，运行时会通过标准输入管道传入脚本，而不是在会出现在进程列表中的命令行参数里传值` / `已保存的登录信息在输入之前还会重新检查实时页面：'input[type="password"]:visible'` / `如果一张登录审批卡片在我手机上停留了三分钟我才点击，页面 JavaScript 就有时间把标签页重定向，或把密码输入框切换成明文，这样下一次快照就会把密码泄露回模型` / `在填充之前于 stdin 脚本内部同时检查这两点就能阻止它` / `工具输出会经过一个清洗器，把存储密钥的原始、Base64、URL 编码和 JSON 转义副本脱敏` / `Fak 默认使用带元素 ID 的无障碍树，而不是原始截图`）；全库 `进程列表` 0 · `无障碍树` 见 `pi-perception`（不同轴：那条管感知通道选择依据））
+
+- **★凭证走 stdin，不走 argv**：`ps` 一开就能看到命令行参数；把密码/OTP/API token 写进命令行等于公开。→ 判据：任何"命令行里带密钥"的做法都是泄漏，不管有没有日志。
+- **★审批卡挂一会儿，现场就变了**：卡片在你手机上停三分钟，页面 JS 可能已重定向或把密码框切成明文，下一次快照就把密码带回模型。→ 修法：**在填充脚本内部、填之前同时复验** ① 目标 origin 未变 ② `input[type="password"]:visible` 仍在。
+- **★工具输出要脱敏到"结构级"**：密钥的原始串、Base64、URL 编码、JSON 转义四种形态都要洗，只洗一种等于没洗。
+- **★驱动页面优先用无障碍树而非截图**：带元素 ID 的无障碍树可点击、可定位；截图只在被未标注弹窗挡住时作为回退（先截带注释的图，再退坐标点击，再退回 ID）。
+- **★提升层**：工具（凭证与页面操作）／工作流（审批卡时效校验）。触发词：stdin 传密钥、argv 泄漏、填表前复验、origin 绑定、脱敏四形态、无障碍树优先。
