@@ -196,3 +196,11 @@
 - **★要全量清单就从头重扫，并在动手前刷新**：行会在页间移动，做全量必须去重并从 offset 0 开始；批量归档前先确认每条历史确实结束、动作前再刷一次列表。→ 判据：拿一页翻到底的结果直接批量归档，会归档掉刚被重新激活的会话。
 - **判重**：`engineering/wb-agent-native-cli` §r1531A-2 管**分页预算与停因**（limit/matchLimit/stopReason/resultAnchors），本条管**状态语义与证据等级**，重叠约 30%；`filter` 类"筛选不授予权限"与 r1538A-3 的"选中不等于授权"分属不同层（本处是查询接口层）。全库 `pendingInputs` 0 命中、`attempted` 0 命中。
 - **提升层**：工具（会话查询接口语义）/ 工作流（交接与归档前的核查顺序）/ 可复用 Skill（会话审计清单）。触发词：last run only、subagentRunState paused、yieldWaitReasons、view exec files、changed vs attempted、pendingInputs、rows move between pages。
+
+## r1540A-2 · 人工步骤不是"点一下就好"：三个出口里只有"已复核"算完成（来源：docs.openclaw.ai `tools/ask-user.md`（8,338 B），2026-12-23 r1540A 实拉；逐串命中 `Ready to recheck` / `The agent checks that the step worked, then continues` / `Work that needs the step stays blocked. The agent can do other work` / `Stop this task` / `Opening the link or desktop does not complete the step. A new message replaces the request without completing it. If the Gateway restarts, the step stays unfinished` / `The default timeout is 900 seconds` / `the agent gets status: "no_answer" and continues with its best judgment` / `An answer never gives the agent more permissions` / `header ... truncated to 12 characters`；全库 `Ready to recheck` 0 · `no_answer` 0）
+
+- **★人工步骤只给三个出口**：`已就绪请复核`（agent 自己校验通过才继续）/`跳过`（依赖该步的工作保持阻塞，其他工作照做）/`结束此任务`。**打开链接或桌面本身不算完成**，用户新发一条消息也不会完成该步，网关重启后该步仍未完成。
+- **★"没回答"是合法结局**：默认 **900 秒**超时或运行结束即到期，普通问题过期返回 `status: "no_answer"`，agent 按最佳判断继续——所以关键判断不能只靠一次提问兜底，必须写明拿不到答案时的默认路径。
+- **★提问元数据有硬约束**：一轮 1–3 问，`id` 用 snake_case、`header` 截到 **12 字符**；不得自加"其他"选项；回答**不授予任何额外权限**，跳过是整体拒绝。
+- **判重**：与 `agent-capability-assembly` §r1400B-2（可得面/降级/不加 Other/不给凭据）分工：那条管**谁能问、问不到怎么退回文本**，本条管**人工步骤的完成判据与无回答的默认路径**，重叠约 30%。
+- **提升层**：工作流（人在环的三出口设计）/ 可复用 Skill（提问契约字段）。触发词：Ready to recheck、Skip keeps work blocked、Stop this task、opening link is not completion、900s、no_answer、header 12 chars。

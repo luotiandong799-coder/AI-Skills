@@ -209,3 +209,12 @@
 - **★重启恢复不保证"外部动作只发生一次"**：网关会要求被打断的会话自查文件、进程、子代理与外部动作后再继续，但**它自己也无法证明外部动作发生过几次**。→ 判据：重启后凡是发过消息、下过单、推过 commit 的，先核外部事实再续跑；这条与"重试判据"是同一根因的两端。
 - **判重**：`defaults/wb-storage-audit` §r1538B-3 管"存储位置≠备份"，本条管**会话生命周期与保留预算**，重叠约 15%；全库 `pruneAfter`/`maxEntries`/`atHour`/`idleMinutes` 均 0 命中。
 - **提升层**：工作流（会话生命周期配置）/ 可复用 Skill（保留预算清单）。触发词：reset mode none/daily/idle、atHour 4、heartbeat is not activity、first to expire wins、pruneAfter 30d、maxEntries 5000、maxDiskBytes 10gb、warn skips cleanup、4 GiB archive、sessions.json blocks startup、exactly once unprovable。
+
+## r1540A-3 · 备份目的地要"显式初始化 + 五态诊断"：只配路径不 init 等于没建，wrong-key 不许换标记掩盖（来源：docs.openclaw.ai `concepts/storage-locations.md`（7,727 B），2026-12-23 r1540A 实拉；逐串命中 `OpenClaw never creates the configured root directory` / `Only init creates this file, so an unmounted disk does not silently become storage on the system disk` / `writes, reads, and deletes a temporary `.openclaw-probe-<uuid>` file` / `Never initialize an unexpected empty mountpoint` / `Do not replace the marker to hide the mismatch` / `Changing the passphrase does not re-encrypt existing data` / `Losing either can make encrypted objects unreadable` / `The first upload claims the namespace for that installation` / `two hosts with the same name do not delete each other's backups`；全库 `openclaw-storage.json` 0 · `claim-namespace` 0）
+
+- **★"配了路径"不等于"建了存储"**：根目录从不自动创建；只有 `init` 会在目的地根写 `openclaw-storage.json` 标记，所以**盘没挂上时不会静默把数据写到系统盘**。同加密设置与同口令重跑 `init` 是安全的；`test` 会写读删一个探针文件，比 `list` 更可信。
+- **★五态各有唯一正确动作**：`ok`；`unavailable`（先查 CLI 与网关看到的是不是同一路径与凭据）；`uninitialized`（**先确认这是想要的新目的地**再 init，绝不初始化意外的空挂载点）；`wrong-key`（恢复原口令或修 SecretRef，**不许替换标记掩盖不匹配**）；`error`（读返回消息再改设置/权限）。
+- **★加密是"口令 + 标记"双件套，丢一件即不可读**：文件离开主机前用 AES-256-GCM + scrypt 派生密钥加密；口令错直接 `wrong-key`；**改口令不会重加密旧数据**；备份可能含凭据，除了"目的地本身已全盘加密"都应显式开加密。
+- **★多机共用一个目的地靠 namespace 认领**：首次上传把 namespace 归属本机，别的安装同名写入会被拒并记一次失败尝试（防两台同名机互删备份）；搬迁接管用 `--claim-namespace`；`list/verify/restore` 不改归属；克隆副本必须单独 namespace。
+- **判重**：`§r1538B-3` 只做"存储位置≠备份"的概念区分，本条管**初始化标记、五态处置、加密双件套、namespace 归属**，重叠约 25%、独有增量 >65%。
+- **提升层**：工具（存储初始化与诊断）/ 工作流（搬迁与多机共用目的地的正确顺序）。触发词：storage init marker、never creates root、probe file、uninitialized mountpoint、wrong-key no marker swap、scrypt AES-256-GCM、namespace claim、claim-namespace。

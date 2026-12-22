@@ -293,3 +293,11 @@
 - **★位置决定它是门还是记录**：签名节点放在 LLM/Agent 决策之后、任何不可逆动作之前，返回 `authorized` + `signature_id`，用 If-Else 分支；验证节点在放行分支上不需 API key。→ 判据：**签名与门禁同一次调用**才能"不合规就停"，事后补签只是留痕。
 - **与 `wb-agent-evaluation` §r1256B-2（RECEIPT.json 阶段接力）分工**：那条管流水线内部交接的收据；本条管**对外可验证的密码学证据**与"双侧签名 + 防重排"，重叠约 25%、独有增量 >70%。→ **提升层**：工具（证据层选型）／工作流（不可逆动作前签名门）／可复用 Skill（收据字段清单）。触发词：signed receipt、独立验证、非运营方持钥、allow 与 deny 都签、ML-DSA-65、hash chain、timestamp anchoring。
 
+
+## r1540A-1 · 重试的第一问不是"重几次"而是"允不允许重"：结果未知的非幂等动作一律不重试（来源：docs.openclaw.ai `concepts/retry.md`（8,541 B），2026-12-23 r1540A 实拉；逐串命中 `It avoids retries that could send a message twice or repeat a completed action` / `Each request (send, upload, reaction, poll, or sticker) is retried on its own. Completed steps of a longer flow are not repeated` / `New messages retry only on flood control (429), or when the request provably never started` / `After a reset, timeout, or lost response, OpenClaw does not resend, because that could post a duplicate` / `A retry continues from the saved transcript. Completed tool calls are not run again, and an unfinished tool call never runs` / `push` and `pull` are never retried, because the remote may have accepted the first attempt / `degenerate_output`；全库 `provably never started` 0 · `degenerate_output` 0）
+
+- **★先分类再定次数**：能重试的前提是"重做一次 ≡ 做一次"。发消息、下单、推 commit、`push`/`pull` 属"远端可能已接受"，**结果未知就只报状态不重发**；只有可证明"从未开始"（连接被拒、429 限流）才许重试；重试要从存档 transcript 续，**已完成的工具调用不重跑、未完成的永不执行**，并把"结果未知的动作先核实再重做"写进给模型的提示。
+- **★按失败类给不同上限**：限流 15 次；共享组织 TPM 15 秒内 2 次后转 fallback；其他临时故障 90 秒内 8 次；连接被拒 2 次；模型无响应 1 次（无 fallback 2 次）；配额耗尽立即换凭据；计费/鉴权/拒答与空体 400/422 **不重试**；等待从约 1 秒起涨，封顶限流 60 秒、其他 30 秒；有 fallback 时"运行超时用掉一半"即停重试。
+- **★退化输出单独收口**：工具调用里无限重复空白会被截停、最多重试一次，仍失败即以 `degenerate_output` 结束本轮——本轮早前动作可能已完成，续跑前先核实。
+- **判重**：与 `ei-reliability` 四·有界重试/抖动/DLQ 分工——那些管"重几次、退多久"，本条管**可重试性判定**（哪些动作根本不许重试、重试从哪续），重叠约 35%、独有增量 >60%。
+- **提升层**：模型（续跑提示里的"先核实未知结果"）／工具（重试上限分层）／工作流（不可重试动作清单）。触发词：provably never started、lost response、push/pull never retried、resume from saved transcript、unfinished tool call never runs、degenerate_output。
