@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.9
+version: 1.10.10
 agent_created: true
 module: SI
 description: >-
@@ -226,3 +226,10 @@ description: >-
 - **★保存未完成就发消息会被排队，别重发**；两边都改了同名文件时**保留网关版本**，聊天里给文件清单与一个 Git ref：`git show :<path>` 看远端版本（路径不存在=远端删了它）、`git checkout -- <path>` 取远端版本；ref 不存在说明通知已过期、**不要再改这个文件**。
 - **★拆除要分级看状态，超时不等于已释放**：`draining`/`reconciling` 要**等到 `reclaimed`** 再重置或删除；`environments.destroy {force:true}` 会**丢弃机器上未保存的工作**；**客户端超时、lease 缺失、not found 都不能证明机器已删**；断连后最多等 45 秒才释放；删除检出会话前会先把工作树存到 `refs/openclaw/snapshots/`，仓库型会话删除会连检查点一起删。
 - **判重**：回传白名单七类缓存、技能只读副本与链接限制、`git show :<path>` 冲突处理、reclaim 状态机全库 0 命中。**提升层**：工作流（跨机续做的语义）／工具（同步白名单与拆除状态机）／可复用 Skill（"上次保存点"式交接）。
+
+## r1544A-3 · 目的地可以被"钉死"，而验证 profile 的四步清单不能替代一次真跑（来源：docs.openclaw.ai `gateway/cloud-workers/verify-the-profile` 1,875 B 与 `.../placement-and-machine-selection` 5,691 B，2026-12-23 实拉）
+- **★目的地可被强制，且失败不回退**：operator 设 `cloudWorkers.requiredProfile` 后 Control UI **不再给选择器**，指定其他目标直接拒；**准备失败时第一条消息保持未发送**，只有重试或停止两个选项，**永不回退到网关主机**。需要沙箱的会话**不能用配对设备 profile**——设备工作区不约束其 OS 账号。
+- **★"列表里没有"不是"已删除"**：`crabbox list` 只读；机器从列表消失**不能证明它被删除**，要加 `--retained` 才能找到清理未确认的机器；`warmup` 才建机器、`stop`/`release` 才删。
+- **★四步自检不替代第五步真跑**：校验配置与插件（`config validate --json`、`plugins inspect --runtime`）、应用变更、确认 profile 出现在 `environments.list` 的 `profiles` 里——**这三步都不算通过**，还要真派发一个回合、改一个文件确认回到网关、取消后重派、停掉后在 provider 控制台确认机器已消失。
+- **★配置生效的边界**：`cloudWorkers` 下的改动免重启，但**运行中的 worker 保留旧设置**（要新建会话才用新值）；`gateway.reload.mode: "off"` 时直接改文件必须手动 `gateway restart`；Codex 还需 `gateway.nodes.commands.allow` 含 `codex.exec-server.stdio.v1` 且无对应 deny。
+- **判重**：`requiredProfile`、`--retained`、"列表空≠已删"三处增量未覆盖；与 `remote-exec-world` 既有小节分工：那批讲**会话在远端怎么活、怎么拆**，本条讲**怎么选目的地、怎么证明它真的能用**。**提升层**：工作流（验证顺序）／工具（list/retained/describe）／可复用 Skill（"配置正确≠链路可用"的四步+一跑）。

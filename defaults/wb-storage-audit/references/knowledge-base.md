@@ -235,3 +235,11 @@
 - **★复用判据分两类**：新提交、网关升级、profile 改名、租约设置变化 → **复用**；后端、machine class、操作系统、桌面设置、setup 命令或 setup secret、仓库 setup recipe、同一本地仓库的另一个克隆（linked worktree 除外）→ **新快照**；**依赖只在 manifest/lockfile/包管理器设置/Node 版本/`patches/` 变化时重装**，若安装脚本依赖别的文件，必须声明成 `updateContentCommand`，只在 `onCreateCommand` 里装的依赖会过时。
 - **★预备 worker 是"按小时烧钱"的**：`readyWorkers` 默认 1（0 关闭），`preparedPool.maxTotal` 默认 4 且**包含正在准备与清理中的**；**空转也在计费，直到机器被删除**，空闲超时由供应商回收；Control UI 打开时可为默认仓库保活，**最后一个浏览器断开 15 分钟后才停**；`environments.prepare` 只准备**本地检出已提交的 HEAD**、需 `operator.admin` 且池内有位，返回 `{environmentId, preparationKey, reused}`。
 - **判重**：`readyWorkers`、`preparedPool`、"只装已提交内容"、捕获 45 分钟与 pinned 例外全库 0 命中；与既有 warmImage/refreshAfter 条目分工：那批讲**开关与三键默认值**，本条讲**内容边界、捕获寿命、复用判据与空转成本**。**提升层**：工作流（快照预算与复用判断）／工具（保留与池上限）／可复用 Skill（"快照里到底有什么"的自检）。
+
+## r1544A-2 · 状态迁移要先过"中间版本"，被归档的投递队列不是待发消息（来源：docs.openclaw.ai `gateway/doctor/state-and-sessions`，13,246 B，2026-12-23 实拉）
+- **★旧格式有"必须经过的中间版本"**：2026 年 6 月前的 `tasks/runs.sqlite`、`flows/registry.sqlite`、`plugin-state/state.sqlite` 要**先装 `2026.9.5` 跑一次 `doctor --fix` 再升**；需要 `room`→`groupChannel` 转换的会话行同理；**跳过中间版本，旧记录直接不导入**。
+- **★迁移范围有盲区**：只导入 2026-07-01 之后版本写出的状态；**老目录 `~/.openclaw/sessions/` 不会被发现**，必须先把它配成 session-store 路径；身份文件迁入 `client/credentials.sqlite`，**导入完成前网关与节点都不启动**（这是硬前置，不是警告）。
+- **★备份 ≠ 待发消息**：`delivery-queue/`、`session-delivery-queue/` 下的旧 JSON 被归档而**不发送**（可能早已发过），需要就自己重发；`.migrated` 文件与 `.media.migrated` 目录**是备份、永远不删**，**不要改名塞回队列**。
+- **★库归属冲突的结果分两档**：某库属于**别的 agent** → 那个 agent 不可用、其余照跑；属于**默认 agent、系统 agent 或共享状态库** → **整个网关不启动**；处置顺序是查数据 → 停 OpenClaw → 跑 Doctor 打印的隔离命令 → 重启，**Doctor 只对"精确副本"自行隔离**。
+- **★不覆盖、不复活**：重跑 Doctor 不会覆盖更新的编辑，也不会把已删会话找回来；`endedAt` 非法只留给你改；同一会话在两个库里有冲突历史时**两边的原始与备份都保留**。
+- **判重**：`.migrated`、`identity/device.json`、`delivery-queue` 在技能库均未覆盖；与 `wb-storage-audit` §r1352C-2（损坏先停手的单写者纪律）分工：那条讲**坏了怎么办**，本条讲**搬的时候哪些会丢、哪些不能复活**。**提升层**：工作流（升级顺序）／工具（doctor 迁移）／可复用 Skill（"归档物不是待办"的判定）。

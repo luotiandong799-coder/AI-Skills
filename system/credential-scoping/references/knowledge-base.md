@@ -452,3 +452,11 @@
 - **★Full access 不是绕过审批**：只有当**节点自身的 `tools.exec` 策略与 exec 审批也允许 full access** 时才跳过提示；**本地 deny 永远优先**，本地 ask 或 allowlist 必须有人确认；网关与节点要同时支持该检查。
 - **★失败不回退、断连即终止**：连接丢失或回合取消会**结束远端进程**，要重新开始新回合；云端失败**绝不回退到网关或 SSH**；`/btw` 在该模式下不可用。
 - **判重**：`remote-exec` 与单命令的区分、临时 HOME/CODEX_HOME、Allow always 到期五条件、Full access 双重允许全库 0 命中；与既有"workspace=cwd 非沙箱"结论互补——那条讲**边界性质**，本条讲**跨机放置时凭据与审批能撑多久**。**提升层**：工具（放置与审批）／工作流（跨机执行时的凭据纪律）／可复用 Skill（远程放置前检查清单）。
+
+## r1544A-1 · 云派发的权限是四档梯度，"只读就绪"不等于"有权分配与拆除"（来源：docs.openclaw.ai `gateway/cloud-workers/troubleshooting`，17,086 B，2026-12-23 实拉）
+- **★四档梯度，别按"能看见"推"能动手"**：发现 profile 只需 `operator.read`；派发/迁移到合格配对设备、迁回网关、回收 = `operator.write`；**派发到具名云 profile = `operator.write` + 管理员权限，或角色里给会话已验证创建者 `workerProfiles` 授权**；setup、迁到 profile、无目标的项目 profile 查找、profile 配置、基础设施配对、Connect machine、原生环境生命周期、直接 `execNode`、隐身会话、任意 host/node 路径 = **`operator.admin`**。
+- **★"doctor 过了"证明的是只读就绪，不证明有权分配或拆除**：provider 授权在 doctor 通过后仍可能失败，要看被拒的**具体动作**与 provider 要求；`directLeases: deny` 会挡掉不在 `directLeaseAllow` 里的 provider。
+- **★排障前置两条只读检查**：`environments.list` 看环境错误、`sessions.describe` 看失败放置的 `recoveryError` 与 `terminalReason`；**不要改状态数据库绕过 recovery 阻断，也不要绕过证书或校验和验证**。
+- **★超时语义**：`openclaw gateway call` 默认 10 秒，客户端超时**不代表派发失败**（服务端继续），相同请求再发一次会 join 同一个派发——所以先查再重派，不要连点。
+- **★环境记录损坏的正确顺序**：停网关 → 去 provider 控制台确认机器是否还在 → 修正记录 → 重启；**机器可能还存在时绝不删那条记录行**；派发失败后 provider 清理在后台继续，日志出现 `cleanup will retry` 说明清理失败，要先对账该租约。
+- **判重**：`workerProfiles`、`terminalReason` 全库 0 命中；与 r1543B-2（放置即交出账号）分工：那条讲**放上去之后能碰什么**，本条讲**谁有权把会话放上去、失败后怎么收**。**提升层**：工作流（权限与排障顺序）／工具（describe/list 两个只读入口）／可复用 Skill（"看到了≠能做"的权限自检）。
