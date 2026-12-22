@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.6.5
+version: 1.6.6
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -228,3 +228,15 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★空选择必须前置拒绝**：传了场景参数但全为空/全空白，要在派发 runner **之前**拒掉（混在有效 ID 之间的空白忽略）。判据：**"空集合当全跑"与"空集合当不跑"都危险**，显式报错才是唯一安全默认。
 - **★计覆盖的账号要能对上执行**：报告里的覆盖项与证据里的实际 driver 不一致时，以证据为准并标降级（同一场景换 driver 就是另一份证据）。判据：**声称覆盖 ≠ 实际执行**，两者对不上时先修证据链再修报表。
 - **提升层**：工作流（测试覆盖验收）/ 工具（证据文件结构）/ 可复用 Skill（覆盖口径写法）。触发词：taxonomy coverage IDs、scenario mapping、qa-evidence.json、report dimension vs eligibility axis、all-blank selection rejected、actual driver。
+
+## r1532B-1 · 测试结果只有三种态，`null` 不是 pass：判定顺序、覆盖规则、以及"关键词不算证据" · 来源：docs.openclaw.ai `concepts/qa-e2e-automation/qa-reporting`（12,155 B），r1532B 实拉
+
+- **★报告必须回答四问，"被阻塞"是独立一态**：`What worked` / `What failed` / `What stayed blocked` / `What follow-up scenarios are worth adding`。→ 判据：**"blocked" 不许并进 failed**——failed 是实现错、blocked 是外部条件没给到，处置人不同；把两者混在一起，修的人会去改不该改的代码。
+- **★`null` 是"没记录到结果"，不是 pass**：原文 `A null result means no result was recorded, not a pass`。→ 判据：**缺结果一律当"未测"**；把空值当通过，等于给自己发了一张假合格的证。
+- **★覆盖顺序写死：运行/传输失败压过 pass 与 skip，受控工具错误仍可 pass**：`Runtime and transport failures override passing or skipped outcomes; controlled tool errors remain passable`。→ 判据：**先判"是不是环境挂了"再判"断言过没过"**；反过来会让一次网络抖动把通过率打成 0。
+- **★skip 要分三类，只有一类不拖垮门禁**：被登记的 `known-harness-gap` skip 在配对运行时通过时可让场景算通过，但**那一格仍标 `skip`**；意外 skip、以及两个运行时都 skip 的配对**仍然判失败**；抓取缺失标 `missing`。→ 判据：**"允许跳过"要白名单化并留下 skip 痕迹**，否则 skip 就是最便宜的通关方式。
+- **★显式错误标记优先于文本关键词，反之不成立**：`Explicit tool-result error flags take precedence over keywords in returned text`，而**没有错误标记**的结果才退回文本检测；所以一次成功读取的文件里出现 "failed" 一词**不该**被判失败，也不会丢它成功覆盖的回执。→ 判据：**用结构化标记判成败，别用 grep 判**；关键词只能当没有标记时的兜底。
+- **★失败步骤要附带同批日志里的哨兵发现**：流程场景失败时，失败步骤的详情里要列出该场景期间的网关日志哨兵命中（例：等待超时背后那条渠道 `final reply failed`）；但场景级详情不变，配对判定**不依赖**这段日志文本。→ 判据：**日志是解释，不是判据**。
+- **★子进程异常退出要给退出码与信号，"正常关闭/被替换"不算故障**：就绪的网关子进程异常退出时同时报 exit code 与 signal 并附最近日志；有意关闭与替换要与运行期故障分开。→ 判据：**"谁杀的"要能分辨**，否则重启会被记成崩溃。
+- **判重**：本条管**结果三态与覆盖顺序、null 语义、skip 三类、标记优先于关键词、失败附日志哨兵**；与 §r1280A-2（跳过测试需要文件级执行证据）、§r1292C-2（身份冻结）分工：那两条管"能不能跳过"，本条管**跑完怎么判**，重叠约 30%。
+- **提升层**：工作流（测试判定与报告）／可复用 Skill（失败四问报告模板）。触发词：null 不是 pass、blocked 独立态、runtime failure overrides pass、known-harness-gap、unexpected skip 仍失败、explicit error flag 优先、日志哨兵、退出码与信号。

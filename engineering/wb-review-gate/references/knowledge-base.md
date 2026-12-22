@@ -238,3 +238,13 @@ description: >-
 - **提升层**：工具（测试证据落盘结构）／工作流（风险项→用例→尝试三级可追溯）。
 
 来源：同上 `NVIDIA/garak` README 逐字串 `--spec tag:owasp:llm01` / `--taxonomy owasp` / `A hit log, detailing attempts that yielded a vulnerability`。
+
+## r1532B-2 · 覆盖清单只能有一份来源：静态映射不是证明，证明在证据文件里 · 来源：docs.openclaw.ai `concepts/qa-e2e-automation/scenario-coverage`（3,082 B），r1532B 实拉
+
+- **★覆盖用"语义 ID + 声明式映射"，不用第二份场景白名单**：语义覆盖 ID 定义在根 `taxonomy.yaml`，每个场景 YAML 声明自己映射到哪些 ID 并持有执行元数据；profile 只选覆盖 ID 或整类，目录解析出各自的主责场景，传输层只应用渠道与服务商资格——原文 `instead of keeping scenario-ID allowlists`，且 `none of these selectors maintains a second scenario-ID list`。→ 判据：**同一份覆盖关系若出现两处维护，早晚分叉**；要让"选什么"与"能跑什么"各自只有一处真相。
+- **★静态覆盖表只是映射，真正的证明是执行证据**：原文 `Static qa coverage output reports the taxonomy-to-scenario mapping. Actual proof comes from qa-evidence.json`，证据里记**执行了哪个场景、覆盖了哪些 ID、哪个渠道、实际用的 driver、结果**；渠道与 driver 是**报告维度**，不是新的覆盖词汇、也不是场景资格轴。→ 判据：**"我覆盖了 X"要靠跑过的记录说话**，目录树、计划表、README 都不算。
+- **★空选择要在派发前拒绝，不要让它变成"跑了 0 个却退出 0"**：给 `--scenario` 时至少要有一个非空 ID，周围空白与混在有效 ID 旁的空值忽略，**全空白在选择阶段就被拒**，不会派发到执行器。→ 判据：**"什么都没跑"必须显式失败**，否则 CI 绿得毫无意义。
+- **★退出码只表示判决，产物归产物**：任一场景失败命令就非零退出；要"留下产物但不带失败退出码"得显式 `--allow-failures`。→ 判据：**别用"总是 0 + 解析日志"代替退出码**，那等于把判决权交给 grep。
+- **★并行默认开，隔离要靠独立 worker 而不是靠串行**：主机与一次性虚拟机通道默认并行跑选中场景、每场景独立网关 worker，`qa-channel` 默认并发 4 且**被选中场景数封顶**；要串行就显式 `--concurrency 1`。一次性虚拟机通道（Multipass）在客机内装依赖、构建、跑测，报告经挂载工作区写回宿主，**场景失败也照写**。→ 判据：**先做隔离再谈并行**；拿串行当隔离是拿时间换安心。
+- **判重**：本条管**覆盖来源唯一、证据文件才算证明、空选择前置拒绝、退出码语义、并行与隔离**；与 §r1481A-1（委派改坏文档）、§"检查覆盖率 vs 通过项"分工：那条管评审结论的覆盖率口径，本条管**覆盖关系本身怎么维护与举证**，重叠约 35%。
+- **提升层**：工作流（覆盖度与门禁设计）／可复用 Skill（覆盖清单单一真相检查单）。触发词：taxonomy coverage ID、no second allowlist、static mapping 不是证明、qa-evidence.json、空选择前置拒绝、退出码即判决、--allow-failures、并发被场景数封顶。

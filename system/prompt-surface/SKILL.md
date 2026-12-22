@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.6
+version: 1.5.7
 agent_created: true
 module: SYS
 description: >-
@@ -138,3 +138,14 @@ description: >-
 - **★共享文件与个人文件是两个加载源，覆盖关系单向**：默认各自 workspace 一份；要多 agent 共用就把文件放在自己的目录并用 `sharedUserDir` 指过去——但**workspace 文件工具与 UI 都看不见它**，缺失时 agent 静默无偏好文件、只留一条警告。加载顺序是共享 → 属主/创建者，**个人偏好只覆盖偏好，项目规则与安全策略不动**。判据：**"改了却不生效"先查加载源**，再去怀疑模型。
 - **★这是提示选择，不是文件系统保密**：workspace 工具、受信插件、共享转写、历史回复都可能把它暴露出来。判据：**任何"只给模型看"的说法都不成立**，凭据与隐私信息一律不进这类文件。
 - **提升层**：工作流（偏好文件维护）/ 可复用 Skill（用户档案写作规范）。触发词：imperative directive、one behavioral instruction、supersede in place、4000-character cap、truncated from the middle、sharedUserDir invisible to file tools、prompt selection not filesystem secrecy。
+
+## r1532B-3 · 时间不要写进系统提示词：日期与时区走"当轮运行时上下文"，实时钟留给工具 · 来源：docs.openclaw.ai `concepts/timezone`（2,976 B），r1532B 实拉
+
+- **★全系统只给模型一个参考时间**：原文 `standardizes timestamps so the model sees a single reference time instead of a mix of provider-local clocks`。→ 判据：**同一轮里出现两个时区的时间戳，模型就会算错间隔**；要么统一，要么明确标注每个时间戳的来源时区。
+- **★三个面各管一件事，别混成一个**：① 消息信封（`[Signal +1555 Sun 2026-01-18 00:19:42 PST] hello`）给的是**人类可读的本地时间**，默认取宿主时区；② 工具载荷**永远同时给 UTC 字段与 provider 原生时间**，不可配置；③ 运行时上下文的 `Temporal Context` 块只给**当轮本地日期与时区**。→ 判据：**要算时间差用 UTC，要跟用户对话用本地时间**，别拿一个面去顶另一个面的活。
+- **★日期与时区走当轮上下文，不进系统提示词——为了前缀缓存能复用**：原文 `The date and zone travel in the current-turn runtime context, outside the system prompt. Day rollover updates that context while preserving the complete system prompt and earlier conversation bytes for prefix-cache reuse`。→ 判据：**会随时间变的字段一律放到"每轮可变的尾部"**；塞进系统提示词，日切一次就把整个缓存前缀作废。
+- **★上下文里故意不给实时钟**：需要精确当前时间时**调工具**（`session_status` 之类）拿，而不是让提示词里挂一个会过期的时钟。→ 判据：**"日期"可以预置，"时刻"必须现查**——预置的时刻在长回合里必然失真。
+- **★不配置就运行时解析宿主时区，不写配置**：`userTimezone` 未设时用 `Intl.DateTimeFormat().resolvedOptions().timeZone` 解析，**同一解析结果**同时用于消息信封、排队的系统事件、提示里的本地日期、心跳活跃时段。→ 判据：**一处解析、四处一致**；四个地方各自算，跨零点必然互相打脸。
+- **★12/24 小时制没有独立开关**：渲染跟随宿主操作系统与区域设置。→ 判据：**别为显示格式造配置项**，宿主已经有答案。
+- **判重**：本条管**时间在提示面上的放置位置（运行时上下文 vs 系统提示词）、三个时间面分工、实时钟现查**；与 §"平台/界面不是身份"（切换界面用一次性注记保前缀）同族但不同轴：那条管**身份类可变信息**，本条管**时间类可变信息**，重叠约 25%。
+- **提升层**：工具（时间面设计）／工作流（时区一致性）／可复用 Skill（可变信息放置决策单）。触发词：single reference time、envelopes vs tool payload vs runtime context、Temporal Context 不进系统提示词、day rollover 保前缀缓存、实时钟现查、userTimezone 未设走宿主、无 12/24 开关。
