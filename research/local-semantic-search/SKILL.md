@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.14.13
+version: 1.14.14
 module: KI
 modules: KI
 ---
@@ -386,3 +386,10 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★编译产物 ≠ 可重建内容**：报告删了能 `compile` 重建，但**不会把笔记与元数据找回来**；写 frontmatter 时数字型 ID 必须加引号，YAML 锚点/别名会让注释丢失。
 - **★把摘要塞进提示是"默认关"的开关**：`context.includeCompiledDigestPrompt` 会往记忆提示段追加紧凑快照（top 页/结论数/矛盾数/置信与新鲜度限定），因为**它改变提示**所以默认不开。
 - **提升层**：模型（把结论写成可核验结构）／工具（claims/evidence 字段与 compile 时机）／工作流（按九张报告做清理）。触发词：claims frontmatter、evidence path+lines、compile 才生效、claim-health、contradictions、privacy-review、digest 默认关。
+
+## r1543A-2 · 谁能读到哪个分区：Knowledge 调用者矩阵、scope 扣留与容量硬护栏（来源：docs.openclaw.ai `plugins/knowledge/stores-and-access`，10,579 B，2026-12-23 实拉）
+- **★调用者是矩阵不是层级**：`operator.read` **只能读、不能保存**；owner 会话里的 agent 读该 agent 的私有分区；会话里的 agent 只能读写该会话分区；被授过权的会话读私有分区、未被授的仍只有自己分区；spawn 出的子会话**继承父的分区**；**沙箱会话一律 denied**。→ 判据：检索域里没有"我是管理员所以能写"，能力要按调用者逐格列。
+- **★scope 不匹配是"扣留"而不是"降级"**：记录自带 store 归属 scope，必须与所在分区一致（`visibility: private`，或 `visibility: conversation` + `sessionId`）；**缺失或不匹配的记录根本不给检索**；history 记谁写了哪次修订。→ 判据：迁移/复制记录先修 scope，否则表现为"数据在、搜不到"，最容易被误判成索引坏了。
+- **★容量与完整性是硬护栏，宁可失败不给半份**：单记录含 frontmatter ≤**5,000,000 UTF-8 字节**；ontology 与 manifest ≤**64 KiB**；目录深度 **8**；单次分区扫描 **100,000** 条目，官方明说这是**跑飞护栏不是容量预算**；frontmatter 嵌套 ≤20；诊断每次最多 1,000 条且标注截断；**扫描不完整即整体失败**；软链接与硬链接一律拒收。
+- **★store 只在首次使用时创建；丢了目录/manifest/db 只报 unavailable，绝不用空库顶替**（与知识治理侧"备份三件套"互补：那条讲要备哪三件，本条讲缺一片就别启动）。
+- **判重**：`caller authority` / scope 扣留 / 容量六项全库 0 命中；与 r951B-2（授权三分、无 save-only）分工：那条讲**授什么档**，本条讲**谁被问、读到哪、超限怎么办**。**提升层**：模型（检索域隔离与 scope 语义）／工具（容量护栏）／工作流（迁移前先修 scope）。

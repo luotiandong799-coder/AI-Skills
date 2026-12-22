@@ -273,3 +273,11 @@ description: >-
 - **★分级口径：同一绕过在 A 路径修了、B 路径没修，只算加固不算漏洞**：原文 `parity-only findings between exec paths are treated as hardening, not vulnerabilities`。→ 判据：报安全问题前先问"这是新缺口，还是两条执行路径之间的对齐差异"；后者进加固清单，别当 0day 上报，也别当成"系统已安全"。
 - **判重**：`exec approval bypass` / dispatch-wrapper / parity-only 全库 0 命中；与 r1541C-1（白名单与 safeBins 口径）、r1542B-1（工具策略整轮降级）分工：那两条讲**怎么配**，本条讲**这类防线的残余风险等级与漏洞分级口径**。
 - **提升层**：工具（归一化层）／工作流（安全发现分级）／可复用 Skill（绕过类问题的上报判据）。
+
+## r1543A-1 · 审批门是五道各管一段，插件审批有自己的参数硬上限与"不落库"语义（来源：docs.openclaw.ai `plugins/plugin-permission-requests`，12,380 B，2026-12-23 实拉）
+- **★五门分工**：optional tools 管"工具是否让模型看见"（走 `tools.allow`）；plugin permission requests 管"某个动作执行前必须问一次"；exec approvals 管主机命令与持久 exec 白名单；Codex 原生权限管原生 shell/文件/MCP/app-server 动作；MCP elicitation 是 MCP 服务器发起的审批。敏感工具要"先遮挡再三思"就两门叠加。→ 判据：**先回答"我要管的是可见性、单次动作、主机命令，还是上游协议"**；混用会得到"批了却还看不见"或"看得见却没门"。
+- **★参数有平台侧硬上限，越界不是报错而是静默夹住**：`title` ≤80 字符、`description` ≤512 字符；`timeoutMs` 默认 120,000 ms 且**无论传多大都封顶 600,000 ms**；`severity` 缺省 `warning`，只在错判会造成生产损坏/数据丢失时用 `critical`；`allowedDecisions` 缺省三档，持久信任不安全就只给 `["allow-once","deny"]`。→ 判据：把"等 10 分钟"当可配项写进 SOP 是错的，**上限在平台侧**。
+- **★`allow-always` 对 hook 不落库**：框架不替 hook 记住"永久允许"，下次照样弹；要持久信任得插件自己在 `onResolution("allow-always")` 落盘，或干脆只给 allow-once/deny。→ 判据：凡"批一次就该永远生效"的诉求，先确认这层是不是 hook。
+- **★审阅者名单在"决定到达那一刻"复检**：被移出名单的人仍能看到旧卡片但批不了；卡片按钮可用、打字 `/approve` 仍要正常 DM 权限；插件给的 title/description 可能展示给看不到源频道的人 → 审阅者按"能看到什么"选，不按职级选。
+- **★没有审批 UI 或路由时不是自动放行，而是工具直接报不可用**；`/approve` 被拒绝先看该请求是否收窄过 `allowedDecisions`。
+- **判重**：门级分工与插件审批参数边界全库 0 命中；与 r1542A-1（门必须在副作用前、token 不绑用户与会话）、r1542C-3（三字段联动模式）、r963B-3（第一个 requireApproval 胜出并冻结参数快照）分工：那三条讲**门的位置与竞争**，本条讲**选哪道门、参数到哪封顶、信任记在哪**。**提升层**：工具（门选型与参数硬限）／工作流（审批设计前置问答）／可复用 Skill（审批可达性 checklist）。

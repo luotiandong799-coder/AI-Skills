@@ -329,3 +329,12 @@
 - **★"证据变化即重审"，审的不是插件而是版本**：四问里 `which version was examined` 与 `what happens when evidence changes` 是两条，意味着一份通过记录只对当时那个版本有效；升级即回到未审状态。→ 判据：**记录里必须钉版本号**，只写"某插件已审"等于没有审。
 - **★路线图不许戴假胡子冒充上线**：`trust declines quickly when a roadmap puts on a fake mustache and introduces itself as shipped`。宣称"已有控制"而实际在路线图里，比承认没有更快摧毁信任。→ 对外描述能力时，**已上线／预研／路线图三段必须分开写**，混写一次，后面所有"已完成"都要打折。
 - **目标是让风险可见、可测、可处置，而不是承诺零风险**：`make risk visible, testable, and actionable`。→ 安全评审输出三列：可见（谁受影响）／可测（怎么复现）／可处置（谁来修、多久），写不出"可测"的那条不算发现。→ 提升层：工作流（插件选型与复核）/ 可复用 Skill（四问 + 三段声明模板）。
+
+## r1543A-3 · 工具暴露分三档：可搜索、直给、不给——以及"后台占用时工具表冻结"（来源：docs.openclaw.ai `plugins/codex-harness/dynamic-tools`，5,593 B，2026-12-23 实拉）
+- **★默认档是"可搜索"而不是全量直给**：`codexDynamicToolsLoading: "searchable"` 下绝大多数工具进 `openclaw` 命名空间的工具检索，**首请求因此很小**；少数必须常驻直给（`agents_list`、`ask_user`、`sessions_spawn`、goal 三件套、message-only 回复等）；标了 `catalogMode: "direct-only"` 的工具（如 `computer`、`openclaw`）走 `openclaw_direct`，**为的是图像结果与审批跟同一次模型调用绑在一起**。
+- **★第三档是"不给"**：`read`/`write`/`edit`/`apply_patch`/`exec`/`process`/`update_plan`/`tool_call`/`tool_describe`/`tool_search` 一律不提供给上游——宿主自带同类；还要裁就用 `codexDynamicToolsExclude`。
+- **★自动切全量直给的三种情形**：原生工具被禁用、远程 app-server、小模型（如 `gpt-5.4-nano`）——**只有链路远或模型弱时才值得付整张工具表的 token**；有限 allowlist 关掉 Code Mode 时，宿主改用自家 `exec`/`process` 补位。
+- **★策略只管网关供的工具**：`tools.gatewayPolicy` 限制不到上游原生工具与子代理；改完必须重启网关，且线程已认知过的工具再调用会返回 policy denial，表现为**"这把工具明明在却被拒"**。
+- **★后台还在用这个线程时工具表被冻结**：被移除或修改的工具**立即失效**，新定义要等后台那件事结束才生效；若上下文投递不进该线程，**直接拒收这条消息并保留后台任务**，只能等它结束或停掉再重发。
+- **`appServer.directToolEndpoints` 填的是模型推理 base_url（scheme/port/path 都要匹配），不是 app-server 的 WebSocket 地址**；只该给"会拒绝 Code Mode 语法"的严格端点。
+- **判重**：searchable/direct-only/不给三档、directToolEndpoints、工具表冻结全库 0 命中；与 r1542B-1（有限 allowlist 导致整轮降级）互补——那条讲降级的触发，本条讲降级后工具怎么补位、什么时候不该直给。**提升层**：工具（工具暴露档位与裁剪）／工作流（线程被占用时的消息处置）／可复用 Skill（工具表瘦身判据）。
