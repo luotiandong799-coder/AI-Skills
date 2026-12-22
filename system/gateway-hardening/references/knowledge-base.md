@@ -437,3 +437,12 @@
 - **★`degraded` 有宽限、`failing` 才判不就绪**：通道重连中先记 `degraded`、状态仍 200，**两分钟后**才不就绪；被禁用或未配置的账号不计入不就绪；失败详情只给本地或已认证调用方。
 - **判重**：与 `ei-reliability` §r883C 三类探针（K8s startup/liveness/readiness 机制与阈值）分工：那条管机制与阈值，本条管**这三个端点各自证明什么 + 入站/出站不对称**，重叠约 30%。
 - **提升层**：工具（探针语义）／工作流（排障顺序：先 readyz 再查 ingress 队列）。触发词：/healthz /startupz /readyz、does not prove it、refused connection not stuck、ingress-unavailable、quiet channel、degraded 2 minutes。
+
+## r1541A-1 · 钩子的选择是"具名白名单"，加第一个具名条目会把原来宽泛发现收窄；同名钩子按来源定覆盖权（来源：docs.openclaw.ai `automation/hooks/configuration`，6,992 B，2026-12-23 r1541A 实拉；逐串命中 `For a predictable selection, enable named hooks rather than turning on broad discovery` / `Enabled names form an allowlist` / `Adding the first named entry can narrow a previously broad selection, so check existing hooks first` / `Workspace hooks always need` / `Per-hook env satisfies eligibility checks but does not change process.env` / `hooks.internal.handlers is retired and fails config validation` / `can add names but cannot replace bundled, plugin, or managed names` / `Later extra directories win over earlier ones; the managed directory wins over extra directories` / `Symlinks that leave those boundaries are rejected` / `Hook files are not watched: restart after editing them`））
+
+- **★具名条目=白名单，`enabled: true` 总开关不会把它放大**：一旦写了 `entries.<hookKey>.enabled: true`，**只有列出来的钩子会加载**；原来"总开关开、无条目"的开放发现立刻变成只加载这几个。判据：**往已有配置里加第一个具名钩子前先跑一遍现状清点**，否则会静默停掉其它在用的钩子。
+- **★只有"总开关 + 无条目/无已安装包"才是开放发现**；只要有 `load.extraDirs` 或装了不带钩子名单的包，也退回开放发现——**例外是工作区钩子永远要显式 `entries.<hookKey>.enabled: true`**。
+- **★同名覆盖权分层**：插件可盖内置；托管目录 `<stateDir>/hooks/` 可盖内置与插件；**工作区 `hooks/` 只能新增、不能盖**内置/插件/托管；多个 `extraDirs` **后面的盖前面的，托管目录盖所有 extraDirs**。
+- **★`env` 只满足资格检查，不改 `process.env`**：钩子要从 `event.context.cfg?.hooks?.internal?.entries?.["<key>"]?.env` 取；处理器自定义字段**不做校验**，别把整个配置对象写进日志。
+- **★改钩子文件不会被监听**：`hybrid` 模式下配置变更与新装钩子包免重启生效，但**已存在的钩子代码改了必须重启**再看副作用；旧 `hooks.internal.handlers` 已退役、会让配置校验失败，`doctor --fix` 只会删旧注册、**不会替你建新的 HOOK.md 目录**。
+- **提升层**：工具（钩子加载与覆盖语义）／工作流（改钩子前后的重启与验收）。触发词：named allowlist、first named entry narrows、workspace hooks opt-in、extraDirs 后者胜、symlink boundary、env 不改 process.env、hooks 不监听。

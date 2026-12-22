@@ -1,7 +1,7 @@
 ---
 name: wb-ponytail
 description: "写代码/实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性或修 bug 涉及编码时自动应用：先判断是否真需要、有没有现成方案或标准库/平台原生能力，最后才写最简可用代码；非代码任务不套用，生成类视觉任务转 `wb-visual-gen`。"
-version: 1.118.2
+version: 1.118.3
 module: CI
 modules: CI
 ---
@@ -487,3 +487,12 @@ modules: CI
 - **★落地验证要用隔离工作负载，不用生产重启推断**：固定二进制、私有 home/socket、同 session 数下的稳定采样，并显式排除繁忙 profile；每次结论都要标注"这是该 fixture 的测量，不是生产 RSS"。判据：**没有配对测量的"节省"只能标"结构改善"**。
 - **判重**：本技能既有条管"token 节省率分层、压缩策略、脚本失败非零"；本条补**性能/内存优化的验收纪律与停止条件**，重叠约 25%，独有增量 >70%。
 - **提升层**：工作流（优化验收流程）／可复用 Skill（三层口径表 + 两轮停止法）。触发词：attribution proxy、no-tradeoff、CPU 涨被拒、两轮无候选即停、隔离 fixture、不是生产 RSS。
+
+## r1541A-3 · 放不进提示的技能靠 `skills_search`/`skills_read` 兜底，但"搜不到"可能只是没搜全；每个技能固定吃掉约 97 字符（来源：docs.openclaw.ai `tools/skills`，24,539 B，2026-12-23 r1541A 实拉；逐串命中 `Default limit 5, max 20; query 1-1,000 characters` / `Loads the complete SKILL.md, up to 256 KiB` / `Symlinks and paths outside the skill are rejected` / `If coverage shows that some skills were searched only in part, an empty result does not prove that no skill applies` / `Allowing read also allows skills_read` / `A run with toolsAllow: [] has no skill tools` / `Each skill adds about 97 characters plus its name, description, and location` / `Above skills.limits.maxSkillsPromptChars, OpenClaw shortens descriptions first` / `await skills.search(query, limit)` / `dispatch_action`）
+
+- **★`skills_search` 默认只回 5 条、最多 20 条，query 限 1–1,000 字符**，命中范围是本会话**能用的技能**、不含外部市场。判据：**结果空要看 `coverage`——被标"只搜了一部分"时，空结果不证明没有可用技能**，改小 query 或直接 `skills_read` 点名。
+- **★`skills_read` 读整份 `SKILL.md` 上限 256 KiB**，带 `relativePath` 才读伴侣文件（仅本地网关技能、UTF-8 ≤256 KiB）；**符号链接与越出技能目录的路径一律拒绝**。判据：把 references 拆小、按需读，不要指望一次读完整库。
+- **★权限是连带授予的**：允许 `read` 就等于允许 `skills_read`（除非单独拒绝）；而 `toolsAllow: []` 的运行**没有任何技能工具**，远程工作节点也没有搜索工具。判据：**"模型找不到技能"先查这一轮的工具白名单**，不是先怀疑索引。
+- **★成本是每个技能固定的 ≈97 字符 + name/description/location 三行**：超过 `skills.limits.maxSkillsPromptChars` 时**先缩描述、再缩列表**。判据：**描述写得长=直接吃掉其他技能的额度**，摘要类字段按"能区分就行"写。
+- **★Code Mode 与 Tool Search 下调用路径不同**：`await skills.search/read/list`，或 `dispatch_action` 传 `{"id":"skills_search","args":{...}}`——别把工具名当函数直调。
+- **提升层**：工具（技能检索/读取契约与限额）／工作流（白名单判断优先于索引排查）。触发词：skills_search limit 5/20、256 KiB、coverage 不全、read 隐含 skills_read、toolsAllow 空、97 字符、maxSkillsPromptChars。

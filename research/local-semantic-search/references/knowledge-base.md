@@ -158,3 +158,13 @@
 - **★不带 `sessionKey` 的搜索会命中你刚问的这句话**：若命中全来自当前会话，说明关键词太泛，换更独特的词或先用会话列表定位会话。
 - **判重**：`system/si-safety` 已管**可见域与"摘要含凭据"**（默认 `all` 危险、无痕排除），本条管**检索口径与结果边界**，重叠约 25%；全库 `sessions_search` 0 命中、`indexing: true` 0 命中。
 - **提升层**：工具（检索 API 口径）/ 工作流（找不到东西时的排查顺序：换词 → 换通道 → 排缺口）。触发词：literal text、whole words only、prefix on last word、25 hits、300 chars、32 KiB、90 seconds、cold storage、indexing true、three IDs no offset。
+
+## r1541A-2 · 知识库的"可信度"要落成结构化字段：每条结论带证据数组与置信度，改动只在下一轮编译后生效（来源：docs.openclaw.ai `plugins/memory-wiki`，22,380 B，2026-12-23 r1541A 实拉；逐串命中 `Pages carry claims frontmatter so claims can be tracked, scored, contested, and traced to sources` / `Each evidence entry can include kind, sourceId, path, lines, weight, confidence, privacyTier, note` / `Source edits and vault restores take effect only after the next compile` / `keeps pages you edited after the import in a recovery directory` / `reports/claim-health.md` / `reports/contradictions.md` / `reports/stale-pages.md` / `reports/provenance-coverage.md` / `reports/privacy-review.md` / `To rebuild a missing dashboard, run openclaw wiki compile. This does not restore notes or metadata from the deleted file` / `Quote numeric IDs that must keep every digit` / `It is off by default because it changes the prompt`））
+
+- **★结论要能"被打分、被反对、被溯源"，就必须是结构而不是段落**：每条 claim 带 `id / text / status / confidence / evidence[]`，每条 evidence 带 `kind / sourceId / path / lines / weight / confidence / privacyTier`。判据：**没有 `path + lines` 的"来源"等于不可复核**——引用要能落到文件与行号，而不是一个标题。
+- **★编辑不即时生效：源改动与库回滚都要等下一次 compile**；`ingest.autoCompile` 只跟导入变化走，自己改的内容得手动 `wiki compile`。回滚会把手改过的页面**留在恢复目录并逐个报出**，中断还能续。判据：**"我改了怎么没变"先查编译，不要重导数据**。
+- **★健康度靠九张固定报告，而不是靠感觉**：未决问题、矛盾簇、低置信度页与结论、缺结构化证据的结论、过期页、人物路由卡、关系边、证据类别覆盖率、非公开隐私层待审。判据：**知识库该清理的信号是"缺证据"和"矛盾"，不是"字数少"**——`claim-health` 为空才算结论站得住。
+- **★隐私分级是页面级字段、会单独出待审报告**：任何不等于 `public` 的层级都会进 `reports/privacy-review.md`；分享前先看这张表，而不是逐页翻。
+- **★编译产物 ≠ 可重建内容**：报告删了能 `compile` 重建，但**不会把笔记与元数据找回来**；写 frontmatter 时数字型 ID 必须加引号，YAML 锚点/别名会让注释丢失。
+- **★把摘要塞进提示是"默认关"的开关**：`context.includeCompiledDigestPrompt` 会往记忆提示段追加紧凑快照（top 页/结论数/矛盾数/置信与新鲜度限定），因为**它改变提示**所以默认不开。
+- **提升层**：模型（把结论写成可核验结构）／工具（claims/evidence 字段与 compile 时机）／工作流（按九张报告做清理）。触发词：claims frontmatter、evidence path+lines、compile 才生效、claim-health、contradictions、privacy-review、digest 默认关。
