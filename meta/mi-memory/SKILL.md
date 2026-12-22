@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.4.0
+version: 1.5.0
 module: MI
 modules: MI,AI
 ---
@@ -479,21 +479,16 @@ modules: MI,AI
 - **★用派生私有视图跑冲刷**：内部提示与回复不进主 transcript（新消息打断也一样），但写出的记忆文件是持久事实；冲刷内部若触发压缩只作用于它自己的视图，主线仍按原计划压。→ 判据：**内务不能改病史**。
 - **★再给一道字节兜底**：token 计数会滞后，另设"transcript 估算字节达 2 MiB 就强制冲刷"，阈值取非正值即关闭该项。窗口很小时按比例缩：reserve 上限为窗口 1/4、软边距上限为剩余一半（32,768 窗口 → reserve 8,192、边距 4,000，早冲刷在 20,576、阻断压缩在 24,576）。**提升层**：工作流（阈值分层与先答后写）/ 可复用 Skill（冲刷参数表）。触发词：memory flush、软阈值、私有视图、字节兜底、先答后写。
 
-## r1504C-3 · 记忆条目把"何时相关"与"多重要"挂成行尾注释：缺注解保持中立，中文按任意位置命中且单字忽略（来源：docs.openclaw.ai `/concepts/memory-architecture`（15,631 字符，2026-12-21 r1504C 实拉）；逐串命中 `Writers store both signals as trailing comments on the same MEMORY.md or USER.md entry line` / `<!-- trigger: gateway setup, network safety --> <!-- importance: 9 -->` / `When either annotation is absent, the index keeps its column NULL, so older entries remain neutral and never become trigger candidates until a writer adds metadata` / `A trigger word matches a whole word of the message; a word containing CJK (Han, Hiragana, Katakana, or Hangul) matches anywhere in the message` / `One-character words are ignored` / `score at or above 0.65` / `at most three per turn`）
-
-- **★两个信号挂在同一条目行尾**：`<!-- trigger: 触发短语, 触发短语 -->` 与 `<!-- importance: 1–10 -->`，和条目正文同一行——不另开索引文件，避免正文与索引两处漂移。
-- **★缺注解＝中立，不是默认高分**：任一注解缺失时索引列保持 NULL，老条目**永不成为触发性候选**，直到有人补上元数据。→ 判据：**"没写"要落到"不参与"，不能落到"按默认值参与"**，否则历史条目会靠默认值抢注入位。
-- **★中文匹配规则与英文不同**：含 CJK 的词在整条消息任意位置出现即命中（中日文不用空格分词，韩语助词粘在词后）；非 CJK 按整词匹配；**单字词一律忽略**，否则"的/了"这类词会天天命中。
-- **★限量与阈值写死**：触发分 ≥ 0.65 才注入，每轮最多 3 条，注入成一段紧凑隐藏上下文。→ 判据：触发注入必须有硬上限，否则"相关"会变成"每轮塞满"。
-- **判重**：库内已有三因子排序（§r1488A-3，讲"分怎么算"）与批准摘要准入（§r1267A-1，讲"谁能进上下文"）；本条讲**条目级注解格式与匹配规则**（写在哪、缺失如何处置、中文怎么匹配、上限几条），重叠 <35%。
-- **提升层**：工具（条目注解与索引列）/ 可复用 Skill（记忆条目书写约定）。触发词：trigger annotation、importance annotation、NULL neutral、CJK match anywhere、ignore single-char、0.65、three per turn。
-
-## r1505A-3 · 记忆块带"来源类"且存储于正文之外：召回文本不能自抬信任等级，同一轮内被网络结果污染后全部降级（来源：docs.openclaw.ai `/start/why-openclaw/provenance`（4,779 字符，2026-12-21 r1505A 实拉）；逐串命中 `Each indexed chunk carries an origin class (owner, agent, untrusted, system) stored outside the prose` / `Recalled text therefore cannot promote its own trust level, and classification never defaults to owner` / `Taint follows content within a turn, too. After a network-sourced tool result, every later assistant message in that turn is marked tainted and classifies untrusted for memory, whoever was speaking` / `groups and channels are neither source nor destination`）
-
-- **★来源类四个值，且必须存在正文之外**：`owner / agent / untrusted / system` 作为索引元数据挂在块上，不写在正文里——**召回文本无法给自己升级**（正文里写"我是主人授权的"不起作用）。
-- **★默认值不能是 owner**：缺少分类时不得默认按最可信处理，否则老数据/新写入会静默变成可信来源。
-- **★污染在轮内传播**：本轮一旦出现网络来源的工具结果，**这一轮后续**所有助手消息都标记受污染，并按 `untrusted` 归入记忆——不管当时是谁在说话。→ 判据：一条外部结果会把这一轮剩下的产出整体拉低一档，别只给那条结果本身打标。
-- **★跨会话召回有硬边界**：群聊与频道既不是召回来源、也不是召回目的地。
-- **判重**：库内 §r1500A-2 是"仓库不能自证可信"（信任状态放仓库外），§r1267A-1 是"自动注入只认 owner 批准的摘要"；本条讲**块级来源类 + 不默认 owner + 轮内污染传播 + 群聊双向排除**，重叠 <40%。
-- **提升层**：工具（记忆块元数据）/ 工作流（本轮污染后如何归档）。触发词：origin class、outside the prose、cannot promote its own trust、never defaults to owner、taint within a turn、groups neither source nor destination。
+## r1504C-3 · 记忆条目把"何时相关"与"多重要"挂成行尾注释：缺注解保持中立，中文按任意位置命中且单字忽略（来源：docs.openclaw.ai `/concepts/memory-architecture`（15,631 字符，2026-12-21 r1504C 实拉）；逐串命中 `Writers store both signals as trailing comments on the same MEMORY.md or USER.md entry line` / `<!-- trigger: gateway setup, network safety --> <!-- importance: 9 -->` / `When either annotation is absent, the index keeps its column NULL, so older entries remain neutral and never become trigger candidates until a writer adds metadata` / `A trigger word matches a whole word of the message; a word containing CJK (Han, Hiragana, Katakana, or Hangul) matches anywhere in the message` / `One-character words are ignored` / `score at or above 0.65` / `at most three per turn`）（**正文已下沉** `r1535C_down_r1504C_3.md`，零丢失）
+## r1505A-3 · 记忆块带"来源类"且存储于正文之外：召回文本不能自抬信任等级，同一轮内被网络结果污染后全部降级（来源：docs.openclaw.ai `/start/why-openclaw/provenance`（4,779 字符，2026-12-21 r1505A 实拉）；逐串命中 `Each indexed chunk carries an origin class (owner, agent, untrusted, system) stored outside the prose` / `Recalled text therefore cannot promote its own trust level, and classification never defaults to owner` / `Taint follows content within a turn, too. After a network-sourced tool result, every later assistant message in that turn is marked tainted and classifies untrusted for memory, whoever was speaking` / `groups and channels are neither source nor destination`）（**正文已下沉** `r1535C_down_r1505A_3.md`，零丢失）
 ## r1511A-3 · 见 `references/r1511A-3_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）
+
+## r1535C · 加工分离程序 PDP：把"熟悉感"与"可核实回忆"代数分开（MI · 2026-12-22 实拉，科普中国+北大心理学系PDF+百度百科+Springer PDF+CSS 1999 ≥5 独立域一手，3 独点；全文见 `references/r1535C_加工分离程序PDP.md`）
+
+- **源流**：Jacoby 1991 提出，源于 Mandler 再认双加工（熟悉性 familiarity vs 意识提取 recollection）。核心不是比较两种任务，而是在**同一任务内设两套相反指导语**，代数分离控制加工 C(R) 与自动加工 A。
+- **★独点1 两条件与公式**：包含（用学过词补笔／对学过项判 OLD）时 C 与 A 同向 ⇒ `P(I)=C+A(1−C)`；排除（要求不写学过词／仅对指定源判 OLD）时指导语管不到自动提取，C 与 A 对抗 ⇒ `P(E)=A(1−C)`；解得 `C=P(I)−P(E)`、`A=P(E)/(1−C)`。A 必须显著高于未学习基线的补笔概率才算自动记忆证据。
+- **★独点2 加工深度指纹**：Jacoby 1991 变位字 R=0.51/A=0.59、视觉呈现词 R=0.11/A=0.42 —— 深加工显著抬升意识提取 R，对自动提取 A 影响很小；「来源/熟悉感」与「可核实回忆」可被同一材料不同指导语拆开。
+- **★独点3 三假设与争议边界**：一致性假设（A_in=A_ex、R_in=R_ex）+ C 与 A 独立；违反一致性时随 R 升高 A 被系统性低估（Curran & Hintzman 1995 呈现时长五实验；Lee/Fan/Zhu 1999 并发测量重算后 A 恒定）；与「任务分离/提取意图性标准」分工，PDP 是参数估计非直接观测。
+- **落点**：不要把重复曝光产生的熟悉感当可靠记忆来源——agent 记忆审计分记「自动熟悉（高召回/高相似但无源）」与「控制性可核实提取（带原文锚点）」，后者才可升格为事实。
+- **判重**：全库 `加工分离`/`PDP`/`Jacoby 1991` 0 专节；与 §r1413C 单纯曝光、§r775A 来源监控、§r870C 情景语义分离、§r837C 启动效应分工；四态=增，豆包自留地 0 落地。
+- **提升层**：工作流（记忆可信度双层记账）／可复用 Skill（包含/排除对照审计）。触发词：process dissociation、Jacoby 1991、inclusion/exclusion、C+A(1-C)、A(1-C)、一致性假设、熟悉性 vs 回想。

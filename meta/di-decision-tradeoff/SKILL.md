@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.41.4
+version: 1.42.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -224,3 +224,8 @@ version: 1.41.4
 - **★接口一致不等于可互换，benchmark 收录更不等于兼容**：共享同一接口的判定模型推理能力与概率**不可互换**，跨 provider 迁移阈值等于重新发明阈值；文档里点名的例子是某模型"长文本被静默截断"，因此被排除在注册表外。判据：**选型第一问是"它会不会静默截断我喂的证据"**，第二问才是分数好不好看；被 benchmark 收录只证明它会做题，不证明它有原生类型化判定接口。
 - **★排序模型不做量规打分**：reranker 适合 boolean / choice / sort 这类相关性判定（召回闸门），不适合"按量规打 0–1 分"。判据：**用排序模型做评分，分数会退化成"和某条锚点文本的相似度"**。
 - **提升层**：模型（判定角色的分工与概率语义）/ 工具（类型化判定接口）/ 可复用 Skill（量规写法与选型检查单）。触发词：decision model、choice/score/boolean、probabilityTrue、index-aligned probabilities、observable score anchors、rubric travels with request、batch isolation、no automatic fallback、benchmark inclusion is not evidence、reranker not for rubric。
+
+## r1534A · 默认效应与选择架构：预选选项如何改变选择分布（DI · 2026-12-22 实拉，Columbia 元分析 PDF + behavioraleconomicslab + cognitivebiases.academy + enterscholar + 中科院心理所 PDF ≥5 独立域一手；全文 `references/r1534A_默认效应与选择架构.md`）
+- **★独点1·上位概念与登记≠实际行为**：Samuelson & Zeckhauser (1988) 现状偏见是上位概念；Johnson & Goldstein (2003 Science 302:1338–1339) 器官捐献 opt-out 有效同意 86–100% vs opt-in 4–28%、在线实验 42%→82%，但**实际捐献率仅差约 16%（16 vs 14 人/百万）**，因家属仍要同意（Arshad/Sharif 2019 对 35 OECD 国亦未见遗体捐献明确增长）；Madrian & Shea (2001 QJE) 401(k) 自动加入参与率高约 50pp。判据：报默认效果分栏记「登记/名义采纳」与「实际行为」。
+- **★独点2·三机制与两驱动、异质性**：Dinner 等 (2011) 三机制=努力/惰性、隐含背书、参照点/禀赋；Jachimowicz 等 (2019) 58 研究 pooled n=73,675 元分析 d=0.68（95% CI 0.53–0.83），但若干无显著、两项为负；两驱动=endorsement（默认传达设计者推荐）与 endowment（默认即现状），消费域强、环保域弱，亲自我默认比亲社会接受度高。判据：强既有偏好或不信任设置者会削弱效应，不能把默认当免费提采纳率。
+- **★独点3·合伦理设计四件与分工**：默认选「反思后会认可」的选项、opt-out 成本近零且免费、透明说明谁设及为何、对自动续费/数据共享等「设而忘」设复核日程（nudge 非 sludge）；与 §r883B 双曲贴现/§r799A 心理账户/§r853B 前景理论/§r1488A 有限理性分工——本条管预选本身如何改变选择分布。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。触发词：default effect、choice architecture、opt-in/opt-out、status quo bias、endorsement、endowment、automatic enrollment、nudge vs sludge。

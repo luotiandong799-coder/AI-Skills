@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.34.0
+version: 2.35.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -479,10 +479,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点2·MWU 两族**：randomized weighted majority 犯错权重×(1−ε)、E[M]≤(1+ε)m_i+O(log₂N)/ε；Hedge 权重 w←w·exp(−ηℓ)、ΣL≤Σℓ_i+εT+lnN/ε；Microsoft 区分 Hedge(exp) vs MWU(1−ηℓ) 都达 O(√(TlnK))，exp-concave 损失 Hedge 可 O(lnK)，partial info 换 EXP3 得 O(√(TKlnK))。
 - **★独点3·FTL 谱系与几何**：halving(≤⌊log₂n⌋错)/weighted majority(≤2.41(m*+log₂n))/Hedge(√(Tlnn/2))/FTL(最坏线性)/FTPL(O(√(nT)))/simplex 在线梯度下降(O(√T) 因子√n)；即 OCO 在 simplex 上线性损失特例，未知 horizon 用 doubling trick。报四件=η/·full-partial·基线·regret 界。判重五重锁 AI refs 70 篇无独立节；四态=增，豆包自留地 0 落地。触发词：Hedge、MWU、加权多数、expert problem、regret、online learning、multiplicative weights。
 
-## §r1491B · 投机解码 Speculative Decoding：草稿-验证-拒绝采样，访存墙下无损加速（AI · 2026-12-21 实拉，火山方舟+腾讯云+阿里云+GitHub hello-tokenfactory+51CTO+Tokios ≥6 独立域一手；全文 `references/r1491B_投机解码.md`）
-- **★独点1·攻访存墙非省算力**：decode 是 memory-bound（每 token 读一遍全部权重），投机解码让同样一次权重读取产多 token——[K 候选]→目标一次并行验证→[多 token]，矩阵乘向量变回矩阵乘矩阵。与 continuous batching 分工：后者跨请求拼 batch，本条单请求内拼 token。
-- **★独点2·三步与无损**：草稿(小模型/头/n-gram/MTP 猜 K≈4–8)→验证(目标一次前向并行算 K+1 位完整分布)→接受/拒绝(目标概率≥草稿接受，否则按概率比随机接受，拒绝位从目标分布重采样修正 token、丢其后草稿)。第3步是拒绝采样→输出分布与目标独立生成**严格一致**（非近似；与量化有精度代价不同）；无损仅对标准采样器成立，vLLM `rejection_sample_method:"fly"` 类放宽验证器不保分布一致。
-- **★独点3·接受率与谱系**：加速比≈(1+α+…+αᴷ)/(1+K/r)，α≈0.6–0.8/K=4–8→2–3×、EAGLE-3 接受率80–85%→3–6×、α<0.5 反变慢；草稿小1–2数量级为宜。谱系：独立小模型/Medusa 多头/EAGLE 特征层自回归+EAGLE-3 融合多层+动态草稿树/MTP 训进主模型(DeepSeek V3)/n-gram 查表/SpecInfer 树形投机。实测口径分报：SGLang+EAGLE-3 单 H100 158→373 token/s、论文3–6.5×、vLLM 70B 代码仅1.6×——引用带引擎/模型/任务/硬件。判重全库 SKILL 仅 CI 词面、AI 正文/refs 0 专节；四态=增，豆包自留地 0 落地。触发词：投机解码、speculative decoding、speculative sampling、草稿模型、draft model、拒绝采样、接受率、EAGLE、Medusa、MTP、无损加速。
+## §r1491B · 投机解码 Speculative Decoding：草稿-验证-拒绝采样，访存墙下无损加速（AI · 2026-12-21 实拉，≥6 独立域一手；全文 `references/r1491B_投机解码.md`）（本行仅留路由，内容零丢失）
 
 ## §r1491A · 机器生成的语义包出厂默认 `review-required`：没经人审不得当"已验证语义"（来源：HiveForensics-AI/knolo-core README（SHA 8e9bdff1，2026-12-21 r1491A 经 GitHub MCP 实拉）；逐串命中 `review-required` / `Human review is still required before those proposals are treated as validated semantics`）
 
@@ -491,9 +488,9 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **判据**：自动生成的知识／规则／标签，元数据里必须有成熟度字段（proposed → review-required → validated），下游只认 validated；没字段就按 proposed 处理。
 - **提升层**：工作流（生成物成熟度闸）／可复用 Skill（元数据必填项）。触发词：review-required、提议 vs 已提交、maturity。
 
-## r1492C-3 · 经验库按"域"分区且只读更早条目：防未来信息倒灌，基线要单独留一份（来源：同上 `docs/EXPERIMENTS.md`，SHA `bd52e150`，2026-12-21 r1492C 实拉；逐串命中 `a per-domain library` / `Tasks within a domain run in order and read only earlier entries` / `Libraries are separated by benchmark, executor, mode, budget, and seed` / `writing base_judged.json beside judged.json` / `harness2-report covers the refined harness only` / `Failed evaluations remain unscored rather than being counted as zero`；双键 `per-domain` 0 · `只读更早` 0）
-- **★经验库分区键是"域"，读权限是"只准往回看"**：`Tasks within a domain run in order and read only earlier entries`——同域内串行且只读更早条目，跨域才并发。→ 判据：**经验库一旦允许读后面的条目，评测就变成开卷**；防泄漏靠读写顺序，不靠事后审计。
-- **★库按五个维度分家：benchmark / executor / mode / budget / seed**：换任一维就换库，不许共用一套经验。→ 判据：**经验与产生它的配置绑定**；把 k=1 的经验拿去指导 k=3，等于用旧地图找新路。
-- **★基线必须单独落一份文件，报告只讲改后**：`harness2-judge --bases` 打分 reference executions 写出 `base_judged.json`，与 `judged.json` 并列；而 `harness2-report covers the refined harness only`。→ 判据：**报告页只有改后数字，对照必须能从旁边的 base 文件取到**；只有一条曲线的"提升"不可核。
-- **★失败的评测保持未计分，不补零**：`Failed evaluations remain unscored rather than being counted as zero`——补零会把"没跑成"算成"跑砸了"，同时把分母做小。→ 判据：**未跑 ≠ 失败**，两者要分开计数。
-- **提升层**：工具（分区库与对照文件）／工作流（读写顺序防泄漏）。触发词：per-domain library、earlier entries、base_judged、unscored、五维分库。
+## r1492C-3 · 经验库按"域"分区且只读更早条目（来源：`harness2/docs/EXPERIMENTS.md` SHA `bd52e150`，2026-12-21 r1492C 实拉；全文 `references/r1492C-3_经验库分域与只读更早.md`）（本行仅留路由，内容零丢失）
+
+## §r1534B · 测试时训练 TTT：把测试样本/上下文变成一次自监督更新（AI · 2026-12-22 实拉，ICML 2020/2025/2026 + arXiv:1909.13231 + PMLR v267 + 网易/硅星人 ≥5 独立域一手；全文 `references/r1534B_测试时训练TTT.md`）
+- **★独点1·第一代 TTT（分布偏移适配）**：Sun 等 ICML 2020 把单个无标签测试样本 x 变成自监督问题，预测前更新 θ(x)（不依赖未知标签 y），实验用 90° 旋转角预测；批量/在线流可延续参数状态；凸模型有效充分条件=主任务与辅助任务梯度相关。与 §r876C TTS（推理时多采样/搜索、不改权重）分工：TTT 改参数。
+- **★独点2·第二代 TTT-Layers（隐藏状态即模型）**：Sun 等 ICML 2025（arXiv:2407.04620）令 RNN 隐藏状态本身是模型 f(W)，更新规则=自监督损失上一步梯度下降，实例 TTT-Linear/TTT-MLP；125M–1.3B 规模与 Transformer 一样随上下文增长持续降困惑度，Mamba 16k 后平台期；TTT-MLP 仍有 memory I/O 挑战。
+- **★独点3·决策论视角与失稳边界**：ICML 2026 把核机制下 TTT 解释为隐式贝叶斯推断——更新须在谱上匹配 prompt 信噪比、对齐 query 相关特征方向；固定步数/子空间在偏移下失效，由 prompt 证据选步数有 PAC-Bayes 防过拟合保证。判据：报 TTT 必写四件（辅助目标、步数与子空间、是否改权重、单样本/流式与偏移假设）；过拟合 prompt 与改错子空间是首要失稳源。判重全库「测试时训练/test-time training」0 专节，四态=增，豆包自留地 0 落地。触发词：test-time training、TTT-Linear、TTT-MLP、distribution shift、hidden state as model、PAC-Bayes、update subspace。

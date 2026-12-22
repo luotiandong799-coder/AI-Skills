@@ -673,3 +673,8 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - **★接口一致不等于可互换，benchmark 收录更不等于兼容**：共享同一接口的判定模型推理能力与概率**不可互换**，跨 provider 迁移阈值等于重新发明阈值；文档里点名的例子是某模型"长文本被静默截断"，因此被排除在注册表外。判据：**选型第一问是"它会不会静默截断我喂的证据"**，第二问才是分数好不好看；被 benchmark 收录只证明它会做题，不证明它有原生类型化判定接口。
 - **★排序模型不做量规打分**：reranker 适合 boolean / choice / sort 这类相关性判定（召回闸门），不适合"按量规打 0–1 分"。判据：**用排序模型做评分，分数会退化成"和某条锚点文本的相似度"**。
 - **提升层**：模型（判定角色的分工与概率语义）/ 工具（类型化判定接口）/ 可复用 Skill（量规写法与选型检查单）。触发词：decision model、choice/score/boolean、probabilityTrue、index-aligned probabilities、observable score anchors、rubric travels with request、batch isolation、no automatic fallback、benchmark inclusion is not evidence、reranker not for rubric。
+
+## r1534A · 默认效应与选择架构（DI · 2026-12-22 实拉；全文 `references/r1534A_默认效应与选择架构.md`）
+- Samuelson & Zeckhauser (1988) 现状偏见为上位概念；Johnson & Goldstein (2003 Science 302:1338–1339) 器官捐献 opt-out 同意 86–100% vs opt-in 4–28%、在线 42%→82%，但实际捐献率仅差约 16%（16 vs 14 人/百万），登记≠实际；Madrian & Shea (2001 QJE) 401(k) 自动加入参与率高约 50pp。
+- 三机制（Dinner 等 2011）=努力/惰性、隐含背书、参照点/禀赋；Jachimowicz 等 (2019) 58 研究 n=73,675 元分析 d=0.68（95% CI 0.53–0.83），异质性大（消费域强、环保域弱、两项负效应），两驱动=endorsement + endowment。
+- 判据：登记与实际行为分栏；合伦理设计四件（反思后认可的默认、退出近零、透明、设而忘复核）；强既有偏好或不信任设置者削弱效应。触发词：default effect、choice architecture、opt-in/opt-out、status quo bias、endorsement、endowment、nudge vs sludge。
