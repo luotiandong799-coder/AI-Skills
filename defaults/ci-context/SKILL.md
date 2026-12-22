@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.17
+version: 2.31.18
 module: CI
 modules: CI
 ---
@@ -335,3 +335,11 @@ modules: CI
 - **`ownsCompaction: false` 不等于回落到内置压缩**：此时 `/compact` 与溢出恢复仍会调你的 `compact()`，写个空实现会把这两条通道废掉（官方原话 `A no-op compact() is unsafe for a non-owning engine`）。要么自己实现并置 `ownsCompaction: true`，要么在 `compact()` 里 `delegateCompactionToRuntime(...)`。
 - **压不动要认账**：`budget.compactionDeclined` 表示本轮早先请求的压缩什么也没压掉，此后本轮忽略 `requestCompaction`；未执行的请求要在每次 assembly 继续带 flag 直到 `compact()` 真跑（pre-turn assembly 不看该 flag）。
 - 与 §r1528A-2 分工：那条管"什么时候压、压不动怎么告警"，本条管"工具结果这一层怎么折才不毁缓存"。
+
+## r1530A-1 · 回到某条消息要把"三元组"给全：锚点读不传偏移、找不到就给空不给最新尾部、会话身份对不上直接拒（来源：docs.openclaw.ai `concepts/session-search`（9,850B，2026-12-22 r1530A 实拉 `.md` 直取；逐串命中 `Pass the returned sessionKey, messageId, and sessionId together to sessions_history to reopen the matched context` / `Omit offset when using an anchor` / `a missing or off-path message returns empty history rather than the newest tail; a sessionId that does not belong to the selected session key is rejected` / `directional history cursors continue through adjacent large messages without skipping them or reporting a false end of history` / `Large transcript windows may return fewer messages to stay within the source byte limit`；可见性/凭据泄露面已由 §r1496A-3 覆盖，本条只取**读回语义**作增量）
+
+- **★检索结果不是"能打开"，是"能原样回到那一段"**：一次检索命中要同时拿到 `sessionKey` + `messageId` + `sessionId` 三样，缺一不可地一起交给历史读取接口；只拿 key 打开的是"该会话最新尾部"，不是命中的那一句。判据：**搜索结果里必须带定位三元组**，只返回文本摘录的检索等于让模型凭记忆复述。
+- **★锚点读与分页读是两种调用，不许混参数**：用锚点定位时不传 `offset`；锚点读用 `limit` 控制前后各取多少条。判据：**"锚点 + 偏移"意味着两个坐标系叠加**，实现里必然出现"从锚点往前数 N 条遇到文件头"这类错位。
+- **★找不到就给空，不许回落成最新尾部**：消息不存在、或不在当前会话路径上，返回空历史；`sessionId` 不属于该 `sessionKey` 直接拒绝。判据：**"找不到就拿最新的顶上"是静默错位**——模型会拿另一段对话当证据往下推，而且完全看不出来。
+- **★方向游标要能跨过大消息，且不许谎报到底**：相邻消息很长时，游标继续推进而不是跳过它、也不提前报"没有更多历史"；反过来，为了守住源字节上限可以少返回几条。判据：**"少了"和"到底了"是两件事**，前者要能被继续翻页纠正，后者一错就是永久截断。
+- **提升层**：工具（检索结果的定位契约）/ 工作流（检索→回填上下文）。触发词：sessionKey messageId sessionId、omit offset with an anchor、empty history not newest tail、sessionId not belong、false end of history、byte limit fewer messages。

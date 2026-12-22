@@ -661,3 +661,15 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - **草稿有寿命（7 天）**：过期只能重生，且重生是新 take。→ 判据：批准即定稿，别排到下周。
 - **验收定稿的证据是"与原草稿逐帧一致"**：一致才证明是定稿而不是重新生成。→ 判据：交付前再扫一遍并留比对记录。
 - 同类决策结构可复用：任何"便宜档试错 → 贵档定稿"的供给（云资源预留、打印打样、外包试拍）都套这三步——算单价差、算丢弃率、算窗口期。
+
+## r1530A-2 · 判定层要独立于聊天层：三类答案各有形状、量规随请求走、同批问题互相看不见（来源：docs.openclaw.ai `concepts/decision-models`（31,855B，2026-12-22 r1530A 实拉 `.md` 直取；逐串命中 `Sharing the interface does not make their reasoning ability or probabilities interchangeable` / `An ordered array of rubric descriptions` / `index-aligned probabilities` / `probabilityTrue, from 0 to 1` / `Use descriptive alternatives and observable score anchors` / `The rubric travels with each request, so there is no separate rubric-registration step` / `Each question sees the same state and cannot see another answer in the batch` / `The tool collects no ambient conversation` / `Its trusted calling-agent binding selects the provider and model; input cannot override that identity or selection` / `There is no automatic fallback to a conversational model` / `Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility`；全库 `probabilityTrue` / `index-aligned` 0 命中）
+
+- **★判定是一个角色，不是提示词里的一句"请判断"**：主模型管对话与工具、utility 模型管短文本（标题/摘要）、判定模型管分类/量规打分/谓词判定。三者分开的价值：判定可以复用、可以批量、可以被测量，而塞进对话回合里的判断既不可复算也不可回归。判据：**同一判定每周要做 3 次以上，就该从提示词抬成一次显式调用**。
+- **★三类答案必须定形状，别用自然语言回**：`choice` 返回标签 + 同标签的 `probabilities`；`score` 返回有序量规描述数组对应的分数 + **与索引对齐的** probabilities；`boolean` 返回 `probabilityTrue`（0–1）。判据：**没有概率就没有阈值可调**——只回"是/否"的判定器，改判定线只能靠改提示词，无法量化。
+- **★量规随请求走，锚点必须可观察**：每题自带 `instructions` + `criteria`，没有"先注册量规"这一步。写量规的硬要求是**用可观察的锚点**（"一个流程被阻塞" / "大面积故障"），不是"低/中/高"。判据：**不可观察的锚点必然导致评分漂移**，而且漂移无法归因到量规本身。
+- **★同批问题互相隔离：有依赖关系就分两次调用**：同一批里每个问题都只看同一份 `state`，看不到别的题的答案。判据：**把"先分类再定级"塞进一批，等于让定级在不知道分类结果的情况下猜**；串行依赖必须串行。
+- **★证据要显式投喂，工具不吃环境对话**：判定调用只看到你显式传入的 state 与问题，不读环境会话与文件。判据：**"它应该知道我前面说过什么"是最常见的误判**——先收集证据再判定，不要指望它自己去翻。
+- **★provider 选择绑定在调用方，输入无法覆盖**：由可信的调用方绑定决定用哪个模型，请求内容改不了这个身份与选择；同时**不配就没有，也不会自动回落到聊天模型**。判据：**"没有判定模型就悄悄用聊天模型顶上"是安全与成本双重事故**——判定线会在无人察觉时漂移，用量也会串账。
+- **★接口一致不等于可互换，benchmark 收录更不等于兼容**：共享同一接口的判定模型推理能力与概率**不可互换**，跨 provider 迁移阈值等于重新发明阈值；文档里点名的例子是某模型"长文本被静默截断"，因此被排除在注册表外。判据：**选型第一问是"它会不会静默截断我喂的证据"**，第二问才是分数好不好看；被 benchmark 收录只证明它会做题，不证明它有原生类型化判定接口。
+- **★排序模型不做量规打分**：reranker 适合 boolean / choice / sort 这类相关性判定（召回闸门），不适合"按量规打 0–1 分"。判据：**用排序模型做评分，分数会退化成"和某条锚点文本的相似度"**。
+- **提升层**：模型（判定角色的分工与概率语义）/ 工具（类型化判定接口）/ 可复用 Skill（量规写法与选型检查单）。触发词：decision model、choice/score/boolean、probabilityTrue、index-aligned probabilities、observable score anchors、rubric travels with request、batch isolation、no automatic fallback、benchmark inclusion is not evidence、reranker not for rubric。

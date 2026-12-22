@@ -96,3 +96,13 @@
 - **★"还在流"不等于"还在忙"**：单条回答的 delta 或"尝试层结束"信号都不足以把会话标成空闲；会话列表/侧栏活动要等整轮结算，工具等人工审批时**审批状态优先级最高**。→ 判据：做"忙/闲"指示灯或自动回复时，别把首个 delta 当开工、别把 delta 停止当完工。
 - **★旧扁平配置键会被校验直接拒**：`*.chunkMode` / `*.blockStreaming` / `*.blockStreamingCoalesce` 必须写成嵌套形状（`channels.<id>.streaming.{chunkMode,block.enabled,block.coalesce}`），迁移用 `openclaw doctor --fix`。→ 判据：升级后"配置突然不生效"多为键形变更，先跑 doctor 再改代码。
 - **与 §r1239B-3（工具间隙插话）分工**：那条管输入时机，本条管**输出节奏与结算**。→ **提升层**：工作流（消息呈现节奏）/ 工具（流式与切块配置）。触发词：block streaming、preview streaming、no token delta、75 ms coalesce、settlement flush、chunkMode newline、textChunkLimit、approval precedence、doctor --fix。
+
+## r1530A-3 · "正在输入"是一次承诺：无提及的群聊必须真有可见活动才亮灯、静默 token 不算活动、自动续写即使 instant 也要等可见文本（来源：docs.openclaw.ai `concepts/typing-indicators`（4,905B，2026-12-22 r1530A 实拉 `.md` 直取；逐串命中 `Group chats without a mention: typing starts when the admitted run has user-visible activity` / `Silent reply tokens such as NO_REPLY do not count as text activity` / `Automatic transcript follow-ups, including Goal continuations: typing waits for visible reply text, even with instant or thinking configured` / `Session events: background events suppress typing` / `One keepalive covers every waited child on the same chat` / `A single failed typing call does not end detached typing; it stops after five failures in a row` / `typingIntervalSeconds controls the refresh cadence`；全库 `typingMode` / `NO_REPLY` 0 命中）
+
+- **★亮灯时机按"有没有人会被打扰"分档，不按"有没有在跑"分档**：私聊与带提及的群聊一进模型循环就亮；**没被提及的群聊要等真有用户可见的活动**才亮。判据：**在群里"没点到你却先亮灯"= 抢注意力**，比不回复更招人烦。
+- **★静默 token 不算活动**：像 `NO_REPLY` 这类"我决定不说话"的产物，在 `message` 模式下不触发亮灯。判据：**"决定沉默"这件事本身不该被看见**——一圈指示灯最后什么都没说，是典型的假承诺。
+- **★自动续写（含目标延续）即使配成 instant 也要等可见文本**：这一条优先级高于"仅消息工具回复立刻亮灯"。判据：**会话续写没有请求者在等**，先亮灯只是空转；但一旦开始出文本，工具活动可以维持灯亮，不能反过来起灯。
+- **★后台活动一律不亮灯**：会话事件、心跳类后台任务抑制指示灯。判据：**灯亮等于"有人在为你干活"**，后台巡检不是为你干活。
+- **★保活的归属要清楚：等子任务时由父回合统一保活，一个 chat 一盏灯**：从 spawn/yield/steer 开始，到最后一个被等的子任务结束（完成/失败/被杀/超时）、请求者被重置或改绑、网关关闭、或 agent 超时才停。静默模式与收集模式的子任务**不**起灯。判据：**每个子任务一盏灯会让群聊闪烁**，也让人误以为有多个人在并发回复。
+- **★单次失败不撤灯，连续五次才停**：调用失败不该表现为"闪烁后再无反应"；有意停止不算失败。刷新节奏默认 6 秒，且这是**刷新**频率、不是**起始**时机。判据：**把刷新频率当启动时机调，会得到"永远慢半拍"的灯**。
+- **提升层**：工作流（异步回复的可见性承诺）/ 可复用 Skill（指示灯与进度信号设计）。触发词：typingMode never/instant/thinking/message、NO_REPLY not activity、group without mention、background events suppress、one keepalive per chat、five failures in a row、refresh cadence not start time。
