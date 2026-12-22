@@ -146,3 +146,14 @@
 - **产物路径语义**：manifest 内 `path` 相对 manifest 目录，`targetPath` 是发布后的位置；每条 artifact 要带 kind/lane/label/alt/宽度，供报告直接排版。
 - **判重**：与 §r1439A-2 / §r1442C-3（抓取交付三轴）、wb-artifact-verification（产物验收）分工——那几条管"抓回来的内容合不合格"，本条管**桌面/端到端自动化跑完后如何留证、如何防"假通过"与"假复现"**；全库 `expectationMet` 0 命中、`evidence manifest` 0 命中、`inconclusive` 作为独立结局 0 命中。
 - **★提升层**：工作流（双 lane + 取证清单 + 三态收尾）／可复用 Skill（桌面自动化验收检查表）。触发词：evidence manifest、expectationMet、baseline/candidate、harness failure、inconclusive。
+
+## r1540C-1 · 浏览器快照 ref 不跨导航有效：失效就重拍，别按显示名自建定位符；batch 遇导航即中止（来源：docs.openclaw.ai `tools/browser-control`（18,255 B 抓取），2026-12-23 r1540C 实拉；逐串命中 `Refs are not stable across navigations` / `If an action fails, take a new snapshot and use the new ref` / `Unknown or stale axN refs fail immediately` / `Do not build locators from display names` / `names may be empty or longer than 900 UTF-16 units` / `returns an empty snapshot immediately if no element matches` / `stops after a main-frame navigation, reload, or close and reports aborted` / `marks the new ref lines [new]` / `newElements` / `existing-session` / `--continue` / `stopOnError=false` / `1,000,000 bytes` / `ACT_TARGET_ID_MISMATCH` / `ACT_EXISTING_SESSION_UNSUPPORTED`））
+
+- **★`axN` ref 只对"拍它的那个文档"有效**：主框架导航后旧 ref 全部作废，**动作失败的正确反应是重拍快照取新 ref**，不是复用旧 ref 重试；未知/过期 ref **立即失败**（不猜、不模糊匹配）。判据：**ref 是快照内的临时编号，不是元素身份**——任何"先抓一批 ref 存起来后面接着点"的做法都会在跳转后集体失效。
+- **★不要用可见名字自建定位符**：名字可能为空，也可能超过 **900 个 UTF-16 单元**，按名字匹配会既漏又误。要稳定就**按角色/结构定位**，或直接用一次快照里的 ref 完成整个动作链。
+- **★`--selector` 快照对"还不存在的元素"立刻返回空快照，不等待**：目标元素是异步出现的页面，先 `wait` 再拍，否则把空快照误读成"页面没这个元素"。
+- **★batch 一旦发生主框架导航/刷新/关页就停下并回 `aborted`**（带动作序号与跳过数）：多步脚本要按"每段一导航"切分，第一段提交表单、第二段重新拍快照再点；首次错误即停，`--continue` 等于把 `stopOnError` 关掉、失败条目仍会让命令非零退出。
+- **★batch 的边界是刻意收窄的**：只接受 click/clickCoords/type/press/hover/scrollIntoView/drag/select/fill/resize/wait/evaluate/close/batch，**不允许 open/navigate/snapshot**；`existing-session`（含接管用户 profile）**不支持 batch**；`--actions-file`/stdin 上限 **1,000,000 字节**；嵌套 `targetId` 冲突在**任何动作执行前**即拒绝（`ACT_TARGET_ID_MISMATCH`）。
+- **★重复快照会标注增量**：同一文档再拍一次 AI/角色快照，新出现的 ref 行标 `[new]` 并回 `newElements`（existing-session 与 `--format aria` 不返回）——"页面变了没有"可以不比对全文，只看这个增量字段。
+- **★错误码先分类再动手**：400 类（`ACT_KIND_REQUIRED` / `ACT_INVALID_REQUEST` / `ACT_SELECTOR_UNSUPPORTED`）是自己参数写错，重试无用；403 类（`ACT_EVALUATE_DISABLED` / `ACT_TARGET_ID_MISMATCH`）是策略/目标不允许；501 `ACT_EXISTING_SESSION_UNSUPPORTED` 说明这个模式压根不支持该调用；只有 500 `ACT_OPERATION_FAILED` 才是可考虑重拍的执行失败。
+- **提升层**：工具（浏览器自动化调用契约）／可复用 Skill（失败后的重拍—重定位顺序）。触发词：refs not stable、stale axN、900 UTF-16、empty snapshot immediately、aborted、newElements、batch 白名单、ACT_ 错误码。

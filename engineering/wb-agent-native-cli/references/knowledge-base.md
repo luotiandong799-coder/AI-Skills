@@ -204,3 +204,12 @@
 - **★提问元数据有硬约束**：一轮 1–3 问，`id` 用 snake_case、`header` 截到 **12 字符**；不得自加"其他"选项；回答**不授予任何额外权限**，跳过是整体拒绝。
 - **判重**：与 `agent-capability-assembly` §r1400B-2（可得面/降级/不加 Other/不给凭据）分工：那条管**谁能问、问不到怎么退回文本**，本条管**人工步骤的完成判据与无回答的默认路径**，重叠约 30%。
 - **提升层**：工作流（人在环的三出口设计）/ 可复用 Skill（提问契约字段）。触发词：Ready to recheck、Skip keeps work blocked、Stop this task、opening link is not completion、900s、no_answer、header 12 chars。
+
+## r1540C-3 · 命令面分三类、作用域各不同：指令可链但要分清"改下一条"还是"改整个会话"，未授权者的指令只是纯文本（来源：docs.openclaw.ai `tools/slash-commands`（28,524 B 抓取），2026-12-23 r1540C 实拉；逐串命中 `Messages with only a command` / `Send one alone to change the session, or put it before a task to change only that message` / `You can chain directives before a task` / `/exec security=... ask=... always applies only to its own message` / `/model and /<alias> change the session even when they come before a task` / `Directives from unauthorized senders are treated as plain text` / `A mistyped mode such as /queue backlog returns an error` / `Command replies stay in the session history` / `sensitive /config set and /debug set values are redacted` / `/btw and /side are not recorded` / `Overrides ... do not write to disk`））
+
+- **★命令面三分：`Commands`（整条只有命令，网关直接处理）／`Directives`（可单独用=改会话，放在任务前=只改这一条）／`Inline shortcuts`（立即执行，模型只看见剩下的文本，且只认已授权发送者）**。判据：**同一个词放的位置决定作用域**——把 directive 塞进任务里以为改了整个会话，是这类系统最常见的手滑。
+- **★两条例外必须记住**：`/exec security=… ask=…` **永远只作用于它自己那条消息**（要整会话改，走会话权限模式；单独发 `host=`/`node=` 才会持久），而 `/model` 与 `/<alias>` **即使写在任务前也改整个会话**。判据：**"能链式前置"不代表"作用域一致"**，一次链多个 directive 前先确认每个的生效期。
+- **★未授权发送者的 directive 一律当普通文本处理**，拼错的模式（如 `/queue backlog`）直接报错而不是静默降级——判据：**在群里看到"命令没生效"，先查发送者授权，再查拼写**，不要当成模型没听懂。
+- **★回执的留存与脱敏是分开的两条规则**：命令回执**留在会话历史里、模型大多能看见**；登录码、配对码与 `/config set`、`/debug set` 的敏感值会被**脱敏**；`/btw`、`/side` **完全不记录**。判据：**要模型后续能引用就用普通命令，要"说完不留痕"才用 `/btw`**。
+- **★`/config set` 写盘前先校验、非法直接拒；`/debug set` 只在内存里改运行时读取，不落盘**（重启即失）。两者默认关闭、仅 owner 可开。判据：**临时试探用 `/debug`、要长期生效才 `/config`**，反过来会把试验值留在磁盘上。
+- **提升层**：工具（命令面语义与作用域）／工作流（用 `/debug` 试、`/config` 定的两段式改配置）。触发词：three command types、directive 前置只改本条、/exec 只本消息、/model 改会话、unauthorized 当纯文本、回执留史、/btw 不记录、/debug 不落盘。
