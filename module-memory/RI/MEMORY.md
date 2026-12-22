@@ -248,3 +248,7 @@
 - ｜2026-12-20｜meta/ri-retrospective（r1489）｜Argyris&Schön1978单环=既定目标下侦测纠正错误只改行动策略(低层次/适应性/非战略)；双环=质疑并修正规范政策目标本身、改变使用理论背后假设(高层次/创造性/战略)｜证据：RI refs/r1489*
 - ｜2026-12-20｜meta/ri-retrospective（r1489）｜再学习deutero-learning=对学习过程本身的学习；组织防卫使组织停留单环且侵蚀单环能力、精于单环者不能破坏性创新；三环学习补双环对价值观社会系统觉察不足(Nielsen等)｜证据：RI refs/r1489*
 - ｜2026-12-20｜meta/ri-retrospective（r1489）｜复盘落点检测：只产出下次怎么做对=单环，触及目标/假设该不该改=双环；反复跨情境问题才升双环；改变行动但原假设未审视不应宣称根因已除｜证据：RI refs/r1489*
+
+- ｜2026-12-22｜meta/ri-retrospective（r1535B）｜Westrum 组织文化类型学（1988 会议报告/1993 章节/2004 BMJ Q&S 13(Suppl II):ii22-27）：文化=组织对问题与机会的响应模式，安全最关键问题是信息流（relevance/timeliness/appropriateness）；领导关注点塑造三型——个人权力→病态型、规则/职位/部门地盘→官僚型（默认状态）、使命→生成型，奖罚与资源跟随领导偏好｜证据：Westrum2004 一手PDF+DORA+psychsafety ≥5 独立域 2026-12-22 逐字；落 SKILL §r1535B→2.57.0 / refs/r1535B_Westrum组织文化类型学.md
+- ｜2026-12-22｜meta/ri-retrospective（r1535B）｜三型×六维：合作低/一般/高·信使被枪毙/被忽视/受训保护·责任推诿/狭窄/共担·桥接被阻止/容忍/鼓励·失败→替罪羊/正义/探查·新想法被压制/成麻烦/被落实；异常响应六档谱系 suppression→encapsulation→public relations→local fix→global fix→inquiry；复盘先问「坏消息到了之后系统怎么响应、信使有没有被保护」再谈个人问责｜证据：Westrum2004 Table1+DORA 逐字；落 §r1535B 独点2
+- ｜2026-12-22｜meta/ri-retrospective（r1535B）｜诚实边界：Westrum 明言类型学不是安全文化的直接测量，案例多系统检验少、文化—安全关系为假设；DORA 七点自评只看团队内趋势不可排名，MaPSCAT 五级/SAQ 六维不可混用；分工=§r796E 公正文化管事后如何对待个体、§r775C HRO 管持续可靠运作、§r901B Turner 管灾难孵化期｜证据：Westrum2004+psychsafety+CAAS+MRO 逐字；落 §r1535B 独点3；判重全库 Westrum 0 命中，四态=增

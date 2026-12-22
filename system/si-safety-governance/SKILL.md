@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.2.1
+version: 1.3.0
 module: SI
 modules: SI,EI
 ---
@@ -489,9 +489,9 @@ modules: SI,EI
 - **★强制开关按"生产 / 手动"分开，推荐只强制生产**：一刀切会把手动调试也锁死。→ 判据：取舍点是"线上不可见、调试可见"，两个开关不要捆在一起发。
 - **提升层**：工作流（策略分层与迁移盘点）／工具（reveal 与 floor 的区别）。触发词：redaction floor、minimum policy、can't be weaker、reveal scope、new workflows start at the floor、error metadata、production vs manual。
 
-## r1517C-1 · 护栏要按"四个检查位置"布点，而它的失效面是人工复核通道：复核关掉→护栏整个不跑，送审送不到人→工具照跑（来源：docs.n8n.io `build/build-and-manage-agents/guardrails-and-approvals.md`，10,148 字符，2026-12-22 r1517C 实拉；逐串命中 `If human review is off on the instance, the agent's guardrails don't run` / `If a review request can't reach a reviewer, the tool call continues` / `User messages agent` / `Agent responds to user` / `Agent calls a tool` / `Tool responds to agent` / `n8n selects all four by default, and you must keep at least one`）
+## r1517C-1 · 护栏四检查点与 fail-open 失效面（全文已下沉 references/knowledge-base.md 同名小节，r1536 正文预算下沉，零丢失）
 
-- **★护栏不是一个开关，是四个位置**：用户→agent、agent→用户、agent→工具、工具→agent；工具那一侧要单独管"结果回来时"（工具输出就是注入面）。至少留一个位置、默认全开——只挡输入不挡工具回包，等于只看前门。
-- **★真正决定它生不生效的是"人能不能被找到"**：实例关掉人工复核 ⇒ 护栏**整条不跑**（不是降级成阻断）；送审请求送不到复核人 ⇒ **工具调用继续**。这两条是 fail-open，必须在自己系统里写明：要么把"送审不可达"改成阻断，要么在审计里把这段风险标红。
-- **★判据**：问三句——复核人是谁、他不在线时怎样、关掉复核后护栏还在不在。三问答不出来的护栏，只是文档里的护栏。
-- **提升层**：工具（检查点布点）／可复用 Skill（护栏可达性检查表）。触发词：four check points、review off means guardrails off、unreachable reviewer、fail-open guardrail。
+## §r1536A · 日志注入 / 日志伪造 / CWE-117：外部输入写日志未中和，危害是完整性与不可抵赖（SI · 2026-12-22 实拉，MITRE CWE 5.1 + OWASP A09:2021 + OWASP Logging Cheat Sheet + vulhub + scyscan + SEI CERT IDS03-J ≥5 独立域一手；全文 `references/r1536A_CWE117日志注入.md`）
+- **★独点1·根因与 sink 分工**：CWE-117 逐字 `The product constructs a log message from external input, but it does not neutralize or incorrectly neutralizes special elements when the message is written to a log file`；攻击术语 Log forging，Base 级，ChildOf CWE-116、CanFollow CWE-93；后果落 Integrity / Non-Repudiation（伪造时间戳与条目掩盖痕迹、嫁祸、破坏自动解析、借下游日志处理工具 RCE），观察示例 CVE-2006-4624。与 §r894A（输入→HTTP 响应 sink）、§r823A（日志→JNDI sink，原文「不防非 Log4j 日志注入」）三道独立门。
+- **★独点2·参数化不等于已防**：OWASP Logging Cheat Sheet 逐字 `Do not use unstructured text log formats`（部分框架不把非结构化日志 CRLF 视为漏洞）+ `Parameterized logging alone does not prevent CR/LF log injection; use a structured encoder that escapes values correctly`；正解=结构化 JSON + 正确转义编码器 + 限长 + 跨信任域字段先校验（畸形字段安全替换并记校验失败，不丢整条安全事件）+ 一致输出编码与解码规范化（防 CWE-180/174）；`JsonTemplateLayout maxStringLength="500"` 只截字符串字符数，不封编码字节与总事件大小；SEI CERT `IDS03-J` 精确映射。
+- **★独点3·检测与三件独立事**：SAST source→sink 有效性 High；OWASP A09:2021 并列 CWE-778 漏记 / CWE-117 注入 / CWE-223 遗漏安全信息 / CWE-532 敏感信息入日志——拦 CRLF 不解决漏记，也不授权记口令/token（与 §r1346C-4 INFO+ 只记长度/id/哈希互补），日志级别按风险定防 alarm fog。判据报「已防注入」写三件（结构化 JSON、编码器转义 CR/LF 与分隔符、限长与跨信任域校验）。判重全库 CWE-117 0 专节，四态=增，豆包自留地 0 落地。触发词：CWE-117、log forging、log injection、IDS03-J、结构化日志、CRLF、JsonTemplateLayout。

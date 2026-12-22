@@ -2283,3 +2283,8 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★真正决定它生不生效的是"人能不能被找到"**：实例关掉人工复核 ⇒ 护栏**整条不跑**（不是降级成阻断）；送审请求送不到复核人 ⇒ **工具调用继续**。这两条是 fail-open，必须在自己系统里写明：要么把"送审不可达"改成阻断，要么在审计里把这段风险标红。
 - **★判据**：问三句——复核人是谁、他不在线时怎样、关掉复核后护栏还在不在。三问答不出来的护栏，只是文档里的护栏。
 - **提升层**：工具（检查点布点）／可复用 Skill（护栏可达性检查表）。触发词：four check points、review off means guardrails off、unreachable reviewer、fail-open guardrail。
+
+## §r1536A · 日志注入 / 日志伪造 / CWE-117（SI · 2026-12-22，全文 `references/r1536A_CWE117日志注入.md`）
+- 根因=外部输入写入日志未中和特殊元素；Log forging；Base，ChildOf CWE-116、CanFollow CWE-93；后果 Integrity/Non-Repudiation，示例 CVE-2006-4624；与 §r894A（HTTP 响应 sink）/ §r823A（JNDI sink，明言不防非 Log4j 日志注入）分工。
+- 防御=结构化 JSON + 正确转义编码器 + 限长 + 跨信任域字段先校验（畸形字段安全替换并记账，不丢整条安全事件）+ 一致输出编码与解码规范化；参数化占位符本身不防 CR/LF，`maxStringLength=500` 只截字符数不封编码字节/总事件大小；SEI CERT IDS03-J。
+- 检测 SAST source→sink 有效性 High；A09:2021 并列 CWE-778 漏记 / CWE-117 注入 / CWE-223 遗漏 / CWE-532 泄密，三件独立事；判据写三件（结构化 JSON、编码器转义、限长与跨信任域校验）。触发词：CWE-117、log forging、log injection、IDS03-J、结构化日志、CRLF。

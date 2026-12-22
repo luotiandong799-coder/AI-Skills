@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet 等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.72.0
+version: 1.73.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -492,7 +492,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## §r1490C · HP 滤波：惩罚趋势二阶差分提取周期（PDI · 2026-12-20 实拉，≥4 独立域一手；全文 `references/r1490C_HP滤波趋势周期分解.md`）（本行仅留路由，内容零丢失）
 ## §r1491C · 经验模态分解 EMD / Hilbert-Huang：数据自适应基，无预设基底（PDI · 2026-12-21 实拉，≥6 独立域一手；全文 `references/r1491C_经验模态分解EMD.md`）（本行仅留路由，内容零丢失）
-## §r1534C · GAMLSS 分布回归预测：协变量同时驱动位置/尺度/偏度/峰度（PDI · 2026-12-22 实拉，gamlss.com 官方+Rigby&Stasinopoulos+Cambridge 2024+地理科学进展+体育科学 ≥5 独立域一手；全文 `references/r1534C_GAMLSS分布回归预测.md`）
-- **★独点1·从 X→E(y) 到 X→D(y)**：Rigby & Stasinopoulos (2005) 令 y~D(μ,σ,ν,τ)，每个参数各有加性预测子 g_k(θ_k)=X_kβ_k+Σs_kj(x_kj)，分别管位置/波动/偏度/尾部；`gamlss.dist` 100+ 分布含截断/删失/零膨胀/有限混合。直接给条件分布→区间预测与异常 z-score/百分位曲线。与 §r1412C 分位数回归（不设全分布）、§r864B conformal（无分布有限样本覆盖）、§r815C GARCH（仅条件方差）分工。
-- **★独点2·GAIC 与归一化分位残差**：GAIC=GD+#·df（GD=−2lnL，#=2 AIC/#=log(n) SBC），stepGAIC/stepGAICAll.A/B 逐或全参数选项；连续用 r_i=Φ⁻¹(F(y_i|θ̂))、离散用随机化分位残差，模型正确时真值恒标准正态；诊断四件=residuals QQ / worm plot wp() / Q.stats（|Z|>1.96）/ centiles 百分位曲线。R 生态 gamlss / gamboostLSS / bamlss。
-- **★独点3·判据与边界**：报分布预测写四件（分布族与四参数链接、GAIC 惩罚因子、分位残差诊断、区间是条件分位还是 conformal 覆盖）；适用于强偏态厚尾与需同时预测波动和尾部（WHO 生长曲线/GLI/IMF/英格兰银行/水文）。边界=强分布假设不可免、多参数易过拟合、计算贵、不自带有限样本覆盖。判重全库「GAMLSS/分布回归」0 专节，四态=增，豆包自留地 0 落地。触发词：GAMLSS、distributional regression、μ σ ν τ、GAIC、normalized quantile residuals、worm plot、centile curves。
+## §r1534C · GAMLSS 分布回归预测：协变量同时驱动位置/尺度/偏度/峰度（PDI · 2026-12-22 实拉，gamlss.com 官方+Rigby&Stasinopoulos+Cambridge 2024+地理科学进展+体育科学 ≥5 独立域一手；全文 `references/r1534C_GAMLSS分布回归预测.md` 与 `references/knowledge-base.md` 同名小节，r1536 正文预算下沉，零丢失）
+
+## §r1536C · 贝叶斯模型平均 BMA：把「用哪个模型」积分掉，区间含模型间不确定性（PDI · 2026-12-22 实拉，Hoeting1999 + javiermeseguer + 台湾大气科学台风路径 PDF + 中央气象局 ENSO PDF + BayesBlend + Yao2018 ≥5 独立域一手；全文 `references/r1536C_贝叶斯模型平均BMA.md`）
+- **★独点1·恒等式与预测最优性**：`p(Δ|y)=Σ_k p(Δ|M_k,y)p(M_k|y)`，权重 `p(M_k|y)∝p(y|M_k)p(M_k)`，边际似然 `p(y|M_k)=∫p(y|θ_k,M_k)p(θ_k|M_k)dθ_k`，两两比为 Bayes factor；选择取 argmax、平均取全混合。适当对数评分下期望预测损失优于任一单模型（Madigan & Raftery 1994），混合方差含 between-model 项、单模型系统性低估不确定性；spike-and-slab 纳入概率即 BMA 权重；与连续收缩（horseshoe/Lasso 在单模型内压系数）正交。
+- **★独点2·2^p 不可穷举的三条路线**：Occam's window（剔除远差于最优者 + 可选剔除被简单嵌套模型支配者，常留 <100 甚至 <10）；MC³（add/drop 单项邻域 Metropolis 链，平稳分布 p(M|D)）；边际似然近似（共轭闭式 / bridge sampling / Chib 恒等式 / Laplace–Metropolis）。★先验敏感性=边际似然可被模型内先验散布主导。
+- **★独点3·M-closed / M-open 边界与实证反例**：渐近最优只在真 DGP 属于候选集（M-closed）时成立；M-open 下 N→∞ 权重塌缩到 KL 最近候选，且权重「像候选集已穷尽」。M-open 替代=pseudo-BMA / pseudo-BMA+（PSIS-LOO ELPD 归一化 + Bayesian bootstrap）。台风四模式实证 012–048h 显著优于等权（p<0.05）、060–120h 不显著、24h/48h 误差 65/110km；ENSO 三模式仅在信息明朗、模式差异大时占优，短预报期低相关下 `a_k+b_k f_k` 失效。判据报 BMA 写四件（候选集与先验、边际似然或 ELPD 口径、权重与 between-model 方差、M-closed/M-open）。判重全库 BMA 0 专节，四态=增，豆包自留地 0 落地。触发词：BMA、Bayesian model averaging、posterior model probability、marginal likelihood、Bayes factor、Occam's window、MC³、pseudo-BMA、PSIS-LOO、M-open。
