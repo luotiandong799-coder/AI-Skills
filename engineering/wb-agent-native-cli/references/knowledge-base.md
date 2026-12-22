@@ -176,3 +176,11 @@
 - **超时后的状态是"未知"不是"失败"**：`timeoutPhase: "tool_execution"` 表示工具可能已跑完也可能没跑，重放前必须查现状；已完成的工具结果在超时后仍留在 transcript 里。
 - **卡住分三档、两分钟起报**：`session.long_running`（确实还在跑/还在等模型或工具）、`session.stalled`（有工作在跑但近期无进展）、`session.stuck`（标着忙但什么都没跑，可自动恢复）。**等人、等容量、等工具、等重试都不算 stall**；stalled 即便关掉诊断，也会在 ≥5 分钟且 3 倍告警阈值后被停。
 - **无回答不等于空手而归**：模型没给答案时先**再问一次**（不许重跑工具），仍失败才判失败；纯 `NO_REPLY` 的回复不发送但同轮已发文本保留；改过文件却没跑检查时，会给一次"要么重跑检查、要么声明未测"的提醒。
+
+## r1538C-2 · "在线"只证明连接还在，不证明人在；判断在场要区分三件事：连接、最近活动、身份归属（来源：docs.openclaw.ai `concepts/presence.md`（8,867 B，2026-12-22 r1538C 实拉）；逐串命中 `Online means connected, even with an idle tab` / `Missing activity is null, which does not mean the person is inactive` / `Devices that are not linked to a person are listed separately. Matching names or IP addresses do not link them` / `Presence is live only. It cannot tell you about devices that have disconnected` / `A VPN can make it wrong. Presence never uses GPS` / `Truncated results are identified` / `Callers need operator.read ... Scheduled runs need an owner with that access`）
+
+- **在线 ≠ 在场**：挂着标签页也算在线；活动时间为 `null` 表示"没采到"，**不等于"人不活跃"**。→ 判据：要判断"人现在能不能回"，只能看最近活动时间本身，不能拿 online 当证据。
+- **设备归属不能靠名字或 IP 猜**：未绑定到人的设备单独列出，同名同 IP 也不会自动归人；要按设备 ID 查。
+- **只反映"现在连着的"**：断开的设备查不到，不能用来做"某人今天来过没有"的历史结论。
+- **位置是粗粒度且有假阳性**：网络位置可能因 VPN 失真，且从不用 GPS——不要据此推断真实所在地。
+- **读权限与截断要交代清楚**：查询需读权限（定时任务需属主身份），列表默认上限 50 条且截断会被标注——报"某人不在线"前先确认没被截断。

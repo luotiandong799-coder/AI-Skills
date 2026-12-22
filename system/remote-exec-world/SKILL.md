@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.7
+version: 1.10.8
 agent_created: true
 module: SI
 description: >-
@@ -211,3 +211,10 @@ description: >-
 - **私有检出的历史是短的，`git log` 会骗人**：拉取用 `--depth=64`，GitHub 再叠 `--filter=blob:none`；文件内容与 `git diff <base> <branch>` 是全的，但 `git log <base>..<branch>` 可能缺。要看全史得先从 origin 取基再加深两侧分支。**这解释了"本地明明有提交、远端日志里没有"的假象**，先怀疑克隆形态再怀疑丢提交。
 - **更新基线是显式三步而不是随手 merge**：先提交有未暂存改动的文件、结束未完成的 PR 准备 → 跑刷新动作拿回 `baseCommit` 与冲突清单 → 解冲突后带 `conflictsResolved: true` 与该 `baseCommit` 再跑一次 → 测试 + 自动评审 → 才能发布。**刷新未完成前发布被拒**；降级 OpenClaw 前必须先完成刷新，旧版本收不了尾。
 - **技能在沙箱里是只读副本**：`none` 放在沙箱工作区的 `skills`；`rw` 时工作区技能在 `/workspace/skills`，其他技能在 `/workspace/.openclaw/sandbox-skills/skills`。想在沙箱里"改技能再立刻生效"是不成立的，得走宿主侧。
+
+## r1538C-3 · 仓库工作树里的"自动准备脚本"是在宿主上跑的：只有直接连接的管理员能触发，且失败会连同分支一起删（来源：docs.openclaw.ai `concepts/managed-worktrees.md`（39,501 B，2026-12-22 r1538C 实拉）；逐串命中 `An executable .openclaw/worktree-setup.sh in the source repository can prepare a new worktree. It runs on the host, so only a directly connected administrator (operator.admin) can request it, for trusted repositories` / `These skip it: other Control UI chats, suggested tasks ... sandboxed sessions, required cloud profiles, and sessions_spawn children` / `OPENCLAW_SOURCE_TREE_PATH` / `OPENCLAW_WORKTREE_PATH` / `It has 120 seconds. A nonzero exit removes the worktree and branch` / `Snapshots include these files, except inside node_modules` / `Keep patterns narrow, or you can copy build outputs and caches`）
+
+- **这是"仓库决定、宿主执行"的口子**：脚本放在被检出的仓库里、却在**宿主**上执行——所以在不可信仓库上开它会直接变成任意命令执行。限制条件只有两条：必须是**直接连接的管理员**发起、仓库必须可信；沙箱会话、子代理、建议任务等路径**一律跳过**。
+- **失败即回收**：超 120 秒或非零退出，工作树与分支一起删掉，只回显最近输出与退出码/信号。→ 判据：把依赖下载、服务启动、交互式提示这类"可能挂住"的动作写进脚本，等于给自己埋一个"建了又被删"的循环。
+- **环境只给两个变量**：源检出路径与目标工作树路径；子模块要在脚本里显式初始化（即使开了递归）。
+- **复制清单要窄**：`.worktreeinclude` 用 gitignore 语法把被忽略的未跟踪文件带进新工作树，模式写宽了会把构建产物和缓存一起搬进去；快照包含这些文件但**不含 `node_modules` 内部**，恢复后要重装依赖。

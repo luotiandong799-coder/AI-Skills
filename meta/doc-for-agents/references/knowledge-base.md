@@ -47,3 +47,11 @@
 - **硬上限按字符算（默认 4,000），且只能调低**：注释与被替换掉的旧条目都算字数；超预算的共享文件**从中间截断**——最活跃的指令正好最容易丢；个人文件超限则整份不加载。
 - **记忆文件的加载范围要记住**：只在合格的一对一私聊会话加载，子代理 / 定时任务 / 群聊 / 渠道会话**不加载**——所以"写在记忆里让子代理遵守"不成立，必须写进会被加载的指令文件或直接放进任务提示。
 - **第三方技能包带启动钩子是真实风险**：知名技能包的一次修复就是在堵"仓库往会话启动里塞脚本"（来源：aiagents.org.uk《Best Agent Skills》2026-12-08，`Windows hook fixes include one that stopped a repo planting a script that ran at session start`）。→ 装外部技能包前先看有没有 hooks/启动脚本，别只看 SKILL.md。
+
+## r1538C-1 · 事件型提醒是"第四条通道"：纯关键词整词匹配、有冷却与次数预算、到期自动失效，且对话里说不取消就不取消（来源：docs.openclaw.ai `concepts/standing-intents.md`（4,164 B，2026-12-22 r1538C 实拉）；逐串命中 `It does not schedule work for a clock time` / `Aspiration ... Markdown with a review date` / `An intent fires when every word of at least one entry appears in the message as a whole word` / `Chinese, Japanese, and Korean text matches anywhere in the message` / `Matching uses keywords only, not a model` / `cooldownSeconds 24 hours` / `maxFires 3` / `expiresAt 90 days` / `For a clock time, the agent should use the existing scheduled-task path instead of creating a standing intent` / `OpenClaw never cancels one because of something you said in conversation` / `armed ... fired ... done ... expired` / `does not use up any fires`）
+
+- **四种意图分成四档，各有归处**：整点/周期 → 定时任务；**"当 X 被提到时提醒" → 事件型意图**；"这一季度想改进 X" → 带复核日期的 Markdown 便签；稳定偏好 → 偏好文件。→ 判据：把事件型要求写进定时任务只会变成"每天问一遍"，写进偏好文件则永远不触发。
+- **匹配是关键词整词、不用模型**：一个条目里每个词都要以整词出现才命中；中/日/韩文按"出现即匹配"，没有分词边界。→ 判据：触发词要挑不会被日常闲聊随便命中的词，否则冷却期一过就反复误触发。
+- **三个护栏参数是默认值也是上限思路**：冷却 24 小时、最多触发 3 次、90 天过期——到期自动退役，不需要人记着关。
+- **状态机六态**：待装/已武装/已触发（等冷却）/已耗尽/已取消/已过期；**"对话里说不要了"不会取消它**，必须显式取消。
+- **能力不支持时不算次数**：运行时若报"prompt hook 不支持、匹配跳过"，意图不会消耗触发预算——排障时先看这行日志，而不是以为它已经用过。
