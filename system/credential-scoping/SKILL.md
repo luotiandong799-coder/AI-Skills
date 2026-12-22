@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.12
+version: 1.23.13
 agent_created: true
 module: SI
 description: >-
@@ -426,3 +426,12 @@ description: >-
 - **判重**：`session-context-audit` §417 已管"交接载荷里没有凭据"这一条，本条只取其增量——短 ID 权威／slug 装饰、歧义给有界候选、凭据按 origin 隔离、隧道与 query 两处静默失效、限流≠凭据失效。全库 `shortId` 0 · `byte-for-byte` 0 · `rate-limited` 0。
 - **提升层**：工具（续接链接与短链设计）／工作流（多客户端接同一会话的凭据边界）／可复用 Skill（会话交接检查单）。触发词：credential-free handoff、short ID authoritative、slug decorative、ambiguous prefix returns candidates、tokens do not cross origins、loopback suppresses device auth、query-routed URL、rate-limited not rotate。
 
+## r1533C-3 · 凭据只以"引用"存在且沙箱只见令牌：后端不可用直接失败不回落明文，轮换按"代"过渡，迁移失败保留源 · 来源：GitHub `NVIDIA/NOCA`·`docs/credential-storage.md`（SHA `7302ba9ac47a70e9c298709c41165770ad3ba0c9`），2026-12-22 r1533C 经 GitHub MCP 实拉；逐串命中 `Locked, unavailable, denied, or unsupported backends fail without an unlock prompt or plaintext fallback` / `References contain no secret or resource name` / `A native sandbox receives only its service token, without the host reference, backend configuration, OAuth keys, or vault command` / `Linux service verifiers admit both generations during transition` / `Failure retains the source until verified replacement` / `references_detected` does not prove runtime or remote migration
+
+- **★引用不是密钥的别名，而是位置指针**：形如 `ncu1:<namespace>:<family>:<resource hash>:<generation>`，**不含密钥、也不含资源名**；元数据、列表、健康检查、日志与错误一律不出现密钥值，只有显式 `--raw` 才揭示。
+- **★后端不可用就失败，绝不回落**：锁定/不可用/被拒绝/不支持时**直接报错**，**不弹解锁、不回退明文**；宿主**从不代用户调用解锁或提示**。判据：任何"读不到就退回环境变量/明文文件"的降级都是漏洞。
+- **★沙箱只拿服务令牌**：沙箱内**没有宿主引用、后端配置、OAuth 密钥或 vault 命令**；解除链接即删令牌文件与配置；老 agent/不支持的运行时**直接要求升级**而不是宽松放行。
+- **★轮换按"代"过渡，不是一刀切**：新代生成 → 客户端更新 → **过渡期新旧两代都被接受** → 用活跃令牌过一遍 TLS 校验后再 `--clients-updated` 退役旧代；**先停旧的会把还没更新的客户端锁在门外**。
+- **★迁移顺序固定**：不可变目标 + **非密钥**暂存引用 → 回读比对 → 加密恢复副本 + 迁移日志 → **原子改写引用** → 验证解析器 → 删旧源；**失败保留源直到替换被验证**，中断的确认留下可恢复的 `staging`。
+- **★三条不许自欺的边界**：①运行中的进程可能把已解析凭据留在内存，**锁库不等于撤回内存**；②删掉旧明文文件**不保证物理擦除**；③`references_detected` **只证明本地有引用，不证明运行时或远端已迁移**。
+- **提升层**：工具（凭据引用与代际轮换）／工作流（迁移与回滚顺序）／可复用 Skill（凭据落位验收清单）。触发词：credential reference、ncu1、代际轮换、沙箱令牌、迁移保留源、staging。

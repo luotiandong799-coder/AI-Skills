@@ -181,3 +181,14 @@
 - **★自动注入只对 curated 层开放，这是安全属性不是调参**：日记与转写无论匹配多强都不自动注入，只能经显式检索或升级道取用——原文 `This restriction is a security property, not a tuning choice`。→ 判据：**未经策展的内容不许自己挤进提示词**。
 - **判重**：本条管**记忆层级边界、溯源闭集、污染传播与洗清、取代键、写入优先于检索**；与 §r1264B-3（自动注入只留 `recall.summary` 一个字段、triggers/importance 限额）分工：那条管**注入面的字段契约**，本条管**内容凭什么有资格被记住与注入**，重叠约 35%。
 - **提升层**：工作流（记忆写入与召回）／可复用 Skill（可信度归类四问：谁说的、从哪来、轮内是否被污染、是否已被取代）。触发词：curated vs episodic、origin 四态、never defaulted to owner、taint 整轮传播、steer 继承污点、supersession key、检索不写入、写入才是难点、记忆故障不阻塞回复。
+
+## r1533C-1 · 未来的事分三种住所：时钟任务 / 事件意图 / 愿望，事件意图是有生命周期的行不是模型判断 · 来源：docs.openclaw.ai `concepts/standing-intents.md`（7,042 B），2026-12-22 r1533C 实拉；逐串命中 `Standing intents are prospective memory` / `A trigger term matches when it appears as a whole token of the turn` / `Terms written in CJK ... match as literal substrings instead` / `Matching scans at most 256 scoped candidates per turn` / `No model call occurs in the matching path` / `TriggerBench finds that prospective recall decays as context grows and can drift into an always-remind heuristic` / `OpenClaw never infers cancellation from ordinary conversation`
+
+- **★先分住所，再谈实现**：到点执行归**定时任务**（cron）、"某人提到某事时提醒"归**事件意图**（standing intent）、"这个季度把清单改好"归**带复核日期的 Markdown 愿望**。三者混放，必然出现"提醒不看上下文"或"愿望被当成定时任务天天响"。
+- **★存在所属 agent 的 SQLite，回复前检查**：事件意图不是提示词里的口头承诺，是**一行可查的状态**；每轮合格回复前在权威行上复核频道/发送者范围、过期、冷却与触发预算（同一同步事务内）。
+- **★匹配不用模型**：规则式 FTS 关键词预筛，比较文本**小写 + NFC 归一**（不改存储描述与注入文本）；触发词按**整词**匹配；**中日韩文字按字面子串匹配**，因为 FTS 分词器会把无空格的中文句切成一个整词。触发条件=**某一个触发条目里的全部词**都命中，不是任一词命中。
+- **★有扫描上限与优先级**：每轮最多扫 256 个带范围的候选，中日韩字面候选在索引扫描之后追加且共享该上限——**既有整词命中优先**。判据：不设上限的触发词集合会被噪声词拖慢回复主路径。
+- **★生命周期是显式状态机**：armed → 命中后进冷却 → 预算耗尽 `done` / 过期 `expired` / 显式取消 `cancelled`；维护只在**下一个已知截止时间**跑，没有活跃意图就完全不轮询；重启后补处理逾期。
+- **★取消永不推断、迟到永不消耗**：原文 `OpenClaw never infers cancellation from ordinary conversation`（引 ProEvent arXiv:2607.17701：主动系统常过度反应且不会取消）；钩子超时后的迟到完成**不能消耗一次 fire**；宿主不支持 `hookInvocation` 就**跳过匹配且不消耗**并记错误。
+- **判据**：给 agent 做"到点/到事件提醒"，先问"这条意图存在哪一行、什么时候失效、谁来取消"，答不出就还是提示词幻觉。
+- **提升层**：工作流（前瞻性提醒的设计）／工具（触发器匹配与生命周期字段）／可复用 Skill（意图归宿决策表）。触发词：standing intent、prospective memory、触发词匹配、fire budget、cooldown、显式取消。

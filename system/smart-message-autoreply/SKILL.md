@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.10.3
+version: 1.10.4
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -444,3 +444,13 @@ modules: OI,PI
 - **★排队也要立刻给反馈**：打字指示器在**入队瞬间**就点亮（通道支持时），等待期间用户看到的是"在处理"而不是"死机"。
 - **判重**：本条管**忙时四态处置、掩蔽策略的正文可见性、协作 steer 的授权面、排队计数的两个口径**；与 §r1252B-1 入站去重、§r1508B-2 两层流与 chunkMode、§r1531A-3 主会话通知合并不同轴，重叠约 30%。
 - **提升层**：工作流（会话背压处置）／可复用 Skill（忙时消息处置决策单）。触发词：steer/followup/collect/interrupt、cap 只管轮次、drop summarize vs old、Dropped N queued messages、协作 steer 借权限、queueAhead 非预测、queueDepth=0 仍在排。
+
+## r1533C-2 · 插队只在"调用边界"生效：顺序批每调一个查一次、并行批不设检查点，被跳过的调用必须有配对事件与合成结果 · 来源：docs.openclaw.ai `concepts/queue-steering.md`（29,368 B），2026-12-22 r1533C 实拉；逐串命中 `In sequential mode, OpenClaw launches the first executable call without checking steering` / `In parallel mode, OpenClaw prepares and launches calls together without a steering checkpoint` / `A steer that arrives after a parallel batch launched never skips it` / `Every skipped call receives paired tool start/end events and a synthetic result` / `Skipped to process an incoming message.` / `A timeout without proven withdrawal remains non-replayable`
+
+- **★两种批次两种检查点**：顺序模式下**第一个可执行调用照样发出、不检查**，从这条助手消息已有调用开始后，**每个后续调用前**都检查（含异步解析、参数校验、预执行钩子之后）；并行模式**整批一起发、没有检查点**。
+- **★"已经有人在等"会改写批次形态**：若批次启动时已有 steer 在等，则该批**降为顺序执行**——第一个仍启动，未启动的尾部可被跳过；但**已被模型响应取走的 steer 不算在等**，排在它后面的也不算，两者都在该批之后到达模型；**批次已启动后才到的 steer 永不跳过该批**。
+- **★跳过必须留痕且必须成对**：被跳过的调用要有**配对的 start/end 事件**与**合成结果** `Skipped to process an incoming message.`，界面标 Skipped，让模型知道"这个工具没跑"；否则模型会基于假结果继续推理。
+- **★排空位置固定在工具结果之后**：批次结算后在**停止钩子或下一次模型调用之前**再检查一次 steer，把排空的原文附在工具结果之后、下一次 LLM 调用之前。
+- **★交付截止只有"被证明撤回"才可重放**：调用方要截止时间时，只有运行时**证明它移除了那条确切的排队消息**，才把输入退回 followup 队列**原位**；**超时但未证明撤回的一律不可重放**（运行时可能仍会消费）；`runtimeReason` 至少分 `tool_boundary_timeout`（有工具仍在跑）与 `transcript_commit_timeout`（无活跃工具但缺回执）。
+- **★与 §r1532A-1 的分工**：那条讲"四种忙时处置各自的代价"，本条讲**处置发生在哪个调用边界、以及被跳过时如何留证**；重叠约 35%，增量在检查点位置与跳过语义。
+- **提升层**：工作流（长工具链中途插话）／工具（跳过事件与合成结果契约）／可复用 Skill（插入点验收清单）。触发词：steering checkpoint、parallel batch、跳过合成结果、proven withdrawal、runtimeReason。
