@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.215.5
+version: 1.215.6
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -401,3 +401,14 @@ the CLI only adds atomicity and an audit trail.
 - **★作用域用宿主原生的会话标识，且不许出现"无发送者"的授权主体**：会话作用域取渠道原生 chat id，不用网关内部的路由键或其话题后缀；即便显式写 `anywhere` / `anyone`，也仍要求创建它的那个发送者身份，因为匹配钩子无法在后续回合安全地维持一个"没有发送者的属主"。判据：**作用域键要在创建期与匹配期是同一个东西**，否则换一层路由就永久失配。
 - **★超时不得消耗额度，空闲不得轮询**：匹配等待数据库准入超时、或宿主不支持该钩子能力时，**跳过匹配而不是消耗一次触发**；没有活跃意图时不周期扫库，只在下一个已知截止时刻调度过期与冷却，重启时补处理已逾期项。判据：**配额只应被真正的命中消耗**——把"没匹配上"记成一次触发，用户在毫无察觉时就把预算烧完了。
 - **提升层**：工作流（事件型记忆的匹配与配额）/ 可复用 Skill（触发器设计）。触发词：CJK literal substring、FTS tokenizer、entry-level AND、NFC normalize compare only、256 candidate cap、native chat id scope、senderless principal、late completion cannot consume a fire、no polling without active intents。
+
+## r1531A-3 · 主会话是"收敛点"不是"大聊天窗"：三类事件各自合并、创建不额外唤醒、摘要满了丢最旧 · 来源：concepts/main-session，r1531 实拉
+
+- **★新建会话只排一条有界通知，且不触发额外唤醒**：默认在 agent 的 Home 会话里排队一条系统通知（会话键、可用标题、创建者、创建来源），Home 在**下一个回合或定时心跳**才看到。草稿、隐身上下文、隐藏的内部会话、定时 cron 运行都不通知；重置或重开已有会话不重复通知。判据：**"创建"是一个状态变化，不是一次对话的开始**——为它单独唤醒模型，等于每开一个窗就烧一次上下文。
+- **★待处理创建共享"一条"有界内存摘要，写满丢最旧**：多个 pending 创建共用一个有界摘要，把队列容量留给提醒等其它事件；摘要保留最近元数据、满了丢较旧条目，且**不会让 Home 订阅这个会话后续的活动**。判据：**通知队列要有容量上限和淘汰规则，否则高频事件会把真正重要的提醒挤掉**（例如 20 个后台任务创建能把 1 条关键提醒挤没）。
+- **★群/房间活动按会话合并，绝不"一条消息一次唤醒"**：在 `per-group` 默认作用域下，群会话彼此隔离但主会话自动观察它们；活动以 compact notice **按会话合并**入队，agent 在下一次运行时（用户下一条消息或心跳）才看到。系统提示里会点名被观察的群，让模型知道"最近活动发生在哪"。判据：**唤醒预算是"会话数×回合"，不是"消息数"**——按消息唤醒，一个活跃群就能把回合预算吃干净。
+- **★后台子任务回报给"发起它的那个会话"**：子 agent 与派生会话把结果报回发起方，从 Home 发起的就回报 Home。判据：**回报地址由发起边决定，与任务执行地无关**，否则并行子任务的结果会落进半个不相干的上下文里。
+- **★心跳是把"排队"变成"感知"的那一步**：定时心跳指向主会话，即使你没说话，排队的通知也会在这时被消费。判据：**没有心跳的通知机制只是写日志**——合并通知必须配一个"必然会来"的消费时机。
+- **判重**：`agent-guild` §r1226B-1 管"唤醒源三分（CRON/PUSH/POLL）、空闲不烧模型"，§r1312B-2 管"唤醒由成功对账消费"；本条管**合并粒度、队列容量与淘汰规则、回报地址由发起边决定**，与之重叠约 35%。全库 `notifyOnCreate` 0 命中。
+- **提升层**：工作流（通知合并与唤醒预算）／工具（有界摘要队列）／可复用 Skill（事件通知设计清单）。触发词：notifyOnCreate、bounded in-memory summary、coalesced per conversation、one wake per turn not per message、report back to originating session、heartbeat consumes queue。
+

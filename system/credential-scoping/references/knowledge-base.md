@@ -404,3 +404,15 @@
 - **★密钥来源优先级不存在"通用默认"，必须在配置里写死并做检查**：同一天两条一手事实方向相反——OpenHack 是"环境变量里的 key 优先于已保存的 key"，OpenClaw（§r1526C-2）是"已存 profile 优先于环境变量，先试旧 key 会一直失败"。判据：**优先级是产品决策，不是自然规律**；接一个陌生工具前先实测"两个来源同时存在时谁赢"，把结论写进技能，别按上一家的记忆套。
 - **★密钥只影响出站，不回流到任何"可读面"**：密钥不出现在仪表盘 API 的返回里、不进报告文件，落盘权限收到仅属主；同时承认一个现实——本机明文存 `credentials.json` 是这类工具的常态，所以真正的边界在"谁能读那个文件"。判据：**验证密钥安全只问三句：谁能读到、会不会被回传、轮换要改几处**。
 - **提升层**：工具（凭据来源与隔离调用）/ 工作流（第三方 CLI 接入检查单）/ 可复用 Skill（优先级与回流面清单）。触发词：reuse login without copying tokens、isolated temp dir、native tools disabled、env key vs saved profile precedence、keys not returned in reports、owner-only file permissions。
+
+## r1531A-1 · 会话续接链接"能指路不能带钥匙"：载荷只放会话键＋地址、短 ID 权威而 slug 只装饰、歧义给候选不猜 · 来源：concepts/session-attachment，r1531 实拉
+
+- **★续接串是"路标"，凭据必须另走一条路**：控制台复制出来的 `resume` 命令只带一段不透明、带版本的载荷，里面仅编码 `agent:<agentId>:<rest>` 这个会话键与该 Gateway 的 WebSocket URL；不含 token、密码、设备凭据。键长度上界 512 个"用户可见字符"，字母表是 URL-safe 的，所以在 POSIX shell、PowerShell、`cmd.exe` 里都无需加引号即可粘贴。终端侧独立完成认证。判据：**一个可粘贴串忘记清除就等于把凭据留在聊天记录里**——凡是会进聊天框、工单、截图的字符串，都不许装秘密。
+- **★短 ID 权威，显示 slug 只是装饰**：短形式取会话 UUID 前 8–32 位小写十六进制、去横线；slug 仅在同前缀出现多义时，用"完全相同的 slug"打破平局。CLI 短链里 `agentId` 段也只是装饰——Gateway 按 short ID 解析，不受该段约束。判据：**把人类可读的部分当权威，等于让改名/拼错直接指向错会话**。
+- **★歧义不猜：最多给 10 个最近候选，让调用方去要更长的前缀**：解析失败返回的是有界候选集，不是"最像的那个"。判据：**自动纠错在会话维度上的代价是"你读/写进了别人的会话"**，所以宁可让用户多打几个字符。
+- **★凭据按 origin 绑定，且"同机不同协议"不共享**：URL 或 gateway shorthand 权威地选定一个归一化 origin，OpenClaw 绝不复用另一 origin 的配置凭据或设备 token；免密续接只在显式 WS URL 与 profile 的 mode/URL **逐字节一致**时才复用（本地/public origin 仅本地模式可用，远端仅 `gateway.remote.url` 可用），不搜其他 profile，host/port/path 任一不符就退回显式凭据。公共 origin 不继承本地 listener 的 TLS pin，要单独 `--tls-fingerprint`。判据：**"同一台机器"不是信任边界，"同一 origin"才是**。
+- **★隧道与 query 是两个静默失效点**：走 SSH 隧道的只读检查会抑制已存设备凭据——回环传输识别不出远端 origin，显式凭据仍可用；带 query 的 Gateway URL 产不出免密命令，因为认证与设备 scope 不认 query，且控制台不会替你剥掉它。判据：**"能连上"和"用的是哪套身份"是两件事**，隧道/反代场景必须显式声明身份来源。
+- **★限流不要当成凭据坏了**：失败分类是"结构化优先、文本兜底"，`rate-limited` 表示失败次数过多触发临时锁定，正确动作是等锁定过期，**不要旋转凭据**；`scope-mismatch` 是 token 有效但缺 scope，走 scope 升级而不是换 token；`auth-rejected` 才考虑轮换。
+- **判重**：`session-context-audit` §417 已管"交接载荷里没有凭据"这一条，本条只取其增量——短 ID 权威／slug 装饰、歧义给有界候选、凭据按 origin 隔离、隧道与 query 两处静默失效、限流≠凭据失效。全库 `shortId` 0 · `byte-for-byte` 0 · `rate-limited` 0。
+- **提升层**：工具（续接链接与短链设计）／工作流（多客户端接同一会话的凭据边界）／可复用 Skill（会话交接检查单）。触发词：credential-free handoff、short ID authoritative、slug decorative、ambiguous prefix returns candidates、tokens do not cross origins、loopback suppresses device auth、query-routed URL、rate-limited not rotate。
+

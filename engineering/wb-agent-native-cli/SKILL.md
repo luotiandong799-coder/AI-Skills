@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.2
+version: 1.17.3
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -201,3 +201,14 @@ modules: EI
 - **★报告与进度分通道：结构化结果只走 stdout，过程日志一律 stderr**：`--json` 时最终报告写 stdout，进度写 stderr。判据：**混在一个流里 = JSON 永远解析不了**；只要有一条"正在扫描第 3/10 个文件"混进 stdout，下游 `json.loads` 就整段失败。给机器用的输出必须独占一个通道，人可以另开 `--format text`。
 - **★成本与时间双上限，按"先到先停"执行，且价格未知时明说未知**：每次运行同时设时间上限与花费上限，谁先触发就停；花费上限依赖模型单价，订阅制或无公开单价的模型**花费显示为 unknown，只保留时间上限**。判据：**估不出钱就别说"有预算保护"**——写 unknown 比填一个猜的数字安全，因为猜的数字会让用户以为有闸门。
 - **提升层**：工具（退出码与通道契约）/ 工作流（CI 闸门、预算闸门）。触发词：exit code 2、fail-on threshold、open validated finding、progress to stderr、json to stdout、spend limit、time limit whichever comes first、price unknown。
+
+## r1531A-2 · 稀疏分页扫描要交出"停因＋续取凭据"，而不是让调用方靠空页猜到底 · 来源：concepts/session-tool，r1531 实拉
+
+- **★`limit` 与 `matchLimit` 数的是两种东西**：`limit` 数源消息，`matchLimit`（1..256）数"匹配到的行"——后者会一直往前翻页直到凑够匹配数。最后一页整页保留，所以**结果可以超过目标数**；此模式下 `limit` 默认 32、单次上限 64。判据：**"我要 5 条"和"我要扫到 5 条为止"是两个预算**，API 必须能分别表达。
+- **★扫描有硬预算，且预算耗尽是一个合法终点**：每次调用最多 8 次内部读、最多请求 256 条源消息、响应不超过 80 KiB，三条中任一先到就停。判据：**没有预算的分页等于一次调用把整个历史拉进上下文**。
+- **★`stopReason` 是五态闭集，且只有它能回答"到底了没有"**：`target`（够了，用 `olderCursor` 继续）、`end`（确实没有更早的可见历史）、`budget`（读/消息/字节预算截断，有游标就续）、`noCursor`（没有可用游标，**即便 `hasMore` 为真也必须停**）、`reset`（历史窗口变了，结果作废并置 `windowReset`，必须回尾部重扫）。判据：**空页不等于到底**——空页仍可能有更早历史，判断"到底"只认 `stopReason === end`，不认"这次没返回东西"。
+- **★游标只有一种合法用法，混用要显式禁掉**：可以从尾部开始，或把 `olderCursor` 当 `cursor` 传入；此模式不得使用 offset、更新方向的游标、`messageId`、`sessionId`、`pendingBefore`。判据：**双向游标加匹配预算会互相打架**，产品必须写明"这些参数不许同时出现"，不能靠调用方自觉。
+- **★失败结果落在窗口外时，用"源消息 ID"重读，而不是"工具调用 ID"**：`scan.resultAnchors` 存的是源消息 ID；重读时用它 + 更大的 `limit` + 不带 `matchLimit`。拿 `toolCallId` 去读只会读不到。判据：**锚点必须指向"消息在历史里的位置"，而不是"这一次调用的记录"**。
+- **判重**：`defaults/ci-context` §r1530A-1 管"单条锚点回读"（三元组、不传偏移、找不到返回空）；本条管**多页扫描的预算与停因语义**，重叠约 25%。全库 `matchLimit` 0 命中；`stopReason` 有 3 处，但无一条讲"五态闭集＋空页不等于到底"。
+- **提升层**：工具（分页扫描 API 契约）／工作流（长历史里找活动）／可复用 Skill（分页接口验收清单）。触发词：matchLimit、limit counts source messages、last page kept whole、stopReason target/end/budget/noCursor/reset、empty page still has history、resultAnchors、windowReset。
+
