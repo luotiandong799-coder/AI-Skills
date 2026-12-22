@@ -157,3 +157,13 @@
 - **判重**：`defaults/ci-context` §r1530A-1 管"单条锚点回读"（三元组、不传偏移、找不到返回空）；本条管**多页扫描的预算与停因语义**，重叠约 25%。全库 `matchLimit` 0 命中；`stopReason` 有 3 处，但无一条讲"五态闭集＋空页不等于到底"。
 - **提升层**：工具（分页扫描 API 契约）／工作流（长历史里找活动）／可复用 Skill（分页接口验收清单）。触发词：matchLimit、limit counts source messages、last page kept whole、stopReason target/end/budget/noCursor/reset、empty page still has history、resultAnchors、windowReset。
 
+
+## r1536C-3 · 给 agent 的 CLI 有一组"不可检查就不执行"的硬边界：命令形状先过关，才轮到能力设计（来源：docs.openclaw.ai `tools/exec.md`，28,157 B，2026-12-22 r1536C 实拉；逐串命中 `In every mode, including full, exec rejects commands that it cannot check` / `Control characters: carriage returns, vertical tabs, or form feeds outside quotes` / `more than 131,072 characters, or more than two shell wrappers such as bash -c inside each other. Use a script file` / `All commands, if the command parser cannot load` / `env.PATH and loader variables (LD_*, DYLD_*) are rejected on hosts` / `exec denied: executable could not be resolved` / `If the node or Gateway is not available, host=node fails. It never runs the command locally instead` / `The end of the agent's turn does not` / `limited to 64 MiB and are deleted with the conversation` / `Full output: <path>`）
+
+- **★三类命令在"所有模式"下都被拒，包括全开**：① **引号外的控制字符**（回车、垂直制表、换页）——CRLF 要先转 LF，需要真回车就用 `printf '\r'`，Windows 接受 CRLF；② **超过 131,072 字符**，或**嵌套超过两层 shell 包装**（如 `bash -c` 套 `bash -c` 再套一层）——**改写进脚本文件**；③ **命令解析器加载不了时，全部命令被拒**。→ 判据：**包装 CLI 的第一步是保证它能被解析**，长命令一律落到脚本文件，别拼一行巨串。
+- **★宿主上 `env.PATH` 与 loader 变量被直接拒**：`LD_*`、`DYLD_*` 不允许通过 `env` 注入。→ 判据：**"我自己带 PATH 进去"这条路在宿主上不存在**——要换可执行位置就写绝对路径，或改配置。
+- **★`exec denied: executable could not be resolved` 是"找不到程序"，不是权限问题**：要么名字拼错，要么网关的 `PATH` 里没有——用绝对路径。→ 判据：看到这条别再调审批配置，先去验可执行文件存不存在。
+- **★`host=node` 永不回落本地**：节点不可用或网关不可用，命令就失败，**不会退化成"在当前机器上跑"**。沙箱开启时 `auto` 会把命令留在沙箱里，并**按次拒绝** `host=node`/`host=gateway`（要换就改 `tools.exec.host` 或 `/exec host=...`）。→ 判据：**"执行面"要么显式指定、要么留在沙箱**，任何"就地跑一下"的降级都不存在。
+- **★长任务的三个硬参数**：`yieldMs`（默认 10,000，最大 120,000）到点返回并让命令继续；**`/stop` 与 Stop 按钮会取消它，但"agent 回合结束"不会**；`awaitResults`（等结果而不是轮询，优先于 `yieldMs`，**不能与 `background: true` 并用**）；节点上的命令**永远前台**。→ 判据：**回合结束不是进程边界**，别把"下一回合"当成"命令已结束"。
+- **★输出与结果的口径是写死的**：后台命令结束时 agent 会拿到新的一轮（退出码、耗时、**最后 2,000 字符**），超出部分给 `Full output: <path>`；网关宿主上的输出文件**上限 64 MiB 且随会话删除**；沙箱与节点**不产生输出文件**；不想被这些回合打断就 `tools.exec.notifyOnExit=false`，改为 `process poll` 取。→ 判据：**验收只看尾部 2,000 字符是不够的**——要判完整结果就得读那个 path。
+- **提升层**：工具（拒绝清单、`yieldMs`/`awaitResults`、输出上限）／工作流（把长命令写进脚本文件、验收先读全量输出文件）／可复用 Skill（"包壳前先过形状检查"：控制字符、长度、包装层数、可解析、PATH/loader 不可注入、可执行文件可解析）。触发词：exec rejects、131,072、两层 shell 包装、CRLF、env.PATH、LD_*/DYLD_*、executable could not be resolved、host=node 不回落、yieldMs 120000、Full output path、64 MiB。

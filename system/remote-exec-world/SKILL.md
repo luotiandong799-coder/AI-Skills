@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.5
+version: 1.10.6
 agent_created: true
 module: SI
 description: >-
@@ -192,3 +192,13 @@ description: >-
 - **★限额与恢复的方向不对称**：计数跨暂停、审批与重启累积；**调高限额不给运行中的任务加额度**，**调低则按更严的值生效**；无上限的任务恢复时可以接受一个 `max_model_requests`，且按**已用量**校验；进程在"已预留未发送"时崩溃，这个请求**仍可能被计入**。
 - **判别**：给任意 agent 加预算，先写清"记的是预测还是动作"，再写清"改配置对在跑的任务有没有效"——这两条不写清，预算就是装饰。
 - **提升层**：工具（预算记账口径）／工作流（长任务额度与恢复）／可复用 Skill（预算字段设计清单）。触发词：max_steps、max_substeps、max_model_requests、substep_budget_exhausted、预算恢复、并发额度。
+
+## r1536C-1 · 提权不是"绕开沙箱"，是换执行面：四道门全过才成立，且它绕不过自己门外的那四件事（来源：docs.openclaw.ai `tools/elevated.md`，5,255 B，2026-12-22 r1536C 实拉；逐串命中 `Elevated mode lets it run commands outside the sandbox instead, with your approval rules` / `It cannot bypass a sandbox that the session creator's role requires` / `Elevated mode only changes behavior when the agent is sandboxed` / `Run outside the sandbox, and skip approvals if your exec policy already allows everything` / `skips approvals only when the effective policy is security full and ask off` / `Inline directive on the message (applies only to that message)` / `Session override (set by sending a directive-only message)` / `Global default (agents.defaults.elevatedDefault in config)` / `can only further restrict; both the global and per-agent gate must be true` / `the sender must match both global + per-agent` / `Every channel needs its own tools.elevated.allowFrom.<provider> entry` / `if exec is denied by tool policy, elevated cannot override it` / `It does not let the agent choose any host` / `The ! chat command (alias /bash) needs both tools.elevated and tools.bash.enabled`）
+
+- **★先看有没有沙箱，再谈提权**：沙箱内 agent 的 `exec` 默认在沙箱里跑；提权让它**改在沙箱外、按你的审批规则跑**。原文限定 `Elevated mode only changes behavior when the agent is sandboxed`——**没沙箱时 exec 本来就在宿主上，提权什么也没改变**。→ 判据：**"我要提权"多半说明"我其实没有沙箱"**，先确认隔离层在哪。
+- **★四档里只有 `full` 会跳审批，且有前置条件**：`on`（＝`ask` 别名）只是"出去跑、照常审批"；`full` **只有在生效策略本身就是 `security=full` 且 `ask=off` 时才跳过审批**，否则仍按常规审批走。→ 判据：**提权档位不等于审批档位**，"我开了 full 怎么还问我"是正常结果，不是配置失效。
+- **★三道解析顺序，越近越优先**：① 消息内联指令（只对这一条生效）→ ② 会话覆盖（发一条只有指令的消息）→ ③ 全局默认 `agents.defaults.elevatedDefault`。**不带参数发 `/elevated` 只查当前档位**。
+- **★四道门全过才成立，而且 per-agent 只能更严**：全局 `tools.elevated.enabled=true`；全局 `allowFrom`（**每个渠道各自一条 `tools.elevated.allowFrom.<provider>`，不写就等于该渠道不放行**）；per-agent `enabled` **只能进一步限制**（全局与 per-agent 必须同时为 true）；per-agent `allowFrom`（发送者要**同时**匹配全局与 per-agent）。发送者条目支持 `name:`/`username:`/`tag:`/`id:`/`from:`/`e164:` 前缀，无前缀按发送者 ID/E.164/From 匹配。→ 判据：**"开了但没生效"先按四道门逐道对**，最常见是漏了渠道那一条。
+- **★它绕不过的四件事**：**工具策略拒了 `exec`，提权救不回来**；**会话创建者的角色要求沙箱时，提权不能在宿主或节点上跑**；**它不能自选主机**（只用配置好的 exec 目标）；**它与 `/exec` 是两条独立指令**（`/exec` 调会话级 host/security/ask/node，不需要提权）。→ 判据：**提权只改"在哪跑"，不改"能不能跑"**。
+- **★`!`（`/bash`）是双开关**：需要 `tools.elevated` 与 `tools.bash.enabled` **同时**开着；关掉提权，`!` 一起失效。→ 判据：**共享同一个开关面的能力，要按"关一个会连带关什么"记账**。
+- **与既有条分工**：`system/si-safety` r1232B-1 已定"`tools.elevated` 是 exec 专属逃生门、压不过 deny"；本条补**提权的四道门、三档解析、`full` 的前置条件与它明确管不到的四件事**（重叠约 45%）。**提升层**：工具（四道门与渠道粒度）／工作流（提权请求的分层排查顺序）／可复用 Skill（"提权前五问"：有沙箱吗、选的是哪档、策略本身是不是 full/off、四道门都过了吗、要的到底是提权还是 `/exec`）。触发词：elevated、/elevated on ask full off、elevatedDefault、allowFrom per-channel、per-agent 只能更严、cannot bypass role sandbox、exec-only escape hatch、! 与 /bash 双开关。
