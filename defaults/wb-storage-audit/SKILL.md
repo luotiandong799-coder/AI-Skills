@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.9
+version: 1.17.10
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -327,3 +327,11 @@ version: 1.17.9
 - **★迁移会动"怎么计费"**：模型计费方式变了会点名模型并给两条路；2026.11.6 及更早且没有主模型的配置会被写入当时在用的默认模型并打印改法。判据：升级后先看这两条提示，避免账单口径被悄悄改变。
 - **★退役项是"删"不是"转"**：A2UI 控件调用报 `A2UI widgets were removed; use kind "html"`，Doctor **先备份 agent 数据库再删**存储的控件、**不会转成 HTML**；退役插件从 allow/deny/entries 移除后，**只点名它的白名单会变成空——空白名单等于允许所有插件**。判据：清理后必须复查白名单是否被清空。
 - **提升层**：工作流（升级/迁移的操作顺序与验收）／工具（备份链与白名单副作用）。触发词：四个入口、.bak.1~4、普通读写不修、插件失败继续、计费方式变更、白名单变空。
+
+## r1543C-3 · 预热快照只装"已提交内容"：凭据不入镜像、捕获要机器活够 45 分钟、pinned 永不被自动清（来源：docs.openclaw.ai `gateway/cloud-workers/warm-images`，10,526 B，2026-12-23 实拉）
+- **★快照内容有硬边界**：**只有已提交内容进快照**，会话内的临时改动、入组凭据、GitHub 凭据**都不进**；Linux 且有 machine class 时默认开启（`settings.warmImage: false` 关闭），macOS/Windows 永远冷启；快照**含仓库内容与机器缓存，只应在互信的工作负载之间共享**；私有仓需要网关侧临时磁盘，**传输上限 4 GiB**。
+- **★捕获有寿命门槛**：**保存快照最长 45 分钟，机器必须活到那一刻**；租约不够时向平台请求延长，**被拒则"可选快照"跳过、"必需快照"直接失败并给原因**；固定生命周期的后端（如 Daytona）只能在 profile 里设更长的寿命。
+- **★保留策略三键与"pinned 例外"**：`refreshAfter` 默认 24h、`retainUnused` 默认 14d、`keepPrevious` 默认 0（0=替换即删，1=留一代）；数值须写成"一个数字+一个单位"；**pinned 快照永不自动刷新、过期或删除**，被替换时移到 Previous 可回滚；**被运行中 worker 使用的快照保留到该 worker 停止**；删除失败会重试；当前与上一代都 pinned 时，想发布新的必须先 unpin 一个。
+- **★复用判据分两类**：新提交、网关升级、profile 改名、租约设置变化 → **复用**；后端、machine class、操作系统、桌面设置、setup 命令或 setup secret、仓库 setup recipe、同一本地仓库的另一个克隆（linked worktree 除外）→ **新快照**；**依赖只在 manifest/lockfile/包管理器设置/Node 版本/`patches/` 变化时重装**，若安装脚本依赖别的文件，必须声明成 `updateContentCommand`，只在 `onCreateCommand` 里装的依赖会过时。
+- **★预备 worker 是"按小时烧钱"的**：`readyWorkers` 默认 1（0 关闭），`preparedPool.maxTotal` 默认 4 且**包含正在准备与清理中的**；**空转也在计费，直到机器被删除**，空闲超时由供应商回收；Control UI 打开时可为默认仓库保活，**最后一个浏览器断开 15 分钟后才停**；`environments.prepare` 只准备**本地检出已提交的 HEAD**、需 `operator.admin` 且池内有位，返回 `{environmentId, preparationKey, reused}`。
+- **判重**：`readyWorkers`、`preparedPool`、"只装已提交内容"、捕获 45 分钟与 pinned 例外全库 0 命中；与既有 warmImage/refreshAfter 条目分工：那批讲**开关与三键默认值**，本条讲**内容边界、捕获寿命、复用判据与空转成本**。**提升层**：工作流（快照预算与复用判断）／工具（保留与池上限）／可复用 Skill（"快照里到底有什么"的自检）。

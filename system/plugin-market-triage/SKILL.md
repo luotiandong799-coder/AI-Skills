@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.18.2
+version: 1.18.3
 agent_created: true
 module: SI
 description: >-
@@ -391,3 +391,12 @@ node ...\triage.mjs localizable 25
 - **★后台还在用这个线程时工具表被冻结**：被移除或修改的工具**立即失效**，新定义要等后台那件事结束才生效；若上下文投递不进该线程，**直接拒收这条消息并保留后台任务**，只能等它结束或停掉再重发。
 - **`appServer.directToolEndpoints` 填的是模型推理 base_url（scheme/port/path 都要匹配），不是 app-server 的 WebSocket 地址**；只该给"会拒绝 Code Mode 语法"的严格端点。
 - **判重**：searchable/direct-only/不给三档、directToolEndpoints、工具表冻结全库 0 命中；与 r1542B-1（有限 allowlist 导致整轮降级）互补——那条讲降级的触发，本条讲降级后工具怎么补位、什么时候不该直给。**提升层**：工具（工具暴露档位与裁剪）／工作流（线程被占用时的消息处置）／可复用 Skill（工具表瘦身判据）。
+
+## r1543C-2 · 自检工具的边界："Gateway restarted and verified" 只说明网关健康，不等于每项修复生效（来源：docs.openclaw.ai `cli/doctor/checks`，10,977 B，2026-12-23 实拉）
+- **★"已重启并验证"是健康结论，不是修复结论**：Doctor 报 `Gateway restarted and verified` 只代表网关自身健康，**其余 finding 要逐条回看**；同理**非交互/无终端模式下它不提问，但仍会改旧状态**（"没问我"不等于"没动过"）。
+- **★两种模式禁止修复**：`OPENCLAW_NIX_MODE=1` 时 `--fix`、`--yes`、`--generate-gateway-token` **全部禁用**，只能改 Nix 源；`exec` 类密钥命令**除非加 `--allow-exec` 否则不执行**。
+- **★安装策略修不好，安装就一直被封**：`security.installPolicy.exec` 有错要先改对，再 `openclaw doctor --deep`；**策略可用之前所有安装继续被阻断**——所以"装不上"先看策略而不是重装。
+- **★改配置的备份与禁改规则**：每次配置改动都在 `~/.openclaw/openclaw.json.bak` 留一份、另有 `.bak.1`–`.bak.4`；`--fix` 会**删掉不认识的键并逐条列出**；**`openclaw.json` 读不出来且没有可用副本时，Doctor 不动它**，先 `openclaw config validate` 定位错误。
+- **★两个容易误判的"坏了"**：bootstrap 文件过大时**被截断的部分 agent 根本看不到**（不是模型忽略）；设了代理变量但 `tools.web.fetch.useTrustedEnvProxy` 关着，`web_fetch` **仍直连**。
+- **★权限别想当然**：没配 `commands.ownerAllowFrom` 时不存在频道指令所有者，**只有所有者能跑所有者命令与批准危险动作，配对本身不授予该权限**；Control UI 的管理员入口走 `openclaw dashboard`。
+- **判重**：`ownerAllowFrom` 曾出现在 agent-guild，但"配对≠授权"的判定与本条其余四点（verified 语义、Nix 禁修、installPolicy 阻断、读不出不乱改）均未覆盖；与 r1541B-2（迁移四入口）分工：那条讲**配置迁移时机**，本条讲**自检结论的可信范围**。**提升层**：工作流（自检结果怎么读）／工具（doctor 模式开关）／可复用 Skill（"修好了吗"三问）。

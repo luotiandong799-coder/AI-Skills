@@ -921,3 +921,11 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★有运行中的 run 时分叉截止在"最后一个已完成回合"**：不会把半途的工具调用带过去。判据：**先看这段 run 到没到一个完整回合**，否则分叉出来的上下文缺后半段动作，接着干会重复执行。
 - **★"分叉失败"不等于没建**：群组场景下 `/fork` 会在同一超级群新建 topic（需开 thread bindings 且机器人有 **Manage Topics**；私聊、频道直连 topic、无 topic 的群不支持），报错时**先查 topic 列表再重试**，否则会造出重复话题。
 - **提升层**：工作流（实验分叉的落点与回滚边界）／可复用 Skill（分叉前检查清单）。触发词：/fork、Fork from here、不复制工作区、不回滚文件、最后一个已完成回合、先查 topic 列表。
+
+## r1543C-1 · 云环境定义是"在机器上直接跑命令"，setup secret 只以占位符进命令、真值仅运行期对批准主机注入（来源：docs.openclaw.ai `gateway/cloud-workers/environment-file`，5,117 B，2026-12-23 实拉）
+- **★不启容器，直接跑**：提交 `​.devcontainer/devcontainer.json` 后，Cloud 会话**在目标机器的工作区里以 worker 用户直接执行命令**，不创建容器；`image`/`build`/`dockerComposeFile`/`mounts`/`features`/`customizations` 等属性被忽略并给出提示。
+- **★优先级四档，且"空文件也胜出、坏文件是错误"**：`.devcontainer/devcontainer.json` → 仓库根 `.devcontainer.json` → 可执行的 `.openclaw/worktree-setup.sh` → 内置 lockfile 探测；**devcontainer 文件即使没有命令也优先**；**无效文件直接报错，不回退**；**未提交的 recipe 不进共享快照**，且仓库 setup 需要管理员授权。
+- **★四类命令各自决定"进不进快照"**：`onCreateCommand` 与 `updateContentCommand` 的结果**进快照**；`postCreateCommand` 与 `postStartCommand` **不进**（`postStartCommand` 才是起常驻服务的地方，快照只存文件不存进程）；同 commit 命中快照时前两条跳过，新 commit 只重跑 `updateContentCommand`；**会话被挂起后换新机器，后两条会重跑**；每条命令**必须可重复执行**；`remoteEnv` 覆盖 `containerEnv`、`null` 删除变量、**不支持变量替换**。
+- **★setup secret 是三段式，仓库无权选密钥**：仓库只能在 `secrets` 里按名申请（≤16 个），**必须由 operator 先在 profile 的 `settings.setupSecrets` 映射同名，未映射就在命令运行前失败**；**命令里看到的是占位符**，真值只在**对已批准主机的 HTTPS 请求**期间注入，**常驻服务拿不到**；该能力还需 coordinator 侧租约、machine class 与 egress helper，缺一项 setup 失败。
+- **★失败分类不同**：内置 lockfile 探测的安装失败 → 会话**照常启动但没有快照**；**自己声明的命令或 setup 脚本失败 → 直接停止派发**。
+- **判重**：`setupSecrets`、占位符注入、四类命令与快照关系、空文件胜出/坏文件报错全库 0 命中；与既有"容器化搭建"条目分工：那条讲镜像，本条讲**无容器直跑时的秘密边界**。**提升层**：工具（环境定义与密钥注入）／工作流（幂等命令顺序）／可复用 Skill（凭据不进命令的最小暴露写法）。
