@@ -131,3 +131,12 @@
 **升级而不是叠加**：同一 agent 已有不带 accountId 的通道绑定，之后再绑显式或可解析的 accountId 时，系统**就地升级那条已有绑定**，不新增重复。升级后该绑定只作用于新账号，默认账号需要时得显式再绑一条 `channel:default`。省略 `--agent` 时 `bind`/`unbind` 落在当前默认 agent 上——批量改绑前先确认默认 agent 是谁。
 
 **用途**：把入站流量钉到指定 agent；若要每个 agent 暴露不同技能，另配默认技能与按 agent 技能两条配置项。
+
+## r1524A-2 · 杀超时只杀得到"壳"：子进程要单独成组、按组发信号、留升级定时器，并给 stdout 管道加 drain 超时（来源：WaytoAGI 转载《Agent Sandbox 进程管理：子进程清理与跨平台实现》`https://www.waytoagi.com/kb/ai-agents/agent-sandbox-process-management`（245,781 B 页，2026-12-22 r1524A 实拉；逐串命中 `sh 确实被杀掉了，但那个 sleep 100 依然在宿主机后台活得好好的` / `child.kill() 只杀掉了最外层的 sh 外壳；里面的 sleep 100 没了父进程，会被操作系统（Linux 下的 init/PID 1 或 macOS 下的 launchd）直接"收养"` / `只要让拉起的子进程单独成组，以后它里面不管生出多少个孙子进程，默认都会继承同一个组号（PGID）` / `传入负数 -pid，表示把信号发给整个进程组，而不是单个进程` / `先发 SIGTERM 是"礼貌通知退出"……等一小段宽限期（比如 500ms）后必须补一发 SIGKILL` / `graceTimer deliberately NOT cleared: the SIGKILL escalation must be able to reach tree survivors after the direct child settles` / `如果里面派生的孙子进程继承了标准输出管道（stdout / stderr）一直不关，Node.js 的 close 事件就不会触发，外部的 await 就会永远卡在那里` / `taskkill /T /F`）；全库 `孤儿进程` 0 · `进程树` 0，与 §r1421（systemd unit 停整组）不同轴：那条讲"父已死才动组"，本条讲"超时清理时如何不漏孙进程"）
+
+- **★根因**：`child.kill()` 只发给最外层 shell；shell 退出后其下的 `sleep`/死循环被 init 收养，脱离所有控制继续吃 CPU。→ 判据：杀完后仍能在 `ps` 里看到同名进程 = 清理失败，不是"偶发"。
+- **★三步修法**：① `detached: true` 让子进程自建会话/进程组（自己当组长）；② `kill(-pid)` 对**整组**发信号；③ 先 `SIGTERM` 给宽限（如 500ms 收尾），再 `SIGKILL` 兜底，并吞掉 `ESRCH` 这类"组已消失"的竞争错误。
+- **★升级定时器不能提前清掉**：最外层子进程先退出 ≠ 组内孙进程都死了；`graceTimer` 必须留着，让 `kill(-pid, 'SIGKILL')` 到时还能扫一遍幸存者。
+- **★还有一处更隐蔽的挂死**：孙进程继承了 stdout/stderr 管道且不关闭 → 主进程的 `close` 事件不触发 → 上层 `await` 永久挂起。修法是 exit 之后另起一个受同样宽限期约束的 **pipe drain 超时**，到点强制销毁流并结算结果。
+- **★跨平台**：Windows 没有 POSIX 进程组，改用 `taskkill /T /F`（/T 杀整棵树）。
+- **提升层**：工具（进程清理实现）／工作流（沙箱超时策略）。触发词：孤儿进程、进程组 PGID、detached、kill(-pid)、SIGTERM 升级、graceTimer、pipe drain、taskkill /T。
