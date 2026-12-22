@@ -2283,3 +2283,12 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★代价要认**：路由、排队、挂起/唤醒的生命周期管理全部落到编排层——这不是免费升级，是拿工程复杂度换协作带宽。
 - **★判据（选哪个）**：子任务之间需要"边做边问"（拿字段、确认接口、互相等结果）→ 信箱；子任务彼此独立、只需一次性返回结果 → RPC 树足够，别提前上信箱。
 - **★提升层**：工作流（多 agent 协作拓扑）／可复用 Skill（两种拓扑的选型问句）。触发词：RPC 执行树、持久信箱、就地挂起、挂起点唤醒、协调者变中继、点对点通信、路由生命周期。
+
+## r1537A-2 · 多会话协作要先有"变更信号日志"：一个版本号、一次合并通知、只带摘要不带正文（来源：docs.openclaw.ai `concepts/session-state.md`（5,985 B，2026-12-22 r1537A 实拉）；逐串命中 `When someone else changes a session that an agent depends on, OpenClaw tells that agent once. The agent then reads what changed before it acts` / `Many changes to one session produce one notice. An agent gets no notice about its own changes` / `Notices never appear in the chat` / `Entries hold metadata and a one-line summary, never message content` / `Call session_status with changesSince: <version> to read the entries after that version, up to 200` / `historyGap: true means that the version is older than the kept history. Read the whole session again` / `A notice about a child session can start a turn in the parent after 20 seconds` / `Resetting or deleting either session ends the watch` / `If the original is missing in three checks in a row`；全库 `stateVersion` 0 · `changesSince` 0 · `historyGap` 0）
+
+- **谁看谁由系统定，不靠订阅**：父会话自动看它起的每个子代理/ACP 子会话；分组场景下主会话看它的群/频道会话，条件是"人先在那里说过话"。自己改自己的不算变更，不会自我通知。
+- **合并通知是常态**：一个会话连改多次只发一条通知；通知不进聊天、不打扰人。通知只带元数据+一行摘要（谁、什么事），正文一律回读——避免把整段对话复制成广播，也避免"通知即真相"。
+- **版本游标是唯一对账凭据**：每个会话有 `stateVersion`，用 `changesSince: <version>` 拉增量，单次封顶 200 条；`historyGap: true` 表示游标太旧、历史已被裁掉，此时必须整会话重读，不能拿增量当全量。
+- **事件种类决定要不要叫人**：`human_direct_message`/`goal_changed`/`upstream_missing` 三类会发通知；`created`/`child_spawned`/`run_completed`/`run_failed`/`compacted`/`adopted` 只记不发（子任务结果走另一条"子任务公告"通道，不走这里）。设计自己的协作协议时，先按这张表定"哪些事值得打断"。
+- **唤醒时机分两档**：子会话的通知可在 20 秒后直接把父会话拉起一轮；群监听者与"本身是子代理的父会话"不主动唤醒，等下一轮自己读。网关重启期间挂起的通知会在下次读到。
+- **监听会被断掉的情形**：任一端 reset 或 delete 即结束监听；被托管会话连查三次原始端都不在，记 `upstream_missing` 并解除关联，要恢复得重新从目录接管。

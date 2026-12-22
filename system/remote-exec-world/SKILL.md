@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.6
+version: 1.10.7
 agent_created: true
 module: SI
 description: >-
@@ -202,3 +202,12 @@ description: >-
 - **★它绕不过的四件事**：**工具策略拒了 `exec`，提权救不回来**；**会话创建者的角色要求沙箱时，提权不能在宿主或节点上跑**；**它不能自选主机**（只用配置好的 exec 目标）；**它与 `/exec` 是两条独立指令**（`/exec` 调会话级 host/security/ask/node，不需要提权）。→ 判据：**提权只改"在哪跑"，不改"能不能跑"**。
 - **★`!`（`/bash`）是双开关**：需要 `tools.elevated` 与 `tools.bash.enabled` **同时**开着；关掉提权，`!` 一起失效。→ 判据：**共享同一个开关面的能力，要按"关一个会连带关什么"记账**。
 - **与既有条分工**：`system/si-safety` r1232B-1 已定"`tools.elevated` 是 exec 专属逃生门、压不过 deny"；本条补**提权的四道门、三档解析、`full` 的前置条件与它明确管不到的四件事**（重叠约 45%）。**提升层**：工具（四道门与渠道粒度）／工作流（提权请求的分层排查顺序）／可复用 Skill（"提权前五问"：有沙箱吗、选的是哪档、策略本身是不是 full/off、四道门都过了吗、要的到底是提权还是 `/exec`）。触发词：elevated、/elevated on ask full off、elevatedDefault、allowFrom per-channel、per-agent 只能更严、cannot bypass role sandbox、exec-only escape hatch、! 与 /bash 双开关。
+
+## r1537A-3 · 沙箱工作区是"一次带进、按清单带回"的搬运协议：进去的只有那一个提交，回来的有一张明确的白名单与体积上限（来源：docs.openclaw.ai `gateway/sandboxing/workspace-access.md`（8,376 B，2026-12-22 r1537A 实拉）；逐串命中 `Only the selected commit. Your Git configuration, credentials, other branches, and files listed in .worktreeinclude stay out, and the repository's setup script does not run` / `Files that you add on the host later enter only after git add` / `A changed file larger than 64 MiB is not saved` / `The limit for all changes together is 768 MiB` / `These paths stay in the sandbox and are lost with it` / `Use .openclaw/tmp/ for temporary files. Do not change TMPDIR, TMP, or TEMP` / `fetches use --depth=64, and GitHub fetches also use --filter=blob:none` / `git log <base>..<branch> can be wrong` / `Publishing is refused until the refresh is finished` / `Sandboxes get read-only copies of the skills the agent can use`；全库 `768 MiB` 0 · `refresh_base` 0 · `worktreeinclude` 0）
+
+- **三个档位决定"能看见什么"，不是"能写什么"**：`none` 沙箱自带可写工作区、看不到 agent 工作区；`ro` 挂到 `/agent` 只读且写类工具关闭；`rw` 挂到 `/workspace` 可写。**角色要求沙箱时 `rw` 会被降成 `ro` 并记警告**，客人永远改不了共享工作区。
+- **进去的只有"那一个提交"**：Git 配置、凭据、其他分支、`.worktreeinclude` 里列的文件都不进去，仓库的 setup 脚本也不跑；宿主后来新增的文件要 `git add` 之后才进得去。子模块改动无法在宿主侧暂存。文件名必须是合法 UTF-8。
+- **回来的有白名单与上限**：编辑与新增文件会回写（含被忽略的报告），但 `.git`、`dist/`/`.cache` 忽略文件、`.openclaw/tmp|tools|.pnpm-store|sandbox-skills`、各类缓存目录永远留在沙箱里、随沙箱消失；单文件变更 >64 MiB 不保存，全部变更合计 >768 MiB 不保存（远端 worker 与发布到 GitHub 时大文件直接报错）。临时文件统一放 `.openclaw/tmp/`，不要改 `TMPDIR/TMP/TEMP`。
+- **私有检出的历史是短的，`git log` 会骗人**：拉取用 `--depth=64`，GitHub 再叠 `--filter=blob:none`；文件内容与 `git diff <base> <branch>` 是全的，但 `git log <base>..<branch>` 可能缺。要看全史得先从 origin 取基再加深两侧分支。**这解释了"本地明明有提交、远端日志里没有"的假象**，先怀疑克隆形态再怀疑丢提交。
+- **更新基线是显式三步而不是随手 merge**：先提交有未暂存改动的文件、结束未完成的 PR 准备 → 跑刷新动作拿回 `baseCommit` 与冲突清单 → 解冲突后带 `conflictsResolved: true` 与该 `baseCommit` 再跑一次 → 测试 + 自动评审 → 才能发布。**刷新未完成前发布被拒**；降级 OpenClaw 前必须先完成刷新，旧版本收不了尾。
+- **技能在沙箱里是只读副本**：`none` 放在沙箱工作区的 `skills`；`rw` 时工作区技能在 `/workspace/skills`，其他技能在 `/workspace/.openclaw/sandbox-skills/skills`。想在沙箱里"改技能再立刻生效"是不成立的，得走宿主侧。

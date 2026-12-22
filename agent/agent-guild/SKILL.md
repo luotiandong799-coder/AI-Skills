@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.215.6
+version: 1.215.7
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -412,3 +412,12 @@ the CLI only adds atomicity and an audit trail.
 - **判重**：`agent-guild` §r1226B-1 管"唤醒源三分（CRON/PUSH/POLL）、空闲不烧模型"，§r1312B-2 管"唤醒由成功对账消费"；本条管**合并粒度、队列容量与淘汰规则、回报地址由发起边决定**，与之重叠约 35%。全库 `notifyOnCreate` 0 命中。
 - **提升层**：工作流（通知合并与唤醒预算）／工具（有界摘要队列）／可复用 Skill（事件通知设计清单）。触发词：notifyOnCreate、bounded in-memory summary、coalesced per conversation、one wake per turn not per message、report back to originating session、heartbeat consumes queue。
 
+
+## r1537A-2 · 多会话协作要先有"变更信号日志"：一个版本号、一次合并通知、只带摘要不带正文（来源：docs.openclaw.ai `concepts/session-state.md`（5,985 B，2026-12-22 r1537A 实拉）；逐串命中 `When someone else changes a session that an agent depends on, OpenClaw tells that agent once. The agent then reads what changed before it acts` / `Many changes to one session produce one notice. An agent gets no notice about its own changes` / `Notices never appear in the chat` / `Entries hold metadata and a one-line summary, never message content` / `Call session_status with changesSince: <version> to read the entries after that version, up to 200` / `historyGap: true means that the version is older than the kept history. Read the whole session again` / `A notice about a child session can start a turn in the parent after 20 seconds` / `Resetting or deleting either session ends the watch` / `If the original is missing in three checks in a row`；全库 `stateVersion` 0 · `changesSince` 0 · `historyGap` 0）
+
+- **谁看谁由系统定，不靠订阅**：父会话自动看它起的每个子代理/ACP 子会话；分组场景下主会话看它的群/频道会话，条件是"人先在那里说过话"。自己改自己的不算变更，不会自我通知。
+- **合并通知是常态**：一个会话连改多次只发一条通知；通知不进聊天、不打扰人。通知只带元数据+一行摘要（谁、什么事），正文一律回读——避免把整段对话复制成广播，也避免"通知即真相"。
+- **版本游标是唯一对账凭据**：每个会话有 `stateVersion`，用 `changesSince: <version>` 拉增量，单次封顶 200 条；`historyGap: true` 表示游标太旧、历史已被裁掉，此时必须整会话重读，不能拿增量当全量。
+- **事件种类决定要不要叫人**：`human_direct_message`/`goal_changed`/`upstream_missing` 三类会发通知；`created`/`child_spawned`/`run_completed`/`run_failed`/`compacted`/`adopted` 只记不发（子任务结果走另一条"子任务公告"通道，不走这里）。设计自己的协作协议时，先按这张表定"哪些事值得打断"。
+- **唤醒时机分两档**：子会话的通知可在 20 秒后直接把父会话拉起一轮；群监听者与"本身是子代理的父会话"不主动唤醒，等下一轮自己读。网关重启期间挂起的通知会在下次读到。
+- **监听会被断掉的情形**：任一端 reset 或 delete 即结束监听；被托管会话连查三次原始端都不在，记 `upstream_missing` 并解除关联，要恢复得重新从目录接管。

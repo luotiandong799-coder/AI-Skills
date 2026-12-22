@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.19
+version: 2.31.20
 module: CI
 modules: CI
 ---
@@ -354,3 +354,12 @@ modules: CI
 - **★子代理只停后台那批**：你单独开成一条聊天的子会话，要单独去停。失去 operator 权限时，只取消**该操作者**的等待消息，队列其余与子代理保留。
 - **判据**：要"停当前这轮但留着后面排队的活"用 run ID 级 abort；要"连排队一起丢"才用会话级 stop 或 reset。别把 `/compact` 当重置用。
 - **提升层**：工具（停止/重置的粒度选择）／工作流（15 秒 settle 与 blocked 的处置顺序）／可复用 Skill（三列语义对照表）。
+
+## r1537A-1 · 发给模型的"历史"是每个 provider 前现场改写出的一份副本，不是存档本身：合成出来的工具结果只能当"结果未知"处理（来源：docs.openclaw.ai `reference/transcript-hygiene.md`（8,131 B，2026-12-22 r1537A 实拉）；逐串命中 `OpenClaw adjusts a copy of the history to meet those rules. The saved transcript does not change` / `Secrets are not masked in model context or saved transcripts` / `Tool arguments, tool results, and conversation text keep their content, including the text of .env files the agent reads` / `A result that was added this way means the outcome is unknown. The tool may have run. Check the current state before you repeat an action with side effects` / `Arguments over 1,048,576 characters are replaced with [Saved tool arguments omitted ...]` / `Past calls to a tool that is now disabled or removed stay in history. They do not make the tool available again` / `A turn with only reasoning is dropped when the output limit cut it off` / `A corrupt image is replaced with an omitted image payload note`；全库 `转录卫生` 0 · `1,048,576` 0 · `合成工具结果` 0）
+
+- **改写发生在发送前、只改副本**：归档里的历史不动，模型看到的是按各 provider 规则重排过的视图。因此"模型看到的"和"存档里有的"必须分开判断，对不上不是 bug。
+- **合成结果＝结果未知，不是结果失败**：配对修复时补出来的工具结果（缺结果、放错位置的结果都会触发）明确表示"这条调用可能真的跑过"。凡有副作用（写文件、发消息、调外部写接口）的动作，遇到合成结果必须先查现状，禁止直接重放——这一条与"断链重放"同源，只是触发点换成了协议配对。
+- **脱敏只发生在日志与诊断导出**：模型上下文与归档里，工具参数、工具结果、读进来的 `.env` 原文都不打码。别把"脱敏"当成既定事实来做安全假设，敏感读取要靠"别读""别进上下文"，不靠"会被遮住"。
+- **超限的参数被替换而不是被截断**：单条工具参数超过 1,048,576 字符，消息里换成 `[Saved tool arguments omitted ...]`，原参数仍在归档——模型侧看到的是"有此调用但参数不可见"，别据此推断参数为空。
+- **工具下线不追溯**：历史里对已移除工具的调用保留原样，但它们不会让工具重新可用；只描述历史，不授予能力。
+- **推理-only 轮与坏图都有固定处置**：被输出上限截断的纯推理轮直接丢弃；图片超尺寸按 `imageMaxDimensionPx`（默认 1200）缩放，损坏图替换为 `omitted image payload` 提示而保留同条消息其余文本。
