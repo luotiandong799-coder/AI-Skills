@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.14.7
+version: 1.14.8
 module: KI
 modules: KI
 ---
@@ -325,3 +325,13 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★四步改造，全部是本地零模型调用**：① porter 词干提取；② 别名 + 关键词列；③ 小型同义词映射；④ 人员等实体的作用域安全扩展。改造后 16/16、<5ms。
 - **★判据**：任何"检索不好用"的抱怨，先补召回集再谈换引擎；没有 recall 基线就无法判断改造是否真的变好。
 - **★提升层**：工具（FTS 配置）／工作流（召回集验收）。触发词：召回集、recall@8、FTS5、porter 词干、别名列、同义词映射、作用域扩展。
+
+## r1524C-2 · Markdown 分块：把"只有标题的块"绑到紧跟的内容块上，别让短标题单独占检索位（来源：docs.openclaw.ai `concepts/memory-search`（2026-12-22 r1524C 实拉；逐串命中 `the builtin engine attaches a heading-only chunk to the following content chunk` / `This keeps short headings from taking search result slots on their own while preserving section context and source line references` / `A final heading with no following content stays searchable` / `Oversized headings already split across chunks keep their fragments` / `Headings with their own recall annotations remain independent, preserving their project scope, triggers, and importance` / `existing builtin indexes rebuild once on the next normal search or sync` / `keyword search remains available if the rebuild cannot finish immediately`）；全库 `heading-only` 0 · `标题块` 0，与 §r1266B-3（NFC/Porter 匹配语义）不同轴）
+
+- **★规则一：标题块附着到后继内容块**。否则一个 3 个字的标题就占掉一个结果位，用户点开发现啥也没有；绑上去既保留章节上下文，又保留源码行号。
+- **★规则二：末尾没有内容的标题仍然可检索**（不能因为是"孤标题"就丢掉）。
+- **★规则三：超长标题已按块拆分的保留其碎片**，不再二次合并。
+- **★规则四：带自身召回注解的标题保持独立**——它有自己的项目范围、触发词、重要性，合并会把这些注解稀释掉。
+- **★升级迁移的姿势**：分块规则变了 → 老索引**在下一次正常搜索或同步时重建一次**，不改配置、不手工迁移；**重建没完成期间关键词检索照常可用**。
+- **★判据**：任何"标题/短块占据检索位"或"点进去是空节"的体验问题，先查分块规则，而不是加更多嵌入。
+- **提升层**：工具（索引分块）／工作流（索引迁移）。触发词：heading-only chunk、标题块绑定、孤标题、注解标题独立、一次重建、关键词兜底。

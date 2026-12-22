@@ -323,3 +323,12 @@
 - **★"去标识"做过头会让事故无法通知**：OpenAI 的 agent 在上传前**剥掉了账号信息**，结果发现泄漏后**无法通知受影响用户**。→ 判据：脱敏要保留"可回溯到责任人"的内部映射（哈希+内部表），对外脱敏、对内可追；把可追溯性一起删掉，等于自己制造不可处置事故。
 - **发布前三问（可直接做成清单）**：① 这个链接/子域会不会出现在 DNS 或证书透明度里？② 标题、文件名、项目名会不会进 URL？③ 截图里有没有账号、余额、内部系统名、客户名？任一为"会/有"，就先降级内容再发布，或改私有通道。
 - **与 §r1515A-1（破坏性替换前的路径包含校验）分工**：那条管本地删改，本条管**对外发布面的枚举风险**。→ **提升层**：工作流（发布前公开面自检三问）／可复用 Skill（截图与链接脱敏清单＋可追溯映射）。触发词：unlisted、公开 DNS、证书透明度、标题即 URL、截图进公开仓、脱敏保留可追溯、600 screenshots。
+
+## r1524C-1 · 降级要分级：404/405/501 记下来别再试，401/403/429/5xx 不记；显式配置的 provider 挂了就报错，不许静默退回关键词（来源：同上 `concepts/memory-search`，2026-12-22 r1524C 实拉；逐串命中 `If that endpoint answers its first embedding request with 404, 405, or 501, it has no embeddings route: OpenClaw records that for this endpoint and model, logs one warning, and searches by keyword with no further embedding requests` / `A 401, 403, 429, or 5xx answer is not recorded; search is keyword-only until the next readiness check` / `unavailable instead of silently degrading to FTS-only results` / `This keeps a broken configured provider visible` / `A query embedding that comes back as all zeros skips vector recall for that search and is reported in the Gateway log` / `If an explicit provider returns query embeddings with a different dimension count from the index, search reports the mismatch instead of comparing those vectors` / `A failed local embedding request preserves keyword access to a matching index`）
+
+- **★按错误码决定"记不记"**：`404/405/501` = 该端点**没有这个能力**，记下来（按端点+模型）并此后只走关键词，不再发请求；`401/403/429/5xx` = 临时/身份问题，**不记录**，下次就绪检查再试。→ 判据：把 5xx 也永久记住 = 一次瞬时故障废掉一个能力；把 404 也当临时错 = 每轮白打一次无效请求。
+- **★显式配置的 provider 不可用 → 报错，不降级**：只有自动/默认路径才允许静默退到关键词；用户明确指定的东西坏了必须可见，否则"结果变差"永远查不到原因。
+- **★静默降级要有日志兜底**：查询向量返回全零 → 该次跳过向量召回并写日志，绝不让"只剩关键词的结果"看起来像正常结果。
+- **★维度不一致就报不匹配**，不要拿两套不同维度的向量去比——那算出来的分数没有意义。
+- **★降级期间保住可用性**：本地 embed 失败仍保留对已建索引的关键词访问，记录降级 provider 到状态与日志。
+- **★提升层**：工具（检索降级策略）／工作流（故障可见性）。触发词：404/405/501 记录、401 不记录、静默降级、全零向量、维度不匹配、broken provider visible。

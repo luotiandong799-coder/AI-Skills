@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.1
+version: 1.17.2
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -252,3 +252,12 @@ version: 1.17.1
 - **★报错必须点名重叠的两个目录**：只说"路径无效/参数错误"，用户无法自助修复；要给出"哪两个文件夹重叠 + 先把它移到单独位置再试"的可执行下一步。判据：错误信息里能不能直接读到两个路径名。
 - **★默认值也要守这条**：新建/上传的落点默认放在共享目录之外，已存在的旧副本不擅自搬动——"默认不进入共享区"比事后审计便宜。
 - **提升层**：工具（破坏性操作前置校验与可读报错）／可复用 Skill（delete/move/replace 前的三关系检查）。触发词：源目录重叠、安装来自的目录、reset 前检查、保留集、祖先链、删除前校验、which folders overlap。
+
+## r1524C-1 · 删除记忆/文件的验收线只有一条：清掉的与"看起来清掉了"要分得开——空预览不是干净证明，跨 agent 要分别复核（来源：docs.openclaw.ai `concepts/memory-provenance`（2026-12-22 r1524C 实拉；逐串命中 `Exact corpus quotations can be removed, but untracked paraphrases, exports, external backups, other plugins' stores, and independently copied files are outside this cleanup` / `An empty preview means no more artifacts were found by those selectors and matching rules. It is not a certificate that no related information remains` / `A reported curated file can still lose lines that match a tracked entry or exact quotation` / `Selection and forgotten-session records are per agent` / `Repeat the review for each relevant agent, including agents sharing a workspace; one agent's report does not establish that every index is clean` / `Verify the resolved session IDs before removing`）
+
+- **★清理范围必须写死在验收线上**：可清的是"精确语料引用"；**未追踪的改写/导出/外部备份/其他插件库/被独立复制的文件不在清理范围**。→ 判据：承诺"已彻底删除"之前，先列出这五类残留，能补则补，补不了就如实标注，而不是当成已清。
+- **★空结果 ≠ 干净**：预览为空只说明"按当前选择器和匹配规则没再找到"，**不构成"相关信息已不存在"的证明**。→ 判据：把空预览当证书，是最容易在复查时翻车的假设。
+- **★精修过的文件也会被牵连**：一份 curated 文件里若含与已追踪条目或精确引用相同的行，删条目会连带削掉这些行。→ 判据：删除前先看命中行在文件里的语义角色，不是只看"命中了"。
+- **★按 agent 分别复核，共享工作区也不例外**：选择与"遗忘的会话"记录是 per-agent 的；一个 agent 的报告不能证明所有索引都干净。
+- **★删之前先核对会话 ID**：按参与者或来源（hook 标识）定位，**先核实解析出的 session ID 是否真是那些会话**，再删由该会话派生的条目。
+- **★提升层**：工作流（删除/遗忘的验收流程）／可复用 Skill（残留五类清单）。触发词：记忆删除、遗忘会话、空预览、curated 文件连带、per-agent 复核、session ID 核对。
