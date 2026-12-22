@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.8
+version: 1.18.9
 agent_created: true
 module: SI
 description: >-
@@ -360,3 +360,13 @@ description: >-
 - **`$include` 按源文件布局规划重载，不按合并结果**，布局有歧义就停止重载。
 
 来源：docs.openclaw.ai《Hot reload》`https://docs.openclaw.ai/gateway/configuration/hot-reload`（275,996 B，2026-12-22 r1527A 实拉）。
+
+## r1527C-3 · 重试预算要和后备预算切一刀：半个超时就停止重试，服务端最小值大于允许值就直接失败
+
+- **重试粒度是单次请求，不是多步流程**：`Retry per HTTP request, not per multi-step flow`；`Preserve ordering by retrying only the current step`；会重复产生副作用的那一步不进重试（`Avoid repeating operations that could create duplicate effects`）。
+- **给后备留时间**：有可重放的模型后备时，`default embedded provider retries stop admitting retries once half the bounded run timeout is spent, including the initial request` —— 一半预算花完就不再接新重试，把剩下的时间留给 fallback，而不是把预算烧在已经死掉的端点上。
+- **服务端最小值不可下压**：jitter 对服务端给的最小值**只加不减、向上取整**；`If the server minimum exceeds that effective allowance, the runner stops retrying and returns the failure`，相等仍可重试（`Equality remains eligible`）。
+- **别先截断再传**：`Callers must pass the original minimum rather than truncate it first`，截断后下游就无法判断"最小值已超出允许"。
+- **抖动不能贴顶**：`A fixed initial delay equal to the cap leaves no room for jitter`；指数退避在"解析出的最小值"和"封顶值"之间取样，封顶后区间不再增长。
+
+来源：docs.openclaw.ai《Retry》`https://docs.openclaw.ai/concepts/retry`（275,222 B，2026-12-22 r1527C 实拉）。

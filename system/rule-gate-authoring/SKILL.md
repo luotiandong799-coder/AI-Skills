@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.8
+version: 1.23.9
 agent_created: true
 module: SYS
 description: >-
@@ -334,3 +334,23 @@ description: >-
 - **★跨 PR 依赖要单独看合并效果**：一个 PR 改 API 响应、另一个仓改调用方，各自单看都合理，合起来才有兼容性与上线顺序问题。→ 判据：需要"会话级视图"把同一智能体会话产出的多个 PR 收在一处看整体，而不是逐个审批。
 - **★免审 ≠ 免合并**：合并权限仍留给人，这是把"审批队列"变成"敏感变更队列"的前提。
 - **提升层**：工作流（放行闸设计）／可复用 Skill（五问清单）。触发词：自动批准、发现严重性阈值、标签观察期、撤回批准、决策可追溯、跨 PR 合并视图。
+
+## r1527C-1 · 政策门禁只观测不改行为：规则可选、证据不可读报 unobservable 而不是"尽力通过"
+
+- **每条规则可选，只有写了才跑**：`Every rule below is optional; a check runs only when the rule is present`；观测对象是既有配置/工作区元数据，不是额外埋点。
+- **符合性检查不改运行时**：`Routing checks are conformance checks only. They do not change startup, message delivery, binding precedence, or fallback behavior`；发现项要人复核，因为自动改绑定可能把入口指错。
+- **证据读不到就是 unobservable，不许降级成 pass**：`require readable artifact evidence; a missing or invalid artifact reports as unobservable evidence rather than a best-effort pass` —— "没证据"和"合格"必须分开报，否则门禁就是安慰剂。
+- **省略字段按运行时默认继承**：文件里没写的字段不是"未设置"，而是继承默认值再判（`omitted fields inherit runtime defaults`）；所以判"过"之前要先展开默认。
+- **证据面只放决策要用的**：posture、来源、条目来源；`never socket path/token, ... resolved paths, or timestamps` —— 路径/令牌/时间戳不进证据，避免门禁输出本身成为泄露面。
+
+来源：docs.openclaw.ai《Policy rules》`https://docs.openclaw.ai/cli/policy/rules`（277,123 B，2026-12-22 r1527C 实拉）。
+
+## r1527C-2 · 分域加严是叠加不是覆盖：全局照跑、域内只加不减，弱的重复声明直接拒收
+
+- **域只是标签，匹配靠选择器**：`The scope name is just a label; matching uses the selector inside the scope`；别把域名字符串当匹配依据。
+- **叠加语义**：`Overlays are additive: the global rule still runs, and the scoped rule can add its own finding against the same evidence` —— 域内规则是"再加一条"，不是"替换全局"。
+- **同一对象重复声明必须同等或更严**：`a repeated scoped field for the same agent must be equally or more restrictive; a weaker duplicate claim is rejected (allow-lists are subsets, deny-lists are supersets, required booleans are fixed)`；宽进的那份不是"后者覆盖"，而是报错。
+- **同一对象可在多个域出现，只要各管不同字段**；同一字段重复就落入上一条约束。
+- **看不见就报不可观测**：`If a backend cannot observe a rule you enabled for it, policy reports ... unobservable`，且容器类规则只能挂到用对应后端的组上；"证据不归属于该域"的规则不能按域限（如非渠道可归属的会话策略）。
+
+来源：docs.openclaw.ai《Policy scopes》`https://docs.openclaw.ai/cli/policy/scopes`（234,952 B，2026-12-22 r1527C 实拉）。
