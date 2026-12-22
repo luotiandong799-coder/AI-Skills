@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.6.4
+version: 1.6.5
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -220,3 +220,11 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★训练只改生成器、执行器用原模型**：换的是"写检查的那一端"，不是"答题的那一端"。对我们的映射：**检查逻辑与生成逻辑分开写、分开验**，别把校验规则塞进同一个生成步骤里。
 - **判据**：自建校验脚本上线前先跑一次"空输入/畸形输入"，看它是否报错而非静默通过；连续两次以上校验脚本报错 ⇒ 停手改模板，不要再让模型现写。
 - **提升层**：工具（校验器模板与接口）／工作流（可执行率与通过率分开测）。触发词：校验器模板、zero-shot 程序不可用、可执行率、生成器与执行器分离。
+
+## r1530C-2 · 覆盖矩阵只证明"打算测什么"，证明力在证据文件：taxonomy→scenario→evidence 三段（来源：docs.openclaw.ai `concepts/qa-e2e-automation/scenario-coverage`（3,082B，2026-12-22 r1530C 实拉 `.md` 直取；逐串命中 `The root taxonomy.yaml defines semantic coverage IDs` / `Scenario YAML files under qa/scenarios/ map each scenario to those IDs and own execution metadata` / `Taxonomy profiles select coverage IDs or whole categories` / `Transport runners apply channel and provider eligibility to that result instead of keeping scenario-ID allowlists` / `Static qa coverage output reports the taxonomy-to-scenario mapping. Actual proof comes from qa-evidence.json, which records the executed scenario, coverage IDs, channel, driver actually used, and result` / `Channel and driver are report dimensions, not additional coverage-ID vocabularies or scenario eligibility axes` / `An all-blank selection is rejected before the transport runner is dispatched`；全库 `qa-evidence` / `coverage ID` 0 命中）
+
+- **★覆盖率要分三层，别让一层冒充另一层**：`taxonomy.yaml` 定义语义覆盖项（coverage ID）→ `qa/scenarios/*` 把每个场景映射到覆盖项并持有执行元数据 → **真正证明力在 `qa-evidence.json`**（记录实际执行的场景、覆盖项、通道、**实际使用的 driver**、结果）。判据：**"我有覆盖矩阵"是计划，"我有证据文件"才是验收**；对外报覆盖时，必须指到证据，指不到就是自评。
+- **★选择维度与报告维度不能互为词表**：通道与 driver 是**报告维度**，不是新的覆盖项词表、也不是场景准入轴；准入用"通道/provider 资格"算，不要退回成场景 ID 白名单。判据：**把"跑在哪个通道"写成覆盖项，覆盖表会指数膨胀而信息量为零**。
+- **★空选择必须前置拒绝**：传了场景参数但全为空/全空白，要在派发 runner **之前**拒掉（混在有效 ID 之间的空白忽略）。判据：**"空集合当全跑"与"空集合当不跑"都危险**，显式报错才是唯一安全默认。
+- **★计覆盖的账号要能对上执行**：报告里的覆盖项与证据里的实际 driver 不一致时，以证据为准并标降级（同一场景换 driver 就是另一份证据）。判据：**声称覆盖 ≠ 实际执行**，两者对不上时先修证据链再修报表。
+- **提升层**：工作流（测试覆盖验收）/ 工具（证据文件结构）/ 可复用 Skill（覆盖口径写法）。触发词：taxonomy coverage IDs、scenario mapping、qa-evidence.json、report dimension vs eligibility axis、all-blank selection rejected、actual driver。

@@ -461,3 +461,14 @@
 - **暂停只影响自己**：需要登录的 todo 只暂停它自己，同 lane 的独立工作照常可做。
 
 来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`（SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1527B 经 GitHub MCP 实拉）。
+
+## r1530C-3 · 别人动了你的会话，通知一次就够：只记账不通知的三类、游标由派生关系自动播种、被通知方自己去拉增量（来源：docs.openclaw.ai `concepts/session-state`（13,366B，2026-12-22 r1530C 实拉 `.md` 直取；逐串命中 `A durable signal log records selected state changes per session` / `Watchers hold per-target cursors and receive one coalesced stale-state notice` / `Reconciliation pulls the exact delta via session_status with changesSince` / `Events carry metadata and a one-line summary — never message content` / `Log-only kinds exist for reconciliation history, not notification` / `the signal log never duplicates it` / `A session's state version is simply the highest sequence number in its log, tracked in a durable per-session head that survives pruning` / `When a session spawns a sub-agent or ACP child, the parent's cursor is seeded automatically at the child's spawn version` / `A watch also records its watcher's physical store`；游标"不透明水位线"语义已由 §r1400A-2 覆盖，本条只取**通知机制**作增量）
+
+- **★三件事分开：记账、通知、可取增量**。状态变更写进耐久信号日志（带 actor：human/agent/system），watcher 持有目标游标、**只收一条合并后的"状态已过期"提示**，真正的差异由被通知方用 `changesSince` 自己拉。判据：**通知里塞完整增量 = 又慢又容易过期**，通知只该说"你手上的假设过期了"。
+- **★只记账不通知的三类，别重复投递**：子任务完成、子任务失败、历史压缩都只进日志；完成投递另有归属通道，信号日志**绝不重复发**。判据：**同一件事被两条通道通知两次，用户会当成两件事**。
+- **★事件只带元数据与一行摘要，永不带消息内容**：日志是横向可读的共享库，正文进去就是泄露面。
+- **★版本号 = 该会话日志里的最大序号**，存在能挺过裁剪的 per-session head 上——它是**变更水位**，不是消息条数、不是轮次。
+- **★游标由派生关系自动播种，不让父级手工订阅**：spawn 子 agent/子会话时，父的游标自动落子会话的出生版本。判据：**"记得订阅"这种事一定会漏**，能自动建立的边就不要交给人或提示词。
+- **★通知绑定物理存储**：每条 watch 记自己 watcher 的 store；换 store 不迁移已排队的通知，旧 watch 要重新注册才恢复。判据：**键相同不等于同一份状态**。
+- **★探不清来源就不报**：上游会话格式**无法证明消息来源**时（如只有 v1 表、消息无来源列），宁可不报也不猜——同时会抑制与最近若干条重复的文本以躲开压缩重放。判据：**这条路上"漏报"的代价远小于"误报打断人"**。
+- **提升层**：工作流（多 agent 协作的同步）/ 工具（信号日志与游标）。触发词：durable signal log、coalesced stale notice、changesSince、log-only kinds、state version head、cursor seeded at spawn、store-bound watch、conservative detection。
