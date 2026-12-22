@@ -157,3 +157,16 @@
 - **★重复快照会标注增量**：同一文档再拍一次 AI/角色快照，新出现的 ref 行标 `[new]` 并回 `newElements`（existing-session 与 `--format aria` 不返回）——"页面变了没有"可以不比对全文，只看这个增量字段。
 - **★错误码先分类再动手**：400 类（`ACT_KIND_REQUIRED` / `ACT_INVALID_REQUEST` / `ACT_SELECTOR_UNSUPPORTED`）是自己参数写错，重试无用；403 类（`ACT_EVALUATE_DISABLED` / `ACT_TARGET_ID_MISMATCH`）是策略/目标不允许；501 `ACT_EXISTING_SESSION_UNSUPPORTED` 说明这个模式压根不支持该调用；只有 500 `ACT_OPERATION_FAILED` 才是可考虑重拍的执行失败。
 - **提升层**：工具（浏览器自动化调用契约）／可复用 Skill（失败后的重拍—重定位顺序）。触发词：refs not stable、stale axN、900 UTF-16、empty snapshot immediately、aborted、newElements、batch 白名单、ACT_ 错误码。
+
+## r1545B-1 · 浏览器传文件是双沙箱：进只能从收件区、出只能落下载区
+
+来源：docs.openclaw.ai `cli/browser-files-state-debugging.md`（4,362 B，2026-12-23 r1545B 实拉）。
+
+- **上传只认两个来源**：OpenClaw 上传目录（默认 `/tmp/openclaw/uploads`）与入站媒体 `media://inbound/<name>`；**其它本地路径、符号链接、硬链接一律拒绝**。同名两文件不能放在同一层，要各自建子目录（`job-a/report.pdf`）。
+- **三种上传姿势别混**：`--ref` 点开文件选择器并选文件一步完成；`--input-ref` / `--element` 直接设文件输入框；只给路径则等"下一次文件选择器"打开时才用。
+- **下载只能落到下载区**：默认 `/tmp/openclaw/downloads`，输出路径必须留在该目录内；`/tmp/openclaw` 不可用时退到系统临时目录下的 `openclaw` 文件夹。`waitfordownload` 返回**最早一个还没被任何动作取走的**下载，若报"已移动/已删除"就再跑一次取下一个；**动作失败产生的文件不会出现在这里**。
+- **对话框要先挂再点**：在触发弹窗的点击或按键**之前**跑 `dialog`；若已被弹窗卡住，则用 `--dialog-id` 回答（ID 在文本输出与 JSON 的 `browserState.dialogs.pending` 里）。
+- **失败排查四步**：`snapshot --interactive` 取 role ref 重试 → `highlight <ref>` 确认打的是哪个元素 → `errors --clear` 与 `requests --filter api --clear` → `trace start` 复现后 `trace stop`（trace 必须留在 `/tmp/openclaw`）。`responsebody` 会截断长响应并 stderr 警告，用 `--max-chars` 放宽，JSON 里看 `truncated`。
+- **判据**：自动化上传下载要按"收件区→下载区"设计，别指望任意路径读写；点击型动作失败时先换 role ref，不要反复点同一坐标。
+- **提升层**：工具（上传下载围栏与调试命令）/ 工作流（弹窗与 trace 时序）/ 可复用 Skill（"先挂 dialog 再点"的操作序）。
+

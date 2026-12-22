@@ -156,3 +156,17 @@
 - **★`message_tool` 模式下未回会再问一次**：该回未回时框架**再问模型一次**，仍失败则聊天里显示固定句 `No answer was returned. Ask again if you still need one.`；**若工具策略挡住 `message` 工具，回复会自动改走自动发帖，并由 doctor 报 warning**。群内"打字了却不说话"的日志特征是 `dispatch complete (queuedFinal=false, replies=0)`。
 - **★自聊模式例外**：把自己的号加进 `allowFrom` 后**忽略原生 @，只认文本 pattern**。
 - **判重**：与 r966A2-1/2/6（房间事件、requireMention 吞消息、profile 缺 message 工具）重叠约 50%，本条保留的独有增量是**正则提及与"无提及机制即不要求"、DM 三级优先与账号 dms 整体替换、补充上下文突破条数、message_tool 再问一次与自动回退**。**提升层**：工作流（群聊发言策略）／工具（条数与提及配置）／可复用 Skill（群聊沉默排障顺序）。
+
+## r1545B-2 · 三个探针各证一件事，quiet ≠ 健康
+
+来源：docs.openclaw.ai `gateway/health.md`（14,986 B，2026-12-23 r1545B 实拉）。
+
+- **三对端点不可互替**：`/health`、`/healthz` 只证 HTTP 服务活着（进程存活与重启决策）；`/startup`、`/startupz` 只证启动完成且未在关停（不看通道）；`/ready`、`/readyz` 才证"能接新会话且已配置的通道账号可用"。**`healthz` 与 `startupz` 都不证明它真能干活**，门禁只看 `readyz`。
+- **启动期端口会短暂关闭**：启动中、关停后、重启瞬时会拒连，**一次 connection refused 不等于卡死**；反代在重启期只能对页面请求返错误页，API 与 WebSocket 必须放行。
+- **`/startupz` 503 要读 body**：`status: "starting"`（含 `pendingReason: "agent-database-inspection"`）或 `draining`；200 才是 `started`。查是哪个进程作答可用 loopback 加 `X-OpenClaw-Startup-Boot-Id: 1`、不带凭据与 Origin，返回的 `gatewayBootId` 与 WebSocket `hello-ok` 同值。
+- **`readyz` 的 `failing` 是点名修法**：`agent-database:<id>` 只影响该 agent（看 `agentDatabases`），`child-runtime` 表示运行中 Node 被升级/移除，`state-database`、`plugin-reload` 各有专页，通道名则查 `channels status --probe`。
+- **会话行不证明通道在线**：`sessions.list` 读的是存量会话，provider 可能早已重连而还没有新会话行。
+- **出得去不等于进得来**：通道能发不能收时 `channels status` 会报 "cannot admit inbound events; its durable ingress queue is unavailable"，网关自愈重启并记 `health-monitor: restarting (reason: ingress-unavailable)`；反复重启要修队列错误（例如插件缺 `openChannelIngressQueue` 能力）。**安静通道不会被判为不健康**，别把"没消息"当"正常"。
+- **判据**：监控三线分开配——`healthz` 判活、`startupz` 判升级完成、`readyz` 判可接单；通道类故障同时看 outbound 与 inbound 两侧。
+- **提升层**：工具（探针端点语义）/ 工作流（启动与重启判定）/ 可复用 Skill（"三探针分工"检查表）。
+

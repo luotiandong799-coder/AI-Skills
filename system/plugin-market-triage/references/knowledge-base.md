@@ -356,3 +356,17 @@
 - **★两个"看着像坏其实是正常"**：服务在跑但尚未监听时 Doctor **只警告并 exit 0**，一分钟后再 `gateway status`，别当失败重装；主机关机超时低于 90 秒的警告是**主机策略，重装网关改不了**。systemd 用户服务会开 lingering 以免登出被杀。
 - **★只打默认 agent 的问题**：Skills（允许但不可用）、Plugins（报错/兼容性/加载诊断）、Claude CLI 三类只报默认 agent，全量清单走 `skills check`、`plugins list`。
 - **判重**：服务清理矩阵、`OPENCLAW_SERVICE_REPAIR_POLICY`、配对四态修法、"未监听 exit 0"全库 0 命中；与 r1543C-2 分工：那条讲**结论可信范围**，本条讲**哪些动作它根本不做**。**提升层**：工作流（修复分工）／工具（doctor/devices 命令族）／可复用 Skill（"自检只报不改"的边界清单）。
+
+## r1545B-3 · 插件"装上了"的三层证据与各自的修法
+
+来源：docs.openclaw.ai `cli/plugins/inspect-and-diagnose.md`（5,092 B，2026-12-23 r1545B 实拉）。
+
+- **`inspect` 不执行插件**，只报身份、状态、来源、声明能力、策略与诊断；加 `--runtime` 才会真加载并列出 hooks、tools、commands、services、Gateway 方法与 HTTP 路由。
+- **三层状态必须分开看**：CLI 里 `status: loaded` 只说明**这条命令**能加载它，不代表网关已加载；JSON 的 `gatewayRuntime` 才是运行中网关的状态，取不到时为 `null`。命令型插件要按 `--runtime` 列出的 `cliCommands` 路径直接调用（如 `openclaw demo-git ping`）。
+- **启用前先看契约**：JSON 的 `contracts.agentToolResultMiddleware`、`contracts.trustedToolPolicies` 决定它会插手工具结果与信任策略；形态四类 `plain-capability` / `hybrid-capability` / `hook-only` / `non-capability` 决定该不该指望它有工具。
+- **`plugins doctor` 不查运行中的网关**（那是 `health` 的事）；它报加载错误、manifest 问题、兼容性提示、以及配置指向了不存在的插件。
+- **修法逐条不同**：加载失败 → `inspect --runtime` 按它点名的路径/属主/依赖/安装项修，**保留插件配置**；`sdk-incompatible` → `plugins update <id>`，点名嵌套 SDK 且更新无效则找作者；`present but blocked` 是路径安全检查拦的，改属主或去掉 world-writable，**不要删 `plugins.entries.<id>` 或 `plugins.allow`**；数据迁移未完成 → 停网关跑 `doctor --fix` 再起；缺 `register`/`activate` 导出 → `OPENCLAW_PLUGIN_LOAD_DEBUG=1` 重跑看导出；版本不匹配 → 先跑 Doctor 打印的更新命令再重启，**没打印说明还没有兼容版本，保持当前版本**。
+- **registry 只是元数据**：`plugins registry` 报是否存在/过期并列出差异（JSON 看 `differences`、`refreshReasons`）；`--refresh` 重建前要先停网关，且**只修元数据不激活插件**，若因插件文件持续变动失败则先停那些更新。`doctor --fix` 另会清掉遮蔽内置插件的陈旧 `@openclaw/*` 包并修复指向宿主 `openclaw` 的插件链接。
+- **判据**：判断"这插件到底生效没"要三问——inspect 声明对不对、runtime 注册有没有、gatewayRuntime 里网关认不认；三者不能互相替代。
+- **提升层**：工具（三层状态与修法）/ 工作流（启用前审契约）/ 可复用 Skill（"声明→加载→网关"三级核验）。
+
