@@ -13,3 +13,13 @@
 - **★"谁收到"与"谁回答"是两个适配器**：接收适配器管准入（忽略的频道、转发前置、重投仍活的事件）且**判不出来就 fail-closed 到 None**；投递适配器管回哪条通道（收到者优先，否则唯一持有该档的 bot）。**绝不按"平台"直接取全局适配器**，也绝不加第三个解析器。
 - **★身份要跨进程活下来**：会话恢复/心跳恢复/插件注入/后台事件这类"从持久态复活"的路径，必须按来源记录**重新钉身份**再投递；没有可钉身份就**不投**（绝不用默认 bot 兜底）。
 - **★判据**：多 bot/多档环境下"消息回错人""会话串档"，先查有没有第二次身份派生；写测试时把身份矩阵（谁收到/谁准入/谁投递）当不变量断言。**提升层**：工作流（多 bot 路由）+ 工具（身份对象）。与 r1346A-2 分工：那条管注入落点，本条管"这条消息属于谁"。
+
+## r1539C-2 · 定时巡检从"心跳"迁到"任务"时真正会坏的四件事，以及 scratch 不是日程表（来源：docs.openclaw.ai `gateway/heartbeat.md` `.md` 端点 6,638 B，2026-12-22 r1539C 实拉；逐串命中 `Periodic check-ins are ordinary automation jobs` / `This upgrade changes the database, so an older Gateway cannot use it afterward` / `an update can be sent more than once, and a job without a delivery target still runs` / `if a heartbeat used a model outside the agent's modelPolicy.allow, Doctor removes the override and names the job` / `OpenClaw does not read this file` / `backups/heartbeat-migration/` / `Fix it and rerun Doctor. Do not delete it by hand` / `It skips a run when its notes are empty` / `The model reads it on every run` / `Add --expected-revision <n> to refuse the write if the scratch changed` / `Do not put secrets in scratch` / `Scratch does not schedule work` / `A check that returns NO_REPLY sends nothing` / `record_result`）
+
+- **★迁移不是换配置项，是换存储形态**：旧"心跳"设置会被 Doctor 转成**普通定时任务**（可改/可停/可删）；**这是改数据库的升级，旧版网关此后读不了**。判据：**升级前留一份可验证的备份**，回滚是"把备份恢复到独立 state 目录"，不是原地降级。
+- **迁移后必须核的四件事**：① **同一条更新可能被重复投递**；② **没有投递目标的任务照样会跑**（跑给你看不见）；③ **模型覆盖若不在 `modelPolicy.allow` 里会被移除并点名**；④ **旧的心跳提示文件不再被读取**，已备份到 `backups/heartbeat-migration/`。判据：**迁移完先看这四条，再谈"行为没变"**。
+- **转换失败要"修好再跑"，不许手删**：Doctor 会点名那个没转成功的设置或 `tasks:` 块，`--lint` 报 `heartbeat-file-migration-blocked`；**别手工删掉障碍项**（删了等于丢任务）。
+- **★scratch 是"每次运行都读的私有小抄"，不是日程表**：它不排程（要周期就单独建任务）；`--set`/`--file` 是**整段替换**；加 `--expected-revision <n>` 才能在并发下拒绝覆盖；**agent 能改自己任务的 scratch**，所以**常驻指令要写进 prompt（`--message`）而不是 scratch**，否则会被它自己覆盖；**别放密钥——模型每次都会看到**。
+- **静默成功是合法结果**：巡检没事时回 `NO_REPLY` 就什么都不发；要留痕用 `record_result`（记结果不发消息）。判据：**"没消息"不等于"没跑"**，要查任务历史而不是等通知。
+- **手动唤醒有前提**：无目标地请求"下一次心跳"会**加入本会话的下一个计划任务**，**会话没有任务时直接失败**。判据：**先确认会话里真有任务再唤醒**。
+- **提升层**：工作流（定时巡检的迁移与静默契约）。

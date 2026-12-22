@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.15
+version: 1.18.16
 agent_created: true
 module: SI
 description: >-
@@ -427,3 +427,13 @@ description: >-
 - **退避有硬顶，且尊重服务端下限**：3 次尝试、10% 抖动、最小 400/500 ms、上限 30 s（REST 类 300 s）；服务端给出的最短等待若超出上限 → **停止重试并报失败**，不硬等。
 - **重启后的兜底是"最多补一次、且接受重复风险"**：能判断到达的只补未到达部分；不能判断的只补纯文本正文一次；媒体/按钮/工具发出的消息在投递未知时**不补**。补一次不成 → 静默结束（下一轮用户消息重新开一轮），不无限补。
 - **完成的步骤不重放**：长流程（多段回复、批量上传）只重试失败的那一段，已成功段一律不重做——否则一半成功一半重复，比单纯失败更难收拾。
+
+## r1539C-3 · 环境门禁查的是宿主，跑的是容器：沙箱里还会缺二进制、拿不到注入的密钥（来源：docs.openclaw.ai `tools/skills.md` `.md` 端点 24,539 B，2026-12-22 r1539C 实拉；逐串命中 `requires.bins is checked on the **host**` / `A sandboxed agent also needs the binary **inside the container**` / `agents.defaults.sandbox.docker.setupCommand` / `runs once after container creation and needs network egress, a writable root FS, and a root user` / `skills.entries.<key>.env and apiKey apply to **host** runs, not to sandboxes` / `the Gateway picks Homebrew → uv → configured node manager → go → download` / `Without brew in a Linux container, brew-only installers are hidden` / `Go: requires Go 1.21 or newer` / `Binaries go to an OpenClaw-managed bin directory, not your GOBIN` / `sha256 (optional 64-character hex digest)` / `Downloads are capped at 256 MiB` / `OpenClaw does not read the pre-July 2026 metadata.clawdbot block`）
+
+- **★"依赖检查通过"只证明宿主有，不证明运行时能用**：`requires.bins` 在**宿主机**的 PATH 上判；**沙箱里的 agent 还需要容器内也有那个二进制**——要么用 `agents.defaults.sandbox.docker.setupCommand`，要么自定义镜像。判据：**宿主机装好了、沙箱里报 command not found，就是这条**。
+- **`setupCommand` 有四个前提，缺一个就静默装不上**：**只在容器创建后跑一次**、**需要出网**、**根文件系统可写**、**以 root 用户跑**。判据：**改了 setupCommand 后必须重建容器**，重启容器不会重跑。
+- **★密钥注入不跨沙箱**：`skills.entries.<key>.env` 与 `apiKey` **只对宿主运行生效，沙箱里不生效**。判据：**同一个技能宿主能跑、沙箱 401/缺 key，不是技能写错，是注入面画错了**。
+- **安装器的选择序是固定的**：Homebrew → uv → 配置里的 node 管理器 → go → download；**全是 download 时逐个列出让人选**。**无 brew 的 Linux 容器里，只支持 brew 的安装器会被隐藏**（不是失败提示，是直接看不见）；Go 要求 1.21+，装出来的二进制进 **OpenClaw 管理的 bin 目录，不进 `GOBIN`**。
+- **下载安装默认"能用就行"，校验是可选的**：`sha256` 是可选字段（64 位十六进制）；**单次下载上限 256 MiB**。判据：**要可复现/防篡改就自己补校验**，平台不强制。
+- **改名会静默失效**：2026-07 之前的 `metadata.clawdbot` 块**不再被读取**——里面的门禁与安装提示**全部被忽略且不报错**。判据：**门禁"配了不生效"时，先查键名是否还是旧名**。
+- **提升层**：工具（沙箱依赖与密钥注入的边界）+ 工作流（技能上线前的宿主/容器双检）。

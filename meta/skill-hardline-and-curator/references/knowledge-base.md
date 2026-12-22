@@ -240,3 +240,13 @@ description: >-
 - **★写"流程"不写"百科"**：步骤、模式、护栏优先；触发条件写成 `Use when ...` 这种显式句式，别用含糊描述；**默认值要给**（时长、间距、层级、命令、验收检查）。判据：**没有默认值的技能每次都要重新决策**，等于没封装。
 - **提交前跑五项契约自检**：触发是否明确 / 流程是否具体 / 有没有可复用片段或命令 / 有没有坑与验收 / **不含秘密与私有客户信息**。判据：**五问答不齐就别发**，尤其是最后一条——技能库是最容易被复制传播的载体。
 - **提升层**：可复用 Skill（包结构与自检清单）。触发词：SKILL.md lean、REFERENCES links only、ARTICLE long-form、demo/PROMPT.md、fictional input/expected-output、procedural not encyclopedic、explicit triggers、defaults with acceptance checks。
+
+## r1539C-1 · 技能"存盘"≠"已生效"：会话钉住旧版本，新会话才拿最新（来源：docs.openclaw.ai `tools/skills.md` `.md` 端点 24,539 B，2026-12-22 r1539C 实拉；逐串命中 `Saving publishes a new revision` / `If someone else saved first, your edit fails with a conflict` / `You can roll back to a kept revision` / `New sessions use the latest revisions. An existing session keeps the revisions it has until you attach or refresh the skill` / `A new session selects up to 64 enabled library skills, personal skills first` / `Do not edit library files on disk` / `start a new one with \`/new\` or run \`openclaw gateway restart\`` / `One message can reference up to eight skills` / `Uppercase variables such as \$HOME and \$PATH stay ordinary text` / `Turning off a skill for one chat also turns off its \$ reference there` / `appear in the picker but not in the model's prompt`）
+
+- **★改了技能文件但行为没变，先怀疑"会话钉版"而不是内容写错**：**保存只发布新 revision**；**已有会话继续用它启动时钉住的那些 revision，直到你 attach / refresh 该技能**；新会话才用最新版。判据：**在旧会话里验证改动 = 验不到**——要么 `/new`，要么重启网关。
+- **保存是带乐观锁的追加**：**别人先存了，你这次保存直接冲突失败**（不静默合并）；**可以回滚到某个保留的 revision**。判据：**多人/多会话改同一技能时，先拉最新再改**，别指望"后写覆盖"。
+- **库文件不许直接改盘**：只能走控制台 UI、技能库 CLI 或让 agent 改。判据：**盘上改完不产生 revision，审计与回滚都断链**。
+- **一次"技能清单"是有上限的**：新会话最多选 **64 个已启用库技能，个人库优先**，同组内按稳定 ID 排序。判据：**技能数量膨胀时，先做合并与下线，而不是指望全量装载**。
+- **`$` 引用是硬上限 + 有转义**：**单条消息最多引用 8 个技能**，超了或引用了该 agent 不可用的技能 → **直接报错**（不是降级忽略）；`$HOME`/`$PATH` 这类大写变量保持字面；要让别的词不被解析就写 `\$name`。**某个会话里把技能关掉，`$` 引用在该会话同样失效**。
+- **两种"看得见/看不见"要分清**：`disable-model-invocation: true` 的技能**出现在选择器里，但不进模型提示**（人可点、模型不知道）；`user-invocable` 默认 true，关掉后就不是斜杠命令。
+- **判据**：技能"上线了但没生效"按四步查——会话是否旧 / 是否被按会话关掉 / 是否超出 64 与 8 的上限 / 是否 disable-model-invocation。**提升层**：工作流（技能发布与生效面）+ 可复用 Skill（发布自检）。
