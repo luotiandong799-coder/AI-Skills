@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.24.5
+version: 1.24.6
 agent_created: true
 module: KI
 modules: KI
@@ -447,3 +447,10 @@ modules: KI
 - **★第二处坑在识别之后**：对同一批 11 个 OCR 响应套两种保留策略，差异出现在"响应转文本"这一步——转换把出版证据（如首页页眉里的 DOI）一起抹掉了。判据：**OCR 质量好不代表字段还在，证据是在后处理里丢的**。
 - **★第三处是"合成件能跑通"的假阳性**：原始合成 PDF 在被测配置下重现了"处理成功但正文未取回"。
 - **★落到验收口径**：一条抽取结论要能回答"它断言的对象是谁、范围到哪、由哪段证据支撑、角色是什么"（断言级证据绑定），而不是只看"解析器返回了非空文本"。**提升层**：工作流（文档抽取验收）/ 工具（检查作用域选择）。
+
+## r1541B-3 · 文档抽取要带"分页事实"：处理了几页、共几页、是不是被截断，说不清就别编；省略 metadata 是合法做法（来源：docs.openclaw.ai `plugins/manifest/capabilities`「Document extractors」，26,914 B，2026-12-23 r1541B 实拉；逐串命中 `Extractors may return optional metadata with their text and images` / `pages.processed (1-based pages processed)` / `pages.total` / `pages.selection (automatic limits or explicit request)` / `pages.truncated` / `textTruncated` / `imagesTruncated` / `maxPages caps the count` / `pageNumbers restricts an explicit selection` / `Omit metadata when you cannot establish these facts`）
+
+- **★抽取结果要自带五个事实字段**：`pages.processed`（从 1 计）、`pages.total`、`pages.selection`（自动限额还是显式请求）、`pages.truncated`、`textTruncated`、`imagesTruncated`。判据：**"读了整份文档"这句话必须由 `pages.truncated=false` 支撑**，没有这组字段就只能说"读了前若干页"。
+- **★两条边界参数含义不同**：`maxPages` 是**上限**，`pageNumbers` 是**显式选集**——前者截断、后者挑选。判据：要某几页就传选集，别用 `maxPages` 假装"只看这三页"。
+- **★说不清就省略，不要填假**：无法确定这些事实时**不返回 `metadata`**；编一个 `pages.total` 会让下游的截断判断永久失真。
+- **★提升层**：工具（抽取器返回契约）／可复用 Skill（文档处理的"覆盖度声明"）。触发词：pages.processed、pages.total、selection、truncated、maxPages vs pageNumbers、omit metadata。

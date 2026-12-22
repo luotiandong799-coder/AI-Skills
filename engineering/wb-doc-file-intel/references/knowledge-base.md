@@ -308,3 +308,10 @@
 ## r1484A-3 · 见 SKILL.md 同名节（正文未下沉，归档指针）
 
 - 正文保留在 `SKILL.md` 同名小节；此处登记节号保持归档索引完整，腾行时整段下沉至此。
+
+## r1541B-3 · 文档抽取要带"分页事实"：处理了几页、共几页、是不是被截断，说不清就别编；省略 metadata 是合法做法（来源：docs.openclaw.ai `plugins/manifest/capabilities`「Document extractors」，26,914 B，2026-12-23 r1541B 实拉；逐串命中 `Extractors may return optional metadata with their text and images` / `pages.processed (1-based pages processed)` / `pages.total` / `pages.selection (automatic limits or explicit request)` / `pages.truncated` / `textTruncated` / `imagesTruncated` / `maxPages caps the count` / `pageNumbers restricts an explicit selection` / `Omit metadata when you cannot establish these facts`）
+
+- **★抽取结果要自带五个事实字段**：`pages.processed`（从 1 计）、`pages.total`、`pages.selection`（自动限额还是显式请求）、`pages.truncated`、`textTruncated`、`imagesTruncated`。判据：**"读了整份文档"这句话必须由 `pages.truncated=false` 支撑**，没有这组字段就只能说"读了前若干页"。
+- **★两条边界参数含义不同**：`maxPages` 是**上限**，`pageNumbers` 是**显式选集**——前者截断、后者挑选。判据：要某几页就传选集，别用 `maxPages` 假装"只看这三页"。
+- **★说不清就省略，不要填假**：无法确定这些事实时**不返回 `metadata`**；编一个 `pages.total` 会让下游的截断判断永久失真。
+- **★提升层**：工具（抽取器返回契约）／可复用 Skill（文档处理的"覆盖度声明"）。触发词：pages.processed、pages.total、selection、truncated、maxPages vs pageNumbers、omit metadata。

@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.18
+version: 1.18.19
 agent_created: true
 module: SI
 description: >-
@@ -454,3 +454,13 @@ description: >-
 - **★`env` 只满足资格检查，不改 `process.env`**：钩子要从 `event.context.cfg?.hooks?.internal?.entries?.["<key>"]?.env` 取；处理器自定义字段**不做校验**，别把整个配置对象写进日志。
 - **★改钩子文件不会被监听**：`hybrid` 模式下配置变更与新装钩子包免重启生效，但**已存在的钩子代码改了必须重启**再看副作用；旧 `hooks.internal.handlers` 已退役、会让配置校验失败，`doctor --fix` 只会删旧注册、**不会替你建新的 HOOK.md 目录**。
 - **提升层**：工具（钩子加载与覆盖语义）／工作流（改钩子前后的重启与验收）。触发词：named allowlist、first named entry narrows、workspace hooks opt-in、extraDirs 后者胜、symlink boundary、env 不改 process.env、hooks 不监听。
+
+## r1541B-1 · 钩子"能跑"要三态全真：资格、启用、加载；CLI 只证前两态；处理器串行无优先级且无重试、无 exactly-once（来源：docs.openclaw.ai `automation/hooks`，10,479 B，2026-12-23 r1541B 实拉；逐串命中 `A hook runs only when all three are true` / `The CLI's ready, eligible, and loadable fields cover only the first two` / `It does not prove that the Gateway loaded the handler or that its event has fired` / `If a selected handler cannot load after a config reload, the previous handlers stay active` / `Reload does not replay gateway:startup` / `Handlers for one event run one after another: family listeners first, then exact listeners, in registration order` / `A thrown error is logged and later handlers still run. There is no priority option` / `There is no handler timeout, automatic retry, or exactly-once guarantee` / `--agent <id> selects the workspace to inspect. It does not limit a hook to that agent` / `hooks enable and hooks disable always change local config` / `appear as plugin:<id>` / `Internal hooks are trusted code, not sandboxed scripts`））
+
+- **★资格/启用/加载是三件事**：`ready`、`eligible`、`loadable` 只覆盖前两态，**不代表网关真的载入了处理器，也不代表事件真的触发过**。判据：**改完钩子要验"副作用"，不能拿 CLI 的 ready 当通过**。
+- **★加载失败时旧处理器继续生效**：配置重载中若某个处理器载不进来，**上一批处理器仍然在跑**，且重载**不会重放 `gateway:startup`**。判据：换实现后行为没变，先怀疑"还是旧处理器在跑"，重启再验。
+- **★同一事件多处理器串行执行：先家族监听、后精确监听、按注册顺序；一个抛错只记日志，后面的照跑；没有优先级、没有超时、没有自动重试、没有 exactly-once**。判据：**钩子只能做短、可重复的副作用**；要可靠投递走自动化任务，要定时器/长连接走带 shutdown 的插件服务。
+- **★钩子是信任代码、不是沙箱脚本**：它拿到网关进程的文件系统、网络与环境权限；工作区或下载包里的钩子启用前必须读代码。
+- **★`--agent <id>` 只决定"看哪个工作区"，不把钩子限定到那个 agent**：`entries.<hookKey>` 是全局的，**按 agent/会话过滤要处理器自己写**。相邻判据：`hooks enable/disable` 改的永远是**本地配置**，要在对应主机上跑。
+- **★插件钩子不是用 `hooks enable` 开关的**：它们在列表里显示为 `plugin:<id>`，要开关**所属插件**；旧的 `api.registerHook` 只登记内部事件，注册 `before_tool_call` 之类只会打警告。
+- **提升层**：工具（钩子三态与 CLI 语义）／工作流（改动后的验收与重启）。触发词：eligible/enabled/loaded、CLI 只证两态、旧处理器仍在跑、串行无优先级、无 exactly-once、--agent 只是看哪个工作区、plugin:<id>。

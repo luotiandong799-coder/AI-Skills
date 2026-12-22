@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.8
+version: 1.17.9
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -318,3 +318,12 @@ version: 1.17.8
 - **★多机共用一个目的地靠 namespace 认领**：首次上传把 namespace 归属本机，别的安装同名写入会被拒并记一次失败尝试（防两台同名机互删备份）；搬迁接管用 `--claim-namespace`；`list/verify/restore` 不改归属；克隆副本必须单独 namespace。
 - **判重**：`§r1538B-3` 只做"存储位置≠备份"的概念区分，本条管**初始化标记、五态处置、加密双件套、namespace 归属**，重叠约 25%、独有增量 >65%。
 - **提升层**：工具（存储初始化与诊断）/ 工作流（搬迁与多机共用目的地的正确顺序）。触发词：storage init marker、never creates root、probe file、uninitialized mountpoint、wrong-key no marker swap、scrypt AES-256-GCM、namespace claim、claim-namespace。
+
+## r1541B-2 · 配置迁移只在四个入口发生，普通读写一概不修：先备份成 .bak 链，插件修不好就跳过继续（来源：docs.openclaw.ai `gateway/doctor/config-migrations`，54,347 B，2026-12-23 r1541B 实拉；逐串命中 `Applies every repair on this page. It saves the original first, in openclaw.json.bak and .bak.1 through .bak.4` / `Runs the new version's Doctor before using the new config` / `Direct Git, package-manager, or binary upgrade` / `Doctor does not run automatically. Run openclaw doctor --fix before normal commands or Gateway startup` / `Runs safe automatic migrations. It stops with an openclaw doctor --fix hint when the config is still invalid` / `Ordinary config reads and writes` / `Require the current format and repair nothing` / `If one plugin's repair fails, Doctor leaves its config alone and continues` / `If a migration changes how a model is billed ... Doctor reports the model and both routes` / `Doctor backs up the agent database, then deletes stored A2UI widgets. It does not convert them to HTML` / `An allowlist that named only this plugin becomes empty, which allows all plugins`））
+
+- **★谁能修配置，只有四个入口**：`doctor --fix`（改前先存原文件到 `openclaw.json.bak` 与 `.bak.1`~`.bak.4`）、`openclaw update`（**用新版本的 Doctor** 先修再启用新配置）、网关启动（只跑安全迁移，仍旧非法就停下提示 `doctor --fix`）、节点侧 `node run`。**直接 git/pip/二进制升级不会自动跑 Doctor**，普通配置读写**只要求当前格式、什么都不修**。判据：手动升级后先 `doctor --fix` 再启动，别指望"读的时候自动兼容"。
+- **★备份是有限链条，不是无限历史**：只留 `.bak` + `.bak.1..4`，第六次修复开始挤掉最早的。判据：要保更早的形态得自己另存。
+- **★插件修不好不阻塞整体**：某个插件的修复失败，**Doctor 原样保留它的配置并继续**，修好插件再重跑。判据：看修复是否成功要**按插件分别核**，不要只看整体退出码。
+- **★迁移会动"怎么计费"**：模型计费方式变了会点名模型并给两条路；2026.11.6 及更早且没有主模型的配置会被写入当时在用的默认模型并打印改法。判据：升级后先看这两条提示，避免账单口径被悄悄改变。
+- **★退役项是"删"不是"转"**：A2UI 控件调用报 `A2UI widgets were removed; use kind "html"`，Doctor **先备份 agent 数据库再删**存储的控件、**不会转成 HTML**；退役插件从 allow/deny/entries 移除后，**只点名它的白名单会变成空——空白名单等于允许所有插件**。判据：清理后必须复查白名单是否被清空。
+- **提升层**：工作流（升级/迁移的操作顺序与验收）／工具（备份链与白名单副作用）。触发词：四个入口、.bak.1~4、普通读写不修、插件失败继续、计费方式变更、白名单变空。
