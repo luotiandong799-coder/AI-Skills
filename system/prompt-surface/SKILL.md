@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.4
+version: 1.5.5
 agent_created: true
 module: SYS
 description: >-
@@ -120,3 +120,12 @@ description: >-
 - **与 §r1485B（渐进摘要）/ 上下文类条分工**：那条管文本层压缩，本条管多模态生成层的"同一性"怎么锁。
 
 来源：GitHub `scenario-labs/skills`·`skills/scenario-consistency/SKILL.md`（SHA `d5febb3ff43f7b64a387ab387341b4359cbd3985`，2026-12-22 r1528C 经 GitHub MCP 实拉；英文串逐字命中）。
+
+## r1529A-2 · 记忆召回的可见面要按"追问依赖度"分级：三档查询模式 × 六档提示风格，共用 4,000 字符预算
+
+- **查询模式选"还答得上追问的最小一档"**：`message`（只给最新用户消息，最快、最偏稳定偏好）→ `recent`（加最近几轮尾巴）→ `full`（全部历史在预算内任取）。官方建议 `Pick the smallest mode that still answers follow-ups well`，超时随档位放大（message 起 3000–5000ms，recent/full 约 15000ms）。→ 判据：追问简单就降档，别默认给全量历史。
+- **所有模式共用 4,000 UTF-16 字符预算，且"当前消息优先且完整保留"**：先保当前消息原文，剩余空间给**最新**的合格历史；放不下时先丢更老的，并在只放进一部分历史时留**显式省略标记**；若当前消息本身就超预算，则**留开头和结尾、中间打省略标记**。→ 判据：只给召回子代理截断、给答题模型的仍是原始请求，所以"截断"不能改变用户问题本身。
+- **提示风格是"要多想给"的旋钮，六档**：`balanced`（默认）/`strict`（最不主动，最少串味）/`contextual`（最看重连续性）/`recall-heavy`（较弱但合理的匹配也给）/`precision-heavy`（不明显就答 `NONE`）/`preference-only`（只记喜好、习惯、口味、反复出现的个人事实）。
+- **档位有默认映射，显式配置可覆盖**：`message → strict`、`recent → balanced`、`full → contextual`。→ 判据：先按映射起步，再按"漏召回还是串味"单向调一档，不要一次改两处。
+- **模型解析是一条有序链，链断就整轮跳过召回**：`config.model` → 当前会话模型 → agent 主模型 → `config.modelFallback`（仅是最后兜底，不是出错时的运行时切换）。一个都没解析出来就跳过本轮召回，不硬凑。→ 判据：召回这条支线可以"宁可没有"，不能"用错模型乱给"。
+- **与 §r1528C-1 分工**：那条管生成内容的一致性提示，本条管"检索侧给模型看多少、看多严"。

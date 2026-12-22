@@ -838,3 +838,12 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★冷回来的两条路**：末次请求 ≥150,000 token 且缓存还热 → 空闲期预写检查点；缓存已冷且没有就绪检查点 → 用"有界回看"（只在能砍掉 ≥15% 历史时才用），不压也不重放全量。
 
 来源：docs.openclaw.ai `concepts/compaction`（267,901 B，2026-12-22 r1528A 重拉，以上英文串逐字命中）。
+
+## r1529A-1 · 工具结果折叠的三条铁律：只改 content、折一次就冻住字节、别把预算数字写进消息（承接 §r1488A-2 四钩契约，只补工具循环这一段）
+
+- **允许折叠的范围窄到只有"当前轮工具结果的 content"**：引擎开 `info.activeTurnProjection: "tool-results"` 后，`assemble()` 收到"历史 + 当前轮"，预算覆盖整个返回视图；返回时当前轮必须**放在最后且顺序不变**，且**只能替换它工具结果的 `content`**——任何其他改动都会被拒，该请求改为"未装配发送 + 一条警告"（`Any other change is refused, and that request is sent unassembled with a warning`）。→ 判据：想顺手改一条 assistant 消息或调顺序，等于让这一轮白折叠。
+- **每条结果只折一次，之后必须返回同样的字节**：`Fold each result once and return the same bytes afterward. Changing output that an earlier request carried rewrites the cached prompt prefix.` → 判据：同一份工具输出在两轮里折出不同摘要 = 缓存前缀被重写，省钱变费钱；要改就新起会话，别在旧前缀上动刀。
+- **预算/计数类数字不许进消息正文**：`Do not put budget numbers into the messages, or each request breaks the provider prompt cache.`（`tokenBudget` 一次轮内每次请求都可能变）。→ 判据：把"已用 3,120 / 8,000 token"写进可见文本，就等于每轮主动作废缓存。
+- **`ownsCompaction: false` 不等于回落到内置压缩**：此时 `/compact` 与溢出恢复仍会调你的 `compact()`，写个空实现会把这两条通道废掉（官方原话 `A no-op compact() is unsafe for a non-owning engine`）。要么自己实现并置 `ownsCompaction: true`，要么在 `compact()` 里 `delegateCompactionToRuntime(...)`。
+- **压不动要认账**：`budget.compactionDeclined` 表示本轮早先请求的压缩什么也没压掉，此后本轮忽略 `requestCompaction`；未执行的请求要在每次 assembly 继续带 flag 直到 `compact()` 真跑（pre-turn assembly 不看该 flag）。
+- 与 §r1528A-2 分工：那条管"什么时候压、压不动怎么告警"，本条管"工具结果这一层怎么折才不毁缓存"。
