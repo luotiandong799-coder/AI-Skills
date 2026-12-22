@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.41.1
+version: 1.41.2
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -194,3 +194,12 @@ version: 1.41.1
 - **★安装量≠使用量≠可靠性≠价值**：`Installation records show distribution, while invocations show observed use during a defined window; neither alone measures reliability, business value, or maintenance health`。四个问题四套证据，任何单指标都答不了全部。→ 判据：**看到一个漂亮数字先问三件事——population 是谁、时间窗多长、谁在数**；三问答不全就只当"数量"，不当"质量"。
 - **★先定义"我们在数什么"再谈治理**：`Good governance starts with an unglamorous question: what, exactly, are we counting?`。跳过定义直接上仪表盘，等于用不同分母的比率互相比较。
 - **落到自己的用法**：技能库/工具库体检时，"文件数""被引用次数""最近修改"分别是分发、使用、维护三条线；**不许用"条目多"证明"库健康"**，也不许用"最近改过"证明"在用"。→ 提升层：工作流（指标口径定义）/ 可复用 Skill（三问检查单）。
+
+## r1522B-1 · 三档选择只看一个判据：路径由"流程设计者"还是"运行时模型"决定；混合形态是默认答案（来源：dify.ai/blog/ai-agent-or-workflow-how-to-choose-the-right-approach，119,818 B，2026-12-22 r1522B 实拉；逐串命中 `The distinction is not whether an application uses AI` / `the workflow builder or the model at runtime` / `The route varies by request and cannot be fully specified ahead of time` / `Make exceptions and failure paths explicit` / `The workflow sets boundaries; an agent becomes a part of the workflow and handles a specific variable step` / `Keep the agent's role narrow and observable` / `include unclear requests, conflicting information, unavailable tools, and out-of-scope tasks` / `Have the agent recommend or draft first, then expand its permissions as results prove reliable`）
+
+- **★判据不是"用不用 AI"，而是"谁决定下一步"**：三档——① 一次性任务 → 普通对话就够（别上工程）；② 步骤与规则已知且可复用 → 工作流（把分支和**异常路径显式画出来**）；③ 高复发 + 需要判断 + **结果可评估** → agent（路径无法事先完全指定）。→ 判据：问一句"这条路径能不能在白板上写全？"能 → 工作流；不能且值得反复跑 → agent；都不沾 → 别做。
+- **★默认形态是混合，不是二选一**：主流做法是**工作流搭骨架、在一个"真正需要判断"的节点里放 agent**，前后由工作流负责校验、复核、路由。→ 判据：把 agent 的作用域压到"一个可变步骤"，并保持可观察（输出、用了哪些工具、失败原因）；整条链都交给模型＝放弃可解释与可维护。
+- **★上线前先对齐四件事（缺一件就别开工）**：① 什么叫"好结果"（验收口径）；② 边界与鉴权：谁能用、怎么认证、每个用户能碰哪些工具与数据、哪些动作必须审批；③ 怎么测结果、错误与升级路径；④ 上线后谁维护应用与知识库。→ 判据：这四条写不进一页纸，说明需求还没成形。
+- **★小测集必须含四类坏输入**：模糊请求、互相冲突的信息、工具不可用、超出范围的任务。记录失败与成功同样重要，指标取"任务完成率／解决时长／升级是否正确／需要多少人工返工"。→ 判据：只测 happy path 的测集等于没测。
+- **★权限按"证明可靠"逐步放开**：先只让它**建议或起草**，结果稳定后再给写权限与自动执行。→ 判据：新 agent 的第一版一律"只读+建议"，把"能动手"当成一次需要证据的升级。
+- **与 `agent-event-wiring` r1522A-1（子流程契约）分工**：那条管流程之间的接口，本条管**该不该用流程/agent、以及两者的边界画在哪**。→ **提升层**：模型（选型判据）／工作流（混合形态与上线四对齐）／可复用 Skill（测集四类坏输入清单）。触发词：agent or workflow、谁决定路径、agent node、四对齐、四类坏输入、先建议后放权。

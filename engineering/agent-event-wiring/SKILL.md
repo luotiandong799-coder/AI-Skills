@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.14
+version: 1.18.15
 agent_created: true
 module: EI
 description: >-
@@ -399,3 +399,11 @@ description: >-
 - **★调用方要白名单**：`This workflow can be called by` 明确限定谁能调用。→ 判据：可复用的子流程默认收紧到"只有这几个入口能调"，避免任何临时流程随手把它当私有工具用，导致行为漂移无人知。
 - **★子执行不计配额，但会产生"看不见的调用量"**：官方说子流程执行不计入月度执行数与活跃流程数上限。→ 判据：成本口径变了就要在监控里单独按"父流程×子流程"计数，否则额度统计正常、实际负载已经翻倍。
 - **与 §r1521B-1（有界智能）分工**：那条管 LLM 在流程中的位置与裁决权，本条管**流程之间的接口契约与调用边界**。→ **提升层**：工作流（拆分与接口治理）／可复用 Skill（子流程契约清单：输入模式、清洗、白名单、版本锁定）。触发词：sub-workflow、input data mode、accept all data、被调用方零错误、can be called by、子执行不计额度。
+
+## r1522B-2 · 节点"跑成功了"不等于链路对：调 AI 流程要按节点留"上次运行录像"，改完只重跑受影响的那一步（来源：dify.ai/blog/dify-1-5-0-real-time-workflow-debugging-that-actually-works，135,638 B，2026-12-22 r1522B 实拉；逐串命中 `Every node now saves its last successful execution automatically` / `each node captures its inputs, outputs, and metadata from that run` / `The template node runs fine, but the LLM gets incomplete input because it is missing some key data` / `modify most variable values right in the monitor` / `Run just the template node: It grabs upstream data from the monitor automatically` / `no upstream reruns needed`）
+
+- **★最常见的坏输出不是报错，而是"上游少给了一块"**：原文的典型案例——模板节点本身执行成功，但它没把知识库内容拼进去，LLM 拿到残缺输入，最终结果平庸，整条链没有一处报错。→ 判据：验收要看**下游实际收到的输入**，不是看节点有没有红叉；每个节点都要能回答"我交给下一步的到底是什么"。
+- **★每个节点留"上次运行录像"**：输入、输出、元数据自动保存成可回看的快照（原文叫 flight recorder）。→ 判据：调试的前提是"能重放"；只留最终输出，排查就退回猜。
+- **★改完只重跑受影响的那一步**：变量面板里直接改值、单节点运行会自动抓上游数据，不用重跑检索与抓取这类贵操作。→ 判据：把"重跑整条链"当最后手段；每次定位到最小可疑节点，改一处、单跑一次。
+- **★变量面板要能"就地改值"**：不只是看，还要能在不改上游的情况下替换某个中间值，验证下游假设。→ 判据：没有可编辑中间态的平台，就用本地脚本把中间产物落盘（JSON）再喂给下一步，效果等价。
+- **与 §r1521A-1（评测两段制）分工**：那条管"整体上线前后的验收"，本条管**单个节点级别的定位与最小重跑**。→ **提升层**：工具（节点级快照与可编辑中间态）／工作流（最小重跑调试法）／可复用 Skill（"下游拿到什么"检查清单）。触发词：last run、变量监视面板、单节点重跑、上游数据自动抓取、模板丢数据、成功但输出残缺。

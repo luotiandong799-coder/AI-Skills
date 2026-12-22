@@ -91,3 +91,11 @@
 - **★与自动语义缓存的分工**：自动缓存存的是"上次模型说了什么"，人工标注存的是"人认可的标准答案"，后者质量可控、可作为微调语料积累（原文提到 50–100 条有效样例即可用于微调）。第三方引述语义缓存可带来约 **20x** 加速——数字来自被引文章，非本文实测。
 - **★自判补充（非原文）**：缓存命中最怕过期——价格/政策类标注答案必须带生效日期与复审人，否则会把旧答案当标准答案直返。
 - **提升层**：工作流（标注直返层与回退链路）／可复用 Skill（标注库字段与复审模板）。触发词：annotation reply、命中直返、绕过 LLM 与 RAG、60/40 迭代、标注语料转微调。
+
+## r1522B-3 · 检索要先过"证据够不够"这道门再生成：三条路（改查询／换工具／降级）＋ 三条护栏（时延/成本/循环上限）（来源：dify.ai/blog/agentic-rag-smarter-retrieval-with-autonomous-reasoning，111,041 B，2026-12-22 r1522B 实拉；逐串命中 `the retrieval process is one-shot, lacks reasoning, and cannot adjust dynamically if the results are poor` / `assesses the quality of the retrieved documents. If coverage is insufficient or irrelevant, it refines the query, switches tools, or tries a fallback` / `Only after confirming that the evidence is strong does the system proceed to answer generation` / `Multi-step reasoning and retries naturally increase response time` / `Requires thoughtful prompt engineering, retry limits, and fallback rules to avoid loops or tool misuse`）
+
+- **★一次性检索的通病是"先检索后无脑生成"**：把检索放进推理循环后，流程变成：解读需求 → 选工具并**改写查询** → 按元数据/模式**选集合** → 取候选并排序 → **评估覆盖度** → 不够就改查询/换工具/降级 → 证据够了才生成。→ 判据：加一个显式门——"证据不足就不许开始写答案"，这比在提示词里劝"不要编"有效。
+- **★三条补救路径要预先定好优先级**：① 改查询（同工具内重写，最便宜）；② 换工具/换集合（向量→关键词→联网，最贵）；③ 降级（返回"没查到＋下一步建议"，而不是硬答）。→ 判据：把"允许降级"写进验收标准，否则模型一定选择编一个答案。
+- **★必须设循环上限与三条护栏**：多步推理与重试会推高**时延**、**token/调用成本**，也容易陷入循环或误用工具（原文明确要求 retry limits 与 fallback rules）。→ 判据：给每条检索链设"最多 N 轮、最多 M 次工具调用、超时即降级"，并把每轮的查询与命中记进 trace，便于事后判断是检索差还是生成差。
+- **★路由依据是元数据而不是"猜"**：多集合场景按 metadata/schema/历史经验选集合，而不是把所有库混在一起检索。→ 判据：知识库分集合时就为每个集合写清"适用问题类型"字段，让路由有据可依。
+- **与 §r1521B-2（标注直返）分工**：那条讲命中人工标注就绕过检索与生成，本条讲**没命中时检索循环怎么做、什么时候停**。→ **提升层**：工作流（检索门与三路补救）／可复用 Skill（护栏三件套：轮次/工具调用/超时）。触发词：agentic RAG、覆盖度评估、证据不足不生成、改查询/换工具/降级、retry limit、集合路由。
