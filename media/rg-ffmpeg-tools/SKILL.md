@@ -6,7 +6,7 @@ description: 内置 ripgrep 快速文件搜索与 ffmpeg/ffprobe/ffplay 音视�
 description_zh: 使用 ripgrep 在文件与代码中高速搜索文本；使用 ffmpeg 处理音视频（格式转换、抽帧、裁剪、合并、压缩）；使用 ffprobe 查看音视频元数据；使用 ffplay 本地播放。工具全部位于本技能 bin 目录，无需联网。
 description_en: Ripgrep for fast text search across files; FFmpeg for audio/video processing (transcode, extract frames, trim, merge, compress); FFprobe for media metadata; FFplay for local playback. Fully local and offline.
 category: tool
-version: 1.9.0
+version: 1.9.1
 author: "doubao"
 module: PI
 modules: PI
@@ -183,3 +183,13 @@ modules: PI
 - **★镜像不是拉伸**：反射填充保持原分辨率与纹理，拉伸会把脸拉变形。
 - **★扩完立刻校验三件**：尺寸、帧率、帧数必须与原始素材一致，不一致直接失败。→ 判据：**静默按最近帧补齐，会让字幕与口型整体错位**。
 - 提升层：工具（pad/matte 预处理）/ 工作流（运镜前扩边）。触发词：reflect pad、240/480、never show an edge、frame count mismatch。
+
+## r1529C-2 · 短片先"只念字"再渲染：文案要能独立讲清、时长按品类给区间、静音可解、首两秒必须有与本主题相关的可见变化（来源：GitHub `Leonxlnx/cinetic`·`skills/cinetic-studio/SKILL.md`（SHA `2dea636ee251aeac719be75251f10c242456eba6`），2026-12-22 r1529C 经 GitHub MCP 实拉；逐串命中 `Make its point clear on mute` / `Give the first two seconds a visible change specific to the subject` / `Play the words alone at the planned pace, with UI and directions hidden` / `Could a viewer explain the product to a friend` / `Shorten it before considering a wrap` / `Earn the running time ... 16–22 s for a single feature, 20–28 s for an update, 22–32 s for a launch, or 25–38 s for a visual article` / `For an explicit duration, preserve it and deepen the story with new consequences` / `A three-second screen with just a cursor, slow reveal, camera drift or decorative loop needs another cut, another consequence or a shorter stay` / `Compare the weakest passage to the strongest at playback speed`；与 r1298A-1/2（静止段扫描、接缝测量）、r1298A-3（字幕提前 0.2s）分工：那三条管**成片像素与字幕**，本条管**渲染前的文案与时长契约**）
+
+- **★渲染前先"只念字"：关掉画面与标注，按计划节奏把旁白/字幕念一遍**，念完问一句"听完能向朋友解释这是什么吗"。答不出就改文案，不要改画面。判据：**文案的合格线是听觉独立可解**——画面能补的量远小于写作者以为的；反过来，画面再炫也救不回一句没人听得懂的话。
+- **★时长按品类给区间，开口稿不许无限拉长**：单功能 16–22s、更新 20–28s、发布 22–32s、图文解读 25–38s；用户明确指定时长时**保留该时长并把故事加深**（补新的后果/证据），禁止把同一段演示拖长或把已完成片加速。判据：**"凑时长"是唯一必然被看出来的偷工**——加的是同一件事的重复播放。
+- **★静音可解是硬指标**：把声音关掉，画面仍要能说出核心主张；配套的还有"首两秒必须有一次与本主题相关的可见变化"（不是转场、不是装饰）。判据：**两秒内没有与主题相关的变化 = 观众已经划走**。
+- **★三秒不动就剪**：三秒里只有光标移动、缓慢揭示、镜头漂移或循环装饰，就必须再加一刀、再给一个后果、或直接缩短停留。落地口径：粗剪阶段把**最弱的段落与最强的段落同速对比播放**，差异会立刻显形；有意的呼吸感要能被说明，否则就是"意外的等待"。
+- **★一行一句，先缩短再考虑换行**：一句短话占满整个舞台（常见一到五个词），能缩短就不换行；换行等于承认这句太长。判据：**排版问题常常是文案问题**——句子能在不换行的情况下说清，就说明它够短。
+- **与既有分工**：`pi-audio` 管音频侧（VAD/ASR/静音），本条管**开拍前的文字与节奏契约**；成片阶段的像素级复核仍走 r1298A-1/2/3。
+- **提升层**：工作流（短视频前期文案与时长）/ 可复用 Skill（短片验收清单）。触发词：play the words alone、clear on mute、earn the running time、first two seconds、shorten before wrapping、weakest vs strongest at playback speed、three-second dead screen。

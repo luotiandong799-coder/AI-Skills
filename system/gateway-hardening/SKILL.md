@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.9
+version: 1.18.10
 agent_created: true
 module: SI
 description: >-
@@ -370,3 +370,11 @@ description: >-
 - **抖动不能贴顶**：`A fixed initial delay equal to the cap leaves no room for jitter`；指数退避在"解析出的最小值"和"封顶值"之间取样，封顶后区间不再增长。
 
 来源：docs.openclaw.ai《Retry》`https://docs.openclaw.ai/concepts/retry`（275,222 B，2026-12-22 r1527C 实拉）。
+
+## r1529C-3 · 对外动作要能被对端"认出来并拦住"：可归因标记、按范围放行的唯一出口、范围一变就重新确认并留授权人（来源：GitHub `openhackai/OpenHack`·`README.md`（SHA `f28a45807bf8508aabd9eca37a87c2c4ef5243e6`），2026-12-22 r1529C 经 GitHub MCP 实拉；逐串命中 `Every request a pentest sends carries the header X-OpenHack-Engagement: <the pentest's ID>, so the owner of a target can recognise the test's traffic and block it` / `inside a Docker sandbox whose only exit is a proxy that allows the hosts in scope` / `Only test systems you are authorized to test. Each engagement records who authorized it, and the dashboard asks you to confirm again when the target or scope changes` / `Test-account passwords stay in the engagement file, are never returned by the dashboard API, and leave the host's disk as soon as they are handed to the engine's container`；全库 `X-OpenHack` 0 · `可归因` 0）
+
+- **★主动作要给对端留"识别+阻断"的把手**：每一次对外请求都带一个固定标识头（`X-OpenHack-Engagement: <id>`），目标方看到就能认出这是自动化测试并直接封掉。判据：**自动化流量必须自我声明**——不带标识的批量请求，对方只能当成攻击或当成正常用户，两种误判都有人付代价；这条与"低调/绕过"正相反，是**可追责性**。
+- **★出口只留一个，且只放 scope 内的主机**：整套动作跑在沙箱里，沙箱唯一的出口是只允许 scope 内主机的代理。判据：**白名单要在出口强制，不在调用侧自律**——写在提示词里的"只测这几个域名"不是边界，代理的放行列表才是。
+- **★目标或范围一变就重新确认，授权人必须留名**：每条"授权"记录谁批的，目标或范围变更时再次确认。判据：**授权是对"那次范围"的授权**，不是对"这个人"的长期通行证（与 §r1518A-1 审批到期日同族：那条管时效，本条管范围）。
+- **★测试凭据的留存面要收到最小**：账号口令存在授权记录文件里、永不从 API 返回、交付给执行容器后即离开宿主磁盘。判据：**凭据的寿命终点应该由"谁还需要它"决定**，而不是由"哪次清理最省事"决定。
+- **提升层**：工作流（对外动作的授权与可归因）/ 工具（出口白名单与标识注入）/ 可复用 Skill（对外自动化检查单）。触发词：attribution header、recognise and block、only exit is a proxy、hosts in scope、records who authorized、confirm again on scope change、credentials leave the disk。
