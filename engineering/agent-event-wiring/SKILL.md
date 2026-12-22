@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.18
+version: 1.18.19
 agent_created: true
 module: EI
 description: >-
@@ -430,3 +430,12 @@ description: >-
 - **★轮询优于长连接的选择**：邮件用 60 秒增量同步而非 IMAP IDLE（Gmail 约 29 分钟断连一次），已读消息 ID 落库去重。→ 判据：长连接会被服务端悄悄掐断，且断连重连的复杂度远高于增量拉取。
 - **★判据（自检）**：这个监视器在"什么都没有发生"的一天里，会调用模型几次？答案是 288 就说明该改代码哈希；答案是 0 且变化能在 1 分钟内被发现，才算设计对了。
 - **★提升层**：工作流（触发结构）／可复用 Skill（监视器三类哈希模板：JSON 字段 / feed id / 文件元数据）。触发词：零 token 监视器、哈希轮询、一次性线程、工具调用上限、288 次、增量同步、订阅者。
+
+## r1525A-3 · 常态维护 pass 的设计：定时、无模型、幂等重放、单点失败隔离、宁缺勿猜（来源：docs.openclaw.ai `plugins/knowledge/maintenance`，2026-12-22 r1525A 实拉；逐串命中 `Relink never calls a model, never creates pages or stores, and never changes claim text, evidence, or lifecycle` / `A claim qualifies when it is active, valid, has no linked entities, and cites a excerpt` / `processed in stable ID order` / `a claim that cannot be resolved stays unlinked rather than receiving a guess` / `interrupted pass replays instead of duplicating` / `one failing store does not stop the others` / `Stores that do not exist yet are never created` / `the pass catches up 60 seconds after the next start` / `reports counts and up to 10 examples per outcome` / `The default result is no change`）
+
+- **★维护 pass 只做一件事，且不调模型**：每晚一次"重连"——把已保存但没有归属主题的记录，链到它**唯一指名**的实体页；不建页、不建库、不改正文/证据/生命周期。→ 判据：定时任务里一旦放进"让模型判断"，成本和不可复现性同时进来；把机械活和判断活排成两个时段（例：03:30 机械、每周 03:45 判断）。
+- **★入队条件写成可判定的四条**：active + 有效 + 无已链实体 + 引用了摘录；按稳定 ID 序处理。→ 判据：条件写成"相关/合理"就没法批量跑。
+- **★宁可不链也不猜**：无法唯一解析的记录**保持未链**，不给"最像的那个"；报告给每种结果计数＋最多 10 个样例，其余留人工。→ 判据：猜错一条的知识债，比留一条未链贵得多。
+- **★幂等靠"重放"而不是"去重表"**：中断的 pass 重放而不重复；单库失败不阻断其它库；不存在的库**从不创建**；Gateway 停机错过的时点，下次启动 60 秒后补跑。→ 判据：定时维护要能随时被杀掉再跑，而不是靠"上次跑到哪"的簿记。
+- **★默认结果是"不改"**：需要重构/拆分页面时，报告必须说出理由，且不许丢引用。→ 判据：把默认值设成 no-change，才敢让它无人值守地跑。
+- **判重**：库内 `relink` · `重放不重复` · `宁缺勿猜` 均 0；与 §r1512B（零 token 监视器）不同轴——那条管"有没有变化才起线程"，本条管"起了之后只做一件可判定的事"。**提升层**：工作流（维护 pass 分层排程）／可复用 Skill（定时维护三问：不做模型判断吗、入队条件可判定吗、被杀掉能重放吗）。触发词：维护 pass、relink、未链记录、幂等重放、补跑、默认不改。

@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.2
+version: 1.17.3
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -261,3 +261,12 @@ version: 1.17.2
 - **★按 agent 分别复核，共享工作区也不例外**：选择与"遗忘的会话"记录是 per-agent 的；一个 agent 的报告不能证明所有索引都干净。
 - **★删之前先核对会话 ID**：按参与者或来源（hook 标识）定位，**先核实解析出的 session ID 是否真是那些会话**，再删由该会话派生的条目。
 - **★提升层**：工作流（删除/遗忘的验收流程）／可复用 Skill（残留五类清单）。触发词：记忆删除、遗忘会话、空预览、curated 文件连带、per-agent 复核、session ID 核对。
+
+## r1525A-1 · "撤下"不是删除：知识记录的生命周期变更要留原文与撤销权，且没有反撤下（来源：docs.openclaw.ai `plugins/knowledge/corrections`，2026-12-22 r1525A 实拉；逐串命中 `Withdrawal is not erasure` / `Originals, evidence, history, Git, exports, and backups keep their content` / `There is no unwithdraw` / `A withdrawn record rejects new withdrawal requests` / `Withdrawing one relationship never withdraws others with the same endpoints` / `Nothing rewrites prose copies, cascades, or deletes` / `These are unresolved impacts, not automatic repairs` / `stale Markdown file cannot bring a record back` / `restoring only Markdown or Git cannot rebuild these guards`）
+
+- **★撤下只加状态位，不动物证**：撤回一条知识时，原文、证据、历史、Git、导出、备份全部保留内容；撤下是"标为不生效"，不是"清空"。→ 判据：任何"删除知识"的动作，先分清要的是**失效**还是**抹除**；前者留全量，后者才走清理流程。
+- **★单向且拒绝重复**：没有 unwithdraw——已撤下的记录**拒绝再次撤下**，撤销要走新记录。→ 判据：把"恢复"设计成再点一次，会把状态机做成来回翻的开关，最后没人知道当前真值。
+- **★撤一个关系不带动同端点其他关系**：同两端点之间可能并存多条关系，撤下只作用于被点名的那一条。→ 判据：批量撤回要先按"端点对"列出全部关系，逐条点名，不能按端点匹配一把梭。
+- **★影响面是"未解决的冲击"而不是自动修复**：依赖通过关系端点列出，报告只负责列，不级联重写、不删除、不改正文副本。→ 判据：撤下之后必须有人看那张影响清单；"系统会自动处理"是这句话里最危险的部分。
+- **★护栏存在别处，重建 Markdown/Git 也补不回**：撤下与替代的护栏单独存储，因此"从 Git 恢复一个旧 Markdown 文件"不能让记录复活；反过来，只恢复 Markdown 也重建不出护栏。→ 判据：备份策略里必须把**护栏状态**和**正文**当成两类数据分别备份，只备正文等于只备了一半。
+- **判重**：库内 `撤下` · `withdrawal is not erasure` · `反撤下` 均 0；与 §r1524C-1（删除验收五类残留）互补——那条管"物理清理的边界"，本条管"逻辑失效的语义"。**提升层**：工作流（知识失效流程）／可复用 Skill（失效 vs 抹除二选一前置问句）。触发词：撤回、失效、撤下、unwithdraw、影响清单、护栏备份。
