@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.1
+version: 1.17.2
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -194,3 +194,10 @@ modules: EI
 - **★默认组合**：需要严格工具合规 → MCP；需要流水线灵活性与低上下文占用 → CLI + Skill。→ 判据：把"高频、参数复杂、需审计"的能力放 MCP；把"组合多步、天然有 CLI"的能力放 Skill 手册。
 - **★CLI 路线必须有手册**：没有 Skill 手册时模型会凭记忆猜命令，这才是 CLI 方案失败的真实原因，不是 CLI 本身。→ 判据：走 CLI 却省掉手册 = 主动选择"猜命令行"。
 - **提升层**：工具（能力注入通道选型）／可复用 Skill（四维选型表）。触发词：CLI+Skill vs MCP、约束解码、Unix 管道扇出、token 税、schema 预载、手册必读。
+
+## r1529B-1 · 把"结论达标"编成第三个退出码：0/1/2/130 四态 + 报告走 stdout、进度走 stderr + 双上限取先到（来源：GitHub `openhackai/OpenHack`·`README.md`（SHA `f28a45807bf8508aabd9eca37a87c2c4ef5243e6`），2026-12-22 r1529B 经 GitHub MCP 实拉；逐串命中 `Scan exit codes are 0 for complete, 1 for failed/partial or invalid input, 2 when an open validated finding meets --fail-on, and 130 for cancellation` / `Progress goes to stderr; --json writes the final report to stdout` / `Use openhack scan . --json --fail-on high` / `Each engagement sets a time limit and a spend limit; a run stops at whichever comes first` / `The spend limit needs the model's price` / `it shows as unknown for subscriptions and for models with no published price`；全库 `--fail-on` 仅 6 处、均属"构建/评测闸门"泛称，退出码 2 = 业务结论达标这一语义 0 命中）
+
+- **★退出码要编码"业务结论"，不只是"程序有没有崩"**：0=完整跑完、1=失败或部分完成或输入非法、**2=存在达到 `--fail-on` 阈值的有效发现**、130=被取消。判据：**CI/自动化最常问的不是"跑挂了没"，而是"该不该拦下这次合并/发布"**——把这条判断塞进文本让调用方自己 grep，等于让每个下游重写一遍解析器；给它一个专用退出码，闸门就变成一行 `if code==2: block`。与 r1419C-1（退出码编码"有没有动过状态"）、r1406A-3（批量里非零退出但继续处理其余项）分工：那两条管**副作用有没有落地**，本条管**结论够不够格拦人**。
+- **★报告与进度分通道：结构化结果只走 stdout，过程日志一律 stderr**：`--json` 时最终报告写 stdout，进度写 stderr。判据：**混在一个流里 = JSON 永远解析不了**；只要有一条"正在扫描第 3/10 个文件"混进 stdout，下游 `json.loads` 就整段失败。给机器用的输出必须独占一个通道，人可以另开 `--format text`。
+- **★成本与时间双上限，按"先到先停"执行，且价格未知时明说未知**：每次运行同时设时间上限与花费上限，谁先触发就停；花费上限依赖模型单价，订阅制或无公开单价的模型**花费显示为 unknown，只保留时间上限**。判据：**估不出钱就别说"有预算保护"**——写 unknown 比填一个猜的数字安全，因为猜的数字会让用户以为有闸门。
+- **提升层**：工具（退出码与通道契约）/ 工作流（CI 闸门、预算闸门）。触发词：exit code 2、fail-on threshold、open validated finding、progress to stderr、json to stdout、spend limit、time limit whichever comes first、price unknown。

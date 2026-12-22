@@ -103,3 +103,10 @@
 - **★为额外自主性要"收益证据"**：同一个任务可以有多种架构（Agentless 把定位、候选补丁、测试组织成固定流程；SWE-agent 让模型逐步探索），优劣要按**任务覆盖率、成本、可调试性**三项比，而不是按"看起来更聪明"。
 - **★判据（自检三问）**：右移一级后，我能不能说出它多解决了哪些任务？多花多少调用？出错时能不能复现？三问答不上来就是过度自主。
 - **提升层**：工作流（架构选型）／可复用 Skill（4 问 + 三指标选型表）。触发词：最低自主度、架构光谱、路由器 vs Agent、Agentless、SWE-agent、为自主性要收益证据。
+
+## r1529B-2 · 复用的有效期由"输入快照"决定：partial 是独立结论态、resume 绑同一快照、分诊结论按条目跨次继承（来源：GitHub `openhackai/OpenHack`·`README.md`（SHA `f28a45807bf8508aabd9eca37a87c2c4ef5243e6`），2026-12-22 r1529B 经 GitHub MCP 实拉；逐串命中 `A scan with useful results and unfinished work is marked Partial. Its findings remain available, and resume retries unfinished tasks. A partial scan does not mean the codebase is clean` / `Resume requires the same source snapshot; after changing the source, start a new scan` / `Triage carries forward across scans of the same project; older reports remain available in scan history` / `Resumed scans retain their original provider, model, and configuration` / `Ctrl+C saves a checkpoint`）
+
+- **★"部分完成"必须是独立结论态，不能折叠进成功或失败**：有可用结果但有未完成任务时标 `Partial`——已产出的结论照常可用，resume 只补未完成任务，且原文明确"partial 不等于干净"。判据：**把 partial 记成 success，就是把"没查完"读成"没问题"**；把它记成 failure，又会丢掉已经拿到的有效结论。三态是二值判断的替代，不是补充说明。
+- **★resume 的前提是输入快照没变；源一变就必须重开一轮**：原文"Resume requires the same source snapshot; after changing the source, start a new scan"。判据：**断点续跑复用的是什么"已结算的判断"，就必须钉住判断所依赖的输入版本**——输入换了还续跑，等于把旧结论贴到新对象上。与既有"saved profile 优先级""缓存键内容寻址"同族，但本条的对象是**整轮任务的部分结果**，不是单次查询。
+- **★分诊结论按条目跨次继承，不按报告继承**：同一项目的新一轮扫描继承上次对**单条发现**的处理结论（open/resolved/dismissed、备注），旧报告仍留在历史里可查。判据：**"人工已经判过的东西"才是该复用的单元**——按整份报告复用会连"已修掉的问题"一起继承成待办；按条目复用才能做到"修过的不再报、没修的仍然报"。续跑还要钉住原来的模型与配置，换配置续跑等于混了两种口径。
+- **提升层**：工作流（三态结论、快照绑定续跑、结论按条目继承）/ 可复用 Skill（长任务的验收口径）。触发词：Partial、does not mean the codebase is clean、resume same source snapshot、triage carries forward、item-level inheritance、checkpoint on interrupt、resume retains provider model。

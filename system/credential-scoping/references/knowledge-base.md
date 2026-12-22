@@ -397,3 +397,10 @@
 - **★换 key 会改计费路径，必须事前报**：保存 API key 可能让排在前面的订阅 profile 失去优先，把某个模型从订阅额度切到按量 API 计费；显式改 auth order 要报出受影响的路由。判据：任何凭据写入的返回里都应能回答"哪些模型/agent 的计费口径变了"。
 - **判重**：与 C-2（解析优先级）互补：C-2 管"读哪一份"，本条管**写入替换的生命周期与计费影响**；全库 `inactive replacement` 0、`affected billing routes` 0。
 - **提升层**：工作流（凭据替换与回滚）／工具（非活跃 profile 与计费路由报告）／可复用 Skill（凭据变更检查单）。触发词：inactive profile、tool-free test turn、declining keeps current、metered API-key access、billing routes。
+
+## r1529B-3 · 借第三方 CLI 的登录态但不碰它的 token：隔离临时目录 + 禁掉它的原生执行工具；密钥来源优先级必须写死（两家默认相反）（来源：GitHub `openhackai/OpenHack`·`README.md`（SHA `f28a45807bf8508aabd9eca37a87c2c4ef5243e6`），2026-12-22 r1529B 经 GitHub MCP 实拉；逐串命中 `Subscription adapters invoke the provider CLI in an isolated temporary directory with its native execution tools disabled. They reuse the CLI's authentication without copying its login tokens` / `Subscription requests can be slower because each tool round invokes the CLI again` / `An API key in the environment takes precedence over a saved key` / `They are not returned by the dashboard API or included in reports` / `Saved API keys are local plaintext in credentials.json, with owner-only file permissions where supported`；全库 `不复制 token` 0 · `原生执行工具` 0）
+
+- **★要用某个 CLI 的订阅额度，就复用它的"登录态"而不是"token 文件"**：把官方 CLI 当子进程调用，工作目录给一个隔离的临时目录，并**关掉它自带的执行/写入工具**，让它只负责推理。判据：**复制的 token 是永久资产，登录态只是当下的一次授权**——复制会扩大凭据留存面并绕过原 CLI 的轮换；关掉原生工具则把"谁能动手"收回编排方。代价要认：每轮工具调用都要重起一次 CLI，比直接调 API 慢。
+- **★密钥来源优先级不存在"通用默认"，必须在配置里写死并做检查**：同一天两条一手事实方向相反——OpenHack 是"环境变量里的 key 优先于已保存的 key"，OpenClaw（§r1526C-2）是"已存 profile 优先于环境变量，先试旧 key 会一直失败"。判据：**优先级是产品决策，不是自然规律**；接一个陌生工具前先实测"两个来源同时存在时谁赢"，把结论写进技能，别按上一家的记忆套。
+- **★密钥只影响出站，不回流到任何"可读面"**：密钥不出现在仪表盘 API 的返回里、不进报告文件，落盘权限收到仅属主；同时承认一个现实——本机明文存 `credentials.json` 是这类工具的常态，所以真正的边界在"谁能读那个文件"。判据：**验证密钥安全只问三句：谁能读到、会不会被回传、轮换要改几处**。
+- **提升层**：工具（凭据来源与隔离调用）/ 工作流（第三方 CLI 接入检查单）/ 可复用 Skill（优先级与回流面清单）。触发词：reuse login without copying tokens、isolated temp dir、native tools disabled、env key vs saved profile precedence、keys not returned in reports、owner-only file permissions。
