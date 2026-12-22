@@ -259,3 +259,10 @@ description: >-
 - **★`mode=auto` 下"派发链绑不定"的一律转人工，而不是让复核器猜**：shell 包装（`bash -c`、带赋值的 `env`、`xcrun`、BusyBox/Toybox applet、`builtin`/`command`/`exec`）给出 `Exec auto-review skipped: dispatch chain cannot be bound`；**登录 shell（`bash -lc`）**因为启动文件会改变实际执行内容也要人审；节点上的裸名、未加引号的 glob、自定义包装同样要人审；**交互式 shell（`-i`/`--interactive`/`-ic`）直接拒**。→ 判据：**复核器的能力边界就是"能不能绑定到具体对象"**，绑不定就升级，绝不放宽。
 - **★放行解释器就必须开内联求值审批**：白名单里加了 `python3`/`node` 这类解释器，要同时设 `tools.exec.strictInlineEval=true`，否则"白名单 python3"等于"白名单任意代码"。
 - **提升层**：工具（白名单/`argPattern`/safeBins/`strictInlineEval` 四件套口径）／工作流（自动放行前先问"这次调用能被绑定吗"）／可复用 Skill（自动放行绑定检查单：路径解析→参数约束→目录→脚本文件唯一→派发链可绑）。触发词：bare name PATH only、argPattern literal spaces、Always allow here、2026.8.1 条目失效、safeBins stdin only、PATH 不自动信任、dispatch chain cannot be bound、bash -lc、interactive shell 拒绝、strictInlineEval。
+
+## r1542A-1 · 审批门必须站在副作用之前，且"续跑"只执行被批准那一步——前置步骤不重放（来源：docs.openclaw.ai `automation/taskflow`，11,838 B，2026-12-23 实拉）
+- **★门的判据是"副作用前"，不是"结果后复核"**：编排器把多步流程当**一次工具调用**跑，遇到 send/post/delete 这类副作用前返回 `status: needs_approval` + `requiresApproval.resumeToken`，批准后 `resume` **不重跑前面已执行的步骤**。→ 判据：任何自动流程里出现"外发/发布/删除/付款"，就在该步之前插一个 checkpoint 并落盘已执行步骤的结果；用"事后校验输出"代替前置门，等于把已经发生的副作用当草稿。
+- **★审批 token 不绑用户与会话，且编排器无法列出待批清单**：官方原文 `Tokens are not bound to a user or session, so anyone allowed to use the tool can resume with one`，且 `the plugin cannot list pending checkpoints`。→ 判据：待批队列必须由**调用方自己维护**（谁发起、批什么、什么时候过期），token 只能走私聊单点交付；把 token 贴进群聊或共享日志等于把审批权扩散。
+- **★超时/失败不自动重试，因为动作可能已经发生**：原文 `if a call times out or fails after it was sent, Lobster does not retry it, because the Gateway may already have performed the action`。→ 判据：编排层的默认策略是"先查后重"，宁可让用户看到"unknown"也不要重放一次外发。
+- **判重**：`resumeToken` / `needs_approval` / "不重跑前置步骤" / "token 不绑会话" 四项在全库 0 命中；与 r1404C-1（目标完成的判定门）、r1541B-1（钩子串行无重试）分工不同：那两条管**完成判据**与**钩子执行语义**，本条管**审批门的插入位置与续跑边界**。
+- **提升层**：工作流（门的位置与续跑边界）／可复用 Skill（前置门检查单：有没有门→门在副作用前吗→续跑会不会重放→token 谁拿得到）。

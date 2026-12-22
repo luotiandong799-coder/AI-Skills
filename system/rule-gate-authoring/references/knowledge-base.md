@@ -362,3 +362,10 @@
 - **★从旧的会话级 exec 设置迁移时，旧的 full 是被删掉而不是被转换**：先用 `openclaw doctor --fix`；限制性设置会映射成 `read-only`/`guarded`，**旧的全开设置直接移除（不是降级）**，要自己重新手选 Full access；`sessions.patch`/`patchMany` 会以 `INVALID_REQUEST` 拒绝 `execSecurity`/`execAsk`，改用 `permissionMode` 或单条消息的 `/exec`。
 - **★代价要写在前面**：Full access 与 `autoApproveChanges: true` 允许 agent **装插件、配服务**，**即使它的命令与文件工具被禁用也能在宿主上跑代码**。
 - **提升层**：模型（"谁授权的"比"权限多大"更决定行为）／工具（`autoApproveChanges`、`/approve allow-once`、`permissionMode`）／工作流（自我改配置的四情形判定与迁移）／可复用 Skill（"自改授权五问"：谁选的、选的哪档、批的是哪一条、能否代批、凭据是否完整）。触发词：openclaw 自改配置、autoApproveChanges、Full access 手选、approval covers only the change、cannot extend its own standing permission、/approve allow-once、yes 不算批准、execSecurity 迁移。
+
+## r1542A-2 · 批量危险动作的审批面只给"样本 + 总量"，并给工具输出设硬熔断（来源：docs.openclaw.ai `automation/taskflow`，11,838 B，2026-12-23 实拉）
+- **★限量预览审批**：审批步骤的写法是 `approve --preview-from-stdin --limit 5 --prompt 'Apply changes?'`——把上一步 JSON 里**前 5 条原文**摆给用户看，同时报总数，再让人决定。→ 判据：一次要改 20 条以上时，审批面给"5 条样本 + 总数 + 影响范围"；把 200 条全铺上来只会让人滑到底点同意，等于没审。
+- **★小 CLI + JSON 管道是可组合的最小单元**：每步一个只做一件事、只吐 JSON 的小命令，用 `|` 串起来（`inbox list --json | inbox categorize --json | inbox apply --json`），编排器只负责串管道和插审批门。→ 判据：能用一个"读 JSON 吐 JSON"的命令解决的步骤，不要再写一个专属子 agent；命令可单独重跑、单独测，编排器换掉也不影响。
+- **★输出体积是硬熔断而不是截断**：`maxStdoutBytes` 默认 `512000`，`stdout/stderr/内嵌 JSON` 任一超过上限就 **abort** 整个 run，不是截一半继续。→ 判据：工具输出的上限语义要写清是"截断"还是"中止"；该步预期输出可能爆量的，先在命令里做筛选/聚合，不要把原始大块扔进上下文再指望压缩。
+- **判重**：`preview-from-stdin` / `--limit` / `maxStdoutBytes` 全库 0 命中；与 wb-max-token-saver 的"输出精简"分工不同：那条管**写的时候少写**，本条管**执行时超限直接失败**。
+- **提升层**：工作流（审批面设计）／工具（输出熔断语义）／可复用 Skill（批量改动前先给样本与总量）。

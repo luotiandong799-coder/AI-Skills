@@ -1,7 +1,7 @@
 ---
 name: personal-ai-employees
 description: "个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有技能。当用户提到个人 AI 员工、AI 团队、分派任务或某岗位时使用。"
-version: 1.21.3
+version: 1.21.4
 agent_created: true
 module: OI
 modules: OI,MI
@@ -465,3 +465,10 @@ modules: OI,MI
 - **★"受理后失败"仍是 HTTP 200**：结果看 `completion.status`（`ok/error/skipped`），投递看 `delivered`/`deliverySuppressedReason`；`allowUnsafeExternalContent: true` 等于放弃"外部内容标记"，别为省事打开。
 - **判重**：与 `ei-reliability` §幂等键作用域、`wb-flow-automation` §n8n Idempotency 分工：那些管键怎么生成与请求体一致性，本条管**记忆窗口、重启失效、扇出上限与唤醒不幂等**，重叠约 35%。
 - **提升层**：工具（入口契约）／工作流（重放兜底设计）。触发词：5 minutes after the run ends、restart clears idempotency、forEach 200、wake not protected、same session key 503、accepted still 200。
+
+## r1542A-3 · 什么时候值得单开一个 agent：三条门槛 + 四条装配项；装别人的模板只装"设置"不装"历史"（来源：docs.openclaw.ai `concepts/agents-and-templates`，6,246 B，2026-12-23 实拉）
+- **★单开 agent 的三条门槛**（官方原文三条，缺一条就用现有 agent）：① **同一份活反复要、每次都得重新讲一遍背景**；② 它有自己的指令/工具/日程，而别的工作不需要这些；③ **希望它在这件事上学到的东西不要污染主 agent 的记忆**。→ 判据：**"一次性任务不配拥有自己的 agent"**（原文 `A one-off task does not need its own agent. Ask the agent you already have.`）；第三槛是分水岭——为了隔离记忆而分家才有长期收益，只为了"看起来专业"分家只会多一份要维护的指令文件。
+- **★一份工作由四样东西定义，缺一件就不是"上岗"而是"临时客串"**：Instructions（`AGENTS.md` 说做什么、产出什么、不许碰什么、什么时候先问）／Skills（工作区 `skills/` 里只有它能看见的步骤）／Plugins 与 MCP（工具，可被 tool policy 限权）／Automations（排期）。→ 判据：开工前四格都填上；只写 Instructions 不给排期与工具面，等于每次都要人肉叫醒。
+- **★模板带的是"设置"不是"历史"**：Template 可以带指令、工作区文件、技能、插件、MCP、自动化，**不带记忆、会话、凭据**；需要密钥的设置写环境变量引用。装别人的模板 = 建一个普通 agent，**不会跟随模板后续更新**，同一个模板装两次会建出两个 agent。→ 判据：装前先看它的 skills/plugins/MCP/automations 清单与 `SOUL.md`，有 flag 要显式确认；命令行先 `--dry-run --json` 预览再装；发布侧 agent 自己不能发布（`The agent cannot publish for you`），人对人负责。
+- **判重**：`agents-and-templates` 路径全库 0 命中；"单开 agent 三门槛""模板不带记忆/不跟随更新"均 0 命中。与 r1219 系列（泳道契约、并发上限、allowAgents）分工：那批讲**分家之后怎么协作**，本条讲**该不该分家**。
+- **提升层**：工作流（编制决策）／可复用 Skill（新员工上岗四格检查单）。
