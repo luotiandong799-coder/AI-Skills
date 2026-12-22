@@ -1701,7 +1701,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **判重**：全库 `加工分离`/`PDP`/`Jacoby 1991` 0 专节；与 §r1413C 单纯曝光、§r775A 来源监控、§r870C 情景语义分离、§r837C 启动效应分工；四态=增，豆包自留地 0 落地。
 - **提升层**：工作流（记忆可信度双层记账）／可复用 Skill（包含/排除对照审计）。触发词：process dissociation、Jacoby 1991、inclusion/exclusion、C+A(1-C)、A(1-C)、一致性假设、熟悉性 vs 回想。
 
-## 记忆从众 / 社会传染：他人复述会改写个体记忆，警告与来源指令不足以免疫（MI · 2026-12-22 实拉，JCU PDF+Sydney PDF+Goldsmiths PDF+ScienceDirect×2+Wikipedia ≥5 独立域一手，3 独点；全文见 `references/r1538C_记忆从众社会传染.md`）
+## r1538C · 记忆从众 / 社会传染：他人复述会改写个体记忆，警告与来源指令不足以免疫（MI · 2026-12-22 实拉，JCU PDF+Sydney PDF+Goldsmiths PDF+ScienceDirect×2+Wikipedia ≥5 独立域一手，3 独点；全文见 `references/r1538C_记忆从众社会传染.md`）
 - **定义与源流**：Wright, Self & Justice 2000 命名 memory conformity，Roediger, Meade & Bergman 2001 称 social contagion of memory——把他人对同一事件的报告并入自身后续记忆报告；既可由同场目击者直接讨论，也可经第三方转述间接传入。
 - **★独点1 三机制与发言顺序**：Wright 等 2009 归纳三因——规范影响（私下明知错，为避免冲突而附和）、信息影响（不确定时以对方为准，受对方自信/专业/权力影响）、虚假记忆（真的形成该情节情景记忆）。先报者抗影响、后报者更易被带偏；**新增细节**比删减或矛盾更易被吸收。
 - **★独点2 警告与来源监控不足以免疫**：Paterson 等 2006 与 Gabbert 等 2009——事后警告「可能有误导信息」＋来源监控指导均未能显著降低共证污染（Gabbert 2007 来源错判约 50%）；remember/know 判断可部分区分（被植入项更多报「know」而非「remember」）；Granhag 2004 警察学员 67% 误把讨论所得当自己所见，且其中 75% 明知来自同伴——**知道来源是别人 ≠ 不再复述它**。
