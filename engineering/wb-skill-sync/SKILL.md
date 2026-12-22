@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.1.5
+version: 1.1.6
 agent_created: true
 module: EN
 description: >-
@@ -120,3 +120,12 @@ description: >-
 - **★库文件不许在磁盘上直接改**：要走控制台、库 CLI 或 agent。判据：绕过接口手改会让 revision 与磁盘不一致，回滚和冲突检测全部失效。
 - **判重**：§r1531C-3 管"外部技能包钉安装器版本 + 精确技能名选装"，§r1525B-3 管增量导入的进度单位；本条管**运行时的加载定序与生效边界（优先级 / 会话快照 / revision 冲突 / 限额 / 不许绕接口）**，重叠约 20%。
 - **提升层**：工具（技能落位与命名）／工作流（改完先刷新会话再验证）／可复用 Skill（技能库治理五问：谁压谁、何时生效、冲突怎么并、限额多少、能否绕接口）。触发词：highest source wins、workspace skills、agents/skills、state-dir/skills、workshop skills、extraDirs、refresh skill、64 skills、revision conflict、256 files、8 MiB。
+
+## r1537C-1 · 同名技能"谁赢"由七级来源决定，而"能不能用"另由 frontmatter 门控决定——两套规则别混着排障（来源：docs.openclaw.ai `tools/skills.md`（24,539 B，2026-12-22 r1537C 实拉）；逐串命中 `When the same skill name appears in several places, the highest source wins` / `Workspace skills` / `Personal agent skills` / `Managed / local skills` / `Bundled skills` / `Extra directories` / `You can group skills in subfolders, up to 6 levels deep` / `A skill's name, slash command, and allowlist entry come from its name field, or from the directory name` / `If a session runs in a different workspace, OpenClaw also loads that workspace's skills/ and .agents/skills/ at the lowest precedence. It does not load skills from a parent repository` / `always ... bypassing requires.bins, requires.anyBins, requires.env, requires.config` / `os ... Hard platform filter ... always does not override it` / `requires.bins is checked on the host. A sandboxed agent also needs the binary inside the container` / `Downloads are capped at 256 MiB` / `OpenClaw does not read the pre-July 2026 metadata.clawdbot block`；全库 `加载顺序` 0 · `requires.bins` 0 · `256 MiB` 0）
+
+- **七级来源、高者胜**：工作区 `skills/` ＞ 工作区 `.agents/skills` ＞ 个人 `~/.agents/skills` ＞ 受管 `<state-dir>/skills` ＞ Workshop ＞ 内置（与 Custodian 同级）＞ `extraDirs`+插件。**同名不同源时不会合并，也不会报冲突**，直接按级取一；排障先问"这份到底来自哪一级"，而不是改内容。
+- **跨工作区只加最低优先级的两个目录**，且**不向上级仓库找技能**；`OPENCLAW_STATE_DIR` 若不是 `~/.openclaw`，个人目录 `~/.agents/skills` 不加载。子目录可分组到 6 层；技能名取自 `name` 字段，缺省才用目录名——**改名会影响斜杠命令与 allowlist 键**。
+- **门控是 eligibility 不是加载顺序**：`metadata.openclaw.requires.{bins,anyBins,env,config}` 与 `os` 共同决定"能不能被选中"；`always: true` 可越过 requires 但**越不过 `os`**。没写 `metadata.openclaw` 的技能默认恒可用。
+- **`requires.bins` 查的是宿主**：沙箱里的 agent 还需要容器内有该二进制（用 `setupCommand` 或自定义镜像）；只在宿主装了 → 技能被判可用但一跑就失败，这是最常见的"技能加载了却不工作"。
+- **安装器有固定挑选顺序**：brew → uv → node 管理器 → go → download；全为 download 时逐条列出。download 必须有 `url`，可选 `sha256`、`archive`、`extract`、`stripComponents`、`targetDir`（默认 `~/.openclaw/tools/<skillKey>`），**下载封顶 256 MiB**；brew 不自带、Linux 容器无 brew 时该类安装器直接隐藏。
+- **旧元数据键会被静默忽略**：2026 年 7 月前的 `metadata.clawdbot` 不再读，门控与安装提示全部失效——升级后"技能突然不被识别"先查这个键名。

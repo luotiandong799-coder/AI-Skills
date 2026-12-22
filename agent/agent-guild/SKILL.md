@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.215.7
+version: 1.215.8
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -421,3 +421,11 @@ the CLI only adds atomicity and an audit trail.
 - **事件种类决定要不要叫人**：`human_direct_message`/`goal_changed`/`upstream_missing` 三类会发通知；`created`/`child_spawned`/`run_completed`/`run_failed`/`compacted`/`adopted` 只记不发（子任务结果走另一条"子任务公告"通道，不走这里）。设计自己的协作协议时，先按这张表定"哪些事值得打断"。
 - **唤醒时机分两档**：子会话的通知可在 20 秒后直接把父会话拉起一轮；群监听者与"本身是子代理的父会话"不主动唤醒，等下一轮自己读。网关重启期间挂起的通知会在下次读到。
 - **监听会被断掉的情形**：任一端 reset 或 delete 即结束监听；被托管会话连查三次原始端都不在，记 `upstream_missing` 并解除关联，要恢复得重新从目录接管。
+
+## r1537C-3 · 影响"以后怎么动手"的记忆必须连适用条件一起存；记忆本身不执行策略（来源：docs.openclaw.ai `concepts/dreaming.md`（12,819 B，2026-12-22 r1537C 实拉）；逐串命中 `USER.md: write stable preferences as current instructions, without dates. When a preference changes, replace the old one` / `MEMORY.md: keep it short. Store lasting facts, standing decisions, and short summaries, not transcripts or daily logs` / `memory/YYYY-MM-DD.md: put details and raw context here` / `If MEMORY.md is larger than the bootstrap file budget, the file stays complete on disk but the agent sees a shortened copy` / `Some notes affect what the agent should do later. For those, save when it is safe to act on the note, not only the fact` / `A useful note says what the agent should do or avoid, when that applies, what ends it, and who decided it` / `Memory does not enforce policy. Use approval settings and sandboxing for hard limits` / `The built-in plugin adds new text to the daily note. It never rewrites existing notes` / `Skipping or failing the flush does not stop compaction`；全库 `action-sensitive` 0 · `谁决定` 0）
+
+- **三层分工固定**：`USER.md` 只放**稳定偏好、写成现在的指令、不带日期**，偏好变了直接替换旧的；`MEMORY.md` 只放**持久事实/既定决策/短摘要**，不放转录与日志；细节与原始上下文进 `memory/YYYY-MM-DD.md`。→ 判据：把当天流水塞进 `MEMORY.md`，等于每轮都带着日志跑。
+- **`MEMORY.md` 超预算时磁盘保留全文、模型只看到裁剪版**：写"我记了"之前先确认模型真能看到；细节该下沉到 `memory/*.md`，靠工具按需取。
+- **带行动含义的记忆要存"条件"而不是"事实"**：写明**该做什么/该避免什么、什么条件下适用、什么结束它、谁拍的板**。例："迁移在另一会话设计中，本线程不再改这套 API 实现，只把结论当设计输入，直到迁移方案落地。"只写"在迁移"这种事实，下一轮照样会动手。
+- **记忆不是策略执行器**：硬限制要靠审批设置与沙箱，定时提醒要靠定时任务；指望"记下来就不会做"是错的。
+- **压缩前有一次静默记忆刷写**：默认开启，只**追加**到当天笔记、**从不改写已有内容**；沙箱为只读/无工作区权限时跳过；刷写失败不影响压缩继续。→ 判据：想在压缩前保住的东西，得能被"追加"进去；要改名改写的记忆，得自己动。

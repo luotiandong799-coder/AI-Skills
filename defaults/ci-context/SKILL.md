@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.20
+version: 2.31.21
 module: CI
 modules: CI
 ---
@@ -363,3 +363,11 @@ modules: CI
 - **超限的参数被替换而不是被截断**：单条工具参数超过 1,048,576 字符，消息里换成 `[Saved tool arguments omitted ...]`，原参数仍在归档——模型侧看到的是"有此调用但参数不可见"，别据此推断参数为空。
 - **工具下线不追溯**：历史里对已移除工具的调用保留原样，但它们不会让工具重新可用；只描述历史，不授予能力。
 - **推理-only 轮与坏图都有固定处置**：被输出上限截断的纯推理轮直接丢弃；图片超尺寸按 `imageMaxDimensionPx`（默认 1200）缩放，损坏图替换为 `omitted image payload` 提示而保留同条消息其余文本。
+
+## r1537C-2 · 工具结果是"窗口的 30% 或一张绝对字符表，取更小者"；长窗不是免费的，超过某个档位整单按高价计（来源：docs.openclaw.ai `reference/token-use.md`（9,718 B，2026-12-22 r1537C 实拉）；逐串命中 `A single tool result is limited to 30% of the context window` / `Below 100K tokens | 16000` / `100K tokens or more | 32000` / `200K tokens or more | 64000` / `memoryGetMaxChars` (default `12000`) / `skills.limits.maxSkillsPromptChars` | `18000` / `bootstrapMaxChars` | `20000` / `bootstrapTotalMaxChars` | `60000` / `a 1050000 token window, but OpenClaw uses 272000 by default` / `You can opt in to 922000 input tokens` / `OpenAI then charges a higher price for the whole request once input exceeds 272000 tokens` / `Context usage is the size of the latest request, not the total for the run` / `If a response is interrupted before the provider reports usage, its tokens and cost are unknown`；全库 `32000` 0 · `1,050,000` 0 · `272000` 0（`bootstrapMaxChars` 已有条，本条只补封顶与长窗计费））
+
+- **单条工具结果双上限**：既是窗口的 **30%**，又受绝对表约束——窗口 <100K → 16,000 字符；≥100K → 32,000；≥200K → 64,000。取更小者。→ 判据：把窗口调大并不能让一次 `cat` 全量读进来，**读大文件要自己分段**，否则被静默截断还以为读全了。
+- **另外两个隐藏闸门**：`memory_get` 默认 12,000 字符（按 agent 覆盖）；技能清单 `maxSkillsPromptChars` 默认 18,000——**技能写得越多，清单越先挤掉别人的描述**。系统提示词三档：单文件 20,000 / 全部工作区文件 60,000 / 技能清单 18,000，超了不报错只是被裁。
+- **长窗是计费陷阱**：某些模型标称 1,050,000 窗口，默认只用 272,000；要开到 922,000 需显式 opt-in，而**一旦输入超过 272,000，provider 对整单按更高价计**，不是只对超出部分加价。→ 判据：想"开大窗省压缩"前先算整单价。
+- **"上下文用量"是最近一次请求的体量，不是整轮累计**：一轮里几百次工具调用可以远超窗口大小。用累计口径读这个数会得出"窗口没满所以没花钱"的错误结论。
+- **中断的请求成本是"未知"不是"零"**：provider 还没报用量就断了，`/status` 会清掉旧数字、成本汇总标为不完整——别把缺数当零填进预算表。
