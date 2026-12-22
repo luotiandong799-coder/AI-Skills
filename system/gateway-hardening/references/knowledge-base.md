@@ -332,3 +332,14 @@
 - **★维度不一致就报不匹配**，不要拿两套不同维度的向量去比——那算出来的分数没有意义。
 - **★降级期间保住可用性**：本地 embed 失败仍保留对已建索引的关键词访问，记录降级 provider 到状态与日志。
 - **★提升层**：工具（检索降级策略）／工作流（故障可见性）。触发词：404/405/501 记录、401 不记录、静默降级、全零向量、维度不匹配、broken provider visible。
+
+## r1527A-3 · 热重载的生效边界：先校验后应用、失败保留旧运行时、重载期 webhook 返 503
+
+- **校验先于应用**：`Invalid edits leave the running config and file untouched`；除了文件事件，还每 5 分钟补查一次漏掉的事件，避免"改了没生效"却以为生效。
+- **在跑的回合用开始时的配置跑完，改动对下一回合生效**；排队未开始的工作在路由、共享、存储、工具、模型策略变化时**重新准入**（不是照旧放行）。
+- **失败分档，别混成一个报错**：`config reload skipped (invalid config)` = 存盘成功但不能应用（修文件再 reapply）；等插件工作结束的 pending **不自动重试**（要么等清理，要么手动重启）；旧运行时继续服务直到清理完成，数据库忙时重试数秒后报失败。
+- **插件替换失败要回滚**：`If a replacement fails, the Gateway restores the previous version, and restarts itself if it cannot`；重载期间等待中的请求**暂停后继续，不要重发**。
+- **重载窗口内 webhook 返 503**（通道/插件重载中），所以上游要能容忍 503 而不是当业务失败；凭据类（env credential）改重启通道，认证模式与监听变更重启整个网关。
+- **`$include` 按源文件布局规划重载，不按合并结果**，布局有歧义就停止重载。
+
+来源：docs.openclaw.ai《Hot reload》`https://docs.openclaw.ai/gateway/configuration/hot-reload`（275,996 B，2026-12-22 r1527A 实拉）。

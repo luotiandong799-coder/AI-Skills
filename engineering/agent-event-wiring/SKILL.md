@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.21
+version: 1.18.22
 agent_created: true
 module: EI
 description: >-
@@ -458,3 +458,14 @@ description: >-
 - **★清理与鉴权 fail-closed**：清理阶段无法确认当前凭据权威就宁可失败，靠"有限租约"兜住孤儿订阅寿命；请求者作用域的连接被撤销时，**绝不回落共享运维凭据**，且入站与排队派发都要按凭据属主重新校验。
 - **判重**：本技能 §r1400A-2 管游标/回放与去重（`null cursor`、`truncated`、不透明水位线）；本条管**订阅生命周期与代际**，重叠约 20%。全库 `finite leases` 0、`retired source generation` 0。
 - **提升层**：工具（订阅租约与续期）／工作流（停用与清理顺序）／可复用 Skill（接入 checklist 增补"租约/代际/降级不回落"三问）。触发词：finite lease、renewal re-reads definition、retired generation、late requests、fail closed、no fallback to operator credentials。
+
+## r1527A-1 · 中途插话（steering）的接管语义：回执≠已消费，撤回退回 followup，同 ID 重发必拒
+
+- **收到 ack 只说明"输入已保存托管"，不等于运行已消费**：`Gateway chat sends acknowledge saved input custody without waiting for steering admission behind older queued messages or for the active turn to end`。别把"已收到"当"已生效"。
+- **已被接受的插话在 transcript 边界前保持 pending**：`The built-in runtime keeps an accepted steer pending until its transcript boundary or receiving-run cleanup. Only an explicitly requested delivery deadline can expire while the run remains open`；过期后若运行时可撤回，输入退回 followup 队列。
+- **撤回是独立动作**：用该消息的 message id 撤（`chat.abort({ sessionKey, runId })`），不停止在跑的回合、也不转成 followup 重放；`After withdrawing a steer from the runtime's queue, sending the same message ID returns a cancellation error` ——要重发必须换新 message id。
+- **回执不确定 ≠ 已停**：`An uncertain steering receipt does not stop the active run or its running tools`；要停必须显式取消。
+- **"停下来"这类自然语言插话不算停**：`A queued or steered natural-language request to stop work does not confirm that the active turn stopped. Authorized stop commands use the separate cancellation path and report its actual outcome`。
+- **顺序与终态**：steering 与 followup 保持原始顺序，结果以随后事件报出；被拒、被取消、消费前被丢弃（含队列溢出）立刻拿终态，不挂在队列里。
+
+来源：docs.openclaw.ai《Steering queue》`https://docs.openclaw.ai/concepts/queue-steering`（284,497 B，2026-12-22 r1527A 实拉）。

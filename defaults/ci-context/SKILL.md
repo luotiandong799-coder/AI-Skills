@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.13
+version: 2.31.14
 module: CI
 modules: CI
 ---
@@ -283,3 +283,14 @@ modules: CI
 - **★优先用 `prompt_tokens` 而不是从模型名反推计费路径**：它是本次请求的完整提示（读+写各算一次）；靠模型名猜"是否走缓存"是最常见的错账来源。
 - **判重**：与 `ci-context` 既有条（压缩/预算/缓存命中率）不同轴——那条管"怎么省"，本条管**计量事件的读法**；全库 `token_usage` 0、`unpriced` 0、`cache_write_ttls` 0。
 - **提升层**：工具（用量面板/成本核算口径）／工作流（跨 provider 汇总纪律）。触发词：token_usage snapshot、replace not sum、unknown≠zero、unpriced、partial、cache_read in input、prompt_tokens。
+
+## r1527A-2 · 用量报表的会计口径：provider 端点直读不估算、超时即 partial、fork 只计自身
+
+- **账单只认 provider 端点，绝不本地推算**：`It never estimates provider billing. Session token counts and estimated costs are separate and come from your local session logs`；provider 用量缓存 60 秒，可调。
+- **报表有硬超时**：最多等 10 秒，超时后标 partial ——`Partial totals are not complete billing totals`；正确做法是缩小日期范围或只选单个会话重跑，而不是拿 partial 当账单。
+- **归属按会话创建者**：`groups usage by session creator, not by turn participant or provider account`；没记录创建者的会话单列为一行，别硬塞给某个账号。
+- **哪些回合不算**：中止/回退/放弃的回合在移出 transcript 后不计；fork 会话**只计自身回合**（`On SQLite, a forked session counts only its own turns`，旧版本会把复制过来的历史重算一遍，升级后首次全量刷新修一次）；删除与冷存会话保留已计总数。
+- **三种"零"要分开**：`unpriced` 是没有已知价格（记录到的 0 成本仍显示 0）、`no summary yet` 是还没有汇总、`unavailable` 是等不到汇总；把三者混成一个 0 就是算错账。
+- **降级不重算**：`If you downgrade and an older version counts copied history again, upgrading again does not repeat the repair`。
+
+来源：docs.openclaw.ai《Usage tracking》`https://docs.openclaw.ai/concepts/usage-tracking`（306,646 B，2026-12-22 r1527A 实拉）。
