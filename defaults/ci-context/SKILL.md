@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.24
+version: 2.31.25
 module: CI
 modules: CI
 ---
@@ -399,3 +399,11 @@ modules: CI
 - **★setup secret 是三段式，仓库无权选密钥**：仓库只能在 `secrets` 里按名申请（≤16 个），**必须由 operator 先在 profile 的 `settings.setupSecrets` 映射同名，未映射就在命令运行前失败**；**命令里看到的是占位符**，真值只在**对已批准主机的 HTTPS 请求**期间注入，**常驻服务拿不到**；该能力还需 coordinator 侧租约、machine class 与 egress helper，缺一项 setup 失败。
 - **★失败分类不同**：内置 lockfile 探测的安装失败 → 会话**照常启动但没有快照**；**自己声明的命令或 setup 脚本失败 → 直接停止派发**。
 - **判重**：`setupSecrets`、占位符注入、四类命令与快照关系、空文件胜出/坏文件报错全库 0 命中；与既有"容器化搭建"条目分工：那条讲镜像，本条讲**无容器直跑时的秘密边界**。**提升层**：工具（环境定义与密钥注入）／工作流（幂等命令顺序）／可复用 Skill（凭据不进命令的最小暴露写法）。
+
+## r1544C-3 · 非交互改配置有四类必须先停网关，改完结果不明要回读而不是重试（来源：docs.openclaw.ai `cli/config`，13,762 B，2026-12-23 实拉）
+- **★写入路径取决于网关是否在跑**：`config set`／`patch`／`unset` 在本地网关运行时**把改动发给网关**，否则直接写文件；**期间配置被别处改动则拒绝写入**，要重跑；**结果不明就先 `config get` 回读再决定重试**（重试可能覆盖别人的改动）。
+- **★四类改动必须先停网关**：`database.*`；需要留在文件里的 `null` 值；把转义的 `$${VAR}` 变成 `${VAR}` 引用；`agents.defaults.authInheritance` 或 `agents.defaults.sessionStore.agentId` **与 agent 或 `session.store` 改动同一条命令**做（也可拆成单独命令避免冲突）。
+- **★部署系统托管配置就设只读**：在网关服务（或容器）与**每一个 CLI 进程**的环境里都设 `OPENCLAW_CONFIG_READONLY=1`，让所有入口都只读，避免某次 CLI 写入把编排系统的意图冲掉。
+- **★写入前先空跑**：`--dry-run` 预演；结构化值用 `--strict-json`（拒绝非 JSON）与 `--merge`（合并而非整体替换）；密钥不写明文用 `--ref-provider/--ref-source/--ref-id` 写引用（配 `--dry-run` 先看落点）。
+- **★`--section` 可重复**：`workspace`/`model`/`memory`/`web`/`gateway`/`daemon`/`channels`/`plugins`/`skills`/`health` 逐段引导，等价于只改这一段的交互式配置。
+- **判重**：`OPENCLAW_CONFIG_READONLY`、`--strict-json`、`$${VAR}` 转义、四类须停网关改动全库 0 命中；与 r1541B-2（配置迁移四入口）分工：那条讲**谁有权迁移**，本条讲**非交互写入的冲突与只读护栏**。**提升层**：工具（config 子命令）／工作流（并发写入顺序）／可复用 Skill（"改配置的四步：空跑-写入-回读-必要时停服"）。

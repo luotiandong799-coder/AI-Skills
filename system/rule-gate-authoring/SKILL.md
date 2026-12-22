@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.13
+version: 1.23.14
 agent_created: true
 module: SYS
 description: >-
@@ -394,3 +394,11 @@ description: >-
 - **★输出体积是硬熔断而不是截断**：`maxStdoutBytes` 默认 `512000`，`stdout/stderr/内嵌 JSON` 任一超过上限就 **abort** 整个 run，不是截一半继续。→ 判据：工具输出的上限语义要写清是"截断"还是"中止"；该步预期输出可能爆量的，先在命令里做筛选/聚合，不要把原始大块扔进上下文再指望压缩。
 - **判重**：`preview-from-stdin` / `--limit` / `maxStdoutBytes` 全库 0 命中；与 wb-max-token-saver 的"输出精简"分工不同：那条管**写的时候少写**，本条管**执行时超限直接失败**。
 - **提升层**：工作流（审批面设计）／工具（输出熔断语义）／可复用 Skill（批量改动前先给样本与总量）。
+
+## r1544C-1 · 只读 lint 才算门禁：不带 `--lint` 的 `doctor --json` 用退出码 0 撒谎（来源：docs.openclaw.ai `cli/doctor/lint`，5,909 B，2026-12-23 实拉）
+- **★退出码三态只属于 `--lint`**：`0` = 没有达到所选严重度的问题、`1` = 至少一条、`2` = 检查根本跑不起来（例如配置读不出）。**`doctor --json` 不带 `--lint` 时只要产出报告就 exit 0**，必须自己读 JSON 里的 `ok` 与 `findings`——把它塞进 CI 当门禁会静默放行。
+- **★`--severity-min` 同时决定"显示什么"和"什么算失败"**：`info`/`warning`/`error` 三档，调高只是少报，不会把已有问题变没；门禁要"零容忍"就用 `--severity-min info`。
+- **★产物可核对**：JSON 带 `schemaVersion`、`ok`、`checksRun`、`checksSkipped`、`findings[]`（每条含 `checkId`、`severity`、`message`、`path`、`fixHint`）；**`checksSkipped` 非 0 就说明这次绿灯不完整**。
+- **★`exec` 类密钥命令默认不跑**：要加 `--allow-exec`；也就是说默认配置下的"全绿"并不包含那些需要执行命令才能判断的检查项。
+- **★lint 是只读的**：改配置与状态的事一律留给 `--fix`，所以可以在部署前置与 CI 里安全地反复跑。
+- **判重**：`--lint`、`--severity-min`、`checksSkipped` 全库 0 命中；与 r1543C-2／r1544B-2 分工：那两条讲**修复动作的边界**，本条讲**判定信号本身可不可信**。**提升层**：工具（lint 三态退出码）／工作流（CI 门禁接法）／可复用 Skill（"退出码 0 不等于通过"的判定模板）。

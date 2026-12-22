@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.16
+version: 1.23.17
 agent_created: true
 module: SI
 description: >-
@@ -461,3 +461,11 @@ description: >-
 - **★超时语义**：`openclaw gateway call` 默认 10 秒，客户端超时**不代表派发失败**（服务端继续），相同请求再发一次会 join 同一个派发——所以先查再重派，不要连点。
 - **★环境记录损坏的正确顺序**：停网关 → 去 provider 控制台确认机器是否还在 → 修正记录 → 重启；**机器可能还存在时绝不删那条记录行**；派发失败后 provider 清理在后台继续，日志出现 `cleanup will retry` 说明清理失败，要先对账该租约。
 - **判重**：`workerProfiles`、`terminalReason` 全库 0 命中；与 r1543B-2（放置即交出账号）分工：那条讲**放上去之后能碰什么**，本条讲**谁有权把会话放上去、失败后怎么收**。**提升层**：工作流（权限与排障顺序）／工具（describe/list 两个只读入口）／可复用 Skill（"看到了≠能做"的权限自检）。
+
+## r1544C-2 · 把修复交给外部编码 agent 时，它会用"你的账号 + 你自己的权限"且不被限制（来源：docs.openclaw.ai `cli/triage`，6,595 B，2026-12-23 实拉）
+- **★交互终端里 `openclaw triage` 会不问自启**：它探测并**直接启动第一个找到的编码 agent**；加了 `--json`、`--non-interactive` 或**没有终端**时，只保存诊断并打印命令，让你自己决定。想在脚本里用它，必须显式带这两个参数之一。
+- **★权限不是被收紧的，是被继承的**：该 agent **用你自己的账号、你自己那套权限设置运行**，并被要求"无需再确认地修好安装"，**triage 不限制它能做什么**。等同于把一次无审批的修复权交给第三方 agent——只在你能接受该账号全部能力时使用。
+- **★探测顺序与降级**：Codex(`codex`) → Claude Code(`claude`) → Pi → OpenCode → Muse → Grok → Cursor(`cursor-agent`)；用 `--agent` 指定；**Claude Code 会在支持时以 safe mode 启动**（不带自定义 hooks、插件、skills、MCP server 或项目指令）——这也是"干净复现"的借用手法。
+- **★`--run` 是与外部 agent 互斥的第二条路**：用 OpenClaw 自己的模型跑一轮修复，**不能与 `--json`／`--non-interactive`／`--agent` 同时用**。
+- **★另外两个开关**：`--no-export` 跳过诊断归档；`--update-result <file>` 把"更新失败"留下的失败文件一并纳入诊断。
+- **判重**：`triage` 在技能库仅有纪律条文提及、无本条语义；与 `credential-scoping` 既有条目分工：那批讲**给谁开什么权限**，本条讲**把权限原样转交给外部 agent 的后果**。**提升层**：工具（triage 三模式）／工作流（诊断交接）／可复用 Skill（"委派前先看它会用谁的权限"）。
