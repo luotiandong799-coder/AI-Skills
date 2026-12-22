@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.16
+version: 1.18.17
 agent_created: true
 module: SI
 description: >-
@@ -437,3 +437,11 @@ description: >-
 - **下载安装默认"能用就行"，校验是可选的**：`sha256` 是可选字段（64 位十六进制）；**单次下载上限 256 MiB**。判据：**要可复现/防篡改就自己补校验**，平台不强制。
 - **改名会静默失效**：2026-07 之前的 `metadata.clawdbot` 块**不再被读取**——里面的门禁与安装提示**全部被忽略且不报错**。判据：**门禁"配了不生效"时，先查键名是否还是旧名**。
 - **提升层**：工具（沙箱依赖与密钥注入的边界）+ 工作流（技能上线前的宿主/容器双检）。
+
+## r1540B-3 · 三个健康端点各证一件事：进程活着不代表能接活，"能发不能收"是独立故障（来源：docs.openclaw.ai `gateway/health.md`（14,988 B），2026-12-23 r1540B 实拉；逐串命中 `/healthz ... The HTTP server is live` / `/startupz ... Startup is complete and the Gateway is not shutting down. Does not check channels` / `/readyz ... can accept new chats, and the configured channel accounts work` / `Use /readyz to decide whether it can work; /healthz and /startupz do not prove it` / `one refused connection does not mean that the Gateway is stuck` / `A channel can sometimes send messages but not receive them` / `A quiet channel is not reported as unhealthy` / `Status stays 200 for two minutes, then readiness fails` / `Accounts that are disabled or not set up do not fail readiness`；全库 `/startupz` 0 · `ingress-unavailable` 0）
+
+- **★探针按"能回答什么问题"选**：`/healthz` 只证进程活着（重启决策用）；`/startupz` 只证启动完成且未在关停（更新验收用）；**只有 `/readyz` 能证"可接新会话且通道账号可用"**。启动中、关停后、重启瞬间端口是关的——**一次连接被拒不等于卡死**。
+- **★出站正常≠入站正常**：通道可能"能发不能收"，状态里会写 `durable ingress queue is unavailable`，出站照常；网关自行按 `ingress-unavailable` 重启通道，反复重启要去修队列能力（如插件被拒 `openChannelIngressQueue`）。**安静不等于不健康**，别把久无消息当故障。
+- **★`degraded` 有宽限、`failing` 才判不就绪**：通道重连中先记 `degraded`、状态仍 200，**两分钟后**才不就绪；被禁用或未配置的账号不计入不就绪；失败详情只给本地或已认证调用方。
+- **判重**：与 `ei-reliability` §r883C 三类探针（K8s startup/liveness/readiness 机制与阈值）分工：那条管机制与阈值，本条管**这三个端点各自证明什么 + 入站/出站不对称**，重叠约 30%。
+- **提升层**：工具（探针语义）／工作流（排障顺序：先 readyz 再查 ingress 队列）。触发词：/healthz /startupz /readyz、does not prove it、refused connection not stuck、ingress-unavailable、quiet channel、degraded 2 minutes。

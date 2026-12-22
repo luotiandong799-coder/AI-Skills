@@ -1,7 +1,7 @@
 ---
 name: personal-ai-employees
 description: "个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有技能。当用户提到个人 AI 员工、AI 团队、分派任务或某岗位时使用。"
-version: 1.21.2
+version: 1.21.3
 agent_created: true
 module: OI
 modules: OI,MI
@@ -456,3 +456,12 @@ modules: OI,MI
 - **静默成功是合法结果**：巡检没事时回 `NO_REPLY` 就什么都不发；要留痕用 `record_result`（记结果不发消息）。判据：**"没消息"不等于"没跑"**，要查任务历史而不是等通知。
 - **手动唤醒有前提**：无目标地请求"下一次心跳"会**加入本会话的下一个计划任务**，**会话没有任务时直接失败**。判据：**先确认会话里真有任务再唤醒**。
 - **提升层**：工作流（定时巡检的迁移与静默契约）。
+
+## r1540B-2 · Webhook 幂等只在"跑完后 5 分钟内 + 未重启"有效，唤醒动作不在保护范围（来源：docs.openclaw.ai `gateway/config-hooks.md`（23,371 B），2026-12-23 r1540B 实拉；逐串命中 `Results are remembered for 5 minutes after the run ends. A Gateway restart clears them, so a retry after that can start a second run` / `A retry returns the first result only if the token, path, message, and routing are the same` / `Keys can be up to 256 characters` / `Items after the first 200 are dropped with a log warning` / `Wake actions have no such protection and are sent again` / `Runs with the same session key happen one at a time, even in isolated mode. With a fixed defaultSessionKey, a long run can cause later requests to time out with 503` / `A run that fails after it was accepted still returns HTTP 200` / `allowUnsafeExternalContent ... sends the content without marking it as external`；全库 `5 minutes after the run ends` 0 · `wake not protected` 0）
+
+- **★幂等有效期是"跑完后 5 分钟"，重启即清零**：同键重放需 token、路径、消息、路由全同才返回首次结果；**网关重启后同键会再跑一次**。→ 判据：外部系统"超时后重试"不能只靠入口幂等，窗口之外必须自带业务去重键。
+- **★扇出有硬上限，且只护 agent 不护唤醒**：`forEach` 单次最多 **200** 条，超出直接丢弃只记警告；重放同批时"已受理的 agent 运行"不重启，但 **wake 动作会重发**。→ 判据：批量事件先拆批；用 wake 做通知时不要假设去重。
+- **★同一会话键串行**：同 `sessionKey` 的运行一次只跑一个；固定 `defaultSessionKey` 时长任务会让后续请求等成 **503**。→ 判据：高频入口用隔离会话或按事件生成键，别共用一个固定键。
+- **★"受理后失败"仍是 HTTP 200**：结果看 `completion.status`（`ok/error/skipped`），投递看 `delivered`/`deliverySuppressedReason`；`allowUnsafeExternalContent: true` 等于放弃"外部内容标记"，别为省事打开。
+- **判重**：与 `ei-reliability` §幂等键作用域、`wb-flow-automation` §n8n Idempotency 分工：那些管键怎么生成与请求体一致性，本条管**记忆窗口、重启失效、扇出上限与唤醒不幂等**，重叠约 35%。
+- **提升层**：工具（入口契约）／工作流（重放兜底设计）。触发词：5 minutes after the run ends、restart clears idempotency、forEach 200、wake not protected、same session key 503、accepted still 200。
