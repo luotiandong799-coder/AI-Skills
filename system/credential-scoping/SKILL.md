@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.13
+version: 1.23.14
 agent_created: true
 module: SI
 description: >-
@@ -435,3 +435,13 @@ description: >-
 - **★迁移顺序固定**：不可变目标 + **非密钥**暂存引用 → 回读比对 → 加密恢复副本 + 迁移日志 → **原子改写引用** → 验证解析器 → 删旧源；**失败保留源直到替换被验证**，中断的确认留下可恢复的 `staging`。
 - **★三条不许自欺的边界**：①运行中的进程可能把已解析凭据留在内存，**锁库不等于撤回内存**；②删掉旧明文文件**不保证物理擦除**；③`references_detected` **只证明本地有引用，不证明运行时或远端已迁移**。
 - **提升层**：工具（凭据引用与代际轮换）／工作流（迁移与回滚顺序）／可复用 Skill（凭据落位验收清单）。触发词：credential reference、ncu1、代际轮换、沙箱令牌、迁移保留源、staging。
+
+## r1539B-3 · "无痕"只关掉"进会话记录"这一条路，工具落盘、provider、运行者视角、诊断库都还在（来源：docs.openclaw.ai `concepts/session.md`（13,871 B，2026-12-22 r1539B 实拉）；逐串命中 `The session lives only in memory. It ends after 24 hours or when the Gateway restarts, whichever comes first. Activity does not extend it` / `On the Codex runtime, the Codex app-server still writes each message you submit to its own diagnostic log database (\`logs_2.sqlite\` ...), including messages in incognito threads. Codex offers no setting that turns this log off` / `The agent's tools work as usual. A tool that writes a file, or a request to save something, still leaves data behind` / `Your model provider still processes your messages` / `The person who runs the Gateway can still see live sessions` / `Message content stays out of ordinary logs. OpenClaw still records audit metadata without content` / `Agent session tools and transcript search never show incognito threads. The automatic memory flush does not run for them` / `Incognito sessions are never searchable`）
+
+- **★无痕保证的只有三件**：不落会话库、不进检索/会话工具、不触发自动记忆沉淀（flush）；它**不保证**"没留下痕迹"。→ 判据：把"开无痕"当成"这条消息不会被任何地方记住"就是误用。
+- **★四个它关不掉的出口要逐条说清**：① 工具照常工作——写文件、存草稿、发消息都真的发生了；② 模型 provider 照常处理消息（云端仍可见）；③ 运行网关的人仍能看到**正在进行的**会话；④ 仍会写审计元数据（时间、谁、哪个会话），只是不含正文。
+- **★换运行时，无痕可能直接失效**：Codex runtime 的 app-server 会把提交的每条消息写进自己的诊断库 `logs_2.sqlite`（含无痕会话），**没有开关能关**。→ 判据：要求"绝不落盘"时唯一可行做法是换回主运行时；换来换去前先查"这个运行时自己的日志写哪"。
+- **★无痕会话 24 小时或网关重启即结束，且活动不能续期**：结束时进行中的工作直接停、不归档。→ 判据：长任务别放在无痕里跑，重启一次就全丢。
+- **★"无痕"也要配"别写到盘上"的纪律**：真正敏感的内容要么不交给 agent（连读都别给），要么明确指定"只读不写、不落文件、不发消息"。→ 判据：先划动作边界，再谈会话级隐身；隐身挡不住工具副作用。
+- **判重**：`system/si-safety` 只说"无痕会话不参与跨 agent 检索"（检索域一角），本条讲**隐私边界与四个未关闭出口**，重叠约 20%；全库 `logs_2.sqlite` 0 命中、`无痕` 0 命中。
+- **提升层**：模型无关的安全边界认知（工作流）/ 可复用 Skill（隐私开关验收清单）。触发词：incognito、logs_2.sqlite、24 hours、activity does not extend、tools still write、provider still processes、gateway operator sees live sessions、audit metadata without content。

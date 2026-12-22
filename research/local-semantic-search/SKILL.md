@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.14.11
+version: 1.14.12
 module: KI
 modules: KI
 ---
@@ -365,3 +365,14 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **实测数字**（LongMemEval / LoCoMo / BEAM，同一答题模型与评测 harness）：本文系统 90.6 / 88.2 / 61.3，全历史推理 60.6（仅 LongMemEval 可跑），Mem0 OSS 复现 71.6 / 82.2 / 39.7；token 少 97%（长会话）/57%（标准会话），平均延迟 -45%、p95 -67%；知识更新 75.6→94.9、偏好保留 76.7→96.7。
 - **判重**：与 §r1311B-3（条目的生效/遗忘/启用三字段）、§r1263A-2（遗忘≠擦除）分工——那两条管**单个条目的时间与删除边界**，本条管**写进去时用哪种表示、状态变了怎么留旧**；全库 `叙事型` 0 命中、`原子型` 0 命中、`write-time` 合并语义 0 命中。
 - **★提升层**：可复用 Skill（记忆写入模板：1 条叙事 + N 条原子事实 + superseded 指针）／工作流（落盘前先判形态，再决定追加还是取代）。触发词：write-time memory、narrative vs atomic、superseded、LongMemEval、全历史推理。
+
+## r1539B-1 · 关键词会话检索的口径是"整词、只看人说的、超时不算没有"，与语义检索的边界要写清（来源：docs.openclaw.ai `concepts/session-search.md`（4,674 B，2026-12-22 r1539B 实拉）；逐串命中 `Only user and assistant text is searchable. Tool results, reasoning, and images are not. New messages are searchable at once` / `Query words are literal text. Punctuation is not query syntax` / `If the search times out, narrow it. A timeout does not mean that nothing matches` / `\`indexing: true\`, or a completeness warning, means that results may be incomplete. Retry shortly` / `Hits per search | 25` / `Excerpt | 300 UTF-16 code units` / `Total result | 32 KiB` / `Time | 90 seconds` / `The \`sessions_search\` tool matches whole words only` / `The last word matches as a prefix` / `OpenClaw retries it as literal text` / `Archived transcripts in cold storage are not searched` / `Incognito sessions are never searchable` / `do not pass \`offset\`` / `If the message no longer exists, the history is empty`）
+
+- **★两条检索通道的分工要当场说清**：关键词检索（`sessions_search`）只搜**用户与助手的文本**——工具结果、推理、图片都不进索引；语义检索（`memory_search`）才覆盖"意思相近"。→ 判据：找"我当时说过什么"用关键词；找"我记不清当时怎么表述的那件事"用语义；**找工具输出里的报错，两条都不合适**，得回读该会话的 exec/files 视图。
+- **★"整词匹配"意味着中文场景两种查法差异很大**：工具侧按整词匹配，控制台搜索的**最后一个词按前缀匹配**（`session communi` 能命中 session communication）；中日韩查询整词无果时会退化成字面文本重试。→ 判据：中文短词查不到先换成完整词或加引号外的上下文词，别急着断定"没聊过"。
+- **★超时与索引进度都不是"没有结果"**：90 秒会超时；超时要缩窄查询，不是换结论。返回里 `indexing: true` 或完整性告警表示**结果可能不全，稍后重试**；导入/回卷的会话是后台索引的，下一次搜索才进。
+- **★能搜到的范围有四个明确缺口**：冷存储里的归档会话不参与检索（要打开会话把它恢复出来）、无痕会话永不入索引、控制台只覆盖每个 agent 最近 2,000 条匹配、工具单次最多 25 条、摘要 300 字符、总结果 32 KiB。→ 判据："搜遍了也没有"必须同时排除这四个缺口，否则只是"没搜到可见的那部分"。
+- **★命中要回原位，只能走三 ID 且不能带 offset**：结果给 `sessionKey`/`messageId`/`sessionId`，用它调历史接口在该消息处展开（`limit` 控制前后条数，**不要传 offset**）；会话事后被重置也能回，**但消息若已被删则返回空历史**——空历史是"这条没了"，不是"工具坏了"。
+- **★不带 `sessionKey` 的搜索会命中你刚问的这句话**：若命中全来自当前会话，说明关键词太泛，换更独特的词或先用会话列表定位会话。
+- **判重**：`system/si-safety` 已管**可见域与"摘要含凭据"**（默认 `all` 危险、无痕排除），本条管**检索口径与结果边界**，重叠约 25%；全库 `sessions_search` 0 命中、`indexing: true` 0 命中。
+- **提升层**：工具（检索 API 口径）/ 工作流（找不到东西时的排查顺序：换词 → 换通道 → 排缺口）。触发词：literal text、whole words only、prefix on last word、25 hits、300 chars、32 KiB、90 seconds、cold storage、indexing true、three IDs no offset。

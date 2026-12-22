@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.6
+version: 1.17.7
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -298,3 +298,14 @@ version: 1.17.6
 - **目录与挂载要先就绪，程序不会替你建**：先把盘挂上、把目标目录建好，再初始化；路径要写"运行进程看到的绝对路径"（容器/远程运行时里宿主机路径不成立）。
 - **口令从环境注入，且必须另存可恢复副本**：加密口令走环境变量/密钥管理，副本丢了＝备份打不开——备份单点不在盘上，在口令上。
 - **验证口径**：配完不是看配置项存在，而是跑一次真实写入 + 一次恢复演练；没有恢复演练的备份只能算"有副本"。
+
+## r1539B-2 · "会话多久换一次"和"会话留多久"是两套独立配置，混着调只会一边生效（来源：docs.openclaw.ai `concepts/session.md`（13,871 B，2026-12-22 r1539B 实拉）；逐串命中 `No automatic reset (default, \`mode: "none"\`)` / `a new session at \`session.reset.atHour\` (0-23, default \`4\`), in the Gateway host's local time` / `Heartbeats, cron, and background commands do not count as activity` / `If both daily and idle resets are configured, the first one to expire wins. The message that triggers a reset continues in the new conversation` / `Config validation rejects \`dm\` and \`session.idleMinutes\`` / `pruneAfter` **30d** / `archiveDashboardAfter` **7d** / `maxEntries` **5000** / `maxDiskBytes` **10gb** / `preserveRecent` **false** / `\`warn\` skips it; Doctor and \`openclaw status\` still report overages` / `A compressed archive that would expand past 4 GiB fails to open` / `If the Gateway finds an older \`sessions.json\` store, it does not become ready` / `A restart cannot prove that an external action happened exactly once`）
+
+- **★重置策略与保留策略管的是不同问题**：重置（reset）决定"什么时候开新会话、上下文清零"，保留（maintenance）决定"旧会话多久归档/删除"。→ 判据：**"上下文太长"要用重置/压缩解决，"磁盘太大"才用保留策略**；拿 pruneAfter 去治上下文是无效操作，反过来靠每日重置省空间也会失望。
+- **★三种重置模式的坑各一个**：默认 `none`（只靠压缩）；`daily` 按**网关宿主机本地时区**的 `atHour`（默认 4 点）切；`idle` 只在**真人消息**后计时，心跳、cron、后台命令**都不算活动**——所以"我一整天没说话但定时任务一直在跑"仍会触发空闲重置。→ 判据：写长篇时先看会不会被 4 点或空闲阈值切断。
+- **★两条都配时"先到期者胜"，且触发重置的那条消息进新会话**：不会丢消息，但**前文的语境已经没了**。→ 判据：跨天续写要主动把要点落到记忆/文件，别指望会话自己接上。
+- **★保留策略有四个旋钮 + 一个隐身开关**：`pruneAfter 30d`、`archiveDashboardAfter 7d`、`maxEntries 5000`、`maxDiskBytes 10gb`；`mode: warn` **不执行清理**、只是让 Doctor 与状态页继续报超限。→ 判据：看到"磁盘在涨"先确认 mode 是 enforce 还是 warn，warn 下改阈值毫无作用。
+- **★归档不是无限可读**：压缩包展开后超过 4 GiB 会**打不开并报错、文件保持原样**；旧版 `sessions.json` 存储会让网关**直接起不来**（打印 doctor 命令），正确顺序是停网关 → 备份 → `doctor --fix` → 再启动。→ 判据：换机器/升级前先看存储形态，别在"起不来"时才找备份。
+- **★重启恢复不保证"外部动作只发生一次"**：网关会要求被打断的会话自查文件、进程、子代理与外部动作后再继续，但**它自己也无法证明外部动作发生过几次**。→ 判据：重启后凡是发过消息、下过单、推过 commit 的，先核外部事实再续跑；这条与"重试判据"是同一根因的两端。
+- **判重**：`defaults/wb-storage-audit` §r1538B-3 管"存储位置≠备份"，本条管**会话生命周期与保留预算**，重叠约 15%；全库 `pruneAfter`/`maxEntries`/`atHour`/`idleMinutes` 均 0 命中。
+- **提升层**：工作流（会话生命周期配置）/ 可复用 Skill（保留预算清单）。触发词：reset mode none/daily/idle、atHour 4、heartbeat is not activity、first to expire wins、pruneAfter 30d、maxEntries 5000、maxDiskBytes 10gb、warn skips cleanup、4 GiB archive、sessions.json blocks startup、exactly once unprovable。
