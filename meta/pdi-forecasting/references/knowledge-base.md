@@ -298,3 +298,8 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - `p(Δ|y)=Σ_k p(Δ|M_k,y)p(M_k|y)`，`p(M_k|y)∝p(y|M_k)p(M_k)`，边际似然积分、两两比 Bayes factor；适当对数评分下优于任一单模型（Madigan & Raftery 1994），混合方差含 between-model 项；与连续收缩（horseshoe/Lasso）正交。
 - 2^p 路线：Occam's window / MC³ / 边际似然近似（闭式 / bridge / Chib / Laplace–Metropolis）；先验散布可主导边际似然。
 - M-closed 才渐近最优；M-open 下塌缩到 KL 最近候选，替代=pseudo-BMA(+)=PSIS-LOO ELPD + Bayesian bootstrap。台风 012–048h 显著优于等权、060–120h 不显著；ENSO 仅模式差异大时占优。判据写四件（候选集与先验、边际似然或 ELPD 口径、权重与 between-model 方差、M-closed/M-open）。触发词：BMA、posterior model probability、Occam's window、MC³、pseudo-BMA、M-open。
+
+## §r1537C · 贝叶斯在线变点检测 BOCPD（PDI · 2026-12-22，全文 `references/r1537C_贝叶斯在线变点检测BOCPD.md`）
+- 因果运行长度后验：增长 `∝P(r_{t−1})·UPM·(1−H(r_{t−1}+1))`、重置 `∝ΣP(r_{t−1})·UPM·H(r_{t−1}+1)`；常数 hazard `H=1/λ`⇒几何间隔、期望长度 λ；Normal-Gamma 共轭→Student-t UPM 单段 O(1)；不剪枝 Θ(t)/步、总计 Θ(n²)，阈值剪枝或 Fearnhead–Liu 重采样控规模。
+- 陷阱：固定 hazard 下平稳期 `P(r_t=0)=1/λ` 被钉住→须用 MAP 运行长度骤降（≥2 步）或热图脊线中断；run-length 约定差 1；检测必滞后真实变点；轻尾似然离群点误报→稳健段；原版无误报率/延迟理论保证，R-BOCPD（AISTATS 2020）给非渐近控制。
+- 分工与判据：CUSUM（已知前后分布）、PELT（离线）、Markov 区制（§r1455C 循环隐状态）、粒子滤波（§r880C 通用非高斯）各管一档；报 BOCPD 写四件（段模型与先验、hazard 与 λ、MAP 骤降 vs P(r_t=0)>τ 及约定、剪枝与延迟声明）。触发词：BOCPD、run length、hazard、UPM、Normal-Gamma、MAP run length、R-BOCPD、PELT。

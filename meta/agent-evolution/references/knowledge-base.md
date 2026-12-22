@@ -540,3 +540,8 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - 叠加假设+过完备字典：SAE 外接在固定模型中层残差流（非模型部件、非稀疏注意力），Wdec 单位范数列为字典；Anthropic 损失 `ℒ=E_x[‖x−x̂‖₂²+λΣ f_i(x)·‖W^dec_{·,i}‖₂]` 乘列范数防作弊，激活归一化到平均平方 L2=D，L1=5 仅该口径下有效。
 - 缩放与病理：1M/4M/34M 特征，<300 激活/token、≥65% 方差；死特征 2%/35%/65%，34M 仅 ~12M alive；50% 概念覆盖频率≈1/alive，34M 仅 ~60% London boroughs；特征分裂 SF 1→2→11；TopK/JumpReLU/Gated 消 L1 收缩，transcoder/crosscoder 扩展。
 - 因果与边界：clamp 金门大桥 10× / unsafe code 5×；attribution-ablation 相关 0.8 非等价；82% 特征最强相关神经元 ≤0.3；特征存在≠模型会做，损失非最优代理、无忠实性严格证明。判据写四件（位点与字典规模/alive、稀疏机制、重构方差 vs L0/死特征、因果检验）。触发词：SAE、superposition、polysemanticity、monosemantic、feature splitting、dead latents、TopK、JumpReLU、feature steering。
+
+## §r1537B · 模型合并 Model Merging（AI · 2026-12-22，全文 `references/r1537B_模型合并ModelMerging.md`）
+- 任务向量 `τ_i=θ_i−θ_base` 与线性模式连通性：同源微调（同架构/分词器/基座血统）在权重空间零训练合成单模型、推理成本不增；跨家族需排列对齐（Git Re-Basin/SAE Matching）；只能重组已有能力，不创造新技能。
+- 五法：Model Soup（Greedy 保底，ViT-G 90.94%）；SLERP 超球面测地线保范数（仅两模型）；Task Arithmetic `θ_base+λΣτ_i`（`−τ` 擦除行为）；TIES（Trim top-ρ→Elect Sign→Disjoint Merge）；DARE 随机丢 90–99% 并按 `1/(1−p)` 重缩放无偏，常合用 `dare_ties`；另有 Fisher/RegMean/AdaMerging 与 LoRA 合并。
+- 反例与判据：Intel arXiv:2611.27550 156 模型受控复核（10 预测 7 失败）：四专家平均保 52%、全向量和 42% 且 −9.0、TIES 64%、联合微调 120% 完胜、换种子摆动 8 点；Amazon Science 示最优专家训练时长随方法变（简单平均偏欠训练、稀疏化法偏过拟合）。报合并写四件（同源性、算子与 λ/density/weight、未测能力验证门、联合微调/预测集成基线）。触发词：model merging、task vector、TIES、DARE、model soup、SLERP、mergekit、linear mode connectivity。

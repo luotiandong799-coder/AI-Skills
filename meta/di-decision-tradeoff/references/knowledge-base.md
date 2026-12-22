@@ -678,3 +678,8 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - Samuelson & Zeckhauser (1988) 现状偏见为上位概念；Johnson & Goldstein (2003 Science 302:1338–1339) 器官捐献 opt-out 同意 86–100% vs opt-in 4–28%、在线 42%→82%，但实际捐献率仅差约 16%（16 vs 14 人/百万），登记≠实际；Madrian & Shea (2001 QJE) 401(k) 自动加入参与率高约 50pp。
 - 三机制（Dinner 等 2011）=努力/惰性、隐含背书、参照点/禀赋；Jachimowicz 等 (2019) 58 研究 n=73,675 元分析 d=0.68（95% CI 0.53–0.83），异质性大（消费域强、环保域弱、两项负效应），两驱动=endorsement + endowment。
 - 判据：登记与实际行为分栏；合伦理设计四件（反思后认可的默认、退出近零、透明、设而忘复核）；强既有偏好或不信任设置者削弱效应。触发词：default effect、choice architecture、opt-in/opt-out、status quo bias、endorsement、endowment、nudge vs sludge。
+
+## r1537A · 最优停止与秘书问题（DI · 2026-12-22 实拉；全文 `references/r1537A_最优停止与秘书问题.md`）
+- 1/e 截断：n 位随机顺序、只见相对排名、不可召回、目标唯一最佳时，最优规则「观察 r−1 位立基准→录用首位超过此前全部者」；`P(r)=(r−1)/n·Σ_{i=r}^n 1/(i−1)≈(r/n)ln(n/r)`，导数归零得 r/n→1/e≈0.3679、成功率亦 1/e；Karlin&Robbins 证明其它策略被截断类支配；两失败型=最佳落观察区与行动区先录次优，顶部平坦故 37% 稳健。
+- Bruss 胜算算法：独立 Bernoulli `p_k` 已知，赔率 `r_k=p_k/(1−p_k)` 从尾累加至 ≥1 得 s，此后首个成功即停；`V=(Π_{j=s}^n q_j)(Σ_{k=s}^n r_k)>1/e` 为最佳一致下界（秘书问题 `p_i=1/i` 是特例，未知 n 的 Bruss 1984 亦保 1/e）。全信息见绝对分数用 Gilbert–Mosteller 递减阈值 b_m，渐近 0.5802。
+- 判据：先确认四前提（n 可建模/随机顺序/不可召回/唯一最佳目标）与信息集再选规则，阈值事先写死；p=1 赔率发散须条件化、依存/随机视界/多次选择需扩展。触发词：optimal stopping、secretary problem、37% rule、1/e rule、odds algorithm、Bruss、Gilbert-Mosteller、last-success problem。

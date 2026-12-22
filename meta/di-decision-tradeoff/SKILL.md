@@ -1,9 +1,9 @@
 ---
 name: di-decision-tradeoff
-description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；不替用户做需授权的重大决定。"
+description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；含最优停止/秘书问题/37%法则/胜算算法；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.42.0
+version: 1.43.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -229,3 +229,8 @@ version: 1.42.0
 - **★独点1·上位概念与登记≠实际行为**：Samuelson & Zeckhauser (1988) 现状偏见是上位概念；Johnson & Goldstein (2003 Science 302:1338–1339) 器官捐献 opt-out 有效同意 86–100% vs opt-in 4–28%、在线实验 42%→82%，但**实际捐献率仅差约 16%（16 vs 14 人/百万）**，因家属仍要同意（Arshad/Sharif 2019 对 35 OECD 国亦未见遗体捐献明确增长）；Madrian & Shea (2001 QJE) 401(k) 自动加入参与率高约 50pp。判据：报默认效果分栏记「登记/名义采纳」与「实际行为」。
 - **★独点2·三机制与两驱动、异质性**：Dinner 等 (2011) 三机制=努力/惰性、隐含背书、参照点/禀赋；Jachimowicz 等 (2019) 58 研究 pooled n=73,675 元分析 d=0.68（95% CI 0.53–0.83），但若干无显著、两项为负；两驱动=endorsement（默认传达设计者推荐）与 endowment（默认即现状），消费域强、环保域弱，亲自我默认比亲社会接受度高。判据：强既有偏好或不信任设置者会削弱效应，不能把默认当免费提采纳率。
 - **★独点3·合伦理设计四件与分工**：默认选「反思后会认可」的选项、opt-out 成本近零且免费、透明说明谁设及为何、对自动续费/数据共享等「设而忘」设复核日程（nudge 非 sludge）；与 §r883B 双曲贴现/§r799A 心理账户/§r853B 前景理论/§r1488A 有限理性分工——本条管预选本身如何改变选择分布。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。触发词：default effect、choice architecture、opt-in/opt-out、status quo bias、endorsement、endowment、automatic enrollment、nudge vs sludge。
+
+## r1537A · 最优停止与秘书问题：何时该停止搜索（DI · 2026-12-22 实拉，UCSB CS130A + algorithm.tamnd + Project Euclid Bruss2003 + UCLA Ferguson + Cambridge JAP + Wikiwand + MathDetours + Abstractopedia ≥8 独立域一手；全文 `references/r1537A_最优停止与秘书问题.md`）
+- **★独点1·1/e 截断与两类失败**：n 位随机顺序、只见相对排名、不可召回、目标为选中唯一最佳时，最优规则是「先观察 r−1 位立基准，再录用首位超过全部已见者」，Karlin & Robbins 证明其余策略被此截断类支配；`P(r)=(r−1)/n·Σ_{i=r}^n 1/(i−1)≈(r/n)ln(n/r)`，令导数为 0 得 `r/n→1/e≈0.3679`、成功率亦为 1/e（n=100→r*=37,p=0.37104；n=1000→368,p=0.36820）。失败两型＝最佳落在观察区（≈1/e）与行动区先录用次优；顶部平坦故 37% 是稳健经验值。
+- **★独点2·Bruss 胜算算法与信息结构**：独立 Bernoulli 指示 `p_k` 已知时，赔率 `r_k=p_k/(1−p_k)` 从尾向前累加至首次 ≥1 得阈值 s，此后首个成功即停；最优胜率 `V=(Π_{j=s}^n q_j)(Σ_{k=s}^n r_k)>1/e`（Bruss 2003 最佳一致下界，秘书问题 `p_i=1/i` 是其特例，未知 n 的 Bruss 1984 亦保 1/e）。全信息（见 i.i.d. 绝对分数）改用 Gilbert–Mosteller 递减阈值 `b_m`，渐近胜率 ≈0.5802（n=2 见分数 3/4 vs 仅排序 1/2）。对抗顺序无恒定概率保证。
+- **★独点3·前提与分工**：先确认四前提（n 可建模/随机顺序/不可召回/目标为唯一最佳）与信息集再选规则；真实市场 n 未知、可召回、多轮复试时应只借「先校准后行动」结构，阈值须事先写死。与 §r1488A 有限理性（搜索算力上限）、§r768C minimax regret（给定 payoff 选动作）、§r1490A 信息级联（多主体行动传播）分工——本条管单主体顺序搜索的停止时刻。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。触发词：optimal stopping、secretary problem、37% rule、1/e rule、odds algorithm、Bruss、sum-the-odds、Gilbert-Mosteller、full-information best choice、last-success problem。
