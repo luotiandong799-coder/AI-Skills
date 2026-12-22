@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.18.5
+version: 1.18.6
 agent_created: true
 module: SI
 description: >-
@@ -422,4 +422,15 @@ node ...\triage.mjs localizable 25
 - **registry 只是元数据**：`plugins registry` 报是否存在/过期并列出差异（JSON 看 `differences`、`refreshReasons`）；`--refresh` 重建前要先停网关，且**只修元数据不激活插件**，若因插件文件持续变动失败则先停那些更新。`doctor --fix` 另会清掉遮蔽内置插件的陈旧 `@openclaw/*` 包并修复指向宿主 `openclaw` 的插件链接。
 - **判据**：判断"这插件到底生效没"要三问——inspect 声明对不对、runtime 注册有没有、gatewayRuntime 里网关认不认；三者不能互相替代。
 - **提升层**：工具（三层状态与修法）/ 工作流（启用前审契约）/ 可复用 Skill（"声明→加载→网关"三级核验）。
+
+## r1545C-2 · "Signed in / Configured" 只说明保存过，不说明能用
+
+来源：docs.openclaw.ai `cli/mcp/control-ui.md`（2,042 B，2026-12-23 r1545C 实拉）。
+
+- **控制台页面本身不连服务器**：`/settings/mcp` 只展示传输方式、登录态、工具过滤、超时，**Signed in 表示"登录已保存"，不是"服务器能用"**；凭据页的 **Configured 同理，只表示 key 已存**。
+- **测活要停网关再探**：真正验证服务器要停掉网关并跑 `openclaw mcp doctor --probe`；在跑着的网关上点来点去看不出链路好坏。
+- **插件自带 server 默认随插件生效**：要覆盖就写 `mcp.servers.<id>`，`enabled: false` 才是关掉它；不用先删插件。
+- **登录失败按弹窗说的做**：若提示"凭据已保存"，先回去看账号状态再重试；没弹出浏览器标签用 **Reopen browser tab**；被问"确认网关地址"时先核对是不是你自己的（回调中继会把地址交出去）。
+- **判据**：把"已登录/已配置/已启用"三种保存态与"能调用"分开验收，验收命令只有 `mcp doctor --probe` 一类真实探测。
+- **提升层**：工具（控制台三态与探活命令）/ 工作流（停网关再测）/ 可复用 Skill（"保存态≠可用态"验收清单）。
 

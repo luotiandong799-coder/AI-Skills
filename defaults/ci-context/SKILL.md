@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.25
+version: 2.31.26
 module: CI
 modules: CI
 ---
@@ -407,3 +407,20 @@ modules: CI
 - **★写入前先空跑**：`--dry-run` 预演；结构化值用 `--strict-json`（拒绝非 JSON）与 `--merge`（合并而非整体替换）；密钥不写明文用 `--ref-provider/--ref-source/--ref-id` 写引用（配 `--dry-run` 先看落点）。
 - **★`--section` 可重复**：`workspace`/`model`/`memory`/`web`/`gateway`/`daemon`/`channels`/`plugins`/`skills`/`health` 逐段引导，等价于只改这一段的交互式配置。
 - **判重**：`OPENCLAW_CONFIG_READONLY`、`--strict-json`、`$${VAR}` 转义、四类须停网关改动全库 0 命中；与 r1541B-2（配置迁移四入口）分工：那条讲**谁有权迁移**，本条讲**非交互写入的冲突与只读护栏**。**提升层**：工具（config 子命令）／工作流（并发写入顺序）／可复用 Skill（"改配置的四步：空跑-写入-回读-必要时停服"）。
+
+## r1545C-1 · 程序化改配置：`replacePaths` 是防截断阀，`UNAVAILABLE` 不许重发
+
+来源：docs.openclaw.ai `gateway/configuration/config-rpc.md`（6,175 B，2026-12-23 r1545C 实拉）。
+
+- **先查再改**：改字段前调 `config.schema.lookup` 拿该路径的文档与约束；`config.get` 读回被脱敏的配置与 `hash`。
+- **四个写法的分工**：`config.patch` 是 JSON merge patch（对象合并、`null` 删除、数组替换）；`config.set` 只收 `raw` 与 `baseHash` 整体替换；`config.apply` 整体替换带完整选项；`update.run`/`update.status` 管升级（后者要 admin，可能带命令输出）。
+- **数组收缩必须点名 `replacePaths`**：网关**拒绝**任何删除数组元素的 patch，除非该数组的精确路径出现在 `replacePaths` 里。这是防止"截断过的 `config.get` 结果"把 allowlist 或路由表整片抹掉。
+  - 只认精确键（如 `agents.entries.main.skills`），**父路径与 `*` 不覆盖其下数组**；按 ID 合并的条目内数组用 `[]`（如 `models.providers.custom.models[].input`）。
+  - 删对象要把其中**每个数组**都列上（空数组也算）；删数组只列它自己；删 agent 用 `agents.entries.<id>: null` 并同样列出其内数组。
+- **`baseHash` 是并发闸**：配置文件已存在时必填，取自 `config.get` 的 `hash`；期间被别人改过就拒写。
+- **读响应**：`changedPaths` 只给路径不给值，`[]` 表示什么都没变；`billingRouteWarnings` 在模型换了计费路由（如订阅转按量）时出现，**只提示不阻断**。
+- **`UNAVAILABLE` 的真实含义是"可能已保存但未应用"**：**不要重发同一个 patch**（可能变成空操作且不会应用已保存配置）。正确顺序是 ① 看 `details.persistedConfig`，有就用其中的 `config` 与 `hash` 作为下一次写入基准；② 按错误里的恢复步骤走 `config.apply` 或重启网关；③ 重启后 `config.get` 比对 `appliedConfigHash` 与 `configRevisionHash` 是否一致。
+- **限流与延迟**：`config.apply`/`config.patch`/`update.run` 每设备每 IP 60 秒 30 次；重启间隔至少 30 秒；`gateway.reload.mode: "off"` 时 CLI 改动会打印 `Restart the gateway to apply.`，也可能返回 `restartPending: true`。
+- **判据**：程序化改配置写成"读 hash → 只发增量 patch → 声明 replacePaths → 按 `changedPaths` 与 hash 复验"，遇 `UNAVAILABLE` 只做恢复不重发。
+- **提升层**：工具（RPC 契约与限流）/ 工作流（失败恢复顺序）/ 可复用 Skill（"改配置五步"模板）。
+

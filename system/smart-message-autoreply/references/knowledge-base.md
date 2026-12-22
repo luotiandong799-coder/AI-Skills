@@ -170,3 +170,14 @@
 - **判据**：监控三线分开配——`healthz` 判活、`startupz` 判升级完成、`readyz` 判可接单；通道类故障同时看 outbound 与 inbound 两侧。
 - **提升层**：工具（探针端点语义）/ 工作流（启动与重启判定）/ 可复用 Skill（"三探针分工"检查表）。
 
+## r1545C-3 · 发消息前先查 ID：目标格式按通道不同，目录只列配置内的对象
+
+来源：docs.openclaw.ai `cli/directory.md`（4,783 B，2026-12-23 r1545C 实拉）。
+
+- **目标 ID 格式逐通道不同**：WhatsApp DM 用 `+15551234567`、群用 `…@g.us`、Newsletter 用 `…@newsletter`（仅出站）；Slack 用 `user:U…` / `channel:C…`；Discord 用 `user:<id>` / `channel:<id>`；Telegram 用 `@username` 或数字 chat id（群也是数字 id）；Matrix 用 `user:@u:server` / `room:!id:server` / `#alias:server`；Teams 用 `user:` 与 `conversation:`。**照抄别的通道格式必然发不出去**。
+- **先用 `directory peers list` / `groups list` 拿 ID**，再传给 `message send --target`；`--query` 过滤、`--limit` 限量、`--json` 给脚本。
+- **空值即报错**：`--channel` 或 `--account` 传空字符串是错误，脚本里没值就整条省略这个参数。
+- **目录不等于通讯录**：很多通道只列**你配置里**的联系人与群，不是服务上的全部；活的 WhatsApp 群列表还需要运行中的网关，或确保没有别的进程占着该账号。
+- **判据**：自动化发消息前固定两步——先 `directory` 取 ID 与格式，再 `message send`；跨通道复用同一段代码时把 ID 拼装按通道分支。
+- **提升层**：工具（ID 格式与目录命令）/ 工作流（先查后发）/ 可复用 Skill（"通道 ID 格式表"）。
+

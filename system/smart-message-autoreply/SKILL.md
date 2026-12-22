@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.10.7
+version: 1.10.8
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -485,4 +485,15 @@ modules: OI,PI
 - **出得去不等于进得来**：通道能发不能收时 `channels status` 会报 "cannot admit inbound events; its durable ingress queue is unavailable"，网关自愈重启并记 `health-monitor: restarting (reason: ingress-unavailable)`；反复重启要修队列错误（例如插件缺 `openChannelIngressQueue` 能力）。**安静通道不会被判为不健康**，别把"没消息"当"正常"。
 - **判据**：监控三线分开配——`healthz` 判活、`startupz` 判升级完成、`readyz` 判可接单；通道类故障同时看 outbound 与 inbound 两侧。
 - **提升层**：工具（探针端点语义）/ 工作流（启动与重启判定）/ 可复用 Skill（"三探针分工"检查表）。
+
+## r1545C-3 · 发消息前先查 ID：目标格式按通道不同，目录只列配置内的对象
+
+来源：docs.openclaw.ai `cli/directory.md`（4,783 B，2026-12-23 r1545C 实拉）。
+
+- **目标 ID 格式逐通道不同**：WhatsApp DM 用 `+15551234567`、群用 `…@g.us`、Newsletter 用 `…@newsletter`（仅出站）；Slack 用 `user:U…` / `channel:C…`；Discord 用 `user:<id>` / `channel:<id>`；Telegram 用 `@username` 或数字 chat id（群也是数字 id）；Matrix 用 `user:@u:server` / `room:!id:server` / `#alias:server`；Teams 用 `user:` 与 `conversation:`。**照抄别的通道格式必然发不出去**。
+- **先用 `directory peers list` / `groups list` 拿 ID**，再传给 `message send --target`；`--query` 过滤、`--limit` 限量、`--json` 给脚本。
+- **空值即报错**：`--channel` 或 `--account` 传空字符串是错误，脚本里没值就整条省略这个参数。
+- **目录不等于通讯录**：很多通道只列**你配置里**的联系人与群，不是服务上的全部；活的 WhatsApp 群列表还需要运行中的网关，或确保没有别的进程占着该账号。
+- **判据**：自动化发消息前固定两步——先 `directory` 取 ID 与格式，再 `message send`；跨通道复用同一段代码时把 ID 拼装按通道分支。
+- **提升层**：工具（ID 格式与目录命令）/ 工作流（先查后发）/ 可复用 Skill（"通道 ID 格式表"）。
 
