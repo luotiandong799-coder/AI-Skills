@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.11
+version: 1.23.12
 agent_created: true
 module: SYS
 description: >-
@@ -376,3 +376,14 @@ description: >-
 - **判据**：凡要"评一下质量"，先写 5–15 条带域标签的 yes/no 要求，再谈评分与阈值；清单必须能追溯"来自哪次批评"。
 - **判重**：与 §r1525B-1（无人值守评审三道闸）、§r1523A-1（工作单元三件套）分工——那两条管"评审前先设闸与验收条件"，本条管**检查项本身如何自动生成、按域筛选、同域比较**；全库 `agentic checklist` 0 命中、`适用域标签` 0 命中。
 - **★提升层**：工作流（清单生成 → 分域两段验证 → 域内分位阈值）／可复用 Skill（把口头"质量要求"翻成带域标签的 yes/no 清单）。触发词：agentic checklist、Discovery agent、domain tag、两段式验证、win rate。
+
+## r1536B-2 · 让 agent 改它自己：要不要批取决于"这一档权限是谁选的"，而不是"配置里写了什么"（来源：docs.openclaw.ai `gateway/permission-modes.md`，10,524 B，2026-12-22 r1536B 实拉；逐串命中 `Whether you must approve them depends on` / `You selected **Full access** for this session` / `Only your own selection of **Full access** counts, not a configured default` / `The selection ends when you change the mode or replace the session. It never applies to other sessions` / `An approval covers only the change it shows. An agent cannot extend its own standing permission without you` / `It does not approve messages to another session that asks for its own consent, or commands on a node that asks` / `Known credentials are hidden in the request. OpenClaw refuses a change when it cannot tell whether a value is a credential` / `For command arguments, submit the complete args list, not one item` / `A reply such as "yes" does not approve anything` / `Old full-access settings are removed, not converted` / `sessions.patch and sessions.patchMany reject execSecurity and execAsk with INVALID_REQUEST`）
+
+- **★四种情形一张表，判据是"权限来源"不是"权限大小"**：① 本次会话**你自己手选了 Full access** → 合规变更直接应用（**连第三方来源的插件及其声明能力也一并放行**）；② `tools.openclaw.autoApproveChanges: true` → 变更直接应用，**但插件来源与所需能力仍需单独批**；③ 该值为 `false` 且没选 Full access → **每一条都要你批**；④ 两者都没有 → **只有 agent 的默认策略本来就给了它宿主无限命令权**才自动应用，否则逐条批（Codex/Claude/CLI backend 通常都要批）。
+- **★只有"你亲手选的那一次"算数，配置里的默认值不算**：原文 `Only your own selection of Full access counts, not a configured default`；老会话仍带着 Full access 却还在问你时，正确动作是**先切到 Ask me 再切回 Full access**（重新落一次选择）；**这个选择在你改模式或换会话时失效，且从不跨会话生效**。→ 判据：**"我配了默认全开"不等于"我批准过这次"**——默认值是策略，手选是授权。
+- **★批准是"一条变更"的一次性票据，不能累积成常驻权限**：`An approval covers only the change it shows` + `An agent cannot extend its own standing permission without you`；它也**不能代批**"另一个会话向自己索要同意"或"节点上的命令"的请求。→ 判据：**批准链不能自我传递**——否则 agent 只要说服一个下游会话就能滚出权限。
+- **★凭据不可见与"判不出是不是凭据"都是拒绝理由**：请求里已知凭据会被隐藏；**当系统判断不了某个值是不是凭据时，直接拒绝这次变更**——命令参数要提交**完整 `args` 列表**（不是单项），SecretRef 要提交**完整引用**，否则只能你自己用 config CLI 改。
+- **★渠道里的"yes"不算批准**：必须用审批卡或回 `/approve <id> allow-once|deny`；**停止这次运行会取消它的请求**。
+- **★从旧的会话级 exec 设置迁移时，旧的 full 是被删掉而不是被转换**：先用 `openclaw doctor --fix`；限制性设置会映射成 `read-only`/`guarded`，**旧的全开设置直接移除（不是降级）**，要自己重新手选 Full access；`sessions.patch`/`patchMany` 会以 `INVALID_REQUEST` 拒绝 `execSecurity`/`execAsk`，改用 `permissionMode` 或单条消息的 `/exec`。
+- **★代价要写在前面**：Full access 与 `autoApproveChanges: true` 允许 agent **装插件、配服务**，**即使它的命令与文件工具被禁用也能在宿主上跑代码**。
+- **提升层**：模型（"谁授权的"比"权限多大"更决定行为）／工具（`autoApproveChanges`、`/approve allow-once`、`permissionMode`）／工作流（自我改配置的四情形判定与迁移）／可复用 Skill（"自改授权五问"：谁选的、选的哪档、批的是哪一条、能否代批、凭据是否完整）。触发词：openclaw 自改配置、autoApproveChanges、Full access 手选、approval covers only the change、cannot extend its own standing permission、/approve allow-once、yes 不算批准、execSecurity 迁移。

@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.26
+version: 1.4.27
 agent_created: true
 module: WB
 modules: WB,SI
@@ -297,3 +297,14 @@ description: >-
 - **★并行默认开，隔离要靠独立 worker 而不是靠串行**：主机与一次性虚拟机通道默认并行跑选中场景、每场景独立网关 worker，`qa-channel` 默认并发 4 且**被选中场景数封顶**；要串行就显式 `--concurrency 1`。一次性虚拟机通道（Multipass）在客机内装依赖、构建、跑测，报告经挂载工作区写回宿主，**场景失败也照写**。→ 判据：**先做隔离再谈并行**；拿串行当隔离是拿时间换安心。
 - **判重**：本条管**覆盖来源唯一、证据文件才算证明、空选择前置拒绝、退出码语义、并行与隔离**；与 §r1481A-1（委派改坏文档）、§"检查覆盖率 vs 通过项"分工：那条管评审结论的覆盖率口径，本条管**覆盖关系本身怎么维护与举证**，重叠约 35%。
 - **提升层**：工作流（覆盖度与门禁设计）／可复用 Skill（覆盖清单单一真相检查单）。触发词：taxonomy coverage ID、no second allowlist、static mapping 不是证明、qa-evidence.json、空选择前置拒绝、退出码即判决、--allow-failures、并发被场景数封顶。
+
+## r1536B-3 · 自动放行的前提是"这次调用能被绑定到一个具体对象"：绑不到就转人审，而不是放宽（来源：docs.openclaw.ai `tools/exec-approvals.md`，34,610 B，2026-12-22 r1536B 实拉；逐串命中 `A bare command name: rg matches only when the command is started through PATH, not as ./rg or /tmp/rg` / `bare names do not match, because the Gateway does not know the node's PATH` / `tested against the arguments joined with single spaces` / `If a path-only entry for the same program exists, that entry still allows everything, so replace it` / `Chains (&&, ||, ;) are allowed when every part is allowed` / `Redirections and command substitution ($() and backticks) are not supported` / `NAME=value cmd never passes on the allowlist alone` / `They can only read from stdin: file arguments and path-like arguments are rejected` / `add interpreters or runtimes … Anything that can evaluate code, run subcommands, or read files belongs in the allowlist with prompts` / `Directories on PATH are not trusted automatically` / `awk, sed, and jq are always denied as safe bins` / `If it cannot find exactly one file, for example for package scripts, inline code, or several files, the run is denied` / `Exec auto-review skipped: dispatch chain cannot be bound`)
+
+- **★白名单匹配的是"解析后的二进制路径"或"经 PATH 启动的裸名"**：裸名 `rg` **只在命令经 PATH 启动时匹配**，`./rg`、`/tmp/rg` 都不算；**`host=node` 时裸名一律不匹配**（网关不知道节点的 PATH），必须写全路径或选"Always allow here"。→ 判据：**同一个程序换了启动方式就等于换了个对象**——按裸名配白名单，等于给"任意目录下同名的那个文件"开门。
+- **★参数约束是"拼接后的正则"，而且会被同程序的宽条目吃掉**：`argPattern` 用 ECMAScript 正则匹配**以单个空格拼接的参数串**，要精确匹配得自己加 `^`/`$`；**同程序若还留着一条只写路径的条目，那条允许一切**——必须先替换掉它。`Always allow here` 保存的是**精确参数 + 工作目录**，只在该目录生效；2026.8.1 之前存下的这类条目已失效，`openclaw update`/`doctor --fix` 会移除，需要重新批准一次。
+- **★链式与重定向是白名单的漏口，口径必须逐条写死**：`&&`/`||`/`;` **每一段都在白名单**才放行；**重定向与 `$()`、反引号不支持**（要字面量就单引号）；`NAME=value cmd` **单靠白名单永远不过**（`$((...))`、`${...}` 赋值同理）；shell 包装器只保留 `TERM`/`LANG`/`LC_*`/`COLORTERM`/`NO_COLOR`/`FORCE_COLOR` 这几个环境覆盖。
+- **★safe bins 是"只读 stdin 的窄过滤器"，不是"常用命令加速包"**：它们**只从 stdin 读**，带文件参数或类路径参数直接拒；**绝不能把解释器/运行时（python3、node、ruby、bash、sh、zsh）放进 safeBins**——能求值代码、能跑子命令、能读文件的都必须走白名单+提示；**safe bins 必须在 `/bin`、`/usr/bin` 或 `safeBinTrustedDirs` 里，PATH 上的目录不自动信任**；参数按字面处理（`*`、`$HOME` 不展开）；**`awk`/`sed`/`jq` 永不作为 safe bin**；`grep`/`sort` 要显式开启且 `grep` 必须用 `-e` 传模式。
+- **★解释器命令必须能被定位到"恰好一个本地脚本文件"才能检测变更**：能定位才允许进入"等你决定"的流程；**定位不到（包管理脚本、内联代码、多文件）就直接拒绝**，出路是沙箱、另一台主机、显式白名单或全开。→ 判据：**"我能检测它有没有被换掉"是自动放行的前置条件，不是事后审计项**。
+- **★`mode=auto` 下"派发链绑不定"的一律转人工，而不是让复核器猜**：shell 包装（`bash -c`、带赋值的 `env`、`xcrun`、BusyBox/Toybox applet、`builtin`/`command`/`exec`）给出 `Exec auto-review skipped: dispatch chain cannot be bound`；**登录 shell（`bash -lc`）**因为启动文件会改变实际执行内容也要人审；节点上的裸名、未加引号的 glob、自定义包装同样要人审；**交互式 shell（`-i`/`--interactive`/`-ic`）直接拒**。→ 判据：**复核器的能力边界就是"能不能绑定到具体对象"**，绑不定就升级，绝不放宽。
+- **★放行解释器就必须开内联求值审批**：白名单里加了 `python3`/`node` 这类解释器，要同时设 `tools.exec.strictInlineEval=true`，否则"白名单 python3"等于"白名单任意代码"。
+- **提升层**：工具（白名单/`argPattern`/safeBins/`strictInlineEval` 四件套口径）／工作流（自动放行前先问"这次调用能被绑定吗"）／可复用 Skill（自动放行绑定检查单：路径解析→参数约束→目录→脚本文件唯一→派发链可绑）。触发词：bare name PATH only、argPattern literal spaces、Always allow here、2026.8.1 条目失效、safeBins stdin only、PATH 不自动信任、dispatch chain cannot be bound、bash -lc、interactive shell 拒绝、strictInlineEval。
