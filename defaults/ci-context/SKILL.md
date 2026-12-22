@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.18
+version: 2.31.19
 module: CI
 modules: CI
 ---
@@ -343,3 +343,14 @@ modules: CI
 - **★找不到就给空，不许回落成最新尾部**：消息不存在、或不在当前会话路径上，返回空历史；`sessionId` 不属于该 `sessionKey` 直接拒绝。判据：**"找不到就拿最新的顶上"是静默错位**——模型会拿另一段对话当证据往下推，而且完全看不出来。
 - **★方向游标要能跨过大消息，且不许谎报到底**：相邻消息很长时，游标继续推进而不是跳过它、也不提前报"没有更多历史"；反过来，为了守住源字节上限可以少返回几条。判据：**"少了"和"到底了"是两件事**，前者要能被继续翻页纠正，后者一错就是永久截断。
 - **提升层**：工具（检索结果的定位契约）/ 工作流（检索→回填上下文）。触发词：sessionKey messageId sessionId、omit offset with an anchor、empty history not newest tail、sessionId not belong、false end of history、byte limit fewer messages。
+
+## r1536A-2 · 停止、重置、删除、压缩是四件不同的事：按"活动轮 / 等待队列 / 子代理"三列分别生效，且都要等 15 秒写完（来源：docs.openclaw.ai `concepts/session-controller.md`，5,703 B，2026-12-22 r1536A 实拉；逐串命中 `A session runs one turn at a time` / `chat.abort without a run ID` / `sessions.abort with only a session key` / `Kept, unless you pass clearQueued: true` / `Abort with one run ID` / `Only that message is canceled, if it is queued` / `These actions wait up to 15 seconds for the active turn to finish its writes` / `did not settle before <action> preemption timed out` / `Waiting for capacity, an approval, an answer from you, or a tool with its own deadline does not count as being stuck` / `the session reports that it is blocked and accepts no new turn` / `A stopped reply keeps the text it had already streamed` / `A run that is already finishing can no longer be canceled`）
+
+- **★同一个"停"在三种粒度上不是一回事**：渠道内 `/stop` = 停活动轮 + **取消全部等待消息** + 停子代理；`chat.abort` 不带 run ID = 同上；`sessions.abort` 只给会话 key = 停活动轮、**保留队列**（除非显式 `clearQueued: true`）、停全部子代理；带单个 run ID = 只停那一轮、只取消那**一条**排队消息。
+- **★"压缩"不是"重置"**：`/compact` 只停活动轮（能停才停），**队列与子代理都保留**；`/reset`（`/new`、自动重置）连队列一起取消；`sessions.delete` 先停活动轮、再在活动轮之后停子代理。
+- **★写不干净就别抢**：重置/删除/压缩都会**最多等 15 秒**让活动轮把写落完，超时报 `Session <key> did not settle before <action> preemption timed out`——先查会话状态再重试，别连点。
+- **★"卡住"有定义**：等容量、等审批、等你回答、等一个自带超时的工具，都**不算**卡住；真无进展被停后若清理没做完，会话进入 blocked，**不再接受新轮**，只能另开会话或重启网关。
+- **★停下来的回复保留已流出文本**，但网关若在停止后约 2 秒内被杀，这段可能丢；已在收尾的轮**无法**再取消，但会话级 stop 仍清队列、停子代理。
+- **★子代理只停后台那批**：你单独开成一条聊天的子会话，要单独去停。失去 operator 权限时，只取消**该操作者**的等待消息，队列其余与子代理保留。
+- **判据**：要"停当前这轮但留着后面排队的活"用 run ID 级 abort；要"连排队一起丢"才用会话级 stop 或 reset。别把 `/compact` 当重置用。
+- **提升层**：工具（停止/重置的粒度选择）／工作流（15 秒 settle 与 blocked 的处置顺序）／可复用 Skill（三列语义对照表）。

@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.10.4
+version: 1.10.5
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -454,3 +454,13 @@ modules: OI,PI
 - **★交付截止只有"被证明撤回"才可重放**：调用方要截止时间时，只有运行时**证明它移除了那条确切的排队消息**，才把输入退回 followup 队列**原位**；**超时但未证明撤回的一律不可重放**（运行时可能仍会消费）；`runtimeReason` 至少分 `tool_boundary_timeout`（有工具仍在跑）与 `transcript_commit_timeout`（无活跃工具但缺回执）。
 - **★与 §r1532A-1 的分工**：那条讲"四种忙时处置各自的代价"，本条讲**处置发生在哪个调用边界、以及被跳过时如何留证**；重叠约 35%，增量在检查点位置与跳过语义。
 - **提升层**：工作流（长工具链中途插话）／工具（跳过事件与合成结果契约）／可复用 Skill（插入点验收清单）。触发词：steering checkpoint、parallel batch、跳过合成结果、proven withdrawal、runtimeReason。
+
+## r1536A-3 · 附件投递是带校验的协议不是拼文本：远端只认公网 https、本地三种路径形态、`MEDIA:` 必须独占一行（来源：docs.openclaw.ai `reference/rich-output-protocol.md`，4,637 B，2026-12-22 r1536A 实拉；逐串命中 `Public … URLs only. … loopback, private, and internal hosts are rejected` / `Absolute, workspace-relative, or ~/ paths` / `must use structured attachment fields, not text commands` / `In automatic visible-reply mode, the model can put MEDIA: and the file reference on their own line` / `These remain ordinary text and do not attach media` / `Double-quote a reference when punctuation belongs to its path or URL` / `With messages.visibleReplies: "message_tool", MEDIA: lines do not work` / `appears in a streamed block and in the final reply, OpenClaw delivers it once` / `Markdown images stay text by default. A channel can choose to send them as media`)
+
+- **★远端附件只认公开 `https:`**：`http:`、回环、私网、内网主机一律拒；本地附件支持**绝对路径 / 工作区相对 / `~/`** 三种形态。跨执行主机的文件必须先作为受管附件投递，否则报附件错误。
+- **★工具与流式输出必须走结构化字段**：工具、插件、浏览器输出、消息动作、流式块一律用 `mediaUrl` / `mediaUrls`，或 `media` / `attachments` 字段，**不能**在文本里写指令假装投递。
+- **★`MEDIA:` 行的三条硬约束**：只在"自动可见回复"模式生效；必须**独占一行**（可加粗、斜体、反引号）；同一行还有别的字就是普通文本，不投递。路径或 URL 里含标点时要**双引号**包住（`MEDIA:"https://…?token=ends,"`）。
+- **★切到 `message_tool` 模式后 `MEDIA:` 直接失效**：此时必须显式调 `message(action=send)` 走附件字段——同一个技能换模式就换投递方式，别照抄旧写法。
+- **★同一个 URL 只投一次**：流式块与最终回复里出现同一 URL，只算一次投递；Markdown 图片默认仍是**文本**，是否当媒体发由渠道决定（Telegram 会发）。
+- **判据**：投递前自检三问——URL 是不是公网 https？路径是不是三种合法形态之一？`MEDIA:` 是否独占一行且没被别的字包着？
+- **提升层**：工具（投递字段与路径校验）／工作流（跨渠道交付前的三问自检）。

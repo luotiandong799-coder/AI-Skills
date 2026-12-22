@@ -149,3 +149,15 @@
 - **★不确定就保留，且有硬预算**：请求＋保留对话 **6,000** UTF-16 单元、加上 hook 文本 **8,000** 单元、时间预算 **500 ms** 不可配；**超时、报错、答案不确定、请求超限一律保留常规工具**；跳过续写、内部事件、排队中的 steer、待定工具工作、以及 hook 设了 `toolsAllow` 的回合。→ 判据：**裁剪失败必须回落到"全量工具"**，任何"裁错了就少个能力"的默认都是把省 token 变成功能故障。
 - **判重**：本条管**工具索引排序的新工具保留位、计分口径、冻结时机、统计隐私面、按轮裁剪的只减不加**；与 §r1264B-3（注入面字段契约）、§r1502B-1（权限层定位）不同轴：那条管权限在哪一层被关，本条管**工具怎么被看见与被排序**，重叠约 25%。
 - **提升层**：工具（工具面排序与裁剪）／工作流（每轮工具面决策）／可复用 Skill（工具面预算与保留位设置单）。触发词：usage-ranked index、14 天保留位、只算成功调用、14 天半衰期、MCP 精确 ID、排名冻结时点、90 天过期、重复导入不重算、conversational tool filtering、只减可选不加权限、0.35 双阈值、超时就保留。
+
+## r1536A-1 · 缓存不是一个开关而是有寿命的资源：保活、空闲摘要、剪枝、压缩各按"缓存还剩多久"排程（来源：docs.openclaw.ai `reference/prompt-caching.md`，18,829 B，2026-12-22 r1536A 实拉；逐串命中 `When a provider does not, its hit rate is unknown, not zero` / `OpenClaw fixes the tool list and definitions at the first request of a session` / `A tool that the current turn does not allow stays listed, and the call is refused with a message` / `The last prompt was at least 50,000 tokens and the session is not near its compaction limit` / `It stops when you send a message, after a cache miss or error, after 12 hours, or when its cost would reach half the cost of writing the cache again` / `When a session with a last prompt of at least 150,000 tokens stays idle, OpenClaw writes a summary while the cache is still warm` / `The cache has expired: OpenClaw compacts the session with that summary` / `The cache is still warm: OpenClaw discards the summary and uses the full history` / `Automatic compaction sends its summary request as the session's next normal request, so it reads the cached history` / `Removes old tool results from context after the cache expires, so the next request does not cache them again`）
+
+- **★命中率未知≠0**：只有 provider 回报 `cacheRead` / `cacheWrite` 才有读数；provider 不报时命中率是**未知**，不能写成 0 去论证"缓存没用"。
+- **★前缀的稳定期由会话决定**：工具清单与定义在会话**首个请求**就定型，之后不增删——本轮不允许的工具仍列在表里，调用被**拒绝**而不是被摘掉；`toolsAllow`、按组、按发送者的限制同理。改了工具定义要等压缩、`/new`、换模型或换策略才生效。
+- **★重建提示只有这几种触发**：`/new` 或 `/reset`；会话被压缩；换模型/供应商/API/base URL/runtime/工具模式/个人配置；会话从默认工作区迁进项目。改技能、工作区文件、权限只是"追加一条更新"，想让模型拿到全新提示要 `/compact` 或 `/new`。同 agent、同路由、同凭据的新会话可以复用上一会话缓存的系统提示与工具。
+- **★保活是有门槛的省钱动作，不是常态化**：上一轮提示 ≥ 50,000 tokens、路由缓存寿命在 5 分钟到 1 小时之间、用内置 runtime、`cacheRetention` 非 `none`、fast mode 非 `auto`、且最近真有人用过，才发保活请求；发消息、未命中、报错、满 12 小时、或保活成本将达"重写缓存的一半"即停。保活不写进转录。
+- **★空闲摘要走双分支**：提示 ≥ 150,000 tokens 的会话空闲时**趁缓存还热**先写摘要（并做记忆刷写）；下次回来时——缓存已过期就用摘要压缩（日志 `Idle compaction applied`），缓存仍热就**丢弃摘要**改用全历史。等于"提前算、用不用看现场"。
+- **★压缩请求站在缓存上还是另起一刀，成本差一截**：自动压缩把摘要请求当成会话的**下一条普通请求**发出，因此读到缓存历史；手动 `/compact` 与会话溢出恢复是**独立请求**，不读缓存。
+- **★`cache-ttl` 剪枝与缓存对齐**：缓存过期后再剔除旧工具结果，避免这些内容在下一轮被**重新缓存**一次。
+- **判据**：把"何时压缩、何时保活、何时新开会话"当**排程问题**算，别当 prompt 措辞问题调。要换模型/思考档就新开会话，别在长会话里改。
+- **提升层**：工具（缓存寿命读数与开关）／工作流（压缩与保活的时机编排）／可复用 Skill（会话排程清单）。
