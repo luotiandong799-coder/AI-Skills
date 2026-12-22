@@ -392,7 +392,7 @@ the CLI only adds atomicity and an audit trail.
 - **★增量靠"跳过已学过的"，不靠重跑全量**：持续模式每天固定时点检查新完成的会话，已学过的跳过；读不全的保持未完成态并报数，下次再试。→ 判据：把"没读到"与"没东西可读"分开记，否则漏读会被当成无新增。
 - **判重**：库内 `starts nothing` · `改动配额` · `会话标题即幂等键` 均 0；与 §r1505B-2（投递四态）不同轴——那条管"发出去了吗"，本条管"该不该让它动手、能动多大"。**提升层**：工作流（无人值守评审的三道闸）／可复用 Skill（评审 agent 上线检查单）。触发词：scribe、评审 agent、工具策略预检、改动配额、跳过已学、会话标题。
 
-## r1529C-1 · 前瞻意图的匹配器要按"中文不分词"重写规则：CJK 走字面子串、一条触发条目内全词命中才算、每轮候选封顶 256（来源：docs.openclaw.ai `concepts/standing-intents`（7,042 B，2026-12-22 r1529C 逐站重拉后深挖子页，`.md` 直取；逐串命中 `Terms written in CJK (Han, Hiragana, Katakana, or Hangul) match as literal substrings instead, because the FTS tokenizer turns an unspaced CJK sentence into one token` / `A candidate fires only when every term in at least one configured trigger entry matches` / `Comparison text is lowercased and NFC-normalized without changing stored descriptions or injected text` / `Matching scans at most 256 scoped candidates per turn so a noisy trigger set cannot stall the reply path` / `A turn that contains CJK scans literal candidates after the indexed scan and shares that limit` / `its late completion cannot consume a fire` / `Conversation scope uses the channel's native chat identifier ... not a routing session key or its topic suffix`；与 r607C「编译出模型 + 零模型预滤 + 反唠叨默认值 + 六态」重叠约 55%，本条只取**匹配实现的四个工程约束**作增量）
+## r1529C-1 · 前瞻意图的匹配器要按"中文不分词"重写规则：CJK 走字面子串、条目内全词命中才算、每轮候选封顶 256（来源：docs.openclaw.ai standing-intents 页，r1529C 实拉）
 
 - **★中文不能进词元索引：CJK 触发器一律按字面子串匹配**：FTS 分词器会把一整句无空格中文切成一个词元，关键词永远撞不上。原文对 Han / 平假名 / 片假名 / 谚文一律改为字面子串比对。判据：**先判断你的触发语言有没有空格**——给中文写关键词索引，等于给每条意图判死刑；字面子串慢，所以只在"含 CJK 的那一轮"补跑，且与索引扫描共用同一个候选上限。
 - **★命中粒度是"条目内全词与"，不是"任意词命中"**：一条触发条目里的所有词都出现才算命中，多条条目之间是"任一"。判据：**"任一命中"会让意图在噪声里狂响**——把 `发布` + `回滚` 写成一条，才不会因为群里提到"发布"就提醒。
