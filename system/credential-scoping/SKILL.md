@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.17
+version: 1.23.18
 agent_created: true
 module: SI
 description: >-
@@ -469,3 +469,17 @@ description: >-
 - **★`--run` 是与外部 agent 互斥的第二条路**：用 OpenClaw 自己的模型跑一轮修复，**不能与 `--json`／`--non-interactive`／`--agent` 同时用**。
 - **★另外两个开关**：`--no-export` 跳过诊断归档；`--update-result <file>` 把"更新失败"留下的失败文件一并纳入诊断。
 - **判重**：`triage` 在技能库仅有纪律条文提及、无本条语义；与 `credential-scoping` 既有条目分工：那批讲**给谁开什么权限**，本条讲**把权限原样转交给外部 agent 的后果**。**提升层**：工具（triage 三模式）／工作流（诊断交接）／可复用 Skill（"委派前先看它会用谁的权限"）。
+
+## r1545A-3 · 移动会话要带乐观并发令牌：三元组、原值重试、离线设备弃源
+
+来源：docs.openclaw.ai `gateway/cloud-workers/session-lifecycle.md`（15,573 B，2026-12-23 r1545A 实拉）。
+
+- **权限两档**（补齐派发四档的移动面）：移到网关或合格的配对设备 = `operator.write`；移到已配置的云 profile = `operator.admin`。
+- **`sessions.move` 必须带 `expected`**：从 `sessions.describe` 读 `generation`、`environmentId`、`activeOwnerEpoch`，原样放进 `expected`；**任何一项过期，调用直接被拒**。成功终态：网关侧为 `local`，worker 侧为 `active`。
+- **重试只能用原值**：失败后按 `placementMove.retry` 里给的 `expected`、`target` 重发（可带 `abandonSource`），**不许换成"更新后的值"或另一个 target**；若重试被拒，先重读 placement，可能恢复已经完成。
+- **弃掉离线设备**：Gateway 目标加 `"abandonSource": true` 才能继续；这会丢掉设备上未保存的工作，且**不证明那台设备已停止工作**。
+- **移动会打断当前回合**且不重放，移完要重发；换 OS 或机器规格等于换机器；移动中网关重启就重选 `Move session…`；源设备断连则先重连并升级，再 `Retry move`——**移动失败不等于云端机器已释放**。
+- **retained-disk 只能靠 Move to Gateway 退役**：Stop、archive、delete 与其它移动目标一律被拒；移动前必须先 commit 或 unstage 已 stage 的改动，否则移动失败。
+- **判据**：把"移动"写成带前置读值的三段式（读 describe → 带 expected → 按 retry 原值重发），不要盲调。
+- **提升层**：工具（`sessions.move` 契约）/ 工作流（移动与重试时序）/ 可复用 Skill（"乐观并发 + 原值重试"模板）。
+

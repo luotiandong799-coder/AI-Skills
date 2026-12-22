@@ -250,3 +250,16 @@
 - **★"启动中"阶段取消 = 首条消息不发**：与 Stop 语义一致，恢复要靠 Retry；失败 worker 还没清掉时不要直接起新的，先停旧的。
 - **★删 profile 会连带删掉指向它的项目默认**：`projectProfiles` 的键是规范化小写 `host/owner/repo`（不带 `.git`），显式 `profileId`/`deviceId` 永远优先；**无目标派发才用默认，且需要 `operator.admin`**；profile 不存在时派发停止并点名仓库与缺失 profile；无 `origin` 或无匹配项返回 `INVALID_REQUEST` 且什么都不启动。
 - **判重**：`projectProfiles` 的键格式与"显式优先/无目标需 admin"已在 `wb-execute-discipline` KB §r879B 覆盖（约 50%），本条只保留**中断与泄漏治理**这 40%+ 增量；"重试复用 lease ID""老版本遗留无 lease ID 机器""删 profile 连带默认"为新增。**提升层**：工作流（中断处置顺序）／工具（provider 侧认领释放）／可复用 Skill（"重试前先对账"的自检）。
+
+## r1545A-1 · 云端回传不是"同步目录"：三类边界 + 冲突保留网关版
+
+来源：docs.openclaw.ai `gateway/cloud-workers/session-lifecycle.md`（15,573 B，2026-12-23 r1545A 实拉）。
+
+- **回传只认四类**：已跟踪文件、已 stage 文件、`.worktreeinclude` 列出的文件、消息引用到的 `.artifacts/` 报告与截图。其余被忽略的文件（如新生成的 `dist/`）**留在机器上不回来**；空目录不保留。
+- **checkout 根目录下有七个路径永不上传**：`.cache/vitest/`、`.cache/openclaw/bun/`、`.cache/ms-playwright/`、`.local/share/pnpm/store/`、`artifacts/task-environment/local/share/pnpm/store/`、`.artifacts/vitest-workers/`、`.artifacts/dist-artifacts.lock/`。
+- **改 `.gitignore` 或 `.worktreeinclude` 会让原本被忽略的文件变成可回传**——密钥类 `.env` 必须放会话 worktree 之外，不要指望"它被 ignore 了所以安全"。
+- **冲突一律保留网关版**：只在聊天里发通知，列出文件与一个指向 worker 版本的 Git ref。用 `git show :<path>` 看 worker 版本（路径不存在说明 worker 删了它），`git checkout -- <path>` 取 worker 版；**ref 已失效说明通知过期，不要再动那个文件**。
+- **技能是只读副本，每回合重建、用完即删**：后台命令（`nohup`/`&`）不能依赖这些路径。技能内符号链接只允许指向同一技能内的文件；目录链接、断链、指向 Git 或依赖目录的链接一律拒绝；硬链接只在自带技能与 Nix store 里可用。
+- **判据**：把云端会话当"临时沙箱 + 显式回传清单"，不要当双向同步盘；要长期留存的文件必须在网关侧 `git add`，下一次回合才会带上机器。
+- **提升层**：工具（回传边界）/ 工作流（冲突裁决与恢复命令）/ 可复用 Skill（"改 ignore 前先想回传面"的检查项）。
+

@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.11
+version: 1.10.12
 agent_created: true
 module: SI
 description: >-
@@ -240,3 +240,17 @@ description: >-
 - **★模型永远跑在网关，只有命令与文件工具在 worker**：worker 不可用时这些调用**直接失败，绝不在网关主机上代跑**；设备 profile 设 `settings.inference: "worker"` 会被拒，必须设 `"gateway"`；未声明云能力的 runtime 根本不提供云目的地。
 - **★子会话（`sessions_spawn`）的三个硬约束**：子会话看不到父对话，**整个任务要写进 `task`**（背景、期望输出、小段摘录）；只接受 `task`/`label`/`agentId`/`model`/`runTimeoutSeconds`，**不能带附件也不能选目录**；**"已接受"不是答案**，要等完成消息，事后读 `sessions_history` 前先看 `truncated`、`contentTruncated`、`droppedMessages` 再决定能否引用原文。
 - **判重**：`sessions_spawn` 字段面在 `ci-context`/`wb-max-token-saver` KB 有部分条目，但**"接受≠答案"与三个截断标志的判读顺序**、以及**模型不离开网关、worker 挂就失败**这三处为新增量；与 r1544A-3 分工：那条讲**选目的地与验证**，本条讲**派下去之后跑在哪、返回什么算数**。**提升层**：工作流（派发与回收）／工具（worktree 与 history）／可复用 Skill（"子任务回执"的验收写法）。
+
+## r1545A-2 · 拆除是状态机，不是一次 Stop：四态、45 秒与"没删掉"的证据
+
+来源：docs.openclaw.ai `gateway/cloud-workers/session-lifecycle.md`（15,573 B，2026-12-23 r1545A 实拉）。
+
+- **先停回合再停机器**：先 `Stop` 或 `/stop`，再从 placement 芯片选 `Stop cloud device…`；网关会先保存工作区再移除机器。
+- **placement 四态**：`draining` / `reconciling` 时要**等 `reclaimed`** 再去 reset 或 delete 会话；environment 处于 `draining`/`destroying` 时**机器可能仍然存在**，错误会一直挂着，可以重试 Stop。只有 `reclaimed` 之后，下一条消息才会启动替代机器（前提是 profile 还在）。
+- **Stop 期间机器断连等 45 秒**后强制释放，下一条消息从最后一次保存的工作区继续。
+- **三条"看似删了其实没删"的证据否定**：`lease` 缺失、本地认领缺失、`not found` 报错，都**不能证明机器已删**；超时（客户端 10s 或 `--timeout`）也不证明已释放。要回 provider 控制台核对租约。
+- **API 回收**：`sessions.reclaim` 需 `operator.write`，取消运行中与排队工作、保存工作区、移除机器，返回 `reclaimed` 或 `local`（本来就没有活跃 worker）。
+- **`environments.destroy` 带 `"force": true` 是最后手段**：把 placement 标记为 failed 并**丢弃机器上未保存的工作**，非管理员不要用。
+- **判据**：拆除类操作只认 terminal state（`reclaimed`）与 provider 侧租约，不认返回码与"命令没报错"。
+- **提升层**：工具（回收 API 与状态字段）/ 工作流（拆除时序）/ 可复用 Skill（"结果不明先看 placement 再重试"的检查项）。
+
