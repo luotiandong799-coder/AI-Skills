@@ -48,3 +48,8 @@
 
 - `wb-agent-evaluation`、`wb-harness-audit`、`wb-artifact-verification`、`knowledge-governance` 均在十三模块分类体系内（VI / MI），本轮只升版不加技能。
 - 四份 SKILL.md 均通过 `audit_skill_budget.py`（行数 ≤500、description ≤1024、frontmatter 等 0 违规）与 `skill_gap_audit.py --full --kb-diff HEAD`（硬缺口 0）；每个新章节已同步进各自 `references/knowledge-base.md`。
+
+## 六、推送门补漏
+
+- 本地 pre-push 以 `origin/main` 为基准执行 `skill_gap_audit.py --full --kb-diff`，发现 r1512–r1532 累计 **15 条**新增章节未同步各自 `references/knowledge-base.md`（14 个技能，其中 6 个 KB 文件此前不存在）。
+- 已按 SKILL.md 原文把 15 条章节全量补进 KB，复跑 `skill_gap_audit.py --full --kb-diff 61c72d4` 硬缺口 **0**；`audit_skill_budget.py` 与 `verify_skill_index.py` 均通过。补漏作为独立 commit 记录，避免和 r1533A 正文混在一起。
