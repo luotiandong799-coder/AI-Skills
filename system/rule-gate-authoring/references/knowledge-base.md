@@ -377,3 +377,13 @@
 - **★`exec` 类密钥命令默认不跑**：要加 `--allow-exec`；也就是说默认配置下的"全绿"并不包含那些需要执行命令才能判断的检查项。
 - **★lint 是只读的**：改配置与状态的事一律留给 `--fix`，所以可以在部署前置与 CI 里安全地反复跑。
 - **判重**：`--lint`、`--severity-min`、`checksSkipped` 全库 0 命中；与 r1543C-2／r1544B-2 分工：那两条讲**修复动作的边界**，本条讲**判定信号本身可不可信**。**提升层**：工具（lint 三态退出码）／工作流（CI 门禁接法）／可复用 Skill（"退出码 0 不等于通过"的判定模板）。
+
+## r1546B-2 · 守护子进程只看三件事：退出码 78 修一次重试一次、就绪靠握手、关闭码 1012 分不出重启还是停机（来源：docs.openclaw.ai `gateway/embedding`，5,998 字符，2026-12-23 r1546B 实拉；逐串命中 `The Gateway exits with code 78 (EX_CONFIG) when its config stops it from starting. Check the exit code, not the text on stderr` / `Retry Gateway startup once after doctor exits successfully` / `If the child exits 78 again, stop the repair loop and surface the config failure to the user` / `A running Gateway skips an invalid config edit and keeps the last accepted config` / `Wait for the connect.challenge event` / `Treat hello-ok as application readiness for authenticated RPC` / `UNAVAILABLE ... details.reason: "startup-sidecars" and retryAfterMs, then closes with code 1013` / `Missing or null means that it will stay down` / `The WebSocket then closes with code 1012 and reason service restart in both cases` / `Do not read or change files or databases under ~/.openclaw`）
+
+- **★坏配置是"退出码 78"，不是一段 stderr 文本**：判断依据是 `EX_CONFIG` 退出码。修复循环**最多一圈**：同一配置与状态环境下跑一次 `doctor --fix` → 成功就**只重试一次**启动 → 再是 78 就**停手，把配置错误交给人**。别把"再修一次再试一次"写成无限循环。
+- **★运行中的网关会跳过非法改动**：它保留上一份被接受的配置继续跑，所以你改坏了文件不会立刻崩，但也**不会生效**——修好文件它才应用。
+- **★就绪的判据是握手，不是日志串**：开 WebSocket → 等 `connect.challenge`（证明监听已接受连接）→ 发 `connect`（带 challenge 绑定的设备签名）→ **`hello-ok` 才算可做已认证 RPC**。启动期 `connect` 回可重试的 `UNAVAILABLE`（`details.reason: "startup-sidecars"` + `retryAfterMs`），随后以 `1013` 关闭——按 `retryAfterMs` 等再连，别盲重试。
+- **★重启与停机只能靠 `shutdown` 事件区分**：关闭前会发 `shutdown`（含 `reason` 与可选 `restartExpectedMs`）。**有数字=要重启；缺失或 null=就此停下**。两种情况的关闭码都是 `1012 / service restart`——**只看关闭码会把"停机"误判成"重启"**。没收到事件就断 = 按普通掉线重连；等子进程真正退出再起下一个。
+- **★状态不读文件读 RPC**：`~/.openclaw` 下的文件与库布局是私有的，会变；会话、用量、凭据状态、配置都走 RPC（`config.get` 返回的是脱敏值，**原样回传，不要自己补全**）。
+- **★安装不要拍平**：只拷 `dist`、打成单文件、只 vendor 某个扩展都会让插件加载不了——插件需要完整包与依赖。
+- **提升层**：工具（退出码/握手事件）／工作流（一次修复一次重试的上限）／可复用 Skill（"健康信号三件套：退出码、就绪握手、关闭事件"）。

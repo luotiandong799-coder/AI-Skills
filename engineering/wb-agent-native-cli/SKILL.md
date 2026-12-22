@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.9
+version: 1.17.10
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -267,3 +267,14 @@ modules: EI
 - **★回执的留存与脱敏是分开的两条规则**：命令回执**留在会话历史里、模型大多能看见**；登录码、配对码与 `/config set`、`/debug set` 的敏感值会被**脱敏**；`/btw`、`/side` **完全不记录**。判据：**要模型后续能引用就用普通命令，要"说完不留痕"才用 `/btw`**。
 - **★`/config set` 写盘前先校验、非法直接拒；`/debug set` 只在内存里改运行时读取，不落盘**（重启即失）。两者默认关闭、仅 owner 可开。判据：**临时试探用 `/debug`、要长期生效才 `/config`**，反过来会把试验值留在磁盘上。
 - **提升层**：工具（命令面语义与作用域）／工作流（用 `/debug` 试、`/config` 定的两段式改配置）。触发词：three command types、directive 前置只改本条、/exec 只本消息、/model 改会话、unauthorized 当纯文本、回执留史、/btw 不记录、/debug 不落盘。
+
+## r1546B-3 · 程序化工具面的契约：cell 之间不传变量、过期 runId 不等于没执行（来源：docs.openclaw.ai `tools/code-mode/tool-surface`，6,439 字符，2026-12-23 r1546B 实拉；逐串命中 `Variables do not carry over between cells` / `status: "waiting"` / `reason: "pending_tools" | "yield"` / `the program called yield_control(...), or a tool did not finish in time. Continue with wait and the runId` / `failed | The model sees exec failed ( , phase, no tools ran|tools may have run)` / `An expired runId does not mean that nothing happened. Check earlier results before you continue, and do not repeat the operation` / `A shell sessionId is not a runId` / `At most 64 cells can be suspended at once` / `Source code, tool arguments, and returned text are stored in session history without masking secrets` / `logging.redactPatterns applies only to logs` / `Tools never replace the built-in names catalog, MCP, API, nodes, skills, namespaces, results, store, load`）
+
+- **★一次调用一个 cell，状态不跨 cell**：变量不会带到下一次调用，小值要放进 session store 传下去——**别假设"上一段代码里的变量还在"**，那是典型的静默错值来源。
+- **★三态结果带相位，重试前先读相位**：`completed` / `waiting`（`reason` 为 `pending_tools`、`yield` 或人插话时的 `steering`）/ `failed`。失败信息里明写 **`no tools ran` 还是 `tools may have run`**——**看到"可能已执行"就不许直接重跑**，先查早前结果。
+- **★runId 过期 ≠ 什么都没发生**：cell 超过 `snapshotTtlSeconds` 没有 `wait` 会过期，`wait` 返回失败；**先核对此前的结果再决定**，重复执行会产生副作用。同时最多 64 个挂起的 cell，**shell 的 `sessionId` 不是 `runId`**（前者用 `process` 工具的 `poll` 去轮询）。
+- **★"必须拿到结果"要显式声明**：`awaitResults: true` 让调用挂到工具结束，省掉模型的 `wait` 轮次；**等待工具不吃时间预算，计算吃**。调 `ask_user`、请求密钥、或带 `awaitResults` 的 shell/`agents_wait` 会自动变成必需结果，**避免回合结束时把提问取消掉**。
+- **★超时后返回的是进程句柄，不是失败**：cell 里的 shell 命令吃剩余预算（默认 10 秒）后转后台并返回 handle，**两分钟后还在跑的命令同样返回 handle——不要再起一遍**。
+- **★工具目录与命名**：`catalog.search()` 搜全部（含 MCP），`catalog.all()` 不含 MCP（走 `MCP` 命名空间）；名字冲突按非 Code Mode 同一套规则裁决；非法字符变 `_`、非法首字符加 `tool_` 前缀；`catalog`/`MCP`/`API`/`nodes`/`skills`/`namespaces`/`results`/`store`/`load` 等保留名不被工具覆盖；程序里的 `exec()` 是 shell 工具。
+- **★会话历史不掩码**：源码、工具参数、返回文本原样进会话历史，**`logging.redactPatterns` 只管日志**——所以密钥不许写进 cell 代码或参数。
+- **提升层**：工具（三态与 runId 语义）／工作流（重试前的相位核对）／可复用 Skill（"副作用动作先查再跑"清单）。

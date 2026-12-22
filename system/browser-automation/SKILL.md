@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
-version: 2.9.6
+version: 2.9.7
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -457,3 +457,12 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★检查超时但截图正常 ⇒ 别急着重启**：用**同 profile、同 target** 只重试一次，仍失败就跑 `browser doctor`，**先看截图**再决定重启网关。
 - **★profile 被占用会挡住 reset/delete**：拒绝移动数据说明还有浏览器在用该 profile，关掉它并检查 Chromium 锁；**机器改过名之后旧锁同样会挡**。`Port is in use ... but not by openclaw` 表示回环端口被自己的 CDP 服务占了，该 profile 应设 `attachOnly`。
 - **提升层**：工具（CDP/策略/锁的区分）／工作流（分层排障顺序）／可复用 Skill（"先证链路再用链路"的排除法）。
+
+## r1546B-1 · 浏览器按"要什么证据"选引擎：隔离 profile、你已登录的会话、轻量引擎各有硬边界（来源：docs.openclaw.ai `tools/browser/lightweight`（10,559 字符）与 `tools/browser/existing-session`（6,456 字符），2026-12-23 r1546B 实拉；逐串命中 `OpenClaw does not download, launch, or bundle either engine` / `Keep a Chromium profile for visual work, PDF output, and sites that need full browser support` / `Disconnecting loses all pages, so do not use this profile to keep logins` / `PDF, downloads, uploads, dialogs, emulation, logs` / `The Lightpanda engine is AGPL` / `If your deployment excludes copyleft software, do not select this engine` / `The agent acts inside your signed-in browser session. This is riskier than the isolated openclaw profile` / `Use it only when you are at the computer to approve the attach prompt`）
+
+- **★三种浏览器身份，先选身份再谈配置**：`openclaw`（托管 Chromium，独立数据目录与 CDP 端口，**隔离**）、`remote`（给定 CDP URL）、`user`/`existing-session`（接你自己已登录的 Chrome/Edge/Brave，通过 Chrome DevTools MCP）。删除 profile 是把本地数据目录移进回收站，不是清缓存。
+- **★轻量引擎是"文本与 DOM 专用"**：Lightpanda / Kitesurf 要自己跑、自己起端点（`attachOnly: true`），**OpenClaw 不下载不启动**；支持导航/标签/文本/`refs: "aria"` 快照/点击输入等，**不支持 PDF、下载、上传、dialog、emulation、日志**。所以**视觉活、PDF 输出、需要完整浏览器的站点必须留一个 Chromium profile**——用轻量引擎跑这些不是慢，是根本不支持。
+- **★轻量 profile 不能存登录**：断开即丢所有页面，**别拿它维持登录态**；Kitesurf 上游无鉴权，部署到公网要自己加防护，别把服务令牌塞进 CDP URL。
+- **★授权风险要写进判断**：用 Lightpanda 前先看许可（AGPL，排除 copyleft 的部署不许选；改并在网络上提供服务还要按 AGPL 第 13 条处理）。
+- **★借用自己的登录会话=把风险搬进你的账号**：`existing-session` 在你的已登录浏览器里动作，**比隔离 profile 危险**，**只在人在电脑前能确认附加提示时用**；非默认 Chrome 用 `userDataDir` 指定，并在该浏览器里打开 `chrome://inspect/#remote-debugging` 启用远程调试。
+- **判据**：先问"这一步要什么样的证据"——要真实登录态用既有会话（有人在场）；要渲染保真用 Chromium；只要文本与 DOM 结构才换轻量引擎。**提升层**：工具（引擎能力矩阵）／工作流（选型顺序）／可复用 Skill（"能力边界先于性能"选型表）。
