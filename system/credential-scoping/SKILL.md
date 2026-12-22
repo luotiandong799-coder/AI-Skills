@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.9
+version: 1.23.10
 agent_created: true
 module: SI
 description: >-
@@ -390,3 +390,20 @@ description: >-
 - **★"禁止"必须写成 `requiresApproval=false`**：把本该无条件阻止的本地文件 URL 交给审批流程，用户点一次"批准"就放行了——因为批准本身会把 `approved` 传成 `true`。→ 判据：高危动作要么 hard-block，要么明确审批；别让它落进"可批准"的通道。
 - **★语气归提示词，限制归代码**：系统提示词写风格偏好；真正的边界放在 SQLite 与运行时代码（提示词在 9 万 token、夹着乱 HTML 时就不管用了）。
 - **★提升层**：工具（污点与围栏机制）／工作流（降权路径）。触发词：污点标记、taint、64 位随机围栏、fail-closed、hard-block vs 审批、限制写进代码。
+
+## r1526C-2 · 凭据优先级写死成一条链：已存 profile 胜过环境变量、显式顺序未列的 profile 永不尝试、并发改动则拒绝删除（来源：docs.openclaw.ai `auth-credential-semantics`，285,636 B，2026-12-22 r1526C 逐站实拉后深挖子页；逐串命中 `A saved profile therefore wins over an environment variable for the same provider` / `Putting a new key in an environment variable or` / `replace an old saved key: requests still try the saved key first, so a stale saved key keeps failing` / `To rotate a key, update the saved profile as described` / `A stored profile omitted from the explicit order is never tried` / `A valid session pin is tried first even when it is omitted from the order` / `A stored override omitted from the explicit order is never tried. Checks report it with` / `Removing a key is rejected if its binding or credential changed concurrently`）
+
+- **★"换了 key 还是不生效"的根因是优先级不是缓存**：同一 provider 下**已存 profile 优先于环境变量**，把新 key 写进环境变量不会顶掉旧 profile——旧的照样先被尝试、照样继续失败。轮换必须改 profile 本身。
+- **★显式顺序是白名单，不是偏好**：写进 `order` 之外的已存 profile **永不尝试**；检查时还会显式报告"它被顺序排除"。判据：配了顺序就等于关掉了顺序外的所有凭据。
+- **★唯一例外是会话 pin**：有效 pin 即使不在顺序里也先试，之后才回落到同 provider 的有序候选；冷却/停用只影响对应的那一个 profile，不连坐。
+- **★并发改动要拒绝删除**：删除 key 时若绑定或凭据已被并发修改，直接拒绝——按旧读快照删掉别人刚换的凭据，比删不掉更糟。
+- **判重**：本技能既有条讲作用域 fail-closed、轮换宽限窗口、缓存键；本条讲**解析优先级与删除的并发保护**，重叠 <25%。全库 `saved profile wins` 0、`never tried` 语境无重叠。
+- **提升层**：工具（凭据解析链）／工作流（轮换排障顺序：先看存的是哪份）／可复用 Skill（轮换检查单）。触发词：saved profile vs env、stale saved key、explicit order、session pin、reject removal、concurrent change。
+
+## r1526C-3 · 替换凭据先落到"非活跃 profile"：不进轮转、不可 pin、不复制，跑通一次无工具测试回合再问是否切换（来源：同上 `auth-credential-semantics`；逐串命中 `When setup replaces a credential, it saves the new one under a separate, inactive profile ID` / `An inactive replacement never enters normal rotation, cannot be pinned, and is never copied to another agent` / `After one successful tool-free test turn, setup asks whether to activate it` / `Declining, or a failed test, keeps the current connection` / `Saving an API key can activate a profile listed ahead of a subscription profile` / `If that moves a configured model to metered API-key access` / `Setting or clearing an agent's stored auth order reports affected billing routes`）
+
+- **★新旧凭据并存，新件先"待激活"**：替换不是原地覆盖，而是另存一个非活跃 profile——不进轮转、不可 pin、不复制给别的 agent。回滚只需不激活，不用再找旧 key。
+- **★激活的唯一门票是一次"无工具"的成功测试回合**：先证明凭据本身能用，再问是否切换；拒绝或测试失败都保持原连接。判据：没跑过真实调用的新凭据不许进轮转。
+- **★换 key 会改计费路径，必须事前报**：保存 API key 可能让排在前面的订阅 profile 失去优先，把某个模型从订阅额度切到按量 API 计费；显式改 auth order 要报出受影响的路由。判据：任何凭据写入的返回里都应能回答"哪些模型/agent 的计费口径变了"。
+- **判重**：与 C-2（解析优先级）互补：C-2 管"读哪一份"，本条管**写入替换的生命周期与计费影响**；全库 `inactive replacement` 0、`affected billing routes` 0。
+- **提升层**：工作流（凭据替换与回滚）／工具（非活跃 profile 与计费路由报告）／可复用 Skill（凭据变更检查单）。触发词：inactive profile、tool-free test turn、declining keeps current、metered API-key access、billing routes。

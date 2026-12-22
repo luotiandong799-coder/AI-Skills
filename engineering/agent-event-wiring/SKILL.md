@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.20
+version: 1.18.21
 agent_created: true
 module: EI
 description: >-
@@ -448,3 +448,13 @@ description: >-
 - **★worker 可自举**：主 agent 能自己 spawn 团队并把角色转为 coordinator，组、消息通道、完成状态由服务端托管。判据：委派链上必须能回答"谁是 coordinator、哪些是 worker、状态在哪看"，答不出就不要自举。
 - **判重**：`stale` 现有条目讲浏览器快照 ref 失效（`pi-perception`）与构建摘要过期（`ei-reliability`），`fencing token`（`execution-intelligence` §r773B-2）讲**拒绝过期写**；本条讲**写入已发生后通知读过的人**，是第三类，重叠 <20%。`bot loop protection`（本条技能 §r1503C-2）管双 bot 往返限流，也不重叠。
 - **提升层**：工具（读集+版本登记、失效通知）／工作流（并行分工不串行化）／可复用 Skill（协作协议三档消息面）。触发词：code shifting under its feet、stale read notification、ignore or diff、swarm、coordinator/worker、broadcast scope。
+
+## r1526C-1 · 事件订阅是"有限租约 + 代际"：续期时重读定义、退役代际的迟到请求不得复活、清理无凭据权威就 fail-closed（来源：docs.openclaw.ai `automation/mcp-events`，253,993 B，2026-12-22 r1526C 逐站实拉后深挖子页；逐串命中 `Subscriptions have finite leases` / `OpenClaw refreshes them before the server's deadline, using the existing Gateway scheduler and the last persisted cursor` / `At renewal, OpenClaw reads the event definition again so a provider can add optional payload fields without requiring you to recreate the automation` / `A failed renewal keeps its retry deadline across restarts` / `An unavailable source retries with backoff capped at five minutes while its automation remains enabled` / `Pausing, removing, or replacing a source prevents new event runs from the retired source generation` / `Late requests cannot reactivate it` / `If cleanup cannot establish current credential authority, it fails closed; the finite remote lease bounds orphan lifetime` / `Requester-scoped connections retain their authenticated owner. An unavailable or revoked requester connection does not fall back to shared operator credentials` / `Intake and queued dispatch revalidate through the credential owner`）
+
+- **★订阅必须有到期时间**：无限期订阅在上游删除/改权限后仍会继续收事件。租约 + 提前续期，才让"不再续"成为唯一的关停路径。
+- **★续期时重读定义**：provider 新增可选字段时，旧订阅者不该被迫重建自动化。判据：续期只续"心跳"不重读 schema ⇒ 新字段永远进不来。
+- **★失败续期要跨重启保留重试期限**：重启把重试计时清零，会让一个必然失败的续期无限重试；源整体不可用则退避封顶 5 分钟，别做指数爆炸。
+- **★代际退役是硬的**：暂停/移除/替换源之后，旧代际产生的迟到请求**不能把订阅复活**；清理也要按原始事件名、参数、回调 URL 去退订。
+- **★清理与鉴权 fail-closed**：清理阶段无法确认当前凭据权威就宁可失败，靠"有限租约"兜住孤儿订阅寿命；请求者作用域的连接被撤销时，**绝不回落共享运维凭据**，且入站与排队派发都要按凭据属主重新校验。
+- **判重**：本技能 §r1400A-2 管游标/回放与去重（`null cursor`、`truncated`、不透明水位线）；本条管**订阅生命周期与代际**，重叠约 20%。全库 `finite leases` 0、`retired source generation` 0。
+- **提升层**：工具（订阅租约与续期）／工作流（停用与清理顺序）／可复用 Skill（接入 checklist 增补"租约/代际/降级不回落"三问）。触发词：finite lease、renewal re-reads definition、retired generation、late requests、fail closed、no fallback to operator credentials。
