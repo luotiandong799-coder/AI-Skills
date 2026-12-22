@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.9
+version: 1.23.10
 agent_created: true
 module: SYS
 description: >-
@@ -354,3 +354,15 @@ description: >-
 - **看不见就报不可观测**：`If a backend cannot observe a rule you enabled for it, policy reports ... unobservable`，且容器类规则只能挂到用对应后端的组上；"证据不归属于该域"的规则不能按域限（如非渠道可归属的会话策略）。
 
 来源：docs.openclaw.ai《Policy scopes》`https://docs.openclaw.ai/cli/policy/scopes`（234,952 B，2026-12-22 r1527C 实拉）。
+
+## r1531B-1 · 证物清单是"展示契约"不是"证明收据"：声明边界、期望未达成要降级、不确定不等于复现 · 来源：concepts/mantis，r1531 实拉
+
+- **★清单只负责呈现，不负责证明**：发布器要求的 `mantis-evidence.json`（schemaVersion 2）自己写明：它**不独立建立**仓库或 PR 归属、当前 head 的新鲜度、执行授权、也不建立断言的真实性。视频、进程退出码、以及"作者声明的期望"单独都不构成行为证明。判据：**任何证据清单都该有一栏"它能证明什么、不能证明什么"**——没有这一栏，下游会把"看着像通过"当成"已通过"。
+- **★每条 lane 必须声明"期望是否达成"，未达成就把 claimed pass 降级**：清单里每个通道要带 `expectationMet`；声称 pass 但观测不符时，发布器**降级**而不采信作者声明。判据：**pass 不能由作者自报，只能由"观测 vs 期望"的比对产出**。
+- **★基础设施失败与观测缺失一律是"不确定"，不是"基线复现了 bug"**：原文直说 `inconclusive`——缺观测不等于没有变化，跑挂了也不等于缺陷重现。判据：**证据链里断了一环，结论只能是"不知道"，不能顺势填成"没影响"或"确实有"**。
+- **★版本号不可贴标签冒充**：本地 `qa mantis run` 仍产出 v1，发布器直接拒收；规则明确禁止把 v1 输出改标成 v2，必须**从观测重新推导**每个 lane 的期望。判据：**"改个版本号让它过闸"是最常见的门禁腐化路径**，校验方要按版本拒绝而不是按字段宽容。
+- **★产物的路径与可选性要写死**：`path` 相对清单所在目录、`targetPath` 相对配置的产物前缀；发布器拒绝路径穿越；`required: false` 的条目文件缺失时跳过而不是报错。判据：**"可选产物"与"必需产物"必须由数据声明，不能由缺失与否倒推**。
+- **★截图既是证据也是隐私面**：私群名、用户名、消息正文都可能入镜；公开上传要开脱敏开关（公开产物流程里默认开）。判据：**取证流程要自带脱敏默认值**，别指望每次人工记得。
+- **判重**：`wb-artifact-verification` §378 已管"基线不稳 ⇒ inconclusive"；本条取其增量——**清单的证明力声明、`expectationMet` 降级、版本不可贴标签、路径与可选性契约、取证脱敏默认**，与之重叠约 30%。全库 `expectationMet` 0 · `证明收据` 0。
+- **提升层**：工作流（门禁证据强度声明）／可复用 Skill（证物清单验收清单）／工具（发布器校验规则）。触发词：presentation contract not a proof receipt、expectationMet downgrade、inconclusive not evidence of reproduction、schema v2 rejected v1、path traversal rejected、required false skipped、redaction default on public upload。
+
