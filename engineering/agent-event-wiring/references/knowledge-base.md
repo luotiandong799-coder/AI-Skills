@@ -448,3 +448,16 @@
 - **顺序与终态**：steering 与 followup 保持原始顺序，结果以随后事件报出；被拒、被取消、消费前被丢弃（含队列溢出）立刻拿终态，不挂在队列里。
 
 来源：docs.openclaw.ai《Steering queue》`https://docs.openclaw.ai/concepts/queue-steering`（284,497 B，2026-12-22 r1527A 实拉）。
+
+## r1527B-3 · 暂停只有三种合法理由：等工作、等用户登录、任务不可能；失败/重试/审批/决策都不算
+
+- **todo 没有 blocked 状态**：暂停是"未完成工作上的条件"，不是生命周期状态 —— 该 todo 仍保持 pending／in_progress。三种字段分工：
+  - `waiting_on: {ids, reason}`（todo 级）：等工作已在别处跑完（后台任务或 `await_members`）；
+  - `requires_user_auth: {reason}`（todo 级）：等用户登录/2FA/提供你能拿到的凭据，用户处理完用 `null` 清；
+  - `cannot_complete: "<reason>"`（goal 级）：目标真的做不到，用 `""` 清。
+- **禁止拿这些当暂停理由**：`A failed command, a retry, an approval, or a decision is not a reason to pause`；`requires_user_auth` 只给"agent 自己做不到的认证"。
+- **旧字段已废**：`external_blocker`／`completely_blocked` 被移除，老存档按普通可执行 todo 载入，**再发送就直接拒收**并指向新字段。
+- **自动催办有止损**：连续两次自动提醒都没调用工具就停止对该请求催办（原始回复不算，工具调用**即使失败**也重置计数），todo 保持开启，新消息或 `/poke` 恢复；催办不授予需要审批的动作权限。
+- **暂停只影响自己**：需要登录的 todo 只暂停它自己，同 lane 的独立工作照常可做。
+
+来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`（SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1527B 经 GitHub MCP 实拉）。

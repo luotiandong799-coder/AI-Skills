@@ -806,3 +806,13 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **降级不重算**：`If you downgrade and an older version counts copied history again, upgrading again does not repeat the repair`。
 
 来源：docs.openclaw.ai《Usage tracking》`https://docs.openclaw.ai/concepts/usage-tracking`（306,646 B，2026-12-22 r1527A 实拉）。
+
+## r1527B-2 · 上下文上限是"压缩预算"不是发送上限：有效值取 min(模型窗, 会话上限)
+
+- **有效预算 = min(模型上下文窗, 会话上限)**：没有会话上限时用全局 `max_context_tokens` 顶上；全局 `0` 表示按模型窗不设限；会话覆盖可升可降但**永不超过模型窗**；传 `0`/`null` 清回全局默认。
+- **上限是压缩预算，不是出站 token 硬限**（`The ceiling is a compaction budget, not an exact outbound token limit`）；要真的压一次得显式调 `compact`。
+- **降上限不打断在跑的回合**：`Lowering the ceiling does not interrupt the active request or immediately rewrite the transcript`，新阈值对后续请求生效；运行中改上限会等会话锁但不阻塞连接的读请求。
+- **覆盖随会话持久化**：存进会话、重启恢复；老会话没这个字段就继承全局；换模型只重算预算、不丢覆盖。fork/transfer 子会话拿独立副本。
+- **渲染上下文表要用 `effective_budget`**：live `token_usage` 事件带这个字段，`allowing clients to render a context meter without treating the model's full window as the active compaction budget` —— 把满窗当预算会误报"还剩很多"。
+
+来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`（SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1527B 经 GitHub MCP 实拉）。

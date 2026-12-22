@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.23
+version: 1.4.24
 agent_created: true
 module: WB
 modules: WB,SI
@@ -252,3 +252,12 @@ description: >-
 - **★生成待办 ≠ 立刻再跑一轮**：待办是否触发下一轮由自动催办设置决定，但待办本身已经落地。判据：收尾报告里能指出"哪些是新生成的待办、哪些只是备注"。
 - **判重**：全库 `future_work` 2 处均为其他语境；与 `wb-review-gate` 既有闸门互补——既有条管"改动前/合并前"的评审，本条管**最后一个待办关闭时的出口评审**。
 - **提升层**：工作流（收尾出口）／可复用 Skill（四档相关度→去向的映射表）。触发词：future_work、four relevance tiers、requested/necessary/related/optional、rejects the write、do not invent work。
+
+## r1527B-1 · 回合终局要分三件事：成功标志、异常停止原因、传输丢失不等于完成
+
+- **成功是显式字段，不是推断**：bridge 若声明 `turn_outcome`，`turn_done` 里带 `success`；自然完成发 `true`，异常停止发 `false` 并附 `stop_reason`（与 `turn_stopped.reason` 同一枚举）。老 bridge 两个字段都可能缺 —— `Older bridges can omit both fields: use their earlier turn_stopped and error events rather than assuming success`。
+- **丢连接 ≠ 成功完成**：`Losing the transport is not a successful completion`。没有终局事件就是"未知"，按未完成处理，不能凭"进程还在/没有报错"判成功。
+- **要保证收尾就用带 cleanup 的会话**：一次性任务用 `--stdio --cleanup-on-eof`，在新连接上建会话、等到 `attached` 再提交；关 stdin 时若有待办则请求取消并归档会话 —— `Archiving is reversible, not deletion`；裸 `--stdio` 不带这个清理。
+- **清理所有权会转移**：显式 attach／detach／fork／transfer 或切换会话即放弃清理所有权；该选项不回收已丢的守护进程连接，也不杀守护进程。
+
+来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`（SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1527B 经 GitHub MCP 实拉）。
