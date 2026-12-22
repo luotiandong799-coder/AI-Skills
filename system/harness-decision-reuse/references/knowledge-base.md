@@ -87,3 +87,11 @@
 - **★判据**：① 报分必须同时报 harness 配置与溢出/重试策略；② 换 harness 等于换量尺，跨 harness 比分数无意义；③ 想证明"某个 harness 改动有用"，必须做单变量改动 + 重复运行基线，而不是整体换一套再比。
 - **判重**：`Harness Sensitivity Audit`/`2612.06911` 0 命中；与既有"决策复用"条不同层——那条讲复用既有决定，本条讲**评估结果的可比性前提**。
 - **提升层**：工具（敏感性审计协议）／工作流（单变量复现）／可复用 Skill（报分配置清单）。
+
+## r1522A-1 · 状态放哪：表格型状态与键值变量不是一回事，容量上限触发的是"写失败"而不是"自动降级"（来源：docs.n8n.io `build/work-with-data/data-tables.md`，6,622 B，2026-12-22 r1522A 实拉；逐串命中 `Storing markers to prevent duplicate runs or control workflow triggers` / `By default, the total storage used by all data tables in an instance is limited to 200 MiB` / `When your data tables approach 80% of your storage limit, n8n displays a warning` / `Exceeding this limit will disable manual additions to tables and cause workflow execution errors during attempts to insert or update data` / `you can't share a data table on its own` / `It rejects a table from another project, even if you have access to that project` / `Direct programmatic access to data tables from a Code node isn't supported`）
+
+- **★先按"形状"选载体，不要按习惯选**：官方对照表把两者切成两类——表格型状态（统一行列表格、行列表关系、结构化数据、绑定项目）vs 键值变量（跨项目可见、单值可展示、适合短值、能当表达式用）。→ 判据：**要按行查/按列汇总、要留历史行 → 表格；只是一个开关、阈值、密钥式短值 → 变量**。把幂等标记塞进变量、把配置塞进表格，都是过两天必踩的坑。
+- **★容量上限的行为是"拒写"，不是"回退"**：默认全实例 200 MiB；到 80% 才给警告；**超限后手动新增被禁用、流程里的插入/更新直接报错**。→ 判据：状态表要有留存策略（按时间/状态归档或清理）与容量监控，别等它变成"每天第一件事是处理插入失败"。
+- **★作用域是硬边界，不是建议**：每张表只属于一个项目，不能单独共享；节点**会拒绝另一个项目的表，即使你有那个项目的权限**。→ 判据：跨项目复用状态只能靠"复制+同步"，不能靠"给权限"；设计时就把状态表放在消费它的流程同一个作用域里。
+- **★不能从代码节点直连表**：官方明确不支持在 Code 节点里通过内置方法/变量读表值，只能走表节点或 API。→ 判据：别设计"代码里查表"的架构；读写都要显式建模成节点/接口调用，这条路也是审计入口。
+- **与 §r1507B-1（隔离优先于密度）分工**：那条管资源故障域，本条管**状态载体的选型与边界**。→ **提升层**：工具（状态载体语义）／工作流（幂等标记、留存与容量策略）／可复用 Skill（选型两问表）。触发词：data tables vs variables、200 MiB、80% 警告、超限写失败、跨项目拒用、Code 节点不能读表。

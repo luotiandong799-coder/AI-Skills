@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.1
+version: 1.5.2
 agent_created: true
 module: SYS
 description: >-
@@ -89,3 +89,11 @@ description: >-
 - **★能不填就不填**：尽可能设成可选；要选 ID 时改用下拉（label=人可读名称，value=真实 ID），并支持分页——把"抄一串数字 ID"这种易错动作从人身上移走。
 - **★工具第一次跑必须有东西可看**：轮询型首跑就发事件、webhook 型在创建时回捞历史（≤50 条）；没有历史就给一条**脱敏**的静态样例事件，让人先看清数据结构再接线。→ 判据：新接入一个工具，第一次调用能否直接看到"一条合法样例输出"。
 - **提升层**：工具（参数 schema 与默认值）／可复用 Skill（工具接口设计检查单）。触发词：prop label、async options、default 不等于官方默认、sample event、首跑可看。
+
+## r1522A-1 · 事件源的三个契约字段：id（去重键）、summary（下游唯一可读的一行）、name（频道）——选错去重策略会静默重复或静默丢弃（来源：pipedream.com/docs/components/contributing/guidelines.md 43,629 B + `contributing/api.md` 54,352 B，2026-12-22 r1522A 实拉；逐串命中 `To use a dedupe strategy, you must emit an id as part of the event metadata` / `unique`: `Pipedream maintains a cache of 100 emitted id values` / `greatest`: `Only events with larger id values are emitted` / `last`: `If no id values match, then all events will be emitted` / `Always emit a summary for each event` / `If no sensible summary can be identified, submit the event payload in string format`）
+
+- **★三种去重策略对应三种数据形状，别混用**：`unique`＝缓存最近 100 个 id、先进先出淘汰（适合 RSS 这类总量 <100 的源）；`greatest`＝只放行比历史最大值更大的**数字** id（适合自增序号/时间戳）；`last`＝记住上次发出事件的 id，只放行它之后的——**但"找不到匹配 id 时全部放行"**，等于回退成不去重。→ 判据：先用 `unique` 兜底；只有 id 单调递增才用 `greatest`；`last` 必须确认 id 一定能在新批次里被找到，否则会重复推送。
+- **★去重的前提是发出 id，而 id 的来源决定可靠性**：官方要求 `id` 为第三方唯一 ID、时间戳或**数据哈希**。→ 判据：没有天然 id 的源就用内容哈希（去掉易变字段后的规范化 JSON），不要用"抓取时间"当 id（每次都不一样＝等于没去重）。
+- **★summary 是给下游模型/人看的唯一字段，不是可选装饰**：官方要求每个事件都必须发 summary；实在没有合适的摘要，就把 payload 转成字符串当 summary。→ 判据：summary 写成"谁+做了什么+关键数值"的一行；不要塞整段 JSON 进 summary（下游一读就爆上下文），也不要留空（下游只能猜）。
+- **★"实时"要在名字里说清**：官方约定源名以 `New` 开头、单数、首字母大写、不带应用名；实时源要加 `(Instant)` 后缀，因为平台不区分实时与轮询。→ 判据：给事件源/触发器命名时把"是否实时、抓的是什么新东西"写进名字，别让使用者在文档里找。
+- **与 §r1521B-3（工具参数即界面）分工**：那条管"参数怎么填给人看"，本条管**事件源的输出契约（id/summary/name）与去重语义**。→ **提升层**：工具（事件契约字段）／工作流（去重策略选型）／可复用 Skill（源接入检查表）。触发词：dedupe strategy、unique/greatest/last、emit id、summary 必填、New + (Instant)、静默重复。

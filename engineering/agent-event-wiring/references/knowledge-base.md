@@ -370,3 +370,11 @@
 - **★输入先清噪再分类**：签名档、退订链接、转发历史全部剥掉，只留最近一条用户本人正文——原文称这一步显著提升路由稳定性。→ 判据：分类前先问"这段文本里有几成是系统自动生成/历史引用"。
 - **★可观测是硬要求**：每个决定留审计轨迹（意图、置信度、核对项、命中规则）。原文实测约 **85%** 邮件自动路由，人工只处理真正的边缘 case。——注意这是其自述运营数据，非独立评测。
 - **提升层**：工作流（LLM 节点边界与双门分流）／可复用 Skill（有界分类器模板）。触发词：bounded intelligence、controlled interpretation、predefined categories、intent + confidence + structured verification、人工复核门。
+
+## r1522A-1 · 拆子流程不是拆文件：被调用方是要签契约的边界（输入三模 + 零错误 + 调用白名单）（来源：docs.n8n.io `build/flow-logic/break-workflows-into-smaller-parts.md`，8,263 B，2026-12-22 r1522A 实拉；逐串命中 `Set the Input data mode to choose how you will define the sub-workflow's input data` / `Define using fields below` / `Define using JSON example` / `Accept all data` / `This sub-workflow must handle any input inconsistencies or missing values` / `Sub-workflow mustn't contain errors` / `If there are errors in the sub-workflow, the parent workflow can't trigger it` / `This workflow can be called by` / `Sub-workflow executions don't count towards your plan's monthly execution or active workflow limits`）
+
+- **★输入模式三选＝契约强度三档**：① `Define using fields below`（逐字段名+类型，调用方自动拉出必填项）＝强契约；② `Define using JSON example`（给一个示例对象示范结构）＝中契约；③ `Accept all data`（不声明任何必填，自己处理缺值与不一致）＝无契约，**代价全在被调用方**。→ 判据：能被多个上游复用的子流程用①，一次性实验用②，③只在"输入天然不可枚举"时用，并且必须在入口做类型/缺值清洗。
+- **★被调用方必须是"干净"的**：官方明确"子流程里有错误，父流程根本触发不了它"。→ 判据：把子流程当**库函数**而不是草稿区——下游被引用前先跑通并锁定版本；改子流程等于改所有调用方的行为，要按接口变更对待（先加可选字段，再改调用方，最后删旧字段）。
+- **★调用方要白名单**：`This workflow can be called by` 明确限定谁能调用。→ 判据：可复用的子流程默认收紧到"只有这几个入口能调"，避免任何临时流程随手把它当私有工具用，导致行为漂移无人知。
+- **★子执行不计配额，但会产生"看不见的调用量"**：官方说子流程执行不计入月度执行数与活跃流程数上限。→ 判据：成本口径变了就要在监控里单独按"父流程×子流程"计数，否则额度统计正常、实际负载已经翻倍。
+- **与 §r1521B-1（有界智能）分工**：那条管 LLM 在流程中的位置与裁决权，本条管**流程之间的接口契约与调用边界**。→ **提升层**：工作流（拆分与接口治理）／可复用 Skill（子流程契约清单：输入模式、清洗、白名单、版本锁定）。触发词：sub-workflow、input data mode、accept all data、被调用方零错误、can be called by、子执行不计额度。
