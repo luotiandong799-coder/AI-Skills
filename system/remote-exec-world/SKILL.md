@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.2
+version: 1.10.3
 agent_created: true
 module: SI
 description: >-
@@ -163,3 +163,11 @@ description: >-
 - **★它是隔离不是沙箱**：不脱敏、不阻止子进程打印环境、同用户进程仍可读到。判据：任何"把密钥塞进会话环境就算安全"的设计都错，凭证只给可信命令与可信子 agent。
 - **判重**：与 `remote-exec-world` 既有条（坐标指执行世界、断链不重放、进程组清理）互补——那几条管"在哪跑、断了怎么办"，本条管**会话级环境变量的生命周期与传播语义**；全库 `SetSessionEnv` 0、`ephemeral` 语境无重叠。
 - **提升层**：工具（会话环境语义）／工作流（worker 环境定稿时机）／可复用 Skill（"覆盖 vs 配置"判别）。触发词：session env override、replace not merge、per-job snapshot、inherited copy、lost on restart、not a sandbox。
+
+## r1530B-3 · 工作区是默认工作目录，不是沙箱：链接 worktree 要按注册校验、种子拷贝只认工作区内常规文件（来源：docs.openclaw.ai `concepts/agent-workspace`（15,993B，2026-12-22 r1530B 实拉 `.md` 直取；逐串命中 `The workspace is the default cwd, not a hard sandbox` / `absolute paths can still reach elsewhere on the host unless sandboxing is enabled` / `file tools also allow registered Git linked worktrees of the workspace's repository. Each write checks the current registration and resolves filesystem aliases; a copied .git file alone grants no access` / `Sandbox seed copies only accept regular in-workspace files; symlink/hardlink aliases that resolve outside the source workspace are ignored` / `Keep it private and treat it as memory` / `separate from ~/.openclaw/, which stores config, credentials, and sessions`；全库 `linked worktree` / `workspaceAccess` 0 命中）
+
+- **★"在 workspace 里"不等于"被关在 workspace 里"**：工作区只是**默认 cwd**，相对路径按它解析，绝对路径照样能到宿主别处；要真隔离必须开沙箱，且沙箱开着而 `workspaceAccess` 不是 `rw` 时，工具实际跑在 `~/.openclaw/sandboxes` 下的沙箱工作区，不是你看到的那个目录。判据：**"文件都在工作区"这种信心必须来自沙箱配置，不能来自路径写法**。
+- **★链接 worktree 的放行靠"当前注册"，不靠目录里有 `.git`**：工作区仓库已注册的 Git linked worktree 可以用，但**每次写入都重查注册并解析文件系统别名**；光放一个 `.git` 文件进去不会获得任何访问权。判据：**拷贝一份仓库目录不等于复制了访问权**——这条同时挡住了"把别人的工作树软链进来"这类操作。
+- **★种子拷贝只认工作区内的常规文件**：沙箱种子复制会忽略指向工作区外的符号链接/硬链接别名，只接受常规文件。判据：**"种子里塞个软链就能把外部文件带进去"不成立**，但反过来也要知道：链接被静默忽略，缺文件时要查这里。
+- **★工作区按记忆对待，且与配置/凭据/会话分开**：工作区应保持私有，配置、凭据、会话在另一个目录树里。判据：**把带凭据的配置文件放进工作区，等于把它交给文件工具与任何能读工作区的组件**。
+- **提升层**：工具（边界与放行判据）/ 工作流（多 agent 工作区规划）/ 可复用 Skill（执行边界检查单）。触发词：default cwd not sandbox、workspaceAccess rw、linked worktree registration、copied .git no access、seed copies ignore symlinks、workspace as memory。

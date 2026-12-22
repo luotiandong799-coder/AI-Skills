@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.5
+version: 1.5.6
 agent_created: true
 module: SYS
 description: >-
@@ -129,3 +129,12 @@ description: >-
 - **档位有默认映射，显式配置可覆盖**：`message → strict`、`recent → balanced`、`full → contextual`。→ 判据：先按映射起步，再按"漏召回还是串味"单向调一档，不要一次改两处。
 - **模型解析是一条有序链，链断就整轮跳过召回**：`config.model` → 当前会话模型 → agent 主模型 → `config.modelFallback`（仅是最后兜底，不是出错时的运行时切换）。一个都没解析出来就跳过本轮召回，不硬凑。→ 判据：召回这条支线可以"宁可没有"，不能"用错模型乱给"。
 - **与 §r1528C-1 分工**：那条管生成内容的一致性提示，本条管"检索侧给模型看多少、看多严"。
+
+## r1530B-1 · 用户偏好文件的三条写作纪律与"从中间截断"的真实后果（来源：docs.openclaw.ai `concepts/user-model`（32,352B，2026-12-22 r1530B 实拉 `.md` 直取；逐串命中 `Write one current imperative directive per entry` / `Begin with an imperative such as Always, Never, or Prefer` / `Keep one behavioral instruction per directive` / `Do not turn the file into a dossier, and do not store secrets` / `replace the old directive in its existing section. Do not keep contradictory directives` / `Everything in the file counts, including HTML comments and superseded entries` / `Over-budget shared files are truncated from the middle, so an active directive can be lost. Personal files are omitted entirely` / `Personal preferences override shared preferences only. Project rules and security policy stand` / `This is prompt selection, not filesystem secrecy`；与 §r746A 的 4000 字符装配预算重叠约 40%，本条只取**偏好文件自身的写作与截断后果**作增量）
+
+- **★一条一项、祈使句开头、只写会改变行为的**：每条当前指令一行，以 `Always` / `Never` / `Prefer` 这类祈使词起头，一条只含一个行为指令；只存"能提升协助质量"的细节，不把文件写成档案，更不存秘密。判据：**观察式描述（"用户似乎喜欢简洁"）无法执行**，写成"Prefer concise progress updates"才有约束力。
+- **★改偏好要就地取代，不许并存矛盾**：新偏好替换原有小节里的那条旧指令；历史要留就落到当日记忆文件。判据：**两条互相矛盾的指令同时在场，模型会按上下文随机选一条**——这类漂移最难复盘。
+- **★配额统计包含注释与已被取代的条目**：上限 4000 字符，**HTML 注释和旧条目一并占额**；超预算的共享文件**从中间截断**（活跃指令可能正好落在那段被切掉），个人文件则**整体不加载**。判据：**"把旧条目注释掉"不省额度**，注释掉的条目仍在吃预算、仍在把真指令往切口推。
+- **★共享文件与个人文件是两个加载源，覆盖关系单向**：默认各自 workspace 一份；要多 agent 共用就把文件放在自己的目录并用 `sharedUserDir` 指过去——但**workspace 文件工具与 UI 都看不见它**，缺失时 agent 静默无偏好文件、只留一条警告。加载顺序是共享 → 属主/创建者，**个人偏好只覆盖偏好，项目规则与安全策略不动**。判据：**"改了却不生效"先查加载源**，再去怀疑模型。
+- **★这是提示选择，不是文件系统保密**：workspace 工具、受信插件、共享转写、历史回复都可能把它暴露出来。判据：**任何"只给模型看"的说法都不成立**，凭据与隐私信息一律不进这类文件。
+- **提升层**：工作流（偏好文件维护）/ 可复用 Skill（用户档案写作规范）。触发词：imperative directive、one behavioral instruction、supersede in place、4000-character cap、truncated from the middle、sharedUserDir invisible to file tools、prompt selection not filesystem secrecy。

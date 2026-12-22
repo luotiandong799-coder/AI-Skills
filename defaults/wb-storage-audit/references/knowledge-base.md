@@ -170,3 +170,13 @@
 - **★影响面是"未解决的冲击"而不是自动修复**：依赖通过关系端点列出，报告只负责列，不级联重写、不删除、不改正文副本。→ 判据：撤下之后必须有人看那张影响清单；"系统会自动处理"是这句话里最危险的部分。
 - **★护栏存在别处，重建 Markdown/Git 也补不回**：撤下与替代的护栏单独存储，因此"从 Git 恢复一个旧 Markdown 文件"不能让记录复活；反过来，只恢复 Markdown 也重建不出护栏。→ 判据：备份策略里必须把**护栏状态**和**正文**当成两类数据分别备份，只备正文等于只备了一半。
 - **判重**：库内 `撤下` · `withdrawal is not erasure` · `反撤下` 均 0；与 §r1524C-1（删除验收五类残留）互补——那条管"物理清理的边界"，本条管"逻辑失效的语义"。**提升层**：工作流（知识失效流程）／可复用 Skill（失效 vs 抹除二选一前置问句）。触发词：撤回、失效、撤下、unwithdraw、影响清单、护栏备份。
+
+## r1530B-2 · 删记忆不是撤销一条事实：两种血缘记录、按会话整条移除、忘掉后永久排除（来源：docs.openclaw.ai `concepts/memory-provenance`（12,389B，2026-12-22 r1530B 实拉 `.md` 直取；逐串命中 `Chunk provenance` / `Entry origins` / `memory forget deletes immediately unless you pass --dry-run` / `does not delete original session transcripts` / `Session IDs are exact and case-sensitive; an abbreviation does not select a longer ID` / `A preview is computed from current state, not saved as a deletion plan` / `Pause direct agent edits and external writers during a sensitive cleanup; they do not share the memory plugin's mutation lock` / `A tracked entry with any selected origin is removed whole, even when it also has unselected origins` / `The purge does not ask a model to subtract one person's contribution from merged prose` / `--participant selects sessions with that recorded actor ID; it does not search memory text for a name` / `Repeating a purge does not lift that exclusion`；全库 `mixedLineageEntryKeys` / `entry origins` 0 命中）
+
+- **★先分清两种血缘，它们回答的不是同一个问题**：`chunk provenance`（索引块级，索引时由分类代码写入，用于**信任门控与召回框定**）vs `entry origins`（条目级，来自历次导入与晋升，用于**找出某次会话派生出的条目**）。判据：**问"这条记忆可不可信"查块级，问"这条记忆从哪场对话来"查条目级**；拿块级血缘去做删除，会漏掉整条条目。
+- **★删除的粒度是会话，不是事实**：`--participant` 选的是"记录里带这个 actor ID 的会话"，**不会去记忆正文里搜名字**；带任一被选来源的条目**整条删除**，即使它还混着别的来源。判据：**"只删某个人的那部分"在合并过的散文里做不到**——系统不会让模型去减，只会整条拿掉；要按人隔离，写入时就该分开写。
+- **★默认真删，预览不是计划**：不加 `--dry-run` 立即执行，且**没有二次确认**；预览是按当前状态算的、不会被保存成计划。判据：**"先预览再执行"必须当成两次独立动作**——中间有写入就会不一致，所以敏感清理期间要停掉直接编辑与外部写入方（它们不共享同一把变更锁）。
+- **★覆盖面不是普遍的，未覆盖项要单独核**：手写笔记、agent 直接编辑、早于血缘追踪的条目可能没有 origin；报告里的"无法按血缘定位的条目"只等于"该 store 里没 origin 的晋升标记"，**不等于全部未追踪正文**。判据：**把报告的覆盖范围读成"全清了"是典型误判**。
+- **★忘掉之后是永久排除，但排除的是那几个会话 ID**：真删会先记录"这些会话已忘"，后续索引（含强制重建）都会检查；**重复执行不会解禁**，且不波及同一人未来的新会话。判据：**"重新索引一次把数据捞回来"不会发生**，但"同一个人的下一次对话"照样会被记住——两者别混。
+- **★删除不覆盖原始转写，且证据不能手工清**：原始会话转写与归档、扫描范围外的副本都不在清理内；而语料与来源证据要留到依赖产物清完，出错时**不要手工删证据**去消错。判据：**要真删原始转写得单独做**，把记忆清理当"数据全删"会留下大量原文。
+- **提升层**：工作流（记忆清理与验收）/ 工具（按会话 purge）/ 可复用 Skill（删除边界清单）。触发词：chunk provenance vs entry origins、delete by session not by fact、mixed lineage removed whole、dry-run is not a saved plan、forgotten sessions stay forgotten、deletion does not cover transcripts。
