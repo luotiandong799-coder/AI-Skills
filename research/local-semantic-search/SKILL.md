@@ -318,7 +318,7 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★路由依据是元数据而不是"猜"**：多集合场景按 metadata/schema/历史经验选集合，而不是把所有库混在一起检索。→ 判据：知识库分集合时就为每个集合写清"适用问题类型"字段，让路由有据可依。
 - **与 §r1521B-2（标注直返）分工**：那条讲命中人工标注就绕过检索与生成，本条讲**没命中时检索循环怎么做、什么时候停**。→ **提升层**：工作流（检索门与三路补救）／可复用 Skill（护栏三件套：轮次/工具调用/超时）。触发词：agentic RAG、覆盖度评估、证据不足不生成、改查询/换工具/降级、retry limit、集合路由。
 
-## r1524B-4 · 关键词检索也要有"召回集"：16 条查询跑 recall@8，0/16 → 16/16 的四步改造（来源：同上《从第一性原理构建 Personal Agent》`https://www.waytoagi.com/kb/ai-agents/personal-agent-first-principles`，2026-12-22 r1524B 实拉；逐串命中 `我跳过了向量数据库，因为我不想在本地运行嵌入模型，也不想把个人笔记发给第三方嵌入 API` / `为了测试 SQLite 全文搜索，我用昵称、词干和同义词构建了一个 16 查询的召回集` / `原始 FTS5 在 recall@8 上得分 0/16` / `加入 porter 词干提取、别名和关键词列、一个小型同义词映射以及作用域安全的人员扩展后，它在本地以不到 5 毫秒达到 16/16`）；全库 `recall@8` 0，与 `mi-memory` r1266B-3（NFC/NFD 与 Porter 词干边界）不同轴：那条讲匹配语义，本条讲"如何用召回集验收关键词检索"）
+## r1524B-4 · 关键词检索也要有"召回集"：16 条查询跑 recall@8，0/16 → 16/16 的四步改造（来源：同上《从第一性原理构建 Personal Agent》`https://www.waytoagi.com/kb/ai-agents/personal-agent-first-principles`，2026-12-22 r1524B 实拉；逐串命中 `我跳过了向量数据库，因为我不想在本地运行嵌入模型，也不想把个人笔记发给第三方嵌入 API` / `为了测试 SQLite 全文搜索，我用昵称、词干和同义词构建了一个 16 查询的召回集` / `原始 FTS5 在 recall@8 上得分 0/16` / `加入 porter 词干提取、别名和关键词列、一个小型同义词映射以及作用域安全的人员扩展后，它在本地以不到 5 毫秒达到 16/16`）；全库 `recall@8` 0，与 `mi-memory` r1266B-3（NFC/NFD 与 Porter 词干边界）不同轴：那条讲匹配语义，本条讲"如何用召回集验收关键词检索"
 
 - **★先有不做的理由**：不引入向量库的两条现实理由——不想在本地跑嵌入模型、不想把私人笔记发给第三方嵌入 API。→ 判据：能在本地 5ms 内解决的检索，别为了"先进"引入外部依赖与隐私面。
 - **★验收方法**：自己构造 **16 条查询**（覆盖**昵称、词干、同义词**三类真实说法），量 **recall@8**。原始 FTS5 直接 **0/16**——关键词检索"能用"是错觉。
@@ -326,7 +326,7 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★判据**：任何"检索不好用"的抱怨，先补召回集再谈换引擎；没有 recall 基线就无法判断改造是否真的变好。
 - **★提升层**：工具（FTS 配置）／工作流（召回集验收）。触发词：召回集、recall@8、FTS5、porter 词干、别名列、同义词映射、作用域扩展。
 
-## r1524C-2 · Markdown 分块：把"只有标题的块"绑到紧跟的内容块上，别让短标题单独占检索位（来源：docs.openclaw.ai `concepts/memory-search`（2026-12-22 r1524C 实拉；逐串命中 `the builtin engine attaches a heading-only chunk to the following content chunk` / `This keeps short headings from taking search result slots on their own while preserving section context and source line references` / `A final heading with no following content stays searchable` / `Oversized headings already split across chunks keep their fragments` / `Headings with their own recall annotations remain independent, preserving their project scope, triggers, and importance` / `existing builtin indexes rebuild once on the next normal search or sync` / `keyword search remains available if the rebuild cannot finish immediately`）；全库 `heading-only` 0 · `标题块` 0，与 §r1266B-3（NFC/Porter 匹配语义）不同轴）
+## r1524C-2 · Markdown 分块：把"只有标题的块"绑到紧跟的内容块上，别让短标题单独占检索位（来源：docs.openclaw.ai `concepts/memory-search`，2026-12-22 r1524C 实拉；逐串命中 `the builtin engine attaches a heading-only chunk to the following content chunk` / `This keeps short headings from taking search result slots on their own while preserving section context and source line references` / `A final heading with no following content stays searchable` / `Oversized headings already split across chunks keep their fragments` / `Headings with their own recall annotations remain independent, preserving their project scope, triggers, and importance` / `existing builtin indexes rebuild once on the next normal search or sync` / `keyword search remains available if the rebuild cannot finish immediately`）；全库 `heading-only` 0 · `标题块` 0，与 §r1266B-3（NFC/Porter 匹配语义）不同轴
 
 - **★规则一：标题块附着到后继内容块**。否则一个 3 个字的标题就占掉一个结果位，用户点开发现啥也没有；绑上去既保留章节上下文，又保留源码行号。
 - **★规则二：末尾没有内容的标题仍然可检索**（不能因为是"孤标题"就丢掉）。
