@@ -914,7 +914,7 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **判重**：`defaults/wb-context-compressor` §r1503B-1 管**检查点内容规格**（十段、6k 预算、Done 先删、keepRecentTokens），本条管**失败与降级的判定、标记与计费**，重叠约 30%；全库 `degraded` 0 命中、`降级检查点` 0 命中。
 - **提升层**：工作流（压缩事故处置顺序）/ 可复用 Skill（上下文健康判据）。触发词：no checkpoint is written、degraded history、Compaction checkpoint degraded、failed summary still billed、12.8 MiB、retries once、idle summary 150k、keep-warm。
 
-## r1540C-2 · 分叉会话只分叉"对话"，不分叉工作区、也不回滚文件：分叉点与重试判据（来源：docs.openclaw.ai `tools/slash-commands`（28,524 B 抓取），2026-12-23 r1540C 实拉；逐串命中 `copies the current conversation into a new session` / `Fork from here on a message copies only the conversation before that message` / `A fork does not copy the workspace or undo changes to files` / `If a run is active, the fork ends at the last completed turn` / `check the thread list before you retry, because the new topic may exist` / `Thread bindings must be enabled and the bot needs Manage Topics`））
+## r1540C-2 · 分叉会话只分叉"对话"，不分叉工作区、也不回滚文件：分叉点与重试判据（来源：docs.openclaw.ai `tools/slash-commands`，28,524 B，2026-12-23 r1540C 实拉；逐串命中 `copies the current conversation into a new session` / `Fork from here on a message copies only the conversation before that message` / `A fork does not copy the workspace or undo changes to files` / `If a run is active, the fork ends at the last completed turn` / `check the thread list before you retry, because the new topic may exist` / `Thread bindings must be enabled and the bot needs Manage Topics`）
 
 - **★分叉只复制"对话记录"，不复制工作区、也不撤销已发生的文件改动**：两个分支共享同一个磁盘状态。判据：**想"回到干净起点"必须自己处理文件**（另开工作副本/`git stash`/临时提交），指望分叉把文件回滚会把两条实验线搅在同一份工作区里。
 - **★分叉点可以精确到某条消息**：`/fork [title]` 复制整段会话，单条消息上的 **Fork from here** 只复制该消息**之前**的对话。用法：沿着一条走错的思路，从**错误发生前最后一条消息**分叉，而不是从末尾分叉再手动删上下文。
