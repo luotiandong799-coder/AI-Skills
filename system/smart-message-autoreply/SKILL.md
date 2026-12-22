@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.10.1
+version: 1.10.2
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -422,3 +422,15 @@ modules: OI,PI
 - **★保活的归属要清楚：等子任务时由父回合统一保活，一个 chat 一盏灯**：从 spawn/yield/steer 开始，到最后一个被等的子任务结束（完成/失败/被杀/超时）、请求者被重置或改绑、网关关闭、或 agent 超时才停。静默模式与收集模式的子任务**不**起灯。判据：**每个子任务一盏灯会让群聊闪烁**，也让人误以为有多个人在并发回复。
 - **★单次失败不撤灯，连续五次才停**：调用失败不该表现为"闪烁后再无反应"；有意停止不算失败。刷新节奏默认 6 秒，且这是**刷新**频率、不是**起始**时机。判据：**把刷新频率当启动时机调，会得到"永远慢半拍"的灯**。
 - **提升层**：工作流（异步回复的可见性承诺）/ 可复用 Skill（指示灯与进度信号设计）。触发词：typingMode never/instant/thinking/message、NO_REPLY not activity、group without mention、background events suppress、one keepalive per chat、five failures in a row、refresh cadence not start time。
+
+## r1531C-2 · 跨通道发消息的四个不变量：按"最终载荷"量长度、前缀不拆、样式跨块重开、装不下的结构要摊平不许藏 · 来源：concepts/markdown-formatting，r1531 实拉
+
+- **★长度要按"最终载荷"量，不是按源文本量**：`renderMarkdownIRChunksWithinLimit` 以**传输通道的尺寸单位**测量渲染后的载荷，**含转义与链接重写**带来的膨胀；另一个函数只限 IR 文本。判据：**按源文本算长度，一定会在最坏通道上超限**——一个 URL 被改写成 `<url|label>` 就多出十几个字符。
+- **★切块不切"前缀"，代码块整块走**：围栏代码块整块保留并补一个尾换行，否则通道渲染不出闭合围栏；列表与引用的前缀属于 IR 文本，所以永不从中间切开；段落、标题、列表项内的代码块在 IR 里保持分离（包括引用列表项里的段落）。
+- **★行内样式跨块要"重开"**：样式绝不跨块切开——渲染器在下一块开头重新打开未闭合的样式。判据：**分块之后还能看见"一半加粗"就是这条没做**。
+- **★结构装不下时要"摊平"，不能"隐藏"**：`<details><summary>` 折叠块只在支持它的面上渲染成原生折叠（Control UI、开了 richMessages 的 Telegram）；其它通道把每个折叠块摊平成 `**Summary**` + 正文，**一行都不许丢**。判据：**降级的目标是"信息不丢"，不是"界面好看"**——宁可长，不可藏。
+- **★表格有四种降级形态，默认是代码块**：`code`（对齐 ASCII 表格塞进代码块，全局兜底）、`bullets`（每行转 `label: value`）、`block`（通道原生支持才用，否则回落 `code`）、`off`（不解析，原样透传）。各通道默认不同（Matrix `block`、Mattermost `off`、Signal/WhatsApp `bullets`、Telegram `block`）。判据：**表格是最容易在窄屏上炸掉的结构**，必须按通道给默认值，而不是指望一种渲染走天下。
+- **★链接策略按通道分派，且"标签等于 URL 时不重复"**：Slack 用 `<url|label>`、Telegram 用 `<a href>`、Signal 用 `label (url)`（标签已等于 URL 则只留一个）。判据：**同一段 Markdown 在不同通道的最终字符数不同**——这直接决定上一条的预算怎么算。
+- **判重**：`system/smart-message-autoreply` §r1508B-2 管"块流/预览流两层与结算、chunkMode 按段落还是按长度"；本条管**渲染后长度计量、前缀与样式不拆、折叠摊平、表格四模式**，重叠约 35%。
+- **提升层**：工具（通道渲染与分块）／工作流（跨通道发长文）／可复用 Skill（多通道文案适配清单）。触发词：chunk within final payload、escaping and rewritten links、fence kept whole with trailing newline、prefix never split、style reopened、details flattened not hidden、table modes code/bullets/block/off、label equals URL。
+

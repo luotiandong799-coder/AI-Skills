@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.1.3
+version: 1.1.4
 agent_created: true
 module: EN
 description: >-
@@ -100,3 +100,14 @@ description: >-
 - **★"没读完"不等于"读完了但没内容"**：读不全的条目保持待处理并**报出数量**，下一轮重试。→ 判据：报告里必须能区分"0 条新增"和"3 条没读进来"。
 - **★重启后续跑而不是重来**：网关重启后仍在同一会话里继续符合条件的运行。→ 判据：进度必须落在能被下一次进程读到的地方，而不是只在内存里。
 - **判重**：库内 `每个文件完成即落进度` · `读不全保持待处理` 均 0；与 §r1524C-1（删除验收）不同轴——那条管删，本条管增量读。**提升层**：工作流（增量导入/同步的进度语义）／可复用 Skill（增量任务检查单：进度粒度、失败可见、重启续跑）。触发词：增量导入、进度单位、未读完、pending 重试、跳过未改动、重启续跑。
+
+## r1531C-3 · 外部技能包的可复核性：钉住"安装器版本＋commit"双指针、只按精确技能名选装、每个脚本自带测试 · 来源：GitHub `scenario-labs/skills`·`README.md`（SHA `2fd06e569b48a2aa81412c52f9de1c3a85d89837`），2026-12-22 r1531C 经 GitHub MCP 实拉
+
+- **★"钉住一个已复核的版本"要同时钉两样**：只钉安装器版本不够，还要钉 commit——`npx skills@1.7.4 add <repo>#<commit> --skill …`；要跟进就换一个更新的 commit 再跑一次。判据：**安装器与内容各自会变**，只钉一头，另一头照样漂。
+- **★装什么按"精确技能名"匹配，组名不是选择器**：CLI 的 `--skill` 只对**完全一致的技能名**生效，安装菜单里的"主题分组"无法从命令行选中（上游 issue 仍开放）。脚本/CI 场景要用默认命令或 INSTALL.md 里的角色命令加 `-y` 跳过所有交互；安装菜单默认**一个都不预选**，必须先选再回车。判据：**"能点选的东西"不一定"能命名"**——自动化路径只能依赖名字，不能依赖 UI 分组。
+- **★变更可见性走 release，不走 diff 心情**：合并到 `main` 的改动由 release-please 暂存成 release PR，合并即打 tag、更新 CHANGELOG、发 GitHub release 并同步到产品 changelog；单技能改动在条目里带技能名，跨技能改动才用 `skills` 这种宽作用域。判据：**"这个技能什么时候变的"必须能从一个可订阅的地方回答**。
+- **★每个族要写清"怎么造的、验证到哪一步"**：专家工具族（ZBrush/Blender/Maya/Unreal/Unity/Godot/Roblox/3ds Max/After Effects）明说来自专家教程、会议演讲与官方文档的蒸馏，**每个族目录的 README 记录构建方式与验证深度**，且必须有本机应用才能用，不依赖 MCP。判据：**"蒸馏自哪里"和"验证到什么程度"是两条必填元数据**，缺一条就无法判断该不该信。
+- **★带脚本的技能必须带测试，且 lint 与 CI 同源**：每个核心技能附带的脚本在 `tests/<name>/` 有测试套件，专家工具按族各一套；`pnpm run validate` 跑的就是 CI 那套内容检查，提交信息与 PR 标题由 commitlint 单独校验（PR 标题会成为 squash 提交头）。判据：**"本地能过"必须等于"CI 能过"**，否则校验只是仪式。
+- **判重**：`wb-skill-sync` §r1389A-1~5 管"接受即升版/作用域冲突/发现限额/失败降级"，§r1396A-3 管声明与代码一致；本条管**可复核安装的双指针、精确名选择器、release 变更可见性、构建与验证深度元数据、脚本测试与 CI 同源**，重叠约 35%。
+- **提升层**：工作流（外部技能包引入与复核）／工具（pin 安装）／可复用 Skill（第三方技能包验收清单）。触发词：pin installer and commit、`--skill` exact name only、group not selectable、`-y` for CI、release-please changelog、how it was built and how far verified、every script has a test suite、validate equals CI。
+

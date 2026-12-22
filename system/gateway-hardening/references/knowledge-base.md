@@ -361,3 +361,15 @@
 - **★目标或范围一变就重新确认，授权人必须留名**：每条"授权"记录谁批的，目标或范围变更时再次确认。判据：**授权是对"那次范围"的授权**，不是对"这个人"的长期通行证（与 §r1518A-1 审批到期日同族：那条管时效，本条管范围）。
 - **★测试凭据的留存面要收到最小**：账号口令存在授权记录文件里、永不从 API 返回、交付给执行容器后即离开宿主磁盘。判据：**凭据的寿命终点应该由"谁还需要它"决定**，而不是由"哪次清理最省事"决定。
 - **提升层**：工作流（对外动作的授权与可归因）/ 工具（出口白名单与标识注入）/ 可复用 Skill（对外自动化检查单）。触发词：attribution header、recognise and block、only exit is a proxy、hosts in scope、records who authorized、confirm again on scope change、credentials leave the disk。
+
+## r1531C-1 · 协议演进三件套：版本范围不可降级、未知帧原样保留、生成物不进仓库 · 来源：concepts/typebox，r1531 实拉
+
+- **★版本协商是"拒绝不在范围内的"，不是"就用最新的"**：客户端发 `minProtocol`/`maxProtocol`，服务端只要发现这个区间**不包含**自己当前协议版本就直接拒。判据：**沉默接受会造成"降级协商"**——老客户端以为连上了，实际在用一套它不认识的语义。
+- **★前向兼容靠"保留未知"，不靠"拒绝未知"**：Swift 模型把不认识的帧类型存成 raw payload 的 `unknown` 分支；生成的枚举有 `req`/`res`/`event`/`unknown` 四态。判据：**新增帧类型不能逼所有旧客户端同步升级**，否则每次扩协议都是一次全社会停机。
+- **★线上契约的顺序也是契约**：发布的 JSON Schema 里 `oneOf` 的帧顺序固定为 `req` → `res` → `event`，并由独立模块持有和校验——**与注册表定义顺序解耦**。判据：**生成物里任何"看起来随机"的顺序，一旦被下游依赖就变成契约**，必须显式拥有它，而不是碰运气。
+- **★有副作用的方法必须带幂等键**：`send`/`poll`/`agent`/`chat.send` 这类方法的参数里要求 `idempotencyKey`；纯读方法不要求。判据：**重试安全是每个方法的属性，不是客户端的自觉**——把幂等键写进 schema，重试才可能安全。
+- **★严格载荷默认关死**：多数对象 `additionalProperties: false`；ID 与方法/事件名用 `NonEmptyString`（`minLength: 1`）。判据：**空的 ID 比缺字段更危险**，它会静默匹配到"空前缀"。
+- **★生成物是构建产物，不入库；改 schema 有固定五步**：改 owning 模块的 TypeBox schema → 注册方法/事件 → 更新 scope 分类 → 跑 `protocol:check` → **schema 与生成器源码同一次提交**（生成的 JSON/Swift/Kotlin 留在被忽略的构建目录）。判据：**"生成物提交进仓库"等于给未来埋一个必然漂移的副本**。
+- **判重**：`system/gateway-hardening` §148 管帧级畸形处置、§160 管重放配对；本条管**版本范围协商、未知帧保留、帧序契约、幂等键入 schema、生成物不入库**，与之重叠约 30%。
+- **提升层**：工具（协议 schema 与生成管线）／工作流（改协议的五步顺序）／可复用 Skill（协议演进检查单）。触发词：minProtocol/maxProtocol rejected、unknown frame preserved、oneOf order is a contract、idempotencyKey required、additionalProperties false、NonEmptyString、generated artifacts not committed、protocol:check。
+
