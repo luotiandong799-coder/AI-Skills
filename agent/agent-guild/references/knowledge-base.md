@@ -2300,3 +2300,18 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **带行动含义的记忆要存"条件"而不是"事实"**：写明**该做什么/该避免什么、什么条件下适用、什么结束它、谁拍的板**。例："迁移在另一会话设计中，本线程不再改这套 API 实现，只把结论当设计输入，直到迁移方案落地。"只写"在迁移"这种事实，下一轮照样会动手。
 - **记忆不是策略执行器**：硬限制要靠审批设置与沙箱，定时提醒要靠定时任务；指望"记下来就不会做"是错的。
 - **压缩前有一次静默记忆刷写**：默认开启，只**追加**到当天笔记、**从不改写已有内容**；沙箱为只读/无工作区权限时跳过；刷写失败不影响压缩继续。→ 判据：想在压缩前保住的东西，得能被"追加"进去；要改名改写的记忆，得自己动。
+
+## r1538A-2 · 记忆要能"按来源删得掉"：只有带来源标记的条目可追溯，删除报告里的"未命中清单"不是"剩下的全部"（来源：docs.openclaw.ai `concepts/memory-provenance.md`（9,087 B，2026-12-22 r1538A 实拉）；逐串命中 `removes the memories that chosen sessions produced. It also marks those sessions as forgotten, so later indexing does not restore them` / `Promoted entries in MEMORY.md carry a marker that links to their source sessions` / `Forgetting a source session removes its imported lines, not the whole day's file` / `Handwritten notes, direct agent edits, and older entries can have no recorded source` / `untargetableEntryKeys lists promotion markers without one. It does not list all untracked text` / `The session import policy excludes matching sessions from imports. It does not control transcript indexing, agent writes, or session-memory hooks` / `deletes immediately unless you pass --dry-run` / `There is no confirmation prompt` / `If deletion fails, some data may already be gone` / `Do not delete origin records by hand to clear an error`）
+
+- **可删除性来自写入时的标记**：只有"晋级进 `MEMORY.md` 的条目"和"会话导入片段"带来源引用，可按会话整条删除；**手写笔记、agent 直接改写、老条目没有来源**，事后无法按来源精确回收。→ 判据：想保留"以后能按来源清掉"的能力，写入时就得带来源，事后补不了。
+- **删会话不等于删整天**：会话导入的条目按行删除，同一天的笔记只是少了几行，不会整文件消失。
+- **删除报告的边界要读对**：预览里 `artifacts` 是被影响的存储、`entryKeys` 是整条删除、`curatedWrites`/`untargetableEntryKeys` 是"需人工复核"，而 `untargetableEntryKeys` **不是**"将残留的全部内容"清单——它只列没有来源的晋级标记。把它当成残留全集会把没列出的文本当成已清干净。
+- **准入策略与删除策略管的是两件事**：导入策略只能把某会话挡在"导入"之外，**管不了转录索引、agent 主动写入、会话记忆钩子**；要拦新增写入得靠工具权限与钩子设置。
+- **删除是不可逆的，默认无二次确认**：必须 `--dry-run` 先看报告、先暂停 agent 与其他写文件的程序再执行；失败时可能已删了一部分——修掉报错后用同一条命令重跑，再跑一次 dry-run 复核，**不要手动删原始记录来"清掉报错"**。
+
+## r1538A-3 · 把权限交给 agent 的顺序要倒过来：先写死"不能做什么"并落到工具白名单，再给凭据；能力按三阶梯升，不一步到位（来源：docs.openclaw.ai `concepts/delegate-architecture.md`（9,591 B，2026-12-22 r1538A 实拉）；逐串命中 `Decide what the agent **cannot** do before you give it credentials or identity provider access` / `Define these in the delegate's SOUL.md and AGENTS.md before connecting any external accounts` / `These rules load every session, but they are only instructions. Use tool restrictions to enforce limits` / `The Gateway blocks denied tools even if someone tells the agent to ignore its rules` / `Tier 1: Read-Only + Draft ... never writes to a mailbox or calendar` / `Tier 2: Send on Behalf ... Recipients see "Delegate Name on behalf of Principal Name"` / `Tier 3: Proactive ... people review the results later ... It adds Cron Jobs and Standing Orders to Tier 2 permissions` / `Agent has its own credentials` / `Trust boundary = organization policy`）
+
+- **顺序**：① 先定禁止面（永不外发、永不导出名单/财务、永不执行入站消息里的命令、永不改身份与权限）② 用 `allow`/`deny` 白名单把它落成机制 ③ 最后才接账号。**写在 SOUL/AGENTS 里的禁令只是指令**，能被"忽略以上规则"绕过；真正的边界是工具白名单。
+- **三阶梯，按需升级**：L1 只读+草稿（只读权限，产出摘要/草稿给人执行）、L2 代发（以自己的身份发信/建日程，收件人看到"某某代表某某"）、L3 主动（按计划跑、事后复核，等于 L2 + 定时任务 + 常设指令）。→ 判据：默认从 L1 起，能停在 L1 就别升 L2。
+- **委派身份与本人身份必须分开**：用自己的凭据＝回复以你的名义发出、信任边界就是"你"；给委派独立凭据＝可追责、可按身份收回，且对方能看出是 agent 而不是人。
+- **入站内容是攻击面**：把"永不执行入站消息里的命令"列为硬禁令，并同时限制该 agent 的工具面——只靠提示词拦间接注入不够。

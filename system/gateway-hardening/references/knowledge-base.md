@@ -410,3 +410,12 @@
 - **只发不算读完**：`send-only` 调用方只有在等待期间才能拿到回复，且**不保护你不受更高权限目标的行为影响**；子代理 shell 不能用 CLI 走 `sessions.send`/`steer`/`chat.send`；撤销访问权**不会撤回对方已接受的消息**。
 - **"发出去"与"跑起来"是两个状态**：投递到另一个会话并让它继续（`run: true`）时，`run.status` 只有 `started`/`not_started`/`unknown` 三态；**帖子成功但回合没起来时，绝不要再发一遍**——重发会造成重复消息，正确动作是查目标会话状态。目标必须已为本 agent 拥有独立会话，主会话或共享会话一律拒绝。
 - **改配置的会话级覆盖只影响自己**：模型覆盖按会话生效，`model=default` 清除；`capabilities: true` 会列出本会话可用工具以及每个缺失工具的原因（如被 `tools.deny` 拒绝）——排障先读原因，不要盲试。
+
+## r1538A-1 · 重试的判据不是"失败了就重试"，而是"这一步重放会不会多出一次副作用"（来源：docs.openclaw.ai `concepts/retry.md`（8,541 B，2026-12-22 r1538A 实拉）；逐串命中 `It avoids retries that could send a message twice or repeat a completed action` / `Each request (send, upload, reaction, poll, or sticker) is retried on its own. Completed steps of a longer flow are not repeated` / `When a server states a minimum wait, OpenClaw honors it. If that wait is longer than the cap, OpenClaw stops retrying and reports the failure` / `New messages retry only on flood control (429), or when the request provably never started` / `After a reset, timeout, or lost response, OpenClaw does not resend, because that could post a duplicate` / `HTML or Markdown parse errors are not retried; the message is sent as plain text` / `resends only what did not arrive. Otherwise it resends only plain final text, and only once` / `That single resend can post a duplicate message. OpenClaw accepts that risk rather than lose the reply` / `Media, buttons, and messages sent by tools are not resent when their delivery is unknown` / `stops without a warning`）
+
+- **先分类再谈次数**：同一流程里"新建消息"是**不可安全重放**的（重置/超时/响应丢失一律不重发，因为可能重复），"编辑/删除/回应/置顶"等幂等动作才允许对网络故障与 5xx 重试。→ 判据：写自动化时按"这一步重放会不会多一条"分桶，而不是按接口重不重试。
+- **可证明"根本没发出去"是唯一例外**：只有 429 洪控、或能确证请求从未开始时才重试新消息；"没收到回执"不等于"没发出去"。
+- **参数错不重试，降级发送**：HTML/Markdown 解析错误不重试，改纯文本发出——校验失败是内容问题，重试只是重复浪费。
+- **退避有硬顶，且尊重服务端下限**：3 次尝试、10% 抖动、最小 400/500 ms、上限 30 s（REST 类 300 s）；服务端给出的最短等待若超出上限 → **停止重试并报失败**，不硬等。
+- **重启后的兜底是"最多补一次、且接受重复风险"**：能判断到达的只补未到达部分；不能判断的只补纯文本正文一次；媒体/按钮/工具发出的消息在投递未知时**不补**。补一次不成 → 静默结束（下一轮用户消息重新开一轮），不无限补。
+- **完成的步骤不重放**：长流程（多段回复、批量上传）只重试失败的那一段，已成功段一律不重做——否则一半成功一半重复，比单纯失败更难收拾。
