@@ -1,7 +1,7 @@
 ---
 name: win-native-app-automation
 description: 用 windows-mcp 驱动 Windows 原生桌面应用（微信电脑版、QQ、任意 GUI 软件）完成查看、点击、输入、发送等实操。当用户说「用我登录的微信/QQ 发条消息」「操作某个桌面软件」「点某个原生应用的按钮」「帮我看看那个窗口」时使用。核心：入口先选对（原生应用走 windows-mcp，不是 bsk）；**关键步骤**（看屏定位、发送后、状态变化、异常）用 `Snapshot(use_vision)` 验证，普通连续操作不逐步截图；中文输入用剪贴板+Ctrl+V；发送类动作优先用键盘 Enter，绝不靠找按钮坐标。含 windows-mcp 不可用时的内置 PowerShell 降级通道、微信 4.x(Qt) 会话列表滚动方法、未读红点识别判据。触发词：微信发消息、电脑版微信、原生应用、桌面软件自动化、windows-mcp、驱动微信、QQ 发消息、点击桌面应用。
-version: 1.3.1
+version: 1.3.2
 agent_created: true
 module: PI
 modules: PI,OI
@@ -310,3 +310,14 @@ Command blocked for security: Add-Type compiles and loads .NET code at runtime
 
 **提升层**：可复用 Skill（GUI 坐标验收）/ 工作流（截图-UIA 对齐前置检查）。触发词：DPI 坐标虚拟化、逻辑坐标、物理坐标、PER_MONITOR_AWARE_V2、ForPerMonitorDPI、no longer transform points、WM_DPICHANGED、GetDpiForWindow。
 **来源**：Microsoft Learn 三页官方一手 WebFetch 200 逐字（2026-11-14 实拉）+ 中文版逐串复核 + CSDN 2026-08-02 实操（登记）；`coordinate virtualization` / `no longer transform points` / `PER_MONITOR_AWARE_V2` / `ForPerMonitorDPI` 全库 0 命中 ⇒ 净新。WB 不往豆包自留地两文件落地。
+
+## r1533B-2 · 工具失败按"它可能改了什么"分流：只读的再观察、可能变更且结果未知的先对账、没发出去的不算不确定 · 来源：同上 `agent/docs/guides/budgets-and-audit.md`（SHA `be0138b6647edb81a2a9189d27b53bbc5ff74834`）
+
+- **★分流依据是副作用面，不是错误类型**：原文 `Tool failures are handled by what the tool could have changed`。截屏、无障碍读取、缩放、图像分析、等待、只读终端/浏览器/文件操作都算**只读**；执行命令的 `task_command` **不算只读**。
+- **★只读失败 → 重新观察，不当作已变更**：失败后让模型再观察一次，只有修正次数超过 `tool_retries` 才判该步失败。
+- **★"可能变更"是保守档，未知一律按可变处理**：`Unknown tools and commands are treated as mutating`；一旦结果未知或服务报告可能有副作用，该步以 `uncertain_call_id` 结束，**先对账目标现场再继续**，不许直接重试。
+- **★没发出去的调用永不算不确定**：`Calls rejected before they are sent are never marked uncertain`——被参数校验或策略拦下的调用可以放心重试。
+- **★重试预算与失败码要分开记账**：`tool_retries`（默认 3）只数**同一工具的连续修正**；用尽后用**最后一次读工具的失败码**报错（如 `service_transport_error`），若修正的是参数这类问题则报 `tool_retries_exhausted`。
+- **★被暂停/重启打断的只读调用，结果从历史里补**：`Read-only calls interrupted by a pause or restart are answered in the saved history so the step can resume`——重放只读调用是安全的，重放写调用不是。
+- **判据**：一次点击/一次提交返回超时，先问"它有没有可能已经生效"；答"可能"就只能去现场查，不能重发。
+- **提升层**：工作流（GUI/远端操作的失败处置）／工具（不确定态与对账字段）／可复用 Skill（副作用分级清单）。触发词：uncertain_call_id、只读 vs 可变、tool_retries、对账、rejected before sent。

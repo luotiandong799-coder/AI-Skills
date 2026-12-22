@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.4
+version: 1.10.5
 agent_created: true
 module: SI
 description: >-
@@ -183,3 +183,12 @@ description: >-
 - **判重**：`system/remote-exec-world` §r1530B-3 管"工作区非沙箱、链接 worktree 每次写入查注册"；本条管**清理与所有权归属、失败保留语义、平台能力前置判断**，重叠约 25%。全库 `worktree remove` 0 · `进程树` 仅在执行纪律里泛指。
 - **提升层**：工具（worktree 生命周期与清理）／工作流（中断后的现场保留）／可复用 Skill（临时目录清理检查单）。触发词：owned by registration、path disappeared stop、retain for inspection、process-tree ownership、refuse before spawn、prepared dir not deleted by pathname、legacy paths allowlist。
 
+## r1533B-1 · 任务预算要分三层记：步 / 子步 / 请求，且"用满"不等于"做完" · 来源：GitHub `NVIDIA/NOCA`·`agent/docs/guides/budgets-and-audit.md`（SHA `be0138b6647edb81a2a9189d27b53bbc5ff74834`），2026-12-22 r1533B 经 GitHub MCP 实拉
+
+- **★三层额度各管一段，不能互换**：`max_steps` 管计划步（默认 400）、`max_substeps` 管**每个 executor** 的模型预测次数（默认 400）、`max_model_requests` 管整任务**所有**模型请求（planner/executor/vision/assessment/compaction 全算，默认不设上限）。判据：拿"步数"当"动作数"或反过来，预算永远对不上账。
+- **★子步不是动作**：一次预测里点几个工具只算**一个子步**；最终答复、追问澄清、输出不合法后的重试**都算**子步；某次预测的 provider 全部重试失败**仍算一个子步**；**恢复后被批准过的工具重跑不占新预测**。原文 `A prediction that asks for several tools counts as one substep` / `Running a tool that was already approved, after a resume, does not use a new prediction`。判据：要比较两次运行，必须把**预测尝试数、成功响应数、实际动作数**分开数。
+- **★并发不摊薄，而是各自满额**：每个并发 executor 都有**自己的** `max_substeps`，剩余额度**不在它们之间平分**；设了 `max_model_requests` 时会**预留一个请求给规划与收尾**。
+- **★预算耗尽是一个失败态，不是成功态**：额度用完后该步以 `substep_budget_exhausted` 结束并走正常失败处理，原文 `The agent never reports success because a budget ran out` / `A cap prevents overspending but cannot promise that every branch finishes`。
+- **★限额与恢复的方向不对称**：计数跨暂停、审批与重启累积；**调高限额不给运行中的任务加额度**，**调低则按更严的值生效**；无上限的任务恢复时可以接受一个 `max_model_requests`，且按**已用量**校验；进程在"已预留未发送"时崩溃，这个请求**仍可能被计入**。
+- **判别**：给任意 agent 加预算，先写清"记的是预测还是动作"，再写清"改配置对在跑的任务有没有效"——这两条不写清，预算就是装饰。
+- **提升层**：工具（预算记账口径）／工作流（长任务额度与恢复）／可复用 Skill（预算字段设计清单）。触发词：max_steps、max_substeps、max_model_requests、substep_budget_exhausted、预算恢复、并发额度。

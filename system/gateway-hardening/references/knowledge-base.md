@@ -381,3 +381,14 @@
 - **★维度不一致就报不匹配**，不要拿两套不同维度的向量去比——那算出来的分数没有意义。
 - **★降级期间保住可用性**：本地 embed 失败仍保留对已建索引的关键词访问，记录降级 provider 到状态与日志。
 - **★提升层**：工具（检索降级策略）／工作流（故障可见性）。触发词：404/405/501 记录、401 不记录、静默降级、全零向量、维度不匹配、broken provider visible。
+
+## r1533B-3 · "选了某个人"不是"他批准了"：参与者身份只借权限、不借意愿，子会话也不继承名册 · 来源：docs.openclaw.ai `concepts/session-tool.md`（47,870 B），2026-12-22 r1533B 实拉；逐串命中 `Selecting a user does not mean that person requested or approved the action` / `Children do not inherit the parent's participant roster` / `A guest's continuation stays that guest; it never inherits the session owner's privileges` / `Unattributed host events, such as restart resume, use the session principal's current authority` / `When no person has authority, a person must resume the work before selecting a user`
+
+- **★身份与同意是两件事**：在会话工具上带 `user:` 只表示**用这个已验证参与者的权限**执行；原文明确 `Selecting a user does not mean that person requested or approved the action`。判据：把 `user` 参数当成"已授权"是越权，审批要走审批通道。
+- **★未知或已撤销的参与者直接拒绝**，不能"降级成默认人"继续跑。
+- **★子会话不继承父的名册**：`Children do not inherit the parent's participant roster`——派生的子会话要自己重新解析身份，父会话里能用的人不等于子会话能用。
+- **★续跑沿用发起者，不升级**：执行完成、子代理交接、Goal 这类系统续跑**保留发起调用者当前的权限**；**访客的续跑仍是访客，永不继承会话主的特权**。
+- **★无归属的宿主事件用"会话主体"的当前权限**（如重启恢复）；**当没有任何自然人持有权限时，必须先由人恢复工作，才能再选 `user`**。
+- **★建会话与可见派生同权，且渠道发送者不会"借身份"**：`sessions_create` 的权限等于 `visible: true` 的 `sessions_spawn`，新会话记录请求者为父并继承其沙箱要求、权限模式与工具上限；对**已认证但没有绑定档案的渠道发送者**，传入的 `user` 被忽略，按未传处理，**不会借用别人的权限，也不会把发送者绑到那个档案上**。
+- **判据**：多入口系统里，"谁在说话""谁批的""用谁的权限"必须是三个字段；合成一个必然出现"访客用主人权限"。
+- **提升层**：工作流（多参与者/多渠道会话的授权）／工具（会话创建与续跑的权限继承）／可复用 Skill（身份与同意分离的验收清单）。触发词：participant roster、guest continuation、sessions_create 同权、user 选择≠批准、无归属宿主事件。
