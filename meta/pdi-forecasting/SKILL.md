@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet 等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.71.0
+version: 1.72.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -490,11 +490,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## §r1489M · BSTS 贝叶斯结构时间序列：状态空间分解+反事实（PDI · 2026-12-20 实拉，Google原论文+BayesianStatistics+MetricGate+topazape+Inferensys+FfLabs ≥5 独立域一手；全文 `references/r1489M_BSTS贝叶斯结构时间序列.md`）（本行仅留路由，内容零丢失）
 
-## §r1490C · HP 滤波：惩罚趋势二阶差分提取周期（PDI · 2026-12-20 实拉，statsmodels 官方源码+BDE dt0728e+MathWorks 官方+MetricGate ≥4 独立域一手；全文 `references/r1490C_HP滤波趋势周期分解.md`）
-- **★独点1·目标函数与 λ**：min Σ(y_t−τ_t)²+λΣ[(τ_{t+1}−τ_t)−(τ_t−τ_{t−1})]²，λ=0 趋势=序列、λ→∞ 退直线；statsmodels 用 T=(I+λK'K)⁻¹X 稀疏求解。季度 λ=1600/年 100/月 14400（HP原建议）；Ravn-Uhlig 时间加总一致 λ_D=k⁴λ_Q→年 6.25/月 129600；BDE 指 λ 无直观解释、年度取值文献分歧大（10/100/400）。报 HP 必写 λ+频率+依据。与 §r892C STL（Loess 季节趋势分解、robust 时变季节）分工：本条惩罚平滑提商业周期、无季节项。
-- **★独点2·端点偏误**：MathWorks 明示 two-sided 用未来值算 t 时刻→末端 anomalous end effects、unsuitable for forecasting；one-sided 因果不修订。HP 是平滑器/预处理非预测器，不给未来区间。
-- **★独点3·批评与交叉验证**：BDE 列 Cogley-Nason/Harvey/King-Rebelo 大量批评但 IMF/OECD/ECB 仍作商业周期核心范式；MetricGate 建议 STL+HP 双法交叉验趋势信号。判据：趋势判断双方法交叉、不单报一条 HP 趋势当真值。边界：不处理季节、λ 主观、端点偏误、无有限样本覆盖、结构突变期趋势被误抽。判重五重锁全库0专节；四态=增，豆包自留地 0 落地。触发词：HP滤波、Hodrick-Prescott、趋势周期分解、lambda 1600、Ravn-Uhlig、商业周期、平滑器。
-## §r1491C · 经验模态分解 EMD / Hilbert-Huang：数据自适应基，无预设基底（PDI · 2026-12-21 实拉，百度百科+科普中国+国家学术搜索+MetricGate+黄金科学技术+国家图书馆 ≥6 独立域一手；全文 `references/r1491C_经验模态分解EMD.md`）
-- **★独点1·两步与 IMF 两条件**：HHT（黄锷1998）① EMD 把信号自适应分解为有限 IMF+残余，② 每 IMF 作 Hilbert 变换、相位求导得有物理意义的瞬时频率、汇总 Hilbert 谱。IMF 两条件：极值点总数与零交越点相等或至多差1、上下包络均值近零。基由数据局部时间尺度决定非预设——区别于傅里叶/小波固定基。与 §r892C STL（参数化、robust 季节）分工：本条数据自适应、提取多尺度本征模态与瞬时频率。
-- **★独点2·两缺陷与改进**：模态混叠（不同尺度混入同一 IMF 或同尺度被拆散，成因=密集模态相互作用+间断事件干扰）、端点效应（端点缺极值→样条包络失真）；改进=EEMD/CEEMDAN 加噪集合平均（相邻 IMF 相似则加大噪声或集合规模）、FM-CEEMD、镜像/多项式/欧氏+皮尔森综合指标 P 延拓。无闭合数学基础（算法定义非变换推导）、对终止准则 ε 敏感（发表须写明）、计算贵（EEMD 数百集合远慢于 FFT/DWT）。
-- **★独点3·适用与预测用法**：定态性不成立才用（非定态频谱随时间变/非线性频率调制/无合适预设基底/要瞬时频率/去趋势残差优于多项式），否则傅里叶/小波更快且理论完备。预测用法=分解后各 IMF+残差分别建模再叠加：EEMD 把边坡位移分趋势项(HW 三次指数平滑)+波动项(PSO-ELM)分项预测叠加，优于 BP/Elman 单模型（黄金科学技术实证）。与 §r815C GARCH（连续波动率聚集）分工——EMD 是信号分解预处理非波动率模型。判重五重锁全库0专节；四态=增，豆包自留地 0 落地。触发词：EMD、经验模态分解、IMF、本征模态函数、Hilbert-Huang、HHT、模态混叠、端点效应、EEMD、CEEMDAN、瞬时频率。
+## §r1490C · HP 滤波：惩罚趋势二阶差分提取周期（PDI · 2026-12-20 实拉，≥4 独立域一手；全文 `references/r1490C_HP滤波趋势周期分解.md`）（本行仅留路由，内容零丢失）
+## §r1491C · 经验模态分解 EMD / Hilbert-Huang：数据自适应基，无预设基底（PDI · 2026-12-21 实拉，≥6 独立域一手；全文 `references/r1491C_经验模态分解EMD.md`）（本行仅留路由，内容零丢失）
+## §r1534C · GAMLSS 分布回归预测：协变量同时驱动位置/尺度/偏度/峰度（PDI · 2026-12-22 实拉，gamlss.com 官方+Rigby&Stasinopoulos+Cambridge 2024+地理科学进展+体育科学 ≥5 独立域一手；全文 `references/r1534C_GAMLSS分布回归预测.md`）
+- **★独点1·从 X→E(y) 到 X→D(y)**：Rigby & Stasinopoulos (2005) 令 y~D(μ,σ,ν,τ)，每个参数各有加性预测子 g_k(θ_k)=X_kβ_k+Σs_kj(x_kj)，分别管位置/波动/偏度/尾部；`gamlss.dist` 100+ 分布含截断/删失/零膨胀/有限混合。直接给条件分布→区间预测与异常 z-score/百分位曲线。与 §r1412C 分位数回归（不设全分布）、§r864B conformal（无分布有限样本覆盖）、§r815C GARCH（仅条件方差）分工。
+- **★独点2·GAIC 与归一化分位残差**：GAIC=GD+#·df（GD=−2lnL，#=2 AIC/#=log(n) SBC），stepGAIC/stepGAICAll.A/B 逐或全参数选项；连续用 r_i=Φ⁻¹(F(y_i|θ̂))、离散用随机化分位残差，模型正确时真值恒标准正态；诊断四件=residuals QQ / worm plot wp() / Q.stats（|Z|>1.96）/ centiles 百分位曲线。R 生态 gamlss / gamboostLSS / bamlss。
+- **★独点3·判据与边界**：报分布预测写四件（分布族与四参数链接、GAIC 惩罚因子、分位残差诊断、区间是条件分位还是 conformal 覆盖）；适用于强偏态厚尾与需同时预测波动和尾部（WHO 生长曲线/GLI/IMF/英格兰银行/水文）。边界=强分布假设不可免、多参数易过拟合、计算贵、不自带有限样本覆盖。判重全库「GAMLSS/分布回归」0 专节，四态=增，豆包自留地 0 落地。触发词：GAMLSS、distributional regression、μ σ ν τ、GAIC、normalized quantile residuals、worm plot、centile curves。

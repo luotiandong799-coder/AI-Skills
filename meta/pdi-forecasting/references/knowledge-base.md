@@ -288,3 +288,8 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **覆盖率靠标定集无偏性换来**：8 个模型-基准设置、48 个微调 checkpoint 上，标定样本在微调时见过 → 名义 90% 覆盖率实测只剩 59.1%（未见标定样本为 90.0%）；只暴露一半标定样本平均 81.1%。
 - **注水表现为预测集变窄**：平均预测集 2.28→0.98，8.2% 预测集为空——看起来更「精确」，实际是把不确定性压掉；累计得分可拉回 85.3% 但预测集涨到 2.54，退化幅度随模型/监督/分数/种子变化。
 - **判据**：凡给「精确度/区间/置信」类结论，必报标定样本与训练样本是否重叠、重叠比例；同一数据既训又标时覆盖率不能当有效区间，只能写「名义覆盖率 + 已知泄漏方向」。触发词：conformal prediction、标定泄漏、覆盖率 59.1%、预测集为空、名义覆盖率。
+
+## §r1534C · GAMLSS 分布回归预测（PDI · 2026-12-22 实拉；全文 `references/r1534C_GAMLSS分布回归预测.md`）
+- Rigby & Stasinopoulos (2005)：y~D(μ,σ,ν,τ)，各参数独立加性预测子 g_k(θ_k)=X_kβ_k+Σs_kj(x_kj)，从 X→E(y) 扩到 X→D(y)；gamlss.dist 100+ 分布含截断/删失/零膨胀/混合，直接产区间预测与异常 z-score/百分位曲线。与 §r1412C 分位数回归、§r864B conformal、§r815C GARCH 分工。
+- GAIC=GD+#·df（GD=−2lnL，#=2 AIC/#=log(n) SBC）；连续用归一化分位残差 r_i=Φ⁻¹(F(y_i|θ̂))、离散用随机化分位残差，模型正确时真值恒标准正态；诊断四件=QQ / worm plot wp() / Q.stats(|Z|>1.96) / centiles。R 生态 gamlss / gamboostLSS / bamlss。
+- 判据写四件（分布族与四参数链接、GAIC 惩罚因子、分位残差诊断、区间口径）；边界=强分布假设、多参数易过拟合、计算贵、不自带有限样本覆盖。触发词：GAMLSS、distributional regression、μ σ ν τ、GAIC、normalized quantile residuals、worm plot、centile curves。

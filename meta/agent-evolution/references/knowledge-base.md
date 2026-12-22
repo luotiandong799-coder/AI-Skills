@@ -530,3 +530,8 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - **★基线必须单独落一份文件，报告只讲改后**：`harness2-judge --bases` 打分 reference executions 写出 `base_judged.json`，与 `judged.json` 并列；而 `harness2-report covers the refined harness only`。→ 判据：**报告页只有改后数字，对照必须能从旁边的 base 文件取到**；只有一条曲线的"提升"不可核。
 - **★失败的评测保持未计分，不补零**：`Failed evaluations remain unscored rather than being counted as zero`——补零会把"没跑成"算成"跑砸了"，同时把分母做小。→ 判据：**未跑 ≠ 失败**，两者要分开计数。
 - **提升层**：工具（分区库与对照文件）／工作流（读写顺序防泄漏）。触发词：per-domain library、earlier entries、base_judged、unscored、五维分库。
+
+## §r1534B · 测试时训练 TTT（AI · 2026-12-22 实拉；全文 `references/r1534B_测试时训练TTT.md`）
+- 第一代（ICML 2020, arXiv:1909.13231）：单个无标签测试样本变自监督问题，预测前更新 θ(x)，实验用 90° 旋转角预测；凸模型有效条件=主辅任务梯度相关。与 §r876C TTS 分工：TTT 改权重，TTS 不改。
+- 第二代 TTT-Layers（ICML 2025 PMLR 267, arXiv:2407.04620）：隐藏状态本身是模型 f(W)，更新规则=自监督损失一步梯度下降；TTT-Linear/TTT-MLP 在 125M–1.3B 随上下文持续降困惑度，Mamba 16k 后平台期；TTT-MLP 仍有 memory I/O 挑战。
+- ICML 2026 决策论视角：核机制下 TTT=隐式贝叶斯推断；谱匹配 prompt 信噪比+对齐 query 相关方向才降误差；prompt 证据选步数有 PAC-Bayes 防过拟合保证。判据写四件（辅助目标/步数与子空间/是否改权重/流式与偏移假设）。触发词：test-time training、TTT-Linear、TTT-MLP、update subspace、PAC-Bayes。
