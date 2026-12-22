@@ -1,6 +1,6 @@
 ---
 name: ki-knowledge-graph
-version: 1.1.3
+version: 1.1.4
 description: 知识图谱 / GraphRAG（Knowledge Intelligence）。当需要从大量文档/语料构建知识图谱、做跨文档多跳问答、全局主题归纳、实体关系推理，或问"GraphRAG 怎么用 / 知识图谱怎么搭 / 文档间关系"时调用。提供 GraphRAG 四阶段（实体关系抽取→Leiden 社区检测→分层社区摘要→local/global 查询）、LightRAG 双层检索与增量更新、图谱何时优于向量 RAG 的判据，以及实体漂移/陈旧图/成本等坑。不用于单点事实查询（向量 RAG 更优）。
 module: KI
 modules: KI,CI
@@ -110,3 +110,15 @@ modules: KI,CI
 - **★四类日期各管各的**：发生时间（事件何时发生）、有效期（断言何时成立）、截止时间（谁的期限，**永不用于排程**）、失效时刻。混成一个 `date` 字段，后面所有查询都会错。
 - **★署名三态要分开**：agent 保存当前版本才带 "Saved by"；运营手工保存、外部编辑、导入都没有署名。**来源归属与说话人归属是两件事**，不能互相顶替。
 - **判重**：库内 `空值纪律` · `左闭右开` · `Saved by` 均 0；与 §r1525B-2（日期归属四律）分工——那条管"这个日期属于谁"，本条管"没有日期怎么办、有效期怎么算"。**提升层**：工作流（记录/字段设计）／可复用 Skill（时间字段四问）。触发词：空值、有效区间、过期离场、occurrence、expires_at、Saved by。
+
+## r1528A-3 · 遗忘的"整条移除"语义与执行顺序（在 §r1524C-1 验收线之上只补增量）
+
+前置：可清范围五类残留、空预览不是证明、curated 文件牵连、按 agent 分别复核、先核对会话 ID——已在 §r1524C-1，不重复。本条只补删除**语义与顺序**：
+
+- **★命中任一来源就整条删，拒绝做"减法"**：`A tracked entry with any selected origin is removed whole, even when it also has unselected origins`；系统明确不会让模型把某人的贡献从合并文本里减出来（`does not ask a model to subtract one person's contribution from merged prose`）。→ 判据：**要能按人删，就得写入时按来源分条**；先合成一段散文、再想事后剥离，物理上做不到。
+- **★没有 origin 行就没有血缘删除**：`No origin row means no lineage-based deletion`——手写笔记、agent 直改、血缘机制上线前入库的内容都删不掉，只能靠精确引用或整篇 scrub；事后补录**不会**追溯补血缘。→ 判据：入库那一刻没记来源，等于放弃了日后按来源删除的能力。
+- **★顺序是"先写遗忘标记 → 再删产物 → 索引发布前再查一次"**：`Indexing checks again before publishing chunks`，这样删之前生成好的索引结果无法把数据复活；preview 是从当前状态现算的、不是存档的删除计划（`computed from current state, not saved as a deletion plan`），敏感清理要先暂停直写与外部写入再重跑 preview。重复 purge 不会解除排除——遗忘是粘性的。
+- **与 §r1115A 分工**：那条管"写进来时按断言记出处"，本条管"删出去时按出处删、删不掉要如实承认"。
+- **提升层**：工作流（入库即分源的记录设计）／可复用 Skill（删除三段式执行顺序）。
+
+来源：docs.openclaw.ai `concepts/memory-provenance`（256,896 B，2026-12-22 r1528A 重拉，英文串逐字命中）。

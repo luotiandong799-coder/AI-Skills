@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.15
+version: 2.31.16
 module: CI
 modules: CI
 ---
@@ -304,3 +304,25 @@ modules: CI
 - **渲染上下文表要用 `effective_budget`**：live `token_usage` 事件带这个字段，`allowing clients to render a context meter without treating the model's full window as the active compaction budget` —— 把满窗当预算会误报"还剩很多"。
 
 来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`（SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1527B 经 GitHub MCP 实拉）。
+
+## r1528A-1 · 裁剪投影的持久化与边界（在 §r1083B 双门控之上只补增量）
+
+前置：门控水位、`clear_at_least`、保住最近 3 个工具调用、先清后压、deny 名单已在 §r1083B 写清，不重复。本条只补它没写的三件"边界事"：
+
+- **★超长结果不是删、是掐两头留中间窗口**：`results over 4,000 characters keep their first and last 1,500 characters`。→ 判据：几千字符的结果整条清掉，省下的 token 抵不上一次缓存重写；留首尾才能保住结论与报错行。
+- **★投影要能跨重启回放，且增量有封顶**：改动按增量记录，`a full checkpoint after at most 31 deltas or before accumulated delta payload reaches 64 KiB` 就压成一次全量检查点；重启/换运行时回放到最近的检查点。跨这种格式变更回滚时要先备份（`preserve a backup when rolling back across this format change`），老运行时读不了"最后一个全量检查点之后的增量"。→ 判据：只写"投影存在内存里"的方案，重启后要么重建要么失效。
+- **★图片块不参与裁剪，别用标记替换已发出的图**：`Replacing an already-sent image with a cleanup marker changes the prompt prefix and discards the provider's cached context`；旧图由压缩/历史窗口负责。另两条硬线：最近 3 个 **assistant 回合**整段不剪、会话首条用户消息之前不剪（保 bootstrap 上下文）。→ 判据：图与"开场读进来的背景"是裁剪的两块禁区，动了就丢缓存或丢前提。
+
+来源：docs.openclaw.ai `concepts/session-pruning`（252,985 B，2026-12-22 r1528A 重拉，以上英文串逐字命中）。
+
+## r1528A-2 · 压缩的三处止损与告警（在 §r1503B-1 十段检查点之上只补增量）
+
+前置：十段结构、`(none)`、6,000 预算、1.5 倍重写、消息编号引用、20k 原样尾段已在 §r1503B-1，不重复。本条只补"什么时候压、压不动怎么办、压残了怎么告警"：
+
+- **★触发线是两条取小**：`min(窗口 85%, 窗口 − 输出预留)`；历史侧还有一道 `80% of its 16 MiB or 10,000-entry load limit` 的装载上限，用**存下来的会话**算而不是只看给模型看的那份。指令与工具本身占满时，缩短对话救不了——别把"压不动"误判成"压得不够"。
+- **★超限只压一次、只重试一次**：provider 报 too large 时压一次重发一次，第二次还失败就报错，不做第三轮。失败要么报 provider 错误、要么报 context limit；**重开会话修不了 provider 侧错误**（如余额不足），别用"新建会话"当万能解。
+- **★压残必须显式告警，三种都算降级**：缺标题/引用不存在的消息/为塞进预算丢过老消息 → 一定发警告，老历史缺失时明确说"保存的历史没被删，请重发关键细节"。判据：静默产出一份看着完整的摘要，比报错更危险。
+- **★原请求本身太大时的降级顺序是固定的**：图片换占位 → 压最老的工具结果 → 大参数换占位 → 才考虑丢更老消息；**存下来的会话保留完整参数**。摘要请求也各只给一次重写机会，且每次都要记用量回执（只进账本，不进模型上下文）。
+- **★冷回来的两条路**：末次请求 ≥150,000 token 且缓存还热 → 空闲期预写检查点；缓存已冷且没有就绪检查点 → 用"有界回看"（只在能砍掉 ≥15% 历史时才用），不压也不重放全量。
+
+来源：docs.openclaw.ai `concepts/compaction`（267,901 B，2026-12-22 r1528A 重拉，以上英文串逐字命中）。
