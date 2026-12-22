@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.7
+version: 1.23.8
 agent_created: true
 module: SI
 description: >-
@@ -373,3 +373,11 @@ description: >-
 - **★一句判据**：问"这个 agent 的权限上次是什么时候批准的"——**没人答得出，就等于已过期**，先收权再跑。
 - **★谁能说不**：批准人必须不是建造者本人，且退回/叫停**不会因为"拖慢进度"被追责**；退回不是选项时，那个"owner"只是替罪的人。
 - **★提升层**：工作流（授权台账四列：能力/批准人/批准日/到期日）／可复用 Skill（到期判定问句）。触发词：approval expiry、end date、new write access resets approval、scope 扩张重批、能说不的人。
+
+## r1522C-2 · 凭证"用得到但拿不到"：注入点必须落在 Agent 安全边界之外，环境变量只是出站时的占位符（来源：同上 WaytoAGI 常驻 Agent 架构分析第 7.3 节 `凭证：Agent 用得到，但拿不到`（747,605 B，2026-12-22 r1522C 实拉；逐串命中 `Agent 发出不带凭证的请求，代理注入真实凭证后再转发` / `代理放在 Agent 安全边界外，负责注入凭证、维护白名单、记录审计日志` / `Envoy 的 credential_injector、mitmproxy、Squid、LiteLLM` / `无网络的容器加代理的 Unix socket，或只通过 vsock 连接代理的虚拟机` / `环境变量类在沙箱里只是占位符，请求出站时才替换成真实值` / `用 allowed_hosts 限定目标主机、用 injection_location 限定只替换请求头或请求体` / `mcp_oauth（可自动刷新）、static_bearer、environment_variable`）；全库 `credential_injector` 0 · `allowed_hosts` 0 · `injection_location` 0，与 §r1510C-3（占位符写法）、§r1397B-2（外部密钥库边界）非同轴）
+
+- **★默认形态：Agent 发"不带凭证的请求"，代理在出站时注入**。凭证只存在于 Agent 安全边界之外的代理里，代理同时负责白名单与审计日志。→ 判据：**Agent 进程里能 `env` 出来的密钥，迟早会被写进日志、上下文或子进程**；能不给就不给。
+- **★网络隔离要"物理到不通"**：无网络容器 + 代理 Unix socket，或只经 vsock 连代理的虚拟机。→ 判据：只在应用层"记得别访问外网"等于没隔离；隔离要体现为"根本没有路由"。
+- **★沙箱里的环境变量只是占位符，出站才替换成真值**：并配两条收窄——`allowed_hosts` 限定可发往哪些主机，`injection_location` 限定只替换请求头或只替换请求体。→ 判据：能替换到任意位置，就等于凭证明文可被拼进 URL 或正文而外泄。
+- **★凭证按"终端用户"分仓，三类形态够用**：`mcp_oauth`（可自动刷新，适合会过期的第三方授权）、`static_bearer`（长期令牌）、`environment_variable`（占位符注入）；每个用户一个仓、创建会话时引用。→ 判据：多人/多账号场景共用一个凭证仓，等于把 A 的权限借给 B。
+- **与 §r1510C-3 分工**：那条管"文档里怎么写假占位符"，本条管**运行时真凭证放在哪、怎么进请求**。→ **提升层**：工具（注入代理与白名单）／工作流（凭证边界设计）／可复用 Skill（凭证边界自查四问：进程里有没有、能不能发到任意主机、替换位置是否受限、是否按用户隔离）。触发词：凭证边界、注入代理、credential_injector、vsock、Unix socket、allowed_hosts、injection_location、vault、mcp_oauth。
