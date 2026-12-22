@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.19
+version: 1.18.20
 agent_created: true
 module: EI
 description: >-
@@ -439,3 +439,12 @@ description: >-
 - **★幂等靠"重放"而不是"去重表"**：中断的 pass 重放而不重复；单库失败不阻断其它库；不存在的库**从不创建**；Gateway 停机错过的时点，下次启动 60 秒后补跑。→ 判据：定时维护要能随时被杀掉再跑，而不是靠"上次跑到哪"的簿记。
 - **★默认结果是"不改"**：需要重构/拆分页面时，报告必须说出理由，且不许丢引用。→ 判据：把默认值设成 no-change，才敢让它无人值守地跑。
 - **判重**：库内 `relink` · `重放不重复` · `宁缺勿猜` 均 0；与 §r1512B（零 token 监视器）不同轴——那条管"有没有变化才起线程"，本条管"起了之后只做一件可判定的事"。**提升层**：工作流（维护 pass 分层排程）／可复用 Skill（定时维护三问：不做模型判断吗、入队条件可判定吗、被杀掉能重放吗）。触发词：维护 pass、relink、未链记录、幂等重放、补跑、默认不改。
+
+## r1526A-2 · 多 agent 并发同仓：让"读旧"的 agent 自己决定重读，而不是给文件加锁或禁止并行（来源：GitHub `1jehuang/jcode`·`README.md` Swarm 段，SHA `44bd6a231ef5d9704e4134e536a40b1e05560f16`，2026-12-22 r1526A 经 GitHub MCP 实拉；逐串命中 `When agent A edits a file that agent B has read (code shifting under its feet), the server notifies agent B` / `Agent B can ignore it if it is not relevant, or it can check the diff to make sure that it doesn't conflict` / `Each agent has messaging abilities, capable of DMing just one agent, broadcasting to all other agents hosted by the server, or just agents working in that repo` / `Agents are also able to spawn their own swarms autonomously` / `turns the main agent into a coordinator and the spawned agents into workers`）
+
+- **★并发写冲突的正解是"失效通知"，不是写锁**：兄弟 agent 改了 B 读过的文件，服务端只通知 B"你脚下的代码动了"，由 B 判定忽略或主动看 diff。加锁会把并行变成串行、还要求事先声明读集；事后通知只需要记录"谁读过哪个文件版本"。
+- **★通知必须允许"忽略"**：不是每条失效都与 B 的任务相关，强制重读等于用噪声换安全。判据：通知里给出"改了什么"的最小证据（diff 或路径+行段），让接收方能一次判定。
+- **★消息面要三档而不是一档**：单发（DM 某个 agent）／广播全体／按仓库广播——同仓 agent 才需要知道代码动了，跨仓广播制造无关噪声。判据：默认落到"同仓"，升级到全体要显式选择。
+- **★worker 可自举**：主 agent 能自己 spawn 团队并把角色转为 coordinator，组、消息通道、完成状态由服务端托管。判据：委派链上必须能回答"谁是 coordinator、哪些是 worker、状态在哪看"，答不出就不要自举。
+- **判重**：`stale` 现有条目讲浏览器快照 ref 失效（`pi-perception`）与构建摘要过期（`ei-reliability`），`fencing token`（`execution-intelligence` §r773B-2）讲**拒绝过期写**；本条讲**写入已发生后通知读过的人**，是第三类，重叠 <20%。`bot loop protection`（本条技能 §r1503C-2）管双 bot 往返限流，也不重叠。
+- **提升层**：工具（读集+版本登记、失效通知）／工作流（并行分工不串行化）／可复用 Skill（协作协议三档消息面）。触发词：code shifting under its feet、stale read notification、ignore or diff、swarm、coordinator/worker、broadcast scope。

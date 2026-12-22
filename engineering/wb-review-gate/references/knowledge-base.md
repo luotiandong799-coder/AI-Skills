@@ -193,3 +193,13 @@ description: >-
 - **★检查的边界要写清**：类型检查不证明业务正确，测试受覆盖率约束，模型评审会偏好长答案。→ 判据：把某一档当成"全部验证"就是把未覆盖的部分当成已通过。
 - **★任务说明要写成"可判定的"，不是"可理解的"**："修复 `test_stats.py` 暴露的问题，且不得修改测试"能进循环；"把代码处理好"不能。→ 判据：说明里缺少"改哪个文件/不许动什么/怎么算过"，执行体会自己发明判据。
 - **提升层**：工作流（验证前置）／可复用 Skill（四档验证清单）。触发词：r^T、检测概率 d、错误发现率、验证阶梯、你确定吗、可判定任务说明、不得修改测试。
+
+## r1526A-3 · 收尾必须交"后续方向"评审：按对原始请求的相关度分四档，前三档直接变成待办，缺评审则拒收（来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`「Reviewing future directions」，SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1526A 经 GitHub MCP 实拉；逐串命中 `When a write completes the last open todo, include future_work in that same call` / `Compare the result to the original user request, not just the last subtask` / `Use [] when there is nothing left to suggest. Do not invent work.` / `A missing review rejects the write before any item is marked complete` / `requested` / `The user explicitly asked for it. Jcode automatically adds a pending todo in a new phase` / `optional` / `A nice-to-have stays a note` / `Changing auto-poke settings affects whether an unfinished checklist triggers another turn, not whether the todos are created`）
+
+- **★"做完"要对着原始请求复核，不是对着最后一个子任务**：原文 `Compare the result to the original user request, not just the last subtask`。子任务全绿但原始诉求没满足，是收尾阶段最常见的假完成。
+- **★四档相关度决定去向，不是让人再选一次**：`requested`（用户明说要的）/`necessary`（不写就不算交付）/`related`（授权范围内直接推进）/`optional`（可有可无）。前三档**在同一次调用里自动生成待办**，第四档只留备注——不需要再来一轮"要不要做"。
+- **★缺评审就是拒收，不是警告**：`A missing review rejects the write before any item is marked complete`。把"想清楚还剩什么"变成写操作的硬前置，而不是靠自觉。
+- **★宁可空着也不许编**：没有后续就给 `[]`，原文 `Do not invent work`。为了显得完整而虚构后续，比空列表更糟。
+- **★生成待办 ≠ 立刻再跑一轮**：待办是否触发下一轮由自动催办设置决定，但待办本身已经落地。判据：收尾报告里能指出"哪些是新生成的待办、哪些只是备注"。
+- **判重**：全库 `future_work` 2 处均为其他语境；与 `wb-review-gate` 既有闸门互补——既有条管"改动前/合并前"的评审，本条管**最后一个待办关闭时的出口评审**。
+- **提升层**：工作流（收尾出口）／可复用 Skill（四档相关度→去向的映射表）。触发词：future_work、four relevance tiers、requested/necessary/related/optional、rejects the write、do not invent work。

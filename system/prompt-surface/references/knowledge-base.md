@@ -85,3 +85,15 @@
 - **★summary 是给下游模型/人看的唯一字段，不是可选装饰**：官方要求每个事件都必须发 summary；实在没有合适的摘要，就把 payload 转成字符串当 summary。→ 判据：summary 写成"谁+做了什么+关键数值"的一行；不要塞整段 JSON 进 summary（下游一读就爆上下文），也不要留空（下游只能猜）。
 - **★"实时"要在名字里说清**：官方约定源名以 `New` 开头、单数、首字母大写、不带应用名；实时源要加 `(Instant)` 后缀，因为平台不区分实时与轮询。→ 判据：给事件源/触发器命名时把"是否实时、抓的是什么新东西"写进名字，别让使用者在文档里找。
 - **与 §r1521B-3（工具参数即界面）分工**：那条管"参数怎么填给人看"，本条管**事件源的输出契约（id/summary/name）与去重语义**。→ **提升层**：工具（事件契约字段）／工作流（去重策略选型）／可复用 Skill（源接入检查表）。触发词：dedupe strategy、unique/greatest/last、emit id、summary 必填、New + (Instant)、静默重复。
+
+## r1526A-1 · 常设指令写成"程序"而非叮嘱：触发器、升级条款、输出位置、不要做什么四件齐；自动化只引用不复述（来源：docs.openclaw.ai `automation/standing-orders`，页面 269,245 B，2026-12-22 r1526A 逐站实拉后深挖子页；逐串命中 `you define programs with clear scope, triggers, and escalation rules` / `For an ephemeral CI or scripting entry point` / `when to execute (schedule, event, or condition)` / `The automation job prompt should reference the standing order rather than duplicating it` / `Standing orders without triggers become suggestions` / `Include "What NOT to do" sections - boundaries matter as much as permissions` / `All posts require owner review for first 30 days, then standing approval` / `Do not skip delivery if metrics look bad - report accurately` / `If still fails: report failure with diagnosis. Never silently fail.` / `This pattern prevents the most common agent failure mode: acknowledging a task without completing it`）
+
+- **★常设指令的最小结构是六字段**：何时执行（日程/事件/条件）→ 做什么（步骤）→ 产出落哪（如 `Reports/weekly/YYYY-MM-DD.md`）→ 什么时候停下问人（升级条款）→ 审批级别 → **不要做什么**。"不要做什么"与授权同等重要：只写允许项，等于把边界交给模型即兴发挥。
+- **★指令与触发器分离，自动化只引用不复述**：原文要求自动化任务的 prompt 引用常设指令（"Execute inbox triage per standing orders"）而不是把步骤抄一份。抄一份 ⇒ 两处维护、改一处漏一处，漂移后以哪份为准无人能答。
+- **★没有触发器的常设指令只是建议**：原文 `Standing orders without triggers become suggestions`。判据：写完一份常备规则，能否指出"哪条定时/事件触发会读它"，指不出就是装饰。
+- **★审批随信任成熟降级，但要有明确期限与条件**：示例"头 30 天每篇都人工审，之后转为常设批准"。判据：任何"临时收紧"的审批都要写清解除条件（时间或次数），否则永久收紧。
+- **★执行闭环四步，最后一律"带诊断报失败"**：真做（不是只回一句"收到"）→ 核实结果（文件存在 / 消息已送达 / 数据解析成功）→ 失败重试一次 → 仍失败则报失败+诊断，**永不静默失败**。原文点名这防的是"acknowledging a task without completing it"这种最常见失败模式。
+- **★坏消息照报**：`Do not skip delivery if metrics look bad - report accurately`；异常阈值（示例 >2σ）与"数据源不可用"是升级条件，不是沉默条件。
+- **★按域拆程序，周度回看日志**：一个程序一个关注域（agent 要能说清一个程序在哪里结束、另一个从哪里开始）；每周读日志验证常设指令是否被真正执行，并把它当活文档改。
+- **判重**：全库 `常设指令` 0 命中，`standing order` 仅 1 处非此义；与 `prompt-surface` 既有三条（单工具说明归 schema、跨工具关系归系统段、第三方规则归 harness 段）互补——那三条判"写哪一层"，本条判**常驻指令本身要写成什么形状、以及被自动化引用而不是复制**。
+- **提升层**：工作流（无人值守程序的边界与闭环）／可复用 Skill（常设指令六字段模板）。触发词：standing orders、program、escalation clause、what not to do、reference not duplicate、trigger or suggestion、report accurately。
