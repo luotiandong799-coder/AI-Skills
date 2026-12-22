@@ -117,3 +117,13 @@
 - **★升级迁移的姿势**：分块规则变了 → 老索引**在下一次正常搜索或同步时重建一次**，不改配置、不手工迁移；**重建没完成期间关键词检索照常可用**。
 - **★判据**：任何"标题/短块占据检索位"或"点进去是空节"的体验问题，先查分块规则，而不是加更多嵌入。
 - **提升层**：工具（索引分块）／工作流（索引迁移）。触发词：heading-only chunk、标题块绑定、孤标题、注解标题独立、一次重建、关键词兜底。
+
+## r1532A-3 · 证据检索不是相似检索：先声明"要满足哪些证据要求"，再要最小证据集，并把缺口与"未决"分开 · 来源：GitHub `HiveForensics-AI/knolo-core`·`README.md`（SHA `5d483336212d7c1c23d50cdc443950d394c4dee2`），r1532A 经 GitHub MCP 实拉
+
+- **★"满足要求"与"命题为真"必须写成两句话**：原文 `SATISFIED` means the declared evidence requirements were met. It does not mean a claim is proven，且 `UNSATISFIED_EVIDENCE_REQUIREMENTS` means those requirements were not met. It does not mean the claim is false；回执本体也只是 `It is an integrity check. It does not mean a claim is proven`。→ 判据：**证据层的结论只能是"证据够不够"，不能顺手升格成"事情真不真"**；报告里两种话要分栏写。
+- **★最小证据集检索与"按相似度排序取前 k"是两种查询**：KAR 要的是在**声明的计划**下评估一个命题所需的最小证据集，支撑／反对／限定／时效适用性／权威性都按该计划定型，且评估可重放；原文明确 `It is not a ranked-passage search`，且不替代普通 `query()`。→ 判据：**要下判断时先写"计划"（按什么规则算支撑）**；只给 top-k 段落，模型就只能凭相似度编一个判断。
+- **★覆盖报告要三分：满足／缺口／计划未决**：原文 `A coverage report says which supplied evidence requirements are met, which are gaps, and which plans did not decide`。→ 判据：**"未决"不许并进"缺口"**——缺口是证据不够，未决是规则没给出结论，处置方式完全不同（前者去补，后者要先改计划）。
+- **★拿不到完整清单就报错，不许打印半份**：目录分页固定 `limit=100`、带 `nextCursor` 才继续、缺省/null/空即停，**最多读 100 页**；更长直接退出报错且 `does not print a partial list`，`400 invalid_cursor` 同样处理；游标**只在与产生它的相同 filters 与 sort 下有效**。→ 判据：**"部分结果"比"没有结果"更危险**——读者会把它当成全集；宁可失败重试。
+- **★领域包默认 `review-required`，人不复核就不许当已验证语义**：契约/政策/运营三个 Domain Pack 的成熟度标为 `review-required`，原文 `Human review is still required before those proposals are treated as validated semantics`。→ 判据：**机器生成的规则集默认是"提案"**，要有人签字才进判定链。
+- **判重**：本条管**证据要求与命题真值的分层、最小证据集与排序检索的分工、覆盖报告三分、分页不输出半份**；与 §四·分块（块边界）、§r1522B-3（检索证据够不够再生成）、§r1524B-4（召回集验收）不同轴：那几条管召回质量，本条管**判定所需的证据结构**，重叠约 30%。
+- **提升层**：工作流（带证据下判断的四步）／可复用 Skill（证据要求清单与覆盖报告模板）。触发词：SATISFIED 不等于为真、integrity check、最小证据集、KAR、不是 ranked-passage、覆盖报告三分、未决不是缺口、不打印部分清单、review-required。

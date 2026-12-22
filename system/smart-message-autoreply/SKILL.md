@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.10.2
+version: 1.10.3
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -434,3 +434,13 @@ modules: OI,PI
 - **判重**：`system/smart-message-autoreply` §r1508B-2 管"块流/预览流两层与结算、chunkMode 按段落还是按长度"；本条管**渲染后长度计量、前缀与样式不拆、折叠摊平、表格四模式**，重叠约 35%。
 - **提升层**：工具（通道渲染与分块）／工作流（跨通道发长文）／可复用 Skill（多通道文案适配清单）。触发词：chunk within final payload、escaping and rewritten links、fence kept whole with trailing newline、prefix never split、style reopened、details flattened not hidden、table modes code/bullets/block/off、label equals URL。
 
+## r1532A-1 · 忙时的消息按"四态"处置，`cap` 只管给几轮不管模型读什么，协作 steer 只借道不借权 · 来源：docs.openclaw.ai `concepts/queue`（35,693 B），r1532A 实拉
+
+- **★四种处置各有代价，选的是"用户体验 vs 失控风险"**：`steer`（注入正在跑的回合，工具执行中也注入）/ `followup`（不打断，排到本回合之后的独立回合）/ `collect`（静默窗后把兼容消息合并成**一个**后续回合）/ `interrupt`（中止当前回合跑最新一条，且这次取消**不**通过重启恢复续跑）。默认 `steer`，但 Slack 私信默认 `followup`（第二条消息该有自己的回合）。→ 判据：**先问"这条新消息是要改变正在做的事，还是要另起一件"**——要另起却用了 `steer`，等于让第二件事篡改第一件。
+- **★steer 不换权限：借的是同一套身份与工具面**：原文 `The active execution keeps its original authority; steering does not give each message its own tool policy`，并明写开着协作式 steer 时 `This lets Bob influence actions using permissions Alice has that Bob does not`。→ 判据：**多人在同一会话里能 steer，就把"谁能用谁的权限"写进配置**；默认值可以宽松，但必须知道这是个授权面，不是聊天体验开关。
+- **★已在飞的并行批次不会被 steer 掐断**：第一批可执行调用会先起跑，之后的顺序尾巴才能被跳过；steer 到达前已发射的并行批次**永不**跳过，而"steer 在等时新起的批次"降级为串行、只允许第一条起跑；每批结算后先查 steer 再进 stop hook，并把消息在**工具结果之后、下一次模型决策之前**可见。→ 判据：**想"立刻改方向"就接受"当前批次跑完"**，否则会得到"一半旧方案一半新方案"的半成品。
+- **★`cap` 决定"给几轮"，不决定"读什么文字"**：`drop: "summarize"`（默认）把最老的溢出消息**合并成一个回合**整文送入（每条保留全文与自己的发送者），原文 `The cap decides how many turns a backlog gets, never which text the model reads`；`drop: "new"` 直接拒最新一条；`drop: "old"` 丢掉的最老消息**模型永远读不到**，只收到一条会话级通知：`Dropped 2 queued messages ... Latest sender: "Ana"`，**不含正文**，且网关重启就丢。→ 判据：**"洪峰来了别丢内容"要选 summarize，代价是一个超长回合要靠压缩兜住**；选 old 就是在赌没人会问"刚才那条呢"。
+- **★排到队尾不等于没在等：`queueDepth=0` 也可能是排队中**：会话信箱深度与全局车道占用是**两个计数**，`queueAhead` 记的是**入队时**的积压、不是优先级与老化之后的实际入场顺序；前台相对普通有 ≤15 s、相对后台有 ≤30 s 的**有界**插队头程，超过就不许再超车，且**运行中的回合永不被抢占**。→ 判据：**别把"队列深度 0"当作"没等"**；也不要用入队积压预测还要等多久。
+- **★排队也要立刻给反馈**：打字指示器在**入队瞬间**就点亮（通道支持时），等待期间用户看到的是"在处理"而不是"死机"。
+- **判重**：本条管**忙时四态处置、掩蔽策略的正文可见性、协作 steer 的授权面、排队计数的两个口径**；与 §r1252B-1 入站去重、§r1508B-2 两层流与 chunkMode、§r1531A-3 主会话通知合并不同轴，重叠约 30%。
+- **提升层**：工作流（会话背压处置）／可复用 Skill（忙时消息处置决策单）。触发词：steer/followup/collect/interrupt、cap 只管轮次、drop summarize vs old、Dropped N queued messages、协作 steer 借权限、queueAhead 非预测、queueDepth=0 仍在排。
