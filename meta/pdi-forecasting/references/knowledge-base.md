@@ -293,3 +293,8 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - Rigby & Stasinopoulos (2005)：y~D(μ,σ,ν,τ)，各参数独立加性预测子 g_k(θ_k)=X_kβ_k+Σs_kj(x_kj)，从 X→E(y) 扩到 X→D(y)；gamlss.dist 100+ 分布含截断/删失/零膨胀/混合，直接产区间预测与异常 z-score/百分位曲线。与 §r1412C 分位数回归、§r864B conformal、§r815C GARCH 分工。
 - GAIC=GD+#·df（GD=−2lnL，#=2 AIC/#=log(n) SBC）；连续用归一化分位残差 r_i=Φ⁻¹(F(y_i|θ̂))、离散用随机化分位残差，模型正确时真值恒标准正态；诊断四件=QQ / worm plot wp() / Q.stats(|Z|>1.96) / centiles。R 生态 gamlss / gamboostLSS / bamlss。
 - 判据写四件（分布族与四参数链接、GAIC 惩罚因子、分位残差诊断、区间口径）；边界=强分布假设、多参数易过拟合、计算贵、不自带有限样本覆盖。触发词：GAMLSS、distributional regression、μ σ ν τ、GAIC、normalized quantile residuals、worm plot、centile curves。
+
+## §r1536C · 贝叶斯模型平均 BMA（PDI · 2026-12-22，全文 `references/r1536C_贝叶斯模型平均BMA.md`）
+- `p(Δ|y)=Σ_k p(Δ|M_k,y)p(M_k|y)`，`p(M_k|y)∝p(y|M_k)p(M_k)`，边际似然积分、两两比 Bayes factor；适当对数评分下优于任一单模型（Madigan & Raftery 1994），混合方差含 between-model 项；与连续收缩（horseshoe/Lasso）正交。
+- 2^p 路线：Occam's window / MC³ / 边际似然近似（闭式 / bridge / Chib / Laplace–Metropolis）；先验散布可主导边际似然。
+- M-closed 才渐近最优；M-open 下塌缩到 KL 最近候选，替代=pseudo-BMA(+)=PSIS-LOO ELPD + Bayesian bootstrap。台风 012–048h 显著优于等权、060–120h 不显著；ENSO 仅模式差异大时占优。判据写四件（候选集与先验、边际似然或 ELPD 口径、权重与 between-model 方差、M-closed/M-open）。触发词：BMA、posterior model probability、Occam's window、MC³、pseudo-BMA、M-open。

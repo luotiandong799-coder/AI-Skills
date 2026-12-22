@@ -250,3 +250,7 @@
 - ｜2026-12-20｜engineering/vi-fact-verification（r1489）｜测量等值性四级嵌套(configural因子结构同→metric载荷相等→scalar截距相等才能比均值→strict残差相等)，层级依赖不可跳；MG-CFA是最常用方法(vs MIMIC)｜证据：VI refs/r1489*
 - ｜2026-12-20｜engineering/vi-fact-verification（r1489）｜判据用Δ拟合指数非χ²差(后者对样本量敏感)：Cheung&Rensvold ΔCFI≤.01/ΔNCI≤.02；Meade更严ΔCFI≤.002且每组n≥400；Chen分n>300与n<300两套；TALIS metric/scalar各一套阈值｜证据：VI refs/r1489*
 - ｜2026-12-20｜engineering/vi-fact-verification（r1489）｜ΔCFI可为负(拟合改善)=等值成立；无scalar等值比较跨组均值是把测量工具差异误读为真实差异；只报Δχ²不报ΔCFI/ΔRMSEA的等值结论不采信｜证据：VI refs/r1489*
+
+- ｜2026-12-22｜engineering/vi-fact-verification（r1535A）｜三角互证四角分工（Webb1966 multiple operationalism→Denzin1978《The Research Act》）：数据（不同人/时点/场所）、研究者（多人独立编码解释）、理论（多视角解释同组材料）、方法（多程序）；「数据来源≠方法」——访谈学生+访谈教师属数据三角，访谈+观察+文件才是方法三角；方法内互证难克范式固有局限｜证据：SAGE Johnson2007 PDF+PMC8995006+PMC2920890+AJE+SimplyPsychology+百度百科 ≥6 独立域 2026-12-22 逐字；落 SKILL §r1535A→1.75.0 / refs/r1535A_三角互证.md
+- ｜2026-12-22｜engineering/vi-fact-verification（r1535A）｜Denzin 三结果=收敛/不一致/矛盾，五目的=交叉互证/互补/发展/启发/扩展；收敛编码矩阵逐条记一致性与矛盾及解释，收敛只支持解释不单独证成因果，矛盾是重定义问题的契机不是要剔除的误差｜证据：同上 Johnson2007+AJE+SimplyPsychology 逐字；落 §r1535A 独点2
+- ｜2026-12-22｜engineering/vi-fact-verification（r1535A）｜★独立性前提：多来源可能共享同一制度环境或选择偏差，只有潜在偏差来源不同且不相关时收敛才有增量；非机械投票、不保证效度、整合成本高；公共卫生三角 12 步与元分析分工=异质数据源互证 vs 同质数据集统计合并，均不等同 RCT 因果证明｜证据：AJE+soztheo+PMC2920890 同上逐字；落 §r1535A 独点3；判重五重锁全库 triangulation 0 专节，四态=增

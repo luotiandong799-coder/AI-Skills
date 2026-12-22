@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.35.0
+version: 2.36.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
 license: MIT
 metadata:
@@ -490,7 +490,9 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## r1492C-3 · 经验库按"域"分区且只读更早条目（来源：`harness2/docs/EXPERIMENTS.md` SHA `bd52e150`，2026-12-21 r1492C 实拉；全文 `references/r1492C-3_经验库分域与只读更早.md`）（本行仅留路由，内容零丢失）
 
-## §r1534B · 测试时训练 TTT：把测试样本/上下文变成一次自监督更新（AI · 2026-12-22 实拉，ICML 2020/2025/2026 + arXiv:1909.13231 + PMLR v267 + 网易/硅星人 ≥5 独立域一手；全文 `references/r1534B_测试时训练TTT.md`）
-- **★独点1·第一代 TTT（分布偏移适配）**：Sun 等 ICML 2020 把单个无标签测试样本 x 变成自监督问题，预测前更新 θ(x)（不依赖未知标签 y），实验用 90° 旋转角预测；批量/在线流可延续参数状态；凸模型有效充分条件=主任务与辅助任务梯度相关。与 §r876C TTS（推理时多采样/搜索、不改权重）分工：TTT 改参数。
-- **★独点2·第二代 TTT-Layers（隐藏状态即模型）**：Sun 等 ICML 2025（arXiv:2407.04620）令 RNN 隐藏状态本身是模型 f(W)，更新规则=自监督损失上一步梯度下降，实例 TTT-Linear/TTT-MLP；125M–1.3B 规模与 Transformer 一样随上下文增长持续降困惑度，Mamba 16k 后平台期；TTT-MLP 仍有 memory I/O 挑战。
-- **★独点3·决策论视角与失稳边界**：ICML 2026 把核机制下 TTT 解释为隐式贝叶斯推断——更新须在谱上匹配 prompt 信噪比、对齐 query 相关特征方向；固定步数/子空间在偏移下失效，由 prompt 证据选步数有 PAC-Bayes 防过拟合保证。判据：报 TTT 必写四件（辅助目标、步数与子空间、是否改权重、单样本/流式与偏移假设）；过拟合 prompt 与改错子空间是首要失稳源。判重全库「测试时训练/test-time training」0 专节，四态=增，豆包自留地 0 落地。触发词：test-time training、TTT-Linear、TTT-MLP、distribution shift、hidden state as model、PAC-Bayes、update subspace。
+## §r1534B · 测试时训练 TTT：把测试样本/上下文变成一次自监督更新（AI · 2026-12-22 实拉，ICML 2020/2025/2026 + arXiv:1909.13231 + PMLR v267 + 网易/硅星人 ≥5 独立域一手；全文 `references/r1534B_测试时训练TTT.md` 与 `references/knowledge-base.md` 同名小节，r1536 正文预算下沉，零丢失）
+
+## §r1536B · 稀疏自编码器 SAE：用字典学习把叠加的多义激活拆成单义特征（AI · 2026-12-22 实拉，Anthropic Scaling Monosemanticity + arXiv:2605.29358 + EMNLP 2025 Findings SAE Survey + MLQ + Vivarium + GitHub 汇编 ≥5 独立域一手；全文 `references/r1536B_稀疏自编码器SAE.md`）
+- **★独点1·叠加假设与过完备字典**：线性表示+叠加假设（M≫d 特征压进近正交方向）致神经元多义；SAE 是外接在固定模型中层残差流的两层仪表（非模型部件、非稀疏注意力），encoder 线性+ReLU 把 d 维扩到 M≫d 稀疏潜向量、Wdec 单位范数列为字典原子。Anthropic 损失 `ℒ=E_x[‖x−x̂‖₂²+λΣ f_i(x)·‖W^dec_{·,i}‖₂]` 乘列范数防「压 f 放大 Wdec」作弊，激活归一化到平均平方 L2=D，L1=5 仅在该归一化口径下有效且原文自陈非最优。
+- **★独点2·缩放律与两大病理**：Claude 3 Sonnet 1M/4M/34M（1,048,576 / 4,194,304 / 33,554,432）每 token <300 激活、≥65% 方差；死特征（10⁷ token 内不激活）2%/35%/65%，34M 仅 ~12M alive；loss 随算力幂律降、最优特征数增速快于步数；概念 50% 覆盖频率≈1/alive 特征数（十亿分之一概念需十亿级 alive，34M 仅覆盖 ~60% London boroughs）；特征分裂（San Francisco 1→2→11），decoder 余弦距离≈概念相关度；不完备≠无信息（组合编码）。L1 改进=TopK(k≈64 消收缩)/JumpReLU(逐特征阈值)/Gated SAE；transcoder/crosscoder 扩到 MLP 映射与跨层共享。
+- **★独点3·因果钳制与诚实边界**：clamp Golden Gate Bridge 特征 10×→自认金门大桥、Unsafe code 5×→缓冲溢出、Backdoor→写开端口后门；attribution 与 ablation 相关 0.8（非等价且 cherry-picked）；82% 特征最强相关神经元 ≤0.3。★局限=「知道谎言/能撒谎/真撒谎」三者不同，特征存在≠模型会做，损失只是不完美代理、无严格方法证明忠实刻画计算、百万特征无法穷举审查。判据报 SAE 写四件（位点与字典规模/alive 数、稀疏机制、重构方差 vs L0/死特征权衡、是否有因果检验）。判重全库「稀疏自编码/Sparse Autoencoder」0 命中，四态=增，豆包自留地 0 落地。触发词：SAE、superposition、polysemanticity、monosemantic、dictionary learning、feature splitting、dead latents、TopK、JumpReLU、feature steering、transcoder。

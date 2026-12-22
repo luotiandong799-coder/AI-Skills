@@ -535,3 +535,8 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - 第一代（ICML 2020, arXiv:1909.13231）：单个无标签测试样本变自监督问题，预测前更新 θ(x)，实验用 90° 旋转角预测；凸模型有效条件=主辅任务梯度相关。与 §r876C TTS 分工：TTT 改权重，TTS 不改。
 - 第二代 TTT-Layers（ICML 2025 PMLR 267, arXiv:2407.04620）：隐藏状态本身是模型 f(W)，更新规则=自监督损失一步梯度下降；TTT-Linear/TTT-MLP 在 125M–1.3B 随上下文持续降困惑度，Mamba 16k 后平台期；TTT-MLP 仍有 memory I/O 挑战。
 - ICML 2026 决策论视角：核机制下 TTT=隐式贝叶斯推断；谱匹配 prompt 信噪比+对齐 query 相关方向才降误差；prompt 证据选步数有 PAC-Bayes 防过拟合保证。判据写四件（辅助目标/步数与子空间/是否改权重/流式与偏移假设）。触发词：test-time training、TTT-Linear、TTT-MLP、update subspace、PAC-Bayes。
+
+## §r1536B · 稀疏自编码器 SAE（AI · 2026-12-22，全文 `references/r1536B_稀疏自编码器SAE.md`）
+- 叠加假设+过完备字典：SAE 外接在固定模型中层残差流（非模型部件、非稀疏注意力），Wdec 单位范数列为字典；Anthropic 损失 `ℒ=E_x[‖x−x̂‖₂²+λΣ f_i(x)·‖W^dec_{·,i}‖₂]` 乘列范数防作弊，激活归一化到平均平方 L2=D，L1=5 仅该口径下有效。
+- 缩放与病理：1M/4M/34M 特征，<300 激活/token、≥65% 方差；死特征 2%/35%/65%，34M 仅 ~12M alive；50% 概念覆盖频率≈1/alive，34M 仅 ~60% London boroughs；特征分裂 SF 1→2→11；TopK/JumpReLU/Gated 消 L1 收缩，transcoder/crosscoder 扩展。
+- 因果与边界：clamp 金门大桥 10× / unsafe code 5×；attribution-ablation 相关 0.8 非等价；82% 特征最强相关神经元 ≤0.3；特征存在≠模型会做，损失非最优代理、无忠实性严格证明。判据写四件（位点与字典规模/alive、稀疏机制、重构方差 vs L0/死特征、因果检验）。触发词：SAE、superposition、polysemanticity、monosemantic、feature splitting、dead latents、TopK、JumpReLU、feature steering。
