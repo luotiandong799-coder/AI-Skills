@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.27.0
+version: 1.28.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -122,17 +122,7 @@ modules: VI,KI
 - **★资源声明 manifest 优先、目录约定兜底**：`package.json` 的 `openclaw.{extensions,skills,prompts,themes}` 认路径或 glob；未列出的类型回退到 `extensions/ skills/ prompts/ themes/` 目录发现。→ 判据：**技能没被加载先看 manifest 与目录名两处**。
 - **与既有条分工**：本技能既有条目管壳的探测与差异；本条管**选择策略与资源声明解析**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（壳选择）／工具（运行时配置审计）／可复用 Skill（选壳判据表）。触发词：agentRuntime.id、auto harness、prefix never selects、plaintext endpoints rejected、manifest globs、alias normalize。
 
-## r1286B-3 · 「它还活着」要三级证据：PID 与已加载服务都不算，确认不了就别动它（来源：同上《Restart and supervision》`docs.openclaw.ai/cli/gateway/restart-and-supervision`，2026-12-13 r1286B 实拉；逐串命中 `A loaded service or a running PID alone does not prove that the Gateway is serving` / `If restart cannot verify a live serving owner, it leaves the process untouched` / `Reinstallation is not a remedy for an unresolved startup dependency or unknown process ownership` / `run openclaw gateway start to wait for readiness`；全库 `serving owner` 0）
-
-- **★三级证据从弱到强**：① 有进程（PID 在）→ 只说明"有东西在跑"；② 服务已加载（service loaded）→ 只说明"登记过"；③ **能确认存活的 serving owner** → 才算在服务。原文 `A loaded service or a running PID alone does not prove that the Gateway is serving`。→ 判据：**健康检查要问到"它在应答"，而不是"它在进程表里"**。
-
-- **★确认不了就不动**：`If restart cannot verify a live serving owner, it leaves the process untouched`——重启工具宁可不作为，也不制造"半个进程"。→ 判据：**不确定时保持现状是可接受的结果**，比盲目 kill 再起安全。
-
-- **★重装不是补救**：`Reinstallation is not a remedy for an unresolved startup dependency or unknown process ownership`；启动依赖没解决（比如 Tailscale 后端没起、Serve 已配置）就先修依赖，再 `gateway start` 等 readiness。→ 判据：**"重装"属于掩盖问题**，先把依赖与进程归属查清。
-
-- **★可达时就让它自己重启**：服务可达（例如主机名变了）就跑 `--safe` 让运行中的服务排空后自行重启；不可达才走 `status --deep` → 修依赖 → `start` 等就绪这条路径。→ 判据：**能用自愈就别外部强杀**，两条路径对应两种证据状态。
-
-- **与 `wb-debug-loop` r1286B-2 分工**：那条管**重启怎么排空与合并**；本条管**判断"值不值得/能不能"重启的证据门槛**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（健康证据分级）／工作流（先证在服务再决定动作）／可复用 Skill（启动故障排查四步：PID→service→serving owner→依赖）。触发词：serving owner、loaded service、PID 不算、leaves untouched、reinstallation not a remedy、wait for readiness、status --deep。
+## r1286B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1533A 正文预算下沉）
 
 ## r1287B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1289C-2 · 首启即配置：env 是唯一真源，字段在 UI 里锁死且每次重启重放（来源：docs.n8n.io `changelog/readme.md` §Instance bootstrapping（2.19，2026-04-28），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `applied on first boot, with no manual UI interaction required` / `Fields managed this way are locked in the UI and re-applied on every restart` / `before any user logs in`；全库 `re-applied on every restart` 0 / `locked in the UI` 0）
@@ -496,3 +486,11 @@ modules: VI,KI
 - **★成本按价值判读**：贵的运行若能可靠完成高价值任务就值；便宜的运行若制造返工就在毁灭价值。→ 判据：把返工成本算进"便宜"的账里。
 - **判重**：库内 §r1504B-2 是十场景回归包（用例面），§r1505C-1 是监控三问（证据面）；本条讲**评估四族 + 总分遮盖归因 + 离线/在线分工 + 成本价值判读**，重叠 <35%。
 - **提升层**：可复用 Skill（评估维度表）/ 工作流（按归因排修复优先级）。触发词：outcome/trajectory/policy/operational evaluation、single score hides fix、grounding points to retrieval、tool misuse points to routing、offline vs online、cheap run rework。
+
+## r1533A-2 · 改 harness 的补丁门：无效提议重试一次后继承当前版，技能树先过静态校验（来源：GitHub `google-research/harness2`·`harness2/core/{recursion,tree}.py`（SHA `68688175`），2026-12-22 r1533A 实拉；逐串命中 `Invalid proposals receive one retry before inheriting the current harness` / `an untriggered skill is dead weight` / `a mismatch is dropped SILENTLY at load` / `every trigger line naming ... stops matching`；双键 `无效提议` 0 · `untriggered skill` 0）
+
+- **★一次重试，失败就继承不硬改**：提议树校验失败（越出可编辑面/为空/未过校验）时把错误原因附回同一 mission 重试 1 次；再失败就用当前 fallback harness，标 `fell_back=True`。什么都没改是 `kept_base=True` 但不是 `fell_back`——两个状态别混。
+- **★技能树静态闸**：① frontmatter `name` 与目录不一致会在加载时静默丢弃（另一框架则覆盖目录名，令所有 trigger 行失效）；② 缺 `description` 静默丢；③ 技能未被 always-on 文本点名＝死重（可自动补 trigger 行，但不得把 always-on 顶过 cap）；④ 脚本引用必须存在、Python 必须能 compile、hooks 只接受已知事件与 `type: command`。
+- **★适配器 bug 不吞**：选择器失败可中性回退（选已交付的 base），但 adapter 自身 bug 要抛出——把 bug 当“选择结果”会永久掩盖坏数据。
+- **落地**：给技能/harness 改动加同款 gate：先跑结构校验与触发检查，失败把错误回给作者只重试一次；仍失败保留原版并记录，不把半成品写成新基线。
+- **提升层**：工作流（补丁门与回退）／可复用 Skill（静态校验清单）。触发词：补丁门、一次重试、继承当前 harness、untriggered skill、name mismatch、kept_base vs fell_back。

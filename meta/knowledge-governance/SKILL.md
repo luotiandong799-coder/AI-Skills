@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.20.0
+version: 1.21.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -368,17 +368,7 @@ modules: MI,KI
 
 **提升层：工作流（按任务成功率而非召回做 A/B）**｜触发词：召回陷阱、固定预算打包、按文件去重、召回@k
 
-## r1465A-3 · 拒答要专门构造不可答集：假答率随检索器从12.4%升到32.8%（来源：arXiv 2612.28091）
-
-（来源：arXiv 2612.28091《Faithful or Silent? Evaluating Retrieval Design and Abstention Behavior in Medical Retrieval-Augmented Generation》，2026-09-01，PubMedQA 留出证据构造；2026-12-20 r1465A 实拉 abs；逐串判重 `2612.28091` 0 · `拒答` 仅泛提无构造法 · `假答率` 0）
-
-- **★做法**：**不可答性可以构造出来测**——把 250 条留出问题的 gold 证据从 52,101 段语料里剔除，再用自动泄漏检查确认库里真没有答案；然后同时测"可答 400 题的准确率"和"不可答集的假答率"。论文放出 **244 条认证不可答问题**作可复用测试件。
-- **★数字（安全前沿不平）**：同一模型族内，假答率从 **12.4%（BM25）升到 32.8%（最强 dense 检索器）**；稀疏 vs 稠密的安全差在三个模型族都显著。也就是说**检索越强，越容易自信地编**。
-- **★提示词效应因族而异**："先讲理由再答"的提示在一族把假答率**减半**，第二族**无效**，第三族**翻倍**——安全干预必须逐模型族验证，不能跨族照抄。
-- **★诊断**：闭卷对照对所有问题都拒答，说明假答是**检索诱导**的；NLI 筛查显示假答跟"话题相似"走、而不是跟"证据支持"走。
-- **用法**：给自己的知识库造 20–50 条"库里确实没有"的问题，跑一遍看假答率；把"话题相关但无证据"设为拒绝条件，别只按相似度分数阈值。
-
-**提升层：工作流（不可答集 + 假答率作为 RAG 验收项）**｜触发词：拒答测试、假答率、不可答集、检索诱导幻觉
+## r1465A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1533A 正文预算下沉）
 
 ## r1465C-1 · 工具输出默认入证据前先过准入闸：证据劫持与独立检查器（来源：arXiv 2611.22169《Not All Evidence Is Admissible》，2026-11-17 提交，2026-12-20 r1465C 实拉；双键判重 `evidence hijacking` 0 · `V-information` 0 · `2611.22169` 0）
 
@@ -496,3 +486,11 @@ modules: MI,KI
 - 触发词：self-learning review、10 iterations、30 秒空闲、one change per review、view before patch、overlap is no reason to merge、absorbed_into、失败不重放、propose 草稿、15/30/60 退避。
 
 ## r1510C-2 · 技能正文只写"模型猜不到的"：具体度按脆弱度校准、给默认不给菜单、渐进披露要写清"何时读哪个文件"（全文见 `references/r1510C-2_技能正文写法.md` 与 KB 同名小节）
+
+## r1533A-4 · 候选晋升门：配对试验过关才切 active，失败只留 negative ledger、绝不改指针（来源：GitHub `greyhaven-ai/autocontext`·`docs/context-bundles.md`（HEAD `f871119`），2026-12-22 r1533A 实拉；逐串命中 `A cheap screen using candidate/incumbent pairs from identical fixtures, seeds, cohorts, and evaluator epoch` / `Adaptive matched confirmation whose confidence interval clears the minimum effect` / `A held-out matched lane with no regression` / `A crash or gate failure leaves the incumbent pointer untouched` / `Replacements and multi-component edits are never labeled causal`；双键 `false-promotion` 0 · `matched confirmation` 0）
+
+- **★候选与现任都不可变，active 只是一个原子指针**：完整 prompt/harness 状态打成 `ContextBundle`，每组件 SHA-256，manifest 还带父包与 evaluator epoch；`active.json` 用一次 compare-and-swap 切换——崩溃或门禁失败都留着 incumbent，读者只看到完整旧版或完整新版。
+- **★晋升四道门按顺序过**：① 同 fixture/seed/cohort/epoch 的 candidate vs incumbent 廉价配对筛选；② 自适应配对确认，置信区间需越过最小效应；③ held-out 配对通道无回退；④ 按同一 policy 回放落盘 raw trials，结果逐字段一致；审计 gate 可只读挂起，但传输/完整性失败也挂起，**绝不 fail open**。
+- **★负结果也是资产**：被拒/无法判定写不可变 `negative_result.json`，绑定 bundle/epoch/cohort/seeds/证据，不写 active 指针；同一次重试跳过已完成 pair key，终局的 false-promotion block 不冒充可续跑的挂起。
+- **★因果归因只认单组件**：只有候选恰好等于现任 + 一个 `(kind,key,digest)`、其余组件字节相同，才把配对试验记作 `causal_attribution`；替换和多组件改动永不标 causal。campaign 级另预留 alpha 且禁止复用已暴露 fixture。
+- **提升层**：工作流（候选晋升与原子切换）／工具（配对试验账本）。触发词：outcome-gated promotion、ContextBundle、matched confirmation、false-promotion、negative_result、causal attribution。

@@ -3088,3 +3088,11 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★发布版也有的 bug 不算候选版回归**：判"是不是这次改坏的"要看是不是**新引入**的，别把存量问题算到候选头上。
 - **★观察要留双侧**：记录必须同时保留参考侧与候选侧的同一步骤观测（退出码、变化的值、错误签名、耗时），单侧记录无法归因；比耗时时主机档次与平台要一致。
 - **提升层**：工作流（改动前后对比的判据）／可复用 Skill（回归对比记录模板）。触发词：differential、回归对比、baseline、inconclusive、新错误签名、耗时翻倍、change fails review。
+
+## r1533A-1 · 自我改进实验先立预算恒等式：R=4k/P=3k，重复标签要在计数之前查（来源：GitHub `google-research/harness2`·`harness2/core/ledger.py`（SHA `6868817518876de8fd170c6a8354daca273b6191`），2026-12-22 r1533A 经 git 克隆实拉；逐串命中 `R = 4k rollouts and P = 3k improvement stages` / `Duplicates are checked before the counts, because a duplicate can satisfy them` / `Retries are separate invocation counts` / `selection and reflection are recorded outside this ledger`；双键 `R=4k` 0 · `duplicate label` 0）
+
+- **★账本先写死两个恒等式**：两种递归模式都记 `R = 4k` 次 rollout（k 次共享 base + 2k 次候选 + k 次 final）与 `P = 3k` 个改进阶段（k 个通用 INV + k 个领域 DOM + k 次组合：并行 agg1..k / 顺序 c1..k）；base 执行计入预算，不是免费参考。
+- **★重复标签比数量错更危险**：`assert_identity()` 先查重复 label 再查 R/P——重复 label 意味着两个阶段写了同一个 run id，一个静默覆盖另一个；数量仍可能凑够，**账本计了数但候选从未产生**。→ 判据：先验唯一阶段 id，再看计数。
+- **★重试、选择、反思不进 P**：重试单列 `session_attempts`；selection / reflection 记在账本之外。→ 判据：别把重试算成新阶段，否则“3k 阶段”实际只做了更少的候选。
+- **落地**：给自评/自改进流程落 `expected_R/P` 与逐条 `labels(kind)`，同时记 `rollout_usd/session_usd`；跑完先 assert 唯一再 assert 数量。
+- **提升层**：工具（预算账本校验）／工作流（阶段身份先行）。触发词：R=4k、P=3k、duplicate label、BudgetError、expected_rollouts、session_attempts。

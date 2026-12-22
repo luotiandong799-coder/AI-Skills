@@ -2127,3 +2127,11 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★讲方法不讲某一次的答案**：写成"先读 schema → 按 `_id` 约定 join → 把用户条件落到 WHERE → 数值列聚合后出表格"，而不是把某次 SQL 抄进去。输出模板、硬约束（如"绝不输出 PII"）属于可保留的具体细节。
 - **★渐进披露要带"加载条件"**：正文控在 **500 行 / 5,000 token** 内，超出的进 `references/`；并且要写清触发条件——"接口返回非 200 时读 `references/api-errors.md`"远胜"详见 references/"。
 - **提升层**：可复用 Skill（技能写作标准）／工作流（写前先删常识、写完查行数）。触发词：技能太长、SKILL.md 行数、500 行、5000 token、progressive disclosure、具体度、脆弱度、给默认、菜单式选项、references 加载条件。
+
+## r1533A-4 · 候选晋升门：配对试验过关才切 active，失败只留 negative ledger、绝不改指针（来源：GitHub `greyhaven-ai/autocontext`·`docs/context-bundles.md`（HEAD `f871119`），2026-12-22 r1533A 实拉；逐串命中 `A cheap screen using candidate/incumbent pairs from identical fixtures, seeds, cohorts, and evaluator epoch` / `Adaptive matched confirmation whose confidence interval clears the minimum effect` / `A held-out matched lane with no regression` / `A crash or gate failure leaves the incumbent pointer untouched` / `Replacements and multi-component edits are never labeled causal`；双键 `false-promotion` 0 · `matched confirmation` 0）
+
+- **★候选与现任都不可变，active 只是一个原子指针**：完整 prompt/harness 状态打成 `ContextBundle`，每组件 SHA-256，manifest 还带父包与 evaluator epoch；`active.json` 用一次 compare-and-swap 切换——崩溃或门禁失败都留着 incumbent，读者只看到完整旧版或完整新版。
+- **★晋升四道门按顺序过**：① 同 fixture/seed/cohort/epoch 的 candidate vs incumbent 廉价配对筛选；② 自适应配对确认，置信区间需越过最小效应；③ held-out 配对通道无回退；④ 按同一 policy 回放落盘 raw trials，结果逐字段一致；审计 gate 可只读挂起，但传输/完整性失败也挂起，**绝不 fail open**。
+- **★负结果也是资产**：被拒/无法判定写不可变 `negative_result.json`，绑定 bundle/epoch/cohort/seeds/证据，不写 active 指针；同一次重试跳过已完成 pair key，终局的 false-promotion block 不冒充可续跑的挂起。
+- **★因果归因只认单组件**：只有候选恰好等于现任 + 一个 `(kind,key,digest)`、其余组件字节相同，才把配对试验记作 `causal_attribution`；替换和多组件改动永不标 causal。campaign 级另预留 alpha 且禁止复用已暴露 fixture。
+- **提升层**：工作流（候选晋升与原子切换）／工具（配对试验账本）。触发词：outcome-gated promotion、ContextBundle、matched confirmation、false-promotion、negative_result、causal attribution。

@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.605.0
+version: 2.606.0
 agent_created: true
 module: VI
 modules: VI
@@ -444,14 +444,7 @@ modules: VI
 - **★自用判据**：汇报时写两句——"你要的东西到位了吗"（交付）＋"我怎么核的、核到哪一层"（验证）；只有测试通过、文件生成，不能说"完成了"。
 - **分工**：本技能既有的 `verified/unverified/waived` 管"证据指针与豁免"，本条管**交付/验证两轴解耦**。**提升层**：可复用 Skill（交付汇报口径）/ 工作流（收尾自检）。触发词：delivery_state、verification_state、部分交付、测过≠交付、辅助件验证、outcome_delivered。
 
-## r1495C-1 · 分页枚举的完整性纪律：游标缺失才停、有页数上限、超限就报错不打印半份清单（来源：`HiveForensics-AI/knolo-core` `README.md`（SHA `8e9bdff14821`，2026-12-21 r1495C 经 GitHub MCP 实拉；逐串命中 `The command stops when nextCursor is absent, null, or empty` / `At most 100 pages are read` / `A longer catalog exits with an error and does not print a partial list` / `A cursor is only valid with the same filters and sort as the request that produced it`；全库 `nextCursor`/`分页完整性` 0 命中））
-
-- **★停止条件只看游标字段，不看"这页是不是空的"**：`nextCursor` 缺失 / `null` / 空串三者等价于结束；注册表压根不返 `nextCursor` 时就只认这一页。判据：**用"页空"当结束是最常见的漏页来源**——服务端分页常返回空页但仍有游标。
-- **★有页数上限，且超限必须报错、不许打印部分列表**：上限 100 页，超了就 `exits with an error and does not print a partial list`。判据：**半份清单比没有清单更危险**——下游会把它当全量做差集、去重、覆盖率统计。
-- **★游标与"产生它的 filters+sort"绑定**：换筛选或换排序必须重新从第一页开始；`invalid_cursor` 也按报错处理而不是静默重来。判据：**多条件翻页时先冻结查询参数**，中途改参数＝结果集在脚下换了一次。
-- **★"每页同一组参数"是硬要求**：每次请求都重发 `limit=100` 与同一套 filters。判据：**只在首页带筛选、后续页裸翻**会静默跨库。
-- **落地判据（自查三问）**：① 结束条件是游标还是空页？② 有页数/条目上限吗，超限是报错还是静默截断？③ 报告里是否标注"完整/受限于 N 页"？
-- **提升层**：工作流（批量抓取与目录枚举）／可复用 Skill（分页完整性三问）。触发词：nextCursor、absent/null/empty 三态、100 页上限、不打印部分列表、cursor 绑定 filters+sort。
+## r1495C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1533A 正文预算下沉）
 
 ## r1496A-2 · 锚点读的三件套与三态拒绝：未命中返回空、不退回"最新尾部"，跨重置不混区间（来源：OpenClaw Docs《Session search》docs.openclaw.ai/concepts/session-search，2026-12-21 r1496A 实拉 242,566B / 正文 10,091 字符；逐串命中 `Pass the returned sessionKey, messageId, and sessionId together` / `Omit offset when using an anchor` / `a missing or off-path message returns empty history rather than the newest tail` / `a sessionId that does not belong to the selected session key is rejected` / `opens that original closed interval and does not mix later post-reset turns` / `Jump-to-message reads retain the requested message` / `directional history cursors continue through adjacent large messages without skipping them or reporting a false end of history`）
 
@@ -496,3 +489,11 @@ modules: VI
 - **判重**：库内 §r1504A-1 讲证据分型与最小充分集（缺哪类证据），`负例` 5 处多为"闸门自测""参数非法组合"；本条讲**配对负例 + 边界声明 + 模型≠实现 + 不可复现要明说**，重叠 <35%。
 - **提升层**：可复用 Skill（验证结论书写模板）/ 工作流（先造负例再信正例）。触发词：model-check、paired negative model、counterexample trace、bounded state space、drift、not a proof、reproduction unavailable。
 ## r1511A-1 · 见 `references/r1511A-1_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）
+
+## r1533A-3 · rollout 复用要三证齐全：显式完成标记 + harness 指纹 + 任务输入指纹（来源：GitHub `google-research/harness2`·`harness2/core/runmark.py`（SHA `68688175`），2026-12-22 r1533A 实拉；逐串命中 `Completion is recorded explicitly by the code that observed the run return; presence of output is not enough` / `a rollout from a different configuration -- or one answering a task that has since been corrected -- is never reused` / `Call only after the runner returned normally`；双键 `.adapt_complete` 0 · `completion marker` 0）
+
+- **★“有产物”不等于“跑完了”**：`.adapt_complete` 只在 runner 正常返回后写，先写 `*.tmp` 再 `os.replace` 原子落位；没有标记的目录一律视为未完成，哪怕里面已有一堆输出。
+- **★绑定两个指纹**：`harness` 指纹对 harness 树逐文件按「相对路径+字节」算 SHA-1（16 hex），排除 `__pycache__`/`.pyc`/`.DS_Store` 与标记本身；`inputs` 指纹对模型可见的 `task_prompt` + `task_files` 做同样计算（adapter 在交给模型前已剥掉答案键与评分标准）。配置变了或任务被修正过，旧 rollout 不得复用。
+- **★兼容旧标记别一刀切**：老标记没有 `inputs` 字段时保持可复用；反向，版本不符或指纹不匹配必须判不可复用，并给一句 `why_not` 说清差在哪。
+- **落地**：任何缓存/续跑/经验回写，落一份带 `version/run_id/harness/inputs/at` 的完成标记；复用前重算两指纹并核对，不匹配就重跑而不是“先用着”。
+- **提升层**：工具（完成标记与双指纹）／工作流（续跑失效判定）。触发词：adapt_complete、presence of output、harness fingerprint、inputs fingerprint、stale reuse。

@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.284.0
+version: 1.285.0
 module: VI
 modules: VI
 ---
@@ -458,16 +458,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **判重**：`ai-input-enhancement` 的 r1378A 讲自洽性投票的机理（为何多数投票有效）；本条补**计票细则、分母定义、可复现边界、复核层负收益**，重叠约 45%，独有增量 >55%。**提升层**：模型调用结构（共识计票）/ 工具（runs 与 severity 规则）。
 - 触发词：consensus runs 3、more than half、denominator includes failures、highest severity order-independent、meta-analyzer -16.4 recall。
 
-## r1501A-2 · 技能价值用「有技能 / 无技能」双跑 + 成本收益 delta 表达，断言要反查恒过与恒败（来源：agentskills.io `/skill-creation/evaluating-skills.md`，17,101 字符，2026-12-21 r1501A 实拉；逐串命中 `run each test case twice: once with the skill and once without it` / `This gives you a baseline to compare against` / `a skill that dramatically improves output quality but triples token usage is a different trade-off` / `The delta tells you what the skill costs (more time, more tokens) and what it buys (higher pass rate)` / `Each eval run should start with a clean context` / `Remove or replace assertions that always pass in both configurations` / `Investigate assertions that always fail in both configurations` / `Require concrete evidence for a PASS` / `the label is there but the substance isn't` / `try blind comparison` / `the skill's instructions may be ambiguous enough that the model interprets them differently each time`）
-- **★没有基线就没有"技能有用"**：每条用例跑两遍——带技能与不带技能（改进已有技能时用旧版快照当基线），只报绝对分数等于不知道技能贡献了什么。
-- **★delta 是三列不是一列**：通过率 / 耗时 / token 一起报；"+13 秒 +1700 token 换 +50 个百分点"与"token 翻倍换 2 个百分点"是两种结论。技能的成本要写在收益旁边。
-- **★每次 run 必须干净上下文**：残留状态会让"技能起作用"变成"上一轮记忆起作用"。
-- **★断言本身要被审**：两配置都恒过的断言删掉（模型本来就会，白抬分）；两配置都恒败的断言先怀疑断言写错或用例过难。
-- **★PASS 要引证据，不给"看着还行"**：断言"含摘要"而输出只有一个标题加一句空话＝FAIL——标签在、实质不在。机械项（JSON 合法、行数、文件存在）用脚本判，别交给 LLM。
-- **★两版都过断言时用盲评**：隐去来源让评委按自有 rubric 打整体质量（结构/可用性/打磨度），补断言看不到的差异。
-- **★同用例时过时不过＝指令含糊**：stddev 高先当"指令有歧义"处理，加例子或写死路径，而不是加大样本掩盖。
-- **判重**：库内 `without_skill` 0、`恒过` 0、`blind comparison` 0；与 §r1498C-3「评分与决策分开、A baseline 必须指向同一任务的记录评估」重叠约 35%，本条增量在**双跑结构 + 三列 delta + 断言反查 + 证据式 PASS + 盲评补位**。**提升层**：工具（评测装置）／工作流（技能收益报告）。
-- 触发词：with/without skill、baseline、delta、clean context、恒过断言、恒败断言、concrete evidence for PASS、盲评、stddev 高即歧义。
+## r1501A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1533A 正文预算下沉）
 
 ## r1501B-2 · 评测前先堵"答案可达"：执行器联网与关沙箱会把评分变成抄答案，判分与报告还必须与细化跑同参数（来源：同仓 `README.md`「Web access」与「Run a benchmark」段，SHA `a5e91206948cd3d5bbed30c2a951923020e780d2`，2026-12-21 r1501B 实拉；逐串命中 `Executor network access is unrestricted, and Codex runs with its sandbox disabled` / `Public benchmark rubrics may be accessible online` / `configure network restrictions to prevent access to benchmark answers and grading criteria` / `Judging and reporting must use the same benchmark, executor, subset, --k, --mode, and seed as the refinement run` / `Repeat the same command to resume` / `Use a new HARNESS2_RUNS_DIR when changing models or task selection`）
 - **★评分污染的头号来源是"能上网"**：执行器网络不限制、沙箱关闭时，agent 可以直接取到公开的评分 rubric 甚至答案；跑分前必须先限网/断网，把"能否访问评分标准"当成评测装置的一部分。
@@ -497,3 +488,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **判重**：库内 §r1504B-2 是十场景回归包（怎么测），§r1497 系评测口径讲打分；本条讲**三问分工与各自盲区 + 成功≠成功 + 根因四层定位**，重叠 <35%。
 - **提升层**：工作流（排障顺序）/ 可复用 Skill（监控三问清单）。触发词：monitoring what changed、observability why、evaluation good enough、blind spots、successful status not task success、root cause outside agent。
 ## r1511A-2 · 见 `references/r1511A-2_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）
+
+## r1533A-1 · 自我改进实验先立预算恒等式：R=4k/P=3k，重复标签要在计数之前查（来源：GitHub `google-research/harness2`·`harness2/core/ledger.py`（SHA `6868817518876de8fd170c6a8354daca273b6191`），2026-12-22 r1533A 经 git 克隆实拉；逐串命中 `R = 4k rollouts and P = 3k improvement stages` / `Duplicates are checked before the counts, because a duplicate can satisfy them` / `Retries are separate invocation counts` / `selection and reflection are recorded outside this ledger`；双键 `R=4k` 0 · `duplicate label` 0）
+
+- **★账本先写死两个恒等式**：两种递归模式都记 `R = 4k` 次 rollout（k 次共享 base + 2k 次候选 + k 次 final）与 `P = 3k` 个改进阶段（k 个通用 INV + k 个领域 DOM + k 次组合：并行 agg1..k / 顺序 c1..k）；base 执行计入预算，不是免费参考。
+- **★重复标签比数量错更危险**：`assert_identity()` 先查重复 label 再查 R/P——重复 label 意味着两个阶段写了同一个 run id，一个静默覆盖另一个；数量仍可能凑够，**账本计了数但候选从未产生**。→ 判据：先验唯一阶段 id，再看计数。
+- **★重试、选择、反思不进 P**：重试单列 `session_attempts`；selection / reflection 记在账本之外。→ 判据：别把重试算成新阶段，否则“3k 阶段”实际只做了更少的候选。
+- **落地**：给自评/自改进流程落 `expected_R/P` 与逐条 `labels(kind)`，同时记 `rollout_usd/session_usd`；跑完先 assert 唯一再 assert 数量。
+- **提升层**：工具（预算账本校验）／工作流（阶段身份先行）。触发词：R=4k、P=3k、duplicate label、BudgetError、expected_rollouts、session_attempts。

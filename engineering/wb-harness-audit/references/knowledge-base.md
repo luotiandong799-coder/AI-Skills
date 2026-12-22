@@ -518,3 +518,11 @@
 - **★成本按价值判读**：贵的运行若能可靠完成高价值任务就值；便宜的运行若制造返工就在毁灭价值。→ 判据：把返工成本算进"便宜"的账里。
 - **判重**：库内 §r1504B-2 是十场景回归包（用例面），§r1505C-1 是监控三问（证据面）；本条讲**评估四族 + 总分遮盖归因 + 离线/在线分工 + 成本价值判读**，重叠 <35%。
 - **提升层**：可复用 Skill（评估维度表）/ 工作流（按归因排修复优先级）。触发词：outcome/trajectory/policy/operational evaluation、single score hides fix、grounding points to retrieval、tool misuse points to routing、offline vs online、cheap run rework。
+
+## r1533A-2 · 改 harness 的补丁门：无效提议重试一次后继承当前版，技能树先过静态校验（来源：GitHub `google-research/harness2`·`harness2/core/{recursion,tree}.py`（SHA `68688175`），2026-12-22 r1533A 实拉；逐串命中 `Invalid proposals receive one retry before inheriting the current harness` / `an untriggered skill is dead weight` / `a mismatch is dropped SILENTLY at load` / `every trigger line naming ... stops matching`；双键 `无效提议` 0 · `untriggered skill` 0）
+
+- **★一次重试，失败就继承不硬改**：提议树校验失败（越出可编辑面/为空/未过校验）时把错误原因附回同一 mission 重试 1 次；再失败就用当前 fallback harness，标 `fell_back=True`。什么都没改是 `kept_base=True` 但不是 `fell_back`——两个状态别混。
+- **★技能树静态闸**：① frontmatter `name` 与目录不一致会在加载时静默丢弃（另一框架则覆盖目录名，令所有 trigger 行失效）；② 缺 `description` 静默丢；③ 技能未被 always-on 文本点名＝死重（可自动补 trigger 行，但不得把 always-on 顶过 cap）；④ 脚本引用必须存在、Python 必须能 compile、hooks 只接受已知事件与 `type: command`。
+- **★适配器 bug 不吞**：选择器失败可中性回退（选已交付的 base），但 adapter 自身 bug 要抛出——把 bug 当“选择结果”会永久掩盖坏数据。
+- **落地**：给技能/harness 改动加同款 gate：先跑结构校验与触发检查，失败把错误回给作者只重试一次；仍失败保留原版并记录，不把半成品写成新基线。
+- **提升层**：工作流（补丁门与回退）／可复用 Skill（静态校验清单）。触发词：补丁门、一次重试、继承当前 harness、untriggered skill、name mismatch、kept_base vs fell_back。

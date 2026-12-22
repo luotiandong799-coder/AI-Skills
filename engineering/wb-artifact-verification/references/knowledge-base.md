@@ -7748,3 +7748,20 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★场景与覆盖ID解耦、每个场景只认一个"主覆盖ID"**：语义ID集中定义，场景YAML声明"我证明哪个ID"，选择器按ID/类别挑，而不是维护第二份场景白名单（原文 `there is no second scenario-ID list`）。场景文件还要"小、本地可跑、单点位"——一个场景证一个行为，才好定位失败。
 - **★空选择要在派发前就被拒**：`--scenario` 传了但全是空白/只含空白字符，必须在启动运行器之前报错，而不是跑完一轮"0 场景"再报成功。
 - **提升层**：工具（证据文件结构）／工作流（验收先要证据再要映射）。触发词：coverage、覆盖ID、证据文件、qa-evidence、scenario mapping、空选择、single primary coverage ID。
+
+## r1495C-1 · 分页枚举的完整性纪律：游标缺失才停、有页数上限、超限就报错不打印半份清单（来源：`HiveForensics-AI/knolo-core` `README.md`（SHA `8e9bdff14821`，2026-12-21 r1495C 经 GitHub MCP 实拉；逐串命中 `The command stops when nextCursor is absent, null, or empty` / `At most 100 pages are read` / `A longer catalog exits with an error and does not print a partial list` / `A cursor is only valid with the same filters and sort as the request that produced it`；全库 `nextCursor`/`分页完整性` 0 命中））
+
+- **★停止条件只看游标字段，不看"这页是不是空的"**：`nextCursor` 缺失 / `null` / 空串三者等价于结束；注册表压根不返 `nextCursor` 时就只认这一页。判据：**用"页空"当结束是最常见的漏页来源**——服务端分页常返回空页但仍有游标。
+- **★有页数上限，且超限必须报错、不许打印部分列表**：上限 100 页，超了就 `exits with an error and does not print a partial list`。判据：**半份清单比没有清单更危险**——下游会把它当全量做差集、去重、覆盖率统计。
+- **★游标与"产生它的 filters+sort"绑定**：换筛选或换排序必须重新从第一页开始；`invalid_cursor` 也按报错处理而不是静默重来。判据：**多条件翻页时先冻结查询参数**，中途改参数＝结果集在脚下换了一次。
+- **★"每页同一组参数"是硬要求**：每次请求都重发 `limit=100` 与同一套 filters。判据：**只在首页带筛选、后续页裸翻**会静默跨库。
+- **落地判据（自查三问）**：① 结束条件是游标还是空页？② 有页数/条目上限吗，超限是报错还是静默截断？③ 报告里是否标注"完整/受限于 N 页"？
+- **提升层**：工作流（批量抓取与目录枚举）／可复用 Skill（分页完整性三问）。触发词：nextCursor、absent/null/empty 三态、100 页上限、不打印部分列表、cursor 绑定 filters+sort。
+
+## r1533A-3 · rollout 复用要三证齐全：显式完成标记 + harness 指纹 + 任务输入指纹（来源：GitHub `google-research/harness2`·`harness2/core/runmark.py`（SHA `68688175`），2026-12-22 r1533A 实拉；逐串命中 `Completion is recorded explicitly by the code that observed the run return; presence of output is not enough` / `a rollout from a different configuration -- or one answering a task that has since been corrected -- is never reused` / `Call only after the runner returned normally`；双键 `.adapt_complete` 0 · `completion marker` 0）
+
+- **★“有产物”不等于“跑完了”**：`.adapt_complete` 只在 runner 正常返回后写，先写 `*.tmp` 再 `os.replace` 原子落位；没有标记的目录一律视为未完成，哪怕里面已有一堆输出。
+- **★绑定两个指纹**：`harness` 指纹对 harness 树逐文件按「相对路径+字节」算 SHA-1（16 hex），排除 `__pycache__`/`.pyc`/`.DS_Store` 与标记本身；`inputs` 指纹对模型可见的 `task_prompt` + `task_files` 做同样计算（adapter 在交给模型前已剥掉答案键与评分标准）。配置变了或任务被修正过，旧 rollout 不得复用。
+- **★兼容旧标记别一刀切**：老标记没有 `inputs` 字段时保持可复用；反向，版本不符或指纹不匹配必须判不可复用，并给一句 `why_not` 说清差在哪。
+- **落地**：任何缓存/续跑/经验回写，落一份带 `version/run_id/harness/inputs/at` 的完成标记；复用前重算两指纹并核对，不匹配就重跑而不是“先用着”。
+- **提升层**：工具（完成标记与双指纹）／工作流（续跑失效判定）。触发词：adapt_complete、presence of output、harness fingerprint、inputs fingerprint、stale reuse。
