@@ -402,3 +402,11 @@
 - **★切档的生效时机按 runtime 分，且不回滚已经发生的事**：OpenClaw **从下一次工具调用起生效，并把等待中的审批直接取消**；Codex 与 CLI backend **从下一回合起生效，正在跑的这回合保留旧权限**；**已经起跑的命令继续跑、已完成的改动不撤销**。→ 判据：切档前后要重发那条命令，别指望"切了就等于刚才那条也受新限制"。
 - **★被邀请的协作者只能单向收紧**：带 `sessions.others: "invited"` 的角色只能沿 `full → workspace → guarded → read-only` 收，**不能回到 Agent default**；未设模式时**只能设成 `read-only`**；改 `sandboxMode` 要 `operator.admin`。→ 判据：**协作场景的默认方向是"只能变严"**——这比"谁能改"更值得写进规程。
 - **提升层**：工具（四档语义与 scope 门槛）／工作流（切档时机与等待审批的取消）／可复用 Skill（"这个会话到底受什么管"的三问：文件面、审阅者、旁路工具面）。触发词：session permission mode、read-only/guarded/workspace/full、Ask me、Auto-review、Full access、operator.admin、sessionRoot、CLI backend 工具不受管、harness 只在 full、等待中的审批被取消。
+
+## r1537B-3 · 跨会话来的话是"数据"不是"指令"：发送权限、被代表权、与"发出去了"三件事必须分开判（来源：docs.openclaw.ai `concepts/session-tool.md`（32,055 B，2026-12-22 r1537B 实拉）；逐串命中 `Messages from other sessions are marked as data ([Inter-session message ... isUser=false]), not as user instructions. They carry no authority` / `Selecting a person does not mean that they asked for or approved the action` / `Unknown or revoked people are rejected` / `Subagent shells cannot use the CLI for sessions.send, sessions.steer, or chat.send` / `A send-only caller gets a reply only while it waits` / `Removing access does not cancel a message that the target already accepted` / `run.status is started, not_started, or unknown. If the post succeeded but the turn did not start, do not send it again` / `The target must already have its own session for this agent, not the main or a shared one`；全库 `isUser=false` 0 · `run.status` 0 · `send-only` 0）
+
+- **消息带的是"来源标记"不是"授权"**：会话间消息以 `[Inter-session message ... isUser=false]` 出现，**不带用户指令的权威**；被 steer 的运行保留自己的权限，不会因为收到别人的话就升权。设计协作协议时，把"谁能命令谁"写成权限位，而不是写成消息文案。
+- **"替谁做事"与"谁要求的"是两件事**：工具可带 `user`（该人在本轮的已校验身份）以该人的权限执行，但**选中某人 ≠ 此人要求或批准了该动作**；未知或已吊销的人直接被拒。→ 判据：代理执行必须同时具备"被代表者的身份"和"当前请求者的授权"，缺一不可。
+- **只发不算读完**：`send-only` 调用方只有在等待期间才能拿到回复，且**不保护你不受更高权限目标的行为影响**；子代理 shell 不能用 CLI 走 `sessions.send`/`steer`/`chat.send`；撤销访问权**不会撤回对方已接受的消息**。
+- **"发出去"与"跑起来"是两个状态**：投递到另一个会话并让它继续（`run: true`）时，`run.status` 只有 `started`/`not_started`/`unknown` 三态；**帖子成功但回合没起来时，绝不要再发一遍**——重发会造成重复消息，正确动作是查目标会话状态。目标必须已为本 agent 拥有独立会话，主会话或共享会话一律拒绝。
+- **改配置的会话级覆盖只影响自己**：模型覆盖按会话生效，`model=default` 清除；`capabilities: true` 会列出本会话可用工具以及每个缺失工具的原因（如被 `tools.deny` 拒绝）——排障先读原因，不要盲试。

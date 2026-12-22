@@ -158,3 +158,11 @@
 - **★diff 不是唯一入口**：除了审改动（工作区/单 commit/分支区间），还要能**全文件扫描**（`scan`）来审计陌生代码库或没有有意义 diff 的目录；中断的区间/提交审查要能按 session 续跑。
 - **判重**：既有 §r1500A-3 管"按运行流审、先路由再改"，§r1523B-2 管"工具输出要可定位"；本条管**审查流程里哪些步骤必须由工程逻辑兜底、以及为什么纯语言驱动会漏文件与漂位置**，重叠约 25%，独有增量在"三病定性 / 四件硬约束 / bundle 隔离子上下文 / 工具集按轨迹蒸馏 / 五指标同看"。
 - **提升层**：工具（选文件与打包的硬约束、规则模板匹配）／工作流（大 changeset 的分组隔离审查）／可复用 Skill（审查流程的工程/模型分工表）。触发词：cut corners、position drift、deterministic engineering × agent、file bundling、isolated sub-agent、positioning and reflection、F1/Precision/Recall/Avg Time/Avg Token、ocr scan。
+
+## r1537B-2 · 自动评审要跑在"有权限的一端"，被评审的一端拿不到凭据也拿不到宿主工具（来源：docs.openclaw.ai `tools/autoreview.md`（2,672 B，2026-12-22 r1537B 实拉）；逐串命中 `The review runs on the Gateway, so provider credentials never enter the sandbox` / `The reviewer has no host tools and no access to your workspace` / `Mount the skill read-only. SSH sandboxes do not support this` / `Have no write access to the original skill, directly or through a symlink` / `A skill named autoreview inside the repository does not count` / `If the tool is unavailable, check these points. Do not give the agent host shell access instead` / `you must be allowed to use an explicit model; otherwise the call fails` / `A failed review is not retried with another model` / `Findings are a normal result; a failed or incomplete review is an error`；全库 `autoreview` 0 · `凭据不进沙箱` 0）
+
+- **评审是"隔离服务"不是"agent 自己检讨"**：评审跑在网关侧，provider 凭据根本不进沙箱；评审者没有宿主工具、也看不到工作区。→ 判据：让被改动的执行体自己证明自己没错，是最弱的评审；要么换执行面，要么至少换权限面。
+- **只读挂载是硬条件**：技能必须以只读方式挂进沙箱，且对原技能（含符号链接）无写权限；SSH 沙箱不支持该挂载方式。仓库里放一个同名 `autoreview` 技能不算数——**可被评审对象改写的评审器等于没有评审**。
+- **缺能力时不许降级成"给宿主 shell"**：文档明确要求先查挂载/权限/POSIX 与 `/usr/bin/python3`，而不是"实在不行给它宿主 shell 权限"。这条是评审链的安全底线。
+- **模型与超时要显式**：显式 `model` 必须被授权，否则直接失败；**失败的评审不会换模型重试**（避免"换个模型审到通过"）；`timeoutSeconds` 同时限单趟与整次调用，从 `/btw` 发起的评审固定 10 分钟上限；停止即取消。
+- **结论只有两种形态**：找到问题是**正常结果**；评审失败/未完成才是错误。别把"发现问题"记成失败、把"没发现问题"记成通过——报告 8 MiB 上限，超了要拆。

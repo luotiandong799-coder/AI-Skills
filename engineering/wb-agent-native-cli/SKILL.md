@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.4
+version: 1.17.5
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -221,3 +221,12 @@ modules: EI
 - **★长任务的三个硬参数**：`yieldMs`（默认 10,000，最大 120,000）到点返回并让命令继续；**`/stop` 与 Stop 按钮会取消它，但"agent 回合结束"不会**；`awaitResults`（等结果而不是轮询，优先于 `yieldMs`，**不能与 `background: true` 并用**）；节点上的命令**永远前台**。→ 判据：**回合结束不是进程边界**，别把"下一回合"当成"命令已结束"。
 - **★输出与结果的口径是写死的**：后台命令结束时 agent 会拿到新的一轮（退出码、耗时、**最后 2,000 字符**），超出部分给 `Full output: <path>`；网关宿主上的输出文件**上限 64 MiB 且随会话删除**；沙箱与节点**不产生输出文件**；不想被这些回合打断就 `tools.exec.notifyOnExit=false`，改为 `process poll` 取。→ 判据：**验收只看尾部 2,000 字符是不够的**——要判完整结果就得读那个 path。
 - **提升层**：工具（拒绝清单、`yieldMs`/`awaitResults`、输出上限）／工作流（把长命令写进脚本文件、验收先读全量输出文件）／可复用 Skill（"包壳前先过形状检查"：控制字符、长度、包装层数、可解析、PATH/loader 不可注入、可执行文件可解析）。触发词：exec rejects、131,072、两层 shell 包装、CRLF、env.PATH、LD_*/DYLD_*、executable could not be resolved、host=node 不回落、yieldMs 120000、Full output path、64 MiB。
+
+## r1537B-1 · 超时不是一层而是五层，且"等人/等容量"不算卡住：等待超时只停等待，运行超时按每次尝试重算（来源：docs.openclaw.ai `concepts/agent-loop.md`（16,192 B，2026-12-22 r1537B 实拉）；逐串命中 `agent.wait` / `Stops only the wait. The timeoutMs param overrides it` / `172800s (48h)` / `Limit for each model attempt. Each fallback gets a new limit, so the whole run can take longer` / `Model idle timeout | Cloud 120s; self-hosted 300s` / `A stream that sends data but makes no real progress stops after twice the idle time` / `cloud models stop after at most 60s of silence` / `Cron runs on loopback or private addresses have no default idle limit` / `Waiting for an approval does not count toward the agent runtime timeout. Waiting for an ask_user answer does` / `timeoutPhase: "tool_execution" means that the tool may or may not have finished` / `Waiting for a person, capacity, a tool, or a retry does not count as a stall`；全库 `timeoutPhase` 0 · `172800` 0 · `session.stalled` 0）
+
+- **五层各管一段，改错层等于没改**：① `agent.wait` 默认 30s，**只停"等"不停"跑"**，超时后仍可拿同一 `runId` 继续等，返回只有 `runId + status:"timeout"`；② agent 运行时 `timeoutSeconds` 默认 172800s（48h），**限的是每次模型尝试**，每次 fallback 重新计时，所以整轮可能远超该值；③ 模型空闲超时：云 120s / 自托管 300s，管"多久没数据"；④ provider HTTP `timeoutSeconds` 覆盖整请求与流空闲；⑤ cron 隔离轮另有一套。
+- **"还在发数据但没进展"另算一条**：流有数据却无真实推进时，按空闲时长的 **2 倍** 切断（Responses 为 15 分钟或更长）；带显式 cron 超时的云模型最多允许 60s 静默，把时间留给 fallback；**loopback/内网地址的 cron 轮没有默认空闲上限**。
+- **取消与等待的边界**：取消一次运行会连它的 fallbacks 一起停；**等审批不计入运行超时，等 `ask_user` 回答计**——这一条决定了"人在环"会不会误杀长任务。
+- **超时后的状态是"未知"不是"失败"**：`timeoutPhase: "tool_execution"` 表示工具可能已跑完也可能没跑，重放前必须查现状；已完成的工具结果在超时后仍留在 transcript 里。
+- **卡住分三档、两分钟起报**：`session.long_running`（确实还在跑/还在等模型或工具）、`session.stalled`（有工作在跑但近期无进展）、`session.stuck`（标着忙但什么都没跑，可自动恢复）。**等人、等容量、等工具、等重试都不算 stall**；stalled 即便关掉诊断，也会在 ≥5 分钟且 3 倍告警阈值后被停。
+- **无回答不等于空手而归**：模型没给答案时先**再问一次**（不许重跑工具），仍失败才判失败；纯 `NO_REPLY` 的回复不发送但同轮已发文本保留；改过文件却没跑检查时，会给一次"要么重跑检查、要么声明未测"的提醒。
