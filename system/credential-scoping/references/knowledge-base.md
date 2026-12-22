@@ -444,3 +444,11 @@
 - **★"无痕"也要配"别写到盘上"的纪律**：真正敏感的内容要么不交给 agent（连读都别给），要么明确指定"只读不写、不落文件、不发消息"。→ 判据：先划动作边界，再谈会话级隐身；隐身挡不住工具副作用。
 - **判重**：`system/si-safety` 只说"无痕会话不参与跨 agent 检索"（检索域一角），本条讲**隐私边界与四个未关闭出口**，重叠约 20%；全库 `logs_2.sqlite` 0 命中、`无痕` 0 命中。
 - **提升层**：模型无关的安全边界认知（工作流）/ 可复用 Skill（隐私开关验收清单）。触发词：incognito、logs_2.sqlite、24 hours、activity does not extend、tools still write、provider still processes、gateway operator sees live sessions、audit metadata without content。
+
+## r1543B-2 · 把会话放到别人机器上跑，凭据一律不外发：临时 HOME、带凭据的 HTTP 被拦、Allow always 有到期条件（来源：docs.openclaw.ai `plugins/codex-harness/placement`，5,355 B，2026-12-23 实拉）
+- **★"整会话远程"与"单命令远程"是两件事**：`remote-exec` 放置**把整个会话搬到别的机器**，与 `node_exec`、`tools.exec.host: "node"`（只跑一条命令）不同；批准放置等于**把该节点 OS 账号能碰的文件与进程全交出去**，workspace 只是工作目录**不是沙箱**，要隔离就让节点跑在独立低权限账号下。
+- **★凭据面明确为零**：设备**拿不到** provider、cloud、GitHub 凭据，Codex 在那里用**临时 `HOME` 与 `CODEX_HOME`**；**带 authorization/cookie/API key 的 HTTP 请求在网关侧被拦**，这类请求必须在网关机器上跑；消息体积上限 **64 MiB**。
+- **★"永远允许"其实有到期条件**：`Allow always` 只覆盖**同一会话、同一节点、同一工作区**，且**30 天、网关重启、移动会话、重新配对、改环境**任一发生即失效，而且**不是每次都给这个选项**。
+- **★Full access 不是绕过审批**：只有当**节点自身的 `tools.exec` 策略与 exec 审批也允许 full access** 时才跳过提示；**本地 deny 永远优先**，本地 ask 或 allowlist 必须有人确认；网关与节点要同时支持该检查。
+- **★失败不回退、断连即终止**：连接丢失或回合取消会**结束远端进程**，要重新开始新回合；云端失败**绝不回退到网关或 SSH**；`/btw` 在该模式下不可用。
+- **判重**：`remote-exec` 与单命令的区分、临时 HOME/CODEX_HOME、Allow always 到期五条件、Full access 双重允许全库 0 命中；与既有"workspace=cwd 非沙箱"结论互补——那条讲**边界性质**，本条讲**跨机放置时凭据与审批能撑多久**。**提升层**：工具（放置与审批）／工作流（跨机执行时的凭据纪律）／可复用 Skill（远程放置前检查清单）。

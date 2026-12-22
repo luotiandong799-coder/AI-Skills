@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.10.5
+version: 1.10.6
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -464,3 +464,11 @@ modules: OI,PI
 - **★同一个 URL 只投一次**：流式块与最终回复里出现同一 URL，只算一次投递；Markdown 图片默认仍是**文本**，是否当媒体发由渠道决定（Telegram 会发）。
 - **判据**：投递前自检三问——URL 是不是公网 https？路径是不是三种合法形态之一？`MEDIA:` 是否独占一行且没被别的字包着？
 - **提升层**：工具（投递字段与路径校验）／工作流（跨渠道交付前的三问自检）。
+
+## r1543B-1 · 群聊门控的剩余边界：正则提及、DM 历史三级优先、message_tool 的兜底问询（来源：docs.openclaw.ai `gateway/config-channels/mention-gating-and-history`，5,322 B，2026-12-23 实拉）
+- **★提及有两类来源，且"没有可识别提及"时反而不要求提及**：原生 @ 与 `agents.entries.*.groupChat.mentionPatterns` 正则并列；**非法或不安全的 pattern 被忽略**；某频道既无原生 @ 又没配 pattern 时，**不要求提及**。→ 判据：群聊"怎么叫都不应"先看这个频道到底有没有提及机制，而不是先怪模型。
+- **★DM 历史限制是三级优先且只影响"看到多少"**：`dms.<id>.historyLimit` > `dmHistoryLimit` > 无限制，**第一命中即止**；它**不删除已存消息**；**账号级 `dms` 映射整体替换频道级 `dms` 映射**，所以账号下要重抄仍需保留的条目；对**共享主会话的 DM 与原生运行时（如 Codex 自行管历史）无效**。
+- **★补充上下文会突破配置条数**：Telegram 按 user ID 另取最近消息、会话按 `session.identityLinks` 取，两套键都要设才都限；**回复上下文与已保存的压缩摘要会让实际条数超过配置值**。→ 判据：条数超了先查"有没有第二套取历史的键"，别直接调小。
+- **★`message_tool` 模式下未回会再问一次**：该回未回时框架**再问模型一次**，仍失败则聊天里显示固定句 `No answer was returned. Ask again if you still need one.`；**若工具策略挡住 `message` 工具，回复会自动改走自动发帖，并由 doctor 报 warning**。群内"打字了却不说话"的日志特征是 `dispatch complete (queuedFinal=false, replies=0)`。
+- **★自聊模式例外**：把自己的号加进 `allowFrom` 后**忽略原生 @，只认文本 pattern**。
+- **判重**：与 r966A2-1/2/6（房间事件、requireMention 吞消息、profile 缺 message 工具）重叠约 50%，本条保留的独有增量是**正则提及与"无提及机制即不要求"、DM 三级优先与账号 dms 整体替换、补充上下文突破条数、message_tool 再问一次与自动回退**。**提升层**：工作流（群聊发言策略）／工具（条数与提及配置）／可复用 Skill（群聊沉默排障顺序）。
