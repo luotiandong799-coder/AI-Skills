@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet 等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
+description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet、BOCPD 贝叶斯在线变点等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.73.0
+version: 1.74.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -490,11 +490,10 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## §r1489M · BSTS 贝叶斯结构时间序列：状态空间分解+反事实（PDI · 2026-12-20 实拉，Google原论文+BayesianStatistics+MetricGate+topazape+Inferensys+FfLabs ≥5 独立域一手；全文 `references/r1489M_BSTS贝叶斯结构时间序列.md`）（本行仅留路由，内容零丢失）
 
-## §r1490C · HP 滤波：惩罚趋势二阶差分提取周期（PDI · 2026-12-20 实拉，≥4 独立域一手；全文 `references/r1490C_HP滤波趋势周期分解.md`）（本行仅留路由，内容零丢失）
-## §r1491C · 经验模态分解 EMD / Hilbert-Huang：数据自适应基，无预设基底（PDI · 2026-12-21 实拉，≥6 独立域一手；全文 `references/r1491C_经验模态分解EMD.md`）（本行仅留路由，内容零丢失）
-## §r1534C · GAMLSS 分布回归预测：协变量同时驱动位置/尺度/偏度/峰度（PDI · 2026-12-22 实拉，gamlss.com 官方+Rigby&Stasinopoulos+Cambridge 2024+地理科学进展+体育科学 ≥5 独立域一手；全文 `references/r1534C_GAMLSS分布回归预测.md` 与 `references/knowledge-base.md` 同名小节，r1536 正文预算下沉，零丢失）
+## §r1490C · HP 滤波 + §r1491C · 经验模态分解 EMD / Hilbert-Huang（PDI · 2026-12-20/21 实拉；全文分别 `references/r1490C_HP滤波趋势周期分解.md`、`references/r1491C_经验模态分解EMD.md`，本行仅留路由，内容零丢失）
+## §r1534C · GAMLSS 分布回归预测 + §r1536C · 贝叶斯模型平均 BMA（PDI · 2026-12-22 实拉；全文分别 `references/r1534C_GAMLSS分布回归预测.md`、`references/r1536C_贝叶斯模型平均BMA.md` 与 `references/knowledge-base.md` 同名小节，r1536/r1537 正文预算下沉，零丢失）
 
-## §r1536C · 贝叶斯模型平均 BMA：把「用哪个模型」积分掉，区间含模型间不确定性（PDI · 2026-12-22 实拉，Hoeting1999 + javiermeseguer + 台湾大气科学台风路径 PDF + 中央气象局 ENSO PDF + BayesBlend + Yao2018 ≥5 独立域一手；全文 `references/r1536C_贝叶斯模型平均BMA.md`）
-- **★独点1·恒等式与预测最优性**：`p(Δ|y)=Σ_k p(Δ|M_k,y)p(M_k|y)`，权重 `p(M_k|y)∝p(y|M_k)p(M_k)`，边际似然 `p(y|M_k)=∫p(y|θ_k,M_k)p(θ_k|M_k)dθ_k`，两两比为 Bayes factor；选择取 argmax、平均取全混合。适当对数评分下期望预测损失优于任一单模型（Madigan & Raftery 1994），混合方差含 between-model 项、单模型系统性低估不确定性；spike-and-slab 纳入概率即 BMA 权重；与连续收缩（horseshoe/Lasso 在单模型内压系数）正交。
-- **★独点2·2^p 不可穷举的三条路线**：Occam's window（剔除远差于最优者 + 可选剔除被简单嵌套模型支配者，常留 <100 甚至 <10）；MC³（add/drop 单项邻域 Metropolis 链，平稳分布 p(M|D)）；边际似然近似（共轭闭式 / bridge sampling / Chib 恒等式 / Laplace–Metropolis）。★先验敏感性=边际似然可被模型内先验散布主导。
-- **★独点3·M-closed / M-open 边界与实证反例**：渐近最优只在真 DGP 属于候选集（M-closed）时成立；M-open 下 N→∞ 权重塌缩到 KL 最近候选，且权重「像候选集已穷尽」。M-open 替代=pseudo-BMA / pseudo-BMA+（PSIS-LOO ELPD 归一化 + Bayesian bootstrap）。台风四模式实证 012–048h 显著优于等权（p<0.05）、060–120h 不显著、24h/48h 误差 65/110km；ENSO 三模式仅在信息明朗、模式差异大时占优，短预报期低相关下 `a_k+b_k f_k` 失效。判据报 BMA 写四件（候选集与先验、边际似然或 ELPD 口径、权重与 between-model 方差、M-closed/M-open）。判重全库 BMA 0 专节，四态=增，豆包自留地 0 落地。触发词：BMA、Bayesian model averaging、posterior model probability、marginal likelihood、Bayes factor、Occam's window、MC³、pseudo-BMA、PSIS-LOO、M-open。
+## §r1537C · 贝叶斯在线变点检测 BOCPD：用运行长度后验做因果预警（PDI · 2026-12-22 实拉，Adams&MacKay arXiv:0710.3742 + algorithm.tamnd + MetricGate + docs.rs dsfb + tsseg + AISTATS2020 R-BOCPD + rdocumentation ≥8 独立域一手；全文 `references/r1537C_贝叶斯在线变点检测BOCPD.md`）
+- **★独点1·因果运行长度递推**：时刻 t 仅用 `x_{1:t}` 精确维护 `P(r_t|x_{1:t})`（r_t=自上次变点以来点数）；增长 `∝P(r_{t−1})·UPM(x_t|r_{t−1},x_{1:t−1})·(1−H(r_{t−1}+1))`，重置 `∝ΣP(r_{t−1})·UPM·H(r_{t−1}+1)`；常数 hazard `H=1/λ` ⇒ 几何间隔、期望运行长度 λ，共轭指数模型（Normal-Gamma→Student-t UPM）单段更新 O(1)；归一化常数之积即边际似然可用来调先验。不剪枝 Θ(t)/步、总计 Θ(n²)，阈值剪枝或 Fearnhead–Liu 重采样粒子法控制规模。
+- **★独点2·判定陷阱与滞后**：固定 hazard 下平稳期 `P(r_t=0)=1/λ` 被钉在危险率附近，固定 `P(r_t=0)>τ` 规则退化，须看 **MAP 运行长度骤降**（如降 ≥2 步）或后验热图对角脊线中断；注意不同实现的 run-length 约定差 1；检测时刻必然滞后于真实变点（新机制需数点累积证据），阈值只改报警列表不改后验；轻尾似然下离群点易误报→Student-t/混合稳健段，过大 κ 早期压制真变点。原版无误报率/延迟理论保证，R-BOCPD（Alami 等 AISTATS 2020）给非渐近控制。
+- **★独点3·分工与四件判据**：CUSUM（需已知前后分布、ARL₀ 校准）、PELT（离线精确分段）、Markov 区制转换（§r1455C 循环离散隐状态）、粒子滤波（§r880C 通用非线性非高斯）各管一档；BOCPD 是共轭指数类精确因果滤波，非共轭才回退 SMC/高斯近似。报 BOCPD 写四件（段模型与先验、hazard 与 λ、MAP 骤降 vs `P(r_t=0)>τ` 及 run-length 约定、剪枝阈值与检测延迟声明）。判重全库「BOCPD/贝叶斯在线变点」0 专节，四态=增，豆包自留地 0 落地。触发词：BOCPD、Bayesian online changepoint detection、run length、hazard、UPM、Normal-Gamma、MAP run length、R-BOCPD、PELT、Fearnhead-Liu。

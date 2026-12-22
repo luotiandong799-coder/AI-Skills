@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.36.0
-description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用。"
+version: 2.37.0
+description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用；含模型合并（任务向量/TIES/DARE/Model Soup）。"
 license: MIT
 metadata:
   layer: meta
@@ -492,7 +492,9 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## §r1534B · 测试时训练 TTT：把测试样本/上下文变成一次自监督更新（AI · 2026-12-22 实拉，ICML 2020/2025/2026 + arXiv:1909.13231 + PMLR v267 + 网易/硅星人 ≥5 独立域一手；全文 `references/r1534B_测试时训练TTT.md` 与 `references/knowledge-base.md` 同名小节，r1536 正文预算下沉，零丢失）
 
-## §r1536B · 稀疏自编码器 SAE：用字典学习把叠加的多义激活拆成单义特征（AI · 2026-12-22 实拉，Anthropic Scaling Monosemanticity + arXiv:2605.29358 + EMNLP 2025 Findings SAE Survey + MLQ + Vivarium + GitHub 汇编 ≥5 独立域一手；全文 `references/r1536B_稀疏自编码器SAE.md`）
-- **★独点1·叠加假设与过完备字典**：线性表示+叠加假设（M≫d 特征压进近正交方向）致神经元多义；SAE 是外接在固定模型中层残差流的两层仪表（非模型部件、非稀疏注意力），encoder 线性+ReLU 把 d 维扩到 M≫d 稀疏潜向量、Wdec 单位范数列为字典原子。Anthropic 损失 `ℒ=E_x[‖x−x̂‖₂²+λΣ f_i(x)·‖W^dec_{·,i}‖₂]` 乘列范数防「压 f 放大 Wdec」作弊，激活归一化到平均平方 L2=D，L1=5 仅在该归一化口径下有效且原文自陈非最优。
-- **★独点2·缩放律与两大病理**：Claude 3 Sonnet 1M/4M/34M（1,048,576 / 4,194,304 / 33,554,432）每 token <300 激活、≥65% 方差；死特征（10⁷ token 内不激活）2%/35%/65%，34M 仅 ~12M alive；loss 随算力幂律降、最优特征数增速快于步数；概念 50% 覆盖频率≈1/alive 特征数（十亿分之一概念需十亿级 alive，34M 仅覆盖 ~60% London boroughs）；特征分裂（San Francisco 1→2→11），decoder 余弦距离≈概念相关度；不完备≠无信息（组合编码）。L1 改进=TopK(k≈64 消收缩)/JumpReLU(逐特征阈值)/Gated SAE；transcoder/crosscoder 扩到 MLP 映射与跨层共享。
-- **★独点3·因果钳制与诚实边界**：clamp Golden Gate Bridge 特征 10×→自认金门大桥、Unsafe code 5×→缓冲溢出、Backdoor→写开端口后门；attribution 与 ablation 相关 0.8（非等价且 cherry-picked）；82% 特征最强相关神经元 ≤0.3。★局限=「知道谎言/能撒谎/真撒谎」三者不同，特征存在≠模型会做，损失只是不完美代理、无严格方法证明忠实刻画计算、百万特征无法穷举审查。判据报 SAE 写四件（位点与字典规模/alive 数、稀疏机制、重构方差 vs L0/死特征权衡、是否有因果检验）。判重全库「稀疏自编码/Sparse Autoencoder」0 命中，四态=增，豆包自留地 0 落地。触发词：SAE、superposition、polysemanticity、monosemantic、dictionary learning、feature splitting、dead latents、TopK、JumpReLU、feature steering、transcoder。
+## §r1536B · 稀疏自编码器 SAE：用字典学习把叠加的多义激活拆成单义特征（AI · 2026-12-22 实拉，Anthropic Scaling Monosemanticity + arXiv:2605.29358 + EMNLP 2025 Findings SAE Survey + MLQ + Vivarium + GitHub 汇编 ≥5 独立域一手；全文 `references/r1536B_稀疏自编码器SAE.md` 与 `references/knowledge-base.md` 同名小节，r1537 正文预算下沉，零丢失）
+
+## §r1537B · 模型合并 Model Merging：零训练成本的同源能力组合（AI · 2026-12-22 实拉，NVIDIA 开发者博客 + arXiv:2503.08998 + axioml + ai-infrastructure + Intel arXiv:2611.27550 + Amazon Science + GitHub 实现 ≥8 独立域一手；全文 `references/r1537B_模型合并ModelMerging.md`）
+- **★独点1·任务向量与线性模式连通性**：同源微调 `θ_i` 由同一 `θ_base` 出发，任务向量 `τ_i=θ_i−θ_base`，在任务向量空间做权重算术合成单模型，无数据、无梯度、推理成本等于单模型；成立前提是同源微调落在同一低损失盆地（线性模式连通性），须同架构/分词器/基座血统，跨家族需先排列对齐（Git Re-Basin / SAE Matching）。只能重组已有能力，不能创造父模型没有的技能；与 §r1489 LoRA（适配表示）、§r764A EWC（顺序学习防遗忘）正交。
+- **★独点2·五法谱系**：Model Soup `θ=Σα_iθ_i`（Greedy Soup 保底不差于最佳单模型，ViT-G ImageNet 90.94%）；SLERP 沿超球面测地线插值保范数（仅两模型，防线性插值中范数收缩）；Task Arithmetic `θ_base+λΣτ_i`（`−τ` 可擦除行为，未处理干扰）；TIES-Merging 三步 Trim(top-ρ 幅值)→Elect Sign(共识符号投票)→Disjoint Merge(只平均同号坐标)；DARE 随机丢 90%–99% 增量并按 `1/(1−p)` 重缩放保持无偏期望，常与 TIES 合成 `dare_ties`。另有 Fisher/RegMean/AdaMerging 优化型与 LoRA 适配器合并。
+- **★独点3·实证反例与四件判据**：Intel 156 模型受控复核（10 条事前预测 7 失败）：四专家平均保留 52% 增益、全向量和仅 42% 且通用 −9.0、TIES 保留 64%、**联合微调保留 120% 完胜一切合并**、换一个专家种子平均摆动 8 点；Amazon Science 发现最优专家训练时长随合并法而变（简单平均偏欠训练、稀疏化法 TIES/DARE+TIES 偏过拟合）。报合并必写：同源性、算子与 λ/density/weight 粒度、未测能力验证门、联合微调/预测集成基线对比。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。触发词：model merging、task vector、task arithmetic、TIES-Merging、DARE、model soup、SLERP、linear mode connectivity、mergekit、interference。
