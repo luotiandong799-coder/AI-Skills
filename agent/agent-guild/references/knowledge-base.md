@@ -2247,3 +2247,11 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★代价要认**：路由、排队、挂起/唤醒的生命周期管理全部落到编排层——这不是免费升级，是拿工程复杂度换协作带宽。
 - **★判据（选哪个）**：子任务之间需要"边做边问"（拿字段、确认接口、互相等结果）→ 信箱；子任务彼此独立、只需一次性返回结果 → RPC 树足够，别提前上信箱。
 - **★提升层**：工作流（多 agent 协作拓扑）／可复用 Skill（两种拓扑的选型问句）。触发词：RPC 执行树、持久信箱、就地挂起、挂起点唤醒、协调者变中继、点对点通信、路由生命周期。
+
+## r1525B-1 · 无人值守评审 agent 的三道闸：工具策略前置、单次改动配额、会话标题即幂等键（来源：docs.openclaw.ai `plugins/knowledge/scribes`，2026-12-22 r1525B 实拉；逐串命中 `the page checks the viewed agent's tool policy` / `setup names the missing tools and starts nothing` / `Private writable Knowledge access alone does not make those tools` / `A weekly run works toward retiring 15 written Timelines and reviewing 6 pages; a nightly run, 10 and 5` / `A removed automation isn't recreated while the agent keeps the scribe session under its original title`）
+
+- **★启动前先查"这个 agent 到底有哪些工具"，缺一个就一个都别启动**：预检不过时报出**缺哪几个工具**并 `starts nothing`；"能写知识库"不等于"有评审工具"。→ 判据：定时评审跑出"什么都没改"时，先怀疑工具策略，而不是先怀疑模型。
+- **★用配额给无人值守的改动封顶**：每周版的目标是淘汰 15 条手写时间线、复核 6 页；夜间版 10 和 5（更贵）。→ 判据：没有配额的自愈 agent，会把一次误判放大成一片重写；配额是"爆炸半径"的物理上限。
+- **★会话标题就是幂等键**：自动化被删掉后，只要 agent 仍以原标题保有该 session，就不会被自动重建；反之 session 被重置/移除，就得重开。→ 判据：给常驻评审写"启动前先查同名会话"，比在数据库里记状态便宜且不会漂移。
+- **★增量靠"跳过已学过的"，不靠重跑全量**：持续模式每天固定时点检查新完成的会话，已学过的跳过；读不全的保持未完成态并报数，下次再试。→ 判据：把"没读到"与"没东西可读"分开记，否则漏读会被当成无新增。
+- **判重**：库内 `starts nothing` · `改动配额` · `会话标题即幂等键` 均 0；与 §r1505B-2（投递四态）不同轴——那条管"发出去了吗"，本条管"该不该让它动手、能动多大"。**提升层**：工作流（无人值守评审的三道闸）／可复用 Skill（评审 agent 上线检查单）。触发词：scribe、评审 agent、工具策略预检、改动配额、跳过已学、会话标题。

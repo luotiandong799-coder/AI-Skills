@@ -1,6 +1,6 @@
 ---
 name: ki-knowledge-graph
-version: 1.1.1
+version: 1.1.2
 description: 知识图谱 / GraphRAG（Knowledge Intelligence）。当需要从大量文档/语料构建知识图谱、做跨文档多跳问答、全局主题归纳、实体关系推理，或问"GraphRAG 怎么用 / 知识图谱怎么搭 / 文档间关系"时调用。提供 GraphRAG 四阶段（实体关系抽取→Leiden 社区检测→分层社区摘要→local/global 查询）、LightRAG 双层检索与增量更新、图谱何时优于向量 RAG 的判据，以及实体漂移/陈旧图/成本等坑。不用于单点事实查询（向量 RAG 更优）。
 module: KI
 modules: KI,CI
@@ -94,3 +94,11 @@ modules: KI,CI
 **★独点3 · 边界与知识图谱分工**：压缩过度失上下文(回头不知加粗词指什么)、压缩不足等于没压(一半都加粗则无突出)；约 10-15% 高价值笔记才需到 L3。与既有 GraphRAG/社区摘要分工——那些管**图谱化与多写入者并发**，本条管**单篇笔记的分层蒸馏节奏**。判据：知识条目按被复用次数决定是否精炼。
 - 来源：Tiago Forte 2017-12-27《Progressive Summarization》Forte Labs + 2022《Building a Second Brain》Distill 步 · Mindly · WebSnips(引 Dunlosky 2013/Craik&Lockhart 1972) · Barside。均 2026-12-20。
 - 判重五重锁：全库 `progressive summarization` 6、`渐进摘要` 1(泛)，ki-knowledge-graph 正文无此节；module-memory KI/co-learn 0 专节。四态=增，豆包自留地 0 落地。触发词：渐进摘要、progressive summarization、Tiago Forte、CODE、分层蒸馏、机会主义压缩、第二大脑。
+
+## r1525B-2 · 时间归属四律：文件名日期不是事实日期、相对表达按文档日期解析、无日期就留空、精度可停在年月（来源：docs.openclaw.ai `plugins/knowledge/scribes`，2026-12-22 r1525B 实拉；逐串命中 `A daily note's filename dates the note, not its facts, unless the text says so` / `relative expressions resolve against the note's date, not the import date` / `Explicit event dates take precedence, and undated facts stay undated` / `Occurrence dates can stay at year or month precision` / `a deadline without a known day stays in the claim's words` / `a file with an unresolved proposed date stays pending for the next import` / `The saved time identifies the source, not the date of the event`）
+
+- **★文件名/保存时间只证明"这份文件是什么时候的"，不证明"事情发生在什么时候"**：日记文件名是笔记日期，保存时间是来源时间；两者都不能顶替事件发生时间。→ 判据：把"导入时间"写进"发生时间"字段，是最常见也最难回滚的一类脏数据。
+- **★相对表达按文档自身日期解析，不按导入日期**：文档里写"上周三"，基准是那份文档的日期；显式写明的日期优先于任何推断。
+- **★无日期就留空，允许粗粒度**：没有日期的事实保持无日期；发生日期可只到年或月；截止期限若不知道具体哪天，就保留当事人的原话，别替它造一个日子。
+- **★解析不出就挂着，别硬填**：日期提案未解决的文档保持待处理，留给下一次导入，而不是先塞一个猜测值。→ 判据：宁可一条待办挂着，也不要一条编出来的时间线。
+- **判重**：库内 `文件名日期` · `相对表达` · `时间归属` 均 0；与 §r1521C-1（检测分数证据边界）不同轴——那条管"分数能证明什么"，本条管"时间能证明什么"。**提升层**：工作流（导入的日期处理）／可复用 Skill（四条日期规则清单）。触发词：日期归属、文件名日期、相对时间、无日期、精度到月、待处理。

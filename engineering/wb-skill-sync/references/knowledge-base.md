@@ -79,3 +79,10 @@
 - **★判据**：迁移/批量合并时，把"覆写既有配置"（变量、密钥、阈值、默认参数）单独排到最后一步并单独确认；发布/启用另起一趟，按依赖顺序发，环单独人工看。
 - **与 r1389A-1 分工**：那条讲"接受更新才升版、审阅期源变即作废"（什么时候允许升版）；本条讲**同一批写入内部的顺序与发布趟次**（按什么顺序落）。重叠 <35%。
 - **提升层**：工作流（批量写入与发布排序）。
+
+## r1525B-3 · 增量导入的进度单位是"单个文件完成"，不是"这一批跑过"：读不完全的留着下次重试（来源：docs.openclaw.ai `plugins/knowledge/scribes`，2026-12-22 r1525B 实拉；逐串命中 `saves progress as each file finishes` / `Starting again with the same files skips unchanged files it already finished` / `the reply reports what this run processed` / `A conversation that cannot be read completely stays pending and the run reports with the count; a later run retries it` / `After a Gateway restart` / `continues eligible runs in the same session`）
+
+- **★每完成一个文件就落一次进度**：不是整批结束后记一笔；中断后用同一批文件重跑，会跳过"已完成且未改动"的，并在回复里报本轮实际处理了什么。
+- **★"没读完"不等于"读完了但没内容"**：读不全的条目保持待处理并**报出数量**，下一轮重试。→ 判据：报告里必须能区分"0 条新增"和"3 条没读进来"。
+- **★重启后续跑而不是重来**：网关重启后仍在同一会话里继续符合条件的运行。→ 判据：进度必须落在能被下一次进程读到的地方，而不是只在内存里。
+- **判重**：库内 `每个文件完成即落进度` · `读不全保持待处理` 均 0；与 §r1524C-1（删除验收）不同轴——那条管删，本条管增量读。**提升层**：工作流（增量导入/同步的进度语义）／可复用 Skill（增量任务检查单：进度粒度、失败可见、重启续跑）。触发词：增量导入、进度单位、未读完、pending 重试、跳过未改动、重启续跑。
