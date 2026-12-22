@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.28.0
+version: 1.28.1
 agent_created: true
 module: VI
 modules: VI,KI
@@ -494,3 +494,7 @@ modules: VI,KI
 - **★适配器 bug 不吞**：选择器失败可中性回退（选已交付的 base），但 adapter 自身 bug 要抛出——把 bug 当“选择结果”会永久掩盖坏数据。
 - **落地**：给技能/harness 改动加同款 gate：先跑结构校验与触发检查，失败把错误回给作者只重试一次；仍失败保留原版并记录，不把半成品写成新基线。
 - **提升层**：工作流（补丁门与回退）／可复用 Skill（静态校验清单）。触发词：补丁门、一次重试、继承当前 harness、untriggered skill、name mismatch、kept_base vs fell_back。
+## r1542C-3 · 审批模式与沙箱是"一组三字段"，单改一个等于自欺；沙箱一开，原生工具面就收窄（来源：docs.openclaw.ai `plugins/codex-harness/approval-and-sandbox`，7,801 B，2026-12-23 实拉）
+- **★模式是三字段联动的整体**：YOLO = `approvalPolicy: "never"` + `approvalsReviewer: "user"` + `sandbox: "danger-full-access"`；Guardian = `"on-request"` + `"auto_review"` + `"workspace-write"`。→ 判据：说"开了审批"前先核这三格；只改 `approvalPolicy` 而沙箱仍是 full-access，等于"每步问一句、然后全权执行"。
+- **★新模式吞掉旧覆盖，主机策略还能强制降级**：`tools.exec.mode: "auto"` 直接忽略 `approvalPolicy: "never"` 与 `sandbox: "danger-full-access"`；主机 requirements 禁止 YOLO 时运行时自动改用其允许的 guardian 值。→ 判据：排障先确认"哪一层最后说话"（模式 > 单字段覆盖 > 主机策略）。沙箱开启还会一并禁掉原生 Code Mode、用户 MCP、app 插件，改由 `sandbox_exec`/`sandbox_process` 提供能力——开沙箱是"换一套执行面"而非"给原执行面加围栏"。
+- **判重与提升层**：`approval-and-sandbox`、三字段联动、"mode 吞掉遗留覆盖" 全库 0 命中；与 r1542B-1（整轮降级）分工：那条讲策略不可自我实施时**能力面塌**，本条讲审批与沙箱**三格必须同组切换**。→ 工具（配置）／工作流（改前后各验一次）／可复用 Skill（三格核对表）。

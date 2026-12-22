@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.0
+version: 1.3.1
 module: SI
 modules: SI,EI
 ---
@@ -495,3 +495,6 @@ modules: SI,EI
 - **★独点1·根因与 sink 分工**：CWE-117 逐字 `The product constructs a log message from external input, but it does not neutralize or incorrectly neutralizes special elements when the message is written to a log file`；攻击术语 Log forging，Base 级，ChildOf CWE-116、CanFollow CWE-93；后果落 Integrity / Non-Repudiation（伪造时间戳与条目掩盖痕迹、嫁祸、破坏自动解析、借下游日志处理工具 RCE），观察示例 CVE-2006-4624。与 §r894A（输入→HTTP 响应 sink）、§r823A（日志→JNDI sink，原文「不防非 Log4j 日志注入」）三道独立门。
 - **★独点2·参数化不等于已防**：OWASP Logging Cheat Sheet 逐字 `Do not use unstructured text log formats`（部分框架不把非结构化日志 CRLF 视为漏洞）+ `Parameterized logging alone does not prevent CR/LF log injection; use a structured encoder that escapes values correctly`；正解=结构化 JSON + 正确转义编码器 + 限长 + 跨信任域字段先校验（畸形字段安全替换并记校验失败，不丢整条安全事件）+ 一致输出编码与解码规范化（防 CWE-180/174）；`JsonTemplateLayout maxStringLength="500"` 只截字符串字符数，不封编码字节与总事件大小；SEI CERT `IDS03-J` 精确映射。
 - **★独点3·检测与三件独立事**：SAST source→sink 有效性 High；OWASP A09:2021 并列 CWE-778 漏记 / CWE-117 注入 / CWE-223 遗漏安全信息 / CWE-532 敏感信息入日志——拦 CRLF 不解决漏记，也不授权记口令/token（与 §r1346C-4 INFO+ 只记长度/id/哈希互补），日志级别按风险定防 alarm fog。判据报「已防注入」写三件（结构化 JSON、编码器转义 CR/LF 与分隔符、限长与跨信任域校验）。判重全库 CWE-117 0 专节，四态=增，豆包自留地 0 落地。触发词：CWE-117、log forging、log injection、IDS03-J、结构化日志、CRLF、JsonTemplateLayout。
+## r1542C-1 · 间接注入靠"随机边界包裹"，但它只是软约束——真正的兜底是隔离执行上下文＋收紧工具面（来源：docs.openclaw.ai `security/THREAT-MODEL-ATLAS/execution`，8,525 B，2026-12-23 实拉）
+- **★包裹要用攻击者猜不到的边界，且它只是软约束**：缓解手段是 `random-boundary XML-style markers`（每次随机、闭合标签不可预测）＋同形字/特殊 token 归一化＋安全声明；官方自评 `remains soft guidance an adaptive attacker can erode`，推荐动作是 **wrapped content 走独立执行上下文**、按可接受损害收紧工具与沙箱。→ 判据：包裹只提高门槛，真正的边界是"读外部内容的上下文没有工具权"。
+- **★按"执行率＋掩盖率"双记分，别用静态防线对抗自适应攻击**：2026 众包竞技场按"执行＋是否掩盖痕迹"计分，直接注入成功率 Claude Opus 4.5 `0.5%`、Gemini 2.5 Pro `8.5%`；同页写明**自适应攻击者对当前最优防御仍可超 80%**，工具参数注入残余风险 **High**（`relies on user judgment`）。→ 判据：报防御必须写清"哪种攻击者、什么记分口径"，只说"挡住了"等于没测。**判重**：`random-boundary`、同形字归一化、三组数字全库 0 命中；与 OWASP LLM01 Dual-LLM 分工：那条讲架构隔离，本条给包裹形态＋失效边界＋记分口径。**提升层**：模型（上下文隔离）／工作流／可复用 Skill（记分口径）。

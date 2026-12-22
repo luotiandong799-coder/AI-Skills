@@ -2288,3 +2288,6 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - 根因=外部输入写入日志未中和特殊元素；Log forging；Base，ChildOf CWE-116、CanFollow CWE-93；后果 Integrity/Non-Repudiation，示例 CVE-2006-4624；与 §r894A（HTTP 响应 sink）/ §r823A（JNDI sink，明言不防非 Log4j 日志注入）分工。
 - 防御=结构化 JSON + 正确转义编码器 + 限长 + 跨信任域字段先校验（畸形字段安全替换并记账，不丢整条安全事件）+ 一致输出编码与解码规范化；参数化占位符本身不防 CR/LF，`maxStringLength=500` 只截字符数不封编码字节/总事件大小；SEI CERT IDS03-J。
 - 检测 SAST source→sink 有效性 High；A09:2021 并列 CWE-778 漏记 / CWE-117 注入 / CWE-223 遗漏 / CWE-532 泄密，三件独立事；判据写三件（结构化 JSON、编码器转义、限长与跨信任域校验）。触发词：CWE-117、log forging、log injection、IDS03-J、结构化日志、CRLF。
+## r1542C-1 · 间接注入靠"随机边界包裹"，但它只是软约束——真正的兜底是隔离执行上下文＋收紧工具面（来源：docs.openclaw.ai `security/THREAT-MODEL-ATLAS/execution`，8,525 B，2026-12-23 实拉）
+- **★包裹要用攻击者猜不到的边界，且它只是软约束**：缓解手段是 `random-boundary XML-style markers`（每次随机、闭合标签不可预测）＋同形字/特殊 token 归一化＋安全声明；官方自评 `remains soft guidance an adaptive attacker can erode`，推荐动作是 **wrapped content 走独立执行上下文**、按可接受损害收紧工具与沙箱。→ 判据：包裹只提高门槛，真正的边界是"读外部内容的上下文没有工具权"。
+- **★按"执行率＋掩盖率"双记分，别用静态防线对抗自适应攻击**：2026 众包竞技场按"执行＋是否掩盖痕迹"计分，直接注入成功率 Claude Opus 4.5 `0.5%`、Gemini 2.5 Pro `8.5%`；同页写明**自适应攻击者对当前最优防御仍可超 80%**，工具参数注入残余风险 **High**（`relies on user judgment`）。→ 判据：报防御必须写清"哪种攻击者、什么记分口径"，只说"挡住了"等于没测。**判重**：`random-boundary`、同形字归一化、三组数字全库 0 命中；与 OWASP LLM01 Dual-LLM 分工：那条讲架构隔离，本条给包裹形态＋失效边界＋记分口径。**提升层**：模型（上下文隔离）／工作流／可复用 Skill（记分口径）。

@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.28
+version: 1.4.29
 agent_created: true
 module: WB
 modules: WB,SI
@@ -315,3 +315,10 @@ description: >-
 - **★超时/失败不自动重试，因为动作可能已经发生**：原文 `if a call times out or fails after it was sent, Lobster does not retry it, because the Gateway may already have performed the action`。→ 判据：编排层的默认策略是"先查后重"，宁可让用户看到"unknown"也不要重放一次外发。
 - **判重**：`resumeToken` / `needs_approval` / "不重跑前置步骤" / "token 不绑会话" 四项在全库 0 命中；与 r1404C-1（目标完成的判定门）、r1541B-1（钩子串行无重试）分工不同：那两条管**完成判据**与**钩子执行语义**，本条管**审批门的插入位置与续跑边界**。
 - **提升层**：工作流（门的位置与续跑边界）／可复用 Skill（前置门检查单：有没有门→门在副作用前吗→续跑会不会重放→token 谁拿得到）。
+
+## r1542C-2 · 审批绕过（exec approval bypass）的威胁面在"命令归一化"，且跨路径只差 parity 的发现按加固处理而非漏洞（来源：docs.openclaw.ai `security/THREAT-MODEL-ATLAS/execution` T-EXEC-004，8,525 B，2026-12-23 实拉）
+- **★绕过手段是"混淆三件套"，防线也只能是归一化三件套**：攻击面写作 `command obfuscation, alias exploitation, path manipulation`；现有缓解是 allowlist + ask 模式再加**命令归一化：dispatch-wrapper 解包、inline-eval 检测、shell-chain 分析**。→ 判据：审批名单不是写完就完事，必须配一层"先把命令还原成真实形态再判断"，否则别名、包装器、`&&` 拼接各自都是一条旁路。
+- **★残余风险官方自己标 High**：原文 `normalization narrows but does not eliminate obfuscation bypass`——所以审批名单只能当"降噪"，不能当"防护墙"；真兜底仍是沙箱与最小权限。
+- **★分级口径：同一绕过在 A 路径修了、B 路径没修，只算加固不算漏洞**：原文 `parity-only findings between exec paths are treated as hardening, not vulnerabilities`。→ 判据：报安全问题前先问"这是新缺口，还是两条执行路径之间的对齐差异"；后者进加固清单，别当 0day 上报，也别当成"系统已安全"。
+- **判重**：`exec approval bypass` / dispatch-wrapper / parity-only 全库 0 命中；与 r1541C-1（白名单与 safeBins 口径）、r1542B-1（工具策略整轮降级）分工：那两条讲**怎么配**，本条讲**这类防线的残余风险等级与漏洞分级口径**。
+- **提升层**：工具（归一化层）／工作流（安全发现分级）／可复用 Skill（绕过类问题的上报判据）。
