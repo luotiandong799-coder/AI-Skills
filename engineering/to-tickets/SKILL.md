@@ -1,7 +1,7 @@
 ---
 name: to-tickets
 description: 把方案、规格或当前对话拆成一组 tracer-bullet 工单，每张声明其阻塞边（blocking edges），先与用户核对粒度与依赖，再写入本地文件或展示确认。用于把一个大目标切成可独立验证的垂直切片。多 agent 并行拆票时按读/写标注、子任务边界四要素、item_id 对齐、子流程输入契约三档、交接轨迹与白名单取舍。触发词：多 agent 拆票、读写标注、子任务边界、扇出对齐、子流程输入契约。
-version: 1.3.0
+version: 1.3.1
 display_name: 拆工单
 display_name_en: To Tickets
 agent_created: true
@@ -98,3 +98,13 @@ modules: EI
 5. **★交接粒度是条件规则，不是"越少越好"**：Cognition 的 `Actions carry implicit decisions` 指出，子 agent 只拿子任务描述会误读上游的隐含决策（Flappy Bird 被拆成"马里奥背景 + 不像鸟的鸟"）；LangChain 的折中是读类并行、写类收敛。→ 判据：**下游要继承上游决策（继续同一份代码/同一套口径）→ 传完整轨迹；下游只消费产物 → 传白名单四件套**（r1119A②）。两者不矛盾，按"是否继承决策"选。**提升层：上下文治理**。
 
 ## 下沉批次（r1293B-1，共 1 节，KB-only）（全文见 references/knowledge-base.md）
+
+## r1526B-1 · 计划写成 phases→lanes→items：依赖用"点名前置"替代整段屏障，撤销是动作不是状态（来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`「Todo planning hierarchy」「Cancelling a todo」，SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1526B 经 GitHub MCP 重新实拉；逐串命中 `Phases execute in declared order` / `Lanes within a phase can run in parallel, while items within a lane run in order` / `A lane can optionally replace the default whole-prior-phase barrier with specific prerequisite task names from strictly earlier phases` / `The tests lane can start as soon as Implement the change is successfully completed, even if an unrelated lane in phase 1 is still running` / `Names must be nonblank and globally unique across all phases and lanes` / `Update existing items by name rather than resending the hierarchy` / `Ambiguous names in legacy saved lists are rejected rather than selecting an arbitrary task` / `Cancelled or deleted prerequisites do not satisfy the dependency` / `Cancel work you no longer intend to do with an action rather than another status` / `It does not count as successful completion` / `redirect its prerequisite to a replacement or explicitly clear that dependency before cancelling`）
+
+- **★三层语义各管一件事**：phase 管顺序（声明序）、lane 管并行（同 phase 内可并行）、item 管顺序（lane 内串行）。判据：把"能并行的活"塞进同一条 lane，等于自愿串行；把有依赖的活拆成两条 lane，等于假装并行。
+- **★默认屏障太粗，用"点名前置"收窄**：不加处理时 phase N 要等整个 phase N-1 全完；给 lane 配 `after: ["某任务名"]` 后，只等那一个任务成功就能起跑——"测试 lane 不必等无关 lane 收尾"。
+- **★前置必须可唯一解析**：名字全局唯一、非空、存在且非空列表；历史数据里出现歧义名要**报错拒收**而不是随便挑一个（`rejected rather than selecting an arbitrary task`）。已取消/已删除的前置不算满足。
+- **★按名字增量更新，不重发整棵树**：更新某项只传 `name` + 要改的字段，重命名用 `rename_to`。整棵树重发 ⇒ 内部 ID 与历史丢失、并发写互相覆盖。
+- **★撤销是动作、不是第四种状态**：只保留 `pending/in_progress/completed` 三态；不做的活走 `cancel` 并**必须写理由**，且**不计入完成**。有人依赖它时，必须同时把依赖改指向替代项或显式清除，否则下游永久悬空。
+- **判重**：本技能既有条讲"tracer bullet 切片/阻塞边/多 agent 读写标注"，本条讲**计划数据结构本身的并行与依赖语法**（三层语义、点名前置、按名更新、撤销动作化）；全库 `lane_after` 0、`phases → lanes → items` 0。
+- **提升层**：工具（计划结构体与校验）／工作流（并行边界与依赖收窄）／可复用 Skill（拆票语法检查单）。触发词：phases/lanes/items、lane after、phase barrier、globally unique names、rename_to、cancel with reason。

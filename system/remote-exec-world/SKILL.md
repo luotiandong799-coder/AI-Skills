@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.1
+version: 1.10.2
 agent_created: true
 module: SI
 description: >-
@@ -153,3 +153,13 @@ description: >-
 - **★还有一处更隐蔽的挂死**：孙进程继承了 stdout/stderr 管道且不关闭 → 主进程的 `close` 事件不触发 → 上层 `await` 永久挂起。修法是 exit 之后另起一个受同样宽限期约束的 **pipe drain 超时**，到点强制销毁流并结算结果。
 - **★跨平台**：Windows 没有 POSIX 进程组，改用 `taskkill /T /F`（/T 杀整棵树）。
 - **提升层**：工具（进程清理实现）／工作流（沙箱超时策略）。触发词：孤儿进程、进程组 PGID、detached、kill(-pid)、SIGTERM 升级、graceTimer、pipe drain、taskkill /T。
+
+## r1526B-3 · 会话级环境覆盖是"临时补丁"不是配置：替换非合并、重启即失、子会话拿副本、越权不设防（来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`「Session subprocess environment」，SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1526B 经 GitHub MCP 重新实拉；逐串命中 `The map replaces, rather than merges with, previous overrides. An empty map clears it` / `Each accepted job keeps its own snapshot. Updating or clearing a session's map does not alter already accepted jobs or running processes` / `Forks, transfers, and swarm children receive independent copies of their parent's current overrides. Subsequent parent updates do not update existing children` / `Overrides are ephemeral and are explicitly lost on daemon restart or reload` / `Clients must reapply overrides before submitting resumed work` / `This is environment isolation, not a security sandbox or secret-redaction system` / `a command can print its environment into tool output`）
+
+- **★覆盖语义是"整体替换"**：`SetSessionEnv` 传入的 map 替换旧 map，不合并；空 map 等于清空。判据：想"只加一个变量"却直接传增量，会把之前的其它覆盖一起抹掉——要么读旧 map 再合并后传，要么每次都传全量。
+- **★生效边界在"任务被接受的那一刻"**：已接受/已在跑的任务各自保留自己的快照，事后改 map 不影响它们；要新值必须新起任务。
+- **★子会话拿副本，不是引用**：fork/transfer/swarm children 各得一份父当前覆盖的独立副本，父后续更新不回流。判据：给 worker 配了 `PATH`/代理，父再改不会同步——要一致就在 spawn 前定稿。
+- **★重启即失，且不提供 fail-closed**：覆盖不进 session JSON/日志/恢复记录，重连重启后必须重新施加；自动恢复可能在"没有覆盖"的状态下继续跑。判据：把"必须有覆盖才安全"的流程挂在这上面，就是在赌重启不发生。
+- **★它是隔离不是沙箱**：不脱敏、不阻止子进程打印环境、同用户进程仍可读到。判据：任何"把密钥塞进会话环境就算安全"的设计都错，凭证只给可信命令与可信子 agent。
+- **判重**：与 `remote-exec-world` 既有条（坐标指执行世界、断链不重放、进程组清理）互补——那几条管"在哪跑、断了怎么办"，本条管**会话级环境变量的生命周期与传播语义**；全库 `SetSessionEnv` 0、`ephemeral` 语境无重叠。
+- **提升层**：工具（会话环境语义）／工作流（worker 环境定稿时机）／可复用 Skill（"覆盖 vs 配置"判别）。触发词：session env override、replace not merge、per-job snapshot、inherited copy、lost on restart、not a sandbox。

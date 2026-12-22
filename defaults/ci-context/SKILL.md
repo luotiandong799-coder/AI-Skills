@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.12
+version: 2.31.13
 module: CI
 modules: CI
 ---
@@ -273,3 +273,13 @@ modules: CI
 - **★压缩提示词的调优顺序**：**先最大化召回**（能抓到的相关信息尽量都抓到），**再迭代精确率**（删冗余）。→ 先压精确会把"当时看不出重要、后面才关键"的细节永久丢掉，且无从发现。
 - **★最安全、最轻的压缩是先清工具结果**，而不是先动决策与结论——工具原文在历史深处重复出现的价值最低。
 - **提升层**：工作流（长任务连贯性）／可复用 Skill（NOTES 模板：计数/目标/边界/成就/策略）。触发词：结构化笔记、NOTES.md、跨上下文重置、续跑计数、先召回后精确、定期落盘。
+
+## r1526B-2 · 用量事件是"单次请求快照"不是增量：覆盖不求和、缺失≠0、未定价≠0、partial 不可计价（来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`「Reading bridge usage events」，SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1526B 经 GitHub MCP 重新实拉；逐串命中 `token_usage is a snapshot of the latest provider request, not a delta or a running turn total` / `Replace live counters rather than summing events: providers may revise their counts while streaming` / `Cache counters are provider-specific. OpenAI includes cache reads in input, while Anthropic reports reads and writes separately` / `Do not add those counts to the write total` / `Missing counters are unknown, not zero` / `An absent price is not zero` / `{"status":"partial"} means the snapshot is incomplete or ambiguous` / `Do not price them` / `prompt_tokens is the full prompt for this request, including reads and writes exactly once` / `Each requires complete, non-overflowing coverage of its metric across all recorded assistant rounds`）
+
+- **★快照用"覆盖"不用"累加"**：一个回合里多次请求各发一条 `token_usage`，UI 必须**覆盖**当前显示值；把事件当增量相加，价格与 token 会按请求数翻倍。原文点名"provider 在流式过程中会修正计数"，所以旧值本来就会被改写。
+- **★缓存口径按 provider 分叉，不能合并计算**：OpenAI 把 cache read 算进 `input`，Anthropic 单列 reads/writes；`cache_write_ttls` 把写入拆成 5 分钟/1 小时两档，且**不能把这些再计入写入总量**。判据：跨 provider 汇总前先问"这一项是否已被包含在上一层"。
+- **★三种"没有值"要分开**：缺字段＝未知（不是 0）；`unpriced`＝provider 没给可用价（不是 0）；`partial`＝快照不完整（含零占位，**禁止定价**）。把"未知"当 0，会把成本报表做平。
+- **★总量要求"完整覆盖"才成立**：历史里的 turn 总计要求该指标在所有助手回合上完整且不溢出；远程 agent 只报最后一轮，所以那一轮可以计价但**整回合总量缺失**。判据：总额缺失时输出"未覆盖"而不是把已覆盖部分当总额。
+- **★优先用 `prompt_tokens` 而不是从模型名反推计费路径**：它是本次请求的完整提示（读+写各算一次）；靠模型名猜"是否走缓存"是最常见的错账来源。
+- **判重**：与 `ci-context` 既有条（压缩/预算/缓存命中率）不同轴——那条管"怎么省"，本条管**计量事件的读法**；全库 `token_usage` 0、`unpriced` 0、`cache_write_ttls` 0。
+- **提升层**：工具（用量面板/成本核算口径）／工作流（跨 provider 汇总纪律）。触发词：token_usage snapshot、replace not sum、unknown≠zero、unpriced、partial、cache_read in input、prompt_tokens。
