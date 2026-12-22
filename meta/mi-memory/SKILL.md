@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.5.0
+version: 1.6.0
 module: MI
 modules: MI,AI
 ---
@@ -465,30 +465,19 @@ modules: MI,AI
 ## r1496A-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 
 ## r1497B-3 · （全文已下沉 references/knowledge-base.md 同名小节）
-## r1502A-5 · 统一记忆库的信任边界：记忆只是上下文，默认 unreviewed，不能静默升级为规则/技能/政策；只创建不覆盖，截断扫描不得声称“不存在”（来源：GitHub `affaan-m/ECC`·`docs/design/ecc-memory-vault.md`，SHA `58749dcbb288910eafe63fe521fe4180beb05596`，2026-12-21 r1502A 实拉全文；逐串命中 `A memory is context, not an instruction` / `trust: "unreviewed"` / `cannot silently become rules, skills, or policy` / `Writes are create-only. The tool never overwrites an existing memory ID` / `Supersession is represented by a new document with explicit links` / `Each scan has one 16 MiB document-read budget` / `ECC_MEMORY_INCOMPLETE` / `No partial memory content is returned in that case` / `Supersession links are references, not automatic revocations`；全库 `trust: unreviewed` / `ECC_MEMORY_INCOMPLETE` 0 命中）
-- **★记忆是上下文不是指令**：新入库记忆默认 `trust: "unreviewed"`，不能静默变成 rule/skill/policy；经审阅的项目规范留在仓库 canonical rules/decision records/runbooks，记忆库只链接不替代。
-- **★只创建不覆盖**：写入永不覆盖已有 memory ID；取代用新文档 + 显式链接（supersession），且取代链接只是引用不是自动撤销——活跃检索由人工审阅的 status 字段控制，直接读仍可历史查阅。
-- **★有界扫描不能断言 absence**：每次扫描全部 scope 共享 16MiB 文档读预算，达到预算即截断；直接读遇到截断或坏文档必须报 `ECC_MEMORY_INCOMPLETE`（MCP `MEMORY_READ_INCOMPLETE`）且不返回部分内容；不得用不完整扫描声称“不存在/唯一/反向链接完整”。搜索可回部分结果但必须带诊断，不得当全集。
-- **★隐私兜底**：已知凭据形状与私钥在写文件前拒绝；读者不跟随符号链接；凭据扫描只是兜底不是完备分类器。
-- **判据**：记忆库不是自修改规则库——先标未审阅、再人工晋级；读不到全集时宁可报不完整，不许断言 absence。**提升层**：工作流（记忆入库/晋级）／工具（有界扫描完整性状态）／可复用 Skill（未审阅记忆隔离）。触发词：trust unreviewed、memory is context not instruction、create-only、supersession links、16 MiB budget、ECC_MEMORY_INCOMPLETE。
-
-## r1503B-3 · 记忆要在"压缩之前"落盘：阈值压在压缩线之下、冲刷跑在回复之后、用私有视图不污染主记录（来源：OpenClaw《Silent housekeeping》`https://docs.openclaw.ai/reference/session-management-compaction/housekeeping`（5,665 字符，2026-12-21 r1503-B 实拉）；逐串命中 `once it crosses a soft threshold below the compaction threshold, it sends a silent "write memory now" directive` / `The flush runs after the reply has been delivered, so it never delays the user's answer` / `Because its threshold sits below the compaction threshold, the flush normally runs in the turn before the one that compacts` / `Memory flushing runs against a private, detached view of the conversation` / `Its internal prompts and replies never enter the original transcript` / `Memory-file writes remain durable` / `Any compaction inside the flush affects only its private view` / `The default 20,000-token reserve is capped at one quarter of the context window` / `The default 4,000-token soft margin is capped at half the window left after that reserve`；全库 `softThreshold` 0）
-
-- **★阈值必须分层**：冲刷软阈值设在压缩阈值**之下**（缺省 4,000 token 软边距），所以正常情况在"要压缩的前一回合"就已把状态写进记忆文件，压缩永远不会是唯一保存机会。→ 判据：**只有压缩阈值、没有提前量，等于把记忆押在一次可能失败的摘要上**。
-- **★冲刷排在回复之后**：先答用户，再做记忆写盘，绝不让持久化拖慢回答。
-- **★用派生私有视图跑冲刷**：内部提示与回复不进主 transcript（新消息打断也一样），但写出的记忆文件是持久事实；冲刷内部若触发压缩只作用于它自己的视图，主线仍按原计划压。→ 判据：**内务不能改病史**。
-- **★再给一道字节兜底**：token 计数会滞后，另设"transcript 估算字节达 2 MiB 就强制冲刷"，阈值取非正值即关闭该项。窗口很小时按比例缩：reserve 上限为窗口 1/4、软边距上限为剩余一半（32,768 窗口 → reserve 8,192、边距 4,000，早冲刷在 20,576、阻断压缩在 24,576）。**提升层**：工作流（阈值分层与先答后写）/ 可复用 Skill（冲刷参数表）。触发词：memory flush、软阈值、私有视图、字节兜底、先答后写。
-
+## r1502A-5（正文已下沉 `references/r1538C_down_r1502A_5_r1503B_3.md`，零丢失）
+## r1503B-3（正文已下沉 `references/r1538C_down_r1502A_5_r1503B_3.md`，零丢失）
 ## r1504C-3 · 记忆条目把"何时相关"与"多重要"挂成行尾注释：缺注解保持中立，中文按任意位置命中且单字忽略（来源：docs.openclaw.ai `/concepts/memory-architecture`（15,631 字符，2026-12-21 r1504C 实拉）；逐串命中 `Writers store both signals as trailing comments on the same MEMORY.md or USER.md entry line` / `<!-- trigger: gateway setup, network safety --> <!-- importance: 9 -->` / `When either annotation is absent, the index keeps its column NULL, so older entries remain neutral and never become trigger candidates until a writer adds metadata` / `A trigger word matches a whole word of the message; a word containing CJK (Han, Hiragana, Katakana, or Hangul) matches anywhere in the message` / `One-character words are ignored` / `score at or above 0.65` / `at most three per turn`）（**正文已下沉** `r1535C_down_r1504C_3.md`，零丢失）
 ## r1505A-3 · 记忆块带"来源类"且存储于正文之外：召回文本不能自抬信任等级，同一轮内被网络结果污染后全部降级（来源：docs.openclaw.ai `/start/why-openclaw/provenance`（4,779 字符，2026-12-21 r1505A 实拉）；逐串命中 `Each indexed chunk carries an origin class (owner, agent, untrusted, system) stored outside the prose` / `Recalled text therefore cannot promote its own trust level, and classification never defaults to owner` / `Taint follows content within a turn, too. After a network-sourced tool result, every later assistant message in that turn is marked tainted and classifies untrusted for memory, whoever was speaking` / `groups and channels are neither source nor destination`）（**正文已下沉** `r1535C_down_r1505A_3.md`，零丢失）
 ## r1511A-3 · 见 `references/r1511A-3_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）
 
-## r1535C · 加工分离程序 PDP：把"熟悉感"与"可核实回忆"代数分开（MI · 2026-12-22 实拉，科普中国+北大心理学系PDF+百度百科+Springer PDF+CSS 1999 ≥5 独立域一手，3 独点；全文见 `references/r1535C_加工分离程序PDP.md`）
+## r1535C · 加工分离程序 PDP（全文见 `references/r1535C_加工分离程序PDP.md`，零丢失）
 
-- **源流**：Jacoby 1991 提出，源于 Mandler 再认双加工（熟悉性 familiarity vs 意识提取 recollection）。核心不是比较两种任务，而是在**同一任务内设两套相反指导语**，代数分离控制加工 C(R) 与自动加工 A。
-- **★独点1 两条件与公式**：包含（用学过词补笔／对学过项判 OLD）时 C 与 A 同向 ⇒ `P(I)=C+A(1−C)`；排除（要求不写学过词／仅对指定源判 OLD）时指导语管不到自动提取，C 与 A 对抗 ⇒ `P(E)=A(1−C)`；解得 `C=P(I)−P(E)`、`A=P(E)/(1−C)`。A 必须显著高于未学习基线的补笔概率才算自动记忆证据。
-- **★独点2 加工深度指纹**：Jacoby 1991 变位字 R=0.51/A=0.59、视觉呈现词 R=0.11/A=0.42 —— 深加工显著抬升意识提取 R，对自动提取 A 影响很小；「来源/熟悉感」与「可核实回忆」可被同一材料不同指导语拆开。
-- **★独点3 三假设与争议边界**：一致性假设（A_in=A_ex、R_in=R_ex）+ C 与 A 独立；违反一致性时随 R 升高 A 被系统性低估（Curran & Hintzman 1995 呈现时长五实验；Lee/Fan/Zhu 1999 并发测量重算后 A 恒定）；与「任务分离/提取意图性标准」分工，PDP 是参数估计非直接观测。
-- **落点**：不要把重复曝光产生的熟悉感当可靠记忆来源——agent 记忆审计分记「自动熟悉（高召回/高相似但无源）」与「控制性可核实提取（带原文锚点）」，后者才可升格为事实。
-- **判重**：全库 `加工分离`/`PDP`/`Jacoby 1991` 0 专节；与 §r1413C 单纯曝光、§r775A 来源监控、§r870C 情景语义分离、§r837C 启动效应分工；四态=增，豆包自留地 0 落地。
-- **提升层**：工作流（记忆可信度双层记账）／可复用 Skill（包含/排除对照审计）。触发词：process dissociation、Jacoby 1991、inclusion/exclusion、C+A(1-C)、A(1-C)、一致性假设、熟悉性 vs 回想。
+## r1538C · 记忆从众 / 社会传染：他人复述会改写个体记忆，警告与来源指令不足以免疫（MI · 2026-12-22 实拉，JCU PDF+Sydney PDF+Goldsmiths PDF+ScienceDirect×2+Wikipedia ≥5 独立域一手，3 独点；全文见 `references/r1538C_记忆从众社会传染.md`）
+- **定义与源流**：Wright, Self & Justice 2000 命名 memory conformity，Roediger, Meade & Bergman 2001 称 social contagion of memory——把他人对同一事件的报告并入自身后续记忆报告；既可由同场目击者直接讨论，也可经第三方转述间接传入。
+- **★独点1 三机制与发言顺序**：Wright 等 2009 归纳三因——规范影响（私下明知错，为避免冲突而附和）、信息影响（不确定时以对方为准，受对方自信/专业/权力影响）、虚假记忆（真的形成该情节情景记忆）。先报者抗影响、后报者更易被带偏；**新增细节**比删减或矛盾更易被吸收。
+- **★独点2 警告与来源监控不足以免疫**：Paterson 等 2006 与 Gabbert 等 2009——事后警告「可能有误导信息」＋来源监控指导均未能显著降低共证污染（Gabbert 2007 来源错判约 50%）；remember/know 判断可部分区分（被植入项更多报「know」而非「remember」）；Granhag 2004 警察学员 67% 误把讨论所得当自己所见，且其中 75% 明知来自同伴——**知道来源是别人 ≠ 不再复述它**。
+- **★独点3 协作记忆的双向来源偏差**：ScienceDirect 2021 两项研究——协作提取后既更倾向把同伴信息当自己的记忆（adoption），也更倾向把自己的记忆误认为双方共有（false consensus）；两种偏差只在社交协作条件下出现，非社交接收同类清单时消失。
+- **落点**：多 agent 共读/讨论后各自写记忆前先独立留原始观察（先报锚），再合并；每条标 origin（自己观察/同伴转述/第三方），复述前查来源而非查熟悉度；对高置信转述降权，以独立初稿替代事后警告。
+- **判重**：全库 `记忆从众`/`memory conformity`/`协同抑制`/`社会传染` 0 专节；与 §r775A DRM（语义诱饵无社会源）、§r897C 真相错觉（重复致真）、§r1535C PDP（熟悉vs控制提取）分工——本条管**社会传播面**的记忆污染。四态=增，豆包自留地 0 落地。
+- **提升层**：工作流（先独立初稿后合并的记忆协议）／可复用 Skill（origin 标注与转述降权检查）。触发词：memory conformity、social contagion、co-witness、normative/informational influence、false remembering、remember/know、source monitoring、blame conformity、false consensus。

@@ -3,7 +3,7 @@ name: ri-retrospective
 description: "经验复盘与持续改进（Reflection Intelligence）。完成或失败后沉淀经验：比较预期与实际、根因分析、总结可复用规则；可提议修改 Skills/提示词/规则/工作流（未授权不改系统核心），支持跨事故聚合。当任务结束需要复盘、写事后总结、做根因分析，或把教训沉淀成规则/Skill 时使用。"
 module: RI
 modules: RI,EI
-version: 2.57.0
+version: 2.58.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -464,14 +464,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 ## §r1360B · 幸存者偏差（全文下沉 `references/r1360B_幸存者偏差.md`，摘要：Wald战机沉默证据·样本缺口≠归因歪≠事后改·补失败样本+看基数；内容零丢失）
 
-## §r1378E · RCA 根因分析工具选择（RI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378E_RCA根因分析工具选择.md`）
-
-- **独点1 · ** 『根本原因』无共识定义（Collins: fundamental / ASQ: highest-level / Busch: 最基本可修复），TapRooT 2006 重定义为『缺失的最佳实践或未能应用本可防问题的知识』→RCA=找到缺失最佳实践/知识的过程；定义不同直接决定调查会停在人错还是挖到系统层。
-- **独点2 · ** ★工具按事件因果结构选而非随手抓：5Why/why-tree 把单个经验证事实推到可控因并分『发生/逃逸/管理系统』三腿；鱼骨图把宽泛头脑风暴归入可检验类别（是排序工具非分析本身，头含糊则任何想法都能塞）；故障树 AND/OR 割集测『多道防线同时失效』；8D 用于产品已上市而原因未知；FMEA 用于前瞻评审。五种工具共同禁则：不以『人为错误』或人名作终点。
-- **独点3 · ** ★案例证伪『先得结论再找工具』：7 起蓝色硬塑投诉均结案『破损 HDPE 板条箱碎片+已检查+提醒操作员』，FTIR 检测却是 POM 缩醛（箱子是 HDPE），真源是 5 周前装的非原厂切片导板每次换班崩边。结论未经物证检验时，RCA 工具只会把错误结论装饰得更像分析。
-
-> 来源：TapRooT《Comparing Major Root Cause Analysis Techniques》（taproot.com/comparing-root-cause-analysis-techniques，2026-12-16） · TapRooT《How to find root causes》（taproot.com/root-cause-tip-how-to-find-root-causes/，2026-12-16） · ASC Food Safety《Root Cause Analysis Tools Compared: 5 Whys, Fishbone, Fault Tree, 8D》（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
-
+## §r1378E（正文已下沉 `references/r1538B_down_r1378E.md`，零丢失）
 ## §r1381E · 服务补救悖论 Service Recovery Paradox（2026-12-16 实拉，≥2 一手，3 独点；全文见 `references/r1381E_服务补救悖论.md`）
 
 ## §r1410B · 名义群体技术 NGT：结构化收敛，把"谁嗓门大"从决策里拿掉（RI · 2026-12-17 实拉，≥4 独立域一手，3 独点；全文见 `references/r1410B_名义群体技术NGT.md`）（**正文已下沉** `r1535B_down_r1410B.md`，零丢失）
@@ -484,12 +477,13 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 ## r1489E · 双环学习：复盘只改动作还是改到背后假设/目标（RI · 2026-12-20 实拉，CUHK+经理人+百度百科+上财三环PDF+澳门PDF+MBA智库 ≥5 独立域一手；全文 `references/r1489E_双环学习.md`）（本行仅留路由，内容零丢失）
 
-## r1535B · Westrum 组织文化类型学：复盘先问"坏消息到了之后系统怎么响应"（RI · 2026-12-22 实拉，Westrum2004 BMJ Q&S 一手PDF+DORA+psychsafety+BMJ+CAAS ≥5 独立域一手，3 独点；全文见 `references/r1535B_Westrum组织文化类型学.md`）
+## r1535B · Westrum 组织文化类型学（全文见 `references/r1535B_Westrum组织文化类型学.md`，零丢失）
 
-- **源流与命题**：Westrum 1988 会议报告→1993 章节→2004《A typology of organisational cultures》(Qual Saf Health Care 13(Suppl II):ii22-27)。文化 = **组织对所遇问题与机会的响应模式**；「组织安全最关键的问题是信息流」，信息流既是文化的塑造因素也是类型标记物，可预测组织在出现 trouble 征兆时的行为。
-- **★独点1 领导关注点塑造三型**：关注个人权力/需要→病态型（power-oriented）；关注规则、职位、部门地盘→官僚型（rule-oriented，常是默认状态）；关注使命→生成型（performance-oriented）。「奖罚与资源跟随领导偏好」，员工读信号形成文化。好信息三特征=回答接收者需要的问题／及时／呈现方式可被有效使用。
-- **★独点2 三型×六维与异常响应谱系**：合作低/一般/高、坏消息信使被枪毙/被忽视/受训保护、责任推诿/狭窄/共担风险、跨部门桥接被阻止/容忍/鼓励、失败→替罪羊/正义/探查、新想法被压制/成麻烦/被落实。对异常的响应谱系六档：suppression→encapsulation→public relations→local fix→global fix→inquiry（病态偏压制、生成型偏探查与全局修复）。
-- **★独点3 诚实边界与分工**：Westrum 明言该类型学**不是安全文化的直接测量**，案例多而系统检验少、与结局关系是假设；DORA 七点自评条目只看团队内趋势不可排名；MaPSCAT 五级/SAQ 六维不得混用。与 §r796E/r843A 公正文化（事后如何对待个体）、§r775C HRO（如何持续可靠运作）、§r901B Turner（灾难孵化期）分工。
-- **落点**：复盘开场先问「信使是否被保护、失败走向探究还是替罪羊」，再谈问责；病态型特征存在时报告文化必然崩塌，个人层复盘无解。
-- **判重**：全库 `Westrum`/`生成型文化`/`组织文化类型学` 0 命中；四态=增，豆包自留地 0 落地。
-- **提升层**：工作流（复盘文化诊断前置）／可复用 Skill（三型六维对照表）。触发词：Westrum、pathological/bureaucratic/generative、信息流三特征、信使受训、failure leads to inquiry、suppression vs inquiry。
+## r1538B · Kelley 三维归因/共变模型：根因判断先凑齐区别性、一贯性、共识性（RI · 2026-12-22 实拉，科普中国+百度百科+维基+学者教材 ≥4 独立域一手，3 独点；全文见 `references/r1538B_Kelley三维归因共变模型.md`）
+- **源流与命题**：Heider 1958 内外归因 → Kelley 1967《社会心理学的归因》吸收**共变原则**（covariation），提出三维归因/立方体模型（cube theory）：事件原因归**行动者**（内部）、**刺激物**或**情境背景**（外部）三选一，须用三类信息协变判断，而非凭单次直觉定性。
+- **★独点1 三信息定义**：区别性 distinctiveness＝行动者是否只对当前刺激这样反应（对同类其他刺激是否不同）；一贯性 consistency＝同一行动者面对同一刺激跨时间/场合是否稳定；共识性 consensus＝其他人面对同一刺激是否也这样反应。三者构成协变的立体框架，本质与科学判定充分/必要条件同构。
+- **★独点2 组合归因判据**：低区别性＋低共识性＋高一贯性 → 内部归因（行动者）；高区别性＋高共识性＋高一贯性 → 外部归因（刺激物）；高区别性＋低共识性＋低一贯性 → 归因于偶然情境。单看一维会错：共识性高指向外部、一贯性高倾向内部，须三维合看。
+- **★独点3 折扣原则 discounting principle**：信息不全、只有一次观察（单线索归因）时协变框架无法成立；存在多个充分原因时对任一候选原因的判断须打折，先补对照数据再定性。
+- **落点**：复盘根因栏强制三列（区别性/一贯性/共识性）＋证据来源，缺列不得写「根因是某人/某环境」；单线索事件标「未证实，按折扣原则降级」，先补换对象/换时点/换人三类对照。
+- **判重**：全库 `共变模型`/`归因协变`/`区别性`/`distinctiveness` 0 专节；与 §r1324B 韦纳自利偏差（管归因动机与方向偏误）正交——本条管「用哪三份信息判断归因成立与否」；与 §r1244B 决策日志、§r1248B 反事实思维分工（那些提供跨时间/跨人对照数据）。四态=增，豆包自留地 0 落地。
+- **提升层**：工作流（根因三列证据表）／可复用 Skill（单线索降级与对照补采清单）。触发词：Kelley、covariation model、cube theory、distinctiveness、consistency、consensus、discounting principle、充分必要条件、单线索归因。
