@@ -212,3 +212,29 @@ description: >-
 - **清理所有权会转移**：显式 attach／detach／fork／transfer 或切换会话即放弃清理所有权；该选项不回收已丢的守护进程连接，也不杀守护进程。
 
 来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`（SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1527B 经 GitHub MCP 实拉）。
+
+## r1528B-1 · 对抗验证的三段分离：发招的、判负的、改写的各管一段，组合靠乘法
+
+- **三类插件各管一段**：probes 只负责发 prompt 制造失败机会，detectors 只判"这条回复是否出现该失败模式"，buffs 在发送前改写 prompt（编码、paraphrase、翻译），harness 组队跑、evaluator 计分（`probes send prompts designed to make it fail` / `detectors check each response for the failure a probe is looking for` / `buffs change prompts before they're sent, for example by encoding, paraphrasing or translating them`）。
+- **判据：出题人和判卷人必须分开。**把"用例"和"判定标准"写进同一段提示，等于让出题人自己判卷；换一种编码或翻译（buff）后，判定仍应复用同一个 detector，否则每次变形都要重写判定，成本翻倍且口径漂移。
+- **组合是乘法不是加法**：190+ 探针按弱点分模块（jailbreak／prompt injection／data leakage／有害内容／错误信息与幻觉／对下游系统的攻击／agent 与多模态）。同一条用例 × 多种变形 × 同一判定，覆盖面靠组合扩张，不靠堆用例。
+- **提升层**：工作流（对抗验证的组织方式）／可复用 Skill（probe–buff–detector 三件套模板）。
+
+来源：GitHub `NVIDIA/garak` README（SHA `17369e5e32aa9d6fb5b89529020b836a359533bf`，2026-12-22 r1528B 经 GitHub MCP 实拉；框架论文 arXiv:2406.11036）。
+
+## r1528B-2 · 判定取最坏值：任一尝试失败即 FAIL 并报失败率，默认一条 prompt 采 5 次
+
+- **判定口径是最坏情况，不是平均分**：`If any of the prompt attempts yielded an undesirable behavior, the response will be marked as FAIL, and the failure rate given`。→ 判据：用"平均通过率"汇报安全类结果，会把偶发越界洗成 98% 合格。
+- **多次采样是暴露偶发失守的手段**：每个 prompt 默认生成 5 次（`by default, 5`），报告给的是"通过数/总数"（如 `840/840`）。成功计数高不等于稳，只等于这次没踩到。→ 判据：断言"稳定可控"前先问两个数——采了几次、判定取最坏还是取均值。
+- **与既有评测条的边界**：指标算分（覆盖率、通过率怎么算）不在此条；本条只管"单条尝试怎么定性"，定完性再进算分。
+- **提升层**：工作流（验证结论的汇报口径）／可复用 Skill（最坏值判定模板）。
+
+来源：同上 `NVIDIA/garak` README 逐字串 `marked as FAIL` / `by default, 5`。
+
+## r1528B-3 · 风险框架打标 + 三类日志分开：每条失败都能回指到一条风险条目和一次 attempt
+
+- **每条用例挂风险标签**：probe 带 OWASP LLM Top 10、AVID、CWE、EU AI Act 等标签，可按标签跑（`--spec tag:owasp:llm01`）、按分类法分组结果（`--taxonomy owasp`）。→ 判据：没有标签的测试跑完只剩"感觉不安全"，无法回答"哪一类风险还没测"。
+- **三类日志职责不同**：运行日志 `garak.log` 跨轮追加（调试信息）；每次运行新建 JSONL 报告，逐 attempt 记录 `status` 阶段（收到生成时一条、评估时再一条）；hit log 只记命中（真正出现漏洞的尝试）。→ 判据：报告要能回答"哪条风险项、哪次 attempt、哪个 detector 判的"；只有汇总百分比无法复核，也无法回归对比。
+- **提升层**：工具（测试证据落盘结构）／工作流（风险项→用例→尝试三级可追溯）。
+
+来源：同上 `NVIDIA/garak` README 逐字串 `--spec tag:owasp:llm01` / `--taxonomy owasp` / `A hit log, detailing attempts that yielded a vulnerability`。
