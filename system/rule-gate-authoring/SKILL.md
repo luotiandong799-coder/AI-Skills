@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.10
+version: 1.23.11
 agent_created: true
 module: SYS
 description: >-
@@ -366,3 +366,13 @@ description: >-
 - **判重**：`wb-artifact-verification` §378 已管"基线不稳 ⇒ inconclusive"；本条取其增量——**清单的证明力声明、`expectationMet` 降级、版本不可贴标签、路径与可选性契约、取证脱敏默认**，与之重叠约 30%。全库 `expectationMet` 0 · `证明收据` 0。
 - **提升层**：工作流（门禁证据强度声明）／可复用 Skill（证物清单验收清单）／工具（发布器校验规则）。触发词：presentation contract not a proof receipt、expectationMet downgrade、inconclusive not evidence of reproduction、schema v2 rejected v1、path traversal rejected、required false skipped、redaction default on public upload。
 
+## r1534A-2 · 质量检查项让 agent 自己从历次批评里长出来：按域打标、两段式验证、同域内比较 · 来源：Hugging Face Blog《Automated Data Quality Control With Agentic Checklists》（adaptionlabs，2026-12-17，2026-12-22 r1534A 实拉 169,251B；原文 adaptionlabs.ai/blog/automated-data-quality-control-with-agentic-checklists）
+- **把"这条好不好"换成"这条过不过这几条"**：没有 answer key 的领域（医疗、法律、写作、咨询结论），用一组可验证的 yes/no 要求代替整体打分，每条要求带**适用域标签**。
+- **清单是长出来的、不是人写死的**：Discovery agent 读历史 run 的批评（critiques），从里面抽新要求写进清单，可持续跑，每轮产出一版新清单，覆盖与具体性递增；人能复核但不是必需。
+- **维护靠 compaction**：多条批评说同一件事时合并，**只有合并能带来细节（如具体反例）才合并**，否则删冗余；每条还要打难度（easy→hard）。
+- **验证走两段**：先判"哪些要求适用于这条样本"（必须用推理模式，否则相关性判错），再逐条判是否满足；**任一适用要求不满足即判不合格**——监督数据里"错样本"比"少样本"更糟。
+- **打分与阈值按域**：合格样本按"满足条数"计分，分数**只在同域内比较**，阈值按域调（质量 vs 保留量的权衡）；为省算力，每条样本只标一个主域，只跑"通用要求 + 同域要求"。
+- **效果**：10,000 条清单过滤 vs 随机抽样，相对 win rate +9.4%~13.2%（通用/医疗/法律/技术四域均成立）；50,000 条里砍掉得分最低 30%，医疗 +12.1%、企业业务 +8%（训练设置不变，差异只来自数据）。
+- **判据**：凡要"评一下质量"，先写 5–15 条带域标签的 yes/no 要求，再谈评分与阈值；清单必须能追溯"来自哪次批评"。
+- **判重**：与 §r1525B-1（无人值守评审三道闸）、§r1523A-1（工作单元三件套）分工——那两条管"评审前先设闸与验收条件"，本条管**检查项本身如何自动生成、按域筛选、同域比较**；全库 `agentic checklist` 0 命中、`适用域标签` 0 命中。
+- **★提升层**：工作流（清单生成 → 分域两段验证 → 域内分位阈值）／可复用 Skill（把口头"质量要求"翻成带域标签的 yes/no 清单）。触发词：agentic checklist、Discovery agent、domain tag、两段式验证、win rate。
