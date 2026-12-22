@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.75.0
+version: 1.76.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -473,27 +473,15 @@ version: 1.75.0
 - **分工**：与 `r855B`（κ/α 选型）、`r1482C-3`（κ=0.91 才可用）重叠约 40%，增量在**输入隔离 + 长答/首选项两偏置的实测法 + 以人工间一致性为上限**。
 - **提升层**：工具（judge 偏置体检清单）/ 工作流（评分器验收与回归）。触发词：评分器偏置、只看对话不看元数据、换模型当评委、长度相关、位置翻转、fail loudly、κ 对标人工、rubric 反例。
 
-## r1500C-1 · 合规类结论要分三档说清证据强度：自述声明／符合性／验证通过，且通过只等于「这些检查没失败」（来源：GitHub `shuji-bonji/pdf-agent-stack` 的 `README.md`「three distinctions」节，SHA `689cf299134e90685a263de9ad58092017d76c14`，2026-12-21 r1500C 经 GitHub MCP 实拉；逐串命中 `A label the file wrote about itself` / `Being written there is not evidence` / `There is no way to prove all of it` / `all you can do is find violations` / `A pass means "these checks did not fail"` / `code returns the verdict and the LLM is placed on the side that explains the reasons`）
-- **★三档不能混说**：① **声明（Declaration）**＝对象自己写在元数据/头部/自述里的标签，"我是 PDF/A"只有这层含义，**写在上面不构成证据**；② **符合性（Conformance）**＝确实满足标准，**没有任何办法证明全部**，只能反向找违规；③ **验证（Validation）**＝某个校验器用它那套检查跑过，通过的意思是"这些检查没失败"，**不等于"符合标准"**。
-- **★报告用词跟着档位走**：交付/审计结论只能写"校验器 X 的 N 项检查无失败"，不能升级成"符合 XX 标准"；要写"符合"必须同时写清是哪套检查、哪一版、覆盖哪些条款、哪些没覆盖。
-- **★裁决权归代码，解释权归模型**：判定由确定性代码/校验器返回，"为什么判成这样"的说明交给 LLM；反过来让 LLM 当裁决方，等于把可复现的判定换成不可复现的措辞。
-- **★自述标签一律降级为线索**：读到元数据里的版本号、格式声明、`generator`、自评分数，先当"被检查对象的主张"，再用实测去证实或推翻；同一逻辑适用于自己写的 `SKILL.md` 自评、README 徽章、模型自称能力。
-- **判重**：库内 `符合性` 0 命中、`元数据自称` 0；与 `wb-artifact-verification` 的"发布门三项"互补（那条管发布前查什么，本条管**结论怎么写才不失真**），重叠约 35%。**提升层**：工作流（结论口径三档）／可复用 Skill（声明-符合-验证分档模板）。
-- 触发词：declaration vs conformance vs validation、自述不是证据、pass 等于没失败、校验器覆盖面、代码裁决模型解释、元数据降级为线索。
-## r1512C-1 · 验证与解释按"证据五级 + 四段回执"，性能话术按三级降级（来源：raw.githubusercontent.com/MengTo/Skills `agent-skills/codex/audit-verify-explain-grade-5/SKILL.md`，3,679 字符，2026-12-21 r1512C 实拉；逐串命中 `only inferred` / `Clearly labeled inference` / `still not proven` / `checked parts work` / `before/after measurements exist`）
-- **★证据有五级、按强度从高到低选**：① 自动化测试/构建/lint/类型检查/校验器 ② 真跑一遍应用或流程 ③ 日志、进程状态、截图、产物、实时输出 ④ 跑不起来才静态读码 ⑤ 什么都拿不到时，**明确标注这是推断**——不许把推断写成已验证（`Do not pretend something was verified if it was only inferred`）。
-- **★回执四段固定**：What changed / Why it matters / How I verified it / **What is still not proven**——最后一段是这套方法的要点，没有它就不算完成验证。
-- **★覆盖多少说多少**：只测了部分就说 `the checked parts work`，不说 everything works；验证失败要报"卡在哪、这意味着什么"。
-- **★性能结论三级降级**：有前后测量才说 `measured faster`；只在代码层面消除重复劳动说 "this removes repeated work"；没测过只能说 "should improve"。
-- **★事实与判断分开写**：`The tests passed`（事实）／`That gives confidence in X but not Y`（判断），并在结尾只给"最值得补的一个测试"。
-- **提升层**：可复用 Skill（验证回执模板）／工作流（证据选择顺序）。触发词：验证、审计、怎么证明、性能声明、still not proven、回执。
+## r1500C-1（正文已下沉 `references/r1538A_down_r1500C_1_r1512C_1.md`，零丢失）
+## r1512C-1（正文已下沉 `references/r1538A_down_r1500C_1_r1512C_1.md`，零丢失）
+## r1535A · 三角互证 Triangulation（RI/VI 交叉；全文见 `references/r1535A_三角互证.md`，零丢失）
 
-## r1535A · 三角互证 Triangulation：多源一致不是真理，误差源独立才算增量（VI · 2026-12-22 实拉，SAGE Johnson2007+PMC8995006+PMC2920890+SimplyPsychology+AJE+百度百科 ≥6 独立域一手，3 独点；全文见 `references/r1535A_三角互证.md`）
-
-- **源流与四类**：Webb/Campbell/Schwartz/Sechrest 1966「multiple operationalism」→ Denzin 1978《The Research Act》定义「研究同一现象时多种方法论的结合」，分**数据**（不同人/时点/场所）、**研究者**（多人独立收集编码解释）、**理论**（多理论视角解释同组材料）、**方法**（多程序）四角，并区分方法内互证（同一范式内）与方法间互证（跨范式）——前者难克该范式固有局限。
-- **★独点1「数据来源≠研究方法」**：访谈学生+访谈教师是数据三角（同方法不同群体）；访谈+课堂观察+文件分析才是方法三角；两名背景不同的研究者独立编码再比对是研究者三角；用自我决定理论与社会文化理论解释同一组发现是理论三角。设计阶段就写清每角回答什么问题，不是事后补一种方法凑数。
-- **★独点2「三种结果 + 五目的」**：Denzin 三结果=收敛 convergence／不一致 inconsistency／矛盾 contradiction；五目的=交叉互证、互补、发展、启发（发现矛盾重定义问题）、扩展。收敛编码矩阵逐条记一致性/互补/矛盾及其解释；**收敛只支持解释、不单独证成因果**，矛盾不是要剔除的误差而是深化理解的契机。
-- **★独点3「独立性前提与诚实边界」**：多来源可能共享同一制度环境或选择偏差，看似不同实则不独立——只有**潜在偏差来源不同且不相关**时收敛才有增量；不是机械投票、不保证效度、时间与整合成本高。公共卫生三角 12 步（定问题→识源→精炼问题→收数据→评质量→造假说→确证/精炼→结论→行动）与元分析分工：前者互证**异质**数据源，后者合并**同质**数据集，且都不等同 RCT 因果证明。
-- **落点**：验收/核查至少两条独立误差源交叉；报告写清用了哪几角、各源偏差来源、分歧如何处置；不可因某源与预期不符就判无效。
-- **判重**：全库 `三角互证`/`triangulation`/`三角交叉` 0 专节（与 VI §r1353A MTMM 异命题——那条测同trait异方法效度，本条管多角证据的组织与分歧解释）；四态=增，豆包自留地 0 落地。
-- **提升层**：工作流（多源交叉验收）／可复用 Skill（收敛编码矩阵）。触发词：triangulation、Denzin、数据/研究者/理论/方法三角、收敛编码矩阵、convergence inconsistency contradiction、独立性前提、异质数据源互证。
+## r1538A · Shewhart 统计过程控制 SPC：先判过程受控，再谈能力合格（VI · 2026-12-22 实拉，河南省质量协会+MetricGate+PNW讲义+涛思数据+GB/T 17989.2互动讲解 ≥5 独立域一手，3 独点；全文见 `references/r1538A_Shewhart统计过程控制SPC.md`）
+- **源流与核心命题**：Walter Shewhart 1924 提出控制图，用统计手段区分**普通原因变异**（系统固有、统计稳定，须管理层系统性改进）与**特殊原因变异**（可识别偶发，现场当场消除）；对普通原因做反应即「过度调整」，反而增大过程变异。控制限 CL±3σ 是「行动限」非规格限，受控时约 99.73% 在限内，虚惊率 α≈0.27%、ARL₀≈1/0.0027≈370 点。
+- **★独点1 合理子组与图型选择**：子组内须在尽量短时间取同质样品，使控制限反映短期固有波动、子组间差异才敏感；混班次/混设备入同一子组会掩盖异常、拉宽控制限。计量型 X̄-R(n=2–9)、X̄-S(n≥10)、I-MR(单件/破坏性)；计数型 p/np/c/u。**先稳住散布（R/s 图）再读位置（X̄ 图）**，否则 σ 估计不可靠。
+- **★独点2 判异规则与虚警叠加**：Western Electric / ISO 8258 八规则——1 点超 3σ；连续 9 点同侧（WECO 原版 8 点）；连续 6 点递增/递减；连续 14 点交替；3 点中 2 点同侧超 2σ；5 点中 4 点同侧超 1σ；连续 15 点全在 1σ 内（波动异常小＝数据造假/传感器卡死/控制限过宽）；连续 8 点无点在 1σ 内。补充规则提高小偏移检出力但虚警叠加（8 条全开约 1.5%/点，常规只开 1–3 条约 0.7%）。**先建报警响应闭环再加规则，无响应的报警等于零**。
+- **★独点3 受控≠合格，能力指数须先过稳定性门**：Cp=(USL−LSL)/6σ 只量散布潜力，Cpk=min[(USL−μ)/3σ,(μ−LSL)/3σ] 含中心偏移，Cp≫Cpk 先调中心再压波动；Cp/Cpk 用子组内短期 σ，Pp/Ppk 用全数据长期 σ（含组间漂移），Cpk≥Ppk 恒成立，Cpk≫Ppk 表示过程随时间漂移不稳定。须先过 MSA（GR&R≤30%）与 ≥25 子组受控再算能力；控制限是过程属性描述非 KPI，只在真实工艺变更时重算，不因「连续 25 点无异常」重算。
+- **落点**：验证报告把「统计受控」与「规格合格」拆成两个字段；告警规则数与响应闭环绑定，叠加规则同步报虚警率。
+- **判重**：全库 `Shewhart`/`休哈特`/`Western Electric`/`统计过程控制`/`Cp/Cpk` 0 专节；与 VI `r1222A` GR&R（测量系统先验）、PDI `r808C` CUSUM（小偏移变点检出）、VI `r1459A` BCa（区间估计）分工；四态=增，豆包自留地 0 落地。
+- **提升层**：工作流（受控前置门与告警分级）／可复用 Skill（判异规则虚警预算表）。触发词：SPC、Shewhart、control chart、3σ、Western Electric、ISO 8258、ARL0、Cp/Cpk、Pp/Ppk、合理子组、过度调整、受控≠合格。
