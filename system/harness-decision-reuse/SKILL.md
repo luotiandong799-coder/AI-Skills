@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.7.3
+version: 1.7.4
 module: OI
 modules: OI
 ---
@@ -183,3 +183,13 @@ modules: OI
 - **★resume 的前提是输入快照没变；源一变就必须重开一轮**：原文"Resume requires the same source snapshot; after changing the source, start a new scan"。判据：**断点续跑复用的是什么"已结算的判断"，就必须钉住判断所依赖的输入版本**——输入换了还续跑，等于把旧结论贴到新对象上。与既有"saved profile 优先级""缓存键内容寻址"同族，但本条的对象是**整轮任务的部分结果**，不是单次查询。
 - **★分诊结论按条目跨次继承，不按报告继承**：同一项目的新一轮扫描继承上次对**单条发现**的处理结论（open/resolved/dismissed、备注），旧报告仍留在历史里可查。判据：**"人工已经判过的东西"才是该复用的单元**——按整份报告复用会连"已修掉的问题"一起继承成待办；按条目复用才能做到"修过的不再报、没修的仍然报"。续跑还要钉住原来的模型与配置，换配置续跑等于混了两种口径。
 - **提升层**：工作流（三态结论、快照绑定续跑、结论按条目继承）/ 可复用 Skill（长任务的验收口径）。触发词：Partial、does not mean the codebase is clean、resume same source snapshot、triage carries forward、item-level inheritance、checkpoint on interrupt、resume retains provider model。
+
+## r1534B-1 · 分数低先判是"执行/交付损耗"还是"能力缺口"：同权重下换 harness 能追回 18.8 个点 · 来源：Hugging Face Blog《A Better Harness Can Unlock Smaller Models》（adaptionlabs，2026-12-17 更新，2026-12-22 r1534B 实拉 134,878B；原文 adaptionlabs.ai/blog/a-better-harness-can-unlock-smaller-models）
+- **同一个模型，分数由 harness 决定一大半**：Harvey Legal Agent（LAB）140 个留出任务，只换 harness（工具、上下文管理、执行循环、交付校验），Qwen 的 criterion pass rate 从 **67.10% → 85.92%**；再叠加后训练才到 88.03%。→ 判据：看到低分先问"跑完有没有可用文件/有没有卡在畸形工具调用/有没有被大文件读崩"，再问"模型是不是不会"。
+- **失分归因先看轨迹**：该项目里大量失分发生在**执行与交付阶段**（跑完没有可用文件、在畸形工具调用上打转、读大文件后丢指令），法律答案质量根本还没被评到。
+- **四刀最有效**：限制单次读入体积（bounded file reads）、工具错误返回**可操作**信息、上下文压缩时**保住关键状态**、退出前**校验产物**。这一刀组把"写不存在路径导致的失败"从 120 次降到 0。
+- **能追回来的与追不回来的要分开**：harness 追回的是模型本已具备的能力；后训练加的是它本来没有的能力。同 harness 下换更大模型仍可能正确，但要把"能力不足"与"上下文/工具/交付失败"分开判，否则永远在换模型。
+- **token 不是解释项**：同一模型下优化后 harness 84.13%（目标 Prime Agent 0.79 个点内）却只用 54% 输入 token（8.06M vs 17.48M）；另一家 harness 只用 6.38M token 但只得 75.40%——"省 token"与"答对"是两个独立轴。
+- **顺序**：先把执行损耗压掉，再谈后训练/换模型——可靠 harness 产生的轨迹才是干净证据（全准则通过率 5.67%→9.22% 是在 harness 优化后后训练才拿到的）。
+- **判重**：与 §r1263A 系列（harness 指纹/audit）、§r1504B-1（并行道契约）分工——那两条管 harness 的**记录与并发**，本条管**分数归因与四刀优先级**；全库 `criterion pass rate` 0 命中、`67.10%` 0 命中、`bounded file reads` 0 命中。
+- **★提升层**：模型（何时该换模型、何时该修 harness 的判据）／工作流（四刀顺序）／可复用 Skill（失分归因三问：跑完了吗·产物可用吗·错误可操作吗）。触发词：harness vs model、execution loss、delivery validation、pass rate、token 不是解释项。

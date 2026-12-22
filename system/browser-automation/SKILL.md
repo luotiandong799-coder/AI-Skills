@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
-version: 2.9.2
+version: 2.9.3
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -415,3 +415,12 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★工具输出要脱敏到"结构级"**：密钥的原始串、Base64、URL 编码、JSON 转义四种形态都要洗，只洗一种等于没洗。
 - **★驱动页面优先用无障碍树而非截图**：带元素 ID 的无障碍树可点击、可定位；截图只在被未标注弹窗挡住时作为回退（先截带注释的图，再退坐标点击，再退回 ID）。
 - **★提升层**：工具（凭证与页面操作）／工作流（审批卡时效校验）。触发词：stdin 传密钥、argv 泄漏、填表前复验、origin 绑定、脱敏四形态、无障碍树优先。
+
+## r1534B-2 · 端到端自动化要有"取证清单"而不是截图：每道 lane 自报是否达预期，声明不等于证据 · 来源：docs.openclaw.ai `concepts/mantis.md`（31,888B，2026-12-22 r1534B 直连实拉；含 `mantis-evidence.json` schema v2 与 run outcomes）
+- **产物是 manifest，不是截图堆**：报告旁必须有 `mantis-evidence.json`（schema v2），逐 lane 写 `expected` 与 **`expectationMet`**；发布方在 lane 未达预期时**把声称的 pass 降级**——"我说通过"不构成通过。
+- **baseline / candidate 双 lane 对比**：同一场景跑改前与改后两条 lane，各自记 sha、状态与预期串（如 `queued-only` vs `queued -> thinking -> done`），对比结论单独一个 `comparison.pass`。
+- **★manifest 只是展示契约，不是鉴权凭证**：它不证明仓库/PR 归属、head 新鲜度、执行权限或断言为真；**视频、进程退出码、自己声明的预期，单独都不足以作为行为证据**——必须回看底层观测与执行来源。
+- **三态判定**：① bug reproduced（基线按场景预期的方式失败）② **harness failure（环境/凭据/传输 API/浏览器/服务商在"判据有意义"之前就挂了）** ③ inconclusive。→ 判据：**基础设施故障与缺失观测是"未定"，不是"基线复现了 bug"**。
+- **产物路径语义**：manifest 内 `path` 相对 manifest 目录，`targetPath` 是发布后的位置；每条 artifact 要带 kind/lane/label/alt/宽度，供报告直接排版。
+- **判重**：与 §r1439A-2 / §r1442C-3（抓取交付三轴）、wb-artifact-verification（产物验收）分工——那几条管"抓回来的内容合不合格"，本条管**桌面/端到端自动化跑完后如何留证、如何防"假通过"与"假复现"**；全库 `expectationMet` 0 命中、`evidence manifest` 0 命中、`inconclusive` 作为独立结局 0 命中。
+- **★提升层**：工作流（双 lane + 取证清单 + 三态收尾）／可复用 Skill（桌面自动化验收检查表）。触发词：evidence manifest、expectationMet、baseline/candidate、harness failure、inconclusive。
