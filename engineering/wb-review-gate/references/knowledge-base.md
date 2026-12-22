@@ -289,3 +289,12 @@ description: >-
 - **★两个花活有明确适用面**：`||spoiler||` 只在 Signal 与 Telegram 生效，其它端直接显示原文；`<details>` 折叠只在 Control UI 与开了 `richMessages: true` 的 Telegram 折起来，其它端变成"标题加粗 + 全文照出"——**想藏的东西不能只靠折叠**。
 - **★渲染管线只解析一次**：Markdown → IR（纯文本 + 样式区间 + 链接区间）→ 按端 render → 按长度 chunk；分块要用**已渲染的 `rendered` 载荷**，不要拿源 Markdown 再渲一遍（二次解释会漂）。
 - **判据**：交付前先答三问——这张表在目标端会变成什么、要藏的文本在目标端会不会直接露出来、分块后长度上限由谁算。**提升层**：工作流（交付前的端能力换算）／可复用 Skill（"格式可用性"检查项）。
+
+## r1546C-2 · 收尾与清理的顺序：证据先存、再停服务、最后释放凭据，且"不确定的写"不许重发（来源：docs.openclaw.ai `concepts/qa-e2e-automation/extending-the-stack`，5,944 字符，2026-12-23 r1546C 实拉；逐串命中 `cleanup(): stop new actions. Keep the credential` / `captureBeforeGatewayCleanup(): save final evidence before temporary files are deleted. An error here fails the run` / `cleanupAfterGatewayStop(): finish pending writes, delete test objects, and release the credential. This is skipped if the Gateway did not stop` / `Report errors instead of claiming that cleanup worked` / `Do not send a write again when you do not know its result` / `whenUnhealthy is an optional promise that resolves with an error when the adapter can no longer continue` / `Load the runner's code only when it runs`）
+
+- **★拆除分四拍，顺序本身就是正确性**：①`cleanup()` 只停新动作，**凭据留着**、留读最终结果的东西；②主程序停服务；③**先存证据再让临时文件被删**（报错=整轮判失败）；④服务确实停了才做善后：补完待写、删测试对象、释放凭据。**服务没停就不许进第四拍**，否则在跑的服务会用到已被撤销的凭据。
+- **★清理失败不许模糊成"清好了"**：报错就写报错。
+- **★不确定结果的写，不许重发**——清理阶段最贵的错误：删/建/提交这类动作没拿到明确结论时，先查真实状态再决定。
+- **★"不再能继续"要能主动举旗**：给一个"一旦无法继续就以错误 **resolve**"的钩子（是 resolve 出错误对象，不是 reject），上层据此停流，比等超时好。
+- **★积木按"跑时才加载"**：同通道场景默认串行，除非工厂声明每次运行都有独立凭据、状态与输出目录。
+- **提升层**：工作流（收尾四拍）／可复用 Skill（"证据先于清理"）。

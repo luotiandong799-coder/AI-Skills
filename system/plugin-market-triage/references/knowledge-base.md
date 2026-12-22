@@ -390,3 +390,12 @@
 - **★活检查不在清单里**：启用状态、信任、凭据、账号健康都是每次实查，**不属于 inventory**——清单读过不代表权限还在。
 - **判据**：动完插件先 reload 再验行为；排障时先问"网关现在的清单是哪一份"，别拿磁盘上的文件当生效证据。
 - **提升层**：工具（reload/refresh 语义）／工作流（改插件后的验证顺序）／可复用 Skill（"磁盘态 ≠ 运行态"的生效判据）。
+
+## r1546C-3 · 包与导入的硬约束：一律走窄子路径、多扩展包按"包名/文件名"定 ID、扩展条目不许逃出包目录（来源：docs.openclaw.ai `plugins/architecture-internals/packaging`，9,330 字符，2026-12-23 r1546C 实拉；逐串命中 `Use narrow SDK subpaths instead of the monolithic ... root barrel` / `the plugin id becomes <manifestOrPackageName>/<fileBase>` / `after symlink resolution` / `Entries that escape the package directory are rejected` / `project-local npm install --omit=dev --ignore-scripts and ignores inherited global npm install settings` / `Avoid packages that require postinstall builds` / `Never import another plugin package's src/* from core or from another plugin` / `do not require an openclaw dependency link`）
+
+- **★导入走窄子路径，不碰总入口**：按用途分别引 `plugin-entry`（注册原语）、`channel-core`（通道入口/构建）、`core`（通用工具与伞契约）；通道类再细分到 `channel-setup`/`setup-runtime`/`setup-tools`/`channel-pairing`/`channel-contract`/`channel-inbound`/`channel-outbound`/`secret-input`/`webhook-ingress` 等；审批行为收进**一个** `approvalCapability` 契约。**已删除的旧子路径不能靠"还在导出"续命**，替换路径不会导出全部旧助手与类型。
+- **★多扩展包按 `<包名或清单名>/<文件名>` 生成 ID**，清单里有 id 就以清单为准、否则用未加 scope 的包名——所以同一包里加文件会**新增插件**，不是"给现有插件加功能"。
+- **★扩展条目必须留在包目录内（解析符号链接之后）**，越界直接拒；跨插件**禁止** import 别人的 `src/*`。
+- **★安装依赖的姿势决定能不能跑**：项目本地 `npm install --omit=dev --ignore-scripts`、**忽略继承的全局 npm 设置**——所以**依赖 postinstall 构建的包直接别选**；装了 npm 依赖要在该目录装出 `node_modules`，只拷 `dist`/拍平打包会加载失败。
+- **★打包后的插件不需要 `openclaw` 依赖链接**（setup 与 provider 发现回调用运行宿主的 SDK）。
+- **提升层**：工具（SDK 子路径与安装命令）／工作流（发版前查包结构）／可复用 Skill（"包的边界=权限边界"）。

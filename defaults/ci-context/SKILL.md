@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.26
+version: 2.31.27
 module: CI
 modules: CI
 ---
@@ -424,3 +424,10 @@ modules: CI
 - **判据**：程序化改配置写成"读 hash → 只发增量 patch → 声明 replacePaths → 按 `changedPaths` 与 hash 复验"，遇 `UNAVAILABLE` 只做恢复不重发。
 - **提升层**：工具（RPC 契约与限流）/ 工作流（失败恢复顺序）/ 可复用 Skill（"改配置五步"模板）。
 
+## r1546C-1 · 更新验收的结局分类：三种意图对应三种断言，容器要自验自己的进程（来源：docs.openclaw.ai `concepts/qa-e2e-automation/extending-the-stack`，5,944 字符，2026-12-23 r1546C 实拉；逐串命中 `QA Lab checks that the new build is really running. An accepted update.run is not enough` / `activation` / `preparation` / `rollback` / `Docker scenarios with an installed package must check their own running process` / `The live report fails when a session loses its whole prompt cache without a compaction, or when evidence is missing`。增量说明：`accepted update.run` 不等于生效已在 `wb-release-maintain` §r1511C-3 落地，本节只补结局分类、容器自验与失败判据）
+
+- **★更新类任务先声明"这次要的是哪种结局"，否则断言写错方向**：`activation`＝必须落在新构建上；`preparation`＝只暂存、**旧版必须继续跑**；`rollback`＝新版被拒、**旧版必须继续跑**。默认全按 activation 断言，就会把正确的回滚判成失败、把"卡在旧版"判成通过。
+- **★"装了包"的容器场景要自验自己进程里的版本**：宿主上 `package.json`/构建号不算证据，验的是容器内正在跑的进程。
+- **★两类"缺证据"直接判失败**：整段提示缓存丢失却**没有发生压缩**；或任何一项证据缺失/非法。这种情况不许给"通过（未验证）"。
+- **★门禁写法**：把"结局类型"作为显式字段写进验收清单（`expectedOutcome: activation|preparation|rollback`），没写就按 activation 处理并提示补写。
+- **提升层**：工作流（结局分类）／可复用 Skill（"回执≠生效"的延伸：按意图验结局）。
