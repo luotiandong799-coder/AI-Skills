@@ -213,7 +213,7 @@ version: 1.41.4
 - **验收定稿的证据是"与原草稿逐帧一致"**：一致才证明是定稿而不是重新生成。→ 判据：交付前再扫一遍并留比对记录。
 - 同类决策结构可复用：任何"便宜档试错 → 贵档定稿"的供给（云资源预留、打印打样、外包试拍）都套这三步——算单价差、算丢弃率、算窗口期。
 
-## r1530A-2 · 判定层要独立于聊天层：三类答案各有形状、量规随请求走、同批问题互相看不见（来源：docs.openclaw.ai `concepts/decision-models`（31,855B，2026-12-22 r1530A 实拉 `.md` 直取；逐串命中 `Sharing the interface does not make their reasoning ability or probabilities interchangeable` / `An ordered array of rubric descriptions` / `index-aligned probabilities` / `probabilityTrue, from 0 to 1` / `Use descriptive alternatives and observable score anchors` / `The rubric travels with each request, so there is no separate rubric-registration step` / `Each question sees the same state and cannot see another answer in the batch` / `The tool collects no ambient conversation` / `Its trusted calling-agent binding selects the provider and model; input cannot override that identity or selection` / `There is no automatic fallback to a conversational model` / `Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility`；全库 `probabilityTrue` / `index-aligned` 0 命中）
+## r1530A-2 · 判定层要独立于聊天层：三类答案各有形状、量规随请求走、同批问题互相看不见 · 来源：concepts/decision-models，r1530 实拉
 
 - **★判定是一个角色，不是提示词里的一句"请判断"**：主模型管对话与工具、utility 模型管短文本（标题/摘要）、判定模型管分类/量规打分/谓词判定。三者分开的价值：判定可以复用、可以批量、可以被测量，而塞进对话回合里的判断既不可复算也不可回归。判据：**同一判定每周要做 3 次以上，就该从提示词抬成一次显式调用**。
 - **★三类答案必须定形状，别用自然语言回**：`choice` 返回标签 + 同标签的 `probabilities`；`score` 返回有序量规描述数组对应的分数 + **与索引对齐的** probabilities；`boolean` 返回 `probabilityTrue`（0–1）。判据：**没有概率就没有阈值可调**——只回"是/否"的判定器，改判定线只能靠改提示词，无法量化。

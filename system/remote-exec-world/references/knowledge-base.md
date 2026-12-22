@@ -151,7 +151,7 @@
 - **判重**：与 `remote-exec-world` 既有条（坐标指执行世界、断链不重放、进程组清理）互补——那几条管"在哪跑、断了怎么办"，本条管**会话级环境变量的生命周期与传播语义**；全库 `SetSessionEnv` 0、`ephemeral` 语境无重叠。
 - **提升层**：工具（会话环境语义）／工作流（worker 环境定稿时机）／可复用 Skill（"覆盖 vs 配置"判别）。触发词：session env override、replace not merge、per-job snapshot、inherited copy、lost on restart、not a sandbox。
 
-## r1530B-3 · 工作区是默认工作目录，不是沙箱：链接 worktree 要按注册校验、种子拷贝只认工作区内常规文件（来源：docs.openclaw.ai `concepts/agent-workspace`（15,993B，2026-12-22 r1530B 实拉 `.md` 直取；逐串命中 `The workspace is the default cwd, not a hard sandbox` / `absolute paths can still reach elsewhere on the host unless sandboxing is enabled` / `file tools also allow registered Git linked worktrees of the workspace's repository. Each write checks the current registration and resolves filesystem aliases; a copied .git file alone grants no access` / `Sandbox seed copies only accept regular in-workspace files; symlink/hardlink aliases that resolve outside the source workspace are ignored` / `Keep it private and treat it as memory` / `separate from ~/.openclaw/, which stores config, credentials, and sessions`；全库 `linked worktree` / `workspaceAccess` 0 命中）
+## r1530B-3 · 工作区是默认工作目录，不是沙箱：链接 worktree 要按注册校验、种子拷贝只认工作区内常规文件 · 来源：concepts/agent-workspace，r1530 实拉
 
 - **★"在 workspace 里"不等于"被关在 workspace 里"**：工作区只是**默认 cwd**，相对路径按它解析，绝对路径照样能到宿主别处；要真隔离必须开沙箱，且沙箱开着而 `workspaceAccess` 不是 `rw` 时，工具实际跑在 `~/.openclaw/sandboxes` 下的沙箱工作区，不是你看到的那个目录。判据：**"文件都在工作区"这种信心必须来自沙箱配置，不能来自路径写法**。
 - **★链接 worktree 的放行靠"当前注册"，不靠目录里有 `.git`**：工作区仓库已注册的 Git linked worktree 可以用，但**每次写入都重查注册并解析文件系统别名**；光放一个 `.git` 文件进去不会获得任何访问权。判据：**拷贝一份仓库目录不等于复制了访问权**——这条同时挡住了"把别人的工作树软链进来"这类操作。

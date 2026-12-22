@@ -233,7 +233,7 @@ description: >-
 - **判据**：交差前逐条看 `publishing.state`；`blocked` 去补前置件（凭据/节点类型），`failed` 去查冲突与运行错——两条路径不同，别一起归为"发布失败"。
 - **提升层**：可复用 Skill（发布验收判据表）／工作流（导入与发布分开验收）。触发词：publishing.state、blocked、unchanged、skippedPublishReason、never published。
 
-## r1530C-1 · 技能包的四文件契约：SKILL.md 只放流程、REFERENCES 只放链接、长文进 ARTICLE、证据另立 demo（来源：GitHub `MengTo/Skills`·`README.md`（SHA `358b054828a56d27577c8f2253c550f77f017f27`），2026-12-22 r1530C 经 GitHub MCP 实拉；逐串命中 `SKILL.md is the skill an agent loads and follows` / `REFERENCES.md is links only. Keep SKILL.md lean` / `ARTICLE.md # optional: long-form explanation` / `demo/index.html # standalone HTML, CSS, and JavaScript` / `demo/PROMPT.md # exact recreation and remix prompts` / `Workflow skills may include fictional demo/input.md and demo/expected-output.md handoffs when they materially improve proof` / `Keep skills procedural (steps, patterns, guardrails), not encyclopedic` / `Prefer explicit triggers: "Use when..." beats vague descriptions` / `Prefer defaults: durations, spacing, hierarchy, commands, and acceptance checks` / `Test the skill contract: clear trigger / concrete workflow / reusable snippets or commands / pitfalls and acceptance checks / no secrets or private client info`；全库 `REFERENCES.md` / `demo/PROMPT.md` 0 命中）
+## r1530C-1 · 技能包的四文件契约：SKILL.md 只放流程、REFERENCES 只放链接、长文进 ARTICLE、证据另立 demo · 来源：GitHub MengTo/Skills README，r1530 实拉
 
 - **★一个技能拆成四份，各有唯一职责**：`SKILL.md`（agent 真正加载并执行的那份）+ `REFERENCES.md`（**只放链接**）+ `ARTICLE.md`（长文解释，不进主流程）+ `demo/`（可运行的证据，`index.html` 与 `PROMPT.md`）。判据：**主文件越长，被"完整读完"的概率越低**——把原理、链接、示例都塞进 SKILL.md，等于把执行步骤稀释掉。
 - **★工作流类技能可以带"假输入/期望输出"两份样板**：`demo/input.md` 与 `demo/expected-output.md` 只在**显著提升证明力**时才加——它们的作用是把"这个技能跑起来长什么样"变成可对照的契约。判据：**说不清输出的技能，验收就只能靠感觉**。

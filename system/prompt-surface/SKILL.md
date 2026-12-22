@@ -130,7 +130,7 @@ description: >-
 - **模型解析是一条有序链，链断就整轮跳过召回**：`config.model` → 当前会话模型 → agent 主模型 → `config.modelFallback`（仅是最后兜底，不是出错时的运行时切换）。一个都没解析出来就跳过本轮召回，不硬凑。→ 判据：召回这条支线可以"宁可没有"，不能"用错模型乱给"。
 - **与 §r1528C-1 分工**：那条管生成内容的一致性提示，本条管"检索侧给模型看多少、看多严"。
 
-## r1530B-1 · 用户偏好文件的三条写作纪律与"从中间截断"的真实后果（来源：docs.openclaw.ai `concepts/user-model`（32,352B，2026-12-22 r1530B 实拉 `.md` 直取；逐串命中 `Write one current imperative directive per entry` / `Begin with an imperative such as Always, Never, or Prefer` / `Keep one behavioral instruction per directive` / `Do not turn the file into a dossier, and do not store secrets` / `replace the old directive in its existing section. Do not keep contradictory directives` / `Everything in the file counts, including HTML comments and superseded entries` / `Over-budget shared files are truncated from the middle, so an active directive can be lost. Personal files are omitted entirely` / `Personal preferences override shared preferences only. Project rules and security policy stand` / `This is prompt selection, not filesystem secrecy`；与 §r746A 的 4000 字符装配预算重叠约 40%，本条只取**偏好文件自身的写作与截断后果**作增量）
+## r1530B-1 · 用户偏好文件的三条写作纪律与"从中间截断"的真实后果 · 来源：concepts/user-model，r1530 实拉
 
 - **★一条一项、祈使句开头、只写会改变行为的**：每条当前指令一行，以 `Always` / `Never` / `Prefer` 这类祈使词起头，一条只含一个行为指令；只存"能提升协助质量"的细节，不把文件写成档案，更不存秘密。判据：**观察式描述（"用户似乎喜欢简洁"）无法执行**，写成"Prefer concise progress updates"才有约束力。
 - **★改偏好要就地取代，不许并存矛盾**：新偏好替换原有小节里的那条旧指令；历史要留就落到当日记忆文件。判据：**两条互相矛盾的指令同时在场，模型会按上下文随机选一条**——这类漂移最难复盘。

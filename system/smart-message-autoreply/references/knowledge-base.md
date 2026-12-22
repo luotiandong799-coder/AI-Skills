@@ -97,7 +97,7 @@
 - **★旧扁平配置键会被校验直接拒**：`*.chunkMode` / `*.blockStreaming` / `*.blockStreamingCoalesce` 必须写成嵌套形状（`channels.<id>.streaming.{chunkMode,block.enabled,block.coalesce}`），迁移用 `openclaw doctor --fix`。→ 判据：升级后"配置突然不生效"多为键形变更，先跑 doctor 再改代码。
 - **与 §r1239B-3（工具间隙插话）分工**：那条管输入时机，本条管**输出节奏与结算**。→ **提升层**：工作流（消息呈现节奏）/ 工具（流式与切块配置）。触发词：block streaming、preview streaming、no token delta、75 ms coalesce、settlement flush、chunkMode newline、textChunkLimit、approval precedence、doctor --fix。
 
-## r1530A-3 · "正在输入"是一次承诺：无提及的群聊必须真有可见活动才亮灯、静默 token 不算活动、自动续写即使 instant 也要等可见文本（来源：docs.openclaw.ai `concepts/typing-indicators`（4,905B，2026-12-22 r1530A 实拉 `.md` 直取；逐串命中 `Group chats without a mention: typing starts when the admitted run has user-visible activity` / `Silent reply tokens such as NO_REPLY do not count as text activity` / `Automatic transcript follow-ups, including Goal continuations: typing waits for visible reply text, even with instant or thinking configured` / `Session events: background events suppress typing` / `One keepalive covers every waited child on the same chat` / `A single failed typing call does not end detached typing; it stops after five failures in a row` / `typingIntervalSeconds controls the refresh cadence`；全库 `typingMode` / `NO_REPLY` 0 命中）
+## r1530A-3 · "正在输入"是一次承诺：无提及的群聊必须真有可见活动才亮灯、静默 token 不算活动、自动续写即使 instant 也要等可见文本 · 来源：concepts/typing-indicators，r1530 实拉
 
 - **★亮灯时机按"有没有人会被打扰"分档，不按"有没有在跑"分档**：私聊与带提及的群聊一进模型循环就亮；**没被提及的群聊要等真有用户可见的活动**才亮。判据：**在群里"没点到你却先亮灯"= 抢注意力**，比不回复更招人烦。
 - **★静默 token 不算活动**：像 `NO_REPLY` 这类"我决定不说话"的产物，在 `message` 模式下不触发亮灯。判据：**"决定沉默"这件事本身不该被看见**——一圈指示灯最后什么都没说，是典型的假承诺。

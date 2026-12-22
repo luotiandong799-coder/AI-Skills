@@ -848,7 +848,7 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **压不动要认账**：`budget.compactionDeclined` 表示本轮早先请求的压缩什么也没压掉，此后本轮忽略 `requestCompaction`；未执行的请求要在每次 assembly 继续带 flag 直到 `compact()` 真跑（pre-turn assembly 不看该 flag）。
 - 与 §r1528A-2 分工：那条管"什么时候压、压不动怎么告警"，本条管"工具结果这一层怎么折才不毁缓存"。
 
-## r1530A-1 · 回到某条消息要把"三元组"给全：锚点读不传偏移、找不到就给空不给最新尾部、会话身份对不上直接拒（来源：docs.openclaw.ai `concepts/session-search`（9,850B，2026-12-22 r1530A 实拉 `.md` 直取；逐串命中 `Pass the returned sessionKey, messageId, and sessionId together to sessions_history to reopen the matched context` / `Omit offset when using an anchor` / `a missing or off-path message returns empty history rather than the newest tail; a sessionId that does not belong to the selected session key is rejected` / `directional history cursors continue through adjacent large messages without skipping them or reporting a false end of history` / `Large transcript windows may return fewer messages to stay within the source byte limit`；可见性/凭据泄露面已由 §r1496A-3 覆盖，本条只取**读回语义**作增量）
+## r1530A-1 · 回到某条消息要把"三元组"给全：锚点读不传偏移、找不到就给空不给最新尾部、会话身份对不上直接拒 · 来源：concepts/session-search，r1530 实拉
 
 - **★检索结果不是"能打开"，是"能原样回到那一段"**：一次检索命中要同时拿到 `sessionKey` + `messageId` + `sessionId` 三样，缺一不可地一起交给历史读取接口；只拿 key 打开的是"该会话最新尾部"，不是命中的那一句。判据：**搜索结果里必须带定位三元组**，只返回文本摘录的检索等于让模型凭记忆复述。
 - **★锚点读与分页读是两种调用，不许混参数**：用锚点定位时不传 `offset`；锚点读用 `limit` 控制前后各取多少条。判据：**"锚点 + 偏移"意味着两个坐标系叠加**，实现里必然出现"从锚点往前数 N 条遇到文件头"这类错位。

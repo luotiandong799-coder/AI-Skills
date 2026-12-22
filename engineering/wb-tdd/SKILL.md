@@ -221,7 +221,7 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **判据**：自建校验脚本上线前先跑一次"空输入/畸形输入"，看它是否报错而非静默通过；连续两次以上校验脚本报错 ⇒ 停手改模板，不要再让模型现写。
 - **提升层**：工具（校验器模板与接口）／工作流（可执行率与通过率分开测）。触发词：校验器模板、zero-shot 程序不可用、可执行率、生成器与执行器分离。
 
-## r1530C-2 · 覆盖矩阵只证明"打算测什么"，证明力在证据文件：taxonomy→scenario→evidence 三段（来源：docs.openclaw.ai `concepts/qa-e2e-automation/scenario-coverage`（3,082B，2026-12-22 r1530C 实拉 `.md` 直取；逐串命中 `The root taxonomy.yaml defines semantic coverage IDs` / `Scenario YAML files under qa/scenarios/ map each scenario to those IDs and own execution metadata` / `Taxonomy profiles select coverage IDs or whole categories` / `Transport runners apply channel and provider eligibility to that result instead of keeping scenario-ID allowlists` / `Static qa coverage output reports the taxonomy-to-scenario mapping. Actual proof comes from qa-evidence.json, which records the executed scenario, coverage IDs, channel, driver actually used, and result` / `Channel and driver are report dimensions, not additional coverage-ID vocabularies or scenario eligibility axes` / `An all-blank selection is rejected before the transport runner is dispatched`；全库 `qa-evidence` / `coverage ID` 0 命中）
+## r1530C-2 · 覆盖矩阵只证明"打算测什么"，证明力在证据文件：taxonomy→scenario→evidence 三段 · 来源：concepts/qa-e2e-automation/scenario-coverage，r1530 实拉
 
 - **★覆盖率要分三层，别让一层冒充另一层**：`taxonomy.yaml` 定义语义覆盖项（coverage ID）→ `qa/scenarios/*` 把每个场景映射到覆盖项并持有执行元数据 → **真正证明力在 `qa-evidence.json`**（记录实际执行的场景、覆盖项、通道、**实际使用的 driver**、结果）。判据：**"我有覆盖矩阵"是计划，"我有证据文件"才是验收**；对外报覆盖时，必须指到证据，指不到就是自评。
 - **★选择维度与报告维度不能互为词表**：通道与 driver 是**报告维度**，不是新的覆盖项词表、也不是场景准入轴；准入用"通道/provider 资格"算，不要退回成场景 ID 白名单。判据：**把"跑在哪个通道"写成覆盖项，覆盖表会指数膨胀而信息量为零**。
