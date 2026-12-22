@@ -97,3 +97,14 @@
 - **★按域拆程序，周度回看日志**：一个程序一个关注域（agent 要能说清一个程序在哪里结束、另一个从哪里开始）；每周读日志验证常设指令是否被真正执行，并把它当活文档改。
 - **判重**：全库 `常设指令` 0 命中，`standing order` 仅 1 处非此义；与 `prompt-surface` 既有三条（单工具说明归 schema、跨工具关系归系统段、第三方规则归 harness 段）互补——那三条判"写哪一层"，本条判**常驻指令本身要写成什么形状、以及被自动化引用而不是复制**。
 - **提升层**：工作流（无人值守程序的边界与闭环）／可复用 Skill（常设指令六字段模板）。触发词：standing orders、program、escalation clause、what not to do、reference not duplicate、trigger or suggestion、report accurately。
+
+## r1528C-1 · 让"第二个和第一个人一样"：一致性靠喂料阶梯，不靠种子；基线全枚举 + 单一增量放尾句
+
+- **阶梯是五级，成本递增**：提示基线 → 参考图 → 风格引用 → 控制图 → 训练模型（`the rising order of durability`）。判据：**先用最便宜的一级**，只有参考图撑不住规模（同一角色跨数百张、四人以上同框、每条都要同一画风）才训练；一次性任务上训练是浪费。
+- **种子不传递一致性**：`it reproduces one generation and transfers nothing`。种子只用于把"同一个提示"再摇一次，别拿它当"保持一致"的手段。
+- **模型之间没有记忆，"同上一条"等于没说**：`there is no memory between calls; restate the baseline in full each time`。每次都要把"不许变"的项全枚举：主体几何、机位高度与角度、主体在画面中的大小与位置、光向、每个命名子元素及其位置、按名或 hex 的调色板、嵌入文字。→ 判据：看不清的色号枚举不出来，先看基线图再写。
+- **单点变化放最后一句，前面逐字节不动**：`Write out everything that must not change, then put the single change in a final clause`；同一批多条只改那一句。**全员都要变的**（换装、剪发）不算 delta：先当 hero 的 delta 跑一次、批准为新基线，再把集合锚到新基线，否则参考图与枚举描述的是两种样子。
+- **永远锚到同一基线，不要串联输出**：`Chaining a set output to output: drift compounds`。第 N 条要用第 1 条（已批准基线）当参考，不是用第 N-1 条。
+- **与 §r1485B（渐进摘要）/ 上下文类条分工**：那条管文本层压缩，本条管多模态生成层的"同一性"怎么锁。
+
+来源：GitHub `scenario-labs/skills`·`skills/scenario-consistency/SKILL.md`（SHA `d5febb3ff43f7b64a387ab387341b4359cbd3985`，2026-12-22 r1528C 经 GitHub MCP 实拉；英文串逐字命中）。
