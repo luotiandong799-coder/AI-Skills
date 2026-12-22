@@ -243,3 +243,10 @@
 - **★库归属冲突的结果分两档**：某库属于**别的 agent** → 那个 agent 不可用、其余照跑；属于**默认 agent、系统 agent 或共享状态库** → **整个网关不启动**；处置顺序是查数据 → 停 OpenClaw → 跑 Doctor 打印的隔离命令 → 重启，**Doctor 只对"精确副本"自行隔离**。
 - **★不覆盖、不复活**：重跑 Doctor 不会覆盖更新的编辑，也不会把已删会话找回来；`endedAt` 非法只留给你改；同一会话在两个库里有冲突历史时**两边的原始与备份都保留**。
 - **判重**：`.migrated`、`identity/device.json`、`delivery-queue` 在技能库均未覆盖；与 `wb-storage-audit` §r1352C-2（损坏先停手的单写者纪律）分工：那条讲**坏了怎么办**，本条讲**搬的时候哪些会丢、哪些不能复活**。**提升层**：工作流（升级顺序）／工具（doctor 迁移）／可复用 Skill（"归档物不是待办"的判定）。
+
+## r1544B-3 · 中断的 provisioning 会留下"无人认领的机器"，而重试不该造第二台（来源：docs.openclaw.ai `gateway/cloud-workers/per-project-default-profiles`，1,837 B，2026-12-23 实拉）
+- **★网关重启会取消"仍在启动"的机器并释放它们**，但**不会自动重派**那次派发——先去会话里看状态再决定重发，否则同一条消息发两遍。
+- **★重试复用同一个 lease ID**：所以重试**不会**多造一台机器；真正危险的是**老版本上被中断的派发可能留下没有记录 lease ID 的机器**，OpenClaw 找不到它，**必须自己去 provider 里认领并释放**，否则它在后台持续计费。
+- **★"启动中"阶段取消 = 首条消息不发**：与 Stop 语义一致，恢复要靠 Retry；失败 worker 还没清掉时不要直接起新的，先停旧的。
+- **★删 profile 会连带删掉指向它的项目默认**：`projectProfiles` 的键是规范化小写 `host/owner/repo`（不带 `.git`），显式 `profileId`/`deviceId` 永远优先；**无目标派发才用默认，且需要 `operator.admin`**；profile 不存在时派发停止并点名仓库与缺失 profile；无 `origin` 或无匹配项返回 `INVALID_REQUEST` 且什么都不启动。
+- **判重**：`projectProfiles` 的键格式与"显式优先/无目标需 admin"已在 `wb-execute-discipline` KB §r879B 覆盖（约 50%），本条只保留**中断与泄漏治理**这 40%+ 增量；"重试复用 lease ID""老版本遗留无 lease ID 机器""删 profile 连带默认"为新增。**提升层**：工作流（中断处置顺序）／工具（provider 侧认领释放）／可复用 Skill（"重试前先对账"的自检）。

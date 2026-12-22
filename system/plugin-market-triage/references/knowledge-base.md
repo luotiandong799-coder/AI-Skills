@@ -347,3 +347,12 @@
 - **★两个容易误判的"坏了"**：bootstrap 文件过大时**被截断的部分 agent 根本看不到**（不是模型忽略）；设了代理变量但 `tools.web.fetch.useTrustedEnvProxy` 关着，`web_fetch` **仍直连**。
 - **★权限别想当然**：没配 `commands.ownerAllowFrom` 时不存在频道指令所有者，**只有所有者能跑所有者命令与批准危险动作，配对本身不授予该权限**；Control UI 的管理员入口走 `openclaw dashboard`。
 - **判重**：`ownerAllowFrom` 曾出现在 agent-guild，但"配对≠授权"的判定与本条其余四点（verified 语义、Nix 禁修、installPolicy 阻断、读不出不乱改）均未覆盖；与 r1541B-2（迁移四入口）分工：那条讲**配置迁移时机**，本条讲**自检结论的可信范围**。**提升层**：工作流（自检结果怎么读）／工具（doctor 模式开关）／可复用 Skill（"修好了吗"三问）。
+
+## r1544B-2 · Doctor 的修复权有明确边界：`--fix` 不清理服务、不批准配对、也改不了主机策略（来源：docs.openclaw.ai `gateway/doctor/gateway-and-services`，11,615 B，2026-12-23 实拉）
+- **★`--fix` 会跳过服务清理**：旧 gateway 服务（launchd/systemd/schtasks）只有**交互式跑 `openclaw doctor`** 时才会点名"可停可删"，回车或选 No 即保留；**`--fix` 跳过这一步**。清理只覆盖自己的服务与被识别的 legacy 启动器，**Windows 服务、未识别的 Linux unit、系统级服务要人工看**；自定义 systemd 设置与 `X-` 元数据只报告不改。
+- **★存在系统级服务时它不会装用户级服务**：Linux 上已有系统级 OpenClaw 服务时 Doctor 不装 user service（会用 `gateway status --deep` 发现重复）；由外部 supervisor 托管时设 `OPENCLAW_SERVICE_REPAIR_POLICY=external`。
+- **★别的账号的旧系统网关会卡住 schema 迁移**：只要它"使用或可能使用"同一个数据库就阻塞；要么恢复检查权限，要么以服务账号身份跑 Doctor。
+- **★配对与令牌它只报告、不动手**：待首次配对或角色/范围升级 → `devices list` 再 `devices approve`；令牌缺失、scope 越界、本地缓存令牌过期 → `devices rotate`；设备身份与批准记录不符 → `devices remove` 后重新批准；退役的 `identity/device-auth.json` 与 `devices/*.json`、`nodes/*.json` → 停网关跑 `--fix`，**SQLite 记录优先、原件归档**。
+- **★两个"看着像坏其实是正常"**：服务在跑但尚未监听时 Doctor **只警告并 exit 0**，一分钟后再 `gateway status`，别当失败重装；主机关机超时低于 90 秒的警告是**主机策略，重装网关改不了**。systemd 用户服务会开 lingering 以免登出被杀。
+- **★只打默认 agent 的问题**：Skills（允许但不可用）、Plugins（报错/兼容性/加载诊断）、Claude CLI 三类只报默认 agent，全量清单走 `skills check`、`plugins list`。
+- **判重**：服务清理矩阵、`OPENCLAW_SERVICE_REPAIR_POLICY`、配对四态修法、"未监听 exit 0"全库 0 命中；与 r1543C-2 分工：那条讲**结论可信范围**，本条讲**哪些动作它根本不做**。**提升层**：工作流（修复分工）／工具（doctor/devices 命令族）／可复用 Skill（"自检只报不改"的边界清单）。

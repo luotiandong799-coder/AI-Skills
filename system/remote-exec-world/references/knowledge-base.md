@@ -220,3 +220,10 @@
 - **★四步自检不替代第五步真跑**：校验配置与插件（`config validate --json`、`plugins inspect --runtime`）、应用变更、确认 profile 出现在 `environments.list` 的 `profiles` 里——**这三步都不算通过**，还要真派发一个回合、改一个文件确认回到网关、取消后重派、停掉后在 provider 控制台确认机器已消失。
 - **★配置生效的边界**：`cloudWorkers` 下的改动免重启，但**运行中的 worker 保留旧设置**（要新建会话才用新值）；`gateway.reload.mode: "off"` 时直接改文件必须手动 `gateway restart`；Codex 还需 `gateway.nodes.commands.allow` 含 `codex.exec-server.stdio.v1` 且无对应 deny。
 - **判重**：`requiredProfile`、`--retained`、"列表空≠已删"三处增量未覆盖；与 `remote-exec-world` 既有小节分工：那批讲**会话在远端怎么活、怎么拆**，本条讲**怎么选目的地、怎么证明它真的能用**。**提升层**：工作流（验证顺序）／工具（list/retained/describe）／可复用 Skill（"配置正确≠链路可用"的四步+一跑）。
+
+## r1544B-1 · 云会话的"工作对象"三选一，而模型永远不离开网关（来源：docs.openclaw.ai `gateway/cloud-workers/dispatching-a-session`，4,025 B，2026-12-23 实拉）
+- **★三种工作对象语义不同，别混着理解**：**新工作区**是空目录、**不拷本地文件**（默认）；**GitHub 仓库**由 worker 取指定分支、**网关侧什么都不 clone**；**网关文件夹**必须是 Git checkout，worker 拿到的是**带未提交提交的托管 worktree**。
+- **★首条消息的耐久边界**：worker 启动期间首条消息**排队等待且能扛网关重启**；setup 中选 Stop 则**消息不发送**（要 Retry 才发）；启动失败或超时的通知会**明确说明消息是否已发**，Retry 会先检查已有 worker；失败 worker 待清理时**先停掉再起新的**；会话有活跃回合时 `sessions.dispatch` 返回 busy。
+- **★模型永远跑在网关，只有命令与文件工具在 worker**：worker 不可用时这些调用**直接失败，绝不在网关主机上代跑**；设备 profile 设 `settings.inference: "worker"` 会被拒，必须设 `"gateway"`；未声明云能力的 runtime 根本不提供云目的地。
+- **★子会话（`sessions_spawn`）的三个硬约束**：子会话看不到父对话，**整个任务要写进 `task`**（背景、期望输出、小段摘录）；只接受 `task`/`label`/`agentId`/`model`/`runTimeoutSeconds`，**不能带附件也不能选目录**；**"已接受"不是答案**，要等完成消息，事后读 `sessions_history` 前先看 `truncated`、`contentTruncated`、`droppedMessages` 再决定能否引用原文。
+- **判重**：`sessions_spawn` 字段面在 `ci-context`/`wb-max-token-saver` KB 有部分条目，但**"接受≠答案"与三个截断标志的判读顺序**、以及**模型不离开网关、worker 挂就失败**这三处为新增量；与 r1544A-3 分工：那条讲**选目的地与验证**，本条讲**派下去之后跑在哪、返回什么算数**。**提升层**：工作流（派发与回收）／工具（worktree 与 history）／可复用 Skill（"子任务回执"的验收写法）。
