@@ -456,3 +456,22 @@
 - **★`--agent <id>` 只决定"看哪个工作区"，不把钩子限定到那个 agent**：`entries.<hookKey>` 是全局的，**按 agent/会话过滤要处理器自己写**。相邻判据：`hooks enable/disable` 改的永远是**本地配置**，要在对应主机上跑。
 - **★插件钩子不是用 `hooks enable` 开关的**：它们在列表里显示为 `plugin:<id>`，要开关**所属插件**；旧的 `api.registerHook` 只登记内部事件，注册 `before_tool_call` 之类只会打警告。
 - **提升层**：工具（钩子三态与 CLI 语义）／工作流（改动后的验收与重启）。触发词：eligible/enabled/loaded、CLI 只证两态、旧处理器仍在跑、串行无优先级、无 exactly-once、--agent 只是看哪个工作区、plugin:<id>。
+
+## r1541C-1 · 日志文件本身不脱敏：脱敏只在"日志离开文件"那一刻发生；排查慢回复看三类行（来源：docs.openclaw.ai `gateway/logging`，20,769 B，2026-12-23 r1541C 实拉；逐串命中 `The log file itself is not redacted. Only its owner can read it (mode 0600)` / `OpenClaw redacts secrets when logs leave the file` / `You cannot turn this off` / `logging.redactPatterns replaces these defaults` / `Values of 18 characters or more keep their first 6 and last 4 characters. Shorter ones become ***` / `An invalid pattern is skipped with a warning` / `Session transcripts, tool arguments, and tool results are not redacted` / `--verbose changes only the console` / `Changes to logging.level, logging.file, and logging.maxFileBytes apply without a restart` / `A warning appears when preparation takes 10 seconds, or 5 seconds in one stage` / `logging.maxFileBytes 100 MB`）
+
+- **★磁盘上的日志是明文**：只有文件所有者可读（`0600`），**脱敏发生在导出路径**（`logs` 命令、Control UI、控制台、支持包、OTel），且**不能关闭**。判据：**分享前先过导出通道，直接给文件等于把凭据一起给出去**。
+- **★脱敏规则替换的是"默认表"，不是追加**：写 `redactPatterns` 会**替掉**内置的 API key/token/密码/authorization/PEM/卡号规则；部分保护（authorization 头、AWS secret）**始终生效**。判据：自定义规则前先想"我要不要保留默认那批"。
+- **★长度决定脱敏形态**：≥18 字符只保留**前 6 + 后 4**，更短整段 `***`；**写错的正则会跳过并告警**，不是报错停机。
+- **★真正的泄露面在会话历史**：转录、工具参数、工具结果**不脱敏**——agent 读过的 `.env` 会原样进会话历史与数据库。判据：**保护状态目录 = 保护密钥**，共享会话前逐条看工具输出。
+- **★两个 verbosity 不是一回事**：`--verbose` 只改控制台；要让**文件**更详细必须调 `logging.level`（`debug`/`trace`）；`logging.level`/`file`/`maxFileBytes` 改动**免重启生效**，默认单文件 100 MB 轮转。
+- **★慢回复的判据是两条线**：准备阶段超过 **10 秒**、或单个阶段超过 **5 秒**会告警；同一时间出现 `liveness warning` 说明整个网关都慢。排查用 `openclaw logs --follow --plain | rg 'timings|agent turn milestone|liveness warning'`。
+- **提升层**：工具（日志配置与脱敏语义）／工作流（分享前的导出与检查顺序）。触发词：日志文件不脱敏、脱敏只在离开文件时、redactPatterns 替换默认、18 字符前6后4、转录不脱敏、--verbose 只改控制台、10 秒/5 秒。
+
+## r1541C-3 · 支持包/诊断包的边界是"删身份、留形状"：聊天文本、提示、工具输出、ID、主机名一律去掉；网关倒下也能导（来源：docs.openclaw.ai `gateway/diagnostics`，15,501 B，2026-12-23 r1541C 实拉；逐串命中 `The export also works when the Gateway is down` / `Removed: chat text, prompts, tool output, webhook and request bodies, credentials, cookies, account IDs, message IDs, session IDs, hostnames, and local usernames` / `If a log message looks like chat text, only its size is kept` / `--log-lines 5000` / `--log-bytes 1000000` / `A stalled-session warning only reports the problem. It does not stop the run` / `The Gateway warns at 80% of a memory limit and reports critical pressure at 90%. Under critical pressure it stops idle workers. It never stops active work` / `Phases overlap, so do not add them up`）
+
+- **★诊断包的设计原则是"形状可读、内容不可读"**：保留插件/供应商/渠道名、模式、状态码、耗时、体积、内存读数、脱敏后的日志、非机密设置；**删除**聊天文本、提示词、工具输出、webhook 与请求体、凭据、cookie、账号 ID、消息 ID、会话 ID、主机名、本地用户名；**看起来像聊天文本的日志只留长度**。判据：**不是"打码"，是"结构性丢弃"**——所以它既能给人看，也基本不能反推内容。
+- **★导出不依赖网关活着**：网关停着也能导，只是少了实时状态与健康快照。判据：进程起不来时先导诊断包，别先重启把现场冲掉。
+- **★体量有默认上限**：日志最多 5,000 行、最多 1,000,000 字节，状态/健康快照默认 3,000ms 超时。
+- **★告警与处置的边界**：停滞会话告警**只报告不终止运行**；内存到 **80% 告警、90% 判危急**，危急时**只停空闲 worker，从不停正在干活的**。判据：看到 90% 别急着重启，先看是否有空闲 worker 被清掉后恢复。
+- **★阶段耗时不可相加**：`slow ...` 行给的各阶段是**重叠**的，加总会大于实际。
+- **提升层**：工具（诊断包内容与参数）／工作流（先取证再重启的排查顺序）。触发词：导出去身份、聊天文本只留长度、网关停了也能导、5000 行/1MB、80/90 内存线、阶段耗时不可加。

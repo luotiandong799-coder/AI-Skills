@@ -66,3 +66,13 @@
 - ★运动来自介质本身（逐版印刷 vs 整体淡入；纸裁抬、墨印、玻璃折射、粘土压）；换介质仍成立＝贴皮。
 - ★三问：哪几部分 / 每部分只许承载什么 / 介质自己怎么动。
 - 提升层：模型（风格判据）/ 可复用 Skill（介质三问）。
+
+## r1541C-2 · 内联 HTML/SVG 产物的硬约束：体积三档、能力要声明、默认永不同源（来源：docs.openclaw.ai `tools/show-widget`，24,972 B，2026-12-23 r1541C 实拉；逐串命中 `Up to 10 MiB of UTF-8 data, including OpenClaw's wrapper` / `Discord accepts HTML up to 48 KiB` / `at most 8KB of UTF-8 JSON` / `Requires pin: true` / `netOrigins` / `tools (prompt, an allowlisted read binding, or cron.trigger:<jobId>)` / `queries (up to eight named GitHub Actions queries)` / `capabilityState: none, pending, rejected, or granted` / `Widgets run in an opaque origin with a restrictive Content Security Policy` / `The iframe never gets allow-same-origin` / `Inline widgets cannot make API connections` / `A pinned widget can fetch only the HTTPS origins that were declared and granted` / `at most 32 widgets per session` / `the error also goes to the agent so it can send corrected code` / `requires operator.write`）
+
+- **★体积分三档，按渠道算不是按内容算**：通用 `widget_code` **≤10 MiB**（含包装）；Discord **HTML ≤48 KiB**、标题 ≤80 字符；结构化 `report` 的 JSON **≤8KB** 且**必须 `pin: true`**。判据：给 Discord 做长 HTML 一定会被截，先按最严渠道设计。
+- **★"能显示"和"能联网"是两件事**：内联件跑在 **opaque origin + 严格 CSP**，**永不给 `allow-same-origin`**，**不能发 API 请求**；只有 `pin` 到仪表盘的副本能按声明的 `netOrigins`（精确 HTTPS 源）、`tools`（白名单只读绑定或 `cron.trigger:<jobId>`）、`queries`（最多 8 条命名查询）申请权限。
+- **★能力要审，状态要读**：`capabilityState` 为 `pending` 等操作者审仪表盘权限卡、`rejected` 要回头看申请范围与会话策略；**不要把 rejected 当成"再点一次"**。
+- **★定时轮的限制更死**：只能在持久会话里用，且必须 `pin: true`、**不能设 `presentation.target`**。
+- **★配额是覆盖制**：每会话（无会话时每 agent）最多 **32 个**，新增会**挤掉最旧的**。判据：靠 widget 当"留言板"会静默丢历史。
+- **★报错会写回给生成方**：脚本语法错误直接报行列；最近一个 widget 的运行错误会**回给 agent 要求改正**（需 `operator.write`）。判据：交付前先自检 HTML/SVG 语法，别让用户先看到报错。
+- **提升层**：工具（产物契约与权限申请）／可复用 Skill（交付形态选择：内联 vs 仪表盘）。触发词：10 MiB / 48 KiB / 8KB report、pin、netOrigins、capabilityState、opaque origin、32 个上限。
