@@ -1,7 +1,7 @@
 ---
 name: doc-for-agents
 display_name: 写给 agent 读的文档
-version: 1.0.5
+version: 1.0.6
 agent_created: true
 module: META
 description: >-
@@ -82,3 +82,14 @@ description: >-
 - **三个护栏参数是默认值也是上限思路**：冷却 24 小时、最多触发 3 次、90 天过期——到期自动退役，不需要人记着关。
 - **状态机六态**：待装/已武装/已触发（等冷却）/已耗尽/已取消/已过期；**"对话里说不要了"不会取消它**，必须显式取消。
 - **能力不支持时不算次数**：运行时若报"prompt hook 不支持、匹配跳过"，意图不会消耗触发预算——排障时先看这行日志，而不是以为它已经用过。
+
+## r1539A-2 · 指令文件的注入面比写的内容更容易出错：子代理只拿 AGENTS.md，其他文件按"谁的工作区"取（来源：docs.claude.com 与 docs.openclaw.ai `concepts/system-prompt.md`（9,748 B，2026-12-22 r1539A 实拉）；逐串命中 `Subagents get only \`AGENTS.md\`` / `When a session works in another folder, such as a project worktree, that folder adds only its own \`AGENTS.md\`. The other files still come from the agent's workspace` / `If the folder is a checkout of the agent workspace's own Git repository, the files come from that checkout` / `Links that point outside the workspace are treated as missing files` / `A file over the limit is shortened in the prompt, and the agent is told to read the file itself. The file on disk does not change` / `Daily notes in \`memory/*.md\` are not added` / `\`MEMORY.md\`, when it exists` / `The prompt guides the agent. It is not a security boundary`）
+
+- **★子代理只有 AGENTS.md，别的注入文件一概没有**：`SOUL.md`/`IDENTITY.md`/`USER.md`/`MEMORY.md` 全部不注入子代理。→ 判据：**派活时凡"子代理必须知道"的约束（输出格式、禁改范围、验收线）只能写在 AGENTS.md 或任务串里**；写进 USER.md 偏好或记忆里，子代理就是看不到——这是"子代理不听话"最常见的技术原因，不是态度问题。
+- **★换文件夹执行时，多的只是那个文件夹的 AGENTS.md，其余仍取自主工作区**：在别的项目里跑会话，只有该项目自己的 `AGENTS.md` 追加，`SOUL/USER/MEMORY` 还是主工作区的；除非那个文件夹正是主工作区的 git checkout，这时才整套按 checkout 的文件算。→ 判据：跨项目干活先确认"项目级规则是否已落成该目录的 AGENTS.md"，靠主工作区规则"自动继承"是幻觉。
+- **★工作区外的链接等于文件不存在**：指向工作区之外的软链/路径一律按缺失处理。→ 判据：把规则文件放共享盘再链进来，不会生效；要共享就复制或改工作区根。
+- **★超限是"提示词里截短"，不是"文件被改"**：单文件 20,000 字符、合计 60,000 字符，超了就在注入时截断并告诉模型"自己去读文件"；磁盘文件不动，`/context`、`/status` 与 doctor 能看到哪些被截。→ 判据：指令"看起来写了但没生效"先查这条；`MEMORY.md` 经常被截就把细节挪进 `memory/*.md`。
+- **★日记不进提示词，只进检索**：`memory/*.md` 不注入，靠记忆工具按需读；只有 `/new`、`/reset` 后的第一轮才可能带上最近的日记。→ 判据：把"必须每次都知道"的东西写进日记，等于没有写。
+- **★提示词不是安全边界**：工具策略、执行审批、沙箱、渠道白名单才决定"实际能跑什么"。→ 判据：`AGENTS.md` 里写"禁止删库"只是劝告，真正的闸门在工具/审批层；凡是要"绝对不许"的，必须落到机制上。
+- **判重**：`defaults/ci-context` §r1537C-2 只记了 `bootstrapMaxChars 20000`/`bootstrapTotalMaxChars 60000` 两个数字，本条讲**注入面归属（子代理/跨目录/链接越界）与截断语义**，重叠约 25%；全库 `Subagents get only` 0 命中、`注入面` 0 命中。
+- **提升层**：工作流（指令分层：谁能看见哪份文件）/ 可复用 Skill（指令文件放置检查单）。触发词：subagents get only AGENTS.md、bootstrap injection、outside workspace treated as missing、20k/60k、shortened in the prompt、daily notes not injected、prompt is not a security boundary。

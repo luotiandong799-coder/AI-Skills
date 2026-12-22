@@ -184,3 +184,15 @@
 - **只反映"现在连着的"**：断开的设备查不到，不能用来做"某人今天来过没有"的历史结论。
 - **位置是粗粒度且有假阳性**：网络位置可能因 VPN 失真，且从不用 GPS——不要据此推断真实所在地。
 - **读权限与截断要交代清楚**：查询需读权限（定时任务需属主身份），列表默认上限 50 条且截断会被标注——报"某人不在线"前先确认没被截断。
+
+## r1539A-3 · 会话审计要先分清"这只是最后一次运行的状态"与"它现在正在干活"，再谈证据等级（来源：docs.openclaw.ai `concepts/session-tool.md`（32,055 B，2026-12-22 r1539A 实拉）；逐串命中 `\`done\`, \`failed\`, \`timeout\`, and \`killed\` describe only the last run` / `A child with \`subagentRunState: "paused"\` still has unfinished work` / `Missing fields do not prove that a session is idle` / `Filters never grant access` / `\`failuresOnly\` selects \`failed\` and \`blocked\` rows. A missing \`status\` does not mean success` / `Only \`changed\` proves a change; \`attempted\` and \`returned\` do not. File changes made by shell commands are not listed` / `Text is returned as it was saved, including tool results and any credentials in them` / `Rows can move between pages, so remove duplicates and start again at offset zero when you need a full list` / `Before you archive sessions in bulk, confirm in the history that each one is finished, and refresh the list right before you act` / `Messages that have not run yet are in \`pendingInputs\`, not \`messages\`` / `An interrupted message runs only if the user asks to continue it` / `[sessions_history omitted: message too large]`）
+
+- **★`done`/`failed`/`timeout`/`killed` 只描述"上一次运行"**：会话列表里的终态不等于"这个会话现在没事干"；只有 `queued`/`running` 才代表当前有活在跑。→ 判据：想接手/覆盖一个会话前，先看 `queued|running`，再看 `subagentRunState: paused`（仍是未完成）；**字段缺失不等于空闲**。
+- **★"在等什么"是单独一组字段**：`backgroundProcessCount`、`waitingForBackgroundProcess`、`yieldWaitReasons` 才回答"它是卡住还是在等后台"。→ 判据：把"慢"归因为模型慢之前，先读这三个；否则会把正常等待当成卡死重发任务，造成重复执行。
+- **★文件操作要按证据等级读，别把"尝试过"当"改成了"**：`view: "files"` 里只有 `status === "changed"` 证明改动发生，`attempted`、`returned` 都不算；重命名看 `movePath`；**shell 命令造成的文件变更根本不在这个视图里**。→ 判据：验收"agent 改了哪些文件"必须"files 视图 + 仓库 diff"两路取并集，单看一路必漏。
+- **★命令审计视图只列命令、不带输出，且"没有状态"不等于成功**：`view: "exec"` + `failuresOnly` 只筛 `failed`/`blocked`；行里 `status` 缺失不是成功标记。→ 判据：定位"哪一步失败"用它比翻全文快，但"为什么失败"还得回读该条的输出（`includeTools` 每命令最多 4,000 字符）。
+- **★导出的正文是原样保存，包括工具结果里的凭据**：`sessions_history` 明确"文本按保存时的样子返回，含工具结果与其间的凭据"。→ 判据：把会话记录贴给别人/上传前必须过一遍脱敏；这也解释了为什么"只导出对话"仍可能泄露 key。
+- **★待跑消息不在 messages 里，中断的消息不会自己续跑**：未执行的在 `pendingInputs`（`queued`/`cancelled`/`interrupted`），`interrupted` 只有用户明确说"继续"才跑。→ 判据：核查"我明明发了它却没做"时先查 `pendingInputs`，不是查 `messages`。
+- **★要全量清单就从头重扫，并在动手前刷新**：行会在页间移动，做全量必须去重并从 offset 0 开始；批量归档前先确认每条历史确实结束、动作前再刷一次列表。→ 判据：拿一页翻到底的结果直接批量归档，会归档掉刚被重新激活的会话。
+- **判重**：`engineering/wb-agent-native-cli` §r1531A-2 管**分页预算与停因**（limit/matchLimit/stopReason/resultAnchors），本条管**状态语义与证据等级**，重叠约 30%；`filter` 类"筛选不授予权限"与 r1538A-3 的"选中不等于授权"分属不同层（本处是查询接口层）。全库 `pendingInputs` 0 命中、`attempted` 0 命中。
+- **提升层**：工具（会话查询接口语义）/ 工作流（交接与归档前的核查顺序）/ 可复用 Skill（会话审计清单）。触发词：last run only、subagentRunState paused、yieldWaitReasons、view exec files、changed vs attempted、pendingInputs、rows move between pages。

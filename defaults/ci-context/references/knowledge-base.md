@@ -901,3 +901,15 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **长窗是计费陷阱**：某些模型标称 1,050,000 窗口，默认只用 272,000；要开到 922,000 需显式 opt-in，而**一旦输入超过 272,000，provider 对整单按更高价计**，不是只对超出部分加价。→ 判据：想"开大窗省压缩"前先算整单价。
 - **"上下文用量"是最近一次请求的体量，不是整轮累计**：一轮里几百次工具调用可以远超窗口大小。用累计口径读这个数会得出"窗口没满所以没花钱"的错误结论。
 - **中断的请求成本是"未知"不是"零"**：provider 还没报用量就断了，`/status` 会清掉旧数字、成本汇总标为不完整——别把缺数当零填进预算表。
+
+## r1539A-1 · 压缩失败要分"没压成"与"压坏了"：前者历史原样且仍计费，后者要一直挂着降级标记（来源：docs.openclaw.ai `concepts/compaction.md`（12,170 B，2026-12-22 r1539A 实拉）；逐串命中 `If that fails, **no checkpoint is written** and the history stays as it was. The turn continues if it still fits in the context window` / `A failed summary request still counts toward session usage and cost` / `Resetting the session does not fix a provider error` / `The Gateway log gets a \`Compaction checkpoint degraded\` warning with the session ID and the reason` / `\`/status\` shows \`🧹 Compactions: <count> · degraded history (details may be lost)\` until you start a new session` / `This applies when the last request had at least 150,000 tokens and the model supports keep-warm. Local models do not. It can add model charges even if you never return` / `When the history gets very large. The built-in runtime compacts at about 12.8 MiB or 8,000 entries` / `OpenClaw compacts and retries once. If that also fails, you get an error` / `If instructions and tools alone nearly fill the window, compaction cannot help` / `The whole compaction stops after ten times this` / `**Saved?** Yes (in session transcript)` / `No (in-memory only, per request)`）
+
+- **★"压缩失败"有两种，处置完全不同**：请求失败 → **不写检查点、历史原样不动**，只要还装得下就继续跑；检查点写成了但内容降级（丢旧细节/丢标识符/丢待办）→ 历史已被替换，只能靠标记提醒你细节可能没了。→ 判据：报错文案要能区分这两类，否则用户会以为是同一种"压缩出错"。
+- **★降级标记是"粘性"的，且只在三处露出**：网关日志一行 `Compaction checkpoint degraded`（带 session ID 与原因）、`/compact` 与 CLI 的回复里一条警告、`/status` 一直显示 `degraded history (details may be lost)` **直到开新会话**。→ 判据：降级不是一次性提示；判断"这次会话的上下文还能不能信"只看 `/status` 那一行，不看当时有没有弹过提示。
+- **★失败也计费，而"重置会话"治不了 provider 故障**：摘要请求失败照样计入会话用量与成本；余额不足这类 provider 错误，重置会话后重试仍然失败——正确动作是修配额再在原会话重试，不是开新会话。
+- **★压缩管"看得见的历史"，pruning 管"发出去的体积"，两者的持久性不同**：压缩**落盘进会话记录**（Canonical 历史保留、只改模型看到的部分），pruning 只裁旧工具结果、**仅在单次请求的内存里**、不写回。→ 判据：想"以后还能查回来"只能靠压缩+历史搜索；指望 pruning 保住证据是错的。
+- **★三条触发线要分别记，混着记会误判"压得太频繁"**：① 请求前将满窗口（85%，或窗口减回复预留，取小）；② 历史过大（约 12.8 MiB 或 8,000 条）；③ 服务端直接以"太大"拒绝 → **压缩后重试一次**，再失败才报错。频繁触发通常说明窗口小或工具输出过大，解法是减工具/换窗口，不是调压缩阈值。
+- **★空闲预压是"替可能不回来的人先花钱"**：只有上次请求 ≥150,000 token 且模型支持 keep-warm 才会预生成摘要，**本地模型不支持**；用户可能再也不回来，费用照样产生。→ 判据：本地/离线模型不用指望这条，长会话要主动 `/compact`。
+- **★工具与指令本身吃满窗口时，压缩无解**：这时任何摘要都腾不出空间，唯一出路是减少工具面或换更大窗口——把它当成"压缩失败"会白折腾。
+- **判重**：`defaults/wb-context-compressor` §r1503B-1 管**检查点内容规格**（十段、6k 预算、Done 先删、keepRecentTokens），本条管**失败与降级的判定、标记与计费**，重叠约 30%；全库 `degraded` 0 命中、`降级检查点` 0 命中。
+- **提升层**：工作流（压缩事故处置顺序）/ 可复用 Skill（上下文健康判据）。触发词：no checkpoint is written、degraded history、Compaction checkpoint degraded、failed summary still billed、12.8 MiB、retries once、idle summary 150k、keep-warm。
