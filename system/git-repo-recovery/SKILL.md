@@ -1,7 +1,7 @@
 ---
 name: git-repo-recovery
 description: "本地 .git 损坏的取证与恢复。当出现 `fatal: not a git repository`（.git 目录还在）、`git fsck` 报 `failed to load pack entry`、refs 或 packed-refs 消失、pack 只剩 .idx、git 命令全报 unknown revision 时使用：只读取证（reflog 为最重要线索）→ 分清 refs 丢失还是 pack 损毁 → 保留工作树只换 .git → 三查验收；也覆盖 git 历史敏感文件清除（filter-repo + force-with-lease）与密钥审计。不适用于 GitHub 连不上/push 超时（走 github-ssh-over-443）。"
-version: 1.2.1
+version: 1.2.2
 agent_created: true
 module: OI
 modules: OI,SI
@@ -139,3 +139,13 @@ curl -s -o /dev/null -w '%{http_code}' \
 - **网络层**（连不上 / push 超时 / 被墙）→ `github-ssh-over-443`
 - **本地 `.git` 损毁**（本技能）→ 取证 + 从远端重取 + 验收
 - **修复是否真的生效**（补丁级验证）→ `wb-artifact-verification`
+
+## r1525C-1 · 迁移的六条硬规矩：先验证再改写、回执可追溯、新值优先、独立迁移不互相阻断而修复失败必须中止（来源：docs.openclaw.ai `cli/doctor/state-migrations`，2026-12-22 r1525C 实拉；逐串命中 `records a migration receipt` / `Existing SQLite values win` / `Independent migrations continue` / `Repair failures` / `Malformed sources are skipped` / `verified backup` / `.migrated.<sha256>.<unique-id>` / `Not imported` / `run its migrations first`）
+
+- **★单源迁移四步固定**：校验源 → 写入并**回读验证**新格式 → 记一条迁移回执 → 归档或删除源。缺"回读验证"就等于把"写成功"当"写对了"。
+- **★归档要带内容哈希和唯一 id**：命名 `<source>.migrated.<sha256>.<unique-id>`，事后能查出"是哪一次迁移把这份文件搬走的"。
+- **★冲突时新值优先**：已存在的新格式值胜过旧的遗留值，迁移不覆盖更新过的东西。→ 判据：迁移脚本默认"旧值覆盖新值"是灾难，方向必须反过来。
+- **★失败分级不是一刀切**：**独立迁移之间互不阻断**（一个源卡住，其余继续），但**修复失败必须中止整个流程**，不能降级成一条警告了事。
+- **★畸形源跳过并告警，恢复原文只能来自"已验证的备份"**：不要就地猜编码或猜结构；重写敏感数据（凭证、会话行）前先做已验证备份并报出备份位置。
+- **★明确"不导入"也是一种结果**：不迁移的源保留原文件，并指路"先去把它的迁移跑完"，而不是静默丢弃。
+- **判重**：库内 `迁移回执` · `现有值优先` 均 0；与 §r1524C-1（删除验收）不同轴——那条管删，本条管搬。**提升层**：工作流（数据/技能库迁移流程）／可复用 Skill（迁移六问清单）。触发词：迁移、回执、现有值优先、畸形源、已验证备份、不导入。

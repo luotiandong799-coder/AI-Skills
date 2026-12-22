@@ -1,6 +1,6 @@
 ---
 name: ki-knowledge-graph
-version: 1.1.2
+version: 1.1.3
 description: 知识图谱 / GraphRAG（Knowledge Intelligence）。当需要从大量文档/语料构建知识图谱、做跨文档多跳问答、全局主题归纳、实体关系推理，或问"GraphRAG 怎么用 / 知识图谱怎么搭 / 文档间关系"时调用。提供 GraphRAG 四阶段（实体关系抽取→Leiden 社区检测→分层社区摘要→local/global 查询）、LightRAG 双层检索与增量更新、图谱何时优于向量 RAG 的判据，以及实体漂移/陈旧图/成本等坑。不用于单点事实查询（向量 RAG 更优）。
 module: KI
 modules: KI,CI
@@ -102,3 +102,11 @@ modules: KI,CI
 - **★无日期就留空，允许粗粒度**：没有日期的事实保持无日期；发生日期可只到年或月；截止期限若不知道具体哪天，就保留当事人的原话，别替它造一个日子。
 - **★解析不出就挂着，别硬填**：日期提案未解决的文档保持待处理，留给下一次导入，而不是先塞一个猜测值。→ 判据：宁可一条待办挂着，也不要一条编出来的时间线。
 - **判重**：库内 `文件名日期` · `相对表达` · `时间归属` 均 0；与 §r1521C-1（检测分数证据边界）不同轴——那条管"分数能证明什么"，本条管"时间能证明什么"。**提升层**：工作流（导入的日期处理）／可复用 Skill（四条日期规则清单）。触发词：日期归属、文件名日期、相对时间、无日期、精度到月、待处理。
+
+## r1525C-2 · 时间字段的空值纪律与区间语义：未知就省略、有效期左闭右开、过期自动离场，而"发生日期/截止日期"不参与生命周期（来源：docs.openclaw.ai `plugins/knowledge/records-and-ontology`，2026-12-22 r1525C 实拉；逐串命中 `Unknown values must be omitted, not empty strings` / `inclusive start and exclusive end` / `expired, not-yet-valid, and ended assertions leave active lookup, search, and connections` / `occurrence and due dates do not affect` / `UTC instant after which the assertion leaves active results` / `Never schedules work` / `The UI shows it as \"Saved by\"` / `Source and speaker attribution are separate`）
+
+- **★未知值必须省略，不能写空字符串**：`""` 会被读成"已知且为空"，与"不知道"是两种语义。→ 判据：字段校验里把空串当缺失，等价于给数据编了一个假值。
+- **★有效期是左闭右开区间**：`valid_from` 含、`valid_to` 不含；另有一个 UTC 时刻 `expires_at` 决定断言何时离开活跃结果。过期、未生效、已结束的断言自动退出检索与连接，**不需要人来清理**。
+- **★四类日期各管各的**：发生时间（事件何时发生）、有效期（断言何时成立）、截止时间（谁的期限，**永不用于排程**）、失效时刻。混成一个 `date` 字段，后面所有查询都会错。
+- **★署名三态要分开**：agent 保存当前版本才带 "Saved by"；运营手工保存、外部编辑、导入都没有署名。**来源归属与说话人归属是两件事**，不能互相顶替。
+- **判重**：库内 `空值纪律` · `左闭右开` · `Saved by` 均 0；与 §r1525B-2（日期归属四律）分工——那条管"这个日期属于谁"，本条管"没有日期怎么办、有效期怎么算"。**提升层**：工作流（记录/字段设计）／可复用 Skill（时间字段四问）。触发词：空值、有效区间、过期离场、occurrence、expires_at、Saved by。
