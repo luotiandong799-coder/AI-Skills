@@ -192,3 +192,9 @@
 - **判重**：`defaults/wb-storage-audit` §73-76 管会话库回收层级（128 个未结 claim、三分钟退休、删前复核身份）；本条管**文件系统侧的容量淘汰序、快照前置、磁盘预算公式**，重叠约 25%。
 - **提升层**：工作流（磁盘预算与淘汰）／工具（gc 与快照）／可复用 Skill（清理前预算表）。触发词：eviction ladder、merged then squash-landed then LRU、refuse creation with cap、recovery snapshot first、snapshot-failed keep、lowering the cap evicts、4 GiB per volume、128 MiB to remove。
 
+## r1538B-3 · "加一个存储位置"不等于"有了备份"：它只是登记一个目的地，不排期、不迁移；目标目录必须先自己建好（来源：docs.openclaw.ai `concepts/storage-locations.md`（7,727 B，2026-12-22 r1538B 实拉）；逐串命中 `A storage location is a named destination for OpenClaw files such as backups, with its own encryption setting. Adding one does not schedule a backup or move existing data` / `OpenClaw never creates the configured root directory` / `Mount the intended disk and create the destination directory on it before initializing storage` / `Use an absolute path as seen by the process running the CLI or Gateway` / `Set OPENCLAW_STORAGE_PASSPHRASE in that process's environment and keep a recoverable copy of its value in your secret manager`）
+
+- **三件事要分开判**：登记目的地 / 排备份计划 / 迁移存量数据。第一件做了，后两件仍然是"没做"；看到"已配置存储位置"就以为有备份是典型误判。
+- **目录与挂载要先就绪，程序不会替你建**：先把盘挂上、把目标目录建好，再初始化；路径要写"运行进程看到的绝对路径"（容器/远程运行时里宿主机路径不成立）。
+- **口令从环境注入，且必须另存可恢复副本**：加密口令走环境变量/密钥管理，副本丢了＝备份打不开——备份单点不在盘上，在口令上。
+- **验证口径**：配完不是看配置项存在，而是跑一次真实写入 + 一次恢复演练；没有恢复演练的备份只能算"有副本"。

@@ -7,7 +7,7 @@ description: >-
   样本不够就改设计或明确放弃，不做"跑着看"。不适用：纯统计推导教学、
   非随机对照的因果推断（走对应研究方法技能）。
 agent_created: true
-version: 1.7.3
+version: 1.7.4
 ---
 
 # wb-experiment-design（对照实验设计）
@@ -162,3 +162,12 @@ version: 1.7.3
 - **★建一份"做不到清单"**：记录执行体试过但没成的任务，含当时的提示词、上下文和没过的那条检查。→ 判据：判断能力上限要靠这份清单与它的变化，而不是靠猜；模型换代后按同一清单重跑，能区分"真做不到"与"任务没说清"。
 - **★2 倍与 10 倍是两种问题**：2 倍是速度（流程不变、更快），10 倍是范围（要换问题、换验证机制）。→ 判据：以为自己在 10 倍、其实只是 2 倍时，不会去建 10 倍所需的验证设施，最后把低质量归咎于模型。
 - **提升层**：工作流（目标放大与验证前置）／可复用 Skill（三信号看板 + 做不到清单模板）。触发词：10 倍产出、已验证产出、回退率、证据到决定时间、按时终止率、除以 30、做不到清单、2 倍 vs 10 倍。
+
+## r1538B-1 · 用量统计的四个口径陷阱：本地估算≠账单、partial 不是全量、UTC 默认日界、被删的回合仍算钱（来源：docs.openclaw.ai `concepts/usage-tracking.md`（25,914 B，2026-12-22 r1538B 实拉）；逐串命中 `It never estimates provider billing` / `Provider usage is cached for 60 seconds` / `A report that takes longer than 15 seconds is marked partial, and its totals are incomplete` / `usage.cost returns an unavailable error when no summary is ready in time` / `**Unpriced** means the usage has no known price; a recorded zero cost still shows as zero` / `read date ranges in UTC by default. To use local calendar days, set mode: "specific"` / `Aborted, rewound, or abandoned turns | Counted | Not counted once removed from the transcript` / `Deleted sessions | Stay in overview totals ... but leave the session table` / `p95 latency ... from the newest 10,000 timed turns` / `a range with only those can report 0` / `The modelProvider and model on a sessions.usage row name only one of the models used`）
+
+- **两个账本不能混**：provider 侧的配额/余额/花费只读其用量端点、**从不由本地估算**；本地 token 数与成本估算来自会话日志，是另一条线。→ 判据：对账时先问"这个数字是 provider 报的还是我算的"，混着看必然对不上。
+- **partial 是缺数的标记，不是缩小后的真值**：报告超过 15 秒仍未备好就标 partial、合计不完整；无摘要时直接返回不可用错误。→ 看板上见到 partial 只能当"≥此数"，不能进结论。
+- **日界默认 UTC**：要按本地自然日统计必须显式指定，否则跨零点的班次会算到前一天。
+- **"已删/已中止"在不同存储上算法不同**：SQLite 把中止、回滚、放弃的回合**计入**，PostgreSQL 一旦从转录移除就**不计**；被删除的会话在 SQLite 上仍留在总览总计里、但离开会话表。→ 同一个月两套环境对比会差一截，先换口径再对比。
+- **p95 有样本窗与排除项**：只取最新 1 万条计时回合，排除已删除与冷存会话——区间里只剩这类会话时会报 0，看起来像"延迟归零"。
+- **未知价与零价要分开显示**：无价标 `Unpriced`，记录为 0 就显示 0，没摘要显示 `—`；把三种都当 0 会把"没算"算成"免费"。

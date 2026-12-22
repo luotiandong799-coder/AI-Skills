@@ -38,3 +38,12 @@
 - **★第 3 步：`sitemap.md` 找有效路径、`llms-full.txt` 拿全量**：路径失效时先看 `sitemap.md` 的真实路径表，再决定是否拉 `llms-full.txt`（整站导出，体积大，只在需要跨页检索时用）。
 - **★判定**：抓文档先问"这站有没有 `llms.txt`"→ 有就走清单；单页拿不到正文先试 `.md`；`.md` 也没有就在 URL 后加 `?ask=&goal=`，别急着上无头浏览器。
 - **提升层**：工具（文档抓取路径选择）／工作流（文档站取数顺序）。触发词：llms.txt、llms-full.txt、sitemap.md、`.md` 后缀、ask&goal、GitBook、文档站抓取、正文取不到。
+
+## r1538B-2 · 偏好文件只写"祈使句指令"，一条一个动作、原处替换不并存矛盾；硬上限按字符算且超了从中段截断（来源：docs.openclaw.ai `concepts/user-model.md`（29,555 B，2026-12-22 r1538B 实拉）；逐串命中 `Write one current imperative directive per entry` / `Begin with an imperative such as Always, Never, or Prefer` / `Keep one behavioral instruction per directive` / `Do not turn the file into a dossier, and do not store secrets` / `When a preference changes, replace the old directive in its existing section. Do not keep contradictory directives` / `USER.md has a fixed 4,000-character cap ... can only lower it` / `Everything in the file counts, including HTML comments and superseded entries` / `Over-budget shared files are truncated from the middle, so an active directive can be lost. Personal files are omitted entirely` / `MEMORY.md is loaded only in eligible private sessions; subagent, cron, group, and channel sessions omit it`）
+
+- **写法**：一条一个行为、以 `Always`/`Never`/`Prefer` 开头、只写"能改善协助"的内容，不做人物档案、不放密钥。
+- **改而不叠加**：偏好变了就在原位置换掉，**不留互相矛盾的指令**；历史意义写进当日笔记，不留在偏好文件里。
+- **去向表（五类信息分流）**：稳定偏好/沟通风格 → 偏好文件；关系与在办项目事实 → 偏好文件；长期事实/决策/教训 → 记忆文件；细节与过程 → 当日笔记；**事件触发的未来动作 → 事件型意图；固定时刻/周期动作 → 定时任务**。→ 判据：把"下次提到 X 就提醒"写进偏好文件是错档，它永远等不到触发。
+- **硬上限按字符算（默认 4,000），且只能调低**：注释与被替换掉的旧条目都算字数；超预算的共享文件**从中间截断**——最活跃的指令正好最容易丢；个人文件超限则整份不加载。
+- **记忆文件的加载范围要记住**：只在合格的一对一私聊会话加载，子代理 / 定时任务 / 群聊 / 渠道会话**不加载**——所以"写在记忆里让子代理遵守"不成立，必须写进会被加载的指令文件或直接放进任务提示。
+- **第三方技能包带启动钩子是真实风险**：知名技能包的一次修复就是在堵"仓库往会话启动里塞脚本"（来源：aiagents.org.uk《Best Agent Skills》2026-12-08，`Windows hook fixes include one that stopped a repo planting a script that ran at session start`）。→ 装外部技能包前先看有没有 hooks/启动脚本，别只看 SKILL.md。
