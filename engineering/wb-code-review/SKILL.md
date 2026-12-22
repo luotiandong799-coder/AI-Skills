@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.17.2
+version: 1.17.3
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -213,3 +213,14 @@ modules: EN
 - **★宁可要专用窄工具，不要万能 shell**：权限系统面对自由文本命令只能整体放行或整体拒绝；`edit_file(path, old, new)`、`restart_service(name)` 这类窄接口能做参数校验、范围限制和审计。→ 判据：需要"按参数判断能不能做"的能力时，shell 给不了。
 - **★工具越多越要分清"接入"与"暴露"**：MCP 解决发现与调用协议，不自动给授权；Skills 按需加载，不需要全文常驻。→ 判据：系统里注册了 30 个工具 ≠ 这一轮该给模型看 30 个。
 - **提升层**：工具（接口形状与护栏）／工作流（检索-编辑-验证闭环）。触发词：file:line、PASSED 首行、唯一匹配、歧义拒绝、补上下文、窄工具、tool surface vs tool registry。
+
+## r1534C-1 · 审查不能全靠语言驱动：选文件、打包、规则匹配这些"不许出错"的步骤交给工程逻辑，模型只做判断与取上下文 · 来源：GitHub `alibaba/open-code-review`·`README.md`（SHA `e7ddddc058a250a41e247c257f287ebb55f92071`，Apache-2.0，2026-12-22 r1534C 经 GitHub MCP 实拉；逐串命中 `Incomplete coverage` / `agents tend to "cut corners," selectively reviewing only some files and missing others` / `Position drift` / `Reported issues frequently don't match the actual code location, with line numbers or file references drifting off target` / `a purely language-driven architecture lacks hard constraints on the review process` / `Deterministic Engineering × Agent Hybrid` / `Each bundle runs as a sub-agent with isolated context` / `External positioning and reflection modules` / `template-engine-based rule matching is more stable and predictable` / `a purpose-built toolset that is more stable and predictable for code review than a generic agent toolkit`）
+
+- **★纯语言驱动的审查有三个结构性病，而且都不是"提示词没写好"**：① **漏文件**——大 changeset 上 agent 会"抄近道"，挑一部分文件审完就交差；② **位置漂移**——报告的行号/文件名对不上真实位置；③ **质量抖动**——同一套自然语言 skill，提示稍改分数就起伏。根因是流程没有硬约束，不是模型不聪明。判据：审查结果出现"没提某文件"或"点开行号不对"，先查流程有没有工程侧兜底，别急着改提示词。
+- **★把"不许出错"的步骤从模型手里拿走**：四件事必须由工程逻辑保证——**精确选文件**（哪些该审、哪些过滤，一个不许漏）、**文件打包**（相关文件合成一个审查单元，如 `message_en.properties` 与 `message_zh.properties` 必须同组）、**规则匹配**（按文件特征用模板引擎匹配规则，比用自然语言劝模型"注意安全规则"稳定得多）、**独立定位与反思模块**（位置与内容分别由专门模块校正）。模型只保留它真正擅长的：动态决策 + 动态取上下文。
+- **★打包成"单元 + 隔离子上下文"是大仓稳定的关键**：每个 bundle 跑一个独立子代理，上下文互不污染，天然可并发——所以越来越大的 changeset 不会把质量拖崩。判据：一次审几十个文件时，先问"有没有分组、每组上下文是否隔离"，没有就先分组再谈质量。
+- **★工具集要从真实调用轨迹里蒸馏，不要直接搬通用工具箱**：作者按生产数据统计调用频率分布、每个工具的重复率、新增工具对整条调用链的影响，裁出专用工具集——比通用 agent 工具箱更稳、更可预测。判据：给审查 agent 配工具时问"这套工具是按任务裁过的，还是把平台默认工具箱整个塞进来的"。
+- **★评测要五个数一起看**：F1（综合）、Precision（报出来的有多少是真缺陷，决定作者分诊成本）、Recall（真缺陷抓到多少）、Avg Time（CI 时延）、Avg Token（API 成本）。只看 F1 会把"报一堆真问题但慢到没法进 CI"和"快但漏一半"判成同一档。
+- **★diff 不是唯一入口**：除了审改动（工作区/单 commit/分支区间），还要能**全文件扫描**（`scan`）来审计陌生代码库或没有有意义 diff 的目录；中断的区间/提交审查要能按 session 续跑。
+- **判重**：既有 §r1500A-3 管"按运行流审、先路由再改"，§r1523B-2 管"工具输出要可定位"；本条管**审查流程里哪些步骤必须由工程逻辑兜底、以及为什么纯语言驱动会漏文件与漂位置**，重叠约 25%，独有增量在"三病定性 / 四件硬约束 / bundle 隔离子上下文 / 工具集按轨迹蒸馏 / 五指标同看"。
+- **提升层**：工具（选文件与打包的硬约束、规则模板匹配）／工作流（大 changeset 的分组隔离审查）／可复用 Skill（审查流程的工程/模型分工表）。触发词：cut corners、position drift、deterministic engineering × agent、file bundling、isolated sub-agent、positioning and reflection、F1/Precision/Recall/Avg Time/Avg Token、ocr scan。

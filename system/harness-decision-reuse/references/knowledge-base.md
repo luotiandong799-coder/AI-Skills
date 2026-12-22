@@ -128,3 +128,12 @@
 - **顺序**：先把执行损耗压掉，再谈后训练/换模型——可靠 harness 产生的轨迹才是干净证据（全准则通过率 5.67%→9.22% 是在 harness 优化后后训练才拿到的）。
 - **判重**：与 §r1263A 系列（harness 指纹/audit）、§r1504B-1（并行道契约）分工——那两条管 harness 的**记录与并发**，本条管**分数归因与四刀优先级**；全库 `criterion pass rate` 0 命中、`67.10%` 0 命中、`bounded file reads` 0 命中。
 - **★提升层**：模型（何时该换模型、何时该修 harness 的判据）／工作流（四刀顺序）／可复用 Skill（失分归因三问：跑完了吗·产物可用吗·错误可操作吗）。触发词：harness vs model、execution loss、delivery validation、pass rate、token 不是解释项。
+
+## r1534C-3 · 把"流程约束"与"执行模型"拆成两层：同一条审查流水线，可以换谁来跑，产出格式不换 · 来源：GitHub `alibaba/open-code-review`·`README.md`（SHA `e7ddddc058a250a41e247c257f287ebb55f92071`，2026-12-22 r1534C 经 GitHub MCP 实拉；逐串命中 `Delegation mode` / `Your current coding agent, following OCR's review pipeline and guardrails` / `OCR's CLI and skill together provide the review pipeline and guardrails: file selection, rule resolution, coverage requirements, and structured reporting` / `The host agent performs analysis, positioning, and reporting within that workflow; it does not run OCR's full native pipeline` / `No separate LLM configuration or credentials are needed in OCR` / `A host-agent subscription is not automatically an API credential for native mode` / `It skips OCR provider setup, not the host agent's own authentication, usage limits, or costs`）
+
+- **★两层拆分的具体切法**：**流程层**（文件选择、规则解析、覆盖要求、结构化报告格式）由工具/CLI 提供；**分析层**（读全文件、搜代码库、跨文件取上下文、定位、写结论）由执行模型提供。两种执行主体——工具自带模型（native）或宿主 agent 的模型（delegation）——跑的是**同一条流水线与同一套护栏**。判据：能不能换执行者而不改交付格式，是"流程是否被固化"的试金石；换个人就换一套做法，说明流程还留在人的提示词里。
+- **★没有独立凭据时，正确降级是 delegation，不是退回裸提示**：没有自己的模型 key，就用宿主 agent 的模型执行，但**仍由工具提供文件选择/规则解析/覆盖要求/报告结构**。判据：缺 key 时第一反应应该是"换执行者、保流程"，而不是"手写一段提示词让模型自己看着办"——后者把覆盖与格式一起丢了。
+- **★"省了一个 key"不等于"省钱"**：delegation 只是跳过工具侧的 provider 配置，**宿主 agent 自己的鉴权、用量上限与成本照旧计入**；而且宿主 agent 的订阅凭证**不是**工具侧 native 模式的 API 凭证，两者不可互换。判据：算成本时按"实际执行者"记账，不要因为"没配 key"就当成零成本。
+- **★delegation 是缩水版，要明说缩到哪**：宿主 agent 只跑"分析 + 定位 + 报告"，**不跑工具侧的完整 native 流水线**。判据：对外承诺质量前，先确认自己是哪一档执行者，别把 delegation 的结果当成 native 的能力上限。
+- **判重**：§r1534B-1 管"分数低先判执行损耗还是能力缺口"（归因），§r1529B-2 管"复用有效期由输入快照决定"（复用边界）；本条管**约束层与执行层的切分方式、以及缺凭据时的降级路径与成本归属**，重叠约 20%。
+- **提升层**：工作流（换模型不换流程的落地方式）／可复用 Skill（"流程层 / 分析层"两栏切分表）。触发词：delegation mode、native mode、pipeline and guardrails、host agent's own authentication、not an API credential、coverage requirements、structured reporting。

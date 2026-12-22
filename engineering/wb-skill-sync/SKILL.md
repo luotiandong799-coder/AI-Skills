@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.1.4
+version: 1.1.5
 agent_created: true
 module: EN
 description: >-
@@ -111,3 +111,12 @@ description: >-
 - **判重**：`wb-skill-sync` §r1389A-1~5 管"接受即升版/作用域冲突/发现限额/失败降级"，§r1396A-3 管声明与代码一致；本条管**可复核安装的双指针、精确名选择器、release 变更可见性、构建与验证深度元数据、脚本测试与 CI 同源**，重叠约 35%。
 - **提升层**：工作流（外部技能包引入与复核）／工具（pin 安装）／可复用 Skill（第三方技能包验收清单）。触发词：pin installer and commit、`--skill` exact name only、group not selectable、`-y` for CI、release-please changelog、how it was built and how far verified、every script has a test suite、validate equals CI。
 
+## r1534C-2 · 同名技能谁生效由七级来源定序；改了文件不等于当前会话生效，revision 冲突下先回滚再合并 · 来源：docs.openclaw.ai `tools/skills.md`（24,539 B）＋`concepts/agent.md`，2026-12-22 r1534C 逐站实拉；逐串命中 `When the same skill name appears in several places, the highest source wins` / `Workspace skills` / `<workspace>/.agents/skills` / `~/.agents/skills` / `<state-dir>/skills` / `workshop-skills` / `Bundled skills` / `skills.load.extraDirs` / `up to 6 levels deep` / `A skill's name, slash command, and allowlist entry come from its name field, or from the directory name when name is missing` / `An existing session keeps the revisions it has until you attach or refresh the skill` / `A new session selects up to 64 enabled library skills, personal skills first` / `If someone else saved first, your edit fails with a conflict` / `You can roll back to a kept revision` / `Do not edit library files on disk`
+
+- **★同名技能不是"后装的赢"，是"位置高的赢"**：工作区 `skills/` ＞ 工作区 `.agents/skills/` ＞ 个人 `~/.agents/skills/` ＞ 托管库 `<state-dir>/skills` ＞ workshop ＞ 内置 ＞ `extraDirs`/插件。**子目录最深 6 层，技能名取自 frontmatter 的 `name`，缺省才取目录名**——所以把技能塞进多层子目录不会改它的名字，也不会改它的优先级来源。判据：出现"我明明改了却没生效"，先看是不是被更高优先级的同名副本压住了，而不是去改版本号。
+- **★"改完文件" ≠ "当前会话生效"**：新会话取最新 revision；**已开的会话沿用旧 revision，直到你 attach/refresh 那个技能**；新会话最多选 64 个库技能，个人技能优先。判据：改完必须开新会话或显式刷新，否则你会拿旧版验证新版然后得出"没生效"的错误结论。
+- **★revision 是并发安全的粒度，冲突是特性不是故障**：保存即发布新 revision；**别人先存，你的编辑直接失败（冲突），而不是静默覆盖**；可回滚到保留的 revision。判据：多 agent / 多设备同时改同一技能，正确做法是"冲突 → 取最新 → 重放自己的改动"，而不是放宽成后写覆盖。
+- **★限额是硬的，会决定技能怎么切**：每技能 256 个文件、单文件 1 MiB / 单技能 8 MiB、每轮读入的技能文件合计 8 MiB。判据：往技能里塞大二进制/大语料必然撞墙，语料放仓库、技能只留入口。
+- **★库文件不许在磁盘上直接改**：要走控制台、库 CLI 或 agent。判据：绕过接口手改会让 revision 与磁盘不一致，回滚和冲突检测全部失效。
+- **判重**：§r1531C-3 管"外部技能包钉安装器版本 + 精确技能名选装"，§r1525B-3 管增量导入的进度单位；本条管**运行时的加载定序与生效边界（优先级 / 会话快照 / revision 冲突 / 限额 / 不许绕接口）**，重叠约 20%。
+- **提升层**：工具（技能落位与命名）／工作流（改完先刷新会话再验证）／可复用 Skill（技能库治理五问：谁压谁、何时生效、冲突怎么并、限额多少、能否绕接口）。触发词：highest source wins、workspace skills、agents/skills、state-dir/skills、workshop skills、extraDirs、refresh skill、64 skills、revision conflict、256 files、8 MiB。
