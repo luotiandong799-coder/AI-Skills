@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
-version: 2.9.5
+version: 2.9.6
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -448,3 +448,12 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **判据**：自动化上传下载要按"收件区→下载区"设计，别指望任意路径读写；点击型动作失败时先换 role ref，不要反复点同一坐标。
 - **提升层**：工具（上传下载围栏与调试命令）/ 工作流（弹窗与 trace 时序）/ 可复用 Skill（"先挂 dialog 再点"的操作序）。
 
+## r1546A-3 · 浏览器故障按三层排除：CDP 不可达、导航策略、页面本身（来源：docs.openclaw.ai `tools/browser/troubleshooting`，12,620 字符，2026-12-23 r1546A 实拉；逐串命中 `start or tabs fails | OpenClaw cannot reach the browser over CDP. Fix this first` / `Only open or navigate fails | The browser works. The navigation policy or the page itself is the problem` / `All three work | The browser is healthy. Another address can still be blocked by policy` / `OpenClaw blocks private destinations by default, even without a browser.ssrfPolicy block` / `add it to browser.ssrfPolicy.allowedHostnames` / `Invalid path: must stay within output directory` / `OpenClaw never starts an attachOnly browser. It waits up to about 30 seconds` / `OpenClaw does not automatically repeat the browser action` / `Retry the inspection once with the same profile and target ID. If it still fails, run openclaw browser doctor and look at a screenshot before you restart the Gateway` / `a browser may still use the profile. Close that browser and check the profile's Chromium lock` / `Port is in use for profile ... but not by openclaw`）
+
+- **★三条命令定层**：`start` → `tabs` → `open https://example.com`。**`start` 或 `tabs` 失败 = CDP 不可达，先修这个**；**只有 `open`/`navigate` 失败 = 浏览器是好的，问题在导航策略或页面本身**；三条都通 = 浏览器健康，但**换一个地址仍可能被策略拦**——"刚才那个站点能开"不能推"现在这个也能开"。
+- **★私有地址默认就是拦的**：即使没配 `browser.ssrfPolicy` 也拦私有目的地；放行要显式加 `browser.ssrfPolicy.allowedHostnames`；`dangerouslyAllowPrivateNetwork: true` 只在对环境有信任时开。被拦的典型形态是 `ERR_BLOCKED_BY_CLIENT` 拦截页。
+- **★输出目录不许穿符号链接**：`Invalid path: must stay within output directory` 说明输出路径里有符号链接，改成**解析后的真实路径**（macOS 的 `/tmp`、`/var` 别名除外）。
+- **★两种"没起来"要分开**：`attachOnly` 的浏览器**从不代启**，最多等约 30 秒，连接被拒就自己起；限流 429 **不会自动重放**动作，按错误里给的延迟等，或等一个 session 释放。
+- **★检查超时但截图正常 ⇒ 别急着重启**：用**同 profile、同 target** 只重试一次，仍失败就跑 `browser doctor`，**先看截图**再决定重启网关。
+- **★profile 被占用会挡住 reset/delete**：拒绝移动数据说明还有浏览器在用该 profile，关掉它并检查 Chromium 锁；**机器改过名之后旧锁同样会挡**。`Port is in use ... but not by openclaw` 表示回环端口被自己的 CDP 服务占了，该 profile 应设 `attachOnly`。
+- **提升层**：工具（CDP/策略/锁的区分）／工作流（分层排障顺序）／可复用 Skill（"先证链路再用链路"的排除法）。

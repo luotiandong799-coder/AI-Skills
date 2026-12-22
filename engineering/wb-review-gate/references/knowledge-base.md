@@ -281,3 +281,11 @@ description: >-
 - **★审阅者名单在"决定到达那一刻"复检**：被移出名单的人仍能看到旧卡片但批不了；卡片按钮可用、打字 `/approve` 仍要正常 DM 权限；插件给的 title/description 可能展示给看不到源频道的人 → 审阅者按"能看到什么"选，不按职级选。
 - **★没有审批 UI 或路由时不是自动放行，而是工具直接报不可用**；`/approve` 被拒绝先看该请求是否收窄过 `allowedDecisions`。
 - **判重**：门级分工与插件审批参数边界全库 0 命中；与 r1542A-1（门必须在副作用前、token 不绑用户与会话）、r1542C-3（三字段联动模式）、r963B-3（第一个 requireApproval 胜出并冻结参数快照）分工：那三条讲**门的位置与竞争**，本条讲**选哪道门、参数到哪封顶、信任记在哪**。**提升层**：工具（门选型与参数硬限）／工作流（审批设计前置问答）／可复用 Skill（审批可达性 checklist）。
+
+## r1546A-2 · 交付前先按端换算格式：表格有四种落地模式，剧透与折叠只有部分端支持（来源：docs.openclaw.ai `concepts/markdown-formatting`，4,251 字符，2026-12-23 r1546A 实拉；逐串命中 `markdown.tables controls how a channel converts Markdown tables` / `code | Render as an aligned ASCII table inside a code block (fallback default)` / `bullets | Convert each row into label: value bullet points` / `block | Keep native tables where the channel supports them; otherwise code` / `off | Send the table text unchanged` / `block for Matrix and Telegram, off for Mattermost, bullets for Signal and WhatsApp, and code for all others` / `On Telegram, block acts as code unless the account has richMessages on` / `||spoiler|| works on Signal and Telegram` / `Other channels show it as plain text` / `becomes a collapsible section in the Control UI and on Telegram accounts with richMessages: true` / `return the measured rendered payload; use it directly instead of rendering the source again`）
+
+- **★表格不是"写出来就一样"**：`markdown.tables` 四模式——`code`（对齐 ASCII 码块，**兜底默认**）、`bullets`（每行变 `label: value` 项目符号）、`block`（端支持就原生表，否则退 `code`）、`off`（原样发送）。默认值：Matrix 与 Telegram 用 `block`、Mattermost 用 `off`、Signal 与 WhatsApp 用 `bullets`、其余用 `code`；**Telegram 的 `block` 在账号没开 `richMessages` 时实际就是 `code`**。
+- **★按端可读性选，不按喜好选**：要"任何端都不崩"就用 `code`；要"手机上读得顺"用 `bullets`；只在确认目标端原生支持表格时才用 `block`，否则等于赌它退化。
+- **★两个花活有明确适用面**：`||spoiler||` 只在 Signal 与 Telegram 生效，其它端直接显示原文；`<details>` 折叠只在 Control UI 与开了 `richMessages: true` 的 Telegram 折起来，其它端变成"标题加粗 + 全文照出"——**想藏的东西不能只靠折叠**。
+- **★渲染管线只解析一次**：Markdown → IR（纯文本 + 样式区间 + 链接区间）→ 按端 render → 按长度 chunk；分块要用**已渲染的 `rendered` 载荷**，不要拿源 Markdown 再渲一遍（二次解释会漂）。
+- **判据**：交付前先答三问——这张表在目标端会变成什么、要藏的文本在目标端会不会直接露出来、分块后长度上限由谁算。**提升层**：工作流（交付前的端能力换算）／可复用 Skill（"格式可用性"检查项）。

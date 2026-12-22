@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.18.6
+version: 1.18.7
 agent_created: true
 module: SI
 description: >-
@@ -434,3 +434,12 @@ node ...\triage.mjs localizable 25
 - **判据**：把"已登录/已配置/已启用"三种保存态与"能调用"分开验收，验收命令只有 `mcp doctor --probe` 一类真实探测。
 - **提升层**：工具（控制台三态与探活命令）/ 工作流（停网关再测）/ 可复用 Skill（"保存态≠可用态"验收清单）。
 
+## r1546A-1 · 插件清单只读一次、不轮询：磁盘上改好文件不等于运行中的网关在用（来源：docs.openclaw.ai `plugins/architecture-internals/load-pipeline`，5,638 字符，2026-12-23 r1546A 实拉；逐串命中 `OpenClaw reads plugin packages, manifests, and discovery paths once, then reuses that inventory` / `OpenClaw does not poll plugin files for changes` / `A running Gateway uses edited, added, or removed plugin files only after an install, update, plugin reload, or Gateway restart` / `A missing file also stays missing until then` / `Repairing files with a standalone registry refresh or openclaw doctor does not prove that a running Gateway uses them. Reload the plugin to be sure` / `plugins.refresh applies a new inventory to the running Gateway and returns restartRequired: false, even when passive config reload is disabled` / `Node keeps a failed native ESM evaluation for the life of the process. Restarting a channel account does not repair it` / `Conflicting plugin IDs from different workspaces are rejected` / `A declared provider that fails to load is not replaced by another plugin's hook alias` / `Enablement, trust, credentials, and account health are checked live. They are not part of the inventory`）
+
+- **★生效点是事件不是文件**：插件包、清单、发现路径只在启动时读一次并复用该清单；**OpenClaw 不轮询插件文件**。改过、加过、删过的插件文件，只有经过一次 install / update / plugin reload / 网关重启之后才对运行中的网关生效；**删掉的文件也会一直"缺失"到那一步**。
+- **★"修好了"和"跑起来了"是两个证据**：用独立的 registry refresh 或 `openclaw doctor` 修文件，**不能证明运行中的网关用了它们**——要 reload 才能确定。`plugins.refresh` 是把新清单应用到运行中的网关并返回 `restartRequired: false`，**即使被动配置重载被禁用也成立**。
+- **★Node 会把失败的 native ESM 求值留到进程结束**：改好模块后**重启通道账号没用**，必须重启网关；否则一直是那份失败的求值结果。
+- **★冲突与兜底都不做"猜"**：不同工作区的同名 plugin ID 直接拒绝；声明了却加载失败的 provider **不会**被别的插件的 hook 别名顶上——所以"某能力忽然由别人接管"不是设计行为。
+- **★活检查不在清单里**：启用状态、信任、凭据、账号健康都是每次实查，**不属于 inventory**——清单读过不代表权限还在。
+- **判据**：动完插件先 reload 再验行为；排障时先问"网关现在的清单是哪一份"，别拿磁盘上的文件当生效证据。
+- **提升层**：工具（reload/refresh 语义）／工作流（改插件后的验证顺序）／可复用 Skill（"磁盘态 ≠ 运行态"的生效判据）。
