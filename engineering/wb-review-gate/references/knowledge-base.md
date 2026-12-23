@@ -406,3 +406,12 @@ description: >-
 - **★App 必须有独立 origin**：端口为网关端口 +1，地址**不得与 Control UI 同址**，且不要在该地址托管任何私密内容；跨渠道下发的打开链接**最长 2 分钟过期**。
 - **判重**：`MCP Apps` 26 处（r829C-1 已落"沙箱专用 listener/独立 origin、文件保存四前置、不因连接成功推断权限"）· `Allow while` 0 命中 · `cannot ask for approval` 0 命中。重叠约 35%，保留增量为**审批三档作用域、入口决定审批资格、重启降级只读、配额与取消语义**。**提升层**：工作流（第三方 UI 授权）／可复用 Skill（入口—权限映射）。
 - 触发词：Allow once、allow while open、channel link 不能申请审批、App 独立 origin、重启后只读。
+## r1571C-1 · 邀请链接本身就是一次密钥：码比对防替换、不防泄漏；而被批准的从来不只是"这台机器"（来源：docs.openclaw.ai `cli/node`，2,176 词，2026-12-24 r1571C 一手实拉；逐串命中 `Quote the full link. It contains a single-use secret` / `Keep the invitation secret. The code comparison does not protect you if an attacker has the link` / `If the link leaks, do not approve any request made with it` / `An administrator's setup code approves the device and its first set of commands, including system.run` / `Local exec approvals default to full with ask: "off"` / `A paired node reconnecting to the same host, port, TLS mode, and context path always uses its saved pairing` / `A plaintext ws:// Gateway is accepted on loopback, private IP addresses, .local , and Tailnet *.ts.net hosts` / `Running both creates two nodes for one machine`）
+- **★双人核对的是"没被替换"，不是"没被转发"**：链接里含一次性密钥，终端码比对只能证明"两端看到同一次请求"，**挡不住持有链接的攻击者**。所以话术必须写"不要转发链接"，并且链接一旦泄漏就**不要批任何用它发起的请求**（不是"批了再删"）。
+- **★批准动作自带授权范围**：管理员的 setup code 一次批准**设备 + 首批命令（含 `system.run`）**，而本地执行审批默认 `full` + `ask: "off"`。**先配好 exec approvals 再发链接**，否则等于把"能跑任意命令"连同"能连上"一起送出去；后续新增命令仍需单独 `nodes approve`。
+- **★10 分钟 + 一次有效**：setup code 有效期 10 分钟、只能成功一次；配对成功后节点改用**自己的设备凭据**重连。要改已登记节点的命令集，只能**移除后重发新链接**——没有"就地改权限"这条路。
+- **★已建立的配对优先于配置**：同 host/port/TLS/context path 的重连**永远用保存的配对**，环境变量与本地配置都不覆盖；想改用共享令牌必须显式 `--auth-from-env`（安装时还要再传一次才会保存）。
+- **★明文只在这些地址被接受**：loopback、私网 IP、`.local`、Tailnet `*.ts.net`；其他私网 DNS 名要显式 `OPENCLAW_ALLOW_INSECURE_PRIVATE_WS=1`。默认不是"一律允许明文"，也不是"一律 wss"。
+- **★一机两节点是配置错**：macOS 菜单栏 app 已自带 node host，再跑 `node run` 会在同一台机器上注册出两个节点——先确认有没有现成的。
+- **判重**：`invitation` 0 命中 · `setup code` 0 命中 · `code comparison` 0 命中 · `OPENCLAW_ALLOW_INSECURE_PRIVATE_WS` 0 命中。与 r1570A-3（空集三义/准入闸门）分工：那条讲"名单怎么判"，本条讲"入网动作本身授予了什么"。重叠约 10%。**提升层**：工作流（入网授权顺序）／可复用 Skill（邀请式接入的泄漏模型）。
+- 触发词：single-use invitation、码比对不防链接泄漏、setup code 连带 system.run、配对优先于配置、明文白名单、一机两节点。

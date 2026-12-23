@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.0
+version: 3.91.1
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -497,3 +497,4 @@ version: 3.91.0
 - **★元数据缺失就报错，不回落最新版**：注册表数据缺失/不一致按错误处理，绝不静默 fallback 到 latest。
 - **判重**：库内 `降级` 多为模型/能力降级，`回执` 一处讲回执证明强度，`迁移` 讲数据迁移不涉及双向拒绝；本条四条纪律重叠 <30%。
 - **提升层**：工作流（升级与恢复纪律）/ 工具（schema 版本契约）。触发词：two-place schema version、refuse newer DB、no downgrade、single owner migration、receipt、restore not in place、crash resumes nothing、no fallback to latest。
+## r1571C-2 · 密钥状态要枚举成"故障态 → 动作"，且本地能力不该被远程故障拖死（全文见 `references/knowledge-base.md` §r1571C-2，本行仅留路径）

@@ -2854,3 +2854,12 @@
 - **★元数据缺失就报错，不回落最新版**：注册表数据缺失/不一致按错误处理，绝不静默 fallback 到 latest。
 - **判重**：库内 `降级` 多为模型/能力降级，`回执` 一处讲回执证明强度，`迁移` 讲数据迁移不涉及双向拒绝；本条四条纪律重叠 <30%。
 - **提升层**：工作流（升级与恢复纪律）/ 工具（schema 版本契约）。触发词：two-place schema version、refuse newer DB、no downgrade、single owner migration、receipt、restore not in place、crash resumes nothing、no fallback to latest。
+## r1571C-2 · 密钥状态要枚举成"故障态 → 动作"，且本地能力不该被远程故障拖死（来源：docs.openclaw.ai `cli/id`，1,440 词，2026-12-24 r1571C 一手实拉；逐串命中 `keys_missing` / `key_mismatch` / `binding_superseded` / `needs_link_code` / `Local access keeps working in all these cases` / `Do not unlink a v1 claw : that retires its name permanently` / `You cannot go back to v1 after the switch` / `Compare the address and kit ID with the downloaded file name. If either differs, cancel` / `Confirm within two minutes` / `rebind , reset , and unlink are refused over remote access or another network`）
+- **★状态不是"通/不通"，是四种可执行态**：`keys_missing`（密钥丢了）/ `key_mismatch`（密钥不是设备信任的那把）/ `binding_superseded`（目录里已登记更新的密钥——典型是恢复了旧备份或别人用了恢复套件）/ `needs_link_code`（新密钥待发布）。**每种状态配一句话动作**，而不是抛一个"认证失败"。
+- **★本地能力不随远程故障降级**：以上任一状态下**本地访问都继续可用**。远程通道坏掉要能定位到"只是远程坏了"，否则一次密钥问题会被误判成整机不可用。
+- **★不可逆操作要在入口处写死代价**：v1→v2 升级**不能回退**；**不要 unlink 一个 v1 实例**——解绑会让它的名字**永久退役**。判断顺序是"先确认还能不能回"，再决定要不要动。
+- **★升级等于全体重新认证**：所有远程设备必须重新登录并被批准、节点重新配对，成员角色保留但需要重新分配；新恢复套件要**核对地址与 kit ID 是否与下载文件名一致**，任一不符立刻取消；确认窗只有**两分钟**，超时重来。
+- **★高危动作不许远程做**：`rebind` / `reset` / `unlink` 在远程访问或另一个网络下**直接被拒**——必须在跑 claw 的那台机器上做，把"人在场"当作一道鉴权。
+- **★同名实例的接管有窗口**：旧机器上的网关不关，新副本会在 5 分钟内接管远程访问；切换期必须显式停旧，否则两个实例抢同一身份。
+- **判重**：`keys_missing` 0 命中 · `retires its name` 0 命中 · `不可逆` 12 处均为"删除/覆盖前备份"的一般纪律，未涉及"身份名永久退役" · `rebind` 0 命中。与 ei-reliability 既有"缺元数据就报错、不回落最新版"同族但不同层（那条讲 schema 版本，本条讲身份密钥）。重叠约 30%。**提升层**：工作流（凭据故障处置）／可复用 Skill（故障态枚举模板）。
+- 触发词：keys_missing/key_mismatch/binding_superseded、本地不降级、解绑即永久退役、两分钟确认窗、远程拒做 rebind。

@@ -13249,3 +13249,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★用户原话逐字保留并按消息编号引用**：检查点用编号指消息、把被引消息原文贴在引用行之后；超约 2,000 token 的整段粘贴只留开头加一个指向会话历史的指针。→ 判据：**摘要自己的话安全，摘要用户的话危险**——一句被改写的需求会被当成新需求执行。
 - **★最近段不摘要、工具调用不与结果拆开**：检查点之后保留至少 `keepRecentTokens`（默认 20,000）原文；切点落在"调用—结果"中间会让模型看到无结果的调用。→ 判据：压缩切点要落在回合边界，不是 token 边界。
 - **★历史被编辑或分支切换就中止**：宁可这次不压，也不套用过期检查点；检查点末尾还要告诉模型"细节靠搜索加回读，不许猜"。**提升层**：工作流（压缩点产物规格）/ 可复用 Skill（十段检查点模板）。触发词：checkpoint headings、Pending asks、Unverified、6k 预算、Done 先删、消息编号引用、keepRecentTokens。
+## r1571C-4 · 知识库检索要按"要不要出处"分流，生成段不许手改，lint 是信任前置闸门（来源：docs.openclaw.ai `cli/wiki`，1,043 词，2026-12-24 r1571C 一手实拉；逐串命中 `Use wiki search and wiki get when you need to know which page a fact came from. For broad recall, use openclaw memory search` / `Use wiki apply instead of editing generated sections by hand` / `Run wiki lint after larger changes, and before you trust contradictory or low-confidence content` / `Exits non-zero when unhealthy` / `URLs and binary files are not supported` / `Gateway clients must pass agentId on wiki.* requests when several agents have their own vaults`）
+- **★检索分两路，按"要不要出处"选**：要**知道这个事实来自哪一页**就用 `wiki search` / `wiki get`（可溯源、定点、能引用）；只是**泛召回**用 `memory search`。混用会让"有出处的需求"拿到一堆无页码的相似段。
+- **★生成段不许手改**：手工编辑生成的段落，下一次编译就丢。改动一律走 `wiki apply`，把"人工意见"变成输入而不是补丁。
+- **★lint 是"信任前置"闸门**：大改后要跑，**在信任矛盾或低置信内容之前**必须跑。顺序是 lint → 再引用，不是引用后发现问题再回滚。
+- **★`doctor` 用退出码表达健康**：不健康即非零退出，可直接进脚本/门禁；典型病灶三类——桥接模式缺公开记忆产物、vault 目录结构非法、Obsidian 模式下缺 CLI。
+- **★摄取只收本地文本**：URL 与二进制不收；非 UTF-8 直接拒（另存 UTF-8 再试）；vault 忙时最多等 5 分钟。批量灌库前先统一编码，别指望它转码。
+- **★多 vault 必须点名**：`vault.scope: agent` 时每个 agent 一个库，命令要带 `--agent <id>`，网关客户端必须在 `wiki.*` 请求里传 `agentId`；`scope: global` 时该参数**无效**（传了也不会报错，容易误以为切了库）。
+- **判重**：`wiki lint` 0 命中 · `wiki apply` 0 命中 · `memory search` 2 处均为"检索工具名"，未涉及分流判据 · `doctor 退出码` 0 命中。与 wb-context-compressor 既有"双路召回"条目分工：那条讲**向量+关键词**两路，本条讲**可溯源 vs 泛召回**两路，且带维护动作（apply/lint/ingest）。重叠约 30%。**提升层**：工作流（知识库维护闭环）／可复用 Skill（检索分流判据）。
+- 触发词：wiki search vs memory search、不要手改生成段、lint 前置、doctor 非零退出、ingest 只收文本、agentId 必传。

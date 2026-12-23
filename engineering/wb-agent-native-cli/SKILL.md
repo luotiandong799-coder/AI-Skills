@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.32
+version: 1.17.33
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -454,3 +454,11 @@ modules: EI
 - **★要"必须已存在"就给显式开关**：`--require-existing` 在 key/label 不存在时直接失败，避免客户端以为接上了旧会话、实际起了一条新会话。
 - **判重**：`取消` 同族 6 处均为"取消要可中断、要能收敛"，未涉及"取消投错客户端" · `session key` 3 处为键格式说明 · `--url` 0 命中 · `resume 不重放` 0 命中。重叠约 15%。**提升层**：工作流（多客户端接入）／可复用 Skill（会话属主与目录归属）。
 - 触发词：session key 属主、cancellation 串台、cwd 随会话、--url 不复用凭据、resume 不重放工具调用、--require-existing。
+## r1571C-3 · 唤醒只说"有消息"，回复必须由 agent 自己发出去：通知与投递是两件事（来源：docs.openclaw.ai `channels/raft`，542 词，2026-12-24 r1571C 一手实拉；逐串命中 `The agent is told that messages are waiting, not what they say, so it reads and answers them with the CLI` / `OpenClaw does not send the agent's final text to Raft. The agent must use the Raft CLI to reply` / `The plugin does not store Raft credentials; the Raft CLI keeps that authentication in its own profile` / `Each wake starts one agent turn` / `A wake arrives but no Raft response is sent ... The agent did not use the Raft CLI`）
+- **★唤醒只带"有待处理"，不带正文**：通知里只说"有消息在等"，正文由 agent 用 CLI 现拉。好处是注入面小（通知不是内容）、也避免"通知里的摘要被当事实"；代价是**多一次调用**，必须写进流程。
+- **★"生成了回复"≠"送达"**：平台**不会**把 agent 的最终文本转发回去，agent 必须自己调 `message send`。这条不写清，后果是"模型答了、用户没收到"，而且日志里看不出错——排查会往模型侧走。
+- **★失败现象要能反推原因**："有 wake 但没有回复"的唯一正解是"agent 没用 CLI"——先查工具策略里有没有放行该 CLI，而不是查网络。
+- **★凭据外置在 CLI profile 里**：插件不存凭据，认证归 CLI 自己的 profile（需已登录且绑定到该 External Agent，且在服务 PATH 上）。一个网关连多个 External Agent 就用命名账号各配 profile。
+- **★一次 wake = 一个 turn**：不做批量合并，也不能靠一次唤醒处理积压——积压要靠 `message check` 自己扫。
+- **判重**：`wake` 0 命中 · `必须自己发` 0 命中 · `profile` 3 处均为浏览器 profile，非 CLI 凭据档 · `生成了回复` 0 命中。与 r1570C-2（发布默认丢弃）同族但反向：那条管"别乱发"，本条管"别忘了发"。重叠约 15%。**提升层**：工作流（唤醒—拉取—发送闭环）／可复用 Skill（通知与投递分离）。
+- 触发词：wake 只说有消息、agent 自己 send、无回复=没用 CLI、凭据留在 CLI profile、一 wake 一 turn。
