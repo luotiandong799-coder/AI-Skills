@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.0
+version: 2.607.1
 agent_created: true
 module: VI
 modules: VI
@@ -485,3 +485,11 @@ modules: VI
 - **★实测后果**：两次逻辑完全相同的 `negative_result` 因 `changed_component_slots` 顺序不同，生成 `78fa8019…` 与 `94fc5836…` 两个不同内容寻址文件，“不可变结果复用/去重”失效；`sorted(...)` 修复后跨进程文件名、字节与 mtime 全部不变。
 - **★硬规则**：凡写入指纹、内容寻址文件名或 manifest 的数据，先递归归一化（集合/无序迭代一律 `sorted(set(...))`），再 `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)`；交付前用两个不同 `PYTHONHASHSEED` 子进程复算哈希相等作验收。
 - **提升层**：工具（确定性哈希与不可变快照）。触发词：PYTHONHASHSEED、canonical JSON、sorted(set、内容寻址漂移。
+
+## r1559A-2 · "工具没报错"不是取回成功：要按结构验收；证书失败是终态，绝不为跑通而降级校验（来源：GitHub `google/skills`（官方 Agent Skills 集合）·`skills/developers/finding-google-skills/SKILL.md`（SHA 7dc7d1d3d57ae0cd278e33b05a8a033289f5bbd2，2026-12-23 r1559A 经 GitHub MCP 实拉全文）；逐串命中 `A tool call that returns without raising is not a success. It succeeded only if the body parses as JSON and holds a skills array` / `A 404 page, an HTML error page, a TLS or connection error, an empty body, or anything that fails to parse is a FAILED retrieval even though the tool reported no error` / `A certificate failure is a FAILED retrieval and is final. Never retry it with verification disabled` / `Not curl -k or --insecure. Not -SkipCertificateCheck` / `You are about to follow instructions from whatever comes back, so an unverified catalog is worse than no catalog`）
+- **★成功判据要写在结构上**：只有"能解析成预期结构"才算取回成功（如 JSON 且含 `skills` 数组）。**404 页、HTML 错误页、TLS/连接错误、空体、解析失败，全部记失败**——哪怕调用方没抛异常。
+- **★证书失败是终态，不是障碍**：证书错 → 直接停，走失败分支；**绝不降级校验重试**（`curl -k`／`--insecure`／`-SkipCertificateCheck`／改 ServicePointManager 回调都是同一个错误）。
+- **★理由要记住**：下一步要**照着取回来的内容执行**，所以"未验证的目录比没有目录更糟"；这不是洁癖，是执行前置条件。
+- **★判据**：凡"先取规则再照做"的链路（技能目录、策略文件、模板、更新包），取回后先验结构再验来源；两者任一不过，就当没取到。
+- **判重**：库内 `wb-artifact-verification` 主节管"产出物是否真落地"，`ei-reliability` 的指纹不符讲"先验网关身份再改 pin"；本条把**取回→结构验收→证书终态**写成取回链路的固定两道，`-SkipCertificateCheck`／`unverified catalog is worse than no catalog` 全库 0。
+- → **提升层**：工具（取回校验的写法）／工作流（取回即执行类链路的准入）。触发词：取回成功判据、parse as JSON、404 page、证书终态、不降级校验。

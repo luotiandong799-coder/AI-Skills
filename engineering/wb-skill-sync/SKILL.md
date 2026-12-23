@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.1.8
+version: 1.1.9
 agent_created: true
 module: EN
 description: >-
@@ -144,3 +144,11 @@ description: >-
 - **★排障顺序**：是否同名被更高优先级压住（见 r1534C-2）→ 是否超出扫描上限（本条）→ 是否功能开关把它挡了。顺序反了会把枚举问题当内容问题改。
 - **判重**：§r1534C-2/§r1537C-1 管"同名谁赢、能不能被选中"；本条管**枚举与审计的覆盖边界（扫描上限 / 功能开关 / 直接条目）**，重叠约 25%。
 - → **提升层**：工具（枚举与审计边界）／工作流（技能缺失排障顺序）／可复用 Skill（发现完整性三问：扫到没、显示没、审到没）。触发词：scan limit、200 skills、unshared folder、audit beyond limit、workshop disabled。
+
+## r1559A-1 · 技能目录要外置成"按需拉的清单"，且单行大清单被截断后会伪装成"只有前几条"（来源：GitHub `google/skills`（官方 Agent Skills 集合）·`skills/developers/finding-google-skills/SKILL.md`（SHA 7dc7d1d3d57ae0cd278e33b05a8a033289f5bbd2，2026-12-23 r1559A 经 GitHub MCP 实拉全文）；逐串命中 `The catalog lives outside this file and is fetched on demand, so loading this skill costs almost nothing until a lookup actually happens` / `The catalog is over 250 KB on a single line and may not fit in a single tool result; a truncated preview is alphabetical, so it reads as though only the first few products exist` / `Fetch the file and narrow it in the same command, with && between the steps` / `Make that one filter wide enough to show every candidate (several terms at once, such as "gke|kubernetes"), so the catalog is searched only once per request` / `Carrying one into a later run is not`）
+- **★路由技能自身要薄到几乎不占上下文**：把几百条技能元数据放进仓库里的 `index.json`（外置目录），技能正文只写"去哪拿、怎么过滤、怎么装"；查一次才拉一次。
+- **★单行大 JSON 被工具结果截断后，会伪装成"只有前几个"**：截断预览是**按字母序**的，看起来产品只有 A 开头那几个——这是"目录不完整"最隐蔽的形态，比报错更危险。
+- **★解法是"拉取与过滤同一条命令"**：`fetch && filter`，filter 一次放宽到多个词（`"gke|kubernetes"`），保证每个请求只搜一遍目录；不要"先拉全文再慢慢读"。
+- **★目录的生命周期按会话**：同一会话内已成功取回的目录可复用；**跨会话一律重拉**（目录在变，存下来的副本会静默过期），也别把目录摘要写回对话。
+- **判重**：库内 `skills_index.json`（agent-capability-assembly r1433B 区）讲"发现清单 vs 组合清单两份"，`wb-max-token-saver` r1238A 讲 tool search 的按需加载；本条讲**目录外置 + 单行截断假象 + 一次过滤**，重叠约 35%。
+- → **提升层**：工具（技能目录外置与检索）／工作流（fetch+filter 一体）。触发词：skill catalog、index.json、按需拉取、截断预览、alphabetical preview、fetch and filter。

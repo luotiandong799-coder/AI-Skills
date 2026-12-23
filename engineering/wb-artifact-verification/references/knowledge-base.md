@@ -7782,3 +7782,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **跨进程验收脚本片段**：`PYTHONHASHSEED=1 python3 check.py` 与 `PYTHONHASHSEED=2 python3 check.py` 输出的哈希必须逐字节相同；只在一个进程内跑两次测不出来。
 - **与既有条目的边界**：`vi-fact-verification` 的「规范化序列化」指 Verifiable Inference Receipt 回执内容结构；本条是底层哈希工程纪律——**`sort_keys=True` 不等于序列化已规范化**，重点在 `set`/无序集合到有序 list 的归一与跨哈希种子子进程复算。全库双键 `PYTHONHASHSEED` / `sorted(set` 写入前均为 0 命中。
 - **提升层**：工具（确定性哈希与不可变快照）／工作流（跨进程一致性验收）。
+
+## r1559A-2 · "工具没报错"不是取回成功：要按结构验收；证书失败是终态，绝不为跑通而降级校验（来源：GitHub `google/skills`（官方 Agent Skills 集合）·`skills/developers/finding-google-skills/SKILL.md`（SHA 7dc7d1d3d57ae0cd278e33b05a8a033289f5bbd2，2026-12-23 r1559A 经 GitHub MCP 实拉全文）；逐串命中 `A tool call that returns without raising is not a success. It succeeded only if the body parses as JSON and holds a skills array` / `A 404 page, an HTML error page, a TLS or connection error, an empty body, or anything that fails to parse is a FAILED retrieval even though the tool reported no error` / `A certificate failure is a FAILED retrieval and is final. Never retry it with verification disabled` / `Not curl -k or --insecure. Not -SkipCertificateCheck` / `You are about to follow instructions from whatever comes back, so an unverified catalog is worse than no catalog`）
+- **★成功判据要写在结构上**：只有"能解析成预期结构"才算取回成功（如 JSON 且含 `skills` 数组）。**404 页、HTML 错误页、TLS/连接错误、空体、解析失败，全部记失败**——哪怕调用方没抛异常。
+- **★证书失败是终态，不是障碍**：证书错 → 直接停，走失败分支；**绝不降级校验重试**（`curl -k`／`--insecure`／`-SkipCertificateCheck`／改 ServicePointManager 回调都是同一个错误）。
+- **★理由要记住**：下一步要**照着取回来的内容执行**，所以"未验证的目录比没有目录更糟"；这不是洁癖，是执行前置条件。
+- **★判据**：凡"先取规则再照做"的链路（技能目录、策略文件、模板、更新包），取回后先验结构再验来源；两者任一不过，就当没取到。
+- **判重**：库内 `wb-artifact-verification` 主节管"产出物是否真落地"，`ei-reliability` 的指纹不符讲"先验网关身份再改 pin"；本条把**取回→结构验收→证书终态**写成取回链路的固定两道，`-SkipCertificateCheck`／`unverified catalog is worse than no catalog` 全库 0。
+- → **提升层**：工具（取回校验的写法）／工作流（取回即执行类链路的准入）。触发词：取回成功判据、parse as JSON、404 page、证书终态、不降级校验。

@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.12
+version: 1.5.13
 agent_created: true
 module: SYS
 description: >-
@@ -195,3 +195,10 @@ description: >-
 - **判据**：把技能使用拆成三段可查证据——命中记录、读到的文件路径、按其中哪条做的；缺第二段就是没读。
 - **判重**：§r1557C-3 管"提示省略仍可检索回读"（可获取性），本节管**命中之后必须取正文**（读取闭环），重叠约 35%。
 - → **提升层**：工作流（命中→读全文→执行的三段证据）／可复用 Skill（技能调用自检三问）。触发词：search result ≠ skill instructions、read full skill file、file location fallback。
+
+## r1559A-3 · 让摘要型工具"抽字段"而不是"逐字转录"：要求原样返回，等于要它复述全文（来源：GitHub `google/skills`（官方 Agent Skills 集合）·`skills/developers/finding-google-skills/SKILL.md`（SHA 7dc7d1d3d57ae0cd278e33b05a8a033289f5bbd2，2026-12-23 r1559A 经 GitHub MCP 实拉全文）；逐串命中 `If only a summarizing fetch tool is available, phrase the request as extraction, not transcription` / `List every entrypoint field in this document, one per line, exactly as written` / `Requesting it verbatim returns nothing usable`）
+- **★两种问法的差别**：`把这份文档原样返回`（transcription）→ 摘要型工具会压缩、改写、给"要点"，结果不可用；`列出文档里每个 entrypoint 字段，每行一个，原样照抄`（extraction）→ 它只做抽取，反而能逐字拿到。
+- **★判据**：需要机器可用的字面量（URL、ID、字段名、命令）时，指令必须写成**"抽哪个字段 + 每行一个 + 原样"**三件套；写成"给我全文/原样返回"是自找压缩。
+- **★同一份内容换个工具就换问法**：有原生下载就走文件；只有摘要型抓取工具时，先降维成字段清单再抽，不要指望它搬运长文本。
+- **判重**：r1558A-2 讲"命中≠正文、要打开文件读全文"（读哪里的问题）；本条讲**只有摘要工具时怎么问才拿得到字面量**（怎么问的问题），`extraction, not transcription` 全库 0，重叠约 25%。
+- → **提升层**：工具（抓取提问模板）／可复用 Skill（字段抽取句式）。触发词：extraction not transcription、每行一个、原样照抄、summarizing fetch。
