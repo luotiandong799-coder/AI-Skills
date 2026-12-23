@@ -2692,3 +2692,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★工具返回的时间要双字段**：provider 原生时间 + 归一化的 `timestampMs` / `timestampUtc`，UTC 字段永远存在——跨时区比较只信归一化字段。
 - **★回退链**：没配用户时区就从主机解析（`Intl.DateTimeFormat().resolvedOptions().timeZone`），并且**同一解析结果**同时供消息信封、队列事件、提示里的本地日期、定时任务的活跃窗口使用；12/24 小时制跟系统区域设置走，没有独立开关。
 - **提升层**：工具（时间注入位）／工作流（缓存友好）。触发词：时区、日期注入、Temporal Context、前缀缓存、UTC 字段、activeHours。
+
+## r1557A-3 · 压缩必须可见：恢复会话时标 `Idle compacted` 并给前后 token 数，原文仍在（来源：docs.openclaw.ai `releases/2026.12.18`（301,187 B HTML，2026-12-23 r1557A 一手实拉） 同页；逐串命中 `Shows "Idle compacted" when a chat resumes with less history in the prompt, with before and after token counts when available` / `Your full transcript stays saved` / `Shows whole prompt sizes directly on the Context handoff divider` / `The second count includes your latest request`）
+- **★压缩发生要在用户看得见的地方留痕**：会话恢复时提示里历史变少，就标一条 `Idle compacted`，并在可用时给出**压缩前/后 token 数**。判据：静默压缩会被用户当成"模型失忆"。
+- **★压缩≠丢记录**：完整 transcript 仍然保存，压缩只改"进提示的那一份"；回复里要区分这两件事。
+- **★交接边界也要标量**：上下文交接分隔条在两个回复都报用量时显示整段 prompt 大小，**第二个数包含最新请求**（所以它总比第一个大）。
+- **判据（三件事）**：凡是模型侧悄悄变短的操作，都必须交代 ①何时压的 ②压掉多少 ③原文还在哪。
+- → **提升层**：工具（压缩状态标注）／工作流（可核对的压缩）。触发词：Idle compacted、before/after token counts、full transcript、handoff divider。

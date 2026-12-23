@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.35
+version: 1.4.36
 agent_created: true
 module: WB
 modules: WB,SI
@@ -371,3 +371,10 @@ description: >-
 - **★桌面取证连租约一起管**：`--lease-id/--ttl/--keep-lease` 决定机器会不会在取证完成前被回收；`--output-dir` 固定证据落点；`visual-task` 可带图像理解断言，`visual-driver` 在录制下跑驱动半程。
 - → **提升层**：工作流（评审证据链）／工具（视觉取证 CLI）／可复用 Skill（"证据与批准分离"检查项）。触发词：known-bad、差分证据、证据不构成批准、ClawSweeper、lease/ttl/keep-lease、visual-task。
 
+## r1557A-1 · 周期性任务的自评闸：跑满 5 次才审、只在有改进时出声、不同意就不改（来源：docs.openclaw.ai `releases/2026.12.18`（301,187 B HTML，2026-12-23 r1557A 一手实拉）；逐串命中 `reviews eligible recurring tasks and stays quiet when they're working well` / `Reviews can start after five runs and may cost money` / `Inbox → System` / `Use new instructions` / `Not now` / `Nothing changes unless you agree`）
+- **★审查有启动阈值**：跑满 **5 次**之后才可能进入自动评审；不是第一次跑就替用户挑毛病——样本太少时"改进"多数是噪声。
+- **★安静是默认输出**：任务正常就什么都不发；只有发现"能少打扰/更贴意图"的改进才出一条建议（原文示例：把每天全量预报改成"只在下雨时提醒我带伞"）。判据：**定时任务的第一优化目标是减少打扰，不是增加报告**。
+- **★建议是 diff，不是新指令**：给出新指令原文，让用户拿它跟现有指令对比，二选一 `Use new instructions` / `Not now`；用户不点就 `Nothing changes unless you agree`。
+- **★审查本身要计成本、走收件箱**：评审可能产生费用；建议落 `Inbox → System`，不刷进会话正文。
+- **判据（五件套）**：任何"自动改写用户配置/指令"的机制必须同时具备 ①跑满 N 次才审 ②默认静默 ③显式 opt-in ④新旧可对比 ⑤成本提示。缺一条就是替用户改需求。
+- → **提升层**：工作流（自动化自我演化）／可复用 Skill（建议卡五要素）。触发词：automation suggestion、5 runs、quiet when working well、Use new instructions、Inbox→System、opt-in 改写。

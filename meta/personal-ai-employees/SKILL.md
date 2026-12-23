@@ -1,7 +1,7 @@
 ---
 name: personal-ai-employees
 description: "个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有技能。当用户提到个人 AI 员工、AI 团队、分派任务或某岗位时使用。"
-version: 1.21.6
+version: 1.21.7
 agent_created: true
 module: OI
 modules: OI,MI
@@ -486,3 +486,10 @@ modules: OI,MI
 - **★空查询不返回任何东西**：检索必须给查询串，别指望"给我最近的记忆"这种空参返回默认列表。
 - **★库是流程私有的**：只列**挂到当前流程**的记忆库；默认 `top_k = 5`；带查询时每行附相似度 `_score`，可用于阈值裁剪。
 - **提升层**：工具（记忆库参数与默认值）／工作流（写入自动、读取按会话收口）／可复用 Skill（"默认隔离、显式放开"的记忆边界）。触发词：memory base、per-flow、filter by session、session_id、top_k、_score。
+
+## r1557A-2 · 换记忆后端是单向迁移：先过前置检查、中断要补跑、回切旧引擎不撤销已导入事实（来源：docs.openclaw.ai `releases/2026.12.18`（301,187 B HTML，2026-12-23 r1557A 一手实拉） 同页 `Memory` 段；逐串命中 `The switch stops if a restart is required or an agent with search enabled uses extra paths, exclusions, conversation search or unsupported note filenames` / `Original files stay in place` / `Restoring Memory Core does not undo imported facts` / `run Learn from Memory under Knowledge → Scribes for each unfinished agent` / `With search off, even dated notes excluded from indexing may be imported` / `Start again rechecks the source and skips memories already copied`）
+- **★前置检查是硬闸不是警告**：有"待重启"未完成，或有启用搜索的 agent 用了额外路径/排除项/会话搜索/不支持的笔记文件名 → 切换**直接停住**，不进入半迁移态。
+- **★原文件留原地 ≠ 可回退**：切换只换读取引擎、源文件不动，但**已导入的事实不会因切回旧引擎而撤销**（`does not undo imported facts`）。判据：换记忆后端按"数据迁移"立项，先备份状态，再谈切换。
+- **★中断只补跑，不重来**：中断后若新引擎仍处于选中态，对**每个未完成的 agent** 各跑一次 Learn from Memory；重跑幂等——重查源、跳过已复制项；源记忆消失时报"有变更"，不当读错误。
+- **★导入的语义边界要提前说清**：搜索关闭时，连被排除索引的带日期笔记也会被导入；相对时间（"today"）按笔记自身日期解释；日期待修正时保持 pending，且**旧导入不自动修**。
+- → **提升层**：工作流（迁移前置检查／补跑／回滚边界）。触发词：Memory Core、Knowledge、Learn from Memory、restoring does not undo、pending import。
