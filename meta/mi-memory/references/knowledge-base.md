@@ -1739,3 +1739,14 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - İbisoglu 批评：retrieval structure 混淆了三类性质不同的记忆结构；通用目的检索结构只在个体有意识、刻意提升记忆的领域成立，其他场景下还有专用检索结构；医学专长等证据弱于宣称甚至相反。
 - 并列解释：Gobet & Simon 模板理论、Vicente & Wang 约束调谐假说；LSA 建模语篇理解中的知识激活。迁移 agent 属类比——上下文窗口≈WM、稳定索引/结构化摘要≈检索结构，不宣称同一神经机制。
 - 判据：长任务上下文设计先问「长期记忆里有没有稳定检索结构，上下文只放线索还是塞全文」；全库 `长时工作记忆`/`LTWM`/`Ericsson & Kintsch` 0 专节，四态=增。
+
+## r1562C · 必要难度 Desirable Difficulties（MI · 2026-12-23 实拉）
+- 来源：Finley, Benjamin, Hays & Bjork (2011), J Mem Lang 64(4):289-298 `https://pmc.ncbi.nlm.nih.gov/articles/PMC3076684/pdf/nihms279706.pdf` · *A Special Issue Introduction: Educational Applications of Cognitive Psychology* `https://pmc.ncbi.nlm.nih.gov/articles/PMC13203764/` · UCLA Bjork Learning and Forgetting Lab `https://bjorklab.psych.ucla.edu/research` · Pyke, Lunau & Javadi (2025), QJEP 78(10):2181-2195 `https://pmc.ncbi.nlm.nih.gov/articles/PMC12432286/pdf/10.1177_17470218241308143.pdf`；GH 同类 `garethmanning/education-agent-skills`、`LyraWang6688/readloop`、`Learning-Design-Alliance/learning-wiki`；2026-12-23 实拉。
+### 独点1 · 即时表现与长期保留错位
+- Bjork 1994 / Bjork & Bjork 2011, 2020：拖慢表面学习速度的条件（间隔/提取/交错/变化条件/生成）常优化延迟保持与迁移；即时测验容易条件常胜出、延迟反转；学习者的顺畅感造成元认知误判。判据：验收必带延迟复测与迁移。
+### 独点2 · 合意＝可克服；DDF 与 CLT 的分界
+- Finley 等逐字 "difficulties are only desirable to the extent that they are overcome"；间隔需在遗忘与成功提取间的 sweet spot，最优初始间隔无法在不测试时预知（测试本身又强化该项）。
+- Pyke 等 2025：低元素交互加难有益、高元素交互/新手须降载，纠错反馈是防止练错的前提；目标成功率按人标定（GH readloop：70–85%，静态配额对 A 太易对 B 太难）。
+### 独点3 · 统摄层与单机制分工
+- 不重述 r844A 测试效应、r831C 间隔效应、r822C/r1485B 生成效应；本条给「延迟复测＋费力可成功＋纠错反馈」三问与降载门。
+- 判重：全库 `必要难度` 0，`Desirable Difficulties` 仅 3 处 refs 顺带提及；四态＝增，豆包自留地 0 落地。

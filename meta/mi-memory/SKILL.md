@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.7.0
+version: 1.8.0
 module: MI
 modules: MI,AI
 ---
@@ -487,8 +487,10 @@ modules: MI,AI
 
 ## r1550C-1 · 记忆增益/回归成对指标与轨迹回溯（正文已下沉 `references/r1560C_down_r1550C_1.md`，零丢失）
 
-## r1560C · 长时工作记忆 LTWM：扩展的是检索能力不是容量（MI · 2026-12-23 实拉，Ericsson & Kintsch 1995 原论文+İbisoglu 批评+Springer 出租车司机+北航学报 LSA+集智百科+交传学位论文 ≥6 独立域一手，3 独点；全文 `references/r1560C_长时工作记忆LTWM.md`）
-- **★独点1 检索结构绕过 7±2**：加工终产物存进 LTM，靠短时记忆中的检索线索保持直接可达（retrieval structure＝组织成稳定结构的一组线索），需练习习得且呈现前激活；digit-span 80+、侍者 20 单、象棋 20–24/25 子；训练不扩大 WM 容量，提高的是从 LTM 编码与检索的能力。
-- **★独点2 领域知识胜通用记忆术**：出租车司机按路线/空间组织街道名显著优于随机与另两种记忆术；检索结构通常不跨材料迁移（数字专训只迁移数字）；交传实证熟悉材料 7 句 vs 不熟悉 5 句。判据：长任务先问「LTM 有无稳定检索结构、上下文放线索还是全文」。
-- **★独点3 争议与类比边界**：İbisoglu 指 retrieval structure 混淆三类结构、通用检索结构只在刻意提升记忆领域成立；与 Gobet & Simon 模板理论、Vicente & Wang 约束调谐假说并列；迁移 agent 属类比（上下文窗口≈WM、稳定索引≈检索结构），不宣称同一神经机制。判重全库 `长时工作记忆`/`LTWM` 0 专节，四态=增，豆包自留地 0 落地。
-- **提升层**：工作流（上下文只放线索+索引指针）／可复用 Skill（检索结构自检三问）。触发词：long-term working memory、LTWM、retrieval structure、skilled memory、Ericsson & Kintsch、chunking。
+## r1560C · 长时工作记忆 LTWM（正文已下沉 `references/r1562C_down_r1560C.md`，零丢失）
+
+## r1562C · 必要难度 Desirable Difficulties：统摄框架不是「加难」，而是延迟保持与即时表现错位的元认知门（MI · 2026-12-23 实拉，Finley&Bjork 2011 JML/PMC13203764/UCLA Bjork Lab/Pyke 2025 QJEP DDF vs CLT ≥4 独立域一手，3 独点；全文 `references/r1562C_必要难度.md`）
+- **★独点1 框架贡献是「区分即时表现与长期保留」，不是再列一种记忆术**：Bjork（1994）与 Bjork & Bjork（2011/2020）指出使训练期显得更困难、拖慢表面学习速度的条件（间隔、提取练习、交错、变化练习条件、生成）常优化延迟保持与迁移；即时测验常是「容易条件」胜出，延迟测验才反转 ⇒ 学习者「学得很顺」的主观感受系统性高估长期效果。判据：记忆/技能设计验收必须带延迟复测与迁移项，禁止用当场顺畅度判有效。
+- **★独点2 困难必须「可克服」，与认知负荷理论的分界是可调参数**：Finley 等（2011 JML 64(4):289-298）逐字 "difficulties are only desirable to the extent that they are overcome"，太易无增益、太难则提取失败收益落空；Pyke 等（2025 QJEP 78(10):2181-2195）对比 DDF 与 CLT：低元素交互任务可加难，高元素交互任务/新手须降载防过载，纠错反馈是「合意」的前提（否则练错且不自知）。→ 判据：按学习者和材料标定目标成功率（GH 同类 `LyraWang6688/readloop` 用 70–85% 目标成功率，且指出静态配额对 A 太易、对 B 太难），配失败降载与纠错反馈门；诚实边界＝最优初始间隔无法在不测试的前提下预知，而测试本身会强化该项。
+- **★独点3 与已有单机制条目的分工**：本条是**统摄判据层**，不重述 §r844A 测试效应、§r831C 间隔效应、§r822C 生成效应、§r1485B 生成效应等单机制；GH 找同类另见 `garethmanning/education-agent-skills` 的 productive-failure-desirable-difficulty-designer（补 Kapur 生成→巩固模板与 AI 认知卸载风险）、`Learning-Design-Alliance/learning-wiki` 引 Bjork 2020 原句。判重：全库 `必要难度` 0，`Desirable Difficulties` 仅 3 处 refs 顺带提及，无统摄专节；四态＝增（加厚现有），豆包自留地 0 落地。
+- **落点**：记忆写入/复习策略过「延迟复测＋费力可成功＋纠错反馈」三问；提升层＝工作流（复习节奏与降载门）／可复用 Skill（合意困难验收表）。触发词：desirable difficulties、Bjork、learning vs performance、retrieval effort、cognitive load theory、spacing sweet spot、70-85% success rate、productive failure。

@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.77.0
+version: 1.78.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -477,16 +477,15 @@ version: 1.77.0
 - **判重**：全库 `Shewhart`/`休哈特`/`Western Electric`/`统计过程控制`/`Cp/Cpk` 0 专节；与 VI `r1222A` GR&R（测量系统先验）、PDI `r808C` CUSUM（小偏移变点检出）、VI `r1459A` BCa（区间估计）分工；四态=增，豆包自留地 0 落地。
 - **提升层**：工作流（受控前置门与告警分级）／可复用 Skill（判异规则虚警预算表）。触发词：SPC、Shewhart、control chart、3σ、Western Electric、ISO 8258、ARL0、Cp/Cpk、Pp/Ppk、合理子组、过度调整、受控≠合格。
 
-## r1549B-3 · 不钉检索后端，核查用的其实是"模型自带搜索"——出处不可复现（来源：docs.openclaw.ai `tools/parallel-search`，6,318 B，2026-12-23 r1549B 实拉；逐串命中 `Official OpenAI Responses models use OpenAI's own web search unless you select another provider.` / `Set tools.web.search.provider to parallel-free or parallel to use Parallel with them.` / `parallel-free` 无 key、`parallel` 需 `PARALLEL_API_KEY`）
-
-- **★默认检索是"模型自带的"，不是你的**：官方 OpenAI Responses 模型在没显式选 provider 时会用 OpenAI 自己的 web search。→ 判据：任何要"出处可复现"的核查，第一步是**钉住 provider**，否则同一问题换模型就换一套结果，引用链在会话之间对不上。
-- **★钉完要留证**：把当次 provider id（`parallel` / `parallel-free` / 其它）、`count`、以及是否启用 `session_id` 续查写进核查记录；否则复跑时说不清"结果为什么不一样"。
-- **★免费档与付费档不是同一个东西**：`parallel-free` 无需 key、`sessionId` 上限 100 字符；`parallel` 需 `PARALLEL_API_KEY`、限额更高且支持目标调优。→ 判据：用免费档做的核查，结论里要标档位；把免费档结果当"全网最全"是过度声明。
-- **判重**：本技能现有条目集中在审查器隔离、回执结构与补丁前置条件，`provider` 钉定与"自带搜索顶替"0 命中，重叠 <15%。
-- **提升层**：工作流（核查前钉后端并留证）／工具（provider 档位差异）。触发词：`tools.web.search.provider`、自带搜索、出处复现、`parallel-free`。
-
+## r1549B-3（正文已下沉 `references/r1562A_down_r1549B_3.md`，零丢失）
 ## r1560A · 稳健统计与抗离群估计：先看崩溃点，再谈效率（VI · 2026-12-23 实拉，Morgenthaler 国际百科/MetricGate/Qn 在线算法/Bahadur MAD/Tukey 深度截尾/厚尾均值比较 ≥5 独立域一手，3 独点；全文 `references/r1560A_稳健统计与抗离群估计.md`）
 - **★独点1 崩溃点定生死**：均值/标准差/OLS 崩溃点 **0%**（单个极端值即可拉偏无界）；中位数与 MAD **50%**（理论上限）；α 截尾均值崩溃点 α（20% 截尾正常效率 ~95%）；Huber M（k=1.345）效率 95% 但崩溃点仅 ~7%；MM 回归 50%+~85%。判据：先估污染比例选估计量，别默认洁净效率最高者。
 - **★独点2 MAD ≠ 平均绝对偏差**：MAD=median(|x_i−median(x)|)，正态 σ≈1.4826·MAD；Qn（成对比差阶统计，Rousseeuw & Croux 1993）同为 50% 崩溃点、正态效率 82% > MAD 36%，朴素 O(n²) 但有在线算法；高维 n≤2d 用 Tyler 修正 MAD_n(k)。
 - **★独点3 稳健估计不是「删离群再算均值」**：与 `r826A` Grubbs 单离群剔除分工——稳健是容忍高比例污染不删；同时报经典与稳健两套，分歧本身即证据（BMI 例 t p=.080/d=.12 vs 20% 截尾 p=.003/d=.24）；M 估计挡垂直离群不挡高杠杆，高杠杆要 MM/MCD。判重全库 `median absolute deviation`/`breakdown point`/`截尾均值`/`Winsor` 0 专节，四态=增，豆包自留地 0 落地。
 - **提升层**：工作流（双套估计的一致性检查）／可复用 Skill（崩溃点与效率选型表）。触发词：robust statistics、breakdown point、MAD、Qn、trimmed mean、Winsorizing、Huber M、MM estimator。
+
+## r1562A · 霍桑效应与研究参与效应：观察本身会改写被测行为，先量化再归因（VI · 2026-12-23 实拉，Levitt&List 2011/McCambridge 2014 系统综述/乌干达炉具传感器实验/PMC3780837 电力现场实验 ≥5 独立域一手，3 独点；全文 `references/r1562A_霍桑效应与研究参与效应.md`）
+- **★独点1 原版神话已被证伪，但「研究参与效应」真实存在且不可给单一效应量**：Levitt & List（2011，AEJ: Applied Economics 3(1):224-238）找回被认为销毁的 1924–1927 照明原始数据，逐字 "Existing descriptions of supposedly remarkable data patterns prove to be entirely fictional"，产量相关主要来自日历（周日调灯、周一本就高产）；McCambridge 等（2014，J Clin Epidemiol 67(3):267-277）系统综述 19 项专设研究，14 项二分类结局合并 OR 1.17（95%CI 1.06–1.30）但异质性 93%，结论是参与确实改行为、但机制与大小高度情境依赖，应弃用笼统「霍桑效应」标签改称「research participation effects」。判据：**禁止凭「被观察过」直接扣一个固定折扣，必须写清观察强度、显著性与机制**。
+- **★独点2 测量反应可大到让结论反号，且随撤出回落**：乌干达炉具温度记录器实验（ScienceDirect S0095069617303170）观察员在场时清洁炉使用 +53%（约 3h/日）、传统三石炉 −29%（约 2h/日），人工测量结束即回落；未校正数据称燃料/污染 −2%，校正霍桑偏倚后实为 **+14% 上升**。PMC3780837 电力现场实验（6,350 户）仅寄「你在参加研究」明信片即令月用电 −2.7%，干预结束效应消失。对照组的「John Henry 效应」方向相反（努力证明自己）⇒ 两组观测强度不等即产生处理偏倚。判据：验收周/试点周指标突增，须并列「有人观测期 vs 无观测期」及撤出后回落，符号翻转则归因作废。
+- **★独点3 检验与缓解三件套＝过量响应 + 非介入测量 + 等同关注对照**：Levitt & List 提出的新检验是「对实验者人为变动的响应显著超过对自然波动的响应」；缓解用非介入传感/日志替代人工在场、纯参与通知单独估计、盲法/延迟处理/同等关注对照。GH 找同类见 `HuangChenning/modelosophy` 的 `hawthorne-effect` 简版三步（标观察强度/设对照/看持续性），本条补原始数据的证伪证据、93% 异质性、反号实证与过量响应判据。判重：全库 `Hawthorne`/`霍桑`/`研究参与效应`/`John Henry` 0 专节；与 VI r802B 序贯 peeking、r735A SRM（分流完整性）分工——那些管内生流程偏差，本条管**测量行为本身改变被测对象**。四态=增，豆包自留地 0 落地。
+- **落点**：验证报告增「观测显著性／非介入测量／撤出后回落」三字段；提升层＝工作流（验收周反号检查）／可复用 Skill（观测反应排查卡）。触发词：Hawthorne effect、research participation effect、observer effect、demand characteristics、John Henry、reactiveness、unobtrusive measurement。

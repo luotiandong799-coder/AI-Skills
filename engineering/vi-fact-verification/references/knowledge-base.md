@@ -476,3 +476,15 @@
 - 诊断用法：同时报告经典与稳健两套估计；一致 → 报经典并说明做过稳健性检查；分歧 → 分歧本身即证据，不可挑一套好看的报。实证：BMI 性别差 t 检验 p=0.080、d=0.12「可忽略」，20% 截尾均值 p=0.003、d=0.24「小」，且稳健方法在厚尾/非正态下功效约两倍（n≥320 中位数检验拒绝率近 95% vs t 检验 37–40%）。
 - 边界：M 估计只挡垂直离群、不挡高杠杆点；高杠杆需 MM/S 估计或 MCD/MVE 协方差；Winsorizing 是缩尾替换不是删除，须与截尾区分。
 - 判重：全库 `median absolute deviation`/`breakdown point`/`截尾均值`/`Winsor` 0 专节；与 r826A（离群检验）、r1381D（GUM 不确定度传播）、r1538A（SPC 受控判异）正交，四态=增，豆包自留地 0 落地。
+
+## r1562A · 霍桑效应与研究参与效应（VI · 2026-12-23 实拉）
+- 来源：Levitt & List 2011 AEJ: Applied Economics 3(1):224-238（RePEc `https://ideas.repec.org/a/aea/aejapp/v3y2011i1p224-38.html`；Handbook 章节 `https://www.sciencedirect.com/science/article/pii/S0169721811004084`）· McCambridge, Witton & Elbourne 2014 J Clin Epidemiol 67(3):267-277（`https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3969247/`）· 乌干达炉具传感器实验（`https://www.sciencedirect.com/science/article/pii/s0095069617303170`）· 电力参与明信片现场实验（`https://pmc.ncbi.nlm.nih.gov/articles/PMC3780837`）· 认知偏差百科中文综述（`https://cognitivebiases.academy/zh/observer-effect`）； GH 同类 `HuangChenning/modelosophy/skills/systems-classic-effects/hawthorne-effect/SKILL.md`；2026-12-23 实拉。
+### 独点1 · 原始照明数据证伪，但研究参与效应真实且高度异质
+- Levitt & List 找回原始照明数据："Existing descriptions of supposedly remarkable data patterns prove to be entirely fictional." 相关来自日历（周日调灯、周一产量本就高）；仅存「人为变动时比自然波动更敏感」的微弱迹象，并提出 excess responsiveness 检验。
+- McCambridge 2014 系统综述 19 项专设研究（8 RCT/5 准实验/6 观察），14 项二分类结局合并 OR 1.17（95%CI 1.06–1.30）、异质性 93%；结论：参与改行为确实存在，但条件/机制/ magnitudes 均未能确定，主张弃用笼统「霍桑效应」标签。
+### 独点2 · 观测反应可令结论反号、且撤出即回落
+- 乌干达炉具温度记录器：观察员在场清洁炉 +53%（~3h/日）、三石炉 −29%（~2h/日），人工测量结束即反转；未校正显示燃料/污染 −2%，校正后实为 +14% 上升。
+- 电力现场实验（n=6,350，45,509 合格户）：每周明信片仅告知参与研究，月用电 −2.7%，干预结束效应消失；机制为凸显目标行为。对照组 John Henry 效应方向相反，两组观测强度不等即生偏倚。
+### 独点3 · 判据与缓解
+- 检验＝对实验者人为变动的响应超过自然波动；缓解＝非介入传感/日志、等同关注/延迟处理/盲法、单独估计纯参与效应。
+- 判重：全库 `Hawthorne`/`霍桑`/`研究参与效应`/`John Henry` 0 专节；与 r802B 序贯检验、r735A SRM 分工；四态=增，豆包自留地 0 落地。

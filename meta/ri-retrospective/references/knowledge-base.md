@@ -326,3 +326,14 @@ incident.io 逐字归纳（"How actions die"）：
 - Causal Layered Analysis（CLA，Inayatullah）亦称 Iceberg Model，四层为 litany / systemic / discourse / myth-metaphor，面向未来学的叙事与世界观重构；系统思维冰山（Sterman / Maani & Cavana）面向组织复盘与结构干预，两层框架形似而提问与交付物不同，不混称。
 - Hall 1976 最初是文化冰山隐喻（可见行为之下是价值观与假设），SFU 明确它用于 unpacking complexity 的框架而非测量工具；社区案例多、严格系统检验少，结论属机制画像，须与实测趋势配对。
 - 判重：全库 `冰山模型`/`Iceberg Model` 0 专节（有 r907B 系统基模、r1489E 双环学习但异命题），四态=增，豆包自留地 0 落地。
+
+## r1562B · SECI 知识螺旋（RI · 2026-12-23 实拉）
+- 来源：EU Erasmus+ 官方讲义 PDF `https://ec.europa.eu/programmes/erasmus-plus/project-result-content/72d95b0c-3667-49b2-8ee6-5ec3477b4056/SECI_model_of_knowledge_dimensions.pdf` · 国家金融监督管理总局《基于 SECI 知识转移模型的保险知识普及问题研究》`https://big5.nfra.gov.cn/cn/view/pages/ItemDetail.html?docId=338365&generaltype=0` · MBA智库 `https://wiki.mbalib.com/zh-tw/SECI知识转化模型` · 百度百科 `https://baike.baidu.com/item/知识转化模型/53323531` · 中国报业/人民日报 `https://paper.people.com.cn/zgby/html/2007-01/01/content_13421975.htm`；2026-12-23 实拉。
+### 独点1 · 四转化模式给复盘定位断点
+- 社会化（隐→隐，观察/模仿/共享经历）、外化（隐→显，隐喻/类比/概念/模型）、组合化（显→显，收集整合传播）、内化（显→隐，行动化/模拟实验）；四阶段循环螺旋上升。
+- 复盘报告=E 外化；缺 C（并入规则/Skill/索引）与 I（下次真实任务按新规则执行并验证）则不算闭环。
+### 独点2 · 四场 Ba 是情境前提
+- 创始场 Originating Ba→社会化；对话场 Interacting Ba→外化；系统化场 Cyber/Systemizing Ba→组合化；练习场 Exercising Ba→内化。缺场则该转化静默不发生，验收按四场点名实体载体。
+### 独点3 · 量变/质变与边界
+- 社会化、组合化＝存量量变；外化、内化＝形态质变。原模型未解释转化如何带来效率差异，且难解释人员流动下组织知识留存 ⇒ 双轨验收：显性资产 + 可验证行为变化。
+- 判重：全库 `SECI` 仅 r879B CDM 一句分工提及，`知识螺旋`/`创始场`/`练习场` 0 专节；与 r1489E 双环学习、r1560B 冰山模型正交；四态=增，豆包自留地 0 落地。
