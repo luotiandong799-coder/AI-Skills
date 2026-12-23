@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.3
+version: 1.48.4
 modules: OI,KI
 agent_created: true
 module: OI
@@ -496,3 +496,4 @@ description: >-
 - **判重与提升层**：`restricted-turns`、"整轮降级"、"deny 连带关特性" 全库 0 命中；与 r1541A-3/r1404B-1（技能 gating 三态）分工：那两条管**技能能不能被看见**，本条管**工具策略写错时能力面怎么塌**。→ 工具（策略语义）／工作流（改策略后冒烟）。
 
 ## r1570B-2 · 能力可见性不是执行守卫：`isAvailable` 读的是启动配置快照，执行时必须现算（全文见 `references/knowledge-base.md` §r1570B-2，本行仅留路径）
+## r1571A-4 · 不可信邮件只交给"受限读者"：权限写在执行体上，并用一封自寄攻击邮件来验收（全文见 `references/knowledge-base.md` §r1571A-4，本行仅留路径）

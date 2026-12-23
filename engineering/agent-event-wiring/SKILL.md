@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.25
+version: 1.18.26
 agent_created: true
 module: EI
 modules: EI
@@ -496,3 +496,4 @@ description: >-
 - **提升层**：工作流（多 agent 协作的同步）/ 工具（信号日志与游标）。触发词：durable signal log、coalesced stale notice、changesSince、log-only kinds、state version head、cursor seeded at spawn、store-bound watch、conservative detection。
 
 ## r1570B-3 · 回调是加速器不是事实源：签收不下发、幂等窗按 ID、上游会丢回调、限流按"谁能伪造"分桶（全文见 `references/knowledge-base.md` §r1570B-3，本行仅留路径）
+## r1571A-2 · 回调通路的可达性要三层同时成立，探活只认“方法错”不认“不存在”（全文见 `references/knowledge-base.md` §r1571A-2，本行仅留路径）

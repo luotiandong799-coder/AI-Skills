@@ -480,3 +480,12 @@
 - **★限流按"谁能伪造"分键**：解析失败按客户端地址（300/min/IP）、已接收按发送者（30/min）+ 路由（300/min）、投递回调按路由（3000/min）。反代必须在 `trustedProxies` 里声明，否则所有客户端共用代理的一个桶，一个人打满全体 429。
 - **判重**：`签收但不` 0 · `回调会丢` 0 · `主动轮询` 0 · `幂等键保留` 0 · `trustedProxies` 6 处均为配置字段说明。**提升层**：工作流（事件入口三件套）／工具（幂等窗与限流键）。
 - 触发词：ack but do not process、idempotency window、callbacks can be lost、poll for final state、rate limit key by spoofability。
+## r1571A-2 · 回调通路的可达性要三层同时成立，探活只认"方法错"不认"不存在"（来源：docs.openclaw.ai `channels/mattermost`，2,491 词，2026-12-24 r1571A 一手实拉；逐串命中 `It should return 405 Method Not Allowed from OpenClaw, not 404` / `Do not use localhost unless both run on the same host` / `add its host to Mattermost ServiceSettings.AllowedUntrustedInternalConnections . Use a host such as gateway.tailnet-name.ts.net , not a full URL` / `OpenClaw blocks private and internal IPs by default` / `later messages there need no mention or prefix for 7 days after its last reply` / `Precedence: groups.<channelId> , groups["*"] , the account, then the channel-wide value` / `An edit never starts a reply or runs as a command` / `Triggers already used by other integrations are skipped`）
+- **★探活用状态码区分"挂上了"与"没到"**：`curl https://<gateway-host>/api/channels/mattermost/command` 必须回 **405 Method Not Allowed（来自本机）**；回 404 说明请求根本没到处理器（路径写错、反代没转发、或到了别的服务）。一次 GET 就能把三层里的两层证伪，比看日志快。
+- **★可达性是三层与门，缺一层就静默不工作**：① 我方允许私有网（`network.dangerouslyAllowPrivateNetwork`，默认禁私有/内网 IP）；② 平台侧允许内部连接（`ServiceSettings.AllowedUntrustedInternalConnections`，写**主机名**不写完整 URL）；③ 地址必须是对方能解析的主机——`localhost` 只在同机成立，公开域名必须真的把该路径反代到本机。
+- **★回调地址别靠默认推导**：`callbackUrl` 省略时按 `customBindHost|localhost` + 端口 + 路径推导，多机/容器部署下推出来的是自己以为的地址；部署后必须**实测一次**，把实测结果写进配置而不是靠推断。
+- **★"隐式提及"是带衰减期的权限放宽**：bot 在某线程回复后，该线程后续消息 **7 天内免提及/免前缀**即可触发；根贴由 bot 自己发的线程另有 `requireMentionInBotThreads`。优先级链固定为 `groups.<channelId>` → `groups["*"]` → account → channel 全局。放宽要有到期时间与总开关（`implicitMentions.threadParticipation: false`），否则一次回复等于永久授权一个线程。
+- **★编辑通道是只读补充，不是新输入**：编辑只在"问题尚未被处理"时可见；**编辑永不启动回复、也不作为命令执行**。把编辑当触发器，等于给了对方一个可反复改写的注入面。
+- **★已被别的集成占用的命令要跳过**：注册原生斜杠命令时遇到同名触发器直接让位，不要覆盖——两个集成抢一个命令字，坏的是用户。
+- **判重**：`Method Not Allowed` 0 命中 · `405` 0 命中（"探活"类 7 处均为 HTTP 200/健康检查）· `AllowedUntrustedInternalConnections` 0 命中 · `隐式提及` 0 命中。重叠约 5%。**提升层**：工具（部署自检判据）／工作流（三层与门排查顺序）。
+- 触发词：405 而非 404、回调三层与门、AllowedUntrustedInternalConnections 写主机名、隐式提及 7 天衰减、编辑不触发。

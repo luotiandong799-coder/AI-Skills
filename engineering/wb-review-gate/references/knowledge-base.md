@@ -386,3 +386,23 @@ description: >-
 - **★"没钱"必须与"可重试的失败"分开**：预算不足要返回**不可重试**错误，否则重试风暴会把预算瞬间烧完。
 - **判重**：`成本闸门` 4 处均为"闸门要在开跑前设、并行上限按单价倒推"，`没有无限` 0 命中——本条增量为**四态转换、不确定结果全额计、超支不可回滚**三点。重叠约 40%（保留增量）。**提升层**：工作流（预算状态机）。
 - 触发词：budget four states、degrade before block、uncertain outcome counts full、non-retryable when out of budget。
+## r1571A-1 · 引用是第二条读路径：被准入的人能借"引用"把无权频道的内容灌进上下文（来源：docs.openclaw.ai `channels/tlon`，1,571 词，2026-12-24 r1571A 一手实拉；逐串命中 `Admitted senders can cite posts from channels they cannot read themselves, and the bot adds that content to the agent's context` / `Set channels.tlon.crossChannelCitations: false to expand only citations from the channel the message was posted in` / `With it on, they can expand from any channel the bot ship can read, including Notebook and Gallery channels` / `Citations in a 1:1 DM from ownerShip always expand from any readable channel` / `dmAllowlist applies only to verified 1:1 DMs (empty = only ownerShip)` / `Up to 100 approvals can be pending. When the queue is full, the owner gets one notice and new requests are not admitted` / `Acts only when exactly one request is pending; otherwise lists IDs` / `Without ownerShip, these are dropped and logged`）
+- **★准入判定要做在"展开"处，不是做在"发消息"处**：允许某人在频道里说话，不等于允许他把任意频道的原文带进来。引用/转发/贴链接预览这三条路都会把别处的正文塞进上下文，**读权限必须在展开点按"来源频道"重判一次**，否则准入名单形同虚设。
+- **★默认扩大面来自"自动发现"**：自动发现关闭时只展开 `groupChannels` 里的频道；一旦打开，bot 账号**能读到的任何频道**（含 Notebook、Gallery 这类非聊天面）都可被引用拉进来。owner 的 1:1 私聊**永远**跨频道展开，是唯一不受限制的通道。
+- **★收窄开关是单点、要显式开**：`crossChannelCitations: false` 让引用只在"消息所在频道"内展开——这是唯一能把"读面=聊面"对齐的开关，默认应按最严配。
+- **★空名单的第二义**：`dmAllowlist` 为空不是"谁都能 DM"，而是**只有 owner 能 DM**（未设 ownerShip 则全部丢弃并记日志）。与"空 allowFrom = 关闭该账号"是两种语义，写配置前先分清"空=全拒/空=仅主/空=不覆盖"。
+- **★待批队列满要"一次性告警 + 不接纳"**：上限 100，满了只通知 owner 一次、新请求**不入队**，请求方必须自行重试。既不能静默丢（请求方以为在排队），也不能无限堆（内存与判断力一起崩）。
+- **★批准命令必须"唯一待批才执行"**：`approve`/`deny`/`block` 裸用时只在**恰好一条**待批时生效，否则只列 ID；`block` 是原生屏蔽、可用 `unblock ~ship` 反转，属于"可撤销的拒绝"，不要做成删号。
+- **判重**：`crossChannel` 0 命中 · `引用` 同族 5 处均为"引文要标来源/不要二次转述"，未涉及权限旁路 · `dmAllowlist` 0 命中 · `队列满` 0 命中。重叠约 10%。**提升层**：工作流（引用展开处二次鉴权）／可复用 Skill（空集三义补第三义）。
+- 触发词：crossChannelCitations、引用即读路径、auto-discovery 扩大读面、空 dmAllowlist 只留 owner、待批队列上限。
+## r1571A-3 · 第三方 UI 的审批要按"作用域三档"给，且"从哪打开的"决定它有没有资格申请审批（来源：docs.openclaw.ai `cli/mcp/apps`，907 词，2026-12-24 r1571A 一手实拉；逐串命中 `Apps are off by default because their HTML comes from the server` / `Allow once : this call only` / `Allow while this App is open : this tool, for you, in this App window, for up to ten minutes` / `The approval does not change your config and does not apply to the assistant. An App opened from a channel link cannot ask for approval, so such calls are refused` / `An App can use only the tools of its own server that are marked for Apps and allowed by your tool policy` / `Apps run in an isolated frame. They cannot use the camera, microphone, or location` / `Canceling a request does not undo what the server already did` / `After a Gateway restart, an App in an old chat is read-only`）
+- **★审批要有"作用域"而不是二值允许**：`Allow once`（仅本次调用）／`Allow while this App is open`（**该工具 + 本人 + 该 App 窗口 + 最多十分钟**）／`Deny`。三档把"临时放行"和"这次会话内放行"分开；只给"允许/拒绝"会逼用户做永久授权。
+- **★审批不改配置、也不传染给主助手**：这一条挡住"给第三方 App 批了一次，等于给自己也开了一次"的误解；授权作用域与配置是两套东西，UI 上要写清。
+- **★入口即权限面**：从频道链接打开的 App **不能请求审批**，此类调用**直接拒绝**，要批必须去 Control UI。同一个 App 换入口就换了权限，这条必须显式实现，而不是指望 UI 不显示按钮。
+- **★App 只能用它自己服务里"标记为可给 App 用"且被工具策略允许的工具**：两道筛子串联，服务端标记是必要不充分条件。
+- **★默认关闭 + 开启即持续告警**：App 的 HTML 来自服务端，所以默认 `enabled: false`；开着期间 `security audit` 会一直告警——这是"临时能力"应有的姿态：能用、但一直在提醒你它在。
+- **★隔离边界写全**：孤立 frame、无摄像头/麦克风/定位、页面 ≤2 MiB、内容与工具结果不落盘、4 并发 + 120 请求/分 + 30 工具调用/分；**取消请求不回滚服务端已发生的动作**（取消只停本地等待）。
+- **★重启后旧 App 降级为只读**：网关重启后老聊天里的 App 变只读，需 Relaunch 或发消息重新激活——宁可用不了，也不静默复用旧会话的上下文。
+- **★App 必须有独立 origin**：端口为网关端口 +1，地址**不得与 Control UI 同址**，且不要在该地址托管任何私密内容；跨渠道下发的打开链接**最长 2 分钟过期**。
+- **判重**：`MCP Apps` 26 处（r829C-1 已落"沙箱专用 listener/独立 origin、文件保存四前置、不因连接成功推断权限"）· `Allow while` 0 命中 · `cannot ask for approval` 0 命中。重叠约 35%，保留增量为**审批三档作用域、入口决定审批资格、重启降级只读、配额与取消语义**。**提升层**：工作流（第三方 UI 授权）／可复用 Skill（入口—权限映射）。
+- 触发词：Allow once、allow while open、channel link 不能申请审批、App 独立 origin、重启后只读。
