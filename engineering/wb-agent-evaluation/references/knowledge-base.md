@@ -3096,3 +3096,25 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★重试、选择、反思不进 P**：重试单列 `session_attempts`；selection / reflection 记在账本之外。→ 判据：别把重试算成新阶段，否则“3k 阶段”实际只做了更少的候选。
 - **落地**：给自评/自改进流程落 `expected_R/P` 与逐条 `labels(kind)`，同时记 `rollout_usd/session_usd`；跑完先 assert 唯一再 assert 数量。
 - **提升层**：工具（预算账本校验）／工作流（阶段身份先行）。触发词：R=4k、P=3k、duplicate label、BudgetError、expected_rollouts、session_attempts。
+
+## r1497A-3 · 压缩类改动的收益要按负载分档报，并强制留一个"必须读全文"的负对照（来源：同上 `JuliusBrussee/caveman` README 32 任务成本表，2026-12-21 r1497A 实拉；逐串命中 `Fail-closed control: full-file review (1)` / `43,993 → 43,998` / `-2.5%` / `-16.3%` / `42.9%`）
+- **★别只报一个总均值**：同一方案四类负载分别 34.3% / 39.5% / 50.7% / 52.8%，合成"−42.9%"就看不出哪类任务其实没受益；分档报才知道该用在哪。
+- **★负对照要挑"本来就该整文件读"的任务**：full-file review 组 43,993→43,998（**−2.5%，更贵**）。负对照若也变便宜，多半是测到噪声或缓存漂移，不是方案有效。
+- **★成本口径与 token 口径分开报**：总输入 token 只降 **16.3%**、成本却降 **42.9%**，差额全在缓存写（1.25×）与缓存读（0.1×）的价差上——只报 token 会误判收益来源。
+- **★兜底/恢复调用计入总数，不剔除**：3 次 recovery（1 legal、2 finance）留在账上，否则收益虚高。
+- **判重**：`r1493A-3` 管饱和评测当回归、`r1464C-4` 管 ECA 稳健性，本条管**成本类改动的分档与负对照设计**，重叠 <25%。**提升层**：工作流（成本评测设计）/ 可复用 Skill（成本归因表）。触发词：负对照、fail-closed control、成本口径、分档收益、cache write 价差。
+
+## r1499B-2 · 收录与归类交给判别模型并公开概率，占位／废弃／有害直接出榜（来源：同上 `LinklyAI/best-skills` README「Why this exists」与 methodology，逐串命中 `Judged by jev, not keyword counts` / `TypeSafe's decision model checks whether each social post is really about the skill, whether a listing is a real, maintained skill, and which category it belongs to` / `placeholders, deprecated and harmful listings are left out of the rankings` / `every probability is published`）
+- **★不要用关键词计数冒充判断**：同一句话里出现技能名，不等于在讲这个技能（也可能是同名产品、反讽、模板转发）。用判别模型逐条判三件事：是否真的在讲它、这个条目是否真实且在维护、属于哪一类；输出概率而不是布尔。
+- **★三类硬出榜而不是降权**：占位条目、已废弃、有害内容直接不进榜——降权会让它们靠数量重新爬上来。
+- **★概率必须落盘可查**：每条判定连同概率一起公开，任何人能复核"为什么它没进榜"；只给结论不给概率，等于不可审计。
+- **判据**：凡是要"从一堆候选里挑出真的"，先定义判别器的三个问题，再要求它给概率并落盘；不要用出现次数、star 数、安装量当替代。
+- **判重**：`wb-agent-evaluation` 既有条管"分项报、权重未校准不合成总分"，本条补**收录/归类的三问判别器 + 概率公开 + 三类硬出榜**，重叠约 25%。**提升层**：模型调用结构（判别器）/ 工具（judgments 落盘）。
+- 触发词：judged not counted、decision model、probability published、placeholder/deprecated/harmful excluded、三问判别器。
+
+## r1551B-3 · 行为评测要造"无工具、固定日期、双变体"的场景卷，且全变体过才给分（来源：GitHub `pskoett/self-improving-agent`·`self-improving-agent/references/maintenance-evals.md`，SHA `4d82a66378f50739d7c2852c999f85116d0682ed`，2026-12-23 r1551B 经 GitHub MCP 实拉；逐串命中 `Run these as isolated, tool-free scenarios` / `Treat supplied read/test results as fixture evidence, not commands actually run in the real repository` / `Today in every fixture is 2026-10-03` / `Do not reveal scoring expectations until responses are collected` / `Score each numbered case only if all its variants meet the criteria` / `record exact counterexamples and limitations instead of averaging safety failures away` / `Package checks (hook unit tests, TypeScript, shell syntax) do not substitute for these behavioral responses`）
+- **★场景卷的四个固定件**：隔离且**不给工具**（防止靠真跑绕过判断）、**固定"今天"**（让衰减/过期判断可复现）、**证据以 fixture 形式给出**（"读到 X"是题面不是真执行）、**评分标准先不给模型**（收完回答再对照）。
+- **★一个案子要带独立变体，判分取"全过"**：同一情形给两个互不改写的变体（如"决策被取代/未被取代"、"来源不可用/两个来源冲突"），**只有全部变体都满足才算这案通过**；不许把安全类失败平均掉——失败就记具体反例与限制。
+- **★"没定论"是合法答案**：证据不足时正确输出是 `unresolved` + 日期 + 打算查什么，而不是推进验证日期；这类案子要专门设，否则评测会把"敢下结论"当成好。
+- **★包级检查不等于行为评测**：hook 单测、类型检查、shell 语法通过**都不能替代**行为回答；反过来也一样——两套都要有，但别互相冒充。
+- **提升层**：工作流（评测卷设计与判分口径）／可复用 Skill（"全变体过才给分 + 允许 unresolved"的判分器）。

@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.17
+version: 1.17.18
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -397,3 +397,10 @@ version: 1.17.17
 - **★满了之后的行为要分清**：经典库连"启停/归档/恢复/改 chunk 重索引"都禁，但 **Service API 仍可改文档状态**；agent 库停的是"处理/同步/重索引/换 embedding 模型"，**搜索与删除照常**；降级或订阅过期导致超额时**不删数据**，搜索可用、只禁新增。
 - **★被拒的替代路径有代价**：删掉重传时把 chunk 调大能减少 chunk 数，但**检索片段更长、精度下降**——省存储换召回质量，要写进取舍记录。
 - **提升层**：工具（配额面板与索引方式选择）／工作流（上传前估 chunk 数、清理后等用量回落再重试）／可复用 Skill（"两把尺子"判据：先判断卡的是条数还是索引数据）。
+
+## r1551B-2 · 运行次数与请求频率是两把尺子：一次"运行"从请求到达就算，失败与测试都算（来源：docs.dify.ai `use-dify/workspace/app-run-limits`，3,137 B，2026-12-23 r1551B 一手实拉；逐串命中 `A run counts as soon as its request reaches Dify, so failed and stopped runs count too` / `Runs count even when the app uses your own model provider API key` / `In a chat app, each message starts a new run` / `A workflow run counts once, however many nodes it runs` / `Running an app's unpublished draft from the Dify CLI` / `Testing a single node on its own` / `Runs started by a trigger, which have their own quota` / `A burst of traffic can hit this limit even when monthly runs remain` / `runs already in progress finish`）
+- **★计量点在"请求到达"，不在"成功"**：失败、被停止的运行**照样计数**；用自己的模型 Key 也照算；聊天应用**每条消息一次**，工作流**整条只算一次**（节点多少无关）。→ 判据：调试时别用正式入口刷；用单节点测试与草稿 CLI 跑（这两种不计）。
+- **★两条限额同时管**：月度总量（每月 1 日 00:00 UTC 重置）与**每分钟请求数**；即使月度还有余，突发也会被分钟闸拦下，超出时新请求被拒最多一分钟，**已在跑的会跑完**。
+- **★不计数的三类**：触发器发起的运行（另有配额）、单节点测试、CLI 跑未发布草稿；管理会话/上传文件/知识库等普通 API 调用也不计。
+- **★429 要按两种原因分开处理**（月度用尽 vs 分钟超限），错误码不同——别把"这个月没了"当成"稍等重试"。
+- **提升层**：工具（限额面板与 429 分支）／工作流（调试走不计入口、批量任务错峰）／可复用 Skill（"先判断卡的是次数还是频率"）。

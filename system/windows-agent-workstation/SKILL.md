@@ -4,7 +4,7 @@ display_name: Windows AI Agent 工作站优化
 display_name_en: Windows AI Agent Workstation Optimization
 description: >-
   把 Windows 10/11 配成给 AI Coding Agent（Claude Code / Codex / Gemini CLI / Cursor / DSH 等）当开发工作站的软件层体检、优化与补全。上游主体是已实拉核查的开源仓库 ziqingziqing/better-ai-windows（Scoop 工具链、Everything 搜索、PowerShell 双版本 UTF-8、QuickLook/PowerToys、7 区目录、HKCU 隐私、代理规则同步、doctor 前后对比），本技能补齐它漏掉的执行策略、Git 长路径、cmd UTF-8、WSL2、Dev Drive、winget configure 等缺口，并带一个只读 gapcheck 脚本。触发词：better-ai-windows、Windows AI 工作站、Windows 跑 Claude Code 优化、给 agent 配环境、Everything 搜索、Scoop 开发环境、UTF-8 乱码、LongPaths、Dev Drive、WSL2。
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 module: OI
 modules: OI,SI
@@ -100,3 +100,11 @@ modules: OI,SI
 - **★堆上限要在启动那一刻给**：`NODE_OPTIONS=--max-old-space-size=...` 必须写在启动命令/服务环境里，**写进应用配置或 `.env` 对前台进程无效**（Node 已启动完）；Gateway 拉起的子进程会继承该变量。Linux glibc 下用 `MALLOC_ARENA_MAX=2` 抑制多 arena 造成的 RSS 抬高。
 - **判据**：先看 `reason` 归类 → 再决定"减负载 / 查泄漏 / 加机器" → 复现前先备好 core 与诊断包，别等崩了再补。
 - **提升层**：工具（reason 字段、heap profile、core dump）／工作流（告警→归类→复现准备→复现后取证）／可复用 Skill（"崩溃类型先于修法"的分诊表）。
+
+## r1551B-1 · Windows 侧"开机就起"要过三道门：计划任务提权、WSL 保活、端口转发会随 IP 失效（来源：docs.openclaw.ai `platforms/windows`，16,050 B，2026-12-23 r1551B 一手实拉；逐串命中 `Boot start needs elevation` / `It can start before login without a stored password, but then has no Windows network credentials or access to encrypted files` / `Use dbus-launch true, not /bin/true` / `stops the distro 15-20 seconds after the last client exits` / `Use /ru "$env:USERNAME", not /ru SYSTEM, which cannot see per-user distros` / `sudo loginctl enable-linger "$(whoami)"` / `Run this again if the WSL IP changes after a restart` / `Use listenaddress=127.0.0.1 for local-only access`）
+- **★开机启动=三条独立前提**：①计划任务要在**提权终端**下以目标服务用户安装，否则只在你登录后才起；②无密码任务能开机起，但**拿不到 Windows 网络凭据、开不了加密文件**——需要这些就必须改成带密码任务；③重装会保留该任务的账户与设置。
+- **★WSL 里的服务要"linger + 活着的进程"**：`loginctl enable-linger` 让用户级 systemd 常驻，但 WSL 2.6.1.0+ 会在**最后一个客户端退出 15–20 秒后关掉发行版**，所以开机项要写成 `wsl.exe -d <发行版> --exec dbus-launch true`（`/bin/true` 无效），且 `/ru` 必须是当前用户——`SYSTEM` 看不见 per-user 发行版。
+- **★把 WSL 服务暴露到局域网：转发会过期**：用 `wsl -d <发行版> -- hostname -I` 取当前 IP 再 `netsh interface portproxy add v4tov4`，**重启后 IP 变了必须重加**；只给本机用就 `listenaddress=127.0.0.1`；远端节点要的是可达地址，不能填 `127.0.0.1`。
+- **★停与改的入口别混**：停服务用 `schtasks /end /tn "<任务名>"` 或 `Stop-ScheduledTask`；端口或安装位置变了用 `gateway install --force --port <n>`；改启动脚本时**一条命令行、字面量取值**，重定向要整体加引号，报错会按行号指出被拒的那一行。
+- **★"拒绝访问/超时"不等于任务不存在**：先修任务计划程序权限再重试；更新若读不到任务会**跳过自动重启**，此时自己去 `status --deep` 后手动起。
+- **提升层**：工具（schtasks/portproxy/wsl 命令面）／工作流（开机链路三段验收）／可复用 Skill（"开机起不来先分是提权、保活还是地址"）。
