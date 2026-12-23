@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.25
+version: 1.18.26
 agent_created: true
 module: SI
 modules: SI
@@ -497,3 +497,4 @@ description: >-
 
 ## §r1566C-2 · 崩溃重启＝退避序列＋五连败熔断＋健康一分钟清零；归属不可判定就停手，修复要按层（全文见 `references/knowledge-base.md` §r1566C-2，本行仅留路由）
 - 要点：**1/2/4/8 秒退避、连续五次快速失败停手、健康一分钟才清零**；**不接管自管实例**；**捆绑运行时坏了重装应用，全局 CLI 修不了**。提升层：工具／工作流／可复用 Skill。
+## r1567B-3 · 渠道健康三档：connected / recovering（两分钟宽限，仍可整体 ready）/ blocked（仅"必须人去修"）；断连时间记第一次并保留到恢复（全文见 `references/knowledge-base.md` §r1567B-3，本行仅留路由）

@@ -223,3 +223,12 @@
 - 历史读取失败：记日志、继续本轮；缺历史按信息不足回答并标注。
 - 频道补充上下文（topic 等）按 untrusted 进入；白名单只管触发权，不做脱敏。
 - **提升层**：工作流／可复用 Skill。
+
+## r1567B-2 · "安静模式"不是全关：工具行可以藏，审批、自写进度、计划行必须露（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/message-adapter` 285,410 B HTML / 762 词，2026-12-23 r1567B 一手实拉；逐串命中 `When tool rows are turned off, still show approval requests, authored progress text, and plan rows` / `Hide intermediate tool failures and nonzero command exits` / `Final task errors use normal error delivery` / `Return true after visible progress was accepted, and false when nothing was visible or delivery is still pending` / `void counts as visible` / `progressRequiresReply: true in the reply options when drafts are on by default, so quiet turns stay private`）
+
+- **★安静模式的"必留三样"**：工具行关掉时，**审批请求、自写的进度文本、计划行**仍然要露出。→ 判据：**用户看不到工具细节可以，看不到"它在等谁批准"和"它打算做什么"不行**。
+- **★"中间失败"与"最终错误"分级处置**：**中间的工具失败与非零退出码隐藏**；**最终任务错误走正常错误投递**（不能也藏）。→ 判据：把中间失败全藏会让过程看起来完美、结论却错；把最终错误也藏则是欺骗。
+- **★"进度可见"的返回值是事实声明，不是习惯**：`true` 只在**可见进度确实被接受**后返回；什么都没露出来、或投递仍挂起时返回 `false`；**返回 void 视为可见**。→ 判据：**用固定 `true` 糊过去，会让上层以为用户已经看到**。
+- **★草稿默认开着时，静默回合要显式声明"需要回复"**（`progressRequiresReply: true`），否则"安静"会变成不回复；审批与媒体仍照常投递。
+- **提升层**：工作流（可观测性分级）／输出校验（进度声明的真假）／可复用 Skill（"安静模式三必留"）。
+- **判重**：`quiet progress` 0 · `tool rows` 0；与既有"工具行/进度呈现"条款（§r1512 系列）分工：那些管**是否呈现**，本条管**关掉之后哪些必须留、返回值怎么算**，重叠 <20%。

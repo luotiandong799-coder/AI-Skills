@@ -318,3 +318,12 @@
 - **★试运行与被抑制的发送，不能压制后续真正的回复**：dry run 与 suppressed 只是"这次没发"，**不是"这件事答复过了"**；工具同时报错时要**保留部分投递证据**（可能已发出一部分），不要因为一个 error 字段就把投递事实清零。
 - **提升层**：工具（continuation 结构与投递事实判定）／工作流（重试规程：先摆已完成、只补缺口）。
 - **判重**：全库 `Do not run those tools again` 0 · `another user turn` 0 · `settled delivery` 0；与 §r1566B-1（凭证失败＝硬失败，不换凭据）分工：那条管**何时不能重试**，本条管**可以重试时怎么带上下文、怎么判送达**，重叠 <20%。
+
+## r1567B-1 · 多次发送要"成功才记账"，失败保留已成功的部分；重启不重试的发送必须显式标注（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/message-adapter` 285,410 B HTML / 762 词 + `plugins/sdk-channel-plugins/status-and-media` / 880 词，2026-12-23 r1567B 一手实拉；逐串命中 `Call add(source, acceptedText?) only after a send succeeds, then result()` / `On failure, throw partialError(error) to keep the sends that worked` / `merges native results and deliveryResults into one receipt with visibleReplySent: true` / `skipQueue: true means the send is not retried after a restart` / `Await onPlatformSendDispatch before each send` / `Call assertDirectAdapterHandoff immediately before the platform request. If it throws, stop every remaining send`）
+
+- **★一条回复分几次发时，"记账"必须发生在成功之后**：累积器只在**某次发送确认成功**后 `add(source, acceptedText)`，最后 `result()` 出总回执；**失败时抛 partialError(error)**——把已经成功的那几次**保留**在回执里。→ 判据：**失败即整体回滚是错的**（用户已经看到前几条），**失败即整体算成功也是错的**；要的是"部分成功"这个第三态。
+- **★只要有一条可见回复发出，回执就是"已回复"**：多次发送合并成一张回执时，`visibleReplySent: true` 由**任一次真正的可见发送**决定，不能因为后面失败就翻回 false。
+- **★"重启后不重试"要显式标注**：`skipQueue: true` 表示这条发送**在重启后不会被重试**——它是给"宁可漏也不重复"的场景用的。→ 判据：**默认假定"发失败会自动重发"是危险的**；选 skipQueue 就要接受漏发，并在回执里体现。
+- **★每次平台请求前先过交接断言，抛错就停掉剩余发送**：`assertDirectAdapterHandoff` 紧贴平台请求调用，**它抛错时必须停止后面所有发送**（发送权已经不在本次交接手里），而不是继续尝试；派发前还要 await 一次 `onPlatformSendDispatch`。→ 判据：**"发送权可能已被接管"时继续发＝重复消息**。
+- **提升层**：工具（回执累积与部分成功）／工作流（多段发送的失败处置）／可复用 Skill（"成功才记账 + 部分成功是合法终态"）。
+- **判重**：`partialError` 0 · `skipQueue` 0 · `acceptedText` 0（`visibleReplySent` 仅 2 处，均为本批新增引用）；与 §r1567A-1 分工：A-1 管**单次发送的送达事实四态**，本条管**多次发送的累积记账与交接断言**，重叠约 30%，独有增量在"部分成功终态"与"skipQueue 语义"。

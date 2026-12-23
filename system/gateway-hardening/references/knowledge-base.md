@@ -493,3 +493,11 @@
 - **★修复手段必须与故障层匹配：**捆绑运行时缺失/不兼容时**重装应用本体**，**全局 CLI 修不了它**。→ 判据：先判"坏在哪一层"（应用捆绑 / 全局安装 / 用户服务），**拿错层的工具重装只会把状态搅乱**。
 - **提升层**：工具（重启退避与熔断参数）／工作流（归属判定前停手、按层修复）／可复用 Skill（"退避+熔断+清零条件"三件套）。
 - **判重**：全库 `five fast failures` 0 · `1, 2, 4, then 8` 0；与既有"进程活过重启"条款分工：那些管**后台进程生命周期**，本条管**反复崩溃时的重启纪律**，重叠 <20%。
+
+## r1567B-3 · 渠道账号健康要分三档，重连给两分钟宽限；"必须人去修"才叫 blocked，从没连上过的账号不许编断连时间（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/status-and-media` 285,410 B HTML / 880 词，2026-12-23 r1567B 一手实拉；逐串命中 `Report account state in ChannelAccountSnapshot.lifecycle` / `Reconnecting after a successful connection` / `connected: false, lifecycle: "recovering", and lastDisconnect: { at }` / `Keep the time of the first disconnect until the connection is back` / `The operator must fix something, such as invalid credentials or disallowed intents` / `lifecycle: "blocked" or terminalDisconnect` / `A reconnecting channel has two minutes before it counts as unhealthy` / `During that time, readiness lists it in degraded and ready stays true if other checks pass` / `Do not use blocked for errors that a restart can fix, and do not invent a disconnect time for an account that never connected`）
+
+- **★三种状态各有判据，别用一刀切**：**已连接**（记 `lastConnectedAt` 并清掉断连记录）；**重连中**（曾经连上过、现在正在重试 → `connected: false` + `lifecycle: "recovering"` + 记录断连时间）；**必须人去修**（凭据失效、intent 未被允许这类**重启也修不好**的 → `blocked` 或终态断连）。→ 判据：**把"重启就能好"的错误报成 blocked，等于把可自愈故障升级成人工工单**。
+- **★重连要有宽限期，宽限期内不许判死**：重连中的渠道**有两分钟**才计为不健康；这两分钟里就绪检查把它列为 **degraded**，其余检查通过时**整体仍算 ready**。→ 判据：**网络抖动一下就把整个服务标成 not ready，会造成雪崩式的无谓停机**。
+- **★断连时间要"记第一次、保留到恢复"**：多次重试期间**保留第一次断连的时间**，不要每次重试都刷新，否则"已经断了多久"永远显示为 0。**从没连上过的账号不许编一个断连时间**。→ 判据：**用"最近一次失败时间"冒充"断连开始时间"，会让排障把长期故障看成新鲜故障**。
+- **提升层**：工具（状态字段与宽限阈值）／工作流（健康汇报口径）／可复用 Skill（"可自愈 vs 需人修"的二分判据）。
+- **判重**：`two minutes before it counts as unhealthy` 0；与 §r1566C-2（崩溃重启退避与五连败熔断）分工：那条管**进程反复崩溃时的重启纪律**，本条管**连接态健康的分级与宽限**，重叠 <20%。

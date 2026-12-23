@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.24
+version: 1.17.25
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -370,3 +370,10 @@ modules: EI
 - **★两条禁令**：已完成工具**不再执行**（副作用翻倍）；continuation **不落成新用户回合**（同一请求出现两遍会被当成强调）。
 - **★投递四态**：`sent` 才算送达；`queued`/`suppressed`/`unknown` 有 message ID 也不算；dry run 与被抑制的发送**不得压制后续回复**，报错时保留部分投递证据。
 - **提升层**：工具（continuation 与投递事实）／工作流（重试规程）。触发词：continuation、不重跑工具、another user turn、settled delivery、suppressed。
+
+## r1567B-1 · 多段发送"成功才记账"：失败保留已成功部分（部分成功是合法终态）；skipQueue＝重启后不重试；交接断言抛错即停剩余发送（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/message-adapter` + `status-and-media`，2026-12-23 r1567B 实拉；逐串命中 `only after a send succeeds` / `throw partialError(error) to keep the sends that worked` / `skipQueue: true means the send is not retried after a restart` / `If it throws, stop every remaining send`）
+- **★记账在成功之后**：每次确认发出才 `add(source, acceptedText)`，末尾 `result()`；失败抛 `partialError` 保留已发成功的部分（用户已看到，不能回滚也不能算全成功）。
+- **★任一条可见发送成功即 `visibleReplySent: true`**，不因后续失败翻回 false。
+- **★`skipQueue: true`＝宁可漏也不重复**；默认不要假定"失败会自动重发"。
+- **★`assertDirectAdapterHandoff` 紧贴平台请求，抛错就停止剩余发送**（发送权已被接管，继续发＝重复）。
+- **提升层**：工具／工作流／可复用 Skill。触发词：partialError、visibleReplySent、skipQueue、handoff 断言。

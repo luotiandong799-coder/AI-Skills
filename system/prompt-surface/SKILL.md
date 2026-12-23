@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.21
+version: 1.5.22
 modules: CI,OI
 agent_created: true
 module: CI
@@ -237,3 +237,10 @@ description: >-
 - **★触发白名单不负责脱敏：补充上下文按不可信内容对待。**频道 topic 这类"顺带塞进来的补充上下文"**以 untrusted 身份进入模型**，而 allowlist 只管"谁能触发 agent"。→ 判据：**准入控制与内容净化是两层**，别用"我开了白名单"当成"上下文已消毒"（包裹/剥离那一层另见 `wb-execute-discipline` 的 `EXTERNAL_UNTRUSTED_CONTENT` 条款）。
 - **提升层**：工作流（历史重建三过滤、线程边界）／可复用 Skill（"补齐失败继续跑 + 标注不确定"的降级范式）。
 - **判重**：全库 `before the session started` 0 · `already answered are left out` 0 · `fewer messages than the limit` 0 · `continue the turn` 0；与 §r1562B-2（轮内插入消息的合并语义）分工：那条管**同一轮内新消息怎么进**，本条管**轮与轮之间历史怎么重建成 prompt**，重叠约 20%。
+
+## r1567B-2 · 安静模式三必留：审批、自写进度、计划行；中间失败藏、最终错误照常投递；进度回调 true 只在"真被看见"时返回（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/message-adapter`，762 词，2026-12-23 r1567B 实拉；逐串命中 `When tool rows are turned off, still show approval requests, authored progress text, and plan rows` / `Hide intermediate tool failures and nonzero command exits` / `Final task errors use normal error delivery` / `void counts as visible`）
+- **★关工具行也要露**：审批请求 / 自写进度文本 / 计划行——用户可以不看细节，但必须知道"在等谁批"和"要做什么"。
+- **★失败分两级**：中间工具失败与非零退出隐藏；**最终任务错误走正常错误投递**（不可藏）。
+- **★进度回调事实化**：`true` 仅在可见进度被接受后；无可见或投递挂起返回 `false`；`void` 视为可见——固定返回 true 会让上层误判用户已看到。
+- **★草稿默认开时静默回合须声明需回复**（`progressRequiresReply`），审批与媒体照常投递。
+- **提升层**：工作流／输出校验／可复用 Skill。触发词：安静模式、tool rows off、approval 仍显示、中间失败隐藏、void counts as visible。
