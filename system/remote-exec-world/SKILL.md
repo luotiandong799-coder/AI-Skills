@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.21
+version: 1.10.22
 agent_created: true
 module: SI
 modules: SI
@@ -301,3 +301,24 @@ description: >-
 - **★`--required` 全局生效**：worker 或其模型不可用时**所有会话停摆**——为单个会话开全局开关＝引入单点。
 - **★轮换与降级有顺序**：换凭证＝改 OpenShell 后重启；改模型设置不覆盖既有节点配置（停节点 + 新 stateDir 重配对）；降级前先停轮次、回收会话、移除 profile。
 - **提升层**：工作流／工具／可复用 Skill。触发词：节点级隔离、started≠works、required 全局阻断、stateDir 重配对。
+
+## r1568A-1 · "跑在哪"不是隔离也不是凭证：profile 缺失就失败、绝不悄悄回落到本机（来源：docs.openclaw.ai `gateway/config-cloud-workers`，1,685 词，2026-12-24 r1568A 一手实拉；逐串命中 `This chooses where sessions run. It is not a sandbox and does not provide credentials` / `If the profile is missing or its worker is offline, turns fail with an error. They never run on the Gateway instead` / `The Gateway still starts without the profile, so you can enroll or repair the worker` / `Existing sessions stay on their current worker when you change it` / `A device profile must leave settings.inference unset or set to "gateway"`）
+- **★一句话拆三层**：`requiredProfile` 只决定**会话跑在哪**；它**不是沙箱**、**不给凭证**——隔离要另配，钥匙要另取。
+- **★失败要吵不要降**：profile 缺 / worker 离线 → 该轮**直接报错**，**永不改在网关本机跑**（静默回落＝你以为在远端，其实在本机动了本机文件）。
+- **★网关照常启动**（否则无法 enroll/repair）；**换 profile 不动已存在的会话**——新配置只对新会話生效。
+- **★device profile 的 inference 必须留空或 `"gateway"`**，否则语义自相矛盾。
+- **提升层**：工作流（配置失败姿态）／可复用 Skill（位置≠隔离≠凭证）。触发词：requiredProfile、不回落本机、不是沙箱不给凭证、既有会话不迁移。
+
+## r1568A-2 · 工作区持久性三态：默认"改动拷回"、`retained-disk` 留在子机且窗口是硬上限（来源：同上，2026-12-24 r1568A 一手实拉；逐串命中 `By default, accepted changes are copied back to the Gateway` / `retained-disk keeps the repository on the worker's own disk between turns` / `computeWindowSeconds ... in whole seconds. Activity does not extend it` / `Use Move to Gateway before you stop, archive, delete, or fork the session` / `Changing the profile does not convert existing workspaces` / `Ready workers and suspendAfter do not apply` / `OpenClaw does not start a replacement when the lifetime ends`）
+- **★三态**：`mirrored`（默认，**已接受的改动拷回网关**）／`retained-disk`（仓库留在子机盘上）／无盘（一次性）。
+- **★`retained-disk` 的窗口是硬墙**：`computeWindowSeconds` 按整秒算、**活动不延长**、provider 还可能给你更低上限；到点**不会自动补一台**——收工前自己把东西搬回来。
+- **★搬迁动作只有一个**：停/归档/删/fork **之前先 Move to Gateway**（连文件带 git 历史一起回），否则那些内容只存在那台机器上。
+- **★换 profile 不转换旧工作区**；`retained-disk` 下 `readyWorkers`/`suspendAfter` **不适用**（预热与闲置回收这套逻辑对它无效）。
+- **提升层**：工作流（临时算力上的持久性契约）／工具（三态参数）。触发词：workspaceDurability、retained-disk、computeWindowSeconds、Move to Gateway、换 profile 不搬运。
+
+## r1568A-3 · setup 阶段的密钥：授权单元是"主机白名单"，命令只看得到占位符（来源：同上，2026-12-24 r1568A 一手实拉；逐串命中 `Give setup commands access to up to 16 secrets from the shared store` / `Each entry must exist in the store with explicit allowed_hosts. Inline values and env, file, or exec references are rejected` / `Commands see a placeholder, not the secret` / `The Gateway inserts the real value only in HTTPS requests to the allowed hosts` / `Allow only hosts you trust, because a service can return the secret in its response` / `Repositories can request these names but cannot grant themselves access`）
+- **★四道匝口**：只认 store 来源（**inline / env / file / exec 一律拒**）→ 必须带**显式 `allowed_hosts`** → 每次最多 16 个 → 保留名（`OPENCLAW_*`、proxy/cert/runner 变量）不许占用。
+- **★命令拿占位符、真实值只在"到白名单主机的 HTTPS 请求"里被注入**——所以**真正决定爆炸半径的是 host 列表，不是秘密的名字**。
+- **★白名单必须窄到"可信且不会回显"**：服务可以把这个 secret 原样塞进响应里，宽白名单＝把钥匙交给了对方。
+- **★仓库只能"申请"名字，不能给自己授权**——`.git` 里的配置无权提升权限。
+- **提升层**：工具（注入边界）／工作流（setup 失败即修）／可复用 Skill（授权单元＝主机）。触发词：setupSecrets、allowed_hosts、占位符注入、保留变量名、仓库不能自授权。

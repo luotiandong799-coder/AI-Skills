@@ -292,3 +292,29 @@
 - **★轮换与降级都有顺序**：换凭证＝改 OpenShell 后重启节点；改模型设置**不会覆盖既有节点配置**，要停节点、换新的私有 `stateDir` 再配对；降级前必须先结束或停掉轮次、回收 worker 会话、移除 worker profile，再删配置字段。→ 判据：**"改完配置重启一下"在节点侧不成立**，配置是绑在 stateDir 上的。
 - **提升层**：工作流（隔离粒度与验收清单）／工具（required 语义）／可复用 Skill（"进程活着≠能力可用"）。
 - **判重**：`share its OpenShell user` 0 · `does not prove that a model call works` 0；与 §r1566A-1（装配即隔离、共享 namespace）分工：那条管**本机容器装配**，本条管**远端节点的隔离粒度与可用性证明**，重叠约 25%。
+
+## r1568A-1 · "跑在哪"不是隔离也不是凭证：profile 缺失就失败、绝不悄悄回落到本机（来源：docs.openclaw.ai `gateway/config-cloud-workers` 1,685 词，2026-12-24 r1568A 一手实拉；逐串命中 `This chooses where sessions run. It is not a sandbox and does not provide credentials` / `If the profile is missing or its worker is offline, turns fail with an error. They never run on the Gateway instead` / `The Gateway still starts without the profile, so you can enroll or repair the worker` / `Existing sessions stay on their current worker when you change it` / `A device profile must leave settings.inference unset or set to "gateway"` / `Users do not need permission to manage cloud workers`）
+
+- **原文要点**：`requiredProfile` 让每个 agent 会话都跑在同一个 profile 上，留空则按会话选；设了之后 Control UI 藏起 destination/machine 选择器；**profile 缺失或 worker 离线时该轮直接报错，绝不改在网关本机跑**；网关**仍会启动**，以便你去 enroll/repair；**改 profile 不影响已存在的会话**（它们留在原来的 worker 上）；device profile 必须让 `settings.inference` 留空或为 `"gateway"`；页面明写"这只决定会话跑在哪，它不是沙箱也不提供凭证"。
+- **判重**：`never run on the Gateway instead` 0 命中、`It is not a sandbox` 0 命中；`requiredProfile` 5 文件（均指"必填配置项"层面，无"失败不回落"语义）。与 §r1556C-1（远端只收命令·模型不下沉）重叠约 25%——那条讲**能力下沉边界**，本条讲**位置回落姿态**。与 §r1567C-2（节点起来≠模型可用）分工：那条是"验收藏"，本条是"配置失败时的默认行为"。
+- **提升层**：工作流（失败姿态）／可复用 Skill（位置≠隔离≠凭证）。触发词：requiredProfile、不回落本机、不是沙箱不给凭证、既有会话不迁移、inference 必须 gateway。
+
+## r1568A-2 · 工作区持久性三态：默认"改动拷回"、`retained-disk` 留在子机且窗口是硬上限（来源：同上，2026-12-24 r1568A 一手实拉；逐串命中 `By default, accepted changes are copied back to the Gateway` / `retained-disk keeps the repository on the worker's own disk between turns` / `computeWindowSeconds is how long the machine may run, in whole seconds. Activity does not extend it` / `Use Move to Gateway before you stop, archive, delete, or fork the session` / `Changing the profile does not convert existing workspaces` / `Ready workers and suspendAfter do not apply` / `OpenClaw does not start a replacement when the lifetime ends`）
+
+- **三态**：① `mirrored`（默认）——**被接受的改动会被拷回网关**，子机是临时草稿纸；② `retained-disk`——仓库留在子机自己的盘上，靠 `computeWindowSeconds` 给窗口；③ 无盘一次性机器。
+- **硬窗口**：`computeWindowSeconds` 是整秒、**活动不延长**、provider 可能设更低上限；`retained-disk` 还需要 repository session + bundled 安装 + Linux azure-sandbox 后端 + `warmImage: false`；此时 `readyWorkers` / `suspendAfter` 失效。
+- **唯一搬迁动作**：**停 / 归档 / 删 / fork 之前先 Move to Gateway**（连文件与 git 历史一起拷回，然后移除子机盘）；冷启动后重连也要 provider 支持。
+- **换 profile 不转换既有工作区**——想改持久性＝新会话，不是改配置。
+- **寿命**：`ttl` 与 `idleTimeout` 取**先到者**结束机器，策略还可再缩短（常规上限 4h、可放宽到 24h）；**到期不会自动补一台**。
+- **判重**：`workspaceDurability` 0 命中、`suspendAfter` 0 命中；`retained-disk` 3 文件、`Move to Gateway` 3 文件（均为该词条的零散提及，无三态与硬窗口表述）；`durability` 27 文件讲的多是**记忆/存储持久性**与 Task Flow 的 managed/mirrored 同步，与"临时算力上的仓库归属"不是一回事，重叠约 15%。
+- **提升层**：工作流（临时算力上的持久性契约）／工具（三态参数）。触发词：workspaceDurability、retained-disk、computeWindowSeconds、Move to Gateway、换 profile 不搬运、ttl 与 idleTimeout 取先到。
+
+## r1568A-3 · setup 阶段的密钥：授权单元是"主机白名单"，命令只看得到占位符（来源：同上，2026-12-24 r1568A 一手实拉；逐串命中 `Give setup commands access to up to 16 secrets from the shared store` / `Each entry must exist in the store with explicit allowed_hosts. Inline values and env, file, or exec references are rejected` / `Commands see a placeholder, not the secret` / `The Gateway inserts the real value only in HTTPS requests to the allowed hosts` / `Allow only hosts you trust, because a service can return the secret in its response` / `Repositories can request these names but cannot grant themselves access` / `OPENCLAW_*, proxy, certificate, and runner variable names are reserved`）
+
+- **四道匝口**：来源只认 store（**inline 值、`env`/`file`/`exec` 引用一律拒**）；每条必须带**显式 `allowed_hosts`**；一次 setup 最多 16 条；`OPENCLAW_*`、proxy/certificate/runner 变量名保留不可占用。
+- **注入形态**：**命令看到的是占位符**，真实值只在"发往白名单主机的 HTTPS 请求"时由网关代入；因此 setup 脚本里 `echo $TOKEN` 拿不到真值，而 `curl https://$TOKEN@allowed-host` 这类写法会把钥匙送出去——工具必须尊重给定的 proxy/cert 设置。
+- **爆炸半径由 host 列表决定**：页面明说"只允许你信任的主机，因为**服务可以把 secret 原样放进响应返回**"。白名单宽＝钥匙交出去了。
+- **仓库只能申请名字，不能自授权**：`.git` 里的文件无权提升权限；缺条目或缺 host 时 setup **失败并给修复提示**（不是静默降级）。
+- **判重**：`setupSecrets` 3 文件（配置项提及）、`placeholder, not the secret` 0、`allowed hosts` 8 文件（OpenShell 侧同一概念）。与 §r1567C-1（远端只放 openshell 占位符）重叠约 40%——**增量正是"授权单元＝host 白名单＋store-only＋16 条上限＋保留名"这套 setup 期规则**，故按增量合并落地，不另起主题。
+- **提升层**：工具（注入边界）／工作流（setup 失败即修）／可复用 Skill（授权单元＝主机）。触发词：setupSecrets、allowed_hosts、占位符注入、保留变量名、仓库不能自授权。
+
