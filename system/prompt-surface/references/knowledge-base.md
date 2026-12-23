@@ -250,3 +250,11 @@
 - **★敏感能力默认关，且要双门**：额外功能统计、已装应用明细、健康摘要都要求**显式选择**（健康类还压两道默认关闭的门）；位置类默认开但要能关。判据：**"默认关"才是敏感项的默认姿态**，默认开的东西必须写进隐私说明。
 - **判重**：`Secret Store` 0 · `destination-bound` 0 · `model-visible text` 0 · `redacted` 0。与 `credential-scoping`（"agent-readable env / write-only / no reveal RPC"）分工：那边讲**凭据作用域与写入方向**，本条讲**交付姿态与替换边界**。重叠约 25%。**提升层**：工具（凭据交付选型）／工作流（隐私清单）／可复用 Skill（"受保护 vs 可读"两档）。
 - 触发词：Protected vs Agent-readable、destination-bound substitution、替换只限网关 HTTPS、密钥库不加密、失败载荷也要脱敏。
+
+## r1573C-1 · 拦截点要卡在"进模型之前"与"动作之间"：附加内容（图片）先过策略、页面导航先判策略地址，例外必须写死（来源：docs.openclaw.ai `releases/2026.11.4`，7,562 词，2026-12-24 r1573C 一手实拉；逐串命中 `Adds image inspection to policy plugins so they can block a run before those images reach the model` / `Blocks page-initiated document navigation to policy-blocked addresses between actions in connected browser tabs where OpenClaw has performed a guarded navigation or action, subject to the same-origin exception below` / `On direct connections, HTTP(S) documents can still navigate to the current frame or page origin between actions, even if a later policy change blocks that origin. This exception does not apply with an explicitly configured browser proxy` / `Actions in progress use their own checks; fetches and other subresources are outside this document-navigation check`）
+- **★"进模型前"才算拦截点**：策略要在**图片还没到模型**时就能阻断整次运行——等到模型侧再过滤，内容已经进了上下文。判据：**附加内容（图片/附件）与文本同一道闸，且位置在网关侧、模型之前**。
+- **★"动作之间"是第二个拦截窗口**：受控导航/动作之后、下一个动作之前，**策略所禁地址的页面自发起跳转**要挡住。不是只在"发起动作的那一刻"检查。
+- **★例外要写死三层，不许解释成"基本都放行"**：① **同源例外**——直连时 HTTP(S) 文档仍可跳到当前帧/页的同源地址，即便后续策略已禁该源；② **配了浏览器代理则同源例外失效**；③ **进行中的动作走它自己的检查；fetch 与子资源不在这条文档导航检查范围内**。
+- **★判据**：把拦截点画成时间线——"内容进模型前 / 动作发起时 / 动作之间 / 子资源"四格，每一格必须明确"查/不查"，空格子就是漏洞。
+- **判重**：`policy-blocked` 0 · `same-origin` 18 处均为浏览器同源策略的泛用语境、无"策略禁址+同源例外"判据 · `image inspection` 0。与 §r1572C-1（受保护值不进可见文本）分工：那条管**秘密外泄**，本条管**内容与导航的准入**。重叠约 20%。**提升层**：工具（策略拦截点）／可复用 Skill。
+- 触发词：进模型前拦截、图片先过策略、动作之间导航、同源例外、代理使例外失效、fetch 不在检查内。

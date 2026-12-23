@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.2
+version: 3.91.3
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -239,7 +239,6 @@ version: 3.91.2
 - **★栅栏 = hash 前缀 + revision，两个都要对**：`expectedHash` 接受**完整 hash 或 ≥16 位的小写前缀**（列表行里的短 hash 可直接拿来当栅栏），但 **`revision` 仍必须匹配**；**更短的前缀直接拒绝**。
 - **★栅栏防的是"我看到的这版被别人改过"，不是"内容被伪造"**：它只保护**按 ID 选定的那条记录**免受**并发与外部编辑**，**不防伪造内容**——所以**64 位（16 个十六进制字符）就够**，不必上全 hash。→ 判据：**乐观锁的强度按"要防什么"定**，把"防篡改"写进乐观锁是错配。
 - **提升层**：工具（写栅栏参数）／工作流（并发写判定）。触发词：expectedHash、lowercase prefix、revision must still match、not against forged content、64 bits
-
 
 ## r1268B-1 · 启动先"修好存储"再开工，关闭先"停新活、等已受理"再收摊（来源：OpenClaw 官方《Logbook plugin》生命周期段 `https://docs.openclaw.ai/plugins/logbook`（12,911 字符 main 正文，2026-12-12 r1268B 实拉；逐串命中 `Startup completes storage recovery and pruning before capture begins` / `Shutdown stops new work and waits for admitted database and model operations before closing storage` / `SQLite opening, queries, transactions, maintenance, and closing run in host-owned workers`；全库 `Startup completes storage recovery` 0、`waits for admitted` 0））
 - **★启动顺序：恢复与清理在前，业务在后**：启动时**先完成存储恢复与 pruning，再开始采集**。→ 判据：**先让存储处于已知一致状态**，再往里写新数据；反过来会拿脏库当基线。
@@ -498,3 +497,4 @@ version: 3.91.2
 - **提升层**：工作流（升级与恢复纪律）/ 工具（schema 版本契约）。触发词：two-place schema version、refuse newer DB、no downgrade、single owner migration、receipt、restore not in place、crash resumes nothing、no fallback to latest。
 ## r1571C-2 · 密钥状态要枚举成"故障态 → 动作"，且本地能力不该被远程故障拖死（全文见 `references/knowledge-base.md` §r1571C-2，本行仅留路径）
 ## r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw.ai `releases/2026.8.1/automations-and-scheduling`，4,525 词，2026-12-24 r1572C 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572C-3。要点：运行历史分**跑了没/送达没/完成没**三态；catch-up **只回捞无终态**的（真错过的时间点、排队项、改期提醒、中断的一次性任务），有持久终态不重放、退役任务不复活；时区三规则（永不发生→跳过、重复→取第一次、显式 offset 重启后仍守）；循环/一次性/手动/补跑/退出任务/脚本**共用一个容量池**，强制运行不把循环任务拽离自然日程；连接工具权限＝创建时快照＋每次运行按当前策略复核。**提升层**：工作流（调度与补跑）／可复用 Skill（无终态才回捞）。触发词：三态历史、catch-up 准入、DST 三规则、容量共池、权限快照复核。
+## r1573C-3 · 策略变更与在飞工作冲突要"明确拒绝"，不要挂住（全文见 `references/knowledge-base.md` §r1573C-3，本行仅留路径）

@@ -964,3 +964,12 @@ modules: EI,TI
 - **★流式与"正在输入"依赖回复线程**：没有线程时 `progress` 模式**只发最终答案**。发现"没有中间进度"先查线程，而不是怀疑流式坏了。
 - **判重**：`postAs` 0 命中 · `joinIntro` 2 处仅配置列举 · `configWrites` 8 处均为字段清单 · `Native streaming` 0 命中；`execApprovals`（Slack 审批字段）与库内 Matrix/Telegram 审批条款重叠约 65%，**本点不含 execApprovals**，只保留身份、历史面、配置面与覆盖优先级四项增量。**提升层**：工具（通道权限面清单）／工作流（接通道前先关三样）／可复用 Skill（"通道即可写面"）。
 - 触发词：postAs user、joinIntro 读 100 条、configWrites、频道级压账号级、无线程只出最终答案。
+
+## r1573C-4 · 审批要落在"发起处"，新发现的对象默认待批，策略钩子必须拿得到可信请求者身份（来源：docs.openclaw.ai `releases/2026.11.4`，7,562 词，2026-12-24 r1573C 一手实拉；逐串命中 `Fixes Telegram approval cards appearing in the root DM instead of the originating private topic when the requester is also an approver on the same bot account` / `Prevents Tlon citations outside the current allowed scope from expanding and keeps discovered channels awaiting approval when their settings are saved` / `With auto-discovery enabled, or in the current owner’s one-to-one DM, citations to channels the bot can read can still expand. Group DMs do not receive the owner exception` / `Fixes MCP tool-policy hooks missing available trusted CLI requester identity`）
+- **★审批卡要回到"发起处"**：申请人在 A 私聊话题里发起，审批卡就不能出现在**根 DM**——否则审批人在错误上下文里看到请求，容易错批或重复处理；还要**防止同一话题出现重复终态**。
+- **★"能读"不等于"可扩散"**：机器人可读的频道，**引用不得越出当前允许范围**；**自动发现开启**或**当前 owner 的一对一 DM** 才允许扩展；**群 DM 不给 owner 例外**。
+- **★新发现的对象默认"待批准"**：自动发现到的频道**即使设置被保存，也仍然 pending approval**——"发现"与"授权"是两件事，保存不等于放行。
+- **★策略钩子必须拿到"可信请求者身份"**：MCP 工具策略钩子若拿不到可信的 CLI 请求者身份，就无法按人判权，只能退化成"一律按最严"或"一律放行"。判据：**钩子里没有可信主体，这条策略等于没写**。
+- **★判据**：一次审批要能回答三问——**在哪发起的？批的是谁？范围到哪为止？**三问缺一，就等于让审批人凭界面猜。
+- **判重**：`awaiting approval` 3 处均为"草稿待批"与"禁用待批准作业"语境（产物状态、作业生命周期），无"新发现对象默认待批" · `requester identity` 0 · `root DM` 0。**提升层**：工具（审批面）／可复用 Skill。
+- 触发词：审批回发起处、不落在根 DM、可读≠可扩散、群 DM 无 owner 例外、发现即待批、策略钩子要可信主体。

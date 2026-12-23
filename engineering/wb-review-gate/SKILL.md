@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.50
+version: 1.4.51
 agent_created: true
 module: VI
 modules: VI,SI
@@ -475,3 +475,14 @@ description: >-
 - **★护栏模型必须钉死不可变快照**：`pinnedModel` 只收带日期的快照，**浮动别名直接拒**，且提供方回报的模型不一致或缺失时**护栏拒绝工作**——护栏被悄悄换成别的模型，等于审查形同虚设。
 - **判重**：`reefwire` 0 命中 · `autonomy tier` 0 命中 · `inbox_undeliverable` 0 命中 · `review approve` 0 命中 · `guard` 同族 12 处均为"护栏阈值先影子运行"，未涉及裁决三态与批准一次性。与 r1571A-3（第三方 UI 审批作用域三档）分工：那条讲**授权粒度**，本条讲**裁决顺序与批准消耗**。重叠约 15%。**提升层**：工作流（三级裁决与人审队列）／可复用 Skill（"批准一次性"与"模糊留位"两条通用门禁规则）。
 - 触发词：guard 三态、review 待批、approval applies once、自主度分级、护栏钉快照、出站失败入站滞留、inbox_undeliverable。
+
+## r1573C-2 · allowlist 批准不等于通配授权：递归求值的赋值、旧式算术参数、`NAME+=` 前缀与跨平台载荷都要单独过闸（来源：docs.openclaw.ai `releases/2026.11.4`，7,562 词，2026-12-24 r1573C 一手实拉；逐串命中 `Prevents recursively evaluated standalone assignments and legacy $[...] arithmetic arguments from passing on allowlist approval alone, prompts for commands starting with a NAME+=value environment assignment, and keeps Windows approvals for POSIX shell payloads one-time`）
+- **★白名单匹配的是"命令文本"，执行的是"求值后的行为"——两者不一致的地方就是逃逸面**。具体三类：
+  1. **递归求值的独立赋值**（`X=$(...)` 这类本身会再执行一次）**不能只凭 allowlist 放行**；
+  2. **旧式 `$[...]` 算术参数**同属求值面，不能靠"命令名在白名单里"过闸；
+  3. **以 `NAME+=value` 环境赋值开头的命令要单独提示**——前缀会改变后续命令的解析，不能被"首词匹配"掩盖。
+- **★跨平台载荷要按"一次性"处理**：Windows 上放行 **POSIX shell 载荷**的批准**必须 one-time**，不能沉淀成常驻规则——同一段文本在两种 shell 语义下不是同一件事。
+- **★判据**：审查一条待批命令时问三句——**它会不会再求值？会不会改环境？换平台语义是否等价？**任一为"是"，就不能走"白名单命中即放行"。
+- **★做法**：把 allowlist 命中降级为"初筛"，命中后仍对上述三类做二次判定；二次判定不通过就转人工提示（带出改写了什么），不要静默拒绝。
+- **判重**：`allowlist approval` 0 · `NAME+=` 0 · `arithmetic arguments` 0。与 §r1572A-1（固定检查先跑且不可覆盖）分工：那条讲**检查顺序**，本条讲**白名单本身的判据缺口**。重叠约 20%。**提升层**：工具（审批判据）／可复用 Skill。
+- 触发词：白名单不等于通配、递归求值赋值、`$[...]` 算术参数、`NAME+=` 前缀、跨平台载荷一次性。
