@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.18
+version: 1.17.19
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -404,3 +404,12 @@ version: 1.17.18
 - **★不计数的三类**：触发器发起的运行（另有配额）、单节点测试、CLI 跑未发布草稿；管理会话/上传文件/知识库等普通 API 调用也不计。
 - **★429 要按两种原因分开处理**（月度用尽 vs 分钟超限），错误码不同——别把"这个月没了"当成"稍等重试"。
 - **提升层**：工具（限额面板与 429 分支）／工作流（调试走不计入口、批量任务错峰）／可复用 Skill（"先判断卡的是次数还是频率"）。
+
+## r1553B-3 · 压缩数据库要先停服务并验证备份；只有三种只读模式能在运行中跑（来源：docs.openclaw.ai `cli/doctor/sqlite-maintenance`，266,131 B / 1,808 词，2026-12-23 r1553B 一手实拉；逐串命中 `Stop the Gateway before any repair or compaction` / `Only the inspect, dry-run, and validate session modes are safe while it runs` / `SQLite keeps the space freed by deletes inside the database file` / `lets a database that uses auto_vacuum=NONE return freed space on its own later` / `accepts no other path and is not part of` / `prints the compaction command to run later` / `Doctor and updates refuse to run while child processes remain from a stopped Gateway service` / `A missing database is reported as skipped`；全库 `auto_vacuum` 0）
+
+- **★顺序写死：停服务 → 验证备份 → 压缩 → 起服务**：`compact` 不是热操作，运行中只允许 `inspect`/`dry-run`/`validate` 三种只读模式；压缩后还要**校验完整性并恢复"仅属主可读写"权限**。→ 判据：边跑边压＝拿唯一副本赌，先备份再动手。
+- **★压缩是"把已删空间还给磁盘"，不是"删更多数据"**：SQLite 把删除释放的空间**留在文件内部**复用，所以"清理完成"要看文件大小而不是删除条数（与既有 `r1229?` VACUUM 条目同一根因，本条补操作窗口）。
+- **★压缩会顺带把库改成"以后自动归还"**：对 `auto_vacuum=NONE` 的库执行压缩后，**后续释放的空间会自动归还**；某些历史更新/修复会自动完成这次转换，而**之后的更新、启动、`doctor --fix` 都不会**。
+- **★转换失败不阻断升级，但会把命令打给你**：磁盘不足或库被占用时，升级会**打印待执行的压缩命令并继续**；Linux 上若服务停止后仍有残留子进程，Doctor 与更新会**拒绝执行**，要先清掉子进程。
+- **★命令作用域是钉死的单一路径**：压缩只接受 `<state-dir>/state/openclaw.sqlite` 这一条，**不接受别的路径**，也不属于 `doctor --fix` 的一部分；库不存在时报 `skipped` 而不是报错。
+- **提升层**：工具（compact 前置条件与命令）／工作流（清理与压缩的窗口划分）／可复用 Skill（"删完再看文件大小"的验收）。

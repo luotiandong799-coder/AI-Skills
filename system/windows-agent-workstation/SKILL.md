@@ -4,7 +4,7 @@ display_name: Windows AI Agent 工作站优化
 display_name_en: Windows AI Agent Workstation Optimization
 description: >-
   把 Windows 10/11 配成给 AI Coding Agent（Claude Code / Codex / Gemini CLI / Cursor / DSH 等）当开发工作站的软件层体检、优化与补全。上游主体是已实拉核查的开源仓库 ziqingziqing/better-ai-windows（Scoop 工具链、Everything 搜索、PowerShell 双版本 UTF-8、QuickLook/PowerToys、7 区目录、HKCU 隐私、代理规则同步、doctor 前后对比），本技能补齐它漏掉的执行策略、Git 长路径、cmd UTF-8、WSL2、Dev Drive、winget configure 等缺口，并带一个只读 gapcheck 脚本。触发词：better-ai-windows、Windows AI 工作站、Windows 跑 Claude Code 优化、给 agent 配环境、Everything 搜索、Scoop 开发环境、UTF-8 乱码、LongPaths、Dev Drive、WSL2。
-version: 1.2.1
+version: 1.2.2
 agent_created: true
 module: OI
 modules: OI,SI
@@ -117,3 +117,13 @@ modules: OI,SI
 - **★读工作区只收相对路径，且有编码前提**：`agents.workspace.list/get` 是只读，只接受工作区相对路径，只返 UTF-8 文本与常见图片（有大小上限）；**文件名不是合法 UTF-8 直接报错**，得在主机上改名——不是换编码读。
 - **判重**：`expectedHash` 在 `ei-reliability` 已有（r1267C-2 讲知识工具的 hash 前缀 + revision 写栅栏），重叠约 50%，本条独有增量是**agent 文件三前置的互斥关系、workspace 前置、结构化冲突类型与"重读再试"纪律**，合并保留增量落地。
 - **提升层**：工具（RPC 参数与错误类型）／工作流（并发写纪律）。触发词：agents.files.set、expectedHash、expectedMissing、expectedWorkspace、agent_file_conflict、currentHash。
+
+## r1553B-2 · 终端客户端要分"本地/网关"两模，忙时按 Enter 的三种语义各有代价（来源：docs.openclaw.ai `web/tui`，289,554 B / 2,254 词，2026-12-23 r1553B 一手实拉；逐串命中 `--local cannot be combined with --url, --token, or --password` / `Most local tools work. Gateway-only features do not.` / `If that session is gone, it opens Home. An initial --message is then not sent, and the TUI tells you.` / `Busy Enter` / `auto (default) Follows the session's /queue mode` / `steer Sends the message into the current run` / `Commands that start work, such as /compact or a skill, and ! shell lines always wait for the run to end` / `The queue exists only while the TUI is open` / `In local mode, pending questions are lost when you close the TUI` / `Local mode cannot answer these requests`；全库 `Busy Enter` 0 · `gateway-only features` 0）
+
+- **★两种模式不是"连不连得上"，是能力面不同**：`--local` 与 `--url/--token/--password` **互斥**；本地模式“多数工具可用，网关独有能力不可用”；不带子命令时**按网关是否可达自动选模**（不可达落本地，未配置则进 onboarding/Doctor）。→ 判据：本地跑得好、连网关就差，先确认缺的是不是网关独有能力，而不是怀疑工具本身。
+- **★本地模式会丢"待用户回答"的东西**：`ask_user` 的待答问题**关闭客户端即丢**；`secrets` 请求本地模式**根本没法应答**，要改用 `secrets store`；凭据只进遮罩输入，绝不进输入框与历史。
+- **★忙时 Enter 三态要显式选，别靠默认**：`auto`（跟随会话 `/queue` 模式：`followup` 下排队等，其它模式直接发）/ `steer`（插进当前运行）/ `queue`（等本轮结束）。→ 判据：想中途改方向必须 `steer`，`auto` 在非 followup 模式下会当成新消息打断节奏。
+- **★命令分"要干活"和"只看状态"两类**：`/status`、`/approve`、`/steer`、`/btw`、`/stop` **立即执行**；`/compact`、技能、`!` 壳行**一律等当前运行结束**。→ 判据：卡住时敲 `/compact` 没反应不是坏了，是它在排队。
+- **★队列只活在窗口开着的这段时间**：排队项按会话顺序逐条跑；`Ctrl+Enter`（或 `Ctrl+X Ctrl+S`）＝停当前运行并立刻发下一条；`Esc` 停当前运行并启动队首；`/stop` 连队列一起清空；**退出时未发项只在终端打印出来**，不会替你留着。
+- **★没有 `--session` 会"接着上次"，接不上就静默开 Home**：上次会话已不存在时开 Home，且初始 `--message` **不发**并给出提示。→ 判据：脚本化投喂首条消息前显式指定 `--session`，否则可能整条消息被丢掉。
+- **提升层**：工作流（终端交互模式选择与中断语义）／工具（本地/网关模式与队列命令）／可复用 Skill（忙时输入决策：steer or queue）。

@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.85.4
+version: 2.85.5
 agent_created: true
 module: OI
 modules: OI
@@ -138,16 +138,7 @@ modules: OI
 ## r1263B-2 · 人工审批节点：首个回复即放行、按钮即分支、超时要有专用分支（来源：Dify 官方《The Human Input Node》`https://dify.ai/blog/the-human-input-node-bringing-human-judgment-into-automated-workflows`（10,777 字符，2026-12-12 r1263B 实拉；逐串命中 `the form closes as soon as the first response comes in, and the workflow picks back up` / `Each button maps to a branch` / `Web App` 与 `Email` 两种交付方式 / `Input fields can be pre-filled` / `You can set a wait duration so the workflow ends automatically if time runs out` / `configure a dedicated timeout branch`；全库 `首个回复` 1 命中、`超时分支` 14 命中但无"首答即闭"与"按钮即分支"两条））
 （正文已下沉至 `references/knowledge-base.md`）
 
-## r1269B-1 · 通知≠已读、入队≠取走：唤醒只算“去看一眼”，回执只在取件时写（来源：GitHub `avivsinai/agent-message-queue`·`README.md`，SHA `37603e61c42636c8263f135ec9e7a3b2e3d39a26`，2026-12-12 r1269B 经 GitHub contents API 实拉；逐串命中 `Receipts distinguish a queued message from one the recipient drained` / `A wake notification asks an agent to check its inbox; it is not evidence that the agent read or completed the request` / `Messages that arrive before a recipient's wake starts remain unread but do not trigger that new wake` / `drain` 把消息移出 new 收件箱并写回执）
-
-- **★三态要分开记，不许合成一个“已发/已读”**：① 入队（queued，只证明到了对方信箱）；② 取走（drained，对方执行了 `drain`，才写回执）；③ 完成（reply / 结果文件存在）。任缺一档，都**不能**对外说“交办成功”。→ 判据：**回执证明的是“被取走”，不是“已完成”**；把 drain 当完成，等于把收发室签收当成交付验收。
-- **★唤醒通知不是证据**：让 agent“去查信箱”的提醒，只说明有人敲门；它既不代表读过，也不代表在做，更不代表做完。→ 判据：**派发台账里要另存“对方自报的产物”**（回复 id、commit、文件路径），不能拿“已唤醒”结案。
-- **★唤醒只对“活着的会话”生效**：在对方唤醒进程启动前到达的消息会留在 unread，且**不会补触发**新的唤醒；只能靠对方下次 `list --new` / `drain` 自取。→ 判据：**先起收件方，再发第一封**；否则消息静默滞留，双方都以为对方知道。
-- **★同一份“已完成”要有可核对凭据**：线程回复必须带原消息 id（在同一条 thread 里回），跨会话/跨项目时用显式 thread 归属，避免“回了但接不上原任务”。→ 判据：**没有 thread id 的回复无法归并到任务台账**。
-- 与既有条分工：`r1243B-2` 管“被停的子代理不再自报完成”；本条管**正常路径下的通知/取件/完成三态与回执语义**，重叠约 30%，独有增量 >65%。
-- **提升层**：工作流（多 agent 交办台账口径）/ 可复用 Skill（三态回执字段：queued_at、drained_at、result_ref）。
-- **触发词**：queued vs drained、wake is not evidence、unread backlog、thread id、回执三态、先起收件方。
-
+## r1269B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1553B 正文预算下沉）
 ## r1272A-2 · 人接管时动作要“拒绝”而不是“排队”：接管三事件与交还后重观察（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272A 实拉；逐串命中 `Control is handed over in the same panel and recorded as` / `computer.help_requested` / `computer.control_taken` / `computer.control_released` / `While a person is driving, Bot actions are refused rather than queued`；全库 `control_taken` 0、`refuse rather than queue` 0、`过时动作` 0）
 
 - **★接管是三事件，不是一事件**：原文按 `computer.help_requested` → `computer.control_taken` → `computer.control_released` 三个事件记录。→ 判据：只写“已接管”不写“已交还”，系统会永远以为人还在开，后续调度与审计都错；三事件齐全才算一次完整接管。
@@ -496,3 +487,12 @@ modules: OI
 - **★只有 confirmed 才进结果集**：未确认的单列在"未验证"里，界面另有 `Validated` 过滤，避免把候选当结论。
 - **判据**：任何"确认"标签都要能回答三问——谁提出的、谁**独立**复现的、跑了哪条命令/请求得到同样结果。与 r1483C-4 交接事故分工：那条管"收到后理解错"，本条管"结论要第二人独立跑出来"。
 - **提升层**：工作流（验证闭环）／可复用 Skill（确认三问）。触发词：challenge、reproduced by separate agent、PoC、confirmed。
+
+## r1553B-1 · 大扇出用代码脚本不画图；"收集型子代理"不报完成、不能被 steer，结果必须显式收（来源：docs.openclaw.ai `tools/swarm`，300,078 B / 2,668 词，2026-12-23 r1553B 一手实拉；逐串命中 `Swarm orchestrates many sub-agents from a Code Mode script` / `there is no graph DSL or workflow format` / `about five or more similar children` / `Collector children (collect: true) send no completion notification, cannot be steered, and their results must be collected explicitly` / `Use outputSchema for structured results and groupId to group a batch` / `maxConcurrent` `32` / `maxChildrenPerGroup` `50` / `maxTotalPerGroup` `200` / `waitTimeoutSecondsMax` `600` / `The call default is 30 seconds`；全库 `collect: true` 0 · `no graph DSL` 0）
+
+- **★规模决定形态，不是偏好决定形态**：一两个子代理用普通 `sessions_spawn`；**≥5 个同类子任务**才上 swarm，写法是普通 JS 控制流（`Promise.all` / `while` / `if`），**没有图 DSL**。→ 判据：为"能画出来"去套 DAG 框架，反而丢掉条件、重试、早停这些真正的控制逻辑。
+- **★收集型子代理是"只回话不报信"**：`collect: true` 的子代理**不发完成通知、不能被 steer、结果必须显式收集**；结构化用 `outputSchema`，成批用 `groupId` 归组。→ 判据：给收集型子代理发"改个方向"的指令没有效果；忘了显式收结果＝白跑。
+- **★扇出有三层硬顶＋单次等待上限**：单组同时跑 `maxConcurrent` 32、单组活子 `maxChildrenPerGroup` 50、单组一生总共可生 `maxTotalPerGroup` 200；`agents_wait` 单次最长 `waitTimeoutSecondsMax` 600 秒，**不给就默认 30 秒**。→ 判据：批量跑几十个子代理时任务"莫名没跑完"先查是不是超了组内活子上限（超出的在排队）或等待超时先返回。
+- **★Code Mode 与工具权限是两个开关**：swarm 默认开，但 `agents.run/phase/log` 需要 Code Mode 打开，且请求方必须被允许用 `sessions_spawn`；目标 agent 还要在 `subagents.allowAgents` 白名单里，**不合规直接拒绝且不回落默认**。
+- **判重**：`agent-guild` 的 `r1547B-1`/`r1400C-1` 讲嵌套委派四道上限与逐级回流；本条讲**平级大扇出的形态选择＋收集型子代理的静默语义**，重叠约 35%。
+- **提升层**：工作流（扇出形态与限额规划）／可复用 Skill（收集器清单：outputSchema/groupId/显式收结果）／工具（swarm 限额与 Code Mode）。
