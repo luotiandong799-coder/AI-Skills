@@ -28034,3 +28034,12 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **落地用法**：任何"先扫后处理"的流程（解压、批量改文件、导入数据）写成两段：① plan 阶段输出 `{path,size,kind}` 冻结清单 + 明确 limits；② apply 阶段复用同一 filter/limits，并在日志里打印 limits 值以证明同一套参数。
 - **判重**：库内 `检查不等于授权` 0 命中、`inspectTarArchive` 0 命中、`同一份过滤器` 0 命中；与"写前先读"类一般条款重叠约 25%，独有增量在**冻结清单/同参数复跑/父目录单独授权/回调无副作用**四点。**提升层**：工作流（两阶段授权）／工具（有界预检 API）。
 - 触发词：inspection result does not authorize、同一 filter+limits、隐式父目录、回调无副作用、bounded frozen list。
+
+## r1569B-3 · 查表失败不等于「没有这项」：失败要保持挂起可重试，绝不用空集顶替
+- 来源：docs.openclaw.ai `plugins/sdk-channel-ingress`（1,473 词，2026-12-24 r1569B 一手实拉；逐串命中 `If readStoreAllowFrom or useDefaultPairingStore fails, the resolver rejects when it would otherwise request pairing` / `Keep the message pending through your ingress retry flow` / `Do not replace the failure with an empty allowlist or send a pairing code: a failed lookup does not establish that the sender needs approval` / `The legacy readChannelIngressStoreAllowFromForDmPolicy helper still returns an empty list on failure` / `Configured allowlist access and decisions that block pairing remain unchanged`）
+- **★「查不到」不能推出「没有」**：读取白名单/配对存储失败时，正确姿态是**保持该消息 pending、走重试流程**；把它当成"名单为空"会把一次瞬时故障变成一个**事实断言**（"这个人不在名单里"）。
+- **★两个禁止动作**：① **不许用空列表顶替失败**（旧 helper 正是这么干的，别用）；② **不许替用户发配对码/审批请求**——`a failed lookup does not establish that the sender needs approval`，替人走审批＝制造一次假事件。
+- **★失败只影响「要不要发起审批」这一支**：已配置白名单放行、以及"本该阻止配对"的判定，在失败时保持不变——不要因为一次读失败把整个门都放开。
+- **落地用法**：所有"先查表再决策"的脚本，把三态写进返回：`found / not_found / lookup_failed`；`lookup_failed` 只允许重试或上报，**禁止映射成 `not_found`**，并在日志里区分两者（便于事后判断是"真没有"还是"当时查不到"）。
+- **判重**：`查表失败` 0 命中 · `空集顶替` 0 命中 · `空白名单` 5 处均为别义（控件的"白名单为空"配置语义）；与"fail closed"类条款重叠约 40%，增量在**pending 而非拒绝 / 禁代发审批 / 失败不改变既有放行**三点。**提升层**：工作流（三态决策）／可复用 Skill（lookup_failed 语义）。
+- 触发词：lookup failed ≠ empty、keep pending、不发配对码、empty allowlist 陷阱、三态 found/not_found/lookup_failed。
