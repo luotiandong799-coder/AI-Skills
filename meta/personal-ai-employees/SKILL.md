@@ -1,7 +1,7 @@
 ---
 name: personal-ai-employees
 description: "个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有技能。当用户提到个人 AI 员工、AI 团队、分派任务或某岗位时使用。"
-version: 1.21.4
+version: 1.21.5
 agent_created: true
 module: OI
 modules: OI,MI
@@ -472,3 +472,9 @@ modules: OI,MI
 - **★模板带的是"设置"不是"历史"**：Template 可以带指令、工作区文件、技能、插件、MCP、自动化，**不带记忆、会话、凭据**；需要密钥的设置写环境变量引用。装别人的模板 = 建一个普通 agent，**不会跟随模板后续更新**，同一个模板装两次会建出两个 agent。→ 判据：装前先看它的 skills/plugins/MCP/automations 清单与 `SOUL.md`，有 flag 要显式确认；命令行先 `--dry-run --json` 预览再装；发布侧 agent 自己不能发布（`The agent cannot publish for you`），人对人负责。
 - **判重**：`agents-and-templates` 路径全库 0 命中；"单开 agent 三门槛""模板不带记忆/不跟随更新"均 0 命中。与 r1219 系列（泳道契约、并发上限、allowAgents）分工：那批讲**分家之后怎么协作**，本条讲**该不该分家**。
 - **提升层**：工作流（编制决策）／可复用 Skill（新员工上岗四格检查单）。
+
+## r1550B-3 · 存储类报错后先判"是不是已经写进去了"，再决定重试：dead-letter 不重放、endpoint 被替换要重发（来源：docs.openclaw.ai `gateway/troubleshooting/agent-replies-and-control-ui`，11,603 B，2026-12-23 r1550B 一手实拉；逐串命中 `Session entry committed` / `saved a session entry, but the turn may not have finished` / `Session delivery: entry <id> was dead-lettered and moved to failed` / `will not be retried` / `Session delivery endpoint was replaced` / `The target session was reset, replaced, or archived` / `OpenClaw does not rerun the failed run for you` / `Do not run full database compaction while agents are working` / `/new` and `/compact` do not repair the history / `This message alone does not prove disk exhaustion`）
+- **★三种"看起来失败"要分开处理**：`Session entry committed`＝会话记录已存但该轮可能没跑完 → **先看工具/命令结果再重试**；`dead-lettered and moved to failed`＝已落死信队列**不会再投**，重发前先确认对方是否已处理了一半；`endpoint was replaced`＝目标会话被重置/替换/归档 → **需要就重发**，不是失败。
+- **★存储报错按文案分流**：`database is locked`→退避重试；`database or disk is full`→先腾空间；`readonly database`→查权限与挂载；`disk I/O error`→**单凭这句不能断定磁盘满**，先查健康度。`SQLITE_FULL` 且 `retryable=false` 时先核"是否其实已经保存"，别盲重试。
+- **★两条禁令**：agents 在跑时**不做全库压缩**；历史读不出来时 `/new`、`/compact` **都修不好**，得走 `doctor --fix` 或从备份恢复。
+- **提升层**：工作流（失败后重试纪律）／工具（诊断分流）。触发词：Session entry committed、dead-letter 不重放、endpoint replaced、SQLITE_FULL、别边跑边压缩。

@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.16
+version: 1.23.18
 agent_created: true
 module: SYS
 description: >-
@@ -422,3 +422,17 @@ description: >-
 - **★生命周期六态**：`pending`（存了未武装）/`armed`/`fired`（等冷却）/`done`（次数用尽）/`cancelled`/`expired`。运行时不支持该机制时日志会写 `intent matching skipped`，**且不消耗次数**——别把它当"已触发"。
 - **★只有显式取消才取消**：对话里说"算了"不会自动撤，必须走取消动作（能创建的是渠道 owner，网关/控制台管理员与本地 CLI 只能查看与取消）。
 - **提升层**：工作流（三档意图分流）／可复用 Skill（"事件条件 vs 时钟触发"选型表）。
+
+## r1550B-1 · 白名单的"空"有两种相反含义、deny 永远赢、判决不能跨 await 复用（来源：docs.openclaw.ai `plugins/sdk-entrypoints/tool-policy-and-sandbox`，4,145 B，2026-12-23 r1550B 一手实拉；逐串命中 `Deny entries win, an empty allow list is unrestricted` / `an undefined allowlist keeps all tools; an explicit empty list disables them` / `By default, allowing write also allows apply_patch` / `Create a matcher for each operation. Do not reuse a decision after an await` / `Independent restrictions must each permit a tool` / `To test whether a list covers a tool, negate a matcher built with { deny: entries }`）
+- **★同一个 `[]`，两处相反**：匹配器里**空 allow 列表 = 不限制**；运行时工具白名单里**显式空列表 = 全部禁用**、不传才是全放。→ 判据：写门禁时把"空/未配置"当第三态显式处理，别靠默认值猜；配错方向就是"该拦的全放"或"该放的全拦"。
+- **★deny 优先，多条限制取交**：deny 命中即拦，与 allow 是否命中无关；多个独立限制**每个都要放行**才放行（AND），不是任一放行。
+- **★写权限会捎带补丁权限**：允许 `write` 默认连 `apply_patch` 一起允许——想只给"改文件"不给"打补丁"，必须显式关掉这个连带。
+- **★判决不能跨 await 复用**：每个操作重建 matcher；`await` 前后沿用同一个判决，等于拿旧快照给新输入放行（TOCTOU）。→ 判据：把"取策略"放在操作前紧邻处，别在会话开头算一次用到尾。
+- **提升层**：工具（权限判定实现）／工作流（门禁自检）。触发词：empty allow list、deny wins、apply_patch 连带、跨 await 判决。
+
+## r1550B-2 · 沙箱路径映射的四条判定：最深前缀赢、"空表=什么都不放"、未命中即拒、读后校验（来源：同上 `tool-policy-and-sandbox`，`Sandbox filesystem mappings` 段；逐串命中 `The deepest matching root wins. Equal roots use the supplied order` / `An empty list admits no paths, and an unmatched path is refused` / `Bridges that omit the property still use the host root` / `The container root sets the path syntax` / `must reject an expectedPolicyPath that no longer names the file they opened` / `The bridge must still enforce physical boundaries, mount visibility, and read-only policy`）
+- **★多重映射按前缀长度取最长**，等长时按给定顺序——不是"后写的覆盖前面的"，也不是"先匹配先得"。
+- **★空映射表 = 一条都不放**，未命中的路径**直接拒**；只有**完全没提供**这个属性才回落到宿主根。→ 判据：想收紧就传空数组，别指望"不配就是安全"。
+- **★容器根决定路径语法**：POSIX 根下反斜杠是普通字符，Windows 盘符/UNC 根才按 Windows 规则解析——同一串路径在两种根下解析结果不同。
+- **★"读到了再核对一遍"**：解析出策略路径后，读文件/取属性时必须拒掉"`expectedPolicyPath` 已不指向刚打开的文件"的情况（符号链接替换/挂载变动），也就是打开后按句柄复核，不按字符串信任；映射层之上仍要各自校验物理边界、挂载可见性与只读。
+- **提升层**：工具（沙箱实现）／工作流（路径策略自检）。触发词：路径映射最长前缀、空表拒全、容器根语法、expectedPolicyPath。
