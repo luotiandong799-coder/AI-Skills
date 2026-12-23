@@ -1,17 +1,17 @@
 # 模块记忆｜CI 上下文｜压缩/预算
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\CI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: CI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
+> - `defaults/ci-context`
 > - `defaults/wb-context-compressor`
 > - `defaults/wb-max-token-saver`
 > - `defaults/wb-ponytail`
-> - `defaults/ci-context`（2026-11-08 新增：CI 模块载体，自动命中路由）
+> - `system/prompt-surface`
 > 收录范围：只存 **CI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
 ## 规则与经验
 - ｜2026-12-20｜defaults/ci-context｜上下文腐烂：Chroma2025 测18模型随输入变长全退化(连重复词复制也退化，500-750词开始生成输入中没有的词)；NoLiMa 32K 下13模型11个跌破短上下文一半(GPT-4o 99.3%→69.7%)；干扰项最伤、连贯文本比打乱更伤、Claude弃答GPT自信用干扰项。判据：修法是减法(retrieve wide send narrow+rerank+清陈旧输出+关键约束放两端)，窗口≠有效召回。｜Chroma2025 Context Rot + Anthropic2025-09-29 + 百度百科 + Ultralytics；r1485B；ci-context §r1485B
-- ｜2026-09-10｜defaults 三件套｜ponytail（决策少写）/ max-token-saver（输出压缩，已合并 caveman）/ context-compressor（输入压缩）长期默认运行，逻辑自动适配默认与 hooks 模式。
+- ｜2026-09-10｜defaults 三件套｜ponytail（决策少写）/ max-token-saver（输出压缩）/ context-compressor（输入压缩）长期默认运行，逻辑自动适配默认与 hooks 模式。
 - ｜2026-11-08｜defaults/wb-max-token-saver｜有效上下文窗口是任务复杂度的函数而非标称容量：检索类可扛几千 token，排序/摘要类 400-1200 即崩；退化静默无报错（实测 40% fill 开始跳过旧规则）⇒ 预算须显式告警、按最重操作测窗口｜dotex.org/epic/meta-programming/context-engineering 2026-11-08 一手 WebFetch；A_KB r710A-1
 - ｜2026-11-08｜defaults/wb-max-token-saver｜规则上限按条数不按行数：~200 条 ceiling（system prompt 已占 ~50），超出后遵守率约 70% 且与文件长度无关；必须每次成立的约束放确定性 hook 而非 advisory context file；规则增退役成对｜arXiv 2602.11988 经 dotex 回读原文 p=.87/+20% cost；A_KB r710A-2
 - ｜2026-11-08｜defaults/wb-max-token-saver｜多 agent 隔离自带 cache tax：14 子代理 700K cache_create / 0 cache_read，TTL 5 分钟、缓存键含 model id；并发须贴近 TTL 窗口、顺序管线共享上下文落成文件、换模型即缓存清零｜dotex.org 同上（scout cache git hash / 15K vs 67K 4.5×）；A_KB r710A-3

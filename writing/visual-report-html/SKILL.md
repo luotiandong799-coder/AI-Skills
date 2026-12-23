@@ -4,6 +4,7 @@ display_name: 单页 HTML 可视化报告
 version: 1.5.3
 agent_created: true
 module: KI
+modules: KI
 description: >-
   把一份分析、复盘、方案或架构说明做成「一页看完」的自包含 HTML 报告（含架构图/流程图/时序图/时间线/ER 图/对比表/结论卡）。
   当用户说"做成网页""可视化一下""一页看完""出个报告页""画个架构图/时序图""这个结论想看个图"，或结论含多角色、多步骤、

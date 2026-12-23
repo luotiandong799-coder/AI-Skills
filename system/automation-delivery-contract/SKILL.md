@@ -4,6 +4,7 @@ display_name: 定时任务投递契约
 version: 1.40.2
 agent_created: true
 module: SI
+modules: SI
 description: >-
   定时/后台任务的"结果有没有送到"契约：投递状态分 Delivered/Not delivered/Unknown/No delivery requested 四态，
   空白目的地不等于关闭投递，Unknown 绝不盲重放；成功但正文为空要抑制投递并记原因，报错即使无正文也要发；

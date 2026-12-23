@@ -1,6 +1,8 @@
 ---
 name: cnki-screening
 description: Screen a frozen CNKI result set against explicit inclusion criteria and deliver an auditable Excel literature screening table, retaining exclusions and uncertain records.
+module: KI
+modules: KI
 ---
 
 # 文献筛选表

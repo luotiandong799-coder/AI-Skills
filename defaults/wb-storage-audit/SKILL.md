@@ -7,6 +7,8 @@ description: >-
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
 version: 1.17.20
+module: SI
+modules: SI,EI
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）

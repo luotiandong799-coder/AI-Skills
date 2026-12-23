@@ -1,6 +1,8 @@
 ---
 name: cnki-resume
 description: Save and resume CNKI literature tasks using a local transactional ledger, reusing verified files and tracking unfinished screening, downloads, extraction and citation work.
+module: KI
+modules: KI
 ---
 
 # 任务续跑与本地台账

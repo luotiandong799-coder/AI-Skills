@@ -1,6 +1,8 @@
 ---
 name: cnki-researcher
 description: Coordinate a CNKI literature workflow from search and screening to evidence-based reading and citation export.
+module: KI
+modules: KI,OI
 ---
 
 # CNKI research workflow

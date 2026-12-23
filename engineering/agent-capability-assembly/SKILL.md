@@ -2,8 +2,9 @@
 name: agent-capability-assembly
 display_name: Agent 能力装配
 version: 1.48.2
+modules: OI,KI
 agent_created: true
-module: EN
+module: OI
 description: >-
   给 agent 装配"知识 + 工具"的口径：指令管怎么做与何时查、知识管什么是真的，常量文档进文件、常变数据进活表，
   检索触发句必须写进指令；工具挂单个动作而不是整个应用，每个入参三态（agent 决定/钉死/留空），必须每次一样的

@@ -2,8 +2,9 @@
 name: doc-for-agents
 display_name: 写给 agent 读的文档
 version: 1.0.7
+modules: KI,TI
 agent_created: true
-module: META
+module: KI
 description: >-
   把文档当成"会被切片检索、只取一节、只引用一句"的产物来写：分块键与页面粒度、每节自包含、
   适用范围事实放在它作用的那一层、H1 后一句直答、互链成主题簇、文字优先于截图、每特性给可照抄示例。

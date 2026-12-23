@@ -4,6 +4,7 @@ display_name: 插件市场选品
 version: 1.18.12
 agent_created: true
 module: SI
+modules: SI
 description: >-
   给 DSH 插件市场（awesome-dsh-plugin 目录，约 1.4 万条）做选品与风险评估：拉目录、按星级/分类/关键词筛，
   按「危险能力（shell/network/credentials/env/dynamic-code/host-runtime）」给风险分级，标出可被本地技能替代的条目，

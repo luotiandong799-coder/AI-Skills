@@ -1,20 +1,20 @@
 # 模块记忆｜PI 感知｜环境/多模态
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\PI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: PI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
 > - `engineering/multimodal-intelligence`
+> - `engineering/pi-perception`
+> - `media/auto-visio-helper`
 > - `media/image-processor`
+> - `media/image-to-editable-pptx`
 > - `media/pi-audio`
 > - `media/rg-ffmpeg-tools`
+> - `media/scientific-figure-plotting`
+> - `media/visio-image-rebuilder`
+> - `media/wb-ppt-production`
 > - `media/wb-visual-gen`
 > - `system/computer-use-windows`
 > - `system/win-native-app-automation`
 > - `system/winapp-ui-automation`
-> - `engineering/pi-perception`（2026-11-08 新增：PI 模块载体，自动命中路由）
-> - `media/visio-image-rebuilder`（2026-12-19 新增）
-> - `media/auto-visio-helper`（2026-12-19 新增）
-> - `media/image-to-editable-pptx`（2026-12-19 新增）
-> - `media/scientific-figure-plotting`（2026-12-20 新增）
 > 收录范围：只存 **PI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 

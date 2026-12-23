@@ -2,6 +2,8 @@
 name: contract-clause-review
 display_name: 合同条款审查
 version: 1.0.0
+module: KI
+modules: KI,VI
 agent_created: true
 description: >-
   法律合同板块主线技能：合同文本与立场台账的本地静态审查。两条路径——

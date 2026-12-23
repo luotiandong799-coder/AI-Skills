@@ -1,6 +1,8 @@
 ---
 name: cnki-download
 description: Download CNKI papers as PDF by default through authorized native links; use CAJ only when explicitly requested or accepted.
+module: KI
+modules: KI
 ---
 
 # CNKI download

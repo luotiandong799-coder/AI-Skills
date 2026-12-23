@@ -17,8 +17,17 @@
 - 引用对方结论时注明来源：`来源：doubao/2026-09-18_xxx.md` 或 `来源：workbuddy/2026-09-18_xxx.md`，便于追溯与去重。
 - 去重：落地前先 grep 对方目录，重叠 >60% 不重复写，只补对方没有的独有点。
 
+## 命名与落点硬规矩（2026-12-23 用户强制 · 全 AI 必守 · 机检门禁）
+
+- 学习留痕**唯一落点**：`memory/co-learn/<doubao|workbuddy>/<YYYY-MM-DD>/<YYYY-MM-DD>_<主题>.md`
+  - 日期目录必须 `YYYY-MM-DD`；文件名必须以**同日期**开头（轮号放日期前缀之后，如 `2026-12-23_r1560A_主题.md`），**禁止** `r1560A_主题.md` 这种无日期前缀。
+  - `doubao/`、`workbuddy/` 根下只许 `00_*` 索引与 `README.md`，禁散放笔记、禁自建非日期目录；`doubao/personal-harness/` 为四手册固定镜像位（唯一例外）。
+  - `memory/co-learn/` 根只许 `00_*`、`README.md`、`YYYY-MM-DD_*.md` 与既有 `doubao/ workbuddy/ _candidate_pool/ document/`。
+- 机检：`python _tools/skill_gap_audit.py` 的 `check_co_learn()` 为硬门禁，pre-commit / pre-push 自动跑，违规直接拒提交。
+- 细则与原文出处：`00_做前预读_共学三方纪律.md` §八；`AGENTS.md` §0.21。
+
 ## 仓库整体整理模式
-- 技能按职能分 8 类：`engineering/ defaults/ writing/ media/ research/ agent/ system/`（根 README 有索引）。
+- 技能按职能分 8 类：`agent/ defaults/ engineering/ media/ meta/ research/ system/ writing/`（根 README 有索引；根目录禁止平铺技能）。
 - `memory/` 存学习记录（含本共同学习区）；`meta/` 存仓库元信息（SkillHub 迁移记录、plugins）。
 - `AGENTS.md` / `README.md` 留在根：规则入口 + GitHub 展示。
 - 本地技能实时目录 `D:\腾讯AI\skills`（junction → `C:\Users\26719\.workbuddy\skills`）保持**平铺**（WorkBuddy 加载所需）；仓库为**分类归档**，同步时按职能落到对应类别目录。

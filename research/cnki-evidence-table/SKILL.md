@@ -1,6 +1,8 @@
 ---
 name: cnki-evidence-table
 description: Build an evidence-linked Excel comparison of CNKI empirical papers, including samples, variable measurement, identification, robustness and mechanisms; distinguish abstract evidence from full-text reading.
+module: KI
+modules: KI
 ---
 
 # 实证研究对照表

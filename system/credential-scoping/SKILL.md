@@ -4,6 +4,7 @@ display_name: 凭据按目的释放
 version: 1.23.20
 agent_created: true
 module: SI
+modules: SI
 description: >-
   处理账号令牌/API key 时的纪律：凭据按"目的地"释放而不是把令牌交给调用方、撤销必须是条件删除、
   撤回权只属于释放者、登出前先问会打断什么、缓存键不能混进客户端元数据。当任务涉及登录态、令牌、

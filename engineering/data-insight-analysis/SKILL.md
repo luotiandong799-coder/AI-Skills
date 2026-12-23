@@ -2,6 +2,8 @@
 name: data-insight-analysis
 display_name: 数据洞察分析
 version: 1.2.4
+module: KI
+modules: KI,VI
 agent_created: true
 description: >-
   数据分析板块主线技能：输入原始数据（CSV/TSV/JSON 文件、粘贴表格、SQL 查询结果、SQLite/DuckDB）→

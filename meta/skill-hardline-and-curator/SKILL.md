@@ -2,8 +2,9 @@
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
 version: 1.15.9
+modules: KI,MI
 agent_created: true
-module: META
+module: KI
 description: >-
   技能发布前的四条硬线与自动生命周期的两条可见边界：描述要在索引宽度内说完能力、正文指名被包装过的原生工具、
   平台门控要与脚本真实 import 对齐、非平凡逻辑发脚本而不是让模型每次现写；

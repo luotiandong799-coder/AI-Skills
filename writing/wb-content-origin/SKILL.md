@@ -8,6 +8,8 @@ description: >-
   不适用：技术文档写作（走 wb-doc-writing）、纯去 AI 味改写（走 humanizer-zh）。
 agent_created: true
 version: 1.1.0
+module: KI
+modules: KI,TI
 ---
 
 # wb-content-origin（选题与内容原型）

@@ -1,13 +1,14 @@
 # 模块记忆｜OI 编排｜模型/Skill/Agent 调度与外部操作
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\OI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: OI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
 > - `agent/agent-guild`
+> - `defaults/wb-flow-automation`
+> - `engineering/agent-capability-assembly`
+> - `engineering/wb-skill-sync`
 > - `engineering/wb-subagent-delegation`
 > - `meta/personal-ai-employees`
 > - `research/agent-reach`
 > - `system/browser-automation`
-> - `system/browser-skill`
 > - `system/bsk-drive-logged-in-browser`
 > - `system/bsk-local-build-and-connect`
 > - `system/edge-pwa-shortcut`
@@ -20,7 +21,7 @@
 > - `system/remote-desktop-access`
 > - `system/smart-message-autoreply`
 > - `system/wechat-desktop-claw-automatic-control`
-> - `system/windows-agent-workstation`（2026-12-19 新增：Windows 给 AI Agent 当工作站 · 主模块 OI / 次模块 SI）
+> - `system/windows-agent-workstation`
 > - `system/windows-automation`
 > - `system/workbuddy-claw-wechat-send`
 > 收录范围：只存 **OI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。

@@ -4,6 +4,7 @@ display_name: 跨执行世界作业纪律
 version: 1.10.15
 agent_created: true
 module: SI
+modules: SI
 description: >-
   在一台机器上指挥另一台机器干活（SSH/云主机/容器）时的纪律：坐标必须指执行世界、宿主路径不等于可移植路径、
   控制面与数据面分通道、一次预留一次接受、断链后绝不重放可能已执行的动作。当任务要在远端跑命令/读写文件、

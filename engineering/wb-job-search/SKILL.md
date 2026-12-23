@@ -6,6 +6,7 @@ description: >-
   触发词：求职、投递、岗位评分、值不值得投、简历定制、ATS 简历、cover letter、申请表单、面试准备、offer 比较、求职管道、跟进、被拒复盘、ghost job、job search、career-ops。
 version: 1.4.1
 module: EI
+modules: EI
 ---
 
 # wb-job-search（求职投递：先筛后写，证据先行，人来提交）

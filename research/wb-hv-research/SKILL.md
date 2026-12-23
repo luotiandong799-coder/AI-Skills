@@ -9,6 +9,8 @@ description: >-
   不适用：用户访谈与问卷（走 user-centric-research）；单篇论文精读（走 paper-close-reading）。
 agent_created: true
 version: 1.0.0
+module: KI
+modules: KI,TI
 ---
 
 # wb-hv-research（横纵分析法深度研究）

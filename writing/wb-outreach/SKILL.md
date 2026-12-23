@@ -3,6 +3,8 @@ name: wb-outreach
 description: >-
   一对一对外沟通写作（不是群发）：冷邮件 / 自荐信 / 内推与引荐请求 / 会面后的跟进与更新。当用户要"给某公司 HR 发一封自荐邮件""请学长帮我内推""给招聘方写一封 cold email""上次聊完写封跟进""约人做访谈/请教"时使用。核心纪律：每封都必须为收信人单独个性化（写清"为什么是你"）、把请求降到最低摩擦（只给一个具体下一步）、用证据替代形容词、跟进有明确止损点；收信人只从公开页找、最多两人，地址先分 verified/risky/guess/invalid 只发可投递的，回复分自动/退订/真人三种。触发词：冷邮件、cold email、自荐信、内推、求引荐、warm intro、跟进邮件、first touch、 outreach、约访谈、请教信、投递附信。不适用：群发营销与投放文案（走 doubao-multiplatform-rewrite 一类平台技能）；简历正文改写（走 resume-ai-help）；技术文档与长报告（走 wb-doc-writing）。
 version: 1.3.0
+module: KI
+modules: KI
 agent_created: true
 sources:
   - GitHub `affaan-m/ECC`·`.agents/skills/investor-outreach/SKILL.md` 2,644B（2026-11-08 r709C 一手 contents API 实拉）

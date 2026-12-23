@@ -4,6 +4,7 @@ display_name: 会话上下文体检
 version: 1.23.0
 agent_created: true
 module: SI
+modules: SI
 description: >-
   给一次 DSH 会话做上下文成本体检：解压会话日志，统计轮次/步数/工具调用，按「参数 + 回吐字节」给工具排行，
   找出最慢的步和最大的上下文浪费，输出可执行的中文优化建议。当用户问"这次会话花了多少""为什么这么慢/这么费 token"

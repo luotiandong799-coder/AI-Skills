@@ -1,13 +1,16 @@
 # 模块记忆｜VI 验证｜事实/正确性/完成度
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\VI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: VI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
 > - `engineering/vi-fact-verification`
 > - `engineering/wb-agent-evaluation`
 > - `engineering/wb-artifact-verification`
+> - `engineering/wb-code-review`
+> - `engineering/wb-harness-audit`
+> - `engineering/wb-review-gate`
 > - `engineering/wb-ui-visual-qa`
 > - `media/wb-media-forensics`
 > - `research/user-centric-research`
+> - `research/wb-experiment-design`
 > 收录范围：只存 **VI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
@@ -254,3 +257,11 @@
 - ｜2026-12-22｜engineering/vi-fact-verification（r1535A）｜三角互证四角分工（Webb1966 multiple operationalism→Denzin1978《The Research Act》）：数据（不同人/时点/场所）、研究者（多人独立编码解释）、理论（多视角解释同组材料）、方法（多程序）；「数据来源≠方法」——访谈学生+访谈教师属数据三角，访谈+观察+文件才是方法三角；方法内互证难克范式固有局限｜证据：SAGE Johnson2007 PDF+PMC8995006+PMC2920890+AJE+SimplyPsychology+百度百科 ≥6 独立域 2026-12-22 逐字；落 SKILL §r1535A→1.75.0 / refs/r1535A_三角互证.md
 - ｜2026-12-22｜engineering/vi-fact-verification（r1535A）｜Denzin 三结果=收敛/不一致/矛盾，五目的=交叉互证/互补/发展/启发/扩展；收敛编码矩阵逐条记一致性与矛盾及解释，收敛只支持解释不单独证成因果，矛盾是重定义问题的契机不是要剔除的误差｜证据：同上 Johnson2007+AJE+SimplyPsychology 逐字；落 §r1535A 独点2
 - ｜2026-12-22｜engineering/vi-fact-verification（r1535A）｜★独立性前提：多来源可能共享同一制度环境或选择偏差，只有潜在偏差来源不同且不相关时收敛才有增量；非机械投票、不保证效度、整合成本高；公共卫生三角 12 步与元分析分工=异质数据源互证 vs 同质数据集统计合并，均不等同 RCT 因果证明｜证据：AJE+soztheo+PMC2920890 同上逐字；落 §r1535A 独点3；判重五重锁全库 triangulation 0 专节，四态=增
+
+- ｜2026-12-22｜engineering/vi-fact-verification（r1538A）｜Shewhart SPC 先用控制图区分普通/特殊原因，对普通原因做反应（过度调整）反而增大变异；3σ 是行动限非规格限，受控虚惊 α≈0.27%、ARL₀≈370；合理子组要求组内短期同质，混班次/设备会拉宽控制限淹没异常；先稳 R/s 图散布再读 X̄ 图位置。｜证据：河南省质量协会 SPC 理论与实践+MetricGate+PNW Ch21+涛思数据+GB/T 17989.2 互动讲解 ≥5 独立域 2026-12-22 逐字；落 SKILL §r1538A→1.76.0 / refs/r1538A_Shewhart统计过程控制SPC.md
+- ｜2026-12-22｜engineering/vi-fact-verification（r1538A）｜Western Electric/ISO 8258 八条判异（1点超3σ、9点同侧、6点趋势、14点交替、3中2超2σ、5中4超1σ、15点全在1σ内、8点无点在1σ内）提高小偏移检出力但虚警叠加（8条全开≈1.5%/点，常规1–3条≈0.7%）；先建报警响应闭环再加规则，无响应报警等于零。｜证据：同上五域逐字；落 §r1538A 独点2
+- ｜2026-12-22｜engineering/vi-fact-verification（r1538A）｜★受控≠合格、合格≠受控：Cp=(USL−LSL)/6σ 只量散布、Cpk 含中心偏移，Cp≫Cpk 先调中心；Cp/Cpk 用组内短期σ、Pp/Ppk 用长期总σ，Cpk≥Ppk 恒成立，Cpk≫Ppk 表示不稳定漂移；须先过 GR&R≤30% 与 ≥25 子组受控再算能力，控制限非 KPI、只在真实工艺变更时重算。判重全库 Shewhart/Western Electric/统计过程控制 0 专节，与 GR&R r1222A/CUSUM r808C 分工，四态=增。｜证据：同上五域逐字；落 §r1538A 独点3；豆包自留地 0 落地
+
+- ｜2026-12-23｜engineering/vi-fact-verification（r1560A）｜崩溃点先于效率：均值/标准差/OLS 崩溃点 0%，中位数/MAD 50%（上限）；α 截尾均值崩溃点 α（20% 截尾正常效率~95%），Huber M(k=1.345)效率95%但崩溃点仅~7%，MM回归50%+~85%。判据先估污染比例再选估计量。｜证据：Morgenthaler 国际百科+MetricGate 2026-12-23 逐字；落 SKILL §r1560A→1.77.0 / refs/r1560A_稳健统计与抗离群估计.md
+- ｜2026-12-23｜engineering/vi-fact-verification（r1560A）｜MAD=median(|x_i−median(x)|) 正态 σ≈1.4826·MAD，非对均值的平均绝对偏差；Qn（成对差阶统计）50% 崩溃点、正态效率 82%>MAD 36%，朴素 O(n²) 有在线算法；高维 n≤2d 用 Tyler 修正 MAD_n(k)。｜证据：Qn 在线算法+Bahadur MAD+Tukey 深度截尾 ≥3 域逐字；落 §r1560A 独点2
+- ｜2026-12-23｜engineering/vi-fact-verification（r1560A）｜★稳健估计≠删离群再算均值：与 r826A Grubbs 单离群剔除分工，容忍高比例污染不删；同时报经典与稳健两套，分歧即证据（BMI t p=.080/d=.12 vs 20%截尾 p=.003/d=.24）；M 估计挡垂直离群不挡高杠杆，高杠杆要 MM/MCD。判重全库 median absolute deviation/breakdown point/截尾均值/Winsor 0 专节，四态=增。｜证据：ScienceDirect 厚尾均值比较+MetricGate 逐字；落 §r1560A 独点3；豆包自留地 0 落地

@@ -1,6 +1,8 @@
 ---
 name: cnki-journal-browse
 description: Browse a journal and its issues on CNKI through observed publication-navigation links.
+module: KI
+modules: KI
 ---
 
 # CNKI journal-browse

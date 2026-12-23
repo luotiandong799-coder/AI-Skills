@@ -1,14 +1,24 @@
 # 模块记忆｜EI 执行｜计划/约束/复用/验收
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\EI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: EI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
+> - `engineering/agent-event-wiring`
 > - `engineering/ei-reliability`
 > - `engineering/execution-intelligence`
 > - `engineering/improve-codebase-architecture`
 > - `engineering/to-tickets`
+> - `engineering/wb-agent-native-cli`
 > - `engineering/wb-execute-discipline`
+> - `engineering/wb-job-search`
+> - `engineering/wb-questionnaire`
 > - `engineering/wb-release-maintain`
 > - `engineering/wb-spec-driven`
+> - `engineering/wb-tdd`
+> - `engineering/wb-workspace-architecture`
+> - `engineering/wb-xlsx-delivery`
+> - `system/file-semantic-filing`
+> - `system/rule-gate-authoring`
+> - `system/wb-tool-governance`
+> - `writing/caigou-procurement`
 > 收录范围：只存 **EI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 

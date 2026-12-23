@@ -1,10 +1,9 @@
 # 模块记忆｜MI 记忆｜长期记忆治理
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\MI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: MI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
 > - `meta/knowledge-governance`
+> - `meta/mi-memory`
 > - `meta/personal-ai-os`
-> - `meta/mi-memory`（2026-11-08 新增：MI 模块载体，自动命中路由）
 > 收录范围：只存 **MI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
@@ -13,7 +12,7 @@
 - ｜2026-12-12｜meta/mi-memory（r1275C）｜Tulving&Thomson1973（Psych Review 80(5):352-373 doi:10.1037/h0020071）ground-COLD 弱线索编码后，同弱线索比学习时不存在的强联想 hot 回忆更好，尽管自由联想 hot 更常引出 cold；可回忆词也再认失败——线索效力=与编码进痕迹信息重叠量，非语义强度；agent 检索优先复用写入时上下文/键｜证据 episteme-self 中文逐字+恩特学术 PsychoPy 范式；全文 references/r1275C
 - ｜2026-12-12｜meta/mi-memory（r1275C）｜编码特异性≠LoP(Craik&Lockhart1972 问痕迹编多深)／≠工作记忆多成分/情境口诀；它问「同一已写痕迹换线索为何接通/不通」，拆「词在语义系统任何强联想都该钓上来」自动通道；先分「没存」（存储失败）与「存了取不出」（线索失配，舌尖/线索依赖遗忘属后者）｜同上 episteme 逐字 + 科普中国存取代
 - ｜2026-12-12｜meta/mi-memory（r1275C）｜线索负载×任务难度调停：国家学术搜索四实验，低负载(1:1)有明显环境线索效应、负载(1:2/1:3)越大趋于无；控难度后两负载都有效应⇒难度首要因素；线索与目标性质须匹配（颜色→形状有力、颜色→位置无效、字体朝向→位置有力）；与 r893C 冯雷斯托夫（独特性关系属性）、r1248C TNT 分工｜证据 napstic 学位论文四实验全文
-- ｜2026-11-08｜本体系｜用户级 MEMORY.md 已改纯指针索引；模块经验存本目录（实体 D:\腾讯AI\WorkBuddy数据\module-memory，C 盘同名 junction）。新经验按所属技能写入对应模块文件，不再挤 MEMORY。
+- ｜2026-11-08｜本体系｜用户级 MEMORY.md 为纯指针索引；模块经验存本目录（实体 D:\腾讯AI\WorkBuddy数据\module-memory，C 盘同名 junction）。新经验按所属技能写入对应模块文件，不再挤 MEMORY。
 - ｜2026-10-02｜应用运行规则（跨任务）｜① 不自动开关（2026-09-26 强制）：打开后保持运行，禁自动关/反复开关（含微信、网易云），开关只按用户明确指令；② 浏览器打开默认 Edge（`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`）；③ 凡我打开的浏览器/应用/窗口/文件，任务结束绝不主动关闭，除非用户明说关。
 - ｜背景｜用户与环境｜用户供应链本科（西安欧亚）；不装全局技能；Agent 名称 yt；真实 AI 应用仅 WorkBuddy+豆包；学习轮不碰已删 4 类（重构/拆单/多媒体取证/扩展构建）；全局自定义指令无写入存储（勿改 leveldb）；workspace 级 AGENTS.md 不自动继承全局，发现无 AGENTS.md 就补 workspace 级；技能入库偏好：拒「太专业/过小众」，以实用常用能落地为准；「不要多模型随机换用」已撤回，rules/03 子任务级路由恢复生效。
 - ｜2026-11-08｜meta/personal-ai-os｜记忆写入端不预筛、容量治理放检索侧：memory stream 是时间驱动 append-only，写入时判「重不重要」会丢掉事后才有价值的上下文且不可重算；但需连成本量级一起报（25 agents/2天/数千美元 token），不自动迁移轻量场景｜arXiv 2304.03442 abs 一手 + CSDN 深读 + 中科院讲义；落 meta/personal-ai-os/references/knowledge-base.md §r713A A-1
@@ -254,3 +253,11 @@
 - ｜2026-12-22｜meta/mi-memory（r1535C）｜加工分离程序 PDP（Jacoby 1991，源于 Mandler 熟悉性 vs 意识提取双加工）：同一任务内设包含/排除两套相反指导语代数分离控制加工 C 与自动加工 A；包含时 C 与 A 同向 `P(I)=C+A(1−C)`，排除时指导语管不到自动提取故 C 与 A 对抗 `P(E)=A(1−C)`，解得 `C=P(I)−P(E)`、`A=P(E)/(1−C)`；A 须超过未学习基线才算自动记忆证据｜证据：科普中国（中科院心理所王玮）+北大心理学系PDF+百度百科+Springer 两篇 ≥5 独立域 2026-12-22 逐字；落 SKILL §r1535C→1.5.0 / refs/r1535C_加工分离程序PDP.md
 - ｜2026-12-22｜meta/mi-memory（r1535C）｜加工深度指纹：Jacoby 1991 变位字 R=0.51/A=0.59、视觉呈现词 R=0.11/A=0.42——深加工显著抬升意识性提取 R、几乎不影响自动提取 A；落点=agent 记忆审计分记「自动熟悉（高召回/高相似但无原文锚点）」与「控制性可核实提取（带原文锚点）」，后者才可升格为事实｜证据：科普中国词条逐字；落 §r1535C 独点2
 - ｜2026-12-22｜meta/mi-memory（r1535C）｜三假设与争议边界：一致性假设（A_in=A_ex、R_in=R_ex）+ C/A 独立；违反时随 R 升高 A 被系统性低估（Curran&Hintzman 1995 呈现时长五实验，Lee/Fan/Zhu 1999 并发测量重算 A 恢复恒定）；与任务分离/提取意图性标准分工，PDP 是参数估计非直接观测；迁移 agent 属类比不宣称同一神经机制｜证据：CSS 1999 eScholarship PDF+北大 PDF+Springer 1996 逐字；落 §r1535C 独点3；判重全库 PDP/Jacoby1991 0 专节，四态=增
+
+- ｜2026-12-22｜meta/mi-memory（r1538C）｜记忆从众/社会传染（Wright Self Justice 2000；Roediger Meade Bergman 2001）：他人对同一事件的错误报告会并入自身后续回忆；三机制=规范影响（怕冲突附和）、信息影响（不确定时以对方为准，受自信/权力调节）、虚假记忆（真形成情景记忆）；先报者抗影响、后报者易被带偏，新增细节比删减/矛盾更易吸收。｜证据：JCU Thorley&Kumar2017 PDF+Sydney Paterson2006 PDF+Goldsmiths Wright2009 PDF+ScienceDirect×2+Wikipedia ≥5 独立域 2026-12-22 逐字；落 SKILL §r1538C→1.6.0 / refs/r1538C_记忆从众社会传染.md
+- ｜2026-12-22｜meta/mi-memory（r1538C）｜★事后警告＋来源监控指令不足以免疫共证污染（Paterson2006/Gabbert2009；Gabbert2007 来源错判约50%；Granhag2004 警察学员67%误 recall 讨论项且其中75%明知来自同伴）；remember/know 判断仅能部分区分（植入项更多报 know 非 remember）。知道来源是别人 ≠ 不再复述它。｜证据：同上多域逐字；落 §r1538C 独点2
+- ｜2026-12-22｜meta/mi-memory（r1538C）｜协作记忆双向来源偏差：既把同伴信息误当自己的（adoption），又把纯自己的信息误认双方共有（false consensus），二者只在社交协作下出现、非社交接收清单不出现。落点：多 agent 讨论后先独立留原始观察（先报锚）再合并，标 origin（自己观察/同伴转述/第三方），高置信转述降权，以独立初稿替代口头警告。与 DRM r775A/真相错觉 r897C/PDP r1535C 分工；判重记忆从众/memory conformity 0 专节，四态=增。｜证据：ScienceDirect S0010027721000755 两研究逐字；落 §r1538C 独点3；豆包自留地 0 落地
+
+- ｜2026-12-23｜meta/mi-memory（r1560C）｜长时工作记忆 LTWM（Ericsson & Kintsch 1995 Psych Review 102(2):211-245）：加工终产物存进 LTM、靠短时记忆中的检索线索直接可达；检索结构＝稳定组织的一组线索，需练习且呈现前激活；digit-span 80+、侍者20单、象棋20–24/25子。★训练不扩大 WM 容量，提高的是从 LTM 编码检索能力。｜证据：原论文摘要+İbisoglu PDF+集智百科 ≥6 独立域 2026-12-23 逐字；落 SKILL §r1560C→1.7.0 / refs/r1560C_长时工作记忆LTWM.md
+- ｜2026-12-23｜meta/mi-memory（r1560C）｜领域知识胜通用记忆术：出租车司机按路线/空间组织街道名显著优于随机与另两种记忆术；检索结构一般不跨材料迁移（数字专训只迁移数字）；交传实证熟悉材料 7 句 vs 不熟悉 5 句。判据：长任务先问「LTM 有无稳定检索结构、上下文放线索还是全文」。｜证据：Springer 出租车司机 PDF+北航学报 LSA+交传学位论文 逐字；落 §r1560C 独点2
+- ｜2026-12-23｜meta/mi-memory（r1560C）｜争议与边界：İbisoglu 指 retrieval structure 混淆三类结构、通用检索结构只在刻意提升记忆领域成立；与 Gobet & Simon 模板理论、Vicente & Wang 约束调谐假说并列；迁移 agent 属类比（上下文窗口≈WM、稳定索引≈检索结构）不宣称同一神经机制。判重全库 长时工作记忆/LTWM 0 专节，四态=增。｜证据：Baskent PDF+Springer 逐字；落 §r1560C 独点3；豆包自留地 0 落地

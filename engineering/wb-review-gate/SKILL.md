@@ -3,8 +3,8 @@ name: wb-review-gate
 display_name: 独立评审门与改动视图
 version: 1.4.37
 agent_created: true
-module: WB
-modules: WB,SI
+module: VI
+modules: VI,SI
 description: >-
   交付前的"第二双眼睛"两条口径：独立评审器（空工作区、无宿主工具、超时按阶段点名、失败不换引擎）与改动视图（改前改后一致就不产工件、渲染失败仍返视图并带 fileError、多文件先给汇总卡）。
   当要给别人审一份产出、要生成 patch/差异报告、或出现"评审超时但不知道卡在哪""明明没改却生成了文件"时使用。

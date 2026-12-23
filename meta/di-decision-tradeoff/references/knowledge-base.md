@@ -689,7 +689,7 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - LP 强对偶压无穷场景：鲁棒对应 `∑ā_ij x_j+Γ_i z_i+∑p_ij≤b_i`, `z_i+p_ij≥d_ij|x_j|`，新增 `m+m·n` 变量仍为 LP；鲁棒性代价=名义最优−鲁棒最优，画 Γ–代价曲线找拐点（1.54% 名义目标换 0.57% 违反概率界）；对偶激活变量指明最坏绑定项。
 - 边界与判据：区间独立不覆盖共同原因联动、非对称需拆 `d⁺/d⁻`、Γ 非整数仅插值无界、组合变体可 NP-hard；与 §r768C 最小最大遗憾、§r772C 敏感性分析、§r1491A VaR/CVaR 正交。报鲁棒方案写四件（区间依据、Γ 取值与逐约束、对偶重构与求解器、代价曲线与概率界前提）。触发词：robust optimization、budget of uncertainty、Bertsimas-Sim、robust counterpart、Soyster、price of robustness、LP duality。
 
-## §r1561A · 后悔理论 Regret Theory（DI · 2026-12-23 实拉；全文 `r1561A_后悔理论.md`）
+## r1561A · 后悔理论 Regret Theory（DI · 2026-12-23 实拉；全文 `r1561A_后悔理论.md`）
 - - **★独点1·状态内反事实效用与反馈不对称**：Bell(1982)/Loomes&Sugden(1982) `U(x;y)=v(x)+ψ[v(x)−v(y)]`，ψ 为预期后悔—欣喜项且损失侧更陡；后悔只在「未选方案结果被揭示」时生效（Bell 1983），故「稳获 $40 vs 猜硬币」若硬币不抛可避后悔、必抛则无从避；彩票交换实验通过密封原票/公告新票号操纵反馈不对称系统改变交换率，愿付「regret premium」放弃直接收益；公开成交价的第一价格拍卖触发失败者遗憾抬高报价。
 - - **★独点2·非传递性与双曲正弦唯一性**：偏好结构违反传统传递性但满足弱化传递性（SSA 公理化 Fishburn/Sugden/Diecidue）；独立彩票按效用差加权时**唯有双曲正弦 sinh 遗憾函数保传递性**，保留 FSD 合理性、对数效用风险厌恶并解释 Allais 悖论。判据：后悔理论是解释性非传递族，不可塞进要求全序的加权矩阵；成环按 §r736B 报环路径。
 - - **★独点3·分工与反馈结构判据**：与 §r768C minimax regret（无概率保守准则）异命题；与 §r853B 前景理论分工（PT 管参照点与概率权重，本条管同状态下未选结果进入效用，假设概率无扭曲）；与 salience theory 为包含链 `原始后悔 ⊂ 显著性 ⊂ 广义后悔`（JBE 2021）。预期后悔常被高估（差 1 分钟错过列车预期高于差 5 分钟，实际无差异，因低估责任外化）。决策记录单列「未选方案在同一状态下的结果是否可见」与「事后向谁交代」两栏。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。触发词：regret theory、anticipated regret、regret premium、feedback asymmetry、SSA、双曲正弦、非传递性、Bordalo salience。

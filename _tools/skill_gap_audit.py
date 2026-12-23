@@ -9,6 +9,11 @@ Hard failures (exit 1):
   - duplicate exact H2 headings inside one SKILL.md
   - broken local references (backticked or linked paths that should exist)
   - KB drift for newly added `## rXXXX` sections (with --kb-diff BASE)
+  - module tag gate: `module:` must be one of the 13 module codes; `modules:`
+    must be non-empty, only valid codes, and contain the primary module
+  - co-learn naming gate: memory notes must live in
+    `memory/co-learn/<side>/<YYYY-MM-DD>/<YYYY-MM-DD>_<topic>.md`
+    (no stray files / non-date dirs / missing date prefix)
 
 Soft warnings (never fail):
   - SKILL.md over 500 lines (line-budget exception ledger is human-owned)
@@ -29,6 +34,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DESC_LIMIT = 1024
+
+# 十三模块码（与 _tools/module_classify.py 同源）；每个 SKILL.md 必填 module + modules
+VALID_MODULES = ("TI", "DI", "EI", "VI", "RI", "MI", "KI", "CI", "OI", "PI", "SI", "AI", "PDI")
+
+# 共学区命名硬规矩：memory/co-learn/<doubao|workbuddy>/<YYYY-MM-DD>/<YYYY-MM-DD>_<主题>.md
+CO_LEARN = ROOT / "memory" / "co-learn"
+CO_LEARN_SIDES = ("doubao", "workbuddy")
+CO_LEARN_SPECIAL_DIRS = {"personal-harness"}  # 固定镜像位（四手册镜像），非日期目录的唯一例外
+DATE_DIR_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+DATED_MD_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})_.+\.md$")
 
 EXTERNAL_REF_MARKERS = (
     "github.com",
@@ -135,6 +150,22 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
             hard.append(f"{rel}: missing description")
         elif len(desc) > DESC_LIMIT:
             hard.append(f"{rel}: description {len(desc)} > {DESC_LIMIT}")
+        mod = str(fm.get("module", "") or "").strip()
+        mods_raw = fm.get("modules", "")
+        if isinstance(mods_raw, list):
+            mods = [str(x).strip() for x in mods_raw if str(x).strip()]
+        else:
+            mods = [x.strip() for x in re.split(r"[,，\s]+", str(mods_raw or "")) if x.strip()]
+        if mod not in VALID_MODULES:
+            hard.append(f"{rel}: module missing or not one of 13 modules: {mod!r}")
+        elif not mods:
+            hard.append(f"{rel}: modules missing (must contain primary module {mod})")
+        else:
+            bad_tags = [x for x in mods if x not in VALID_MODULES]
+            if bad_tags:
+                hard.append(f"{rel}: modules has non-13-module tags: {bad_tags}")
+            elif mod not in mods:
+                hard.append(f"{rel}: modules {mods} does not contain primary module {mod}")
         if not version:
             warn.append(f"{rel}: no version field (allowed for external/research skills)")
 
@@ -159,6 +190,8 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
             if not resolve_ref(ref, path.parent):
                 hard.append(f"{rel}: broken local reference: {ref}")
 
+    hard.extend(check_co_learn())
+
     if kb_base:
         hard.extend(check_kb_diff(kb_base))
 
@@ -172,8 +205,52 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
         if proc.returncode != 0:
             tail = (proc.stdout + proc.stderr).strip().splitlines()[-12:]
             hard.append("index check failed:\n  " + "\n  ".join(tail))
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "_tools/module_classify.py"), "--check"],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+        )
+        if proc.returncode != 0:
+            tail = (proc.stdout + proc.stderr).strip().splitlines()[-12:]
+            hard.append("module classify check failed:\n  " + "\n  ".join(tail))
 
     return report(hard, warn, len(files))
+
+
+def check_co_learn() -> list[str]:
+    """共学区命名门：只认 memory/co-learn/<side>/<YYYY-MM-DD>/<YYYY-MM-DD>_主题.md。"""
+    bad: list[str] = []
+    if not CO_LEARN.is_dir():
+        return bad
+    for side in CO_LEARN_SIDES:
+        base = CO_LEARN / side
+        if not base.is_dir():
+            continue
+        for p in sorted(base.iterdir()):
+            rel = p.relative_to(ROOT).as_posix()
+            if p.is_dir():
+                if DATE_DIR_RE.match(p.name):
+                    for f in sorted(p.iterdir()):
+                        if not (f.is_file() and f.suffix == ".md"):
+                            continue
+                        m = DATED_MD_RE.match(f.name)
+                        if not m:
+                            bad.append(f"{rel}/{f.name}: 文件名须为 YYYY-MM-DD_主题.md（日期前缀）")
+                        elif m.group(1) != p.name:
+                            bad.append(f"{rel}/{f.name}: 日期前缀 {m.group(1)} 与目录 {p.name} 不一致")
+                elif p.name in CO_LEARN_SPECIAL_DIRS:
+                    continue
+                else:
+                    bad.append(f"{rel}: 非日期目录（只允许 YYYY-MM-DD/ 与固定镜像位 personal-harness/）")
+            elif p.is_file() and p.suffix == ".md":
+                if not (p.name == "README.md" or p.name.startswith("00_") or DATED_MD_RE.match(p.name)):
+                    bad.append(f"{rel}: 共学区侧根只允许 00_* 索引 / README.md / 日期前缀笔记")
+    for p in sorted(CO_LEARN.iterdir()):
+        if p.is_file() and p.suffix == ".md":
+            if not (p.name == "README.md" or p.name.startswith("00_") or DATED_MD_RE.match(p.name)):
+                bad.append(f"{p.relative_to(ROOT).as_posix()}: 共学区根只允许 00_* / README.md / YYYY-MM-DD_*")
+    return bad
 
 
 def check_kb_diff(base: str) -> list[str]:

@@ -2,8 +2,9 @@
 name: rule-gate-authoring
 display_name: 规则与门禁编写
 version: 1.23.24
+modules: EI,VI
 agent_created: true
-module: SYS
+module: EI
 description: >-
   把"要求"写成可执行规则并配门禁的纪律：固定格式与稳定 ID、能脚本检查就必须落门禁与违规基线、
   共享层不许塞具体业务、进度通知用事件流而不是回调、缓存必须单一所有主并能标明所反映的输入。

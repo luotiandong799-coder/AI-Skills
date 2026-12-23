@@ -1,6 +1,8 @@
 ---
 name: cnki-paper-detail
 description: Read a CNKI paper's exact metadata, abstract and accessible full text, distinguishing abstract analysis from full-text reading.
+module: KI
+modules: KI
 ---
 
 # CNKI paper-detail

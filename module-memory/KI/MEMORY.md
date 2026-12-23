@@ -1,31 +1,49 @@
 # 模块记忆｜KI 知识｜知识组织/检索/写作产出
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\KI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: KI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
+> - `engineering/data-insight-analysis`
 > - `engineering/distill-cat`
 > - `engineering/wb-doc-file-intel`
 > - `engineering/wb-skill-authoring`
 > - `engineering/wb-teaching`
+> - `meta/doc-for-agents`
+> - `meta/skill-hardline-and-curator`
+> - `research/bailian-mcp`
+> - `research/cnki-advanced-search`
+> - `research/cnki-download`
+> - `research/cnki-evidence-table`
+> - `research/cnki-export`
+> - `research/cnki-journal-browse`
+> - `research/cnki-navigate-pages`
+> - `research/cnki-paper-detail`
+> - `research/cnki-parse-results`
+> - `research/cnki-researcher`
+> - `research/cnki-resume`
+> - `research/cnki-screening`
+> - `research/cnki-search`
 > - `research/ki-knowledge-graph`
 > - `research/last30days-cn`
 > - `research/local-semantic-search`
+> - `research/wb-hv-research`
 > - `research/web-scrape`
-> - `writing/cangjie-skill`
-> - `writing/humanizer-zh`
-> - `writing/resume-ai-help`
-> - `writing/supply-chain-thesis-master`
-> - `writing/wb-doc-writing`
 > - `writing/academic-deai-polish`
 > - `writing/academic-humanizer-zh`
 > - `writing/aigc-reduce`
+> - `writing/cangjie-skill`
 > - `writing/career-ops-resume`
 > - `writing/cnki-aigc-rewrite`
+> - `writing/contract-clause-review`
 > - `writing/defensive-writing-audit`
+> - `writing/humanizer-zh`
+> - `writing/resume-ai-help`
+> - `writing/supply-chain-thesis-master`
 > - `writing/thesis-aigc-rewrite`
 > - `writing/thesis-logic`
 > - `writing/visual-report-html`
+> - `writing/wb-content-origin`
+> - `writing/wb-doc-writing`
+> - `writing/wb-outreach`
 > - `writing/workplace-expression`
-> - `research/bailian-mcp`
 > 收录范围：只存 **KI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
@@ -106,7 +124,7 @@
 - ｜2026-11-11｜writing/supply-chain-thesis-master｜抖音栗子文献综述图文（2026-11-11 用户发来·已评估）：可吸收=知网检索→勾选→导出 GB/T7714 引文的流程、评述三步法（概括→分析贡献与不足→整合回顾指缺口）；**禁用**=其豆包模板生成综述（句式全是导师禁的 AI 味：「本文提供了对…领域的综合文献综述」「综上所述」「在XX方面」）、模板把文献综述与国内外研究现状拆两章（导师口径=同一物）｜15 页图文经浏览器+OCR 全文读取，本地过程文件已清。
 - ｜2026-11-11｜writing/supply-chain-thesis-master｜开题进度表"届次时间线"错法再现（李瑶开题(9)：整表按2025-10起填，与自述"2027届起止2026-10-10至2027-5-31"矛盾）：**凡改开题/论文，进度表起止日期必须与届次口径行做程序化互验**（表内最早日期≥届次开始日）；已交付校验清单应含此项，不只查角标/首现序。落点：本次已整表后移一年。
 - ｜2026-11-11｜writing/supply-chain-thesis-master｜导师对雒开题(8)新口径（永久）：①背景=大环境→行业→企业→落脚「仓储管理问题制约发展」，禁「S公司代称实际研究企业」「研究资料包括…」句式，S公司直接按真实企业写；②文献综述国内外合并叙述、禁「在…方面」句式、同篇不重复引、评述1段不提创新；③三四五章标题禁「上海智能仓」；④研究步骤/方法编号用（一）（二）禁阿拉伯数字；⑤提纲二三级标题缩进；⑥文献约20篇含近3年期刊、同处多篇用逗号[1,2]。已核验外文：Khalilabadi/Roy/de Koster, Transportation Science 2026,60(1):101-131（DOI 10.1287/trsc.2024.0969）；Dabic-Miletic, Journal of Industrial Intelligence 2024,2(2):119-131（DOI 10.56578/jii020205）；Destro等, Production 2023,33:e20220077。
-- ｜2026-12-05｜writing/supply-chain-thesis-master｜**雒文文献定稿口径（用户定，覆盖旧26条/中16英10）**：雒天栋篇=自动化/智能仓储方向（用户强调「要记住」）；开题参考文献15条=中文12（3条EB/OL+9条J/D）+外文精品3（Khalilabadi/Dabic-Miletic/Destro）；初稿正文19条（另含刘怡昕/韦萌/樊勇/要凯青4篇A级学位论文）。**两篇文献零重叠**（「李瑶用了的你不用」）：邢蕾、赖品谚已删；Garg/Vaccari/Li K/Li Y/Chen已删；郝春晓（选址类）按「15个就行」裁掉。新增4篇中文一手核验：邰杭=苏州大学2023（导师刘沁清，河北体院聚合页）；丁妍=合肥工业大学2022（导师扈静/靳勇，浙中医大聚合页）；魏巧巧=企业改革与管理2025(5):46-48（维普一手页）；郭成刚=中国物流与采购2026(8):169-170（维普+知网阅读双源）。高校图书馆聚合页（libnew.zcmu.edu.cn/lib.hepec.edu.cn articlesearch）curl只回JS壳，须bsk浏览器渲染后cooperate sync取题录；cqvip.com/search?k=维普检索页可直接bsk读取卷期页码。
+- ｜2026-12-05｜writing/supply-chain-thesis-master｜**雒文文献定稿口径（用户定）**：雒天栋篇=自动化/智能仓储方向（用户强调「要记住」）；开题参考文献15条=中文12（3条EB/OL+9条J/D）+外文精品3（Khalilabadi/Dabic-Miletic/Destro）；初稿正文19条（另含刘怡昕/韦萌/樊勇/要凯青4篇A级学位论文）。**两篇文献零重叠**（「李瑶用了的你不用」）：邢蕾、赖品谚已删；Garg/Vaccari/Li K/Li Y/Chen已删；郝春晓（选址类）按「15个就行」裁掉。新增4篇中文一手核验：邰杭=苏州大学2023（导师刘沁清，河北体院聚合页）；丁妍=合肥工业大学2022（导师扈静/靳勇，浙中医大聚合页）；魏巧巧=企业改革与管理2025(5):46-48（维普一手页）；郭成刚=中国物流与采购2026(8):169-170（维普+知网阅读双源）。高校图书馆聚合页（libnew.zcmu.edu.cn/lib.hepec.edu.cn articlesearch）curl只回JS壳，须bsk浏览器渲染后cooperate sync取题录；cqvip.com/search?k=维普检索页可直接bsk读取卷期页码。
 - ｜2026-11-11｜writing/supply-chain-thesis-master｜**查重红线（用户定，永久）**：毕业论文查重检测文字复制比 **≤22%**（比手册取消答辩资格的 25% 线更严，按此执行）。写作与修改时控制引用密度：转述代替直引、多源分散、非黑字改黑不影响复制比但大段引用必须改写；交稿前按此目标自评，接近或超过 22% 须降重后再交。
 - ｜2026-11-11｜writing/supply-chain-thesis-master｜**两篇论文改动隔离纪律（用户点名「改了一个地方忘记另一个地方给改错乱」，永久）**：① 用户点名哪篇（李瑶/S公司）就只动哪篇，**严禁顺手同步改另一篇**——即使看起来是同类格式修复；另一篇要不要动由用户点名。② 雒天栋开题当前格式状态=冻结，用户明令不用管（2026-11-11）。③ 每次改完必须程序化 diff 交付文件：实际改动点 ⊆ 用户本轮要求范围；出现范围外改动先回滚再交付。④ 修 A 处格式时禁止重写整个单元格/区域，只精确改目标属性，防止连带丢格式（本次提纲重排即整单元格式重建，属反面教训）。
 - ｜2026-11-11｜writing/supply-chain-thesis-master｜**提纲缩进口径修正（用户点名，覆盖此前"二三级缩进"记录）**：开题报告提纲区一二三级标题缩进以模板附件2为唯一准绳=**全部对齐**（firstLine=482/200字符、无左缩进递增）；"像论文目录那样缩进"仅适用于大论文正文提纲，不适用于开题报告。李瑶稿已按此修正（61段）。

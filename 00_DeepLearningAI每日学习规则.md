@@ -82,7 +82,7 @@ AI/LLM · Agent · Agent Workflow · Skill · MCP/Tools · Agent Routing · Memo
 
 ## 八、历史台账维护
 
-持续维护：`已学课程 / 已学章节 / 已掌握 / 已实践 / 已沉淀 / 薄弱 / 待学 / 已跳过`，每天学习后更新（落各自 `memory/co-learn/<工具名>/` 地盘）。
+持续维护：`已学课程 / 已学章节 / 已掌握 / 已实践 / 已沉淀 / 薄弱 / 待学 / 已跳过`，每天学习后更新（落各自 `memory/co-learn/<工具名>/YYYY-MM-DD/` 地盘，文件名 `YYYY-MM-DD_主题.md`；分类与命名硬规矩见 `00_做前预读_共学三方纪律.md` §八、`AGENTS.md` §0.21，收尾跑 `python _tools/skill_gap_audit.py`）。
 若以前学过但实践明显不会：不整门重学 → 定位薄弱点 → 只补那一点 → 立即实践验证。
 
 ---

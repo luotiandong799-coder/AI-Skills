@@ -1,6 +1,8 @@
 ---
 name: cnki-advanced-search
 description: Search CNKI with subject, title, author, institution, journal and date filters using the current advanced-search UI.
+module: KI
+modules: KI
 ---
 
 # CNKI advanced-search

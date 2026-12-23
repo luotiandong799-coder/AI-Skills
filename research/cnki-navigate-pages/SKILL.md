@@ -1,6 +1,8 @@
 ---
 name: cnki-navigate-pages
 description: Change CNKI result pages, page size or sorting while retaining the current search criteria.
+module: KI
+modules: KI
 ---
 
 # CNKI navigate-pages

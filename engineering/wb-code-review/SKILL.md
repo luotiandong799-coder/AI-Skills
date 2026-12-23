@@ -6,8 +6,8 @@ version: 1.17.6
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
-module: EN
-modules: EN
+module: VI
+modules: VI,EI
 ---
 
 # 严厉代码审查（wb-code-review）

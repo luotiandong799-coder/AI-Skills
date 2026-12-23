@@ -8,6 +8,8 @@ description: >-
   非随机对照的因果推断（走对应研究方法技能）。
 agent_created: true
 version: 1.7.4
+module: VI
+modules: VI,DI
 ---
 
 # wb-experiment-design（对照实验设计）

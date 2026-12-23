@@ -1,6 +1,8 @@
 ---
 name: cnki-search
 description: Search Chinese journal literature on CNKI by keywords; use for basic China National Knowledge Infrastructure searches.
+module: KI
+modules: KI
 ---
 
 # CNKI search

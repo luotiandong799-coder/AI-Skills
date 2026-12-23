@@ -4,6 +4,7 @@ display_name: 网关与本地服务加固
 version: 1.18.22
 agent_created: true
 module: SI
+modules: SI
 description: >-
   自建/自托管的 AI 网关、文档服务、本地 API 的加固口径：默认不公开可达、只对必要的三方可达；
   自带限流只覆盖"猜/灌/探"面而对认证后的工具调用不设吞吐配额；请求与响应体积有硬上限且超限即错误不是截断；

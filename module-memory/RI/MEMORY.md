@@ -1,9 +1,9 @@
 # 模块记忆｜RI 复盘｜经验/根因/改进
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\RI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: RI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
 > - `engineering/wb-debug-loop`
 > - `meta/ri-retrospective`
+> - `research/citation-fabrication-guard`
 > 收录范围：只存 **RI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
@@ -12,7 +12,7 @@
 - ｜2026-12-12｜meta/ri-retrospective（r1275B）｜GRAI=Goal回顾/Result结果/Analysis分析/Insight总结四步闭环，比 r767C AAR 四问多两道显式门：G 步须 SMART（目标不合理则结论无说服力）、I 步要提炼可复用规律非只列行动项；AAR 当场轻量、GRAI 项目级结构化沉淀｜证据：人民日报人民号《从复盘开始》+ MBA智库百科 + 赛轮学发 + 乐业上海四独立域；全文 references/r1275B_GRAI复盘法.md
 - ｜2026-12-12｜meta/ri-retrospective（r1275B）｜R 步结果对比四类=超出/基本一致/未达成/过程中新增目标（意外须单列，硬塞原目标分母=造假差距）；差距用数据量化（完成率80%/延期3天）非好坏形容词；A 步树状图核心问题→主因→要素层层递进或人/流程/资源/外部四维度，目的发现问题非追责｜同上四源逐字；GRAI 全库 0 专节（命中均 ORID/A3 异命题）
 - ｜2026-12-12｜meta/ri-retrospective（r1275B）｜Insight 少而精（真正有价值经验 2–3 条）+ 列优先级聚焦核心 + 形成文字持续积累 + 落地跟踪 owner/时间/验证标准；与 r751C「关闭≠修复」衔接（规律落成可验证字段），与 r767C AAR 分工（当场轻量 vs 项目级沉淀）｜同上来源
-- ｜2026-09-29｜00_WBAgent可靠性核心｜Agent 可靠性纪律（三方同守）：按任务复杂度触发可靠性机制（简单→快速通道；复杂/异常/不确定/高影响→启用机制）。
+- ｜2026-09-29｜00_WBAgent可靠性核心｜Agent 可靠性纪律（四方同守）：按任务复杂度触发可靠性机制（简单→快速通道；复杂/异常/不确定/高影响→启用机制）。
 - ｜2026-11-08｜meta/ri-retrospective（r706C）｜复盘触发条件必须在事故之前定义（客观阈值清单 + 任何干系人可提名），事后凭「好像不严重/已修好」决定是否复盘会系统性漏掉最有价值的失败；复盘文档是 artifact、复盘会是会议，文档须会前存在｜sre.google/sre-book/postmortem-culture/ 逐字 "define postmortem criteria before an incident occurs" + incident.io 指南；落地 `meta/ri-retrospective/SKILL.md` §7.1 → 1.1.0（首次纳入版本）
 - ｜2026-11-08｜meta/ri-retrospective（r706C）｜贡献因素/缓解因素/风险三分，拒绝单一根因：只找「那个根因」会漏掉让事故变严重的条件与让事故没更糟的条件（后者是「应保留」的证据）；行动项设过程动词门，Review/Explore/Investigate 无完成态，须改写成结果动词或该 review 导向的决定｜incident.io/guide/learn-and-improve/incident-reviews + /blog/why-post-mortem-action-items-die（WebFetch 全文）；落地 `SKILL.md` §7.2–7.3 → 1.1.0
 - ｜2026-11-08｜meta/ri-retrospective（r706C）｜行动项四种死法（无人具名/只写在复盘文档不进日常 tracker/是方向不是任务/无人检查）+ 第五种系统性问题须按「具名缺口+量化后果+具体方案+对层级的人+期限」升级；反近因偏差需 soak time 再承诺；无责≠无人负责（blame 向后、accountability 向前）；关闭只能是「已完成/显式降优先级写理由/升级」三态之一，静默腐烂到归档非法｜incident.io 两篇 blog 逐字 + soak time 指南；落地 `SKILL.md` §7.4–7.7 → 1.1.0
@@ -252,3 +252,11 @@
 - ｜2026-12-22｜meta/ri-retrospective（r1535B）｜Westrum 组织文化类型学（1988 会议报告/1993 章节/2004 BMJ Q&S 13(Suppl II):ii22-27）：文化=组织对问题与机会的响应模式，安全最关键问题是信息流（relevance/timeliness/appropriateness）；领导关注点塑造三型——个人权力→病态型、规则/职位/部门地盘→官僚型（默认状态）、使命→生成型，奖罚与资源跟随领导偏好｜证据：Westrum2004 一手PDF+DORA+psychsafety ≥5 独立域 2026-12-22 逐字；落 SKILL §r1535B→2.57.0 / refs/r1535B_Westrum组织文化类型学.md
 - ｜2026-12-22｜meta/ri-retrospective（r1535B）｜三型×六维：合作低/一般/高·信使被枪毙/被忽视/受训保护·责任推诿/狭窄/共担·桥接被阻止/容忍/鼓励·失败→替罪羊/正义/探查·新想法被压制/成麻烦/被落实；异常响应六档谱系 suppression→encapsulation→public relations→local fix→global fix→inquiry；复盘先问「坏消息到了之后系统怎么响应、信使有没有被保护」再谈个人问责｜证据：Westrum2004 Table1+DORA 逐字；落 §r1535B 独点2
 - ｜2026-12-22｜meta/ri-retrospective（r1535B）｜诚实边界：Westrum 明言类型学不是安全文化的直接测量，案例多系统检验少、文化—安全关系为假设；DORA 七点自评只看团队内趋势不可排名，MaPSCAT 五级/SAQ 六维不可混用；分工=§r796E 公正文化管事后如何对待个体、§r775C HRO 管持续可靠运作、§r901B Turner 管灾难孵化期｜证据：Westrum2004+psychsafety+CAAS+MRO 逐字；落 §r1535B 独点3；判重全库 Westrum 0 命中，四态=增
+
+- ｜2026-12-22｜meta/ri-retrospective（r1538B）｜Kelley 1967 三维归因/共变模型（立方体）：原因归行动者/刺激物/情境三选一，须用区别性（对其他刺激是否同样反应）、一贯性（跨时间场合是否稳定）、共识性（他人面对同刺激是否同样反应）三维协变判断，与科学判定充分/必要条件同构。｜证据：科普中国三维归因理论（王玮审校）+百度百科归因模型+维基归因理论+学者教材 ≥4 独立域 2026-12-22 逐字；落 SKILL §r1538B→2.58.0 / refs/r1538B_Kelley三维归因共变模型.md
+- ｜2026-12-22｜meta/ri-retrospective（r1538B）｜组合判据：低区别＋低共识＋高一贯→内部归因（行动者）；高区别＋高共识＋高一贯→外部归因（刺激物）；高区别＋低共识＋低一贯→偶然情境。单看一维会错（共识高指外、一贯高指内），须三维合看。｜证据：同上四域逐字；落 §r1538B 独点2
+- ｜2026-12-22｜meta/ri-retrospective（r1538B）｜★折扣原则：只有单次观察（单线索归因）时无法用协变框架，存在多个充分原因时对任一原因权重打折；复盘根因栏强制三列＋证据来源，缺列不写「根因是某人/某环境」，先补换对象/换时点/换人对照。与 §r1324B 韦纳自利偏差正交（那条管归因方向偏误，本条管归因成立的信息结构），与决策日志/反事实分工；判重共变模型/区别性 0 专节，四态=增。｜证据：同上四域逐字；落 §r1538B 独点3；豆包自留地 0 落地
+
+- ｜2026-12-23｜meta/ri-retrospective（r1560B）｜冰山模型四层因果链：Events（反应式）→Patterns（适应性）→Systemic Structures（流程/规则/资源/激励，设计性）→Mental Models（默认信念，变革性），每层解释上一层，反复出问题=干预停在水面之上。｜证据：SFU 复杂系统框架+CABI 学术论文+methodologywiki+zenofthinking ≥6 独立域 2026-12-23 逐字；落 SKILL §r1560B→2.59.0 / refs/r1560B_冰山模型.md
+- ｜2026-12-23｜meta/ri-retrospective（r1560B）｜★验收判据是「不改结构会不会再发生」并产出至少一个结构性干预+随时间测量的效果；说出心智模型时让屋里的人不舒服才说明触及真假设（Wade Institute）。5Whys 层间下钻，§r907B 系统基模画第三层反馈；与 §r1489E 双环学习分工（那条判改动作还是改假设，本条判停在哪层）。｜证据：Wade Institute+mutomorro+methodologywiki 逐字；落 §r1560B 独点2
+- ｜2026-12-23｜meta/ri-retrospective（r1560B）｜Causal Layered Analysis（litany/systemic/discourse/myth-metaphor）面向未来学叙事与世界观重构，系统思维冰山面向组织复盘与结构干预，同源形似不混称；Hall 1976 文化隐喻属机制画像非量化模型。判重全库 冰山模型/Iceberg Model 0 专节，四态=增。｜证据：SFU+拉脱维亚创新署 CLA Canvas PDF 逐字；落 §r1560B 独点3；豆包自留地 0 落地

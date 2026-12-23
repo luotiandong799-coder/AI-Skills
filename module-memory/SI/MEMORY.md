@@ -1,13 +1,19 @@
 # 模块记忆｜SI 安全｜全局安全治理
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\SI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: SI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
+> - `defaults/wb-storage-audit`
+> - `system/automation-delivery-contract`
+> - `system/credential-scoping`
+> - `system/gateway-hardening`
 > - `system/local-file-dedup`
+> - `system/plugin-market-triage`
+> - `system/remote-exec-world`
+> - `system/session-context-audit`
+> - `system/si-safety`
 > - `system/si-safety-governance`
 > - `system/skills-security-check`
 > - `system/windows-migrate-to-d-via-junction`
 > - `system/windows-ops-experience`
-> - `system/si-safety`（2026-11-08 新增：SI 模块载体，自动命中路由）
 > 收录范围：只存 **SI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
@@ -21,7 +27,7 @@
 - ｜2026-11-20｜si-safety-governance（r777C）｜string-prefix 校验可被 sibling-prefix 绕过：unzipper CVE-2026-17514 只查 resolved path 是否以目标字符串开头(indexOf!=0)无目录分隔符边界，/tmp/dest-evil 绕过(标准../../已挡)，是对 CVE-2018-1002203 修复再绕；三变体=经典/绝对路径条目/symlink(node-tar CVE-2021-32803)；检测靠每处解压 API 逐一验证+SAST source→sink，声明不防=竞态TOCTOU/已授权源恶意载荷/自写脆弱代码｜security.snyk.io SNYK-JS-UNZIPPER + safeguard cheat sheet 一手；落 §18
 
 - ｜2026-09-22｜rules/06｜禁 git 强推、push 试一次失败即弃（§0.6）；私密信息不入公开仓；重复技能=合并好点删差（§0.7）。
-- ｜2026-09-28｜00_总目录 §7｜技能库入库纪律：skills 仓每增/删/改/移动须当轮同步 00_总目录 §3/§4 + 共学三方纪律附录C；入库前过合规门禁（单源/8类归档/非空description/无旧路径/重叠先判按 rules/07 拍板不挂待定）；Qoder/豆包同守。
+- ｜2026-09-28｜00_总目录 §7｜技能库入库纪律：skills 仓每增/删/改/移动须当轮同步 00_总目录 §3/§4 + 共学三方纪律附录C；入库前过合规门禁（单源/8类归档/非空description/无旧路径/重叠先判按 rules/07 拍板不挂待定）；四方同守。
 - ｜2026-11-08｜system/si-safety-governance｜STRIDE/ATLAS/OWASP 是同一评估的三个缩放层级、按序跑（广角→技术缩放→组件映射）；映射须双向、加固预算按组件共现频次（推理端点 7/10、向量库 3/10）；检索层是信任边界｜shivam2003.com/posts/ai-threat-modelling 2026-11-08 实拉；C_SK §8.1
 - ｜2026-11-08｜system/si-safety-governance｜AI-native 威胁模型须补 inference flow 第四维 + worksheet 三行（model provenance / context-window trust boundary / tool-call authorization）；不可信输入枚举到 chat 之外；unexpected-but-permitted 调用当检测信号、连同触发 prompt 留日志；HITL 按 Bannerman Authority/Time/Understanding 验有效性｜ICOA training book + safeguard.sh 一手全文 + eliteai.tools 交叉；C_SK §8.2
 - ｜2026-11-08｜system/si-safety-governance｜模型权重是不可信供应链工件：pickle 反序列化即执行、load-time backdoor 早于首次推理；picklescan 四 bypass ⇒ 扫描通过≠安全，须补 load-time policy（hash 匹配签名+发布者白名单）与「加载时会发生什么」独立条目｜safeguard.sh 2026-07-09 一手全文；C_SK §8.3

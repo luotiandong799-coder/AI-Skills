@@ -1,6 +1,8 @@
 ---
 name: cnki-export
 description: Export CNKI citations natively or convert verified JSON, RIS or EndNote tagged records into UTF-8 BibTeX.
+module: KI
+modules: KI
 ---
 
 # CNKI export

@@ -2,8 +2,9 @@
 name: wb-skill-sync
 display_name: 技能同步运营
 version: 1.1.15
+modules: OI,EI
 agent_created: true
-module: EN
+module: OI
 description: >-
   技能库从外部源（GitHub 仓库/文件夹/单个技能）同步进运行时的运营纪律：接受更新才升版、已发布使用方钉旧版、
   审阅期间源又变则一次都不应用、连接冲突按作用域判、同步态只读且解绑不可逆、自动发现与限额口径、同步失败时

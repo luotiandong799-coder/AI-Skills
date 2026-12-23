@@ -111,6 +111,7 @@ def check_inject(check_only=False):
     need = ['GLOBAL RULES — INLINE', '0.0 用户命令最高', '0.11 Personal AI OS',
             '0.17 四方互通', 'GH 找同类', '0.18 论文', '0.19 个人 Harness', '20% 不合格', '6 证据优先',
             '4.1 本地化优先', '能不要插件就不要插件', 'skill 本地化为主', '能否本地 skill 化',
+            '0.21 仓库分类与命名', '13 大模块分类',
             '9.9%', '单篇最大相似率', '先判单篇', '8.5%']
     miss = [k for k in need if k not in cur]
     if not cur.startswith('<|im_start|>system:<project_instructions>'):

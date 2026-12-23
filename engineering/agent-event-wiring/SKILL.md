@@ -4,6 +4,7 @@ display_name: Agent 事件接线
 version: 1.18.24
 agent_created: true
 module: EI
+modules: EI
 description: >-
   把"等状态"改成"接事件"的接线纪律：轮询 Agent 状态是缺事件的设计信号（TOCTOU、重复建状态、
   无人拥有的生命周期、静默失败），按写入时点选事件而不是按状态选，没有事件就把事件加进拥有状态的包，

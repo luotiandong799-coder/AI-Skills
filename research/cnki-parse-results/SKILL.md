@@ -1,6 +1,8 @@
 ---
 name: cnki-parse-results
 description: Extract and deduplicate records from the currently open CNKI results page without changing the search.
+module: KI
+modules: KI
 ---
 
 # CNKI parse-results

@@ -1,14 +1,13 @@
 # 模块记忆｜TI 思考｜认知/分析/推理
 
 > 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\TI`　C 盘入口仅为 junction 镜像，不落实体。
-> 所属技能（`module: TI` 实测，源 `D:\腾讯AI\skills\00_总目录_所有AI入口.md` §3.6）：
 > - `agent/ai-input-enhancement`
 > - `agent/grill-me`
 > - `agent/prompt-library-40`
-> - `meta/ti-critical-reasoning`
+> - `engineering/wb-instruction-prior`
 > - `meta/shendeng-psychology`
 > - `meta/thinking-model-router`
-> - `engineering/wb-instruction-prior`
+> - `meta/ti-critical-reasoning`
 > 收录范围：只存 **TI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 

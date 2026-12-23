@@ -1,35 +1,71 @@
 # AI-Skills 技能仓库（唯一真身 D:/腾讯AI/skills）
 
-WorkBuddy 自定义技能 + 记忆 + 身份配置，版本管理并同步到 GitHub。豆包与 WorkBuddy 共用 `memory/co-learn/` 一起学习。
+WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（GitHub：`luotiandong799-coder/AI-Skills`）。
+**四层导航**：① 技能 = 8 类物理目录（`类别/技能名/SKILL.md`）② 能力视图 = 十三模块逻辑标签（`module:` / `modules:`）③ 分类总表 = `module-memory/00_技能分类总表.md` ④ 总入口 = [`00_总目录_所有AI入口.md`](00_总目录_所有AI入口.md)（任何 AI 先读它）。
 
-> 技能按职能分目录（2026-09-18 整理）。每个技能在 `类别/技能名/SKILL.md`。
-> 本地实时目录 `D:\腾讯AI\skills`（junction → `C:\Users\26719\.workbuddy\skills`）保持平铺；本仓库为分类归档。
-> `AGENTS.md` 留根目录（全局规则入口）。
+> ⚠️ **分类与命名硬规矩（2026-12-23 用户强制 · 全 AI 必知必守）**：全文见 [`00_做前预读_共学三方纪律.md`](00_做前预读_共学三方纪律.md) §八 与 [`00_总目录_所有AI入口.md`](00_总目录_所有AI入口.md) §7 ⑥；机检门禁 `_tools/skill_gap_audit.py`（pre-commit / pre-push 自动跑，不过直接拒提交拒推送）。
+> - 学习留痕只许 `memory/co-learn/<doubao|workbuddy>/<YYYY-MM-DD>/<YYYY-MM-DD>_<主题>.md`
+> - 技能只落 8 类目录之一，**根目录禁止平铺**
+> - 每个 `SKILL.md` 必写 `module:`（13 码之一）+ `modules:`（含主模块）
+> - 计数只许脚本生成：`python _tools/module_classify.py --fix`
 
-## 分类目录
+## 目录结构
 
-| 类别 | 说明 | 技能 |
+| 路径 | 内容 |
+| --- | --- |
+| `agent/ defaults/ engineering/ media/ meta/ research/ system/ writing/` | 8 类技能（142 个 SKILL.md），见下表 |
+| `module-memory/` | 十三模块镜像：`00_总索引.md`、`00_技能分类总表.md`（自动生成）、13×`MEMORY.md`；本地真身 `D:\腾讯AI\WorkBuddy数据\module-memory\` |
+| `memory/co-learn/` | 共学区：`doubao/` `workbuddy/` 按 `YYYY-MM-DD/YYYY-MM-DD_主题.md` 落盘，规则见 [`memory/co-learn/README.md`](memory/co-learn/README.md) |
+| `_tools/` | 校验与同步脚本（见「门禁与常用命令」） |
+| `.githooks/` | pre-commit / pre-push 门禁（`core.hooksPath=.githooks` 已启用） |
+| `00_*.md` | 根规则 / 入口：总目录、做前预读、记忆治理广播、每日学习规则、工具优胜劣汰治理、记忆管理规则等 |
+
+## 一、8 类物理归档（技能落点）
+
+| 类别 | 说明 | 代表技能（全量以 `00_总目录` §3 / `module-memory/00_技能分类总表.md` 为准） |
 | --- | --- | --- |
-| `engineering/` | 工程方法（调试/规格/验证/发布/技能工程/QA/教学/蒸馏） | distill-cat · wb-artifact-verification · wb-debug-loop · wb-execute-discipline · wb-release-maintain · wb-skill-authoring · wb-spec-driven · wb-ui-visual-qa · wb-teaching |
-| `defaults/` | 三件套（每会话默认长期开启） | wb-ponytail · wb-max-token-saver · wb-context-compressor |
-| `writing/` | 写作/文档/润色/简历/知识蒸馏/可视化报告 | wb-doc-writing · humanizer-zh · resume-ai-help · cangjie-skill · visual-report-html |
-| `media/` | 图像/音视频/生图/取证 | wb-visual-gen · image-processor · rg-ffmpeg-tools · wb-media-forensics |
-| `research/` | 调研/搜索/抓取 | agent-reach · user-centric-research · web-scrape |
-| `agent/` | 跨 agent 协作/拷问/提示词库 | agent-guild · grill-me · prompt-library-40 |
-| `system/` | 系统/文件/GitHub/浏览器自动化/会话与插件审计 | windows-migrate-to-d-via-junction · edge-pwa-shortcut · local-file-dedup · github · github-ssh-over-443 · browser-automation · session-context-audit · plugin-market-triage |
-| `meta/` | 仓库元信息（SkillHub 迁移记录、plugins） | _bm_skillid_migration.json · plugins/ |
+| `agent/` | 跨 agent 协作 / 拷问 / 提示词库 | agent-guild · grill-me · prompt-library-40 · ai-input-enhancement |
+| `defaults/` | 每会话默认长期开启 | wb-ponytail · wb-max-token-saver · wb-context-compressor · ci-context · wb-storage-audit · wb-flow-automation |
+| `engineering/` | 工程执行 / 验证 / 可靠 / 技能工程 / 文档情报 / 教学 | wb-execute-discipline · wb-debug-loop · wb-spec-driven · wb-artifact-verification · wb-agent-evaluation · wb-code-review · wb-review-gate · wb-release-maintain · wb-skill-authoring · wb-doc-file-intel · vi-fact-verification · ei-reliability · wb-tdd · … |
+| `writing/` | 写作 / 论文 / 简历 / 润色 / 采购 / 表达 | wb-doc-writing · humanizer-zh · resume-ai-help · cangjie-skill · visual-report-html · supply-chain-thesis-master · caigou-procurement · … |
+| `media/` | 图像 / 音视频 / 生图 / PPT / 取证 | wb-visual-gen · image-processor · rg-ffmpeg-tools · wb-media-forensics · wb-ppt-production · pi-audio · … |
+| `research/` | 调研 / 搜索 / 抓取 / 学术检索 | web-scrape · local-semantic-search · last30days-cn · user-centric-research · wb-hv-research · cnki-*(12) · … |
+| `system/` | 系统 / GitHub / 浏览器自动化 / 安全 / MCP | si-safety-governance · si-safety · mcp-builder · github · browser-automation · windows-agent-workstation · … |
+| `meta/` | 元技能 / 决策 / 复盘 / 记忆 / 进化 | mi-memory · personal-ai-os · di-decision-tradeoff · thinking-model-router · ri-retrospective · agent-evolution · pdi-forecasting · … |
 
-## 十三模块逻辑分类（跨 8 类的能力视图）
+## 二、十三模块逻辑分类（跨 8 类的能力视图 · 142/142 全标）
 
-- 每个 `SKILL.md` 带 `module:`（主模块）+ `modules:`（全部标签）；分类口径与计数见 [`00_总目录_所有AI入口.md`](00_总目录_所有AI入口.md) §3.6。
-- [`module-memory/`](module-memory/README.md) —— 十三模块分类镜像：`00_总索引.md`（13 模块清单与读取路由）+ `00_技能分类总表.md`（按 `module:` 自动生成的全部技能分类）+ 13 个模块的 `MEMORY.md`（`TI DI EI VI RI MI KI CI OI PI SI AI PDI`）。
-- 工具：`python _tools/module_classify.py --check`（对账）/ `--fix`（重生成分类总表）/ `--mirror <源目录>`（从本地 D 盘真身镜像记忆）。
+| 码 | 模块 | 主技能数 |
+| --- | --- | --- |
+| TI | 思考 | 7 |
+| DI | 决策 | 1 |
+| EI | 执行 | 18 |
+| VI | 验证 | 10 |
+| RI | 复盘 | 3 |
+| MI | 记忆 | 3 |
+| KI | 知识 | 43 |
+| CI | 上下文 | 5 |
+| OI | 编排 | 23 |
+| PI | 感知 | 14 |
+| SI | 安全 | 13 |
+| AI | 自适应 | 1 |
+| PDI | 预测 | 1 |
 
-## 共同学习区
-- 仓库总入口：[`00_总目录_所有AI入口.md`](00_总目录_所有AI入口.md)（WorkBuddy / 豆包 两方唯一入口，任何 AI 先读它）。
-- `memory/co-learn/` —— 两方共学：`workbuddy/` · `doubao/`，详见 [`memory/co-learn/README.md`](memory/co-learn/README.md)。
-- `memory/` —— 学习记录与共同学习区；`AGENTS.md` —— 全局规则。
+- 口径：`module:` 首字段 = 主模块；`modules:` = 全部标签（含主模块）。逐技能清单见 [`module-memory/00_技能分类总表.md`](module-memory/00_技能分类总表.md)；索引与读取路由见 [`module-memory/README.md`](module-memory/README.md)；计数实测见 `00_总目录_所有AI入口.md` §3.6。
+- 物理 8 类归档不变，十三模块只做逻辑分类 / 触发路由 / 缺口识别。
 
-## 同步约定
-- push：SSH over 443（`~/.ssh/config` 已配 `github.com → ssh.github.com:443`），一次推送，不重试、不启 VPN、禁止强推。
-- 同步时按上表把 `技能名/SKILL.md` 落到对应 `类别/技能名/SKILL.md`，**禁止在仓库根平铺技能**。
+## 三、门禁与常用命令（仓库根目录运行）
+
+```bash
+python _tools/skill_gap_audit.py                 # 结构硬门：frontmatter + 13 模块标签（13 码）+ 共学命名（pre-commit 自动）
+python _tools/skill_gap_audit.py --full          # 追加 module_classify --check（pre-push 自动）
+python _tools/module_classify.py --check         # 总表 / 总索引计数对账
+python _tools/module_classify.py --fix           # 重生成 00_技能分类总表.md（改技能 / 改标签后必跑）
+python _tools/verify_skill_index.py              # 00_总目录 §3 / §4 + 附录C 三表对账（--fix 重写三表）
+```
+
+## 四、同步约定
+
+- push：SSH over 443（`~/.ssh/config` 已配 `github.com → ssh.github.com:443`），一次推送，不重试、不启 VPN、禁止强推；`core.hooksPath=.githooks` 已启用。
+- 云主机学习后无 GitHub 凭据：本地 push 后云主机 `git fetch && git merge --ff-only origin/main` 保持同基（见 `memory/co-learn/00_云本同步协议.md`）。
+- 本地实时技能目录 `D:\腾讯AI\skills`（junction → `C:\Users\26719\.workbuddy\skills`）保持**平铺**（WorkBuddy 加载所需）；仓库为**分类归档**，禁止在仓库根平铺技能。

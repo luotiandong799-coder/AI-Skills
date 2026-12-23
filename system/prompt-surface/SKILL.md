@@ -2,8 +2,9 @@
 name: prompt-surface
 display_name: 模型可见文本分配
 version: 1.5.14
+modules: CI,OI
 agent_created: true
-module: SYS
+module: CI
 description: >-
   决定一段话该写在哪一层：单个工具的用法写进它自己的 schema description，跨工具的关系指导才进系统提示段，
   涉及别人提供的工具（用户/MCP/第三方插件）的规则要放在可信度更高的 harness 段。
