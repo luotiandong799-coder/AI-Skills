@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.14.14
+version: 1.14.15
 module: KI
 modules: KI
 ---
@@ -393,3 +393,12 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★容量与完整性是硬护栏，宁可失败不给半份**：单记录含 frontmatter ≤**5,000,000 UTF-8 字节**；ontology 与 manifest ≤**64 KiB**；目录深度 **8**；单次分区扫描 **100,000** 条目，官方明说这是**跑飞护栏不是容量预算**；frontmatter 嵌套 ≤20；诊断每次最多 1,000 条且标注截断；**扫描不完整即整体失败**；软链接与硬链接一律拒收。
 - **★store 只在首次使用时创建；丢了目录/manifest/db 只报 unavailable，绝不用空库顶替**（与知识治理侧"备份三件套"互补：那条讲要备哪三件，本条讲缺一片就别启动）。
 - **判重**：`caller authority` / scope 扣留 / 容量六项全库 0 命中；与 r951B-2（授权三分、无 save-only）分工：那条讲**授什么档**，本条讲**谁被问、读到哪、超限怎么办**。**提升层**：模型（检索域隔离与 scope 语义）／工具（容量护栏）／工作流（迁移前先修 scope）。
+
+## r1547B-2 · 原词检索与会话检索的边界：默认全网关可见、摘要不掩码（来源：docs.openclaw.ai `concepts/session-search`，4,674 字符，2026-12-23 r1547B 实拉；逐串命中 `Session search finds exact words in past conversations` / `Only user and assistant text is searchable` / `4096` / `25` / `300` / `32 KiB` / `90 seconds` / `Query words are literal text. Punctuation is not query syntax` / `A search without sessionKey can match the question you just asked` / `A timeout does not mean that nothing matches` / `By default (tools.sessions.visibility: "all"), an unsandboxed agent can search sessions of every agent on the Gateway, including other people's conversations` / `Excerpts are not masked and can contain credentials`）
+
+- **★两种检索别混用**：会话检索是**精确词语**匹配历史对话（只要用户与助手正文，**工具结果、推理、图片不索引**）；要按意思找、或找已保存的记忆文件，用语义记忆检索。拿语义检索找"原话"、拿原词检索找"同义说法"都会空手。
+- **★硬限制先记住，才不会误判"没有"**：查询 ≤4,096 码元、每次最多 **25** 条、每条摘要 **300** 码元、总结果 **32 KiB**、限时 **90 秒**；查询词是字面文本，**标点不是语法**；超时≠无结果（要缩小范围重试，不是判定不存在）。
+- **★不带会话键的搜索会命中你刚问的这句话**：命中的全是当前会话时，换更独特的词，或先用列表定位会话。
+- **★隐私默认值很激进**：默认 `visibility: "all"`，**未沙箱的代理能搜到网关里所有人的会话**，**摘要不掩码、可能含凭据**。给个人用要收紧到 `agent`/`tree`/`self`，或直接关跨代理访问；按人分会话并**不**限制工具看到什么。
+- **★定位靠三元组**：结果给 `sessionKey`+`messageId`+`sessionId`，用这三个把对话重开到该消息（即使会话后来被重置）；`indexing: true` 或完整性告警表示**结果可能不全**，稍后重试。
+- **提升层**：工具（检索参数与限额）／工作流（何时用原词、何时用语义）／可复用 Skill（"检索默认值=隐私暴露面"）。

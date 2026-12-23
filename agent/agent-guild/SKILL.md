@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.215.12
+version: 1.215.13
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -462,3 +462,13 @@ the CLI only adds atomicity and an audit trail.
 - **★委托的边界**：只覆盖原生 `sessions_create`/`sessions_spawn`，**不覆盖 ACP**；必须从网关会话发起，云 worker 与 CLI 代起的 spawn 用不了；被委托代理的助手工具保留授权但**不能再转授第三人**；撤授权只挡后续，**已开始的动作不回滚**。
 - **★`allow` 只能收窄**：`tools.subagents.tools.allow` 加不回被 profile 去掉的工具（例：`profile: "coding"` 有 web_search/web_fetch 但没 browser），要浏览器得在 profile 阶段 `alsoAllow: ["browser"]`，或对单个代理用 `agents.entries.*.tools.alsoAllow`；deny 永远优先。
 - **提升层**：工具（子代理工具面）／工作流（委托前先定 deny 与双名单）／可复用 Skill（"最小工具面 + 出生定格"）。
+
+## r1547B-1 · 嵌套委派的四道上限与"报告逐级回流"（来源：docs.openclaw.ai `tools/subagents/nesting`，4,697 字符，2026-12-23 r1547B 实拉；逐串命中 `sub-agents can start their own sub-agents down to depth` `5` / `maxSpawnDepth` / `maxChildrenPerAgent` / `maxConcurrent` / `runTimeoutSeconds` `900` / `announceTimeoutMs` `120000` / `Results flow back one level at a time` / `Do not poll` / `If a result arrives after the final answer was sent, review it and continue any unfinished work without repeating the earlier update` / `At maxSpawnDepth` `it gets none of these` / `keeps the per-sender tool policy`）
+
+- **★默认会一委派到底，必须自己封顶**：子代理还能再开子代理，默认深度 **5**（范围 1–5）；每会话活跃子代理默认 **5**（1–100）；每个父会话并发子运行默认 **8**；`sessions_spawn` 默认超时 **900 秒**；announce 等待默认 **120 秒**（不含排队时间）。**深度和并发不设，等于把"并行"变成"放大器"**。
+- **★结果逐级回流，不是全都直接回到主代理**：子报父、父汇总再上报、主代理回用户。所以中间层要负责合并，别指望所有原始结果直达顶层。
+- **★不要轮询**：起一次子任务，等完成事件；**禁止**轮 `sessions_list`、`sessions_history`、`/subagents list` 或拿 sleep 去探。
+- **★迟到的结果照收不重播**：最终答复已发出后才到的结果，复核后继续未完成部分，**不要重发一遍已说过的进展**。
+- **★工具面随深度变**：未到 `maxSpawnDepth` 的子代理有 `sessions_spawn`/`subagents`/`sessions_list`/`sessions_history` 以便管自己的孩子；到了上限就**全没有**；改 `maxSpawnDepth` 会同时改变已有会话的能力。
+- **★发起者的按发送者策略被冻结**：子代理保留启动者当时的 `toolsBySender` 策略，即使之后改过；它后来收到的新渠道消息才用当前策略。
+- **提升层**：工具（四道上限）／工作流（逐级回流）／可复用 Skill（"委派三不：不轮询、不越级、不重播"）。

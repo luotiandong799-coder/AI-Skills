@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.13
+version: 1.17.14
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -363,3 +363,12 @@ version: 1.17.13
 - **判据**：把云端会话当"临时沙箱 + 显式回传清单"，不要当双向同步盘；要长期留存的文件必须在网关侧 `git add`，下一次回合才会带上机器。
 - **提升层**：工具（回传边界）/ 工作流（冲突裁决与恢复命令）/ 可复用 Skill（"改 ignore 前先想回传面"的检查项）。
 
+## r1547B-3 · 删记忆删的是"来源会话"，不是"关于某人的事实"（来源：docs.openclaw.ai `concepts/memory-provenance`，9,087 字符，2026-12-23 r1547B 实拉；逐串命中 `You select sessions, not facts about a person` / `--participant selects sessions with that recorded actor ID. It does not search memory text for a name` / `An entry with any selected source is removed whole` / `A forgotten session stays out of the index, even with memory index --force` / `An empty preview means nothing more matched. It does not prove that no related information remains` / `deletes immediately unless you pass --dry-run` / `Original transcripts and archives` / `Reminders` / `Paraphrases and other copies` / `Other agents` / `curatedWrites` / `If deletion fails, some data may already be gone`）
+
+- **★删除的粒度是会话，不是事实**：`--participant` 选的是"有该参与者记录的会话"，**不会按名字去搜记忆正文**；命中会话的**全部内容**都会被清（不只是那个人的话）。要按人清干净，得逐个代理先 `--dry-run` 看解析出的会话列表。
+- **★带任一被选来源的条目整条删**：哪怕它还有别的来源；导入行、搜索索引、短期记忆、被精确引用的整行、嵌入缓存都会连带清理，其他笔记仍可搜但可能要重建嵌入。
+- **★删了就留不住的只有索引侧**：被忘记的会话**即使 `memory index --force` 也不会回来**——但仅限该代理该会话 ID，不等于"同一个人以后不再产生记忆"。
+- **★"删不干净"的清单要提前说**：原始 transcript 与归档、提醒/自动化里抄走的文字、无来源记录的记忆、自由编辑（`curatedWrites` 只列尝试、不删文件也不标出哪几行）、转述与其他副本（导出、备份、别的插件库、拷贝文件）、**其他代理**——都得单独处理。**预览为空只代表"没更多匹配"，不代表没有残留**。
+- **★默认无确认、默认真删**：不加 `--dry-run` 就直接删除；敏感清理前先暂停代理与其他写入方，事后**再跑一次预览**核对。
+- **★失败后不许手删原始记录**：修好报错的存储/文件系统问题，重跑同一条命令，再用 `--dry-run` 复核；**删除失败时可能已经删掉一部分**。
+- **提升层**：工作流（先预览再删、删后复查）／可复用 Skill（"记忆删除=来源审计 + 残留清单"）。
