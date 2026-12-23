@@ -289,3 +289,11 @@ description: >-
 - **★旧名 `.clawdhub` 仍在用**：排查老安装要同时认新旧两个目录名，否则会得出"没有元数据"的错误结论。
 - **★判据**：回答"这个技能是谁的、哪个版本、是否被改过"，读这两个文件；**不要用目录名、README 或修改时间推断来源**。
 - **判重**：`origin.json` 全库 3 处、`lock.json` 11 处，均未把"来源文件 vs 锁定文件"的分层与 legacy 名兼容写清，重叠 <20%。**提升层**：工具（溯源读点）/ 工作流（排障顺序）。触发词：origin.json、lock.json、.clawdhub legacy、install metadata、workdir install state。
+
+## r1562A-3 · 清单校验分三档：结构、目录、语义，别拿第一档当合格证（来源：GitHub `sickn33/agentic-awesome-skills`·`docs/users/aas-core.md`（SHA `63d0205fa12ca87a58d775069141237b83c0fc82`，33 KB，2026-12-23 r1562A 经 GitHub MCP 实拉全文）；逐串命中 `A made-up ID can pass this check` / `validationScope: "structure"` / `catalogChecked: false` / `aas stack validate --catalog` / `catalogChecked: true` / `Structural and identity validity does not certify semantic fit, compatibility, setup correctness, operational safety, or safety to apply` / `writes only the requested plan artifact and does not materialize skills` / `The immutable plan binds the manifest, runtime, catalog, target identity, current managed state, and exact logical operations` / `stack apply and stack recover remain experimental and require explicit opt-in`）
+
+- **★三档作用域要说清，第一档几乎不设防**：①结构档只看字段、ID 语法、重复——**编造的 ID 也能过**（`A made-up ID can pass this check`，返回 `validationScope: "structure"`、`catalogChecked: false`）；②目录档再核对钉版目录的包名/版本/摘要与**每个 ID 是否真实存在**（`--catalog`，返回 `catalogChecked: true`）；③语义档（适配性、兼容性、安装正确性、可安全应用）**任何工具都不给**。→ 判据：**凡是导入或手改过的技能清单，必须跑目录档**；只跑结构档等于没查。
+- **★"结构+身份都有效"不等于"能用"**：原文直接划界——不认证语义适配、兼容、安装正确性、操作安全、是否可应用。→ 判据：把校验结果对外表述成"格式合法、ID 存在"，不要写成"验证通过可安装"。
+- **★计划是只读产物，不是执行**：`plan` 只写计划文件，**不落技能、不改目标状态**；计划把清单、运行时、目录、目标身份、当前托管状态和具体操作绑在一起，且**不可变**。→ 判据：让用户看的就是这份不可变计划；任何"顺手装一下"都越过了它。
+- **★应用与回滚是实验性开关**：`apply`/`recover` 明确标注 experimental、需显式 opt-in，不在安全承诺内。→ 判据：默认交付停在"计划已审"这一步。
+- **判重**：`A made-up ID can pass` 0 · `catalogChecked` 0 · `validationScope` 0 · `immutable plan` 0；与 §r1467B-1（栈清单：只读校验+安装前预演+发现清单分离）同一工具的**上一版**结论，本条增量是**三档作用域的差别与"结构档形同虚设"**、计划的不可变绑定、apply 的实验性边界，重叠约 45% 但独有增量 >40%，故合并保留增量。**提升层**：工作流（导入清单的强制校验档位）／可复用 Skill（"三档校验"清单）。触发词：validationScope、catalogChecked、made-up ID passes、immutable plan、apply opt-in。

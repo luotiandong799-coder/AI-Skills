@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.14
+version: 1.5.15
 modules: CI,OI
 agent_created: true
 module: CI
@@ -211,3 +211,12 @@ description: >-
 - **★`--force` 是人工授权项，不是默认便利**：条文写明"未获明确授权不得使用"；用前必须先读现有主文件，判断覆盖是否有据。
 - **★持久化必须显式给输出根**：不给 `--output-dir` 时，文件落在"工具碰巧运行的那个目录"，会写歪到子目录或临时路径——落盘路径要由调用方指定到项目根。
 - **判重**：与 `prompt-surface` 既有条目（谁该写进系统段/工具描述/harness 段）主题相邻但**维度不同**：那几条按"可信度与工具集"分层，本条按"作用域（全局 vs 单页）"分层并只保留偏差；`override` 在库内 80 文件多为覆盖语义，无"只写偏差 + 已存在即跳过"组合。**提升层**：工作流（分层规格读写顺序）/ 可复用 Skill（主从规格模式 + `--force` 门）。触发词：MASTER.md、Global Source of Truth、page overrides、只写偏差、skip unless --force、output-dir 必给。
+
+## r1562A-1 · 指令面不是一条通道：人设/技能/记忆/用户档案各走各的注入路径，超限是拒不是缩（来源：docs.openclaw.ai `plugins/codex-harness/workspace-bootstrap-files`（正文 28,317 字符，2026-12-23 r1562A 一手实拉）；逐串命中 `OpenClaw replaces Codex's default model prompt with its own instructions` / `Codex loads it. On restricted turns, OpenClaw sends a copy` / `Lightweight cron turns omit skills` / `Copies in the turn are sent when a thread starts, resumes after a restart, or compacts, and when the content changes` / `Edits apply on the next turn` / `OpenClaw reloads an idle thread with the new instructions and keeps its history` / `OpenClaw adds the new text as a message instead` / `Older persona text and instructions stay in the history` / `A new subagent without inherited history can get the older text` / `Added context over 256 KiB, or a request over 32 MiB, is rejected, not shortened` / `They stay in the cached prompt and survive compaction` / `When you remove a file, OpenClaw tells Codex that it no longer applies`）
+
+- **★同一个"指令"在宿主里至少四条通道，别当成一段文本**：`AGENTS.md` 由 CLI 自己加载（受限轮由宿主送一份副本）；人设 `SOUL.md`/`IDENTITY.md`/`USER.md` 走 thread instructions；技能清单与记忆插件指引也走 thread instructions，但**轻量 cron 轮直接省略技能**；个人 `users/<profile-id>/USER.md` 只在托管连接上逐请求追加。→ 判据：写"全局规则"前先问它属于哪条通道——写错通道会出现"主对话生效、定时任务里不生效"这种半生效。
+- **★副本只在四类时点重发**：线程开始、重启后恢复、压缩后、内容变更时。没变就不重发，所以"改了文件但没到重发时点"不会立刻生效。→ 判据：**别把"文件已改"当成"模型已知"**，验收要等到对应时点或触发一次内容变更。
+- **★编辑生效有三条路径，必须知道自己在哪条**：空闲线程→**带新指令重载并保留历史**；线程正被后台命令/子代理占用或在 incognito→**把新文本当一条消息追加**（不是替换指令）；旧人设文本**仍留在历史里**，且"没有继承历史的新子代理"可能拿到**旧版本**。→ 判据：改完规则要确认"是重载还是追加"，涉及子代理时还要确认它继承的是新还是旧。
+- **★超限直接拒，不静默缩短**：新增上下文 >256 KiB 或整请求 >32 MiB 会被拒绝（`rejected, not shortened`），处理办法是**减预算/少挂附件**，不是让它自己截。→ 判据：长指令面要在写入前算体积，别指望运行时帮你压。
+- **★技能/人设/记忆指引留在缓存提示里并活过压缩，删文件要显式告知"不再适用"**：这类内容不随压缩丢失；删掉后宿主会主动告诉模型该文件失效——所以"删了就等于没教过"是错的，历史里还在。
+- **判重**：`rejected, not shortened` 0 · `Older persona text` 0 · `Lightweight cron turns omit skills` 0 · `survive compaction` 仅本条；与 §r1235A-1（cron scratch 的 256 KiB 上限）同为体积闸但对象不同（静默上下文 vs 注入指令面），重叠约 20%；与 §r1557C-3（提示省略仍可回读）分属"注入通道"与"可获取性"两轴。**提升层**：工作流（改指令前的通道判定 + 生效路径确认）／可复用 Skill（注入面自检四问）。触发词：bootstrap files、thread instructions、reload idle thread、rejected not shortened、256 KiB、轻量 cron 省略技能。
