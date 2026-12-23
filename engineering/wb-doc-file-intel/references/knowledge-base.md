@@ -315,3 +315,12 @@
 - **★两条边界参数含义不同**：`maxPages` 是**上限**，`pageNumbers` 是**显式选集**——前者截断、后者挑选。判据：要某几页就传选集，别用 `maxPages` 假装"只看这三页"。
 - **★说不清就省略，不要填假**：无法确定这些事实时**不返回 `metadata`**；编一个 `pages.total` 会让下游的截断判断永久失真。
 - **★提升层**：工具（抽取器返回契约）／可复用 Skill（文档处理的"覆盖度声明"）。触发词：pages.processed、pages.total、selection、truncated、maxPages vs pageNumbers、omit metadata。
+
+## r1573B-1 · 编码不合规的源文件一律拒收，不许"写个替换字符凑过去"（来源：docs.openclaw.ai `releases/2026.11.5`（217,949 词）与 `releases/2026.10.6`（6,581 词），2026-12-24 r1573B 一手实拉；逐串命中 `Hermes migration previews now stop and report filesystem errors when reading source directories or skills fails instead of silently omitting files` / `refusing the file with a UTF-8 error instead` / `Fixes Hermes migration silently importing replacement characters from malformed UTF-8 configuration, dotenv, or credential files instead of reporting the encoding error` / `Hermes and Claude imports no longer touch instruction files that aren't valid UTF-8. To import one, back up the original, convert a copy to UTF-8, and run the import again`）
+- **★解码失败的正确行为是"拒收 + 报编码错"，不是"用 U+FFFD 顶上"**：历史缺陷正是**静默写替换字符**——文件看似导入成功，内容已悄悄损坏。拒收（`UTF-8` 错误）比"成功但变形"正确得多。
+- **★四类文件同等对待**：指令文件（`CLAUDE.md` / `MEMORY.md`）、配置、`.env`、凭据文件——**任何一类非法 UTF-8 都拒收**，不许"配置类就宽容一点"。
+- **★预览阶段读不到就必须停**：迁移/导入预览遇到**读目录或技能失败**时**停下并报告文件系统错误**，不许**静默省略**那些文件。判据：**预览里少了的文件必须能被解释**，否则这次预览不算数。
+- **★修复姿势固定三步**：**备份原件 → 拷一份转成 UTF-8 → 用副本重跑导入**。不要就地强转（截断/替换会毁掉原件），也不要跳过备份。
+- **★判据**：导入完成后抽样比对"源文件字节 → 目标文本"，出现 U+FFFD 替换符即视为失败；宁可整份不收。
+- **判重**：`replacement character` 全库 1 处仅出现在 r1409B 留痕的"未采信说明"里（当时判体量不足），**从未落地**；`UTF-8 错误` 0 · `refusing the file` 0 · 本技能内 `UTF-8` 0。重叠 0%。**提升层**：工具（导入保真）／可复用 Skill（迁移三步）。
+- 触发词：非法 UTF-8、替换字符、拒收不降级、预览不许静默省略、备份转码重导。

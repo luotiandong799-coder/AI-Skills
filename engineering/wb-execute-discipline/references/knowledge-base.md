@@ -28043,3 +28043,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **落地用法**：所有"先查表再决策"的脚本，把三态写进返回：`found / not_found / lookup_failed`；`lookup_failed` 只允许重试或上报，**禁止映射成 `not_found`**，并在日志里区分两者（便于事后判断是"真没有"还是"当时查不到"）。
 - **判重**：`查表失败` 0 命中 · `空集顶替` 0 命中 · `空白名单` 5 处均为别义（控件的"白名单为空"配置语义）；与"fail closed"类条款重叠约 40%，增量在**pending 而非拒绝 / 禁代发审批 / 失败不改变既有放行**三点。**提升层**：工作流（三态决策）／可复用 Skill（lookup_failed 语义）。
 - 触发词：lookup failed ≠ empty、keep pending、不发配对码、empty allowlist 陷阱、三态 found/not_found/lookup_failed。
+
+## r1573B-4 · 停止权跟"人 + 会话访问权"，不跟发起设备；一次停止要覆盖在跑、排队与后续跟进（来源：docs.openclaw.ai `releases/2026.11.5`，217,949 词，2026-12-24 r1573B 一手实拉；逐串命中 `You can use Stop in the Control UI on another device to stop work you started, even after the original device disconnects` / `This covers active runs, queued messages and follow-on work OpenClaw is still tracking` / `You need to be signed in as the same person with access to the conversation, and this doesn't let you stop someone else's work`）
+- **★发起设备掉线不等于任务失控**：**同一人**在**另一台设备**上、对该会话**有访问权**即可停止。判据：**停止的授权主体是人＋会话，不是那台机器**。
+- **★一次停止要覆盖三类活**：**active runs**（在跑的）、**queued messages**（排队的）、**follow-on work**（它还记着的后续工作）。只停当前那一个 run，剩下的会接着把活干完——"停了但没停干净"。
+- **★权限边界是"不能替别人停"**：不是同一人的会话，即便看得见也不能停。判据：**能停 = 同一身份 + 该会话访问权**，二者缺一不可。
+- **★运维含义**：设备切换/掉线时先找"会话级停止"，别去源机器上杀进程——源机器可能已经不在了，而任务仍在服务端继续。
+- **判重**：`follow-on work` 0 · `queued messages` 11 处均为队列行为描述、无"跨设备停止"语境 · `Stop in the Control UI` 0。与本轮 B-3 分工：B-3 讲**权限被撤**时的自动断流，本条讲**人主动停**的授权与覆盖面。重叠约 20%。**提升层**：工作流（中断纪律）／可复用 Skill。
+- 触发词：跨设备停止、发起设备掉线、停止覆盖排队与后续、不能替别人停、会话级中断。

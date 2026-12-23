@@ -4271,3 +4271,12 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - 触发词：OPENCLAW_PROFILE 每终端、LaunchAgent 丢环境、装同版本、git-install 不搬走、Managed by OpenClaw.app。
 
 ## r1572B-4 · 换"谁负责更新"之前，先钉住 profile 与版本（来源：docs.openclaw.ai `platforms/mac/switch-to-npm`，685 词，2026-12-24 r1572B 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572B-4。要点：每个终端先 `export OPENCLAW_PROFILE`（否则可能选中"装 App 时"的 profile）；卸 LaunchAgent 会丢它独有的环境，先搬进配置/`.env`；`gateway status --deep --require-rpc` 读出当前版本并**装同一版本**，读不出就停手；`<state>/git-install` 不搬走则 `gateway install` 会把服务挂回 App 发布目录、`update` 直接拒（`Managed by OpenClaw.app`）。**提升层**：工作流（更新通道接管）／可复用 Skill（换管理者先对齐版本与 profile）。触发词：OPENCLAW_PROFILE、LaunchAgent 丢环境、装同版本、git-install。
+
+## r1573B-2 · 卡住的更新要先解租约再重试；回退要"备份 + 对应构建"成对留（来源：docs.openclaw.ai `releases/2026.11.5`（217,949 词）与 `releases/2026.10.3`（2,750 词），2026-12-24 r1573B 一手实拉；逐串命中 `Keep a verified pre-upgrade backup and its matching build when you need the option to return to an older release` / `blocked updates falsely reporting that another update is already running when a failed or cancelled updater still holds installation custody, naming the lease holder and repair steps instead` / `Updates can clear eligible leftover recovery work and archive completed update records that previously blocked the next upgrade` / `Already-blocked older updaters need the manual installation or recovery first step; an independent recovery helper can preserve the completed record and unblock the original updater` / `Doctor can remove an eligible abandoned npm updater copy that prevents the next update` / `Keep the recovery journal and its permissions intact` / `Keep the whole build directory together`）
+- **★"另一个更新正在运行"多半是假象：真因是残留租约**：失败或被取消的 updater **仍持有安装租约**，系统就报"已有更新在跑"。新版本的正确做法是**指名租约持有者并给修复步骤**。判据：**看到"已在运行"先查持有者，不要等它自己结束**。
+- **★解卡要在"受影响的那个安装"里做**：等 updater 工作进程结束 → 在**出问题的安装目录**执行 `doctor --fix` 清掉废弃的 updater 副本 → 再重试；**恢复日志与它的权限必须原样保留**（那是证据，也是下次的钥匙）。
+- **★老版本被卡住时：先手动装/先走恢复，再谈自动**：已卡死的旧 updater 需要**手动安装或恢复的第一步**；独立恢复 helper 的作用是**保住"已完成"记录**再放行原 updater——不是重置一切。
+- **★能自动清的只有"合格残留"**：符合条件的残留恢复工作与已完成更新记录可以归档/清理，但**"合格"是前置条件**，不是"看到就删"。
+- **★回退的资产是"一对"：可验证备份 + 与之匹配的构建**：只有备份没有对应构建，回到旧版本这一步仍然做不到；**整个构建目录要整份保留**，缺服务运行时检查的旧产物需要**重建**。
+- **判重**：`matching build` 0 · `installation custody` 0 · `recovery journal` 0（本库）· `lease` 仅泛用。与 §r1573A-1（升级前体检与拒装）、§r1572B-4（换更新负责人前先钉 profile）分工：A-1 管"要不要升"，本条管"卡住怎么解、怎么回退"。重叠约 25%。**提升层**：工具（解卡命令面）／工作流。
+- 触发词：已在运行是假象、租约持有者、doctor --fix 清 updater、保留恢复日志、备份配构建、构建目录整体保留。

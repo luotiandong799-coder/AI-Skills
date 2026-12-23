@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.1
+version: 1.3.2
 module: SI
 modules: SI,EI
 ---
@@ -447,7 +447,6 @@ modules: SI,EI
 ## r1460A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1461B-1 · 恢复路径会悄悄降级安全：功能跑通了，原流程的保护要求被丢掉（来源：arXiv 2611.33605《The Detour Is the Danger: Workflow Security Downgrades in LLM Agent Recovery》，2026-11-25 提交（v2 12-03），可执行 MCP/Skill 环境故障注入 × 7 个 LLM × 12 个任务模板 × 3 个安全敏感域 + 864 次独立评测；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.33605` 0 · `security downgrade` 0）（**正文已下沉** `references/r1461B-1_恢复路径安全降级.md`，零丢失）
 
-
 ## §r1485C · STRIDE 威胁建模：逐元素过六类而非靠「想到的攻击」（SI · 2026-12-20 实拉，Microsoft Learn+Kohnfelder/Garg1999+vanara-agents+Wikiwand ≥4 独立域一手，3 独点；全文 `references/r1485C_STRIDE.md`）
 
 - **摘要**：STRIDE 六类各违反一安全属性：S认证/T完整/R不可否认/I机密/D可用/E授权。元素类型→适用类别映射(进程六类全适用最暴露；存储不可被 spoof；数据流仅 T/I/D)避免浪费也不漏。STRIDE 只分类不评级，配 Likelihood×Impact 或 DREAD；Elevation 必查服务端授权(IDOR)。全文 refs。
@@ -498,3 +497,4 @@ modules: SI,EI
 ## r1542C-1 · 间接注入靠"随机边界包裹"，但它只是软约束——真正的兜底是隔离执行上下文＋收紧工具面（来源：docs.openclaw.ai `security/THREAT-MODEL-ATLAS/execution`，8,525 B，2026-12-23 实拉）
 - **★包裹要用攻击者猜不到的边界，且它只是软约束**：缓解手段是 `random-boundary XML-style markers`（每次随机、闭合标签不可预测）＋同形字/特殊 token 归一化＋安全声明；官方自评 `remains soft guidance an adaptive attacker can erode`，推荐动作是 **wrapped content 走独立执行上下文**、按可接受损害收紧工具与沙箱。→ 判据：包裹只提高门槛，真正的边界是"读外部内容的上下文没有工具权"。
 - **★按"执行率＋掩盖率"双记分，别用静态防线对抗自适应攻击**：2026 众包竞技场按"执行＋是否掩盖痕迹"计分，直接注入成功率 Claude Opus 4.5 `0.5%`、Gemini 2.5 Pro `8.5%`；同页写明**自适应攻击者对当前最优防御仍可超 80%**，工具参数注入残余风险 **High**（`relies on user judgment`）。→ 判据：报防御必须写清"哪种攻击者、什么记分口径"，只说"挡住了"等于没测。**判重**：`random-boundary`、同形字归一化、三组数字全库 0 命中；与 OWASP LLM01 Dual-LLM 分工：那条讲架构隔离，本条给包裹形态＋失效边界＋记分口径。**提升层**：模型（上下文隔离）／工作流／可复用 Skill（记分口径）。
+## r1573B-3 · 撤权要沿"排队／在跑／待发"三路一起生效：失去操作权即失败、可取消、回复扣留（全文见 `references/knowledge-base.md` §r1573B-3，本行仅留路径）
