@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.23.1
+version: 1.23.2
 agent_created: true
 module: SI
 modules: SI
@@ -13,7 +13,6 @@ description: >-
 ---
 
 # 会话上下文体检
-
 ## 用法
 
 ```powershell
@@ -498,3 +497,4 @@ node ...\audit.mjs --json
 - **★召回是独立子代理，权限只到记忆工具**：关联弱就直接返回 `NONE`，主回复不带额外上下文继续；不因"召回了但没命中"改写答案。
 - **★跳过要留痕但不许自由发挥**：无意图跳过与召回不可用只追加一条**固定、有界**的结果说明，避免模型自己编理由。→ 判据：**让后台任务吃"个性化记忆"是事故不是贴心**；个性化只服务人在场的对话。**提升层**：工作流（召回准入面）/ 工具（按投递来源判定）。触发词：active memory、召回准入、NONE、后台不召回、投递来源判定。
 ## r1567A-3 · 会话"删除"vs"转移"：同 key 新 id＝转移不清绑定；回退用上下文重置、压缩不触发；清理幂等可重试（全文见 `references/knowledge-base.md` §r1567A-3，本行仅留路由）
+## r1573A-3 · 续跑权归"拥有会话的运行时"：目录能看≠能续、外部 transcript 不搬家、导入改名不覆盖后续编辑（全文见 `references/knowledge-base.md` §r1573A-3，本行仅留路径）

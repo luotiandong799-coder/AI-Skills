@@ -492,3 +492,12 @@
 - **★事务提交之后不要"恢复绑定"，删除后的钩子只是通知**：会话事务已提交后再把绑定写回去＝复活一个已删会话；**post-delete 钩子只能用来通知，不能用来移除持久绑定**。→ 判据：**"删除事件里顺手把 DB 里的绑定删掉"是错的层级**——绑定更新应在事务内完成。
 - **提升层**：工作流（删除/转移/重置三路分流）／工具（清理幂等与锁序）／可复用 Skill（"同名不同 id＝转移"判据）。
 - **判重**：全库 `transfer, not a deletion` 0 · `withSessionDeletion` 0；`assertCurrent` 已有 16 处（§r963C2-6 等）本条只引用不重复；与 §r1503A-2（后台产出投影）分层：那条管**回放角色**，本条管**会话身份与绑定生命周期**，重叠 <15%。
+
+## r1573A-3 · 续跑权归"拥有会话的运行时"：目录能看≠能续、外部 transcript 不搬家、导入改名不覆盖后续编辑（来源：docs.openclaw.ai `releases/2026.8.1/quality-of-life-improvements`，6,482 词，2026-12-24 r1573A 一手实拉；逐串命中 `Resume support depends on the runtime that owns the session` / `OpenCode and Pi catalogs are view-only, paired-computer actions need an opted-in capable host and an eligible session, and external transcripts remain with their original runtime` / `An eligible Claude Code continuation also brings its chosen color and renamed title into OpenClaw without replacing later edits` / `The observer can be disabled and requires an available utility model` / `Durable progress cards survive reloads and reconnects`）
+- **★能不能续跑由"谁拥有这个会话"决定，不由"列表里有没有"决定**：会话目录可以**跨运行时聚合**（Codex / Claude Code / OpenCode / Pi），但**续跑要该运行时自己有这个能力**；**OpenCode 与 Pi 的目录是只读**，配对机上的动作还要**该主机主动开启**且会话本身合格。
+- **★外部 transcript 留在原运行时，不搬进来**：外部运行时的记录**不迁移**——要接着干，得回到**原运行时**那条路，而不是把它复制成自己的。判据：**"看得见历史"不等于"能接管历史"**。
+- **★导入元信息只增不改**：从别处带过来的**颜色与改名标题**会一起带进来，但**不覆盖之后发生的编辑**——导入是"补一个初始视图"，不是"恢复旧状态"。
+- **★旁挂观察者要单独的门槛，也必须能关**：会话观察者能摘要、答疑、出时间线、提醒，但**需要可用的 utility model**，且**必须可禁用**。判据：**辅助角色不能成为硬依赖**。
+- **★进度要在重连后仍在**：持久进度卡**跨刷新与重连存活**——进度是状态，不是流式消息的副作用。
+- **判重**：`view-only` 0 · `adopted` 0 · `observer` 0（本库）· `utility model` 1 处为进度提醒条件、非会话观察者。与 §r1567A-3（删除 vs 转移）分工：那条讲同一 key 换 id 的绑定语义，本条讲**跨运行时的续跑所有权**。重叠约 20%。**提升层**：工作流（会话接力）／可复用 Skill。
+- 触发词：续跑所有权、只读目录、外部 transcript 不搬、导入不覆盖编辑、观察者可选可关、进度跨重连。

@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.23
+version: 1.17.24
 module: SI
 modules: SI,EI
 ---
@@ -430,3 +430,11 @@ modules: SI,EI
 - **★一个状态卷只服务一个实例，磁盘满按固定顺序查。**`Run only one Gateway per state volume`——同卷双实例即并发写同一 SQLite；盘满排查顺序是 **`media/` → `logs/` → SQLite 库文件 → 配置目录里的已装插件**。→ 判据：报"空间不够"时先按这四处定位大户，再谈清理；同卷双开属于"结构性冲突"不是"偶发占用"。
 - **提升层**：工作流（容量审计的敏感面判定、迁移四步、盘满排查顺序）／可复用 Skill（"状态目录 = 凭据 + 单写者 + 本地盘"三红线）。
 - **判重**：全库 `Treat it and its backups as credentials` 0 · `can corrupt SQLite databases` 0 · `one Gateway per state volume` 0；与 §r1553B-3（压缩库前先停服）/§r1556A-2（库坏了怎么判）分工：那两条管**库的操作与健康判定**，本条管**库放在哪、谁能写、目录算什么等级**，重叠约 20%。
+
+## r1573A-4 · 迁移后的降级是"单向门"：备份不等于可回退，回退前须用新版 CLI 把旧格式工件导出，迁移后新数据在旧版不可见（来源：docs.openclaw.ai `releases/2026.8.1/installation-and-onboarding`，5,069 词，2026-12-24 r1573A 一手实拉；逐串命中 `This release changes how sessions and transcripts are stored by moving them into SQLite` / `Before downgrading to an older file-backed release, use the current CLI to restore archived legacy transcript artifacts; sessions created after the migration will not appear in older releases` / `Create a verified backup before upgrading to protect broader OpenClaw state, and review downgrading across the session SQLite migration before rolling back`）
+- **★"有备份"≠"能回退"**：存储后端换代（文件 → SQLite）之后，旧版本只认旧格式。要回退，**必须先用当前版本 CLI 把归档的 legacy 工件恢复出来**，再装旧版。
+- **★迁移后的新数据在旧版里"不存在"，不是"损坏"**：迁移之后创建的会话在旧版本里根本不会被读到——回退看到"少了东西"要先怀疑**格式代差**，不要当数据丢失去修。
+- **★把"回退路径"写进升级前置条件，而不是写进事故预案**：升级前一次性做三件事——**可验证的备份** + **确认旧格式工件可导出** + **评估跨存储迁移的回退影响**。
+- **★判据**：能降级的前提是"旧格式的产物已经在手上"，不是"数据库文件拷过一份"。数据库文件是**新格式**的，拷它解决不了旧版本的读取问题。
+- **判重**：`restore archived legacy` 0 · `file-backed` 0 · `will not appear in older releases` 0；§r1505A-2 讲"构建拒绝打开比自己新的库、不降级"，本条讲**真要降级时先导旧格式**，重叠约 35%（增量：导出动作 + 新数据不可见的判据）。**提升层**：工具（回退手续）／工作流。
+- 触发词：存储迁移、能不能降级、legacy 工件导出、新数据旧版不可见、升级前备份三件。

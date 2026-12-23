@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.4
+version: 1.48.5
 modules: OI,KI
 agent_created: true
 module: OI
@@ -497,3 +497,4 @@ description: >-
 
 ## r1570B-2 · 能力可见性不是执行守卫：`isAvailable` 读的是启动配置快照，执行时必须现算（全文见 `references/knowledge-base.md` §r1570B-2，本行仅留路径）
 ## r1571A-4 · 不可信邮件只交给"受限读者"：权限写在执行体上，并用一封自寄攻击邮件来验收（全文见 `references/knowledge-base.md` §r1571A-4，本行仅留路径）
+## r1573A-2 · 装配"先证明能答再落盘"：保存前真答一次、本地模型未过激活不给入口、未鉴权暴露前置拦停（全文见 `references/knowledge-base.md` §r1573A-2，本行仅留路径）

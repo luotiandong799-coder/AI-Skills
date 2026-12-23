@@ -558,3 +558,12 @@
 - **★拒绝日志不带主题与正文**：只记发送者域名与失败闸门——日志本身也是数据泄漏面。
 - **判重**：`Authentication-Results` / `dmarc` / `senderAuth` 命中 r775A 点 4（该文讲**谁能进**：verified>asserted>unverified 阶梯、令牌、48h、三次失败跳过、UIDVALIDITY 基线）· `workspaceAccess` 31 处均为配置字段说明 · `mail_reader` 0 命中 · `runId 只代表受理` 0 命中。重叠约 45%，保留增量为**受限读者三件套、权限落在执行体、自寄攻击邮件验收、runId 语义、拒绝日志脱敏**。**提升层**：工作流（不可信输入的执行体边界）／工具（验收脚本）。
 - 触发词：restricted reader agent、workspaceAccess none、tools profile minimal、attack-mail acceptance、runId accepted not finished、first-start baseline。
+
+## r1573A-2 · 装配要"先证明能答再落盘"：凭据/模型保存前跑一次真实回答、本地模型未通过激活不显示入口、未鉴权暴露的安装在任何改动前拦停（来源：docs.openclaw.ai `releases/2026.8.1/installation-and-onboarding`，5,069 词，2026-12-24 r1573A 一手实拉；逐串命中 `Guided setup can reuse supported subscriptions, API keys, and local models already available, verifies the chosen model before saving it` / `then prove that the exact choice can answer before it keeps that model and credential` / `the supported local-model screens do not show Start chatting until that exact choice passes activation` / `setup uses the models the signed-in account can actually access while preserving routes you configured yourself` / `Network installations that would expose OpenClaw without authentication are stopped before anything changes` / `Reinstalling also protects an existing working setup when preparation is cancelled or fails, and gives OpenClaw time to start before reporting whether it is reachable`）
+- **★"选中"不等于"能用"：保存模型与凭据前必须用这一组做一次真实回答**：引导流程先找机器上已有的可用访问（复用已验证的 CLI 登录、API key、本机模型），然后**证明"这一确切选择"能答**，才把它和凭据一起留下。判据：**配置项落盘的门槛是"刚才真答过一次"**，不是"填完没报错"。
+- **★本地模型未过激活就不给入口**：支持本地模型的界面在**该确切选择通过激活之前不显示"开始聊天"**——把"未验证"做成**不可点击**，而不是给个能点但会失败的按钮。
+- **★复用已有登录时不推翻用户自建路由**：对已登录账号，装配**只用该账号确实能访问的模型**，同时**保留你自己配的路由**。判据：**默认值只补空缺，不覆盖手写配置**。
+- **★会暴露到网络且无鉴权的安装，在任何改动发生前拦停**：不是装完再警告，是**前置拒绝**。判据：**"暴露面"要在动手前判，装完才发现等于已经暴露过**。
+- **★重装失败不许弄坏现有可用环境**：准备阶段被取消或失败时**保护既有的可用安装**；装完**先给进程启动时间再报"可达与否"**。
+- **判重**：`prove that the exact choice can answer` 0 · `passes activation` 0 · `preserving routes you configured yourself` 0 · `Start chatting` 0；`activation` 114 文件均为泛用语境。与 §r1570B-2（可见性≠执行守卫）互补：那条讲"读快照不算守卫"，本条讲"装配时用一次真跑来当守卫"。重叠约 20%。**提升层**：工作流（装配验收）／可复用 Skill。
+- 触发词：先证明能答再保存、本地模型激活、未通过不给入口、保留自建路由、未鉴权暴露前置拦停、重装保护既有环境。

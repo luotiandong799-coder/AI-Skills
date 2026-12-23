@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.15.16
+version: 1.15.17
 modules: KI,MI
 agent_created: true
 module: KI
@@ -338,3 +338,11 @@ description: >-
 - **★打包一个"自包含 agent"要分清所有权**：打包内容含工作区文件、技能、插件、MCP、定时任务；**应用前先预览完整计划**；更新/删除**只动它自己拥有的资源**，共享资源默认保留，除非显式选择"冲突感知清理"。
 - **判重**：`in flight` 0 · `retryable state` 0 · `Security Audit` 0 · `Blocked` 3 处均为无关语境 · `pinned source` 0。与 r1571B-2（插件三态）分工：那条讲"装没装/加载没/生效没"，本条讲**升级时序、审查结论档位与回滚产物**。重叠约 25%。**提升层**：工作流（热升级与回滚）／可复用 Skill（"在飞任务不换引擎"）。
 - 触发词：在飞任务留旧版本、加载成功才切换、Safe/Review/Blocked、Review 不二次设闸、回滚到可重试、同 ID 等清理。
+## r1573A-1 · 升级先体检后替换：不安全候选拒装但旧版仍可跑、dry-run 不许动交接与重启、服务定义有主就不改写（来源：docs.openclaw.ai `releases/2026.8.1/updates-and-maintenance`，10,407 词，2026-12-24 r1573A 一手实拉；逐串命中 `Supported update paths now inspect the installation before replacing it and stop unsafe candidates while leaving the previous CLI runnable` / `Supported CLI updates check Node compatibility, package-manager lifecycle rules, and whether npm, pnpm, or Bun owns the installation before replacement` / `an exact openclaw update --dry-run previews the path without changing configuration, handoff, cleanup, or restart state` / `code updates can preserve an administrator-owned service definition instead of trying to rewrite it, while an unsafe or uninspectable service handoff still fails visibly` / `destructive cleanup stops when ownership is unclear` / `supported restarts give tracked work time to finish before handoff`）
+- **★体检三查在替换之前，不合格就"拒装但不停机"**：查 **Node 兼容性**、**包管理器生命周期规则**、**安装归属**（npm / pnpm / Bun 谁拥有这份安装）。不合格：**停止替换，旧 CLI 继续可跑**。判据：**升级失败的正确终态是"还是原来那个能用"**，不是"新的没装上"。
+- **★`--dry-run` 必须真只读**：精确的 `update --dry-run` 只预览路径，**不改配置、不动交接、不做清理、不重重启**。判据：**dry-run 之后的状态必须与跑之前逐项一致**——若它顺手清了缓存或改了交接标记，这就不是预览。
+- **★服务定义有主就不改写，读不出就显式失败**：Linux 上代码升级**保留管理员自有的 service 定义**、不试图重写；遇到**不安全或无法检视**的服务交接，**必须显式失败**（不许静默跳过继续升）。判据：**"没法判断"的默认动作是停，不是猜**。
+- **★破坏性清理在"所有权不明"时必须停**：清理动作遇到归属不清即中止，不做"看着像残留就删"。这与"新备份要过受保护的恢复路径校验"是一对：**删与恢复都要有主人**。
+- **★重启前给在飞工作留收尾时间**：受支持的重启会**先让被跟踪的工作跑完再交接**，不硬切。
+- **判重**：`dry-run` 全库 172 文件多为工具参数语境、`unknown ownership` 3 处均指 Gateway 启动条件、`admin-owned service` 0 · `package-manager lifecycle` 0。与 §r1572C-4 分工：那条讲**升级后**的在飞版本与回滚产物，本条讲**替换前**的体检与拒装。重叠约 30%。**提升层**：工作流（升级前置门）／可复用 Skill。
+- 触发词：升级前体检、Node/包管理器归属、拒装但旧版可跑、dry-run 真只读、服务定义有主、所有权不明停手。

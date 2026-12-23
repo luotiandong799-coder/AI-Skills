@@ -326,3 +326,11 @@
 - NFS/SMB/CIFS 会损坏 SQLite；named volume 也可能走网络驱动。迁移顺序：停 → 备份 → 整目录＋自定义库路径搬本地 → 启。
 - 一个状态卷只许一个实例；盘满排查顺序 media/ → logs/ → SQLite → 已装插件。
 - **提升层**：工作流／可复用 Skill。
+
+## r1573A-4 · 迁移后的降级是"单向门"：备份不等于可回退，回退前须用新版 CLI 把旧格式工件导出，迁移后新数据在旧版不可见（来源：docs.openclaw.ai `releases/2026.8.1/installation-and-onboarding`，5,069 词，2026-12-24 r1573A 一手实拉；逐串命中 `This release changes how sessions and transcripts are stored by moving them into SQLite` / `Before downgrading to an older file-backed release, use the current CLI to restore archived legacy transcript artifacts; sessions created after the migration will not appear in older releases` / `Create a verified backup before upgrading to protect broader OpenClaw state, and review downgrading across the session SQLite migration before rolling back`）
+- **★"有备份"≠"能回退"**：存储后端换代（文件 → SQLite）之后，旧版本只认旧格式。要回退，**必须先用当前版本 CLI 把归档的 legacy 工件恢复出来**，再装旧版。
+- **★迁移后的新数据在旧版里"不存在"，不是"损坏"**：迁移之后创建的会话在旧版本里根本不会被读到——回退看到"少了东西"要先怀疑**格式代差**，不要当数据丢失去修。
+- **★把"回退路径"写进升级前置条件，而不是写进事故预案**：升级前一次性做三件事——**可验证的备份** + **确认旧格式工件可导出** + **评估跨存储迁移的回退影响**。
+- **★判据**：能降级的前提是"旧格式的产物已经在手上"，不是"数据库文件拷过一份"。数据库文件是**新格式**的，拷它解决不了旧版本的读取问题。
+- **判重**：`restore archived legacy` 0 · `file-backed` 0 · `will not appear in older releases` 0；§r1505A-2 讲"构建拒绝打开比自己新的库、不降级"，本条讲**真要降级时先导旧格式**，重叠约 35%（增量：导出动作 + 新数据不可见的判据）。**提升层**：工具（回退手续）／工作流。
+- 触发词：存储迁移、能不能降级、legacy 工件导出、新数据旧版不可见、升级前备份三件。
