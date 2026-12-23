@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.6.1
+version: 1.6.2
 module: MI
 modules: MI,AI
 ---
@@ -491,3 +491,10 @@ modules: MI,AI
 - **★触发短语召回是确定性路径**：命中短语时把**最多 3 条**短条目直接塞进隐藏上下文，**不额外调模型**；只收根 `MEMORY.md`/`USER.md` 的**可信**条目，日报、导入转录、会话转录都走工具检索，不走这条。
 - **判重**：`fts-only`、`debug.embeddingBootstrap`、`404, 405, or 501`、`Exact paths` 全库 0 命中；与 r1183B-3（FTS5+向量+MMR 机制）及本技能既有 `minScore`/MMR 条分工：那些讲**打分与重排语义**，本条讲**三路来源、故障降级档位、触发短语的准入**，重叠约 40%。
 - **提升层**：工具（三路与降级档）／工作流（召回失败按档排查）／可复用 Skill（"召回三问"：哪一路、哪档降级、要不要重建索引）。
+
+## r1550C-1 · 记忆可能让 agent 变差：要算"增益/回归"成对指标，要命的错在写入推导与检索套用两处，靠回溯到决策与轨迹才压得住（来源：deeplearning.ai The Batch 2026-12-11 期 `https://www.deeplearning.ai/the-batch/issue-383`，173,846B，2026-12-23 r1550C 实拉；逐串命中 `Research on Agentic Memory` / `WikiTrace is a memory backend that enables agents to store and recall memories of actions and their results and, when in doubt, double-check the memories' relevance to the task at hand` / `agents sometimes did better without the ability to store and recall memories than with it` / `Agents may make mistakes in both a memory's initial derivation and its retrieval` / `the agent may overvalue the wrong actions` / `Enabling the agent to trace such memories back to the decisions and traces behind them reduced such failures`；全库 `WikiTrace` 0 · `initial derivation` 0 · `overvalue the wrong actions` 0）
+
+- **★记忆的价值是可正可负的，必须成对量**：`gain`（没记忆时失败、有记忆后成功的比例）与 `regression`（有记忆反而失败的比例）要一起看——只报 gain 会把"记忆在拖后腿"完全藏住；实测有 agent"不用记忆比用记忆更好"。判据：加记忆前后跑同一批任务，regression 上升就是记忆设计有问题，不能拿"记得更多"当进步。
+- **★错在三个位置，不是一个**：① 写入期的推导错——成功/失败原因本就说不清，于是把错误的动作记成有效经验（`overvalue the wrong actions`）；② 检索期选错——没取到最相关那条；③ 套用期误读——把旧记忆硬套进新语境。
+- **判据**：记忆条目存"动作 + 结果 + 当时轨迹"，不只存结论；条目可疑时先回溯"这条当初是谁、在什么依据下得出的"，再决定用不用；对照实验之外不认"看起来记得挺全"。
+- **提升层**：模型（记忆内容形态：结论→结论+轨迹）/ 工作流（记忆前后对照评估）。触发词：WikiTrace、gain vs regression、memory hurts、initial derivation、overvalue the wrong actions、记忆回溯轨迹。

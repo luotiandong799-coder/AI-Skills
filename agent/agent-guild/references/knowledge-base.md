@@ -2343,3 +2343,17 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★工具面随深度变**：未到 `maxSpawnDepth` 的子代理有 `sessions_spawn`/`subagents`/`sessions_list`/`sessions_history` 以便管自己的孩子；到了上限就**全没有**；改 `maxSpawnDepth` 会同时改变已有会话的能力。
 - **★发起者的按发送者策略被冻结**：子代理保留启动者当时的 `toolsBySender` 策略，即使之后改过；它后来收到的新渠道消息才用当前策略。
 - **提升层**：工具（四道上限）／工作流（逐级回流）／可复用 Skill（"委派三不：不轮询、不越级、不重播"）。
+
+## r1550C-2 · 经验条目的"过期"按因果类型判、按时变率排期；尝试复查不等于已验证，复发也不等于成规，更不许按龄删除（来源：pskoett/self-improving-agent v4.0.5 `SKILL.md`，GitHub 实拉 2026-12-23 r1550C；逐串命中 `Cause-Aware Context Decay` / `Historical observations do not expire. Maintain the reusable inference or instruction, not whether the incident happened` / `An attempted review is not validation` / `Never erase learning/promotion history or delete by age` / `A resolved incident, successful recovery, or repeated occurrence does not prove a universally valid rule` / `Relevant events ... override cadence, even for durable claims`；全库 `cause-aware` 0 · `attempted review is not validation` 0）
+
+- **★因果类型决定"怎么复查"（不是复查频率）**：`reality` 读当前权威源或查当前环境；`decision` 找可适用的替代决策，**年龄、别队的选择、别人的偏好都不构成取代**；`dependency` 先定版本与配置再做代表性行为验证，**升级只触发复查、不自动作废**；`relevance` 判对当前任务是否适用，**长期不用不证明为假**。
+- **★时变率决定"何时复查"**：`fast` 每次相关使用前／`medium` 里程碑／`slow` 大变动时／`durable` 权威或假设被质疑时；相关事件（来源更新、决策被取代、依赖或配置变更、任务切换、出现矛盾）**压过节奏，durable 也一样**，不需要后台定时器。
+- **判据**：① "已经复查过"不算验证——证据取不到或互相矛盾一律记 `unresolved`，写清尝试日期、卡点与下次查什么，**不得推进"已验证"的日期**；② 复发计数只在"同一范围、同一主张再次发生"时 +1，重读、重跑一遍复查**不算复发**；③ 想删就删"指引"，历史观察与晋级记录一律留，**禁止按龄清理**；④ 过期信息替换为"去哪查、查完怎么用、查不到怎么办"的检索指令，光写"去看文档"不算。
+- **与 `r1550C-1` 的分工**：那条管记忆内容的形态与评估口径，本条管已存经验怎么判何时失效、由谁复查。**提升层**：工作流（经验库维护）/ 可复用 Skill。触发词：cause-aware decay、reality/decision/dependency/relevance、fast/medium/slow/durable、attempted review is not validation、不按龄删除。
+
+## r1550C-3 · 经验入库先"复用键"再"新造键"：`area.symptom` 两级稳定键，泛键等于未分类，晋级阈值只是候选信号（来源：同上 pskoett/self-improving-agent v4.0.5 `SKILL.md`，2026-12-23 r1550C 实拉；逐串命中 `keyword grep misses semantically identical but differently-worded entries, a shared key does not` / `Reuse before minting` / `a near-match beats a new key` / `no file names, versions, or hostnames in keys` / `Generic sweep keys` `mean "unclassified"` / `Recurrence-Count >= 3` + `at least 2 distinct tasks` + `30-day window` / `candidate signals, not proof or expiry rules`；全库 `area.symptom` 0 · `minting` 0）
+
+- **★键必须能跨措辞命中**：关键词检索抓不住"换了个说法但同一毛病"的条目，稳定键能。格式 `area.symptom` **恰好两级**、小写连字符（如 `deps.module-not-found`、`config.missing-env`、`vcs.merge-conflict`）；**键里不许出现文件名、版本号、主机名**——带上就变成一次性的名字，同一个病每次都重复入库。
+- **★先复用、后新造**：入库前先 `grep -r "Pattern-Key:"` 拿全表，**近似键优于新键**；只有"多条会共用一个区域"时才新开 area；`runtime.error` / `runtime.failure` 这类泛键**等于"未分类"**，分诊时必须换成具体键。
+- **判据**：晋级（写进长期指令/技能）的门槛"≥3 次、跨 ≥2 个不同任务、30 天内"是**候选信号，不是证明也不是保质期**；一次性条目照样按 `r1550C-2` 维护。合并时只对"同范围同主张"的再次发生 +1，别拿复查次数刷频次。
+- **提升层**：工具（去重键）/ 可复用 Skill（经验入库规范）。触发词：Pattern-Key、area.symptom、reuse before minting、near-match beats new key、generic keys mean unclassified、晋级阈值是信号。
