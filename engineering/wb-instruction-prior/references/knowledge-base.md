@@ -235,3 +235,10 @@
 - **★聊天短、长文入文件**：`Be concise in chat; write longer output to files in this workspace`——把长产物留在工作区文件里，聊天只回要点。→ 判据：回复里出现大段正文/表格时，改成"文件 + 三行摘要"。
 - **★身份与纪律分文件放，别混成一个提示词**：`IDENTITY.md`（身份）／`USER.md`（用户画像）／`SOUL.md`（人格）／`AGENTS.md`（工作区纪律）；并把工作区当记忆就**建私有 git 仓**做备份（`git init` 后只提交这四类文件，且明确 `Avoid saving secrets`、不替用户向第三方共享隐私、未经要求的破坏性操作先确认）。→ 判据：四类内容混在一份文件里时，改身份会连带改纪律，回滚粒度变差。
 - **判重**：`preserve and merge` 0 命中 · `Care defaults` 0 命中 · `preflight gate` 0 命中；库内 `trash` 27 处讲的是 agent-guild 回收目录与保留天数（机制），本条给的是**写指令文件时的默认动作语义**；`SOUL.md`/`IDENTITY.md` 虽被提及 128/39 次，但**四文件分工＋git 备份＋三条 care defaults** 的组合未落过，重叠约 30%。**提升层**：可复用 Skill（AGENTS.md 纪律段模板）／工作流（配置类改动的前置检查）。触发词：care defaults、preserve and merge、trash over rm、concise in chat、IDENTITY/SOUL/USER/AGENTS 分文件。
+
+## r1566B-3 · 配置面三档写权限 + 写入归一化 + 清空即回默认（来源：docs.openclaw.ai `nodes/voicewake`，233,529 B HTML，2026-12-23 r1566B 实拉）
+
+- 唤醒词列表可写；路由只读（无 RPC/CLI/UI 可改），旧路由只能由 Doctor 从 legacy 文件导入。→ 每个配置键先标"可写/只读/仅迁移导入"。
+- 写入归一化：trim、丢空项、单条截 64 字符、最多 32 条；判等忽略大小写、词边标点与多余空白（`"Hey, Bot!!"` ≡ `"hey bot"`，算重复）；清空 = 恢复默认（`openclaw/claude/computer`）。
+- 上限进契约（32 条 / 64 字符），超限行为要定义（截断 vs 拒绝）。
+- **提升层**：工作流／可复用 Skill。

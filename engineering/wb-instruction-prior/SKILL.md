@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.15.12
+version: 1.15.15
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -364,3 +364,11 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★聊天短、长文入文件**：`Be concise in chat; write longer output to files in this workspace`——把长产物留在工作区文件里，聊天只回要点。→ 判据：回复里出现大段正文/表格时，改成"文件 + 三行摘要"。
 - **★身份与纪律分文件放，别混成一个提示词**：`IDENTITY.md`（身份）／`USER.md`（用户画像）／`SOUL.md`（人格）／`AGENTS.md`（工作区纪律）；并把工作区当记忆就**建私有 git 仓**做备份（`git init` 后只提交这四类文件，且明确 `Avoid saving secrets`、不替用户向第三方共享隐私、未经要求的破坏性操作先确认）。→ 判据：四类内容混在一份文件里时，改身份会连带改纪律，回滚粒度变差。
 - **判重**：`preserve and merge` 0 命中 · `Care defaults` 0 命中 · `preflight gate` 0 命中；库内 `trash` 27 处讲的是 agent-guild 回收目录与保留天数（机制），本条给的是**写指令文件时的默认动作语义**；`SOUL.md`/`IDENTITY.md` 虽被提及 128/39 次，但**四文件分工＋git 备份＋三条 care defaults** 的组合未落过，重叠约 30%。**提升层**：可复用 Skill（AGENTS.md 纪律段模板）／工作流（配置类改动的前置检查）。触发词：care defaults、preserve and merge、trash over rm、concise in chat、IDENTITY/SOUL/USER/AGENTS 分文件。
+
+## r1566B-3 · 配置项要分三档写权限，列表写入先归一化再判重，清空即回默认（来源：docs.openclaw.ai `nodes/voicewake` 233,529 B HTML / 3,484 字正文，2026-12-23 r1566B 一手实拉；逐串命中 `voicewake.set trims whitespace, drops empty entries, keeps at most 32 triggers, and truncates each to 64 characters` / `An empty result restores the defaults (openclaw, claude, computer)` / `Routing is read-only. There is no RPC, CLI command, or settings UI to create or edit routes` / `Route triggers match case-insensitively, ignoring punctuation around words and extra whitespace` / `"Hey, Bot!!" and "hey bot" match and count as duplicates` / `Routes imported by Doctor from legacy settings/voicewake-routing.json stay in use` / `at most 32 routes, trigger text at most 64 characters`）
+
+- **★同一个"设置"面里要分三档写权限：可写 / 只读 / 仅迁移导入。**唤醒词列表**可写**（`set`），**路由只读**（没有 RPC、没有 CLI、没有设置界面能创建或编辑），老路由只能由 Doctor 从 legacy 文件搬过来。→ 判据：设计任何"用户能改的配置"时，先给每个键标档——**"这个键运行时能不能改"是设计决定，不是能力缺失**；反过来，遇到"这个设置改不了"，先问它是不是被刻意设成只读（那就不该绕着改文件）。
+- **★写入必须归一化：去空白、丢空项、截断超长、封顶条数，最后落到同一判等键。**写入侧 trim + 丢空 + 最多 32 条 + 每条截到 64 字符；**判等时忽略大小写、忽略词边标点与多余空白**——`"Hey, Bot!!"` 与 `"hey bot"` **匹配且算重复**。→ 判据：**判重不能比原文**；技能触发词、允许名单、关键字这类列表，**统一"归一化后比对"**才不会再塞进第二条同义项；而**清空列表 = 恢复默认**（默认 `openclaw/claude/computer`）这条要显式约定，否则"清空"到底意味着"禁用"还是"回默认"会各写各的。
+- **★白名单/触发词的数量上限要写进契约。**32 条路由、每条 64 字符是硬上限，不是建议值。→ 判据：给列表设上限时要**同时定义超限行为**（截断还是拒绝），并让判重在这条上限之内先做掉，别等超限才报错。
+- **提升层**：工作流（配置面分档、写入归一化）／可复用 Skill（"归一化判等 + 清空回默认 + 上限进契约"三件套）。
+- **判重**：全库 `归一化键` 3 处（均为其他语义）· `恢复默认` 17 处（无一处把"清空=回默认"写成配置契约）；与本技能既有"指令前置"条款分工：那些管**指令该写什么**，本条管**配置项该不该可写、怎么写、怎么判重**，重叠 <20%。

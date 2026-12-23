@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.17
+version: 1.17.23
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -348,3 +348,19 @@ modules: EI
 - **★工具权限与计费各自独立**：编码 agent 调你的工具走同一套权限与审批；它用自己的模型账号，费用与限流各算各的。
 - **判重**：§r1258x 只把 `steering` 当作 `waiting` 的一个原因；本条讲**运行中纠偏的三道边界（能力开关 / 已做不可撤销 / 降级为排队）**，重叠约 25%。
 - → **提升层**：工作流（跑中纠偏与回滚判据）／工具（客户端开关与权限面）。触发词：live corrections、steer this reply、steering won't undo、follow-up queue。
+
+## r1566B-1 · 子进程隔离"只隔离它点名的目录"：CODEX_HOME 独立而 HOME 共享，凭证失败必须是硬失败（来源：docs.openclaw.ai `plugins/codex-harness/auth` 246,109 B HTML / 6,762 字正文，2026-12-23 r1566B 一手实拉；逐串命中 `OpenClaw sets CODEX_HOME to a directory for each agent, so config, accounts, plugins, and threads stay separate from your ~/.codex` / `The app-server otherwise inherits the Gateway's environment` / `HOME is not isolated. Commands that Codex runs, such as gh, git, and cloud CLIs, can read your user config and tokens` / `Codex can also find $HOME/.agents/skills and $HOME/.agents/plugins/marketplace.json` / `CODEX_HOME and HOME can't be removed` / `If a token refresh fails, the turn fails rather than using another credential` / `When a subscription profile reaches its Codex limit, OpenClaw records the reset time and tries the next profile in the order for the same run` / `The model and runtime don't change` / `WebSocket app-servers don't receive Gateway environment keys`）
+
+- **★"每 agent 独立 CODEX_HOME"只是半个隔离：HOME 是共享的。**配置、账号、插件、线程按 agent 分开，但**app-server 其余环境继承网关**，而 `HOME` 不被隔离——于是 Codex 跑的命令（`gh`、`git`、云 CLI）**能读到你的用户级配置与 token**，还能发现 `$HOME/.agents/skills` 与 `$HOME/.agents/plugins/marketplace.json`。task 级隔离被"HOME 共享"打穿。→ 判据：**别把"每 agent 独立 home"当安全边界**；要收紧就显式列 `clearEnv`（例如清掉 `CODEX_API_KEY`/`OPENAI_API_KEY`），但要记住 **`CODEX_HOME` 与 `HOME` 不能从清空列表里移除**——它们不是可选项，是运行时必需品。
+- **★凭证失败是硬失败，不做"换一张卡再试"：**token 刷新失败**该轮直接失败，不静默改用别的凭据**；只有"订阅额度用尽"这类**可判定**的情况才换下一个 profile，且**同一轮内模型与运行时都不变**（只换账号，不换路径）。→ 判据：**"能跑通就行"的自动降级在凭证面是危险的**——用户以为走的是 A 账号，实际花了 B 的钱；额度轮转与凭证失效必须分成两条路。
+- **★轮子换了要显式迁移，隔离的 agent 看不见你的个人 Codex 家目录：**孤立 agent 不会自动用你 `~/.codex` 里的 skills/plugins，要 `migrate --dry-run` → `apply`；**凭据必须走 `--include-secrets` 且指定归属 agent**。想在同一线程上继续，先 fork（独立进程不协调对同一线程的写）。→ 判据：**"我这有现成配置"对隔离实例不成立**，迁移是显式动作、有 dry-run、有归属人。
+- **提升层**：工具（clearEnv 的边界与不可移除项）／工作流（凭证失败 vs 额度轮转两条路；迁移 dry-run）／可复用 Skill（"隔离=它点名的目录，其余继承"）。
+- **判重**：全库 `HOME is not isolated` 0 · `token refresh fails` 0 · `clearEnv` 0；与 §r1543B（远端节点一次性 HOME/CODEX_HOME）分工：那条讲**远端节点整机零凭据**，本条讲**同机子进程的半个隔离**，重叠约 30%。
+
+## r1566B-2 · 运行时准入是"探针"，不是版本号：受支持版本也可能被拒，安全补丁要单独看（来源：docs.openclaw.ai `install/node-compatibility` 234,543 B HTML / 4,623 字正文，2026-12-23 r1566B 一手实拉；逐串命中 `OpenClaw checks the version and then tests SQLite in that Node executable` / `A supported version is still refused if its SQLite library is unsafe or truncates text` / `node:sqlite in Node 22.23.x, 24.15.0, 25.9.0, and 26.0.0 silently cuts text at an embedded NUL character` / `Text truncation` / `SQLite before 3.51.3, 3.50.7 (3.50.x), or 3.44.6 (3.44.x) can corrupt a database when it resets the write-ahead log` / `Installers and updates also check the engines.node range of the release being installed` / `Prerelease builds of Node 24 and 26 are rejected` / `openclaw security audit reports runtime.node_security_patch for the Node that runs the audit, which can differ from the Gateway's`）
+
+- **★版本进了白名单也要跑一次能力测试：**准入是两步——先看版本区间（`>=24.16.0 <25 || >=26.1.0`），**再在那个可执行文件里实测 SQLite**；**受支持版本仍可能因 SQLite 不安全或截断文本被拒**（链接系统 SQLite 时尤其）。预发布版 24/26 被拒，27 的开发构建反而接受。→ 判据：**"版本对"≠"能用"**；给任何"运行时依赖"设门，都要有一句**实测探针**（写一个含 NUL 的字符串读回来比对），而不是只比对版本号。
+- **★"坏"是具体到补丁号的功能缺陷，不是笼统的旧：**Node 22.23.x / 24.15.0 / 25.9.0 / 26.0.0 的 `node:sqlite` 会在**内嵌 NUL 处静默截断**文本；SQLite 低于 3.51.3 / 3.50.7 / 3.44.6 在**重置 WAL 时可能损坏库**。修复点是 24.16.0 与 26.1.0。→ 判据：排障时**按"哪一版修了什么"定位**，别用"升到最新"糊过去——升级也可能越过 `engines` 区间。
+- **★安全审计报的是"跑审计的那个运行时"，不是服务的那个：**`runtime.node_security_patch` 由**执行审计的 Node** 决定，**可能与网关实际使用的 Node 不同**。→ 判据：**审计结论要绑定"被测对象"**；跨进程/跨容器审计时，先确认审计器和被审对象是不是同一个运行时。
+- **提升层**：工具（探针式准入与坏版本清单）／工作流（升级前查 engines 区间、审计结果对号）／可复用 Skill（"版本门 + 能力探针"双条件）。
+- **判重**：全库 `truncates text` 与 `write-ahead log` 组合 0 · `node_security_patch` 0；与既有"升级/回滚"条款（§r1505A-2 状态库升级四不）分工：那条管**数据 schema**，本条管**运行时二进制**，重叠约 15%。

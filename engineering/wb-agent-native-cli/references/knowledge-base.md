@@ -295,3 +295,17 @@
 - **★工具权限与计费各自独立**：编码 agent 调你的工具走同一套权限与审批；它用自己的模型账号，费用与限流各算各的。
 - **判重**：§r1258x 只把 `steering` 当作 `waiting` 的一个原因；本条讲**运行中纠偏的三道边界（能力开关 / 已做不可撤销 / 降级为排队）**，重叠约 25%。
 - → **提升层**：工作流（跑中纠偏与回滚判据）／工具（客户端开关与权限面）。触发词：live corrections、steer this reply、steering won't undo、follow-up queue。
+
+## r1566B-1 · 半个隔离与凭证硬失败（来源：docs.openclaw.ai `plugins/codex-harness/auth`，246,109 B HTML，2026-12-23 r1566B 实拉）
+
+- CODEX_HOME 按 agent 独立；**HOME 不隔离**，Codex 跑的 gh/git/云 CLI 可读用户配置与 token，并能发现 `$HOME/.agents/skills`、`marketplace.json`；`clearEnv` 可清变量，但 CODEX_HOME 与 HOME 不能移除。
+- token 刷新失败 → 该轮失败，不换凭据；订阅额度用尽 → 记 reset 时间并换下一个 profile（同 run 内模型与运行时不变）。
+- 隔离 agent 不继承个人 Codex home：`migrate --dry-run` → `apply`；凭据需 `--include-secrets` 且指定归属 agent；同线程续跑先 fork。
+- **提升层**：工具／工作流／可复用 Skill。
+
+## r1566B-2 · 运行时准入=版本区间+能力探针（来源：docs.openclaw.ai `install/node-compatibility`，234,543 B HTML，2026-12-23 r1566B 实拉）
+
+- 门禁两步：版本区间 `>=24.16.0 <25 || >=26.1.0`，再在该可执行文件里实测 SQLite；受支持版本仍可因 SQLite 不安全或截断文本被拒；24/26 预发布被拒、27 开发构建接受。
+- 具体缺陷：Node 22.23.x/24.15.0/25.9.0/26.0.0 的 node:sqlite 在内嵌 NUL 处静默截断；SQLite < 3.51.3 / 3.50.7 / 3.44.6 重置 WAL 时可损坏库；修复点 24.16.0 / 26.1.0。
+- `runtime.node_security_patch` 报告的是跑审计的 Node，未必等于网关运行时；安装器还校验目标 release 的 engines.node。
+- **提升层**：工具／工作流／可复用 Skill。
