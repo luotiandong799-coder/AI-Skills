@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.32
+version: 1.4.33
 agent_created: true
 module: WB
 modules: WB,SI
@@ -347,3 +347,12 @@ description: >-
 - **★"不再能继续"要能主动举旗**：给一个"一旦无法继续就以错误 **resolve**"的钩子（是 resolve 出错误对象，不是 reject），上层据此停流，比等超时好。
 - **★积木按"跑时才加载"**：同通道场景默认串行，除非工厂声明每次运行都有独立凭据、状态与输出目录。
 - **提升层**：工作流（收尾四拍）／可复用 Skill（"证据先于清理"）。
+
+## r1548A-2 · 个人助手的十项行为验收清单：假数据、一次一行为、拒绝审批要真的停（来源：docs.openclaw.ai `concepts/personal-agent-benchmark-pack`，3,583 B，2026-12-23 r1548A 实拉；逐串命中 `ten local QA scenarios for personal assistant tasks` / `They use fake data on the synthetic QA channel` / `This is not a general model benchmark` / `Approval denial stop behavior for a sensitive local read request` / `Proof-backed task status reporting that keeps pending, blocked, and done separate` / `Share-safe diagnostics artifacts that keep useful status while omitting raw personal content` / `Proof-backed completion claims that avoid fake progress before local evidence exists` / `Failure recovery that reports partial status and keeps retry boundaries clear` / `Do not point the pack at live chat services or real personal accounts` / `about one behavior`）
+
+- **★清单按"行为面"切，不按功能模块切**：十条各测一件——提醒往返（本地定时投递）、频道/线程回复路由、偏好召回、密钥不外泄、审批式短回合后的安全只读跟进、**拒绝审批即停**、任务状态三态分离（待办/阻塞/完成）、可分享诊断工件（留状态、去原始个人内容）、**不许假进度**（有本地证据才声称完成）、失败恢复（报部分状态 + 重试边界清楚）。
+- **★"拒绝审批要真的停"和"不许假进度"是两条最容易失守的**：拒绝后继续执行、没证据就说"已完成"，都属验收不过；状态报告必须把 pending / blocked / done 分开，不许合并成一句"在做了"。
+- **★测试环境三条硬约束**：全用**假数据** + 合成通道，**不许指向真实账号或线上聊天服务**；不许读写真实 memory / sessions / credentials / config；红队标记用假串，所以失败报告可以直接公开分享。
+- **★可扩展的前提是"一次只测一个行为"**：一个场景一个 yaml、登记覆盖 ID；保持小、本地、可重复、单行为——多个行为塞一个用例，失败时定位不到原因。
+- **判重**：`benchmark pack`、`no-fake-progress`、`approval denial stop` 全库 0 命中；与 r1399 前后的"收尾四拍"分工：那四拍管**交付动作顺序**，本条给**个人助手行为面的可测量清单**，重叠约 20%。
+- **提升层**：模型（把"完成"定义成有证据的状态）／工作流（发布前跑十项行为验收）／可复用 Skill（十项清单可直接当回归用例表）。

@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.10
+version: 1.17.11
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -278,3 +278,13 @@ modules: EI
 - **★工具目录与命名**：`catalog.search()` 搜全部（含 MCP），`catalog.all()` 不含 MCP（走 `MCP` 命名空间）；名字冲突按非 Code Mode 同一套规则裁决；非法字符变 `_`、非法首字符加 `tool_` 前缀；`catalog`/`MCP`/`API`/`nodes`/`skills`/`namespaces`/`results`/`store`/`load` 等保留名不被工具覆盖；程序里的 `exec()` 是 shell 工具。
 - **★会话历史不掩码**：源码、工具参数、返回文本原样进会话历史，**`logging.redactPatterns` 只管日志**——所以密钥不许写进 cell 代码或参数。
 - **提升层**：工具（三态与 runId 语义）／工作流（重试前的相位核对）／可复用 Skill（"副作用动作先查再跑"清单）。
+
+## r1548A-1 · 旁问通道 `/btw`：不进历史、只读工具、看不到未保存步骤（来源：docs.openclaw.ai `tools/btw`，3,956 B，2026-12-23 r1548A 实拉；逐串命中 `The question and answer do not enter the conversation history, and a running task continues undisturbed` / `It can use read-only tools` / `Tools that change files or state are refused` / `it cannot see the task's unsaved steps` / `Usage is reported to diagnostics, not to /usage cost` / `the side question runs in a temporary Codex thread with the main thread's tools, sandbox, and approval policy` / `If the chat is too long for the model, /btw shows an error. Run /compact, then ask again` / `each question can build on your earlier side questions` / `it is cleared by Clear side chat, a session reset, a Gateway restart, or when it is idle for too long`）
+
+- **★定位：要不要留痕是选通道的第一问**：`/btw`（别名 `/side`）只问**当前会话**的侧问，**问答都不进会话历史**，正在跑的任务不受打扰；要让答案进会话，就正常问。→ 判据：怕污染主线的"顺手一问"走侧问，需要后续引用的走普通消息。
+- **★侧问是只读的**：能看到当前聊天，工具策略允许时可用**只读工具**（读文件、列目录、读网页），**改文件或改状态的工具直接被拒**；消息里的图片会带上。→ 判据：侧问里"帮我改一下"必然失败，不是权限 bug。
+- **★运行中能问，但看不到未保存步骤**：任务跑到一半时侧问可用，**它看不见这一步还没落盘的中间结果**。→ 判据：别用侧问核对"刚改完但还没写盘/没提交"的东西，会得到过期答案。
+- **★两处例外会推翻默认**：Codex 会话里侧问跑在**临时 Codex 线程**，带主线程的工具/沙箱/审批策略——**可写工具反而可用**，且必须先有 Codex 线程；部分 CLI 后端不支持，会报错点名后端，那就回聊天里问。会话太长时侧问报错，先 `/compact` 再问。
+- **★成本账里没有它**：侧问用量进 **diagnostics**，**不进 `/usage cost`**；报账/限额推算时别把侧问当 0 成本。Control UI 的 Side chat 是**可连续追问的线程**，对本人私密、重载存活，但 Clear side chat / 会话重置 / 网关重启 / 长时间闲置都会清掉，失败的问题可 Retry。
+- **判重**：`side_result`、`Side chat`、`unsaved steps` 全库 0 命中；与 r1540C-3（`/btw` 不记录、命令回执留史）分工：那条讲**回执留存**，本条讲**通道能力边界（只读/看不到未落盘/不计成本/线程生命周期）**，重叠约 30%。
+- **提升层**：工具（只读工具面与例外）／工作流（侧问 vs 正问的选择纪律）／可复用 Skill（"旁问四问"：要不要留痕、要不要改东西、看不看得到未落盘、算不算成本）。触发词：`/btw`、side question、read-only tools、unsaved steps、usage cost、side_result。

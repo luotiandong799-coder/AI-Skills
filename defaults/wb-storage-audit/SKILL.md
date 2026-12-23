@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.14
+version: 1.17.15
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -372,3 +372,13 @@ version: 1.17.14
 - **★默认无确认、默认真删**：不加 `--dry-run` 就直接删除；敏感清理前先暂停代理与其他写入方，事后**再跑一次预览**核对。
 - **★失败后不许手删原始记录**：修好报错的存储/文件系统问题，重跑同一条命令，再用 `--dry-run` 复核；**删除失败时可能已经删掉一部分**。
 - **提升层**：工作流（先预览再删、删后复查）／可复用 Skill（"记忆删除=来源审计 + 残留清单"）。
+
+## r1548A-3 · 删完不归还空间：SQLite 归还要停机 compact，且 schema 不匹配会静默什么都不做（来源：docs.openclaw.ai `cli/doctor/sqlite-maintenance`，14,186 B，2026-12-23 r1548A 实拉；逐串命中 `SQLite keeps the space freed by deletes inside the database file` / `Stop the Gateway before any repair or compaction` / `Only the inspect, dry-run, and validate session modes are safe while it runs` / `Compaction keeps your data and does not change retention settings` / `Later updates, Gateway startup, and openclaw doctor --fix do not` / `If an update cannot convert a database because disk space is low or another process has it open, it prints the compaction command to run later` / `Compaction changes nothing when the schema does not match the installed version` / `A missing database is reported as skipped and exits successfully` / `Doctor and updates refuse to run while child processes remain`）
+
+- **★"删了"与"瘦了"是两件事，归还只有一条路**：SQLite 把删掉的空间留在文件里，要 `doctor --state-sqlite compact` 才还给磁盘；**compact 不改 retention 设置、不删数据**。→ 判据：清理验收看文件大小与 `reclaimed bytes`，不看删除条数。
+- **★必须停机，运行期只有三个安全动作**：任何修复/压缩前先 **停网关**；网关在跑时只有 `inspect` / `dry-run` / `validate` 安全。→ 判据：热库上跑 compact 是在赌锁。
+- **★auto_vacuum 转换是一次性的，别指望后续自动修好**：只有 `openclaw update repair` 与 2026.12.1 之前的更新会顺手把 `auto_vacuum=NONE` 改成可回收；**之后的更新、网关启动、`doctor --fix` 都不做**；磁盘不足或数据库被占用时，更新只打印命令让你后跑。
+- **★schema 不匹配时它是"什么都不做"而非报错**：旧 schema 先 `doctor --fix`，新 schema 要么升级要么恢复兼容备份；**数据库不存在记 skipped 且退出码成功**——别把 skipped 当失败，也别把成功当已压缩。
+- **★busy 先查残留进程**：报 busy 就停掉剩余 OpenClaw 进程再重试；Linux 上服务停了但子进程还在，Doctor 与更新会直接拒绝运行。JSON 输出给 db/WAL 大小、freelist pages、page size、auto_vacuum 前后值、reclaimed bytes 与 `quick_check`/`integrity_check` 结果，正好当验收证据。
+- **判重**：`auto_vacuum`、`freelist`、`state-sqlite` 全库 0 命中；与 §「标记→硬删两段」分工：那条讲**为何删了不瘦**，本条讲**怎么真正归还 + 三道前置（停机/schema/进程）**，重叠约 35%。
+- **提升层**：工具（compact 前提与输出字段）／工作流（清理→停机回收→验收三段）／可复用 Skill（"清理验收看字节，不看条数"）。
