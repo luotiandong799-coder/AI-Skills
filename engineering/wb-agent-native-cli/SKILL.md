@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.11
+version: 1.17.12
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -288,3 +288,21 @@ modules: EI
 - **★成本账里没有它**：侧问用量进 **diagnostics**，**不进 `/usage cost`**；报账/限额推算时别把侧问当 0 成本。Control UI 的 Side chat 是**可连续追问的线程**，对本人私密、重载存活，但 Clear side chat / 会话重置 / 网关重启 / 长时间闲置都会清掉，失败的问题可 Retry。
 - **判重**：`side_result`、`Side chat`、`unsaved steps` 全库 0 命中；与 r1540C-3（`/btw` 不记录、命令回执留史）分工：那条讲**回执留存**，本条讲**通道能力边界（只读/看不到未落盘/不计成本/线程生命周期）**，重叠约 30%。
 - **提升层**：工具（只读工具面与例外）／工作流（侧问 vs 正问的选择纪律）／可复用 Skill（"旁问四问"：要不要留痕、要不要改东西、看不看得到未落盘、算不算成本）。触发词：`/btw`、side question、read-only tools、unsaved steps、usage cost、side_result。
+
+## r1549A-1 · 托管别人的 CLI：原生工具只留三个名额，且"免审批"不等于"免策略"（来源：docs.openclaw.ai `gateway/cli-backends`，25,751 B，2026-12-23 r1549A 一手实拉；逐串命中 `Only these tools are accepted` / `A list replaces the default, so include WebSearch to keep it` / `WebFetch` is not offered because it would bypass `web_fetch`'s network guards` / `WebSearch` is kept only while tool policy allows `web_search` / `a permitted call runs without an approval prompt` / `Agent` offers only built-in subagent types, not custom ones in `~/.claude/agents/` or `.claude/agents/` / `sessions_yield` does not wait for descendants / `Descendants still running when the turn ends are stopped`）
+
+- **★托管回合的工具面 = 策略过滤后的 MCP 工具 + 最多三个原生工具**：默认只保留 `WebSearch`；配 `managedNativeTools.default` / `agents.<id>` 是**整体替换**默认值——想同时留 `WebSearch` 必须显式写进数组，否则等于关掉它。只接受 `Agent` / `Workflow` / `WebSearch` 三个名字，写别的没用。→ 判据：接管别人 CLI 时先问"它支不支持精确保留/剔除工具"；`tools.fs.workspaceOnly: true` 下若后端不支持 bundled MCP 与精确工具选择，**直接拒绝启动回合**，工作区隔离根本无从谈起。
+- **★WebSearch 的保留是条件式，不是配置开关**：只有工具策略允许 `web_search`、`tools.web.search` 开着、且没有钉死 provider 时才保留；一旦保留就**顶掉**托管的 `web_search`。`WebFetch` 压根不给，理由是"会绕过 `web_fetch` 的网络护栏"。→ 判据：要可审计的出网，就别把搜索外包给原生工具；护栏在托管的 `web_fetch` 上，不在对方的 fetch 上。
+- **★"编排外包"有三条暗边界**：`Agent`/`Workflow` 的后代仍走 OpenClaw 的工具（不是对方那套），但 `Agent` 只认**内置**子代理类型，`~/.claude/agents/`、`.claude/agents/` 里的自定义代理不生效；`sessions_yield` **不等**后代；回合结束时仍在跑的后代**被停掉**，且它们的调用不发 `after_tool_call`。→ 判据：想靠对方的多代理跑长活，结果会是"回合结束即腰斩"。
+- **★免审批 ≠ 免策略（最容易误判的一条）**：原生调用会过 `before_tool_call`（`WebSearch` 在那里显示为 `web_search`），但 exec policy 与审批**不适用**，所以**被允许的调用不会弹审批**。→ 判据：把安全网押在"弹窗会拦我"上的方案，在托管原生工具上会**静默穿透**；要拦只能写 `before_tool_call` 钩子。
+- **★它的"平时能力"在托管回合里大面积失效**：Claude 自己的 settings、指令文件、auto-memory、hooks、插件、slash 命令、Chrome、Claude 专属 MCP 全部不加载；定时唤醒、建 cron、后台 shell、monitor 被禁；请求 worktree 时只建**source-only** 托管 worktree，不跑仓库 hooks 与 setup 脚本。→ 判据：别拿"它在我机器上能做"推"托管时也能做"。
+- **判重**：全库 `managedNativeTools` / `historyRecovery` / `attestNativeLogin` / `notLoaded` 均 0 命中，`claude-cli` 在 SKILL.md 0 命中；与 `agent-capability-assembly` 的工具目录裁剪讲的是"我方工具暴露"，本条讲"**别人 CLI 的**原生工具在托管回合如何被削"，重叠 <20%。
+- **提升层**：工具（原生工具白名单与护栏落点）／工作流（托管回合的能力预期管理）／可复用 Skill（"接管前四问"：留哪几个原生工具、WebSearch 归谁记账、worktree 会不会跑我的 hooks、审批还灵不灵）。触发词：`managedNativeTools`、`toolSearch`、`WebFetch` 不给、免审批穿透、后代不回传。
+## r1549A-3 · 失败转移要带"前传"，但动过工具的回合禁止转移（来源：同上 `gateway/cli-backends`，2026-12-23 r1549A 实拉；逐串命中 `the next model receives the latest compaction summary` / `does not fall back, because another model would repeat the completed calls` / `The default is 48 hours` / `The CLI no-output watchdog stops a silent subprocess` / `Background work started inside a CLI stops with its subprocess` / `which has no run timeout by default`）
+
+- **★转移不等于"接着聊"**：`claude-cli` 失败切到非 CLI 模型时，接手方拿到的是**最新压缩摘要 + Claude 本地 transcript 里最近几轮**，不是原始对话。→ 判据：换模型后别问"你还记得刚才吗"，它继承的是摘要与尾段，中间细节已经丢了；重要约束要在新回合里重述。
+- **★动过工具的回合不许转移**：该回合调过工具、又撞上流输出上限（`CLI JSONL output exceeded`）时**不 fallback**，理由写得很直白——"另一个模型会把已完成的调用重做一遍"。→ 判据：转移前先问"这回合动过东西吗"；动过就停在原地报错给人看，**自动换模型重跑等于重复副作用**。
+- **★"不限时"不等于"不会被杀"**：`agents.defaults.timeoutSeconds` 默认 48 小时、设 `0` 取消上限，但 CLI 的 **no-output watchdog 仍会杀掉静默子进程**——两个计时器各管一段，取消一个不等于取消另一个。
+- **★长活要搬出回合**：CLI 里起的后台活随子进程一起死；要跑长任务就交 **detached sub-agent**（默认无运行超时）或 ACP agent。→ 判据：把 `nohup` 式期待带进托管回合，是这类任务最常见的"以为在跑其实已死"。
+- **判重**：全库 `CLI JSONL output exceeded`、`no-output watchdog`、`compaction summary` + transcript 组合 0 命中；与 r1548C-2（重启盲续）分工：那条讲**重启后续跑**，本条讲**换模型时转移什么、什么不许转移**，重叠 <25%。
+- **提升层**：工作流（失败转移的准入判据）／工具（watchdog 与回合超时的双层计时）／可复用 Skill（"转移三问"：动过工具吗、要不要重述约束、这活该不该搬出回合）。触发词：fallback prelude、compaction summary、CLI JSONL output exceeded、no-output watchdog、detached sub-agent。

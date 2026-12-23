@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.32
+version: 2.31.33
 module: CI
 modules: CI
 ---
@@ -479,3 +479,13 @@ modules: CI
 - **★存储与凭据的高危提示**：SQLite 放在 **NFS/SMB/SSHFS** 上会告警（并非所有网络挂载都能识别），且**可能在 NFS 上留下临时快照目录**，要等 OpenClaw 退出、无进程占用后再删；登录态快到期（24 小时内）或处于冷却期会单独报。
 - **判重**：`read-only lint mode`、`runtime-tool-schemas`、`TOOLS.md` 合并条 0 命中；与 `wb-storage-audit`（空间归还）分工：那条管**磁盘怎么腾**，本条管**自检工具会改什么、哪些它故意不改**，重叠约 15%。
 - **提升层**：工具（lint/only 用法与副作用清单）／工作流（更新后补验 MCP）／可复用 Skill（"自检前先只读"）。
+
+## r1549A-2 · 会话历史按"首次运行账号"归属重放：换号即断供，`/new` 才重开（来源：docs.openclaw.ai `gateway/cli-backends` §Sessions，25,751 B，2026-12-23 r1549A 一手实拉；逐串命中 `Saved history is replayed only to the account that first ran the session` / `No saved history for that turn or any later CLI turn in the session, even after switching back` / `A native login is unidentified unless you set` … `attestNativeLogin: true` / `A fresh CLI session receives at most 12,288 characters of history by default` / `but not token rotation` / `Changed MCP tool names also do` / `reason=transcript-missing`）
+
+- **★历史有"账号归属"，不是"会话归属"**：保存的历史只回放给**第一次跑这个会话的账号**。账号可以是静态凭证（API key / subscription token）、具名 OAuth 账号、或经认证的原生登录；**原生登录默认"未识别"**，要显式开 `attestNativeLogin` 才算。→ 判据：多账号轮换时先确认"这次跑的账号是不是当初那个"，否则历史静默消失。
+- **★断供是单向的，切回去也不恢复**：一旦记录过账号，换成别的账号或"认不出"的账号，该回合**及此后该会话所有 CLI 回合**都不再给历史——**切回原账号也不恢复**。transcript 本体没删，仍可用 `sessions_history` 读。→ 判据："切回来接着聊"是幻觉，唯一重置口是 `/new`（fork 继承父状态、compact 不清它）。
+- **★重置触发清单要背下来**：`/reset`、每日/闲置 reset 策略、auth profile id 变、静态 API key 变、静态 token 变、OAuth 身份变都会开新 CLI 会话，但**token 轮换不算**；**MCP 工具名变化**也算，日志 `reason=prompt-tools`。→ 判据：改了 MCP 工具集却纳闷"上下文怎么没了"，看这条日志就对上号。
+- **★新会话的历史播种有上限**：默认最多 **12,288 字符**，CLI 后端按模型上下文窗口放大。→ 判据：把"全量历史"当前提来设计续跑，实际只播种了一个摘要量级的片段。
+- **★重启续跑的三种落地**：transcript 在就续、缺了就全新开（`reason=transcript-missing`）；续上的会话会**补收错过的近期消息**（如 cron 结果）。→ 判据：重启后先看是"续上"还是"新开"，两者的上下文完整度差一个量级。
+- **判重**：全库 `12,288` 在 SKILL.md 0 命中（仅历史留痕里有别义数字），`historyRecovery` / `attestNativeLogin` / `transcript-missing` 0 命中；与 r1548B-1（记忆召回降级）分工：那条讲**长期记忆检索**，本条讲**会话历史能否重放**，重叠 <20%。
+- **提升层**：工作流（多账号续跑的正确预期）／工具（重置触发与日志码）／可复用 Skill（"续跑前两查"：账号是否同一、是不是新开会话）。触发词：history account boundary、`attestNativeLogin`、reseed cap、`prompt-tools`、`transcript-missing`。
