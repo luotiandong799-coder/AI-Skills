@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.6.0
+version: 1.6.1
 module: MI
 modules: MI,AI
 ---
@@ -481,3 +481,13 @@ modules: MI,AI
 - **落点**：多 agent 共读/讨论后各自写记忆前先独立留原始观察（先报锚），再合并；每条标 origin（自己观察/同伴转述/第三方），复述前查来源而非查熟悉度；对高置信转述降权，以独立初稿替代事后警告。
 - **判重**：全库 `记忆从众`/`memory conformity`/`协同抑制`/`社会传染` 0 专节；与 §r775A DRM（语义诱饵无社会源）、§r897C 真相错觉（重复致真）、§r1535C PDP（熟悉vs控制提取）分工——本条管**社会传播面**的记忆污染。四态=增，豆包自留地 0 落地。
 - **提升层**：工作流（先独立初稿后合并的记忆协议）／可复用 Skill（origin 标注与转述降权检查）。触发词：memory conformity、social contagion、co-witness、normative/informational influence、false remembering、remember/know、source monitoring、blame conformity、false consensus。
+
+## r1548B-1 · 三路召回先合并再排序：条款级匹配与"精确路径"各走一路，提供方坏了要按档降级（来源：docs.openclaw.ai `concepts/memory-search`，9,988 B，2026-12-23 r1548B 实拉；逐串命中 `OpenClaw runs two retrieval paths in parallel and merges the results` / `It first looks for notes with every query term. If nothing matches, it tries again with any term` / `Exact paths, file names, and file stems rank above partial matches` / `If only one of vector and keyword search is available, it runs alone` / `Search falls back to keywords` / `keyword search only, on purpose` / `reports that memory is unavailable` / `answers its first embedding request with 404, 405, or 501, OpenClaw logs one warning and uses keyword search from then on` / `If the query and the index have different embedding dimensions, search reports a mismatch` / `Only trusted entries from the root MEMORY.md and USER.md are added this way` / `No extra model call is made` / `You do not need to rebuild the index`）
+
+- **★不是"一路模糊搜索"，是三路并行再合并**：向量（同义）、关键词（ID/错误串/配置键）、**文件名**（精确路径 > 文件名 > 词干 > 部分匹配）；合并后按相关度、新鲜度、重要度重排，再做去冗余。→ 判据：找不到东西先问"我该走哪一路"，别一直调阈值。
+- **★关键词路是先"全词命中"再退"任一命中"**：精确措辞能找到就优先精确；这条决定了报错串、配置键这类查询为什么常常比语义查询更准。
+- **★提供方坏了要按档读结果，不能一律当"没有"**：未设/`auto`/`local` ⇒ 退回关键词并在 `debug.embeddingBootstrap` 给原因；显式 `none` ⇒ 故意只跑关键词（状态 `fts-only`）；**具名提供方失败 ⇒ 直接报记忆不可用**。首次嵌入请求返回 **404/405/501** 时只告警一次、之后永久走关键词；`openclaw memory status --index` 才会重试该端点。
+- **★两件容易白忙的事**：查询与索引向量维度不一致 ⇒ 报 mismatch，换提供方后要 `memory index --force` 重建；只是换了查询前缀约定（`queryInstruction`/`queryInputType`）则**不需要重建索引**。
+- **★触发短语召回是确定性路径**：命中短语时把**最多 3 条**短条目直接塞进隐藏上下文，**不额外调模型**；只收根 `MEMORY.md`/`USER.md` 的**可信**条目，日报、导入转录、会话转录都走工具检索，不走这条。
+- **判重**：`fts-only`、`debug.embeddingBootstrap`、`404, 405, or 501`、`Exact paths` 全库 0 命中；与 r1183B-3（FTS5+向量+MMR 机制）及本技能既有 `minScore`/MMR 条分工：那些讲**打分与重排语义**，本条讲**三路来源、故障降级档位、触发短语的准入**，重叠约 40%。
+- **提升层**：工具（三路与降级档）／工作流（召回失败按档排查）／可复用 Skill（"召回三问"：哪一路、哪档降级、要不要重建索引）。

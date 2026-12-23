@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.28
+version: 2.31.30
 module: CI
 modules: CI
 ---
@@ -441,3 +441,21 @@ modules: CI
 - **★渠道侧：解析失败降级而不是重试**：HTML/Markdown 解析失败不重试，改发纯文本；重启后未确认的最终回复最多补发一次（渠道能判断送达就只补没到的），**可能重复也接受，但不重发媒体/按钮/工具发的消息**。
 - **★常量不可配**：渠道发送 3 次尝试、抖动 10%、最小延迟 400/500ms、上限 30s（REST 5 分钟）是内置值，配置文件改不了；服务端给了更长的等待且超过上限就停止重试并报错。
 - **提升层**：工具（重试分档参数）／工作流（幂等优先）／可复用 Skill（"不确定就不重发"检查表）。
+
+## r1548B-2 · 重启的三个退出码：`2` 是"起来了但没就绪"，`--safe` 的 `0` 只代表"已请求"（来源：docs.openclaw.ai `cli/gateway/restart-and-supervision`，11,387 B，2026-12-23 r1548B 实拉；逐串命中 `0` / `still-starting` / `The new Gateway runs but is not ready yet` / `With --safe, exit code 0 means only that the restart was requested` / `It does not keep active replies running; use --safe` / `A --safe restart can also keep the old environment variables of the process` / `After 5 minutes it restarts anyway` / `On Windows it allows up to 90 minutes for large databases on slow disks` / `Cannot be combined with --safe or an external supervisor` / `A plain restart interrupts replies in progress`）
+
+- **★三个退出码三件事**：`0`=新网关已就绪；`1`=重启失败或新网关停/健康检查不过；`2`=`still-starting`——**进程在跑但还没就绪**，要 `gateway status --deep` 再看。→ 判据：把 2 当失败去"再重启一次"，往往把正在启动的实例打断。
+- **★`--safe` 的成功是"已受理"不是"已切换"**：`--safe` 让运行中的网关在活动工作结束后自重启，**最多等 5 分钟就强制重启**，命令在"请求已发出"时就返回，退出码 `0` 只代表请求成功；结果要用 `gateway status` 复核。
+- **★两个容易踩的副作用**：`--wait` **不保活**正在进行的回复（要保活只能用 `--safe`），且与 `--safe`/`--force` 互斥；`--safe` 重启**会沿用进程的旧环境变量**——改了环境变量必须用普通重启。
+- **★组合约束与平台差异**：`--force` 不能与 `--safe`/`--wait` 同用；`--preserve-definition`（不更新服务文件）不能与 `--safe` 或外部监督者同用；普通重启会中断进行中的回复（会话随后会恢复），命令最多等 5 分钟启动，**Windows 大库慢盘放宽到 90 分钟**。
+- **判重**：`still-starting`、`keep the old environment variables`、`--preserve-definition` 全库 0 命中；与 r1547C-1 重试边界分工：那条讲**要不要重发**，本条讲**重启完成的判据与副作用**，重叠约 15%。
+- **提升层**：工具（退出码与互斥参数）／工作流（改环境变量→普通重启；要保活→safe+status 复核）。
+
+## r1548B-3 · 诊断包交给本地 agent 修：脱敏在前、权限不设限在后，非交互模式只给包不给手（来源：docs.openclaw.ai `cli/triage`，8,544 B，2026-12-23 r1548B 实拉；逐串命中 `Collect sanitized diagnostics and open a coding agent on this machine` / `triage starts the first coding agent it finds, without asking` / `The agent runs with your own account and its own permission settings, and it is asked to repair the installation without further prompts. Triage does not limit what it can do` / `it only saves the diagnostics and prints the commands to start an agent yourself` / `Starts in safe mode when supported: no custom hooks, plugins, skills, MCP servers, or project instructions` / `--no-export` / `With --run: 0 resolved, 2 out of time, 1 anything else` / `With an external agent, triage returns the agent's exit code`）
+
+- **★"脱敏"只覆盖诊断包，不覆盖执行它的 agent**：包是 sanitized 的，但被拉起来的 coding agent **用你自己的账号、自己的权限设置**跑，且被要求**不再追问就修**——**triage 不限制它能做什么**。→ 判据：把这一步当"授权一次无监督修复"，不是在读一份报告。
+- **★交互与非交互是两种模式，别在脚本里用错**：终端里会**自动启动它找到的第一个 agent 且不询问**；带 `--json`/`--non-interactive` 或没有终端时，**只存包并打印启动命令**，由人决定。
+- **★agent 选择与安全档**：可 `--agent` 指定 agy/claude/codex/cursor/grok/kimi/muse/opencode/pi/qwen；**Claude Code 会以 safe mode 启动**——不加载自定义 hooks、插件、skills、MCP 服务与项目指令，避免"修机器时先执行了项目里的野指令"。
+- **★退出码要分清谁在报**：用外部 agent 时返回**该 agent 自己的退出码**；`--run`（用自家模型跑一回合，不能与 `--json`/`--non-interactive`/`--agent` 同用）是 `0`=解决、`2`=超时、`1`=其他；agent 起不来或诊断包存不下也返回非零。
+- **判重**：`sanitized diagnostics`、`safe mode`、`--no-export` 全库 0 命中；与 `wb-debug-loop` 的排障循环分工：那条讲**怎么定位**，本条讲**怎么把现场交出去**，重叠约 20%。
+- **提升层**：工具（模式与退出码）／工作流（现场交接协议）／可复用 Skill（"交接三问"：包脱敏了吗、接手的有多大权限、失败由谁报码）。
