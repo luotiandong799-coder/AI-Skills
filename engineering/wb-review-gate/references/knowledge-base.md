@@ -329,3 +329,11 @@ description: >-
 - **★审查本身要计成本、走收件箱**：评审可能产生费用；建议落 `Inbox → System`，不刷进会话正文。
 - **判据（五件套）**：任何"自动改写用户配置/指令"的机制必须同时具备 ①跑满 N 次才审 ②默认静默 ③显式 opt-in ④新旧可对比 ⑤成本提示。缺一条就是替用户改需求。
 - → **提升层**：工作流（自动化自我演化）／可复用 Skill（建议卡五要素）。触发词：automation suggestion、5 runs、quiet when working well、Use new instructions、Inbox→System、opt-in 改写。
+
+## r1558C-1 · "部分完成"是独立结论：已有发现照常可用、未完成任务可续跑，但绝不能读成"干净"（来源：GitHub Trending `openhackai/OpenHack` README（原生 24,213 B / sha256 1923260de2ef0907，2026-12-23 r1558C 一手实拉）；逐串命中 `A scan with useful results and unfinished work is marked Partial` / `Its findings remain available, and resume retries unfinished tasks` / `A partial scan does not mean the codebase is clean`）
+- **★三态不是二态**：完成 / 部分（Partial）/ 失败。部分完成时**已经拿到的发现仍然有效**，不必作废重跑；没跑完的任务挂"待续"。
+- **★续跑只补未完成的**：resume 重试未完成任务，不重扫已完成的——否则大仓每中断一次就重来一遍。
+- **★最容易犯的错是把 Partial 当通过**：`does not mean the codebase is clean`。→ 判据：报告里出现 Partial，结论句必须写"未覆盖范围是什么"，不许出现"无问题"。
+- **★与"未审计≠干净"的分工**：那条管"没查过"，本条管"查了一部分"——后者更危险，因为它**看起来有结果**。
+- **判重**：库内 `Partial totals are not complete billing totals`（ci-context）是账单口径，`部分完成` 只出现在可靠性核心的完成判定；本条讲**扫描/评审的第三态与续跑语义**，重叠约 30%。
+- → **提升层**：工作流（评审结论三态与续跑）／可复用 Skill（Partial 报告模板：已覆盖 / 未覆盖 / 待续项）。触发词：Partial、partial scan、resume unfinished、partial ≠ clean。

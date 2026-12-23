@@ -452,3 +452,11 @@
 - **★"部分仍受管"不是"整体受管"**：宿主托管工具仍走自己的规则，但被豁免的那一层已经不再检查。
 - **判重**：§r1552C-3 讲闸门返回值语义、§r1552A-2 讲写文件 hash 栅栏；本条讲**审批粒度的作用域与生效时机**，`Always allow` 全库 0 命中，重叠约 20%。
 - → **提升层**：安全（授权爆炸半径）／工具（审批闸的粒度设计：按会话 vs 按账号）。触发词：always allow、grant scope、account-wide approval、restart to activate。
+
+## r1558C-2 · 出站型工具要给两道闸：唯一出口只放行"在范围内"的目标，且每条请求自带可识别标记（来源：GitHub Trending `openhackai/OpenHack` README（原生 24,213 B / sha256 1923260de2ef0907，2026-12-23 r1558C 一手实拉）；逐串命中 `inside a Docker sandbox whose only exit is a proxy that allows the hosts in scope` / `Every request a pentest sends carries the header X-OpenHack-Engagement: ` / `so the owner of a target can recognise the test's traffic and block it`）
+- **★出口收敛成唯一代理**：沙箱里跑的动作只能从这一个出口出去，代理按"范围内的主机"白名单放行——范围是**授权清单**，不是"能连上就连"。
+- **★每条请求带可识别标记**：`X-OpenHack-Engagement: <id>`，让**被测方自己就能认出并拦截**这波流量。→ 判据：主动扫描/压测/爬取的流量必须**对目标方可识别**，否则对方无法区分攻击与测试。
+- **★标记要能被反向核对**：ID 用仪表盘里那次任务的真 ID，出事时双方对得上同一次作业；自造随机串等于没标记。
+- **★范围外一律拒绝，且拒绝发生在代理层**：不靠调用方自觉；提示词约束挡不住脚本，出口白名单才挡得住。
+- **判重**：库内 `default-deny 网络出口`（wb-execute-discipline）讲"默认零出网"的一般原则；本条给**主动扫描场景的两件套（范围内白名单 + 可识别标记）**，`X-OpenHack-Engagement`、`egress allowlist for scans` 全库 0，重叠约 30%。
+- → **提升层**：安全（扫描流量的可归因与可拦截）／工具（出口代理 + 标记注入）。触发词：egress allowlist、in-scope hosts、identifiable traffic header、engagement id。
