@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.15.5
+version: 1.15.9
 agent_created: true
 module: META
 description: >-
@@ -281,3 +281,34 @@ description: >-
 - **★重定向的作用域是"同一仓库内"**：跨仓库的搬迁没有 redirect 语义，只能靠旧仓库留一行指向。→ 判据：**技能换仓 = 迁移事件，必须在旧仓写显式指路**；同仓改名才用 redirects。
 - **提升层**：工作流（改名/退役/合并三件套 + 计数继承）／可复用 Skill（"内容版本"与"索引版本"分开记）。
 - **判重**：全库 `redirects` 16 处均为 URL 重定向语境、`skills.sh.json` 仅 3 处讲"清单由管线再生、禁手改"（NVIDIA/skills 的 metadata 再生）；本条讲**该文件里三个字段各自的语义与四种消失/合并效果**，重叠约 30%。
+## r1560A-1 · 自动学习评审的记账：10 次模型调用 + 空闲 30 秒才到期，四类会话永不计入，评审只拿到一个改技能的工具（来源：docs.openclaw.ai `tools/self-learning`（239,796 B 原始页 / 4,940 字符正文，2026-12-23 r1560A 实拉）＋`tools/skill-workshop`（273,489 B / 12,493 字符）；逐串命中 `A review is due after a session makes 10 model calls since its last review` / `It starts once the Gateway has been idle for 30 seconds` / `Replies never wait for a review` / `Restarting the Gateway starts the count over` / `turns that ended in a provider or prompt error` / `cron, heartbeat, hook, subagent, memory, and Incognito sessions` / `turns where tool policy hides skill_workshop` / `It can only use the skill_workshop tool, so it cannot run commands, write files, or send messages` / `A review makes at most one change, and most reviews change nothing` / `It is told to leave out one-off details, personal facts, secrets, and knowledge about one codebase` / `It prefers to update a skill that already covers the task` / `background reviews pause for 15 minutes, and up to one hour if it repeats` / `Each request includes the conversation, which the provider usually bills at cached-input prices`）
+- **★"学到东西"要给一个可数的到期条件，而不是"感觉差不多了"**：会话自上次评审起累计 **10 次模型调用**才算到期，且必须**空闲 30 秒**才启动；**回复不等评审**，网关重启后计数归零。→ 判据：**没有计数的"自动学习"要么永不出手、要么在回复路径上抢时间**——把触发放在回复之后、计在调用数上，才是可预期的节奏。
+- **★哪些轮次不算，是设计而不是遗漏**：出错轮（provider/prompt 报错）、**cron/heartbeat/hook/subagent/memory/Incognito 五类会话**、被工具策略藏掉写入工具的轮次、不报模型名的新 runtime——一律不计数。→ 判据：**定时任务与子代理跑得再多也不该触发"经验固化"**（它们没有人类纠正信号，固化进去就是噪声）；这与本库"定时轮只做学习、判断归人"的口径同向。
+- **★评审者的工具面被压到只剩一个写技能的工具**：评审只能用 `skill_workshop`，**不能跑命令、不能写文件、不能发消息**，且不出现在对话记录里；**最多只改一处**，而且多数评审什么都不改。→ 判据：**学习环节的爆炸半径由它的工具面决定**，不是由提示词里"请注意安全"决定；把写入面收成一个工具，比在提示里加十条禁令有效。
+- **★该省的话要明确列**：一次性细节、个人事实、秘密、单个代码库的知识一律不写进技能（个人事实进 memory、代码库知识进该仓库文档）；优先**更新覆盖同一任务的既有技能**而不是新建。→ 判据：**新建一个技能是最贵的动作**，能改就改，否则库会碎成一堆半覆盖的碎片。
+- **★成本与限流要写成预算**：一次评审 = 一次额外模型运行、可能多次请求，**按缓存输入价计费**；命中限流后**暂停 15 分钟，重复则最长 1 小时**。→ 判据：**自动学习是要付钱的**，限流退避不写死在流程里，就会被反复重试打成雪崩。
+- **提升层**：工作流（自动学习的到期/排除/退避三件套）／可复用 Skill（"评审者只拿一个写入工具"的权限裁法）。触发词：10 model calls、idle 30 seconds、replies never wait、cron 不计入、single-tool reviewer、at most one change、rate-limit pause 15 minutes。
+- **判重**：全库 `后台评审` 0 处正文（`评审` 151 处均为代码/文档评审，非"学习评审"）、`skill_workshop` 仅 1 处讲写入拒绝的四类修法；本条讲**触发记账、排除面、工具面裁法与退避**，重叠约 15%。
+
+## r1560A-2 · 未用技能归档只信"观测到的天数"：观察起点会被换 harness 重置，读的判定极严，读不到的地方干脆不清理（来源：同上 `tools/skill-workshop`，2026-12-23 r1560A 实拉；逐串命中 `archives a learned skill that was not read, viewed, or changed for 30 days` / `A recorded read is a read or skills_read call, or a successful shell command that prints the file, such as cat, head, tail or sed -n` / `A skill you select for a Codex turn also counts as a use; reading it later in the same turn does not count again` / `Commands with variables, pipes, wildcards or several statements are not counted` / `Cleanup only trusts days it observed` / `Each agent has a start of continuous observation` / `Any other turn, such as one on another harness or in a sandbox, restarts it` / `Nothing is archived until 30 days after that start` / `It is off for sandboxed agents and other harnesses, whose skill reads OpenClaw does not fully observe` / `PowerShell Get-Content, gc, type or cat with one plain path`）
+- **★"30 天没用"不是墙上的 30 天，是"它看着的 30 天"**：清理只信**观测到的天数**；每个 agent 有一个**连续观测起点**（第一次由自家或 Codex harness 跑、非沙箱、开了用量追踪的轮次），换 harness 或进沙箱的轮次会**把起点重置**，起点之后满 30 天才可能归档。→ 判据：**"没人用"这个结论只能在你有连续观测能力的时间窗里成立**；离线、沙箱、换宿主的时段不能算"没用过"。
+- **★读的认定比想象严**：算——`read`/`skills_read` 调用，或**成功**执行且打印该文件的 `cat`/`head`/`tail`/`sed -n`；在 Codex 轮里**被选中**就算用过（同轮再读不重复计）。不算——**带变量、管道、通配符或有多个语句的命令**。Windows 上只认 `Get-Content`/`gc`/`type`/`cat` 带**一个普通路径**的写法。→ 判据：**"我用脚本批量 grep 过一遍"不等于"用过"**，这类读取在统计上等于零。
+- **★读不到就不清理**：沙箱 agent 与其它 harness 的读取无法完整观测，**对这些环境直接关闭清理**。→ 判据：**观测能力缺失时，正确动作是"不动"，不是"按缺省值判定为没用"**——照缺省值清会把还在用的技能归档掉。
+- **★后果是可逆的**：归档只是隐藏，随时可恢复；这与"删除"是两档事（库内 r1261C-1 已确认"归档而非删除"）。→ 判据：**清理动作要选可逆档位**，能归档就不删除。
+- **提升层**：工作流（生命周期清理的观测门槛与读判定）／可复用 Skill（"没数据 ≠ 没使用"的判定模板）。触发词：30 days unread、continuous observation、restart the window、pipes 不计、sandbox 关闭清理、archive 而非删除。
+- **判重**：库内 `30 天无活动是归档` 仅 1 处一句话结论、无观测窗口/读判定细节；`observed` 100 处均为"观察/观测到"的泛述。本条给**观测起点、重置条件、读计数规则、不可观测即停手**四件，重叠约 20%。
+
+## r1560A-3 · 技能瘦身要有第二遍"规则未丢失"校验：校验不过就保持原样，宁可臃肿也不悄悄丢规则（来源：同上 `tools/skill-workshop`，2026-12-23 r1560A 实拉；逐串命中 `shortens one oversized learned skill per agent each day` / `It considers skills whose SKILL.md is over 12 KB and has not changed for a day` / `moves sections that only some runs need into files under references/` / `adds an index to SKILL.md, and tightens the rest` / `A second model call checks that no rule was lost or changed` / `If the result does not pass, the skill stays as it was` / `A diet makes two to four model calls and sends the skill's text to that provider` / `Restoring saves the current copy first, so you can undo an undo` / `OpenClaw skips node_modules directories when restoring a skill`）
+- **★阈值与节奏是硬的**：只有 **SKILL.md 超过 12 KB** 且**一天内没改过**的技能才会被挑中，每个 agent **一天只瘦一个**。→ 判据：**"每天一点、只动超标的"**比"一次性大重构"安全，也给回滚留了观察期。
+- **★瘦身是三段动作，不是一个"压缩"**：①把**只有部分运行才需要**的段落挪进 `references/`；②在 SKILL.md 里**补一个索引**（挪走了什么、去哪找）；③再把剩下的收紧。→ 判据：**只拆不建索引 = 规则失联**，模型不知道该去 references 取什么。
+- **★关键在第二遍校验：拿另一遍模型调用逐条核"有没有规则丢失或被改写"，不通过就保持原样**。→ 判据：**压缩的正确性由独立一遍来判，不由压缩者自证**；这与库内"改完要复核、复核要能证伪"的口径一致，但这里给出了**失败时的默认动作 = 什么都不改**。
+- **★成本与回滚要明码**：一次瘦身 **2–4 次模型调用**，且**技能全文会发给该 provider**（私有内容进瘦身管线前要掂量）；恢复时**先把当前版本存一份**（所以"撤销的撤销"成立），并**跳过 `node_modules`**（依赖要按 package.json 重装）。→ 判据：**先备份再恢复**，否则第二次撤销无处可退。
+- **提升层**：工作流（超限技能的三段瘦身 + 独立校验 + 失败不动）／可复用 Skill（"压缩必须由第二遍判正确性"的写法）。触发词：12 KB、一天一个、references 索引、second model call、no rule lost、stays as it was、undo an undo。
+- **判重**：库内 r1261C-1 只讲"自动瘦身的产物是 references + 可 restore"，无阈值、无索引要求、**无第二遍校验**；本条补这三件，重叠约 45%、独有增量 >50%。
+
+## r1560C-3 · 安装来源与锁定状态是两个文件，不看目录名猜（来源：同上 skill-format 页面，2026-12-23 r1560C 实拉；逐串命中 `Local install metadata (written by the CLI): <skill>/.clawhub/origin.json (legacy .clawdhub)` / `Workdir install state (written by the CLI): <workdir>/.clawhub/lock.json (legacy .clawdhub)`）
+
+- **★来源记在技能目录内、锁定记在工作目录**：`<skill>/.clawhub/origin.json` 记这个技能从哪来（发布者/版本等本地安装元数据）；`<workdir>/.clawhub/lock.json` 记这个工作目录里装了什么。两者分处不同层级，**别在一个地方找两件事**。
+- **★旧名 `.clawdhub` 仍在用**：排查老安装要同时认新旧两个目录名，否则会得出"没有元数据"的错误结论。
+- **★判据**：回答"这个技能是谁的、哪个版本、是否被改过"，读这两个文件；**不要用目录名、README 或修改时间推断来源**。
+- **判重**：`origin.json` 全库 3 处、`lock.json` 11 处，均未把"来源文件 vs 锁定文件"的分层与 legacy 名兼容写清，重叠 <20%。**提升层**：工具（溯源读点）/ 工作流（排障顺序）。触发词：origin.json、lock.json、.clawdhub legacy、install metadata、workdir install state。

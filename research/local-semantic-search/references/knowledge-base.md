@@ -202,3 +202,11 @@
 - **★topK 与阈值是一对反向旋钮**：topK 高＝上下文多但噪声多，低＝聚焦但漏块；阈值高＝只留近匹配**可能一条都不返回**，低＝放进来一堆远匹配。→ 判据：报"检索不到"先看是不是阈值把自己卡死了。
 - **判重**：`## r1552A-1` 讲金题回归与"每深度各跑一次"的验收法，本条讲**三档深度的内部机制与改设置的代价梯度**，互补不重复（重叠约 35%）。
 - **提升层**：工作流（调参次序与代价预算）／可复用 Skill（深度选择三问：问题是否跨主题、是否要多轮搜、能否容忍延迟与 token）。触发词：retrieval depth、Fast/Deep/Research、knowledge graph、sub-questions、Re-index、costs no tokens、score threshold、top K。
+
+## r1560B-1 · 检索查询要写成"单意图 + 一个约束"，查完先验首条身份；只重试一次，0 结果不许当数据（来源：GitHub `nextlevelbuilder/ui-ux-pro-max-skill`·`.claude/skills/ui-ux-pro-max/SKILL.md`（SHA `bf4593306c4fa9487cadeef295240305b5b1f7b1`，2026-12-23 r1560B 经 GitHub MCP 实拉全文）；逐串命中 `Build each query around one dominant intent` / `using 2-5 meaningful terms and one useful constraint such as product, platform, or interaction` / `Verify the returned domain/category, top result identity, and fit for the user's product and platform before applying it` / `Retry once with a narrower rewrite or explicit domain/stack when output is empty or off-topic` / `If that retry fails, state that no verified match was found and label any general guidance as a fallback` / `Do not persist unverified output` / `Never present a 0-result search as if it returned data`；全库 `dominant intent` 0）
+
+- **★一次检索只服务一个主导意图，配 2–5 个实词 + 一个约束**：约束取"产品类型 / 平台 / 交互方式"里最相关的那一个——把整段需求清单塞进去，检索面会被拉平，首条变成"什么都不像"的中间态。→ 判据：**两个意图要发两次**，别指望一次查询兼顾。
+- **★命中不等于对，先验三件事再采用**：返回的领域/分类正确吗、首条的身份（是不是你以为的那条）对不对、对当前产品与平台成不成立。→ 判据：**只看"有结果"就采用**，等于把自动领域识别误判当成事实。
+- **★只准重试一次，且是"改窄"或"指名领域/栈"**：空结果或跑题时，第二次必须收窄或显式指定，不许换一批不相关的关键词乱撞；第二次仍不成，就**明确说"没有可验证的匹配"**，并把任何通用建议标成回落建议。
+- **★未验证的产出不落盘；0 结果不许包装成数据**：查询结果在验证通过前不得写入持久文件（`Do not persist unverified output`）；空结果要么按索引缺失处理、要么明说是内置默认，**不得把 0 结果当检索结果呈现**。
+- **判重**：`只重试一次` 在库内多为"工具/网络重试"语义（17 文件），本条限定为**检索重试的收窄规则 + 首条身份校验 + 未验证不落盘**，与 `r1552A-1`（金题回归、没召回 vs 排太低）分工：那条评**检索系统质量**，本条是**单次查询的使用纪律**，重叠约 25%。**提升层**：工作流（一问一验一重试）/ 可复用 Skill（查询契约四句）。触发词：dominant intent、2–5 terms、verify top result identity、retry once narrower、no verified match、do not persist unverified、0 结果不当数据。

@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.18.9
+version: 1.18.12
 agent_created: true
 module: SI
 description: >-
@@ -460,3 +460,10 @@ node ...\triage.mjs localizable 25
 - **★"有安全审计"不是安全证明，"下架"也不是清除**：官方承认 `Malicious skills that received one or more security audits were often not flagged as malicious`，未扫描技能只挂一条横幅 `has not been security scanned yet. Use at your own risk.`；且 `Removing a listing does not remove a skill from your machine`。→ 判据：**审计标签只能当"有人看过"，不能当"干净"**；**注册表侧的删除/屏蔽只是不再分发，本机副本要自己删**（对照库内 r?「技能来源验证用 owner 限定 + commit 钉定」：那条管"装之前"，本条管"装之后出事怎么收"）。
 - **提升层**：工具（按平台分级处置）／工作流（取证→分级→隔离/删除→凭据轮换）／可复用 Skill（"注册表干净 ≠ 本机干净；审计通过 ≠ 无恶意"）。
 - **判重**：全库 `-kit` 0 · `surge.sh` 0 · `Removing a listing` 0 · `has not been security scanned yet` 0；`typosquat`/`Slopsquatting` 命中的是"包名幻觉与抢注"（装前），本条是"同名投毒 + 装后处置"，重叠约 35%。
+
+## r1560C-1 · "能被扫描"不等于"被上传白名单限制"：发布收全量常规文件，文本抽取只是渲染面（来源：docs.openclaw.ai `clawhub/skill-format`（265,200 B 页面 / 34,277 字符正文，2026-12-23 r1560C 一手实拉）；逐串命中 `Publish accepts all regular files in the skill folder, regardless of extension` / `Ignore files, hidden paths, symlinks, macOS metadata, and server-side size limits still apply` / `Security scanners receive the complete stored artifact; text detection is a rendering and analysis concern, not an upload allowlist` / `Bounded files that contain valid UTF-8 can be previewed as escaped plain text and are included in bounded text analysis` / `Other files keep their exact bytes and are available for download`）
+
+- **★发布端口不按扩展名放行，而是按"是不是常规文件"放行**：技能夹里所有**常规文件**都会被收（不限扩展名）；真正的边界只有四条——忽略规则（含 `.gitignore`）、隐藏路径、符号链接、服务端体积上限。→ 判据：**"改成非文本就能绕过检查"是错的**，扫描器拿的是完整存档。
+- **★文本抽取是渲染与分析的关注点，不是上传过滤器**：能被当作文本预览的只是"有界 UTF-8"子集，其余文件按原字节保存、可下载；**安全扫描与文本检测是两条互不替代的线**。
+- **★对作者的反向含义**：想让评审看懂、想被检索到，就必须把关键内容放进会被抽取的那一批文件（`SKILL.md` 与有界 UTF-8）；把说明塞进图片、压缩包或超大有界之外的文件，等于**存在但不可评审**。
+- **判重**：`upload allowlist` 全库 2 处（`wb-skill-authoring` r1496C-2 讲"可检索面 50MB / 40 个 UTF-8 文件"），本条讲**上传受理面 vs 扫描面 vs 渲染面三者的分工**，与其"检索预算"不同轴，重叠约 30%。**提升层**：工作流（发布前自查三面）/ 可复用 Skill（包内容分层）。触发词：all regular files、regardless of extension、complete stored artifact、not an upload allowlist、bounded UTF-8、忽略规则四类。
