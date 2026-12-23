@@ -411,3 +411,11 @@
 - **★容器根决定路径语法**：POSIX 根下反斜杠是普通字符，Windows 盘符/UNC 根才按 Windows 规则解析——同一串路径在两种根下解析结果不同。
 - **★"读到了再核对一遍"**：解析出策略路径后，读文件/取属性时必须拒掉"`expectedPolicyPath` 已不指向刚打开的文件"的情况（符号链接替换/挂载变动），也就是打开后按句柄复核，不按字符串信任；映射层之上仍要各自校验物理边界、挂载可见性与只读。
 - **提升层**：工具（沙箱实现）／工作流（路径策略自检）。触发词：路径映射最长前缀、空表拒全、容器根语法、expectedPolicyPath。
+
+## r1551C-3 · 工具被拦先分三层定位：沙箱（在哪跑）/ 工具策略（有没有这个工具）/ 提权（能不能出沙箱）；按名字授权管不住语义（来源：docs.openclaw.ai `gateway/sandbox-vs-tool-policy-vs-elevated`，6,867 B，2026-12-23 r1551C 一手实拉；逐串命中 `Three settings decide what a tool may do` / `Sandbox | Where tools run` / `Tool policy | Which tools are available` / `Elevated | Whether exec may leave the sandbox` / `A tool must pass every layer that applies` / `If exec is allowed, denying write or edit does not make shell commands read-only` / `An operator role with sandbox: "required" overrides the mode. Elevated mode cannot leave that sandbox, and commands fail if it cannot start` / `Do not bind /var/run/docker.sock. It gives the sandbox control of the host` / `openclaw sandbox explain --session`）
+- **★三层正交、逐层都要过**：①**在哪跑**（沙箱 mode / 工作区访问 none/ro/rw）；②**有没有这个工具**（profile → provider profile → allow/deny → provider allow/deny → 沙箱内 allow/deny）；③**能不能出沙箱**（elevated）。报错先归层，别一层不成就换另一层乱调。
+- **★"允许 exec 但禁 write/edit"不等于只读**：策略按工具名匹配，shell 里的写操作不受 write/edit 限制 → **要真只读，得禁 exec 或加命令级白名单**；这是策略面最常见的假安全。
+- **★角色级 `sandbox: "required"` 压过 mode，且提权也出不去；沙箱起不来就命令失败，不降级到宿主**——失败即失败，这是对的默认。
+- **★不要把 `docker.sock` 挂进沙箱**：等于把宿主控制权交进去；只读源码/密钥目录用 `:ro` 绑定。
+- **★定位靠"解释"命令，不靠猜**：先跑 `sandbox explain --session/--agent` 看每层生效键，再改配置；日志里按 `tool-policy` 一类标签找是哪条规则摘掉了工具。
+- **提升层**：工具（三层配置键与解释命令）／工作流（报错归层再改）／可复用 Skill（一问"是没这个工具、还是跑在别处、还是不许出沙箱"）。

@@ -954,3 +954,34 @@
 - **★差距**：最好系统（Claude Code + Opus 4.6）在**描述式**指令（逐条列全属性改动）下任务级通过率 **62.9%**，换成**推断式**（要求从文档上下文自己判断该用什么格式）只剩 **40.7%**——差 22 个点。
 - **★判据**：① 文档改写指令把每个属性逐条写死（字体/字号/编号/边距/表格样式），别写"保持风格一致"；② 确实要推断时，先让它**回报推断结果**再动手；③ 用文档内已有样例做锚（基准本身就是"格式可从文档内范例恢复"设计的）。
 - **提升层**：工作流（指令写法）。
+
+## r1469C-2 · 证据锁定：查不到引用就写占位符
+
+- **★覆盖压力下，不设闸的写作会编 25% 的引用，而且从不承认缺口**：Paper Pilot 的对照实验（两个商用模型、真实 arXiv 论文、机械评分、无 LLM 裁判）显示——`under coverage pressure ungated drafters fabricated up to 25% of their citations and never flagged an evidence gap`；换成**证据锁定规则**后，同一批模型 `zero fabricated citations`，并把人为植入的证据缺口**显式标成占位符**。→ 判据：写带引用的文稿时，"这条引用对应哪份已批准证据"必须先有账；查不到就写占位符，不许补一个看起来合理的来源。
+- **★两类主张必须分开标**：框架区分 literature-grounded（文献支撑）与 artifact-grounded（自己产物/数据支撑）两类 claim，报出的数字与解释都必须能回溯到**已批准的证据**。→ 判据：每个数字旁标注它是"文献里的"还是"我这批数据算的"；混着写就是后面无法复核的根源。
+- **★八个审批闸 + 显式 no-pass 判据 + 审计日志**：从 idea 到 claim 设 8 个 approval gate，每个闸有明确的"不过"条件（不是"看起来可以"），修订走 evidence-locked revision control，另配 advisory LLM review（只建议、不替代人）。→ 判据：长文稿分 8 个节点自查（选题/方法/数据/结果/图表/引用/结论/交付），每节点写一条可判真假的过闸条件；改稿时锁住已批准证据，不许在改写中悄悄换证据。
+- **判重**：`2608.28596` 0 · `Paper Pilot` 0 · `证据锁定` 0 · `coverage pressure` 0；与 `wb-doc-writing` 既有"来源可溯"条重叠约 30%，独有增量是**25%→0 的实测对照 + 两类 claim 分类 + 8 闸形态**。**提升层**：工作流（写作闸门）／可复用 Skill（证据锁定修订清单）。**触发词**：证据锁定、占位符代替编造、literature-grounded vs artifact-grounded、八闸、25%。
+
+## r1472B-2 · 模板约束转换走双轨：离线抽 manifest、在线只让模型做判断类工作（arXiv 2606.23107）
+
+- **来源**：arXiv 2606.23107《A Dual-Track Framework for Template-Constrained LaTeX Conversion》（abs 200 实拉，2026-12-20 r1472B；逐串判重 `2606.23107` 0 · `Dual-Track` 0；7 个 LaTeX 模板 / 56 篇已发表论文验证）
+- **★两条常规路线各有确定死法**：纯**规则转换器**"fails to correctly handle asset insertions and template-specific constraints"（资源插入与模板特有约束处理不了）；纯**端到端 LLM 生成**会 **semantic drift**，产出"hallucinations that are difficult to debug"（漂移了还查不出来）。
+- **★双轨：离线抽约束成 manifest，在线做混合执行**。离线轨把模板约束**抽取成可复用的 manifest**（页面几何、字体字号、标题层级、图表题注格式、参考文献样式）；在线轨按能力分派——**LLM 只做推理密集的四类**（语义元数据、参考文献、复杂图表/表格布局），**确定性处理交给规则引擎**（编号、交叉引用、目录、样式映射）。
+- **判据**：① 拿到一个新模板，第一件事是**抽 manifest 并落盘**——manifest 是产物不是中间物，换文档可复用、可评审、可比对；② 分派原则：**能用规则确定性完成的绝不给模型**；模型只碰"需要判断"的部分，否则一次漂移会污染整篇且无法定位；③ 转换后**先跑编译/渲染**，失败时优先查 manifest 缺项与规则映射，而不是让模型整段重写——重写会把已经对的结构一起改坏。
+- **与既有条分工**：本条管**模板约束的抽取与分派**（离线 manifest + 在线混合），不重复"排版参数以学校手册/模板为准"这类口径条。
+- **提升层**：工作流（双轨分派）／可复用 Skill（模板 manifest 模板）。触发词：Dual-Track、template-constrained conversion、manifest、semantic drift、编译成功率。
+
+## r1551C-1 · 交付前先跑"无上下文读者测试"：预测读者问题、换一个空白实例只给正文来答（来源：GitHub `anthropics/skills`·`skills/doc-coauthoring/SKILL.md`（15,815 B，SHA `a5a69839ef4a161131d80b6daef10037a9686f4a`），2026-12-23 r1551C 经 GitHub MCP 实拉；逐串命中 `Test the doc with a fresh Claude (no context) to catch blind spots before others read it` / `Predict what questions readers might ask when trying to discover this document` / `invoke a sub-agent with just the document content and the question` / `What knowledge or context does this doc assume readers already have` / `Are there any internal contradictions or inconsistencies` / `When Reader Claude consistently answers questions correctly and doesn't surface new gaps or ambiguities, the doc is ready`；全库 `reader test` 0 · `读者测试` 0）
+- **★测试对象是"可发现性"，不是文笔**：先列 5–10 个读者真会问的问题（"这事怎么用/为什么要这么定"），再把这些问题和**只有正文、没有对话历史**的实例一起给它答；答对与否暴露的是文档没写清的地方。
+- **★三个固定追问**：哪里含糊、哪些知识被默认"读者已经会"、有没有自相矛盾。→ 这三问比"读起来通不通顺"更能抓盲点。
+- **★隔离靠"不给上下文"**：测试实例只看正文；不许把它带来本会话的意图、背景与结论。
+- **★退出条件写死**：连续答对且不再冒出新含糊，才算可交付；每冒出一处，回到对应小节改，再测同一批问题。
+- **提升层**：工作流（交付前读者卷）／可复用 Skill（把"预测问题→空白实例作答→三追问"做成固定工序）。
+
+## r1551C-2 · 长文别一次成稿：先搭全节占位骨架，再逐节"编号选项→按号取舍→最小改动"迭代（来源：同上 `skills/doc-coauthoring/SKILL.md`；逐串命中 `5-20 options will be brainstormed` / `"Keep 1,4,7,9"` / `"Remove 3 (duplicates 1)"` / `"Combine 11 and 12"` / `Create the initial document structure with placeholder text for all sections` / `Use str_replace to make edits (never reprint the whole doc)` / `After 3 consecutive iterations with no substantial changes, ask if anything can be removed without losing important information` / `Start with whichever section has the most unknowns` / `Summary sections are best left for last`）
+- **★顺序按"未知量"排**：先写最不确定的核心节（决策文的核心主张、方案文的技术路径），摘要类**最后写**——它要等全文结论定下来才成立。
+- **★每节五步**：澄清问题（5–10 条）→ 编号头脑风暴（5–20 条，含你没想到的角度）→ **按编号取舍**（保留/删/合并，并给一句理由，用来学偏好）→ 空缺补问 → 落稿。
+- **★改稿只做定点替换，永不整篇重打**：整篇重打会丢已确认措辞、也让差异不可见；用户口头说"看着行"，要把它翻译成具体的保留/删除/合并。
+- **★连续 3 轮没有实质改动 = 该问"能删什么"**：不是继续加料；长篇常见病是臃肿而非不全。
+- **★占位骨架先行**：所有节标题 + `[待写]` 先落盘，避免写到后面才发现结构缺节；用户自己改过的地方要反推偏好并沿用到后续节。
+- **提升层**：工作流（多节文档的建造节奏与改稿方式）／可复用 Skill（"未知优先 + 编号取舍 + 定点替换"三步）。
