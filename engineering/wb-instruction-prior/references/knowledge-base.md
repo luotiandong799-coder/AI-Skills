@@ -200,3 +200,13 @@
 - **★预算超限是拒收不是截断**：新增上下文 > 256 KiB 或整请求 > 32 MiB **直接拒绝**，要求缩技能/引导预算或减少附件。→ 判据：与 r1542A-2 的 `maxStdoutBytes` 同一条原则——体积上限一律 fail-closed，不做"悄悄截一半"。
 - **判重**：`workspace-bootstrap-files` / "MEMORY.md 只给指针" / "占用线程时追加为消息" / 256 KiB 全库 0 命中；与 r1307A-3（单文件 12k / 整链 30k 字符预算）分工：那条给**字符预算**，本条给**注入形态与生效时机**。
 - **提升层**：模型（上下文构成）／工作流（改规则后的作废声明）／可复用 Skill（指令文件分层注入表）。
+
+## r1547C-2 · 偏好文件写成"祈使句指令"，超预算从中间截断会吃掉活跃指令（来源：docs.openclaw.ai `concepts/user-model`，29,555 字符，2026-12-23 r1547C 实拉；逐串命中 `Write one current imperative directive per entry` / `Begin with an imperative such as Always, Never, or Prefer` / `Keep one behavioral instruction per directive` / `When a preference changes, replace the old directive in its existing section. Do not keep contradictory directives` / `fixed 4,000-character cap` / `Everything in the file counts, including HTML comments and superseded entries` / `Over-budget shared files are truncated from the middle, so an active directive can be lost. Personal files are omitted entirely` / `Personal preferences override shared preferences only, not project rules or security policy` / `Display names, usernames, DM allowlists, and session.identityLinks never establish identity` / `Isolated cron sessions and subagent sessions` `Not loaded`）
+
+- **★写法就一条规矩：一条一个当前有效的祈使句**（`Always`/`Never`/`Prefer` 开头），只写"能改善协助"的信息，不写档案、不写密钥。
+- **★改偏好用原地替换，不留互相矛盾的条目**；历史要留就写进按日期的记忆文件。
+- **★五个格子别放错**：稳定偏好/沟通风格与人际/项目事实 → 偏好文件；持久事实、决定、教训 → 记忆文件；过程观察 → 按日期文件；事件条件动作 → 常驻意图；固定时刻/周期动作 → 定时任务。
+- **★4,000 字符硬顶，且注释与被替代条目都算**；超预算的共享文件**从中间截断**——正好会把"当前有效的那条"吃掉；个人文件超预算则**整份不加载**。所以压缩的正确做法是删被替代的条目、把事实搬去别的文件。
+- **★生效有前提**：隔离的定时会话与子代理会话**不加载**个人偏好文件；个人偏好**只覆盖共享偏好**，不覆盖项目规则与安全策略；远程托管的工作区会报错而不是保存。
+- **★身份不靠名字**：显示名、用户名、私信白名单、`session.identityLinks` 都不能确立身份，只有显式的渠道身份链接算。
+- **提升层**：工作流（偏好写入规则）／可复用 Skill（"偏好文件=祈使句清单，不是档案"）。

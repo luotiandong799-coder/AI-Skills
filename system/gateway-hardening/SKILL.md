@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.21
+version: 1.18.22
 agent_created: true
 module: SI
 description: >-
@@ -483,3 +483,13 @@ description: >-
 - **★告警与处置的边界**：停滞会话告警**只报告不终止运行**；内存到 **80% 告警、90% 判危急**，危急时**只停空闲 worker，从不停正在干活的**。判据：看到 90% 别急着重启，先看是否有空闲 worker 被清掉后恢复。
 - **★阶段耗时不可相加**：`slow ...` 行给的各阶段是**重叠**的，加总会大于实际。
 - **提升层**：工具（诊断包内容与参数）／工作流（先取证再重启的排查顺序）。触发词：导出去身份、聊天文本只留长度、网关停了也能导、5000 行/1MB、80/90 内存线、阶段耗时不可加。
+
+## r1547C-3 · 沙箱的三轴与两个坑：/new 不换容器、撤权不杀共享容器（来源：docs.openclaw.ai `gateway/sandboxing/modes-scope-and-backend`，6,048 字符，2026-12-23 r1547C 实拉；逐串命中 `off`, `non-main`, `all` / `Every session except the agent's main session` / `Nobody can turn it off for a session, and commands fail if the sandbox cannot start` / `sessions.patch` `sandboxMode: "off"` / `A fork does not inherit it` / `/new and /reset do not replace a session's container` / `openclaw sandbox recreate` / `Files stay` / `sandbox browsers, or other backends` / `Processes that were detached inside them can keep running` / `sandboxes that are not shared can start empty`）
+
+- **★三轴各管一件事**：`mode` 决定**谁进沙箱**（`off` 默认 / `non-main` 除代理主会话外全部 / `all` 全部）；`scope` 决定**共用几个环境**（`agent` 默认 / `session` / `shared`，shared 时按代理的 docker/ssh/browser 设置失效）；`backend` 决定**跑在哪**（docker 默认 / podman / ssh / openshell / crabbox）。三者独立，混着调最容易得到"以为隔离了其实没隔离"。
+- **★角色强制优先且失败即拒**：给某些角色设 `sandbox: "required"` 后，模式被覆盖、**任何人都不能按单会话关掉**，且**沙箱起不来时命令直接失败**（fail-closed，这是好事，别改成降级放行）。
+- **★单会话豁免要乐观并发**：管理员停掉运行中的回合后用 `sessions.patch` 传 `sandboxMode: "off"`，复位传 `null`；同时带 `expectedSessionId`、`expectedLifecycleRevision`、`expectedSandboxMode`，避免覆盖别人的改动；**fork 不继承**该豁免。
+- **★`/new` 与 `/reset` 不换容器**：要换容器得按 scope key 调 `sandbox recreate`（工作区文件保留）；受管项目会话在重置时才会拿到新沙箱。
+- **★撤销访客权限只杀"他自己的"**：会取消其后台命令并停掉其私有 docker/podman 容器，**文件保留**；但**共享容器、同时服务过别人的容器、网关启动前就存在的容器、沙箱浏览器与其他后端都不停**，其中 detach 的进程会继续跑。
+- **★升级后可能"空壳"**：非共享沙箱可能以空环境启动，旧容器与工作区既不删也不复用；要文件先拷出来，再 recreate 或等清理。
+- **提升层**：工具（三轴参数）／工作流（撤权与重置的正确动作）／可复用 Skill（"隔离生效三问：模式覆盖谁、范围共用谁、后端在哪"）。

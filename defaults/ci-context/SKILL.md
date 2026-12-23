@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.27
+version: 2.31.28
 module: CI
 modules: CI
 ---
@@ -431,3 +431,13 @@ modules: CI
 - **★两类"缺证据"直接判失败**：整段提示缓存丢失却**没有发生压缩**；或任何一项证据缺失/非法。这种情况不许给"通过（未验证）"。
 - **★门禁写法**：把"结局类型"作为显式字段写进验收清单（`expectedOutcome: activation|preparation|rollback`），没写就按 activation 处理并提示补写。
 - **提升层**：工作流（结局分类）／可复用 Skill（"回执≠生效"的延伸：按意图验结局）。
+
+## r1547C-1 · 重试的边界：只在"确定没发生"时重发，完成过的步骤不再跑（来源：docs.openclaw.ai `concepts/retry`，8,541 字符，2026-12-23 r1547C 实拉；逐串命中 `It avoids retries that could send a message twice or repeat a completed action` / `Each request ... is retried on its own. Completed steps of a longer flow are not repeated` / `New messages retry only on flood control (429), or when the request provably never started` / `After a reset, timeout, or lost response, OpenClaw does not resend, because that could post a duplicate` / `HTML or Markdown parse errors are not retried; the message is sent as plain text` / `Up to 15 retries` / `Up to 8 retries within 90 seconds` / `Billing, authentication, or refusal` `No retry` / `HTTP 400 or 422 with an empty body` `Not retried` / `retries stop once half of the run timeout is used` / `The agent is told to check any action whose outcome is unknown before it repeats it`）
+
+- **★重试的第一原则是"不重复副作用"，不是"多试几次"**：每个请求各自重试，长流程里**已完成的步骤不重跑**；新消息只在**限流 429** 或**可证明请求从未开始**时重发；超时、重置、回包丢失**一律不重发**（会重复发帖）。编辑/删除这类可重复操作才允许对网络错误与 5xx 重试。
+- **★重试次数按故障类型分档**（模型请求）：临时限流最多 15 次；组织级 TPM 限流 15 秒内 2 次后切换；其他临时故障 90 秒内最多 8 次（含请求耗时）；连接被拒/主机不存在最多 2 次后切备用；模型卡住 1 次后切备用；**账单、鉴权、拒答不重试**；**400/422 且空响应体不重试**。限流重试等待 1 秒起、上限 60 秒；其他故障上限 30 秒。
+- **★给备用留时间**：有备用模型时，主模型的重试在**用掉一半运行超时**就停，把剩下的时间让给备用。
+- **★可重试≠可安全重放**：重试从保存的 transcript 继续，**已完成的工具调用不再执行、未完成的工具调用绝不执行**，并明确要求代理**先核对"结果未知"的动作**再决定是否重做——这条比次数更重要。
+- **★渠道侧：解析失败降级而不是重试**：HTML/Markdown 解析失败不重试，改发纯文本；重启后未确认的最终回复最多补发一次（渠道能判断送达就只补没到的），**可能重复也接受，但不重发媒体/按钮/工具发的消息**。
+- **★常量不可配**：渠道发送 3 次尝试、抖动 10%、最小延迟 400/500ms、上限 30s（REST 5 分钟）是内置值，配置文件改不了；服务端给了更长的等待且超过上限就停止重试并报错。
+- **提升层**：工具（重试分档参数）／工作流（幂等优先）／可复用 Skill（"不确定就不重发"检查表）。
