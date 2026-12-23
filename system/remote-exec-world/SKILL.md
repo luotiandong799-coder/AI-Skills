@@ -331,5 +331,5 @@ description: >-
 ## r1568C-3 · 沙箱"权限错误"改归属、"构建被杀"是资源不足：两类根因各有唯一正解（来源：同上，2026-12-24 r1568C 一手实拉；逐串命中 `Set docker.user to a UID:GID that matches your mounted workspace ownership, or chown the workspace folder` / `A local source image build needs at least 6 GB RAM` / `exit 137` / `Containers are auto-created per session on demand` / `Image missing or sandbox container not starting`）
 - **★权限错误的唯一正解是"对齐归属"**：把 `docker.user` 设成与挂载工作区一致的 `UID:GID`，或直接 `chown` 工作区；**`chmod 777` 只是把问题藏起来**（谁都能写＝以后更难查）。
 - **★构建被 OOM 杀表现为 `exit 137`**：本地源码构建需要 **≥6 GB 内存**——换更大机器类或改用预构建镜像；同一个资源上限下重试必然再死一次。
-- **★"镜像缺失/容器起不来"先分清是"没构建"还是"起不来"**：容器是**按会话按需自动创建**的，所以第一步永远是补镜像（`scripts/sandbox-setup.sh` 或自定义 `docker.image`），而不是反复重启。
+- **★"镜像缺失/容器起不来"先分清是"没构建"还是"起不来"**：容器是**按会话按需自动创建**的，所以第一步永远是补镜像（官方 sandbox setup 脚本，或自定义 `docker.image`），而不是反复重启。
 - **提升层**：工具（归属与资源参数）／工作流（排障二分：归属 / 资源 / 镜像）。触发词：docker.user UID:GID、chown 工作区、chmod 777 藏问题、exit 137、6 GB、按会话自动建容器。
