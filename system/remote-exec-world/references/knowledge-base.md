@@ -274,3 +274,21 @@
 - **同信任容器**：`openclaw-cli` 与网关共享 `network_mode: service:` + `pid: service:`，可经 127.0.0.1 直连、可向网关进程发信号；停网关连带停 CLI。→ 自建 compose 两键成对；不把 CLI 当低权限旁路。
 - **硬边界**：宿主 docker socket 不得挂进 agent 沙箱；容器以 UID 1000 跑，挂载目录属主不一致会被判 suspicious ownership 而拒绝加载插件；只修出错目录，不递归 chown 整个挂载项目。
 - **提升层**：工具／工作流／可复用 Skill（"可选安全项失败即降级"是通用默认风险）。
+
+## r1567C-1 · 远端子机不导入宿主凭证：环境里只许放"占位符"，撤权靠解除 provider 而不是停任务（来源：docs.openclaw.ai `gateway/openshell-workers` 320,864 B HTML / 1,454 词，2026-12-23 r1567C 一手实拉；逐串命中 `The node does not start if the credentialEnv variable is missing or holds a literal key. It must hold an OpenShell openshell:resolve:env:… placeholder` / `Keep real keys in OpenShell providers, never in the image, sandbox environment, workspace, node config or Gateway worker profile` / `Workers never import host credentials, whatever autoProviders says` / `Never put credential placeholders into a model conversation` / `Revoke a credential: detach the provider in OpenShell. Stopping a turn does not revoke it`）
+
+- **★"环境变量里放钥匙"这个习惯要在远端执行面上废掉**：节点启动前会校验 `credentialEnv`——**变量缺失、或里面是字面钥匙，节点直接不启动**，它必须是 `openshell:resolve:env:…` 形态的**占位符**，真钥匙留在 provider 里。→ 判据：**运行时只拿引用、不拿凭证**；把 key 塞进镜像、沙箱环境、工作区、节点配置或 Gateway 的 worker profile 都算违规。
+- **★"不导入宿主凭证"是硬约定，配置开关改不了**：`Workers never import host credentials, whatever autoProviders says`。→ 判据：**别指望某个开关让远端"顺便"用上宿主登录态**——那正是凭证外溢的主路径。
+- **★占位符不许进对话**：占位符能被消费方解析成真凭证，**写进模型对话等于把兑换券贴出来**。→ 判据：模型上下文里出现 `openshell:resolve:env:` 这类串，即视为泄密级问题。
+- **★撤销≠停任务**：撤凭证要在 OpenShell 里**解除 provider 绑定**；**停掉一轮任务不会撤销凭证**。→ 判据：应急时的正确动作是"解绑 + 轮换"，不是"先停下来看看"。
+- **提升层**：工具（占位符校验）／工作流（凭证轮换与撤销顺序）／可复用 Skill（"引用而非持有"）。
+- **判重**：`openshell:resolve:env` 0 · `import host credentials` 0；与 §r1566A-2（状态目录含明文 token，当凭据对待）分工：那条管**本机落盘**，本条管**远端运行时怎么拿凭证**，重叠 <20%。
+
+## r1567C-2 · 一个共享沙箱里的会话彼此不隔离；"节点起来了"不等于"模型能调通"；--required 是全局开关（来源：同上 `gateway/openshell-workers` 1,454 词，2026-12-23 r1567C 一手实拉；逐串命中 `Sessions on one node share its OpenShell user and sandbox. They are not isolated from each other` / `A started node does not prove that a model call works` / `Test egress policy, TLS inspection and credential revocation with your own image and gateway before production` / `--required affects every session on this Gateway. Turns are blocked while the worker or its model is unavailable` / `Without it, you choose the worker per session`）
+
+- **★同一节点上的会话共享用户与沙箱，彼此并不隔离**：隔离粒度是**节点**，不是会话。→ 判据：**把"多会话"当成"多安全域"是错的**；需要互不影响的场景要**分节点 + 分 stateDir**，不是多开会话。
+- **★启动成功只是进程事实，不是能力事实**：节点起来**不能证明模型调用可用**；出口策略、TLS 检查、凭证撤销都要**用自己的镜像与网关先验一遍**再上生产。→ 判据：验收清单里必须有"真实一次调用成功"的一条，不能只看进程在跑。
+- **★`--required` 把 worker 变成全局依赖**：一旦设了，**这台网关上的每个会话都必须走它**，worker 或其模型不可用时**整轮被阻断**；不设则按会话选。→ 判据：**给"某个会话要隔离"而打开全局 required，等于给所有会话加了一个单点故障**。
+- **★轮换与降级都有顺序**：换凭证＝改 OpenShell 后重启节点；改模型设置**不会覆盖既有节点配置**，要停节点、换新的私有 `stateDir` 再配对；降级前必须先结束或停掉轮次、回收 worker 会话、移除 worker profile，再删配置字段。→ 判据：**"改完配置重启一下"在节点侧不成立**，配置是绑在 stateDir 上的。
+- **提升层**：工作流（隔离粒度与验收清单）／工具（required 语义）／可复用 Skill（"进程活着≠能力可用"）。
+- **判重**：`share its OpenShell user` 0 · `does not prove that a model call works` 0；与 §r1566A-1（装配即隔离、共享 namespace）分工：那条管**本机容器装配**，本条管**远端节点的隔离粒度与可用性证明**，重叠约 25%。

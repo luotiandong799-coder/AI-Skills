@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.18
+version: 1.10.21
 agent_created: true
 module: SI
 modules: SI
@@ -288,3 +288,16 @@ description: >-
 - **★三条硬边界：宿主 docker socket 不进口沙箱；属主必须等于进程用户；挂载目录不做递归 chown。**① `Never mount the host Docker socket into agent sandbox containers`——挂进去等于把宿主机控制权交给沙箱；② 镜像以 `node` UID 1000 运行，**挂载目录属主不是 1000 时插件会被判 `suspicious ownership (uid=1000, expected uid=0 or root)` 而拦下**（错误信息里 expected 写的是 root，实际要的是"与进程用户一致"）；③ 修权限只改出错的那一个目录，**不要对挂载的项目目录递归改属主**。
 - **提升层**：工具（装配失败检测点、socket 禁挂）／工作流（装完回读安全开关、compose 两键成对）／可复用 Skill（"可选安全项失败即降级"要当成默认风险来查）。
 - **判重**：全库 `sets agents.defaults.sandbox.mode` 0 · `network and process namespace` 0 · `suspicious ownership` 0；与 §r1556C-1 分工——那条讲**哪些东西不下沉到远端**，本条讲**本机隔离装配失败后的降级与同信任容器**，重叠约 15%。
+
+## r1567C-1 · 远端子机不导入宿主凭证：环境里只放占位符（字面钥匙＝节点拒绝启动），撤销靠解除 provider 而非停任务（来源：docs.openclaw.ai `gateway/openshell-workers`，1,454 词，2026-12-23 r1567C 实拉；逐串命中 `must hold an OpenShell openshell:resolve:env:… placeholder` / `Workers never import host credentials, whatever autoProviders says` / `Stopping a turn does not revoke it`）
+- **★运行时拿引用不拿凭证**：`credentialEnv` 必须是占位符；缺变量或字面 key 直接不启动；真钥匙只在 provider 里。
+- **★"不导入宿主凭证"是硬约定**，开关改不了；占位符**不许进模型对话**（可被兑换）。
+- **★撤销＝在 OpenShell 解绑 provider + 轮换**，停一轮任务不算撤销。
+- **提升层**：工具／工作流／可复用 Skill。触发词：credentialEnv 占位符、不导入宿主凭证、detach provider、placeholder 进对话。
+
+## r1567C-2 · 隔离粒度是节点不是会话；节点起来≠模型可用；`--required` 让 worker 成为全局单点（来源：同上，2026-12-23 r1567C 实拉；逐串命中 `They are not isolated from each other` / `A started node does not prove that a model call works` / `Turns are blocked while the worker or its model is unavailable`）
+- **★同一节点上的会话共享用户与沙箱**：需要互不影响就分节点 + 分 stateDir。
+- **★验收要"真实调用成功一次"**，出口策略/TLS/撤销都要先自验；进程在跑不算通过。
+- **★`--required` 全局生效**：worker 或其模型不可用时**所有会话停摆**——为单个会话开全局开关＝引入单点。
+- **★轮换与降级有顺序**：换凭证＝改 OpenShell 后重启；改模型设置不覆盖既有节点配置（停节点 + 新 stateDir 重配对）；降级前先停轮次、回收会话、移除 profile。
+- **提升层**：工作流／工具／可复用 Skill。触发词：节点级隔离、started≠works、required 全局阻断、stateDir 重配对。

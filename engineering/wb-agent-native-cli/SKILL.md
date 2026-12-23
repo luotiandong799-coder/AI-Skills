@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.25
+version: 1.17.26
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -377,3 +377,10 @@ modules: EI
 - **★`skipQueue: true`＝宁可漏也不重复**；默认不要假定"失败会自动重发"。
 - **★`assertDirectAdapterHandoff` 紧贴平台请求，抛错就停止剩余发送**（发送权已被接管，继续发＝重复）。
 - **提升层**：工具／工作流／可复用 Skill。触发词：partialError、visibleReplySent、skipQueue、handoff 断言。
+
+## r1567C-3 · 节点/沙箱生命周期：`worker run` 退出会停掉整个沙箱，一个 stateDir 只跑一个节点；回收会话≠删沙箱，删 profile 不搬文件（来源：docs.openclaw.ai `gateway/openshell-workers`，1,454 词，2026-12-23 r1567C 实拉；逐串命中 `worker run stops the entire sandbox when it exits or is cancelled` / `Run only one node per state directory` / `The node may still be running` / `There is no fallback to local files` / `Reclaiming a session does not delete the sandbox or the pairing`）
+- **★退出即停机**：`worker run` 退出/取消会停掉**整个沙箱**，用专用沙箱；重连不必换 join target。
+- **★一目录一节点**；**cleanup 报失败先查进程再重试**（节点可能还在跑）。
+- **★节点文件不同步、无本地回退、并发写不合并**：改前先读，别当云盘。
+- **★退役顺序**：停写手→拷出并校验→移除 file-transfer 绑定与 `agentWorkspace`→移除配对→删沙箱与 provider；只删 profile 不搬文件。
+- **提升层**：工作流／工具／可复用 Skill。触发词：worker run 退沙箱、stateDir 唯一、cleanup 失败、无本地回退、退役顺序。

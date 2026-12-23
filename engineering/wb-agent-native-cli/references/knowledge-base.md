@@ -327,3 +327,13 @@
 - **★每次平台请求前先过交接断言，抛错就停掉剩余发送**：`assertDirectAdapterHandoff` 紧贴平台请求调用，**它抛错时必须停止后面所有发送**（发送权已经不在本次交接手里），而不是继续尝试；派发前还要 await 一次 `onPlatformSendDispatch`。→ 判据：**"发送权可能已被接管"时继续发＝重复消息**。
 - **提升层**：工具（回执累积与部分成功）／工作流（多段发送的失败处置）／可复用 Skill（"成功才记账 + 部分成功是合法终态"）。
 - **判重**：`partialError` 0 · `skipQueue` 0 · `acceptedText` 0（`visibleReplySent` 仅 2 处，均为本批新增引用）；与 §r1567A-1 分工：A-1 管**单次发送的送达事实四态**，本条管**多次发送的累积记账与交接断言**，重叠约 30%，独有增量在"部分成功终态"与"skipQueue 语义"。
+
+## r1567C-3 · 节点/沙箱的生命周期顺序：一个 stateDir 只跑一个节点，"回收会话"不等于"拆掉沙箱"（来源：docs.openclaw.ai `gateway/openshell-workers` 320,864 B HTML / 1,454 词，2026-12-23 r1567C 一手实拉；逐串命中 `worker run stops the entire sandbox when it exits or is cancelled` / `Run only one node per state directory` / `If it reports that cleanup failed, the node may still be running. Inspect and stop it before you retry` / `You do not need a new join target` / `The files are not mounted or synchronized with the Gateway` / `There is no fallback to local files` / `Concurrent writes are not merged, so read a file before you edit it` / `Removing only the worker profile does not move any files` / `Reclaiming a session does not delete the sandbox or the pairing`）
+
+- **★前台进程退出会带走整个沙箱**：`worker run` 退出或被取消时**整个沙箱被停掉**，所以要用**专用沙箱**，别和别的工作共用；重连不用新的一次性 join target，重启沙箱再跑节点即可。→ 判据：**"Ctrl-C 一下应该没事"在这里等于关掉整台远端机器**。
+- **★一个 stateDir 只许一个节点**：同一个状态目录跑两个节点＝状态互相踩。→ 判据：并发要**换目录**，不是加参数。
+- **★"清理失败"时必须先查再重试**：它报 cleanup 失败时**节点可能还在跑**，先检查并停掉，再重试；否则会叠出第二个进程。→ 判据：**把"失败"当"已停止"是重复进程的第一来源**。
+- **★节点上的文件既不同步也没有本地回退**：专用 agent 的文件放在节点上，**不挂载、不同步**；节点停掉或断连时这些文件**访问失败，没有本地兜底**；并发写**不合并**，改之前必须先读。→ 判据：**把节点目录当"云盘"用会丢数据**。
+- **★退役有固定顺序，删 profile 不搬文件**：先**停所有写手**→把文件拷到新工作区并校验→移除该 agent 的 file-transfer 绑定与 `worker.agentWorkspace`→（必要时）移除配对→删沙箱与 provider；**只删 worker profile 不会移动任何文件**，**回收会话也不会删沙箱或配对**。
+- **提升层**：工作流（生命周期顺序与退役清单）／工具（stateDir 与 run 语义）／可复用 Skill（"退出范围"与"删除范围"要先问清）。
+- **判重**：`one node per state directory` 0；与 §r1567C-2 分工：C-2 管**隔离与可用性证明**，本条管**生命周期与退役顺序**，重叠 <20%。
