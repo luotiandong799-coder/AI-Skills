@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.14
+version: 1.17.15
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -325,3 +325,11 @@ modules: EI
 - **★改已有流程用"有序部分更新"，不重写文件**：`update_workflow` 接 `operations` 数组（`addNode` / `updateNodeParameters` / `addConnection` 等），不接新文件——**改一处不该产生整份重写的 diff**。
 - **★收尾动作写死为"跑一次 + 读执行"**：`create_workflow_from_code` **只保存不发布**；报成功之前必须 `get_workflow_execution` 看真实执行结果。
 - **判重**：与 §r1549A-1（托管 CLI 工具名额）、§r1546B-3（cell 契约）分工——那两条管工具准入与单元状态，本条管**"用 MCP 工具写配置"的调用顺序与两级校验**，重叠 <20%。→ **提升层**：工作流（agent 写配置的标准序）／工具（两级校验与增量更新）／可复用 Skill（"先参考后写码"检查单）。触发词：get_workflow_sdk_reference、search_nodes、validate_node_config、skippedGroups、update_workflow operations、create 不发布。
+
+## r1556C-2 · 后台化的三种"静默降级"：谁能活过重启由平台定，不是由 `background` 定（来源：docs.openclaw.ai `gateway/background-process`，288,286 B 页 / 2,005 词，2026-12-23 r1556C 实拉；逐串命中 `Ordinary commands end when the Gateway stops` / `Services started with background: true on a Linux or macOS Gateway can survive a restart` / `Commands sent to a remote node (host=node) run to completion and never create a background session` / `With host=node, background and yieldMs are ignored with a warning` / `If tool policy blocks process, exec ignores yieldMs and background and runs to completion` / `Moving to the background does not stop the timer` / `A smaller timeoutSeconds only returns the session ID earlier. It kills the command instead when awaitResults is set, on a node host, or without the ...` / `Commands receive OPENCLAW_SHELL=exec`）
+- **★`background: true` 不是"永久服务"，平台才是**：普通命令**Gateway 一停就结束**；只有**在 Linux/macOS 网关上**用 `background: true` 起的服务**能活过重启**。→ 判据：**"我设了 background"不等于"它会在重启后还在"**；要常驻就直接装系统服务（launchd/systemd/计划任务），别指望 exec 会话。
+- **★三处静默降级，全是"不报错、只变行为"**：① `host=node` 时 `background` 与 `yieldMs` **被忽略并只给一条警告**（节点命令跑到底、永不产生后台会话）；② 工具策略**禁了 `process`** 时，`exec` **直接忽略** `yieldMs`/`background` 跑到底——因为你没法再 poll；③ 移到后台**不会停表**，`timeoutSeconds` 照样到点杀。→ 判据：**"返回了 sessionId"与"命令不会被杀"是两件事**；先确认 `process` 可用，再谈后台。
+- **★调小 `timeoutSeconds` 的语义随环境变**：默认只是**更早返回 sessionId**；但在 `awaitResults`、节点执行、或无 `process` 工具时，**它会直接杀掉命令**。→ 判据：**同一个参数在两种上下文里一个"提前返回"一个"提前杀"**，跨环境复用参数必须重判。
+- **★`OPENCLAW_SHELL=exec` 是给 shell profile 的探针**：exec 起的命令带这个变量，profile 可据此**跳过交互式初始化**（如 `[[ -n $OPENCLAW_SHELL ]] && return`）。→ 判据：**别让交互式 profile 污染非交互执行**——那会让"本机能跑、agent 跑就挂"。
+- **提升层**：工具（`background`/`yieldMs`/`timeoutSeconds` 的真实语义）／工作流（常驻交给系统服务、后台前先确认 `process`）／可复用 Skill（"三种降级 + 探针变量"清单）。
+- **判重**：与 §r?「长任务的三个硬参数」重叠约 45%（那条讲 `yieldMs` 上限、`awaitResults` 优先、节点永远前台）；本条补的是**存活性归平台、三种静默降级、timeoutSeconds 双语义、`OPENCLAW_SHELL` 探针**，增量 ≥ 55%；全库 `survive a restart` 0。

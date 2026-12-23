@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.14
+version: 1.10.15
 agent_created: true
 module: SI
 description: >-
@@ -270,3 +270,12 @@ description: >-
 - **★路径长度有预算且循环体不计**：单条执行路径上限 30 个节点（沙箱）/ 100（付费），**从 Start 或触发节点起算，Iteration 与 Loop 内部的节点不计数**。→ 判据：编排过胖先看是不是把可并行的都串起来了。
 - **判重**：与 `ci-context` 的"配置重估"不同族——那条讲配置漂移的判定，本条讲**跨环境复制后依赖重判**与并行分支可见性。
 - **提升层**：工作流（跨环境搬运验收）／可复用 Skill（配置可移植、依赖不可移植）。触发词：节点复制、跨实例、re-evaluated、loopback、并行分支变量、路径节点上限。
+
+## r1556C-1 · 远端机器的边界是"只收命令与文件操作"：模型、提示、转录、工具策略一个都不下沉（来源：docs.openclaw.ai `gateway/cloud-workers/security-model`，222,076 B 页 / 正文 329 词，2026-12-23 r1556C 实拉；逐串命中 `Turns run on the Gateway` / `The remote machine receives only commands and file operations` / `Model credentials stay on the Gateway` / `Crabbox AWS machines with an instance role are rejected` / `Each dispatch creates a credential for one session. The Gateway stores only its hash` / `A stale worker that reconnects is refused` / `Enrollment is single-use` / `Setup commands should not contain credentials` / `Tokens are not written to command arguments, remote URLs, .git/config, or transcripts` / `Repository hooks do not run` / `OpenClaw does not change provider firewalls` / `Allow always ... up to 30 days or until the Gateway restarts`）
+- **★"算在哪跑"与"数据放哪"是两件事**：回合、模型、提示、转录、工具策略**全部留在 Gateway**，远端只收**命令与文件操作**；模型凭证**绝不发给 worker**，且**带 instance role 的 AWS 机器直接被拒**（那台机器自己就能取到云凭证）。→ 判据：**把活外包给远端 ≠ 把上下文外包**；"远端能看到 prompt"是设计错误，不是配置项。
+- **★worker 凭证是"一次派发一张、只存哈希、过期即拒"**：每次派发新建一份只服务一个会话的凭证，Gateway **只存其哈希**；**重连的旧 worker 一律拒绝**。→ 判据：**"这台机器昨天授权过"不构成今天可用**；凭证与会话同生命，不与会话同生死的授权就是长期后门。
+- **★enrollment 单次使用，失败或超时即吊销**：setup 凭证一次只登记一台设备/一个环境；**setup 命令本身不该包含凭据**（要用 `setup secrets` 单独投递）。→ 判据：**把 token 写进安装命令行**，等于在 shell 历史、进程列表、日志里各留一份。
+- **★远端发布走控制面，token 不进四处**：GitHub 发布在 Gateway 侧执行；token **不写进命令行参数、remote URL、`.git/config`、转录**，且**仓库 hooks 不运行**。→ 判据：**"远端机器能推代码"是不需要的能力**；谁持有令牌谁在控制面做，远端只交文件。
+- **★出站网络不归编排层管**：`Outbound network access is your provider's policy`，编排层**不改云厂商防火墙**。→ 判据：**"沙箱/网关替我挡网络"是幻觉**，出站限制必须在云侧配。
+- **提升层**：工具（凭证一次性 + 哈希存储 + 过期拒绝）／工作流（控制面发布、secrets 单独投递）／可复用 Skill（"远端只拿命令与文件，不拿模型与令牌"）。
+- **判重**：库内 `worker credentials` 0 · `stores only its hash` 0 · `GitHub publication` 0；与既有"placement/派发/会话存活"条款分工：那些管**派到哪台、断了怎么办**，本条管**哪些东西永远不下沉**，重叠约 25%。

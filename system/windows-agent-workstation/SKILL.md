@@ -4,7 +4,7 @@ display_name: Windows AI Agent 工作站优化
 display_name_en: Windows AI Agent Workstation Optimization
 description: >-
   把 Windows 10/11 配成给 AI Coding Agent（Claude Code / Codex / Gemini CLI / Cursor / DSH 等）当开发工作站的软件层体检、优化与补全。上游主体是已实拉核查的开源仓库 ziqingziqing/better-ai-windows（Scoop 工具链、Everything 搜索、PowerShell 双版本 UTF-8、QuickLook/PowerToys、7 区目录、HKCU 隐私、代理规则同步、doctor 前后对比），本技能补齐它漏掉的执行策略、Git 长路径、cmd UTF-8、WSL2、Dev Drive、winget configure 等缺口，并带一个只读 gapcheck 脚本。触发词：better-ai-windows、Windows AI 工作站、Windows 跑 Claude Code 优化、给 agent 配环境、Everything 搜索、Scoop 开发环境、UTF-8 乱码、LongPaths、Dev Drive、WSL2。
-version: 1.2.2
+version: 1.2.3
 agent_created: true
 module: OI
 modules: OI,SI
@@ -127,3 +127,11 @@ modules: OI,SI
 - **★队列只活在窗口开着的这段时间**：排队项按会话顺序逐条跑；`Ctrl+Enter`（或 `Ctrl+X Ctrl+S`）＝停当前运行并立刻发下一条；`Esc` 停当前运行并启动队首；`/stop` 连队列一起清空；**退出时未发项只在终端打印出来**，不会替你留着。
 - **★没有 `--session` 会"接着上次"，接不上就静默开 Home**：上次会话已不存在时开 Home，且初始 `--message` **不发**并给出提示。→ 判据：脚本化投喂首条消息前显式指定 `--session`，否则可能整条消息被丢掉。
 - **提升层**：工作流（终端交互模式选择与中断语义）／工具（本地/网关模式与队列命令）／可复用 Skill（忙时输入决策：steer or queue）。
+
+## r1556C-3 · Windows 本机装 Agent 是"三选一"，不是一条安装路：本机 MCP 模式还能不装网关就用（来源：docs.openclaw.ai `platforms/windows`，正文 2,123 词，2026-12-23 r1556C 实拉；逐串命中 `installs without administrator privileges` / `Install a local native gateway ... Installs the Gateway from Microsoft Store with WinGet and runs it in an isolated session` / `Creates an app-owned OpenClawGateway WSL distro ... Your other distros are not changed` / `Windows Server does not support the native Gateway` / `Native setup uses its own profile and does not replace an existing Gateway` / `Local MCP mode ... without a running Gateway` / `It works with or without node mode` / `Command Center`）
+- **★首次启动三选一，判据是"机器支持什么"而不是"哪条最全"**：① **本机原生网关**（Microsoft Store + WinGet 装、跑在隔离会话、由 Store 更新、**无需管理员**，仅当系统报告原生支持才可用，`Recommended`）；② **本机 WSL 网关**（建一个**应用独占**的 `OpenClawGateway` 发行版，**不动你其它发行版**，原生不支持时才选）；③ **接已有网关**（本机/别的 WSL/远端/SSH 隧道，**不在本机装**）。→ 判据：**"装在哪"先看系统报告与已有网关**；已有网关时再装原生会把配置分叉（原生用自己 profile、不替换已有网关）。
+- **★Windows Server 没有原生网关**：只能走 WSL 或远端。→ 判据：**服务器版 Windows 上追"原生安装失败"是白费**。
+- **★本机 MCP 模式与节点模式是两条独立通道**：把 Windows 能力**以 MCP 暴露**给本机 MCP 客户端（Claude Desktop / Claude Code / Cursor）**不需要运行网关**，端点与 bearer token 在开发者/高级设置里显示；**可与节点模式并存，也可单独用**。→ 判据：**"我只想让本机 IDE 用上这台机器"就别装网关**；反之要让远端 agent 用这台机器才走节点模式。
+- **★节点模式的能力按族给，敏感项单独 opt-in**：`screen.snapshot` 默认可，`screen.record`/`camera.snap`/`camera.clip` 要显式开启；系统族 `system.run`/`system.notify`/`system.which`；设备族 `location.get`/`device.info`/`device.status`；语音族 `talk.ptt.*`/`talk.speak`。→ 判据：**"能力有"分两层**：声明 + 显式 opt-in，缺一层现象都是"命令不存在"。
+- **提升层**：工作流（三选一决策树 + 装完看 Command Center 的连接/配对/节点/频道四项）／工具（本机 MCP 端点与 bearer token）／可复用 Skill（"要本机能力先问是给谁用"）。
+- **判重**：库内 §r1551B-1 讲"开机自启三道门"（计划任务提权、WSL 保活、端口转发），本条讲**装哪条路 / 不装网关也能用 / 能力分族**，`app-owned` 与 `does not replace an existing Gateway` 全 0 命中，重叠约 30%。
