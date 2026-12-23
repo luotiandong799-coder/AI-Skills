@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
-version: 2.9.7
+version: 2.9.8
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -466,3 +466,12 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★授权风险要写进判断**：用 Lightpanda 前先看许可（AGPL，排除 copyleft 的部署不许选；改并在网络上提供服务还要按 AGPL 第 13 条处理）。
 - **★借用自己的登录会话=把风险搬进你的账号**：`existing-session` 在你的已登录浏览器里动作，**比隔离 profile 危险**，**只在人在电脑前能确认附加提示时用**；非默认 Chrome 用 `userDataDir` 指定，并在该浏览器里打开 `chrome://inspect/#remote-debugging` 启用远程调试。
 - **判据**：先问"这一步要什么样的证据"——要真实登录态用既有会话（有人在场）；要渲染保真用 Chromium；只要文本与 DOM 结构才换轻量引擎。**提升层**：工具（引擎能力矩阵）／工作流（选型顺序）／可复用 Skill（"能力边界先于性能"选型表）。
+
+## r1549C-2 · 浏览器里的凭证：默认不给、受限策略强制关掉、审批闸也不管浏览器工具（来源：docs.openclaw.ai `gateway/cli-backends` §Claude browser tools and 1Password sign-in，25,751 B，2026-12-23 r1549C 实拉；逐串命中 `The bundled backend does not enable it` / `appends --chrome to the launch args` / `OpenClaw forces --no-chrome on runs with a restricted tool policy` / `Its exec policy does not gate the browser tools; use a before_tool_call plugin to restrict them` / `Someone must be at the Gateway host to approve credential use`）
+
+- **★浏览器自动化默认是关的**：要让 CLI 后端驱动 Chrome（含用 1Password 自动填登录），得自己注册一个 CLI 后端插件、在启动参数里**追加 `--chrome`**；内置后端不会替你打开。
+- **★受限策略会把它强制关掉**：工具策略受限的回合，框架**强制 `--no-chrome`**——这不是配置错，是设计。→ 判据：收紧工具策略后"浏览器突然不能用了"，先看是不是被这条压掉了。
+- **★审批闸不管浏览器工具**：`exec` 策略**不 gate 浏览器工具**，要拦只能写 `before_tool_call` 插件。→ 判据：以为"命令都要审批所以点不了事"是错的，浏览器动作是另一条路。
+- **★凭证使用必须有人在机器前批准**：原话是"必须有人在 Gateway 主机上批准凭证使用"。→ 判据：无人值守场景不要开这条通道；与 r1505A-1 的"人在场才用已有登录档"是同一条纪律的两端（那条讲选 profile，本条讲开不开浏览器通道）。
+- **判重**：`--no-chrome` / `--chrome` 全库 0 命中；与 r1505A-1 重叠约 40%（都涉及"人在场"），独有增量是**开关位置与三层闸门的分工**（插件参数 / 受限策略强制 / before_tool_call）。
+- **提升层**：工具（开关与闸门落点）／工作流（凭证动作的人工批准点）。触发词：`--chrome`、`--no-chrome`、before_tool_call 管浏览器、approve credential use。

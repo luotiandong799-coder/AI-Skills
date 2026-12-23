@@ -491,3 +491,10 @@
 - **★"说停"不是停**：自然语言说停止不算停止，必须走显式停止命令；steer 也不会中断已跑起来的工具。
 - **★"已发送"不等于"已读"**：消息出现在界面或被确认，不代表模型已经读到；取消一条还在等待的 steer 要按那条消息自己的 runId，且重发必须换新 ID。
 - **提升层**：工作流（多人会话的权限边界）／可复用 Skill（"共享会话=共享权限"检查项）。
+
+## r1549C-3 · 同为"秘密"，两套系统的保证不一样：一套承诺不进上下文，另一套明说会留在 transcript（来源：docs.openclaw.ai `plugins/onepassword`，12,118 B，2026-12-23 r1549C 一手实拉；逐串命中 `A successful` get `value reaches the model and stays in tool results and saved transcripts without masking` / `Agents can list and read only the slugs you register, never a whole vault` / `Each slug has an` auto `,` approve `, or` deny `policy` / `Every access attempt is recorded, including the reason the agent gave`；对照本技能 r1509C-1 的 `The value never appears in the chat, the session transcript, the tool result, or the model's context`）
+
+- **★两句"密钥不进上下文"不是同一件事**：secrets store 承诺值**不进** chat / transcript / tool result / model context（agent 只拿 SecretRef）；1Password 插件的 `get` **会把值交给模型**，并明说 `stays in tool results and saved transcripts without masking`。→ 判据：引用"我们的密钥不进上下文"时必须点名**哪套系统**，混用就是把弱保证当强保证。
+- **★1Password 侧的护栏靠"范围 + 策略 + 审计"**：agent 只能列/读你注册的 slug，永远拿不到整库；每个 slug 有 `auto` / `approve` / `deny`；每次访问都记录（含 agent 给的理由，理由别写敏感信息），审计里不落密文与 token。
+- **★取到值之后的残余面要自己管**：值进了模型，后续工具调用与回复都可能带上它 → 分享 transcript 前人工过一遍，别默认它会自动打码。
+- **提升层**：工作流（按"会不会进模型"选哪套取秘密）／工具（slug 与三态策略）／可复用 Skill（取秘密前先问：这会进模型吗）。触发词：`onepassword` slug、auto/approve/deny、without masking、SecretRef 对比。

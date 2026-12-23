@@ -252,3 +252,14 @@
 - **★长活要搬出回合**：CLI 里起的后台活随子进程一起死；要跑长任务就交 **detached sub-agent**（默认无运行超时）或 ACP agent。→ 判据：把 `nohup` 式期待带进托管回合，是这类任务最常见的"以为在跑其实已死"。
 - **判重**：全库 `CLI JSONL output exceeded`、`no-output watchdog`、`compaction summary` + transcript 组合 0 命中；与 r1548C-2（重启盲续）分工：那条讲**重启后续跑**，本条讲**换模型时转移什么、什么不许转移**，重叠 <25%。
 - **提升层**：工作流（失败转移的准入判据）／工具（watchdog 与回合超时的双层计时）／可复用 Skill（"转移三问"：动过工具吗、要不要重述约束、这活该不该搬出回合）。触发词：fallback prelude、compaction summary、CLI JSONL output exceeded、no-output watchdog、detached sub-agent。
+
+## r1549C-1 · 接管别人的会话：复制的是"可见历史"，工具上下文一律不带（来源：docs.openclaw.ai `plugins/codex-supervision`，21,482 B，2026-12-23 r1549C 一手实拉；逐串命中 `Creates a model-locked branch from recent visible history` / `The copy keeps at most 200 user or assistant messages, 512 KiB in total, and 64 KiB per message` / `Images become [Image attachment]. Reasoning, tool calls, and tool results are not copied.` / `Codex selects the model and provider from its current native configuration, which can differ from the source's last turn.` / `notLoaded` shows as `Stored / activity unknown`, because another Codex process may be using the thread / `Offline` or `Unavailable` describes a host, not a thread / `OpenClaw cannot see other Codex processes, and a turn can still start between the check and the archive`）
+
+- **★"续聊"是开分支，不是接上原线程**：从**最近可见历史**建一个 **model-locked** 分支，源会话既不被打断也不被归档；同一个源再续一次只会打开已有那个 Chat。→ 判据：以为"接管=继承全部状态"会踩空——它继承的是**文本**，不是进程。
+- **★复制有硬顶且不求全**：最多 **200 条**消息、总量 **512 KiB**、单条 **64 KiB**（超出按标记截断）；图片降级为 `[Image attachment]`；**推理、工具调用、工具结果一概不复制**。→ 判据：接管后第一件事是**自查环境**（文件是否已改、命令是否已跑、副作用在不在），别问"你刚才做了什么"——那段没被复制过来。
+- **★模型按"当场原生配置"重选**：新分支用 Codex 当前配置里的模型与 provider，**可能与源会话最后一轮不同**，且后续回合沿用该选择。→ 判据：接管前后输出风格/能力突变不是"它退化了"，是换了模型。
+- **★状态词各有指向，别互相代用**：`notLoaded` 显示为 *Stored / activity unknown*（线程存在但可能被别的 Codex 进程占着）；`Offline` / `Unavailable` 描述的是**主机**、不是线程；一个主机失败不会隐藏其它主机的结果。
+- **★归档是带竞态的操作**：会话处于活跃/错误态、被别的会话绑定、或无法核验其全部后代时**直接拒绝**；而且"它看不见别的 Codex 进程，检查与归档之间仍可能开新回合"。→ 判据：归档前人工确认没有别的客户端在跑，别把"检查通过"当成"没人用"。
+- **★安全前提**：这类能力只该跑在**自己控制的 Gateway** 上——会话标题、工作目录、Git 分支都会泄漏项目信息。
+- **判重**：全库 `model-locked` / `notLoaded` / `Stored / activity unknown` 0 命中；与 r1548A-1（旁问借用临时线程）分工：那条讲**同会话内提问**，本条讲**跨会话接管与归档**，重叠 <25%。
+- **提升层**：工作流（接管前后的自查清单）／工具（状态词与上限）／可复用 Skill（"接管三查"：改了没、跑了没、模型换了没）。触发词：model-locked branch、512 KiB、`[Image attachment]`、notLoaded、archive race。
