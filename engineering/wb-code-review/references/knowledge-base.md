@@ -166,3 +166,19 @@
 - **缺能力时不许降级成"给宿主 shell"**：文档明确要求先查挂载/权限/POSIX 与 `/usr/bin/python3`，而不是"实在不行给它宿主 shell 权限"。这条是评审链的安全底线。
 - **模型与超时要显式**：显式 `model` 必须被授权，否则直接失败；**失败的评审不会换模型重试**（避免"换个模型审到通过"）；`timeoutSeconds` 同时限单趟与整次调用，从 `/btw` 发起的评审固定 10 分钟上限；停止即取消。
 - **结论只有两种形态**：找到问题是**正常结果**；评审失败/未完成才是错误。别把"发现问题"记成失败、把"没发现问题"记成通过——报告 8 MiB 上限，超了要拆。
+
+## r1559B-1 · 评审里"必须不出错"的环节要沉成确定性工程，模型只做动态决策（来源：GitHub `alibaba/open-code-review` README（SHA 522abc9aa30591ede1d286435c8bd7fd5d3b0d74，2026-12-23 r1559B 经 GitHub MCP 实拉全文）；逐串命中 `The root cause: a purely language-driven architecture lacks hard constraints on the review process` / `For review steps that must not go wrong, engineering logic - not the language model - guarantees correctness` / `Precise file selection` / `External positioning and reflection modules` / `compared to purely language-driven rule guidance, template-engine-based rule matching is more stable and predictable`）
+- **★先分类，再决定交给谁**：把评审动作分两堆——**必须不出错的**（选哪些文件、哪些文件算一个单元、这条规则命中哪些文件、评论挂哪一行）交给代码；**要看情况判断的**（读上下文、判断意图、组织评语）交给模型。
+- **★纯语言驱动评审的三个典型病**：大改动集"偷工减料"只挑几个文件看（覆盖不全）、报出的问题**行号/文件漂移**、微调提示词质量就抖。
+- **★规则匹配用模板引擎，不要用"自然语言叮嘱"**：按文件特征（路径/后缀/语言）机械匹配规则，比"请注意检查安全问题"稳定得多，也天然把噪声挡在外面。
+- **★定位要独立成一道模块**：先把"这条评论该挂在哪一行"单独算出来，再决定说什么——两件事混在一次生成里，漂移几乎必然。
+- **判重**：库内 r1300 区"评审顺序按运行流"讲**顺序**，本条讲**分工与硬约束**；`定位漂移`／`确定性工程`／`template-engine 规则匹配` 全库 0，重叠约 25%。
+- → **提升层**：工作流（评审流水线的确定/非确定分工）／可复用 Skill（评审脚本骨架）。触发词：deterministic engineering、hard constraints、positioning module、rule template、coverage。
+
+## r1559B-2 · 大改动集的覆盖靠"捆扎 + 一桶一子 agent"，不靠叮嘱模型别漏（来源：GitHub `alibaba/open-code-review` README（SHA 522abc9aa30591ede1d286435c8bd7fd5d3b0d74，2026-12-23 r1559B 经 GitHub MCP 实拉全文）；逐串命中 `Smart file bundling` / `Groups related files into a single review unit` / `message_en.properties and message_zh.properties are bundled together` / `Each bundle runs as a sub-agent with isolated context - a divide-and-conquer strategy that stays stable on very large changesets and naturally supports concurrent review` / `Incomplete coverage - On larger changesets, agents tend to "cut corners," selectively reviewing only some files and missing others`）
+- **★"覆盖不全"是结构问题不是态度问题**：一个上下文里塞几百个文件，模型必然挑几个看。→ 正确做法是**先切成桶**，每桶一个子 agent 独立上下文。
+- **★捆扎规则是"改一处必须一起看"的文件**：同族资源（`message_en` / `message_zh`）、实现与它的测试、schema 与迁移——捆在一起才看得出漏改。
+- **★分桶天然带来并发**：桶之间无共享上下文，可并行；并发度由桶数决定，不由"喊几个 agent"决定。
+- **★判据**：报告里每个文件都要能追到"哪个桶、谁看的、结论是什么"；有文件没归属就是切漏了。
+- **判重**：`wb-subagent-delegation` 管委派协议与配额，`wb-context-compressor` 的"线索分桶"管对话记忆；本条讲**评审单元的切分与捆扎**，`file bundling`／`isolated context per bundle` 全库 0，重叠约 20%。
+- → **提升层**：工作流（大改动集评审切分）／工具（捆扎脚本）。触发词：file bundling、review unit、isolated context、cut corners、coverage。

@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.7.6
+version: 1.7.7
 module: OI
 modules: OI
 ---
@@ -210,3 +210,10 @@ modules: OI
 - **★换 embedding 模型会全量重算向量**：换模型等于重建匹配空间，历史阈值经验全部作废，换完必须重新看命中分布。
 - **★维护靠命中统计，不靠感觉**：命中多的扩成模式；**从不命中的删掉**（占位还拖慢匹配）；"总是没命中"的问题＝**覆盖缺口**，优先补；同时盯相似度分数，防误命中。
 - **提升层**：工作流（审定答案前置、生成兜底）／可复用 Skill（"答案库是快车道不是缓存"）／工具（阈值、embedding、命中分析）。触发词：annotation、审定答案、相似度阈值、命中率、覆盖缺口、embedding 重算。
+
+## r1559B-3 · 元数据式新鲜度判定有"中段盲区"：缓存失效只能是尽力而为（来源：GitHub `alibaba/open-code-review` README（SHA 522abc9aa30591ede1d286435c8bd7fd5d3b0d74，2026-12-23 r1559B 经 GitHub MCP 实拉全文）；逐串命中 `Cache invalidation is best effort` / `If you edit only the middle of a large journal and preserve its file identity, size, timestamps and sampled ends, the list may show an outdated summary` / `Remove .ocr-list-v1.cache from the repository session directory to rebuild it on the next listing`）
+- **★失效判据决定了盲区在哪**：靠"文件身份 + 大小 + 时间戳 + 首尾采样"判断变没变，那么**只改中段、且把大小/时间戳/首尾都保住**的编辑就查不出来——缓存照旧返回旧摘要。
+- **★所以缓存失效只能是 best-effort**：写文档时要明说"可能过期"，并给一条**手动重建**路径（删缓存文件/强制刷新），不要承诺"永远最新"。
+- **★判据**：凡"用元数据判断内容是否变了"的地方（构建缓存、去重、增量索引、会话列表），要么补内容哈希，要么提供显式失效开关；两者都没有，就在结论里标注"未核实是否最新"。
+- **判重**：`wb-artifact-verification` r1558 区讲内容寻址与复现，`harness-decision-reuse` 主节讲决策复用；本条讲**失效判据本身的盲区与 best-effort 语义**，`sampled ends`／`mid-file edit` 全库 0，重叠约 25%。
+- → **提升层**：工具（缓存失效设计）／工作流（何时必须强刷）。触发词：best-effort invalidation、metadata freshness、mid-file edit、rebuild cache。
