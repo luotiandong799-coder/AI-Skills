@@ -479,3 +479,12 @@
 - **★进度不续命、静默不算结束**：单轮默认 48 小时（`0` 为无限），"有进展"**不延长**上限，无限轮只在完成/失败/Stop 时结束；`/btw` 侧问 10 分钟、控制请求 60 秒；工具超时只给执行体一个错误、轮次继续。→ 判据：长任务按"步骤预算"排，别指望"一直在动就不会被砍"；判完成只看交付物，别把"没报错"当结束。
 - **★存不下也要先给答案，否则按超时算**：结束若 2 分钟内没存完但最终答案完整 ⇒ 仍算交付成功；**答案不完整才记超时**。Stop 无法确认已停时先查原状态、再重做有副作用的工具（与 r1542A-1 同一纪律落在结算层）；重试默认一次，且仅限本地 stdio 且什么都没发出、什么都没改。
 - **判重与提升层**：`progress doesn't extend`、"静默≠完成"、"答案完整即成功" 全库 0 命中；与 r1540A-1（重试可重试性分界）分工：那条管**要不要重试**，本条管**超时与结算怎么算成功**。→ 工作流（时限与结算判据）／可复用 Skill（交付判据：答案完整 > 落盘完整）。
+
+## r1566C-1 · 定时自动化的能力面在"创建时冻结"，运行期取两条上限中更窄的那条（来源：docs.openclaw.ai `plugins/codex-native-plugins` 301,697 B HTML / 21,800 字正文，Scheduled automations 段，2026-12-23 r1566C 一手实拉；逐串命中 `the job records the app IDs and approval limits that were available` / `Scheduled runs use the narrower of those limits and your current policy` / `They never gain new apps or broader limits` / `an action must be allowed without a prompt both when the job was created and when it runs` / `An action that needs approval is declined` / `Access loss: a changed account or runtime, revoked app, narrower policy, or unavailable inventory stops app actions and reports how to restore access` / `toolsAllow: a finite list must match the creator's available tools` / `the create or edit is rejected and names the entry` / `to change a job's app limit, the original owner replaces toolsAllow`）
+
+- **★权限快照 + 当前策略取交集：**定时任务创建时**记录当时可用的 app 集合与审批上限**；每次计划运行都**取"当时快照"与"当前策略"的更窄者**，**永不因为策略放宽而获得新 app 或更宽上限**。→ 判据：**"我后来把权限开大了，定时任务就该跟着变大"是错的**——这正是权限蠕变的入口。快照是天花板，策略只能往下压。
+- **★无人值守的门槛是"两次都免审批"：**一个动作必须**在创建时与运行时都不需要提示**才能无人值守执行；**需要审批的动作直接被拒绝**，不是挂起等审批。→ 判据：设计"夜里自己跑"的任务，**必须先证明它全链路无需交互**；跑一半等人点确认＝没跑。
+- **★访问丢失要"停手 + 报恢复方式"，不要静默跳过：**账号或运行时变更、app 被撤、策略收紧、清单不可用——任一发生即**停止 app 动作并说明如何恢复**。→ 判据：定时任务失败的正确产物是**可执行的恢复指引**，不是"跳过这一步继续跑"。
+- **★工具白名单必须"可携带"，带不过去就拒绝创建：**有限 `toolsAllow` 必须与创建者可用工具**逐项对得上**；某个 app 工具名带不过去时，**创建或编辑被拒绝并点名该条目**（而不是悄悄丢一项）。改限额只能由**原 owner 替换**。→ 判据：**"少一条工具也算成功创建"是隐患**——任务会跑，但能力边界被静默砍掉。
+- **提升层**：工作流（无人值守准入、失败即报恢复）／可复用 Skill（"快照 ∩ 当前策略 = 实际能力"）。
+- **判重**：全库 `narrower of` 0 · `never gain new apps` 0；与 §r1512B-3（定时任务没跑的定位）分工：那条管**为什么没跑/没送到**，本条管**跑起来能用多大权限**，重叠 <15%。

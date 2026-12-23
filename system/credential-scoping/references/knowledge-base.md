@@ -498,3 +498,12 @@
 - **★1Password 侧的护栏靠"范围 + 策略 + 审计"**：agent 只能列/读你注册的 slug，永远拿不到整库；每个 slug 有 `auto` / `approve` / `deny`；每次访问都记录（含 agent 给的理由，理由别写敏感信息），审计里不落密文与 token。
 - **★取到值之后的残余面要自己管**：值进了模型，后续工具调用与回复都可能带上它 → 分享 transcript 前人工过一遍，别默认它会自动打码。
 - **提升层**：工作流（按"会不会进模型"选哪套取秘密）／工具（slug 与三态策略）／可复用 Skill（取秘密前先问：这会进模型吗）。触发词：`onepassword` slug、auto/approve/deny、without masking、SecretRef 对比。
+
+## r1566C-3 · 远端接入的密钥状态机与"不可逆升级"：四种状态各自对应一种修法，v1→v2 是单向门（来源：docs.openclaw.ai `cli/id` 252,180 B HTML / 8,612 字正文，2026-12-23 r1566C 一手实拉；逐串命中 `keys_missing` / `key_mismatch` / `binding_superseded` / `needs_link_code` / `Local access keeps working in all these cases` / `If another copy of this claw is serving remote access, stop the Gateway on the old computer` / `Do not unlink a v1 claw: that retires its name permanently` / `Every remote device must sign in and be approved again, and nodes must be paired again` / `You cannot go back to v1 after the switch` / `Compare the address and kit ID with the downloaded file name` / `Confirm within two minutes` / `Review paused automations before you turn them back on`）
+
+- **★密钥异常是"状态"不是"错误"：四种状态各配一种处置，且本地访问全程不受影响。**`keys_missing`（密钥文件没了）与 `key_mismatch`（密钥不是你设备信任的那对）→ **按目录恢复原密钥，或整体换新密钥**；`binding_superseded`（发现目录里有更新的密钥，说明你恢复了旧备份、或别人用了恢复包）→ **同样换新密钥**，不能把旧密钥硬塞回去；`needs_link_code` → 新密钥待发布，`publish --code <link-code>`。而**这四种状态下本地访问都照常可用**。→ 判据：**"远端连不上"不等于"整个网关坏了"**；先把状态读出来，别一上来就重装——重装会同时抹掉"到底是哪一种"的证据。
+- **★接管前必须先停旧实例：**若另一份拷贝还在提供远端访问，**先在旧机器上停掉网关**，新拷贝 5 分钟内接管。→ 判据：**同一身份两个实例同时在线 = 未定义行为**，"等它自己超时"不是处置。
+- **★升级是单向门：先备份名字，再换身份。**v1→v2 在控制台做；**不要在 v1 上"解绑"——解绑会永久退役这个名字**；切换后**地址与本地访问不变**，但**每台远端设备都必须重新登录并被批准、节点必须重新配对、成员角色保留、拿到新恢复包**，且**切过去就回不到 v1**。→ 判据：**凡"换身份/换密钥体系"的操作，先问"能不能退回去"，不能退就按"一次性切换"准备清单**（设备重批、节点重配、恢复包落盘）。
+- **★切换过程本身要防"换错对象"：**确认**新恢复包文件名里的地址与 kit ID 与实际一致**，不一致就取消；**2 分钟内确认**，超时用"重新登录"并保住已存恢复包；**逐台设备打开地址后被批准时要先比对代码**；切换后**先复核被暂停的自动化再重新开启**。→ 判据：**换密钥类操作要自带"核对锚点"**（名字/指纹/ID 与实际值逐字比对）和**明确的超时窗口**——这两样是防"批错设备、换错对象"的唯一手段。
+- **提升层**：工具（状态机诊断与 `publish --code`）／工作流（单向升级清单、逐台核对）／可复用 Skill（"密钥异常先读状态、不可逆操作先列清单"）。
+- **判重**：全库 `binding_superseded` 0 · `retires its name` 0 · `link code` 0；与 §r1549C-3（秘密读取的两套保证）分工：那条管**秘密被读时的落点**，本条管**身份密钥坏了/换了怎么处置**，重叠 <15%。

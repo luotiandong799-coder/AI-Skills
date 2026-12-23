@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.20
+version: 1.23.23
 agent_created: true
 module: SI
 modules: SI
@@ -495,3 +495,6 @@ description: >-
 - **★两句"密钥不进上下文"不是同一件事**：secrets store 承诺值**不进** chat / transcript / tool result / model context（agent 只拿 SecretRef）；1Password 插件的 `get` **会把值交给模型**，并明说 `stays in tool results and saved transcripts without masking`。→ 判据：引用"我们的密钥不进上下文"时必须点名**哪套系统**，混用就是把弱保证当强保证；值一旦进了模型，后续调用与回复都可能带上它，分享 transcript 前人工过一遍。
 - **★1Password 侧的护栏靠"范围 + 策略 + 审计"**：agent 只能列/读你注册的 slug，永远拿不到整库；每个 slug 有 `auto` / `approve` / `deny`；每次访问都记录（含 agent 给的理由，理由别写敏感信息），审计里不落密文与 token。
 - **提升层**：工作流（按"会不会进模型"选哪套取秘密）／工具（slug 与三态策略）／可复用 Skill（取秘密前先问：这会进模型吗）。触发词：`onepassword` slug、auto/approve/deny、without masking、SecretRef 对比。
+
+## §r1566C-3 · 远端接入密钥四状态各配一种修法（本地访问不受影响）；v1→v2 是单向门，先备份名字再换身份（全文见 `references/knowledge-base.md` §r1566C-3，本行仅留路由）
+- 要点：**`keys_missing`/`key_mismatch`/`binding_superseded`/`needs_link_code` 逐状态处置**；**接管前先停旧实例**；**解绑即永久退役名字、切换后回不去**——按"设备重批＋节点重配＋恢复包落盘＋核对地址与 kit ID＋2 分钟窗口"清单执行。提升层：工具／工作流／可复用 Skill。
