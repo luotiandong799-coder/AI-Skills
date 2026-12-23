@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.18
+version: 1.23.19
 agent_created: true
 module: SI
 description: >-
@@ -483,3 +483,12 @@ description: >-
 - **判据**：把"移动"写成带前置读值的三段式（读 describe → 带 expected → 按 retry 原值重发），不要盲调。
 - **提升层**：工具（`sessions.move` 契约）/ 工作流（移动与重试时序）/ 可复用 Skill（"乐观并发 + 原值重试"模板）。
 
+## r1547A-2 · 别人插话进你的回合，用的是你的权限（来源：docs.openclaw.ai `concepts/queue-steering`，10,966 字符，2026-12-23 r1547A 实拉；逐串命中 `A steered message runs with the permissions of the person who started the turn` / `If Bob steers Alice's turn, he can influence actions that Alice may take and he may not` / `allowCollaborativeSteering` / `defaults to true` / `collaborativeSteeringFallback: "reject"` / `Matching display names or a shared token do not prove that two senders are the same person` / `It does not change the running turn's permissions, tools, model, approval destination` / `A request in plain language to stop is not a stop`）
+
+- **★协作 steer = 权限借用**：同一会话里别人可以把消息插进**正在跑的回合**，而这条消息**按回合发起者的权限执行**——Bob 能借 Alice 的身份做 Alice 能做、Bob 不能做的事。`allowCollaborativeSteering` **默认 true**，多人共用一个会话时这是默认敞开的。
+- **★关掉之后的三种落法要写清**：别人的消息→安静排队成自己的回合（带自己的身份与权限）；再配 `collaborativeSteeringFallback: "reject"`→直接拒收、要求用 followup 重发；Discord 服务器频道/线程里别人的消息**无论如何都另起回合**。
+- **★身份别靠猜**：显示名相同、共享 token 都不等于同一个人；共享口令场景下要双方都具备管理身份才算同一主体。
+- **★steer 改不动的东西**：不改变运行中回合的权限、工具、模型、审批去向与个人上下文；也不能替别人回答或取消一个待答问题。
+- **★"说停"不是停**：自然语言说停止不算停止，必须走显式停止命令；steer 也不会中断已跑起来的工具。
+- **★"已发送"不等于"已读"**：消息出现在界面或被确认，不代表模型已经读到；取消一条还在等待的 steer 要按那条消息自己的 runId，且重发必须换新 ID。
+- **提升层**：工作流（多人会话的权限边界）／可复用 Skill（"共享会话=共享权限"检查项）。

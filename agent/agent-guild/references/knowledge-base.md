@@ -2324,3 +2324,12 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★"允许总是"的批准是按 agent×server×tool 存的、能过重启，但只对"无参任意调用"生效，且 codex apps、原生插件服务器、computer-use 服务器不支持**；把服务器改成 `--approval prompt` 会**一直问**，保存的批准只在 `auto` 或不设时生效。
 - **★`mcp reload` 只影响当前 CLI 进程**：要给正在跑的 agent 换配置，得重启或重载**持有那条连接**的网关/agent，否则改完没反应。相邻判据：401 先看 `mcp.servers` 里那条的凭据，别先怀疑服务端。
 - **提升层**：工具（MCP 接入排障顺序）／工作流（凭据与生效面分开验证）。触发词：一工具都没有、toolFilter、stderr 不落日志、Authentication saved、mcp reload 只影响本进程、Allow Always 三不支持。
+
+## r1547A-3 · 子代理的工具面是"继承后再减"，权限在创建那一刻定格（来源：docs.openclaw.ai `tools/subagents/tool-policy`，5,542 字符，2026-12-23 r1547A 实拉；逐串命中 `A sub-agent starts with the tool policy of its parent or target agent` / `You cannot restore these with allow or alsoAllow` / `A child keeps the permissions it had when it was created. After loosening a policy, start a new child` / `The target must be listed in both allowAgents and delegateToolsTo` / `The grant covers native sessions_create and sessions_spawn. It does not cover ACP` / `Removing the grant or the allowAgents entry blocks further use. Actions already started are not rolled back` / `allow can only narrow the tool set`）
+
+- **★工具面只减不增**：子代理从父/目标代理的策略起步，再被削。**隐藏子代理必失**：`gateway`、`openclaw`、`agents_list`、`session_status`、`progress_card`、`message`、`sessions_send`、`conversations_*`；`automations`(cron) 要单独授权才能留给子代理；到配置的层级深度上限时再削 `subagents`、`sessions_*`。**这些用 `allow`/`alsoAllow` 加不回来**。
+- **★权限在创建时定格**：子代理保留它出生时的权限，**放宽策略后必须新建子代理**，老的不升级。
+- **★"前台不能干、后台能干"的正规做法**：门面代理 `tools.deny: ["exec","process","write","edit","apply_patch"]`，再用 `subagents.allowAgents` + `subagents.delegateToolsTo` 把这类活交给编码代理——**目标必须同时出现在这两个名单里**；另加 `delegateToolsWithoutOwnAllowlist: true` 才能越过请求方自己的 `allow` 白名单。
+- **★委托的边界**：只覆盖原生 `sessions_create`/`sessions_spawn`，**不覆盖 ACP**；必须从网关会话发起，云 worker 与 CLI 代起的 spawn 用不了；被委托代理的助手工具保留授权但**不能再转授第三人**；撤授权只挡后续，**已开始的动作不回滚**。
+- **★`allow` 只能收窄**：`tools.subagents.tools.allow` 加不回被 profile 去掉的工具（例：`profile: "coding"` 有 web_search/web_fetch 但没 browser），要浏览器得在 profile 阶段 `alsoAllow: ["browser"]`，或对单个代理用 `agents.entries.*.tools.alsoAllow`；deny 永远优先。
+- **提升层**：工具（子代理工具面）／工作流（委托前先定 deny 与双名单）／可复用 Skill（"最小工具面 + 出生定格"）。

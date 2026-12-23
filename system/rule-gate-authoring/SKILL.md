@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.15
+version: 1.23.16
 agent_created: true
 module: SYS
 description: >-
@@ -412,3 +412,13 @@ description: >-
 - **★状态不读文件读 RPC**：`~/.openclaw` 下的文件与库布局是私有的，会变；会话、用量、凭据状态、配置都走 RPC（`config.get` 返回的是脱敏值，**原样回传，不要自己补全**）。
 - **★安装不要拍平**：只拷 `dist`、打成单文件、只 vendor 某个扩展都会让插件加载不了——插件需要完整包与依赖。
 - **提升层**：工具（退出码/握手事件）／工作流（一次修复一次重试的上限）／可复用 Skill（"健康信号三件套：退出码、就绪握手、关闭事件"）。
+
+## r1547A-1 · 事件型规则的载体是"常驻意图"，不是定时任务（来源：docs.openclaw.ai `concepts/standing-intents`，4,164 字符，2026-12-23 r1547A 实拉；逐串命中 `A standing intent is an instruction tied to an event` / `Aspiration` / `Markdown with a review date` / `fires when every word of at least one entry appears in the message as a whole word` / `Matching uses keywords only, not a model` / `cooldownSeconds` / `maxFires` / `expiresAt` / `does not support standing intents and does not use up any fires` / `OpenClaw never cancels one because of something you said in conversation`）
+
+- **★先分三档意图，别都塞进定时任务**：要"某个钟点做"→ 定时任务；要"某件事被提到时做"→ 常驻意图（事件条件）；只想"这季度改进一下"→ 写成带**复查日期**的 markdown 备忘。三档混用会得到一堆永远不触发的定时任务。
+- **★匹配是整词关键词，不是语义理解**：一个意图有多组触发词，**任一组的每个词都作为整词出现**才触发（大小写不敏感；中日韩文可任意位置命中）；还要同时满足渠道、发送者、过期、冷却与剩余次数。所以触发词要写"必然出现的名词"，别写"大概在说发布的时候"。
+- **★三个默认值决定它会不会变成噪音**：冷却 **24 小时**、最多触发 **3 次**、**90 天**过期；不显式调就是照这个跑。
+- **★触发后给的是"隐藏提示"不是自动动作**：命中后模型在回复时看到一行 `Standing intent (created …): <原话>`，由模型决定怎么处理——不是脚本执行。
+- **★生命周期六态**：`pending`（存了未武装）/`armed`/`fired`（等冷却）/`done`（次数用尽）/`cancelled`/`expired`。运行时不支持该机制时日志会写 `intent matching skipped`，**且不消耗次数**——别把它当"已触发"。
+- **★只有显式取消才取消**：对话里说"算了"不会自动撤，必须走取消动作（能创建的是渠道 owner，网关/控制台管理员与本地 CLI 只能查看与取消）。
+- **提升层**：工作流（三档意图分流）／可复用 Skill（"事件条件 vs 时钟触发"选型表）。
