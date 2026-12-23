@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.11
+version: 1.5.12
 agent_created: true
 module: SYS
 description: >-
@@ -187,3 +187,11 @@ description: >-
 - **★反过来说：提示里列了但取不到，比没列更糟**——模型会按名字硬编调用，失败后反复重试。
 - **判据**：把"技能可见性"与"技能可获取性"分开设计——可见性可裁，可获取性不可裁。
 - → **提升层**：工具（技能检索入口）／工作流（压缩提示下的能力兜底）。触发词：shortened prompt、omits skills、search saved skills、技能可获取性。
+
+## r1558A-2 · 检索命中的是"索引摘要"不是"指令正文"：先打开命中文件读全文再动手，只有文件读取器时按命中给出的路径读（来源：docs.openclaw.ai `releases/2026.12.18`（正文 296,580 B / sha256 9e6c5f50b5035188，2026-12-23 r1558A 一手实拉）；逐串命中 `Directs agents to read a matching skill's full instructions before acting on a search result, using its file location when only a file reader is available`）
+- **★命中 ≠ 已读**：检索结果只证明"有这条技能"，**不证明你已经知道它要求什么**；照摘要就动手，等于拿目录当正文。→ 判据：任何"按某某技能做"的动作之前，必须打开该技能文件读全文。
+- **★只有文件读取器时的回退路径要写死**：模型若没有搜索工具、只有 file reader，就用命中里**给出的文件位置**直接读，不要退回"凭记忆复述"。→ 判据：能力降级时给的是**替代取数路径**，不是替代承诺。
+- **★这条与"description 是唯一检索入口"配对**：入口负责"找得到"，全文负责"做得对"；只优化 description 而不保证读全文，命中率越高错得越快。
+- **判据**：把技能使用拆成三段可查证据——命中记录、读到的文件路径、按其中哪条做的；缺第二段就是没读。
+- **判重**：§r1557C-3 管"提示省略仍可检索回读"（可获取性），本节管**命中之后必须取正文**（读取闭环），重叠约 35%。
+- → **提升层**：工作流（命中→读全文→执行的三段证据）／可复用 Skill（技能调用自检三问）。触发词：search result ≠ skill instructions、read full skill file、file location fallback。

@@ -2363,5 +2363,8 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★成果状态只有两档，且"等批准"必须显式标草稿**：`Own the artifact` 但 `the human owns publication`；待批准的一律 `Label work awaiting approval as a draft`。→ 判据：**没标 draft 的成品会被当成已批准**；"我做好了"与"可以发了"必须两个词。
 - **★升级要说"最小决策点"，不许顺手扩范围**：冲突（任务书与源事实矛盾）、关键材料缺失、无支撑断言、超预算 → **带着可用草稿 + 明确标注的缺口 + 最小必需决策**上报，明令 `Do not silently broaden the assignment`。→ 判据：**升级的产物是"一个问题"**，不是一个更大的活。
 - **★启动先吃"已给的上下文"，再谈重读；记忆只存决策与已验证结论**：`Use supplied startup context before rereading files`、先读旧笔记再改、只留简洁决策/已验证发现/产物引用/未完成项，事实与不确定分开，**永不存密钥**。→ 判据：**开局先花 token 重扫文件是浪费**；记忆里出现"密钥/凭据"就是写错层了。
-- **提升层**：工作流（回流线 + draft 标记 + 最小决策升级）／可复用 Skill（角色手册四段：范围与触发 / 任务中动作 / 交接契约 / 升级与批准门）。
-- **判重**：库内 agent-guild 已有"委派三不：不轮询、不越级、不重播"（管**上级派活**），本条管**下级交付与改派通道**；`smallest required decision` 0 命中、`Label work awaiting approval as a draft` 0 命中，重叠约 40%。
+- **提升层／判重**：工作流（回流线 + draft 标记 + 最小决策升级）／可复用 Skill（角色手册四段：范围与触发 / 任务中动作 / 交接契约 / 升级与批准门）；与"委派三不"（管上级派活）分工，本条管**下级交付与改派通道**，`smallest required decision` 0 命中，重叠约 40%。
+
+## r1558A-3 · agent 描述是"跨 agent 可见"的公开元数据：发布前先脱敏，且描述本身不授予任何权限（来源：docs.openclaw.ai `releases/2026.12.18`（正文 296,580 B / sha256 9e6c5f50b5035188，2026-12-23 r1558A 一手实拉）；逐串命中 `Remove sensitive information from agent descriptions before upgrading. Other agents that can list them can now share those descriptions with their models` / `This includes descriptions you saved before upgrading and does not grant permission to start those agents`）
+- **★描述跨 agent 可见，历史保存的描述一并生效；描述 ≠ 授权**：能列出该 agent 的调用方会把 description 交给自己的模型 → 描述里不写主机名/账号/密钥线索/未公开项目名；能否委派只看权限与白名单，描述写了什么不等于开放了什么。判据：把 description 当"公开名片"审（谁看到／有什么／授予了什么）。
+- **判重／提升层**：与 §r1556B-3 交接契约分工（那条管交付回流，本条管**元数据最小披露**），重叠约 20%；提升层：安全（最小披露）／可复用 Skill（描述发布前三问）。触发词：agent description、description visible、描述脱敏。

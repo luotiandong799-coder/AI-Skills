@@ -122,3 +122,11 @@
 - **★适用范围写成清单**：plugin / hook / skill 三类替换都走同一道闸；从"解压后原地安装"、"技能来源就在技能库里"这类场景最容易踩。
 - **判据**：源与目标的关系只有三种——相等、互不相关、一方包含另一方；只有第二种可执行。
 - → **提升层**：工具（安装器前置校验）／工作流（技能库自装自检）。触发词：overlap、source equals target、ancestor directory、skill replacement blocked。
+
+## r1558A-1 · 技能发现有两个隐形天花板：默认扫描上限 200 条，且深审覆盖面不能被功能开关剪掉（来源：docs.openclaw.ai `releases/2026.12.18`（正文 296,580 B / sha256 9e6c5f50b5035188，2026-12-23 r1558A 一手实拉）；逐串命中 `Fixes lists and lookups missing skills saved directly in Skill Workshop's own unshared folder beyond the scan limit, which defaults to 200` / `Deep security audits also check direct entries beyond that limit, even if Workshop is disabled or shares its folder`）
+- **★清单长度 ≠ 库里数量**：直接存进产品自有"未共享文件夹"的技能，**超出扫描上限（默认 200 条）就不再出现在列表与查找里**。→ 判据：报"技能找不到/没被选中"之前先数上限，别先怀疑名字或优先级。
+- **★深审的覆盖面由"文件在哪个目录"决定，不由功能开关决定**：Workshop 被关掉、或该文件夹已经被共享出去，**深审仍要扫到超出上限的那些直接条目**。→ 判据：安全审计不许继承"功能已关闭/已共享"这类状态，否则关一个开关就把审计面关了。
+- **★三个数要分开记**：可见清单条数 / 扫描上限 / 审计范围。混成一个数，就会出现"扫到了但没显示"（以为没有）和"显示了但没审"（以为安全）两种误判。
+- **★排障顺序**：是否同名被更高优先级压住（见 r1534C-2）→ 是否超出扫描上限（本条）→ 是否功能开关把它挡了。顺序反了会把枚举问题当内容问题改。
+- **判重**：§r1534C-2/§r1537C-1 管"同名谁赢、能不能被选中"；本条管**枚举与审计的覆盖边界（扫描上限 / 功能开关 / 直接条目）**，重叠约 25%。
+- → **提升层**：工具（枚举与审计边界）／工作流（技能缺失排障顺序）／可复用 Skill（发现完整性三问：扫到没、显示没、审到没）。触发词：scan limit、200 skills、unshared folder、audit beyond limit、workshop disabled。
