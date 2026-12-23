@@ -1,7 +1,7 @@
 ---
 name: personal-ai-employees
 description: "个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有技能。当用户提到个人 AI 员工、AI 团队、分派任务或某岗位时使用。"
-version: 1.21.5
+version: 1.21.6
 agent_created: true
 module: OI
 modules: OI,MI
@@ -478,3 +478,11 @@ modules: OI,MI
 - **★存储报错按文案分流**：`database is locked`→退避重试；`database or disk is full`→先腾空间；`readonly database`→查权限与挂载；`disk I/O error`→**单凭这句不能断定磁盘满**，先查健康度。`SQLITE_FULL` 且 `retryable=false` 时先核"是否其实已经保存"，别盲重试。
 - **★两条禁令**：agents 在跑时**不做全库压缩**；历史读不出来时 `/new`、`/compact` **都修不好**，得走 `doctor --fix` 或从备份恢复。
 - **提升层**：工作流（失败后重试纪律）／工具（诊断分流）。触发词：Session entry committed、dead-letter 不重放、endpoint replaced、SQLITE_FULL、别边跑边压缩。
+
+## r1552B-3 · 员工记忆默认"只记本会话"，跨会话回忆与元数据都得显式打开（来源：docs.langflow.org `memory-base`，33,777 B HTML，2026-12-23 r1552B 一手实拉；逐串命中 `per-flow vector store that automatically ingests conversation messages after each flow run` / `Only memory bases attached to the current flow are listed` / `If empty, no results are returned` / `Default: 5` / `only chunks from the current session_id are returned` / `Disable to search across all sessions ingested into this memory base` / `each row includes a _score field`）
+
+- **★写入是自动的、检索是受限的**：每条流程跑完**自动**把对话消息写进该流程专属的向量库（per-flow，不是全局大库）；检索时**默认只返回当前 `session_id` 的片段**——跨会话回忆要把"按会话过滤"**主动关掉**。→ 判据：抱怨"它记不住上周的事"多半不是没存，是默认挡在会话边界内；反过来，关掉过滤就等于让旧会话内容进当前上下文，隐私与串味风险自己担。
+- **★元数据默认带、可关**：每行带 `session_id` / `sender` / `timestamp` 等，要判断"谁在什么时候说的"必须留着它；关掉只剩正文，事后无法归因。
+- **★空查询不返回任何东西**：检索必须给查询串，别指望"给我最近的记忆"这种空参返回默认列表。
+- **★库是流程私有的**：只列**挂到当前流程**的记忆库；默认 `top_k = 5`；带查询时每行附相似度 `_score`，可用于阈值裁剪。
+- **提升层**：工具（记忆库参数与默认值）／工作流（写入自动、读取按会话收口）／可复用 Skill（"默认隔离、显式放开"的记忆边界）。触发词：memory base、per-flow、filter by session、session_id、top_k、_score。

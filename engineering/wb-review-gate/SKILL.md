@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.33
+version: 1.4.34
 agent_created: true
 module: WB
 modules: WB,SI
@@ -356,3 +356,11 @@ description: >-
 - **★可扩展的前提是"一次只测一个行为"**：一个场景一个 yaml、登记覆盖 ID；保持小、本地、可重复、单行为——多个行为塞一个用例，失败时定位不到原因。
 - **判重**：`benchmark pack`、`no-fake-progress`、`approval denial stop` 全库 0 命中；与 r1399 前后的"收尾四拍"分工：那四拍管**交付动作顺序**，本条给**个人助手行为面的可测量清单**，重叠约 20%。
 - **提升层**：模型（把"完成"定义成有证据的状态）／工作流（发布前跑十项行为验收）／可复用 Skill（十项清单可直接当回归用例表）。
+
+## r1552B-2 · 人工闸门＝"检查点＋恢复"，不是"卡住等"；两种闸门形态决定要不要分支（来源：docs.langflow.org `human-in-the-loop`，29,339 B HTML，2026-12-23 r1552B 一手实拉；逐串命中 `pauses a flow, creates a checkpoint, and waits for a human decision` / `resumes from the checkpoint using the selected branch` / `The previously completed steps are not executed again` / `creates one output branch per configured User Action` / `enables Requires approval on the Git commit tool only` / `The run pauses when the agent tries to call that tool, but doesn't add a branch` / `Place the component after the code generation steps`）
+
+- **★闸门的本质是检查点，不是阻塞**：到闸门就**存检查点**、停住；人批准/驳回后**从检查点续跑**，且**已完成步骤不重跑**。→ 判据：设计人工环节时先问"停在哪、从哪续、哪些步骤绝不能重跑"——重跑一次提交工具就是重复副作用。
+- **★两种形态，按"要不要分支"选**：①**组件式闸门**（Human Input 放流程里）→ 每个用户动作**开一条输出分支**（Approve→提交、Reject→退回修改），适合要给不同决定不同后续路径；②**工具级 approval**（只对某个工具开 `Requires approval`）→ 在 agent 调该工具时暂停，**不新增分支**，适合"这一个动作必须人点头、其余照跑"。
+- **★闸门位置在副作用之前、生成之后**：示例是"代码生成 → 闸门 → 提交 Git"，批准走提交、驳回退回草稿。→ 判据：闸门要贴着**不可逆动作**放，别放在生成前（人都没看到东西批什么）。
+- **判重**：`Human Input` 组件语义与"工具级审批"已有 r1511C-1 / r1518B-1（逐工具审批卡、送审三要素），重叠约 45%，本条独有增量是**检查点续跑不重跑已完成步骤**与**两种闸门形态（有无分支）的选择线**。
+- **提升层**：工作流（检查点—审批—续跑）／可复用 Skill（闸门形态选择）／工具（Human Input、Requires approval）。触发词：HITL、checkpoint、resume、Requires approval、User Action 分支。

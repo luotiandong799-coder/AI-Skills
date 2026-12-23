@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.19
+version: 1.23.20
 agent_created: true
 module: SYS
 description: >-
@@ -444,3 +444,11 @@ description: >-
 - **★不要把 `docker.sock` 挂进沙箱**：等于把宿主控制权交进去；只读源码/密钥目录用 `:ro` 绑定。
 - **★定位靠"解释"命令，不靠猜**：先跑 `sandbox explain --session/--agent` 看每层生效键，再改配置；日志里按 `tool-policy` 一类标签找是哪条规则摘掉了工具。
 - **提升层**：工具（三层配置键与解释命令）／工作流（报错归层再改）／可复用 Skill（一问"是没这个工具、还是跑在别处、还是不许出沙箱"）。
+
+## r1552B-1 · 把"业务政策"编译成运行时守卫代码：生成期一次、运行期复用，政策必须自包含（来源：docs.langflow.org `policies`，35,456 B HTML，2026-12-23 r1552B 一手实拉；逐串命中 `automatically generate guard code that validates tool execution against defined business policies` / `caches generated guard code for better performance` / `Generate activity, which runs ToolGuard's buildtime flow` / `Guard activity, which reuses previously generated guard code for faster runs` / `One or more clear, self-contained business policy strings` / `Generated guard code is written under {system temp directory}/tmp_toolguard/{user}/{flow}/{component}/{project}/` / `The generated code is also stored in the Policies node`）
+
+- **★政策不要留在提示词里，要编译成代码**：自然语言政策 →（生成期）产出**校验代码** →（运行期）在**每次工具执行前**跑这段守卫，不合规直接拦。→ 判据：写进系统提示的"不许做 X"只是叮嘱，**模型可以不理**；编译成 guard 才是必然执行（与 hooks 类机制同一条纪律）。
+- **★两段式：Generate 贵、Guard 便宜，运行路径只走 Guard**。生成期由模型读政策产出守卫；运行期**复用已生成代码**，不再调模型——所以运行时判断是确定的、可复现的，也不吃 token。
+- **★政策必须"清晰、自包含"**：一条政策里别夹条件分支与隐式上下文（它要变成代码，含糊就编不出可执行判断）。→ 判据：写政策像写验收条件，不像写背景说明。
+- **★生成物落在命名空间里，且存进节点**：默认 `{临时目录}/tmp_toolguard/{user}/{flow}/{component}/{project}/`，用命名空间防不同用户/流程/同名组件互相串代码；**代码同时存进 Policies 节点**，所以切到 Guard 模式后**不依赖本地临时目录**；节点里代码不全就重跑 Generate。
+- **提升层**：可复用 Skill（政策→守卫的编译式治理）／工具（Generate/Guard、TOOLGUARD_WORK_DIR）／工作流（工具执行前校验）。触发词：ToolGuard、guard code、Generate/Guard、政策自包含、tmp_toolguard、policies。
