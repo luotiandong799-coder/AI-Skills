@@ -683,3 +683,8 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - 1/e 截断：n 位随机顺序、只见相对排名、不可召回、目标唯一最佳时，最优规则「观察 r−1 位立基准→录用首位超过此前全部者」；`P(r)=(r−1)/n·Σ_{i=r}^n 1/(i−1)≈(r/n)ln(n/r)`，导数归零得 r/n→1/e≈0.3679、成功率亦 1/e；Karlin&Robbins 证明其它策略被截断类支配；两失败型=最佳落观察区与行动区先录次优，顶部平坦故 37% 稳健。
 - Bruss 胜算算法：独立 Bernoulli `p_k` 已知，赔率 `r_k=p_k/(1−p_k)` 从尾累加至 ≥1 得 s，此后首个成功即停；`V=(Π_{j=s}^n q_j)(Σ_{k=s}^n r_k)>1/e` 为最佳一致下界（秘书问题 `p_i=1/i` 是特例，未知 n 的 Bruss 1984 亦保 1/e）。全信息见绝对分数用 Gilbert–Mosteller 递减阈值 b_m，渐近 0.5802。
 - 判据：先确认四前提（n 可建模/随机顺序/不可召回/唯一最佳目标）与信息集再选规则，阈值事先写死；p=1 赔率发散须条件化、依存/随机视界/多次选择需扩展。触发词：optimal stopping、secretary problem、37% rule、1/e rule、odds algorithm、Bruss、Gilbert-Mosteller、last-success problem。
+
+## r1554A · 鲁棒优化与预算不确定性（DI · 2026-12-23 实拉；全文 `references/r1554A_鲁棒优化与预算不确定性.md`）
+- 不确定集替代分布：min–max 无需概率分布；Soyster 盒集全系数同时最坏过保守，Bertsimas–Sim (2004 OR 52(1):35–53) 加 `Γ_i∈[0,|J_i|]` 限制同时总缩放偏差 `‖z‖∞≤1, ‖z‖₁≤Γ_i`；`Γ=0` 名义、`Γ=n` Soyster、`Γ≈√n` 经验起点；独立对称有界扰动下逐行违反 `≤exp(−Γ_i²/(2n))`，确定性保证最多 `⌊Γ_i⌋` 个系数偏离时必可行（逐行非联合界）。
+- LP 强对偶压无穷场景：鲁棒对应 `∑ā_ij x_j+Γ_i z_i+∑p_ij≤b_i`, `z_i+p_ij≥d_ij|x_j|`，新增 `m+m·n` 变量仍为 LP；鲁棒性代价=名义最优−鲁棒最优，画 Γ–代价曲线找拐点（1.54% 名义目标换 0.57% 违反概率界）；对偶激活变量指明最坏绑定项。
+- 边界与判据：区间独立不覆盖共同原因联动、非对称需拆 `d⁺/d⁻`、Γ 非整数仅插值无界、组合变体可 NP-hard；与 §r768C 最小最大遗憾、§r772C 敏感性分析、§r1491A VaR/CVaR 正交。报鲁棒方案写四件（区间依据、Γ 取值与逐约束、对偶重构与求解器、代价曲线与概率界前提）。触发词：robust optimization、budget of uncertainty、Bertsimas-Sim、robust counterpart、Soyster、price of robustness、LP duality。

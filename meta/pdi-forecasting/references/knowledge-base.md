@@ -303,3 +303,8 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - 因果运行长度后验：增长 `∝P(r_{t−1})·UPM·(1−H(r_{t−1}+1))`、重置 `∝ΣP(r_{t−1})·UPM·H(r_{t−1}+1)`；常数 hazard `H=1/λ`⇒几何间隔、期望长度 λ；Normal-Gamma 共轭→Student-t UPM 单段 O(1)；不剪枝 Θ(t)/步、总计 Θ(n²)，阈值剪枝或 Fearnhead–Liu 重采样控规模。
 - 陷阱：固定 hazard 下平稳期 `P(r_t=0)=1/λ` 被钉住→须用 MAP 运行长度骤降（≥2 步）或热图脊线中断；run-length 约定差 1；检测必滞后真实变点；轻尾似然离群点误报→稳健段；原版无误报率/延迟理论保证，R-BOCPD（AISTATS 2020）给非渐近控制。
 - 分工与判据：CUSUM（已知前后分布）、PELT（离线）、Markov 区制（§r1455C 循环隐状态）、粒子滤波（§r880C 通用非高斯）各管一档；报 BOCPD 写四件（段模型与先验、hazard 与 λ、MAP 骤降 vs P(r_t=0)>τ 及约定、剪枝与延迟声明）。触发词：BOCPD、run length、hazard、UPM、Normal-Gamma、MAP run length、R-BOCPD、PELT。
+
+## §r1554C · HAR-RV 异质自回归已实现波动率（PDI · 2026-12-23，全文 `references/r1554C_HAR_RV已实现波动率预测.md`）
+- 三跨度近似长记忆：Corsi (2009) 用 `RV^(d)`/`RV^(w)`(5日)/`RV^(m)`(22日) 做 OLS `RV_{t+1}=c+β_d RV^(d)+β_w RV^(w)+β_m RV^(m)+ε`（常 log/√），受约束 AR(22) 压成 3 项；异质市场假说下波动率级联近似双曲衰减，无需分数积分，USD/CHF、S&P500 期货、30Y 美债期货优于 AR(1)/AR(3)、近 ARFIMA；预测波动而非收益方向。
+- RV 口径与扩展：日内 `RV=Σr²` 须抗微观结构噪声（二次抽样/realized kernels/pre-averaging），日终 `r_t²` 噪声高、OHLC 估计更有效；扩展=跳跃分解 HAR-RV-CJ/J（连续远更持久）、杠杆/半方差 SHAR/LHAR、四次矩 HARQ/CHARQ；1/5/22 为经验默认，系数跨制度漂移需滚动重估，OLS 标准误须换 HAC。
+- 判据与分工：与 §r815C GARCH、§r1412C 分位数回归、§r1537C BOCPD、§r1489M BSTS 正交；报 HAR-RV 写四件（RV 口径与抗噪、跨度窗口、变换与扩展项、HAC/样本外评价）。触发词：HAR-RV、heterogeneous autoregressive、realized volatility、Corsi 2009、volatility cascade、HAR-RV-CJ、HARQ、SHAR、bipower variation。

@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet、BOCPD 贝叶斯在线变点等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.74.0
+version: 1.75.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -492,8 +492,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## §r1490C · HP 滤波 + §r1491C · 经验模态分解 EMD / Hilbert-Huang（PDI · 2026-12-20/21 实拉；全文分别 `references/r1490C_HP滤波趋势周期分解.md`、`references/r1491C_经验模态分解EMD.md`，本行仅留路由，内容零丢失）
 ## §r1534C · GAMLSS 分布回归预测 + §r1536C · 贝叶斯模型平均 BMA（PDI · 2026-12-22 实拉；全文分别 `references/r1534C_GAMLSS分布回归预测.md`、`references/r1536C_贝叶斯模型平均BMA.md` 与 `references/knowledge-base.md` 同名小节，r1536/r1537 正文预算下沉，零丢失）
+## §r1537C · 贝叶斯在线变点检测 BOCPD：用运行长度后验做因果预警（PDI · 2026-12-22 实拉，≥8 独立域一手；全文 `references/r1537C_贝叶斯在线变点检测BOCPD.md` 与 `references/knowledge-base.md` 同名小节，r1554 正文预算下沉，零丢失）
 
-## §r1537C · 贝叶斯在线变点检测 BOCPD：用运行长度后验做因果预警（PDI · 2026-12-22 实拉，Adams&MacKay arXiv:0710.3742 + algorithm.tamnd + MetricGate + docs.rs dsfb + tsseg + AISTATS2020 R-BOCPD + rdocumentation ≥8 独立域一手；全文 `references/r1537C_贝叶斯在线变点检测BOCPD.md`）
-- **★独点1·因果运行长度递推**：时刻 t 仅用 `x_{1:t}` 精确维护 `P(r_t|x_{1:t})`（r_t=自上次变点以来点数）；增长 `∝P(r_{t−1})·UPM(x_t|r_{t−1},x_{1:t−1})·(1−H(r_{t−1}+1))`，重置 `∝ΣP(r_{t−1})·UPM·H(r_{t−1}+1)`；常数 hazard `H=1/λ` ⇒ 几何间隔、期望运行长度 λ，共轭指数模型（Normal-Gamma→Student-t UPM）单段更新 O(1)；归一化常数之积即边际似然可用来调先验。不剪枝 Θ(t)/步、总计 Θ(n²)，阈值剪枝或 Fearnhead–Liu 重采样粒子法控制规模。
-- **★独点2·判定陷阱与滞后**：固定 hazard 下平稳期 `P(r_t=0)=1/λ` 被钉在危险率附近，固定 `P(r_t=0)>τ` 规则退化，须看 **MAP 运行长度骤降**（如降 ≥2 步）或后验热图对角脊线中断；注意不同实现的 run-length 约定差 1；检测时刻必然滞后于真实变点（新机制需数点累积证据），阈值只改报警列表不改后验；轻尾似然下离群点易误报→Student-t/混合稳健段，过大 κ 早期压制真变点。原版无误报率/延迟理论保证，R-BOCPD（Alami 等 AISTATS 2020）给非渐近控制。
-- **★独点3·分工与四件判据**：CUSUM（需已知前后分布、ARL₀ 校准）、PELT（离线精确分段）、Markov 区制转换（§r1455C 循环离散隐状态）、粒子滤波（§r880C 通用非线性非高斯）各管一档；BOCPD 是共轭指数类精确因果滤波，非共轭才回退 SMC/高斯近似。报 BOCPD 写四件（段模型与先验、hazard 与 λ、MAP 骤降 vs `P(r_t=0)>τ` 及 run-length 约定、剪枝阈值与检测延迟声明）。判重全库「BOCPD/贝叶斯在线变点」0 专节，四态=增，豆包自留地 0 落地。触发词：BOCPD、Bayesian online changepoint detection、run length、hazard、UPM、Normal-Gamma、MAP run length、R-BOCPD、PELT、Fearnhead-Liu。
+## §r1554C · HAR-RV 异质自回归已实现波动率：三个跨度近似长记忆（PDI · 2026-12-23 实拉，Corsi2009 + javiermeseguer + MetricGate + econometrics.com + FinanceToolkit + 聚宽 + ScienceDirect ×3 ≥8 独立域一手；全文 `references/r1554C_HAR_RV已实现波动率预测.md`）
+- **★独点1·受约束 AR(22) 压成 3 项 OLS**：Corsi (2009 JFE 7(2):174–196) 由异质市场假说出发，日/周/月已实现波动 `RV^(d)`、`RV^(w)=(1/5)Σ_{0..4}RV^(d)`、`RV^(m)=(1/22)Σ_{0..21}RV^(d)`，`RV_{t+1}=c+β_d RV^(d)+β_w RV^(w)+β_m RV^(m)+ε`（常取 log/√ 稳方差）。三个几何间隔跨度相加即复现缓慢双曲衰减自相关，**近似长记忆而无需分数积分**；USD/CHF、S&P500 期货、30Y 美债期货上优于 AR(1)/AR(3)、接近 ARFIMA，1–2 周视界优势更明显；预测波动率而非收益率方向。
+- **★独点2·RV 口径与扩展谱系**：有日内数据时 `RV=Σr_{t,k}²` 须二次抽样/realized kernels/pre-averaging 抗微观结构噪声；仅日终时 `r_t²` 噪声高，OHLC Parkinson/Garman–Klass/Rogers–Satchell 更有效。扩展三轴：跳跃分解 HAR-RV-CJ/J（双幂变差拆连续 C 与跳跃 J，连续更持久；欧洲国债实证跳跃项显著、公告前短波反馈更强）、杠杆/半方差 SHAR/LHAR（坏波动受 VIX 影响大于好波动）、四次矩 HARQ/HARQ-F/J（日系数随 `√RQ` 变吸收测量误差；另有 bipower CHAR/CHARQ）。1/5/22 是经验默认值，系数跨制度漂移需滚动重估，OLS 标准误低估不确定性应用 HAC。
+- **★独点3·分工与四件判据**：与 §r815C GARCH（日收益直接建模条件方差，需数值优化）、§r1412C 分位数回归/§r864B conformal（区间）、§r1537C BOCPD（变点）、§r1489M BSTS（状态空间反事实）正交——本条管高频已实现波动的多跨度线性级联点预测，是波动率预测标准基准与 VaR/ES、期权定价输入。报 HAR-RV 写四件（RV 估计口径与抗噪、跨度窗口与依据、log/√ 变换与扩展项、HAC/稳健标准误与样本外评价）。判重五重锁「HAR-RV/已实现波动/Corsi」0 专节，四态=增，豆包自留地 0 落地。触发词：HAR-RV、heterogeneous autoregressive、realized volatility、Corsi 2009、volatility cascade、HAR-RV-CJ、HARQ、SHAR、bipower variation、approximate long memory。

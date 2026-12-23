@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.37.0
+version: 2.38.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用；含模型合并（任务向量/TIES/DARE/Model Soup）。"
 license: MIT
 metadata:
@@ -491,10 +491,10 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 ## r1492C-3 · 经验库按"域"分区且只读更早条目（来源：`harness2/docs/EXPERIMENTS.md` SHA `bd52e150`，2026-12-21 r1492C 实拉；全文 `references/r1492C-3_经验库分域与只读更早.md`）（本行仅留路由，内容零丢失）
 
 ## §r1534B · 测试时训练 TTT：把测试样本/上下文变成一次自监督更新（AI · 2026-12-22 实拉，ICML 2020/2025/2026 + arXiv:1909.13231 + PMLR v267 + 网易/硅星人 ≥5 独立域一手；全文 `references/r1534B_测试时训练TTT.md` 与 `references/knowledge-base.md` 同名小节，r1536 正文预算下沉，零丢失）
-
 ## §r1536B · 稀疏自编码器 SAE：用字典学习把叠加的多义激活拆成单义特征（AI · 2026-12-22 实拉，Anthropic Scaling Monosemanticity + arXiv:2605.29358 + EMNLP 2025 Findings SAE Survey + MLQ + Vivarium + GitHub 汇编 ≥5 独立域一手；全文 `references/r1536B_稀疏自编码器SAE.md` 与 `references/knowledge-base.md` 同名小节，r1537 正文预算下沉，零丢失）
+## §r1537B · 模型合并 Model Merging：零训练成本的同源能力组合（AI · 2026-12-22 实拉，≥8 独立域一手；全文 `references/r1537B_模型合并ModelMerging.md` 与 `references/knowledge-base.md` 同名小节，r1554 正文预算下沉，零丢失）
 
-## §r1537B · 模型合并 Model Merging：零训练成本的同源能力组合（AI · 2026-12-22 实拉，NVIDIA 开发者博客 + arXiv:2503.08998 + axioml + ai-infrastructure + Intel arXiv:2611.27550 + Amazon Science + GitHub 实现 ≥8 独立域一手；全文 `references/r1537B_模型合并ModelMerging.md`）
-- **★独点1·任务向量与线性模式连通性**：同源微调 `θ_i` 由同一 `θ_base` 出发，任务向量 `τ_i=θ_i−θ_base`，在任务向量空间做权重算术合成单模型，无数据、无梯度、推理成本等于单模型；成立前提是同源微调落在同一低损失盆地（线性模式连通性），须同架构/分词器/基座血统，跨家族需先排列对齐（Git Re-Basin / SAE Matching）。只能重组已有能力，不能创造父模型没有的技能；与 §r1489 LoRA（适配表示）、§r764A EWC（顺序学习防遗忘）正交。
-- **★独点2·五法谱系**：Model Soup `θ=Σα_iθ_i`（Greedy Soup 保底不差于最佳单模型，ViT-G ImageNet 90.94%）；SLERP 沿超球面测地线插值保范数（仅两模型，防线性插值中范数收缩）；Task Arithmetic `θ_base+λΣτ_i`（`−τ` 可擦除行为，未处理干扰）；TIES-Merging 三步 Trim(top-ρ 幅值)→Elect Sign(共识符号投票)→Disjoint Merge(只平均同号坐标)；DARE 随机丢 90%–99% 增量并按 `1/(1−p)` 重缩放保持无偏期望，常与 TIES 合成 `dare_ties`。另有 Fisher/RegMean/AdaMerging 优化型与 LoRA 适配器合并。
-- **★独点3·实证反例与四件判据**：Intel 156 模型受控复核（10 条事前预测 7 失败）：四专家平均保留 52% 增益、全向量和仅 42% 且通用 −9.0、TIES 保留 64%、**联合微调保留 120% 完胜一切合并**、换一个专家种子平均摆动 8 点；Amazon Science 发现最优专家训练时长随合并法而变（简单平均偏欠训练、稀疏化法 TIES/DARE+TIES 偏过拟合）。报合并必写：同源性、算子与 λ/density/weight 粒度、未测能力验证门、联合微调/预测集成基线对比。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。触发词：model merging、task vector、task arithmetic、TIES-Merging、DARE、model soup、SLERP、linear mode connectivity、mergekit、interference。
+## §r1554B · 知识蒸馏 Knowledge Distillation：把教师的暗知识压进可部署学生（AI · 2026-12-23 实拉，arXiv:1503.02531 + Gou 综述 arXiv:2006.05525v3 + AIWiki + CRAD 综述 + ATD Neurocomputing2025 + papernotes ≥6 独立域一手；全文 `references/r1554B_知识蒸馏.md`）
+- **★独点1·暗知识与温度 softmax**：Hinton/Vinyals/Dean (2015) 教师冻结、学生在迁移集（可无标签）上拟合软目标+硬标签；`q_i=exp(z_i/T)/Σ_j exp(z_j/T)`，`T=1` 近 one-hot 使错误类概率低至 `10⁻⁶–10⁻⁹`，升温把「2 更像 3 而非 7」的类别相似度尾部拉开即暗知识；高温 + logit 零均值极限下软目标交叉熵梯度 `≈(z_si−z_ti)/(N T²)`，退化为平方匹配 logit，与 Ba&Caruana (2014) 统一。
+- **★独点2·`T²` 补偿与容量依赖**：`L=(1−α)CE(y,p_s(1))+αT²D_KL(p_t(T)‖p_s(T))`，软梯度约随 `1/T²` 缩小故乘 `T²` 保持软硬权重稳定；MNIST 2×800 学生硬标签 146 错→`T=20` 蒸馏 74 错（教师 67），10 模型语音 ensemble 61.1% 蒸进单模型 60.8% / WER 10.7%。温度非越高越好（30 单元/层时 T=2.5–4 最优），ATD 用教师熵判样本难度做逐样本动态温度；知识载体含响应型/特征型（FitNets 提示+适配器）/关系型，训练含离线/在线/自蒸馏。
+- **★独点3·边界与四件判据**：教师错误关联会被一并继承，师生输出空间不兼容需变换，能力差距过大需助理模型。与 §r1491B 投机解码（推理期无损加速）、§r1537B 模型合并（零训练权重算术）、§r1489L LoRA（低秩旁路）、§r1534B TTT（测试时改参数）正交。报蒸馏写四件（教师构成与迁移集、T 与 `T²` 及 α、知识载体层级、仅硬标签同架构学生与教师双基线）。判重五重锁「知识蒸馏」0 专节，四态=增，豆包自留地 0 落地。触发词：knowledge distillation、dark knowledge、soft targets、temperature softmax、T²、logit matching、FitNets、ATD、DistilBERT、teacher-student。

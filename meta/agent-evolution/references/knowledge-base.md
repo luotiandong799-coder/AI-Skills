@@ -545,3 +545,8 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - 任务向量 `τ_i=θ_i−θ_base` 与线性模式连通性：同源微调（同架构/分词器/基座血统）在权重空间零训练合成单模型、推理成本不增；跨家族需排列对齐（Git Re-Basin/SAE Matching）；只能重组已有能力，不创造新技能。
 - 五法：Model Soup（Greedy 保底，ViT-G 90.94%）；SLERP 超球面测地线保范数（仅两模型）；Task Arithmetic `θ_base+λΣτ_i`（`−τ` 擦除行为）；TIES（Trim top-ρ→Elect Sign→Disjoint Merge）；DARE 随机丢 90–99% 并按 `1/(1−p)` 重缩放无偏，常合用 `dare_ties`；另有 Fisher/RegMean/AdaMerging 与 LoRA 合并。
 - 反例与判据：Intel arXiv:2611.27550 156 模型受控复核（10 预测 7 失败）：四专家平均保 52%、全向量和 42% 且 −9.0、TIES 64%、联合微调 120% 完胜、换种子摆动 8 点；Amazon Science 示最优专家训练时长随方法变（简单平均偏欠训练、稀疏化法偏过拟合）。报合并写四件（同源性、算子与 λ/density/weight、未测能力验证门、联合微调/预测集成基线）。触发词：model merging、task vector、TIES、DARE、model soup、SLERP、mergekit、linear mode connectivity。
+
+## §r1554B · 知识蒸馏 Knowledge Distillation（AI · 2026-12-23，全文 `references/r1554B_知识蒸馏.md`）
+- 暗知识：Hinton/Vinyals/Dean 2015 教师冻结、学生拟合软目标+硬标签；`q_i=exp(z_i/T)/Σexp(z_j/T)` 升温把近零错误类相对概率拉开（「2 更像 3 而非 7」）；高温+logit 零均值极限下梯度 `≈(z_si−z_ti)/(NT²)` 退化为平方匹配 logit。
+- 损失与实验：`L=(1−α)CE(y,p_s(1))+αT²D_KL(p_t(T)‖p_s(T))`，`T²` 补偿 `1/T²` 梯度缩放；MNIST 2×800 学生 146→74 错（教师 67，T=20），语音 10 模型 ensemble 61.1%→单模型 60.8%/WER 10.7%；30 单元/层时 T=2.5–4 最优；ATD 按教师熵逐样本调 T（难低易高）；响应/特征(FitNets)/关系三类知识，离线/在线/自蒸馏三范式。
+- 判据与分工：教师错误会一起继承、输出空间不兼容需变换、能力差过大需助理模型；与 §r1491B 投机解码、§r1537B 模型合并、§r1489L LoRA、§r1534B TTT 正交。报蒸馏写四件（教师与迁移集、T 与 T² 及 α、知识载体层级、仅硬标签学生与教师双基线）。触发词：knowledge distillation、dark knowledge、soft targets、temperature softmax、T²、logit matching、FitNets、ATD、teacher-student。

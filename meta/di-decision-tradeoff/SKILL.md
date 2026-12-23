@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；含最优停止/秘书问题/37%法则/胜算算法；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.43.0
+version: 1.44.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -234,3 +234,8 @@ version: 1.43.0
 - **★独点1·1/e 截断与两类失败**：n 位随机顺序、只见相对排名、不可召回、目标为选中唯一最佳时，最优规则是「先观察 r−1 位立基准，再录用首位超过全部已见者」，Karlin & Robbins 证明其余策略被此截断类支配；`P(r)=(r−1)/n·Σ_{i=r}^n 1/(i−1)≈(r/n)ln(n/r)`，令导数为 0 得 `r/n→1/e≈0.3679`、成功率亦为 1/e（n=100→r*=37,p=0.37104；n=1000→368,p=0.36820）。失败两型＝最佳落在观察区（≈1/e）与行动区先录用次优；顶部平坦故 37% 是稳健经验值。
 - **★独点2·Bruss 胜算算法与信息结构**：独立 Bernoulli 指示 `p_k` 已知时，赔率 `r_k=p_k/(1−p_k)` 从尾向前累加至首次 ≥1 得阈值 s，此后首个成功即停；最优胜率 `V=(Π_{j=s}^n q_j)(Σ_{k=s}^n r_k)>1/e`（Bruss 2003 最佳一致下界，秘书问题 `p_i=1/i` 是其特例，未知 n 的 Bruss 1984 亦保 1/e）。全信息（见 i.i.d. 绝对分数）改用 Gilbert–Mosteller 递减阈值 `b_m`，渐近胜率 ≈0.5802（n=2 见分数 3/4 vs 仅排序 1/2）。对抗顺序无恒定概率保证。
 - **★独点3·前提与分工**：先确认四前提（n 可建模/随机顺序/不可召回/目标为唯一最佳）与信息集再选规则；真实市场 n 未知、可召回、多轮复试时应只借「先校准后行动」结构，阈值须事先写死。与 §r1488A 有限理性（搜索算力上限）、§r768C minimax regret（给定 payoff 选动作）、§r1490A 信息级联（多主体行动传播）分工——本条管单主体顺序搜索的停止时刻。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。触发词：optimal stopping、secretary problem、37% rule、1/e rule、odds algorithm、Bruss、sum-the-odds、Gilbert-Mosteller、full-information best choice、last-success problem。
+
+## r1554A · 鲁棒优化与预算不确定性：分布未知时给坏运气设一个 Γ（DI · 2026-12-23 实拉，Bertsimas&Sim OR2004 MIT PDF + MetricGate + Bohrium + CIRRELT + Goerigk&Khosravi 2024 + Lehigh + RSOME ≥7 独立域一手；全文 `references/r1554A_鲁棒优化与预算不确定性.md`）
+- **★独点1·不确定集替代分布，Γ 是乐观到悲观的连续旋钮**：min–max `min_x max_{u∈U} f(x,u)` 不要求概率分布；Soyster (1973) 盒集让全部系数同时最坏⇒过度保守 `āᵀx+Σd_i|x_i|≤b`；Bertsimas & Sim (2003/2004) 加预算 `Γ_i∈[0,|J_i|]` 限制同时总缩放偏差 `‖z‖∞≤1, ‖z‖₁≤Γ_i`（`Γ=0` 名义、`Γ=n` Soyster，经验起点 `√n`）。独立对称有界扰动下逐行违反概率 `≤exp(−Γ_i²/(2n))`，确定性保证为最多 `⌊Γ_i⌋` 个系数偏离时必可行；注意这是逐行界非联合概率。
+- **★独点2·内层对手是连续背包，LP 强对偶压成确定性 LP**：鲁棒对应 `∑ā_ij x_j + Γ_i z_i + ∑p_ij ≤ b_i` 且 `z_i+p_ij ≥ d_ij|x_j|`（`x≥0` 时纯线性，自由变量加 `y_j≥±x_j`），新增 `m+m·n` 辅助变量仍保持 LP 类，可扩整数规划；**鲁棒性的代价** = 名义最优 − 鲁棒最优，画 Γ–代价曲线找拐点（Bertsimas&Sim 背包例 1.54% 名义目标换 0.57% 违反概率界）；激活的对偶变量指明最坏情形绑定项。
+- **★独点3·适用边界与四件判据**：区间独立假设不覆盖共同原因联动（须椭球/多面体或对潜在因子加保护）、非对称需拆 `d⁺/d⁻`、不确定目标需 epigraph、Γ 非整数只有插值无理论界、组合变体可 NP-hard（Goerigk&Khosravi 2024）；与 §r768C 最小最大遗憾、§r772C 敏感性分析、§r1491A VaR/CVaR 正交。报鲁棒方案写四件（区间依据、Γ 取值与是否逐约束、对偶重构与求解器、代价曲线与概率界前提）。判重五重锁「鲁棒优化/随机规划」0 专节，四态=增，豆包自留地 0 落地。触发词：robust optimization、budget of uncertainty、Bertsimas-Sim、robust counterpart、Γ、Soyster、price of robustness、LP duality、uncertainty set。
