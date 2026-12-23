@@ -93,3 +93,20 @@
 - **边界**：强反爬站点会挡抓包或必须人工交互；这里利用的是站点自己已在用的接口，**不是绕过鉴权**——要登录/付费墙的内容仍不在本技能范围。
 - **判重**：与 §r1439A-2 / §r1442C-3（交付三轴与契约验收）、§r1484B-1（站内搜索端点）分工——那几条管"抓回来的东西合不合格、先找哪个入口"，本条管**页面根本没有干净 DOM 可解析时，怎么从真实流量拿到结构化数据**；全库 `HAR` 0 命中、`抓包` 0 命中、`reverse-api` 0 命中。
 - **★提升层**：工具（HAR → 客户端流水线）／工作流（抓包 → 生成 → 真跑三段验收）／可复用 Skill（先判该走接口还是解析 HTML）。触发词：HAR、reverse API、typed client、engineer run_id、抓包重生成。
+
+## r1549B-1 · 文档站自己公布的 agent 检索端点：`agent:endpoint` 比 `llms.txt` 少爬一层（来源：pipedream.com/docs 首页 183,600 B 与 docs.dify.ai 首页 165,597 B，2026-12-23 r1549B 一手实拉；逐串命中 `Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.` / `agent:endpoint` = `https://pipedream.com/docs/.well-known/search?q={query}` / `agent:method` = `GET` / `agentPointerHref` = `/docs/index.md` / `Fetch the complete documentation index at: /llms.txt` / `Use this file to discover all available pages before exploring further.`）
+
+- **★三类入口别混：目录 / 单页 / 检索**。`llms.txt`（Dify 首页直接写"Fetch the complete documentation index at: /llms.txt"）和 `agentPointerHref` 给的是**目录**，还要逐页取；URL 后缀 `.md` 给**单页纯文本**；`<meta name="agent:endpoint">` 给**检索**——一次关键词查询直接回相关片段，且明说 "Results are returned in Markdown"。→ 判据：要"某个具体事实"，走检索端点；要"通读全站结构"，才用 llms.txt。
+- **★抓站前先 grep `<head>` 的 `agent:` 三件套**：`agent:instructions`（怎么用）、`agent:method`（本例 `GET`）、`agent:endpoint`（`/docs/.well-known/search?q={query}`）。这是站点**主动写给 agent 的协议位**，比猜 `llms.txt` 存在与否可靠。
+- **★省在哪：导航噪音**。同一份 pipedream 文档首页 183,600 B，正文只占不到 5,000 B，其余是 Mintlify 的 docsConfig、feature flags、navigation JSON；检索端点直接返片段，绕过整个壳。
+- **判重**：`research/web-scrape` §261-263 已落 `.md` / `llms.txt`（**目录与单页层**），本条是**检索层**协议位与拿法，重叠约 50%、独有增量约 50%，按增量规则合并保留。
+- **提升层**：工具（端点发现与调用）／工作流（先查协议位再决定爬法）。触发词：`agent:endpoint`、`.well-known/search`、`agentPointerHref`、`llms.txt` 只给目录。
+
+## r1549B-2 · 一次检索拆"自包含目标 + 2–3 条短关键词"，再用 `session_id` 续查（来源：docs.openclaw.ai `tools/parallel-search`，6,318 B，2026-12-23 r1549B 一手实拉；逐串命中 `Natural-language description of the underlying question or goal (max 5000 chars). Should be self-contained.` / `Concise keyword search queries, 3-6 words each (1-5 entries, max 200 chars each). Provide 2-3 diverse queries for best results.` / `Session id from a previous result's sessionId. Pass it on follow-up searches in the same task to improve results.` / `Parallel uses it to tune the results.`）
+
+- **★一个请求两个通道，写法完全不同**：`objective` 是**自包含**的自然语言目标（≤5,000 字符，不许出现"上面那个/刚才那条"这类指代）；`search_queries` 是喂检索器的关键词串（每条 3–6 词、最多 5 条、推荐 **2–3 条不同角度**、每条 ≤200 字符）。→ 判据：把整段问题当 query 丢进去是最常见的无效检索；关键词通道要的是**去语境化的短串**，目标通道才承载上下文。
+- **★同任务续查带 `session_id`**：把上一轮结果里的 `sessionId` 传回来，"improve results" 是原话；长度上限付费 1,000 字符、免费 100 字符（超了就是截断，别指望长 ID）。
+- **★`client_model` 传真实模型 slug**（如具体模型名）会让排序按该模型调优；不传则按默认策略——同一问题不同模型跑出不同排序，归因时要把这个字段算进去。
+- **★`count` 1–40**，默认跟 `tools.web.search.maxResults`，没配就是 5；要靠"多给几条"提高命中率时记得这是显式参数，不是模型自觉。
+- **判重**：全库 `search_queries` / `client_model` 0 命中；`objective` 命中处均为"任务目标"别义，重叠 <15%。
+- **提升层**：工作流（查询构造模板）／工具（参数字段语义）／可复用 Skill（"检索三件套"：自包含目标、2–3 短查询、续查 ID）。触发词：`objective`、`search_queries`、`session_id`、`client_model`。

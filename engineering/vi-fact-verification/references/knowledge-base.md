@@ -452,3 +452,11 @@
 - **落点**：验证报告把「统计受控」与「规格合格」拆成两个字段；告警规则数与响应闭环绑定，叠加规则同步报虚警率。
 - **判重**：全库 `Shewhart`/`休哈特`/`Western Electric`/`统计过程控制`/`Cp/Cpk` 0 专节；与 VI `r1222A` GR&R（测量系统先验）、PDI `r808C` CUSUM（小偏移变点检出）、VI `r1459A` BCa（区间估计）分工；四态=增，豆包自留地 0 落地。
 - **提升层**：工作流（受控前置门与告警分级）／可复用 Skill（判异规则虚警预算表）。触发词：SPC、Shewhart、control chart、3σ、Western Electric、ISO 8258、ARL0、Cp/Cpk、Pp/Ppk、合理子组、过度调整、受控≠合格。
+
+## r1549B-3 · 不钉检索后端，核查用的其实是"模型自带搜索"——出处不可复现（来源：docs.openclaw.ai `tools/parallel-search`，6,318 B，2026-12-23 r1549B 实拉；逐串命中 `Official OpenAI Responses models use OpenAI's own web search unless you select another provider.` / `Set tools.web.search.provider to parallel-free or parallel to use Parallel with them.` / `parallel-free` 无 key、`parallel` 需 `PARALLEL_API_KEY`）
+
+- **★默认检索是"模型自带的"，不是你的**：官方 OpenAI Responses 模型在没显式选 provider 时会用 OpenAI 自己的 web search。→ 判据：任何要"出处可复现"的核查，第一步是**钉住 provider**，否则同一问题换模型就换一套结果，引用链在会话之间对不上。
+- **★钉完要留证**：把当次 provider id（`parallel` / `parallel-free` / 其它）、`count`、以及是否启用 `session_id` 续查写进核查记录；否则复跑时说不清"结果为什么不一样"。
+- **★免费档与付费档不是同一个东西**：`parallel-free` 无需 key、`sessionId` 上限 100 字符；`parallel` 需 `PARALLEL_API_KEY`、限额更高且支持目标调优。→ 判据：用免费档做的核查，结论里要标档位；把免费档结果当"全网最全"是过度声明。
+- **判重**：本技能现有条目集中在审查器隔离、回执结构与补丁前置条件，`provider` 钉定与"自带搜索顶替"0 命中，重叠 <15%。
+- **提升层**：工作流（核查前钉后端并留证）／工具（provider 档位差异）。触发词：`tools.web.search.provider`、自带搜索、出处复现、`parallel-free`。
