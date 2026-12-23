@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.19
+version: 1.17.20
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -413,3 +413,10 @@ version: 1.17.19
 - **★转换失败不阻断升级，但会把命令打给你**：磁盘不足或库被占用时，升级会**打印待执行的压缩命令并继续**；Linux 上若服务停止后仍有残留子进程，Doctor 与更新会**拒绝执行**，要先清掉子进程。
 - **★命令作用域是钉死的单一路径**：压缩只接受 `<state-dir>/state/openclaw.sqlite` 这一条，**不接受别的路径**，也不属于 `doctor --fix` 的一部分；库不存在时报 `skipped` 而不是报错。
 - **提升层**：工具（compact 前置条件与命令）／工作流（清理与压缩的窗口划分）／可复用 Skill（"删完再看文件大小"的验收）。
+
+## r1556A-2 · 库"坏了"要分三层判：没有证明≠损坏、准备中≠损坏、隔离库不许删（来源：docs.openclaw.ai `reference/database-schemas/integrity-and-recovery`，276,651 B HTML / 2,145 词，2026-12-23 r1556A 一手实拉；逐串命中 `Gateway startup, updates, and automatic maintenance do not scan a whole database for corruption` / `Damaged pages can stay unnoticed until something reads them` / `no-proof in diagnostics means that this process has not fully verified the file. It does not mean corruption` / `Old <database>.seal files are ignored` / `refuses to use that database until Doctor verifies it` / `openclaw doctor --fix --full-integrity-check` / `Use the full check to find an index that does not match its table` / `Slow preparation alone does not mean corruption` / `503 Service Unavailable with Retry-After: 1` / `Do not delete openclaw-quarantine.sqlite. It records which databases are damaged` / `If the shared database is missing but its -wal or -shm files remain, Doctor refuses to migrate sessions` / `btrfs, copy-on-write can fragment SQLite databases and slow writes` / `chattr +C`；全库 NOCOW / openclaw-quarantine 均 0 命中；与 §r1510B-2（前向迁移与读者地板）分工——那条管版本能不能读，本条管读不了时怎么判是不是真坏，重叠 <20%）
+- **★三层判定顺序**：① **"没有证明"不是"损坏"**——诊断里的 `no-proof` 只表示本进程没把文件验完，旧的 `<db>.seal` 一律忽略；② **"准备中"不是"损坏"**——多 agent 主机上某库在后台准备时只标 `degraded`：HTTP 回 503 + `Retry-After: 1`，写 RPC 返回可重试错误，消息最多等 5 分钟，日志每 60 秒报进度；③ 只有**真记录到损坏**才拒绝使用，直到 Doctor 验过。
+- **★启动不全量扫，"平时没事"不能当证明**：启动/更新/自动维护都不整库扫描，坏页要等被读到才暴露；日常 `doctor` 是快检＋对将迁移的表全检；要查**索引与表不一致**必须显式跑 `--full-integrity-check`。
+- **★修复纪律**：先停 Gateway 再 `doctor --fix` 或还原；`openclaw-quarantine.sqlite`（记录哪些库损坏）不许删；主库丢了但 `-wal`/`-shm` 还在，要先补回主库再迁移；btrfs 上用 `chattr +C`（NOCOW）防 CoW 碎片拖慢写入。
+- → **提升层**：工作流（损坏排查判定顺序）／工具（full-integrity-check、preflight）／可复用 Skill（"先分级再动手"检查项）。触发词：no-proof≠损坏、degraded、503 Retry-After、quarantine 不许删、-wal/-shm 孤儿、NOCOW、full-integrity-check。
+

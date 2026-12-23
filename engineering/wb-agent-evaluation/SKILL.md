@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.287.0
+version: 1.287.1
 module: VI
 modules: VI
 ---
@@ -485,3 +485,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★读取窗口在临时目录存活期内**：用 `TemporaryDirectory` 隔离执行时，`output.json` 的存在性检查与字节读取必须放在 `with` 块内完成；退出 `with` 后目录已删，再 `exists()` 会把正常产物误判成“runner 未产出”（实测 2 次基线 rollout 因框架该 bug 被误判 unscored，`stderr` 为空且 `rc=0`）。
 - **★rc=0 与判分成功拆成三道闸**：① 进程退出码为 0（只在此时写完成标记）；② 产物文件在沙箱存活期被取回且 JSON 可解析；③ `has_grade` 通过才进分母。任一不满足记 `score=None`（unscored）而非 0，逻辑 rollout 计数照记进账本 R。
 - **提升层**：工具（评测执行器证据回收）。触发词：TemporaryDirectory、rc=0 未产出、临时目录销毁、证据回收窗口。
+
+## r1556A-1 · 发布验收看"新版本真的在跑"而不是"更新被接受"：四种期望结局 + 双运行时可对标 + 缓存断裂即失败（来源：docs.openclaw.ai `concepts/qa-e2e-automation/extending-the-stack`，239,360 B HTML / 827 词，2026-12-23 r1556A 一手实拉；逐串命中 `An accepted update.run is not enough` / `expectedUpdateOutcome` / `activation` / `preparation` / `The release is only staged. The old build must still run` / `rollback` / `Docker scenarios with an installed package must check their own running process` / `qa suite --runtime-pair openclaw,codex` / `qa suite --token-efficiency` / `A pair counts only when both runs pass on the expected runtime with recorded usage` / `Cache Continuity Failures` / `fails when a session loses its whole prompt cache without a compaction` / `costDiagnosticPass compares cost, with a 15% limit` / `mock-openai` / `aimock` / `For IPv6, pass the bare address`；全库 expectedUpdateOutcome / cache continuity / costDiagnosticPass 均 0 命中）
+- **★验收动作不是"命令返回 OK"，是"新构建真的在跑"**：`update.run` 被接受只说明请求进了队列。要另设**期望结局**：`activation`（必须落到新构建）、`preparation`（只暂存，旧构建必须继续跑）、`rollback`（新构建被拒，旧构建必须继续跑），外加"装包的 Docker 场景必须自己查运行进程"。判据：**只断言"更新成功"的用例，在静默回滚时是绿的**。
+- **★换实现/换运行时要比"同题同判"**：`--runtime-pair a,b` 校验两边行为一致，`--token-efficiency` 比 token；只有**两边都在预期运行时上通过且有 usage 记录**的配对被计数，其余进 `Cache Continuity Failures`；任一会话在**没有压缩的情况下丢掉整段 prompt cache**即判报告失败；成本差另有 15% 上限（`costDiagnosticPass`）。
+- **★mock 分两层**：默认 `mock-openai` 给每场景固定答案（回归用），实验性的 `aimock` 专做协议/录制回放/故障注入；IPv6 传裸地址（`::1`），用打印出来的带括号 URL。
+- **判重**：与 §r1546C-2（同页，收尾顺序与凭据释放）分工——那条管跑完怎么收，本条管**怎么判"这一版算不算通过"**，重叠 <25%。→ **提升层**：工作流（发布验收口径）／工具（对标与成本诊断）／可复用 Skill（"更新被接受≠新版本在跑"检查项）。触发词：expectedUpdateOutcome、activation/preparation/rollback、runtime-pair、token-efficiency、缓存连续性、15% 成本线、mock-openai、aimock。
+

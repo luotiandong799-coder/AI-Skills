@@ -315,3 +315,9 @@ description: >-
 - **★闸门位置在副作用之前、生成之后**：示例是"代码生成 → 闸门 → 提交 Git"，批准走提交、驳回退回草稿。→ 判据：闸门要贴着**不可逆动作**放，别放在生成前（人都没看到东西批什么）。
 - **判重**：`Human Input` 组件语义与"工具级审批"已有 r1511C-1 / r1518B-1（逐工具审批卡、送审三要素），重叠约 45%，本条独有增量是**检查点续跑不重跑已完成步骤**与**两种闸门形态（有无分支）的选择线**。
 - **提升层**：工作流（检查点—审批—续跑）／可复用 Skill（闸门形态选择）／工具（Human Input、Requires approval）。触发词：HITL、checkpoint、resume、Requires approval、User Action 分支。
+
+## r1556A-3 · 证据要带"已知坏"对照组，且证据本身不构成批准（来源：docs.openclaw.ai `concepts/mantis`，282,350 B HTML / 1,834 词，2026-12-23 r1556A 一手实拉；逐串命中 `runs a scenario, captures screenshots and video, and posts them on a pull request` / `Discord scenarios compare a known-bad version with a candidate` / `Slack and Control UI scenarios check one candidate` / `A Mantis result alone does not approve a PR` / `ClawSweeper: reviews the evidence` / `visual-task` / `visual-driver` / `--lease-id` / `--ttl` / `--keep-lease`；全库 known-bad 差分证据 0 命中）
+- **★对照组按"能不能稳定复现坏"选，不按成本选**：只有能稳定复现"坏"的场景（Discord）做**已知坏版本 vs 候选**的差分，其余（Slack、Control UI）只跑单候选。判据：**没有可信 baseline 的场景别硬造 baseline**——造出来的"坏"本身会成为噪声。
+- **★证据≠批准**：截图＋视频＋报告挂到 PR 上只是**评审输入**，还要另一个评审者（ClawSweeper）读它才谈得上通过。判据：**产出"通过"结论的环节必须与产出证据的环节分开**。
+- **★桌面取证连租约一起管**：`--lease-id/--ttl/--keep-lease` 决定机器会不会在取证完成前被回收；`--output-dir` 固定证据落点；`visual-task` 可带图像理解断言，`visual-driver` 在录制下跑驱动半程。
+- → **提升层**：工作流（评审证据链）／工具（视觉取证 CLI）／可复用 Skill（"证据与批准分离"检查项）。触发词：known-bad、差分证据、证据不构成批准、ClawSweeper、lease/ttl/keep-lease、visual-task。
