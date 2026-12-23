@@ -28024,3 +28024,13 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **落地写法**：任何有副作用的调用（发消息、建会话、转账类、写文件到共享区）都先落一个本地 `requestId = hash(意图+目标+内容摘要)` 到自己的记录里，重试只读这个键；"结果不明"的状态必须**保持未决**，不许标成功也不许标失败。
 - **判重**：`correctionOf` 0 命中、`participation_context` 0；全库 `requestId` 17 个文件多为"接口参数"层面；与本技能既有"断链不重放"（r1342B 系）重叠约 35%，**增量＝给"不重放"一个可执行机制（自选键＋同键重发＋correctionOf 单次更正）**。
 - **提升层**：工具（幂等键）／工作流（未决状态）／可复用 Skill（"不确定"是一种终态）。触发词：requestId、同键重发、correctionOf、不确定即可能已发生、空清单即不可做。
+
+## r1569A-1 · 预检结果不等于写入授权：侦察与执行必须同一套过滤器与上限
+- 来源：docs.openclaw.ai `plugins/sdk-entrypoints/define-setup-plugin-entry`（527 词，2026-12-24 r1569A 一手实拉，逐站台账见当日留痕）
+- 原文串：`An inspection result does not authorize a later write` / `Extract the same archive bytes with the same filter and limits` / `The list does not include implicit parent directories. Authorize those paths separately if you process the whole tree` / `A filter callback can run before a later policy failure` / `returns a bounded, frozen list of accepted { path, kind, size } members ... without extracting it`
+- **★"我看过里面有什么" ≠ "可以写"**：归档/压缩包/目录的体积与成员预检只产出**冻结的、有界的接受清单**，它本身不构成解包授权；执行阶段必须**用同一份过滤器与同一组上限**再解一次，不能"按刚才那份清单直接放开"。
+- **★清单不含隐式父目录**：你只看得到文件项，父目录是隐式存在的；要处理整棵树，必须**单独授权父路径**，否则会出现"文件都批了、目录没批"的半通状态。
+- **★过滤器回调可能先于策略失败执行**：不要在校验回调里做任何副作用（建目录、写日志、发通知），它可能在一个最终被拒的请求上跑过。
+- **落地用法**：任何"先扫后处理"的流程（解压、批量改文件、导入数据）写成两段：① plan 阶段输出 `{path,size,kind}` 冻结清单 + 明确 limits；② apply 阶段复用同一 filter/limits，并在日志里打印 limits 值以证明同一套参数。
+- **判重**：库内 `检查不等于授权` 0 命中、`inspectTarArchive` 0 命中、`同一份过滤器` 0 命中；与"写前先读"类一般条款重叠约 25%，独有增量在**冻结清单/同参数复跑/父目录单独授权/回调无副作用**四点。**提升层**：工作流（两阶段授权）／工具（有界预检 API）。
+- 触发词：inspection result does not authorize、同一 filter+limits、隐式父目录、回调无副作用、bounded frozen list。

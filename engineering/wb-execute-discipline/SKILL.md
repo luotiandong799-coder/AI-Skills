@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.15
+version: 1.562.16
 agent_created: true
 module: EI
 modules: EI
@@ -494,3 +494,5 @@ modules: EI
 - **判重**：库内"类型化阻断"0 命中、`producer metadata` 0 命中；与 `wb-execute-discipline` 既有"停手条件"重叠约 35%，增量在**目标存状态 + 阻断分类 + 四道续跑闸门**。**提升层**：工作流（长任务治理）。
 - 触发词：goal as thread state、typed blocker、工具成功≠目标达成、hidden continuation 上限、无进展两次即停。
 ## r1568B-1 · 副作用动作靠"自选幂等键"防重复：结果不明用同一个键重发，绝不换新键重试（全文见 `references/knowledge-base.md` §r1568B-1，本行仅留路径）
+
+## r1569A-1 · 预检结果不等于写入授权：侦察与执行必须同一套过滤器与上限（全文见 `references/knowledge-base.md` §r1569A-1，本行仅留路径）

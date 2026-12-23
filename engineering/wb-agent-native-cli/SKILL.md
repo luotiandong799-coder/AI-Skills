@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.27
+version: 1.17.28
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -390,3 +390,9 @@ modules: EI
 - **★默认浏览器采集会报 `Isolated browser playback`**——音频根本没进对方通道，此时任何"已验证"都不成立。
 - **★清理只关自己开的东西**：`leave` 只关它自己开的标签页，用户自己的标签一律留着。
 - **提升层**：工具（三字段判读）／可复用 Skill（回声≠送达；代次要对齐）。触发词：speechOutputVerified、outputGeneration 对齐、Isolated browser playback、只关自己开的标签。
+
+## r1569A-2 · 只读查询三律：不建库、归属≠披露、重置后的历史窗口要显式标注（来源：docs.openclaw.ai `plugins/sdk-migration/async-transcript-and-tts`，479 词，2026-12-24 r1569A 一手实拉；逐串命中 `An absent database or unknown identity returns undefined without creating a database` / `The helper resolves ownership only. Enforce your own authorization before you disclose transcript contents` / `Includes retained historical transcript windows after the session reset to a new identity` / `getSessionEntryByIdAsync reads only current entries and is not a substitute`）
+- **★查询不许建库**：库不存在或身份未知时返回 `undefined` 且**不得顺手创建**数据库——只读接口一旦带写副作用，"查一下"就把环境改坏了（也把"空"变成了"存在"）。
+- **★归属 ≠ 披露权**：辅助函数只解析"这条属于谁"，**能不能把内容给对方**要自己判；把 ownership 当 authorization 是最常见的越权口子。
+- **★会话重置后历史窗口仍在**：按 id 查可能带出**重置前保留的历史窗口**；只查当前条目的接口不能替代它——输出时要显式标注"含重置前历史"，别让用户以为全是新身份下的内容。
+- **提升层**：工具（只读契约）／可复用 Skill（三类查询边界）。触发词：without creating a database、ownership≠authorization、retained historical windows、不是替代品。
