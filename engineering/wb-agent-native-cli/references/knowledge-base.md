@@ -280,3 +280,10 @@
 - **★`OPENCLAW_SHELL=exec` 是给 shell profile 的探针**：exec 起的命令带这个变量，profile 可据此**跳过交互式初始化**（如 `[[ -n $OPENCLAW_SHELL ]] && return`）。→ 判据：**别让交互式 profile 污染非交互执行**——那会让"本机能跑、agent 跑就挂"。
 - **提升层**：工具（`background`/`yieldMs`/`timeoutSeconds` 的真实语义）／工作流（常驻交给系统服务、后台前先确认 `process`）／可复用 Skill（"三种降级 + 探针变量"清单）。
 - **判重**：与 §r?「长任务的三个硬参数」重叠约 45%（那条讲 `yieldMs` 上限、`awaitResults` 优先、节点永远前台）；本条补的是**存活性归平台、三种静默降级、timeoutSeconds 双语义、`OPENCLAW_SHELL` 探针**，增量 ≥ 55%；全库 `survive a restart` 0。
+
+## r1557B-3 · 中断（Stop）的三条状态不变量：草稿不丢、未发审批留在输入框、排队修正不被清（来源：docs.openclaw.ai `releases/2026.12.17`（68,535 B，2026-12-23 r1557B 一手实拉）；逐串命中 `The unsent approval stays in the composer for you to review or retry` / `restores Send without losing your draft if no new run is active` / `Queued corrections stay in place unless you cancel them` / `losing earlier context on your next message when OpenClaw saves a partial reply after you press Stop`）
+- **★按 Stop 先查"还有没有在跑"，再决定收尾**：以最新历史判断——没有新运行才把按钮恢复成 Send，且**不丢草稿**；有运行则保持停止态。
+- **★还没发出去的审批不进历史，留在输入框**：模型切换尚在保存时按 Stop，未发出的审批回到 composer 供复查/重试，不当作已提交。
+- **★部分回复落盘不能吃掉早期上下文**：保存半截回复后，用户下一条消息仍要能看到之前的上下文；**排队中的修正**在用户主动取消前一律保留。
+- **判据**：中断是"暂停"，不是"清空"——草稿、待发审批、排队修正、既有上下文四样都不许因 Stop 消失。
+- → **提升层**：工作流（中断语义）/ 可复用 Skill（Stop 三不变量检查项）。触发词：Stop、restores Send、unsent approval、queued corrections、partial reply。

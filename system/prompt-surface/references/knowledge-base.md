@@ -161,3 +161,10 @@
 - **★`cache-ttl` 剪枝与缓存对齐**：缓存过期后再剔除旧工具结果，避免这些内容在下一轮被**重新缓存**一次。
 - **判据**：把"何时压缩、何时保活、何时新开会话"当**排程问题**算，别当 prompt 措辞问题调。要换模型/思考档就新开会话，别在长会话里改。
 - **提升层**：工具（缓存寿命读数与开关）／工作流（压缩与保活的时机编排）／可复用 Skill（会话排程清单）。
+
+## r1557B-1 · 侧问看到的是"最后一个已完成回复"的快照，不是活上下文（来源：docs.openclaw.ai `releases/2026.12.17`（68,535 B，2026-12-23 r1557B 一手实拉）；逐串命中 `If your agent is busy, the copy ends at the last completed reply` / `Show context reveals earlier messages the agent can see even when hidden` / `Neither your question nor the answer goes back to the original chat automatically` / `Closing the pane doesn't delete a saved Side chat`）
+- **★旁路提问复制的是快照，边界落在"最后一个已完成回复"**：主任务还在跑时开侧问，拿到的上下文**止于上一条完整回复**——不会截在半个工具调用或半段流里。判据：任何"旁路问答"都要先定这条切点，否则子问题会基于残缺现场。
+- **★可见范围要能显式展开**：`Show context` 把"agent 实际能看到但界面隐藏"的早期消息也翻出来；默认不展开时，用户以为的上下文往往比真实的小。
+- **★问答默认不回流**：侧问的问题与回答都不会自动写回原会话；关面板也不删已保存的侧聊，仅 Incognito 只存内存。
+- **判据**：侧问 = 只读快照 + 默认不回灌 + 可显式查看真实可见集。三件缺一件就会污染主线或让用户误判模型知道什么。
+- → **提升层**：工具（旁路问答边界）/ 工作流（不打断主任务的自查）。触发词：side chat、Ask in side chat、last completed reply、Show context、不回灌主会话。

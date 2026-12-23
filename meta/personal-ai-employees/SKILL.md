@@ -1,7 +1,7 @@
 ---
 name: personal-ai-employees
 description: "个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有技能。当用户提到个人 AI 员工、AI 团队、分派任务或某岗位时使用。"
-version: 1.21.7
+version: 1.21.8
 agent_created: true
 module: OI
 modules: OI,MI
@@ -493,3 +493,8 @@ modules: OI,MI
 - **★中断只补跑，不重来**：中断后若新引擎仍处于选中态，对**每个未完成的 agent** 各跑一次 Learn from Memory；重跑幂等——重查源、跳过已复制项；源记忆消失时报"有变更"，不当读错误。
 - **★导入的语义边界要提前说清**：搜索关闭时，连被排除索引的带日期笔记也会被导入；相对时间（"today"）按笔记自身日期解释；日期待修正时保持 pending，且**旧导入不自动修**。
 - → **提升层**：工作流（迁移前置检查／补跑／回滚边界）。触发词：Memory Core、Knowledge、Learn from Memory、restoring does not undo、pending import。
+
+## r1557B-2 · 删除记忆要停在"结构边界"，删完还要重建索引（来源：docs.openclaw.ai `releases/2026.12.17`（68,535 B，2026-12-23 r1557B 一手实拉）；逐串命中 `deletion also stops at Markdown separators, top-level list items and memory markers` / `stop the local Gateway before previewing a deletion` / `Rebuild a memory index` / `Rebuilding restores search for text still in the file, not deleted notes, and may incur provider charges`）
+- **★删除按结构边界收刀，不按字数**：忘记某段会话时，删除停在 Markdown 分隔符、顶层列表项、记忆标记处；空行分隔的下一段常被误删，所以预览前先停本地 Gateway。
+- **★删完索引会残，必须重建才恢复检索**：`openclaw memory index --agent <id> --force`；重建只恢复**文件里还在**的文本，已删笔记不会回来，且可能产生 provider 费用。
+- **判据**：删记忆是"改文件 + 重建索引"两件事；只删不建 → 检索静默变少，用户会当成记忆丢了。→ **提升层**：工作流（删除边界与索引一致性）。触发词：forget session、Markdown separator、memory marker、memory index --force、重建索引计费。
