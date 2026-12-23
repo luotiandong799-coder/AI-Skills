@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.28
+version: 1.17.29
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -396,3 +396,34 @@ modules: EI
 - **★归属 ≠ 披露权**：辅助函数只解析"这条属于谁"，**能不能把内容给对方**要自己判；把 ownership 当 authorization 是最常见的越权口子。
 - **★会话重置后历史窗口仍在**：按 id 查可能带出**重置前保留的历史窗口**；只查当前条目的接口不能替代它——输出时要显式标注"含重置前历史"，别让用户以为全是新身份下的内容。
 - **提升层**：工具（只读契约）／可复用 Skill（三类查询边界）。触发词：without creating a database、ownership≠authorization、retained historical windows、不是替代品。
+
+## r1569C-1 · 多模态能力不声明就等于"只支持文本"：检索侧会直接拒绝未声明的模态（来源：docs.openclaw.ai `plugins/sdk-provider-plugins/media-and-search`，2,129 词，2026-12-24 r1569C 一手实拉；逐串命中 `mediaModalities({ model })` / `Omitting media capability means text only` / `Memory rejects unsupported configured modalities unless the user sets memory.search.multimodal.allowPartial` / `The supportsMultimodalEmbeddings({ model }) boolean is deprecated; true counts as image and audio`）
+- **★能力是声明出来的，不是推出来的**：一个 embedding 模型能不能吃图片/音频，取决于它是否从 `mediaModalities` 里报出 `["image","audio"]`；**不报就是纯文本**，运行时会按纯文本处理——"模型其实支持"没有意义。
+- **★声明缺失的后果是"被拒"而不是"降级"**：检索侧遇到未声明的模态会**拒绝**该配置，除非用户显式打开 `allowPartial`；所以升级模型后第一件事是补声明，否则查什么都是空。
+- **★旧布尔字段已被折叠**：`supportsMultimodalEmbeddings` 返回 `true` 现在等价于"image + audio 全开"——容易把只支持图片的模型误报成也支持音频，新代码只用 `mediaModalities`。
+- **落地用法**：写任何"多模态检索/索引"接入时，先读能力声明再决定送不送该模态的数据；声明里没有的类型，本地先转文本或直接跳过并记录原因，不要"试一下说不定能收"。
+- **判重**：`mediaModalities` 0 命中 · `allowPartial` 0 命中 · `多模态嵌入` 7 处均为概念介绍，无"未声明即拒绝"的契约条款；重叠约 20%。**提升层**：工具（能力声明读取）／可复用 Skill（声明先于调用）。
+- 触发词：mediaModalities、omitting means text only、allowPartial、deprecated boolean 等价 image+audio。
+
+## r1569C-2 · 401 刷新后只重试一次，前提是请求体可重放：流式/一次性 body 重试等于发空包（来源：同上页，2026-12-24 r1569C 一手实拉；逐串命中 `If your handler throws a provider HTTP error for 401 token_expired, the helper refreshes the headers and retries that request once` / `Use a replayable upload body, such as the batch helper's FormData` / `Clients from resolveRemoteEmbeddingClient resolve OAuth authorization before each request. API keys and explicit authorization headers stay static` / `Pass the client's optional resolveRequestHeaders callback through batch helpers too`）
+- **★重试次数写死为 1**：401/`token_expired` 触发刷新后**只重试一次**，再 401 就是真失效（凭据/权限问题），继续重试只会把限流打满。
+- **★能重试的前提是 body 可重放**：上传用 `FormData` 这类可重放体；流式/一次性读取的 body 重试时已经消费完，会静默发出**空请求**——表面上"重试成功拿到了 200"，实际什么都没传。
+- **★两种凭据的刷新语义不同**：OAuth 在**每次请求前**解析（可自动刷新）；API key 与显式 Authorization 头是**静态**的——别给静态 key 也套一层"刷新"逻辑，那只会重复读同一个错值。
+- **★自定义头解析要一起传下去**：批处理 helper 也要拿到同一个 `resolveRequestHeaders`，否则批量通道用的是旧头。
+- **判重**：`token_expired` 0 命中 · `刷新后重试` 1（无关语境）；`只重试一次` 25 处均为一般重试上限，无"刷新后仅一次 + 可重放体前提"组合。重叠约 30%。**提升层**：工具（HTTP 客户端契约）／工作流（失败分级）。
+- 触发词：401 token_expired、retry once、replayable FormData、OAuth per-request vs static key。
+
+## r1569C-3 · 批量上限只在端点文档写明时才设；本地"按到达顺序应答"的服务把索引并发降到 1（来源：同上页，2026-12-24 r1569C 一手实拉；逐串命中 `Set it only when the endpoint documents a limit for that model, such as 2048 for OpenAI or 64 for Zhipu embedding-3` / `Caps how many files memory indexes at once. Default: 4` / `Use 1 for local servers that answer in arrival order, so searches do not queue behind indexing` / `Both take a positive safe integer; invalid values are ignored` / `Neither affects provider batch jobs`）
+- **★`maxInputsPerRequest` 不是"调优参数"，是"照抄文档"**：只有端点文档给出上限（OpenAI 2048、智谱 embedding-3 64）时才设；自己拍一个数要么被服务端截断，要么白降吞吐。
+- **★并发默认 4 会饿死前台**：本地/单线程服务按**到达顺序**应答，索引任务排进去后，搜索请求只能排在它后面——把 `inlineIndexConcurrency` 设 **1**，让索引慢慢跑、搜索随时能插。
+- **★参数会静默失效**：只接受正的安全整数，非法值**被忽略**（不是报错）；这两个参数也**不影响** provider 侧批量作业——别拿它当限流总闸。
+- **落地用法**：接任何"索引/批量/embedding"服务时先问三句：端点文档写没写单请求上限？服务是不是单线程顺序应答？参数非法时是报错还是静默忽略？三个答案决定两个参数怎么填。
+- **判重**：`maxInputsPerRequest` 0 命中 · `inlineIndexConcurrency` 0 命中 · `顺序应答` 0 命中；与"并发度"类泛化建议重叠约 25%。**提升层**：工具（参数语义）／工作流（本地服务排障顺序）。
+- 触发词：maxInputsPerRequest、inlineIndexConcurrency、arrival order server、invalid values ignored。
+
+## r1569C-4 · 用量回调的计量口径：每次成功上游请求回调一次、在 resolve 之前、无有效计数就传 undefined（来源：同上页，2026-12-24 r1569C 一手实拉；逐串命中 `embed and embedBatch accept an optional onUsage call option` / `Call it once per successful upstream request, before resolving, with { promptTokens, totalTokens }, or undefined when the response has no valid counts` / `The shared remote factory reports OpenAI-style usage for you`）
+- **★"一次成功请求一次回调"**：批量 embedding 时是**按上游请求次数**计，不是按输入条数——按条数乘会高估，按批次数会低估。
+- **★必须在 resolve 之前回调**：结算发生在返回之后的话，调用方可能已经拿着结果往下走，用量成了孤儿数据。
+- **★拿不到有效计数就传 `undefined`**：不要用 0 或估算值顶替——0 会被当成"真的零消耗"，估算值会污染成本报表；`undefined` 才能被上层识别为"未知"。
+- **判重**：`onUsage` 0 命中；与库内"用量统计"类条款重叠约 25%，增量在**按请求计 + resolve 前 + undefined 而非 0**三点。**提升层**：工具（回调契约）／可复用 Skill（未知不等于零）。
+- 触发词：onUsage、per successful request、before resolving、undefined not zero。
