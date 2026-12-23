@@ -308,3 +308,8 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - 三跨度近似长记忆：Corsi (2009) 用 `RV^(d)`/`RV^(w)`(5日)/`RV^(m)`(22日) 做 OLS `RV_{t+1}=c+β_d RV^(d)+β_w RV^(w)+β_m RV^(m)+ε`（常 log/√），受约束 AR(22) 压成 3 项；异质市场假说下波动率级联近似双曲衰减，无需分数积分，USD/CHF、S&P500 期货、30Y 美债期货优于 AR(1)/AR(3)、近 ARFIMA；预测波动而非收益方向。
 - RV 口径与扩展：日内 `RV=Σr²` 须抗微观结构噪声（二次抽样/realized kernels/pre-averaging），日终 `r_t²` 噪声高、OHLC 估计更有效；扩展=跳跃分解 HAR-RV-CJ/J（连续远更持久）、杠杆/半方差 SHAR/LHAR、四次矩 HARQ/CHARQ；1/5/22 为经验默认，系数跨制度漂移需滚动重估，OLS 标准误须换 HAC。
 - 判据与分工：与 §r815C GARCH、§r1412C 分位数回归、§r1537C BOCPD、§r1489M BSTS 正交；报 HAR-RV 写四件（RV 口径与抗噪、跨度窗口、变换与扩展项、HAC/样本外评价）。触发词：HAR-RV、heterogeneous autoregressive、realized volatility、Corsi 2009、volatility cascade、HAR-RV-CJ、HARQ、SHAR、bipower variation。
+
+## §r1561C · 信号检测论 SDT（PDI · 2026-12-23 实拉；全文 `r1561C_信号检测论SDT.md`）
+- - **★独点1·d′ 与 c 正交分解**：等方差高斯 SN/N 证据重叠→击中 H/漏报 M/误报 F/正确拒斥 CR 四格；`d′=z(H)−z(F)`（0 机遇、1 中等、≥2 强）、`c=−½[z(H)+z(F)]`（<0 宽松、>0 保守）、`lnβ=c·d′`、`c′=c/d′`。★高命中率若以大量误报换来不等于表现好；H=1 或 F=0 时 z 发散须四格 +0.5 对数线性校正；等方差存疑改无参数 A′(0.5–1)/B″(−1–1)。
+- - **★独点2·理想观察者判据与 ROC**：给定 d′ 只有一个判准位置最大化奖励，`c_opt` 由先验概率与奖惩结构共同决定（先验偏斜/奖励不对称均使 c_opt 偏离中点）；ROC 同 d′ 上 β 变化只是沿曲线移动，AUC 汇总全部判准辨别力。→ 阈值不能只按命中率定，须先写清先验与漏报/误报代价。最易误判处=分布偏移伪装成判准偏移（命中与误报同向变化时可能分布本身漂移）。
+- - **★独点3·分工与报告四件**：与 §r766C 事件级预警评估（持续区间评分）分工——本条管单点二元判定的敏感度/判准分离；与 §r790C pinball/§r706B Brier（概率校准）分工；与 §r808C CUSUM/§r1538A SPC 互补（那些产连续统计量，SDT 设判准并验辨别力）。报告四件=H/F/M/CR 与校正、d′/c(或 A′/B″)与样本量、先验与代价/理想观察者对照、判准跨时段稳定性。判重五重锁「信号检测论/SDT/d′判准」0 专节，四态=增，豆包自留地 0 落地。触发词：signal detection theory、SDT、d-prime、criterion c、beta、A'、B''、ROC、ideal observer、response bias。

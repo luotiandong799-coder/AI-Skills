@@ -550,3 +550,8 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - 暗知识：Hinton/Vinyals/Dean 2015 教师冻结、学生拟合软目标+硬标签；`q_i=exp(z_i/T)/Σexp(z_j/T)` 升温把近零错误类相对概率拉开（「2 更像 3 而非 7」）；高温+logit 零均值极限下梯度 `≈(z_si−z_ti)/(NT²)` 退化为平方匹配 logit。
 - 损失与实验：`L=(1−α)CE(y,p_s(1))+αT²D_KL(p_t(T)‖p_s(T))`，`T²` 补偿 `1/T²` 梯度缩放；MNIST 2×800 学生 146→74 错（教师 67，T=20），语音 10 模型 ensemble 61.1%→单模型 60.8%/WER 10.7%；30 单元/层时 T=2.5–4 最优；ATD 按教师熵逐样本调 T（难低易高）；响应/特征(FitNets)/关系三类知识，离线/在线/自蒸馏三范式。
 - 判据与分工：教师错误会一起继承、输出空间不兼容需变换、能力差过大需助理模型；与 §r1491B 投机解码、§r1537B 模型合并、§r1489L LoRA、§r1534B TTT 正交。报蒸馏写四件（教师与迁移集、T 与 T² 及 α、知识载体层级、仅硬标签学生与教师双基线）。触发词：knowledge distillation、dark knowledge、soft targets、temperature softmax、T²、logit matching、FitNets、ATD、teacher-student。
+
+## §r1561B · 机器遗忘 Machine Unlearning（AI · 2026-12-23 实拉；全文 `r1561B_机器遗忘.md`）
+- - **★独点1·精确/近似/认证三档与 SISA 四步**：精确要求 `P(U(A(D),D_f,D_r)) ≡ P(A(D_r))`；★物理删磁盘记录 ≠ 机器遗忘（θ* 未变）。SISA = Sharded(不相交分片 4–16 且边界不可变)+Isolated(无跨片梯度/参数同步=影响爆炸半径边界)+Sliced(片内时间切片+每片边界 checkpoint)+Aggregated(投票/平均)；删除只重训目标片受影响 slice 起，成本 O(1/k)，代价是推理延迟 ∝k 与 `O(shards×slices)` 存储。
+- - **★独点2·近似路线与认证边界**：NegGrad/梯度反转、影响函数（非凸深网二次近似不可靠）、蒸馏(SCRUB)、参数剪枝、DP 噪声（须训练时预装）；★弱成员推断攻击高估隐私保护，改用逐样本强攻击后多方法暴露更高泄漏。IDSISA 用影响分数把易删样本集中至少数片（2–4/10 vs 8–9）并以未受影响片蒸馏补效用；**删除保证只来自重训、蒸馏是另行量化近似**（期望 ε_cert≤0.015），跨片蒸馏引入依赖，连续删除须依赖闭包级联重训。
+- - **★独点3·分工与四件判据**：与 §r764A EWC（顺序学习防旧任务遗忘=保留）方向相反，与 §r1537B 模型合并正交；报「做了遗忘」写四件（exact/approximate/certified 档位与保证口径、分片/影响/蒸馏机制、强逐样本成员推断与从零重训金标准对照、连续删除闭包与延迟/存储代价）。判重五重锁「机器遗忘/Machine Unlearning」0 专节，四态=增，豆包自留地 0 落地。触发词：machine unlearning、SISA、certified deletion、影响函数、NegGrad、SCRUB、成员推断攻击、IDSISA、GDPR Art.17。

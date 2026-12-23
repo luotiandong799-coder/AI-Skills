@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet、BOCPD 贝叶斯在线变点等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.75.0
+version: 1.76.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -455,11 +455,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★平稳条件 + 过离散（最易误判处）**：`Σα_i+Σβ_j<1` 时过程存在且严格平稳、一二阶矩有限，无条件均值 `μ=α₀/(1−Σα_i−Σβ_j)`——**分母即平稳裕度，先验系数和再建模**。虽条件 Poisson 等离散，边际 `Var[X_t]=μ+Var[λ_t]>μ`——λ 自身随机波动提供过离散，无需换 NB 也能捕一部分。MLE 一致性/渐近正态由 Fokianos/Rahbek/Tjøstheim 2009 用扰动模型证，但「rely heavily on the Poisson assumption」；换 NB（`NB(n,p_t)`,var=nλ(1+λ)）/GP/geometric 变体后矩平稳≠推断有效，须另验 MLE 渐近。→ 判据：**先查系数和、看过离散定分布**。
 - **★应用域与边界**：真实数据=Ericsson 每分钟成交笔数、高盛极端事件回报时间、Hackmageddon 网络攻击日计数（「突发性/波动性聚类」）。标准 Poisson INGARCH 不支持负值（差分型用 Skellam/GPD）；与 §r834C DeepAR（计数但用全局 LSTM）/§r799C Croston（间歇需求）/§r900C ARFIMA（实数长记忆）分工=本条是**可解释的参数化强度递归**。来源=Ferland2006 RePEc 原论文摘要 + 中研院统计所 preprint + alphaXiv geometric/GPD-INGARCH 镜像，3 独立域均 2026-12-12，PDF 直链本地回退禁用如实登记。description 997/1024 近上限按先例原样保留未加触发词。触发词：INGARCH、整数值 GARCH、计数时间序列、条件强度、过离散。
 
-## r1277C · Autoformer 自相关序列分解：分解从预处理变内部块，序列级自相关代替点积注意力（PDI · 2026-12-12 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1277C_Autoformer自相关序列分解.md`）
-
-- **★分解从"预处理"变"内部块"（最易误判处）**：传统分解只做过去序列预处理（`only be used as the pre-processing of past series because the future is unknown`），受限于分解效果且忽视未来组分交互。Autoformer 把分解块做成 encoder/decoder 内部算子，边预测边分解、渐进分离趋势与周期项（`alternately decompose and refine the intermediate results`；编码器滑动平均分解、解码器分别建模累积出周期/趋势）。→ 判据：**分解一次性预处理 ≠ 渐进分解内部块**；与 N-BEATS/N-HiTS(r906C 基函数展开栈) 分工=本条滑动平均块+自相关聚合。
-- **★自相关=序列级连接，不是又一种稀疏注意力**：随机过程自相关 `R(τ)=lim (1/L)Σ X_t X_{t−τ}` 作周期 τ 未归一置信度；取 Top-k（k=⌊c·log L⌋）周期 → softmax 置信 → `AutoCorrelation(Q,K,V)=Σ Roll(V,τ_k)·R̂(τ_k)`，把同相位子过程回滚对齐后聚合。原文 `different from the point-wise dot-product aggregation in self-attention family`、`O(L log L)`。→ 判据：**self-attention 点级 Q·K，Autoformer 按周期 τ 把连接提到子序列级**；与 Informer(r1246C ProbSparse 点级+蒸馏)、TimesNet(r1221C 折 2D 视觉核) 分工=本条用周期时延 Roll 聚合；无强周期时 R(τ) 置信度低、Top-k 退化是边界。
-- **★实证**：六基准 38% 相对提升（energy/traffic/economics/weather/disease 五应用，摘要逐字）；多头 d_model/h、encode 的 K/V resize 到 O、Q 来自解码器前一块。与 ARIMA(r820C) 分工=后者 ACF/PACF 显式线性建模，本条把自相关做深度模型的连接算子。来源=arXiv:2106.13008 v1/v3 PDF 全文逐字+abs+腾讯云清华解读+幻方量化+arxiv.vip，4 独立域均 2026-12-12；PDF 直链本地回退禁用如实登记。触发词：Autoformer、Auto-Correlation、序列分解、渐进分解、时延聚合、Top-k 周期、O(LlogL)、子过程对齐。
+## r1277C · Autoformer 自相关序列分解（正文下沉 `references/r1277C_Autoformer自相关序列分解.md`，零丢失）：分解从预处理变内部块、序列级自相关 Roll 聚合代替点积注意力、六基准 38% 相对提升。
 
 ## r1281C · TiDE（正文下沉 `references/r1281C_TiDE时间序列密集编码器.md`，零丢失）：通道独立纯 MLP 编解码、协变量高速公路直连、全局线性残差把 DLinear 收为特例。
 
@@ -470,9 +466,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## r1355C · DCRNN 扩散卷积时空图预测（正文下沉 `references/r1355C_DCRNN扩散卷积时空图预测.md`，零丢失）：有向图双向随机游走扩散嵌 GRU 成 DCGRU；scheduled sampling 治曝光偏差；METR-LA/PEMS-BAY 比当时 SOTA 提升 12–15%。
 
-## r1357C · （全文已下沉 references/knowledge-base.md 同名小节，r1451B 正文预算下沉）
-
-## §r1378L · （全文已下沉 references/knowledge-base.md 同名小节，r1451B 正文预算下沉）
+## r1357C · FEDformer 与 §r1378L · LSTNet（全文均已下沉 references/knowledge-base.md 同名小节，r1451B 正文预算下沉，零丢失）
 
 ## §r1412C · 分位数回归预测：pinball损失直接估条件分位+交叉修复+conformal校准（PDI · 2026-12-18 实拉，apxml + XGBoost官方文档 + MetricGate + Kaming Fung + Inferensys + Kronos ≥6 独立域逐字，3 独点；全文见 `references/r1412C_分位数回归预测.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
 
@@ -498,3 +492,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★独点1·受约束 AR(22) 压成 3 项 OLS**：Corsi (2009 JFE 7(2):174–196) 由异质市场假说出发，日/周/月已实现波动 `RV^(d)`、`RV^(w)=(1/5)Σ_{0..4}RV^(d)`、`RV^(m)=(1/22)Σ_{0..21}RV^(d)`，`RV_{t+1}=c+β_d RV^(d)+β_w RV^(w)+β_m RV^(m)+ε`（常取 log/√ 稳方差）。三个几何间隔跨度相加即复现缓慢双曲衰减自相关，**近似长记忆而无需分数积分**；USD/CHF、S&P500 期货、30Y 美债期货上优于 AR(1)/AR(3)、接近 ARFIMA，1–2 周视界优势更明显；预测波动率而非收益率方向。
 - **★独点2·RV 口径与扩展谱系**：有日内数据时 `RV=Σr_{t,k}²` 须二次抽样/realized kernels/pre-averaging 抗微观结构噪声；仅日终时 `r_t²` 噪声高，OHLC Parkinson/Garman–Klass/Rogers–Satchell 更有效。扩展三轴：跳跃分解 HAR-RV-CJ/J（双幂变差拆连续 C 与跳跃 J，连续更持久；欧洲国债实证跳跃项显著、公告前短波反馈更强）、杠杆/半方差 SHAR/LHAR（坏波动受 VIX 影响大于好波动）、四次矩 HARQ/HARQ-F/J（日系数随 `√RQ` 变吸收测量误差；另有 bipower CHAR/CHARQ）。1/5/22 是经验默认值，系数跨制度漂移需滚动重估，OLS 标准误低估不确定性应用 HAC。
 - **★独点3·分工与四件判据**：与 §r815C GARCH（日收益直接建模条件方差，需数值优化）、§r1412C 分位数回归/§r864B conformal（区间）、§r1537C BOCPD（变点）、§r1489M BSTS（状态空间反事实）正交——本条管高频已实现波动的多跨度线性级联点预测，是波动率预测标准基准与 VaR/ES、期权定价输入。报 HAR-RV 写四件（RV 估计口径与抗噪、跨度窗口与依据、log/√ 变换与扩展项、HAC/稳健标准误与样本外评价）。判重五重锁「HAR-RV/已实现波动/Corsi」0 专节，四态=增，豆包自留地 0 落地。触发词：HAR-RV、heterogeneous autoregressive、realized volatility、Corsi 2009、volatility cascade、HAR-RV-CJ、HARQ、SHAR、bipower variation、approximate long memory。
+
+## §r1561C · 信号检测论 SDT：把敏感度与反应偏误分开、给预警判准定标（PDI · 2026-12-23 实拉，MetricGate SDT/d'c 双页 + Computational Psychiatry 2021 + ScienceDirect Response Bias + 百度/科普中国 ≥5 独立域一手；全文 `references/r1561C_信号检测论SDT.md`）
+- **★独点1·d′ 与 c 正交分解**：等方差高斯 SN/N 证据重叠→击中 H/漏报 M/误报 F/正确拒斥 CR 四格；`d′=z(H)−z(F)`（0 机遇、1 中等、≥2 强）、`c=−½[z(H)+z(F)]`（<0 宽松、>0 保守）、`lnβ=c·d′`、`c′=c/d′`。★高命中率若以大量误报换来不等于表现好；H=1 或 F=0 时 z 发散须四格 +0.5 对数线性校正；等方差存疑改无参数 A′(0.5–1)/B″(−1–1)。
+- **★独点2·理想观察者判据与 ROC**：给定 d′ 只有一个判准位置最大化奖励，`c_opt` 由先验概率与奖惩结构共同决定（先验偏斜/奖励不对称均使 c_opt 偏离中点）；ROC 同 d′ 上 β 变化只是沿曲线移动，AUC 汇总全部判准辨别力。→ 阈值不能只按命中率定，须先写清先验与漏报/误报代价。最易误判处=分布偏移伪装成判准偏移（命中与误报同向变化时可能分布本身漂移）。
+- **★独点3·分工与报告四件**：与 §r766C 事件级预警评估（持续区间评分）分工——本条管单点二元判定的敏感度/判准分离；与 §r790C pinball/§r706B Brier（概率校准）分工；与 §r808C CUSUM/§r1538A SPC 互补（那些产连续统计量，SDT 设判准并验辨别力）。报告四件=H/F/M/CR 与校正、d′/c(或 A′/B″)与样本量、先验与代价/理想观察者对照、判准跨时段稳定性。判重五重锁「信号检测论/SDT/d′判准」0 专节，四态=增，豆包自留地 0 落地。触发词：signal detection theory、SDT、d-prime、criterion c、beta、A'、B''、ROC、ideal observer、response bias。

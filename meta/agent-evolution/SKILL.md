@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.38.0
+version: 2.39.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用；含模型合并（任务向量/TIES/DARE/Model Soup）。"
 license: MIT
 metadata:
@@ -456,14 +456,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **判据**：没标注/只有“哪个更好”的偏好时别硬造 metric，走 duel+Thompson+Copeland；有标注再走 GEPA/MIPROv2。**提升层**：工具（无标签优化器选型）／工作流（对决→排名→进化池）。触发词：PDO、Prompt Duel Optimizer、dueling bandit、Thompson sampling、Copeland、label-free、prompt-ops。
 
 
-## §r1485C · CMA-ES：按排名自适应的连续黑盒优化（AI · 2026-12-20 实拉，Hansen2016tutorial+INRIA PPSN2024+Omnipedia+HumpDay ≥4 独立域一手，3 独点；全文 `references/r1485C_CMA-ES.md`）
-
-**★独点1 · 只靠排名、仿射不变**：每代从 N(m, σ²C) 采样 λ 后代，按适应度**排名**(不用具体值)更新均值 m、全局步长 σ 与协方差 C；C=B D² Bᵀ 特征分解采样 x=m+σ·B·D·z。★只用排名⇒对搜索空间仿射变换(旋转/缩放)不变，能自动学习各向异性(病态/非可分/旋转敏感)。判据：连续超参黑盒优化先试 CMA-ES 而非网格搜索。
-**★独点2 · 两条进化路径 + rank-1/rank-μ**：共轭路径 pσ 喂 CSA(连续步同向则拉长 σ、反向则缩短，达近最优线性收敛)；非各向异性路径 pc 喂 C 的 rank-1 更新(成功步方向外积)；rank-μ 混入选中步经验协方差。μ_eff=1/Σwᵢ² 是有效样本量(默认权重下 5 个父≈3.17 个等权样本)。默认 λ=4+⌊3ln n⌋、μ=⌊λ/2⌋、wᵢ∝ln((λ+1)/2)−ln i。
-**★独点3 · 边界**：O(n²)/代 C 更新 + O(n³) 特征分解⇒n 到约 100 尚可，更高维用 sep-CMA-ES/VD-CMA；需若干代 λ≈4n 次评估(最少 max(20,4n))，评估 <1ms 时开销不划算。与既有 bandit/PBT 分工——那些调超参调度/种群，本条是**单个连续黑盒目标的自适配分布搜索**。判据：报结果带维度/预算/变体(IPOP/BIPOP 重启)。
-- 来源：Hansen 2016《The CMA Evolution Strategy: A Tutorial》arXiv:1604.00772 + Hansen & Ostermeier 2001 · INRIA HAL PPSN2024 CMA Tutorial(CSA/步长控制) · Omnipedia CMA-ES(μ_eff 推导) · HumpDay(DEAP/cmaes 参数与适用边界)。均 2026-12-20。
-- 判重五重锁：全库 `CMA-ES` 3、`协方差矩阵自适应` 0，agent-evolution 正文无专节(已有 PBT r894B/bandit r717A)；module-memory AI/co-learn 0。四态=增，豆包自留地 0 落地。触发词：CMA-ES、协方差矩阵自适应、Hansen、进化路径、CSA、rank-1、μ_eff、仿射不变、黑盒优化。
-
+## §r1485C · CMA-ES：按排名自适应的连续黑盒优化（AI · 2026-12-20 实拉，Hansen2016tutorial+INRIA PPSN2024+Omnipedia+HumpDay ≥4 独立域一手，3 独点；全文 `references/r1485C_CMA-ES.md`）（本行仅留路由，内容零丢失）
 
 ## §r1488B · 神经架构搜索 DARTS：离散架构松弛成可微双层优化（AI · 2026-12-20 实拉，GitHub 论文笔记+aiknowledge+PMC10073187+PMC10948806+CSDN DevPress+PMC11202081 ≥5 独立域一手；全文 `references/r1488B_神经架构搜索DARTS.md`）
 
@@ -498,3 +491,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点1·暗知识与温度 softmax**：Hinton/Vinyals/Dean (2015) 教师冻结、学生在迁移集（可无标签）上拟合软目标+硬标签；`q_i=exp(z_i/T)/Σ_j exp(z_j/T)`，`T=1` 近 one-hot 使错误类概率低至 `10⁻⁶–10⁻⁹`，升温把「2 更像 3 而非 7」的类别相似度尾部拉开即暗知识；高温 + logit 零均值极限下软目标交叉熵梯度 `≈(z_si−z_ti)/(N T²)`，退化为平方匹配 logit，与 Ba&Caruana (2014) 统一。
 - **★独点2·`T²` 补偿与容量依赖**：`L=(1−α)CE(y,p_s(1))+αT²D_KL(p_t(T)‖p_s(T))`，软梯度约随 `1/T²` 缩小故乘 `T²` 保持软硬权重稳定；MNIST 2×800 学生硬标签 146 错→`T=20` 蒸馏 74 错（教师 67），10 模型语音 ensemble 61.1% 蒸进单模型 60.8% / WER 10.7%。温度非越高越好（30 单元/层时 T=2.5–4 最优），ATD 用教师熵判样本难度做逐样本动态温度；知识载体含响应型/特征型（FitNets 提示+适配器）/关系型，训练含离线/在线/自蒸馏。
 - **★独点3·边界与四件判据**：教师错误关联会被一并继承，师生输出空间不兼容需变换，能力差距过大需助理模型。与 §r1491B 投机解码（推理期无损加速）、§r1537B 模型合并（零训练权重算术）、§r1489L LoRA（低秩旁路）、§r1534B TTT（测试时改参数）正交。报蒸馏写四件（教师构成与迁移集、T 与 `T²` 及 α、知识载体层级、仅硬标签同架构学生与教师双基线）。判重五重锁「知识蒸馏」0 专节，四态=增，豆包自留地 0 落地。触发词：knowledge distillation、dark knowledge、soft targets、temperature softmax、T²、logit matching、FitNets、ATD、DistilBERT、teacher-student。
+
+## §r1561B · 机器遗忘 Machine Unlearning：从已训练模型中可验证地移除数据影响（AI · 2026-12-23 实拉，arXiv:2611.06519 IDSISA + Inferensys SISA + IJERT/IOSR 综述 + 中文词条 ≥5 独立域一手；全文 `references/r1561B_机器遗忘.md`）
+- **★独点1·精确/近似/认证三档与 SISA 四步**：精确要求 `P(U(A(D),D_f,D_r)) ≡ P(A(D_r))`；★物理删磁盘记录 ≠ 机器遗忘（θ* 未变）。SISA = Sharded(不相交分片 4–16 且边界不可变)+Isolated(无跨片梯度/参数同步=影响爆炸半径边界)+Sliced(片内时间切片+每片边界 checkpoint)+Aggregated(投票/平均)；删除只重训目标片受影响 slice 起，成本 O(1/k)，代价是推理延迟 ∝k 与 `O(shards×slices)` 存储。
+- **★独点2·近似路线与认证边界**：NegGrad/梯度反转、影响函数（非凸深网二次近似不可靠）、蒸馏(SCRUB)、参数剪枝、DP 噪声（须训练时预装）；★弱成员推断攻击高估隐私保护，改用逐样本强攻击后多方法暴露更高泄漏。IDSISA 用影响分数把易删样本集中至少数片（2–4/10 vs 8–9）并以未受影响片蒸馏补效用；**删除保证只来自重训、蒸馏是另行量化近似**（期望 ε_cert≤0.015），跨片蒸馏引入依赖，连续删除须依赖闭包级联重训。
+- **★独点3·分工与四件判据**：与 §r764A EWC（顺序学习防旧任务遗忘=保留）方向相反，与 §r1537B 模型合并正交；报「做了遗忘」写四件（exact/approximate/certified 档位与保证口径、分片/影响/蒸馏机制、强逐样本成员推断与从零重训金标准对照、连续删除闭包与延迟/存储代价）。判重五重锁「机器遗忘/Machine Unlearning」0 专节，四态=增，豆包自留地 0 落地。触发词：machine unlearning、SISA、certified deletion、影响函数、NegGrad、SCRUB、成员推断攻击、IDSISA、GDPR Art.17。
