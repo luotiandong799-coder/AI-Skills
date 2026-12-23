@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.14.20
+version: 1.14.23
 module: KI
 modules: KI
 ---
@@ -428,3 +428,10 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★只准重试一次，且是"改窄"或"指名领域/栈"**：空结果或跑题时，第二次必须收窄或显式指定，不许换一批不相关的关键词乱撞；第二次仍不成，就**明确说"没有可验证的匹配"**，并把任何通用建议标成回落建议。
 - **★未验证的产出不落盘；0 结果不许包装成数据**：查询结果在验证通过前不得写入持久文件（`Do not persist unverified output`）；空结果要么按索引缺失处理、要么明说是内置默认，**不得把 0 结果当检索结果呈现**。
 - **判重**：`只重试一次` 在库内多为"工具/网络重试"语义（17 文件），本条限定为**检索重试的收窄规则 + 首条身份校验 + 未验证不落盘**，与 `r1552A-1`（金题回归、没召回 vs 排太低）分工：那条评**检索系统质量**，本条是**单次查询的使用纪律**，重叠约 25%。**提升层**：工作流（一问一验一重试）/ 可复用 Skill（查询契约四句）。触发词：dominant intent、2–5 terms、verify top result identity、retry once narrower、no verified match、do not persist unverified、0 结果不当数据。
+
+## r1562C-1 · 检索证据 sidecar 的真实边界：摘要让"后改"可被发现，但不是签名；查询逐字入档所以别写秘密（来源：GitHub `sickn33/agentic-awesome-skills` `docs/users/aas-core.md`（SHA `63d0205fa12ca87a58d775069141237b83c0fc82`，2026-12-23 r1562C 重拉）；逐串命中 `Keep secrets and private project content out of search queries because the sidecar records those queries verbatim` / `The digest makes later edits detectable but is not a signature or cross-session identity attestation` / `callers cannot inject or replace historical tool calls` / `a standalone inspector can verify structure and digests, not who produced the file` / `The caller cannot supply a replacement historical trace` / `require-evidence` / `publishes the complete directory with one rename`）
+- **★证据文件能证明"没被改过"，不能证明"谁生成的"**：摘要只让**后续编辑可被发现**，原文明确它 **is not a signature or cross-session identity attestation**；"不可伪造"的窄含义只是"调用方无法注入或替换历史工具调用"，独立检查器只能验结构与摘要、**不能验文件作者**。→ 判据：把 sidecar 当"签名/身份凭证"用是误用；要身份得另加签名，别指望摘要。
+- **★检索查询逐字入档，所以查询本身是泄露面**：原文要求 **secrets、凭证、私有源码、个人信息都不要写进 `search_skills` 查询**，因为 sidecar 把查询**原样记录**；同理仓库证据引用是相对路径、不含文件内容与绝对路径。→ 判据：检索前先做"这句查询能不能被人看见"的自检；敏感内容改写为抽象描述再检索。
+- **★trace 由服务端会话状态产出，调用方不能补造**：导出时调用方只提供能力台账，**历史 trace 由服务端取**（`The caller cannot supply a replacement historical trace`），非确定性的运行期观察**不进 canonical 证据摘要**。→ 判据：想让某次检索可审计，必须在检索当下就开记录，事后无法补录。
+- **★发布用"新目录 + 一次 rename"避免半成品态**：同时产出清单与证据时，目标目录必须不存在，先写私有暂存文件再整体 rename 发布（`require-evidence` 强制两者成对）。→ 判据：分两次写同一目录会出现"清单已在新、证据还是旧"的中间态；交付成对工件一律整目录原子发布。
+- **判重**：`not a signature` 0 · `selection evidence` 仅 `wb-code-review` 的评审语境 · `verbatim` 37 处但无一条谈"查询入档即泄露面"。**提升层**：工作流（检索留证的正确用法与禁区）／可复用 Skill（敏感查询改写规则）。触发词：selection evidence、sidecar digest、verbatim query、attestation、require-evidence。
