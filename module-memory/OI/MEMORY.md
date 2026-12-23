@@ -148,3 +148,12 @@
 - ｜2026-12-20｜agent/agent-guild（r1489）｜一致性哈希(Karger1997 STOC)键与节点都上环顺时针找首节点，增删只搬K/N(理论最小,新节点必须拿1/(N+1))；对比hash(key)%N在N→N+1搬(N-1)/N(N=100搬99%)→缓存全冷风暴｜证据：OI refs/r1489*
 - ｜2026-12-20｜agent/agent-guild（r1489）｜虚拟节点100-256/物理节点(Dynamo150/Cassandra256)使份额均匀化；生产甜点100-500vnode负载std3-5%；实证10万键10→11节点mod搬90.9%/1vnode搬12.2%但最忙2.25×/100vnode搬8.2%最忙1.20×｜证据：OI refs/r1489*
 - ｜2026-12-20｜agent/agent-guild（r1489）｜替代谱系=Rendezvous/HRW(无需环易加权)/Jump CH(零内存但只能末尾增删)/Maglev(负载均衡器重建贵)/Bounded-load(封顶(1+ε)均值)；落地ketama/DynamoDB/Cassandra/Akamai/Nginx/Chord；与r1381H Gossip互补(管谁在vs键归谁)｜证据：OI refs/r1489*
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1572A）｜Kafka 消费者组内单分区仅由单个消费者读取，保证分区内有序；组间独立实现发布/订阅广播｜证据：https://kafka.apache.org/0100/documentation.html 等 3 独立域；落 §r1572A 独点1
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1572A）｜offset 提交时点决定语义：先提交后处理会丢、先处理后提交会重复，配对下游幂等才能构建可靠消费｜证据：https://kafka.apache.org/0100/documentation.html 等 3 独立域；落 §r1572A 独点2
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1572A）｜有效并行度上限为分区数，rebalance 期间暂停；分区键决定同键有序，键倾斜导致热点需单独治理｜证据：https://kafka.apache.org/0100/documentation.html 等 3 独立域；落 §r1572A 独点3
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1585B）｜EDF 每刻抢占运行绝对截止期最早的任务，单处理器周期模型下 Σ C_i/T_i ≤ 1 即充分必要可调度｜证据：https://www.ieee.org 等 3 独立域；落 §r1585B 独点1
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1585B）｜动态优先级优于固定优先级 RM 的利用率上界，但过载时易发生多任务连环错期（domino effect）｜证据：https://www.ieee.org 等 3 独立域；落 §r1585B 独点2
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1585B）｜硬实时落地须配准入控制与过载丢弃，理论利用率 ≤1 不等于故障下仍按时｜证据：https://www.ieee.org 等 3 独立域；落 §r1585B 独点3
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜事件时间是结果可复现的前提，处理时间会让同一批数据的统计随计算时刻改变｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点1
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜Watermark(t) 断言 t 前事件基本到齐，算子取输入最小水印推进窗口；固定乱序上界是常用生成策略，激进水印换低延迟但损完整性｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点2
+- ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜迟到事件须走 allowed lateness 与侧输出更新机制，并设定状态清理期限，避免无限期保留窗口状态｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点3

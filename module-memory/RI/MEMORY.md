@@ -263,3 +263,12 @@
 - ｜2026-12-23｜meta/ri-retrospective（r1562B）｜SECI 四转化模式定位复盘断点：社会化 S（隐→隐）、外化 E（隐→显）、组合化 C（显→显）、内化 I（显→隐）螺旋上升；复盘报告只是 E 外化，缺 C（并入规则/Skill/索引）与 I（下次真实任务按新规则执行并验证）不算闭环｜证据：EU Erasmus SECI PDF + 国家金融监管总局 + MBA智库 + 百度百科 + 中国报业；落 references/r1562B_SECI知识螺旋.md §独点1
 - ｜2026-12-23｜meta/ri-retrospective（r1562B）｜四场 Ba 是每阶段情境前提，缺场静默不发生：创始场→社会化、对话场→外化、系统化场→组合化、练习场→内化；只发知识库不给练习场内化无载体，只给文档模板不给对话场隐性诀窍出不来；验收按四场点名实体载体｜证据：同上五源逐字；落同上 ref §独点2
 - ｜2026-12-23｜meta/ri-retrospective（r1562B）｜社会化与组合化为量变、外化与内化为质变；原模型未解释转化如何带来效率差异且难解释人员流动下知识留存 ⇒ 复盘验收须「显性资产＋可验证行为变化」双轨；与 r1489E 双环学习、r1560B 冰山模型正交｜证据：百度百科缺陷节 + 中国报业量变质变节；落同上 ref §独点3
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1568A）｜行动研究以 plan→act→observe→reflect 螺旋推进，复盘产出必须进入下一轮计划才构成闭环｜证据：https://aral.alarassociation.org/areol/areol-session06.html 等 3 独立域；落 §r1568A 独点1
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1568A）｜现场参与者共同界定问题与观察口径，可避免把情境约束误归因成个体态度或能力问题｜证据：https://aral.alarassociation.org/areol/areol-session06.html 等 3 独立域；落 §r1568A 独点2
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1568A）｜验收看「下一轮可验证改动＋观察指标」；只有教训文档而无再行动与复测，视为停在观察阶段｜证据：https://aral.alarassociation.org/areol/areol-session06.html 等 3 独立域；落 §r1568A 独点3
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1581B）｜无责复盘以公正文化换取一线现场细节：观察/判断/行动/结果四段，不以人名当事故原因｜证据：https://cloud.tencent.com.cn/developer/article/1833750 等 4 独立域；落 §r1581B 独点1
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1581B）｜浅层无责是反模式：仅隐藏姓名却把整改压给「多培训/更专心」，仍是个体的归因框架；蓄意违规另按制度处置｜证据：https://cloud.tencent.com.cn/developer/article/1833750 等 4 独立域；落 §r1581B 独点2
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1581B）｜时间线须由告警、部署、日志与聊天时间戳重建，产出进入正常排期且有人负责的少量改进项，否则只是文档剧场｜证据：https://cloud.tencent.com.cn/developer/article/1833750 等 4 独立域；落 §r1581B 独点3
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1594C）｜后见之明偏差使已知结局者回溯性抬高事前概率与确定性，Fischhoff 1975 起被反复复现｜证据：https://www.sciencedirect.com/science/article/abs/pii/0749597887900057?via%3Dihub 等 4 独立域；落 §r1594C 独点1
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1594C）｜记忆重构与「我知道我知道」的元知识推断共同作用，单纯提醒无效，须制度性保留事前记录｜证据：https://www.sciencedirect.com/science/article/abs/pii/0749597887900057?via%3Dihub 等 4 独立域；落 §r1594C 独点2
+- ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1594C）｜去偏靠前见回放：复盘先读事前写下的概率与理由文本再揭晓结果，与 r1591C 结果偏见分工｜证据：https://www.sciencedirect.com/science/article/abs/pii/0749597887900057?via%3Dihub 等 4 独立域；落 §r1594C 独点3

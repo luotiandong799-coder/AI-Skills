@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.8.0
+version: 1.9.0
 module: MI
 modules: MI,AI
 ---
@@ -466,31 +466,26 @@ modules: MI,AI
 
 ## r1535C · 加工分离程序 PDP（全文见 `references/r1535C_加工分离程序PDP.md`，零丢失）
 
-## r1538C · 记忆从众 / 社会传染：他人复述会改写个体记忆，警告与来源指令不足以免疫（MI · 2026-12-22 实拉，JCU PDF+Sydney PDF+Goldsmiths PDF+ScienceDirect×2+Wikipedia ≥5 独立域一手，3 独点；全文见 `references/r1538C_记忆从众社会传染.md`）
-- **定义与源流**：Wright, Self & Justice 2000 命名 memory conformity，Roediger, Meade & Bergman 2001 称 social contagion of memory——把他人对同一事件的报告并入自身后续记忆报告；既可由同场目击者直接讨论，也可经第三方转述间接传入。
-- **★独点1 三机制与发言顺序**：Wright 等 2009 归纳三因——规范影响（私下明知错，为避免冲突而附和）、信息影响（不确定时以对方为准，受对方自信/专业/权力影响）、虚假记忆（真的形成该情节情景记忆）。先报者抗影响、后报者更易被带偏；**新增细节**比删减或矛盾更易被吸收。
-- **★独点2 警告与来源监控不足以免疫**：Paterson 等 2006 与 Gabbert 等 2009——事后警告「可能有误导信息」＋来源监控指导均未能显著降低共证污染（Gabbert 2007 来源错判约 50%）；remember/know 判断可部分区分（被植入项更多报「know」而非「remember」）；Granhag 2004 警察学员 67% 误把讨论所得当自己所见，且其中 75% 明知来自同伴——**知道来源是别人 ≠ 不再复述它**。
-- **★独点3 协作记忆的双向来源偏差**：ScienceDirect 2021 两项研究——协作提取后既更倾向把同伴信息当自己的记忆（adoption），也更倾向把自己的记忆误认为双方共有（false consensus）；两种偏差只在社交协作条件下出现，非社交接收同类清单时消失。
-- **落点**：多 agent 共读/讨论后各自写记忆前先独立留原始观察（先报锚），再合并；每条标 origin（自己观察/同伴转述/第三方），复述前查来源而非查熟悉度；对高置信转述降权，以独立初稿替代事后警告。
-- **判重**：全库 `记忆从众`/`memory conformity`/`协同抑制`/`社会传染` 0 专节；与 §r775A DRM（语义诱饵无社会源）、§r897C 真相错觉（重复致真）、§r1535C PDP（熟悉vs控制提取）分工——本条管**社会传播面**的记忆污染。四态=增，豆包自留地 0 落地。
-- **提升层**：工作流（先独立初稿后合并的记忆协议）／可复用 Skill（origin 标注与转述降权检查）。触发词：memory conformity、social contagion、co-witness、normative/informational influence、false remembering、remember/know、source monitoring、blame conformity、false consensus。
+## 正文下沉 r1538C（见 `references/knowledge-base.md` §r1538C，零丢失）
+## 正文下沉 r1548B-1（见 `references/knowledge-base.md` §r1548B-1，零丢失）
+## 正文下沉 r1550C-1（见 `references/knowledge-base.md` §r1550C-1，零丢失）
+## 正文下沉 r1560C（见 `references/knowledge-base.md` §r1560C，零丢失）
+## 正文下沉 r1562C（见 `references/knowledge-base.md` §r1562C，零丢失）
 
-## r1548B-1 · 三路召回先合并再排序：条款级匹配与"精确路径"各走一路，提供方坏了要按档降级（来源：docs.openclaw.ai `concepts/memory-search`，9,988 B，2026-12-23 r1548B 实拉；逐串命中 `OpenClaw runs two retrieval paths in parallel and merges the results` / `It first looks for notes with every query term. If nothing matches, it tries again with any term` / `Exact paths, file names, and file stems rank above partial matches` / `If only one of vector and keyword search is available, it runs alone` / `Search falls back to keywords` / `keyword search only, on purpose` / `reports that memory is unavailable` / `answers its first embedding request with 404, 405, or 501, OpenClaw logs one warning and uses keyword search from then on` / `If the query and the index have different embedding dimensions, search reports a mismatch` / `Only trusted entries from the root MEMORY.md and USER.md are added this way` / `No extra model call is made` / `You do not need to rebuild the index`）
+## r1569A · 位置记忆术 Method of loci：把待记材料挂在熟悉空间路线的显著地标上，靠心理导航按顺序取回（MI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1569A_位置记忆术.md`）
+- 独点1：Wagner 等（Science Advances 2021）：6 周位置记忆术训练对 20 分钟短时回忆无显著提升，但 4 个月后持续回忆显著优于工作记忆训练与空白对照
+- 独点2：神经机制是海马—新皮层耦合增强与任务态激活下降（神经效率假说），说明收益来自更稳的长期编码与巩固，而非扩大短时容量
+- 独点3：落地边界：顺序性材料收益最大，需先有稳定熟悉路线与前期训练；它绕开而非扩容工作记忆，迁入长期记忆后仍需复习维持
+- 来源标注（2026-12-23）：https://www.kepuchina.cn/more/202103/t20210311_2972783.shtml；https://www.peopleapp.com/rmharticle/30021427889；https://pmc.ncbi.nlm.nih.gov/articles/PMC7929507/pdf/abc7606.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-- **★不是"一路模糊搜索"，是三路并行再合并**：向量（同义）、关键词（ID/错误串/配置键）、**文件名**（精确路径 > 文件名 > 词干 > 部分匹配）；合并后按相关度、新鲜度、重要度重排，再做去冗余。→ 判据：找不到东西先问"我该走哪一路"，别一直调阈值。
-- **★关键词路是先"全词命中"再退"任一命中"**：精确措辞能找到就优先精确；这条决定了报错串、配置键这类查询为什么常常比语义查询更准。
-- **★提供方坏了要按档读结果，不能一律当"没有"**：未设/`auto`/`local` ⇒ 退回关键词并在 `debug.embeddingBootstrap` 给原因；显式 `none` ⇒ 故意只跑关键词（状态 `fts-only`）；**具名提供方失败 ⇒ 直接报记忆不可用**。首次嵌入请求返回 **404/405/501** 时只告警一次、之后永久走关键词；`openclaw memory status --index` 才会重试该端点。
-- **★两件容易白忙的事**：查询与索引向量维度不一致 ⇒ 报 mismatch，换提供方后要 `memory index --force` 重建；只是换了查询前缀约定（`queryInstruction`/`queryInputType`）则**不需要重建索引**。
-- **★触发短语召回是确定性路径**：命中短语时把**最多 3 条**短条目直接塞进隐藏上下文，**不额外调模型**；只收根 `MEMORY.md`/`USER.md` 的**可信**条目，日报、导入转录、会话转录都走工具检索，不走这条。
-- **判重**：`fts-only`、`debug.embeddingBootstrap`、`404, 405, or 501`、`Exact paths` 全库 0 命中；与 r1183B-3（FTS5+向量+MMR 机制）及本技能既有 `minScore`/MMR 条分工：那些讲**打分与重排语义**，本条讲**三路来源、故障降级档位、触发短语的准入**，重叠约 40%。
-- **提升层**：工具（三路与降级档）／工作流（召回失败按档排查）／可复用 Skill（"召回三问"：哪一路、哪档降级、要不要重建索引）。
+## r1582B · 情节未来思考 EFT：想象未来与回忆过去共用建构性情景模拟系统，靠拆解并重组旧记忆细节生成新场景（MI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1582B_情节未来思考.md`）
+- 独点1：Schacter & Addis 建构—情景—模拟假说：回忆与想象共享默认模式核心网络（海马、内侧颞叶、后扣带/压后皮质、前额叶），未来模拟因需重组细节而激活更强
+- 独点2：海马提供空间场景框架（scene construction），语义记忆作支架固定细节（semantic scaffolding）；海马损伤者既难回忆具体过去，也难想象连贯未来
+- 独点3：落地：面向未来的规划与前瞻记忆依赖可调用的具体情景素材；素材贫乏或过度抽象时，模拟会变空泛，应显式补具体场景细节而非只列目标
+- 来源标注（2026-12-23）：https://www.memlab.psychol.cam.ac.uk/pubs/Thom2013%20Psychologist.pdf；https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2127；https://oecs.mit.edu/assets/underlay/50fc547d7dfae4058e9e8a9ddca2dacd5beeb4381f9e61cc4eb5db5359f81c8f.pdf；https://jps.ecnu.edu.cn/CN/PDF/9666 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1550C-1 · 记忆增益/回归成对指标与轨迹回溯（正文已下沉 `references/r1560C_down_r1550C_1.md`，零丢失）
-
-## r1560C · 长时工作记忆 LTWM（正文已下沉 `references/r1562C_down_r1560C.md`，零丢失）
-
-## r1562C · 必要难度 Desirable Difficulties：统摄框架不是「加难」，而是延迟保持与即时表现错位的元认知门（MI · 2026-12-23 实拉，Finley&Bjork 2011 JML/PMC13203764/UCLA Bjork Lab/Pyke 2025 QJEP DDF vs CLT ≥4 独立域一手，3 独点；全文 `references/r1562C_必要难度.md`）
-- **★独点1 框架贡献是「区分即时表现与长期保留」，不是再列一种记忆术**：Bjork（1994）与 Bjork & Bjork（2011/2020）指出使训练期显得更困难、拖慢表面学习速度的条件（间隔、提取练习、交错、变化练习条件、生成）常优化延迟保持与迁移；即时测验常是「容易条件」胜出，延迟测验才反转 ⇒ 学习者「学得很顺」的主观感受系统性高估长期效果。判据：记忆/技能设计验收必须带延迟复测与迁移项，禁止用当场顺畅度判有效。
-- **★独点2 困难必须「可克服」，与认知负荷理论的分界是可调参数**：Finley 等（2011 JML 64(4):289-298）逐字 "difficulties are only desirable to the extent that they are overcome"，太易无增益、太难则提取失败收益落空；Pyke 等（2025 QJEP 78(10):2181-2195）对比 DDF 与 CLT：低元素交互任务可加难，高元素交互任务/新手须降载防过载，纠错反馈是「合意」的前提（否则练错且不自知）。→ 判据：按学习者和材料标定目标成功率（GH 同类 `LyraWang6688/readloop` 用 70–85% 目标成功率，且指出静态配额对 A 太易、对 B 太难），配失败降载与纠错反馈门；诚实边界＝最优初始间隔无法在不测试的前提下预知，而测试本身会强化该项。
-- **★独点3 与已有单机制条目的分工**：本条是**统摄判据层**，不重述 §r844A 测试效应、§r831C 间隔效应、§r822C 生成效应、§r1485B 生成效应等单机制；GH 找同类另见 `garethmanning/education-agent-skills` 的 productive-failure-desirable-difficulty-designer（补 Kapur 生成→巩固模板与 AI 认知卸载风险）、`Learning-Design-Alliance/learning-wiki` 引 Bjork 2020 原句。判重：全库 `必要难度` 0，`Desirable Difficulties` 仅 3 处 refs 顺带提及，无统摄专节；四态＝增（加厚现有），豆包自留地 0 落地。
-- **落点**：记忆写入/复习策略过「延迟复测＋费力可成功＋纠错反馈」三问；提升层＝工作流（复习节奏与降载门）／可复用 Skill（合意困难验收表）。触发词：desirable difficulties、Bjork、learning vs performance、retrieval effort、cognitive load theory、spacing sweet spot、70-85% success rate、productive failure。
+## r1595C · 语义启动 Semantic priming：先出现的词自动激活语义邻近节点，使相关目标词识别更快更准（MI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1595C_语义启动.md`）
+- 独点1：典型范式（Meyer & Schvaneveldt 1971；Neely 1977/1991）：prime 后接 target 做词汇判断或命名，语义相关时反应时更短、错误更少；相对中性启动可拆出facilitation 与 inhibition
+- 独点2：双机制按 SOA 分工：短 SOA（<250–400ms）主要由自动扩散激活（Collins & Loftus 1975）驱动、不耗注意；长 SOA 叠加预期生成与语义匹配的受控策略，相关对比例（RP）与掩蔽会显著调节效应
+- 独点3：落地：上下文线索与术语一致性会预激活相关记忆，提升检索速度但也会让无关近义项更易被误认；关键检索需防「语义邻近＝内容相同」的假匹配
+- 来源标注（2026-12-23）：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020；https://www.sciencedirect.com/science/article/abs/pii/S0911604415000044?via%3Dihub；https://www.sciencedirect.com/science/article/abs/pii/S0001691801000749?via%3Dihub；https://sciencedirect.com/science/article/pii/S0028393201000495 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

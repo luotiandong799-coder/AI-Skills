@@ -128,3 +128,12 @@
 - ｜2026-12-20｜defaults/ci-context（r1489）｜FlashAttention(Dao2022 arXiv2205.14135 NeurIPS2022)是IO-aware精确注意力、非低秩近似、仍O(N²d)FLOPs；问题=标准attn把S/P两个O(N²)矩阵写HBM(N=4096/FP32共128MB)反复往返是memory-bound｜证据：CI refs/r1489*
 - ｜2026-12-20｜defaults/ci-context（r1489）｜四支柱=Tiling(Q/K/V切块进SRAM,S/P从不回HBM)+Online Softmax(维护m/l/O,correction=exp(m−m_new)重缩放旧输出再合并)+重计算(反向不存P,+33%FLOPs换IO)+Kernel Fusion(单kernel)｜证据：CI refs/r1489*
 - ｜2026-12-20｜defaults/ci-context（r1489）｜收益BERT-large+15%/GPT-2 3×/LRA2.4×、N=4096显存130MB→1MB(-95%)；<256token收益极小、2K-16K显著、16K+必需；FA1/2/3谱系(并行/异步FP8)；与RingAttention同源于online softmax｜证据：CI refs/r1489*
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1571A）｜BPE 从字符表迭代合并最高频相邻对至目标词表，常见词保留整词、罕见词拆为可复用子词，缓解 OOV｜证据：https://huggingface.co/docs/transformers/v5.24.0/zh/tokenizer_summary 等 3 独立域；落 §r1571A 独点1
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1571A）｜字节级 BPE 用 256 字节作基础表使任意文本可编码、无需 <unk>；GPT-2 词表 = 256 + 50,000 合并 + 特殊 token｜证据：https://huggingface.co/docs/transformers/v5.24.0/zh/tokenizer_summary 等 3 独立域；落 §r1571A 独点2
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1571A）｜BPE 按频次合并，WordPiece 按信息量/似然增益合并；token 预算评估须落到具体分词器而非字符数｜证据：https://huggingface.co/docs/transformers/v5.24.0/zh/tokenizer_summary 等 3 独立域；落 §r1571A 独点3
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1584B）｜分块预填充给每轮迭代设 token 预算 B，decode 优先、剩余喂 prefill 切块，把 ITL 上界与到达 prompt 长度解耦｜证据：https://gpusmith.com/articles/en/pdfs/chunked-prefill-tuning-itl-ttft-tradeoff.pdf 等 4 独立域；落 §r1584B 独点1
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1584B）｜Sarathi-Serve 在尾延迟约束下容量 2.6×–3.7×，chunk 取 256 倍数避 tile 量化；vLLM V1 默认开启且 decode 优先｜证据：https://gpusmith.com/articles/en/pdfs/chunked-prefill-tuning-itl-ttft-tradeoff.pdf 等 4 独立域；落 §r1584B 独点2
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1584B）｜代价是 TTFT 多出迭代地板与固定开销，需配合 full-ISL 预留与前缀缓存块对齐防超 admit 与 KV 抖动｜证据：https://gpusmith.com/articles/en/pdfs/chunked-prefill-tuning-itl-ttft-tradeoff.pdf 等 4 独立域；落 §r1584B 独点3
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜推测解码用草稿模型拟 k 个 token、目标模型并行验证，拒绝采样保证与目标模型分布完全一致｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点1
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜加速由接受率 α 与成本比 c 决定，S≈[(1−α^{k+1})/(1−α)]/(1+k·c_draft/c_verify)，α 过低反成负担｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点2
+- ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜非英语/低资源任务 α 显著下降造成加速不均；n-gram 草稿与自适应 γ 可改善实测收益，须按任务分布验收｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点3

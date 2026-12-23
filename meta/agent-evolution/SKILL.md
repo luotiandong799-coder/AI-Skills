@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.40.0
+version: 2.41.0
 description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用；含模型合并（任务向量/TIES/DARE/Model Soup）。"
 license: MIT
 metadata:
@@ -476,3 +476,21 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点1·势函数决定几何，不是欧氏投影**：OCO 每轮先选 `x_t∈K` 再见凸损失 `f_t`，与事后最好固定点比次线性遗憾 `R_T=Σf_t(x_t)−min_xΣf_t(x)`。取对范数 `‖·‖` 1-强凸的距离生成函数 ψ，Bregman 散度 `D_ψ(x,y)=ψ(x)−ψ(y)−⟨∇ψ(y),x−y⟩`（不对称、参数顺序不可换），OMD 更新 `x_{t+1}=argmin_{x∈K}{η⟨g_t,x⟩+D_ψ(x,x_t)}`（等价镜像空间 `∇ψ(x̃_{t+1})=∇ψ(x_t)−ηg_t` 后 Bregman 投影）。ψ=½‖x‖²₂ 恢复投影在线梯度下降；单纯形负熵 `ψ(x)=Σx_j log x_j` → KL → 乘法/指数梯度 `x_{t+1,j}∝x_{t,j}exp(−ηg_{t,j})`，配 ℓ∞ 梯度得 `O(G√(T log d))` 遗憾，维数依赖由直径降为 `log d`。势函数须与域匹配（负熵零坐标梯度发散，从相对内部初始化）；强凸范数与梯度对偶范数须配套（ℓ1 强凸配 ℓ∞ 梯度），不能无依据换更小上界。
 - **★独点2·三点恒等式给遗憾界，求解成本另计**：最优性条件配 Bregman 三点恒等式得 `η⟨g_t,x_t−u⟩ ≤ D_ψ(u,x_t)−D_ψ(u,x_{t+1})+η⟨g_t,x_t−x_{t+1}⟩−D_ψ(x_{t+1},x_t)`；强凸 `D_ψ(x_{t+1},x_t)≥(α/2)‖x_{t+1}−x_t‖²` 与 Hölder/配方控制尾项，求和望远镜消去得 `R_T(u) ≤ D_ψ(u,x_1)/η + (η/(2α))Σ‖g_t‖²_*`，`D_ψ≤B, ‖g_t‖_*≤G` 时取 `η=√(2αB/(G²T))` 得 `G√(2BT/α)`；平均迭代 `x̄_T` 常比末迭代更稳。显式 d 维只需 O(d) 状态与基本运算，但 `∇ψ(x_t)` 求值与 Bregman 子问题求解**无统一常数次保证**，近似解误差须进遗憾分析。
 - **★独点3·动态学习率下 OMD 可线性遗憾，与 DA/FTRL 分界**：JMLR 2022（Fang, Harvey, Portella, Friedlander）证明固定学习率下 OMD 与对偶平均 DA 保证相近，但**动态学习率 `η_t∝1/√t` + 无界 Bregman 散度（单纯形上 KL 无界）时 OMD 可遭线性遗憾**（专家建议问题反例）；经典 `O(√T)` 界依赖「已知时域」或「全域 Bregman 散度有界」，而 `sup_z D_ψ(z,x_1)` 有界并不够；修法是 **stabilization（稳定化 OMD）**，之后与 DA 得同一抽象遗憾界。OMD 与 FTRL/DA 常导出相似更新，但 OMD 绕当前点做 Bregman 近端步、FTRL 重解累计线性化+正则目标，公式相近≠同一定义。与 §r717A 探索-利用门（bandit/UCB/Thompson 的目标分叉）、§r1490B Hedge/MWU（专家加权多数）、§r1485C CMA-ES（无梯度黑盒）分工——本条管**带约束几何的在线一阶自适应更新及其失效条件**。报 OMD 写四件（势函数与域/强凸范数配对、步长与时域是否已知、Bregman 散度有界性或是否稳定化、平均迭代与子问题求解成本）。判重五重锁「镜像下降/Mirror Descent/Bregman 投影/在线凸优化」全库 0 专节（FTRL 仅 r717A 参考链接顺带提及），四态＝增，豆包自留地 0 落地。触发词：mirror descent、OMD、Bregman divergence、distance-generating function、three-point identity、exponentiated gradient、negative entropy、multiplicative weights、regret bound、dual averaging、stabilization、FTRL、online convex optimization。
+
+## r1575A · 模拟退火：以 Metropolis 概率接受劣解跳出局部极值，用温度调度把探索逐步收敛为贪婪（AI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1575A_模拟退火.md`）
+- 独点1：Kirkpatrick 等把固体退火映射到组合优化：目标差 ΔE≤0 必接受，ΔE>0 以 exp(−ΔE/T) 概率接受，温度高时近似随机游走、趋零时退化为局部搜索
+- 独点2：温度调度决定成败：指数/几何降温 T_{k+1}=αT_k（0<α<1）常用，降太快冻结在劣局部、降太慢浪费预算；同温下需足够 Markov 链长度
+- 独点3：与贪心/局部搜索的分工：只在目标函数有局部极值且评估廉价时值得；接受劣解意味着必须保存「迄今最优」而非「当前状态」作为输出
+- 来源标注（2026-12-23）：https://www.kepuchina.cn/article/articleinfo?business_type=100&classify=0&ar_id=364301；https://www.wikiwand.com/zh-hant/articles/%E6%A8%A1%E6%8B%9F%E9%80%80%E7%81%AB%E7%AE%97%E6%B3%95；https://baike.baidu.com/view/476038.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1588B · 领域适应 CORAL / DANN：源域有标签、目标域无标签时，对齐分布或学域不变表示，而非直接套用源域模型（AI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1588B_领域适应.md`）
+- 独点1：协变量偏移假设 P(y|x) 不变、P(x) 变；CORAL 对齐源/目标特征二阶统计（均值与协方差），DANN 用梯度反转层（GRL）训练域判别器迫出域不变特征
+- 独点2：局部与条件分布同样重要：仅对齐边缘分布会强行拉近不同类别样本，类条件对齐与熵最小化/伪标签需谨慎配合，避免确认偏误放大
+- 独点3：落地判据：先验证偏移类型（协变量/标签先验/概念漂移）与 label 可用性，再选 CORAL（轻量、无需判别器）或 DANN（端到端）；目标域无验证标签时只能用代理指标＋小规模人工核验
+- 来源标注（2026-12-23）：https://pytorch-ada.readthedocs.io/；https://github.com/criteo-research/pytorch-ada；https://wjsy.cbpt.cnki.net/portal/journal/portal/client/paper/preview?cache=false&filePath=history%2FEditor%2F2021%2F0628%2Fwjsy%2F0e55c020-deb9-4d20-8024-c269fc545853.pdf；https://alekscipri.github.io/ShiftKit/methods ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1601C · 自博弈课程 Self-play：智能体与自身历史版本对抗生成自动升级的训练分布，把对手强度变成课程（AI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1601C_自博弈课程.md`）
+- 独点1：自博弈（AlphaZero / Silver 等）：每轮用当前策略对弈产生数据、训练新策略并做赛制筛选，只保留胜过前代者，形成无需人工标注的自动课程
+- 独点2：关键工程质量是「对手池与评估闸门」：纯最新自对弈易震荡或策略坍塌，需混入历史版本、多样性对手与固定基准防循环克制
+- 独点3：迁移到 agent 演化：可用于红队/防守对练与任务难度自动爬坡，但必须有独立外部目标函数（真实任务成功率/成本）校验，否则双方只优化彼此的捷径而脱离真实分布
+- 来源标注（2026-12-23）：https://embodiedterms.com/en/t/self-play；https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/；https://d-robotics.csdn.net/6b093764e5f4ca4eff945215.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

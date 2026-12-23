@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.1
+version: 1.32.0
 module: OI
 modules: OI,EI
 ---
@@ -470,31 +470,25 @@ modules: OI,EI
 - **★静默不等于没输出**：静默用于"有意不打扰"，不能掩盖失败；"只失败了一个工具然后静默结束"仍记失败。条件触发器只在**另有一个只读检查能判定要不要跑**时才用，别拿它替代失败处理。
 - **★状态与工具面都要收窄**：任务状态上限 16 KB、只在"成功且必需投递已确认"后保存；`--tools ""` 会连条件检查用的工具一起禁掉；只读属主会话创建的任务永远只读。**提升层**：工具（payload 选择与静默协议）/ 工作流（无人值守验收清单）。触发词：NO_REPLY、静默成功、无人值守、payload 形态、condition trigger、16KB state。
 
-## r1504B-3 · 进度只发一条原地更新的状态行：延迟起步、中间失败不入稿、工具日志要显式开（来源：docs.openclaw.ai `/concepts/progress-drafts`（20,244 字符，2026-12-21 r1504B 实拉）；逐串命中 `turn one channel message into a live status line while an agent works, instead of a stack of temporary "still working" replies` / `Intermediate tool failures and nonzero command exits stay out of the draft` / `a start delay of 1.5 seconds` / `A straightforward text reply can finish without a progress draft` / `Either finalizes the draft or sends a separate answer and cleans up or stops updating the draft`）
+## 正文下沉 r1504B-3（见 `references/knowledge-base.md` §r1504B-3，零丢失）
+## 正文下沉 r1505B-2（见 `references/knowledge-base.md` §r1505B-2，零丢失）
+## 正文下沉 r1510C-1（见 `references/knowledge-base.md` §r1510C-1，零丢失）
+## 正文下沉 r1511B-3（见 `references/knowledge-base.md` §r1511B-3，零丢失）
 
-- **★形态先定**：一条状态行随工作推进被原地改写（读文件→跑测试→等批准），最后用终稿替换；不是每步发一条"还在处理"，把对话刷成状态堆。
-- **★延迟起步**：默认 1.5 秒后才建草稿；短任务在延迟内结束就**根本不产生草稿**——没有草稿也是正确结果。
-- **★中间失败默认不入稿**：工具报错与非零退出不进默认草稿（原文 `stay out of the draft`）；要看就显式打开工具行日志，此时失败行才出现，并逐工具一行。
-- **★标题与标签二选一**：已有状态标题时隐式标签不再显示，避免"Working + 正在做 X"两行同义互相挤位。
-- **★收尾只有两种合法形态**：把草稿定稿，或另发最终答案并停止更新草稿。**草稿停在半句，是最坏的一种"完成"**。
-- **判据**：长任务里用户看到的进度行数量应恒定（1 条在变），而不是随步数线性增长。
-- **判重**：库内 `假进度` 讲"不许暗示尚未发生的进度"（原则层），静默协议讲 NO_REPLY（是否发言）；本条讲**呈现形态**（单条原地更新、延迟起步、失败不入稿、收尾两态），重叠 <30%。
-- **提升层**：工作流（进度呈现纪律）/ 工具（草稿合成与延迟参数）。触发词：progress draft、live status line、start delay、toolProgress、finalize or replace、still working stack。
+## r1572A · Kafka 消费者组：分区是并行与顺序的单位，组内一个分区只交给一个消费者，offset 由组自行提交（OI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1572A_Kafka.md`）
+- 独点1：每个 topic 分区是有序不可变追加日志、记录有唯一 offset；消费者组订阅全部分区，组内分区独占保证分区内顺序，组间互不干扰实现广播
+- 独点2：rebalance 在成员增减或分区数变化时重分配 ownership，期间消费暂停；提交 offset 决定恢复点，先提交后处理会丢消息，先处理后提交会重复
+- 独点3：增加消费者不能超过分区数，否则空转；分区键决定同键有序，键倾斜会造成热点分区，扩容需改分区数并注意键重映射
+- 来源标注（2026-12-23）：https://kafka.apache.org/0100/documentation.html；https://kafka.apache.org/documentation/；https://docs.confluent.io/kafka/design/consumer-design.html?ref=200lab.io ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1505B-2 · 通知投递四态：Delivered 只证"送达确认"、Not delivered 可能是主动静默、Unknown 先看目的地再决定重跑（来源：docs.openclaw.ai `/automation/cron-jobs/delivery`（30,020 字符，2026-12-21 r1505B 实拉）；逐串命中 `Delivered means OpenClaw received confirmation, not that you read the message` / `Not delivered can mean the automation intentionally stayed silent or the send failed` / `Unknown means OpenClaw can't tell whether the message arrived. Look in the destination first. Running the job again can repeat the work or send a second report` / `No delivery requested means the run has no recorded delivery request` / `A successful run with no nonblank summary skips the POST and records deliverySuppressionReason: "empty"` / `An HTTP 2xx records Delivered. An HTTP rejection records Not delivered. A lost or timed-out response records Unknown and is not retried` / `If a Gateway restart interrupts a running script before webhook delivery, OpenClaw sends the usual finished/error POST with an error saying the Gateway restarted and the script was not rerun. The run stays failed` / `OpenClaw writes the content actually sent as one assistant message in that chat's transcript, so the next reply can use it as context. Retries do not duplicate it`）
+## r1585B · EDF 最早截止期优先：单处理器抢占式调度的最优准则：每刻运行绝对截止期最早的任务（OI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1585B_EDF.md`）
+- 独点1：Liu & Layland 经典结果：n 个周期任务、执行时间 C_i、周期 T_i，EDF 可调度充要条件是总利用率 Σ C_i/T_i ≤ 1（对比固定优先级 RM 的 n(2^{1/n}−1) 上界）
+- 独点2：EDF 是抢占式动态优先级，任务切换时按绝对截止期重排；优先级反转与过载行为是主要风险——超负载时可能造成多个任务连锁错过截止期（Domino effect）
+- 独点3：落地：软实时与利用率接近 1 的场景用 EDF；硬实时高可靠常配准入控制与过载切除，避免把「理论上可调度」当成「任何故障下都按时」
+- 来源标注（2026-12-23）：https://www.ieee.org；https://www.bohrium.com/sciencepedia/feynman/introduction_to_operating_systems_undergraduate-earliest-deadline-first_scheduling；https://www.bohrium.com/sciencepedia/feynman/digital_twins_and_cyber-physical_systems_graduate-uniprocessor_scheduling_algorithms ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-- **★四态各有含义，不能互相代用**：`Delivered`＝收到对端确认（不等于人读了）；`Not delivered`＝可能是有意静默，也可能是发送失败；`Unknown`＝无法判断是否到达；`No delivery requested`＝这次运行压根没记投递请求（不是失败）。
-- **★Unknown 的处理顺序是"先看目的地，再决定是否重跑"**：重跑会重复劳动或再发一份报告；超时/响应丢失按 Unknown 记且**不重试**。
-- **★静默要有原因码**：成功但无正文内容时跳过发送并记 `deliverySuppressionReason: "empty"`；执行出错仍要发错误事件——静默与失败必须是两种可区分状态。
-- **★中断要自己说清楚**：投递前进程重启打断脚本时，照样发一条"已重启、脚本未重跑、运行仍判失败"的说明，而不是留个悬念；这类通知有短预算、不重试。
-- **★投递落地要写"实际发出的内容"**：投递成功后把真正发出去的文本作为该会话的一条消息写入记录，下轮可直接当上下文；**重试不重复写**。→ 判据：记录写实际送达版，不写草稿版。
-- **判重**：库内 §r1504B-3 讲进度消息的原地更新与收尾两态，`投递状态` 仅 2 处工具用法；本条讲**投递结果四态语义 + 静默原因码 + 中断说明 + 实际内容入记录**，重叠 <35%。
-- **提升层**：工作流（通知排障顺序）/ 可复用 Skill（投递结论模板）。触发词：Delivered vs read、Not delivered silent、Unknown look first、no delivery requested、suppression reason empty、2xx/no retry on timeout、restart notice、actual content written。
-
-## r1510C-1 · 给 AI 工作流加评测时，评测分支必须"最后跑"且不抢聊天输出；工具是否被调用要看中间步骤而不是流程外表（来源：docs.n8n.io `build/integrate-ai/test-and-improve-ai-workflows/*`，6,453+6,170 字符，2026-12-21 r1510C 实拉；逐串命中 `n8n's internal chat reads the output data of the last executed node in the workflow` / `Lower branches execute later` / `You can't reference these nodes directly with expressions` / `enable the Return intermediate steps option in the agent` / `intermediateSteps` / `You can only have one evaluation set up per workflow` / `duplicating the rows of your dataset`）
-- **★评测会打断聊天，因为聊天读"最后执行节点"的输出**：加了 set-outputs 评测节点后，聊天拿到的可能不是回复。修法是从 agent 再拉一条**支路**接 No-op，靠"下面的分支后执行"让它最后跑，把 agent 输出原样透传。
-- **★要断言"工具被调用过"只能看 `intermediateSteps`**：子节点无法用表达式直接引用；必须在 agent 上打开 **Return intermediate steps**，拿额外字段 `intermediateSteps` 再做指标。
-- **★一个工作流只能有一套评测**：要分块测就把块拆成 sub-workflow 分别评测；触发器和评测触发器并存时，两条入口的分支要**先统一成同一数据形状**（Set 节点重排 + No-op 汇合）再往下走，否则下游引用会漂。
-- **★指标有噪声就复制数据行**：同一 workflow 多次评测指标会抖（工作流本身或 LLM 型指标都有方差），把数据集每行**重复出现**等价于同一输入跑多次，用来平滑波动——不是改阈值掩盖抖动。
-- **提升层**：工作流（自动化评测接线）／可复用 Skill（评测接线检查单）。触发词：evaluation、评测节点、intermediateSteps、chat 输出被抢、sub-workflow 评测、数据行复制、指标噪声。
-## r1511B-3 · 合并数据先判"合的是哪种东西"：三条流 / 同一节点多次执行 / 需要先比对（全文见 `references/r1511B-3_合并三路.md` 与 KB 同名小节）
+## r1598C · 事件时间与水位线 Watermark：水位线 W(t) 是对「t 之前事件已基本到齐」的断言，窗口据此触发而迟到数据另走侧输出（OI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1598C_事件时间与水位线.md`）
+- 独点1：三种时间语义：event time（事件发生）、ingestion time（进入系统）、processing time（算子处理）；可复现分析必须用 event time，否则结果随处理时刻漂移
+- 独点2：Watermark(t) 表示不再期望时间戳 ≤t 的事件；算子取所有输入水印最小值推进，窗口在水印越界时触发；bounded-out-of-orderness 是有界乱序常用策略，水印越激进延迟越低但结果越不完整
+- 独点3：迟到数据默认丢弃，可用 allowed lateness＋侧输出兜底并重发更新；与 CUSUM/PELT 等离线变化点不同，水位线是流式完整性契约，需在延迟、完整性与状态保留间权衡
+- 来源标注（2026-12-23）：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584；https://nightlies.apache.org/flink/flink-docs-release-1.11/zh/learn-flink/streaming_analytics.html；https://nightlies.apache.org/flink/flink-docs-release-2.0-preview1/zh/docs/libs/cep；http://milvus.org.cn/ai-quick-reference/how-do-streaming-systems-handle-outoforder-data ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

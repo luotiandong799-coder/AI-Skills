@@ -1019,3 +1019,41 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★重启续跑的三种落地**：transcript 在就续、缺了就全新开（`reason=transcript-missing`）；续上的会话会**补收错过的近期消息**（如 cron 结果）。→ 判据：重启后先看是"续上"还是"新开"，两者的上下文完整度差一个量级。
 - **判重**：全库 `12,288` 在 SKILL.md 0 命中（仅历史留痕里有别义数字），`historyRecovery` / `attestNativeLogin` / `transcript-missing` 0 命中；与 r1548B-1（记忆召回降级）分工：那条讲**长期记忆检索**，本条讲**会话历史能否重放**，重叠 <20%。
 - **提升层**：工作流（多账号续跑的正确预期）／工具（重置触发与日志码）／可复用 Skill（"续跑前两查"：账号是否同一、是不是新开会话）。触发词：history account boundary、`attestNativeLogin`、reseed cap、`prompt-tools`、`transcript-missing`。
+
+## r1548C-3 · doctor 是"会改东西"的自检：先只读 lint，再谈修复；它的迁移会动你的指令文件与插件配置（来源：docs.openclaw.ai `gateway/doctor/checks`，5,406 B，2026-12-23 r1548C 实拉；逐串命中 `To see findings without changing anything, use read-only lint mode` / `Moves a workspace TOOLS.md into the ## Tools section of AGENTS.md and archives the original` / `If the move would let more users read your notes, it keeps both files and warns` / `When plugins.enabled is false, it leaves plugin entries alone` / `Warns when plugins.allow blocks plugins that your tool policy needs` / `Warns when a SQLite database is on NFS, SMB, or SSHFS` / `May leave a temporary SQLite snapshot directory behind on NFS` / `Skips MCP connections during an update` / `openclaw doctor --lint --only core/doctor/runtime-tool-schemas` / `Reports model logins that expired, will end within 24 hours, or are in cooldown` / `It does not change your model choices` / `stop that process before you rerun Doctor`）
+
+- **★默认会写盘，检查前先只读**：`doctor` 会先提议更新、重建 Control UI、要求重启网关、改配置键、迁移状态文件——要只看结论就用**只读 lint 模式**（`--lint`，可按 `--only <check-id>` 收窄）。
+- **★它会动你的指令文件**：把工作区 `TOOLS.md` 合并进 `AGENTS.md` 的 `## Tools` 段并**归档原件**；如果合并会让更多人读到你的笔记，就**两份都留并告警**。→ 判据：跑完先看 `AGENTS.md` 有没有被改写。
+- **★两条"它故意不动"的边界**：`plugins.enabled: false` 时**不动**任何插件条目；只列出你正在用的**废弃模型**并提示替代，**不替你换模型**（换不换是你的事）。
+- **★两种"看起来坏了其实是设计"**：更新期间**跳过所有 MCP 连接**——更新完跑 `openclaw doctor --lint --only core/doctor/runtime-tool-schemas` 补验 MCP 工具 schema；确认不了某个 MCP 进程是否停掉时，**先手动停掉那个进程再重跑**，别连着重跑。
+- **★存储与凭据的高危提示**：SQLite 放在 **NFS/SMB/SSHFS** 上会告警（并非所有网络挂载都能识别），且**可能在 NFS 上留下临时快照目录**，要等 OpenClaw 退出、无进程占用后再删；登录态快到期（24 小时内）或处于冷却期会单独报。
+- **判重**：`read-only lint mode`、`runtime-tool-schemas`、`TOOLS.md` 合并条 0 命中；与 `wb-storage-audit`（空间归还）分工：那条管**磁盘怎么腾**，本条管**自检工具会改什么、哪些它故意不改**，重叠约 15%。
+- **提升层**：工具（lint/only 用法与副作用清单）／工作流（更新后补验 MCP）／可复用 Skill（"自检前先只读"）。
+
+## r1548C-2 · 重启后"续跑"是一次盲续：只发一条"查现状再继续"的消息，不重放步骤，已完成的动作可能被再做一次（来源：docs.openclaw.ai `gateway/restart-recovery`，15,572 B，2026-12-23 r1548C 实拉；逐串命中 `The agent does not replay its earlier steps, but it can repeat an action that had already finished` / `Check important external actions after a restart` / `Resumed work runs as the person who started it, with their current access` / `Three unclean starts within five minutes trip the crash-loop protection` / `Look for restart-resume in the logs` / `"Resumed" means the agent was asked to continue, not that it finished` / `resume deferred: agent database unavailable` / `OPENCLAW_GATEWAY_RESTART_RESUME_SCOPE` / `Pending approvals and browser connections are not restored` / `Background commands end` / `Results older than seven days are dropped without a notice` / `If the Gateway makes no progress for five minutes, it kills itself`）
+
+- **★续跑 = 盲续，不是回放**：每条被打断的会话只收到**一条**"查当前状态再继续"的消息，**不重放步骤**，但**可能重复一个已经完成的动作**——所以重启后第一件事是核对**外部副作用**（发过的消息、提交、下单），不是让 agent 接着往下写。
+- **★哪些活会没**：后台命令**直接结束**（会话收到通知）；待审批与浏览器连接**不恢复**；归档/删除的会话、请求者已失去权限的、未被接受的活都不续；子 agent 结果超过 **7 天**静默丢弃。
+- **★崩溃与正常重启是两套语义**：崩溃/`SIGKILL` 后会**继续已接受但未完成的活**（先查文件和外部系统再动手）；**5 分钟内三次非正常启动**触发 crash-loop 保护，此时只发通知不续跑；正常 stop 的活仍会续。
+- **★排障三件套**：日志找 `restart-resume`（resumed / skipped+原因 / parked），**"Resumed"只代表被要求继续、不代表跑完**；`resume deferred: agent database unavailable` 只影响那一个 agent；主线程 **5 分钟无进展会自杀**让服务管理器重启（调试器附加时不生效）。
+- **★跨部署别串味**：每个部署给不同的 `OPENCLAW_GATEWAY_RESTART_RESUME_SCOPE` 令牌，网关只续**同令牌**下开始的活，其余结束并记日志——发布新版本时这是"别让上一版半成品接着跑"的开关。
+- **判重**：`restart-resume`、`RESTART_RESUME_SCOPE`、`resume deferred` 全库 0；与 r1548B-2（重启退出码）分工：那条讲**命令怎么判断成功**，本条讲**重启后谁接着跑、跑成什么样**，重叠约 20%。
+- **提升层**：工作流（重启前后的核对顺序）／可复用 Skill（"重启三查"：外部动作、后台命令、待审批）。
+
+## r1571A · BPE 字节对编码：从字符表出发反复合并最高频相邻对，把罕见词拆成可复用子词（CI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1571A_BPE.md`）
+- 独点1：BPE 训练：预分词统计词频→建基础字符表→迭代合并出现频次最高的相邻符号对，直到达到目标词表大小；推理按学到的合并规则顺序应用
+- 独点2：字节级 BPE（GPT-2）：以 256 个字节为基础表，保证任何 Unicode 文本都能编码、消除 <unk>，词表 = 256 + 合并次数 + 特殊 token
+- 独点3：与 WordPiece 的差别：BPE 合并「频次最高」对，WordPiece 合并「共现相对随机期望信息量最高」对；中文与低资源语言子词切分粒度会显著改变 token 成本
+- 来源标注（2026-12-23）：https://huggingface.co/docs/transformers/v5.24.0/zh/tokenizer_summary；https://huggingface.co/docs/course/zh-CN/chapter6/5；https://huggingface.co/docs/transformers/v5.5.2/zh/tokenizer_summary ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1584B · 分块预填充 Chunked prefill：给每轮迭代设 token 预算 B，先排 decode 再用剩余预算切 prefill，把 ITL 与 prompt 长度解耦（CI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1584B_分块预填充.md`）
+- 独点1：prefill 是 compute-bound、decode 是 bandwidth-bound；整条 32K prompt 独占一轮会让所有 streaming decode 停摆形成 ITL 尖刺与队头阻塞
+- 独点2：vLLM V1 默认开启 chunked prefill 且 decode 优先：先给每个 running 请求排 1 token，剩余预算切 prefill；Sarathi-Serve 报尾延迟约束下服务容量 2.6×–3.7×，chunk 取 256 倍数避 tile 量化（257 可比 256 慢 32%）
+- 独点3：代价是 TTFT 增加 L·(权重读取地板) 与每步固定开销、chunk 边界与前缀缓存/块对齐需一致；scheduler_reserve_full_isl 防超 admit 引起 KV 抖动
+- 来源标注（2026-12-23）：https://gpusmith.com/articles/en/pdfs/chunked-prefill-tuning-itl-ttft-tradeoff.pdf；https://note.philfan.cn/AI/LLM/reasoning/techniques/chunked-prefill.html；https://docs.rs/realizar/0.6.12/src/realizar/scheduler/chunked_prefill.rs.html；https://infra.reelos.ai/articles/kv-centric-heterogeneous-inference-token-factory ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1597C · 推测解码 Speculative decoding：小模型先草拟 k 个 token、大模型一轮并行验证并用拒绝采样保证输出分布不变（CI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1597C_推测解码.md`）
+- 独点1：Leviathan et al. / Chen et al.：drafter 生成 k 个候选，verifier 一次前向并行验证；若 q(x)≤p(x) 直接接受，否则以 1−p/q 拒绝并从 residual norm(max(p−q,0)) 重采，严格保持目标分布
+- 独点2：加速比取决于接受率 α 与草稿/验证成本比 c：期望每轮产出 (1−α^{k+1})/(1−α)，速度约 S≈[(1−α^{k+1})/(1−α)]/(1+k·c_draft/c_verify)；α 过低时反而更慢
+- 独点3：跨语言与任务不公平是实证风险：小模型在非英语/低资源任务上 α 骤降；n-gram 草稿虽 α 较低却因草稿成本极低常获更大实测加速，动态 γ（如 GammaTune）优于固定长度
+- 来源标注（2026-12-23）：https://arxiv-vanity.com/papers/2605.30580；https://arxiv-vanity.com/papers/2605.01106；https://arxiv-vanity.com/papers/2504.00030；https://arxiv-vanity.com/papers/2510.02128 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

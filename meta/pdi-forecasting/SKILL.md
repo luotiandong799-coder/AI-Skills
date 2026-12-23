@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet、BOCPD 贝叶斯在线变点等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.77.0
+version: 1.78.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -477,3 +477,21 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★独点1·四组旋钮必须与部署对齐**：Tashman (2000) 把固定起点 `fixed origin` 与滚动起点 `rolling origin` 分开；滚动原点每次前移原点、只用当时可得数据重放，配置四组旋钮＝①原点步长（按生产发报节奏，如每周一发报则每周一原点）、②训练窗口（expanding 递增 vs sliding 定长，漂移时后者适应快但丢历史）、③重校准 recalibration（每原点重训）vs 更新 updating（只喂新观测不改系数）、④holdout 恒定 vs 非恒定（小样本无余量时可用递减视界），另有数据延迟 `gap`（`TimeSeriesSplit(gap=…)`）。逐字："the refit schedule in the evaluation must match the one planned for deployment or the errors do not describe the deployed system"；至少覆盖一个完整季节周期。判据报回测先写四件（原点与跨度、窗口、重训节奏、gap）。
 - **★独点2·预处理泄漏只在原点内部重做才防住**：时间切分只防「切分泄漏」；"Scaling, smoothing, decomposition, feature selection or tuning done on the whole series before splitting, or features summarising a period not yet over at the forecast time, still let future information in." Hewamalage et al. 实证某模型仅因全序列拟合分解就胜过随机游走最优预测；整表切特征时若用 `d.index ≤ origin` 而非 `d.target_time ≤ origin` 会把尚未观测的目标当特征，合成周序列上低估误差 14–21%；打乱 5 折在该序列把 8 周 ahead 误差压低 20%，而滚动原点高 10%；全记录平滑在 year 30 原点给 year 31 权重 0.077–0.219、原点之后合计 0.36–0.44，诚实回测应弃用平滑器。滚动原点 MASE/RMSSE 缩放因子可跨全训练集重算（Hyndman：只影响缩放因子不进入预测，不构成预测泄漏）。判据：所有依赖响应的步骤（缩放/平滑/分解/特征选择/调参）必须在原点内重做，并留最后一段 untouched holdout 防「回测上调 50 组选最优」。
 - **★独点3·误差相关性与检验边界**：相邻原点共享大部分训练数据、多步视界测试期重叠 ⇒ 误差自相关："an average over hundreds of origins is less precise than the count suggests, and the spread across origins is not a confidence interval"；比较模型须用 Diebold–Mariano 等面向序列相关误差的检验；误差按视界 h 分列画曲线并报 naive / seasonal-naive 基线，跨序列用 MASE 或业务加权；局限＝只测历史条件表现，新资费/换传感器/结构突变无法预见。例外：纯自回归平稳序列且误差无剩余自相关时 Bergmeir et al. 证明普通 k 折有效，短序列可依此提效。与 §r762C 回测防过拟合（purge/embargo/CPCV/PBO）、§r766C 事件型预警评测（区间评分协议）、§r1536C BMA/M-open 分工——本条管**时间序列预测的原点重放设计与泄漏/相关性边界**。报评估写四件（原点与重训节奏、原点内重做预处理与 gap、按视界分列+基线、序列相关检验与覆盖时段）。判重五重锁「滚动原点/rolling origin/时间交叉验证」全库 0 专节，四态＝增，豆包自留地 0 落地。触发词：rolling-origin evaluation、time-series cross-validation、backtest、Tashman 2000、expanding/sliding window、recalibration vs updating、gap、data leakage、Diebold-Mariano、MASE/RMSSE、TimeSeriesSplit、Darts historical_forecasts。
+
+## r1576A · LOESS / LOWESS 局部加权回归：每个预测点只用邻近窗口加权拟合低阶多项式，带宽与权重核决定平滑与非平稳跟踪（PDI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1576A_LOESS.md`）
+- 独点1：Cleveland LOWESS/LOESS：对每个目标 x0 取邻域，用 tricube 权重 w(d)=max(0,1−(|d|/h)^3)^3 与距离成反比加权拟合局部线性/二次模型，只取 x0 处拟合值
+- 独点2：带宽 h 是核心偏见—方差旋钮：h 小紧跟突变但易过拟合噪声，h 大平滑稳定但滞后于结构变化；稳健迭代（bisquare 降权离群）可防尖峰带偏曲线
+- 独点3：与全局回归/STL 的分工：LOESS 是非参数局部平滑、无显式季节分解，边界处外推不可靠（故预测应停在样本内或改配趋势模型）
+- 来源标注（2026-12-23）：https://www.jmp.com/support/help/ja/17.2/jmp/kernel-smoother-report.shtml；https://vsp.pnnl.gov/help/vsample/LOWESS_Plot.htm；https://charlescforgy.github.io/time-series-book/loess ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1589B · 隐马尔可夫模型 HMM：用不可观测离散状态链驱动可观测输出，把「当前处于哪个 regime」变成概率推断（PDI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1589B_隐马尔可夫模型.md`）
+- 独点1：HMM 三要素：初始分布 π、转移矩阵 A、发射分布 B；联合概率 P(O,λ)=Π π_{q1} Π A_{q_{t−1}q_t} B_{q_t}(o_t)，三大问题为评估（前向/后向）、解码（Viterbi）、学习（Baum–Welch/EM）
+- 独点2：预测含义：按转移矩阵推进隐状态分布再混合发射，给出未来观测的分布而非单点；Viterbi 给最可能状态路径，二者回答不同问题，不可混用
+- 独点3：边界：一阶马尔可夫与条件独立发射是强假设，状态数需按领域意义或 BIC 选定；与 r1455C Markov 区制转换的分工是 HMM 管离散隐状态＋发射，区制回归管状态条件均值/方差方程
+- 来源标注（2026-12-23）：https://mmlearn.org；https://skychutt.github.io/traditional-machine-learning-course/learn/markov-model；https://blog.gitcode.com/b406e79be62ee3be81a259edc917c5dc.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1602C · 组合预测 Forecast combination：多模型线性加权往往比选出的单一最优模型更稳，等权平均是难被超越的基准（PDI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1602C_组合预测.md`）
+- 独点1：Bates & Granger (1969)：两预测线性组合可降低误差方差；一般形式 ŷ=Σ w_i f_i，权重可由等权、逆误差方差（Bates–Granger）、OLS 回归（Granger–Ramanathan）或 BIC/AIC 模型平均给出
+- 独点2：M3/M4 等实证显示简单等权平均常胜过复杂加权：估计权重本身引入方差与过拟合，权重须按滚动原点重估并做误差相关性检查
+- 独点3：落地判据：组合前先确认成员模型的误差不完全相关且覆盖不同失效模式；组合后按 r1563C 滚动原点重放评估，并与 r1536C BMA 分工——这里管点预测加权，BMA 管模型后验不确定性
+- 来源标注（2026-12-23）：https://www.sciencedirect.com/science/article/pii/S0098135424003193；https://www.sciencedirect.com/science/article/pii/S0165011415002389/pdfft?md5=d68ebd9a9e388a2abf7a52435e7d1a31&pid=1-s2.0-S0165011415002389-main.pdf；https://www.sciencedirect.com/science/article/pii/S0016706114001906/pdfft?md5=cd22e53a62db581b679af9466b067a46&pid=1-s2.0-S0016706114001906-main.pdf；https://www.sciencedirect.com/science/article/pii/S037722179800277X ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

@@ -165,3 +165,12 @@
 - ｜2026-12-20｜meta/knowledge-governance（r1489）｜BM25(Okapi Best Matching25第25次迭代,Robertson/Walker CIIR 1990s)是零训练词项检索打分、Lucene/ES/Solr基石、RAG第一阶段基线；公式=Σ IDF(t)·f(k1+1)/[f+k1(1−b+b·|d|/avgdl)]｜证据：KI refs/r1489*
 - ｜2026-12-20｜meta/knowledge-governance（r1489）｜三旋钮k1词项饱和(1.2-2.0)/b长度归一化(默认0.75)/avgdl；饱和因子渐近k1+1使第10次词频边际远小于第3次；Robertson-Sparck Jones IDF=log((N−DF+.5)/(DF+.5)+1)恒非负｜证据：KI refs/r1489*
 - ｜2026-12-20｜meta/knowledge-governance（r1489）｜vs TF-IDF三改进=饱和+长度归一+可调；新闻k1=1.5/b=.75、法律k1=1.2/b=.3；BM25+加delta下限修超长文档惩罚；局限=词汇鸿沟与无语义理解；与r1383 TextRank/r1385B LSA/HNSW/重排分工｜证据：KI refs/r1489*
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1570A）｜倒排索引 posting list 有序存储，skip pointer 让两表求交时跳过不可能相交的文档段，降低比较次数｜证据：https://www.comp.nus.edu.sg/~kanmy/courses/3245_2015/w3.pdf 等 3 独立域；落 §r1570A 独点1
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1570A）｜跳跃间隔是索引体积与查询速度的权衡（常取 √L 量级），过密膨胀索引、过稀疏退化近线性扫描｜证据：https://www.comp.nus.edu.sg/~kanmy/courses/3245_2015/w3.pdf 等 3 独立域；落 §r1570A 独点2
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1570A）｜短表与高选择性查询使用该优化得不偿失；与 WAND/MAXSCORE 上界剪枝属不同机制，勿混为一谈｜证据：https://www.comp.nus.edu.sg/~kanmy/courses/3245_2015/w3.pdf 等 3 独立域；落 §r1570A 独点3
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1583B）｜布隆过滤器以位数组＋k 哈希做成员测试：无假阴性、有可控假阳性，查询与插入 O(k)｜证据：https://www.wikiwand.com/zh/articles/Bloom_filter 等 4 独立域；落 §r1583B 独点1
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1583B）｜最优 k=(m/n)ln2 使误判率约 0.6185^(m/n)，每元素约 10 bit 得 ~1% 假阳性；参数须按预期 n 与可接受误判率反算｜证据：https://www.wikiwand.com/zh/articles/Bloom_filter 等 4 独立域；落 §r1583B 独点2
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1583B）｜标准布隆不可删除（位共享），需删除改用计数布隆/布谷鸟；查询结果只能作前置剪枝，不能当精确证据｜证据：https://www.wikiwand.com/zh/articles/Bloom_filter 等 4 独立域；落 §r1583B 独点3
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜TOON 以单次表头＋行值表达同构对象数组，削减重复键名带来的 token 开销｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点1
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜收益依赖同构、扁平、字段多且行数多的结构；深嵌套、稀疏或异构数组下压缩优势消失｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点2
+- ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜采用前须同题对照解析准确率与下游结果，并保留 JSON 回退，禁止只看 token 节省率｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点3

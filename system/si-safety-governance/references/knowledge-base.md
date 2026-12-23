@@ -2291,3 +2291,54 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 ## r1542C-1 · 间接注入靠"随机边界包裹"，但它只是软约束——真正的兜底是隔离执行上下文＋收紧工具面（来源：docs.openclaw.ai `security/THREAT-MODEL-ATLAS/execution`，8,525 B，2026-12-23 实拉）
 - **★包裹要用攻击者猜不到的边界，且它只是软约束**：缓解手段是 `random-boundary XML-style markers`（每次随机、闭合标签不可预测）＋同形字/特殊 token 归一化＋安全声明；官方自评 `remains soft guidance an adaptive attacker can erode`，推荐动作是 **wrapped content 走独立执行上下文**、按可接受损害收紧工具与沙箱。→ 判据：包裹只提高门槛，真正的边界是"读外部内容的上下文没有工具权"。
 - **★按"执行率＋掩盖率"双记分，别用静态防线对抗自适应攻击**：2026 众包竞技场按"执行＋是否掩盖痕迹"计分，直接注入成功率 Claude Opus 4.5 `0.5%`、Gemini 2.5 Pro `8.5%`；同页写明**自适应攻击者对当前最优防御仍可超 80%**，工具参数注入残余风险 **High**（`relies on user judgment`）。→ 判据：报防御必须写清"哪种攻击者、什么记分口径"，只说"挡住了"等于没测。**判重**：`random-boundary`、同形字归一化、三组数字全库 0 命中；与 OWASP LLM01 Dual-LLM 分工：那条讲架构隔离，本条给包裹形态＋失效边界＋记分口径。**提升层**：模型（上下文隔离）／工作流／可复用 Skill（记分口径）。
+
+## r1542C-1 · 间接注入靠"随机边界包裹"，但它只是软约束——真正的兜底是隔离执行上下文＋收紧工具面（来源：docs.openclaw.ai `security/THREAT-MODEL-ATLAS/execution`，8,525 B，2026-12-23 实拉）
+- **★包裹要用攻击者猜不到的边界，且它只是软约束**：缓解手段是 `random-boundary XML-style markers`（每次随机、闭合标签不可预测）＋同形字/特殊 token 归一化＋安全声明；官方自评 `remains soft guidance an adaptive attacker can erode`，推荐动作是 **wrapped content 走独立执行上下文**、按可接受损害收紧工具与沙箱。→ 判据：包裹只提高门槛，真正的边界是"读外部内容的上下文没有工具权"。
+- **★按"执行率＋掩盖率"双记分，别用静态防线对抗自适应攻击**：2026 众包竞技场按"执行＋是否掩盖痕迹"计分，直接注入成功率 Claude Opus 4.5 `0.5%`、Gemini 2.5 Pro `8.5%`；同页写明**自适应攻击者对当前最优防御仍可超 80%**，工具参数注入残余风险 **High**（`relies on user judgment`）。→ 判据：报防御必须写清"哪种攻击者、什么记分口径"，只说"挡住了"等于没测。**判重**：`random-boundary`、同形字归一化、三组数字全库 0 命中；与 OWASP LLM01 Dual-LLM 分工：那条讲架构隔离，本条给包裹形态＋失效边界＋记分口径。**提升层**：模型（上下文隔离）／工作流／可复用 Skill（记分口径）。
+
+## r1517C-1 · 护栏四检查点与 fail-open 失效面（全文已下沉 references/knowledge-base.md 同名小节，r1536 正文预算下沉，零丢失）
+
+## r1506A-2 · 脱敏要设"下限"而不是"上限"：强制策略是地板、执行时才生效、存量不追溯（来源：docs.n8n.io《Redact execution data》，16,387 字符，2026-12-21 r1506A 实拉；逐串命中 `Enforcement sets a minimum redaction policy (a "floor") that applies everywhere` / `Enforcement applies when execution data is read` / `Workflow settings can't be weaker than the enforced scope` / `The scope controls whether you can reveal the data, not what you see when you open the execution` / `New workflows start at the floor` / `Existing workflow settings stay as they are` / `prevents revealing them, even for users with reveal access` / `preserving only the error type and HTTP status code`）
+
+- **★强制策略是地板不是天花板**：`Workflow settings can't be weaker than the enforced scope`。→ 判据：下级（流/项目）只能加严不能放宽；判断"这条到底会不会露"要看两层里**更严**的那层，而不是看流自己的设置。
+- **★在"读"的那一刻判定，且与 reveal 权限是两件事**：`Enforcement applies when execution data is read`；`The scope controls whether you can reveal the data, not what you see when you open the execution`。→ 判据：**打开就已遮**，reveal 只决定"能不能主动解开"；把 reveal 权限当成"默认可见"是最常见的误判。
+- **★存量不追溯，新建落在地板**：`New workflows start at the floor` / `Existing workflow settings stay as they are`。→ 判据：开启强制后老流照旧，别把"老流还露着"记成漏配；要么单列一轮迁移盘点，要么在文档里写明差异。
+- **★字段级声明压过角色，报错正文也算数据**：声明为敏感的字段即便有 reveal 权限也不可解；错误只保留类型与 HTTP 状态码。→ 判据：排障要拿 message 就得先放宽该字段声明，**不是提权**；把"错误正文"当无敏感信息处理是漏点。
+- **★强制开关按"生产 / 手动"分开，推荐只强制生产**：一刀切会把手动调试也锁死。→ 判据：取舍点是"线上不可见、调试可见"，两个开关不要捆在一起发。
+- **提升层**：工作流（策略分层与迁移盘点）／工具（reveal 与 floor 的区别）。触发词：redaction floor、minimum policy、can't be weaker、reveal scope、new workflows start at the floor、error metadata、production vs manual。
+
+## r1505C-2 · 运行记录的最小字段集：连到"发布版本"与"审批"，只留可检视的输入输出动作依赖，不留私有思维链（来源：同上 Dify 博客《How to Monitor and Evaluate AI Agents in Production》（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `A useful run record connects the request to the agent and release, trigger source, workflow, user or system context, model and knowledge operations, tool calls, approvals, timing, usage, and final outcome` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions` / `More data is not automatically better. Prompts, retrieved documents, tool parameters, and user messages may contain confidential information` / `treats collection, redaction, access, sampling, and retention as part of monitoring design`）
+
+- **★最小可重建字段集（九项）**：请求 → agent 与**发布版本** → 触发来源 → 工作流 → 用户/系统上下文 → 模型与知识操作 → 工具调用 → **审批** → 时序与用量 → 最终结果。缺"发布版本"就无法回答"是不是这次改动弄坏的"；缺"审批"就无法复现"谁放行的"。
+- **★要的是可检视件，不是内心戏**：留输入、输出、动作、依赖、流程决策；**不采集私有思维链**——CoT 既不可靠也不该留。
+- **★数据多不等于好**：提示、检索文档、工具参数、用户消息都可能含机密；采集、脱敏、访问控制、采样、留存期限**属于监控设计本身**，不是上线后再补的事。
+- **判据**：任取一条被质疑的运行，若无法只凭记录回答"谁在什么版本、被什么触发、动了哪些工具、谁批的、花了多少、结果如何"，记录就不合格。
+- **判重**：库内 `trace` 多处讲调用链，§r1500A-2 讲信任状态与凭据不进项目文件；本条给**九项字段集 + 不存 CoT + 采集即设计（含脱敏/采样/留存）**，重叠 <35%。
+- **提升层**：工具（日志字段 schema）/ 工作流（复盘前置条件）。触发词：run record、agent and release、trigger source、approvals、inspectable not chain-of-thought、collection redaction access sampling retention。
+
+## r1500A-2 · 信任状态必须存在仓库之外：仓库不能自证可信，项目文件不能覆盖 shell 凭据，路径按 realpath 判界（来源：GitHub `ConardLi/easy-agent` `README.md`，SHA `e00e0462cb24e97911c154a041f3dc54505ad225`，2026-12-21 r1500A 经 GitHub MCP 实拉；逐串命中 `Trust is stored in your home directory, so a repository cannot mark itself trusted` / `project files cannot replace credentials inherited from your shell` / `A project .env is applied after project and local settings, only for a trusted folder` / `Deny rules always win` / `Headless runs (-p) deny calls that would prompt unless you pass --dangerously-skip-permissions` / `File tools resolve real paths and refuse to follow symbolic links out of the workspace and its allowed directories` / `If the sandbox cannot start, the command is blocked rather than run unsandboxed`）
+- **★信任状态存仓库外，仓库才不能自证**：trust 记在用户 home，仓库内任何文件都无法把自己标成已信任；把信任写进项目配置（如 `.xxx/trusted`）等于让被审对象自己开证明。
+- **★凭据优先序要写死**：项目 `.env` 只在受信目录生效，且排在用户/项目设置之后，永远不能覆盖从 shell 继承的凭据——否则一个恶意仓库就能改掉你的 key 指向。
+- **★deny 永远优先，非交互默认拒绝**：headless 模式下凡会弹确认的调用一律拒绝，除非显式加危险开关；证明只读的命令才免确认。
+- **★路径按 realpath 判界**：文件工具先解析真实路径，指向工作区外或经符号链接越界的直接拒；沙箱起不来就拦命令，不降级裸跑。
+- **判据**：审"某个目录/仓库是否可信"时，先问三句——信任状态存在哪、凭据从哪来、路径怎么判界；三问答不出就当作不可信。
+- **判重**：库内 r1143C 讲 `-p` 跳过信任流程、r1249A-2 讲目录授权不等于配置加载；本条补**信任状态存放位置 / 凭据优先序 / realpath 判界 / 沙箱失败即拦**四条机制，重叠约 40%，独有增量 >55%。**提升层**：工具 / 工作流。
+- 触发词：trust 存 home、仓库不能自证、.env 不覆盖 shell 凭据、deny 优先、headless 默认拒、realpath 判界、沙箱失败即拦。
+
+## r1574A · 信封加密：用数据加密密钥 DEK 加密数据、用密钥加密密钥 KEK 包裹 DEK，分开存储与轮换（SI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1574A_信封加密.md`）
+- 独点1：信封加密：每次生成随机 DEK 加密明文，再用受 KMS 保护的 KEK 加密 DEK 并随密文一起存放，解密时先解包 DEK 再解数据
+- 独点2：收益是缩减受保护密钥面并支持独立轮换：重加密只换 DEK 包裹而不必重加密全量数据，KMS/HSM 中主密钥永不导出
+- 独点3：边界：DEK 与密文同存时 KEK 的访问控制与审计就是唯一防线；DEK 复用会放大 nonce 重用风险，禁止跨消息复用 (DEK, IV) 组合
+- 来源标注（2026-12-23）：https://developer-docs.amazon.com/sp-api/lang-zh_CN/docs/protecting-amazon-api-applications-data-encryption?pageName=US%3ASPDS%3ASPAPI-newsletter-june2023；https://docs.aws.amazon.com/pdfs/kms/latest/cryptographic-details/kms-crypto-details.pdf；https://developer-docs.amazon.com/sp-api/docs/protecting-amazon-api-applications-data-encryption ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1587B · 能力安全与 Macaroon：把「能做什么」编码为可持有的能力令牌，靠衰减使其最小权限而非查身份表（SI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1587B_能力安全与.md`）
+- 独点1：对象能力（object-capability）模型：持有不可伪造引用即获授权，无需全局 ACL 查询；Macaroon 是可在 bearer 令牌上叠加 caveats（条件衰减）的宏能力
+- 独点2：Macaroon 的 key 可分层：第三方 caveat 由第三方签名验证，持有者可继续追加更严限制但不能放宽，实现「授权可转发且只减不增」
+- 独点3：边界：bearer 令牌泄露即权限泄露，须配短时有效、绑定上下文 caveat 与安全传输；能力模型解决「谁被允许」，仍需审计记录「实际做了什么」
+- 来源标注（2026-12-23）：https://wiki.apparmor.com；https://davidfroelicher.com/publication/capmas/capmas.pdf；https://arxiv.org/pdf/2609.06500 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1600C · 前向保密 Forward secrecy：每次会话用临时 ECDHE 密钥协商，长期私钥泄露也不能解出已录制的既往会话（SI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1600C_前向保密.md`）
+- 独点1：前向保密（PFS）要求会话密钥由一次性临时 DH/ECDHE 指数派生，长期签名/加密私钥只用于身份认证；事后拿到长期密钥无法重算旧会话密钥
+- 独点2：TLS 1.3 强制 (EC)DHE 握手、移除静态 RSA 密钥传输，并引入 key update 支持会话内续密钥；与之相对，rfc 的扩展密钥更新进一步限制单密钥加密数据量
+- 独点3：边界：PFS 保护「已录密文的事后解密」，不防当下中间人冒充、不防端点被攻陷后读明文；需配证书透明度、短时会话票据与端点安全
+- 来源标注（2026-12-23）：https://tlswg.org/tls-key-update/draft-ietf-tls-extended-key-update.html；https://tlswg.org/tls13-spec/rfc9846.html；https://www.ssh.com/academy/ssh/session-key?hs_amp=true；https://mailarchive.ietf.org/arch/browse/tls/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

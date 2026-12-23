@@ -148,3 +148,12 @@
 - ｜2026-12-20｜engineering/pi-perception（r1489）｜ICP(Besl&McKay1992)对应未知时的迭代最近点刚体对齐：①最近邻建对应(k-d树)②SVD闭式(H=Σp'q'^T=USV^T,R=VU^T,det=-1翻V末列,t=q̄−Rp̄)；单调收敛E不增、有限步到不动点｜证据：PI refs/r1489*
 - ｜2026-12-20｜engineering/pi-perception（r1489）｜局部极小是主边界：只收敛局部极小需好初值(里程计/IMU/粗配准)、初值差最近邻错锁定错误位姿；平坦地面/长隧道退化方向漂移；标准ICP只估刚体不处理缩放形变；Kabsch只解给定对应fit、ICP多搜索对应｜证据：PI refs/r1489*
 - ｜2026-12-20｜engineering/pi-perception（r1489）｜变体=点到平面(结构化场景快收敛)/Generalized ICP(双点云协方差)/PL-ICP/NICP；降采样+剔除远距法线不一致点对；分工r1385C标定求内参/r1411C BA联合优化/r1382B RANSAC粗配准、ICP做精细配准｜证据：PI refs/r1489*
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1573A）｜FAST 以中心像素与圆周 16 点连续亮度差判角点，并用训练出的决策树减少比较次数，适合实时帧率场景｜证据：https://baike.sogou.com/v193443223.htm 等 3 独立域；落 §r1573A 独点1
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1573A）｜ECCV 2006 实测 PAL 视频占用 <7% 处理时间，对比 Harris 120% / SIFT 检测 300%，且 3D 对应性不劣｜证据：https://baike.sogou.com/v193443223.htm 等 3 独立域；落 §r1573A 独点2
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1573A）｜局限为对强噪声敏感、圆弧量化可对细线误检、阈值敏感；工程常配 ORB 的方向与 BRIEF 描述子｜证据：https://baike.sogou.com/v193443223.htm 等 3 独立域；落 §r1573A 独点3
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1586B）｜STFT 以窗函数与帧移把信号分段逐段 FFT，幅度平方即声谱图，是时频分析的基表示｜证据：https://baike.baidu.com/item/stft 等 3 独立域；落 §r1586B 独点1
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1586B）｜窗长决定时间—频率分辨率权衡，窗型决定旁瓣泄漏，hop 决定重叠度与计算量；三参数需按信号尺度标定｜证据：https://baike.baidu.com/item/stft 等 3 独立域；落 §r1586B 独点2
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1586B）｜MFCC 等听觉特征是 STFT 之上的再加工；固定窗长难兼顾瞬态与稳态，需多分辨率或小波补充｜证据：https://baike.baidu.com/item/stft 等 3 独立域；落 §r1586B 独点3
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜Harris 以高斯加权结构矩阵 M 的特征值判定局部结构：λ1、λ2 均大才是角点，R=detM−k(traceM)² 免求特征值｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点1
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜Shi–Tomasi 用 min(λ1,λ2) 作响应，在仿射形变下选点更利于跟踪，是 goodFeaturesToTrack 的基础｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点2
+- ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜窗大小与阈值须按场景自适应；SLAM 前端宜网格均匀采样＋亚像素细化，避免纹理密集区聚集与运动物体误选｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点3

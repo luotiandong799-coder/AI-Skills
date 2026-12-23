@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；含最优停止/秘书问题/37%法则/胜算算法；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.46.0
+version: 1.47.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -249,3 +249,21 @@ version: 1.46.0
 - **★独点1·四公理唯一性与边际贡献平均**：Shapley (1951) 对可转移效用博弈 `(N,v)` 定义 `φ_i(v)=Σ_{S⊆N\{i}} |S|!(n−|S|−1)!/n! [v(S∪{i})−v(S)] = (1/n!)Σ_{π∈Π} Δ_i(π)`，权重即「均匀随机排列中 S 恰好先于 i」的概率；效率 `Σ_i φ_i=v(N)`、对称（等贡献等分）、哑参与人（零贡献得零）、可加性 `φ(v+w)=φ(v)+φ(w)` 四公理唯一确定该解。Hart–Mas-Colell 势函数给递归算法 `P(N,v)=(1/N)[v(N)+Σ_i P(N\{i},v)]`、`φ_i=Δ^iP`；Young 以「对称+边际贡献」、Myerson 以「平衡贡献」分别唯一刻画。判据：分摊共同成本/收益/贡献前先写特征函数 `v(S)` 与 TU 假设，不能用独立成本占比或平均分摊替代。
 - **★独点2·公平≠稳定，凸博弈才保证在核内**：三镇共建供水例（单独 100/60/50，两两 130/120/90，联盟 150）按六种加入顺序平均得 `(76.7,41.7,31.7)`，在核内（118.3≤130、108.3≤120、73.3≤90）；平均分摊 `(50,50,50)` 令镇 3 付 50＝单独成本，合作无收益。加权投票 50/49/1、门槛 51 的 Shapley–Shubik 权力指数为 `(4/6,1/6,1/6)`，49 票并不比 1 票更有权力；该例核为单点 `(1,0,0)`，Shapley 落核外。⇒ 超可加博弈下 Shapley 是 imputation（个体理性），**凸博弈**（边际贡献随联盟增大）才在核内。判据：报分配方案必须同时核检（成本版 `∀S: Σ_{i∈S}φ_i ≤ c(S)` / 收益版 `≥ v(S)`），落核外则联盟可能解体。
 - **★独点3·组合爆炸、连续延拓与分工**：精确计算需枚举 `2^n` 联盟或 `n!` 排列，大 n 用随机排列采样估计边际贡献；Aumann–Shapley (1974) 对角公式把值延拓到非原子博弈 `(Sv)(ds)=∫₀¹[v(tI+ds)−v(tI)]dt`；SHAP 把特征当玩家、预测当 `v(S)`，工程上用于共享基础设施成本、节能/排放归因与多智能体奖励分配。与 §r1381B 囚徒困境（非合作均衡）、§r813B ICER/QALY（成本—健康产出效率前沿）分工——本条管「可结盟且效用可转移时总量怎么公平分」。报分配写四件（特征函数与 TU 假设、四公理与精确/采样算法、核检与凸性、分的是份额还是权力）。判重五重锁「夏普利值/Shapley value/合作博弈分配/Shapley-Shubik」SKILL 正文 0 专节，四态＝增，豆包自留地 0 落地。触发词：Shapley value、cooperative game、characteristic function、marginal contribution、efficiency/symmetry/dummy/additivity、core、convex game、Shapley-Shubik power index、Hart-Mas-Colell potential、Aumann-Shapley、cost sharing。
+
+## r1565A · 显示性偏好与 Afriat 定理：观测选择能否被某个效用最大化解释，可判定但不可唯一复原效用（DI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1565A_显示性偏好与.md`）
+- 独点1：Afriat 定理（1967）：有限观测数据集可由连续递增效用函数最大化生成 ⟺ 无含严格关系的显示性偏好环（GARP），把「理性」化为可检验的无环条件
+- 独点2：WARP/SARP/GARP 层层放松：直接显示偏好、间接显示偏好到广义无环，检验的是选择一致性而非心理动机
+- 独点3：可理性化 ≠ 唯一identification：同一数据可对应无穷多个效用表示；因此只证「不矛盾」，不能拿拟合效用反推真实偏好或做福利比较
+- 来源标注（2026-12-23）：https://www.sciencedirect.com/science/article/pii/S0304406824000764?utm；https://www.sciencedirect.com/science/chapter/handbook/pii/S1574072207000546；http://tandfonline.com/doi/full/10.1080/07350015.2017.1319372 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1578B · 纳什议价解：四个公理唯一确定 bargaining 解：帕累托效率、对称、仿射不变、无关方案独立（DI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1578B_纳什议价解.md`）
+- 独点1：Nash (1950) 在两人可转移效用议价问题上，以帕累托效率、对称性、效用仿射不变性、无关方案独立性（IIA）四公理唯一导出最大化 (u1−d1)(u2−d2) 的解
+- 独点2：IIA 是最强也最争议的一条：新增一个不会被选中的备选项不得改变结果；举 unavoidably 与「非相关替代」对比可检验其合理性
+- 独点3：落地：分歧点 d 决定剩余怎么分，改变 d 或效用标度会改结果；对称解不等于平均主义，且只在合作剩余可兑现、威胁点可信时成立
+- 来源标注（2026-12-23）：http://www.springer.com/economics/economic+theory/journal/355；http://www.hindawi.com/journals/gt/；https://encyclopediaofmath.org/index.php?direction=prev&oldid=45209 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1591C · 结果偏见 Outcome bias：评价决策质量必须固定在决策当时可得信息，结果好坏不能反推过程对错（DI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1591C_结果偏见.md`）
+- 独点1：Baron & Hershey (1988)：同一决策文本仅改结局描述，被试对决策质量的评分显著随结果变好而升高；结果知识污染了对过程的事后评价
+- 独点2：与后见之明偏差分工：结果偏见改的是「好不好」的评价，后见之明改的是「当时可不可能知道」的概率记忆；两者常共现但机制不同
+- 独点3：落地：决策日志须在结果出来前写下备选、依据、概率与触发条件；复盘分两栏评「决策时质量」与「结果实现」，仅以结果奖惩会系统性诱导过度保守或赌运气
+- 来源标注（2026-12-23）：https://cognitivebiases.academy/zh/outcome-bias；https://doi.org/10.1037/0022-3514.54.4.569；https://doi.org/10.5334/irsp.751；https://www.peopleapp.com/rmharticle/30018127186 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

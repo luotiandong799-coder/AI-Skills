@@ -3,7 +3,7 @@ name: ri-retrospective
 description: "经验复盘与持续改进（Reflection Intelligence）。完成或失败后沉淀经验：比较预期与实际、根因分析、总结可复用规则；可提议修改 Skills/提示词/规则/工作流（未授权不改系统核心），支持跨事故聚合。当任务结束需要复盘、写事后总结、做根因分析，或把教训沉淀成规则/Skill 时使用。"
 module: RI
 modules: RI,EI
-version: 2.60.0
+version: 2.61.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -441,17 +441,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **独点2 · 六帽语义与顺序硬约束**：白事实/红感受（无需理由≤3min）/黑风险（必给逻辑理由，非坏帽）/黄价值（逻辑积极论证）/绿创意/蓝控流程（定议程+收尾结论与行动）。黄在黑前（批判先出现会关闭找优点）；蓝首尾；建议序列 蓝→白→绿→黄→黑→蓝（解题）或 蓝→白→黄→黑→红→蓝（检验方案）。每帽 3–5min、绿约 10min、整体 30–40min、4–8 人；>12 人红帽流于形式。
 - **独点3 · 价值三件与边界**：规定角色降自我防御 + 投射注意力到六面 + 颜色符号使切换轻量；只组织讨论不证明方案正确，brainstorming 近似单独拉长绿帽非六帽。与 §r1222B ORID、§r903B KPT/SSC、§r767C AAR 分工——六帽管「按思考模式分批推进」，可先按帽产材料再按 ORID 收 owner/date。判重全库六顶思考帽 0 专节（命中均判重词面）。
 
-## r1293B-3 · 复盘的改进对象是"agent 的环境"：已有检查没接线也算发现，机械违规先建检查再谈写规则（来源：GitHub `mattpocock/skills`·`skills/engineering/retro/SKILL.md`（SHA 9b22ff70），2026-12-13 r1293B 经 GitHub contents API 实拉；逐串命中 `You are suggesting improvements to the coding agent's environment` / `a check that already exists but sits unwired or silently broken is the finding, not a reinvention` / `A repo with no guardrail ... is itself a finding` / `Default to building the check over writing the rule`；全库 `an un-linted repo is a standing missed opportunity` 0）
-
-- **★复盘改的是环境，不是这次的代码**：产出是"下一次跑得更好"的环境候选，分七类——**导航**（找文件难→给导航指针）、**自动检查**、**编码规范**、**全局 AGENTS.md**、**工具经济**（token 低效的 CLI/MCP）、**空操作**（改了也不影响行为的指令）、**信息访问**（把 dev server 日志 tee 出来、第三方只读）。→ 判据：**每条候选都要挂到"哪一次具体卡顿"上**；挂不上的就是感想，不是复盘。
-- **★先读仓库自己的 lint/check/test 与 CI，再谈新检查**：**"已有但没接线、或悄悄坏了"本身就是发现，不是要重造的东西**；且**一个既无 pre-commit hook 又无 CI 跑 lint/typecheck/test 的仓库，本身就是一条发现**——"没 lint 的仓库是持续的错失，不是中性默认"。→ 判据：**先问"这条检查存在吗、在跑吗"**；直接新建，会让两套规则并存且互相打脸。
-- **★机械违规 → 建确定性检查；判断类 → 才写规范**：固定语法形态、被禁 API、import 形状、文件位置这类**机械违规一律做成确定性检查**（仓库自有 linter 的自定义规则 / 新 pre-commit hook / 新 CI job，挑repo 里最便宜的那条路）；`CODING_STANDARDS.md` 只留给**真正的判断类**（跨文件一致性、"与周边风格一致"这种护栏永远替代不了的）。→ 判据：**默认建检查，而不是写规则**；写成散文的机械规则，只能靠人反复提醒。
-- **★规范由评审方施加，不由实现方**：实现 agent 的**上下文压力最大**（要探索、写码、调失败），评审 agent 压力最小（只收 diff）；所以**编码规范归评审 agent 管**。→ 判据：**把规范塞给最忙的那个环节，规范就会被跳过**。
-- **★AGENTS.md 只放导航指针**：它被推给每个在该仓库工作的 agent 的上下文，应"极其克制"地使用，通常只放指向别的文件的**导航指针**；规范文件超过 1,000 行也要加导航指针；文档→做成 references，技能→用于文档或用户显式调用的命令（因为技能 description 本身就进上下文）。→ 判据：**常驻上下文的东西按"每个 token 都付租金"来写**。
-- **★AGENTS.md 太大本身就是候选**：把其中的**引导性指令搬到规范或自动检查**去；并顺带清掉**不改变行为的空操作指令**。→ 判据：**指令文件的健康度看"删掉它行为会不会变"**。
-- **与 `ri-retrospective` 既有复盘条分工**：既有多在"过程怎么复盘"；本条是**把复盘产物落成环境改动**（七类候选 + 检查优先 + 归评审方），重叠约 25%、独有增量 >65%。
-- **提升层**：工作流（复盘→环境改动）／工具（guardrail 接线）／可复用 Skill（七类候选清单 + "建检查优先于写规则"判据）。触发词：retro、agent environment、unwired check、no guardrail、mechanical violation、CODING_STANDARDS、navigation pointer、no-ops、tool economy。
-
+## 正文下沉 r1293B-3（见 `references/knowledge-base.md` §r1293B-3，零丢失）
 ## §r1320B · 领结图 Bowtie（全文下沉 `references/r1320B_领结图Bowtie分析.md`，摘要：FTA预防+ETA后果一图·顶事件=失控临界点·屏障owner+状态证据·无共因失效；内容零丢失）
 
 ## §r1324B · 自利偏差 self-serving bias（全文下沉 `references/r1324B_自利偏差归因不对称.md`，摘要：成功内归失败外归·双标·归因三维内外/稳定/可控；内容零丢失）
@@ -468,26 +458,32 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 ## §r1381E · 服务补救悖论 Service Recovery Paradox（2026-12-16 实拉，≥2 一手，3 独点；全文见 `references/r1381E_服务补救悖论.md`）
 
 ## §r1410B · 名义群体技术 NGT：结构化收敛，把"谁嗓门大"从决策里拿掉（RI · 2026-12-17 实拉，≥4 独立域一手，3 独点；全文见 `references/r1410B_名义群体技术NGT.md`）（**正文已下沉** `r1535B_down_r1410B.md`，零丢失）
-## r1453B-2 · 复盘没有"对错信号"就是自残：无正确性反馈的反思把 77.5% 拉到 28.2%（来源：arXiv 2612.20113《DxSkill: How Feedback Shapes Clinical Agents' Learning from Experience》，2026-12-12 提交，MIMIC-CDM 基准五档反馈条件，2026-12-19 r1453B 实拉；逐串判重 `2612.20113` 0 · `DxSkill` 0 · `正确性反馈` 0 · `复盘无反馈` 0 · `反馈条件` 未单独成条）（**正文已下沉** `r1535B_down_r1453B_2.md`，零丢失）
-## r1455A · 阿比林悖论（Abilene Paradox）：复盘先分离"表面一致"与"真实同意"，无人反对≠有人支持（RI · 2026-12-19 实拉，New Dynamics+百度百科+IAEC+Leadership+TheWhyWeProject+北方网 ≥4 独立域一手，3 独点；全文见 `references/r1455A_阿比林悖论.md`）（**正文已下沉** `references/r1455A_阿比林悖论.md`，零丢失）
-
+## 正文下沉 r1453B-2（见 `references/knowledge-base.md` §r1453B-2，零丢失）
+## 正文下沉 r1455A（见 `references/knowledge-base.md` §r1455A，零丢失）
 ## §r1485B · 未遂事件 Near miss：报告是学习系统不是计数（RI · 2026-12-20 实拉，DEKRA+SSRN deaf profession+TNO2013+HBS Edmondson ≥4 独立域一手，3 独点；全文 `references/r1485B_未遂事件.md`）
 
 - **摘要**：未遂报告是学习系统非计数指标（惩罚致崩塌、奖励致稀释）；三条件=后果计算/系统摩擦/弱闭环致信息不上行，「聋职业」=强责任与弱倾听并存；越接近伤害的未遂越依赖心理安全上报。判据：KPI 从「报告数」改「学习转化数」，每条指派 owner+缩闭环。全文 refs。
 
-## r1489E · 双环学习：复盘只改动作还是改到背后假设/目标（RI · 2026-12-20 实拉，CUHK+经理人+百度百科+上财三环PDF+澳门PDF+MBA智库 ≥5 独立域一手；全文 `references/r1489E_双环学习.md`）（本行仅留路由，内容零丢失）
-
-## r1535B · Westrum 组织文化类型学（全文见 `references/r1535B_Westrum组织文化类型学.md`，零丢失）
-
+## 正文下沉 r1489E（见 `references/knowledge-base.md` §r1489E，零丢失）
+## 正文下沉 r1535B（见 `references/knowledge-base.md` §r1535B，零丢失）
 ## §r1538B · Kelley 三维归因/共变模型（正文已下沉 `references/r1562B_down_r1538B.md`，零丢失）
-## r1560B · 冰山模型 Iceberg Model：问题反复出现，说明干预停在水面之上（RI · 2026-12-23 实拉，SFU+CABI 学术出版+Wade Institute+methodologywiki+zenofthinking+CLA Canvas ≥6 独立域一手，3 独点；全文 `references/r1560B_冰山模型.md`）
-- **★独点1 四层因果链**：Events（发生了什么→反应式）→ Patterns（是否反复/趋势→适应性）→ Systemic Structures（流程/规则/资源/激励→设计性）→ Mental Models（默认信念与假设→变革性）；每层解释上一层，不是四栏填空。
-- **★独点2 验收判据**：问「不改结构会不会再发生」，并产出至少一个结构层干预 + 随时间测量的效果；说出心智模型时让屋里的人不舒服才说明触及真假设（Wade Institute）。5Whys 用于层间下钻，§r907B 系统基模用于第三层反馈图；与 §r1489E 双环学习分工——那条判改动作还是改假设，本条判停在哪层、杠杆在哪。
-- **★独点3 与 CLA 同源不同用**：Causal Layered Analysis（litany/systemic/discourse/myth-metaphor）面向未来学叙事与世界观重构，系统思维冰山面向组织复盘与结构干预，不混称；Hall 1976 文化隐喻属机制画像非量化模型。判重全库 `冰山模型`/`Iceberg Model` 0 专节，四态=增，豆包自留地 0 落地。
-- **提升层**：工作流（复盘四层追问与结构干预验收）／可复用 Skill（冰山模型提问卡）。触发词：Iceberg Model、events patterns structures mental models、leverage、systemic structures、Causal Layered Analysis。
+## 正文下沉 r1560B（见 `references/knowledge-base.md` §r1560B，零丢失）
+## 正文下沉 r1562B（见 `references/knowledge-base.md` §r1562B，零丢失）
 
-## r1562B · SECI 知识螺旋：复盘写完文档只完成「外化」，缺「组合＋内化」不算学习闭环（RI · 2026-12-23 实拉，EU Erasmus 官方 PDF/国家金融监管总局/MBA智库/百度百科/中国报业 ≥5 独立域一手，3 独点；全文 `references/r1562B_SECI知识螺旋.md`）
-- **★独点1 四转化模式定位复盘断点**：Nonaka & Takeuchi（1995《创新求胜》）按隐性／显性转化方向分四模式——社会化 S（隐性→隐性：共享经历、观察模仿实践）、外化 E（隐性→显性：隐喻/类比/概念/模型）、组合化 C（显性→显性：收集整合再传播）、内化 I（显性→隐性：行动化与模拟实操），循环螺旋上升。判据：复盘报告只是 **E 外化**；未并入规则/Skill/索引（C 组合）、未在下一次真实任务按新规则执行并验证（I 内化），知识停在纸面；「开过会、写过文档」不是学习证据。
-- **★独点2 四场 Ba 是每阶段的情境前提，缺场则静默不发生**：创始场 Originating Ba（面对面共情→社会化）、对话场 Interacting Ba（小组对话与自我反省→外化）、系统化场 Cyber/Systemizing Ba（文件/数据库/线上协作→组合化）、练习场 Exercising Ba（观摩/实操/模拟→内化）。判据：只发知识库不给练习场，内化无载体；只建文档模板不给对话场，隐性诀窍出不来；验收按四场逐格点名有无实体载体。
-- **★独点3 量变质变分工与诚实边界**：社会化与组合化改变知识存量（量变），外化与内化改变知识承载形态（质变）；原模型缺陷＝未解释知识转化如何转化为效率差异/竞争优势，且假设知识最终升华为全员隐性，难解释人员流动下的组织知识留存。⇒ 落地必须双轨：**显性资产（规则/Skill/索引）＋可验证行为变化**；GH 找同类 `HuangChenning/modelosophy` 类技能库 0 SECI 专节。判重：全库 `SECI` 仅 `r879B_关键决策法CDM.md` 一句分工提及，`知识螺旋`/`创始场`/`练习场` 0 专节；与 §r1489E 双环学习（改动作 vs 改假设）、§r1560B 冰山模型（干预停在哪层）正交——本条管**经验跨隐性/显性如何落成行为**。四态=增，豆包自留地 0 落地。
-- **落点**：复盘模板增「四模式落点＋四场载体」两栏，缺 C/I 不得标「已闭环」；提升层＝工作流（复盘闭环四格验收）／可复用 Skill（Ba 载体核对卡）。触发词：SECI、Nonaka、tacit/explicit、socialization、externalization、combination、internalization、Ba、知识螺旋、知识转化。
+## r1568A · 行动研究 Lewin：复盘要进入「计划→行动→观察→反思」的螺旋，而非一次性事后报告（RI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1568A_行动研究.md`）
+- 独点1：Lewin 行动研究循环：plan→act→observe→reflect，下一轮计划由上一轮反思改写；知识在实践中生成并当场回灌
+- 独点2：参与者即研究者：现场人员参与问题界定与观察设计，避免外部复盘把情境约束当成「人不努力」
+- 独点3：判据：有可被下一轮验证的具体改动与观察指标才算闭环；只产出「经验教训文本」而无再行动，等于停在观察阶段
+- 来源标注（2026-12-23）：https://aral.alarassociation.org/areol/areol-session06.html；https://aral.alarassociation.org/resources/guide.html；https://aral.alarassociation.org/areol/areol-session02.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1581B · 无责复盘 Blameless postmortem：不追责个人以换取一线细节，焦点转向让失误得以发生的系统条件（RI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1581B_无责复盘.md`）
+- 独点1：John Allspaw（Etsy 2012）与 Sidney Dekker 公正文化：只有不惧惩罚，当事人才愿给出「观察到什么/如何判断/采取什么行动/结果如何」的完整现场信息
+- 独点2：无责 ≠ 无后果：蓄意违规与鲁莽仍需处理；把「人名＝原因」写进报告会让工程改进停在起点，典型反模式是「浅层无责」——不点名却仍把整改全压给个人培训与更小心
+- 独点3：落地产物是按时间戳从告警/部署/日志/聊天重建的时间线，与有责任人、有截止日、进入正常排期的小组改进项；行动项无人认领即复盘剧场
+- 来源标注（2026-12-23）：https://cloud.tencent.com.cn/developer/article/1833750；https://codeascraft.com/2012/05/22/blameless-postmortems/；https://sre.google/sre-book/postmortem-culture/；https://resilienceinsoftware.org/news/11502437 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1594C · 后见之明偏差 Hindsight bias：知道结果后会回溯性抬高「我早就知道」的把握，使复盘高估当时可预测性（RI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1594C_后见之明偏差.md`）
+- 独点1：Fischhoff (1975)「I knew it would happen」：事后告知结果者会显著上修对结果的事前概率估计；Christensen-Szalanski 元分析确认效应稳健
+- 独点2：两机制夹击：记忆重构（改写了自己当时的判断）与推断过程（「我知道我知道」的元知识错觉）；故仅靠口头提醒「别后见之明」收效有限
+- 独点3：有效去偏是恢复前见视角：保留事前写下的概率/理由文本并在复盘时先原样回放（Foresight-encoding/review），再揭晓结果；与结果偏见分工见 r1591C
+- 来源标注（2026-12-23）：https://www.sciencedirect.com/science/article/abs/pii/0749597887900057?via%3Dihub；https://www.sciencedirect.com/science/article/pii/S0749-5978(01)92976-0；https://www.sciencedirect.com/science/article/abs/pii/0022103185900137?via%3Dihub；https://sciencedirect.com/science/article/pii/S0883902608000311 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

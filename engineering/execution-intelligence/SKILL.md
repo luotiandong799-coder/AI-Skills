@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.30
+version: 1.12.0
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -465,36 +465,25 @@ python execution_intelligence.py selftest                                  # 8 �
 - **判据**：把 `createIfAbsent` 实现成 stat-then-write ⇒ 并发同建可被静默覆盖；把 move 当原子 ⇒ 半成功后没有状态可汇报，调用方只能猜。
 - **提升层**：工具（文件写语义）／可复用 Skill（受守卫的批量改文件）。
 
-## r1333B-2 · 行动前事件是观察面不是拦截面：只有指针输入会等监听者（来源：同上 computer-use.md，SHA 6a4b3ebc）
+## 正文下沉 r1333B-2（见 `references/knowledge-base.md` §r1333B-2，零丢失）
+## 正文下沉 r1334B-1（见 `references/knowledge-base.md` §r1334B-1，零丢失）
+## 正文下沉 r1506B-3（见 `references/knowledge-base.md` §r1506B-3，零丢失）
+## 正文下沉 r1540A-1（见 `references/knowledge-base.md` §r1540A-1，零丢失）
 
-- **★`cua/operation-prepare` 只在 helper 做完所有"能直接拒绝"的检查、即将动手时发一次**：提交时没有监听者就不发；helper 已拒绝的请求从不发。
-- **★只有带指针输入的操作会等所有监听者结算**（或等 helper 自己的等待上限）；按键、鼠标释放等其他操作一律不等——想靠"事件里做审批"卡住一次点击，必须知道它只对指针有效。
-- **★监听者拒绝只记日志、不阻止操作**；`typeText` 与 `paste` 的文本会送到每个监听者，可能含机密——这条事件通道默认是"广播 + 可读敏感输入"，不能当默认脱敏的审计日志。
-- **★另一条 `cua/operation-submit` 才是审计位**：在提交给 native client、且按应用同意准入之后发一次，带 `finished` Promise（成功/失败/取消都会结算，成功的 activate/show 会回报窗口），适合做结果追踪，**不要拿它当拦截点**。
-- **判据**：把 prepare 当"可拦截的审批钩子" ⇒ 键盘与释放类操作根本不等人；把文本型事件当默认可打的日志 ⇒ 密码进日志。
-- **提升层**：工具（事件闸门语义）／工作流（桌面操作审计）。
+## r1566A · Debezium 日志型 CDC：读事务日志做变更捕获，用事务发件箱把业务写与事件发布绑进同一事务（EI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1566A_Debezium.md`）
+- 独点1：日志型 CDC 从数据库事务日志（WAL/binlog）捕获行级变更，不轮询、不侵入业务查询，保持行变更顺序与事务边界
+- 独点2：Outbox 模式：业务表写入与 outbox 事件插入在同一本地事务提交，Debezium 再异步捕获 outbox 表，消除「写库成功、发消息失败」的双写裂缝
+- 独点3：至少一次语义要求下游幂等：崩溃重放与 snapshot 切换会产生重复事件；捕获的是数据变更而非领域语义，事件命名与版本需额外契约
+- 来源标注（2026-12-23）：https://debezium.cn/blog/2019/02/19/reliable-microservices-data-exchange-with-the-outbox-pattern；http://debezium.cn/blog/2020/02/10/event-sourcing-vs-cdc；https://debezium.cn/documentation/reference/integrations/outbox ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1334B-1 · 目标有两个正交状态：durable 相位管"怎么了"，本地 activation 管"能不能再跑一轮"（来源：deepseek-harness docs/subsystems/goal.md，SHA a52ec08f）
+## r1579B · 结构化并发：用作用域约束子任务生命周期，作用域退出即取消所有子任务，杜绝孤儿后台任务（EI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1579B_结构化并发.md`）
+- 独点1：Trio 结构化并发：所有任务在 nursery 作用域内生成，作用域必须等待全部子任务结束才退出；任一子任务抛错会取消同域兄弟任务并向上冒泡
+- 独点2：取消是显式可传递的协作机制（cancel scope / checkpoint），而非异步异常乱飞；超时与屏蔽取消都绑定到具体作用域，避免取消泄漏
+- 独点3：与「fire-and-forget 线程池」对比：后者错误被吞、任务跨请求存活、资源无法回收；结构化并发把「生命周期＋错误传播＋取消」统一到一个词法边界
+- 来源标注（2026-12-23）：https://trio.readthedocs.io/en/v0.22.0/reference-core.html；https://trio.readthedocs.io/en/stable/reference-core.html；https://trio.readthedocs.io/en/v0.35.0/design.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-- **★`GoalPhase`（active/paused/blocked/complete）是持久事实，activation 是进程本地事实**：前者回答"目标出了什么事"，后者回答"续跑消费者现在能不能开下一轮"；activation **永不落盘**，只经 `goal/activation-changed` 推给界面。
-- **★`disarm` 只撤续跑权，不改相位也不递增 revision**：卸载驱动前先 disarm，之后由人显式 `resume` 落新的激活边——"我要卸驱动"不该用 `pause` 表达，否则目标永久停在 paused 而你以为它还能续。
-- **★续跑轮次归属进事件**：每轮被接纳的用户消息写 `GoalMessageSource{goalId, revision, round}`（正整数），**只有这些被接纳的 `user/message` 推进 `roundsStarted`**；inbox 变更不影响目标状态。
-- **判据**：把 activation 落盘 ⇒ 重启后自动续跑、绕过人的确认；把"卸驱动"写成 pause ⇒ 恢复要靠人手改相位，而不是靠一次 resume。
-- **提升层**：工作流（长任务续跑权）／工具（状态分层）。
-## r1506B-3 · 日志只能自证，签名收据才能他证：签名由非运营方持有，允许与拒绝都要签（来源：dify.ai《From Logs to Evidence: Asqav Joins Dify Marketplace...》，10,510 字符，2026-12-21 r1506B 实拉；逐串命中 `internal logs may not be enough for independent verification` / `evidence that can be verified outside the system that produced it` / `Anyone with the receipt can verify it independently, without access to the originating Dify workspace or an Asqav API key` / `creates signed records for both allowed and blocked actions` / `Allowed actions are signed with ML-DSA-65` / `per-agent hash chains and timestamp anchoring to make later alteration or reordering detectable` / `Because Asqav holds the keys and is not the agent's operator, the recorded party cannot forge or backdate its own record`）
-
-- **★日志与收据是两种证据**：日志解释"怎么跑的"，收据证明"当时被授权做什么"，且能**脱离原系统独立验证**（不需要原工作区、不需要签发方 API key）。→ 判据：要给外部（监管/对手方/客户）看的场景，内部日志永远不够——它能被自己改，等于自证。
-- **★签名者必须是第三方，否则等于自证**：`the recorded party cannot forge or backdate its own record`。→ 判据：**用自己的 key 签自己的动作不算证据**；要"他证"就得把签名权交给非运营方。
-- **★允许与拒绝都要签**：只签通过的动作，无法证明"拦过什么"。→ 判据：审计要的是**决策两侧**，只留成功记录是最常见的取证漏洞。
-- **★签名要能防"事后重排"**：每 agent 一条哈希链 + 时间锚定（RFC 3161 / OpenTimestamps），签名用后量子 `ML-DSA-65`（FIPS 204）。→ 判据：只签名不链化，删改顺序仍可掩盖；链 + 时间锚才是防篡改的完整组合。
-- **★位置决定它是门还是记录**：签名节点放在 LLM/Agent 决策之后、任何不可逆动作之前，返回 `authorized` + `signature_id`，用 If-Else 分支；验证节点在放行分支上不需 API key。→ 判据：**签名与门禁同一次调用**才能"不合规就停"，事后补签只是留痕。
-- **与 `wb-agent-evaluation` §r1256B-2（RECEIPT.json 阶段接力）分工**：那条管流水线内部交接的收据；本条管**对外可验证的密码学证据**与"双侧签名 + 防重排"，重叠约 25%、独有增量 >70%。→ **提升层**：工具（证据层选型）／工作流（不可逆动作前签名门）／可复用 Skill（收据字段清单）。触发词：signed receipt、独立验证、非运营方持钥、allow 与 deny 都签、ML-DSA-65、hash chain、timestamp anchoring。
-
-
-## r1540A-1 · 重试的第一问不是"重几次"而是"允不允许重"：结果未知的非幂等动作一律不重试（来源：docs.openclaw.ai `concepts/retry.md`（8,541 B），2026-12-23 r1540A 实拉；逐串命中 `It avoids retries that could send a message twice or repeat a completed action` / `Each request (send, upload, reaction, poll, or sticker) is retried on its own. Completed steps of a longer flow are not repeated` / `New messages retry only on flood control (429), or when the request provably never started` / `After a reset, timeout, or lost response, OpenClaw does not resend, because that could post a duplicate` / `A retry continues from the saved transcript. Completed tool calls are not run again, and an unfinished tool call never runs` / `push` and `pull` are never retried, because the remote may have accepted the first attempt / `degenerate_output`；全库 `provably never started` 0 · `degenerate_output` 0）
-
-- **★先分类再定次数**：能重试的前提是"重做一次 ≡ 做一次"。发消息、下单、推 commit、`push`/`pull` 属"远端可能已接受"，**结果未知就只报状态不重发**；只有可证明"从未开始"（连接被拒、429 限流）才许重试；重试要从存档 transcript 续，**已完成的工具调用不重跑、未完成的永不执行**，并把"结果未知的动作先核实再重做"写进给模型的提示。
-- **★按失败类给不同上限**：限流 15 次；共享组织 TPM 15 秒内 2 次后转 fallback；其他临时故障 90 秒内 8 次；连接被拒 2 次；模型无响应 1 次（无 fallback 2 次）；配额耗尽立即换凭据；计费/鉴权/拒答与空体 400/422 **不重试**；等待从约 1 秒起涨，封顶限流 60 秒、其他 30 秒；有 fallback 时"运行超时用掉一半"即停重试。
-- **★退化输出单独收口**：工具调用里无限重复空白会被截停、最多重试一次，仍失败即以 `degenerate_output` 结束本轮——本轮早前动作可能已完成，续跑前先核实。
-- **判重**：与 `ei-reliability` 四·有界重试/抖动/DLQ 分工——那些管"重几次、退多久"，本条管**可重试性判定**（哪些动作根本不许重试、重试从哪续），重叠约 35%、独有增量 >60%。
-- **提升层**：模型（续跑提示里的"先核实未知结果"）／工具（重试上限分层）／工作流（不可重试动作清单）。触发词：provably never started、lost response、push/pull never retried、resume from saved transcript、unfinished tool call never runs、degenerate_output。
+## r1592C · 两阶段提交 2PC：prepare 全员投票再 commit/abort，换取跨库原子性但付出协调者阻塞代价（EI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1592C_两阶段提交.md`）
+- 独点1：阶段一 prepare：协调者询问所有参与者能否提交，参与者写 undo/redo 日志并锁资源后回 YES/NO；阶段二任一 NO 则全 abort，全 YES 则全体 commit
+- 独点2：阻塞根因：参与者进入 prepared（in-doubt）后不能自行提交或回滚，必须等协调者裁决；协调者宕机或其事务日志损坏会让资源无限期持锁，超时自举会与复苏的旧协调者产生分裂决议（Lamport Paxos Commit 动机）
+- 独点3：落地边界：仅适合参与者少、网络稳定、强一致刚需的同域系统；微服务跨组织常改用 Outbox/Saga 换可用性与可补偿性，并明确 2PC 与 r185C「记忆写入两阶段提交」非同一概念
+- 来源标注（2026-12-23）：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking；https://stackoverflow.com/a/55266278；https://stackoverflow.com/q/32908457；https://stackoverflow.com/questions/63121233/two-phase-commit-blocking-on-coordinator-failure ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

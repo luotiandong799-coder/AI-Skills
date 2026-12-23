@@ -264,3 +264,12 @@
 - ｜2026-12-23｜meta/mi-memory（r1562C）｜必要难度框架贡献不是新增记忆术，而是「即时表现 vs 长期保留错位」的元认知门：拖慢表面学习速度的间隔/提取/交错/变化条件/生成常优化延迟保持与迁移，即时测验容易条件常胜出而延迟反转 ⇒ 验收必带延迟复测与迁移，禁以当场顺畅度判有效｜证据：Bjork 1994 + Bjork&Bjork 2011/2020 + PMC13203764 + UCLA Bjork Lab；落 references/r1562C_必要难度.md §独点1
 - ｜2026-12-23｜meta/mi-memory（r1562C）｜困难必须「可克服」：Finley&Bjork 2011 逐字 difficulties are only desirable to the extent that they are overcome；Pyke 2025 对比 DDF 与 CLT，低元素交互加难有益、高元素交互/新手须降载，纠错反馈是合意前提；目标成功率按人标定（GH readloop 70–85%，静态配额失效），最优初始间隔无法无测试预知是诚实边界｜证据：PMC3076684 + PMC12432286 + GH readloop MEMORY_SCIENCE.md；落同上 ref §独点2
 - ｜2026-12-23｜meta/mi-memory（r1562C）｜本条是统摄判据层，不重述 r844A 测试效应/r831C 间隔效应/r822C+r1485B 生成效应；记忆写入与复习过「延迟复测＋费力可成功＋纠错反馈」三问；GH 同类 garethmanning/education-agent-skills 补 Kapur 生成→巩固与 AI 认知卸载风险｜证据：GH 找同类 + 全库判重必要难度 0；落同上 ref §独点3
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1569A）｜位置记忆术把条目锚定在熟悉空间路线的地标上，靠心理导航顺序提取，主要提升长期保持而非即时广度｜证据：https://www.kepuchina.cn/more/202103/t20210311_2972783.shtml 等 3 独立域；落 §r1569A 独点1
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1569A）｜fMRI 证据显示训练后海马—新皮层耦合增强、编码期激活下降，符合神经效率假说；工作记忆训练对照无同等长期收益｜证据：https://www.kepuchina.cn/more/202103/t20210311_2972783.shtml 等 3 独立域；落 §r1569A 独点2
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1569A）｜适用有序清单与需按顺序复述的材料；需稳定路线与训练，且不替代长期巩固复习｜证据：https://www.kepuchina.cn/more/202103/t20210311_2972783.shtml 等 3 独立域；落 §r1569A 独点3
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1582B）｜情节未来思考与情景回忆共享核心脑网络，按建构—情景—模拟假说拆解旧记忆元素再重组为新未来场景｜证据：https://www.memlab.psychol.cam.ac.uk/pubs/Thom2013%20Psychologist.pdf 等 4 独立域；落 §r1582B 独点1
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1582B）｜海马提供空间场景框架、语义记忆提供组织支架；两类记忆受损均会削弱未来情景模拟的细节与连贯性｜证据：https://www.memlab.psychol.cam.ac.uk/pubs/Thom2013%20Psychologist.pdf 等 4 独立域；落 §r1582B 独点2
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1582B）｜规划质量受可提取情景细节约束：目标过于抽象或素材贫乏时须补具体场景，而非停留在清单式愿景｜证据：https://www.memlab.psychol.cam.ac.uk/pubs/Thom2013%20Psychologist.pdf 等 4 独立域；落 §r1582B 独点3
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1595C）｜语义启动使相关目标词识别更快更准，可拆为易化与抑制，反映心理词典的关联结构｜证据：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020 等 4 独立域；落 §r1595C 独点1
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1595C）｜短 SOA 主要是自动扩散激活，长 SOA 叠加预期与语义匹配受控策略，受相关对比例与掩蔽调节｜证据：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020 等 4 独立域；落 §r1595C 独点2
+- ｜2026-12-23｜meta/mi-memory v1.9.0（r1595C）｜上下文预激活既加速检索也放大近义误认，关键记忆核验须防「语义邻近」被当成「内容等价」｜证据：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020 等 4 独立域；落 §r1595C 独点3

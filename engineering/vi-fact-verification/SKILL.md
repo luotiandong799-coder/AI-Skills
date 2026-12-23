@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.78.0
+version: 1.79.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -468,24 +468,25 @@ version: 1.78.0
 ## r1512C-1（正文已下沉 `references/r1538A_down_r1500C_1_r1512C_1.md`，零丢失）
 ## r1535A · 三角互证 Triangulation（RI/VI 交叉；全文见 `references/r1535A_三角互证.md`，零丢失）
 
-## r1538A · Shewhart 统计过程控制 SPC：先判过程受控，再谈能力合格（VI · 2026-12-22 实拉，河南省质量协会+MetricGate+PNW讲义+涛思数据+GB/T 17989.2互动讲解 ≥5 独立域一手，3 独点；全文见 `references/r1538A_Shewhart统计过程控制SPC.md`）
-- **源流与核心命题**：Walter Shewhart 1924 提出控制图，用统计手段区分**普通原因变异**（系统固有、统计稳定，须管理层系统性改进）与**特殊原因变异**（可识别偶发，现场当场消除）；对普通原因做反应即「过度调整」，反而增大过程变异。控制限 CL±3σ 是「行动限」非规格限，受控时约 99.73% 在限内，虚惊率 α≈0.27%、ARL₀≈1/0.0027≈370 点。
-- **★独点1 合理子组与图型选择**：子组内须在尽量短时间取同质样品，使控制限反映短期固有波动、子组间差异才敏感；混班次/混设备入同一子组会掩盖异常、拉宽控制限。计量型 X̄-R(n=2–9)、X̄-S(n≥10)、I-MR(单件/破坏性)；计数型 p/np/c/u。**先稳住散布（R/s 图）再读位置（X̄ 图）**，否则 σ 估计不可靠。
-- **★独点2 判异规则与虚警叠加**：Western Electric / ISO 8258 八规则——1 点超 3σ；连续 9 点同侧（WECO 原版 8 点）；连续 6 点递增/递减；连续 14 点交替；3 点中 2 点同侧超 2σ；5 点中 4 点同侧超 1σ；连续 15 点全在 1σ 内（波动异常小＝数据造假/传感器卡死/控制限过宽）；连续 8 点无点在 1σ 内。补充规则提高小偏移检出力但虚警叠加（8 条全开约 1.5%/点，常规只开 1–3 条约 0.7%）。**先建报警响应闭环再加规则，无响应的报警等于零**。
-- **★独点3 受控≠合格，能力指数须先过稳定性门**：Cp=(USL−LSL)/6σ 只量散布潜力，Cpk=min[(USL−μ)/3σ,(μ−LSL)/3σ] 含中心偏移，Cp≫Cpk 先调中心再压波动；Cp/Cpk 用子组内短期 σ，Pp/Ppk 用全数据长期 σ（含组间漂移），Cpk≥Ppk 恒成立，Cpk≫Ppk 表示过程随时间漂移不稳定。须先过 MSA（GR&R≤30%）与 ≥25 子组受控再算能力；控制限是过程属性描述非 KPI，只在真实工艺变更时重算，不因「连续 25 点无异常」重算。
-- **落点**：验证报告把「统计受控」与「规格合格」拆成两个字段；告警规则数与响应闭环绑定，叠加规则同步报虚警率。
-- **判重**：全库 `Shewhart`/`休哈特`/`Western Electric`/`统计过程控制`/`Cp/Cpk` 0 专节；与 VI `r1222A` GR&R（测量系统先验）、PDI `r808C` CUSUM（小偏移变点检出）、VI `r1459A` BCa（区间估计）分工；四态=增，豆包自留地 0 落地。
-- **提升层**：工作流（受控前置门与告警分级）／可复用 Skill（判异规则虚警预算表）。触发词：SPC、Shewhart、control chart、3σ、Western Electric、ISO 8258、ARL0、Cp/Cpk、Pp/Ppk、合理子组、过度调整、受控≠合格。
+## 正文下沉 r1538A（见 `references/knowledge-base.md` §r1538A，零丢失）
+## 正文下沉 r1549B-3（见 `references/knowledge-base.md` §r1549B-3，零丢失）
+## 正文下沉 r1560A（见 `references/knowledge-base.md` §r1560A，零丢失）
+## 正文下沉 r1562A（见 `references/knowledge-base.md` §r1562A，零丢失）
 
-## r1549B-3（正文已下沉 `references/r1562A_down_r1549B_3.md`，零丢失）
-## r1560A · 稳健统计与抗离群估计：先看崩溃点，再谈效率（VI · 2026-12-23 实拉，Morgenthaler 国际百科/MetricGate/Qn 在线算法/Bahadur MAD/Tukey 深度截尾/厚尾均值比较 ≥5 独立域一手，3 独点；全文 `references/r1560A_稳健统计与抗离群估计.md`）
-- **★独点1 崩溃点定生死**：均值/标准差/OLS 崩溃点 **0%**（单个极端值即可拉偏无界）；中位数与 MAD **50%**（理论上限）；α 截尾均值崩溃点 α（20% 截尾正常效率 ~95%）；Huber M（k=1.345）效率 95% 但崩溃点仅 ~7%；MM 回归 50%+~85%。判据：先估污染比例选估计量，别默认洁净效率最高者。
-- **★独点2 MAD ≠ 平均绝对偏差**：MAD=median(|x_i−median(x)|)，正态 σ≈1.4826·MAD；Qn（成对比差阶统计，Rousseeuw & Croux 1993）同为 50% 崩溃点、正态效率 82% > MAD 36%，朴素 O(n²) 但有在线算法；高维 n≤2d 用 Tyler 修正 MAD_n(k)。
-- **★独点3 稳健估计不是「删离群再算均值」**：与 `r826A` Grubbs 单离群剔除分工——稳健是容忍高比例污染不删；同时报经典与稳健两套，分歧本身即证据（BMI 例 t p=.080/d=.12 vs 20% 截尾 p=.003/d=.24）；M 估计挡垂直离群不挡高杠杆，高杠杆要 MM/MCD。判重全库 `median absolute deviation`/`breakdown point`/`截尾均值`/`Winsor` 0 专节，四态=增，豆包自留地 0 落地。
-- **提升层**：工作流（双套估计的一致性检查）／可复用 Skill（崩溃点与效率选型表）。触发词：robust statistics、breakdown point、MAD、Qn、trimmed mean、Winsorizing、Huber M、MM estimator。
+## r1567A · 构念效度 Messick：效度是证据支持interpretation的整体判断，威胁分构念无关与构念表征不足两类（VI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1567A_构念效度.md`）
+- 独点1：Messick 统一效度观：效度不是「量表测到了什么」的单一系数，而是对测验分数解释正当性的累积证据论证
+- 独点2：两大威胁：construct-irrelevant variance（无关方差混入，如社会赞许性）与 construct underrepresentation（构念表征不足，漏掉核心维度）
+- 独点3：验收清单要先写构念定义与解释范围，再逐条列证据（内容/结构/效标/后果），并明确哪一类威胁被排除；仅报 α 或相关不构成效度证据
+- 来源标注（2026-12-23）：https://fass.nus.edu.sg/cls/wp-content/uploads/sites/32/2020/10/mei_chunhua.pdf；https://cogn-iq.org/learn/history/samuel-messick/；https://files.eric.ed.gov/fulltext/ED395031.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1562A · 霍桑效应与研究参与效应：观察本身会改写被测行为，先量化再归因（VI · 2026-12-23 实拉，Levitt&List 2011/McCambridge 2014 系统综述/乌干达炉具传感器实验/PMC3780837 电力现场实验 ≥5 独立域一手，3 独点；全文 `references/r1562A_霍桑效应与研究参与效应.md`）
-- **★独点1 原版神话已被证伪，但「研究参与效应」真实存在且不可给单一效应量**：Levitt & List（2011，AEJ: Applied Economics 3(1):224-238）找回被认为销毁的 1924–1927 照明原始数据，逐字 "Existing descriptions of supposedly remarkable data patterns prove to be entirely fictional"，产量相关主要来自日历（周日调灯、周一本就高产）；McCambridge 等（2014，J Clin Epidemiol 67(3):267-277）系统综述 19 项专设研究，14 项二分类结局合并 OR 1.17（95%CI 1.06–1.30）但异质性 93%，结论是参与确实改行为、但机制与大小高度情境依赖，应弃用笼统「霍桑效应」标签改称「research participation effects」。判据：**禁止凭「被观察过」直接扣一个固定折扣，必须写清观察强度、显著性与机制**。
-- **★独点2 测量反应可大到让结论反号，且随撤出回落**：乌干达炉具温度记录器实验（ScienceDirect S0095069617303170）观察员在场时清洁炉使用 +53%（约 3h/日）、传统三石炉 −29%（约 2h/日），人工测量结束即回落；未校正数据称燃料/污染 −2%，校正霍桑偏倚后实为 **+14% 上升**。PMC3780837 电力现场实验（6,350 户）仅寄「你在参加研究」明信片即令月用电 −2.7%，干预结束效应消失。对照组的「John Henry 效应」方向相反（努力证明自己）⇒ 两组观测强度不等即产生处理偏倚。判据：验收周/试点周指标突增，须并列「有人观测期 vs 无观测期」及撤出后回落，符号翻转则归因作废。
-- **★独点3 检验与缓解三件套＝过量响应 + 非介入测量 + 等同关注对照**：Levitt & List 提出的新检验是「对实验者人为变动的响应显著超过对自然波动的响应」；缓解用非介入传感/日志替代人工在场、纯参与通知单独估计、盲法/延迟处理/同等关注对照。GH 找同类见 `HuangChenning/modelosophy` 的 `hawthorne-effect` 简版三步（标观察强度/设对照/看持续性），本条补原始数据的证伪证据、93% 异质性、反号实证与过量响应判据。判重：全库 `Hawthorne`/`霍桑`/`研究参与效应`/`John Henry` 0 专节；与 VI r802B 序贯 peeking、r735A SRM（分流完整性）分工——那些管内生流程偏差，本条管**测量行为本身改变被测对象**。四态=增，豆包自留地 0 落地。
-- **落点**：验证报告增「观测显著性／非介入测量／撤出后回落」三字段；提升层＝工作流（验收周反号检查）／可复用 Skill（观测反应排查卡）。触发词：Hawthorne effect、research participation effect、observer effect、demand characteristics、John Henry、reactiveness、unobtrusive measurement。
+## r1580B · 项目功能差异 DIF：控制潜在能力后仍存在的组间作答概率差异才是题目偏误，不是合法的能力差距（VI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1580B_项目功能差异.md`）
+- 独点1：DIF 定义：给定同一能力 θ，参照组与焦点组答对概率不同 P(X=1|θ,G=ref)≠P(X=1|θ,G=focal)；均匀 DIF 曲线平行位移，非均匀 DIF 曲线相交
+- 独点2：Mantel–Haenszel 按总分分层做 2×2 表汇总共同胜算比，ETS Δ_MH=−2.35 ln(α_MH) 分 A/B/C 级；逻辑斯回归加组×能力交互项才能抓非均匀 DIF
+- 独点3：两阶段纯化是关键陷阱：配对总分本身由含偏题构成，须先剔除标记题再重算总分复检；统计标记还须内容专家实质审查才可删题
+- 来源标注（2026-12-23）：https://psy.fenxapp.com/?p=36526/；https://metricgate.com/blogs/zh-tw/dif-mantel-haenszel-logistic-r；https://quantsworld.com/fields/psychometrics/differential-item-functioning ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1593C · Cronbach α 与 τ 等价：α 是 τ 等价假设下的内部一致性下界，非「量表同质」的充分证明（VI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1593C_Cronbach.md`）
+- 独点1：Cronbach (1951) α 在本质 τ 等价（各题真实分数差恒定）时等于信度；违反 τ 等价时只是真信度的下界，可能被高相关误差或题数膨胀虚高
+- 独点2：与 ω 的分工：单因子载荷平均 >0.7、载荷差异 <0.2、单维且无相关误差时 α≈ω 可沿用；否则优先 ω/ω_h/GLB，二分题用 KR-20（α 的特例）
+- 独点3：非正态与有序 Likert 下 ordinal α 基于多分序协方差通常更贴近；报 α 须同报题数、维度结构、载荷跨度与 ω 对照，单报「α>0.7」不构成效度或信度合格证明
+- 来源标注（2026-12-23）：https://pmc.ncbi.nlm.nih.gov/articles/PMC5965544/；https://pmc.ncbi.nlm.nih.gov/articles/PMC4880791/；https://pmc.ncbi.nlm.nih.gov/articles/PMC9806521/；https://pmc.ncbi.nlm.nih.gov/articles/PMC8451020/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

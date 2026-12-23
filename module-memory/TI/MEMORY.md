@@ -143,3 +143,12 @@
 - ｜2026-12-20｜meta/ti-critical-reasoning v2.20.1（r1489）｜确认偏误是一族非单一：Nickerson1998 定义 gathering/interpreting evidence confirming rather than disconfirming；三形式=选择性搜索/解读/记忆，须分别操作化，证其一不等于其余都发生｜证据：TI refs/r1489*
 - ｜2026-12-20｜meta/ti-critical-reasoning v2.20.1（r1489）｜三处错误实验：Wason1960 2-4-6 只测符合猜测不测证伪(29人仅6人首答对)；Lord Ross Lepper1979 双方把合意研究评更好且读完更坚定；正向检验策略常合理(Klayman&Ha1987)，真相比猜测宽+诱导yes才出错｜证据：TI refs/r1489*
 - ｜2026-12-20｜meta/ti-critical-reasoning v2.20.1（r1489）｜判据与去偏：似然比P(E|H1)/P(E|H2)>1才算偏向、无对照标准贴偏误无信息；PMC综述17实验多数只测近迁移、唯一测真迁移；与r1459C Wason证伪/r1378A自洽性正交｜证据：TI refs/r1489*
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1564A）｜原型范畴以家族相似与梯度成员组织，焦点色/典型成员识别更快更准，归类判据是典型性而非充要条件｜证据：https://cloud.kepuchina.cn/newSearch/imgText?id=6969148040614944768 等 3 独立域；落 §r1564A 独点1
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1564A）｜基本层次范畴兼顾最大家族相似与认知经济，是命名、推理与默认归类层级；上位/下位层级各有识别代价｜证据：https://cloud.kepuchina.cn/newSearch/imgText?id=6969148040614944768 等 3 独立域；落 §r1564A 独点2
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1564A）｜把非典型成员误判为「不属于」多源于定义式边界假设；分类争议先分「边界定义冲突」与「典型性梯度」再裁决｜证据：https://cloud.kepuchina.cn/newSearch/imgText?id=6969148040614944768 等 3 独立域；落 §r1564A 独点3
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1577B）｜解释水平理论把时间/空间/社会/假设距离收束到一个维度：距离越远解释越抽象、越聚焦目标与价值｜证据：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2979 等 3 独立域；落 §r1577B 独点1
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1577B）｜远期评估偏「可取性（desirability）」、临近期偏「可行性（feasibility）」，同一方案可因此出现偏好反转｜证据：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2979 等 3 独立域；落 §r1577B 独点2
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1577B）｜规划与执行需切换解释层级并显式对齐：战略层核价值一致、执行层核具体约束，避免跨层错配｜证据：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2979 等 3 独立域；落 §r1577B 独点3
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜心理理论指表征自己与他人信念/意图并预测行为的能力，错误信念任务是其核心范式，4 岁左右通过一级任务｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点1
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜信念递归分一级与二级（「A 以为 B 以为…」），日常协作常需高阶推断；缺陷与自闭症谱系相关｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点2
+- ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜LLM 通过 ToM 测试只证明文本推断表现，不能推出有心智或同理心；多 agent 设计应显式写对方信息集｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点3

@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.27.2
+version: 1.28.0
 module: PI
 modules: PI
 ---
@@ -372,3 +372,21 @@ modules: PI
 - **★独点2·局部极小是主边界**：只收敛局部极小、需好初值（里程计/IMU/粗配准）；初值差则最近邻错、锁定错误位姿；平坦地面/长隧道退化方向漂移；标准 ICP 只估刚体不处理缩放形变；Kabsch/四元数只解给定对应的 fit，ICP 多了搜索对应。
 - **★独点3·变体与协作**：点到平面（结构化场景收敛快）、Generalized ICP（双点云表面协方差）、PL-ICP/NICP；降采样+剔除远距/法线不一致点对；应用 LiDAR 里程计/SLAM回环/抓取位姿。分工：r1385C 标定求内参、r1411C BA 联合优化、r1382B RANSAC 粗配准，ICP 做精细配准。
 - 判重五重锁全库0专节；四态=增。触发词：ICP、iterative closest point、点云配准、SVD、Kabsch、点到平面、局部极小、扫描匹配。
+
+## r1573A · FAST 角点检测：用中心像素与半径 16 像素圆周的连续亮度差做分段测试，以决策树加速实时检测（PI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1573A_FAST.md`）
+- 独点1：Rosten & Drummond（ECCV 2006）：对比中心像素与圆周 16 点的亮度，若连续 N 个像素均显著更亮或更暗则判角点；用机器学习训练决策树把比较次数压到极少
+- 独点2：实测 PAL 视频上仅用 <7% 可用处理时间，而 Harris 需 120%、SIFT 检测阶段需 300%；在 3D 场景对应性上反而优于传统检测器
+- 独点3：边界：对高噪声不鲁棒、特定角度 1 像素细线可能因圆周量化漏检/误检、依赖阈值；ORB 用方向修正与 BRIEF 描述子补齐旋转与描述能力
+- 来源标注（2026-12-23）：https://baike.sogou.com/v193443223.htm；https://docs.opencv.tw/5.0/py_tutorials/py_features/py_fast/py_fast.html；https://homepages.inf.ed.ac.uk/rbf/CVonline/LOCAL_COPIES/AV1011/AV1FeaturefromAcceleratedSegmentTest.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1586B · STFT 短时傅里叶变换：加窗切段后逐段做 FFT，用窗长换时间分辨率、用 Hop 换重叠与计算量（PI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1586B_STFT.md`）
+- 独点1：STFT 把长信号按固定窗 w[n] 与帧移 hop 切成短段，逐段做 DFT 得 X(t,f)=Σ x[n]w[n−t]e^{−j2πfn/N}，再取幅度谱得声谱图
+- 独点2：海森堡式权衡：长窗频率分辨率高但时间定位模糊，短窗时间准但频率展宽；窗型（Hann/Hamming）在旁瓣抑制与主瓣宽度间折中，hop 越小重叠越多越平滑且计算量越大
+- 独点3：与 MFCC/滤波器组分工：STFT 给出时频表示，Mel 滤波器组与 DCT 在其上做听觉尺度压缩；固定窗长对多尺度瞬态信号需改小波或自适应窗
+- 来源标注（2026-12-23）：https://baike.baidu.com/item/stft；https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1381.pdf；https://zh.wikipedia.com/wiki/%E8%81%B2%E8%AD%9C%E5%9C%96 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1599C · Harris 角点检测：用结构矩阵 M 的两个特征值刻画邻域梯度方向，两特征值都大即角点（PI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1599C_Harris.md`）
+- 独点1：结构矩阵 M=Σ_{(x,y)∈W} w(x,y)[Ix²,IxIy; IxIy,Iy²]；λ1,λ2 均≈0 为平坦、一大一小为边缘、均大为角点；高斯窗加权使响应各向同性且抗噪
+- 独点2：Harris 响应 R=det(M)−k(trace(M))²（k≈0.04–0.06）免显式求特征值；Shi–Tomasi「Good Features to Track」改用 min(λ1,λ2)，在仿射形变假设下跟踪质量更优
+- 独点3：落地边界：窗口过小则噪声大、过大则邻近角点粘连并偏移；全局响应阈值在纹理密度不均 scenes 失效，SLAM 前端通常按网格每格取最优角点＋亚像素细化
+- 来源标注（2026-12-23）：https://baike.baidu.com/view/2956084.htm；https://ecse.monash.edu/staff/twd/Research/Rosten-ECCV06.pdf；https://github.com/Astik-2002/visual-slam-roadmap/blob/main/level-01-beginner/corner-detector.md ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

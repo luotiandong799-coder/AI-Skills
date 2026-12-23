@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.14.20
+version: 1.15.0
 module: KI
 modules: KI
 ---
@@ -428,3 +428,21 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★只准重试一次，且是"改窄"或"指名领域/栈"**：空结果或跑题时，第二次必须收窄或显式指定，不许换一批不相关的关键词乱撞；第二次仍不成，就**明确说"没有可验证的匹配"**，并把任何通用建议标成回落建议。
 - **★未验证的产出不落盘；0 结果不许包装成数据**：查询结果在验证通过前不得写入持久文件（`Do not persist unverified output`）；空结果要么按索引缺失处理、要么明说是内置默认，**不得把 0 结果当检索结果呈现**。
 - **判重**：`只重试一次` 在库内多为"工具/网络重试"语义（17 文件），本条限定为**检索重试的收窄规则 + 首条身份校验 + 未验证不落盘**，与 `r1552A-1`（金题回归、没召回 vs 排太低）分工：那条评**检索系统质量**，本条是**单次查询的使用纪律**，重叠约 25%。**提升层**：工作流（一问一验一重试）/ 可复用 Skill（查询契约四句）。触发词：dominant intent、2–5 terms、verify top result identity、retry once narrower、no verified match、do not persist unverified、0 结果不当数据。
+
+## r1570A · 倒排索引跳跃指针：在有序 posting list 上用 skip pointer 跳过不可能命中的段，交集成本从线性降到近次线性（KI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1570A_倒排索引跳跃指针.md`）
+- 独点1：倒排表按文档 ID 升序存储，合并两个 postings 时若当前 ID 差距大，可用跳跃指针直接跳到下一个可能交点
+- 独点2：跳跃粒度是空间与时间的权衡：间隔小则指针多、索引膨胀与构建慢；间隔大则跳不准、比较次数回升；常见经验取 √L 或按块长设定
+- 独点3：短 posting list 与高选择性 query 上跳跃指针反而亏（额外指针存储与分支）；与 WAND/MAXSCORE 等基于上界的剪枝属于不同优化位
+- 来源标注（2026-12-23）：https://www.comp.nus.edu.sg/~kanmy/courses/3245_2015/w3.pdf；http://informationretrieval.org；https://www.cis.lmu.de/~hs/teach/14s/ir/pdf/02voc.flat.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1583B · 布隆过滤器：用 m 位数组与 k 个哈希做常数空间成员测试：报「不在」必真、报「在」可能假阳性（KI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1583B_布隆过滤器.md`）
+- 独点1：空表全 0；插入时对 k 个哈希位全置 1；查询时任一位为 0 即必不存在，全为 1 则「可能存在」，永不产生假阴性
+- 独点2：最优哈希数 k=(m/n)ln2，此时假阳性率约 (1−e^{−kn/m})^k ≈ 0.6185^{m/n}；每元素约 10 bit 可把误判压到约 1%
+- 独点3：标准布隆不支持删除（共享位不能清零）；需删除改计数布隆（计数溢出风险）或布谷鸟过滤器；本地检索适合前置剪枝、不适合当精确存在性证据
+- 来源标注（2026-12-23）：https://www.wikiwand.com/zh/articles/Bloom_filter；https://baike.baidu.com/item/%E5%B8%83%E9%9A%86%E8%BF%87%E6%BB%A4%E5%99%A8/5384697；https://people.cs.umass.edu/~cmusco/CS514F20/slides/lecture6/lecture6Compressed.pdf；http://cglab.ca/~morin/publications/ds/bloom-submitted.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1596C · TOON 紧凑编码：面向表格/同构对象数组的紧凑文本格式，用一次表头＋行值减少重复键名的 token 开销（KI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1596C_TOON.md`）
+- 独点1：TOON（Token-Oriented Object Notation）针对 LLM 上下文把同构对象数组写成「键名列＋数据行」，避免每行重复 JSON 键名；官方与 jsontotoon 报告在特定基准上可显著低于 JSON 的 token 数
+- 独点2：适用边界是同构、扁平、字段多、行数多的数据；嵌套深、字段稀疏或异构数组时压缩收益塌缩，甚至不如 JSON 可读与稳健
+- 独点3：验收不能只看 token 节省率：必须同题对照模型解析准确率与下游任务结果，并保留 JSON 作回退；格式节省的 token 若换来结构误读即为负收益
+- 来源标注（2026-12-23）：https://toonformat.dev/；https://jsontotoon.com/blog/how-toon-reduces-your-llm-token-costs-by-60；https://jsontotoon.com/blog/json-vs-toon-for-llms ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
