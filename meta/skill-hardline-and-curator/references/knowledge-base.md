@@ -283,3 +283,9 @@ description: >-
 - **提升层**：工作流（超限技能的三段瘦身 + 独立校验 + 失败不动）／可复用 Skill（"压缩必须由第二遍判正确性"的写法）。触发词：12 KB、一天一个、references 索引、second model call、no rule lost、stays as it was、undo an undo。
 - **判重**：库内 r1261C-1 只讲"自动瘦身的产物是 references + 可 restore"，无阈值、无索引要求、**无第二遍校验**；本条补这三件，重叠约 45%、独有增量 >50%。
 
+## r1560C-3 · 安装来源与锁定状态是两个文件，不看目录名猜（来源：同上 skill-format 页面，2026-12-23 r1560C 实拉；逐串命中 `Local install metadata (written by the CLI): <skill>/.clawhub/origin.json (legacy .clawdhub)` / `Workdir install state (written by the CLI): <workdir>/.clawhub/lock.json (legacy .clawdhub)`）
+
+- **★来源记在技能目录内、锁定记在工作目录**：`<skill>/.clawhub/origin.json` 记这个技能从哪来（发布者/版本等本地安装元数据）；`<workdir>/.clawhub/lock.json` 记这个工作目录里装了什么。两者分处不同层级，**别在一个地方找两件事**。
+- **★旧名 `.clawdhub` 仍在用**：排查老安装要同时认新旧两个目录名，否则会得出"没有元数据"的错误结论。
+- **★判据**：回答"这个技能是谁的、哪个版本、是否被改过"，读这两个文件；**不要用目录名、README 或修改时间推断来源**。
+- **判重**：`origin.json` 全库 3 处、`lock.json` 11 处，均未把"来源文件 vs 锁定文件"的分层与 legacy 名兼容写清，重叠 <20%。**提升层**：工具（溯源读点）/ 工作流（排障顺序）。触发词：origin.json、lock.json、.clawdhub legacy、install metadata、workdir install state。
