@@ -34,3 +34,11 @@
 - **落地用法**：凡是靠"昵称/群成员/曾出现过"认人的流程，一律先取一个 `verified` 级标识（会话绑定的账号 ID）；拿不到就降级处理（要二次确认），不要在文案层"看起来是同一个人"就放行。
 - **判重**：`verified/asserted` 0 命中 · `不可用不等于拒绝` 0 命中 · `身份证据` 3 处均为"谁能读身份证据"的权限语境；与既有"错误码五分流"（§r1568C-1 同族）重叠约 35%，增量在**四级可信度阶梯 + 分级≠授权 + 三类伪证据**。**提升层**：工具（等级比较 API）／可复用 Skill（认人先认证）。
 - 触发词：IdentifierAuthentication、verified vs asserted、names are not identity evidence、participation ≠ access、unknown 不等于 allowed。
+
+## r1570A-4 · 策略时效分两档：单次 turn 保留捕获时策略，长生命周期会话在重连/重启时按当前策略复检并终止（来源：docs.openclaw.ai `plugins/voice-call/tts-and-inbound-calls` 891 词 ＋ 同站 `plugins/voice-call/realtime-and-streaming`，2026-12-24 r1570A 一手实拉；逐串命中 `When the Gateway restarts, it checks active inbound calls against the current policy again and hangs up those it no longer admits` / `inboundPolicy: "allowlist" is a low-assurance caller-ID screen` / `Webhook verification authenticates provider delivery and payload integrity, but it does not prove PSTN/VoIP caller-number ownership` / `The other party on a call is always a guest` / `Treat allowFrom as caller-ID filtering, not strong caller identity`）
+- **★策略变更的追溯范围，看"会话有多长"**：一次性 turn **保留捕获时的策略**（库内 r968A-6 已立：改白名单不抑制已准入 turn 的回复）；而**长生命周期会话（通话/长连接）在网关重启时按当前策略复检，不再准入者立即挂断**。同一条"策略变了"，对短 turn 不追溯、对长会话追溯——因为它还活着，能被执行到。
+- **★传输层验签 ≠ 身份归属**：webhook 签名只证明"投递方是 provider、载荷没被改"，**不证明 PSTN/VoIP 主叫号码归谁**；`allowFrom` 是**来电显示筛选**，属低保障等级，不能当强身份。
+- **★低保障身份不得升权**：远程对端**一律按 guest 处理**，owner-only 工具即使用配置写了 `owner`、或号码在 owner 名单里，也仍然不可用——身份来源的等级封住了权限上限，配置改不动它。
+- **★落地用法**：设计"策略收紧"时先问两句——这条策略影响的是"即将发生的请求"还是"已经在跑的会话"？后者必须在重连/重启/配置热载时**主动复检并终止**，否则收紧只是心理安慰。
+- **判重**：`已准入` 38 处中 r968A-6 讲"新规则不追溯已准入 turn"，与本条"长会话重启复检"构成**互补分档**而非重复；`caller-ID`／`号码归属`／`来电显示` 全库 0 · `低保障` 3 处均为无关语境。重叠约 35%。**提升层**：工作流（策略时效分档）／可复用 Skill（低保障身份的使用边界）。
+- 触发词：policy re-check on restart、caller-ID 不是身份、long-lived session 追溯、remote party always guest。

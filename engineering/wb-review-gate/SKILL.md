@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.44
+version: 1.4.45
 agent_created: true
 module: VI
 modules: VI,SI
@@ -408,3 +408,12 @@ description: >-
 - **落地用法**：写任何"准入判定"（工具白名单、命令许可、渠道准入）时，函数签名只接受原始事实对象，禁止接受 `isAllowed: true` 这类已判定结果；并在返回值里带上 `resolverInstanceId`，跨实例直接判无效。
 - **判重**：`不要预计算` 0 命中 · `预处理授权` 0 命中 · `原始事实` 6（均为叙述性用语，无"禁止传入结论型入参"条款）；与库内"入参校验"类条款重叠约 30%。**提升层**：工作流（准入判定边界）／可复用 Skill（事实入参约定）。
 - 触发词：do not precompute allowlists、raw inputs、same runtime、resolver instance scope、reuse the read promise。
+
+## r1570A-3 · 空集三义：空 deny＝不覆盖、作用域内空 allow＝全拒、必填策略下空 allow＝配置错误——"空即未配置"会把全拒读成全放（来源：docs.openclaw.ai `channels/irc`，1,294 词，2026-12-24 r1570A 一手实拉；逐串命中 `An explicit empty per-channel allowFrom denies all senders in that channel, even if a wildcard channel or global group sender list allows them` / `An IRC channel message must pass two checks` / `Common gotcha: allowFrom is for DMs, not channels` / `groupPolicy="open" allows unconfigured channels (still mention-gated by default)` / `Allowlist entries should use stable sender identities (nick!user@host)` / `Bare nick matching is mutable and only enabled when channels.irc.dangerouslyAllowNameMatching: true`）
+- **★"空"在三种位置含义相反，不能共用一个判断**：① **deny 列表为空＝什么都没禁**（覆盖为零）；② **作用域内 allow 显式为空＝该作用域全拒**，且**压过父级通配/全局放行**（更具体的空，赢过更宽的有）；③ **必填策略下的空 allowFrom＝配置错误**，启动即拒。把三者当同一个"未配置"，第 ② 种会把"这里谁都不许"读成"这里谁都能进"。
+- **★准入是两道独立闸门，合并就漏**：先问"这个频道收不收"（`groupPolicy` + `groups`），再问"这个人在这个频道能不能触发"（`groupAllowFrom`／per-channel `allowFrom`）。合成一条判断后，一处放行会掩盖另一处的拒绝，且出问题查不出是哪道门失效。
+- **★同名键在不同作用域语义不同，写错位置不报错只放宽**：`allowFrom` 只管私聊，频道发送者必须用 `groupAllowFrom`；放错位置不会报错，只会**静默失效**——这比报错危险得多。
+- **★默认值是安全侧**：`groupPolicy` 默认 `allowlist`、DM 默认 `pairing`；`groupPolicy="open"` 也没放过提及门（仍默认 `requireMention`）。"打开"要显式写，漏写等于拦。
+- **★身份要用不可变标识**：白名单条目用 `nick!user@host` 这类稳定标识；**裸昵称可变**，只有显式打开 `dangerouslyAllowNameMatching` 才启用——名字能改，名单就不算名单。
+- **判重**：`空即拒绝` 0 命中 · `空名单` 2 处均为 DM 层"allowlist 必须至少一个"与 deny 展开不对称，未覆盖"作用域内空 allow 压过通配"这一义；`groupAllowFrom` 12 处均为字段说明。重叠约 30%。**提升层**：工作流（准入判定顺序）／可复用 Skill（空集三义判据）。
+- 触发词：explicit empty allowFrom、空 deny vs 空 allow、两道闸门、allowFrom 只管 DM、dangerouslyAllowNameMatching。

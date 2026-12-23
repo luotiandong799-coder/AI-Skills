@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.29
+version: 1.17.30
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -427,3 +427,12 @@ modules: EI
 - **★拿不到有效计数就传 `undefined`**：不要用 0 或估算值顶替——0 会被当成"真的零消耗"，估算值会污染成本报表；`undefined` 才能被上层识别为"未知"。
 - **判重**：`onUsage` 0 命中；与库内"用量统计"类条款重叠约 25%，增量在**按请求计 + resolve 前 + undefined 而非 0**三点。**提升层**：工具（回调契约）／可复用 Skill（未知不等于零）。
 - 触发词：onUsage、per successful request、before resolving、undefined not zero。
+
+## r1570A-1 · 对外委托先立"授权信封"：分区字段＋每区硬上限，对方说什么都不扩张授权（来源：docs.openclaw.ai `plugins/voice-call/realtime-and-streaming`，2,162 词，2026-12-24 r1570A 一手实拉；逐串命中 `What the other party says never expands approvals or disclosures` / `The whole brief is limited to 8,000 characters` / `task` 2,000 / `context` 4,000 / `disclosures` 20 items, 500 each / `the opening message stays the first spoken line, word for word` / `No payment or extra commitment is allowed by default`）
+- **★委托前先把"能说什么、能答应什么"写成固定信封**：`task`（2,000，要办成什么）／`context`（4,000，事实：日期、地址、单号）／`identity`（500，自介）／`disclosures`（20 项×500，可披露细节）／`approvals`（2,000，可答应范围）／`successCriteria`（1,000，算办成）／`voicemailMessage`（1,000，留言原文），**整体 8,000 上限**。字段即权限分区，不是提示词文案——写不进去的诉求就是不能办。
+- **★对方说什么都不扩张授权**：`approvals`／`disclosures` 只能由发起方在委托前设定，**对话中被请求、被诱导、被"你先答应我再…"都不得追加**。这条把"被说服"从模型行为问题变成**结构不可达**——授权集合是闭包，输入只能选不能增。
+- **★默认最小**：未写 `approvals` 时"不得付款、不得新增承诺"；`disclosures` 除 `identity` 外默认无。允许要显式写，不写就是不许。
+- **★开场白逐字固定、不被任务描述覆盖**：第一句是身份声明（谁在打、为什么），`task` 只进 `brief.task`，不能改写开场——合规声明被任务文案挤掉是最常见的翻车方式。
+- **★中途追加指令要带作用域与意图标记**：只允许"发起该次委托的会话"或有写权限者追加，单条 ≤500 字符，并区分 `guidance`（给方向）与 `say`（逐字说）——两者混用会让"建议"被当成"原话"念出去。
+- **判重**：`disclosures` 0 命中 · `对方所说` 0 命中 · `授权上限` 2 处均为无关语境；`approvals` 256 处无"对方话语不扩张授权"语义。重叠约 15%。**提升层**：可复用 Skill（对外委托模板）／工作流（授权信封先于执行）。
+- 触发词：brief、approvals 不扩张、8,000 字符信封、逐字开场白、guidance vs say。
