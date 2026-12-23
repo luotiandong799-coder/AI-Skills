@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.1.6
+version: 1.1.7
 agent_created: true
 module: EN
 description: >-
@@ -129,3 +129,10 @@ description: >-
 - **`requires.bins` 查的是宿主**：沙箱里的 agent 还需要容器内有该二进制（用 `setupCommand` 或自定义镜像）；只在宿主装了 → 技能被判可用但一跑就失败，这是最常见的"技能加载了却不工作"。
 - **安装器有固定挑选顺序**：brew → uv → node 管理器 → go → download；全为 download 时逐条列出。download 必须有 `url`，可选 `sha256`、`archive`、`extract`、`stripComponents`、`targetDir`（默认 `~/.openclaw/tools/<skillKey>`），**下载封顶 256 MiB**；brew 不自带、Linux 容器无 brew 时该类安装器直接隐藏。
 - **旧元数据键会被静默忽略**：2026 年 7 月前的 `metadata.clawdbot` 不再读，门控与安装提示全部失效——升级后"技能突然不被识别"先查这个键名。
+
+## r1557C-1 · 装/换技能与插件前先判"源与目标是否重叠"：重叠就停，并指名重叠文件夹（来源：docs.openclaw.ai `releases/2026.12.16`（60,156 B，2026-12-23 r1557C 一手实拉）；逐串命中 `Stops plugin, hook and skill replacements before they can delete or modify the local files you're installing from` / `The error explains which folders overlap`）
+- **★替换前先做路径重叠判定**：源目录与目标目录**相等，或一方是另一方的祖先目录** → 直接拒绝执行，不做"先备份再覆盖"的补救。判据：替换动作本身会改写安装源时，任何中断都会留下半个技能。
+- **★错误信息必须点名文件夹**：报出**具体哪两个路径重叠**，不要只说"路径冲突"——否则用户只能靠猜去改配置。
+- **★适用范围写成清单**：plugin / hook / skill 三类替换都走同一道闸；从"解压后原地安装"、"技能来源就在技能库里"这类场景最容易踩。
+- **判据**：源与目标的关系只有三种——相等、互不相关、一方包含另一方；只有第二种可执行。
+- → **提升层**：工具（安装器前置校验）／工作流（技能库自装自检）。触发词：overlap、source equals target、ancestor directory、skill replacement blocked。

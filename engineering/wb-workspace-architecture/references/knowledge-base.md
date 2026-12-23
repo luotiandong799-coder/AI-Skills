@@ -437,3 +437,9 @@
 - **★两样东西别混**：`workspaceAccess`（沙箱能看见什么）与 bind 模式（挂进来给什么权限）彼此独立，改一个不会带动另一个。
 - **与既有条分工**：既有条管"写边界由挂载点与文件描述符决定"、符号链接预埋与独占创建；本条管**校验次数与解析时机、默认模式、作用域覆盖面**，重叠约 35%。
 - **提升层**：工具（路径校验实现）／工作流（挂载审单三问）。触发词：bind sources twice、deepest existing ancestor、non-existent leaf、default rw、shared ignores per-agent binds。
+
+## r1557C-2 · 自动化的会话归属：后续请求排进正在跑的那一次，摘要换版也不许跳到别的会话（来源：docs.openclaw.ai `releases/2026.12.16`（60,156 B，2026-12-23 r1557C 一手实拉）；逐串命中 `Queues eligible follow-ups for the automation run that's already working, even when you can't steer it directly` / `They follow the same conversation through successive summaries without switching to an unrelated session`）
+- **★后续请求排队而不是另起一次运行**：同一自动化正在跑时，新来的可执行后续项**并入当前这次运行的队列**，即使当前这次无法直接 steer；否则同一任务会并行两份、互相覆盖产物。
+- **★摘要不是换会话**：会话被反复摘要后，定时/钩子触发仍绑定**同一条会话**，只跟随摘要版本前移，不因为摘要而落到无关会话。
+- **判据**：自动化的一切"上下文延续"都以会话 id 为锚，不以"当前最新会话/最新摘要"为锚。
+- → **提升层**：工作流（自动化会话归属）。触发词：queues eligible follow-ups、already working、follow the same conversation、successive summaries。

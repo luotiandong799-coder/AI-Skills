@@ -168,3 +168,10 @@
 - **★问答默认不回流**：侧问的问题与回答都不会自动写回原会话；关面板也不删已保存的侧聊，仅 Incognito 只存内存。
 - **判据**：侧问 = 只读快照 + 默认不回灌 + 可显式查看真实可见集。三件缺一件就会污染主线或让用户误判模型知道什么。
 - → **提升层**：工具（旁路问答边界）/ 工作流（不打断主任务的自查）。触发词：side chat、Ask in side chat、last completed reply、Show context、不回灌主会话。
+
+## r1557C-3 · 提示里被省略的技能不等于不可用：计划/钩子触发的运行要能自己检索回读（来源：docs.openclaw.ai `releases/2026.12.16`（60,156 B，2026-12-23 r1557C 一手实拉）；逐串命中 `Scheduled and hook-triggered runs can search and read their saved skills again when resuming a session, even if the shortened prompt omits those skills`）
+- **★精简提示省略技能清单，但技能仍须可查回**：恢复会话时，计划任务/钩子触发的运行即使提示里没列这些技能，也应能**搜索并读取已保存的技能**。判据：能力可用性由"能不能检索到"决定，不由"提示里写没写"决定。
+- **★因此技能描述要能被检索命中**：description/触发词是唯一的检索入口，写成空话等于自废入口（与"description 非空"门禁同源）。
+- **★反过来说：提示里列了但取不到，比没列更糟**——模型会按名字硬编调用，失败后反复重试。
+- **判据**：把"技能可见性"与"技能可获取性"分开设计——可见性可裁，可获取性不可裁。
+- → **提升层**：工具（技能检索入口）／工作流（压缩提示下的能力兜底）。触发词：shortened prompt、omits skills、search saved skills、技能可获取性。

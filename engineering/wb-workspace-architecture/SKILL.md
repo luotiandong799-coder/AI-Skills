@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.19.1
+version: 1.19.2
 agent_created: true
 module: EI
 modules: EI,TI
@@ -494,3 +494,7 @@ modules: EI,TI
 - **★两样东西别混**：`workspaceAccess`（沙箱能看见什么）与 bind 模式（挂进来给什么权限）彼此独立，改一个不会带动另一个。
 - **与既有条分工**：既有条管"写边界由挂载点与文件描述符决定"、符号链接预埋与独占创建；本条管**校验次数与解析时机、默认模式、作用域覆盖面**，重叠约 35%。
 - **提升层**：工具（路径校验实现）／工作流（挂载审单三问）。触发词：bind sources twice、deepest existing ancestor、non-existent leaf、default rw、shared ignores per-agent binds。
+
+## r1557C-2 · 自动化的会话归属：后续请求排进正在跑的那一次，摘要换版也不许跳到别的会话（来源：docs.openclaw.ai `releases/2026.12.16`（60,156 B，2026-12-23 r1557C 一手实拉）；逐串命中 `Queues eligible follow-ups for the automation run that's already working, even when you can't steer it directly` / `They follow the same conversation through successive summaries without switching to an unrelated session`）
+- **★后续请求排队，摘要不算换会话**：同一自动化正在跑时新来的后续项并入当前这次运行的队列（即使无法直接 steer，否则并行两份互相覆盖）；会话被反复摘要后，定时/钩子触发仍绑定**同一条会话**，只跟随摘要版本前移，不落到无关会话。
+- **判据**：自动化的一切"上下文延续"都以会话 id 为锚，不以"当前最新会话/最新摘要"为锚。→ **提升层**：工作流（自动化会话归属）。触发词：queues eligible follow-ups、already working、follow the same conversation、successive summaries。
