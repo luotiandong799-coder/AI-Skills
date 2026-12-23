@@ -168,3 +168,11 @@
 - **★读不到策略就默认拒绝**：审批设置读不出来时，工具面按 **deny by default** 构造。→ 判据：权限状态未知时选"关"而不是"开"，与"配置读失败不等于没有限制"同一取向。
 - **★凭据与配置参数只做"追加/合并"，不做覆盖**：继承来的凭据**不得复制进工具请求覆盖项或保存的线程配置**；本地 Git 参数是**追加片段而非替换**，无关参数必须保留，显式空串才算清空继承基线。→ 判据：合并式注入 > 覆盖式注入；覆盖会静默丢掉别人的配置。
 - **判重**：`prepared path` 0 命中 · `requester changed` 0 命中 · 库内 `fail-closed`/`默认拒绝` 讲的是策略表达式与残留回收（§r1562B-1、§r1562C-2），本条讲**预置态的作用范围与绑定关系**，重叠约 25%。**提升层**：工具（预置对象的作用域与合并语义）／工作流（换模型/换人即失效的授权复核）。触发词：prepared path、execution-only note、requesterFacts、deny by default、append not replace、credential copying。
+
+## r1563C-2 · 后台补全的隔离规格与"保存的文本≠模型看到的历史"（来源：docs.openclaw.ai `plugins/codex-harness/runtime-behavior`（5,906 字符），2026-12-23 r1563C 一手实拉；逐串命中 `session titles and memory summaries run in a private temporary Codex home, with a read-only sandbox and no tools, apps, or MCP servers` / `Your hooks don't run; administrator-managed hooks do` / `A custom appServer.command must be an executable or a Node script. Inline shell commands fail with an isolation error` / `Show full output, copy, and download use the saved text, up to 2,000,000 characters for each field. Results over the limit are marked unavailable` / `The saved text isn't always what the model saw, because Codex can shorten its history later` / `Calls from a Code Mode script appear once, with the script in their Execution details. A failed script keeps its own row`）
+- **★后台小任务要单独开"空房间"跑**：会话标题与记忆摘要这类附属补全，跑在**私有临时 home + 只读沙箱 + 无工具/应用/MCP** 里；**用户自定义 hooks 不执行，管理员 hooks 执行**。→ 判据：附属生成任务一旦共享主环境，就会继承工具权限与用户钩子副作用。
+- **★入口只收可执行文件或脚本，不收内联 shell**：自定义 `appServer.command` 必须是可执行文件或 Node 脚本，**内联 shell 命令直接报隔离错误**。→ 判据：把"配置里塞一行 shell"当便捷，等于把隔离边界打穿。
+- **★保存的文本不等于模型看到的历史**：`The saved text isn't always what the model saw, because Codex can shorten its history later`。→ 判据：复盘"模型为什么这么答"时，别拿保存的完整输出当输入证据；上下文可能已被缩短。
+- **★导出有硬上限且超限即不可用**：单字段保存上限 **2,000,000 字符**，超过标记 unavailable（不是截断）。→ 判据：大输出要么分片落盘，要么先摘要；超限时别期待"能看到前面一部分"。
+- **★脚本调用的记录粒度**：Code Mode 脚本发出的调用**只出现一次**并把脚本放在 Execution details 里；**失败的脚本单独占一行**。→ 判据：审调用链时先看脚本行，避免把一次脚本执行误读成 N 次独立调用。
+- **判重**：`background text completion` 0 · `read-only sandbox` 0 · `Show full output` 0；`not secret-masked`（不脱敏）已由 §r730B 与 §r1562A-2 覆盖，本条不重复只引用；与 §r1563A-1（预置态不传递）分层。**提升层**：工具（附属任务隔离与导出上限）／工作流（复盘取证的正确读法）。触发词：temporary Codex home、user hooks don't run、appServer.command inline shell、2,000,000 chars、saved text ≠ model input。

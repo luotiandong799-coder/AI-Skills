@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.1.18
+version: 1.1.21
 modules: OI,EI
 agent_created: true
 module: OI
@@ -191,3 +191,10 @@ description: >-
 - **★目标路径的非法字符在"生成命令前"就拒**：与安装器同一套文件名校验，`?` 之类字符、`CON` 之类保留名在**准备命令阶段**直接失败，不留给执行阶段报错。→ 判据：路径校验前置到预览，能把失败挡在"还没动手"。
 - **★协议层的三条硬上限（超了不是慢，是收不到）**：stdio **每个完整 JSON 行（含换行）≤256 KiB**，普通请求与无关元数据仍保留 4 KiB 基础限制，只有清单/台账类大参数工具可用大帧；待处理帧队列**最多 32**，超载返回带请求 ID 的 `AAS_MCP_QUEUE_FULL` 让人减少并发重试；**通知没有回复**，包括超载时——需要确认结果的操作一律不能用通知。→ 判据：大 JSON 一次发不进去，改用紧凑 JSON 或走 CLI 检查器；批量并发请求要预留队列余量。
 - **判重**：`install-preview` 0 · `AAS_MCP_QUEUE_FULL` 0 · `queue full` 0 · `reserved names` 0 · `--commit` 与 `release tag` 仅 `wb-skill-authoring`/`wb-release-maintain` 的发布语境（谈版本号与发布，非"tag 漂移钉 sha 后重跑预览"）。**提升层**：工具（预览/钉 sha）/ 可复用 Skill（安装前检查单）。触发词：install-preview、--dry-run、--commit full-sha、CON 保留名、256 KiB 帧、queue full。
+
+## r1563C-3 · 跨体系迁移的字段映射与安全边界：先 dry-run 预览、源文件不动、迁移前先备份（来源：docs.openclaw.ai `install/migrating-claude`（4,681 字符），2026-12-23 r1563C 一手实拉；逐串命中 `You see a preview first, with secrets hidden, and your Claude files do not change` / `also makes a verified backup` / `Project CLAUDE.md and .claude/CLAUDE.md content is copied or appended into the OpenClaw agent workspace AGENTS.md` / `User ~/.claude/CLAUDE.md content is appended into workspace USER.md` / `Claude skills with a SKILL.md file are copied into the OpenClaw workspace skills directory` / `Onboarding can import only into a fresh OpenClaw setup`）
+- **★迁移必须"三不"**：**先预览**（secrets 隐藏）→ **源文件不改** → **迁移前先做已验证备份**。→ 判据：任何"顺手把旧目录搬过去"的做法，都在拿原环境做赌注。
+- **★按语义层级映射，不是整体搬运**：项目级 `CLAUDE.md` / `.claude/CLAUDE.md` → 工作区 **AGENTS.md**（复制或追加）；用户级 `~/.claude/CLAUDE.md` → **USER.md**；MCP 定义来自 `.mcp.json` / `~/.claude.json` / `claude_desktop_config.json`；**带 `SKILL.md` 的技能**才复制进 skills 目录；`.claude/commands/` 下的命令 Markdown 单独迁。→ 判据：项目纪律与个人偏好混进同一个文件，之后无法按层回滚。
+- **★已有环境不要用 onboarding 导**："Onboarding 只能导入到全新环境"，已成型的装法走 `migrate` 通道。→ 判据：导入工具选错会覆盖现有配置，先看当前是否"全新"。
+- **★dry-run 与 apply 分两条命令**：先 `migrate claude --dry-run`，确认后 `migrate apply claude --yes`，可用 `--from <path>` 指定具体 home 或项目根。→ 判据：没有 dry-run 一步的迁移工具，不要直接跑。
+- **判重**：`migrating-claude` 相关路径此前未被挖（该页在"全库从未提过"的 181 页清单内）；库内 `dry-run` 468 处均为各工具自身的演练开关，与**跨体系字段映射**无关；`CLAUDE.md` 537 处多为对照提及，未落映射规则，重叠约 25%。**提升层**：可复用 Skill（迁移映射表 + 三不原则）／工作流（导入前 dry-run 与备份）。触发词：migrate claude、dry-run then apply、CLAUDE.md → AGENTS.md、USER.md、verified backup。

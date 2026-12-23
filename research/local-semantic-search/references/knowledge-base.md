@@ -217,3 +217,10 @@
 - **★trace 由服务端会话状态产出，调用方不能补造**：导出时调用方只提供能力台账，**历史 trace 由服务端取**（`The caller cannot supply a replacement historical trace`），非确定性的运行期观察**不进 canonical 证据摘要**。→ 判据：想让某次检索可审计，必须在检索当下就开记录，事后无法补录。
 - **★发布用"新目录 + 一次 rename"避免半成品态**：同时产出清单与证据时，目标目录必须不存在，先写私有暂存文件再整体 rename 发布（`require-evidence` 强制两者成对）。→ 判据：分两次写同一目录会出现"清单已在新、证据还是旧"的中间态；交付成对工件一律整目录原子发布。
 - **判重**：`not a signature` 0 · `selection evidence` 仅 `wb-code-review` 的评审语境 · `verbatim` 37 处但无一条谈"查询入档即泄露面"。**提升层**：工作流（检索留证的正确用法与禁区）／可复用 Skill（敏感查询改写规则）。触发词：selection evidence、sidecar digest、verbatim query、attestation、require-evidence。
+
+## r1563C-1 · 检索源"互斥不叠加"：一次只用一种搜索，且白名单不可被降级绕过（来源：docs.openclaw.ai `plugins/codex-harness/runtime-behavior`（5,906 字符），2026-12-23 r1563C 一手实拉；逐串命中 `A turn uses either Codex's hosted web_search or OpenClaw's managed web_search, never both` / `Hosted search unavailable and allowedDomains set` → `None, so the domain limits can't be bypassed` / `"cached" search uses live access on unrestricted turns` / `A supervised chat has no hosted search until its model is selected`）
+- **★两个搜索源互斥，绝不双开**：一轮只用内置 hosted 搜索**或**宿主托管搜索之一。选择规则：启用搜索但**没选托管 provider** → 用内置；**选了托管 provider** 或内置不可用/被禁 → 用托管；`tools.web.search.enabled: false` 或无工具的 run → 都不用。→ 判据：两源叠加会带来双重计费、重复抓取与结果不一致，配置上就要做成互斥开关。
+- **★降级不能绕过白名单**：内置搜索不可用**且**设了 `allowedDomains` 时，结论是**完全不用搜索**——原文 `so the domain limits can't be bypassed`。→ 判据：任何"备用通道"的判定顺序里，安全约束（域名白名单）优先于可用性；否则降级路径就是越狱路径。
+- **★"缓存"不是免网络的借口**：`"cached"` 搜索在**无限制轮次**走实时访问；受限轮次才只能用缓存。→ 判据：别把 cached 当默认省流量策略，它对结果新鲜度没有承诺。
+- **★受监督会话先选模型才有搜索**：模型未定之前完全没有 hosted 搜索，需先选模型再重试。→ 判据：排障顺序是先看"这轮有没有选定模型"，再怀疑搜索服务。
+- **判重**：`never both` 全库 2 处均在 hermes 会话生命周期（投递与续答互斥），与检索源无关；`allowedDomains` 到 `can't be bypassed` 的组合未落过；重叠约 20%。**提升层**：工具（搜索源互斥配置）／工作流（降级判定顺序：安全约束 > 可用性）。触发词：hosted vs managed search、never both、allowedDomains、cached search、supervised chat。
