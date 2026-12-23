@@ -88,7 +88,7 @@
 - 保留自其它 Python 方案的方法论（非复制代码，仅做法）：nature-figure 的「先确认证据架构 / 列用途再渲染 + 导出后审计」、easyplot 的「色带目录 + 色盲 / 灰度筛查」→ `palette()` 只收 Okabe–Ito / Tol / grayscale 三组公开色盲安全配色；scientific-figures 的「毫米级拼版 + style_guard / layout_guard 机检验收」（该仓无 LICENSE，仅参考方法）→ `figure_size()` 毫米定宽 + `verify_figure.py` 反读。
 - 未做 / 边界：不做拟合 / 统计检验 / 平滑；不生成 `.opju`；xlsx 只读第一张表；PDF MediaBox 若被压缩则宽度回读缺失（仅警告）。
 
-## 8. r1555A ArcGIS Pro 自动绘图教程实拉核验与纯 Python 专题地图落地（2026-12-23）
+## r1555A ArcGIS Pro 自动绘图教程实拉核验与纯 Python 专题地图落地（2026-12-23）
 
 ### 8.1 触发与原始教程核查
 - 抖音短链 `https://v.douyin.com/Q5i9UoQ_KLE/` 经 301 跳转解析为 `https://www.douyin.com/video/7721710995731592410`（视频 ID `7721710995731592410`，时长 14.838s，作者「蚕食清风」）。抽帧 15 张（1fps）画面：ArcGIS Pro 版式视图加载广东省边界底图，依次切换「少儿人口占比」（暖橙/红分级）「老年人口占比」（蓝色分级）等分级设色图与右侧排行榜面板，部分区县呈灰色留白（对应低值/空值浅色）与中间块状飞地/海域留白。
