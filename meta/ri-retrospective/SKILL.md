@@ -3,7 +3,7 @@ name: ri-retrospective
 description: "经验复盘与持续改进（Reflection Intelligence）。完成或失败后沉淀经验：比较预期与实际、根因分析、总结可复用规则；可提议修改 Skills/提示词/规则/工作流（未授权不改系统核心），支持跨事故聚合。当任务结束需要复盘、写事后总结、做根因分析，或把教训沉淀成规则/Skill 时使用。"
 module: RI
 modules: RI,EI
-version: 2.58.0
+version: 2.58.1
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -487,3 +487,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **落点**：复盘根因栏强制三列（区别性/一贯性/共识性）＋证据来源，缺列不得写「根因是某人/某环境」；单线索事件标「未证实，按折扣原则降级」，先补换对象/换时点/换人三类对照。
 - **判重**：全库 `共变模型`/`归因协变`/`区别性`/`distinctiveness` 0 专节；与 §r1324B 韦纳自利偏差（管归因动机与方向偏误）正交——本条管「用哪三份信息判断归因成立与否」；与 §r1244B 决策日志、§r1248B 反事实思维分工（那些提供跨时间/跨人对照数据）。四态=增，豆包自留地 0 落地。
 - **提升层**：工作流（根因三列证据表）／可复用 Skill（单线索降级与对照补采清单）。触发词：Kelley、covariation model、cube theory、distinctiveness、consistency、consensus、discounting principle、充分必要条件、单线索归因。
+
+## r1550A-3 · 运行失败先分三类：内存打满、日志撑爆、真超时——修法互不相同，峰值内存随"步数×每步输出"线性涨（来源：activepieces.com/docs/flows/managing-memory，16,660 B，2026-12-23 r1550A 一手实拉；逐串命中 `Memory Limit Exceeded` / `Log Size Exceeded` / `The output of every step. Each output stays until the flow finishes` / `The output of every round of a loop, not only the last round` / `Any files the flow downloads, creates or changes` / `Run failed due to exceeding the memory limit of 1024 MB`）
+- **★三种失败别混判**：`Memory Limit Exceeded`＝运行期工作区不够（大文件、超长列表、多轮循环）；`Log Size Exceeded`＝产出数据超出运行历史的保存上限（多步/多轮回传都很大）；`Timeout`＝真的跑太久。→ 判据：先按这两个必带状态名分流，再谈优化，别拿"加超时"治内存。
+- **★峰值内存的因果**：一次运行里同时驻留 = 触发数据 + **每一步的输出（跑完才释放）** + **循环每一轮的结果（不只最后一轮）** + 下载/生成的**文件本体** + Code 步吃进的数据；所以峰值≈步数×单步输出，长循环最容易炸。
+- **★对症四招**：只取需要的字段/行（别整表带进来）→ 循环重活拆到另一个流程/批处理 → 大 CSV 分批读 → **传文件引用不传文件内容**，Code 步只加载要用的部分。
+- **提升层**：工作流（失败归因与容量估算）／工具（分块与流式处理）。触发词：Memory Limit Exceeded、Log Size Exceeded、峰值内存、循环驻留。

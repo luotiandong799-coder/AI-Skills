@@ -197,3 +197,11 @@
 - **★凭证使用必须有人在机器前批准**：原话是"必须有人在 Gateway 主机上批准凭证使用"。→ 判据：无人值守场景不要开这条通道；与 r1505A-1 的"人在场才用已有登录档"是同一条纪律的两端（那条讲选 profile，本条讲开不开浏览器通道）。
 - **判重**：`--no-chrome` / `--chrome` 全库 0 命中；与 r1505A-1 重叠约 40%（都涉及"人在场"），独有增量是**开关位置与三层闸门的分工**（插件参数 / 受限策略强制 / before_tool_call）。
 - **提升层**：工具（开关与闸门落点）／工作流（凭证动作的人工批准点）。触发词：`--chrome`、`--no-chrome`、before_tool_call 管浏览器、approve credential use。
+
+## r1550A-2 · 浏览器自动化的取权限粒度在"标签组"，不在 profile：暂停活不过重启，选组模式才是可撤销的授权（来源：docs.openclaw.ai `tools/chrome-extension`，15,513 B，2026-12-23 r1550A 一手实拉；逐串命中 `Selected tabs exposes only tabs in the OpenClaw tab group` / `Pauses end when you restart Chrome` / `Fresh automatic pairings use All tabs` / `ready means the extension is connected, not that it can access any tabs` / `Not available: incognito tabs, internal pages such as chrome:// and chrome-extension://, existing blank tabs, and other tabs without a usable URL` / `Only one client can intercept requests in a tab` / `Clients share pause-on-attach; the latest change wins` / `After a dropped connection, take a fresh snapshot before you use refs` / `Failed commands are not repeated`）
+
+- **★两档授权模型**：**All tabs** 暴露该 profile 全部可用标签（弹窗里"本页暂停/本页允许"是临时开关，**Chrome 一重启就失效**）；**Selected tabs** 只暴露落在 OpenClaw 标签组里的页，移进=授权、移出=撤销——要可审计、可撤销的授权，用选组模式，别用暂停开关。
+- **★配好不等于能访问**：`ready` 只表示扩展连上了，不代表有任何标签权限；`storeInstallRequests=missing/foreign/invalid` 与 `storeDiscovered` 也不证明连接可用。→ 判据：报告"浏览器已就绪"之前必须**列一次可操作标签**。
+- **★天然不可用的页面**：隐身窗口、`chrome://` / `chrome-extension://`、空白页、无可解析 URL 的页；`file://` 还要 Chrome 侧单独允许。→ 判据：别把"打不开"一律当脚本 bug，先判页面类型。
+- **★多客户端共用一个标签就互相踩**：同一标签**只能有一个客户端拦截请求**；**暂停-附着是共享状态，后改的赢**；一端导航会让另一端的元素引用全部失效。→ 判据：并发自动化要么各占标签、要么串行；掉线/导航后**先重新快照再引用**，失败的命令不做自动重放（重放可能双击）。
+- **提升层**：工具（浏览器授权粒度）／工作流（并发协作纪律）。触发词：tab group、Selected tabs、pause-on-attach、CDP ref 失效、ready 不等于可用。

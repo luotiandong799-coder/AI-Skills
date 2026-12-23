@@ -282,3 +282,10 @@
 - **★busy 先查残留进程**：报 busy 就停掉剩余 OpenClaw 进程再重试；Linux 上服务停了但子进程还在，Doctor 与更新会直接拒绝运行。JSON 输出给 db/WAL 大小、freelist pages、page size、auto_vacuum 前后值、reclaimed bytes 与 `quick_check`/`integrity_check` 结果，正好当验收证据。
 - **判重**：`auto_vacuum`、`freelist`、`state-sqlite` 全库 0 命中；与 §「标记→硬删两段」分工：那条讲**为何删了不瘦**，本条讲**怎么真正归还 + 三道前置（停机/schema/进程）**，重叠约 35%。
 - **提升层**：工具（compact 前提与输出字段）／工作流（清理→停机回收→验收三段）／可复用 Skill（"清理验收看字节，不看条数"）。
+
+## r1550A-1 · 知识库配额按"操作次数"计，循环里的检索节点每轮都扣：批量导入前先算账（来源：docs.dify.ai `use-dify/knowledge/knowledge-request-rate-limit`，4,026 B，2026-12-23 r1550A 一手实拉；逐串命中 `classic and agent knowledge bases share it` / `Each run of a Knowledge Retrieval node, or each pass when the node sits inside an Iteration or Loop. A loop over many items can reach the limit on its own` / `Each uploaded file, twice: once when you add it, and once when processing starts` / `Each retrieval test, change to golden questions, and evaluation. Opening a golden question to edit it counts too, even without saving` / `Searches from your apps, through the Agent Knowledge Retrieval node or the new Agent` / `A streaming query counts once, when you start it`）
+- **★配额是把尺子，量的是"操作次数"不是"文档数"**：经典库与 agent 库**共用**同一份每分钟限额；建/删库、改设置、文档增删改与下载、处理暂停恢复重试、chunk 增删改（含子 chunk 与批量导入）、每次检索测试、每次 Service API 调用（**流式按启动算一次**）都计。
+- **★循环会把配额吃光**：`Knowledge Retrieval` 节点**每运行一次算一次，放在 Iteration/Loop 里每轮都算**——"一个循环跑 50 条"不是一次查询，是 50 次。→ 判据：批量任务先在库外合并条件、缩到少量检索，或改成一次检索多次复用，别在循环体里挂着检索节点。
+- **★上传算两次、打开即算一次**：agent 库每个上传文件**添加时一次、开始处理时一次**；golden question **点开编辑就算，不保存也算**。→ 判据：批量上传/编审前排好批次，别用"点开看看"代替浏览。
+- **★不计入的白名单**（可用于省配额）：应用侧搜索（Agent Knowledge Retrieval 节点、新 Agent）、定时同步、查看库与文档、CLI 读取、Chatbot/文本生成/旧版 Agent 的搜索、Notion/网站同步、重命名文档、平台内元数据管理（走 Service API 的元数据改动作算）。
+- **提升层**：工作流（配额预算与循环设计）／工具（省配额的读法）。触发词：知识库配额、Knowledge Retrieval 循环、上传算两次、共享限额。
