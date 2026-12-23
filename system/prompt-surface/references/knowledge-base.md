@@ -232,3 +232,12 @@
 - **★草稿默认开着时，静默回合要显式声明"需要回复"**（`progressRequiresReply: true`），否则"安静"会变成不回复；审批与媒体仍照常投递。
 - **提升层**：工作流（可观测性分级）／输出校验（进度声明的真假）／可复用 Skill（"安静模式三必留"）。
 - **判重**：`quiet progress` 0 · `tool rows` 0；与既有"工具行/进度呈现"条款（§r1512 系列）分工：那些管**是否呈现**，本条管**关掉之后哪些必须留、返回值怎么算**，重叠 <20%。
+
+## r1568B-2 · 引用的"出处"是有寿命的：来源标识两分钟过期、被编辑即作废（来源：docs.openclaw.ai `plugins/google-meet/tool-and-modes`，1,068 词，2026-12-24 r1568B 一手实拉；逐串命中 `When the request comes from meeting chat or captions, pass the sourceId from the context. Do not remove it` / `Direct operator commands may omit it` / `A sourceId expires two minutes after OpenClaw first sees the message` / `Edits and page changes also make it invalid` / `Call participation_context again for a new one`）
+
+- **规则**：动作请求若来自"会议聊天/字幕"这类**转述来源**，必须把上下文里的 `sourceId` 带上、不许剥掉；**只有操作者本人直接下的命令可以省**。
+- **寿命**：`sourceId` 在系统首次看到消息后**两分钟**过期；**消息被编辑、页面发生变化**都会让它失效。失效后要重新取上下文拿一个新的，不能沿用。
+- **为什么值得抄**：这是"把外部内容当数据"的**时间维度补充**——既有条款解决了"谁说的"（身份），这条解决"什么时候说的"（时效）。陈旧的引用被当新指令，等于让两分钟前的一句话获得永久授权。
+- **配套**：空动作清单＝当前不可做（不是重试信号），与 §r1567B-2 的"安静模式"分层：那条管"该不该说"，本条管"该不该信这条来源"。
+- **判重**：`participation_context` 0；全库 `sourceId` 7 文件（均为接口字段名）；"间接注入/把外部内容当数据"89 文件 219 处，重叠约 30%，**增量是"来源标识自身失效条件"**。
+- **提升层**：工作流（输入准入）／工具（sourceId 透传）／可复用 Skill（引用会过期）。触发词：sourceId、两分钟过期、编辑即失效、operator 可省、空清单。

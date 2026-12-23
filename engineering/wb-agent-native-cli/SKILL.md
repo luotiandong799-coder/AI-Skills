@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.26
+version: 1.17.27
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -384,3 +384,9 @@ modules: EI
 - **★节点文件不同步、无本地回退、并发写不合并**：改前先读，别当云盘。
 - **★退役顺序**：停写手→拷出并校验→移除 file-transfer 绑定与 `agentWorkspace`→移除配对→删沙箱与 provider；只删 profile 不搬文件。
 - **提升层**：工作流／工具／可复用 Skill。触发词：worker run 退沙箱、stateDir 唯一、cleanup 失败、无本地回退、退役顺序。
+## r1568B-3 · "我发出去了"分三级证据：到达本机虚拟麦克风 ≠ 对方听见 ≠ 是这一句（来源：docs.openclaw.ai `plugins/google-meet/tool-and-modes`，1,068 词，2026-12-24 r1568B 一手实拉；逐串命中 `speechOutputVerified: true means the speech reached the local virtual microphone. Ask a second participant to confirm that they can hear it` / `outputGeneration / verifiedOutputGeneration: Equal values mean the current speech, not an older one, was confirmed` / `lastOutputLoopbackCorrelation: How closely the captured audio matches the assistant speech` / `speechReady: false means OpenClaw did not send the intro/test phrase` / `the default browser capture reports Isolated browser playback` / `leave closes tabs that OpenClaw opened. It leaves your own tabs open`）
+- **★三级证据别混用**：① `speechReady`（有没有真发出去）② `speechOutputVerified`（**到达本机虚拟麦克风**，仅此而已）③ 对方是否听见（**只能问第二个人**）。把 ② 当 ③ 汇报＝谎报成功。
+- **★"确认过"要对得上代次**：`outputGeneration` 与 `verifiedOutputGeneration` **相等**才说明确认的是**当前这句**；不等就是在确认一句旧话（典型失败：上一句的回路信号被当成本句的）。
+- **★默认浏览器采集会报 `Isolated browser playback`**——音频根本没进对方通道，此时任何"已验证"都不成立。
+- **★清理只关自己开的东西**：`leave` 只关它自己开的标签页，用户自己的标签一律留着。
+- **提升层**：工具（三字段判读）／可复用 Skill（回声≠送达；代次要对齐）。触发词：speechOutputVerified、outputGeneration 对齐、Isolated browser playback、只关自己开的标签。

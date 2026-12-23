@@ -28014,3 +28014,13 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据**：开长任务前先写清"完成条件"与"什么情况算需要人来定"，否则跑十轮也只是在动。
 - **判重**：库内"类型化阻断"0 命中、`producer metadata` 0 命中；与 `wb-execute-discipline` 既有"停手条件"重叠约 35%，增量在**目标存状态 + 阻断分类 + 四道续跑闸门**。**提升层**：工作流（长任务治理）。
 - 触发词：goal as thread state、typed blocker、工具成功≠目标达成、hidden continuation 上限、无进展两次即停。
+
+## r1568B-1 · 副作用动作靠"自选幂等键"防重复：结果不明用同一个键重发，绝不换新键重试（来源：docs.openclaw.ai `plugins/google-meet/tool-and-modes`，1,068 词，2026-12-24 r1568B 一手实拉；逐串命中 `Call participation_context with sessionId before participate` / `It lists the actions available in the current session. An empty list means none are available` / `Pass the listed action object in participationAction, with a requestId you choose` / `To check an unclear response, send the same requestId again. This never repeats the action` / `An uncertain result means the action may have happened, even after a cancellation. Do not retry it with a new requestId, or it can happen twice` / `A rejected request may return correctionOf`）
+
+- **三步固定顺序**：① `participation_context` 取"当前可用动作清单"（**空清单＝此处不能做**，不是参数没调对）；② 在 `participate` 里带上**你自己选的 `requestId`**；③ 结果不明时**用同一个 `requestId` 原样重发**——服务端把它当"查一下这条办没办"，不会重复执行。
+- **★最反直觉的一句**："不确定的结果意味着**它可能已经发生了**，哪怕你取消过；**不要用新 requestId 重试**，否则会做两次。"——这就是"取消不等于没执行"的幂等版。
+- **更正通道是唯一的例外**：被拒的请求可能回 `correctionOf`，允许发**一次**新 requestId 的更正请求，必须沿用同一个 `correctionOf`、同一个来源、同一个动作类型；不是无限重试。
+- **为什么自选键比服务端生成好**：键在你手里，"我重发的是同一件事"这件事才可证明；服务端生成的 id 每次不同，重试就变成新动作。
+- **落地写法**：任何有副作用的调用（发消息、建会话、转账类、写文件到共享区）都先落一个本地 `requestId = hash(意图+目标+内容摘要)` 到自己的记录里，重试只读这个键；"结果不明"的状态必须**保持未决**，不许标成功也不许标失败。
+- **判重**：`correctionOf` 0 命中、`participation_context` 0；全库 `requestId` 17 个文件多为"接口参数"层面；与本技能既有"断链不重放"（r1342B 系）重叠约 35%，**增量＝给"不重放"一个可执行机制（自选键＋同键重发＋correctionOf 单次更正）**。
+- **提升层**：工具（幂等键）／工作流（未决状态）／可复用 Skill（"不确定"是一种终态）。触发词：requestId、同键重发、correctionOf、不确定即可能已发生、空清单即不可做。

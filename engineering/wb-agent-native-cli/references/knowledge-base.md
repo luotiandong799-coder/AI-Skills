@@ -337,3 +337,13 @@
 - **★退役有固定顺序，删 profile 不搬文件**：先**停所有写手**→把文件拷到新工作区并校验→移除该 agent 的 file-transfer 绑定与 `worker.agentWorkspace`→（必要时）移除配对→删沙箱与 provider；**只删 worker profile 不会移动任何文件**，**回收会话也不会删沙箱或配对**。
 - **提升层**：工作流（生命周期顺序与退役清单）／工具（stateDir 与 run 语义）／可复用 Skill（"退出范围"与"删除范围"要先问清）。
 - **判重**：`one node per state directory` 0；与 §r1567C-2 分工：C-2 管**隔离与可用性证明**，本条管**生命周期与退役顺序**，重叠 <20%。
+
+## r1568B-3 · "我发出去了"分三级证据：到达本机虚拟麦克风 ≠ 对方听见 ≠ 是这一句（来源：docs.openclaw.ai `plugins/google-meet/tool-and-modes`，1,068 词，2026-12-24 r1568B 一手实拉；逐串命中 `speechOutputVerified: true means the speech reached the local virtual microphone. Ask a second participant to confirm that they can hear it` / `outputGeneration / verifiedOutputGeneration: Equal values mean the current speech, not an older one, was confirmed` / `lastOutputLoopbackCorrelation: How closely the captured audio matches the assistant speech` / `speechReady: false means OpenClaw did not send the intro/test phrase` / `the default browser capture reports Isolated browser playback` / `leave closes tabs that OpenClaw opened. It leaves your own tabs open`）
+
+- **三级证据**：① `speechReady` ——有没有真的发出；② `speechOutputVerified` ——**到达本机虚拟麦克风**（页面明写"要请第二个参会者确认能听见"）；③ 对方听见 ——只能由人确认。**把 ② 当 ③ 汇报就是谎报成功。**
+- **代次对齐**：`outputGeneration` 与 `verifiedOutputGeneration` **相等**才算"确认的是当前这句"；不等＝在确认一句旧话。回路相关性用 `lastOutputLoopbackCorrelation` 看"抓到的音频多像助手说的话"，别只看"有信号"。
+- **默认采集会骗人**：默认浏览器采集会报告 `Isolated browser playback`——音频在自己这一侧回放，根本没进对方通道，此时一切"已验证"都不成立。
+- **清理边界**：`leave` 只关它自己开的标签页，用户自己的标签一律留着（与 §r1567C-3 的"删自己建的"同一条纪律）。
+- **推广到非语音场景**：任何"投递到外部"的动作都有同样的三级台阶——**调用返回成功**（①）／**落在本地队列或模拟器**（②）／**对端真的收到**（③）。报告时必须说清停在哪一级。
+- **判重**：`outputGeneration` 0、`speechOutputVerified` 0；与 §r1567A-1（只有 sent 才算送达）重叠约 30%——那条讲**投递状态四种**，本条讲**"本地确认"与"对端确认"之间的代次对齐**。
+- **提升层**：工具（三字段判读）／可复用 Skill（回声≠送达、代次要对齐）。触发词：speechOutputVerified、outputGeneration 对齐、Isolated browser playback、只关自己开的标签、本地确认≠对端收到。
