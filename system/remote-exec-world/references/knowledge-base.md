@@ -267,3 +267,10 @@
 - **★出站网络不归编排层管**：`Outbound network access is your provider's policy`，编排层**不改云厂商防火墙**。→ 判据：**"沙箱/网关替我挡网络"是幻觉**，出站限制必须在云侧配。
 - **提升层**：工具（凭证一次性 + 哈希存储 + 过期拒绝）／工作流（控制面发布、secrets 单独投递）／可复用 Skill（"远端只拿命令与文件，不拿模型与令牌"）。
 - **判重**：库内 `worker credentials` 0 · `stores only its hash` 0 · `GitHub publication` 0；与既有"placement/派发/会话存活"条款分工：那些管**派到哪台、断了怎么办**，本条管**哪些东西永远不下沉**，重叠约 25%。
+
+## r1566A-1 · 隔离随装配而来：失败即降级 + CLI 容器同信任 + 三条硬边界（来源：docs.openclaw.ai `install/docker/compose-operations`，251,761 B HTML / 7,854 字正文，2026-12-23 r1566A 一手实拉）
+
+- **失败即降级**：沙箱设置脚本跑不完时把 `agents.defaults.sandbox.mode` 设为 `off`，流程仍以成功结束。→ 验收动作固定为"回读 sandbox.mode"，不以退出码为准。
+- **同信任容器**：`openclaw-cli` 与网关共享 `network_mode: service:` + `pid: service:`，可经 127.0.0.1 直连、可向网关进程发信号；停网关连带停 CLI。→ 自建 compose 两键成对；不把 CLI 当低权限旁路。
+- **硬边界**：宿主 docker socket 不得挂进 agent 沙箱；容器以 UID 1000 跑，挂载目录属主不一致会被判 suspicious ownership 而拒绝加载插件；只修出错目录，不递归 chown 整个挂载项目。
+- **提升层**：工具／工作流／可复用 Skill（"可选安全项失败即降级"是通用默认风险）。

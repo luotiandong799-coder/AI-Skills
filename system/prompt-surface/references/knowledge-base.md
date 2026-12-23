@@ -215,3 +215,11 @@
 - **★要真排队得显式切换**：`/queue followup`、`/queue collect` 才把默认行为改成排队。→ 判据：多步任务想"等这轮完了再按序处理"，先改队列模式。
 - **★诊断上传是可审计的向外发送**：批准 `/diagnostics` 时会把该线程（及其子代理）日志经 harness 的 feedback 功能发给厂商，回复里列出通道、会话 ID、线程 ID 与 `resume` 命令；拒绝或忽略则**什么都不发、也不显示 ID**。→ 判据：把"诊断"当本地操作是错的，它是一次带清单的外发。
 - **判重**：`queue-and-feedback` 0 · `steer` 0 · `Recorded doesn't mean` 0；与 §r1562A-1（注入通道）分属"静态指令面"与"运行期消息流"，重叠 <15%。**提升层**：工具（队列模式与退回条件）／工作流（补发前的确认顺序）。触发词：steer、/queue followup、quiet period、waits for the next turn、recorded not read、diagnostics upload。
+
+## r1566A-3 · 频道历史的重建口径：每轮现取 + 三类排除 + 读失败不阻断（来源：docs.openclaw.ai `channels/discord/sessions-and-events`，272,287 B HTML，2026-12-23 r1566A 一手实拉）
+
+- 每轮从平台现取最近历史（重启后亦然），剔除会话起点前消息、自身输出、已回答请求 → 常少于 limit，属设计。
+- 线程只读线程不读父转录；父频道上下文不会自动继承。
+- 历史读取失败：记日志、继续本轮；缺历史按信息不足回答并标注。
+- 频道补充上下文（topic 等）按 untrusted 进入；白名单只管触发权，不做脱敏。
+- **提升层**：工作流／可复用 Skill。

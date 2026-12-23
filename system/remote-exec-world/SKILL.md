@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.15
+version: 1.10.18
 agent_created: true
 module: SI
 modules: SI
@@ -280,3 +280,11 @@ description: >-
 - **★出站网络不归编排层管**：`Outbound network access is your provider's policy`，编排层**不改云厂商防火墙**。→ 判据：**"沙箱/网关替我挡网络"是幻觉**，出站限制必须在云侧配。
 - **提升层**：工具（凭证一次性 + 哈希存储 + 过期拒绝）／工作流（控制面发布、secrets 单独投递）／可复用 Skill（"远端只拿命令与文件，不拿模型与令牌"）。
 - **判重**：库内 `worker credentials` 0 · `stores only its hash` 0 · `GitHub publication` 0；与既有"placement/派发/会话存活"条款分工：那些管**派到哪台、断了怎么办**，本条管**哪些东西永远不下沉**，重叠约 25%。
+
+## r1566A-1 · 隔离是"装配的产物"，装配失败会被降级成"关掉沙箱"，而 CLI 容器与网关是同一信任域（来源：docs.openclaw.ai `install/docker/compose-operations` 251,761 B HTML / 7,854 字正文，2026-12-23 r1566A 一手实拉；逐串命中 `If sandbox setup can't complete, the script sets agents.defaults.sandbox.mode to off` / `Never mount the host Docker socket into agent sandbox containers` / `openclaw-cli shares the Gateway container's network and process namespace` / `keep both network_mode: "service:openclaw-gateway" and pid: "service:openclaw-gateway"` / `The CLI container can reach the Gateway over 127.0.0.1 and can see and signal its processes. Trust it as much as the Gateway.` / `Stopping the Gateway container also stops any running CLI container.` / `blocked plugin candidate: suspicious ownership (... uid=1000, expected uid=0 or root)` / `The image runs as node (UID 1000)` / `Do not recursively change ownership of a mounted project`）
+
+- **★"安装成功"不等于"隔离开着"：踩坑的默认行为是失败即降级。**装沙箱的脚本在准备不完整时**不报错退出，而是把 `agents.defaults.sandbox.mode` 写成 `off`**——于是整套流程以退出码 0 结束，能力表面可用，隔离已经没了。→ 判据：装完**必须回读 `sandbox.mode` 的实际值**（配置读取命令会隐藏 secrets，但模式这类非敏感键能读），**不能以脚本成功与否当验收**；同理任何"可选安全项装配脚本"，失败路径都要问一句"它把哪个开关关掉了"。
+- **★CLI 容器与网关共享网络与进程命名空间 = 同信任级，不是"辅助工具"。**`openclaw-cli` 与网关共用 `network_mode: service:` 与 `pid: service:`，**能经 `127.0.0.1` 直连网关、能看见并向网关进程发信号**；官方口径是"按信任网关同等程度信任它"，且**停网关会连带停掉在跑的 CLI 容器**。→ 判据：自建 compose 时这两个键**必须成对写**（漏 `pid:` 就只剩网络共享），并且**不要把 CLI 容器当低权限旁路**去跑不可信脚本。
+- **★三条硬边界：宿主 docker socket 不进口沙箱；属主必须等于进程用户；挂载目录不做递归 chown。**① `Never mount the host Docker socket into agent sandbox containers`——挂进去等于把宿主机控制权交给沙箱；② 镜像以 `node` UID 1000 运行，**挂载目录属主不是 1000 时插件会被判 `suspicious ownership (uid=1000, expected uid=0 or root)` 而拦下**（错误信息里 expected 写的是 root，实际要的是"与进程用户一致"）；③ 修权限只改出错的那一个目录，**不要对挂载的项目目录递归改属主**。
+- **提升层**：工具（装配失败检测点、socket 禁挂）／工作流（装完回读安全开关、compose 两键成对）／可复用 Skill（"可选安全项失败即降级"要当成默认风险来查）。
+- **判重**：全库 `sets agents.defaults.sandbox.mode` 0 · `network and process namespace` 0 · `suspicious ownership` 0；与 §r1556C-1 分工——那条讲**哪些东西不下沉到远端**，本条讲**本机隔离装配失败后的降级与同信任容器**，重叠约 15%。

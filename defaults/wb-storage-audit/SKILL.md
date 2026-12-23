@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.20
+version: 1.17.23
 module: SI
 modules: SI,EI
 ---
@@ -422,3 +422,11 @@ modules: SI,EI
 - **★修复纪律**：先停 Gateway 再 `doctor --fix` 或还原；`openclaw-quarantine.sqlite`（记录哪些库损坏）不许删；主库丢了但 `-wal`/`-shm` 还在，要先补回主库再迁移；btrfs 上用 `chattr +C`（NOCOW）防 CoW 碎片拖慢写入。
 - → **提升层**：工作流（损坏排查判定顺序）／工具（full-integrity-check、preflight）／可复用 Skill（"先分级再动手"检查项）。触发词：no-proof≠损坏、degraded、503 Retry-After、quarantine 不许删、-wal/-shm 孤儿、NOCOW、full-integrity-check。
 
+
+## r1566A-2 · "状态目录"是凭据而不是数据：明文令牌、网络盘 SQLite、单属主三条红线（来源：docs.openclaw.ai `install/docker/networking-and-storage` 242,117 B HTML / 5,921 字正文，2026-12-23 r1566A 一手实拉；逐串命中 `OAuth tokens are stored as plaintext in the config directory. Treat it and its backups as credentials` / `OPENCLAW_AUTH_PROFILE_SECRET_DIR` / `Keep it separate from the config directory` / `Network mounts (NFS, SMB, or CIFS) can corrupt SQLite databases, and a named volume can still use a network driver` / `Run only one Gateway per state volume` / `stop the Gateway, back up the state, move the whole state directory and any custom database paths to local storage, then start again` / `If the disk fills up, check media/, logs/, the SQLite databases, and installed plugins in the config directory`）
+
+- **★配置目录要当凭据审计，不是当数据目录审计。**`openclaw.json` 同目录里放着 **明文 OAuth token、`.env`、数据库、登录态与已装插件**——官方原话是"把它和它的备份当凭据对待"；唯一加密的旧 OAuth 恢复钥放在**另一个目录**（`OPENCLAW_AUTH_PROFILE_SECRET_DIR`，`/home/node/.config/openclaw`），且**要刻意与配置目录分开**。→ 判据：报"磁盘占用"时，凡是落在这个目录里的文件，**报告措辞要按敏感处理**（不贴内容、不外传备份、不把备份丢进同步盘）；"备份配置目录"等于"备份凭证"。
+- **★SQLite 不许住网络盘，命名卷也不安全。**`NFS / SMB / CIFS` 会**损坏 SQLite 数据库**，而"命名卷"仍可能由网络驱动提供——所以"用了 volume 就没事"是错的。迁移顺序固定：**停服务 → 备份状态 → 整目录＋自定义库路径一起搬到本地盘 → 再启动**。→ 判据：盘满/库坏之前先看这条路径是不是挂在网络存储上；doctor 对网络路径会告警，别当噪音。
+- **★一个状态卷只服务一个实例，磁盘满按固定顺序查。**`Run only one Gateway per state volume`——同卷双实例即并发写同一 SQLite；盘满排查顺序是 **`media/` → `logs/` → SQLite 库文件 → 配置目录里的已装插件**。→ 判据：报"空间不够"时先按这四处定位大户，再谈清理；同卷双开属于"结构性冲突"不是"偶发占用"。
+- **提升层**：工作流（容量审计的敏感面判定、迁移四步、盘满排查顺序）／可复用 Skill（"状态目录 = 凭据 + 单写者 + 本地盘"三红线）。
+- **判重**：全库 `Treat it and its backups as credentials` 0 · `can corrupt SQLite databases` 0 · `one Gateway per state volume` 0；与 §r1553B-3（压缩库前先停服）/§r1556A-2（库坏了怎么判）分工：那两条管**库的操作与健康判定**，本条管**库放在哪、谁能写、目录算什么等级**，重叠约 20%。

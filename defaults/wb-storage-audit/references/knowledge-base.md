@@ -319,3 +319,10 @@
 - **★启动不全量扫，"平时没事"不能当证明**：启动/更新/自动维护都不整库扫描，坏页要等被读到才暴露；日常 `doctor` 是快检＋对将迁移的表全检；要查**索引与表不一致**必须显式跑 `--full-integrity-check`。
 - **★修复纪律**：先停 Gateway 再 `doctor --fix` 或还原；`openclaw-quarantine.sqlite`（记录哪些库损坏）不许删；主库丢了但 `-wal`/`-shm` 还在，要先补回主库再迁移；btrfs 上用 `chattr +C`（NOCOW）防 CoW 碎片拖慢写入。
 - → **提升层**：工作流（损坏排查判定顺序）／工具（full-integrity-check、preflight）／可复用 Skill（"先分级再动手"检查项）。触发词：no-proof≠损坏、degraded、503 Retry-After、quarantine 不许删、-wal/-shm 孤儿、NOCOW、full-integrity-check。
+
+## r1566A-2 · 状态目录三条红线：明文凭据 / 网络盘 SQLite / 单属主（来源：docs.openclaw.ai `install/docker/networking-and-storage`，242,117 B HTML，2026-12-23 r1566A 一手实拉）
+
+- 配置目录内明文存 OAuth token、`.env`、库、登录态与插件；恢复钥单独放 `OPENCLAW_AUTH_PROFILE_SECRET_DIR`，刻意与配置目录分离。→ 备份配置目录＝备份凭据；容量报告按敏感处理。
+- NFS/SMB/CIFS 会损坏 SQLite；named volume 也可能走网络驱动。迁移顺序：停 → 备份 → 整目录＋自定义库路径搬本地 → 启。
+- 一个状态卷只许一个实例；盘满排查顺序 media/ → logs/ → SQLite → 已装插件。
+- **提升层**：工作流／可复用 Skill。

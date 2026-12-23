@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.18
+version: 1.5.21
 modules: CI,OI
 agent_created: true
 module: CI
@@ -228,3 +228,12 @@ description: >-
 - **★要真排队得显式切换**：`/queue followup`、`/queue collect` 才把默认行为改成排队。→ 判据：多步任务想"等这轮完了再按序处理"，先改队列模式。
 - **★诊断上传是可审计的向外发送**：批准 `/diagnostics` 时会把该线程（及其子代理）日志经 harness 的 feedback 功能发给厂商，回复里列出通道、会话 ID、线程 ID 与 `resume` 命令；拒绝或忽略则**什么都不发、也不显示 ID**。→ 判据：把"诊断"当本地操作是错的，它是一次带清单的外发。
 - **判重**：`queue-and-feedback` 0 · `steer` 0 · `Recorded doesn't mean` 0；与 §r1562A-1（注入通道）分属"静态指令面"与"运行期消息流"，重叠 <15%。**提升层**：工具（队列模式与退回条件）／工作流（补发前的确认顺序）。触发词：steer、/queue followup、quiet period、waits for the next turn、recorded not read、diagnostics upload。
+
+## r1566A-3 · 频道历史是"每轮现取 + 三过滤"，拿到的条数天然少于上限；读失败不进阻断（来源：docs.openclaw.ai `channels/discord/sessions-and-events` 272,287 B HTML / 12,124 字正文，2026-12-23 r1566A 一手实拉；逐串命中 `Recent history comes from Discord on each turn, also after a Gateway restart` / `Messages before the session started, the bot's own output, and requests already answered are left out, so you can get fewer messages than the limit` / `If a history read fails, OpenClaw logs it and continues the turn` / `Channel topics reach the model as untrusted context. Allowlists control who can trigger the agent; they do not redact supplemental context` / `Thread turns read the thread, not its parent`）
+
+- **★历史是重建的，不是回放的：每轮现取，且固定三类排除。**Discord 侧"每轮都从平台现取最近历史"（网关重启后也照样现取），然后**剔除①会话开始之前的消息、②机器人自己的输出、③已经回答过的请求**——因此**实际进 prompt 的条数经常少于配置的 limit**，这是设计而非故障。→ 判据：看到"历史比预期短"先想三过滤，**不要靠调大 limit 补**；反过来，跨渠道搬这套逻辑时，**"自己的输出不回灌"和"已答的不重问"是省 token 的第一步**，比截断更有效。
+- **★线程读线程、不读父频道：上下文边界由容器决定。**`Thread turns read the thread, not its parent`，且线程默认**不复制父转录**（要复制得显式打开继承）。→ 判据：**"我在父频道说过"不等于子会话知道**；要在子会话里用父上下文，必须显式把摘要注入，而不是指望继承。
+- **★历史读取失败只记日志、继续本轮：可观测性缺陷不能升级成对话阻断。**`If a history read fails, OpenClaw logs it and continues the turn`。→ 判据：**上下文补齐是"尽力而为"的一层**，缺历史时按"信息不足"继续，并在回答里标注不确定，而不是把整轮判失败。
+- **★触发白名单不负责脱敏：补充上下文按不可信内容对待。**频道 topic 这类"顺带塞进来的补充上下文"**以 untrusted 身份进入模型**，而 allowlist 只管"谁能触发 agent"。→ 判据：**准入控制与内容净化是两层**，别用"我开了白名单"当成"上下文已消毒"（包裹/剥离那一层另见 `wb-execute-discipline` 的 `EXTERNAL_UNTRUSTED_CONTENT` 条款）。
+- **提升层**：工作流（历史重建三过滤、线程边界）／可复用 Skill（"补齐失败继续跑 + 标注不确定"的降级范式）。
+- **判重**：全库 `before the session started` 0 · `already answered are left out` 0 · `fewer messages than the limit` 0 · `continue the turn` 0；与 §r1562B-2（轮内插入消息的合并语义）分工：那条管**同一轮内新消息怎么进**，本条管**轮与轮之间历史怎么重建成 prompt**，重叠约 20%。
