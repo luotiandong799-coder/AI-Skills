@@ -3131,3 +3131,23 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★Retry-After 有两种写法，只认数值那种**：数值（秒）当等待依据，**上限 300 秒**；`HTTP-date` 形式**当前不支持**——对方回日期等于没给提示。→ 判据：对接第三方限流时先确认它回的是秒数还是日期，回日期就得自己兜底退避。
 - **★四个旋钮就够，且批次结果要保序**：`batch_size`（默认 5）/ `delay_between_batches`（默认 0）/ `max_rate_limit_retries`（默认 3）/ `column_name`（命中哪列当输入）；输出固定带 `text_input`、`model_response`、`batch_index` 三列，**用 `batch_index` 回连原行**而不是靠顺序。→ 判据：批量结果写回表格时以 `batch_index` 为键，重试后行序会变。
 - **提升层**：工作流（批量跑卷的降载策略）／工具（Batch Run 参数与输出列契约）／可复用 Skill（429 处置决策：缩批 → 退避 → 降并发上限）。
+
+## r1554A-3 · 评测 runner 先取回产物再销毁沙箱：rc=0 只代表进程退出，判分以产物可解析为准
+
+- **来源与验证状态**：2026-12-23 Harness² `k=2` 试跑第一轮实测暴露的 runner 框架 bug（不是模型任务失败），已修复并在干净目录重跑确认基线正常出分（0.0 分与 GBK 崩溃 unscored 区分开）。
+- **事故现场**：`RolloutRunner.run()` 把 `out_json = tmp_p / "output.json"` 放在 `with tempfile.TemporaryDirectory(prefix="h2roll_") as tmp:` 内执行，却缩进在 `with` 块外执行 `out_json.exists()` 与 `read_text()`。`TemporaryDirectory.__exit__` 已递归删除整个目录，于是出现 `rc == 0`、`stdout.txt` 0 字节、`stderr.txt` 0 字节，但 `score.json` 写着 `graded: false, score: null, error: "runner produced no output.json"` 的矛盾记录。第一次基线两个 rollout 因此全部为 None。
+- **根因判别法**：看到 `rc=0` + 空 stderr + “未产出文件”时，先怀疑**测试框架的读取时机/路径映射**（临时目录销毁、cwd 不一致、容器卷未挂载），再怀疑被测脚本——本例 runner 脚本其实已正常写出文件。
+- **修正后代码顺序**（伪代码骨架）：
+  ```python
+  with tempfile.TemporaryDirectory() as tmp:
+      # 执行子进程 -> 在 with 内部立刻取回 rc/stdout/stderr 与产物字节
+      cp = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=15)
+      out_text = out_path.read_text(encoding="utf-8") if out_path.exists() else None
+  # with 外只做已取回数据的解析与判分
+  ```
+- **三道闸分离**：
+  - 进程层：`rc == 0` → 可写 `.adapt_complete` 标记（对齐 runmark 语义）；
+  - 产物层：沙箱存活期取回的 `out_text` 非空且 `json.loads` 成功为 dict → 否则 `graded=False, score=None`；
+  - 判分层：`score_output(pred, gold)` 成功才 `has_grade=True`；账本 `ledger.rollout(label)` 按逻辑执行记录，不因为 unscored 而漏记 R，也不把 `score=None` 当 0 拉低均值。
+- **双键查重**：全库 `TemporaryDirectory` 与 `临时目录销毁` 写入前均 0 命中；区别于 r1505C-1 的“agent 自报状态成功≠任务成功”（那条管 agent 自报与业务结果，本条管评测 harness 的沙箱生命周期与证据回收时序）。
+- **提升层**：工具（评测执行器实现）／工作流（失败归因先看 stderr/rc 再判模型）。

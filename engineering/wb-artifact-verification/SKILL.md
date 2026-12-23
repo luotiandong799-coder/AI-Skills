@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.606.0
+version: 2.607.0
 agent_created: true
 module: VI
 modules: VI
@@ -455,30 +455,11 @@ modules: VI
 - **判重**：`锚点` 已有 r1354C/ci-context 的"投影可重放"（重放视图），本条是**单条引用的定点读取与原语拒绝语义**，重叠约 30%。**提升层**：工具（读取原语）／工作流（引用可复核）。触发词：anchor read、三件套、omit offset、empty not tail、closed interval、false end of history。
 
 ## r1496B-2 · 交付要附"检查程序＋执行轨迹"：检查来自需求编译，不是事后自评；未满足的检查必须显式列出来（来源：Hugging Face `ibm-research/programmatic-inference` 2026-12-14，17,629 字符，2026-12-21 r1496B 实拉全文；逐串命中 `Program Generator` / `Executor` / `an answer you can inspect` / `4.7 points at 3B and 5.3 points at 8B` / `42.1 vs 41.0`；与 §r1493B-1 的边界：那条只讲"失败只重试受影响调用"，本条讲检查从哪来、交付长什么样） · （全文已下沉 references/knowledge-base.md 同名小节）
-## r1497C-2 · 一个总分掩盖"回答了哪个问题"：证据画像拆四维，`not_evaluable` 与 `stale` 当一等状态（来源：同上 `zhaoxinghua09-cell/skillgate` README 的 `Evidence Profile v0` 段；逐串命中 `One score hides which question was answered` / `separates publisher · provenance · evaluation · repo posture` / `makes not_evaluable and stale first-class` / `binds each dimension to a version + digest + validity window` / `binds to a tree digest` / `keeps publisher/provenance/repo posture as not evaluable where they were not checked`）
-- **★总分要拆维**：publisher（谁发的）/ provenance（从哪来）/ evaluation（测过什么）/ repo posture（仓库卫生）四维分开报；一个 93 分既可能是"没测但没发现"，也可能是"测了没问题"，两者风险完全不同。
-- **★没测就写 `not_evaluable`，过期写 `stale`**：两者都是一等状态，不能被折叠成"通过"或"0 分"；没检查的维度必须留白。
-- **★每维绑版本 + 摘要 + 有效期**：维度结论绑到 `version + digest`（整棵树摘要）与有效期；树变了或过期，结论自动失效——不做"旧结论跟着新代码走"。
-- **落地**：证据画像单独出 JSON（`profile.json`）并配一个校验器，报告与校验器分离，避免"报告自己给自己打分"。
-- **判重**：`r1497C-1` 管分数权重与门槛，本条管**多维证据与失效语义**；与 `wb-artifact-verification` 既有"只报有回执的状态"同向但对象不同（那里是交付状态，这里是评估维度）；重叠约 30%。**提升层**：工作流（评估报告结构）/ 可复用 Skill（证据画像模板）。触发词：Evidence Profile、not_evaluable、stale、维度绑定 digest、有效期。
+## r1497C-2 · 一个总分掩盖"回答了哪个问题"：证据画像拆四维，`not_evaluable` 与 `stale` 当一等状态（来源：同上 `zhaoxinghua09-cell/skillgate` README 的 `Evidence Profile v0` 段；逐串命中 `One score hides which question was answered` / `separates publisher · provenance · evaluation · repo posture` / `makes not_evaluable and stale first-class` / `binds each dimension to a version + digest + validity window` / `binds to a tree digest` / `keeps publisher/provenance/repo posture as not evaluable where they were not checked`） · （全文已下沉 references/knowledge-base.md 同名小节，r1554A 正文预算下沉）
 
-## r1500B-2 · 局部改动的范围门：先记 intended scope，再让确定性门确认"没改到范围外"才发布（来源：同上 `hustcer/pptx-nova` `README.md`「Scoped edit safety」段，逐串命中 `records the intended scope before writing and publishes the candidate only after a deterministic gate confirms that` / `requested targets were covered without reliable out-of-scope changes` / `source, candidate, and validation evidence still belong together` / `Failures are blocked with a specific next action instead of being silently delivered`）
-- **★写之前先记下"我要改哪些目标"**：范围是发布门禁的比对基准，事后补的范围等于没有范围。
-- **★发布门要同时确认三件事**：请求目标全部覆盖、没有可靠的范围外改动、源文件/候选文件/校验证据仍属同一次改动——三者缺一就不许发布。
-- **★失败要拦下并给具体下一步**，不许静默交付：静默交付把判断成本转给了用户，且用户往往看不出已经被改坏。
-- **落地口径**：改 PPT/Word/表格这类有版式的产物，先列目标清单（页码/对象/字段），改完用 diff 或对象级比对确认范围外零变化，再交。
-- **判重**：库内「生成物验证」讲独立 oracle 与故障注入，「检查不得改树」讲检查通道无副作用；本条补**范围前置声明 + 三项发布门 + 失败即拦**，重叠约 35%，独有增量 >60%。**提升层**：工作流 / 工具。
-- 触发词：intended scope、范围门、out-of-scope 变更、源/候选/证据同源、失败即拦不静默交付。
+## r1500B-2 · 局部改动的范围门：先记 intended scope，再让确定性门确认"没改到范围外"才发布（来源：同上 `hustcer/pptx-nova` `README.md`「Scoped edit safety」段，逐串命中 `records the intended scope before writing and publishes the candidate only after a deterministic gate confirms that` / `requested targets were covered without reliable out-of-scope changes` / `source, candidate, and validation evidence still belong together` / `Failures are blocked with a specific next action instead of being silently delivered`） · （全文已下沉 references/knowledge-base.md 同名小节，r1554A 正文预算下沉）
 
-## r1504A-1 · 取证按"证据类型"取最小充分集，不按相似度取 top-k：只列支持性来源等于没做反对检索（来源：`HiveForensics-AI/knolo-core` `docs/kar/README.md`（3,553 B，2026-12-21 r1504A 直连 raw 实拉）+ 仓库 README；逐串命中 `retrieves a minimum evidence set under explicit evidence requirements rather than returning another ranked list of similar passages` / `Evidence remains typed as support, opposition, qualification, temporal/applicability, or authority according to the declared plan` / `A coverage report says which supplied requirements are met, which are gaps, and which plans did not decide` / `SATISFIED means the declared evidence requirements were met. It does not mean a claim is proven`；双键检索 `反对证据` 0 · `限定条件证据` 0）
-
-- **★先写证据要求，再开检索**：不是"这条像不像"，而是"要判这条命题，必须看到哪几类证据"。原文把检索目标从"相似段落排序"换成"声明式证据要求下的最小充分集"（minimum sufficient typed evidence set）。
-- **★五型强制分型**：支持 / 反对 / 限定条件 / 时效与适用范围 / 权威度。结果按型归档；**一份结论里只有支持性来源 = 根本没做反对检索**，不是"没找到反例"。
-- **★覆盖率报告三态**：已满足（met）/ 缺口（gap）/ 计划未裁决（plans did not decide）。未裁决必须单列，不能并进 met 也不能算 gap——它表示"这条要求本轮没有适用的取证方案"。
-- **★两个轴不能合并**：`SATISFIED` 只说明声明的证据要求被满足，不说明命题为真（`It does not mean a claim is proven`）。输出写"证据齐、要求满足"，不写"结论成立"。
-- **判据**：调研/事实核查类结论缺 opposition 或 qualification 两类条目 ⇒ 退回重取；只拿到一条反对证据时，必须同时标出它的权威度与时效，不能当"已被反驳"。
-- **判重**：库内 `反证` 三处分别指规则准入的三检查者反证、UI 视觉核验、媒体取证，讲的是"谁来反驳"；本条讲"证据按型取齐 + 最小充分集收敛 + 覆盖率三态"，重叠 <30%。
-- **提升层**：工作流（取证结构从单轮检索改为要求驱动）/ 可复用 Skill（证据要求单 + 覆盖率表模板）。触发词：minimum evidence set、typed evidence、opposition、qualification、coverage report、未裁决。
+## r1504A-1 · 取证按"证据类型"取最小充分集，不按相似度取 top-k：只列支持性来源等于没做反对检索（来源：`HiveForensics-AI/knolo-core` `docs/kar/README.md`（3,553 B，2026-12-21 r1504A 直连 raw 实拉）+ 仓库 README；逐串命中 `retrieves a minimum evidence set under explicit evidence requirements rather than returning another ranked list of similar passages` / `Evidence remains typed as support, opposition, qualification, temporal/applicability, or authority according to the declared plan` / `A coverage report says which supplied requirements are met, which are gaps, and which plans did not decide` / `SATISFIED means the declared evidence requirements were met. It does not mean a claim is proven`；双键检索 `反对证据` 0 · `限定条件证据` 0） · （全文已下沉 references/knowledge-base.md 同名小节，r1554A 正文预算下沉）
 
 ## r1505B-3 · 验证结论要带"边界声明 + 配对负例"：绿只在其假设与状态空间内成立，模型不是实现（来源：docs.openclaw.ai `/security/formal-verification`（6,359 字符，2026-12-21 r1505B 实拉）；逐串命中 `Each claim has a runnable model-check over a finite state space` / `Many claims have a paired negative model that produces a counterexample trace for a realistic bug class` / `This is not a proof that OpenClaw is secure in all respects, and it does not verify the full TypeScript implementation` / `Results are bounded by the state space TLC explores. Green does not imply security beyond the modeled assumptions and bounds` / `These are models, not the full TypeScript implementation — drift between model and code is possible` / `Reproduction instructions are unavailable while the previously documented models repository is not publicly reachable`）
 
@@ -497,3 +478,10 @@ modules: VI
 - **★兼容旧标记别一刀切**：老标记没有 `inputs` 字段时保持可复用；反向，版本不符或指纹不匹配必须判不可复用，并给一句 `why_not` 说清差在哪。
 - **落地**：任何缓存/续跑/经验回写，落一份带 `version/run_id/harness/inputs/at` 的完成标记；复用前重算两指纹并核对，不匹配就重跑而不是“先用着”。
 - **提升层**：工具（完成标记与双指纹）／工作流（续跑失效判定）。触发词：adapt_complete、presence of output、harness fingerprint、inputs fingerprint、stale reuse。
+
+## r1554A-2 · 内容寻址与哈希指纹前先“规范化序列化”：set 必须排序成列表，否则跨进程哈希漂移
+
+- **★`sort_keys=True` 只排字典键、不排列表**：`json.dumps(..., sort_keys=True)` 不会重排 list 元素；若列表由 `set` 迭代生成（如变更组件槽位 `[x for x in set(c)|set(a) ...]`），顺序受进程哈希种子 `PYTHONHASHSEED` 影响，同一逻辑对象在不同进程序列化出不同字节。
+- **★实测后果**：两次逻辑完全相同的 `negative_result` 因 `changed_component_slots` 顺序不同，生成 `78fa8019…` 与 `94fc5836…` 两个不同内容寻址文件，“不可变结果复用/去重”失效；`sorted(...)` 修复后跨进程文件名、字节与 mtime 全部不变。
+- **★硬规则**：凡写入指纹、内容寻址文件名或 manifest 的数据，先递归归一化（集合/无序迭代一律 `sorted(set(...))`），再 `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)`；交付前用两个不同 `PYTHONHASHSEED` 子进程复算哈希相等作验收。
+- **提升层**：工具（确定性哈希与不可变快照）。触发词：PYTHONHASHSEED、canonical JSON、sorted(set、内容寻址漂移。

@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.21.0
+version: 1.22.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -448,13 +448,8 @@ modules: MI,KI
 - **落地**：技能评分只用真实使用记录，不因为"被引用/被写进索引"加分；评分带衰减。
 - **判重**：`quarantine` 库内 2 处、`记账` 无同义条目；本条三条数字结论均未入库。重叠 <20%。**提升层**：工作流（治理决策）/ 可复用 Skill（评分口径）。触发词：契约资产、负迁移、seed 折扣、contextual credit。
 
-## r1499B-1 · 跨生态的计数不可相加：只在平台内算百分位，并把"覆盖度"与分数同显（来源：GitHub `LinklyAI/best-skills` `README.md`，SHA `e24f41e45c9bd4c1ad5565e265e9c69180add058`，2026-12-21 r1499B 经 GitHub MCP 实拉；逐串命中 `every skills registry only sees its own ecosystem` / `Never adds apples to oranges — cross-platform numbers are shown side by side, ranked by within-platform percentile composite` / `Cov tells you how many registries a score rests on (A = all three, C = one)` / `every CSV keeps per-platform original counts so anyone can verify or re-rank`）
-- **★三个注册表的安装量口径不同就不能求和**：skills.sh 记 CLI 安装、ClawHub 记下载、SkillHub 记国内安装，同一技能在三处差一个量级很常见。做法是**只在平台内算百分位再合成**，而不是把三处数字加起来当"总热度"。
-- **★分数必须与覆盖度同显**：`Cov` A＝三源齐全、B＝两源、C＝单源。一个 C 级条目排第一，只说明它在唯一那个平台里高，不代表全局强——排名不带 Cov 就是误导。
-- **★原始计数并列保留**：合成分数旁边永远保留各平台原始数，任何人能复核或按自己口径重排；只给一个黑盒分等于不给。
-- **判据**：拿到"总量/合计/总热度"先问一句口径是否同源；不同源只能并列、分级、算百分位，绝不求和。
-- **判重**：库内"百分位"只用于延迟 P50/P90/P99 与 BCa bootstrap，不是跨源排名；本条新增**跨生态不可加性 + Cov 覆盖度等级 + 原始计数并列**，重叠 <20%。**提升层**：工作流（信源与技能排序）/ 工具（原始计数与等级列）。
-- 触发词：never add apples to oranges、within-platform percentile、Cov A/B/C、原始计数并列、不能求和。
+## r1499B-1 · 跨生态的计数不可相加：只在平台内算百分位，并把"覆盖度"与分数同显（来源：GitHub `LinklyAI/best-skills` `README.md`，SHA `e24f41e45c9bd4c1ad5565e265e9c69180add058`，2026-12-21 r1499B 经 GitHub MCP 实拉；逐串命中 `every skills registry only sees its own ecosystem` / `Never adds apples to oranges — cross-platform numbers are shown side by side, ranked by within-platform percentile composite` / `Cov tells you how many registries a score rests on (A = all three, C = one)` / `every CSV keeps per-platform original counts so anyone can verify or re-rank`） · （全文已下沉 references/knowledge-base.md 同名小节，r1554A 正文预算下沉）
+
 ## r1502A-1 · 能力面按五档路由：rule→skill→MCP→CLI→直调 API，默认从最小面起步，MCP 只在边界回本时升级（来源：GitHub `affaan-m/ECC`·`docs/capability-surface-selection.md`，SHA `58749dcbb288910eafe63fe521fe4180beb05596`，2026-12-21 r1502A 实拉全文；逐串命中 `rules/ are for deterministic, always-on constraints` / `skills/ are for on-demand workflows` / `prefer the smaller runtime surface` / `prefer the lower token overhead` / `start smaller` / `promote to MCP only when the structured server boundary is clearly paying for itself` / `copy the underlying idea, not the external dependency` / `repackage it as an ECC-native rule, skill, script, or MCP surface`；全库 `promote to MCP` / `narrowest surface` / `copy the underlying idea` 均 0 命中）
 - **★五问按顺序问**：① 每次路径/事件匹配都必须执行、无模型判断 → `rule`；② 按需加载的 playbook/workflow/判断型指南 → `skill`；③ 跨 harness/客户端反复调用、需要结构化 tool/resource 接口 → `MCP`；④ 简单确定性本地动作 → 本地 `CLI`/repo script，可用 skill 包裹；⑤ 工作流中的窄远程一步 → skill 内直调 API。判据：**不是哪种更强，而是哪种最窄且保正确**。
 - **★两案皆可行就选更小面**：更小运行面、更低 token 开销、更少外部活动件；不确定就从 rule/skill/script 起步，**MCP 只有结构化服务器边界明显回本时才升级**。不要把 skill 当静态不变量的垃圾桶。
@@ -467,16 +462,10 @@ modules: MI,KI
 - **★校验器只扫 curated**：技能校验只扫仓内 curated；安装 manifest 的 paths 只能引用 curated 且必须存在；生成根缺失按空处理，不报错。
 - **判据**：**本地自学的技能默认是私有工件**，不因为写了 SKILL.md 就自动成为可分发资产。**提升层**：工作流（入仓审批）／可复用 Skill（来源文件格式）。触发词：curated/learned/imported/evolved、.provenance.json、install manifests only curated。
 
-## r1502A-3 · Curator 只自动托管后台自改进分支创建的技能：前台 `/learn` 与手写技能不动，零使用有宽限，cron 引用等同 pin（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/user-guide/features/curator.md`，SHA `c3af30393f9998ebff6868e57143c0f6b5d9d4c0`，2026-12-21 r1502A 实拉全文；逐串命中 `created_by: "agent"` / `created_by: learn` / `background_review` / `Never-used skills (use_count == 0) get a grace floor` / `Zero uses is absence of evidence, not proof the skill is disposable` / `skills referenced by any cron job (including paused/disabled jobs) are skipped entirely — treated like pin`；全库 `created_by: learn` 0 命中）
-- **★托管资格看创建路径，不看“是不是 agent 写的”**：只有后台自改进评审 fork 标 `created_by: "agent"`（write origin `background_review`）的才归 curator；前台对话或 `/learn` 创建的是 `created_by: learn`（用户点名要的），curator 视为用户资产，不自动 stale/归档；手写/外部技能 `created_by: null` 不托管，要显式 `hermes curator adopt <name>` 才移交。
-- **★零使用只是缺证据**：`use_count == 0` 的技能至少活到 `stale_after_days`（默认 14 天）才有资格归档；被任何 cron job 引用（包括 paused/disabled）的技能跳过全部自动流转、等同 pinned，合并时还要同步重写 cron 引用。
-- **判据**：自动清理只能动“明确标记为自动产出且证据足够”的资产；用户点名产出的、零使用的新技能、被调度引用的，都先视作有主之物。**提升层**：工作流（自动清理准入）／可复用 Skill（provenance 标记）。触发词：created_by learn、background_review、curator adopt、zero uses grace、cron reference pin。
+## r1502A-3 · Curator 只自动托管后台自改进分支创建的技能：前台 `/learn` 与手写技能不动，零使用有宽限，cron 引用等同 pin（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/user-guide/features/curator.md`，SHA `c3af30393f9998ebff6868e57143c0f6b5d9d4c0`，2026-12-21 r1502A 实拉全文；逐串命中 `created_by: "agent"` / `created_by: learn` / `background_review` / `Never-used skills (use_count == 0) get a grace floor` / `Zero uses is absence of evidence, not proof the skill is disposable` / `skills referenced by any cron job (including paused/disabled jobs) are skipped entirely — treated like pin`；全库 `created_by: learn` 0 命中） · （全文已下沉 references/knowledge-base.md 同名小节，r1554A 正文预算下沉）
 
-## r1502A-4 · 技能变更账本：记录失败不拦改动，回滚安全捕获失败必须拦住；按变更存 before/after 哈希并支持单条回滚（来源：同上 curator.md；逐串命中 `append-only JSONL ledger` / `actor` / `evidence` / `before/after — per-file {path, sha256}` / `content-addressed (deduped by hash)` / `restores exactly the files that mutation touched` / `fails closed: if the safety capture can't be written, nothing is changed` / `The ledger is telemetry, never a gate` / `newest entry always survives` / `older than an hour`；全库 `telemetry, never a gate` 0 命中）
-- **★遥测 fail-open，回滚安全捕获 fail-closed**：每条技能变更（curator auto、agent `skill_manage`、用户 CLI archive/restore/purge）追加一条 JSONL，记 actor（curator/agent/user）、action、evidence（吸收目标/触发会话）、before/after 每文件 `{path, sha256}`；写账本失败时变更照常执行，**但回滚前的安全捕获写不下就不改任何文件**。
-- **★单条回滚只碰该条变更**：恢复这条变更碰过的文件、删除它新建的文件；前台硬删也入账，可借账本复活被硬删的技能。内容按哈希寻址去重存 blobs，百条改同一未变文件只占一份。
-- **★账本有界**：超过 `ledger_max_bytes`（默认 5MB）先按未变文件去重压缩；仍超则丢最旧条目，**最新一条永远保留**，保留尾部坏行原样不解析；只回收“无引用且超过 1 小时”的 blob（新 blob 可能属于尚未记账的捕获）。
-- **判据**：记录失败可以放过，恢复的安全前提失败必须拦住；账本要有界、可单条回滚、能回答“谁改的”。**提升层**：工具（内容寻址 blob／单条回滚）／工作流（fail-open 遥测 vs fail-closed 安全捕获）／可复用 Skill（技能变更账本）。触发词：curator ledger、append-only JSONL、before/after sha256、single-entry rollback、telemetry never a gate。
+## r1502A-4 · 技能变更账本：记录失败不拦改动，回滚安全捕获失败必须拦住；按变更存 before/after 哈希并支持单条回滚（来源：同上 curator.md；逐串命中 `append-only JSONL ledger` / `actor` / `evidence` / `before/after — per-file {path, sha256}` / `content-addressed (deduped by hash)` / `restores exactly the files that mutation touched` / `fails closed: if the safety capture can't be written, nothing is changed` / `The ledger is telemetry, never a gate` / `newest entry always survives` / `older than an hour`；全库 `telemetry, never a gate` 0 命中） · （全文已下沉 references/knowledge-base.md 同名小节，r1554A 正文预算下沉）
+
 ## r1503A-3 · 自学习复盘按"迭代数＋空闲"节流：一次只改一处、先看后改、重叠不是合并理由、失败不重放（来源：docs.openclaw.ai `tools/self-learning`，9,875 字符，2026-12-21 r1503A 实拉；逐串命中 `When a session reaches 10 since its last review, a review is queued and the count starts over` / `A queued review normally starts after 30 seconds with no agent or reply run active` / `A review makes at most one change` / `The review must view a skill before it patches, writes, or archives it` / `Overlap alone is no reason to merge skills` / `an archive needs absorbed_into or reason` / `Failed or interrupted reviews are discarded instead of retried` / `pauses all background reviews in this Gateway for 15 minutes`；全库 `absorbed_into` 仅见 §r1209B 的整包搬移语境）
 - **★触发按"模型迭代数"累计，不按消息数**：同一会话跨回合累计 10 次模型迭代就排一次复盘，计数清零重来；**前台这一回合自己已经改过技能**也清零（已存的不重复审）。排上后要等 30 秒无活动才跑，之后有活动就重新等；会话重置、权限变更、被审历史被改写都会取消这次复盘。
 - **★一次复盘最多改一处，且必须先看后改**：先列已学技能 → 优先**更新覆盖该任务的那个** → 只有"确实是新的重复任务且没有合适归属"才新建；允许替换过时步骤，但必须保留必要的检查、示例与链接；归档必须给 `absorbed_into` 或 `reason`。→ 判据：**"重叠"本身不是合并理由**，合并要有归属与吸收目标。
@@ -494,3 +483,9 @@ modules: MI,KI
 - **★负结果也是资产**：被拒/无法判定写不可变 `negative_result.json`，绑定 bundle/epoch/cohort/seeds/证据，不写 active 指针；同一次重试跳过已完成 pair key，终局的 false-promotion block 不冒充可续跑的挂起。
 - **★因果归因只认单组件**：只有候选恰好等于现任 + 一个 `(kind,key,digest)`、其余组件字节相同，才把配对试验记作 `causal_attribution`；替换和多组件改动永不标 causal。campaign 级另预留 alpha 且禁止复用已暴露 fixture。
 - **提升层**：工作流（候选晋升与原子切换）／工具（配对试验账本）。触发词：outcome-gated promotion、ContextBundle、matched confirmation、false-promotion、negative_result、causal attribution。
+
+## r1554A-1 · 晋升配对门的 unscored 要按“谁失败”非对称处理：候选 unscored 拦截，现任 unscored 只剔分母不否决
+
+- **★别把“现任没跑成”当成“候选不行”**：配对差只统计双方均 graded 的对子（unscored 绝不记 0、绝不进分母）；现任在某 fixture 崩溃而候选正常完成时，只把该对剔出数值差分母并另记 `inc_unscored_cand_ok` 作为候选鲁棒性证据，**不得否决晋升**。实测基线在 S6/H4 崩溃、候选得 1.0，一刀切 `s_unscored==0` 误拒了筛选 Δ=0.761905（95% CI 下限 0.650139）的更优候选。
+- **★候选自身 unscored 才拦晋升，且设最小配对数**：候选侧任一 lane 出现 unscored 即判对应门不通过（实测 `agg2` 探针满分 1.0、held-out H4 遇 `'abc'` 崩溃，`heldout_cand_unscored_blocked=1` 被拒且 `active.json` 未动）；同时要求筛选 ≥4 个 graded 对、held-out ≥2 个 graded 对才允许过门，防 1 对定终身。
+- **提升层**：工作流（晋升门禁判定）／可复用 Skill（unscored 分流判据）。触发词：candidate unscored、inc_unscored、最小配对数、unscored 分母。

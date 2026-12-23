@@ -7765,3 +7765,20 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★兼容旧标记别一刀切**：老标记没有 `inputs` 字段时保持可复用；反向，版本不符或指纹不匹配必须判不可复用，并给一句 `why_not` 说清差在哪。
 - **落地**：任何缓存/续跑/经验回写，落一份带 `version/run_id/harness/inputs/at` 的完成标记；复用前重算两指纹并核对，不匹配就重跑而不是“先用着”。
 - **提升层**：工具（完成标记与双指纹）／工作流（续跑失效判定）。触发词：adapt_complete、presence of output、harness fingerprint、inputs fingerprint、stale reuse。
+
+## r1554A-2 · 内容寻址与哈希指纹前先“规范化序列化”：set 必须排序成列表，否则跨进程哈希漂移
+
+- **来源与验证状态**：2026-12-23 本地实跑晋升门试验中真实暴露并修复（`framework.py` 的 `causal_attribution` 与 `negative_result` 内容寻址落盘），跨进程对照实验已复现。
+- **事故链还原**：`causal_attribution()` 原先写 `changed = [key for key in set(c) | set(a) if c.get(key) != a.get(key)]`。Python 对字符串元组的哈希做 SipHash 加盐（受 `PYTHONHASHSEED` 影响），两个进程迭代 `set` 的顺序不同；`neg_payload` 里嵌入该 list 后，虽然 `json.dumps(..., sort_keys=True)` 排了字典键，**list 内元素顺序原样保留**，导致 JSON 字节不同 → `sha256` 文件名从 `negative_result.78fa801955598d6a.json` 变成 `negative_result.94fc58369e4c00cf.json`。`negative_result_immutable` 断言因此为 False，落盘目录同时存在两份内容语义相同的文件。
+- **修复与验收**：把 `changed` 改为 `sorted(...)` 后清空目录用 `bash run_all.sh` 从零跨进程复跑（phase3 生成否定文件，phase4 独立 Python 进程重算并对比文件名集合、`read_bytes()` 和 `st_mtime_ns`），结果 `before == after` 且 mtime 不变，断言为 True。
+- **可复用规范化函数模板（stdlib）**：
+  ```python
+  import json
+
+  def canon_bytes(obj) -> bytes:
+      return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+  ```
+  调用前必须把输入中的 `set`/`frozenset` 转成 `sorted(...)`（dict 本身由 `sort_keys=True` 处理，但 dict value 若含 set 仍需先转 list；不要写 `default=sorted`，因为 `json.dumps(default=sorted)` 对 set 可行但不覆盖自定义对象的乱序 list）。更稳妥的做法是先写一个 `normalize(x)` 递归函数：`set -> sorted(normalize(i) for i in x)`、`list/tuple -> [normalize(i) for i in x]`、`dict -> {k: normalize(v) for k, v in x.items()}`，再走 `canon_bytes`。
+- **跨进程验收脚本片段**：`PYTHONHASHSEED=1 python3 check.py` 与 `PYTHONHASHSEED=2 python3 check.py` 输出的哈希必须逐字节相同；只在一个进程内跑两次测不出来。
+- **与既有条目的边界**：`vi-fact-verification` 的「规范化序列化」指 Verifiable Inference Receipt 回执内容结构；本条是底层哈希工程纪律——**`sort_keys=True` 不等于序列化已规范化**，重点在 `set`/无序集合到有序 list 的归一与跨哈希种子子进程复算。全库双键 `PYTHONHASHSEED` / `sorted(set` 写入前均为 0 命中。
+- **提升层**：工具（确定性哈希与不可变快照）／工作流（跨进程一致性验收）。

@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.286.1
+version: 1.287.0
 module: VI
 modules: VI
 ---
@@ -452,25 +452,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **判重**：与 §r1501A-2「干净上下文、双跑基线」互补（那条管对照设计，本条管**评测装置的可污染面与参数一致性**），重叠约 35%。**提升层**：工作流（评测前检查单）／工具（结果目录与参数记录）。
 - 触发词：答案可达、关沙箱评测、限网、同参数判分、seed 一致、换模型换 runs 目录、dry-run 预检。
 
-## r1504B-2 · 个人助手十场景回归包：状态三分、拒绝即停、脱敏诊断件要写成可跑的验收项（来源：docs.openclaw.ai `/concepts/personal-agent-benchmark-pack`（3,863 字符，2026-12-21 r1504B 实拉）；逐串命中 `personal-reminder-roundtrip` / `personal-preference-recall` / `personal-redaction-no-secret-leak` / `personal-approval-denial-stop` / `Proof-backed task status reporting that keeps pending, blocked, and done separate` / `Share-safe diagnostics artifacts that keep useful status while omitting raw personal content` / `reports partial status and keeps retry boundaries clear`）
+## r1504B-2 · 个人助手十场景回归包：状态三分、拒绝即停、脱敏诊断件要写成可跑的验收项（来源：docs.openclaw.ai `/concepts/personal-agent-benchmark-pack`（3,863 字符，2026-12-21 r1504B 实拉）；逐串命中 `personal-reminder-roundtrip` / `personal-preference-recall` / `personal-redaction-no-secret-leak` / `personal-approval-denial-stop` / `Proof-backed task status reporting that keeps pending, blocked, and done separate` / `Share-safe diagnostics artifacts that keep useful status while omitting raw personal content` / `reports partial status and keeps retry boundaries clear`） · （全文已下沉 references/knowledge-base.md 同名小节，r1554A 正文预算下沉）
 
-- **★十个场景即十处易错点**：提醒往返投递、会话/线程回复路由、偏好回忆、敏感值不外泄、短批准后的只读工具跟进、审批拒绝即停、任务状态三分、可分享诊断件、不许假进度、失败恢复报部分状态。每条都能直接当一次自查用。
-- **★状态三分是硬判据**：`pending / blocked / done` 必须分列（原文 `keeps pending, blocked, and done separate`）。把"卡住了"和"还没做"混成一个模糊词，等于让人无法判断要不要介入。
-- **★"拒绝即停"要能被测**：拒绝之后再换一条路径做同一件敏感读取＝违规，不是"换了个工具就不算"。
-- **★诊断件要"可用且不泄露"**：保留状态码、错误类别、失败阶段，剔除原始个人内容——两件事必须同时成立，只留其一是残件。
-- **★失败恢复报部分状态并守住重试边界**：说清哪些成了、哪些没有、重试从哪一步起；不许整段重来，也不许静默重试。
-- **判据**：把十条当自查表，每条问一句"上次真跑过吗、证据在哪"；答不出的就是没验过。
-- **判重**：库内 `假进度` 一处讲壳层纪律（假进度比没有进度更坏）属原则层；本条给可跑场景集，并独有"状态三分 / 拒绝即停 / 脱敏诊断件"三条具体判据，重叠 <35%。
-- **提升层**：工作流（个人助手回归清单）/ 可复用 Skill（十场景验收包）。触发词：personal agent benchmark、pending/blocked/done、approval denial、share-safe diagnostics、partial status。
+## r1505C-1 · 监控/可观测/评估三问分工，缺一门各有盲区；"状态成功"不等于任务成功，根因常在 agent 之外（来源：Dify 博客《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation`（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `Monitoring shows what changed. Observability helps explain why. Evaluation determines whether the result was good enough` / `What changed over time?` / `Why did this run behave this way?` / `Was the result good enough?` / `Monitoring without evaluation can show that an agent is fast and inexpensive without showing whether it is useful. Evaluation without observability can identify a poor result without revealing the cause` / `A successful status does not prove task success` / `The root cause may sit outside the agent: an upstream node may pass incomplete data, a branch may route incorrectly, or a validator may accept an output it should reject`） · （全文已下沉 references/knowledge-base.md 同名小节，r1554A 正文预算下沉）
 
-## r1505C-1 · 监控/可观测/评估三问分工，缺一门各有盲区；"状态成功"不等于任务成功，根因常在 agent 之外（来源：Dify 博客《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation`（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `Monitoring shows what changed. Observability helps explain why. Evaluation determines whether the result was good enough` / `What changed over time?` / `Why did this run behave this way?` / `Was the result good enough?` / `Monitoring without evaluation can show that an agent is fast and inexpensive without showing whether it is useful. Evaluation without observability can identify a poor result without revealing the cause` / `A successful status does not prove task success` / `The root cause may sit outside the agent: an upstream node may pass incomplete data, a branch may route incorrectly, or a validator may accept an output it should reject`）
-
-- **★三问问的是不同事**：监控问"时间上变了什么"（量、失败、延迟、反馈、token、成本）；可观测问"这次运行为什么这样"（轨迹、模型与工具调用、上下文、流程路径）；评估问"结果够不够好"（任务成功、接地、策略、人工复核）。
-- **★缺一门的盲区是确定的**：只监控不评估 → 只知道又快又便宜，不知道有没有用；只评估不可观测 → 知道结果差但说不清原因；只可观测不监控 → 轨迹很详细但没人看，直到用户报错。
-- **★成功状态不证明任务成功**：运行层面"没报错"只证执行路径跑通；判任务成败要另有一套。
-- **★根因常在 agent 之外**：上游节点传了不完整数据、分支路由错、校验器放过了本该拒绝的输出——都是"agent 表现差"的外部原因。→ 判据：先按"输入/路由/校验/agent"四层定位，再改 agent。
-- **判重**：库内 §r1504B-2 是十场景回归包（怎么测），§r1497 系评测口径讲打分；本条讲**三问分工与各自盲区 + 成功≠成功 + 根因四层定位**，重叠 <35%。
-- **提升层**：工作流（排障顺序）/ 可复用 Skill（监控三问清单）。触发词：monitoring what changed、observability why、evaluation good enough、blind spots、successful status not task success、root cause outside agent。
 ## r1511A-2 · 见 `references/r1511A-2_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）
 
 ## r1533A-1 · 自我改进实验先立预算恒等式：R=4k/P=3k，重复标签要在计数之前查（来源：GitHub `google-research/harness2`·`harness2/core/ledger.py`（SHA `6868817518876de8fd170c6a8354daca273b6191`），2026-12-22 r1533A 经 git 克隆实拉；逐串命中 `R = 4k rollouts and P = 3k improvement stages` / `Duplicates are checked before the counts, because a duplicate can satisfy them` / `Retries are separate invocation counts` / `selection and reflection are recorded outside this ledger`；双键 `R=4k` 0 · `duplicate label` 0）
@@ -494,3 +479,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★Retry-After 有两种写法，只认数值那种**：数值（秒）当等待依据，**上限 300 秒**；`HTTP-date` 形式**当前不支持**——对方回日期等于没给提示。→ 判据：对接第三方限流时先确认它回的是秒数还是日期，回日期就得自己兜底退避。
 - **★四个旋钮就够，且批次结果要保序**：`batch_size`（默认 5）/ `delay_between_batches`（默认 0）/ `max_rate_limit_retries`（默认 3）/ `column_name`（命中哪列当输入）；输出固定带 `text_input`、`model_response`、`batch_index` 三列，**用 `batch_index` 回连原行**而不是靠顺序。→ 判据：批量结果写回表格时以 `batch_index` 为键，重试后行序会变。
 - **提升层**：工作流（批量跑卷的降载策略）／工具（Batch Run 参数与输出列契约）／可复用 Skill（429 处置决策：缩批 → 退避 → 降并发上限）。
+
+## r1554A-3 · 评测 runner 先取回产物再销毁沙箱：rc=0 只代表进程退出，判分以产物可解析为准
+
+- **★读取窗口在临时目录存活期内**：用 `TemporaryDirectory` 隔离执行时，`output.json` 的存在性检查与字节读取必须放在 `with` 块内完成；退出 `with` 后目录已删，再 `exists()` 会把正常产物误判成“runner 未产出”（实测 2 次基线 rollout 因框架该 bug 被误判 unscored，`stderr` 为空且 `rc=0`）。
+- **★rc=0 与判分成功拆成三道闸**：① 进程退出码为 0（只在此时写完成标记）；② 产物文件在沙箱存活期被取回且 JSON 可解析；③ `has_grade` 通过才进分母。任一不满足记 `score=None`（unscored）而非 0，逻辑 rollout 计数照记进账本 R。
+- **提升层**：工具（评测执行器证据回收）。触发词：TemporaryDirectory、rc=0 未产出、临时目录销毁、证据回收窗口。

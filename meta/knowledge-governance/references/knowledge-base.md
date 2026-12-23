@@ -2135,3 +2135,15 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★负结果也是资产**：被拒/无法判定写不可变 `negative_result.json`，绑定 bundle/epoch/cohort/seeds/证据，不写 active 指针；同一次重试跳过已完成 pair key，终局的 false-promotion block 不冒充可续跑的挂起。
 - **★因果归因只认单组件**：只有候选恰好等于现任 + 一个 `(kind,key,digest)`、其余组件字节相同，才把配对试验记作 `causal_attribution`；替换和多组件改动永不标 causal。campaign 级另预留 alpha 且禁止复用已暴露 fixture。
 - **提升层**：工作流（候选晋升与原子切换）／工具（配对试验账本）。触发词：outcome-gated promotion、ContextBundle、matched confirmation、false-promotion、negative_result、causal attribution。
+
+## r1554A-1 · 晋升配对门的 unscored 要按“谁失败”非对称处理：候选 unscored 拦截，现任 unscored 只剔分母不否决
+
+- **来源与验证状态**：2026-12-23 本地实跑 Harness² parallel `k=2` 试验（目录 `harness2-skill-trial`，`bash run_all.sh` 从零复跑通过 `VERIFY_ALL_PASSED`），非外部转载。教训来自第一版晋升门实现自身被实测推翻后的修正，状态为「本地受控实验已复现验证」。
+- **问题反例**：`promoA` 中候选 `agg1` 在 `task_main` 得 1.0；在 S6、H4 两个样本上候选也得 1.0，但基线 incumbent 因 GBK 编码崩溃为 unscored。旧实现写死 `s_unscored == 0 and h_unscored == 0` 才给过门，导致 `g1/g2/g3` 全 False、`agg1` 被 `rejected`——尽管它的筛选均值提升高达 0.761905、95% t CI 下限 0.650139、held-out 均值提升 0.777778。
+- **修正后的四条规则**：
+  1. **数值配对差分母**：`paired_delta` 只累加 `cand_graded and inc_graded` 的对子；任一方 unscored 既不折算 0 分也不进均值/方差/CI 的分母。
+  2. **候选侧 unscored**：`screen_cand_unscored` 或 `heldout_cand_unscored` > 0 → 对应门 `pass=False`（实测 `agg2` 在 held-out H4 因 `float('abc')` 未捕获 `ValueError` 崩溃，`heldout_cand_unscored_blocked=1`，即使它在探针拿 1.0 且其余 held-out 全是 1.0，仍被正确拦截并写不可变 `negative_result`）。
+  3. **现任侧 unscored 而候选完成**：不进配对差分母，单独计数 `inc_unscored_cand_ok` 报告为候选鲁棒性证据；不做数字虚构（不折算成 +1），也不否决候选。
+  4. **最小 graded 对数下限**：筛选至少 4 对、held-out 至少 2 对（`screen_n_pairs >= 4 and heldout_n_pairs >= 2`）才允许 `g1/g2/g3` 通过，防止剔除后只剩 1 对时 CI 失去意义。
+- **配套不变量**：修正后同一输入下回放 `raw_trials.json` 与重载 policy 重算结果逐字段相等（`g4_replay=True`）；`CAS` 指针替换只在所有门通过且 `parent` 未变时执行。
+- **边界与查重**：区别于 r1492C-3 只讲「unscored 不计 0 不进分母」，本条补的是「分母剔除后，晋升门的通过/否决权归谁」与最小有效样本对数。提升层：工作流（门禁决策）／可复用 Skill。
