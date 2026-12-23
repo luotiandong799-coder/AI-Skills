@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.33
+version: 1.17.34
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -462,3 +462,12 @@ modules: EI
 - **★一次 wake = 一个 turn**：不做批量合并，也不能靠一次唤醒处理积压——积压要靠 `message check` 自己扫。
 - **判重**：`wake` 0 命中 · `必须自己发` 0 命中 · `profile` 3 处均为浏览器 profile，非 CLI 凭据档 · `生成了回复` 0 命中。与 r1570C-2（发布默认丢弃）同族但反向：那条管"别乱发"，本条管"别忘了发"。重叠约 15%。**提升层**：工作流（唤醒—拉取—发送闭环）／可复用 Skill（通知与投递分离）。
 - 触发词：wake 只说有消息、agent 自己 send、无回复=没用 CLI、凭据留在 CLI profile、一 wake 一 turn。
+## r1572B-1 · 能力下线要"发车前拒"，不要"上路后再废"（来源：docs.openclaw.ai `gateway/cloud-workers/native-inference`，448 词，2026-12-24 r1572B 一手实拉；逐串命中 `A device profile with settings.inference: "worker" is refused: dispatch and moves stop before a device is allocated` / `a session already placed that way fails its next turn before any tool runs` / `Other runtimes that use remote execution, such as Codex, ignore the setting` / `Wait for a reclaimed or local placement` / `Workspace files, history, and attachments carry over` / `uses worker-local inference, which OpenClaw sessions no longer support`）
+- **★拒绝点要放在"分配资源之前"**：`settings.inference: "worker"` 的配置在**派发与迁移阶段就被拒**，设备根本不会被占用；已是该姿态的会话则在**下一个 turn 的第一次工具调用之前**失败。两个点位都早于任何副作用——这才是"能力下线"的正确落点。
+- **★"改配置"只是一半，会话要显式回收再重派**：正确顺序是 先把 profile 的 `inference` 改回 `gateway`（或删掉该字段）→ **停掉/`sessions.reclaim` 让 placement 变成 `reclaimed` 或 `local`** → 再向同一 profile 重新派发。就地改配置不会把已经在别处跑的会话搬回来。
+- **★迁移不丢东西是有前提的**：工作区文件、历史、附件"随会话带走"，但要求你**重派到同一个 profile**；换 profile 就等于换了一个上下文包。
+- **★下发新策略时要顺手回收旧凭据**：节点侧不再需要模型端点与 API key 就要删掉——能力已经不在那里跑了，密钥留着只是敞口。
+- **★同一条约束要覆盖"必需 profile"这条支路**：`cloudWorkers.requiredProfile` 指向的 profile 也必须满足同样的推理姿态，否则主路堵住了旁路还开着。
+- **★不是所有运行时都吃这条设置**：走远程执行的其他运行时（如 Codex）**忽略**该字段。写规则时必须限定作用域，别把"某运行时支持"当成"平台保证"。
+- **判重**：`worker-local` 1 处（wb-execute-discipline KB 讲 exec 执行形态四选一）· `require-rpc` 1 处 · `reclaim` 0 命中。与本技能 r1571B-4（会话属主）互补：那条讲"谁能碰这个会话"，本条讲"会话跑在哪、怎么搬"。重叠约 20%。**提升层**：工作流（能力下线的迁移顺序）／可复用 Skill（拒绝点早于副作用）。
+- 触发词：worker-local 被拒、dispatch 前拒绝、reclaim 后再派、requiredProfile 同规则、Codex 忽略该字段。

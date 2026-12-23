@@ -4261,3 +4261,13 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★故意失败也要验证**：预演（preparation）与回滚（rollback）两类预期结果，必须保持**旧版本继续服务**——把"没升上去"当成通过，前提是旧版确实还在跑。
 - **★证据缺失/无效就算失败**，不因命令退出码为 0 放行；读不到在线版本等于未验证。
 - **提升层**：工作流（发布后核验）／工具（版本与构建号比对）。触发词：发布核验、update 回执、build-info、在线版本、回滚验证、old build still serving。
+
+## r1572B-4 · 换"谁负责更新"之前，先钉住 profile 与版本（来源：docs.openclaw.ai `platforms/mac/switch-to-npm`，685 词，2026-12-24 r1572B 一手实拉；逐串命中 `In every terminal you use for these steps, including rollback, first run export OPENCLAW_PROFILE=default` / `openclaw can select whichever profile installed the app's terminal command` / `Removing the LaunchAgent drops its environment` / `Step 4 installs that exact version so the npm CLI can read your existing state. Stop if the command can't verify the version` / `openclaw update refuses with Managed by OpenClaw.app`）
+- **★每个终端先钉 profile**：不 `export OPENCLAW_PROFILE` 就可能**选中"当初装 App 时"那个 profile**，后续所有命令打在错的状态目录上。这条对回滚同样成立。
+- **★服务单元被删会带走它的环境**：卸载 LaunchAgent 会**丢掉只存在于该 unit 里的环境变量**，必须先把这类设置搬进配置或 `<state>/.env`。
+- **★新装版本＝旧版实测版本**：先 `gateway status --deep --require-rpc` 读出**当前网关版本**，**装同一个版本**让新 CLI 能读懂既有状态；**读不出版本就停手**，不要"装最新再说"。
+- **★旧发布目录不搬走，接管就不生效**：`<state>/git-install` 留着时，`gateway install` 会把新服务**重新挂回 App 的发布目录**，`update` 则直接拒绝并回 `Managed by OpenClaw.app`。要么 `mv` 到旁边，要么放弃接管。
+- **判重**：`OPENCLAW_PROFILE` 3 处均为"清理作用域"语境 · `Managed by OpenClaw.app` 0 命中 · `require-rpc` 1 处（诊断命令用法）· `LaunchAgent 环境` 0 命中。重叠约 15%。**提升层**：工作流（更新通道接管顺序）／可复用 Skill（"换管理者先对齐版本与 profile"）。
+- 触发词：OPENCLAW_PROFILE 每终端、LaunchAgent 丢环境、装同版本、git-install 不搬走、Managed by OpenClaw.app。
+
+## r1572B-4 · 换"谁负责更新"之前，先钉住 profile 与版本（来源：docs.openclaw.ai `platforms/mac/switch-to-npm`，685 词，2026-12-24 r1572B 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572B-4。要点：每个终端先 `export OPENCLAW_PROFILE`（否则可能选中"装 App 时"的 profile）；卸 LaunchAgent 会丢它独有的环境，先搬进配置/`.env`；`gateway status --deep --require-rpc` 读出当前版本并**装同一版本**，读不出就停手；`<state>/git-install` 不搬走则 `gateway install` 会把服务挂回 App 发布目录、`update` 直接拒（`Managed by OpenClaw.app`）。**提升层**：工作流（更新通道接管）／可复用 Skill（换管理者先对齐版本与 profile）。触发词：OPENCLAW_PROFILE、LaunchAgent 丢环境、装同版本、git-install。

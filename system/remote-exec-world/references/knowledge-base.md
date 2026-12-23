@@ -339,3 +339,12 @@
 - **★binding id 只在"频道+账号"内唯一**：改/解绑必须带 `scope=该会话`；**省略 scope 只用于刻意的全局清理**——否则一次"清理"会跨账号误伤。
 - **★插件拥有的目标没有 agentId**，别用 agentId 是否存在来判断"有没有人管"。
 - **提升层**：工作流（错误分流）／工具（契约判读）／可复用 Skill（五态分流表）。触发词：unavailable 就重试、null 即拒绝、undefined 走通用兜底、binding 作用域、fallbackAgentId。
+
+## r1572B-3 · 常驻主机的四个"看起来是细节、其实是必配"的项（来源：docs.openclaw.ai `install/raspberry-pi`，1,029 词，2026-12-24 r1572B 一手实拉；逐串命中 `SD cards are slow and wear out. Use a USB SSD` / `On a headless Pi, enable lingering once so the service survives logout` / `If the Gateway times out while starting, raise the limit in a systemd drop-in` / `Treat the pairing link and JSON output as credentials: do not share them in logs or support requests` / `Reduce swappiness for low-RAM devices`）
+- **★无头机器的服务要"linger"才活得下去**：`sudo loginctl enable-linger "$(whoami)"` 只做一次，否则**用户登出即杀服务**——表现为"昨天还好、今天连不上"。
+- **★启动超时要改 drop-in，不是改默认值**：机器慢（低配/小内存）时先抬 systemd 的启动超时（drop-in 覆盖），再去怀疑程序本身。判据：**超时是配置问题，不是性能结论**。
+- **★存储介质决定寿命**：SD 卡**又慢又会被写坏**，常驻主机用 **USB SSD**；低内存机器同时把 `vm.swappiness` 调低（减少无谓换页），并留 swap 给 1–2 GB 机型兜底。
+- **★配对链接与配对 JSON 就是凭据**：文档明写**按凭据对待，不得进日志、不得贴进求助帖**。远程协助时最常犯的错就是把这两样贴出去。
+- **★硬件下限要先算再买**：1 GB RAM / 1 核 / 500 MB 磁盘 / 64 位系统是底线，2 GB+ 与 16 GB 存储才叫可用；512 MB 型号直接判不可用——模型在云上跑，本地只负责网关与工具。
+- **判重**：`TimeoutStartSec` 0 命中 · `swappiness` 0 命中 · `USB SSD` 0 命中 · `linger` 13 处中仅 wb-execute-discipline KB 提到 `loginctl enable-linger`（未讲"登出即死"的表现与排障顺序）。重叠约 25%。**提升层**：工作流（常驻主机交付清单）／可复用 Skill（凭据不进日志的清单化）。
+- 触发词：enable-linger、登出即死、TimeoutStartSec drop-in、SD 卡写坏换 SSD、swappiness、配对链接是凭据。

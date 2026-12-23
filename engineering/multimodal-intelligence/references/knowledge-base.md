@@ -53,3 +53,12 @@
 - **★跨机只做只读**：Linux 可以检查复制过来的 `chat.db`，但**不能发也不能实时监听**；远程模式下附件靠 SSH/SCP 传输，`mediaMaxMb` 默认 16 MB（旧实现 8 MB），附件根目录要显式配。
 - **判重**：`includeAttachments` 2 处均为清单式列举，未讲"默认关即静默丢" · `chat_guid` 1 处仅列举 · `groupAllowFrom` 15 处均为配置示例，未涉及"登记表第二把锁" · `-1743` 0 命中。与 §r1571B-3（mediaAllowFrom 空即全拒 + caption 仍进上下文）分工：那条讲**闸门语义**，本条讲**双锁串联、迁移断链与权限二分**。重叠约 35%，保留增量为双门 AND 语义、GUID→chat_id 迁移陷阱、读写权限分离。**提升层**：工具（通道排障顺序）／工作流（迁移前 key 重排）／可复用 Skill（"默认关的开关要当不存在"）。
 - 触发词：includeAttachments 默认关、groups 两把锁、chat_guid 迁移断链、AppleEvents -1743、私有 API 桥、只读 chat.db。
+
+## r1572B-2 · 附件取不到时"降级投递"优于"整条丢弃"，但三级覆盖顺序要先背下来（来源：docs.openclaw.ai `channels/zalouser`，957 词，2026-12-24 r1572B 一手实拉；逐串命中 `An account's own mediaMaxMb overrides it, and agents.defaults.mediaMaxMb is the fallback` / `the agent gets the message with a notice that the attachment is unavailable` / `Cancelling a send does not recall messages that were already submitted` / `Zalo may suspend or ban the account`）
+- **★媒体上限是三级覆盖，不是一处配置**：`channels.<ch>.mediaMaxMb` 是通道默认，**账号级 `accounts.<id>.mediaMaxMb` 压过它**，`agents.defaults.mediaMaxMb` 是兜底。排障顺序＝账号 → 通道 → 全局，从外往里猜一定猜错。
+- **★附件下载失败要"降级投递"而不是"丢整条"**：下载不到时 agent 仍收到消息正文，并附一句"附件不可用"。判据：**正文与附件是两个交付物**，附件失败不该让正文一起消失——这与"附件失败不得降级成纯文本"（r1570C-2）不冲突：那条管**发送侧**不许假装成功，本条管**接收侧**不许丢正文。
+- **★取消只是停止本地等待**：`取消发送` **不会召回已经提交的消息**。所以"先发后确认"的流程里，撤回要靠平台能力，不能靠本地取消。
+- **★非官方通道要标注封号风险**：走非官方客户端自动化（如个人号）时官方文档明写"账号可能被停用或封禁"；这类通道只用于低价值场景，不进关键链路。
+- **★目标 ID 带类型前缀**：同一平台的个人号通道用 `group:<id>` 表示群、`user:<id>`／裸 id 表示单聊，且 agent 侧叫 `threadId`——命名不一致时以"投递接口要什么"为准。
+- **判重**：`mediaMaxMb` 12 处均为单点配置示例，无"三级覆盖顺序" · `was already submitted` 0 命中 · `附件不可用` 0 命中。与 §r1571B-3（mediaAllowFrom 空即全拒）分工：那条是**准入**，本条是**取不到之后怎么办**。重叠约 40%，保留增量 ≥60%。**提升层**：工作流（降级投递）／可复用 Skill（正文与附件分离计成败）。
+- 触发词：mediaMaxMb 三级覆盖、附件不可用降级投递、取消不召回、非官方通道封号风险、threadId。
