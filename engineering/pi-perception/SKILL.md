@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.27.2
+version: 1.27.3
 module: PI
 modules: PI
 ---
@@ -372,3 +372,10 @@ modules: PI
 - **★独点2·局部极小是主边界**：只收敛局部极小、需好初值（里程计/IMU/粗配准）；初值差则最近邻错、锁定错误位姿；平坦地面/长隧道退化方向漂移；标准 ICP 只估刚体不处理缩放形变；Kabsch/四元数只解给定对应的 fit，ICP 多了搜索对应。
 - **★独点3·变体与协作**：点到平面（结构化场景收敛快）、Generalized ICP（双点云表面协方差）、PL-ICP/NICP；降采样+剔除远距/法线不一致点对；应用 LiDAR 里程计/SLAM回环/抓取位姿。分工：r1385C 标定求内参、r1411C BA 联合优化、r1382B RANSAC 粗配准，ICP 做精细配准。
 - 判重五重锁全库0专节；四态=增。触发词：ICP、iterative closest point、点云配准、SVD、Kabsch、点到平面、局部极小、扫描匹配。
+
+## r1568C-1 · 感知精度以"系统实际授予"为准：降级要如实报、已发出的不回溯、`isPrecise` 不是跨平台字段（来源：docs.openclaw.ai `nodes/location-command`，520 词，2026-12-24 r1568C 一手实拉；逐串命中 `The operating system makes the final decision. If it grants less than you asked for, the app shows the level you actually have` / `With Precise Location off, shared positions are blurred to a 2 km grid, without altitude, speed, or direction` / `Locations that were already shared are not changed` / `LOCATION_BACKGROUND_UNAVAILABLE: app is backgrounded but only While Using is granted` / `On Linux, source is always unknown, and isPrecise is true only when the accuracy is 100 meters or better` / `desiredAccuracy`）
+- **★请求值是意愿，授予值是事实**：系统给得比你要的少，就**按实际等级展示与使用**，不能拿 `desiredAccuracy` 当"我已获得精确位置"。
+- **★降级有三层且不可追溯**：关精确 → 坐标模糊到 **2 km 网格**、**去掉高度/速度/方向**；**已经分享出去的旧位置不会被改写**——所以"事后收紧权限"不能撤销已发生的信息泄露。
+- **★`isPrecise` 是平台自定义阈值**（Linux 上"精度 ≤100 m"才算真，`source` 恒为 unknown），**不能跨平台当同一语义比较**；要判可用性看 `accuracyMeters` 本身。
+- **★错误码要分清"没开/没授权/后台不可用/超时/系统故障"**：`LOCATION_DISABLED`、`LOCATION_PERMISSION_REQUIRED`、`LOCATION_BACKGROUND_UNAVAILABLE`、`LOCATION_TIMEOUT`、`LOCATION_UNAVAILABLE`——混成一个"取不到位置"会让人一直重试一个根本不会成功的路径。
+- **提升层**：工具（字段判读）／工作流（权限降级的告知）／可复用 Skill（精度是契约不是常量）。触发词：desiredAccuracy、2 km 网格、已分享不回溯、isPrecise 平台差异、LOCATION_BACKGROUND_UNAVAILABLE。

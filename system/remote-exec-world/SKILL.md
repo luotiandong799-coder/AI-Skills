@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.22
+version: 1.10.23
 agent_created: true
 module: SI
 modules: SI
@@ -322,3 +322,14 @@ description: >-
 - **★白名单必须窄到"可信且不会回显"**：服务可以把这个 secret 原样塞进响应里，宽白名单＝把钥匙交给了对方。
 - **★仓库只能"申请"名字，不能给自己授权**——`.git` 里的配置无权提升权限。
 - **提升层**：工具（注入边界）／工作流（setup 失败即修）／可复用 Skill（授权单元＝主机）。触发词：setupSecrets、allowed_hosts、占位符注入、保留变量名、仓库不能自授权。
+
+## r1568C-2 · 容器里"命令找不到"多半是登录 shell 把 PATH 重置了，不是没装（来源：docs.openclaw.ai `install/docker/sandbox-and-troubleshooting`，422 词，2026-12-24 r1568C 一手实拉；逐串命中 `OpenClaw runs commands with sh -lc (login shell), which sources /etc/profile and may reset PATH` / `Set docker.env.PATH to prepend your custom tool paths, or add a script under /etc/profile.d/ in your Dockerfile`）
+- **★`sh -lc` 会 source `/etc/profile`，PATH 可能被重置**——你在 Dockerfile 里 `ENV PATH=/opt/mytool/bin:$PATH` 也可能在登录 shell 里被冲掉，于是"明明装了却 `command not found`"。
+- **★两种正解**：① 显式 `docker.env.PATH` 把自定义路径**前置**；② 在镜像里放 `/etc/profile.d/xxx.sh`。**不要在运行时 export 一次就算**（每条命令都是新 shell）。
+- **提升层**：工具（PATH 传递）／工作流（容器排障顺序：PATH→归属→资源）。触发词：sh -lc、/etc/profile 重置 PATH、docker.env.PATH、profile.d、命令找不到。
+
+## r1568C-3 · 沙箱"权限错误"改归属、"构建被杀"是资源不足：两类根因各有唯一正解（来源：同上，2026-12-24 r1568C 一手实拉；逐串命中 `Set docker.user to a UID:GID that matches your mounted workspace ownership, or chown the workspace folder` / `A local source image build needs at least 6 GB RAM` / `exit 137` / `Containers are auto-created per session on demand` / `Image missing or sandbox container not starting`）
+- **★权限错误的唯一正解是"对齐归属"**：把 `docker.user` 设成与挂载工作区一致的 `UID:GID`，或直接 `chown` 工作区；**`chmod 777` 只是把问题藏起来**（谁都能写＝以后更难查）。
+- **★构建被 OOM 杀表现为 `exit 137`**：本地源码构建需要 **≥6 GB 内存**——换更大机器类或改用预构建镜像；同一个资源上限下重试必然再死一次。
+- **★"镜像缺失/容器起不来"先分清是"没构建"还是"起不来"**：容器是**按会话按需自动创建**的，所以第一步永远是补镜像（`scripts/sandbox-setup.sh` 或自定义 `docker.image`），而不是反复重启。
+- **提升层**：工具（归属与资源参数）／工作流（排障二分：归属 / 资源 / 镜像）。触发词：docker.user UID:GID、chown 工作区、chmod 777 藏问题、exit 137、6 GB、按会话自动建容器。

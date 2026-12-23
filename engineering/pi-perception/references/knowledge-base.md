@@ -16,3 +16,13 @@
 - **★纠正一次一句、无二次复核、过期即弃**：无工具分叉产出 `NO_CHANGE` 或 `CORRECTION`，纠正标为建议、在执行者下一步前注入；run 已结束则丢弃。
 - **★评审等工具结果、单会话串行、失败也重置间隔**；纠正后同任务再评审保持沉默，除非发现不同问题。
 - **提升层**：工作流 / 工具。触发词：Advisor、五类漂移、一次一句、NO_CHANGE、CORRECTION。
+
+## r1568C-1 · 感知精度以"系统实际授予"为准：降级要如实报、已发出的不回溯、`isPrecise` 不是跨平台字段（来源：docs.openclaw.ai `nodes/location-command`，520 词，2026-12-24 r1568C 一手实拉；逐串命中 `The operating system makes the final decision. If it grants less than you asked for, the app shows the level you actually have` / `With Precise Location off, shared positions are blurred to a 2 km grid, without altitude, speed, or direction` / `Locations that were already shared are not changed` / `LOCATION_BACKGROUND_UNAVAILABLE: app is backgrounded but only While Using is granted` / `On Linux, source is always unknown, and isPrecise is true only when the accuracy is 100 meters or better` / `desiredAccuracy`）
+
+- **请求 ≠ 授予**：调用方传 `desiredAccuracy: coarse|balanced|precise` 只是**意愿**；**操作系统做最终裁决**，给得少就按实际等级展示与使用。
+- **降级的三重削减**：关精确位置后坐标**模糊到 2 km 网格**，并**去掉高度、速度、方向**——不是简单"精度变差"，是**可用维度变少**。
+- **不可追溯**：**已经分享出去的位置不会被修改**。事后收紧权限只能约束以后，不能撤回过去——这条决定了"先给精确、再改回粗"没有救场作用。
+- **`isPrecise` 是平台定义的阈值**：Linux 上当且仅当精度 **≤100 m** 才为 true，且 `source` 恒为 `unknown`；跨平台比较"精不精确"要看 `accuracyMeters`，不要看布尔位。
+- **错误要分层**：`LOCATION_DISABLED`（选择器没开）／`LOCATION_PERMISSION_REQUIRED`（缺权限）／`LOCATION_BACKGROUND_UNAVAILABLE`（后台但只给了 While Using）／`LOCATION_TIMEOUT`（没定到位）／`LOCATION_UNAVAILABLE`（系统故障）。把它们混成"取不到位置"，人会一直重试一个不可能成功的路径。
+- **判重**：`2 km` 0、`isPrecise` 0；全库 `blurred` 3 处均指图像/文本模糊；与 PI 既有"真实环境优先"重叠约 25%（那条讲"先看清再动手"，本条讲"看清到什么程度要如实说"）。
+- **提升层**：工具（字段判读）／工作流（降级告知）／可复用 Skill（精度是契约不是常量）。触发词：desiredAccuracy、2 km 网格、已分享不回溯、isPrecise 平台差异、LOCATION_BACKGROUND_UNAVAILABLE。

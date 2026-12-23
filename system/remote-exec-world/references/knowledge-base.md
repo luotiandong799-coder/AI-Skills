@@ -318,3 +318,18 @@
 - **判重**：`setupSecrets` 3 文件（配置项提及）、`placeholder, not the secret` 0、`allowed hosts` 8 文件（OpenShell 侧同一概念）。与 §r1567C-1（远端只放 openshell 占位符）重叠约 40%——**增量正是"授权单元＝host 白名单＋store-only＋16 条上限＋保留名"这套 setup 期规则**，故按增量合并落地，不另起主题。
 - **提升层**：工具（注入边界）／工作流（setup 失败即修）／可复用 Skill（授权单元＝主机）。触发词：setupSecrets、allowed_hosts、占位符注入、保留变量名、仓库不能自授权。
 
+## r1568C-2 · 容器里"命令找不到"多半是登录 shell 把 PATH 重置了，不是没装（来源：docs.openclaw.ai `install/docker/sandbox-and-troubleshooting`，422 词，2026-12-24 r1568C 一手实拉；逐串命中 `OpenClaw runs commands with sh -lc (login shell), which sources /etc/profile and may reset PATH` / `Set docker.env.PATH to prepend your custom tool paths, or add a script under /etc/profile.d/ in your Dockerfile`）
+
+- **根因**：命令是用 **`sh -lc`（登录 shell）** 跑的，登录 shell 会 **source `/etc/profile`**，PATH 可能被重置——于是 Dockerfile 里 `ENV PATH=...` 装好的工具在运行时"凭空消失"。
+- **两个正解**：① `docker.env.PATH` 显式**前置**自定义路径；② 镜像里放 `/etc/profile.d/xxx.sh`。**运行时 `export` 一次无效**（每条命令都是一个新 shell）。
+- **判据**：`command -v xxx` 直接失败但 `ls /opt/xxx/bin` 有文件 → 就是 PATH 问题，不要去重装。
+- **判重**：`sh -lc` 8 文件、`login shell` 4 文件（均在审批/命令段绑定语境内，讲"命令怎么匹配"，无 PATH 重置机制）；`profile.d` 0。重叠约 20%。
+- **提升层**：工具（PATH 传递）／工作流（容器排障顺序：PATH→归属→资源）。触发词：sh -lc、/etc/profile 重置 PATH、docker.env.PATH、profile.d、命令找不到。
+
+## r1568C-3 · 沙箱"权限错误"改归属、"构建被杀"是资源不足：两类根因各有唯一正解（来源：同上，2026-12-24 r1568C 一手实拉；逐串命中 `Set docker.user to a UID:GID that matches your mounted workspace ownership, or chown the workspace folder` / `A local source image build needs at least 6 GB RAM` / `exit 137` / `Containers are auto-created per session on demand` / `Image missing or sandbox container not starting`）
+
+- **权限错误＝归属错位**：把 `docker.user` 设成与挂载工作区一致的 `UID:GID`，或 `chown` 工作区；`chmod 777` 只是把问题藏起来（以后更难查，且扩大了写入面）。
+- **`exit 137` ＝ OOM 被杀**，不是"命令写错"：本地源码构建需 **≥6 GB 内存**，换更大机器类或改用预构建镜像；同一上限下重试必然再死。
+- **"容器起不来"先二分**：容器是**按会话按需自动创建**的，第一步永远是补镜像（`scripts/sandbox-setup.sh` 或自定义 `docker.image`），而不是反复重启。
+- **判重**：`docker.user` 0、`UID:GID` 0、`profile.d` 0；`exit 137` 库内 0 专节。与 §r1566A-1（装配失败会降级成关沙箱）重叠约 20%——那条讲失败姿态，本条讲三个根因各自的唯一正解。
+- **提升层**：工具（归属与资源参数）／工作流（排障二分：归属／资源／镜像）。触发词：docker.user UID:GID、chown 工作区、chmod 777 藏问题、exit 137、6 GB、按会话自动建容器。
