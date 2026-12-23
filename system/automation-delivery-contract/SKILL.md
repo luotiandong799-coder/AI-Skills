@@ -17,13 +17,9 @@ description: >-
 
 **一句话结论：投递是"有状态的送达"，不是"跑完就算发了"——四态分开报、空结果抑制、Unknown 不重放、结果只落目标会话，四件事缺一件就会出现"重复两份"或"看着跑了其实没送"。**
 
-## r1390B-1 · 投递四态分开报：Delivered 只代表对方收到，空白目的地≠关闭投递，Unknown 禁止重放
+## r1390B-1（全文已下沉）
 
-- **来源**：OpenClaw《Automation delivery》（docs.openclaw.ai/automation/cron-jobs/delivery，45,348 B，2026-12-17 r1390B 实拉；命中 `Delivered means OpenClaw received confirmation, not that you read the message` / `Not delivered can mean the automation intentionally stayed silent or the send failed` / `Unknown means OpenClaw can't tell whether the message arrived` / `A blank destination doesn't turn delivery off` / `Running the job again can repeat the work or send a second report`）。
-- **★四态语义**：`Delivered` = 收到确认（不等于人已读）；`Not delivered` = 主动静默或发送失败（先看抑制原因/错误再决定重试）；`Unknown` = 无法判断是否到达（先看目标端，不要重跑）；`No delivery requested` = 本次运行没有记录投递请求（期望收到消息就先查任务配置）。
-- **★空白目的地**：不填不会关闭投递——会回落到默认目的地、原始会话或上次用过的通道；"以为没配就不发"是最常见的误判。
-- **★Unknown 不盲重放**：可能已经送达，重跑会重复执行工作或发第二份报告；延迟成功时最新状态可更新，而历史条目仍显示旧错误。
-- **判据**：报"没收到"先分四态再动作：`Not delivered` 查原因、`Unknown` 查目标端、`No delivery requested` 查配置；只有明确失败且未到达才重跑。**提升层**：工作流（定时任务的送达判断）。
+- 本节完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**投递四态分开报（Delivered=收到确认）、Unknown 不重放、空白目的地不等于关闭投递**。
 
 ## r1390B-2 · 成功但正文为空 ⇒ 抑制投递并记原因；报错即使无正文也要发；标签不算正文
 

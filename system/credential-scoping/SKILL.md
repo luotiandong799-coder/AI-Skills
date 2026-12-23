@@ -16,13 +16,9 @@ description: >-
 
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
 
-## r1342C-1 · 凭据按目的地释放：调用方拿"可直接发送的 headers"，拿不到令牌本身（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/account.md`，SHA `51953d64474467102141db3ccf565c3aa45a8b8d`，2026-12-15 r1342C 经 GitHub MCP 实拉；逐串命中 `Consumers name the destination of one request and receive the headers that request carries; they never read the stored token, choose its header, or decide which origin may receive it` / `for any destination outside the configured inferenceOrigin` / `answers undefined while signed out, during credential removal` / `carry the token as x-dsh-auth-token`；全库 `resolveRequestCredential` 0 / `inferenceOrigin` 0）
+## r1342C-1（全文已下沉）
 
-- **★三方分工写死**：消费方只说"这一次请求去哪"，拿回**这一请求要带的头**；它不读存储的令牌、不选用哪个头名、不决定哪个源站能收到。
-- **★释放函数只在本机（Host-only）跑**，并且**三处一律返回空**：已登出、正处凭据移除中、目的地不在配置的 `inferenceOrigin`——不给"先给再校验"的窗口。
-- **★客户端观察态里不含凭据**：`account` 这个 Remote 命名空间只带状态，不带令牌；"能不能用"与"令牌是什么"从两条通路分开。
-- **判据**：把 `x-dsh-auth-token` 直接交给上层拼接 ⇒ 令牌进了日志、进了缓存键、进了错误上报，一次误打就把长期凭据泄露出去。
-- **与既有条分工**：`si-safety-governance` 的凭据治理六步管"审计—计划—退出码"；本条管**运行期按目的地释放的接口形态**，重叠约 30%。触发词：Host-only、inferenceOrigin、headers not token、no credential in Remote。
+- 本节完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**凭据按目的地释放、调用方拿 headers 拿不到令牌；撤销是条件删除；撤回权归释放者**。
 
 ## r1342C-2 · 撤销是「条件删除」：只在存储的授权仍匹配那个令牌时才删，存储失败不许掩护拒绝（来源：同上；逐串命中 `whose reject() removes the stored grant only while it still matches that token` / `containing storage failures so the caller reports the destination's rejection`；全库 `条件删除` 0）
 

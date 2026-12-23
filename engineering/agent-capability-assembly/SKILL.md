@@ -17,14 +17,9 @@ description: >-
 
 **一句话结论：能力面 = 指令（怎么做/何时查）+ 知识（什么是真的，按需检索）+ 工具（单个动作、参数三态、关键步骤做成可审计的 flow）；四样混在一起就是既贵又查不到、也留不下痕。**
 
-## r1390A-1 · 指令管行为、知识管事实：知识按需检索，常变数据进活表，检索触发句必须写进指令
+## r1390A-1（全文已下沉）
 
-- **来源**：Activepieces《Agent Knowledge》（www.activepieces.com/docs/agents/knowledge.md，3,298 B，2026-12-17 r1390A 实拉；命中 `Everything in an agent's instructions has to fit the model's context window, and all of it is read on every single run` / `A file is split into chunks and indexed, and the agent searches it only when it needs something` / `Instructions are for how to behave. Knowledge is for what's true` / `If a flow already writes the data, use a table`）。
-- **★指令是"每一轮都读一遍"的固定成本**：贴在指令里的内容占满上下文、拖慢并加价每一次运行，与本次是否相关无关；知识是分块索引、只在被问到才召回，"三百页手册在没被触及时不花钱"。
-- **★选文件还是活表，看数据由谁改**：文档/政策/指南这类很少变 → 上传文件；由流程持续写入的数据 → 指向表，agent 读到的就是当前真相，不需要反复重传。贴进指令的清单一旦变了，就出现"两份真相、其中一份是错的"。
-- **★知识只告诉 agent"能查什么"，不会告诉它"何时该查"**：触发条件必须写进指令，例如"回答价格问题前先查价格表，凡不在表里的数字一律不报"——不写这句，知识区形同摆设。
-- **★硬前置不满足就整块不出现**：需要向量扩展与 embedding 能力（本平台是 Postgres `pgvector` + AI Center 配 embeddings）——缺了就整块知识区隐藏，不是降级成关键词搜索。
-- **判据**：同一条内容纠结放哪 ⇒ 问"它每轮都要读吗、它会变吗"：两者皆否进指令，否则进知识；进知识就必须补一句检索时机。**提升层**：工作流（个人知识库的装配与检索触发）。
+- 完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**指令管行为、知识管事实；常变数据进活表；检索触发句必须写进指令**。
 
 ## r1390A-2 · 工具挂单个动作不挂整个应用；入参三态钉住必须精确的；必须每次一样的步骤做成 flow 当工具
 
