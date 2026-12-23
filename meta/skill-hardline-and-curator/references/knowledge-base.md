@@ -297,3 +297,11 @@ description: >-
 - **★计划是只读产物，不是执行**：`plan` 只写计划文件，**不落技能、不改目标状态**；计划把清单、运行时、目录、目标身份、当前托管状态和具体操作绑在一起，且**不可变**。→ 判据：让用户看的就是这份不可变计划；任何"顺手装一下"都越过了它。
 - **★应用与回滚是实验性开关**：`apply`/`recover` 明确标注 experimental、需显式 opt-in，不在安全承诺内。→ 判据：默认交付停在"计划已审"这一步。
 - **判重**：`A made-up ID can pass` 0 · `catalogChecked` 0 · `validationScope` 0 · `immutable plan` 0；与 §r1467B-1（栈清单：只读校验+安装前预演+发现清单分离）同一工具的**上一版**结论，本条增量是**三档作用域的差别与"结构档形同虚设"**、计划的不可变绑定、apply 的实验性边界，重叠约 45% 但独有增量 >40%，故合并保留增量。**提升层**：工作流（导入清单的强制校验档位）／可复用 Skill（"三档校验"清单）。触发词：validationScope、catalogChecked、made-up ID passes、immutable plan、apply opt-in。
+
+## r1563B-1 · 弃用治理四态：旧的先"警告并点名替代物"，到点在下个稳定版移除，不等大版本（来源：docs.openclaw.ai `plugins/sdk-migration/compatibility-policy`（31,269 字符）+ `removal-timeline`（2,922 字符），2026-12-23 r1563B 一手实拉；逐串命中 `the old form normally keeps working, warns, and names its replacement` / `Final compatibility day` / `removed ... without an SDK major version` / `Warnings fire on use, not on import` / `Migrations do not change schemas, stored data, or retention` / `A prepared value or snapshot never grants current session, channel, or caller authority` / `They stay until a published-plugin sweep is clean`）
+- **★弃用要有四种状态，不能只有"旧的/新的"**：`具体日期`（写明最后兼容日 + 在下个稳定版移除）／`Later`（已弃用，但移除窗口与维护者批准都要另行公告，**不预设日期**）／`Active`（支持中，要断必须单独批准并公告兼容窗口）／`已退役`（表格：退役面 + 日期 + 替代物）。→ 判据：任何"这条别用了"的说法，落到四态之一并给出替代物，否则只是意见。
+- **★警告在"使用时"触发，不在加载时**：`Warnings fire on use, not on import`，且**每个插件每个 API 族每进程只报一次**，带固定错误码。→ 判据：一次性噪音会被忽略，重复噪音会被屏蔽；按"每次使用一次/每进程一次"设计告警器。
+- **★移除不靠大版本号**：到最后一个兼容日之后，直接在下个稳定版删掉，**不发 major**；迁移**不改 schema、不改存量数据、不改保留期**。→ 判据：把"兼容"当时间函数而不是版本函数；迁移脚本别顺手改数据结构。
+- **★退役前先扫干净"在用方"**：媒体旧投影那批**"until a published-plugin sweep is clean"**才停——先确认没人用，再删；另给一条命令（`plugins:boundary-report`）列出所有到期日与阻塞方。→ 判据：删除前先产出"谁还在用"的清单，而不是按计划表直接砍。
+- **★批准的直接断裂必须带三样东西**：错误码（`SESSION_CONTROLLER_ADMISSION_REQUIRED` / `PLUGIN_CAPABILITY_REMOVED`）+ 一句迁移指引 + 替代写法；同时明确 `A prepared value or snapshot never grants current session, channel, or caller authority`（旧快照不继承新权限）。→ 判据：没有错误码的硬断裂会让使用者只能靠猜。
+- **判重**：`final compatibility day` 0 · `deprecation warning` 0 · `compatibility window` 3（仅描述政策存在）· 库内 §r1560A-2 管"未用技能归档靠观测天数"，本条管**在用品怎么退**，重叠约 25%。**提升层**：可复用 Skill（技能弃用记录表四态 + 告警器规格）／工作流（退役前"在用方扫描"）。触发词：deprecation policy、final compatibility day、removal timeline、names its replacement、boundary report、retired surfaces。

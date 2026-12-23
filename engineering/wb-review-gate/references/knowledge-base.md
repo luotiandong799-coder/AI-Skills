@@ -344,3 +344,10 @@ description: >-
 - **★改配置只走受控通道，不直接编辑配置文件**：原文 `never edits config files directly`，一律经 `config set/patch` 之类的接口改，让校验与副作用留在工具侧。→ 判据：手工 sed/覆盖用配置来"省事"会把校验一起绕过。
 - **★"只诊断"的命令也会改状态**：`doctor --lint` 有发现时**退出码 1**；而**裸 `openclaw doctor`（含 `--non-interactive`）不是只读**，它会迁移配置与状态——所以先跑 lint 再决定，`--fix` 要先批。→ 判据：把"诊断命令"当零副作用是常见事故源；先查该命令是否声明只读。
 - **判重**：`one real outcome` 0 命中 · `五个步骤` 0 命中；与 §r1558C-1（Partial 是独立结论）、§r1552B-2（人工闸门）分层——那条管**结论三态**与**谁批**，本条管**变更动作的顺序契约与证明落点**；`Custodian` 仅 agent-guild §Cap33 提过"技能可见性作用域"，不涉工作流，重叠约 25%。**提升层**：工作流（变更五步契约）／可复用 Skill（Report 三问模板：改了什么/看到什么/还剩什么）。触发词：custodian、Gather Mutate Repair Prove Report、prove one real outcome、doctor --lint、config set/patch。
+
+## r1563B-3 · 风险条目的写法：场景自述 + 受影响面 + 影响级别 + 可执行到可测的缓解，编号由维护者统一分配（来源：docs.openclaw.ai `security/CONTRIBUTING-THREAT-MODEL`（3,585 字符），2026-12-23 r1563B 一手实拉；逐串命中 `describing the attack scenario in your own words` / `Which components are affected` / `"per-sender rate limiting of 10 messages/minute at the gateway" is more useful than "implement rate limiting"` / `a short narrative beats a formal template` / `Maintainers assign the ATLAS mapping, threat ID, and risk level during review` / `If you are unsure about the level, just describe the impact`）
+- **★缓解必须写到"可测"的粒度**：原文对照——`per-sender rate limiting of 10 messages/minute at the gateway` 比 `implement rate limiting` 有用得多。→ 判据：评审意见里的建议若不能落到"谁、在哪、什么阈值、怎么验证"，就是口号，退回重写。
+- **★风险条目四件套**：攻击场景（**用自己的话讲**，不要求填模板）＋受影响组件（CLI/网关/渠道/MCP/库…）＋影响级别（拿不准就只描述影响，级别由评审方判）＋相关链接（研究、CVE、真实案例）。攻击链用**短叙事胜过正式模板**。→ 判据：条目缺"受影响面"就无法定级，缺"场景"就无法复现。
+- **★编号与定级归评审方，不归提交者**：威胁 ID（如 `T-EXEC-003`）、ATLAS 映射、风险等级都**由维护者在评审时分配**。→ 判据：自己编号会与既有体系冲突；提交者只负责描述与证据。
+- **★"加威胁/改文档"与"报漏洞"是两条通道**：发现可利用漏洞走负责任披露，不走威胁模型的 issue。→ 判据：混通道会把未修复漏洞公开在普通 issue 里。
+- **判重**：`维护者分配` 0 命中 · `attacker chain` 0 命中 · `T-EXEC` 2 处仅作分类码出现；库内 MITRE ATLAS 相关 23 处讲的是**攻击技术分类与防线映射**，本条讲**风险条目怎么写、编号归谁**，重叠约 25%。**提升层**：可复用 Skill（风险条目四件套模板）／工作流（评审意见的可测化改写）。触发词：threat model contribution、attack chain、rate limiting 10/minute、risk level assigned by maintainer。
