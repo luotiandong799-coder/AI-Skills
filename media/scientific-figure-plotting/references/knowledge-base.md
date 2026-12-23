@@ -87,3 +87,50 @@
 - 实测证据：`scripts/selftest.py` → `SELFTEST OK`（PDF/SVG 151.3×68.3 mm、PNG 1786×806 px @300 dpi、31 个 `<text>`、0 重叠候选、0 失败）；`read_table` 读通自制 .xlsx（中文表头「浓度/吸光度」，2×2 数据）；`apply_style(zh=True)` 选中 Microsoft YaHei 并成功渲染中文标题；`check-env.ps1` 输出 `ROUTE_PYTHON = READY`。
 - 保留自其它 Python 方案的方法论（非复制代码，仅做法）：nature-figure 的「先确认证据架构 / 列用途再渲染 + 导出后审计」、easyplot 的「色带目录 + 色盲 / 灰度筛查」→ `palette()` 只收 Okabe–Ito / Tol / grayscale 三组公开色盲安全配色；scientific-figures 的「毫米级拼版 + style_guard / layout_guard 机检验收」（该仓无 LICENSE，仅参考方法）→ `figure_size()` 毫米定宽 + `verify_figure.py` 反读。
 - 未做 / 边界：不做拟合 / 统计检验 / 平滑；不生成 `.opju`；xlsx 只读第一张表；PDF MediaBox 若被压缩则宽度回读缺失（仅警告）。
+
+## 8. r1555A ArcGIS Pro 自动绘图教程实拉核验与纯 Python 专题地图落地（2026-12-23）
+
+### 8.1 触发与原始教程核查
+- 抖音短链 `https://v.douyin.com/Q5i9UoQ_KLE/` 经 301 跳转解析为 `https://www.douyin.com/video/7721710995731592410`（视频 ID `7721710995731592410`，时长 14.838s，作者「蚕食清风」）。抽帧 15 张（1fps）画面：ArcGIS Pro 版式视图加载广东省边界底图，依次切换「少儿人口占比」（暖橙/红分级）「老年人口占比」（蓝色分级）等分级设色图与右侧排行榜面板，部分区县呈灰色留白（对应低值/空值浅色）与中间块状飞地/海域留白。
+- 标题原文：`豆包接入ArcGIS实现自动绘图 教程：豆包电脑版切换到豆包工作模式，发送指令“帮我把github上Jasper0122/CLI-Anything-Arcgis-Pro的技能安装到技能库”然后再给他数据和要求进行绘图即可。#自从我开始用豆包工作 #豆包工作 #GIS #ArcGIS`。ASR 无额外旁白。
+- 视频里的「安装到技能库」对豆包而言不会绕过商业软件依赖：装完 SKILL.md 后没有 ArcGIS Pro / ArcPy 仍跑不起来，故按用户既定「只根据已有的 py 方案做」原则只内化机制。
+
+### 8.2 目标仓库实拉事实（全部用已接入 GitHub 工具核验）
+- 仓库：`Jasper0122/CLI-Anything-Arcgis-Pro`，公开非 fork，核验时 **75 stars / 10 forks**，创建于 2026-05-30，默认分支 `main`，核验 HEAD `fb7a17f690fb2bd70a438a2c49f1d2b9e2e5044d`（最新提交 2026-06-22，PR #9「docs: add Codex setup for live bridge」，作者 Sangwxx）。
+- **许可证**：`LICENSE` 为 **PolyForm Noncommercial License 1.0.0**（Source-available，非 OSI 开源），附 `LICENSE-COMMERCIAL.md` 商业授权说明。本库只借鉴未受版权保护的机制原理，`choropleth_map.py` 为按公开格式规范与标准算法独立编写，未复制源仓代码；知识库留档以便溯源。
+- **依赖与模式**：`pyproject.toml` 版本 0.1.0，`dependencies = ["click>=8.0"]`，`arcpy` 故意不列为依赖（README 注释：由授权 ArcGIS Pro 安装提供，解释器路径 `...\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe`），README 标明 Verified on ArcGIS Pro 3.4 / ArcPy 3.4.3 / .NET 8。
+  - 模式 1 Headless CLI：`pip` 包包装 `arcpy.mp` 项目（`.aprx`）/ 地理数据库 / 布局导出（PDF/PNG/TIFF/JPEG/SVG/EPS）与 Map Series 地图册、GP 工具直通（`gp analysis.Buffer`）、`map symbology graduated`（默认 NaturalBreaks 5 类，支持 EqualInterval/Quantile/GeometricInterval/StandardDeviation）与 `unique`。
+  - 模式 2 Live bridge + MCP：README 明确「ArcPy can't attach to a running ArcGIS Pro from an external process (Esri limitation)」，故用进程内 `.NET` add-in 经本地 socket 暴露 `QueuedTask`，再套 `mcp_server.py`（stdlib-only MCP server → HTTP）。暴露工具：`arcgis_ping` / `arcgis_zoom_to` / `arcgis_query` / `arcgis_run_gp` / `arcgis_export_layout`。
+  - 上游 `HKUDS/CLI-Anything`（75,421★，6,811 forks，Apache-2.0，核验时）官方 registry 收录（README 标 PR #318 merged）。
+
+### 8.3 本机环境只读实测（Windows 本地，2026-12-23）
+- `C:\Program Files\ArcGIS\Pro` = False；`C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe` = False；注册表 `HKLM:\SOFTWARE\ESRI\ArcGISPro` 与 `HKCU:\SOFTWARE\ESRI\ArcGISPro` 均无；`C:\Program Files` 下无 `QGIS*`、`qgis` 不在 PATH。
+- 豆包沙箱 `python` = `sandbox_runtime` Python **3.13.16**（64 位），包探测：`matplotlib=True, numpy=True, PIL=True`，`arcpy=False, pandas=False, shapely=False, geopandas=False, pyproj=False, fiona=False`。
+- 结论：不安装原仓 pip 包、不构建 .NET 插件、不注册 MCP；ArcPy 依赖只在本节存档（若未来用户装了授权 ArcGIS Pro，可按 §8.2 原仓命令再评估）。
+
+### 8.4 GitHub 同类项目横向检索（检索式 `ArcGIS Pro MCP`、`CLI-Anything ArcGIS`、`ArcGIS Pro skill agent arcpy`、`shapefile pure python`、`jenks natural breaks python`）
+| 仓库 | 核验时星数 / 许可 | 定位与为何未在本机落地 |
+|---|---|---|
+| `Jasper0122/CLI-Anything-Arcgis-Pro` | 75★ / PolyForm-Noncommercial-1.0.0 | 目标源仓；ArcPy headless CLI + .NET add-in live MCP，本机无 ArcGIS Pro |
+| `Sangwxx/ArcGIS-Pro-Bridge-MCP-Server` | 117★ / 14 fork（许可未核实） | ArcGIS Pro Bridge MCP Server，需本机 Pro；作者 Sangwxx 也是源仓 PR #9 贡献者 |
+| `Knight60/ArcGIS-Pro-MCP` | 112★ / 12 fork，C#（许可未核实） | README 简介称 112 工具的内嵌 add-in MCP（支持任意 arcpy），需 Pro |
+| `geo2004/MCP-ArcGISPro` | 61★ / 9 fork（许可未核实） | Claude Desktop 通过 MCP 控制 ArcGIS Pro，需 Pro |
+| `nicogis/MCP-Server-ArcGIS-Pro-AddIn` | 60★ / 19 fork（许可未核实） | C# MCP Server + Pro Add-In，需 Pro |
+| `muend/arcgis-mcp-bridge` | 30★ / 2 fork（许可未核实） | stdio JSON-RPC 暴露本地 ArcPy，需 ArcPy 引擎 |
+| `HKUDS/CLI-Anything` | 75,421★ / Apache-2.0 | 上游 CLI 自动生成框架（QGIS harness 走源码生成路线）；本机 QGIS 亦未安装 |
+| `GeospatialPython/pyshp` | 1,159★ / MIT，HEAD `f090bef866e7d65fa64b366bfd8dcfcc2a40aa47` | 纯 Python shapefile 读写库；README 明写外环 CW 内环 CCW、绕向决定轮廓/洞区分；`src/shapefile.py` 注释 `is_cw` 用负 signed area 判定；changelog v3.1.6（2026-07-25）新增 `.cpg` 读取；源码注释确认 `.dbf` 字段名 ≤10 characters。本技能按其公开规范自写 stdlib 最小读取器，不额外 pip 装包 |
+| `mthh/jenkspy` | 242★（许可证文件未单拉） | Fisher-Jenks 最优自然断点；README 确认 `jenks_breaks` 返回 `n_classes+1` 个边界（首=min 尾=max），`inner_breaks = breaks[1:-1]`，`group/predict` 把越界值归入首/末类。原库靠 C 扩展提速，本机无 C 编译链不装，改用 numpy 前缀和加权 DP |
+
+### 8.5 本轮 4 个真独点与实测验证记录
+1. **连接覆盖审计 + 写后色面片反读（r1555A-1）**：源仓 `cmd_map.py` 的「`sym.updateRenderer` 后数据源坏了会静默保持 `SimpleRenderer` → 重读 `lyr.symbology.renderer.type` 验证」抽象为「先审连接覆盖与缺测，再反读渲染图元面片颜色集合」。`choropleth_map.py` 把未匹配与 NaN 画成带 `//` 纹理的独立缺测灰（`(0.88,0.88,0.88)`），断言非灰面片色集合等于期望类色集合；0 匹配抛 `JOIN REFUSED`。
+2. **深度奇偶绕向挖洞与湖心岛回填 + SHP 槽位配对（r1555A-2）**：实测 matplotlib 3.11.0 `PathPatch(..., fillrule='nonzero')` 报 `AttributeError: PathPatch.set() got an unexpected keyword argument 'fillrule'`。同方向两环像素测试：外环 CCW + 内环 CCW 时洞中心像素为 `[255,0,0,255]`（洞被填死）；外环 CCW + 内环 CW 时洞中心像素为 `[255,255,255,0]`（洞被挖穿）。据此采用「按包含深度奇偶定向」（外 0/岛 2 正面积、洞 1 负面积），自测在 parts 故意把洞放在外环前 + 湖心套岛场景下，像素实测 `wall_a=255, lake_a=0, island_a=255`。DBF `.cpg`（内容 `GBK`）优先级验证编码 `gb18030`、中文名「越秀甲区 / 荔湾乙区」无乱码；3 个几何槽中第 2 个 DBF 槽删除标记 `*` 时，断言保留配对结果为 `['甲区', '丙区']` 且 `n_deleted_slot_geoms_excluded == 1`（防删行后下标错位串行）。
+3. **numpy 前缀和加权 Fisher–Jenks 精确 DP + 有效级数 + GVF（r1555A-3）**：`jenks_breaks` 把重复值先 `np.unique` 合并成加权样本，避免最优切点落在同值内部；自测 6 组随机 14 元素样本（`k=2/3/4`）DP 总 SSE 与穷举 `C(n-1, k-1)` 组合暴力最优值全部相等（误差 <1e-6）；`[0]*10+[100]*10` 两级 GVF=1.0 且 `inner_breaks=[0.0]`；6 个观测 `[1,1,1,5,5,9]` 请求 5 级如实返回 `effective_classes=3`；`n=3000, k=5` vm 实测耗时约 0.35s（GVF≈0.917）。初版标签出现 `10.2 – 10.2%` 共享边界重叠，已改为按各类真实观测 min–max 生成（单值类写单值 `10.2%`）。
+4. **地图/排行同色与投影诚实（r1555A-4）**：CLI 与函数入口支持 `label_field`（人读地名）与 `key_field`（连接码）分离，右侧 Top-N 排行条颜色直接复用地图类色 RGBA；经纬度数据 `aspect = 1/cos(mean_lat)` 且不画假 km 比例尺。图例移到地图下方后消除与指北针重叠；`ax.set_anchor('N')` 对齐左右标题。
+- **补充合规**：加入中国地图边界与审图号合规红线（不伪造审图号、不篡改法定边界）。
+- **验证证据**：
+  - vm Python（matplotlib 3.11.0）：`python3 scripts/selftest_map.py /tmp/selftest_map_vm2` → `SELFTEST_MAP OK`；`theme1_audit.pass=true`，11 个要素中 10 个有效匹配、1 个表内空值、1 个表内多余键（`449999`）如实上报，`distinct_map_facecolors_excl_missing = 5`；`verify_figure.py` rc=0；0 匹配负例 `refused_zero_join=True`。CLI 实跑 `Greens` 人口密度专题图亦 `pass=true`；原技能 `scripts/selftest.py` 复跑 `SELFTEST OK`（3 files 0 warning 0 failure）。
+  - Windows 本地豆包沙箱 Python 3.13.16 实测复跑（2026-12-23）：`selftest_map.py` 末行 `SELFTEST_MAP OK`，CLI 实跑首版报 `_tkinter.TclError: Can't find a usable init.tcl`（沙箱默认后端为 TkAgg，而沙箱 Tcl 不完整；selftest 脚本因自己先 `use('Agg')` 未暴露）。随即修复为 `choropleth_map.py` 模块顶层在任何 pyplot 导入前强制 `matplotlib.use('Agg')`，复测：先 `import matplotlib.pyplot` 再导 `choropleth_map` 后端显示 `Agg`，直接裸跑 CLI `exit=0`，产出 `win_cli_density.pdf`（51,673 B）/`.png`（178,189 B）/`.audit.json`（1,262 B），`selftest_map.py` 在 Windows 亦 `SELFTEST_MAP OK`。该坑已同步写入 SKILL.md §r1555A-4 与 §八 避坑。
+### 8.6 未核实 / 留后续项
+- 同类 6 个 ArcGIS MCP 仓（除目标仓外）的 LICENSE 文件未逐一下载核读，表中已标「许可未核实」，不引用其代码。
+- 真实省市 SHP 数据的投影文件 `.prj` 解析未纳入最小读取器（坐标系统一前置条件交给用户确认：若 SHP 投影为 CGCS2000 地理坐标或投影平面坐标，用坐标范围判 `is_lonlat` 并在交付时向用户说明；跨数据源 `.prj` 不一致时本技能不做坐标重投影，须提醒先统一）。
+- `.shp` 文件头 bbox 校验、Point/Polyline 类型读取不在本技能范围（仅 Polygon 5/15/25）。
