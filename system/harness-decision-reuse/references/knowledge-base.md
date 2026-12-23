@@ -176,3 +176,12 @@
 - **★导出有硬上限且超限即不可用**：单字段保存上限 **2,000,000 字符**，超过标记 unavailable（不是截断）。→ 判据：大输出要么分片落盘，要么先摘要；超限时别期待"能看到前面一部分"。
 - **★脚本调用的记录粒度**：Code Mode 脚本发出的调用**只出现一次**并把脚本放在 Execution details 里；**失败的脚本单独占一行**。→ 判据：审调用链时先看脚本行，避免把一次脚本执行误读成 N 次独立调用。
 - **判重**：`background text completion` 0 · `read-only sandbox` 0 · `Show full output` 0；`not secret-masked`（不脱敏）已由 §r730B 与 §r1562A-2 覆盖，本条不重复只引用；与 §r1563A-1（预置态不传递）分层。**提升层**：工具（附属任务隔离与导出上限）／工作流（复盘取证的正确读法）。触发词：temporary Codex home、user hooks don't run、appServer.command inline shell、2,000,000 chars、saved text ≠ model input。
+
+## r1567A-2 · "这次动作到底算不算结算"要靠执行事实上报，不能看展示文本推断（来源：docs.openclaw.ai `plugins/sdk-agent-harness/sessions-and-results` 285,410 B HTML / 1,720 词，2026-12-23 r1567A 一手实拉；逐串命中 `must call AgentHarnessAttemptParams.observeToolTerminal when each tool finishes, before the attempt result is finalized` / `without these reports OpenClaw can miss a failed change` / `Set executionStarted: false when validation, approval, or another guard stopped the call` / `If dispatch may have happened, report true` / `Do not infer failure from display text` / `An unresolved mutating failure clears only after the matching action succeeds`）
+
+- **★"工具跑完了"必须在定稿之前逐个上报**：每个工具结束时上报终态（协议 call id + 标准工具名 + **经准备/钩子改写后真正到达工具的参数** + 原始结果或抛出的错误）。类型上这是可选字段，**但不报就会漏掉失败的变更**。→ 判据：**结果汇总表里的"成功/失败"必须来自上报事实，不来自工具自己打印的那句话**。
+- **★"没开始"与"开始了但结果未知"是两种事实，不能合并**：被校验、审批或其他守卫拦下的，报 `executionStarted: false`；**只要派发有可能发生，就必须报 true**。→ 判据：把"被拦下"记成"失败"会误导重试策略，把"可能已派发"记成"没开始"会造成重复副作用。
+- **★不要从展示文本推断失败**：展示层文本只为人看；失败要由结构化字段（`outcome: "failure"` + 运行时给的失败字段）表达。→ 判据：**日志里"报错了"不等于动作失败，"看起来成功"也不等于成功**。
+- **★未解决的变更失败会一直挂着，直到"对应动作真的成功"才清除**：不是重试一次就洗白，也不是超时自动清。→ 判据：收尾前先确认**挂账的变更失败有没有被同一动作的成功抵消**；没抵消就得在结论里写明"仍处于未解决状态"。
+- **提升层**：工具（终态上报契约）／工作流（收尾前核挂账）。
+- **判重**：全库 `observeToolTerminal` 0 · `lastToolError` 0；与 §r1563C-2（保存文本≠模型输入）分工：那条管**历史被缩短**，本条管**动作是否真的发生/失败**，重叠 <15%。

@@ -483,3 +483,12 @@
 - **★准入按"会话类型"判，不按"消息看得见"判**：持久 UI/渠道会话可召回；一次性 headless、heartbeat/后台、子代理与内部助手、跨会话消息与子任务完成投递**一律不召回**——即使它们落在同一个可见会话里，也靠投递来源的类型跳过。
 - **★召回是独立子代理，权限只到记忆工具**：关联弱就直接返回 `NONE`，主回复不带额外上下文继续；不因"召回了但没命中"改写答案。
 - **★跳过要留痕但不许自由发挥**：无意图跳过与召回不可用只追加一条**固定、有界**的结果说明，避免模型自己编理由。→ 判据：**让后台任务吃"个性化记忆"是事故不是贴心**；个性化只服务人在场的对话。**提升层**：工作流（召回准入面）/ 工具（按投递来源判定）。触发词：active memory、召回准入、NONE、后台不召回、投递来源判定。
+
+## r1567A-3 · 会话"删除"与"转移"是两件事：同 key 换了新 id 是转移，不是删除（来源：docs.openclaw.ai `plugins/sdk-agent-harness/sessions-and-results` 285,410 B HTML / 1,720 词，2026-12-23 r1567A 一手实拉；逐串命中 `A new session ID at the same key is a transfer, not a deletion` / `withSessionContextReset(params, run)` / `Invalidates a binding after a same-key rewind or branch switch, keeping the key and history` / `previousSessionId is the earlier session, so you can retire a binding not yet transferred` / `Compaction does not call it` / `Take your lock on the native session, then call run` / `Cleanup must tolerate an absent session and be safe to retry after a process exit` / `Release subscriptions after run` / `Do not restore bindings after the session transaction committed` / `Post-delete hooks are notifications. Do not use them to remove durable bindings`）
+
+- **★先判"这次是删除还是转移"，再决定要不要清绑定**：同一个 key 上出现**新的 session ID＝转移**（历史与 key 都还在），**不是删除**；真正的删除才会连会话键一起没。→ 判据：**看到 key 相同、id 变了就清空本地绑定，等于把可续跑的历史丢了**。
+- **★"回退/切分支"用上下文重置，不用删除**：同 key 的 rewind 或分支切换走 `withSessionContextReset`——**保留 key 与历史，只作废那条尚未转移的绑定**；参数里的 `previousSessionId` 就是"那个还没转走的旧会话"，专门给退役用。→ 判据：**压缩（compaction）不会触发重置**，别把"上下文被压短"误判成"会话换人了"。
+- **★清理的三种正确姿态**：清理前**先拿原生会话锁再执行**；清理**必须容忍会话已不存在**并且**进程退出后可安全重试**；**跑完释放订阅**。→ 判据：清理写成"必须成功删掉某个东西"就会在会话已被别处删掉时卡死或报错刷屏。
+- **★事务提交之后不要"恢复绑定"，删除后的钩子只是通知**：会话事务已提交后再把绑定写回去＝复活一个已删会话；**post-delete 钩子只能用来通知，不能用来移除持久绑定**。→ 判据：**"删除事件里顺手把 DB 里的绑定删掉"是错的层级**——绑定更新应在事务内完成。
+- **提升层**：工作流（删除/转移/重置三路分流）／工具（清理幂等与锁序）／可复用 Skill（"同名不同 id＝转移"判据）。
+- **判重**：全库 `transfer, not a deletion` 0 · `withSessionDeletion` 0；`assertCurrent` 已有 16 处（§r963C2-6 等）本条只引用不重复；与 §r1503A-2（后台产出投影）分层：那条管**回放角色**，本条管**会话身份与绑定生命周期**，重叠 <15%。

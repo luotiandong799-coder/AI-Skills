@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.23
+version: 1.17.24
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -364,3 +364,9 @@ modules: EI
 - **★安全审计报的是"跑审计的那个运行时"，不是服务的那个：**`runtime.node_security_patch` 由**执行审计的 Node** 决定，**可能与网关实际使用的 Node 不同**。→ 判据：**审计结论要绑定"被测对象"**；跨进程/跨容器审计时，先确认审计器和被审对象是不是同一个运行时。
 - **提升层**：工具（探针式准入与坏版本清单）／工作流（升级前查 engines 区间、审计结果对号）／可复用 Skill（"版本门 + 能力探针"双条件）。
 - **判重**：全库 `truncates text` 与 `write-ahead log` 组合 0 · `node_security_patch` 0；与既有"升级/回滚"条款（§r1505A-2 状态库升级四不）分工：那条管**数据 schema**，本条管**运行时二进制**，重叠约 15%。
+
+## r1567A-1 · 同轮重试：带"原请求 + 已完成尝试"，不重跑工具、不新增用户回合；只有 settled 才算送达（来源：docs.openclaw.ai `plugins/sdk-agent-harness/sessions-and-results`，1,720 词，2026-12-23 r1567A 实拉；逐串命中 `params.continuation carries recovery context` / `Do not run those tools again, and do not save the continuation as another user turn` / `Only settled delivery counts as sent` / `queued, suppressed, and unknown do not, even with a message ID`）
+- **★重试上下文 = 最初请求 + 已完成尝试（含工具调用与结果）**；忽略它就只能从转录里自己拼，正确性靠转录完整性。
+- **★两条禁令**：已完成工具**不再执行**（副作用翻倍）；continuation **不落成新用户回合**（同一请求出现两遍会被当成强调）。
+- **★投递四态**：`sent` 才算送达；`queued`/`suppressed`/`unknown` 有 message ID 也不算；dry run 与被抑制的发送**不得压制后续回复**，报错时保留部分投递证据。
+- **提升层**：工具（continuation 与投递事实）／工作流（重试规程）。触发词：continuation、不重跑工具、another user turn、settled delivery、suppressed。

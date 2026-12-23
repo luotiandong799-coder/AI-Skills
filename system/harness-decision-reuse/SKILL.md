@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.7.16
+version: 1.7.17
 module: OI
 modules: OI
 ---
@@ -241,3 +241,9 @@ modules: OI
 - **★导出有硬上限且超限即不可用**：单字段保存上限 **2,000,000 字符**，超过标记 unavailable（不是截断）。→ 判据：大输出要么分片落盘，要么先摘要；超限时别期待"能看到前面一部分"。
 - **★脚本调用的记录粒度**：Code Mode 脚本发出的调用**只出现一次**并把脚本放在 Execution details 里；**失败的脚本单独占一行**。→ 判据：审调用链时先看脚本行，避免把一次脚本执行误读成 N 次独立调用。
 - **判重**：`background text completion` 0 · `read-only sandbox` 0 · `Show full output` 0；`not secret-masked`（不脱敏）已由 §r730B 与 §r1562A-2 覆盖，本条不重复只引用；与 §r1563A-1（预置态不传递）分层。**提升层**：工具（附属任务隔离与导出上限）／工作流（复盘取证的正确读法）。触发词：temporary Codex home、user hooks don't run、appServer.command inline shell、2,000,000 chars、saved text ≠ model input。
+
+## r1567A-2 · "算不算结算"靠执行事实上报：没开始≠失败，也不许从展示文本推断（来源：docs.openclaw.ai `plugins/sdk-agent-harness/sessions-and-results`，2026-12-23 r1567A 实拉；逐串命中 `observeToolTerminal` / `executionStarted: false` / `Do not infer failure from display text` / `An unresolved mutating failure clears only after the matching action succeeds`）
+- **★每个工具结束即上报终态**（call id + 标准工具名 + 真正到达工具的参数 + 原始结果/错误）；不报会漏掉失败变更，汇总结论必须取自上报事实而非工具自述文本。
+- **★`executionStarted: false` 只给"被校验/审批/守卫拦下"**；**派发可能发生过就必须报 true**——把"被拦"记成失败会误导重试，把"可能已派发"记成没开始会重复副作用。
+- **★变更失败挂账直到同一动作成功才清除**，不因重试或超时洗白；收尾前先核挂账。
+- **提升层**：工具（终态上报）／工作流（收尾核账）。触发词：observeToolTerminal、executionStarted、do not infer failure、unresolved mutating failure。

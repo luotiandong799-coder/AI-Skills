@@ -309,3 +309,12 @@
 - 具体缺陷：Node 22.23.x/24.15.0/25.9.0/26.0.0 的 node:sqlite 在内嵌 NUL 处静默截断；SQLite < 3.51.3 / 3.50.7 / 3.44.6 重置 WAL 时可损坏库；修复点 24.16.0 / 26.1.0。
 - `runtime.node_security_patch` 报告的是跑审计的 Node，未必等于网关运行时；安装器还校验目标 release 的 engines.node。
 - **提升层**：工具／工作流／可复用 Skill。
+
+## r1567A-1 · 同轮重试要带"已完成的那些尝试"，且不得重跑工具、不得落成新的用户回合（来源：docs.openclaw.ai `plugins/sdk-agent-harness/sessions-and-results` 285,410 B HTML / 1,720 词正文，2026-12-23 r1567A 一手实拉；逐串命中 `params.continuation carries recovery context when a transient failure retries the same task` / `prompt is the original request, and messages holds the completed attempts in order, including tool calls and results` / `Do not run those tools again, and do not save the continuation as another user turn` / `Harnesses that ignore the field recover from the transcript` / `Only settled delivery counts as sent` / `Dry runs and suppressed sends must not suppress a later reply` / `Keep partial delivery evidence when the tool also reports an error` / `queued, suppressed, and unknown do not, even with a message ID`）
+
+- **★重试的上下文是"原请求 + 已完成的尝试序列"，不是"再发一遍请求"**：同任务因瞬时失败重试时，携带 `continuation`——`prompt` 是**最初那条请求**，`messages` 按顺序是**已完成的尝试（含工具调用与结果）**。→ 判据：重试时**先把已完成的尝试摆出来**，再说"还差什么"；只剩一句"再试一次"会让模型重头再来一遍。
+- **★两条硬禁令：不重跑工具、不新增用户回合**：已完成尝试里的工具**不要再执行一次**（副作用会翻倍），这段 continuation **不能当成新的用户回合存进历史**（否则同一请求在转录里出现两遍，后续推理把重复当强调）。忽略这个字段的实现会**退化成"从转录里自己拼回来"**，拼得对不对全靠转录完整性。
+- **★"发出去了没有"只有四个词，且只有 settled 算 sent**：`sent` 才算投递成功；`queued` / `suppressed` / `unknown` **即使带了 message ID 也不算**（排队≠送达、被抑制≠用户看到、未知≠成功）。→ 判据：**拿 message id 当送达证据是假阳性**。
+- **★试运行与被抑制的发送，不能压制后续真正的回复**：dry run 与 suppressed 只是"这次没发"，**不是"这件事答复过了"**；工具同时报错时要**保留部分投递证据**（可能已发出一部分），不要因为一个 error 字段就把投递事实清零。
+- **提升层**：工具（continuation 结构与投递事实判定）／工作流（重试规程：先摆已完成、只补缺口）。
+- **判重**：全库 `Do not run those tools again` 0 · `another user turn` 0 · `settled delivery` 0；与 §r1566B-1（凭证失败＝硬失败，不换凭据）分工：那条管**何时不能重试**，本条管**可以重试时怎么带上下文、怎么判送达**，重叠 <20%。
