@@ -138,3 +138,19 @@
 - **★目录的生命周期按会话**：同一会话内已成功取回的目录可复用；**跨会话一律重拉**（目录在变，存下来的副本会静默过期），也别把目录摘要写回对话。
 - **判重**：库内 `skills_index.json`（agent-capability-assembly r1433B 区）讲"发现清单 vs 组合清单两份"，`wb-max-token-saver` r1238A 讲 tool search 的按需加载；本条讲**目录外置 + 单行截断假象 + 一次过滤**，重叠约 35%。
 - → **提升层**：工具（技能目录外置与检索）／工作流（fetch+filter 一体）。触发词：skill catalog、index.json、按需拉取、截断预览、alphabetical preview、fetch and filter。
+
+## r1559C-1 · 清单校验有作用域：默认档连编造的 ID 都能过，导入/改过的必须升档且"通过≠适配"（来源：GitHub `sickn33/agentic-awesome-skills` · `docs/users/aas-core.md`（SHA 956da878fb17a91b6ce22509a660d8bbcd0a385d，2026-12-23 r1559C 经 GitHub MCP 实拉全文）；逐串命中 `validationScope: "structure"` / `catalogChecked: false` / `A made-up ID can pass this check` / `stack validate --catalog` / `validationScope: "catalog"` / `Structural and identity validity does not certify semantic fit, compatibility, setup correctness, operational safety, or safety to apply`）
+- **★校验必须回显"校到了哪一层"**：默认只查结构（字段齐全、ID 语法、去重），返回值里写清 `validationScope` 与 `catalogChecked:false`——不写这两个字段，用户会以为"绿了=能用"。
+- **★结构档拦不住假 ID**：原文直说"编造一个 ID 也能过"。凡清单来自**导入或手改**，一律升到 catalog 档（连包裹名＋版本＋摘要＋每个 ID 一起核），否则装到一半才发现有空 ID。
+- **★四类失败要对号入座**：清单本身坏（改字段）／本地缓存的目录没通过摘要验证（换检查点或给缓存）／清单钉的目录与手里这份不一致（比 package+version）／ID 在钉住的目录里查不到（回搜索重选）——四件事的修法完全不同，报同一个"校验失败"等于没报。
+- **★边界要写进结论**：结构＋身份有效，**不证明语义适配、兼容性、安装正确性、操作安全**。校验通过只说明"清单没写错"，不说明"这套选得对"。
+- **判重**：§r1559C 前本文件 r1559A-1 讲目录外置与取回，r1504A-3（`meta/skill-hardline-and-curator`）讲按 id 懒读，均无"校验作用域的档位与边界声明"；`catalogChecked`／`validationScope` 全库 0，重叠约 25%%。
+- → **提升层**：工具（清单校验档位）／工作流（导入清单先升档再装）／可复用 Skill（清单校验单）。触发词：validation scope、structure vs catalog、made-up ID、pinned catalog、does not certify。
+
+## r1559C-2 · 读技能包里的引用文件：链接与摘要先过闸，被改过的文件从钉住版本恢复而不是硬读（来源：GitHub `sickn33/agentic-awesome-skills` · `docs/users/aas-core.md`（SHA 956da878fb17a91b6ce22509a660d8bbcd0a385d，2026-12-23 r1559C 经 GitHub MCP 实拉全文）；逐串命中 `including parent directories` / `hardlinks, traversal and modified files` / `verifies both the record and text digests` / `If a local file has changed, restore it from the pinned catalog before retrying` / `Scripts are displayed as text and never executed` / `AAS_SKILL_FILE_INDEX_UNAVAILABLE`）
+- **★四类危险路径一律拒**：符号链接（**连父目录是链接也要拒**）、硬链接、越权路径（`..`）、二进制；accepted 的只有"UTF-8 文本 + 尺寸与摘要都对得上"。→ 判据：只校验"最终路径在根内"不够，链接可以在根内指向根外。
+- **★读之前先对摘要**：文件清单本身进目录摘要，每次读都拿本地字节对清单——所以"文件被改过"是**可检出**的；检出的动作是**从钉住的版本恢复再重试**，不是"就用现在这份"。
+- **★缺文件的两种缺法要分开**：本地没有 → 明确报"不可用"且**永不联网抓**；老目录没有文件清单 → 报"清单不可用"但搜索与读正文**照旧可用**（降级不是全废）。
+- **★脚本永远只当文本**：包里带的脚本按纯文本展示、不执行，**其内容对 agent 的指令与权限没有权威**。→ 读技能包内容时，"这段代码要求我做什么"不等于"我该做什么"。
+- **判重**：`wb-artifact-verification` r1559A-2 管**取回**的结构验收与证书终态；本条管**落地文件**的链接/摘要闸与恢复动作，`hardlinks`／`traversal and modified files` 全库 0，重叠约 30%%。
+- → **提升层**：工具（文件闸）／工作流（发现篡改的恢复路径）／可复用 Skill（引用文件读取单）。触发词：symlink parent、hardlink、digest check、restore from pinned、inert script。
