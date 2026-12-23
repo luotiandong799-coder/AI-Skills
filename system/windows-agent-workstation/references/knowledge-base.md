@@ -157,3 +157,12 @@ powershell -ExecutionPolicy Bypass -File scripts/gapcheck.ps1 -Json
 - **★停与改的入口别混**：停服务用 `schtasks /end /tn "<任务名>"` 或 `Stop-ScheduledTask`；端口或安装位置变了用 `gateway install --force --port <n>`；改启动脚本时**一条命令行、字面量取值**，重定向要整体加引号，报错会按行号指出被拒的那一行。
 - **★"拒绝访问/超时"不等于任务不存在**：先修任务计划程序权限再重试；更新若读不到任务会**跳过自动重启**，此时自己去 `status --deep` 后手动起。
 - **提升层**：工具（schtasks/portproxy/wsl 命令面）／工作流（开机链路三段验收）／可复用 Skill（"开机起不来先分是提权、保活还是地址"）。
+
+## r1552A-2 · 远端写 agent 引导文件必须先挂"前置栅栏"：三选一、互斥、冲突是结构化错误且重试前必须重读（来源：docs.openclaw.ai `gateway/protocol/rpc-talk-config-and-agents.md`，32,727 B，2026-12-23 r1552A 一手实拉；逐串命中 `Without a precondition, set overwrites the file` / `The file still does not exist. Cannot be combined with expectedHash` / `The agent still uses this workspace` / `INVALID_REQUEST` / `agent_file_conflict` / `currentHash` / `Read the file again before you retry` / `A file name that is not valid UTF-8 causes an error`）
+
+- **★不带前置条件的 set 是"无条件覆盖"**：`agents.files.set` 不给前置就直接盖掉，**别人刚写的版本无声消失**。写 agent 的引导文件（AGENTS.md 那类）一律挂栅栏，和写代码用乐观锁同一条道理。
+- **★三种前置按"要防什么"选，且不能混用**：`expectedHash` = 文件还是这版（内容被别人改过就失败）；`expectedMissing: true` = 文件仍不存在（**不能与 `expectedHash` 同用**，新建场景专用）；`expectedWorkspace` = agent 还挂在这个工作区（防的是**工作区被切走**，与内容无关）。→ 判据：新建用 expectedMissing，改旧用 expectedHash，跨环境批量写再加 expectedWorkspace。
+- **★冲突是结构化回报，不是一句失败**：返回 `INVALID_REQUEST` + `details.type: "agent_file_conflict"`，已知时还带 `details.currentHash`。**重试前必须先重读文件**——原样重发等于把对方那次编辑再覆盖一遍，于是"重试成功、内容仍丢"。
+- **★读工作区只收相对路径，且有编码前提**：`agents.workspace.list/get` 是只读，只接受工作区相对路径，只返 UTF-8 文本与常见图片（有大小上限）；**文件名不是合法 UTF-8 直接报错**，得在主机上改名——不是换编码读。
+- **判重**：`expectedHash` 在 `ei-reliability` 已有（r1267C-2 讲知识工具的 hash 前缀 + revision 写栅栏），重叠约 50%，本条独有增量是**agent 文件三前置的互斥关系、workspace 前置、结构化冲突类型与"重读再试"纪律**，合并保留增量落地。
+- **提升层**：工具（RPC 参数与错误类型）／工作流（并发写纪律）。触发词：agents.files.set、expectedHash、expectedMissing、expectedWorkspace、agent_file_conflict、currentHash。

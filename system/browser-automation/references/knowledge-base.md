@@ -205,3 +205,11 @@
 - **★天然不可用的页面**：隐身窗口、`chrome://` / `chrome-extension://`、空白页、无可解析 URL 的页；`file://` 还要 Chrome 侧单独允许。→ 判据：别把"打不开"一律当脚本 bug，先判页面类型。
 - **★多客户端共用一个标签就互相踩**：同一标签**只能有一个客户端拦截请求**；**暂停-附着是共享状态，后改的赢**；一端导航会让另一端的元素引用全部失效。→ 判据：并发自动化要么各占标签、要么串行；掉线/导航后**先重新快照再引用**，失败的命令不做自动重放（重放可能双击）。
 - **提升层**：工具（浏览器授权粒度）／工作流（并发协作纪律）。触发词：tab group、Selected tabs、pause-on-attach、CDP ref 失效、ready 不等于可用。
+
+## r1552A-3 · 点击超时但元素在快照里＝新标签页视口零尺寸，resize 后再点；executablePath 只影响"它自己启动的"浏览器（来源：docs.openclaw.ai `tools/browser/chromium-browsers.md`，3,116 B，2026-12-23 r1552A 一手实拉；逐串命中 `If clicks time out even though the element is in the snapshot, the new tab may have a zero-size viewport` / `resize 1280 720 --target-id TAB_ID` / `only affects browsers that OpenClaw launches, not existing-session or remote CDP profiles` / `PLAYWRIGHT_BROWSERS_PATH=0` / `.local-browsers`）
+
+- **★"元素在快照里却点不动"有专门一种病因：视口零尺寸**。新开的标签页可能拿到 **zero-size viewport**，元素算得出位置却落不进可点区域，于是点击超时——**重试、换选择器、加等待全无效**。处置：拿 `open` 返回的 `TAB_ID` 先 `resize 1280 720 --target-id TAB_ID`，再点一次。→ 判据：快照有、点击超时，先量视口再怀疑元素。
+- **★`executablePath` 的生效边界：只对"它自己拉起的浏览器"有效**。`existing-session`（接管你已登录的浏览器）与**远端 CDP profile** 都不受它影响——想换这两个场景里的浏览器，只能改会话来源本身，改配置没用。
+- **★找不到浏览器时按平台清单自查**：macOS 看 `/Applications`、`~/Applications`；Linux 看 `/usr/bin`、`/snap/bin`、`/opt/google`、`/opt/brave.com`、`/usr/lib/chromium`、`/usr/lib/chromium-browser`，外加 Playwright 托管的那份（`PLAYWRIGHT_BROWSERS_PATH` 或 `$XDG_CACHE_HOME/ms-playwright`，默认 `~/.cache/ms-playwright`）；**`PLAYWRIGHT_BROWSERS_PATH=0` 指已安装 Playwright 包内的 `.local-browsers`**。→ 判据："自动检测选错/选不到"先对着这份清单查，别先改配置。
+- **★带界面是为了手动登录，无人值守就该用默认托管 Chromium**：headed profile 要 display，且会用自己的数据目录、**不继承你已登录的 Ardia/浏览器会话**；无人值守跑批用默认托管 Chromium，别拿 headed profile 冒充"有登录态"。
+- **提升层**：工具（resize/target-id、executablePath 边界、检测目录清单）／工作流（浏览器点不动的分诊顺序）。触发词：zero-size viewport、点击超时、resize --target-id、executablePath、PLAYWRIGHT_BROWSERS_PATH、自动检测不到浏览器。
