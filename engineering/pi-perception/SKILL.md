@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.27.5
+version: 1.27.6
 module: PI
 modules: PI
 ---
@@ -395,3 +395,12 @@ modules: PI
 - **★落地用法**：设计"策略收紧"时先问两句——这条策略影响的是"即将发生的请求"还是"已经在跑的会话"？后者必须在重连/重启/配置热载时**主动复检并终止**，否则收紧只是心理安慰。
 - **判重**：`已准入` 38 处中 r968A-6 讲"新规则不追溯已准入 turn"，与本条"长会话重启复检"构成**互补分档**而非重复；`caller-ID`／`号码归属`／`来电显示` 全库 0 · `低保障` 3 处均为无关语境。重叠约 35%。**提升层**：工作流（策略时效分档）／可复用 Skill（低保障身份的使用边界）。
 - 触发词：policy re-check on restart、caller-ID 不是身份、long-lived session 追溯、remote party always guest。
+## r1572A-3 · 通道 ID 不自带类型，默认值还会"看配置段在不在"而翻转（来源：docs.openclaw.ai `channels/zalo`，923 词，2026-12-24 r1572A 一手实拉；逐串命中 `Zalo chat IDs do not show whether a chat is a group, so a bare ID is a direct chat` / `Prefix a group chat ID with group:` / `When groupPolicy is unset, it is open if channels.zalo is configured. Without a channels.zalo block, it is allowlist` / `Zalo does not allow polling and a webhook at the same time` / `120 requests / 60s per path and client IP, then HTTP 429` / `The secret must be 8-256 characters` / `X-Bot-Api-Secret-Token`）
+- **★寻址歧义要靠前缀消解，不靠猜**：Zalo 的 chat ID **不体现是群还是单聊**，裸 ID 一律按**私聊**投递，群必须写 `group:<id>`。把群 ID 直接塞给发送接口＝悄悄发给了私聊（或发错人）。跨平台统一的教训：**目标标识不含类型时，投递接口必须要求显式类型前缀**。
+- **★默认值会随"配置段是否存在"翻转**：`groupPolicy` 未设时，**配了 `channels.zalo` 就是 `open`，没配这段就是 `allowlist`**。同名字段在"存在/不存在"两种语境下默认相反——写文档与审计都不能只记一个默认值。
+- **★两种接收方式互斥**：Zalo **不允许同时开 long-polling 和 webhook**；换 webhook 必须关轮询，否则"另一进程正在用同一 token 轮询"会变成排障第一嫌疑。
+- **★webhook 三件套缺一不可**：URL 必须 HTTPS；secret **8–256 字符**；密钥走 `X-Bot-Api-Secret-Token` 头，**反代必须原样透传该头与 `Content-Type: application/json`**。
+- **★配额是按"路径 + 客户端 IP"算的**：120 请求/60 秒，超了直接 429。多实例共用一个出口 IP 会**互相吃配额**，扩容前先算这道账。
+- **★能力矩阵要按平台写死，不要假设通用**：群内**永远要求 @提及且不可改**；reaction／thread／投票／原生命令**不支持**；链接预览**只取文本，无文本事件只记日志、不回复**；文本按 2,000 字分块。判据：**"别的通道能做"不是理由**，接新平台先把这张表抄下来。
+- **判重**：`Zalo` 全库 0 命中 · `group:` 48 处均为示例串 · `120 requests` 0 命中 · `X-Bot-Api-Secret-Token` 0 命中。与本技能 §策略追溯（通道准入）互补：那条讲"策略变更追溯范围"，本条讲"寻址与默认值翻转"。重叠约 10%。**提升层**：工具（跨平台通道接入清单）／可复用 Skill（类型前缀消解寻址歧义）。
+- 触发词：chat ID 不带类型、group: 前缀、默认值随配置段翻转、轮询与 webhook 互斥、120/60s 429、能力矩阵写死。

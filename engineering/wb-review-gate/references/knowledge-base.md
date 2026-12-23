@@ -415,3 +415,15 @@ description: >-
 - **★一机两节点是配置错**：macOS 菜单栏 app 已自带 node host，再跑 `node run` 会在同一台机器上注册出两个节点——先确认有没有现成的。
 - **判重**：`invitation` 0 命中 · `setup code` 0 命中 · `code comparison` 0 命中 · `OPENCLAW_ALLOW_INSECURE_PRIVATE_WS` 0 命中。与 r1570A-3（空集三义/准入闸门）分工：那条讲"名单怎么判"，本条讲"入网动作本身授予了什么"。重叠约 10%。**提升层**：工作流（入网授权顺序）／可复用 Skill（邀请式接入的泄漏模型）。
 - 触发词：single-use invitation、码比对不防链接泄漏、setup code 连带 system.run、配对优先于配置、明文白名单、一机两节点。
+
+## r1572A-1 · 跨所有者的 agent 通道：固定检查在前、护栏只判"模糊"、批准只用一次（来源：docs.openclaw.ai `channels/reef`，1,593 词，2026-12-24 r1572A 一手实拉；逐串命中 `a pinned guard model screens them in both directions` / `the current envelope format (v1) does not bind ciphertext to its sender` / `Fixed checks (size, UTF-8, destination pin, secret patterns) run first and cannot be overridden` / `Ambiguous cases get a review verdict and wait for the owner` / `up to 3 automatic replies per day window, then cooldown` / `Up to 12 automatic events per hour for trusted pairs` / `The approval applies once` / `Editing rules invalidates approvals still pending under the old rules` / `A failed send can spend the approval even if Reef cannot confirm delivery` / `sends fail immediately. Inbound messages wait at the relay and are retried, not rejected` / `The guard refuses to proceed if the provider reports a different model or none`）
+- **★顺序是"确定规则→模型判断→人"三级，不是让模型兜底一切**：size／UTF-8／destination pin／secret patterns 这些**固定检查先跑且不可被覆盖**；模型护栏只在**模糊**处给 `review` 裁决；人只看被推到面前的那几条。把确定规则交给模型＝既慢又不稳。
+- **★"review"是独立第三态，不是 deny 的软版本**：含糊就挂起等人，`/reef review approve <digest>` 放行；拒绝则回 rejection receipt。**只有三态齐全，"拿不准"才有归处**；二态系统会逼模型在"放过"和"误杀"之间瞎选。
+- **★批准一次性、且可能与"发送失败"一起消耗**：批准只对**同一条消息、同一线程、同一引用**的下一次重发有效，最终护栏检查照跑；**发送失败也可能已经花掉这次批准**，所以再批之前先跟对方确认——"已批准"≠"已送达"。
+- **★改规则会让待批全部作废**：`guard.rules.outbound/inbound` 是 2,000 字以内的散文，只能收紧或点名放行（"never mention project X""@alice 可以看工作内容"），**不能推翻禁泄密与固定检查**；改规则＝旧规则下的待批批准失效。
+- **★自主度要分级，别给一个开关**：`notify-only`（只通知，回不回由人）／`bounded`（默认，日窗内最多 3 次自动回，然后冷却）／`extended`（可信对，每小时最多 12 次事件）。自动回复**仍要过出站护栏并审计**——分级的是频率与主动性，不是审查强度。
+- **★故障方向要反过来**：护栏挂了**出站立即失败、入站滞留重试**（不拒收）。发送侧失败是安全的，接收侧丢弃是不可恢复的。
+- **★"永久打不开"与"以后可能打开"必须分开**：错签/错钥/超大/过期/损坏 → `inbox_undeliverable` 审计 + undeliverable 回执并丢弃；暂时打不开的留在中继等。混为一谈会导致要么堆积垃圾、要么误扔好消息。
+- **★护栏模型必须钉死不可变快照**：`pinnedModel` 只收带日期的快照，**浮动别名直接拒**，且提供方回报的模型不一致或缺失时**护栏拒绝工作**——护栏被悄悄换成别的模型，等于审查形同虚设。
+- **判重**：`reefwire` 0 命中 · `autonomy tier` 0 命中 · `inbox_undeliverable` 0 命中 · `review approve` 0 命中 · `guard` 同族 12 处均为"护栏阈值先影子运行"，未涉及裁决三态与批准一次性。与 r1571A-3（第三方 UI 审批作用域三档）分工：那条讲**授权粒度**，本条讲**裁决顺序与批准消耗**。重叠约 15%。**提升层**：工作流（三级裁决与人审队列）／可复用 Skill（"批准一次性"与"模糊留位"两条通用门禁规则）。
+- 触发词：guard 三态、review 待批、approval applies once、自主度分级、护栏钉快照、出站失败入站滞留、inbox_undeliverable。
