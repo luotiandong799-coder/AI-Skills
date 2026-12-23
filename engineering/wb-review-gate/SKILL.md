@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.37
+version: 1.4.40
 agent_created: true
 module: VI
 modules: VI,SI
@@ -386,3 +386,10 @@ description: >-
 - **★与"未审计≠干净"的分工**：那条管"没查过"，本条管"查了一部分"——后者更危险，因为它**看起来有结果**。
 - **判重**：库内 `Partial totals are not complete billing totals`（ci-context）是账单口径，`部分完成` 只出现在可靠性核心的完成判定；本条讲**扫描/评审的第三态与续跑语义**，重叠约 30%。
 - → **提升层**：工作流（评审结论三态与续跑）／可复用 Skill（Partial 报告模板：已覆盖 / 未覆盖 / 待续项）。触发词：Partial、partial scan、resume unfinished、partial ≠ clean。
+
+## r1563A-2 · 变更类操作的"五步契约"：Gather→Mutate→Repair→Prove→Report，证明不了就报阻塞（来源：docs.openclaw.ai `tools/custodian-skills`（正文 2,546 字符，2026-12-23 r1563A 一手实拉）；逐串命中 `never edits config files directly` / `openclaw doctor --lint` exits with `1` when it has findings / plain `openclaw doctor` (also with `--non-interactive`) is not read-only: it can migrate config and state without `--fix` / whatever it changed, whatever it observed, whatever is left / If a skill cannot prove the outcome, it reports what blocks it instead of claiming success）
+- **★五个动作一个都不能省**：**Gather**（先读现状）→ **Mutate**（只在授权范围内改）→ **Repair**（`doctor --lint` 找问题；`--fix --non-interactive` **仅在用户批准后**跑）→ **Prove**（测**一个真实结果**）→ **Report**（改了什么 / 观察到什么 / 还剩什么）。→ 判据：评审结论里缺 Prove 或 Report 的段落，就不算做完。
+- **★"证明不了"是合法结论，但必须说清卡在哪**：原文 `If a skill cannot prove the outcome, it reports what blocks it instead of claiming success`。→ 判据：验收段落只允许两种写法——"我测了 X，结果 Y"或"我没法证明，因为 Z"，不允许"应该没问题"。
+- **★改配置只走受控通道，不直接编辑配置文件**：原文 `never edits config files directly`，一律经 `config set/patch` 之类的接口改，让校验与副作用留在工具侧。→ 判据：手工 sed/覆盖用配置来"省事"会把校验一起绕过。
+- **★"只诊断"的命令也会改状态**：`doctor --lint` 有发现时**退出码 1**；而**裸 `openclaw doctor`（含 `--non-interactive`）不是只读**，它会迁移配置与状态——所以先跑 lint 再决定，`--fix` 要先批。→ 判据：把"诊断命令"当零副作用是常见事故源；先查该命令是否声明只读。
+- **判重**：`one real outcome` 0 命中 · `五个步骤` 0 命中；与 §r1558C-1（Partial 是独立结论）、§r1552B-2（人工闸门）分层——那条管**结论三态**与**谁批**，本条管**变更动作的顺序契约与证明落点**；`Custodian` 仅 agent-guild §Cap33 提过"技能可见性作用域"，不涉工作流，重叠约 25%。**提升层**：工作流（变更五步契约）／可复用 Skill（Report 三问模板：改了什么/看到什么/还剩什么）。触发词：custodian、Gather Mutate Repair Prove Report、prove one real outcome、doctor --lint、config set/patch。

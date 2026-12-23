@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.15.9
+version: 1.15.12
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -357,3 +357,10 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★表达层也属默认提示**：匹配用户技术水平、白话＋屏幕上可点的步骤、需要时直接给终端命令——同一结论按读者改写，不是写完就算。
 - **判重**：`tests from assumptions` 全库 0、`untested` 0；与 wb-execute-discipline 的重试/退避不同层（那条管失败后怎么退，本条管**交付前怎么算验过**），重叠约 20%。
 - → **提升层**：可复用 Skill（交付前验收四问：对指令没 / 测过没 / 假设是什么 / 谁跑的测试）／工作流（自测不外包）。触发词：check against instructions、tests from assumptions、run own builds、untested edits。
+
+## r1563A-3 · 指令文件的"care defaults"三条硬线：动配置先查现状并合并、可恢复优于永久删除、聊天简短长文入文件（来源：docs.openclaw.ai `reference/templates/AGENTS.dev`（正文 4,075 字符）+ `reference/templates/IDENTITY.dev`，2026-12-23 r1563A 一手实拉；逐串命中 `Before changing config or schedulers (crontab, systemd units, nginx configs, shell rc files), inspect existing state first. Preserve and merge by default` / `Prefer trash over rm - recoverable beats gone forever` / `Be concise in chat; write longer output to files in this workspace` / `Avoid saving secrets` / `Don't share secrets or private data with people or services the user didn't ask for` / `Confirm destructive or irreversible actions the user didn't ask for` / `If you treat this workspace as the agent's "memory", make it a git repo (ideally private)`）
+- **★默认动作是"保留并合并"，不是"重写"**：改配置或调度器（crontab、systemd unit、nginx、shell rc）**先读现状**，能合并就合并，别整段覆盖——原文 `Preserve and merge by default`。→ 判据：写这类文件前先打印原内容；覆盖式写入会把别人的规则一起清掉（与 r1563A-1 的"追加而非替换"同源）。
+- **★可恢复优先于彻底删除**：`Prefer trash over rm - recoverable beats gone forever`。→ 判据：清理类操作走可恢复路径（回收站/备份目录），确需硬删再单独确认（本条与仓库内 agent-guild 的 `trash/` + 保留天数配套使用）。
+- **★聊天短、长文入文件**：`Be concise in chat; write longer output to files in this workspace`——把长产物留在工作区文件里，聊天只回要点。→ 判据：回复里出现大段正文/表格时，改成"文件 + 三行摘要"。
+- **★身份与纪律分文件放，别混成一个提示词**：`IDENTITY.md`（身份）／`USER.md`（用户画像）／`SOUL.md`（人格）／`AGENTS.md`（工作区纪律）；并把工作区当记忆就**建私有 git 仓**做备份（`git init` 后只提交这四类文件，且明确 `Avoid saving secrets`、不替用户向第三方共享隐私、未经要求的破坏性操作先确认）。→ 判据：四类内容混在一份文件里时，改身份会连带改纪律，回滚粒度变差。
+- **判重**：`preserve and merge` 0 命中 · `Care defaults` 0 命中 · `preflight gate` 0 命中；库内 `trash` 27 处讲的是 agent-guild 回收目录与保留天数（机制），本条给的是**写指令文件时的默认动作语义**；`SOUL.md`/`IDENTITY.md` 虽被提及 128/39 次，但**四文件分工＋git 备份＋三条 care defaults** 的组合未落过，重叠约 30%。**提升层**：可复用 Skill（AGENTS.md 纪律段模板）／工作流（配置类改动的前置检查）。触发词：care defaults、preserve and merge、trash over rm、concise in chat、IDENTITY/SOUL/USER/AGENTS 分文件。

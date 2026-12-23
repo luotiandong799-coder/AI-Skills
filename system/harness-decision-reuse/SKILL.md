@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.7.10
+version: 1.7.13
 module: OI
 modules: OI
 ---
@@ -226,3 +226,10 @@ modules: OI
 - **★两个常见误判**：deny `sessions_spawn`/`subagents` **不拦** CLI 自带的 `spawn_agent`；deny `computer` 会关掉所有 Computer Use 插件但**不构成受限轮**（shell、看图、浏览器插件照旧）。→ 判据：想禁子代理要禁对那一层；想关电脑操作别以为顺手关掉了整轮。
 - **★深度上限只作用于隐藏子代理**：到 `maxSpawnDepth`（默认 5）的隐藏子代理不能再起 CLI 子代理，但保留原生 shell 与文件工具；可见会话无此限制。→ 判据：深层委派失能先看是不是撞了隐藏层深度。
 - **判重**：`restricted turn` 仅出现在 §r1562A-1 的一句背景里（"受限轮宿主送副本"），无判定规则；`disableTools` 在 `rule-gate-authoring`/`agent-capability-assembly` 只作开关名提及。**提升层**：工具（策略写法与降级矩阵）／工作流（排障顺序：先看策略档再查环境）。触发词：restricted turns、tools.allow、deny 通配符、native tools 被拿走、maxSpawnDepth、Ring zero。
+
+## r1563A-1 · 预置执行上下文的三条"不传递"：路径不授权后续轮、准备态绑定请求者与模型、凭据不进请求覆盖（来源：docs.openclaw.ai `plugins/sdk-agent-harness/core-ownership`（正文 18,886 字符，2026-12-23 r1563A 一手实拉）；逐串命中 `A prepared path does not grant later turns permission to read it` / `If the model or requester changed, the turn is rejected; retry it` / `If approval settings cannot be read, the tools deny by default` / `Do not copy inherited credentials into tool request overrides or saved thread configuration` / `is a fragment to append to GIT_CONFIG_PARAMETERS, not a replacement` / `Keep unrelated Git parameters` / `An explicit native value, including an empty string, replaces the inherited base before you append`）
+- **★"已经准备好"不等于"已授权"**：宿主为某一轮预置的可读路径（`prepareInputAttachments` 返回的 execution-only note），**只对这一轮有效**——原文 `A prepared path does not grant later turns permission to read it`。→ 判据：不要因为上一轮读过就把路径当成已批准；下一轮要么重新过策略，要么显式再请求。
+- **★准备态与身份绑定，换人就作废**：预置的搜索策略（`allowed` / `persistentAllowed` / `modelRef` / `requesterFacts`）一旦 **model 或 requester 变了，该轮直接拒并要求重跑**；侧问构造器必须原样转发该策略。→ 判据：把"谁在问、用什么模型"写进预置对象，别让缓存跨身份复用。
+- **★读不到策略就默认拒绝**：审批设置读不出来时，工具面按 **deny by default** 构造。→ 判据：权限状态未知时选"关"而不是"开"，与"配置读失败不等于没有限制"同一取向。
+- **★凭据与配置参数只做"追加/合并"，不做覆盖**：继承来的凭据**不得复制进工具请求覆盖项或保存的线程配置**；本地 Git 参数是**追加片段而非替换**，无关参数必须保留，显式空串才算清空继承基线。→ 判据：合并式注入 > 覆盖式注入；覆盖会静默丢掉别人的配置。
+- **判重**：`prepared path` 0 命中 · `requester changed` 0 命中 · 库内 `fail-closed`/`默认拒绝` 讲的是策略表达式与残留回收（§r1562B-1、§r1562C-2），本条讲**预置态的作用范围与绑定关系**，重叠约 25%。**提升层**：工具（预置对象的作用域与合并语义）／工作流（换模型/换人即失效的授权复核）。触发词：prepared path、execution-only note、requesterFacts、deny by default、append not replace、credential copying。
