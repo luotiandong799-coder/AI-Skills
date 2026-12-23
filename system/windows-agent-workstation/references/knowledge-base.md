@@ -142,3 +142,10 @@ powershell -ExecutionPolicy Bypass -File scripts/gapcheck.ps1 -Json
 - git `core.longpaths`、`chcp 65001`、`core.quotepath` 为次级 / 社区来源，签发时已注明等级。
 - 各 CLI 的 winget 包 ID 未逐一实拉 manifest，技能里要求「以 `winget search` 当场核对为准」。
 - 本文档里的微软文档均于 2026-12-19 实拉；页面更新后以最新官方页为准。
+## r1551A-2 · 常驻 Agent 进程的健康分诊：内存压力三种原因各修各的，SIGABRT 不是 OOM（来源：docs.openclaw.ai `gateway/troubleshooting/gateway-service-and-process`，12,462 B，2026-12-23 r1551A 一手实拉；逐串命中 `memory pressure: level=critical` / `heap_threshold` / `rss_growth` / `rss_threshold` / `These warnings do not restart the Gateway or save a bundle` / `malloc(): invalid next->prev_inuse (unsorted)` / `status=6/ABRT` means memory corruption in native code. It is not an out-of-memory kill` / `Core files contain process memory, including credentials and messages. Keep them private` / `Processes started by the Gateway also inherit NODE_OPTIONS` / `MALLOC_ARENA_MAX=2`）
+- **★先分死法再修**：`memory pressure: level=critical` 的 `reason` 决定动作——`heap_threshold`（JS 堆快满：少并发、缩会话）、`rss_growth`（持续增长：查大导入、超大工具输出、重复重试、排队任务）、`rss_threshold`（整机不够）。**这类告警自己不会重启进程、也不会自动存诊断包**，事后必须手动导一次。
+- **★`status=6/ABRT` + `malloc(): invalid next->prev_inuse` 是原生内存损坏，不是 OOM**。OOM 杀进程给的是退出码/信号另一套证据；把 ABRT 当 OOM 去加内存只会重复崩。要查就得**在下次崩之前**把 core dump 打开，崩后用同一份 Node 二进制 `thread apply all bt`。
+- **★core 文件是凭据泄漏源**：进程内存含 token 与消息正文，core 必须放私有目录（0700），分享前删私密数据；`kernel.core_pattern` 是**全机生效**，改完要恢复。
+- **★堆上限要在启动那一刻给**：`NODE_OPTIONS=--max-old-space-size=...` 必须写在启动命令/服务环境里，**写进应用配置或 `.env` 对前台进程无效**（Node 已启动完）；Gateway 拉起的子进程会继承该变量。Linux glibc 下用 `MALLOC_ARENA_MAX=2` 抑制多 arena 造成的 RSS 抬高。
+- **判据**：先看 `reason` 归类 → 再决定"减负载 / 查泄漏 / 加机器" → 复现前先备好 core 与诊断包，别等崩了再补。
+- **提升层**：工具（reason 字段、heap profile、core dump）／工作流（告警→归类→复现准备→复现后取证）／可复用 Skill（"崩溃类型先于修法"的分诊表）。

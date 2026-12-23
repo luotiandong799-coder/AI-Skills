@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.12
+version: 1.10.13
 agent_created: true
 module: SI
 description: >-
@@ -254,3 +254,10 @@ description: >-
 - **判据**：拆除类操作只认 terminal state（`reclaimed`）与 provider 侧租约，不认返回码与"命令没报错"。
 - **提升层**：工具（回收 API 与状态字段）/ 工作流（拆除时序）/ 可复用 Skill（"结果不明先看 placement 再重试"的检查项）。
 
+## r1551A-1 · WSL2 网关连 Windows Chrome：两个 loopback 不是同一个，CDP 端口绝不能出本机（来源：docs.openclaw.ai `tools/browser-wsl2-windows-remote-cdp-troubleshooting`，14,778 B，2026-12-23 r1551A 一手实拉；逐串命中 `The Gateway runs in WSL2 on 127.0.0.1:18789` / `Chrome 136 and later need a separate data directory` / `Do not expose the CDP port on 0.0.0.0, a LAN address, or a tailnet address: CDP grants control of the browser session` / `If chrome.exe answers only on [::1], use v4tov6` / `a portproxy rule forwards to itself, or Chrome listens on the other loopback address` / `the user profile does not work across WSL2 and Windows` / `the HTTP endpoint answered, but the DevTools WebSocket could not be opened`）
+- **★跨世界的第一原则：两边的 127.0.0.1 不是同一台机器**。WSL2 里的 `127.0.0.1` 是 WSL 自己，Windows 的 `127.0.0.1:9222` 必须写成 WSL 可达的 Windows 主机地址（或 IPv4 映射），`cdpUrl` 填哪个地址，就得先在 WSL 里 `curl` 通那个地址。
+- **★按层定位，别在传输层查应用层**：L1 Windows 侧 `chrome.exe --remote-debugging-port=9222`（**Chrome 136+ 必须另给 `--user-data-dir`**）→ L2 WSL 侧 `curl <win-host>:9222/json/version` → L3 配置 `attachOnly: true` 的 remote profile → L4 Control UI 源与 token/配对 → L5 `browser --profile remote open`。`start`/`tabs` 都失败才是 CDP 不通；只有 `open`/`navigate` 失败是导航策略或页面问题。
+- **★portproxy 自环是最隐蔽的坑**：`curl` 返回空或 `other side closed`，常见原因是 portproxy 规则把 `127.0.0.1:9222` 又转回自己，或 Chrome 只监听在 `[::1]`——后者用 `netsh interface portproxy add v4tov6 ... connectaddress=::1`；先 `netstat -ano | findstr :9222` 与 `netsh interface portproxy show all` 对一遍 PID 再改配置。
+- **★安全红线**：CDP 端口等于浏览器会话控制权，只绑 loopback 或单机转发，**不上 0.0.0.0 / 局域网 / tailnet**；`user` profile 跨 WSL2 与 Windows 不成立，一律 remote profile。
+- **★报错先归类再修**：`control-ui-insecure-auth` 是 UI 源/安全上下文问题、`token_missing` 是鉴权配置、`pairing required` 是设备审批——三者都不是 CDP 传输故障；`attachOnly … websocket … not reachable` 表示 HTTP 通了但 DevTools WebSocket 没开；远控后视口/深色模式/语言不对，`browser --profile remote stop` 重启 profile 而不是改页面。
+- **提升层**：工具（`cdpUrl`/`attachOnly`/portproxy 三条配置面）／工作流（五层自下而上定位）／可复用 Skill（"跨执行世界先证通地址，再改配置"的检查表）。

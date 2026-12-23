@@ -289,3 +289,11 @@
 - **★上传算两次、打开即算一次**：agent 库每个上传文件**添加时一次、开始处理时一次**；golden question **点开编辑就算，不保存也算**。→ 判据：批量上传/编审前排好批次，别用"点开看看"代替浏览。
 - **★不计入的白名单**（可用于省配额）：应用侧搜索（Agent Knowledge Retrieval 节点、新 Agent）、定时同步、查看库与文档、CLI 读取、Chatbot/文本生成/旧版 Agent 的搜索、Notion/网站同步、重命名文档、平台内元数据管理（走 Service API 的元数据改动作算）。
 - **提升层**：工作流（配额预算与循环设计）／工具（省配额的读法）。触发词：知识库配额、Knowledge Retrieval 循环、上传算两次、共享限额。
+
+## r1551A-3 · 知识库有两把不同的尺子：文档数按"条"算、索引数据按"chunk 与向量"算，删了不会立刻还（来源：docs.dify.ai `use-dify/knowledge/knowledge-storage-limit`，5,050 B，2026-12-23 r1551A 一手实拉；逐串命中 `Every document counts, including ones that are disabled, archived, or failed to process` / `Your original files don't count` / `Documents indexed with the Economical method use keyword indexing instead, which doesn't count toward knowledge data storage` / `every chunk is stored both as a vector, for matching by meaning, and as text, for matching by keywords` / `a vision-capable embedding model adds a vector for each image` / `The usage figure isn't live and can take several minutes to catch up after an upload or deletion` / `The refused document stays in the list with an Error status` / `enabling, disabling, archiving, and restoring documents are blocked too, though the Service API can still change their status` / `Searching and deleting keep working` / `nothing is deleted, and your apps can still search these knowledge bases`）
+- **★两把尺子分开算**：文档配额数**条数**（禁用、归档、处理失败**全算**）；知识数据存储算**索引产物**（chunk 的文本+向量），**原始文件大小不计**。→ 判据：想省"存储"要减 chunk/换索引方式，想省"配额"只能删文档。
+- **★省存储的三个杠杆**：经典库用 `Economical`（纯关键词）**不占**知识数据存储；`High Quality` 每个 chunk（父子模式含子 chunk）各存一条向量；agent 库每个 chunk **向量+文本都存**；视觉 embedding 每张图再加一条向量；embedding 模型越大向量越长（`text-embedding-3-large` 默认是 small 的两倍）。
+- **★删完别立刻重试**：用量数字**不是实时**的，agent 库删除在后台跑，空间要几分钟才回来；先看用量确实低于上限再重试，否则照旧失败。被拒的文档会留在列表里标 `Error`，不是静默丢弃。
+- **★满了之后的行为要分清**：经典库连"启停/归档/恢复/改 chunk 重索引"都禁，但 **Service API 仍可改文档状态**；agent 库停的是"处理/同步/重索引/换 embedding 模型"，**搜索与删除照常**；降级或订阅过期导致超额时**不删数据**，搜索可用、只禁新增。
+- **★被拒的替代路径有代价**：删掉重传时把 chunk 调大能减少 chunk 数，但**检索片段更长、精度下降**——省存储换召回质量，要写进取舍记录。
+- **提升层**：工具（配额面板与索引方式选择）／工作流（上传前估 chunk 数、清理后等用量回落再重试）／可复用 Skill（"两把尺子"判据：先判断卡的是条数还是索引数据）。

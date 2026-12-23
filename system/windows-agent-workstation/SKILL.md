@@ -4,7 +4,7 @@ display_name: Windows AI Agent 工作站优化
 display_name_en: Windows AI Agent Workstation Optimization
 description: >-
   把 Windows 10/11 配成给 AI Coding Agent（Claude Code / Codex / Gemini CLI / Cursor / DSH 等）当开发工作站的软件层体检、优化与补全。上游主体是已实拉核查的开源仓库 ziqingziqing/better-ai-windows（Scoop 工具链、Everything 搜索、PowerShell 双版本 UTF-8、QuickLook/PowerToys、7 区目录、HKCU 隐私、代理规则同步、doctor 前后对比），本技能补齐它漏掉的执行策略、Git 长路径、cmd UTF-8、WSL2、Dev Drive、winget configure 等缺口，并带一个只读 gapcheck 脚本。触发词：better-ai-windows、Windows AI 工作站、Windows 跑 Claude Code 优化、给 agent 配环境、Everything 搜索、Scoop 开发环境、UTF-8 乱码、LongPaths、Dev Drive、WSL2。
-version: 1.0.0
+version: 1.1.0
 agent_created: true
 module: OI
 modules: OI,SI
@@ -92,3 +92,11 @@ modules: OI,SI
 - 需要管理员的部分只生成脚本或给命令，**不代跑 UAC**；改 HKLM 遥测 / 服务 / 计划任务前单独说明影响，公司设备先问 IT。
 - 每条结论标证据等级：官方文档（微软 Learn / 项目文档）＞次级来源（社区 / Q&A）＞上游自述（未复现）。没核到的写「未核实」，不补想象。
 - 细节证据、文件哈希、Issue 原文、官方链接与补齐命令见 `references/knowledge-base.md`。
+
+## r1551A-2 · 常驻 Agent 进程的健康分诊：内存压力三种原因各修各的，SIGABRT 不是 OOM（来源：docs.openclaw.ai `gateway/troubleshooting/gateway-service-and-process`，12,462 B，2026-12-23 r1551A 一手实拉；逐串命中 `memory pressure: level=critical` / `heap_threshold` / `rss_growth` / `rss_threshold` / `These warnings do not restart the Gateway or save a bundle` / `malloc(): invalid next->prev_inuse (unsorted)` / `status=6/ABRT` means memory corruption in native code. It is not an out-of-memory kill` / `Core files contain process memory, including credentials and messages. Keep them private` / `Processes started by the Gateway also inherit NODE_OPTIONS` / `MALLOC_ARENA_MAX=2`）
+- **★先分死法再修**：`memory pressure: level=critical` 的 `reason` 决定动作——`heap_threshold`（JS 堆快满：少并发、缩会话）、`rss_growth`（持续增长：查大导入、超大工具输出、重复重试、排队任务）、`rss_threshold`（整机不够）。**这类告警自己不会重启进程、也不会自动存诊断包**，事后必须手动导一次。
+- **★`status=6/ABRT` + `malloc(): invalid next->prev_inuse` 是原生内存损坏，不是 OOM**。OOM 杀进程给的是退出码/信号另一套证据；把 ABRT 当 OOM 去加内存只会重复崩。要查就得**在下次崩之前**把 core dump 打开，崩后用同一份 Node 二进制 `thread apply all bt`。
+- **★core 文件是凭据泄漏源**：进程内存含 token 与消息正文，core 必须放私有目录（0700），分享前删私密数据；`kernel.core_pattern` 是**全机生效**，改完要恢复。
+- **★堆上限要在启动那一刻给**：`NODE_OPTIONS=--max-old-space-size=...` 必须写在启动命令/服务环境里，**写进应用配置或 `.env` 对前台进程无效**（Node 已启动完）；Gateway 拉起的子进程会继承该变量。Linux glibc 下用 `MALLOC_ARENA_MAX=2` 抑制多 arena 造成的 RSS 抬高。
+- **判据**：先看 `reason` 归类 → 再决定"减负载 / 查泄漏 / 加机器" → 复现前先备好 core 与诊断包，别等崩了再补。
+- **提升层**：工具（reason 字段、heap profile、core dump）／工作流（告警→归类→复现准备→复现后取证）／可复用 Skill（"崩溃类型先于修法"的分诊表）。
