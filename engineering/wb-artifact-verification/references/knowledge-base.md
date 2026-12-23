@@ -7798,3 +7798,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★输出边界按调用者身份划**：agent 工具必须落在会话根内（连"根旁边的 zip"也拒），CLI/网关代表操作者才可任选目录。同一个动作，两种调用者，两套边界——按"谁在调"定范围，而不是按功能定范围。
 - **判重**：`部分失败` 55 处中 agent-guild Capability 89 讲"逐条目定状态 empty/unavailable/stale"，本条增量在**写进产物文件本身 + dry-run 同路径 + 调用者身份划边界**三点；`同路径` 36 处均为路径拼接语境。重叠约 45%（保留增量）。**提升层**：工作流（产物自证）／工具（dry-run 共用取数）。
 - 触发词：partial failure in manifest、dry-run same fetch path、self-describing artifact、caller-scoped output dir。
+
+## r1570C-2 · 对外发布默认丢弃：显式成功令牌 + 发布时二次鉴权 + 失败路径单向不回退（来源：docs.openclaw.ai `channels/x`，2,907 词，2026-12-24 r1570C 一手实拉；逐串命中 `The agent starts each reply with [[x_success]] or [[x_failure]]; the tag is removed before posting. Only [[x_success]] replies are posted. Failure-tagged, untagged, and host error replies are withheld` / `A queued reply is also withheld if the author's access changed meanwhile` / `Withheld replies are logged as reply withheld post=<id> reason=<failure|error|unclassified> route=none` / `A failed notice is logged and never falls back to X` / `A failed upload never falls back to a text-only post`）
+- **★发布是"默认不发"，成功要一张显式令牌**：每条对外回复自己带 `[[x_success]]` 或 `[[x_failure]]`，标记在发布前剥离；**只有 success 才发**，failure、无标记、宿主错误一律扣留，`NO_REPLY` 与空回复直接丢弃。与"默认发出去、出错再拦"相反的极性——漏标记的代价是没发，不是乱发。
+- **★发布点是第二次鉴权**：排队中的回复在真正发出前要**再查一次作者权限**（作者被移出白名单就扣留）。准入结论有时效，入队时的判定不能带进出队动作。
+- **★扣留要留结构化日志，且三因分列**：`reply withheld post=<id> reason=<failure|error|unclassified> route=none`。`unclassified` 不是"其他"，它是**分类缺口**，要单独盯。
+- **★失败路径单向**：通知只能改道到别的渠道（`failureRoute`），**永不回退到原渠道**；附件上传失败也**不得降级成纯文本**发出去。回退式"补救"会把一次失败变成一次错误发布。
+- **判重**：`显式成功` 0 · `[[x_success]]` 0 · `withheld` 21 处均属输出护栏占位与能力门控 · `扣留` 32 处无"先令牌后发布"语义。**提升层**：工作流（发布前守卫）／工具（成功令牌）。
+- 触发词：explicit success token、withheld reply、revalidate at publish、never fall back to text-only。

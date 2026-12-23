@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.45
+version: 1.4.46
 agent_created: true
 module: VI
 modules: VI,SI
@@ -417,3 +417,21 @@ description: >-
 - **★身份要用不可变标识**：白名单条目用 `nick!user@host` 这类稳定标识；**裸昵称可变**，只有显式打开 `dangerouslyAllowNameMatching` 才启用——名字能改，名单就不算名单。
 - **判重**：`空即拒绝` 0 命中 · `空名单` 2 处均为 DM 层"allowlist 必须至少一个"与 deny 展开不对称，未覆盖"作用域内空 allow 压过通配"这一义；`groupAllowFrom` 12 处均为字段说明。重叠约 30%。**提升层**：工作流（准入判定顺序）／可复用 Skill（空集三义判据）。
 - 触发词：explicit empty allowFrom、空 deny vs 空 allow、两道闸门、allowFrom 只管 DM、dangerouslyAllowNameMatching。
+
+## r1570C-1 · 受限模式（访客）必须"前置条件机器校验、缺一即拒"，权限面要落在"根"上而不是工具名上（来源：docs.openclaw.ai `channels/x`，2,907 词，2026-12-24 r1570C 一手实拉；逐串命中 `Guest mode also needs a queue mode that cannot steer or interrupt a turn. Use followup or collect` / `The effective file guard is agents.entries.<agentId>.tools.fs.workspaceOnly, falling back to tools.fs.workspaceOnly. If it is not true, skills are enabled, or sandbox mode is active, guests are refused and channel status reports guestModeBlockedReason` / `Tool names alone do not confine filesystem reads.` / `guests.tools.allow and guests.tools.deny can narrow these tools but never add any` / `Reads outside the session root fail with Path escapes sandbox root` / `Each guest author gets 5 mentions per UTC day per bot account ... Over-limit mentions are dropped silently and failed turns still count` / `This quota is not a dollar budget`）
+- **★开放受限模式前先做四项机器校验**：文件护栏 `workspaceOnly: true`、`skills: []`、`sandbox.mode: "off"`、队列模式必须是 `followup`/`collect`。任一不满足就**拒绝该模式并输出阻塞原因**（`guestModeBlockedReason`），不是放行后再补救；默认的 `steer` 队列与 interrupt 同样构成阻塞。
+- **★工具名字面不构成文件界**：`Tool names alone do not confine filesystem reads`——只给 read/ls **不等于限定范围**。必须把 cwd/workspace 指到目标目录并开 `workspaceOnly`，越界读以 `Path escapes sandbox root` 失败。
+- **★队列模式属于权限面**：`steer` 能改向、`interrupt` 能打断，等于把"劫持进行中的轮次"交给外部人；受限会话只能用不会改向、不会打断的队列（`followup` / `collect`）。
+- **★允许列表只能收窄不能加宽**：`guests.tools.allow` / `guests.tools.deny` 只做减法且 deny 优先；"给受限身份额外多开一个工具"在设计上不存在。
+- **★配额要写明"不是钱"**：每作者每日 5 次（`0` = 不接纳），超限**静默丢弃**且失败轮也计数；这条配额不是美元预算，成本另算——两种闸门混为一谈会算错。
+- **判重**：`guestMode` 0 命中 · `guestModeBlockedReason` 0 命中 · `工具名不` 6 处（Cap67 讲"工具清单是限流不是授权"，与本条文件界不同层）· `workspaceOnly` 14 处均为读路径提法。**提升层**：工作流（受限模式前置校验）／工具（根级护栏）。
+- 触发词：guestModeBlockedReason、workspaceOnly、工具名不限定文件、队列模式即权限、只收窄不放宽。
+
+## r1570C-3 · 预算闸门是四态机而不是一个上限：正常→降级→排队→拒绝，且"不确定结果按全额计"（来源：docs.openclaw.ai `channels/x`，2,907 词，2026-12-24 r1570C 一手实拉；逐串命中 `Each account defaults to $100 per UTC day and $1,000 per billing cycle` / `There is no unlimited setting` / `Requests with an uncertain outcome count in full and repeated reads count again, so the estimate can exceed X's invoice` / `Streaming switches to polling when less than $0.50 remains in either budget` / `When no paid poll fits, mentions wait and resume after reset` / `A reply that does not fit the budget fails with a non-retryable error` / `Events X already delivered can push spend slightly over the limit`）
+- **★四态而不是一个数**：**正常** → **降级**（余额低于阈值就把推流切成轮询，功能不灭只降档）→ **排队**（连最便宜的付费轮询都装不下时挂起，等重置并**显式报出恢复时间**）→ **拒绝**（单次动作装不下就失败）。只设一条"超了就停"的线，等于把降级、排队两档都压成停摆。
+- **★没有"无限"档**：日 / 周期两档上限都必须存在且可配，`0` 表示禁止付费调用。写 `unlimited` 等于没有闸门。
+- **★不确定结果按全额计、重复读再计一次**：估算**可以超过真实账单**——按估算上限做规划，别把估算当精确预算。
+- **★已发生的超支不可回滚**：已投递的事件仍会把支出推过线；闸门只能拦未来，所以阈值要留缓冲，不能卡在 100%。
+- **★"没钱"必须与"可重试的失败"分开**：预算不足要返回**不可重试**错误，否则重试风暴会把预算瞬间烧完。
+- **判重**：`成本闸门` 4 处均为"闸门要在开跑前设、并行上限按单价倒推"，`没有无限` 0 命中——本条增量为**四态转换、不确定结果全额计、超支不可回滚**三点。重叠约 40%（保留增量）。**提升层**：工作流（预算状态机）。
+- 触发词：budget four states、degrade before block、uncertain outcome counts full、non-retryable when out of budget。

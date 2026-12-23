@@ -393,3 +393,12 @@
 - **★中途追加指令要带作用域与意图标记**：只允许"发起该次委托的会话"或有写权限者追加，单条 ≤500 字符，并区分 `guidance`（给方向）与 `say`（逐字说）——两者混用会让"建议"被当成"原话"念出去。
 - **判重**：`disclosures` 0 命中 · `对方所说` 0 命中 · `授权上限` 2 处均为无关语境；`approvals` 256 处无"对方话语不扩张授权"语义。重叠约 15%。**提升层**：可复用 Skill（对外委托模板）／工作流（授权信封先于执行）。
 - 触发词：brief、approvals 不扩张、8,000 字符信封、逐字开场白、guidance vs say。
+
+## r1570C-4 · 插件注册按运行模式分档：能力注册必须惰性、发现路径必须零副作用（来源：docs.openclaw.ai `plugins/sdk-entrypoints/define-channel-plugin-entry`，556 词，2026-12-24 r1570C 一手实拉；逐串命中 `Callbacks run per registration mode` / `registerCapabilities ... Inert capability providers, without sockets, clients, workers, or services` / `In "tool-discovery", OpenClaw skips registerChannel and setRuntime. It calls registerFull, then registerCapabilities.` / `Discovery can import your plugin entry and channel module. Keep top-level imports free of side effects.` / `configSchema can be a function. It runs once, on first access.` / `setRuntime ... Every mode except "cli-metadata" and "tool-discovery"`）
+- **★注册分四种模式（`cli-metadata` / `discovery` / `full` / `tool-discovery`），每个回调只在该跑的模式里跑**：拿帮助只要 CLI 描述符，不该拉起 runtime；工具发现只要工具与能力清单，不该建连接。把注册当成"总是全量初始化"，等于让 `--help` 付一遍启动成本。
+- **★能力注册必须惰性**：`registerCapabilities` 里只许登记**惰性能力提供者**，不得建 socket、client、worker、service——它会在最轻的 `tool-discovery` 路径上被执行，一次建连就把"发现"变成"启动"。
+- **★发现会 import 你的入口模块**：**顶层 import 必须零副作用**——不在模块顶层连库、读文件、起定时器；这些动作一律挪进回调。
+- **★`configSchema` 可以是函数，只求值一次、在首次访问时**：把校验成本推迟到真有人读配置，而不是加载即校验。
+- **★`setRuntime` 在除 `cli-metadata` 与 `tool-discovery` 外的模式跑**；`tool-discovery` 下 `registerChannel` 与 `setRuntime` 都被跳过——所以不能把"注册通道"当兜底路径来放初始化逻辑。
+- **判重**：`registerCapabilities` 0 · `registerFull` 0 · `注册模式` 2 处讲路由秩的可替换实现 · r859B 已覆盖 CLI 描述符/`machineOutput`/manifest 完整性但不含模式分档。**提升层**：工具（插件入口契约）／工作流（发现路径零副作用）。
+- 触发词：registration mode、registerCapabilities inert、top-level imports no side effects、configSchema lazy once。
