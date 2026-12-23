@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.30
+version: 2.31.32
 module: CI
 modules: CI
 ---
@@ -459,3 +459,23 @@ modules: CI
 - **★退出码要分清谁在报**：用外部 agent 时返回**该 agent 自己的退出码**；`--run`（用自家模型跑一回合，不能与 `--json`/`--non-interactive`/`--agent` 同用）是 `0`=解决、`2`=超时、`1`=其他；agent 起不来或诊断包存不下也返回非零。
 - **判重**：`sanitized diagnostics`、`safe mode`、`--no-export` 全库 0 命中；与 `wb-debug-loop` 的排障循环分工：那条讲**怎么定位**，本条讲**怎么把现场交出去**，重叠约 20%。
 - **提升层**：工具（模式与退出码）／工作流（现场交接协议）／可复用 Skill（"交接三问"：包脱敏了吗、接手的有多大权限、失败由谁报码）。
+
+## r1548C-2 · 重启后"续跑"是一次盲续：只发一条"查现状再继续"的消息，不重放步骤，已完成的动作可能被再做一次（来源：docs.openclaw.ai `gateway/restart-recovery`，15,572 B，2026-12-23 r1548C 实拉；逐串命中 `The agent does not replay its earlier steps, but it can repeat an action that had already finished` / `Check important external actions after a restart` / `Resumed work runs as the person who started it, with their current access` / `Three unclean starts within five minutes trip the crash-loop protection` / `Look for restart-resume in the logs` / `"Resumed" means the agent was asked to continue, not that it finished` / `resume deferred: agent database unavailable` / `OPENCLAW_GATEWAY_RESTART_RESUME_SCOPE` / `Pending approvals and browser connections are not restored` / `Background commands end` / `Results older than seven days are dropped without a notice` / `If the Gateway makes no progress for five minutes, it kills itself`）
+
+- **★续跑 = 盲续，不是回放**：每条被打断的会话只收到**一条**"查当前状态再继续"的消息，**不重放步骤**，但**可能重复一个已经完成的动作**——所以重启后第一件事是核对**外部副作用**（发过的消息、提交、下单），不是让 agent 接着往下写。
+- **★哪些活会没**：后台命令**直接结束**（会话收到通知）；待审批与浏览器连接**不恢复**；归档/删除的会话、请求者已失去权限的、未被接受的活都不续；子 agent 结果超过 **7 天**静默丢弃。
+- **★崩溃与正常重启是两套语义**：崩溃/`SIGKILL` 后会**继续已接受但未完成的活**（先查文件和外部系统再动手）；**5 分钟内三次非正常启动**触发 crash-loop 保护，此时只发通知不续跑；正常 stop 的活仍会续。
+- **★排障三件套**：日志找 `restart-resume`（resumed / skipped+原因 / parked），**"Resumed"只代表被要求继续、不代表跑完**；`resume deferred: agent database unavailable` 只影响那一个 agent；主线程 **5 分钟无进展会自杀**让服务管理器重启（调试器附加时不生效）。
+- **★跨部署别串味**：每个部署给不同的 `OPENCLAW_GATEWAY_RESTART_RESUME_SCOPE` 令牌，网关只续**同令牌**下开始的活，其余结束并记日志——发布新版本时这是"别让上一版半成品接着跑"的开关。
+- **判重**：`restart-resume`、`RESTART_RESUME_SCOPE`、`resume deferred` 全库 0；与 r1548B-2（重启退出码）分工：那条讲**命令怎么判断成功**，本条讲**重启后谁接着跑、跑成什么样**，重叠约 20%。
+- **提升层**：工作流（重启前后的核对顺序）／可复用 Skill（"重启三查"：外部动作、后台命令、待审批）。
+
+## r1548C-3 · doctor 是"会改东西"的自检：先只读 lint，再谈修复；它的迁移会动你的指令文件与插件配置（来源：docs.openclaw.ai `gateway/doctor/checks`，5,406 B，2026-12-23 r1548C 实拉；逐串命中 `To see findings without changing anything, use read-only lint mode` / `Moves a workspace TOOLS.md into the ## Tools section of AGENTS.md and archives the original` / `If the move would let more users read your notes, it keeps both files and warns` / `When plugins.enabled is false, it leaves plugin entries alone` / `Warns when plugins.allow blocks plugins that your tool policy needs` / `Warns when a SQLite database is on NFS, SMB, or SSHFS` / `May leave a temporary SQLite snapshot directory behind on NFS` / `Skips MCP connections during an update` / `openclaw doctor --lint --only core/doctor/runtime-tool-schemas` / `Reports model logins that expired, will end within 24 hours, or are in cooldown` / `It does not change your model choices` / `stop that process before you rerun Doctor`）
+
+- **★默认会写盘，检查前先只读**：`doctor` 会先提议更新、重建 Control UI、要求重启网关、改配置键、迁移状态文件——要只看结论就用**只读 lint 模式**（`--lint`，可按 `--only <check-id>` 收窄）。
+- **★它会动你的指令文件**：把工作区 `TOOLS.md` 合并进 `AGENTS.md` 的 `## Tools` 段并**归档原件**；如果合并会让更多人读到你的笔记，就**两份都留并告警**。→ 判据：跑完先看 `AGENTS.md` 有没有被改写。
+- **★两条"它故意不动"的边界**：`plugins.enabled: false` 时**不动**任何插件条目；只列出你正在用的**废弃模型**并提示替代，**不替你换模型**（换不换是你的事）。
+- **★两种"看起来坏了其实是设计"**：更新期间**跳过所有 MCP 连接**——更新完跑 `openclaw doctor --lint --only core/doctor/runtime-tool-schemas` 补验 MCP 工具 schema；确认不了某个 MCP 进程是否停掉时，**先手动停掉那个进程再重跑**，别连着重跑。
+- **★存储与凭据的高危提示**：SQLite 放在 **NFS/SMB/SSHFS** 上会告警（并非所有网络挂载都能识别），且**可能在 NFS 上留下临时快照目录**，要等 OpenClaw 退出、无进程占用后再删；登录态快到期（24 小时内）或处于冷却期会单独报。
+- **判重**：`read-only lint mode`、`runtime-tool-schemas`、`TOOLS.md` 合并条 0 命中；与 `wb-storage-audit`（空间归还）分工：那条管**磁盘怎么腾**，本条管**自检工具会改什么、哪些它故意不改**，重叠约 15%。
+- **提升层**：工具（lint/only 用法与副作用清单）／工作流（更新后补验 MCP）／可复用 Skill（"自检前先只读"）。

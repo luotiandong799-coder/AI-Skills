@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.15.7
+version: 1.15.8
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -339,3 +339,13 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★生效有前提**：隔离的定时会话与子代理会话**不加载**个人偏好文件；个人偏好**只覆盖共享偏好**，不覆盖项目规则与安全策略；远程托管的工作区会报错而不是保存。
 - **★身份不靠名字**：显示名、用户名、私信白名单、`session.identityLinks` 都不能确立身份，只有显式的渠道身份链接算。
 - **提升层**：工作流（偏好写入规则）／可复用 Skill（"偏好文件=祈使句清单，不是档案"）。
+
+## r1548C-1 · steer 只在"步与步之间"生效：首调用必跑、在跑的工具不被打断、别人替你 steer 用的是原请求者的权限（来源：docs.openclaw.ai `concepts/queue-steering`，11,143 B，2026-12-23 r1548C 实拉；逐串命中 `The agent reads a steer between steps, not in the middle of one` / `A tool that is already running finishes` / `The first tool call of a response always runs` / `a steer never skips tools that were started in parallel before it arrived` / `Skipped to process an incoming message.` / `Steering does not stop a running tool. Use /stop or /queue interrupt for that` / `runs with the permissions of the person who started the turn` / `OpenClaw does not judge whether two messages from the same person are about the same topic` / `A request in plain language to stop is not a stop` / `the old ID returns a cancellation error`）
+
+- **★steer 不抢占正在跑的工具，只影响"下一步"**：当前模型回复跑完、已在跑的工具跑完、**未开始的调用可被跳过**（首调用必跑），然后模型把"工具结果 + 你的新消息"一起看到再决定。→ 判据：**"我让它停它还在点"** 是正常语义，真停要靠 `/stop` 或 `/queue interrupt`（用户口头说"停一下"不算停）。
+- **★被跳过不是故障**：UI 里显示 `Skipped`、结果为 `Skipped to process an incoming message.`——**子 agent 汇报等内部更新也会触发同样的跳过**，别当成"有人插话"。
+- **★替别人 steer 的风险是权限继承**：同会话内协作 steer 默认开，Bob 给 Alice 的回合插话时，**这段文字按 Alice 的权限执行**（Bob 仍是作者）；Discord 服务器频道/线程里永远拆成独立回合；关掉协作 steer 则按发送者身份排队，或 `"reject"` 直接拒并让他用 `/followup`。
+- **★"同一主题"系统不判**：同一人连发两条不相干的请求也会被当成 steer 塞进同一回合——不相干的事一律用 `/followup` 显式另起。
+- **★撤不回的时刻**：`chat.abort({sessionKey, runId})` 可撤回还在排队的 steer，一旦开始投递就未必来得及，且**旧消息 ID 不能重用**；steer **不会**改变运行中回合的权限、工具、模型、审批落点与个人 `USER.md` 上下文，也不能代答/取消待答问题。
+- **判重**：`queue-steering` 页与 r1400C-2（`/steer` 退回普通 prompt、协作 steer 的两种收口）重叠约 45%，本条保留的独有增量是**运行时边界（首调用必跑/并行不跳/工具不打断）＋权限继承＋同主题不判＋abort 语义**。
+- **提升层**：工作流（人在环路插话的正确预期）／可复用 Skill（"插话四问"：能打断哪一步、算谁的权限、要不要另起回合、怎么撤）。
