@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.6
+version: 1.225.7
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -21,7 +21,6 @@ modules: EI
 4. **写人话**：不用代码术语堆砌，每条以"现在可以…/修复了…/提升了…"开头；破坏性变更必须写清"升级前要改什么"。
 
 ## 二、Changelog Miner：找关键改动，补遗漏风险
-
 1. **diff 里找高信号区域**：新增/删除函数签名、配置项、环境变量、依赖版本、数据格式、对外接口——这些最容易产生遗漏风险。
 2. **对照 changelog 找缺口**：已有 changelog 时，逐条核对提交是否都覆盖；缺失的提交按影响判断补不补。
 3. **标注风险级**：
@@ -31,7 +30,6 @@ modules: EI
 4. **重点查"悄悄改掉的东西"**：删除的配置、废弃的选项、改名的字段——diff 里不明显但用户会踩。
 
 ## 三、Dependency Guard：升级依赖前先看破坏面
-
 升级依赖前按序检查，**先看后升，破坏面不清晰就不升**：
 
 1. **查升级跨度**：当前版本 → 目标版本跨了几个大版本？大版本升级（major）默认破坏性变更，先读升级指南/迁移文档。
@@ -498,3 +496,5 @@ modules: EI
 - **提升层**：工作流（发布后核验）／工具（版本与构建号比对）。触发词：发布核验、update 回执、build-info、在线版本、回滚验证、old build still serving。
 ## r1572B-4 · 换"谁负责更新"之前，先钉住 profile 与版本（来源：docs.openclaw.ai `platforms/mac/switch-to-npm`，685 词，2026-12-24 r1572B 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572B-4。要点：每个终端先 `export OPENCLAW_PROFILE`（否则可能选中"装 App 时"的 profile）；卸 LaunchAgent 会丢它独有的环境，先搬进配置/`.env`；`gateway status --deep --require-rpc` 读出当前版本并**装同一版本**，读不出就停手；`<state>/git-install` 不搬走则 `gateway install` 会把服务挂回 App 发布目录、`update` 直接拒（`Managed by OpenClaw.app`）。**提升层**：工作流（更新通道接管）／可复用 Skill（换管理者先对齐版本与 profile）。触发词：OPENCLAW_PROFILE、LaunchAgent 丢环境、装同版本、git-install。
 ## r1573B-2 · 卡住的更新先解租约（"已在运行"多半是残留 updater 持锁），回退要"备份 + 对应构建"成对留（全文见 `references/knowledge-base.md` §r1573B-2，本行仅留路径）
+## §r1574C-3 · 恢复选档三序：先规范化路径、再按元数据筛、最后才哈希；守卫检查不许每次全量复制（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `selecting the wrong archive on POSIX systems when the archive path contains a symlinked directory followed by ..` / `hashing unrelated or incomplete retained recovery captures before rejecting them, saving disk I/O on large databases` / `avoiding 12 redundant full-database copies and main-thread pauses per update` / `extending the timeout to 20 minutes, during which a managed Gateway may stay stopped`；全文见 `references/knowledge-base.md` §r1574C-3，本行仅留路由）
+- 要点：① 归档路径先 **realpath 规范化再比较**——符号链接目录后跟 `..` 会解析到别处，选错归档；② 候选**先按元数据筛掉不相关/不完整的，再算哈希**（大库上省大量 IO），但最终选中的那个必须完整校验；③ 守卫/体检类检查**不许每次整库复制**（一次更新里 12 次全量拷贝 + 主线程停顿），改成只读快照或增量；④ 慢存储上的超时预算要按"**期间服务可能一直停着**"来给，而不是按正常 I/O 估。**提升层**：工具（路径规范化与筛选顺序）／工作流（恢复与体检成本）。触发词：symlink 加 ..、选错归档、先筛后哈希、守卫全量复制、停服窗口超时。

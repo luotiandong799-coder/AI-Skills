@@ -2881,3 +2881,5 @@
 - **★反面教训**："拒绝"看起来不友好，但**挂住比拒绝更糟**：用户看到的是"没反应/起不来"，日志里却没有冲突原因。
 - **判重**：`策略变更` 29 处多为审计事件与文档翻译语境 · `conflicting policy` 0 · `old cleanup connections` 0。与 §r1572C-3（调度历史与回捞）分工：那条管**任务状态**，本条管**策略变更的准入**。重叠约 15%。**提升层**：工作流（变更门）／工具。
 - 触发词：策略变更冲突、明确拒绝不挂住、旧连接收口、启动失败根因、变更前置两问。
+## §r1574C-4 · 停机"失败"多半是宽限算错：按剩余清理预算结算，进程身份按 PID+归属核对（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `letting shutdown settlement use the remaining process cleanup budget` / `subagents take longer than one second to stop` / `a sidecar takes longer than five seconds to stop but finishes cleanly during final shutdown` / `refusing to scrub live workers owned by another process` / `a stale PID is reused during scrubbing`；全文见 `references/knowledge-base.md` §r1574C-4，本行仅留路由）
+- 要点：① 子进程/边车停止慢不等于重启失败，**结算要看剩余清理预算**，超过某个写死的秒数就判失败是错判源；② "最终干净退出"应算恢复成功，别把慢当死；③ 清理按身份核对——**PID 会被复用**，必须同时确认归属（owner/启动指纹），否则会清掉别人的活 worker，反过来又要能容忍"目标已退出"；④ 判据："这是超时还是没结算"。**提升层**：工作流（停机结算判据）／工具（进程身份核对）。触发词：清理预算、宽限期、sidecar 慢停、PID 复用、不杀他人 worker。
