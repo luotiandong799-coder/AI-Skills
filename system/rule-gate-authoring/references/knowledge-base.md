@@ -444,3 +444,11 @@
 - **★策略内容与证据都要对 hash**：`policy-hash-mismatch`（与 `expectedHash` 不符）与 `attestation-hash-mismatch`（当前证据与已接受的证明不符）分开报。→ 判据：见过一次通过的证据后，策略一改旧证据即作废，不能拿旧证明复核新策略。
 - **判重**：`## r1552C-3` 讲闸门返回值语义（运行时怎么否决），`## r1552A-2` 讲写文件的 hash 栅栏；本条讲**策略审计的三层取证：基线比值、可观测性、命中依据**，重叠约 30%。
 - **提升层**：可复用 Skill（策略审计清单）／工作流（守卫上线前取证）／工具（policy 检查 id 族）。触发词：baseline conformance、weaker than baseline、posture unobservable、routing probe、matchedBy、policy-jsonc-invalid、attestation hash。
+
+## r1558B-3 · "总是允许"的作用域是账号级：它按最宽松的那次会话放行，跨所有合格会话与属主自动化（来源：docs.openclaw.ai `releases/2026.12.15`（正文 229,604 B / sha256 dac1c2eb2266dcf0，2026-12-23 r1558B 一手实拉）；逐串命中 `plugin approvers can choose "Always allow" for an auto-enabled, host-only ACP runtime without administrator rights` / `It skips native action prompts, the native sandbox and optional native tool limits, including workspace restrictions, across the agent's eligible chats and owner automations` / `Restart the Gateway to activate the grant if configuration reload is off` / `OpenClaw-hosted tools still enforce their own rules`）
+- **★"总是允许"不是"这一次允许"**：一次点击把该 agent **所有合格会话 + 属主自动化**一起放行，并跳过原生动作提示、原生沙箱与可选工具限额（含工作区限制）。→ 判据：给授权按钮做"作用域三问"——覆盖多大、绕过哪几道闸、什么时候开始生效。
+- **★门槛由最宽松的那次会话决定**：只有 live owner chat ＋ Full access ＋ 无沙箱/无限制策略时才出现该选项——**最松的上下文能替全部上下文签字**，这正是爆炸半径的来源。
+- **★配置热载关闭时要重启才生效**：点完没变化不等于没生效；反向也别反复点，避免叠加多次授权。
+- **★"部分仍受管"不是"整体受管"**：宿主托管工具仍走自己的规则，但被豁免的那一层已经不再检查。
+- **判重**：§r1552C-3 讲闸门返回值语义、§r1552A-2 讲写文件 hash 栅栏；本条讲**审批粒度的作用域与生效时机**，`Always allow` 全库 0 命中，重叠约 20%。
+- → **提升层**：安全（授权爆炸半径）／工具（审批闸的粒度设计：按会话 vs 按账号）。触发词：always allow、grant scope、account-wide approval、restart to activate。

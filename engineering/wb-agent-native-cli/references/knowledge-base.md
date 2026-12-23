@@ -287,3 +287,11 @@
 - **★部分回复落盘不能吃掉早期上下文**：保存半截回复后，用户下一条消息仍要能看到之前的上下文；**排队中的修正**在用户主动取消前一律保留。
 - **判据**：中断是"暂停"，不是"清空"——草稿、待发审批、排队修正、既有上下文四样都不许因 Stop 消失。
 - → **提升层**：工作流（中断语义）/ 可复用 Skill（Stop 三不变量检查项）。触发词：Stop、restores Send、unsent approval、queued corrections、partial reply。
+
+## r1558B-1 · 运行中纠偏的三道边界：能力开关在两侧、已做的改不回来、不支持就降级成排队（来源：docs.openclaw.ai `releases/2026.12.15`（正文 229,604 B / sha256 dac1c2eb2266dcf0，2026-12-23 r1558B 一手实拉）；逐串命中 `With a coding agent that supports live corrections, you can tell it to stick to the button while it's still working` / `If your browser queues follow-ups, choose Steer this reply` / `Images and messages to agents that don't support live corrections wait for a follow-up` / `Steering won't undo edits already made` / `The app uses its own model account, so normal usage charges can apply`）
+- **★纠偏是"在跑中发一条消息"，不是停掉重开**：支持 live corrections 的 agent 才接得住；浏览器侧默认把追问排进队列，必须在 Follow-ups 里显式选 `Steer this reply`——**能力开关分两处：agent 支持 + 客户端放行**，缺一处就只是排队。
+- **★纠偏只管"还没做的"，不管"已经做的"**：`Steering won't undo edits already made`。→ 判据：发纠正前先看它已经改了哪些文件，改多了就得回滚而不是纠偏。
+- **★不能纠偏就老实承认是排队**：图片、以及不支持 live corrections 的 agent，一律降级成 follow-up；"我发了它就改了"是最常见的误判。
+- **★工具权限与计费各自独立**：编码 agent 调你的工具走同一套权限与审批；它用自己的模型账号，费用与限流各算各的。
+- **判重**：§r1258x 只把 `steering` 当作 `waiting` 的一个原因；本条讲**运行中纠偏的三道边界（能力开关 / 已做不可撤销 / 降级为排队）**，重叠约 25%。
+- → **提升层**：工作流（跑中纠偏与回滚判据）／工具（客户端开关与权限面）。触发词：live corrections、steer this reply、steering won't undo、follow-up queue。

@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.15.8
+version: 1.15.9
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -349,3 +349,11 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★撤不回的时刻**：`chat.abort({sessionKey, runId})` 可撤回还在排队的 steer，一旦开始投递就未必来得及，且**旧消息 ID 不能重用**；steer **不会**改变运行中回合的权限、工具、模型、审批落点与个人 `USER.md` 上下文，也不能代答/取消待答问题。
 - **判重**：`queue-steering` 页与 r1400C-2（`/steer` 退回普通 prompt、协作 steer 的两种收口）重叠约 45%，本条保留的独有增量是**运行时边界（首调用必跑/并行不跳/工具不打断）＋权限继承＋同主题不判＋abort 语义**。
 - **提升层**：工作流（人在环路插话的正确预期）／可复用 Skill（"插话四问"：能打断哪一步、算谁的权限、要不要另起回合、怎么撤）。
+
+## r1558B-2 · 默认提示要写死"对指令验收、区分测试与假设、自测不外包"（来源：docs.openclaw.ai `releases/2026.12.15`（正文 229,604 B / sha256 dac1c2eb2266dcf0，2026-12-23 r1558B 一手实拉）；逐串命中 `The default full prompt asks agents to check results against your instructions and distinguish tests from assumptions` / `It asks the main agent to run its own builds and tests rather than delegate them just because they take time` / `Unattended agents that edit files after their last completed shell command can get one reminder to rerun a check or say the edits are untested` / `match your technical level, favor plain language and on-screen steps`）
+- **★验收基准是"你当初要的"，不是"我刚做的"**：`check results against your instructions`——先回读指令逐条对，再谈实现是否漂亮；同时把 **tests 与 assumptions 分开报**（真跑过什么 vs 只是以为会怎样）。
+- **★自测不外包**：主 agent 要自己跑构建与测试，**不许只因为"耗时间"就委派**。→ 判据：验证一旦被委派，"已验证"就降级成"别人说验证过"。
+- **★改完没再跑＝未验证，必须自报**：无人值守时，最后一次成功命令之后又改了文件，要提醒自己重跑一次检查，或明确说这版 **untested**。→ 判据：脚本改完不再跑，交付的是"未验证状态"而不是结果。
+- **★表达层也属默认提示**：匹配用户技术水平、白话＋屏幕上可点的步骤、需要时直接给终端命令——同一结论按读者改写，不是写完就算。
+- **判重**：`tests from assumptions` 全库 0、`untested` 0；与 wb-execute-discipline 的重试/退避不同层（那条管失败后怎么退，本条管**交付前怎么算验过**），重叠约 20%。
+- → **提升层**：可复用 Skill（交付前验收四问：对指令没 / 测过没 / 假设是什么 / 谁跑的测试）／工作流（自测不外包）。触发词：check against instructions、tests from assumptions、run own builds、untested edits。
