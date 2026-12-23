@@ -24,6 +24,7 @@
 > - `research/ki-knowledge-graph`
 > - `research/last30days-cn`
 > - `research/local-semantic-search`
+> - `research/paper-close-reading`
 > - `research/wb-hv-research`
 > - `research/web-scrape`
 > - `writing/academic-deai-polish`
@@ -48,6 +49,8 @@
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
 ## 规则与经验
+
+- ｜2026-12-23｜research/paper-close-reading（v1.0.0，r1565A）｜新建单篇论文批判性精读：①模式×材料上限契约（摘要上限quick、no_extension一票否决追问不缩覆盖）②D-卡理由溯源三态（author_text须引文+定位/analyst_inference须inference_basis/not_reported允许空）+反后视镜替代连锁代价③C-卡四层分离与未报告≠未做、报告完整≠偏倚≠确定性、p不显著≠等效须margin+ci_within_margin④A-卡须锚定非supported缺口且带双向判据+stop_or_drop_condition+数值估算标注；纯stdlib `audit_reading.py` 三向图像差集修 `check_imgs.py` 断链漏检/notes[0]只查首篇/远程子串洗白三缺陷。｜SKILL §r1565A + KB §r1565A + selftest OK
 - ｜2026-12-20｜research/ki-knowledge-graph｜渐进摘要分层不替换：L0原始→L1加粗→L2高亮→L3自话总结→L5 remix，每层是下层的门；机会主义触发(只在真正复用时加一层，没再打开停 L1 是设计生效)；Dunlosky2013 高亮/重读评低效用，分层强制深层语义加工(Craik1972)。判据：蒸馏在用的时候(in context)做，约10-15%高价值笔记才到 L3。｜Forte2017/2022《Building a Second Brain》+ Mindly + WebSnips + Barside；r1485B；ki-knowledge-graph §r1485B
 - ｜2026-11-23｜writing/supply-chain-thesis-master｜**知网检索技能包已装**：GitHub `longkou1988/cnki-skills`（MIT）12 条落 `research/cnki-*`（search/advanced-search/paper-detail/journal-browse/navigate-pages/download/export/parse-results/screening/resume/evidence-table/researcher），经抖音「说论文的小萝卜」视频定位、安全过检后装入；cnki-jev 付费扩展未装。论文文献检索/详情/下载**优先调这些技能**（入口 kns.cnki.net 国内站，禁海外镜像起始，遇拼图验证转人工），§R01 六逐条取证+中英分组核验纪律不变；supply-chain-thesis-master 1.4.5 已接线。
 - ｜2026-11-20｜writing/supply-chain-thesis-master｜李瑶开题答辩记录表交付（桌面 `附件2：毕业论文（设计）开题答辩记录.docx`，一页版）：**官方表单任务直接复刻模板原件，不自绘**（用户否决首版）。方法=python-docx 打开 2027 届手册附件8 表、删表外内容、改字（"附件8"跨 run 拆分须整段重写为"附件2"+标题加"开题"）、大格行高 9762exact 移除+单倍行距、问答精简 627 字保一页；该表实际 7 列（值列=行0[1]/行1[1,4,6]/行2[1,4,6]），勿按 6 列假设寻址。内容口径：①提纲=第3/4/5章按作业衔接→储位分类→盘点信息→拣选出库→标准化人员五线索对应；②仓储管理=实物作业全流程、库存管理=库存实物与账面信息、后者为前者组成部分（对应3.3/4.3/5.3）；③第5章=ESIA清除/简化/整合+ABC分类法，设备自动化列展望。旧版此类答辩记录表**不留档**（用户令）。

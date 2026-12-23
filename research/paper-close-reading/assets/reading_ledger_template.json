@@ -1,0 +1,93 @@
+{
+  "paper_id": "SYNTHETIC-DEMO-2026（合成教学示例，非真实论文）",
+  "mode": "deep",
+  "material_level": "fulltext_figures",
+  "no_extension": false,
+  "coverage_note": "合成示例：覆盖正文第1-8页、图1-3与表1-2，全部原图已渲染并目视核对。",
+  "decisions": [
+    {
+      "decision_id": "D01",
+      "problem": "合成示例：在样本不均衡时减少多数类噪声对距离估计的干扰。",
+      "choice": "先按类内密度过滤低支撑样本再做近邻聚合（合成第3页§3.2）。",
+      "rationale_source": "author_text",
+      "rationale_quote": "low-density majority points disproportionately pull the centroid",
+      "rationale_locator": "第3页左栏第2段 / 式(4)前说明",
+      "alternative": "保留全部样本，仅对多数类做统一重加权（如类别频率反比权重）。",
+      "alternative_cost": "重加权只调全局权重、不剔除局部离群点，可能放大异常多数类点的权重方差，并改变后续方差估计的自由度。"
+    },
+    {
+      "decision_id": "D02",
+      "problem": "合成示例：聚合窗口 k 的默认值选取。",
+      "choice": "固定 k=15 并在附录做 k 敏感性扫描（合成第4页）。",
+      "rationale_source": "analyst_inference",
+      "inference_basis": "作者未给理论推导，但附录图5显示 k 在 10-20 间指标平坦，推测作者为减少调参自由度与计算量而固定中点值。",
+      "alternative": "用交叉验证逐数据集选 k（发表时点同样可行的标准做法）。",
+      "alternative_cost": "交叉验证把内层验证集开销乘以折数，且若内层划分与测试分布偏移不一致会引入额外选择方差。"
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "C01",
+      "claim_summary": "在三个合成基准上，过滤预处理相比不加权基线降低了平均估计误差。",
+      "claim_type": "predictive",
+      "location": "第5页§4.2、图2面板a与表1第2列",
+      "observation": "三个数据集 MAE 分别由 0.42/0.51/0.38 降至 0.35/0.44/0.33（合成表1数值，n=5 个种子均值）。",
+      "author_interpretation": "作者解释为密度过滤去除了误导近邻的离群多数点。",
+      "analyst_inference": "5 个种子的波动条未显示，均值差中有多少来自种子间方差尚不能完全确认。",
+      "evidence_ids": ["E01_Fig2a", "E01_Tab1"],
+      "support_level": "supported",
+      "alignment_issue": "none",
+      "equivalence_claim": false,
+      "causal_safeguard": "同一批种子、同一训练/测试划分下只切换过滤开关，属受控消融对照。",
+      "next_check": ""
+    },
+    {
+      "claim_id": "C02",
+      "claim_summary": "该方法可直接推广到真实高维噪声传感器数据。",
+      "claim_type": "generalization",
+      "location": "第7页§5 Discussion 第一段",
+      "observation": "正文实验全部在低维合成网格数据（维度 d=8）上完成，未测真实高维噪声传感器。",
+      "author_interpretation": "作者认为密度过滤思想对一般高维噪声数据同样适用。",
+      "analyst_inference": "d=8 到高维存在维度灾难与密度估计稀疏化，直接外推证据不足。",
+      "evidence_ids": ["E02_Sec5"],
+      "support_level": "partly_supported",
+      "alignment_issue": "population",
+      "equivalence_claim": false,
+      "next_check": "在一组公开真实高维噪声基准（含明确噪声标注）上做域外测试并报告密度估计稳定性。"
+    },
+    {
+      "claim_id": "C03",
+      "claim_summary": "当预算受限时，半量采样与全量采样在精度上等效（事先给定等效界值 Δ=0.5 个百分点）。",
+      "claim_type": "predictive",
+      "location": "合成表2与第6页§4.3等效性检验段",
+      "observation": "半量与全量精度差的 90% 置信区间为 [-0.28, +0.21] 个百分点，整体位于 [-0.5, +0.5] 内。",
+      "author_interpretation": "作者据此主张半量采样可满足等效精度要求。",
+      "analyst_inference": "仅在界值 Δ=0.5 对该业务可接受时此结论才有实用意义。",
+      "evidence_ids": ["E03_Tab2"],
+      "support_level": "supported",
+      "alignment_issue": "none",
+      "equivalence_claim": true,
+      "equivalence_margin": 0.5,
+      "ci_within_margin": true,
+      "causal_safeguard": "",
+      "next_check": ""
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "A01",
+      "source_gap": "C02",
+      "hypothesis": "在维度 d>=64 且存在真实背景噪声时，引入局部密度自适应带宽的过滤变体比固定半径过滤的平均误差更低。",
+      "first_step": "先用一个公开高维噪声数据集做固定划分单种子小规模对照（CPU 分钟级），对比固定带宽 vs 自适应带宽过滤在 3 个噪声水平下的误差曲线，判断趋势是否存在再决定是否扩多种子。",
+      "method_data": "选用带官方噪声/类别标注的公开高维基准，固定特征预处理与近邻数 k=15，仅替换带宽策略。",
+      "control_or_baseline": "不调参直接套默认参数的固定带宽过滤，以及类别频率反比重加权基线。",
+      "supporting_outcome": "自适应带宽在至少 2 个噪声水平上的 MAE 同时低于两个基线，且 5 种子配对区间下界大于 0（误差下降为正收益）。",
+      "weakening_outcome": "自适应带宽优势小于 0.02 个百分点或在高噪声档反而劣于固定带宽，说明增益主要来自已知的平滑调参而非带宽机制。",
+      "stop_or_drop_condition": "首轮最小信息增益检查若两个噪声水平均无正向趋势，或把运行时间推高超过固定带宽 3 倍，则停止投入大规模实验，将假设降级为「仅特定低维高噪声场景有效」并放弃主假设推广。",
+      "transfer_boundary": "迁移到读者自己的课题前，必须先确认手头有带真实标签或可复现噪声注入的目标域数据；未确认前只给通用合成/公开基准方案。",
+      "priority": "high",
+      "numeric_basis": "estimated_assumption",
+      "deliverable": "一页对照结果表（3 个噪声水平 × 3 种方法的 MAE 与 5 种子区间）加一张误差-噪声曲线原图。"
+    }
+  ]
+}
