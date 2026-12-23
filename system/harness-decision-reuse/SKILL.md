@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.7.7
+version: 1.7.10
 module: OI
 modules: OI
 ---
@@ -217,3 +217,12 @@ modules: OI
 - **★判据**：凡"用元数据判断内容是否变了"的地方（构建缓存、去重、增量索引、会话列表），要么补内容哈希，要么提供显式失效开关；两者都没有，就在结论里标注"未核实是否最新"。
 - **判重**：`wb-artifact-verification` r1558 区讲内容寻址与复现，`harness-decision-reuse` 主节讲决策复用；本条讲**失效判据本身的盲区与 best-effort 语义**，`sampled ends`／`mid-file edit` 全库 0，重叠约 25%。
 - → **提升层**：工具（缓存失效设计）／工作流（何时必须强刷）。触发词：best-effort invalidation、metadata freshness、mid-file edit、rebuild cache。
+
+## r1562B-1 · 策略写法决定"整轮降级"：一个写错名字的 deny 就能把原生工具全拿走（来源：docs.openclaw.ai `plugins/codex-harness/restricted-turns`（正文 29,142 字符，2026-12-23 r1562B 一手实拉）；逐串命中 `OpenClaw checks the tool policy when each turn starts` / `If the policy has a rule that Codex can't enforce on its own tools, the turn is restricted` / `Policy changes apply from the next turn` / `A deny with a wildcard, an unknown name, or any name not listed below` / `Codex has no native shell, file tools, Code Mode, MCP servers, native hooks, or subagents` / `OpenClaw supplies the tools your policy allows` / `The workspace AGENTS.md still applies` / `A restriction on the whole conversation keeps the same thread. A temporary one uses a temporary thread` / `the turn fails before the model runs` / `Denying sessions_spawn or subagents doesn't block Codex's own spawn_agent` / `maxSpawnDepth (default 5)` / `Ring zero ... has only the openclaw tool and ignores workspace instructions`）
+- **★受限轮是"策略写得引擎认不出"的副作用，不是显式开关**：每轮开始查策略；出现**有限 allow 清单 / 单次运行白名单 / disableTools**，或 **deny 里带通配符、未知名字、不在已知名单里的名字**，该轮就降级。→ 判据：写 deny 必须只用引擎认识的确切工具名；写错一个名字的代价是整轮失去原生能力。
+- **★降级后丢掉的是整套原生面**：无原生 shell、文件工具、Code Mode、MCP servers、原生 hooks、子代理；宿主只补上策略允许的工具；`AGENTS.md` 仍然生效。→ 判据：受限轮里"跑不了命令/读不了文件"不是环境坏了，是策略降级；先查策略再看环境。
+- **★作用域决定线程**：整会话限制沿用同一 thread；临时限制用**临时 thread**，之后回到正常 thread。策略改动**从下一轮起**生效。→ 判据：临时限制别期待"这一轮立刻干净"，下一轮才生效。
+- **★某些 deny 会连带关掉宿主功能，托管配置强制开启则轮子直接失败**：如 deny `plugins` 关掉工具建议/推荐插件，deny `get_goal` 关掉建目标，deny `web_search` 把搜索设为 disabled；若托管配置强制要求这些能力，**轮在模型运行前就失败**。→ 判据：deny 前先查它联动哪些功能，否则不是"少一个工具"而是"整轮跑不动"。
+- **★两个常见误判**：deny `sessions_spawn`/`subagents` **不拦** CLI 自带的 `spawn_agent`；deny `computer` 会关掉所有 Computer Use 插件但**不构成受限轮**（shell、看图、浏览器插件照旧）。→ 判据：想禁子代理要禁对那一层；想关电脑操作别以为顺手关掉了整轮。
+- **★深度上限只作用于隐藏子代理**：到 `maxSpawnDepth`（默认 5）的隐藏子代理不能再起 CLI 子代理，但保留原生 shell 与文件工具；可见会话无此限制。→ 判据：深层委派失能先看是不是撞了隐藏层深度。
+- **判重**：`restricted turn` 仅出现在 §r1562A-1 的一句背景里（"受限轮宿主送副本"），无判定规则；`disableTools` 在 `rule-gate-authoring`/`agent-capability-assembly` 只作开关名提及。**提升层**：工具（策略写法与降级矩阵）／工作流（排障顺序：先看策略档再查环境）。触发词：restricted turns、tools.allow、deny 通配符、native tools 被拿走、maxSpawnDepth、Ring zero。
