@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.6.2
+version: 1.7.0
 module: MI
 modules: MI,AI
 ---
@@ -454,14 +454,7 @@ modules: MI,AI
 - **★过期与未生效的断言自动退出活动视图**：`valid_from`/`valid_until`（含头不含尾）与 `expires_at` 到了就从查找/搜索/连接里消失；但 `occurred_at`/`due_at` **不影响**入选——"什么时候发生"和"什么时候不能再算"是两件事。
 - **判重**：`Duplicate IDs` 0 · `unknown frontmatter` 0 · `omitted, not empty` 1（非本节）· `claim_occurrence` 1；与 r1486B-2「时态压平」是不同层（那条讲语义上丢过期线索，本条是 schema 层不写空串/不推断/精度保留）。**提升层**：模型（写入契约）／可复用 Skill（未知值三规则）。
 
-## r1493C-2 · 记忆的瓶颈在写入不在检索：叙事与原子两种表示并存，改值用"追加+标记被替代"而非覆盖（来源：HF `adaptionlabs/better-agent-memory-starts-before-retrieval` 2026-12-17，2026-12-21 r1493C 实拉全文 7,864 字；逐串命中 `The highest-leverage optimization happens at write time` / `Retrieval can only search memories that exist` / `Narrative memories preserve causal context` / `Atomic memories preserve exact facts` / `we default to appending` / `mark what it superseded` / `LongMemEval 90.6` `71.6` / `75.6% to 94.9%` `76.7% to 96.7%`）
-
-- **★检索只能搜"已经写进去的"**：没被提取的信息，任何检索策略都救不回来；写对了，检索反而变简单。判据：回答错"上次说过的事"时，先查当时有没有写、写成什么，再查检索排序。
-- **★两种表示并存，别硬塞一种**：叙事条目保留因果（"因新 VP 整合供应商，账单从月付改年付"），原子条目保留精确值（续约日 3 月 31 日、金额 24 万、数据必须留 EU）。只做摘要丢数字，只做事实丢理由。
-- **★更新用追加＋标记被替代**：不删旧值、不覆盖；新状态写入并把旧状态标为 superseded，检索优先当前值、历史仍可查。理由：删除会连"为什么改"一起丢掉。
-- **★效果落在"依赖保存什么"的类别上**：LongMemEval 90.6 vs Mem0 OSS 71.6、LoCoMo 88.2 vs 82.2、BEAM 61.3 vs 39.7；**知识更新 75.6→94.9、偏好保持 76.7→96.7**——涨幅几乎全在这两类，正是写入表示决定的部分。
-- **别过度工程**：作者原以为要上知识图谱，实际"两种表示 + 写好"比"更复杂的检索"更值。**提升层**：可复用 Skill（记忆写入格式）+ 工作流（更新协议）。触发词：写入时优化、叙事记忆、原子记忆、追加不覆盖、superseded、知识更新、偏好保持。
-
+## r1493C-2 · 记忆瓶颈在写入：叙事与原子并存、追加而非覆盖（正文已下沉 `references/r1560C_down_r1493C_2.md`，零丢失）
 ## r1496A-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 
 ## r1497B-3 · （全文已下沉 references/knowledge-base.md 同名小节）
@@ -492,9 +485,10 @@ modules: MI,AI
 - **判重**：`fts-only`、`debug.embeddingBootstrap`、`404, 405, or 501`、`Exact paths` 全库 0 命中；与 r1183B-3（FTS5+向量+MMR 机制）及本技能既有 `minScore`/MMR 条分工：那些讲**打分与重排语义**，本条讲**三路来源、故障降级档位、触发短语的准入**，重叠约 40%。
 - **提升层**：工具（三路与降级档）／工作流（召回失败按档排查）／可复用 Skill（"召回三问"：哪一路、哪档降级、要不要重建索引）。
 
-## r1550C-1 · 记忆可能让 agent 变差：要算"增益/回归"成对指标，要命的错在写入推导与检索套用两处，靠回溯到决策与轨迹才压得住（来源：deeplearning.ai The Batch 2026-12-11 期 `https://www.deeplearning.ai/the-batch/issue-383`，173,846B，2026-12-23 r1550C 实拉；逐串命中 `Research on Agentic Memory` / `WikiTrace is a memory backend that enables agents to store and recall memories of actions and their results and, when in doubt, double-check the memories' relevance to the task at hand` / `agents sometimes did better without the ability to store and recall memories than with it` / `Agents may make mistakes in both a memory's initial derivation and its retrieval` / `the agent may overvalue the wrong actions` / `Enabling the agent to trace such memories back to the decisions and traces behind them reduced such failures`；全库 `WikiTrace` 0 · `initial derivation` 0 · `overvalue the wrong actions` 0）
+## r1550C-1 · 记忆增益/回归成对指标与轨迹回溯（正文已下沉 `references/r1560C_down_r1550C_1.md`，零丢失）
 
-- **★记忆的价值是可正可负的，必须成对量**：`gain`（没记忆时失败、有记忆后成功的比例）与 `regression`（有记忆反而失败的比例）要一起看——只报 gain 会把"记忆在拖后腿"完全藏住；实测有 agent"不用记忆比用记忆更好"。判据：加记忆前后跑同一批任务，regression 上升就是记忆设计有问题，不能拿"记得更多"当进步。
-- **★错在三个位置，不是一个**：① 写入期的推导错——成功/失败原因本就说不清，于是把错误的动作记成有效经验（`overvalue the wrong actions`）；② 检索期选错——没取到最相关那条；③ 套用期误读——把旧记忆硬套进新语境。
-- **判据**：记忆条目存"动作 + 结果 + 当时轨迹"，不只存结论；条目可疑时先回溯"这条当初是谁、在什么依据下得出的"，再决定用不用；对照实验之外不认"看起来记得挺全"。
-- **提升层**：模型（记忆内容形态：结论→结论+轨迹）/ 工作流（记忆前后对照评估）。触发词：WikiTrace、gain vs regression、memory hurts、initial derivation、overvalue the wrong actions、记忆回溯轨迹。
+## r1560C · 长时工作记忆 LTWM：扩展的是检索能力不是容量（MI · 2026-12-23 实拉，Ericsson & Kintsch 1995 原论文+İbisoglu 批评+Springer 出租车司机+北航学报 LSA+集智百科+交传学位论文 ≥6 独立域一手，3 独点；全文 `references/r1560C_长时工作记忆LTWM.md`）
+- **★独点1 检索结构绕过 7±2**：加工终产物存进 LTM，靠短时记忆中的检索线索保持直接可达（retrieval structure＝组织成稳定结构的一组线索），需练习习得且呈现前激活；digit-span 80+、侍者 20 单、象棋 20–24/25 子；训练不扩大 WM 容量，提高的是从 LTM 编码与检索的能力。
+- **★独点2 领域知识胜通用记忆术**：出租车司机按路线/空间组织街道名显著优于随机与另两种记忆术；检索结构通常不跨材料迁移（数字专训只迁移数字）；交传实证熟悉材料 7 句 vs 不熟悉 5 句。判据：长任务先问「LTM 有无稳定检索结构、上下文放线索还是全文」。
+- **★独点3 争议与类比边界**：İbisoglu 指 retrieval structure 混淆三类结构、通用检索结构只在刻意提升记忆领域成立；与 Gobet & Simon 模板理论、Vicente & Wang 约束调谐假说并列；迁移 agent 属类比（上下文窗口≈WM、稳定索引≈检索结构），不宣称同一神经机制。判重全库 `长时工作记忆`/`LTWM` 0 专节，四态=增，豆包自留地 0 落地。
+- **提升层**：工作流（上下文只放线索+索引指针）／可复用 Skill（检索结构自检三问）。触发词：long-term working memory、LTWM、retrieval structure、skilled memory、Ericsson & Kintsch、chunking。

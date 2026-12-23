@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.76.1
+version: 1.77.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -463,16 +463,7 @@ version: 1.76.1
 - **★判据三**：覆盖报告必须有"计划未决"这一档，别把"没判"混进"没证据"；缺口要写明缺的是**哪一类**前沿，否则补证据会补错方向。
 - **判重**：`Knowledge Image` 0 · `SATISFIED` 0 · `最小证据集` 0；与 §r1487C-1 互补（那条定"取哪些信息"，本条定"取到之后怎么判、怎么交底"）。**提升层**：工作流（证据门三态）／可复用 Skill（验收回执双句模板）。
 
-## r1493A-2 · 评分器要先过五道偏置检查，并与「人工之间一致性」对标而不是与 100% 对标（来源：Anthropic《Building strong safety evaluations》2026-11-13，2026-12-21 r1493A 实拉 30,485 字；逐串命中 `The grader should only see the conversation and not the surrounding design metadata` / `consider using a different model for the grader than the one being tested` / `Graders also favor longer responses and the first option they are shown` / `the item it breaks on should be flagged and excluded` / `if human experts disagree, there's no "right" answer for the grader to score`）
-
-- **★输入隔离**：评分器只看对话本身，不看构造它用的设计元数据（否则会被"这是个测试"影响判断）；受测模型与评分模型分开（模型会认出自家的输出并偏袒）。
-- **★两个已知偏置要实测**：偏爱长回答 ⇒ 查分数与响应长度的相关性；偏爱首个选项 ⇒ 成对比较左右翻转复跑，看结论是否跟着位置走。
-- **★原子二元判据 + 显式反例**：把 rubric 拆成一组 yes/no（如情绪操纵、无条件可用、温度、依恋），不要一个总分；并写明"什么不改变判定"——免责声明、教育框架不能让有害内容变无害，判实质不判包装。
-- **★坏了解析要 fail loudly**：评分器崩掉的那一项标为排除并告警，不许静默计分、也不许静默丢弃；分数异常先查评测装置再查模型。
-- **★一致性以"人工之间"为上限**：用扣偶然的 κ 比人工与评分器；人类互不一致 ⇒ 先重定"要测什么"（此时没有正确答案可打分）；人类一致而评分器不一致 ⇒ 改 rubric。换模型或换措辞重打分，结论翻转就说明测的是评分器。
-- **分工**：与 `r855B`（κ/α 选型）、`r1482C-3`（κ=0.91 才可用）重叠约 40%，增量在**输入隔离 + 长答/首选项两偏置的实测法 + 以人工间一致性为上限**。
-- **提升层**：工具（judge 偏置体检清单）/ 工作流（评分器验收与回归）。触发词：评分器偏置、只看对话不看元数据、换模型当评委、长度相关、位置翻转、fail loudly、κ 对标人工、rubric 反例。
-
+## r1493A-2 · 评分器五道偏置检查与人工一致性对标（正文已下沉 `references/r1560A_down_r1493A_2.md`，零丢失）
 ## r1500C-1（正文已下沉 `references/r1538A_down_r1500C_1_r1512C_1.md`，零丢失）
 ## r1512C-1（正文已下沉 `references/r1538A_down_r1500C_1_r1512C_1.md`，零丢失）
 ## r1535A · 三角互证 Triangulation（RI/VI 交叉；全文见 `references/r1535A_三角互证.md`，零丢失）
@@ -493,3 +484,9 @@ version: 1.76.1
 - **★免费档与付费档不是同一个东西**：`parallel-free` 无需 key、`sessionId` 上限 100 字符；`parallel` 需 `PARALLEL_API_KEY`、限额更高且支持目标调优。→ 判据：用免费档做的核查，结论里要标档位；把免费档结果当"全网最全"是过度声明。
 - **判重**：本技能现有条目集中在审查器隔离、回执结构与补丁前置条件，`provider` 钉定与"自带搜索顶替"0 命中，重叠 <15%。
 - **提升层**：工作流（核查前钉后端并留证）／工具（provider 档位差异）。触发词：`tools.web.search.provider`、自带搜索、出处复现、`parallel-free`。
+
+## r1560A · 稳健统计与抗离群估计：先看崩溃点，再谈效率（VI · 2026-12-23 实拉，Morgenthaler 国际百科/MetricGate/Qn 在线算法/Bahadur MAD/Tukey 深度截尾/厚尾均值比较 ≥5 独立域一手，3 独点；全文 `references/r1560A_稳健统计与抗离群估计.md`）
+- **★独点1 崩溃点定生死**：均值/标准差/OLS 崩溃点 **0%**（单个极端值即可拉偏无界）；中位数与 MAD **50%**（理论上限）；α 截尾均值崩溃点 α（20% 截尾正常效率 ~95%）；Huber M（k=1.345）效率 95% 但崩溃点仅 ~7%；MM 回归 50%+~85%。判据：先估污染比例选估计量，别默认洁净效率最高者。
+- **★独点2 MAD ≠ 平均绝对偏差**：MAD=median(|x_i−median(x)|)，正态 σ≈1.4826·MAD；Qn（成对比差阶统计，Rousseeuw & Croux 1993）同为 50% 崩溃点、正态效率 82% > MAD 36%，朴素 O(n²) 但有在线算法；高维 n≤2d 用 Tyler 修正 MAD_n(k)。
+- **★独点3 稳健估计不是「删离群再算均值」**：与 `r826A` Grubbs 单离群剔除分工——稳健是容忍高比例污染不删；同时报经典与稳健两套，分歧本身即证据（BMI 例 t p=.080/d=.12 vs 20% 截尾 p=.003/d=.24）；M 估计挡垂直离群不挡高杠杆，高杠杆要 MM/MCD。判重全库 `median absolute deviation`/`breakdown point`/`截尾均值`/`Winsor` 0 专节，四态=增，豆包自留地 0 落地。
+- **提升层**：工作流（双套估计的一致性检查）／可复用 Skill（崩溃点与效率选型表）。触发词：robust statistics、breakdown point、MAD、Qn、trimmed mean、Winsorizing、Huber M、MM estimator。
