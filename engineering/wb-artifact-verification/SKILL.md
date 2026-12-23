@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.3
+version: 2.607.4
 agent_created: true
 module: VI
 modules: VI
@@ -37,9 +37,7 @@ modules: VI
 ## 验收权限面：声明集合 ≠ 生效集合（全文见 references/knowledge-base.md §下沉·wb-artifact-verification·验收权限面）
 ## 留痕的四态覆盖等级与「有留痕 ≠ 完整留痕」（全文见 references/knowledge-base.md §下沉·wb-artifact-verification·留痕四态）
 ## 空结果必须带“为什么空”：抓取失败不得计成零结果（r1205A-2） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
-
 ## 源码合并不等于运行版本：验收要打正在跑的那个制品（r1205B-2）
-
 来源：GitHub `BitterSecurity/Decepticon`·`README.md`（SHA `fa62db1fd2b3a7f7f29e9110c7ac50f7d4e18b76`，2026-12-10 r1205B 实拉）；逐串命中 `A source merge does not update installed images` / `See version history` / `upgrade behavior`
 
 - **合并进主干的代码不会自动进入已安装镜像**：安装时的镜像固定了当时的构建；`git pull`/merge 只改源码树，正在跑的服务仍是旧字节。把它当“已修复”是典型的验错对象。
@@ -49,7 +47,6 @@ modules: VI
 - **提升层**：工作流（部署验收分层）/ 工具（版本端点与镜像 digest）/ 可复用 Skill（运行态验收单）。
 
 ## Agentic 检索要同时收“答案 + 来源清单”，别只收一段结论（r1205C-2） · （全文已下沉 references/knowledge-base.md 同名小节，r1505B-3 正文预算下沉）
-
 ## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
 
 ## 验收清单按触发器取子集：39 条只跑命中的 3–10 条（r1210B-1）
@@ -497,3 +494,6 @@ modules: VI
 ## r1570B-4 · 产物要自证完整性：降级账写进产物、预演与实跑共用取数、输出边界按调用者身份划（全文见 `references/knowledge-base.md` §r1570B-4，本行仅留路径）
 
 ## r1570C-2 · 对外发布默认丢弃：显式成功令牌 + 发布时二次鉴权 + 失败路径单向不回退（全文见 `references/knowledge-base.md` §r1570C-2，本行仅留路径）
+
+## §r1574B-4 · 交付物落盘三契约：写出的可执行入口默认只读、落盘前自测一遍、每次都整体替换输出目录（全文见 `references/knowledge-base.md` §r1574B-4，本行仅留路由）
+- 要点（来源：同上；逐串命中 `The server only reads unless you set its <PREFIX>_MCP_ALLOW_WRITES=1` / `both on top of the client and its .env, and tests them` / `only once the secret scan passes` / `Each run replaces that folder as a whole, and a client written earlier without isolation is left alone`）：**给出去的可执行入口默认只读**，写能力要一个显式开关才开；**生成后自己先跑一遍再交付**（不是交完等用户踩）；**密钥扫描过了才落盘**；**每次运行整体替换输出目录**而不是逐个覆盖文件——避免上一轮残留文件混进这一轮的产物，同时不碰"早先生成、没走新策略"的旧产物。提升层：工具（交付契约）／工作流（落盘顺序）。

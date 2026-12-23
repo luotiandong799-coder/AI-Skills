@@ -2300,3 +2300,6 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★判据**：撤权后检查三处——队列里还有没有它的活、跑着的还有没有它的进程、待发列表里还有没有它的回复。
 - **判重**：`operator access` 2 处均为 `r946C-1` 语境（浏览器 profile ≈ operator access，讲的是权限面而非撤权传播）· `follow-on work` 0 · `撤权` 31 处多为 scoped credential 回收语境、未覆盖"排队即失败 + 待发扣留"三路。重叠约 25%。**提升层**：工具（撤权传播面）／可复用 Skill（三路检查）。
 - 触发词：撤权传播、排队即失败、在跑可取消、待发扣留、按发起者判权、执行期复核。
+
+## §r1574B-1 · 外送前的"结构归约"：把抓包降到骨架再给模型，秘密值替换之外还要拦住秘密进标识符（全文见 `references/knowledge-base.md` §r1574B-1，本行仅留路由）
+- 要点（来源：GitHub `kalil0321/reverse-api-engineer` README（SHA `c39db3c6906b75e424c424cae016a9c5af5a5064`，MIT，2026-12-24 r1574B 经 GitHub 工具实拉；逐串命中 `reduces it to its structure: methods, routes, header, cookie and field names, and value types` / `Credentials, cookies, tokens and personal values are replaced before anything else sees them` / `A credential seen anywhere in the capture is also kept out of every name` / `The reduction keeps names that read as structure...can still reach the model` / `It keeps only the requests to allowed_origins, and lists the other sites it left out` / `A settings file that cannot be read refuses every run`）：给模型前先把流量**降成骨架**（方法/路由/头与 cookie 的字段名/值类型），**凭据、cookie、token、个人值在任何东西看到之前替换**；**捕获里出现过的凭据还必须排除在所有命名之外**；白名单只留目标源、**把被丢弃的站点列出来**让人决定是否放行；**策略配置读不出来就拒绝全部运行**（无法确认是否要求隔离＝不许跑）；残余风险（小写用户名出现在 URL 路径、人名做 JSON 键）必须写在交付说明里。提升层：工具（归约器）／工作流（外送前置检查）／可复用 Skill。

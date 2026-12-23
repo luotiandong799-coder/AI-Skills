@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.215.17
+version: 1.215.18
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -27,7 +27,6 @@ modules: OI,RI
 (stdlib only, no third-party packages). On Windows use `python` instead of
 `python3` if that is what your PATH exposes.
 ## Self-check (each session, before real work)
-
 ```bash
 # 1. registered?
 grep -q '"<your-agent-name>"' ~/.agent-guild/registry.json && echo registered || echo not_registered
@@ -37,7 +36,6 @@ grep -E '"protocol_version"' ~/.agent-guild/skills/agent-guild/manifest.json | h
 Not registered → run onboarding first. Central major version > yours → re-run
 onboarding from the top.
 ## The `ag` CLI — use it for all writes
-
 Writes to shared files are atomic + audited when done through the CLI
 (zero-dependency Python, stdlib only). Reads stay plain file reads.
 
@@ -71,7 +69,6 @@ manual file operations below — Edit in place, never Write-overwrite a shared
 file. Every capability in this skill is reachable by plain file reads/writes;
 the CLI only adds atomicity and an audit trail.
 ## 升级纪律（禁止自动升级）
-
 外部组件（Skill / MCP / 插件 / 外部脚本 / 权限相关组件）一律：
 
 ```
@@ -497,3 +494,6 @@ the CLI only adds atomicity and an audit trail.
 ## r1558A-3 · agent 描述是"跨 agent 可见"的公开元数据：发布前先脱敏，且描述本身不授予任何权限（来源：docs.openclaw.ai `releases/2026.12.18`（正文 296,580 B / sha256 9e6c5f50b5035188，2026-12-23 r1558A 一手实拉）；逐串命中 `Remove sensitive information from agent descriptions before upgrading. Other agents that can list them can now share those descriptions with their models` / `This includes descriptions you saved before upgrading and does not grant permission to start those agents`）
 - **★描述跨 agent 可见，历史保存的描述一并生效；描述 ≠ 授权**：能列出该 agent 的调用方会把 description 交给自己的模型 → 描述里不写主机名/账号/密钥线索/未公开项目名；能否委派只看权限与白名单，描述写了什么不等于开放了什么。判据：把 description 当"公开名片"审（谁看到／有什么／授予了什么）。
 - **判重／提升层**：与 §r1556B-3 交接契约分工（那条管交付回流，本条管**元数据最小披露**），重叠约 20%；提升层：安全（最小披露）／可复用 Skill（描述发布前三问）。触发词：agent description、description visible、描述脱敏。
+
+## §r1574B-3 · 电脑操作 agent 分三角色：规划者提步骤、执行者动手、评估者判达标；评估者跟规划者同配置、不与执行者同源（全文见 `references/knowledge-base.md` §r1574B-3，本行仅留路由）
+- 要点（来源：GitHub `NVIDIA/NOCA` README（SHA `f6356a4eb498487c78a91bd8b96bd8d78aa1f36a`，Apache-2.0，2026-12-24 r1574B 经 GitHub 工具实拉；逐串命中 `a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements` / `The assessor uses the planner model configuration` / `planning and execution roles can use different OpenAI-compatible endpoints` / `saves the edited photo and checks the file`）：**评估者必须与执行者分离**（执行者自己判自己＝没判），且评估者沿用**规划者**那套配置而不是执行者那套；规划与执行可换不同端点；**每个动作后读回产物自验**——示例轨迹是"保存后立刻 `ls`＋读图看尺寸/格式"，不只信工具返回码；`Lite` 模式（无模型直控）留作基线，用来判断"分数是模型挣的还是流程给的"。提升层：工作流（角色分工）／可复用 Skill（自验清单）。

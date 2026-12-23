@@ -28051,3 +28051,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★运维含义**：设备切换/掉线时先找"会话级停止"，别去源机器上杀进程——源机器可能已经不在了，而任务仍在服务端继续。
 - **判重**：`follow-on work` 0 · `queued messages` 11 处均为队列行为描述、无"跨设备停止"语境 · `Stop in the Control UI` 0。与本轮 B-3 分工：B-3 讲**权限被撤**时的自动断流，本条讲**人主动停**的授权与覆盖面。重叠约 20%。**提升层**：工作流（中断纪律）／可复用 Skill。
 - 触发词：跨设备停止、发起设备掉线、停止覆盖排队与后续、不能替别人停、会话级中断。
+
+## §r1574B-2 · 跑外来任务前先隔离"个人配置面"：不加载 CLAUDE.md/hooks/MCP、给独立 home 只链认证、工作区规则文件用 ignore-rules 屏蔽（全文见 `references/knowledge-base.md` §r1574B-2，本行仅留路由）
+- 要点（来源：同上；逐串命中 `Claude sessions don't load your Claude Code settings files, CLAUDE.md, hooks, plugins, permission rules or MCP servers, so your personal setup doesn't steer the agent` / `RAE runs Codex in its own home` / `Runs start with --ignore-rules, so an AGENTS.md or CLAUDE.md in the workspace cannot steer the run` / `Organization-managed policy still applies`）：被调用方的个人配置就是**不可信输入面**——`CLAUDE.md`、hooks、插件、权限规则、MCP server、`AGENTS.md` 任何一项都能改写跑法，所以跑外来/第三方任务时要一个**干净会话**：只加载认证、不加载个性化；组织级策略仍生效；工作区里的规则文件必须显式屏蔽而不是"希望它别被读到"。判据：先问"这次运行会读到我哪几个配置文件"，再决定跑不跑。提升层：工具（会话隔离）／工作流（不可信任务的启动前置）。

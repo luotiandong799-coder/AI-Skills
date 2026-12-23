@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.18
+version: 1.562.19
 agent_created: true
 module: EI
 modules: EI
@@ -275,7 +275,6 @@ modules: EI
 - **提升层**：安全策略（恢复授权）/ 工作流（定时归属）/ 可复用 Skill（重启恢复验收）。
 
 ## 三十四、批量评测先算运行边界：上限、超时、相同失败熔断与并发是四道闸（r1200A-3） · （全文已下沉至 references/knowledge-base.md 同名小节，r1200A-3）
-
 ## 三十五、Webhook 入口的接受契约：先落库再返回 202，同秒同体只算一次，拒绝不进事件史（r1200C-2）
 来源：docs.langflow.org `deployment-trigger-webhooks` 47,919B，2026-12-09 r1200C 实拉；逐串命中 `Treat 202 as accepted` / `Two identical bodies in the same second count as one event` / `Rejected requests do not appear in the trigger's event history` / `one trigger node` / `Slack retries when it does not get a success response in three seconds`
 
@@ -306,7 +305,6 @@ modules: EI
 - **提升层**：工作流（站点发现→候选排序→定向抓取）/ 工具（map + search）/ 可复用 Skill（站点调研单）。
 
 ## 四十二、测试运行要“收回复但不外发”，且比正常执行多一道权限（r1206A-2）
-
 > 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## 四十三、执行是三档不是两档：模拟只验连通、试运行默认不产生外部副作用、正式才记账（r1206B-1）
@@ -387,7 +385,6 @@ modules: EI
 ## r1214A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1215A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## 下沉批次（r1225C-2 · 自学习触发要按“哪些轮算工作量”记账：报错轮不计、被打断轮 … 共 23 节，KB-only）（全文见 references/knowledge-base.md）
-
 ## r1303A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1304C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1304C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
@@ -498,3 +495,6 @@ modules: EI
 
 ## r1569B-3 · 查表失败不等于「没有这项」：失败要保持挂起可重试，绝不用空集顶替或替用户做审批动作（全文见 `references/knowledge-base.md` §r1569B-3，本行仅留路径）
 ## r1573B-4 · 停止权跟"人 + 会话访问权"不跟设备；一次停止要覆盖在跑、排队与后续跟进（全文见 `references/knowledge-base.md` §r1573B-4，本行仅留路径）
+
+## §r1574B-2 · 跑外来任务前先隔离"个人配置面"：不加载 CLAUDE.md/hooks/MCP、给独立 home 只链认证、工作区规则文件用 ignore-rules 屏蔽（全文见 `references/knowledge-base.md` §r1574B-2，本行仅留路由）
+- 要点（来源：同上；逐串命中 `Claude sessions don't load your Claude Code settings files, CLAUDE.md, hooks, plugins, permission rules or MCP servers, so your personal setup doesn't steer the agent` / `RAE runs Codex in its own home` / `Runs start with --ignore-rules, so an AGENTS.md or CLAUDE.md in the workspace cannot steer the run` / `Organization-managed policy still applies`）：被调用方的个人配置就是**不可信输入面**——`CLAUDE.md`、hooks、插件、权限规则、MCP server、`AGENTS.md` 任何一项都能改写跑法，所以跑外来/第三方任务时要一个**干净会话**：只加载认证、不加载个性化；组织级策略仍生效；工作区里的规则文件必须显式屏蔽而不是"希望它别被读到"。判据：先问"这次运行会读到我哪几个配置文件"，再决定跑不跑。提升层：工具（会话隔离）／工作流（不可信任务的启动前置）。

@@ -7806,3 +7806,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★失败路径单向**：通知只能改道到别的渠道（`failureRoute`），**永不回退到原渠道**；附件上传失败也**不得降级成纯文本**发出去。回退式"补救"会把一次失败变成一次错误发布。
 - **判重**：`显式成功` 0 · `[[x_success]]` 0 · `withheld` 21 处均属输出护栏占位与能力门控 · `扣留` 32 处无"先令牌后发布"语义。**提升层**：工作流（发布前守卫）／工具（成功令牌）。
 - 触发词：explicit success token、withheld reply、revalidate at publish、never fall back to text-only。
+
+## §r1574B-4 · 交付物落盘三契约：写出的可执行入口默认只读、落盘前自测一遍、每次都整体替换输出目录（全文见 `references/knowledge-base.md` §r1574B-4，本行仅留路由）
+- 要点（来源：同上；逐串命中 `The server only reads unless you set its <PREFIX>_MCP_ALLOW_WRITES=1` / `both on top of the client and its .env, and tests them` / `only once the secret scan passes` / `Each run replaces that folder as a whole, and a client written earlier without isolation is left alone`）：**给出去的可执行入口默认只读**，写能力要一个显式开关才开；**生成后自己先跑一遍再交付**（不是交完等用户踩）；**密钥扫描过了才落盘**；**每次运行整体替换输出目录**而不是逐个覆盖文件——避免上一轮残留文件混进这一轮的产物，同时不碰"早先生成、没走新策略"的旧产物。提升层：工具（交付契约）／工作流（落盘顺序）。
