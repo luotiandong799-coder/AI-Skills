@@ -66,3 +66,11 @@
 - **★提示词不是安全边界**：工具策略、执行审批、沙箱、渠道白名单才决定"实际能跑什么"。→ 判据：`AGENTS.md` 里写"禁止删库"只是劝告，真正的闸门在工具/审批层；凡是要"绝对不许"的，必须落到机制上。
 - **判重**：`defaults/ci-context` §r1537C-2 只记了 `bootstrapMaxChars 20000`/`bootstrapTotalMaxChars 60000` 两个数字，本条讲**注入面归属（子代理/跨目录/链接越界）与截断语义**，重叠约 25%；全库 `Subagents get only` 0 命中、`注入面` 0 命中。
 - **提升层**：工作流（指令分层：谁能看见哪份文件）/ 可复用 Skill（指令文件放置检查单）。触发词：subagents get only AGENTS.md、bootstrap injection、outside workspace treated as missing、20k/60k、shortened in the prompt、daily notes not injected、prompt is not a security boundary。
+
+## r1553C-3 · 文档要给 agent 三条不同用途的入口：实例工具、文档检索、社区问答，再加一条不依赖 MCP 的直读通道（来源：docs.n8n.io `connect/workflow-sdk/build-with-ai.md`，7,471 B / 880 词，2026-12-23 r1553C 一手实拉；逐串命中 `n8n MCP server` / `GitBook docs MCP server` / `Kapa.ai docs MCP server` / `Questions the docs alone don't answer: forum threads and blog posts` / `Docs as Markdown` / `Append .md to any docs URL` / `n8n CLI skill` / `n8n-cli skill install --global` / `Managing workflows from the terminal with JSON, without an MCP server` / `The SDK itself ships inside n8n as the @n8n/workflow-sdk package` / `Your agent doesn't install it`）
+- **★三条 MCP 各管一段，别用一个顶三个**：**实例 MCP**＝对这台机器做事（建/改/发布工作流、跑执行、管凭据）；**文档 MCP（GitBook）**＝查与读文档；**社区 MCP（Kapa）**＝文档答不了的问题（论坛帖、博客）。→ 判据：**"文档里没有"不是"没人做过"**，该转社区通道而不是让模型编。
+- **★第四条是不装 MCP 的直读通道**：任意文档 URL **加 `.md`** 即得纯文本，`llms.txt` 当索引；另有 CLI skill（`n8n-cli skill install --global`）用 JSON 管工作流，**完全不需要 MCP**。→ 给"只能跑命令、接不了 MCP"的环境留后门，是文档站设计的一部分，不是临时技巧。
+- **★别让 agent 装 SDK**：`@n8n/workflow-sdk` **随实例一起发货**，agent 不需要安装——文档明确写出这一点，避免 agent 自行 `npm install` 引入版本漂移。
+- **★这一页本身就是"给 agent 的说明书"**：它把"接什么、按什么顺序用、起始 prompt 模板"写成一张表并让用户**直接粘进 agent 指令**——可复用形态：**文档站为 agent 单独出一页 `for-ai` 清单**，而不是指望 agent 自己从人读文档里拼出调用顺序。
+- **判重**：与 §r1511B（文档站四层取用：llms.txt / `.md` / `?ask=&goal=` / sitemap）部分重叠（`.md` 与 llms.txt 已落），本条增量是**三通道分工 + CLI 兜底 + SDK 不装 + for-ai 页形态**，独有增量 >50%。→ **提升层**：工具（MCP 三通道与 CLI 兜底）／工作流（文档取用路由）／可复用 Skill（"给 agent 的接入页"模板）。触发词：GitBook docs MCP、Kapa、forum threads、n8n-cli skill install、SDK 随实例发货、for-ai 页。
+

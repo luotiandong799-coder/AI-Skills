@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.6.7
+version: 1.6.8
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -250,3 +250,12 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **反例（重要）**：把请求拆成任务、检查合并答案、再修失败任务的"评审 agent"，在 3B **低于**直接回答、8B 仅持平——泛化的"写完再审一遍"不如**在生成时就带检查的程序**。
 - **判重**：与 §r1442C-3（交付契约验收）、wb-tdd 既有"先写测试"分工——那是开发期测试，本条是**运行期把用户要求变成 check + 局部修复**；全库 `Mellea` 0 命中、`自检轨迹` 0 命中、`程序化推理` 0 命中。
 - **★提升层**：工作流（要求→检查→局部修复→轨迹交付）／可复用 Skill（五决策：Python 还是模型、查哪些、怎么查、要不要拆、怎么修）。触发词：programmatic inference、validator vs judge、local repair、attempt budget、自检轨迹。
+
+## r1553C-2 · 测试态与运行态是两条路：一条同步带 pin data，一条异步立即返回；pin 只钉"会外呼的节点"（来源：docs.n8n.io `connect/connect-to-n8n-mcp-server/mcp-server-tools-reference.md`，340,509 B / 30,028 词，2026-12-23 r1553C 一手实拉；逐串命中 `Execute a workflow by ID. Returns the execution ID immediately without waiting for completion` / `manual tests the current version` / `production executes the published (active) version` / `returns an error listing the available trigger names instead of picking one` / `Executing workflows with multi-step forms or any kind of human-in-the-loop interactions isn't supported` / `Test a workflow using pin data to bypass external services` / `This tool executes workflows synchronously` / `Has an enforced MCP execution timeout, five minutes by default` / `true when more than 50 nodes ran` / `nodesWithoutSchema` / `use empty defaults` / `Renamed from prepare_test_pin_data`；全库 `nodeResults` 0 · `prepare_workflow_pin_data` 0）
+- **★`execute_workflow` 是"点火"，`test_workflow` 是"试车"**：前者**立刻返回 `executionId` 不等待**，要看结果得再调 `get_workflow_execution`；后者**同步等完**，默认 MCP 超时 5 分钟、可把 `timeout` 提到 3,600 秒。
+- **★跑哪一版由 `executionMode` 决定**：`manual` 跑**当前草稿**，`production` 跑**已发布版本**（且必须有已发布版本）。→ 判据：**"我改了代码但线上没变"先看这个参数**，不是缓存问题。
+- **★多触发器不许替你挑**：只有"唯一且不需要输入"的触发器才会自动选中；多触发器或唯一触发器要输入（webhook/chat/form）时**直接报错并列出可选名**，必须显式给 `triggerNodeName`。多步表单与任何 human-in-the-loop 一律不支持。
+- **★pin data 的边界是"会外呼的节点"**：`test_workflow` 只钉**触发器、带凭据节点、HTTP Request**；Set/If/Code 这类逻辑节点与无凭据 I/O（Execute Command、读写文件）**照常真跑**。→ 判据：**带副作用的节点不会被 pin 挡住**，测试前先想清楚它会真执行什么。
+- **★pin 数据要先"问 schema"再编**：`prepare_workflow_pin_data` 只返回**需要 pin 的节点**及其输出 JSON Schema；没有 schema 的节点列在 `nodesWithoutSchema`，用空默认 `[{"json": {}}]` 顶上；`coverage` 给出四个计数（来自上次执行 / 来自节点定义 / 无 schema / 跳过），**覆盖率不是 100% 就说明你在拿空数据测逻辑**。
+- **★结果被裁剪是默认行为**：`nodeResults` **最多 50 个节点**，超出时 `truncated: true` 且**丢掉最早的节点**；错误串会被脱敏并**截到 500 字符**加 `...`——排障别指望它给全量堆栈。
+- **判重**：与 §r1532B-1（测试结果三态）分工——那条管**结果怎么判**，本条管**跑的是哪一版、哪些节点被替换成假数据**，重叠 <25%。→ **提升层**：工作流（测试与上线分路）／工具（pin data 与两级报告）／可复用 Skill（"pin 只挡外呼"检查项）。触发词：test_workflow、pin data、executionMode manual/production、triggerNodeName、nodeResults 50、truncated。

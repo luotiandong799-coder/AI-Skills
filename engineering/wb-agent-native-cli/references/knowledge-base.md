@@ -263,3 +263,12 @@
 - **★安全前提**：这类能力只该跑在**自己控制的 Gateway** 上——会话标题、工作目录、Git 分支都会泄漏项目信息。
 - **判重**：全库 `model-locked` / `notLoaded` / `Stored / activity unknown` 0 命中；与 r1548A-1（旁问借用临时线程）分工：那条讲**同会话内提问**，本条讲**跨会话接管与归档**，重叠 <25%。
 - **提升层**：工作流（接管前后的自查清单）／工具（状态词与上限）／可复用 Skill（"接管三查"：改了没、跑了没、模型换了没）。触发词：model-locked branch、512 KiB、`[Image attachment]`、notLoaded、archive race。
+
+## r1553C-1 · 让 agent 写"可执行配置"的正确顺序：先读参考再写码，校验分两级，创建后必须回读执行（来源：docs.n8n.io `connect/workflow-sdk/build-with-ai.md`，7,471 B / 880 词 + `connect/connect-to-n8n-mcp-server/mcp-server-tools-reference.md` 340,509 B / 30,028 词，2026-12-23 r1553C 一手实拉；逐串命中 `Agents that skip the reference guess the syntax and loop on validation errors` / `Call it first` / `Declare the nodes first, compose the workflow last, one export default` / `Checks one node configuration against its schema` / `Checks a whole file` / `If the response has warnings or skippedGroups, repair them with update_workflow` / `Run the workflow once and read the execution with get_workflow_execution before reporting success` / `create_workflow_from_code saves the workflow but doesn't publish it`；全库 `get_workflow_sdk_reference` 0 · `skippedGroups` 0）
+- **★顺序不是建议，是省回合的机制**：`get_workflow_sdk_reference`（先读一次、不带 section）→ `get_workflow_best_practices`（按技法，`list` 查有哪些）→ `search_nodes` 拿 id → `get_node_types` 拿类型与参数名 → 写文件（**先声明节点，最后组装流程，一个 `export default`**）。跳过参考的 agent 会**猜语法、在校验错误里打转**——这是原文写明的失败模式。
+- **★校验分两级，别一步跳整体**：`validate_node_config` 查**单个节点**是否符合 schema；`validate_workflow` 查**整个文件**并给 `hint`。节点级先过，整体级错误才是有意义的。
+- **★`warnings` / `skippedGroups` 不是成功**：创建返回里带这两项必须用 `update_workflow` 修掉；"保存成功"与"结构正确"是两件事。
+- **★改已有流程用"有序部分更新"，不重写文件**：`update_workflow` 接 `operations` 数组（`addNode` / `updateNodeParameters` / `addConnection` 等），不接新文件——**改一处不该产生整份重写的 diff**。
+- **★收尾动作写死为"跑一次 + 读执行"**：`create_workflow_from_code` **只保存不发布**；报成功之前必须 `get_workflow_execution` 看真实执行结果。
+- **判重**：与 §r1549A-1（托管 CLI 工具名额）、§r1546B-3（cell 契约）分工——那两条管工具准入与单元状态，本条管**"用 MCP 工具写配置"的调用顺序与两级校验**，重叠 <20%。→ **提升层**：工作流（agent 写配置的标准序）／工具（两级校验与增量更新）／可复用 Skill（"先参考后写码"检查单）。触发词：get_workflow_sdk_reference、search_nodes、validate_node_config、skippedGroups、update_workflow operations、create 不发布。
+
