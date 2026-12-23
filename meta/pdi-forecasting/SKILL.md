@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet、BOCPD 贝叶斯在线变点等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
 module: PDI
 modules: PDI,TI,DI
-version: 1.76.0
+version: 1.77.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -218,32 +218,7 @@ Rethink Priorities《Types of specification problems in forecasting》（Juan Gi
 
 > 三漏（标签重叠/序列相关/一条历史路径）、purge≥标签视界与 embargo≥特征记忆且预处理只在训练折 fit、CPCV 的 φ=(k/N)·C(N,k)（splits≠独立路径）、PBO+Deflated Sharpe 计试验数四独点，全文见 `references/r762C_回测验证协议.md`。本节仅留路由，以该 references 为准。
 
-## 十八、事件型预警评测：异常是区间不是点，point-adjustment 能让随机探测器拿高分（r766C · 2026-11-19 实拉，≥2 独立域交叉）
-
-> 与 §十三（题面可结算性）/ §十七（回测防过拟合）分工：那两节判「题能不能结算、模型是不是选出来的」；本节判**预警/异常检测器本身怎么评分**——异常是持续区间，逐点 P/R 与 point-adjustment 都测错对象。VOI/EVPI 已在 `meta/di-decision-tradeoff` §八/§十五落地本体（四把尺、门槛阶梯），本轮按去重铁律**不在 PDI 重述**，只处理预警评分。
-
-### 18.1（r766C-1）逐点 P/R 测错对象：真实异常是区间，一次告警运营上就够
-- praveentn 一手逐字：「Real anomalies are intervals, not instants: an outage lasts twenty minutes, a degradation lasts an afternoon」；逐点 P/R 双向失真——「A detector that flags one point inside a long anomaly has detected it operationally and scores near zero on recall. A detector that flags a long window overlapping a short anomaly scores well on recall for a mostly wrong alert」。运营问题是事件级三问：每个异常事件是否检出、延迟多少、发了多少对应不到事件的告警。
-- **判据**：异常/预警场景禁直接用逐 timestamp 的 accuracy/F1 当结论；accuracy 在异常占比不足 1% 时无意义，F1 被多数类主导。改报事件级三栏（检出率/延迟/单位时间误报），与 PR 曲线 + 告警预算联读。
-
-### 18.2（r766C-2）point-adjustment 是虚高机器：随机告警器也能拿高分
-- 逐字定义与危害：point-adjustment = 「if any point within a ground-truth anomaly window is flagged, mark the entire window as correctly detected, then compute per-point metrics」；「a detector emitting random alerts at a modest rate will hit at least one point in most long anomaly windows, and each hit is credited with the whole window」；「random or trivially simple detectors achieve high F1 under this protocol on standard benchmarks，故 published comparisons using it do not establish what they appear to」。OpenReview 附录逐字：长异常区间被冗余逐点告警多次奖励（artificial inflation），而且 Best-F1 还要扫阈值取最大——阈值选择偏差叠加。
-- 诚实的替代协议（逐字）：**Event F1**——「treats each maximal contiguous anomalous interval as a single event and measures precision/recall over events」，任一预测与该区间重叠即判检出，把事件时长与检测能力解耦；**F1-k-delay**（B-F-5/E-F-5，k=5）——「an anomalous interval is counted as detected only if the first predicted alarm occurs within the first k time steps after the onset」，迟到算 miss；**range-based P/R**——显式给 partial overlap 加权（存在/大小/位置），惩罚碎片化告警，防「firing off thousands of short, random alerts」；另有 affiliation metric（预测与 GT 事件的有向距离）、VUS-PR（volume under surface，抗标注滞后）、PA%K（需检出片段达 K% 才给分）。
-- ERD（Early Risk Detection）专用 **ERDE** 把时间直接写进误差：`ERDE_θ(d,k)={c_fp,FP; c_fn,FN; lc_θ(k)·c_tp,TP; 0,TN}`，`lc_θ(k)=1−1/(1+e^(k−θ))`——越晚的真阳性罚得越接近 c_tp；与之并列的 F-latency、lead-time 都是时间感知指标。
-- **判据**：读任何预警 F1 先问「哪种协议、k 或 θ 多少、是否 point-adjusted」；point-adjusted 高分不作为 detector 可用的证据。报预警能力固定三栏——事件级检出率 / 检测延迟（onset 后多久首个告警）/ 单位时间误报率；三栏缺一即不可判定系统是否可用。
-
-### 18.3（r766C-3）早期预警五分箱与告警负担：On-time 之外还要看 Early/Late/Missed/False
-- ScienceDirect 早期预警框架逐字：以 `TWARNING=timeEVENT−timeWARNING`、预设定 `TMIN`（还能采取有意义行动的最小提前量）与 `TMAX`（有意义预警的最大提前量）把每条告警分五箱——**False**（非事件记录）、**Early**（TWARNING≥TMAX）、**On time**（TMAX>TWARNING≥TMIN）、**Late**、**Missed**；「An ideal warning system will have a distribution with bin On Time=1 while other four bins=0」。两条画像：warning-proportion 时间profile 估「事件发生时给预警的概率」（类似 PPV），warning-per-record profile 估「被预警事件占全部事件比例」（类似 sensitivity）与「被预警非事件比例」（类似 FPR）；**单记录多次告警时后四箱之和>1，正是 warning burden（告警负担）**。
-- **判据**：预警系统验收把五分箱画成分布，不压成单一 TP/FP；理想不是「预警越多越好」而是 On-time 箱高、其余箱（尤其 False 与 Late）低；TMIN/TMAX 须按应用场景预先由领域知识定，不能看完结果再选。
-
-### r766C 来源与判非（2026-11-19 实拉，逐字核验）
-- `https://nap.nationalacademies.org/read/12568/chapter/7`（《Environmental Decisions in the Face of Uncertainty》，National Academies Press 2013，Box 5-3）— 本轮曾评估但**判非未落地**：VOI/EVPI/EVSI/EVIU 的「四把尺 + 上限 + 零价值条件」已在 `meta/di-decision-tradeoff` §八/§十五完整落地，按去重铁律不在 PDI 重述；本轮只借其「若没有任何结果会改变决策，则信息价值为零」作为 §十三题面可结算性的旁证，不新增 VOI 章节。**第一域（已落他处，判非登记）**。
-- `https://praveentn.live/learn/concepts/evaluating-anomaly-detectors`（异常检测器评测专文）— **WebFetch / WebSearch 逐字快照**：逐点 P/R 两种失真、point-adjustment 机制与「random detectors achieve high F1」、事件级三栏（detection rate / detection delay / false alarms per unit time）、range-based P/R、标签不可靠/基准过易/极端不平衡/必须在线四失效面。**第二独立域（方法一手，主证据）**。
-- `https://openreview.net/pdf/306465cef622bba5b8ee62a89e1120cb2d46971b.pdf`（TAD benchmark 线性模型评估，OpenReview 附录）— **WebSearch 逐字快照**：Best F1=point-adjustment 阈值扫描、Event F1（Si et al. 2024）定义、F1-k-delay（B-F-5/E-F-5，k=5 onset 窗）逐字。**第三独立域（会议论文附录，与专文交叉）**。
-- `https://www.sciencedirect.com/science/article/abs/pii/S2215016119301785`（早期预警指数告警系统性能刻画框架，ScienceDirect）＋ `https://api.emergentmind.com/topics/early-risk-detection-erd`（ERD 指标：ERDE/F-latency/lead-time 公式）＋ `https://www.mathworks.com/help/predmaint/ref/timeseriesanomalymetrics.html`（MathWorks timeSeriesAnomalyMetrics 官方：standard vs point-adjusted、MinAnomalyFraction、DetectionDelay 参数）— **WebFetch / WebSearch 逐字快照**：五分箱与 TMIN/TMAX、warning burden、ERDE 惩罚函数、MATLAB point-adjusted 实现口径。**第四～六域（期刊/主题聚合/工具官方，交叉登记）**。
-- **失败与降级如实登记**：ScienceDirect 仅取摘要页逐字，未冒充已读全文；OpenReview 附录 PDF 为逐字快照，正文主结论未逐页核；ERDE 公式取主题聚合站转述，标注二手。VOI 一手 NAP 页抓取成功但**判非不落地**（他技能已覆盖），如实登记本轮改为事件型预警评分。
-- **判非**：窄串全库 `SKILL.md` 精确扫描 —— `point-adjustment` / `Event F1` / `事件级检出` / `ERDE` / `k-delay` **本技能 0 命中**；`VOI`/`EVPI` 命中在 `meta/di-decision-tradeoff` §八/§十五（本体已落地，本轮避开）。按 rules/07 四态判「**优＝加厚现有 `meta/pdi-forecasting`**」，补「预警检测器评分」这一正交层，与 §十三题面结算、§十七回测防过拟合分工不重述；本技能与 `engineering/vi-fact-verification` 的谱偏倚（r764B）分工：那节点评「诊断试验准确率」，本节点评「时序预警评分协议」。PDI 模块记忆前 17 条结论不复用。豆包自留地 WB 0 落地。与 r765(OI/EI/SI)/r764(AI/VI/DI)/r763(MI/CI/RI) 九模块结论不复用；A/B 两轮结论亦不复用。
-- **未采纳**：affiliation metric 的有向距离公式、VUS 的完整积分实现、PA%K 的具体 K 值标定、MathWorks 全部无监督指标清单 —— 属专项实现与参数标定，不迁移为通用判据。
+## 十八、事件型预警评测（r766C · 正文下沉 `references/knowledge-base.md` §r766C，零丢失）：异常是区间不是点，point-adjustment 令随机探测器虚高；报事件级检出率/延迟/单位时间误报三栏 + 五分箱与告警负担。
 
 ## 十九、专家概率引出：分位数法与结构化启发协议（r770C · 2026-11-19 实拉，≥2 独立域交叉）（全文见 `references/down_PDI_r770C_专家概率引出.md`，零丢失）
 
@@ -497,3 +472,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★独点1·d′ 与 c 正交分解**：等方差高斯 SN/N 证据重叠→击中 H/漏报 M/误报 F/正确拒斥 CR 四格；`d′=z(H)−z(F)`（0 机遇、1 中等、≥2 强）、`c=−½[z(H)+z(F)]`（<0 宽松、>0 保守）、`lnβ=c·d′`、`c′=c/d′`。★高命中率若以大量误报换来不等于表现好；H=1 或 F=0 时 z 发散须四格 +0.5 对数线性校正；等方差存疑改无参数 A′(0.5–1)/B″(−1–1)。
 - **★独点2·理想观察者判据与 ROC**：给定 d′ 只有一个判准位置最大化奖励，`c_opt` 由先验概率与奖惩结构共同决定（先验偏斜/奖励不对称均使 c_opt 偏离中点）；ROC 同 d′ 上 β 变化只是沿曲线移动，AUC 汇总全部判准辨别力。→ 阈值不能只按命中率定，须先写清先验与漏报/误报代价。最易误判处=分布偏移伪装成判准偏移（命中与误报同向变化时可能分布本身漂移）。
 - **★独点3·分工与报告四件**：与 §r766C 事件级预警评估（持续区间评分）分工——本条管单点二元判定的敏感度/判准分离；与 §r790C pinball/§r706B Brier（概率校准）分工；与 §r808C CUSUM/§r1538A SPC 互补（那些产连续统计量，SDT 设判准并验辨别力）。报告四件=H/F/M/CR 与校正、d′/c(或 A′/B″)与样本量、先验与代价/理想观察者对照、判准跨时段稳定性。判重五重锁「信号检测论/SDT/d′判准」0 专节，四态=增，豆包自留地 0 落地。触发词：signal detection theory、SDT、d-prime、criterion c、beta、A'、B''、ROC、ideal observer、response bias。
+
+## r1563C · 滚动原点评估与时间交叉验证：按部署方式重放历史才测得出真误差（PDI · 2026-12-23 实拉，Alan Turing Institute TEA + CRAN greybox + Hyndman 博客 + tidyecology + kamingfung + cloudmash ≥6 独立域一手；全文 `references/r1563C_滚动原点评估与时间交叉验证.md`）
+- **★独点1·四组旋钮必须与部署对齐**：Tashman (2000) 把固定起点 `fixed origin` 与滚动起点 `rolling origin` 分开；滚动原点每次前移原点、只用当时可得数据重放，配置四组旋钮＝①原点步长（按生产发报节奏，如每周一发报则每周一原点）、②训练窗口（expanding 递增 vs sliding 定长，漂移时后者适应快但丢历史）、③重校准 recalibration（每原点重训）vs 更新 updating（只喂新观测不改系数）、④holdout 恒定 vs 非恒定（小样本无余量时可用递减视界），另有数据延迟 `gap`（`TimeSeriesSplit(gap=…)`）。逐字："the refit schedule in the evaluation must match the one planned for deployment or the errors do not describe the deployed system"；至少覆盖一个完整季节周期。判据报回测先写四件（原点与跨度、窗口、重训节奏、gap）。
+- **★独点2·预处理泄漏只在原点内部重做才防住**：时间切分只防「切分泄漏」；"Scaling, smoothing, decomposition, feature selection or tuning done on the whole series before splitting, or features summarising a period not yet over at the forecast time, still let future information in." Hewamalage et al. 实证某模型仅因全序列拟合分解就胜过随机游走最优预测；整表切特征时若用 `d.index ≤ origin` 而非 `d.target_time ≤ origin` 会把尚未观测的目标当特征，合成周序列上低估误差 14–21%；打乱 5 折在该序列把 8 周 ahead 误差压低 20%，而滚动原点高 10%；全记录平滑在 year 30 原点给 year 31 权重 0.077–0.219、原点之后合计 0.36–0.44，诚实回测应弃用平滑器。滚动原点 MASE/RMSSE 缩放因子可跨全训练集重算（Hyndman：只影响缩放因子不进入预测，不构成预测泄漏）。判据：所有依赖响应的步骤（缩放/平滑/分解/特征选择/调参）必须在原点内重做，并留最后一段 untouched holdout 防「回测上调 50 组选最优」。
+- **★独点3·误差相关性与检验边界**：相邻原点共享大部分训练数据、多步视界测试期重叠 ⇒ 误差自相关："an average over hundreds of origins is less precise than the count suggests, and the spread across origins is not a confidence interval"；比较模型须用 Diebold–Mariano 等面向序列相关误差的检验；误差按视界 h 分列画曲线并报 naive / seasonal-naive 基线，跨序列用 MASE 或业务加权；局限＝只测历史条件表现，新资费/换传感器/结构突变无法预见。例外：纯自回归平稳序列且误差无剩余自相关时 Bergmeir et al. 证明普通 k 折有效，短序列可依此提效。与 §r762C 回测防过拟合（purge/embargo/CPCV/PBO）、§r766C 事件型预警评测（区间评分协议）、§r1536C BMA/M-open 分工——本条管**时间序列预测的原点重放设计与泄漏/相关性边界**。报评估写四件（原点与重训节奏、原点内重做预处理与 gap、按视界分列+基线、序列相关检验与覆盖时段）。判重五重锁「滚动原点/rolling origin/时间交叉验证」全库 0 专节，四态＝增，豆包自留地 0 落地。触发词：rolling-origin evaluation、time-series cross-validation、backtest、Tashman 2000、expanding/sliding window、recalibration vs updating、gap、data leakage、Diebold-Mariano、MASE/RMSSE、TimeSeriesSplit、Darts historical_forecasts。

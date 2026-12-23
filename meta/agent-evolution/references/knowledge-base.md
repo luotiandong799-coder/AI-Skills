@@ -555,3 +555,37 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - - **★独点1·精确/近似/认证三档与 SISA 四步**：精确要求 `P(U(A(D),D_f,D_r)) ≡ P(A(D_r))`；★物理删磁盘记录 ≠ 机器遗忘（θ* 未变）。SISA = Sharded(不相交分片 4–16 且边界不可变)+Isolated(无跨片梯度/参数同步=影响爆炸半径边界)+Sliced(片内时间切片+每片边界 checkpoint)+Aggregated(投票/平均)；删除只重训目标片受影响 slice 起，成本 O(1/k)，代价是推理延迟 ∝k 与 `O(shards×slices)` 存储。
 - - **★独点2·近似路线与认证边界**：NegGrad/梯度反转、影响函数（非凸深网二次近似不可靠）、蒸馏(SCRUB)、参数剪枝、DP 噪声（须训练时预装）；★弱成员推断攻击高估隐私保护，改用逐样本强攻击后多方法暴露更高泄漏。IDSISA 用影响分数把易删样本集中至少数片（2–4/10 vs 8–9）并以未受影响片蒸馏补效用；**删除保证只来自重训、蒸馏是另行量化近似**（期望 ε_cert≤0.015），跨片蒸馏引入依赖，连续删除须依赖闭包级联重训。
 - - **★独点3·分工与四件判据**：与 §r764A EWC（顺序学习防旧任务遗忘=保留）方向相反，与 §r1537B 模型合并正交；报「做了遗忘」写四件（exact/approximate/certified 档位与保证口径、分片/影响/蒸馏机制、强逐样本成员推断与从零重训金标准对照、连续删除闭包与延迟/存储代价）。判重五重锁「机器遗忘/Machine Unlearning」0 专节，四态=增，豆包自留地 0 落地。触发词：machine unlearning、SISA、certified deletion、影响函数、NegGrad、SCRUB、成员推断攻击、IDSISA、GDPR Art.17。
+
+## §r717A · 自适应的探索-利用门（AI · 2026-11-08 实拉；正文 r1563 预算下沉，原文逐字保留于此，零丢失）
+
+## 十六、自适应的探索-利用门：别把「在线自适应」和「确认谁更好」混成一种实验（2026-11-08 r717A 实拉）
+
+> 与 §十五 分工：§15.1 ADWIN 管「何时判定策略失效」，§15.3 管「改完与同时部署的等价基线比」；本节管**改之前那笔探索预算怎么花**，以及**哪种实验目标该用哪种分配**。两节合起来覆盖「触发→探索→验收」全链。
+
+### 16.1 ★目标函数分裂：regret 最小化 ≠ 估计方差最小化
+- dswok 逐字："Bandits minimize cumulative regret during learning: the loss from not picking the best arm on each round. A/B tests minimize estimation variance on a specific contrast: the uncertainty about which arm is best after a fixed sample."；"Use A/B when a clean ship/kill decision matters more than regret during the decision period."
+- 同一页收口："Bandits are not a substitute for a well-designed A/B test when the goal is a confirmed causal effect estimate for a specific contrast."
+- ⇒ **策略改版验收（§15.3 要干净的 ship/kill 判定）与在线流量自适应是两种不同实验，禁止混用**：要「确认的因果效应估计」必须固定分配；拿自适应分配的数据去签「新版更好」的验收证书，会被流量分配本身污染。DataExpertise 逐字："Standard A/B testing is epsilon-greedy with ε = 0.5 ... which is optimal for hypothesis testing but suboptimal for regret minimisation because it never increases allocation to the better-performing variant during the test." ⇒ 反过来也成立：为省 regret 而动态调流量，就放弃了假设检验的最优性。先声明目标，再选分配。
+
+### 16.2 ★探索预算按不确定性分配，恒定随机试＝永不学习
+- DataExpertise 逐字：ε-greedy "explores uniformly — it is equally likely to explore the arm that has been pulled 5 times and the arm that has been pulled 500 times — wasting exploration budget on well-characterised arms"；UCB1 用 `argmax_k [x̄_k + sqrt(2 log t / n_k)]` 让少拉的臂自动拿到探索奖励，Thompson 用后验采样；两者 `O(K log T)`，ε-greedy 固定速率是线性 regret。
+- Vitor Sousa 逐字："Linear regret R(T) = Θ(T) would mean we're making a constant mistake forever—we never learn."；判定标准是**次线性** "R(T)=o(T)"，即平均每轮 regret 趋 0。其 10,000 轮数值：linear ~10,000 / ε-greedy ~464 / UCB ~130 / Thompson ~100；LinUCB `O(d√(T log T))` 为维度付 √d 代价。
+- ⇒ 自改进不能「每次固定拿 10% 任务随机试新写法」——那是恒定 ε、线性 regret。探索额度应随候选已被验证的次数衰减（UCB 的 n_k 项 / Thompson 后验收窄），并把「候选池的累积遗憾是否次线性」当作进化引擎是否真在学习的体检指标。Lai & Robbins 下界 `Ω(log T)` 提醒：**不确定性下的学习有不可消除的成本**，不存在零代价探索。
+
+### 16.3 三个让朴素自适应失效的现实条件（归因窗口 / 漂移 / 相关候选）
+- dswok "Common pitfalls" 逐字：① "Delayed rewards break naive bandit algorithms. Attribution windows must be modeled explicitly, or credit lands on the wrong arm."；② "Non-stationary reward distributions invalidate the regret bounds. Sliding-window or discounted-reward variants handle drift."；③ "Correlated arms (shared features, similar content) mean independent bandits waste data. Contextual bandits share statistical strength across arms with similar context."
+- Vitor Sousa 的**部分反馈**："We only observe rewards for actions we take ... we never know what would have happened if we'd chosen differently (the counterfactual outcome)." ⇒ 只跑一个候选就永远没有反事实对照，这与 §15.3「同时部署等价基线」是同源要求。
+- ⇒ 落到 Agent 自改进：任务结果常**延迟**（收尾才有 0/1 成败），必须先显式定「哪一段反馈归属于哪一版策略」的归因窗口，否则把上一版的成果记到新版头上；环境非平稳时（接 §15.2 真实漂移）regret 界失效，改用滑窗/折扣计数而非继续按原界验收；同源候选（同一提示词的多个改写）应按 context 共享统计强度，别为每份变体从零攒样本。
+- 判非：§15.1 漂移门、§15.3 基线对照与双阈值、§十三 GEPA「同样本重跑更好才接受」均不重复落地；本轮只补「探索侧」与「实验目标分叉」。
+
+### 16.4 来源（2026-11-08 r717A 实拉，逐字核验，三独立域交叉）
+
+- dswok.com/General-ML/Multi-armed-bandits（2026-07-31；"Regret vs estimation" 两目标分叉、"Common pitfalls" 延迟奖励/非平稳/相关臂、bandit 非 A/B 替代、ε-greedy 线性 regret；WebFetch 全文逐字）
+- www.dataexpertise.in/multi-armed-bandits-online-learning-thompson-sampling-explore-exploit/（2026-10 前后；ε-greedy 均匀探索浪费、UCB1 公式 `sqrt(2 log t / n_k)`、`O(K log T)`、A/B=ε=0.5 固定分配、FTRL/Vowpal Wabbit 在线学习；WebFetch 全文逐字）
+- www.vitorsousa.com/blog/contextual-bandits-math（2025-11-15；regret 界表 ε O(T^2/3) / UCB O(√(T log T)) / TS O(√T) / LinUCB O(d√(T log T))、10,000 轮 10000/464/130/100、partial feedback 反事实不可观测、`R(T)=o(T)` 次线性、Lai-Robbins Ω(log T) 下界、LinUCB α=0.1–2.0；WebFetch 全文逐字）
+- 判非：`UCB` / `LinUCB` / `epsilon-greedy` / `部分反馈` / `延迟奖励` 全库词边界 0 命中；`bandit` 命中均在豆包自留地 `defaults/wb-context-compressor/references/knowledge-base.md`（测试时算力缩放 / shadow-first bandit），与 regret 理论、探索预算分配无关，不重复；`Thompson` 命中仅为同 KB 的路由实验，不同维度。豆包自留地 WB 0 落地。
+
+## r1563B · 镜像下降与在线凸优化：让约束几何决定自适应步子（AI · 2026-12-23 实拉，MIT 6.6720 L18 + Wisconsin CS726 L25 + JMLR 2022 Fang et al. + MetricGate + codeboy.site ≥5 独立域一手；全文 `references/r1563B_镜像下降与在线凸优化.md`）
+- **★独点1·势函数决定几何，不是欧氏投影**：OCO 每轮先选 `x_t∈K` 再见凸损失 `f_t`，与事后最好固定点比次线性遗憾 `R_T=Σf_t(x_t)−min_xΣf_t(x)`。取对范数 `‖·‖` 1-强凸的距离生成函数 ψ，Bregman 散度 `D_ψ(x,y)=ψ(x)−ψ(y)−⟨∇ψ(y),x−y⟩`（不对称、参数顺序不可换），OMD 更新 `x_{t+1}=argmin_{x∈K}{η⟨g_t,x⟩+D_ψ(x,x_t)}`（等价镜像空间 `∇ψ(x̃_{t+1})=∇ψ(x_t)−ηg_t` 后 Bregman 投影）。ψ=½‖x‖²₂ 恢复投影在线梯度下降；单纯形负熵 `ψ(x)=Σx_j log x_j` → KL → 乘法/指数梯度 `x_{t+1,j}∝x_{t,j}exp(−ηg_{t,j})`，配 ℓ∞ 梯度得 `O(G√(T log d))` 遗憾，维数依赖由直径降为 `log d`。势函数须与域匹配（负熵零坐标梯度发散，从相对内部初始化）；强凸范数与梯度对偶范数须配套（ℓ1 强凸配 ℓ∞ 梯度），不能无依据换更小上界。
+- **★独点2·三点恒等式给遗憾界，求解成本另计**：最优性条件配 Bregman 三点恒等式得 `η⟨g_t,x_t−u⟩ ≤ D_ψ(u,x_t)−D_ψ(u,x_{t+1})+η⟨g_t,x_t−x_{t+1}⟩−D_ψ(x_{t+1},x_t)`；强凸 `D_ψ(x_{t+1},x_t)≥(α/2)‖x_{t+1}−x_t‖²` 与 Hölder/配方控制尾项，求和望远镜消去得 `R_T(u) ≤ D_ψ(u,x_1)/η + (η/(2α))Σ‖g_t‖²_*`，`D_ψ≤B, ‖g_t‖_*≤G` 时取 `η=√(2αB/(G²T))` 得 `G√(2BT/α)`；平均迭代 `x̄_T` 常比末迭代更稳。显式 d 维只需 O(d) 状态与基本运算，但 `∇ψ(x_t)` 求值与 Bregman 子问题求解**无统一常数次保证**，近似解误差须进遗憾分析。
+- **★独点3·动态学习率下 OMD 可线性遗憾，与 DA/FTRL 分界**：JMLR 2022（Fang, Harvey, Portella, Friedlander）证明固定学习率下 OMD 与对偶平均 DA 保证相近，但**动态学习率 `η_t∝1/√t` + 无界 Bregman 散度（单纯形上 KL 无界）时 OMD 可遭线性遗憾**（专家建议问题反例）；经典 `O(√T)` 界依赖「已知时域」或「全域 Bregman 散度有界」，而 `sup_z D_ψ(z,x_1)` 有界并不够；修法是 **stabilization（稳定化 OMD）**，之后与 DA 得同一抽象遗憾界。OMD 与 FTRL/DA 常导出相似更新，但 OMD 绕当前点做 Bregman 近端步、FTRL 重解累计线性化+正则目标，公式相近≠同一定义。与 §r717A 探索-利用门（bandit/UCB/Thompson 的目标分叉）、§r1490B Hedge/MWU（专家加权多数）、§r1485C CMA-ES（无梯度黑盒）分工——本条管**带约束几何的在线一阶自适应更新及其失效条件**。报 OMD 写四件（势函数与域/强凸范数配对、步长与时域是否已知、Bregman 散度有界性或是否稳定化、平均迭代与子问题求解成本）。判重五重锁「镜像下降/Mirror Descent/Bregman 投影/在线凸优化」全库 0 专节（FTRL 仅 r717A 参考链接顺带提及），四态＝增，豆包自留地 0 落地。触发词：mirror descent、OMD、Bregman divergence、distance-generating function、three-point identity、exponentiated gradient、negative entropy、multiplicative weights、regret bound、dual averaging、stabilization、FTRL、online convex optimization。
