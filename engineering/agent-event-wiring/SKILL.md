@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.26
+version: 1.18.27
 agent_created: true
 module: EI
 modules: EI
@@ -497,3 +497,4 @@ description: >-
 
 ## r1570B-3 · 回调是加速器不是事实源：签收不下发、幂等窗按 ID、上游会丢回调、限流按"谁能伪造"分桶（全文见 `references/knowledge-base.md` §r1570B-3，本行仅留路径）
 ## r1571A-2 · 回调通路的可达性要三层同时成立，探活只认“方法错”不认“不存在”（全文见 `references/knowledge-base.md` §r1571A-2，本行仅留路径）
+## r1571B-1 · 回执要分级声明：只在落盘后回 200，并用响应头把持久化级别告诉上游（全文见 `references/knowledge-base.md` §r1571B-1，本行仅留路径）

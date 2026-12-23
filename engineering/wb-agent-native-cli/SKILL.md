@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.17.31
+version: 1.17.32
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -445,3 +445,12 @@ modules: EI
 - **★`setRuntime` 在除 `cli-metadata` 与 `tool-discovery` 外的模式跑**；`tool-discovery` 下 `registerChannel` 与 `setRuntime` 都被跳过——所以不能把"注册通道"当兜底路径来放初始化逻辑。
 - **判重**：`registerCapabilities` 0 · `registerFull` 0 · `注册模式` 2 处讲路由秩的可替换实现 · r859B 已覆盖 CLI 描述符/`machineOutput`/manifest 完整性但不含模式分档。**提升层**：工具（插件入口契约）／工作流（发现路径零副作用）。
 - 触发词：registration mode、registerCapabilities inert、top-level imports no side effects、configSchema lazy once。
+## r1571B-4 · 一个会话键一个主人：共享会话会把"取消"打到别人身上（来源：docs.openclaw.ai `cli/acp`，1,461 词，2026-12-24 r1571B 一手实拉；逐串命中 `If several clients share one session key, events and cancellation can reach the wrong client` / `A new bridge session runs in the absolute cwd the client sends ... A session selected by key or label keeps its existing directory` / `--url does not reuse saved or environment credentials` / `Tool calls and interruption notices are not replayed` / `--token and --password can be visible in local process listings` / `A SecretRef that cannot be resolved stops authentication`）
+- **★取消必须有唯一属主**：多个客户端共用一个会话键时，**事件与取消会投到错的客户端**。默认给每个客户端一条隔离会话（`acp-bridge:<uuid>`，可回收），比事后加锁便宜。
+- **★目录随会话身份走，不随客户端走**：新建桥会话跑在客户端发来的**绝对 cwd**（在网关主机上，受该主机 workspace 与 `operator.admin` 策略约束）；按 key/label 选中的会话**保留它原有目录**。换客户端不能换目录——这是防"借连接改工作区"的硬边界。
+- **★显式地址切断隐式凭据**：传 `--url` 时不复用已保存或环境凭据，必须同时给 token/password（`logs` 页同款语义）。这条挡住了"指向自己的服务器却带着生产令牌"。
+- **★凭据优先走文件**：`--token` / `--password` 会出现在本机进程列表里；优先 `--token-file`/`--password-file` 或环境变量。`SecretRef` 解析失败**直接中止认证**，不降级为匿名。
+- **★重放是部分还原，不能当事实源**：`resume` 不重放历史；`loadSession` 只重放用户文本、助手文本与思考，**工具调用与中断通知不重放**。拿重放结果判断"当时做了什么工具调用"必然错。
+- **★要"必须已存在"就给显式开关**：`--require-existing` 在 key/label 不存在时直接失败，避免客户端以为接上了旧会话、实际起了一条新会话。
+- **判重**：`取消` 同族 6 处均为"取消要可中断、要能收敛"，未涉及"取消投错客户端" · `session key` 3 处为键格式说明 · `--url` 0 命中 · `resume 不重放` 0 命中。重叠约 15%。**提升层**：工作流（多客户端接入）／可复用 Skill（会话属主与目录归属）。
+- 触发词：session key 属主、cancellation 串台、cwd 随会话、--url 不复用凭据、resume 不重放工具调用、--require-existing。

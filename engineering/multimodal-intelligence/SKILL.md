@@ -1,7 +1,7 @@
 ---
 name: multimodal-intelligence
 description: "多模态理解：让 Agent 看懂图片、读出文字。Vision 管画面语义（界面/故障图/流程图/商品图），OCR 管图片与 PDF 文字表格的结构化提取。当用户发来截图、照片、扫描件或带图文档并要求理解内容、识别界面、判断故障、提取文字或表格时使用；不用于生图/改图、纯代码或纯文本任务。"
-version: 2.8.1
+version: 2.8.2
 module: PI
 modules: PI
 ---
@@ -412,3 +412,12 @@ alphaXiv 逐字：四种措辞下 POPE 报告平均 F1 67.43、标准差 0.78；
 - **★同号码的两条 webhook 都要配**：语音与短信在同一号码下是两条独立路由，少配一条＝一条静默失效（不报错、不告警，只是永远收不到）。
 - **判重**：`先授权后下载` 0 命中 · `已知主机` 0 命中 · `授权…下载` 5 处均为"附件可下载性绑定可见消息"等无关语境。**提升层**：工作流（取回顺序）／工具（下载入口守卫）。
 - 触发词：download after authorization、known-host only、unavailable notice、separate webhooks。
+## r1571B-3 · 媒体准入是独立闸门，且"拒文件"不等于"拒内容"：文字仍会进上下文（来源：docs.openclaw.ai `channels/nextcloud-talk`，1,658 词，2026-12-24 r1571B 一手实拉；逐串命中 `mediaAllowFrom lists the user IDs whose attachments may be downloaded. When omitted or empty, no attachments are accepted` / `If only the media rule denies a file, its caption still reaches the agent` / `Uploading it only to Nextcloud Files does not notify the bot` / `the file link must use the exact baseUrl origin` / `Incomplete or failing API credentials produce an error, not a fallback link` / `If OpenClaw reports uncertain delivery, check the room before retrying. A retry can post a duplicate`）
+- **★媒体白名单与发送者白名单是两道闸，语义还不同**：`mediaAllowFrom` 省略或为空 = **不接受任何附件**（空=全拒），`["*"]` 才放开；而发送者/频道/提及规则先独立放行。同一份配置里"空"有两种意思，必须逐字段确认。
+- **★部分放行是真实存在的中间态**：只有媒体规则拒绝时，文件被拒但**它的说明文字仍进上下文**。做数据边界评估时，"附件不进"不等于"这段内容不进"——caption 也是一条通道。
+- **★共享动作才通知，上传不算**：文件必须**分享到会话**；只上传到 Files 不会通知 bot。要求用户"把文件发我"时，必须说清是分享到会话，否则对方照做而系统沉默。
+- **★链接必须同源**：文件链接必须用与 `baseUrl` **完全一致的 origin**（Talk 的"隐藏下载"限制同样被遵守）。跨源链接一律按不可用处理。
+- **★缺凭据要报错，不要回退**：仅 bot 账号只能发 HTTP(S) 链接；原生文件、本地文件、语音需要 `apiUser` + `apiPassword`，**凭据不全直接报错，不回退成链接**。与 r1570C-2"附件失败不得降级成纯文本"同向：降级会让人以为东西送到了。
+- **★"投递不确定"先查再重试**：报告不确定投递时先看房间，重试会发重复；上传到 API 用户 `OpenClaw/` 的文件**不会自动清理**，属于要手动收尾的残留。
+- **判重**：`mediaAllowFrom` 0 命中 · `caption 仍` 0 命中 · `baseUrl origin` 0 命中 · `fallback link` 0 命中。与 `multimodal-intelligence` §r1570B-1（附件取回顺序即安全边界）分工：那条管**取回顺序**，本条管**准入闸门与部分放行**。重叠约 20%。**提升层**：工作流（媒体准入分级）／可复用 Skill（空集语义分字段）。
+- 触发词：mediaAllowFrom 空即全拒、caption 仍进上下文、分享到会话而非上传、同源链接、凭据缺即报错。

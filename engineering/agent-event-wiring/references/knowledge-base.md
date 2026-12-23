@@ -489,3 +489,12 @@
 - **★已被别的集成占用的命令要跳过**：注册原生斜杠命令时遇到同名触发器直接让位，不要覆盖——两个集成抢一个命令字，坏的是用户。
 - **判重**：`Method Not Allowed` 0 命中 · `405` 0 命中（"探活"类 7 处均为 HTTP 200/健康检查）· `AllowedUntrustedInternalConnections` 0 命中 · `隐式提及` 0 命中。重叠约 5%。**提升层**：工具（部署自检判据）／工作流（三层与门排查顺序）。
 - 触发词：405 而非 404、回调三层与门、AllowedUntrustedInternalConnections 写主机名、隐式提及 7 天衰减、编辑不触发。
+## r1571B-1 · 回执要"分级声明"：只在落盘后回 200，并用响应头把持久化级别告诉上游（来源：docs.openclaw.ai `channels/line`，1,902 词，2026-12-24 r1571B 一手实拉；逐串命中 `OpenClaw answers 200 only after an event is saved, with the header x-openclaw-delivery-accepted: durable` / `Verification pings, standby-only batches, and errors omit the header. If saving fails, the webhook returns 500` / `After 8 failed attempts the event is dead-lettered as retry-limit-exceeded` / `invalid-event , delivery-side-effects-committed , and authentication-failed (LINE API 401/403) dead-letter immediately` / `A crash during delivery can replay the turn`）
+- **★回执语义要写进响应本身**：200 只在**事件已保存**后返回，且带 `x-openclaw-delivery-accepted: durable`；验证 ping、standby 批次、错误**都不带这个头**。上游因此能区分"你真的收了"与"你的网关活着"——比任何文档都硬。
+- **★死信要分"可重试"与"不该重试"两档**：通用失败重试，**8 次后**死信为 `retry-limit-exceeded`；而 `invalid-event`、`delivery-side-effects-committed`（副作用已提交）、认证失败（401/403）**立即死信**。判据只有一句：**再试一次结果会不会变**。把认证失败也塞进重试队列，等于用重试把自己封禁。
+- **★失败会阻塞同聊天的后续事件**：重试队列在聊天维度排队，一条卡住后面都等。这个副作用必须在队列设计时就承认，否则一处抖动会冻住整条会话。
+- **★崩溃可重放**：投递中途崩溃，该轮可能被重放——所以下游必须幂等，回执机制只保证"至少一次"。
+- **★凭据文件必须是常规文件**：`tokenFile` / `secretFile` **拒绝符号链接**，顺序为 inline → 文件 → 环境变量（仅默认账号）。符号链接是可替换入口，等于凭据可被换走。
+- **★时间边界要显式**：引用机器人最近消息算提及，但**引用"上次网关重启之前"的消息不算**——重启是一条硬边界，跨越它的上下文不予采信。
+- **判重**：`durable` 0 命中 · `retry-limit-exceeded` 0 命中 · `符号链接` 3 处均指"路径穿越风险"，未涉及凭据文件拒绝 symlink · `死信` 与 r1570B-3 的幂等窗同层但那条讲"签收不下发"，本条讲"回执分级 + 死信分档"。重叠约 25%。**提升层**：工作流（投递契约）／工具（响应头即状态）。
+- 触发词：x-openclaw-delivery-accepted、durable 回执、retry-limit-exceeded、立即死信三类、crash replay。

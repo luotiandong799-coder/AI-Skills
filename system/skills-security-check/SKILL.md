@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品的 Skill 安全审查工具。对用户指定的 skill.md 文件及其配套文档、程序、脚本进行安全审计：引用安全、秘密引用解析、变量作用域与日志不回显、权限与账户隔离、OAuth 与 TOCTOU 风险、提示注入与数据外泄等。当需要安装前审查一个 skill/技能包、或对某个 skill 目录做安全体检时使用。"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.0.3
+version: 1.0.4
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -496,3 +496,4 @@ modules: SI
 - **落地口径**：我给技能/插件做安全检查时，报三件事——命中了什么、这层检出的漏报率大概多少、这轮没命中不等于安全；只用规则扫一遍就宣布通过属于假安全。
 - **判重**：`si-safety-governance` 已有"守卫要同时报漏放率与误报率"；本条补**规则/判官分层的量化差距 + 预设取舍表 + 零发现的措辞边界**，重叠约 40%，独有增量 >55%。**提升层**：工具（扫描配置与预设）/ 工作流（结论措辞）。
 - 触发词：rules alone 7.7%、LLM judge、recall/FPR/F1 三档、no findings ≠ no risk、零发现措辞。
+## r1571B-2 · “装上了”不等于“跑起来了”：插件状态要问运行态，allow 为空等于默认放行（全文见 `references/knowledge-base.md` §r1571B-2，本行仅留路径）
