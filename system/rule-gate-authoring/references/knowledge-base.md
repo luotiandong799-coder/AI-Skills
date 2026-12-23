@@ -427,3 +427,10 @@
 - **★政策必须"清晰、自包含"**：一条政策里别夹条件分支与隐式上下文（它要变成代码，含糊就编不出可执行判断）。→ 判据：写政策像写验收条件，不像写背景说明。
 - **★生成物落在命名空间里，且存进节点**：默认 `{临时目录}/tmp_toolguard/{user}/{flow}/{component}/{project}/`，用命名空间防不同用户/流程/同名组件互相串代码；**代码同时存进 Policies 节点**，所以切到 Guard 模式后**不依赖本地临时目录**；节点里代码不全就重跑 Generate。
 - **提升层**：可复用 Skill（政策→守卫的编译式治理）／工具（Generate/Guard、TOOLGUARD_WORK_DIR）／工作流（工具执行前校验）。触发词：ToolGuard、guard code、Generate/Guard、政策自包含、tmp_toolguard、policies。
+
+## r1552C-3 · 闸门返回值语义三条坑：`false` 不是否决、首个定义值优先、终端结果不再下传（来源：docs.openclaw.ai `plugins/sdk-overview/events-and-hooks`，5,213 B，2026-12-23 r1552C 一手实拉；逐串命中 `These results are final: lower-priority handlers do not run` / `Returning false counts as no decision, not as an override` / `The first defined value for each field wins in descending priority order, with registration order breaking ties` / `before_tool_call` / `{ block: true }` / `message_sending` / `{ cancel: true }`）
+
+- **★"显式否决"只有一个写法**：拦截要返回**带类型的结果对象**（如工具调用返 `{ block: true }`、消息发送返 `{ cancel: true }`）；**返回 `false` 只是"我没意见"，不是否决**。→ 判据：写了 gate 却照常执行，先看是不是 `return false` 想当然当成了拒绝。
+- **★多规则叠加＝按优先级取第一个"有定义"的值，注册顺序只是 tie-break**：同一字段多个 handler 各给一个值，取**优先级最高且真的定义了值**的那个；不要指望"后注册的覆盖先注册的"。→ 判据：规则冲突时行为看着随机，多半是把 tie-break 当成了覆盖语义。
+- **★终端结果会熔断后续 handler**：一旦某个 handler 给出 final 结果，**低优先级 handler 根本不会跑**。→ 判据：审计/日志类规则别挂在会被熔断的链尾；也意味着"我加了日志规则却没日志"可能是前面已被拦断。
+- **提升层**：可复用 Skill（闸门返回契约）／工具（hook 结果类型）／工作流（多闸门叠加顺序）。触发词：block: true、cancel: true、no decision、first defined wins、results are final。

@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.13
+version: 1.10.14
 agent_created: true
 module: SI
 description: >-
@@ -261,3 +261,12 @@ description: >-
 - **★安全红线**：CDP 端口等于浏览器会话控制权，只绑 loopback 或单机转发，**不上 0.0.0.0 / 局域网 / tailnet**；`user` profile 跨 WSL2 与 Windows 不成立，一律 remote profile。
 - **★报错先归类再修**：`control-ui-insecure-auth` 是 UI 源/安全上下文问题、`token_missing` 是鉴权配置、`pairing required` 是设备审批——三者都不是 CDP 传输故障；`attachOnly … websocket … not reachable` 表示 HTTP 通了但 DevTools WebSocket 没开；远控后视口/深色模式/语言不对，`browser --profile remote stop` 重启 profile 而不是改页面。
 - **提升层**：工具（`cdpUrl`/`attachOnly`/portproxy 三条配置面）／工作流（五层自下而上定位）／可复用 Skill（"跨执行世界先证通地址，再改配置"的检查表）。
+
+## r1552C-2 · 复制节点到另一个环境：配置跟着走，环境依赖在目标处重新判定（来源：docs.dify.ai `en/cloud/use-dify/build/orchestrate-node`，187,125 B HTML，2026-12-23 r1552C 一手实拉；逐串命中 `its configuration moves with it, but the availability of anything that depends on the surrounding environment is re-evaluated at the destination` / `Workflow-specific resources` / `Workspace-specific resources, such as integrations and knowledge bases` / `Pasting across workflows or Dify instances requires the Dify page to be served over HTTPS or accessed via a loopback address` / `They can't read each other's variables, but where parallel branches converge, the downstream node can read from all of them` / `A single execution path can have up to 30 nodes on Sandbox, or up to 100 on Professional and Team` / `The count starts at the Start or trigger node and skips nodes inside Iteration and Loop`）
+
+- **★跨环境搬配置，只有"配置"是可移植的**：节点复制过去，**参数一起走**，但**依赖环境的可用性在目标处重新判定**——流程级资源（变量）、工作区级资源（集成、知识库）在目标环境可能根本不存在。→ 判据：搬完必须逐个核"它引用的东西在目标环境存在吗"，别把"粘贴成功"当"能跑"。
+- **★跨实例粘贴有硬前提**：页面必须是 **HTTPS 或 loopback（localhost/127.0.0.1）**，否则粘贴直接不可用。
+- **★串行与并行的变量可见性不同**：串行链上每个节点能读**前面任意节点**的变量；并行分支**彼此读不到对方的变量**，但在**汇合点下游**能一次读到所有分支的输出。→ 判据：并行分支之间要传值，必须显式汇合，不能指望"隔壁分支先算完"。
+- **★路径长度有预算且循环体不计**：单条执行路径上限 30 个节点（沙箱）/ 100（付费），**从 Start 或触发节点起算，Iteration 与 Loop 内部的节点不计数**。→ 判据：编排过胖先看是不是把可并行的都串起来了。
+- **判重**：与 `ci-context` 的"配置重估"不同族——那条讲配置漂移的判定，本条讲**跨环境复制后依赖重判**与并行分支可见性。
+- **提升层**：工作流（跨环境搬运验收）／可复用 Skill（配置可移植、依赖不可移植）。触发词：节点复制、跨实例、re-evaluated、loopback、并行分支变量、路径节点上限。

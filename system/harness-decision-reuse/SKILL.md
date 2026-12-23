@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.7.5
+version: 1.7.6
 module: OI
 modules: OI
 ---
@@ -202,3 +202,11 @@ modules: OI
 - **★delegation 是缩水版，要明说缩到哪**：宿主 agent 只跑"分析 + 定位 + 报告"，**不跑工具侧的完整 native 流水线**。判据：对外承诺质量前，先确认自己是哪一档执行者，别把 delegation 的结果当成 native 的能力上限。
 - **判重**：§r1534B-1 管"分数低先判执行损耗还是能力缺口"（归因），§r1529B-2 管"复用有效期由输入快照决定"（复用边界）；本条管**约束层与执行层的切分方式、以及缺凭据时的降级路径与成本归属**，重叠约 20%。
 - **提升层**：工作流（换模型不换流程的落地方式）／可复用 Skill（"流程层 / 分析层"两栏切分表）。触发词：delegation mode、native mode、pipeline and guardrails、host agent's own authentication、not an API credential、coverage requirements、structured reporting。
+
+## r1552C-1 · 已审定答案库是"快车道"不是缓存：命中即直出，阈值定错会用错答案答对问题（来源：docs.dify.ai `en/cloud/use-dify/monitor/annotation-reply`，176,132 B HTML，2026-12-23 r1552C 一手实拉；逐串命中 `returns your pre-written answers instead of generating new responses` / `System searches existing annotations for semantic matches` / `If a match above the similarity threshold is found, returns the curated response` / `Changing the model regenerates all embeddings` / `Higher values require closer matches` / `Questions that consistently miss your annotations indicate gaps in coverage` / `Match Quality`）
+
+- **★结构是"先检索审定答案，命中就直出，不命中才生成"**：这条快车道专治"关键问答不能飘"（政策、产品参数、客服口径）。命中时不走模型，**幻觉与措辞漂移同时被消掉**，也省一次生成。
+- **★成败全在相似度阈值**：阈值高＝只认几乎一样的问法（大量本该命中的落到生成路径）；阈值低＝**拿错的审定答案回答另一个问题**（比让模型生成更糟，因为答案看起来"权威"）。→ 判据：先从中等阈值起，用**命中率**调；把"匹配质量"当独立指标看，不只看命中数。
+- **★换 embedding 模型会全量重算向量**：换模型等于重建匹配空间，历史阈值经验全部作废，换完必须重新看命中分布。
+- **★维护靠命中统计，不靠感觉**：命中多的扩成模式；**从不命中的删掉**（占位还拖慢匹配）；"总是没命中"的问题＝**覆盖缺口**，优先补；同时盯相似度分数，防误命中。
+- **提升层**：工作流（审定答案前置、生成兜底）／可复用 Skill（"答案库是快车道不是缓存"）／工具（阈值、embedding、命中分析）。触发词：annotation、审定答案、相似度阈值、命中率、覆盖缺口、embedding 重算。
