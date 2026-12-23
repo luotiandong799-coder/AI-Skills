@@ -11,7 +11,7 @@
 
 任何找 / 搜 / 学 / 装技能或学习任务，**开工第一步**：除本地技能库与技能市场外，必须同时搜 GitHub 同类——自用仓库 `luotiandong799-coder/AI-Skills`（`gh search code` / repo 树）+ 外部同类 skill / agent / workflow。不先找同类就开做等于重复造轮子；本地与技能市场不是穷尽。与 §一「严格去重」并行：先找同类，再判重。
 
-真身：`AGENTS.md`「★★ GH 找同类 = 所有学习的根本」/ `MEMORY.md` 四条不可降级铁律第 4 条 / 总线 `rules/universal.md` 红线 9。
+真身：`AGENTS.md`「★★ GH 找同类 = 所有学习的根本」/ `MEMORY.md` 五条不可降级铁律第 4 条 / 总线 `rules/universal.md` 红线 9。**配套止损**：同一任务连续失败 3 次即停，转 GH 找同类或重新思考根因，禁止盲目重试（`MEMORY.md` 铁律 5 / `AGENTS.md`「★★ 同一任务做错 3 次即停转向」/ 总线红线 10）。
 
 ---
 

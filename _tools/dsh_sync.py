@@ -62,6 +62,7 @@ PLUGIN_ANCHORS = ['4.1 本地化优先', '能不要插件就不要插件', 'skil
 
 # GH 找同类 = 所有学习的根本（用户 2026-12-23：「记入最高记忆」「并且让所有知道」）
 GH_TOKEN = 'GH 找同类'
+STOP_TOKEN = '同一任务做错 3 次即停转向'
 GH_TARGETS = [
     (SRC, 'AGENTS 真身'),
     (r'C:\Users\26719\.codex\AGENTS.md', 'Codex 全局指令'),
@@ -237,10 +238,11 @@ def check_gh_anchors():
             continue
         with open(path, 'r', encoding='utf-8', errors='replace') as f:
             body = f.read()
-        if GH_TOKEN in body:
-            lines.append('[OK] %s 含「%s」' % (label, GH_TOKEN))
+        miss = [t for t in (GH_TOKEN, STOP_TOKEN) if t not in body]
+        if not miss:
+            lines.append('[OK] %s 含「%s」与「%s」' % (label, GH_TOKEN, STOP_TOKEN))
         else:
-            lines.append('[FAIL] %s 缺「%s」' % (label, GH_TOKEN))
+            lines.append('[FAIL] %s 缺 %s' % (label, ', '.join(miss)))
             ok = False
     return lines, ok
 
