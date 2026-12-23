@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.13
+version: 1.5.14
 agent_created: true
 module: SYS
 description: >-
@@ -202,3 +202,11 @@ description: >-
 - **★同一份内容换个工具就换问法**：有原生下载就走文件；只有摘要型抓取工具时，先降维成字段清单再抽，不要指望它搬运长文本。
 - **判重**：r1558A-2 讲"命中≠正文、要打开文件读全文"（读哪里的问题）；本条讲**只有摘要工具时怎么问才拿得到字面量**（怎么问的问题），`extraction, not transcription` 全库 0，重叠约 25%。
 - → **提升层**：工具（抓取提问模板）／可复用 Skill（字段抽取句式）。触发词：extraction not transcription、每行一个、原样照抄、summarizing fetch。
+
+## r1560B-2 · 分层规格用"全局真相 + 局部只写偏差"，禁改主文件的开关要显式授权（来源：同上（`ui-ux-pro-max-skill`·SKILL.md Step 2b，2026-12-23 r1560B 实拉）；逐串命中 `MASTER.md - Global Source of Truth` / `Folder for page-specific overrides` / `a new page file is created without changing Master` / `an existing page file is skipped unless --force is explicitly authorized` / `Read design-system/<project-slug>/MASTER.md` / `its rules override Master` / `Otherwise use Master rules exclusively` / `always pass --output-dir pointed at the project root` / `files are written relative to whatever directory the tool happens to run from` / `Never use --force without explicit user authorization`；全库 `MASTER.md` 0 · `只写偏差` 0）
+
+- **★一份主文件当唯一真相，页面级文件只写"与主文件的偏差"**：`MASTER.md` 存全项目决策，`pages/<page>.md` 只记该页不同之处；取用时**先读主文件，再读页面文件，页面规则覆盖主文件**，没有页面文件就只用主文件。→ 判据：**每页各存一份完整规格**必然漂移，改主文件时改不到副本。
+- **★新建局部文件不得动主文件**：生成页面覆盖时，主文件已存在就**原样跳过**；页面文件已存在也跳过，除非显式 `--force`。→ 判据：**"重新生成"默认等于"保留既有决策"**，否则一次重跑会静默覆盖别人定的东西。
+- **★`--force` 是人工授权项，不是默认便利**：条文写明"未获明确授权不得使用"；用前必须先读现有主文件，判断覆盖是否有据。
+- **★持久化必须显式给输出根**：不给 `--output-dir` 时，文件落在"工具碰巧运行的那个目录"，会写歪到子目录或临时路径——落盘路径要由调用方指定到项目根。
+- **判重**：与 `prompt-surface` 既有条目（谁该写进系统段/工具描述/harness 段）主题相邻但**维度不同**：那几条按"可信度与工具集"分层，本条按"作用域（全局 vs 单页）"分层并只保留偏差；`override` 在库内 80 文件多为覆盖语义，无"只写偏差 + 已存在即跳过"组合。**提升层**：工作流（分层规格读写顺序）/ 可复用 Skill（主从规格模式 + `--force` 门）。触发词：MASTER.md、Global Source of Truth、page overrides、只写偏差、skip unless --force、output-dir 必给。
