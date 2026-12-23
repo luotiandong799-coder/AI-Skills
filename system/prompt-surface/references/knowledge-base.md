@@ -241,3 +241,12 @@
 - **配套**：空动作清单＝当前不可做（不是重试信号），与 §r1567B-2 的"安静模式"分层：那条管"该不该说"，本条管"该不该信这条来源"。
 - **判重**：`participation_context` 0；全库 `sourceId` 7 文件（均为接口字段名）；"间接注入/把外部内容当数据"89 文件 219 处，重叠约 30%，**增量是"来源标识自身失效条件"**。
 - **提升层**：工作流（输入准入）／工具（sourceId 透传）／可复用 Skill（引用会过期）。触发词：sourceId、两分钟过期、编辑即失效、operator 可省、空清单。
+
+## r1572C-1 · 凭据有两种交付姿态，只有一种真的不进模型可见文本（来源：docs.openclaw.ai `releases/2026.8.1/security-and-privacy`，8,384 词，2026-12-24 r1572C 一手实拉；逐串命中 `separates Protected values from Agent-readable environment values` / `destination-bound substitution can keep a protected credential out of plaintext configuration and model-visible text` / `Agent-readable values are a separate grant for Gateway-hosted commands and can still be printed or transmitted by the command that receives them` / `Secret Store values are not encrypted at rest` / `Raw sockets, containers, remote nodes, provider-native harnesses, plain HTTP, and WebSockets stay outside that path` / `Common credential and signed-parameter patterns are now redacted`）
+- **★"受保护值"与"agent 可读值"是两种授权，别混用**：受保护值只经**目的地绑定替换**注入到**已批准的网关侧 HTTPS 请求**里，**不进明文配置、不进模型可见文本**；agent 可读值则是**直接授予进程**，接收它的命令**照样可以打印或外传**。要"模型见过但拿不到"，只能用前者。
+- **★目的地绑定替换的覆盖范围很窄**：只对**网关托管、其子进程遵守代理设置**的 HTTPS 命令生效。**裸 socket、容器、远端节点、厂商原生 harness、明文 HTTP、WebSocket 全在这条路径之外**——这些通道里出现的凭据就是明文。
+- **★密钥库本身不加密落盘**：安全性**取决于状态目录的文件系统权限**。所以"用了 Secret Store"不等于"泄露已防住"，机器被人拿到就等于密钥没了。
+- **★遮蔽是分层的，且要覆盖"失败面"**：常见凭据与签名参数在**日志、诊断、agent 错误、Control UI 失败提示**里统一脱敏；会话历史还会**移除内联媒体字节、本地路径、私有 shell 行、复制的提示上下文、投递失败载荷**。最容易漏的正是错误信息与失败载荷。
+- **★敏感能力默认关，且要双门**：额外功能统计、已装应用明细、健康摘要都要求**显式选择**（健康类还压两道默认关闭的门）；位置类默认开但要能关。判据：**"默认关"才是敏感项的默认姿态**，默认开的东西必须写进隐私说明。
+- **判重**：`Secret Store` 0 · `destination-bound` 0 · `model-visible text` 0 · `redacted` 0。与 `credential-scoping`（"agent-readable env / write-only / no reveal RPC"）分工：那边讲**凭据作用域与写入方向**，本条讲**交付姿态与替换边界**。重叠约 25%。**提升层**：工具（凭据交付选型）／工作流（隐私清单）／可复用 Skill（"受保护 vs 可读"两档）。
+- 触发词：Protected vs Agent-readable、destination-bound substitution、替换只限网关 HTTPS、密钥库不加密、失败载荷也要脱敏。

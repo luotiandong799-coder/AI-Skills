@@ -7,7 +7,6 @@ version: 3.91.1
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
-
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
 > 方法论实拉（2026-11-07 实拉）：learn.microsoft.com（Azure Saga）、microservices.io（Saga 模式原文）、adevguide.com（编排/合唱/补偿/幂等）、theaugmenteddev.com（持久化状态/幂等/超时）。
 
@@ -498,3 +497,4 @@ version: 3.91.1
 - **判重**：库内 `降级` 多为模型/能力降级，`回执` 一处讲回执证明强度，`迁移` 讲数据迁移不涉及双向拒绝；本条四条纪律重叠 <30%。
 - **提升层**：工作流（升级与恢复纪律）/ 工具（schema 版本契约）。触发词：two-place schema version、refuse newer DB、no downgrade、single owner migration、receipt、restore not in place、crash resumes nothing、no fallback to latest。
 ## r1571C-2 · 密钥状态要枚举成"故障态 → 动作"，且本地能力不该被远程故障拖死（全文见 `references/knowledge-base.md` §r1571C-2，本行仅留路径）
+## r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw.ai `releases/2026.8.1/automations-and-scheduling`，4,525 词，2026-12-24 r1572C 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572C-3。要点：运行历史分**跑了没/送达没/完成没**三态；catch-up **只回捞无终态**的（真错过的时间点、排队项、改期提醒、中断的一次性任务），有持久终态不重放、退役任务不复活；时区三规则（永不发生→跳过、重复→取第一次、显式 offset 重启后仍守）；循环/一次性/手动/补跑/退出任务/脚本**共用一个容量池**，强制运行不把循环任务拽离自然日程；连接工具权限＝创建时快照＋每次运行按当前策略复核。**提升层**：工作流（调度与补跑）／可复用 Skill（无终态才回捞）。触发词：三态历史、catch-up 准入、DST 三规则、容量共池、权限快照复核。

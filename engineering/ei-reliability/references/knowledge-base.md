@@ -2863,3 +2863,13 @@
 - **★同名实例的接管有窗口**：旧机器上的网关不关，新副本会在 5 分钟内接管远程访问；切换期必须显式停旧，否则两个实例抢同一身份。
 - **判重**：`keys_missing` 0 命中 · `retires its name` 0 命中 · `不可逆` 12 处均为"删除/覆盖前备份"的一般纪律，未涉及"身份名永久退役" · `rebind` 0 命中。与 ei-reliability 既有"缺元数据就报错、不回落最新版"同族但不同层（那条讲 schema 版本，本条讲身份密钥）。重叠约 30%。**提升层**：工作流（凭据故障处置）／可复用 Skill（故障态枚举模板）。
 - 触发词：keys_missing/key_mismatch/binding_superseded、本地不降级、解绑即永久退役、两分钟确认窗、远程拒做 rebind。
+
+## r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw.ai `releases/2026.8.1/automations-and-scheduling`，4,525 词，2026-12-24 r1572C 一手实拉；逐串命中 `History separates whether an automation ran, whether its result was delivered, and whether the whole request completed` / `Work genuinely missed during a restart or clock change can return without reviving completed or retired jobs` / `connected tools keep only the authority captured when the automation was created or reauthorized, checked against current policy and availability each time it runs` / `share one configured capacity limit` / `skip local times that never occur, choose the first real occurrence when a local time repeats` / `Attempts with a durable terminal result do not replay`）
+- **★一次运行的状态是三件事，不是一件**：**跑了没** / **结果送达没** / **整个请求完成没**——三者分开记。把"跑了"当"成了"就会重复执行，把"送达失败"当"没跑"就会重复打扰。
+- **★catch-up 只回捞"真错过"的**：重启或改时钟期间**确实错过的时间点**、排队/延后项、改期的一次性提醒、**无终态**的中断一次性任务可以回来；**已有持久终态的尝试不重放**；已完成槽位、已删/退役任务、旧日程、被替换调度器的工作**一律保持退役**。判据：**回捞的准入条件是"没有终态"，不是"时间到了"**。
+- **★时区规则写死三条**：本地时间**永不发生**（夏令时跳过）→ 跳过；本地时间**重复出现**→ 取**第一次真实出现**；显式 offset 在重启后**继续遵守**。
+- **★容量是一口池子**：循环、一次性、手动、排队、重启补跑、退出时任务、命令、受限脚本**共用一个容量上限**；有空间才启动。**强制运行/编辑不会把循环任务从它的自然日程上拽走**。
+- **★连接工具的权限是"创建时快照 + 每次运行复核"**：只保留创建/重授权时捕获的权限，**每次运行都按当前策略与可用性再校验一遍**。授权不会因为一次成功而长期有效。
+- **★脚本成功后可做的四件事有边界**：可留**少量**状态、通知一个目标、唤醒主会话、请求稍后再查；同时受时间、工具调用数、节奏、状态四项上限，且可整体禁用。
+- **判重**：`catch-up` 17 处均为"补跑/补发"泛指 · `DST` 19 处均涉时区换算 · `durable terminal result` 0 · `capacity limit` 0 · `三态历史` 0。与既有"缺元数据就报错/不回落 latest"同族（都是"不许猜状态"），但本条补的是**运行历史三分与回捞准入**。重叠约 30%。**提升层**：工作流（调度语义与补跑）／可复用 Skill（"无终态才回捞"）。
+- 触发词：跑了/送达/完成三态、catch-up 准入、DST 三条规则、容量共池、权限快照每跑复核。

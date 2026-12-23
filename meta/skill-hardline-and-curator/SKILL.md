@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.15.15
+version: 1.15.16
 modules: KI,MI
 agent_created: true
 module: KI
@@ -329,3 +329,12 @@ description: >-
 - **★退役前先扫干净"在用方"**：媒体旧投影那批**"until a published-plugin sweep is clean"**才停——先确认没人用，再删；另给一条命令（`plugins:boundary-report`）列出所有到期日与阻塞方。→ 判据：删除前先产出"谁还在用"的清单，而不是按计划表直接砍。
 - **★批准的直接断裂必须带三样东西**：错误码（`SESSION_CONTROLLER_ADMISSION_REQUIRED` / `PLUGIN_CAPABILITY_REMOVED`）+ 一句迁移指引 + 替代写法；同时明确 `A prepared value or snapshot never grants current session, channel, or caller authority`（旧快照不继承新权限）。→ 判据：没有错误码的硬断裂会让使用者只能靠猜。
 - **判重**：`final compatibility day` 0 · `deprecation warning` 0 · `compatibility window` 3（仅描述政策存在）· 库内 §r1560A-2 管"未用技能归档靠观测天数"，本条管**在用品怎么退**，重叠约 25%。**提升层**：可复用 Skill（技能弃用记录表四态 + 告警器规格）／工作流（退役前"在用方扫描"）。触发词：deprecation policy、final compatibility day、removal timeline、names its replacement、boundary report、retired surfaces。
+## r1572C-4 · 升级要照顾"正在跑的活"，来源审查要带出扫描结论与可重试回滚（来源：docs.openclaw.ai `releases/2026.8.1/plugins-and-integrations`，7,148 词，2026-12-24 r1572C 一手实拉；逐串命中 `Plugin updates also keep work already in flight on the version it started with, then move later work to the replacement only after it loads successfully` / `Managed installs pause for source review where needed, roll failed changes back to a retryable state, and repair stale or incomplete records without throwing away healthy configuration` / `its ClawHub Security Audit shows the exact release, a Safe, Review, or Blocked result` / `a Review result gives you that context and continues through the ordinary confirmation instead of a second risk gate, while a Blocked release still cannot be installed` / `external skills.sh results keep their pinned source identity and are clearly marked as outside ClawHub scanning`）
+- **★升级的切换点是"加载成功"，不是"下载完成"**：**已在飞的任务留在它启动时的版本**继续跑完，**只有加载成功之后**新任务才切到新版本。判据：**热升级的边界是"在飞任务不换引擎"**，不是"先停服务再换"。
+- **★安装前审查要带三样，缺一就是盲装**：**确切版本** + **扫描结论（Safe / Review / Blocked）** + **来源**。`Review` 只提供上下文、**仍然走普通确认、不设第二道风险闸**（避免审查疲劳）；`Blocked` **一律不能装**。
+- **★外部来源要保留"固定来源标识"，并明说"不在扫描范围内"**：跨市场（如外部技能站）安装时保留 pinned source identity，同时在界面上标注未纳入官方扫描——**同名不同源**时必须靠 source 区分。
+- **★失败要回滚到"可重试"，不是回到干净状态**：管理型安装失败后回退到**可重试状态**；同时修掉**陈旧/不完整记录**但**保留健康配置**。判据：**回滚的产物是"能重试"，不是"全清"**。
+- **★同 ID 重建要等旧实例清理完**：以同一 ID 重装时**等旧实例清理结束**，中断的删除保持"隔离且可重试"，不能删掉新实例的状态。
+- **★打包一个"自包含 agent"要分清所有权**：打包内容含工作区文件、技能、插件、MCP、定时任务；**应用前先预览完整计划**；更新/删除**只动它自己拥有的资源**，共享资源默认保留，除非显式选择"冲突感知清理"。
+- **判重**：`in flight` 0 · `retryable state` 0 · `Security Audit` 0 · `Blocked` 3 处均为无关语境 · `pinned source` 0。与 r1571B-2（插件三态）分工：那条讲"装没装/加载没/生效没"，本条讲**升级时序、审查结论档位与回滚产物**。重叠约 25%。**提升层**：工作流（热升级与回滚）／可复用 Skill（"在飞任务不换引擎"）。
+- 触发词：在飞任务留旧版本、加载成功才切换、Safe/Review/Blocked、Review 不二次设闸、回滚到可重试、同 ID 等清理。
