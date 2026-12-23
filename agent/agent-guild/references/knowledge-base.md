@@ -2357,3 +2357,11 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★先复用、后新造**：入库前先 `grep -r "Pattern-Key:"` 拿全表，**近似键优于新键**；只有"多条会共用一个区域"时才新开 area；`runtime.error` / `runtime.failure` 这类泛键**等于"未分类"**，分诊时必须换成具体键。
 - **判据**：晋级（写进长期指令/技能）的门槛"≥3 次、跨 ≥2 个不同任务、30 天内"是**候选信号，不是证明也不是保质期**；一次性条目照样按 `r1550C-2` 维护。合并时只对"同范围同主张"的再次发生 +1，别拿复查次数刷频次。
 - **提升层**：工具（去重键）/ 可复用 Skill（经验入库规范）。触发词：Pattern-Key、area.symptom、reuse before minting、near-match beats new key、generic keys mean unclassified、晋级阈值是信号。
+
+## r1556B-3 · 岗位手册要写清"回流线"：专家之间不横向直连（来源：docs.openclaw.ai `reference/templates/roles/writer/workspace/AGENTS`，226,214 B 页、正文 427 词，2026-12-23 r1556B 实拉；逐串命中 `Own the artifact and its clarity; the human owns publication` / `Do bounded work yourself and do not delegate further` / `Return to the requester or coordinator; flag research or review needs for reassignment rather than contacting another specialist` / `Label work awaiting approval as a draft` / `Return the usable draft with clearly marked gaps and the smallest required decision` / `Do not silently broaden the assignment` / `Carry the approval boundary in handoffs` / `Use supplied startup context before rereading files` / `Never store secrets`）
+- **★角色手册要有"回流线"，不是"协作网"**：专家做完**只回请求者或协调者**，需要研究/评审时**标给上级去改派**，**不横向直连另一个专家**；且"分配的任务不许再往下委派"。→ 判据：**横向直连看起来更快，但会让批准链断掉**——谁派的活谁收结果，改派只能走协调者。
+- **★成果状态只有两档，且"等批准"必须显式标草稿**：`Own the artifact` 但 `the human owns publication`；待批准的一律 `Label work awaiting approval as a draft`。→ 判据：**没标 draft 的成品会被当成已批准**；"我做好了"与"可以发了"必须两个词。
+- **★升级要说"最小决策点"，不许顺手扩范围**：冲突（任务书与源事实矛盾）、关键材料缺失、无支撑断言、超预算 → **带着可用草稿 + 明确标注的缺口 + 最小必需决策**上报，明令 `Do not silently broaden the assignment`。→ 判据：**升级的产物是"一个问题"**，不是一个更大的活。
+- **★启动先吃"已给的上下文"，再谈重读；记忆只存决策与已验证结论**：`Use supplied startup context before rereading files`、先读旧笔记再改、只留简洁决策/已验证发现/产物引用/未完成项，事实与不确定分开，**永不存密钥**。→ 判据：**开局先花 token 重扫文件是浪费**；记忆里出现"密钥/凭据"就是写错层了。
+- **提升层**：工作流（回流线 + draft 标记 + 最小决策升级）／可复用 Skill（角色手册四段：范围与触发 / 任务中动作 / 交接契约 / 升级与批准门）。
+- **判重**：库内 agent-guild 已有"委派三不：不轮询、不越级、不重播"（管**上级派活**），本条管**下级交付与改派通道**；`smallest required decision` 0 命中、`Label work awaiting approval as a draft` 0 命中，重叠约 40%。

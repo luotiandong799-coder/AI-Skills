@@ -250,3 +250,10 @@ description: >-
 - **`$` 引用是硬上限 + 有转义**：**单条消息最多引用 8 个技能**，超了或引用了该 agent 不可用的技能 → **直接报错**（不是降级忽略）；`$HOME`/`$PATH` 这类大写变量保持字面；要让别的词不被解析就写 `\$name`。**某个会话里把技能关掉，`$` 引用在该会话同样失效**。
 - **两种"看得见/看不见"要分清**：`disable-model-invocation: true` 的技能**出现在选择器里，但不进模型提示**（人可点、模型不知道）；`user-invocable` 默认 true，关掉后就不是斜杠命令。
 - **判据**：技能"上线了但没生效"按四步查——会话是否旧 / 是否被按会话关掉 / 是否超出 64 与 8 的上限 / 是否 disable-model-invocation。**提升层**：工作流（技能发布与生效面）+ 可复用 Skill（发布自检）。
+
+## r1556B-2 · 技能改名/废弃要留"注册表侧的重定向"，否则装过的人永远停在旧名（来源：skills.sh/docs/customize 67,676 B + /docs/cli 39,687 B，2026-12-23 r1556B 实拉；逐串命中 `add a skills.sh.json file to control how its repository page appears` / `no approval or allowlist required` / `Group related skills into sections like React, Vercel, Design, Security, or Data with groupings` / `Retire or hide deprecated skill slugs from leaderboards, search, repo pages, and downloads with hidden` / `Redirect renamed skills within the same repository and merge their install counts with redirects` / `Grouping, hiding, and redirect settings only affect how skills appear on skills.sh. They do not change the contents of any SKILL.md file` / `Commit the file at the root of your GitHub repository on its default branch`）
+- **★技能生命周期要分"内容"与"索引"两本账**：`skills.sh.json`（提交到默认分支根目录）只管**索引侧**——`groupings` 分组、`hidden` 退役/隐藏、`redirects` 把改名后的技能重定向**并合并安装计数**；官方明说**这些设置只影响展示，不改任何 `SKILL.md` 内容**。→ 判据：**改名时"改文件"和"留旧名指向新名"是两件事**；只改文件不写 redirect，装机量断档、老用户找不到；只写 redirect 不改文件，内容还是旧的。
+- **★`hidden` 的作用面是"四个入口一起消失"**：榜单、搜索、仓库页、下载。→ 判据：**退役技能要一次掐断四条路**，只从 README 删一行、或只从目录移走，都还留着下载入口。
+- **★重定向的作用域是"同一仓库内"**：跨仓库的搬迁没有 redirect 语义，只能靠旧仓库留一行指向。→ 判据：**技能换仓 = 迁移事件，必须在旧仓写显式指路**；同仓改名才用 redirects。
+- **提升层**：工作流（改名/退役/合并三件套 + 计数继承）／可复用 Skill（"内容版本"与"索引版本"分开记）。
+- **判重**：全库 `redirects` 16 处均为 URL 重定向语境、`skills.sh.json` 仅 3 处讲"清单由管线再生、禁手改"（NVIDIA/skills 的 metadata 再生）；本条讲**该文件里三个字段各自的语义与四种消失/合并效果**，重叠约 30%。
