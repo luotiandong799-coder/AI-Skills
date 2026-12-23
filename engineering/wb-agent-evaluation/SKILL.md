@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.286.0
+version: 1.286.1
 module: VI
 modules: VI
 ---
@@ -103,12 +103,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **与 `r1118A` / `r563C` 的分工**：`r1118A` 管十四类大类占比，`r563C` 管 harness 泄漏与能力失败分开记账；本条补**单模式定义的四问门、可行动粒度、题错/判错一等化、例子+份额+责任方三件套**，重叠约 40%，独有增量 >55%。
 - **提升层**：可复用 Skill（失败模式定义模板）/ 工作流（失败分诊与派活）/ 工具（taxonomy 版本管理）。触发词：failure mode definition、meaningful share、reviewers agree、does not overlap、suggests what to do next、Observation failure 89%、layout 43%、grader defect 8%、incorrect reference 11%。
 
-## r1228A-1 · 多语言评测数据要“任务与业务政策冻结、只本地化调用方内容、三处同步”，且必须标注“本地化≠原生化”（来源：Hugging Face `ServiceNow-AI/eva-bench-goes-multilingual` 2026-12-02，https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual ，正文 17,970B / `64496c9a1e86`，2026-12-11 r1228A 本轮实拉；逐串命中 `Each scenario keeps its original task and business policies, so results remain comparable with English` / `The caller-facing content is localized for each setting: caller names (in native script and, where relevant, romanized form), phone numbers, opening requests and greetings` / `Each localized value is applied consistently to the user simulator’s instructions, the tool database and the expected outcomes, so every scenario can be solved the same way in every language` / `Localized, not native, scenarios ... does not capture workflows or service expectations that are specific to a region or culture`）
-- **★多语言评测要冻结“任务与业务政策”，只翻译“调用方表面内容”**：场景保留原 task 与 business policies，只本地化 caller 的名字（本地文字，必要时附罗马化）、电话、开场请求与问候。→ 判据：**要跨语言比较，就必须先固定“要解决什么”，再换“怎么说”**；连业务政策一起本地化，测的就不是同一道题，分数不可比。
-- **★一个本地化值要同时写进三处：模拟器指令、工具数据库、期望结果**：原文强调每个 localized value 一致应用到 user simulator instructions、tool database、expected outcomes，保证同一场景在任何语言都能用同一路径解。→ 判据：**只改用户话术、不改工具库与判分期望，等于给 agent 一个说外语但数据仍是英文的世界**；三处不一致会制造“语言没问题、任务解不出”的假失败。
-- **★“本地化”不等于“原生化”，报告必须写明边界**：原文明确 localized scenarios 不覆盖某地区特有的工作流或服务预期。→ 判据：**翻译版只能验证语言适配，不能证明本地市场适配**；结论里写清“localized, not native”，别把多语言通过当成进入新市场的证据。
-- **与 `r1227C-1` 的分工**：那条管失败归因与责任方；本条管**多语言评测的数据构造与可比性边界**。重叠约 15%，独有增量 >80%。→ **提升层**：工作流（多语言评测集构造）/ 可复用 Skill（本地化一致性检查单）。触发词：localized scenario、business policies frozen、caller-facing content、user simulator instructions、tool database、expected outcomes、localized not native。
-
+## r1228A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1553A 正文预算下沉）
 ## r1228A-2 · 多语言 judge 要按语言写评分细则：接受本地读法、区分外来词与用错语言、允许敬语与正常句长、歧义未澄清要扣分（来源：同上 `64496c9a1e86`；逐串命中 `We worked with trained native-speaker linguists to write language-specific guidance for EVA’s LLM judges` / `Speech fidelity accepts valid local pronunciations and readings of letters, numbers and times` / `Faithfulness distinguishes established loanwords from content in the wrong language, checks that the agent refers to itself in that configured gender, and checks whether the agent resolved ambiguities that affect the outcome` / `Conciseness allows the politeness, honorifics and sentence length a language normally uses, while still penalizing unnecessary repetition` / `Conversation progression handles values that sound the same in some languages, such as a letter and a digit, or a name that can be written in different ways, and penalizes the agent when that ambiguity required asking for clarification and it didn't`）
 - **★评分细则按语言重写，不翻译英文 rubric**：原文请受过训练的本族语语言学家为各语言写 judge 指引。→ 判据：**英文 rubric 直译会把“本地正确”判成错误**；每种目标语言都要有一份本族语可解释的评分说明，并注明由谁校过。
 - **★发音/读法维度要接受本地合法变体**：speech fidelity 接受 letters、numbers、times 的本地发音与读法。→ 判据：**口音与本地读法不是错误**；判分前先列出该语言允许的读法集合，避免把标准发音差异算成识别失败。
@@ -492,3 +487,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★"没定论"是合法答案**：证据不足时正确输出是 `unresolved` + 日期 + 打算查什么，而不是推进验证日期；这类案子要专门设，否则评测会把"敢下结论"当成好。
 - **★包级检查不等于行为评测**：hook 单测、类型检查、shell 语法通过**都不能替代**行为回答；反过来也一样——两套都要有，但别互相冒充。
 - **提升层**：工作流（评测卷设计与判分口径）／可复用 Skill（"全变体过才给分 + 允许 unresolved"的判分器）。
+
+## r1553A-3 · 批量跑卷要"缩批"而不是"加等待"：遇 429 自动减小每批请求数，Retry-After 只认秒数（来源：docs.langflow.org `batch-run`，38,926 B / 634 词，2026-12-23 r1553A 一手实拉；逐串命中 `runs a language model over each row of one text column` / `If a provider returns a rate-limit response, Batch Run retries the affected rows with a smaller batch` / `using a numeric Retry-After value when available (capped at 300 seconds) and exponential backoff otherwise` / `HTTP-date Retry-After values are not currently supported` / `Rate-limit responses automatically reduce the batch size` / `max_rate_limit_retries ... Default=3`；全库 `smaller batch` 0）
+
+- **★限流的第一反应是降并发，不是等比等待**：命中 rate-limit 后**只重试受影响的那几行**，且**把批大小调小**再发（`automatically reduce the batch size`）；只有拿不到数值提示时才退回指数退避。→ 判据：批量跑评测/批量改写卡在 429 时，先把 `batch_size` 从 5 往下砍，比把 sleep 调大更省总时长。
+- **★Retry-After 有两种写法，只认数值那种**：数值（秒）当等待依据，**上限 300 秒**；`HTTP-date` 形式**当前不支持**——对方回日期等于没给提示。→ 判据：对接第三方限流时先确认它回的是秒数还是日期，回日期就得自己兜底退避。
+- **★四个旋钮就够，且批次结果要保序**：`batch_size`（默认 5）/ `delay_between_batches`（默认 0）/ `max_rate_limit_retries`（默认 3）/ `column_name`（命中哪列当输入）；输出固定带 `text_input`、`model_response`、`batch_index` 三列，**用 `batch_index` 回连原行**而不是靠顺序。→ 判据：批量结果写回表格时以 `batch_index` 为键，重试后行序会变。
+- **提升层**：工作流（批量跑卷的降载策略）／工具（Batch Run 参数与输出列契约）／可复用 Skill（429 处置决策：缩批 → 退避 → 降并发上限）。

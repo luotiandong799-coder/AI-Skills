@@ -3118,3 +3118,16 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★"没定论"是合法答案**：证据不足时正确输出是 `unresolved` + 日期 + 打算查什么，而不是推进验证日期；这类案子要专门设，否则评测会把"敢下结论"当成好。
 - **★包级检查不等于行为评测**：hook 单测、类型检查、shell 语法通过**都不能替代**行为回答；反过来也一样——两套都要有，但别互相冒充。
 - **提升层**：工作流（评测卷设计与判分口径）／可复用 Skill（"全变体过才给分 + 允许 unresolved"的判分器）。
+
+## r1228A-1 · 多语言评测数据要“任务与业务政策冻结、只本地化调用方内容、三处同步”，且必须标注“本地化≠原生化”（来源：Hugging Face `ServiceNow-AI/eva-bench-goes-multilingual` 2026-12-02，https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual ，正文 17,970B / `64496c9a1e86`，2026-12-11 r1228A 本轮实拉；逐串命中 `Each scenario keeps its original task and business policies, so results remain comparable with English` / `The caller-facing content is localized for each setting: caller names (in native script and, where relevant, romanized form), phone numbers, opening requests and greetings` / `Each localized value is applied consistently to the user simulator’s instructions, the tool database and the expected outcomes, so every scenario can be solved the same way in every language` / `Localized, not native, scenarios ... does not capture workflows or service expectations that are specific to a region or culture`）
+- **★多语言评测要冻结“任务与业务政策”，只翻译“调用方表面内容”**：场景保留原 task 与 business policies，只本地化 caller 的名字（本地文字，必要时附罗马化）、电话、开场请求与问候。→ 判据：**要跨语言比较，就必须先固定“要解决什么”，再换“怎么说”**；连业务政策一起本地化，测的就不是同一道题，分数不可比。
+- **★一个本地化值要同时写进三处：模拟器指令、工具数据库、期望结果**：原文强调每个 localized value 一致应用到 user simulator instructions、tool database、expected outcomes，保证同一场景在任何语言都能用同一路径解。→ 判据：**只改用户话术、不改工具库与判分期望，等于给 agent 一个说外语但数据仍是英文的世界**；三处不一致会制造“语言没问题、任务解不出”的假失败。
+- **★“本地化”不等于“原生化”，报告必须写明边界**：原文明确 localized scenarios 不覆盖某地区特有的工作流或服务预期。→ 判据：**翻译版只能验证语言适配，不能证明本地市场适配**；结论里写清“localized, not native”，别把多语言通过当成进入新市场的证据。
+- **与 `r1227C-1` 的分工**：那条管失败归因与责任方；本条管**多语言评测的数据构造与可比性边界**。重叠约 15%，独有增量 >80%。→ **提升层**：工作流（多语言评测集构造）/ 可复用 Skill（本地化一致性检查单）。触发词：localized scenario、business policies frozen、caller-facing content、user simulator instructions、tool database、expected outcomes、localized not native。
+
+## r1553A-3 · 批量跑卷要"缩批"而不是"加等待"：遇 429 自动减小每批请求数，Retry-After 只认秒数（来源：docs.langflow.org `batch-run`，38,926 B / 634 词，2026-12-23 r1553A 一手实拉；逐串命中 `runs a language model over each row of one text column` / `If a provider returns a rate-limit response, Batch Run retries the affected rows with a smaller batch` / `using a numeric Retry-After value when available (capped at 300 seconds) and exponential backoff otherwise` / `HTTP-date Retry-After values are not currently supported` / `Rate-limit responses automatically reduce the batch size` / `max_rate_limit_retries ... Default=3`；全库 `smaller batch` 0）
+
+- **★限流的第一反应是降并发，不是等比等待**：命中 rate-limit 后**只重试受影响的那几行**，且**把批大小调小**再发（`automatically reduce the batch size`）；只有拿不到数值提示时才退回指数退避。→ 判据：批量跑评测/批量改写卡在 429 时，先把 `batch_size` 从 5 往下砍，比把 sleep 调大更省总时长。
+- **★Retry-After 有两种写法，只认数值那种**：数值（秒）当等待依据，**上限 300 秒**；`HTTP-date` 形式**当前不支持**——对方回日期等于没给提示。→ 判据：对接第三方限流时先确认它回的是秒数还是日期，回日期就得自己兜底退避。
+- **★四个旋钮就够，且批次结果要保序**：`batch_size`（默认 5）/ `delay_between_batches`（默认 0）/ `max_rate_limit_retries`（默认 3）/ `column_name`（命中哪列当输入）；输出固定带 `text_input`、`model_response`、`batch_index` 三列，**用 `batch_index` 回连原行**而不是靠顺序。→ 判据：批量结果写回表格时以 `batch_index` 为键，重试后行序会变。
+- **提升层**：工作流（批量跑卷的降载策略）／工具（Batch Run 参数与输出列契约）／可复用 Skill（429 处置决策：缩批 → 退避 → 降并发上限）。

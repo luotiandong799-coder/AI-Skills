@@ -193,3 +193,12 @@
 - **★坏例变资产的闭环**：`Replay` 复现 → 改设置/模型 → 再 `Promote to golden` 固化成回归题；线上工作流/Agent 漏召回会**自动开坏例**，所以要定期清这些自动开的单。
 - **★改完必须全量重跑，且用应用实际用的检索模式**：`Run evaluation` 会拿当前设置重跑全部**活跃**金题，**每条都命中期望块才算 pass**；"以前能过、现在不过"＝刚改的那一处是元凶，先回滚再重试，而不是继续叠改动。
 - **提升层**：工作流（检索回归闭环）／可复用 Skill（金题三态与两分归因）／工具（Evaluations、检索深度、rerank）。触发词：golden questions、期望块、Stale、Draft、Paused、retrieval miss、low score、rerank、promote to golden。
+
+## r1553A-1 · 检索深度是三套机制不是"更聪明"；改设置的代价差一个数量级（来源：docs.dify.ai `en/cloud/use-dify/knowledge-base/retrieval-settings`，185,367 B HTML / 428 词，2026-12-23 r1553A 一手实拉；逐串命中 `Matches your question against chunks by meaning and by keywords` / `follows the knowledge graph from your question to chunks about related subjects` / `Breaks a complex question into sub-questions, searches each widely, and uses section titles and summaries to decide which sections to read` / `Changing it costs no tokens` / `Changing it regenerates vectors for every document and costs tokens` / `Adjust one setting at a time and retest`；全库 `follows the knowledge graph` 0 · `costs no tokens` 0）
+
+- **★三档深度差在"怎么找"，不在"找得多少"**：`Fast`＝语义＋关键词并行匹配（最快，够答直问，默认从这档起步）；`Deep`＝网撒更宽，并**沿知识图谱从问题走到相关主题的块**（答案跨相关主题而 Fast 老是漏时用）；`Research`＝**把复杂问题拆成子问题分别广搜**，再用**章节标题与摘要决定读哪几节**（最慢最贵，只给"要搜好几次"的问题）。Deep/Research 额外调推理模型做规划，Fast 不调。
+- **★改设置的代价分三档，动手前先估账**：换 `System reasoning model` **不花 token**（已索引文档保留旧模型产物，要按新模型重建只能逐篇 `Re-index`）；换 `Embedding model` **全量重算向量、花 token**；换 `Rerank model` 只重排已有结果（最便宜）。→ 判据：调参顺序永远是 rerank → 深度/topK/阈值 → 最后才动 embedding。
+- **★一次只改一个再重测**：原文 `Adjust one setting at a time and retest, so you can tell whether each change worked`；叠加改动等于放弃归因。
+- **★topK 与阈值是一对反向旋钮**：topK 高＝上下文多但噪声多，低＝聚焦但漏块；阈值高＝只留近匹配**可能一条都不返回**，低＝放进来一堆远匹配。→ 判据：报"检索不到"先看是不是阈值把自己卡死了。
+- **判重**：`## r1552A-1` 讲金题回归与"每深度各跑一次"的验收法，本条讲**三档深度的内部机制与改设置的代价梯度**，互补不重复（重叠约 35%）。
+- **提升层**：工作流（调参次序与代价预算）／可复用 Skill（深度选择三问：问题是否跨主题、是否要多轮搜、能否容忍延迟与 token）。触发词：retrieval depth、Fast/Deep/Research、knowledge graph、sub-questions、Re-index、costs no tokens、score threshold、top K。

@@ -434,3 +434,13 @@
 - **★多规则叠加＝按优先级取第一个"有定义"的值，注册顺序只是 tie-break**：同一字段多个 handler 各给一个值，取**优先级最高且真的定义了值**的那个；不要指望"后注册的覆盖先注册的"。→ 判据：规则冲突时行为看着随机，多半是把 tie-break 当成了覆盖语义。
 - **★终端结果会熔断后续 handler**：一旦某个 handler 给出 final 结果，**低优先级 handler 根本不会跑**。→ 判据：审计/日志类规则别挂在会被熔断的链尾；也意味着"我加了日志规则却没日志"可能是前面已被拦断。
 - **提升层**：可复用 Skill（闸门返回契约）／工具（hook 结果类型）／工作流（多闸门叠加顺序）。触发词：block: true、cancel: true、no decision、first defined wins、results are final。
+
+## r1553A-2 · 守卫策略要配"基线对照 + 可观测性检查 + 命中依据探针"，否则规则在不在都测不出来（来源：docs.openclaw.ai `cli/policy/authoring`（252,804 B / 816 词）与 `cli/policy/findings`（251,209 B / 1,289 词），2026-12-23 r1553A 一手实拉；逐串命中 `Every section is optional, and a check runs only when its rule is present` / `Unknown sections and keys fail as policy/policy-jsonc-invalid` / `has a weaker value than the baseline policy file` / `A checked policy file is missing a rule required by the baseline policy file` / `A container posture rule is enabled for a backend that cannot observe it` / `An authored route resolves to a different agent` / `matches at an unexpected binding specificity` / `Current policy evidence no longer matches the accepted attestation`）
+
+- **★"有规则"和"比基线强"是两件事**：conformance 一族分三种失败——`missing`（基线要求而本文件没有）、`weaker`（有但值比基线松）、`invalid`（比较语法本身写错）。→ 判据：审计策略只查"这条在不在"会放过"在但更松"（把 `allow:false` 改成 `allow:true` 仍是同一条），必须对着基线比值。
+- **★规则开了但看不见 = 假守卫，要报错不能算过**：`sandbox-container-posture-unobservable` 的定义是"A container posture rule is enabled for a backend that cannot observe it"——后端根本不采集这个姿态，规则等于挂空。→ 判据：加一条守卫先问"谁能观测它"，观测不到的条目不报通过、报不可观测。
+- **★策略文件要自带探针，且校验"命中依据"而不只是结果**：`routing.probes` 用声明式 `route → expect{agentId, matchedBy}` 断言；两类失败分开——`routing-agent-mismatch`（到了别的 agent）与 `routing-match-kind-mismatch`（`matchedBy`/绑定的 specificity 不是预期）。→ 判据：结果对了也可能是**靠另一条规则蒙对**的，命中依据不对就要报错。
+- **★未知节/未知键直接判无效，不静默忽略**：`Unknown sections and keys fail as policy/policy-jsonc-invalid`；且节是可选的、只有规则存在才跑检查。→ 判据：拼错键名不会被宽容，而是整个策略红掉——这是好事，静默忽略才会让"我写了但没生效"。
+- **★策略内容与证据都要对 hash**：`policy-hash-mismatch`（与 `expectedHash` 不符）与 `attestation-hash-mismatch`（当前证据与已接受的证明不符）分开报。→ 判据：见过一次通过的证据后，策略一改旧证据即作废，不能拿旧证明复核新策略。
+- **判重**：`## r1552C-3` 讲闸门返回值语义（运行时怎么否决），`## r1552A-2` 讲写文件的 hash 栅栏；本条讲**策略审计的三层取证：基线比值、可观测性、命中依据**，重叠约 30%。
+- **提升层**：可复用 Skill（策略审计清单）／工作流（守卫上线前取证）／工具（policy 检查 id 族）。触发词：baseline conformance、weaker than baseline、posture unobservable、routing probe、matchedBy、policy-jsonc-invalid、attestation hash。
