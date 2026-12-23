@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.2
+version: 1.48.3
 modules: OI,KI
 agent_created: true
 module: OI
@@ -494,3 +494,5 @@ description: >-
 - **★降级条件与生效时机**：有限 `tools.allow`、per-run allowlist、`disableTools`，或含通配符/未知名 deny（如 `browser` 不在可保名单）⇒ 该轮 restricted，执行体丢掉 shell/文件/代码模式/MCP/钩子/子代理，只留外壳转交的允许工具；只有**具名且在可保名单内**的 deny 才"只禁一个、其余不动"。策略变更**从下一轮生效、同会话不用重启**（别套用"改配置要重启"）。→ 判据：收窄权限写具名 deny；写 allow 白名单等于接受能力面整体作废。
 - **★deny 会牵走执行体里对应的原生特性，managed 强制开启时该轮在模型运行前直接失败**：禁 `plugins` 连带关 `tool_suggest`/`recommended_plugins`，禁 goal 三件套关 `goals`，禁 `web_search` 关三档搜索开关；上游强制开启被禁特性 ⇒ 这轮**根本跑不起来**（fail-fast 而非静默降级）。→ 判据：改策略前先问"这条 deny 会牵走什么"，改完当轮做一次冒烟。
 - **判重与提升层**：`restricted-turns`、"整轮降级"、"deny 连带关特性" 全库 0 命中；与 r1541A-3/r1404B-1（技能 gating 三态）分工：那两条管**技能能不能被看见**，本条管**工具策略写错时能力面怎么塌**。→ 工具（策略语义）／工作流（改策略后冒烟）。
+
+## r1570B-2 · 能力可见性不是执行守卫：`isAvailable` 读的是启动配置快照，执行时必须现算（全文见 `references/knowledge-base.md` §r1570B-2，本行仅留路径）

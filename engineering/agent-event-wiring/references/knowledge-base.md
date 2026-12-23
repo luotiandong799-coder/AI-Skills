@@ -472,3 +472,11 @@
 - **★通知绑定物理存储**：每条 watch 记自己 watcher 的 store；换 store 不迁移已排队的通知，旧 watch 要重新注册才恢复。判据：**键相同不等于同一份状态**。
 - **★探不清来源就不报**：上游会话格式**无法证明消息来源**时（如只有 v1 表、消息无来源列），宁可不报也不猜——同时会抑制与最近若干条重复的文本以躲开压缩重放。判据：**这条路上"漏报"的代价远小于"误报打断人"**。
 - **提升层**：工作流（多 agent 协作的同步）/ 工具（信号日志与游标）。触发词：durable signal log、coalesced stale notice、changesSince、log-only kinds、state version head、cursor seeded at spawn、store-bound watch、conservative detection。
+
+## r1570B-3 · 回调是加速器不是事实源：签收不下发、幂等窗按 ID、上游会丢回调、限流按"谁能伪造"分桶（来源：docs.openclaw.ai `channels/sms`，同上，2026-12-24 r1570B 一手实拉；逐串命中 `Inbound payloads must match the configured accountSid and either fromNumber or MessagingServiceSid. Mismatches are acknowledged but never reach the agent.` / `Repeated MessageSid values are ignored for 24 hours (up to 20,000 per account).` / `Twilio retries 5xx responses but not 429 by default, within 15 seconds overall, so callbacks can be lost.` / `If final delivery state matters, save Message SIDs and poll Twilio's Message resource ... within 12 hours` / `Pending body reads 16 per client address, 64 per account route` / `Set gateway.trustedProxies to include your reverse proxy, so unrelated clients do not share the proxy's limits.`）
+- **★不匹配要"签收但不下发"**：payload 的账号与发送方必须匹配配置；不匹配**照样回 2xx**（acknowledged）但永不进 agent。回 4xx 会触发上游重试风暴，回 2xx 又不处理才是正解——"拒绝"和"拒收"是两件事。
+- **★幂等按 ID 保留一个窗口**：重复 MessageSid 24 小时内丢弃，上限 2 万条/账号。窗口太短会重放，太长会吃内存，两个数都要写死并记录淘汰策略。
+- **★回调必丢，终态要自己拉**：上游默认**不重试 429**、只重试 5xx 且总窗口 15 秒；最终状态重要的场景必须自己存 SID，12 小时后对未到终态的记录主动轮询——回调是加速器，事实源是自己的状态表。
+- **★限流按"谁能伪造"分键**：解析失败按客户端地址（300/min/IP）、已接收按发送者（30/min）+ 路由（300/min）、投递回调按路由（3000/min）。反代必须在 `trustedProxies` 里声明，否则所有客户端共用代理的一个桶，一个人打满全体 429。
+- **判重**：`签收但不` 0 · `回调会丢` 0 · `主动轮询` 0 · `幂等键保留` 0 · `trustedProxies` 6 处均为配置字段说明。**提升层**：工作流（事件入口三件套）／工具（幂等窗与限流键）。
+- 触发词：ack but do not process、idempotency window、callbacks can be lost、poll for final state、rate limit key by spoofability。

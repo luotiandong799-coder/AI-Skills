@@ -7790,3 +7790,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★判据**：凡"先取规则再照做"的链路（技能目录、策略文件、模板、更新包），取回后先验结构再验来源；两者任一不过，就当没取到。
 - **判重**：库内 `wb-artifact-verification` 主节管"产出物是否真落地"，`ei-reliability` 的指纹不符讲"先验网关身份再改 pin"；本条把**取回→结构验收→证书终态**写成取回链路的固定两道，`-SkipCertificateCheck`／`unverified catalog is worse than no catalog` 全库 0。
 - → **提升层**：工具（取回校验的写法）／工作流（取回即执行类链路的准入）。触发词：取回成功判据、parse as JSON、404 page、证书终态、不降级校验。
+
+## r1570B-4 · 产物要自证完整性：降级账写进产物本身、预演与实跑共用取数路径、输出边界按调用者身份划（来源：docs.openclaw.ai `plugins/google-meet/oauth-and-artifacts`，1,517 词，2026-12-24 r1570B 一手实拉；逐串命中 `A partial artifact failure (smart-note listing, transcript-entry, or document-body error) keeps the warning in the summary/manifest instead of failing the whole export` / `--dry-run fetches the same data and prints the manifest JSON without creating the folder or ZIP` / `export writes a folder with summary.md, attendance.csv, transcript.md, artifacts.json, attendance.json, and manifest.json` / `a path outside it (including a zip archive next to the root itself) is refused. The CLI and the googlemeet.export Gateway method act for the operator and accept any directory.`）
+- **★部分失败不失败整体，但必须记账进产物**：清单、条目、文档正文任一步失败，警告要落进 `summary.md` 与 `manifest.json`——不是只打一行日志。日志会滚掉、会被关掉，产物会被人打开；"哪块是降级来的"必须跟着产物走。
+- **★预演必须同路径**：`--dry-run` **取同一批数据**、只跳过落盘，输出 manifest JSON；另写一套"预演逻辑"等于演的不是同一件事，通过也没意义。
+- **★产物自带清单**：六个文件固定成套（summary / attendance.csv / transcript.md / artifacts.json / attendance.json / manifest.json），缺哪个一眼可见——完整性要能被外部核对，而不是靠信任。
+- **★输出边界按调用者身份划**：agent 工具必须落在会话根内（连"根旁边的 zip"也拒），CLI/网关代表操作者才可任选目录。同一个动作，两种调用者，两套边界——按"谁在调"定范围，而不是按功能定范围。
+- **判重**：`部分失败` 55 处中 agent-guild Capability 89 讲"逐条目定状态 empty/unavailable/stale"，本条增量在**写进产物文件本身 + dry-run 同路径 + 调用者身份划边界**三点；`同路径` 36 处均为路径拼接语境。重叠约 45%（保留增量）。**提升层**：工作流（产物自证）／工具（dry-run 共用取数）。
+- 触发词：partial failure in manifest、dry-run same fetch path、self-describing artifact、caller-scoped output dir。

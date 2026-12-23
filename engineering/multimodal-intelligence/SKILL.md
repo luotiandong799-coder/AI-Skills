@@ -1,7 +1,7 @@
 ---
 name: multimodal-intelligence
 description: "多模态理解：让 Agent 看懂图片、读出文字。Vision 管画面语义（界面/故障图/流程图/商品图），OCR 管图片与 PDF 文字表格的结构化提取。当用户发来截图、照片、扫描件或带图文档并要求理解内容、识别界面、判断故障、提取文字或表格时使用；不用于生图/改图、纯代码或纯文本任务。"
-version: 2.8.0
+version: 2.8.1
 module: PI
 modules: PI
 ---
@@ -404,3 +404,11 @@ alphaXiv 逐字：四种措辞下 POPE 报告平均 F1 67.43、标准差 0.78；
 - **★三条系统性弱项**：完整**多目标**定位（不是单框）、**跨区域**视觉推理（比较/量化/校验）、**扭曲场景文字**（拍歪、反光、透视）。整页问答强的模型在这三项上一起掉。→ 判据：多目标查询要显式列清单（"把这 5 项各自的位置给我"），逐项核；物理拍照件先矫正再读，别指望模型自带矫正。
 - **★不能靠"给测试时裁剪"补定位**：消融里给冻结教师喂测试时裁剪（`+ Test-time crops`）只把参考答案分从 60.0 提到 73.1，定位分**没有一起上来**；要定位就得用带裁剪特权的策略自蒸馏 + 集合感知的多任务 GRPO（Box F1 39.8→72.8、Evid F1 35.7→67.5）。→ 判据：这条对个人用户的可操作含义是**别指望换提示词或加裁剪就能让模型指准**，要定位就换专门支持 grounding 的模型/接口。
 - **判重**：`2612.20606` 0 · `REGARD` 0 · `多目标定位` 0；与 `multimodal-intelligence` r1468A-3（截图 vs 文本、不可重开项留截图）不同轴（那条讲"用什么载体"，本条讲"载体上的定位与证据"）。**提升层**：工作流（读图取数必须带坐标）／工具（选支持 grounding 的模型）。**触发词**：多目标定位、答案对但指不准、证据 F1、跨区域推理、场景文字。
+
+## r1570B-1 · 附件取回的顺序就是安全边界：先授权 → 只从已知主机取 → 再入库，超限降级为"不可用"（来源：docs.openclaw.ai `channels/sms`，1,806 词，2026-12-24 r1570B 一手实拉；逐串命中 `Inbound media is downloaded only after the sender is authorized, and only from Twilio hosts` / `Inbound: 10 attachments, 5 MiB total. Others produce an unavailable notice` / `mediaMaxMb applies on top of these` / `One Twilio number can serve both SMS and Voice Call. Their webhooks are separate in Twilio and on the Gateway`）
+- **★顺序即边界**：授权发送者 → 再从**已知主机**下载 → 再交给模型/工具。反过来（先下载再判断是谁发的）等于给任何陌生人一次 SSRF、带宽与磁盘写入机会；文件已落本地，事后撤销也撤不回。
+- **★主机白名单不可省**：URL 来自消息体，可被任意伪造；只允许渠道供应商域名，重定向后同样复核。这条落在"下载入口"，与出网侧的 SSRF 守卫是一对，缺一不可。
+- **★超限是降级不是失败**：单条 10 个附件 / 合计 5 MiB，超出的生成"不可用"占位，其余照常处理；`mediaMaxMb` 在此之上再收一层。整条因一个附件超限而失败，是把可控降级做成了可用性事故。
+- **★同号码的两条 webhook 都要配**：语音与短信在同一号码下是两条独立路由，少配一条＝一条静默失效（不报错、不告警，只是永远收不到）。
+- **判重**：`先授权后下载` 0 命中 · `已知主机` 0 命中 · `授权…下载` 5 处均为"附件可下载性绑定可见消息"等无关语境。**提升层**：工作流（取回顺序）／工具（下载入口守卫）。
+- 触发词：download after authorization、known-host only、unavailable notice、separate webhooks。

@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.1
+version: 2.607.2
 agent_created: true
 module: VI
 modules: VI
@@ -493,3 +493,5 @@ modules: VI
 - **★判据**：凡"先取规则再照做"的链路（技能目录、策略文件、模板、更新包），取回后先验结构再验来源；两者任一不过，就当没取到。
 - **判重**：库内 `wb-artifact-verification` 主节管"产出物是否真落地"，`ei-reliability` 的指纹不符讲"先验网关身份再改 pin"；本条把**取回→结构验收→证书终态**写成取回链路的固定两道，`-SkipCertificateCheck`／`unverified catalog is worse than no catalog` 全库 0。
 - → **提升层**：工具（取回校验的写法）／工作流（取回即执行类链路的准入）。触发词：取回成功判据、parse as JSON、404 page、证书终态、不降级校验。
+
+## r1570B-4 · 产物要自证完整性：降级账写进产物、预演与实跑共用取数、输出边界按调用者身份划（全文见 `references/knowledge-base.md` §r1570B-4，本行仅留路径）

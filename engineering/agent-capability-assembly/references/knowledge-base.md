@@ -542,3 +542,10 @@
 - **★降级条件与生效时机**：有限 `tools.allow`、per-run allowlist、`disableTools`，或含通配符/未知名 deny（如 `browser` 不在可保名单）⇒ 该轮 restricted，执行体丢掉 shell/文件/代码模式/MCP/钩子/子代理，只留外壳转交的允许工具；只有**具名且在可保名单内**的 deny 才"只禁一个、其余不动"。策略变更**从下一轮生效、同会话不用重启**（别套用"改配置要重启"）。→ 判据：收窄权限写具名 deny；写 allow 白名单等于接受能力面整体作废。
 - **★deny 会牵走执行体里对应的原生特性，managed 强制开启时该轮在模型运行前直接失败**：禁 `plugins` 连带关 `tool_suggest`/`recommended_plugins`，禁 goal 三件套关 `goals`，禁 `web_search` 关三档搜索开关；上游强制开启被禁特性 ⇒ 这轮**根本跑不起来**（fail-fast 而非静默降级）。→ 判据：改策略前先问"这条 deny 会牵走什么"，改完当轮做一次冒烟。
 - **判重与提升层**：`restricted-turns`、"整轮降级"、"deny 连带关特性" 全库 0 命中；与 r1541A-3/r1404B-1（技能 gating 三态）分工：那两条管**技能能不能被看见**，本条管**工具策略写错时能力面怎么塌**。→ 工具（策略语义）／工作流（改策略后冒烟）。
+
+## r1570B-2 · 能力可见性不是执行守卫：`isAvailable` 读的是启动配置快照，执行时必须现算（来源：docs.openclaw.ai `plugins/sdk-entrypoints/define-plugin-entry`，1,894 词，2026-12-24 r1570B 一手实拉；逐串命中 `A nodeHostCommands descriptor can define isAvailable({ config, env }). Returning false hides that command and its capability from the Gateway.` / `The check uses the node's startup config, so validate availability again when the command runs.`）
+- **★隐藏 ≠ 拦截**：`isAvailable` 返回 false 只是把命令与能力**从网关的可见面摘掉**（选择器、帮助、能力列表、自动发现），它本身不构成执行期的拒绝——绕过可见面直接调用，照样会进。
+- **★快照会过期**：该检查用的是**节点启动时的 config**。启动后改配置、装/卸依赖、换环境变量，都不会让它重算；拿它当守卫＝拿一张旧地图拦人。
+- **★正确姿势是两层**：可见性层用快照（便宜、可缓存、失败就隐藏）；执行层每次现算（读当前配置 + 探真实可用性）。两层不一致时**以执行层为准**，并记一条"可见性与实际不符"——这条不一致本身就是缺陷信号。
+- **判重**：`isAvailable` 0 命中 · `可见性` 342 处均为 UI/展示语境，无"可见性≠执行守卫"条款 · `启动快照` 10 处讲 debounce/清单刷新，非能力守卫。**提升层**：工具（能力注册契约）／工作流（双层校验）。
+- 触发词：isAvailable、startup config、hide vs guard、validate again at run time。

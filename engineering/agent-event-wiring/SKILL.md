@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.24
+version: 1.18.25
 agent_created: true
 module: EI
 modules: EI
@@ -494,3 +494,5 @@ description: >-
 - **★通知绑定物理存储**：每条 watch 记自己 watcher 的 store；换 store 不迁移已排队的通知，旧 watch 要重新注册才恢复。判据：**键相同不等于同一份状态**。
 - **★探不清来源就不报**：上游会话格式**无法证明消息来源**时（如只有 v1 表、消息无来源列），宁可不报也不猜——同时会抑制与最近若干条重复的文本以躲开压缩重放。判据：**这条路上"漏报"的代价远小于"误报打断人"**。
 - **提升层**：工作流（多 agent 协作的同步）/ 工具（信号日志与游标）。触发词：durable signal log、coalesced stale notice、changesSince、log-only kinds、state version head、cursor seeded at spawn、store-bound watch、conservative detection。
+
+## r1570B-3 · 回调是加速器不是事实源：签收不下发、幂等窗按 ID、上游会丢回调、限流按"谁能伪造"分桶（全文见 `references/knowledge-base.md` §r1570B-3，本行仅留路径）
