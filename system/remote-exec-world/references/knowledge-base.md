@@ -333,3 +333,9 @@
 - **"容器起不来"先二分**：容器是**按会话按需自动创建**的，第一步永远是补镜像（官方 sandbox setup 脚本，或自定义 `docker.image`），而不是反复重启。
 - **判重**：`docker.user` 0、`UID:GID` 0、`profile.d` 0；`exit 137` 库内 0 专节。与 §r1566A-1（装配失败会降级成关沙箱）重叠约 20%——那条讲失败姿态，本条讲三个根因各自的唯一正解。
 - **提升层**：工具（归属与资源参数）／工作流（排障二分：归属／资源／镜像）。触发词：docker.user UID:GID、chown 工作区、chmod 777 藏问题、exit 137、6 GB、按会话自动建容器。
+
+## r1569A-3 · 会话归属解析要分五态：查不到 ≠ 无权 ≠ 走默认，混为一谈会把"重试一下"变成"永久拒绝"（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/sessions-and-bindings`，880 词，2026-12-24 r1569A 一手实拉；逐串命中 `You cannot tell right now, for example during an adapter restart. The caller should retry` / `The identity is invalid or not authorized, for example because the account was removed or disabled` / `Use OpenClaw's generic resolution` / `Binding ids are local to a channel and account` / `Omit the scope only for intentional global cleanup` / `fallbackAgentId is used when that plugin has no active inbound claim handler`）
+- **★五态必须分开**：`agent`（智能体拥有该路由）／`plugin`+`fallbackAgentId`（插件拥有，插件无活跃入口处理器时落到 fallback）／`unavailable`（**现在查不出**，例如适配器重启中——调用方应**重试**）／`null`（身份**无效或未授权**，如账号被移除/禁用——**拒绝**）／`undefined`（走**通用兜底解析**）。把 `unavailable` 当 `null`＝把临时故障升级成永久封禁；把 `null` 当 `unavailable`＝无限重试一个死账号。
+- **★binding id 只在"频道+账号"内唯一**：改/解绑必须带 `scope=该会话`；**省略 scope 只用于刻意的全局清理**——否则一次"清理"会跨账号误伤。
+- **★插件拥有的目标没有 agentId**，别用 agentId 是否存在来判断"有没有人管"。
+- **提升层**：工作流（错误分流）／工具（契约判读）／可复用 Skill（五态分流表）。触发词：unavailable 就重试、null 即拒绝、undefined 走通用兜底、binding 作用域、fallbackAgentId。

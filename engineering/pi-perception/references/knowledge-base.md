@@ -26,3 +26,11 @@
 - **错误要分层**：`LOCATION_DISABLED`（选择器没开）／`LOCATION_PERMISSION_REQUIRED`（缺权限）／`LOCATION_BACKGROUND_UNAVAILABLE`（后台但只给了 While Using）／`LOCATION_TIMEOUT`（没定到位）／`LOCATION_UNAVAILABLE`（系统故障）。把它们混成"取不到位置"，人会一直重试一个不可能成功的路径。
 - **判重**：`2 km` 0、`isPrecise` 0；全库 `blurred` 3 处均指图像/文本模糊；与 PI 既有"真实环境优先"重叠约 25%（那条讲"先看清再动手"，本条讲"看清到什么程度要如实说"）。
 - **提升层**：工具（字段判读）／工作流（降级告知）／可复用 Skill（精度是契约不是常量）。触发词：desiredAccuracy、2 km 网格、已分享不回溯、isPrecise 平台差异、LOCATION_BACKGROUND_UNAVAILABLE。
+
+## r1569B-2 · 标识可信度分四级：verified / asserted / unverified / mutable——分级不是授权，"名字"从来不是身份证据（来源：docs.openclaw.ai `plugins/sdk-channel-ingress`，同上页，2026-12-24 r1569B 一手实拉；逐串命中 `IdentifierAuthentication grades how far you can trust an identifier for channel authorization. It is not a grant` / `verified: A trusted transport or session bound this exact identifier to this sender` / `asserted: A trusted boundary vouched for the sender, but not for this exact identifier` / `unverified: The identifier is exact and stable, but ownership was not proved` / `Names are not identity evidence` / `Participation does not grant access` / `Neither unknown nor unsupported means allowed`）
+- **★四级阶梯要分清**：`verified`＝可信传输/会话把这个**具体标识**绑到了这个发送者；`asserted`＝可信边界为**发送者**担保，但**没为这个标识**担保；`unverified`＝标识本身精确稳定但**没证明归属**；`mutable`＝可被改。拿 `asserted` 当 `verified` 用，等于把"某人在这条链上"升级成"这个 ID 就是某人"。
+- **★分级不是授予**：等级只回答"这个标识有多可信"，**能不能放行要另外判**；`meetsIdentifierAuthentication(actual, minimum)` 才是比较姿势，别自己写 `>=`。
+- **★三条不许当证据**：显示名（`Names are not identity evidence`）、参与过（`Participation does not grant access`）、审计里的 `unknown`/`unsupported`（`Neither unknown nor unsupported means allowed`——两者都不是"允许"）。
+- **落地用法**：凡是靠"昵称/群成员/曾出现过"认人的流程，一律先取一个 `verified` 级标识（会话绑定的账号 ID）；拿不到就降级处理（要二次确认），不要在文案层"看起来是同一个人"就放行。
+- **判重**：`verified/asserted` 0 命中 · `不可用不等于拒绝` 0 命中 · `身份证据` 3 处均为"谁能读身份证据"的权限语境；与既有"错误码五分流"（§r1568C-1 同族）重叠约 35%，增量在**四级可信度阶梯 + 分级≠授权 + 三类伪证据**。**提升层**：工具（等级比较 API）／可复用 Skill（认人先认证）。
+- 触发词：IdentifierAuthentication、verified vs asserted、names are not identity evidence、participation ≠ access、unknown 不等于 allowed。

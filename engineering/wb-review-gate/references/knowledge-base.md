@@ -351,3 +351,11 @@ description: >-
 - **★编号与定级归评审方，不归提交者**：威胁 ID（如 `T-EXEC-003`）、ATLAS 映射、风险等级都**由维护者在评审时分配**。→ 判据：自己编号会与既有体系冲突；提交者只负责描述与证据。
 - **★"加威胁/改文档"与"报漏洞"是两条通道**：发现可利用漏洞走负责任披露，不走威胁模型的 issue。→ 判据：混通道会把未修复漏洞公开在普通 issue 里。
 - **判重**：`维护者分配` 0 命中 · `attacker chain` 0 命中 · `T-EXEC` 2 处仅作分类码出现；库内 MITRE ATLAS 相关 23 处讲的是**攻击技术分类与防线映射**，本条讲**风险条目怎么写、编号归谁**，重叠约 25%。**提升层**：可复用 Skill（风险条目四件套模板）／工作流（评审意见的可测化改写）。触发词：threat model contribution、attack chain、rate limiting 10/minute、risk level assigned by maintainer。
+
+## r1569B-1 · 门禁只收"原始事实"，不收上游算好的授权结论：有效白名单/命令属主/命令组一律现算（来源：docs.openclaw.ai `plugins/sdk-channel-ingress`，1,473 词，2026-12-24 r1569B 一手实拉；逐串命中 `Do not precompute effective allowlists, command owners, or command groups. The resolver derives them from the raw inputs` / `Supply runtime, normalizePlatformUserId, route, agentRoute, readStoreAllowFrom, and the message facts from your plugin's receive path` / `Use the resolver and buildContext from the same runtime; another Gateway or plugin instance cannot use the result` / `Use the same runtime`）
+- **★传入的是事实，不是结论**：接收路径只交原始输入（账号、路由、原始 allowFrom、群策略、命令事实），**"有效白名单/谁能用哪条命令/命令分到哪组"必须由解析器现算**。上游一旦把"算好的允许集"传下来，任何一处算错就绕过整道门。
+- **★解析与使用必须同一 runtime**：`resolve` 与 `buildContext` 要来自同一 runtime 实例；换了实例结果不可复用——**授权结果带实例作用域**，跨进程/跨网关搬运等于失效。
+- **★重解析复用同一个读取 promise**：同一条消息要再解析一次以绑定最终上下文时，复用同一次查询；**新消息或重试才起新解析**。否则一次消息会拿到两份互不一致的白名单快照。
+- **落地用法**：写任何"准入判定"（工具白名单、命令许可、渠道准入）时，函数签名只接受原始事实对象，禁止接受 `isAllowed: true` 这类已判定结果；并在返回值里带上 `resolverInstanceId`，跨实例直接判无效。
+- **判重**：`不要预计算` 0 命中 · `预处理授权` 0 命中 · `原始事实` 6（均为叙述性用语，无"禁止传入结论型入参"条款）；与库内"入参校验"类条款重叠约 30%。**提升层**：工作流（准入判定边界）／可复用 Skill（事实入参约定）。
+- 触发词：do not precompute allowlists、raw inputs、same runtime、resolver instance scope、reuse the read promise。
