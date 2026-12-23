@@ -60,6 +60,17 @@ PAPER_ANCHORS = ['9.9%', '单篇最大相似率', '先判单篇', '8.5%']
 # 插件本地化优先硬锚点（用户 2026-12-18：「能不要插件就不要，skill 本地化为主」）
 PLUGIN_ANCHORS = ['4.1 本地化优先', '能不要插件就不要插件', 'skill 本地化为主', '能否本地 skill 化']
 
+# GH 找同类 = 所有学习的根本（用户 2026-12-23：「记入最高记忆」「并且让所有知道」）
+GH_TOKEN = 'GH 找同类'
+GH_TARGETS = [
+    (SRC, 'AGENTS 真身'),
+    (r'C:\Users\26719\.codex\AGENTS.md', 'Codex 全局指令'),
+    (os.path.join(SKILL_ROOT, '00_三方同守_记忆治理广播.md'), '共学广播'),
+    (os.path.join(SKILL_ROOT, '00_DeepLearningAI每日学习规则.md'), '每日学习 SOP'),
+    (os.path.join(GUILD, 'rules', 'universal.md'), '四方共享总线'),
+    (INJECT, 'DSH 注入内联'),
+]
+
 
 def md5(path):
     h = hashlib.md5()
@@ -98,7 +109,7 @@ def check_inject(check_only=False):
     with open(INJECT, 'r', encoding='utf-8', errors='ignore') as f:
         cur = f.read()
     need = ['GLOBAL RULES — INLINE', '0.0 用户命令最高', '0.11 Personal AI OS',
-            '0.17 三方互通', '0.18 论文', '0.19 个人 Harness', '20% 不合格', '6 证据优先',
+            '0.17 四方互通', 'GH 找同类', '0.18 论文', '0.19 个人 Harness', '20% 不合格', '6 证据优先',
             '4.1 本地化优先', '能不要插件就不要插件', 'skill 本地化为主', '能否本地 skill 化',
             '9.9%', '单篇最大相似率', '先判单篇', '8.5%']
     miss = [k for k in need if k not in cur]
@@ -213,6 +224,26 @@ def check_plugin_rules():
     return lines, ok
 
 
+def check_gh_anchors():
+    """GH 找同类四方落地校验：AGENTS 真身 + 三端入口 + 豆包可达面 + 总线 + DSH 注入。"""
+    lines = []
+    ok = True
+    targets = [(p, label) for p, label in ENTRYPOINTS] + GH_TARGETS
+    for path, label in targets:
+        if not os.path.isfile(path):
+            lines.append('[MISS] %s 不存在: %s' % (label, path))
+            ok = False
+            continue
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            body = f.read()
+        if GH_TOKEN in body:
+            lines.append('[OK] %s 含「%s」' % (label, GH_TOKEN))
+        else:
+            lines.append('[FAIL] %s 缺「%s」' % (label, GH_TOKEN))
+            ok = False
+    return lines, ok
+
+
 def main():
     check_only = '--check' in sys.argv
     lines, ok = sync_agents(check_only)
@@ -229,6 +260,8 @@ def main():
     lines += ['', '--- 插件本地化优先三方落地 ---'] + sub
     sub, ok5 = check_inject(check_only)
     lines += ['', '--- DSH 注入内联校验 ---'] + sub
+    sub, ok8 = check_gh_anchors()
+    lines += ['', '--- GH 找同类四方落地 ---'] + sub
 
     skills = scan_skills()
     dup = {k: v for k, v in skills.items() if len(v) > 1}
@@ -243,7 +276,7 @@ def main():
                 shadow.append(name)
     lines.append('user-dsh 根(~/.dsh/skills) 遮蔽候选: %d %s' % (len(shadow), shadow))
 
-    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7
+    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8
     if dup or shadow:
         ok = False
     lines.append('')
