@@ -5657,3 +5657,8 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★计数写法要两级**：先判 `Object.keys(items[0].json).length === 0` 且 `items.length === 1` → 记 0；否则用 `items.length`。Python 侧同理：`len(items[0].json) == 0`。
 - **★这就是"零结果"被吞掉的典型现场**：报表少一行、通知没发、循环空转，日志里全是成功。
 - **提升层**：工具（计数判据）／工作流（空结果分支）。触发词：空结果、items.length、0 行、空 item、计数为 1。
+
+## §r1574A-3 · 诊断建议要分级：读不到 ≠ 坏了，破坏性修复先关掉、只读诊断仍要跑完（来源：docs.openclaw.ai `releases/2026.11.8` 正文 7,687 词，2026-12-24 r1574A 一手实拉。逐串命中 `recommending backup restoration when state-database inspection is merely interrupted` / `reserving restore advice for verified corruption` / `continuing to Doctor while disabling automatic database restoration for that run`）
+
+（全文见 `references/knowledge-base.md` §r1574A-3，本行仅留路由）
+- 要点：**检查被中断或 IO 失败只是"没看到"，不等于损坏**——只有验证过的损坏才给"从备份恢复"建议，否则会把可修的问题升级成恢复事故；上游账本读不了时**继续把只读诊断跑完，但这一次关掉自动单库恢复**；判据：把结论分成"正常 / 未判定 / 已确认损坏"三档，未判定档只出复查命令。提升层：工作流／可复用 Skill。

@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.24
+version: 1.17.25
 module: SI
 modules: SI,EI
 ---
@@ -438,3 +438,10 @@ modules: SI,EI
 - **★判据**：能降级的前提是"旧格式的产物已经在手上"，不是"数据库文件拷过一份"。数据库文件是**新格式**的，拷它解决不了旧版本的读取问题。
 - **判重**：`restore archived legacy` 0 · `file-backed` 0 · `will not appear in older releases` 0；§r1505A-2 讲"构建拒绝打开比自己新的库、不降级"，本条讲**真要降级时先导旧格式**，重叠约 35%（增量：导出动作 + 新数据不可见的判据）。**提升层**：工具（回退手续）／工作流。
 - 触发词：存储迁移、能不能降级、legacy 工件导出、新数据旧版不可见、升级前备份三件。
+
+## r1574A-4 · 拿不到独占权就不许删、删身份必须连带清缓存令牌：破坏性动作的两条硬线（来源：docs.openclaw.ai `releases/2026.11.8`（正文 7,687 词，2026-12-24 r1574A 一手实拉）；逐串命中 `keeping selected state intact until the Gateway stops while preserving --dry-run previews` / `leaving its cached login token behind` / `re-adding the account signs in fresh instead of reusing a revoked token`）
+- **★独占权被拒 ⇒ 保持原状**：重置/清理在拿不到常驻进程独占权时**不得删配置或凭据**，所选状态要原样保留到常驻进程停止，`--dry-run` 预览也必须保留——"删一半"比"没删"更难收拾。
+- **★删身份 ≠ 删干净**：移除账号时只删配置、留下缓存的登录令牌，重新添加会**复用已撤销的令牌**，于是"重新登录"其实是拿着废票进场；必须连带清缓存凭据，重加才走全新登录。
+- **★判据**：任何"删"动作先问两句——我拿到独占权了吗？它派生的凭据/缓存清了吗？任一为否就停手。
+- **判重**：全库 `exclusive Gateway ownership` 0 · `revoked token` 3 处均为 JWT 撤销窗口与 MCP token 语境，无"删账号连带清缓存"判据；§r1573A-4 讲降级单向门（升级与回退顺序），本条讲**破坏性动作的前置权与派生凭据清理**，重叠约 25%。**提升层**：工具（删除语义）／工作流。
+- 触发词：独占权、reset 不动配置、删账号清令牌、撤销令牌复用、dry-run 保留。

@@ -258,3 +258,12 @@
 - **★判据**：把拦截点画成时间线——"内容进模型前 / 动作发起时 / 动作之间 / 子资源"四格，每一格必须明确"查/不查"，空格子就是漏洞。
 - **判重**：`policy-blocked` 0 · `same-origin` 18 处均为浏览器同源策略的泛用语境、无"策略禁址+同源例外"判据 · `image inspection` 0。与 §r1572C-1（受保护值不进可见文本）分工：那条管**秘密外泄**，本条管**内容与导航的准入**。重叠约 20%。**提升层**：工具（策略拦截点）／可复用 Skill。
 - 触发词：进模型前拦截、图片先过策略、动作之间导航、同源例外、代理使例外失效、fetch 不在检查内。
+
+## r1574A-1 · 能力与提示必须同源：给"对象参数形状"而不是工具名，只读态不写保存指引，能力探测回调用者真值（来源：docs.openclaw.ai `releases/2026.11.8`（正文 7,687 词，2026-12-24 r1574A 一手实拉）；逐串命中 `Includes explicit object argument shapes for Knowledge lookup, search, and remember tools in the memory prompt so agents invoke them reliably` / `while omitting save guidance in read-only prompts` / `Fixes knowledge_status reporting writesEnabled as false on a brand-new unprovisioned Knowledge store` / `reflecting the caller's actual write access so models do not stop before saving` / `Fixes Memory Wiki searches ending with a period returning no pages while keeping internal dots such as config.yaml intact`）
+
+- **★给"形状"而不是给"名字"**：记忆提示里要写出 lookup / search / remember 三个工具**各自的对象参数形状**，模型才稳定调得对；只写"用 search 工具查"，模型仍会自己编参数名与嵌套层级。
+- **★提示与权限必须同源**：**只读提示里删掉保存指引**——写了"记得保存"而实际不可写，等于每轮埋一次必然失败的动作，还会让模型把失败归因到别处。
+- **★能力探测报"调用者视角"的真值**：全新未初始化的存储不能把 `writesEnabled` 报成 false，要报**调用者实际有没有写权限**，否则模型在动手保存之前就自我阻断（探测接口是决策输入，不是体检报告）。
+- **★归一化按位置不按字符**：以句号结尾的检索词要先剥尾部标点才能命中，但 `config.yaml` 里的内部点必须保留——先剥尾、再解码，别做全局清洗。
+- **判重**：全库 `explicit object argument shapes` 0 · `read-only prompts` 0 · `writesEnabled` 0。与 §r1344C-1（单工具用法写进它自己的 schema 描述）分工：那条管"放哪一层"，本条管**形状写不写、只读态写不写保存、探测报谁的权限**，重叠约 35%（增量：形状 / 只读 / 探测口径三点再加尾部归一化）。**提升层**：模型（提示与工具契约一致）／工具（能力探测口径）。
+- 触发词：参数形状、对象参数、只读提示别写保存、writesEnabled、能力探测报谁、句末点号归一化。

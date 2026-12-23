@@ -507,3 +507,8 @@
 - **★切换过程本身要防"换错对象"：**确认**新恢复包文件名里的地址与 kit ID 与实际一致**，不一致就取消；**2 分钟内确认**，超时用"重新登录"并保住已存恢复包；**逐台设备打开地址后被批准时要先比对代码**；切换后**先复核被暂停的自动化再重新开启**。→ 判据：**换密钥类操作要自带"核对锚点"**（名字/指纹/ID 与实际值逐字比对）和**明确的超时窗口**——这两样是防"批错设备、换错对象"的唯一手段。
 - **提升层**：工具（状态机诊断与 `publish --code`）／工作流（单向升级清单、逐台核对）／可复用 Skill（"密钥异常先读状态、不可逆操作先列清单"）。
 - **判重**：全库 `binding_superseded` 0 · `retires its name` 0 · `link code` 0；与 §r1549C-3（秘密读取的两套保证）分工：那条管**秘密被读时的落点**，本条管**身份密钥坏了/换了怎么处置**，重叠 <15%。
+
+## §r1574A-2 · 同一状态目录只许一个所有者：`--local` 与常驻服务争用即报错退出，不许"并行共写"（来源：docs.openclaw.ai `releases/2026.11.8` 正文 7,687 词，2026-12-24 r1574A 一手实拉。逐串命中 `exits with an error while a Gateway owns the same state directory` / `stop the Gateway through its service owner and wait for it to release the state directory` / `concurrent local runs sharing a state directory now fail` / `leave the running Gateway using stale credentials`）
+
+（全文见 `references/knowledge-base.md` §r1574A-2，本行仅留路由）
+- 要点：**两个进程共写同一 state dir 会刷新共享 OAuth 凭据**，让常驻进程拿着过期凭据继续跑——所以更新脚本要**去掉本地模式改用常驻通道**；确需本地执行先**按服务归属停掉常驻进程并等它释放目录**；没有常驻进程时默认仍走本地。判据：先问"谁拥有 state dir"，再决定在不在进程内跑。提升层：工具／工作流。

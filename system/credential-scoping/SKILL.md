@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.23
+version: 1.23.24
 agent_created: true
 module: SI
 modules: SI
@@ -17,7 +17,6 @@ description: >-
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
 
 ## r1342C-1（全文已下沉）
-
 - 本节完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**凭据按目的地释放、调用方拿 headers 拿不到令牌；撤销是条件删除；撤回权归释放者**。
 
 ## r1342C-2 · 撤销是「条件删除」：只在存储的授权仍匹配那个令牌时才删，存储失败不许掩护拒绝（来源：同上；逐串命中 `whose reject() removes the stored grant only while it still matches that token` / `containing storage failures so the caller reports the destination's rejection`；全库 `条件删除` 0）
@@ -171,7 +170,6 @@ description: >-
 - **判重**：本节 r1347A-2（秘密只进 .env）、r1348A-3（文件类凭据按后端挂载）讲"秘密放哪"；本条讲**外部库的解析面与身份作用域**（表达式不可用、库/项目/身份三档隔离），轴不同。
 - **提升层**：工具（密钥库语义）／安全（身份隔离）／可复用 Skill（密钥库接入检查单：解析面、库作用域、身份数）。
 
-
 ## r1401B-1 · 秘密只在出网那一刻存在：子进程拿 sentinel、放行按精确主机、撤销先栅栏再关连接（来源：docs.openclaw.ai `gateway/secrets/secret-store-and-egress.md`，30,323 B，2026-12-17 r1401B 实拉；逐串命中 `puts the existing authenticated sentinel in the subprocess environment, then a Gateway-owned loopback proxy replaces it in request URLs, headers, and streamed bodies immediately before egress` / `a protected value is inert until a supported config field references it with a SecretRef` / `A secret with no allowed hosts is never substituted` / `Hostnames are stored lowercase in ASCII/punycode form and matched exactly; wildcards, suffix matching, and ports are not supported` / `Revocation immediately fences the grant before its connections are closed` / `A failed Worker closes protected egress and requires a Gateway restart` / `an oversized snapshot fails visibly instead of injecting a partial environment` / `Gateway-hosted exec captures the store snapshot on its first execution in a run`；全库 `写后不可读` 0 · `partial environment` 0 · `sentinel 替换` 0）
 
 - **★明文只活在一个点上**：子进程环境里只有 sentinel，由宿主侧回环代理在**URL、header、流式 body 出网前一刻**换成真值——进程里没有明文可漏，日志/堆栈/转写都抓不到。
@@ -275,7 +273,6 @@ description: >-
 - **★透传只在"嵌套在本系统 MCP server 内"时成立**：它是运行时条件，不是默认行为。→ 判据：加一层嵌套就要重验一次"身份还传得下去吗"，跳数变化会悄悄把调用者身份换成服务身份。
 - **★凭据配置面在组件层，可被全局变量引用**：这决定了轮换方式——换全局变量即换全链路凭据（一次改动影响所有引用者）。→ 判据：改前先查引用者清单，别在共享变量上做定点轮换。
 - **与 §r1506A-1（读侧可见性跟随凭据可用性）与 §r1502B-3（执行期快照）分工**：那两条管"能不能看"与"何时生效"，本条管**多跳调用时用谁的身份**，重叠约 30%、独有增量 >60%。→ **提升层**：工具（多跳凭据配置）／工作流（加跳数即重验身份）。触发词：global variables in header、x-api-key propagation、nested MCP server、caller identity、service credential。
-
 
 ## r1507B-2 · 委托令牌的三道闸：一次性短时、权限只取签发者子集、绑定"用户×环境"两维（来源：pipedream.com/docs/connect/managed-auth/tokens，2,201 字符，2026-12-21 r1507B 实拉；逐串命中 `Connect tokens currently have a 4-hour expiry, and can only be used once` / `Always pass scope when you create a Connect token` / `A Connect token can only get scopes that your API client also has` / `Tokens are scoped to end users and environments` / `you pass an external_user_id and an environment` / `it will be saved for that external_user_id in the specified environment` / `webhook_uri`）
 
@@ -498,3 +495,6 @@ description: >-
 
 ## §r1566C-3 · 远端接入密钥四状态各配一种修法（本地访问不受影响）；v1→v2 是单向门，先备份名字再换身份（全文见 `references/knowledge-base.md` §r1566C-3，本行仅留路由）
 - 要点：**`keys_missing`/`key_mismatch`/`binding_superseded`/`needs_link_code` 逐状态处置**；**接管前先停旧实例**；**解绑即永久退役名字、切换后回不去**——按"设备重批＋节点重配＋恢复包落盘＋核对地址与 kit ID＋2 分钟窗口"清单执行。提升层：工具／工作流／可复用 Skill。
+
+## §r1574A-2 · 同一状态目录只许一个所有者：`--local` 与常驻服务争用即报错退出，不许"并行共写"（全文见 `references/knowledge-base.md` §r1574A-2，本行仅留路由）
+- 要点（来源：docs.openclaw.ai `releases/2026.11.8` 正文 7,687 词，2026-12-24 r1574A 一手实拉；逐串命中 `exclusive Gateway ownership` 语境 `exits with an error while a Gateway owns the same state directory` / `leave the running Gateway using stale credentials`）：**两个进程共写同一 state dir 会刷新共享 OAuth 凭据**，让常驻进程拿着过期凭据继续跑——所以更新脚本要**去掉本地模式改用常驻通道**；确需本地执行先**按服务归属停掉常驻进程并等它释放目录**；没有常驻进程时默认仍走本地。判据：先问"谁拥有 state dir"，再决定在不在进程内跑。提升层：工具／工作流。
