@@ -2699,3 +2699,5 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★交接边界也要标量**：上下文交接分隔条在两个回复都报用量时显示整段 prompt 大小，**第二个数包含最新请求**（所以它总比第一个大）。
 - **判据（三件事）**：凡是模型侧悄悄变短的操作，都必须交代 ①何时压的 ②压掉多少 ③原文还在哪。
 - → **提升层**：工具（压缩状态标注）／工作流（可核对的压缩）。触发词：Idle compacted、before/after token counts、full transcript、handoff divider。
+## §r1575A-4 · 用量显示三律：实测与估算分列、长标识先裁剪、大历史有界但不丢已提交总量（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Shows corrected live context totals alongside estimated net prompt growth per measured tool step` / `Fixes long tool names clipping token estimates on phones` / `Bounds large-history Usage processing to prevent worker memory exhaustion while preserving recoverable committed totals`；全文见 `references/knowledge-base.md` §r1575A-4，本行仅留路由）
+- 要点：① **实测总量与估算增量并排但分列**，不许相加成一个数冒充账单；② 标识符过长会**挤掉估算结果**（展示层宽度影响计算正确性），先裁剪再估；③ 大历史聚合要有界（防内存耗尽），但截断后要保留**可恢复的已提交总量**，不能因为分页把总量算小。判据：问"这个数是测出来的还是估的、被裁掉的部分还算不算"。**提升层**：工具（显示与聚合）／工作流（用量口径分层）。触发词：实测与估算分列、长名裁剪、有界聚合、已提交总量。

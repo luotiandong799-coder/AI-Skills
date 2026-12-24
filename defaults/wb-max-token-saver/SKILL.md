@@ -1,13 +1,12 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.237.2
+version: 1.237.3
 module: CI
 modules: CI
 ---
 
 # wb-max-token-saver（输出阶段：压缩废话）
-
 默认即生效——这是每轮回复的直接行为，不依赖任何插件或 hook。
 
 ## 行为准则
@@ -52,7 +51,6 @@ modules: CI
 ## 输入侧省 token（输出侧之外的另一半）（细则已下沉 KB）
 - 完整论证见 [references/knowledge-base.md](references/knowledge-base.md) §输入侧省 token（输出侧之外的另一半）。
 ## r1200B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-1 正文预算下沉）
-
 ## r1201A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1456A-1 正文预算下沉）
 
 ## r1201C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1461C-1 正文预算下沉）
@@ -498,3 +496,5 @@ modules: CI
 - **★压缩发生要在用户看得见的地方留痕**：会话恢复时提示里历史变少，就标一条 `Idle compacted`，并在可用时给出**压缩前/后 token 数**。判据：静默压缩会被用户当成"模型失忆"。
 - **★压缩≠丢记录，交接边界也要标量**：完整 transcript 仍然保存，压缩只改"进提示的那一份"；上下文交接分隔条在两个回复都报用量时显示整段 prompt 大小，**第二个数包含最新请求**（所以它总比第一个大）。
 - **判据（三件事）**：凡是模型侧悄悄变短的操作，都必须交代 ①何时压的 ②压掉多少 ③原文还在哪。→ **提升层**：工具（压缩状态标注）／工作流（可核对的压缩）。触发词：Idle compacted、before/after token counts、full transcript、handoff divider。
+## §r1575A-4 · 用量显示三律：实测与估算分列、长标识先裁剪、大历史有界但不丢已提交总量（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Shows corrected live context totals alongside estimated net prompt growth per measured tool step` / `Fixes long tool names clipping token estimates on phones` / `Bounds large-history Usage processing to prevent worker memory exhaustion while preserving recoverable committed totals`；全文见 `references/knowledge-base.md` §r1575A-4，本行仅留路由）
+- 要点：① **实测总量与估算增量并排但分列**，不许相加成一个数冒充账单；② 标识符过长会**挤掉估算结果**（展示层宽度影响计算正确性），先裁剪再估；③ 大历史聚合要有界（防内存耗尽），但截断后要保留**可恢复的已提交总量**，不能因为分页把总量算小。判据：问"这个数是测出来的还是估的、被裁掉的部分还算不算"。**提升层**：工具（显示与聚合）／工作流（用量口径分层）。触发词：实测与估算分列、长名裁剪、有界聚合、已提交总量。

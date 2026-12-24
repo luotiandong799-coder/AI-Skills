@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.26
+version: 1.18.27
 agent_created: true
 module: SI
 modules: SI
@@ -14,11 +14,9 @@ description: >-
 ---
 
 # 网关与本地服务加固
-
 **一句话结论：加固不是"多开几个开关"，而是先把暴露面收到"只有必要方能到"，再承认自带限流只防猜不防量、体积上限必须硬失败、令牌只在哈希与安全 cookie 里。**
 
 ## r1389B-1 · 暴露面先收窄：默认不必公开可达，只对三方可达
-
 - **来源**：Pipedream《Security Hardening》（pipedream.com/docs/conduit/deploy/hardening，176,820 B，2026-12-17 r1389B 实拉；命中 `Nothing in Conduit requires public reachability` / `reachable by exactly three parties … browsers, their AI clients, and (if used) the identity provider` / `only the user's browser needs to reach the provider` / `set CONDUIT_TRUSTED_PROXIES so audit records and per-IP limits attribute requests to real clients`）。
 - **★内部工具的正确默认是私网/VPN**：服务只需被三类主体访问——用户的浏览器、他们的 AI 客户端、（若用）推 SCIM 的身份提供商；公开可达是例外不是前提。
 - **★身份登录不要求整站公网**：OIDC 是浏览器跳转，只要用户浏览器能到 IdP 即可，服务本身留在私网。
@@ -498,3 +496,5 @@ description: >-
 ## §r1566C-2 · 崩溃重启＝退避序列＋五连败熔断＋健康一分钟清零；归属不可判定就停手，修复要按层（全文见 `references/knowledge-base.md` §r1566C-2，本行仅留路由）
 - 要点：**1/2/4/8 秒退避、连续五次快速失败停手、健康一分钟才清零**；**不接管自管实例**；**捆绑运行时坏了重装应用，全局 CLI 修不了**。提升层：工具／工作流／可复用 Skill。
 ## r1567B-3 · 渠道健康三档：connected / recovering（两分钟宽限，仍可整体 ready）/ blocked（仅"必须人去修"）；断连时间记第一次并保留到恢复（全文见 `references/knowledge-base.md` §r1567B-3，本行仅留路由）
+## §r1575A-3 · 本地页面与 Gateway 的信任边界：禁打自有端口、剥离身份头、密钥换后要有不锁死的路径（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Blocks local app portals from targeting Gateway-owned local ports and strips Gateway identity headers from portal HTTP and WebSocket traffic while keeping worker targets eligible` / `avoids browser lockouts after Gateway secret changes` / `Restores cookie-free MCP and model-provider browser sign-in callbacks through a linked claw's OpenClaw ID address while leaving cookie-bound sign-ins, including channel account linking, unavailable over that tunnel`；全文见 `references/knowledge-base.md` §r1575A-3，本行仅留路由）
+- 要点：① 第三方本地页面**不得把 Gateway 自有端口当跳板**，同时保留合法 worker 目标；② Gateway 身份头只对内部流量有意义，**出口前剥离**；③ 密钥变更必须留"不死锁"路径（换完还能登进来）；④ 回调按**是否依赖 cookie** 分类：无 cookie 的可走隧道恢复，绑 cookie 的（含渠道账号关联）不行——不能按"是回调就放通"处理。**提升层**：工具（边界与头处理）／工作流（密钥轮换的恢复路径）。触发词：portal 打 Gateway 端口、身份头剥离、密钥换后锁死、cookie 回调。

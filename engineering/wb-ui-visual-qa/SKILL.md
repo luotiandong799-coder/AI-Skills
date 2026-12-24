@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.41.6
+version: 1.41.7
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -11,9 +11,7 @@ modules: VI
 ---
 
 # wb-ui-visual-qa（界面视觉检查：截图说话，不靠描述）
-
 ## 核心原则
-
 **界面问题要靠截图定位，不靠模型脑补布局**。打开页面 → 截图 → 看渲染结果 → 指出问题位置，比"我猜这里可能有问题"可靠得多。
 
 ## 与 browser-automation 的分工
@@ -498,3 +496,5 @@ modules: VI
 - **提升层**：工具（多宽度采样与退出码语义）／工作流（截图→交互→人工序列判定）。触发词：视觉验收、截图检查、横向溢出、断点两侧、320 宽度、exit 2、对比稿。
 ## §r1574C-1 · 编辑态保护：异步刷新、失焦、自动保存都不许吃掉没提交的输入（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `Fixes background settings refreshes erasing a custom model name while you are still typing it` / `silently submitting the previous valid value when a visible field contains invalid text, instead of focusing the invalid field and keeping your draft` / `discarding already-spoken text when the browser window loses focus or switches tabs, committing it to the draft instead`；全文见 `references/knowledge-base.md` §r1574C-1，本行仅留路由）
 - 要点：① **后台刷新只许改没人在编辑的字段**，正在输入的字段要挂起或合并，不能整块覆盖；② 保存遇到可见字段非法时**不许把上一个合法值静默顶上**（用户会以为改成了），要聚焦非法字段并保住草稿；③ 失焦/切标签页这类"打断"要把已产出的内容**提交进草稿**而不是丢弃；④ 同名病因还有"编辑无关设置触发自动保存，把未完成的键值对整条弄丢"——**自动保存的作用域只能是脏字段**。判据：问"这次刷新/保存会动到谁正在写的东西"。**提升层**：工作流（刷新与草稿边界）／可复用 Skill（表单状态清单）。触发词：编辑态保护、静默提交旧值、失焦丢字、自动保存作用域。
+## §r1575A-2 · 展示层不许改源：排版留原始标记、流式预览是惰性的、暂态行不进缓存（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Typesets explicitly delimited inline and display LaTeX equations` / `while preserving the original TeX notation for search, quotes, and copying` / `Displays inert widget previews while tool arguments stream` / `Prevents transient disclosure rows from appearing in cached chat transcripts`；全文见 `references/knowledge-base.md` §r1575A-2，本行仅留路由）
+- 要点：① 渲染只改显示，**源标记必须原样保留**，否则搜索、引用、复制拿到的都是渲染产物；② 流式期间的预览是**惰性**的，不能当成真实状态写回；③ 暂态披露行（提示、临时卡片）**不进缓存 transcript**，否则回看时凭空多出几行。判据：问"这条内容被谁改写、缓存里存的是哪一版"。**提升层**：工具（渲染与缓存分层）／工作流（预览生命周期）。触发词：保留源 TeX、惰性预览、暂态行不入缓存。
