@@ -616,3 +616,9 @@
 - **事实**（#230928）：Gateway 刚重启后，在聊天或模型选择器里选 native model 不再弹多余的登录提示；若模型列表加载不了，改为提示「刷新一下」。
 - **★判据：认证提示的触发条件只能是「确认凭据缺失/失效」**。「刚重启」「列表加载失败」「状态没就绪」都是暂态，应提示刷新或重试。把未就绪误报成未登录，会把用户赶去走一遍毫无用处的登录流程。
 - **提升层**：工具（登录/认证提示的触发条件）／可复用 Skill（报错前先分暂态 vs 真失效）。触发词：sign-in prompt、model list cannot load、refresh、transient。
+
+## r1589C-4 · 配对记录写入未确认时不沿用旧配对；等写进程停后再读一次（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops the Gateway from relying on outdated device pairings when it can’t confirm that a change was saved.` / `Affected devices can appear unavailable until OpenClaw reads fresh pairing records.` / `OpenClaw waits for the process to stop and checks the saved pairing again before allowing access.`）
+
+- **事实**（#230198）：Gateway 没法确认配对变更已保存时，不再沿用旧设备配对——受影响设备会显示为不可用，直到读到新的配对记录。（#229689）配对变更保存中数据库进程停掉后，设备可以重连而无需重启 Gateway 或重新配对：OpenClaw 会**等该进程停下、再检查一次已保存的配对**才放行。
+- **★判据：写未确认 → 不读旧值当准**（宁可报设备不可用）；恢复路径是「等写者退出 + 重读盘上记录」，不是「沿用内存里旧配对」或「重新配对」。
+- **提升层**：工具（配对缓存一致性）／安全（设备身份边界）。触发词：outdated device pairings、can’t confirm that a change was saved、checks the saved pairing again。

@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.30
+version: 1.562.31
 agent_created: true
 module: EI
 modules: EI
@@ -476,7 +476,6 @@ modules: EI
 
 ## r1569B-3 · 查表失败不等于「没有这项」：失败要保持挂起可重试，绝不用空集顶替或替用户做审批动作（全文见 `references/knowledge-base.md` §r1569B-3，本行仅留路径）
 ## r1573B-4 · 停止权跟"人 + 会话访问权"不跟设备；一次停止要覆盖在跑、排队与后续跟进（全文见 `references/knowledge-base.md` §r1573B-4，本行仅留路径）
-
 ## §r1574B-2 · 跑外来任务前先隔离"个人配置面"：不加载 CLAUDE.md/hooks/MCP、给独立 home 只链认证、工作区规则文件用 ignore-rules 屏蔽（全文见 `references/knowledge-base.md` §r1574B-2，本行仅留路由）
 - 要点（来源：同上；逐串命中 `Claude sessions don't load your Claude Code settings files, CLAUDE.md, hooks, plugins, permission rules or MCP servers, so your personal setup doesn't steer the agent` / `RAE runs Codex in its own home` / `Runs start with --ignore-rules, so an AGENTS.md or CLAUDE.md in the workspace cannot steer the run` / `Organization-managed policy still applies`）：被调用方的个人配置就是**不可信输入面**——`CLAUDE.md`、hooks、插件、权限规则、MCP server、`AGENTS.md` 任何一项都能改写跑法，所以跑外来/第三方任务时要一个**干净会话**：只加载认证、不加载个性化；组织级策略仍生效；工作区里的规则文件必须显式屏蔽而不是"希望它别被读到"。判据：先问"这次运行会读到我哪几个配置文件"，再决定跑不跑。提升层：工具（会话隔离）／工作流（不可信任务的启动前置）。
 
@@ -498,3 +497,4 @@ modules: EI
 - **r1588C-1** 重置/清空类破坏性动作先要一个非空范围：「仅配置重置」不碰凭据与历史（来源：openclaw releases 2026.12.20 §Installation and Onboarding；逐串命中 `Rejects an empty reset scope during setup before moving anything to Trash. / A configuration-only reset keeps separately stored credentials and chat history.`）→ 全文见 references/knowledge-base.md §r1588C-1；本行仅留路由。
 - **r1589B-5** 撞长度上限只写摘要时，结束事件必须带「可能未完成」告警（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets apps warn you that work may be unfinished when a model hits its length limit and writes a summary without tools`）→ 全文见 `references/knowledge-base.md` §r1589B-5；本行仅留路由。
 - **r1589B-6** 后台命令阻塞后续消息：不盲重试，等它完或 /stop 后再发（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Stops retrying for minutes when a background command blocks a Codex follow-up` / `Stop also ends other work you control in that chat, including background services and child tasks` / `Nothing stops automatically`）→ 全文见 `references/knowledge-base.md` §r1589B-6；本行仅留路由。
+- **r1589C-3** 后台命令完成却不取结果会堵死新命令：容量靠消费释放，修复只管新账（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Fixes long-running agents getting blocked from starting new commands because they never checked the results of finished local background commands.` / `This applies to ordinary commands outside a sandbox that finish normally without an interactive terminal. It does not clear older sessions or commands whose outcome is uncertain.` / `The limit remains 64 pending commands.`）→ 全文见 `references/knowledge-base.md` §r1589C-3；本行仅留路由。

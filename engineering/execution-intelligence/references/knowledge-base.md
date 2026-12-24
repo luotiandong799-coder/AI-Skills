@@ -347,3 +347,9 @@
 - **事实**（#229719）：备份模型成功后，用户立刻**点名**重试原来的模型，应当真的重新生成，而不是再次把备份结果递回来（新生成可能额外计费）。不点名模型的重复请求，仍可在 2 分钟内复用备份视频。
 - **★判据：「点名重试」是一次新的生成意图**，不能被「刚回过一次」的缓存吞掉；而「同一个请求」可以在限时内复用刚回退的结果。回执里要说明这次是重新生成、可能加价。
 - **提升层**：工具（重试与缓存语义）／工作流（回退后的用户出口）。触发词：retry by name、backup succeeds、reuse for two minutes、cost extra。
+
+## r1589C-1 · 结构化结果已保存后别再索要收尾消息：附加请求失败不得把成功改判失败（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops Swarm collectors from asking for a closing message after saving a valid structured result` / `A failed request for that extra message could make a successful collection look like a failure.` / `If that follow-up fails, the collector reports a failure with the saved result attached.`）
+
+- **事实**（#229628）：Swarm 收集器保存到合法结构化结果后，不再要求模型补一条收尾消息；此前这条「多余请求」失败会让一次成功的收集看起来像失败。Codex 仍可自行继续；若该 follow-up 失败，收集器报告失败时**附上已保存的结果**。
+- **★判据：成功判据锚在「结果已落库」那一刻**；之后任何额外请求（收尾/润色/回执）失败都只算附加步骤失败，不得把总结论改成失败；确要报失败，也必须把已存结果一起交出去。
+- **提升层**：工作流（成功判定时点）／工具（收集器状态机）／可复用 Skill（「已落库≠还要补一句」）。触发词：closing message、valid structured result、extra message、saved result attached。

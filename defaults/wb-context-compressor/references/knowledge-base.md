@@ -13311,3 +13311,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#203804）：长会话重载已保存的一段历史（其中可能混有自动化结果、被复制的回复）时，OpenClaw 要在历史中保留**每条消息当时正确的 model 与 provider**。
 - **★判据：历史是按消息记录的事实**，重载/重建时不得用当前会话的模型覆盖过去的 model/provider。归档、审计、回放都以「当时那个值」为准。
 - **提升层**：工具（历史结构）／可复用 Skill（重载保真检查项）。触发词：long chat history、reload saved portion、model/provider、automation result。
+
+## r1589C-6 · 裁剪旧工具结果时必须留住已保存输出的路径（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the path to saved output available to the agent when OpenClaw trims an old tool result that already showed the path.`）
+
+- **事实**（#229560）：OpenClaw 修剪一条旧的工具结果（它此前已经显示过输出保存路径）时，要把**该路径继续留给 agent** 可用。
+- **★判据：压缩裁的是内容，不是「去哪找回来」的线索**：一条工具结果被裁时，凡其中的指针字段（文件路径、URL、id）必须保留——否则 agent 知道「结果存在过」却再也取不回。
+- **与 §r970A-3 分工**：那条讲保留**文本片段**（头尾投影），本条讲保留**指针**。→ 增量 ≥60%。
+- **提升层**：工作流（压缩保留集）／可复用 Skill（压缩前必留字段清单）。触发词：trims an old tool result、path to saved output、pointer。

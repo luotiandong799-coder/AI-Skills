@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.13
+version: 1.3.14
 module: SI
 modules: SI,EI
 ---
@@ -58,7 +58,6 @@ modules: SI,EI
 
 ## 九、审批策略按“上下文栈”组合：任一 deny 就 deny（r1201B-1）
 来源：Hermes Agent 官方 Security 文档 680,828B，2026-12-09 r1201B 实拉；逐串命中 `when contexts stack, any deny blocks` / `deny blocks the command instantly` / `These surfaces have no human who can answer /approve`
-
 - **三套模式不是三选一，是叠加**：`cron_mode`（定时任务）、`single_query_mode`（一次性 `-q`）、`unattended_mode`（webhook/API 与 agent 自己发起的 turn）各自给 deny/approve；同一 run 同时属于多个上下文时**任一 deny 即阻断**。定时任务即使跑在无人值守平台上，也跟 `cron_mode` 而不是 `unattended_mode`。
 - **无人值守面要“立即拒绝”，不是“等满 300 秒超时”**：那里没有人能点 `/approve`；等超时等于把执行拖死。只有客户端能回审批卡（如 `/v1/runs`）时才发卡。
 - → 判据：**默认值要按最坏上下文设**——给“自己发起的 turn、一次性会话、定时任务”都设 deny；要放宽只能放宽一层，且叠加时仍由 deny 兜底。
@@ -498,3 +497,4 @@ modules: SI,EI
 - **r1587B-4** MCP 授权名单按名字匹配，撞上工具别名就能拿到名单外的工具（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Fixes CLI agents getting access to tools outside their MCP grant when a granted name matched a tool alias`）→ 全文见 references/knowledge-base.md §r1587B-4；本行仅留路由。
 - **r1588A-1** shell 审批要绑到真正跑的那一份：解释器、包装器路径、参数、工作目录核不清就失败，不弹窗（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Keeps shell approvals tied to the script and arguments that actually run. / Check the interpreter, wrapper path, arguments and working directory. / A private interpreter may need separate approval. / Some commands offer only Allow once or Deny, and uncertain commands can fail before a prompt. / Review unattended jobs after upgrading because OpenClaw may stop them if it cannot verify the launcher or working directory.`）→ 全文见 references/knowledge-base.md §r1588A-1；本行仅留路由。
 - **r1589A-2** 启动批准不覆盖节点强制权限；换 runtime 的备份也要满足原会话限制（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Launch approval does not override them` / `The command stays blocked, and the backup must meet the session’s restrictions`）→ 全文见 `references/knowledge-base.md` §r1589A-2；本行仅留路由。
+- **r1589C-5** 旁问起不来要释放占住的 operator 权限；缓存提示读不到要关掉挂起请求（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Releases operator permissions held for a side question if it fails to start.` / `OpenClaw also closes the pending request when it can’t read a cached prompt.` / `The original error still appears. The change grants no additional access to tools or models.`）→ 全文见 `references/knowledge-base.md` §r1589C-5；本行仅留路由。

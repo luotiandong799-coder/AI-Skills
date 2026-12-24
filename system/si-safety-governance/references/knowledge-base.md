@@ -2389,3 +2389,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★判据：授权不能走旁路升级**——① 用户点过「批准启动」≠ 放开权限（批准只解决"能不能起"，不解决"能干什么"）；② 回退到备用模型/运行时只换「谁来答」，不换「允许做什么」，降级路径必须继承原会话的全部限制。
 - **判重**：`launch approval` 0 命中；`backup must meet` 0 命中。与 r1542B-1（工具策略整轮降级）分工：那条讲策略写错时能力面怎么塌，本条讲批准与回退都不得放宽权限。
 - **提升层**：安全边界（权限继承）／工作流（回退路径）。触发词：launch approval、managed permissions、backup model、restricted session。
+
+## r1589C-5 · 旁问起不来要释放占住的 operator 权限；缓存提示读不到要关掉挂起请求（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Releases operator permissions held for a side question if it fails to start.` / `OpenClaw also closes the pending request when it can’t read a cached prompt.` / `The original error still appears. The change grants no additional access to tools or models.`）
+
+- **事实**（#229585）：为一次旁问（side question）临时占住的 operator 权限，如果这次旁问没起来，必须释放；OpenClaw 读不到缓存提示（cached prompt）时也会关闭那条挂起请求。原来的报错仍照常显示；这项改动不授予任何额外工具或模型访问。
+- **★判据：临时授权与挂起请求都要有失败出口**——起不来/读不到就释放/关闭，别留悬空权限位；释放不等于扩权。
+- **提升层**：安全治理（临时权限的生命周期）／工具（pending request 清理）。触发词：operator permissions held、side question、fails to start、cached prompt、pending request。

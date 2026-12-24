@@ -2926,3 +2926,9 @@
 - **★判据：交接（handoff）的输入只能是「已记录的结果」**；状态为「已发出、结果未知」的动作不得交给接手方重做（否则可能双执行）。所有承接方都沉默时，把「请先核对已完成项」交给用户，而不是自行猜。
 - **判重**：与 §r658C-7（派发三态 OUTCOME_UNKNOWN）重叠约 40%：那条讲派发/变更的归因，本条讲模型交接时的「可续=已记录 / 不续=未知」+ 全沉默的退出。→ 增量 ≥60%。
 - **提升层**：工作流（交接协议）／工具（结果记录边界）。触发词：backup model、hand off、outcome unknown、recorded results。
+
+## r1589C-2 · 一次性本地 agent 超时：保留已完成答案，但退出码必须非零并提示先查已完成（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the finished answer when a one-time local agent run times out waiting for commands.` / `The command line still reports the timeout and warns that results are missing.` / `Check what completed before rerunning commands.`）
+
+- **事实**（#230660）：一次性本地 agent 跑（`openclaw agent --local` / `openclaw agent exec`）等命令等到超时时，**保留已完成的那份答案**；命令行仍以非零退出并警告「结果有缺失」（`--local` 退 1、`exec` 退 2）。要等更久调大 `--timeout <seconds>`。原文提醒：重跑前先查已经完成了什么。
+- **★判据：超时不是「无输出」——答案照给、退出码照非零、警告照说缺，三者同时成立**。脚本按退出码判失败，人按保留下来的答案接着做；**重跑前先查已完成项**（防重复执行）。
+- **提升层**：工作流（超时三态输出）／工具（CLI 退出码契约）。触发词：one-time local agent、times out waiting for commands、exits code 1/2、--timeout、Check what completed before rerunning。

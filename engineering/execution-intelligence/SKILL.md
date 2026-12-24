@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.36
+version: 1.11.37
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -471,7 +471,6 @@ python execution_intelligence.py selftest                                  # 8 �
 - **提升层**：工具（事件闸门语义）／工作流（桌面操作审计）。
 
 ## r1334B-1 · 目标有两个正交状态：durable 相位管"怎么了"，本地 activation 管"能不能再跑一轮"（来源：deepseek-harness docs/subsystems/goal.md，SHA a52ec08f）
-
 - **★`GoalPhase`（active/paused/blocked/complete）是持久事实，activation 是进程本地事实**：前者回答"目标出了什么事"，后者回答"续跑消费者现在能不能开下一轮"；activation **永不落盘**，只经 `goal/activation-changed` 推给界面。
 - **★`disarm` 只撤续跑权，不改相位也不递增 revision**：卸载驱动前先 disarm，之后由人显式 `resume` 落新的激活边——"我要卸驱动"不该用 `pause` 表达，否则目标永久停在 paused 而你以为它还能续。
 - **★续跑轮次归属进事件**：每轮被接纳的用户消息写 `GoalMessageSource{goalId, revision, round}`（正整数），**只有这些被接纳的 `user/message` 推进 `roundsStarted`**；inbox 变更不影响目标状态。
@@ -498,3 +497,4 @@ python execution_intelligence.py selftest                                  # 8 �
 - **r1588C-6** 新一次尝试在模型作答前就失败时，不得把上一次的回复当作本次结果；hook 改写/抑制也不触发二次投递（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Stops plugins from reporting an earlier reply as the result of a new attempt that failed before the model answered. / Hooks can also edit or suppress the reply without triggering another delivery attempt.`）→ 全文见 references/knowledge-base.md §r1588C-6；本行仅留路由。
 - **r1589A-5** 选中的目录被新版替换：重试一次，无替代就报取消（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Retries native model selection once when a newer catalog replaces the one in use` / `Reports cancellation instead of a generic error if no current replacement is available`）→ 全文见 `references/knowledge-base.md` §r1589A-5；本行仅留路由。
 - **r1589B-3** 回退成功后点名重试要真重跑；不点名可复用回退结果（2 分钟）（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets you retry a video model by name immediately after a backup model succeeds, instead of returning the backup video again` / `Repeating the request without naming a model can still reuse the backup video for two minutes`）→ 全文见 `references/knowledge-base.md` §r1589B-3；本行仅留路由。
+- **r1589C-1** 结构化结果已保存后别再索要收尾消息：附加请求失败不得把成功改判失败（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops Swarm collectors from asking for a closing message after saving a valid structured result` / `A failed request for that extra message could make a successful collection look like a failure.` / `If that follow-up fails, the collector reports a failure with the saved result attached.`）→ 全文见 `references/knowledge-base.md` §r1589C-1；本行仅留路由。

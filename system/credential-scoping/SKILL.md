@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.38
+version: 1.23.39
 agent_created: true
 module: SI
 modules: SI
@@ -480,7 +480,6 @@ description: >-
 
 - 见 references/knowledge-base.md §r1580B-3（撤销设备须连带吊销未消费的一次性令牌，验收=旧令牌再用被拒）。
 ## r1581A-1 换 token 后旧设备令牌被当成猜密码，自己的自动重连把客户端锁死
-
 - 见 references/knowledge-base.md §r1581A-1（失败计数按原因分桶、退役即暂停重连并清凭据）。
 ## r1581A-2 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥
 - 见 references/knowledge-base.md §r1581A-2（只报 provider 级错误、不回显值；修复不追溯历史日志）。
@@ -498,3 +497,4 @@ description: >-
 - **r1587C-3** 定时监视用谁的身份读：CLI 创建的走 agent bot，渠道内发起的走本人账号（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Lets dashboard watches you create from a paired command-line client read Discord through the scheduled agent’s bot instead of your account` / `Watches requested from a channel or limited to conversation participants still use the owning account`）→ 全文见 references/knowledge-base.md §r1587C-3；本行仅留路由。
 - **r1589A-3** 凭据预检只查解析后实际会用到的备份（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Checks credentials for the backup models your automatically selected agent actually uses` / `flagging an unused shared backup`）→ 全文见 `references/knowledge-base.md` §r1589A-3；本行仅留路由。
 - **r1589A-6** 未就绪≠未认证：列表没加载出来提示刷新，不弹登录（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Fixes unnecessary sign-in prompts when you choose a native model in chat or the model picker just after a Gateway restart` / `If the model list cannot load, OpenClaw suggests refreshing it instead`）→ 全文见 `references/knowledge-base.md` §r1589A-6；本行仅留路由。
+- **r1589C-4** 配对记录写入未确认时不沿用旧配对；等写进程停后再读一次（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops the Gateway from relying on outdated device pairings when it can’t confirm that a change was saved.` / `Affected devices can appear unavailable until OpenClaw reads fresh pairing records.` / `OpenClaw waits for the process to stop and checks the saved pairing again before allowing access.`）→ 全文见 `references/knowledge-base.md` §r1589C-4；本行仅留路由。

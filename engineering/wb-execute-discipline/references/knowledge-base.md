@@ -28147,3 +28147,9 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **事实**（#226421）：后台命令挡住 Codex 的 follow-up 时，不再「重试数分钟」；要么等它完成，要么先用 Stop 结束，再发消息。Stop 也会结束该 chat 里你控制的其他工作（含后台服务与子任务）。细节：**默认什么都不会自动停**——想结束这轮就发 `/stop` 之后再重发。
 - **★判据：被后台命令挡住时，出口只有两个：等，或显式停后再发**；不要用「再重试一次消息」来试探。停之前先说清范围（这个 chat 里你管的其他工作也会一起停）。
 - **提升层**：工作流（阻塞处理）／工具（Stop 的作用域）。触发词：background command blocks follow-up、retry for minutes、/stop、child tasks。
+
+## r1589C-3 · 后台命令完成却不取结果会堵死新命令：容量靠消费释放，修复只管新账（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Fixes long-running agents getting blocked from starting new commands because they never checked the results of finished local background commands.` / `This applies to ordinary commands outside a sandbox that finish normally without an interactive terminal. It does not clear older sessions or commands whose outcome is uncertain.` / `The limit remains 64 pending commands.`）
+
+- **事实**（#230329）：长跑 agent 会被卡住不能起新命令，原因是它从没去查看**已完成本地后台命令**的结果；修复后，普通命令（沙箱外、正常退出、无交互终端）的完成结果会被记账为已查看。**不清旧会话，也不清结果不确定（outcome uncertain）的命令**。（#230084 同族：待取命令上限 64 条，缩短输出后卡单的修复只说新记录、不清理已卡住的旧命令。）
+- **★判据：后台并发名额的释放靠「结果被消费/标记已读」，不是靠「进程结束」或时限**。清卡单的修复只覆盖新记录时，旧卡单要单独清；**结果不确定的那条不能当已查看**。
+- **提升层**：工作流（后台命令收尾纪律）／工具（pending 队列释放条件）。触发词：finished local background commands、never checked the results、64 pending commands、does not clear older sessions。

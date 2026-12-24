@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.7
+version: 4.111.8
 module: CI
 modules: CI
 ---
@@ -415,7 +415,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工作流（上下文管理分工）／可复用 Skill（结论-证据台账、按需路由）。触发词：长驻子代理、上下文管理器、结论证据台账、标出推理错误、摘要但原文可取、按需路由技能、11.6、11.8。
 
 ## r1486B-1 · 摘要式压缩不是"全都变差"：多跳/单跳变好，时间类问题显著变坏——因为它先丢掉时间线索（CC · 2026-12-20 实拉；全文 `references/r1486B_摘要压缩的时间类失分.md`）
-
 - **★按任务类型决定压不压**：同一套 gist 压缩，在 10 段 LoCoMo 长对话上比截断明显更好（多跳推理、单跳事实），但时间类问题显著变差，低于同段全文参考。机制：摘要抽象把"当时/之前/后来"这类相对时间与先后顺序抹平，留下的是去时间的语义。
 - **判据**：压缩前先给问题打类型标签——多跳、单跳事实可压；涉及"什么时候/多久前/先后/是否仍然"的问题，检索路径不能走摘要层，必须回到带时间戳的原文片段。
 - **实操**：压缩产物要保留时间戳与发言序位（谁在第几轮说的），摘要正文里凡出现时间表述就原文引用不改写；时间类查询走"原文片段 + 时间字段"检索，不走摘要。
@@ -498,3 +497,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1587A-6** fork 会话碰到后端必须开新会话时，要把父会话最近消息补进开场种子（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223881）；逐串命中 `forked conversations starting without recent messages from the parent chat when a CLI backend needs a fresh session`）→ 全文见 references/knowledge-base.md §r1587A-6；本行仅留路由。
 - **r1588A-6** 限流重试不得丢当轮指令与已完成工具结果；大结果恢复预算分「当轮 512KiB / 旧轮原限」两档（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Keeps your current instructions and completed tool results when OpenClaw retries after a provider rate limit, even if a context engine replaces earlier chat history with a summary. / Keeps large tool results from the current turn available when Codex tries to recover a final answer, within the 512 KiB recovery budget. Earlier turns retain their existing limits.`）→ 全文见 references/knowledge-base.md §r1588A-6；本行仅留路由。
 - **r1589B-4** 重载历史片段时要保住每条消息当时的模型与提供方（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Keeps the correct model and provider in a long chat’s history when OpenClaw reloads a saved portion that includes an automation result or a copied reply`）→ 全文见 `references/knowledge-base.md` §r1589B-4；本行仅留路由。
+- **r1589C-6** 裁剪旧工具结果时必须留住已保存输出的路径（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the path to saved output available to the agent when OpenClaw trims an old tool result that already showed the path.`）→ 全文见 `references/knowledge-base.md` §r1589C-6；本行仅留路由。
