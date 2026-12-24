@@ -677,3 +677,9 @@
 - **事实**（#216403）：聊天里按应用名推荐插件时，只推荐标题中点到该应用的官方插件；结果里没有，就改为建议「按能力搜索」或给出精确包名。
 - **★判据：点名推荐宁可没有，也不能拿擦边球充数**——推荐错个插件比不推荐更糟；无匹配时给检索路径（按能力搜/精确包名）比硬凑一个强。
 - **提升层**：工作流（能力推荐）／工具（插件发现）。触发词：named app recommendations、name the app in their title、searching by capability、exact package name。
+
+## r1593A-2 · 乐观保存三态：先预览、被拒回滚并保留草稿可改、刷新失败留已保存+Retry（来源：openclaw releases 2026.12.15 §Web UI（PR #217596 / #217601 / #217578）；逐串命中 `the usage label previews your new account name as soon as you save, then reverts and leaves your draft editable if the rename is refused / The model picker previews stars and reordering in Favorites as you save, reverses rejected edits and keeps saved changes visible with Retry if refreshing fails / the row leaves Archived immediately and returns with an error if the Gateway refuses the request`）
+
+- **事实**：改名保存即预览新账号名（#217596）、收藏排序保存即预览（#217601）、从归档 Restore 选中即离开归档行（#217578）；**服务端/网关拒绝时**：改名的预览回退且草稿仍可编辑，排序被拒的改动被反向撤销、刷新失败时保留已保存更改并提供 Retry，Restore 被拒则行回到原位并报错。
+- **★判据：乐观更新必须配「回滚到哪」＋「用户输入还在不在」**——① 失败回滚的是**已保存状态**，不是用户输入；草稿要原样留着可改（改名被拒 ≠ 清空输入框）；② 刷新失败与保存失败分开处理：保存成功的更改仍可见，只把刷新失败暴露成 Retry；③ 乐观移除（Restore）被拒时要**放回原位并报错**，不能静默消失。
+- **提升层**：工作流（前端保存态）/ 可复用 Skill（乐观更新验收三问：预览了吗、被拒回滚了吗、草稿还在吗）。触发词：optimistic update、previews as you save、reverts、draft editable、Retry、归档恢复回滚。

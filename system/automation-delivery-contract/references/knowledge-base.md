@@ -605,3 +605,9 @@
 - **事实**（#217394）：插件可用 `inputRunIds` 向 `getSessionMessages` 查排队输入是否在进入对话前就已取消；官方明说：**缺回执不代表可以安全重试**。
 - **★判据：取消/送达这类状态必须查回执，回执缺失 ≠ 未发生**——拿「查不到取消回执」当「它没排队」去重发，可能撞上已实际进入会话的那条，造成重复。
 - **提升层**：工作流（投递状态判定）。触发词：inputRunIds、getSessionMessages、check receipts、missing receipt、safe to retry。
+
+## r1593A-4 · 停止不丢未发送的跟进与引用；重试只释放选中的那一条（来源：openclaw releases 2026.12.15 §Web UI（PR #220094 / #222599）；逐串命中 `Choosing Stop from the slash menu while a reply streams now keeps your unsent follow-up and any quoted reply / Stop now keeps unsent follow-ups paused while chat settings or history load, and Retry releases only the message you choose`）
+
+- **事实**：回复流式输出时从斜杠菜单点 Stop，**未发送的跟进与引用回复都保留**（#220094）；聊天设置或历史加载期间点 Stop，未发送的跟进**保持暂停**，而 Retry **只放行你选中的那一条**（#222599）。
+- **★判据：停止 = 暂停队列，不是清空队列；恢复要逐条授权**——① Stop 只中止当前生成，已写好的下一条跟进与引用不能当垃圾清掉；② 加载态下的 Stop 让队列保持暂停而不是被吞；③ 重试按条放行，别一按 Retry 把整队一起发出去。
+- **提升层**：工作流（队列暂停与恢复）/ 可复用 Skill（停止语义）。触发词：Stop keeps unsent follow-ups、quoted reply、paused while loading、Retry releases only chosen、逐条重试。

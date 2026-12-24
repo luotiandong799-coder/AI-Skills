@@ -7896,3 +7896,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#214496）：Gateway 重启后重开对话，之前通过 Tool Search 打开的 MCP App 卡片不再空白，而是以只读模式显示已保存内容，且不会重新运行该工具。
 - **★判据：重放展示用「当时存下的结果」，不是再调一次工具**——工具可能有副作用或已不可用；只读回放既补上空白，又保证「看历史 = 只看，不产生新动作」。
 - **提升层**：工作流（结果存档与回放）／工具（MCP App）。触发词：MCP App cards、reopen a conversation、Gateway restart、read-only mode、without running the tool again。
+
+## r1593A-3 · 存档回滚可放宽历史附件上限（16 MiB），重发草稿仍按现行上传上限重验（来源：openclaw releases 2026.12.15 §Web UI（PR #221364）；逐串命中 `Fork and Rewind now restore larger videos up to 16 MiB when they fit alongside other attachments, but the current upload limit still applies when you resend the draft`）
+
+- **事实**（#221364）：常规浏览器聊天的 Fork/Rewind 可恢复更大的视频——只要与其它附件一起仍放得下，**上限 16 MiB**；但**把恢复出的草稿重新发送时，仍按当前上传上限校验**。
+- **★判据：「恢复回看」与「重新外发」是两道不同的校验**——回滚/恢复是读历史，可对历史附件放宽；一旦变成要发出去的新上传，就回到现行限额。验收时不要拿「回滚成功」当「可以重发」。
+- **提升层**：工具（附件限额）/ 工作流（回滚 ≠ 外发）。触发词：Fork and Rewind、restore larger videos、16 MiB、current upload limit applies、resend draft、恢复不等于重发。

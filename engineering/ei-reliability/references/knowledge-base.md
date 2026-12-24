@@ -2974,3 +2974,9 @@
 - **事实**（#217207）：worker 任务恢复后 run ID 可能变；插件用 `runtime.subagent.getCurrentExecution` 查最新 run 时，要交**原始 task ID + 精确的 session 身份**；只能查自己拥有且可读的会话里的留存 run。
 - **★判据：跨恢复追踪的稳定句柄是 task ID，不是 run ID**——run ID 会换代；同时身份校验要精确到 session，权限按「自有可读」收口。
 - **提升层**：工具（任务追踪接口）／工作流（恢复后对账）。触发词：run ID changes、getCurrentExecution、original task ID、exact session identity、retained runs。
+
+## r1593A-5 · 明确被拒的查询停止自动重试，除非服务端显式要求再试（来源：openclaw releases 2026.12.15 §Web UI（PR #215066）；逐串命中 `stops retrying invalid or denied chat lookups unless the Gateway asks it to try again`）
+
+- **事实**（#215066）：Sessions 侧栏对**无效或被拒（invalid or denied）的对话查询停止重试**，除非 Gateway 明确要求它再试一次；同时在父对话出现或变化时刷新整棵树。
+- **★判据：拒绝态不是瞬时故障，别拿退避重试去磨**——① 只有「可恢复的瞬时错误」才配自动重试；invalid/denied 是确定性回答，重试只会刷请求；② 主动权留给服务端：服务端说 retry 才 retry；③ 但父对象变化属于「图变了」，应当刷新，不是重试原查询。
+- **提升层**：工具（查询重试策略）/ 工作流（拒绝态处置）。触发词：stops retrying invalid or denied、unless the Gateway asks、invalid vs transient、拒绝不重试。

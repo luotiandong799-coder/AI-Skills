@@ -13366,3 +13366,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#215195）：模型被要求用「用户消息的语言」来总结对话与分支——即使工具输出是另一种语言；推理模型的分支摘要会得到更多余量，不被提前截断。
 - **★判据：压缩产物的语言由「谁在读」决定（用户），不由「原材料是什么语言」决定**——工具输出是英文日志、用户说中文，摘要就该是中文；摘要被截断等于白压，要给推理模型留 output 余量。
 - **提升层**：工作流（压缩输出约定）／模型（摘要语言与预算）。触发词：language of your messages、tool output another language、branch summaries、cutting them short。
+
+## r1593A-6 · 重连同会话先显旧用量再刷新：刷新中的暂定总量标为下限 ≥（来源：openclaw releases 2026.12.15 §Web UI（PR #219327）；逐串命中 `shows the last usage breakdown while it refreshes and marks provisional totals as lower bounds (`≥`) during replies`）
+
+- **事实**（#219327）：重连到**同一对话、同一模型、同一账号**时，上下文浮层在刷新期间先显示**上一次的用量明细**；回复进行中，**暂定总量标为下限（≥）**。
+- **★判据：旧值可以顶上，但必须明说「旧」和「至少」**——① 先显旧值避免空白等待，但只在同会话同模型同账号条件下复用；② 未结算的暂定数只能当下限（≥），不能当精确值展示；③ 数字还在涨时，「至少已有这么多」比一个会变的精确数更诚实。
+- **提升层**：工具（用量展示）/ 输出校验（数值诚实：暂定标下限）。触发词：last usage breakdown、while it refreshes、provisional totals、lower bounds、≥、上下文浮层。

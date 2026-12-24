@@ -1044,3 +1044,9 @@ modules: EI,TI
 - **事实**（#215046）：Gateway 提供明细时，iOS/Android 审批卡直接展示：哪个自动化能重复这条命令、能重复多久；消息收件人数与渠道；付款金额与去向；帖子将出现在哪里。
 - **★判据：审批不是「批不批这条命令」，而是「批不批它可能造成的全部外溢」**——同名命令只读一次与能被定时任务反复执行、发给 1 人与发到 5 个频道，风险完全不同。把重复范围/时长、受众规模与渠道、金额与去向、发布位置写进审批卡，人才有得判。
 - **提升层**：工具（审批卡信息密度）／治理（爆炸半径）。触发词：approval card、repeat a command and for how long、recipient counts and channels、payment amounts and destinations。
+
+## r1593A-1 · 审批卡显示被覆盖的环境变量名、不显示值：覆盖可审计、秘密不外露（来源：openclaw releases 2026.12.15 §Web UI（PR #214878）；逐串命中 `Live command approvals in the Control UI now show the names of overridden environment variables when supplied, but not their values`）
+
+- **事实**（#214878）：Control UI 的实时命令审批（live command approvals）在请求带环境变量覆盖时，**显示被覆盖的变量名，但不显示其值**。
+- **★判据：审批面「披露名」与「隐藏值」要同时成立**——只看命令文本看不出环境被改写，审批人需要看到**哪些变量名被覆盖**才能判断风险；但覆盖值往往是密钥或敏感配置，**值不进审批卡**（与 r1576B「端内审批页只显示参数名」同向，本条补上环境覆盖这一面）。
+- **提升层**：工具（审批面披露粒度）/ 治理（环境覆盖审计）。触发词：overridden environment variables、names not values、live command approvals、环境变量覆盖、审批卡。
