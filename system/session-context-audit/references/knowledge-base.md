@@ -506,3 +506,8 @@
 
 - 要点（来源：同上 `releases/2026.12.12`；逐串命中 `Fixes old scheduled-job summaries blocking conversation history and memory search after an upgrade` / `To recover verified conversations in affected archives, stop the Gateway and run openclaw doctor --session-sqlite recover --session-sqlite-all-agents` / `Doctor skips summaries without session IDs and leaves them in the archive`）：升级后"历史搜不到"经常不是数据没了，而是**旧格式的索引条目把新检索挡住了**。判据——**① 先怀疑索引项再怀疑数据**：查索引里是否存在旧版本写入、缺关键键的条目；**② 修索引要在停机窗口做**（会话库被占用时改索引＝一边写一边改）；**③ 收编只收可验证的**：能回溯到真实会话（有会话 ID 等键）的才重建索引；无法验证的**留在归档不删**——删了就永久失去线索，留下最多是搜不到；**④ 索引条目必须带可回溯键**，否则下次升级又是同一类故障。反例：为了"搜得到"把无法验证的条目一并收进去，等于往索引里掺假。**提升层：工具（索引维护与回溯键）／工作流（升级后自检）**。触发词：搜不到历史、旧摘要挡检索、索引重建、无 session ID、留档不删。
 
+## r1596A-6 · 闲置/每日重置不得把同一批消息带过多个新会话，只准带一次（来源：openclaw releases 2026.12.18 §Memory（PR #228304）；逐串命中 `idle and daily resets from carrying the same messages through several new chats / can still carry over once`）
+
+- **事实**（#228304）：闲置重置与每日重置此前会让**同一批消息被连续带进多个新会话**；已修——刚结束会话的近期消息**最多带过去一次**，已保存历史不受影响。
+- **★判据：上下文只能搬一次家**——① 跨会话搬运要记「已搬过」的账，避免同一消息在好几个新会话里重复出现、吃 token 还污染摘要；② 「一次」是可接受上限，不是每次都倒一份；③ 归档的历史保持原样，不跟着搬。
+- **提升层**：工作流（重置继承）/ 工具（会话切换）。触发词：idle and daily resets、carrying the same messages、several new chats、carry over once、Saved history stays intact。

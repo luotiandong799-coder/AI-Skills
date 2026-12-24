@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.23.3
+version: 1.23.4
 agent_created: true
 module: SI
 modules: SI
@@ -11,7 +11,6 @@ description: >-
   "哪一步最烧上下文""我该不该删插件/换做法"时使用。本地复刻市场插件 dsh-context 的核心能力，不装插件。
   触发词：上下文体检、token 浪费、会话成本、哪步最慢、工具输出太大、会话复盘、审计这次对话。
 ---
-
 # 会话上下文体检
 ## 用法
 ```powershell
@@ -22,7 +21,6 @@ node ...\audit.mjs "C:\Users\26719\.dsh\sessions\<会话目录>"
 # 机器可读
 node ...\audit.mjs --json
 ```
-
 输出四块：概览 → 工具成本排行 → 最慢的步 → 优化建议。
 
 ## 指标怎么读
@@ -498,3 +496,4 @@ node ...\audit.mjs --json
 ## r1573A-3 · 续跑权归"拥有会话的运行时"：目录能看≠能续、外部 transcript 不搬家、导入改名不覆盖后续编辑（全文见 `references/knowledge-base.md` §r1573A-3，本行仅留路径）
 
 ## r1578B-2 · 旧索引项会挡住检索；修索引只收可验证者，验证不了的原样留档（全文见 `references/knowledge-base.md` §r1578B-2，本行仅留路由）
+- **r1596A-6** 闲置/每日重置不得把同一批消息带过多个新会话，只准带一次（来源：openclaw releases 2026.12.18 §Memory（PR #228304）；逐串命中 `idle and daily resets from carrying the same messages through several new chats / can still carry over once`）→ 全文见 `references/knowledge-base.md` §r1596A-6；本行仅留路由。

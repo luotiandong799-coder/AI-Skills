@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.18
+version: 4.111.19
 module: CI
 modules: CI
 ---
@@ -46,11 +46,9 @@ modules: CI
 - **一次要看完才敢动手的** → 资源，按需拉取 + 只读切片
 - **每次都要遵守的** → 指令，压到最短，长文件拆成小 skill（呼应上文第 4 条）
 - **同一条长指令在多处重复出现** → 说明该抽成模板/指令层，而不是每次重贴
-
 ## 材料准入与暴露面最小化：放什么进来，比怎么压缩更早决定成本
 来源：Make Help Center《Make AI Agent best practices》（2026-09-14 经代理补访，此前 403 不可达）。
 上一节的"资源按需拉"解决了**什么时候放**，没解决**什么才配放**。材料不合格，聚焦也救不回来（garbage in, garbage out）。
-
 **材料检索两级筛选：召回宽、精排严、过了阈值才进（来源：RAG 检索栈实践，dev.to 2026-09-09 实拉；与本文档"材料准入"同域，补可执行流程）**
 - **候选检索与最终证据选择分离**：第一级**宽召回**（按关键词/语义广取，宁多勿漏），第二级**精排**（拿 query 与候选内容逐一比对，判"哪条真回答了当前问题"），**精排结果要设阈值，不盲收**——排进前 N 不等于合格，低于阈值的一律不进上下文。
 - **检索经验沉淀：检索不冷启动**（来源：掘金《你的 RAG 正在悄悄变笨》2026-08-12 实拉）：把「用户问过什么、哪次检索跑偏了、哪种 query 改写对当前问题类型最有效」沉淀成可复用经验；下次遇到相似问题直接加载历史成败经验约束检索策略——检索带"肌肉记忆"上场，不重复试错；与两级筛选组合：先按经验选检索姿势（改写策略/召回宽度），再走 召回宽→精排严→过阈值才进。**失败归因二分**（来源：HORMA arXiv 2606.11680，2026-09-16 实拉）：记录跑偏时要分两类——**缺信息失败**（库里根本没有/没召回到该内容 → 改 query 改写或扩大召回）vs **误导或过时信息失败**（召回了但内容错/旧 → 换源或加重精排阈值）；两类修法相反，混为一类记录会让经验失效。
@@ -497,3 +495,5 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1593A-6** 重连同会话先显旧用量再刷新：刷新中的暂定总量标为下限 ≥（来源：openclaw releases 2026.12.15 §Web UI（PR #219327）；逐串命中 `shows the last usage breakdown while it refreshes and marks provisional totals as lower bounds (`≥`) during replies`）→ 全文见 `references/knowledge-base.md` §r1593A-6；本行仅留路由。
 - **r1593B-4** /compact 重建摘要提示按当前客户端能力过滤，不推荐用不了的工具（来源：openclaw releases 2026.12.15 §Memory（PR #222852）；逐串命中 `When `/compact` rebuilds the summary prompt after you switch clients, it no longer recommends tools your current client can’t use`）→ 全文见 `references/knowledge-base.md` §r1593B-4；本行仅留路由。
 - **r1594B-2** 启动/回到 ACP 代理要腾空间时只裁更早历史，绝不动当前消息与指令（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222296）；逐串命中 `trims earlier history rather than cutting off your current message or instructions to make room`）→ 全文见 `references/knowledge-base.md` §r1594B-2；本行仅留路由。
+- **r1596A-1** 压缩或手动总结时，agent 指令与人格要和项目指令一起保留（来源：openclaw releases 2026.12.18 §Memory（PR #225144）；逐串命中 `Keeps your agent’s instructions and personality alongside separate project instructions when OpenClaw requests a summary manually or because the conversation filled its context window`）→ 全文见 `references/knowledge-base.md` §r1596A-1；本行仅留路由。
+- **r1596A-2** 刚压缩后分叉（/btw 旁支、插件会话）要用摘要+保留消息，不能用旧存档（来源：openclaw releases 2026.12.18 §Memory（PR #225165）；逐串命中 `branching from the current session using archived history instead of the summary and retained messages immediately after compaction`）→ 全文见 `references/knowledge-base.md` §r1596A-2；本行仅留路由。

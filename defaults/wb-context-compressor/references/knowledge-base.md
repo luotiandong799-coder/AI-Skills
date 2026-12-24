@@ -13384,3 +13384,15 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#222296）：启动或回到 native ACP agent 时，OpenClaw 通过**裁剪更早的历史**来腾空间，而不是截掉**当前消息或指令**。
 - **★判据：腾位置先裁「旧的、可牺牲的」**——① 当前消息与指令是这次任务的锚，不能为塞历史而自断；② 先动更早历史是默认顺序，反过来（删当前再补历史）就是答非所问；③ 与 r1252A-3「当前消息优先」同向，本条补的是 ACP 启动/回归路径。
 - **提升层**：工作流（上下文裁剪顺序）/ 可复用 Skill（裁剪优先级）。触发词：trims earlier history、current message or instructions、native ACP agent。
+
+## r1596A-1 · 压缩或手动总结时，agent 指令与人格要和项目指令一起保留（来源：openclaw releases 2026.12.18 §Memory（PR #225144）；逐串命中 `Keeps your agent’s instructions and personality alongside separate project instructions when OpenClaw requests a summary manually or because the conversation filled its context window`）
+
+- **事实**（#225144）：无论是**手动请求总结**还是**上下文窗口被填满触发压缩**，OpenClaw 都会把 **agent 自身的指令与人格** 和单独的**项目指令**一起保留在压缩请求里，不会只留项目规则而丢掉「我是谁」。
+- **★判据：压缩清单要含身份层**——① 压缩/摘要前核对三类不丢：系统/agent 指令、人格口吻、项目指令；② 手动总结与自动压缩同一套保留规则，不能一手动就少一半；③ 摘要后回答的风格与角色约束仍生效。
+- **提升层**：工作流（压缩保留清单）/ 可复用 Skill（上下文压缩）。触发词：instructions and personality alongside separate project instructions、requests a summary manually、conversation filled its context window。
+
+## r1596A-2 · 刚压缩后分叉（/btw 旁支、插件会话）要用摘要+保留消息，不能用旧存档（来源：openclaw releases 2026.12.18 §Memory（PR #225165）；逐串命中 `branching from the current session using archived history instead of the summary and retained messages immediately after compaction`）
+
+- **事实**（#225165）：压缩后立刻从当前会话**分叉**出去的旁支对话（含 `/btw` side questions、插件会话），此前误用了**归档的旧历史**，而不是**摘要 + 保留消息**；已修。
+- **★判据：分叉继承看最新视图**——① 派生会话/旁支的上下文源 = 当前会话的压缩后视图（摘要+保留消息），不是压缩前的整份存档；② 否则旁支拿着过期版本答，用户刚压缩完就被「失忆」打脸；③ 派生时显式指定继承哪一版。
+- **提升层**：工作流（会话分叉继承）/ 工具（上下文源选择）。触发词：branching from the current session、archived history instead of the summary、retained messages immediately after compaction、/btw side questions。

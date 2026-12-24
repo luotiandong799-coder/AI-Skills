@@ -3016,3 +3016,9 @@
 - **事实**（#221972）：当服务器要求等待的时间**超过了重试上限**允许的范围，请求不再「提前」重试，而是直接返回错误。
 - **★判据：等不起就别假装能等**——① 服务端给的 Retry-After 超过自己的重试上限时，提前重试=白打一次还可能再挨罚；② 直接报错把「要等多久」交回调用方决定；③ 重试策略要尊重服务端告知的等待下限。
 - **提升层**：工作流（重试边界）/ 工具（退避策略）。触发词：wait longer than the retry limit allows、retrying too soon、returns an error instead。
+
+## r1596A-4 · 重试防重靠回执 ID：同输入复用同一请求 ID；回执可能丢就在首次调用先带 ID（来源：openclaw releases 2026.12.18 §Memory（PR #223149）；逐串命中 `To retry without creating a duplicate, reuse the ID from the receipt with identical input. If the receipt might be lost, supply an ID on the first call and reuse it`）
+
+- **事实**（#223149）：Knowledge 在 agent 漏传 request ID 时拒收；**要重试又不产生重复**，须用回执里的 ID 配同输入重发；**回执可能丢**的场景，就在**第一次调用**时自带 ID 并在重试时复用。
+- **★判据：幂等键要么从回执拿、要么开局给**——① 同一次写入的重试共用同一个请求 ID，服务端才能去重；② 等回执再重试有窗口期（回执没到就不知道 ID）→ 高风险写入首调自带生成的 ID；③ 换 ID = 新建一条，不是重试。
+- **提升层**：工具（幂等调用）/ 工作流（重试协议）。触发词：request ID from the receipt、retry without creating a duplicate、identical input、supply an ID on the first call。

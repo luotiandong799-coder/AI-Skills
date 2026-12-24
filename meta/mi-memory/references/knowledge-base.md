@@ -1777,3 +1777,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **事实**：定时任务的 **scratch notes 保存是全文替换**——想保留旧内容就必须把它们一起写回去（#219257）；当 scratch notes **长到放不进 prompt** 时，agent 会收到指示：**先用 `scratch_get` 读全，再替换**（#206848）。
 - **★判据：覆盖写接口必须先读全再写**——① 明确「保存 = 替换所有文本」，不是追加；② 内容超过 prompt 预算时，不能凭记忆或截断版重写，先 `scratch_get` 拿全文；③ 写回时把想保留的旧笔记包含进去。
 - **提升层**：工具（scratch notes 接口语义）/ 工作流（读全再覆盖写）。触发词：scratch notes、replaces all their text、too long for the prompt、scratch_get、read them in full before replacing。
+
+## r1596A-3 · 记忆更新：改最新匹配的事实而非另存第二条；匹配不唯一先问是哪条（来源：openclaw releases 2026.12.18 §Memory（PR #225646）；逐串命中 `update the latest matching fact instead of saving a second answer / ask which record you mean if the match is unclear`）
+
+- **事实**（#225646）：Knowledge agent 被引导为**更新最近匹配的事实**，而不是把新答案再存一处变成两条；**匹配不明确**时先问用户指哪条记录。
+- **★判据：先查同后写新**——① 收到更正先检索已有事实，命中就原地更新；② 直接追加=同一事实两版并存，召回时互相打架；③ 模糊匹配（多条都像）不要擅自选，先问清记录。
+- **提升层**：工作流（记忆写入防重）/ 可复用 Skill（记忆维护）。触发词：update the latest matching fact、instead of saving a second answer、ask which record you mean、match is unclear。

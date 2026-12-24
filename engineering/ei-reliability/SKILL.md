@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.24
+version: 3.91.25
 ---
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
@@ -37,7 +37,6 @@ version: 3.91.24
 ## 八、适用判定
 - **用 Saga**：单一业务操作要更新多个"各自拥有数据"的服务，且要一致性又不要分布式锁（下单 / 支付 / 预订 / 开通）。
 - **不用**：操作落在单一服务库内 → 本地 ACID 事务即可；若疯狂写 8 步跨 6 服务的 saga → 设计异味，数据本该在一起。
-
 ## r1216B-2 · 外置密钥是“引用”不是“搬家”（2026-12-10 实拉；全文见 `references/knowledge-base.md` 下沉区，内容零丢失；本行仅留路由）
 
 ## r1219C · 错误预算与多窗口燃烧率：告警按「预算烧得多快」，不按「错误率过了哪条线」（EI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219C_错误预算与多窗口燃烧率告警.md`）
@@ -497,3 +496,4 @@ version: 3.91.24
 - **r1594B-1** 可选严格循环检测抓「乱序重复行」，重复恢复可从已保存工具结果再试一次（来源：openclaw releases 2026.12.15 §Models and Providers（PR #217857 / #217861）；逐串命中 `catches repeated lines even when their order changes / try once more from saved tool results / repetitionGuard / repetitionRecovery`）→ 全文见 `references/knowledge-base.md` §r1594B-1；本行仅留路由。
 - **r1595A-2** 非法 agent ID 直接报错，不许静默回落 main（否则会删错它的 transcript）（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #221761）；逐串命中 `Rejects invalid agent IDs such as --- / instead of silently selecting main and risking deletion of its transcripts`）→ 全文见 `references/knowledge-base.md` §r1595A-2；本行仅留路由。
 - **r1595C-3** 服务器要求等待超过重试上限：直接报错，别提前重试（来源：openclaw releases 2026.12.12 §Other Bug Fixes（PR #221972）；逐串命中 `retrying too soon when a server asks OpenClaw to wait longer than the retry limit allows / The request returns an error instead`）→ 全文见 `references/knowledge-base.md` §r1595C-3；本行仅留路由。
+- **r1596A-4** 重试防重靠回执 ID：同输入复用同一请求 ID；回执可能丢就在首次调用先带 ID（来源：openclaw releases 2026.12.18 §Memory（PR #223149）；逐串命中 `To retry without creating a duplicate, reuse the ID from the receipt with identical input. If the receipt might be lost, supply an ID on the first call and reuse it`）→ 全文见 `references/knowledge-base.md` §r1596A-4；本行仅留路由。

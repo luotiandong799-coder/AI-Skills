@@ -2443,3 +2443,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#219042）：Classic ACP 聊天现在可逐次批准/拒绝单个动作，而不是无提示直接失败；没有授权审阅者时仍按非交互设置；重复批准只覆盖**该聊天里的同 agent、同动作类型**，最多 **30 分钟**；Antigravity 的警告在 approve-reads 下仍需复核；**一次性拒绝不再变成长期拒绝**。
 - **★判据：一次拒绝只针对这一次**——① 「拒绝」不能被记成永久拉黑（下次要再问）；② 「记住」的范围要窄：同聊天 × 同 agent × 同动作类型 × 限时 30 分钟；③ 没有合格审阅者就回到预设的非交互策略，不能跳过审批。
 - **提升层**：安全边界（审批粒度与时效）/ 可复用 Skill（审批状态机）。触发词：approve or deny individual actions、repeat approvals cover the same agent and action type、up to 30 minutes、one-time denial no longer becomes a standing rejection。
+
+## r1596A-5 · 没存储权限就不发消息做 embedding/保存；被跳过的捕获不跨重启（来源：openclaw releases 2026.12.18 §Memory（PR #229067）；逐串命中 `sending messages for embedding or saving them when the agent lacks permission to store memories or doesn’t report its available tools`）
+
+- **事实**（#229067）：可选记忆自动捕获（LanceDB auto-capture）在 agent **没有存储记忆的权限**或**未报告可用工具**时，不再把消息发去 embedding 或保存；已有记忆保持不变。要求本轮有 `memory_store`；被跳过的出现仅当仍在 capture 历史保留期内有效，不跨插件重启，允许的新一轮可重新捕获。
+- **★判据：先验权限再外发**——① 对外发消息做 embedding=数据出口，权限不明/缺失时默认不发；② 不靠「事后拒绝」兜底，而是发之前查本轮工具清单（缺 `memory_store` 即跳过）；③ 一次性跳过不是永久标签，权限恢复的新轮可再捕获，但别假设跳过状态能跨重启。
+- **提升层**：安全边界（数据出口前置校验）/ 工具（记忆捕获开关）。触发词：sending messages for embedding、lacks permission to store memories、doesn’t report its available tools、memory_store on that turn、capture history。

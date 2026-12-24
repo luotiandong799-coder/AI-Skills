@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.22
+version: 1.3.23
 module: SI
 modules: SI,EI
 ---
@@ -42,7 +42,6 @@ modules: SI,EI
 - **只记元数据**：Gateway 审计台账是有界账本，只存身份、顺序、来源、动作、状态与归一化结果码；**永不存 prompt、消息正文、工具参数、工具结果、附件、文件名、URL、命令输出、原始错误文本**。→ 判据：它能回答“谁在何时跑了什么、怎么结束”，不能回答“他说了什么”；要内容证据必须另设受控存储，别把审计台账当取证库。
 - **空结果不等于没发生**：查询无记录可能来自队列延迟、未覆盖路径、写入失败或保留期上限；**“记录了一条批准”也不证明被批准的动作真的执行了**。→ 判据：**审计缺失只能说明“该视图没有留存证据”**，不能当“无此动作”的证明；高风险动作要把批准回执与执行回执分开取证。
 - **提升层**：安全策略（审计边界）/ 可复用 Skill（证据链核验）。
-
 ## 八、嵌入第三方 agent 的钥匙要“窄权限 + 全审计 + 可断流”（r1201A-1）
 来源：GitHub `ethanplusai/sellbird` README 17,720B，2026-12-09 r1201A 实拉；逐串命中 `its own key with limited reach, never your dashboard token` / `logs every call it makes and has a switch that cuts it off` / `Approving, sending, buying and resuming are always your clicks`
 - **三件套**：给 agent 单独签发**有限触达**的 key，**绝不复用 dashboard token**；agent 每次调用都记日志；提供**一键断流开关**。读、起草、计划、解释可以交给 agent；**批准、发送、购买、恢复执行必须回到应用里由人点击**。
@@ -497,3 +496,4 @@ modules: SI,EI
 - **r1594C-2** 检查过图片 ≠ 授权外发：截图要显式挂附件，生成图仍自动发（来源：openclaw releases 2026.12.15 §Security and Privacy（PR #223890）；逐串命中 `no longer shares images just because it inspected them / screenshots need an explicit attachment while generated images still send automatically / MEDIA:`）→ 全文见 `references/knowledge-base.md` §r1594C-2；本行仅留路由。
 - **r1595A-4** 发送前再核对一次收件人：准备摘要期间权限被撤也要拦住（来源：openclaw releases 2026.12.12 §Web UI（PR #219902）；逐串命中 `rechecks the recipient before sending, even if you revoked access while it prepared a detailed summary`）→ 全文见 `references/knowledge-base.md` §r1595A-4；本行仅留路由。
 - **r1595B-5** 一次性拒绝不变成长期拒绝；重复批准只在同聊天×同 agent×同动作类型、最多 30 分钟内有效（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #219042）；逐串命中 `A one-time denial no longer becomes a standing rejection / repeat approvals cover the same agent and action type in that chat for up to 30 minutes`）→ 全文见 `references/knowledge-base.md` §r1595B-5；本行仅留路由。
+- **r1596A-5** 没存储权限就不发消息做 embedding/保存；被跳过的捕获不跨重启（来源：openclaw releases 2026.12.18 §Memory（PR #229067）；逐串命中 `sending messages for embedding or saving them when the agent lacks permission to store memories or doesn’t report its available tools`）→ 全文见 `references/knowledge-base.md` §r1596A-5；本行仅留路由。

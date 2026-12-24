@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.7.6
+version: 1.7.7
 module: MI
 modules: MI,AI
 ---
@@ -10,7 +10,6 @@ modules: MI,AI
 > 本技能是 13 模块中 **MI（记忆智能）** 的载体。完整经验日志（逐条带来源）在 D 盘实体：`D:\腾讯AI\WorkBuddy数据\module-memory\MI\MEMORY.md`（C 盘同名仅 junction 镜像）。关联子技能：`meta/knowledge-governance`、`meta/personal-ai-os`。
 
 ## 一、分层与边界
-
 - 用户级 MEMORY.md = 纯指针索引 + 最高优先铁律；模块经验存 `module-memory/<模块>/MEMORY.md`，**不**挤进 MEMORY。
 - 写入端不预筛、容量治理放检索侧：memory stream 时间驱动 append-only；写入时判"重不重要"会丢掉事后才有价值的上下文且不可重算。但须连成本量级一起报（多 agent 场景 cache tax 显著），不自动迁移轻量场景。
 - 派生层（reflection/plan）必须回写同一条 memory stream 并参与检索，否则高层结论只在生成那一刻可用；观察与计划冲突只重规划"受影响段"，派生结论带指回原观察的指针。
@@ -497,3 +496,4 @@ modules: MI,AI
 - **r1592B-2** 只读了一部分不算学完：部分读完的会话不得标完成，没变化的会话也不得反复重审（来源：openclaw releases 2026.12.12 §Memory（PR #217707）；逐串命中 `marking partially read chats as complete / repeatedly reviewing unchanged conversations`）→ 全文见 `references/knowledge-base.md` §r1592B-2；本行仅留路由。
 - **r1593B-6** Gateway 读成功≠agent 能用 memory_search/memory_get（取决于所选 provider）（来源：openclaw releases 2026.12.15 §Memory（PR #205205）；逐串命中 `The memory guide explains why a successful Gateway read does not mean your agent can use `memory_search` or `memory_get` with the selected provider`）→ 全文见 `references/knowledge-base.md` §r1593B-6；本行仅留路由。
 - **r1593C-5** scratch notes 保存=全文替换：太长放不进 prompt 时先用 scratch_get 读全再替换（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #206848 / #219257）；逐串命中 `When a scheduled job’s scratch notes are too long for the prompt, the agent now gets instructions to read them in full with `scratch_get` before replacing them / Saving scratch notes replaces all their text, so include any existing notes you want to keep`）→ 全文见 `references/knowledge-base.md` §r1593C-5；本行仅留路由。
+- **r1596A-3** 记忆更新：改最新匹配的事实而非另存第二条；匹配不唯一先问是哪条（来源：openclaw releases 2026.12.18 §Memory（PR #225646）；逐串命中 `update the latest matching fact instead of saving a second answer / ask which record you mean if the match is unclear`）→ 全文见 `references/knowledge-base.md` §r1596A-3；本行仅留路由。
