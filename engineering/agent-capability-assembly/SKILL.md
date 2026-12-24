@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.7
+version: 1.48.8
 modules: OI,KI
 agent_created: true
 module: OI
@@ -14,7 +14,6 @@ description: >-
 ---
 
 # Agent 能力装配
-
 **一句话结论：能力面 = 指令（怎么做/何时查）+ 知识（什么是真的，按需检索）+ 工具（单个动作、参数三态、关键步骤做成可审计的 flow）；四样混在一起就是既贵又查不到、也留不下痕。**
 
 ## r1390A-1（全文已下沉）
@@ -497,4 +496,4 @@ description: >-
 - **★规则取自接收方**：群规则按**接收它的那个 bot/账号**来判定，不是按发起方——同一条消息换一个 bot 投递，适用的规则就变了。
 - 与“路由 first-match”分工：路由场景“第一个匹配独占请求”是对的（有序规则表）；**目标解析场景取第一个是错的**——前者是在规则表里选一条，后者是在同名的多个实体里蒙一个。
 - **提升层：工具（标识解析）／可复用 Skill（命名解析检查项：归一化、歧义、候选 ID）**。触发词：同名、歧义、取第一个、大小写、标点、ID 提示、目标解析。
-
+## r1582B-4 · 重新审批要把“新增了哪些能力”摆出来，而且必须有可比的旧清单（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Shows which new capabilities a node requests when it needs approval again, even if its commands have not changed` / `OpenClaw marks additions only when it has the previously approved list to compare against` / [#229641]；全文见 `references/knowledge-base.md` §r1582B-4，本行仅留路由）

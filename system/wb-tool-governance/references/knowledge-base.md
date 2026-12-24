@@ -984,3 +984,11 @@ modules: EI,TI
 
 ## r1580A-2 批准粒度：批准“程序”不等于批准它被包管理器拉起
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `no longer also approves running it through a package manager`）：**批准一个程序，不再连带批准经 `npx` / `pnpm exec` 这类包管理器运行它**——包管理器是另一条命令，可能需重新批准；`Always allow here` 只覆盖相同参数与相同目录；仅按路径给的手工权限反而更宽。→ 判据：**审批键至少是（可执行体、调用方式、参数、目录）四元组**，只记程序名会把“经包管理器执行”当成已批；盘点已授权限时把“仅路径”标成最宽档。**提升层**：工具（审批粒度）／工作流（授权盘点）。触发词：npx、pnpm exec、always allow here、path-only permission。
+
+## r1582B-5 · 审批前的命令解析必须引号感知：引号里的 `<<` 是文本，不是输入重定向（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Allowed commands also no longer trigger an extra prompt just because quoted text looks like shell input redirection` / `Quoted << text alone no longer triggers a prompt` / `Actual input redirection still follows the approval rules` / `Stops unattended Gateway commands from waiting for approval when the rules require an immediate refusal` / [#230674]）
+
+- **★关键词匹配不是解析**：命令里出现 `<<` 就被当成输入重定向去加一次审批，是**字面匹配**；原文修法是把**引号内的 `<<` 视为普通文本**，只有**真正的输入重定向**才走审批。→ 判据：审批触发条件必须建立在**引号/转义感知的 token 化**之上，不是 `in` 判断。
+- **★两个方向都要防**：漏判（真的重定向被当成文本）与误判（文本被当成重定向）都会出事——前者放松了闸门，后者让人对弹窗疲劳并开始无脑点同意。
+- **★“立即拒绝”档不得退化成“等待批准”**：规则要求立即拒时（原文条件：allowlist 模式 + `ask=off` + `askFallback=deny` + 自动复核被关），无人值守的 Gateway **不许挂着等人**；等超时等于把执行拖死（与 §无人值守面要立即拒绝同源，本条补的是**解析侧**）。
+- **★判据**：把命令切成 token 之后再判语义；**先解析、后匹配**。凡是靠子串命中做安全判定的，都要列一遍“哪些字符会骗过它”（引号、转义、换行、注释）。
+- **提升层**：工具（命令解析）／工作流（审批触发条件）／可复用 Skill（命令闸门的解析清单）。触发词：引号、`<<`、输入重定向、审批误触发、token 化、立即拒绝。

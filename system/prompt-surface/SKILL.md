@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.36
+version: 1.5.37
 modules: CI,OI
 agent_created: true
 module: CI
@@ -343,4 +343,11 @@ description: >-
 - 判据：分片不是“按字符数截断”，是**按语义边界切**（段落 > 句子 > 词），并保证编号连续（1/n）。
 - 反例：为绕过长度限制把长文塞进附件发——接收方拿不到可读正文，搜索与引用都失效。
 - **提升层：工具（输出分片）／可复用 Skill（长回复形态规则）**。触发词：消息长度上限、分片、线程、按钮只在首片、按语义切。
+## r1582B-2 · 脱敏要按路由逐条枚举：failover 会绕开屏蔽，“已屏蔽”不等于全链路（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Lets authorized plugins mask or block text in background requests for chat titles and spoken summaries` / `A block stops retries, but if a masked request fails for another reason, a backup model can still receive the original text` / `A blocked spoken summary leaves the written reply visible` / `Screening does not cover every route` / `External agents, cloud workers, direct provider calls, media analysis and embeddings are outside this check` / `Screening is off by default` / [#229298]）
 
+- **★“已屏蔽”只在被检查的那条路由上成立**：原文 `Screening does not cover every route`——**外部 agent、云 worker、直连 provider、媒体分析、嵌入**全部在检查范围之外，且筛查**默认关闭**。→ 判据：说“我开了脱敏”之前，先列出**哪些请求根本不走这个钩子**。
+- **★failover 是脱敏的暗门**：被 mask 的请求若因**其他原因失败**，**备用模型仍会收到原文**。→ 判据：**脱敏必须与重试策略一起设计**——换目标就等于换了一套（可能没有的）过滤。
+- **★block 与 mask 的语义不同**：`block` 会**停止重试**（终态）；`mask` 只是改写，失败后仍可能带着原文走别的路。→ 判据：真实敏感内容只许用 block，mask 只用于降级可见性。
+- **★部分阻断不动其他输出面**：语音摘要被 block，**文字回复照旧可见**；阻断要按“出口”分别确认，别以为一个出口关了就全关。
+- **★实现前提**：要在 `register` 阶段初始化处理器（服务与会话细节此时可能还不可用），后台请求由 `requestKind=background` 标识。
+- **提升层**：工具（筛查钩子与路由矩阵）／工作流（脱敏×重试的联合设计）／可复用 Skill（出口清单）。触发词：脱敏、mask、block、failover 绕过、route 覆盖、requestKind、background。

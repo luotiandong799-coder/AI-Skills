@@ -2313,3 +2313,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - 判据：**解析策略前先归一到当前 schema**（含 legacy 快照与“省略 ID ⇒ 用通配/default”补全）；**任何解析不到、字段缺失、类型不符 → 走最严档并显式告警**，不允许回落默认继续跑。
 - 落地用例两条必写：**“只给通配设置、调用时不带 ID”**、**“拿着上一版配置快照启动”**——这两条不测，等于策略只在理想路径上生效。反例：把策略读取写成 `get(id, default_allow)`。
 - **提升层：工具（策略解析 fail-closed）／可复用 Skill（配置迁移校验项）**。触发词：exec approval、policy resolution、legacy 配置、通配符、fail-closed、迁移校验。
+
+## r1582B-1 · 安全拦截不得用“换个模型再试”绕过，被拦原文仍留在历史里（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops OpenClaw trying another model when a plugin blocks a chat message` / `The original text stays in chat history and could be sent later` / `Start a new chat to leave it behind` / `A model you select during the check takes effect on the next message instead` / [#230619]）
+
+- **★拦截之后不许自动重试，尤其不许换模型重试**：插件判定某条消息违规后，原文**仍留在会话历史里**，并且**以后还可能被发出去**。原文给的出路只有一条：**开新会话把它留在后面**。→ 判据：**“拦住了”不等于“清掉了”**；拦截是拒发一次，不是删除。
+- **★换模型＝绕过安全判定**：同一个 prompt 在 A 模型上被拦、换 B 模型可能就过。所以拦截必须是**消息级终态**，不是“这条路由不行换下一条”。检查期间选的模型**从下一条消息才生效**，不许当成本条的绕行手段。
+- **★残余风险要显式交出**：被拦原文还在历史里这一事实，必须让用户知道（否则下一条相关消息会把它再带出来），并且只能由“新会话/清历史”这类显式动作消除。
+- **判据**：看到“拦截后自动 fallback 到另一个模型/供应商”，先问这是**可用性重试**还是**安全检查被绕过**；后者一律禁止。
+- **提升层**：工具（拦截终态）／工作流（残余原文的处置）／可复用 Skill（拦截后四问）。触发词：插件拦截、换模型重试、fallback、原文仍在历史、开新会话。

@@ -550,3 +550,11 @@
 - 反例：`on 429 → use backup account for everything`；正解：`on 429(model=chat) → retry/continue chat only`，转录路径不变。
 - **提升层：工具（限流作用域）／工作流（降级顺序：同账号换模型 → 等 → 人确认换账号）**。触发词：限流、429、限额、备用账号、转录、数据外发、降级范围。
 
+
+## r1582B-3 · 撤销设备≠结束成员资格；无发送者的事件不得继承前成员权限（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions when OpenClaw ID was their only way to sign in` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions` / [#230130]）
+
+- **★撤销的粒度是三层，不是一件事**：**设备**（登录入口）／**会话**（历史上下文）／**成员资格**（是否还在这个空间里）。原文：**移除一台设备本身不结束成员资格**，另一次登录仍按它自己的权限给访问。→ 判据：用户说“把他踢掉”时，先问踢的是哪一层；只删设备 = 只关了一扇门。
+- **★“无发送者”的事件必须按最小权限处理**：老会话里存在**没有 sender** 的事件（系统事件、迁移事件、历史注入）。它们**不得沿用前成员的权限**——原文修的就是“无 sender 事件借用前成员权限”。→ 判据：**授权主体缺失 ⇒ 不继承任何人的权限**，不是“沿用上下文里的人”。
+- **★默认动作是拒绝而不是回退**：身份解析不出来时，宁可不给访问（原文：受影响设备在读到新配对记录前**显示为不可用**），也不要拿旧缓存顶上。
+- **★与 r1387B-1 的增量（重叠约 45%）**：那条管“成员资格按请求判定、离开即失效”——是**实时判定**；本条补**撤销粒度的分层**（设备/会话/成员资格互不等价）与**授权主体缺失时的归属**（sender-less 事件不继承）。
+- **提升层**：工作流（撤销三层）／工具（sender-less 的授权判定）／可复用 Skill（撤权检查表）。触发词：移除设备、成员资格、sign-out、sender-less、老会话、继承权限。

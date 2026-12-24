@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.30
+version: 1.23.31
 agent_created: true
 module: SI
 modules: SI
@@ -13,7 +13,6 @@ description: >-
 ---
 
 # 凭据按目的释放
-
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
 
 ## r1342C-1（全文已下沉）
@@ -497,4 +496,4 @@ description: >-
 - 更严的一条：**换账号是数据外发动作**，不是纯路由动作——涉及录音、附件、私有文本的能力，换账号必须由人显式同意，不能因为限流自动发生。
 - 反例：`on 429 → use backup account for everything`；正解：`on 429(model=chat) → retry/continue chat only`，转录路径不变。
 - **提升层：工具（限流作用域）／工作流（降级顺序：同账号换模型 → 等 → 人确认换账号）**。触发词：限流、429、限额、备用账号、转录、数据外发、降级范围。
-
+## r1582B-3 · 撤销设备≠结束成员资格；无发送者的事件不得继承前成员权限（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions when OpenClaw ID was their only way to sign in` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions` / [#230130]；全文见 `references/knowledge-base.md` §r1582B-3，本行仅留路由）

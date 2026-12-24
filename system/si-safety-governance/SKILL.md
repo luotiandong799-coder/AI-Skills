@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.5
+version: 1.3.6
 module: SI
 modules: SI,EI
 ---
@@ -442,7 +442,6 @@ modules: SI,EI
 - **摘要**：STRIDE 六类各违反一安全属性：S认证/T完整/R不可否认/I机密/D可用/E授权。元素类型→适用类别映射(进程六类全适用最暴露；存储不可被 spoof；数据流仅 T/I/D)避免浪费也不漏。STRIDE 只分类不评级，配 Likelihood×Impact 或 DREAD；Elevation 必查服务端授权(IDOR)。全文 refs。
 
 ## r1489K · HTTP 请求走私：前后端请求边界 desync（SI · 2026-12-20 实拉，OWASP WSTG-INPV-16+web-security+PortSwigger论文+PTS+SecureLayer7+BugHunter ≥5 独立域一手；全文 `references/r1489K_HTTP请求走私.md`）（本行仅留路由，内容零丢失）
-
 ## r1497C-3 · 规则文件要能扫过自己：危险模式示例必须带"这是样例"的行内抑制标记（来源：同上 `zhaoxinghua09-cell/skillgate` README 的「Writing Custom Rules」示例；逐串命中 `patterns:` 与 `skillgate: ignore: rule-pattern example` 抑制注释 / `See docs/rules.md for the full rule writing guide`） · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1499C-2 · 新护栏规则先跑"影子"再逐条资格化：全局开执行也不会放过未认证的规则（来源：同上 `cisco-ai-defense/skill-scanner` README「CEL Decision Layer」与 CLI 段，逐串命中 `a bounded CEL decision layer over typed detector facts` / `--cel-mode MODE` / `Every bundled CEL rule currently has rollout: shadow, so even a global --cel-mode enforce retains findings until an individual rule is qualified and promoted` / `Inspect CEL decisions without suppressing findings`）
 - **★护栏规则有两态：影子（记录判定但不压制发现）与执行（真拦）**。新规则一律先影子跑一段，用真实流量校准阈值，再升级——直接上执行态就是用用户的活干当试验场。
@@ -462,7 +461,6 @@ modules: SI,EI
 - 触发词：trust 存 home、仓库不能自证、.env 不覆盖 shell 凭据、deny 优先、headless 默认拒、realpath 判界、沙箱失败即拦。
 
 ## r1505C-2 · 运行记录的最小字段集：连到"发布版本"与"审批"，只留可检视的输入输出动作依赖，不留私有思维链（来源：同上 Dify 博客《How to Monitor and Evaluate AI Agents in Production》（14,225 字符，2026-12-21 r1505C 实拉）；逐串命中 `A useful run record connects the request to the agent and release, trigger source, workflow, user or system context, model and knowledge operations, tool calls, approvals, timing, usage, and final outcome` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions` / `More data is not automatically better. Prompts, retrieved documents, tool parameters, and user messages may contain confidential information` / `treats collection, redaction, access, sampling, and retention as part of monitoring design`）
-
 - **★最小可重建字段集（九项）**：请求 → agent 与**发布版本** → 触发来源 → 工作流 → 用户/系统上下文 → 模型与知识操作 → 工具调用 → **审批** → 时序与用量 → 最终结果。缺"发布版本"就无法回答"是不是这次改动弄坏的"；缺"审批"就无法复现"谁放行的"。
 - **★要的是可检视件，不是内心戏**：留输入、输出、动作、依赖、流程决策；**不采集私有思维链**——CoT 既不可靠也不该留。
 - **★数据多不等于好**：提示、检索文档、工具参数、用户消息都可能含机密；采集、脱敏、访问控制、采样、留存期限**属于监控设计本身**，不是上线后再补的事。
@@ -498,3 +496,4 @@ modules: SI,EI
 ## r1581A-3 审批策略读配置时有两条静默失效路径：旧快照未归一、agent ID 省略跳过通配
 
 - 见 references/knowledge-base.md §r1581A-3（策略失效不报错只变宽，解析不到就走最严档）。
+## r1582B-1 · 安全拦截不得用“换个模型再试”绕过，被拦原文仍留在历史里（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops OpenClaw trying another model when a plugin blocks a chat message` / `The original text stays in chat history and could be sent later` / `Start a new chat to leave it behind` / `A model you select during the check takes effect on the next message instead` / [#230619]；全文见 `references/knowledge-base.md` §r1582B-1，本行仅留路由）
