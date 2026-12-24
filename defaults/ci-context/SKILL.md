@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.36
+version: 2.31.37
 module: CI
 modules: CI
 ---
@@ -11,12 +11,10 @@ modules: CI
 > 本技能是 13 模块中 **CI（上下文智能）** 的载体。完整经验日志在 D 盘：`D:\腾讯AI\WorkBuddy数据\module-memory\CI\MEMORY.md`。关联子技能（长期默认运行）：`defaults/wb-context-compressor`、`defaults/wb-max-token-saver`、`defaults/wb-ponytail`。
 
 ## 一、核心认知
-
 - 有效上下文窗口是任务复杂度的函数，非标称容量：检索类可扛几千 token，排序 / 摘要类 400–1200 即崩；退化静默无报错（实测 ~40% fill 开始跳过旧规则）⇒ 预算须显式告警、按最重操作测窗口。
 - 规则上限按条数不按行数：~200 条 ceiling（system prompt 已占 ~50），超出后遵守率约 70% 且与文件长度无关；**必须每次成立的约束放确定性 hook 而非 advisory context file**；规则增退役成对。
 
 ## 二、触发与协作
-
 - 何时加载：长上下文任务开工前估预算；调 prompt caching 命中率异常时；要不要把某规则改成 hook 时；多 agent 并发设计缓存策略时。
 - 与 EI（执行）：预算约束影响计划拆解粒度；与 OI（编排）：缓存税是 agent 调度成本项。
 
@@ -29,7 +27,6 @@ modules: CI
 > 学习轮/来源条目共 47 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1348B-1 · 提示分三个分区的唯一理由是"最长前缀复用"：与目录绑定的块必须压到分区末尾（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/prompt-assembly.md`，SHA `f51608d4bbb2a8a1c4693788bc52cc84df879c76`，2026-12-15 r1348B 经 GitHub MCP 实拉全文；逐串命中 `The cached system prompt is assembled as three ordered tiers` / `stable` / `context` / `volatile` / `Inside the context tier the shared project files come before anything naming the current worktree` / `Sessions of one project running in different git worktrees then share a prompt prefix covering the whole context block, instead of stopping at the first cwd-dependent line` / `the runtime environment block always ends the volatile tier`；全库 `volatile` 10 处均为日志/状态形容词，`worktree 相关` 0）
-
 - **★三层有明确职责**：stable（身份、工具/模型指导、编码作业简令）→ context（调用方 system message、项目指令文件、git 工作副本快照、操作者指令与平台提示）→ volatile（技能索引、记忆快照、用户档案快照、外部记忆块、时间/会话/模型行、运行环境）。
 - **★共享块必须排在"指名当前目录"的行之前**：否则同一项目的两个工作副本从第一行路径起就分叉，缓存只能复用那一小截；**工作副本快照是全篇唯一真与目录绑定的块**，压到最后。
 - **★两个收尾规则**：无工作副本快照时会话把尾部指导留在 stable；运行环境块**永远收尾** volatile。
@@ -37,7 +34,6 @@ modules: CI
 - **判据**：多副本/多分支并行的场景下"缓存命中率莫名低" ⇒ 先看提示里第一处随目录变化的行在第几段。**提升层**：工具（缓存前缀）/工作流（提示分区排序）。触发词：three ordered tiers、stable/context/volatile、worktree-dependent line、shared prefix、runtime block ends volatile。
 
 ## r1349A-5 · 逐轮增量压缩用「频率旋钮」付缓存账：默认关、按轮计费、按前缀折扣自己量（来源：同上 `micro-compaction.md` 实拉；逐串命中 `off by default` / `compression.micro_compact: true` / `rewrites already-sent history, which breaks the provider prompt-cache prefix every turn` / `micro_compact_every_n_turns` / `Values below 1 are clamped to 1 rather than silently disabling the feature` / `The counter advances per turn, not per committed pass` / `one big episodic break instead of a tiny break every tool iteration` / `there is no equivalent reclaim-size gate` / `that cost is real, it is not universally worth paying`）
-
 - **★每趟改写已发送历史 = 从改写点起前缀缓存作废**：开启后是**每轮破一次缓存**，而批量压缩是**每次压缩才破一次**。这与"每 5–10 轮批量更新一次摘要"的老经验正好相反，两者不是替代关系而是**账单分布不同**。
 - **★它没有"回收量门槛"，只有"频率旋钮"**：`micro_compact_every_n_turns`（1=每轮；5=五轮一破、回收率也降到五分之一），语义上等价于把破缓存变稀；**n<1 夹到 1**，不许用 0 静默关闭。
 - **★计数器按"轮"推进，不按"成功趟"推进**：没有可吸收内容的空轮也推进 cadence，所以节奏不会被卡死。
@@ -498,3 +494,7 @@ modules: CI
 - **★装不下的历史宁可丢，也要留痕**：优先压缩放不下的部分；仍放不下或压缩被关，就**丢掉更老的历史**，并在网关日志写 `Older history omitted`、界面上给提示。→ 判据：读日志/看提示确认"是丢弃还是压缩"，别把它当无损。
 - **★transcript 永不被缩短，但镜像是不完整的**：保存副本含提示词、终答、harness 报告的推理、每次压缩的起止，**但不含"压缩保留了哪些条目"**；且拿历史给上下文引擎时，**工具结果不做密钥遮蔽**。→ 判据：把 transcript 当审计底稿可以，当"压缩无损证明"不行；敏感工具结果会随历史外流。
 - **判重**：`Older history omitted` 0 · `never uses another summarizer` 0 · `SIWC` 0；与 §r1494A-2（上限是压缩预算不是发送上限）、§r1488A-2（四钩契约）同族但讲**失败路径与留痕**，重叠约 30%。**提升层**：工作流（压缩失败处置顺序）／工具（超时与日志码）／可复用 Skill（压缩前自检）。触发词：compaction timeout、never uses another summarizer、Older history omitted、260,000、SIWC、transcript 镜像不全。
+
+## §r1576B-1 · 旁路提问：可读上下文、但答问不进主历史（全文见 `references/knowledge-base.md` §r1576B-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `We’ve rebuilt /btw and /side so OpenClaw can use your saved conversation, read files and look things up when permitted, all while it keeps working on your original task. The question and answer stay out of the main conversation’s history` / `The one-off reply stays visible in messaging apps but isn’t added to OpenClaw’s chat history`）：主任务跑到一半的旁支问题（"那份酒店确认单里含不含早餐"）应当**能读主上下文**，但**问答都不写回主历史**——回复对用户可见即完成使命。判据：旁路的判据是"是否污染后续推理"，不是"是否回答"；边界是**只读许可**（能读文件/能查资料由授权决定，而非默认全开）。**提升层：工作流（旁路问答隔离）／模型（避免一次性提问长期占上下文）。** 

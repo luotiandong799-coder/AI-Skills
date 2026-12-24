@@ -281,3 +281,12 @@
 - **★并行编辑的冲突面在"等待期间"**：保存是异步的，等待回执期间用户还能继续切 agent 继续打字；这段窗口的编辑必须留痕到发起方，否则会静默丢弃。
 - **判重**：全库无"草稿按 agent 隔离"条目；与 §r1574A-1（归一化按位置）分属"输入归一"与"草稿归属"两件事，重叠 <15%。**提升层：工作流（多 agent 并行编辑）／工具（表单状态归属）**。
 - 触发词：草稿归属、切 agent 不丢、再选同一值不写入、当前值不可选仍显示、保存等待期编辑。
+
+## r1576B-3 · 历史召回与未发草稿必须分仓：召回不许顶掉草稿，取数期间不许发出陈旧文本（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `chat retries once if a long prompt fails to load and blocks sending stale text during the lookup` / `Keeps your unsent draft and selected mention when you queue an earlier prompt during a reply` / `Prevents an earlier prompt from replacing your unsent draft and mentions when you recall it with Arrow Up, switch through several chats in the same pane and return`）
+
+- **★召回是"借来用"，不是"换掉"**：按上键取历史提示时，当前未发送的草稿与已选 @ 提及必须**原样保留**；下键回到的应是这份草稿，而不是被历史覆盖后的空框。
+- **★取数期间的发送要拦住**：历史还没加载完就允许发送，会把**上一次的旧文本**发出去。正确做法是**锁发送直到取数完成**，失败一次自动重试，两次都失败则**退回可编辑草稿**而不是清空。
+- **★"排队"与"召回"是两种动作，别混写**：回复进行中把一条更早的提示排进队列，只有**被召回的那条**进队列，草稿与提及原地不动。
+- **★跨会话往返也要保持归属**：同一窗格切到别的会话再回来，召回动作不得改写当前会话的草稿与提及。
+- **判重**：全库无"召回与草稿分仓"；与 §r1576A-3（草稿按 agent 归属）分工：A-3 管**跨 agent**，本条管**同 agent 内历史与草稿的边界**，重叠 <20%。**提升层：工作流（输入态保护）／工具（发送闸门）**。
+- 触发词：召回不顶草稿、取数期间禁发、旧文本误发、两次失败回草稿、切会话保草稿。

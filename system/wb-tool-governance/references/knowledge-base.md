@@ -973,3 +973,7 @@ modules: EI,TI
 - **★判据**：一次审批要能回答三问——**在哪发起的？批的是谁？范围到哪为止？**三问缺一，就等于让审批人凭界面猜。
 - **判重**：`awaiting approval` 3 处均为"草稿待批"与"禁用待批准作业"语境（产物状态、作业生命周期），无"新发现对象默认待批" · `requester identity` 0 · `root DM` 0。**提升层**：工具（审批面）／可复用 Skill。
 - 触发词：审批回发起处、不落在根 DM、可读≠可扩散、群 DM 无 owner 例外、发现即待批、策略钩子要可信主体。
+
+## §r1576B-4 · 审批旁注只引导不改参数；参数披露按渠道分级（全文见 `references/knowledge-base.md` §r1576B-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it` / `Shows MCP argument values in Control UI approval details for Codex and keeps both ends of long shell commands visible. Channel and push summaries still show only argument names for MCP calls`）：① 审批旁的说明是**引导**（准/不准之后该怎么办），**不得被当成参数修改**——真正要改参数就应重新发起一次审批；② 旁注**对能看该会话的所有人可见**，写之前按"群聊可见"标准约束；③ 参数披露分渠道：端内审批页显示参数值以便判断，**渠道/推送摘要只显示参数名**，避免把敏感值推到弱管控通道；④ 走 worker 或后续跟进的审批不支持旁注，别承诺。**提升层：工具（审批面）／工作流（人工介入设计）**。

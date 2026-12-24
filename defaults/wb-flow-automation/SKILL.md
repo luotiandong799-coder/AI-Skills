@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.1
+version: 1.31.2
 module: OI
 modules: OI,EI
 ---
@@ -13,13 +13,11 @@ modules: OI,EI
 # wb-flow-automation（事件驱动工作流的可靠用法）
 
 ## 适用边界
-
 - **适用**：用 n8n / Make / Pipedream / Activepieces / Dify 搭个人自动化（定时抓取、表单/webhook 触发、跨应用写入、通知推送），以及这些流程的报错排查、并发与队列调参、子流程拆分、平台迁移。
 - **不适用**：长事务的 Saga 补偿、断点续跑、死信队列设计 → 走 `ei-reliability`；子 agent 委派与回执 → 走 `wb-subagent-delegation`；平台选择只涉及"装什么工具"的治理 → 走 `wb-tool-governance`。
 - **硬规则**：任何"自动写外部系统"的流程，先定**幂等键 + 并发度**，再谈重试；平台默认值几乎都不是"有序执行"。
 
 ## r1354A-1 · 错误工作流的告警证据链是残缺的：触发节点出错时没有 execution.id/url，只有 retryOf 才带重试标记
-
 - **★错误处理是一个独立工作流，不是主流程里的一个分支**：n8n 在工作流设置里指定 Error Workflow，它必须以 `Error Trigger` 开头，可被多个工作流复用（`The error workflow must start with the Error Trigger` / `You can use the same error workflow for multiple workflows`）。→ 判据：**告警逻辑集中一份，别在每个流程里各写一遍通知节点**。
 - **★三类字段不是"总是有"**：`execution.id` 与 `execution.url` 都依赖"执行已落库"，而**主流程的触发节点自身失败时工作流根本没执行**，这两个字段直接缺失；`execution.retryOf` 只在"这次是失败执行的重试"时出现（`requires the execution to be saved in the database` / `only present when the execution is a retry of a failed execution`）。
 - **★触发节点失败的载荷形状不同**：错误发生在触发节点而非后续阶段时，`execution{}` 信息更少、`trigger{}` 信息更多（`There's less information in execution{} and more in trigger{}`）。→ 判据：**告警模板不能假定 execution.id 一定存在**，要按"触发期失败 / 执行期失败 / 重试"三型分别取证据；否则告警发出去了却点不进现场。
@@ -27,7 +25,6 @@ modules: OI,EI
 - **提升层**：工作流（告警证据链）／工具（n8n Error Trigger 字段语义）。触发词：Error Trigger、error workflow、execution.retryOf、trigger 节点失败、Stop and Error。
 
 ## r1354A-2 · 子工作流的输入契约三选一：字段定义 / JSON 示例 / 全收；有错就调不动，构建期靠 pin data
-
 - **★输入模式是三个真实选项**（`Define using fields below` / `Define using JSON example` / `Accept all data`）：字段型把"调用方必须提供什么"写成可校验的输入项；JSON 示例用样例对象声明类型；全收型不声明任何必填项，**子流程必须自己处理缺失与不一致**。→ 判据：**被多个父流程调用的子流程用字段型；一次性复用用 JSON 示例；全收型只给"数据形状确实不定"的场景，并显式写缺失处理**。
 - **★子工作流自身有错，父流程调不动**（`Sub-workflow mustn't contain errors ... the parent workflow can't trigger it`）。→ 判据：**先让子流程单独跑通再挂父流程**，否则父流程的失败会指向错误的位置。
 - **★构建期用真实数据靠 pin**：把父流程设为 `Save successful production executions = Save`，跑一次父流程，再从历史执行加载数据、钉在子流程触发节点上（`pin example data in the trigger node`）。→ 判据：**没有真实输入就不要在子流程里"猜字段"**；先取一次真数据再调结构。
@@ -35,7 +32,6 @@ modules: OI,EI
 - **提升层**：工作流（子流程拆分）／可复用 Skill（契约模板）。触发词：Execute Sub-workflow、Input data mode、Accept all data、pin data。
 
 ## r1354A-3 · 错误通知按"错误 × 流程 × 24 小时"去重，且测试态一律不通知
-
 - **★两类错误都要进同一套通知**：Pipedream 把错误分成**工作流错误**（超时、内存溢出）与**步骤错误**（代码/动作抛错、输入数据错误），两者都触发通知、都能被自定义处理器接住、都能从 REST API 取（`Two types of errors are raised`）。
 - **★去重粒度是三元组**：同类错误在**同一流程**内 24 小时最多一封邮件，换一个流程仍会再发（`at most one email, per error, per workflow, per 24 hour period` / `If a different workflow throws a TypeError, you will receive an email`）。→ 判据：**别把"没收到第二封"当成"只错过一次"**；高频错误要自己聚合计数，不能靠邮件条数估故障量。
 - **★测试/编辑态不产生任何通知**：未部署流程里的未处理错误既不发电邮，也不投给错误监听器；只有**已部署流程在真实事件上失败**才通知（`will not raise errors as emails, nor are they forwarded to error listeners`）。→ 判据：**"我本地测了没问题"证明不了线上告警通**；上线后必须用一次受控失败验证通知链路。
@@ -498,3 +494,7 @@ modules: OI,EI
 - **★指标有噪声就复制数据行**：同一 workflow 多次评测指标会抖（工作流本身或 LLM 型指标都有方差），把数据集每行**重复出现**等价于同一输入跑多次，用来平滑波动——不是改阈值掩盖抖动。
 - **提升层**：工作流（自动化评测接线）／可复用 Skill（评测接线检查单）。触发词：evaluation、评测节点、intermediateSteps、chat 输出被抢、sub-workflow 评测、数据行复制、指标噪声。
 ## r1511B-3 · 合并数据先判"合的是哪种东西"：三条流 / 同一节点多次执行 / 需要先比对（全文见 `references/r1511B-3_合并三路.md` 与 KB 同名小节）
+
+## §r1576B-2 · 周期任务跑满五轮才复查，改动须人确认且明说成本（全文见 `references/knowledge-base.md` §r1576B-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Reviews can start after five runs and may cost money` / `When it finds an improvement, it shows you a suggestion` / `Nothing changes unless you agree`）：定时/周期任务的自我优化有**启动门槛（≥5 次运行）**、**有成本**（复查本身要花钱，须提前说明）、**产出是建议不是新配置**（用户比对后选择"用新指令 / 暂不"）。判据：没有跑够样本的优化都是猜；自动改自己的指令必须先过人的确认。**提升层：工作流（周期任务治理）／可复用 Skill（自我优化门槛）**。
