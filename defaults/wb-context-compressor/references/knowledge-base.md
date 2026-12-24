@@ -13258,3 +13258,7 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★多 vault 必须点名**：`vault.scope: agent` 时每个 agent 一个库，命令要带 `--agent <id>`，网关客户端必须在 `wiki.*` 请求里传 `agentId`；`scope: global` 时该参数**无效**（传了也不会报错，容易误以为切了库）。
 - **判重**：`wiki lint` 0 命中 · `wiki apply` 0 命中 · `memory search` 2 处均为"检索工具名"，未涉及分流判据 · `doctor 退出码` 0 命中。与 wb-context-compressor 既有"双路召回"条目分工：那条讲**向量+关键词**两路，本条讲**可溯源 vs 泛召回**两路，且带维护动作（apply/lint/ingest）。重叠约 30%。**提升层**：工作流（知识库维护闭环）／可复用 Skill（检索分流判据）。
 - 触发词：wiki search vs memory search、不要手改生成段、lint 前置、doctor 非零退出、ingest 只收文本、agentId 必传。
+
+## r1579C-1 · 检查点是 best-effort，不是权威（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Model-written state is best-effort` / `depends on retained history and permitted tools`；与之互补的 r1177C-2 已落九段结构本身，本条只补"它的可信度边界"）：九段检查点由模型撰写，完整性取决于**还剩多少历史**与**允许用哪些工具**——历史被裁、工具被禁，模型只能漏项或写"不确定"。判据——**① 检查点里的结论要能追到原文/文件**，追不到就标"未经核实"；**② 恢复会话先校验关键事实**（目标、待办、关键路径）再继续，不把检查点当真值直接往下跑；**③ 需要零丢失的场景不能只靠检查点**，另存文件或索引；**④ 缺项按"未知"处理**，不按"无此事项"。反例：把检查点当权威，接着删掉它没提到的待办。**提升层：模型（自述状态的置信边界）／工作流（恢复前校验）**。触发词：best-effort 检查点、九段状态、恢复校验、工具受限漏项。

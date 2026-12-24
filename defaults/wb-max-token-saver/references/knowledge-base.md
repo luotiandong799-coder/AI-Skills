@@ -2705,3 +2705,7 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## §r1577B-1 · 限额中断后的"稍后重试"是一次性计时器：这些动作会静默取消它（全文见 `references/knowledge-base.md` §r1577B-1，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `you can schedule one retry and keep the chat open` / `Leaving the chat, disconnecting, editing your draft, switching models or sending a new message also cancels the timer` / `Models from the same provider may share the limit. Switching alone sends nothing`）：撞用量限额时保留半截回答并说明停因，只能**预约一次**重试（不是自动重试）。判据——**① 计时器的存活条件是"会话开着且连着"**；离开会话、断线、**编辑草稿**、切模型、发新消息都会取消它，**重连不会把它重启**（重连只是恢复连接，不恢复预约）；**② 续跑不会替你发出排队中的消息**；**③ 同 provider 的模型常共享同一限额**，要更快只能换到别家可用模型，而**"切换"本身不发送任何请求**，切完要显式点继续。**提升层：工作流（限额中断处置）／工具（计时器语义）**。
+
+## r1579C-3 · 预计算摘要的取用语义与失效条件（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Warm returns discard the prepared summary, cold returns require a still-valid summary, restarts clear in-memory preparation` / `Restricts cold compaction checkpoint calibration to the same model route`）：① 预热摘要有两种取用语义——**warm 可以在窗口紧时直接丢弃**（不能当命中率指标），**cold 必须仍有效**才可用；② **重启清空内存中的预备结果**，重启后不能假设“已经预计算过”；③ **校准值绑定同一模型路由**，换模型/换路由不能沿用长度与阈值经验；④ 适用范围要显式排除（定时任务、子代理、ACP、内部、自身拥有压缩的会话），否则会在不该压缩的上下文里触发。反例：把 warm 丢弃记成缓存失效，或换模型后继续用旧阈值。**提升层：工具（预计算缓存语义）／工作流（触发域排除）**。触发词：warm checkpoint、预备摘要、重启失效、跨路由校准、触发域。

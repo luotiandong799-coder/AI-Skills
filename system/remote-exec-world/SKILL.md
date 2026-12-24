@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.10.27
+version: 1.10.28
 agent_created: true
 module: SI
 modules: SI
@@ -358,3 +358,7 @@ description: >-
 ## r1578A-4 · 没有 deadline 的安静命令：拿句柄收结果，不要再跑一遍
 
 - 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Keeps quiet commands without a process deadline running` / `When background work is supported, callers waiting for results get a handle after two minutes` / `Use it to collect the result or wait for completion instead of running the command again` / `Deadlines still apply`）：无超时的长命令不会自己收尾，等待方在固定窗口（此例 2 分钟）后**拿到的是句柄，不是结果**。判据——**① 句柄是"同一件事的取件凭证"**：用它取结果或等完成；**② 重跑＝另起一个进程**，副作用翻倍（重复写、重复提交），而且第一个还在跑，两者会互相踩；**③ 超时策略仍在**：没有进程级 deadline 不等于没有调用方等待上限，等待上限到期应转"后台继续 + 稍后取件"，不是取消重来。反例：等不到输出就 Ctrl-C 再敲一遍同样的命令。**提升层：工具（进程句柄语义）／工作流（长任务取件）**。触发词：无输出、静默命令、等了很久、拿 handle 取结果、重跑同一条命令。
+
+## r1579C-4 · 检索类操作的两道前置边界：deadline 已过不启动新查询，空查询不静默成功
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `LanceDB starting recall searches after the deadline expired` / `queries succeeding silently`）：① **deadline 是启动闸门**：剩余预算已不够就不要发起，否则必然超时还占资源——“已经来不及”与“做不完”是两件事，前者不该开工；② **空/空白查询必须报错**，不能返回空结果，否则调用方会把“没输东西”读成“库里没有”；③ 两者都属**发起前**的输入与预算校验，不在超时后补救；④ 报告要能区分“超时未回”“输入为空”“确实无匹配”。反例：空查询返回 0 条，下游据此判定知识库为空。**提升层：工具（检索前置校验）／输出校验（空与无匹配分离）**。触发词：deadline 闸门、空查询静默成功、无匹配、发起前校验。

@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.237.4
+version: 1.237.5
 module: CI
 modules: CI
 ---
@@ -452,7 +452,6 @@ modules: CI
 - **提升层**：工具（预算闸设计）／工作流（成本口径）。触发词：spend limit、unknown price、时间闸、订阅成本。
 
 ## r1495B-2 · 用量记账的口径与幂等：单位是单次响应、缓存两种约定、先落盘再投递、持久 ack 才删（来源：`1jehuang/jcode` `docs/token-accounting-reliability.md`（SHA `ce5ec77cf472`，2026-12-21 r1495B 经 GitHub MCP 实拉）；逐串命中 `The authoritative accounting unit is a provider response, not a user turn or a session` / `Some providers include cached input inside input tokens, while others report disjoint buckets` / `Remove a pending report only after a positive durable database acknowledgment` / `Attribute delayed reports to the day the usage occurred`；全库 `disjoint buckets` 0 命中）
-
 - **★计数单位是"单次响应"，不是"一轮"也不是"会话"**：`An agent turn can make many responses`；**压缩请求与 sidecar 请求也消耗 token，必须单独列账**；**不要把上游 rollup 再累加进会话总量**——那是重叠流量，相加即重复计费。判据：**先定单位再谈总量**；"一轮花了多少"本身是聚合口径，不能和逐次响应账并列。
 - **★缓存有两种约定，别按一种算法套两家**：有的 provider 把 cached input **算在 input tokens 内**，有的报**互斥分桶**；v2 报文已是互斥桶，**再减一次缓存就是重复扣**。判据：**拿到 usage 先问"缓存是否已在 input 里"**，否则总量与金额都会错。
 - **★记账幂等四律**：① 先持久化再异步投递；② 重试与重启时**事件身份与发生时间不变**；③ 只在**持久化 ack** 之后删 pending（备份 firehose 写成功不算）；④ **去重保留窗口与重放接受窗口绑定**——剪了收据又接受旧重试，等于双计。
@@ -469,14 +468,12 @@ modules: CI
 - **判重**：库内既有条管工具输出外置与折叠，本条管**把重复编写的脚本本身资产化**；重叠约 25%。**提升层**：工具（块库）/ 工作流（脚本复用回路）。触发词：blocks、code mode、脚本固化、394 次、块库反例。
 
 ## r1503C-1 · Shell 输出该不该压，看命令语义分三类：精确读文件原样、单条盘点可压、读写混合不压（来源：OpenClaw《Tokenjuice》`https://docs.openclaw.ai/tools/tokenjuice`（5,211 字符，2026-12-21 r1503-C 实拉）；逐串命中 `Compacts noisy exec and bash results before they are fed back into the session` / `Keeps the original command execution untouched` / `Applies a safe-inventory policy: exact file-content reads stay raw, standalone repository-inventory commands can compact, and unsafe mixed command sequences stay raw` / `Keeps timeout and spilled-output results unchanged so OpenClaw's retry guidance and full-output links remain available` / `Keeps oversized output and whitespace-heavy output unchanged, including runs of whitespace separated only by terminal escape sequences` / `Keeps the original result if Tokenjuice fails to compact it` / `128 distinct selected working directories`；全库 `safe-inventory` 0 · `清单类命令` 0）
-
 - **★准入看"这条命令要产出什么"，不看长短**：精确读文件内容（`cat`/`sed -n`/单文件读取）**原文不动**；单条仓库盘点类命令（`ls`/`tree`/`git status`）**可压**；读与改混在一起的复合序列（`&&` 串起来、中间有写/删/装）**原文不动**。→ 判据：压了"待编辑的原文"，后面补丁就打不上；压了混合序列，就分不清哪段输出对应哪个动作。
 - **★只压回灌给模型的那一段，命令执行本身不碰**：压缩发生在"结果进会话之前"，不改变真实副作用。
 - **★四类一律不压**：超时结果（要保留重试指引）、已溢写到文件的结果（要保留全文链接）、超长输出、纯空白/转义序列堆砌的输出。→ 判据：这四类的价值在"链接与指引"，压掉就等于把可回取变成不可回取。
 - **★压不动就退回原文**：规则文件写坏了、匹配不到模板，返回原结果而不是截断或部分压缩。→ 判据：压缩器的失败模式必须是"多花 token"，不能是"少给内容"。
 - **★规则缓存要按工作目录数设上限**：用过的不同工作目录超过 128 个就释放编译后的规则缓存，旧 worktree 的规则集不常驻。**提升层**：工具（输出压缩准入）/ 工作流（回灌前分流）。触发词：safe-inventory、原文透传、溢出链接、压不动退回、规则缓存上限。
 ## r1506B-1 · 计价单位是"生产执行"而不是"运行次数"：按触发器类型分别计数，子流程与错误工作流不计（来源：docs.n8n.io《Executions》，4,797 字符，2026-12-21 r1506B 实拉；逐串命中 `only production executions count toward the quota` / `Count one execution every time the node fires, regardless of outcome` / `Count one execution only when new data is found. Polls that return no results don't count as an execution` / `Count one execution for every inbound request that activates the trigger. This includes requests with an empty body` / `only the parent (top-level) execution counts` / `Runs of a workflow set as an error workflow` / `Agents and workflows share this quota`）
-
 - **★只有生产执行计数**：触发器/调度/轮询自动起的算，编辑器里手动跑的（含测试）不算。→ 判据：搭建期反复手测看不到任何消耗；预算只能按生产路径估，"测了很多但配额没动"不是漏算。
 - **★四类触发器四种口径**：调度**每次触发都算**（不论成没成）；轮询**只有发现新数据才算**，空轮不计；webhook **每个进入并激活触发器的请求都算**，含空体 `{}`，但工作流启动前就失败的畸形请求不算。→ 判据：同样的"跑了几次"，贵的种类完全不同——高频调度最贵、轮询近乎免费、公网 webhook 连攻击性空请求都计费。
 - **★子流程与错误工作流不计费**：`Execute Sub-workflow` 只有顶层父执行算一次；设为 error workflow 的运行不算。→ 判据：把重活拆进子流程对配额是**免费**的，把错误处理挂成独立 error workflow 也不增成本。
@@ -496,5 +493,7 @@ modules: CI
 ## §r1575A-4 · 用量显示三律：实测与估算分列、长标识先裁剪、大历史有界但不丢已提交总量（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Shows corrected live context totals alongside estimated net prompt growth per measured tool step` / `Fixes long tool names clipping token estimates on phones` / `Bounds large-history Usage processing to prevent worker memory exhaustion while preserving recoverable committed totals`；全文见 `references/knowledge-base.md` §r1575A-4，本行仅留路由）
 - 要点：① **实测总量与估算增量并排但分列**，不许相加成一个数冒充账单；② 标识符过长会**挤掉估算结果**（展示层宽度影响计算正确性），先裁剪再估；③ 大历史聚合要有界（防内存耗尽），但截断后要保留**可恢复的已提交总量**，不能因为分页把总量算小。判据：问"这个数是测出来的还是估的、被裁掉的部分还算不算"。**提升层**：工具（显示与聚合）／工作流（用量口径分层）。触发词：实测与估算分列、长名裁剪、有界聚合、已提交总量。
 ## §r1577B-1 · 限额中断后的"稍后重试"是一次性计时器：这些动作会静默取消它（全文见 `references/knowledge-base.md` §r1577B-1，本行仅留路由）
-
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `you can schedule one retry and keep the chat open` / `Leaving the chat, disconnecting, editing your draft, switching models or sending a new message also cancels the timer` / `Models from the same provider may share the limit. Switching alone sends nothing`）：撞用量限额时保留半截回答并说明停因，只能**预约一次**重试（不是自动重试）。判据——**① 计时器的存活条件是"会话开着且连着"**；离开会话、断线、**编辑草稿**、切模型、发新消息都会取消它，**重连不会把它重启**（重连只是恢复连接，不恢复预约）；**② 续跑不会替你发出排队中的消息**；**③ 同 provider 的模型常共享同一限额**，要更快只能换到别家可用模型，而**"切换"本身不发送任何请求**，切完要显式点继续。**提升层：工作流（限额中断处置）／工具（计时器语义）**。
+
+## r1579C-3 · 预计算摘要的有效期与适用范围：可丢、须有效、重启清空、跨路由不共用（全文见 `references/knowledge-base.md` §r1579C-3，本行仅留路由）
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Warm returns discard the prepared summary, cold returns require a still-valid summary, restarts clear in-memory preparation` / `Restricts cold compaction checkpoint calibration to the same model route`）：① 预热摘要有两种取用语义——**warm 可以在窗口紧时直接丢弃**（不能当命中率指标），**cold 必须仍有效**才可用；② **重启清空内存中的预备结果**，重启后不能假设“已经预计算过”；③ **校准值绑定同一模型路由**，换模型/换路由不能沿用长度与阈值经验；④ 适用范围要显式排除（定时任务、子代理、ACP、内部、自身拥有压缩的会话），否则会在不该压缩的上下文里触发。反例：把 warm 丢弃记成缓存失效，或换模型后继续用旧阈值。**提升层：工具（预计算缓存语义）／工作流（触发域排除）**。触发词：warm checkpoint、预备摘要、重启失效、跨路由校准、触发域。

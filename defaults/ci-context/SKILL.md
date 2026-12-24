@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.38
+version: 2.31.39
 module: CI
 modules: CI
 ---
@@ -463,7 +463,6 @@ modules: CI
 - **提升层**：工作流（重启前后的核对顺序）／可复用 Skill（"重启三查"：外部动作、后台命令、待审批）。
 
 ## r1548C-3 · doctor 是"会改东西"的自检：先只读 lint，再谈修复；它的迁移会动你的指令文件与插件配置（来源：docs.openclaw.ai `gateway/doctor/checks`，5,406 B，2026-12-23 r1548C 实拉；逐串命中 `To see findings without changing anything, use read-only lint mode` / `Moves a workspace TOOLS.md into the ## Tools section of AGENTS.md and archives the original` / `If the move would let more users read your notes, it keeps both files and warns` / `When plugins.enabled is false, it leaves plugin entries alone` / `Warns when plugins.allow blocks plugins that your tool policy needs` / `Warns when a SQLite database is on NFS, SMB, or SSHFS` / `May leave a temporary SQLite snapshot directory behind on NFS` / `Skips MCP connections during an update` / `openclaw doctor --lint --only core/doctor/runtime-tool-schemas` / `Reports model logins that expired, will end within 24 hours, or are in cooldown` / `It does not change your model choices` / `stop that process before you rerun Doctor`）
-
 - **★默认会写盘，检查前先只读**：`doctor` 会先提议更新、重建 Control UI、要求重启网关、改配置键、迁移状态文件——要只看结论就用**只读 lint 模式**（`--lint`，可按 `--only <check-id>` 收窄）。
 - **★它会动你的指令文件**：把工作区 `TOOLS.md` 合并进 `AGENTS.md` 的 `## Tools` 段并**归档原件**；如果合并会让更多人读到你的笔记，就**两份都留并告警**。→ 判据：跑完先看 `AGENTS.md` 有没有被改写。
 - **★两条"它故意不动"的边界**：`plugins.enabled: false` 时**不动**任何插件条目；只列出你正在用的**废弃模型**并提示替代，**不替你换模型**（换不换是你的事）。
@@ -473,7 +472,6 @@ modules: CI
 - **提升层**：工具（lint/only 用法与副作用清单）／工作流（更新后补验 MCP）／可复用 Skill（"自检前先只读"）。
 
 ## r1549A-2 · 会话历史按"首次运行账号"归属重放：换号即断供，`/new` 才重开（来源：docs.openclaw.ai `gateway/cli-backends` §Sessions，25,751 B，2026-12-23 r1549A 一手实拉；逐串命中 `Saved history is replayed only to the account that first ran the session` / `No saved history for that turn or any later CLI turn in the session, even after switching back` / `A native login is unidentified unless you set` … `attestNativeLogin: true` / `A fresh CLI session receives at most 12,288 characters of history by default` / `but not token rotation` / `Changed MCP tool names also do` / `reason=transcript-missing`）
-
 - **★历史有"账号归属"，不是"会话归属"**：保存的历史只回放给**第一次跑这个会话的账号**。账号可以是静态凭证（API key / subscription token）、具名 OAuth 账号、或经认证的原生登录；**原生登录默认"未识别"**，要显式开 `attestNativeLogin` 才算。→ 判据：多账号轮换时先确认"这次跑的账号是不是当初那个"，否则历史静默消失。
 - **★断供是单向的，切回去也不恢复**：一旦记录过账号，换成别的账号或"认不出"的账号，该回合**及此后该会话所有 CLI 回合**都不再给历史——**切回原账号也不恢复**。transcript 本体没删，仍可用 `sessions_history` 读。→ 判据："切回来接着聊"是幻觉，唯一重置口是 `/new`（fork 继承父状态、compact 不清它）。
 - **★重置触发清单要背下来**：`/reset`、每日/闲置 reset 策略、auth profile id 变、静态 API key 变、静态 token 变、OAuth 身份变都会开新 CLI 会话，但**token 轮换不算**；**MCP 工具名变化**也算，日志 `reason=prompt-tools`。→ 判据：改了 MCP 工具集却纳闷"上下文怎么没了"，看这条日志就对上号。
@@ -492,9 +490,10 @@ modules: CI
 - **判重**：`Older history omitted` 0 · `never uses another summarizer` 0 · `SIWC` 0；与 §r1494A-2（上限是压缩预算不是发送上限）、§r1488A-2（四钩契约）同族但讲**失败路径与留痕**，重叠约 30%。**提升层**：工作流（压缩失败处置顺序）／工具（超时与日志码）／可复用 Skill（压缩前自检）。触发词：compaction timeout、never uses another summarizer、Older history omitted、260,000、SIWC、transcript 镜像不全。
 
 ## §r1576B-1 · 旁路提问：可读上下文、但答问不进主历史（全文见 `references/knowledge-base.md` §r1576B-1，本行仅留路由）
-
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `We’ve rebuilt /btw and /side so OpenClaw can use your saved conversation, read files and look things up when permitted, all while it keeps working on your original task. The question and answer stay out of the main conversation’s history` / `The one-off reply stays visible in messaging apps but isn’t added to OpenClaw’s chat history`）：主任务跑到一半的旁支问题（"那份酒店确认单里含不含早餐"）应当**能读主上下文**，但**问答都不写回主历史**——回复对用户可见即完成使命。判据：旁路的判据是"是否污染后续推理"，不是"是否回答"；边界是**只读许可**（能读文件/能查资料由授权决定，而非默认全开）。**提升层：工作流（旁路问答隔离）／模型（避免一次性提问长期占上下文）。** 
 
 ## §r1576C-1 · 旁路副本的截断点=最后一条完成的回复；"界面隐藏"不等于"模型没看见"（全文见 `references/knowledge-base.md` §r1576C-1，本行仅留路由）
-
 - 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `If your agent is busy, the copy ends at the last completed reply` / `Show context reveals earlier messages the agent can see even when hidden` / `Neither your question nor the answer goes back to the original chat automatically`）：旁路（side）对话拷贝主线上下文时，**边界取"最后一条已完成的回复"**——正在进行中的半成品不得被拷进去，否则旁路会基于未定稿状态作答；同时要区分**用户可见的历史**与**模型可见的上下文**，界面折叠/隐藏的消息仍可能进了模型视野，审查时须能"显示实际入模的那一份"。**提升层：工作流（上下文快照边界）／工具（可见性双视图）**。
+
+## r1579C-2 · 压缩不能递归删证据：未引用的用户原话、引文空白、进行中的工具进度都要留（全文见 `references/knowledge-base.md` §r1579C-2，本行仅留路由）
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `dropping earlier uncited user quotes or stripping significant whitespace from quoted text` / `preserves tool progress across mid-turn compaction`）：压缩会反复发生，第二次压缩会把第一次留下的细节再筛一遍——**递归删证据**。判据——**① 用户原话即使当前没被引用也是证据**，压缩后要留（或留可回溯指针），“没引用”不等于“不重要”；**② 引文里的空白/缩进是语义**（代码、表格、层级），去空白等于改内容；**③ 压缩发生在回合中途时，必须保留工具进度**（哪些已跑完、哪些待续），否则恢复后重跑或漏跑；**④ 压缩后自检三问**：原话还在吗？缩进还在吗？刚才那步算完成了吗？反例：为了压到预算，把用户三小时前那句约束删了。**提升层：模型（多轮压缩的证据守恒）／输出校验（压缩后自检清单）**。触发词：二次压缩、未引用原话、空白语义、工具进度、递归删证据。

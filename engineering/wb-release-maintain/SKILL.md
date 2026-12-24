@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.15
+version: 1.225.16
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -458,7 +458,6 @@ modules: EI
 - **判重**：库内 `undecidable` 0、`不可测量` 0、`版本表格` 0；与 `wb-release-maintain` 既有"版本号纪律"重叠约 30%，增量在**三类静默漂移清单 + 真起服务探字段 + undecidable 三态退出码**。**提升层**：工具（三查脚本）/ 工作流（发布后顺序）。
 - 触发词：silent drift、版本表漂移、契约探针、字段被改成 null、散文版本提及、undecidable 退出码 2、测不到不算一致、生成物禁手改。
 ## r1502C-3 · 大版本升级先换环境再换版本：身份密钥随数据同搬、原地升级会留下不兼容的可选依赖、先隔离实例试导入（来源：docs.langflow.org `release-notes`，1.14.x 版，6,308 字符，2026-12-21 r1502C 实拉；逐串命中 `An in-place package upgrade can retain incompatible optional providers` / `preserves the instance's database, encryption key, files, and knowledge storage` / `Keep backups taken before the first new-version startup` / `Install the new version in a new virtual environment` / `Python 3.10 support is discontinued` / `templates only support top-level fields` / `headers are no longer accepted` / `Create backup flow before updating`；与 r1388C-1/r1388C-2 分工：那两条管回退点与原地迁移的硬前置，本条管"选哪种升级方式 + 身份密钥必须同搬"）
-
 - **★默认路径是新环境装新版本，不是原地升级**：官方明确**原地包升级会保留旧全量安装里不兼容的可选 provider**；正确做法是新虚拟环境/新容器装新版本，把 flows 导入测试，主安装保持可用。
 - **★必须随数据同搬的四样：实例数据库、加密密钥、文件、知识库存储**。密钥不搬 → 数据还在但已存的凭据/密钥字段解不开，表现为"升级后全都要重配"。→ 判据：迁移清单里没有"密钥"这一行 = 迁完必返工。
 - **★首次用新版本启动前先留备份**，否则回退点消失（r1388C-1 同轴，此处是它的操作前置）。
@@ -480,11 +479,9 @@ modules: EI
 - 要点：① 升级含 schema 迁移时，**先探有没有未受管进程占着那个库**；② 会阻塞就在**替换包之前停手**，并报出待执行变更与占用 PID，让人先停；③ 不能"先换包再看能不能迁"——换完迁不动，回退面更大。判据：升级前问"这次迁移谁会让路"。**提升层**：工作流（升级前置探测）／工具（占用者识别）。触发词：迁移前探占用、unmanaged Gateway、停手点名 PID。
 
 ## §r1575C-2 · 换进程先交还状态句柄；启动先结算未完成升级计划（全文见 `references/knowledge-base.md` §r1575C-2，本行仅留路由）
-
 - 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `releasing database custody before starting the replacement process` / `settling pending upgrade plans before loading config` / `If an interrupted upgrade plan is invalid or unreadable, Gateway startup refuses to proceed and preserves the plan file for recovery`）：更新/重启换进程前的动作顺序固定为「**先交还 SQLite 状态句柄，再起新进程**」，带着句柄启动替换进程会互相锁死；启动顺序固定为「**先结算未完成的升级计划，再加载配置**」——否则读到旧元数据或跳过恢复；计划文件非法/不可读时**拒绝启动并保留计划文件**，不许"跳过继续跑"。判据：任何"换进程"与"读配置"的动作，前面都必须有一个"先清未结算事务"的步骤。**提升层：工作流（启动与交接时序）**。
 
 ## §r1576A-2 · 升级失败回滚要保住"已迁走的数据"与"原文件可再导入"（全文见 `references/knowledge-base.md` §r1576A-2，本行仅留路由）
-
 - 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Keeps existing chats available after a failed update rolls back, even if OpenClaw had already started moving them to the new database` / `OpenClaw keeps the original chat files available for another import if you restart or retry the update`）：回滚的目标不是"回到旧版本"，而是"**旧数据仍可读、且原文件还在，能再导一次**"。半迁移状态最常见的事故是：新库写了一半、旧索引已删，回滚后两边都不完整。判据：迁移类升级先保证「原文件只读副本」在回滚窗口内不删；回滚验收要能打开升级前的历史，而不是只看进程起来了。**提升层：工作流（升级/回滚时序）**。
 
 ## §r1576C-2 · 预演 exit 0 也可能"不可升级"：必须读结构化失败清单（全文见 `references/knowledge-base.md` §r1576C-2，本行仅留路由）
@@ -497,3 +494,6 @@ modules: EI
 ## r1578A-1 · 升级/重装的结局是四态机，「不确定」不是失败、取消也不是原子回滚（全文见 `references/knowledge-base.md` §r1578A-1，本行仅留路由）
 ## r1579A-1 · 恢复/回滚时“库+它的诊断日志”必须成对搬，顺序固定为 停服务→快照→导出新诊断→恢复旧备份（全文见 `references/knowledge-base.md` §r1579A-1，本行仅留路由）
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `keep the database and its matching private log directory together` / `export newer diagnostics and restore your pre-upgrade backup to a fresh location` / `A crash can lose recent diagnostics even after a turn finishes` / `Keep a pre-upgrade backup because older versions cannot read these logs`）：诊断日志拆成独立文件后，"库"不再是一个文件而是一个**集合**（库 + 匹配的私有日志目录）。判据——**① 成对搬**：只搬库，恢复后当轮诊断读不到；只搬日志，日志会挂到别的库上；**② 顺序固定**：停服务 → 取当前快照 → 导出更新的诊断 → 把升级前备份恢复到**新位置**，顺序反了就是拿新日志配旧库；**③ 日志不是事后可补的**——崩溃会丢最近诊断，即使那一轮已经跑完，所以升级前必须先留备份；**④ 老版本读不了新格式日志**，回滚前先把新诊断导出留存。反例：升级后把 state 目录整体覆盖回去，库回来了、日志与新库对不上。**提升层：工作流（备份/回滚配对与顺序）／工具（诊断目录定位）**。触发词：成对备份、库与日志、回滚顺序、升级前备份、诊断丢失。
+
+## r1579C-5 · 代码降级不会回退 `doctor --fix` 改过的配置：版本与配置要分别回滚（全文见 `references/knowledge-base.md` §r1579C-5，本行仅留路由）
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `configuration changes are not reversed automatically by a code downgrade`）：--fix 类工具会**就地改配置、迁移数据**；把代码降级后，配置仍是新格式，二者不配套就会出“程序在跑、行为不对”。判据——**① 回滚清单分三层**：代码 / 数据 / 配置，各有版本与回滚步骤；**② 回滚前先导出配置 diff**，否则无法分辨哪些字段是 --fix 改的；**③ “程序起来了但行为不对”先查配置版本**，不要继续降级；**④ 升级前留一份配置快照**，与数据快照同批。反例：降级后旧版读到新配置字段，静默用默认值覆盖用户设置。**提升层：工作流（回滚分层）／工具（配置快照）**。触发词：doctor --fix、配置不回退、三层回滚、配置快照。
