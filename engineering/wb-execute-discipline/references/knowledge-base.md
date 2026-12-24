@@ -28057,3 +28057,12 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 
 ## r1580C-5 多值输入按参数边界分开传，不要拼成一条
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `receiving all your inputs together when they expect separate values` / `Quoted filenames with spaces stay together`）：技能命令期待多个独立值时（比如要比较两个文件名），把多个输入拼成一条字符串会让它只收到一个参数；带空格的文件名必须整体加引号，不能被拆开。→ 判据：**传参前先确认参数个数与边界**，每个值一个参数位；拼字符串只在目标明确接受单串时用。排查“命令只处理了第一个输入”时，先数参数个数。**提升层**：工具（参数传递）／工作流（传参自检）。触发词：separate values、quoted filenames、参数边界、只处理第一个。
+
+ · 检查结果“不确定”不等于“被占用”：无关项的不确定不得阻塞，必需项须逐项确认空闲（来源：同上，逐串命中 `Fixes a false busy error when you force the Gateway to start on a specific address` / `If the scan finds no listener, an inconclusive check on an unrelated address no longer blocks startup` / `Every required address must still be confirmed free`）
+
+- **★占用的三态要分开处理**：free / occupied / **inconclusive**。把 inconclusive 当 occupied，就会出现“其实没人在用，但启动被拒”的假 busy；把 inconclusive 当 free，则会真撞端口。
+- 规则：**与本次启动无关的地址，其不确定结果一律不阻塞**；**本次真正需要的地址必须逐个确认 free**（不是“整体看起来没问题”）。
+- 与 §wb-ponytail 的三态语义分工：那里管“验证结论怎么写”，这里管**“不确定”在阻塞判定里的权重**——默认权重必须是“不阻塞无关项、严格卡必需项”。
+- 落地：把探测结果记成结构化的 `address → state`，启动条件写成 `all(required) == free`，而不是 `not any(occupied)`。
+- **提升层：工具（探测三态与启动门条件）／工作流（启动前排障顺序）**。触发词：假 busy、端口占用、inconclusive、启动阻塞、必需项、三态。
+

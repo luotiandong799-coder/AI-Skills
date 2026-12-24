@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.20
+version: 1.562.21
 agent_created: true
 module: EI
 modules: EI
@@ -397,30 +397,22 @@ modules: EI
 ## r1453A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-1 正文预算下沉）
 ## r1456C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-2 正文预算下沉）
 ## r1460B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1463B-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1463B-3 · 全文已下沉至 references/knowledge-base.md
 ## r1463C-3 · 全文已下沉至 references/knowledge-base.md
 ## r1464A-1 · （全文已下沉 `references/knowledge-base.md` 同名小节，内容零丢失）
-
 ## r1464A-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
-
 ## r1465A-1 · 工具调用成功不等于任务完成：证据—计划—结果三契约（来源：arXiv 2612.10222）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1468A-2 · 命中不等于该用：注入前先估增益与下行风险，最多插一条（来源：arXiv 2612.24730《T²-Cache》，2026-12-20 实拉 abs 摘要）
 （正文已下沉至 `references/knowledge-base.md`）
 
 ## r1469A-3 · 进度状态一致性：每步问三句
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1472B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474B 预算下沉）
-
 ## r1474B-3 · 跨机器执行：每个端点一条闭环，退出码不算验收，成功命令沉淀成"按环境键控"的配方（来源：arXiv 2612.28507《One Intent, Many Machines: Context-Grounded, Closed-Loop LLM Orchestration of Heterogeneous Endpoint Fleets》，2026-12-17 提交，**设计论文、无实证数据**，2026-12-20 r1474B 实拉；逐串判重 `2612.28507` 0 · `Switchboard` 0）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1476B-3 · 工具调用的两种病：单次"笨拙调用"与跨多步"绕路"；治法是在发出前盯调用、在继续推理前盯反馈（来源：arXiv 2611.19275《Beyond Clumsy Agentic Tool Calling: How Cueing and Spotting Make the Difference》，2026-11 提交；2026-12-20 r1476B 实拉摘要；逐串判重 `2611.19275` 0 · `ToolPulse` 0 · `detour` 0）
@@ -498,3 +490,11 @@ modules: EI
 ## r1580C-5 多值输入按参数边界分开传，不要拼成一条
 
 - 见 references/knowledge-base.md §r1580C-5（多值按参数边界分开传；带空格文件名整体加引号）。
+ · 检查结果“不确定”不等于“被占用”：无关项的不确定不得阻塞，必需项须逐项确认空闲（来源：同上，逐串命中 `Fixes a false busy error when you force the Gateway to start on a specific address` / `If the scan finds no listener, an inconclusive check on an unrelated address no longer blocks startup` / `Every required address must still be confirmed free`）
+
+- **★占用的三态要分开处理**：free / occupied / **inconclusive**。把 inconclusive 当 occupied，就会出现“其实没人在用，但启动被拒”的假 busy；把 inconclusive 当 free，则会真撞端口。
+- 规则：**与本次启动无关的地址，其不确定结果一律不阻塞**；**本次真正需要的地址必须逐个确认 free**（不是“整体看起来没问题”）。
+- 与 §wb-ponytail 的三态语义分工：那里管“验证结论怎么写”，这里管**“不确定”在阻塞判定里的权重**——默认权重必须是“不阻塞无关项、严格卡必需项”。
+- 落地：把探测结果记成结构化的 `address → state`，启动条件写成 `all(required) == free`，而不是 `not any(occupied)`。
+- **提升层：工具（探测三态与启动门条件）／工作流（启动前排障顺序）**。触发词：假 busy、端口占用、inconclusive、启动阻塞、必需项、三态。
+

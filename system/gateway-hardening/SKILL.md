@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.28
+version: 1.18.29
 agent_created: true
 module: SI
 modules: SI
@@ -45,7 +45,6 @@ description: >-
 - **判据**：把"同公司子域"当可信源 ⇒ 一个子域被控即全站被读。**提升层**：工具（安全默认头与 cookie 属性）／可复用 Skill（评审清单）。
 
 ## r1389C-1 · 出站走"单客户端 + DNS 后判定"：私网/回环/特殊地址一律拒、不跟随重定向
-
 - **来源**：Pipedream《Network Access》（pipedream.com/docs/conduit/deploy/network，212,841 B，2026-12-17 r1389C 实拉；命中 `goes through a single hardened client` / `checked after DNS resolution` / `never follows redirects` / `requires https` / `a reply over the cap is refused rather than truncated`）。
 - **★出站收敛到一个客户端**：所有 HTTP 出站（固定主机与管理员配置的）都过同一客户端，规则只在一处维护。
 - **★私网判定在 DNS 之后**：拒绝私网、回环、链路本地与其他特殊用途地址——**按解析结果判**，所以"域名解析到内网"同样被拦；NAT64（`64:ff9b::/96`）与 6to4（`2002::/16`）要取出它承载的 IPv4 再判，local-use NAT64 / IPv4-compatible / IPv4-translated / Teredo 无论带什么 IPv4 都拒。
@@ -53,7 +52,6 @@ description: >-
 - **判据**：内网服务偶发被拦、报 `blocked: connection to special-use address …` ⇒ 这是 SSRF 防护在起作用，不是 bug。**提升层**：工具（出站客户端默认值）。
 
 ## r1389C-2 · 私网放行是"精确主机名例外"，不是可调模式：非法即拒启动、改了要重启
-
 - **来源**：同上（命中 `CONDUIT_SAFEHTTP_ALLOWED_PRIVATE_HOSTS lists exact hostnames` / `Hostnames only. No URLs, ports, IP addresses, CIDR ranges, or wildcards` / `an invalid entry refuses to boot rather than silently weakening the protection` / `Subdomains are not covered` / `Read at boot` / `CONDUIT_SAFEHTTP_ALLOW_LOCALHOST is for development only`）。
 - **★白名单只收主机名**：不许 URL、端口、IP、CIDR、通配；**匹配精确、子域不自动覆盖**（要逐个列）。
 - **★非法条目拒绝启动**：宁可起不来，也不静默放宽——这是"配置错误必须响亮"的典型实现。
@@ -62,7 +60,6 @@ description: >-
 - **判据**：放行后仍 404/证书错 ⇒ 查 https 与证书是否匹配该主机名，别去关校验。**提升层**：工作流（私网访问的申请与重启）。
 
 ## r1389C-3 · 出站面要能枚举：固定主机 + 按功能触发；豁免必须逐项说明理由
-
 - **来源**：同上（命中 `Conduit needs no inbound access beyond the port it listens on` / `no phone-home, license check, or update poll` / `Each is contacted only when the feature next to it is in use` / `Three exemptions bypass this client` / `They are tenant-supplied, so they are not exempt`）。
 - **★能回答"它到底连谁"**：固定主机清单（各自用途 + 何时被联系）+ 管理员配置的主机（IdP、上游 MCP、OpenAPI/GraphQL、SMTP、遥测导出器、OAuth 客户端元数据）；不用该功能就永不解析该主机。
 - **★没有回连家**：无 phone-home、无 license check、无 update poll——出站面越小越可审计。
@@ -70,7 +67,6 @@ description: >-
 - **判据**：出口过滤配不出来 ⇒ 说明出站面没被枚举过。**提升层**：工作流（出站清单）／可复用 Skill（豁免审批表）。
 
 ## r1394C-1 · 重建沙箱是"删数据"动作：远端工作区被删后按本地重播种，--force 也不绕所有权检查
-
 - **来源**：docs.openclaw.ai/cli/sandbox（270,917 B，2026-12-17 r1394C 独立重拉；逐串命中 `For ssh and OpenShell remote, recreate matters more than with Docker: the remote workspace becomes the source of truth after the initial seed, recreate deletes that remote workspace for the selected scope, and the next run reseeds it from the current local workspace` / `Recreation requires exclusive offline ownership of the selected state directory` / `If its Gateway is running, the command refuses before inspecting or removing runtimes` / `--force does not bypass this ownership check` / `Pass exactly one of --all, --session, or --agent` / `If you do not know the exact scope, keep the registry intact; do not guess a key, broaden to --all, or rewrite its recorded target to bypass validation` / `An unrelated runtime on another Podman connection or an unavailable backend does not block --session or --agent`）。
 - **★recreate 在 ssh / OpenShell 远端上是破坏性操作**：首次播种后**远端工作区才是真相**；recreate 会**删掉该作用域的远端工作区**，下一次运行再从当前本地工作区重新播种——远端做过的工作直接丢。
 - **★`--force` 只跳过确认，不跳所有权**：必须独占离线持有状态目录；**Gateway 还在跑就直接拒绝**（连检查都不做）。正确顺序是：由服务所有者停掉 Gateway → 等所有权释放 → 再跑。
@@ -80,7 +76,6 @@ description: >-
 - **提升层**：安全（破坏性操作边界）+ 工具（CLI 语义）。
 
 ## r1394C-2 · 审批三档 + 宿主策略才是最终真相：保存用快照哈希 CAS，不确定回复不回落本地写
-
 - **来源**：docs.openclaw.ai/cli/approvals（299,306 B，同轮实拉；逐串命中 `openclaw approvals pending` / `resolve < id > <allow-once|allow-always|deny>` / `The host approvals document is the enforceable source of truth` / `Requested tools.exec policy can narrow or broaden intent, but the effective result is derived from host rules` / `Saves retain their snapshot-hash compare-and-set check; a stale hash requires reloading and reapplying the edit` / `Missing credentials, an older Gateway, or an uncertain reply never falls back to a direct local write` / `After an uncertain save, inspect openclaw approvals get --json before retrying` / `If a supplied id64_ value matches both a literal raw id and the decoded display token for another approval, the CLI rejects it as ambiguous`）。
 - **★批准只有三档，没有"永久默认放行"这回事之外的中间态**：`allow-once` / `allow-always` / `deny`（可带 `--reason`）；`pending` 里能看到请求年龄、到期时间、命令摘要与 id。
 - **★"我设的策略"不等于"实际执行的策略"**：宿主审批文档是**可执行的最终真相**；上层 `tools.exec` 只是收窄/放宽意图，最终结果从宿主规则推导。→ 判据：改完审批以为生效却没变，去读 `approvals get` 的合并视图，别只看上层配置。
@@ -91,7 +86,6 @@ description: >-
 - 判重：`engineering/agent-capability-assembly` r1392C 讲护栏 fail-open（审批没人接就放行）；本条讲**审批如何落地与如何确认落地**（三档/宿主真相/CAS/不回落），分工在"写入正确性"而非"失效模式"。
 
 ## r1397A-1 · 声明式权限不等于生效：RBAC 表在、API 照样 200，但没有执行插件就全放行（来源：docs.langflow.org/authorization，52,400 B，2026-12-17 r1397A 实拉；逐串命中 `Role-based access control on this page requires a plugin` / `without that plugin, all requests pass regardless of roles or shares` / `Langflow seeds three built-in system roles ... These roles cannot be deleted` / `Role assignments take effect only after an enforcement plugin is registered` / `Without a plugin, API responses succeed but access is not restricted` / `Write an audit log row for every authorization decision and share-administration action`）
-
 - **★权限被拆成两层：角色/赋值/分享是数据模型，判定靠执行插件**。平台把表建好、接口给你调，但"谁来判"是插件——两层可以只装上面那层。
 - **★缺执行器时是"无声 fail-open"**：所有请求照常通过，创建角色、分配角色、查分享全部返回成功，**唯独访问没被限制**。→ 判据：配完 RBAC 必须拿一个**应当被拒**的账号实测一次 403/拒答，测不到拒绝就等于没配；平台的成功响应不是验收证据。
 - **★系统角色是策略同步的起点、不可删**：三个内置角色供插件对齐用，删它们等于改基线。
@@ -100,7 +94,6 @@ description: >-
 - **提升层**：工具（平台 RBAC 语义）／工作流（上线验收必含"拒一次"）／可复用 Skill（权限上线检查单）。
 
 ## r1397A-2 · 审计与变更同一事务：事件写不进就回滚；删资源不删事件，排除清单只改未来（来源：docs.langflow.org/audit-logging，56,361 B，同轮实拉；逐串命中 `records an append-only history of flow and project changes: who made the change, which resource it was, when it happened, and whether it succeeded` / `saves a flow or project change and its event in the same database transaction. If the event cannot be saved, the change is rolled back` / `By default, events are stored for 90 days` / `Cleanup deletes according to the event's time` / `Deleting a flow, project, user, or API key does not delete its associated events` / `LANGFLOW_AUDIT_EXCLUDE_EVENTS=project:delete,flow:*,*:delete` / `The setting does not delete events that were already stored` / `Another user can view events for flows they own and events they made themselves`）
-
 - **★审计不是异步旁路，是变更的一部分**：事件与变更**同一事务**，事件写不进就**回滚变更**。→ 判据：审计表写失败时业务是否还能提交；能提交的"审计"只是日志，不是留痕。
 - **★一条事件记四件事**：谁、哪个资源、什么时候、**成功与否**；同一 HTTP 请求的多条事件共享一个请求 id，成功事件还列出被写入的字段名——回滚要能按请求 id 聚合。
 - **★保留与清理按"事件时间"算，默认 90 天**；改保留天数只影响将来的清理，不追溯。
@@ -498,3 +491,10 @@ description: >-
 ## r1580B-4 网络特权选项：同意只是放行，告警不消
 
 - 见 references/knowledge-base.md §r1580B-4（网络特权需显式同意、重建重确认、同意后审计仍标记）。
+## r1581B-3 · 附件按“谁要读”过滤，正文照发并回失败说明；相对路径不得绕过发送者读权限（来源：同上，逐串命中 `Fixes relative workspace attachments bypassing the sender’s read permissions` / `Leaves out local files the requesting room cannot read when a reply goes back to that room in the same session` / `The room still gets the text and a failure notice` / `Stops automatic room introductions from attaching local files`）
+
+- **★权限检查的键是“接收方”，不是“发起方”**：同一会话里，agent 自己读得到某个本地文件，不代表回给那个房间时可以带附件。→ 判据：**发送前按接收方的可读集合过滤附件**，不是按 agent 的权限。
+- **★相对路径是绕过口**：工作区相对路径解析后可能指向发送者读不到的位置——路径解析完之后必须再回到“发送者的权限域”检查一次，而不是解析成功就放行。
+- **★部分失败要显式**：读不到的文件**从附件里去掉，正文照发，并附一条失败说明**；不要整条消息失败（用户拿不到文字），也不要静默丢附件（用户以为发出去了）。
+- **自动消息收紧**：自动化的“自我介绍/问候”类消息**不附本地文件**——这类消息无人逐个确认附件，风险最高。
+- **提升层：工具（附件权限过滤）／工作流（部分失败的三段式回报：正文 + 已附 + 未附原因）**。触发词：附件、相对路径、读权限、房间、部分失败、自动消息。

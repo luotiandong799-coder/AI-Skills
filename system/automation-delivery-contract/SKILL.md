@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.10
+version: 1.40.11
 agent_created: true
 module: SI
 modules: SI
@@ -83,14 +83,12 @@ description: >-
 - **提升层**：工具（入站数据契约）+ 工作流（校验顺序）。
 
 ## r1393C-1 · 定时任务有三处独立的时区默认，跨时区设置最容易只差一个"没带 --tz"
-
 - **来源**：OpenClaw《Automation troubleshooting》（docs.openclaw.ai/automation/cron-jobs/troubleshooting.md，11,458 B，2026-12-17 r1393C 实拉；逐串命中 `Cron expressions without --tz use the gateway host timezone` / `at schedules without timezone are treated as UTC` / `Job activeHours has its own timezone (user, local, or an IANA zone), independent of the cron expression's --tz` / `For cron schedules, verify timezone (--tz) vs the host timezone`）。
 - **★三处默认各不同**：cron 表达式不写 `--tz` → 用**网关主机时区**；一次性 `at` 不写时区 → 按 **UTC**（不是本地）；`activeHours` 有自己的时区（`user`/`local`/IANA），**与 cron 的 `--tz` 互不覆盖**。
 - **判据**：设完"明天 9 点提醒"差 8 小时，先看是不是走 `at` 且没给时区（默认 UTC）；改 `--tz` 也不会改 `activeHours` 的窗口。
 - **提升层**：工作流（调度口径）+ 工具（参数默认值）。
 
 ## r1393C-2 · 运行状态 `ok` 只代表"agent 回了话"：exec 失败被回复吞掉，要另读 diagnostics
-
 - **来源**：同上（逐串命中 `A run can finish ok after an exec call fails and the agent replies` / `Check diagnostic: in openclaw automations show <jobId> or diagnostics in run history` / `unresolved exec failures produce a warning without exposing command arguments` / `A recovered final answer replaces a stale shell warning, but an unrecovered failure or typed execution denial remains an error` / `This also applies to node_exec, gateway_exec, and sandbox_exec`）。
 - **★状态与证据分开**：`ok` 是"这一轮结束且 agent 给出了答复"，不等于里面的命令都成功；exec 类调用（含 `node_exec`/`gateway_exec`/`sandbox_exec`）失败会留一条**不含命令参数**的警告在 diagnostics。
 - **★"恢复"会覆盖警告**：后续回答成功解决时，陈旧的 shell 警告被顶掉；未恢复的失败或"类型化执行拒绝"仍算错误——所以只看最后一次警告会漏。
@@ -98,7 +96,6 @@ description: >-
 - **提升层**：工作流（成败判定）+ 工具（诊断读取）。
 
 ## r1396A-4 · hook 的 messages 不是通用发送面：只被少数生产者当回复，晚推即丢；旧 metadata 块静默失效
-
 - **来源**：docs.openclaw.ai `automation/hooks/writing-hooks`（7,839 B 正文，2026-12-17 r1396A 实拉；逐串命中 `Returned values do not block, cancel, or rewrite the operation` / `Pushing to event.messages is not a general send-message API` / `Awaits handlers, joins strings with blank lines, and attempts a reply to the originating channel/recipient` / `Handlers run, but messages are not routed as chat replies` / `Ignored as replies, including /stop, automatic reset, message events, bootstrap, patch, and Gateway lifecycle events` / `Append messages before the handler's promise settles; detached work that pushes later can miss the producer's delivery step` / `The pre-July 2026 metadata.clawdbot format is no longer read` / `event declarations and requirements in the old block are ignored`）
 - **★返回值不拦截**：handler 返回 void/Promise<void>，返回值与抛错都**不会阻塞、取消或改写**被观测的那个操作——hook 是旁听者不是闸门，要拦必须用审批类接口。
 - **★投递面按生产者分裂**：只有 `/new` `/reset` 这类聊天命令处理会等 handler 结束、把 messages 用空行拼接后发回原会话（保留账号与线程）；Gateway 侧的 session create/reset RPC 触发同事件但**不投递**；compact before/after 交给调用方的通知回调；**其余全部忽略**（`/stop`、自动 reset、message 事件、bootstrap、patch、生命周期）。→ 判据：**"我 push 了消息但用户没收到"先查是谁产生的这个事件**。
@@ -109,28 +106,24 @@ description: >-
 - 判重：`agent/agent-guild` 与 `system/rule-gate-authoring` 既有条目管 hook 的信任面、质量门禁与"能脚本查就落门禁"；本条管**hook 自身的执行与投递语义**（不拦截、投递面分裂、晚推丢失、旧块失效、发现顺序），轴在机制边界不在治理策略。
 
 ## r1396C-1 · 转发的内容永不当作转发者的命令执行：可执行指令的来源是白名单（来源：docs.openclaw.ai《Feishu message types》`https://docs.openclaw.ai/channels/feishu/messaging`，252,694 字节，2026-12-17 r1396C 实拉；逐串命中 `Only text and rich-text ( post ) messages a user writes, voice messages, and cards sent by bots are read for slash commands and directives` / `Cards a user forwards, shared chats, and merged forwards reach the agent as ordinary content and are never run as the forwarding user's commands` / `Name lookups are limited to the first 50 children in chronological order`）
-
 - **★能被当指令执行的只有四种来源**：本人写的文本、本人写的富文本、语音消息、**机器人发的卡片**；用户转发的卡片、分享的群聊、合并转发，一律按普通内容送进上下文，**绝不按转发者的身份执行**。→ 判据：这是**间接注入的物理隔断**——不靠"提示词里叮嘱别听转发内容"，而是从来源就不进指令通道。
 - **★合并转发只有前 50 个孩子能查到发送人名字**：子消息带原始发送者与 UTC 时间戳，但名字解析只覆盖按时间序前 50 个；解析不到就保留发送者 ID。→ 判据：把"名字都补全了"当默认，会在长合并转发里静默退回一串 ID。
 - **★语音消息是转写后的文本，不是文件**：配了音频转写就先把语音笔记下载并转写再进回合；飞书载荷里自带转写文本则不再调 ASR；没配转写商，agent 拿到的是 `<media:audio>` 占位 + 已保存附件，不是原始 file_key JSON。表情则相反，只保留可复用的 `file_key`（飞书不支持下载表情资源）。
 - **判重**：全库 `转发` 命中仅 agent-guild 的"接收人身份校验挡转发"（管审批表单代签），不同轴；`slash`/`UUID` 0 命中。→ **提升层**：模型（指令来源白名单）／工作流（消息准入）／可复用 Skill（来源准入检查：谁写的→哪种类型→是否机器人）。
 
 ## r1396C-2 · 发送侧重试是分级的：文本重试两次靠同 UUID 防重，上传与流式卡片对"不明失败"不重试（来源：同上页 `https://docs.openclaw.ai/channels/feishu/messaging`；逐串命中 `Message creation and replies retry transient network and server failures up to twice, reusing the same UUID to prevent duplicate messages` / `Uploads and streaming-card entity creation do not retry ambiguous failures` / `Only media identified as Ogg Opus from its bytes is sent directly as native audio`）
-
 - **★重试只给幂等动作**：消息创建与回复遇瞬时网络/服务错误最多重试 **2 次**，且**复用同一个 UUID** 以免发重；而**上传**与**流式卡片的实体创建**遇到"结果不明"的失败**不重试**。→ 判据：**"失败就重发"在非幂等面上会造重复卡片/重复附件**；这类失败要人工确认后再补发，别写成自动重试。
 - **★语音气泡按字节判定，不按扩展名**：只有字节被识别为 Ogg/Opus 才直接发原生语音气泡；Ogg Vorbis、MP3/WAV/M4A 只在**回复明确要求语音交付**时才用 ffmpeg 转 48kHz Ogg/Opus，普通附件不改；ffmpeg 缺失或转换失败则退回文件附件并记录原因。
 - **★封面失败不阻塞视频**：能抽帧且飞书接受图片上传才带预览封面，抽帧失败/超时就按文件发。
 - **判重**：与 `wb-flow-automation` r1394B-2（重跑锁版本）同属"重放安全"，本条是**通道级幂等面分级**，重叠 <30%。→ **提升层**：工作流（发送失败处置）／工具（飞书发送面）。触发词：UUID 防重、retry twice、ambiguous failure、Ogg Opus、voice note、cover fallback。
 
 ## r1396C-3 · 账号级 `actions` 是整块替换不是合并：想保留的开关必须逐项重写（来源：同上页 `https://docs.openclaw.ai/channels/feishu/messaging`；逐串命中 `An account-level actions object replaces , rather than merges with, the channel-level object` / `Repeat any action gates you want to preserve` / `32 bot sets, 256 stickers per set, and 1–8 keywords per sticker` / `changing an account to a different bot does not reuse the previous bot's set`）
-
 - **★给一个账号加一项权限，会把其它权限一起抹掉**：`accounts.<id>.actions` 覆盖 channel 级 `actions`，不继承——给 work 账号开表情包，必须同时把 `reactions: false` 之类原样再写一遍，否则静默变成默认值。→ 判据：**配置改完要回读"最终生效集合"，不是看"我改了哪一项"**。
 - **★表情检索是本地策展集合，不是飞书商店**：只能发该 bot 曾收到的表情（`file_key` 原样复用），不能上传新表情、不能下载资源、不能搜商店；搜索是**关键词子串匹配**（含中文与 emoji，大小写不敏感），不做语义推断。
 - **★上限与共享面**：32 个 bot 集合、每集 256 个表情、每个表情 1–8 个关键词（关键词 ≤64 字符、file_key ≤512 字符、查询 ≤128 字符）；`limit` 默认 5、范围 1–10，结果 JSON 上限 3 KiB，`truncated: true` 表示被截断需收窄查询；同一 bot 的多账号共享同一集合，换 bot 不会复用旧集合。
 - **判重**：`credential-scoping` r1395B-3 管项目变量三缺口、`rule-gate-authoring` 管策略单调收紧；本条是**账号级配置的替换语义**，全库 `replaces , rather than merges` 0 命中。→ **提升层**：工具（飞书账号配置）／工作流（配置回读验证）。
 
 ## r1397C-4 · 事件投递先落本地 spool 再转发：多 worker 不许共写一个文件，自指的投递故障要静默（来源：docs.n8n.io《Stream logs to external systems》`https://docs.n8n.io/administer/observe-and-log/stream-logs-to-external-systems`，1,281,351 B，2026-12-17 r1397C 实拉；逐串命中 `n8n persists each emitted event to a local log file before forwarding it to streaming destinations. The file survives restarts and lets n8n re-emit events that weren't yet delivered` / `workers backed by a shared persistent volume on NFS or EFS, they must not write to the same event log file. Concurrent appends from multiple processes can interleave or corrupt the file, leading to recovery failures and lost events` / `N8N_EVENTBUS_LOGWRITER_MAXTOTALMESSAGESPERFILE bounds how many lines n8n parses from a single event log file during recovery, so a corrupted file can't exhaust process memory` / `n8n doesn't send this event when a policy blocks decrypting a log streaming destination's own credential, to avoid recursive delivery failures. n8n still records those blocks in the server logs` / `Two sets of audit events mention packages, and they're unrelated`）
-
 - **★"先落盘、再转发"是投递可靠性的底座**：每个事件先写**本地事件日志**，再往外部目的地推；文件**跨重启存续**，没投递成功的事件可**重发**。→ 判据：没有本地 spool 的"直推"在目的地抖动时只能丢事件。
 - **★多 worker 共享卷上必须一进程一个文件**：同一事件日志文件被多进程并发 append 会**交错或损坏**，恢复失败、事件丢失。→ 判据：spool 文件名的粒度是"进程/worker"，不是"服务"。
 - **★恢复读取要有行数上限**：损坏文件可能极大，解析行数必须封顶（否则一次恢复就能吃光内存）。
@@ -497,3 +490,11 @@ description: >-
 ## r1580C-3 只给“读已安装技能”权限就够跑技能，不必开通用文件访问
 
 - 见 references/knowledge-base.md §r1580C-3（按技能包授权而非按目录；禁用技能在读取层不可用）。
+ · 投递目的地只许单一权威主体改写：非 owner 的私信不得改变保存的目标（来源：同上，逐串命中 `Keeps the saved reminder destination when someone other than the single configured Slack owner sends a direct message` / `An incorrect destination also stays saved until the owner sends a new direct message` / `Allowing everyone disables this protection`）
+
+- **★“谁来改路由”比“路由对不对”更要紧**：提醒/报告的保存目的地（哪个 DM、哪个频道）只允许**配置里的那一个 owner** 改写；其他任何人给机器人发私信，**都不能把它改成自己的会话**——否则任何人都能把通知流引到自己手上（信息外泄 + 原接收者静默失联）。
+- **★错误目的地也不自动纠正**：目的地一旦错了，仍保持保存，直到 owner 再次发私信为止。→ 判据：宁可继续发错，也不要被第三方“顺手修正”；发现错误应由 owner 显式改。
+- **★“允许所有人”是开关，不是默认**：一旦配置成 everyone，这层保护整体失效——所以它必须是一个显式、可审计的策略位，不能隐含在“谁先发消息谁被采纳”的实现里。
+- 通用化到 agent 场景：任何“从最近一次交互推断目标”的设计（报告发给谁、审批发给谁、会话绑哪个项目），都要有一个**权威主体**，其余输入只能读不能改。
+- **提升层：工作流（投递路由的权威归属）／工具（目的地写入权限）**。触发词：提醒目的地、owner、DM、路由改写、投递目标、策略开关。
+

@@ -505,3 +505,12 @@
 
 ## r1580C-3 只给“读已安装技能”权限就够跑技能，不必开通用文件访问
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `without general file access` / `Disabled skills stay unavailable`）：定时任务只要被显式授予“读已安装技能”，就能用技能指令与随附 `references`，**不需要通用文件系统权限**；被禁用的技能在这种授权下也不可用；命令行每成功读一次计一次用量。→ 判据：**给技能权限时按“技能包”授权，不按目录授权**——后者等于把工作区全开；禁用状态必须在读取层生效，不能只从列表里隐藏。**提升层**：工具（权限粒度）／工作流（按包授权）。触发词：read installed skills、without general file access、disabled skills、usage 计数。
+
+ · 投递目的地只许单一权威主体改写：非 owner 的私信不得改变保存的目标（来源：同上，逐串命中 `Keeps the saved reminder destination when someone other than the single configured Slack owner sends a direct message` / `An incorrect destination also stays saved until the owner sends a new direct message` / `Allowing everyone disables this protection`）
+
+- **★“谁来改路由”比“路由对不对”更要紧**：提醒/报告的保存目的地（哪个 DM、哪个频道）只允许**配置里的那一个 owner** 改写；其他任何人给机器人发私信，**都不能把它改成自己的会话**——否则任何人都能把通知流引到自己手上（信息外泄 + 原接收者静默失联）。
+- **★错误目的地也不自动纠正**：目的地一旦错了，仍保持保存，直到 owner 再次发私信为止。→ 判据：宁可继续发错，也不要被第三方“顺手修正”；发现错误应由 owner 显式改。
+- **★“允许所有人”是开关，不是默认**：一旦配置成 everyone，这层保护整体失效——所以它必须是一个显式、可审计的策略位，不能隐含在“谁先发消息谁被采纳”的实现里。
+- 通用化到 agent 场景：任何“从最近一次交互推断目标”的设计（报告发给谁、审批发给谁、会话绑哪个项目），都要有一个**权威主体**，其余输入只能读不能改。
+- **提升层：工作流（投递路由的权威归属）／工具（目的地写入权限）**。触发词：提醒目的地、owner、DM、路由改写、投递目标、策略开关。
+

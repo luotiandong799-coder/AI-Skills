@@ -506,3 +506,11 @@
 
 ## r1580B-4 网络特权选项：同意只是放行，告警不消
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词）；逐串命中 `Requires explicit consent for new or recreated Podman sandboxes` / `security audits still flag these settings`）：给沙箱开 host loopback / gateway / TCP 转发这类特权，必须是**显式同意**且只作用于新建或重建的沙箱（已有沙箱保留原网络）；**同意之后审计仍持续标记这些设置**。→ 判据：**“用户同意”不等于“风险消失”**——同意书只解除阻断，不解除告警；每次重建都要重新确认，不能把上次同意当默认。**提升层**：工具（特权开关）／工作流（重建即重确认＋审计常驻）。触发词：Podman、host loopback、gateway、TCP forwarding、explicit consent、audits still flag。
+
+## r1581B-3 · 附件按“谁要读”过滤，正文照发并回失败说明；相对路径不得绕过发送者读权限（来源：同上，逐串命中 `Fixes relative workspace attachments bypassing the sender’s read permissions` / `Leaves out local files the requesting room cannot read when a reply goes back to that room in the same session` / `The room still gets the text and a failure notice` / `Stops automatic room introductions from attaching local files`）
+
+- **★权限检查的键是“接收方”，不是“发起方”**：同一会话里，agent 自己读得到某个本地文件，不代表回给那个房间时可以带附件。→ 判据：**发送前按接收方的可读集合过滤附件**，不是按 agent 的权限。
+- **★相对路径是绕过口**：工作区相对路径解析后可能指向发送者读不到的位置——路径解析完之后必须再回到“发送者的权限域”检查一次，而不是解析成功就放行。
+- **★部分失败要显式**：读不到的文件**从附件里去掉，正文照发，并附一条失败说明**；不要整条消息失败（用户拿不到文字），也不要静默丢附件（用户以为发出去了）。
+- **自动消息收紧**：自动化的“自我介绍/问候”类消息**不附本地文件**——这类消息无人逐个确认附件，风险最高。
+- **提升层：工具（附件权限过滤）／工作流（部分失败的三段式回报：正文 + 已附 + 未附原因）**。触发词：附件、相对路径、读权限、房间、部分失败、自动消息。

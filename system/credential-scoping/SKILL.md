@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.29
+version: 1.23.30
 agent_created: true
 module: SI
 modules: SI
@@ -152,7 +152,6 @@ description: >-
 - **提升层**：工具（密钥库语义）／安全（身份隔离）／可复用 Skill（密钥库接入检查单：解析面、库作用域、身份数）。
 
 ## r1401B-1 · 秘密只在出网那一刻存在：子进程拿 sentinel、放行按精确主机、撤销先栅栏再关连接（来源：docs.openclaw.ai `gateway/secrets/secret-store-and-egress.md`，30,323 B，2026-12-17 r1401B 实拉；逐串命中 `puts the existing authenticated sentinel in the subprocess environment, then a Gateway-owned loopback proxy replaces it in request URLs, headers, and streamed bodies immediately before egress` / `a protected value is inert until a supported config field references it with a SecretRef` / `A secret with no allowed hosts is never substituted` / `Hostnames are stored lowercase in ASCII/punycode form and matched exactly; wildcards, suffix matching, and ports are not supported` / `Revocation immediately fences the grant before its connections are closed` / `A failed Worker closes protected egress and requires a Gateway restart` / `an oversized snapshot fails visibly instead of injecting a partial environment` / `Gateway-hosted exec captures the store snapshot on its first execution in a run`；全库 `写后不可读` 0 · `partial environment` 0 · `sentinel 替换` 0）
-
 - **★明文只活在一个点上**：子进程环境里只有 sentinel，由宿主侧回环代理在**URL、header、流式 body 出网前一刻**换成真值——进程里没有明文可漏，日志/堆栈/转写都抓不到。
 - **★放行按精确主机**：主机名小写 + ASCII/punycode 归一、**精确匹配**，不支持通配、后缀匹配、端口；**没绑主机就永不替换**（宁可不给，也不给到错的域）。
 - **★写后不可读**：protected 类值存进去后 list/get/界面都不再返回，也没有 reveal 接口；只有在被配置字段以 SecretRef 引用前它是**惰性**的。
@@ -162,7 +161,6 @@ description: >-
 - 判据：审计"密钥会不会漏"只问三处——**替换点在不在出网前、主机白名单写没写、失败是 fail-open 还是 fail-closed**；与 r1342C-1（按目的地释放）分工：那条管"谁拿到头"，本条管"明文活在哪一刻"，重叠约 35%。**提升层**：工具（出口代理形态）／工作流（凭据接入检查单）／可复用 Skill（fail-closed 清单）。触发词：sentinel、egress proxy、allowed hosts exact match、write-only secret、fence before close、fail closed egress、partial environment。
 
 ## r1402A-3 · 秘密"只在校验生效面"：未启用面的坏引用不阻塞启动，未映射 owner 必须失败（来源：docs.openclaw.ai `gateway/secrets/runtime-model.md`，10,857 B，2026-12-17 r1402A 实拉；逐串命中 `SecretRefs are validated only on effectively active surfaces` / `Inactive surfaces: unresolved refs do not block startup/reload; they emit a non-fatal SECRETS_REF_IGNORED_INACTIVE_SURFACE diagnostic` / `Web search provider-specific keys not selected by tools.web.search.provider` / `Sandbox SSH auth material ... active only when the effective sandbox backend is ssh` / `The Gateway starts, records the owner as configured-unavailable, and emits a redacted degradation warning` / `Gateway ingress auth, structurally invalid refs or resolved values, owners that require startup to stop on failure, and refs whose runtime owner is not mapped still fail startup` / `An eligible failed owner keeps its last-known-good value ... only when its ref identities, provider definitions, and complete non-secret owner contract are unchanged` / `A strict failure rejects the reload and preserves the active snapshot` / `Sentinels reduce plaintext exposure across the model-call chain, but they are not process isolation` / `OPENCLAW_SECRET_SENTINELS=off ... disables neither exact-value redaction registration nor protected-store sealing` / `Unknown sentinel-shaped values block requests before network activity`）
-
 - **★校验口径按"生效面"，不是按"配置文件里出现的所有引用"**：只有被实际选中的 provider、实际启用的账户、实际生效的 sandbox backend 才算 active；**未启用面上的未解析引用不阻塞启动/重载**，只发非致命 `SECRETS_REF_IGNORED_INACTIVE_SURFACE`。→ 判据：一升级就因"某把没用的旧 key"启动不了，是把 inactive 当 active 了。
 - **★降级粒度是 owner 类**：可隔离 owner（模型/技能、媒体/TTS/cron、auth profile、per-agent memory、sandbox SSH、频道账户、插件路由）冷启失败 → 记 **configured-unavailable** + 脱敏告警；而网关入站鉴权、结构性非法 ref、必须停机的 owner、**无映射 owner 一律失败**。隔离 owner **永不回落**到低优先凭据源。
 - **★重载是单快照原子发布**：逐 owner 校验后**一次换版**；失败 owner 仅当 ref 身份 + provider 定义 + 完整非秘密 owner 契约**三同**时留 LKG 并标 stale，否则 cold；严格失败**拒绝重载并保活动快照**。
@@ -172,7 +170,6 @@ description: >-
 - **提升层**：工作流（凭据上线检查单加"生效面判定"）／工具（超时与降级语义）。触发词：active surface、configured-unavailable、SECRETS_REF_IGNORED_INACTIVE_SURFACE、not process isolation。
 
 ## r1404C-3 · 技能环境的注入是"运行内、宿主机、用后即弃"：沙箱收不到，Docker env 还会被元数据看见（来源：docs.openclaw.ai `tools/skills.md` 55,039 B 与 `tools/skills-config.md` 19,856 B，2026-12-17 r1404C 实拉；逐串命中 `skills.entries.<key>.env` and `skills.entries.<key>.apiKey` are added to the environment of commands and CLI backends the run starts` / `The Gateway's own process.env is not changed` / `After the run ends, child processes started later no longer receive them` / `Env injection is scoped to the host agent run, not the sandbox` / `a skill that depends on GEMINI_API_KEY will fail with apiKey not configured unless the sandbox is given the variable separately` / `Users with Docker daemon access can inspect sandbox.docker.env values through Docker metadata` / `Use a mounted secret file, a custom image, or another delivery path when that exposure is not acceptable`）
-
 - **★注入对象是"该轮起的子进程"，不是网关自己**：`env`/`apiKey` 只加进本轮命令与 CLI 后端的环境，**网关 `process.env` 不变**；**轮次结束即撤**，之后起的子进程拿不到——判据：靠"启动时导出一次"实现注入，会让后续所有子进程长期持有密钥。
 - **★作用域是宿主运行，不是沙箱**：沙箱里这两个字段**完全无效**，依赖 `GEMINI_API_KEY` 的技能会报 `apiKey not configured`；沙箱必须**另行给变量**（如 `sandbox.docker.env`）。
 - **★沙箱 env 有旁路暴露**：能访问 Docker daemon 的人可通过 **Docker 元数据**读到 `sandbox.docker.env` 的值；不可接受时改用**挂载密钥文件 / 自定义镜像 / 其它投递路径**。
@@ -181,7 +178,6 @@ description: >-
 - **提升层**：工具（技能 env/apiKey 注入点）／工作流（沙箱密钥投递选型）。触发词：host run only、process.env unchanged、dropped after run、apiKey not configured、docker metadata leak、--plugin-dir。
 
 ## r1406C-2 显式目标不借凭据，窄例外必须"逐字节同源"
-
 来源：docs.openclaw.ai 的 `cli/resume.md` 目标与认证段。
 
 **默认规则**：显式给目标时，通常必须显式给 token 或密码；**不跨目标借用凭据，也不借用 TLS pin**。
@@ -193,13 +189,11 @@ description: >-
 **环境变量不跨界**：交接连接会忽略 `OPENCLAW_GATEWAY_TOKEN`/`OPENCLAW_GATEWAY_PASSWORD` 这类环境回退，避免 shell 里为另一个 Gateway 准备的凭据流进被选目标。判据：**凭据跟着 origin 走，不跟着人走**；"同一台机器"不等于"同一个信任域"。
 
 ## r1416B-1 · 全局覆盖凭据三默认：env 方式不推荐、无 token 端点只能调一次、持久化默认关
-
 - **★** 覆盖＝平台值接管字段，用户看不见但自动生效；父凭据参数下发所有子凭据（`googleSheetsOAuth2Api` 继承 `googleOAuth2Api`）。
 - **★** `CREDENTIALS_OVERWRITE_DATA`（env）官方明示会在 n8n 内泄漏给用户、不推荐；端点无 `..._AUTH_TOKEN` 时**只能调一次**；`CREDENTIALS_OVERWRITE_PERSISTENCE` 默认关 ⇒ 只在内存、不广播 worker、重启即失。
 - **判据**：接管前问清通道、token、持久化三件事。**提升层**：工具／工作流。
 
 ## r1418B-2 · 会话级永久许可只有宿主能发；审批策略快照用哈希做乐观并发
-
 - **★`participant-session-grant` 作用域只能由网关发放**：`plugin.approval.request` 与 `exec.approval.request` **都拒绝**携带该作用域——插件不能给自己发"本会话永久允许"。没有这项能力时，待审请求只给 **Allow once** 与 **Deny** 两个选项；已记录的会话授权会显示成 `allow-always` 决定但不带作用域。
 - **★新字段按需下发，不破坏旧解码器**：`hasReviewEvidence`、`canDecide` 与证据字段只在客户端显式请求（`includeParticipation` / `includeReviewEvidence`）或声明 `approval-review-evidence` 能力时出现；普通投影、事件、列表与历史形状不变。
 - **★审批策略快照是乐观并发**：`exec.approvals.set` 带 `baseHash`；**已有快照必须提供 `get` 返回的那个哈希**，过期或缺失一律拒存；只在快照不存在时允许省略哈希。默认本地 CLI 总是带上自己观测到的哈希。
@@ -208,7 +202,6 @@ description: >-
 - 触发词：会话级允许、allow-always 作用域、插件自批、baseHash、审批策略并发。
 
 ## r1421B-1 · 审批与提醒的投递纪律：内容最小化 · 每发必校 · 静默而非排队
-
 - **★锁屏文本只给"有事要批"，不给细节**：审批推送用通用文案，**命令、工作目录、提示词、插件细节一律不进推送载荷**；点开跳到需要登录的 `/approve/<id>` 页面。→ 判据：**通知是"喊人"，不是"传话"**；把命令原文塞进锁屏，等于把执行面暴露给任何一个路过屏幕的人。
 - **★每次发送前重校一次授权，撤销即停投**：发送前复查配对设备的当前审批作用域、操作员角色、用户档案与审批可见性；**被撤销或降级的浏览器不用退订就停止收到审批推送**。→ 判据：**订阅不是授权**——订阅只说明"这个设备想收"，能不能收要按发送那一刻的权限算。
 - **★偏好从不授予权限**：通知偏好只决定"要不要打扰"，每次投递仍重查设备、角色、档案与会话可见性；**没有权威会话归属的多用户事件宁可抑制，也不广播给所有 operator**。
@@ -217,7 +210,6 @@ description: >-
 - **提升层**：工具（投递前校验）/ 工作流（通知分级与去重）/ 可复用 Skill（敏感操作通知模板）。
 - 触发词：锁屏通用文案、载荷不含命令、发送前重校、撤销即停投、偏好不授权、安静时段不补发、同 run 只报一次。
 ## r1425A-3 · 出口哨兵：真值不进日志，但未知哨兵形状必须拒发
-
 - **★凭据在解析时铸成进程内不透明哨兵，只有出程那一刻才换成真值**：模型 provider 凭据（SecretRef 支撑）在 model-auth 解析时铸成 `oc-sent-v2.<authenticated-ciphertext>.end` 形态的进程内哨兵；**auth storage、stream options、SDK 配置、日志、错误对象与多数运行期内省看到的都是它**；只有受保护的 model fetch 与本地 provider 健康检查在**每个请求离开进程前**把已知哨兵替换进 URL 与 header 值。
 - **★未知哨兵形状的值在发网络前直接拒绝请求**：宁可不发，也不把未解析的哨兵转给 provider；同时把已解析真值登记为**精确值日志脱敏**（纵深防御）。
 - **★哨兵不是进程隔离**：真值仍在同进程内存、并在最终适配层边界出现；未走 SecretRef 的明文环境变量完全不在该机制内。关闭开关（`OPENCLAW_SECRET_SENTINELS=off`/`0`/`false`）**只停铸造，不停精确值脱敏与受保护子进程的存储封印**。
@@ -498,3 +490,11 @@ description: >-
 ## r1581A-2 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥
 
 - 见 references/knowledge-base.md §r1581A-2（只报 provider 级错误、不回显值；修复不追溯历史日志）。
+## r1581B-5 · 限流是“能力级”的：只有聊天模型撞限额时，转录仍走首选账号，不得把录音发去备用账号（来源：docs.openclaw.ai `releases/2026.12.14`，38,366 B / 3,227 词，2026-12-24 r1581B 一手实拉；逐串命中 `Keeps OpenAI transcription on your preferred account when only a chat model hits its rate limit, instead of sending the recording to a backup account`）
+
+- **★限额的粒度是“模型/能力”，不是“账号”**：某个聊天模型撞了速率限制，不代表同一账号下的转录能力也不可用。把整个账号降级到备用账号，等于**为了绕开一个限额，把用户的录音发给了另一个账户**。
+- 判据：**降级前先问“到底是哪一项能力被限”**；只对命中的那项换路，其余保持首选账号不动。
+- 更严的一条：**换账号是数据外发动作**，不是纯路由动作——涉及录音、附件、私有文本的能力，换账号必须由人显式同意，不能因为限流自动发生。
+- 反例：`on 429 → use backup account for everything`；正解：`on 429(model=chat) → retry/continue chat only`，转录路径不变。
+- **提升层：工具（限流作用域）／工作流（降级顺序：同账号换模型 → 等 → 人确认换账号）**。触发词：限流、429、限额、备用账号、转录、数据外发、降级范围。
+

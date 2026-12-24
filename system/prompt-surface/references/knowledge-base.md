@@ -324,3 +324,11 @@
 ## r1579A-4 · 美化不改可见性 + 图片来源白名单（docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `without changing who can read the session` / `The PNG can be up to 256 KiB and 2048 pixels per side` / `File paths and remote URLs are unsupported` / `Sites may cache older previews`）：**① 装饰与权限解耦**——换背景色/封面图只是展示层，读写范围不变；某个“美化”若顺手把预览变成公开，那是一次权限变更，必须单独确认；**② 图片来源只接受内联 base64 data URI**（≤256 KiB、边长 ≤2048），**不接受文件路径与远程 URL**：路径等于让服务端代读本地文件，远程 URL 等于让服务端代发请求（SSRF 入口）；**③ 预览会被缓存**，“改了别人还看到旧的”属预期，验收按缓存过期算。反例：允许填 `file:///` 或 `https://` 当封面。**提升层：工具（展示层权限边界与图片来源限制）／工作流（分享前检查项）**。触发词：公开预览、封面图、data URI、禁止远程地址、缓存旧图。
+
+## r1581B-1 · 通知发出前必须重查状态：已应答、已取消、已被替换、已过期的审批一律不发（来源：docs.openclaw.ai `releases/2026.12.13`，42,000 B / 3,404 词，2026-12-24 r1581B 一手实拉；逐串命中 `Stops browser and linked chat alerts for questions and message approvals that were answered, canceled, replaced or expired before the Gateway sent the alert`）
+
+- **★告警是有延迟的，延迟窗口里状态会变**：问题/审批在“决定发提醒”和“真正发出”之间被人在别处回答了、被取消、被新问题替换、或已超时——这时再推一条提醒，用户看到的是一条**已经不存在的待办**，会把人拉回去处理一个空壳，并掩盖真正的当前待办。
+- 判据：**发送前重查一次权威状态**（不是查缓存/查快照），四类终态一律丢弃：answered / canceled / replaced / expired。丢弃是**静默**的（不发“已取消”通知），否则等于用两条通知换一条噪音。
+- 反向要求：**“替换”要能被识别**——同一槽位上有更新的问题，旧问题的提醒必须死掉，否则用户会同时看到两条互相矛盾的待办。
+- 落地形态：通知管道写成 `选候选 → 发前复核 → 只发仍在待办态者`；复核与发送尽量同一次事务/同一个读，中间不再插入等待。
+- **提升层：工作流（通知生命周期）／工具（发送前状态复核）**。触发词：提醒、审批通知、待办、过期告警、去重、静默丢弃。
