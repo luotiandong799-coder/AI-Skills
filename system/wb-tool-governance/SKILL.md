@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.35
+version: 1.23.36
 agent_created: true
 module: EI
 modules: EI,TI
@@ -43,7 +43,6 @@ modules: EI,TI
 - **★提示面变更必须连带可 diff 的渲染快照**：改动股票 system prompt 或 `tools[]` 时，必须同 PR 提交 `render` 出来的快照产物，否则 CI 直接红；快照文件本身的合并还要走更高一级审批。→ 判据：**"提示面改了什么"不能靠口头说明或读 diff 脑补，要有一份能机器比对的前后渲染件**——技能正文、工具描述、schema 同属提示面。
 - **★落地到自己的技能库**：新增/改写技能时，同步在 `references/` 留一份"提示面片段"（description + 触发词 + 关键约束），改技能即改该片段；工具/宿主侧则对 system prompt 与工具表做一次快照，纳入交付前检查。
 - **提升层**：工具（工具面成本模型与门控语义）／可复用 Skill（提示面快照门：改提示必交渲染件）。触发词：narrow waist、every model tool sent every call、core tool bar、check_fn reachability、never per-session surface、prompt surface snapshot、提示面快照、渲染快照。
-
 ## r1309A-2 · 工具授权按"单个动作"切、不按"整个应用"切；每个参数分三态（模型填/我钉死/留空不发）（来源：Activepieces《Agent Tools》`www.activepieces.com/docs/agents/tools.md`，2026-12-14 r1309A 实拉；逐串命中 `You attach individual actions, not whole apps` / `An agent given Send message can post to Slack and nothing else` / `Each input on that action is one of three modes, so you pin what has to be exact and leave the rest to the agent` / `Let agent decide` / `Set value myself` / `Leave empty` / `Nothing is sent` / `Pin the Slack channel, let the agent write the message`；全库 `单个 action` 0 / `哪个参数由模型填` 0）
 - **★授权粒度是动作，不是应用**：给 agent 的是 `Send message` 这一个动作，"能发 Slack 也就仅此而已"。→ 判据：授权表按**动作**列，不写"给某某应用权限"——按应用授权等于把该应用所有写操作一起放开。
 - **★每个参数逐项声明三态**：`Let agent decide`（模型填）／`Set value myself`（钉死）／`Leave empty`（**什么都不发**，不是填默认值）。→ 判据：把"不可协商字段"（频道、收件人、目标表、环境）钉死，只把内容/文案留给模型；留空必须与"用默认值"在文档上分开写，否则静默发了不该发的字段。
@@ -497,3 +496,4 @@ modules: EI,TI
 - **r1594A-6** 长命令审批卡显示首尾两端与隐藏字数，批准仍覆盖整条命令（来源：openclaw releases 2026.12.15 §Messaging（PR #214852 / #215500）；逐串命中 `show both ends of long commands and how many characters are hidden / Approval still covers the entire command / gateway.publicOrigin`）→ 全文见 `references/knowledge-base.md` §r1594A-6；本行仅留路由。
 - **r1594C-1** 目录变更后保存的 MCP 工具名只调原来那个被许可操作，否则报不可用（来源：openclaw releases 2026.12.15 §Plugins and Integrations（PR #218281）；逐串命中 `saved MCP tool names now call only the original permitted operation or report it unavailable instead of running a different tool / exact Tool Search catalog ID`）→ 全文见 `references/knowledge-base.md` §r1594C-1；本行仅留路由。
 - **r1595B-1** 无法完整检查的命令直接拒绝（即使 full mode）：超长/多层嵌套就拆开或写成脚本（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #194350）；逐串命中 `refuses commands it cannot fully inspect, even in full mode / Split commands longer than 131,072 UTF-16 code units or with more than two nested shell wrappers / Use LF line endings for POSIX shell commands`）→ 全文见 `references/knowledge-base.md` §r1595B-1；本行仅留路由。
+- **r1595C-6** 并行批次开跑前先吃下待处理的纠正；首个工具跑完后可跳过剩余调用，已在跑的照常完成（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #218031）；逐串命中 `act on a correction waiting before a parallel batch starts / After the first tool runs, the agent can skip remaining calls. Tools already running still finish`）→ 全文见 `references/knowledge-base.md` §r1595C-6；本行仅留路由。

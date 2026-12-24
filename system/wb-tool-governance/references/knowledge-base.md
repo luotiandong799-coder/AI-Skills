@@ -1068,3 +1068,9 @@ modules: EI,TI
 - **事实**（#194350）：补上一个「shell 命令可能绕过所需审批直接执行」的缺口：OpenClaw 现在**拒绝它无法完整检查的命令**，即使 full mode 也一样。操作细节：POSIX shell 命令用 LF 换行（Windows 仍接受 CRLF）；超过 131,072 个 UTF-16 码元、或嵌套 shell 包装超过两层的命令，要拆开或写进脚本。
 - **★判据：审不了就不放行**——① 审批/策略的前提是「完整看得懂这条命令」；解析不了、包得看不清 → 直接拒，不是放行；② 拆开写比猜它会干什么安全；③ 长度与嵌套层数就是检查能力的边界，超界时给出明确出路（拆命令/写脚本）。
 - **提升层**：安全边界（fail-closed 检查）/ 工具（命令校验）。触发词：refuses commands it cannot fully inspect、even in full mode、131,072 UTF-16 code units、more than two nested shell wrappers、LF line endings。
+
+## r1595C-6 · 并行批次开跑前先吃下待处理的纠正；首个工具跑完后可跳过剩余调用，已在跑的照常完成（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #218031）；逐串命中 `act on a correction waiting before a parallel batch starts / After the first tool runs, the agent can skip remaining calls. Tools already running still finish`）
+
+- **事实**（#218031）：并行批次**开始前**若已有等待中的用户纠正，agent 可以先按纠正行动；**第一个工具跑完后**可跳过同批剩余调用；**已经在跑的工具仍会跑完**。
+- **★判据：批次是软的，纠正优先**——① 开批前先看有没有新纠正；② 一旦首个结果证明方向变了，剩余未发的调用直接跳过，不浪费；③ 已经在执行的停不掉（也别假装停掉），结果照收。
+- **提升层**：工作流（并行批次中断点）/ 可复用 Skill（纠正插队）。触发词：correction waiting before a parallel batch starts、After the first tool runs、skip remaining calls、Tools already running still finish。

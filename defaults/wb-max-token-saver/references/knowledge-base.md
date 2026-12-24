@@ -2715,3 +2715,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **事实**（#215675）：回复**停在模型输出上限**时会明确警告；**部分答案和警告在刷新后仍可见**，方便用户直接让助手继续；其他显示该警告的渠道用同一套更清楚的说法。
 - **★判据：截断不是完成**——① 输出达上限就标警告，别把半截答案当成品交付；② 部分结果和警告要一起持久化，刷新不丢；③ 告诉用户下一步（说「继续」即可续写）；④ 跨渠道文案统一，避免同一事件有的地方报有的地方不报。
 - **提升层**：输出校验（截断检测）/ 可复用 Skill（续写协议）。触发词：stops at the model’s output limit、partial answer and warning stay visible、ask the assistant to continue。
+
+## r1595C-2 · 流里连续 4,096 个空白字符视为失控回复，尽早停掉省空等（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #217937）；逐串命中 `Stops runaway replies and reasoning sooner when a model streams 4,096 consecutive whitespace characters`）
+
+- **事实**（#217937）：当模型流式输出出现 **4,096 个连续空白字符**时，更早判定为失控回复/推理并中止，减少对着空白干的等待。
+- **★判据：给「空转」设可检测阈值**——① 长时间只有空白不是「还在想」，按失控处理并止损；② 阈值要明确可判（连续 4,096 个空白字符）而不是凭感觉；③ 省的是等待时间和 token，不是砍正常内容。
+- **提升层**：工具（流式守卫）/ 可复用 Skill（失控输出止损阈值）。触发词：runaway replies and reasoning、4,096 consecutive whitespace characters、less time waiting on blank output。

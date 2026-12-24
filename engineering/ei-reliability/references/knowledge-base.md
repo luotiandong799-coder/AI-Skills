@@ -3010,3 +3010,9 @@
 - **事实**（#221761）：列出或清理会话时遇到 `---` 这类非法 agent ID 会**拒绝**，不再静默选中 `main` 而冒删掉 main 转录的风险；要先用 `openclaw agents list` 查正确 ID。
 - **★判据：解析失败 ≠ 用默认值**——① 目标参数非法时必须报错并给出查正确 ID 的方法；② 静默回落默认对象，在「列出」时是误导，在「清理/删除」时就是误删；③ 默认值只用于「没提供」，不用于「提供了但无效」。
 - **提升层**：工作流（参数解析安全）/ 工具（ID 校验）。触发词：invalid agent IDs、silently selecting main、risk deletion of its transcripts、agents list。
+
+## r1595C-3 · 服务器要求等待超过重试上限：直接报错，别提前重试（来源：openclaw releases 2026.12.12 §Other Bug Fixes（PR #221972）；逐串命中 `retrying too soon when a server asks OpenClaw to wait longer than the retry limit allows / The request returns an error instead`）
+
+- **事实**（#221972）：当服务器要求等待的时间**超过了重试上限**允许的范围，请求不再「提前」重试，而是直接返回错误。
+- **★判据：等不起就别假装能等**——① 服务端给的 Retry-After 超过自己的重试上限时，提前重试=白打一次还可能再挨罚；② 直接报错把「要等多久」交回调用方决定；③ 重试策略要尊重服务端告知的等待下限。
+- **提升层**：工作流（重试边界）/ 工具（退避策略）。触发词：wait longer than the retry limit allows、retrying too soon、returns an error instead。

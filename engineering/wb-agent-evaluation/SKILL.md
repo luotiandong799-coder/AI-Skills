@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.287.1
+version: 1.287.2
 module: VI
 modules: VI
 ---
@@ -491,4 +491,4 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★换实现/换运行时要比"同题同判"**：`--runtime-pair a,b` 校验两边行为一致，`--token-efficiency` 比 token；只有**两边都在预期运行时上通过且有 usage 记录**的配对被计数，其余进 `Cache Continuity Failures`；任一会话在**没有压缩的情况下丢掉整段 prompt cache**即判报告失败；成本差另有 15% 上限（`costDiagnosticPass`）。
 - **★mock 分两层**：默认 `mock-openai` 给每场景固定答案（回归用），实验性的 `aimock` 专做协议/录制回放/故障注入；IPv6 传裸地址（`::1`），用打印出来的带括号 URL。
 - **判重**：与 §r1546C-2（同页，收尾顺序与凭据释放）分工——那条管跑完怎么收，本条管**怎么判"这一版算不算通过"**，重叠 <25%。→ **提升层**：工作流（发布验收口径）／工具（对标与成本诊断）／可复用 Skill（"更新被接受≠新版本在跑"检查项）。触发词：expectedUpdateOutcome、activation/preparation/rollback、runtime-pair、token-efficiency、缓存连续性、15% 成本线、mock-openai、aimock。
-
+- **r1595C-5** 失败/跳过的实测任务不算「节省」也不算「回退」：归 Gate Failures、从总计剔除，任一方失败即不通过（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #215529）；逐串命中 `counting failed or skipped live tasks as token savings or regressions / lists them under Gate Failures, excludes their comparisons from totals / no longer passes when either runtime fails the task`）→ 全文见 `references/knowledge-base.md` §r1595C-5；本行仅留路由。

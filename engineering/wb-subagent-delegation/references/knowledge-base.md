@@ -2468,3 +2468,9 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **事实**（#215948）：聊天在等子代理时，侧栏会标出来（哪怕子代理那一行被折叠隐藏）；**在等后续消息的子代理**显示暂停图标和「Waiting for a message」标签，而不是看起来还在忙。
 - **★判据：等待 ≠ 在忙**——① 子代理分「自己在跑」与「等父级/用户回话」两态，后者是暂停态；② 父会话要能看出「我在等谁」，子代理行被藏起来也一样；③ 把等人回话标成忙碌，会让人误判进度、不敢介入。
 - **提升层**：工作流（状态可视化）/ 可复用 Skill（子代理状态机）。触发词：waiting for a follow-up message、pause icon、Waiting for a message、instead of looking busy。
+
+## r1595C-1 · 顺序步骤自己干并自查，别为「复核」另起子代理；子代理留给并行与长任务（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #215630）；逐串命中 `handle sequential steps and check their own work instead of starting another agent just to double-check / still recommends subagents for parallel work and long tasks such as builds or research`）
+
+- **事实**（#215630）：提示引导 agent **自己处理顺序步骤并自查**，不要为了「double-check」再起一个子代理；但仍推荐把子代理用于**并行工作**和**长任务**（构建、调研等）。
+- **★判据：委派看「能不能并行/够不够长」，不看「想不想再确认一遍」**——① 线性步骤自己做完、自己验；② 只为复核另开子代理=多一份上下文装配成本+真相同步风险；③ 并行检索、长时构建/调研才值得开。
+- **提升层**：工作流（委派阈值）/ 可复用 Skill（子代理使用判据）。触发词：handle sequential steps and check their own work、instead of starting another agent just to double-check、parallel work and long tasks。

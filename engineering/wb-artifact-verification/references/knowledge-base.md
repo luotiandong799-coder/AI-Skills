@@ -7932,3 +7932,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#215660）：替换进程**已在运行但还没开始接受连接**时，最终验证会失败；本地 `gateway status --require-rpc` 检查可在超时内**重试**，但不会顺手把已停的服务启动起来。
 - **★判据：活着分两层——进程在、RPC 通**——① 终验要等第二层（真正能接请求），不能在「刚起来还没就绪」时判失败；② 重试限定在超时窗口内；③ 只读校验绝不产生「把停掉的东西启动」的副作用。
 - **提升层**：工作流（就绪探针）/ 输出校验（分层验证）。触发词：running but not yet accepting connections、--require-rpc、retry within the timeout、without starting a stopped service。
+
+## r1595C-4 · 命令超 deadline 不能报成功：先请求停止、清理后返回超时；压缩超时先查改动防双跑（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #218312）；逐串命中 `reporting success when a command outlasts its deadline / requests a stop and returns a timeout after cleanup / Compaction timeouts warn you to check for changes before retrying work that could run twice`）
+
+- **事实**（#218312）：`openclaw agent --local` 在命令**超出 deadline** 时不再报成功——改为请求停止、清理后返回超时。压缩超时则提醒：**重试前先检查改动**，因为那段工作可能已经跑过一遍（会双跑）。
+- **★判据：超时是一个结果，不是成功**——① 过了截止线就请求停止、清理、报超时；② 超时后重试前先看现场有没有已完成的改动（可能已生效，重跑=做两次）；③ 把「超时」和「失败」「成功」分开报。
+- **提升层**：输出校验（超时语义）/ 工作流（超时后先查现场）。触发词：outlasts its deadline、requests a stop and returns a timeout after cleanup、check for changes before retrying、run twice。

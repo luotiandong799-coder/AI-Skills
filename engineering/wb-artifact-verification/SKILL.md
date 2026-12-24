@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.22
+version: 2.607.23
 agent_created: true
 module: VI
 modules: VI
@@ -57,7 +57,6 @@ modules: VI
 - **先跑便宜的自检，再占共享门禁**：本地测试、构建、静态检查先过，再开 PR/提交评审；否则把本可自捕的问题转成共享 CI 的排队成本。
 - → 判据：**“谁有权改判据”是验收设计的第一个问题**；判据可写、可版本化，但不能由本次交付物写入。报告要同时写清 `判据版本 / 被验版本`，两者任一变动都重验。
 - **提升层**：工作流（判据分层与版本钉住）/ 工具（基线读取与提交级验收）/ 可复用 Skill（验收权限面清单）。
-
 ## 验收戳要能表示 none；新门禁先 observe 再 enforce，连续两次拦截后放行一次（r1210B-3）
 来源：同上，2026-12-10 r1210B 实拉；逐串命中 `We stamp each commit with how it was verified. The stamp even includes "none" so we can query for commits that weren't verified` / `commit gate ... off, observe, and enforce modes` / `Observe mode will log what would have been blocked` / `Enforce mode will block the commit` / `Any commit can carry an explanation in its message as to why it didn't get verified` / `If commits have been blocked twice in the session, the next one will be allowed through so Claude doesn't get stuck`
 
@@ -497,3 +496,4 @@ modules: VI
 - **r1594B-4** 视频/音乐生成重试认「同路径的替换素材」：重试前别删，直链不做变更检查（来源：openclaw releases 2026.12.15 §Models and Providers（PR #223923）；逐串命中 `replacement images, clips and audio saved at the same local path / checks for changed reference images / Keep those files available for retries / Video links sent directly to providers are not checked for changes`）→ 全文见 `references/knowledge-base.md` §r1594B-4；本行仅留路由。
 - **r1594C-4** 最后一次 shell 校验之后又改了文件：提醒一次重跑校验，或明说「未测」（来源：openclaw releases 2026.12.15 §Other QOL Improvements（PR #222542）；逐串命中 `edit files after their last completed shell command can get one reminder to rerun a check or say the edits are untested`）→ 全文见 `references/knowledge-base.md` §r1594C-4；本行仅留路由。
 - **r1595A-3** 「进程在跑」≠「已接请求」：健康校验在超时内重试，且不顺手启动已停的服务（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #215660）；逐串命中 `replacement Gateway is running but not yet accepting connections / checks can retry within the timeout without starting a stopped service`）→ 全文见 `references/knowledge-base.md` §r1595A-3；本行仅留路由。
+- **r1595C-4** 命令超 deadline 不能报成功：先请求停止、清理后返回超时；压缩超时先查改动防双跑（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #218312）；逐串命中 `reporting success when a command outlasts its deadline / requests a stop and returns a timeout after cleanup / Compaction timeouts warn you to check for changes before retrying work that could run twice`）→ 全文见 `references/knowledge-base.md` §r1595C-4；本行仅留路由。
