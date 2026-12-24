@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.22
+version: 1.40.23
 agent_created: true
 module: SI
 modules: SI
@@ -22,7 +22,6 @@ description: >-
 - **★错误无条件发**：执行错误即使没有摘要也发错误事件；抑制只针对"成功但空"。
 - **★标签不能顶正文**：开启结果标签时，只在有正文的结果上方加一行 `[任务名]`；无正文结果仍按空处理——"加了个标题"不等于交付了一份报告。
 - **判据**：收到空消息 ⇒ 查是否该抑制却没抑制；没收到但任务显示成功 ⇒ 查正文是否为空被抑制；标签行存在但没内容 ⇒ 仍算未交付。**提升层**：工作流（空值/错误的发送策略）。
-
 ## r1390B-3 · 重启打断脚本仍要发终结通知且不重跑；投递预算与"取消"边界
 - **来源**：同上（命中 `When a Gateway restart interrupts a running script before webhook delivery, OpenClaw sends the usual finished / error POST by default` / `Its error says that the Gateway restarted during the run and the script was not rerun` / `This terminal notice has a five-second delivery budget during shutdown` / `Operator cancellation does not send this notice` / `a webhook already in progress is not resent`）。
 - **★中断要有终结消息**：重启打断正在跑的脚本，默认仍发 `finished`/`error` POST，并在错误里写明"运行期间网关重启、脚本未重跑、该次仍为失败"——沉默中断比失败更糟（会让人以为还在跑）。
@@ -497,3 +496,4 @@ description: >-
 - **r1591A-5** 静默完成的子任务别误发「无法投递」；真未投递的提醒就说「已存入下一轮」，别要求用户回复（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes silent child completions triggering a false "could not be delivered" warning in the parent chat, and updates genuine undelivered follow-up notices to explain that status was saved for the next turn instead of asking for an unnecessary reply.`）→ 全文见 `references/knowledge-base.md` §r1591A-5；本行仅留路由。
 - **r1591C-6** 定时触发器的条件检查要以「已批准的工具」跑：创建它的对话回合结束，不收回这份工具权限（来源：openclaw releases 2026.12.20 §Automations and Scheduling；逐串命中 `Fixes scheduled triggers that could no longer check their conditions with approved tools after the chat turn that created them ended.`）→ 全文见 `references/knowledge-base.md` §r1591C-6；本行仅留路由。
 - **r1592A-4** 以确认的成功为准：原始回复被确认成功即清掉旧的「未发送/重发」，哪怕离线重试失败过；确认失败才恢复重发入口（来源：openclaw releases 2026.12.15 §Native Apps（PR #219270 / #219160）；逐串命中 `clears “Reply not sent” and “Send again” when it confirms your original reply succeeded / even if an offline retry failed / confirms the reply failed`）→ 全文见 `references/knowledge-base.md` §r1592A-4；本行仅留路由。
+- **r1592C-1** 排队输入是否被取消要看回执（inputRunIds）；查不到回执不等于可以安全重试（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #217394）；逐串命中 `Pass `inputRunIds` to `getSessionMessages` to check receipts / A missing receipt doesn’t mean it’s safe to retry`）→ 全文见 `references/knowledge-base.md` §r1592C-1；本行仅留路由。

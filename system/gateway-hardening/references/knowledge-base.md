@@ -603,3 +603,9 @@
 - **事实**（#228882）：一次配置变更同时重载插件（plugin）与频道（channel）时，回话与频道重启会卡住最长五分钟；修后不再互相阻塞。
 - **★判据：并行的重载不要做成互相等待**——多个组件一起重载时，把「谁先谁后、谁等谁」写清楚：互不依赖就并行，需要依赖就单向；两个重载互相等锁/等请求完成，就是 5 分钟卡顿的来源。
 - **提升层**：工具（重载调度）／工作流（热更新顺序）。触发词：reloads both a plugin and a channel、stalling、five minutes、channel restarts。
+
+## r1592C-4 · 什么都还没发就失败的 WebSocket 升级要回 HTTP 503，不能静默断开——客户端才知道这是可重试的失败（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #209853）；逐串命中 `HTTP 503 instead of a silent disconnect / fails before the Gateway has sent or queued anything`）
+
+- **事实**（#209853）：WebSocket 升级在 Gateway 尚未发送或排队任何东西之前就失败时，插件客户端现在收到 HTTP 503，而不是被静默断开。
+- **★判据：只要服务端确认「什么都没发出去」，失败就必须可判定为安全重试**——静默断连让客户端分不清是断网还是被拒，只能干等或乱重试；503 明确告诉它换回来。
+- **提升层**：工具（传输失败语义）／工作流（重试判定）。触发词：WebSocket upgrade、HTTP 503、silent disconnect、sent or queued anything、safe retry。

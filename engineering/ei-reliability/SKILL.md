@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.16
+version: 3.91.17
 ---
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
@@ -14,7 +14,6 @@ version: 3.91.16
 - 一个业务操作拆成 **sequence of local transactions**，每步在自己服务内提交。
 - 若某步失败，对已完成的步骤执行 **补偿事务（compensating transaction）** 撤销——但补偿不是回滚：邮件发不出去不能"撤回"，只能退款 / 标记人工。
 - **可补偿 / pivot（不归点）/ 可重试** 三类步骤：pivot 之后不再可补偿，之后步骤须幂等可重试。
-
 ## 三、两种协调
 | 方式 | 机制 | 取舍 |
 |---|---|---|
@@ -497,3 +496,4 @@ version: 3.91.16
 - **r1591B-3** 重启恢复要宽进严告：会话库忙时也多恢复一些，确实恢复不了（缺重启历史）就明确显示「中断」提示（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Helps more active chats resume after a Gateway restart when the session database is busy. Chats that cannot resume because restart history is missing now show an interruption notice.`）→ 全文见 `references/knowledge-base.md` §r1591B-3；本行仅留路由。
 - **r1591B-5** 修完旧会话别抢着重开数据库：句柄重开太早会让整次更新回滚，要等修复落定（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes updates rolling back when Doctor tried to reopen the agent database too soon after repairing older sessions.`）→ 全文见 `references/knowledge-base.md` §r1591B-5；本行仅留路由。
 - **r1592B-5** 服务端要的等待比剩余重试预算还长就别硬重试：提前停手，改走 fallback（来源：openclaw releases 2026.12.12 §Memory（PR #222204）；逐串命中 `asks for a longer wait than the time left for retries / Search can try its fallback instead`）→ 全文见 `references/knowledge-base.md` §r1592B-5；本行仅留路由。
+- **r1592C-3** 任务恢复后 run ID 会变：按原始 task ID + 精确会话身份找最新 run，且只许查自己有读权的留存 run（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #217207）；逐串命中 `even if the run ID changes / requires the original task ID and exact session identity / retained runs in sessions they own and can read`）→ 全文见 `references/knowledge-base.md` §r1592C-3；本行仅留路由。

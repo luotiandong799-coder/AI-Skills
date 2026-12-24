@@ -2968,3 +2968,9 @@
 - **事实**（#222204）：当 embedding provider 要求的等待（retry-after）比剩余的重试时间还长时，记忆搜索与索引不再「太早」重试；搜索可改走 fallback。
 - **★判据：retry-after > 剩余预算 ⇒ 这次重试注定白等，应立即放弃重试并降级**——把「等多久」和「还剩多久」放在一起比，而不是机械重试抢时间。
 - **提升层**：工作流（退避与降级）。触发词：longer wait than the time left for retries、retry-after、embedding provider、try its fallback。
+
+## r1592C-3 · 任务恢复后 run ID 会变：按原始 task ID + 精确会话身份找最新 run，且只许查自己有读权的留存 run（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #217207）；逐串命中 `even if the run ID changes / requires the original task ID and exact session identity / retained runs in sessions they own and can read`）
+
+- **事实**（#217207）：worker 任务恢复后 run ID 可能变；插件用 `runtime.subagent.getCurrentExecution` 查最新 run 时，要交**原始 task ID + 精确的 session 身份**；只能查自己拥有且可读的会话里的留存 run。
+- **★判据：跨恢复追踪的稳定句柄是 task ID，不是 run ID**——run ID 会换代；同时身份校验要精确到 session，权限按「自有可读」收口。
+- **提升层**：工具（任务追踪接口）／工作流（恢复后对账）。触发词：run ID changes、getCurrentExecution、original task ID、exact session identity、retained runs。

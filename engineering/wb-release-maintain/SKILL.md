@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.22
+version: 1.225.23
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -27,7 +27,6 @@ modules: EI
    - 🟡 行为变化（默认值、边界、报错方式）
    - 🟢 无感改动（重构、注释、内部实现）
 4. **重点查"悄悄改掉的东西"**：删除的配置、废弃的选项、改名的字段——diff 里不明显但用户会踩。
-
 ## 三、Dependency Guard：升级依赖前先看破坏面
 升级依赖前按序检查，**先看后升，破坏面不清晰就不升**：
 
@@ -497,3 +496,4 @@ modules: EI
 - **r1591A-2** 重装/切换分支别重置本地分支：用远端提交的 detached checkout，本地分支与未推提交保持原样（来源：openclaw releases 2026.12.8 §Updates and Maintenance；逐串命中 `Fixes Bash Git reinstalls targeting a named non-main branch resetting the local branch and discarding references to unpushed commits before dependency installation. Reinstalls now use a detached checkout of the fetched remote commit so your local branch and unpushed commits stay intact.`）→ 全文见 `references/knowledge-base.md` §r1591A-2；本行仅留路由。
 - **r1591B-1** 指定 tag 的更新只装该 tag 的已发布版本：dev 通道的 Git 检出不能装成 main 最新提交（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw update --tag` installing the latest `main` commit instead of the requested published release on dev-channel Git checkouts.`）→ 全文见 `references/knowledge-base.md` §r1591B-1；本行仅留路由。
 - **r1591B-6** 更新脚本的硬限额要按真实仓库体量留余量（git 历史列表 16 MiB→256 MiB），且修了更新器也修不到已装好的旧更新器（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `scripts/update-gateway.sh` failing on source checkouts when the Git history list exceeds 16 MiB, up to a new limit of 256 MiB. This change does not repair an already installed older updater.`）→ 全文见 `references/knowledge-base.md` §r1591B-6；本行仅留路由。
+- **r1592C-6** 更新器报「已是最新」不等于装好了：恢复后的插件缺依赖时，可同版本重装修复，不连累健康插件（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #215669）；逐串命中 `reporting a restored npm plugin as up to date when required dependencies are missing / reinstall the same version to repair the plugin without reinstalling healthy plugins`）→ 全文见 `references/knowledge-base.md` §r1592C-6；本行仅留路由。

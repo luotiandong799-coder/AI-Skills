@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.15
+version: 2.607.16
 agent_created: true
 module: VI
 modules: VI
@@ -20,7 +20,6 @@ modules: VI
 每个用例：exit code + 输出可解析 + **schema 键集合完全一致** + **值 == 至少一个 oracle** + **边界值**（0 / 1 / 空 / 负数 / 极值）+ **确定性**（同命令跑两次字节一致）。
 - 差分模糊测试：随机输入 × 2 个以上独立 oracle，全量比对（记录 seed 保证可复现）
 - 内部一致性：若产物输出"结果 + 过程/证据"（如编辑脚本、对齐、trace），必须**重放过程验证能推出结果**，且过程代价 == 结果值
-
 ### C. 检出能力层（变异测试）
 - 至少 5 个变异体，覆盖不同失败族：**数值 off-by-one / 过滤条件弱化 / 语义静默归零 / 契约字段改名 / 边界判断翻转**
 - **每个检查必须先证明自己跑到了**（到达标记，见「验证完整性三查」1）——变异体"失败"若没打标记，可能是它自己 import/构建挂了，不是被抓住
@@ -497,3 +496,4 @@ modules: VI
 ## r1584C-2 · 附件重发的新鲜度判据是 size/mtime，不是路径；校验能力缺失时发旧副本并说明（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段，同轮重写文件再发要发新版条）；逐串命中 `Sends the updated attachment when an agent rewrites a local file and sends it again in the same turn`／`detect a change in size or modification time`／`can still send the earlier copy`；全文见 references/knowledge-base.md §r1584C-2，本行仅留路由）
 ## r1585B-5 · 附件按接收方读权限逐个过滤：剔除不可读的，正文照发并明示失败（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `Leaves out local files the requesting room cannot read when a reply goes back to that room in the same session` / `The room still gets the text and a failure notice`；全文见 references/knowledge-base.md §r1585B-5，本行仅留路由）
 - **r1591C-1** 补丁以空行开头时，空行是用来定位锚点的：锚点行不在就整次编辑失败、文件一字不改，不能把改动落到文件末尾（来源：openclaw releases 2026.12.20 §Other Bug Fixes；逐串命中 `Fixes file edits landing at the end of a file when a patch starts with blank lines that should locate the insertion. If those lines are missing, the edit now fails without changing the file.`）→ 全文见 `references/knowledge-base.md` §r1591C-1；本行仅留路由。
+- **r1592C-2** 重开对话看到的是存档不是现场：Gateway 重启后 MCP App 卡片以只读显示已保存内容，不重新跑工具（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #214496）；逐串命中 `show saved content in read-only mode without running the tool again / blank MCP App cards when you reopen a conversation after a Gateway restart`）→ 全文见 `references/knowledge-base.md` §r1592C-2；本行仅留路由。

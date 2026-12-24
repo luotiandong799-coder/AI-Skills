@@ -7890,3 +7890,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#227648）：补丁以若干空行开头时，这些空行本应用来定位插入点；旧实现锚点行缺失时把编辑落到了文件末尾。修后锚点缺失→编辑失败，文件保持原样。
 - **★判据：定位锚点找不到就失败，不允许「找个末尾兜底」**——带空行的上下文锚点是定位条件，不是可忽略的空白；编辑工具必须做到「要么改对、要么一字不改」，落错位置比失败更糟。
 - **提升层**：工具（补丁锚点语义）／工作流（编辑后校验）。触发词：patch starts with blank lines、locate the insertion、fails without changing the file。
+
+## r1592C-2 · 重开对话看到的是存档不是现场：Gateway 重启后 MCP App 卡片以只读显示已保存内容，不重新跑工具（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #214496）；逐串命中 `show saved content in read-only mode without running the tool again / blank MCP App cards when you reopen a conversation after a Gateway restart`）
+
+- **事实**（#214496）：Gateway 重启后重开对话，之前通过 Tool Search 打开的 MCP App 卡片不再空白，而是以只读模式显示已保存内容，且不会重新运行该工具。
+- **★判据：重放展示用「当时存下的结果」，不是再调一次工具**——工具可能有副作用或已不可用；只读回放既补上空白，又保证「看历史 = 只看，不产生新动作」。
+- **提升层**：工作流（结果存档与回放）／工具（MCP App）。触发词：MCP App cards、reopen a conversation、Gateway restart、read-only mode、without running the tool again。

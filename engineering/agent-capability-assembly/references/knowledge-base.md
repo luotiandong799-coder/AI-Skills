@@ -671,3 +671,9 @@
 - **事实**（#219468）：一个技能在用户编辑草稿、切换聊天或点了发送之后才启用完成，不再把它的命令插进草稿或随发送带走；发出去之后要重新选一次这个技能。
 - **★判据：异步返回的「已装配能力」是迟到消息，不是用户指令**——用户改过文本、换过会话或已经发送，就说明意图已定，晚到的技能命令不得回填；宁可让人再选一次。
 - **提升层**：工作流（异步装配竞态）。触发词：skill finishes turning on、inserts its command unexpectedly、draft、select the skill again。
+
+## r1592C-5 · 点名应用的插件推荐只给标题里点名该应用的官方插件；没有匹配就建议按能力搜或给精确包名（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #216403）；逐串命中 `official plugins that name the app in their title / suggests searching by capability or giving the exact package name`）
+
+- **事实**（#216403）：聊天里按应用名推荐插件时，只推荐标题中点到该应用的官方插件；结果里没有，就改为建议「按能力搜索」或给出精确包名。
+- **★判据：点名推荐宁可没有，也不能拿擦边球充数**——推荐错个插件比不推荐更糟；无匹配时给检索路径（按能力搜/精确包名）比硬凑一个强。
+- **提升层**：工作流（能力推荐）／工具（插件发现）。触发词：named app recommendations、name the app in their title、searching by capability、exact package name。

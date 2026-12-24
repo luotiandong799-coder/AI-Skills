@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.18
+version: 1.48.19
 modules: OI,KI
 agent_created: true
 module: OI
@@ -16,7 +16,6 @@ description: >-
 **一句话结论：能力面 = 指令（怎么做/何时查）+ 知识（什么是真的，按需检索）+ 工具（单个动作、参数三态、关键步骤做成可审计的 flow）；四样混在一起就是既贵又查不到、也留不下痕。**
 ## r1390A-1（全文已下沉）
 - 完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**指令管行为、知识管事实；常变数据进活表；检索触发句必须写进指令**。
-
 ## r1390A-2 · 工具挂单个动作不挂整个应用；入参三态钉住必须精确的；必须每次一样的步骤做成 flow 当工具
 - **来源**：Activepieces《Agent Tools》（…/agents/tools.md，4,242 B，2026-12-17 r1390A 实拉；命中 `You attach individual actions, not whole apps. An agent given Send message can post to Slack and nothing else` / `Let agent decide … Set value myself … Leave empty` / `When part of a job has to happen the same way every time, build that part as a flow and hand it over` / `The agent chooses the moment. The flow guarantees the steps`）。
 - **★授权单位是动作不是应用**：挂"发消息"就只获得发消息的能力，拿不到整个 Slack 的其他动作——这比事后靠提示词约束更硬。
@@ -497,3 +496,4 @@ description: >-
 - **r1590B-5** 本地「auto」默认值不要原样透传给下游枚举——应省略字段（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Deepgram Flux Multilingual (`deepgram/flux-general-multi`) sending `language_hint=auto` when the shared audio language is set to `auto`, omitting the hint so automatic language detection can run while keeping explicit hints intact.`）→ 全文见 `references/knowledge-base.md` §r1590B-5；本行仅留路由。
 - **r1591C-5** 给机器读的 JSON 结果里不许混交互提示；非交互的登录/登出要直接告诉人缺哪个插件、怎么装（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps plugin installation prompts out of JSON results for directory and channel capability checks. Noninteractive channel sign-in and sign-out now explain how to install a missing plugin.`）→ 全文见 `references/knowledge-base.md` §r1591C-5；本行仅留路由。
 - **r1592A-3** 异步启用的技能不得回填进已改过的草稿：晚到的装配结果只对发出请求那一刻的输入生效（来源：openclaw releases 2026.12.15 §Native Apps（PR #219468）；逐串命中 `no longer inserts its command unexpectedly / After sending, you may need to select the skill again`）→ 全文见 `references/knowledge-base.md` §r1592A-3；本行仅留路由。
+- **r1592C-5** 点名应用的插件推荐只给标题里点名该应用的官方插件；没有匹配就建议按能力搜或给精确包名（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #216403）；逐串命中 `official plugins that name the app in their title / suggests searching by capability or giving the exact package name`）→ 全文见 `references/knowledge-base.md` §r1592C-5；本行仅留路由。

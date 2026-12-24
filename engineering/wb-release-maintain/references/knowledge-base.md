@@ -4369,3 +4369,9 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **事实**（#217791）：源码检出上 git 历史列表超过 16 MiB 时 `scripts/update-gateway.sh` 会失败，上限提到 256 MiB；并注明这个修复不会修好已安装的旧更新器。
 - **★判据：硬编码限额要留现实余量**（16 MiB 对大仓库就是常态）；另记住「更新器修自身」的边界：已装的旧更新器不随新版生效，得先手动换一次。
 - **提升层**：工具（限额与兼容）／工作流（更新器自举）。触发词：update-gateway.sh、Git history list、16 MiB、256 MiB、older updater。
+
+## r1592C-6 · 更新器报「已是最新」不等于装好了：恢复后的插件缺依赖时，可同版本重装修复，不连累健康插件（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #215669）；逐串命中 `reporting a restored npm plugin as up to date when required dependencies are missing / reinstall the same version to repair the plugin without reinstalling healthy plugins`）
+
+- **事实**（#215669）：`openclaw plugins update` 曾在备份恢复后的 npm 插件缺依赖时仍报「已是最新」；修后可在版本号不变的情况下重装同一版本来补依赖，并且不重装其他健康插件。
+- **★判据：「版本号最新」≠「装得完整」**——恢复/搬迁过的安装可能缺依赖；修法按「同名同版本重装」做局部修复，不做全量重装。
+- **提升层**：工具（更新器判定）／工作流（修复优先于升级）。触发词：plugins update、up to date、required dependencies missing、reinstall the same version、healthy plugins。

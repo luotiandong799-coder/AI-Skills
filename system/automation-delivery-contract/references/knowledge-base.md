@@ -599,3 +599,9 @@
 - **事实**（#219270 / #219160）：Wear OS 在确认原始回复已成功时，清掉「Reply not sent」与「Send again」——即使离线那次重试失败过；反过来，重连后刷新原聊天确认回复确实失败，才恢复「Send again」。
 - **★判据：投递状态以服务端确认的单次结果为准，不被本地重试状态覆盖**——离线重试失败只说明「那一次重试失败」，不代表原始消息没送到；确认成功就清失败横幅，确认失败才给「重发」按钮，两者都是防止用户重发造成重复消息。
 - **提升层**：工作流（投递状态机）。触发词：Reply not sent、Send again、confirms your original reply succeeded、offline retry failed、confirms the reply failed。
+
+## r1592C-1 · 排队输入是否被取消要看回执（inputRunIds）；查不到回执不等于可以安全重试（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #217394）；逐串命中 `Pass `inputRunIds` to `getSessionMessages` to check receipts / A missing receipt doesn’t mean it’s safe to retry`）
+
+- **事实**（#217394）：插件可用 `inputRunIds` 向 `getSessionMessages` 查排队输入是否在进入对话前就已取消；官方明说：**缺回执不代表可以安全重试**。
+- **★判据：取消/送达这类状态必须查回执，回执缺失 ≠ 未发生**——拿「查不到取消回执」当「它没排队」去重发，可能撞上已实际进入会话的那条，造成重复。
+- **提升层**：工作流（投递状态判定）。触发词：inputRunIds、getSessionMessages、check receipts、missing receipt、safe to retry。

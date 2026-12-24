@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.40
+version: 1.18.41
 agent_created: true
 module: SI
 modules: SI
@@ -20,7 +20,6 @@ description: >-
 - **★身份登录不要求整站公网**：OIDC 是浏览器跳转，只要用户浏览器能到 IdP 即可，服务本身留在私网。
 - **★前置代理必须声明可信代理**：否则审计记录与按 IP 限流会把所有人算成代理那一个 IP——**日志"全是一个 IP"先查这条**，不是先查攻击。
 - **判据**：把服务挂公网只为"方便测试" ⇒ 暴露面从 3 方变成全网。**提升层**：工作流（部署前暴露面清单）。
-
 ## r1389B-2 · 自带限流只管"猜/灌/探"，认证后的工具调用不设吞吐配额
 - **来源**：同上（命中 `Every surface where an unauthenticated caller could guess, flood, or probe is throttled per client IP` / `Password failures are counted per account and per IP` / `on the PostgreSQL tier those counters are shared across replicas` / `the other limiters are per-replica by design (≈N× …)` / `Conduit does not impose sustained throughput quotas on authenticated tool calls` / `rate_limited reason in the auth-failure metrics`）。
 - **★限流对象是"未认证可猜面"**：登录与 IdP 重定向、全部 OAuth 端点（注册/授权/同意/令牌/设备批准）、失败的 MCP 认证、失败的 SCIM 认证、CSP 违规上报、CLI 下载；有效流量不受影响。
@@ -497,3 +496,4 @@ description: >-
 - **r1590C-3** 路径匹配按「段」精确：/hooks/j 不能撞上设备加入的 j 段限流（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes the Gateway device-join handler intercepting unrelated hook, plugin, canvas, and Control UI HTTP paths containing a `j` segment (such as `/hooks/j`) and charging them against the device-join rate limit.`）→ 全文见 `references/knowledge-base.md` §r1590C-3；本行仅留路由。
 - **r1591B-4** recover-lock 要穷尽锁的位置：漏掉系统临时目录里的旧锁，照样挡住 Doctor 并让更新回滚（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw gateway recover-lock` missing old Linux locks in the system temporary directory that can block Doctor and roll back updates.`）→ 全文见 `references/knowledge-base.md` §r1591B-4；本行仅留路由。
 - **r1591C-3** 配置变更同时重载插件和频道时别互相等：两条重载串成串行会把回话/频道重启卡到 5 分钟（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Fixes replies and channel restarts stalling for up to five minutes when a configuration change reloads both a plugin and a channel.`）→ 全文见 `references/knowledge-base.md` §r1591C-3；本行仅留路由。
+- **r1592C-4** 什么都还没发就失败的 WebSocket 升级要回 HTTP 503，不能静默断开——客户端才知道这是可重试的失败（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #209853）；逐串命中 `HTTP 503 instead of a silent disconnect / fails before the Gateway has sent or queued anything`）→ 全文见 `references/knowledge-base.md` §r1592C-4；本行仅留路由。
