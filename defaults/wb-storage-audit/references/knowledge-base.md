@@ -341,3 +341,12 @@
 - **★判据**：任何"删"动作先问两句——我拿到独占权了吗？它派生的凭据/缓存清了吗？任一为否就停手。
 - **判重**：全库 `exclusive Gateway ownership` 0 · `revoked token` 3 处均为 JWT 撤销窗口与 MCP token 语境，无"删账号连带清缓存"判据；§r1573A-4 讲降级单向门（升级与回退顺序），本条讲**破坏性动作的前置权与派生凭据清理**，重叠约 25%。**提升层**：工具（删除语义）／工作流。
 - 触发词：独占权、reset 不动配置、删账号清令牌、撤销令牌复用、dry-run 保留。
+
+## r1575C-1 · 备份成功的判据是"提交树==准备快照"，不是命令退出码（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Fixes Git backups reporting success when a repository hook alters or unstages snapshot files, failing the backup instead so you can fix the hook and create a clean backup` / `OpenClaw verifies that the committed tree matches the prepared snapshot and leaves any incomplete commit in the local repository for inspection without rewriting history`）
+
+- **★把"备份成功"定义成一个可验证的等式**：`提交树 == 准备快照`。命令 `git commit` 返回 0 只说明它跑完了，不说明进库的东西和你准备的一致——**中间可能被仓库钩子改写或取消暂存**。判据：备份类脚本的最后一步必须做内容比对，而不是检查退出码。
+- **★被钩子篡改就算失败，并且失败要指名"是钩子干的"**：报失败时同时提示"修好 hook 再来一次"，否则用户会把失败归因为磁盘/权限，永远查不到钩子。
+- **★失败要留现场，不许"清理干净"**：不完整的那次提交**留在本地仓库里供检查**，且**不重写历史**（不用 `reset --hard`、不 amend）。判据：失败路径允许留下半成品，因为半成品本身就是证据；把它删掉等于把证据删掉。
+- **★"不改写历史"是备份系统的硬约束**：备份/快照工具一旦 `amend` 或 force-push，就同时毁掉了"哪次是原始点、哪次是修补"的区分能力。要重做就新建一次提交。
+- **判重**：全库 `committed tree` 0 · `prepared snapshot` 0；与本技能既有「删身份 ≠ 删干净」（破坏性动作前置权与派生凭据）讲的是**动作前的权与面**，本条讲**动作后的成功判据与失败现场**，重叠约 25%。**提升层：输出校验（成功判定）／可复用 Skill（备份脚本收尾模板）**。
+- 触发词：提交树、快照比对、hook 改动快照、备份假成功、不改写历史、留下半成品待查。
