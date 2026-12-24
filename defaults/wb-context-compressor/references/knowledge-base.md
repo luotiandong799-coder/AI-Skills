@@ -13354,3 +13354,15 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#220366）：点 Chat Info 里的上下文总量，可按类别看估算用量，并可逐个查看具体文件、工具、技能占了多少，然后决定要不要压缩对话。
 - **★判据：压缩决策要给人「分类用量 + 可下钻到单项」的证据，而不是一个总数**——只给总数只能盲压；看到是某个大文件/某把工具/某个技能占了头，就能定向删/定向压，保住其余部分。
 - **提升层**：工作流（压缩前诊断）。触发词：context total、estimated usage by category、files tools skills、before deciding whether to compact。
+
+## r1592B-3 · 空闲摘要保存失败别丢有效摘要：重试前先查是否已写入，确认不了就停发——绝不发过期或重复历史（来源：openclaw releases 2026.12.12 §Memory（PR #216998）；逐串命中 `checks whether it was already written before retrying / stops the request rather than sending stale or duplicate history / keeps a valid idle summary available after a failed save`）
+
+- **事实**（#216998）：空闲摘要保存失败后仍保留这份有效摘要；重试前先查它是不是已经写进去了；若无法确认存了什么，就停掉这次请求，而不是发送过期或重复的历史。
+- **★判据：不确定落盘的写之后，重试要先做「是否已生效」检查；查不清就停，不能拿旧历史顶包**——发重复历史等于模型看到两份；发过期历史等于丢掉刚压的内容。
+- **提升层**：工作流（压缩保存幂等）／工具（重试前核实）。触发词：idle summary、failed save、already written before retrying、stale or duplicate history。
+
+## r1592B-4 · 摘要语言跟用户消息的语言走，不跟工具输出语言走；推理模型的分支摘要也要给够余量别截断（来源：openclaw releases 2026.12.12 §Memory（PR #215195）；逐串命中 `in the language of your messages / even when tool output uses another language / without cutting them short`）
+
+- **事实**（#215195）：模型被要求用「用户消息的语言」来总结对话与分支——即使工具输出是另一种语言；推理模型的分支摘要会得到更多余量，不被提前截断。
+- **★判据：压缩产物的语言由「谁在读」决定（用户），不由「原材料是什么语言」决定**——工具输出是英文日志、用户说中文，摘要就该是中文；摘要被截断等于白压，要给推理模型留 output 余量。
+- **提升层**：工作流（压缩输出约定）／模型（摘要语言与预算）。触发词：language of your messages、tool output another language、branch summaries、cutting them short。

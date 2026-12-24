@@ -2154,3 +2154,9 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **警告要给得可执行**：不能只说「配置变小了」，要**指向一份具体的、可用的恢复副本**（路径/快照名），让用户能一步回退。
 - **判据**：做自动写配置的任何工具：写前比对体量突变（例如掉了一半以上）并保留 last-known-good；告警文案里带恢复副本位置。**判重**：last good configuration 0 命中 · 异常缩水 0 命中。重叠约 10%。
 - **提升层**：工作流（配置写入保护）／工具（last-known-good 快照）。触发词：configuration unexpectedly shrinks、last good configuration、recovery copy、配置截断。
+
+## r1592B-1 · 长对话分小页学：单条消息仍大到读不了就留 pending 标「Needs attention」，其余照常推进（来源：openclaw releases 2026.12.12 §Memory（PR #215216）；逐串命中 `across smaller pages / leaves that conversation pending / Needs attention and continues with others`）
+
+- **事实**（#215216）：Knowledge 现在把长对话拆成更小的页来学；若某条消息仍大到读不了，Scribe 就把该对话留在 pending、报「Needs attention」，并继续处理其他对话。
+- **★判据：批处理遇到不可处理的单项要「隔离 + 标记 + 前进」，不能卡死整批也不能假装成功**——留 pending 是让它之后还能重试，标 Needs attention 是让人知道要介入，继续其余是保住吞吐。
+- **提升层**：工作流（批处理容错）。触发词：across smaller pages、leaves that conversation pending、Needs attention、continues with others、长对话学习。

@@ -1759,3 +1759,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **事实**（#217008）：成功的 `memory_search` 调用，从发给模型的文本里删掉了 backend、timing、hit-count 诊断；结果、警告、引用照留，结构化 `details.debug` 诊断原样保留。
 - **★判据：诊断信息 ≠ 给模型的上下文**——排障要的耗时、后端名、命中数只放进结构化 debug 字段（给日志/UI 看）；进模型的只有「结果＋警告＋引用」。否则每命中一次就白烧一段上下文，还会诱导模型去解读「为什么只命中 3 条」。
 - **提升层**：工具（检索回包分层）／工作流（上下文减噪）。触发词：memory_search、hit-count diagnostics、details.debug、diagnostics、上下文噪声。
+
+## r1592B-2 · 只读了一部分不算学完：部分读完的会话不得标完成，没变化的会话也不得反复重审（来源：openclaw releases 2026.12.12 §Memory（PR #217707）；逐串命中 `marking partially read chats as complete / repeatedly reviewing unchanged conversations`）
+
+- **事实**（#217707）：通过 Codex 等插件做对话学习时，不再把「只读了一部分」的会话标记为已完成，也不再反复复审没有变化的会话。
+- **★判据：学习进度的完成位只能由「全量读完」置位**——部分读完标完成会让剩余内容永远漏掉；没有变化还重复审是白烧预算。进度账本记「读到哪」，不是「碰过就算」。
+- **提升层**：工作流（学习进度账本）／可复用 Skill（增量学习判据）。触发词：partially read chats as complete、unchanged conversations、conversation learning、完成位。

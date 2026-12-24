@@ -2962,3 +2962,9 @@
 - **事实**（#211786）：Doctor 修完旧会话后过快地重开 agent 数据库，会让更新回滚；修后要等修复落定再重开。
 - **★判据：「修完」与「可重开」之间要有确认**——修复动作与重新打开句柄分开；没等修复落定就重开，等于把半成品状态读进来，把一次本可成功的升级搞回滚。
 - **提升层**：工作流（修复—重开顺序）／工具（数据库句柄生命周期）。触发词：reopen the agent database、too soon、repairing older sessions、updates rolling back。
+
+## r1592B-5 · 服务端要的等待比剩余重试预算还长就别硬重试：提前停手，改走 fallback（来源：openclaw releases 2026.12.12 §Memory（PR #222204）；逐串命中 `asks for a longer wait than the time left for retries / Search can try its fallback instead`）
+
+- **事实**（#222204）：当 embedding provider 要求的等待（retry-after）比剩余的重试时间还长时，记忆搜索与索引不再「太早」重试；搜索可改走 fallback。
+- **★判据：retry-after > 剩余预算 ⇒ 这次重试注定白等，应立即放弃重试并降级**——把「等多久」和「还剩多久」放在一起比，而不是机械重试抢时间。
+- **提升层**：工作流（退避与降级）。触发词：longer wait than the time left for retries、retry-after、embedding provider、try its fallback。

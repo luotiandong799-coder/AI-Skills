@@ -2401,3 +2401,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#215474）：Slack 频道的交互快捷键、按钮、弹窗，如果频道设了显式 `users` 名单，过去会放行「私信（DM）已授权但不在该频道名单内」的发送者。现在只有该频道名单里的用户，或 `commands.ownerAllowFrom` 配置的 owner 才能触发这些频道交互。
 - **★判据：授权按「上下文最严」算——DM 授权 ≠ 频道内授权**；频道内动作看频道 allowlist ∪ owner 例外，之外一律不触发。
 - **提升层**：安全治理（上下文作用域授权）／工作流（多通道权限核验）。触发词：channel `users` list、DM-authorized senders、commands.ownerAllowFrom、channel interactions。
+
+## r1592B-6 · 受管目录本身不再等于可信：本地文件夹/skills.sh/自定义源的来源警告与 before_install 检查照跑（来源：openclaw releases 2026.12.12 §Skills（PR #218430）；逐串命中 `A managed folder alone no longer makes a skill trusted / configured `before_install` checks for skill dependencies from local folders`）
+
+- **事实**（#218430）：恢复了对本地文件夹、skills.sh 与自定义注册表来源技能依赖的来源警告与已配置的 `before_install` 检查；仅凭「在受管文件夹里」不再让一个技能被当成可信。
+- **★判据：信任看来源与检查结果，不看存放位置**——把技能放进受管目录只是管理动作，不是信任背书；本地来源也要走同样的来源警告与安装前检查。
+- **提升层**：安全治理（技能供应链）／工具（安装前钩子）。触发词：managed folder、no longer makes a skill trusted、before_install、local folders、skills.sh、custom registries。

@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.22.1
+version: 1.22.2
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -490,3 +490,4 @@ modules: MI,KI
 - **★候选自身 unscored 才拦晋升，且设最小配对数**：候选侧任一 lane 出现 unscored 即判对应门不通过（实测 `agg2` 探针满分 1.0、held-out H4 遇 `'abc'` 崩溃，`heldout_cand_unscored_blocked=1` 被拒且 `active.json` 未动）；同时要求筛选 ≥4 个 graded 对、held-out ≥2 个 graded 对才允许过门，防 1 对定终身。
 - **提升层**：工作流（晋升门禁判定）／可复用 Skill（unscored 分流判据）。触发词：candidate unscored、inc_unscored、最小配对数、unscored 分母。
 - **r1588C-3** 现行配置异常缩水又无历史可回滚时：保护最后好配置不被覆盖，警告要指向一份可用恢复副本（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Protects your last good configuration from being overwritten when the current file unexpectedly shrinks and no configuration history is available. / The warning points you to a usable recovery copy.`）→ 全文见 references/knowledge-base.md §r1588C-3；本行仅留路由。
+- **r1592B-1** 长对话分小页学：单条消息仍大到读不了就留 pending 标「Needs attention」，其余照常推进（来源：openclaw releases 2026.12.12 §Memory（PR #215216）；逐串命中 `across smaller pages / leaves that conversation pending / Needs attention and continues with others`）→ 全文见 `references/knowledge-base.md` §r1592B-1；本行仅留路由。
