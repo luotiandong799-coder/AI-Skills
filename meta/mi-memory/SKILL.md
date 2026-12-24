@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.7.0
+version: 1.7.2
 module: MI
 modules: MI,AI
 ---
@@ -492,3 +492,5 @@ modules: MI,AI
 - **★独点2 领域知识胜通用记忆术**：出租车司机按路线/空间组织街道名显著优于随机与另两种记忆术；检索结构通常不跨材料迁移（数字专训只迁移数字）；交传实证熟悉材料 7 句 vs 不熟悉 5 句。判据：长任务先问「LTM 有无稳定检索结构、上下文放线索还是全文」。
 - **★独点3 争议与类比边界**：İbisoglu 指 retrieval structure 混淆三类结构、通用检索结构只在刻意提升记忆领域成立；与 Gobet & Simon 模板理论、Vicente & Wang 约束调谐假说并列；迁移 agent 属类比（上下文窗口≈WM、稳定索引≈检索结构），不宣称同一神经机制。判重全库 `长时工作记忆`/`LTWM` 0 专节，四态=增，豆包自留地 0 落地。
 - **提升层**：工作流（上下文只放线索+索引指针）／可复用 Skill（检索结构自检三问）。触发词：long-term working memory、LTWM、retrieval structure、skilled memory、Ericsson & Kintsch、chunking。
+- **r1588B-4** 破坏性开关（替换已有文件）不得顺手重置用户已排除的范围勾选（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps excluded collections unchecked when you turn on Replace existing files during a memory import in the Control UI.`）→ 全文见 references/knowledge-base.md §r1588B-4；本行仅留路由。
+- **r1588B-5** 删除私聊的「遗忘」要跨会话生效：同一联系人新开聊也不进 Remember，但这不等于删存档（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps deleted private chats out of Remember across conversations when the same contact starts a new chat. Regular memory search can still find retained transcripts if session search is enabled. / This does not erase archived transcripts or change retention settings.`）→ 全文见 references/knowledge-base.md §r1588B-5；本行仅留路由。

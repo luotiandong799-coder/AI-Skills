@@ -2442,3 +2442,17 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★Code Mode 与工具权限是两个开关**：swarm 默认开，但 `agents.run/phase/log` 需要 Code Mode 打开，且请求方必须被允许用 `sessions_spawn`；目标 agent 还要在 `subagents.allowAgents` 白名单里，**不合规直接拒绝且不回落默认**。
 - **判重**：`agent-guild` 的 `r1547B-1`/`r1400C-1` 讲嵌套委派四道上限与逐级回流；本条讲**平级大扇出的形态选择＋收集型子代理的静默语义**，重叠约 35%。
 - **提升层**：工作流（扇出形态与限额规划）／可复用 Skill（收集器清单：outputSchema/groupId/显式收结果）／工具（swarm 限额与 Code Mode）。
+
+## r1588B-6 · 已产出而主代理尚未取走的后台结果要在重启后补投：产出即入收件盒，别只放内存（来源：openclaw releases 2026.12.20 §Messaging；逐串命中 `Keeps a saved background command result from getting lost during a normal Gateway restart when the agent was busy and had not yet received it.`）
+
+- **丢结果的窗口**：后台命令跑完、结果已存下，但主代理当时正忙还没取走——这时一次正常重启就把「已产出未领取」的结果丢了。
+- **规则**：结果产出即写进**持久收件盒**（与执行进程解耦），重启恢复后按未读补投给 agent；「存下了」和「交到了」要分开记两个状态。
+- **判据**：任何异步执行（子代理、后台命令、长任务）都要过一遍：如果此刻重启，产出但未领取的结果去哪了？只存在内存/事件总线里的不算。**判重**：未取走 0 命中 · 收件盒 0 命中。与 r1586C-3（排队事件出队前复检）分工：那条管**未开始的任务别乱跑**，本条管**已完成的结果别丢**。重叠约 15%。
+- **提升层**：工作流（结果持久投递）／工具（收件盒）。触发词：background command result、not yet received、Gateway restart、已产出未领取、补投。
+
+## r1588B-7 · 嵌套子代理的提示装配：先保它自己的指令与更正，剩余预算再放原请求的尾部（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Passes more of your original request to nested Claude CLI agents when space remains after their own instructions and corrections, so they can see instructions near the end.`）
+
+- **装配顺序**：子代理自身系统指令与「更正」优先占位；还有预算时，**把原请求（调用方任务）从尾部往前塞**——让子代理在上下文末尾看到用户要什么，而不是只剩开头一句。
+- **为什么是尾部**：越靠后的内容权重越高、越不会被中间的中段淹没；被嵌套调用时若只传原请求开头，后面的约束/验收条件全丢。
+- **判据**：写嵌套委派模板时显式留一个「原始请求回填区」放在最后（裁剪也先裁它前面的示例/长材料）；别让子代理自己的模板把调用方的要求挤没。**判重**：原请求尾部 0 命中。与 §r1588B-6 同宿主不同面：那条讲结果回收，本条讲任务下发的提示预算。重叠约 10%。
+- **提升层**：模型（提示位置权重）／可复用 Skill（嵌套委派模板）。触发词：nested CLI agents、original request、instructions near the end、提示预算、回填区。

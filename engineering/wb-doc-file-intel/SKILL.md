@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.24.9
+version: 1.24.10
 agent_created: true
 module: KI
 modules: KI
@@ -478,3 +478,4 @@ modules: KI
 - **★安全化要放在"生成路径"的最外层**：所有按 ID 拼路径的入口（导出、删除、缓存、日志）共用同一个函数，避免某条路径漏了而另一条正常——这种不一致最难查。
 - **判重**：全库 `非法字符`/`文件名` 命中处为选择器命名与 artifact 版本化，无"按 ID 拼路径"条目；与 §r1576C-4（删条目止点）重叠 <15%。**提升层：工具（落盘命名）／可复用 Skill（安全文件名函数）**。
 - 触发词：冒号文件名、导出重试死循环、可逆转义、安全名带哈希、统一路径函数。
+- **r1588B-3** 索引与元数据解析的两个静默丢数据坑：文件头 BOM 和以 `---` 开头的键；修完要重建索引（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Fixes Memory Wiki missing search results when a metadata key starts with three dashes and losing page IDs when a file starts with a byte order mark. / Run `openclaw wiki compile` to rebuild the claims index. / Keeps the first line of a code block indented when you edit metadata on a Memory Wiki page that begins with code.`）→ 全文见 references/knowledge-base.md §r1588B-3；本行仅留路由。

@@ -1739,3 +1739,17 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - İbisoglu 批评：retrieval structure 混淆了三类性质不同的记忆结构；通用目的检索结构只在个体有意识、刻意提升记忆的领域成立，其他场景下还有专用检索结构；医学专长等证据弱于宣称甚至相反。
 - 并列解释：Gobet & Simon 模板理论、Vicente & Wang 约束调谐假说；LSA 建模语篇理解中的知识激活。迁移 agent 属类比——上下文窗口≈WM、稳定索引/结构化摘要≈检索结构，不宣称同一神经机制。
 - 判据：长任务上下文设计先问「长期记忆里有没有稳定检索结构，上下文只放线索还是塞全文」；全库 `长时工作记忆`/`LTWM`/`Ericsson & Kintsch` 0 专节，四态=增。
+
+## r1588B-4 · 破坏性开关（替换已有文件）不得顺手重置用户已排除的范围勾选（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps excluded collections unchecked when you turn on Replace existing files during a memory import in the Control UI.`）
+
+- **场景**：知识导入界面里，用户先勾掉了几个不打扰的集合，再打开「Replace existing files」（覆盖已有文件）——结果被排除的集合又被勾上、一起被替换。
+- **规则**：破坏性模式开关只改「写入方式」，**不动用户已经做出的范围选择**；覆盖模式打开时反而要更醒目地保留排除态（甚至把被排除项灰显+标注「不会动」）。
+- **判据**：任何「模式开关 × 范围选择」的复合表单：切换模式前后，范围选择的每一项必须原样；越危险的动作越不允许顺带抹掉保护性设置。**判重**：Replace existing 0 命中 · 排除勾选 0 命中。重叠约 10%。
+- **提升层**：工作流（导入前复核排除集）／工具（表单状态隔离）。触发词：Replace existing files、excluded collections、破坏性开关、导入范围。
+
+## r1588B-5 · 删除私聊的「遗忘」要跨会话生效：同一联系人新开聊也不进 Remember，但这不等于删存档（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps deleted private chats out of Remember across conversations when the same contact starts a new chat. Regular memory search can still find retained transcripts if session search is enabled. / This does not erase archived transcripts or change retention settings.`）
+
+- **删除私聊后，同一联系人**开一个新会话时，旧私聊内容不得被「跨会话记忆（Remember）」再带出来——**遗忘的键是对人/对话题，不是对那一条会话 ID**。
+- **但要说清边界**：它不擦除已归档的 transcript、也不改留存策略；若开启了会话搜索（session search），常规记忆搜索仍能找到保留的转写——「不进 Remember」与「搜得到」是两件事，不能对外宣传成「已彻底删除」。
+- **判据**：做隐私/记忆删除时列出三档：① 跨会话注入面（Remember/摘要）② 全文检索面（transcript 搜索）③ 归档存储本身；删除声明覆盖哪一档就写哪一档。**判重**：跨会话遗忘 0 命中。与 §r1588B-4 同源不同面：那条管导入范围，本条管删除的传播维度。重叠约 10%。
+- **提升层**：工作流（删除传播与边界声明）／可复用 Skill（三档删除清单）。触发词：deleted private chats、Remember、same contact new chat、session search、retention。

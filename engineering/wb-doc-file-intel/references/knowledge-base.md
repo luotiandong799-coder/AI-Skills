@@ -340,3 +340,11 @@
 - **★安全化要放在"生成路径"的最外层**：所有按 ID 拼路径的入口（导出、删除、缓存、日志）共用同一个函数，避免某条路径漏了而另一条正常——这种不一致最难查。
 - **判重**：全库 `非法字符`/`文件名` 命中处为选择器命名与 artifact 版本化，无"按 ID 拼路径"条目；与 §r1576C-4（删条目止点）重叠 <15%。**提升层：工具（落盘命名）／可复用 Skill（安全文件名函数）**。
 - 触发词：冒号文件名、导出重试死循环、可逆转义、安全名带哈希、统一路径函数。
+
+## r1588B-3 · 索引与元数据解析的两个静默丢数据坑：文件头 BOM 和以 `---` 开头的键；修完要重建索引（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Fixes Memory Wiki missing search results when a metadata key starts with three dashes and losing page IDs when a file starts with a byte order mark. / Run `openclaw wiki compile` to rebuild the claims index. / Keeps the first line of a code block indented when you edit metadata on a Memory Wiki page that begins with code.`）
+
+- **坑一：文件开头的 BOM** 让 frontmatter/首个字段解析失败 → 整页的 page ID 丢失（页面像不存在）。解析文本前先剥 `\ufeff`。
+- **坑二：元数据 key 以 `---` 开头** 会被误认成 frontmatter 分隔符 → 该键下的条目全部搜不到。分隔符只认行首独占的 `---`，不是「以三横线开头」。
+- **修好解析还不够**：此前漏检的 claims 已经不在索引里，要**重跑一次索引重建**（`openclaw wiki compile`）才能把旧漏检补回来；元数据编辑顺手改页面时，以代码块开头的页面要保持代码块首行缩进。
+- **判据**：给解析器两条用例——带 BOM 的文件、key 以 `---` 开头的元数据——必须都能取出 ID 与条目。**判重**：BOM 命中 0（现有命中均为 PowerShell 编码语义）· 三横线 0。重叠约 10%。
+- **提升层**：工具（解析前归一）／工作流（修解析后补重建索引）。触发词：BOM、byte order mark、`---` key、frontmatter 边界、page ID 丢失、rebuild index。

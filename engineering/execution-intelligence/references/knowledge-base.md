@@ -320,3 +320,11 @@
 - 判据：启动后 5 秒内的失败日志里不得出现 provider 级错误码；出现即归因错误。
 - 与 gateway-hardening §261（启动窗口拒绝并可重试）分工：那条管"拒绝放行"，本条管"错误文案不许写成模型失败"，重叠约 45%。
 - **提升层**：工具（错误分类）／工作流（启动期排障）。触发词：plugin reload、not ready、every model failed、before reaching a provider、可重试。
+
+## r1588B-1 · 群发附件部分被拒：逐件回报「哪些到了、哪些失败」，被拒只重试一次，连接一断就停不赌重复（来源：openclaw releases 2026.12.20 §Messaging；逐串命中 `Keeps sending the other files when Telegram rejects an attachment, even when OpenClaw has to split a photo album. / OpenClaw retries rejected files once and reports persistent failures. / If the connection drops, it stops rather than risk sending duplicates. / The message tool tells the agent which files arrived and which failed.`）
+
+- **一件被拒不等于整批失败**：拆成多份的相册里某张被拒，其余照发；被拒的那件**只重试一次**，仍失败就作为持久失败报出来（persistent failures）。
+- **回报要逐件**：`message tool` 必须告诉 agent「哪些文件到了、哪些失败」——agent 后续才能补发失败件而不是把整批重发一遍。
+- **连接断了就停，不赌重复**：断连时宁可停在这里（用户重试），也不冒「已经发出去又被重发一次」的险——**不确定时选不重复**。若所有照片都被拒，message tool 连相册文字也不发（不留半截）。
+- **判据**：任何批量投递/批量写接口都要有「逐项结果清单 + 单项重试上限 + 断连即停」三件；只返回 overall ok/fail 的实现算不合格。**判重**：逐件清单 0 命中 · persistent failures 0 命中。与 r1324A-2（单元级失败停在前缀）分工：那条讲**执行到第几个就停**，本条讲**部分到达后的回报与去重取舍**。重叠约 20%。
+- **提升层**：工作流（部分失败处置）／工具（投递结果清单）。触发词：partial delivery、逐件回报、retry once、connection drops stop、dedupe risk。

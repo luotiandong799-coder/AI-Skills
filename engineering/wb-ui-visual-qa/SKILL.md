@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.41.10
+version: 1.41.11
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -497,3 +497,4 @@ modules: VI
 ## r1585A-4 · 混合输入模态只认“最后一次显式输入”为选择权威（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `command palette opening the wrong result when you use the arrow keys to scroll past a stationary mouse pointer and press Enter`；全文见 references/knowledge-base.md §r1585A-4，本行仅留路由）
 - **r1586A-3** 约束集与可选集交集为空时，展示必须显示真实生效值或"不可用"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223892）；逐串命中 `Fixes status showing a thinking level you never requested when your settings exclude every level the provider offers` / `every level the provider offers`）→ 全文见 references/knowledge-base.md §r1586A-3；本行仅留路由。
 - **r1587A-1** 审批卡里的命令文本必须与将要执行的同形：剥控制序列、保换行、截断要显式（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #224109）；逐串命中 `Fixes native permission cards hiding command text inside terminal control sequences or merging separate lines in the preview` / `Long commands can still be cut short`）→ 全文见 references/knowledge-base.md §r1587A-1；本行仅留路由。
+- **r1588B-2** 慢保存回写不得盖掉用户后来改回的值：赢的是最后一次选择，不是最后一次写入（来源：openclaw releases 2026.12.20 §Web UI；逐串命中 `Keeps the value you choose in Settings if you change it back while an earlier save is still in progress.`）→ 全文见 references/knowledge-base.md §r1588B-2；本行仅留路由。
