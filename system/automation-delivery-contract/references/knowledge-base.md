@@ -593,3 +593,9 @@
 - **事实**（#230844）：建触发器的那个对话回合结束后，定时触发器就没法再用当时已批准的工具去检查它的条件；修后能按批准的工具检查。
 - **★判据：定时任务的权限跟着「这份批准」走，不跟着「那个回合的生命周期」走**——回合结束了就收回工具，触发器下次醒来只会看到「条件检查不了」。创建时把批准的工具与触发器一起持久化。
 - **提升层**：工作流（触发器权限持久化）／工具（条件检查）。触发词：scheduled triggers、check their conditions、approved tools、chat turn ended。
+
+## r1592A-4 · 以确认的成功为准：原始回复被确认成功即清掉旧的「未发送/重发」，哪怕离线重试失败过；确认失败才恢复重发入口（来源：openclaw releases 2026.12.15 §Native Apps（PR #219270 / #219160）；逐串命中 `clears “Reply not sent” and “Send again” when it confirms your original reply succeeded / even if an offline retry failed / confirms the reply failed`）
+
+- **事实**（#219270 / #219160）：Wear OS 在确认原始回复已成功时，清掉「Reply not sent」与「Send again」——即使离线那次重试失败过；反过来，重连后刷新原聊天确认回复确实失败，才恢复「Send again」。
+- **★判据：投递状态以服务端确认的单次结果为准，不被本地重试状态覆盖**——离线重试失败只说明「那一次重试失败」，不代表原始消息没送到；确认成功就清失败横幅，确认失败才给「重发」按钮，两者都是防止用户重发造成重复消息。
+- **提升层**：工作流（投递状态机）。触发词：Reply not sent、Send again、confirms your original reply succeeded、offline retry failed、confirms the reply failed。

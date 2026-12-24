@@ -1038,3 +1038,9 @@ modules: EI,TI
 - **规则**：CLI 改动在**写盘之前**比对受保护清单：若本次修改会让其中条目悄悄消失（不是用户显式删除），直接拒绝并让脚本改为显式选择；而不是「先写了再提示」。
 - **判据**：把「整段替换配置」「从模板回写」「迁移默认值」这类批量写路径都纳入同一道闸；对受保护清单只允许显式 delete 命令。**判重**：受保护清单 0 命中 · silently remove 0 命中。与 §r1582A-5（阈值守卫按可逆性选形态、别挡合法批量）分工：那条讲**量变告警**，本条讲**特定清单的存在性不容静默消失**。重叠约 15%。
 - **提升层**：工具（CLI 写入闸）／可复用 Skill（受保护清单模式）。触发词：protected list、silently remove、MCP servers、secret providers、写前拒绝。
+
+## r1592A-1 · 高风险审批卡不只给命令：要写清能重复几次与多久、收件人数与渠道、金额与去向、发布位置（来源：openclaw releases 2026.12.15 §Native Apps（PR #215046）；逐串命中 `which automation can repeat a command and for how long / message recipient counts and channels / payment amounts and destinations / where a post will appear`）
+
+- **事实**（#215046）：Gateway 提供明细时，iOS/Android 审批卡直接展示：哪个自动化能重复这条命令、能重复多久；消息收件人数与渠道；付款金额与去向；帖子将出现在哪里。
+- **★判据：审批不是「批不批这条命令」，而是「批不批它可能造成的全部外溢」**——同名命令只读一次与能被定时任务反复执行、发给 1 人与发到 5 个频道，风险完全不同。把重复范围/时长、受众规模与渠道、金额与去向、发布位置写进审批卡，人才有得判。
+- **提升层**：工具（审批卡信息密度）／治理（爆炸半径）。触发词：approval card、repeat a command and for how long、recipient counts and channels、payment amounts and destinations。

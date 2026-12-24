@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.40
+version: 1.23.41
 agent_created: true
 module: SI
 modules: SI
@@ -11,7 +11,6 @@ description: >-
   OAuth/API key 的读取与传递，或出现"登出后请求还在跑""换了账号还拿到旧 token"这类问题时使用。
   触发词：凭据作用域、token 释放、撤销、登出、x-dsh-auth-token、缓存键、身份变化通知、reject、revoked。
 ---
-
 # 凭据按目的释放
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
 
@@ -497,3 +496,4 @@ description: >-
 - **r1589A-6** 未就绪≠未认证：列表没加载出来提示刷新，不弹登录（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Fixes unnecessary sign-in prompts when you choose a native model in chat or the model picker just after a Gateway restart` / `If the model list cannot load, OpenClaw suggests refreshing it instead`）→ 全文见 `references/knowledge-base.md` §r1589A-6；本行仅留路由。
 - **r1589C-4** 配对记录写入未确认时不沿用旧配对；等写进程停后再读一次（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops the Gateway from relying on outdated device pairings when it can’t confirm that a change was saved.` / `Affected devices can appear unavailable until OpenClaw reads fresh pairing records.` / `OpenClaw waits for the process to stop and checks the saved pairing again before allowing access.`）→ 全文见 `references/knowledge-base.md` §r1589C-4；本行仅留路由。
 - **r1590B-1** 点名了的认证 profile 缺失就报错：不得回落到 provider-wide key 换账号上传（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes audio transcription entries with an explicit authentication profile silently falling back to a different provider-wide API key.` / `Configured profiles now take precedence, and a missing named profile exits with an error instead of uploading under another account.`）→ 全文见 `references/knowledge-base.md` §r1590B-1；本行仅留路由。
+- **r1592A-6** 角色权限不足的提示叫人找管理员改角色，别叫人重新配对（来源：openclaw releases 2026.12.15 §Native Apps（PR #219029）；逐串命中 `your role limits access / ask an administrator to change it instead of pairing again`）→ 全文见 `references/knowledge-base.md` §r1592A-6；本行仅留路由。

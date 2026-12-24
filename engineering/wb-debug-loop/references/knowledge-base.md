@@ -5716,3 +5716,9 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **事实**（#208616）：升级被别的 Gateway 或 node 服务挡路时，旧行为只报「数据库迁移失败」；修后点名是哪个服务在挡，并给出恢复指引。
 - **★判据：报错要指向真正的阻塞者**——迁移失败只是症状；先识别占用/挡路的进程，再告诉人怎么解除。报错指向错误的对象，排障时间全花在修数据库上。
 - **提升层**：工具（失败归因）／工作流（升级排障）。触发词：blocking an update、recovery guidance、failed database migration、Gateway/node service。
+
+## r1592A-2 · 命令策略不可用≠待你批准：报清是哪一步超时（get=读策略 / commit=最终授权）；不确定的提交不自动重试（来源：openclaw releases 2026.12.15 §Native Apps（PR #224294）；逐串命中 `command policy is unavailable rather than asking for approval / a `get` timeout concerns the policy read and a `commit` timeout concerns final authorization / does not automatically retry an uncertain submission / check whether the command ran before trying again`）
+
+- **事实**（#224294）：Mac 节点现在会在「命令策略不可用」时直说，而不是弹审批；审批超时会指出是哪一步超时；连不上伴随 App 时给出带正确 profile 的启动法。提交之后回包丢了或超时，先查命令是否已经跑了再重试。技术细节：策略拒绝（policy denial）= 命令没启动；`get` 超时是「读策略」超时，`commit` 超时是「最终授权」超时；Mac 不自动重试不确定的提交。
+- **★判据：报错的第一件事是把「不可用 / 等批准 / 已拒绝 / 超时」四种状态分开**——策略读不到时弹审批是在问一个没人能答的问题；两种超时混着报就不知道回滚还是等；不确定是否已执行的提交自动重试 = 可能双发。
+- **提升层**：工作流（审批/策略错误语义）。触发词：command policy is unavailable、policy denial、get timeout 读策略、commit timeout 最终授权、uncertain submission 不自动重试。

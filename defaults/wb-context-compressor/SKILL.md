@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.13
+version: 4.111.14
 module: CI
 modules: CI
 ---
@@ -18,7 +18,6 @@ modules: CI
 - **分层呈现**：大段可视化 / 数据优先用图表 / 表格 / 折叠，避免淹没对话
 - **反馈信号回写**（Loop Engineering）：用户纠正 / 命令失效 / 站点改版这类"环境给出的事实"，必须写回长期文件（skill、memory、配置），不只是改当前会话的行为。留在会话里的纠正 = 下一轮必然重犯的错
 - **重复即噪声**：同一内容连续多轮命中，说明筛选规则过宽——收窄规则，而不是每轮重新读一遍
-
 ## 文件该当“一次性输入”还是“常驻知识”（r1199C-3）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## 工具输出沙箱（sandbox 原始输出，只回结果）
 来源：GitHub `mksglu/context-mode`（本周 AI 热榜第 7 名，抖音「开源情报局」2026-09-13 逐帧取证内化）。
@@ -497,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1590B-4** fork 决策顺序：先省略大工具输出看能否回预算内，够就别退成摘要（来源：openclaw releases 2026.12.11 §Other Bug Fixes；逐串命中 `Lets session forks such as Skill Workshop reviews keep the conversation instead of a summary when omitting large tool outputs brings it within the model’s context limit.`）→ 全文见 `references/knowledge-base.md` §r1590B-4；本行仅留路由。
 - **r1591A-6** 批量收集子代理结果要限并发读转录：读太多会把「有答案」读成「预览不可用」（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes large or overlapping subagent batch collections returning truncated unavailable previews even though complete answers exist in transcripts by bounding concurrent transcript reads.`）→ 全文见 `references/knowledge-base.md` §r1591A-6；本行仅留路由。
 - **r1591C-2** 同一张图同时以路径和等价媒体引用给出，只能计一次：附件额度按「内容等价」去重（来源：openclaw releases 2026.12.20 §Other Bug Fixes；逐串命中 `Stops the same image counting twice against the image limit when you supply both its path and an equivalent media reference.`）→ 全文见 `references/knowledge-base.md` §r1591C-2；本行仅留路由。
+- **r1592A-5** 压缩前先看按类别（文件/工具/技能）的估算用量，并能点开单个文件、工具、技能再决定压不压（来源：openclaw releases 2026.12.15 §Native Apps（PR #220366）；逐串命中 `estimated usage by category / inspect individual files, tools and skills before deciding whether to compact`）→ 全文见 `references/knowledge-base.md` §r1592A-5；本行仅留路由。

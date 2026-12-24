@@ -13348,3 +13348,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#227595）：同一张图既给了路径、又给了等价媒体引用时，被按两张计进图片上限；修后只计一次。
 - **★判据：额度按「资源内容」计，不按「引用次数」计**——同一文件的路径形式与引用形式是同一份，入账前先做等价归一（同一路径/同一哈希）。否则用户一份素材被算两次，莫名其妙撞上限。
 - **提升层**：工具（附件去重计量）／工作流（上下文预算）。触发词：image limit、counting twice、equivalent media reference。
+
+## r1592A-5 · 压缩前先看按类别（文件/工具/技能）的估算用量，并能点开单个文件、工具、技能再决定压不压（来源：openclaw releases 2026.12.15 §Native Apps（PR #220366）；逐串命中 `estimated usage by category / inspect individual files, tools and skills before deciding whether to compact`）
+
+- **事实**（#220366）：点 Chat Info 里的上下文总量，可按类别看估算用量，并可逐个查看具体文件、工具、技能占了多少，然后决定要不要压缩对话。
+- **★判据：压缩决策要给人「分类用量 + 可下钻到单项」的证据，而不是一个总数**——只给总数只能盲压；看到是某个大文件/某把工具/某个技能占了头，就能定向删/定向压，保住其余部分。
+- **提升层**：工作流（压缩前诊断）。触发词：context total、estimated usage by category、files tools skills、before deciding whether to compact。

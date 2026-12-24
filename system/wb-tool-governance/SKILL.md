@@ -2,15 +2,13 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.30
+version: 1.23.31
 agent_created: true
 module: EI
 modules: EI,TI
 ---
-
 # wb-tool-governance（工具调用执行管线治理）
 **核心判断：拦截体系的可靠性不在"谁拦得狠"，而在管线的阶段顺序与每种决策的权限方向——放行可以是默认，拒绝必须不可撤销，改写参数必须有唯一权威。**
-
 来源：`deepseek-ai/deepseek-harness`·`docs/subsystems/tools.md`（SHA `e09822597394d784db4dbcff4f258d3d3477d7ed`，2026-12-13 r1305A 经 GitHub MCP 实拉；逐串命中 `Its return type deliberately has no allow result` / `only 'allowed-once' proceeds` / `Arguments cannot be rewritten because history, audit, UI, and execution must agree` / `must be total and must not throw`）。本条只取管线的判据与权限方向，不搬其字段清单。
 
 ## r1305A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1453A 正文预算下沉）
@@ -498,3 +496,4 @@ modules: EI,TI
 - **r1586B-5** “列表为空”是可证伪断言：必须带完整性标记，没翻到末页不许说空（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #221781）；逐串命中 `Fixes empty or incomplete MCP conversation lists when matching chats appear beyond the first page of sessions` / `beyond the first page of sessions`）→ 全文见 references/knowledge-base.md §r1586B-5；本行仅留路由。
 - **r1587A-2** 不能因为本地 MCP 服务自称 openclaw 且是本地地址就自动批准——名字和地址都不是身份（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #217797）；逐串命中 `Fixes Codex automatically approving tools just because a local MCP server uses the name openclaw and a local address`）→ 全文见 references/knowledge-base.md §r1587A-2；本行仅留路由。
 - **r1588A-5** 命令行改动会把受保护清单的条目静默删掉时，写前直接拒（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Rejects command-line changes before writing if they would silently remove entries from a protected list of agent models, channel accounts, MCP servers or secret providers.`）→ 全文见 references/knowledge-base.md §r1588A-5；本行仅留路由。
+- **r1592A-1** 高风险审批卡不只给命令：要写清能重复几次与多久、收件人数与渠道、金额与去向、发布位置（来源：openclaw releases 2026.12.15 §Native Apps（PR #215046）；逐串命中 `which automation can repeat a command and for how long / message recipient counts and channels / payment amounts and destinations / where a post will appear`）→ 全文见 `references/knowledge-base.md` §r1592A-1；本行仅留路由。

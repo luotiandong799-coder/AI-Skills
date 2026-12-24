@@ -628,3 +628,9 @@
 - **事实**（#214028）：显式指定了认证 profile 的音频转录条目，过去会静默回落到该 provider 的另一个 API key；现在已配置的 profile 优先；**点名了却找不到该 profile 时直接报错**，不再改用另一个账号上传。
 - **★判据：显式选择 > 默认回退**——叫得出名字的 profile 就必须用它；找不到要报错，不能退到 provider-wide key（＝换了个账号把数据发出去）。
 - **判重**：与 r1589A-3（预检只查实际用到的备份）、r1589B-2（精确名赢过别名）同族不同面：本条讲「点名的 profile 缺失时 fail-closed，而非回退通用 key」。触发词：explicit authentication profile、provider-wide API key、missing named profile exits with an error。
+
+## r1592A-6 · 角色权限不足的提示叫人找管理员改角色，别叫人重新配对（来源：openclaw releases 2026.12.15 §Native Apps（PR #219029）；逐串命中 `your role limits access / ask an administrator to change it instead of pairing again`）
+
+- **事实**（#219029）：Gateway 报告「你的角色限制了访问」时，iOS 设置页现在提示去找管理员改角色，而不是让你重新配对。
+- **★判据：报错给的下一步动作必须对准真实根因**——角色权限不足和配对失效是两回事；引导重配只会白折腾一轮还复现同一错误。凭据/配对类报错要能区分「身份不对」与「身份对但授权不够」。
+- **提升层**：工具（错误指引）／治理（权限边界）。触发词：role limits access、ask an administrator、instead of pairing again、角色权限不足。

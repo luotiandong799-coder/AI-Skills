@@ -665,3 +665,9 @@
 - **事实**（#230868）：目录与频道能力检查的 JSON 结果里混进了插件安装提示；修后清出。非交互式频道登录/登出改为直接说明缺哪个插件、怎么装（交互终端：`openclaw channels add --channel <id>`；无人值守：带凭据 flag 或 `--use-env`）。
 - **★判据：机器可读输出只放数据，人看的提示走 stderr/单独字段**；非交互路径遇到缺件，要在错误里说清「缺什么＋怎么补」——不能只丢一句交互提示然后没人能回答。
 - **提升层**：工具（输出通道分离）／可复用 Skill（非交互错误文案）。触发词：JSON results、plugin installation prompts、noninteractive、channels add --channel。
+
+## r1592A-3 · 异步启用的技能不得回填进已改过的草稿：晚到的装配结果只对发出请求那一刻的输入生效（来源：openclaw releases 2026.12.15 §Native Apps（PR #219468）；逐串命中 `no longer inserts its command unexpectedly / After sending, you may need to select the skill again`）
+
+- **事实**（#219468）：一个技能在用户编辑草稿、切换聊天或点了发送之后才启用完成，不再把它的命令插进草稿或随发送带走；发出去之后要重新选一次这个技能。
+- **★判据：异步返回的「已装配能力」是迟到消息，不是用户指令**——用户改过文本、换过会话或已经发送，就说明意图已定，晚到的技能命令不得回填；宁可让人再选一次。
+- **提升层**：工作流（异步装配竞态）。触发词：skill finishes turning on、inserts its command unexpectedly、draft、select the skill again。
