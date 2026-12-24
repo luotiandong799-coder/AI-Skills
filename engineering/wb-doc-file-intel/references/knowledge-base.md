@@ -368,3 +368,9 @@
 - **事实**（#216067）：Android 端在打开并读取文件内容之前，先拒绝已经报告超过上传上限的文档与音频导入；上限照旧，只有大小未知时才走流式检查。
 - **★判据：声明大小超限 → 打开前就拒**（不为必然失败的导入读整份内容）；大小未知时才有必要边读边数。
 - **提升层**：工具（上传前置校验）／工作流（省流量与内存）。触发词：already report a size above the upload limit、before opening and reading、streaming checks for unknown sizes。
+
+## r1590B-6 · 存大附件别动名称与指令字段，也别每轮把二进制塞进上下文（来源：openclaw releases 2026.12.11 §Other Bug Fixes；逐串命中 `Keeps your agent’s name and instructions intact after you save a large avatar, without sending the image data to the model on every turn.`）
+
+- **事实**（#173124）：保存一个大头像后，agent 的名字和指令保持完整；图片数据不再每一轮都发给模型。
+- **★判据：「保存文件」只写文件引用，不重写无关的配置字段，也不把二进制内容注入每轮 prompt**——每轮重复发送既是 token 浪费也是上下文噪声。
+- **提升层**：工具（附件存引用）／工作流（别每轮重发）。触发词：large avatar、name and instructions intact、image data every turn。

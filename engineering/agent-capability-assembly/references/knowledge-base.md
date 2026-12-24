@@ -653,3 +653,9 @@
 - **★判据：精确标识 > 别名/模式**。涉及账号归属时这是安全线——选错账号=把数据发给另一个人/账户，不是纯路由错误。
 - **与 §r1581C-2 分工**：那条讲「同名歧义就要失败」，本条讲「可判时用更精确的那个，而不是先出现/先配置的那个」。
 - **提升层**：工具（匹配优先序）／安全边界（账号归属）。触发词：exact model name、alias、wrong account、precedence。
+
+## r1590B-5 · 本地「auto」默认值不要原样透传给下游枚举——应省略字段（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Deepgram Flux Multilingual (`deepgram/flux-general-multi`) sending `language_hint=auto` when the shared audio language is set to `auto`, omitting the hint so automatic language detection can run while keeping explicit hints intact.`）
+
+- **事实**（#216947）：Deepgram Flux 多语种：当共享音频语言是 `auto` 时，过去把 `language_hint=auto` 发给上游；现在省略该 hint，让自动语种检测跑起来，同时保留显式指定的 hint。
+- **★判据：本地「自动/默认」不是一个合法枚举值**——把 `auto` 翻译成「不传这个参数」，而不是原样透传；用户显式选择的值照传。
+- **提升层**：工具（参数适配层）／工作流（配置翻译）。触发词：language_hint=auto、omit the hint、explicit hints intact、透传。

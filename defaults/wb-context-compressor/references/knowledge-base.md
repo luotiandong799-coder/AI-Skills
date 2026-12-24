@@ -13324,3 +13324,15 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#217156）：原生 Apple 应用里**单条损坏的本地缓存行**，以前会把整份缓存会话记录、会话列表或侧边栏置顶全丢掉；现在只删那一条坏行，其余有效行与置顶保持不动。
 - **★判据：读缓存按行容错**——坏一条删一条，不得因为一行解析失败就清空整份缓存（一次坏行=全量丢数据）。「保留有效行」优先于「缓存干净」。
 - **提升层**：工具（缓存解析容错）／可复用 Skill（恢复路径）。触发词：malformed local cache row、discarding the entire cached transcript、only the malformed row removed。
+
+## r1590B-3 · 输出在预算内就内联返回，别在中间空档误发「已存文件」通知（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Claude CLI agents receiving a saved-file notice instead of inline output when `sessions_history` returns between 50,000 characters and its 80 KiB budget, avoiding extra file-read turns.`）
+
+- **事实**（#213011）：`sessions_history` 返回 50,000 字符到 80 KiB 预算之间时，Claude CLI 收到的不是内联输出而是一条「已存到文件」通知，多出一次读文件回合；修后该区间直接内联。
+- **★判据：「转存文件」只该在真的超预算时触发**；预算内（含中间空档）一律内联。边界判断要按「实际大小 vs 上限」写，不要用「看起来大」的另一套阈值。
+- **提升层**：工具（内联/转存阈值）／工作流（省掉多余文件读取回合）。触发词：saved-file notice、inline output、50,000 characters、80 KiB budget。
+
+## r1590B-4 · fork 决策顺序：先省略大工具输出看能否回预算内，够就别退成摘要（来源：openclaw releases 2026.12.11 §Other Bug Fixes；逐串命中 `Lets session forks such as Skill Workshop reviews keep the conversation instead of a summary when omitting large tool outputs brings it within the model’s context limit.`）
+
+- **事实**（#218141）：session fork（如 Skill Workshop 评审）以前会话被摘要替代；修后，如果**省略大工具输出**后对话能落回模型上下文上限内，就保留原对话而不是摘要。
+- **★判据：降级从损失最小的动作试起**（省略大块工具输出 → 仍超才摘要/截断）；保「原话」优先于保「短」。
+- **提升层**：工作流（fork 降级顺序）／可复用 Skill（上下文压缩阶梯）。触发词：session forks、keep the conversation instead of a summary、omitting large tool outputs、context limit。

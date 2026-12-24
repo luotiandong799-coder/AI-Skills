@@ -359,3 +359,9 @@
 - **事实**（#216633）：在 Android 聊天里对排队中的 Swarm worker 点 Stop，之前会留下它仍排着、等模型槽位一空就跑；现在这种带单一 advertised run ID 的排队行会先通过 `sessions.abort` 取消，再进入推理。
 - **★判据：「停止」要作用在真正会开始执行的那个环节（推理前）**，只改队列 UI 状态不算停；有 run ID 才能定向 abort。
 - **提升层**：工作流（排队任务取消）／工具（sessions.abort 时机）。触发词：queued Swarm worker、Stop、sessions.abort、before starting inference。
+
+## r1590B-2 · 已完成的可见答复不能被后续注入的 NO_REPLY 吞掉（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Claude CLI runs dropping an already-completed visible answer when an injected mid-turn note ends with `NO_REPLY`, preserving completed answers for chat and helper delivery.`）
+
+- **事实**（#214571）：Claude CLI 跑时，如果回合中途注入的备注以 `NO_REPLY` 结尾，过去会把**已经完成并可见的答复**丢掉；现在为聊天与 helper 投递保留这份已完成答复。
+- **★判据：「不回复」只约束下一段输出，不能追溯撤销已经说出口的答案**。注入的沉默标记作用域=其后的生成，不是整个回合的已产出内容。
+- **提升层**：工作流（注入标记作用域）／工具（答复保留）。触发词：injected mid-turn note、NO_REPLY、already-completed visible answer、preserving completed answers。

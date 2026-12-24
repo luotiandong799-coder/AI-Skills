@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.38
+version: 1.11.39
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -15,7 +15,6 @@ version: 1.11.38
 execution_intelligence.py 不是每次对话必跑的工具，而是**复杂 / 确定性 / 多步骤 / 高风险**任务的规划与验证组件。它只做"已确定动作的保存、校验、复用与记账"，不代宿主跳过模型回调——真正的跳过由宿主按 `plan` 输出执行。
 
 ### 本质：执行治理层，不是又一个 AI 助手
-
 EI 不负责替代大模型思考，也不负责生成答案；它帮助 Agent 在执行复杂任务时做到：**先规划、再执行、控制风险、减少重复、最后验收**。
 四大模块对应职责：
 
@@ -497,3 +496,4 @@ python execution_intelligence.py selftest                                  # 8 �
 - **r1589B-3** 回退成功后点名重试要真重跑；不点名可复用回退结果（2 分钟）（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets you retry a video model by name immediately after a backup model succeeds, instead of returning the backup video again` / `Repeating the request without naming a model can still reuse the backup video for two minutes`）→ 全文见 `references/knowledge-base.md` §r1589B-3；本行仅留路由。
 - **r1589C-1** 结构化结果已保存后别再索要收尾消息：附加请求失败不得把成功改判失败（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops Swarm collectors from asking for a closing message after saving a valid structured result` / `A failed request for that extra message could make a successful collection look like a failure.` / `If that follow-up fails, the collector reports a failure with the saved result attached.`）→ 全文见 `references/knowledge-base.md` §r1589C-1；本行仅留路由。
 - **r1590A-5** 停止排队中的任务要在推理开始前取消（sessions.abort）（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes tapping Stop on a queued Swarm worker in Android chat leaving the worker queued to run once a model slot opens.` / `Active queued rows with a single advertised run ID now cancel through `sessions.abort` before starting inference.`）→ 全文见 `references/knowledge-base.md` §r1590A-5；本行仅留路由。
+- **r1590B-2** 已完成的可见答复不能被后续注入的 NO_REPLY 吞掉（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Claude CLI runs dropping an already-completed visible answer when an injected mid-turn note ends with `NO_REPLY`, preserving completed answers for chat and helper delivery.`）→ 全文见 `references/knowledge-base.md` §r1590B-2；本行仅留路由。

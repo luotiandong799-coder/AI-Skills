@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.9
+version: 4.111.11
 module: CI
 modules: CI
 ---
@@ -212,7 +212,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1231A-2 · 沙箱节省率必须按任务类型分层报：检索型只省 ~77%，headline 只取 ≥10KB 行（来源：`https://github.com/mksglu/context-mode` README 实测表，2026-12-11 r1231A 本轮实拉；逐串命中 `99.5%` / `77.2%` / `93.1%` / `98.3%` / `99.8%` / `98.8%`）
-
 （正文已下沉至 `references/knowledge-base.md`；批末套件体检：本节下沉为每轮腾 6 行头寸）
 ## r1232A-3 · 判定模式与生成模式分开：同一模型用“固定问题”只回概率向量，路由按最可能分支消费（来源：Langflow《Langflow 1.14 released: Evaluations, connections, decision models, and the generally available Workflow API》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 1,023 词，2026-12-11 r1232A 本轮实拉；逐串命中 `A decision model answers one fixed question about a text, and returns probabilities instead of generated text` / `returns a probability for each incoming message` / `returns its probabilities as JSON for other components to consume` / `can call the same models in Decision Model mode` / `follow the most likely route by the returned probabilities` / `added in the Model Providers pane, the same way as other LLMs`）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1234A-3 · 上下文注入要设双配额：每回合最多三条项目记忆 + 多 Agent 共享工作区的启动配额取“各 Agent 上限最小值”
@@ -241,7 +240,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工作流（静默上下文预算）/ 工具（分页自校验与降额重取）。触发词：job scratch、256 KiB、bounded run context、totalChars、nextOffset、truncation、maxChars。
 
 ## r1237B-3 · 压缩后什么会回来、什么会被总结掉：按“存活表”写指令，别把必须留的东西放在会被折叠的位置
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1239B-3 · 回合中插话的队列语义：消息在工具调用间隙送达、命令压到回合末、Esc 与 Ctrl+Enter 结果不同（来源：Claude Code《Interactive mode》`https://code.claude.com/docs/en/interactive-mode` 11,684 词，2026-12-11 r1239B 本轮实拉；逐串命中 `Queue messages while Claude works` / `as soon as those tool calls finish, within the same turn` / `holds them until the turn ends` / `Ctrl+Enter` / `chat:sendNow` / `Claude Code keeps what you queued and sends it right away` / `that work moves to the background and keeps running` / `Before v2.1.281, the key interrupted the turn in both cases`）
@@ -497,3 +495,5 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1589B-4** 重载历史片段时要保住每条消息当时的模型与提供方（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Keeps the correct model and provider in a long chat’s history when OpenClaw reloads a saved portion that includes an automation result or a copied reply`）→ 全文见 `references/knowledge-base.md` §r1589B-4；本行仅留路由。
 - **r1589C-6** 裁剪旧工具结果时必须留住已保存输出的路径（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the path to saved output available to the agent when OpenClaw trims an old tool result that already showed the path.`）→ 全文见 `references/knowledge-base.md` §r1589C-6；本行仅留路由。
 - **r1590A-4** 一条坏缓存行只删那一行，不清空整份会话缓存或置顶（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes a single malformed local cache row in the native Apple apps discarding the entire cached chat transcript, session list, or sidebar pins.` / `Only the malformed row is now removed while valid cached rows and pins stay intact.`）→ 全文见 `references/knowledge-base.md` §r1590A-4；本行仅留路由。
+- **r1590B-3** 输出在预算内就内联返回，别在中间空档误发「已存文件」通知（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Claude CLI agents receiving a saved-file notice instead of inline output when `sessions_history` returns between 50,000 characters and its 80 KiB budget, avoiding extra file-read turns.`）→ 全文见 `references/knowledge-base.md` §r1590B-3；本行仅留路由。
+- **r1590B-4** fork 决策顺序：先省略大工具输出看能否回预算内，够就别退成摘要（来源：openclaw releases 2026.12.11 §Other Bug Fixes；逐串命中 `Lets session forks such as Skill Workshop reviews keep the conversation instead of a summary when omitting large tool outputs brings it within the model’s context limit.`）→ 全文见 `references/knowledge-base.md` §r1590B-4；本行仅留路由。

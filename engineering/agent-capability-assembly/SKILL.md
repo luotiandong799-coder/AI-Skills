@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.15
+version: 1.48.16
 modules: OI,KI
 agent_created: true
 module: OI
@@ -135,7 +135,6 @@ description: >-
 - **提升层**：可复用 Skill（能力包清单规范）／工作流（可复制 agent 的交付）。触发词：CLAW.md、sole configuration entry point、path vs ref、conflict without replacing、start paused、headerInputs、$ {API_KEY}。
 
 ## r1405C-1 保留 ID 冲突与"保全历史"的迁移判据
-
 来源：docs.openclaw.ai 的 `cli/agents.md`（保留 agent ID 与 setup 恢复段）。
 
 **保留 ID 是不可改名的系统位**：`openclaw`、`crestodian` 为保留系统 agent ID（大小写不敏感）。显示名可以叫 `OpenClaw`，但 ID 不能是。已配置的 agent 若占了保留 ID，会与受管 setup 冲突；`openclaw` 这一个还会让 setup 助手被省略，以免递归自委派。**Full Access 与工具白名单都不能解决这个冲突**——役权问题只报 conflict，不报 approval。
@@ -145,7 +144,6 @@ description: >-
 **setup 工具的作用域**：它管的是承载当前对话的那个 Gateway，不按节点或主机去选别的 Gateway。要在另一台机器上执行已授权任务，先核实目的地，走可用的远程执行工具与其常规审批；本地 agent-ID 迁移不是那个远程任务的先决条件。`/openclaw` rescue 只接支持的子命令，不接受任意 setup 指令，也无法用一段自然语言打开缺失的工具。
 
 ## r1419A-2 · 模板包：发布 ≠ 可装，官方源 fail-closed，引用一律 `@publisher/slug`（来源：docs.openclaw.ai `clawhub/templates` 15,659 B，2026-12-18 r1419A 实拉；逐串命中 `Template publication and exact-name reads are available by default` / `Hosting a Template does not enable local preview or installation in OpenClaw` / `is also read as ` + "`@maker/release-brief`" + `; responses keep the stored package name` / `A scoped package's current publisher must remain active and match its scope` / `Revoking that designation does not by itself withdraw published artifacts` / `fails closed with ` + "`503`" + ` and ` + "`Cache-Control: no-store`" + ` / `applies its exact UTF-8 contents as the managed ` + "`SOUL.md`"）
-
 - **★三件事必须分开：能发布 / 能读到 / 能装**。发布与按精确名读取**默认开放**，但"托管一个 Template 不等于在本机可预览或可安装"——**上架不等于启用**，启用是本地动作（检查、规划、同意、加入）。→ 判据：任何"我发布了所以别人就能用"的假设都错，要把**发布权**与**安装开关**写成两个独立状态。
 - **★引用归一、存储名不变**：安装用发布者限定名 `@publisher/slug`（与 skill 同形）；未加 scope 存储的包（`release-brief` by `maker`）**也按 `@maker/release-brief` 读**，但响应里仍返回**存储名**。→ 判据：**引用是可解析地址，不负责改数据**；把归一后的名字写回存储会造成"同一包两个身份"，检索和去重全乱。
 - **★scope 是活约束，不是命名糖**：带 scope 的包，其**当前发布者必须仍然有效并与 scope 一致**；发布者失活，包即不可解析。→ 判据：scope 等于把"谁负责"编码进名字，交接/转让必须改 scope，不能只改署名。
@@ -498,3 +496,4 @@ description: >-
 - **r1587B-5** 内置 MCP capture 不得覆盖本次运行选定的工具限制与登录方式；读不到选定设置就失败（来源：openclaw releases 2026.12.11 §Models and Providers；逐串命中 `Fixes bundled MCP capture overwriting the tool restrictions and sign-in method selected for a Gemini CLI run. If OpenClaw cannot read the selected settings, the run fails instead of using older settings`）→ 全文见 references/knowledge-base.md §r1587B-5；本行仅留路由。
 - **r1589A-4** 被能力上限钳制时报告请求/上限/生效三值，并点名是哪套配置施加的（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Distinguishes a model profile’s preferred reasoning level from one you requested when the model supports only a lower level` / `Shows which profile the CLI used for a completed turn` / `omits the profile if the prompt opted out or replaced the system prompt`）→ 全文见 `references/knowledge-base.md` §r1589A-4；本行仅留路由。
 - **r1589B-2** 精确模型名必须赢过别名：别名排在前也不得改账号（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Fixes media requests using the wrong account when an alias appears before the exact model name in your settings` / `This could send a work transcription to a personal account`）→ 全文见 `references/knowledge-base.md` §r1589B-2；本行仅留路由。
+- **r1590B-5** 本地「auto」默认值不要原样透传给下游枚举——应省略字段（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Deepgram Flux Multilingual (`deepgram/flux-general-multi`) sending `language_hint=auto` when the shared audio language is set to `auto`, omitting the hint so automatic language detection can run while keeping explicit hints intact.`）→ 全文见 `references/knowledge-base.md` §r1590B-5；本行仅留路由。

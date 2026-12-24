@@ -622,3 +622,9 @@
 - **事实**（#230198）：Gateway 没法确认配对变更已保存时，不再沿用旧设备配对——受影响设备会显示为不可用，直到读到新的配对记录。（#229689）配对变更保存中数据库进程停掉后，设备可以重连而无需重启 Gateway 或重新配对：OpenClaw 会**等该进程停下、再检查一次已保存的配对**才放行。
 - **★判据：写未确认 → 不读旧值当准**（宁可报设备不可用）；恢复路径是「等写者退出 + 重读盘上记录」，不是「沿用内存里旧配对」或「重新配对」。
 - **提升层**：工具（配对缓存一致性）／安全（设备身份边界）。触发词：outdated device pairings、can’t confirm that a change was saved、checks the saved pairing again。
+
+## r1590B-1 · 点名了的认证 profile 缺失就报错：不得回落到 provider-wide key 换账号上传（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes audio transcription entries with an explicit authentication profile silently falling back to a different provider-wide API key.` / `Configured profiles now take precedence, and a missing named profile exits with an error instead of uploading under another account.`）
+
+- **事实**（#214028）：显式指定了认证 profile 的音频转录条目，过去会静默回落到该 provider 的另一个 API key；现在已配置的 profile 优先；**点名了却找不到该 profile 时直接报错**，不再改用另一个账号上传。
+- **★判据：显式选择 > 默认回退**——叫得出名字的 profile 就必须用它；找不到要报错，不能退到 provider-wide key（＝换了个账号把数据发出去）。
+- **判重**：与 r1589A-3（预检只查实际用到的备份）、r1589B-2（精确名赢过别名）同族不同面：本条讲「点名的 profile 缺失时 fail-closed，而非回退通用 key」。触发词：explicit authentication profile、provider-wide API key、missing named profile exits with an error。

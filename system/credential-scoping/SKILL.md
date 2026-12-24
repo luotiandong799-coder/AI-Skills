@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.39
+version: 1.23.40
 agent_created: true
 module: SI
 modules: SI
@@ -251,7 +251,6 @@ description: >-
 - **与 §r1397A-3（分享只委派动作不委派身份）、§r1506C-1（多跳凭据两身份）分工**：那两条管"谁是执行主体"，本条管**令牌的权限上限与绑定维度怎么设**，重叠约 35%、独有增量 >55%。→ **提升层**：工具（令牌签发参数）／工作流（授权链路设计）。触发词：4-hour expiry、used once、scope subset、API client also has、external_user_id、environment、webhook_uri、一次性短票。
 
 ## r1508C-3 · 定时任务的权限既不放大也不自动恢复：手动启动不带调用者的额外权限，重新启用不等于恢复授权（来源：docs.openclaw.ai `automation/cron-jobs/payloads`，24,312 字符，2026-12-21 r1508C 实拉；逐串命中 `Starting a job manually does not give it the caller's extra permissions` / `Re-enabling does not restore revoked access` / `runs with that linked person's current role and identity scopes` / `If policy metadata is missing, an authenticated operator must explicitly reauthorize the job, or its creator must recreate it with a fresh tool cap` / `Jobs that predate an explicit tool policy keep their behavior until their policy is edited` / `It never exceeds the original scopes, and the tool cap, sandbox, and tool denials still apply` / `A script payload cannot be combined with a condition trigger on the same job` / `Connection time counts against the script timeout and each call against the tool budget` / `jobs use the owning agent’s session queue and context, and do not extend daily or idle reset freshness`；全库 `reauthorize` 0 · `tool cap` 0）
-
 - **★"我手动跑一下"不是提权手段**：手动启动**不会**把调用者多出来的权限带给任务；任务始终按它记录的创建者/绑定身份（`that linked person's current role and identity scopes`）执行，且**不超过原始 scope**，工具上限、沙箱、工具禁用继续生效。→ 判据：任务里做不成的事，手动跑一次也做不成；要扩权只能改任务本身的策略。
 - **★重新启用 ≠ 恢复授权**：停用再开**不会**把已撤销的访问恢复回来；策略元数据缺失时，必须由认证操作者**显式重新授权**，或创建者用新的工具上限重建任务。→ 判据：任务"开了但不干活"先查授权状态，别反复开关。
 - **★老任务不会自动升级到新策略**：在显式工具策略出现之前创建的任务**保持原行为，直到它的策略被编辑**。→ 判据：收紧权限后要主动巡检历史任务，指望"平台统一收口"会留洞。
@@ -260,7 +259,6 @@ description: >-
 - **与 §r1507B-2（委托令牌三道闸）分工**：那条管令牌本身的时效与范围，本条管**长期任务的身份与权限在生命周期里怎么漂移**。→ **提升层**：工作流（长驻任务的授权巡检）/ 工具（任务身份与预算）。触发词：cron job permissions、manual start、re-enabling、reauthorize、tool cap、original scopes、script timeout、condition trigger、idle reset。
 
 ## r1509C-1 · 凭据只能由人写进库：agent 有提案权没有写值权，且只拿得到 SecretRef（来源：docs.openclaw.ai `tools/secrets.md`，11,209 字符，2026-12-21 r1509C 实拉；逐串命中 `The value never appears in the chat, the session transcript, the tool result, or the model's context` / `the agent receives only entry metadata and its store SecretRef` / `Subagent and ACP worker sessions do not receive it` / `There is deliberately no action that writes a value the agent supplies` / `Requests are protected-secret only` / `an env value is readable through list, so requesting one would break the promise` / `The request is bound to the requesting agent run` / `if that authority closes before you answer, the pending prompt is cancelled and the write is refused` / `Deleted entries are purged after 30 days` / `The agent must report current hosts instead of its proposal`；全库 `SecretRef` 仅 2 处且为网关侧语义、`no action that writes a value the agent supplies` 0）
-
 - **★写值权只在人手里**：`secrets` 只有 `request` / `list` / `delete` 三个动作，**故意没有"写入 agent 提供的值"这个动作**；人把值敲进可信提示框，Gateway 直写共享 secret store，值不进对话、不进 transcript、不进工具结果、不进模型上下文，agent 只拿到元数据与 `SecretRef`。→ 判据：任何"让模型把密钥写进文件/命令"的做法都绕过了这条边界。
 - **★只给主会话，不给子会话**：该工具在 primary agent 会话可用，**subagent 与 ACP worker 会话拿不到**；默认开启、无专用配置键，要关就按普通工具 deny（如 `tools.deny: ["secrets"]`）。
 - **★只能请求"受保护秘密"，不能请求 env**：`request` 只接受 protected-secret——`env` 值本来就能被 `list` 读出，请求它等于破了遮罩提示的承诺。请求会**阻塞等人**，默认 15 分钟、可调 30–3600 秒；请求**绑定发起它的 agent run**，人还没答而该权限已关闭时，提示被取消、写入被拒。
@@ -498,3 +496,4 @@ description: >-
 - **r1589A-3** 凭据预检只查解析后实际会用到的备份（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Checks credentials for the backup models your automatically selected agent actually uses` / `flagging an unused shared backup`）→ 全文见 `references/knowledge-base.md` §r1589A-3；本行仅留路由。
 - **r1589A-6** 未就绪≠未认证：列表没加载出来提示刷新，不弹登录（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Fixes unnecessary sign-in prompts when you choose a native model in chat or the model picker just after a Gateway restart` / `If the model list cannot load, OpenClaw suggests refreshing it instead`）→ 全文见 `references/knowledge-base.md` §r1589A-6；本行仅留路由。
 - **r1589C-4** 配对记录写入未确认时不沿用旧配对；等写进程停后再读一次（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops the Gateway from relying on outdated device pairings when it can’t confirm that a change was saved.` / `Affected devices can appear unavailable until OpenClaw reads fresh pairing records.` / `OpenClaw waits for the process to stop and checks the saved pairing again before allowing access.`）→ 全文见 `references/knowledge-base.md` §r1589C-4；本行仅留路由。
+- **r1590B-1** 点名了的认证 profile 缺失就报错：不得回落到 provider-wide key 换账号上传（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes audio transcription entries with an explicit authentication profile silently falling back to a different provider-wide API key.` / `Configured profiles now take precedence, and a missing named profile exits with an error instead of uploading under another account.`）→ 全文见 `references/knowledge-base.md` §r1590B-1；本行仅留路由。
