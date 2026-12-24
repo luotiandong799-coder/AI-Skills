@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.11
+version: 1.48.12
 modules: OI,KI
 agent_created: true
 module: OI
@@ -126,7 +126,6 @@ description: >-
 - **提升层**：工具（`skills check` 三态判读）／工作流（能力装配前的可用性核查）。触发词：inventory vs readiness vs visibility、always 不越 os、fresh check 不刷旧快照、metadata.openclaw。
 
 ## r1405A-3 · 能力包用一份清单声明全部依赖：技能二选一、共享件必须精确匹配、缺依赖的定时任务默认暂停（来源：同上批次实拉 `cli/templates.md`；逐串命中 `CLAW.md is the sole configuration entry point` / `Each entry selects either a bundled package-relative folder with `path`, or an exact ClawHub release with `ref` and `version`; do not combine those forms` / `Shared plugins and MCP servers must match existing declarations exactly or Add reports the conflict without replacing them` / `Automations start paused if a plugin needs setup or a required environment variable, HTTP header or MCP OAuth authorization is missing` / `An `every: 0m` declaration stays disabled`）
-
 - **★单一入口、分区声明**：`CLAW.md`（前置 YAML + 正文=新 agent 的 `SOUL.md`）是**唯一配置入口**：`agent` 放本体设置，`skills`/`plugins`/`mcpServers`/`automations` 分层声明；退役键（`packages`/`profiles`/`metadata.openclaw.config`/`cronJobs`）**直接拒并给迁移指引**，不做静默兼容。
 - **★技能条目二选一**：要么 `path:` 指向包内相对目录，要么 `ref` + `version` 指向精确发布版，**不可混用**；未声明的技能目录不安装、也不计入依赖。
 - **★共享件冲突不替换**：共享插件与 MCP 服务器必须与既有声明**逐字匹配**，否则 Add **报冲突并原样保留**，让用户自己决定。
@@ -497,3 +496,4 @@ description: >-
 ## r1583A-3 · 受限运行要同时关掉“工具发现”和“工作区钩子”，只给显式清单（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Gemini CLI 受限运行条）；逐串命中 `restricted Gemini CLI runs`／`tool discovery`／`workspace hooks`；全文见 references/knowledge-base.md §r1583A-3，本行仅留路由）
 ## r1583C-1 · 扩 worker 的工具面不等于扩协调者的工具面：两把独立许可，且必须逐一点名（来源：docs.openclaw.ai/releases/2026.12.15（Security and Privacy · Agent permissions 段，426,400 B / 38,706 词，2026-12-24 r1583C 实拉）；逐串命中 `delegateToolsWithoutOwnAllowlist`／`delegateToolsTo`／`allowAgents`；全文见 references/knowledge-base.md §r1583C-1，本行仅留路由）
 ## r1584B-3 · 能力不足时的降级三原则：执行降级不失败、用户偏好不被篡改、降级必须显式可见（来源：docs.openclaw.ai/releases/2026.12.13（Models and Providers 段 speed 超限回落条 + Web UI 段 New Session 默认项条）；逐串命中 `saved speed exceeds known model limits`／`Your saved preference stays the same`／`submitting Ultrafast instead of Standard`；全文见 references/knowledge-base.md §r1584B-3，本行仅留路由）
+## r1584C-4 · 热重载的边界：新任务用新配置，在飞任务沿用原配置，不得中途换（来源：docs.openclaw.ai/releases/2026.12.19（Plugins 段，Gateway 不重启重载插件时在飞工作保留原设置条）；逐串命中 `plugins using outdated settings or failing to reach a replaced plugin`／`Work already in progress keeps its original settings`；全文见 references/knowledge-base.md §r1584C-4，本行仅留路由）

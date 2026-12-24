@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.28
+version: 1.18.29
 agent_created: true
 module: EI
 modules: EI
@@ -69,7 +69,6 @@ description: >-
 - **★提升层**：工具（类型接线）+ 可复用 Skill（空导入拉声明合并）。触发词：import type empty binding、declaration merging at package scale、typed without runtime code。
 
 ## r1345A-1 · 重放型事件族的三条硬规矩：先定稳定业务 id、一个 id 一个 start、绝不给"最新未完成"挂更新（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/conversation.md`，SHA `d5ca5ff5d6934a5f39caa8230abe27b44464727f`，2026-12-15 r1345A 经 GitHub MCP 实拉全文；逐串命中 `Choose one stable business id before writing the Definition` / `Every event that contributes to the same Node must carry that id or derive it independently from its own payload; the client must never assign an update to “the latest unfinished” Context` / `Each (kind, id) may have at most one start event` / `A single-event business can use the event's stable identity, such as event.seq, as its Definition-local id` / `Use the producer-owned branded id type across the process boundary`）
-
 - **★先想 id，再写结构**：凡要拼进同一个可视/可查节点的持久事件（start / 进度 / 结束），都必须自带同一个稳定业务 id，或能各自从负载独立推导出来。**客户端永远不能把一次更新挂到"最新那条没结束的"上下文**——按时间邻近归并只在单页、顺序、无缺页三条同时成立时才碰巧对。
 - **★一个 `(kind, id)` 最多一个 start**：出现第二个 start 不是"覆盖"，是契约坏了；单事件业务（如一条消息）可直接借事件自身稳定标识（`event.seq`）当本地 id，不必另造。
 - **★id 类型归生产者所有**：跨进程用品牌类型（`Branded<'ReviewId'>`）传，事件表合并（`SessionEventMap`）放在生产者的 type-only 导出里，客户端用空导入拉类型（接 r1344C-6）——客户端自增 id ⇒ 重放后 id 全变，同一节点被拆成好几条。
@@ -497,4 +496,4 @@ description: >-
 - 两类恢复必须分开：**回复准备被打断（还没交付）→ 恢复并继续，不要求用户重发**；**已交付 → 绝不重生成**。判据：查状态用的是持久位，不是内存里的“我发过了”。
 - 落地要点：交付标记与消息内容同一次写入（或同一事务），不能“先发后记”——先发后记在中间崩溃就会重发。
 - **提升层：工具（交付幂等标记）／工作流（重启恢复分类）**。触发词：重复回复、重启、交付幂等、恢复队列、已发送标记。
-
+## r1584C-1 · 队列保序要按会话切，且永久失败的消息必须“摘链”否则队头永久阻塞（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段首条，130,102 B / 12,087 词，2026-12-24 r1584C 实拉）；逐串命中 `Keeps queued messages in order`／`waits for the earlier message in the same conversation without holding up other recipients`／`A permanently rejected message stops holding up the next one`；全文见 references/knowledge-base.md §r1584C-1，本行仅留路由）
