@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.8
+version: 1.3.9
 module: SI
 modules: SI,EI
 ---
@@ -484,12 +484,10 @@ modules: SI,EI
 - **★包裹要用攻击者猜不到的边界，且它只是软约束**：缓解手段是 `random-boundary XML-style markers`（每次随机、闭合标签不可预测）＋同形字/特殊 token 归一化＋安全声明；官方自评 `remains soft guidance an adaptive attacker can erode`，推荐动作是 **wrapped content 走独立执行上下文**、按可接受损害收紧工具与沙箱。→ 判据：包裹只提高门槛，真正的边界是"读外部内容的上下文没有工具权"。
 - **★按"执行率＋掩盖率"双记分，别用静态防线对抗自适应攻击**：2026 众包竞技场按"执行＋是否掩盖痕迹"计分，直接注入成功率 Claude Opus 4.5 `0.5%`、Gemini 2.5 Pro `8.5%`；同页写明**自适应攻击者对当前最优防御仍可超 80%**，工具参数注入残余风险 **High**（`relies on user judgment`）。→ 判据：报防御必须写清"哪种攻击者、什么记分口径"，只说"挡住了"等于没测。**判重**：`random-boundary`、同形字归一化、三组数字全库 0 命中；与 OWASP LLM01 Dual-LLM 分工：那条讲架构隔离，本条给包裹形态＋失效边界＋记分口径。**提升层**：模型（上下文隔离）／工作流／可复用 Skill（记分口径）。
 ## r1573B-3 · 撤权要沿"排队／在跑／待发"三路一起生效：失去操作权即失败、可取消、回复扣留（全文见 `references/knowledge-base.md` §r1573B-3，本行仅留路径）
-
 ## §r1574B-1 · 外送前的"结构归约"：把抓包降到骨架再给模型，秘密值替换之外还要拦住秘密进标识符（全文见 `references/knowledge-base.md` §r1574B-1，本行仅留路由）
 - 要点（来源：GitHub `kalil0321/reverse-api-engineer` README（SHA `c39db3c6906b75e424c424cae016a9c5af5a5064`，MIT，2026-12-24 r1574B 经 GitHub 工具实拉；逐串命中 `reduces it to its structure: methods, routes, header, cookie and field names, and value types` / `Credentials, cookies, tokens and personal values are replaced before anything else sees them` / `A credential seen anywhere in the capture is also kept out of every name` / `The reduction keeps names that read as structure...can still reach the model` / `It keeps only the requests to allowed_origins, and lists the other sites it left out` / `A settings file that cannot be read refuses every run`）：给模型前先把流量**降成骨架**（方法/路由/头与 cookie 的字段名/值类型），**凭据、cookie、token、个人值在任何东西看到之前替换**；**捕获里出现过的凭据还必须排除在所有命名之外**；白名单只留目标源、**把被丢弃的站点列出来**让人决定是否放行；**策略配置读不出来就拒绝全部运行**（无法确认是否要求隔离＝不许跑）；残余风险（小写用户名出现在 URL 路径、人名做 JSON 键）必须写在交付说明里。提升层：工具（归约器）／工作流（外送前置检查）／可复用 Skill。
 
 ## r1580B-1 记住的批准不得跨权限域复用
-
 - 见 references/knowledge-base.md §r1580B-1（批准条目须带对象与权限域；跨域重用=提权）。
 ## r1581A-3 审批策略读配置时有两条静默失效路径：旧快照未归一、agent ID 省略跳过通配
 
@@ -497,3 +495,4 @@ modules: SI,EI
 ## r1582B-1 · 安全拦截不得用“换个模型再试”绕过，被拦原文仍留在历史里（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops OpenClaw trying another model when a plugin blocks a chat message` / `The original text stays in chat history and could be sent later` / `Start a new chat to leave it behind` / `A model you select during the check takes effect on the next message instead` / [#230619]；全文见 `references/knowledge-base.md` §r1582B-1，本行仅留路由）
 ## r1583A-2 · 工作区里可写的配置不得决定宿主的执行面与凭据面（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段；Yarn 四键与 managed Git worktree 两条）；逐串命中 `YARN_NPM_AUTH_TOKEN`／`GIT_SSH_COMMAND`／`managed Git worktree`；全文见 references/knowledge-base.md §r1583A-2，本行仅留路由）
 ## r1583C-2 · 持久授权四条硬条件：单次弹窗、未答复不落盘、超时回落逐次审批、需重启才生效（来源：docs.openclaw.ai/releases/2026.12.15（Security · Approving commands 段，Always allow 授予条）；逐串命中 `at most once per chat and runtime`／`Denial, no answer or no approval route saves nothing`／`ten seconds`；全文见 references/knowledge-base.md §r1583C-2，本行仅留路由）
+## r1585B-2 · 自动创建的子容器必须继承父级策略：首条消息不得跳过父级限制（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `Discord skipping the parent channel’s tool restrictions and sender rules on the first message in an automatically created thread`；全文见 references/knowledge-base.md §r1585B-2，本行仅留路由）

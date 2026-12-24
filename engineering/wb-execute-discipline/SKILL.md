@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.25
+version: 1.562.26
 agent_created: true
 module: EI
 modules: EI
@@ -425,7 +425,6 @@ modules: EI
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1490A-2 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1493B-1 · 校验失败只修被点名的那一次调用：局部修复用 Best-of-N 三分之一的 token 拿到同等增益，重跑整条流程几乎无效（来源：HF `ibm-research/programmatic-inference`《Programmatic Inference: Compiling Requests into Self-Verifying Programs》2026-12-14，2026-12-21 r1493B 实拉 19,019 字；逐串命中 `retry the associated call with feedback, up to a fixed attempt budget` / `preserving the program and any completed work from other calls` / `Local repair delivers gains comparable to Best-of-N and rejection sampling with fewer extra generated tokens` / `Re-running or regenerating the whole program helps less`）
-
 - **★修复粒度＝失败点，不是返工整体**：把"检查项→对应调用"绑定，失败只带反馈重试那一次，已完成的其他调用与中间产物保留。原文表 3（3B/8B，相对无修复的增益点数与每任务额外 token）：局部修复 **+2.3/+1.7，约 188/175 token**；拒绝采样 +2.1/+2.2，319/322；Best-of-N +2.7/+2.1，**495/631**；**重跑整程序仅 +0.9/+0.6（121/114）**；重新生成程序 +0.8/+0.5（460/380）。
 - **★判据**：① 修复预算按"每次调用"记，不按"整个任务"重跑；② 重试必须带失败原因（哪条检查没过、期望是什么），否则只是再抽一次；③ 重试次数设硬上限，用尽就报未通过而不是无限循环；④ 想靠"再整体做一遍"提升质量，先看它的性价比——实测最差。
 - **★适用边界**：检查项能被定位到具体调用时（格式/长度/字段/单段内容）；若检查失败源于上游输入误解，局部重试无效，必须回到需求澄清。
@@ -434,7 +433,6 @@ modules: EI
 
 ## r1493C-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1494A-1 · "传输出事了"不等于"任务成功了"：完成状态要看显式 success，老版本缺字段时以上游事件判定，不得默认成功（来源：GitHub `1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-21 r1494A 经 GitHub MCP 实拉全文；逐串命中 `A bridge advertising turn_outcome includes success in turn_done` / `An abnormal stop emits false and stop_reason` / `Losing the transport is not a successful completion` / `use their earlier turn_stopped and error events rather than assuming success`）
-
 - **★三种"结束"要分开**：自然完成（`success:true`）、异常停止（`success:false` 且带 `stop_reason`，与 `turn_stopped.reason` 同一枚举）、连接断掉（**不是成功**，也不能当"没发生"）。
 - **★缺字段时不能默认成功**：老版本桥不开 `turn_outcome` 就不发这两个字段，此时必须回退读更早的 `turn_stopped` 与 `error` 事件；"没收到失败"≠"成功"。
 - **★自用判据**：任何一次长任务收尾，先确认"有没有显式完成信号"；只有输出文本、没有结束状态，一律按未确认处理，先查状态再汇报。
@@ -497,3 +495,4 @@ modules: EI
 ## r1583B-2 · 两处凭据冲突必须失败退出，不得静默择一：审计看到的和你以为用的不是同一个（来源：docs.openclaw.ai/releases/2026.12.11（Installation and Onboarding 段，secret reference mode 冲突条）；逐串命中 `differs from its environment variable`／`secret reference mode`／`silently using`；全文见 references/knowledge-base.md §r1583B-2，本行仅留路由）
 ## r1584A-1 · 租约冲突要按“是不是自己这条链”分流：等自家的维护结束，立刻拒别家的（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，50,218 B / 4,503 词，2026-12-24 r1584A 实拉）；逐串命中 `startup database maintenance lease`／`waits through its own Gateway`／`refusing competing updates`；全文见 references/knowledge-base.md §r1584A-1，本行仅留路由）
 ## r1584B-1 · 长命令不要靠“再跑一遍”等结果：两分钟后拿句柄去取，不重发命令（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，quiet 命令句柄条，42,000 B / 3,404 词，2026-12-24 r1584B 实拉）；逐串命中 `quiet commands without a process deadline`／`callers waiting for results get a handle after two minutes`／`instead of running the command again`；全文见 references/knowledge-base.md §r1584B-1，本行仅留路由）
+## r1585B-1 · 启动路径不许全量实体化大集合：首屏与全量解耦，否则内存峰值与超时一起来（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Web UI 段；逐串命中 `running out of memory when loading large session lists at startup` / `reduces the risk of the sidebar timing out after a restart`；全文见 references/knowledge-base.md §r1585B-1，本行仅留路由）

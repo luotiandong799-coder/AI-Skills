@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.13
+version: 1.40.14
 agent_created: true
 module: SI
 modules: SI
@@ -150,7 +150,6 @@ description: >-
 - **提升层**：工作流（评估结果契约）／可复用 Skill（多表面共用一份结果的写法）。
 
 ## r1400B-3 · 定时作业按“谁请求的”授权：请求者在场用现权、无请求者按所有者角色封顶、所有者不存在就不跑（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works.md`，18,133 B，2026-12-17 r1400B 实拉；逐串命中 `Automations run inside the Gateway process, not inside the model` / `A run-now request is authorized when it is queued` / `If it targets the requesting conversation, it starts after that turn ends, using the job's current scheduled authority` / `Removing or disabling the job before launch still stops it` / `Skipped runs and failures before agent execution add a notice to the owning conversation with the reason and the next step` / `A scheduled job targeting session:<key> waits for that conversation to be idle` / `An automation with a recorded requester uses that person's current Gateway access. With named roles, an older automation without one is capped by its owner's current role. Without named roles, it keeps its existing behavior. An automation whose owner no longer exists does not run` / `A restart before adoption records one interrupted failure; it does not report success or replay the reminder`）
-
 - **★调度跑在 Gateway 进程里、不在模型里**；作业定义、运行态与历史进共享 SQLite，重启不丢日程。
 - **★“run-now”在入队时授权、并不当场跑**：目标是当前会话时要等这一回合结束，用**作业当时的调度授权**；启动前被删除/禁用仍然停。
 - **★按谁的身份授权**：有记录请求者的作业用**该人当前的权限**；没有请求者的旧作业在有命名角色时按其**所有者当前角色封顶**；所有者已不存在则**不跑**。
@@ -159,7 +158,6 @@ description: >-
 - **判据**：作业“到点却没动”先分是跳过还是提前失败（两者都该有通知）；人已离职或权限被撤的旧作业还在跑 ⇒ 授权归属没按当前身份算。**判重**：`ei-reliability` 已有“配置快照 + 最多重准入两次”，本条管**授权归属与跳过/预失败通知**（用谁的身份、留什么话），重叠 <40%。**提升层**：工作流（定时作业的授权与告警）／可复用 Skill（“作业没动”三问：授权还成立吗、跳过了有没有人知道、重启算成功还是失败）。
 
 ## r1402B-1 · 幂等账本要"跨重启可查"，且 `status:ok` 只证接收不证完成、不确定的提交不许自动换 ID（来源：docs.openclaw.ai `gateway/protocol/rpc-session-control.md`，77,445 B，2026-12-17 r1402B 实拉；逐串命中 `Retry the same content with the original key after a lost acknowledgment` / `checks the recorded user message (<key>:user) or durable input receipt through an indexed submission lookup, not a history scan` / `A recorded submission cannot dispatch another turn or append another row, even after the in-memory deduplication cache expires or the Gateway restarts` / `Reusing a recorded key with different content returns INVALID_REQUEST with details.reason: "chat-request-conflict"` / `Other recorded submissions return { runId, status: "ok" } ... This confirms acceptance only. It does not guarantee completion or automatic restart recovery` / `a saved failure returns UNAVAILABLE ... error.details.reason: "chat-input-failed"` / `they must not automatically replace an uncertain submission's ID` / `Retain the original sessionId when replaying a submission; a missing or different current physical session rejects that retry` / `Duplicate protection lasts while the user row or input receipt remains in that session. It ends if the session is deleted or replaced`）
-
 - **★账本落在持久记录上，不落内存在缓存里**：判重查的是 `<key>:user` 这条已记录的用户消息或**耐久 input receipt**，走索引，不做历史扫描；**内存去重缓存过期、网关重启**都不能让同一条提交再派发一轮、再追加一行。
 - **★同键异内容就是冲突，不是"以新为准"**：复用已记录的 key 但内容变了 → `INVALID_REQUEST` + `details.reason: "chat-request-conflict"`，不静默覆盖。
 - **★返回值要分清"接收 / 在飞 / 已失败"**：重复提交有缓存响应就给缓存；排队中或已有 owner 在跑给 `{runId, status:"in_flight"}`；**已记录但无 owner 且存有终态错误**才给 `UNAVAILABLE` + `chat-input-failed`（这个 reason 只指那一条已失败的提交，不是最新一轮的错）；其余已记录提交给 `status:"ok"`——**只证接收，不证完成，也不代表崩溃后会自动续跑**。
@@ -497,3 +495,4 @@ description: >-
 - **提升层：工作流（投递路由的权威归属）／工具（目的地写入权限）**。触发词：提醒目的地、owner、DM、路由改写、投递目标、策略开关。
 ## r1582A-4 · 能力降级要写成矩阵：哪类消息能降、牺牲什么、哪类必须失败（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Routes Slack DMs with a custom name or icon to the app conversation so replies reach the agent instead of Slackbot` / `If Slack denies permission to open that conversation, unqueued text or block messages outside threads can still go directly to the recipient without the custom name or icon` / `The fallback keeps the sending account but does not guarantee delivery to the app conversation` / `Queued messages, thread replies and file uploads require the conversation` / `Other lookup errors stop the send` / [#208127]；全文见 `references/knowledge-base.md` §r1582A-4，本行仅留路由）
 ## r1584B-4 · 通知发送前要回源复核：已答、已取消、已替换、已过期的，一律不发（来源：docs.openclaw.ai/releases/2026.12.13（Messaging 段，已答/已取消/已替换/已过期的告警不再发条）；逐串命中 `Stops browser and linked chat alerts`／`answered, canceled, replaced or expired before the Gateway sent the alert`；全文见 references/knowledge-base.md §r1584B-4，本行仅留路由）
+## r1585B-4 · 投递回执不得开新会话：回执是状态更新，不是新消息源（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `SMS delivery receipts incorrectly showing the recipient’s phone number as a new message thread`；全文见 references/knowledge-base.md §r1585B-4，本行仅留路由）

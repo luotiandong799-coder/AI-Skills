@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.13
+version: 2.607.14
 agent_created: true
 module: VI
 modules: VI
@@ -123,7 +123,6 @@ modules: VI
 ## r1253A-1 · 验收账本先行：GATES.md 每行 CHECK/EXPECT/EVIDENCE，判据只认声明的命令 oracle（来源：GitHub `Leonxlnx/unlazy` README（SHA `18f48c03dee2`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `Write the acceptance ledger first. Execute reviewed checks. Reverify returned work. Report only what the evidence supports.` / `A runnable gate passes only when its process exits 0 and EXPECT: matches combined output` / `The checker can prove only the command oracle you declare` / `print a success-only marker after all assertions pass` / `test an absence check against a known positive control` / `measure supplied figures instead of copying them into EXPECT:` / `--status is the only mode that is always non-executing` / `A valid abandonment is terminal handoff rather than success`）） · （全文已下沉 references/knowledge-base.md 同名小节，r1448B 正文预算下沉）
 ## r1255A-3 · 验收拆成两条互斥信道：代码审与像素审，再用哈希封印（来源：Aaryan1524/Visualize `README.md`，SHA bb506eed，2026-12-12 实拉）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## r1258A-1 · 发布声称要绑摘要，通过态要写清"不管什么"（来源：attestwright·`QidarSarhan/attestwright` `README.md`（SHA `843711297ce9bcee6a46c3ebd7fcd77f861d8e93`，2026-12-12 r1258A 经 GitHub MCP 实拉）；逐串命中 `checks a marked release claim against a signed JUnit summary and a reviewer-selected artifact` / `VERIFIED covers the signature under the supplied key, the claim body, the selected artifact bytes, and the summary policy` / `The reviewer judges signer trust, report provenance, and whether the evidence supports the claim wording` / `TAMPERED` / `CLAIM_DIGEST_MISMATCH` / `compare the seven bundled demo files against pinned SHA-256 digests`）
-
 - **★声称与证据用摘要绑定，改一个字就报不一致**：把对外结论写成可独立摘取的 claim 文本，claim 正文摘要、证据摘要、所选产物字节一起进校验；只改措辞（哪怕只加强语气）立刻 `CLAIM_DIGEST_MISMATCH`。→ 判据：**能被悄悄改写的结论 = 没绑定**；绑定后"改文案"与"改证据"都留痕。
 - **★通过态必须列覆盖四项、免责三项**：`VERIFIED` 只覆盖"签名（给定钥匙）/claim 正文/所选产物字节/汇总策略"，签署人可信度、报告来源、证据是否支撑措辞三项明确交人判。→ 判据：**把"机器验过的"和"人还要判的"写在同一段**，才不会让一次 VERIFIED 被当成"全部可信"。
 - **★没跑过的写 UNPROVEN，不许删**：CLI 输出、演示耗时、打包、宿主兼容性标为未证实；打包只做语法编译不执行，并比对固定 SHA-256。→ 判据：**删掉未证实项 = 把未知伪装成已知**；留着才能下轮补证。
@@ -132,7 +131,6 @@ modules: VI
 - 触发词：claim digest、CLAIM_DIGEST_MISMATCH、VERIFIED 覆盖范围、UNPROVEN、发布声称、证据绑定、免责三项、pinned SHA-256。
 
 ## r1258C-2 · 判定"这是怎么做的"：硬证据压观感，冲突挂起送复核，转码过的样本必须补视觉（来源：rea-video·`JuneYaooo/rea-video` `README.md`（SHA `af0fe6416a67558864d57b1e68b497c0acfbe2f7`，2026-12-12 r1258C 经 GitHub MCP 实拉）；逐串命中 `Gather evidence: measure (frame cadence, sensor noise, whether the whole image moves as one flat plane, AIGC tags in the metadata), look (hands, text, physics) and listen (BPM, key, singing vs speech)` / `hard evidence like AIGC tags and frame cadence beats "looks like"` / `Conflicts get flagged for the agent to check visually` / `Videos downloaded from platforms have been recompressed, which wipes out the noise evidence`）
-
 - **★三分证据再裁决**：先分「量」（帧频、传感器噪声、整幅画面是否作为一个平面整体移动、元数据里的 AIGC 标签）、「看」（手、文字、物理）、「听」（BPM、调性、唱还是说），再定谁有裁决权。→ 判据：**先把证据分类，再谈权重**；一上来就把三类混在一起，最后必然变成投票。
 - **★硬证据优先于观感**：原文 `hard evidence like AIGC tags and frame cadence beats "looks like"`。冲突项不折中、不取平均，标出来交给视觉复核。→ 判据：**折中等于把两种不可比的证据相加**；挂起 + 指定复核者才是正确处置。
 - **★转码会抹掉硬证据，样本来源决定结论强度**：平台下载的片子被重压缩，噪声证据消失——离线工具判 88.6%，加视觉模型 99.6%，再加 agent 复核 100%；原始文件本身 98.3%–99.6%。→ 判据：**对二手样本，"工具说 X%"要降级成"需复核"**，不是同一个命题。
@@ -497,3 +495,4 @@ modules: VI
 ## r1583A-5 · 外部标识落盘前先做字符集映射：症状是“重试永远失败”，不是报错（来源：docs.openclaw.ai/releases/2026.12.14（Updates and Maintenance 段，session ID 非法字符条）；逐串命中 `colon or another character Windows cannot use`／`transcript export retries`；全文见 references/knowledge-base.md §r1583A-5，本行仅留路由）
 ## r1583C-3 · “我读过”不等于“我可以发”：检视过的图片不自动共享，只有显式附件或自己生成的才外发（来源：docs.openclaw.ai/releases/2026.12.15（Security · Private images 段，Codex inspected images 条）；逐串命中 `no longer shares images just because it inspected them`／`MEDIA:<path>`／`explicit attachment`；全文见 references/knowledge-base.md §r1583C-3，本行仅留路由）
 ## r1584C-2 · 附件重发的新鲜度判据是 size/mtime，不是路径；校验能力缺失时发旧副本并说明（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段，同轮重写文件再发要发新版条）；逐串命中 `Sends the updated attachment when an agent rewrites a local file and sends it again in the same turn`／`detect a change in size or modification time`／`can still send the earlier copy`；全文见 references/knowledge-base.md §r1584C-2，本行仅留路由）
+## r1585B-5 · 附件按接收方读权限逐个过滤：剔除不可读的，正文照发并明示失败（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `Leaves out local files the requesting room cannot read when a reply goes back to that room in the same session` / `The room still gets the text and a failure notice`；全文见 references/knowledge-base.md §r1585B-5，本行仅留路由）
