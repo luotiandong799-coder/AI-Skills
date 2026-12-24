@@ -2980,3 +2980,9 @@
 - **事实**（#215066）：Sessions 侧栏对**无效或被拒（invalid or denied）的对话查询停止重试**，除非 Gateway 明确要求它再试一次；同时在父对话出现或变化时刷新整棵树。
 - **★判据：拒绝态不是瞬时故障，别拿退避重试去磨**——① 只有「可恢复的瞬时错误」才配自动重试；invalid/denied 是确定性回答，重试只会刷请求；② 主动权留给服务端：服务端说 retry 才 retry；③ 但父对象变化属于「图变了」，应当刷新，不是重试原查询。
 - **提升层**：工具（查询重试策略）/ 工作流（拒绝态处置）。触发词：stops retrying invalid or denied、unless the Gateway asks、invalid vs transient、拒绝不重试。
+
+## r1593B-3 · 召回超时降级：跳过多余历史拷贝，报告被跳过的查找或缺失的 pinned index（来源：openclaw releases 2026.12.15 §Memory（PR #221895）；逐串命中 `When Knowledge recall runs out of time, OpenClaw skips unnecessary chat history copies and reports skipped lookups or a missing pinned index instead of another timeout`）
+
+- **事实**（#221895）：Knowledge 召回**时间用尽时**，会**跳过不必要的聊天历史拷贝**，并**报告被跳过的查找（skipped lookups）或缺失的 pinned index**，而不是再报一次超时。
+- **★判据：超时后的降级要「省掉可省的，说清没查的」**——① 先砍不影响的拷贝/复制；② 被跳过的查找必须**显式报告**，让调用方知道结果不完整、缺的是哪类索引；③ 「又超时一次」不提供信息量，报告缺口才有。
+- **提升层**：工作流（超时降级）/ 输出校验（不完整要明示）。触发词：Knowledge recall runs out of time、skips unnecessary chat history copies、skipped lookups、missing pinned index。

@@ -1,14 +1,13 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.16
+version: 1.3.17
 module: SI
 modules: SI,EI
 ---
 # SI · 全局安全治理（Security Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **SI（安全智能）** 的载体之一，补齐 `system/skills-security-check`（腾讯云鼎，偏供应链引用安全）未覆盖的全链路安全维度。
 > 方法论实拉（2026-11-07 实拉）：`NVIDIA/SkillSpector`（71 规则 / 17 类，风险评分与门禁）、`Bersilk-hub150/skillhawk`、`trailofbits/skills`。
-
 ## 一、原则：SI 贯穿全链路
 不止"执行前检查器"。覆盖：数据读取（敏感信息保护）→ 信息传递（注入/泄露）→ 工具调用（危险命令/权限/中毒）→ 结果输出（外发/泄露）。任何写/删/权限/部署动作前必过 SI。
 
@@ -497,3 +496,4 @@ modules: SI,EI
 - **r1589C-5** 旁问起不来要释放占住的 operator 权限；缓存提示读不到要关掉挂起请求（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Releases operator permissions held for a side question if it fails to start.` / `OpenClaw also closes the pending request when it can’t read a cached prompt.` / `The original error still appears. The change grants no additional access to tools or models.`）→ 全文见 `references/knowledge-base.md` §r1589C-5；本行仅留路由。
 - **r1590C-6** 频道内交互只认该频道名单与 owner，DM 授权不等于频道授权（来源：openclaw releases 2026.12.8 §Security and Privacy；逐串命中 `Fixes Slack interactive shortcuts, buttons, and modals in channels with an explicit `users` list allowing DM-authorized senders who are excluded from that channel.` / `Only users on the channel list or configured `commands.ownerAllowFrom` owners can now trigger those channel interactions.`）→ 全文见 `references/knowledge-base.md` §r1590C-6；本行仅留路由。
 - **r1592B-6** 受管目录本身不再等于可信：本地文件夹/skills.sh/自定义源的来源警告与 before_install 检查照跑（来源：openclaw releases 2026.12.12 §Skills（PR #218430）；逐串命中 `A managed folder alone no longer makes a skill trusted / configured `before_install` checks for skill dependencies from local folders`）→ 全文见 `references/knowledge-base.md` §r1592B-6；本行仅留路由。
+- **r1593B-5** 只读检查不必再问；变更只做用户要求或已批准的（来源：openclaw releases 2026.12.15 §Skills（PR #212488）；逐串命中 `The `healthcheck` skill now tells agents to run read-only checks you requested without asking again and to make only changes you requested or approved`）→ 全文见 `references/knowledge-base.md` §r1593B-5；本行仅留路由。

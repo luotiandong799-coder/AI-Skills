@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.16
+version: 4.111.17
 module: CI
 modules: CI
 ---
@@ -34,7 +34,6 @@ modules: CI
 ## r1207A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-1 正文预算下沉）
 ## 外部二进制接线：RTK 自动拦截压缩命令输出（细则已下沉 KB）
 - 完整论证见 [references/knowledge-base.md](references/knowledge-base.md) §外部二进制接线：RTK 拦截压缩命令输出（来源：GitHub `rtk-ai/rtk`，Apache-2.0，2026-10-11 实拉；与 §工具输出沙箱压缩 机制互补，属增/参考非替换）。
-
 ## 上下文分层：常驻指令 / 按需资源 / 动作
 来源：deeplearning.ai short-course《MCP: Build Rich-Context AI Apps with Anthropic》（Anthropic, Elie Schoppik）。
 把上下文按"要不要常驻"分三层，是最省窗口的结构化手法：
@@ -497,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1592B-3** 空闲摘要保存失败别丢有效摘要：重试前先查是否已写入，确认不了就停发——绝不发过期或重复历史（来源：openclaw releases 2026.12.12 §Memory（PR #216998）；逐串命中 `checks whether it was already written before retrying / stops the request rather than sending stale or duplicate history / keeps a valid idle summary available after a failed save`）→ 全文见 `references/knowledge-base.md` §r1592B-3；本行仅留路由。
 - **r1592B-4** 摘要语言跟用户消息的语言走，不跟工具输出语言走；推理模型的分支摘要也要给够余量别截断（来源：openclaw releases 2026.12.12 §Memory（PR #215195）；逐串命中 `in the language of your messages / even when tool output uses another language / without cutting them short`）→ 全文见 `references/knowledge-base.md` §r1592B-4；本行仅留路由。
 - **r1593A-6** 重连同会话先显旧用量再刷新：刷新中的暂定总量标为下限 ≥（来源：openclaw releases 2026.12.15 §Web UI（PR #219327）；逐串命中 `shows the last usage breakdown while it refreshes and marks provisional totals as lower bounds (`≥`) during replies`）→ 全文见 `references/knowledge-base.md` §r1593A-6；本行仅留路由。
+- **r1593B-4** /compact 重建摘要提示按当前客户端能力过滤，不推荐用不了的工具（来源：openclaw releases 2026.12.15 §Memory（PR #222852）；逐串命中 `When `/compact` rebuilds the summary prompt after you switch clients, it no longer recommends tools your current client can’t use`）→ 全文见 `references/knowledge-base.md` §r1593B-4；本行仅留路由。

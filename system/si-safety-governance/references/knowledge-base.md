@@ -2407,3 +2407,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#218430）：恢复了对本地文件夹、skills.sh 与自定义注册表来源技能依赖的来源警告与已配置的 `before_install` 检查；仅凭「在受管文件夹里」不再让一个技能被当成可信。
 - **★判据：信任看来源与检查结果，不看存放位置**——把技能放进受管目录只是管理动作，不是信任背书；本地来源也要走同样的来源警告与安装前检查。
 - **提升层**：安全治理（技能供应链）／工具（安装前钩子）。触发词：managed folder、no longer makes a skill trusted、before_install、local folders、skills.sh、custom registries。
+
+## r1593B-5 · 只读检查不必再问；变更只做用户要求或已批准的（来源：openclaw releases 2026.12.15 §Skills（PR #212488）；逐串命中 `The `healthcheck` skill now tells agents to run read-only checks you requested without asking again and to make only changes you requested or approved`）
+
+- **事实**（#212488）：`healthcheck` 技能现在要求 agent：用户要求的**只读检查直接跑、不必再问**；**只做**用户要求或已批准的变更。
+- **★判据：审批门槛按可逆性分档**——① 只读、用户已点名要的检查：直接执行并回报，别为无害读操作反复确认；② 写操作/变更：严格限定在用户要求或已批准的范围内，不顺手扩项。
+- **提升层**：工作流（审批分档）/ 治理（最小变更）。触发词：run read-only checks you requested without asking again、only changes you requested or approved、只读免问、变更限授权。

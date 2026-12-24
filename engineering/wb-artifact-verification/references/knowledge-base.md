@@ -7902,3 +7902,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#221364）：常规浏览器聊天的 Fork/Rewind 可恢复更大的视频——只要与其它附件一起仍放得下，**上限 16 MiB**；但**把恢复出的草稿重新发送时，仍按当前上传上限校验**。
 - **★判据：「恢复回看」与「重新外发」是两道不同的校验**——回滚/恢复是读历史，可对历史附件放宽；一旦变成要发出去的新上传，就回到现行限额。验收时不要拿「回滚成功」当「可以重发」。
 - **提升层**：工具（附件限额）/ 工作流（回滚 ≠ 外发）。触发词：Fork and Rewind、restore larger videos、16 MiB、current upload limit applies、resend draft、恢复不等于重发。
+
+## r1593B-2 · 自动化成功≠子任务成功：计 Scribe 失败，已验证保存与自报保存分列（来源：openclaw releases 2026.12.15 §Memory（PR #219340）；逐串命中 `Knowledge now counts Scribe failures even when the automation succeeded and shows verified saves separately from reported saves in shared chats when it can match the job and run times`）
+
+- **事实**（#219340）：Knowledge 现在**即使自动化（automation）本身显示成功，也会把 Scribe 的失败计进去**；在共享聊天里，只在能匹配 job 与 run 时间时，把「**已验证保存（verified saves）**」与「**自报保存（reported saves）**」分开显示。
+- **★判据：「任务成功」不等于「每个子步骤成功」，计数要按子步骤记**——① 外层自动化成功只代表编排跑完，内层 Scribe 失败必须单独计入；② 「已验证」与「自报」是两种证据级，只有能对上 job/run 时间的才归为已验证；③ 对不上就不冒充已验证。
+- **提升层**：工作流（子步骤验收）/ 输出校验（自报 vs 已验证）。触发词：counts Scribe failures、even when the automation succeeded、verified saves、reported saves、job and run times。

@@ -1765,3 +1765,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **事实**（#217707）：通过 Codex 等插件做对话学习时，不再把「只读了一部分」的会话标记为已完成，也不再反复复审没有变化的会话。
 - **★判据：学习进度的完成位只能由「全量读完」置位**——部分读完标完成会让剩余内容永远漏掉；没有变化还重复审是白烧预算。进度账本记「读到哪」，不是「碰过就算」。
 - **提升层**：工作流（学习进度账本）／可复用 Skill（增量学习判据）。触发词：partially read chats as complete、unchanged conversations、conversation learning、完成位。
+
+## r1593B-6 · Gateway 读成功≠agent 能用 memory_search/memory_get（取决于所选 provider）（来源：openclaw releases 2026.12.15 §Memory（PR #205205）；逐串命中 `The memory guide explains why a successful Gateway read does not mean your agent can use `memory_search` or `memory_get` with the selected provider`）
+
+- **事实**（#205205）：memory 指南专门解释了：**Gateway 读成功**（读得到 Gateway 的配置/状态）并**不意味着** agent 在所选 provider 下**能用 `memory_search` 或 `memory_get`**。
+- **★判据：连通/读取成功 ≠ 工具可用**——诊断记忆工具缺失时，要分开查「Gateway 能不能读」与「当前 provider 是否把这两个工具给 agent」；别把前者当后者的证据。
+- **提升层**：工具（记忆工具体验）/ 诊断（可用性分两层查）。触发词：successful Gateway read、does not mean、memory_search、memory_get、selected provider。

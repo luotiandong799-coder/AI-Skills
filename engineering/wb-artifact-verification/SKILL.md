@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.17
+version: 2.607.18
 agent_created: true
 module: VI
 modules: VI
@@ -36,7 +36,6 @@ modules: VI
 ## 空结果必须带“为什么空”：抓取失败不得计成零结果（r1205A-2） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
 ## 源码合并不等于运行版本：验收要打正在跑的那个制品（r1205B-2）
 来源：GitHub `BitterSecurity/Decepticon`·`README.md`（SHA `fa62db1fd2b3a7f7f29e9110c7ac50f7d4e18b76`，2026-12-10 r1205B 实拉）；逐串命中 `A source merge does not update installed images` / `See version history` / `upgrade behavior`
-
 - **合并进主干的代码不会自动进入已安装镜像**：安装时的镜像固定了当时的构建；`git pull`/merge 只改源码树，正在跑的服务仍是旧字节。把它当“已修复”是典型的验错对象。
 - **验收对象三选一，必须说清**：源码树、构建产物、正在运行的进程。声称“修好了”时，要给出后两者的证据（构建 ID / 镜像 digest / 运行中 `/version` 返回），不能只给 commit。
 - **升级是显式动作**：重建镜像/重装包/重启服务是三步；只做其中一步会出现“新代码旧进程”或“旧镜像新配置”。版本历史与升级说明是独立于源码的第二个账本。
@@ -497,3 +496,4 @@ modules: VI
 - **r1591C-1** 补丁以空行开头时，空行是用来定位锚点的：锚点行不在就整次编辑失败、文件一字不改，不能把改动落到文件末尾（来源：openclaw releases 2026.12.20 §Other Bug Fixes；逐串命中 `Fixes file edits landing at the end of a file when a patch starts with blank lines that should locate the insertion. If those lines are missing, the edit now fails without changing the file.`）→ 全文见 `references/knowledge-base.md` §r1591C-1；本行仅留路由。
 - **r1592C-2** 重开对话看到的是存档不是现场：Gateway 重启后 MCP App 卡片以只读显示已保存内容，不重新跑工具（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #214496）；逐串命中 `show saved content in read-only mode without running the tool again / blank MCP App cards when you reopen a conversation after a Gateway restart`）→ 全文见 `references/knowledge-base.md` §r1592C-2；本行仅留路由。
 - **r1593A-3** 存档回滚可放宽历史附件上限（16 MiB），重发草稿仍按现行上传上限重验（来源：openclaw releases 2026.12.15 §Web UI（PR #221364）；逐串命中 `Fork and Rewind now restore larger videos up to 16 MiB when they fit alongside other attachments, but the current upload limit still applies when you resend the draft`）→ 全文见 `references/knowledge-base.md` §r1593A-3；本行仅留路由。
+- **r1593B-2** 自动化成功≠子任务成功：计 Scribe 失败，已验证保存与自报保存分列（来源：openclaw releases 2026.12.15 §Memory（PR #219340）；逐串命中 `Knowledge now counts Scribe failures even when the automation succeeded and shows verified saves separately from reported saves in shared chats when it can match the job and run times`）→ 全文见 `references/knowledge-base.md` §r1593B-2；本行仅留路由。

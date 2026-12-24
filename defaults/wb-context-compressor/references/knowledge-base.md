@@ -13372,3 +13372,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#219327）：重连到**同一对话、同一模型、同一账号**时，上下文浮层在刷新期间先显示**上一次的用量明细**；回复进行中，**暂定总量标为下限（≥）**。
 - **★判据：旧值可以顶上，但必须明说「旧」和「至少」**——① 先显旧值避免空白等待，但只在同会话同模型同账号条件下复用；② 未结算的暂定数只能当下限（≥），不能当精确值展示；③ 数字还在涨时，「至少已有这么多」比一个会变的精确数更诚实。
 - **提升层**：工具（用量展示）/ 输出校验（数值诚实：暂定标下限）。触发词：last usage breakdown、while it refreshes、provisional totals、lower bounds、≥、上下文浮层。
+
+## r1593B-4 · /compact 重建摘要提示按当前客户端能力过滤，不推荐用不了的工具（来源：openclaw releases 2026.12.15 §Memory（PR #222852）；逐串命中 `When `/compact` rebuilds the summary prompt after you switch clients, it no longer recommends tools your current client can’t use`）
+
+- **事实**（#222852）：切换到另一个客户端后，`/compact` 重建摘要提示时**不再推荐当前客户端用不了的工具**。
+- **★判据：摘要/提示重建要按「当前执行端」的能力过滤**——客户端换了，工具面就变了；摘要提示里不能留旧客户端才有的工具建议，否则压缩后模型会调用不存在的工具。重建时以当前客户端可用工具集为准裁剪。
+- **提升层**：工作流（压缩重建）/ 工具（能力感知提示）。触发词：/compact rebuilds the summary prompt、after you switch clients、no longer recommends tools your current client can't use、客户端能力过滤。

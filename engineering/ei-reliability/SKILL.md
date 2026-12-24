@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.18
+version: 3.91.19
 ---
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
@@ -22,7 +22,6 @@ version: 3.91.18
 经验法则：≥3–5 步、需严格顺序或显式补偿 → 编排；短流程 → 合唱。持久化协调状态（每步 STARTED/COMPLETED）是"可恢复工作流"与"内存脚本"的分界。
 ## 四、幂等（Idempotency）—— 不可协商
 每步与每次补偿都会被重试（网络失败、协调器重启）。每个命令边界须带 **幂等键**（如 `sagaId:stepName`），首结果持久化，重复到达只返回原结果。消费者确认重复前先确认原结果。保护重试 / 重投 / 协调器故障转移。
-
 ## 五、断点续跑（Checkpoint / Resume）
 - 持久化当前步、尝试次数、correlationId、补偿状态，崩溃后 worker 能恢复而不猜"发生了什么"。
 - 不可逆步骤放最后；向客户端暴露 PENDING_COMPENSATION；耗尽失败进复核队列。
@@ -497,3 +496,4 @@ version: 3.91.18
 - **r1592B-5** 服务端要的等待比剩余重试预算还长就别硬重试：提前停手，改走 fallback（来源：openclaw releases 2026.12.12 §Memory（PR #222204）；逐串命中 `asks for a longer wait than the time left for retries / Search can try its fallback instead`）→ 全文见 `references/knowledge-base.md` §r1592B-5；本行仅留路由。
 - **r1592C-3** 任务恢复后 run ID 会变：按原始 task ID + 精确会话身份找最新 run，且只许查自己有读权的留存 run（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #217207）；逐串命中 `even if the run ID changes / requires the original task ID and exact session identity / retained runs in sessions they own and can read`）→ 全文见 `references/knowledge-base.md` §r1592C-3；本行仅留路由。
 - **r1593A-5** 明确被拒的查询停止自动重试，除非服务端显式要求再试（来源：openclaw releases 2026.12.15 §Web UI（PR #215066）；逐串命中 `stops retrying invalid or denied chat lookups unless the Gateway asks it to try again`）→ 全文见 `references/knowledge-base.md` §r1593A-5；本行仅留路由。
+- **r1593B-3** 召回超时降级：跳过多余历史拷贝，报告被跳过的查找或缺失的 pinned index（来源：openclaw releases 2026.12.15 §Memory（PR #221895）；逐串命中 `When Knowledge recall runs out of time, OpenClaw skips unnecessary chat history copies and reports skipped lookups or a missing pinned index instead of another timeout`）→ 全文见 `references/knowledge-base.md` §r1593B-3；本行仅留路由。

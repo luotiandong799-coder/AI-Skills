@@ -2160,3 +2160,9 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **事实**（#215216）：Knowledge 现在把长对话拆成更小的页来学；若某条消息仍大到读不了，Scribe 就把该对话留在 pending、报「Needs attention」，并继续处理其他对话。
 - **★判据：批处理遇到不可处理的单项要「隔离 + 标记 + 前进」，不能卡死整批也不能假装成功**——留 pending 是让它之后还能重试，标 Needs attention 是让人知道要介入，继续其余是保住吞吐。
 - **提升层**：工作流（批处理容错）。触发词：across smaller pages、leaves that conversation pending、Needs attention、continues with others、长对话学习。
+
+## r1593B-1 · 先读用户点名的本地文件；已能回答就跳过技能与记忆搜索（来源：openclaw releases 2026.12.15 §Skills（PR #218043）；逐串命中 `Agents are now prompted to read local files you name first and skip unnecessary skill and memory searches when those files already answer your question`）
+
+- **事实**（#218043）：提示词现在要求 agent **先读用户点名的本地文件**；如果这些文件已经回答了这个提问，**就跳过不必要的技能搜索与记忆搜索**。
+- **★判据：用户点名的一手材料优先于任何检索面**——① 顺序是「点名文件 → 已答则停」，不是先翻技能库/记忆库兜一圈；② 判「已答」的标准是文件内容足以回答当前问题，未答再走检索；③ 这既省调用也避免旧记忆盖过用户眼前的真材料。
+- **提升层**：工作流（检索顺序）/ 可复用 Skill（点名材料优先）。触发词：read local files you name first、skip unnecessary skill and memory searches、用户点名文件优先、已答即停。

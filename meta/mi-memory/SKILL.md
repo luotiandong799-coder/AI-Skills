@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 1.7.4
+version: 1.7.5
 module: MI
 modules: MI,AI
 ---
@@ -496,3 +496,4 @@ modules: MI,AI
 - **r1588B-5** 删除私聊的「遗忘」要跨会话生效：同一联系人新开聊也不进 Remember，但这不等于删存档（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps deleted private chats out of Remember across conversations when the same contact starts a new chat. Regular memory search can still find retained transcripts if session search is enabled. / This does not erase archived transcripts or change retention settings.`）→ 全文见 references/knowledge-base.md §r1588B-5；本行仅留路由。
 - **r1591A-1** 检索成功的回包只把结果给模型：backend/timing/命中数这类诊断走结构化 debug 字段，别混进给模型看的文本（来源：openclaw releases 2026.12.8 §Memory；逐串命中 `Removes backend, timing, and hit-count diagnostics from the text sent to the model on successful `memory_search` calls while keeping results, warnings, citations, and structured `details.debug` diagnostics intact.`）→ 全文见 `references/knowledge-base.md` §r1591A-1；本行仅留路由。
 - **r1592B-2** 只读了一部分不算学完：部分读完的会话不得标完成，没变化的会话也不得反复重审（来源：openclaw releases 2026.12.12 §Memory（PR #217707）；逐串命中 `marking partially read chats as complete / repeatedly reviewing unchanged conversations`）→ 全文见 `references/knowledge-base.md` §r1592B-2；本行仅留路由。
+- **r1593B-6** Gateway 读成功≠agent 能用 memory_search/memory_get（取决于所选 provider）（来源：openclaw releases 2026.12.15 §Memory（PR #205205）；逐串命中 `The memory guide explains why a successful Gateway read does not mean your agent can use `memory_search` or `memory_get` with the selected provider`）→ 全文见 `references/knowledge-base.md` §r1593B-6；本行仅留路由。
