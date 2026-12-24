@@ -2474,3 +2474,9 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **事实**（#215630）：提示引导 agent **自己处理顺序步骤并自查**，不要为了「double-check」再起一个子代理；但仍推荐把子代理用于**并行工作**和**长任务**（构建、调研等）。
 - **★判据：委派看「能不能并行/够不够长」，不看「想不想再确认一遍」**——① 线性步骤自己做完、自己验；② 只为复核另开子代理=多一份上下文装配成本+真相同步风险；③ 并行检索、长时构建/调研才值得开。
 - **提升层**：工作流（委派阈值）/ 可复用 Skill（子代理使用判据）。触发词：handle sequential steps and check their own work、instead of starting another agent just to double-check、parallel work and long tasks。
+
+## r1597B-5 · 被授权的 worker 可绕过父级直接给忙的兄弟 agent 递话，消息别只走父级单线（来源：openclaw releases 2026.12.17 §Messaging（PR #226998）；逐串命中 `Fixes messages failing to reach a busy sibling agent when an authorized worker sends guidance directly instead of going through the parent agent.`）
+
+- **事实**（#226998）：**经授权的 worker 可以直接把指引发给忙着的兄弟 agent**（不经过父 agent）；此前这种直发会送不到，现已修。
+- **★判据：跨 agent 递话不必只走父级单线**——① 父 agent 忙/不在线时，**获授权的子 agent 可点对点**把指引发给同级；② 前提是**被授权**（不是任意 agent 乱发）；③ 直发后要留痕（谁发给谁、内容），父级可查但不强制中转。
+- **提升层**：工作流（多 agent 通信拓扑）/ 工具（直发通道）。触发词：authorized worker sends guidance directly、busy sibling agent、instead of going through the parent agent。

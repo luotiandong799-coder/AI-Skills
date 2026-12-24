@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.215.18
+version: 1.215.19
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -15,7 +15,6 @@ description_en: "Cross-agent shared memory protocol: agents on one machine share
 module: OI
 modules: OI,RI
 ---
-
 # Agent Guild — Runtime Skill
 
 > Local-first cross-agent shared memory. Join once, share identity/rules/focus
@@ -497,3 +496,4 @@ the CLI only adds atomicity and an audit trail.
 
 ## §r1574B-3 · 电脑操作 agent 分三角色：规划者提步骤、执行者动手、评估者判达标；评估者跟规划者同配置、不与执行者同源（全文见 `references/knowledge-base.md` §r1574B-3，本行仅留路由）
 - 要点（来源：GitHub `NVIDIA/NOCA` README（SHA `f6356a4eb498487c78a91bd8b96bd8d78aa1f36a`，Apache-2.0，2026-12-24 r1574B 经 GitHub 工具实拉；逐串命中 `a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements` / `The assessor uses the planner model configuration` / `planning and execution roles can use different OpenAI-compatible endpoints` / `saves the edited photo and checks the file`）：**评估者必须与执行者分离**（执行者自己判自己＝没判），且评估者沿用**规划者**那套配置而不是执行者那套；规划与执行可换不同端点；**每个动作后读回产物自验**——示例轨迹是"保存后立刻 `ls`＋读图看尺寸/格式"，不只信工具返回码；`Lite` 模式（无模型直控）留作基线，用来判断"分数是模型挣的还是流程给的"。提升层：工作流（角色分工）／可复用 Skill（自验清单）。
+- **r1597B-6** 父 agent 来不及读，子 agent 的中断状态会随再次重启丢失：状态要落盘先于重启（来源：openclaw releases 2026.12.17 §Messaging（PR #217128）；逐串命中 `Fixes parent agents missing an interrupted subagent’s status when the Gateway restarts again before the parent can read it.`）→ 全文见 `references/knowledge-base.md` §r1597B-6；本行仅留路由。

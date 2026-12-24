@@ -2166,3 +2166,9 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **事实**（#218043）：提示词现在要求 agent **先读用户点名的本地文件**；如果这些文件已经回答了这个提问，**就跳过不必要的技能搜索与记忆搜索**。
 - **★判据：用户点名的一手材料优先于任何检索面**——① 顺序是「点名文件 → 已答则停」，不是先翻技能库/记忆库兜一圈；② 判「已答」的标准是文件内容足以回答当前问题，未答再走检索；③ 这既省调用也避免旧记忆盖过用户眼前的真材料。
 - **提升层**：工作流（检索顺序）/ 可复用 Skill（点名材料优先）。触发词：read local files you name first、skip unnecessary skill and memory searches、用户点名文件优先、已答即停。
+
+## r1597B-1 · 列得出≠读得到：笔记导入会提前停，收尾要核对哪些文件真完成（来源：openclaw releases 2026.12.17 §Memory（PR #227639）；逐串命中 `Fixes Codex listing selected Memory Core notes but being unable to read or save them during a Knowledge import. Imports can still stop early, so check which files finished.`）
+
+- **事实**（#227639）：Codex 能**列出**被选中的 Memory Core 笔记，但在 Knowledge 导入时**读不到也存不进**；且**导入仍可能提前中止**——要**核对哪些文件真正完成了**。
+- **★判据：清单可见 ≠ 可读可写**——① 批量导入/同步前先**抽验一条真读真写**，别拿"列表里有"当成功；② 导入可能半途而废：收尾**逐文件核对完成清单**，未完成的单独列出；③ 报告写「已导入 X / 共 Y，失败名单如下」，不写「已全部导入」。
+- **提升层**：工具（知识库导入校验）/ 可复用 Skill（交付验收）。触发词：listing selected notes but unable to read or save、Imports can still stop early、check which files finished。

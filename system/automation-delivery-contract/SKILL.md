@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.30
+version: 1.40.31
 agent_created: true
 module: SI
 modules: SI
@@ -81,7 +81,6 @@ description: >-
 - **★"恢复"会覆盖警告**：后续回答成功解决时，陈旧的 shell 警告被顶掉；未恢复的失败或"类型化执行拒绝"仍算错误——所以只看最后一次警告会漏。
 - **判据**：定时任务"跑成功了但结果不对"，别信 status，去读 `automations show` 的 `diagnostic:` 与 run history 的 `diagnostics`。
 - **提升层**：工作流（成败判定）+ 工具（诊断读取）。
-
 ## r1396A-4 · hook 的 messages 不是通用发送面：只被少数生产者当回复，晚推即丢；旧 metadata 块静默失效
 - **来源**：docs.openclaw.ai `automation/hooks/writing-hooks`（7,839 B 正文，2026-12-17 r1396A 实拉；逐串命中 `Returned values do not block, cancel, or rewrite the operation` / `Pushing to event.messages is not a general send-message API` / `Awaits handlers, joins strings with blank lines, and attempts a reply to the originating channel/recipient` / `Handlers run, but messages are not routed as chat replies` / `Ignored as replies, including /stop, automatic reset, message events, bootstrap, patch, and Gateway lifecycle events` / `Append messages before the handler's promise settles; detached work that pushes later can miss the producer's delivery step` / `The pre-July 2026 metadata.clawdbot format is no longer read` / `event declarations and requirements in the old block are ignored`）
 - **★返回值不拦截**：handler 返回 void/Promise<void>，返回值与抛错都**不会阻塞、取消或改写**被观测的那个操作——hook 是旁听者不是闸门，要拦必须用审批类接口。
@@ -497,3 +496,4 @@ description: >-
 - **r1595B-4** 身份被移除/重分配后，其保存的任务不再继承别人权限；永久失权停排、临时查询失败仍可重试（来源：openclaw releases 2026.12.12 §Automations and Scheduling（PR #216361 / #219154）；逐串命中 `if their linked identity is removed or reassigned. The jobs no longer inherit someone else’s permissions / stop scheduling attempts when the requester permanently loses access / Temporary lookup failures can still retry`）→ 全文见 `references/knowledge-base.md` §r1595B-4；本行仅留路由。
 - **r1596B-1** 超时/取消清理后一分钟还没停且效果未知：警告并跳过重试，下次调度可能重叠，重跑前先查改动（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #226926）；逐串命中 `still hasn’t stopped a minute after timeout or cancellation cleanup and its effects are unknown / warns you and skips the retry / The next scheduled run can overlap unfinished work`）→ 全文见 `references/knowledge-base.md` §r1596B-1；本行仅留路由。
 - **r1596B-2** 中断恢复前核对任务定义：内容被改过（哪怕又改回）不续跑旧工作；仅改名仍允许恢复（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #228717）；逐串命中 `resuming outdated work after you change what it does, even if you undo the edit / Renaming alone still allows recovery`）→ 全文见 `references/knowledge-base.md` §r1596B-2；本行仅留路由。
+- **r1597B-3** 收消息失败后队列只再保序 1.5 秒：不重试失败那条，到点没排上的会丢（来源：openclaw releases 2026.12.17 §Messaging（PR #227974）；逐串命中 `Keeps processing queued Signal messages in order for up to 1.5 seconds after a receive failure in container mode. OpenClaw doesn’t retry the failed message, and messages still waiting at the deadline can be lost.`）→ 全文见 `references/knowledge-base.md` §r1597B-3；本行仅留路由。

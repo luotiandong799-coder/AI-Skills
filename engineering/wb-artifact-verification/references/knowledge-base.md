@@ -7938,3 +7938,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#218312）：`openclaw agent --local` 在命令**超出 deadline** 时不再报成功——改为请求停止、清理后返回超时。压缩超时则提醒：**重试前先检查改动**，因为那段工作可能已经跑过一遍（会双跑）。
 - **★判据：超时是一个结果，不是成功**——① 过了截止线就请求停止、清理、报超时；② 超时后重试前先看现场有没有已完成的改动（可能已生效，重跑=做两次）；③ 把「超时」和「失败」「成功」分开报。
 - **提升层**：输出校验（超时语义）/ 工作流（超时后先查现场）。触发词：outlasts its deadline、requests a stop and returns a timeout after cleanup、check for changes before retrying、run twice。
+
+## r1597B-2 · 分叉/回退消息可能弄丢草稿里的大附件：发送前检出缺失先让补挂（来源：openclaw releases 2026.12.17 §Native Apps（PR #218649 / #227793）；逐串命中 `Fixes larger documents disappearing from drafts when you fork or rewind a message on iOS or macOS. If the app detects a missing attachment, it asks you to reattach it before sending.`）
+
+- **事实**（#218649 / #227793）：在 iOS/macOS 上**分叉（fork）或回退（rewind）消息后，较大的文档会从草稿里消失**；应用的做法是：**检测到附件缺失就提示在发送前重新挂上**，而不是照发。
+- **★判据：分叉/回退后先点附件再发**——① 对消息做 fork/rewind/复制上下文后，**逐项核对草稿里的附件与文件仍在**（大文件最易丢）；② 检出缺失→**发前要求补齐**，不静默发送"缺图的版本"；③ 收件方拿到的是清单中缺项，要显式说「X 未附上」。
+- **提升层**：工作流（会话分叉后校验）/ 可复用 Skill（交付物核对）。触发词：fork or rewind a message、larger documents disappearing from drafts、asks you to reattach it before sending。

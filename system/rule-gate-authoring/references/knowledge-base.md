@@ -491,3 +491,9 @@
 - **事实**（#225450）：在实时聊天卡片上**批准或拒绝命令时，可以附一条给 agent 的批注**——批注**只用于指引** agent，**不会改动被批准/拒绝的命令本身**；且**凡能访问该聊天的人都能读到这条批注**。
 - **★判据：批注是"指路"不是"改命令"**——① 批准时用批注说「只许做 X、别碰 Y」；拒绝时用批注说「改用 Z 方案」；② 想改命令内容必须撤回重发，别指望批注改它；③ 批注按公开可见写，**放不得密钥、隐私、内部路径**。
 - **提升层**：工作流（人机审批回路）/ 工具（审批卡片批注）。触发词：add a note for the agent when approving or denying a command、guides the agent without changing the command、anyone with access to the chat can read it。
+
+## r1597B-4 · 账号级显式群工具规则优先于冲突的顶层群规则；升级前先审覆盖（来源：openclaw releases 2026.12.17 §Messaging（PR #227732）；逐串命中 `Gives each Feishu account’s explicit group tool rules priority over conflicting top-level group rules. Review overrides before upgrading because they can expand or reduce the tools available to each bot.`）
+
+- **事实**（#227732）：飞书**每个账号显式写的群工具规则，优先于冲突的顶层群规则**；升级前要审这些覆盖，因为它们**可能放宽也可能收紧**该 bot 可用的工具。
+- **★判据：规则冲突按"更具体者赢"**——① 同一作用域既有顶层规则又有账号/群级显式规则：**以更具体的显式规则为准**；② 加覆盖前先看差异：它是在**扩权还是收权**，扩权要额外确认；③ 规则改动后复检一遍「实际生效清单」，别只看顶层。
+- **提升层**：工作流（规则优先级）/ 可复用 Skill（白名单治理）。触发词：explicit group tool rules priority over conflicting top-level group rules、Review overrides before upgrading、expand or reduce the tools。

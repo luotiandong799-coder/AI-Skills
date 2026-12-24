@@ -659,3 +659,9 @@
 - **事实**（#228717）：被 Gateway 重启打断的自动化，在**任务定义被修改后**不再恢复旧工作——**即使把修改撤销回原样**也一样；历史里该次运行记为失败。**仅重命名**仍允许恢复。
 - **★判据：续跑要对得上版本**——① 恢复前比对「中断时的定义」与「当前定义」，变了就不续（防拿旧步骤跑新任务）；② 撤销不算回到原点，因为期间可能已经按新定义跑过；③ 只改名字不影响执行语义，可以放行。
 - **提升层**：工作流（中断恢复版本校验）/ 可复用 Skill（任务续跑）。触发词：resuming outdated work、change what it does、even if you undo the edit、Renaming alone still allows recovery。
+
+## r1597B-3 · 收消息失败后队列只再保序 1.5 秒：不重试失败那条，到点没排上的会丢（来源：openclaw releases 2026.12.17 §Messaging（PR #227974）；逐串命中 `Keeps processing queued Signal messages in order for up to 1.5 seconds after a receive failure in container mode. OpenClaw doesn’t retry the failed message, and messages still waiting at the deadline can be lost.`）
+
+- **事实**（#227974）：容器模式下 Signal 收消息失败后，队列**只继续保序处理最多 1.5 秒**；**失败的那条不重试**；**到截止时间仍在等待的消息可能丢失**。
+- **★判据：失败后续处理有截止线**——① 一条失败**不阻塞也不重试它**，后面已到的按序处理；② 续处理窗口有限（本例 1.5 秒），**超时未排上的记为丢失并明确列出**，不假装都收到了；③ 需要不丢：关键消息单独落盘/确认，不依赖队列兜底。
+- **提升层**：工作流（队列失败语义）/ 可复用 Skill（投递契约）。触发词：up to 1.5 seconds after a receive failure、doesn’t retry the failed message、waiting at the deadline can be lost。
