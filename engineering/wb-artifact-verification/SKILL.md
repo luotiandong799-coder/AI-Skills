@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.8
+version: 2.607.9
 agent_created: true
 module: VI
 modules: VI
@@ -116,11 +116,8 @@ modules: VI
 ## r1230A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
 ## r1234B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1461A-3 正文预算下沉）
 ## r1238B-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1240C-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1241C-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1245C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
 ## r1249B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
@@ -498,3 +495,6 @@ modules: VI
 ## r1580A-4 完成状态只能在读完全部分页后置位
 
 - 见 references/knowledge-base.md §r1580A-4（完成位须全分页覆盖；判定改过要显式重置重跑）。
+## r1581A-4 静态检查要按文件类型收窄作用域：md 里散文不是代码
+
+- 见 references/knowledge-base.md §r1581A-4（代码类规则只在 code span/fence 内生效，误报会改写文档）。

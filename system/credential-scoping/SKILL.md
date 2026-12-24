@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.28
+version: 1.23.29
 agent_created: true
 module: SI
 modules: SI
@@ -105,21 +105,18 @@ description: >-
 - **★提升层：可复用 Skill（权限问答的第一分诊）／工作流（排障按面定位）**。触发词：roles vs access policies、two separate permission systems、the two never overlap、管理员调不了工具。
 
 ## r1388B-2 · 角色变更受"秩级不变式"约束：不能改/删更高秩者、不能授高于自己的角色、不能改自己、不能把工作区清到无 admin 或 owner；越权时"什么都不应用"（来源：同页；逐串命中 `An admin cannot change the role of, or remove, someone who outranks them, and cannot grant a role above their own` / `Nobody changes their own role` / `A change that would leave the workspace with no admin or owner is refused` / `is refused with nothing applied — including a SCIM push, which surfaces as a sync error` / `Instance admins cannot be renamed or removed from inside a workspace — not by an owner, not by a SCIM push` / `Offboarding someone who operates the instance means removing their instance role first`；全库 `不能授高于自己` 0、`秩级` 0）
-
 - **★四条硬不变式**：① 不能改/删**秩级更高**的人，也不能授**高于自己**的角色；② **没人能改自己的角色**；③ 任何会让工作区**没有 admin 或 owner** 的变更直接拒绝；④ **实例管理员在工作区内不可改名、不可被移除**（owner 也不行），要下线先摘实例角色。
 - **★拒绝必须是原子**：被拒的变更**什么都不应用**，连 SCIM 推送也一样，只表现为一次**同步错误**。判据：部分应用＝权限模型被半改，比不改更危险。
 - **★秩级落在每个写入口，不只 UI**：UI、API、内置管理工具、SCIM 推送都走同一套秩级检查。判据：只在界面上拦，就是留了 API 后门。
 - **★提升层：可复用 Skill（权限变更检查表）／工作流（下线与降级的顺序）**。触发词：outranks、cannot grant above their own、leave with no admin or owner、nothing applied、sync error。
 
 ## r1388B-3 · 授权要随"最后一次授予者的当前权限"衰减：管理员被降级/被移除后，他发过的邀请按新权限封顶或失效；重发即作废旧链并退避（来源：同页；逐串命中 `Joining by invite gives the invite's role, but never more than the admin who last sent it could grant when it's accepted` / `an invite from an admin since demoted gives at most their new role, and one from an admin since removed no longer works until another admin resends it` / `Removing someone, or changing their role, ends any invite they still hold to the workspace` / `resending an invite sends a new link and stops the old one working` / `Each resend of the same invite waits longer after the last send (1 minute, then 5 and 30 minutes, 2 hours, and a day from then on)` / `A workspace holds at most 200 invites`；全库 `最后一次授予者` 0）
-
 - **★授权不是一个快照，而是"授予者当下权限"的函数**：邀请兑现时的上限＝**最后一次发送它的管理员此刻**能授的角色；发送者被降级→按新角色封顶；发送者被移除→**旧邀请失效**，要另一个管理员重发才可用。
 - **★状态变化要连带回收**：某人被移除或改了角色，**他手上仍未兑现的邀请一并终止**。
 - **★链接类授权三条卫生**：重发＝**新链生效、旧链立刻作废**；重发间隔递增（1 分钟→5→30 分钟→2 小时→1 天）防刷邮箱；单工作区有硬上限（200 个邀请），并按管理员与工作区分别限流。
 - **★提升层：工作流（邀请与撤销的生命周期）／可复用 Skill（链接式授权的卫生清单）**。触发词：admit as the sender could、demoted gives at most their new role、resend stops the old one working、200 invites。
 
 ## r1393C-3 · 定时任务的权限锚在"创作者"，改配置即失效：改投递账号不等于改创建者授权
-
 - **来源**：同上（逐串命中 `the job has no recorded creator channel` / `a later change to its prompt, tools, schedule, or other executable behavior was made without fresh creator authorization (for example, an operator edit from the CLI), which clears the recorded origin` / `The run fails before model/tool execution` / `the error does not show whether the account is still configured` / `status counts these jobs as reauthorizationRequired` / `Recovery: re-save the job's tool cap from the creator's authenticated turn in that conversation` / `the delivery --account does not change creator authority` / `plugin not loaded differs from account not listed, and no scope means there was no scoped registry to check`）。
 - **★授权按"创建者来源"记账**：任务记的是"谁在哪个会话里授权了这个工具上限"；后续任何改动（prompt/工具/调度/可执行行为，含 CLI 侧运维编辑）**清空该 origin**，任务进入 `reauthorizationRequired`，运行在调模型/工具**之前**就失败。
 - **★修法与误判**：恢复只能回到**原创建者会话**用其本人身份重存一次工具上限；改 `delivery --account` 只换投递账号，**不改创建者权限**。
@@ -128,7 +125,6 @@ description: >-
 - **提升层**：安全（授权锚点）+ 工作流（定时任务运维）。
 
 ## r1395B-3 · 项目变量：加密+只能轮换、输入面脱敏但输出面不脱敏、删除不级联
-
 - **来源**：activepieces.com/docs/flows/project-variables（4,367 B，同轮实拉；逐串命中 `A variable's value is encrypted at rest and never displayed in the variables list or the edit dialog` / `Rotate value` / `Run details show REDACTED in place of the value in a step's input` / `If a step returns the value in its output, the run details show that output in plain text` / `Deleting a variable doesn't touch the flows that reference it` / `will fail at runtime the next time it runs` / `Names can only contain letters, numbers, and underscores` / `You can't rename a variable later` / `API keys cannot reveal a value` / `VARIABLE_VALUE_REVEALED`）
 - **★值不可见、只能轮换**：变量值静态加密，列表与编辑框都不显示；要换值只能 `Rotate value`（改名=删+建，名字只允许字母数字下划线）。→ 判据：**密钥类值靠"轮换"而不是"编辑"来换**，这也让"谁改过值"天然留痕。
 - **★脱敏只覆盖输入面**：运行详情里**步骤输入**显示 `REDACTED`，但**某步把值 return 到输出，输出就是明文**。→ 判据：变量一旦被某步原样返回（日志、通知、HTTP 响应），脱敏即刻失效；排查时要沿"输出面"再查一遍，别只看输入面板。
@@ -139,7 +135,6 @@ description: >-
 - 判重：`system/skills-security-check` r1229A-2 讲「受保护值在出口边界替换、agent 读取时省略」；本条讲平台变量**输入面脱敏但输出面明文**这半个缺口，以及轮换/删除的级联语义，轴在"同一平台内脱敏覆盖面"。
 
 ## r1397A-3 · 分享只委派"动作"不委派"身份"：执行主体是调用者，依赖必须调用者自己拥有（来源：docs.langflow.org/authorization，52,400 B，2026-12-17 r1397A 实拉；逐串命中 `A share delegates an action on a resource; it does not delegate the owner's identity or credentials` / `the authenticated caller is the execution principal` / `Variables, files, nested flows, messages, jobs, and other dependencies resolve in that caller's namespace. A dependency must therefore be owned by the caller or shared with the caller separately` / `Revoking a share prevents new runs and rechecked continuations, including HITL resume. It does not change the principal of work that is already running or terminate that work` / `entry points execute with a stable, non-persisted anonymous principal under visitor-isolated session and storage namespaces. They never inherit the published flow owner's credentials, variables, files, or Memory Bases` / `An A2A HITL resume requires the stored checkpoint's principal to match the principal the current request was admitted under` / `There is no compatibility read for these rows on purpose` / `Drain or cancel paused public A2A tasks before upgrading`）
-
 - **★共享流程不是"借 owner 的身份跑"**：被授权的调用者才是执行主体，**变量、文件、嵌套流程、消息、任务都在调用者命名空间里解析**——所以每个依赖都必须由调用者拥有、或单独共享给调用者。→ 判据：共享出去跑起来报"找不到变量/文件"，先查依赖归属，别查权限。
 - **★撤销分享只拦"新跑 + 需要重检的续跑"（含 HITL 恢复），不改变在跑工作的主体、也不终止它**：撤销之后仍在跑的实例，依旧代表撤销前的那个调用者。
 - **★公开入口是"匿名主体"**：稳定、不持久化，访问者隔离会话与存储命名空间，**永不继承发布者（owner）的凭据、变量、文件、Memory Base**；公开请求也不能提交图数据或组件参数微调。
@@ -148,7 +143,6 @@ description: >-
 - **提升层**：安全（委派与撤销）／工作流（公开入口上线清单）／可复用 Skill（"共享一个流程前要问的五件事"）。
 
 ## r1397B-2 · 外部密钥库的三条边界：只在凭据字段解析、库按项目分级、自动探测共用一个身份（来源：docs.n8n.io《External secrets》`https://docs.n8n.io/administer/manage-credentials/use-external-secret-stores`，782,100 B，2026-12-17 r1397B 实拉；逐串命中 `Credentials stored in an external secrets store only resolve in credential fields, not in any other fields supporting expressions` / `Once you assign a vault to a project, only that project's credentials can reference its secrets` / `In personal projects, only instance owners and admins can use secrets from global vaults in credentials` / `it resolves whatever identity is available in its runtime environment. That means every vault you configure with Auto Detect on the same n8n instance shares one IAM identity and one set of permissions` / `If you need to scope secret access per vault, per project, or per team, use IAM User instead: create a separate IAM user and access key per vault` / `From n8n 2.10.0 you can connect multiple vaults per secret provider` / `From n8n 2.13.0 ... project editors can use external secrets within their projects, and project admins can also manage project vaults`）
-
 - **★解析面只有"凭据字段"这一处**：外部库里的值**不能**出现在任何支持表达式的普通字段里——想在内联表达式里用，就得把值落到普通字段（等于脱离密钥库保护）。→ 判据：迁移到密钥库前先全库搜"引用那段值的表达式字段"，它们会静默解析成空。
 - **★库有作用域：全局库 vs 项目库**：项目库绑定后**只有该项目自己的凭据能引用**；全局库在个人项目里**仅实例所有者/管理员可用**。→ 判据：跨项目共用一把库＝所有项目共享一份权限，隔离要靠"项目库 + 各自 IAM 身份"。
 - **★"自动探测"把多个库合并成一个身份**：同一实例上所有用 Auto Detect 的库**共用一个 IAM 身份与一套权限**，无法按库区分。→ 判据：要按库/项目/团队分级，只能**每个库一个 IAM 用户 + 各自 ARN 限定策略**；自动探测只适合"全都允许"的场景。
@@ -498,3 +492,9 @@ description: >-
 ## r1580B-3 撤销设备须连带吊销其未消费的一次性令牌
 
 - 见 references/knowledge-base.md §r1580B-3（撤销设备须连带吊销未消费的一次性令牌，验收=旧令牌再用被拒）。
+## r1581A-1 换 token 后旧设备令牌被当成猜密码，自己的自动重连把客户端锁死
+
+- 见 references/knowledge-base.md §r1581A-1（失败计数按原因分桶、退役即暂停重连并清凭据）。
+## r1581A-2 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥
+
+- 见 references/knowledge-base.md §r1581A-2（只报 provider 级错误、不回显值；修复不追溯历史日志）。

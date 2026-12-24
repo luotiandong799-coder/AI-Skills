@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.4
+version: 1.3.5
 module: SI
 modules: SI,EI
 ---
@@ -435,13 +435,10 @@ modules: SI,EI
 - **★独点3 CAPTCHA 是纵深非预防 + 日志告警**：OWASP 逐字 CAPTCHA 应视为 `defense-in-depth ... make brute-force attacks more time-consuming and expensive, rather than as a preventative`（多数实现可被自动化/众包破解）；少量失败后才要求比首次就要更友好；所有认证失败/密码失败/账户锁定都要日志 + 实时 review + 检测撞库时告警。判据：**"有验证码"≠已防**；无失败日志告警则撞库发生了也发现不了。；**分工**：vs §r832A 会话固定（会话 ID 不轮换）/§r889A WebAuthn 无密码/§r795K JWT 混淆异命题。触发词：CWE-307、brute force、credential stuffing、password spraying、password oracle、lockout threshold、observation window、rate limiting、CAPTCHA、A07。来源=CWE 官方 307 页+OWASP Authentication Cheat Sheet+A07:2021+GitCode A07 深度解读+PenScan+NHI glossary，6 独立域逐字，2026-12-15。
 ## §r1378J · OAuth 授权码注入与 PKCE（SI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378J_OAuth授权码注入与PKCE.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
 ## §r1409B-3 · 读不可信内容的 agent 单独建：工具 minimal + 显式 deny 组 + 会话级沙箱 + 入口白名单（SI · 2026-12-17 实拉 docs.openclaw.ai `automation/cron-jobs/gmail`，13,429 B；3 独点，全文见 `references/r1409B-3_隔离式读取者.md`）（本行仅留路由）
-
 ## r1458C-2 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1460A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1461B-1 · 恢复路径会悄悄降级安全：功能跑通了，原流程的保护要求被丢掉（来源：arXiv 2611.33605《The Detour Is the Danger: Workflow Security Downgrades in LLM Agent Recovery》，2026-11-25 提交（v2 12-03），可执行 MCP/Skill 环境故障注入 × 7 个 LLM × 12 个任务模板 × 3 个安全敏感域 + 864 次独立评测；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.33605` 0 · `security downgrade` 0）（**正文已下沉** `references/r1461B-1_恢复路径安全降级.md`，零丢失）
-
 ## §r1485C · STRIDE 威胁建模：逐元素过六类而非靠「想到的攻击」（SI · 2026-12-20 实拉，Microsoft Learn+Kohnfelder/Garg1999+vanara-agents+Wikiwand ≥4 独立域一手，3 独点；全文 `references/r1485C_STRIDE.md`）
-
 - **摘要**：STRIDE 六类各违反一安全属性：S认证/T完整/R不可否认/I机密/D可用/E授权。元素类型→适用类别映射(进程六类全适用最暴露；存储不可被 spoof；数据流仅 T/I/D)避免浪费也不漏。STRIDE 只分类不评级，配 Likelihood×Impact 或 DREAD；Elevation 必查服务端授权(IDOR)。全文 refs。
 
 ## r1489K · HTTP 请求走私：前后端请求边界 desync（SI · 2026-12-20 实拉，OWASP WSTG-INPV-16+web-security+PortSwigger论文+PTS+SecureLayer7+BugHunter ≥5 独立域一手；全文 `references/r1489K_HTTP请求走私.md`）（本行仅留路由，内容零丢失）
@@ -498,3 +495,6 @@ modules: SI,EI
 ## r1580B-1 记住的批准不得跨权限域复用
 
 - 见 references/knowledge-base.md §r1580B-1（批准条目须带对象与权限域；跨域重用=提权）。
+## r1581A-3 审批策略读配置时有两条静默失效路径：旧快照未归一、agent ID 省略跳过通配
+
+- 见 references/knowledge-base.md §r1581A-3（策略失效不报错只变宽，解析不到就走最严档）。

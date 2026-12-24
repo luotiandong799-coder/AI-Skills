@@ -2306,3 +2306,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 
 ## r1580B-1 记住的批准不得跨权限域复用
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词）；逐串命中 `remembered approval for a native model`）：管理员对某个**原生模型**记住的批准，是给“这个模型”的，不是给“任何会话”的通行证——不能让 agent 拿它把受限会话提升为 Full 访问或关掉沙箱。→ 判据：**批准条目必须带对象与权限域**（哪个资源、哪个会话级、可授予的最大权限）；跨域调用一律重新审批；“曾经批准过”只能加速同一域内的同一动作。**提升层**：工具（批准条目建模）／工作流（跨域重审）。触发词：remembered approval、native model、restricted chat、Full access、disable sandbox。
+
+ · 审批策略读配置时有两条静默失效路径：旧快照未归一、agent ID 省略跳过通配（来源：同上，逐串命中 `unnormalized legacy snapshots ignoring migrated ` `agents.default` `security` `ask` `askFallback` `skipping wildcard settings when the agent ID is omitted`）
+
+- **★策略失效不报错，只变宽**：① 旧版配置快照没归一 → 迁移过来的 `agents.default` 的 `security` / `ask` / `askFallback` **被忽略**；② 调用时**省略 agent ID** → 通配符设置被跳过。两种都是“找不到就用默认”，而默认往往比用户设的更松。
+- 判据：**解析策略前先归一到当前 schema**（含 legacy 快照与“省略 ID ⇒ 用通配/default”补全）；**任何解析不到、字段缺失、类型不符 → 走最严档并显式告警**，不允许回落默认继续跑。
+- 落地用例两条必写：**“只给通配设置、调用时不带 ID”**、**“拿着上一版配置快照启动”**——这两条不测，等于策略只在理想路径上生效。反例：把策略读取写成 `get(id, default_allow)`。
+- **提升层：工具（策略解析 fail-closed）／可复用 Skill（配置迁移校验项）**。触发词：exec approval、policy resolution、legacy 配置、通配符、fail-closed、迁移校验。

@@ -527,3 +527,17 @@
 
 ## r1580B-3 撤销设备须连带吊销其未消费的一次性令牌
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词）；逐串命中 `Revokes outstanding setup tokens tied to a paired device`）：移除已配对设备时，如果只删设备记录，**与它关联、尚未消费的 setup token 仍然有效**，中断的配对流程可以拿它重新配对。→ 判据：撤销一个主体时，必须扫它派生出的所有短期凭据（一次性 token、邀请码、未完成流程的句柄）并一起作废；撤销验收看“旧令牌再用一次是否被拒”，不是看设备列表里少了一行。**提升层**：工具（撤销覆盖面）／工作流（撤销验收用例）。触发词：pairing、setup token、revoke、paired device、中断配对。
+
+## r1581A-1 · 换 token 后旧设备令牌被当成“猜密码”，自己的自动重连把客户端锁死（来源：docs.openclaw.ai `releases/2026.12.8`，50,218 B / 4,503 词，2026-12-24 r1581A 一手实拉；逐串命中 `stale browser device tokens after a Gateway token or password change being counted as password guesses and locking out non-loopback clients` / `now pause automatic reconnects, clear the retired credential, and prompt you to pair again`）
+
+- **★认证失败要按原因分桶，不能一律计入“猜密码”**：Gateway token/密码换掉后，浏览器里那个**已退役的设备令牌**还会自动重连；每次握手失败都被记进“认证失败”限流桶（60 秒 10 次锁 5 分钟），于是**自家客户端把自家非回环客户端锁在门外**。
+- 正确处置是三件事一起做：**① 检测到“凭据已退役/需重配对”就不要计入猜测桶**；**② 立刻暂停自动重连**（否则锁定会被自己不断刷新）；**③ 清掉退役凭据并提示重新配对**，而不是拿旧令牌反复试。
+- 判据：看到“某客户端突然被锁”时，先问**是谁在失败**——同一 IP+同一凭据作用域高频失败，可能是轮换后的旧凭据在自我攻击。反例：只调大阈值（把 10 次放宽到 100 次），等于给猜测攻击也一起放宽。
+- **提升层：工具（失败计数分桶与客户端退避）／工作流（凭据轮换后的客户端行为清单）**。触发词：凭据轮换、设备令牌、锁定、失败计数、自动重连、PAIRING_REQUIRED。
+
+ · 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥（来源：同上，逐串命中 `Keeps raw credential values from malformed JSON file SecretRef providers out of ` / `replacing parser diagnostics with a provider-specific error` / `Existing logs are not scrubbed`）
+
+- **★报错文案要按“输出面”设计，不是按“好排查”设计**：JSON 写坏的 SecretRef provider，其**解析器诊断会把原文片段带进 `secrets audit` 的 findings、JSON 输出与 CLI 日志**——一个“帮你查配置”的功能把密钥抄进了三处。
+- 修法是把**解析器诊断换成 provider 级错误**（只说“哪个 provider、哪类错”），不回显值、不回显片段。判据：凭据类组件的所有错误路径都要过一遍“这条消息会不会被贴进 issue/日志/截图”。
+- **★修复不追溯**：`Existing logs are not scrubbed`——代码改好只管新事件，**已经写进历史日志的密钥仍然在**。→ 上线这类修复时默认“已经漏过”，评估要不要轮换，而不是只发版。反例：以为打了补丁就安全，把旧日志继续归档外发。
+- **提升层：工具（错误消息分级）／可复用 Skill（凭据组件的输出面检查表）**。触发词：secrets audit、SecretRef、畸形配置、日志泄露、脱敏边界、历史日志。

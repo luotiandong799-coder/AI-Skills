@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.11
+version: 1.471.12
 agent_created: true
 module: RI
 modules: RI,TI
@@ -22,11 +22,8 @@ modules: RI,TI
 有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
 
 ## r1214B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1460B-1 正文预算下沉）
-
 ## r1222B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1230B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1231A-1 · 自愈提案的三条契约：只由生产失败触发、只交审阅不自动发、越界清单要一并给（来源：n8n《Introducing self-healing workflows》2026-12-01，`https://blog.n8n.io/introducing-self-healing-workflows/`，2026-12-11 r1231A 本轮实拉；逐串命中 `Investigate and draft a fix` / `Never publishes automatically` / `Fix ready` / `Needs attention` / `Could not fix`）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470B-1 正文预算下沉）
 ## r1231B-2 · "模型变笨"先查 harness：压缩阈值换窗口崩塌与静默环境坑
@@ -498,3 +495,6 @@ modules: RI,TI
 - 要点（来源：docs.openclaw.ai `releases/2026.11.8` 正文 7,687 词，2026-12-24 r1574A 一手实拉；逐串命中 `reserving restore advice for verified corruption` / `continuing to Doctor while disabling automatic database restoration for that run`）：**检查被中断或 IO 失败只是"没看到"，不等于损坏**——只有验证过的损坏才给"从备份恢复"建议，否则会把可修的问题升级成恢复事故；上游账本读不了时**继续把只读诊断跑完，但这一次关掉自动单库恢复**；判据：把结论分成"正常 / 未判定 / 已确认损坏"三档，未判定档只出复查命令。提升层：工作流／可复用 Skill。
 ## §r1575B-2 · 只读检查不许取独占写锁；要写库的活先做冷校验再取锁（来源：docs.openclaw.ai `releases/2026.11.13`，14,006 词，2026-12-24 r1575B 一手实拉；逐串命中 `taking an exclusive write lock on the local credential store during its read-only damaged-identity check` / `running cold integrity checks before taking an immediate SQLite write lock` / `Keeps live Gateway writes moving during post-activation update verification`；全文见 `references/knowledge-base.md` §r1575B-2，本行仅留路由）
 - 要点：① 诊断类"只读检查"必须走读路径——取独占锁会让它在别人用库时**静默跳过修复**，跳过不等于没问题；② 更新后要写库的校验，先做**冷校验再取锁**，锁持有时间压到最短；③ 判据：这次检查会不会让别人停下来、会不会因为别人在跑而跳过。**提升层**：工具（锁与检查顺序）／工作流（诊断不阻塞）。触发词：只读检查取写锁、跳过修复、冷校验先做、活写不中断。
+## r1581A-5 缺 token 的报错不要一律叫你重新生成：先探现状再给非破坏动作
+
+- 见 references/knowledge-base.md §r1581A-5（确认→复用→重建，重建前预告已配对设备要重配）。
