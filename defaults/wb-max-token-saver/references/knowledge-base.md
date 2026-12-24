@@ -2721,3 +2721,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **事实**（#217937）：当模型流式输出出现 **4,096 个连续空白字符**时，更早判定为失控回复/推理并中止，减少对着空白干的等待。
 - **★判据：给「空转」设可检测阈值**——① 长时间只有空白不是「还在想」，按失控处理并止损；② 阈值要明确可判（连续 4,096 个空白字符）而不是凭感觉；③ 省的是等待时间和 token，不是砍正常内容。
 - **提升层**：工具（流式守卫）/ 可复用 Skill（失控输出止损阈值）。触发词：runaway replies and reasoning、4,096 consecutive whitespace characters、less time waiting on blank output。
+
+## r1596B-6 · token 预算到量或用量不明就停自动续跑，别因对话「没增长」继续跑；预算不打断进行中的调用（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #203364）；逐串命中 `continuing past their token budget when the conversation stops growing / stops when reported usage reaches the budget or is incomplete / doesn’t interrupt a call in progress or cap billing`）
+
+- **事实**（#203364）：聊天 Goals 的自动续跑曾在**对话不再增长**时越过 token 预算继续跑；修复后：**报告用量到达预算**或**用量不完整（无法确认）**时即停止自动工作。预算**不打断正在进行的调用**，也不封顶计费。
+- **★判据：预算判断取「已用」或「未知→停」**——① 不能拿「对话没变长」当没花钱的证据；② 用量缺失时保守停下；③ 预算管的是「下一步要不要自动接着做」，不是掐断手头这一枪。
+- **提升层**：工具（预算闸）/ 工作流（自动续跑停止条件）。触发词：continuing past their token budget、conversation stops growing、reaches the budget or is incomplete、doesn’t interrupt a call in progress。

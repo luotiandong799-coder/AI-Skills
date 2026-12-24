@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.31
+version: 1.562.32
 agent_created: true
 module: EI
 modules: EI
@@ -12,7 +12,6 @@ modules: EI
 1. **"我让你打开的都必须全部学完 一个都不能少"**
 2. **"失败了你要继续进去学习 不能失败了就放弃"**
 3. **"如果失败2次以上要思考为什么错 不能一直错误的方式进行下去 然后纠错改正优化以后不再一样错"**
-
 ## 一、覆盖零省略（原则一）
 - 用户点名过的**每一个**目标（站点 / 仓库 / 文件 / 清单项），本轮都必须**真实执行、真实评估**：
   - 不得用"每轮抽 N 个轮换"代替全表
@@ -20,7 +19,6 @@ modules: EI
   - 不得以"预计无价值"为理由预跳过——判定必须来自实做后的证据
 - **"完成"的判定** = 真实执行 → 逐条评估 → 有产出就落地 / 无产出记录判据。三项缺一不算完成。
 - 目标清单要**显式列出并逐项打勾留痕**，不靠脑子记；漏项 = 违规。
-
 ## 二、失败持续攻坚（原则二）
 失败（访问失败 / 超时 / 被拦 / 报错）**不等于放弃**，按路径阶梯逐级换路：
 1. **直连**（WebFetch / curl 默认路径）
@@ -498,3 +496,4 @@ modules: EI
 - **r1589B-5** 撞长度上限只写摘要时，结束事件必须带「可能未完成」告警（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets apps warn you that work may be unfinished when a model hits its length limit and writes a summary without tools`）→ 全文见 `references/knowledge-base.md` §r1589B-5；本行仅留路由。
 - **r1589B-6** 后台命令阻塞后续消息：不盲重试，等它完或 /stop 后再发（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Stops retrying for minutes when a background command blocks a Codex follow-up` / `Stop also ends other work you control in that chat, including background services and child tasks` / `Nothing stops automatically`）→ 全文见 `references/knowledge-base.md` §r1589B-6；本行仅留路由。
 - **r1589C-3** 后台命令完成却不取结果会堵死新命令：容量靠消费释放，修复只管新账（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Fixes long-running agents getting blocked from starting new commands because they never checked the results of finished local background commands.` / `This applies to ordinary commands outside a sandbox that finish normally without an interactive terminal. It does not clear older sessions or commands whose outcome is uncertain.` / `The limit remains 64 pending commands.`）→ 全文见 `references/knowledge-base.md` §r1589C-3；本行仅留路由。
+- **r1596B-3** 任务禁止记录「无变化」时别再要求 agent 写；被拒的这一步会把成功检查拖成失败（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #220876）；逐串命中 `scheduled checks from asking agents to record that nothing changed when the job forbids it / A rejected attempt could mark an otherwise successful check as failed`）→ 全文见 `references/knowledge-base.md` §r1596B-3；本行仅留路由。

@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.26
+version: 1.23.27
 modules: EI,VI
 agent_created: true
 module: EI
@@ -488,3 +488,4 @@ description: >-
 - → **提升层**：安全（扫描流量的可归因与可拦截）／工具（出口代理 + 标记注入）。触发词：egress allowlist、in-scope hosts、identifiable traffic header、engagement id。
 - **r1587B-2** 自动命令审查不能只凭关键词拒——git check-ignore docs/security-policy.md 会被误杀（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Stops automatic command review from rejecting ordinary commands such as git check-ignore docs/security-policy.md on keywords alone`）→ 全文见 references/knowledge-base.md §r1587B-2；本行仅留路由。
 - **r1595B-2** 含空格的裸白名单条目匹配的是可执行名不是参数；限参数用 argPattern，新条目用过前显示 never（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216490）；逐串命中 `a bare allowlist entry containing spaces matches an executable name, not command arguments / Use argPattern to restrict arguments / New entries now show never until used`）→ 全文见 `references/knowledge-base.md` §r1595B-2；本行仅留路由。
+- **r1596B-4** 保存脚本/条件时静态标出被排除工具的直接调用；只改白名单也要重查已存条件，被拒则保留旧设置（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #228738）；逐串命中 `Flags direct calls to excluded built-in tools that OpenClaw can identify when you save a scheduled script or condition / Changing only the allowed tools also rechecks the saved condition / A rejected edit leaves the previous settings intact`）→ 全文见 `references/knowledge-base.md` §r1596B-4；本行仅留路由。

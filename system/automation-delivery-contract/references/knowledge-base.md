@@ -647,3 +647,15 @@
 - **事实**（#216361）：某人保存的渠道任务在其关联身份被**移除或重分配**后不再开始新 run，不再继承别人的权限（已开始的不受影响）。同节 #219154：周期性命令自动化在请求者**永久失去访问**后停止调度尝试，错误留在 run 历史；**临时查询失败仍可重试**。
 - **★判据：任务权限跟人走，不跟任务走**——① 身份没了/换人了，由其保存的任务不能继续用旧权限、也不能继承新主人的权限；② 区分永久失权（停排、错误入历史）与临时查不到（可重试）；③ 已经开跑的不回溯打断。
 - **提升层**：工作流（持久任务权限）/ 安全边界（身份生命周期）。触发词：linked identity is removed or reassigned、no longer inherit someone else’s permissions、permanently loses access、Temporary lookup failures。
+
+## r1596B-1 · 超时/取消清理后一分钟还没停且效果未知：警告并跳过重试，下次调度可能重叠，重跑前先查改动（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #226926）；逐串命中 `still hasn’t stopped a minute after timeout or cancellation cleanup and its effects are unknown / warns you and skips the retry / The next scheduled run can overlap unfinished work`）
+
+- **事实**（#226926）：自动化在超时或取消清理后**再过一分钟仍未停止**、且**影响未知**时，OpenClaw **警告用户并跳过重试**；下一次计划运行可能与未完成的工作**重叠**——再次运行前先检查已有改动。
+- **★判据：停不下来就别自动重来**——① 清理超时且效果未知=状态不明，自动重试可能叠加副作用；② 明确告知「下次调度可能重叠」而不是假装干净收场；③ 重跑前先查现场（文件/外部状态）再决定。
+- **提升层**：工作流（失败恢复边界）/ 输出校验（未知状态显式化）。触发词：hasn’t stopped a minute after timeout、effects are unknown、skips the retry、next scheduled run can overlap、Check for changes before running again。
+
+## r1596B-2 · 中断恢复前核对任务定义：内容被改过（哪怕又改回）不续跑旧工作；仅改名仍允许恢复（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #228717）；逐串命中 `resuming outdated work after you change what it does, even if you undo the edit / Renaming alone still allows recovery`）
+
+- **事实**（#228717）：被 Gateway 重启打断的自动化，在**任务定义被修改后**不再恢复旧工作——**即使把修改撤销回原样**也一样；历史里该次运行记为失败。**仅重命名**仍允许恢复。
+- **★判据：续跑要对得上版本**——① 恢复前比对「中断时的定义」与「当前定义」，变了就不续（防拿旧步骤跑新任务）；② 撤销不算回到原点，因为期间可能已经按新定义跑过；③ 只改名字不影响执行语义，可以放行。
+- **提升层**：工作流（中断恢复版本校验）/ 可复用 Skill（任务续跑）。触发词：resuming outdated work、change what it does、even if you undo the edit、Renaming alone still allows recovery。

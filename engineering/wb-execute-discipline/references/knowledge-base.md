@@ -28153,3 +28153,9 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **事实**（#230329）：长跑 agent 会被卡住不能起新命令，原因是它从没去查看**已完成本地后台命令**的结果；修复后，普通命令（沙箱外、正常退出、无交互终端）的完成结果会被记账为已查看。**不清旧会话，也不清结果不确定（outcome uncertain）的命令**。（#230084 同族：待取命令上限 64 条，缩短输出后卡单的修复只说新记录、不清理已卡住的旧命令。）
 - **★判据：后台并发名额的释放靠「结果被消费/标记已读」，不是靠「进程结束」或时限**。清卡单的修复只覆盖新记录时，旧卡单要单独清；**结果不确定的那条不能当已查看**。
 - **提升层**：工作流（后台命令收尾纪律）／工具（pending 队列释放条件）。触发词：finished local background commands、never checked the results、64 pending commands、does not clear older sessions。
+
+## r1596B-3 · 任务禁止记录「无变化」时别再要求 agent 写；被拒的这一步会把成功检查拖成失败（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #220876）；逐串命中 `scheduled checks from asking agents to record that nothing changed when the job forbids it / A rejected attempt could mark an otherwise successful check as failed`）
+
+- **事实**（#220876）：定时检查在任务**禁止写入**（如禁止记录「无变化」）时，不再要求 agent 去记录「什么都没变」——此前这一步被拒，会把原本成功的检查标成失败。
+- **★判据：流程步骤先过权限闸**——① 提示/模板里写死的「收尾写一条」要先问本轮允不允许写；② 明知会被拒的操作别放进必经步骤，否则假失败淹没真失败；③ 「无变化」也是一种结论，口头汇报即可。
+- **提升层**：工作流（检查流程裁剪）/ 工具（权限感知的步骤生成）。触发词：record that nothing changed、when the job forbids it、rejected attempt、mark an otherwise successful check as failed。

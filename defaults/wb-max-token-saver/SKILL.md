@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.237.7
+version: 1.237.8
 module: CI
 modules: CI
 ---
@@ -36,7 +36,6 @@ modules: CI
 - **默认持续生效**：一旦生效就贯穿整个会话，不因轮次增多而回退成正常语气；不确定时仍按压缩输出
 - **关闭指令**：`off` / `正常模式` / `normal mode`（`stop caveman` / "caveman mode" 等为历史别名，caveman 目录已删，仅保留兼容识别）
 - **只管风格，不改流程**：其他 skill 要求的结构化多步输出照走，只压缩其中叙述部分，不删步骤
-
 ## 清晰性例外（该啰嗦时必须啰嗦）
 以下场景临时恢复完整句式，说清楚后立刻恢复压缩：
 - 安全警告、不可逆 / 破坏性操作确认
@@ -497,3 +496,4 @@ modules: CI
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Warm returns discard the prepared summary, cold returns require a still-valid summary, restarts clear in-memory preparation` / `Restricts cold compaction checkpoint calibration to the same model route`）：① 预热摘要有两种取用语义——**warm 可以在窗口紧时直接丢弃**（不能当命中率指标），**cold 必须仍有效**才可用；② **重启清空内存中的预备结果**，重启后不能假设“已经预计算过”；③ **校准值绑定同一模型路由**，换模型/换路由不能沿用长度与阈值经验；④ 适用范围要显式排除（定时任务、子代理、ACP、内部、自身拥有压缩的会话），否则会在不该压缩的上下文里触发。反例：把 warm 丢弃记成缓存失效，或换模型后继续用旧阈值。**提升层：工具（预计算缓存语义）／工作流（触发域排除）**。触发词：warm checkpoint、预备摘要、重启失效、跨路由校准、触发域。
 - **r1595A-6** 回复撞到输出上限要显式警告，部分答案和警告刷新后仍保留、可让人接着说「继续」（来源：openclaw releases 2026.12.12 §Web UI（PR #215675）；逐串命中 `warns you when a reply stops at the model’s output limit / The partial answer and warning stay visible after reload so you can ask the assistant to continue`）→ 全文见 `references/knowledge-base.md` §r1595A-6；本行仅留路由。
 - **r1595C-2** 流里连续 4,096 个空白字符视为失控回复，尽早停掉省空等（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #217937）；逐串命中 `Stops runaway replies and reasoning sooner when a model streams 4,096 consecutive whitespace characters`）→ 全文见 `references/knowledge-base.md` §r1595C-2；本行仅留路由。
+- **r1596B-6** token 预算到量或用量不明就停自动续跑，别因对话「没增长」继续跑；预算不打断进行中的调用（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #203364）；逐串命中 `continuing past their token budget when the conversation stops growing / stops when reported usage reaches the budget or is incomplete / doesn’t interrupt a call in progress or cap billing`）→ 全文见 `references/knowledge-base.md` §r1596B-6；本行仅留路由。

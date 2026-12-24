@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.29
+version: 1.40.30
 agent_created: true
 module: SI
 modules: SI
@@ -70,13 +70,11 @@ description: >-
 - **★体积闸门**：超上限直接 413，**流程根本不启动**——所以"日志里什么都没有"未必是被攻击，可能只是体积被拒。
 - **判据**：验签失败但密钥无误，先查签名头名大小写；"请求没进流程"先查 413 与体积。
 - **提升层**：工具（入站数据契约）+ 工作流（校验顺序）。
-
 ## r1393C-1 · 定时任务有三处独立的时区默认，跨时区设置最容易只差一个"没带 --tz"
 - **来源**：OpenClaw《Automation troubleshooting》（docs.openclaw.ai/automation/cron-jobs/troubleshooting.md，11,458 B，2026-12-17 r1393C 实拉；逐串命中 `Cron expressions without --tz use the gateway host timezone` / `at schedules without timezone are treated as UTC` / `Job activeHours has its own timezone (user, local, or an IANA zone), independent of the cron expression's --tz` / `For cron schedules, verify timezone (--tz) vs the host timezone`）。
 - **★三处默认各不同**：cron 表达式不写 `--tz` → 用**网关主机时区**；一次性 `at` 不写时区 → 按 **UTC**（不是本地）；`activeHours` 有自己的时区（`user`/`local`/IANA），**与 cron 的 `--tz` 互不覆盖**。
 - **判据**：设完"明天 9 点提醒"差 8 小时，先看是不是走 `at` 且没给时区（默认 UTC）；改 `--tz` 也不会改 `activeHours` 的窗口。
 - **提升层**：工作流（调度口径）+ 工具（参数默认值）。
-
 ## r1393C-2 · 运行状态 `ok` 只代表"agent 回了话"：exec 失败被回复吞掉，要另读 diagnostics
 - **来源**：同上（逐串命中 `A run can finish ok after an exec call fails and the agent replies` / `Check diagnostic: in openclaw automations show <jobId> or diagnostics in run history` / `unresolved exec failures produce a warning without exposing command arguments` / `A recovered final answer replaces a stale shell warning, but an unrecovered failure or typed execution denial remains an error` / `This also applies to node_exec, gateway_exec, and sandbox_exec`）。
 - **★状态与证据分开**：`ok` 是"这一轮结束且 agent 给出了答复"，不等于里面的命令都成功；exec 类调用（含 `node_exec`/`gateway_exec`/`sandbox_exec`）失败会留一条**不含命令参数**的警告在 diagnostics。
@@ -497,3 +495,5 @@ description: >-
 - **r1594C-3** 拒绝并提替代方案 = 新提案，必须重新确认；批准要说 Yes 或可识别批准词（来源：openclaw releases 2026.12.15 §Security and Privacy（PR #214798）；逐串命中 `If you decline and suggest a replacement, the new proposal needs its own confirmation / choose Yes or use a recognized approval phrase`）→ 全文见 `references/knowledge-base.md` §r1594C-3；本行仅留路由。
 - **r1595A-1** 保存成功≠已开始生效：报告「已保存但没能开始应用」，别让人等到超时（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #219874）；逐串命中 `saved a configuration change but couldn’t start applying it / instead of leaving you waiting for a timeout`）→ 全文见 `references/knowledge-base.md` §r1595A-1；本行仅留路由。
 - **r1595B-4** 身份被移除/重分配后，其保存的任务不再继承别人权限；永久失权停排、临时查询失败仍可重试（来源：openclaw releases 2026.12.12 §Automations and Scheduling（PR #216361 / #219154）；逐串命中 `if their linked identity is removed or reassigned. The jobs no longer inherit someone else’s permissions / stop scheduling attempts when the requester permanently loses access / Temporary lookup failures can still retry`）→ 全文见 `references/knowledge-base.md` §r1595B-4；本行仅留路由。
+- **r1596B-1** 超时/取消清理后一分钟还没停且效果未知：警告并跳过重试，下次调度可能重叠，重跑前先查改动（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #226926）；逐串命中 `still hasn’t stopped a minute after timeout or cancellation cleanup and its effects are unknown / warns you and skips the retry / The next scheduled run can overlap unfinished work`）→ 全文见 `references/knowledge-base.md` §r1596B-1；本行仅留路由。
+- **r1596B-2** 中断恢复前核对任务定义：内容被改过（哪怕又改回）不续跑旧工作；仅改名仍允许恢复（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #228717）；逐串命中 `resuming outdated work after you change what it does, even if you undo the edit / Renaming alone still allows recovery`）→ 全文见 `references/knowledge-base.md` §r1596B-2；本行仅留路由。

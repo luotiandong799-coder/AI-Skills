@@ -3022,3 +3022,9 @@
 - **事实**（#223149）：Knowledge 在 agent 漏传 request ID 时拒收；**要重试又不产生重复**，须用回执里的 ID 配同输入重发；**回执可能丢**的场景，就在**第一次调用**时自带 ID 并在重试时复用。
 - **★判据：幂等键要么从回执拿、要么开局给**——① 同一次写入的重试共用同一个请求 ID，服务端才能去重；② 等回执再重试有窗口期（回执没到就不知道 ID）→ 高风险写入首调自带生成的 ID；③ 换 ID = 新建一条，不是重试。
 - **提升层**：工具（幂等调用）/ 工作流（重试协议）。触发词：request ID from the receipt、retry without creating a duplicate、identical input、supply an ID on the first call。
+
+## r1596B-5 · 失败计数按「原因」重置：换个措辞的同一拒绝不重置计数、也不触发额外告警（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #223197）；逐串命中 `displayed failure count restarts when the cause changes / New wording for the same refusal does not reset the count or trigger an extra alert`）
+
+- **事实**（#223197）：被拦的定时动作会在提示里说明**为什么被拦、下一步怎么做**；展示的**失败计数在原因变化时清零**；**同一拒绝换了个措辞**不重置计数，也不触发额外告警。
+- **★判据：去重键用原因而不是文案**——① 告警文案会改版，拿文案当 key 会让同错反复刷屏；② 原因变了=新问题，计数从头计；③ 别让「换句话说同一件事」骗过防抖。
+- **提升层**：工具（告警防抖 key）/ 输出校验（错误归因）。触发词：failure count restarts when the cause changes、New wording for the same refusal、does not reset the count or trigger an extra alert。

@@ -473,3 +473,9 @@
 - **事实**（#216490）：安全告警提示：**含空格的裸白名单条目匹配的是可执行文件名，而不是命令参数**；要限制参数得用 `argPattern`；新条目在真正用到之前显示 `never`。
 - **★判据：白名单一个字段只说一件事**——① 写 `git push` 当一条白名单 ≠ 只允许 `git push`，它按可执行名匹配；② 参数约束走专门字段（argPattern）；③ 新规则没用过就标 `never`——别把没验证过的规则当已覆盖。
 - **提升层**：工具（allowlist 语法）/ 规则门（参数约束）。触发词：bare allowlist entry containing spaces、matches an executable name、argPattern、never until used。
+
+## r1596B-4 · 保存脚本/条件时静态标出被排除工具的直接调用；只改白名单也要重查已存条件，被拒则保留旧设置（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #228738）；逐串命中 `Flags direct calls to excluded built-in tools that OpenClaw can identify when you save a scheduled script or condition / Changing only the allowed tools also rechecks the saved condition / A rejected edit leaves the previous settings intact`）
+
+- **事实**（#228738）：保存定时脚本或条件时，会**静态标出可识别的被排除内置工具的直接调用**并要求改调用或把它加进 `payload.toolsAllow`（工具组与别名也算）；**只改允许工具列表**时同样重查已保存的条件（非声明式任务）。拒绝的编辑**保留旧设置**。技术细节：仅查有限列表，跳过分支/循环/try-catch 内与 `typeof` 保护的调用；已有任务不被改写。
+- **★判据：白名单收紧要连带复检存量**——① 保存时做一次静态检查，直接把违规调用名报出来让人改；② 改白名单≠只影响新脚本，已存条件也要按新名单重跑校验；③ 校验失败回滚到旧设置，别留半改状态；④ 记得静态分析的边界（有限列表/不追分支）。
+- **提升层**：工具（保存期校验）/ 工作流（规则变更复检）。触发词：direct calls to excluded built-in tools、save a scheduled script or condition、toolsAllow、Rejected edit leaves the previous settings intact。
