@@ -646,3 +646,9 @@
 - **事实**（#224271）：指南明确**密钥要放在会话 worktree 之外**——worker 对 ignore 规则的改动，会让**之前被排除的文件在下一次派发时变得可见/可用**，即使本轮它们仍是私有的。
 - **★判据：隔离边界不能由被隔离者改**——① 靠 `.gitignore` 之类「规则文件」挡敏感文件，规则本身若可被工作进程改写，挡不住下一轮；② 真密钥放 worktree 外（环境变量/密钥库）；③ 每轮派发前按「当前规则」重算可见集，别默认沿用上一轮结论。
 - **提升层**：安全边界（工作区隔离）/ 可复用 Skill（密钥放置）。触发词：keep secrets outside the session worktree、ignore rules、eligible for the next dispatch、stay private during the current one。
+
+## r1597C-4 · 收回设备的最后一个批准角色时，立即吊销其配对凭据，不等自然过期（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226165）；逐串命中 `Removing a device’s last approved role now revokes its matching setup credentials immediately instead of leaving them valid until they expire.`）
+
+- **事实**（#226165）：把某设备**最后一个已批准角色移除**时，会**立刻吊销与之匹配的配对/初始化凭据**，而不是让其**继续有效到自然过期**。
+- **★判据：撤权与吊销同步**——① 角色/成员/设备被撤到零权限时，**绑定它的 token、配对码、安装凭据当场吊销**；② 不留"到过期为止还有效"的宽限窗；③ 撤权后顺手核对该凭据的签发记录，防残留副本继续用。
+- **提升层**：安全边界（凭据生命周期）/ 工具（撤销）。触发词：last approved role、revokes its matching setup credentials immediately、instead of leaving them valid until they expire。

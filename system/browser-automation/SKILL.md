@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
-version: 2.9.14
+version: 2.9.15
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -496,3 +496,4 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **r1595B-6** web_fetch 静默返回「Loading…」要当失败：换浏览器渲染或文档 provider，重试跳过带自定义头的请求（来源：openclaw releases 2026.12.12 §Browser and Computer Use（PR #217313）；逐串命中 `web_fetch silently returning ‘Loading…’ on some JavaScript pages / suggest using the browser or retry through your configured provider / This retry skips requests with custom headers`）→ 全文见 `references/knowledge-base.md` §r1595B-6；本行仅留路由。
 - **r1596C-5** 浏览器快照要服从节点上限，截了内容必须标明「有省略」（来源：openclaw releases 2026.12.18 §Browser and Computer Use（PR #225989）；逐串命中 `default AI browser snapshots ignoring the node limit you set / Snapshots now indicate when they leave content out`）→ 全文见 `references/knowledge-base.md` §r1596C-5；本行仅留路由。
 - **r1596C-6** 列窗口/查光标成功后可直接复用同一张桌面截图去点；失败、换图、有输入或切屏则必须重截（来源：openclaw releases 2026.12.18 §Browser and Computer Use（PR #228835）；逐串命中 `click using the same desktop screenshot after successfully listing windows or checking the cursor without taking another image / Failed checks, new images, input or switching screens still require a fresh screenshot`）→ 全文见 `references/knowledge-base.md` §r1596C-6；本行仅留路由。
+- **r1597C-5** 快照文本脱敏不等于没泄露：截图像素与链接目的地仍可能带出密码和验证码（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #222600）；逐串命中 `Masks copies of detected passwords, one-time codes and payment details in browser snapshot text and labels. Screenshot pixels and link destinations can still reveal them.`）→ 全文见 `references/knowledge-base.md` §r1597C-5；本行仅留路由。

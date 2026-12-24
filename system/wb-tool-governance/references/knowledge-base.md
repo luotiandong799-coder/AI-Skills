@@ -1080,3 +1080,9 @@ modules: EI,TI
 - **事实**（#218987 / #218988）：Codex、Copilot、委派工作与后台 follow-up 现在严格待在**已批准的精确工具清单**内，不再顺带加上「相关工具」；仅带该清单的可信定时 Codex 运行也可直接用已批准、已配置的 MCP 工具。
 - **★判据：授权按枚举不按家族**——① 批了 read 不等于顺带给 write/edit；「相关工具」自动扩张=权限悄悄变大；② 委派/后台/续跑等衍生执行继承的是同一份精确清单；③ 想要更多显式加进清单。
 - **提升层**：安全边界（最小权限继承）/ 工具（清单执行）。触发词：exact list of approved tools、instead of adding related tools、delegated work and background follow-ups、approved, configured MCP tools。
+
+## r1597C-2 · 群外发调用同时受群限制+应答 agent 限制；调用中途的后续工具也受限，且有限制盲区（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226329）；逐串命中 `Outbound calls from supported groups and channels now apply the group’s tool limits alongside the answering agent’s, including on follow-up calls placed during the call.`）
+
+- **事实**（#226329）：受支持的群/通道发起的对外调用，**群自身的工具限制与应答 agent 的限制同时生效**，**包括这次调用进行中再发起的后续工具调用**。盲区：provider 自带联网搜索与个人发送者规则不覆盖；共享会话里的私聊可解限；Discord 自动线程因是独立会话**不继承仅设在父通道的限制**。
+- **★判据：有效工具集 = 群限 ∩ agent 限**——① 群聊里用的工具，**两边白名单取交集**；② 调用中派生的下一层工具调用**继续带同一把锁**，不能"第一层过了后面随便用"；③ 限制写在会话层才有继承：**独立子会话/线程不会自动继承父级限制**，要显式再设；④ 例外通道（provider 原生搜索、私聊解限）要单独堵。
+- **提升层**：安全边界（工具权限交集）/ 可复用 Skill（白名单治理）。触发词：group’s tool limits alongside the answering agent’s、follow-up calls placed during the call、separate sessions don’t inherit restrictions。

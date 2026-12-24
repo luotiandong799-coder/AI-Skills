@@ -2461,3 +2461,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#227557）：离线维护（Doctor）或**恢复的配置更新真正开工前，会再查一次权限**——这样**已被撤销的请求会在任何受保护工作开始前停下**。
 - **★判据：批准不是一劳永逸**——① 长流程/跨会话恢复的写操作，**动手前重查一次授权是否仍有效**；② 授权在排队、等重启、恢复期间可能被撤回，**以开工那一刻为准**；③ 已撤销：原地停止并说明「权限在等待期间被撤销」，不续跑、不部分执行。
 - **提升层**：安全边界（授权时效）/ 工作流（长流程恢复）。触发词：Rechecks permission before、a resumed profile update begins、revoked request stops before any protected work starts。
+
+## r1597C-6 · 删除对象要按真实 ID 指认：显示名被截短后可能指到另一个 agent（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223507）；逐串命中 `Prevents a display name from being shortened into another agent’s ID during deletion. Use the agent’s actual ID, even when forcing deletion.`）
+
+- **事实**（#223507）：删除时曾把**显示名截短后当成另一个 agent 的 ID**；修复口径：**即使强制删除，也必须用对象的真实 ID**。
+- **★判据：破坏性操作只认完整 ID**——① 删除/覆盖/强删前，对象标识一律取**实际 ID**（不取标题、显示名、截短前缀）；② 名似而 ID 不同 = 两个对象，**宁可停下核对也不删**；③ 强删（force）不是放宽对象匹配的理由。
+- **提升层**：安全边界（破坏性操作目标）/ 可复用 Skill（执行纪律）。触发词：display name from being shortened into another agent’s ID、Use the agent’s actual ID、even when forcing deletion。

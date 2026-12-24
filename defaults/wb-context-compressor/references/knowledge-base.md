@@ -13396,3 +13396,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#225165）：压缩后立刻从当前会话**分叉**出去的旁支对话（含 `/btw` side questions、插件会话），此前误用了**归档的旧历史**，而不是**摘要 + 保留消息**；已修。
 - **★判据：分叉继承看最新视图**——① 派生会话/旁支的上下文源 = 当前会话的压缩后视图（摘要+保留消息），不是压缩前的整份存档；② 否则旁支拿着过期版本答，用户刚压缩完就被「失忆」打脸；③ 派生时显式指定继承哪一版。
 - **提升层**：工作流（会话分叉继承）/ 工具（上下文源选择）。触发词：branching from the current session、archived history instead of the summary、retained messages immediately after compaction、/btw side questions。
+
+## r1597C-1 · 长对话被摘要后工具限制不能丢；无工具的 agent 别给依赖工具的恢复指引（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226307）；逐串命中 `Agents keep their tool restrictions when long chats are summarized. Scheduled runs follow the creator’s group policy, and agents without tools no longer get recovery instructions that require them.`）
+
+- **事实**（#226307）：**长对话被摘要压缩后，agent 仍保留其工具限制**；定时运行**沿用创建者的群策略**；**没有工具的 agent 不再收到要求用工具的恢复指引**。
+- **★判据：摘要不能把权限洗白**——① 压缩/摘要后**原有工具白名单、拒绝项、群/创建者策略继续生效**，不因摘要写成"可以做什么"就放开；② 定时/续跑的权限按**创建者策略**算，不按执行时环境算；③ 若当前 agent **没有某类工具**，恢复/续跑指引里不得出现“用工具 X 去做”，改写成无工具也能做的步骤。
+- **提升层**：安全边界（压缩后权限保持）/ 可复用 Skill（上下文压缩）。触发词：keep their tool restrictions when long chats are summarized、follow the creator’s group policy、agents without tools。

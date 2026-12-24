@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.30
+version: 1.23.31
 modules: EI,VI
 agent_created: true
 module: EI
@@ -492,3 +492,4 @@ description: >-
 - **r1596C-3** 拒绝消息要点名「是哪个别名拦的」并给修法（如 cron 拦了 automations）（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #216090）；逐串命中 `Names the alias that blocked a tool in denial messages and suggested fixes, such as `cron` when it blocks `automations``）→ 全文见 `references/knowledge-base.md` §r1596C-3；本行仅留路由。
 - **r1597A-1** 批/拒命令时可附给 agent 的批注：只作指引不改命令，别写机密（来源：openclaw releases 2026.12.18 §Web UI（PR #225450）；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it.`）→ 全文见 `references/knowledge-base.md` §r1597A-1；本行仅留路由。
 - **r1597B-4** 账号级显式群工具规则优先于冲突的顶层群规则；升级前先审覆盖（来源：openclaw releases 2026.12.17 §Messaging（PR #227732）；逐串命中 `Gives each Feishu account’s explicit group tool rules priority over conflicting top-level group rules. Review overrides before upgrading because they can expand or reduce the tools available to each bot.`）→ 全文见 `references/knowledge-base.md` §r1597B-4；本行仅留路由。
+- **r1597C-3** 已保存的命令批准绑定目录：换了工作目录要重新批，不能沿用旧批准（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223960）；逐串命中 `Stops saved command approvals from carrying over after a directory change. You may need to approve the command again, and it may be blocked if prompts are unavailable.`）→ 全文见 `references/knowledge-base.md` §r1597C-3；本行仅留路由。

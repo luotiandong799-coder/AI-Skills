@@ -246,3 +246,9 @@
 - **事实**（#228835）：agent 在**成功列出窗口**或**检查光标**之后，可以直接用**同一张桌面截图**点击，不必重新截图；但**检查失败、来了新图、有输入、切换屏幕**时仍必须用新截图。
 - **★判据：截图复用要有前提条件**——① 只是只读核对（列窗/查光标）且成功、画面没动 → 同一张图可以接着点，省一步；② 一旦有输入、换图、切屏或核对失败，旧图的坐标就不再可信，必须重截；③ 别把「可以复用」泛化成「一直用旧图」。
 - **提升层**：工具（桌面操作省步）/ 工作流（截图失效条件）。触发词：same desktop screenshot、listing windows or checking the cursor、require a fresh screenshot、switching screens。
+
+## r1597C-5 · 快照文本脱敏不等于没泄露：截图像素与链接目的地仍可能带出密码和验证码（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #222600）；逐串命中 `Masks copies of detected passwords, one-time codes and payment details in browser snapshot text and labels. Screenshot pixels and link destinations can still reveal them.`）
+
+- **事实**（#222600）：浏览器快照会把检测到的**密码、一次性验证码、支付信息在文本与标签里打码**；但**截图像素与链接目的地仍可能泄露它们**。
+- **★判据：脱敏要按"载体"逐个堵**——① 文本快照打码后，**别把原样截图直接外传/贴进上下文**（像素里仍有）；② 带凭据的 **URL（token/otp 参数）**要剥掉再引用或分享；③ 上线前自测三种载体：文本、图像、链接，缺一项都算没脱干净。
+- **提升层**：安全边界（多模态脱敏）/ 工具（浏览器快照）。触发词：browser snapshot text and labels、Screenshot pixels and link destinations、still reveal them。

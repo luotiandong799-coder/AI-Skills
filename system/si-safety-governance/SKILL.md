@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.25
+version: 1.3.26
 module: SI
 modules: SI,EI
 ---
@@ -59,7 +59,6 @@ modules: SI,EI
 - **拒绝权可以更宽**：任何已准入的成员都能 deny——**拦下比放行门槛低**是对的，别把拒绝也收紧到同一小名单。
 - → 判据：**共享房间里另一个 bot 能发命令时，靠“请求人身份”防不住**；要开独立审批，把批准人写成具体 id，并注意别把 bot id 放进名单（列出的请求人仍可自批）。
 - **提升层**：安全策略（职责分离）/ 可复用 Skill（审批名单配置单）。
-
 ## 十一、安全配置本身是权限对象：配置文件与父目录不得 agent 可写（r1203C-2）
 来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`docs/configuration.md`，2026-12-10 r1203C 实拉；逐串命中 `Ensure that the configuration file and its parent directory are not writable by the agent` / `executablePath` / `chromeArg` / `allowedUrlPattern` / `blockedUrlPattern`
 - 配置文件能设置 `executablePath`、`chromeArg`、`allowedUrlPattern`、`blockedUrlPattern` 等安全敏感项。**agent 只要能创建或改写配置文件，就能把限制整个换掉**。
@@ -497,3 +496,4 @@ modules: SI,EI
 - **r1596A-5** 没存储权限就不发消息做 embedding/保存；被跳过的捕获不跨重启（来源：openclaw releases 2026.12.18 §Memory（PR #229067）；逐串命中 `sending messages for embedding or saving them when the agent lacks permission to store memories or doesn’t report its available tools`）→ 全文见 `references/knowledge-base.md` §r1596A-5；本行仅留路由。
 - **r1596C-1** 审查期间脚本变了就拒批；login/interactive shell 把脚本当单个纯命令跑时只给 Allow once / Deny（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224827）；逐串命中 `Rejects local scripts that change during review in new Codex and Gateway approval prompts / runs the script as one plain command without shell operators, the only choices are Allow once and Deny`）→ 全文见 `references/knowledge-base.md` §r1596C-1；本行仅留路由。
 - **r1597A-3** 保护性维护/续跑更新开工前重查权限：已撤销就停在动手前（来源：openclaw releases 2026.12.18 §Web UI（PR #227557）；逐串命中 `Rechecks permission before offline Doctor maintenance or a resumed profile update begins, so a revoked request stops before any protected work starts.`）→ 全文见 `references/knowledge-base.md` §r1597A-3；本行仅留路由。
+- **r1597C-6** 删除对象要按真实 ID 指认：显示名被截短后可能指到另一个 agent（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223507）；逐串命中 `Prevents a display name from being shortened into another agent’s ID during deletion. Use the agent’s actual ID, even when forcing deletion.`）→ 全文见 `references/knowledge-base.md` §r1597C-6；本行仅留路由。

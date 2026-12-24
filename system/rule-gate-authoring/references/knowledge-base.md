@@ -497,3 +497,9 @@
 - **事实**（#227732）：飞书**每个账号显式写的群工具规则，优先于冲突的顶层群规则**；升级前要审这些覆盖，因为它们**可能放宽也可能收紧**该 bot 可用的工具。
 - **★判据：规则冲突按"更具体者赢"**——① 同一作用域既有顶层规则又有账号/群级显式规则：**以更具体的显式规则为准**；② 加覆盖前先看差异：它是在**扩权还是收权**，扩权要额外确认；③ 规则改动后复检一遍「实际生效清单」，别只看顶层。
 - **提升层**：工作流（规则优先级）/ 可复用 Skill（白名单治理）。触发词：explicit group tool rules priority over conflicting top-level group rules、Review overrides before upgrading、expand or reduce the tools。
+
+## r1597C-3 · 已保存的命令批准绑定目录：换了工作目录要重新批，不能沿用旧批准（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223960）；逐串命中 `Stops saved command approvals from carrying over after a directory change. You may need to approve the command again, and it may be blocked if prompts are unavailable.`）
+
+- **事实**（#223960）：**保存下来的命令批准不再在目录变更后沿用**；换目录后可能要重新批准，若无法弹审批则直接阻止。
+- **★判据：批准的作用域含"在哪个目录"**——① 同一命令在 A 目录批过，**切到 B 目录必须重新确认**（相对路径含义变了）；② 不能弹审批的环境（无交互）**宁可不跑**，不靠旧批准放行；③ 记授权时连工作目录一起记，换目录即失效。
+- **提升层**：安全边界（授权作用域）/ 工作流（命令审批）。触发词：saved command approvals from carrying over after a directory change、approve the command again、blocked if prompts are unavailable。

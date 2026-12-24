@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.19
+version: 4.111.20
 module: CI
 modules: CI
 ---
@@ -56,7 +56,6 @@ modules: CI
 - **层级分块两级默认值（父块保上下文 / 子块保召回）**（来源：抖音《从 0 搭 AI 知识库问答踩平 7 个坑》2026-06-29 实拉）：大块负责保留上下文、小块负责精准召回——**父块 1500 token / 子块 300 token / 重叠 60** 起步，跑通再调；小 chunk 精确但丢上下文，大 chunk 完整但信号稀释，两级正好互补。判据：**拿不准切块参数时先抄这套默认值，不从头摸索**。
 - **RAG 评估分两段，各用各的指标**（来源：腾讯云《RAG 原理全链路拆解》2026-08-31 实拉）：**检索环节**看召回相关性——该被召回的相关片段有没有召回、排得靠不靠前（命中率 / MRR）；**生成环节**看忠实度（faithfulness）——答案是不是老实基于检索片段、有没有脱离材料自由发挥，以及答案对问题的相关性。判据：**"RAG 变好了"要分两段证明**，检索差改检索、生成差改提示与材料，混在一起说不清改哪里。
 - 判据：材料多时走"召回 → 精排 → 阈值"两级，而不是一次性全塞或随手取前几条；材料少（<3 条）时直接用，不引入两级流程。
-
 **证据不足拒绝生成（abstain）：低于阈值就明说"没查到"，不硬编**（来源：mohakdeepsingh.dev《How a RAG System I Built Was Hallucinating on Every Third Query》2026-06-09 实拉）——「精排过阈值才进」管"什么材料配进"，本条管"合格材料凑不够时怎么办"：**检索结果低于最低相关性阈值 → 明确拒绝/声明证据不足，而不是从残缺上下文硬生成**。
 - 具体动作：设最低相似度阈值（案例实测余弦 0.70 起调，靠小评估集扫描校准，不拍脑袋）；低于阈值 → 输出"未检索到足够依据"并给可替代路径（换检索词/换源/请用户补充），不让模型假装知道。
 - 与「不静默截断」同源：截断和不足证据都产"看起来完整但残缺"的答案；判据=**证据不够时宁可不答，答了就标注依据强度**。
@@ -497,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1594B-2** 启动/回到 ACP 代理要腾空间时只裁更早历史，绝不动当前消息与指令（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222296）；逐串命中 `trims earlier history rather than cutting off your current message or instructions to make room`）→ 全文见 `references/knowledge-base.md` §r1594B-2；本行仅留路由。
 - **r1596A-1** 压缩或手动总结时，agent 指令与人格要和项目指令一起保留（来源：openclaw releases 2026.12.18 §Memory（PR #225144）；逐串命中 `Keeps your agent’s instructions and personality alongside separate project instructions when OpenClaw requests a summary manually or because the conversation filled its context window`）→ 全文见 `references/knowledge-base.md` §r1596A-1；本行仅留路由。
 - **r1596A-2** 刚压缩后分叉（/btw 旁支、插件会话）要用摘要+保留消息，不能用旧存档（来源：openclaw releases 2026.12.18 §Memory（PR #225165）；逐串命中 `branching from the current session using archived history instead of the summary and retained messages immediately after compaction`）→ 全文见 `references/knowledge-base.md` §r1596A-2；本行仅留路由。
+- **r1597C-1** 长对话被摘要后工具限制不能丢；无工具的 agent 别给依赖工具的恢复指引（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226307）；逐串命中 `Agents keep their tool restrictions when long chats are summarized. Scheduled runs follow the creator’s group policy, and agents without tools no longer get recovery instructions that require them.`）→ 全文见 `references/knowledge-base.md` §r1597C-1；本行仅留路由。
