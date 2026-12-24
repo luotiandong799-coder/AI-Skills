@@ -13270,6 +13270,7 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★费用与你的在场无关**：原文直说后台模型用量**即使你永远不回来也可能计费**。→ 判据：把空闲压缩当**预付费的延迟优化**，不是免费节能；团队/个人都要先算“值不值”。
 - **★未定价 cache 写入的模型会被更频繁地 keep-warm**：原文明确这类模型可能收到更多保活请求——**成本会以你没预期的方式偏移**。→ 判据：换模型前先确认 cache 写入是否定价。
 - **★退出开关只有一个**：`agents.defaults.compaction.idle = false`。没有“只对小会话关闭”的中间档。
+- **★与 r1536A-1（`system/prompt-surface`）的增量（重叠约 55%）**：那条管“缓存还剩多久”的排程与双分支（缓存热则丢弃摘要、过期则套用）——是**机制**；本条管**默认值的翻转与资格门/计费口径**（默认开、150k ＋ 两次刷新、原生记忆 provider 直聊例外、不回来也计费、未定价 cache 写入模型更多 keep-warm），是**开关与成本**。两条并存，不互相取代。
 - **提升层**：工具（开关与资格门）／工作流（后台成本的预算口径）／可复用 Skill（空闲压缩决策表）。触发词：idle compaction、150,000 token、两次缓存刷新、keep-warm、后台计费、compaction.idle。
 
 ## r1582C-2 · 压缩的时序三边界：新消息不作废已完成摘要、工具返回后不得丢任务态、不得连锁压（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Lets idle compaction reuse a finished summary when you return after the prompt cache expires, even if new messages arrived or the provider reported no cache hit` / `New messages stay intact` / `Pending summaries don’t survive a restart` / `Fixes built-in compaction discarding a finished summary when new messages arrive on the same branch` / `The agent keeps those messages in full after the summary` / `If earlier history changed, OpenClaw explains when to retry /compact` / `Fixes agents losing the current task, follow-up instructions and tool results when a context engine shortens a conversation after a tool finishes` / `Summarized results leave room for earlier messages without immediately triggering another compaction`）
