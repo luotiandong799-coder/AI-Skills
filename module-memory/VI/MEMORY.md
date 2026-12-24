@@ -277,3 +277,5 @@
 - ｜2026-12-23｜engineering/vi-fact-verification v1.79.0（r1593C）｜α 在本质 τ 等价时才等于信度，违背时仅为下界，受载荷不等与题数影响可偏低或虚高｜证据：https://pmc.ncbi.nlm.nih.gov/articles/PMC5965544/ 等 4 独立域；落 §r1593C 独点1
 - ｜2026-12-23｜engineering/vi-fact-verification v1.79.0（r1593C）｜单维、平均载荷 >0.7、载荷极差 <0.2、无相关误差时 α 与 ω 可视为近似相等；否则优先 ω/ω_h，二分题 KR-20 是 α 特例｜证据：https://pmc.ncbi.nlm.nih.gov/articles/PMC5965544/ 等 4 独立域；落 §r1593C 独点2
 - ｜2026-12-23｜engineering/vi-fact-verification v1.79.0（r1593C）｜有序/偏态 Likert 宜报 ordinal α 并附 ω 对照；单报 α>0.7 不能证效度，也不证单维｜证据：https://pmc.ncbi.nlm.nih.gov/articles/PMC5965544/ 等 4 独立域；落 §r1593C 独点3
+- ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜skill_gap_audit --full 不含 --kb-diff；合并/改名/删目录后 push 前必须显式跑 --kb-diff origin/main，且把并包子目录 KB 的 rXXXX 小节挂入主 KB，否则 pre-push 硬缺口拒推｜证据：本次收尾实测拦截 r1574A/r1587B/r1600C；落 rules/06 与 SOP §七
+- ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜大批量重构须分阶段 commit 落检查点并分段跑门禁看退出码，防额度/会话中断时全库改动漂在未提交工作区｜证据：反重力 154 步中断时全部改动未提交；落 rules/06 与 SOP §七

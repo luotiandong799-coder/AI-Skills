@@ -273,3 +273,4 @@
 - ｜2026-12-23｜meta/mi-memory v1.9.0（r1595C）｜语义启动使相关目标词识别更快更准，可拆为易化与抑制，反映心理词典的关联结构｜证据：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020 等 4 独立域；落 §r1595C 独点1
 - ｜2026-12-23｜meta/mi-memory v1.9.0（r1595C）｜短 SOA 主要是自动扩散激活，长 SOA 叠加预期与语义匹配受控策略，受相关对比例与掩蔽调节｜证据：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020 等 4 独立域；落 §r1595C 独点2
 - ｜2026-12-23｜meta/mi-memory v1.9.0（r1595C）｜上下文预激活既加速检索也放大近义误认，关键记忆核验须防「语义邻近」被当成「内容等价」｜证据：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020 等 4 独立域；落 §r1595C 独点3
+- ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜check_memory_limit.py 默认只查 personal 目录单文件，~/.workbuddy/MEMORY.md 等并存副本超限会被漏检；改后须对所有真实副本显式传路径逐个 --fix 压回 ≤4000｜证据：本次收尾实测 ~/.workbuddy/MEMORY.md 4008 字漏检；落 rules/01 与 SOP §七

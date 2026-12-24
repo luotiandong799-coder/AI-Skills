@@ -137,3 +137,4 @@
 - ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜推测解码用草稿模型拟 k 个 token、目标模型并行验证，拒绝采样保证与目标模型分布完全一致｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点1
 - ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜加速由接受率 α 与成本比 c 决定，S≈[(1−α^{k+1})/(1−α)]/(1+k·c_draft/c_verify)，α 过低反成负担｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点2
 - ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜非英语/低资源任务 α 显著下降造成加速不均；n-gram 草稿与自适应 γ 可改善实测收益，须按任务分布验收｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点3
+- ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜批量元数据审读上下文压缩法：只抽取 rel/version/模块/行数/desc/正文首3行，每批约42条分3批喂入，替代逐文件 Read 撑爆上下文；审计中间文件一律落 scratch 不入仓库｜证据：反重力批次 dump 复盘；落 SOP §一/§五

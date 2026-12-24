@@ -157,3 +157,5 @@
 - ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜事件时间是结果可复现的前提，处理时间会让同一批数据的统计随计算时刻改变｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点1
 - ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜Watermark(t) 断言 t 前事件基本到齐，算子取输入最小水印推进窗口；固定乱序上界是常用生成策略，激进水印换低延迟但损完整性｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点2
 - ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜迟到事件须走 allowed lateness 与侧输出更新机制，并设定状态清理期限，避免无限期保留窗口状态｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点3
+- ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜技能合并判据不看名字像不像：先查 usage-log 实调与本机依赖，通道不同/在用技能保留并写清互转负边界；合并走整包迁移+子目录防撞名+他方自留地正文不动｜证据：反重力 143→126 全轨迹复盘；落 references/skill-merge-and-batch-audit-sop.md §二/§三/§四
+- ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜百级 description 重构用 3 批紧凑摘要集中审病灶+显式字典重写（可 diff 可定点修），比逐文件 Read 省上下文、比黑盒正则稳｜证据：反重力 STEP117-131 批次审读法；落 SOP §五

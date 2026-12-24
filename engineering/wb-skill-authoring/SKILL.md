@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: 编写、体检、重构与评测已有 Skill：触发词与 description 质量、三分目录拆分、跨工具迁移、安全/接线与盲测。适用：新建/改写/审计/去重/排查触发失败的技能。不适用：从零蒸馏书籍长视频（转 cangjie-skill）或引用安全专项扫描（转 skills-security-check）。
-version: 1.542.0
+version: 1.543.0
 module: KI
 modules: KI
 ---
@@ -12,7 +12,7 @@ modules: KI
 | 场景 | 走谁 |
 |---|---|
 | 从零新建一个技能 | 平台内置 `skill-creator`（官方结构 / frontmatter / 脚本规范） |
-| 改造 / 体检**已有**技能（触发不准、描述过宽、去重合并、安装后接线、触发评测、安全审查） | **本技能** |
+| 改造 / 体检**已有**技能（触发不准、描述过宽、去重合并、安装后接线、触发评测、安全审查） | **本技能**（批量合并/百级话语审查 SOP 见 `references/skill-merge-and-batch-audit-sop.md`） |
 | 长内容（书 / 长视频 / 播客 / 课程）蒸馏成技能 | `cangjie-skill`（本技能只管蒸馏产物落地后的写法与验收） |
 > 本节（设计原则）已整段下沉至 `references/knowledge-base.md`，需要时按标题检索。
 > 本节（写"什么时候不该跑"：STOP / WAIT / PROCEED 快速路径表）已整段下沉至 `references/knowledge-base.md`，需要时按标题检索。
