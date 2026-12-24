@@ -579,3 +579,9 @@
 - **边界照实说**：离线手改配置文件、绕开运行中进程的写入不在覆盖范围——所以文档里不能写「已全面拦截配置漂移」。
 - **判据**：凡是「保存后在下一次启动才生效」的安全相关设置（绑定地址、认证开关、权限位），写入前都先做一次**拟生效配置**的回放验算。**与 r1583A-2 分工**：那条管工作区文件不得决定宿主执行面；本条管宿主自己的配置保存口要用拟生效值预检。重叠约 20%。
 - **提升层**：工作流（配置写入闸）／工具（预检入口）。触发词：拟生效值、bind address、authentication off、LAN 访问、配置保存预检。
+
+## r1590A-6 · 显式写出的 `:22` 不能被默认值归一化吞掉（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes saved Linux Gateway SSH profiles dropping an explicitly entered `:22`, which could silently connect through a different port from your OpenSSH host alias.`）
+
+- **事实**（#216931）：保存的 Linux Gateway SSH profile 会丢掉用户**显式输入的 `:22`**，结果可能通过与你 OpenSSH host alias 不同的端口静默连接；已丢掉的旧 profile 要手动编辑一次重新填。
+- **★判据：显式写出的默认值也是信息，不能「等于默认就省掉」**：`:22` 一旦被吞，解析就会回落到 host alias 的其他端口。规范是原样保留显式端口，不做「默认值归一化」。
+- **提升层**：工具（配置解析保真）／工作流（连接前核对端口）。触发词：explicitly entered `:22`、host alias、different port、profile needs edited。

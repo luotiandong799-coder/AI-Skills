@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.8
+version: 4.111.9
 module: CI
 modules: CI
 ---
@@ -24,7 +24,6 @@ modules: CI
 ## 文件该当“一次性输入”还是“常驻知识”（r1199C-3）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
 ## 工具输出沙箱（sandbox 原始输出，只回结果）
 来源：GitHub `mksglu/context-mode`（本周 AI 热榜第 7 名，抖音「开源情报局」2026-09-13 逐帧取证内化）。
-
 **长工具输出（构建日志 / grep 全量 / API 大 JSON / 测试报告）不要直接进上下文——留在"外面"（落盘文件），只把结论返回给模型。** 该项目基准测试：315KB 原始输出压到约 5KB 结果（省九成八）。
 
 操作口径：
@@ -210,7 +209,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 ## r1226C-3 · 长周期协调不要按工作流拆成一堆孤立会话：一条连续主会话 + 外置工作状态账本 + 可切换工作线（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` Bunny 小节，2026-12-11 r1226C 本轮实拉；逐串命中 `Rather than scattering context across isolated chat threads` / `one continuous main conversation` / `Persists spaces, active objectives, and task state in a dedicated SQLite store (bunny-store) while compacting older conversation segments in place` / `Organizes parallel workstreams into Spaces` / `verifies deliverables with read-only helper subagents (explore and verifier)` / `/space [query | clear]` / `/library` / `jump to the producing task session` / `/tasks` / `/new-bunny`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1226C-3`）。
 ## r1228C-3 · 大仓的上下文范围由“从哪启动”决定：启动目录是作用域开关，项目 settings 不像 CLAUDE.md 那样继承父目录，`claudeMdExcludes` 是静态排除不是按任务开关（来源：Claude Code《Set up Claude Code in a monorepo or large codebase》2026-12-11 实拉，https://code.claude.com/docs/en/large-codebases ，正文 187,021 字 / `7b3fcd2d42ef`；逐串命中 `Where you launch claude determines which files Claude can read and edit without an additional permission grant, which CLAUDE.md files load into context at startup, and which project settings apply` / `Project settings in .claude/settings.json aren’t inherited from parent directories the way CLAUDE.md files are` / `Claude Code loads the CLAUDE.md files from your working directory and its parent directories at launch, then loads each subdirectory’s file on demand` / `The exclusion list is static, not a per-task switch` / `To focus on one package today and another tomorrow, start Claude from that package’s directory instead of editing exclusions`）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1231A-2 · 沙箱节省率必须按任务类型分层报：检索型只省 ~77%，headline 只取 ≥10KB 行（来源：`https://github.com/mksglu/context-mode` README 实测表，2026-12-11 r1231A 本轮实拉；逐串命中 `99.5%` / `77.2%` / `93.1%` / `98.3%` / `99.8%` / `98.8%`）
@@ -498,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1588A-6** 限流重试不得丢当轮指令与已完成工具结果；大结果恢复预算分「当轮 512KiB / 旧轮原限」两档（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Keeps your current instructions and completed tool results when OpenClaw retries after a provider rate limit, even if a context engine replaces earlier chat history with a summary. / Keeps large tool results from the current turn available when Codex tries to recover a final answer, within the 512 KiB recovery budget. Earlier turns retain their existing limits.`）→ 全文见 references/knowledge-base.md §r1588A-6；本行仅留路由。
 - **r1589B-4** 重载历史片段时要保住每条消息当时的模型与提供方（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Keeps the correct model and provider in a long chat’s history when OpenClaw reloads a saved portion that includes an automation result or a copied reply`）→ 全文见 `references/knowledge-base.md` §r1589B-4；本行仅留路由。
 - **r1589C-6** 裁剪旧工具结果时必须留住已保存输出的路径（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the path to saved output available to the agent when OpenClaw trims an old tool result that already showed the path.`）→ 全文见 `references/knowledge-base.md` §r1589C-6；本行仅留路由。
+- **r1590A-4** 一条坏缓存行只删那一行，不清空整份会话缓存或置顶（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes a single malformed local cache row in the native Apple apps discarding the entire cached chat transcript, session list, or sidebar pins.` / `Only the malformed row is now removed while valid cached rows and pins stay intact.`）→ 全文见 `references/knowledge-base.md` §r1590A-4；本行仅留路由。

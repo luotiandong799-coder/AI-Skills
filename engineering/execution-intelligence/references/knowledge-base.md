@@ -353,3 +353,9 @@
 - **事实**（#229628）：Swarm 收集器保存到合法结构化结果后，不再要求模型补一条收尾消息；此前这条「多余请求」失败会让一次成功的收集看起来像失败。Codex 仍可自行继续；若该 follow-up 失败，收集器报告失败时**附上已保存的结果**。
 - **★判据：成功判据锚在「结果已落库」那一刻**；之后任何额外请求（收尾/润色/回执）失败都只算附加步骤失败，不得把总结论改成失败；确要报失败，也必须把已存结果一起交出去。
 - **提升层**：工作流（成功判定时点）／工具（收集器状态机）／可复用 Skill（「已落库≠还要补一句」）。触发词：closing message、valid structured result、extra message、saved result attached。
+
+## r1590A-5 · 停止排队中的任务要在推理开始前取消（sessions.abort）（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes tapping Stop on a queued Swarm worker in Android chat leaving the worker queued to run once a model slot opens.` / `Active queued rows with a single advertised run ID now cancel through `sessions.abort` before starting inference.`）
+
+- **事实**（#216633）：在 Android 聊天里对排队中的 Swarm worker 点 Stop，之前会留下它仍排着、等模型槽位一空就跑；现在这种带单一 advertised run ID 的排队行会先通过 `sessions.abort` 取消，再进入推理。
+- **★判据：「停止」要作用在真正会开始执行的那个环节（推理前）**，只改队列 UI 状态不算停；有 run ID 才能定向 abort。
+- **提升层**：工作流（排队任务取消）／工具（sessions.abort 时机）。触发词：queued Swarm worker、Stop、sessions.abort、before starting inference。

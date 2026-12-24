@@ -13318,3 +13318,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★判据：压缩裁的是内容，不是「去哪找回来」的线索**：一条工具结果被裁时，凡其中的指针字段（文件路径、URL、id）必须保留——否则 agent 知道「结果存在过」却再也取不回。
 - **与 §r970A-3 分工**：那条讲保留**文本片段**（头尾投影），本条讲保留**指针**。→ 增量 ≥60%。
 - **提升层**：工作流（压缩保留集）／可复用 Skill（压缩前必留字段清单）。触发词：trims an old tool result、path to saved output、pointer。
+
+## r1590A-4 · 一条坏缓存行只删那一行，不清空整份会话缓存或置顶（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes a single malformed local cache row in the native Apple apps discarding the entire cached chat transcript, session list, or sidebar pins.` / `Only the malformed row is now removed while valid cached rows and pins stay intact.`）
+
+- **事实**（#217156）：原生 Apple 应用里**单条损坏的本地缓存行**，以前会把整份缓存会话记录、会话列表或侧边栏置顶全丢掉；现在只删那一条坏行，其余有效行与置顶保持不动。
+- **★判据：读缓存按行容错**——坏一条删一条，不得因为一行解析失败就清空整份缓存（一次坏行=全量丢数据）。「保留有效行」优先于「缓存干净」。
+- **提升层**：工具（缓存解析容错）／可复用 Skill（恢复路径）。触发词：malformed local cache row、discarding the entire cached transcript、only the malformed row removed。

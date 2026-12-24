@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.11
+version: 3.91.12
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -23,14 +23,12 @@ version: 3.91.11
 |---|---|---|
 | Orchestration 编排 | 中心协调器发命令、记状态、失败时跑补偿 | 复杂/多步/严格顺序首选；协调器须高可用 + 崩溃可恢复 |
 | Choreography 合唱 | 服务间事件自发反应 | 短流程/事件边界清晰；难可视化、易事件环 |
-
 经验法则：≥3–5 步、需严格顺序或显式补偿 → 编排；短流程 → 合唱。持久化协调状态（每步 STARTED/COMPLETED）是"可恢复工作流"与"内存脚本"的分界。
 
 ## 四、幂等（Idempotency）—— 不可协商
 每步与每次补偿都会被重试（网络失败、协调器重启）。每个命令边界须带 **幂等键**（如 `sagaId:stepName`），首结果持久化，重复到达只返回原结果。消费者确认重复前先确认原结果。保护重试 / 重投 / 协调器故障转移。
 
 ## 五、断点续跑（Checkpoint / Resume）
-
 - 持久化当前步、尝试次数、correlationId、补偿状态，崩溃后 worker 能恢复而不猜"发生了什么"。
 - 不可逆步骤放最后；向客户端暴露 PENDING_COMPENSATION；耗尽失败进复核队列。
 
@@ -498,3 +496,4 @@ version: 3.91.11
 - **r1589A-1** 重启恢复时在飞的工具要等结果，不立刻判缺失（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Lets Codex tasks resume after a Gateway restart when a tool was still running` / `Finalizing the turn can take until the tool finishes or the existing deadline expires`）→ 全文见 `references/knowledge-base.md` §r1589A-1；本行仅留路由。
 - **r1589B-1** 备份模型可从已完成结果续跑，但结果未知的动作不交接（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets a configured backup model continue from recorded results when the first model stops responding after finishing its work` / `OpenClaw won’t hand off an action whose outcome is unknown` / `chat asks you to check what already finished before continuing`）→ 全文见 `references/knowledge-base.md` §r1589B-1；本行仅留路由。
 - **r1589C-2** 一次性本地 agent 超时：保留已完成答案，但退出码必须非零并提示先查已完成（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the finished answer when a one-time local agent run times out waiting for commands.` / `The command line still reports the timeout and warns that results are missing.` / `Check what completed before rerunning commands.`）→ 全文见 `references/knowledge-base.md` §r1589C-2；本行仅留路由。
+- **r1590A-2** 网络切换后「就绪」的 socket 要主动探活：15 秒无消息即重连（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes Android Gateway connections appearing ready while silently dropping traffic after a network change.` / `reconnects if no message arrives within the normal 15-second timeout.`）→ 全文见 `references/knowledge-base.md` §r1590A-2；本行仅留路由。

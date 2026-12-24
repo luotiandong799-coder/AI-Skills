@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.36
+version: 1.18.37
 agent_created: true
 module: SI
 modules: SI
@@ -162,9 +162,7 @@ description: >-
 - **提升层**：工具（打包器参数）／工作流（分发前体检）。触发词：regular files only、20 MiB、4,096 entries、16 directory levels、deterministic tgz、post-review drift、lifecycle hooks rejected。
 
 ## r1405C-3 身份文件导入的三道硬边界
-
 来源：docs.openclaw.ai 的 `cli/agents.md` 身份文件与 set-identity 段。
-
 **编码是原子门**：身份文件必须是合法 UTF-8，编码非法时导入直接失败，**已保存的身份一点不动**——不写半份、不覆盖。
 
 **头像路径不得逃出工作区**：头像按工作区根解析，即使绕符号链接也不能越界；本地工作区内的头像文件限 2 MB，而 `http(s)` URL 与 `data:` URI 不吃这条本地体积限制（别拿它当绕过体积上限的正当手段，只是口径不同）。
@@ -498,3 +496,4 @@ description: >-
 ## r1585C-1 · 撤销的粒度必须与被授予的粒度一致：移设备不等于退成员，无发送者事件默认拒绝（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Security and Privacy 段；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions`；全文见 references/knowledge-base.md §r1585C-1，本行仅留路由）
 - **r1587B-3** 配对批准默认只给 DM 访问，owner 要显式 --owner（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Changes openclaw pairing approve to grant DM access only by default. Add --owner during approval if you want to make the sender the first command owner`）→ 全文见 references/knowledge-base.md §r1587B-3；本行仅留路由。
 - **r1588A-2** 配置保存前用「拟生效值」做安全预检：命令行 override 不当免检，离线写不在覆盖内（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops a running Gateway from saving a network setting that would prevent it from restarting with authentication off. / The check uses the proposed bind address even if a command-line override keeps the current listener local. / Offline configuration writes are not covered.`）→ 全文见 references/knowledge-base.md §r1588A-2；本行仅留路由。
+- **r1590A-6** 显式写出的 `:22` 不能被默认值归一化吞掉（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes saved Linux Gateway SSH profiles dropping an explicitly entered `:22`, which could silently connect through a different port from your OpenSSH host alias.`）→ 全文见 `references/knowledge-base.md` §r1590A-6；本行仅留路由。

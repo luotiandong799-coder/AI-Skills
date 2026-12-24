@@ -2932,3 +2932,9 @@
 - **事实**（#230660）：一次性本地 agent 跑（`openclaw agent --local` / `openclaw agent exec`）等命令等到超时时，**保留已完成的那份答案**；命令行仍以非零退出并警告「结果有缺失」（`--local` 退 1、`exec` 退 2）。要等更久调大 `--timeout <seconds>`。原文提醒：重跑前先查已经完成了什么。
 - **★判据：超时不是「无输出」——答案照给、退出码照非零、警告照说缺，三者同时成立**。脚本按退出码判失败，人按保留下来的答案接着做；**重跑前先查已完成项**（防重复执行）。
 - **提升层**：工作流（超时三态输出）／工具（CLI 退出码契约）。触发词：one-time local agent、times out waiting for commands、exits code 1/2、--timeout、Check what completed before rerunning。
+
+## r1590A-2 · 网络切换后「就绪」的 socket 要主动探活：15 秒无消息即重连（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes Android Gateway connections appearing ready while silently dropping traffic after a network change.` / `reconnects if no message arrives within the normal 15-second timeout.`）
+
+- **事实**（#216042）：Android 网关连接在网络变化后看起来 ready 却会静默丢流量；现在网络可用时会主动探活 ready socket，若在正常 15 秒超时内没收到消息就重连。
+- **★判据：「连接 ready」不是活性证据**——网络变化后必须用「在 N 秒内真的收到消息」做探活（超时=正常超时）；探不到就重连，不要等下一次请求失败。
+- **提升层**：工具（连接活性探测）／工作流（移动端恢复）。触发词：silently dropping traffic、network change、probe ready sockets、15-second timeout。

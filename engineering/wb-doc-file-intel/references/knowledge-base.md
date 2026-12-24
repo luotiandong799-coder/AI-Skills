@@ -356,3 +356,15 @@
 - **坑三：大整数 ID 走 `JSON.parse` 会失真**（超过 2^53 丢精度，两个不同 ID 变成同一个）——JSONC/JSONL 的查找与精确匹配要按**原文 token** 比，不要先转 number 再序列化。
 - **规则**：改配置文件/带注释的 JSON 时优先**按原文区间打补丁**（或保留注释的 AST），而不是 parse→改→dump。**判重**：大整数 0 命中 · 三坑均 0 命中（上一轮 B-3 管的是**解析读**，本条管**回写**）。重叠约 15%。
 - **提升层**：工具（文本级补丁）／可复用 Skill（结构化文件回写检查）。触发词：OC Path、YAML 注释保留、multiline field、large integer ID、JSONC、JSONL。
+
+## r1590A-1 · 并发导出用各自的临时目录，离开会话要取消过期的分享面板（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Prepares iOS chat transcript exports off the UI thread in separate temporary folders so repeated exports do not overwrite each other and leaving the chat cancels stale share sheets.`）
+
+- **事实**（#215927）：iOS 会话记录导出放到 UI 线程外、各自独立的临时文件夹，重复导出不会互相覆盖；离开会话会取消过期（stale）的分享面板。
+- **★判据：导出产物要按「这次导出」隔离目录**，不能共用一个固定文件名/目录（并发或连点会互相覆盖）；用户离开后，旧导出的分享面板应作废，避免把过期内容发出去。
+- **提升层**：工具（导出隔离）／工作流（离开即取消）。触发词：transcript export、separate temporary folders、overwrite each other、stale share sheets。
+
+## r1590A-3 · 已声明超限的文件在读内容前就拒绝，未知大小才走流式校验（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Rejects Android document and audio imports that already report a size above the upload limit before opening and reading their contents, while keeping the existing limits and streaming checks for unknown sizes.`）
+
+- **事实**（#216067）：Android 端在打开并读取文件内容之前，先拒绝已经报告超过上传上限的文档与音频导入；上限照旧，只有大小未知时才走流式检查。
+- **★判据：声明大小超限 → 打开前就拒**（不为必然失败的导入读整份内容）；大小未知时才有必要边读边数。
+- **提升层**：工具（上传前置校验）／工作流（省流量与内存）。触发词：already report a size above the upload limit、before opening and reading、streaming checks for unknown sizes。
