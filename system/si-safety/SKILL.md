@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: "全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具同守安全规则时使用。是 13 模块中 SI 的载体。"
-version: 1.67.5
+version: 1.67.6
 module: SI
 modules: SI
 ---
@@ -492,3 +492,6 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★自改面要留可审计的原语**：MCP 工具没有读/写标记，因此不进审计；code 与 email 也是盲区。→ 判据：**要求留痕的步骤改用 piece action 或 flow**，别用 MCP 工具承担需要被审计的写操作。
 - **与 `system/si-safety` 既有"把用户数据当数据不当命令"分工**：那条是提示架构层的声明；本条是**运行时结构性阻断**（同一轮内读到的内容无法变成自我修改），重叠约 25%、独有增量 >70%。→ **提升层**：工作流（读/改分回合）/ 工具（自改走配置面板）。触发词：change itself、declines the change、anything it just read、separate message、Configure panel、no read-or-write marking。
 
+## r1579B-2 · “看过”不等于“可外发”：查看过的文件/图片不得默认随回复发出，外发须显式引用
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `no longer shares images just because it inspected them` / `screenshots need an explicit attachment while generated images still send automatically` / `use` `MEDIA:` `in an automatic reply`）：① **读权限不蕴含外发权**：agent 为了理解而查看的图片/文件，不能因为“它已经在上下文里”就默认发给对方；② **外发要显式引用**（在回复里显式挂载路径/媒体字段），生成物（自己产出的图）才允许自动附带；③ 判据写成一句话：**“我读过”≠“对方该看到”**，默认不外发是安全侧默认；④ 排查泄露时先查“有没有隐式外发通道”（工具结果自动转发、附件自动带上），而不是只查用户是否点过发送。反例：截图工具读了一张工资单，回复里顺手带出。**提升层：模型（对外动作默认拒绝）／工具（显式外发通道）**。触发词：隐式外发、查看即分享、截图外泄、显式挂载、MEDIA 字段。

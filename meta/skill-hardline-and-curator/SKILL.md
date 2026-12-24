@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.15.17
+version: 1.15.18
 modules: KI,MI
 agent_created: true
 module: KI
@@ -346,3 +346,7 @@ description: >-
 - **★重启前给在飞工作留收尾时间**：受支持的重启会**先让被跟踪的工作跑完再交接**，不硬切。
 - **判重**：`dry-run` 全库 172 文件多为工具参数语境、`unknown ownership` 3 处均指 Gateway 启动条件、`admin-owned service` 0 · `package-manager lifecycle` 0。与 §r1572C-4 分工：那条讲**升级后**的在飞版本与回滚产物，本条讲**替换前**的体检与拒装。重叠约 30%。**提升层**：工作流（升级前置门）／可复用 Skill。
 - 触发词：升级前体检、Node/包管理器归属、拒装但旧版可跑、dry-run 真只读、服务定义有主、所有权不明停手。
+
+## r1579B-4 · 技能合并的否决条件：合并会丢“可复用的示例或依赖”时，不合并
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `keep proven decision rules for recurring tasks` / `avoid merging overlapping skills when useful examples or dependencies would be lost`）：合并重叠技能是默认动作，但有两个不可让渡的资产：**能直接跑的示例**与**已被引用的依赖**。判据——**① 先判“合并会不会删掉示例/依赖”**，会就保留两份，并在描述里写清分工（谁负责什么场景），让路由不歧义；**② 保留已被验证的决策规则**：反复任务里跑通过的那条判据不能被“更通用的表述”覆盖掉；**③ 合并的前提是“示例与依赖可迁移”**，不是“文字可压缩”；④ 若两份技能重叠 >60% 但各有独有示例，正确做法是**合并正文 + 示例全留**，不是删一份。反例：为减少数量把两个技能压成一个，跑通过的样例随之消失。**提升层：可复用 Skill（技能治理／合并不丢资产）**。触发词：技能合并、示例丢失、依赖断裂、决策规则保留、重叠不必然合并。

@@ -522,3 +522,6 @@
 
 - 要点（来源：同上；逐串命中 `Fixes Learn from chat history stopping at an empty conversation` / `OpenClaw continues learning from the other chats and can revisit the empty one once it has messages`）：批处理里"当前这一项没有内容"是最常见的伪失败——它不是错误，只是这一项现在没料。判据——**① 空项跳过继续**，绝不 return/break，否则后面所有项都被跳过而报告只说"处理失败"；**② 把空项登记成待回访**，等它具备内容时再处理（可幂等重入）；**③ 区分"空"与"读失败"**：前者跳过并记录，后者计入失败计数并触发告警，否则真正的故障被当成空项静默吞掉；**④ 报告要分三栏**：已处理 / 跳过（空）/ 失败。反例：第一条会话为空就结束整个学习过程。**提升层：工作流（批处理控制流）／可复用 Skill（批量任务三栏报告模板）**。触发词：空项中止、遍历提前退出、跳过继续、待回访、空与读失败不分。
 
+## r1579B-1 · “保存”多为整篇替换：读一半再写＝丢数据（docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `Saving scratch notes replaces all their text, so include any existing notes you want to keep` / `the agent now gets instructions to read them in full with` `scratch_get` `before replacing them`）：定时任务的临时笔记（scratch notes）是**整篇覆盖**语义。判据——**① 写之前先确认语义**：覆盖还是追加，差一个词的代价是整篇丢失；**② 部分读不能配整篇写**：只读了一段就把那段写回去，等于把没读的部分删掉——超长时系统要求先完整读取再替换，这条同样适用于人和 agent；**③ 要把“要保留的原文”包含进新内容里**，而不是指望旧内容会留下；**④ 迁移/改版时正文要带上已有笔记**，否则一次保存把所有历史清空。反例：只看到提示里截断的前 500 字就重写整篇。**提升层：工具（写入语义）／工作流（读全再写全）**。触发词：整篇替换、scratch notes、部分读、覆盖丢失、先读全再写。

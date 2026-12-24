@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.52
+version: 1.4.53
 agent_created: true
 module: VI
 modules: VI,SI
@@ -491,3 +491,6 @@ description: >-
 
 - 要点（来源：同上 `releases/2026.12.12`；逐串命中 `Finding a message or the latest reply in an archived conversation can be faster when it is near the end` / `These lookups verify only the parts they read` / `Full reads, restores and integrity checks still verify the entire archive` / `Rebuilding search skips message bodies from inactive branches when it can`）：同一份归档，"查一条消息"与"恢复整档"的校验成本应当差一个数量级，但结论的可信度不能混用。判据——**① 分级三档**：定位/查询只校验实际读到的片段；索引重建只处理活跃分支；全读、恢复、完整性检查必须校验全档；**② 报告必须写明本次是哪一档**，"检查通过"不带档位等于没说；**③ 不许拿低档结论顶高档要求**：按需查通过不能证明归档完整，重建索引跳过非活跃分支不能证明那些分支没坏。反例：用"抽查一条能打开"回答"归档是否完好"。**提升层：输出校验（校验深度与结论强度匹配）／工具（分级读取接口）**。触发词：完整性检查、抽查、按需读、跳过非活跃分支、结论强度。
 
+## r1579B-3 · 批量校验是“整批拒绝”语义时，必须能定位到被标记的那一条再重交
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `cause the contradiction check to reject a whole batch` / `Review the flagged item before resubmitting`）：一致性/矛盾类检查常按“批复”结算：**一条命中，整批被打回**。判据——**① 拒绝必须带条目定位**（哪一条、命中哪条规则），否则重交只是把同一批再撞一次；**② 重交前先看被标记那条**，改正它而不是重写整批；**③ 一条“确实正确的修改”也可能触发矛盾检查**——校验的是批内一致性，不是单条真值，别把批拒绝读成“我的修改错了”；**④ 报告里要区分“整批拒绝”与“整批失败”**：前者是内容冲突（改内容），后者是系统错（重试）。反例：被打回就整批重发十次。**提升层：输出校验（批量拒绝的定位与语义）／工作流（重交前置检查）**。触发词：整批拒绝、矛盾检查、条目定位、重交、批内一致性。
