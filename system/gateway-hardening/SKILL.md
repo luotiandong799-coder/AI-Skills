@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.39
+version: 1.18.40
 agent_created: true
 module: SI
 modules: SI
@@ -14,7 +14,6 @@ description: >-
 ---
 # 网关与本地服务加固
 **一句话结论：加固不是"多开几个开关"，而是先把暴露面收到"只有必要方能到"，再承认自带限流只防猜不防量、体积上限必须硬失败、令牌只在哈希与安全 cookie 里。**
-
 ## r1389B-1 · 暴露面先收窄：默认不必公开可达，只对三方可达
 - **来源**：Pipedream《Security Hardening》（pipedream.com/docs/conduit/deploy/hardening，176,820 B，2026-12-17 r1389B 实拉；命中 `Nothing in Conduit requires public reachability` / `reachable by exactly three parties … browsers, their AI clients, and (if used) the identity provider` / `only the user's browser needs to reach the provider` / `set CONDUIT_TRUSTED_PROXIES so audit records and per-IP limits attribute requests to real clients`）。
 - **★内部工具的正确默认是私网/VPN**：服务只需被三类主体访问——用户的浏览器、他们的 AI 客户端、（若用）推 SCIM 的身份提供商；公开可达是例外不是前提。
@@ -497,3 +496,4 @@ description: >-
 - **r1590A-6** 显式写出的 `:22` 不能被默认值归一化吞掉（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes saved Linux Gateway SSH profiles dropping an explicitly entered `:22`, which could silently connect through a different port from your OpenSSH host alias.`）→ 全文见 `references/knowledge-base.md` §r1590A-6；本行仅留路由。
 - **r1590C-3** 路径匹配按「段」精确：/hooks/j 不能撞上设备加入的 j 段限流（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes the Gateway device-join handler intercepting unrelated hook, plugin, canvas, and Control UI HTTP paths containing a `j` segment (such as `/hooks/j`) and charging them against the device-join rate limit.`）→ 全文见 `references/knowledge-base.md` §r1590C-3；本行仅留路由。
 - **r1591B-4** recover-lock 要穷尽锁的位置：漏掉系统临时目录里的旧锁，照样挡住 Doctor 并让更新回滚（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw gateway recover-lock` missing old Linux locks in the system temporary directory that can block Doctor and roll back updates.`）→ 全文见 `references/knowledge-base.md` §r1591B-4；本行仅留路由。
+- **r1591C-3** 配置变更同时重载插件和频道时别互相等：两条重载串成串行会把回话/频道重启卡到 5 分钟（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Fixes replies and channel restarts stalling for up to five minutes when a configuration change reloads both a plugin and a channel.`）→ 全文见 `references/knowledge-base.md` §r1591C-3；本行仅留路由。

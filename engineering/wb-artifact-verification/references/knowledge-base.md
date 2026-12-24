@@ -7884,3 +7884,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★验收**：一次回复带 3 个附件、接收方只能读 1 个，结果必须是正文到达 + 2 条失败说明，且不泄露被剔除附件的名字之外的元数据。
 - **提升层**：工作流（部分成功降级）／工具（接收方权限判定）。触发词：附件过滤、接收方可读、部分成功、失败说明、逐附件判定。
 
+
+## r1591C-1 · 补丁以空行开头时，空行是用来定位锚点的：锚点行不在就整次编辑失败、文件一字不改，不能把改动落到文件末尾（来源：openclaw releases 2026.12.20 §Other Bug Fixes；逐串命中 `Fixes file edits landing at the end of a file when a patch starts with blank lines that should locate the insertion. If those lines are missing, the edit now fails without changing the file.`）
+
+- **事实**（#227648）：补丁以若干空行开头时，这些空行本应用来定位插入点；旧实现锚点行缺失时把编辑落到了文件末尾。修后锚点缺失→编辑失败，文件保持原样。
+- **★判据：定位锚点找不到就失败，不允许「找个末尾兜底」**——带空行的上下文锚点是定位条件，不是可忽略的空白；编辑工具必须做到「要么改对、要么一字不改」，落错位置比失败更糟。
+- **提升层**：工具（补丁锚点语义）／工作流（编辑后校验）。触发词：patch starts with blank lines、locate the insertion、fails without changing the file。

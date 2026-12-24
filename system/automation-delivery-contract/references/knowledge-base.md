@@ -587,3 +587,9 @@
 - **事实**（#216138）：静默（silent）子任务完成会在父会话里触发一条假的「could not be delivered」警告；修后不再误报。真的未投递的 follow-up 通知也改写为「状态已保存，下一轮处理」，不再要求用户回复。
 - **★判据：投递提示只能由「真的没投出去」触发**；静默完成=成功不打扰。未投递通知要说明「已存档、下轮续」，不要向用户要一个没用的回复。
 - **提升层**：工作流（投递回执语义）／可复用 Skill（通知文案）。触发词：silent child completion、could not be delivered、saved for the next turn。
+
+## r1591C-6 · 定时触发器的条件检查要以「已批准的工具」跑：创建它的对话回合结束，不收回这份工具权限（来源：openclaw releases 2026.12.20 §Automations and Scheduling；逐串命中 `Fixes scheduled triggers that could no longer check their conditions with approved tools after the chat turn that created them ended.`）
+
+- **事实**（#230844）：建触发器的那个对话回合结束后，定时触发器就没法再用当时已批准的工具去检查它的条件；修后能按批准的工具检查。
+- **★判据：定时任务的权限跟着「这份批准」走，不跟着「那个回合的生命周期」走**——回合结束了就收回工具，触发器下次醒来只会看到「条件检查不了」。创建时把批准的工具与触发器一起持久化。
+- **提升层**：工作流（触发器权限持久化）／工具（条件检查）。触发词：scheduled triggers、check their conditions、approved tools、chat turn ended。

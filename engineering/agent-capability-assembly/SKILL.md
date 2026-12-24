@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.16
+version: 1.48.17
 modules: OI,KI
 agent_created: true
 module: OI
@@ -12,7 +12,6 @@ description: >-
   当要配置个人 agent 的知识库与工具、决定某段内容放指令还是放知识、或排查"配了工具却没留痕/知识从不被查"时使用。
   触发词：知识库与指令分层、what's true vs how to behave、活表 vs 文件、检索触发句、工具粒度、入参三态、flow as tool、审计盲区。
 ---
-
 # Agent 能力装配
 **一句话结论：能力面 = 指令（怎么做/何时查）+ 知识（什么是真的，按需检索）+ 工具（单个动作、参数三态、关键步骤做成可审计的 flow）；四样混在一起就是既贵又查不到、也留不下痕。**
 
@@ -497,3 +496,4 @@ description: >-
 - **r1589A-4** 被能力上限钳制时报告请求/上限/生效三值，并点名是哪套配置施加的（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Distinguishes a model profile’s preferred reasoning level from one you requested when the model supports only a lower level` / `Shows which profile the CLI used for a completed turn` / `omits the profile if the prompt opted out or replaced the system prompt`）→ 全文见 `references/knowledge-base.md` §r1589A-4；本行仅留路由。
 - **r1589B-2** 精确模型名必须赢过别名：别名排在前也不得改账号（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Fixes media requests using the wrong account when an alias appears before the exact model name in your settings` / `This could send a work transcription to a personal account`）→ 全文见 `references/knowledge-base.md` §r1589B-2；本行仅留路由。
 - **r1590B-5** 本地「auto」默认值不要原样透传给下游枚举——应省略字段（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Deepgram Flux Multilingual (`deepgram/flux-general-multi`) sending `language_hint=auto` when the shared audio language is set to `auto`, omitting the hint so automatic language detection can run while keeping explicit hints intact.`）→ 全文见 `references/knowledge-base.md` §r1590B-5；本行仅留路由。
+- **r1591C-5** 给机器读的 JSON 结果里不许混交互提示；非交互的登录/登出要直接告诉人缺哪个插件、怎么装（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps plugin installation prompts out of JSON results for directory and channel capability checks. Noninteractive channel sign-in and sign-out now explain how to install a missing plugin.`）→ 全文见 `references/knowledge-base.md` §r1591C-5；本行仅留路由。

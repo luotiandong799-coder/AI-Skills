@@ -659,3 +659,9 @@
 - **事实**（#216947）：Deepgram Flux 多语种：当共享音频语言是 `auto` 时，过去把 `language_hint=auto` 发给上游；现在省略该 hint，让自动语种检测跑起来，同时保留显式指定的 hint。
 - **★判据：本地「自动/默认」不是一个合法枚举值**——把 `auto` 翻译成「不传这个参数」，而不是原样透传；用户显式选择的值照传。
 - **提升层**：工具（参数适配层）／工作流（配置翻译）。触发词：language_hint=auto、omit the hint、explicit hints intact、透传。
+
+## r1591C-5 · 给机器读的 JSON 结果里不许混交互提示；非交互的登录/登出要直接告诉人缺哪个插件、怎么装（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps plugin installation prompts out of JSON results for directory and channel capability checks. Noninteractive channel sign-in and sign-out now explain how to install a missing plugin.`）
+
+- **事实**（#230868）：目录与频道能力检查的 JSON 结果里混进了插件安装提示；修后清出。非交互式频道登录/登出改为直接说明缺哪个插件、怎么装（交互终端：`openclaw channels add --channel <id>`；无人值守：带凭据 flag 或 `--use-env`）。
+- **★判据：机器可读输出只放数据，人看的提示走 stderr/单独字段**；非交互路径遇到缺件，要在错误里说清「缺什么＋怎么补」——不能只丢一句交互提示然后没人能回答。
+- **提升层**：工具（输出通道分离）／可复用 Skill（非交互错误文案）。触发词：JSON results、plugin installation prompts、noninteractive、channels add --channel。

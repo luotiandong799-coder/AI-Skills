@@ -597,3 +597,9 @@
 - **事实**（#201893）：`openclaw gateway recover-lock` 没清系统临时目录里的旧 Linux 锁，这些锁会挡住 Doctor 并导致更新回滚；修后一并覆盖。
 - **★判据：一个「清锁/恢复」命令必须穷尽锁可能落的每一处**（数据目录 + 系统临时目录 + 运行时目录）；漏一处就等于这个命令白跑，而且症状出现在几步之后的 Doctor/更新里。
 - **提升层**：工具（锁位置枚举）／工作流（崩溃恢复）。触发词：recover-lock、Linux locks、system temporary directory、Doctor、roll back updates。
+
+## r1591C-3 · 配置变更同时重载插件和频道时别互相等：两条重载串成串行会把回话/频道重启卡到 5 分钟（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Fixes replies and channel restarts stalling for up to five minutes when a configuration change reloads both a plugin and a channel.`）
+
+- **事实**（#228882）：一次配置变更同时重载插件（plugin）与频道（channel）时，回话与频道重启会卡住最长五分钟；修后不再互相阻塞。
+- **★判据：并行的重载不要做成互相等待**——多个组件一起重载时，把「谁先谁后、谁等谁」写清楚：互不依赖就并行，需要依赖就单向；两个重载互相等锁/等请求完成，就是 5 分钟卡顿的来源。
+- **提升层**：工具（重载调度）／工作流（热更新顺序）。触发词：reloads both a plugin and a channel、stalling、five minutes、channel restarts。

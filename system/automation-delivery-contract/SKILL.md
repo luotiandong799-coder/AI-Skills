@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.20
+version: 1.40.21
 agent_created: true
 module: SI
 modules: SI
@@ -14,7 +14,6 @@ description: >-
 ---
 # 定时任务投递契约
 **一句话结论：投递是"有状态的送达"，不是"跑完就算发了"——四态分开报、空结果抑制、Unknown 不重放、结果只落目标会话，四件事缺一件就会出现"重复两份"或"看着跑了其实没送"。**
-
 ## r1390B-1（全文已下沉）
 - 本节完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**投递四态分开报（Delivered=收到确认）、Unknown 不重放、空白目的地不等于关闭投递**。
 
@@ -497,3 +496,4 @@ description: >-
 - **r1587C-7** 环境不满足任务要求就报原因，不许换到更宽松的环境里跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops the Agents API from running scheduled commands in its own environment when the job requires the Gateway` / `If the Agents API can’t enforce a job’s tool limits, the error now tells you to choose an authorized alternative that can keep those limits`）→ 全文见 references/knowledge-base.md §r1587C-7；本行仅留路由。
 - **r1590C-2** 迟到超过 3 小时的定时结果：入历史但不播报到聊天，Run now 例外照发（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes automatic main-session cron reminders still announcing stale results to chat when a Gateway restart delays them past the existing three-hour delivery limit.` / `Results still save in conversation history with the late-delivery reason, and Run now continues to deliver immediately.`）→ 全文见 `references/knowledge-base.md` §r1590C-2；本行仅留路由。
 - **r1591A-5** 静默完成的子任务别误发「无法投递」；真未投递的提醒就说「已存入下一轮」，别要求用户回复（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes silent child completions triggering a false "could not be delivered" warning in the parent chat, and updates genuine undelivered follow-up notices to explain that status was saved for the next turn instead of asking for an unnecessary reply.`）→ 全文见 `references/knowledge-base.md` §r1591A-5；本行仅留路由。
+- **r1591C-6** 定时触发器的条件检查要以「已批准的工具」跑：创建它的对话回合结束，不收回这份工具权限（来源：openclaw releases 2026.12.20 §Automations and Scheduling；逐串命中 `Fixes scheduled triggers that could no longer check their conditions with approved tools after the chat turn that created them ended.`）→ 全文见 `references/knowledge-base.md` §r1591C-6；本行仅留路由。

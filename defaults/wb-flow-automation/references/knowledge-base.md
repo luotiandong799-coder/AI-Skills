@@ -584,3 +584,9 @@
 - **★判据：「静默」判定要落在本轮最终输出上，子结果默认只作内部材料**：父级说 NO_REPLY 就什么都不发（也不拿子原文当摘要存）；要对外发子结果必须由父级显式转述。
 - **与 automations 交付契约的 NO_REPLY 条分工**：那条管「什么算不可投递」，本条管「静默时子结果的归属」。触发词：silent scheduled automations、agents.run()、NO_REPLY、child's raw answer、run summary。
 - **提升层**：工作流（静默与子结果归属）／工具（run summary 来源）。
+
+## r1591C-4 · 排队的 follow-up 必须钉住原会话：插件投递按「排队时的聊天」定向，不然会发到错的会话里（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps the original chat attached to queued follow-ups so plugins can deliver them to the right conversation, including on Telegram and Feishu.`）
+
+- **事实**（#219229）：排进队列的 follow-up 原本会丢掉自己属于哪个聊天，插件无法把它们投回正确的会话（Telegram、飞书都中招）；修后队列条目自带原会话。
+- **★判据：排队时就要把「投递目标」写进条目**——只要经过队列或异步投递，发送方/会话 ID 就是消息的一部分，不能等到发送时再「猜当前会话」（那时用户可能已经切走）。
+- **提升层**：工作流（队列路由）／工具（消息定向）。触发词：queued follow-ups、original chat attached、deliver to the right conversation、Telegram/Feishu。

@@ -13342,3 +13342,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#216128）：大规模或相互重叠的子代理批量收集，会返回被截断的「不可用」预览，尽管完整答案就在转录里；修法给并发读转录设了上限（bounding concurrent transcript reads）。
 - **★判据：批量收割结果 ≠ 一次性把转录全读进内存**——并发打开转录数要有上限，分批读完；看到「预览不可用」先怀疑并发读把结果挤掉了，别当成真的没有答案。
 - **提升层**：工具（批量收集的并发上限）／工作流（结果收割）。触发词：batch collection、truncated unavailable previews、bounding concurrent transcript reads。
+
+## r1591C-2 · 同一张图同时以路径和等价媒体引用给出，只能计一次：附件额度按「内容等价」去重（来源：openclaw releases 2026.12.20 §Other Bug Fixes；逐串命中 `Stops the same image counting twice against the image limit when you supply both its path and an equivalent media reference.`）
+
+- **事实**（#227595）：同一张图既给了路径、又给了等价媒体引用时，被按两张计进图片上限；修后只计一次。
+- **★判据：额度按「资源内容」计，不按「引用次数」计**——同一文件的路径形式与引用形式是同一份，入账前先做等价归一（同一路径/同一哈希）。否则用户一份素材被算两次，莫名其妙撞上限。
+- **提升层**：工具（附件去重计量）／工作流（上下文预算）。触发词：image limit、counting twice、equivalent media reference。

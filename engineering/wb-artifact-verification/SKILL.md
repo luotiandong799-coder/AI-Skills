@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.14
+version: 2.607.15
 agent_created: true
 module: VI
 modules: VI
@@ -496,3 +496,4 @@ modules: VI
 ## r1583C-3 · “我读过”不等于“我可以发”：检视过的图片不自动共享，只有显式附件或自己生成的才外发（来源：docs.openclaw.ai/releases/2026.12.15（Security · Private images 段，Codex inspected images 条）；逐串命中 `no longer shares images just because it inspected them`／`MEDIA:<path>`／`explicit attachment`；全文见 references/knowledge-base.md §r1583C-3，本行仅留路由）
 ## r1584C-2 · 附件重发的新鲜度判据是 size/mtime，不是路径；校验能力缺失时发旧副本并说明（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段，同轮重写文件再发要发新版条）；逐串命中 `Sends the updated attachment when an agent rewrites a local file and sends it again in the same turn`／`detect a change in size or modification time`／`can still send the earlier copy`；全文见 references/knowledge-base.md §r1584C-2，本行仅留路由）
 ## r1585B-5 · 附件按接收方读权限逐个过滤：剔除不可读的，正文照发并明示失败（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `Leaves out local files the requesting room cannot read when a reply goes back to that room in the same session` / `The room still gets the text and a failure notice`；全文见 references/knowledge-base.md §r1585B-5，本行仅留路由）
+- **r1591C-1** 补丁以空行开头时，空行是用来定位锚点的：锚点行不在就整次编辑失败、文件一字不改，不能把改动落到文件末尾（来源：openclaw releases 2026.12.20 §Other Bug Fixes；逐串命中 `Fixes file edits landing at the end of a file when a patch starts with blank lines that should locate the insertion. If those lines are missing, the edit now fails without changing the file.`）→ 全文见 `references/knowledge-base.md` §r1591C-1；本行仅留路由。
