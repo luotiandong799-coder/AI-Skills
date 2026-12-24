@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.13
+version: 1.48.14
 modules: OI,KI
 agent_created: true
 module: OI
@@ -485,7 +485,6 @@ description: >-
 
 - 见 references/knowledge-base.md §r1580B-2（授权按工具身份不按名字，别名撞名即越权）。
 ## r1581C-2 · 名字解析命中多个就是失败：不许取第一个；比较前先归一大写与标点（来源：同上 `releases/2026.12.16`，逐串命中 `Stops ClickClack from sending to the first match when several workspaces or channels share a name` / `Choose a unique name or one of the IDs shown in the error` / `Applies the receiving Telegram bot’s group rules even when account names differ only in punctuation or capitalization` / `IMAP no longer skips otherwise eligible mail just because the trusted authentication server’s name differs in capitalization`）
-
 - **★“取第一个匹配”= 静默发错人**：多个工作区/频道同名时，按名字解析到第一个，会把消息投进错误的目标，而且**没有任何报错**。正确做法：**歧义即失败**，报错里列出候选及其 ID，要求用唯一名或 ID 重试。
 - **★“找不到”与“有歧义”是两种错误，不能合一**：前者该建议新建，后者该建议指定。把两者都落到“回退第一个”是最常见的错。
 - **★比较前归一化**：账号名只在标点或大小写上不同（`ops-team` / `Ops Team`）、受信服务器名大小写不同，都不该被当成两个不同的目标。归一化规则要**只用于匹配**，展示与存储仍保留原名（否则重命名会改坏外部引用）。
@@ -498,3 +497,4 @@ description: >-
 ## r1584B-3 · 能力不足时的降级三原则：执行降级不失败、用户偏好不被篡改、降级必须显式可见（来源：docs.openclaw.ai/releases/2026.12.13（Models and Providers 段 speed 超限回落条 + Web UI 段 New Session 默认项条）；逐串命中 `saved speed exceeds known model limits`／`Your saved preference stays the same`／`submitting Ultrafast instead of Standard`；全文见 references/knowledge-base.md §r1584B-3，本行仅留路由）
 ## r1584C-4 · 热重载的边界：新任务用新配置，在飞任务沿用原配置，不得中途换（来源：docs.openclaw.ai/releases/2026.12.19（Plugins 段，Gateway 不重启重载插件时在飞工作保留原设置条）；逐串命中 `plugins using outdated settings or failing to reach a replaced plugin`／`Work already in progress keeps its original settings`；全文见 references/knowledge-base.md §r1584C-4，本行仅留路由）
 - **r1587B-5** 内置 MCP capture 不得覆盖本次运行选定的工具限制与登录方式；读不到选定设置就失败（来源：openclaw releases 2026.12.11 §Models and Providers；逐串命中 `Fixes bundled MCP capture overwriting the tool restrictions and sign-in method selected for a Gemini CLI run. If OpenClaw cannot read the selected settings, the run fails instead of using older settings`）→ 全文见 references/knowledge-base.md §r1587B-5；本行仅留路由。
+- **r1589A-4** 被能力上限钳制时报告请求/上限/生效三值，并点名是哪套配置施加的（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Distinguishes a model profile’s preferred reasoning level from one you requested when the model supports only a lower level` / `Shows which profile the CLI used for a completed turn` / `omits the profile if the prompt opted out or replaced the system prompt`）→ 全文见 `references/knowledge-base.md` §r1589A-4；本行仅留路由。

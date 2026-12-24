@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.36
+version: 1.23.38
 agent_created: true
 module: SI
 modules: SI
@@ -483,10 +483,8 @@ description: >-
 
 - 见 references/knowledge-base.md §r1581A-1（失败计数按原因分桶、退役即暂停重连并清凭据）。
 ## r1581A-2 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥
-
 - 见 references/knowledge-base.md §r1581A-2（只报 provider 级错误、不回显值；修复不追溯历史日志）。
 ## r1581B-5 · 限流是“能力级”的：只有聊天模型撞限额时，转录仍走首选账号，不得把录音发去备用账号（来源：docs.openclaw.ai `releases/2026.12.14`，38,366 B / 3,227 词，2026-12-24 r1581B 一手实拉；逐串命中 `Keeps OpenAI transcription on your preferred account when only a chat model hits its rate limit, instead of sending the recording to a backup account`）
-
 - **★限额的粒度是“模型/能力”，不是“账号”**：某个聊天模型撞了速率限制，不代表同一账号下的转录能力也不可用。把整个账号降级到备用账号，等于**为了绕开一个限额，把用户的录音发给了另一个账户**。
 - 判据：**降级前先问“到底是哪一项能力被限”**；只对命中的那项换路，其余保持首选账号不动。
 - 更严的一条：**换账号是数据外发动作**，不是纯路由动作——涉及录音、附件、私有文本的能力，换账号必须由人显式同意，不能因为限流自动发生。
@@ -498,3 +496,5 @@ description: >-
 - **r1586A-5** 状态刷新只依赖本域凭据：跨域 await 会让"缺一个 key"表现成"登录转圈"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223724）；逐串命中 `Fixes provider sign-in and account status refreshes waiting for unrelated web search or fetch credentials` / `waiting for unrelated web search or fetch credentials`）→ 全文见 references/knowledge-base.md §r1586A-5；本行仅留路由。
 - **r1587B-1** 打码要覆盖机器可读通道：--json 里不再给完整 hook/push token（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Masks tokens in Gmail webhook setup summaries, so scripts reading --json no longer receive full hook or push tokens`）→ 全文见 references/knowledge-base.md §r1587B-1；本行仅留路由。
 - **r1587C-3** 定时监视用谁的身份读：CLI 创建的走 agent bot，渠道内发起的走本人账号（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Lets dashboard watches you create from a paired command-line client read Discord through the scheduled agent’s bot instead of your account` / `Watches requested from a channel or limited to conversation participants still use the owning account`）→ 全文见 references/knowledge-base.md §r1587C-3；本行仅留路由。
+- **r1589A-3** 凭据预检只查解析后实际会用到的备份（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Checks credentials for the backup models your automatically selected agent actually uses` / `flagging an unused shared backup`）→ 全文见 `references/knowledge-base.md` §r1589A-3；本行仅留路由。
+- **r1589A-6** 未就绪≠未认证：列表没加载出来提示刷新，不弹登录（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Fixes unnecessary sign-in prompts when you choose a native model in chat or the model picker just after a Gateway restart` / `If the model list cannot load, OpenClaw suggests refreshing it instead`）→ 全文见 `references/knowledge-base.md` §r1589A-6；本行仅留路由。

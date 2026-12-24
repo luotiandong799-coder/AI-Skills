@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.34
+version: 1.11.35
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -488,7 +488,6 @@ python execution_intelligence.py selftest                                  # 8 �
 
 
 ## r1540A-1 · 重试的第一问不是"重几次"而是"允不允许重"：结果未知的非幂等动作一律不重试（来源：docs.openclaw.ai `concepts/retry.md`（8,541 B），2026-12-23 r1540A 实拉；逐串命中 `It avoids retries that could send a message twice or repeat a completed action` / `Each request (send, upload, reaction, poll, or sticker) is retried on its own. Completed steps of a longer flow are not repeated` / `New messages retry only on flood control (429), or when the request provably never started` / `After a reset, timeout, or lost response, OpenClaw does not resend, because that could post a duplicate` / `A retry continues from the saved transcript. Completed tool calls are not run again, and an unfinished tool call never runs` / `push` and `pull` are never retried, because the remote may have accepted the first attempt / `degenerate_output`；全库 `provably never started` 0 · `degenerate_output` 0）
-
 - **★先分类再定次数**：能重试的前提是"重做一次 ≡ 做一次"。发消息、下单、推 commit、`push`/`pull` 属"远端可能已接受"，**结果未知就只报状态不重发**；只有可证明"从未开始"（连接被拒、429 限流）才许重试；重试要从存档 transcript 续，**已完成的工具调用不重跑、未完成的永不执行**，并把"结果未知的动作先核实再重做"写进给模型的提示。
 - **★按失败类给不同上限**：限流 15 次；共享组织 TPM 15 秒内 2 次后转 fallback；其他临时故障 90 秒内 8 次；连接被拒 2 次；模型无响应 1 次（无 fallback 2 次）；配额耗尽立即换凭据；计费/鉴权/拒答与空体 400/422 **不重试**；等待从约 1 秒起涨，封顶限流 60 秒、其他 30 秒；有 fallback 时"运行超时用掉一半"即停重试。
 - **★退化输出单独收口**：工具调用里无限重复空白会被截停、最多重试一次，仍失败即以 `degenerate_output` 结束本轮——本轮早前动作可能已完成，续跑前先核实。
@@ -498,3 +497,4 @@ python execution_intelligence.py selftest                                  # 8 �
 - **r1586B-3** 启动期依赖未就绪 ≠ 能力失败：可重试，且不许报“所有模型都失败”（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #223352 / #223198）；逐串命中 `Fixes chats losing access to plugins as they start` / `chats and scheduled jobs can retry instead of reporting that every model failed before reaching a provider`）→ 全文见 references/knowledge-base.md §r1586B-3；本行仅留路由。
 - **r1588B-1** 群发附件部分被拒：逐件回报「哪些到了、哪些失败」，被拒只重试一次，连接一断就停不赌重复（来源：openclaw releases 2026.12.20 §Messaging；逐串命中 `Keeps sending the other files when Telegram rejects an attachment, even when OpenClaw has to split a photo album. / OpenClaw retries rejected files once and reports persistent failures. / If the connection drops, it stops rather than risk sending duplicates. / The message tool tells the agent which files arrived and which failed.`）→ 全文见 references/knowledge-base.md §r1588B-1；本行仅留路由。
 - **r1588C-6** 新一次尝试在模型作答前就失败时，不得把上一次的回复当作本次结果；hook 改写/抑制也不触发二次投递（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Stops plugins from reporting an earlier reply as the result of a new attempt that failed before the model answered. / Hooks can also edit or suppress the reply without triggering another delivery attempt.`）→ 全文见 references/knowledge-base.md §r1588C-6；本行仅留路由。
+- **r1589A-5** 选中的目录被新版替换：重试一次，无替代就报取消（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Retries native model selection once when a newer catalog replaces the one in use` / `Reports cancellation instead of a generic error if no current replacement is available`）→ 全文见 `references/knowledge-base.md` §r1589A-5；本行仅留路由。

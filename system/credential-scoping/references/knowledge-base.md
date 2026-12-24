@@ -604,3 +604,15 @@
 - **规则**：代理身份的选取写清触发入口（CLI/agent 自动建 vs 渠道内人工发起）与受众范围（限定参与者=用本人）；改身份前先问“这次读取代表谁”。
 - **判据**：建两个 watch（CLI 建 vs 渠道内建），断言读 Discord 的身份分别为 bot 与 owner。
 - **提升层**：工具（身份选取）／可复用 Skill（watch 身份检查）。触发词：dashboard watch、bot 身份、paired CLI、owning account、watch 用谁的身份。
+
+## r1589A-3 · 凭据预检只查解析后实际会用到的备份（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Checks credentials for the backup models your automatically selected agent actually uses` / `flagging an unused shared backup`）
+
+- **事实**（#231097）：`openclaw models status --check` 在「隐式 agent 提供主模型」时，只检查自动选中 agent **实际会用到**的备份模型的凭据——既不会漏掉必需的登录，也不会把用不到的共享备份标成问题；共享设置的展示界面不变。
+- **★判据：预检的检查集合 = 解析后实际会走的那条路径的集合**（与执行同源）。比执行集大 → 误报（用户被赶去修一条根本不会走的路）；比执行集小 → 漏报（到用时才炸）。别为了省事「全量都检一遍」。
+- **提升层**：工具（凭据预检）／工作流（预检集合与执行同源）。触发词：backup models、credential check、unused shared backup、precheck scope。
+
+## r1589A-6 · 未就绪≠未认证：列表没加载出来提示刷新，不弹登录（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Fixes unnecessary sign-in prompts when you choose a native model in chat or the model picker just after a Gateway restart` / `If the model list cannot load, OpenClaw suggests refreshing it instead`）
+
+- **事实**（#230928）：Gateway 刚重启后，在聊天或模型选择器里选 native model 不再弹多余的登录提示；若模型列表加载不了，改为提示「刷新一下」。
+- **★判据：认证提示的触发条件只能是「确认凭据缺失/失效」**。「刚重启」「列表加载失败」「状态没就绪」都是暂态，应提示刷新或重试。把未就绪误报成未登录，会把用户赶去走一遍毫无用处的登录流程。
+- **提升层**：工具（登录/认证提示的触发条件）／可复用 Skill（报错前先分暂态 vs 真失效）。触发词：sign-in prompt、model list cannot load、refresh、transient。

@@ -2911,3 +2911,11 @@
 - **规则**：stalled 只看任务自身的推进（心跳/步骤进度）；外围辅助（摘要、索引、压缩）的耗时单列，不计入停滞判定。
 - **判据**：构造一个超大会话导致摘要慢的用例，任务不得被标 stalled。
 - **提升层**：工具（看门狗归因）／可复用 Skill（stalled 判定）。触发词：stalled、summarize conversation、slow、误判卡死、耗时归因。
+
+## r1589A-1 · 重启恢复时在飞的工具要等结果，不立刻判缺失（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Lets Codex tasks resume after a Gateway restart when a tool was still running` / `Finalizing the turn can take until the tool finishes or the existing deadline expires`）
+
+- **事实**（#231477）：Gateway 重启时若一个工具还在跑，恢复的 Codex 任务会**等它的结果**，而不是立刻当成 missing；收尾可以一直等到工具结束，或等到原有截止期限到点。
+- **★判据：已发出但未返回的工具调用，恢复时属于「仍在执行」而不是「丢失」**。把它当 missing 立刻宣布失败或重发，会带来两种坏结果：用户收到假失败，或者同一副作用被执行两次。正确状态机：`pending → (result | deadline)`。
+- **与既有条分工**：§r658C-6 说 gateway 通用层「没有逐工具调用的重启检查点、未决投递以 unknown outcome 退休」；本条是 Codex 运行时给自己的在飞工具**补了一条等待通道**——有明确可等的结果就等，等不到仍按原 deadline 收口；两条不矛盾，别拿本条去承诺通用层可恢复。
+- **判重**：`in-flight tool` 0 命中；`treating it as missing` 0 命中。与 r1588A-4（失权停跑在飞委派）分工：那条讲失权要停，本条讲未失权时要等。
+- **提升层**：工作流（恢复语义）／工具（在飞调用状态）。触发词：restart recovery、in-flight tool、treating it as missing、deadline。

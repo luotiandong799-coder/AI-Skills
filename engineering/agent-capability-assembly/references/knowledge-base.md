@@ -639,3 +639,10 @@
 - **读不到选定设置就失败（fail-closed），不许退回旧设置**：旧设置那份可能是更宽的一版；"读不到→用老的"是把安全档位静默降级。
 - **判据**：设"选定设置文件不可读"的用例，应报错中止而不是跑成功；跑完后核对 tool 限制与登录方式与选定值一致。
 - **提升层**：工具（配置优先级与 fail-closed）／可复用 Skill（选定 vs 默认 检查）。触发词：bundled MCP capture、tool restrictions、sign-in method、older settings、fail-closed。
+
+## r1589A-4 · 被能力上限钳制时报告请求/上限/生效三值，并点名是哪套配置施加的（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Distinguishes a model profile’s preferred reasoning level from one you requested when the model supports only a lower level` / `Shows which profile the CLI used for a completed turn` / `omits the profile if the prompt opted out or replaced the system prompt`）
+
+- **事实**（#231227）：模型只支持更低推理档时，CLI 会**区分**「profile 的偏好档」与「你请求的档」；一轮完成后显示用的是哪个 profile。/status 可看「偏好档 vs 支持档」；若提示词 opted out 或替换了 system prompt，/context 就不再列 profile。
+- **★判据：钳制（cap）发生时报告三值**——请求 X ／ 模型上限 Y ／ 实际生效 Z——**并点名施加者是哪套 profile**。若用户已 opt-out 或替换了 system prompt，就不得再声称"某 profile 生效"。
+- **判重与增量**：与 §r1584B-3（偏好≠生效值）重叠约 55%，本条独有增量 ≥45%：① 点名施加者（which profile）；② /status 对照两值；③ opt-out 后不冒认。→ **按增量判定合并保留增量**。
+- **提升层**：工具（如实报告应用了哪套配置）／可复用 Skill（三值报告模板）。触发词：reasoning level、cap、profile、opt out、/status。

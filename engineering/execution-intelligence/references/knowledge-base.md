@@ -335,3 +335,9 @@
 - **失败就报失败**（给错误状态），旧回复可以留在历史里但必须标明它属于哪一次；不要静默复用。
 - **hook 改写/抑制是终态**：reply hook 对文本做了编辑或抑制之后，**不得再触发一次投递**（否则用户收到两遍或收到被抑制的那版）。**判重**：earlier reply 0 命中 · attempt id 0 命中。
 - **提升层**：工作流（结果归属校验）／工具（attempt 绑定与投递终态）。触发词：earlier reply as result、failed before model answered、hook suppress、二次投递。
+
+## r1589A-5 · 选中的目录被新版替换：重试一次，无替代就报取消（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Retries native model selection once when a newer catalog replaces the one in use` / `Reports cancellation instead of a generic error if no current replacement is available`）
+
+- **事实**（#231534）：正在使用的模型目录被更新版替换时，native model 选择会**重试一次**；若当前没有可用的替代项，就报告「取消」，而不是一个泛化错误。
+- **★判据：目标被新版本目录顶掉时**——① 允许**一次**重试（在新目录上重新解析）；② 仍找不到可替代项 → 明确说「已取消 / 不可用」并给原因，别回「出错了」；③ 不得静默降级到另一个无关目标。
+- **提升层**：工具（目录替换后的恢复）／工作流（错误语义：取消 ≠ 错误）。触发词：catalog、replaced、retry once、cancellation、generic error。

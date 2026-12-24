@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.8
+version: 3.91.9
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -468,7 +468,6 @@ version: 3.91.8
 ## §r1397B-1 · 批量派发的四个天花板与重跑半径（2026-12-17 实拉，Activepieces 一手；全文见 `references/r1397B-1_批量派发.md`）（本行仅留路由，内容零丢失）
 ## §r1401A-3 · 模型日间波动：方差下限、污染第一因、事故窗口恢复（2026-12-17 实拉，Anthropic 复盘 + Scale AI 一手，3 独点；全文见 `references/r1401A-3_模型日间波动.md`）（本行仅留路由，内容零丢失）
 ## §r1413B · 负载卸载 Load Shedding（EI · 2026-12-18 实拉，≥5 独立域一手，4 独点；全文见 `references/r1413B_负载卸载.md`）（本行仅留路由，内容零丢失）
-
 ## §r1457C · 公平队列调度：WFQ/GPS 虚拟完成时刻 vs DRR 赤字轮询（EI · 2026-12-19 实拉，≥6 独立域一手，4 独点；全文见 `references/r1457C_公平队列调度WFQ与DRR.md`）
 - **★GPS 是理想参考、WFQ/PGPS 是逐包近似**：GPS 流体模型按权重连续共享、完美公平但要求无限小包不可实现；WFQ 并行模拟参考 GPS 给每包算虚拟完成时刻 `virFinish=virStart+size/R_i`（R_i=w_i/Σw·R），选最小者发送，保证每包相对 GPS 至多晚一个最大包发送时间、leaky-bucket 流有端到端延迟界。★WF²Q 加虚拟开始时刻修 WFQ"可超前 GPS"的不公平，代价是维护参考服务器 O(N)。
 - **★DRR 用赤字计数器压到 O(1)、代价是短期粗粒度**：每队列量子 Qi+赤字 DCi，轮询 `DCi+=Qi`，只要 DCi≥队头包长就发并减，队空 DCi=0。长期最小速率 `Qi/ΣQ·R`；按**字节**公平不受包长差异影响（WRR 按包个数，包长可变时拿不到配置比例带宽）。若 Qi≥最大包 M 则每轮至少发一包→每包 O(1)；延迟随"流数×量子"增长比 WFQ 差、空队清零不攒信用、须 PQ+DRR 补时延敏感业务短板。
@@ -498,3 +497,4 @@ version: 3.91.8
 - **r1586A-4** 被替换/已停止的 worker：旧请求要立即"已失效"，不许挂到超时（来源：openclaw releases 2026.12.14 §Models and Providers（PR #224283）；逐串命中 `Fixes requests to stopped model catalog workers timing out instead of failing promptly after the Gateway replaces the catalog on Node.js` / `failing promptly after the Gateway replaces the catalog`）→ 全文见 references/knowledge-base.md §r1586A-4；本行仅留路由。
 - **r1587B-6** 工作中追加 follow-up：工具跑完只补缺失的回复，已完成动作不重做（来源：openclaw releases 2026.12.11 §Messaging；逐串命中 `Fixes a missing answer when you send a follow-up while an agent is working. Once the tools finish, OpenClaw can ask for the missing reply without repeating completed actions`）→ 全文见 references/knowledge-base.md §r1587B-6；本行仅留路由。
 - **r1587C-5** 长会话摘要慢不要记成定时任务卡死——耗时归因要分开算（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops scheduled jobs from being marked as stalled just because OpenClaw took a long time to summarize a conversation that grew too large for the model`）→ 全文见 references/knowledge-base.md §r1587C-5；本行仅留路由。
+- **r1589A-1** 重启恢复时在飞的工具要等结果，不立刻判缺失（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Lets Codex tasks resume after a Gateway restart when a tool was still running` / `Finalizing the turn can take until the tool finishes or the existing deadline expires`）→ 全文见 `references/knowledge-base.md` §r1589A-1；本行仅留路由。

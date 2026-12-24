@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.12
+version: 1.3.13
 module: SI
 modules: SI,EI
 ---
@@ -52,7 +52,6 @@ modules: SI,EI
 
 ## 八、嵌入第三方 agent 的钥匙要“窄权限 + 全审计 + 可断流”（r1201A-1）
 来源：GitHub `ethanplusai/sellbird` README 17,720B，2026-12-09 r1201A 实拉；逐串命中 `its own key with limited reach, never your dashboard token` / `logs every call it makes and has a switch that cuts it off` / `Approving, sending, buying and resuming are always your clicks`
-
 - **三件套**：给 agent 单独签发**有限触达**的 key，**绝不复用 dashboard token**；agent 每次调用都记日志；提供**一键断流开关**。读、起草、计划、解释可以交给 agent；**批准、发送、购买、恢复执行必须回到应用里由人点击**。
 - → 判据：**“能读能写”不是一把钥匙**——把只读/起草与不可逆动作拆成两种凭据；断流开关要能立刻生效，而不是等 token 过期。
 - **提升层**：安全策略（凭据分层与断流）/ 工具（调用审计）/ 可复用 Skill（第三方 agent 接入契约）。
@@ -498,3 +497,4 @@ modules: SI,EI
 - **r1586A-2** 审批记录属于状态后端：换存储必须同步迁移审批表并跑"批准→执行"端到端（来源：openclaw releases 2026.12.14 §Native Apps（PR #223774）；逐串命中 `Fixes macOS nodes failing to read command approvals or run approved commands when OpenClaw stores its state in PostgreSQL` / `failing to read command approvals`）→ 全文见 references/knowledge-base.md §r1586A-2；本行仅留路由。
 - **r1587B-4** MCP 授权名单按名字匹配，撞上工具别名就能拿到名单外的工具（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Fixes CLI agents getting access to tools outside their MCP grant when a granted name matched a tool alias`）→ 全文见 references/knowledge-base.md §r1587B-4；本行仅留路由。
 - **r1588A-1** shell 审批要绑到真正跑的那一份：解释器、包装器路径、参数、工作目录核不清就失败，不弹窗（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Keeps shell approvals tied to the script and arguments that actually run. / Check the interpreter, wrapper path, arguments and working directory. / A private interpreter may need separate approval. / Some commands offer only Allow once or Deny, and uncertain commands can fail before a prompt. / Review unattended jobs after upgrading because OpenClaw may stop them if it cannot verify the launcher or working directory.`）→ 全文见 references/knowledge-base.md §r1588A-1；本行仅留路由。
+- **r1589A-2** 启动批准不覆盖节点强制权限；换 runtime 的备份也要满足原会话限制（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Launch approval does not override them` / `The command stays blocked, and the backup must meet the session’s restrictions`）→ 全文见 `references/knowledge-base.md` §r1589A-2；本行仅留路由。

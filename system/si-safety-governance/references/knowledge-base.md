@@ -2381,3 +2381,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **升级后要复查无人值守任务**：旧版下「看起来批过」的定时/后台命令，可能因无法核验 launcher 或工作目录而停跑——升级后先跑一遍排障，别等它静默停。
 - **判据**：给一条待批命令，能写出这四元组且与将要执行的进程一致才放行；写不全就转一次性允许或拒绝。**与 r1573C-2 分工**：那条管白名单文本 vs 求值后行为的缺口（变量赋值/算术求值）；本条管审批键要覆盖「谁来执行、在哪个目录执行、经谁包装」。**与 r1515B-1 分工**：那条讲执行前重审参数快照，本条补齐解释器/包装器/工作目录三项。重叠约 30%。
 - **提升层**：工具（审批键定义）／可复用 Skill（审批面检查清单）。触发词：shell approval、interpreter、wrapper path、working directory、Allow once、审批四元组。
+
+## r1589A-2 · 启动批准不覆盖节点强制权限；换 runtime 的备份也要满足原会话限制（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Launch approval does not override them` / `The command stays blocked, and the backup must meet the session’s restrictions`）
+
+- **事实 1**（#230884）：Codex 会话在配对设备/云节点因 managed permissions 指向错误工作区而起不来时，修法是让**节点强制执行**配置的只读 / 工作区可写 / 命名配置规则——原文 "Launch approval does not override them"；并建议用可信节点 + 独立低权账号。
+- **事实 2**（#231129）：受限会话在启动前拦下自定义 Antigravity 命令时，可以让另一 runtime 上配置的备份模型来接答；但**命令保持被拦**，且备份必须满足该会话的限制。
+- **★判据：授权不能走旁路升级**——① 用户点过「批准启动」≠ 放开权限（批准只解决"能不能起"，不解决"能干什么"）；② 回退到备用模型/运行时只换「谁来答」，不换「允许做什么」，降级路径必须继承原会话的全部限制。
+- **判重**：`launch approval` 0 命中；`backup must meet` 0 命中。与 r1542B-1（工具策略整轮降级）分工：那条讲策略写错时能力面怎么塌，本条讲批准与回退都不得放宽权限。
+- **提升层**：安全边界（权限继承）／工作流（回退路径）。触发词：launch approval、managed permissions、backup model、restricted session。
