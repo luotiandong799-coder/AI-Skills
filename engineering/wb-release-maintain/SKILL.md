@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.19
+version: 1.225.20
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -253,7 +253,6 @@ modules: EI
 - **与既有条分工**：`wb-release-maintain` 已有 r441B 批量退役三闸、r1264C-2 干跑证据迁移、r1272C-3 契约破坏性门禁；本条管**产物级验收与安装后预算**，重叠约 30%。
 - **提升层**：工作流（发布验收车道）／工具（安装后树预算脚本）。触发词：package acceptance、installed package tree budget、isolated prefix、first failure、cannot downgrade、optional-dependency variance。
 ## r1284A-2 · 改动验收三件同报：主任务、副作用、旧能力回归；环境先与真实实现对拍（来源：Hugging Face `rick00767/homeguard` 2026-12-09，正文 22,463 字符，2026-12-13 r1284A 本轮实拉；逐串命中 `1,521 of 1,521 automation checks` / `solved 61% per try, up from 40%` / `Safety violations fell from 2.9% to 0.9%` / `ARC-Challenge fell from 96.0% to 86.8%` / `A 16-step chat-only LoRA brought it back to 94.8%`；全库 `Home Assistant` 0 命中）
-
 - **★模拟环境先与真实实现对拍，不一致不许开工**：自建 Home Assistant 环境要与真实 Core 2026.12.0 在 `1,521 of 1,521 automation checks` 上完全一致。→ 判据：**环境不保真，练出来的提升只是环境的提升**；对拍项要能枚举、能全过，不能只抽样。
 - **★一次改动要同表报三项，缺一项就是没测**：400 道没见过的新房任务 61% / 原 40%（主任务↑）＋安全违规 `2.9% to 0.9%`（副作用↓）＋ARC-Challenge `96.0% to 86.8%`（旧能力↓）。→ 判据：**只报主任务涨的改动不算通过验收**；副作用与回归必须同表，否则是选择性汇报。
 - **★能力回归用最小补丁修，不推倒重来**：`A 16-step chat-only LoRA` 把 ARC 从 86.8% 拉回 94.8%，主任务不回退。→ 判据：发现退化先找最小补丁面，补完再复测主任务没被拖回去。
@@ -497,3 +496,4 @@ modules: EI
 ## r1584A-2 · 重装/更新不许动用户的本地分支与未推送提交：用 detached checkout 取远端 commit（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，Git 重装与 marker 校验两条）；逐串命中 `resetting the local branch`／`unpushed commits`／`.openclaw-launcher`；全文见 references/knowledge-base.md §r1584A-2，本行仅留路由）
 ## r1585C-5 · 发布目标不得被工作区可写配置重定向：目标地址属于发布方，不属于仓库（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Security and Privacy 段；逐串命中 `Blocks workspace Git settings that could redirect Gateway publishing to a different GitHub destination` / `Publishing now requires HTTPS`；全文见 references/knowledge-base.md §r1585C-5，本行仅留路由）
 - **r1588C-2** 升级前的兼容性检查分两档：已知读不了你的库就拦，兼容性未知就要求先备份（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Blocks an extended-stable update if the selected version is known to be unable to read your database. / If an older package lacks update support and its compatibility is unknown, OpenClaw recommends a backup in`）→ 全文见 references/knowledge-base.md §r1588C-2；本行仅留路由。
+- **r1590C-5** 发布推送屏蔽仓库本地 push.* 配置，不因此拒发 PR；报错不泄露值（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes `github_publish` refusing to open pull requests from checkouts with ordinary repository-local `push.*` settings (such as `push.default=simple` in linked worktrees), suppresses local push options and signing during publication pushes, and names any remaining unsupported Git transport keys without exposing their values.`）→ 全文见 `references/knowledge-base.md` §r1590C-5；本行仅留路由。

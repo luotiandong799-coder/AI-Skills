@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.14
+version: 1.3.15
 module: SI
 modules: SI,EI
 ---
@@ -65,7 +65,6 @@ modules: SI,EI
 
 ## 十、审批人要独立于请求人：发起者不因“是它提的”自动获准（r1201B-2）
 来源：同上 Security 文档 680,828B；逐串命中 `the requester is not automatically trusted` / `only explicitly listed ids or chat-scope admins may approve` / `Use a finite approvers list (not ["*"] )` / `Any admitted chat member can deny`
-
 - **`approvers_only` 打开后**：请求人不再自动有批准权，只有显式列出的 id 或 chat-scope 管理员能批；默认通配 `["*"]` **不再授予批准权**（显式管理员仍可批）。批准名单要**有限**，不要用通配。
 - **拒绝权可以更宽**：任何已准入的成员都能 deny——**拦下比放行门槛低**是对的，别把拒绝也收紧到同一小名单。
 - → 判据：**共享房间里另一个 bot 能发命令时，靠“请求人身份”防不住**；要开独立审批，把批准人写成具体 id，并注意别把 bot id 放进名单（列出的请求人仍可自批）。
@@ -73,7 +72,6 @@ modules: SI,EI
 
 ## 十一、安全配置本身是权限对象：配置文件与父目录不得 agent 可写（r1203C-2）
 来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`docs/configuration.md`，2026-12-10 r1203C 实拉；逐串命中 `Ensure that the configuration file and its parent directory are not writable by the agent` / `executablePath` / `chromeArg` / `allowedUrlPattern` / `blockedUrlPattern`
-
 - 配置文件能设置 `executablePath`、`chromeArg`、`allowedUrlPattern`、`blockedUrlPattern` 等安全敏感项。**agent 只要能创建或改写配置文件，就能把限制整个换掉**。
 - 防护对象不只是文件本身：**文件所在的父目录也不能让 agent 写**——能换目录就能换文件，权限只锁文件等于没锁。
 - 配置查找有多处候选（`--config`、插件目录、全局配置目录），每一处都要纳入同一权限基线；只加固一处会被另一处绕过。
@@ -498,3 +496,4 @@ modules: SI,EI
 - **r1588A-1** shell 审批要绑到真正跑的那一份：解释器、包装器路径、参数、工作目录核不清就失败，不弹窗（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Keeps shell approvals tied to the script and arguments that actually run. / Check the interpreter, wrapper path, arguments and working directory. / A private interpreter may need separate approval. / Some commands offer only Allow once or Deny, and uncertain commands can fail before a prompt. / Review unattended jobs after upgrading because OpenClaw may stop them if it cannot verify the launcher or working directory.`）→ 全文见 references/knowledge-base.md §r1588A-1；本行仅留路由。
 - **r1589A-2** 启动批准不覆盖节点强制权限；换 runtime 的备份也要满足原会话限制（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Launch approval does not override them` / `The command stays blocked, and the backup must meet the session’s restrictions`）→ 全文见 `references/knowledge-base.md` §r1589A-2；本行仅留路由。
 - **r1589C-5** 旁问起不来要释放占住的 operator 权限；缓存提示读不到要关掉挂起请求（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Releases operator permissions held for a side question if it fails to start.` / `OpenClaw also closes the pending request when it can’t read a cached prompt.` / `The original error still appears. The change grants no additional access to tools or models.`）→ 全文见 `references/knowledge-base.md` §r1589C-5；本行仅留路由。
+- **r1590C-6** 频道内交互只认该频道名单与 owner，DM 授权不等于频道授权（来源：openclaw releases 2026.12.8 §Security and Privacy；逐串命中 `Fixes Slack interactive shortcuts, buttons, and modals in channels with an explicit `users` list allowing DM-authorized senders who are excluded from that channel.` / `Only users on the channel list or configured `commands.ownerAllowFrom` owners can now trigger those channel interactions.`）→ 全文见 `references/knowledge-base.md` §r1590C-6；本行仅留路由。

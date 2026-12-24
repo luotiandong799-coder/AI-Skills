@@ -577,3 +577,10 @@
 - **规则**：创建类动作带幂等键（计划 ID + 步骤号），或先查后建；重载续跑时先读回已完成的步骤再决定做什么。
 - **判据**：建到一半触发 tool reload，续跑后总数仍是 3 而不是 4–6。
 - **提升层**：工作流（幂等/续跑）／可复用 Skill（重载续跑检查）。触发词：tools reload mid-task、keeps track、already created、重复创建。
+
+## r1590C-1 · 静默自动化别把子代理的原始答复当本轮结果发出去或记成 run summary（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes silent scheduled automations that collect a child result through Code Mode `agents.run()` and finish with `NO_REPLY` still posting the child's raw answer and saving it as the run summary.`）
+
+- **事实**（#215776）：静默（silent）定时自动化通过 Code Mode `agents.run()` 收集子结果、最后以 `NO_REPLY` 结束时，过去仍会把**子代理的原始答复**发到聊天并保存为本次 run 的 summary。
+- **★判据：「静默」判定要落在本轮最终输出上，子结果默认只作内部材料**：父级说 NO_REPLY 就什么都不发（也不拿子原文当摘要存）；要对外发子结果必须由父级显式转述。
+- **与 automations 交付契约的 NO_REPLY 条分工**：那条管「什么算不可投递」，本条管「静默时子结果的归属」。触发词：silent scheduled automations、agents.run()、NO_REPLY、child's raw answer、run summary。
+- **提升层**：工作流（静默与子结果归属）／工具（run summary 来源）。

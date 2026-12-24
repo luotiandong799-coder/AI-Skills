@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.37
+version: 1.18.38
 agent_created: true
 module: SI
 modules: SI
@@ -172,7 +172,6 @@ description: >-
 **JSON 输出两个字段别混**：`workspace` 是本次解析出的身份目录（来自 `--workspace`、身份文件的父目录，或 agent 自身工作区），只有在完全靠命令行标志提供身份、没有身份目录时才为 null；`storedWorkspace` 才是该 agent 持久化的工作区。
 
 ## r1406A-2 归档的环境证明闸：拿不到"环境已消失"的证据就不许归档
-
 来源：docs.openclaw.ai 的 `cli/sessions.md` 归档段。
 
 **云 worker 会话的归档是"先收环境再落状态"**：存在活跃 placement 时，Gateway 依次**停 worker → 核对它的工作区 → 回收环境**，全部完成才归档。
@@ -497,3 +496,4 @@ description: >-
 - **r1587B-3** 配对批准默认只给 DM 访问，owner 要显式 --owner（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Changes openclaw pairing approve to grant DM access only by default. Add --owner during approval if you want to make the sender the first command owner`）→ 全文见 references/knowledge-base.md §r1587B-3；本行仅留路由。
 - **r1588A-2** 配置保存前用「拟生效值」做安全预检：命令行 override 不当免检，离线写不在覆盖内（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops a running Gateway from saving a network setting that would prevent it from restarting with authentication off. / The check uses the proposed bind address even if a command-line override keeps the current listener local. / Offline configuration writes are not covered.`）→ 全文见 references/knowledge-base.md §r1588A-2；本行仅留路由。
 - **r1590A-6** 显式写出的 `:22` 不能被默认值归一化吞掉（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes saved Linux Gateway SSH profiles dropping an explicitly entered `:22`, which could silently connect through a different port from your OpenSSH host alias.`）→ 全文见 `references/knowledge-base.md` §r1590A-6；本行仅留路由。
+- **r1590C-3** 路径匹配按「段」精确：/hooks/j 不能撞上设备加入的 j 段限流（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes the Gateway device-join handler intercepting unrelated hook, plugin, canvas, and Control UI HTTP paths containing a `j` segment (such as `/hooks/j`) and charging them against the device-join rate limit.`）→ 全文见 `references/knowledge-base.md` §r1590C-3；本行仅留路由。

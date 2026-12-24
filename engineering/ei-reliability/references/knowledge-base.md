@@ -2938,3 +2938,9 @@
 - **事实**（#216042）：Android 网关连接在网络变化后看起来 ready 却会静默丢流量；现在网络可用时会主动探活 ready socket，若在正常 15 秒超时内没收到消息就重连。
 - **★判据：「连接 ready」不是活性证据**——网络变化后必须用「在 N 秒内真的收到消息」做探活（超时=正常超时）；探不到就重连，不要等下一次请求失败。
 - **提升层**：工具（连接活性探测）／工作流（移动端恢复）。触发词：silently dropping traffic、network change、probe ready sockets、15-second timeout。
+
+## r1590C-4 · 取消或超时后迟到的 DNS 完成不得再发起 HTTP 或写缓存（来源：openclaw releases 2026.12.8 §Browser and Computer Use；逐串命中 `Fixes SearXNG web searches hanging past caller cancellation or `tools.web.search.timeoutSeconds` during slow endpoint DNS resolution, preventing late DNS completions from starting HTTP requests or writing cache entries.`）
+
+- **事实**（#213814）：SearXNG 搜索在慢 DNS 解析期间超过调用方取消或 `tools.web.search.timeoutSeconds` 还会挂着；修后迟到的 DNS 完成既不能启动后续 HTTP 请求，也不能写缓存条目。
+- **★判据：异步链路每个后续步骤前都要复查取消/超时标志（迟到的完成=没发生）**——不发起副作用（请求、缓存写），并让超时预算贯穿 DNS 阶段。
+- **提升层**：工作流（超时穿透异步阶段）／工具（迟到完成的栅栏）。触发词：slow DNS resolution、timeoutSeconds、late DNS completions、cache entries。

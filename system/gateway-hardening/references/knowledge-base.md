@@ -585,3 +585,9 @@
 - **事实**（#216931）：保存的 Linux Gateway SSH profile 会丢掉用户**显式输入的 `:22`**，结果可能通过与你 OpenSSH host alias 不同的端口静默连接；已丢掉的旧 profile 要手动编辑一次重新填。
 - **★判据：显式写出的默认值也是信息，不能「等于默认就省掉」**：`:22` 一旦被吞，解析就会回落到 host alias 的其他端口。规范是原样保留显式端口，不做「默认值归一化」。
 - **提升层**：工具（配置解析保真）／工作流（连接前核对端口）。触发词：explicitly entered `:22`、host alias、different port、profile needs edited。
+
+## r1590C-3 · 路径匹配按「段」精确：/hooks/j 不能撞上设备加入的 j 段限流（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes the Gateway device-join handler intercepting unrelated hook, plugin, canvas, and Control UI HTTP paths containing a `j` segment (such as `/hooks/j`) and charging them against the device-join rate limit.`）
+
+- **事实**（#216187）：Gateway 的 device-join 处理器会拦到无关的 hook / plugin / canvas / Control UI HTTP 路径（只要含 `j` 段，如 `/hooks/j`），还把请求记到 device-join 的限流额度上。
+- **★判据：路由/限流分桶按精确路径段匹配，不做「含某一段」的模糊包含**——否则不相关的端点会被误拦截，并互相吃掉限流额度。
+- **提升层**：工具（路由匹配）／安全（限流分桶不串）。触发词：device-join handler、`j` segment、/hooks/j、rate limit。

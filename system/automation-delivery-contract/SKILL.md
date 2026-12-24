@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.18
+version: 1.40.19
 agent_created: true
 module: SI
 modules: SI
@@ -181,7 +181,6 @@ description: >-
 - **提升层**：工作流（超时排障顺序）／可复用 Skill（作业超时预算表）。触发词：60-minute watchdog、independent deadline、fallback resets、pause the budget、setup timeout、preflight compaction counts。
 
 ## r1404A-1 · 公告投递的去重凭证：只有"已验证的同内容发送"能顶替终态，重试与重置都不改写归属（来源：docs.openclaw.ai `cli/cron.md`，47,043 B，2026-12-17 r1404A 实拉；逐串命中 `announce sends the final result unless a verified matching send already did so (progress sends with final: false don't count), then adds confirmed delivery to the destination chat's transcript` / `Retries do not duplicate results` / `Resetting an explicitly configured external destination does not stop delivery: the result enters its current session` / `Implicit agent-turn announcements and routeless WebChat results follow the creating conversation through message edits, branch switches, and resets; they fail visibly if it was deleted` / `Command and script announcements retain an already resolved route without a source-generation check` / `A confirmed external send remains delivered, with a warning if the conversation write fails` / `--delivery-target owner` resolves a positively identified owner DM dynamically instead of following the last group conversation`）
-
 - **★"发过了"必须有凭证**：announce 发终态，**除非**已有内容匹配且已验证的发送；中途 progress 的 `final:false` **不算**凭证。判据：把"中途发过一条"当已投递 → 终态就丢了。
 - **★去重靠凭证不靠频控**：重试不产生重复结果；确认成功的外部发送即使会话写入失败也仍算已投递，只给告警。
 - **★归属跟着"当前会话"走**：显式外部目的地被重置**不阻断**投递，结果进其当前会话；隐式 announce 与无路由 WebChat 结果跟随创建会话穿越消息编辑/分支切换/重置，**会话被删则可见失败**，不静默吞掉。
@@ -191,7 +190,6 @@ description: >-
 - **提升层**：工作流（投递对账）／可复用 Skill（公告去重检查单）。触发词：verified matching send、final:false 不算、retries do not duplicate、route reset、delivery-target owner。
 
 ## r1407B-1 · 跨渠道"目标串"不是通用地址：provider 前缀与目标类型前缀是两套语法（来源：docs.openclaw.ai `automation/cron-jobs/delivery.md`，45,742 B，2026-12-17 r1407B 实拉；逐串命中 `Only prefixes advertised by the loaded plugin are provider selectors` / `If delivery.channel is explicit, the target prefix must name the same provider` / `channel: "whatsapp" with to: "telegram:123" is rejected instead of letting WhatsApp interpret the Telegram ID as a phone number` / `Target-kind and service prefixes (channel:<id>, user:<id>, imessage:<handle>, sms:<number>) stay channel-owned target syntax, not provider selectors` / `An inferred bare channel ID, alias, or target prefix is not a destination` / `this denial does not fall back to the first allowlisted recipient`）
-
 - **★两套前缀**：`telegram:123` 这类**只有插件广告过**才作 provider 选择器；`channel:<id>`、`user:<id>`、`imessage:<handle>`、`sms:<number>` 是**渠道自有目标语法**，不参与选渠道。
 - **★显式渠道必须同源 `to`**：`channel:"whatsapp"` + `to:"telegram:123"` 直接拒，不让 WhatsApp 把 Telegram ID 当手机号发出去。→ 判据：**换渠道时 `to` 必须一起改**，"串号"是静默错发的高发点。
 - **★推断出来的裸 ID/别名不是目的地**：即使通讯录有同名条目；这种拒绝**不回退到第一个白名单收件人**（别指望兜底）。要发就显式写 `delivery.channel` 或把 `to` 限定到渠道。
@@ -498,3 +496,4 @@ description: >-
 - **r1586C-2** 告警的“已送达”不能等历史落盘：通道确认慢防重复、保存卡住仍标 delivered（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #213064）；逐串命中 `Prevents duplicate in-app alerts when a channel takes too long to confirm a cron failure notification` / `keeps confirmed alerts marked delivered if saving chat history stalls`）→ 全文见 references/knowledge-base.md §r1586C-2；本行仅留路由。
 - **r1587C-2** 切换投递通道要清掉旧目的地——切到 webhook 先填 URL，切回聊天要重选收件人（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Clears the old destination when you switch an automation to or from webhook delivery` / `Enter a webhook URL before saving` / `When you switch back to chat, choose a recipient`）→ 全文见 references/knowledge-base.md §r1587C-2；本行仅留路由。
 - **r1587C-7** 环境不满足任务要求就报原因，不许换到更宽松的环境里跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops the Agents API from running scheduled commands in its own environment when the job requires the Gateway` / `If the Agents API can’t enforce a job’s tool limits, the error now tells you to choose an authorized alternative that can keep those limits`）→ 全文见 references/knowledge-base.md §r1587C-7；本行仅留路由。
+- **r1590C-2** 迟到超过 3 小时的定时结果：入历史但不播报到聊天，Run now 例外照发（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes automatic main-session cron reminders still announcing stale results to chat when a Gateway restart delays them past the existing three-hour delivery limit.` / `Results still save in conversation history with the late-delivery reason, and Run now continues to deliver immediately.`）→ 全文见 `references/knowledge-base.md` §r1590C-2；本行仅留路由。

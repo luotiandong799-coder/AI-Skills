@@ -2395,3 +2395,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#229585）：为一次旁问（side question）临时占住的 operator 权限，如果这次旁问没起来，必须释放；OpenClaw 读不到缓存提示（cached prompt）时也会关闭那条挂起请求。原来的报错仍照常显示；这项改动不授予任何额外工具或模型访问。
 - **★判据：临时授权与挂起请求都要有失败出口**——起不来/读不到就释放/关闭，别留悬空权限位；释放不等于扩权。
 - **提升层**：安全治理（临时权限的生命周期）／工具（pending request 清理）。触发词：operator permissions held、side question、fails to start、cached prompt、pending request。
+
+## r1590C-6 · 频道内交互只认该频道名单与 owner，DM 授权不等于频道授权（来源：openclaw releases 2026.12.8 §Security and Privacy；逐串命中 `Fixes Slack interactive shortcuts, buttons, and modals in channels with an explicit `users` list allowing DM-authorized senders who are excluded from that channel.` / `Only users on the channel list or configured `commands.ownerAllowFrom` owners can now trigger those channel interactions.`）
+
+- **事实**（#215474）：Slack 频道的交互快捷键、按钮、弹窗，如果频道设了显式 `users` 名单，过去会放行「私信（DM）已授权但不在该频道名单内」的发送者。现在只有该频道名单里的用户，或 `commands.ownerAllowFrom` 配置的 owner 才能触发这些频道交互。
+- **★判据：授权按「上下文最严」算——DM 授权 ≠ 频道内授权**；频道内动作看频道 allowlist ∪ owner 例外，之外一律不触发。
+- **提升层**：安全治理（上下文作用域授权）／工作流（多通道权限核验）。触发词：channel `users` list、DM-authorized senders、commands.ownerAllowFrom、channel interactions。

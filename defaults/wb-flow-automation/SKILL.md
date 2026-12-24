@@ -5,13 +5,12 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.10
+version: 1.31.11
 module: OI
 modules: OI,EI
 ---
 
 # wb-flow-automation（事件驱动工作流的可靠用法）
-
 ## 适用边界
 - **适用**：用 n8n / Make / Pipedream / Activepieces / Dify 搭个人自动化（定时抓取、表单/webhook 触发、跨应用写入、通知推送），以及这些流程的报错排查、并发与队列调参、子流程拆分、平台迁移。
 - **不适用**：长事务的 Saga 补偿、断点续跑、死信队列设计 → 走 `ei-reliability`；子 agent 委派与回执 → 走 `wb-subagent-delegation`；平台选择只涉及"装什么工具"的治理 → 走 `wb-tool-governance`。
@@ -120,7 +119,6 @@ modules: OI,EI
 - **提升层**：工作流（发布门与画布状态机）。触发词：Incomplete、Publish disabled、Complete N steps、Paste After、auto-save、branch drag。
 
 ## r1359A-2 · Dify 插件六类按"代码被谁调用"选型，不按"功能像什么"（来源：docs.dify.ai Choose a Plugin Type 决策表，2026-12-15 r1359A 实拉；要点：出站调用=Tool / 入站被调=Extension(Endpoint) / 替换推理循环=Agent Strategy / 进知识库=Datasource / 上游事件驱动=Trigger / 占模型槽位=Model）
-
 - **★先答一句"这段代码被谁调用"**，类型就定了：**你的代码主动去调外部 → Tool；外部来调你 → Extension(Endpoint)；你要换掉 agent 怎么想 → Agent Strategy；数据被索引进知识库 → Datasource；外部事件推着你跑 → Trigger；占用模型槽位提供推理 → Model**。→ 判据：按"功能属于哪类"选型必错，按调用方向选型一次就对。
 - **★工具只是被调用的能力，不是 agent 本身**：除非要改"agent 如何思考/如何循环"，否则一律建 Tool；把编排逻辑塞进 Tool 只会得到一个自己转不动的黑盒。
 - **★Distinguishing 的常见混淆**：Datasource 与 Trigger 可以指向同一个外部系统，差别在**消费模式**——Datasource 是"被索引/被检索"，Trigger 是"事件到了就启动"。
@@ -498,3 +496,4 @@ modules: OI,EI
 - **r1586B-1** 手动“立即执行”是旁路：不推进排期锚点，也不消耗活跃窗口（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #223996）；逐串命中 `Fixes recurring watchers drifting off schedule after you select Run now` / `even when the manual check falls outside active hours`）→ 全文见 references/knowledge-base.md §r1586B-1；本行仅留路由。
 - **r1587C-1** 旧一次 run 的重试等待不得挡住新排期：recurring 自动化到点照跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Fixes recurring automations skipping their newly scheduled time because OpenClaw was still waiting to retry a failed run on the old schedule` / `The failure stays in the history. New failures still follow the usual retry delays`）→ 全文见 references/knowledge-base.md §r1587C-1；本行仅留路由。
 - **r1587C-4** 工具中途重载：已创建过哪些自动化要记账，同一计划不建两份（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Keeps track of which automations an agent has already created so it can finish the same plan if its tools reload mid-task`）→ 全文见 references/knowledge-base.md §r1587C-4；本行仅留路由。
+- **r1590C-1** 静默自动化别把子代理的原始答复当本轮结果发出去或记成 run summary（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes silent scheduled automations that collect a child result through Code Mode `agents.run()` and finish with `NO_REPLY` still posting the child's raw answer and saving it as the run summary.`）→ 全文见 `references/knowledge-base.md` §r1590C-1；本行仅留路由。

@@ -4345,3 +4345,9 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **判据**：升级/迁移前检查写三个出口：`compatible` / `known_incompatible`（拦）/ `unknown`（要求备份或人工确认）；把 unknown 并进 compatible 是拿数据赌运气。
 - **判重**：compatibility is unknown 0 命中。与 §r1584A-2（重装/更新不许动本地分支与未推送提交）分工：那条管**代码资产**，本条管**数据可读性**。重叠约 15%。
 - **提升层**：工作流（升级前检查）／工具（三态校验）。触发词：extended-stable update、unable to read your database、compatibility unknown、backup first。
+
+## r1590C-5 · 发布推送屏蔽仓库本地 push.* 配置，不因此拒发 PR；报错不泄露值（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes `github_publish` refusing to open pull requests from checkouts with ordinary repository-local `push.*` settings (such as `push.default=simple` in linked worktrees), suppresses local push options and signing during publication pushes, and names any remaining unsupported Git transport keys without exposing their values.`）
+
+- **事实**（#216601）：`github_publish` 过去遇到仓库本地普通的 `push.*` 设置（如 linked worktree 里的 `push.default=simple`）就拒开 PR；现在发布时屏蔽本地 push 选项与签名，并在仍有不支持的 Git transport 键时点名该键但**不暴露其值**。
+- **★判据：发布工具要用自己的推送参数覆盖仓库本地配置**，别把本地 dev 习惯当错误拒掉；诊断只报键名不报值（防泄凭据）。
+- **提升层**：工具（发布推送参数隔离）／安全（诊断脱敏）。触发词：repository-local push.*、push.default=simple、suppresses local push options、without exposing their values。

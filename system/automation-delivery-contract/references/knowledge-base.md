@@ -575,3 +575,9 @@
 - **守不住限制就别跑**：执行者无法强制该任务的工具限制时，报错要求选一个能守住限制的授权替代，不许悄悄降级执行。
 - **判据**：构造“requires Gateway + 无 Gateway”用例，断言不执行且错误写明原因；工具限制无法强制的用例同样报错而非照跑。
 - **提升层**：工作流（降级拒执行）／可复用 Skill（环境前提检查）。触发词：requires the Gateway、Agents API、tool limits、authorized alternative、拒绝降级。
+
+## r1590C-2 · 迟到超过 3 小时的定时结果：入历史但不播报到聊天，Run now 例外照发（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes automatic main-session cron reminders still announcing stale results to chat when a Gateway restart delays them past the existing three-hour delivery limit.` / `Results still save in conversation history with the late-delivery reason, and Run now continues to deliver immediately.`）
+
+- **事实**（#217047）：Gateway 重启把自动主会话 cron 提醒延迟到超过既有的 3 小时投递上限时，过去仍会把过期结果播报到聊天；现在不再播报，但结果仍以「late-delivery」为原因保存在会话历史里。手动 Run now 仍立即投递。
+- **★判据：超龄结果「存档不播报」**——迟到标 late-delivery 进历史，聊天窗口保持安静；用户主动 Run now 是新鲜的，照发。
+- **提升层**：工作流（迟到结果处置）／工具（delivery 状态）。触发词：three-hour delivery limit、stale results、late-delivery reason、Run now。
