@@ -1,6 +1,6 @@
 ---
 name: personal-ai-os
-description: "Personal AI OS（个人 AI 操作系统）总控规则与模块路由。定义九大模块（Computer Agent / AI Learning / PC Maintenance / AI Radar / Personal Knowledge / Skill Management / MCP Management / Agent Harness / Evaluation）与自主执行纪律（前置检查、三级权限、执行预算、停止条件、幂等与回滚、异常恢复、任务后清理）。凡涉及操作电脑与软件、装卸 Skill/MCP、电脑维护清理、AI 学习与信息雷达、任务自主执行与收尾，一律先加载本技能。"
+description: Personal AI OS 总控规则与九大模块路由，定义前置检查、三级权限（L0/L1/L2）、执行预算、停止条件、幂等回滚与收尾清理。适用：操作电脑/软件、装卸 Skill 或 MCP、系统维护与自主执行收尾。不适用：纯概念闲聊或单一领域专业写作（直接走目标技能）。
 version: 3.5.2
 agent_created: true
 module: MI

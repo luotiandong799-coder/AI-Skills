@@ -5,12 +5,7 @@ version: 1.5.3
 agent_created: true
 module: KI
 modules: KI
-description: >-
-  把一份分析、复盘、方案或架构说明做成「一页看完」的自包含 HTML 报告（含架构图/流程图/时序图/时间线/ER 图/对比表/结论卡）。
-  当用户说"做成网页""可视化一下""一页看完""出个报告页""画个架构图/时序图""这个结论想看个图"，或结论含多角色、多步骤、
-  多对比、时间线时使用。核心：内容先结构化再选图型，单文件交付（内联 CSS，Mermaid 走本地/CDN 双保险），
-  中文排版与打印友好，禁用 AI 味设计。本地复刻市场插件 answer-me-with-html 与 archify 的能力，不依赖任何插件。
-  触发词：HTML 报告、可视化报告、一页看完、架构图、流程图、时序图、时间线、ER 图、对比表、出个页面。
+description: 把分析、复盘、方案或架构做成单文件自包含可视化 HTML 报告（含 Mermaid 架构/流程/时序/ER/对比表/结论卡，禁用 AI 味设计）。适用：做成网页、一页看完、可视化报告。不适用：可编辑 PPTX（转 wb-ppt-production）或论文期刊数据图（转 scientific-figure-plotting）。
 ---
 
 # 单页 HTML 可视化报告

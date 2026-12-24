@@ -1,6 +1,6 @@
 ---
 name: git-repo-recovery
-description: "本地 .git 损坏的取证与恢复。当出现 `fatal: not a git repository`（.git 目录还在）、`git fsck` 报 `failed to load pack entry`、refs 或 packed-refs 消失、pack 只剩 .idx、git 命令全报 unknown revision 时使用：只读取证（reflog 为最重要线索）→ 分清 refs 丢失还是 pack 损毁 → 保留工作树只换 .git → 三查验收；也覆盖 git 历史敏感文件清除（filter-repo + force-with-lease）与密钥审计。不适用于 GitHub 连不上/push 超时（走 github-ssh-over-443）。"
+description: '对损坏的本地 .git 做只读取证（reflog 线索）、区分 refs 丢失与 pack 损毁、保工作树重建及历史敏感文件清除审计。适用：fatal: not a git repository 或 fsck 报 pack 损毁。不适用：GitHub 网络连不上/push 超时（转 github-ssh-over-443）。'
 version: 1.2.3
 agent_created: true
 module: OI

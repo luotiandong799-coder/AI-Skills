@@ -3,17 +3,16 @@ name: wechat-desktop-claw-automatic-control
 slug: wechat-desktop-claw-automatic-control
 displayName: 微信 PC 端自动控制
 summary: 通过 pywinauto 自动化操作微信 Windows 桌面端，实现消息、图片、文件的自动发送。
-description: 打开微信桌面端，向指定联系人发送消息、图片、文件等内容。触发词：给某人发微信、打开微信发消息、微信发送、通过微信发给。也支持被其他
-  Skill 调用，实现自动化推送。
+description: 用 pywinauto 操作微信 Windows 桌面端自动发送文本、图片与文件（作为 windows-mcp 不可用时的 B 类后备兜底）。适用：需桌面端给联系人发微信且指定或回退到 pywinauto。不适用：优先走 Claw bot 推送（转 workbuddy-claw-wechat-send）或默认原生操控（转 win-native-app-automation）。
 version: 1.1.2
 author: 微光浮影
 homepage: https://skillhub.cn/skills/wechat-desktop-claw-automatic-control
 license: Apache-2.0
 tags:
-  - wechat
-  - automation
-  - pywinauto
-  - windows
+- wechat
+- automation
+- pywinauto
+- windows
 module: OI
 modules: OI,PI
 ---

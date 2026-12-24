@@ -1,6 +1,6 @@
 ---
 name: multimodal-intelligence
-description: "多模态理解：让 Agent 看懂图片、读出文字。Vision 管画面语义（界面/故障图/流程图/商品图），OCR 管图片与 PDF 文字表格的结构化提取。当用户发来截图、照片、扫描件或带图文档并要求理解内容、识别界面、判断故障、提取文字或表格时使用；不用于生图/改图、纯代码或纯文本任务。"
+description: 协同 Vision（画面语义/布局/故障）与 OCR（精确文字/表格提取）理解截图、照片、扫描件与带图 PDF。适用：识别界面、判断故障图、读票据表格或 OCR 评测。不适用：AI 生图/改图（转 wb-visual-gen）或音视频转写（转 pi-audio）。
 version: 2.8.0
 module: PI
 modules: PI

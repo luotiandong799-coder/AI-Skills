@@ -1,6 +1,6 @@
 ---
 name: humanizer-zh
-description: 把 AI 生成的中文文本改得更像真人在说——识别 24+ 常见 AI 写作痕迹（宣传腔、模糊归因、破折号滥用、三段式套路、空泛金句、四字成语堆砌等），逐段改写为自然、有节奏、保留人声的中文，且不改动事实与观点；**每版改写过机器事实锁（数字/人名/日期/引文/链接逐条比对，任一变化整版判失败）+ 保词表缺词即失败，并明示盲区（名字互换约四次漏一次、事实挂错主语）**。触发词：事实锁、fact lock、保词表、缺词判失败、改稿校验、改写幅度、去 AI 味 / 润色成中文母语 / 减少翻译腔 / 帮我改得自然点 / humanize / 去 AI 腔。
+description: 识别 24+ 种 AI 写作痕迹并改写通用中文文本，每版过机器事实锁（数字/人名/日期/链接零变）与保词表校验。适用：公众号、报告、日常文案去 AI 味/去翻译腔。不适用：学术学位论文标红降率（转 academic-deai-polish）或英文学术改写（转 aigc-reduce）。
 version: 1.7.0
 author: 本地整理（翻译自 blader/humanizer + hardikpandya/stop-slop + Wikipedia AI writing signs）
 license: MIT

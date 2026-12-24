@@ -1,12 +1,12 @@
 ---
 name: browser-automation
-description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
+description: 浏览器与网页自动化统一路由：内置 agent-browser → 持久登录 profile → 反检测脚本 → bsk 真实登录桥接 → 云端代理。适用：打开网页、填表、测试站点、登录复用或处理反爬。不适用：无登录静态抓取（转 web-scrape）或纯 bsk 源码构建排障（转 bsk-drive-logged-in-browser）。
 version: 2.9.10
 agent_created: true
 sources:
-  - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
-  - 合并自旧 skill `smooth-browser` v0.1.0（smooth.sh 云端自然语言浏览器代理：会话纪律 / 结构化输出 / live-view 人工接管）
-  - 合并自旧 skill `wb-browser-reuse` v1.0.0（腾讯开源 BrowserSkill「借不抢」范式：标签页借用/归还、确认锚定扩展设置、类型化人助、本地优先数据边界、观测-动作纪律；2026-09-19 实拉 github.com/Tencent/BrowserSkill 的 README / `skill/SKILL.md` / `apps/extension/PRIVACY.md`）
+- 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
+- 合并自旧 skill `smooth-browser` v0.1.0（smooth.sh 云端自然语言浏览器代理：会话纪律 / 结构化输出 / live-view 人工接管）
+- 合并自旧 skill `wb-browser-reuse` v1.0.0（腾讯开源 BrowserSkill「借不抢」范式：标签页借用/归还、确认锚定扩展设置、类型化人助、本地优先数据边界、观测-动作纪律；2026-09-19 实拉 github.com/Tencent/BrowserSkill 的 README / `skill/SKILL.md` / `apps/extension/PRIVACY.md`）
 module: OI
 modules: OI,PI
 ---
@@ -36,7 +36,7 @@ modules: OI,PI
 **相邻技能**：
 - 要的是「媒体内容本体」（反爬短链里的视频/图片、逐帧取证、无字幕视频）而不是页面文本 → 转 `wb-media-forensics`（Edge 无头取播放地址 + PyAV 抽帧 + 联络表多模态读图）。本技能只负责把页面打开、把 DOM/数据拿到；拿到播放地址之后的抽帧读图不在这里做。
 - 走五（bsk 本地桥接）时需要该 CLI 的完整命令参考 → 读 `system/bsk-drive-logged-in-browser/references/bsk-official-semantics.md`（bsk 官方语义分册，2026-12-02 由原 `system/browser-skill` 技能无损并入）。
-- **从源码构建扩展、打通 daemon↔Edge 连接**（WXT 构建 exit 0 但 dist 缺 html、daemon 起不来、浏览器掉线、扩展侧载）→ 读 `bsk-local-build-and-connect`（2026-09-19 实战沉淀：根因是 pnpm hoisted linker + 需清 `.wxt`；daemon/Edge 进程需脱离任务树防回收）。
+- **从源码构建扩展、打通 daemon↔Edge 连接**（WXT 构建 exit 0 但 dist 缺 html、daemon 起不来、浏览器掉线、扩展侧载）→ 读 `bsk-drive-logged-in-browser（含 local-build-and-connect.md）`（2026-09-19 实战沉淀：根因是 pnpm hoisted linker + 需清 `.wxt`；daemon/Edge 进程需脱离任务树防回收）。
 - 只要页面正文转 Markdown / 批量列表页结构化字段，且不需要交互 → 转 `web-scrape`（本地抓取引擎，三档难度 + `--fields`）。
 
 **升级顺序不可跳级**：遇到失败先怀疑选择器 / 等待时机 / 会话态，再考虑上反检测，最后才上云端。

@@ -1,6 +1,6 @@
 ---
 name: di-decision-tradeoff
-description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；含最优停止/秘书问题/37%法则/胜算算法；不替用户做需授权的重大决定。"
+description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
 version: 1.47.0

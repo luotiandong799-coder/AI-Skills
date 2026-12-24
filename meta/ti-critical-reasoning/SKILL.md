@@ -1,6 +1,6 @@
 ---
 name: ti-critical-reasoning
-description: "因果推理与批判性思考（Thinking Intelligence）。当需要区分相关与因果、评估真实贡献、做反事实推演、识别 LLM 的关联误判，或评估论证与证据强度时调用：Pearl 因果阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子、证伪主义、锚定与启发式偏差等。"
+description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
 version: 2.21.0
 module: TI
 modules: TI,EI

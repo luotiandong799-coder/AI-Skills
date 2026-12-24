@@ -1,17 +1,16 @@
 ---
 name: wb-visual-gen
-description: >-
-  生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
+description: 端到端执行生成类视觉任务（AI 生图/改图/视频/3D/网页前端）：先定验收标准、写 prompt、定向迭代，含反 AI 味 UI 设计基线。适用：做海报/概念图/生图/生视频/网页审美纠偏。不适用：确定性本地裁剪压缩（转 image-processor）或科研数据图（转 scientific-figure-plotting）。
 version: 1.50.0
 agent_created: true
 sources:
-  - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
-  - WaytoAGI 精选 2026-09-07《GPT-6 Astra 入门》：交代要求 / 给材料 / 看截图 / 答案不对怎么改 / 什么算做完
-  - WaytoAGI 精选 2026-09-05《AI网站前端设计工作流》：需求→参考稿→生成→对照截图迭代→验收标准
-  - deeplearning.ai short courses《AI Agents for Image and Video Generation》：生成→自动评分→未达标迭代闭环
-  - 合并自旧 skill `image2-prompts`（B站「星火目」GPT-Image-2 案例库，2026-04-23）
-  - GitHub `heygen-com/hyperframes` 的 media-use / hyperframes-registry / hyperframes-cli 三份 SKILL.md（2026-12-10 r1208A 取素材台账、组合件挂载、时间线回执三契约）
-  - GitHub `Leonxlnx/taste-skill`（Anti-Slop Frontend Skill）AI TELLS 禁令 + Pre-Flight 检查表（2026-09-12 取独有点并入，整包不装：其余为框架专用实现细节）
+- WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
+- WaytoAGI 精选 2026-09-07《GPT-6 Astra 入门》：交代要求 / 给材料 / 看截图 / 答案不对怎么改 / 什么算做完
+- WaytoAGI 精选 2026-09-05《AI网站前端设计工作流》：需求→参考稿→生成→对照截图迭代→验收标准
+- deeplearning.ai short courses《AI Agents for Image and Video Generation》：生成→自动评分→未达标迭代闭环
+- 合并自旧 skill `image2-prompts`（B站「星火目」GPT-Image-2 案例库，2026-04-23）
+- GitHub `heygen-com/hyperframes` 的 media-use / hyperframes-registry / hyperframes-cli 三份 SKILL.md（2026-12-10 r1208A 取素材台账、组合件挂载、时间线回执三契约）
+- GitHub `Leonxlnx/taste-skill`（Anti-Slop Frontend Skill）AI TELLS 禁令 + Pre-Flight 检查表（2026-09-12 取独有点并入，整包不装：其余为框架专用实现细节）
 module: PI
 modules: PI
 ---

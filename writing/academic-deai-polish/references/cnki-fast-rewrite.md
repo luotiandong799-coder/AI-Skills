@@ -1,14 +1,4 @@
----
-name: cnki-aigc-rewrite
-description: 改写中文学术论文中被知网AIGC检测器标为"红色显著"的段落，目标是将AI率落出红色区间且不改变事实/数字/术语/引用。基于实战将20.6%降至10.1%（净降10.5个百分点）的工作流提炼。使用场景：用户提到"知网AIGC""降AI率""红色显著""降重"或贴出AIGC检测报告片段时触发。
-version: 1.0.0
-license: MIT
-module: KI
-modules: KI
-sources:
-  - GitHub `qingshanliuci/cnki-aigc---skill`（MIT，69★，commit 8d69669，2026-12-18 实拉；SKILL.md 原样装入，本地补 version/license/module + 语体边界注）
-  - 抖音图文「爱笑的眼睛」《开源的 skills！》`v.douyin.com/YtDX5x4NenY/` 第 7 图
----
+<!-- Merged from writing/cnki-aigc-rewrite/SKILL.md (2026-12-24) -->
 
 ## When to use
 

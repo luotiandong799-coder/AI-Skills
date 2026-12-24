@@ -1,6 +1,6 @@
 ---
 name: wb-skill-authoring
-description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
+description: 编写、体检、重构与评测已有 Skill：触发词与 description 质量、三分目录拆分、跨工具迁移、安全/接线与盲测。适用：新建/改写/审计/去重/排查触发失败的技能。不适用：从零蒸馏书籍长视频（转 cangjie-skill）或引用安全专项扫描（转 skills-security-check）。
 version: 1.542.0
 module: KI
 modules: KI

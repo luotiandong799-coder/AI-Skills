@@ -1,18 +1,15 @@
 ---
 name: defensive-writing-audit
-description: |
-  论文与学术文本的「防御性写作」解析与审计。用于自查或改写那些为了预防想象中的审稿人而写的免责句、限定语堆叠、回辩句式、为弱结果开脱、为省略实验辩护、促销形容词。
-  触发：导师说「太虚/太心虚/通篇在解释没做什么」、「通篇在讲我们做了什么、主线看不出来」、自己段落一开头就先讲不足、通篇「值得注意的是」「需要强调的是」、审稿意见回不完、AIGC 或查重前想先清理语言、摘要与结论自己先示弱。
-  本技能只做语言与主张纪律，不改数据、不补实验、不虚构文献（红线见 §边界）。
+description: 审计并改写论文中为预防想象审稿人而写的免责句、限定语堆叠、回辩与弱结果开脱，强化主线表达。适用：导师说「太虚/太心虚/主线不清」或投前清理示弱语言。不适用：直接降 AIGC 检测率（转 academic-deai-polish）或改动真实实验数据。
 version: 1.1.1
 license: MIT
 module: KI
 modules: KI
 sources:
-  - 开源 Skill `anti-defensive-writing`（Kiterlin，中英双版，2026-10-26）：规则层
-  - 开源 Skill `academic-defensive-writing-auditor`（Worigin0314，MIT，2026-10-14）：审计层
-  - 开源 Skill `anti-defensive-writing-Skill`（Adkid-Zephyr，MIT，7.4k★，2026-11-15）：叙事层「发布会原则」
-  - 开源仓 `Gpt-anti-defensive`（KkeriaCXC，2★）：仅取「质疑概率冻结后按阈值筛选」，其 Codex/Python 本体不采用
+- 开源 Skill `anti-defensive-writing`（Kiterlin，中英双版，2026-10-26）：规则层
+- 开源 Skill `academic-defensive-writing-auditor`（Worigin0314，MIT，2026-10-14）：审计层
+- 开源 Skill `anti-defensive-writing-Skill`（Adkid-Zephyr，MIT，7.4k★，2026-11-15）：叙事层「发布会原则」
+- 开源仓 `Gpt-anti-defensive`（KkeriaCXC，2★）：仅取「质疑概率冻结后按阈值筛选」，其 Codex/Python 本体不采用
 ---
 
 # writing/defensive-writing-audit
@@ -105,7 +102,7 @@ sources:
 | 场景 | 去哪个 |
 |---|---|
 | 论文域引用、查重、章节、答辩 | `writing/supply-chain-thesis-master`（唯一入口，§AA.2 引用本技能口径） |
-| 整段 AI 痕迹改写（含证据补强四步） | `writing/thesis-aigc-rewrite` |
+| 整段 AI 痕迹改写（含证据补强四步） | `writing/academic-deai-polish` |
 | 通用中文去 AI 味（口语腔、套话腔） | `writing/humanizer-zh` |
 | 本技能 | 做「防御性表述与主张纪律」：句级审计（§二–§九）+ 篇级叙事组织（§十–§十二） |
 

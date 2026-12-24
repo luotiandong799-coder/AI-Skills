@@ -1,7 +1,7 @@
 ---
 name: bsk-drive-logged-in-browser
-description: "用 bsk（BrowserSkill）驱动用户已登录的 Chromium 浏览器完成实操任务——发邮件、填表、点流程、读页面、抓数据。凡用户说「打开我的浏览器」「用我登录的 XX 发/做/提交」「帮我操作网页」「固定标签那个页面」时使用；覆盖 WorkBuddy 环境下的实战坑（daemon 被回收、Agent Window 被关、PATH 缺 coreutils、弹窗确认）。bsk 官方完整语义在分册 `references/bsk-official-semantics.md`。"
-version: 1.3.1
+description: 用 bsk（BrowserSkill）驱动用户已登录的 Chromium 浏览器完成实操，并含 WXT 扩展源码构建与 daemon/52800 排障（已合并原 bsk-local-build-and-connect）。适用：操作已登录网页、固定标签或修 bsk 掉线/缺 html。不适用：通用无登录抓网页（转 web-scrape）。
+version: 1.4.0
 agent_created: true
 module: OI
 modules: OI,PI
@@ -345,3 +345,8 @@ browser-automation §八 定义的站点适配器（一个 JS 函数、页内 ev
 - **逆向抓包**：bsk CLI 未直接暴露 `network --with-body`；要逆向站点 API，走 Edge/Chrome DevTools 的 Network 面板，或用 CDP `Network.enable` 抓请求/响应体，再据此写适配器。**不要为抓包而开远程调试端口**。
 
 **私有适配器收纳**：`~/.workbuddy/browser-adapters/<platform>/<command>.js`（同名覆盖，含登录态/私有站点，不入仓）。执行前先 `bsk tab borrow` 借到带登录态的用户标签（见 §2），用完 `tab return`。
+
+
+## 本地构建与连接排障（2026-12-24 合并自 `bsk-local-build-and-connect`）
+
+当出现「WXT build exit 0 但 dist 缺 html」「端口 52800 不监听」「os error 10054 掉线」「侧载扩展」「打开 Edge 书签红线」时，按需读取 [local-build-and-connect.md](./references/local-build-and-connect.md)。

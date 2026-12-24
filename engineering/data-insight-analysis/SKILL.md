@@ -5,14 +5,16 @@ version: 1.2.4
 module: KI
 modules: KI,VI
 agent_created: true
-description: >-
-  数据分析板块主线技能：输入原始数据（CSV/TSV/JSON 文件、粘贴表格、SQL 查询结果、SQLite/DuckDB）→
-  按五阶段（口径确认→数据探查→指标计算→图表三通道→报告产出）输出带业务结论、指标口径与图表的结构化
-  Markdown 分析报告。内置 IQR/z-score 异常检测、同环比、TopN、严谨性检查清单。触发词：数据分析、数据画像、
-  出数据报告、看数据、算指标、画图、异常检测、同环比、TopN、csv分析、表格分析、SQL结果分析、数据洞察。
-  与相邻技能分工：xlsx 交付格式走 wb-xlsx-delivery；HTML 视觉报告走 visual-report-html；
-  文件类型识别路由走 wb-doc-file-intel；实验设计走 wb-experiment-design。
-tags: [data-analysis, csv, sql, sqlite, duckdb, markdown-report, charts, pandas]
+description: 将 CSV/TSV/JSON/SQL/SQLite/DuckDB 原始数据按五阶段（口径→探查→指标→图表→报告）产出含异常检测与同环比的 Markdown 报告。适用：数据分析、画像、算指标、TopN、IQR/z-score。不适用：交付 .xlsx 公式工作簿（转 wb-xlsx-delivery）或对照实验设计（转 wb-experiment-design）。
+tags:
+- data-analysis
+- csv
+- sql
+- sqlite
+- duckdb
+- markdown-report
+- charts
+- pandas
 ---
 
 # 数据洞察分析（本地化版）

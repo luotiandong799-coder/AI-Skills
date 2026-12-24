@@ -2,8 +2,7 @@
 name: windows-agent-workstation
 display_name: Windows AI Agent 工作站优化
 display_name_en: Windows AI Agent Workstation Optimization
-description: >-
-  把 Windows 10/11 配成给 AI Coding Agent（Claude Code / Codex / Gemini CLI / Cursor / DSH 等）当开发工作站的软件层体检、优化与补全。上游主体是已实拉核查的开源仓库 ziqingziqing/better-ai-windows（Scoop 工具链、Everything 搜索、PowerShell 双版本 UTF-8、QuickLook/PowerToys、7 区目录、HKCU 隐私、代理规则同步、doctor 前后对比），本技能补齐它漏掉的执行策略、Git 长路径、cmd UTF-8、WSL2、Dev Drive、winget configure 等缺口，并带一个只读 gapcheck 脚本。触发词：better-ai-windows、Windows AI 工作站、Windows 跑 Claude Code 优化、给 agent 配环境、Everything 搜索、Scoop 开发环境、UTF-8 乱码、LongPaths、Dev Drive、WSL2。
+description: 为 Windows 10/11 配置 AI Coding Agent 开发工作站并体检补全（Scoop/Everything/UTF-8/长路径/WSL2/Dev Drive/gapcheck 脚本）。适用：环境初始化、乱码修复或配工作站。不适用：日常 GUI/CLI 操控（转 windows-automation / powershell-windows-cli）。
 version: 1.2.3
 agent_created: true
 module: OI
@@ -21,7 +20,7 @@ modules: OI,SI
 | 给 Agent 配 Windows 开发环境：CLI、搜索、编码、长路径、沙箱、可回滚 | **本技能** |
 | 只是执行 PowerShell / CMD 命令、进程/服务/注册表 | `system/powershell-windows-cli` |
 | 桌面点击 / 截图 / 输入 | `system/computer-use-windows` |
-| UIA 控件识别 / 多引擎路由 / 原生应用（微信等） | `system/winapp-ui-automation` · `system/windows-automation` · `system/win-native-app-automation` |
+| UIA 控件识别 / 多引擎路由 / 原生应用（微信等） | `system/windows-automation` · `system/windows-automation` · `system/win-native-app-automation` |
 | 把目录迁到 D 盘（junction） | `system/windows-migrate-to-d-via-junction` |
 | 记录本次 Windows 操作教训 | `system/windows-ops-experience` |
 

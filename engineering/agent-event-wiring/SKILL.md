@@ -5,13 +5,7 @@ version: 1.18.24
 agent_created: true
 module: EI
 modules: EI
-description: >-
-  把"等状态"改成"接事件"的接线纪律：轮询 Agent 状态是缺事件的设计信号（TOCTOU、重复建状态、
-  无人拥有的生命周期、静默失败），按写入时点选事件而不是按状态选，没有事件就把事件加进拥有状态的包，
-  监听器限在本作用域、失败被记录遏制且不得向正在发布的会话追加。
-  事件契约同权：稳定业务 id、一个 id 一个 start、缺起点保持 pending、追加路径 O(注册数)、增量失败降级整窗重建并带 rebuilt 标记。
-  当要写"每轮结束后做某事""等 Agent 空闲再动""监听会话变化"这类逻辑时使用。
-  触发词：轮询 Agent、whenIdle、turn/end、turn-stopping、pre-step、agent/status、生命周期事件、监听器遏制、可重放事件族、stable business id。
+description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定业务 id、作用域隔离、监听器遏制与可重放契约。适用：实现「等空闲再动/每轮结束回调/监听会话变化」等接线逻辑。不适用：低代码平台 webhook 工作流（转 wb-flow-automation）或普通 bug 调试（转 wb-debug-loop）。
 ---
 
 # Agent 事件接线

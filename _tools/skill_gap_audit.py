@@ -4,7 +4,9 @@
 Hard failures (exit 1):
   - invalid YAML frontmatter
   - missing / non-compliant name, or name != directory name
-  - missing description, or description > 1024 chars
+  - missing description, or description > 320 chars (AFSS v1.0)
+  - missing version field (AFSS v1.0)
+  - AFSS description gate: angle brackets, no Chinese, missing trigger cue, missing negative boundary, marketing fluff
   - duplicate skill names
   - duplicate exact H2 headings inside one SKILL.md
   - broken local references (backticked or linked paths that should exist)
@@ -17,7 +19,7 @@ Hard failures (exit 1):
 
 Soft warnings (never fail):
   - SKILL.md over 500 lines (line-budget exception ledger is human-owned)
-  - missing version (allowed for external/research skills)
+  - description over 260 chars (AFSS recommended width)
   - duplicate rXXXX ids split across several sections
   - index tables (checked by verify_skill_index.py; --full makes it hard)
 """
@@ -33,7 +35,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-DESC_LIMIT = 1024
+DESC_LIMIT = 320
+DESC_SOFT_LIMIT = 260
+AFSS_TRIGGERS = ("适用", "当用户", "当任务", "触发")
+AFSS_NEGATIONS = ("不适用", "不用于", "仅限", "仅用于", "非", "仅")
+AFSS_BANNED = ("powerful", "comprehensive", "seamless", "一站式神器", "业界最强")
 
 # 十三模块码（与 _tools/module_classify.py 同源）；每个 SKILL.md 必填 module + modules
 VALID_MODULES = ("TI", "DI", "EI", "VI", "RI", "MI", "KI", "CI", "OI", "PI", "SI", "AI", "PDI")
@@ -148,8 +154,23 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
             names[name] = rel
         if not desc:
             hard.append(f"{rel}: missing description")
-        elif len(desc) > DESC_LIMIT:
-            hard.append(f"{rel}: description {len(desc)} > {DESC_LIMIT}")
+        else:
+            if len(desc) > DESC_LIMIT:
+                hard.append(f"{rel}: description {len(desc)} > {DESC_LIMIT} (AFSS hard limit)")
+            elif len(desc) > DESC_SOFT_LIMIT:
+                warn.append(f"{rel}: description {len(desc)} > {DESC_SOFT_LIMIT} (AFSS recommended)")
+            if "<" in desc or ">" in desc:
+                hard.append(f"{rel}: description contains angle brackets (< or >)")
+            if not any("\u4e00" <= ch <= "\u9fff" for ch in desc):
+                hard.append(f"{rel}: description missing Chinese summary (AFSS)")
+            if not any(k in desc for k in AFSS_TRIGGERS):
+                hard.append(f"{rel}: description missing trigger cue 适用/当用户/当任务/触发 (AFSS)")
+            if not any(k in desc for k in AFSS_NEGATIONS):
+                hard.append(f"{rel}: description missing negative boundary 不适用/不用于 (AFSS)")
+            dl = desc.lower()
+            for bw in AFSS_BANNED:
+                if bw in dl:
+                    hard.append(f"{rel}: description contains banned marketing word {bw!r} (AFSS)")
         mod = str(fm.get("module", "") or "").strip()
         mods_raw = fm.get("modules", "")
         if isinstance(mods_raw, list):
@@ -167,7 +188,7 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
             elif mod not in mods:
                 hard.append(f"{rel}: modules {mods} does not contain primary module {mod}")
         if not version:
-            warn.append(f"{rel}: no version field (allowed for external/research skills)")
+            hard.append(f"{rel}: missing version field (AFSS v1.0)")
 
         lines = text.count("\n") + (0 if text.endswith("\n") else 1)  # 以换行结尾时不多算一行
         if lines > 500:

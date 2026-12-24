@@ -1,6 +1,6 @@
 ---
 name: ei-reliability
-description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
+description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
 module: EI
 modules: EI,VI
 version: 3.91.0
@@ -388,7 +388,7 @@ version: 3.91.0
 - **★runId 是关联键，executionId 才是证据键**：每个被准入的外层回合拿到不透明的 `executionId`，`contextId` 指向其不可变证据记录；`runId` 只是"可能被共享"的会话/路由/恢复关联。→ 判据：要证明"这一次究竟发生了什么"就用 executionId；拿 runId 去查，同一会话里的多次尝试会混成一团。
 - **★多匹配必须返回 ambiguous，不许替你挑"第一个/最近一个"**：`OpenClaw never silently selects the first or latest execution`，最多列 50 个候选要求显式选择。→ 判据：审计查询里"自动取最新"是最危险的便利——它把"我确认过"偷换成"系统猜的"；宁可多一次点击。
 - **★隔离运行的证据默认被删掉**：`openclaw agent exec` 默认删除临时状态目录，审计材料随之有意丢弃；要留证据就带 `--state-dir`。→ 判据：一次性任务的"事后能追责"必须在启动参数里决定，跑完再想留已经没了。
-- **与 `si-safety-governance` `r1289A-1`（脱敏与 reveal 审计）分工**：那条管"看内容"的闸与取回留痕；本条管**"不记内容也能追责"的台账设计**，重叠约 30%、独有增量 >60%。
+- **与 `si-safety` `r1289A-1`（脱敏与 reveal 审计）分工**：那条管"看内容"的闸与取回留痕；本条管**"不记内容也能追责"的台账设计**，重叠约 30%、独有增量 >60%。
 - **提升层**：工作流（审计台账设计）／工具（executionId/contextId 取证据、state-dir 保留）／可复用 Skill（台账字段清单：身份·顺序·来源·动作·状态·结果码，无正文）。触发词：metadata-only ledger、keyed pseudonyms、executionIdentity、no backfill、ambiguous candidates、state-dir、executionId vs runId。
 
 ## r1291B-3 · 大响应改走"引用"：队列只传指针、正文落存储、投递完即删（来源：n8n `changelog/readme.md` §Return webhook responses of any size from your workers（2.34，2026-08-04 发布），88,820 字符，2026-12-13 r1291B 重拉；逐串命中 `Redis holds the whole response while that message is in flight` / `carries only a reference` / `Redis memory stays flat` / `ships turned off`；全库 `carries only a reference` 0 / `Redis memory stays flat` 0）

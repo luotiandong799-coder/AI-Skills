@@ -3,15 +3,14 @@ name: computer-use-windows
 display_name: Windows桌面操控
 version: 1.2.1
 agent_created: true
-description: >-
-  Windows 桌面级操控（手）：鼠标移动/点击/拖拽、键盘输入、窗口切换与前置、截图、视觉与 OCR 定位、等待与桌面级交互。优先用 windows-mcp 的 Snapshot/Screenshot/Click/Type/Shortcut/Clipboard；中文输入走剪贴板+Ctrl+V（SendKeys 不支持非 ASCII）；坐标点击仅作兜底，能用控件/键盘解决就不点坐标。需要像素级或跨应用桌面交互时结合截图+视觉/OCR。触发词：computer use、桌面操控、鼠标点击、键盘输入、截图、视觉定位、OCR定位、窗口切换、屏幕交互、GUI点击、桌面自动化。
+description: 执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。
 module: PI
 modules: PI,OI
 ---
 
 # Windows 桌面操控（通用"手"层）
 
-> 本技能是 Windows 操控的**输入与视觉交互层**。控件级优先走 `winapp-ui-automation`；命令行能做的优先走 `powershell-windows-cli`；引擎选择由 `windows-automation` 路由。**框架纪律由 personal-ai-os / wb-* 承担，本技能不重复。**
+> 本技能是 Windows 操控的**输入与视觉交互层**。控件级优先走 `windows-automation`；命令行能做的优先走 `powershell-windows-cli`；引擎选择由 `windows-automation` 路由。**框架纪律由 personal-ai-os / wb-* 承担，本技能不重复。**
 
 ## 一、工具选择（优先 windows-mcp 原语）
 
@@ -48,7 +47,7 @@ modules: PI,OI
 
 ## 五、与识别层衔接
 
-- 能拿到 AutomationId/Name → 交给 `winapp-ui-automation` 控件级定位。
+- 能拿到 AutomationId/Name → 交给 `windows-automation` 控件级定位。
 - 识别失败 → `windows-automation` 降级到 OCR/视觉/坐标。
 
 ## r1129C · 点击"没反应"的六个底层原因：准入、完整性、边框、DPI、绘制、搜索

@@ -2,12 +2,12 @@
 name: rg-ffmpeg-tools
 display_name: 搜索与音视频工具箱
 display_name_en: Ripgrep & FFmpeg Tools
-description: 内置 ripgrep 快速文件搜索与 ffmpeg/ffprobe/ffplay 音视频处理工具，全部本地离线可用。需要快速在大量文件/代码中搜索文本、或处理音视频（转码、抽帧、截取、合并、分析元数据、播放）时使用。
+description: 调用本地内置 ripgrep 高速搜文本与 ffmpeg/ffprobe/ffplay 离线处理音视频（转码/抽帧/截取/合并/查元数据）。适用：大目录检索或音视频格式处理。不适用：语音转文字与说话人分离（转 pi-audio）或社媒短链抓视频（转 wb-media-forensics）。
 description_zh: 使用 ripgrep 在文件与代码中高速搜索文本；使用 ffmpeg 处理音视频（格式转换、抽帧、裁剪、合并、压缩）；使用 ffprobe 查看音视频元数据；使用 ffplay 本地播放。工具全部位于本技能 bin 目录，无需联网。
 description_en: Ripgrep for fast text search across files; FFmpeg for audio/video processing (transcode, extract frames, trim, merge, compress); FFprobe for media metadata; FFplay for local playback. Fully local and offline.
 category: tool
 version: 1.9.1
-author: "doubao"
+author: doubao
 module: PI
 modules: PI
 ---

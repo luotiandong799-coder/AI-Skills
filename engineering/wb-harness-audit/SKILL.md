@@ -1,10 +1,6 @@
 ---
 name: wb-harness-audit
-description: >-
-  对 Agent harness、技能库与工具面做可版本化的体检：五维 readiness 评分、指纹化审计记录、结构距离漂移检测、相似度模板匹配。
-  用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
-  触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
-  不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
+description: 对 Agent harness、技能库与工具面做可版本化体检：五维 readiness 评分、审计指纹、漂移检测与相似度匹配。适用：升级前后对比、决定 CLI 还是 MCP 或季度体检。不适用：单次任务报错排障（转 wb-debug-loop）或单技能写法评审（转 wb-skill-authoring）。
 version: 1.28.1
 agent_created: true
 module: VI
@@ -351,7 +347,7 @@ modules: VI,KI
 - **★拒绝的时间点在 I/O 之前**：源不被 `media.source` 接受就拒，连一次网络或磁盘动作都不发——"先判身份再碰字节"，不是先下载再判断。
 - **★拒绝的表达是"跳过项"不是"失败"**：`file:` 元素、以及主机解析到 loopback／private／link-local／multicast 的 `http(s)`，以 skipped item 交给模型（模型知道有这么个东西但没有内容）；`data:`/`base64:` 总是通过；`satori:` 只在本 bot 路由下通过（适配器用的是那个应用的凭据）。
 - **★取数纪律**：不跟随 3xx（3xx 即跳过，不改道）／解析不出主机就在 `media.timeoutMs` 内拒／整个下载含 body 到 deadline 为止。
-- **★诚实边界**：地址规则只分类"这一次 lookup 的结果"，并不把连接钉在那个地址上；名字在解析与连接之间换答案（DNS rebinding）不在覆盖内——要覆盖必须"解析后绑定连接"（见 si-safety-governance 的多层验证流）。
+- **★诚实边界**：地址规则只分类"这一次 lookup 的结果"，并不把连接钉在那个地址上；名字在解析与连接之间换答案（DNS rebinding）不在覆盖内——要覆盖必须"解析后绑定连接"（见 si-safety 的多层验证流）。
 - **提升层**：模型（能力面与不可信输入的处置）／工具（媒体代理实现）／可复用 Skill（"先判身份再碰字节 + 拒绝要有表达"）。
 
 ## r1338A-3 · 投递先查日志再标记：去重键是"派生的落地 id"，reset 走持久回执 + 期望代双保险（来源：同上，SHA `d1f4d318dd94`；逐串命中 `Before marking a delivery intent admitted, the session host checks the target session's log for an existing inbox insertion with the derived message id, preventing duplicate insertions across restarts` / `ImResetOptions ... durable receipt operationId and optimistic expectedGeneration guard` / `Event deduplication records, reset receipts, and command receipts expire after their configured retentionMs` / 五个存储域 `im_messages` / `im_sessions` / `im_receipts`）

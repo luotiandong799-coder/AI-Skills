@@ -2,8 +2,7 @@
 name: scientific-figure-plotting
 display_name: 科研绘图与专题地图（Python / matplotlib 单路线）
 display_name_en: Scientific Figure Plotting (Python / matplotlib only)
-description: >-
-  只用本机已有 Python（matplotlib + numpy + Pillow + 标准库，不装 Origin/ArcGIS 也不装第三方包）做期刊科研图与分级设色专题地图（choropleth）的单路线技能：先跑 scripts/check-env.ps1 确认绘图栈（READY/PARTIAL/BLOCKED）→ scripts/figstyle.py 读 CSV/TSV/TXT/XLSX（标准库 csv+zipfile）→ apply_style 套期刊样式（Arial / Microsoft YaHei、8–9 pt、PDF 嵌 TrueType）→ figure_size 按毫米栏宽、label_panels 加 A/B/C、palette 给 Okabe–Ito/Tol 色盲安全色 → save_figure 导出 PDF/SVG/PNG/TIF → verify_figure.py 反读验收。专题地图走 scripts/choropleth_map.py：零 geo 依赖读 GeoJSON 与 SHP/DBF/.cpg（深度奇偶绕向挖湖洞、中文编码与删除槽位对齐）、Fisher–Jenks/分位数/等距分级带 GVF 与重复值有效级数上报、缺测独立灰阶、地图与同色 Top-N 排序条形图、写后色面片反读防静默单色。触发词：科研绘图、论文配图、matplotlib 论文图、期刊配色、组图拼版、误差棒图、箱线图、热图、光谱图、XPS、XRD、专题地图、分级设色、choropleth、ArcGIS 绘图、Python 画地图、shapefile、行政区划图、人口密度图。
+description: 仅用本机 Python（matplotlib+numpy+Pillow+标准库）绘制期刊科研图与分级设色专题地图（choropleth），含环境校验、色盲安全配色与反读验收。适用：论文配图、误差棒/箱线/热图/光谱、GeoJSON/SHP 专题图。不适用：流程/架构图（转 visio-image-rebuilder 或 image-to-editable-pptx）。
 version: 1.2.0
 agent_created: true
 module: PI
@@ -92,7 +91,7 @@ modules: PI,KI
 | 实验数据 → 期刊科研图（Python / matplotlib） | **本技能** |
 | 行政区划/边界（shp/geojson）+ 指标表 → 专题地图 / 多专题批量图 | **本技能**（§r1555A `choropleth_map.py`） |
 | 参考图 / 已有 .vsdx → 可编辑 Visio 图 | `media/visio-image-rebuilder` |
-| 自然语言 → Visio .vsdx | `media/auto-visio-helper` |
+| 自然语言 → Visio .vsdx | `media/visio-image-rebuilder` |
 | 图片 → 元素级可编辑 PPTX | `media/image-to-editable-pptx` |
 | AI 生图 / 海报 / 插画 | `media/wb-visual-gen` |
 | 汇报 PPT | `media/wb-ppt-production` |

@@ -1,21 +1,21 @@
 ---
 name: agent-evolution
 version: 2.41.0
-description: "智能体持续进化引擎：把每次高价值任务沉淀为可复用的 Skill、经验与规则，并统一调度已有 Skill 体系（持续优化、工作流记忆、安全检查、生命周期治理）。当完成复杂任务后需总结方法、想把可复用流程生成 Skill、任务收尾自动复盘、或希望 Agent 少问多想自主进化时调用；含模型合并（任务向量/TIES/DARE/Model Soup）。"
+description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
 license: MIT
 metadata:
   layer: meta
   role: 协调器/路由器（不重实现，全部委派给已有技能）
   reuse:
-    - meta/personal-ai-os
-    - engineering/distill-cat
-    - engineering/wb-skill-authoring
-    - skills/knowledge-governance
-    - engineering/wb-spec-driven
-    - engineering/wb-execute-discipline
-    - engineering/wb-debug-loop
-    - system/skills-security-check
-    - agent/agent-guild
+  - meta/personal-ai-os
+  - engineering/distill-cat
+  - engineering/wb-skill-authoring
+  - skills/knowledge-governance
+  - engineering/wb-spec-driven
+  - engineering/wb-execute-discipline
+  - engineering/wb-debug-loop
+  - system/skills-security-check
+  - agent/agent-guild
 module: AI
 modules: AI
 ---

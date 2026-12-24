@@ -25,6 +25,7 @@ SRC = r'D:\腾讯AI\WorkBuddy数据\主数据\AGENTS.md'
 TARGETS = [
     r'C:\Users\26719\.workbuddy\AGENTS.md',
     r'C:\Users\26719\.dsh\AGENTS.md',
+    r'C:\Users\26719\.codex\AGENTS.md',
 ]
 INJECT = r'C:\Users\26719\.dsh\prompt-inject.md'
 INJECT_HEAD = '<|im_start|>system:<project_instructions>\n\n'
@@ -63,6 +64,8 @@ PLUGIN_ANCHORS = ['4.1 本地化优先', '能不要插件就不要插件', 'skil
 # GH 找同类 = 所有学习的根本（用户 2026-12-23：「记入最高记忆」「并且让所有知道」）
 GH_TOKEN = 'GH 找同类'
 STOP_TOKEN = '同一任务做错 3 次即停转向'
+# AFSS v1.0 技能话语优化与合理分类（用户 2026-12-24：「以后加入的都要默认使用优化过的AI话语且合理分类」）
+AFSS_ANCHORS = ['0.22 技能话语优化与合理分类', '不适用', 'AFSS']
 GH_TARGETS = [
     (SRC, 'AGENTS 真身'),
     (r'C:\Users\26719\.codex\AGENTS.md', 'Codex 全局指令'),
@@ -112,7 +115,7 @@ def check_inject(check_only=False):
     need = ['GLOBAL RULES — INLINE', '0.0 用户命令最高', '0.11 Personal AI OS',
             '0.17 四方互通', 'GH 找同类', '0.18 论文', '0.19 个人 Harness', '20% 不合格', '6 证据优先',
             '4.1 本地化优先', '能不要插件就不要插件', 'skill 本地化为主', '能否本地 skill 化',
-            '0.21 仓库分类与命名', '13 大模块分类',
+            '0.21 仓库分类与命名', '13 大模块分类', '0.22 技能话语优化与合理分类', 'AFSS',
             '9.9%', '单篇最大相似率', '先判单篇', '8.5%']
     miss = [k for k in need if k not in cur]
     if not cur.startswith('<|im_start|>system:<project_instructions>'):
@@ -247,6 +250,31 @@ def check_gh_anchors():
     return lines, ok
 
 
+def check_afss_rules():
+    """技能话语优化与合理分类（AFSS v1.0）多方落地校验（用户 2026-12-24）。"""
+    lines = []
+    ok = True
+    targets = [(p, label) for p, label in ENTRYPOINTS] + [
+        (r'C:\Users\26719\.codex\AGENTS.md', 'Codex 全局指令'),
+        (r'C:\Users\26719\.gemini\AGENTS.md', '反重力AI 全局指令'),
+        (os.path.join(GUILD, 'rules', 'universal.md'), '共享总线通用规则'),
+    ]
+    for path, label in targets:
+        if not os.path.isfile(path):
+            lines.append('[MISS] %s 不存在: %s' % (label, path))
+            ok = False
+            continue
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            body = f.read()
+        miss = [k for k in AFSS_ANCHORS if k not in body]
+        if miss:
+            lines.append('[FAIL] %s 缺 AFSS 锚点: %s' % (label, ', '.join(miss)))
+            ok = False
+        else:
+            lines.append('[OK] %s 含 AFSS v1.0 锚点（0.22 / 不适用 / AFSS）' % label)
+    return lines, ok
+
+
 def main():
     check_only = '--check' in sys.argv
     lines, ok = sync_agents(check_only)
@@ -265,6 +293,8 @@ def main():
     lines += ['', '--- DSH 注入内联校验 ---'] + sub
     sub, ok8 = check_gh_anchors()
     lines += ['', '--- GH 找同类四方落地 ---'] + sub
+    sub, ok9 = check_afss_rules()
+    lines += ['', '--- 技能话语优化与合理分类（AFSS v1.0）落地 ---'] + sub
 
     skills = scan_skills()
     dup = {k: v for k, v in skills.items() if len(v) > 1}
@@ -279,7 +309,7 @@ def main():
                 shadow.append(name)
     lines.append('user-dsh 根(~/.dsh/skills) 遮蔽候选: %d %s' % (len(shadow), shadow))
 
-    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8
+    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8 and ok9
     if dup or shadow:
         ok = False
     lines.append('')

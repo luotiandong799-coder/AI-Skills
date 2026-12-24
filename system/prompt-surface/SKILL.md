@@ -5,11 +5,7 @@ version: 1.5.14
 modules: CI,OI
 agent_created: true
 module: CI
-description: >-
-  决定一段话该写在哪一层：单个工具的用法写进它自己的 schema description，跨工具的关系指导才进系统提示段，
-  涉及别人提供的工具（用户/MCP/第三方插件）的规则要放在可信度更高的 harness 段。
-  当要新增系统提示段、给工具补说明、或发现"工具被裁掉了但说明还在"时使用。
-  触发词：system prompt section、tool description、toolSet、单工具说明、跨工具关系、信任分层。
+description: 决定提示词各段归属层：单工具用法进 schema description、跨工具关系进系统段、第三方工具规则进高可信 harness 段。适用：新增系统段、补工具说明或排查「工具裁掉但说明还在」。不适用：编写用户文档或 README（转 doc-for-agents）。
 ---
 
 # 模型可见文本分配

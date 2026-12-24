@@ -1,6 +1,6 @@
 ---
 name: github-ssh-over-443
-description: "GitHub 连不上 / git push 超时 / GitHub 打不开时用 SSH over 443 绕过：HTTPS(443) 被 TLS SNI 阻断而 SSH 协议不带 SNI 所以放行——改 remote 为 SSH 即可直连；读仓库文件/列目录/看提交改走 api.github.com（raw.githubusercontent.com 同样被墙）。也用于判断是网络被封还是认证没配好，并区分网络不通与本地 .git 损毁（后者走 git-repo-recovery）。"
+description: 用 SSH over 443（ssh.github.com:443）绕过 TLS SNI 阻断并诊断网络被封 vs 认证失败。适用：GitHub 连不上、git push 超时或 raw/HTTPS 阻断。不适用：网络畅通时的正常 gh CLI 操作（转 github）或本地 .git 损坏（转 git-repo-recovery）。
 version: 1.2.1
 module: OI
 modules: OI,SI

@@ -1,6 +1,6 @@
 ---
 name: caigou-procurement
-description: "3C 数码配件采购实战全流程助手（图拉斯/蓝禾类品牌场景，含自生成采购体系）。覆盖采购流程 SOP、询价/比价/议价、供应商开发与验厂、谈判话术、合同与交期、IQC/AQL 验收、降本 VA/VE、库存与 TCO、廉洁红线、采购面试与入职、采购体系从 0 到 1 等。当用户提到采购/供应商/询价/议价/降本/验厂/采购面试/采购体系或图拉斯/TORRAS/蓝禾时使用。主文件为大目录与路由，细则在 references/ 分册按需加载。"
+description: 提供 3C 数码配件采购全流程 SOP、询比议价、供应商验厂、谈判话术、交期合同、IQC/AQL、VA/VE 降本与采购面试体系（分册按需加载）。适用：采购/供应商/降本/图拉斯类业务与面试。不适用：独立通用合同条款静态审查（用户点名时转 contract-clause-review）。
 version: 2.15.2
 license: MIT
 module: EI

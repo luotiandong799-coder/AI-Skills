@@ -1,6 +1,6 @@
 ---
 name: pi-perception
-description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
+description: 把控真实环境感知与多模态管线：防桌面路径虚拟化、媒体理解预算三件套、MIME 优先序与说话人分离 DER/JER 评测。适用：需先核实真实桌面/环境再动手，或做感知评测设计。不适用：单张截图/PDF 看懂读字（转 multimodal-intelligence）或具体 GUI 点击（转 computer-use-windows）。
 version: 1.28.0
 module: PI
 modules: PI
@@ -8,7 +8,7 @@ modules: PI
 
 # PI · 环境感知与多模态（Perception Intelligence）
 
-> 本技能是 13 模块中 **PI（感知智能）** 的载体。完整经验日志在 D 盘：`D:\腾讯AI\WorkBuddy数据\module-memory\PI\MEMORY.md`。关联子技能：`engineering/multimodal-intelligence`、`media/image-processor`、`media/pi-audio`、`media/rg-ffmpeg-tools`、`media/wb-visual-gen`、`system/computer-use-windows`、`system/win-native-app-automation`、`system/winapp-ui-automation`。
+> 本技能是 13 模块中 **PI（感知智能）** 的载体。完整经验日志在 D 盘：`D:\腾讯AI\WorkBuddy数据\module-memory\PI\MEMORY.md`。关联子技能：`engineering/multimodal-intelligence`、`media/image-processor`、`media/pi-audio`、`media/rg-ffmpeg-tools`、`media/wb-visual-gen`、`system/computer-use-windows`、`system/win-native-app-automation`、`system/windows-automation`。
 
 ## 一、真实环境优先（本模块最硬的一条）
 

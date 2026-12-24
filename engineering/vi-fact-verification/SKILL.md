@@ -1,6 +1,6 @@
 ---
 name: vi-fact-verification
-description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
+description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
 module: VI
 modules: VI,EI
 version: 1.79.0

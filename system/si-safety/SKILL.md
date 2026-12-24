@@ -1,25 +1,28 @@
 ---
 name: si-safety
-description: "全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具同守安全规则时使用。是 13 模块中 SI 的载体。"
-version: 1.67.5
+description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
+version: 1.68.0
 module: SI
 modules: SI
 ---
 
 # SI · 全局安全治理（Safety/Security Intelligence）
 
-> 本技能是 13 模块中 **SI（安全智能）** 的载体。完整经验日志在 D 盘：`D:\腾讯AI\WorkBuddy数据\module-memory\SI\MEMORY.md`。关联子技能：`system/local-file-dedup`、`system/si-safety-governance`、`system/skills-security-check`、`system/windows-migrate-to-d-via-junction`、`system/windows-ops-experience`。
+> 本技能是 13 模块中 **SI（安全智能）** 的载体。完整经验日志在 D 盘：`D:\腾讯AI\WorkBuddy数据\module-memory\SI\MEMORY.md`。关联子技能：`system/local-file-dedup`、`system/skills-security-check`、`system/windows-migrate-to-d-via-junction`、`system/windows-ops-experience`。
 
 ## 一、个人文件红线（最高优先，任何会话不可降级）
 
 - 桌面 / 下载 / 文档 / Home / 系统目录：**禁**递归删除 / 清空；扫描 = 只读；模糊请求先澄清目录与标准；破坏性动作前加粗警告 + 列全路径 + 确认；先备份（`robocopy /E /COPYALL`）并告知备份位置；用回收站而非 `rm`/`del`；单批 ≤10 文件、逐批校验、失败即停。
 - 个人文件**永不**永久删除；软件核心 / 系统 / 私钥不碰。
 
+
+- **全链路安全扫描与门禁手册（2026-12-24 合并自 `si-safety-governance`，61 份细则零丢失）**：17 类扫描表、两阶段静态+LLM 审计、风险评分（SAFE/CAUTION/DO NOT INSTALL/CRITICAL）、自动模式分类器边界、审批栈与凭据经纪、Web 安全评估（XSS/SQLi/CSRF/TOCTOU）见 [governance-manual.md](./references/governance/governance-manual.md) 及 `references/governance/` 同目录分册。
+
 ## 二、入库与协作纪律
 
 - 技能库入库：增 / 删 / 改 / 移动须当轮同步 00_总目录 §3/§4 + 共学附录C；过合规门禁（单源 / 8 类归档 / 非空 description / 无旧路径 / 重叠先按 rules/07 拍板不挂待定）。
 - git：禁强推、push 试一次失败即弃；私密不入公开仓；重复技能 = 合并好点删差。
-- 跨工具同守：WorkBuddy / Qoder / 豆包 三方可信边界一致。
+- 跨工具同守：WorkBuddy / DSH / Codex / 反重力AI / 豆包 五方同守可信边界。
 
 ## 三、触发与协作
 

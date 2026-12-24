@@ -1,6 +1,6 @@
 ---
 name: wb-doc-writing
-description: "技术文档写作与评审（设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求写设计文档、写方案/RFC、写 ADR、记录为什么这么决定、评审或润色技术文档时使用。核心：编辑即诊断、缺口标记法（source wanted / input wanted）、Why & What 决策框、ADR Negative 非空且 append-only、去名测试与冷读。不适用于做事前规约（走 wb-spec-driven）与生成物验证（走 wb-artifact-verification）。"
+description: 写作与评审技术设计文档、RFC、提案、迁移方案与 ADR 决策记录（缺口标记、Why&What 框、去名测试与冷读）。适用：写/审技术方案或记录不可逆决策。不适用：agent 友好切片文档规则（转 doc-for-agents）或开发前编码规约（转 wb-spec-driven）。
 version: 1.64.4
 agent_created: true
 module: KI

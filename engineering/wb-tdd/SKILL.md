@@ -1,6 +1,6 @@
 ---
 name: wb-tdd
-description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
+description: 执行红→绿测试先行循环：先定公开接口测试缝（seam），一次一个垂直切片写行为测试，拒绝实现耦合与全量横切。适用：新功能/修 bug 要求先写失败测试或 TDD/集成测试。不适用：无代码任务或仅做已有 diff 评审（转 wb-code-review）。
 version: 1.6.8
 display_name: 测试先行
 display_name_en: Test-Driven Development

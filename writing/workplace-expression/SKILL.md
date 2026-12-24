@@ -2,7 +2,7 @@
 name: workplace-expression
 display_name: 职场表达：价值证明链
 display_name_en: Workplace Expression — Value-Proof Chain
-description: 写年终总结、述职、晋升答辩、转正汇报、周报、面试自我介绍这类"向给你打分的权力方证明价值"的文本时使用。用一条六层单向链（展示价值→量化成果→经营信任→换到领导视角→承诺未来→证明确定性）做骨架，逐层判定，任一环缺证就退回重写；不是套模板，是先证明再落笔。触发词：年终总结、述职、晋升答辩、转正汇报、周报、工作汇报、向上汇报、自我介绍、证明价值、第一性原理。
+description: 按六层价值证明链（展示价值→量化成果→经营信任→领导视角→承诺未来→证明确定性）撰写述职、晋升、周报与面试自我介绍。适用：向打分权力方证明价值的汇报。不适用：对外一对一冷邮件（转 wb-outreach）或纯简历字段改写（转 resume-ai-help）。
 category: 职场表达
 version: 1.0.0
 author: WB

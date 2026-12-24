@@ -3,13 +3,7 @@ name: remote-desktop-access
 display_name: 远程接入与跨端控制选型
 version: 1.1.0
 agent_created: true
-description: >-
-  远程桌面/远程接入的选型与使用决策：判定"谁当被控端、用哪个端当控制端、开到多大权限、走哪条链路"。
-  覆盖角色能力不对称（Web/手机/CLI 只能控制不能当被控）、Web 与 CLI 是桌面端子集、连接模式互斥开关、
-  临时密码收口、自托管信令与数据主权、Agent 远程操作的凭据边界（可锁不可解），以及许可证/活跃度的一手核查口径。
-  触发词：远程桌面、远程控制、远程协助、帮我远程看电脑、手机控制电脑、浏览器控制电脑、无人值守、远程开机前连接、
-  CrossDesk、RustDesk、ToDesk、向日葵、自托管中继、TURN、设备ID连接、IP直连、临时密码、可信设备、锁屏解锁、MCP 远程操作。
-  不适用：纯局域网文件共享、纯 SSH 命令行运维、纯云主机登录（走对应 CLI 技能）。
+description: 对 CrossDesk/RustDesk/ToDesk/向日葵等远程桌面做角色端不对称、链路、临时密码与数据主权选型决策。适用：远程控制/协助/无人值守/自托管中继选型。不适用：纯 SSH 命令行运维（转 remote-exec-world）或纯局域网文件共享。
 module: OI
 modules: OI
 ---

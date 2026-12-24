@@ -1,6 +1,6 @@
 ---
 name: pdi-forecasting
-description: "预测与概率判断（PDI）：估计事件/量级并给出可结算概率。含超预测五步法、费米拆解、Pre-Mortem、预测组合与概率校准、回测（purge+embargo/CPCV/PBO）、时序预测与变点/波动模型（ARIMA、GARCH、Prophet、BOCPD 贝叶斯在线变点等）。当用户需要给事件估概率、做预测或复盘预测准确性时使用。"
+description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
 module: PDI
 modules: PDI,TI,DI
 version: 1.78.0

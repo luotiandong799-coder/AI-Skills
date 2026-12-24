@@ -5,12 +5,7 @@ version: 1.18.22
 agent_created: true
 module: SI
 modules: SI
-description: >-
-  自建/自托管的 AI 网关、文档服务、本地 API 的加固口径：默认不公开可达、只对必要的三方可达；
-  自带限流只覆盖"猜/灌/探"面而对认证后的工具调用不设吞吐配额；请求与响应体积有硬上限且超限即错误不是截断；
-  令牌只在哈希里、只在安全 cookie 里、只在自有源上。
-  当要部署一个会被 AI 客户端访问的服务、做安全评审、或出现"审计里 IP 全是代理""大响应被悄悄截断"这类问题时使用。
-  触发词：暴露面、exposure model、per-IP throttle、rate_limited、1 MiB/10 MiB、truncation、audience-bound token、CSP、HSTS、trusted proxies。
+description: 加固自建/自托管 AI 网关、文档服务与本地 API：最小暴露面、限流边界、硬体积上限、哈希存令牌与安全 Cookie/CSP/HSTS。适用：部署对外/本地 API 服务做安全评审或排截断/代理 IP 误判。不适用：本地技能文件审计（转 skills-security-check）。
 ---
 
 # 网关与本地服务加固
@@ -235,7 +230,7 @@ description: >-
 - **★同一台机器上"能跑几个"和"出事死几个"是同一个旋钮**：并发度 1 时每个容器只跑一个任务，OOM 只杀自己这个 job，其余在飞任务不受影响；并发度一提，多个任务塞进同一容器、共用同一个 CPU/内存上限，**一次 OOM 带走容器里全部在飞任务**。→ 判据：把并发度当"故障域开关"而不是"吞吐旋钮"；本地同时跑多 agent/多任务时，一个进程跑多个任务＝共享命运，要隔离就一个任务一个进程。
 - **★内存预算要先扣常驻开销**：1 GB 配额里约 300 MB 是热身进程 + 已加载插件的固定开销，真正属于任务的是剩下的部分。→ 判据：算"这个任务要多少内存"用**可用额 = 配额 − 常驻**，别拿总配额当任务预算，否则压着上限跑必然 OOM。
 - **★任务变大先拆任务，不要先加并发**：官方给的扩容路径是"拆成多个流程（一个流程用 webhook 调另一个，或每个只处理更小的一批）"，而不是提高单容器并发。→ 判据：先拆再并；用并发换吞吐会同时把隔离保证退掉。
-- **与 `si-safety-governance`（沙箱/权限面）分工**：那条管"能碰到什么"，本条管**资源与故障域怎么切**（同机多任务的 OOM 半径）。→ **提升层**：工作流（并发与故障域设计）／工具（容器资源上限语义）。触发词：isolation over density、AP_WORKER_CONCURRENCY、MEMORY_LIMIT_EXCEEDED、shared fate、300 MB overhead、split into multiple flows。
+- **与 `si-safety`（沙箱/权限面）分工**：那条管"能碰到什么"，本条管**资源与故障域怎么切**（同机多任务的 OOM 半径）。→ **提升层**：工作流（并发与故障域设计）／工具（容器资源上限语义）。触发词：isolation over density、AP_WORKER_CONCURRENCY、MEMORY_LIMIT_EXCEEDED、shared fate、300 MB overhead、split into multiple flows。
 
 ## r1508A-3 · MCP 工具在沙箱里要过第二道门：服务器加载成功 ≠ 工具到了模型手里（来源：同上 `gateway/config-tools/tool-policy.md`，28,225 字符，2026-12-21 r1508A 实拉；逐串命中 `tools.sandbox.tools is an additional gate for sandboxed sessions` / `the MCP server can still load successfully while its tools are filtered before the provider request` / `bundle-mcp for OpenClaw-managed MCP servers from mcp.servers` / `group:plugins for all loaded plugin-owned tools` / `Non-[A-Za-z0-9_-] characters become -` / `names that do not start with a letter get an mcp- prefix` / `Discovery is conservative and can run even when no tool ultimately matches` / `does not enumerate those sources yet`）
 

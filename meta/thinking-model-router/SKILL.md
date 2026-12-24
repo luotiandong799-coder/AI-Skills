@@ -2,8 +2,7 @@
 name: thinking-model-router
 display_name: 思维模型路由与组合（28 模型 · NONE 优先 · 证伪验收）
 display_name_en: Thinking Model Router & Combination
-description: >-
-  当不确定该用哪个思考框架、候选模型太多、计划/方案需要多视角压力测试，或担心“堆框架表演”时调用：先把问题刻画为 domain + problem_type + 约束，按机制而非习惯路由——默认 NONE 或 1 个主模型（最多 3 个，每个必须回答不同的具名问题）；给出 5 维满意化评分门（问题匹配 30%/输入 20%/时间 15%/干系人 15%/胜任 20%，匹配≥4 且加权≥3.5 才用）、领域速查表、组合协议（预声明顺序/冲突裁决规则、只综合一次）、28 张模型卡（first-principles、pre-mortem、scientific-method、reversibility、probabilistic、steel-manning、systems、theory-of-constraints、TRIZ、JTBD、OODA、Cynefin、red-team、via-negativa、five-whys-plus、Kepner-Tregoe 等）以及统一的“证伪/停止 + 防过度套用”验收。含证据分级（S/M/P/V/A/C/X）与争议框架提示。只管思考模型调度，不涉及 LLM 路由/网关/多模型切换。
+description: 不确定用哪个思维框架或需多视角压测时，按 5 维评分门从 28 张模型卡（第一性原理/红队/TOCs/OODA/TRIZ 等）选 0–3 个组合并设证伪线。适用：防堆框架表演与选模型。不适用：LLM 模型/网关切换或直接做因果检验（转 ti-critical-reasoning）。
 version: 1.0.0
 agent_created: true
 module: TI

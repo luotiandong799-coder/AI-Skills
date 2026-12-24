@@ -1,6 +1,6 @@
 ---
 name: pi-audio
-description: "音频感知（Audio/Speech Perception）。当需要把录音/会议/播客/通话转成文字、标注“谁在什么时候说了什么”、生成字幕、做语音合成（TTS）、识别音频事件或理解音频内容时调用：ASR 选型、长音频分段、VAD 防幻觉、说话人分离与时间戳对齐、SRT/VTT 输出。不用于音视频格式转码与图像理解；麦克风阵列波束成形（DAS/MVDR）声源定位亦见本技能。"
+description: 处理音频/语音感知：ASR 选型转写、长音频分段、VAD 防幻觉、说话人分离、时间戳对齐与 SRT/VTT 字幕及波束成形。适用：录音/会议/播客转文字、分人标注、TTS 或音频事件识别。不适用：纯音视频转码剪辑/抽帧（转 rg-ffmpeg-tools）。
 module: PI
 modules: PI
 version: 1.11.0

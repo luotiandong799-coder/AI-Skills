@@ -2,7 +2,7 @@
 name: career-ops-resume
 display_name: Career-Ops 简历评估
 display_name_en: Career-Ops Resume Evaluation
-description: 基于 career-ops / career-ops-china 开源求职 agent 的 JD 评估与简历定制入口。当用户贴 JD 或招聘链接要求「评估这个岗位/该不该投/帮我打分/匹配我的简历/定制简历投这个岗」，或要求岗位红线筛查（外包/派遣/大小周）、投递优先级排序、面试故事准备时触发。执行 A-F 六块评估 + 10 维加权打分，低于 4.0/5 明确劝退；≥4.0 才进入简历改写（转 resume-ai-help）。纯内容润色不含评估时不触发本技能。
+description: 对 JD 做硬红线筛查（外包/派遣/大小周）、A-F 六块评估与 10 维加权打分（低于 4.0 劝退，达 4.0 再转改简历）。适用：贴 JD 问该不该投、岗位打分匹配或排序。不适用：无评估意图直接润色简历（转 resume-ai-help）或全流程投递复盘（转 wb-job-search）。
 category: 求职招聘
 version: 1.0.0
 author: WB

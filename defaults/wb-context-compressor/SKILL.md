@@ -1,6 +1,6 @@
 ---
 name: wb-context-compressor
-description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
+description: 聚焦输入侧上下文（源材料→模型）：摘要长日志/大文档/长输出且保留关键错误、数据与步骤，窗口将满时四步降级。适用：长命令输出、大文件或历史对话需压缩注入。不适用：输出侧压废话（转 wb-max-token-saver）或 DSH 会话成本审计（转 session-context-audit）。
 version: 4.111.0
 module: CI
 modules: CI

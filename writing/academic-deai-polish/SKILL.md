@@ -1,21 +1,23 @@
 ---
 name: academic-deai-polish
-description: "Audits and rewrites Chinese academic writing (theses, opening reports, literature reviews, papers in .txt/.md/.docx/.tex) to remove LLM style fingerprints and lower AIGC detection ratios (CNKI/知网, 维普, 万方) while preserving data, numbers and citations. Use when the user asks to 降AI味/去AI感、降AIGC率、改写标红段落、检查 AI 痕迹，或润色机械感学术中文。"
-version: 2.2.1
+description: 诊断并改写中文学术论文 AI 痕迹与 AIGC 标红段（知网/维普/万方，含生成防线、红段快改与保真脚本；已合并 cnki-aigc-rewrite、thesis-aigc-rewrite）。适用：降 AI 味、降 AIGC 率、改标红段。不适用：英文降率（转 aigc-reduce）、非学术润色（转 humanizer-zh）或双轨打分报告（转 academic-humanizer-zh）。
+version: 2.3.0
 license: MIT
 module: KI
 modules: KI
 sources:
-  - GitHub `S1eeeeeep/zh-thesis-anti-aigc`（MIT，4★，commit d5322fa，2026-12-18 实拉；上游标 v2.1，SKILL.md + references×3 + scripts×2 原样装入）
-  - 维普/知网/万方 AIGC 降率 skill 检索命中（2026-12-18）
-  - GitHub `redbaronyyyyy-eng/humanizer-zh-academic`（422★，MIT，commit 50e11af，2026-12-19 实拉）→ 独点并入 §2026-12-19 增补
-  - GitHub `DawnJson/zh-paper-polish`（6★，CC-BY-NC-SA-4.0，commit 04ca316，2026-12-19 实拉）→ 独点并入 §2026-12-19 增补
-  - GitHub `xiaofenggan01/aigc-reduce`（902★，MIT，commit 40e0d2d，2026-12-19 实拉；本地已另装 `writing/aigc-reduce`）→ 独点并入 §2026-12-19 增补
-  - GitHub `LifelongLazyLearner/qu-ai-wei`（1161★，MIT，commit 1e74d53，2026-12-19 实拉）→ 保留原则并入 §2026-12-19 增补
-  - GitHub `YongxuJin/graduate-skills`（3★，MIT，commit 1ae5dcf，2026-12-19 实拉；本地已另装 `writing/thesis-logic`）→ 逻辑四查并入 §2026-12-19 增补
+- GitHub `S1eeeeeep/zh-thesis-anti-aigc`（MIT，4★，commit d5322fa，2026-12-18 实拉；上游标 v2.1，SKILL.md + references×3 + scripts×2 原样装入）
+- 维普/知网/万方 AIGC 降率 skill 检索命中（2026-12-18）
+- GitHub `redbaronyyyyy-eng/humanizer-zh-academic`（422★，MIT，commit 50e11af，2026-12-19 实拉）→ 独点并入 §2026-12-19 增补
+- GitHub `DawnJson/zh-paper-polish`（6★，CC-BY-NC-SA-4.0，commit 04ca316，2026-12-19 实拉）→ 独点并入 §2026-12-19 增补
+- GitHub `xiaofenggan01/aigc-reduce`（902★，MIT，commit 40e0d2d，2026-12-19 实拉；本地已另装 `writing/aigc-reduce`）→ 独点并入 §2026-12-19 增补
+- GitHub `LifelongLazyLearner/qu-ai-wei`（1161★，MIT，commit 1e74d53，2026-12-19 实拉）→ 保留原则并入 §2026-12-19 增补
+- GitHub `YongxuJin/graduate-skills`（3★，MIT，commit 1ae5dcf，2026-12-19 实拉；本地已另装 `writing/thesis-logic`）→ 逻辑四查并入 §2026-12-19 增补
 ---
 
-# Academic De-AI Polish v2.2（中文学术论文降 AI 味与降 AIGC 工作流）
+# Academic De-AI Polish v2.3（中文学术论文降 AI 味与降 AIGC 工作流）
+
+统一覆盖生成阶段防线、知网红段快改与保真脚本双向验收，严格保护数据、引用、术语与书面学术语体。
 
 本 Skill 用于系统化诊断并消除中文学位论文、开题报告、文献综述与科研文档中的大语言模型风格指纹，降低知网 / 维普 / 万方等 AIGC 检测工具的疑似度，同时严格守住**事实准确、数据零丢失、引用闭合、术语统一与书面学术语体**。
 
@@ -94,12 +96,19 @@ python "<SKILL_DIR>/scripts/ai_flavor_audit.py" --diff-check "<改前文件>" "<
 3. `--diff-check` 的**事实保真全部 `[PASS]`**：引用编号集合完全一致，原文数值/年份/指标令牌无意外丢失；
 4. 对照 [双向自检基准（SF / SNF）](./references/style_guardrails.md#三双向自检基准sf-该改--snf-不该误杀) 完整通读改后文本：确认 AI 腔已除，且方法段合规被动、专业术语统一性与正式书面学术语感均未被改坏。
 
+
+## 已合并子路线（2026-12-24 · 合并自 `cnki-aigc-rewrite` 与 `thesis-aigc-rewrite`，零信息丢失）
+
+| 子场景 | 按需读取 | 核心增量 |
+|---|---|---|
+| 知网「红色显著」单段/整节快改（<800 字路线 A / >800 字路线 B） | [cnki-fast-rewrite.md](./references/cnki-fast-rewrite.md) | 5 种语言模式、自检 5 项、段长 ±15%；语体冲突处以本技能书面语门禁（口语=0、单段 `——`≤1）为准 |
+| 写作生成阶段防线 + 检测分数证据力边界（`r1521C-1`） | [thesis-prevention-and-evidence.md](./references/thesis-prevention-and-evidence.md) | 反向指令做减法、300 字内分段拼装、打印纸读；水印/检测器分歧与时间戳草稿自证（KB 见 [thesis-aigc-kb.md](./references/thesis-aigc-kb.md)） |
+
 ## 与库内同族的分工（2026-12-18 本地入库登记）
 
 - **本技能**＝量化审计 + 标红抢救主入口：维普/知网/万方报告 → `ai_flavor_audit.py --top` 找高危段 → 模式 C 抽骨重填 → `--diff-check` 保真与语体双向验收。
 - `writing/academic-humanizer-zh`＝双轨评分补充（表层 S1–S9 脚本分 + 语义 C1–C3 带证据），适合出检测报告与前后对照。
-- `writing/cnki-aigc-rewrite`＝知网红色显著段快速改写（五种语言模式 + 自检 5 项 + 段长 ±15%）。
-- `writing/thesis-aigc-rewrite`＝生成阶段防线（写的时候先守）；`writing/humanizer-zh`＝通用中文去 AI 味（非论文文本）；`writing/defensive-writing-audit`＝防御性写作审计。
+- `writing/humanizer-zh`＝通用中文去 AI 味（非论文文本）；`writing/defensive-writing-audit`＝防御性写作审计。
 
 ## 2026-12-19 GitHub 大搜增补：逻辑深度与语言复杂度（v2.2.0）
 

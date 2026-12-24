@@ -1,6 +1,6 @@
 ---
 name: wb-agent-evaluation
-description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
+description: 评估 Agent 执行过程与整体质量：Trace 可观测性、工具选择复盘、LLM-as-a-Judge 裁判与指标体系设计。适用：复盘一次执行、查无效步骤/未验结论或设计评测基准。不适用：仅验收单个生成文件对不对（转 wb-artifact-verification）或配置漂移体检（转 wb-harness-audit）。
 version: 1.287.1
 module: VI
 modules: VI

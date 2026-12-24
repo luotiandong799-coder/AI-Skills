@@ -1,22 +1,20 @@
 ---
 name: thesis-logic
-description: >-
-  Improve logical completeness, chapter continuity and precise expression in undergraduate,
-  master's and doctoral theses. Draft, merge, revise or audit academic reviews and mechanism
-  sections, connect arguments across chapters, check substantive reuse and align claims with evidence.
-  中文场景：导师说「语言逻辑太简单 / 论证跳跃 / 章节衔接不够 / 段落之间接不上」时，做逻辑连接五问、缺前提·循环论证·不可比比较·结论强于证据检查、章节接口与跨章实质复用、用有证据的具体表述替换空泛概括。
+description: 审查并完善本硕博论文的逻辑完整性、章节衔接、跨章实质复用与证据-主张对齐。适用：导师批「逻辑太简单/论证跳跃/段落接不上/结论强于证据」。不适用：单纯去 AI 句式痕迹（转 academic-deai-polish）或文献真伪核对（转 citation-fabrication-guard）。
 license: MIT
 version: 2.0.0
 module: KI
 modules: KI
 sources:
-  - GitHub `YongxuJin/graduate-skills`（MIT，3★，commit 1ae5dcf，2026-12-19 实拉，上游 v2.0.0；本地改名 thesis-logic；SKILL.md/LICENSE/README/agents/references/examples/scripts 装入，docs/.github/CHANGELOG 未复制）
+- GitHub `YongxuJin/graduate-skills`（MIT，3★，commit 1ae5dcf，2026-12-19 实拉，上游 v2.0.0；本地改名 thesis-logic；SKILL.md/LICENSE/README/agents/references/examples/scripts 装入，docs/.github/CHANGELOG 未复制）
 metadata:
-  version: "2.0.0"
-  short-description: "Thesis logic, chapter continuity and precise expression"
+  version: 2.0.0
+  short-description: Thesis logic, chapter continuity and precise expression
 ---
 
-# Graduate Skills
+# 论文逻辑与章节衔接（thesis-logic）
+
+审计并提升本硕博论文的逻辑完整性、段落/章节衔接、跨章实质复用与证据-主张对齐，以有证据的具体表述替换空泛概括。
 
 Help authors produce logically complete, connected and precise academic prose. Establish what each
 section must contribute, connect it to available evidence and neighboring chapters, and replace

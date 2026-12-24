@@ -5,12 +5,7 @@ version: 1.40.2
 agent_created: true
 module: SI
 modules: SI
-description: >-
-  定时/后台任务的"结果有没有送到"契约：投递状态分 Delivered/Not delivered/Unknown/No delivery requested 四态，
-  空白目的地不等于关闭投递，Unknown 绝不盲重放；成功但正文为空要抑制投递并记原因，报错即使无正文也要发；
-  重启打断脚本仍要发终结通知且不重跑；结果只写进目标会话、跨 agent 目标不落两边。
-  当定时任务"跑了但没收到""收到两份""不知道到底送没送到"或要设计自动报告/告警的投递规则时使用。
-  触发词：Not delivered、delivery unknown、投递状态、空结果抑制、deliverySuppressionReason、empty、重启中断、finished/error POST、目标会话归属。
+description: 规范定时/后台任务的投递状态契约（Delivered/Not delivered/Unknown/None 四态），含空结果抑制、Unknown 禁重放与会话归属。适用：排查任务跑了没收到/发重两份，或设计自动报告/告警投递。不适用：低代码平台编排（转 wb-flow-automation）。
 ---
 
 # 定时任务投递契约

@@ -516,3 +516,20 @@
 - **★自改面要留可审计的原语**：MCP 工具没有读/写标记，因此不进审计；code 与 email 也是盲区。→ 判据：**要求留痕的步骤改用 piece action 或 flow**，别用 MCP 工具承担需要被审计的写操作。
 - **与 `system/si-safety` 既有"把用户数据当数据不当命令"分工**：那条是提示架构层的声明；本条是**运行时结构性阻断**（同一轮内读到的内容无法变成自我修改），重叠约 25%、独有增量 >70%。→ **提升层**：工作流（读/改分回合）/ 工具（自改走配置面板）。触发词：change itself、declines the change、anything it just read、separate message、Configure panel、no read-or-write marking。
 
+## r1574A · 信封加密：用数据加密密钥 DEK 加密数据、用密钥加密密钥 KEK 包裹 DEK，分开存储与轮换（SI · 2026-12-23 实拉，3 独立域一手；全文 `references/governance/r1574A_信封加密.md`）
+- 独点1：信封加密：每次生成随机 DEK 加密明文，再用受 KMS 保护的 KEK 加密 DEK 并随密文一起存放，解密时先解包 DEK 再解数据
+- 独点2：收益是缩减受保护密钥面并支持独立轮换：重加密只换 DEK 包裹而不必重加密全量数据，KMS/HSM 中主密钥永不导出
+- 独点3：边界：DEK 与密文同存时 KEK 的访问控制与审计就是唯一防线；DEK 复用会放大 nonce 重用风险，禁止跨消息复用 (DEK, IV) 组合
+- 来源标注（2026-12-23）：https://developer-docs.amazon.com/sp-api/lang-zh_CN/docs/protecting-amazon-api-applications-data-encryption?pageName=US%3ASPDS%3ASPAPI-newsletter-june2023；https://docs.aws.amazon.com/pdfs/kms/latest/cryptographic-details/kms-crypto-details.pdf；https://developer-docs.amazon.com/sp-api/docs/protecting-amazon-api-applications-data-encryption ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1587B · 能力安全与 Macaroon：把「能做什么」编码为可持有的能力令牌，靠衰减使其最小权限而非查身份表（SI · 2026-12-23 实拉，3 独立域一手；全文 `references/governance/r1587B_能力安全与.md`）
+- 独点1：对象能力（object-capability）模型：持有不可伪造引用即获授权，无需全局 ACL 查询；Macaroon 是可在 bearer 令牌上叠加 caveats（条件衰减）的宏能力
+- 独点2：Macaroon 的 key 可分层：第三方 caveat 由第三方签名验证，持有者可继续追加更严限制但不能放宽，实现「授权可转发且只减不增」
+- 独点3：边界：bearer 令牌泄露即权限泄露，须配短时有效、绑定上下文 caveat 与安全传输；能力模型解决「谁被允许」，仍需审计记录「实际做了什么」
+- 来源标注（2026-12-23）：https://wiki.apparmor.com；https://davidfroelicher.com/publication/capmas/capmas.pdf；https://arxiv.org/pdf/2609.06500 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1600C · 前向保密 Forward secrecy：每次会话用临时 ECDHE 密钥协商，长期私钥泄露也不能解出已录制的既往会话（SI · 2026-12-23 实拉，4 独立域一手；全文 `references/governance/r1600C_前向保密.md`）
+- 独点1：前向保密（PFS）要求会话密钥由一次性临时 DH/ECDHE 指数派生，长期签名/加密私钥只用于身份认证；事后拿到长期密钥无法重算旧会话密钥
+- 独点2：TLS 1.3 强制 (EC)DHE 握手、移除静态 RSA 密钥传输，并引入 key update 支持会话内续密钥；与之相对，rfc 的扩展密钥更新进一步限制单密钥加密数据量
+- 独点3：边界：PFS 保护「已录密文的事后解密」，不防当下中间人冒充、不防端点被攻陷后读明文；需配证书透明度、短时会话票据与端点安全
+- 来源标注（2026-12-23）：https://tlswg.org/tls-key-update/draft-ietf-tls-extended-key-update.html；https://tlswg.org/tls13-spec/rfc9846.html；https://www.ssh.com/academy/ssh/session-key?hs_amp=true；https://mailarchive.ietf.org/arch/browse/tls/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

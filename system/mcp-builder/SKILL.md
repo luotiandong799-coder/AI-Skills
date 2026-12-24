@@ -1,13 +1,15 @@
 ---
 name: mcp-builder
-description: "Guide for building high-quality MCP (Model Context Protocol) servers that expose external APIs or services as tools, in Python (FastMCP) or Node/TypeScript (MCP SDK). Use when creating, refactoring or testing an MCP server, designing its tools, or adding on-demand/progressive tool discovery."
+description: 用 Python（FastMCP）或 Node/TS（MCP SDK）设计与构建高质量 MCP Server，含工具粒度、错误处理与渐进发现。适用：新建、重构、测试自建 MCP 服务。不适用：仅直连现成百炼托管 MCP（转 bailian-mcp）或本地工具管线治理（转 wb-tool-governance）。
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
 version: 1.92.1
 module: OI
 modules: OI
 ---
 
-# MCP Server Development Guide
+# MCP Server Development Guide（MCP 服务端开发指南）
+
+用 Python（FastMCP）或 Node/TS（MCP SDK）设计与实现工具清晰、错误处理完备且支持渐进发现的高质量 MCP 服务。
 
 ## Overview
 

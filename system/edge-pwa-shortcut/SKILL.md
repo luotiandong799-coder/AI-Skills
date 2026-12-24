@@ -1,8 +1,9 @@
 ---
 name: edge-pwa-shortcut
-description: 用脚本方式把任意网站做成 Edge 独立窗口 App（伪 PWA）。包含启动参数 --app=、独立 user-data-dir 绕过单实例复用、Python + pywin32 替代被安全策略拦掉的 PowerShell COM。
+description: 用脚本把任意网站做成 Edge 独立窗口 App（--app= 加独立 user-data-dir 避单实例吞并，Python+pywin32 建 .lnk）。适用：批量给网站建桌面/开始菜单独立图标。不适用：需要原生商店版通知/自启开关的正式安装（直接用 Edge 菜单安装）。
 module: OI
 modules: OI,PI
+version: 1.0.0
 ---
 
 # Edge 独立窗口快捷方式（脚本版 PWA）

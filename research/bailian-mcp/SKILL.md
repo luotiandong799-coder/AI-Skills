@@ -1,6 +1,6 @@
 ---
 name: bailian-mcp
-description: "阿里云百炼（Bailian / DashScope）托管 MCP 的直连调用与额度排障。当需要「联网搜索增强版/网页解析/代码解释器/图像生成/语音合成」这类百炼侧 MCP 工具，或内置搜索不可用（DeepSeek 搜索报 402 Insufficient Balance、需换联网通道）、要批量打满 MCP 次数额度、把 MCP 接进本地 agent 配置时使用。触发词：百炼MCP、bailian、dashscope、bl CLI。不适用：本地自建 MCP 服务器（走 mcp-builder）、需登录态的网页（走 browser-automation）。"
+description: 直连调用并排障阿里云百炼（Bailian/DashScope）托管 MCP（联网搜索增强/网页解析/代码解释器/生图/TTS）。适用：内置搜索报 402 需切通道、批量打额度或接入配置。不适用：自建本地 MCP 服务器（转 mcp-builder）或登录态网页操作（转 browser-automation）。
 version: 1.1.1
 module: KI
 modules: KI,OI

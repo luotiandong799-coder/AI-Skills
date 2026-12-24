@@ -1,6 +1,6 @@
 ---
 name: execution-intelligence
-description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
+description: 按被动调用规范使用 _tools/execution_intelligence.py 做 EDG 依赖规划、Guard 风险门禁、GDR 复用与 CCS 验收证书。适用：多步骤/依赖/批量改动/部署/条件分支或需执行证明的任务（含契约/属性测试与耐久重放）。不适用：简单单步问答或崩溃补偿设计（转 ei-reliability）。
 module: EI
 modules: EI
 version: 1.12.0

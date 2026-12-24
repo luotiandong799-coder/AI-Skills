@@ -3,8 +3,7 @@ name: windows-ops-experience
 display_name: Windows操作经验进化
 version: 1.0.2
 agent_created: true
-description: >-
-  Windows 操作经验与自进化引擎：长期记录每个 Windows 任务的最快/最稳做法、易错点、历史失败原因与解法，沉淀高频操作为可复用流程，并在每次任务后从真实结果学习、比较新旧方法、提升更优者优先级、降低易失败者优先级，经验经实测验证后才更新。与操控底层技能（winapp-ui-automation【含环境自适应重识别，windows-ui-adaptive 已于 2026-09-26 并入】/computer-use-windows/windows-automation/powershell-windows-cli）及 win-native-app-automation 配合——本技能只管"经验积累与进化"，不重复实现操控方法；通用记忆/治理交给 personal-ai-os / agent-guild / meta/knowledge-governance。触发词：Windows经验、操作经验、复盘优化、自学习、越用越聪明、方法择优、失败换路记忆、经验进化、最佳做法、易错点。
+description: 记录并演化 Windows 操作经验：对比历史成功率与耗时、沉淀高频复用流程与易错解法（不重复实现操控）。适用：Windows 任务复盘择优、查既往踩坑。不适用：直接执行操控（转 win-native-app-automation / powershell-windows-cli）或通用记忆（转 mi-memory）。
 module: SI
 modules: SI
 ---
@@ -17,7 +16,7 @@ modules: SI
 
 | 9 项需求 | 由谁承担 |
 |---|---|
-| 1 智能操控（桌面/软件/窗口/菜单/输入/文件，不依赖坐标） | winapp-ui-automation（含自适应重识别）+ computer-use-windows + win-native-app-automation |
+| 1 智能操控（桌面/软件/窗口/菜单/输入/文件，不依赖坐标） | windows-automation（含自适应重识别）+ computer-use-windows + win-native-app-automation |
 | 2 方式择优（软件直操/命令行/快捷键/鼠标 自动选最快最稳） | **本技能提供决策表**（见 §三） |
 | 3 切换接续（多软件切换保持上下文与目标） | personal-ai-os §三 生命周期 + agent-guild |
 | 4 失败换路（换法 + 记住易失败操作规避） | windows-automation（换路）+ **本技能（记住规避）** |
@@ -38,7 +37,7 @@ modules: SI
 | 任务特征 | 优先方式 | 理由 |
 |---|---|---|
 | 批量 / 结构化 / 可重复 | **命令行（powershell-windows-cli）** | 快、稳、可验证、可脚本 |
-| 目标有稳定控件/AutomationId | **控件级（winapp-ui-automation）** | 不依赖坐标，抗布局变化 |
+| 目标有稳定控件/AutomationId | **控件级（windows-automation）** | 不依赖坐标，抗布局变化 |
 | 文本输入（尤其中文） | **剪贴板 + 快捷键** | SendKeys 不支持非 ASCII，见 computer-use-windows |
 | 无稳定控件 / 自绘 UI | **视觉 / OCR（computer-use-windows）** | 兜底 |
 | 单点且坐标固定且低风险 | 鼠标点击 | 仅最后手段 |

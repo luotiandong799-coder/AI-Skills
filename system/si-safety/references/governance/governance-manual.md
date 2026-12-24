@@ -1,10 +1,4 @@
----
-name: si-safety-governance
-description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.4.0
-module: SI
-modules: SI,EI
----
+<!-- Merged from system/si-safety-governance/SKILL.md (2026-12-24) -->
 
 # SI · 全局安全治理（Security Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **SI（安全智能）** 的载体之一，补齐 `system/skills-security-check`（腾讯云鼎，偏供应链引用安全）未覆盖的全链路安全维度。
@@ -210,8 +204,8 @@ modules: SI,EI
 - **判非**：既有条目按生命周期列事件全集并区分可阻塞/不可阻塞；本条给的是三个**新事件的具体权力边界与默认值**（30 秒 / 600 秒 / watchPaths / 环境清空时机），重叠 <50%。
 - **触发词**：Interrupt hook、StopFailure、CwdChanged、watchPaths、CLAUDE_ENV_FILE 清空、DirectoryAdded 600s、观察型钩子。
 
-## r1240B-3 · 对等会话消息是"数据不是授权"：三个落点、按权限类默认、到期即丢弃（来源：Claude Code《Message your other Claude Code sessions》 https://code.claude.com/docs/en/cross-session-messaging ，2026-12-11 r1240B 本轮实拉 5,773 词；逐串命中 `A message is a piece of text one Claude writes to another, never the sender's conversation history or files` / `Delivered` / `Held` / `Refused` / `a message from another session never counts as your consent` / `Claude Code never executes it` / `The deadline defaults to five minutes` / `holds at most 100 messages` / `even in bypassPermissions mode`）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
-## r1242A · postMessage 跨域消息是双向锁：发送端锁「发给谁」、接收端锁「谁发的」（SI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1242A_postMessage双向origin锁.md`）
+## r1240B-3 · 对等会话消息是"数据不是授权"：三个落点、按权限类默认、到期即丢弃（来源：Claude Code《Message your other Claude Code sessions》 https://code.claude.com/docs/en/cross-session-messaging ，2026-12-11 r1240B 本轮实拉 5,773 词；逐串命中 `A message is a piece of text one Claude writes to another, never the sender's conversation history or files` / `Delivered` / `Held` / `Refused` / `a message from another session never counts as your consent` / `Claude Code never executes it` / `The deadline defaults to five minutes` / `holds at most 100 messages` / `even in bypassPermissions mode`）（全文已下沉 `references/governance/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
+## r1242A · postMessage 跨域消息是双向锁：发送端锁「发给谁」、接收端锁「谁发的」（SI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/governance/r1242A_postMessage双向origin锁.md`）
 - **★发送端 `targetOrigin` 是保密边界，不是「加上就行」**：MDN 逐字「In order for the event to be dispatched, the origin must match exactly (including scheme, hostname, and port)」，省略默认 `"/"`（同源=调用方），`*` = 任何 origin 的监听者都能收。HackTricks 逐字——可 framed 的页面（无有效 X-Frame-Options / CSP frame-ancestors）用 `*` 发敏感消息，攻击者把 iframe 导航到 attacker origin 后在彼处收信；「if the targetOrigin is set to a URL and not to a wildcard, this trick won't work」。→ 判据：**写死精确 URL 与防 frame 是两道独立门，缺一仍会漏**；MDN 逐字「Always provide a specific `targetOrigin`, not `*`, if you know where the other window's document should be located. Failing to provide a specific target could disclose data to a malicious site.」例外：data:/file: opaque origin 只能填 `*`，须显式登记。
 - **★接收端全等校验 + 形状校验，六种「看似校验」都不算**：MDN 逐字「always verify the sender's identity using the `origin` and possibly `source` properties」「Failure to check the `origin` and possibly `source` properties enables cross-site scripting attacks」，且验完身份还要「always verify the syntax of the received message」。event.origin 是**调用时刻**来源，「not guaranteed to be the current or future origin of that window」；HackTricks 绕过清单——① `indexOf('trusted.com')` 被 `attacker-trusted.com` 骗；② `search()`/`match()` 把字符串隐式转正则，`.` 成通配；③ `e.origin == window.origin` 在 sandbox 无 allow-same-origin 时双方都是字符串 `"null"` 却**不同源**（不同 opaque origin 永不相等）；④ 只信 `e.source` 不够——frame 文档导航后 WindowProxy 还是同一对象，另一 iframe 发完立即删除还能把 source 置 null；⑤ `event.isTrusted` 只证明浏览器派发而非 `dispatchEvent` 伪造，**不证明可信来源**；⑥ 消息里含 `http:` 就当 URL 用，可被 `javascript:print()//http:` 绕过。→ 判据：`event.origin === 精确常量` 全等 + 校 source + 校验消息结构 + 绝不把消息直送 eval/innerHTML/location。
 - **★可信源不是边界：trusted relay 与 origin→script-src 供应链 pivot**：HackTricks 逐字——「A strict `event.origin` check only works if the trusted origin cannot run attacker JS」；同一 trusted origin 上的营销/分析/OAuth 错误 gadget 会把 URL 参数回显进 postMessage，攻击者借它把任意字段伪装成来自可信源的消息，过 origin 校验后触发特权态（含拿 OAuth code/token）。CAPIG 案例把 `event.origin` 存进 localStorage 再拼 `${host}/sdk/${pixel_id}/iwl.js`，消息信任被升级成脚本加载源；partner iframe 只要自身一处 XSS 就成桥。→ 判据：**origin 只证明「消息自称从哪来」，不证明「那个源没被攻破、没在回显参数」**；不需要跨站消息就别监听 `message`（MDN 逐字「completely foolproof way」）；扩展 content script 用 `runtime.sendMessage` 而非 postMessage。与 §r1219J SameSite（跨站请求带不带 cookie）/§r796K CSP/§r800C 原型污染（消息喂 `__proto__` 是下游）分工，不并存。
@@ -243,7 +237,7 @@ modules: SI,EI
 - **★本地技能的改动即时生效，插件面要另一条重载**：会话会监听 `~/.claude/skills/`、项目 `.claude/skills/`、`--add-dir` 目录下的技能目录；新增/编辑/删除在**当前会话内**生效，没出现就跑 `/reload-skills`；而同一目录若是插件，改 `.mcp.json`、`agents/`、`output-styles/` 必须 `/reload-plugins` 才生效（live 检测只覆盖 SKILL.md 文本）。→ 判据：**“我改了但没生效”多半是重载面不同**；把“文本面/插件面”分开写进操作手册，能省掉一轮误判。
 - **与既有条分工**：已有条管审核岗位分离、修复白名单、fail-closed 限流、工具调用前置规则代理；本条补**技能级权限规则的语法与 deny 六形态传播**、**MCP 供技能的特权剥离清单**、**描述净化与 allowManagedPermissionRulesOnly**、**两套重载面**。重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能准入与封禁的写法）/ 工具（权限规则、重载命令）/ 可复用 Skill（deny 六形态清单、MCP 技能失效字段表）。触发词：Skill(name *)、deny 传播、allowed-tools、allowManagedPermissionRulesOnly、/reload-skills、MCP-provided skills。
 
-## r1250A · gRPC 传输安全与认证边界：反射即攻击面、AuthContext 才是身份、QPS 挡不住长连接（SI · 2026-12-11 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1250A_gRPC安全.md`）
+## r1250A · gRPC 传输安全与认证边界：反射即攻击面、AuthContext 才是身份、QPS 挡不住长连接（SI · 2026-12-11 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/governance/r1250A_gRPC安全.md`）
 - **★反射泄漏是审计命中率最高的一条，关死要在 build flag 层**：jundago 逐字 `Server reflection left on in production is the one that shows up most often in security audits`、反射 `hands an attacker your entire API surface, including internal-only methods`、`without a single authenticated request`；GitCode OWASP 中文——`grpcurl -plaintext ... list` 无认证枚举全部方法即 live finding。→ 判据：**反射是开发期便利不是生产期能力**；build flag 关死而非可被 config 改回，季度拿 grpcurl 打自己生产端点验真。与 r749B deadline / r765A 流控分工：那是 EI 执行层，本条是 SI 攻击面收敛。
 - **★身份只信 AuthContext，metadata 是客户端自报数据**：逐字 `AuthContext is the only reliable source of truth for peer identity`、`populated by the transport layer itself after TLS handshake and credential validation`；反模式 `trusts client-supplied headers or metadata fields as if they were verified identity`、`reading context.metadata directly inside a handler ... the exact anti-pattern`；隐蔽坑=`AuthMetadataProcessor` 改动是 connection-level 跨调用残留。→ 判据：**认证授权做服务端 unary+streaming interceptor、授权到方法级 allowlist（默认零权限），别散在 handler**；token 放 Metadata 的 `Authorization: Bearer` 不塞 Protobuf 消息体。
 - **★传输与认证是两层，QPS 限额挡不住 idle 流耗尽 fd/内存**：逐字 channel credentials 保传输、call credentials 附每次 RPC 身份、`Use CompositeChannelCredentials to combine both`；`plaintext gRPC in production as a baseline failure`、TLS≥1.2（能上 1.3 更好）、证书≤90 天且轮换设在生命周期 60%（非 90%）、短命 token 15–60min。流式 `bidirectional stream can sit open indefinitely ... exhaust file descriptors or memory long before you hit any request-count threshold`→按流限消息数+累计字节+idle/absolute 超时，`Protobuf enforces structure, not business logic`。→ 判据：**只监控 RPS 对 gRPC 最脆弱攻击面是瞎的**；mTLS 价值在密码学身份证明，但轮换不自动＝倒计时故障。
@@ -299,7 +293,7 @@ modules: SI,EI
 - **提升层**：工具（执行面环境）／安全边界（shell 旁路）。
 - **触发词**：inherit PATH locale terminal proxy、not the rest of the environment、env 自检、shell 旁路、proxy 出网、白名单透传。
 
-## r1273A · DOM Clobbering：脚本被清洗后，HTML-only 命名属性仍能把安全标记变成可执行代码（SI · 2026-12-12 实拉，3 独立域一手交叉，3 独点；全文见 `references/r1273A_DOMClobbering.md`）
+## r1273A · DOM Clobbering：脚本被清洗后，HTML-only 命名属性仍能把安全标记变成可执行代码（SI · 2026-12-12 实拉，3 独立域一手交叉，3 独点；全文见 `references/governance/r1273A_DOMClobbering.md`）
 - **★机制=命名属性遮蔽，named property visibility 让 id/name 抢在内置 API 前解析**：OWASP 逐字「a type of code-reuse, HTML-only injection attack ... injecting HTML elements whose `id` or `name` attribute matches the name of security-sensitive variables or browser APIs ... and overshadow their value」——清洗掉 `<script>` 不等于安全。`<form id=x name=x>` 使 `document.x===window.x===x===getElementById('x')`（form 的 name 才给 document 命名访问）；访问属性时命名元素引用排在内置 API 前，故 `<img name=cookie>` 把 `document.cookie` 变元素、`document.getElementById` 被同 id 覆盖后调用抛错。两则利用逐字：`window.redirectTo||'/profile/'` 配 `<a id=redirectTo href='javascript:...'>` 得 XSS、配钓鱼 href 得开放重定向；`window.config.url||'script.js'` 配 `<a id=config></a><a id=config name=url href='attacker.js'>` 得任意 JS 执行。→ 判据：**凡「用 window/document 属性取 URL/配置再做敏感操作」都是候选点**。
 - **★与原型污染叠加 + CSP/freeze 的能力边界（最易误判处）**：`<img name=cookie>` 先覆写 `document.cookie` 成元素，再污染 `Object.prototype.toString=()=>'a=1'`，模板字符串输出时沿原型链取到被污染的 toString→值被控——**覆写提供入口、原型污染提供值**。CSP 逐字只缓解「clobbering script sources」变体，挡不住 eval 参数被覆写；`Object.freeze` 仅浅层、不能 freeze window/document（「`Object.freeze(window)` throws」）。真实案例=Gmail AMP4Email XSS（validator 挡常规 XSS，但 `window.testLocation` 被覆写拼出攻击者脚本 URL）。→ 判据：**配了 CSP/freeze 不等于已治理，须按「值是否预期类型」验证**。
 - **★13 条指南落地优先级=清洗→隔离→类型验证→局部化**：DOMPurify 默认 `SANITIZE_DOM` 只清内置冲突，防自定义变量须显式 `{SANITIZE_NAMED_PROPS:true}`（加 `user-content-` 前缀）；Sanitizer API 默认**不防**（规格逐字 "does not protect DOM clobbering attacks in its default state"），须 `removeAttribute('id'/'name')`；`let` 不建 window 属性但 `window.X` 仍可被覆；敏感操作前 `instanceof` 查类型（被覆写是 Element 实例）。命名空间隔离可用 MutationObserver 给动态插入标签 id/name 加前缀。→ 判据：**四层叠加才叫已治理**；与 §r900A XSS（注入脚本）/§r800C 原型污染（原型链）/§r815A 开放重定向（URL 跳转）/§r796K CSP 分工，本条管**无脚本的命名属性覆写**。
@@ -322,14 +316,14 @@ modules: SI,EI
 - **提升层**：工具（守卫选型与回归口径）/ 安全（无人值守边界）。
 - **触发词**：destructive guard、98.1%、0.39%、254,322、headless 降级、hard block、外部效度。
 
-## r1277A · HTTP 参数污染 HPP：同名参数没被 HTTP 定义语义，校验层读 A、业务层读 B 就是绕过（SI · 2026-12-12 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1277A_HTTP参数污染HPP.md`）
+## r1277A · HTTP 参数污染 HPP：同名参数没被 HTTP 定义语义，校验层读 A、业务层读 B 就是绕过（SI · 2026-12-12 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/governance/r1277A_HTTP参数污染HPP.md`）
 - **★根因=多解析器的取值分歧，不是注入payload**：`HTTP does not define what to do with repeated parameters`——`?id=1&id=2` 各栈自取规则。优先级表（逐字）：PHP/Apache `$_GET` **last** / Java Servlet `getParameter` **first**（`getParameterValues` 取全）/ ASP.NET 逗号拼接 `1,2` / Node Express(qs) **数组** / Flask `args.get` **first** / Django `request.GET['id']` **last** / Go `URL.Query().Get` **first** / nginx `$arg_id` **first**。→ 判据：**可攻击模式 = `WAF/proxy reads value A, app reads value B`**——把干净值放校验器读的位置、恶意值放业务层读的位置；回显 `1`/`2`/`1,2`/`["1","2"]` 直接指纹化技术栈。
 - **★四类胜场 + 单独低危链式高危**：WAF 绕过（前端查首个 q、应用用末个）/ 业务逻辑（价格在两组件取值不同）/ 权限绕过（校验看 user、动作看 admin）/ OTP 双因子（重复 otp 跳验证）；原文 `Standalone severity is usually Low/Medium; chained into SQLi / SSRF / auth bypass it is High/Critical`。完整链：`amount=100&amount=100000`——Java 校验器读首值 100 放行、PHP 微服务读末值 100000 转账成功。与 SSRF(r761C)/CRLF 拆分(r894A)/CSRF(r862B) 分工=本条管**重复参数取值歧义**，可链式（HPP 绕 SSRF 白名单/CSRF token 校验）。
 - **★防御=统一解析规则，不是 WAF 加检测规则**：逐字 `Reject or explicitly handle duplicate parameters (don't silently pick one)` + `Keep the validating layer and consuming layer on the same parsing rules` + `Never rely on WAF-only filtering`；一手明确否定"WAF 加重复参数检测规则"（业务可能合法用数组）。落地=接入层 Nginx Lua `access_by_lua` 发现同名参数强制取首值或返 400（对所有后端统一生效）、网关层 JSON Schema 校验请求体、Apache ModSecurity 查 `ARGS_NAMES` 重复次数。→ 判据：**校验层与消费层解析规则不一致 = 没治理，配了 WAF 不算**。
 - **提升层**：工具（接入层参数规范化）/ 安全边界（校验-消费一致性）。
 - **触发词**：HPP、HTTP参数污染、CWE-235、重复参数、last-wins first-wins、参数解析分歧、WAF绕过、权限绕过。
 
-## r1281A · XSSI / JSON 劫持：同源策略豁免 `<script>`，认证态动态响应被跨域当脚本执行外带（SI · 2026-12-13 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1281A_XSSI跨站脚本包含.md`）
+## r1281A · XSSI / JSON 劫持：同源策略豁免 `<script>`，认证态动态响应被跨域当脚本执行外带（SI · 2026-12-13 实拉，4 独立域一手交叉，3 独点；全文见 `references/governance/r1281A_XSSI跨站脚本包含.md`）
 - **★根因=同源策略不覆盖 script 标签包含，不是注入 payload**：WSTG 逐字 `this policy is not applicable for HTML <script> tag inclusions`（RFC 6454 origin=scheme+host+port；第三方服务/流量分析/广告必需此豁免）；`<script src>` 跨域拉取的资源在**引入方上下文**执行，`the script source doesn't have to be a JavaScript file ... .js extension`（JSON/CSV 皆可）。`charset=UTF-16` 可强制编码让 JSON 也被当脚本解析。→ 判据：**同源策略挡读不挡 script 包含**；与 r1246A XS-Leaks（观察行为差异推 1 bit）、r900A XSS（注入代码）、r862B CSRF（改状态）分工=本条**借认证态把数据读出来**。
 - **★五类泄露载体 + 动态响应测试法**：①全局变量 `window.secret=...` ②全局函数参数覆写 `window.globalFunction(secret)` ③CSV 引号注入首尾闭合 `$$$=function(){/* ... */}//` ④JS 运行时错误（IE9/10，已修）⑤`Array.prototype.forEach` 覆写用动态作用域 `this` 外带敏感数组；2006 Gmail 联系人经 Array 构造器覆盖外带。测试=`generate authenticated and unauthenticated requests, then compare them` 差异即动态响应，JSONP 重点查，DetectDynamicJS Burp 插件。→ 判据：**只扫 .js 会漏**，动态 JSON/CSV/JSONP 都要看；ES5 后 `[]` 必用内置 Array、裸 `{"k":...}` 在语句位解析为块，但顶层裸数组与动态 JS 仍有效，不可写「XSSI 已消亡」。
 - **★防御=让响应不可当脚本执行，三层**：①敏感响应加不可执行前缀 `)]}',\n`（Google 做法，合法前端 `startsWith` 后剥离）②`Content-Type: application/json` + `X-Content-Type-Options: nosniff`（Nginx `add_header ... always` 覆盖 4xx/5xx；阻断 MIME 嗅探降级为脚本）③认证端点要求 Authorization header（script 标签无法设 header）+ `Cache-Control: no-store` + 不用 JSONP/回调不可用户控。→ 判据：**只加 nosniff 不够**，动态 JS 里的全局变量/函数参数仍外带，须配合「敏感数据不进动态 JS」。
@@ -411,15 +405,15 @@ modules: SI,EI
 - **与 `si-safety-governance` 既有"节点/凭据策略"条分工**：既有条管策略的内容口径；本条管**检查点覆盖面、拒绝可定位、拦截审计与并发写入**，重叠约 30%、独有增量 >60%。
 - **提升层**：工作流（策略落地的入口清单）／工具（版本化 PUT）／可复用 Skill（策略上线检查单：入口全覆盖 → 拒绝带定位 → 拦截留审计 → 版本化写入 → 默认拒绝）。触发词：node type policy、delegate、a deny there is final、CLI imports source control pulls credential tests、each blocked node with a link、audit event per block、version you read。
 
-## ## r1292B-2（正文下沉 `references/r1292B_凭据治理六步闭环.md`，零丢失）
-## r1321A · XPath 注入：XML 无权限模型，注入成功即读整个文档（SI · 2026-12-14 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1321A_XPath注入.md`）
+## ## r1292B-2（正文下沉 `references/governance/r1292B_凭据治理六步闭环.md`，零丢失）
+## r1321A · XPath 注入：XML 无权限模型，注入成功即读整个文档（SI · 2026-12-14 实拉，4 独立域一手交叉，3 独点；全文见 `references/governance/r1321A_XPath注入.md`）
 
 - **★根因=无权限模型 + 无方言差异，一次注入读全文档**：Fortify 逐字触发两条件「数据从一个不可信赖的数据源进入程序」「数据用于动态构造 XPath 查询」；输入 `1' or '1' = '1` 使 `/accounts/account[acctID='...']/email/text()` 恒真→等价 `//email/text()`，绕过「只返回已认证用户条目」。CyberStrikeAI-SRC 逐字「XPath 是 W3C 标准语言、无方言差异、无权限模型——一旦注入成功即可读取整个 XML 文档（无 GRANT/REVOKE），危害面远超 SQL 注入」。→ 判据：**漏洞面由无权限模型决定，不由 payload 复杂度决定**；与 XXE(r820A) 分工=XXE 走 DTD/实体读文件+SSRF，本条走查询逻辑被拼改越权读节点；与 SQLi(r900A) 分工=SQL 有权限模型 XPath 没有。
 - **★盲注是主战场：无 UNION、无 schema 泄露，靠布尔/二分逐字符外带**：CyberGlossary 逐字示例 `substring(//secret,1,1)='a'` 布尔盲注、`//user[name/text()='admin' or '1'='1' and password/text()='x']` 认证绕过；CyberStrikeAI-SRC 列四法（二分/字符集二分/位运算/超时外带/OAST）+ XPath 1.0/2.0/3.1 差异 + XQuery 面（BaseX/eXist/MarkLogic）+ SAML/SSO 的 XSW 签名包装滥用。→ 判据：**比 SQLi 更依赖盲注**——没有 information_schema 可枚举，只能布尔/时间 oracle 逐位重建。
 - **★防御=参数化 API 优先，转义是退路且须配白名单**：Fortify/CyberGlossary 共同建议参数化 XPath API（变量绑定）+ 严格白名单 + 敏感查询迁出 XML 存储。实操坑：XPath 不像 SQL 有普及的 prepared statement，很多库只能手工把 `'` 双写成 `''`，但 `substring()/string-length()/contains()` 仍是攻击面，只转义引号挡不住布尔盲注。→ 判据：**「转义引号」≠「已参数化」**；与 §r820A XXE（禁 DTD/外部实体）是两道独立的门。
 - **提升层**：工作流（XML/SOAP 后端输入信任边界）/ 工具（XPath 变量绑定检查单）/ 可复用 Skill（XPath 注入审计：拼接点→盲注 oracle→参数化/白名单）。触发词：XPath 注入、XPath Injection、CWE-643、XML 注入、布尔盲注、XQuery 注入、无权限模型。来源=Fortify VulnCat 官方 WebFetch200 + CyberGlossary 中文 + GitHub CyberStrikeAI-SRC v3.0 + CSDN aisec.blog，4 独立域均 2026-12-14。
 
-## r1325A · LDAP 注入/CWE-90（正文下沉 `references/r1325A_LDAP注入.md`，零丢失）：filter 转义 `*()\NUL` 与 DN 转义两套相反规则+参数化 `{0}`+绑定认证不防 filter 注入+盲注布尔外带。
+## r1325A · LDAP 注入/CWE-90（正文下沉 `references/governance/r1325A_LDAP注入.md`，零丢失）：filter 转义 `*()\NUL` 与 DN 转义两套相反规则+参数化 `{0}`+绑定认证不防 filter 注入+盲注布尔外带。
 
 ## r1346C-4 · 日志里不放用户正文：INFO+ 只记长度、id 与哈希，原值降到 DEBUG（来源：同上 `gateway/AGENTS.md`，SHA `e131239b9e9a8f43242c2375aa095f4b4b9f37b5`；逐串命中 `Logs reach hermes debug share uploads: never log bodies, subjects, display names, addresses or phones at INFO+` / `Log len(text), an id, hash_for_log(chat_id) or redact_phone(...); the raw value goes to DEBUG`；全库 `debug share` 0 / `hash_for_log` 0）
 
@@ -427,32 +421,32 @@ modules: SI,EI
 - **★替代写法有三样**：正文只记 `len(text)`，对象只记 id，需要可追踪就记 `hash_for_log(chat_id)` 或 `redact_phone(…)`；**原值一律降到 DEBUG**（本地可开、外发不带）。
 - **★判据**：审查一条日志行，问"这句话被上传会不会出事"；会出事就降级或改写成度量。**提升层**：工具（日志脱敏）+ 工作流（诊断包发布前检查）。与 r1346C-3 分工：那条管授权读取，本条管**写出去的文本**。
 
-## r1351A · 文件上传 / CWE-434（正文下沉 `references/r1351A_文件上传CWE434.md`，零丢失）：存到能执行处=webshell→RCE；验证三件套(allow-list扩展名/magic bytes重解析/Content-Type)+存储根因修复(webroot外/禁执行/UUID随机名/attachment)；四层闸逐层点名。
+## r1351A · 文件上传 / CWE-434（正文下沉 `references/governance/r1351A_文件上传CWE434.md`，零丢失）：存到能执行处=webshell→RCE；验证三件套(allow-list扩展名/magic bytes重解析/Content-Type)+存储根因修复(webroot外/禁执行/UUID随机名/attachment)；四层闸逐层点名。
 
-## r1355A · TOCTOU 竞态条件 / CWE-367：检查与使用分成了两步，攻击者改掉中间状态就绕过（SI · 2026-12-15 实拉，MITRE CWE 官方 + h2security/CISA KEV + softwaresecurity + itdef 多独立域一手交叉，3 独点；全文见 `references/r1355A_TOCTOU竞态条件.md`）
+## r1355A · TOCTOU 竞态条件 / CWE-367：检查与使用分成了两步，攻击者改掉中间状态就绕过（SI · 2026-12-15 实拉，MITRE CWE 官方 + h2security/CISA KEV + softwaresecurity + itdef 多独立域一手交叉，3 独点；全文见 `references/governance/r1355A_TOCTOU竞态条件.md`）
 
 - **★独点1 成立条件**：CWE 官方逐字 `checks the state of a resource before using that resource, but the resource's state can change between the check and the use`；别名 TOCTTOU。官方 Note=`TOCTOU issues do not always involve symlinks` —— 符号链接只是常见载体非定义。判据：**不是"忘了检查"而是"检查与使用两个独立动作、中间窗口状态可被改"**；加更多检查不解决，须消除窗口。
 - **★独点2 三类载体**：①文件符号链接（setuid `access()`→`fopen()` 按文件名非句柄，中间被换成软链→越权；PHP `is_link()`→`file_get_contents()` 同理读任意文件）②时间戳/元数据（`lstat()` 与 use 间 `printf` 有延迟）③业务逻辑（先 `SELECT` 查余额再 `UPDATE` 扣减→超卖/双花/绕过审批）。CISA KEV 真实在野含 CVE-2025-38352 Linux Kernel、CVE-2025-22224 VMware ESXi。
 - **★独点3 防御=合成一个原子操作**：CWE 逐字 `not perform a check before the use`；用 fd/O_NOFOLLOW/openat 代替路径、锁**前置于**检查（检查后加锁无效）、数据库改带条件单条 UPDATE+事务行锁、支付/注册加幂等键、临时文件 `mkstemp`/`O_EXCL`+私有目录。★退路（缩短窗口/用后 recheck）CWE 明确**不能根治**不许写成已修复。
 - **分工**：vs §r1223A IDOR（无并发窗口的越权）/§r906A 路径遍历（`../` 静态拼接）/§r896A 命令注入（拼命令串）异命题。触发词：TOCTOU、CWE-367、race condition、竞态条件、O_NOFOLLOW、openat、幂等键、check-then-act。来源=MITRE CWE 官方 WebFetch200 全文+h2security+softwaresecurity+itdef+csurface 多域逐字，2026-12-15。
 
-## r1357A · 暴力破解 / 撞库 / CWE-307：认证面可被廉价重试，不是"密码不够强"（SI · 2026-12-15 实拉，MITRE CWE 官方 + OWASP Authentication Cheat Sheet + OWASP Top10 A07 + GitCode + PenScan + NHI 6 独立域一手交叉，3 独点；全文见 `references/r1357A_暴力破解撞库CWE307.md`）
+## r1357A · 暴力破解 / 撞库 / CWE-307：认证面可被廉价重试，不是"密码不够强"（SI · 2026-12-15 实拉，MITRE CWE 官方 + OWASP Authentication Cheat Sheet + OWASP Top10 A07 + GitCode + PenScan + NHI 6 独立域一手交叉，3 独点；全文见 `references/governance/r1357A_暴力破解撞库CWE307.md`）
 - **★独点1 根因与边界**：CWE-307 官方逐字 `does not implement sufficient measures to prevent multiple failed authentication attempts within a short time frame`。OWASP A07 把撞库列自动化威胁——无防护应用成 `password oracle`（批量试登录验证凭证有效性）。7 个相关 CAPEC（16 字典/49 爆破/560 已知域凭据/565 密码喷洒/600 撞库/652 Kerberos/653 OS 凭据）。判据：**不是"密码不够强"而是"认证面可被廉价重试"**；只锁主登录页、把 password reset / MFA recovery / API auth 留成更松路径 = 没防（NHI 逐字最常见误解）。
 - **★独点2 锁定三参数 + 失败计数归属**：OWASP Cheat Sheet 三参数=lockout threshold（几次锁）/observation window（多久内）/lockout duration（锁多久）；**失败计数绑账号而非源 IP**（否则攻击者换大量 IP 绕）；固定时长可换指数退避（1 秒起每次翻倍）；max 2–3 次后永久锁定；防 DoS=被锁账号仍允许忘记密码流程登录；MFA 生效后账户锁定可不再必要（凭据是移动靶）。判据：只配"锁 5 次"答不出三参数与计数归属 = 不完整。
 - **★独点3 CAPTCHA 是纵深非预防 + 日志告警**：OWASP 逐字 CAPTCHA 应视为 `defense-in-depth ... make brute-force attacks more time-consuming and expensive, rather than as a preventative`（多数实现可被自动化/众包破解）；少量失败后才要求比首次就要更友好；所有认证失败/密码失败/账户锁定都要日志 + 实时 review + 检测撞库时告警。判据：**"有验证码"≠已防**；无失败日志告警则撞库发生了也发现不了。；**分工**：vs §r832A 会话固定（会话 ID 不轮换）/§r889A WebAuthn 无密码/§r795K JWT 混淆异命题。触发词：CWE-307、brute force、credential stuffing、password spraying、password oracle、lockout threshold、observation window、rate limiting、CAPTCHA、A07。来源=CWE 官方 307 页+OWASP Authentication Cheat Sheet+A07:2021+GitCode A07 深度解读+PenScan+NHI glossary，6 独立域逐字，2026-12-15。
-## §r1378J · OAuth 授权码注入与 PKCE（SI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378J_OAuth授权码注入与PKCE.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
-## §r1409B-3 · 读不可信内容的 agent 单独建：工具 minimal + 显式 deny 组 + 会话级沙箱 + 入口白名单（SI · 2026-12-17 实拉 docs.openclaw.ai `automation/cron-jobs/gmail`，13,429 B；3 独点，全文见 `references/r1409B-3_隔离式读取者.md`）（本行仅留路由）
+## §r1378J · OAuth 授权码注入与 PKCE（SI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/governance/r1378J_OAuth授权码注入与PKCE.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
+## §r1409B-3 · 读不可信内容的 agent 单独建：工具 minimal + 显式 deny 组 + 会话级沙箱 + 入口白名单（SI · 2026-12-17 实拉 docs.openclaw.ai `automation/cron-jobs/gmail`，13,429 B；3 独点，全文见 `references/governance/r1409B-3_隔离式读取者.md`）（本行仅留路由）
 
 ## r1458C-2 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1460A-3 · （全文已下沉 references/knowledge-base.md 同名小节）
-## r1461B-1 · 恢复路径会悄悄降级安全：功能跑通了，原流程的保护要求被丢掉（来源：arXiv 2611.33605《The Detour Is the Danger: Workflow Security Downgrades in LLM Agent Recovery》，2026-11-25 提交（v2 12-03），可执行 MCP/Skill 环境故障注入 × 7 个 LLM × 12 个任务模板 × 3 个安全敏感域 + 864 次独立评测；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.33605` 0 · `security downgrade` 0）（**正文已下沉** `references/r1461B-1_恢复路径安全降级.md`，零丢失）
+## r1461B-1 · 恢复路径会悄悄降级安全：功能跑通了，原流程的保护要求被丢掉（来源：arXiv 2611.33605《The Detour Is the Danger: Workflow Security Downgrades in LLM Agent Recovery》，2026-11-25 提交（v2 12-03），可执行 MCP/Skill 环境故障注入 × 7 个 LLM × 12 个任务模板 × 3 个安全敏感域 + 864 次独立评测；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.33605` 0 · `security downgrade` 0）（**正文已下沉** `references/governance/r1461B-1_恢复路径安全降级.md`，零丢失）
 
 
-## §r1485C · STRIDE 威胁建模：逐元素过六类而非靠「想到的攻击」（SI · 2026-12-20 实拉，Microsoft Learn+Kohnfelder/Garg1999+vanara-agents+Wikiwand ≥4 独立域一手，3 独点；全文 `references/r1485C_STRIDE.md`）
+## §r1485C · STRIDE 威胁建模：逐元素过六类而非靠「想到的攻击」（SI · 2026-12-20 实拉，Microsoft Learn+Kohnfelder/Garg1999+vanara-agents+Wikiwand ≥4 独立域一手，3 独点；全文 `references/governance/r1485C_STRIDE.md`）
 
 - **摘要**：STRIDE 六类各违反一安全属性：S认证/T完整/R不可否认/I机密/D可用/E授权。元素类型→适用类别映射(进程六类全适用最暴露；存储不可被 spoof；数据流仅 T/I/D)避免浪费也不漏。STRIDE 只分类不评级，配 Likelihood×Impact 或 DREAD；Elevation 必查服务端授权(IDOR)。全文 refs。
 
-## r1489K · HTTP 请求走私：前后端请求边界 desync（SI · 2026-12-20 实拉，OWASP WSTG-INPV-16+web-security+PortSwigger论文+PTS+SecureLayer7+BugHunter ≥5 独立域一手；全文 `references/r1489K_HTTP请求走私.md`）（本行仅留路由，内容零丢失）
+## r1489K · HTTP 请求走私：前后端请求边界 desync（SI · 2026-12-20 实拉，OWASP WSTG-INPV-16+web-security+PortSwigger论文+PTS+SecureLayer7+BugHunter ≥5 独立域一手；全文 `references/governance/r1489K_HTTP请求走私.md`）（本行仅留路由，内容零丢失）
 
 ## r1497C-3 · 规则文件要能扫过自己：危险模式示例必须带"这是样例"的行内抑制标记（来源：同上 `zhaoxinghua09-cell/skillgate` README 的「Writing Custom Rules」示例；逐串命中 `patterns:` 与 `skillgate: ignore: rule-pattern example` 抑制注释 / `See docs/rules.md for the full rule writing guide`） · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1499C-2 · 新护栏规则先跑"影子"再逐条资格化：全局开执行也不会放过未认证的规则（来源：同上 `cisco-ai-defense/skill-scanner` README「CEL Decision Layer」与 CLI 段，逐串命中 `a bounded CEL decision layer over typed detector facts` / `--cel-mode MODE` / `Every bundled CEL rule currently has rollout: shadow, so even a global --cel-mode enforce retains findings until an individual rule is qualified and promoted` / `Inspect CEL decisions without suppressing findings`）
@@ -463,29 +457,29 @@ modules: SI,EI
 - **判重**：库内 `si-safety-governance` 管守卫的双指标与分层，本条补**影子态→逐条资格化→全局开关不越过单条认证**的推进机制，重叠约 35%，独有增量 >60%。**提升层**：工具（`--cel-mode shadow` 日志）/ 工作流（护栏上线流程）。
 - 触发词：shadow rollout、per-rule qualification、global enforce ≠ all rules、judgment log、护栏上线顺序。
 
-## 正文下沉 r1500A-2（见 `references/knowledge-base.md` §r1500A-2，零丢失）
-## 正文下沉 r1505C-2（见 `references/knowledge-base.md` §r1505C-2，零丢失）
-## 正文下沉 r1506A-2（见 `references/knowledge-base.md` §r1506A-2，零丢失）
-## 正文下沉 r1517C-1（见 `references/knowledge-base.md` §r1517C-1，零丢失）
-## §r1536A · 日志注入 / 日志伪造 / CWE-117：外部输入写日志未中和，危害是完整性与不可抵赖（SI · 2026-12-22 实拉，MITRE CWE 5.1 + OWASP A09:2021 + OWASP Logging Cheat Sheet + vulhub + scyscan + SEI CERT IDS03-J ≥5 独立域一手；全文 `references/r1536A_CWE117日志注入.md`）
+## 正文下沉 r1500A-2（见 `references/governance/knowledge-base.md` §r1500A-2，零丢失）
+## 正文下沉 r1505C-2（见 `references/governance/knowledge-base.md` §r1505C-2，零丢失）
+## 正文下沉 r1506A-2（见 `references/governance/knowledge-base.md` §r1506A-2，零丢失）
+## 正文下沉 r1517C-1（见 `references/governance/knowledge-base.md` §r1517C-1，零丢失）
+## §r1536A · 日志注入 / 日志伪造 / CWE-117：外部输入写日志未中和，危害是完整性与不可抵赖（SI · 2026-12-22 实拉，MITRE CWE 5.1 + OWASP A09:2021 + OWASP Logging Cheat Sheet + vulhub + scyscan + SEI CERT IDS03-J ≥5 独立域一手；全文 `references/governance/r1536A_CWE117日志注入.md`）
 - **★独点1·根因与 sink 分工**：CWE-117 逐字 `The product constructs a log message from external input, but it does not neutralize or incorrectly neutralizes special elements when the message is written to a log file`；攻击术语 Log forging，Base 级，ChildOf CWE-116、CanFollow CWE-93；后果落 Integrity / Non-Repudiation（伪造时间戳与条目掩盖痕迹、嫁祸、破坏自动解析、借下游日志处理工具 RCE），观察示例 CVE-2006-4624。与 §r894A（输入→HTTP 响应 sink）、§r823A（日志→JNDI sink，原文「不防非 Log4j 日志注入」）三道独立门。
 - **★独点2·参数化不等于已防**：OWASP Logging Cheat Sheet 逐字 `Do not use unstructured text log formats`（部分框架不把非结构化日志 CRLF 视为漏洞）+ `Parameterized logging alone does not prevent CR/LF log injection; use a structured encoder that escapes values correctly`；正解=结构化 JSON + 正确转义编码器 + 限长 + 跨信任域字段先校验（畸形字段安全替换并记校验失败，不丢整条安全事件）+ 一致输出编码与解码规范化（防 CWE-180/174）；`JsonTemplateLayout maxStringLength="500"` 只截字符串字符数，不封编码字节与总事件大小；SEI CERT `IDS03-J` 精确映射。
 - **★独点3·检测与三件独立事**：SAST source→sink 有效性 High；OWASP A09:2021 并列 CWE-778 漏记 / CWE-117 注入 / CWE-223 遗漏安全信息 / CWE-532 敏感信息入日志——拦 CRLF 不解决漏记，也不授权记口令/token（与 §r1346C-4 INFO+ 只记长度/id/哈希互补），日志级别按风险定防 alarm fog。判据报「已防注入」写三件（结构化 JSON、编码器转义 CR/LF 与分隔符、限长与跨信任域校验）。判重全库 CWE-117 0 专节，四态=增，豆包自留地 0 落地。触发词：CWE-117、log forging、log injection、IDS03-J、结构化日志、CRLF、JsonTemplateLayout。
-## 正文下沉 r1542C-1（见 `references/knowledge-base.md` §r1542C-1，零丢失）
+## 正文下沉 r1542C-1（见 `references/governance/knowledge-base.md` §r1542C-1，零丢失）
 
-## r1574A · 信封加密：用数据加密密钥 DEK 加密数据、用密钥加密密钥 KEK 包裹 DEK，分开存储与轮换（SI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1574A_信封加密.md`）
+## r1574A · 信封加密：用数据加密密钥 DEK 加密数据、用密钥加密密钥 KEK 包裹 DEK，分开存储与轮换（SI · 2026-12-23 实拉，3 独立域一手；全文 `references/governance/r1574A_信封加密.md`）
 - 独点1：信封加密：每次生成随机 DEK 加密明文，再用受 KMS 保护的 KEK 加密 DEK 并随密文一起存放，解密时先解包 DEK 再解数据
 - 独点2：收益是缩减受保护密钥面并支持独立轮换：重加密只换 DEK 包裹而不必重加密全量数据，KMS/HSM 中主密钥永不导出
 - 独点3：边界：DEK 与密文同存时 KEK 的访问控制与审计就是唯一防线；DEK 复用会放大 nonce 重用风险，禁止跨消息复用 (DEK, IV) 组合
 - 来源标注（2026-12-23）：https://developer-docs.amazon.com/sp-api/lang-zh_CN/docs/protecting-amazon-api-applications-data-encryption?pageName=US%3ASPDS%3ASPAPI-newsletter-june2023；https://docs.aws.amazon.com/pdfs/kms/latest/cryptographic-details/kms-crypto-details.pdf；https://developer-docs.amazon.com/sp-api/docs/protecting-amazon-api-applications-data-encryption ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1587B · 能力安全与 Macaroon：把「能做什么」编码为可持有的能力令牌，靠衰减使其最小权限而非查身份表（SI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1587B_能力安全与.md`）
+## r1587B · 能力安全与 Macaroon：把「能做什么」编码为可持有的能力令牌，靠衰减使其最小权限而非查身份表（SI · 2026-12-23 实拉，3 独立域一手；全文 `references/governance/r1587B_能力安全与.md`）
 - 独点1：对象能力（object-capability）模型：持有不可伪造引用即获授权，无需全局 ACL 查询；Macaroon 是可在 bearer 令牌上叠加 caveats（条件衰减）的宏能力
 - 独点2：Macaroon 的 key 可分层：第三方 caveat 由第三方签名验证，持有者可继续追加更严限制但不能放宽，实现「授权可转发且只减不增」
 - 独点3：边界：bearer 令牌泄露即权限泄露，须配短时有效、绑定上下文 caveat 与安全传输；能力模型解决「谁被允许」，仍需审计记录「实际做了什么」
 - 来源标注（2026-12-23）：https://wiki.apparmor.com；https://davidfroelicher.com/publication/capmas/capmas.pdf；https://arxiv.org/pdf/2609.06500 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1600C · 前向保密 Forward secrecy：每次会话用临时 ECDHE 密钥协商，长期私钥泄露也不能解出已录制的既往会话（SI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1600C_前向保密.md`）
+## r1600C · 前向保密 Forward secrecy：每次会话用临时 ECDHE 密钥协商，长期私钥泄露也不能解出已录制的既往会话（SI · 2026-12-23 实拉，4 独立域一手；全文 `references/governance/r1600C_前向保密.md`）
 - 独点1：前向保密（PFS）要求会话密钥由一次性临时 DH/ECDHE 指数派生，长期签名/加密私钥只用于身份认证；事后拿到长期密钥无法重算旧会话密钥
 - 独点2：TLS 1.3 强制 (EC)DHE 握手、移除静态 RSA 密钥传输，并引入 key update 支持会话内续密钥；与之相对，rfc 的扩展密钥更新进一步限制单密钥加密数据量
 - 独点3：边界：PFS 保护「已录密文的事后解密」，不防当下中间人冒充、不防端点被攻陷后读明文；需配证书透明度、短时会话票据与端点安全

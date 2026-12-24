@@ -5,11 +5,7 @@ version: 1.18.12
 agent_created: true
 module: SI
 modules: SI
-description: >-
-  给 DSH 插件市场（awesome-dsh-plugin 目录，约 1.4 万条）做选品与风险评估：拉目录、按星级/分类/关键词筛，
-  按「危险能力（shell/network/credentials/env/dynamic-code/host-runtime）」给风险分级，标出可被本地技能替代的条目，
-  避免为一个小功能装一个有 shell+网络+凭证权限的插件。当用户问"市场上有什么好用的""这个插件要不要装"
-  "有没有现成的"，或想装插件之前，先跑这个技能。触发词：插件市场、市场选品、这个插件能装吗、有什么插件、dshmarket、awesome-dsh-plugin。
+description: 对 DSH/社区插件市场条目按危险能力（shell/network/credentials/env/dynamic-code）评级并识别可本地 skill 化替代项。适用：问「插件市场有什么/这插件能装吗/要不要装」。不适用：已下载本地技能包的源码安全审计（转 skills-security-check）。
 ---
 
 # 插件市场选品

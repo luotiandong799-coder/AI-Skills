@@ -1,15 +1,17 @@
 ---
 name: image-to-editable-pptx
-description: Rebuild images, screenshots, diagrams, paper figures, and AI-generated layouts as element-level editable PowerPoint (.pptx), preserving content and visual relationships. Use for image-to-PPT conversion, 图片可编辑化, and 论文插图转PPT.
+description: 将图片、截图、流程图或论文插图重建为元素级可编辑 PowerPoint（.pptx：原生文本/形状/连接线+独立素材）。适用：图片可编辑化、论文插图转 PPT 或无 Visio 时做可编辑图。不适用：批量数据汇报 PPT（转 wb-ppt-production）或真 .vsdx（转 visio-image-rebuilder）。
 version: 1.0.1
 license: MIT
 module: PI
 modules: PI
 sources:
-  - GitHub `Arinin77/image2editable-ppt`（MIT，184★，commit e4165af，2026-12-19 实拉；整目录 skills/image-to-editable-pptx 装入）
+- GitHub `Arinin77/image2editable-ppt`（MIT，184★，commit e4165af，2026-12-19 实拉；整目录 skills/image-to-editable-pptx 装入）
 ---
 
-# Image2EditablePPT
+# Image2EditablePPT（图片转元素级可编辑 PPTX）
+
+将图片、截图、流程图或论文插图重建为含原生文本、形状、连接线与独立图片的 `.pptx` 文件（本机无 Visio 时做可编辑图的优先路线）。
 
 Reconstruct the supplied visual as a PowerPoint that can be edited meaningfully. The final artifact is `.pptx`; rendering images are working material for verification, not additional required deliverables.
 
@@ -89,7 +91,7 @@ Deliver the PowerPoint with a brief account of what is native, what remains as i
 
 - 上游：GitHub `Arinin77/image2editable-ppt`（MIT，184★，commit `e4165af`，2026-10-27），整目录 `skills/image-to-editable-pptx` 装入。
 - 定位：图片/截图/论文插图 → 元素级可编辑 PPTX（原生文本、形状、连接线 + 独立图片），不依赖 Visio。是本机（无 Visio、有 PowerPoint 2021）做可编辑图最现实的路线。
-- 同族：要真 Visio 图 → `media/auto-visio-helper`（自然语言）/ `media/visio-image-rebuilder`（参考图复刻）。
+- 同族：要真 Visio 图 → `media/visio-image-rebuilder`（已合并自然语言 spec 与参考图复刻双路线）。
 - 本机依赖现状（2026-12-19）：Python 3.13.16；未装 python-pptx / Pillow，用前先 `pip install python-pptx Pillow`。
 
 ## r1482C-1 · 图转PPT的修复要"有影响证据才动"：结构靠包含层级/连线附着/图层顺序，修一处必须目标区变好且非目标区不变（来源：arXiv 2612.06764《GroundedPPT: From Slide Images to Editable PowerPoint via Relation-Aware Reconstruction and Render-Guided Local Refinement》，GroundedPPT-Bench 300 页 / 154 份演示，2026-12-20 r1482C 实拉 abs；双键判重 `2612.06764` 0 · `GroundedPPT` 0 · `影响证据` 0）

@@ -1,6 +1,6 @@
 ---
 name: to-tickets
-description: 把方案、规格或当前对话拆成一组 tracer-bullet 工单，每张声明其阻塞边（blocking edges），先与用户核对粒度与依赖，再写入本地文件或展示确认。用于把一个大目标切成可独立验证的垂直切片。多 agent 并行拆票时按读/写标注、子任务边界四要素、item_id 对齐、子流程输入契约三档、交接轨迹与白名单取舍。触发词：多 agent 拆票、读写标注、子任务边界、扇出对齐、子流程输入契约。
+description: 将方案、规格或对话拆解为带阻塞边的 tracer-bullet 垂直切片工单，支持多 agent 并行读写标注与输入契约对齐。适用：大目标拆票、定依赖并落盘工单。不适用：单线程编码前的需求规约（转 wb-spec-driven）或运行时直接派子代理（转 wb-subagent-delegation）。
 version: 1.3.1
 display_name: 拆工单
 display_name_en: To Tickets

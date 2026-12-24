@@ -1,16 +1,18 @@
 ---
 name: academic-humanizer-zh
-description: "Detect, score and rewrite AI-like Chinese academic writing (theses, journal papers, reviews, abstracts, defense materials). Reports per-paragraph AI-risk scores (0-100) with the triggering patterns, lowers the rate, and compares before/after while preserving facts, data, citations and terminology. Use when asked to 检测AI率/AI风险率、降 AI 味、去模板化 or humanize Chinese academic text."
+description: 对中文学术文本做表层脚本分（S1–S9）与语义证据分（C1–C3）双轨检测、改写并输出前后对照报告。适用：要求检测 AI 风险分、去模板化并交付对比报告。不适用：英文论文降率（转 aigc-reduce）或标红抽骨强重构主流程（转 academic-deai-polish）。
 version: 1.0.1
 license: MIT
 module: KI
 modules: KI
 sources:
-  - GitHub `zkrun/academic-humanizer-zh`（MIT，20★，commit f4fd011，2026-12-18 实拉；SKILL.md + reference/rubric.md + scripts/score.py + samples 原样装入，本地补 version/license/module）
-  - 抖音图文「爱笑的眼睛」《开源的 skills！》`v.douyin.com/YtDX5x4NenY/` 第 5 图
+- GitHub `zkrun/academic-humanizer-zh`（MIT，20★，commit f4fd011，2026-12-18 实拉；SKILL.md + reference/rubric.md + scripts/score.py + samples 原样装入，本地补 version/license/module）
+- 抖音图文「爱笑的眼睛」《开源的 skills！》`v.douyin.com/YtDX5x4NenY/` 第 5 图
 ---
 
-# Academic Humanizer ZH
+# Academic Humanizer ZH（中文学术双轨 AI 风险评分与改写）
+
+用确定性脚本（S1–S9 表层分）与带原文证据的语义分（C1–C3）双轨评估中文学术文本 AI 风险，改写后产出降前/降后对照报告（不等于商业检测器官方读数）。
 
 ## Purpose
 
@@ -494,4 +496,4 @@ Before returning revised text, check:
 ## 与库内同族的分工（2026-12-18 本地入库登记）
 
 - **本技能**＝双轨评分（表层 S1–S9 脚本分 + 语义 C1–C3 带证据）+ 前后对比报告；分数是「可解释的 AI 痕迹风险率」，**不等于**知网/维普读数（原文已声明）。
-- 维普/知网/万方标红抢救与 `--diff-check` 保真验收走 `writing/academic-deai-polish`；知网红段快速改走 `writing/cnki-aigc-rewrite`；生成阶段防线走 `writing/thesis-aigc-rewrite`；通用中文去 AI 味走 `writing/humanizer-zh`。
+- 维普/知网/万方标红抢救与 `--diff-check` 保真验收走 `writing/academic-deai-polish`；知网红段快速改走 `writing/academic-deai-polish`；生成阶段防线走 `writing/academic-deai-polish`；通用中文去 AI 味走 `writing/humanizer-zh`。

@@ -1,13 +1,4 @@
----
-name: auto-visio-helper
-description: Help Codex plan, generate, reproduce, and refine editable Microsoft Visio scientific diagrams. Use when users ask Codex to operate local Visio, create VSDX research figures, redraw uploaded paper screenshots or sketches in Visio, convert natural-language method descriptions into scientific diagrams, export preview PNG/PDF/SVG, or build editable model architecture, workflow, system architecture, experiment, pseudo-code, sequence, or module interaction diagrams.
-version: 1.0.0
-license: 未声明（README 徽章自称 MIT，仓库无 LICENSE 文件）
-module: PI
-modules: PI
-sources:
-  - GitHub `0Antique/Auto-Visio-Helper`（263★，commit 7af4122，2026-12-19 实拉；装入 SKILL.md/agents/references×4/scripts，demo 与 assets 未复制）
----
+<!-- Merged from media/auto-visio-helper/SKILL.md (2026-12-24) -->
 
 # Auto Visio Helper
 

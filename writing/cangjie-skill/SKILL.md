@@ -1,12 +1,12 @@
 ---
 name: cangjie-skill
-description: "Distill a book, long-video transcript, podcast, course or interview into a set of executable skills. Use when the user asks to 拆书 / 蒸馏一本书 / 把 XX 书或视频/播客/课程做成 skill — extracting frameworks, principles and methodologies into atomic, reusable skills. Not for simple summaries, book reviews, or role-playing the author."
+description: 按 RIA-TV++ 流水线把书籍、长视频字幕、播客、课程或访谈蒸馏为一组原子化可执行技能包。适用：拆书/把长课程视频做成 skill。不适用：简单内容摘要、书评或单一经典决策研判（转 distill-cat）。
 version: 2.5.4
-display_name: "仓颉Skill"
-display_name_en: "Cangjie Skill Factory"
-description_zh: "将书籍、长视频、播客或课程蒸馏为一组可执行技能。适用于拆书、蒸馏、把XX做成skill等场景，通过RIA阅读法提取框架、原则、思维模型和方法论，生成原子化可复用的Agent技能。"
-description_en: "Distill books, long-video transcripts, podcasts, or courses into executable agent skills. Extracts frameworks, principles, mental models, and methodologies into atomic, reusable skills using RIA reading method."
-visibility: "public"
+display_name: 仓颉Skill
+display_name_en: Cangjie Skill Factory
+description_zh: 将书籍、长视频、播客或课程蒸馏为一组可执行技能。适用于拆书、蒸馏、把XX做成skill等场景，通过RIA阅读法提取框架、原则、思维模型和方法论，生成原子化可复用的Agent技能。
+description_en: Distill books, long-video transcripts, podcasts, or courses into executable agent skills. Extracts frameworks, principles, mental models, and methodologies into atomic, reusable skills using RIA reading method.
+visibility: public
 module: KI
 modules: KI,TI
 ---

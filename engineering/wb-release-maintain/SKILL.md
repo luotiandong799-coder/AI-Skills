@@ -1,10 +1,10 @@
 ---
 name: wb-release-maintain
-description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
+description: 梳理代码 diff 提炼用户可读的 Changelog/Release Notes，并评估依赖升级的破坏面与遗漏变更。适用：写更新说明、发版清单、依赖升级风险评估。不适用：日常 git 提交流程或本地 .git 损坏恢复（转 git-repo-recovery）。
 version: 1.225.4
 agent_created: true
 sources:
-  - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
+- Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
 module: EI
 modules: EI
 ---

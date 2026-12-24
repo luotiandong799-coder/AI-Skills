@@ -1,50 +1,49 @@
 ---
 name: windows-automation
-display_name: Windows多引擎路由
-version: 1.0.0
+display_name: Windows 自动化路由与控件识别
+version: 1.1.0
 agent_created: true
-description: >-
-  Windows 多引擎自动化 Fallback 路由器：按"UIA/UIA3/FlaUI → pywinauto → OCR/视觉定位 → 坐标兜底"顺序选最稳引擎；当前方式无法可靠识别或操作时自动降级到下一引擎，不卡死不无限重试。只做调用决策与路由，不重复实现各引擎（识别走 winapp-ui-automation，输入/视觉走 computer-use-windows，命令行走 powershell-windows-cli）。触发词：自动化引擎、多引擎、fallback、降级、回退、引擎切换、自动化策略、Windows自动化路由、自动化排错。
 module: OI
 modules: OI,PI
+description: 按稳定度路由 Windows 自动化引擎（windows-mcp→UIA/pywinauto→OCR→坐标），并提供 UIA/FlaUI/COM 控件定位与自适应重识别（已合并原 winapp-ui-automation）。适用：选引擎、定位桌面控件或处理 DPI/主题变化。不适用：纯 CLI（转 powershell-windows-cli）或像素输入（转 computer-use-windows）。
 ---
 
-# Windows 多引擎自动化路由（大脑层）
+# Windows 自动化路由与控件识别（windows-automation）
 
-> 本技能是 Windows 操控的**引擎决策层**，串起识别/输入/命令行三层。它是路由器，**不重复实现任何引擎能力**，只判定"用哪个、何时降级"。
+统一承担 Windows 桌面操控的引擎决策层（用哪个、何时降级）与 UIA 控件识别层（如何按稳定属性定位），合并自 `windows-automation` 与 `winapp-ui-automation`（含原 `windows-ui-adaptive`）。
 
-## 一、引擎优先级
+## 一、引擎优先级与降级流程（2026-11-08 实测口径）
 
-| 顺序 | 引擎 | 适用 | 不可靠判据 |
+| 顺序 | 引擎 | 适用 | 不可靠/降级判据 |
 |---|---|---|---|
-| 1 | **UIA/UIA3/FlaUI** | 程序暴露无障碍树 | 元素为 0 / 识别空 / AutomationId 缺失 |
-| 2 | **pywinauto** | Python 侧、Win32/UIA 后端 | 后端连不上 / 控件找不到 |
-| 3 | **OCR / 视觉定位** | 自绘/Qt 类（微信等）、无树 | 置信度低 / 多次定位偏移 |
-| 4 | **坐标兜底** | 以上全失败、且布局固定 | 仅最后一手，需实时取坐标 |
+| 1 | **windows-mcp** | 沙箱内默认桌面 GUI 通道（截图/UI 树/点击/输入/窗口/剪贴板） | 不可用或元素缺失 |
+| 2 | **UIA/UIA3/FlaUI · pywinauto** | 暴露无障碍树的 Win32/WPF/.NET 程序 | 元素为 0 / 连不上 / AutomationId 缺失 |
+| 3 | **OCR / 视觉定位** | 自绘/Qt 类（如微信 4.x 暴露 0 元素） | 置信度低 / 多次偏移 |
+| 4 | **坐标兜底** | 以上全失败且布局固定 | 最后一手，须实时取坐标 |
 
-## 二、降级流程（不无限重试）
+- **确定性失败**（元素空/报错/不支持）→ 直接降级 N+1，不重试同引擎。
+- **瞬时失败**（动画未完/焦点被抢）→ 退避一次后重试同引擎；单工具失败 2 次必换路（连续 3 次失败按铁律 5 停下重新诊断）。
+- **分工边界**：鼠标/键盘/截图/OCR 实操 → `system/computer-use-windows`；微信/QQ 等原生应用配方 → `system/win-native-app-automation`；文件/进程/服务/网络 → `system/powershell-windows-cli`；高风险操作 → 先过 `meta/personal-ai-os` 三级权限。
 
-```
-尝试引擎 N → 校验是否真的识别/操作成功
-  → 成功：继续
-  → 失败且属"确定性失败"（元素空/报错）：直接降级 N+1，不重试同引擎
-  → 失败且属"瞬时"（动画未完/焦点被抢）：退避一次后重试同引擎
-```
+## 二、控件级识别与交互（合并自 `winapp-ui-automation`）
 
-- 与 `personal-ai-os` §九·五 衔接：**单工具失败 2 次后必须换路**，不允许无限循环。
-- 连续降级到底仍失败 → 停止并报告卡点，不堆叠无意义操作。
+| 手段 | 适用 | 入口 |
+|---|---|---|
+| **FlaUI**（UIA3/UIA2） | .NET/C# 最强，支持全套 Pattern | `FlaUI.UIA3` NuGet |
+| **pywinauto** | Python 侧，跨 UIA/Win32 后端 | `pywinauto.Application(backend="uia")` |
+| **UIAutomation COM** | 纯 PowerShell，免第三方 | `New-Object -ComObject UIAutomationClient.CUIAutomation` |
+| **inspect.exe / Accessibility Insights** | 人工探查控件树、取 AutomationId | Windows SDK |
 
-## 三、判定"不可靠"的依据
+- **定位属性优先级**：`AutomationId` → `Name + ControlType` → `RuntimeId / ClassName` → UI 树返回坐标（禁目测固定坐标）。
+- **常用 Pattern**：`InvokePattern` / `ValuePattern` / `TextPattern` / `ExpandCollapsePattern` / `SelectionItemPattern` / `TogglePattern`；交互前先读回元素属性/状态确认目标正确。
 
-- 识别为空 / 操作无副作用（输入框未变、按钮未触发）
-- 进程/窗口已不在预期状态
-- 报错类型属确定性（权限/不支持/元素缺失）→ 换引擎；瞬时（超时/焦点）→ 退避重试
+## 三、环境自适应重识别（合并自 `windows-ui-adaptive`）
 
-## 四、调用分工
-
-- 控件识别 → `winapp-ui-automation`
-- 鼠标/键盘/截图/视觉 → `computer-use-windows`
-- 文件/进程/服务/网络/系统 → `powershell-windows-cli`
-- 高风险（删/改/发/支付）→ 先回 personal-ai-os 三级权限判定
-
-> **2026-11-08 优胜劣汰实测更新（单源 `skills\00_工具优胜劣汰治理.md` §四/§八）**：桌面 GUI 原语（截图/UI树/点击/输入/窗口/剪贴板）默认入口 = **windows-mcp**（沙箱内唯一 GUI 通道，实测可用）；文件操作一律走原生 Read/Glob/Grep（mcp FileSystem 已实测降级移除）；网页抓取走 playwright/原生（mcp Scrape 已降级）；pywinauto 降为 windows-mcp 故障时的兜底引擎。本路由的降级序调整为：**windows-mcp → UIA/pywinauto → OCR/视觉 → 坐标**。
+| 环境变化 | 风险 | 应对 |
+|---|---|---|
+| DPI / 缩放 | 像素坐标漂移 | 用 UI 树坐标 / 相对比例，禁硬编码像素 |
+| 主题（浅/深） | 颜色判据失效 | 分浅深阈值，或改用非颜色特征 |
+| 语言（中/英） | 文本定位失败 | 用 `ClassName` / `AutomationId` / 控件结构 |
+| 窗口大小/位置 | 绝对坐标错 | 基于窗口 rect 实时计算目标区 |
+| 版本升级 | 控件树结构变 | 退回视觉/OCR 重新探查 |
+| 动态界面 | 目标暂不存在 | 等待+轮询确认出现再定位 |

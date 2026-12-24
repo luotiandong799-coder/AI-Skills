@@ -2,13 +2,13 @@
 name: image-processor
 display_name: 图片处理
 display_name_en: Image Processor
-description: "图片压缩、缩放、格式转换、裁剪、旋转、镜像、灰度、水印、圆角等常用处理，完全本地离线，不依赖任何云端服务"
-description_zh: "处理用户上传的图片，压缩、缩放、格式转换、裁剪、旋转、翻转、灰度、文字水印、圆角；全程离线，不联网、不付费、无需密钥"
-description_en: "Process images, compress, resize, convert, crop, rotate, flip, grayscale, watermark, rounded corners. Fully local and offline, no cloud service, no API key."
+description: 在本地离线对图片做确定性编辑：压缩、缩放、转格式、裁剪、旋转、镜像、灰度、水印与圆角。适用：常规图片批处理且不依赖云端。不适用：AI 生成/重绘图片（转 wb-visual-gen）或图片转可编辑 PPTX（转 image-to-editable-pptx）。
+description_zh: 处理用户上传的图片，压缩、缩放、格式转换、裁剪、旋转、翻转、灰度、文字水印、圆角；全程离线，不联网、不付费、无需密钥
+description_en: Process images, compress, resize, convert, crop, rotate, flip, grayscale, watermark, rounded corners. Fully local and offline, no cloud service, no API key.
 category: tool
-version: "1.1.0"
-author: "unknown"
-allowed-tools: "Bash, Read, Write"
+version: 1.1.0
+author: unknown
+allowed-tools: Bash, Read, Write
 module: PI
 modules: PI
 ---

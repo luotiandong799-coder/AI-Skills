@@ -5,11 +5,7 @@ version: 1.0.7
 modules: KI,TI
 agent_created: true
 module: KI
-description: >-
-  把文档当成"会被切片检索、只取一节、只引用一句"的产物来写：分块键与页面粒度、每节自包含、
-  适用范围事实放在它作用的那一层、H1 后一句直答、互链成主题簇、文字优先于截图、每特性给可照抄示例。
-  当要写/改技能文档、README、知识库条目，或发现"agent 读出来答错/引错一句"时使用。
-  触发词：agent-friendly docs、分块粒度、自包含小节、answer-first、llms.txt、topic cluster、worked example。
+description: 按「会被切片检索、只取一节、只引一句」原则写 agent 友好文档：分块键、每节自包含、范围声明随层级、H1 后一句直答与双态示例。适用：写/改 SKILL.md、README、KB 或排「AI 读错引错一句」。不适用：一般人类叙事写作（转 wb-doc-writing）。
 ---
 
 # 写给 agent 读的文档

@@ -1,11 +1,10 @@
 ---
 name: wb-ui-visual-qa
-description: >-
-  界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
+description: 打开网页截图做桌面/移动端双端视觉检查与回归，定位布局错位、样式溢出与文案缺陷。适用：验收页面长什么样、对比改动前后截图或视觉 QA。不适用：抓取网页正文数据（转 web-scrape）或功能路径测试（转 browser-automation）。
 version: 1.41.5
 agent_created: true
 sources:
-  - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
+- Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
 module: VI
 modules: VI
 ---

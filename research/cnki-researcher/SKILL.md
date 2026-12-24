@@ -1,53 +1,50 @@
 ---
 name: cnki-researcher
-description: Coordinate a CNKI literature workflow from search and screening to evidence-based reading and citation export.
+display_name: 中国知网 CNKI 全流程文献研究
+version: 2.0.0
 module: KI
 modules: KI,OI
+description: 执行中国知网（CNKI）检索、筛选、精读、下载、证据表、BibTeX 导出与断点续传全流程（已合并原 11 个 cnki-* 子技能）。适用：查知网/CNKI、高级检索、期刊浏览、翻页解析、PDF 下载、筛选与引用导出。不适用：单篇深度批判精读（转 paper-close-reading）或引用真伪核验（转 citation-fabrication-guard）。
 ---
 
-# CNKI research workflow
+# 中国知网 CNKI 全流程文献研究（cnki-researcher）
 
-Use the sibling cnki-* skills when installed; read each before its stage.
-If one is missing, report the missing module and perform only stages supported
-by the available tools. These are instructions, not automatic subagent spawning.
+通过一套统一的浏览器交互流程完成 CNKI 学术期刊检索、去重冻结、筛选、全文/摘要读取、PDF 下载、引用导出与可断点续传的实证对比表（合并自原 12 个 `cnki-*` 技能，共享同一浏览器接入与证据规则，零信息丢失）。
 
-1. State the database, query/fields, period, sort, requested count and citation scope.
-   Default to Chinese journal articles. For “since 2023” use 2023-01-01 through today.
-2. Use cnki-search or cnki-advanced-search, cnki-navigate-pages and cnki-parse-results.
-   Freeze a unique, source-linked result list before screening; retain site rank.
-3. Select the requested subset based on title/abstract relevance to the question.
-   Explain selection and retain original list numbers. Do not substitute newer or
-   better-known papers outside the list without clearly reporting the change.
-4. Use cnki-paper-detail. Full-text analysis requires retrieved readable full text;
-   otherwise label abstract/preview analysis and identify missing evidence.
-   When downloads are requested, use cnki-download with PDF as the default.
-   Create the local Downloads/CNKI/YYYY-MM-DD folder first (user's local date;
-   respect a supplied destination), then save and verify files there. Reuse the
-   current session and follow cnki-download's bounded progress-based waiting.
-   Preserve an explicit user format choice; otherwise do not substitute CAJ
-   when PDF is unavailable. Continue accessible items and report the shortfall.
-5. Use cnki-export for the requested citation set. If “export the citations” is
-   unspecified, export the listed set and a separate selected-subset file.
-6. Before delivery compare all titles/identifiers against extracted records,
-   ensure no duplicate filler entries, and verify exported counts and file paths.
-7. Return the search manifest, result list, reading analysis, .bib artifact and
-   any limitations. Never claim a blocked stage completed.
+## 一、相邻分工
 
-## Durable screening, comparison and resume
+| 场景 | 路由 |
+|---|---|
+| CNKI 检索、筛选、下载、导出、实证对比表、续传 | **本技能**（按下方阶段路由读取 `references/stages/*.md`） |
+| 单篇论文深度批判性精读（D/C/A 卡） | `research/paper-close-reading` |
+| AI 给出文献/DOI 真实性核验 | `research/citation-fabrication-guard` |
+| 通用网页抓取 / 全网调研 | `research/web-scrape` / `research/agent-reach` |
 
-When the user requests screening tables, empirical comparisons, or resumable work,
-use cnki-resume from task start and save each verified result immediately. Use
-cnki-screening for criterion-linked include/exclude/uncertain decisions, and
-cnki-evidence-table for per-field evidence with page/section locators. Follow their
-shared schema; use one task file through these stages. Existing local readable
-papers can be analyzed without downloading again. Missing sibling modules are
-reported, never implicitly installed.
+## 二、阶段路由表（按需读 `references/stages/`，勿一次性全载）
 
-On continuation, read the existing queue before any web action. Reuse completed
-records and verified files; inspect running transfers before retry. Preserve the
-original query/criteria and selection scope. Export the workbook even if access
-blocks some records, while explicitly reporting unfinished work and abstract-only
-analysis. Do not claim structural evidence validation proves scholarly accuracy.
+| 阶段 | 参考文件 | 脚本/数据契约 | 原技能名（触发别名） |
+|---|---|---|---|
+| 1. 关键词基础检索 | [cnki-search.md](./references/stages/cnki-search.md) | — | `cnki-search` |
+| 2. 多条件高级检索 | [cnki-advanced-search.md](./references/stages/cnki-advanced-search.md) | — | `cnki-advanced-search` |
+| 3. 期刊与卷期浏览 | [cnki-journal-browse.md](./references/stages/cnki-journal-browse.md) | — | `cnki-journal-browse` |
+| 4. 翻页/排序/每页条数 | [cnki-navigate-pages.md](./references/stages/cnki-navigate-pages.md) | — | `cnki-navigate-pages` |
+| 5. 提取并去重结果页 | [cnki-parse-results.md](./references/stages/cnki-parse-results.md) | — | `cnki-parse-results` |
+| 6. 详情/摘要/全文读取 | [cnki-paper-detail.md](./references/stages/cnki-paper-detail.md) | — | `cnki-paper-detail` |
+| 7. 下载 PDF（默认不代下 CAJ） | [cnki-download.md](./references/stages/cnki-download.md) | — | `cnki-download` |
+| 8. 导出引用 / 转 UTF-8 BibTeX | [cnki-export.md](./references/stages/cnki-export.md) | `scripts/convert.py` + `references/formats.md` | `cnki-export` |
+| 9. 按纳入/排除标准筛选出表 | [cnki-screening.md](./references/stages/cnki-screening.md) | — | `cnki-screening` |
+| 10. 实证论文证据对比 Excel | [cnki-evidence-table.md](./references/stages/cnki-evidence-table.md) | — | `cnki-evidence-table` |
+| 11. 事务台账与断点续传 | [cnki-resume.md](./references/stages/cnki-resume.md) | `scripts/workflow.py` + `references/schema.md` | `cnki-resume` |
+
+## 三、端到端执行顺序
+
+1. 明确数据库、检索词/字段、时间范围、排序、目标条数与引用范围；默认「学术期刊」，"2023 年以来"取 `2023-01-01` 至今。
+2. 按阶段 1/2/4/5 执行检索并冻结唯一、带源链接的结果清单（保留站点排名）。
+3. 仅基于标题/摘要与研究问题筛选子集，说明入选理由并保留原编号；不得擅自替换列表外文献。
+4. 按阶段 6 读取详情：只有拿到可读全文才标「全文分析」，否则显式标「摘要/预览分析」；需下载时走阶段 7，默认 PDF，建 `Downloads/CNKI/YYYY-MM-DD` 目录后保存验证，无 PDF 时不静默改下 CAJ。
+5. 需筛选表/证据表/续传时，从任务起点启用阶段 11 台账（`scripts/workflow.py`）并配合阶段 9/10，续作前先读现有队列复用已完成记录。
+6. 按阶段 8 导出引用（未指定范围时分别导出全列表与入选子集）。
+7. 交付前核对标题/标识符、去重、导出条数与文件路径；输出检索清单、结果列表、阅读分析、`.bib` 与局限说明。**受阻阶段绝不宣称已完成**。
 
 ## Browser and access
 

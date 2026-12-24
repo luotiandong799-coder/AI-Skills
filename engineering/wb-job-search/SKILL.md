@@ -1,9 +1,6 @@
 ---
 name: wb-job-search
-description: >-
-  个人求职投递的决策与交付纪律：岗位先评分再动笔、要求权重必须标来源、对外材料事实可追溯、投递前验活、只填不代提交、按渠道复盘漏斗。
-  适用于岗位评估、简历定制、ATS 版本、cover letter、投递表单、面试准备、offer 比较、求职管道与跟进节奏。
-  触发词：求职、投递、岗位评分、值不值得投、简历定制、ATS 简历、cover letter、申请表单、面试准备、offer 比较、求职管道、跟进、被拒复盘、ghost job、job search、career-ops。
+description: 管理个人求职投递全流程：岗位先评分、要求标来源、材料可追溯、投递前验活、只填不代提交并复盘漏斗。适用：求职规划、ATS 版本、cover letter、面试准备与 offer 比较。不适用：仅润色现有简历正文（转 resume-ai-help）或仅做单份 JD 打分（转 career-ops-resume）。
 version: 1.4.1
 module: EI
 modules: EI

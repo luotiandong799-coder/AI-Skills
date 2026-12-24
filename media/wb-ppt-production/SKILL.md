@@ -1,16 +1,15 @@
 ---
 name: wb-ppt-production
-description: >-
-  数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
+description: 通过 Windows + WPS/Office COM 按模板与 JSON 批量生成数据驱动型 PPTX/PDF（母版/图表/构建三分离）。适用：9-15 页汇报、答辩、院校/机构介绍等固定版式批量出稿。不适用：单张图片转可编辑 PPT（转 image-to-editable-pptx）或纯 HTML 报告（转 visual-report-html）。
 version: 1.22.2
 agent_created: true
 sources:
-  - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
-  - GitHub `yb2460/harness-anything` · `WPS/PPT制作/WPS-PPT自动化制作-完整工作流.md`（三文件分离、坐标表、元素规范、报错表）
-  - GitHub `yb2460/harness-anything` · `WPS/ppt-engine/README.md`（引擎化封装、七个 WPS 兼容坑）
-  - 抖音图文「河林说营销 · AI做PPT的6步流程」（v.douyin.com/U3PabkiV5LY，2026-12-08 实拉；仅作假设，逐条核验后修正为七步，见 §零、§九）
-  - GitHub `icip-cas/PPTAgent`（EMNLP 2025，5.3k★，2026-12-08 实拉；两阶段：参考稿分析→大纲→逐页编辑动作 + 视觉审查）
-  - GitHub `crazyykhllc-bit/CyberPPT`（2.0k★，2026-12-08 实拉；三阶段强制流程、逐页还原、多层门禁）
+- GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
+- GitHub `yb2460/harness-anything` · `WPS/PPT制作/WPS-PPT自动化制作-完整工作流.md`（三文件分离、坐标表、元素规范、报错表）
+- GitHub `yb2460/harness-anything` · `WPS/ppt-engine/README.md`（引擎化封装、七个 WPS 兼容坑）
+- 抖音图文「河林说营销 · AI做PPT的6步流程」（v.douyin.com/U3PabkiV5LY，2026-12-08 实拉；仅作假设，逐条核验后修正为七步，见 §零、§九）
+- GitHub `icip-cas/PPTAgent`（EMNLP 2025，5.3k★，2026-12-08 实拉；两阶段：参考稿分析→大纲→逐页编辑动作 + 视觉审查）
+- GitHub `crazyykhllc-bit/CyberPPT`（2.0k★，2026-12-08 实拉；三阶段强制流程、逐页还原、多层门禁）
 module: PI
 modules: PI
 ---

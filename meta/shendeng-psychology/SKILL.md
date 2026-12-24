@@ -2,7 +2,7 @@
 name: shendeng-psychology
 display_name: 神灯·东方心理学
 display_name_en: Shendeng Eastern Psychology
-description: 基于开源「神灯·听心格爱」体系的心理困扰引导与用户洞察入口。当用户表达情绪内耗、焦虑、拖延、发火、亲子冲突、婚姻冷战、职场沟通困扰、自我成长迷茫，或商业侧「文案怎么写打动人/用户为什么不买/品牌共鸣」时使用。方法=看见行为背后的心（五层觉察→22公式→微小行动），治根不治表，非心理治疗：出现自伤/抑郁/危机信号立即转专业。触发词：内耗、焦虑、拖延、发火、磨蹭、厌学、冷战、亲子、情绪、心理、看见人心、神灯、听心格爱、文案没共鸣、用户不买、怕买错。不适用：临床诊断与治疗（转医疗）、单纯简历/邮件改写（走 resume-ai-help 或 wb-outreach）。
+description: 基于「神灯·听心格爱」做日常心理困扰引导与用户洞察（五层觉察→22 公式→微小行动），遇自伤/抑郁/危机立即转专业。适用：内耗/焦虑/拖延/亲子或职场情绪，及文案共鸣/用户不买洞察。不适用：临床诊断治疗（转医疗）或纯简历/邮件改写。
 category: 心理情绪
 version: 1.0.0
 author: WB（骨架提炼自 txga01Lwz/shendeng CC BY-NC 4.0）
@@ -11,7 +11,7 @@ module: TI
 modules: TI,DI,EI
 license: CC-BY-NC-4.0
 sources:
-  - GitHub `txga01Lwz/shendeng` 52★（2026-11-20 实拉：SKILL.md 18KB + references/gongshiku.md 22公式全文，本地副本 `D:\腾讯AI\心理学skill专区\repos\shendeng\`）
+- GitHub `txga01Lwz/shendeng` 52★（2026-11-20 实拉：SKILL.md 18KB + references/gongshiku.md 22公式全文，本地副本 `D:\腾讯AI\心理学skill专区\repos\shendeng\`）
 ---
 
 # 神灯 · 东方心理学（治根不治表，看见人心）

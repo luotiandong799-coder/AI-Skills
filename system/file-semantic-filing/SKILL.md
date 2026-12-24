@@ -1,6 +1,6 @@
 ---
 name: file-semantic-filing
-description: 按内容与用途整理本地目录（桌面/下载/项目夹/资料夹），产出可执行的归档方案。当用户说"整理文件""文件夹太乱""按内容归类""桌面收拾一下""把这些文件归档""理一下下载文件夹"时使用。强制第一遍只读出清单（不删不移），用户确认后分批移动并生成可回滚 manifest；与 local-file-dedup（内容去重）、wb-storage-audit（缓存清理）分工，不做删除。
+description: 按内容与用途只读盘点本地目录（桌面/下载/资料夹）并出归档方案，用户确认后分批移动且生成可回滚 manifest。适用：整理乱文件夹、按内容归类收拾桌面。不适用：内容级重复文件清理（转 local-file-dedup）或磁盘大缓存扫描（转 wb-storage-audit）。
 agent_created: true
 version: 1.0.2
 module: EI

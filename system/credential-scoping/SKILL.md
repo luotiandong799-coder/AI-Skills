@@ -5,11 +5,7 @@ version: 1.23.20
 agent_created: true
 module: SI
 modules: SI
-description: >-
-  处理账号令牌/API key 时的纪律：凭据按"目的地"释放而不是把令牌交给调用方、撤销必须是条件删除、
-  撤回权只属于释放者、登出前先问会打断什么、缓存键不能混进客户端元数据。当任务涉及登录态、令牌、
-  OAuth/API key 的读取与传递，或出现"登出后请求还在跑""换了账号还拿到旧 token"这类问题时使用。
-  触发词：凭据作用域、token 释放、撤销、登出、x-dsh-auth-token、缓存键、身份变化通知、reject、revoked。
+description: 规范令牌/API key 的作用域与释放：按目的地一次性释放、条件撤销、登出影响核对、缓存键剥离客户端元数据。适用：处理登录态、OAuth/API key、排查登出后仍请求或串账号旧 token。不适用：单份技能静态安全扫描（转 skills-security-check）。
 ---
 
 # 凭据按目的释放
@@ -22,7 +18,7 @@ description: >-
 - **★释放函数只在本机（Host-only）跑**，并且**三处一律返回空**：已登出、正处凭据移除中、目的地不在配置的 `inferenceOrigin`——不给"先给再校验"的窗口。
 - **★客户端观察态里不含凭据**：`account` 这个 Remote 命名空间只带状态，不带令牌；"能不能用"与"令牌是什么"从两条通路分开。
 - **判据**：把 `x-dsh-auth-token` 直接交给上层拼接 ⇒ 令牌进了日志、进了缓存键、进了错误上报，一次误打就把长期凭据泄露出去。
-- **与既有条分工**：`si-safety-governance` 的凭据治理六步管"审计—计划—退出码"；本条管**运行期按目的地释放的接口形态**，重叠约 30%。触发词：Host-only、inferenceOrigin、headers not token、no credential in Remote。
+- **与既有条分工**：`si-safety` 的凭据治理六步管"审计—计划—退出码"；本条管**运行期按目的地释放的接口形态**，重叠约 30%。触发词：Host-only、inferenceOrigin、headers not token、no credential in Remote。
 
 ## r1342C-2 · 撤销是「条件删除」：只在存储的授权仍匹配那个令牌时才删，存储失败不许掩护拒绝（来源：同上；逐串命中 `whose reject() removes the stored grant only while it still matches that token` / `containing storage failures so the caller reports the destination's rejection`；全库 `条件删除` 0）
 
@@ -58,7 +54,7 @@ description: >-
 ## 相邻技能
 
 - `system/remote-exec-world`：跨机器执行时凭据仍按目的地释放。
-- `system/si-safety-governance`：凭据审计与退出码（本技能讲运行期释放）。
+- `system/si-safety`：凭据审计与退出码（本技能讲运行期释放）。
 
 ## r1346A-5 · 秘密作用域的 fail-closed 只在"多 home 已置位"后生效：新宿主不置位=所有护栏静默关闭（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `agent/secret_scope.py::get_secret fails closed (UnscopedSecretError) only after set_multiplex_active(True)` / `the gateway, cron, migrate and serve set it. A new multi-home host must too, or every guard is silently off` / `Isolation is BETWEEN profiles; children inherit via copy_context` / `a child's UnscopedSecretError is a spawn-site bug, never grounds for an os.getenv fallthrough` / `Delegated children carry delegation_context.py::DELEGATED_CHILD_ENV_MARKER valued as the fenced Kanban board root, not a bare flag`；全库 `UnscopedSecretError` 0 / `DELEGATED_CHILD` 0）
 
@@ -106,7 +102,7 @@ description: >-
 - **★更细的绑定按 URL 落地**：toolkit 的 URL 只认该 toolkit 的令牌，`/mcp` 与 workspace URL 上的令牌到这里都被拒 → **拿到哪条 URL 就只走哪扇门**。
 - **★scope 只是"申请上限"，不是授权**：每次列举与直调仍查**实时角色与访问策略**，所以**选了 scope 也给不了你本来没有的连接器或管理动作**。判据：把 scope 当"能开就开" ⇒ 把上限误当权限；scope 扩张≠越权可行。
 - **★管理权限默认不勾选**：实例级管理员能力要显式 opt-in（默认未勾），工作区工具仍留在该授权的 workspace 内。
-- **★分工+提升层**：与 `system/credential-scoping` r1342C-1（按目的地释放）同向，本条给出**凭据受众的反向断言**；与 `si-safety-governance` 的权限分级重叠约 20%。**提升层：工具（凭据受众面）／可复用 Skill（授权检查双向清单）**。触发词：RFC 8707、audience-bound、web session replay、scope is only a limit、live role checked every call。
+- **★分工+提升层**：与 `system/credential-scoping` r1342C-1（按目的地释放）同向，本条给出**凭据受众的反向断言**；与 `si-safety` 的权限分级重叠约 20%。**提升层：工具（凭据受众面）／可复用 Skill（授权检查双向清单）**。触发词：RFC 8707、audience-bound、web session replay、scope is only a limit、live role checked every call。
 
 ## r1387B-3 · 轮换要留"在途请求"与"漏收响应"两条宽限：旧件多活几分钟、重放的刷新拿回同一份替换（来源：同上；逐串命中 `Access tokens last 24 hours; clients refresh silently with refresh tokens that are rotated on every use` / `A refresh replaces the access token as well as the refresh token: the access token it replaces keeps working for 5 more minutes, so requests already under way with it finish` / `A replaced refresh token keeps working for 30 seconds and returns the same replacement, so a client that missed a refresh response stays connected instead of being asked to sign in again` / `Authorization codes are single-use and expire in 10 minutes` / `expire after 90 days of disuse`；全库 `keeps working for 5 more minutes` 0、`same replacement` 0）
 
@@ -271,7 +267,7 @@ description: >-
 - **★缺凭据只藏数据、不藏状态与耗时**：用了你没有的凭据的执行，数据对你隐藏，但**状态与耗时照常可见**。→ 判据：排障时"跑没跑、跑多久"和"它处理了什么"是两条独立可见度；看见 Failed 与时长，不等于有资格读输入输出。
 - **★遮蔽沿子流程向下传染，与父流自己用没用凭据无关**：`even when the parent workflow doesn't use it itself`。→ 判据：父流全用自有凭据也可能整段被遮；查"为什么这条全看不见"要往嵌套里查，别只盯父流节点。
 - **★三个入口同一套规则**：界面、public API、n8n MCP server 一致。→ 判据：**换接口不能绕过遮蔽**；给 agent 接 MCP 时，这条直接决定它读到的是空还是数据，别在提示词里许"能看全部执行记录"。
-- **与 `si-safety-governance` §r1289A-3（三向分离：看得见用了谁 ≠ 能跑 ≠ 能看它产出的数据）分工**：那条管授权面分离与发布前核对；本条补**半遮蔽形态（状态可见/数据不可见）**、**子流程向下传染**、**API 与 MCP 同规则**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（排障先分状态面与数据面）／工具（API／MCP 读执行数据的预期）。触发词：execution data hidden、status and timing、sub-workflow data、public API、n8n MCP server、半遮蔽。
+- **与 `si-safety` §r1289A-3（三向分离：看得见用了谁 ≠ 能跑 ≠ 能看它产出的数据）分工**：那条管授权面分离与发布前核对；本条补**半遮蔽形态（状态可见/数据不可见）**、**子流程向下传染**、**API 与 MCP 同规则**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（排障先分状态面与数据面）／工具（API／MCP 读执行数据的预期）。触发词：execution data hidden、status and timing、sub-workflow data、public API、n8n MCP server、半遮蔽。
 
 ## r1506C-1 · 多跳 MCP 的凭据有两条路：静态全局变量 header（服务身份）vs 运行时透传入站 `Authorization`（调用者身份）（来源：docs.langflow.org/mcp-client，15,972 字符，2026-12-21 r1506C 实拉；逐串命中 `You can use global variables in header values by entering the global variable name as the header value` / `If this server is nested inside a Langflow flow that runs as an MCP server, you can propagate the incoming request's x-api-key or Authorization header directly to this server at runtime`）
 
@@ -383,7 +379,7 @@ description: >-
 - **★凭证按"终端用户"分仓，三类形态够用**：`mcp_oauth`（可自动刷新，适合会过期的第三方授权）、`static_bearer`（长期令牌）、`environment_variable`（占位符注入）；每个用户一个仓、创建会话时引用。→ 判据：多人/多账号场景共用一个凭证仓，等于把 A 的权限借给 B。
 - **与 §r1510C-3 分工**：那条管"文档里怎么写假占位符"，本条管**运行时真凭证放在哪、怎么进请求**。→ **提升层**：工具（注入代理与白名单）／工作流（凭证边界设计）／可复用 Skill（凭证边界自查四问：进程里有没有、能不能发到任意主机、替换位置是否受限、是否按用户隔离）。触发词：凭证边界、注入代理、credential_injector、vsock、Unix socket、allowed_hosts、injection_location、vault、mcp_oauth。
 
-## r1524B-2 · 读到不可信内容就在会话上打持久污点标记：跨回合、跨重启、跨分叉都保留，被污染线程连"装连接器"都先拦住（来源：同上《从第一性原理构建 Personal Agent》`https://www.waytoagi.com/kb/ai-agents/personal-agent-first-principles`，2026-12-22 r1524B 实拉；逐串命中 `来自邮件和网页的不可信文本在每次调用时都会被包进一个全新的 64 位随机标签，正文中任何匹配的标签相似物都会被重写，因为静态标签一旦邮件里包含闭合标签就会失效` / `读取任何外部来源还会在 SQLite 中给对话设置一个污点标记，该标记会在后续回合、重启和分叉后依然存在，因为第 2 回合读过的页面到第 6 回合仍在上下文中` / `一旦某个线程被污染，安装连接器、监视器或技能的工具就会在创建任何审批卡片之前被阻止` / `保存记忆等持久写入会经过一个单独的、无历史检查，任何错误都会失败关闭为一张受污染的审批卡片` / `系统提示词适合表达语气和偏好，所以实际的限制现在都放在 SQLite 或运行时代码里` / `因为一旦你点了卡片上的"批准"，运行时就会把 approved 传为 true，所以返回 requiresApproval true 会把一次本地文件读取变成我可能不小心确认的普通审批提示`；全库 `污点` 0，与 §r1523C-2 及 `si-safety-governance` 的"输入过滤"不同轴：那类管"内容本身"，本条管"这条会话此后还能做什么"）
+## r1524B-2 · 读到不可信内容就在会话上打持久污点标记：跨回合、跨重启、跨分叉都保留，被污染线程连"装连接器"都先拦住（来源：同上《从第一性原理构建 Personal Agent》`https://www.waytoagi.com/kb/ai-agents/personal-agent-first-principles`，2026-12-22 r1524B 实拉；逐串命中 `来自邮件和网页的不可信文本在每次调用时都会被包进一个全新的 64 位随机标签，正文中任何匹配的标签相似物都会被重写，因为静态标签一旦邮件里包含闭合标签就会失效` / `读取任何外部来源还会在 SQLite 中给对话设置一个污点标记，该标记会在后续回合、重启和分叉后依然存在，因为第 2 回合读过的页面到第 6 回合仍在上下文中` / `一旦某个线程被污染，安装连接器、监视器或技能的工具就会在创建任何审批卡片之前被阻止` / `保存记忆等持久写入会经过一个单独的、无历史检查，任何错误都会失败关闭为一张受污染的审批卡片` / `系统提示词适合表达语气和偏好，所以实际的限制现在都放在 SQLite 或运行时代码里` / `因为一旦你点了卡片上的"批准"，运行时就会把 approved 传为 true，所以返回 requiresApproval true 会把一次本地文件读取变成我可能不小心确认的普通审批提示`；全库 `污点` 0，与 §r1523C-2 及 `si-safety` 的"输入过滤"不同轴：那类管"内容本身"，本条管"这条会话此后还能做什么"）
 
 - **★围栏必须每次随机化**：不可信文本每次调用都包进**全新的 64 位随机标签**，并把正文里相似标签重写掉——静态标签只要邮件正文里出现同款闭合串就失效。
 - **★污点要落库、不能只在上下文里说**：读过外部来源 → 在 SQLite 给**该会话**打标记，后续回合、重启、分叉都保留（因为第 2 轮读的页面到第 6 轮仍在窗口里）。→ 判据：污点只存在提示词里 = 一次压缩或重启就洗白。

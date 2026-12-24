@@ -1,9 +1,6 @@
 ---
 name: harness-decision-reuse
-description: |
-  已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
-  触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
-  （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
+description: 把已结算的动作、参数与结论固化为决策图实现决策复用，仅遇新语义才重推理。适用：token 消耗高、同一资料反复读或长任务harness 瘦身。不适用：单次回复去废话（转 wb-max-token-saver）或 EDG 证书执行框架（转 execution-intelligence）。
 version: 1.7.7
 module: OI
 modules: OI

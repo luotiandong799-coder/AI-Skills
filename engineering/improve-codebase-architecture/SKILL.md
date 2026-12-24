@@ -1,6 +1,6 @@
 ---
 name: improve-codebase-architecture
-description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
+description: 扫描代码库识别浅模块并提出深化重构候选，输出含 Mermaid 的可视化 HTML 架构报告。适用：提升代码可测试性与 AI 可导航性、排查模块化摩擦。不适用：单次 PR/diff 严厉审查（转 wb-code-review）或通用项目汇报页（转 visual-report-html）。
 version: 1.12.2
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture

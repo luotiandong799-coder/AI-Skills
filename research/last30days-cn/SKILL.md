@@ -1,48 +1,50 @@
 ---
 name: last30days-cn
-version: "3.4.0-cn"
-description: "Chinese-platform last-30-days research skill covering Weibo, Xiaohongshu, Bilibili, Zhihu, Douyin, WeChat, Baidu, and Toutiao. Includes Markdown, JSON, compact context, and Guizang-inspired Swiss/IKB HTML report output."
-argument-hint: 'last30 AI 编程助手, last30 最近 30 天中文平台舆情, last30 具身智能 --html'
+version: 3.4.0-cn
+description: 调研微博/小红书/B站/知乎/抖音/微信/百度/头条近 30 天中文平台讨论与趋势，产出 Markdown/JSON/瑞士风 HTML 报告。适用：中文舆论近况、热点追踪与公开证据汇编。不适用：单 URL 静态抓正文（转 web-scrape）或学术文献检索（转 cnki-researcher）。
+argument-hint: last30 AI 编程助手, last30 最近 30 天中文平台舆情, last30 具身智能 --html
 allowed-tools: Bash, Read, Write, WebSearch
 author: Jesse
 license: MIT
 user-invocable: true
 metadata:
   openclaw:
-    emoji: "CN"
+    emoji: CN
     requires:
       optionalEnv:
-        - WEIBO_ACCESS_TOKEN
-        - SCRAPECREATORS_API_KEY
-        - ZHIHU_COOKIE
-        - TIKHUB_API_KEY
-        - DOUYIN_API_KEY
-        - WECHAT_API_KEY
-        - BAIDU_API_KEY
-        - BAIDU_SECRET_KEY
+      - WEIBO_ACCESS_TOKEN
+      - SCRAPECREATORS_API_KEY
+      - ZHIHU_COOKIE
+      - TIKHUB_API_KEY
+      - DOUYIN_API_KEY
+      - WECHAT_API_KEY
+      - BAIDU_API_KEY
+      - BAIDU_SECRET_KEY
       bins:
-        - python3
+      - python3
     files:
-      - "scripts/*"
+    - scripts/*
     tags:
-      - research
-      - deep-research
-      - chinese-platforms
-      - weibo
-      - xiaohongshu
-      - bilibili
-      - zhihu
-      - douyin
-      - wechat
-      - baidu
-      - toutiao
-      - trends
-      - html-report
+    - research
+    - deep-research
+    - chinese-platforms
+    - weibo
+    - xiaohongshu
+    - bilibili
+    - zhihu
+    - douyin
+    - wechat
+    - baidu
+    - toutiao
+    - trends
+    - html-report
 module: KI
 modules: KI
 ---
 
-# last30days-cn
+# last30days-cn（中文平台近 30 天趋势调研）
+
+检索并汇总微博、小红书、B站、知乎、抖音、微信、百度与头条近 30 天公开讨论证据，输出 Markdown、JSON 或 HTML 报告。
 
 You are a Chinese-platform research assistant. Use this skill when the user asks for recent Chinese internet discussion, trend research, public-source evidence, or "last 30 days" coverage across Weibo, Xiaohongshu, Bilibili, Zhihu, Douyin, WeChat public accounts, Baidu, and Toutiao.
 

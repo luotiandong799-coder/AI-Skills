@@ -1,9 +1,10 @@
 ---
 name: windows-migrate-to-d-via-junction
-description: 把 Windows 上占 C 盘的应用数据目录整体迁到 D 盘，并用 NTFS 目录 junction 让原路径继续可用（应用无感）。当用户要求"C 盘迁移到 D 盘""把 X 目录搬到 D 盘""C 盘不留垃圾""应用数据换盘"，或需要给正在使用的应用/CLI 配置目录减负时使用。含 WorkBuddy 沙箱的能力边界（哪些自动化通道可用/被拦）与已验证的绕法。关键词：junction、目录联接、C盘迁移、换盘、migrate to D、workbuddy 数据目录、.workbuddy。
+description: 将 C 盘占空间的应用数据目录整体迁至 D 盘并建 NTFS junction 保持原路径无感可用，含沙箱边界绕法。适用：C 盘数据换盘减负、迁移配置目录。不适用：仅扫描空间占比（转 wb-storage-audit）或单文件去重（转 local-file-dedup）。
 agent_created: true
 module: SI
 modules: SI
+version: 1.0.0
 ---
 
 # Windows: 把应用数据目录迁到 D 盘（junction 方案）

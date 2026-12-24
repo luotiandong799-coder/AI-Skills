@@ -1,6 +1,6 @@
 ---
 name: wb-spec-driven
-description: "规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务，或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清 → 按计划执行到交付；含任务准入、HITL 人工关卡、防静默跳过与范围治理纪律。"
+description: 对 3 步以上实现或跨会话改造先立规约（constitution + spec 含验收与范围外），澄清缺口后再执行交付。适用：复杂编码/重构/多步工程任务。不适用：1-2 步简单修改（直接做）或纯头脑风暴追问（转 grill-me）。
 version: 1.178.3
 agent_created: true
 module: EI

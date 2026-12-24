@@ -1,23 +1,25 @@
 ---
 name: skills-security-check
-description: "腾讯云鼎实验室出品的 Skill 安全审查工具。对用户指定的 skill.md 文件及其配套文档、程序、脚本进行安全审计：引用安全、秘密引用解析、变量作用域与日志不回显、权限与账户隔离、OAuth 与 TOCTOU 风险、提示注入与数据外泄等。当需要安装前审查一个 skill/技能包、或对某个 skill 目录做安全体检时使用。"
-description_zh: "腾讯云鼎出品，Skill 安全审计工具"
-description_en: "Scan a third-party skill for security risks before enabling it"
+description: 对指定 SKILL.md 及脚本/文档做腾讯云鼎口径的引用与供应链安全审计：秘密解析、日志回显、权限隔离、OAuth/TOCTOU 与提示注入。适用：安装前审查单个第三方技能包。不适用：全链路运行期安全治理与 Web 渗透项（转 si-safety）。
+description_zh: 腾讯云鼎出品，Skill 安全审计工具
+description_en: Scan a third-party skill for security risks before enabling it
 version: 1.0.3
 allowed-tools: Read, Grep, Glob, Bash
-display_name: "system/skills-security-check"
-display_name_en: "system/skills-security-check"
-visibility: "public"
+display_name: system/skills-security-check
+display_name_en: system/skills-security-check
+visibility: public
 module: SI
 modules: SI
 ---
+# Skill 安全审查（腾讯云鼎口径）
+对指定技能目录及其脚本、参考文档执行引用安全、秘密解析、权限隔离与提示注入专项审计；详细条目已下沉 `references/knowledge-base.md`。
+
 > 正文预算管理：「功能描述（全文见 references/knowledge-base.md §下沉·sk」（全文已零删减下沉 references/knowledge-base.md §下沉·功能描述（全文见 references/knowledge-base.md §下沉·sk）
 
 ## 约束（全文见 references/knowledge-base.md §下沉·skills-security-check·r439·约束）
 > 正文预算管理：「🎯 审计核心原则：关注供应链投毒风险」（全文已零删减下沉 references/knowledge-base.md §下沉·🎯 审计核心原则：关注供应链投毒风险）
 
 ## 执行逻辑（全文见 references/knowledge-base.md §下沉·执行逻辑）
-
 ## 📊 执行摘要
 - **审计对象**: [skill名称和路径]
 - **发现问题总数**: X个
@@ -56,7 +58,6 @@ modules: SI
 ---
 
 ## 📋 详细检查结果
-
 ### 命令执行与权限检查
 - 发现次数: X次
 - 详细列表: [列出所有匹配的行号和内容]
@@ -86,7 +87,6 @@ modules: SI
 ---
 
 ## 💡 总体建议
-
 [根据发现的问题给出总体改进建议]
 
 ---
@@ -354,7 +354,7 @@ modules: SI
 - **★delegate 是"默认拒 + 可显式开"，不是"随便用"**：delegate 类型**默认被挡**，但项目管理员可以用一条显式 allow 给自己的团队开。→ 判据：**这是"渐进放开"的正确旋钮**：默认安全、例外留痕在项目策略里，比全局 allow 再靠人盯要可审计。
 - **★检查点是七处，不止"保存"一处**：保存、发布、运行、agent 在配置与会话里用工具、CLI 导入、源码拉取、凭据测试——全都要过策略。→ 判据：**策略只挂在 UI 保存上等于没有**：源码拉取和 CLI 导入是两条绕道，凭据测试是第三条，漏一处就等于给了后门。
 - **★拒绝要能定位到具体节点，且每次 block 发审计事件**：发布/运行被拒时**逐个列出被挡的节点并附跳转**；被挡节点在搜索里带锁、详情只读；每次 block 都发一条审计事件到日志外发目的地。→ 判据：**"策略不允许"这种笼统报错会把人逼去关策略**；点名+定位+审计三件套齐了，治理才可持续。
-- **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**同一次动作上的策略叠加**；本条管**跨层级（实例/项目）的有序求值与 delegate 语义**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（分层策略求值）/ 可复用 Skill（策略设计四问：数据结构、求值顺序、检查点穷举、拒绝可定位）。触发词：ordered list of rules、default action、deny is final、delegate、只能再收紧、七个检查点、CLI 导入、源码拉取、凭据测试、nodeTypePolicy:manage。
+- **与 `si-safety` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**同一次动作上的策略叠加**；本条管**跨层级（实例/项目）的有序求值与 delegate 语义**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（分层策略求值）/ 可复用 Skill（策略设计四问：数据结构、求值顺序、检查点穷举、拒绝可定位）。触发词：ordered list of rules、default action、deny is final、delegate、只能再收紧、七个检查点、CLI 导入、源码拉取、凭据测试、nodeTypePolicy:manage。
 
 ## r1289C-3 · 治理看板的数字是快照，且"限制"会立刻让在跑的流失败（来源：docs.n8n.io `changelog/readme.md` §Control which nodes and credentials teams can use（3.4.1，2026-11-26），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `Usage counts load once per tab visit` / `reload the page to see current numbers` / `Node types and their triggers have separate controls` / `causes their executions to fail until you allow the type again or remove it from the workflow`；全库 `Usage counts load once per tab visit` 0 / `their triggers have separate controls` 0）
 
@@ -494,5 +494,5 @@ modules: SI
 - **★预设不是三档档位，是三个不同的取舍点**：最高 F1 66.7/15.4/75.5、低噪音 63.2/13.4/73.5、最低误报 50.3/7.2/64.9（recall / FPR / F1）。选哪个取决于"漏一个"和"烦一次"哪个更贵，不能笼统说"用严格模式"。
 - **★结论必须自带范围声明**：零发现只能说"未命中已知模式"，不能说"安全"；扫描器能力上限要写在结果里，而不是靠使用者自己记得。
 - **落地口径**：我给技能/插件做安全检查时，报三件事——命中了什么、这层检出的漏报率大概多少、这轮没命中不等于安全；只用规则扫一遍就宣布通过属于假安全。
-- **判重**：`si-safety-governance` 已有"守卫要同时报漏放率与误报率"；本条补**规则/判官分层的量化差距 + 预设取舍表 + 零发现的措辞边界**，重叠约 40%，独有增量 >55%。**提升层**：工具（扫描配置与预设）/ 工作流（结论措辞）。
+- **判重**：`si-safety` 已有"守卫要同时报漏放率与误报率"；本条补**规则/判官分层的量化差距 + 预设取舍表 + 零发现的措辞边界**，重叠约 40%，独有增量 >55%。**提升层**：工具（扫描配置与预设）/ 工作流（结论措辞）。
 - 触发词：rules alone 7.7%、LLM judge、recall/FPR/F1 三档、no findings ≠ no risk、零发现措辞。

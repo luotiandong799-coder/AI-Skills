@@ -5,12 +5,7 @@ version: 1.15.9
 modules: KI,MI
 agent_created: true
 module: KI
-description: >-
-  技能发布前的四条硬线与自动生命周期的两条可见边界：描述要在索引宽度内说完能力、正文指名被包装过的原生工具、
-  平台门控要与脚本真实 import 对齐、非平凡逻辑发脚本而不是让模型每次现写；
-  自动清理只碰它能读能写的技能，pin 只挡删除与流转、不挡继续改进。
-  当要发新技能、评审技能 PR、或让自动清理动技能库时使用。
-  触发词：description 60 chars、native tool naming、platforms gating、scripts 目录、curator、pinned 技能。
+description: 核查技能发布硬线（60 字索引描述、原生工具命名、平台门控对齐 import、脚本三分目录）与自动清理/pin 边界。适用：发新技能、评审技能 PR 或配置自动生命周期。不适用：安装前第三方安全扫描（转 skills-security-check）或单文件正文写作（转 wb-skill-authoring）。
 ---
 
 # 技能硬线与生命周期

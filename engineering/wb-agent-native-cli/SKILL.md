@@ -1,7 +1,6 @@
 ---
 name: wb-agent-native-cli
-description: >-
-  把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
+description: 把需反复点击的纯 GUI 软件封装为 agent 友好 CLI（7 阶段流水线、真软件验收、同源生成 SKILL.md）。适用：桌面软件高频操作且视觉自动化慢脆、需命令行入口。不适用：一次性点两下的操作（直接 GUI）或已有官方 API/CLI 的软件。
 version: 1.17.17
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness

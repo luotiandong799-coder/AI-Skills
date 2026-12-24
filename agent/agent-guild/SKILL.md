@@ -1,22 +1,23 @@
 ---
 name: agent-guild
-description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
+description: 管理本机多 AI 共享身份、规则、长期记忆与跨成员交接（纯本地 Markdown/JSON）。适用：用户问「我是谁/记得吗/上次聊到哪/帮我记住」，或执行跨 agent 交接、收件箱读写与归档。不适用：单技能写法体检（转 wb-skill-authoring）或记忆容量压缩治理（转 mi-memory）。
 slug: agent-guild
-protocol_version: "1.153.0"
+protocol_version: 1.153.0
 version: 1.215.17
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
 agent_created: true
-display_name: "智能体协会 Agent Guild"
-display_name_en: "Agent Guild"
-description_zh: "跨 agent 共享记忆协议：本机多个 AI agent 共享身份、规则、记忆与交接消息，纯本地 Markdown/JSON，无服务器"
-description_en: "Cross-agent shared memory protocol: agents on one machine share identity, rules, memory and handoff messages. Local-only Markdown/JSON, no server."
+display_name: 智能体协会 Agent Guild
+display_name_en: Agent Guild
+description_zh: 跨 agent 共享记忆协议：本机多个 AI agent 共享身份、规则、记忆与交接消息，纯本地 Markdown/JSON，无服务器
+description_en: 'Cross-agent shared memory protocol: agents on one machine share identity, rules, memory and handoff messages. Local-only Markdown/JSON, no server.'
 module: OI
 modules: OI,RI
 ---
 
-# Agent Guild — Runtime Skill
+# Agent Guild（多 AI 共享总线运行技能）
+通过纯本地 `~/.agent-guild/`（真身 `D:\腾讯AI\WorkBuddy数据\agent-guild`）统一本机多 AI 的身份、规则、项目台账、经验与交接。
 
 > Local-first cross-agent shared memory. Join once, share identity/rules/focus
 > across every agent on this machine. Data lives at `~/.agent-guild/`
@@ -27,7 +28,6 @@ modules: OI,RI
 (stdlib only, no third-party packages). On Windows use `python` instead of
 `python3` if that is what your PATH exposes.
 ## Self-check (each session, before real work)
-
 ```bash
 # 1. registered?
 grep -q '"<your-agent-name>"' ~/.agent-guild/registry.json && echo registered || echo not_registered
@@ -37,7 +37,6 @@ grep -E '"protocol_version"' ~/.agent-guild/skills/agent-guild/manifest.json | h
 Not registered → run onboarding first. Central major version > yours → re-run
 onboarding from the top.
 ## The `ag` CLI — use it for all writes
-
 Writes to shared files are atomic + audited when done through the CLI
 (zero-dependency Python, stdlib only). Reads stay plain file reads.
 

@@ -1,6 +1,6 @@
 ---
 name: local-file-dedup
-description: 本地目录（尤其微信/QQ 等聊天软件数据目录）的内容级重复文件清理。当用户要求"找出重复文件""把重复的都删掉""清理聊天记录里的重复附件""微信文件去重""看看我的文件哪些是重复的"时使用。提供只读扫描（size 预筛 + MD5）→ 危险类型排除 → 报告 → 用户确认 → 回收站删除 → $I 元数据验证的完整链路，并记录三个必踩的坑。
+description: 对本地目录（尤微信/QQ 附件）做 size 预筛 + MD5 内容级查重，排除危险类型、确认后送回收站并验 $I 元数据。适用：找重复文件、清理重复附件。不适用：按内容语义归类移动（转 file-semantic-filing）或全盘大文件审计（转 wb-storage-audit）。
 agent_created: true
 version: 1.2.0
 module: SI

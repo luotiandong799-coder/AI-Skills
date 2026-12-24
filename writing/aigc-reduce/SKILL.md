@@ -1,12 +1,12 @@
 ---
 name: aigc-reduce
-description: "降低学术论文的 AIGC 查重率和 AI 味，中英文双轨（适用于 Claude Code / Codex）。中文轨针对知网、万方、PaperPass 等检测器：扫描定位、确定性替换、句子级重构与 Anti-AI 审计；英文轨针对 Turnitin/GPTZero/Pangram/Copyleaks。Use when 用户要求降 AI 味、降低 AIGC 率、去 AI 检测、降低英文论文 AI score，保持学术语体、事实、数据、引用与术语一致。"
+description: 执行中英双轨论文降 AIGC 与去 AI 味：英文轨针对 Turnitin/GPTZero/Pangram/Copyleaks（含 fact_gate_en）；中文轨走确定性替换与三轮协议。适用：英文论文降 AI score 或需确定性替换表。不适用：仅做中文标红抽骨与保真核验（转 academic-deai-polish）或非学术文本（转 humanizer-zh）。
 version: 1.0.2
 license: MIT
 module: KI
 modules: KI
 sources:
-  - GitHub `xiaofenggan01/aigc-reduce`（MIT，902★，commit 40e0d2d，2026-12-19 实拉；SKILL.md/README/LICENSE/agents/references（中英）/scripts×3/evals 装入，tests 未复制；上游未标版本号，本地入库按 1.0.0 起）
+- GitHub `xiaofenggan01/aigc-reduce`（MIT，902★，commit 40e0d2d，2026-12-19 实拉；SKILL.md/README/LICENSE/agents/references（中英）/scripts×3/evals 装入，tests 未复制；上游未标版本号，本地入库按 1.0.0 起）
 ---
 
 # AIGC Reduce：中文轨与英文轨
@@ -257,7 +257,7 @@ python3 scripts/aigc_scan.py <file.txt>
 ## 本地入库注（2026-12-19）
 
 - 上游：GitHub `xiaofenggan01/aigc-reduce`（MIT，902★，commit `40e0d2d`，2026-12-12）。双轨：中文读 `references/` + `scripts/aigc_scan.py`；英文读 `references/en/` + `scripts/aigc_scan_en.py` + `scripts/fact_gate_en.py`。
-- 同族分工（去 AI 味家族，见 `00_总目录_所有AI入口.md` §3 重叠家族）：本 skill 主打「禁 AI 全量重写 + 确定性替换 + 三轮协议 + 英文轨」；维普/知网量化审计与保真验收仍走 `writing/academic-deai-polish`；双轨评分走 `writing/academic-humanizer-zh`；知网红段快速改写走 `writing/cnki-aigc-rewrite`。
+- 同族分工（去 AI 味家族，见 `00_总目录_所有AI入口.md` §3 重叠家族）：本 skill 主打「禁 AI 全量重写 + 确定性替换 + 三轮协议 + 英文轨」；维普/知网量化审计与保真验收仍走 `writing/academic-deai-polish`；双轨评分走 `writing/academic-humanizer-zh`；知网红段快速改写走 `writing/academic-deai-polish`。
 - 上游阈值（「修改率 >40%」「句长 CV 0.45」「审慎推断每段 ≤1 句」等）是作者经验口径，未见独立复现，引用时须标来源，不得当检测器官方阈值。
 
 ## r1520B-2 · 批量生成的同质化随数量恶化：加量前先量"两两相似"，约束越多越像
