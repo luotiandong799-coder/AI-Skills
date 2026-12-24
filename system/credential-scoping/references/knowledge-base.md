@@ -634,3 +634,9 @@
 - **事实**（#219029）：Gateway 报告「你的角色限制了访问」时，iOS 设置页现在提示去找管理员改角色，而不是让你重新配对。
 - **★判据：报错给的下一步动作必须对准真实根因**——角色权限不足和配对失效是两回事；引导重配只会白折腾一轮还复现同一错误。凭据/配对类报错要能区分「身份不对」与「身份对但授权不够」。
 - **提升层**：工具（错误指引）／治理（权限边界）。触发词：role limits access、ask an administrator、instead of pairing again、角色权限不足。
+
+## r1595B-3 · 撤销设备访问要连带作废其媒体链接与插件读 cookie；网络层登录不等于管理与文件权限（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216815）；逐串命中 `Revoking a device’s access also retires its saved media links and plugin read cookies / Tailscale or trusted-proxy sign-in alone no longer grants administration or file access`）
+
+- **事实**（#216815）：**撤销设备的访问权时，它保存的媒体链接和插件读 cookie 也一并作废**；仅靠 Tailscale 或 trusted-proxy 登录不再授予管理或文件访问；登录策略变更或 Gateway 降级后需重新登录。
+- **★判据：撤权要撤干净，网络身份 ≠ 应用授权**——① 撤销设备 = 撤销它派生出的全部凭据（媒体直链、插件读 cookie），不留「设备被踢、链接还能开」的后门；② 处在可信网络/代理后只算「进门」，不自动带来管理或文件权限；③ 策略变更后旧会话要重新登录。
+- **提升层**：安全边界（撤权联动、授权分层）。触发词：Revoking a device’s access、retires its saved media links and plugin read cookies、Tailscale or trusted-proxy sign-in alone、no longer grants administration or file access。

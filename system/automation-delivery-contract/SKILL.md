@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.28
+version: 1.40.29
 agent_created: true
 module: SI
 modules: SI
@@ -64,7 +64,6 @@ description: >-
 - **★流式不能立即回**：返回 Readable stream 必须 `await $.respond()` 且流须在执行超时内读完；`immediate:true` 与流互斥。
 - **判据**：上游"调用成功但下游没结果"时，看是不是默认 200 被当成了完成信号——要么等真实响应，要么另建回调/轮询确认。
 - **提升层**：工作流（同步/异步应答契约）。
-
 ## r1392B-3 · 入站请求先归一化再做业务判断：header 键全小写、JSON 转对象、multipart 摊成字段
 - **来源**：同上（逐串命中 `Pipedream will automatically lowercase header keys for consistency` / `Pipedream converts that JSON to its equivalent JavaScript object` / `Pipedream parses the payload and converts it to a JavaScript object with a property per form field` / `we'll issue a 413 Payload Too Large status when the body exceeds our specified limit`）。
 - **★三处归一**：header 键一律小写（`X-Signature` 取不到，须取 `x-signature`）；JSON body 已是对象（无需再 parse）；multipart 的每个表单字段变成一个属性（`event.body.name`），文件走 Large File Support 另传。
@@ -497,3 +496,4 @@ description: >-
 - **r1594A-1** 计划内更新重启给在飞工作最多 60 秒收尾，完成清理不阻塞重启（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #222403）；逐串命中 `give active work up to 60 seconds to finish / Completed cleanup no longer blocks the restart / restart record`）→ 全文见 `references/knowledge-base.md` §r1594A-1；本行仅留路由。
 - **r1594C-3** 拒绝并提替代方案 = 新提案，必须重新确认；批准要说 Yes 或可识别批准词（来源：openclaw releases 2026.12.15 §Security and Privacy（PR #214798）；逐串命中 `If you decline and suggest a replacement, the new proposal needs its own confirmation / choose Yes or use a recognized approval phrase`）→ 全文见 `references/knowledge-base.md` §r1594C-3；本行仅留路由。
 - **r1595A-1** 保存成功≠已开始生效：报告「已保存但没能开始应用」，别让人等到超时（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #219874）；逐串命中 `saved a configuration change but couldn’t start applying it / instead of leaving you waiting for a timeout`）→ 全文见 `references/knowledge-base.md` §r1595A-1；本行仅留路由。
+- **r1595B-4** 身份被移除/重分配后，其保存的任务不再继承别人权限；永久失权停排、临时查询失败仍可重试（来源：openclaw releases 2026.12.12 §Automations and Scheduling（PR #216361 / #219154）；逐串命中 `if their linked identity is removed or reassigned. The jobs no longer inherit someone else’s permissions / stop scheduling attempts when the requester permanently loses access / Temporary lookup failures can still retry`）→ 全文见 `references/knowledge-base.md` §r1595B-4；本行仅留路由。

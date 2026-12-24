@@ -467,3 +467,9 @@
 - **规则**：自动审查看"程序 + 子命令 + 目标"的结构语义；关键词只作**提级信号**（转人工审批/加提示），不直接作拒的判据。
 - **判据**：建"含敏感词但语义无害"的正例集（如 check-ignore 一个带 security-policy 的路径）零误拒；结构上真危险的（写、删、外发）照拒。
 - **提升层**：工具（规则闸）／可复用 Skill（正例集）。触发词：关键词误杀、git check-ignore、security-policy、自动命令审查、on keywords alone。
+
+## r1595B-2 · 含空格的裸白名单条目匹配的是可执行名不是参数；限参数用 argPattern，新条目用过前显示 never（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216490）；逐串命中 `a bare allowlist entry containing spaces matches an executable name, not command arguments / Use argPattern to restrict arguments / New entries now show never until used`）
+
+- **事实**（#216490）：安全告警提示：**含空格的裸白名单条目匹配的是可执行文件名，而不是命令参数**；要限制参数得用 `argPattern`；新条目在真正用到之前显示 `never`。
+- **★判据：白名单一个字段只说一件事**——① 写 `git push` 当一条白名单 ≠ 只允许 `git push`，它按可执行名匹配；② 参数约束走专门字段（argPattern）；③ 新规则没用过就标 `never`——别把没验证过的规则当已覆盖。
+- **提升层**：工具（allowlist 语法）/ 规则门（参数约束）。触发词：bare allowlist entry containing spaces、matches an executable name、argPattern、never until used。

@@ -2437,3 +2437,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#219902）：批量活动期间漏告警和设置被卡的情况减少；OpenClaw 在**发送前会再核对一次收件人**——即使你在它准备详细摘要的过程中撤销了访问权，也照样拦下。
 - **★判据：权限判定要卡在「动作发生前一刻」**——① 准备工作（生成摘要/组装内容）耗时长，期间权限可能变；② 发送前重查收件人，防的是 TOCTOU（检查时还有权、发送时已无权）；③ 开始时的授权不能当结束时的通行证。
 - **提升层**：安全边界（发送前复核）/ 工作流（长任务权限二次确认）。触发词：rechecks the recipient before sending、revoked access while it prepared a detailed summary。
+
+## r1595B-5 · 一次性拒绝不变成长期拒绝；重复批准只在同聊天×同 agent×同动作类型、最多 30 分钟内有效（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #219042）；逐串命中 `A one-time denial no longer becomes a standing rejection / repeat approvals cover the same agent and action type in that chat for up to 30 minutes`）
+
+- **事实**（#219042）：Classic ACP 聊天现在可逐次批准/拒绝单个动作，而不是无提示直接失败；没有授权审阅者时仍按非交互设置；重复批准只覆盖**该聊天里的同 agent、同动作类型**，最多 **30 分钟**；Antigravity 的警告在 approve-reads 下仍需复核；**一次性拒绝不再变成长期拒绝**。
+- **★判据：一次拒绝只针对这一次**——① 「拒绝」不能被记成永久拉黑（下次要再问）；② 「记住」的范围要窄：同聊天 × 同 agent × 同动作类型 × 限时 30 分钟；③ 没有合格审阅者就回到预设的非交互策略，不能跳过审批。
+- **提升层**：安全边界（审批粒度与时效）/ 可复用 Skill（审批状态机）。触发词：approve or deny individual actions、repeat approvals cover the same agent and action type、up to 30 minutes、one-time denial no longer becomes a standing rejection。

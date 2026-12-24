@@ -1062,3 +1062,9 @@ modules: EI,TI
 - **事实**（#218281）：目录（catalog）变更后，已保存的 MCP 工具名只会调用**原本被许可的那个操作**，或报告该工具**不可用**，不再解析成另一个工具去执行。旧名字无法核实时，可改用 Tool Search 的精确 catalog ID，或（提供时）用唯一的直连名。
 - **★判据：名字是「身份」不是「模糊匹配」**——① 目录变了，旧名查不到就报不可用，绝不能落到同名/近名的另一个工具上（调用漂移=静默改权限范围）；② 要给可用替代：精确 catalog ID 或 distinct direct name；③ 升级/重命名后旧名的唯一合法结局是「不可用」，不是「重定向」。
 - **提升层**：安全边界（工具身份稳定）/ 工具（MCP 目录）。触发词：saved MCP tool names、call only the original permitted operation、report it unavailable、catalog change、Tool Search catalog ID。
+
+## r1595B-1 · 无法完整检查的命令直接拒绝（即使 full mode）：超长/多层嵌套就拆开或写成脚本（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #194350）；逐串命中 `refuses commands it cannot fully inspect, even in full mode / Split commands longer than 131,072 UTF-16 code units or with more than two nested shell wrappers / Use LF line endings for POSIX shell commands`）
+
+- **事实**（#194350）：补上一个「shell 命令可能绕过所需审批直接执行」的缺口：OpenClaw 现在**拒绝它无法完整检查的命令**，即使 full mode 也一样。操作细节：POSIX shell 命令用 LF 换行（Windows 仍接受 CRLF）；超过 131,072 个 UTF-16 码元、或嵌套 shell 包装超过两层的命令，要拆开或写进脚本。
+- **★判据：审不了就不放行**——① 审批/策略的前提是「完整看得懂这条命令」；解析不了、包得看不清 → 直接拒，不是放行；② 拆开写比猜它会干什么安全；③ 长度与嵌套层数就是检查能力的边界，超界时给出明确出路（拆命令/写脚本）。
+- **提升层**：安全边界（fail-closed 检查）/ 工具（命令校验）。触发词：refuses commands it cannot fully inspect、even in full mode、131,072 UTF-16 code units、more than two nested shell wrappers、LF line endings。

@@ -641,3 +641,9 @@
 - **事实**（#219874）：配置改动**保存成功但没能开始应用**时，Gateway 会立刻报告这一状态，而不是让人干等到超时；新保存的 agent 可能要等之后的 reload 才会出现。
 - **★判据：保存、应用、生效是三段**——① 落盘成功只算「已保存」，不等于「已生效」；② 应用没起步就当场明说「已保存，未应用」，并交代何时/如何再生效（如等下次 reload）；③ 沉默等待+超时会把「已保存」误当成「没保存」，诱发重复提交。
 - **提升层**：工作流（写入—生效回执）/ 可复用 Skill（状态回执三分）。触发词：saved a configuration change、couldn’t start applying it、waiting for a timeout、later reload。
+
+## r1595B-4 · 身份被移除/重分配后，其保存的任务不再继承别人权限；永久失权停排、临时查询失败仍可重试（来源：openclaw releases 2026.12.12 §Automations and Scheduling（PR #216361 / #219154）；逐串命中 `if their linked identity is removed or reassigned. The jobs no longer inherit someone else’s permissions / stop scheduling attempts when the requester permanently loses access / Temporary lookup failures can still retry`）
+
+- **事实**（#216361）：某人保存的渠道任务在其关联身份被**移除或重分配**后不再开始新 run，不再继承别人的权限（已开始的不受影响）。同节 #219154：周期性命令自动化在请求者**永久失去访问**后停止调度尝试，错误留在 run 历史；**临时查询失败仍可重试**。
+- **★判据：任务权限跟人走，不跟任务走**——① 身份没了/换人了，由其保存的任务不能继续用旧权限、也不能继承新主人的权限；② 区分永久失权（停排、错误入历史）与临时查不到（可重试）；③ 已经开跑的不回溯打断。
+- **提升层**：工作流（持久任务权限）/ 安全边界（身份生命周期）。触发词：linked identity is removed or reassigned、no longer inherit someone else’s permissions、permanently loses access、Temporary lookup failures。

@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.41
+version: 1.23.42
 agent_created: true
 module: SI
 modules: SI
@@ -13,7 +13,6 @@ description: >-
 ---
 # 凭据按目的释放
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
-
 ## r1342C-1（全文已下沉）
 - 本节完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**凭据按目的地释放、调用方拿 headers 拿不到令牌；撤销是条件删除；撤回权归释放者**。
 
@@ -497,3 +496,4 @@ description: >-
 - **r1589C-4** 配对记录写入未确认时不沿用旧配对；等写进程停后再读一次（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops the Gateway from relying on outdated device pairings when it can’t confirm that a change was saved.` / `Affected devices can appear unavailable until OpenClaw reads fresh pairing records.` / `OpenClaw waits for the process to stop and checks the saved pairing again before allowing access.`）→ 全文见 `references/knowledge-base.md` §r1589C-4；本行仅留路由。
 - **r1590B-1** 点名了的认证 profile 缺失就报错：不得回落到 provider-wide key 换账号上传（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes audio transcription entries with an explicit authentication profile silently falling back to a different provider-wide API key.` / `Configured profiles now take precedence, and a missing named profile exits with an error instead of uploading under another account.`）→ 全文见 `references/knowledge-base.md` §r1590B-1；本行仅留路由。
 - **r1592A-6** 角色权限不足的提示叫人找管理员改角色，别叫人重新配对（来源：openclaw releases 2026.12.15 §Native Apps（PR #219029）；逐串命中 `your role limits access / ask an administrator to change it instead of pairing again`）→ 全文见 `references/knowledge-base.md` §r1592A-6；本行仅留路由。
+- **r1595B-3** 撤销设备访问要连带作废其媒体链接与插件读 cookie；网络层登录不等于管理与文件权限（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216815）；逐串命中 `Revoking a device’s access also retires its saved media links and plugin read cookies / Tailscale or trusted-proxy sign-in alone no longer grants administration or file access`）→ 全文见 `references/knowledge-base.md` §r1595B-3；本行仅留路由。

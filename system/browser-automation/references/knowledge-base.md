@@ -228,3 +228,9 @@
 - **规则**：沙箱内浏览器连接按**任务/会话**隔离（各自 endpoint 或引用计数），新任务不得踢掉旧任务；否则并行自动化会互相踩。
 - **判据**：同一沙箱并发两个任务各开一个页面，互不影响；若你的实现是「一个沙箱一个浏览器全局单例」，就要排队而不是抢占。**判重**：沙箱 浏览器连接 0 命中。与 r1586 系列「tab 缺不重放」（r1587C-6）分工：那条管标签页消失后的重试，本条管**并行任务之间的连接隔离**。重叠约 15%。
 - **提升层**：工具（沙箱浏览器多路复用）／工作流（并行任务隔离）。触发词：browser task connected、Docker sandbox、another chat or job starts、连接被挤掉。
+
+## r1595B-6 · web_fetch 静默返回「Loading…」要当失败：换浏览器渲染或文档 provider，重试跳过带自定义头的请求（来源：openclaw releases 2026.12.12 §Browser and Computer Use（PR #217313）；逐串命中 `web_fetch silently returning ‘Loading…’ on some JavaScript pages / suggest using the browser or retry through your configured provider / This retry skips requests with custom headers`）
+
+- **事实**（#217313）：部分 JavaScript 页面会让 `web_fetch` **静默返回「Loading…」**；现在会识别并建议改用浏览器或经配置的 provider 重试；即便短小的完整页面也可能每个缓存窗口触发一次额外请求；**带自定义请求头的请求会跳过这次重试**。
+- **★判据：抓到的可能是「加载中的壳」不是正文**——① 像 `Loading…` 这种占位文本要当失败信号，别当正文去总结；② 给替代路线（浏览器渲染 / 文档 provider），而不是重试同一个坏结果；③ 重试划边界：只对无自定义头的请求做、受缓存窗口约束。
+- **提升层**：工具（web_fetch 失败识别）/ 工作流（抓取回落链）。触发词：silently returning Loading…、JavaScript pages、suggest using the browser、retry through your configured provider、skips requests with custom headers。
