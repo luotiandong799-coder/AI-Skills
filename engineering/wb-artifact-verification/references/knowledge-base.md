@@ -7813,3 +7813,7 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 ## §r1576A-4 · 完整性只能"证有全部"，单个 ID 命中不算（全文见 `references/knowledge-base.md` §r1576A-4，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `cleanup takes the first non-header event ID from the database and looks for it anywhere in the archived file. That event can be a model change, so a match doesn't prove every message is present` / `Keeps archived chat files when update cleanup detects a missing chat or can't check the database` / `It can overlook gaps in a chat and doesn't restore missing messages`）：删前核验的常见假阳性是"在归档里搜到一个 ID 就认为整份都在"——**中间的空洞照样存在**。判据：① 完整性判断要给出"能证明什么、不能证明什么"，单点命中最多证明"这份文件属于该对象"；② 核不了（库读不到/对象缺失）时**保留不删**，宁留勿删；③ 中断的删除可续跑，但续跑不补已丢内容。**提升层：输出校验（完整性判定）**。
+
+## §r1577C-3 · 路径同一性要按平台规则归一：大小写不同的两条路径可能是同一个库（全文见 `references/knowledge-base.md` §r1577C-3，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `two paths differing only in capitalization point to the same SQLite database` / `Fixes update rehearsals stopping with a duplicate snapshot error`）：把"路径字符串不同"当成"对象不同"，在大小写不敏感的文件系统（Windows/macOS 默认）上就会把同一个库算出两份快照，预演直接报重复。判据——**① 判同一性用平台归一化后的规范路径（realpath + 大小写折叠），不要比字符串**；**② 去重键取"设备号+inode/文件 ID"更稳**；**③ 报"重复"时先怀疑自己的归一化，而不是先怀疑数据**。**提升层：工具（路径归一化）／输出校验（快照去重）**。

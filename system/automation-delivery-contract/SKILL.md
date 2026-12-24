@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.7
+version: 1.40.8
 agent_created: true
 module: SI
 modules: SI
@@ -48,14 +48,12 @@ description: >-
 - **提升层**：工作流（告警口径与聚合）+ 可复用 Skill（故障计数的取数位置）。
 
 ## r1391B-2 · 并发即乱序：不设上限就没有到达顺序保证，限单 worker 才排队按序；节流是固定窗口不是间隔
-
 - **来源**：Pipedream《Concurrency and Throttling》（concurrency-and-throttling.md，8,821 B，同轮实拉；逐串命中 `events can be processed in parallel and there is no guarantee that they will execute in the order in which they were received. This can cause race conditions` / `they may both attempt to write data to the same row … one event can overwrite data from another event (and no error will be thrown)` / `limiting workflow concurrency to a single "worker" … unprocessed events will be maintained in a queue and processed by the workflow in order` / `fixed window throttling … invoked no more than once within a fixed 5-second time box. This doesn't mean that executions will occur 5 seconds apart` / `If the number of events emitted to a workflow exceeds the queue size, events will be lost … you'll receive an error email`）。
 - **★三件事**：① 并发不设限 ⇒ 无顺序保证，两个事件写同一行会互相覆盖且**不报错**（静默丢数据）；② 限到单 worker ⇒ 事件入队按序处理；③ 节流是**固定窗口**：设"5 秒 1 次"表示 5 秒时间盒内最多 1 次，不是"每次间隔 5 秒"（同一盒子边缘可能连发两次）。
 - **★队列有界**：超出队列容量的事件**直接丢失**并触发一条错误——积压不是延迟，是丢。
 - **判据**：写同一目标（同一行/同一文件/同一订单）的事件要么限并发到 1，要么在写入侧做幂等键；需要"稳定间隔"时不能用固定窗口节流，得自己加抖动/令牌桶。**提升层**：工作流（并发与节流配置）+ 工具（写入幂等）。
 
 ## r1391B-3 · 把报错交给 AI 排障时，外发范围要按"代码/配置/载荷"三分类切，默认不含触发数据
-
 - **来源**：Pipedream 同一页（逐串命中 `Pipedream sends the following information to OpenAI: The error code, message, and stack trace / The step's code / The input added to the step configuration. This does not contain the event data that triggered your workflow, just the static input entered in the step configuration` / `We explicitly do not send the event data that triggered the error, or any other information about your account or workflow`）。
 - **★发什么**：错误码+消息+栈、出错的步骤代码、步骤配置里的**静态入参**（URL、字段名之类）。
 - **★不发什么**：触发该次运行的**事件数据**、账号与流程的任何其它信息。
@@ -63,7 +61,6 @@ description: >-
 - **提升层**：可复用 Skill（排障素材外发边界）+ 工具（脱敏后的错误上下文）。
 
 ## r1392B-1 · 幂等键要用 `trace_id` 而不是执行 `id`：重试与挂起续跑都会换 id
-
 - **来源**：Pipedream《Triggers》（pipedream.com/docs/workflows/building-workflows/triggers.md，51,532 B，2026-12-17 r1392B 实拉；逐串命中 `steps.trigger.context.id should be unique for every execution` / `steps.trigger.context.trace_id will hold the same value for all executions tied to the same original event` / `if you have auto-retry enabled and it retries a workflow three times, the id will change, but the trace_id will remain the same` / `if you call $.flow.suspend() … you'd see two total executions … trace_id will be the same`）。
 - **★两个标识语义相反**：`id` 每次执行都新（含重试、挂起后续跑各算一次）；`trace_id` 对"同一个原始事件"的所有执行保持不变。
 - **★推论**：去重/幂等/计数只能挂 `trace_id`；用 `id` 做去重等于把每次重试都当成新事件，重试越多写得越多。
@@ -498,3 +495,6 @@ description: >-
 ## §r1575C-4 · 取消后的重试必须报"已取消"，重放前先查保留的待处理状态（全文见 `references/knowledge-base.md` §r1575C-4，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Fixes retries of a cancelled queued chat message falsely reporting delivery success instead of returning a cancellation error` / `OpenClaw now checks the retained pending-input state before replaying a cached response and requires a new message ID to send again`）：被取消的排队消息重试时**必须返回取消错误，不许报投递成功**；重放缓存响应前先查**保留的待处理输入状态**，且要**新的 message ID** 才能再发。判据：投递成功的前提是"这条消息真的被发出去了"，缓存命中不等于送达；同一 ID 的重放只能算恢复，不能算新发送。**提升层：工作流（投递确认）／可复用 Skill（消息重试判据）**。
+## §r1577C-2 · 自动装上的东西缺配置时应当"装好但停用"，且修复只对新装生效（全文见 `references/knowledge-base.md` §r1577C-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps newly auto-installed plugins disabled when required settings are missing so the Gateway can restart` / `This change does not repair existing installations or invalid settings`）：自动安装若默认启用，缺配置会让宿主起不来——**默认态必须是停用，配置齐全后再显式启用**。判据——**① 自动化的默认值是"装上但不生效"**；**② 启用是一个显式动作，且要在配置之后**；**③ 修复不回溯**：新策略只保护新装，存量安装与非法配置仍需人工处理，别以为升级就全修好了。**提升层：工作流（自动化默认态）／工具（安装-配置-启用三段式）**。

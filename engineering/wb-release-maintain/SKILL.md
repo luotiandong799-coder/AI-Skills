@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.12
+version: 1.225.13
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -171,7 +171,6 @@ modules: EI
 
 ## r1225C-3 · （全文已下沉 references/knowledge-base.md 同名小节，2026-12-21 r1502C 正文预算下沉）
 ## r1229B-3 · 备份与迁移副本是秘密的第二份拷贝：capture 目录默认排除、迁移原件默认包含、删 agent 本地 auth 不撤销共享登录（来源：OpenClaw `gateway/security/secrets-and-storage` 273,022B / `be8b6fc33904`，2026-12-11 r1229B 本轮实拉；逐串命中 `OpenClaw's ordinary backups and support exports exclude this directory` / `By default, openclaw backup create archives include originals that sit inside the backed-up directories, and --exclude-migration-backups omits them` / `Existing captures are never overwritten, may be kept until they are retired, and may contain the same secrets as their sources` / `Removing only agent-local auth tables or legacy auth-profiles.json files does not remove shared model sign-ins` / `Full archives preserve both stores`）
-
 - **★“备份=安全副本”要改成“备份=又一份秘密”，排除项要逐项确认**：常规备份与支持包默认排除 `<stateDir>.update-captures/`（它在 state 目录旁边而不是里面）；但 `backup create` 默认会把**位于被备份目录内的 pre-startup-migration 原件**一起打包，需要 `--exclude-migration-backups` 才排除。→ 判据：**默认包含 vs 默认排除取决于路径位置，不取决于“是不是秘密”**；发备份前逐目录问一句“这里面有凭据副本吗”。
 - **★capture 永不覆盖、可留到退役，且可能和源一样含密钥**：原文明确 existing captures are never overwritten、may contain the same secrets as their sources；最新 sealed Doctor capture 永远保留。→ 判据：**轮换密钥后要清点 capture 与迁移原件**；只改现役配置，旧值仍躺在磁盘上，等于没轮换。
 - **★删掉 agent 本地 auth 表不等于吊销共享登录**：只删 agent-local auth tables 或 legacy `auth-profiles.json` 不会移除 shared model sign-ins；完整归档同时保存两处。→ 判据：**“已删除凭据”要按存储位置逐个断言**；删一处就宣布吊销，是最典型的假阴性。
@@ -179,7 +178,6 @@ modules: EI
 - **与既有条目的分工**：`r822C` 管 `sandboxes/**` 沉淀文件副本与组可写 state root；`r955C-4` 管 capture 作为证据与恢复授权；`r1048A` 管 migration originals 的清理作用域；本条管**备份产物里的秘密副本与“吊销完整性”**，重叠约 35%，独有增量 >60%。→ **提升层**：工具（备份排除参数）/ 工作流（轮换后清点）/ 可复用 Skill（凭据存储地图）。触发词：update-captures、exclude-migration-backups、never overwritten、same secrets as their sources、shared model sign-ins、full archives preserve both stores、credential storage map。
 
 ## r1241A-1 · 复核要有基线：同一缺陷不重复报、已知缺陷不阻塞、下轮只读变更单元（来源：GitHub `cloudflare/security-audit-skill`·`README.md` SHA `fb9ea87ae96896`，2026-12-11 r1241A 本轮实拉；逐串命中 `the content id of each reviewed file and the findings` / `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `The next unit review reads only the units whose files changed. A finding that is still present keeps its id.` / `about 13% of the units and 16-20% of the tokens of a full audit`）
-
 - **★第一遍全量复核必须落一份基线**：每个被复核文件的**内容 id**（哈希）＋本轮全部发现，构成 baseline。→ 判据：**没有基线的复核只能一次性用**，下一遍还得全量重读。
 - **★变更复核对"已知缺陷"有两种处理，且都不是默认报**：若该缺陷已在基线里、且落在本次改动的文件里——**不重复报**；**也绝不因为它阻塞合并**（历史遗留不该由本次改动背锅）。→ 判据：**新改动只判"这次带进来的"**。
 - **★增量轮只读变更单元**：对比内容 id，只复核文件变过的单元；**仍然存在的缺陷保留原 id**（id 稳定才能跨轮追踪与合并）。实测增量约占全量 **13% 的单元、16–20% 的 token**。→ 判据：**先算 diff 再决定读哪些**。
@@ -187,7 +185,6 @@ modules: EI
 - 提升层：工作流（复核节奏与基线治理）/ 工具（内容 id 与 `--stale-only`）。触发词：baseline、content id、增量复核、不重复报、不阻塞合并、finding id 稳定、13% 单元。
 
 ## r1247A-1 · API 进 GA 就冻结契约：三种调用模式各有一套产出物，非法组合必须 422 而不是静默忽略（来源：Langflow《Langflow 1.14 released》，2026-12-08，2026-12-11 r1247A 实拉 6,383 字；逐串命中 `The API contract is now frozen` / `runs a flow in sync, stream, or background mode` / `A sync response, and a completed background result, include outputs and session_id` / `stream mode delivers events` / `Submitting a background run returns a job_id` / `read a background job's results with GET /api/v2/workflows?job_id` / `stream_protocol must name a registered adapter. An unknown value returns 422` / `A stream or background request that includes globals returns 422`）
-
 - **★一个端点三种模式，产出物不同，客户端必须先声明再解析**：`sync` 等完成返回单个 JSON（`output.text`）并带 `session_id`；`stream` 只发事件；`background` 立刻返回 `job_id`，结果要另取（`GET ?job_id` 读结果、`POST /stop` 停、`GET /{job_id}/events` 读事件）。→ 判据：**按“一个响应结构”写客户端，切到 stream/background 必然解析崩**；调用前先选模式，再按该模式的字段契约解析。
 - **★只在某模式合法的参数，进错模式要报 422，不能当没看见**：请求级变量 `globals` 只在 `sync` 接受，`stream`/`background` 带 `globals` 直接 422；`stream_protocol` 必须是已注册适配器，未知值同样 422。→ 判据：**静默丢弃参数的 API 会把“没生效”伪装成“成功”**；参数-模式矩阵要逐格测，含“故意传错模式”的负例。
 - **★GA=契约冻结，破坏性变更另开版本**：1.14 把 Workflow API 由 beta 转 GA 并冻结契约，同时移除旧的 `X-LANGFLOW-GLOBAL-VAR-*` 头，改为 body 内 `globals`。→ 判据：**冻结后才允许下游钉版本**；升级验收要显式测“旧头是否已被拒”，而不是只看新写法能用。
@@ -498,3 +495,6 @@ modules: EI
 ## §r1577A-3 · 步骤成功不等于已激活：维护动作跑完只证明"做过了"（全文见 `references/knowledge-base.md` §r1577A-3，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `A successful plugin maintenance step alone does not establish activation` / `The summary may be omitted if the report exceeds its size limit` / `Rerunning the Linux npm installer now switches a running managed Gateway to the newer release when that release supports staging. Stopped Gateways stay stopped until you start them` / `The installer verifies the running build`）：安装/构建/校验任一步成功，都只说明那一步做完了。判据——**① 激活是独立状态**，必须单独验证运行中的构建（读版本/健康检查），不能由前置步骤的成功推断；**② 报告可能因为超长被省略**，摘要缺失不是"全都好"，缺证据就按未验证处理；**③ 装完不等于在跑**——已停止的服务保持停止，要显式启动。**提升层：输出校验（激活证据）／工作流（升级收尾）**。
+## §r1577C-1 · 清理旧版本前先查"谁还指着它"，而新保护要重启后才生效（全文见 `references/knowledge-base.md` §r1577C-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps update cleanup from deleting a release that a node host, its supervisor, or a terminal session still uses` / `Restart older processes on the updated release to get this protection`）：旧版本目录不是"升级完就是垃圾"。判据——**① 删除前枚举占用者**（节点宿主、监督进程、仍开着的终端会话）任一在用即保留；**② 保护机制自身也要激活**：旧进程跑的是旧代码，重启到新版之前那条保护根本不存在，所以"已升级"不等于"清理安全"；**③ 收尾顺序是先重启占用者、再清旧版**。**提升层：工作流（升级收尾顺序）／工具（占用者枚举）**。

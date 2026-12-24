@@ -4300,3 +4300,7 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 ## §r1577A-3 · 步骤成功不等于已激活：维护动作跑完只证明"做过了"（全文见 `references/knowledge-base.md` §r1577A-3，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `A successful plugin maintenance step alone does not establish activation` / `The summary may be omitted if the report exceeds its size limit` / `Rerunning the Linux npm installer now switches a running managed Gateway to the newer release when that release supports staging. Stopped Gateways stay stopped until you start them` / `The installer verifies the running build`）：安装/构建/校验任一步成功，都只说明那一步做完了。判据——**① 激活是独立状态**，必须单独验证运行中的构建（读版本/健康检查），不能由前置步骤的成功推断；**② 报告可能因为超长被省略**，摘要缺失不是"全都好"，缺证据就按未验证处理；**③ 装完不等于在跑**——已停止的服务保持停止，要显式启动。**提升层：输出校验（激活证据）／工作流（升级收尾）**。
+
+## §r1577C-1 · 清理旧版本前先查"谁还指着它"，而新保护要重启后才生效（全文见 `references/knowledge-base.md` §r1577C-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps update cleanup from deleting a release that a node host, its supervisor, or a terminal session still uses` / `Restart older processes on the updated release to get this protection`）：旧版本目录不是"升级完就是垃圾"。判据——**① 删除前枚举占用者**（节点宿主、监督进程、仍开着的终端会话）任一在用即保留；**② 保护机制自身也要激活**：旧进程跑的是旧代码，重启到新版之前那条保护根本不存在，所以"已升级"不等于"清理安全"；**③ 收尾顺序是先重启占用者、再清旧版**。**提升层：工作流（升级收尾顺序）／工具（占用者枚举）**。

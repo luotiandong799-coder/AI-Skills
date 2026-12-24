@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.5
+version: 2.607.6
 agent_created: true
 module: VI
 modules: VI
@@ -67,7 +67,6 @@ modules: VI
 - **提升层**：工作流（判据分层与版本钉住）/ 工具（基线读取与提交级验收）/ 可复用 Skill（验收权限面清单）。
 
 ## 验收戳要能表示 none；新门禁先 observe 再 enforce，连续两次拦截后放行一次（r1210B-3）
-
 来源：同上，2026-12-10 r1210B 实拉；逐串命中 `We stamp each commit with how it was verified. The stamp even includes "none" so we can query for commits that weren't verified` / `commit gate ... off, observe, and enforce modes` / `Observe mode will log what would have been blocked` / `Enforce mode will block the commit` / `Any commit can carry an explanation in its message as to why it didn't get verified` / `If commits have been blocked twice in the session, the next one will be allowed through so Claude doesn't get stuck`
 
 - **验收状态不是二值**：至少 `verified / unverified(none) / waived(理由)` 三态；必须能查询“哪些交付没验过”。只记“验过”的账本，会把未验的静默混进已验。
@@ -77,7 +76,6 @@ modules: VI
 - **提升层**：工作流（门禁三档与豁免）/ 工具（验收戳与查询）/ 可复用 Skill（门禁上线检查单）。
 
 ## 漏检要升级成规则，规则要有准入门槛和淘汰机制（r1210B-4）
-
 来源：同上，2026-12-10 r1210B 实拉；逐串命中 `These must occur in at least two PRs and be identifiable from a diff to be considered a potential rule` / `Three agents will try to disprove them` / `they will be reviewed and approved by a human in a PR` / `If at least two find the bug, it's a detectable bug` / `If the bug is missed on a small diff, this is a gap that is worth turning into a rule` / `Claude can't skip them, add sleeps or retry until they pass` / `If it can't find the root cause, it deletes the test and writes down why` / `Rules need cleaning up too`
 
 - **单次事故不立规则**：候选规则要至少在两次真实变更里出现，且能从改动本身识别；再由三个独立检查者尝试反证，最后人工批准。一次例外就写死规则，会把偶然当规律。
@@ -88,7 +86,6 @@ modules: VI
 - **提升层**：工作流（规则准入/复现/淘汰）/ 可复用 Skill（规则生命周期单）。
 
 ## 只报有回执的状态：sent / generated / published 未确认前一律中性（r1211A-1）
-
 来源：OpenClaw `docs.openclaw.ai/releases/2026.12.6`（2026-12-10 r1211A 实拉 395,843B）；逐串命中 `they only claim a message was sent, a result was generated, or a change was published when the recorded receipt confirms it` / `Refused, dry-run and unconfirmed actions stay neutral` / `collapsed rows hide routing details and private captions` / `Labels change presentation only, so tool execution and permissions are unchanged`
 
 - **状态动词要有回执才配用**：`已发送 / 已生成 / 已发布 / 已完成` 只允许在拿到记录回执时出现；没有回执时写 `已发起 / 待确认 / 结果未知`，不要把“动作已调用”升格成“结果已达成”。
@@ -498,3 +495,6 @@ modules: VI
 ## §r1576A-4 · 完整性只能"证有全部"，单个 ID 命中不算（全文见 `references/knowledge-base.md` §r1576A-4，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `cleanup takes the first non-header event ID from the database and looks for it anywhere in the archived file. That event can be a model change, so a match doesn't prove every message is present` / `Keeps archived chat files when update cleanup detects a missing chat or can't check the database` / `It can overlook gaps in a chat and doesn't restore missing messages`）：删前核验的常见假阳性是"在归档里搜到一个 ID 就认为整份都在"——**中间的空洞照样存在**。判据：① 完整性判断要给出"能证明什么、不能证明什么"，单点命中最多证明"这份文件属于该对象"；② 核不了（库读不到/对象缺失）时**保留不删**，宁留勿删；③ 中断的删除可续跑，但续跑不补已丢内容。**提升层：输出校验（完整性判定）**。
+## §r1577C-3 · 路径同一性要按平台规则归一：大小写不同的两条路径可能是同一个库（全文见 `references/knowledge-base.md` §r1577C-3，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `two paths differing only in capitalization point to the same SQLite database` / `Fixes update rehearsals stopping with a duplicate snapshot error`）：把"路径字符串不同"当成"对象不同"，在大小写不敏感的文件系统（Windows/macOS 默认）上就会把同一个库算出两份快照，预演直接报重复。判据——**① 判同一性用平台归一化后的规范路径（realpath + 大小写折叠），不要比字符串**；**② 去重键取"设备号+inode/文件 ID"更稳**；**③ 报"重复"时先怀疑自己的归一化，而不是先怀疑数据**。**提升层：工具（路径归一化）／输出校验（快照去重）**。
