@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.10
+version: 1.48.11
 modules: OI,KI
 agent_created: true
 module: OI
@@ -118,7 +118,6 @@ description: >-
 - **提升层**：工作流（插件评审清单）／可复用 Skill（所有权分割表）。触发词：core owns orchestration、vendor-owned behavior、typed provider、toolsAlsoAllow、untrusted override rejected、owned sessions only。
 
 ## r1404B-1 · 技能的三态要分开查：库存、就绪、可见；`always` 越过依赖门但越不过 OS 硬过滤（来源：docs.openclaw.ai `tools/skills.md`，55,039 B，2026-12-17 r1404B 实拉；逐串命中 `Skill inventory, skill readiness, and skill visibility are related but different` / `Inventory answers whether OpenClaw discovered the skill in a configured root or bundled source` / `Readiness answers whether the current runtime can satisfy the skill's declared requirements, such as binaries, environment variables, config paths, operating system constraints, or reachable node-hosted capabilities` / `Visibility answers whether a ready, eligible skill is exposed to the selected agent after agent allowlists, invocation flags, and session snapshot rules are applied` / `A skill can be present in inventory but still not ready or visible` / `bypassing requires.bins, requires.anyBins, requires.env, and requires.config` / `always does not override this filter` / `Fresh dependency checks detect binaries installed into directories already on PATH. This does not refresh an existing session's skill snapshot`）
-
 - **★三态是三个独立问题，不能用"有没有这个技能"一句回答**：**inventory**＝有没有被某个根/内置源发现；**readiness**＝当前运行时能否满足声明的二进制、环境变量、配置路径、OS、可达的节点能力；**visibility**＝通过 agent 白名单、调用标志、会话快照规则后**是否暴露给这个 agent**。判据：配置里有、agent 里没有 ⇒ 先定位是哪一态被挡。
 - **★`always` 只越依赖门，不越平台门**：`always: true` 会跳过 `requires.bins`/`anyBins`/`env`/`config`，但 `os` 是硬过滤，`always` 不覆盖；缺 `metadata.openclaw` 的技能默认恒可用（除非显式禁用）。
 - **★依赖检查有"新鲜度差"**：新会话会重查前置，能发现装进**既有 PATH 目录**的二进制；但**不会刷新已存在会话的快照**——同一会话里"刚装完却仍看不见"是预期行为，换新会话或显式刷新才对。
@@ -497,3 +496,4 @@ description: >-
 ## r1582B-4 · 重新审批要把“新增了哪些能力”摆出来，而且必须有可比的旧清单（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Shows which new capabilities a node requests when it needs approval again, even if its commands have not changed` / `OpenClaw marks additions only when it has the previously approved list to compare against` / [#229641]；全文见 `references/knowledge-base.md` §r1582B-4，本行仅留路由）
 ## r1583A-3 · 受限运行要同时关掉“工具发现”和“工作区钩子”，只给显式清单（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Gemini CLI 受限运行条）；逐串命中 `restricted Gemini CLI runs`／`tool discovery`／`workspace hooks`；全文见 references/knowledge-base.md §r1583A-3，本行仅留路由）
 ## r1583C-1 · 扩 worker 的工具面不等于扩协调者的工具面：两把独立许可，且必须逐一点名（来源：docs.openclaw.ai/releases/2026.12.15（Security and Privacy · Agent permissions 段，426,400 B / 38,706 词，2026-12-24 r1583C 实拉）；逐串命中 `delegateToolsWithoutOwnAllowlist`／`delegateToolsTo`／`allowAgents`；全文见 references/knowledge-base.md §r1583C-1，本行仅留路由）
+## r1584B-3 · 能力不足时的降级三原则：执行降级不失败、用户偏好不被篡改、降级必须显式可见（来源：docs.openclaw.ai/releases/2026.12.13（Models and Providers 段 speed 超限回落条 + Web UI 段 New Session 默认项条）；逐串命中 `saved speed exceeds known model limits`／`Your saved preference stays the same`／`submitting Ultrafast instead of Standard`；全文见 references/knowledge-base.md §r1584B-3，本行仅留路由）

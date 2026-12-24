@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.5
+version: 1.31.6
 module: OI
 modules: OI,EI
 ---
@@ -95,7 +95,6 @@ modules: OI,EI
 - **★队列满不是排队，是丢事件**：免费层每工作流 100 条、付费可调至 10,000；超出即丢并报 `Event Queue Full` + 错误邮件。串行（concurrency=1）时来 200 条只留前 100。→ 判据：**调低并发 = 把并发压力转成队列溢出压力**，两者必须一起评估。
 - **提升层**：工作流（限流/队列容量判断）。触发词：fixed window throttling、limit 0、Event Queue Full、queue size 100、10,000、concurrency 1。
 ## r1358B · Activepieces 把 agent 当步骤用：网络判定四条（来源：activepieces.com/docs/agents/in-flows，2026-12-15 r1358B 实拉；逐串命中 `If you can write the rule in one sentence without saying "depends", it's a condition, not an agent` / `Not published yet` / `flows keep running the version that was live` / `While a published flow runs the agent, it can't be deleted or moved to another project` / `Ask for structured output` / `Ask for the fewest fields the next step needs` / `leave AI Model empty`）
-
 - **★一句话能写清规则就不是 agent**：不含"取决于/depends"的单句规则 → 用条件分支；剩下真正要判断的部分才交给 agent。→ 判据：把确定性步骤留给流程，agent 只吃"每次要看情况"的那一段。
 - **★agent 有"未发布/已发布"两态，流程只跑已发布版**：未发布 agent 仍是可选列表项但流程跑不了；改完 agent 要从 Configure 面板发布，流程才换新版本，否则继续跑旧版。→ 判据：改完 agent 不生效先查"有没有发布"，不要查流程缓存。
 - **★被流程引用的已发布 agent 不能被删/移项目**：对话框会列出引用它的流程（无权读流程的成员只看到计数）；必须先逐流程移除并重新发布流程。→ 判据：删除/迁移被拒是引用保护，不是权限 bug。
@@ -497,4 +496,4 @@ modules: OI,EI
 - **★优先级反转要用“未开始”作为让位条件**：会话库忙时，新消息可以越过**尚未开始**的归档任务先保存；已经开始的任务不被抢占（否则又是一次半成品）。
 - 判据：批处理里出现“一条卡住全体”，先问**这条是不是被当成了批次的前置条件**；把它降级为独立条目即可。
 - **提升层：工作流（批处理隔离与优先级）／工具（逐条状态机）**。触发词：毒丸、批处理阻塞、逐条失败、优先级反转、未开始才可让位。
-
+## r1584B-2 · 停止是终态：已停止的子代理不得因它在等的后台服务退出而“复活”再答一轮（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，停止的子代理被后台服务退出唤醒条）；逐串命中 `stopped subagent`／`starting another reply`／`independent background service it was waiting for exits`；全文见 references/knowledge-base.md §r1584B-2，本行仅留路由）

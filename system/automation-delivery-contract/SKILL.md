@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.12
+version: 1.40.13
 agent_created: true
 module: SI
 modules: SI
@@ -142,7 +142,6 @@ description: >-
 - **提升层**：工具（队列后端配置）／工作流（并发额度分配与排队告警）／可复用 Skill（投递可靠性检查单加"队列后端持久化 + Queued 超时"）。
 
 ## r1399C-2 · 评分只能有一个真源：引擎出结论、渲染器只呈现、扩展指标包只能追加（来源：GitHub `openai/plugins`·`plugins/plugin-eval/references/technical-design.md`，SHA `73495568`，2026-12-17 r1399C 经 GitHub MCP 实拉；逐串命中 `The engine is the source of truth. Other surfaces must not invent their own scoring logic` / `The report output is deliberately thin. It should present the existing result cleanly, not compute new conclusions` / `Extension metric packs are stored under extensions[] and do not overwrite the core summary` / `The core engine stores the result under extensions[] without allowing packs to rewrite the main summary`）
-
 - **★一个结果文档，一个算分的人**：核心引擎产出规范化 `evaluation-result`（`target`/`summary`/`budgets`/`checks[]`/`metrics[]`/`artifacts[]`/`extensions[]`/`improvementBrief`）；**渲染器（JSON/Markdown/HTML）只呈现，不许自己算结论**；路由/向导也不许发明评分。→ 判据：同一份报告在三种格式里数字必须一致；不一致就是有人在渲染层偷偷算了一遍。
 - **★扩展只能追加到自己的段，改不动主摘要**：第三方指标包输出 `checks[]`/`metrics[]`/`artifacts[]`，落在 `extensions[]`，**`summary` 只由内置检查算**。→ 判据：允许插件改总分＝谁装得多谁分高；扩展的价值是"补充证据"，不是"改判"。
 - **★每条检查/指标字段固定**：check＝`id`/`category`/`severity`/`status`/`message`/`evidence[]`/`remediation[]`/`source`；metric＝`id`/`category`/`value`/`unit`/`band`/`source`。→ 判据：没有 `evidence` 与 `remediation` 的告警等于情绪；没有 `source` 的指标不可追溯。
@@ -497,3 +496,4 @@ description: >-
 - 通用化到 agent 场景：任何“从最近一次交互推断目标”的设计（报告发给谁、审批发给谁、会话绑哪个项目），都要有一个**权威主体**，其余输入只能读不能改。
 - **提升层：工作流（投递路由的权威归属）／工具（目的地写入权限）**。触发词：提醒目的地、owner、DM、路由改写、投递目标、策略开关。
 ## r1582A-4 · 能力降级要写成矩阵：哪类消息能降、牺牲什么、哪类必须失败（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Routes Slack DMs with a custom name or icon to the app conversation so replies reach the agent instead of Slackbot` / `If Slack denies permission to open that conversation, unqueued text or block messages outside threads can still go directly to the recipient without the custom name or icon` / `The fallback keeps the sending account but does not guarantee delivery to the app conversation` / `Queued messages, thread replies and file uploads require the conversation` / `Other lookup errors stop the send` / [#208127]；全文见 `references/knowledge-base.md` §r1582A-4，本行仅留路由）
+## r1584B-4 · 通知发送前要回源复核：已答、已取消、已替换、已过期的，一律不发（来源：docs.openclaw.ai/releases/2026.12.13（Messaging 段，已答/已取消/已替换/已过期的告警不再发条）；逐串命中 `Stops browser and linked chat alerts`／`answered, canceled, replaced or expired before the Gateway sent the alert`；全文见 references/knowledge-base.md §r1584B-4，本行仅留路由）
