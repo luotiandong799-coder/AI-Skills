@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.8
+version: 1.40.9
 agent_created: true
 module: SI
 modules: SI
@@ -68,7 +68,6 @@ description: >-
 - **提升层**：工作流（幂等设计）+ 工具（平台执行标识）。
 
 ## r1392B-2 · 默认先回 200 再干活：`200` 只代表已收到，不代表已处理
-
 - **来源**：同上（逐串命中 `By default … you should expect to receive a 200 OK status code with the following payload` / `To customize this response` / `set the immediate property to true` / `tells $.respond() to issue a response back to the client at this point … After the HTTP response has been issued, the remaining code in your workflow runs` / `The HTTP Response action … will always respond immediately` / `The stream must close … within your workflow execution timeout` / `You cannot return a Readable and use the immediate: true property`）。
 - **★默认响应体是固定 HTML 页**，不是你的业务结果；302/500 只在流程真的抛错时才出现——所以调用方看到 200 只说明"入站成功"。
 - **★三种响应姿势**：`$.respond({status,headers,body})` 流程末尾回真实结果；`immediate:true` 立刻回、后续继续跑（Slack 这类要求即时 200 的入口必用）；HTTP Response Action 永远立即回。
@@ -77,7 +76,6 @@ description: >-
 - **提升层**：工作流（同步/异步应答契约）。
 
 ## r1392B-3 · 入站请求先归一化再做业务判断：header 键全小写、JSON 转对象、multipart 摊成字段
-
 - **来源**：同上（逐串命中 `Pipedream will automatically lowercase header keys for consistency` / `Pipedream converts that JSON to its equivalent JavaScript object` / `Pipedream parses the payload and converts it to a JavaScript object with a property per form field` / `we'll issue a 413 Payload Too Large status when the body exceeds our specified limit`）。
 - **★三处归一**：header 键一律小写（`X-Signature` 取不到，须取 `x-signature`）；JSON body 已是对象（无需再 parse）；multipart 的每个表单字段变成一个属性（`event.body.name`），文件走 Large File Support 另传。
 - **★体积闸门**：超上限直接 413，**流程根本不启动**——所以"日志里什么都没有"未必是被攻击，可能只是体积被拒。
@@ -498,3 +496,5 @@ description: >-
 ## §r1577C-2 · 自动装上的东西缺配置时应当"装好但停用"，且修复只对新装生效（全文见 `references/knowledge-base.md` §r1577C-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps newly auto-installed plugins disabled when required settings are missing so the Gateway can restart` / `This change does not repair existing installations or invalid settings`）：自动安装若默认启用，缺配置会让宿主起不来——**默认态必须是停用，配置齐全后再显式启用**。判据——**① 自动化的默认值是"装上但不生效"**；**② 启用是一个显式动作，且要在配置之后**；**③ 修复不回溯**：新策略只保护新装，存量安装与非法配置仍需人工处理，别以为升级就全修好了。**提升层：工作流（自动化默认态）／工具（安装-配置-启用三段式）**。
+
+## §r1578C-1 · 部分确认的投递：重发前先对账「哪些已到」，已确认的分片不再重发（全文见 `references/knowledge-base.md` §r1578C-1，本行仅留路由）

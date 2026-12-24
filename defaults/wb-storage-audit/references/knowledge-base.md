@@ -376,3 +376,7 @@
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.12`（39,290 词，2026-12-24 r1578B 一手实拉）；逐串命中 `Rejects invalid agent IDs such as --- when listing or cleaning up sessions instead of silently selecting main and risking deletion of its transcripts` / `Use openclaw agents list to find the right ID`）：列会话/清会话这类**批量且可能删除**的动作，一旦 ID 解析不了，正确结果是**报错中止**，而不是"那就选默认那个"。判据——**① 默认对象是最不该被顺手选中的那一个**：`main` 往往是唯一原份、不可替代，静默回退等于把"参数写错"升级成"删错对象"；**② 解析失败与"没匹配到"要分开报**：前者是调用错误（改参数），后者是结果为空（正常）；**③ 错误信息要给取证路径**（用 `agents list` 拿正确 ID），让人一步能改对。反例：`ID` 为空/含非法字符时取 `main` 兜底。**提升层：工具（参数校验与删除安全）／可复用 Skill（破坏性命令前置校验清单）**。触发词：无效 ID、静默选 main、兜底默认对象、删错转录、清理会话。
 
+## r1578C-2 · 批量操作卡住要能超时重试并回退到逐条处理，而不是整批失败
+
+- 要点（来源：同上；逐串命中 `Fixes memory indexing hanging when an OpenAI embedding batch stalls during submission or download, so indexing can retry and fall back to regular embeddings`）：批量接口把"提交"和"取回"拆成两段，任一段卡住都会让整批挂死。判据——**① 批量必须带超时**，且超时被判为"这批不可用"而非"数据坏了"；**② 失败要有降级路径**：回退到逐条调用（慢但能出结果），而不是整批标记失败等人处理；**③ 超时后可重试，但要先确认这批到底写没写**（提交超时 ≠ 未提交），否则重试会造重复；**④ 索引类任务允许"部分成功"**：已入库的不回滚，只补未完成的。反例：一个 embedding 批次卡住就整库索引挂起。**提升层：工具（批接口超时与降级）／工作流（批量任务的失败语义）**。触发词：批量卡住、索引挂起、超时重试、降级逐条、partial success。
+

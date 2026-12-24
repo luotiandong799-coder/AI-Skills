@@ -498,3 +498,8 @@
 ## §r1577C-2 · 自动装上的东西缺配置时应当"装好但停用"，且修复只对新装生效（全文见 `references/knowledge-base.md` §r1577C-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps newly auto-installed plugins disabled when required settings are missing so the Gateway can restart` / `This change does not repair existing installations or invalid settings`）：自动安装若默认启用，缺配置会让宿主起不来——**默认态必须是停用，配置齐全后再显式启用**。判据——**① 自动化的默认值是"装上但不生效"**；**② 启用是一个显式动作，且要在配置之后**；**③ 修复不回溯**：新策略只保护新装，存量安装与非法配置仍需人工处理，别以为升级就全修好了。**提升层：工作流（自动化默认态）／工具（安装-配置-启用三段式）**。
+
+## §r1578C-1 · 部分确认的投递：重发前先对账「哪些已到」，已确认的分片不再重发
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.11`（4,483 词，2026-12-24 r1578C 一手实拉）；逐串命中 `Keeps split replies pending if a channel confirms only some parts` / `After a restart or reconnect, OpenClaw can check what arrived without resending confirmed parts` / `Fixes delivered messages reappearing in the Chat queue when older history finishes loading after a live update`）：分片投递的确认是**逐片的**，"部分成功"不是"失败"，也不是"成功"。判据——**① 把已确认分片标成不可再发**：重试只覆盖未确认的那几片，否则重复投递比漏发更难收拾（人看到两遍同一段）；**② 恢复后先对账再补发**：重启/重连时按投递记录核对"哪些已到"，确认过的分片从此不再列入待发；**③ 历史回放不得把已投递的消息塞回队列**——旧历史加载与实时更新交叠时，已发的消息会被误当待发（本条来源里的另一半修复正是这个），所以队列项的键必须是消息身份而不是"出现在历史里"。反例：整条重发、或按"当前队列里有什么"决定补发。**提升层：工作流（分片投递对账）／工具（投递记录键设计）**。触发词：部分确认、分片投递、重复发送、重连补发、队列回灌。
+

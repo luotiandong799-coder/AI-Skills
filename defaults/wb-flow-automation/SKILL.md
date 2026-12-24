@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.2
+version: 1.31.3
 module: OI
 modules: OI,EI
 ---
@@ -39,7 +39,6 @@ modules: OI,EI
 - **提升层**：工作流（告警去重与上线验收）／工具（Pipedream 错误面）。触发词：error notifications、duplicate errors、test mode、REST API errors。
 
 ## r1354A-4 · 默认并发是无序并行：竞态覆盖不报错，队列溢出直接丢事件，限流是固定窗口
-
 - **★默认没有顺序保证**：事件并行处理，收到的顺序不等于执行顺序，**两个事件同时写同一行会互相覆盖且不抛错**（`no guarantee that they will execute in the order in which they were received` / `one event can overwrite data from another event (and no error will be thrown)`）。→ 判据：**凡"读-改-写同一目标"的自动化，必须把并发降到 1**（单 worker，未处理事件排队按序跑），否则丢数据是静默的。
 - **★限流是固定窗口，不是间隔**：设定"每 5 秒最多 1 次"只保证**任意固定 5 秒窗口内不超过 1 次**，不保证两次执行相隔 5 秒（`fixed window throttling ... doesn't mean that executions will occur 5 seconds apart`）。→ 判据：**要"均匀间隔"得自己在流程里加延迟**，别把限流当节拍器。
 - **★队列有上限，溢出是丢事件不是积压**：免费档每流程最多排队 100 个事件；超出后**事件丢失并报错、发错误邮件**（`Up to 100 events will be queued` / `events will be lost`）。→ 判据：**给入口加"积压计数"监控**，队列满前的告警比错误邮件更早。
@@ -47,7 +46,6 @@ modules: OI,EI
 - **提升层**：工作流（并发/队列设计）／工具（Pipedream Execution Controls）。触发词：concurrency、race condition、throttling、fixed window、queue size、events will be lost。
 
 ## r1354A-5 · 平台会关停：先看生命周期条款，导出的是结构不是凭据
-
 - **★事实**：Pipedream 公告 **Workflows 与 String 于 2027-03-31 关停**，进入维护模式（不再接受新注册/订阅、不再发新功能）；**全部 Workflows 数据（含连接账号的凭据与 OAuth token）于 2027-04-30 永久删除**；订阅在关停日自动取消并按比例退款（`will shut down on March 31, 2027` / `permanently deleted by April 30, 2027, including the credentials and OAuth tokens` / `issue a prorated refund`）。
 - **★导出只给结构**：官方导出工具按项目下载**工作流结构 JSON**（`download the structure of your workflows as JSON, one project at a time`）。→ 判据：**迁移清单 = 结构 JSON + 凭据重建清单 + 触发方式清单**；凭据不在导出里，必须在删除日前重建到新平台。
 - **★选型时把"退出成本"写进决策**：无导出、无停机窗口、数据删除条款模糊的平台，只适合可丢弃的流程。→ 判据：**个人自动化也按"能否在一周内迁走"评估**，别把长期数据（表单、历史执行）只留在单一 SaaS。
@@ -498,3 +496,5 @@ modules: OI,EI
 ## §r1576B-2 · 周期任务跑满五轮才复查，改动须人确认且明说成本（全文见 `references/knowledge-base.md` §r1576B-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Reviews can start after five runs and may cost money` / `When it finds an improvement, it shows you a suggestion` / `Nothing changes unless you agree`）：定时/周期任务的自我优化有**启动门槛（≥5 次运行）**、**有成本**（复查本身要花钱，须提前说明）、**产出是建议不是新配置**（用户比对后选择"用新指令 / 暂不"）。判据：没有跑够样本的优化都是猜；自动改自己的指令必须先过人的确认。**提升层：工作流（周期任务治理）／可复用 Skill（自我优化门槛）**。
+
+## §r1578C-3 · 遍历遇到空项就中止会把剩下的全丢掉：跳过、记下、稍后回访（全文见 `references/knowledge-base.md` §r1578C-3，本行仅留路由）

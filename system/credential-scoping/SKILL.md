@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.26
+version: 1.23.27
 agent_created: true
 module: SI
 modules: SI
@@ -65,14 +65,12 @@ description: >-
 - **★判据**：多档下"配置明明写了却被忽略"，先查这条读取有没有回落；审计清单里把"miss 后回落到环境变量"列为一类缺陷。**提升层**：工具（作用域读取）+ 工作流（授权开关清单）。与 r1346A-5 分工：那条管"护栏有没有通电"，本条管"读不到时该更严还是更松"。
 
 ## r1347A-2 · 秘密只进 `.env`、非秘密进配置文件，且 `set` 按名字路由到该去的文件（来源：GitHub `NousResearch/hermes-agent`·`hermes_cli/AGENTS.md`，SHA `e63c2da788f56a540e278f3151d8cd13401bb471`，2026-12-15 r1347A 经 GitHub MCP 实拉全文；逐串命中 `\.env = SECRETS ONLY` (keys, tokens, passwords)` / `Non-secret settings go in config.yaml; if internal code needs an env mirror, bridge it in code` / `route any bare name registered in OPTIONAL_ENV_VARS ... to \.env ... never to the top level of config.yaml`；全库 `OPTIONAL_ENV_VARS` 0）
-
 - **★按"是不是秘密"分家，不按"是不是运行时可变"分家**：`.env` 只装 key/token/口令；超时、路径、开关这类非秘密一律进配置文件；内部代码确实需要环境变量镜像时**在代码里显式桥接并登记来源**，不让人往 `.env` 里塞设置。
 - **★`set` 命令要按登记表决定落点**：参数是裸秘密名就写 `.env`，绝不写配置文件顶层；"配了不生效"多半是写错了文件。
 - **★废弃旧名要警告并指向唯一规范名**：旧环境变量标记 deprecated、加载时 warn，规范值改到配置文件键；**不留"两份都能生效"**，否则读取顺序变成隐式规则。
 - **判据**：出现"改了没反应" ⇒ 先问该键归 `.env` 还是配置文件；出现"秘密进了配置" ⇒ 写入路由错了。
 
 ## r1348A-3 · 凭据分三类：秘密字符串 / **文件类凭据** / 非秘密设置——文件类要按执行后端供给，缺文件报 setup_needed（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `Skills that use OAuth or file-based credentials can declare files that need to be mounted into remote sandboxes` / `Mounted into Docker containers as read-only bind mounts` / `Synced into Modal sandboxes (at creation + before each command, so mid-session OAuth works)` / `Missing files trigger setup_needed`；全库 `credential_files` 0、`required_credential_files` 0）
-
 - **★除了"秘密 vs 设置"，还有第三类：文件**：OAuth token、client secret、service account JSON、证书天生是磁盘文件；每项声明 `path`（相对宿主配置根）+ `description`（谁生成、怎么生成）。
 - **★文件类要按执行后端分别供给**：本地后端直接用；容器后端以**只读** bind mount 挂入；远程沙箱在**创建时**同步、并在**每条命令前再同步一次**——会话中途才完成的 OAuth 才不会失效。
 - **★缺文件不是崩溃，是 `setup_needed`**：加载时探测存在性，缺就提示去跑设置脚本；不要把"凭据还没拿"当成错误。
@@ -498,3 +496,5 @@ description: >-
 ## §r1577B-4 · 重置设置会连凭据与设备令牌一起清掉：排障先从"补那个缺失的"开始（全文见 `references/knowledge-base.md` §r1577B-4，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `Replacing setup clears saved setup credentials and device tokens and may require device approval again` / `check for a missing Gateway token before replacing an invalid setup code`）：换 setup code 不是"重连一下"，它会**清掉已保存的 setup 凭据与设备 token，并可能要求重新审批设备**。判据——**① 先判定缺失项**（例如只是缺 gateway token、或只是码过期），**② 再做最小修复**，只有确认凭据本身失效才重置；**③ 重置后要预期"设备要重新审批"这一步**，别当成故障。**提升层：工具（凭据生命周期）／可复用 Skill（排障顺序模板）**。
+
+## §r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用（全文见 `references/knowledge-base.md` §r1578C-4，本行仅留路由）
