@@ -570,3 +570,13 @@
 
 ## r1580B-2 授权按工具身份，不按名字：别名匹配会越权
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词）；逐串命中 `matched a tool alias`）：MCP grant 里写的是某个工具名，若匹配按“名字”做，被授权名一旦等于另一个工具的**别名**，CLI agent 就能拿到 grant 之外的工具。→ 判据：**授权键是工具身份（服务+工具 ID/版本），名字只作显示**；别名、重命名、同名不同服务一律视为不同主体；盘点授权时跑一遍“名字撞别名”的用例。**提升层**：工具（授权键设计）／工作流（授权复核用例）。触发词：tool alias、MCP grant、outside their grant、别名撞名。
+
+## r1581C-2 · 名字解析命中多个就是失败：不许取第一个；比较前先归一大写与标点（来源：同上 `releases/2026.12.16`，逐串命中 `Stops ClickClack from sending to the first match when several workspaces or channels share a name` / `Choose a unique name or one of the IDs shown in the error` / `Applies the receiving Telegram bot’s group rules even when account names differ only in punctuation or capitalization` / `IMAP no longer skips otherwise eligible mail just because the trusted authentication server’s name differs in capitalization`）
+
+- **★“取第一个匹配”= 静默发错人**：多个工作区/频道同名时，按名字解析到第一个，会把消息投进错误的目标，而且**没有任何报错**。正确做法：**歧义即失败**，报错里列出候选及其 ID，要求用唯一名或 ID 重试。
+- **★“找不到”与“有歧义”是两种错误，不能合一**：前者该建议新建，后者该建议指定。把两者都落到“回退第一个”是最常见的错。
+- **★比较前归一化**：账号名只在标点或大小写上不同（`ops-team` / `Ops Team`）、受信服务器名大小写不同，都不该被当成两个不同的目标。归一化规则要**只用于匹配**，展示与存储仍保留原名（否则重命名会改坏外部引用）。
+- **★规则取自接收方**：群规则按**接收它的那个 bot/账号**来判定，不是按发起方——同一条消息换一个 bot 投递，适用的规则就变了。
+- 与“路由 first-match”分工：路由场景“第一个匹配独占请求”是对的（有序规则表）；**目标解析场景取第一个是错的**——前者是在规则表里选一条，后者是在同名的多个实体里蒙一个。
+- **提升层：工具（标识解析）／可复用 Skill（命名解析检查项：归一化、歧义、候选 ID）**。触发词：同名、歧义、取第一个、大小写、标点、ID 提示、目标解析。
+

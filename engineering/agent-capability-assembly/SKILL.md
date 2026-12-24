@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.6
+version: 1.48.7
 modules: OI,KI
 agent_created: true
 module: OI
@@ -36,21 +36,18 @@ description: >-
 - **判据**：需要事后解释"这步谁做的"⇒ 把该步放进单动作或 flow，别放在 MCP/自写代码里；审计缺失先查工具类型，而不是怀疑日志坏了。**提升层**：工具（可审计原语的选择）/ 工作流（留痕点的设计）。
 
 ## r1391A-1 · 一段流程能不能抽成可复用单元：单入/单出边界 + 连续且含全部中间节点 + 无触发节点
-
 - **来源**：n8n《Convert to sub-workflows》（docs.n8n.io/build/flow-logic/convert-to-sub-workflows.md，5,560 B，2026-12-17 r1391A 实拉；逐串命中 `The selection must be continuous and must connect to the rest of the workflow from at most one start node and one end node` / `Must not include trigger nodes` / `Only a single node in the selection can have incoming connections from nodes outside of the selection … can't be a Merge node` / `Only a single node in the selection can have outgoing connections … (it can't be an If node for example)` / `The selection must include all nodes between the input and output nodes`；功能自 1.97.0 起提供）。
 - **★四条前置**：选区连续；不含触发节点；**只有 1 个节点接外部入边**（且不能是多路合并节点）；**只有 1 个节点接外部出边**（且不能是多分支节点）；输入到输出之间不得漏节点。
 - **判据**：想把某段流程固化成可复用工具前先跑这四条——有两条以上外部入边（多路合并）或分叉出口（If/Switch），说明这段还在做"分发/汇聚"，此时抽出来会把路由职责藏进工具内部，调用方再也看不到分支。
 - **提升层**：可复用 Skill（复用单元的可抽取性判据）+ 工作流（模块边界）。
 
 ## r1391A-2 · 抽取后三样东西会悄悄失效：类型约束默认全放开、位置引用要改固定索引、执行序回到默认
-
 - **来源**：同上（逐串命中 `You must set type constraints for input and output manually: By default, sub-workflow input and output allow all types` / `Accessor functions like first(), last(), and all() require extra care` / `n8n adds suffixes like _firstItem, _lastItem, and _allItems` / `The itemMatching function requires a fixed index … You can't use expressions for the index value` / `Uses v1 execution ordering: New workflows use v1 execution ordering regardless of the parent workflow's settings`）。
 - **★三条漂移**：① 抽取后输入/输出**默认接受任意类型**，原流程里的隐式类型约定消失，必须在新单元入口/出口手动声明；② `first()/last()/all()` 靠加 `_firstItem`/`_lastItem`/`_allItems` 后缀"保意"，不保证语义等价，需实测；③ `itemMatching` 的索引**必须是固定数字**，不能写表达式；④ 新单元执行序回到默认 v1，与父流程设置无关。
 - **判据**：抽完必须做三件复核——声明输入/输出类型、逐个验位置型表达式（第几条/最后一条）在新上下文的结果、确认执行序。**"搬过去能跑"不等于"搬过去同义"**。
 - **提升层**：工作流（抽取后的契约复核）+ 工具（参数类型声明）。
 
 ## r1391A-3 · 失败载荷有两种形状，且字段会按条件缺失——错误入口不能假定 execution 一定在
-
 - **来源**：n8n《Handle errors gracefully》（docs.n8n.io/build/flow-logic/handle-errors-gracefully.md，5,551 B，同轮实拉；逐串命中 `execution.id: requires the execution to be saved in the database. Not present if the error is in the trigger node of the main workflow, as the workflow doesn't execute` / `execution.retryOf: only present when the execution is a retry of a failed execution` / `If the error is caused by the trigger node of the main workflow … the data sent to the error workflow is different. There's less information in execution{} and more in trigger{}` / `WorkflowActivationError` / `You can use the same error workflow for multiple workflows` / `Stop And Error`）。
 - **★A 形（执行期失败）**：`execution{ id, url, retryOf?, error{message,stack}, lastNodeExecuted, mode }` + `workflow{id,name}`；`id`/`url` 仅当执行已落库才有，`retryOf` 仅重试时有。
 - **★B 形（触发期失败）**：主流程根本没跑，`execution{}` 信息更少、`trigger{ error{ name: WorkflowActivationError, node, timestamp } }` 承担主要信息。
@@ -58,7 +55,6 @@ description: >-
 - **提升层**：工具（失败信号解析）+ 工作流（告警去重与演练）。
 
 ## r1392C-1 · 护栏要挂在四个检查点上，只管"用户说的话"等于把工具返回值这一路放空
-
 - **来源**：n8n《Guardrails and approvals》（docs.n8n.io/build/build-and-manage-agents/guardrails-and-approvals.md，10,148 B，2026-12-17 r1392C 实拉；逐串命中 `Where it runs … User messages agent / Agent responds to user / Agent calls a tool / Tool responds to agent` / `n8n selects all four by default, and you must keep at least one` / `Use Run on all tools … This applies to the two tool events` / `If human review is off on the instance, the agent's guardrails don't run`）。
 - **★四检查点**：① 用户消息进 agent；② agent 回用户；③ agent 调工具（出方向）；④ 工具回 agent（入方向）。默认全开、至少留一个。
 - **★`Run on all tools` 只管③④两个工具事件**，改这个开关不影响①②。
@@ -66,7 +62,6 @@ description: >-
 - **提升层**：工作流（检查点清单）+ 工具（护栏挂载位置）。
 
 ## r1392C-2 · 三档响应不是都能用：模式类可"涂掉继续"，模型类与自定义只能"拦"或"送审"
-
 - **来源**：同上（逐串命中 `Block execution` / `Redact the match` / `Send to review` / `Pattern-based types (keywords, PII, secret keys, URLs) support all three` / `Model-based types (jailbreak, NSFW, topical alignment) and custom workflow guardrails support Block execution or Send to review`）。
 - **★能力矩阵**：模式匹配类（关键词、PII、密钥、URL）三档全支持；模型判定类（越狱、NSFW、话题漂移）与自定义工作流只有 Block / Review，**没有"只抹掉命中片段就继续"**。
 - **★推论**：想要"脱敏后照常跑"（如日志里的邮箱抹掉继续），只能用模式类；用模型类判"话题漂移"就只能整条拦下或转人工。
@@ -74,7 +69,6 @@ description: >-
 - **提升层**：工具（护栏能力边界）+ 工作流（响应档位选型）。
 
 ## r1392C-3 · 护栏是 fail-open 的：人来不了就放行，实例关了人工审核就全不跑
-
 - **来源**：同上（逐串命中 `Agent guardrails and budgets are available from n8n 3.7.0` / `in Preview and may change in future releases. Avoid relying on them in production` / `If human review is off on the instance, the agent's guardrails don't run` / `If a review request can't reach a reviewer, the tool call continues` / `For an MCP server tool, set Require approval to Ask all or Ask selected`）。
 - **★两处静默失效**：实例级"人工审核"关闭时，**护栏压根不运行**（不是拦不住，是没跑）；审批找不到人时**工具调用继续**，即 fail-open。
 - **★还有版本门槛与成熟度**：3.7.0 起才有，且处 Preview、官方明说别在生产依赖。
@@ -82,7 +76,6 @@ description: >-
 - **提升层**：工作流（纵深防御分层）+ 工具（审批路由）。
 
 ## r1394C-3 · 记忆注入只在"有人对话的持久会话"里发生：无头跑、心跳、子代理一律不注入
-
 - **来源**：docs.openclaw.ai/concepts/active-memory/how-it-works（243,344 B，同轮实拉；逐串命中 `Surface / Runs active memory?` 表中 `Headless one-shot runs No` / `Heartbeat/background runs No` / `Sub-agent/internal helper execution No` / `Inter-session messages and child completion deliveries do not run Active Memory ... uses their typed delivery origin to skip recall` / `If the connection between the query and available memory is weak, it returns NONE and the main reply proceeds without extra context` / `Intentional no-intent skips and unavailable recall add only a fixed, bounded outcome note` / `escalate Default. Run only for recall intent when lane 1 has no strong hit` / `off Disable deep recall ... The rule-based trusted-trigger lane remains available in off mode` / `It cannot widen Remember across conversations: that product setting remains private-only even when advanced Active Memory is allowed in groups or channels`）。
 - **★两段式触发**：先走**规则式可信触发**，命中强匹配就直接注入**有界隐藏上下文**；弱匹配才问"是否有回忆意图"，有意图才起**深度回忆子代理**（只能调配置好的回忆工具），无相关就返回 `NONE`，主回复照常进行。
 - **★注入面是有白名单的**：持久 UI/网页会话、同一持久会话上的其它交互渠道才跑；**无头一次性、心跳/后台、通用内部 agent 命令、子代理/内部 helper** 全都不跑；**跨会话消息与子完成投递**即使出现在可见会话里也不跑（靠 typed delivery origin 跳过），之后的人工消息才恢复资格。
@@ -92,7 +85,6 @@ description: >-
 - **提升层**：模型（上下文注入面）+ 可复用 Skill（记忆可用性判定）。
 
 ## r1397B-3 · 工具发现面：语义检索胜过翻目录，命中不够就返回空，不许凑（来源：Activepieces《Tool search》`https://www.activepieces.com/docs/mcp/tool-search`，180,493 B，2026-12-17 r1397B 实拉；逐串命中 `Tool search lets an AI agent find the right piece action or trigger by describing the task in plain language. Instead of paging through a catalog of hundreds of pieces, the agent calls` / `descriptions written specifically for agents. At query time the task description is embedded and compared against that index, and matches below a relevance threshold are dropped rather than padded` / `an empty result genuinely means nothing in the catalog fits, so the agent can say` / `Lexical catalog search — the tools stay available, but matches are keyword-based` / `If either is missing, tool search serves keyword mode instead of failing` / `The search index is built automatically on startup and kept in sync with the piece catalog`）
-
 - **★工具多了不靠"全量挂载"，靠"按任务描述检索"**：目录上百个件时不翻页，agent 用**自然语言描述任务**检索动作/触发器；索引是**专为 agent 写的描述**的嵌入，查询与索引比相似度。
 - **★阈值以下直接丢弃、绝不补齐**：低于相关度门槛的匹配被丢掉而不是"凑几条"，**空结果是真的没有**——agent 可以据此回答"目录里没有能干这事的件"，而不是硬用一个相似件。→ 判据：给 agent 的工具检索接口，宁可空也不许填充 Top-K。
 - **★检索失败降级为关键词，不是报错**：向量扩展缺失时**保留工具可用性、切关键词模式**（先保证能干活），索引在启动时自动建并与件目录同步，无需手工维护。
@@ -101,7 +93,6 @@ description: >-
 - **提升层**：工具（工具发现接口）／工作流（"先检索再装配"的顺序）／可复用 Skill（工具多时的装配流程）。
 
 ## r1400B-2 · 提问工具的可得面与降级：只有 primary 会话能问，没有提问面的通道退回普通文本（来源：docs.openclaw.ai `tools/ask-user.md`，16,147 B，2026-12-17 r1400B 实拉；逐串命中 `ask the human one to three structured questions` / `It is for decisions that genuinely belong to the user, not routine confirmation or information the agent can derive` / `Hidden subagents, ACP sessions, and other non-primary runs do not receive it, and an explicit tool denial still takes precedence` / `the agent asks in ordinary plain text instead of calling ask_user` / `Skipped or expired questions keep their wording alongside the outcome` / `A pending question from a direct child session also docks in the parent chat, marked Asked by` / `Answering a question does not grant the agent additional permissions` / `The agent must not add an Other option to the authored option list` / `Never answer ask_user with a credential`）
-
 - **★只问“真属于用户”的决策，最多 1–3 个结构化问题**；例行确认、以及能从请求/代码/默认推出的信息不许占用提问位。
 - **★可得面是硬边界**：只有 primary 会话（含可见子会话）在支持提问的表面上才有；**隐藏子 agent、ACP 会话与其他非 primary 运行拿不到**，显式工具禁用优先。
 - **★没有提问面的通道要降级**：ACP 桥、iMessage、Mattermost、Signal、WhatsApp 等改**用普通文本提问**（审批反应是另一套，仍然可用）。
@@ -498,3 +489,12 @@ description: >-
 ## r1580B-2 授权按工具身份，不按名字：别名匹配会越权
 
 - 见 references/knowledge-base.md §r1580B-2（授权按工具身份不按名字，别名撞名即越权）。
+## r1581C-2 · 名字解析命中多个就是失败：不许取第一个；比较前先归一大写与标点（来源：同上 `releases/2026.12.16`，逐串命中 `Stops ClickClack from sending to the first match when several workspaces or channels share a name` / `Choose a unique name or one of the IDs shown in the error` / `Applies the receiving Telegram bot’s group rules even when account names differ only in punctuation or capitalization` / `IMAP no longer skips otherwise eligible mail just because the trusted authentication server’s name differs in capitalization`）
+
+- **★“取第一个匹配”= 静默发错人**：多个工作区/频道同名时，按名字解析到第一个，会把消息投进错误的目标，而且**没有任何报错**。正确做法：**歧义即失败**，报错里列出候选及其 ID，要求用唯一名或 ID 重试。
+- **★“找不到”与“有歧义”是两种错误，不能合一**：前者该建议新建，后者该建议指定。把两者都落到“回退第一个”是最常见的错。
+- **★比较前归一化**：账号名只在标点或大小写上不同（`ops-team` / `Ops Team`）、受信服务器名大小写不同，都不该被当成两个不同的目标。归一化规则要**只用于匹配**，展示与存储仍保留原名（否则重命名会改坏外部引用）。
+- **★规则取自接收方**：群规则按**接收它的那个 bot/账号**来判定，不是按发起方——同一条消息换一个 bot 投递，适用的规则就变了。
+- 与“路由 first-match”分工：路由场景“第一个匹配独占请求”是对的（有序规则表）；**目标解析场景取第一个是错的**——前者是在规则表里选一条，后者是在同名的多个实体里蒙一个。
+- **提升层：工具（标识解析）／可复用 Skill（命名解析检查项：归一化、歧义、候选 ID）**。触发词：同名、歧义、取第一个、大小写、标点、ID 提示、目标解析。
+

@@ -498,3 +498,11 @@
 - **★时间边界要显式**：引用机器人最近消息算提及，但**引用"上次网关重启之前"的消息不算**——重启是一条硬边界，跨越它的上下文不予采信。
 - **判重**：`durable` 0 命中 · `retry-limit-exceeded` 0 命中 · `符号链接` 3 处均指"路径穿越风险"，未涉及凭据文件拒绝 symlink · `死信` 与 r1570B-3 的幂等窗同层但那条讲"签收不下发"，本条讲"回执分级 + 死信分档"。重叠约 25%。**提升层**：工作流（投递契约）／工具（响应头即状态）。
 - 触发词：x-openclaw-delivery-accepted、durable 回执、retry-limit-exceeded、立即死信三类、crash replay。
+
+## r1581C-3 · “已交付”要落成持久标记：重启后不得把同一条最终回复再生成一遍（来源：同上 `releases/2026.12.16`，逐串命中 `Fixes the Gateway generating a command’s final reply again after a restart when it had already handed the reply off for delivery` / `Recovers queued Telegram messages and captioned photos after a Gateway restart interrupts reply preparation, without asking the sender to resend them`）
+
+- **★“交给投递”与“投递完成”之间要有一个持久位**：回复一旦移交给投递队列，就必须写下“这条已经交付”的持久记录；否则进程重启后，恢复流程会把同一请求当成“还没回复”，**再生成一遍**，用户收到两条内容不同的最终回复。
+- 两类恢复必须分开：**回复准备被打断（还没交付）→ 恢复并继续，不要求用户重发**；**已交付 → 绝不重生成**。判据：查状态用的是持久位，不是内存里的“我发过了”。
+- 落地要点：交付标记与消息内容同一次写入（或同一事务），不能“先发后记”——先发后记在中间崩溃就会重发。
+- **提升层：工具（交付幂等标记）／工作流（重启恢复分类）**。触发词：重复回复、重启、交付幂等、恢复队列、已发送标记。
+
