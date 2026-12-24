@@ -611,3 +611,15 @@
 - **事实**：回复流式输出时从斜杠菜单点 Stop，**未发送的跟进与引用回复都保留**（#220094）；聊天设置或历史加载期间点 Stop，未发送的跟进**保持暂停**，而 Retry **只放行你选中的那一条**（#222599）。
 - **★判据：停止 = 暂停队列，不是清空队列；恢复要逐条授权**——① Stop 只中止当前生成，已写好的下一条跟进与引用不能当垃圾清掉；② 加载态下的 Stop 让队列保持暂停而不是被吞；③ 重试按条放行，别一按 Retry 把整队一起发出去。
 - **提升层**：工作流（队列暂停与恢复）/ 可复用 Skill（停止语义）。触发词：Stop keeps unsent follow-ups、quoted reply、paused while loading、Retry releases only chosen、逐条重试。
+
+## r1593C-2 · 反复重启对每个投递前中断的合格 run 最多补一次；补跑再断：一次性结束、重复等下一槽（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #217118）；逐串命中 `Repeated Gateway restarts trigger at most one replacement for each eligible scheduled agent run interrupted before delivery / If another restart interrupts the replacement, a one-time job ends and a recurring job waits for its next regular slot / A replacement cannot undo actions the interrupted run already took`）
+
+- **事实**（#217118）：反复的 Gateway 重启，对每个「**投递前被中断**的合格计划 agent run」**最多触发一次替代 run**；可能已启动的插件命令跳过；**替代 run 不能撤销被中断 run 已做过的动作**；若替代 run 又被一次重启打断，**一次性任务就此结束，重复任务等下一个正常槽**（与普通错误重试分开）。
+- **★判据：自动补偿要有次数上限，第二次失败就回到常规节奏**——① 每个中断最多补一次，别让重启循环放大成无限重跑；② 明确写出替代不保证回滚已发生的副作用；③ 第二次中断：one-shot 结束、recurring 等正常排期，而不是继续追加重试。
+- **提升层**：工作流（重启补偿上限）/ 可复用 Skill（重试预算）。触发词：Repeated Gateway restarts、at most one replacement、interrupted before delivery、replacement cannot undo、waits for its next regular slot。
+
+## r1593C-3 · CLI 未收到任何输入前失败：未读 webhook 通知留给下一次合格 run；可能已被他人看到的跳过（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #218615 / #222280）；逐串命中 `Recurring automations keep unread webhook notices for the next eligible run if the CLI fails to start or refuses input before receiving any of it / OpenClaw skips notices a plugin or another recipient may already have seen`）
+
+- **事实**（#218615 / #222280）：重复自动化在 **CLI 启动失败、或在收到任何输入之前就拒绝输入**时，把**未读的 webhook 通知保留**给下一次合格的 run；但**可能已被某个插件或另一个收件人看到的通知会跳过**。
+- **★判据：能重投的前提是「确认还没被消费」**——① CLI 根本没收到输入＝未消费，可以留给下一轮；② 一旦可能已被插件/他人看见，就不重投（宁可漏也不重复打扰）；③ 把「没启动」与「收到一半拒绝」区分开，后者不算未消费。
+- **提升层**：工作流（通知投递语义）/ 可复用 Skill（at-most-once 优先）。触发词：unread webhook notices、fails to start or refuses input before receiving any of it、skips notices、may already have seen。

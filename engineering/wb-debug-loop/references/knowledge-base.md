@@ -5722,3 +5722,9 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **事实**（#224294）：Mac 节点现在会在「命令策略不可用」时直说，而不是弹审批；审批超时会指出是哪一步超时；连不上伴随 App 时给出带正确 profile 的启动法。提交之后回包丢了或超时，先查命令是否已经跑了再重试。技术细节：策略拒绝（policy denial）= 命令没启动；`get` 超时是「读策略」超时，`commit` 超时是「最终授权」超时；Mac 不自动重试不确定的提交。
 - **★判据：报错的第一件事是把「不可用 / 等批准 / 已拒绝 / 超时」四种状态分开**——策略读不到时弹审批是在问一个没人能答的问题；两种超时混着报就不知道回滚还是等；不确定是否已执行的提交自动重试 = 可能双发。
 - **提升层**：工作流（审批/策略错误语义）。触发词：command policy is unavailable、policy denial、get timeout 读策略、commit timeout 最终授权、uncertain submission 不自动重试。
+
+## r1593C-6 · worktree 缺失应在模型运行前拦截：报缺失/退役/不匹配而非文件路径错误；先恢复工作区再重试，暂停过的另行启用（来源：openclaw releases 2026.12.15 §Automations and Scheduling（#220840）；逐串命中 `When a missing managed worktree stops an automation before the model runs, run history now says the worktree may be missing, retired, or mismatched instead of showing a file path error / Restore a missing workspace before retrying. If the automation was paused, re-enable it separately`）
+
+- **事实**（#220840）：受管 worktree 缺失导致自动化**在模型运行之前**停下时，run history 现在会说 worktree **可能缺失、已退役或不匹配**，而不是只显示一个文件路径错误；恢复：**先恢复缺失的 workspace 再重试**；如果自动化已被暂停，要**另行重新启用**。
+- **★判据：定位缺失类故障要先给「状态判断」而不是原始路径报错**——① 错误文案列可能状态（missing / retired / mismatched），比一句 ENOENT 更可操作；② 恢复动作分两步：补回工作区 → 重试；③ 「暂停」是独立开关，恢复工作区不会自动解除暂停。
+- **提升层**：工作流（故障归因与恢复步骤）/ 可复用 Skill（报错可操作化）。触发词：missing managed worktree、missing / retired / mismatched、instead of showing a file path error、Restore a missing workspace before retrying、re-enable it separately。

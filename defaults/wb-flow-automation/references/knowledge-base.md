@@ -590,3 +590,9 @@
 - **事实**（#219229）：排进队列的 follow-up 原本会丢掉自己属于哪个聊天，插件无法把它们投回正确的会话（Telegram、飞书都中招）；修后队列条目自带原会话。
 - **★判据：排队时就要把「投递目标」写进条目**——只要经过队列或异步投递，发送方/会话 ID 就是消息的一部分，不能等到发送时再「猜当前会话」（那时用户可能已经切走）。
 - **提升层**：工作流（队列路由）／工具（消息定向）。触发词：queued follow-ups、original chat attached、deliver to the right conversation、Telegram/Feishu。
+
+## r1593C-1 · 运行中只改名称/超时/模型/cron 表达式，一次性 watcher 成功后仍停；改任务/权限/时区会排替代 run（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #219506 / #223876）；逐串命中 `A run-once watcher can now stop after success even if you changed just its cron expression, name, timeout or model during the run / Changing only the delivery destination can also preserve completion after successful delivery if the source and permissions remain equivalent / Changing the task, permissions, time zone or stagger, or changing both timing and delivery requirements, can leave a replacement scheduled`）
+
+- **事实**：run-once watcher 成功后**仍能停**，即使运行期间只改了它的 cron 表达式、名称、超时或模型；**只改投递目标**且来源与权限保持等价时，成功投递后也能保住完成态；改**任务、权限、时区或 stagger**，或**同时改时间与投递要求**，则可能留下一个**替代 run（replacement）**。
+- **★判据：判断「运行中编辑」会不会复活任务，看改的是身份/约束还是外观**——① 改名、超时、模型、cron 写法属外观/参数，不撤销「已完成」；② 任务内容、权限、时区、stagger 是实质约束，改了就要按新约束重排；③ 同改时间+投递两项也视为重排。
+- **提升层**：工作流（在飞编辑语义）。触发词：run-once watcher、changed just its cron expression、replacement scheduled、delivery destination、stagger。

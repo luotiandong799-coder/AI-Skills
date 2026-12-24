@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.18
+version: 1.471.19
 agent_created: true
 module: RI
 modules: RI,TI
@@ -9,7 +9,6 @@ modules: RI,TI
 # wb-debug-loop（排障：按纪律走，不靠猜）
 来源：mattpocock/skills 的 `diagnose` 技能（重现 → 最小化 → 假设 → 工具 → 修复 → 回归测试）+ 通用调试纪律。提纯为本地循环。
 **核心判断：改不动的 bug，几乎都是"还没复现就先改了"。** 定位是证据工作，不是灵感工作。
-
 > 正文预算管理：「数据钉定（input pinning）与局部执行（partial execution）：」（全文已零删减下沉 references/knowledge-base.md §下沉·数据钉定（input pinning）与局部执行（partial execution）：）
 > 正文预算管理：「读侧先行的灰度升级律；原文已下沉 references/knowledge-base.m」（全文已零删减下沉 references/knowledge-base.md §下沉·读侧先行的灰度升级律；原文已下沉 references/knowledge-base.m）
 ## 守卫读不懂载荷时须「阻塞」而非「跳过」：序列化失败属 fail-closed 于工具门，跳过等于默认放行（全文见 references/knowledge-base.md §下沉·守卫读不懂载荷；触发词：守卫读不懂阻塞、序列化失败阻塞、PreToolUse 跳过改阻塞、v2.1.288）
@@ -497,3 +496,4 @@ modules: RI,TI
 - **r1587A-4** worker 停止的报错必须点名丢的是哪把 state lock 与原因（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224279）；逐串命中 `reporting only that a worker stopped instead of identifying which state lock it lost and why`）→ 全文见 references/knowledge-base.md §r1587A-4；本行仅留路由。
 - **r1591B-2** 升级被别的服务挡住时要点名是谁并给恢复指引，不能误报成「数据库迁移失败」（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Identifies the Gateway or node service blocking an update and shows recovery guidance instead of reporting a failed database migration.`）→ 全文见 `references/knowledge-base.md` §r1591B-2；本行仅留路由。
 - **r1592A-2** 命令策略不可用≠待你批准：报清是哪一步超时（get=读策略 / commit=最终授权）；不确定的提交不自动重试（来源：openclaw releases 2026.12.15 §Native Apps（PR #224294）；逐串命中 `command policy is unavailable rather than asking for approval / a `get` timeout concerns the policy read and a `commit` timeout concerns final authorization / does not automatically retry an uncertain submission / check whether the command ran before trying again`）→ 全文见 `references/knowledge-base.md` §r1592A-2；本行仅留路由。
+- **r1593C-6** worktree 缺失应在模型运行前拦截：报缺失/退役/不匹配而非文件路径错误；先恢复工作区再重试，暂停过的另行启用（来源：openclaw releases 2026.12.15 §Automations and Scheduling（#220840）；逐串命中 `When a missing managed worktree stops an automation before the model runs, run history now says the worktree may be missing, retired, or mismatched instead of showing a file path error / Restore a missing workspace before retrying. If the automation was paused, re-enable it separately`）→ 全文见 `references/knowledge-base.md` §r1593C-6；本行仅留路由。

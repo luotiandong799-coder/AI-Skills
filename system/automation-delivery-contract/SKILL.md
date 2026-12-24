@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.24
+version: 1.40.25
 agent_created: true
 module: SI
 modules: SI
@@ -34,14 +34,12 @@ description: >-
 - **★跨 agent 不落两边**：目标会话属于另一个 agent 时，消息发出去但两个 agent 的会话都不追加——避免把别人的上下文污染成自己的。
 - **★目的地只在送达后固化**：目标会话创建与"记住的路由"仅在确认送达后才写；新建目的地继承源会话的沙箱策略。
 - **判据**：出现"结果进了错误的会话"或"两边都能看到"⇒ 查写入归属规则；出现"路由莫名其妙变了"⇒ 查是否在未确认送达时就固化了目的地。**提升层**：工作流（会话写入归属）/ 工具（路由固化时机）。
-
 ## r1391B-1 · 告警的"去重"只在邮件侧：同一错误同流 24h 一封，而错误监听器收到每一条重复
 - **来源**：Pipedream《Handling Errors》（pipedream.com/docs/workflows/building-workflows/errors.md，9,850 B，2026-12-17 r1391B 实拉；逐串命中 `Pipedream only sends at most one email, per error, per workflow, per 24 hour period` / `if it continues to throw that same TypeError, we won't email you about the duplicate errors until the next day` / `If a different workflow throws a TypeError, you will receive an email about that` / `duplicate errors are sent to any workflow listeners` / `any unhandled errors will not raise errors as emails, nor are they forwarded to error listeners`）。
 - **★去重口径**：默认系统邮件＝每错误×每流×24h 一封；换一条流或换一种错误码则重新发；自定义 `$error` 监听器**不去重**，每条重复都进事件流。
 - **判据**：收到一封告警不等于"只错了一次"——真实次数要么看监听器计数，要么看 REST 错误列表（最近 100 条）；只想被提醒一次就把监听器改成计数聚合，别把邮件的去重当成事实。
 - **★测试期静默**：编辑/测试阶段的未处理错误既不发邮件也不进监听器——"上线前怎么测都没报错"不能当作零故障证据。
 - **提升层**：工作流（告警口径与聚合）+ 可复用 Skill（故障计数的取数位置）。
-
 ## r1391B-2 · 并发即乱序：不设上限就没有到达顺序保证，限单 worker 才排队按序；节流是固定窗口不是间隔
 - **来源**：Pipedream《Concurrency and Throttling》（concurrency-and-throttling.md，8,821 B，同轮实拉；逐串命中 `events can be processed in parallel and there is no guarantee that they will execute in the order in which they were received. This can cause race conditions` / `they may both attempt to write data to the same row … one event can overwrite data from another event (and no error will be thrown)` / `limiting workflow concurrency to a single "worker" … unprocessed events will be maintained in a queue and processed by the workflow in order` / `fixed window throttling … invoked no more than once within a fixed 5-second time box. This doesn't mean that executions will occur 5 seconds apart` / `If the number of events emitted to a workflow exceeds the queue size, events will be lost … you'll receive an error email`）。
 - **★三件事**：① 并发不设限 ⇒ 无顺序保证，两个事件写同一行会互相覆盖且**不报错**（静默丢数据）；② 限到单 worker ⇒ 事件入队按序处理；③ 节流是**固定窗口**：设"5 秒 1 次"表示 5 秒时间盒内最多 1 次，不是"每次间隔 5 秒"（同一盒子边缘可能连发两次）。
@@ -497,3 +495,5 @@ description: >-
 - **r1592A-4** 以确认的成功为准：原始回复被确认成功即清掉旧的「未发送/重发」，哪怕离线重试失败过；确认失败才恢复重发入口（来源：openclaw releases 2026.12.15 §Native Apps（PR #219270 / #219160）；逐串命中 `clears “Reply not sent” and “Send again” when it confirms your original reply succeeded / even if an offline retry failed / confirms the reply failed`）→ 全文见 `references/knowledge-base.md` §r1592A-4；本行仅留路由。
 - **r1592C-1** 排队输入是否被取消要看回执（inputRunIds）；查不到回执不等于可以安全重试（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #217394）；逐串命中 `Pass `inputRunIds` to `getSessionMessages` to check receipts / A missing receipt doesn’t mean it’s safe to retry`）→ 全文见 `references/knowledge-base.md` §r1592C-1；本行仅留路由。
 - **r1593A-4** 停止不丢未发送的跟进与引用；重试只释放选中的那一条（来源：openclaw releases 2026.12.15 §Web UI（PR #220094 / #222599）；逐串命中 `Choosing Stop from the slash menu while a reply streams now keeps your unsent follow-up and any quoted reply / Stop now keeps unsent follow-ups paused while chat settings or history load, and Retry releases only the message you choose`）→ 全文见 `references/knowledge-base.md` §r1593A-4；本行仅留路由。
+- **r1593C-2** 反复重启对每个投递前中断的合格 run 最多补一次；补跑再断：一次性结束、重复等下一槽（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #217118）；逐串命中 `Repeated Gateway restarts trigger at most one replacement for each eligible scheduled agent run interrupted before delivery / If another restart interrupts the replacement, a one-time job ends and a recurring job waits for its next regular slot / A replacement cannot undo actions the interrupted run already took`）→ 全文见 `references/knowledge-base.md` §r1593C-2；本行仅留路由。
+- **r1593C-3** CLI 未收到任何输入前失败：未读 webhook 通知留给下一次合格 run；可能已被他人看到的跳过（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #218615 / #222280）；逐串命中 `Recurring automations keep unread webhook notices for the next eligible run if the CLI fails to start or refuses input before receiving any of it / OpenClaw skips notices a plugin or another recipient may already have seen`）→ 全文见 `references/knowledge-base.md` §r1593C-3；本行仅留路由。

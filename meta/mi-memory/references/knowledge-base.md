@@ -1771,3 +1771,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **事实**（#205205）：memory 指南专门解释了：**Gateway 读成功**（读得到 Gateway 的配置/状态）并**不意味着** agent 在所选 provider 下**能用 `memory_search` 或 `memory_get`**。
 - **★判据：连通/读取成功 ≠ 工具可用**——诊断记忆工具缺失时，要分开查「Gateway 能不能读」与「当前 provider 是否把这两个工具给 agent」；别把前者当后者的证据。
 - **提升层**：工具（记忆工具体验）/ 诊断（可用性分两层查）。触发词：successful Gateway read、does not mean、memory_search、memory_get、selected provider。
+
+## r1593C-5 · scratch notes 保存=全文替换：太长放不进 prompt 时先用 scratch_get 读全再替换（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #206848 / #219257）；逐串命中 `When a scheduled job’s scratch notes are too long for the prompt, the agent now gets instructions to read them in full with `scratch_get` before replacing them / Saving scratch notes replaces all their text, so include any existing notes you want to keep`）
+
+- **事实**：定时任务的 **scratch notes 保存是全文替换**——想保留旧内容就必须把它们一起写回去（#219257）；当 scratch notes **长到放不进 prompt** 时，agent 会收到指示：**先用 `scratch_get` 读全，再替换**（#206848）。
+- **★判据：覆盖写接口必须先读全再写**——① 明确「保存 = 替换所有文本」，不是追加；② 内容超过 prompt 预算时，不能凭记忆或截断版重写，先 `scratch_get` 拿全文；③ 写回时把想保留的旧笔记包含进去。
+- **提升层**：工具（scratch notes 接口语义）/ 工作流（读全再覆盖写）。触发词：scratch notes、replaces all their text、too long for the prompt、scratch_get、read them in full before replacing。

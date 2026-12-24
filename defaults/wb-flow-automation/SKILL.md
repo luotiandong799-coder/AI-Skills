@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.12
+version: 1.31.13
 module: OI
 modules: OI,EI
 ---
@@ -14,7 +14,6 @@ modules: OI,EI
 - **适用**：用 n8n / Make / Pipedream / Activepieces / Dify 搭个人自动化（定时抓取、表单/webhook 触发、跨应用写入、通知推送），以及这些流程的报错排查、并发与队列调参、子流程拆分、平台迁移。
 - **不适用**：长事务的 Saga 补偿、断点续跑、死信队列设计 → 走 `ei-reliability`；子 agent 委派与回执 → 走 `wb-subagent-delegation`；平台选择只涉及"装什么工具"的治理 → 走 `wb-tool-governance`。
 - **硬规则**：任何"自动写外部系统"的流程，先定**幂等键 + 并发度**，再谈重试；平台默认值几乎都不是"有序执行"。
-
 ## r1354A-1 · 错误工作流的告警证据链是残缺的：触发节点出错时没有 execution.id/url，只有 retryOf 才带重试标记
 - **★错误处理是一个独立工作流，不是主流程里的一个分支**：n8n 在工作流设置里指定 Error Workflow，它必须以 `Error Trigger` 开头，可被多个工作流复用（`The error workflow must start with the Error Trigger` / `You can use the same error workflow for multiple workflows`）。→ 判据：**告警逻辑集中一份，别在每个流程里各写一遍通知节点**。
 - **★三类字段不是"总是有"**：`execution.id` 与 `execution.url` 都依赖"执行已落库"，而**主流程的触发节点自身失败时工作流根本没执行**，这两个字段直接缺失；`execution.retryOf` 只在"这次是失败执行的重试"时出现（`requires the execution to be saved in the database` / `only present when the execution is a retry of a failed execution`）。
@@ -497,3 +496,4 @@ modules: OI,EI
 - **r1587C-4** 工具中途重载：已创建过哪些自动化要记账，同一计划不建两份（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Keeps track of which automations an agent has already created so it can finish the same plan if its tools reload mid-task`）→ 全文见 references/knowledge-base.md §r1587C-4；本行仅留路由。
 - **r1590C-1** 静默自动化别把子代理的原始答复当本轮结果发出去或记成 run summary（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes silent scheduled automations that collect a child result through Code Mode `agents.run()` and finish with `NO_REPLY` still posting the child's raw answer and saving it as the run summary.`）→ 全文见 `references/knowledge-base.md` §r1590C-1；本行仅留路由。
 - **r1591C-4** 排队的 follow-up 必须钉住原会话：插件投递按「排队时的聊天」定向，不然会发到错的会话里（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps the original chat attached to queued follow-ups so plugins can deliver them to the right conversation, including on Telegram and Feishu.`）→ 全文见 `references/knowledge-base.md` §r1591C-4；本行仅留路由。
+- **r1593C-1** 运行中只改名称/超时/模型/cron 表达式，一次性 watcher 成功后仍停；改任务/权限/时区会排替代 run（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #219506 / #223876）；逐串命中 `A run-once watcher can now stop after success even if you changed just its cron expression, name, timeout or model during the run / Changing only the delivery destination can also preserve completion after successful delivery if the source and permissions remain equivalent / Changing the task, permissions, time zone or stagger, or changing both timing and delivery requirements, can leave a replacement scheduled`）→ 全文见 `references/knowledge-base.md` §r1593C-1；本行仅留路由。

@@ -2986,3 +2986,9 @@
 - **事实**（#221895）：Knowledge 召回**时间用尽时**，会**跳过不必要的聊天历史拷贝**，并**报告被跳过的查找（skipped lookups）或缺失的 pinned index**，而不是再报一次超时。
 - **★判据：超时后的降级要「省掉可省的，说清没查的」**——① 先砍不影响的拷贝/复制；② 被跳过的查找必须**显式报告**，让调用方知道结果不完整、缺的是哪类索引；③ 「又超时一次」不提供信息量，报告缺口才有。
 - **提升层**：工作流（超时降级）/ 输出校验（不完整要明示）。触发词：Knowledge recall runs out of time、skips unnecessary chat history copies、skipped lookups、missing pinned index。
+
+## r1593C-4 · IMAP watcher 对超 1 MiB 邮件告警并跳过，原件留邮箱不自动重试，让后续邮件先进来（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #223830）；逐串命中 `The IMAP watcher warns and skips messages reported over 1 MiB so later mail can arrive, leaving the originals in your mailbox without automatically retrying them`）
+
+- **事实**（#223830）：IMAP watcher 对**报告超过 1 MiB 的邮件**给出警告并**跳过**，好让**后面的邮件能进来**；原件留在邮箱里，**不自动重试**。
+- **★判据：单条毒丸不许堵死整条队列**——① 超限条目明确告警+跳过，先保后面的正常消息；② 原件保留在源头，不删不改，人可事后处理；③ 不自动重试确定性超限（重试只会再堵一次）。
+- **提升层**：工具（邮件监听）/ 工作流（毒丸隔离）。触发词：IMAP watcher、skips messages reported over 1 MiB、so later mail can arrive、leaving the originals、without automatically retrying。
