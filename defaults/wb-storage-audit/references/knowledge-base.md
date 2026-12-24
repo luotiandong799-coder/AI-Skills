@@ -383,3 +383,6 @@
 ## r1579A-3 · 备份排除可重建缓存的两个前提（docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `Skips the reinstallable pnpm cache at the top of the state folder` / `Configured workspaces inside it stay included` / `refill .pnpm-store after restoring`）：把包缓存排除在备份外是对的（体积大、可重下），但它成立有两个前提。判据——**① "可重建"必须给出重建命令与前提**（联网执行 `pnpm install` 回填，离线环境就得单独留缓存），没写回填路径的排除等于删数据；**② 排除粒度按"顶层已知缓存目录"**，不能因某目录大就整棵砍——用户配置在里面的工作区必须保留；**③ 排除项要能被识别为"预期缺失"**，否则下次巡检会把它报成损坏。反例：为省空间把整个 state 减去缓存目录，恢复后工作区也没了。**提升层：工作流（备份范围判定）／工具（可重建性证明）**。触发词：可重建缓存、pnpm store、排除备份、回填命令、配置工作区。
+
+## r1580A-5 索引身份绑权重指纹：同路径不等于同模型
+- **★`rebuilds the index when the weights change`**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `rebuilds the index when the weights change` / `replacing a managed llama.cpp embedding model at the same URL or file path`）：在同一 URL 或文件路径上替换嵌入模型，旧向量与新向量不在同一空间，检索结果会变成“看起来有结果但都不相关”。→ 判据：**索引身份必须绑权重指纹（hash/版本），不能绑路径或模型名**；换权重即失效重建，旧的自定义索引需一次性重建（会产生 provider 成本，要提前告知）。**提升层**：工具（索引失效判据）／工作流（换模型即重建）。触发词：embeddings、weights change、同路径替换、索引重建、向量空间不一致。

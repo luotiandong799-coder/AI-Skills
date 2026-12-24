@@ -7821,3 +7821,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 ## r1578A-2 · 告警清零不等于对象已恢复：警告是「当时那条检查」的结论
 
 - 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Clears stale warnings after a later core update completes plugin maintenance` / `Check previously affected plugins separately because a cleared warning doesn’t confirm every plugin recovered` / `Updates can also skip repacking local archives supplied by full path`）：一条告警记录的是**某次检查在某时刻的判定**，不是对象本身的状态。后续动作把这条告警清掉，只证明"这条告警过期了"，不证明被它指过的对象已经恢复。判据——**① 恢复证据必须按对象逐个取**（该对象自己的加载/运行/健康输出），不能拿"告警列表为空"当全体通过；**② 同一批动作可能只覆盖一部分**：上层维护完成不代表下层每个对象都被重建（跳过按全路径提供的本地包就是典型），被跳过者的旧状态会原样留着；**③ 报告写清"清了什么告警"而不是"修好了什么"**，否则下游会把两件事混成一件事。反例：面板全绿就宣布修复完成，实际只是没人再报。**提升层：输出校验（证据归属）／工具（健康状态读取）**。触发词：警告已清除、告警消失、面板全绿、恢复证据、逐个对象复查。
+
+## r1580A-4 完成状态只能在读完全部分页后置位
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `marking a new or changed note as imported after reading only its first page`）：**只读了第一页就把条目标记“已导入/已完成”**会造成永久静默漏内容——后续不会自愈，之前判完成的项不会自动重查。判据：① 完成位只能在全部分页/分段读完后置；② 读取中断要记“部分读取＋已读页数”，不能落完成态；③ 发现判定逻辑改过，必须**显式重置**受影响条目的完成位再重跑，不能指望它自己回头。→ 反例：靠“已完成”清单证明覆盖，而清单本身是只读一页时写的。**提升层**：输出校验（完成态语义）／工作流（重置再重跑）。触发词：first page、imported、部分读取、完成位、不自动重查。

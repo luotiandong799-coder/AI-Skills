@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.32
+version: 1.17.33
 module: SI
 modules: SI,EI
 ---
@@ -175,7 +175,6 @@ modules: SI,EI
 - **★验收四查，缺一不算修好**：① 健康探针（`repair --check-only`）通过；② `fts_stale` 标记查不到行；③ 三个 FTS 同步触发器齐在；④ 规范行数（sessions/messages）**不下降**。
 - **★先 `--inspect-only` 判可恢复性，再决定恢复还是回滚快照**：可恢复走 `recover --source … --output …` 另存新库，不可恢复才回退 `state-snapshots/` 里最新快照；两条路都不允许在坏库上原地"修一修试试"。
 - **判据**：修完检索仍不可用 ⇒ 触发器没回；行数对不上 ⇒ 恢复时丢了规范数据；修复窗口里还有进程连着 ⇒ 流程没闭环。**提升层**：工作流（恢复流程）／可复用 Skill（修复验收检查单）。触发词：admission lock、snapshot-and-promotion、--inspect-only、four checks、row counts must not decrease。
-
 
 ## r1401C-3 · 状态修复要可重入：先报因再报路径、有界批+游标完成后推进、中断可对同一状态重跑、移植前 preflight 直接拒（来源：docs.openclaw.ai `gateway/doctor/state-and-sessions.md`，50,328 B，2026-12-17 r1401C 实拉；逐串命中 `Doctor reports the cause before the database location so path redaction preserves the diagnosis` / `preserve the database and its SQLite sidecars, resolve the reported cause, then rerun openclaw doctor --fix against the same state and configuration` / `repair scans compressed events without retaining the whole scan in the JavaScript heap` / `Repairs commit bounded batches and advance the existing resume cursor only after a session finishes` / `An interrupted repair can be rerun against the same state` / `adds no schema change and needs no larger Node heap` / `Port preflight names any pending declared legacy migrations and refuses until they are complete` / `Doctor records an intentional non-outcome for these SQLite-only migrations and leaves the engine anchor alone`；全库 `可重入修复` 0 · `resume cursor` 0 · `先报因再报路径` 0）
 
@@ -422,7 +421,6 @@ modules: SI,EI
 - **★修复纪律**：先停 Gateway 再 `doctor --fix` 或还原；`openclaw-quarantine.sqlite`（记录哪些库损坏）不许删；主库丢了但 `-wal`/`-shm` 还在，要先补回主库再迁移；btrfs 上用 `chattr +C`（NOCOW）防 CoW 碎片拖慢写入。
 - → **提升层**：工作流（损坏排查判定顺序）／工具（full-integrity-check、preflight）／可复用 Skill（"先分级再动手"检查项）。触发词：no-proof≠损坏、degraded、503 Retry-After、quarantine 不许删、-wal/-shm 孤儿、NOCOW、full-integrity-check。
 
-
 ## r1566A-2 · "状态目录"是凭据而不是数据：明文令牌、网络盘 SQLite、单属主三条红线（来源：docs.openclaw.ai `install/docker/networking-and-storage` 242,117 B HTML / 5,921 字正文，2026-12-23 r1566A 一手实拉；逐串命中 `OAuth tokens are stored as plaintext in the config directory. Treat it and its backups as credentials` / `OPENCLAW_AUTH_PROFILE_SECRET_DIR` / `Keep it separate from the config directory` / `Network mounts (NFS, SMB, or CIFS) can corrupt SQLite databases, and a named volume can still use a network driver` / `Run only one Gateway per state volume` / `stop the Gateway, back up the state, move the whole state directory and any custom database paths to local storage, then start again` / `If the disk fills up, check media/, logs/, the SQLite databases, and installed plugins in the config directory`）
 
 - **★配置目录要当凭据审计，不是当数据目录审计。**`openclaw.json` 同目录里放着 **明文 OAuth token、`.env`、数据库、登录态与已装插件**——官方原话是"把它和它的备份当凭据对待"；唯一加密的旧 OAuth 恢复钥放在**另一个目录**（`OPENCLAW_AUTH_PROFILE_SECRET_DIR`，`/home/node/.config/openclaw`），且**要刻意与配置目录分开**。→ 判据：报"磁盘占用"时，凡是落在这个目录里的文件，**报告措辞要按敏感处理**（不贴内容、不外传备份、不把备份丢进同步盘）；"备份配置目录"等于"备份凭证"。
@@ -486,3 +484,6 @@ modules: SI,EI
 ## r1579A-3 · 备份可排除"可重建的缓存"，但必须写清回填路径；配置在缓存目录里的工作区不能跟着排掉
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `Skips the reinstallable pnpm cache at the top of the state folder` / `Configured workspaces inside it stay included` / `refill .pnpm-store after restoring`）：把包缓存排除在备份外是对的（体积大、可重下），但它成立有两个前提。判据——**① "可重建"必须给出重建命令与前提**（联网执行 `pnpm install` 回填，离线环境就得单独留缓存），没写回填路径的排除等于删数据；**② 排除粒度按"顶层已知缓存目录"**，不能因某目录大就整棵砍——用户配置在里面的工作区必须保留；**③ 排除项要能被识别为"预期缺失"**，否则下次巡检会把它报成损坏。反例：为省空间把整个 state 减去缓存目录，恢复后工作区也没了。**提升层：工作流（备份范围判定）／工具（可重建性证明）**。触发词：可重建缓存、pnpm store、排除备份、回填命令、配置工作区。
+
+## r1580A-5 索引身份绑权重指纹：同路径不等于同模型
+- **★`rebuilds the index when the weights change`**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `rebuilds the index when the weights change` / `replacing a managed llama.cpp embedding model at the same URL or file path`）：在同一 URL 或文件路径上替换嵌入模型，旧向量与新向量不在同一空间，检索结果会变成“看起来有结果但都不相关”。→ 判据：**索引身份必须绑权重指纹（hash/版本），不能绑路径或模型名**；换权重即失效重建，旧的自定义索引需一次性重建（会产生 provider 成本，要提前告知）。**提升层**：工具（索引失效判据）／工作流（换模型即重建）。触发词：embeddings、weights change、同路径替换、索引重建、向量空间不一致。

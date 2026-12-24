@@ -981,3 +981,6 @@ modules: EI,TI
 ## §r1577A-2 · 审批要能读到"全文 + 不可见字符"，摘要与位移都能骗人（全文见 `references/knowledge-base.md` §r1577A-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `Choose Review full content to inspect the message and attachment data page by page` / `The dialog marks hidden characters that could disguise or reorder text` / `Lets you review complete MCP App messages, attachments, board prompts and file paths before approving them` / `Sends stop if the active conversation changes while delivery loads`）：审批对话框的摘要不足以支撑"批准"这个动作。判据三件套——**① 全文可读**（消息、附件、板提示、文件路径逐页可查，不是只给一行概述）；**② 不可见字符可见**（双向控制符之类能让显示顺序与实际字节不一致，必须标出，否则"我看到的"≠"我要批的"）；**③ 对象未变**（投递加载期间会话被切换就中止发送，别把 A 会话的批准落到 B 会话）。**提升层：工具（审批界面保真）／工作流（审批判据）**。
+
+## r1580A-2 批准粒度：批准“程序”不等于批准它被包管理器拉起
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `no longer also approves running it through a package manager`）：**批准一个程序，不再连带批准经 `npx` / `pnpm exec` 这类包管理器运行它**——包管理器是另一条命令，可能需重新批准；`Always allow here` 只覆盖相同参数与相同目录；仅按路径给的手工权限反而更宽。→ 判据：**审批键至少是（可执行体、调用方式、参数、目录）四元组**，只记程序名会把“经包管理器执行”当成已批；盘点已授权限时把“仅路径”标成最宽档。**提升层**：工具（审批粒度）／工作流（授权盘点）。触发词：npx、pnpm exec、always allow here、path-only permission。
