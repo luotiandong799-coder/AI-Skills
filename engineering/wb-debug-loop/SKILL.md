@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.13
+version: 1.471.14
 agent_created: true
 module: RI
 modules: RI,TI
@@ -32,7 +32,6 @@ modules: RI,TI
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1254C-3 · 账本式闭环：入口锁范围、失败回上游、出口三段证据齐了才许出结论（来源：GitHub `aels/redcat`·`README.md`（SHA `5cf01299ebbe7656b3eb5da600db848df1351f4c`，2026-12-12 r1254C 经 GitHub MCP 实拉）；逐串命中 `scope locked` 写前 0 / `RECON <-> ENUMERATE <-> VALIDATE -> EXPLOIT` / `append-only case ledger` / `SHA-256 hashed artifacts` / `every confirmed finding has observation + reproduction + impact` / `no provisional verdicts may remain` / `verify --report`）
-
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1255C-2 · 性能优化只改"慢的那 5%"：按自时间排序、跨边界只一次、每 5 条调用留出防特判，加速必须高过 A/A 噪声带（来源：GitHub `EL4CTEO/fast-anything`·`README.md`（SHA `050988d645f886b129b3c8e7983697af79cd2740`，2026-12-12 r1255C 经 GitHub MCP 实拉；逐串命中 `Rewrite the 5% that's slow` / `total and self time` / `is under 2% of the run is marked "time is in callees/I/O"` / `ports the outermost loop it can, so the app crosses into Rust once instead of millions of times` / `Every 5th call is held out from the agent` / `up to 500 real calls, plus edge cases (NaN, ±infinity, -0.0, empty, non-ASCII, bigger inputs)` / `A/A noise control` / `a failed replay switches that port back to the original` / `Inconclusive exits successfully` / `--calibrate`））
 
@@ -497,3 +496,4 @@ modules: RI,TI
 
 - 见 references/knowledge-base.md §r1581A-5（确认→复用→重建，重建前预告已配对设备要重配）。
 ## r1582A-3 · 重发安全判定要多路取证，且去重依赖“失败已持久化”；证明不了就保持 pending（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Retries queued messages after WhatsApp reconnects when OpenClaw can confirm nothing went out before the connection dropped` / `It won’t automatically resend a message that may have arrived in whole or in part` / `If a media reply and its text fallback both fail, OpenClaw checks both attempts before deciding whether a retry is safe` / `Reduces duplicate replies after an interrupted send when the channel confirms delivery but OpenClaw cannot clear the reply from the queue` / `The queue must save the failure for this protection to work` / `If the next delivery check is inconclusive, the reply may stay pending` / [#227753] / [#218867]；全文见 `references/knowledge-base.md` §r1582A-3，本行仅留路由）
+## r1584A-3 · 报错要指向真能解决的动作：别让用户为了一个“缺 token”去生成新 token（来源：docs.openclaw.ai/releases/2026.12.8（Web UI 段，缺失 token 报错指引条）；逐串命中 `missing-token error`／`openclaw dashboard`／`one-time sign-in link`；全文见 references/knowledge-base.md §r1584A-3，本行仅留路由）

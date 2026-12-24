@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.32
+version: 1.18.33
 agent_created: true
 module: SI
 modules: SI
@@ -137,7 +137,6 @@ description: >-
 - **提升层**：工具（trace 注入点与越界语义）／工作流（按请求分账的埋点方案）。触发词：request-scoped trace、128-character limit、connect frame ignored、spoof trace ancestry。
 
 ## §r1403C-2 · 工具结果配对的三种结局：移动、丢弃、补合成错误（来源：https://docs.openclaw.ai/reference/transcript-hygiene.md，25,430B，2026-12-17 r1403C 实拉；逐串命中 `synthetic error results` / `ambiguous extras are dropped` / `Neither placeholder proves that the tool did not run`）
-
 - **★先按"回合内出现序"配对，再改提供方 ID**：结果先绑到**每个 assistant 回合内的调用出现序**，然后才改写提供方 call ID；提供方 ID 在后续回合可能重复，所以**紧邻重复调用的结果必须跟着那次出现**，不能按 ID 全局匹配。
 - **★位移只在唯一归属时发生**：一个被错位的结果，**只有恰好一个未解决出现能拥有它**才移动；**歧义的多余结果直接丢弃**，**缺失的出现补一条合成错误结果**——宁可显式缺口，不做猜测性拼接。
 - **★合成结果的语义是"结果未知"**：它要求模型**只重试只读或可安全重复的操作**，可能已产生副作用的先核实现状再动；Responses 系保留自己的 `aborted` 占位；**两种占位都不能证明工具没运行过**。判据：把占位当"未执行"就会重跑有副作用的动作。
@@ -497,3 +496,4 @@ description: >-
 ## r1582A-1 · 队头阻塞的破法：缺外部依赖的消息必须让位，乱序代价要写明（来源：docs.openclaw.ai/releases/2026.12.17.md（114,456 B / 10,644 词，2026-12-24 r1582A 一手实拉）；逐串命中 `Fixes readable Matrix messages getting stuck behind a message waiting for decryption keys` / `keeps the older message across restarts and may process it after newer ones when the keys arrive` / [#227420]；全文见 `references/knowledge-base.md` §r1582A-1，本行仅留路由）
 ## r1582C-4 · 身份保真四则：转发不继承 owner、批量不抹平发送者、广播只给有读权限者、群规则不压个人覆盖（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `forwarded Android notifications cannot inherit human owner authority` / `inline widget prompts cannot execute operator commands` / `large inbound batches over 16 messages preserve linked sender roles` / `heartbeat broadcasts stay restricted to read-capable operators` / `IRC groups honor toolsBySender overrides instead of falling back to group rules` / [#210082] / [#210098] / [#210111]；全文见 `references/knowledge-base.md` §r1582C-4，本行仅留路由）
 ## r1583B-4 · 替代标识不得参与按类型设计的校验：没有手机号时的 sender ID 不能当手机号去比白名单（来源：docs.openclaw.ai/releases/2026.12.11（Messaging 段，WhatsApp 群 sender ID 条）；逐串命中 `Keeps WhatsApp group sender IDs when no phone number`／`without treating the ID as a phone number for allowlist checks`；全文见 references/knowledge-base.md §r1583B-4，本行仅留路由）
+## r1584A-5 · 显式断开要终止“链式”后续调度：在飞的一次可完成，但不得再排下一次（来源：docs.openclaw.ai/releases/2026.12.8（Native Apps 段，iOS 断开后仍排后台刷新条）；逐串命中 `explicitly disconnect`／`chaining another`；全文见 references/knowledge-base.md §r1584A-5，本行仅留路由）

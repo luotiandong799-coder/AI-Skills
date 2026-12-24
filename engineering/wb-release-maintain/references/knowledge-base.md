@@ -4316,3 +4316,14 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 ## r1579C-5 · 代码降级不回退配置迁移（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `configuration changes are not reversed automatically by a code downgrade`）：--fix 类工具会**就地改配置、迁移数据**；把代码降级后，配置仍是新格式，二者不配套就会出“程序在跑、行为不对”。判据——**① 回滚清单分三层**：代码 / 数据 / 配置，各有版本与回滚步骤；**② 回滚前先导出配置 diff**，否则无法分辨哪些字段是 --fix 改的；**③ “程序起来了但行为不对”先查配置版本**，不要继续降级；**④ 升级前留一份配置快照**，与数据快照同批。反例：降级后旧版读到新配置字段，静默用默认值覆盖用户设置。**提升层：工作流（回滚分层）／工具（配置快照）**。触发词：doctor --fix、配置不回退、三层回滚、配置快照。
+
+## r1584A-2 · 重装/更新不许动用户的本地分支与未推送提交：用 detached checkout 取远端 commit
+
+（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，Git 重装与 marker 校验两条）；逐串命中 `resetting the local branch`／`unpushed commits`／`.openclaw-launcher`）
+
+- **实证**：Bash Git 重装到**非 main 的命名分支**时，此前会**重置本地分支并丢弃未推送提交的引用**；修法是**用 fetched remote commit 的 detached checkout**，本地分支与未推送提交保持不动。同版还修了“未被跟踪的 `.openclaw-launcher` 标记文件会阻止精确 commit 重装”，而**真正的 tracked 改动与其他未跟踪改动仍然阻止**。
+- **★判据**：**工具性重装只应改“要装的东西”，不应改“用户的工作状态”**。分支指针、未推送提交、工作区改动都是用户资产；重装脚本没有资格动它们。
+- **★手法**：拿远端确切 commit 做 **detached checkout**——既装到目标版本，又不动任何本地引用。比起 “checkout 分支 + reset”，它把破坏面从“分支历史”缩小到“工作树”。
+- **★白名单式校验**：干扰检查要**按“是否影响目标”分级**：自己生成的 marker（`.openclaw-launcher`）不阻止；真实 tracked 改动与他人未跟踪文件仍然阻止。**白名单必须窄到具体文件名**，不能“看着像生成物就放行”。
+- **★自检**：操作前后各记录 `git rev-parse --abbrev-ref HEAD`、`git status --porcelain`、`git log @{u}..`，三者不变才算没动用户状态。
+- **提升层**：工具（detached 安装路径）／工作流（重装前后状态核对）／可复用 Skill（重装三不动：分支、未推送、工作树）。触发词：reinstall、update、reset --hard、detached。

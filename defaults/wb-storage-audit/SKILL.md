@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.36
+version: 1.17.37
 module: SI
 modules: SI,EI
 ---
@@ -490,3 +490,4 @@ modules: SI,EI
 ## r1582A-5 · 阈值守卫按可逆性选形态：可逆的只告警，批量合法操作不许被“会缩太多”挡住（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Fixes the CLI refusing to remove many or all of an agent’s message routes because the configuration file would shrink too much` / `openclaw agents unbind can still log a size warning` / `Routes you did not select stay in place` / [#227157]；全文见 `references/knowledge-base.md` §r1582A-5，本行仅留路由）
 ## r1583A-1 · 删除的判据是“谁还在用”和“名字是否真匹配”，不是年龄；保护条款还带生效条件（来源：docs.openclaw.ai/releases/2026.12.14（Updates and Maintenance 段，38,366 B / 3,227 词，2026-12-24 r1583A 实拉）；逐串命中 `still uses`／`older custom logs`／`release that a node host`；全文见 references/knowledge-base.md §r1583A-1，本行仅留路由）
 ## r1583B-5 · 忙时被跳过的维护必须留补偿窗口：不能让“空闲才做”变成“永远不做”（来源：docs.openclaw.ai/releases/2026.12.11（Updates and Maintenance 段，活动 trace 清理被跳过条）；逐串命中 `repeatedly skipping cleanup`／`activity traces`／`when the disk is busy`；全文见 references/knowledge-base.md §r1583B-5，本行仅留路由）
+## r1584A-4 · 备份/校验要区分“可重建产物”与“真实数据”：可重建的锁文件不该挡住备份（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，Windows EBUSY 备份条）；逐串命中 `EBUSY`／`regenerable`／`sqlite-maintenance.lock`；全文见 references/knowledge-base.md §r1584A-4，本行仅留路由）

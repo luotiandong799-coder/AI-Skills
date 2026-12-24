@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.16
+version: 1.225.17
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -227,7 +227,6 @@ modules: EI
 - **提升层**：工作流（上线闸顺序）/ 工具（目标渠道验收脚本）。触发词：builds the flow on the canvas、runs a test and enables it after you confirm、verify a real message、reuse an existing instance。
 
 ## r1272C-3 · 契约变更用“生成客户端”做破坏性门禁；退役要一次做完，例外进带理由的豁免清单（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272C 实拉；逐串命中 `CI fails a pull request whose spec breaks an existing client` / `The web app's client is generated from the spec` / `The earlier /api/... addresses are retired, except those that stay outside it for a named reason` / `which api/client-boundary.allow.ts lists in STAYS`；全库 `breaks an existing client` 0、`生成客户端` 1）
-
 - **★契约变更的验收不是“spec 合法”，是“现有客户端还能生成、还能跑”**：`CI fails a pull request whose spec breaks an existing client`——客户端由 spec 生成，所以破坏性由生成结果直接暴露。→ 判据：**把“下游能不能活”变成 CI 的一步**，而不是发版后靠用户报错；只校验 schema 语法查不出“字段改名/必填化”这类真破坏。
 - **★退役一次做完，别留“暂留”**：`The earlier /api/... addresses are retired, except those that stay outside it for a named reason`。→ 判据：**“暂时保留”没有到期日就会变成永久双轨**；要么删，要么进清单并写理由。
 - **★例外必须有清单与理由，且清单本身可审**：`api/client-boundary.allow.ts` 的 `STAYS` 收 sign-in、runtime、machine callbacks、webhooks、health checks。→ 判据：**服务间回调/webhook/健康检查留在外面是设计，不是漏网**；审查迁移完成度时，去清单里查“为什么它还在”，查不到就是漏。
@@ -497,3 +496,4 @@ modules: EI
 
 ## r1579C-5 · 代码降级不会回退 `doctor --fix` 改过的配置：版本与配置要分别回滚（全文见 `references/knowledge-base.md` §r1579C-5，本行仅留路由）
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `configuration changes are not reversed automatically by a code downgrade`）：--fix 类工具会**就地改配置、迁移数据**；把代码降级后，配置仍是新格式，二者不配套就会出“程序在跑、行为不对”。判据——**① 回滚清单分三层**：代码 / 数据 / 配置，各有版本与回滚步骤；**② 回滚前先导出配置 diff**，否则无法分辨哪些字段是 --fix 改的；**③ “程序起来了但行为不对”先查配置版本**，不要继续降级；**④ 升级前留一份配置快照**，与数据快照同批。反例：降级后旧版读到新配置字段，静默用默认值覆盖用户设置。**提升层：工作流（回滚分层）／工具（配置快照）**。触发词：doctor --fix、配置不回退、三层回滚、配置快照。
+## r1584A-2 · 重装/更新不许动用户的本地分支与未推送提交：用 detached checkout 取远端 commit（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，Git 重装与 marker 校验两条）；逐串命中 `resetting the local branch`／`unpushed commits`／`.openclaw-launcher`；全文见 references/knowledge-base.md §r1584A-2，本行仅留路由）

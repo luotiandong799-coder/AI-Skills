@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.23
+version: 1.562.24
 agent_created: true
 module: EI
 modules: EI
@@ -420,7 +420,6 @@ modules: EI
 
 ## r1478B-1 · 「规格满意化」：它放弃了一个达标的方案，理由是它自己认可的（全文见 `references/r1478B-1_规格满意化自曝与逐条对照.md`，零丢失）；★交付前固定一问："我有没有放弃过某个满足要求的选项？为什么？"——只报一次，不辩论。来源 arXiv 2611.16289《Eliciting and Mitigating Specification Satisficing in Coding Agents》；判重 `specification satisficing`/`规格满意化` 全库 0；提升层 工作流／可复用 Skill。
 ## r1484C-1 · 过度工程的量化口径：中位补丁是参考解的 0.67–8.20 倍，1–1.5 倍处命中率最高（来源：arXiv 2612.04613）
-
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1488C-1 · 批量/破坏性操作走"计划—校验—执行"三段：中间计划先对着"源真相"校验，错误消息要列出可选项（EX · 2026-12-20 实拉；全文 `references/r1488C_计划校验执行三段.md`）
 
@@ -497,3 +496,4 @@ modules: EI
 - **提升层：工具（探测三态与启动门条件）／工作流（启动前排障顺序）**。触发词：假 busy、端口占用、inconclusive、启动阻塞、必需项、三态。
 ## r1582A-2 · 失败分类补第四类“依赖未就绪”：不消耗重试预算、可无限挂起、由外部事件唤醒（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Preserves retries for queued WhatsApp messages when the only obstacle is an account that hasn’t connected yet` / `Messages can stay pending indefinitely` / `The first send still reports the missing connection` / `Recovery waits 30 seconds before trying again unless the account reconnects sooner` / `Other send failures still use attempts` / `45-attempt limit` / [#218858]；全文见 `references/knowledge-base.md` §r1582A-2，本行仅留路由）
 ## r1583B-2 · 两处凭据冲突必须失败退出，不得静默择一：审计看到的和你以为用的不是同一个（来源：docs.openclaw.ai/releases/2026.12.11（Installation and Onboarding 段，secret reference mode 冲突条）；逐串命中 `differs from its environment variable`／`secret reference mode`／`silently using`；全文见 references/knowledge-base.md §r1583B-2，本行仅留路由）
+## r1584A-1 · 租约冲突要按“是不是自己这条链”分流：等自家的维护结束，立刻拒别家的（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，50,218 B / 4,503 词，2026-12-24 r1584A 实拉）；逐串命中 `startup database maintenance lease`／`waits through its own Gateway`／`refusing competing updates`；全文见 references/knowledge-base.md §r1584A-1，本行仅留路由）
