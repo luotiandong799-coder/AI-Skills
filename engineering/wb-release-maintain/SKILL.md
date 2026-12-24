@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.11
+version: 1.225.12
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -154,7 +154,6 @@ modules: EI
 > 学习轮/来源条目共 369 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1221C-3 · Agent 生命周期七阶段：每阶段有门，退役要写进计划（来源：Dify《AI Agent Lifecycle Management: Stages, Challenges, and Best Practices》`https://dify.ai/blog/ai-agent-lifecycle-management`，2026-12-10 r1221C 本轮实拉；逐串命中 `1. Plan` / `2. Build` / `3. Test` / `4. Deploy` / `5. Operate` / `6. Improve` / `7. Retire` / `Keep a small set of representative cases and expected outcomes` / `Match oversight to impact` / `Make retirement part of the plan`）
-
 - **★七阶段各有一道门，不能跳到“上线”再补**：Plan 定 task / owner / success criteria / limits，并先问“更简单的规则能否可靠处理”；Build 连 instructions / model / knowledge / tools / safeguards；Test 覆盖普通请求+缺信息+过期政策+工具失败+需人工审批，看步骤不只答案，留一小套代表案例与预期结果；Deploy 小范围发布、有 owner、有 fallback、记录上线版本；Operate 看真实请求的任务完成、错误、时延、成本；Improve 先找受影响请求与根因，改知识/指令/工具后重测再发，也可缩范围或转人工；Retire 通知用户、禁用、撤权、留记录。→ 判据：**每个阶段缺门，问题就会延迟到生产才暴露**。
 - **★每个 agent 一张轻量生命周期记录**：purpose / owner / current version / connected data & tools / permitted actions / test results / recent review decisions。→ 判据：**下一个人能凭这张表说清“它为什么这样运行”**；记录不必复杂，但必须能交接。
 - **★监管强度按影响配，不搞一刀切**：只起草建议的 agent 用轻量复查；会改客户记录或触发付款的 agent 要更严的测试、审批与复查频率。→ 判据：**所有 agent 一套监管=没有监管**；先写清它能访问什么、错了会怎样，再定检查强度。
@@ -162,7 +161,6 @@ modules: EI
 - **与 r1216A-1 的分工**：那条管三层环境、生产保护与发布晋升；本条补**七阶段门、生命周期记录、按影响配监管、退役清单**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（Agent 全生命周期治理）/ 可复用 Skill（阶段门检查单与生命周期记录模板）。触发词：agent lifecycle、Plan/Build/Test/Deploy/Operate/Improve/Retire、representative cases、limited release、fallback、oversight to impact、retirement plan、named owner。
 
 ## r1222B-1 · 状态升级不是换包：数据库契约、双向版本门、备份可验、恢复不在原地（来源：OpenClaw《Versioned state, guarded upgrades》`https://docs.openclaw.ai/start/why-openclaw/versioned-state-guarded-upgrades`，2026-12-10 r1222B 逐字复拉 550B；逐串命中 `Runtime state is database-first` / `a build refuses to open a database newer than itself` / `refuses targets whose declared schema support is older than your on-disk databases` / `single owner of file-to-SQLite migrations and records a receipt` / `restore never happens in place` / `crashes deliberately resume nothing` / `missing or inconsistent registry data is an error, never a fallback to latest`）
-
 - **★运行时状态数据库优先，JSON sidecar 不得当活动状态**：一个全局 SQLite + 每个 agent 一个库；书面契约明确 runtime code 不读写 JSON sidecar，契约由 CI 机器校验。→ 判据：**两套状态源并存，迟早出现“文件改了、库没改”**；迁移只能用单一入口。
 - **★schema 版本是双向门，不是单向兼容**：数据库带两处版本契约；构建拒绝打开比自身新的数据库；更新器拒绝 schema 支持比磁盘库更旧的 target。没有 schema 元数据的旧包无法预检，不能假设能升。→ 判据：**“新代码读旧库”和“旧代码读新库”都要判**；只防一个方向，另一半会在回滚时爆。
 - **★迁移只有一个 owner，并且每次留 receipt**：`doctor --fix` 是 file-to-SQLite migration 的唯一拥有者，每次迁移记录 receipt。→ 判据：**迁移散落在启动脚本/插件/手工命令里，失败后无法知道哪一步做过**；receipt 是恢复与审计的锚点。
@@ -172,7 +170,6 @@ modules: EI
 - **与既有发布/回滚条目的分工**：既有条目管 canary/回滚/版本钉住；本条管**有状态 agent 的数据库契约、schema 双向门、迁移 receipt、备份验证与崩溃恢复策略**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（有状态升级与恢复）/ 工具（schema 门与备份校验）/ 可复用 Skill（升级前检查单）。触发词：database-first、schema two-place version、build refuses newer DB、doctor --fix receipt、online-backup hash、restore never in place、graceful resume、crash resume nothing、crash-loop breaker、never fallback latest。
 
 ## r1225C-3 · （全文已下沉 references/knowledge-base.md 同名小节，2026-12-21 r1502C 正文预算下沉）
-
 ## r1229B-3 · 备份与迁移副本是秘密的第二份拷贝：capture 目录默认排除、迁移原件默认包含、删 agent 本地 auth 不撤销共享登录（来源：OpenClaw `gateway/security/secrets-and-storage` 273,022B / `be8b6fc33904`，2026-12-11 r1229B 本轮实拉；逐串命中 `OpenClaw's ordinary backups and support exports exclude this directory` / `By default, openclaw backup create archives include originals that sit inside the backed-up directories, and --exclude-migration-backups omits them` / `Existing captures are never overwritten, may be kept until they are retired, and may contain the same secrets as their sources` / `Removing only agent-local auth tables or legacy auth-profiles.json files does not remove shared model sign-ins` / `Full archives preserve both stores`）
 
 - **★“备份=安全副本”要改成“备份=又一份秘密”，排除项要逐项确认**：常规备份与支持包默认排除 `<stateDir>.update-captures/`（它在 state 目录旁边而不是里面）；但 `backup create` 默认会把**位于被备份目录内的 pre-startup-migration 原件**一起打包，需要 `--exclude-migration-backups` 才排除。→ 判据：**默认包含 vs 默认排除取决于路径位置，不取决于“是不是秘密”**；发备份前逐目录问一句“这里面有凭据副本吗”。
@@ -498,3 +495,6 @@ modules: EI
 ## §r1576C-2 · 预演 exit 0 也可能"不可升级"：必须读结构化失败清单（全文见 `references/knowledge-base.md` §r1576C-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `Lists database compatibility problems and invalid or unreadable settings in the JSON failure list when they would block an update. A preview can still exit successfully, so check that list in your automation` / `Inspect failures in openclaw update --dry-run --json for database-schema-preflight , invalid-config and config-read-failed`）：`--dry-run` 成功退出只说明"预演跑完了"，不说明"能升"。判据：自动化里必须解析 JSON 的 failures 数组，按三类硬失败分别处理——**库结构预检**（不可逆的 schema 迁移）、**配置非法**（读不懂的字段）、**配置读不出**（权限/IO）；只有清单为空才算可升。**提升层：输出校验（预演判据）／工作流（升级门禁）**。
+## §r1577A-3 · 步骤成功不等于已激活：维护动作跑完只证明"做过了"（全文见 `references/knowledge-base.md` §r1577A-3，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `A successful plugin maintenance step alone does not establish activation` / `The summary may be omitted if the report exceeds its size limit` / `Rerunning the Linux npm installer now switches a running managed Gateway to the newer release when that release supports staging. Stopped Gateways stay stopped until you start them` / `The installer verifies the running build`）：安装/构建/校验任一步成功，都只说明那一步做完了。判据——**① 激活是独立状态**，必须单独验证运行中的构建（读版本/健康检查），不能由前置步骤的成功推断；**② 报告可能因为超长被省略**，摘要缺失不是"全都好"，缺证据就按未验证处理；**③ 装完不等于在跑**——已停止的服务保持停止，要显式启动。**提升层：输出校验（激活证据）／工作流（升级收尾）**。

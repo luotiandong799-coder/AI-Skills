@@ -977,3 +977,7 @@ modules: EI,TI
 ## §r1576B-4 · 审批旁注只引导不改参数；参数披露按渠道分级（全文见 `references/knowledge-base.md` §r1576B-4，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it` / `Shows MCP argument values in Control UI approval details for Codex and keeps both ends of long shell commands visible. Channel and push summaries still show only argument names for MCP calls`）：① 审批旁的说明是**引导**（准/不准之后该怎么办），**不得被当成参数修改**——真正要改参数就应重新发起一次审批；② 旁注**对能看该会话的所有人可见**，写之前按"群聊可见"标准约束；③ 参数披露分渠道：端内审批页显示参数值以便判断，**渠道/推送摘要只显示参数名**，避免把敏感值推到弱管控通道；④ 走 worker 或后续跟进的审批不支持旁注，别承诺。**提升层：工具（审批面）／工作流（人工介入设计）**。
+
+## §r1577A-2 · 审批要能读到"全文 + 不可见字符"，摘要与位移都能骗人（全文见 `references/knowledge-base.md` §r1577A-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `Choose Review full content to inspect the message and attachment data page by page` / `The dialog marks hidden characters that could disguise or reorder text` / `Lets you review complete MCP App messages, attachments, board prompts and file paths before approving them` / `Sends stop if the active conversation changes while delivery loads`）：审批对话框的摘要不足以支撑"批准"这个动作。判据三件套——**① 全文可读**（消息、附件、板提示、文件路径逐页可查，不是只给一行概述）；**② 不可见字符可见**（双向控制符之类能让显示顺序与实际字节不一致，必须标出，否则"我看到的"≠"我要批的"）；**③ 对象未变**（投递加载期间会话被切换就中止发送，别把 A 会话的批准落到 B 会话）。**提升层：工具（审批界面保真）／工作流（审批判据）**。

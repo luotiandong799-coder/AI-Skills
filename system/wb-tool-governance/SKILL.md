@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.22
+version: 1.23.23
 agent_created: true
 module: EI
 modules: EI,TI
@@ -23,7 +23,6 @@ modules: EI,TI
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1305C-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1305C-2 · 超时是宿主元数据、永不发给模型；声明超时等于承诺"能响应取消"
-
 - **★超时预算不写进模型可见 schema**：它由执行管线的包装层实施（超时策略包在 `tools/execute` 外面），模型看不到也不需要看到。
 - **★声明超时是一项契约，不是一句配置**：声明即断言"这个工具会把取消信号转发给一个能收敛的实现"——信号中止后工作要能真正静止。→ 判据：**没有取消传播能力的工具不许挂超时**，否则超时只是让调用方提前放弃、后台上还在跑。
 - **★取消结果的错误身份由"工具体到底有没有启动"决定**：启动前中止与启动后中止给不同错误码，便于区分"没花时间"和"跑了半截"。
@@ -31,7 +30,6 @@ modules: EI,TI
 - **提升层**：工具（超时与取消传播）／工作流（长任务可中止）。触发词：timeoutMs never sent、host-only metadata、cooperative cancellation、ABORTED_BEFORE_DISPATCH。
 
 ## r1305C-3 · 并发安全要"明确选择加入"，默认独占；加入者不得改父状态
-
 - **★只有返回 `true` 才算并发安全**：省略、抛异常、返回非 `true`、参数校验失败——**一律按独占处理**。→ 判据：**并发是白名单式的显式声明，默认安全的是"不并发"**。
 - **★选择加入就要背三条义务**：不得修改父级持有的状态；共享状态必须能承受并发派发；记录写入类的竞态只在"可交换"或"失败关闭"时允许。
 - **★调度按声明形成屏障**：独占调用单独运行并构成顺序屏障，并发调用才进入滚动池并行。
@@ -39,7 +37,6 @@ modules: EI,TI
 - **提升层**：工具（并发标记）／工作流（批次调度）。触发词：isConcurrencySafe、opt-in only true、exclusive barrier、parent-owned state。
 
 ## r1305C-4 · 上下文要"挂在自己的结果上"延迟交付；结束回合只能由权威成功转达
-
 - **★别在调用未结束时往会话里注入**：需要补充上下文的工具，把上下文挂到**本次执行的结果**上，由循环在 `tool/result` 之后再追加；这样外层调用还没返回时，会话不会先被塞进半成品信息。
 - **★复合工具代收子调用的上下文，只有权威的子成功才能替父结束回合**：`concludeTurn` 标记只存在于成功结果，复合工具转发它时与转发上下文一样——**必须来自嵌套的权威成功**，不能自己造。
 - **★上下文按调用顺序发出，各自保留来源与元数据**：不合并、不覆盖，便于回放时看清"哪条信息从哪来"。
@@ -498,3 +495,6 @@ modules: EI,TI
 ## §r1576B-4 · 审批旁注只引导不改参数；参数披露按渠道分级（全文见 `references/knowledge-base.md` §r1576B-4，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it` / `Shows MCP argument values in Control UI approval details for Codex and keeps both ends of long shell commands visible. Channel and push summaries still show only argument names for MCP calls`）：① 审批旁的说明是**引导**（准/不准之后该怎么办），**不得被当成参数修改**——真正要改参数就应重新发起一次审批；② 旁注**对能看该会话的所有人可见**，写之前按"群聊可见"标准约束；③ 参数披露分渠道：端内审批页显示参数值以便判断，**渠道/推送摘要只显示参数名**，避免把敏感值推到弱管控通道；④ 走 worker 或后续跟进的审批不支持旁注，别承诺。**提升层：工具（审批面）／工作流（人工介入设计）**。
+## §r1577A-2 · 审批要能读到"全文 + 不可见字符"，摘要与位移都能骗人（全文见 `references/knowledge-base.md` §r1577A-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `Choose Review full content to inspect the message and attachment data page by page` / `The dialog marks hidden characters that could disguise or reorder text` / `Lets you review complete MCP App messages, attachments, board prompts and file paths before approving them` / `Sends stop if the active conversation changes while delivery loads`）：审批对话框的摘要不足以支撑"批准"这个动作。判据三件套——**① 全文可读**（消息、附件、板提示、文件路径逐页可查，不是只给一行概述）；**② 不可见字符可见**（双向控制符之类能让显示顺序与实际字节不一致，必须标出，否则"我看到的"≠"我要批的"）；**③ 对象未变**（投递加载期间会话被切换就中止发送，别把 A 会话的批准落到 B 会话）。**提升层：工具（审批界面保真）／工作流（审批判据）**。
