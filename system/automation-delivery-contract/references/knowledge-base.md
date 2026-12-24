@@ -629,3 +629,9 @@
 - **事实**（#222403）：新排的更新重启给活动工作最多 60 秒收尾，然后才中断并进入恢复；已完成的清理不再阻塞重启。成功的更新可从「记录的重启时刻」算到「新 Gateway 就绪」报告停机时长。首次从旧版 Gateway 升级没有这条重启记录；手动重启仍按原策略。
 - **★判据：停机窗口要有「宽限 + 记账」**——① 给在飞任务明确收尾时限（60 秒），到期才强断并走恢复，别一到点就杀；② 已完成的清理别再把重启卡住（收尾状态不应反向阻塞生命周期）；③ 停机时长从记录的起点算到真正就绪，不拿估算糊弄；老版本缺记录是正常情况，不要伪造。
 - **提升层**：工作流（更新重启的宽限与停机记账）。触发词：60 seconds to finish before interrupting、Completed cleanup no longer blocks the restart、restart record、downtime。
+
+## r1594C-3 · 拒绝并提替代方案 = 新提案，必须重新确认；批准要说 Yes 或可识别批准词（来源：openclaw releases 2026.12.15 §Security and Privacy（PR #214798）；逐串命中 `If you decline and suggest a replacement, the new proposal needs its own confirmation / choose Yes or use a recognized approval phrase`）
+
+- **事实**（#214798）：Ask OpenClaw 会先展示待执行的变更，并要求选 **Yes** 或使用**可识别的批准短语**；如果你拒绝并建议一个替代方案，这个**新提案需要它自己的确认**。
+- **★判据：确认只对「被展示的那条提案」生效**——① 确认必须是可识别的明确同意（Yes/批准短语），不是沉默或模糊回复；② 拒绝时顺口提的改动是**新提案**，不能沿用原确认自动执行；③ 改过的方案=没批过的方案。
+- **提升层**：安全边界（审批语义）/ 工作流（提案—确认闭环）。触发词：pending change、recognized approval phrase、decline and suggest a replacement、needs its own confirmation。

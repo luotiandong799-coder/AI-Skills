@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.21
+version: 1.471.22
 agent_created: true
 module: RI
 modules: RI,TI
@@ -35,7 +35,6 @@ modules: RI,TI
 - **★只在"全部用例一致且不更慢"时启用**：任一用例不匹配就不启用；单次调用更慢就保持关闭；保留一个环境变量随时切回原件。→ 判据：**性能优化的第一优先级仍是正确**，"快但偶尔错"不算优化。→ **提升层**：工作流（启用闸门）/ 工具（开关）。
 - **★加速必须高过 A/A 噪声带与预算**：同版本跑两遍测噪声（A/A 对照）；录制源过期、重放失败、稳定输出不一致、慢于噪声带且超百分比预算 → 判失败并自动回退；落在噪声带内或原件输出本身不稳 → 判 **inconclusive**（不算失败，也不算通过）。→ 判据：**不设 A/A，就会把机器抖动记成优化**；报告要区分"通过/失败/测不出"三态。→ **提升层**：工具（bench/check）/ 工作流（CI 三态门禁）。
 - **★先校准测量工具自身开销**：profiler 有开销时用 `--calibrate` 量化；设备端（如 Android simpleperf）的计时不与主机计时混比。→ 判据：**测得的提升必须先减去测量本身的成本**。→ **提升层**：工具（校准）/ 模型（测量误差）。
-
 ## r1282B-3 · 取证/审计类排障按"证据强度×成本"分三档：无 OS 级沙箱不得升档，产物写目标目录之外（来源：同 `cloudflare/security-audit-skill`·`README.md` 的 `Which setup to use` 与 `Choose a workflow` 段，SHA `fb9ea87ae968`；同批 n8n/Pipedream 实拉佐证"只读单 pass 是默认档"；逐串命中 `One read-only reviewer, one pass` / `120-150 agents, 6-9 h` / `It must disable external networking, use a sanitized allowlisted environment, enforce resource limits, and allow writes only to assigned scratch paths` / `an unspecified output directory defaults to ~/security-audit-skill/ /run- ` / `writes inside the target repository only when you explicitly select a directory that version control ignores` / `advise.cjs --repo` reads a repository and prints which steps to run, the estimate, and what to ask the user）
 - **★三档按"证据强度换成本"分**：① 单点评审＝一个只读 reviewer、一遍（默认档）；② 变更评审＝CI 内单 pass 只读 reviewer，输出评论/SARIF；③ 深审＝隔离子代理复现 + 覆盖账本 + 独立校验，**120–150 个 agent、6–9 小时**。→ 判据：**默认永远是只读单 pass**，升档必须先说清"要证明什么、为什么单 pass 不够"。
 - **★升档有硬前提，缺一项就降档**：深审要求 OS 强制沙箱——禁外网、净化后的白名单环境、资源上限、只允许写指定 scratch 路径。原文写明缺这些"就不能跑"。→ 判据：**没有隔离环境时不是"先跑再说"，而是退回只读档并说明证据等级下降**。
@@ -497,3 +496,4 @@ modules: RI,TI
 - **r1593C-6** worktree 缺失应在模型运行前拦截：报缺失/退役/不匹配而非文件路径错误；先恢复工作区再重试，暂停过的另行启用（来源：openclaw releases 2026.12.15 §Automations and Scheduling（#220840）；逐串命中 `When a missing managed worktree stops an automation before the model runs, run history now says the worktree may be missing, retired, or mismatched instead of showing a file path error / Restore a missing workspace before retrying. If the automation was paused, re-enable it separately`）→ 全文见 `references/knowledge-base.md` §r1593C-6；本行仅留路由。
 - **r1594A-4** SQLite 报损坏阻止启动时先保现场：保留库与 -wal/-shm 再尝试恢复（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #223221）；逐串命中 `preserve the database and any `-wal` and `-shm` files before attempting recovery`）→ 全文见 `references/knowledge-base.md` §r1594A-4；本行仅留路由。
 - **r1594B-6** 例行警告只记日志不打断对话；带指引的警告、重试状态与最终失败照常显示（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222772 / #222816）；逐串命中 `logs routine warnings about missing model metadata or an automatic switch from WebSockets to HTTPS instead of interrupting chat / warnings with extra guidance, retry status and final failures`）→ 全文见 `references/knowledge-base.md` §r1594B-6；本行仅留路由。
+- **r1594C-6** 连接失败要按原因给恢复步骤，不要一句通用失败（来源：openclaw releases 2026.12.15 §Other Bug Fixes（PR #215742）；逐串命中 `shows recovery steps instead of a generic failure for missing sessions, unsupported short links, missing device credentials, sign-in proxy errors and unreachable Gateways`）→ 全文见 `references/knowledge-base.md` §r1594C-6；本行仅留路由。

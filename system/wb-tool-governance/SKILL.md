@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.33
+version: 1.23.34
 agent_created: true
 module: EI
 modules: EI,TI
@@ -31,7 +31,6 @@ modules: EI,TI
 - **★调度按声明形成屏障**：独占调用单独运行并构成顺序屏障，并发调用才进入滚动池并行。
 - **落地**：给工具打并发标记时按"是否读写共享状态"逐条判断；只读/纯计算才标并发安全，写文件、改配置、发消息默认独占。
 - **提升层**：工具（并发标记）／工作流（批次调度）。触发词：isConcurrencySafe、opt-in only true、exclusive barrier、parent-owned state。
-
 ## r1305C-4 · 上下文要"挂在自己的结果上"延迟交付；结束回合只能由权威成功转达
 - **★别在调用未结束时往会话里注入**：需要补充上下文的工具，把上下文挂到**本次执行的结果**上，由循环在 `tool/result` 之后再追加；这样外层调用还没返回时，会话不会先被塞进半成品信息。
 - **★复合工具代收子调用的上下文，只有权威的子成功才能替父结束回合**：`concludeTurn` 标记只存在于成功结果，复合工具转发它时与转发上下文一样——**必须来自嵌套的权威成功**，不能自己造。
@@ -497,3 +496,4 @@ modules: EI,TI
 - **r1592A-1** 高风险审批卡不只给命令：要写清能重复几次与多久、收件人数与渠道、金额与去向、发布位置（来源：openclaw releases 2026.12.15 §Native Apps（PR #215046）；逐串命中 `which automation can repeat a command and for how long / message recipient counts and channels / payment amounts and destinations / where a post will appear`）→ 全文见 `references/knowledge-base.md` §r1592A-1；本行仅留路由。
 - **r1593A-1** 审批卡显示被覆盖的环境变量名、不显示值：覆盖可审计、秘密不外露（来源：openclaw releases 2026.12.15 §Web UI（PR #214878）；逐串命中 `Live command approvals in the Control UI now show the names of overridden environment variables when supplied, but not their values`）→ 全文见 `references/knowledge-base.md` §r1593A-1；本行仅留路由。
 - **r1594A-6** 长命令审批卡显示首尾两端与隐藏字数，批准仍覆盖整条命令（来源：openclaw releases 2026.12.15 §Messaging（PR #214852 / #215500）；逐串命中 `show both ends of long commands and how many characters are hidden / Approval still covers the entire command / gateway.publicOrigin`）→ 全文见 `references/knowledge-base.md` §r1594A-6；本行仅留路由。
+- **r1594C-1** 目录变更后保存的 MCP 工具名只调原来那个被许可操作，否则报不可用（来源：openclaw releases 2026.12.15 §Plugins and Integrations（PR #218281）；逐串命中 `saved MCP tool names now call only the original permitted operation or report it unavailable instead of running a different tool / exact Tool Search catalog ID`）→ 全文见 `references/knowledge-base.md` §r1594C-1；本行仅留路由。

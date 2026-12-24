@@ -2456,3 +2456,9 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **为什么是尾部**：越靠后的内容权重越高、越不会被中间的中段淹没；被嵌套调用时若只传原请求开头，后面的约束/验收条件全丢。
 - **判据**：写嵌套委派模板时显式留一个「原始请求回填区」放在最后（裁剪也先裁它前面的示例/长材料）；别让子代理自己的模板把调用方的要求挤没。**判重**：原请求尾部 0 命中。与 §r1588B-6 同宿主不同面：那条讲结果回收，本条讲任务下发的提示预算。重叠约 10%。
 - **提升层**：模型（提示位置权重）／可复用 Skill（嵌套委派模板）。触发词：nested CLI agents、original request、instructions near the end、提示预算、回填区。
+
+## r1594C-5 · 主代理自己跑构建与测试，别只因耗时就委派；结论要对照指令、区分测试与假设（来源：openclaw releases 2026.12.15 §Other QOL Improvements（PR #222550）；逐串命中 `check results against your instructions and distinguish tests from assumptions / run its own builds and tests rather than delegate them just because they take time`）
+
+- **事实**（#222550）：默认完整提示要求 agent 把结果**对照用户指令**核验，并区分**已测试**与**假设**；还要求主代理**自己跑构建和测试**，而不是仅仅因为它们耗时就丢给子代理。
+- **★判据：验证责任不能外包给「省时间」**——① 主代理是最终交付责任人，构建/测试这类判定证据要自己取得；② 报告里分清「测过」和「以为」，不许混写；③ 委派适合并行调研/检索，不适合替代自己的验收。
+- **提升层**：工作流（验收归属）/ 可复用 Skill（交付前自检）。触发词：check results against your instructions、distinguish tests from assumptions、run its own builds and tests、rather than delegate。

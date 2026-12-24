@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.19
+version: 1.3.20
 module: SI
 modules: SI,EI
 ---
@@ -29,7 +29,6 @@ modules: SI,EI
 ## 三、工作流（两阶段）
 1. **静态（必选、快速）**：正则匹配（11 分析器）+ Python AST 行为分析（危险调用）+ OSV.dev 查依赖 CVE（离线回退）。
 2. **LLM 语义（可选，默认开）**：评估上下文与意图提置信度；确定性发现始终保留。`--no-llm` 可纯本地。
-
 ## 四、风险评分与门禁
 - 评分：CRITICAL +50 / HIGH +25 / MEDIUM +10 / LOW +5；可执行脚本 ×1.3。
 - 级别：0–20 **SAFE**；21–50 **CAUTION**；51–80 **DO NOT INSTALL**；81–100 **CRITICAL**。
@@ -497,3 +496,4 @@ modules: SI,EI
 - **r1593B-5** 只读检查不必再问；变更只做用户要求或已批准的（来源：openclaw releases 2026.12.15 §Skills（PR #212488）；逐串命中 `The `healthcheck` skill now tells agents to run read-only checks you requested without asking again and to make only changes you requested or approved`）→ 全文见 `references/knowledge-base.md` §r1593B-5；本行仅留路由。
 - **r1594A-5** 只有以该聊天常规工具权限启动的后台命令，结束后才可在同聊天引导回复（来源：openclaw releases 2026.12.15 §Messaging（PR #221802 / #222362）；逐串命中 `if you started the command with the chat’s usual tool permissions / If OpenClaw cannot verify those permissions or the task had restricted access / your follow-up normally waits for a separate reply`）→ 全文见 `references/knowledge-base.md` §r1594A-5；本行仅留路由。
 - **r1594B-5** 受限 Antigravity 会话只有隔离掉其原生工具与定制后才可免同意启动；隔离失败就停（来源：openclaw releases 2026.12.15 §Models and Providers（PR #218002 / #218250）；逐串命中 `can start without native runtime consent when OpenClaw can isolate them from Antigravity’s own tools and customizations / If isolation fails, OpenClaw stops rather than starting an unrestricted session / log folder for the verification link`）→ 全文见 `references/knowledge-base.md` §r1594B-5；本行仅留路由。
+- **r1594C-2** 检查过图片 ≠ 授权外发：截图要显式挂附件，生成图仍自动发（来源：openclaw releases 2026.12.15 §Security and Privacy（PR #223890）；逐串命中 `no longer shares images just because it inspected them / screenshots need an explicit attachment while generated images still send automatically / MEDIA:`）→ 全文见 `references/knowledge-base.md` §r1594C-2；本行仅留路由。

@@ -5740,3 +5740,9 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **事实**（#222772/#222816）：Codex 现在把「缺模型元数据」「自动从 WebSocket 切到 HTTPS」这类**例行警告写入日志**，不再打断聊天；而**带额外指引的警告、重试状态和最终失败**仍然展示给用户。
 - **★判据：告警分级按「用户要不要行动」**——① 例行噪音（无动作可做）→ 落日志，不进对话流；② 有指引的警告、重试进度、最终失败 → 必须可见；③ 别把「降噪」做成「静音」，也别把所有警告都弹到用户面前。
 - **提升层**：工作流（告警分级）/ 可复用 Skill（日志面 vs 对话面）。触发词：logs routine warnings、instead of interrupting chat、warnings with extra guidance、retry status and final failures。
+
+## r1594C-6 · 连接失败要按原因给恢复步骤，不要一句通用失败（来源：openclaw releases 2026.12.15 §Other Bug Fixes（PR #215742）；逐串命中 `shows recovery steps instead of a generic failure for missing sessions, unsupported short links, missing device credentials, sign-in proxy errors and unreachable Gateways`）
+
+- **事实**（#215742）：`openclaw attach` 对**会话不存在、短链不支持、设备凭据缺失、登录代理出错、Gateway 不可达**等不同原因，分别给出**恢复步骤**，而不是一句通用失败。
+- **★判据：报错的价值在于「下一步做什么」**——① 先把失败按可区分的原因分型；② 每一型配一条能走通的恢复动作（重建会话/换链接/补凭据/修代理/查网关）；③ 通用 "failed" 等于把诊断又推回给人。
+- **提升层**：工具（错误诊断）/ 可复用 Skill（分型恢复话术）。触发词：shows recovery steps instead of a generic failure、missing sessions、unsupported short links、missing device credentials、sign-in proxy errors、unreachable Gateways。

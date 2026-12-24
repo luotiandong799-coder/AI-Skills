@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.20
+version: 2.607.21
 agent_created: true
 module: VI
 modules: VI
@@ -50,7 +50,6 @@ modules: VI
 - **触发器要能从“改了什么”直接判断**：改会话存储 → 查旧记录能否安全加载；改序列化 → 查往返；改权限 → 查越权路径。不能从改动判断的条目，要么改写触发器，要么降级为定期巡检。
 - → 判据：**全量清单每轮都跑＝成本固定、注意力稀释；没有清单＝同类事故反复发生**。正确形态是“改动 → 命中触发器 → 只跑命中项”。
 - **提升层**：工作流（按改动取检查子集）/ 可复用 Skill（触发器索引清单）。
-
 ## 判据不能由被验对象改，规则从基线读、验收钉在具体版本（r1210B-2）
 来源：同上，2026-12-10 r1210B 实拉；逐串命中 `If a change can modify the check that judges it, the check is broken` / `Code Review reads the REVIEW.md file from the base or default branch, never from the pull request's changes` / `reserves reviews for commits` / `A passing review on an out-of-date commit means nothing` / `Claude runs the tests, build, and linter before opening a pull request`
 
@@ -497,3 +496,4 @@ modules: VI
 - **r1593B-2** 自动化成功≠子任务成功：计 Scribe 失败，已验证保存与自报保存分列（来源：openclaw releases 2026.12.15 §Memory（PR #219340）；逐串命中 `Knowledge now counts Scribe failures even when the automation succeeded and shows verified saves separately from reported saves in shared chats when it can match the job and run times`）→ 全文见 `references/knowledge-base.md` §r1593B-2；本行仅留路由。
 - **r1594A-3** 备份校验/恢复的硬顶：全局+agent 的 SQLite 未压缩合计超 64 GiB 即失败（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #221924）；逐串命中 `exceed 64 GiB uncompressed / even when the archive is smaller / --no-include-workspace still includes the databases`）→ 全文见 `references/knowledge-base.md` §r1594A-3；本行仅留路由。
 - **r1594B-4** 视频/音乐生成重试认「同路径的替换素材」：重试前别删，直链不做变更检查（来源：openclaw releases 2026.12.15 §Models and Providers（PR #223923）；逐串命中 `replacement images, clips and audio saved at the same local path / checks for changed reference images / Keep those files available for retries / Video links sent directly to providers are not checked for changes`）→ 全文见 `references/knowledge-base.md` §r1594B-4；本行仅留路由。
+- **r1594C-4** 最后一次 shell 校验之后又改了文件：提醒一次重跑校验，或明说「未测」（来源：openclaw releases 2026.12.15 §Other QOL Improvements（PR #222542）；逐串命中 `edit files after their last completed shell command can get one reminder to rerun a check or say the edits are untested`）→ 全文见 `references/knowledge-base.md` §r1594C-4；本行仅留路由。

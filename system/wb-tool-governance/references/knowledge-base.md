@@ -1056,3 +1056,9 @@ modules: EI,TI
 - **事实**（#214852/#215500）：Discord、Slack、Google Chat 的审批卡对长命令**同时显示首尾两端**并注明**隐藏了多少字符**；批准仍然**覆盖整条命令**。缩略卡在 Control UI 已启用且配置了公网地址（`gateway.publicOrigin`）时链接到完整请求。
 - **★判据：截断展示要让审批人知道「没看到的是什么」**——① 只留前缀会隐藏命令尾部的危险部分，必须首尾都露；② 写明隐藏字数，让审批人明白看到的是缩短版；③ 缩短的只是显示，不是授权范围（批准=整条）；④ 「看全文」链接依赖公网可达性，没有链接时要靠首尾+字数兜底。
 - **提升层**：安全边界（审批可读性）/ 工具（审批卡模板）。触发词：both ends of long commands、how many characters are hidden、Approval still covers the entire command、gateway.publicOrigin。
+
+## r1594C-1 · 目录变更后保存的 MCP 工具名只调原来那个被许可操作，否则报不可用（来源：openclaw releases 2026.12.15 §Plugins and Integrations（PR #218281）；逐串命中 `saved MCP tool names now call only the original permitted operation or report it unavailable instead of running a different tool / exact Tool Search catalog ID`）
+
+- **事实**（#218281）：目录（catalog）变更后，已保存的 MCP 工具名只会调用**原本被许可的那个操作**，或报告该工具**不可用**，不再解析成另一个工具去执行。旧名字无法核实时，可改用 Tool Search 的精确 catalog ID，或（提供时）用唯一的直连名。
+- **★判据：名字是「身份」不是「模糊匹配」**——① 目录变了，旧名查不到就报不可用，绝不能落到同名/近名的另一个工具上（调用漂移=静默改权限范围）；② 要给可用替代：精确 catalog ID 或 distinct direct name；③ 升级/重命名后旧名的唯一合法结局是「不可用」，不是「重定向」。
+- **提升层**：安全边界（工具身份稳定）/ 工具（MCP 目录）。触发词：saved MCP tool names、call only the original permitted operation、report it unavailable、catalog change、Tool Search catalog ID。

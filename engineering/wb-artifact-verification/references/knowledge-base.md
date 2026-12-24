@@ -7920,3 +7920,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#223923）：视频生成会使用保存在**同一本地路径**的替换图片、片段和音频；音乐生成会检查参考图是否被改过。**重试前要保持这些文件可用**；直接发给提供方的视频链接**不做变更检查**。
 - **★判据：重试能否反映新素材，取决于引用方式**——① 本地同路径=替换即时生效，重试前别删、别挪；② 直链不校对变更，改了指向内容不会被发现，关键素材别只靠直链；③ 音乐生成会查参考图变更，说明「同路径」语义并非各能力一致，按能力分别确认。
 - **提升层**：工具（媒体生成重试）/ 工作流（素材生命周期）。触发词：replacement images clips audio、same local path、changed reference images、Keep those files available for retries、links not checked for changes。
+
+## r1594C-4 · 最后一次 shell 校验之后又改了文件：提醒一次重跑校验，或明说「未测」（来源：openclaw releases 2026.12.15 §Other QOL Improvements（PR #222542）；逐串命中 `edit files after their last completed shell command can get one reminder to rerun a check or say the edits are untested`）
+
+- **事实**（#222542）：无人值守的 agent 若在**最后一次完成的 shell 命令之后**又编辑了文件，会得到**一次提醒**：重跑一次检查，或者明说这些改动**未经验证**。（同段 #222592：无人值守运行找不回最终回复时，也会让 agent 标记最后一次 shell 之后的未测改动。）
+- **★判据：验证结论只覆盖「验证之后没再动过」的状态**——① 改文件会让之前的测试/构建结论失效，必须重跑；② 不重跑就得**显式声明未测**，不能拿旧绿灯给新改动背书；③ 只提醒一次，不无限催促，但声明义务仍在。
+- **提升层**：工作流（验证时序）/ 输出校验（未测声明）。触发词：edit files after their last completed shell command、one reminder to rerun a check、say the edits are untested。
