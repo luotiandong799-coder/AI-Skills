@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.53
+version: 1.4.54
 agent_created: true
 module: VI
 modules: VI,SI
@@ -494,3 +494,4 @@ description: >-
 ## r1579B-3 · 批量校验是“整批拒绝”语义时，必须能定位到被标记的那一条再重交
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `cause the contradiction check to reject a whole batch` / `Review the flagged item before resubmitting`）：一致性/矛盾类检查常按“批复”结算：**一条命中，整批被打回**。判据——**① 拒绝必须带条目定位**（哪一条、命中哪条规则），否则重交只是把同一批再撞一次；**② 重交前先看被标记那条**，改正它而不是重写整批；**③ 一条“确实正确的修改”也可能触发矛盾检查**——校验的是批内一致性，不是单条真值，别把批拒绝读成“我的修改错了”；**④ 报告里要区分“整批拒绝”与“整批失败”**：前者是内容冲突（改内容），后者是系统错（重试）。反例：被打回就整批重发十次。**提升层：输出校验（批量拒绝的定位与语义）／工作流（重交前置检查）**。触发词：整批拒绝、矛盾检查、条目定位、重交、批内一致性。
+- **r1588A-3** 审计只用 ASCII 词法扫标识符会静默漏掉全中文工具名；补 metadata 不等于续期 attestation（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Fixes Policy audits skipping tool names written entirely in scripts such as Chinese. / Adding metadata alone does not renew an attestation. / Run `openclaw policy check` after updating tool declarations in `AGENTS.md`.`）→ 全文见 references/knowledge-base.md §r1588A-3；本行仅留路由。

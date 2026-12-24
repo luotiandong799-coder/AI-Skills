@@ -2373,3 +2373,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **判据**：构造"grant 名 = 某未授权工具的别名"用例必须拒；给工具加别名/改显示名不影响已授权范围。
 - **与 r1581C-2 分工**：那条管目标解析重名即失败；本条管授权名单被别名放大，重叠约 25%。
 - **提升层**：工具（授权匹配）／可复用 Skill（名字解析检查项）。触发词：MCP grant、tool alias、授权名匹配、别名越权、canonical tool id。
+
+## r1588A-1 · shell 审批要绑到真正跑的那一份：解释器、包装器路径、参数、工作目录核不清就失败，不弹窗（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Keeps shell approvals tied to the script and arguments that actually run. / Check the interpreter, wrapper path, arguments and working directory. / A private interpreter may need separate approval. / Some commands offer only Allow once or Deny, and uncertain commands can fail before a prompt. / Review unattended jobs after upgrading because OpenClaw may stop them if it cannot verify the launcher or working directory.`）
+
+- **审批绑定的不是脚本名，而是「真正要跑的那一份」四元组**：解释器 + 包装器路径 + 参数 + 工作目录。任一项核不准（找不到 launcher、确认不了 cwd），命令**在弹窗之前就失败**，不会退化成「先放了再说」。
+- **私有解释器要单独批准**：自带或非标准路径的 interpreter 不能被旧批准覆盖。部分命令只给 `Allow once / Deny`（不给常驻 Allow），因为它的可验证性不足以沉淀成规则。
+- **升级后要复查无人值守任务**：旧版下「看起来批过」的定时/后台命令，可能因无法核验 launcher 或工作目录而停跑——升级后先跑一遍排障，别等它静默停。
+- **判据**：给一条待批命令，能写出这四元组且与将要执行的进程一致才放行；写不全就转一次性允许或拒绝。**与 r1573C-2 分工**：那条管白名单文本 vs 求值后行为的缺口（变量赋值/算术求值）；本条管审批键要覆盖「谁来执行、在哪个目录执行、经谁包装」。**与 r1515B-1 分工**：那条讲执行前重审参数快照，本条补齐解释器/包装器/工作目录三项。重叠约 30%。
+- **提升层**：工具（审批键定义）／可复用 Skill（审批面检查清单）。触发词：shell approval、interpreter、wrapper path、working directory、Allow once、审批四元组。

@@ -571,3 +571,11 @@
 - **规则**：审批命令的默认档取最小权限；提权一律显式旗标，并在输出/日志里写明"本次授了 owner"。
 - **判据**：两条都验——不加旗标批准后只有 DM 权限；加 `--owner` 才出现 owner；帮助文本第一行写清默认授予什么。
 - **提升层**：工具（默认权限）／可复用 Skill（审批命令默认值检查）。触发词：pairing approve、--owner、默认只 DM、最小权限默认、first command owner。
+
+## r1588A-2 · 配置保存前用「拟生效值」做安全预检：命令行 override 不当免检，离线写不在覆盖内（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops a running Gateway from saving a network setting that would prevent it from restarting with authentication off. / The check uses the proposed bind address even if a command-line override keeps the current listener local. / Offline configuration writes are not covered.`）
+
+- **保存前预检的判据是「存下去之后下次重启会怎样」**：运行中的 Gateway 不许保存那类「会让它下次在认证关闭的状态下重启」的网络设置——要开 LAN 访问，先开 token/password 认证。
+- **预检取拟写入值，不取当前生效值**：哪怕命令行 override 还让当前监听地址停在 localhost，只要**拟保存的 bind 地址**是 LAN 就必须过这道闸。当前侥幸可用不能当免检理由。
+- **边界照实说**：离线手改配置文件、绕开运行中进程的写入不在覆盖范围——所以文档里不能写「已全面拦截配置漂移」。
+- **判据**：凡是「保存后在下一次启动才生效」的安全相关设置（绑定地址、认证开关、权限位），写入前都先做一次**拟生效配置**的回放验算。**与 r1583A-2 分工**：那条管工作区文件不得决定宿主执行面；本条管宿主自己的配置保存口要用拟生效值预检。重叠约 20%。
+- **提升层**：工作流（配置写入闸）／工具（预检入口）。触发词：拟生效值、bind address、authentication off、LAN 访问、配置保存预检。

@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.29
+version: 1.23.30
 agent_created: true
 module: EI
 modules: EI,TI
@@ -497,3 +497,4 @@ modules: EI,TI
 ## r1584C-3 · 共享 MCP 服务的限流不得传染成“工具面消失”：保留最后完整列表，恢复后按当前策略重滤（来源：docs.openclaw.ai/releases/2026.12.19（Plugins 段，MCP 工具分页限流隔离条 + 恢复后按当前限制过滤条）；逐串命中 `Stops a chat from requesting more pages of tools when another chat reaches the same MCP server’s rate limit`／`The last complete tool list stays available`／`offering a model tools that the chat now blocks`；全文见 references/knowledge-base.md §r1584C-3，本行仅留路由）
 - **r1586B-5** “列表为空”是可证伪断言：必须带完整性标记，没翻到末页不许说空（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #221781）；逐串命中 `Fixes empty or incomplete MCP conversation lists when matching chats appear beyond the first page of sessions` / `beyond the first page of sessions`）→ 全文见 references/knowledge-base.md §r1586B-5；本行仅留路由。
 - **r1587A-2** 不能因为本地 MCP 服务自称 openclaw 且是本地地址就自动批准——名字和地址都不是身份（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #217797）；逐串命中 `Fixes Codex automatically approving tools just because a local MCP server uses the name openclaw and a local address`）→ 全文见 references/knowledge-base.md §r1587A-2；本行仅留路由。
+- **r1588A-5** 命令行改动会把受保护清单的条目静默删掉时，写前直接拒（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Rejects command-line changes before writing if they would silently remove entries from a protected list of agent models, channel accounts, MCP servers or secret providers.`）→ 全文见 references/knowledge-base.md §r1588A-5；本行仅留路由。

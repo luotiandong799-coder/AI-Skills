@@ -13298,3 +13298,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **判据**：fork 后第一轮问“上一条我说了什么”要答得出；CLI 后端强制 fresh session 的用例也要过。
 - **与既有 /branch 与 --fork-session 继承面不同条分工**：那条管授权与后台任务继承，本条管消息上下文在 fresh session 下的种子，重叠约 30%。
 - **提升层**：工作流（fork 继承）／可复用 Skill（fork 检查单）。触发词：fork、fresh session、父会话最近消息、分支失忆。
+
+## r1588A-6 · 限流重试不得丢当轮指令与已完成工具结果；大结果恢复预算分「当轮 512KiB / 旧轮原限」两档（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Keeps your current instructions and completed tool results when OpenClaw retries after a provider rate limit, even if a context engine replaces earlier chat history with a summary. / Keeps large tool results from the current turn available when Codex tries to recover a final answer, within the 512 KiB recovery budget. Earlier turns retain their existing limits.`）
+
+- **限流重试是一次「重启」而不是「继续」**：很多实现重试时会重走上下文装配，把历史换成摘要——若摘要吃掉了**本轮指令**和**已完成的工具结果**，模型会重做或漏做。规则：重试时当前指令与已完成工具结果属于不可压缩区。
+- **恢复预算分层**：当前轮为了让程序把最终答案拼出来，可放宽大工具结果的保留额度到 **512 KiB**；更早的轮次仍按原来的（更紧的）限额——**别把救急额度变成永久膨胀**。
+- **判据**：压缩器实现里区分「current turn / earlier turns」两个预算池，并给「限流重试」留一条不经过摘要替换的快路。**判重**：512 KiB 0 命中（现有 512KB 命中都是上传限额/接管上限）· recovery budget 0 命中。与 §r1587A-6（fork 种子）分工：那条管新会话开场带父会话近况，本条管同一轮重试时别把当轮弄丢。重叠约 15%。
+- **提升层**：工作流（重试路径的上下文保留）／工具（双档预算）。触发词：rate limit retry、current instructions、completed tool results、512 KiB recovery budget、current turn、summary replacement。

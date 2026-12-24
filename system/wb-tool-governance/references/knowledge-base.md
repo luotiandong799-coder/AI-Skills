@@ -1031,3 +1031,10 @@ modules: EI,TI
 - **判据**：把同名的另一个本机进程挂到同一地址再连，自动批准不得生效；日志里要能看到批准命中的是哪条稳定标识。
 - **与“设备身份是证明过才算”分工**：那条管 requester 身份来源，本条管工具服务端的自动信任判据，重叠约 30%。
 - **提升层**：工具（服务信任判定）／可复用 Skill（MCP 自动批准检查项）。触发词：MCP 自动批准、同名 server、localhost、namesake、名字不是身份。
+
+## r1588A-5 · 命令行改动会把受保护清单的条目静默删掉时，写前直接拒（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Rejects command-line changes before writing if they would silently remove entries from a protected list of agent models, channel accounts, MCP servers or secret providers.`）
+
+- **四个受保护清单**：agent models、channel accounts、MCP servers、secret providers——属于「可以增改，但不接受被一条命令顺手抹掉」的配置面。
+- **规则**：CLI 改动在**写盘之前**比对受保护清单：若本次修改会让其中条目悄悄消失（不是用户显式删除），直接拒绝并让脚本改为显式选择；而不是「先写了再提示」。
+- **判据**：把「整段替换配置」「从模板回写」「迁移默认值」这类批量写路径都纳入同一道闸；对受保护清单只允许显式 delete 命令。**判重**：受保护清单 0 命中 · silently remove 0 命中。与 §r1582A-5（阈值守卫按可逆性选形态、别挡合法批量）分工：那条讲**量变告警**，本条讲**特定清单的存在性不容静默消失**。重叠约 15%。
+- **提升层**：工具（CLI 写入闸）／可复用 Skill（受保护清单模式）。触发词：protected list、silently remove、MCP servers、secret providers、写前拒绝。

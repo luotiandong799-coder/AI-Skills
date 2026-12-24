@@ -446,3 +446,11 @@ description: >-
 ## r1579B-3 · 整批拒绝必须能定位条目（docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `cause the contradiction check to reject a whole batch` / `Review the flagged item before resubmitting`）：一致性/矛盾类检查常按“批复”结算：**一条命中，整批被打回**。判据——**① 拒绝必须带条目定位**（哪一条、命中哪条规则），否则重交只是把同一批再撞一次；**② 重交前先看被标记那条**，改正它而不是重写整批；**③ 一条“确实正确的修改”也可能触发矛盾检查**——校验的是批内一致性，不是单条真值，别把批拒绝读成“我的修改错了”；**④ 报告里要区分“整批拒绝”与“整批失败”**：前者是内容冲突（改内容），后者是系统错（重试）。反例：被打回就整批重发十次。**提升层：输出校验（批量拒绝的定位与语义）／工作流（重交前置检查）**。触发词：整批拒绝、矛盾检查、条目定位、重交、批内一致性。
+
+## r1588A-3 · 审计只用 ASCII 词法扫标识符会静默漏掉全中文工具名；补 metadata 不等于续期 attestation（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Fixes Policy audits skipping tool names written entirely in scripts such as Chinese. / Adding metadata alone does not renew an attestation. / Run `openclaw policy check` after updating tool declarations in `AGENTS.md`.`）
+
+- **漏审发生在词法层**：策略审计把「工具名」当作 `[A-Za-z0-9_-]` 一类 ASCII 词来扫，用中文等非拉丁脚本写的名字**整条被跳过**——不是告警而是当它不存在。
+- **修法的两步**：先给漏掉的名字补 owner / risk 元数据，再**重新审阅并接受**变更过的 attestation（attestation 是「我看过这版声明」的背书，不是校验和）。
+- **只加 metadata 不续期**：改了 `AGENTS.md` 里的工具声明后要跑 `openclaw policy check` 再接受；光填字段不会自动刷新 attestation。
+- **判据**：审计/清单的标识符匹配要按 Unicode 标识符并留一条非拉丁名的回归用例；凡是「声明变了要重签」的机制，把「加字段」与「重新接受」写成两个动作。**判重**：非 ASCII 工具名审计 0 命中 · attestation 0 命中。重叠约 15%。
+- **提升层**：工具（审计扫描覆盖）／工作流（声明变更后重签）。触发词：Policy audit、非拉丁工具名、attestation、policy check、AGENTS.md 声明。

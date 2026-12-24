@@ -554,3 +554,10 @@
 - **规则**：恢复授权以权威源（当前 ACL／会话归属）为准，重启记录里的身份只是快照提示；快照缺字段时回源查，只有查不到或已失权才拒绝。
 - **判据**：两条用例——记录缺 identity 但原 requester 仍有权 → 应恢复成功；原 requester 已失权 → 必须拒绝。
 - **提升层**：工作流（重启恢复）／可复用 Skill（恢复授权回查清单）。触发词：重启记录、omits identity、resume 拒绝、回查权威源、缺字段不等于拒绝。
+
+## r1588A-4 · 委托人失权要停掉正在跑的委派工作及它的后台命令；存过的角色不能单独重启工作（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops delegated work and its background commands when the person they run for loses the required access. / You can also stop work running on your behalf. / a saved chat can’t restart work on your role alone. / Disabled channels and disabled linked accounts do not count.`）
+
+- **撤权的射程要够到「在跑的」，不只是队列里的**：当被代跑者失去所需访问权时，以他名义派出的委派工作**连同其后台命令**一起停；本人也可以主动停掉以自己名义跑的工作。
+- **存档不是登录凭据**：从受信代理的访问名单被移除且**再无其他登录途径**时，一个保存过的会话不能凭旧角色单独把工作重启。判定「是否还有别的路」时，**已禁用的通道、已禁用的关联账号不算**。
+- **判据**：把「权限撤销」实现成事件而不是只在入口查：撤权时枚举并终止在飞委派 + 后台子进程；恢复执行前重新校验身份来源（访问名单/活动账号/现登 OpenClaw ID）。**与 r1586C-3 分工**：那条管排队事件出队前复检（未开始就作废）；本条管已在跑的工作与后台命令要被打断。**与 r1587A-3 分工**：那条管重启后恢复要回查发起者当前权限（救命）；本条管权限没了要杀停（要命）。重叠约 25%。
+- **提升层**：工作流（撤权传播）／工具（在飞任务终止）。触发词：delegated work、background commands、access revoked、trusted proxy access list、saved chat、disabled channel。
