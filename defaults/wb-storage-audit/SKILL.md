@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.31
+version: 1.17.32
 module: SI
 modules: SI,EI
 ---
@@ -483,3 +483,6 @@ modules: SI,EI
 
 - 要点（来源：同上；逐串命中 `Fixes memory indexing hanging when an OpenAI embedding batch stalls during submission or download, so indexing can retry and fall back to regular embeddings`）：批量接口把"提交"和"取回"拆成两段，任一段卡住都会让整批挂死。判据——**① 批量必须带超时**，且超时被判为"这批不可用"而非"数据坏了"；**② 失败要有降级路径**：回退到逐条调用（慢但能出结果），而不是整批标记失败等人处理；**③ 超时后可重试，但要先确认这批到底写没写**（提交超时 ≠ 未提交），否则重试会造重复；**④ 索引类任务允许"部分成功"**：已入库的不回滚，只补未完成的。反例：一个 embedding 批次卡住就整库索引挂起。**提升层：工具（批接口超时与降级）／工作流（批量任务的失败语义）**。触发词：批量卡住、索引挂起、超时重试、降级逐条、partial success。
 
+## r1579A-3 · 备份可排除"可重建的缓存"，但必须写清回填路径；配置在缓存目录里的工作区不能跟着排掉
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `Skips the reinstallable pnpm cache at the top of the state folder` / `Configured workspaces inside it stay included` / `refill .pnpm-store after restoring`）：把包缓存排除在备份外是对的（体积大、可重下），但它成立有两个前提。判据——**① "可重建"必须给出重建命令与前提**（联网执行 `pnpm install` 回填，离线环境就得单独留缓存），没写回填路径的排除等于删数据；**② 排除粒度按"顶层已知缓存目录"**，不能因某目录大就整棵砍——用户配置在里面的工作区必须保留；**③ 排除项要能被识别为"预期缺失"**，否则下次巡检会把它报成损坏。反例：为省空间把整个 state 减去缓存目录，恢复后工作区也没了。**提升层：工作流（备份范围判定）／工具（可重建性证明）**。触发词：可重建缓存、pnpm store、排除备份、回填命令、配置工作区。

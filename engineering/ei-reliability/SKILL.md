@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.4
+version: 3.91.5
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -468,14 +468,10 @@ version: 3.91.4
 ## §r1384C · 流量镜像 / 影子流量：零用户风险预验证（EI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1384C_流量镜像.md`）（本行仅留路由，内容零丢失）
 
 ## §r1397B-1 · 批量派发的四个天花板与重跑半径（2026-12-17 实拉，Activepieces 一手；全文见 `references/r1397B-1_批量派发.md`）（本行仅留路由，内容零丢失）
-
 ## §r1401A-3 · 模型日间波动：方差下限、污染第一因、事故窗口恢复（2026-12-17 实拉，Anthropic 复盘 + Scale AI 一手，3 独点；全文见 `references/r1401A-3_模型日间波动.md`）（本行仅留路由，内容零丢失）
-
 ## §r1413B · 负载卸载 Load Shedding（EI · 2026-12-18 实拉，≥5 独立域一手，4 独点；全文见 `references/r1413B_负载卸载.md`）（本行仅留路由，内容零丢失）
 
-
 ## §r1457C · 公平队列调度：WFQ/GPS 虚拟完成时刻 vs DRR 赤字轮询（EI · 2026-12-19 实拉，≥6 独立域一手，4 独点；全文见 `references/r1457C_公平队列调度WFQ与DRR.md`）
-
 - **★GPS 是理想参考、WFQ/PGPS 是逐包近似**：GPS 流体模型按权重连续共享、完美公平但要求无限小包不可实现；WFQ 并行模拟参考 GPS 给每包算虚拟完成时刻 `virFinish=virStart+size/R_i`（R_i=w_i/Σw·R），选最小者发送，保证每包相对 GPS 至多晚一个最大包发送时间、leaky-bucket 流有端到端延迟界。★WF²Q 加虚拟开始时刻修 WFQ"可超前 GPS"的不公平，代价是维护参考服务器 O(N)。
 - **★DRR 用赤字计数器压到 O(1)、代价是短期粗粒度**：每队列量子 Qi+赤字 DCi，轮询 `DCi+=Qi`，只要 DCi≥队头包长就发并减，队空 DCi=0。长期最小速率 `Qi/ΣQ·R`；按**字节**公平不受包长差异影响（WRR 按包个数，包长可变时拿不到配置比例带宽）。若 Qi≥最大包 M 则每轮至少发一包→每包 O(1)；延迟随"流数×量子"增长比 WFQ 差、空队清零不攒信用、须 PQ+DRR 补时延敏感业务短板。
 - **★选型：紧延迟界上 WFQ/WF²Q(O(log n))，线速简单上 DRR/FQ-CoDel(O(1))**：FQ-CoDel(RFC8290)=hash 流队列上 DRR+新流优先+每队列 CoDel，是 Linux 默认队列规则；SIGCOMM2003 下界=复杂度低于 O(log N) 必有 ∝N 的 GPS 相对延迟，"简单"与"紧延迟界"不可兼得。
@@ -483,9 +479,7 @@ version: 3.91.4
 - 来源：Wikipedia WFQ/DRR + 华为拥塞管理 + Emory CS + 波士顿大学 + algorithm.tamnd + SIGCOMM2003。EI 本体 0 专节，四态=增。
 
 ## r1489C · 死信队列 DLQ：毒消息隔离、诊断与重放（EI · 2026-12-20 实拉，AWS SQS/Azure+Redisson+Vetora+AWSLabs+MichaelSam ≥5 独立域一手；全文 `references/r1489C_死信队列DLQ.md`）（本行仅留路由，内容零丢失）
-
 ## r1505A-2 · 状态库升级四不：不降级、不自作主张重放、迁移单一所有者带回执、恢复不在原地（来源：docs.openclaw.ai `/start/why-openclaw/versioned-state-guarded-upgrades`（2,534 字符，2026-12-21 r1505A 实拉）；逐串命中 `Schema carry a two-place version contract; a build refuses to open a database newer than itself`（原文 `Schemas carry a two-place version contract; a build refuses to open a database newer than itself`） / `openclaw update refuses targets whose declared schema support is older than your on-disk databases` / `openclaw doctor --fix is the single owner of file-to-SQLite migrations and records a receipt for each one` / `Whole-archive verification does not bind ordinary file payloads to content hashes; restore never happens in place` / `Restart recovery sends one ordinary resume input per running root session after graceful shutdown; crashes deliberately resume nothing, and a crash-loop breaker keeps the control plane reachable while suppressing channel autostart` / `missing or inconsistent registry data is an error, never a fallback to latest`）
-
 - **★双向拒绝**：新版本构建**拒开**比自己新的库（不猜字段）；更新器**拒装**声明的 schema 支持比磁盘库更老的版本（不赌兼容）。→ 判据：升级/回滚两侧都要有硬拒绝，缺一侧就等于允许"用旧代码读新库"。
 - **★迁移只有一个所有者，且每次留回执**：文件到库的迁移由单一入口执行并逐条记 receipt；散落在多处做迁移，失败后没人说得清做到第几步。
 - **★"整包校验过"不等于"每个文件都对得上"**：整档校验不把普通文件载荷绑到内容哈希；恢复也**不在原地覆盖**。→ 判据：恢复走旁路目录验证完再切换，别就地回灌。
@@ -498,3 +492,8 @@ version: 3.91.4
 ## r1573C-3 · 策略变更与在飞工作冲突要"明确拒绝"，不要挂住（全文见 `references/knowledge-base.md` §r1573C-3，本行仅留路径）
 ## §r1574C-4 · 停机"失败"多半是宽限算错：按剩余清理预算结算，进程身份按 PID+归属核对（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `letting shutdown settlement use the remaining process cleanup budget` / `subagents take longer than one second to stop` / `a sidecar takes longer than five seconds to stop but finishes cleanly during final shutdown` / `refusing to scrub live workers owned by another process` / `a stale PID is reused during scrubbing`；全文见 `references/knowledge-base.md` §r1574C-4，本行仅留路由）
 - 要点：① 子进程/边车停止慢不等于重启失败，**结算要看剩余清理预算**，超过某个写死的秒数就判失败是错判源；② "最终干净退出"应算恢复成功，别把慢当死；③ 清理按身份核对——**PID 会被复用**，必须同时确认归属（owner/启动指纹），否则会清掉别人的活 worker，反过来又要能容忍"目标已退出"；④ 判据："这是超时还是没结算"。**提升层**：工作流（停机结算判据）／工具（进程身份核对）。触发词：清理预算、宽限期、sidecar 慢停、PID 复用、不杀他人 worker。
+
+## r1579A-2 · 在线备份报错先分"文件在变"与"库已坏"：抖动等安静再试，上限三次
+（全文见 `references/knowledge-base.md` §r1579A-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `retry when it settles` / `tries up to three times when logs change` / `hot rollback journal`）：热备失败时，"文件在变"和"库坏了"处理方式相反。判据——**① 先分类**：快照后被改动 → 重试；读不了/结构错 → 停服务修复，重试无意义；**② 重试有上限**（正常在线捕获最多三次），到上限仍被活动打断就**等它安静再试**，不是继续加压；**③ 有些副本在准备阶段遇日志变化仍然中止**（保留 database artifacts、处理 hot rollback journal 的），这是设计使然，别加无限重试；**④ 报告要写清"这次是抖过去了"还是"真坏了"**。反例：备份报错就当库损坏去修，或无限重试写满磁盘。**提升层：工作流（失败分类与退避）／工具（热备重试策略）**。触发词：在线备份失败、日志在变、重试三次、等安静、热回滚日志。
