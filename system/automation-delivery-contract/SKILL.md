@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.11
+version: 1.40.12
 agent_created: true
 module: SI
 modules: SI
@@ -133,7 +133,6 @@ description: >-
 - **提升层**：工作流（投递可靠性与故障隔离）／工具（事件总线语义）／可复用 Skill（投递面检查单：有没有 spool、文件粒度、恢复上限、自指抑制）。
 
 ## r1398C-2 · 队列默认不做项目隔离，且整条队列的寿命挂在 Redis 上（来源：www.activepieces.com/docs/flows/managing-queues.md，8,731 B，2026-12-17 r1398C 实拉；逐串命中 `Your project is already running as many flows as it's allowed to at once` / `AP_PROJECT_RATE_LIMITER_ENABLED` `false` / `While it's off, every project shares all the workers` / `AP_DEFAULT_CONCURRENT_JOBS_LIMIT` `5` / `Only queued and paused runs can be cancelled` / `Redis` `Required` `If Redis loses its data, runs that were waiting stay in Queued and never start` / `Use a Redis setup that keeps its data on disk` / `runs that another flow starts` `Normal`）
-
 - **★排队只有两个原因**：项目并发额度已满，或 worker 全忙；排队不是丢失，有位置就开始。→ 判据：看到 `Queued` 先分清是**自己的额度**还是**整个安装的 worker**，两者扩容动作不同。
 - **★默认是"大锅饭"**：`AP_PROJECT_RATE_LIMITER_ENABLED` 默认 `false`，关着时所有项目共享全部 worker；开了以后每项目默认 5 个并发（可被管理员单项目改）。→ 判据：自托管没开这个开关，**一个大项目就能把别人的运行饿住**；阈值要按"最吵的邻居"定，不是按平均值。
 - **★子流运行也计入项目并发额度**，优先级只到 `Normal`——大循环拆子流会把后续运行排到队里（与 `defaults/wb-flow-automation` r1398C-1 的拆流修法要一起算）。
@@ -497,4 +496,4 @@ description: >-
 - **★“允许所有人”是开关，不是默认**：一旦配置成 everyone，这层保护整体失效——所以它必须是一个显式、可审计的策略位，不能隐含在“谁先发消息谁被采纳”的实现里。
 - 通用化到 agent 场景：任何“从最近一次交互推断目标”的设计（报告发给谁、审批发给谁、会话绑哪个项目），都要有一个**权威主体**，其余输入只能读不能改。
 - **提升层：工作流（投递路由的权威归属）／工具（目的地写入权限）**。触发词：提醒目的地、owner、DM、路由改写、投递目标、策略开关。
-
+## r1582A-4 · 能力降级要写成矩阵：哪类消息能降、牺牲什么、哪类必须失败（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Routes Slack DMs with a custom name or icon to the app conversation so replies reach the agent instead of Slackbot` / `If Slack denies permission to open that conversation, unqueued text or block messages outside threads can still go directly to the recipient without the custom name or icon` / `The fallback keeps the sending account but does not guarantee delivery to the app conversation` / `Queued messages, thread replies and file uploads require the conversation` / `Other lookup errors stop the send` / [#208127]；全文见 `references/knowledge-base.md` §r1582A-4，本行仅留路由）

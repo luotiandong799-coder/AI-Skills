@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.29
+version: 1.18.30
 agent_created: true
 module: SI
 modules: SI
@@ -103,7 +103,6 @@ description: >-
 - **提升层**：工作流（留痕设计四问：同事务吗、记成败吗、删实体留痕吗、谁能看）／可复用 Skill（审计制度检查单）。
 
 ## r1398A-1 · 请求级参数覆盖默认全开：UI 上的"API"标记只是生成示例，服务端照样收别的字段（来源：docs.langflow.org/deployment-tweaks-policy，35,411 B，2026-12-17 r1398A 实拉；逐串命中 `By default, a caller can change almost any field, not only the fields marked API` / `The API button adds marked fields to the generated code snippets, but it does not stop the server from accepting other tweaks` / `permissive (default)` `declared` `off` / `If a flow marks none, it behaves like permissive` / `Callers can still send the chat input (input_value) and session_id` / `Additional MCP fields are tweaks, so they are refused` / `A refused tweak fails the run with 422 ... The extra keys are not applied` / `Existing servers keep the default permissive behavior until you set this variable`）
-
 - **★"标了 API"不等于"只收 API 字段"**：编辑器里的 API 按钮只把字段写进示例代码，**不阻止服务端接受其他参数**；默认 permissive 下"几乎所有组件字段"都能被调用方改。→ 判据：交付 API 前先问"调用方还能改哪些没标的字段"，答不出来就是没设策略。
 - **★三档策略：permissive（默认）/ declared / off**；`declared` 只放行标了 API 的字段——但**某个流一个字段都没标时会退回 permissive**。→ 判据：**白名单的空集必须当拒绝处理**，否则"声明式"在没标字段的流上等于全开，是比不配更危险的假安全。
 - **★off 只关 tweaks，不关输入**：`input_value` 与 `session_id` 不算 tweak，仍可传；但**带附加字段的 MCP 工具在 off 下会被 422 拒**。→ 判据：按调用形态选档（纯提示词工具可用 off，带附加字段的只能 declared/permissive），别一刀切关死。
@@ -113,7 +112,6 @@ description: >-
 - **提升层**：工具（API 覆盖语义）／工作流（上线清单加"钉策略档 + 标满 API 字段 + 拒一次验证"）／可复用 Skill（API 暴露面检查单）。
 
 ## r1399A-3 · 接自有系统＝能力被静默砍掉六项；挂起动作被新消息作废（来源：docs.n8n.io/build/build-and-manage-agents/api.md，15,460 B，2026-12-17 r1399A 实拉；逐串命中 `Streaming isn't supported` / `Requests only accept text in input. You can't send files or images` / `Browser apps can't call the endpoint yet` / `If your app closes the connection before the agent finishes, n8n stops the run` / `Each agent has one API connection and one endpoint URL` / `Episodic memory doesn't apply to API conversations` / `The agent can't start background tasks that report back later` / `Approvals only support approve or deny. A tool that asks for other input stops the run with a 500 error and the code input_not_supported` / `A conversation handles one message at a time ... 409 ... conversation_busy` / `You can't choose your own conversation IDs: an ID that n8n didn't create gets a 404 error with the code conversation_not_found` / `If you send a new message to the conversation instead of a decision, the waiting action doesn't run ... approval_not_found` / `Text the agent wrote before calling tools isn't included`）
-
 - **★接一条通道＝砍掉一串能力，必须逐条报**：①无流式（要等它跑完）；②**只收文本**，发不了文件/图片；③浏览器端调不了，只能后端/服务端调用；④**客户端断连即终止本次运行**（不是后台继续跑）；⑤每个 agent 只有一条通道、一个端点；⑥**跨会话的 episodic memory 不适用于这条通道**（只记得同一会话内的对话）；⑦起不了"稍后回报"的后台任务。→ 判据：对外承诺能力前，先把这七项按本通道的实际形态逐条核一遍，别拿"平台内能跑通"当对外接口的能力。
 - **★并发与身份都由服务端说了算**：同一会话**一次只许一条在飞**（第二条 409 `conversation_busy`），不同会话可并行；**会话 ID 只能由服务端发放**，自造 ID 一律 404 `conversation_not_found`。→ 判据：客户端不许本地生成 ID；并发要靠"多会话"而不是"挤一个会话"。
 - **★挂起即作废**：有待批动作时**不发决定、改发新消息**，那个等待的动作**不会执行**，旧审批地址立即 404 `approval_not_found`；多条待批要**逐条决定**直到返回里不再有待批项。→ 判据：挂起态不是队列，是"必须当场结清否则作废"；界面上要能列出所有待批项。
@@ -498,3 +496,4 @@ description: >-
 - **★部分失败要显式**：读不到的文件**从附件里去掉，正文照发，并附一条失败说明**；不要整条消息失败（用户拿不到文字），也不要静默丢附件（用户以为发出去了）。
 - **自动消息收紧**：自动化的“自我介绍/问候”类消息**不附本地文件**——这类消息无人逐个确认附件，风险最高。
 - **提升层：工具（附件权限过滤）／工作流（部分失败的三段式回报：正文 + 已附 + 未附原因）**。触发词：附件、相对路径、读权限、房间、部分失败、自动消息。
+## r1582A-1 · 队头阻塞的破法：缺外部依赖的消息必须让位，乱序代价要写明（来源：docs.openclaw.ai/releases/2026.12.17.md（114,456 B / 10,644 词，2026-12-24 r1582A 一手实拉）；逐串命中 `Fixes readable Matrix messages getting stuck behind a message waiting for decryption keys` / `keeps the older message across restarts and may process it after newer ones when the keys arrive` / [#227420]；全文见 `references/knowledge-base.md` §r1582A-1，本行仅留路由）

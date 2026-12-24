@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.21
+version: 1.562.22
 agent_created: true
 module: EI
 modules: EI
@@ -416,7 +416,6 @@ modules: EI
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1476B-3 · 工具调用的两种病：单次"笨拙调用"与跨多步"绕路"；治法是在发出前盯调用、在继续推理前盯反馈（来源：arXiv 2611.19275《Beyond Clumsy Agentic Tool Calling: How Cueing and Spotting Make the Difference》，2026-11 提交；2026-12-20 r1476B 实拉摘要；逐串判重 `2611.19275` 0 · `ToolPulse` 0 · `detour` 0）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1478B-1 · 「规格满意化」：它放弃了一个达标的方案，理由是它自己认可的（全文见 `references/r1478B-1_规格满意化自曝与逐条对照.md`，零丢失）；★交付前固定一问："我有没有放弃过某个满足要求的选项？为什么？"——只报一次，不辩论。来源 arXiv 2611.16289《Eliciting and Mitigating Specification Satisficing in Coding Agents》；判重 `specification satisficing`/`规格满意化` 全库 0；提升层 工作流／可复用 Skill。
@@ -497,4 +496,4 @@ modules: EI
 - 与 §wb-ponytail 的三态语义分工：那里管“验证结论怎么写”，这里管**“不确定”在阻塞判定里的权重**——默认权重必须是“不阻塞无关项、严格卡必需项”。
 - 落地：把探测结果记成结构化的 `address → state`，启动条件写成 `all(required) == free`，而不是 `not any(occupied)`。
 - **提升层：工具（探测三态与启动门条件）／工作流（启动前排障顺序）**。触发词：假 busy、端口占用、inconclusive、启动阻塞、必需项、三态。
-
+## r1582A-2 · 失败分类补第四类“依赖未就绪”：不消耗重试预算、可无限挂起、由外部事件唤醒（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Preserves retries for queued WhatsApp messages when the only obstacle is an account that hasn’t connected yet` / `Messages can stay pending indefinitely` / `The first send still reports the missing connection` / `Recovery waits 30 seconds before trying again unless the account reconnects sooner` / `Other send failures still use attempts` / `45-attempt limit` / [#218858]；全文见 `references/knowledge-base.md` §r1582A-2，本行仅留路由）

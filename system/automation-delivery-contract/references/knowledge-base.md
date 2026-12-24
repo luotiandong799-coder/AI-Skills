@@ -514,3 +514,11 @@
 - 通用化到 agent 场景：任何“从最近一次交互推断目标”的设计（报告发给谁、审批发给谁、会话绑哪个项目），都要有一个**权威主体**，其余输入只能读不能改。
 - **提升层：工作流（投递路由的权威归属）／工具（目的地写入权限）**。触发词：提醒目的地、owner、DM、路由改写、投递目标、策略开关。
 
+
+## r1582A-4 · 能力降级要写成矩阵：哪类消息能降、牺牲什么、哪类必须失败（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Routes Slack DMs with a custom name or icon to the app conversation so replies reach the agent instead of Slackbot` / `If Slack denies permission to open that conversation, unqueued text or block messages outside threads can still go directly to the recipient without the custom name or icon` / `The fallback keeps the sending account but does not guarantee delivery to the app conversation` / `Queued messages, thread replies and file uploads require the conversation` / `Other lookup errors stop the send` / [#208127]）
+
+- **★“降级处理”不是一句话，是一张三列表**：**消息类型**（未入队文本／块消息／入队消息／线程回复／文件上传）× **前提**（能否打开目标会话）× **代价**（丢身份定制／不保证落点／直接失败）。原文的降级只对“**未入队、且不在线程内的文本或块消息**”开放，且明确**丢掉自定义名与图标**、**不保证落到 app 会话**。
+- **★代价必须可见**：丢自定义名/图标要在日志或回执里写明，否则读的人以为仍是 bot 身份发的——**降级悄悄发生＝身份被冒名**。
+- **★有结构依赖的子类型不得降级**：入队消息、线程回复、文件上传**依赖“会话存在”这一结构**，缺了就失败而不是降级。→ 判据：**降级只对无结构依赖的消息开放**；把“能发出去”当唯一目标，会发出一份结构残缺的消息。
+- **★区分“权限被拒”与“查找错误”**：权限被拒 → 可降级（换投递路径）；查找错误（lookup 失败）→ **直接停发**，因为问题在“发现会话”这一环，降级只会把消息投给错的人。
+- **提升层**：工作流（降级矩阵）／可复用 Skill（投递降级判定）。触发词：降级矩阵、Slack DM、自定义图标、兜底路径、会话不存在、结构依赖。

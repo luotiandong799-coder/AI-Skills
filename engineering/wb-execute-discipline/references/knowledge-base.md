@@ -28066,3 +28066,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - 落地：把探测结果记成结构化的 `address → state`，启动条件写成 `all(required) == free`，而不是 `not any(occupied)`。
 - **提升层：工具（探测三态与启动门条件）／工作流（启动前排障顺序）**。触发词：假 busy、端口占用、inconclusive、启动阻塞、必需项、三态。
 
+
+## r1582A-2 · 失败分类补第四类“依赖未就绪”：不消耗重试预算、可无限挂起、由外部事件唤醒（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Preserves retries for queued WhatsApp messages when the only obstacle is an account that hasn’t connected yet` / `Messages can stay pending indefinitely` / `The first send still reports the missing connection` / `Recovery waits 30 seconds before trying again unless the account reconnects sooner` / `Other send failures still use attempts` / `45-attempt limit` / [#218858]）
+
+- **★既有三分类少一档**：瞬时可退避重试、确定性换路、致命停手——但“**账号还没连上**”不属于任何一类：它不会随时间自愈（不是瞬时抖动），也不该判死（连上就能发），更**不该消耗重试预算**（一消耗就在依赖恢复前把消息烧光）。原文：唯一障碍是账号未连接时，消息**保持待重试、可无限期挂起**，而其他发送失败仍按 **45 次上限**计 attempts。
+- **★判别式一句话**：能不能说出“**谁在等谁**”？能（等账号连接、等授权、等上游产出）→ 第四类；说不出对端 → 归前三类。**说不出等待对象的“等”不是依赖，是卡死**。
+- **★第四类的三条实现约束**：① **不计入 attempts**（预算归零不等于失败）；② 必须有**外部事件唤醒源**（账号重连即试）或固定间隔（原文 30 秒）作为兜底，纯轮询无限刷等于把预算换成 CPU；③ **首次仍要如实报缺什么**——原文第一次发送仍报“缺连接”，不许静默挂起（静默挂起＝让人以为发出去了）。
+- **★与 r1581A-1 的增量（重叠约 40%）**：那条管“认证失败按原因分桶，别把自家自动重连当猜密码”——是**计数归因**；本条补的是**预算分配**：第四类不进预算、可无限挂起、由外部事件唤醒。
+- **提升层**：工作流（重试预算分账）／工具（唤醒源）／可复用 Skill（四类失败表）。触发词：重试预算、attempts 上限、依赖未就绪、账号未连接、无限挂起、外部事件唤醒。

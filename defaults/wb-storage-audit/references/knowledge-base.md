@@ -386,3 +386,11 @@
 
 ## r1580A-5 索引身份绑权重指纹：同路径不等于同模型
 - **★`rebuilds the index when the weights change`**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `rebuilds the index when the weights change` / `replacing a managed llama.cpp embedding model at the same URL or file path`）：在同一 URL 或文件路径上替换嵌入模型，旧向量与新向量不在同一空间，检索结果会变成“看起来有结果但都不相关”。→ 判据：**索引身份必须绑权重指纹（hash/版本），不能绑路径或模型名**；换权重即失效重建，旧的自定义索引需一次性重建（会产生 provider 成本，要提前告知）。**提升层**：工具（索引失效判据）／工作流（换模型即重建）。触发词：embeddings、weights change、同路径替换、索引重建、向量空间不一致。
+
+## r1582A-5 · 阈值守卫按可逆性选形态：可逆的只告警，批量合法操作不许被“会缩太多”挡住（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Fixes the CLI refusing to remove many or all of an agent’s message routes because the configuration file would shrink too much` / `openclaw agents unbind can still log a size warning` / `Routes you did not select stay in place` / [#227157]）
+
+- **★守卫形态按可逆性选**：**可逆**操作（删掉的路由能重建）→ 守卫最多**告警**；**不可逆**（删数据、删历史）→ 才阻断。原文那条守卫拿“**配置文件会缩得太小**”这种**间接指标**当硬阻断，结果单条能删、批量删不动——挡住的是合法操作，不是风险。
+- **★阈值判的是比例，不是风险**：单条删除过得去、批量就过不去，说明守卫量的是**缩减比例**而非**后果**。→ 判据：看到“因为会变小/变少所以不让你做”，先问**这个缩减可逆吗、是否都在你选中的集合里**；两者都成立就该降成 warning。
+- **★只动选中项**：批量操作严格限定在**显式选中的集合**，未选中的保持原位（原文：未选中的路由留在原地）——这是“批量”与“顺手清理”的分界线。
+- **★给批量留路本身就是校验**：如果一次合法批量操作永远过不去，人就会绕过守卫（改配置、绕过 CLI），守卫等于失效。→ 判据：**守卫要能通过正确姿势通过**。
+- **提升层**：工具（守卫形态选择）／工作流（批量删除边界）／可复用 Skill（阈值守卫设计）。触发词：阈值守卫、配置缩小、批量删除被拒、size warning、只动选中项。

@@ -5672,3 +5672,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - 判据：任何“让你去重建/重置”的提示，都要先能回答“现状到底坏在哪”。反例：`missing token → regenerate token` 这种一条直线映射。
 - **提升层：工作流（排障顺序：确认→复用→重建）／工具（错误文案分支）**。触发词：missing token、报错文案、一次性签入、凭据重建、排障顺序。
 
+
+## r1582A-3 · 重发安全判定要多路取证，且去重依赖“失败已持久化”；证明不了就保持 pending（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Retries queued messages after WhatsApp reconnects when OpenClaw can confirm nothing went out before the connection dropped` / `It won’t automatically resend a message that may have arrived in whole or in part` / `If a media reply and its text fallback both fail, OpenClaw checks both attempts before deciding whether a retry is safe` / `Reduces duplicate replies after an interrupted send when the channel confirms delivery but OpenClaw cannot clear the reply from the queue` / `The queue must save the failure for this protection to work` / `If the next delivery check is inconclusive, the reply may stay pending` / [#227753] / [#218867]）
+
+- **★重发的前提是“证明未送达”，不是“没有回执”**：原文只在能确认“断线前什么都没发出去”时才重试；**可能已整体或部分到达的，绝不自动重发**。→ 判据：**缺回执≠未送达**，把两者等同就是把副作用做两遍。
+- **★证明要多路取证**：一条消息可能有主路径（媒体回复）与兜底路径（文本 fallback）。原文明确：**两次尝试都要检查**才判“重发是否安全”。只查主路径就重发 ⇒ 兜底那份重复。
+- **★去重的前提是“失败已被持久化”**：原文说频道确认已送达但队列清不掉时会减少重复回复，但**这条保护要求队列把失败存下来**；若失败没落盘，重启后队列里只剩“未知”，去重逻辑失效。
+- **★证明不出来时默认动作＝保持 pending**：原文承认“下次投递检查不确定时，回复可能一直 pending”。→ 判据：**重发错误不可撤回，挂起未发可人工催**——不确定就挂着并把“卡在哪一步”暴露出来。
+- **★与 r1329C-3 的增量（重叠约 45%）**：那条管三态“未发送可重连／已发送不可重放／在途不换注册”；本条补**如何证明“未发送”**（主+兜底两路、失败必须落盘）与**证明不出来时的默认动作**（pending 而非猜一次）。
+- **提升层**：工作流（重发安全判据）／工具（多路投递取证）／可复用 Skill（幂等判定清单）。触发词：重发、重复回复、媒体+文本兜底、双路确认、pending、失败持久化。
