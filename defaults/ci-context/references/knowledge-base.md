@@ -1032,3 +1032,7 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 ## §r1576B-1 · 旁路提问：可读上下文、但答问不进主历史（全文见 `references/knowledge-base.md` §r1576B-1，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `We’ve rebuilt /btw and /side so OpenClaw can use your saved conversation, read files and look things up when permitted, all while it keeps working on your original task. The question and answer stay out of the main conversation’s history` / `The one-off reply stays visible in messaging apps but isn’t added to OpenClaw’s chat history`）：主任务跑到一半的旁支问题（"那份酒店确认单里含不含早餐"）应当**能读主上下文**，但**问答都不写回主历史**——回复对用户可见即完成使命。判据：旁路的判据是"是否污染后续推理"，不是"是否回答"；边界是**只读许可**（能读文件/能查资料由授权决定，而非默认全开）。**提升层：工作流（旁路问答隔离）／模型（避免一次性提问长期占上下文）。** 
+
+## §r1576C-1 · 旁路副本的截断点=最后一条完成的回复；"界面隐藏"不等于"模型没看见"（全文见 `references/knowledge-base.md` §r1576C-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `If your agent is busy, the copy ends at the last completed reply` / `Show context reveals earlier messages the agent can see even when hidden` / `Neither your question nor the answer goes back to the original chat automatically`）：旁路（side）对话拷贝主线上下文时，**边界取"最后一条已完成的回复"**——正在进行中的半成品不得被拷进去，否则旁路会基于未定稿状态作答；同时要区分**用户可见的历史**与**模型可见的上下文**，界面折叠/隐藏的消息仍可能进了模型视野，审查时须能"显示实际入模的那一份"。**提升层：工作流（上下文快照边界）／工具（可见性双视图）**。

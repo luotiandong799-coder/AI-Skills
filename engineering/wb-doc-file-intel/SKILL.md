@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.24.7
+version: 1.24.8
 agent_created: true
 module: KI
 modules: KI
@@ -463,3 +463,11 @@ modules: KI
 - **★判据**：导入完成后抽样比对"源文件字节 → 目标文本"，出现 U+FFFD 替换符即视为失败；宁可整份不收。
 - **判重**：`replacement character` 全库 1 处仅出现在 r1409B 留痕的"未采信说明"里（当时判体量不足），**从未落地**；`UTF-8 错误` 0 · `refusing the file` 0 · 本技能内 `UTF-8` 0。重叠 0%。**提升层**：工具（导入保真）／可复用 Skill（迁移三步）。
 - 触发词：非法 UTF-8、替换字符、拒收不降级、预览不许静默省略、备份转码重导。
+
+## r1576C-4 · 按条目删文本时以"段落/分隔符"为止点，先预览共享条目（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `Stops OpenClaw from deleting the next paragraph when you forget a session if a blank line separates it from the plain-text session entry` / `Preview the session and check for shared entries before deleting anything. Without --dry-run , deletion is immediate and there's no confirmation prompt` / `In MEMORY.md and memory/*.md , deletion also stops at Markdown separators, top-level list items and memory markers`）
+
+- **★删除的止点由结构决定，不由"下一个换行"决定**：忘掉一条记录时，若条目与下文之间是空行，删除**到空行为止**，不许吃掉下一段；在 Markdown 记忆文件里，止点还包括**分隔符、顶层列表项、记忆标记**。判据：删条目前先问"这条的边界是什么结构"，答不出就不删。
+- **★共享条目先看再删**：同一条记录可能被多处引用，删除会连带抹掉别处的入口；无 `--dry-run` 时**立即生效且没有二次确认**——所以预览是唯一的安全网。
+- **★"原稿仍在"不等于"没损失"**：原始对话还在，但索引/记忆里的条目删了就没了可检索入口；判断损失要看**可检索性**，不是看文件是否存在。
+- **判重**：全库 `段落边界` 9 处均指排版/分块，无"删除止点"判据；与 `wb-storage-audit` 的"删身份≠删干净"分工：那条讲**派生凭据**，本条讲**文本删除的边界与预览**，重叠 <20%。**提升层：可复用 Skill（安全删除操作）／工作流（记忆库维护）**。
+- 触发词：删到空行为止、Markdown 分隔符止点、共享条目预览、无 dry-run 即生效、可检索性损失。

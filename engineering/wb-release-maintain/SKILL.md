@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.10
+version: 1.225.11
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -120,7 +120,6 @@ modules: EI
 - **提升层**：工具（连接与凭据盘点）/ 工作流（切流顺序与回滚位）/ 可复用 Skill（迁移依赖清单）。触发词：credentials outside workflows、saved connections、dedicated automation account、treat as exposed、revoke after side-by-side、repoint senders、inbound webhook callers、408、payload too large、connection not found。
 
 ## r1216A-1 · 环境不是“多开一个实例”，是三层各堵一个洞：构建隔离 / 变更留痕 / 单向晋升（来源：blog.n8n.io《Why you need environments: how one tweak can have consequences》2026-12-01，43,363B / 14,234 字，2026-12-10 r1216A 本轮实拉；逐串命中 `One instance did three jobs` / `Test data was real data` / `There was no record of the previous version` / `There was no way back` / `n8n doesn't sync credential or variable values between environments, only stubs` / `users can't edit source-controlled resources in that instance. Changes have to arrive from Git` / `Pulling overwrites changes in n8n that aren't stored in Git, so push your work before you pull` / `n8n also pushes the saved version of a workflow, not the published one` / `n8n recommends against pushing to and pulling from the same instance`）
-
 - **单实例同时承担构建、测试、生产，是环境缺失而不是操作失误**：原文的周五事故里，同一个人在生产画布上改规则、拿真实线索当测试数据、没有上一版可回退；四件事合起来才导致“改完就上线、坏了只能凭记忆重建”。→ 判据：**一次改动同时要负责“试”和“跑”，就没有环境**；不是靠提醒“小心一点”能补的。
 - **第一层：两个实例 + 生产受保护 + 凭证值各自配**：开发/生产分实例，开发用沙箱 CRM 的独立凭据；`Protected instance` 打开后，生产里的源码受控资源不能手改，变更只能从 Git 进来。环境同步的只有 credential/variable **stubs**，值必须各实例自己填——这正是让开发连沙箱、生产连真实系统的机制。→ 判据：**验收不是“有两个 URL”，而是“生产不可手改 + 两套凭证值确实不同”**。
 - **第二层：Git 记作者与一句话变更，但 n8n 里是保存版不是发布版**：每次 push 带上选中的工作流、tag、凭据/变量桩，形成一条有作者和 message 的 commit；`Pulling overwrites changes ... not stored in Git`，所以 **先 push 再 pull**；push 的是 saved version，生产还要单独 publish。→ 判据：**“Git 里有”只证明草稿在，不证明线上在跑**；pull 前没 push 的本地改动会被静默覆盖。
@@ -130,7 +129,6 @@ modules: EI
 - **提升层**：工作流（环境晋升与回滚）/ 工具（Protected instance、credential stubs、两种分支模式）/ 可复用 Skill（环境上线检查单）。触发词：environment、Protected instance、credential stubs、push before pull、saved not published、multi-branch、single branch、revert then pull、one-way flow。
 
 ## r1216C-2 · API 契约冻结要进发布门：三模式各自能收什么、未知适配器 422、破坏性变更先列清单（来源：Langflow《Langflow 1.14》2026-12-08，6,035 字，2026-12-10 r1216C 本轮实拉；逐串命中 `The API contract is now frozen` / `POST /api/v2/workflows runs a flow in sync, stream, or background mode` / `A sync response, and a completed background result, include outputs and session_id` / `Submitting a background run returns a job_id` / `stream_protocol must name a registered adapter. An unknown value returns 422` / `Request-level variables are passed in the globals field in sync mode. A stream or background request that includes globals returns 422` / `The Workflow API no longer accepts X-LANGFLOW-GLOBAL-VAR-* headers` / `Python 3.10 is end of life, and Langflow 1.14 no longer supports it`）
-
 - **★“契约冻结”不是“以后不会变”，而是“再变必须走破坏性变更流程”**：Workflow API 从 beta 转正式并冻结契约；冻结的价值是客户端可以按版本钉住，代价是每次破坏都要显式列清单、给迁移路径。→ 判据：**发布门要问“这次改了契约没有”，而不是“这次是不是 GA”**；GA 只说明稳定承诺开始生效。
 - **★三种模式不是同一个接口的三种性能档，返回值与身份都不同**：`sync` 直接返回 `outputs` 与 `session_id`；`background` 先返回 `job_id`，再靠 `GET /api/v2/workflows?job_id` 读结果、`POST /api/v2/workflows/stop` 停止、`GET /api/v2/workflows/{job_id}/events` 读事件；`stream` 走事件流。→ 判据：**调用方要按模式写三套处理**，不能拿 sync 的字段去解析 background。
 - **★输入约束是逐模式的，不是全局的**：请求级变量只在 `sync` 的 `globals` 字段里收；`stream` 或 `background` 带 `globals` 直接 422。`stream_protocol` 必须写已注册的 adapter，未知值同样 422。→ 判据：**发送前先按模式校验参数**；422 是契约拒绝，不是可重试的瞬时错误，重试只会再撞一次。
@@ -143,9 +141,7 @@ modules: EI
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）
 
 ## r1217C-1 · （全文已下沉 references/knowledge-base.md 同名小节，2026-12-21 r1502C 正文预算下沉）
-
 ## r1218A-3 · 计划内重写按终态收敛：过渡期可断，但断点必须声明、可逆、完成时全量验证（来源：GitHub `backnotprop/pstack`·`skills/principle-outcome-oriented-execution/SKILL.md`（SHA `c49be0bc74783f0dee013101365ae09b2abb48a2`），2026-12-10 r1218A 本轮实拉；逐串命中 `Optimize for the intended, verifiable end state rather than preserving smooth intermediate states` / `Keeping every intermediate step fully stable often creates temporary compatibility code that becomes long-lived debt` / `Prioritize end-state integrity over transitional stability` / `Intermediate breakage is acceptable when it is planned, scoped, and reversible` / `Use this for planned rewrites and migrations with explicit phase boundaries` / `Declare where temporary breakage is acceptable` / `Keep high-signal checks for actively touched areas while migrating` / `Require full static and runtime verification at plan completion`）
-
 - **★优化目标写成"可验证的终态"，不是"每一步都平滑"**：为了让每个中间步骤都保持完全可用，常会造出一批临时兼容代码；迁移结束后它们变成长期债。→ 判据：**过渡代码必须有删除日期与删除条件**，否则它不是过渡，是新架构的一部分。
 - **★允许中间断，但断点必须同时满足三点：计划内、范围受限、可逆**：没有回退路径的"先断再说"不是本原则，是事故。→ 判据：**断之前先写清"断哪一块、影响谁、怎么退回去"**；三项缺一就改用 expand-contract / Strangler 的并存式迁移。
 - **★迁移中只保留"正在改的区域"的高信号检查，完成时再上全量静态 + 运行时验证**：中途追求全绿会迫使你维护大量临时兼容代码；完全不检查又会把错误带进终态。→ 判据：**检查强度随阶段变化**——迁移中盯 touched area 的核心路径，收口时静态检查与真实运行全量跑一遍，不能拿"中途一直绿"代替终态验证。
@@ -498,3 +494,7 @@ modules: EI
 ## §r1576A-2 · 升级失败回滚要保住"已迁走的数据"与"原文件可再导入"（全文见 `references/knowledge-base.md` §r1576A-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Keeps existing chats available after a failed update rolls back, even if OpenClaw had already started moving them to the new database` / `OpenClaw keeps the original chat files available for another import if you restart or retry the update`）：回滚的目标不是"回到旧版本"，而是"**旧数据仍可读、且原文件还在，能再导一次**"。半迁移状态最常见的事故是：新库写了一半、旧索引已删，回滚后两边都不完整。判据：迁移类升级先保证「原文件只读副本」在回滚窗口内不删；回滚验收要能打开升级前的历史，而不是只看进程起来了。**提升层：工作流（升级/回滚时序）**。
+
+## §r1576C-2 · 预演 exit 0 也可能"不可升级"：必须读结构化失败清单（全文见 `references/knowledge-base.md` §r1576C-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `Lists database compatibility problems and invalid or unreadable settings in the JSON failure list when they would block an update. A preview can still exit successfully, so check that list in your automation` / `Inspect failures in openclaw update --dry-run --json for database-schema-preflight , invalid-config and config-read-failed`）：`--dry-run` 成功退出只说明"预演跑完了"，不说明"能升"。判据：自动化里必须解析 JSON 的 failures 数组，按三类硬失败分别处理——**库结构预检**（不可逆的 schema 迁移）、**配置非法**（读不懂的字段）、**配置读不出**（权限/IO）；只有清单为空才算可升。**提升层：输出校验（预演判据）／工作流（升级门禁）**。

@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.37
+version: 2.31.38
 module: CI
 modules: CI
 ---
@@ -41,7 +41,6 @@ modules: CI
 - **判据**：想开逐轮压缩前先算三件事：前缀多大、缓存折扣多深、会话多长；算不出就别开。**提升层**：工作流（成本分布）／可复用 Skill（压缩开关决策）。触发词：micro_compact_every_n_turns、每轮破缓存、频率旋钮、opt-in、回收量门槛不存在。
 
 ## §r1378G · 上下文投毒 Context Poisoning（CI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378G_上下文投毒.md`）
-
 - **独点1 · ** 上下文投毒=窗口里的一个幻觉变成后续每一轮的 ground truth：模型自己生成就信任它，错误静默复合，直到输出自信地错在某个从未真实的事上。与 Context Rot（随长度退化）、Lost-in-the-Middle（首尾过注意）不同——投毒是内容错误被自我确证，长度不长也会发生。
 - **独点2 · ** ★防御靠 grounding 与可执行真值：检索内容要显式锚定指令（无锚定模型常忽略检索退回训练知识）；Executable Ground Truth——正确性依赖精确逻辑时把真值放可执行代码而非散文或手写期望值，模型可绕脚本但脚本拥有答案。
 - **独点3 · ** 写入侧隔离：sub-agent 各持聚焦上下文只回摘要，一个被污染的窗口不带偏全局（代价是 token 更多）；工具描述即上下文——说清何时用/何时不用而非只说做什么；否定约束『别做 X』比看起来弱（激活对禁用物的注意且不给前路），只留作硬停止。
@@ -49,7 +48,6 @@ modules: CI
 > 来源：contextpatterns.com/patterns（Context Poisoning / Grounding / Executable Ground Truth / Negative Constraints，2026-12-16） · AWS Builder Center《What Is Context Engineering for AI Agents?》（2026-12-16） · TRM《Context Engineering for Agents: Write, Select, Compress, Isolate》（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
 
 ## §r1381G · Ring Attention 环形注意力（CI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1381G_RingAttention.md`）
-
 - **独点1 · ** ★块计算不变性 → 把长序列沿设备维拆分：每设备持一块 query，块间成环传递 KV 块，KV 通信与块注意力计算完全重叠；上下文长度随设备数线性扩展，无需近似注意力亦无额外通信/计算开销（Liu/Zaharia/Abbeel arXiv 2310.01889）。
 - **独点2 · ** 实证：TPUv4-512 上 512× 于基线、可达 >1 亿 token；LLaMA-13B 微调到 512K 在 line retrieval 长上下文仍高准确率，优于 GPT3.5-turbo-16K/Claude-2-100K 于扩展长度。
 - **独点3 · ** ★与已有上下文技术分工：PagedAttention(r796H) 管显存分页、MQA/GQA(r802C) 管 KV 头共享、前缀缓存(r846A) 管复用；Ring Attention 管跨设备序列并行扩上下文，是正交维度。局限：需底层优化（Triton/Pallas）才能最优性能；块计算比块传输慢才无重叠开销。
@@ -57,7 +55,6 @@ modules: CI
 > 来源：arXiv:2310.01889 Ring Attention with Blockwise Transformers（v1/v3/v4 abs+HTML 一手） · arxiv.org/abs/2310.1889 交叉引用。判重：全库 0 命中，四态=增。
 
 ## §r1382A · NSA 原生稀疏注意力（CI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1382A_NSA原生稀疏注意力.md`）
-
 - **独点1 · ** ★三分支门控混合 = 压缩(cmp)抓全局 + 选择(slc)保细粒度 + 滑动窗口(win)管近端，o*_t=Σ_c g_c^t·Attn(q_t,K̃_c^t,Ṽ_c^t)，门控由 MLP+sigmoid 出，靠 N_t≪t 保稀疏；最小样本式块化选择复用压缩分支中间分数避免额外开销。
 - **独点2 · ** 硬件对齐是分水岭：Triton kernel + Group-Centric Data Loading 把同 GQA 组所有 query head 载入 SRAM，消除 H2O(只解码稀疏)/MInference(只预填充)/Quest(GQA 访存仍高) 的理论-实测落差；端到端可训练使推理期稀疏不掉点。
 - **独点3 · ** 实证须带阶段与分母：64k 上解码 11.6×/训练前向 9.0×/反向 6.0×，非任意长度普适倍率；与 H2O/KIVI/前缀缓存正交，管的是原生可训练分层稀疏结构；MoBA 是同日另一路线不可混报。
@@ -65,7 +62,6 @@ modules: CI
 > 来源：arXiv:2502.11089（一手） · 腾讯云开发者逐字公式 · 百度百科 NSA · 腾讯网 2025-02-18。判重：全库 0 命中，四态=增。
 
 ## §r1385A · BigBird / Longformer 固定稀疏注意力模式（CI · 2026-12-16 实拉；全文 `references/r1385A_BigBird与Longformer.md`）
-
 - **独点1 · 三种固定稀疏模式**：Longformer=滑动窗口(每 token 看左右 w/2，带状 O(n·w))+膨胀滑窗(空洞卷积思想，层数 l 视场指数增长)+任务全局([CLS] 或 question token 看全部/被全部看)；BigBird=滑窗+全局 token+随机注意力(每 token 随机关注若干远距位置，使信息传递图连通)，三者融合才接近/超 BERT-base。
 - **独点2 · 复杂度与理论保证**：Longformer 把 O(n²)→O(n·w)；BigBird 全局 token 使长程 O(N√N)→O(N)、序列长 8×(512→4096)，且★证明保持标准注意力通用近似能力与图灵完备性——标准注意力能算的它都能算。
 - **独点3 · 与已有节分工**：vs FlashAttention=IO-aware 精确注意力分块实现(改计算方式/不掉点)，本条改连接结构；vs NSA(r1382A)=原生可训练动态分层稀疏(压缩+选择+滑窗三分支)，本条是固定/规则稀疏静态路线；vs Ring Attention(r1381G)=跨设备序列并行扩上下文，本条是序列内连接稀疏化。报"支持长上下文"须带稀疏模式/复杂度/是否保表达力/能否自回归解码四项。
@@ -498,3 +494,7 @@ modules: CI
 ## §r1576B-1 · 旁路提问：可读上下文、但答问不进主历史（全文见 `references/knowledge-base.md` §r1576B-1，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `We’ve rebuilt /btw and /side so OpenClaw can use your saved conversation, read files and look things up when permitted, all while it keeps working on your original task. The question and answer stay out of the main conversation’s history` / `The one-off reply stays visible in messaging apps but isn’t added to OpenClaw’s chat history`）：主任务跑到一半的旁支问题（"那份酒店确认单里含不含早餐"）应当**能读主上下文**，但**问答都不写回主历史**——回复对用户可见即完成使命。判据：旁路的判据是"是否污染后续推理"，不是"是否回答"；边界是**只读许可**（能读文件/能查资料由授权决定，而非默认全开）。**提升层：工作流（旁路问答隔离）／模型（避免一次性提问长期占上下文）。** 
+
+## §r1576C-1 · 旁路副本的截断点=最后一条完成的回复；"界面隐藏"不等于"模型没看见"（全文见 `references/knowledge-base.md` §r1576C-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `If your agent is busy, the copy ends at the last completed reply` / `Show context reveals earlier messages the agent can see even when hidden` / `Neither your question nor the answer goes back to the original chat automatically`）：旁路（side）对话拷贝主线上下文时，**边界取"最后一条已完成的回复"**——正在进行中的半成品不得被拷进去，否则旁路会基于未定稿状态作答；同时要区分**用户可见的历史**与**模型可见的上下文**，界面折叠/隐藏的消息仍可能进了模型视野，审查时须能"显示实际入模的那一份"。**提升层：工作流（上下文快照边界）／工具（可见性双视图）**。

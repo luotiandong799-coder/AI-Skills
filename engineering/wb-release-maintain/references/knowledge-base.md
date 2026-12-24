@@ -4292,3 +4292,7 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 ## §r1576A-2 · 升级失败回滚要保住"已迁走的数据"与"原文件可再导入"（全文见 `references/knowledge-base.md` §r1576A-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Keeps existing chats available after a failed update rolls back, even if OpenClaw had already started moving them to the new database` / `OpenClaw keeps the original chat files available for another import if you restart or retry the update`）：回滚的目标不是"回到旧版本"，而是"**旧数据仍可读、且原文件还在，能再导一次**"。半迁移状态最常见的事故是：新库写了一半、旧索引已删，回滚后两边都不完整。判据：迁移类升级先保证「原文件只读副本」在回滚窗口内不删；回滚验收要能打开升级前的历史，而不是只看进程起来了。**提升层：工作流（升级/回滚时序）**。
+
+## §r1576C-2 · 预演 exit 0 也可能"不可升级"：必须读结构化失败清单（全文见 `references/knowledge-base.md` §r1576C-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `Lists database compatibility problems and invalid or unreadable settings in the JSON failure list when they would block an update. A preview can still exit successfully, so check that list in your automation` / `Inspect failures in openclaw update --dry-run --json for database-schema-preflight , invalid-config and config-read-failed`）：`--dry-run` 成功退出只说明"预演跑完了"，不说明"能升"。判据：自动化里必须解析 JSON 的 failures 数组，按三类硬失败分别处理——**库结构预检**（不可逆的 schema 迁移）、**配置非法**（读不懂的字段）、**配置读不出**（权限/IO）；只有清单为空才算可升。**提升层：输出校验（预演判据）／工作流（升级门禁）**。

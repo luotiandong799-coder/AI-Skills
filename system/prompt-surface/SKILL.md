@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.29
+version: 1.5.30
 modules: CI,OI
 agent_created: true
 module: CI
@@ -298,3 +298,12 @@ description: >-
 - **★跨会话往返也要保持归属**：同一窗格切到别的会话再回来，召回动作不得改写当前会话的草稿与提及。
 - **判重**：全库无"召回与草稿分仓"；与 §r1576A-3（草稿按 agent 归属）分工：A-3 管**跨 agent**，本条管**同 agent 内历史与草稿的边界**，重叠 <20%。**提升层：工作流（输入态保护）／工具（发送闸门）**。
 - 触发词：召回不顶草稿、取数期间禁发、旧文本误发、两次失败回草稿、切会话保草稿。
+
+## r1576C-3 · 中断三律：停前先查最新历史、部分保存不吃历史、未发的动作留在输入框（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `Selecting Stop checks the latest history and restores Send without losing your draft if no new run is active` / `Fixes the main chat losing earlier context on your next message when OpenClaw saves a partial reply after you press Stop` / `The unsent approval stays in the composer for you to review or retry`）
+
+- **★"停止"要先读一次真实状态再决定界面**：点停时先查最新历史——若实际已无活跃运行，就恢复为可发送，而不是把界面钉在"停止中"。判据：**按钮状态服从运行事实，不服从用户上一次点击**。
+- **★部分保存不得吃掉既有上下文**：中断时代码保存了半条回复，下一次提问不能因此丢掉之前的上下文；已排队的修正保持原位，除非用户显式取消。
+- **★未发出的动作（审批、发送）要留在输入框**：停止/改模型期间尚未提交的审批不得被自动发出，应回退到输入框供复查或重试——**"我点过"不等于"我确认过"**。
+- **★三条合起来的判据**：中断只能**停在边界**（不产生半条副作用），不能**回退已有成果**，也不能**顺手提交待确认项**。
+- **判重**：与 §r1576B-3（召回与草稿分仓）同属输入态保护，但那条管"取历史"，本条管"中断时"，重叠约 30%；全库无"停止前先查运行事实"条目。**提升层：工作流（中断语义）／工具（按钮状态机）**。
+- 触发词：停止先查历史、部分保存、未发审批留框、排队修正不动、点过≠确认过。
