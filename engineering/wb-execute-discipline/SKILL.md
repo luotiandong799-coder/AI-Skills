@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.28
+version: 1.562.30
 agent_created: true
 module: EI
 modules: EI
@@ -481,7 +481,6 @@ modules: EI
 - 要点（来源：同上；逐串命中 `Claude sessions don't load your Claude Code settings files, CLAUDE.md, hooks, plugins, permission rules or MCP servers, so your personal setup doesn't steer the agent` / `RAE runs Codex in its own home` / `Runs start with --ignore-rules, so an AGENTS.md or CLAUDE.md in the workspace cannot steer the run` / `Organization-managed policy still applies`）：被调用方的个人配置就是**不可信输入面**——`CLAUDE.md`、hooks、插件、权限规则、MCP server、`AGENTS.md` 任何一项都能改写跑法，所以跑外来/第三方任务时要一个**干净会话**：只加载认证、不加载个性化；组织级策略仍生效；工作区里的规则文件必须显式屏蔽而不是"希望它别被读到"。判据：先问"这次运行会读到我哪几个配置文件"，再决定跑不跑。提升层：工具（会话隔离）／工作流（不可信任务的启动前置）。
 
 ## r1580C-5 多值输入按参数边界分开传，不要拼成一条
-
 - 见 references/knowledge-base.md §r1580C-5（多值按参数边界分开传；带空格文件名整体加引号）。
  · 检查结果“不确定”不等于“被占用”：无关项的不确定不得阻塞，必需项须逐项确认空闲（来源：同上，逐串命中 `Fixes a false busy error when you force the Gateway to start on a specific address` / `If the scan finds no listener, an inconclusive check on an unrelated address no longer blocks startup` / `Every required address must still be confirmed free`）
 
@@ -497,3 +496,5 @@ modules: EI
 ## r1585B-1 · 启动路径不许全量实体化大集合：首屏与全量解耦，否则内存峰值与超时一起来（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Web UI 段；逐串命中 `running out of memory when loading large session lists at startup` / `reduces the risk of the sidebar timing out after a restart`；全文见 references/knowledge-base.md §r1585B-1，本行仅留路由）
 - **r1586A-1** 关停闸门：进入关停即拒收新任务，只 drain 在途，慢依赖设关停预算（来源：openclaw releases 2026.12.14 §Memory（PR #224048）；逐串命中 `Stops other agents from taking on new memory indexing work` / `while a slow embedding provider holds up shutdown`）→ 全文见 references/knowledge-base.md §r1586A-1；本行仅留路由。
 - **r1588C-1** 重置/清空类破坏性动作先要一个非空范围：「仅配置重置」不碰凭据与历史（来源：openclaw releases 2026.12.20 §Installation and Onboarding；逐串命中 `Rejects an empty reset scope during setup before moving anything to Trash. / A configuration-only reset keeps separately stored credentials and chat history.`）→ 全文见 references/knowledge-base.md §r1588C-1；本行仅留路由。
+- **r1589B-5** 撞长度上限只写摘要时，结束事件必须带「可能未完成」告警（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets apps warn you that work may be unfinished when a model hits its length limit and writes a summary without tools`）→ 全文见 `references/knowledge-base.md` §r1589B-5；本行仅留路由。
+- **r1589B-6** 后台命令阻塞后续消息：不盲重试，等它完或 /stop 后再发（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Stops retrying for minutes when a background command blocks a Codex follow-up` / `Stop also ends other work you control in that chat, including background services and child tasks` / `Nothing stops automatically`）→ 全文见 `references/knowledge-base.md` §r1589B-6；本行仅留路由。

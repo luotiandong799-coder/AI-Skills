@@ -341,3 +341,9 @@
 - **事实**（#231534）：正在使用的模型目录被更新版替换时，native model 选择会**重试一次**；若当前没有可用的替代项，就报告「取消」，而不是一个泛化错误。
 - **★判据：目标被新版本目录顶掉时**——① 允许**一次**重试（在新目录上重新解析）；② 仍找不到可替代项 → 明确说「已取消 / 不可用」并给原因，别回「出错了」；③ 不得静默降级到另一个无关目标。
 - **提升层**：工具（目录替换后的恢复）／工作流（错误语义：取消 ≠ 错误）。触发词：catalog、replaced、retry once、cancellation、generic error。
+
+## r1589B-3 · 回退成功后点名重试要真重跑；不点名可复用回退结果（2 分钟）（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets you retry a video model by name immediately after a backup model succeeds, instead of returning the backup video again` / `Repeating the request without naming a model can still reuse the backup video for two minutes`）
+
+- **事实**（#229719）：备份模型成功后，用户立刻**点名**重试原来的模型，应当真的重新生成，而不是再次把备份结果递回来（新生成可能额外计费）。不点名模型的重复请求，仍可在 2 分钟内复用备份视频。
+- **★判据：「点名重试」是一次新的生成意图**，不能被「刚回过一次」的缓存吞掉；而「同一个请求」可以在限时内复用刚回退的结果。回执里要说明这次是重新生成、可能加价。
+- **提升层**：工具（重试与缓存语义）／工作流（回退后的用户出口）。触发词：retry by name、backup succeeds、reuse for two minutes、cost extra。

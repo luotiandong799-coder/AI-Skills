@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.6
+version: 4.111.7
 module: CI
 modules: CI
 ---
@@ -424,7 +424,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 
 ## r1486C-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1487B-1 · 同一事实多版本时，检索分会把策略排反：看"混进旧值的比例"，不看"第一条对不对"
-
 来源：arXiv 2611.19752《StaleBench: Isolating Stale Retrieval in Agent Memory》（2026-12-20 实拉 abs 摘要）
 
 - **失效形态**：库里同一事实留了多版（"X 现在效力哪队"）。相似度检索无法偏好当期版本——每一版都匹配查询里的实体。
@@ -498,3 +497,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1586C-5** 旁路问答：回合结束前就答，但不写进对话历史（来源：openclaw releases 2026.12.11 §Plugins and Integrations（PR #218274）；逐串命中 `Fixes missing /btw answers in ACP editors and terminals by showing them before the turn ends, without adding them to chat history`）→ 全文见 references/knowledge-base.md §r1586C-5；本行仅留路由。
 - **r1587A-6** fork 会话碰到后端必须开新会话时，要把父会话最近消息补进开场种子（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223881）；逐串命中 `forked conversations starting without recent messages from the parent chat when a CLI backend needs a fresh session`）→ 全文见 references/knowledge-base.md §r1587A-6；本行仅留路由。
 - **r1588A-6** 限流重试不得丢当轮指令与已完成工具结果；大结果恢复预算分「当轮 512KiB / 旧轮原限」两档（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Keeps your current instructions and completed tool results when OpenClaw retries after a provider rate limit, even if a context engine replaces earlier chat history with a summary. / Keeps large tool results from the current turn available when Codex tries to recover a final answer, within the 512 KiB recovery budget. Earlier turns retain their existing limits.`）→ 全文见 references/knowledge-base.md §r1588A-6；本行仅留路由。
+- **r1589B-4** 重载历史片段时要保住每条消息当时的模型与提供方（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Keeps the correct model and provider in a long chat’s history when OpenClaw reloads a saved portion that includes an automation result or a copied reply`）→ 全文见 `references/knowledge-base.md` §r1589B-4；本行仅留路由。

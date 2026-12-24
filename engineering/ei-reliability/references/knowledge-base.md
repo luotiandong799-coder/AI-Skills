@@ -2919,3 +2919,10 @@
 - **与既有条分工**：§r658C-6 说 gateway 通用层「没有逐工具调用的重启检查点、未决投递以 unknown outcome 退休」；本条是 Codex 运行时给自己的在飞工具**补了一条等待通道**——有明确可等的结果就等，等不到仍按原 deadline 收口；两条不矛盾，别拿本条去承诺通用层可恢复。
 - **判重**：`in-flight tool` 0 命中；`treating it as missing` 0 命中。与 r1588A-4（失权停跑在飞委派）分工：那条讲失权要停，本条讲未失权时要等。
 - **提升层**：工作流（恢复语义）／工具（在飞调用状态）。触发词：restart recovery、in-flight tool、treating it as missing、deadline。
+
+## r1589B-1 · 备份模型可从已完成结果续跑，但结果未知的动作不交接（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets a configured backup model continue from recorded results when the first model stops responding after finishing its work` / `OpenClaw won’t hand off an action whose outcome is unknown` / `chat asks you to check what already finished before continuing`）
+
+- **事实**（#230394）：第一个模型做完一部分工作后不再响应时，配置好的备份模型可以**从已记录的结果**继续。OpenClaw **不会交接一个结果未知（outcome is unknown）的动作**。若所有模型都沉默，聊天会请用户先核对「已经完成了什么」再继续。stop 请求或到期的 run 限额仍会结束任务。
+- **★判据：交接（handoff）的输入只能是「已记录的结果」**；状态为「已发出、结果未知」的动作不得交给接手方重做（否则可能双执行）。所有承接方都沉默时，把「请先核对已完成项」交给用户，而不是自行猜。
+- **判重**：与 §r658C-7（派发三态 OUTCOME_UNKNOWN）重叠约 40%：那条讲派发/变更的归因，本条讲模型交接时的「可续=已记录 / 不续=未知」+ 全沉默的退出。→ 增量 ≥60%。
+- **提升层**：工作流（交接协议）／工具（结果记录边界）。触发词：backup model、hand off、outcome unknown、recorded results。

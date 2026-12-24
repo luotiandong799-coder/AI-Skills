@@ -13305,3 +13305,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **恢复预算分层**：当前轮为了让程序把最终答案拼出来，可放宽大工具结果的保留额度到 **512 KiB**；更早的轮次仍按原来的（更紧的）限额——**别把救急额度变成永久膨胀**。
 - **判据**：压缩器实现里区分「current turn / earlier turns」两个预算池，并给「限流重试」留一条不经过摘要替换的快路。**判重**：512 KiB 0 命中（现有 512KB 命中都是上传限额/接管上限）· recovery budget 0 命中。与 §r1587A-6（fork 种子）分工：那条管新会话开场带父会话近况，本条管同一轮重试时别把当轮弄丢。重叠约 15%。
 - **提升层**：工作流（重试路径的上下文保留）／工具（双档预算）。触发词：rate limit retry、current instructions、completed tool results、512 KiB recovery budget、current turn、summary replacement。
+
+## r1589B-4 · 重载历史片段时要保住每条消息当时的模型与提供方（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Keeps the correct model and provider in a long chat’s history when OpenClaw reloads a saved portion that includes an automation result or a copied reply`）
+
+- **事实**（#203804）：长会话重载已保存的一段历史（其中可能混有自动化结果、被复制的回复）时，OpenClaw 要在历史中保留**每条消息当时正确的 model 与 provider**。
+- **★判据：历史是按消息记录的事实**，重载/重建时不得用当前会话的模型覆盖过去的 model/provider。归档、审计、回放都以「当时那个值」为准。
+- **提升层**：工具（历史结构）／可复用 Skill（重载保真检查项）。触发词：long chat history、reload saved portion、model/provider、automation result。

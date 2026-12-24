@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.9
+version: 3.91.10
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -464,7 +464,6 @@ version: 3.91.9
 
 
 ## §r1384C · 流量镜像 / 影子流量：零用户风险预验证（EI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1384C_流量镜像.md`）（本行仅留路由，内容零丢失）
-
 ## §r1397B-1 · 批量派发的四个天花板与重跑半径（2026-12-17 实拉，Activepieces 一手；全文见 `references/r1397B-1_批量派发.md`）（本行仅留路由，内容零丢失）
 ## §r1401A-3 · 模型日间波动：方差下限、污染第一因、事故窗口恢复（2026-12-17 实拉，Anthropic 复盘 + Scale AI 一手，3 独点；全文见 `references/r1401A-3_模型日间波动.md`）（本行仅留路由，内容零丢失）
 ## §r1413B · 负载卸载 Load Shedding（EI · 2026-12-18 实拉，≥5 独立域一手，4 独点；全文见 `references/r1413B_负载卸载.md`）（本行仅留路由，内容零丢失）
@@ -498,3 +497,4 @@ version: 3.91.9
 - **r1587B-6** 工作中追加 follow-up：工具跑完只补缺失的回复，已完成动作不重做（来源：openclaw releases 2026.12.11 §Messaging；逐串命中 `Fixes a missing answer when you send a follow-up while an agent is working. Once the tools finish, OpenClaw can ask for the missing reply without repeating completed actions`）→ 全文见 references/knowledge-base.md §r1587B-6；本行仅留路由。
 - **r1587C-5** 长会话摘要慢不要记成定时任务卡死——耗时归因要分开算（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops scheduled jobs from being marked as stalled just because OpenClaw took a long time to summarize a conversation that grew too large for the model`）→ 全文见 references/knowledge-base.md §r1587C-5；本行仅留路由。
 - **r1589A-1** 重启恢复时在飞的工具要等结果，不立刻判缺失（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Lets Codex tasks resume after a Gateway restart when a tool was still running` / `Finalizing the turn can take until the tool finishes or the existing deadline expires`）→ 全文见 `references/knowledge-base.md` §r1589A-1；本行仅留路由。
+- **r1589B-1** 备份模型可从已完成结果续跑，但结果未知的动作不交接（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets a configured backup model continue from recorded results when the first model stops responding after finishing its work` / `OpenClaw won’t hand off an action whose outcome is unknown` / `chat asks you to check what already finished before continuing`）→ 全文见 `references/knowledge-base.md` §r1589B-1；本行仅留路由。

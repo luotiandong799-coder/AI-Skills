@@ -28135,3 +28135,15 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据**：写任何清除/重置操作前先让调用方给出枚举范围；空、未知、通配一律拒；对每种预设范围列出「动 / 不动」清单，别用一句「恢复默认」糊过去。
 - **判重**：空范围 0 命中 · reset scope 0 命中。与 r1588B-4（破坏性开关不得重置范围勾选）分工：那条管**别把已排除的又勾上**，本条管**没有范围就别动手**。重叠约 15%。
 - **提升层**：工作流（破坏性动作前置检查）／可复用 Skill（动/不动清单）。触发词：reset scope、空范围、configuration-only reset、凭据保留、Trash。
+
+## r1589B-5 · 撞长度上限只写摘要时，结束事件必须带「可能未完成」告警（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets apps warn you that work may be unfinished when a model hits its length limit and writes a summary without tools`）
+
+- **事实**（#230713）：模型撞到长度上限、只写了摘要而没有调用工具时，应用要能向用户发出「工作可能未完成」的告警；修之前这条告警可能在任务结束发给应用的那条更新里丢掉。
+- **★判据：完成信号与告警各走各的、不能互相吞**；因截断而结束的任务必须显式标「可能未完成」，不能当正常完成交付。
+- **提升层**：工作流（交付判定）／工具（完成事件字段）。触发词：length limit、summary without tools、work may be unfinished、warning dropped。
+
+## r1589B-6 · 后台命令阻塞后续消息：不盲重试，等它完或 /stop 后再发（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Stops retrying for minutes when a background command blocks a Codex follow-up` / `Stop also ends other work you control in that chat, including background services and child tasks` / `Nothing stops automatically`）
+
+- **事实**（#226421）：后台命令挡住 Codex 的 follow-up 时，不再「重试数分钟」；要么等它完成，要么先用 Stop 结束，再发消息。Stop 也会结束该 chat 里你控制的其他工作（含后台服务与子任务）。细节：**默认什么都不会自动停**——想结束这轮就发 `/stop` 之后再重发。
+- **★判据：被后台命令挡住时，出口只有两个：等，或显式停后再发**；不要用「再重试一次消息」来试探。停之前先说清范围（这个 chat 里你管的其他工作也会一起停）。
+- **提升层**：工作流（阻塞处理）／工具（Stop 的作用域）。触发词：background command blocks follow-up、retry for minutes、/stop、child tasks。

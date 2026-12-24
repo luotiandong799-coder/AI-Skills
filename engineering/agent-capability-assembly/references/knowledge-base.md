@@ -646,3 +646,10 @@
 - **★判据：钳制（cap）发生时报告三值**——请求 X ／ 模型上限 Y ／ 实际生效 Z——**并点名施加者是哪套 profile**。若用户已 opt-out 或替换了 system prompt，就不得再声称"某 profile 生效"。
 - **判重与增量**：与 §r1584B-3（偏好≠生效值）重叠约 55%，本条独有增量 ≥45%：① 点名施加者（which profile）；② /status 对照两值；③ opt-out 后不冒认。→ **按增量判定合并保留增量**。
 - **提升层**：工具（如实报告应用了哪套配置）／可复用 Skill（三值报告模板）。触发词：reasoning level、cap、profile、opt out、/status。
+
+## r1589B-2 · 精确模型名必须赢过别名：别名排在前也不得改账号（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Fixes media requests using the wrong account when an alias appears before the exact model name in your settings` / `This could send a work transcription to a personal account`）
+
+- **事实**（#229768）：当设置里一个别名排在**精确模型名**之前时，媒体请求会用错账号——可能把工作转录发到个人账号。修法是精确匹配优先于别名。
+- **★判据：精确标识 > 别名/模式**。涉及账号归属时这是安全线——选错账号=把数据发给另一个人/账户，不是纯路由错误。
+- **与 §r1581C-2 分工**：那条讲「同名歧义就要失败」，本条讲「可判时用更精确的那个，而不是先出现/先配置的那个」。
+- **提升层**：工具（匹配优先序）／安全边界（账号归属）。触发词：exact model name、alias、wrong account、precedence。

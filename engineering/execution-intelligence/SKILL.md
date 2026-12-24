@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.35
+version: 1.11.36
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -478,7 +478,6 @@ python execution_intelligence.py selftest                                  # 8 �
 - **判据**：把 activation 落盘 ⇒ 重启后自动续跑、绕过人的确认；把"卸驱动"写成 pause ⇒ 恢复要靠人手改相位，而不是靠一次 resume。
 - **提升层**：工作流（长任务续跑权）／工具（状态分层）。
 ## r1506B-3 · 日志只能自证，签名收据才能他证：签名由非运营方持有，允许与拒绝都要签（来源：dify.ai《From Logs to Evidence: Asqav Joins Dify Marketplace...》，10,510 字符，2026-12-21 r1506B 实拉；逐串命中 `internal logs may not be enough for independent verification` / `evidence that can be verified outside the system that produced it` / `Anyone with the receipt can verify it independently, without access to the originating Dify workspace or an Asqav API key` / `creates signed records for both allowed and blocked actions` / `Allowed actions are signed with ML-DSA-65` / `per-agent hash chains and timestamp anchoring to make later alteration or reordering detectable` / `Because Asqav holds the keys and is not the agent's operator, the recorded party cannot forge or backdate its own record`）
-
 - **★日志与收据是两种证据**：日志解释"怎么跑的"，收据证明"当时被授权做什么"，且能**脱离原系统独立验证**（不需要原工作区、不需要签发方 API key）。→ 判据：要给外部（监管/对手方/客户）看的场景，内部日志永远不够——它能被自己改，等于自证。
 - **★签名者必须是第三方，否则等于自证**：`the recorded party cannot forge or backdate its own record`。→ 判据：**用自己的 key 签自己的动作不算证据**；要"他证"就得把签名权交给非运营方。
 - **★允许与拒绝都要签**：只签通过的动作，无法证明"拦过什么"。→ 判据：审计要的是**决策两侧**，只留成功记录是最常见的取证漏洞。
@@ -498,3 +497,4 @@ python execution_intelligence.py selftest                                  # 8 �
 - **r1588B-1** 群发附件部分被拒：逐件回报「哪些到了、哪些失败」，被拒只重试一次，连接一断就停不赌重复（来源：openclaw releases 2026.12.20 §Messaging；逐串命中 `Keeps sending the other files when Telegram rejects an attachment, even when OpenClaw has to split a photo album. / OpenClaw retries rejected files once and reports persistent failures. / If the connection drops, it stops rather than risk sending duplicates. / The message tool tells the agent which files arrived and which failed.`）→ 全文见 references/knowledge-base.md §r1588B-1；本行仅留路由。
 - **r1588C-6** 新一次尝试在模型作答前就失败时，不得把上一次的回复当作本次结果；hook 改写/抑制也不触发二次投递（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Stops plugins from reporting an earlier reply as the result of a new attempt that failed before the model answered. / Hooks can also edit or suppress the reply without triggering another delivery attempt.`）→ 全文见 references/knowledge-base.md §r1588C-6；本行仅留路由。
 - **r1589A-5** 选中的目录被新版替换：重试一次，无替代就报取消（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Retries native model selection once when a newer catalog replaces the one in use` / `Reports cancellation instead of a generic error if no current replacement is available`）→ 全文见 `references/knowledge-base.md` §r1589A-5；本行仅留路由。
+- **r1589B-3** 回退成功后点名重试要真重跑；不点名可复用回退结果（2 分钟）（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets you retry a video model by name immediately after a backup model succeeds, instead of returning the backup video again` / `Repeating the request without naming a model can still reuse the backup video for two minutes`）→ 全文见 `references/knowledge-base.md` §r1589B-3；本行仅留路由。
