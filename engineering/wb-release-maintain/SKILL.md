@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.21
+version: 1.225.22
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -19,7 +19,6 @@ modules: EI
    - 一句话怎么说人话？
 3. **分类整理**：新功能 / 修复 / 改进 / 破坏性变更（放最前标注⚠️）/ 其他。
 4. **写人话**：不用代码术语堆砌，每条以"现在可以…/修复了…/提升了…"开头；破坏性变更必须写清"升级前要改什么"。
-
 ## 二、Changelog Miner：找关键改动，补遗漏风险
 1. **diff 里找高信号区域**：新增/删除函数签名、配置项、环境变量、依赖版本、数据格式、对外接口——这些最容易产生遗漏风险。
 2. **对照 changelog 找缺口**：已有 changelog 时，逐条核对提交是否都覆盖；缺失的提交按影响判断补不补。
@@ -338,7 +337,6 @@ modules: EI
 - **★选代按数值最高，遇未来版本直接拒**：`stat/list` 选数值最高的规范代；打开到未来版本要拒绝，而不是“尽力解析”。→ 判据：**未知版本读成旧版是最坏的静默损坏**。
 - **与既有“状态迁移/版本契约”条分工**：既有条管版本字段与迁移触发；本条管**代际文件的发布与保留四律**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（会话持久化）／工具（SessionPersistence 契约）。触发词：generation、vN -> vN+1、exclusive publish、read open、future version refuse。
 
-
 ## r1307B-3 · 变更激活默认只读 plan：留档原始字节与哈希，回滚先全量校验再动手，并拒绝覆盖他人后续编辑（来源：同上 `thedotmack/claude-mem`·`docs/native-memory-bridge.md`，SHA `e6144b60f7d54d6d2cb768ee99f8493148c63a1a`，2026-12-14 r1307B 实拉；逐串命中 `The default is a read-only plan` / `records original bytes and hashes` / `Rollback validates every affected file before restoring any of them, and refuses later independent edits` / `It preserves the note folder and any new user-authored notes`；与既有 dry-run/回滚影响面清单重叠约 40%、独有增量 >60%）
 
 - **★默认只读 plan，写盘要显式授权**：任何"装/改/同步 → 现成安装"类脚本，默认只产出计划（读哪些、复制什么、改哪几行），必须显式 `--apply` 才落盘。→ 判据：**默认不写**比"写了再回滚"便宜一个数量级。
@@ -497,3 +495,5 @@ modules: EI
 - **r1588C-2** 升级前的兼容性检查分两档：已知读不了你的库就拦，兼容性未知就要求先备份（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Blocks an extended-stable update if the selected version is known to be unable to read your database. / If an older package lacks update support and its compatibility is unknown, OpenClaw recommends a backup in`）→ 全文见 references/knowledge-base.md §r1588C-2；本行仅留路由。
 - **r1590C-5** 发布推送屏蔽仓库本地 push.* 配置，不因此拒发 PR；报错不泄露值（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes `github_publish` refusing to open pull requests from checkouts with ordinary repository-local `push.*` settings (such as `push.default=simple` in linked worktrees), suppresses local push options and signing during publication pushes, and names any remaining unsupported Git transport keys without exposing their values.`）→ 全文见 `references/knowledge-base.md` §r1590C-5；本行仅留路由。
 - **r1591A-2** 重装/切换分支别重置本地分支：用远端提交的 detached checkout，本地分支与未推提交保持原样（来源：openclaw releases 2026.12.8 §Updates and Maintenance；逐串命中 `Fixes Bash Git reinstalls targeting a named non-main branch resetting the local branch and discarding references to unpushed commits before dependency installation. Reinstalls now use a detached checkout of the fetched remote commit so your local branch and unpushed commits stay intact.`）→ 全文见 `references/knowledge-base.md` §r1591A-2；本行仅留路由。
+- **r1591B-1** 指定 tag 的更新只装该 tag 的已发布版本：dev 通道的 Git 检出不能装成 main 最新提交（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw update --tag` installing the latest `main` commit instead of the requested published release on dev-channel Git checkouts.`）→ 全文见 `references/knowledge-base.md` §r1591B-1；本行仅留路由。
+- **r1591B-6** 更新脚本的硬限额要按真实仓库体量留余量（git 历史列表 16 MiB→256 MiB），且修了更新器也修不到已装好的旧更新器（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `scripts/update-gateway.sh` failing on source checkouts when the Git history list exceeds 16 MiB, up to a new limit of 256 MiB. This change does not repair an already installed older updater.`）→ 全文见 `references/knowledge-base.md` §r1591B-6；本行仅留路由。

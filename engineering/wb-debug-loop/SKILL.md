@@ -1,12 +1,11 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.16
+version: 1.471.17
 agent_created: true
 module: RI
 modules: RI,TI
 ---
-
 # wb-debug-loop（排障：按纪律走，不靠猜）
 来源：mattpocock/skills 的 `diagnose` 技能（重现 → 最小化 → 假设 → 工具 → 修复 → 回归测试）+ 通用调试纪律。提纯为本地循环。
 
@@ -497,3 +496,4 @@ modules: RI,TI
 ## r1584A-3 · 报错要指向真能解决的动作：别让用户为了一个“缺 token”去生成新 token（来源：docs.openclaw.ai/releases/2026.12.8（Web UI 段，缺失 token 报错指引条）；逐串命中 `missing-token error`／`openclaw dashboard`／`one-time sign-in link`；全文见 references/knowledge-base.md §r1584A-3，本行仅留路由）
 ## r1585C-2 · 静态资源缺失必须 404，SPA 回退只对导航生效：白屏先查 MIME 与回退规则（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `custom Control UI builds failing to load because browsers didn’t recognize JavaScript files served by the Gateway` / `serves .mjs files as JavaScript and returns a 404 for missing modules instead of the app’s HTML`；全文见 references/knowledge-base.md §r1585C-2，本行仅留路由）
 - **r1587A-4** worker 停止的报错必须点名丢的是哪把 state lock 与原因（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224279）；逐串命中 `reporting only that a worker stopped instead of identifying which state lock it lost and why`）→ 全文见 references/knowledge-base.md §r1587A-4；本行仅留路由。
+- **r1591B-2** 升级被别的服务挡住时要点名是谁并给恢复指引，不能误报成「数据库迁移失败」（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Identifies the Gateway or node service blocking an update and shows recovery guidance instead of reporting a failed database migration.`）→ 全文见 `references/knowledge-base.md` §r1591B-2；本行仅留路由。

@@ -3,13 +3,11 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.14
+version: 3.91.15
 ---
-
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
 > 方法论实拉（2026-11-07 实拉）：learn.microsoft.com（Azure Saga）、microservices.io（Saga 模式原文）、adevguide.com（编排/合唱/补偿/幂等）、theaugmenteddev.com（持久化状态/幂等/超时）。
-
 ## 一、核心问题：执行不是"跑完就行"
 长任务 / 多步骤 / 跨系统动作会失败（网络、崩溃、超时、部分成功）。朴素脚本失败即"未知状态"，下次只能重头来——但重跑会重复副作用（重复扣款、重复建单）。可靠性 = 失败后可续、可补偿、副作用不重。
 
@@ -497,3 +495,5 @@ version: 3.91.14
 - **r1590A-2** 网络切换后「就绪」的 socket 要主动探活：15 秒无消息即重连（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes Android Gateway connections appearing ready while silently dropping traffic after a network change.` / `reconnects if no message arrives within the normal 15-second timeout.`）→ 全文见 `references/knowledge-base.md` §r1590A-2；本行仅留路由。
 - **r1590C-4** 取消或超时后迟到的 DNS 完成不得再发起 HTTP 或写缓存（来源：openclaw releases 2026.12.8 §Browser and Computer Use；逐串命中 `Fixes SearXNG web searches hanging past caller cancellation or `tools.web.search.timeoutSeconds` during slow endpoint DNS resolution, preventing late DNS completions from starting HTTP requests or writing cache entries.`）→ 全文见 `references/knowledge-base.md` §r1590C-4；本行仅留路由。
 - **r1591A-3** 一次性运行正常退出：先等同作用域的台命令跑完（原 deadlines 内）再清理，不碰独立服务与被收养会话（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes one-shot `openclaw agent --local` runs terminating in-flight background `exec` commands on normal exit, waiting for same-scope commands to finish within their existing deadlines before cleanup while leaving independent services and adopted sessions untouched.`）→ 全文见 `references/knowledge-base.md` §r1591A-3；本行仅留路由。
+- **r1591B-3** 重启恢复要宽进严告：会话库忙时也多恢复一些，确实恢复不了（缺重启历史）就明确显示「中断」提示（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Helps more active chats resume after a Gateway restart when the session database is busy. Chats that cannot resume because restart history is missing now show an interruption notice.`）→ 全文见 `references/knowledge-base.md` §r1591B-3；本行仅留路由。
+- **r1591B-5** 修完旧会话别抢着重开数据库：句柄重开太早会让整次更新回滚，要等修复落定（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes updates rolling back when Doctor tried to reopen the agent database too soon after repairing older sessions.`）→ 全文见 `references/knowledge-base.md` §r1591B-5；本行仅留路由。

@@ -4357,3 +4357,15 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **事实**（#216574）：Bash Git 重装指定非 main 分支时，旧行为会重置本地分支、丢弃未推提交的引用（落依赖前就做了）；修后重装改为对「取到的远端提交」做 detached checkout，本地分支与未推提交保持原样。
 - **★判据：重装/切版本只动工作区，不动 refs**——安装脚本要检出某个提交时用 detached HEAD，永远别 `reset --hard <branch>`；「装一个干净版本」和「保住用户手上的未推提交」必须能同时成立。
 - **提升层**：工具（安装脚本的 git 用法）／可复用 Skill（重装安全清单）。触发词：detached checkout、unpushed commits、reinstall、non-main branch。
+
+## r1591B-1 · 指定 tag 的更新只装该 tag 的已发布版本：dev 通道的 Git 检出不能装成 main 最新提交（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw update --tag` installing the latest `main` commit instead of the requested published release on dev-channel Git checkouts.`）
+
+- **事实**（#218028）：在 dev 通道的 Git 检出上，`openclaw update --tag` 装成了 `main` 的最新提交，而不是请求的那个已发布 release；修后按 tag 装对应的已发布版本。
+- **★判据：显式指定的版本优先于通道默认**——`--tag` 是精确请求，dev 通道的「跟 main」只是没指定时的缺省；两者冲突时按 tag 装发布物，别用通道策略盖掉用户的版本选择。
+- **提升层**：工具（更新命令的版本解析）／工作流（发布与通道优先级）。触发词：update --tag、published release、dev-channel、latest main commit。
+
+## r1591B-6 · 更新脚本的硬限额要按真实仓库体量留余量（git 历史列表 16 MiB→256 MiB），且修了更新器也修不到已装好的旧更新器（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `scripts/update-gateway.sh` failing on source checkouts when the Git history list exceeds 16 MiB, up to a new limit of 256 MiB. This change does not repair an already installed older updater.`）
+
+- **事实**（#217791）：源码检出上 git 历史列表超过 16 MiB 时 `scripts/update-gateway.sh` 会失败，上限提到 256 MiB；并注明这个修复不会修好已安装的旧更新器。
+- **★判据：硬编码限额要留现实余量**（16 MiB 对大仓库就是常态）；另记住「更新器修自身」的边界：已装的旧更新器不随新版生效，得先手动换一次。
+- **提升层**：工具（限额与兼容）／工作流（更新器自举）。触发词：update-gateway.sh、Git history list、16 MiB、256 MiB、older updater。

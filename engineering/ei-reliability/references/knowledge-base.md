@@ -2950,3 +2950,15 @@
 - **事实**（#216731）：一次性 `openclaw agent --local` 正常退出时会把在飞的后台 `exec` 命令一并终止；修后退出前先等同作用域（same-scope）的命令在各自既有 deadline 内跑完再清理，独立服务与被收养（adopted）的会话不动。（注：旧条 r966B2-6 记录的是「运行结束不等后台命令」的旧行为，本条是其更新。）
 - **★判据：退出清理的作用域要按「同作用域」划线**——只回收自己这个作用域起的后台命令，且等到它的期限再收；不属于自己的服务/会话一律不碰。
 - **提升层**：工作流（退出收尾）／工具（进程作用域）。触发词：one-shot、normal exit、same-scope、existing deadlines、adopted sessions。
+
+## r1591B-3 · 重启恢复要宽进严告：会话库忙时也多恢复一些，确实恢复不了（缺重启历史）就明确显示「中断」提示（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Helps more active chats resume after a Gateway restart when the session database is busy. Chats that cannot resume because restart history is missing now show an interruption notice.`）
+
+- **事实**（#217796）：Gateway 重启后、会话库正忙时，现在能让更多活跃会话恢复；因缺少重启历史而恢复不了的会话，会显示一条中断（interruption）提示。
+- **★判据：恢复要么成功、要么明说中断**——不能让会话静默消失；恢复逻辑本身要对「库忙」有容错（尽量多恢复），实在恢复不了也必须给信号。
+- **提升层**：工作流（重启恢复）／工具（恢复失败提示）。触发词：active chats resume、session database is busy、restart history、interruption notice。
+
+## r1591B-5 · 修完旧会话别抢着重开数据库：句柄重开太早会让整次更新回滚，要等修复落定（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes updates rolling back when Doctor tried to reopen the agent database too soon after repairing older sessions.`）
+
+- **事实**（#211786）：Doctor 修完旧会话后过快地重开 agent 数据库，会让更新回滚；修后要等修复落定再重开。
+- **★判据：「修完」与「可重开」之间要有确认**——修复动作与重新打开句柄分开；没等修复落定就重开，等于把半成品状态读进来，把一次本可成功的升级搞回滚。
+- **提升层**：工作流（修复—重开顺序）／工具（数据库句柄生命周期）。触发词：reopen the agent database、too soon、repairing older sessions、updates rolling back。

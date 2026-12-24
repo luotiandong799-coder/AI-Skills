@@ -5710,3 +5710,9 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **报错分两层**：给人一行摘要（哪个 worker 因何停），给机器结构化字段（lock、reason、worker_id）可直接 grep。
 - **判据**：日志出现 worker stopped 时必须同时能查到 lock 名与原因字段；只有泛化一句的按缺陷记。
 - **提升层**：工具（错误契约）／可复用 Skill（报错字段清单）。触发词：worker stopped、state lock、lock lost、无主语报错。
+
+## r1591B-2 · 升级被别的服务挡住时要点名是谁并给恢复指引，不能误报成「数据库迁移失败」（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Identifies the Gateway or node service blocking an update and shows recovery guidance instead of reporting a failed database migration.`）
+
+- **事实**（#208616）：升级被别的 Gateway 或 node 服务挡路时，旧行为只报「数据库迁移失败」；修后点名是哪个服务在挡，并给出恢复指引。
+- **★判据：报错要指向真正的阻塞者**——迁移失败只是症状；先识别占用/挡路的进程，再告诉人怎么解除。报错指向错误的对象，排障时间全花在修数据库上。
+- **提升层**：工具（失败归因）／工作流（升级排障）。触发词：blocking an update、recovery guidance、failed database migration、Gateway/node service。

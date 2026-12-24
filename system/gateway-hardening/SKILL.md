@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.38
+version: 1.18.39
 agent_created: true
 module: SI
 modules: SI
@@ -12,7 +12,6 @@ description: >-
   当要部署一个会被 AI 客户端访问的服务、做安全评审、或出现"审计里 IP 全是代理""大响应被悄悄截断"这类问题时使用。
   触发词：暴露面、exposure model、per-IP throttle、rate_limited、1 MiB/10 MiB、truncation、audience-bound token、CSP、HSTS、trusted proxies。
 ---
-
 # 网关与本地服务加固
 **一句话结论：加固不是"多开几个开关"，而是先把暴露面收到"只有必要方能到"，再承认自带限流只防猜不防量、体积上限必须硬失败、令牌只在哈希与安全 cookie 里。**
 
@@ -497,3 +496,4 @@ description: >-
 - **r1588A-2** 配置保存前用「拟生效值」做安全预检：命令行 override 不当免检，离线写不在覆盖内（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops a running Gateway from saving a network setting that would prevent it from restarting with authentication off. / The check uses the proposed bind address even if a command-line override keeps the current listener local. / Offline configuration writes are not covered.`）→ 全文见 references/knowledge-base.md §r1588A-2；本行仅留路由。
 - **r1590A-6** 显式写出的 `:22` 不能被默认值归一化吞掉（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes saved Linux Gateway SSH profiles dropping an explicitly entered `:22`, which could silently connect through a different port from your OpenSSH host alias.`）→ 全文见 `references/knowledge-base.md` §r1590A-6；本行仅留路由。
 - **r1590C-3** 路径匹配按「段」精确：/hooks/j 不能撞上设备加入的 j 段限流（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes the Gateway device-join handler intercepting unrelated hook, plugin, canvas, and Control UI HTTP paths containing a `j` segment (such as `/hooks/j`) and charging them against the device-join rate limit.`）→ 全文见 `references/knowledge-base.md` §r1590C-3；本行仅留路由。
+- **r1591B-4** recover-lock 要穷尽锁的位置：漏掉系统临时目录里的旧锁，照样挡住 Doctor 并让更新回滚（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw gateway recover-lock` missing old Linux locks in the system temporary directory that can block Doctor and roll back updates.`）→ 全文见 `references/knowledge-base.md` §r1591B-4；本行仅留路由。

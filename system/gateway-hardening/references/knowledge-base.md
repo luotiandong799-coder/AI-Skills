@@ -591,3 +591,9 @@
 - **事实**（#216187）：Gateway 的 device-join 处理器会拦到无关的 hook / plugin / canvas / Control UI HTTP 路径（只要含 `j` 段，如 `/hooks/j`），还把请求记到 device-join 的限流额度上。
 - **★判据：路由/限流分桶按精确路径段匹配，不做「含某一段」的模糊包含**——否则不相关的端点会被误拦截，并互相吃掉限流额度。
 - **提升层**：工具（路由匹配）／安全（限流分桶不串）。触发词：device-join handler、`j` segment、/hooks/j、rate limit。
+
+## r1591B-4 · recover-lock 要穷尽锁的位置：漏掉系统临时目录里的旧锁，照样挡住 Doctor 并让更新回滚（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw gateway recover-lock` missing old Linux locks in the system temporary directory that can block Doctor and roll back updates.`）
+
+- **事实**（#201893）：`openclaw gateway recover-lock` 没清系统临时目录里的旧 Linux 锁，这些锁会挡住 Doctor 并导致更新回滚；修后一并覆盖。
+- **★判据：一个「清锁/恢复」命令必须穷尽锁可能落的每一处**（数据目录 + 系统临时目录 + 运行时目录）；漏一处就等于这个命令白跑，而且症状出现在几步之后的 Doctor/更新里。
+- **提升层**：工具（锁位置枚举）／工作流（崩溃恢复）。触发词：recover-lock、Linux locks、system temporary directory、Doctor、roll back updates。
