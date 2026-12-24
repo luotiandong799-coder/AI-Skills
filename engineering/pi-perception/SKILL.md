@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.27.7
+version: 1.27.8
 module: PI
 modules: PI
 ---
@@ -413,3 +413,8 @@ modules: PI
 - **★cookies 迁移不等于登录态迁移**：只搬 cookie，**不搬 localStorage / IndexedDB**；设备绑定型会话仍可能要求重新登录。
 - **判重**：`snapshot ref` 1 处（本技能 §快照句柄，讲"stale ref/动作前重快照"）· `page-error` 0 · `bounded snapshot` 0。与既有 §快照句柄 分工：那条讲**单步句柄失效**，本条讲**批处理跨页、失败策略与下载归属**。重叠约 30%。**提升层**：工具（浏览器批处理参数）／工作流（下载收尾）／可复用 Skill（新鲜度规则）。
 - 触发词：批处理换页暂停、snapshot 对齐最终视图、页面诊断不可信、批内失败策略、取消下载仍可能落盘、cookies≠登录态。
+## r1575B-1 · 附件是独立实体：改说明文字不许重写附件，来源服务器消失要连带回收（来源：docs.openclaw.ai `releases/2026.11.13`，14,006 词，2026-12-24 r1575B 一手实拉；逐串命中 `Tracks attachment identity separately from text revisions so unchanged attachments stay intact across caption edits` / `Fixes saved chat draft attachments disappearing when you edit a caption and quickly reload the page` / `Removes stale app-resource results when their supplying MCP server disappears so attachments cannot be labeled with a different server`）
+- **★身份与修订分离**：附件按**独立身份**跟踪，说明文字（caption）是文本修订；改说明不得触发附件重写，也不得让附件在快速重载后消失。把"编辑消息"实现成"重建整条消息"，附件就在这一步被重新上传或丢掉。
+- **★来源消失要回收结果**：提供附件的 MCP server 不在了，必须把**陈旧的应用资源结果删掉**，否则附件会挂着另一个 server 的标签——"文件还在，归属已经错了"比丢文件更难查。
+- **★判据**：改一次说明、重载一次页面、停一次来源服务，三个动作后附件是否仍是同一份、归属是否仍对。
+- **判重**：`附件身份` 2 处均为"数组位置即身份 / mediaStagingPending"（入站事实与暂存态），本条管**编辑语义与来源回收**，重叠约 35%。**提升层**：工具（附件生命周期）／工作流（编辑与回收）。触发词：附件身份、改说明不重传、来源消失回收、草稿附件丢失。

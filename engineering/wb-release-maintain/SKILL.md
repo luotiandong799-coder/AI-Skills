@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.7
+version: 1.225.8
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -51,14 +51,12 @@ modules: EI
 4. **停用/删除必须挡在用或显式声明受影响面**：仍在被已发布流程引用的构件不可直接删除/移动（删除前须先暴露其波及的下游清单）；「删除」操作要诚实列出后果，而不是静默留孤儿。
 
 ## 判定纪律
-
 - **用户可读 ≠ 代码术语**：写不出人话的条目要么没提炼到位，要么这条对用户无感（删掉）。
 - **破坏性变更永远放最前并加 ⚠️**：用户最怕升级后悄悄坏掉。
 - **依赖升级是待验证假设**：升级完成 ≠ 升级成功，必须回归测试通过才算。
 - **不越权**：本技能负责"提炼/评估/建议"，实际升级动作与改动以用户指令为准。
 
 ## r1199B-1 · 平台导出是“已部署版本的结构存档”，不是可运行迁移：草稿、凭据、数据、私有组件代码都不在包里（来源：Pipedream 官方 `docs/workflows/export-workflows.md` 6,640B，2026-12-09 r1199B 本轮实拉；逐串命中 `Each workflow file contains the latest deployed version` / `skipped_never_deployed` / `The export describes the structure and configuration of your workflows. It does not contain their data or credentials` / `Credentials and OAuth tokens are never exported` / `The authProvisionId identifies the account only inside your Pipedream workspace` / `Code for private multi-file components` / `The export includes the component key, but not its code`）
-
 - **★导出钉的是“最新已部署版本”，不是当前草稿**：草稿改了但没部署，包里没有；从未部署过的工作流状态是 `skipped_never_deployed`。判据：**导出前先确认“要保的是线上行为还是编辑中改动”**——要保草稿就先发布，否则导出的和你屏幕上看到的不是同一份。
 - **★“结构完整”不等于“能跑起来”，缺的是四类运行前提**：凭据/连接账号（只留 `authProvisionId`，且该 ID 只在原 workspace 有效）、环境变量、事件历史/数据存储/File Store 文件、私有 multi-file component 的源码都不导出。判据：**迁移验收按“结构 + 凭据 + 数据 + 私有代码”四栏逐项打勾**，缺一栏就只是重建参考，不是可运行迁移。
 - **★导出物要能指导重建，所以保留 prop 名而抹掉值**：凭据类值被写成 `<redacted>`，但 prop 名保留，`warnings` 会逐步列出“哪个 step 的哪个 prop 要重录/重连”。判据：**脱敏不能把“需要什么”也抹掉**——保留键名与警告，才能在新平台按图索骥。
@@ -498,3 +496,5 @@ modules: EI
 ## r1573B-2 · 卡住的更新先解租约（"已在运行"多半是残留 updater 持锁），回退要"备份 + 对应构建"成对留（全文见 `references/knowledge-base.md` §r1573B-2，本行仅留路径）
 ## §r1574C-3 · 恢复选档三序：先规范化路径、再按元数据筛、最后才哈希；守卫检查不许每次全量复制（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `selecting the wrong archive on POSIX systems when the archive path contains a symlinked directory followed by ..` / `hashing unrelated or incomplete retained recovery captures before rejecting them, saving disk I/O on large databases` / `avoiding 12 redundant full-database copies and main-thread pauses per update` / `extending the timeout to 20 minutes, during which a managed Gateway may stay stopped`；全文见 `references/knowledge-base.md` §r1574C-3，本行仅留路由）
 - 要点：① 归档路径先 **realpath 规范化再比较**——符号链接目录后跟 `..` 会解析到别处，选错归档；② 候选**先按元数据筛掉不相关/不完整的，再算哈希**（大库上省大量 IO），但最终选中的那个必须完整校验；③ 守卫/体检类检查**不许每次整库复制**（一次更新里 12 次全量拷贝 + 主线程停顿），改成只读快照或增量；④ 慢存储上的超时预算要按"**期间服务可能一直停着**"来给，而不是按正常 I/O 估。**提升层**：工具（路径规范化与筛选顺序）／工作流（恢复与体检成本）。触发词：symlink 加 ..、选错归档、先筛后哈希、守卫全量复制、停服窗口超时。
+## §r1575B-4 · 换包前先查"谁占着要改的库"：迁移会被阻塞就停手并点名 PID（来源：docs.openclaw.ai `releases/2026.11.13`，14,006 词，2026-12-24 r1575B 一手实拉；逐串命中 `Stops openclaw update before replacing the package when an unmanaged running Gateway would block a required database migration` / `showing the pending schema changes and Gateway PID so you can stop it first`；全文见 `references/knowledge-base.md` §r1575B-4，本行仅留路由）
+- 要点：① 升级含 schema 迁移时，**先探有没有未受管进程占着那个库**；② 会阻塞就在**替换包之前停手**，并报出待执行变更与占用 PID，让人先停；③ 不能"先换包再看能不能迁"——换完迁不动，回退面更大。判据：升级前问"这次迁移谁会让路"。**提升层**：工作流（升级前置探测）／工具（占用者识别）。触发词：迁移前探占用、unmanaged Gateway、停手点名 PID。
