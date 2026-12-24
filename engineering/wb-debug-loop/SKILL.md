@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.19
+version: 1.471.20
 agent_created: true
 module: RI
 modules: RI,TI
@@ -17,7 +17,6 @@ modules: RI,TI
 ## r1217A-2 · 两次修同一道门仍失败：先写下"共享前提"并专门证伪，看失败分布而不是失败幅度（来源：GitHub `backnotprop/pstack`·`skills/principle-attack-the-premise/SKILL.md` SHA `b5042111923c99c03c87b637ce3609a0a286533d`，2026-12-10 r1217A 实拉） · （全文已下沉 references/knowledge-base.md 同名小节，r1448A 正文预算下沉）
 ## 触发词与适用场景（全量）
 有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-
 ## r1214B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1460B-1 正文预算下沉）
 ## r1222B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1230B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
@@ -497,3 +496,4 @@ modules: RI,TI
 - **r1591B-2** 升级被别的服务挡住时要点名是谁并给恢复指引，不能误报成「数据库迁移失败」（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Identifies the Gateway or node service blocking an update and shows recovery guidance instead of reporting a failed database migration.`）→ 全文见 `references/knowledge-base.md` §r1591B-2；本行仅留路由。
 - **r1592A-2** 命令策略不可用≠待你批准：报清是哪一步超时（get=读策略 / commit=最终授权）；不确定的提交不自动重试（来源：openclaw releases 2026.12.15 §Native Apps（PR #224294）；逐串命中 `command policy is unavailable rather than asking for approval / a `get` timeout concerns the policy read and a `commit` timeout concerns final authorization / does not automatically retry an uncertain submission / check whether the command ran before trying again`）→ 全文见 `references/knowledge-base.md` §r1592A-2；本行仅留路由。
 - **r1593C-6** worktree 缺失应在模型运行前拦截：报缺失/退役/不匹配而非文件路径错误；先恢复工作区再重试，暂停过的另行启用（来源：openclaw releases 2026.12.15 §Automations and Scheduling（#220840）；逐串命中 `When a missing managed worktree stops an automation before the model runs, run history now says the worktree may be missing, retired, or mismatched instead of showing a file path error / Restore a missing workspace before retrying. If the automation was paused, re-enable it separately`）→ 全文见 `references/knowledge-base.md` §r1593C-6；本行仅留路由。
+- **r1594A-4** SQLite 报损坏阻止启动时先保现场：保留库与 -wal/-shm 再尝试恢复（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #223221）；逐串命中 `preserve the database and any `-wal` and `-shm` files before attempting recovery`）→ 全文见 `references/knowledge-base.md` §r1594A-4；本行仅留路由。

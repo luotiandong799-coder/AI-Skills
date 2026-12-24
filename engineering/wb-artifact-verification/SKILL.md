@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.18
+version: 2.607.19
 agent_created: true
 module: VI
 modules: VI
@@ -41,7 +41,6 @@ modules: VI
 - **升级是显式动作**：重建镜像/重装包/重启服务是三步；只做其中一步会出现“新代码旧进程”或“旧镜像新配置”。版本历史与升级说明是独立于源码的第二个账本。
 - → 判据：**先问“我验的是哪一层”，再拿该层的版本标识**；拿不到运行中版本时，只能报“源码已改，运行态未证”。
 - **提升层**：工作流（部署验收分层）/ 工具（版本端点与镜像 digest）/ 可复用 Skill（运行态验收单）。
-
 ## Agentic 检索要同时收“答案 + 来源清单”，别只收一段结论（r1205C-2） · （全文已下沉 references/knowledge-base.md 同名小节，r1505B-3 正文预算下沉）
 ## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
 ## 验收清单按触发器取子集：39 条只跑命中的 3–10 条（r1210B-1）
@@ -497,3 +496,4 @@ modules: VI
 - **r1592C-2** 重开对话看到的是存档不是现场：Gateway 重启后 MCP App 卡片以只读显示已保存内容，不重新跑工具（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #214496）；逐串命中 `show saved content in read-only mode without running the tool again / blank MCP App cards when you reopen a conversation after a Gateway restart`）→ 全文见 `references/knowledge-base.md` §r1592C-2；本行仅留路由。
 - **r1593A-3** 存档回滚可放宽历史附件上限（16 MiB），重发草稿仍按现行上传上限重验（来源：openclaw releases 2026.12.15 §Web UI（PR #221364）；逐串命中 `Fork and Rewind now restore larger videos up to 16 MiB when they fit alongside other attachments, but the current upload limit still applies when you resend the draft`）→ 全文见 `references/knowledge-base.md` §r1593A-3；本行仅留路由。
 - **r1593B-2** 自动化成功≠子任务成功：计 Scribe 失败，已验证保存与自报保存分列（来源：openclaw releases 2026.12.15 §Memory（PR #219340）；逐串命中 `Knowledge now counts Scribe failures even when the automation succeeded and shows verified saves separately from reported saves in shared chats when it can match the job and run times`）→ 全文见 `references/knowledge-base.md` §r1593B-2；本行仅留路由。
+- **r1594A-3** 备份校验/恢复的硬顶：全局+agent 的 SQLite 未压缩合计超 64 GiB 即失败（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #221924）；逐串命中 `exceed 64 GiB uncompressed / even when the archive is smaller / --no-include-workspace still includes the databases`）→ 全文见 `references/knowledge-base.md` §r1594A-3；本行仅留路由。

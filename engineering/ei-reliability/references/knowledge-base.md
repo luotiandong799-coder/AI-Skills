@@ -2992,3 +2992,9 @@
 - **事实**（#223830）：IMAP watcher 对**报告超过 1 MiB 的邮件**给出警告并**跳过**，好让**后面的邮件能进来**；原件留在邮箱里，**不自动重试**。
 - **★判据：单条毒丸不许堵死整条队列**——① 超限条目明确告警+跳过，先保后面的正常消息；② 原件保留在源头，不删不改，人可事后处理；③ 不自动重试确定性超限（重试只会再堵一次）。
 - **提升层**：工具（邮件监听）/ 工作流（毒丸隔离）。触发词：IMAP watcher、skips messages reported over 1 MiB、so later mail can arrive、leaving the originals、without automatically retrying。
+
+## r1594A-2 · 配置改动保存后不影响活动设置也要确认成功，不能拖到 CLI 超时（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #223967 / #219287）；逐串命中 `confirms saved configuration edits that leave active settings unchanged / instead of letting the CLI time out`）
+
+- **事实**（#223967）：Gateway 会确认「已保存但没改变活动设置」的配置编辑并回执成功，而不是悬着直到 CLI 超时。同段 #219287：迁移大量重复 ID 的 legacy agent 列表时跳过重复名字检查，不改每个 agent 最终拿到的 ID。
+- **★判据：无变更的保存也是成功，不是沉默**——① 幂等保存（写入了但值没变）必须回执确认，否则调用方只能等到超时并把成功误判成失败；② 「没变」≠「没执行」，回执要说清楚；③ 超时是通信失败的信号，不能被拿来代表「没事发生」。
+- **提升层**：工作流（保存回执语义）/ 工具（CLI 超时治理）。触发词：confirms saved configuration edits、leave active settings unchanged、instead of letting the CLI time out、幂等保存。

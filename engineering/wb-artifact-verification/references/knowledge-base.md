@@ -7908,3 +7908,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#219340）：Knowledge 现在**即使自动化（automation）本身显示成功，也会把 Scribe 的失败计进去**；在共享聊天里，只在能匹配 job 与 run 时间时，把「**已验证保存（verified saves）**」与「**自报保存（reported saves）**」分开显示。
 - **★判据：「任务成功」不等于「每个子步骤成功」，计数要按子步骤记**——① 外层自动化成功只代表编排跑完，内层 Scribe 失败必须单独计入；② 「已验证」与「自报」是两种证据级，只有能对上 job/run 时间的才归为已验证；③ 对不上就不冒充已验证。
 - **提升层**：工作流（子步骤验收）/ 输出校验（自报 vs 已验证）。触发词：counts Scribe failures、even when the automation succeeded、verified saves、reported saves、job and run times。
+
+## r1594A-3 · 备份校验/恢复的硬顶：全局+agent 的 SQLite 未压缩合计超 64 GiB 即失败（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #221924）；逐串命中 `exceed 64 GiB uncompressed / even when the archive is smaller / --no-include-workspace still includes the databases`）
+
+- **事实**（#221924）：备份指南说明：当全局库与各 agent 的 SQLite 数据库**未压缩合计超过 64 GiB** 时，校验与恢复会失败——即使归档文件本身更小。要依赖大归档，先跑 `openclaw backup create --verify`；`--no-include-workspace` **仍包含数据库**；加更多临时磁盘空间也不能绕过该上限。
+- **★判据：验收限额看「解压后的真实体量」，不看归档大小**——① 压缩包小不代表恢复可行，要在生成时就 `--verify`，而不是等恢复才发现；② 排除工作区不等于排除数据库；③ 资源上限不是加盘就能绕，必须当硬约束提前检查。
+- **提升层**：工具（备份校验）/ 工作流（可恢复性验收）。触发词：64 GiB uncompressed、backup create --verify、--no-include-workspace、even when the archive is smaller。

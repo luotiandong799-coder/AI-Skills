@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.32
+version: 1.23.33
 agent_created: true
 module: EI
 modules: EI,TI
@@ -25,7 +25,6 @@ modules: EI,TI
 - **★取消结果的错误身份由"工具体到底有没有启动"决定**：启动前中止与启动后中止给不同错误码，便于区分"没花时间"和"跑了半截"。
 - **落地**：自建工具时，要么不设超时，要么把 signal 一路传到底、并在中止点做清理；状态里记"是否已启动"，让失败可归因。
 - **提升层**：工具（超时与取消传播）／工作流（长任务可中止）。触发词：timeoutMs never sent、host-only metadata、cooperative cancellation、ABORTED_BEFORE_DISPATCH。
-
 ## r1305C-3 · 并发安全要"明确选择加入"，默认独占；加入者不得改父状态
 - **★只有返回 `true` 才算并发安全**：省略、抛异常、返回非 `true`、参数校验失败——**一律按独占处理**。→ 判据：**并发是白名单式的显式声明，默认安全的是"不并发"**。
 - **★选择加入就要背三条义务**：不得修改父级持有的状态；共享状态必须能承受并发派发；记录写入类的竞态只在"可交换"或"失败关闭"时允许。
@@ -497,3 +496,4 @@ modules: EI,TI
 - **r1588A-5** 命令行改动会把受保护清单的条目静默删掉时，写前直接拒（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Rejects command-line changes before writing if they would silently remove entries from a protected list of agent models, channel accounts, MCP servers or secret providers.`）→ 全文见 references/knowledge-base.md §r1588A-5；本行仅留路由。
 - **r1592A-1** 高风险审批卡不只给命令：要写清能重复几次与多久、收件人数与渠道、金额与去向、发布位置（来源：openclaw releases 2026.12.15 §Native Apps（PR #215046）；逐串命中 `which automation can repeat a command and for how long / message recipient counts and channels / payment amounts and destinations / where a post will appear`）→ 全文见 `references/knowledge-base.md` §r1592A-1；本行仅留路由。
 - **r1593A-1** 审批卡显示被覆盖的环境变量名、不显示值：覆盖可审计、秘密不外露（来源：openclaw releases 2026.12.15 §Web UI（PR #214878）；逐串命中 `Live command approvals in the Control UI now show the names of overridden environment variables when supplied, but not their values`）→ 全文见 `references/knowledge-base.md` §r1593A-1；本行仅留路由。
+- **r1594A-6** 长命令审批卡显示首尾两端与隐藏字数，批准仍覆盖整条命令（来源：openclaw releases 2026.12.15 §Messaging（PR #214852 / #215500）；逐串命中 `show both ends of long commands and how many characters are hidden / Approval still covers the entire command / gateway.publicOrigin`）→ 全文见 `references/knowledge-base.md` §r1594A-6；本行仅留路由。

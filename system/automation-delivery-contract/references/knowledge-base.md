@@ -623,3 +623,9 @@
 - **事实**（#218615 / #222280）：重复自动化在 **CLI 启动失败、或在收到任何输入之前就拒绝输入**时，把**未读的 webhook 通知保留**给下一次合格的 run；但**可能已被某个插件或另一个收件人看到的通知会跳过**。
 - **★判据：能重投的前提是「确认还没被消费」**——① CLI 根本没收到输入＝未消费，可以留给下一轮；② 一旦可能已被插件/他人看见，就不重投（宁可漏也不重复打扰）；③ 把「没启动」与「收到一半拒绝」区分开，后者不算未消费。
 - **提升层**：工作流（通知投递语义）/ 可复用 Skill（at-most-once 优先）。触发词：unread webhook notices、fails to start or refuses input before receiving any of it、skips notices、may already have seen。
+
+## r1594A-1 · 计划内更新重启给在飞工作最多 60 秒收尾，完成清理不阻塞重启（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #222403）；逐串命中 `give active work up to 60 seconds to finish / Completed cleanup no longer blocks the restart / restart record`）
+
+- **事实**（#222403）：新排的更新重启给活动工作最多 60 秒收尾，然后才中断并进入恢复；已完成的清理不再阻塞重启。成功的更新可从「记录的重启时刻」算到「新 Gateway 就绪」报告停机时长。首次从旧版 Gateway 升级没有这条重启记录；手动重启仍按原策略。
+- **★判据：停机窗口要有「宽限 + 记账」**——① 给在飞任务明确收尾时限（60 秒），到期才强断并走恢复，别一到点就杀；② 已完成的清理别再把重启卡住（收尾状态不应反向阻塞生命周期）；③ 停机时长从记录的起点算到真正就绪，不拿估算糊弄；老版本缺记录是正常情况，不要伪造。
+- **提升层**：工作流（更新重启的宽限与停机记账）。触发词：60 seconds to finish before interrupting、Completed cleanup no longer blocks the restart、restart record、downtime。

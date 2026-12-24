@@ -5728,3 +5728,9 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **事实**（#220840）：受管 worktree 缺失导致自动化**在模型运行之前**停下时，run history 现在会说 worktree **可能缺失、已退役或不匹配**，而不是只显示一个文件路径错误；恢复：**先恢复缺失的 workspace 再重试**；如果自动化已被暂停，要**另行重新启用**。
 - **★判据：定位缺失类故障要先给「状态判断」而不是原始路径报错**——① 错误文案列可能状态（missing / retired / mismatched），比一句 ENOENT 更可操作；② 恢复动作分两步：补回工作区 → 重试；③ 「暂停」是独立开关，恢复工作区不会自动解除暂停。
 - **提升层**：工作流（故障归因与恢复步骤）/ 可复用 Skill（报错可操作化）。触发词：missing managed worktree、missing / retired / mismatched、instead of showing a file path error、Restore a missing workspace before retrying、re-enable it separately。
+
+## r1594A-4 · SQLite 报损坏阻止启动时先保现场：保留库与 -wal/-shm 再尝试恢复（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #223221）；逐串命中 `preserve the database and any `-wal` and `-shm` files before attempting recovery`）
+
+- **事实**（#223221）：当 SQLite 报告损坏并因此无法启动时，Gateway 明确提示：**先保留数据库及任何 `-wal`、`-shm` 文件**，再尝试恢复。
+- **★判据：故障现场先封存，再谈修复**——① `-wal`（预写日志）与 `-shm`（共享内存索引）是恢复时能重放的关键证据，删掉或草率重建可能把可救的数据变成不可救；② 顺序是「保留原件 → 在副本上试恢复」，不是原地动手；③ 报错文案要把这个动作写出来，不能只报 corrupt 就完事。
+- **提升层**：工作流（故障现场保全）/ 工具（SQLite 恢复）。触发词：SQLite reports corruption、preserve the database、-wal、-shm、before attempting recovery。

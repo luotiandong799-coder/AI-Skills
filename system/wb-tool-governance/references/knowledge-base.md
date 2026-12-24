@@ -1050,3 +1050,9 @@ modules: EI,TI
 - **事实**（#214878）：Control UI 的实时命令审批（live command approvals）在请求带环境变量覆盖时，**显示被覆盖的变量名，但不显示其值**。
 - **★判据：审批面「披露名」与「隐藏值」要同时成立**——只看命令文本看不出环境被改写，审批人需要看到**哪些变量名被覆盖**才能判断风险；但覆盖值往往是密钥或敏感配置，**值不进审批卡**（与 r1576B「端内审批页只显示参数名」同向，本条补上环境覆盖这一面）。
 - **提升层**：工具（审批面披露粒度）/ 治理（环境覆盖审计）。触发词：overridden environment variables、names not values、live command approvals、环境变量覆盖、审批卡。
+
+## r1594A-6 · 长命令审批卡显示首尾两端与隐藏字数，批准仍覆盖整条命令（来源：openclaw releases 2026.12.15 §Messaging（PR #214852 / #215500）；逐串命中 `show both ends of long commands and how many characters are hidden / Approval still covers the entire command / gateway.publicOrigin`）
+
+- **事实**（#214852/#215500）：Discord、Slack、Google Chat 的审批卡对长命令**同时显示首尾两端**并注明**隐藏了多少字符**；批准仍然**覆盖整条命令**。缩略卡在 Control UI 已启用且配置了公网地址（`gateway.publicOrigin`）时链接到完整请求。
+- **★判据：截断展示要让审批人知道「没看到的是什么」**——① 只留前缀会隐藏命令尾部的危险部分，必须首尾都露；② 写明隐藏字数，让审批人明白看到的是缩短版；③ 缩短的只是显示，不是授权范围（批准=整条）；④ 「看全文」链接依赖公网可达性，没有链接时要靠首尾+字数兜底。
+- **提升层**：安全边界（审批可读性）/ 工具（审批卡模板）。触发词：both ends of long commands、how many characters are hidden、Approval still covers the entire command、gateway.publicOrigin。

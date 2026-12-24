@@ -2413,3 +2413,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#212488）：`healthcheck` 技能现在要求 agent：用户要求的**只读检查直接跑、不必再问**；**只做**用户要求或已批准的变更。
 - **★判据：审批门槛按可逆性分档**——① 只读、用户已点名要的检查：直接执行并回报，别为无害读操作反复确认；② 写操作/变更：严格限定在用户要求或已批准的范围内，不顺手扩项。
 - **提升层**：工作流（审批分档）/ 治理（最小变更）。触发词：run read-only checks you requested without asking again、only changes you requested or approved、只读免问、变更限授权。
+
+## r1594A-5 · 只有以该聊天常规工具权限启动的后台命令，结束后才可在同聊天引导回复（来源：openclaw releases 2026.12.15 §Messaging（PR #221802 / #222362）；逐串命中 `if you started the command with the chat’s usual tool permissions / If OpenClaw cannot verify those permissions or the task had restricted access / your follow-up normally waits for a separate reply`）
+
+- **事实**（#221802/#222362）：后台命令结束后，只有当这条命令是以**该聊天的常规工具权限**启动时，用户才可以在同一聊天里引导 agent 的可见回复；如果**无法核实这些权限**，或该任务的访问权限**受限**，用户的跟进通常要**等下一轮单独回复**。
+- **★判据：能把新指令送进「正在收拾的回复」，前提是权限没降级**——① 引导（steer）等于给在飞回复追加输入，必须确认上下文权限仍是该聊天常规水平；② 权限受限或核验不了就拒绝并入，让跟进等下一轮，宁慢不乱；③ 不要因为「同在一个聊天」就默认权限相同。
+- **提升层**：安全边界（权限感知的引导）/ 可复用 Skill（引导前核权）。触发词：usual tool permissions、cannot verify those permissions、task had restricted access、waits for a separate reply。
