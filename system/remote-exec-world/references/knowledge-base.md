@@ -356,3 +356,7 @@
 - **★与"远程免 token"分清楚**：远程侧那套免 token 只在特定代理身份与两类请求上成立（见 §r825C），本地这套的前提是"服务停着"，两者的边界完全不同，不能互相类推。
 - **判重**：`免 token` 命中处为 §r825C 远程 Tailscale 语义，本条讲**本地停止态**，重叠约 40%，独有增量为"停止态自证 + 三条件同时成立 + 端口/owner 区分"，按增量判定合并保留。**提升层：工具（本地鉴权边界）／安全（免密前置）**。
 - 触发词：本地免密、devices approve、端口空闲、无 owner、停止态自证。
+
+## r1578A-4 · 没有 deadline 的安静命令：拿句柄收结果，不要再跑一遍
+
+- 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Keeps quiet commands without a process deadline running` / `When background work is supported, callers waiting for results get a handle after two minutes` / `Use it to collect the result or wait for completion instead of running the command again` / `Deadlines still apply`）：无超时的长命令不会自己收尾，等待方在固定窗口（此例 2 分钟）后**拿到的是句柄，不是结果**。判据——**① 句柄是"同一件事的取件凭证"**：用它取结果或等完成；**② 重跑＝另起一个进程**，副作用翻倍（重复写、重复提交），而且第一个还在跑，两者会互相踩；**③ 超时策略仍在**：没有进程级 deadline 不等于没有调用方等待上限，等待上限到期应转"后台继续 + 稍后取件"，不是取消重来。反例：等不到输出就 Ctrl-C 再敲一遍同样的命令。**提升层：工具（进程句柄语义）／工作流（长任务取件）**。触发词：无输出、静默命令、等了很久、拿 handle 取结果、重跑同一条命令。

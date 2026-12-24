@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.13
+version: 1.225.14
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -192,7 +192,6 @@ modules: EI
 - **与既有「API 契约冻结/版本化」条目分工**：既有条目管“契约变更要不要升版本、兼容面怎么判”；本条管**同一端点多模式下的产出物矩阵、参数-模式非法组合的 422 语义、后台任务四段生命周期**，重叠约 40%，独有增量 >55%。→ **提升层**：工具（模式化 API 契约）/ 工作流（调用前选模式 + 负例验收）/ 可复用 Skill（API 模式验收单）。触发词：sync/stream/background、job_id、stream_protocol、globals、422、contract frozen、x-api-key。
 
 ## r1247C-3 · 技能分发要认“唯一通道”：插件装带命名空间前缀、与手动复制不可并存、第三方市场会漏脚本（来源：GitHub `KKKKhazix/khazix-skills`·`README.md`（23,364★，2026-12-11 r1247C 一手实拉 11,889 字符；同日 Trending 第 5，175 stars today）；逐串命中 `插件装出来的 Skill 会带 khazix-skills: 前缀` / `插件和手动复制选一种就行，别两边都装，免得列表里出现两份一样的` / `有些第三方市场同步慢，或者会漏掉里面的脚本和资料，完整版都以这个仓库和 Release 为准` / `第三方插件目录默认不自动更新` / `打开 Enable auto-update` / `装的时候把整个 Skill 文件夹一起放进去，别只复制单个 SKILL.md`）
-
 - **★同一技能只留一条安装通道**：插件安装会产生带命名空间前缀的名字（如 `khazix-skills:leader`），与手动复制到 `~/.agents/skills/` 的副本并存时，技能列表会出现两份同名能力，触发面与版本都不可控。选定插件或手动其一，卸载另一条。
 - **★“市场里有”不等于“包是完整的”**：第三方市场同步可能滞后，或漏掉技能包内的脚本与参考资料；完整版以源仓库与 Release 为准。装完先验证 `scripts/`、`references/` 是否到位，再判断技能能不能干活。
 - **★第三方插件目录默认不自动更新**：要跟进版本得在 marketplace 里显式打开 auto-update，或手动执行 update；否则“我明明发了新版”与“本机还是旧版”会长期并存。
@@ -221,7 +220,6 @@ modules: EI
 - **★提升层**：工作流（安装/重载/回滚口径）／可复用 Skill（插件生命周期核对表）。触发词：cold inventory、install saved runtime failed、reload not reinstall、does not rebuild compiled code、60 seconds drain
 
 ## r1270C-1 · 自动化上线四步闸：生成 → 真跑一次 → 确认 → 启用，验收落在目标渠道的真实消息上（来源：GitHub `langbot-app/LangBot`·`README.md`，SHA `e45687fe6c3b0ff39ee555e88b3b8613ea7898e5`，2026-12-12 r1270C 经 GitHub MCP 实拉；逐串命中 `builds the flow on the canvas, runs a test and enables it after you confirm` / `verify a real message and reply on my target chat app` / `reuse an existing instance when possible`；全库 `verify a real message` 1、`runs a test and enables` 0）
-
 - **★四步上线闸：生成 → 真跑一次 → 确认 → 启用**：工作区助理按需求在画布上**生成流程**，随后**跑一次测试**，**用户确认后**才**启用**（`it builds the flow on the canvas, runs a test and enables it after you confirm`）。→ 判据：**保存≠生效、测试通过≠已启用**；"启用"必须是显式的人工确认步骤，不能由生成动作顺带完成。
 - **★验收落在目标渠道的真实消息上**：部署/接入类任务的验收动作写成"**在目标聊天应用上验证一条真实消息与真实回复**"（`verify a real message and reply on my target chat app`）。→ 判据：**本地模拟跑通不算验收**；验收必须穿过真实渠道的鉴权、路由与回复链路，否则上线即暴露"本地好好的"问题。
 - **★复用优先于新建**：同一契约要求"**能复用现有实例就复用**"（`reuse an existing instance when possible`）。→ 判据：**先查在跑实例再谈部署**，重复部署会带来两套状态与两份配置漂移。
@@ -498,3 +496,5 @@ modules: EI
 ## §r1577C-1 · 清理旧版本前先查"谁还指着它"，而新保护要重启后才生效（全文见 `references/knowledge-base.md` §r1577C-1，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps update cleanup from deleting a release that a node host, its supervisor, or a terminal session still uses` / `Restart older processes on the updated release to get this protection`）：旧版本目录不是"升级完就是垃圾"。判据——**① 删除前枚举占用者**（节点宿主、监督进程、仍开着的终端会话）任一在用即保留；**② 保护机制自身也要激活**：旧进程跑的是旧代码，重启到新版之前那条保护根本不存在，所以"已升级"不等于"清理安全"；**③ 收尾顺序是先重启占用者、再清旧版**。**提升层：工作流（升级收尾顺序）／工具（占用者枚举）**。
+
+## r1578A-1 · 升级/重装的结局是四态机，「不确定」不是失败、取消也不是原子回滚（全文见 `references/knowledge-base.md` §r1578A-1，本行仅留路由）

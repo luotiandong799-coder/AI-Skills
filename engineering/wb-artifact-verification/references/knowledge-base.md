@@ -7817,3 +7817,7 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 ## §r1577C-3 · 路径同一性要按平台规则归一：大小写不同的两条路径可能是同一个库（全文见 `references/knowledge-base.md` §r1577C-3，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `two paths differing only in capitalization point to the same SQLite database` / `Fixes update rehearsals stopping with a duplicate snapshot error`）：把"路径字符串不同"当成"对象不同"，在大小写不敏感的文件系统（Windows/macOS 默认）上就会把同一个库算出两份快照，预演直接报重复。判据——**① 判同一性用平台归一化后的规范路径（realpath + 大小写折叠），不要比字符串**；**② 去重键取"设备号+inode/文件 ID"更稳**；**③ 报"重复"时先怀疑自己的归一化，而不是先怀疑数据**。**提升层：工具（路径归一化）／输出校验（快照去重）**。
+
+## §r1578A-2 · 告警清零不等于对象已恢复：警告是「当时那条检查」的结论
+
+- 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Clears stale warnings after a later core update completes plugin maintenance` / `Check previously affected plugins separately because a cleared warning doesn’t confirm every plugin recovered` / `Updates can also skip repacking local archives supplied by full path`）：一条告警记录的是**某次检查在某时刻的判定**，不是对象本身的状态。后续动作把这条告警清掉，只证明"这条告警过期了"，不证明被它指过的对象已经恢复。判据——**① 恢复证据必须按对象逐个取**（该对象自己的加载/运行/健康输出），不能拿"告警列表为空"当全体通过；**② 同一批动作可能只覆盖一部分**：上层维护完成不代表下层每个对象都被重建（跳过按全路径提供的本地包就是典型），被跳过者的旧状态会原样留着；**③ 报告写清"清了什么告警"而不是"修好了什么"**，否则下游会把两件事混成一件事。反例：面板全绿就宣布修复完成，实际只是没人再报。**提升层：输出校验（证据归属）／工具（健康状态读取）**。触发词：警告已清除、告警消失、面板全绿、恢复证据、逐个对象复查。

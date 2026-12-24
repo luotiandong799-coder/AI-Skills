@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.28
+version: 1.17.29
 module: SI
 modules: SI,EI
 ---
@@ -470,3 +470,7 @@ modules: SI,EI
 - **★"已退役"与"伴生文件"也算要保留的数据**：旧版 SQLite 库、`-wal`/`-shm` 之类残留伴生文件同样在检查范围内——它们不在主路径上，最容易被当成垃圾。
 - **判重**：与 §r1576A-1（备份可还原）分工：那条管"备份是否真能恢复"，本条管"删除前作用域是否干净"，重叠约 20%；全库无"混装目录删除前中止"条目。**提升层：工具（删除前置检查）／可复用 Skill（清理脚本模板）**。
 - 触发词：混装目录、reset 前中止、先分离再重试、预览同源、退役库与伴生文件。
+
+## r1578A-3 · 后台维护不能被「永远有活」饿死：触发条件不能是"空闲"
+
+- 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Prevents steady chat activity from indefinitely delaying background database cleanup and updates to cached session usage` / `Reduces delays saving chat messages and session changes when cleanup removes at least 64 session entries from a large SQLite database`）：把清理/维护挂在"空闲时执行"上，等于在持续有流量的系统里**永不执行**——而它清理的正是流量产生的垃圾，于是库越写越大、每次写入越来越慢，形成"越忙越烂"的正反馈。判据——**① 后台维护要有独立的推进保证**（时间片/配额/低优先级并发），不能只依赖空闲窗口；**② 排队中的维护任务要能"边跑边让"**：长任务按条数分批提交，别一次删几万行把写锁按住；**③ 可观测**：记录上次实际执行时间，超过 N 倍周期就报警——"从未执行"必须能被看见，否则问题只表现为整体变慢。反例：以"系统不忙时清理"为设计前提。**提升层：工作流（维护调度）／工具（批量删除分批）**。触发词：空闲触发、后台清理不跑、越忙越慢、维护 starvation、分批删除、写锁。

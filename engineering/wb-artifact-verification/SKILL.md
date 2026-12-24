@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.6
+version: 2.607.7
 agent_created: true
 module: VI
 modules: VI
@@ -96,7 +96,6 @@ modules: VI
 - **提升层**：工作流（状态措辞与回执绑定）/ 可复用 Skill（交付状态词汇表）。
 
 ## 完整性契约：部分输出=坏输出，先禁截断模式再谈交付（r1212C-1，全文见 references/knowledge-base.md）
-
 来源：skills.sh `full-output-enforcement`（401.1K installs / 127.6K stars），2026-12-10 r1212C 实拉。
 
 - **按请求形态启用**：用户要整份文件、5 个组件、全套章节时，部分输出就是坏输出；普通问答仍走简洁，不拿“完整性”灌水。
@@ -107,7 +106,6 @@ modules: VI
 
 ## 长输出断点续写 · （全文已下沉 references/knowledge-base.md 同名小节，r1445B 正文预算下沉）
 ## r1217A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
-
 ## 触发词与适用场景（全量）
 
 对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥、答案+来源、sources、agent 检索来源、markerVerified、承重标记、漂移不等于回归、每平台出证。
@@ -498,3 +496,5 @@ modules: VI
 ## §r1577C-3 · 路径同一性要按平台规则归一：大小写不同的两条路径可能是同一个库（全文见 `references/knowledge-base.md` §r1577C-3，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `two paths differing only in capitalization point to the same SQLite database` / `Fixes update rehearsals stopping with a duplicate snapshot error`）：把"路径字符串不同"当成"对象不同"，在大小写不敏感的文件系统（Windows/macOS 默认）上就会把同一个库算出两份快照，预演直接报重复。判据——**① 判同一性用平台归一化后的规范路径（realpath + 大小写折叠），不要比字符串**；**② 去重键取"设备号+inode/文件 ID"更稳**；**③ 报"重复"时先怀疑自己的归一化，而不是先怀疑数据**。**提升层：工具（路径归一化）／输出校验（快照去重）**。
+
+## r1578A-2 · 告警清零不等于对象已恢复：警告是「当时那条检查」的结论（全文见 `references/knowledge-base.md` §r1578A-2，本行仅留路由）
