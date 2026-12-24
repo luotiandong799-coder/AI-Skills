@@ -213,3 +213,11 @@
 - **★找不到浏览器时按平台清单自查**：macOS 看 `/Applications`、`~/Applications`；Linux 看 `/usr/bin`、`/snap/bin`、`/opt/google`、`/opt/brave.com`、`/usr/lib/chromium`、`/usr/lib/chromium-browser`，外加 Playwright 托管的那份（`PLAYWRIGHT_BROWSERS_PATH` 或 `$XDG_CACHE_HOME/ms-playwright`，默认 `~/.cache/ms-playwright`）；**`PLAYWRIGHT_BROWSERS_PATH=0` 指已安装 Playwright 包内的 `.local-browsers`**。→ 判据："自动检测选错/选不到"先对着这份清单查，别先改配置。
 - **★带界面是为了手动登录，无人值守就该用默认托管 Chromium**：headed profile 要 display，且会用自己的数据目录、**不继承你已登录的 Ardia/浏览器会话**；无人值守跑批用默认托管 Chromium，别拿 headed profile 冒充"有登录态"。
 - **提升层**：工具（resize/target-id、executablePath 边界、检测目录清单）／工作流（浏览器点不动的分诊顺序）。触发词：zero-size viewport、点击超时、resize --target-id、executablePath、PLAYWRIGHT_BROWSERS_PATH、自动检测不到浏览器。
+
+## r1587C-6 · 记住的 tab 不在了就报缺，不许把动作重放到别的 tab（来源：openclaw releases 2026.12.19 §Browser and Computer Use；逐串命中 `Keeps browser actions on the tab your session last used, even if another session uses a different tab in the same profile` / `reports the missing tab without repeating the action elsewhere` / `clears the saved selection and retries the action once without a specific tab`）
+
+- **同一个 profile 里别的会话在用别的 tab，不影响本会话记住的 tab**；没有记忆时采用 profile 默认。
+- **浏览器还在、记住的 tab 没了 → 报 missing tab，绝不换别处重放动作**；若浏览器是被 OpenClaw 之外停掉的 → 清掉已存选择、无指定 tab 重试一次。
+- **判据**：删掉记住的 tab 再发动作，应报错且其他 tab 未被操作。
+- **与“借不抢”条分工**：那条管借用户标签页的流程，本条管会话级 tab 记忆与失效处置，重叠约 20%。
+- **提升层**：工具（浏览器自动化）／可复用 Skill（tab 记忆检查）。触发词：remembered tab、missing tab、profile default、不重放、clears the saved selection。

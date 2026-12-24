@@ -597,3 +597,10 @@
 - **判据**：`--json` 输出 grep 不到明文；同一命令的人类输出与 `--json` 输出并排比，敏感字段同规则打码。
 - **与输入面脱敏条分工**：r1395B-3 管平台变量输入面脱敏、输出面明文；本条管同一次输出的多通道打码一致性，重叠约 40%。
 - **提升层**：工具（输出脱敏）／可复用 Skill（脱敏通道清单）。触发词：--json、setup summary、hook token、push token、打码通道。
+
+## r1587C-3 · 定时监视用谁的身份读：CLI 创建的走 agent bot，渠道内发起的走本人账号（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Lets dashboard watches you create from a paired command-line client read Discord through the scheduled agent’s bot instead of your account` / `Watches requested from a channel or limited to conversation participants still use the owning account`）
+
+- **同一件事用哪个身份去读，取决于从哪发起、面向谁**：从配对命令行建的 dashboard watch 用 scheduled agent 的 bot 身份读 Discord，而不是你的个人账号；从渠道里发出的、或限定参与者的 watch 仍用 owner 账号。
+- **规则**：代理身份的选取写清触发入口（CLI/agent 自动建 vs 渠道内人工发起）与受众范围（限定参与者=用本人）；改身份前先问“这次读取代表谁”。
+- **判据**：建两个 watch（CLI 建 vs 渠道内建），断言读 Discord 的身份分别为 bot 与 owner。
+- **提升层**：工具（身份选取）／可复用 Skill（watch 身份检查）。触发词：dashboard watch、bot 身份、paired CLI、owning account、watch 用谁的身份。

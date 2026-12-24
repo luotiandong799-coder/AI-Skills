@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.16
+version: 1.40.18
 agent_created: true
 module: SI
 modules: SI
@@ -496,3 +496,5 @@ description: >-
 ## r1585B-4 · 投递回执不得开新会话：回执是状态更新，不是新消息源（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `SMS delivery receipts incorrectly showing the recipient’s phone number as a new message thread`；全文见 references/knowledge-base.md §r1585B-4，本行仅留路由）
 - **r1586B-2** 暂停/恢复必须重算时间语义：静默期不得算成“迟到”（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #224110）；逐串命中 `Fixes one-time reminders going undelivered because quiet hours counted as lateness when you resumed them and cleared their active hours` / `counted as lateness when you resumed them`）→ 全文见 references/knowledge-base.md §r1586B-2；本行仅留路由。
 - **r1586C-2** 告警的“已送达”不能等历史落盘：通道确认慢防重复、保存卡住仍标 delivered（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #213064）；逐串命中 `Prevents duplicate in-app alerts when a channel takes too long to confirm a cron failure notification` / `keeps confirmed alerts marked delivered if saving chat history stalls`）→ 全文见 references/knowledge-base.md §r1586C-2；本行仅留路由。
+- **r1587C-2** 切换投递通道要清掉旧目的地——切到 webhook 先填 URL，切回聊天要重选收件人（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Clears the old destination when you switch an automation to or from webhook delivery` / `Enter a webhook URL before saving` / `When you switch back to chat, choose a recipient`）→ 全文见 references/knowledge-base.md §r1587C-2；本行仅留路由。
+- **r1587C-7** 环境不满足任务要求就报原因，不许换到更宽松的环境里跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops the Agents API from running scheduled commands in its own environment when the job requires the Gateway` / `If the Agents API can’t enforce a job’s tool limits, the error now tells you to choose an authorized alternative that can keep those limits`）→ 全文见 references/knowledge-base.md §r1587C-7；本行仅留路由。

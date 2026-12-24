@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: "浏览器与网页自动化统一入口（合并 stealth-browser、smooth-browser 与 wb-browser-reuse）。当需要打开网页、填表、抓取网页数据、测试站点、登录后复用会话、绕过反爬/Cloudflare/验证码、跑无头自动化，或复用用户已登录的真实浏览器时使用：内置 agent-browser（默认）→ 持久登录 profile → 本地反检测脚本 → 真实登录态桥接 bsk → 云端浏览器代理。"
-version: 2.9.10
+version: 2.9.11
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -491,3 +491,4 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★找不到浏览器时按平台清单自查**：macOS 看 `/Applications`、`~/Applications`；Linux 看 `/usr/bin`、`/snap/bin`、`/opt/google`、`/opt/brave.com`、`/usr/lib/chromium`、`/usr/lib/chromium-browser`，外加 Playwright 托管的那份（`PLAYWRIGHT_BROWSERS_PATH` 或 `$XDG_CACHE_HOME/ms-playwright`，默认 `~/.cache/ms-playwright`）；**`PLAYWRIGHT_BROWSERS_PATH=0` 指已安装 Playwright 包内的 `.local-browsers`**。→ 判据："自动检测选错/选不到"先对着这份清单查，别先改配置。
 - **★带界面是为了手动登录，无人值守就该用默认托管 Chromium**：headed profile 要 display，且会用自己的数据目录、**不继承你已登录的 Ardia/浏览器会话**；无人值守跑批用默认托管 Chromium，别拿 headed profile 冒充"有登录态"。
 - **提升层**：工具（resize/target-id、executablePath 边界、检测目录清单）／工作流（浏览器点不动的分诊顺序）。触发词：zero-size viewport、点击超时、resize --target-id、executablePath、PLAYWRIGHT_BROWSERS_PATH、自动检测不到浏览器。
+- **r1587C-6** 记住的 tab 不在了就报缺，不许把动作重放到别的 tab（来源：openclaw releases 2026.12.19 §Browser and Computer Use；逐串命中 `Keeps browser actions on the tab your session last used, even if another session uses a different tab in the same profile` / `reports the missing tab without repeating the action elsewhere` / `clears the saved selection and retries the action once without a specific tab`）→ 全文见 references/knowledge-base.md §r1587C-6；本行仅留路由。

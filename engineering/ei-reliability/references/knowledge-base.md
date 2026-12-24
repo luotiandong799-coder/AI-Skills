@@ -2904,3 +2904,10 @@
 - **判据**：跑一个含写操作的回合，期间追加 follow-up；断言写操作只出现一次，且两条消息都得到回答。
 - **与"终态不重跑"条分工**：r1586C-1／终态条管落盘与重启恢复；本条管同进程在飞回合的补答路径，重叠约 45%。
 - **提升层**：工作流（回合队列）／可复用 Skill（补答检查）。触发词：follow-up while working、missing answer、不重复已完成动作、补答不重跑。
+
+## r1587C-5 · 长会话摘要慢不要记成定时任务卡死——耗时归因要分开算（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops scheduled jobs from being marked as stalled just because OpenClaw took a long time to summarize a conversation that grew too large for the model`）
+
+- **被标 stalled 的原因只是“会话涨到超出模型上限、摘要花了很久”**——这是外围步骤慢，不是任务卡住。误判会把正常任务杀掉重试。
+- **规则**：stalled 只看任务自身的推进（心跳/步骤进度）；外围辅助（摘要、索引、压缩）的耗时单列，不计入停滞判定。
+- **判据**：构造一个超大会话导致摘要慢的用例，任务不得被标 stalled。
+- **提升层**：工具（看门狗归因）／可复用 Skill（stalled 判定）。触发词：stalled、summarize conversation、slow、误判卡死、耗时归因。

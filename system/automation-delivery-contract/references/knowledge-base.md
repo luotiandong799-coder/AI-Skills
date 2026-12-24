@@ -561,3 +561,17 @@
 - 判据：人为让历史写入卡 30s，同一 cron 失败只应产生一条告警；人为让通道确认延迟 60s，也不得出现第二条。
 - 与四态投递契约（Delivered/Not delivered/Unknown）分工：那条管状态定义，本条管"delivered 的写入时机与幂等键"，重叠约 50%。
 - **提升层**：工作流（告警去重）／工具（幂等键）。触发词：duplicate alerts、confirm、delivered、history stalls。
+
+## r1587C-2 · 切换投递通道要清掉旧目的地——切到 webhook 先填 URL，切回聊天要重选收件人（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Clears the old destination when you switch an automation to or from webhook delivery` / `Enter a webhook URL before saving` / `When you switch back to chat, choose a recipient`）
+
+- **自动化在聊天与 webhook 投递之间切换时，旧 destination 要被清掉**：否则“通道换了、旧地址还留着”，报告会投到没人看甚至不该去的地方。
+- **规则**：投递通道与目的地是成对字段——切到 webhook 必须先填 webhook URL 才让保存；切回 chat 必须选一个收件人。
+- **判据**：切换后读回配置，旧字段为空；未填新目的地时保存被拒。
+- **提升层**：工作流（投递配置）／可复用 Skill（切换检查）。触发词：webhook delivery、old destination、switch back to chat、recipient、投递通道切换。
+
+## r1587C-7 · 环境不满足任务要求就报原因，不许换到更宽松的环境里跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops the Agents API from running scheduled commands in its own environment when the job requires the Gateway` / `If the Agents API can’t enforce a job’s tool limits, the error now tells you to choose an authorized alternative that can keep those limits`）
+
+- **需要 Gateway 的定时任务，Agents API 不得在自己的环境里就地跑**：要么交给兼容的备份执行，要么报“为什么跑不了”。
+- **守不住限制就别跑**：执行者无法强制该任务的工具限制时，报错要求选一个能守住限制的授权替代，不许悄悄降级执行。
+- **判据**：构造“requires Gateway + 无 Gateway”用例，断言不执行且错误写明原因；工具限制无法强制的用例同样报错而非照跑。
+- **提升层**：工作流（降级拒执行）／可复用 Skill（环境前提检查）。触发词：requires the Gateway、Agents API、tool limits、authorized alternative、拒绝降级。

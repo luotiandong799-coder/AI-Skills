@@ -563,3 +563,17 @@
 - 活跃窗口（active hours）判断挂在 anchor 上，不挂在"最近一次执行"上；在窗口外手动跑一次，不影响窗口内下一次的判定。
 - 判据：连点 3 次 Run now，`next_run` 必须不变；点完后到 anchor 时刻仍要照常触发。
 - **提升层**：工作流（调度语义）／工具（cron 实现）。触发词：Run now、anchor、drift、active hours、旁路。
+
+## r1587C-1 · 旧一次 run 的重试等待不得挡住新排期：recurring 自动化到点照跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Fixes recurring automations skipping their newly scheduled time because OpenClaw was still waiting to retry a failed run on the old schedule` / `The failure stays in the history. New failures still follow the usual retry delays`）
+
+- **现象**：上一轮失败的 run 还在等重试，新的排期时刻又到了 → 新一次被跳过，recurring 任务看起来“时灵时不灵”。
+- **规则**：重试预算挂在**那一次 run** 上，不挂在 job 上。新排期到点照常触发；旧的失败记录留在历史里，新一次若失败各自按常规重试延迟走。
+- **判据**：造一个失败后处于重试等待中的 recurring job，等到下一个排期点，断言新 run 照常起，且旧失败未被抹掉。
+- **提升层**：工作流（排期与重试解耦）／可复用 Skill（排期检查）。触发词：recurring、skipping newly scheduled time、retry old schedule、重试等待、到点照跑。
+
+## r1587C-4 · 工具中途重载：已创建过哪些自动化要记账，同一计划不建两份（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Keeps track of which automations an agent has already created so it can finish the same plan if its tools reload mid-task`）
+
+- **agent 做“建 3 个自动化”的计划，工具列表中途 reload 后丢了账本 → 已建好的又建一遍**。修复：跟踪本任务已创建哪些 automation，重载后接着完成同一计划。
+- **规则**：创建类动作带幂等键（计划 ID + 步骤号），或先查后建；重载续跑时先读回已完成的步骤再决定做什么。
+- **判据**：建到一半触发 tool reload，续跑后总数仍是 3 而不是 4–6。
+- **提升层**：工作流（幂等/续跑）／可复用 Skill（重载续跑检查）。触发词：tools reload mid-task、keeps track、already created、重复创建。

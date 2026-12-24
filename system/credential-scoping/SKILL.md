@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.35
+version: 1.23.36
 agent_created: true
 module: SI
 modules: SI
@@ -497,3 +497,4 @@ description: >-
 ## r1583C-4 · 轮换父密钥不失效派生配对：撤销要按角色最小化，清空设备会连可信配对一起删（来源：docs.openclaw.ai/releases/2026.12.15（Security · Gateway connections 段，轮换共享密钥后的配对复查条）；逐串命中 `after rotating a shared secret`／`independently paired CLI and node tokens remain valid`／`Clearing all devices`；全文见 references/knowledge-base.md §r1583C-4，本行仅留路由）
 - **r1586A-5** 状态刷新只依赖本域凭据：跨域 await 会让"缺一个 key"表现成"登录转圈"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223724）；逐串命中 `Fixes provider sign-in and account status refreshes waiting for unrelated web search or fetch credentials` / `waiting for unrelated web search or fetch credentials`）→ 全文见 references/knowledge-base.md §r1586A-5；本行仅留路由。
 - **r1587B-1** 打码要覆盖机器可读通道：--json 里不再给完整 hook/push token（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Masks tokens in Gmail webhook setup summaries, so scripts reading --json no longer receive full hook or push tokens`）→ 全文见 references/knowledge-base.md §r1587B-1；本行仅留路由。
+- **r1587C-3** 定时监视用谁的身份读：CLI 创建的走 agent bot，渠道内发起的走本人账号（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Lets dashboard watches you create from a paired command-line client read Discord through the scheduled agent’s bot instead of your account` / `Watches requested from a channel or limited to conversation participants still use the owning account`）→ 全文见 references/knowledge-base.md §r1587C-3；本行仅留路由。

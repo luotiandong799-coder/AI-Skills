@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.8
+version: 1.31.10
 module: OI
 modules: OI,EI
 ---
@@ -496,3 +496,5 @@ modules: OI,EI
 ## r1584B-2 · 停止是终态：已停止的子代理不得因它在等的后台服务退出而“复活”再答一轮（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，停止的子代理被后台服务退出唤醒条）；逐串命中 `stopped subagent`／`starting another reply`／`independent background service it was waiting for exits`；全文见 references/knowledge-base.md §r1584B-2，本行仅留路由）
 ## r1585C-4 · 级联只作用自身：归档父项不得连坐子项，“全部”才是显式级联（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps visible child chats active when you archive only their parent` / `Nested chats move to the top level` / `Archive all can still include nested chats`；全文见 references/knowledge-base.md §r1585C-4，本行仅留路由）
 - **r1586B-1** 手动“立即执行”是旁路：不推进排期锚点，也不消耗活跃窗口（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #223996）；逐串命中 `Fixes recurring watchers drifting off schedule after you select Run now` / `even when the manual check falls outside active hours`）→ 全文见 references/knowledge-base.md §r1586B-1；本行仅留路由。
+- **r1587C-1** 旧一次 run 的重试等待不得挡住新排期：recurring 自动化到点照跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Fixes recurring automations skipping their newly scheduled time because OpenClaw was still waiting to retry a failed run on the old schedule` / `The failure stays in the history. New failures still follow the usual retry delays`）→ 全文见 references/knowledge-base.md §r1587C-1；本行仅留路由。
+- **r1587C-4** 工具中途重载：已创建过哪些自动化要记账，同一计划不建两份（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Keeps track of which automations an agent has already created so it can finish the same plan if its tools reload mid-task`）→ 全文见 references/knowledge-base.md §r1587C-4；本行仅留路由。
