@@ -2462,3 +2462,9 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **事实**（#222550）：默认完整提示要求 agent 把结果**对照用户指令**核验，并区分**已测试**与**假设**；还要求主代理**自己跑构建和测试**，而不是仅仅因为它们耗时就丢给子代理。
 - **★判据：验证责任不能外包给「省时间」**——① 主代理是最终交付责任人，构建/测试这类判定证据要自己取得；② 报告里分清「测过」和「以为」，不许混写；③ 委派适合并行调研/检索，不适合替代自己的验收。
 - **提升层**：工作流（验收归属）/ 可复用 Skill（交付前自检）。触发词：check results against your instructions、distinguish tests from assumptions、run its own builds and tests、rather than delegate。
+
+## r1595A-5 · 等后续消息的子代理显示「暂停·等待消息」而不是还在忙，父会话侧栏也标出在等子代理（来源：openclaw releases 2026.12.12 §Web UI（PR #215948）；逐串命中 `A subagent waiting for a follow-up message gets a pause icon and a “Waiting for a message” label instead of looking busy / Shows when a chat is waiting for subagents`）
+
+- **事实**（#215948）：聊天在等子代理时，侧栏会标出来（哪怕子代理那一行被折叠隐藏）；**在等后续消息的子代理**显示暂停图标和「Waiting for a message」标签，而不是看起来还在忙。
+- **★判据：等待 ≠ 在忙**——① 子代理分「自己在跑」与「等父级/用户回话」两态，后者是暂停态；② 父会话要能看出「我在等谁」，子代理行被藏起来也一样；③ 把等人回话标成忙碌，会让人误判进度、不敢介入。
+- **提升层**：工作流（状态可视化）/ 可复用 Skill（子代理状态机）。触发词：waiting for a follow-up message、pause icon、Waiting for a message、instead of looking busy。

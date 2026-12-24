@@ -3004,3 +3004,9 @@
 - **事实**（#217857/#217861）：内置 agent 可选更严格的循环检测：重复行**顺序变了**也能抓到，但可能误伤有意重复。另有独立开关：若重复在回答前被拦下，允许模型**从已保存的工具结果再试一次**（多一次请求，可能更贵）。`params.repetitionGuard=aggressive`（默认 `standard`）；`params.repetitionRecovery=continue-once`（默认关）。
 - **★判据：抓「重复」不能只看原样复现**——① 乱序重复同样是空转，严格模式要能识别；② 严格必有误伤（合法重述/清单），做成 opt-in、默认温和档；③ 被拦后给一次「从已有工具结果续答」的机会，不重跑工具，但要点明可能增费；④ 恢复最多一次，防无限续命。
 - **提升层**：工具（循环护栏参数）/ 工作流（卡死恢复）。触发词：repetitionGuard aggressive、repetitionRecovery continue-once、repeated lines order changes、try once more from saved tool results。
+
+## r1595A-2 · 非法 agent ID 直接报错，不许静默回落 main（否则会删错它的 transcript）（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #221761）；逐串命中 `Rejects invalid agent IDs such as --- / instead of silently selecting main and risking deletion of its transcripts`）
+
+- **事实**（#221761）：列出或清理会话时遇到 `---` 这类非法 agent ID 会**拒绝**，不再静默选中 `main` 而冒删掉 main 转录的风险；要先用 `openclaw agents list` 查正确 ID。
+- **★判据：解析失败 ≠ 用默认值**——① 目标参数非法时必须报错并给出查正确 ID 的方法；② 静默回落默认对象，在「列出」时是误导，在「清理/删除」时就是误删；③ 默认值只用于「没提供」，不用于「提供了但无效」。
+- **提升层**：工作流（参数解析安全）/ 工具（ID 校验）。触发词：invalid agent IDs、silently selecting main、risk deletion of its transcripts、agents list。

@@ -635,3 +635,9 @@
 - **事实**（#214798）：Ask OpenClaw 会先展示待执行的变更，并要求选 **Yes** 或使用**可识别的批准短语**；如果你拒绝并建议一个替代方案，这个**新提案需要它自己的确认**。
 - **★判据：确认只对「被展示的那条提案」生效**——① 确认必须是可识别的明确同意（Yes/批准短语），不是沉默或模糊回复；② 拒绝时顺口提的改动是**新提案**，不能沿用原确认自动执行；③ 改过的方案=没批过的方案。
 - **提升层**：安全边界（审批语义）/ 工作流（提案—确认闭环）。触发词：pending change、recognized approval phrase、decline and suggest a replacement、needs its own confirmation。
+
+## r1595A-1 · 保存成功≠已开始生效：报告「已保存但没能开始应用」，别让人等到超时（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #219874）；逐串命中 `saved a configuration change but couldn’t start applying it / instead of leaving you waiting for a timeout`）
+
+- **事实**（#219874）：配置改动**保存成功但没能开始应用**时，Gateway 会立刻报告这一状态，而不是让人干等到超时；新保存的 agent 可能要等之后的 reload 才会出现。
+- **★判据：保存、应用、生效是三段**——① 落盘成功只算「已保存」，不等于「已生效」；② 应用没起步就当场明说「已保存，未应用」，并交代何时/如何再生效（如等下次 reload）；③ 沉默等待+超时会把「已保存」误当成「没保存」，诱发重复提交。
+- **提升层**：工作流（写入—生效回执）/ 可复用 Skill（状态回执三分）。触发词：saved a configuration change、couldn’t start applying it、waiting for a timeout、later reload。

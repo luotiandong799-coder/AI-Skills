@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.237.5
+version: 1.237.6
 module: CI
 modules: CI
 ---
@@ -21,7 +21,6 @@ modules: CI
 - **少用套话词**：结论式开场（"结论是…""简而言之…""最简单的理解方式是…"）与空泛修饰（值得注意的是、重要的是、深入探讨、赋能、助力、真正地）一律删掉，直接说动作与关系
 - **但"AI 味"要多迹象同现才判定**（来源：riekelt/technical-writer·reviewing-technical-prose，2026-09-15 实拉）：套话词 / 禁用构造清单**本身不证明任何东西**——这些模式在好的人类写作里同样出现。**只有当同一段落里多个迹象同时出现时**才动刀；见一个破折号或一个"不仅仅是"就判 AI 味 = 误报，会把正常表达改得更差。判定门槛：**改之前能说出这一段同时命中了哪几项**；只说得出"感觉像" → 不改。
   - 同理，**一次**重复的句首、**一个**用于强调的短句、**一般性的**正式词汇、起限定作用的修饰（范围 / 假设 / 安全说明）都不算；成排的碎片、堆叠的修饰才算。
-
 ## 防跑偏输出纪律（合并自 i-have-adhd）
 来源：GitHub `ayghri/i-have-adhd`（本周 AI 热榜第 1 名，+15,924 star，抖音「开源情报局」2026-09-13 逐帧取证内化）——"编程 AI 废话终结者：先说下一步、步骤必须编号、禁跑题禁开场白，10 条规则管住输出"。与本技能"少用套话词/答案优先"同源，取其可判定的硬规则版：
 - **答案在前，动作在前**：每轮先给"现在要做什么/结果是什么"，解释放后面且只在必要时
@@ -497,3 +496,4 @@ modules: CI
 
 ## r1579C-3 · 预计算摘要的有效期与适用范围：可丢、须有效、重启清空、跨路由不共用（全文见 `references/knowledge-base.md` §r1579C-3，本行仅留路由）
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Warm returns discard the prepared summary, cold returns require a still-valid summary, restarts clear in-memory preparation` / `Restricts cold compaction checkpoint calibration to the same model route`）：① 预热摘要有两种取用语义——**warm 可以在窗口紧时直接丢弃**（不能当命中率指标），**cold 必须仍有效**才可用；② **重启清空内存中的预备结果**，重启后不能假设“已经预计算过”；③ **校准值绑定同一模型路由**，换模型/换路由不能沿用长度与阈值经验；④ 适用范围要显式排除（定时任务、子代理、ACP、内部、自身拥有压缩的会话），否则会在不该压缩的上下文里触发。反例：把 warm 丢弃记成缓存失效，或换模型后继续用旧阈值。**提升层：工具（预计算缓存语义）／工作流（触发域排除）**。触发词：warm checkpoint、预备摘要、重启失效、跨路由校准、触发域。
+- **r1595A-6** 回复撞到输出上限要显式警告，部分答案和警告刷新后仍保留、可让人接着说「继续」（来源：openclaw releases 2026.12.12 §Web UI（PR #215675）；逐串命中 `warns you when a reply stops at the model’s output limit / The partial answer and warning stay visible after reload so you can ask the assistant to continue`）→ 全文见 `references/knowledge-base.md` §r1595A-6；本行仅留路由。

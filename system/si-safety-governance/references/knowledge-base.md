@@ -2431,3 +2431,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#223890）：Codex 不再因为「看过」某张图就把它带出去分享——截图必须**显式挂为附件**（自动回复里用 `MEDIA:<path>`，或发消息时用 `media` 字段），而**生成的图片仍自动发送**。
 - **★判据：区分「读入上下文」与「对外发送」两个动作**——① 被读取/检查过的文件仍是私有，默认不外发；② 截图等既有材料要发，必须显式引用；③ 自己生成的结果可默认发出（属于本次产出）。别把「我看过」当「我可以转出去」。
 - **提升层**：安全边界（私有图片，读≠发）。触发词：no longer shares images just because it inspected them、screenshots need an explicit attachment、generated images still send automatically、MEDIA:。
+
+## r1595A-4 · 发送前再核对一次收件人：准备摘要期间权限被撤也要拦住（来源：openclaw releases 2026.12.12 §Web UI（PR #219902）；逐串命中 `rechecks the recipient before sending, even if you revoked access while it prepared a detailed summary`）
+
+- **事实**（#219902）：批量活动期间漏告警和设置被卡的情况减少；OpenClaw 在**发送前会再核对一次收件人**——即使你在它准备详细摘要的过程中撤销了访问权，也照样拦下。
+- **★判据：权限判定要卡在「动作发生前一刻」**——① 准备工作（生成摘要/组装内容）耗时长，期间权限可能变；② 发送前重查收件人，防的是 TOCTOU（检查时还有权、发送时已无权）；③ 开始时的授权不能当结束时的通行证。
+- **提升层**：安全边界（发送前复核）/ 工作流（长任务权限二次确认）。触发词：rechecks the recipient before sending、revoked access while it prepared a detailed summary。

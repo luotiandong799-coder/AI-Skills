@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.20
+version: 1.3.21
 module: SI
 modules: SI,EI
 ---
@@ -33,7 +33,6 @@ modules: SI,EI
 - 评分：CRITICAL +50 / HIGH +25 / MEDIUM +10 / LOW +5；可执行脚本 ×1.3。
 - 级别：0–20 **SAFE**；21–50 **CAUTION**；51–80 **DO NOT INSTALL**；81–100 **CRITICAL**。
 - 门禁：`--fail-on-findings` 高风险即非零退出；CI 集成（SARIF 2.1.0）。
-
 ## 六、自动模式分类器是“降噪”，不是“担保”（r1196B）
 - **真实指标**：Claude Code auto mode 在 1 万条真实流量上误报率 0.4%；在 52 个真实越权动作上漏报率 17%。分类器只看用户消息和工具调用，剥掉 Claude 自己的文字与工具输出；两阶段判定，第一阶段倾向拦截；连续 3 次或累计 20 次拒绝后停手交人。
 - **判据**：按后果分层——可逆/低额走 auto；不可逆、对外发送、删除、付款、IAM/凭证/基础设施变更必须人审或固定规则（always_ask/hook）。不要把“误报 0.4%”当成“可以全自动”的证据；17% 漏报正是不能用概率分类器守住不可逆动作的理由。
@@ -497,3 +496,4 @@ modules: SI,EI
 - **r1594A-5** 只有以该聊天常规工具权限启动的后台命令，结束后才可在同聊天引导回复（来源：openclaw releases 2026.12.15 §Messaging（PR #221802 / #222362）；逐串命中 `if you started the command with the chat’s usual tool permissions / If OpenClaw cannot verify those permissions or the task had restricted access / your follow-up normally waits for a separate reply`）→ 全文见 `references/knowledge-base.md` §r1594A-5；本行仅留路由。
 - **r1594B-5** 受限 Antigravity 会话只有隔离掉其原生工具与定制后才可免同意启动；隔离失败就停（来源：openclaw releases 2026.12.15 §Models and Providers（PR #218002 / #218250）；逐串命中 `can start without native runtime consent when OpenClaw can isolate them from Antigravity’s own tools and customizations / If isolation fails, OpenClaw stops rather than starting an unrestricted session / log folder for the verification link`）→ 全文见 `references/knowledge-base.md` §r1594B-5；本行仅留路由。
 - **r1594C-2** 检查过图片 ≠ 授权外发：截图要显式挂附件，生成图仍自动发（来源：openclaw releases 2026.12.15 §Security and Privacy（PR #223890）；逐串命中 `no longer shares images just because it inspected them / screenshots need an explicit attachment while generated images still send automatically / MEDIA:`）→ 全文见 `references/knowledge-base.md` §r1594C-2；本行仅留路由。
+- **r1595A-4** 发送前再核对一次收件人：准备摘要期间权限被撤也要拦住（来源：openclaw releases 2026.12.12 §Web UI（PR #219902）；逐串命中 `rechecks the recipient before sending, even if you revoked access while it prepared a detailed summary`）→ 全文见 `references/knowledge-base.md` §r1595A-4；本行仅留路由。

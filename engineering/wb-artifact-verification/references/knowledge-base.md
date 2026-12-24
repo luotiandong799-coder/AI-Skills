@@ -7926,3 +7926,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#222542）：无人值守的 agent 若在**最后一次完成的 shell 命令之后**又编辑了文件，会得到**一次提醒**：重跑一次检查，或者明说这些改动**未经验证**。（同段 #222592：无人值守运行找不回最终回复时，也会让 agent 标记最后一次 shell 之后的未测改动。）
 - **★判据：验证结论只覆盖「验证之后没再动过」的状态**——① 改文件会让之前的测试/构建结论失效，必须重跑；② 不重跑就得**显式声明未测**，不能拿旧绿灯给新改动背书；③ 只提醒一次，不无限催促，但声明义务仍在。
 - **提升层**：工作流（验证时序）/ 输出校验（未测声明）。触发词：edit files after their last completed shell command、one reminder to rerun a check、say the edits are untested。
+
+## r1595A-3 · 「进程在跑」≠「已接请求」：健康校验在超时内重试，且不顺手启动已停的服务（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #215660）；逐串命中 `replacement Gateway is running but not yet accepting connections / checks can retry within the timeout without starting a stopped service`）
+
+- **事实**（#215660）：替换进程**已在运行但还没开始接受连接**时，最终验证会失败；本地 `gateway status --require-rpc` 检查可在超时内**重试**，但不会顺手把已停的服务启动起来。
+- **★判据：活着分两层——进程在、RPC 通**——① 终验要等第二层（真正能接请求），不能在「刚起来还没就绪」时判失败；② 重试限定在超时窗口内；③ 只读校验绝不产生「把停掉的东西启动」的副作用。
+- **提升层**：工作流（就绪探针）/ 输出校验（分层验证）。触发词：running but not yet accepting connections、--require-rpc、retry within the timeout、without starting a stopped service。

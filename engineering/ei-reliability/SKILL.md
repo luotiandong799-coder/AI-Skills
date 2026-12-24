@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.22
+version: 3.91.23
 ---
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
@@ -30,7 +30,6 @@ version: 3.91.22
 - **死信队列（DLQ）**：耗尽重试的工作持久化到可复核队列，暴露"可恢复状态"而非谎称成功。
 - **超时**：每步独立超时（扣款快、发货慢），挂起 saga 须有路径重试或补偿 + 告警。
 ## 七、与本仓 EI 工具集成
-
 - **EDG 步骤 ↔ Saga 步骤**：`execution_intelligence.py compile` 产出的 EDG 每步即一个 Saga step；每步加幂等键（edg_hash + step 名）。
 - **补偿入口**：EDG 步若失败，CCS `certify` 已写证书——扩展为同时记录"补偿入口"（补偿命令 + 状态），崩溃后按证书续跑。
 - **run 保守执行器**：当前 `run` 默认 dry-run、命令白名单；可靠性层在其上叠加重试/超时/DLQ，高风险 `--apply` 仍须 HITL（接 SI/Guard）。
@@ -497,3 +496,4 @@ version: 3.91.22
 - **r1593C-4** IMAP watcher 对超 1 MiB 邮件告警并跳过，原件留邮箱不自动重试，让后续邮件先进来（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #223830）；逐串命中 `The IMAP watcher warns and skips messages reported over 1 MiB so later mail can arrive, leaving the originals in your mailbox without automatically retrying them`）→ 全文见 `references/knowledge-base.md` §r1593C-4；本行仅留路由。
 - **r1594A-2** 配置改动保存后不影响活动设置也要确认成功，不能拖到 CLI 超时（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #223967 / #219287）；逐串命中 `confirms saved configuration edits that leave active settings unchanged / instead of letting the CLI time out`）→ 全文见 `references/knowledge-base.md` §r1594A-2；本行仅留路由。
 - **r1594B-1** 可选严格循环检测抓「乱序重复行」，重复恢复可从已保存工具结果再试一次（来源：openclaw releases 2026.12.15 §Models and Providers（PR #217857 / #217861）；逐串命中 `catches repeated lines even when their order changes / try once more from saved tool results / repetitionGuard / repetitionRecovery`）→ 全文见 `references/knowledge-base.md` §r1594B-1；本行仅留路由。
+- **r1595A-2** 非法 agent ID 直接报错，不许静默回落 main（否则会删错它的 transcript）（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #221761）；逐串命中 `Rejects invalid agent IDs such as --- / instead of silently selecting main and risking deletion of its transcripts`）→ 全文见 `references/knowledge-base.md` §r1595A-2；本行仅留路由。

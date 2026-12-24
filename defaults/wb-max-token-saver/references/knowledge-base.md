@@ -2709,3 +2709,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## r1579C-3 · 预计算摘要的取用语义与失效条件（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Warm returns discard the prepared summary, cold returns require a still-valid summary, restarts clear in-memory preparation` / `Restricts cold compaction checkpoint calibration to the same model route`）：① 预热摘要有两种取用语义——**warm 可以在窗口紧时直接丢弃**（不能当命中率指标），**cold 必须仍有效**才可用；② **重启清空内存中的预备结果**，重启后不能假设“已经预计算过”；③ **校准值绑定同一模型路由**，换模型/换路由不能沿用长度与阈值经验；④ 适用范围要显式排除（定时任务、子代理、ACP、内部、自身拥有压缩的会话），否则会在不该压缩的上下文里触发。反例：把 warm 丢弃记成缓存失效，或换模型后继续用旧阈值。**提升层：工具（预计算缓存语义）／工作流（触发域排除）**。触发词：warm checkpoint、预备摘要、重启失效、跨路由校准、触发域。
+
+## r1595A-6 · 回复撞到输出上限要显式警告，部分答案和警告刷新后仍保留、可让人接着说「继续」（来源：openclaw releases 2026.12.12 §Web UI（PR #215675）；逐串命中 `warns you when a reply stops at the model’s output limit / The partial answer and warning stay visible after reload so you can ask the assistant to continue`）
+
+- **事实**（#215675）：回复**停在模型输出上限**时会明确警告；**部分答案和警告在刷新后仍可见**，方便用户直接让助手继续；其他显示该警告的渠道用同一套更清楚的说法。
+- **★判据：截断不是完成**——① 输出达上限就标警告，别把半截答案当成品交付；② 部分结果和警告要一起持久化，刷新不丢；③ 告诉用户下一步（说「继续」即可续写）；④ 跨渠道文案统一，避免同一事件有的地方报有的地方不报。
+- **提升层**：输出校验（截断检测）/ 可复用 Skill（续写协议）。触发词：stops at the model’s output limit、partial answer and warning stay visible、ask the assistant to continue。
