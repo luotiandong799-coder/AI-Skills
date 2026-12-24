@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.1.21
+version: 1.1.22
 modules: OI,EI
 agent_created: true
 module: OI
@@ -198,3 +198,9 @@ description: >-
 - **★已有环境不要用 onboarding 导**："Onboarding 只能导入到全新环境"，已成型的装法走 `migrate` 通道。→ 判据：导入工具选错会覆盖现有配置，先看当前是否"全新"。
 - **★dry-run 与 apply 分两条命令**：先 `migrate claude --dry-run`，确认后 `migrate apply claude --yes`，可用 `--from <path>` 指定具体 home 或项目根。→ 判据：没有 dry-run 一步的迁移工具，不要直接跑。
 - **判重**：`migrating-claude` 相关路径此前未被挖（该页在"全库从未提过"的 181 页清单内）；库内 `dry-run` 468 处均为各工具自身的演练开关，与**跨体系字段映射**无关；`CLAUDE.md` 537 处多为对照提及，未落映射规则，重叠约 25%。**提升层**：可复用 Skill（迁移映射表 + 三不原则）／工作流（导入前 dry-run 与备份）。触发词：migrate claude、dry-run then apply、CLAUDE.md → AGENTS.md、USER.md、verified backup。
+
+## r1580C-1 撤销只还原声明，不还原构建产物
+- **★`Undo does not restore node_modules`**（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `Undo does not restore` / `Reinstall those packages before running scripts that need them`）：回滚一个装过 npm 包的技能，只恢复 `package.json` 等声明，**依赖树不会跟着回来**。→ 判据：**恢复后第一动作是照恢复的 `package.json` 重装依赖，再跑脚本**；“恢复成功”的证据是脚本能跑，不是文件回来了。清单里把“声明已恢复／产物已重建”分两列记。**提升层**：工具（回滚覆盖面）／工作流（恢复后重装再验证）。触发词：Undo、package.json、node_modules、恢复后重装。
+
+## r1580C-2 技能来源三档优先级：自身来源 > 保存记录 > 全局配置
+- **★`An installed skill’s own source takes priority`**（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `recorded registry` / `a skill with the same name from another publisher does not replace them`）：恢复或更新技能时按三档解析来源——**① 技能包自身声明的 source；② 该技能的保存记录（recorded registry）；③ 全局配置的默认 registry**。同名不同发布者不得互相替换；两处都没写来源才落到全局。→ 判据：**“同名”不是同一技能**，更新前先看它记的是哪个 registry；迁移/换源时把记录一起搬，否则会被全局默认悄悄换掉。**提升层**：工具（来源解析顺序）／工作流（迁移带记录）。触发词：recorded registry、same name、another publisher、source 优先级。

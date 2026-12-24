@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.9
+version: 1.40.10
 agent_created: true
 module: SI
 modules: SI
@@ -265,7 +265,6 @@ description: >-
 - **提升层**：工作流（重启后状态判定）／工具（后台进程生命周期）。
 - 触发词：重启后命令还在吗、疑似丢失、后台进程通知、macOS 残留、沙箱观察不到。
 
-
 ## r1418A-1 · "跳过"是独立第三态：本地模型没起来不算失败，也不吃退避额度
 
 - **★跳过与失败分开记账**：作业指向的本地 provider（base URL 在 loopback、私网或 `.local`）时，isolated 作业在起 agent turn 前先做轻量 preflight——对 `api: "ollama"` / `"openai-completions"` 只探端点连通、不发模型请求；连不上就把这次 run 记成 `skipped`，留到后续排期重试。
@@ -400,7 +399,6 @@ description: >-
 - **★定位一次扇出只认 `barrierId`**：报障时给出它，管理员才查得到这次 fan-out；批大小还要看实际值（可能比你请求的更大）。→ 判据：日志里存 `barrierId`，别只存业务 id。
 - **与 `wb-flow-automation` §r1393A-1（批大小四个天花板）分工**：那条管**批开多大**，本条管**批跑完怎么读结果**，重叠约 20%、独有增量 >75%。→ **提升层**：工作流（结果四态记账）／工具（并发与等待参数）。触发词：process in batches、notDispatched、stillRunning、timedOut、rejected always 0、barrierId、referenced outputs、iteration scope。
 
-
 ## r1507A-3 · 等待原语要有"不可配置掉"的释放地板：策略只能提前不能拖延，每个信号一枚不可猜令牌（来源：activepieces.com/docs/install/architecture/waitpoints.md，9,865 字符，2026-12-21 r1507A 实拉；逐串命中 `Release is an unconditional floor rule: a sealed barrier releases once no signal is still PENDING` / `No configuration can produce a hang` / `policy only ever releases sooner` / `Random and unguessable, so possession of one link never lets you forge another` / `The signals array is present only when total <= 100` / `signalsTruncated` / `AP_MAX_BARRIER_SIGNALS` / `deadLetteredAt` / `the deadline sweep then skips the row, and the run stays paused`）
 
 - **★释放条件是地板规则，不是策略**：密封屏障只要"没有信号还在 PENDING"就释放；`requiredSuccesses`（2-of-3 审批）、`releaseOnFirstFailure`（一票否决）这类策略**只能让它更早释放**，任何配置都造不出挂死。→ 判据：设计汇合/等待先写一条"无论怎么配都会走"的保底出口，再谈加速策略；顺序反了就是把系统交给配置。
@@ -408,7 +406,6 @@ description: >-
 - **★摘要要截断，计数不能丢**：`total ≤ 100` 才附 `signals` 明细，超过只传计数并置 `signalsTruncated`；单次等待上限 `AP_MAX_BARRIER_SIGNALS` 默认 10 000。→ 判据：汇总结构分"计数层必在、明细层可截"，别让宽扇出把回执撑爆。
 - **★超时不是删除，是死信**：`deadLetteredAt` 置位后，到期扫描直接跳过该行、运行停在暂停态。→ 判据：排查"卡住的等待"先看有没有死信标记，别只看时间——"到期没动"和"到期被跳过"是两种状态。
 - **与 §r1506C-3（四态怎么读）分工**：那条管"跑完怎么记账"，本条管**等待原语的设计不变量与令牌粒度**，重叠约 30%、独有增量 >60%。→ **提升层**：工作流（汇合点设计）／工具（waitpoint/barrier 语义）。触发词：floor rule、no configuration can produce a hang、releaseOnFirstFailure、requiredSuccesses、resume-link token、unguessable、signalsTruncated、deadLetteredAt。
-
 
 ## r1507B-3 · 媒体的可压/不可压要分流：动图宁拒不变形，保真要留原字节通道，类型嗅探有明确优先级（来源：docs.openclaw.ai `nodes/images`，7,314 字符，2026-12-21 r1507B 实拉；逐串命中 `Opaque images are recompressed to JPEG (starting at 2048px on the long side); images with transparency stay PNG` / `JPEG/PNG/WebP sources already within budget are sent unchanged` / `GIFs and animated WebP keep their original bytes; oversize animations are rejected, not flattened` / `--force-document` / `MIME detection prefers sniffed magic bytes, then the file extension, then response headers` / `a generic sniffed container (application/octet-stream, zip) never overrides a more specific extension mapping` / `Video: pass-through up to 16MB` / `Documents: anything else, up to 100MB` / `--dry-run`）
 
@@ -419,7 +416,6 @@ description: >-
 - **★发送前先 dry-run 看解析后的载荷**：`--dry-run` 打印解析结果不真发。→ 判据：调试"发出去的图和我想的不一样"先用 dry-run 看最终形态（格式、尺寸、文件名），比反复真发便宜。
 - **与 `automation-delivery-contract` §r1506C-3（扇出四态）分工**：那条管"投递结果怎么读"，本条管**载荷在投递前被怎么改造**，重叠约 20%、独有增量 >70%。→ **提升层**：工具（媒体投递参数）／工作流（发图前的分类与保真判断）。触发词：rejected not flattened、transparency stay PNG、force-document、magic bytes > extension > headers、octet-stream never overrides、16MB / 100MB、dry-run。
 
-
 ## r1507C-2 · 定时任务"不跑/没到"的排查阶梯：先分层定位，再认静默失败的五种形状（来源：docs.openclaw.ai `automation/cron-jobs/troubleshooting`，8,581 字符，2026-12-21 r1507C 实拉；逐串命中 `openclaw automations runs --limit 20` / `Deleting or rescheduling a job before its queued run starts skips the old run silently` / `` `cron: queue drain delayed` `` / `a permanent failure, such as refused operator authority, can disable an automation after one run without recording an auto-disable reason` / `may have paused because its creating conversation was removed, archived, or lost its worktree` / `For \`cron\` schedules, verify timezone (\`--tz\`) vs the host timezone` / `` `reason: not-due` `` / `Operator cancellations and restart interruptions show in history but do not count as failures` / `Empty delivery targets are rejected before normalization` / `` `schedule.kind: "at"` cannot have a \`trigger\` ``）
 
 - **★排查顺序固定为"宿主活着→调度开着→任务没被静默禁掉→队列没被堵住→时区/是否到点"**：`status → gateway status → automations status → automations list → automations runs --limit 20 → automations show → logs --follow → doctor`。→ 判据：**"没动静"是所有故障的共同表现**，所以必须分层走；跳层直接改任务会把真正的病灶（宿主/调度开关）留在原地。
@@ -428,7 +424,6 @@ description: >-
 - **★取消与重启中断不算失败，但会改任务状态**：操作者取消与重启中断在历史里可见、不计失败；启用且未改的时间型 agent-turn 任务在投递前被中断会**自动重试一次（含一次性）**，其他被中断的一次性任务**保持禁用**，要人工确认历史再继续。→ 判据：**"它自己停了"先看是被中断还是被禁用**，两者恢复动作不同。
 - **★时区与"是否到点"是两个独立错因**：`--tz` 与宿主时区不一致是最常见的"按点没跑"；`reason: not-due` 表示你用手动运行带了 `--due` 语义而任务还没到点。→ 判据：对不上时间先比时区，再看 not-due，不要先怀疑调度器坏了。
 - **与 §r1507C-3（重启后补齐/重放边界）分工**：本条是**运行前的定位阶梯**，C-3 是**运行被打断后的状态语义**，同源不同面，重叠约 20%。→ **提升层**：工作流（定时任务排障顺序）／可复用 Skill（排障命令阶梯模板）。触发词：不触发、没收到、命令阶梯、automations runs、queue drain delayed、auto-disable、creating conversation、--tz、not-due、one-shot stays disabled。
-
 
 ## r1507C-3 · 重启后是"重排"不是"重放"：终态不重跑、已错过的槽不补、副作用不保证恰好一次（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works`，9,770 字符，2026-12-21 r1507C 实拉；逐串命中 `overdue jobs that need agent execution are rescheduled instead of replayed immediately` / `Cron slots that pass during a successful or skipped scheduled run are not replayed at restart` / `A recorded terminal result is restored without rerunning the payload or delivery` / `gets one automatic retry (one-shots too)` / `resumes its recorded session once, with the same run record, authority, and remaining timeout` / `tool effects are not guaranteed exactly once` / `Possible prior delivery, command/script payloads, and event or process-exit schedules are not replayed` / `Queued manual or event requests whose payload was lost record a skipped outcome` / `retries after 30 seconds, doubling up to five minutes` / `An empty client process is not evidence that a Gateway run has stopped`）
 
@@ -498,3 +493,7 @@ description: >-
 - 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps newly auto-installed plugins disabled when required settings are missing so the Gateway can restart` / `This change does not repair existing installations or invalid settings`）：自动安装若默认启用，缺配置会让宿主起不来——**默认态必须是停用，配置齐全后再显式启用**。判据——**① 自动化的默认值是"装上但不生效"**；**② 启用是一个显式动作，且要在配置之后**；**③ 修复不回溯**：新策略只保护新装，存量安装与非法配置仍需人工处理，别以为升级就全修好了。**提升层：工作流（自动化默认态）／工具（安装-配置-启用三段式）**。
 
 ## r1578C-1 · 部分确认的投递：重发前先对账「哪些已到」，已确认的分片不再重发（全文见 `references/knowledge-base.md` §r1578C-1，本行仅留路由）
+
+## r1580C-3 只给“读已安装技能”权限就够跑技能，不必开通用文件访问
+
+- 见 references/knowledge-base.md §r1580C-3（按技能包授权而非按目录；禁用技能在读取层不可用）。

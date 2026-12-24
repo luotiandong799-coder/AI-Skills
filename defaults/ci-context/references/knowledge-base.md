@@ -1040,3 +1040,6 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 ## r1579C-2 · 压缩不得递归删证据（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `dropping earlier uncited user quotes or stripping significant whitespace from quoted text` / `preserves tool progress across mid-turn compaction`）：压缩会反复发生，第二次压缩会把第一次留下的细节再筛一遍——**递归删证据**。判据——**① 用户原话即使当前没被引用也是证据**，压缩后要留（或留可回溯指针），“没引用”不等于“不重要”；**② 引文里的空白/缩进是语义**（代码、表格、层级），去空白等于改内容；**③ 压缩发生在回合中途时，必须保留工具进度**（哪些已跑完、哪些待续），否则恢复后重跑或漏跑；**④ 压缩后自检三问**：原话还在吗？缩进还在吗？刚才那步算完成了吗？反例：为了压到预算，把用户三小时前那句约束删了。**提升层：模型（多轮压缩的证据守恒）／输出校验（压缩后自检清单）**。触发词：二次压缩、未引用原话、空白语义、工具进度、递归删证据。
+
+## r1580C-4 短词会被长词挤掉：混合查询的召回与回退排序
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `crowd out the exact matches` / `notes matching several short words can outrank a single rare word`）：trigram 索引下，`AI`、`VAT` 这类短词会被 `email`、`private` 这类长词挤掉精确命中；中文/日文无空格文本里，短词也常被整句匹配压掉。两条规则——**① 混合长短词查询必须让短词独立参与召回**（否则短词等于没查）；② 没有任何条目命中全部词时，允许“命中多个短词”的条目排在“命中单个稀有词”之前**。→ 判据：短查询走单独通道，不要并进长词打分；回退排序要有明确规则，不能交给默认相关度。反例：搜“AI email”只返回含 email 的条目。**提升层**：工具（检索通道）／工作流（回退排序规则）。触发词：trigram、short words、crowd out、multiple short words、fallback ranking。

@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.31.39
+version: 2.31.40
 module: CI
 modules: CI
 ---
@@ -108,7 +108,6 @@ modules: CI
 - 来源：Press/Smith/Lewis《Train Short, Test Long》arXiv:2108.12409 摘要与被引页（Google Scholar，1.3B/1024→2048/11% 快与省/ICLR 2022）· yeasy/llm_internals《4.4 ALiBi 与其他相对位置方案》（公式/2^(−8i/h)/8 头窗宽 9–1179/T5-NoPE-分层混合对照）· algorithm.tamnd.com《Attention with linear biases》（偏置不乘 1/√d_k/伪码/几何级数斜率）· marovi.ai《ALiBi Positional Bias》（双向对称偏置/BLOOM/MPT/Replit 采用/长程检索被抑制）· AI Understanding《ALiBi 位置偏差》（MPT-7B-StoryWriter 84k token/远距压制）· 大数据文摘中文解读（WikiText-103 曲线/Early Token Curse/滑窗反例）。均 2026-12-18 检索。
 - 判重：`ALiBi` 在 CI 正文 0（`knowledge-base.md` 命中是 attention sink 节的 "ALiBi contiguous bias" 词面、非独立方法论）；`线性偏置`/`Train Short Test Long` 全库 0 专节；与 §r859B YaRN（RoPE 插值路线）、§r872C LostInTheMiddle（位置偏差现象）分工不复用 ⇒ 净新，四态=增。豆包自留地 0 落地。
 
-
 ## §r1414A · RetNet 保留网络：指数衰减替代 softmax，一机制三范式（CI · 2026-12-18 实拉；全文 `references/r1414A_RetNet保留网络.md`）
 
 - **独点1 · 三范式同源等价，按场景切而非三个模块**：RetNet（arXiv:2307.08621，微软亚研院+清华）用多尺度保留（retention）替代自注意力——把 softmax 换成距离指数衰减 `D_nm=γ^(n−m)·1[m≥n]`，位置进复数空间（xPos）。并行式 `Retention(X)=(QKᵀ⊙D)V` 吃满 GPU 训练；循环式 `S_n=γS_{n−1}+K_nᵀV_n`、`Retention(X_n)=Q_nS_n` 每步更新固定状态、**O(1) 推理且无 KV cache**；分块循环式块内并行、块间传状态、长序列 O(N)。三者数学等价、性能一致，只是算法形态。判据：7B/8k 解码 8.4×、内存省 70% 必须挂"模型规模+序列长度+基线配置"三栏，把 retention 说成 attention 小技巧是 category error。
@@ -129,14 +128,12 @@ modules: CI
 - **与既有 CI 条目分工**：LLMLingua(§r763B) 是提示侧硬删、KIVI/H2O-SnapKV 是 KV 侧量化剪枝、gisting(§r779B) 是软 token 学习表征——IB 是统一理论目标，前几者是实现手段；PagedAttention/FlashAttention 管 KV 存储计算不管留哪些信息。触发词：information bottleneck、IB 曲线、信息平面、VIB、concavity、DPI、Blahut-Arimoto、高斯 IB、压缩泛化之争。
 - 来源：Tishby/Pereira/Bialek 1999 原论文（physics/0004057）· Goldfeld&Polyanskiy 2020 tutorial（arXiv:2004.14941）· Alemi Deep VIB（vib.pdf）· Shwartz-Ziv&Tishby 2017（1703.00810）· 科普中国/百度百科/Edgepedia/Wikipedia。均 2026-12-19。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。
 
-
 ## §r1461B · MInference：预填充阶段的三种动态稀疏注意力与内核感知搜索（CI · 2026-12-19 实拉；全文 `references/r1461B_MInference动态稀疏预填充.md`）
 
 - **独点1 · 瓶颈定位在预填充而非解码**：注意力二次复杂度使单 A100 上 LLaMA-3-8B 处理 1M token 提示要 30 分钟才出首 token，自注意力占预填充延迟 90% 以上。固定稀疏（Longformer/BigBird）因注意力分布随输入变化而失效或需昂贵训练。判据：长上下文慢先分清是预填充（TTFT 高）还是解码（每步慢），再选工具——MInference 族管预填充、KIVI/H2O/SnapKV 族管解码、前缀缓存族管跨请求复用，不可混口径。
 - **独点2 · 三种模式 + 两阶段逼近 + 专用内核**：识别三种普适空间模式 A-shape（首 token+对角线）、Vertical-Slash（竖线+斜线）、Block-Sparse（块聚类）；① 内核感知搜索离线为每个头选模式（以内核执行效率为准，不只稀疏率）；② 推理时低成本在线逼近索引——Vertical-Slash 用最后 last_q 个 query 与全部 key 估竖/斜线重要索引，Block-Sparse 对 q/k 按 64 块 mean pooling 利用其与 MatMul 可交换算块级权重；③ 三个专用 GPU 内核基于 PIT/Triton/FlashAttention 执行。减 95% 注意力 FLOPs、A100 上 1M 上下文 30→3 分钟（最高 10×）、免训练可直接用于现有 LLM。
 - **★边界与报数**：只加速预填充不加速解码（与 H2O/SnapKV 互补）；与 NSA（原生可训练、预填充+解码分层稀疏）路线不同。报倍率带模型/上下文长/硬件/基线/阶段五件。判重：CI 正文 0、refs 仅"MInference 只预填充"词面提及，净新四态=增。
 - 来源：arXiv:2407.02490 原论文 HTML/PDF（微软+萨里大学）+ 网易 + 腾讯云开发者 + 大数跨境 + HuggingFace iofu728，均 2026-12-19。触发词：MInference、动态稀疏、A-shape、Vertical-Slash、Block-Sparse、kernel-aware、prefill 加速、TTFT。
-
 
 ## §r1485B · 上下文腐烂 Context rot：窗口大小 ≠ 有效召回（CI · 2026-12-20 实拉，Chroma2025+Anthropic2025-09-29+百度百科+Ultralytics ≥4 独立域一手，3 独点；全文 `references/r1485B_上下文腐烂.md`）
 
@@ -497,3 +494,7 @@ modules: CI
 
 ## r1579C-2 · 压缩不能递归删证据：未引用的用户原话、引文空白、进行中的工具进度都要留（全文见 `references/knowledge-base.md` §r1579C-2，本行仅留路由）
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `dropping earlier uncited user quotes or stripping significant whitespace from quoted text` / `preserves tool progress across mid-turn compaction`）：压缩会反复发生，第二次压缩会把第一次留下的细节再筛一遍——**递归删证据**。判据——**① 用户原话即使当前没被引用也是证据**，压缩后要留（或留可回溯指针），“没引用”不等于“不重要”；**② 引文里的空白/缩进是语义**（代码、表格、层级），去空白等于改内容；**③ 压缩发生在回合中途时，必须保留工具进度**（哪些已跑完、哪些待续），否则恢复后重跑或漏跑；**④ 压缩后自检三问**：原话还在吗？缩进还在吗？刚才那步算完成了吗？反例：为了压到预算，把用户三小时前那句约束删了。**提升层：模型（多轮压缩的证据守恒）／输出校验（压缩后自检清单）**。触发词：二次压缩、未引用原话、空白语义、工具进度、递归删证据。
+
+## r1580C-4 短词会被长词挤掉：混合查询的召回与回退排序
+
+- 见 references/knowledge-base.md §r1580C-4（短词独立召回；无整句匹配时多短词命中可高于单稀有词）。

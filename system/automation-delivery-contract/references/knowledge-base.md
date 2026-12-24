@@ -503,3 +503,5 @@
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.11`（4,483 词，2026-12-24 r1578C 一手实拉）；逐串命中 `Keeps split replies pending if a channel confirms only some parts` / `After a restart or reconnect, OpenClaw can check what arrived without resending confirmed parts` / `Fixes delivered messages reappearing in the Chat queue when older history finishes loading after a live update`）：分片投递的确认是**逐片的**，"部分成功"不是"失败"，也不是"成功"。判据——**① 把已确认分片标成不可再发**：重试只覆盖未确认的那几片，否则重复投递比漏发更难收拾（人看到两遍同一段）；**② 恢复后先对账再补发**：重启/重连时按投递记录核对"哪些已到"，确认过的分片从此不再列入待发；**③ 历史回放不得把已投递的消息塞回队列**——旧历史加载与实时更新交叠时，已发的消息会被误当待发（本条来源里的另一半修复正是这个），所以队列项的键必须是消息身份而不是"出现在历史里"。反例：整条重发、或按"当前队列里有什么"决定补发。**提升层：工作流（分片投递对账）／工具（投递记录键设计）**。触发词：部分确认、分片投递、重复发送、重连补发、队列回灌。
 
+## r1580C-3 只给“读已安装技能”权限就够跑技能，不必开通用文件访问
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `without general file access` / `Disabled skills stay unavailable`）：定时任务只要被显式授予“读已安装技能”，就能用技能指令与随附 `references`，**不需要通用文件系统权限**；被禁用的技能在这种授权下也不可用；命令行每成功读一次计一次用量。→ 判据：**给技能权限时按“技能包”授权，不按目录授权**——后者等于把工作区全开；禁用状态必须在读取层生效，不能只从列表里隐藏。**提升层**：工具（权限粒度）／工作流（按包授权）。触发词：read installed skills、without general file access、disabled skills、usage 计数。

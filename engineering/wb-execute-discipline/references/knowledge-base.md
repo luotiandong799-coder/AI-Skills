@@ -28054,3 +28054,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 
 ## §r1574B-2 · 跑外来任务前先隔离"个人配置面"：不加载 CLAUDE.md/hooks/MCP、给独立 home 只链认证、工作区规则文件用 ignore-rules 屏蔽（全文见 `references/knowledge-base.md` §r1574B-2，本行仅留路由）
 - 要点（来源：同上；逐串命中 `Claude sessions don't load your Claude Code settings files, CLAUDE.md, hooks, plugins, permission rules or MCP servers, so your personal setup doesn't steer the agent` / `RAE runs Codex in its own home` / `Runs start with --ignore-rules, so an AGENTS.md or CLAUDE.md in the workspace cannot steer the run` / `Organization-managed policy still applies`）：被调用方的个人配置就是**不可信输入面**——`CLAUDE.md`、hooks、插件、权限规则、MCP server、`AGENTS.md` 任何一项都能改写跑法，所以跑外来/第三方任务时要一个**干净会话**：只加载认证、不加载个性化；组织级策略仍生效；工作区里的规则文件必须显式屏蔽而不是"希望它别被读到"。判据：先问"这次运行会读到我哪几个配置文件"，再决定跑不跑。提升层：工具（会话隔离）／工作流（不可信任务的启动前置）。
+
+## r1580C-5 多值输入按参数边界分开传，不要拼成一条
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `receiving all your inputs together when they expect separate values` / `Quoted filenames with spaces stay together`）：技能命令期待多个独立值时（比如要比较两个文件名），把多个输入拼成一条字符串会让它只收到一个参数；带空格的文件名必须整体加引号，不能被拆开。→ 判据：**传参前先确认参数个数与边界**，每个值一个参数位；拼字符串只在目标明确接受单串时用。排查“命令只处理了第一个输入”时，先数参数个数。**提升层**：工具（参数传递）／工作流（传参自检）。触发词：separate values、quoted filenames、参数边界、只处理第一个。

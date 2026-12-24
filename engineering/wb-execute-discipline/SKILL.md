@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.19
+version: 1.562.20
 agent_created: true
 module: EI
 modules: EI
@@ -393,13 +393,9 @@ modules: EI
 ## r1438B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1445B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1450B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1451C 正文预算下沉）
-
 ## r1451C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-1 正文预算下沉）
-
 ## r1453A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-1 正文预算下沉）
-
 ## r1456C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-2 正文预算下沉）
-
 ## r1460B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1463B-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
@@ -498,3 +494,7 @@ modules: EI
 
 ## §r1574B-2 · 跑外来任务前先隔离"个人配置面"：不加载 CLAUDE.md/hooks/MCP、给独立 home 只链认证、工作区规则文件用 ignore-rules 屏蔽（全文见 `references/knowledge-base.md` §r1574B-2，本行仅留路由）
 - 要点（来源：同上；逐串命中 `Claude sessions don't load your Claude Code settings files, CLAUDE.md, hooks, plugins, permission rules or MCP servers, so your personal setup doesn't steer the agent` / `RAE runs Codex in its own home` / `Runs start with --ignore-rules, so an AGENTS.md or CLAUDE.md in the workspace cannot steer the run` / `Organization-managed policy still applies`）：被调用方的个人配置就是**不可信输入面**——`CLAUDE.md`、hooks、插件、权限规则、MCP server、`AGENTS.md` 任何一项都能改写跑法，所以跑外来/第三方任务时要一个**干净会话**：只加载认证、不加载个性化；组织级策略仍生效；工作区里的规则文件必须显式屏蔽而不是"希望它别被读到"。判据：先问"这次运行会读到我哪几个配置文件"，再决定跑不跑。提升层：工具（会话隔离）／工作流（不可信任务的启动前置）。
+
+## r1580C-5 多值输入按参数边界分开传，不要拼成一条
+
+- 见 references/knowledge-base.md §r1580C-5（多值按参数边界分开传；带空格文件名整体加引号）。
