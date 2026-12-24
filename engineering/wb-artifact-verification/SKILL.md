@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.19
+version: 2.607.20
 agent_created: true
 module: VI
 modules: VI
@@ -45,7 +45,6 @@ modules: VI
 ## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
 ## 验收清单按触发器取子集：39 条只跑命中的 3–10 条（r1210B-1）
 来源：Anthropic `claude.dev/blog/how-the-claude-code-team-thinks-about-verification/`（2026-11-16，2026-12-10 r1210B 本轮重拉 289,591B）；逐串命中 `We maintain a reliability checklist with 39 items, each with a trigger that can be read from a diff, a check, and the incidents or PRs behind it` / `Claude reads the diff and checks only the items whose trigger matches–usually 3 to 10–so nobody has to memorize past outages`
-
 - **每条检查必须是三件套**：触发器（从本次改动本身就能读出的信号）、检查动作、它背后的真实事故/变更记录。缺触发器就只剩“每次都全跑”，缺事故记录就不知道为什么留着。
 - **只跑触发器命中的子集**：39 条清单常规只命中 3–10 条；清单是外部记忆，不是每次都要背一遍的仪式。触发器读不出来，说明这条检查还没被写成可执行形态。
 - **触发器要能从“改了什么”直接判断**：改会话存储 → 查旧记录能否安全加载；改序列化 → 查往返；改权限 → 查越权路径。不能从改动判断的条目，要么改写触发器，要么降级为定期巡检。
@@ -497,3 +496,4 @@ modules: VI
 - **r1593A-3** 存档回滚可放宽历史附件上限（16 MiB），重发草稿仍按现行上传上限重验（来源：openclaw releases 2026.12.15 §Web UI（PR #221364）；逐串命中 `Fork and Rewind now restore larger videos up to 16 MiB when they fit alongside other attachments, but the current upload limit still applies when you resend the draft`）→ 全文见 `references/knowledge-base.md` §r1593A-3；本行仅留路由。
 - **r1593B-2** 自动化成功≠子任务成功：计 Scribe 失败，已验证保存与自报保存分列（来源：openclaw releases 2026.12.15 §Memory（PR #219340）；逐串命中 `Knowledge now counts Scribe failures even when the automation succeeded and shows verified saves separately from reported saves in shared chats when it can match the job and run times`）→ 全文见 `references/knowledge-base.md` §r1593B-2；本行仅留路由。
 - **r1594A-3** 备份校验/恢复的硬顶：全局+agent 的 SQLite 未压缩合计超 64 GiB 即失败（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #221924）；逐串命中 `exceed 64 GiB uncompressed / even when the archive is smaller / --no-include-workspace still includes the databases`）→ 全文见 `references/knowledge-base.md` §r1594A-3；本行仅留路由。
+- **r1594B-4** 视频/音乐生成重试认「同路径的替换素材」：重试前别删，直链不做变更检查（来源：openclaw releases 2026.12.15 §Models and Providers（PR #223923）；逐串命中 `replacement images, clips and audio saved at the same local path / checks for changed reference images / Keep those files available for retries / Video links sent directly to providers are not checked for changes`）→ 全文见 `references/knowledge-base.md` §r1594B-4；本行仅留路由。

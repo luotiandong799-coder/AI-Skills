@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.17
+version: 4.111.18
 module: CI
 modules: CI
 ---
@@ -42,7 +42,6 @@ modules: CI
 | **指令（prompt）** | 反复要用的规则、模板、流程 | **常驻**，但必须极短 | 抽成 skill / 自动化 prompt，靠 description 触发加载 |
 | **资源（resource）** | 大块资料：代码库、长文档、数据集、历史日志 | **不常驻**，按需拉 | 给索引入口，需要时读切片；不要整份塞进窗口 |
 | **动作（tool）** | 能改外部状态的操作 | 不常驻，只留名称与用途 | 工具描述写清"何时用"，正文细节按需读 |
-
 判断口径：
 - **一次要看完才敢动手的** → 资源，按需拉取 + 只读切片
 - **每次都要遵守的** → 指令，压到最短，长文件拆成小 skill（呼应上文第 4 条）
@@ -497,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1592B-4** 摘要语言跟用户消息的语言走，不跟工具输出语言走；推理模型的分支摘要也要给够余量别截断（来源：openclaw releases 2026.12.12 §Memory（PR #215195）；逐串命中 `in the language of your messages / even when tool output uses another language / without cutting them short`）→ 全文见 `references/knowledge-base.md` §r1592B-4；本行仅留路由。
 - **r1593A-6** 重连同会话先显旧用量再刷新：刷新中的暂定总量标为下限 ≥（来源：openclaw releases 2026.12.15 §Web UI（PR #219327）；逐串命中 `shows the last usage breakdown while it refreshes and marks provisional totals as lower bounds (`≥`) during replies`）→ 全文见 `references/knowledge-base.md` §r1593A-6；本行仅留路由。
 - **r1593B-4** /compact 重建摘要提示按当前客户端能力过滤，不推荐用不了的工具（来源：openclaw releases 2026.12.15 §Memory（PR #222852）；逐串命中 `When `/compact` rebuilds the summary prompt after you switch clients, it no longer recommends tools your current client can’t use`）→ 全文见 `references/knowledge-base.md` §r1593B-4；本行仅留路由。
+- **r1594B-2** 启动/回到 ACP 代理要腾空间时只裁更早历史，绝不动当前消息与指令（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222296）；逐串命中 `trims earlier history rather than cutting off your current message or instructions to make room`）→ 全文见 `references/knowledge-base.md` §r1594B-2；本行仅留路由。

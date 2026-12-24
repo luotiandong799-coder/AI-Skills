@@ -2419,3 +2419,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#221802/#222362）：后台命令结束后，只有当这条命令是以**该聊天的常规工具权限**启动时，用户才可以在同一聊天里引导 agent 的可见回复；如果**无法核实这些权限**，或该任务的访问权限**受限**，用户的跟进通常要**等下一轮单独回复**。
 - **★判据：能把新指令送进「正在收拾的回复」，前提是权限没降级**——① 引导（steer）等于给在飞回复追加输入，必须确认上下文权限仍是该聊天常规水平；② 权限受限或核验不了就拒绝并入，让跟进等下一轮，宁慢不乱；③ 不要因为「同在一个聊天」就默认权限相同。
 - **提升层**：安全边界（权限感知的引导）/ 可复用 Skill（引导前核权）。触发词：usual tool permissions、cannot verify those permissions、task had restricted access、waits for a separate reply。
+
+## r1594B-5 · 受限 Antigravity 会话只有隔离掉其原生工具与定制后才可免同意启动；隔离失败就停（来源：openclaw releases 2026.12.15 §Models and Providers（PR #218002 / #218250）；逐串命中 `can start without native runtime consent when OpenClaw can isolate them from Antigravity’s own tools and customizations / If isolation fails, OpenClaw stops rather than starting an unrestricted session / log folder for the verification link`）
+
+- **事实**（#218002/#218250）：受限的 Google Antigravity 聊天与子代理，在 OpenClaw 能把它们与 Antigravity 自己的工具、定制**隔离开**的前提下，可**不经原生运行时同意**直接启动；**隔离失败时 OpenClaw 停住**，而不是开一个不受限会话。若 Google 在隔离会话里要求账号验证，诊断会把验证链接指向**该会话的 logs 目录**。前提：标准 `agy acp` + Antigravity CLI 1.5.25+、已登录、保持默认 permission mode、state 目录在 Git 仓库之外。
+- **★判据：豁免同意的前提是「能力被真正摘除」**——① 隔离是条件不是理由：能隔离才免同意，隔不掉就停，不开无限制会话；② 验证链接从会话日志里找，不重走一条未隔离的登录；③ 状态目录别放进 Git 仓库。
+- **提升层**：安全边界（隔离换同意）/ 工具（Antigravity 接入）。触发词：without native runtime consent、isolate them from Antigravity’s own tools、If isolation fails stops、verification link、logs directory。

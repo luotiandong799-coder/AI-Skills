@@ -13378,3 +13378,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#222852）：切换到另一个客户端后，`/compact` 重建摘要提示时**不再推荐当前客户端用不了的工具**。
 - **★判据：摘要/提示重建要按「当前执行端」的能力过滤**——客户端换了，工具面就变了；摘要提示里不能留旧客户端才有的工具建议，否则压缩后模型会调用不存在的工具。重建时以当前客户端可用工具集为准裁剪。
 - **提升层**：工作流（压缩重建）/ 工具（能力感知提示）。触发词：/compact rebuilds the summary prompt、after you switch clients、no longer recommends tools your current client can't use、客户端能力过滤。
+
+## r1594B-2 · 启动/回到 ACP 代理要腾空间时只裁更早历史，绝不动当前消息与指令（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222296）；逐串命中 `trims earlier history rather than cutting off your current message or instructions to make room`）
+
+- **事实**（#222296）：启动或回到 native ACP agent 时，OpenClaw 通过**裁剪更早的历史**来腾空间，而不是截掉**当前消息或指令**。
+- **★判据：腾位置先裁「旧的、可牺牲的」**——① 当前消息与指令是这次任务的锚，不能为塞历史而自断；② 先动更早历史是默认顺序，反过来（删当前再补历史）就是答非所问；③ 与 r1252A-3「当前消息优先」同向，本条补的是 ACP 启动/回归路径。
+- **提升层**：工作流（上下文裁剪顺序）/ 可复用 Skill（裁剪优先级）。触发词：trims earlier history、current message or instructions、native ACP agent。

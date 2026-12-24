@@ -1043,3 +1043,9 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 
 ## r1580C-4 短词会被长词挤掉：混合查询的召回与回退排序
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `crowd out the exact matches` / `notes matching several short words can outrank a single rare word`）：trigram 索引下，`AI`、`VAT` 这类短词会被 `email`、`private` 这类长词挤掉精确命中；中文/日文无空格文本里，短词也常被整句匹配压掉。两条规则——**① 混合长短词查询必须让短词独立参与召回**（否则短词等于没查）；② 没有任何条目命中全部词时，允许“命中多个短词”的条目排在“命中单个稀有词”之前**。→ 判据：短查询走单独通道，不要并进长词打分；回退排序要有明确规则，不能交给默认相关度。反例：搜“AI email”只返回含 email 的条目。**提升层**：工具（检索通道）／工作流（回退排序规则）。触发词：trigram、short words、crowd out、multiple short words、fallback ranking。
+
+## r1594B-3 · 嵌套 AGENTS.md 字符数单列；/context 标出确认的 override、未证实与 overridden（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222417 / #219476）；逐串命中 `nested `AGENTS.md` files supplied by bootstrap hooks / list their character counts separately from the root file / leaves uncertain character counts unverified / marks the skipped file as `overridden``）
+
+- **事实**（#222417/#219476）：Codex 会收到由 bootstrap hooks 提供的**嵌套 `AGENTS.md`**，上下文报告把它们与根文件的字符数**分开列**。`/context` 标出确认由 Codex 使用了 `AGENTS.override.md` 而未读同级 `AGENTS.md` 的情况；不确定的字符数保持 **unverified**；被跳过的文件在 `/context json` 里标 `overridden`（消费方需把 `overridden` 视作 `injectionStatus` 的可能值）。
+- **★判据：指令文件的「生效账本」要能看出谁覆盖了谁**——① 嵌套文件与根文件分账，不合成一个数；② 确认的覆盖才报，猜不准就标未核实；③ 被 override 跳过的文件要显式留痕（`overridden`），下游程序读得到；④ 新增状态枚举值，调用方要当可能值处理。
+- **提升层**：工具（上下文报告）/ 工作流（指令文件审计）。触发词：nested AGENTS.md、bootstrap hooks、character counts separately、AGENTS.override.md、injectionStatus overridden、unverified。

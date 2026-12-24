@@ -5734,3 +5734,9 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **事实**（#223221）：当 SQLite 报告损坏并因此无法启动时，Gateway 明确提示：**先保留数据库及任何 `-wal`、`-shm` 文件**，再尝试恢复。
 - **★判据：故障现场先封存，再谈修复**——① `-wal`（预写日志）与 `-shm`（共享内存索引）是恢复时能重放的关键证据，删掉或草率重建可能把可救的数据变成不可救；② 顺序是「保留原件 → 在副本上试恢复」，不是原地动手；③ 报错文案要把这个动作写出来，不能只报 corrupt 就完事。
 - **提升层**：工作流（故障现场保全）/ 工具（SQLite 恢复）。触发词：SQLite reports corruption、preserve the database、-wal、-shm、before attempting recovery。
+
+## r1594B-6 · 例行警告只记日志不打断对话；带指引的警告、重试状态与最终失败照常显示（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222772 / #222816）；逐串命中 `logs routine warnings about missing model metadata or an automatic switch from WebSockets to HTTPS instead of interrupting chat / warnings with extra guidance, retry status and final failures`）
+
+- **事实**（#222772/#222816）：Codex 现在把「缺模型元数据」「自动从 WebSocket 切到 HTTPS」这类**例行警告写入日志**，不再打断聊天；而**带额外指引的警告、重试状态和最终失败**仍然展示给用户。
+- **★判据：告警分级按「用户要不要行动」**——① 例行噪音（无动作可做）→ 落日志，不进对话流；② 有指引的警告、重试进度、最终失败 → 必须可见；③ 别把「降噪」做成「静音」，也别把所有警告都弹到用户面前。
+- **提升层**：工作流（告警分级）/ 可复用 Skill（日志面 vs 对话面）。触发词：logs routine warnings、instead of interrupting chat、warnings with extra guidance、retry status and final failures。

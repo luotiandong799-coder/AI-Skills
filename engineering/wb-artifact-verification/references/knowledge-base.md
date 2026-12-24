@@ -7914,3 +7914,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#221924）：备份指南说明：当全局库与各 agent 的 SQLite 数据库**未压缩合计超过 64 GiB** 时，校验与恢复会失败——即使归档文件本身更小。要依赖大归档，先跑 `openclaw backup create --verify`；`--no-include-workspace` **仍包含数据库**；加更多临时磁盘空间也不能绕过该上限。
 - **★判据：验收限额看「解压后的真实体量」，不看归档大小**——① 压缩包小不代表恢复可行，要在生成时就 `--verify`，而不是等恢复才发现；② 排除工作区不等于排除数据库；③ 资源上限不是加盘就能绕，必须当硬约束提前检查。
 - **提升层**：工具（备份校验）/ 工作流（可恢复性验收）。触发词：64 GiB uncompressed、backup create --verify、--no-include-workspace、even when the archive is smaller。
+
+## r1594B-4 · 视频/音乐生成重试认「同路径的替换素材」：重试前别删，直链不做变更检查（来源：openclaw releases 2026.12.15 §Models and Providers（PR #223923）；逐串命中 `replacement images, clips and audio saved at the same local path / checks for changed reference images / Keep those files available for retries / Video links sent directly to providers are not checked for changes`）
+
+- **事实**（#223923）：视频生成会使用保存在**同一本地路径**的替换图片、片段和音频；音乐生成会检查参考图是否被改过。**重试前要保持这些文件可用**；直接发给提供方的视频链接**不做变更检查**。
+- **★判据：重试能否反映新素材，取决于引用方式**——① 本地同路径=替换即时生效，重试前别删、别挪；② 直链不校对变更，改了指向内容不会被发现，关键素材别只靠直链；③ 音乐生成会查参考图变更，说明「同路径」语义并非各能力一致，按能力分别确认。
+- **提升层**：工具（媒体生成重试）/ 工作流（素材生命周期）。触发词：replacement images clips audio、same local path、changed reference images、Keep those files available for retries、links not checked for changes。

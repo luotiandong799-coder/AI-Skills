@@ -2998,3 +2998,9 @@
 - **事实**（#223967）：Gateway 会确认「已保存但没改变活动设置」的配置编辑并回执成功，而不是悬着直到 CLI 超时。同段 #219287：迁移大量重复 ID 的 legacy agent 列表时跳过重复名字检查，不改每个 agent 最终拿到的 ID。
 - **★判据：无变更的保存也是成功，不是沉默**——① 幂等保存（写入了但值没变）必须回执确认，否则调用方只能等到超时并把成功误判成失败；② 「没变」≠「没执行」，回执要说清楚；③ 超时是通信失败的信号，不能被拿来代表「没事发生」。
 - **提升层**：工作流（保存回执语义）/ 工具（CLI 超时治理）。触发词：confirms saved configuration edits、leave active settings unchanged、instead of letting the CLI time out、幂等保存。
+
+## r1594B-1 · 可选严格循环检测抓「乱序重复行」，重复恢复可从已保存工具结果再试一次（来源：openclaw releases 2026.12.15 §Models and Providers（PR #217857 / #217861）；逐串命中 `catches repeated lines even when their order changes / try once more from saved tool results / repetitionGuard / repetitionRecovery`）
+
+- **事实**（#217857/#217861）：内置 agent 可选更严格的循环检测：重复行**顺序变了**也能抓到，但可能误伤有意重复。另有独立开关：若重复在回答前被拦下，允许模型**从已保存的工具结果再试一次**（多一次请求，可能更贵）。`params.repetitionGuard=aggressive`（默认 `standard`）；`params.repetitionRecovery=continue-once`（默认关）。
+- **★判据：抓「重复」不能只看原样复现**——① 乱序重复同样是空转，严格模式要能识别；② 严格必有误伤（合法重述/清单），做成 opt-in、默认温和档；③ 被拦后给一次「从已有工具结果续答」的机会，不重跑工具，但要点明可能增费；④ 恢复最多一次，防无限续命。
+- **提升层**：工具（循环护栏参数）/ 工作流（卡死恢复）。触发词：repetitionGuard aggressive、repetitionRecovery continue-once、repeated lines order changes、try once more from saved tool results。
