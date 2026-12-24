@@ -2944,3 +2944,9 @@
 - **事实**（#213814）：SearXNG 搜索在慢 DNS 解析期间超过调用方取消或 `tools.web.search.timeoutSeconds` 还会挂着；修后迟到的 DNS 完成既不能启动后续 HTTP 请求，也不能写缓存条目。
 - **★判据：异步链路每个后续步骤前都要复查取消/超时标志（迟到的完成=没发生）**——不发起副作用（请求、缓存写），并让超时预算贯穿 DNS 阶段。
 - **提升层**：工作流（超时穿透异步阶段）／工具（迟到完成的栅栏）。触发词：slow DNS resolution、timeoutSeconds、late DNS completions、cache entries。
+
+## r1591A-3 · 一次性运行正常退出：先等同作用域的台命令跑完（原 deadlines 内）再清理，不碰独立服务与被收养会话（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes one-shot `openclaw agent --local` runs terminating in-flight background `exec` commands on normal exit, waiting for same-scope commands to finish within their existing deadlines before cleanup while leaving independent services and adopted sessions untouched.`）
+
+- **事实**（#216731）：一次性 `openclaw agent --local` 正常退出时会把在飞的后台 `exec` 命令一并终止；修后退出前先等同作用域（same-scope）的命令在各自既有 deadline 内跑完再清理，独立服务与被收养（adopted）的会话不动。（注：旧条 r966B2-6 记录的是「运行结束不等后台命令」的旧行为，本条是其更新。）
+- **★判据：退出清理的作用域要按「同作用域」划线**——只回收自己这个作用域起的后台命令，且等到它的期限再收；不属于自己的服务/会话一律不碰。
+- **提升层**：工作流（退出收尾）／工具（进程作用域）。触发词：one-shot、normal exit、same-scope、existing deadlines、adopted sessions。

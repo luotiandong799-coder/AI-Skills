@@ -581,3 +581,9 @@
 - **事实**（#217047）：Gateway 重启把自动主会话 cron 提醒延迟到超过既有的 3 小时投递上限时，过去仍会把过期结果播报到聊天；现在不再播报，但结果仍以「late-delivery」为原因保存在会话历史里。手动 Run now 仍立即投递。
 - **★判据：超龄结果「存档不播报」**——迟到标 late-delivery 进历史，聊天窗口保持安静；用户主动 Run now 是新鲜的，照发。
 - **提升层**：工作流（迟到结果处置）／工具（delivery 状态）。触发词：three-hour delivery limit、stale results、late-delivery reason、Run now。
+
+## r1591A-5 · 静默完成的子任务别误发「无法投递」；真未投递的提醒就说「已存入下一轮」，别要求用户回复（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes silent child completions triggering a false "could not be delivered" warning in the parent chat, and updates genuine undelivered follow-up notices to explain that status was saved for the next turn instead of asking for an unnecessary reply.`）
+
+- **事实**（#216138）：静默（silent）子任务完成会在父会话里触发一条假的「could not be delivered」警告；修后不再误报。真的未投递的 follow-up 通知也改写为「状态已保存，下一轮处理」，不再要求用户回复。
+- **★判据：投递提示只能由「真的没投出去」触发**；静默完成=成功不打扰。未投递通知要说明「已存档、下轮续」，不要向用户要一个没用的回复。
+- **提升层**：工作流（投递回执语义）／可复用 Skill（通知文案）。触发词：silent child completion、could not be delivered、saved for the next turn。

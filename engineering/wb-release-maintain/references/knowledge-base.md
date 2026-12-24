@@ -4351,3 +4351,9 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **事实**（#216601）：`github_publish` 过去遇到仓库本地普通的 `push.*` 设置（如 linked worktree 里的 `push.default=simple`）就拒开 PR；现在发布时屏蔽本地 push 选项与签名，并在仍有不支持的 Git transport 键时点名该键但**不暴露其值**。
 - **★判据：发布工具要用自己的推送参数覆盖仓库本地配置**，别把本地 dev 习惯当错误拒掉；诊断只报键名不报值（防泄凭据）。
 - **提升层**：工具（发布推送参数隔离）／安全（诊断脱敏）。触发词：repository-local push.*、push.default=simple、suppresses local push options、without exposing their values。
+
+## r1591A-2 · 重装/切换分支别重置本地分支：用远端提交的 detached checkout，本地分支与未推提交保持原样（来源：openclaw releases 2026.12.8 §Updates and Maintenance；逐串命中 `Fixes Bash Git reinstalls targeting a named non-main branch resetting the local branch and discarding references to unpushed commits before dependency installation. Reinstalls now use a detached checkout of the fetched remote commit so your local branch and unpushed commits stay intact.`）
+
+- **事实**（#216574）：Bash Git 重装指定非 main 分支时，旧行为会重置本地分支、丢弃未推提交的引用（落依赖前就做了）；修后重装改为对「取到的远端提交」做 detached checkout，本地分支与未推提交保持原样。
+- **★判据：重装/切版本只动工作区，不动 refs**——安装脚本要检出某个提交时用 detached HEAD，永远别 `reset --hard <branch>`；「装一个干净版本」和「保住用户手上的未推提交」必须能同时成立。
+- **提升层**：工具（安装脚本的 git 用法）／可复用 Skill（重装安全清单）。触发词：detached checkout、unpushed commits、reinstall、non-main branch。

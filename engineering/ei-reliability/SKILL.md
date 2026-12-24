@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.13
+version: 3.91.14
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -249,7 +249,6 @@ version: 3.91.13
 - **★配置项存在 ≠ 功能生效**：`observer.enabled: true` 在原生 Windows 上是**空操作**；判据不能看配置回显，要看"有没有产出"（观察文件是否增长、分析结果是否落盘）。
 - **★用连续未存活计数做自证**：每条钩子触发时探测上次观察者是否还活着；**连续 N 次（默认 3）未存活就写一条解释性警告**，而不是继续假装正常。→ 推广：任何"后台常驻"能力都要有存活探测 + 降级说明，缺这两样就别把"已开启"当"在工作"。
 - **提升层**：工具（Windows 进程/作业对象模型）／工作流（后台能力上线自检）／可复用 Skill（"后台常驻能力交付前查存活"检查项）。触发词：Job Object closes、no analysis ever runs、observer-start.log、NOSURVIVE_WARN_AFTER、detached 不生效
-
 
 ## r1269B-3 · 需要人动手时用专用退出码 + 原样可粘贴命令；“等人”是一种显式状态，不是静默（来源：GitHub `avivsinai/agent-message-queue`·`README.md`，SHA `37603e61c42636c8263f135ec9e7a3b2e3d39a26`，2026-12-12 r1269B 实拉；逐串命中 `non-interactive or --json ... runs exit 6 until trusted` / `prints one command per agent and exits with code 6 (action required)` / `Paste each complete command into a separate terminal; do not shorten or rebuild it` / `The first launch asks you to trust the launch plan`）
 
@@ -497,3 +496,4 @@ version: 3.91.13
 - **r1589C-2** 一次性本地 agent 超时：保留已完成答案，但退出码必须非零并提示先查已完成（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the finished answer when a one-time local agent run times out waiting for commands.` / `The command line still reports the timeout and warns that results are missing.` / `Check what completed before rerunning commands.`）→ 全文见 `references/knowledge-base.md` §r1589C-2；本行仅留路由。
 - **r1590A-2** 网络切换后「就绪」的 socket 要主动探活：15 秒无消息即重连（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes Android Gateway connections appearing ready while silently dropping traffic after a network change.` / `reconnects if no message arrives within the normal 15-second timeout.`）→ 全文见 `references/knowledge-base.md` §r1590A-2；本行仅留路由。
 - **r1590C-4** 取消或超时后迟到的 DNS 完成不得再发起 HTTP 或写缓存（来源：openclaw releases 2026.12.8 §Browser and Computer Use；逐串命中 `Fixes SearXNG web searches hanging past caller cancellation or `tools.web.search.timeoutSeconds` during slow endpoint DNS resolution, preventing late DNS completions from starting HTTP requests or writing cache entries.`）→ 全文见 `references/knowledge-base.md` §r1590C-4；本行仅留路由。
+- **r1591A-3** 一次性运行正常退出：先等同作用域的台命令跑完（原 deadlines 内）再清理，不碰独立服务与被收养会话（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes one-shot `openclaw agent --local` runs terminating in-flight background `exec` commands on normal exit, waiting for same-scope commands to finish within their existing deadlines before cleanup while leaving independent services and adopted sessions untouched.`）→ 全文见 `references/knowledge-base.md` §r1591A-3；本行仅留路由。

@@ -365,3 +365,9 @@
 - **事实**（#214571）：Claude CLI 跑时，如果回合中途注入的备注以 `NO_REPLY` 结尾，过去会把**已经完成并可见的答复**丢掉；现在为聊天与 helper 投递保留这份已完成答复。
 - **★判据：「不回复」只约束下一段输出，不能追溯撤销已经说出口的答案**。注入的沉默标记作用域=其后的生成，不是整个回合的已产出内容。
 - **提升层**：工作流（注入标记作用域）／工具（答复保留）。触发词：injected mid-turn note、NO_REPLY、already-completed visible answer、preserving completed answers。
+
+## r1591A-4 · 重连后的「忙」状态要按会话身份校验：同键会话已被删后重建，旧队列不得把新会话判成忙（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes the TUI reporting "agent is busy" after reconnecting when another client deleted and recreated the selected chat under the same key while a follow-up was queued, allowing fresh prompts to send immediately.`）
+
+- **事实**（#217041）：另一个客户端删掉并重建了同 key 的所选会话、而本地还有排队 follow-up 时，TUI 重连后会误报「agent is busy」；修后新提示词可立即发送。
+- **★判据：忙不忙要认「会话实例」而不是「会话 key」**——重连/恢复时旧队列的忙状态若只按 key 对齐，就会把重建的新会话锁死；同键重建即新实例，旧队列不得施加忙状态。
+- **提升层**：工作流（重连恢复）／工具（状态归属校验）。触发词：agent is busy、reconnecting、deleted and recreated、same key。

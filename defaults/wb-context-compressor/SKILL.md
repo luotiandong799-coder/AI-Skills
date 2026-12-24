@@ -1,11 +1,10 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.11
+version: 4.111.12
 module: CI
 modules: CI
 ---
-
 # wb-context-compressor（上下文阶段：聚焦相关）
 默认即生效——这是我处理上下文 / 输入的直接行为。
 
@@ -497,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1590A-4** 一条坏缓存行只删那一行，不清空整份会话缓存或置顶（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes a single malformed local cache row in the native Apple apps discarding the entire cached chat transcript, session list, or sidebar pins.` / `Only the malformed row is now removed while valid cached rows and pins stay intact.`）→ 全文见 `references/knowledge-base.md` §r1590A-4；本行仅留路由。
 - **r1590B-3** 输出在预算内就内联返回，别在中间空档误发「已存文件」通知（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Claude CLI agents receiving a saved-file notice instead of inline output when `sessions_history` returns between 50,000 characters and its 80 KiB budget, avoiding extra file-read turns.`）→ 全文见 `references/knowledge-base.md` §r1590B-3；本行仅留路由。
 - **r1590B-4** fork 决策顺序：先省略大工具输出看能否回预算内，够就别退成摘要（来源：openclaw releases 2026.12.11 §Other Bug Fixes；逐串命中 `Lets session forks such as Skill Workshop reviews keep the conversation instead of a summary when omitting large tool outputs brings it within the model’s context limit.`）→ 全文见 `references/knowledge-base.md` §r1590B-4；本行仅留路由。
+- **r1591A-6** 批量收集子代理结果要限并发读转录：读太多会把「有答案」读成「预览不可用」（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes large or overlapping subagent batch collections returning truncated unavailable previews even though complete answers exist in transcripts by bounding concurrent transcript reads.`）→ 全文见 `references/knowledge-base.md` §r1591A-6；本行仅留路由。

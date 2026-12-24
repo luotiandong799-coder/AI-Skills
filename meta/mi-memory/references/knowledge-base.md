@@ -1753,3 +1753,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **但要说清边界**：它不擦除已归档的 transcript、也不改留存策略；若开启了会话搜索（session search），常规记忆搜索仍能找到保留的转写——「不进 Remember」与「搜得到」是两件事，不能对外宣传成「已彻底删除」。
 - **判据**：做隐私/记忆删除时列出三档：① 跨会话注入面（Remember/摘要）② 全文检索面（transcript 搜索）③ 归档存储本身；删除声明覆盖哪一档就写哪一档。**判重**：跨会话遗忘 0 命中。与 §r1588B-4 同源不同面：那条管导入范围，本条管删除的传播维度。重叠约 10%。
 - **提升层**：工作流（删除传播与边界声明）／可复用 Skill（三档删除清单）。触发词：deleted private chats、Remember、same contact new chat、session search、retention。
+
+## r1591A-1 · 检索成功的回包只把结果给模型：backend/timing/命中数这类诊断走结构化 debug 字段，别混进给模型看的文本（来源：openclaw releases 2026.12.8 §Memory；逐串命中 `Removes backend, timing, and hit-count diagnostics from the text sent to the model on successful `memory_search` calls while keeping results, warnings, citations, and structured `details.debug` diagnostics intact.`）
+
+- **事实**（#217008）：成功的 `memory_search` 调用，从发给模型的文本里删掉了 backend、timing、hit-count 诊断；结果、警告、引用照留，结构化 `details.debug` 诊断原样保留。
+- **★判据：诊断信息 ≠ 给模型的上下文**——排障要的耗时、后端名、命中数只放进结构化 debug 字段（给日志/UI 看）；进模型的只有「结果＋警告＋引用」。否则每命中一次就白烧一段上下文，还会诱导模型去解读「为什么只命中 3 条」。
+- **提升层**：工具（检索回包分层）／工作流（上下文减噪）。触发词：memory_search、hit-count diagnostics、details.debug、diagnostics、上下文噪声。

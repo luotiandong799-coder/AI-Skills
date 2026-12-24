@@ -13336,3 +13336,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#218141）：session fork（如 Skill Workshop 评审）以前会话被摘要替代；修后，如果**省略大工具输出**后对话能落回模型上下文上限内，就保留原对话而不是摘要。
 - **★判据：降级从损失最小的动作试起**（省略大块工具输出 → 仍超才摘要/截断）；保「原话」优先于保「短」。
 - **提升层**：工作流（fork 降级顺序）／可复用 Skill（上下文压缩阶梯）。触发词：session forks、keep the conversation instead of a summary、omitting large tool outputs、context limit。
+
+## r1591A-6 · 批量收集子代理结果要限并发读转录：读太多会把「有答案」读成「预览不可用」（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes large or overlapping subagent batch collections returning truncated unavailable previews even though complete answers exist in transcripts by bounding concurrent transcript reads.`）
+
+- **事实**（#216128）：大规模或相互重叠的子代理批量收集，会返回被截断的「不可用」预览，尽管完整答案就在转录里；修法给并发读转录设了上限（bounding concurrent transcript reads）。
+- **★判据：批量收割结果 ≠ 一次性把转录全读进内存**——并发打开转录数要有上限，分批读完；看到「预览不可用」先怀疑并发读把结果挤掉了，别当成真的没有答案。
+- **提升层**：工具（批量收集的并发上限）／工作流（结果收割）。触发词：batch collection、truncated unavailable previews、bounding concurrent transcript reads。
