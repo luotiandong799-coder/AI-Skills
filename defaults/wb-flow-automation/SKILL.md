@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.7
+version: 1.31.8
 module: OI
 modules: OI,EI
 ---
@@ -113,7 +113,6 @@ modules: OI,EI
 - **判据**：同一段逻辑出现第三遍就抽子流程；子流程失败时先查"最后一节点有没有回传"，再查上游参数。
 - **提升层**：工作流（结构复用 + 可观测）。触发词：sub-workflow、Execute Sub-workflow Trigger、view sub-execution、不计入执行额度。
 ## r1359A-1 · 画布是"持续校验态"：保存不等于发布，缺项就是 Publish 的硬闸门（来源：activepieces.com/docs/flows/building-flows，2026-12-15 r1359A 实拉；要点：每次改动自动保存 / 必填字段留空即标记 Incomplete / Publish 保持禁用直到补齐 / 顶部 Complete N steps 一键跳到第一个未完成步骤 / Copy→目标流程右键 Paste After 保留设置且名字自动加 Copy / 步骤可拖进 loop、router 分支内的 +）
-
 - **★每改一步就自动保存，所以"没保存"这个借口不存在**：画布不留未保存草稿，改动立即落库；问题只会在"改了但没发布"。
 - **★必填项留空 = 该步标 `Incomplete`，Publish 一直禁用**：发布按钮不是"点一下试试"的入口，而是完整性闸门；顶部 `Complete N steps` 直接跳到第一个未完成步骤。→ 判据：**发布不可点时不要去猜权限或连接器，先看步骤徽标和那条 Complete N steps 计数**。
 - **★跨流程复用靠 Copy / Paste After，不是重新搭**：在源流程复制步骤，到目标流程里右键某步选 `Paste After`，设置一并带过来，但步骤名会自动加 `Copy` 后缀。→ 判据：粘贴后先改名，否则日志里两个同名步骤无法区分。
@@ -496,3 +495,4 @@ modules: OI,EI
 - **提升层：工作流（批处理隔离与优先级）／工具（逐条状态机）**。触发词：毒丸、批处理阻塞、逐条失败、优先级反转、未开始才可让位。
 ## r1584B-2 · 停止是终态：已停止的子代理不得因它在等的后台服务退出而“复活”再答一轮（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，停止的子代理被后台服务退出唤醒条）；逐串命中 `stopped subagent`／`starting another reply`／`independent background service it was waiting for exits`；全文见 references/knowledge-base.md §r1584B-2，本行仅留路由）
 ## r1585C-4 · 级联只作用自身：归档父项不得连坐子项，“全部”才是显式级联（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps visible child chats active when you archive only their parent` / `Nested chats move to the top level` / `Archive all can still include nested chats`；全文见 references/knowledge-base.md §r1585C-4，本行仅留路由）
+- **r1586B-1** 手动“立即执行”是旁路：不推进排期锚点，也不消耗活跃窗口（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #223996）；逐串命中 `Fixes recurring watchers drifting off schedule after you select Run now` / `even when the manual check falls outside active hours`）→ 全文见 references/knowledge-base.md §r1586B-1；本行仅留路由。

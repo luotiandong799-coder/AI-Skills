@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.27
+version: 1.23.28
 agent_created: true
 module: EI
 modules: EI,TI
@@ -108,11 +108,9 @@ modules: EI,TI
 - **分工**：r1316A-1 管身份与资源授权面；本条管**工具名的两套集合与错误分流**，重叠约 25%。→ **提升层**：工具（knownNames 校验点）／工作流（配置排障分流）／可复用 Skill（两问：这名字存在吗、这次装配里可见吗）。触发词：model-visible set、pre-restriction universe、deliberately hidden、THIS assembly、typo vs scope。
 
 ## r1318A-1 · 截断与中断的同一个“保留刀”：内容与元数据同删，可疑调用绝不落地（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/llm-streaming.md`，SHA `5746c4d93b8dc68001a2b53a835d41dcd6c4e542`，2026-12-14 r1318A 经 GitHub 工具实拉全文；逐串命中 `A max-tokens finish drops every tool call because a truncated call is unsafe to execute` / `the same decision prunes the replay envelope's per-block entry at each dropped position` / `blocks() and replayState therefore cannot disagree` / `Tool calls are omitted because interruption precedes dispatch; retaining one would require a fabricated result` / `deltas arriving for an index already closed by block-end are ignored` / `a misbehaving adapter cannot grow memory or corrupt a completed block` / `usage before finish, nothing after finish`；全库 `同一刀` 0 · `interruptedBlocks` 0 · `replayState` 0 · `已关闭 index` 0）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1318B-1 · 作用域例外必须登记：例外只给审计上下文，不给权限，也不改配置与正式记录（来源：GitHub `paperclipai/paperclip`·`rules/company-scope-exceptions.mdc`，SHA `7d907af4a09d2a08131064c974f20ea2aadbdb98`，2026-12-14 r1318B 经 GitHub 工具实拉全文；逐串命中 `Do not add another instance-wide entity unless you add it to this list in the same pull request and state why company scope does not fit` / `Their audit context must still validate company membership` / `An instance-wide preference must not change what an actor is allowed to do` / `They never grant execution authority, change company capabilities or agent configuration, or rewrite canonical work records` / `Flag a new table, route, or service that holds domain data without a company scope and is not listed here` / `Flag an exception that skips company membership validation for its audit context`；全库 `租户作用域` 0 · `不得授予权限` 0 · `例外清单` 10 处均为“模式匹配例外/命名例外”，语境异）
-
 - **★默认按作用域切，全局可见是例外**：每个领域实体默认属于某个作用域（公司/项目/会话）；**确实无法按作用域切的数据**才是例外，且必须写进一份显式清单。→ 判据：**“这片数据大家都要看”不是理由，说不出为什么切不开就不许全局**。
 - **★例外与新增同一次提交**：新增实例级数据必须同一个 PR 里加到清单，并写清**为什么作用域不适用**；只在代码里加表、事后补登记 = 漏审。→ 判据：**清单落后于代码 = 审查看不见新例外**。
 - **★例外不等于免检**：即便数据是全局的，**审计上下文仍要校验成员身份**；否则“谁都能写的全局偏好”会变成冒充入口。→ 判据：**全局存储 + 不验身份 = 谁都能改所有人的记录**。
@@ -497,3 +495,4 @@ modules: EI,TI
 ## r1582B-5 · 审批前的命令解析必须引号感知：引号里的 `<<` 是文本，不是输入重定向（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Allowed commands also no longer trigger an extra prompt just because quoted text looks like shell input redirection` / `Quoted << text alone no longer triggers a prompt` / `Actual input redirection still follows the approval rules` / `Stops unattended Gateway commands from waiting for approval when the rules require an immediate refusal` / [#230674]；全文见 `references/knowledge-base.md` §r1582B-5，本行仅留路由）
 ## r1583A-4 · 名称和地址不构成信任：本地 MCP 叫 openclaw、地址是回环，也不能自动批准（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Codex 本地 MCP 自动批准条）；逐串命中 `uses the name`／`local MCP server`／`automatically approving`；全文见 references/knowledge-base.md §r1583A-4，本行仅留路由）
 ## r1584C-3 · 共享 MCP 服务的限流不得传染成“工具面消失”：保留最后完整列表，恢复后按当前策略重滤（来源：docs.openclaw.ai/releases/2026.12.19（Plugins 段，MCP 工具分页限流隔离条 + 恢复后按当前限制过滤条）；逐串命中 `Stops a chat from requesting more pages of tools when another chat reaches the same MCP server’s rate limit`／`The last complete tool list stays available`／`offering a model tools that the chat now blocks`；全文见 references/knowledge-base.md §r1584C-3，本行仅留路由）
+- **r1586B-5** “列表为空”是可证伪断言：必须带完整性标记，没翻到末页不许说空（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #221781）；逐串命中 `Fixes empty or incomplete MCP conversation lists when matching chats appear beyond the first page of sessions` / `beyond the first page of sessions`）→ 全文见 references/knowledge-base.md §r1586B-5；本行仅留路由。

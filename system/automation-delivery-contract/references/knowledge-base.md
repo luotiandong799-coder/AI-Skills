@@ -545,3 +545,11 @@
 - **★验收**：投递回执、失败通知、已读标记三种事件各打一遍，会话总数不得增加。
 - **提升层**：工作流（入站分类与归并）／工具（会话键解析）。触发词：投递回执、系统消息、新会话、会话键、入站三分、状态更新。
 
+
+## r1586B-2 · 暂停/恢复必须重算时间语义：静默期不得算成“迟到”（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #224110）；逐串命中 `Fixes one-time reminders going undelivered because quiet hours counted as lateness when you resumed them and cleared their active hours` / `counted as lateness when you resumed them`）
+
+- 恢复一个被暂停的一次性提醒时，如果把"暂停的那段时间"算进迟到判定，任务会当场被判过期而**永不投递**——用户看到的是"我恢复了但没响"。
+- 规则：迟到 = 应触发时刻 vs **恢复时刻**的差，且只在"恢复后仍在投递窗口内"才判；暂停期从计时里剔除（平移 anchor 或记 `pause_span`）。
+- "清除活跃窗口"是**收敛判定**的动作，不是"标记已过期"的动作，两者不能复用同一个字段。
+- 判据：暂停 3 小时再恢复，一次性提醒仍应在恢复后 1 个 tick 内投递；日志不得出现 missed/late 后静默丢弃。
+- **提升层**：工作流（恢复语义）／工具（定时器状态机）。触发词：quiet hours、one-time reminder、resume、lateness、pause_span。

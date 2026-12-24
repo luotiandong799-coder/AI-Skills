@@ -555,3 +555,11 @@
 - **★验收**：归档父项后子项仍可打开且出现在顶级；执行“全部归档”后子项才随之归档；已有归档状态不被再次操作改写。
 - **提升层**：工作流（级联作用域）／工具（归档与删除的相反方向）。触发词：级联、归档父项、子项提升、全归档、孤儿、作用域显式。
 
+
+## r1586B-1 · 手动“立即执行”是旁路：不推进排期锚点，也不消耗活跃窗口（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #223996）；逐串命中 `Fixes recurring watchers drifting off schedule after you select Run now` / `even when the manual check falls outside active hours`）
+
+- Run now 的语义是"额外跑一次"，不是"提前把下一次跑掉"。若把它算进排期，周期任务就从手动时刻重新计时 → **越点越漂**，最终脱离原时间网格。
+- 正确实现是两个量：`anchor`（下一次应触发的绝对时刻，按网格推进）与 `manual_run`（一次性旁路）。手动执行只记账，**不改 anchor**。
+- 活跃窗口（active hours）判断挂在 anchor 上，不挂在"最近一次执行"上；在窗口外手动跑一次，不影响窗口内下一次的判定。
+- 判据：连点 3 次 Run now，`next_run` 必须不变；点完后到 anchor 时刻仍要照常触发。
+- **提升层**：工作流（调度语义）／工具（cron 实现）。触发词：Run now、anchor、drift、active hours、旁路。

@@ -312,3 +312,11 @@
 - **★验收**：把一段 UTF-8 中文按字节切成奇数次 write 喂进去，等待方必须在进程退出后立刻返回，且不出现替换字符。
 - **提升层**：工具（子进程收尾与增量解码）／工作流（等待判据）。触发词：流关闭不等于结束、退出码、跨块多字节、增量解码、有界诊断、2 KiB、挂起。
 
+
+## r1586B-3 · 启动期依赖未就绪 ≠ 能力失败：可重试，且不许报“所有模型都失败”（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #223352 / #223198）；逐串命中 `Fixes chats losing access to plugins as they start` / `chats and scheduled jobs can retry instead of reporting that every model failed before reaching a provider`）
+
+- 插件热重载/启动瞬间，聊天与定时任务会短暂看不到插件能力；此时若把所有尝试都记成"每个模型都失败"，错误归因就彻底错了——**请求根本没到达 provider**。
+- 规则：**未就绪**（依赖未加载/重载中）报成可重试的"稍后重试"，并标记 `not_ready` 与重试建议；只有真正到达 provider 后的失败才算模型失败。
+- 判据：启动后 5 秒内的失败日志里不得出现 provider 级错误码；出现即归因错误。
+- 与 gateway-hardening §261（启动窗口拒绝并可重试）分工：那条管"拒绝放行"，本条管"错误文案不许写成模型失败"，重叠约 45%。
+- **提升层**：工具（错误分类）／工作流（启动期排障）。触发词：plugin reload、not ready、every model failed、before reaching a provider、可重试。

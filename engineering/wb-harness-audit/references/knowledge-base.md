@@ -541,3 +541,11 @@
 - **★边界三：权限修复 ≠ 消除暴露面**。文件权限收紧后，云同步仍在把内容传出去；报告要把“已修”和“未修”分开写，并明确“这一步需要人手动做”。
 - **★判据问法**：这条自检如果在别的机器/别的用户下跑，结论还成立吗？`--fix` 会不会改掉我有意保留的例外？修完之后，数据还会不会从别的路径出去？
 - **提升层**：工具（自检的有效域）／工作流（修复前审输入、修复后分区报告）／可复用 Skill（自检三问）。触发词：security audit、doctor、--fix、自检。
+
+## r1586B-4 · 预览/试跑必须零副作用：备份副本上测试不得写主库与生产日志，只读预览不装依赖但告警照显（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #223837 / #224190）；逐串命中 `Fixes plugin and hook update previews changing the database or writing to the log when you test an update on a backup copy` / `Stops read-only template previews and developer previews from installing bundled plugin dependencies` / `Administrators still see dependency warnings when reviewing an installation`）
+
+- "在备份副本上试一下更新"必须真的不碰主库、不写生产日志：预览路径要把 **DB 连接与日志 sink 一起重定向**到隔离副本；只重定向 DB 是最常见的漏项。
+- 只读预览（模板/开发者预览）不得安装依赖、不得改环境；但**依赖告警要照显**——"不装"不等于"不说"。
+- 判据：跑一次预览，主库变更计数=0、生产日志字节增量=0、依赖目录 mtime 不变；三者缺一即视为有副作用。
+- 与"dry-run 看解析后载荷"分工：那条管投递前形态，本条管环境副作用，重叠约 25%。
+- **提升层**：工作流（试跑隔离）／工具（预览实现）。触发词：preview、backup copy、writes to the log、read-only、bundled dependencies、依赖告警。

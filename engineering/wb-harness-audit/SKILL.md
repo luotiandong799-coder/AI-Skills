@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.28.2
+version: 1.28.3
 agent_created: true
 module: VI
 modules: VI,KI
@@ -36,7 +36,6 @@ modules: VI,KI
 判据：**“这次感觉比上次好”不算回归结论**；没有指纹与结构距离，两次报告只是两段互不相干的文字。结构距离突然变小但 worst 变差，说明配置在向旧模板回退而不是改进。提升层：工作流（版本化体检）/ 工具（指纹与差异报告）。
 
 ## 三、相似度不是玄学：数值余弦 + 分类匹配 + 角色集合 Jaccard
-
 **做法**：要判断两套 harness/技能库像不像，分三层算，再加权成 0–1 的总相似度：
 
 - **cosine**：对 9 个数值维度（五项分数、风险分、成本等）做余弦，衡量“强弱形状”是否接近。
@@ -48,7 +47,6 @@ modules: VI,KI
 ## r1189C-1 · 全文已下沉至 references/knowledge-base.md
 ## r1189C-2 · 全文已下沉至 references/knowledge-base.md
 ## 与现有技能的分工
-
 - `wb-agent-evaluation` 管“一次执行好不好”（trace、过程/结果评估、judge）；本条管“整套配置配得齐不齐、升级后有没有漂移”。
 - `wb-skill-authoring` 管“单个技能写得对不对、触发准不准”；本条把技能库当作一个 harness 面来打分。
 - `harness-decision-reuse` 管“同一决策复用与缓存正确性”；本条管“配置基线与变更检测”，两者可组合：体检指纹可作为决策复用的版本键。
@@ -497,3 +495,4 @@ modules: VI,KI
 - **★新模式吞掉旧覆盖，主机策略还能强制降级**：`tools.exec.mode: "auto"` 直接忽略 `approvalPolicy: "never"` 与 `sandbox: "danger-full-access"`；主机 requirements 禁止 YOLO 时运行时自动改用其允许的 guardian 值。→ 判据：排障先确认"哪一层最后说话"（模式 > 单字段覆盖 > 主机策略）。沙箱开启还会一并禁掉原生 Code Mode、用户 MCP、app 插件，改由 `sandbox_exec`/`sandbox_process` 提供能力——开沙箱是"换一套执行面"而非"给原执行面加围栏"。
 - **判重与提升层**：`approval-and-sandbox`、三字段联动、"mode 吞掉遗留覆盖" 全库 0 命中；与 r1542B-1（整轮降级）分工：那条讲策略不可自我实施时**能力面塌**，本条讲审批与沙箱**三格必须同组切换**。→ 工具（配置）／工作流（改前后各验一次）／可复用 Skill（三格核对表）。
 ## r1583C-5 · 自检与自动修复的三条边界：环境可能不同、--fix 会按当前配置收窄、权限修复不等于消除暴露（来源：docs.openclaw.ai/releases/2026.12.15（Security · Security audits 段与 secrets audit 条）；逐串命中 `checks its own environment`／`openclaw security audit --fix`／`does not stop syncing`；全文见 references/knowledge-base.md §r1583C-5，本行仅留路由）
+- **r1586B-4** 预览/试跑必须零副作用：备份副本上测试不得写主库与生产日志，只读预览不装依赖但告警照显（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #223837 / #224190）；逐串命中 `Fixes plugin and hook update previews changing the database or writing to the log when you test an update on a backup copy` / `Stops read-only template previews and developer previews from installing bundled plugin dependencies` / `Administrators still see dependency warnings when reviewing an installation`）→ 全文见 references/knowledge-base.md §r1586B-4；本行仅留路由。

@@ -1014,3 +1014,12 @@ modules: EI,TI
 - **★落地**：①工具清单分“内容快照（可旧）”与“准入判定（每次现算）”；②限流/分页失败记降级事件，不静默清空工具面；③恢复路径强制走一次策略校验。
 - **★反面**：限流后清空工具列表（模型突然“什么都不会”）；恢复时照搬快照（把已禁工具又放出来）。
 - **提升层**：工具（清单缓存分层）／工作流（限流降级）／可复用 Skill（快照可旧、权限必须新）。触发词：MCP、rate limit、tool list、恢复、工具面。
+
+## r1586B-5 · “列表为空”是可证伪断言：必须带完整性标记，没翻到末页不许说空（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #221781）；逐串命中 `Fixes empty or incomplete MCP conversation lists when matching chats appear beyond the first page of sessions` / `beyond the first page of sessions`）
+
+- 命中的会话排在第 2 页之后时，只查第一页的实现会返回"空列表"——**空是查出来的，不是推出来的**。
+- 规则：任何"空/无结果"结论必须附完整性标记：`scanned_pages`、`reached_last`、`total_count`（可得时）。没翻到末页就不许断言"没有"。
+- 实现要点：遍历到 `has_more=false` 或触页数上限；触上限返回"已扫描 N 页未穷尽"，而不是空。
+- 判据：构造"目标在第 3 页"的用例，结果必须非空；返空即实现缺陷。
+- 与 si-safety「审计缺失不等于没发生」分工：那条管记录留存，本条管分页遍历，重叠约 40%。
+- **提升层**：工具（列表查询）／工作流（“没有”类结论的证据要求）。触发词：first page、has_more、reached_last、空列表、完整性标记。
