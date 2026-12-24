@@ -28165,3 +28165,10 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **事实**（#228631）：在聊天历史还没追上时你发了追问——**上一条失败命令的报错仍保持可见**，即使这条追问本身被拒绝。
 - **★判据：报错不被新输入冲掉**——① 中途插话/追问/改需求，**前一个失败原因仍要留在当前上下文**，不能"新消息一来当没发生过"；② 追问被拒也算一次事件，但**不覆盖原错误**；③ 继续干活前先说清：前次失败原因是什么、这次是否换了做法。
 - **提升层**：工作流（失败上下文保持）/ 可复用 Skill（执行纪律）。触发词：Keeps a failed command’s error visible、follow-up before chat history catches up、even if the follow-up is rejected。
+
+## r1598A-4 · 调了工具却没吐出任何文字/图片：先查动作是否已生效，再决定重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #223376）；逐串命中 `Prompts the agent to check whether its actions took effect before retrying / calls tools but finishes without showing any text or images`）
+
+- **事实**（#223376）：交互式 Code Mode 跑完**调用了工具，却没有显示任何文字或图片**时，提示 agent **在重试之前先核对动作是否已经生效**（took effect）。
+- **★判据：「空输出」不等于「没做」**——① 工具调用过就有副作用可能（写文件、发消息、提交）；空回复只说明**没拿到可见结果**；② 重试前先查现场（文件在不在、消息发没发、状态变没变）——已生效就只补汇报，未生效才重做；③ 必须重试时带同一幂等键。
+- **★适用面**：所有「执行完但结果为空」的路径（脚本无 stdout、浏览器无文本、子代理回空）都按这条走；别把「没看到输出」当成「没发生」。
+- **提升层**：工作流（失败后先核验再重试）/ 可复用 Skill（空输出处置清单）。触发词：check whether its actions took effect before retrying、without showing any text or images、空输出不等于没做。

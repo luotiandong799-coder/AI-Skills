@@ -390,3 +390,10 @@
 - **★验收**：喂 1 MB、10 万个空行、未闭合记忆块三种输入，其他会话的首字延迟不得变化。
 - **提升层**：工具（前缀短路与代价上限）／工作流（隔离慢输入）。触发词：命令嗅探、前缀短路、长消息、未闭合块、O(1) 判定、旁路拖慢。
 
+
+## r1598A-5 · 同名工具集在不同顺序下列出时，提示里的工具说明顺序要保持稳定（护住缓存前缀）（来源：openclaw releases 2026.12.18 §Plugins and Integrations（PR #225672）；逐串命中 `Keeps tool instructions in the same order in the agent’s prompt when a plugin lists the same tool names in a different order`）
+
+- **事实**（#225672）：当插件以**不同的顺序**列出**同一批工具名**时，agent 提示里的工具说明**保持原来的顺序**——不随插件返回次序抖动。
+- **★判据：提示是前缀缓存，顺序也是内容**——① 工具说明段处在系统提示前缀里，**同一集合换顺序 = 换了前缀**，整段缓存失效、每轮全价重算；② 组装提示时对工具集做**规范化排序**（或沿用上一次的稳定顺序），不要直接用插件/字典的遍历序；③ 与「工具清单在会话首个请求定型、不随轮次增删」（§r1536A-1）互补：**成员固定 + 顺序固定**才是真稳定前缀。
+- **★自查**：两次相同工具集的提示做字节 diff，不为空就说明排序或序列化有抖动。
+- **提升层**：工具（提示组装规范）/ 工作流（缓存友好输出）。触发词：same order in the agent’s prompt、same tool names in a different order、prompt caching、tool instruction order。

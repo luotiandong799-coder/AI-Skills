@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.85.11
+version: 2.85.12
 agent_created: true
 module: OI
 modules: OI
@@ -25,7 +25,6 @@ modules: OI
   - `未覆盖`：哪些没做到
   - `不确定项`：标注假设 / 待验证 / 信息不足
 - 失败或超出范围 → **显式回报**，不编造、不静默跳过、不伪装完成。
-
 ## 与现有技能分工
 | 场景 | 走哪 | 本技能只补什么 |
 |---|---|---|
@@ -33,7 +32,6 @@ modules: OI
 | 跨Agent共享记忆 / 交接 | `agent-guild` | 子Agent共享身份 / 规则 / 记忆走它；本技能管运行时委派纪律 |
 | 子任务需规约驱动实现 | `wb-spec-driven` | 每个子任务落地可交给它的计划-实现-验证循环 |
 | 子任务内部失败根因 | `wb-debug-loop` | 子Agent内部排障走它，本技能不管具体排障 |
-
 ## r1202B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-1 正文预算下沉）
 ## 失败处理
 - 子Agent失败 / 超时：主Agent先**重试一次并收紧范围 / 澄清输入**；仍失败则主Agent**自己补做该块**或明确标注"未覆盖 + 原因 + 可继续位置"。
@@ -497,3 +495,4 @@ modules: OI
 - **r1595A-5** 等后续消息的子代理显示「暂停·等待消息」而不是还在忙，父会话侧栏也标出在等子代理（来源：openclaw releases 2026.12.12 §Web UI（PR #215948）；逐串命中 `A subagent waiting for a follow-up message gets a pause icon and a “Waiting for a message” label instead of looking busy / Shows when a chat is waiting for subagents`）→ 全文见 `references/knowledge-base.md` §r1595A-5；本行仅留路由。
 - **r1595C-1** 顺序步骤自己干并自查，别为「复核」另起子代理；子代理留给并行与长任务（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #215630）；逐串命中 `handle sequential steps and check their own work instead of starting another agent just to double-check / still recommends subagents for parallel work and long tasks such as builds or research`）→ 全文见 `references/knowledge-base.md` §r1595C-1；本行仅留路由。
 - **r1597B-5** 被授权的 worker 可绕过父级直接给忙的兄弟 agent 递话，消息别只走父级单线（来源：openclaw releases 2026.12.17 §Messaging（PR #226998）；逐串命中 `Fixes messages failing to reach a busy sibling agent when an authorized worker sends guidance directly instead of going through the parent agent.`）→ 全文见 `references/knowledge-base.md` §r1597B-5；本行仅留路由。
+- **r1598A-6** 子代理的兜底状态等父级回复写完再入历史（不打断缓存前缀）；重启可能多播一次（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #228007）；逐串命中 `Waits until the parent finishes replying before adding a subagent’s fallback status to chat history / so the insertion no longer disrupts prompt caching / While delivery is pending, an intervening turn can see up to eight finished results / Restarting the Gateway during a history-only retry can trigger one extra automatic announcement`）→ 全文见 `references/knowledge-base.md` §r1598A-6；本行仅留路由。

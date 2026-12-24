@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.20
+version: 4.111.21
 module: CI
 modules: CI
 ---
@@ -60,13 +60,11 @@ modules: CI
 - 具体动作：设最低相似度阈值（案例实测余弦 0.70 起调，靠小评估集扫描校准，不拍脑袋）；低于阈值 → 输出"未检索到足够依据"并给可替代路径（换检索词/换源/请用户补充），不让模型假装知道。
 - 与「不静默截断」同源：截断和不足证据都产"看起来完整但残缺"的答案；判据=**证据不够时宁可不答，答了就标注依据强度**。
 - **检索手段按问题类型选，别一套姿势打天下**（来源：arXiv 2606.28352 SemEval-2026 + 掘金《RAG 生产环境调优》2026-05-01 + InfoQ《企业 RAG 落地反思》2026-07-26 实拉）：① **HyDE**：查不准时先让 LLM 生成假设答案、用答案去检索——答案文本比问题更接近知识库内容分布，适合"问题泛但答案具体"的场景；② **多路召回归一化融合**：vector+BM25 双路打分各自归一化再加权合并（或 RRF），解决语义漏短文本/关键词缺泛化；③ **精排只用 Cross-Encoder 类重排器**（query+文档拼一起过模型），Bi-Encoder 只当粗召回；④ **复合问题先拆解成 2-3 个子问题分别检索再合并**，不要一次大 query 硬撞——改写太多则延迟成本线性涨。
-
 **准入清单——够格当长期参考资料（跨任务复用的稳定层）的：**
 - 很少变化且反复要用：内部指南与流程、知识库页面（如 Confluence）、风格指南 / 品牌规范
 - 真实范例素材：历史工单、社区帖（当"长什么样算好"的样板，不当事实来源）
 - **编译式知识库（Karpathy 工作流）**（来源：人人都是产品经理《Karpathy 用 LLM 管理个人知识库》2026-08-04 + 掘金《复现 Karpathy 工作流》2026-04-12 实拉）：**人类负责丢原始材料，AI 负责结构化整理**——收集原始数据 → LLM 编译为 .md wiki（抽取实体、概念、交叉引用，自动维护索引文件与摘要）→ 增量增强（新材料只做 diff 式合并，不全量重编）→ 提问时 LLM 自己检索/交叉验证/综合回答。判据：**不需要搭 RAG，靠索引 + 摘要 + 上下文窗口读关键内容**；知识库到 ~100 篇规模即可直接问复杂问题。
 - **桥梁笔记：把浮动想法固化成固定版本再执行**（来源：人人都是产品经理《Obsidian+Claude+NotebookLM 知识库》2026-08-21 实拉）：**直接复制原文带噪音，且你脑子里记的东西会变**（今天觉得方向 A，执行时已歪到 A'）——执行前先写 2-3 句"桥梁笔记"把方向固定下来，执行窗口拿的是固定版本而不是浮动记忆。判据：**跨上下文执行前先固化意图**，防止"以为记得对，其实已漂移"。
-
 **不合格、不要放进参考资料：**
 - **模糊可多解的表述**（"尽量专业一点"）→ 每次解释都不同，比不写更糟
 - **敏感数据**（客户信息、账单明细）→ 走下面的"暴露面最小化"
@@ -497,3 +495,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1596A-1** 压缩或手动总结时，agent 指令与人格要和项目指令一起保留（来源：openclaw releases 2026.12.18 §Memory（PR #225144）；逐串命中 `Keeps your agent’s instructions and personality alongside separate project instructions when OpenClaw requests a summary manually or because the conversation filled its context window`）→ 全文见 `references/knowledge-base.md` §r1596A-1；本行仅留路由。
 - **r1596A-2** 刚压缩后分叉（/btw 旁支、插件会话）要用摘要+保留消息，不能用旧存档（来源：openclaw releases 2026.12.18 §Memory（PR #225165）；逐串命中 `branching from the current session using archived history instead of the summary and retained messages immediately after compaction`）→ 全文见 `references/knowledge-base.md` §r1596A-2；本行仅留路由。
 - **r1597C-1** 长对话被摘要后工具限制不能丢；无工具的 agent 别给依赖工具的恢复指引（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226307）；逐串命中 `Agents keep their tool restrictions when long chats are summarized. Scheduled runs follow the creator’s group policy, and agents without tools no longer get recovery instructions that require them.`）→ 全文见 `references/knowledge-base.md` §r1597C-1；本行仅留路由。
+- **r1598A-1** 摘要前先算固定占位：连必需标题都装不下就别调模型，直接让人缩短或换大窗口（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #225038）；逐串命中 `Skips the model call when even the required headings for a long chat summary will not fit / OpenClaw suggests shortening your request or choosing a larger context window`）→ 全文见 `references/knowledge-base.md` §r1598A-1；本行仅留路由。

@@ -2480,3 +2480,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **事实**（#226998）：**经授权的 worker 可以直接把指引发给忙着的兄弟 agent**（不经过父 agent）；此前这种直发会送不到，现已修。
 - **★判据：跨 agent 递话不必只走父级单线**——① 父 agent 忙/不在线时，**获授权的子 agent 可点对点**把指引发给同级；② 前提是**被授权**（不是任意 agent 乱发）；③ 直发后要留痕（谁发给谁、内容），父级可查但不强制中转。
 - **提升层**：工作流（多 agent 通信拓扑）/ 工具（直发通道）。触发词：authorized worker sends guidance directly、busy sibling agent、instead of going through the parent agent。
+
+## r1598A-6 · 子代理的兜底状态等父级回复写完再入历史（不打断缓存前缀）；重启可能多播一次（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #228007）；逐串命中 `Waits until the parent finishes replying before adding a subagent’s fallback status to chat history / so the insertion no longer disrupts prompt caching / While delivery is pending, an intervening turn can see up to eight finished results / Restarting the Gateway during a history-only retry can trigger one extra automatic announcement`）
+
+- **事实**（#228007）：子代理的**兜底状态（fallback status）**不再在父级回复途中插入聊天历史，而是**等父级回复完成后再写入**——避免中途插入打断 prompt 缓存；技术细节：投递待定期间，中间轮次**最多能看到 8 条已完成结果**；只重试写史时若发生重启，**可能重复公告一次**。
+- **★判据：跨来源的通知不要插进在飞的回复里**——① 子代理结果/状态是**旁路输入**，等本轮回复收尾再落历史，前缀不被改写、缓存不碎、回复也不被截断；② 待投递的结果要有**可见上限**（这里 8 条）——超过就让父级知道还有积压，别无限挂起；③ **只重试写史 ≠ 重跑子代理**；重启重试可能重复公告 → 消费方按「同一结果幂等」处理。
+- **★分工**：§r1350C-4 管停止/清会话要扇出到后台委托；本条管**子代理结果入父历史的时机与幂等**。
+- **提升层**：工作流（结果入史时机）/ 工具（投递待定与重试语义）。触发词：fallback status、finishes replying before adding、disrupts prompt caching、up to eight finished results、extra automatic announcement。

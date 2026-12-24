@@ -6,13 +6,11 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.40
+version: 1.17.41
 module: SI
 modules: SI,EI
 ---
-
 # wb-storage-audit（存储只读审计与三灯分级）
-
 来源：GitHub `KKKKhazix/khazix-skills`·`storage-analyzer/SKILL.md`（7,941B，2026-11-08 一手实拉）+ 本机清理纪律。只取方法层，不复制其脚本。
 
 ## 一、铁律
@@ -497,3 +495,4 @@ modules: SI,EI
 - **提升层**：工具（恢复清单与完整度标记）／工作流（删除前的正面证据）。触发词：恢复记录残缺、临时数据库文件、实体被抹掉、待补证、正面证据、不得反证。
 - **r1586C-1** 结果落盘失败 ≠ 执行失败：空间恢复后补写结果，不重跑已完成的工作（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #217505 / #218264）；逐串命中 `Fixes recurring automations staying stuck as running after a full disk prevented saving the result` / `resume the schedule without repeating the completed job` / `without running the command again`）→ 全文见 references/knowledge-base.md §r1586C-1；本行仅留路由。
 - **r1587A-5** 受保护文件被误归因为“所有权变更”——恢复冲突要按真实原因分类（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224285）；逐串命中 `workspace restore blaming an ownership change when a missing checkout leaves local files protected` / `Restore still won't overwrite those files`）→ 全文见 references/knowledge-base.md §r1587A-5；本行仅留路由。
+- **r1598A-3** 写超存储上限时回报占用最大的前 10 项（名字+大小），让 agent 自己删再重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #214619）；逐串命中 `names and sizes of up to ten of the largest saved entries / exceeds the session storage limit / 1 MiB per session and 256 KiB per value`）→ 全文见 `references/knowledge-base.md` §r1598A-3；本行仅留路由。

@@ -454,3 +454,10 @@
 - **规则**：恢复冲突的 reason 要分枚举：ownership mismatch／untracked-local-protected／dirty working tree，各自说各自的话；保护行为保持不变。
 - **判据**：构造 missing checkout + 本地既有文件，恢复后断言 reason=untracked-local-protected 且文件未被覆盖。
 - **提升层**：工作流（恢复）／可复用 Skill（归因分类清单）。触发词：ownership change、restore 误报、受保护文件、missing checkout。
+
+## r1598A-3 · 写超存储上限时回报占用最大的前 10 项（名字+大小），让 agent 自己删再重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #214619）；逐串命中 `names and sizes of up to ten of the largest saved entries / exceeds the session storage limit / 1 MiB per session and 256 KiB per value`）
+
+- **事实**（#214619）：Code Mode 的会话存储有配额（**每会话 1 MiB、单值 256 KiB**）；一次写入**超出会话存储上限**时，把**占用最大的至多 10 个已存条目的名字与大小**列给 agent，让它**删掉不需要的条目再重试**（技术细节：`store(key, undefined)` 只对确实可弃的条目用）。
+- **★判据：配额类报错要给「可操作的账本」**——① 别只说「超限了」，要给出**占用排行 Top N（名字 + 大小）**，决策成本才低；② 明确**能删什么**（可弃条目）与**怎么删**（置 undefined）；③ 删完允许**原操作重试**，不用从头再来。
+- **★自查**：任何「空间/配额不足」的报错，如果读不到「谁在占地方」，等于把排查全推回给 agent。
+- **提升层**：工具（配额报错的可行动信息）/ 工作流（先清后重试）。触发词：session storage limit、largest saved entries、delete an unneeded entry and retry、1 MiB per session、256 KiB per value。

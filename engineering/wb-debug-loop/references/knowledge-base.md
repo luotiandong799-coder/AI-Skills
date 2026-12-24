@@ -5746,3 +5746,10 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **事实**（#215742）：`openclaw attach` 对**会话不存在、短链不支持、设备凭据缺失、登录代理出错、Gateway 不可达**等不同原因，分别给出**恢复步骤**，而不是一句通用失败。
 - **★判据：报错的价值在于「下一步做什么」**——① 先把失败按可区分的原因分型；② 每一型配一条能走通的恢复动作（重建会话/换链接/补凭据/修代理/查网关）；③ 通用 "failed" 等于把诊断又推回给人。
 - **提升层**：工具（错误诊断）/ 可复用 Skill（分型恢复话术）。触发词：shows recovery steps instead of a generic failure、missing sessions、unsupported short links、missing device credentials、sign-in proxy errors、unreachable Gateways。
+
+## r1598A-2 · 代码执行报错要三件套：短摘录+脱字符定位、附部分输出、说明工具是否可能已执行（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #222969）；逐串命中 `Points agents to syntax errors in Code Mode with a short excerpt and a caret / Failure messages include any partial output and say whether tools may have run`）
+
+- **事实**（#222969）：Code Mode（让 agent 写 JavaScript 调工具的模式）的语法错误提示改为：**短摘录 + 脱字符（caret）指到出错处**；失败消息还要**带上已产生的部分输出**，并**明说工具是否可能已经运行过**。
+- **★判据：给 agent 的失败消息要能直接支撑下一步决策**——① 定位：摘录 + caret 让人不必重读全文就能改；② 已产出：有部分输出就交出来，别丢；③ **副作用声明**：代码是边解析边执行还是全解析后才执行，决定重试会不会重复动作——**说不清有没有跑过工具，就明说「可能已运行」**，让 agent 先查再重试（同 r1598A-4）。
+- **★反面**：只回一句 SyntaxError，或把整段堆栈甩回来——agent 要么盲改、要么不查副作用直接重跑。
+- **提升层**：工具（错误消息格式）/ 工作流（失败后的核查顺序）。触发词：short excerpt and a caret、partial output、whether tools may have run、syntax error。

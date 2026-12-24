@@ -13402,3 +13402,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **事实**（#226307）：**长对话被摘要压缩后，agent 仍保留其工具限制**；定时运行**沿用创建者的群策略**；**没有工具的 agent 不再收到要求用工具的恢复指引**。
 - **★判据：摘要不能把权限洗白**——① 压缩/摘要后**原有工具白名单、拒绝项、群/创建者策略继续生效**，不因摘要写成"可以做什么"就放开；② 定时/续跑的权限按**创建者策略**算，不按执行时环境算；③ 若当前 agent **没有某类工具**，恢复/续跑指引里不得出现“用工具 X 去做”，改写成无工具也能做的步骤。
 - **提升层**：安全边界（压缩后权限保持）/ 可复用 Skill（上下文压缩）。触发词：keep their tool restrictions when long chats are summarized、follow the creator’s group policy、agents without tools。
+
+## r1598A-1 · 摘要前先算固定占位：连必需标题都装不下就别调模型，直接让人缩短或换大窗口（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #225038）；逐串命中 `Skips the model call when even the required headings for a long chat summary will not fit / OpenClaw suggests shortening your request or choosing a larger context window`）
+
+- **事实**（#225038）：长对话摘要前先做**容量预检**——当摘要里**必需保留的标题（required headings）本身都装不进上下文**时，直接**跳过模型调用**（不白花一次请求去要一份注定塞不下的摘要），改提示用户**缩短请求或换更大的上下文窗口**。
+- **★判据：预算检查要在调模型之前，把固定占位先扣掉**——① 摘要预算 = 模型窗口 − 固定开销（必需标题/模板/指令）− 回复余量；固定开销本身已超线 = 任何输出都不合格，**不必调用**；② 预检失败要给**可执行下一步**（缩短输入 / 换大窗口），不是一句笼统的「摘要失败」；③ 同样适用于任何带强制骨架的生成：骨架都装不下就别生成。
+- **★配套**：别把「装不下」交给模型自己裁——它会静默丢掉必需标题，产出一份过不了写前校验的摘要（对照 `engineering/wb-artifact-verification` 的压缩写前校验条）。
+- **提升层**：工作流（压缩前预检）/ 工具（预算计算）。触发词：required headings、summary will not fit、skip the model call、shorten your request、larger context window。

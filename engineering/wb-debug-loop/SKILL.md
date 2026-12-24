@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.22
+version: 1.471.23
 agent_created: true
 module: RI
 modules: RI,TI
@@ -43,14 +43,12 @@ modules: RI,TI
 - **与既有条分工**：`r1217A-2` 管账本三段（observation/reproduction/impact）与出口闸；本条管**查多深的分档选择、升档前置条件、产物落点与移交清单**，重叠约 30%。
 - **提升层**：工作流（分档与前置检查）/ 可复用 Skill（三档选择表 + 降档说明模板）。触发词：unit review、diff review、six-phase、120-150 agents、OS 沙箱前提、scratch 路径、产物仓外、`advise.cjs`。
 ## r1285C-1 · 认证失败要按「状态桶 + 稳定原因码」分诊：过期不等于要重新登录，配额耗尽也不是掉登录（来源：OpenClaw `auth-credential-semantics` 正文 75,855 字符，2026-12-13 r1285C 实拉；逐串命中 `Credentials rejected and takes precedence over expiry information` / `Provider-reported quota exhaustion and temporary rate-limit errors remain usage or connection results, not sign-out instructions` / `Externally managed credentials remain identified as such` / `reasonCode`；全库 `reasonCode` 0 命中）
-
 - **★结果先分桶再读原因码**：状态桶固定为 `ok / auth / rate_limit / billing / timeout / format / unknown / no_model`，未进模型调用的检查另带稳定 `reasonCode`（`missing_credential`、`expired`、`refresh_failed`、`unresolved_ref`、`ineligible_profile`、`no_model` 等）。→ 判据：**只报"失败"无法分层修**；先看桶，再看码。
 - **★OAuth access-token 过期 ≠ 登录失效**：token 到期只说明短期令牌过期，页面不得由此推断需要重新登录；只有"缺少 OAuth 凭据"才显示 Sign in again；刷新标记但结果不明时只能说 Sign-in unavailable。→ 判据：**别把"token 过期"直接翻译成"让用户重登"**，那是两种修复动作。
 - **★提供商拒绝优先于过期信息**：`Credentials rejected and takes precedence over expiry information`。→ 判据：**同时出现两种信号时按更硬的那个分类**，避免用户白重登。
 - **★配额耗尽与限流是"用量/连接"结果，不是登出指令**：`remain usage or connection results, not sign-out instructions`。→ 判据：**限流报错不要触发换账号**，先降速或换时段。
 - **★外部托管的凭据不能因为"别的工具在管"就判健康**：`Externally managed credentials remain identified as such`。→ 判据：**托管来源要单独标出**，健康判定只认本地证据。
 - **与 `r1283B-3`（来源链三档）、`wb-harness-audit` r1285A-2（壳选择）分工**：那条管记忆来源可信度、A-2 管壳怎么选；本条管**运行时凭据失败的诊断分类**，重叠 <20%，独有增量 >75%。→ **提升层**：工作流（故障分诊表）／可复用 Skill（桶+码对照）。触发词：status bucket、reasonCode、token expired vs sign-in、quota exhaustion、externally managed。
-
 ## r1286B-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1479B）
 
 ## r1301C-3 · 遥测要自证：先写 2–4 个“值班会问的问题”，再人为制造一次故障、只用遥测定位（来源：GitHub `addyosmani/agent-skills`·`skills/observability-and-instrumentation/SKILL.md`，SHA `7cfd593d226bf66bdd557a2f248e6f95780d618e`，2026-12-13 r1301C 实拉；全库 `制造故障` 0 / `仅凭遥测` 0 / `先定义问题` 0）
@@ -497,3 +495,4 @@ modules: RI,TI
 - **r1594A-4** SQLite 报损坏阻止启动时先保现场：保留库与 -wal/-shm 再尝试恢复（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #223221）；逐串命中 `preserve the database and any `-wal` and `-shm` files before attempting recovery`）→ 全文见 `references/knowledge-base.md` §r1594A-4；本行仅留路由。
 - **r1594B-6** 例行警告只记日志不打断对话；带指引的警告、重试状态与最终失败照常显示（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222772 / #222816）；逐串命中 `logs routine warnings about missing model metadata or an automatic switch from WebSockets to HTTPS instead of interrupting chat / warnings with extra guidance, retry status and final failures`）→ 全文见 `references/knowledge-base.md` §r1594B-6；本行仅留路由。
 - **r1594C-6** 连接失败要按原因给恢复步骤，不要一句通用失败（来源：openclaw releases 2026.12.15 §Other Bug Fixes（PR #215742）；逐串命中 `shows recovery steps instead of a generic failure for missing sessions, unsupported short links, missing device credentials, sign-in proxy errors and unreachable Gateways`）→ 全文见 `references/knowledge-base.md` §r1594C-6；本行仅留路由。
+- **r1598A-2** 代码执行报错要三件套：短摘录+脱字符定位、附部分输出、说明工具是否可能已执行（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #222969）；逐串命中 `Points agents to syntax errors in Code Mode with a short excerpt and a caret / Failure messages include any partial output and say whether tools may have run`）→ 全文见 `references/knowledge-base.md` §r1598A-2；本行仅留路由。
