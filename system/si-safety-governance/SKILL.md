@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.7
+version: 1.3.8
 module: SI
 modules: SI,EI
 ---
@@ -468,7 +468,6 @@ modules: SI,EI
 - **判重**：库内 `trace` 多处讲调用链，§r1500A-2 讲信任状态与凭据不进项目文件；本条给**九项字段集 + 不存 CoT + 采集即设计（含脱敏/采样/留存）**，重叠 <35%。
 - **提升层**：工具（日志字段 schema）/ 工作流（复盘前置条件）。触发词：run record、agent and release、trigger source、approvals、inspectable not chain-of-thought、collection redaction access sampling retention。
 ## r1506A-2 · 脱敏要设"下限"而不是"上限"：强制策略是地板、执行时才生效、存量不追溯（来源：docs.n8n.io《Redact execution data》，16,387 字符，2026-12-21 r1506A 实拉；逐串命中 `Enforcement sets a minimum redaction policy (a "floor") that applies everywhere` / `Enforcement applies when execution data is read` / `Workflow settings can't be weaker than the enforced scope` / `The scope controls whether you can reveal the data, not what you see when you open the execution` / `New workflows start at the floor` / `Existing workflow settings stay as they are` / `prevents revealing them, even for users with reveal access` / `preserving only the error type and HTTP status code`）
-
 - **★强制策略是地板不是天花板**：`Workflow settings can't be weaker than the enforced scope`。→ 判据：下级（流/项目）只能加严不能放宽；判断"这条到底会不会露"要看两层里**更严**的那层，而不是看流自己的设置。
 - **★在"读"的那一刻判定，且与 reveal 权限是两件事**：`Enforcement applies when execution data is read`；`The scope controls whether you can reveal the data, not what you see when you open the execution`。→ 判据：**打开就已遮**，reveal 只决定"能不能主动解开"；把 reveal 权限当成"默认可见"是最常见的误判。
 - **★存量不追溯，新建落在地板**：`New workflows start at the floor` / `Existing workflow settings stay as they are`。→ 判据：开启强制后老流照旧，别把"老流还露着"记成漏配；要么单列一轮迁移盘点，要么在文档里写明差异。
@@ -477,7 +476,6 @@ modules: SI,EI
 - **提升层**：工作流（策略分层与迁移盘点）／工具（reveal 与 floor 的区别）。触发词：redaction floor、minimum policy、can't be weaker、reveal scope、new workflows start at the floor、error metadata、production vs manual。
 
 ## r1517C-1 · 护栏四检查点与 fail-open 失效面（全文已下沉 references/knowledge-base.md 同名小节，r1536 正文预算下沉，零丢失）
-
 ## §r1536A · 日志注入 / 日志伪造 / CWE-117：外部输入写日志未中和，危害是完整性与不可抵赖（SI · 2026-12-22 实拉，MITRE CWE 5.1 + OWASP A09:2021 + OWASP Logging Cheat Sheet + vulhub + scyscan + SEI CERT IDS03-J ≥5 独立域一手；全文 `references/r1536A_CWE117日志注入.md`）
 - **★独点1·根因与 sink 分工**：CWE-117 逐字 `The product constructs a log message from external input, but it does not neutralize or incorrectly neutralizes special elements when the message is written to a log file`；攻击术语 Log forging，Base 级，ChildOf CWE-116、CanFollow CWE-93；后果落 Integrity / Non-Repudiation（伪造时间戳与条目掩盖痕迹、嫁祸、破坏自动解析、借下游日志处理工具 RCE），观察示例 CVE-2006-4624。与 §r894A（输入→HTTP 响应 sink）、§r823A（日志→JNDI sink，原文「不防非 Log4j 日志注入」）三道独立门。
 - **★独点2·参数化不等于已防**：OWASP Logging Cheat Sheet 逐字 `Do not use unstructured text log formats`（部分框架不把非结构化日志 CRLF 视为漏洞）+ `Parameterized logging alone does not prevent CR/LF log injection; use a structured encoder that escapes values correctly`；正解=结构化 JSON + 正确转义编码器 + 限长 + 跨信任域字段先校验（畸形字段安全替换并记校验失败，不丢整条安全事件）+ 一致输出编码与解码规范化（防 CWE-180/174）；`JsonTemplateLayout maxStringLength="500"` 只截字符串字符数，不封编码字节与总事件大小；SEI CERT `IDS03-J` 精确映射。
@@ -498,3 +496,4 @@ modules: SI,EI
 - 见 references/knowledge-base.md §r1581A-3（策略失效不报错只变宽，解析不到就走最严档）。
 ## r1582B-1 · 安全拦截不得用“换个模型再试”绕过，被拦原文仍留在历史里（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops OpenClaw trying another model when a plugin blocks a chat message` / `The original text stays in chat history and could be sent later` / `Start a new chat to leave it behind` / `A model you select during the check takes effect on the next message instead` / [#230619]；全文见 `references/knowledge-base.md` §r1582B-1，本行仅留路由）
 ## r1583A-2 · 工作区里可写的配置不得决定宿主的执行面与凭据面（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段；Yarn 四键与 managed Git worktree 两条）；逐串命中 `YARN_NPM_AUTH_TOKEN`／`GIT_SSH_COMMAND`／`managed Git worktree`；全文见 references/knowledge-base.md §r1583A-2，本行仅留路由）
+## r1583C-2 · 持久授权四条硬条件：单次弹窗、未答复不落盘、超时回落逐次审批、需重启才生效（来源：docs.openclaw.ai/releases/2026.12.15（Security · Approving commands 段，Always allow 授予条）；逐串命中 `at most once per chat and runtime`／`Denial, no answer or no approval route saves nothing`／`ten seconds`；全文见 references/knowledge-base.md §r1583C-2，本行仅留路由）

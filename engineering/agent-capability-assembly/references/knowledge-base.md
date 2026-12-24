@@ -599,3 +599,14 @@
 - **★验收方式**：用“清单里没有的工具能否被调到”来验证，而不是看配置里开关的名字写没写对。
 - **★权限前提也要一起收**：非 root 运行才谈得上受限；root 下任何工具面收窄都可被绕过。
 - **提升层**：工具（工具面收敛）／工作流（受限运行验收）／可复用 Skill（受限三件齐）。触发词：restricted run、allowlist、tool discovery、hooks。
+
+## r1583C-1 · 扩 worker 的工具面不等于扩协调者的工具面：两把独立许可，且必须逐一点名
+
+（来源：docs.openclaw.ai/releases/2026.12.15（Security and Privacy · Agent permissions 段，426,400 B / 38,706 词，2026-12-24 r1583C 实拉）；逐串命中 `delegateToolsWithoutOwnAllowlist`／`delegateToolsTo`／`allowAgents`）
+
+- **实证**：可让本地 worker 使用**协调者 allowlist 之外**的工具，而**不给协调者这些工具**（`agents.entries.<coordinator>.subagents.delegateToolsWithoutOwnAllowlist: true`）；同时 `allowAgents` **必须独立允许**协调者启动每个 worker；默认关；不覆盖 ACP、云 worker、CLI 交接。
+- **★判据**：**“谁能用某工具”和“谁能派活给谁”是两把锁**，要分别表态。把两件事合成一个开关，结果一定是其中一件被悄悄放宽。
+- **★扩权要逐一点名**：`delegateToolsTo` 里的每个 worker ID 都要先核过；该设置对**名单里所有** worker 生效，没有“只对新的那个”。名单即授权面，写进去就等于批了。
+- **★默认关 + 显式列举**：这类“worker 比协调者权限更大”的配置，默认值必须是关；开启时必须点名，不能通配（通配会让后来新增的 worker 自动继承扩权）。
+- **★边界要写清**：该开关**不覆盖** ACP、云 worker、经 CLI 的交接——它们的工具面另有规则；文档不写这句，读者会以为“开了就全局生效”。
+- **提升层**：工具（双授权）／工作流（委派名单评审）／可复用 Skill（两把锁清单）。触发词：subagent、工具下放、allowlist、委派。

@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.28.1
+version: 1.28.2
 agent_created: true
 module: VI
 modules: VI,KI
@@ -18,7 +18,6 @@ modules: VI,KI
 来源：GitHub `ruvnet/ruflo`·`docs/metaharness-user-guide.md`（19,607B，2026-12-09 r1189A 本轮经 GitHub 连接器实拉；逐串命中 `5-dim readiness scorecard` / `harnessFit` / `compileConfidence` / `taskCoverage` / `toolSafety` / `memoryUsefulness` / `estCostPerRunUsd` / `recommendedMode` / `denormalized fingerprint: {score, genome}` / `structural distance` / `introduced, cleared` / `cosine over 9 numerics` / `categorical over 4 enums` / `jaccard over agent_topology`）。
 
 ## 一、五维 readiness：把“能不能用”拆成五个可打分维度
-
 **做法**：每次体检给五项各打 0–100，再给出一个综合分；不要用一个总分掩盖短板。
 
 - **harnessFit（综合就绪度）**：五项加权后的总判断，只作索引，不替代分项。
@@ -30,7 +29,6 @@ modules: VI,KI
 同时记录两个决策字段：**estCostPerRunUsd**（跑一次的估算成本）与 **recommendedMode**（纯 CLI 够用，还是必须 CLI+MCP）。判据：**综合分高但 toolSafety 低，不能判“可上线”**；五项里任何一项低于自己的红线，先修该项再谈总分。提升层：工具（体检表）/ 工作流（升级前基线、升级后对照）。
 
 ## 二、审计记录要带指纹：没有指纹的“体检报告”无法比较
-
 **做法**：把一次体检固化成一条记录，至少包含 `timestamp`、五项分数、`genome`（配置类型/拓扑/风险等级等分类字段）、以及一个由 `score + genome` 组成的 **fingerprint**。下一次体检用同一口径再生成一条。
 
 比较两次记录时输出四件事：**worst 变化**（最严重项是否变差）、**per-component 状态**（每项升/降/持平）、**introduced**（新出现的问题）、**cleared**（已消失的问题），再加一个 **structural distance**（结构距离，0–1，越小越像）。
@@ -498,3 +496,4 @@ modules: VI,KI
 - **★模式是三字段联动的整体**：YOLO = `approvalPolicy: "never"` + `approvalsReviewer: "user"` + `sandbox: "danger-full-access"`；Guardian = `"on-request"` + `"auto_review"` + `"workspace-write"`。→ 判据：说"开了审批"前先核这三格；只改 `approvalPolicy` 而沙箱仍是 full-access，等于"每步问一句、然后全权执行"。
 - **★新模式吞掉旧覆盖，主机策略还能强制降级**：`tools.exec.mode: "auto"` 直接忽略 `approvalPolicy: "never"` 与 `sandbox: "danger-full-access"`；主机 requirements 禁止 YOLO 时运行时自动改用其允许的 guardian 值。→ 判据：排障先确认"哪一层最后说话"（模式 > 单字段覆盖 > 主机策略）。沙箱开启还会一并禁掉原生 Code Mode、用户 MCP、app 插件，改由 `sandbox_exec`/`sandbox_process` 提供能力——开沙箱是"换一套执行面"而非"给原执行面加围栏"。
 - **判重与提升层**：`approval-and-sandbox`、三字段联动、"mode 吞掉遗留覆盖" 全库 0 命中；与 r1542B-1（整轮降级）分工：那条讲策略不可自我实施时**能力面塌**，本条讲审批与沙箱**三格必须同组切换**。→ 工具（配置）／工作流（改前后各验一次）／可复用 Skill（三格核对表）。
+## r1583C-5 · 自检与自动修复的三条边界：环境可能不同、--fix 会按当前配置收窄、权限修复不等于消除暴露（来源：docs.openclaw.ai/releases/2026.12.15（Security · Security audits 段与 secrets audit 条）；逐串命中 `checks its own environment`／`openclaw security audit --fix`／`does not stop syncing`；全文见 references/knowledge-base.md §r1583C-5，本行仅留路由）

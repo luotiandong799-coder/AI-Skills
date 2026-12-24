@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.11
+version: 2.607.12
 agent_created: true
 module: VI
 modules: VI
@@ -119,9 +119,7 @@ modules: VI
 ## r1241C-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1245C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 ## r1249B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
-
 ## r1251C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
-
 ## r1253A-1 · 验收账本先行：GATES.md 每行 CHECK/EXPECT/EVIDENCE，判据只认声明的命令 oracle（来源：GitHub `Leonxlnx/unlazy` README（SHA `18f48c03dee2`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `Write the acceptance ledger first. Execute reviewed checks. Reverify returned work. Report only what the evidence supports.` / `A runnable gate passes only when its process exits 0 and EXPECT: matches combined output` / `The checker can prove only the command oracle you declare` / `print a success-only marker after all assertions pass` / `test an absence check against a known positive control` / `measure supplied figures instead of copying them into EXPECT:` / `--status is the only mode that is always non-executing` / `A valid abandonment is terminal handoff rather than success`）） · （全文已下沉 references/knowledge-base.md 同名小节，r1448B 正文预算下沉）
 
 ## r1255A-3 · 验收拆成两条互斥信道：代码审与像素审，再用哈希封印（来源：Aaryan1524/Visualize `README.md`，SHA bb506eed，2026-12-12 实拉）（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
@@ -498,3 +496,4 @@ modules: VI
 - 见 references/knowledge-base.md §r1581A-4（代码类规则只在 code span/fence 内生效，误报会改写文档）。
 ## r1582C-3 · “成功但空壳”是交付验收的独立一型：空文件、占位文案、缓存窗口重复请求（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Uploads to a Chrome session on another computer no longer look successful while delivering empty files` / `use the bundled MCP server or one that supports streaming localFilePaths` / `Allow space for temporary copies on the Gateway or browser node` / `Fixes web_fetch silently returning ‘Loading…’ on some JavaScript pages` / `Even a short, complete page can trigger an extra request per cache window` / `This retry skips requests with custom headers` / `using one folder per job in the temporary uploads directory` / `Nested folders under media/inbound remain unsupported`；全文见 `references/knowledge-base.md` §r1582C-3，本行仅留路由）
 ## r1583A-5 · 外部标识落盘前先做字符集映射：症状是“重试永远失败”，不是报错（来源：docs.openclaw.ai/releases/2026.12.14（Updates and Maintenance 段，session ID 非法字符条）；逐串命中 `colon or another character Windows cannot use`／`transcript export retries`；全文见 references/knowledge-base.md §r1583A-5，本行仅留路由）
+## r1583C-3 · “我读过”不等于“我可以发”：检视过的图片不自动共享，只有显式附件或自己生成的才外发（来源：docs.openclaw.ai/releases/2026.12.15（Security · Private images 段，Codex inspected images 条）；逐串命中 `no longer shares images just because it inspected them`／`MEDIA:<path>`／`explicit attachment`；全文见 references/knowledge-base.md §r1583C-3，本行仅留路由）

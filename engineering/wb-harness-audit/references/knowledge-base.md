@@ -530,3 +530,14 @@
 - **★模式是三字段联动的整体**：YOLO = `approvalPolicy: "never"` + `approvalsReviewer: "user"` + `sandbox: "danger-full-access"`；Guardian = `"on-request"` + `"auto_review"` + `"workspace-write"`。→ 判据：说"开了审批"前先核这三格；只改 `approvalPolicy` 而沙箱仍是 full-access，等于"每步问一句、然后全权执行"。
 - **★新模式吞掉旧覆盖，主机策略还能强制降级**：`tools.exec.mode: "auto"` 直接忽略 `approvalPolicy: "never"` 与 `sandbox: "danger-full-access"`；主机 requirements 禁止 YOLO 时运行时自动改用其允许的 guardian 值。→ 判据：排障先确认"哪一层最后说话"（模式 > 单字段覆盖 > 主机策略）。沙箱开启还会一并禁掉原生 Code Mode、用户 MCP、app 插件，改由 `sandbox_exec`/`sandbox_process` 提供能力——开沙箱是"换一套执行面"而非"给原执行面加围栏"。
 - **判重与提升层**：`approval-and-sandbox`、三字段联动、"mode 吞掉遗留覆盖" 全库 0 命中；与 r1542B-1（整轮降级）分工：那条讲策略不可自我实施时**能力面塌**，本条讲审批与沙箱**三格必须同组切换**。→ 工具（配置）／工作流（改前后各验一次）／可复用 Skill（三格核对表）。
+
+## r1583C-5 · 自检与自动修复的三条边界：环境可能不同、--fix 会按当前配置收窄、权限修复不等于消除暴露
+
+（来源：docs.openclaw.ai/releases/2026.12.15（Security · Security audits 段与 secrets audit 条）；逐串命中 `checks its own environment`／`openclaw security audit --fix`／`does not stop syncing`）
+
+- **实证三条**：①密钥缺失导致起不来时，告警指向 `openclaw secrets audit`（可离线跑），但明确提示**它检查的是自己的环境，可能与 Gateway 服务环境不同**；②`security audit --fix` 会**把 open group/topic 覆盖收窄到当前 allowlist**（包括那些你故意放开的分组），未确认的改动按错误报；③iCloud 一类的云存储同步：`--fix` 只能收紧权限，**不会停止同步**。
+- **★边界一：自检工具的环境 ≠ 被检对象的环境**。离线能跑的命令往往跑在“另一个 shell、另一套 env、另一个用户”下；结论只对那个环境成立。报告必须标明“在哪跑、看到的是哪套变量”。
+- **★边界二：`--fix` 是“按当前配置重写”，不是“恢复到正确状态”**。它会把“故意开放的例外”当成违规收窄——所以**修复前先审输入**（哪些开放是有意的），并接受“未确认的改动按错误处理”这一保守取向。
+- **★边界三：权限修复 ≠ 消除暴露面**。文件权限收紧后，云同步仍在把内容传出去；报告要把“已修”和“未修”分开写，并明确“这一步需要人手动做”。
+- **★判据问法**：这条自检如果在别的机器/别的用户下跑，结论还成立吗？`--fix` 会不会改掉我有意保留的例外？修完之后，数据还会不会从别的路径出去？
+- **提升层**：工具（自检的有效域）／工作流（修复前审输入、修复后分区报告）／可复用 Skill（自检三问）。触发词：security audit、doctor、--fix、自检。

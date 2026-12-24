@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.32
+version: 1.23.33
 agent_created: true
 module: SI
 modules: SI
@@ -232,7 +232,6 @@ description: >-
 - **与既有条分工**：既有条管 sentinel 形态、出网白名单与撤销顺序；本条管**执行期快照时点**与**两类访问模式的可读性差异**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（凭据变更后的验证时序）／工具（访问模式选型）／可复用 Skill（凭据变更检查单）。触发词：store snapshot、next reply、write-only、no reveal RPC、agent-readable env、64 KiB。
 ## r1506A-1 · 读侧可见性跟随凭据可用性：看得见"跑过"，看不见"跑出什么"（来源：docs.n8n.io《Understand executions》，2026-12-21 r1506A 实拉；逐串命中 `If an execution used a credential you can't use, n8n hides its data from you` / `You still see the execution's status and timing` / `This includes data that came back from a sub-workflow that used the credential, even when the parent workflow doesn't use it itself` / `The same rules apply to executions you read through the public API or the n8n MCP server`）
-
 - **★缺凭据只藏数据、不藏状态与耗时**：用了你没有的凭据的执行，数据对你隐藏，但**状态与耗时照常可见**。→ 判据：排障时"跑没跑、跑多久"和"它处理了什么"是两条独立可见度；看见 Failed 与时长，不等于有资格读输入输出。
 - **★遮蔽沿子流程向下传染，与父流自己用没用凭据无关**：`even when the parent workflow doesn't use it itself`。→ 判据：父流全用自有凭据也可能整段被遮；查"为什么这条全看不见"要往嵌套里查，别只盯父流节点。
 - **★三个入口同一套规则**：界面、public API、n8n MCP server 一致。→ 判据：**换接口不能绕过遮蔽**；给 agent 接 MCP 时，这条直接决定它读到的是空还是数据，别在提示词里许"能看全部执行记录"。
@@ -497,3 +496,4 @@ description: >-
 - **提升层：工具（限流作用域）／工作流（降级顺序：同账号换模型 → 等 → 人确认换账号）**。触发词：限流、429、限额、备用账号、转录、数据外发、降级范围。
 ## r1582B-3 · 撤销设备≠结束成员资格；无发送者的事件不得继承前成员权限（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions when OpenClaw ID was their only way to sign in` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions` / [#230130]；全文见 `references/knowledge-base.md` §r1582B-3，本行仅留路由）
 ## r1583B-1 · 凭据绑 registry 域：跨域验证/更新必须显式切域并出示该域凭据（来源：docs.openclaw.ai/releases/2026.12.11（Skills 段，ClawHub 凭据与私有 registry 条，56,392 B / 4,700 词，2026-12-24 r1583B 实拉）；逐串命中 `saved ClawHub credentials`／`another private registry`；全文见 references/knowledge-base.md §r1583B-1，本行仅留路由）
+## r1583C-4 · 轮换父密钥不失效派生配对：撤销要按角色最小化，清空设备会连可信配对一起删（来源：docs.openclaw.ai/releases/2026.12.15（Security · Gateway connections 段，轮换共享密钥后的配对复查条）；逐串命中 `after rotating a shared secret`／`independently paired CLI and node tokens remain valid`／`Clearing all devices`；全文见 references/knowledge-base.md §r1583C-4，本行仅留路由）

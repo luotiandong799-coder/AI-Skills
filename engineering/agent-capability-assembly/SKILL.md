@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.9
+version: 1.48.10
 modules: OI,KI
 agent_created: true
 module: OI
@@ -101,7 +101,6 @@ description: >-
 - **判据**：子 agent 里调提问工具没反应 ⇒ 它在非 primary 运行，改用文本或交回主会话；人答了但 agent 没继续 ⇒ 查那一回合是否已被新消息或授权变更顶掉。**判重**：`r1263B-2`／`r1282C-3` 讲“首答即闭、按钮即分支”的交互结局，本条讲**谁有权问、在哪问、没有提问面时怎么退**，重叠 <40%。**提升层**：工具（提问工具可得面）／工作流（交互降级预案）。
 
 ## r1402B-4 · 审批订阅是"逐次 opt-in"的临时面：重订阅不带即撤、准备期变化整段回滚、重放有界且过期先对账（来源：同上页，同轮实拉；逐串命中 `Pass includeApprovals: true to also receive sanitized session.approval lifecycle events` / `The subscribe response then includes a bounded pending approvalReplay; it is authoritative when truncated is false` / `Reconnect requests for the same session and reviewer share a bounded, revision-checked replay` / `The opt-in is per subscribe call, not sticky: re-subscribing to the same session without includeApprovals: true removes an existing approval subscription` / `this opt-in requires operator.admin, or operator.approvals on a paired device` / `If visible approval state changes during preparation, the Gateway returns UNAVAILABLE and rolls back the provisional subscription so the client can retry` / `Expired approvals are reconciled before selecting the pending replay` / `Approval activity outside that session and reviewer does not invalidate the replay`）
-
 - **★审批事件是"订阅时才存在"的临时面**：不传 `includeApprovals: true` 就收不到；**它不是粘性状态**——同一会话重订阅时漏掉该参数，等于**主动撤掉**已有审批订阅。
 - **★权限比读会话高一档**：该 opt-in 除了会话读权，还要 `operator.admin`，或在配对设备上具备 `operator.approvals`。
 - **★重放要"有界 + 带修订校验"**：订阅回包里带一批待批 `approvalReplay`，`truncated:false` 才算权威；同会话同审阅者的重连共享有界重放，按修订校验取用。
@@ -111,7 +110,6 @@ description: >-
 - **提升层**：工作流（人机审批接入）/ 可复用 Skill（订阅式审批检查单）。触发词：includeApprovals、approvalReplay、revision-checked、not sticky、operator.approvals。
 
 ## r1402C-2 · 能力装配的所有权分割：核心管编排/回退/配置/凭据，插件只管厂商行为；扩展必须"类型化可选"（来源：docs.openclaw.ai `plugins/architecture-internals/runtime-helpers.md`，8,341 B，2026-12-17 r1402C 实拉；逐串命中 `Keep TTS policy, fallback, and reply delivery in core` / `Use speech providers for vendor-owned synthesis behavior` / `Keep orchestration, fallback, config, and channel wiring in core` / `Keep vendor behavior in the provider plugin` / `register one typed media-understanding provider instead of a generic key/value bag` / `Additive expansion should stay typed: new optional methods, new optional result fields, new optional capabilities` / `toolsAlsoAllow accepts exact, uniquely owned tool names registered by the calling plugin. Core and ambiguous names are rejected` / `It is additive to the normal profile, but operator allowlists and denies remain authoritative` / `OpenClaw only honors those override fields for trusted callers` / `Untrusted plugin subagent runs still work, but override requests are rejected instead of silently falling back` / `Plugin-created subagent sessions are tagged with the creating plugin id ... may delete those owned sessions only; arbitrary session deletion still requires an admin-scoped Gateway request`）
-
 - **★一条分界线切两类代码**：**策略/回退/配置/凭据/通道编排留在核心**，**厂商特有行为留在插件**。→ 判据：同一个回退逻辑在核心和一个插件里各写一遍 ⇒ 早晚两套口径；插件里出现凭据解析 ⇒ 越界。
 - **★扩展只能"类型化可选"**：加能力用**新的可选方法 / 可选返回字段 / 可选能力**，不要塞进**泛型 key/value 包**；媒体理解要"一个带 capabilities 的类型化 provider"，不是一个万能字典。
 - **★覆盖权限只对可信调用者生效，且失败方向是"拒绝"**：不可信插件的 `provider`/`model` 覆盖请求**被拒而不是静默回落**；`toolsAlsoAllow` 只接受**调用方插件自己唯一拥有**的精确工具名，**核心工具与歧义名一律拒**，可加性之上 **operator 白名单/禁用仍最高**。
@@ -498,3 +496,4 @@ description: >-
 - **提升层：工具（标识解析）／可复用 Skill（命名解析检查项：归一化、歧义、候选 ID）**。触发词：同名、歧义、取第一个、大小写、标点、ID 提示、目标解析。
 ## r1582B-4 · 重新审批要把“新增了哪些能力”摆出来，而且必须有可比的旧清单（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Shows which new capabilities a node requests when it needs approval again, even if its commands have not changed` / `OpenClaw marks additions only when it has the previously approved list to compare against` / [#229641]；全文见 `references/knowledge-base.md` §r1582B-4，本行仅留路由）
 ## r1583A-3 · 受限运行要同时关掉“工具发现”和“工作区钩子”，只给显式清单（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Gemini CLI 受限运行条）；逐串命中 `restricted Gemini CLI runs`／`tool discovery`／`workspace hooks`；全文见 references/knowledge-base.md §r1583A-3，本行仅留路由）
+## r1583C-1 · 扩 worker 的工具面不等于扩协调者的工具面：两把独立许可，且必须逐一点名（来源：docs.openclaw.ai/releases/2026.12.15（Security and Privacy · Agent permissions 段，426,400 B / 38,706 词，2026-12-24 r1583C 实拉）；逐串命中 `delegateToolsWithoutOwnAllowlist`／`delegateToolsTo`／`allowAgents`；全文见 references/knowledge-base.md §r1583C-1，本行仅留路由）
