@@ -522,3 +522,12 @@
 - **★三档处置**：① 依赖**有界可达**（密钥已在路上）→ 挂起但设上限，超时给终态；② 依赖**无界**（对端可能永不给）→ 隔离到旁路队列，主队列照跑；③ 依赖**已失效**（对端撤了、密钥作废）→ 立刻给终态，别挂着装活。
 - **判据**：队列里出现“某条从早等到晚”的时候，先问它缺的是自身重试还是外部事件；**缺外部事件的不许占队头**，缺自身重试的才按退避排。
 - **提升层**：工具（队列让位与旁路）／工作流（乱序的显式代价）／可复用 Skill（阻塞级联排查）。触发词：队头阻塞、head-of-line、解密密钥、Matrix、乱序、跨重启保留、旁路队列。
+
+## r1582C-4 · 身份保真四则：转发不继承 owner、批量不抹平发送者、广播只给有读权限者、群规则不压个人覆盖（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `forwarded Android notifications cannot inherit human owner authority` / `inline widget prompts cannot execute operator commands` / `large inbound batches over 16 messages preserve linked sender roles` / `heartbeat broadcasts stay restricted to read-capable operators` / `IRC groups honor toolsBySender overrides instead of falling back to group rules` / [#210082] / [#210098] / [#210111]）
+
+- **★“转发”不是“本人”**：转发进来的 Android 通知**不得继承人类 owner 权限**——转发链只传内容，不传身份。→ 判据：**消息来源与人是谁要分开判**；凡“经由第三方通道进来”的内容，权限按**通道**算，不按内容里声称的人算。
+- **★批量不得抹平发送者**：**超过 16 条**的大批量入站消息**必须保留每条各自的 sender 角色**。→ 判据：批处理合并（限流、聚合、分页）时，**身份字段要跟着每一条走**，不能取批的“代表身份”。
+- **★广播只给有读权限的人**：心跳/广播类消息限定给**具备读权限的 operator**。→ 判据：广播是最容易越权的出口——它的受众判定不能沿用“所有在线会话”。
+- **★更具体的规则优先于群级规则**：IRC 群必须尊重 `toolsBySender` 覆盖，**不得回落到群级规则**。→ 判据：**覆盖规则失效时默认应是“更严”的方向**，回落到群级（通常更宽）就是提权。
+- **★四则同源**：都是“载体（转发/批量/广播/群）不得把身份压平”。→ 判据：任何“为了吞吐或便利而合并上下文”的地方，都要单独问一句**身份还在不在**。
+- **提升层**：工作流（身份保真四问）／工具（批量与广播的权限绑定）／可复用 Skill（入口权限评审表）。触发词：forwarded notification、owner 权限、toolsBySender、批量 16 条、sender 角色、heartbeat broadcast、群规则回落。

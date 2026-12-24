@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.30
+version: 1.18.31
 agent_created: true
 module: SI
 modules: SI
@@ -121,7 +121,6 @@ description: >-
 - **提升层**：工具（通道能力面与错误码语义）／工作流（对外接口能力清单）／可复用 Skill（"把 agent 接出去前的七问"）。
 
 ## r1400A-1 · MCP 接入两形态：挂人的窗口 vs 自起无窗口；授权按“变更类工具”逐次问、可会话级批量（来源：GitHub `Zaneris/passenger`·`README.md`，SHA `b4727aa72a1a4ed75fb0c106b9841a7e946f9861`，2026-12-17 r1400A 经 GitHub MCP 实拉；逐串命中 `--mcp-attach` / `--mcp FOLDER` / `joins the window you have open over the folder the agent works in` / `it never joins a window on another folder` / `asks you before it lets an agent in (Allow, Don't allow, or Always for this folder)` / `asks again before each call of a tool that changes anything` / `Allow Once for that call, or Allow for This Session` / `An agent about to make several changes can ask once for every tool` / `Deny keeps each tool asking` / `A question not answered within two minutes comes back to the agent as nobody having answered` / `It asks nothing, so it suits an agent you leave to work while you are away`）
-
 - **★两种接入形态，选哪个等于“要不要共享人的现场”**：`--mcp-attach` 加入你已开的那个窗口（agent 的断点与停点显示在你的编辑器里、运行出现在你的 Run 窗口），首次调用会打开该文件夹；`--mcp FOLDER` 起一个属于 agent 自己的无窗口实例，什么都不问、适合你离开时让它单独干活。
 - **★加入是同目录强绑定**：从不加入别的文件夹上的窗口；多个窗口时用 `--mcp-attach PID` 指定其中一个。
 - **★授权分两层，粒度不同**：窗口级是“要不要让 agent 进来”（Allow / Don't allow / Always for this folder）；工具级**只在改动类工具上逐次问**（Allow Once 本次 / Allow for This Session 本会话直到断开）。
@@ -497,3 +496,4 @@ description: >-
 - **自动消息收紧**：自动化的“自我介绍/问候”类消息**不附本地文件**——这类消息无人逐个确认附件，风险最高。
 - **提升层：工具（附件权限过滤）／工作流（部分失败的三段式回报：正文 + 已附 + 未附原因）**。触发词：附件、相对路径、读权限、房间、部分失败、自动消息。
 ## r1582A-1 · 队头阻塞的破法：缺外部依赖的消息必须让位，乱序代价要写明（来源：docs.openclaw.ai/releases/2026.12.17.md（114,456 B / 10,644 词，2026-12-24 r1582A 一手实拉）；逐串命中 `Fixes readable Matrix messages getting stuck behind a message waiting for decryption keys` / `keeps the older message across restarts and may process it after newer ones when the keys arrive` / [#227420]；全文见 `references/knowledge-base.md` §r1582A-1，本行仅留路由）
+## r1582C-4 · 身份保真四则：转发不继承 owner、批量不抹平发送者、广播只给有读权限者、群规则不压个人覆盖（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `forwarded Android notifications cannot inherit human owner authority` / `inline widget prompts cannot execute operator commands` / `large inbound batches over 16 messages preserve linked sender roles` / `heartbeat broadcasts stay restricted to read-capable operators` / `IRC groups honor toolsBySender overrides instead of falling back to group rules` / [#210082] / [#210098] / [#210111]；全文见 `references/knowledge-base.md` §r1582C-4，本行仅留路由）

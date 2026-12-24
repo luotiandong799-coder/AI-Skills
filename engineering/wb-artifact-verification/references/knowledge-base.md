@@ -7831,3 +7831,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - 通用化：`eval` / `exec` / 危险调用这类**代码语义规则**天然依赖“这是代码”的前提；把作用域收窄到语法节点（code span / fence / 语言标注块）比加白名单更稳——白名单会随文案变化腐烂。
 - 反向判据：如果某条规则在纯散文里也会命中，那它要么是**文案规则**（该单独分一类），要么是误报。
 - **提升层：工具（校验器作用域）／可复用 Skill（检查器设计原则：规则×文件类型矩阵）**。触发词：静态检查、误报、code span、fenced block、eval 检查、检查器设计。
+
+## r1582C-3 · “成功但空壳”是交付验收的独立一型：空文件、占位文案、缓存窗口重复请求（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Uploads to a Chrome session on another computer no longer look successful while delivering empty files` / `use the bundled MCP server or one that supports streaming localFilePaths` / `Allow space for temporary copies on the Gateway or browser node` / `Fixes web_fetch silently returning ‘Loading…’ on some JavaScript pages` / `Even a short, complete page can trigger an extra request per cache window` / `This retry skips requests with custom headers` / `using one folder per job in the temporary uploads directory` / `Nested folders under media/inbound remain unsupported`）
+
+- **★验收要判“内容到没到”，不是“调用成没成”**：跨机上传曾**报成功却送的是空文件**。→ 判据：**回执是接口层的说法，字节数是事实层的证据**；凡跨进程/跨机搬运，验收必须落到目的端实际大小与哈希。
+- **★跨机上传要求协议支持流式路径**：显式 Chrome 端点（含 localhost）必须用**支持流式 `localFilePaths` 的 MCP server**，并**在 Gateway 或浏览器节点预留临时副本空间**。→ 判据：没有流式能力 + 没有临时空间 = 空文件风险，不是“偶发”。
+- **★占位文案是另一种空壳**：`web_fetch` 会在某些 JS 页**静默返回 “Loading…”** 当正文。→ 判据：把 `Loading…`／`请稍候`／骨架屏文案列为**已知占位串**，命中即判“未取到内容”，转浏览器或换 provider。
+- **★缓存窗口会多打一次请求**：短而完整的页面也可能在一个缓存窗口内**触发额外一次请求**；带自定义 header 的重试会被跳过。→ 判据：**重试次数与缓存窗口耦合**，排障时别把“多一次请求”当重复 bug。
+- **★同名上传用“一作业一目录”隔离**：临时上传目录里按 job 建子目录，`media/inbound` 下**不支持嵌套目录**（这条边界要记住，别往那儿放层级）。
+- **提升层**：工具（流式上传与临时空间）／工作流（验收三查：大小/哈希/占位串）／可复用 Skill（空壳成功清单）。触发词：空文件、上传成功但 0 字节、Loading…、占位文案、streaming localFilePaths、同名上传、一作业一目录。

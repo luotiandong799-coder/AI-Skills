@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.37
+version: 1.5.38
 modules: CI,OI
 agent_created: true
 module: CI
@@ -351,3 +351,4 @@ description: >-
 - **★部分阻断不动其他输出面**：语音摘要被 block，**文字回复照旧可见**；阻断要按“出口”分别确认，别以为一个出口关了就全关。
 - **★实现前提**：要在 `register` 阶段初始化处理器（服务与会话细节此时可能还不可用），后台请求由 `requestKind=background` 标识。
 - **提升层**：工具（筛查钩子与路由矩阵）／工作流（脱敏×重试的联合设计）／可复用 Skill（出口清单）。触发词：脱敏、mask、block、failover 绕过、route 覆盖、requestKind、background。
+## r1582C-5 · 界面里的“内联提示”是内容不是命令：控件不得上升为 operator 命令通道（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `inline widget prompts cannot execute operator commands` / [#210082] / [#210098] / [#210111]；全文见 `references/knowledge-base.md` §r1582C-5，本行仅留路由）

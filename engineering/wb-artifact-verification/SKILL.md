@@ -1,13 +1,12 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.9
+version: 2.607.10
 agent_created: true
 module: VI
 modules: VI
 ---
 # 生成物验证（独立 oracle + 差分 + 变异测试）
-
 三层检查清单
 ### A. 生成层（结构/契约）
 - 存在性 + sha256 + 行数（可溯源）
@@ -119,7 +118,6 @@ modules: VI
 ## r1240C-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1241C-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1245C-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
-
 ## r1249B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
 ## r1251C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
@@ -498,3 +496,4 @@ modules: VI
 ## r1581A-4 静态检查要按文件类型收窄作用域：md 里散文不是代码
 
 - 见 references/knowledge-base.md §r1581A-4（代码类规则只在 code span/fence 内生效，误报会改写文档）。
+## r1582C-3 · “成功但空壳”是交付验收的独立一型：空文件、占位文案、缓存窗口重复请求（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Uploads to a Chrome session on another computer no longer look successful while delivering empty files` / `use the bundled MCP server or one that supports streaming localFilePaths` / `Allow space for temporary copies on the Gateway or browser node` / `Fixes web_fetch silently returning ‘Loading…’ on some JavaScript pages` / `Even a short, complete page can trigger an extra request per cache window` / `This retry skips requests with custom headers` / `using one folder per job in the temporary uploads directory` / `Nested folders under media/inbound remain unsupported`；全文见 `references/knowledge-base.md` §r1582C-3，本行仅留路由）

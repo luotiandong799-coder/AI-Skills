@@ -13262,3 +13262,21 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 ## r1579C-1 · 检查点是 best-effort，不是权威（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Model-written state is best-effort` / `depends on retained history and permitted tools`；与之互补的 r1177C-2 已落九段结构本身，本条只补"它的可信度边界"）：九段检查点由模型撰写，完整性取决于**还剩多少历史**与**允许用哪些工具**——历史被裁、工具被禁，模型只能漏项或写"不确定"。判据——**① 检查点里的结论要能追到原文/文件**，追不到就标"未经核实"；**② 恢复会话先校验关键事实**（目标、待办、关键路径）再继续，不把检查点当真值直接往下跑；**③ 需要零丢失的场景不能只靠检查点**，另存文件或索引；**④ 缺项按"未知"处理**，不按"无此事项"。反例：把检查点当权威，接着删掉它没提到的待办。**提升层：模型（自述状态的置信边界）／工作流（恢复前校验）**。触发词：best-effort 检查点、九段状态、恢复校验、工具受限漏项。
+
+## r1582C-1 · 空闲预压缩默认已翻转为开：资格门是 150k + 两次缓存刷新，费用照收，且要纠正旧口径（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Summarizes eligible long conversations by default while you’re away` / `With keep-warm and built-in compaction enabled, this starts at 150,000 prompt tokens after two cache refreshes, except in direct chats with a native memory provider` / `Background model usage can cost money even if you never return` / `Set agents.defaults.compaction.idle to false to opt out` / `models with unpriced cache writes may get more keep-warm requests` / `This is on by default for eligible chats` / `The last request must include at least 150,000 tokens, and the model must support keeping the chat ready in the background`）
+
+- **★口径纠正（本条取代旧表述）**：此前 KB 记的是“`compaction.idle` 默认关”。12.12 起**对符合条件的会话默认开**——`Summarizes eligible long conversations by default while you’re away`。旧口径会让人以为不配置就不会后台花钱，实际相反。→ 判据：装配后第一件事是确认 `agents.defaults.compaction.idle`，不是假设它关着。
+- **★资格门是双条件**：**最后请求 ≥ 150,000 prompt token**，且 **keep-warm 与内置压缩都开启**、模型**支持后台保活**；满足后**在两次缓存刷新之后**才启动。**例外**：与原生记忆 provider 的直聊不走这条路。→ 判据：小会话不会被后台摘要；这正是“资格门”而非“超过阈值就压”。
+- **★费用与你的在场无关**：原文直说后台模型用量**即使你永远不回来也可能计费**。→ 判据：把空闲压缩当**预付费的延迟优化**，不是免费节能；团队/个人都要先算“值不值”。
+- **★未定价 cache 写入的模型会被更频繁地 keep-warm**：原文明确这类模型可能收到更多保活请求——**成本会以你没预期的方式偏移**。→ 判据：换模型前先确认 cache 写入是否定价。
+- **★退出开关只有一个**：`agents.defaults.compaction.idle = false`。没有“只对小会话关闭”的中间档。
+- **提升层**：工具（开关与资格门）／工作流（后台成本的预算口径）／可复用 Skill（空闲压缩决策表）。触发词：idle compaction、150,000 token、两次缓存刷新、keep-warm、后台计费、compaction.idle。
+
+## r1582C-2 · 压缩的时序三边界：新消息不作废已完成摘要、工具返回后不得丢任务态、不得连锁压（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Lets idle compaction reuse a finished summary when you return after the prompt cache expires, even if new messages arrived or the provider reported no cache hit` / `New messages stay intact` / `Pending summaries don’t survive a restart` / `Fixes built-in compaction discarding a finished summary when new messages arrive on the same branch` / `The agent keeps those messages in full after the summary` / `If earlier history changed, OpenClaw explains when to retry /compact` / `Fixes agents losing the current task, follow-up instructions and tool results when a context engine shortens a conversation after a tool finishes` / `Summarized results leave room for earlier messages without immediately triggering another compaction`）
+
+- **★新消息到达不作废已完成的摘要**：摘要照用，**其后的新消息原样完整保留**（不塞进摘要）。原文修的正是“同一分支来新消息就把完成摘要丢掉”。→ 判据：**摘要的边界是消息锚点**，不是“最新状态”；锚点之后的内容一律全文保留。
+- **★复用不看缓存命中**：缓存过期后回来仍可复用**已完成**的摘要，**即使 provider 报 no cache hit**。→ 判据：判断能不能复用，看的是**摘要是否完成**，不是缓存是否热。
+- **★进行态不持久**：**pending 摘要不跨重启**。→ 判据：重启后别去找“半个摘要”，直接重压；把 pending 当已完成是最常见的错。
+- **★工具返回后压缩不得丢任务态**：原文修的是“上下文引擎在工具完成后压缩，把当前任务、后续指令、工具结果丢了”。修法是让**被摘要的结果给早前消息腾位置**，且**不立即再触发一次压缩**。→ 判据：**一次压缩之后必须留出不触发第二次的余量**；否则“压完立刻又爆”会把刚压进去的东西再压一遍。
+- **★更早历史变了要显式说重试时机**：原文在检测到“更早的历史已改变”时会**说明何时重试 `/compact`**，而不是静默给一份对不上的摘要。
+- **提升层**：工作流（压缩时序）／工具（锚点与余量）／可复用 Skill（压缩边界检查表）。触发词：idle 摘要复用、新消息完整保留、pending 不跨重启、工具返回后压缩、连锁压缩、/compact 重试。
