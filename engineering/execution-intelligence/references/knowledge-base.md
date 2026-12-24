@@ -301,3 +301,14 @@
 - **★退化输出单独收口**：工具调用里无限重复空白会被截停、最多重试一次，仍失败即以 `degenerate_output` 结束本轮——本轮早前动作可能已完成，续跑前先核实。
 - **判重**：与 `ei-reliability` 四·有界重试/抖动/DLQ 分工——那些管"重几次、退多久"，本条管**可重试性判定**（哪些动作根本不许重试、重试从哪续），重叠约 35%、独有增量 >60%。
 - **提升层**：模型（续跑提示里的"先核实未知结果"）／工具（重试上限分层）／工作流（不可重试动作清单）。触发词：provably never started、lost response、push/pull never retried、resume from saved transcript、unfinished tool call never runs、degenerate_output。
+## r1585A-3 · 子进程结束看退出码不看流关闭；诊断只留“有界且脱敏”的尾巴
+
+（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Other Bug Fixes 段；逐串命中 `shutdown hang on Bun when a worker’s error output splits a UTF-8 character across writes` / `could keep waiting even after the worker had exited` / `keeps up to 2 KiB of redacted diagnostics`）
+
+- **实证**：worker 的 stderr 把同一个多字节字符切在两次 write 之间，主进程等到“错误流关闭”才认为结束，于是进程早已退出、等待方还在挂。
+- **★判据：结束判据只能是进程退出（退出码/信号），流关闭最多算“输出可能完了”**——两者不可互换；以流关闭当结束，遇到半截字符/句柄泄漏就永久挂起。
+- **★流式解码必须增量缓冲**：跨块的多字节字符先攒再解，禁止按块独立 decode（会产出替换字符并污染判断）。
+- **★诊断要“有界 + 脱敏”**：保留最后 2 KiB 脱敏输出足够定位，无限攒 stderr 会把内存与日志一起拖垮。
+- **★验收**：把一段 UTF-8 中文按字节切成奇数次 write 喂进去，等待方必须在进程退出后立刻返回，且不出现替换字符。
+- **提升层**：工具（子进程收尾与增量解码）／工作流（等待判据）。触发词：流关闭不等于结束、退出码、跨块多字节、增量解码、有界诊断、2 KiB、挂起。
+

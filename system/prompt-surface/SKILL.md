@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.39
+version: 1.5.40
 modules: CI,OI
 agent_created: true
 module: CI
@@ -353,3 +353,11 @@ description: >-
 - **提升层**：工具（筛查钩子与路由矩阵）／工作流（脱敏×重试的联合设计）／可复用 Skill（出口清单）。触发词：脱敏、mask、block、failover 绕过、route 覆盖、requestKind、background。
 ## r1582C-5 · 界面里的“内联提示”是内容不是命令：控件不得上升为 operator 命令通道（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `inline widget prompts cannot execute operator commands` / [#210082] / [#210098] / [#210111]；全文见 `references/knowledge-base.md` §r1582C-5，本行仅留路由）
 ## r1583B-3 · 策略检查放在处理链最前端：音频规则先于“语音里是否提到我”，转录一发生就要守会话规则（来源：docs.openclaw.ai/releases/2026.12.11（Messaging 段，WhatsApp/Discord 音频规则与早期转录条）；逐串命中 `Applies your audio rules before checking voice notes`／`during early transcription`；全文见 references/knowledge-base.md §r1583B-3，本行仅留路由）
+## r1585A-1 · 保留命令与普通消息同形时只能走一条通道，且必须可观测（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `Fixes “wait” stopping an active chat instead of being sent as a message`）
+
+- **实证**：`wait` 既是停止当前回应的命令词，也是常见的普通留言，旧实现一律当命令处理，用户想发“等我一下”的消息被吞掉。
+- **★判据：同形冲突按“整条输入精确等于该词 + 上下文允许”裁定，且只走一条通道**——要么执行、要么作为消息发出，不允许“先执行顺带发”或“既不执行也不发”。
+- **★带任何附加文本即降级为普通消息**：命令通道只接受裸词；“wait 一下我看看日志”是消息，不是命令。
+- **★通道选择必须可观测**：回执/日志要说清走了哪条，否则用户无法判断消息是否到达。
+- **★正反用例成对写**：裸词→命令、带附加文本→消息、上下文不允许时（如已在停止中）裸词也应回执“已停止，未发送”。
+- **提升层**：工作流（输入消歧与回执）／可复用 Skill（保留词清单与降级规则）。触发词：保留词、同形冲突、wait、命令吞消息、单通道裁定、降级为消息。

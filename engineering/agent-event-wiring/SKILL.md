@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.29
+version: 1.18.30
 agent_created: true
 module: EI
 modules: EI
@@ -76,7 +76,6 @@ description: >-
 - **★提升层**：工具（事件契约设计）+ 工作流（可重放日志）。触发词：stable business id、latest unfinished、one start per kind-id、branded id。
 
 ## r1345A-2 · 只拿到 update 就不造状态：pending 等起点，checkpoint 兜底，禁止扫描无关事件反推（来源：同上；逐串命中 `Update-only evidence stays pending until its start is loaded` / `If the current history window contains only updates, the assembler keeps a pending Context and builds no State until an older page supplies the start` / `If the product must render before the start is loaded, a terminal or checkpoint event must carry enough whole fallback state for the Definition to build that result directly; do not recover it by scanning unrelated events` / `Each delta must carry the stable id and produce deterministic State when replayed in ascending log seq; it must not depend on live-only memory`）
-
 - **★缺起点就等，不要启发式补**：当前窗口只有 update 时，保留 pending 上下文、**不出状态**，等更早一页把 start 送来再初始化——"先用邻近事件猜一个起点"会让同一段历史在不同翻页顺序下算出不同结果。
 - **★必须首发可见就靠整值 checkpoint**：产品要求 start 未到就能渲染时，由终态事件或 checkpoint 携带足够的整值兜底状态，Definition 直接拿来构建；**禁止靠扫描无关事件反推**。
 - **★每条 delta 必须可重放**：带稳定 id、按升序 `log seq` 重放能得出同一状态、不得依赖只在运行期存在的内存——把"当前进程里记得的东西"混进 delta，换页或重连后结果就漂移。
@@ -84,7 +83,6 @@ description: >-
 - **★提升层**：工作流（分页 + 事件流的折叠纪律）+ 可复用 Skill（可重放增量三条件）。触发词：pending context、update-only tail、checkpoint fallback、deterministic replay。
 
 ## r1345A-3 · 追加一条事件的成本必须是 O(注册数)：前驱用 `reader.previous(kind)`，禁遍历窗口/上下文/节点（来源：同上；逐串命中 `call reader.previous<State>(kind) there instead of accepting a Context collection or scanning events` / `do not traverse the complete event window, every Context, context.matches, or the rendered Node collection on the normal append path` / `With D registered Definitions, one incoming scalar event or packed run performs D current-input matches and constant-time Context-key lookup after a match` / `If an older prepend later supplies a nearer predecessor, closes a previously unknown window gap, or revises the predecessor State, it reruns the dependent Context from start and replays its updates in ascending seq` / `Do not retain readers in State`）
-
 - **★正常追加 = D 次 match + O(1) 键查**（D=已注册 Definition 数）：Definition 代码不许在追加路径遍历完整事件窗口、全部上下文、`context.matches`、已渲染节点集合——"每条事件扫一遍历史"就是事件越多越慢、且正确性偷偷依赖遍历顺序。
 - **★要"之前那一条的状态"用 `reader.previous(kind)`**：汇编器会记下这条依赖；更早一页补上更近的前驱、合上窗口缺口、或修正前驱状态时，从 start 重跑该上下文并按 `seq` 升序重放更新。reader 不可存进 State（它只在 start 那一刻有效）。
 - **★三种存放各归其位**：累积事实 → State；同 Turn/Step 共享 → Location data；索引型前驱依赖 → `reader.previous`。混用任何一个，O(D) 立刻退化成 O(N)。
@@ -497,3 +495,4 @@ description: >-
 - 落地要点：交付标记与消息内容同一次写入（或同一事务），不能“先发后记”——先发后记在中间崩溃就会重发。
 - **提升层：工具（交付幂等标记）／工作流（重启恢复分类）**。触发词：重复回复、重启、交付幂等、恢复队列、已发送标记。
 ## r1584C-1 · 队列保序要按会话切，且永久失败的消息必须“摘链”否则队头永久阻塞（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段首条，130,102 B / 12,087 词，2026-12-24 r1584C 实拉）；逐串命中 `Keeps queued messages in order`／`waits for the earlier message in the same conversation without holding up other recipients`／`A permanently rejected message stops holding up the next one`；全文见 references/knowledge-base.md §r1584C-1，本行仅留路由）
+## r1585A-2 · 已投递是终态：旧历史晚到只能补空洞，不得把消息重新排回队列（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `delivered messages reappearing in the Chat queue when older history finishes loading after a live update`；全文见 references/knowledge-base.md §r1585A-2，本行仅留路由）

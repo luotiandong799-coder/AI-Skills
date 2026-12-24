@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.30
+version: 1.11.31
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -13,7 +13,6 @@ version: 1.11.30
 > 本文件是"何时调、怎么调、安全边界"的治理约定，不是工具本身。
 
 ## 一、定位
-
 execution_intelligence.py 不是每次对话必跑的工具，而是**复杂 / 确定性 / 多步骤 / 高风险**任务的规划与验证组件。它只做"已确定动作的保存、校验、复用与记账"，不代宿主跳过模型回调——真正的跳过由宿主按 `plan` 输出执行。
 
 ### 本质：执行治理层，不是又一个 AI 助手
@@ -48,7 +47,6 @@ EI 不负责替代大模型思考，也不负责生成答案；它帮助 Agent �
 3. EI 若规划逻辑不准确，反而可能增加执行成本——故坚持"先审计、后设计、再实施、最后验证"；GDR 仅在条件全满足时复用，不确定一律交回 LLM 重新判断。
 
 ## 二、触发条件（应主动评估并优先调用）
-
 满足任一即启用：
 
 1. 多步骤、存在依赖关系的复杂任务。
@@ -61,7 +59,6 @@ EI 不负责替代大模型思考，也不负责生成答案；它帮助 Agent �
 **默认不调用**：普通问答 / 翻译润色改写 / 简单资料查询 / 纯创意讨论 / 调用成本明显高于收益的简单操作。
 
 ## 三、执行流程
-
 1. 判断任务是否符合触发条件。
 2. 检查 EDG 规划输入（spec）与事实数据（facts）是否完整。
 3. 调用工具：`compile` → `plan` →（执行后）`certify` → `stats`。
@@ -498,3 +495,4 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★退化输出单独收口**：工具调用里无限重复空白会被截停、最多重试一次，仍失败即以 `degenerate_output` 结束本轮——本轮早前动作可能已完成，续跑前先核实。
 - **判重**：与 `ei-reliability` 四·有界重试/抖动/DLQ 分工——那些管"重几次、退多久"，本条管**可重试性判定**（哪些动作根本不许重试、重试从哪续），重叠约 35%、独有增量 >60%。
 - **提升层**：模型（续跑提示里的"先核实未知结果"）／工具（重试上限分层）／工作流（不可重试动作清单）。触发词：provably never started、lost response、push/pull never retried、resume from saved transcript、unfinished tool call never runs、degenerate_output。
+## r1585A-3 · 子进程结束看退出码不看流关闭；诊断只留“有界且脱敏”的尾巴（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Other Bug Fixes 段；逐串命中 `shutdown hang on Bun when a worker’s error output splits a UTF-8 character across writes` / `could keep waiting even after the worker had exited` / `keeps up to 2 KiB of redacted diagnostics`；全文见 references/knowledge-base.md §r1585A-3，本行仅留路由）
