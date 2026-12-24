@@ -360,7 +360,7 @@
 - **判重**：与 §r1575C-1（提交树==快照、失败留现场）同源同站，重叠约 55%；本条独有增量为「**可还原性验证**」「**指针态不可就地修补**」「**并发提交要重试**」三点，按增量判定合并保留。**提升层：输出校验（内容级验证）／可复用 Skill（备份验收清单）**。
 - 触发词：LFS 指针、假备份、读回内容、并发提交重试、别把凭据当库。
 
-## r1577A-4 · 删除前置检查：目录"混装"就停手，预览与真执行必须同一套检查（（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `Stops a reset before it deletes anything if the credentials folder also contains a workspace or database you're keeping` / `Move credentials to a separate location before trying again` / `The same check runs during previews and covers retired SQLite databases and leftover companion files`）
+## r1577A-4 · 删除前置检查：目录"混装"就停手，预览与真执行必须同一套检查（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `Stops a reset before it deletes anything if the credentials folder also contains a workspace or database you're keeping` / `Move credentials to a separate location before trying again` / `The same check runs during previews and covers retired SQLite databases and leftover companion files`）
 
 - **★重置类动作先验"作用域假设"**：工具默认"这个目录只放凭据"，一旦里面还混着要保留的工作区或数据库，**在删任何东西之前中止**，并给出"先分离再重试"的动作——不是"帮你挑着删"。
 - **★预览与真执行共用同一检查**：preview 跑一套、执行跑另一套，是最典型的"预览安全、执行危险"。判据：预览报的冲突集必须与执行时的拦截集完全同源。
