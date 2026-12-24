@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.25
+version: 1.23.26
 agent_created: true
 module: EI
 modules: EI,TI
@@ -497,3 +497,4 @@ modules: EI,TI
 
 - 见 references/knowledge-base.md §r1580A-2（批准的（可执行体、调用方式、参数、目录）四元组；仅路径权限最宽）。
 ## r1582B-5 · 审批前的命令解析必须引号感知：引号里的 `<<` 是文本，不是输入重定向（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Allowed commands also no longer trigger an extra prompt just because quoted text looks like shell input redirection` / `Quoted << text alone no longer triggers a prompt` / `Actual input redirection still follows the approval rules` / `Stops unattended Gateway commands from waiting for approval when the rules require an immediate refusal` / [#230674]；全文见 `references/knowledge-base.md` §r1582B-5，本行仅留路由）
+## r1583A-4 · 名称和地址不构成信任：本地 MCP 叫 openclaw、地址是回环，也不能自动批准（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Codex 本地 MCP 自动批准条）；逐串命中 `uses the name`／`local MCP server`／`automatically approving`；全文见 references/knowledge-base.md §r1583A-4，本行仅留路由）

@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.8
+version: 1.48.9
 modules: OI,KI
 agent_created: true
 module: OI
@@ -497,3 +497,4 @@ description: >-
 - 与“路由 first-match”分工：路由场景“第一个匹配独占请求”是对的（有序规则表）；**目标解析场景取第一个是错的**——前者是在规则表里选一条，后者是在同名的多个实体里蒙一个。
 - **提升层：工具（标识解析）／可复用 Skill（命名解析检查项：归一化、歧义、候选 ID）**。触发词：同名、歧义、取第一个、大小写、标点、ID 提示、目标解析。
 ## r1582B-4 · 重新审批要把“新增了哪些能力”摆出来，而且必须有可比的旧清单（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Shows which new capabilities a node requests when it needs approval again, even if its commands have not changed` / `OpenClaw marks additions only when it has the previously approved list to compare against` / [#229641]；全文见 `references/knowledge-base.md` §r1582B-4，本行仅留路由）
+## r1583A-3 · 受限运行要同时关掉“工具发现”和“工作区钩子”，只给显式清单（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Gemini CLI 受限运行条）；逐串命中 `restricted Gemini CLI runs`／`tool discovery`／`workspace hooks`；全文见 references/knowledge-base.md §r1583A-3，本行仅留路由）

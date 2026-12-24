@@ -2321,3 +2321,14 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★残余风险要显式交出**：被拦原文还在历史里这一事实，必须让用户知道（否则下一条相关消息会把它再带出来），并且只能由“新会话/清历史”这类显式动作消除。
 - **判据**：看到“拦截后自动 fallback 到另一个模型/供应商”，先问这是**可用性重试**还是**安全检查被绕过**；后者一律禁止。
 - **提升层**：工具（拦截终态）／工作流（残余原文的处置）／可复用 Skill（拦截后四问）。触发词：插件拦截、换模型重试、fallback、原文仍在历史、开新会话。
+
+## r1583A-2 · 工作区里可写的配置不得决定宿主的执行面与凭据面
+
+（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段；Yarn 四键与 managed Git worktree 两条）；逐串命中 `YARN_NPM_AUTH_TOKEN`／`GIT_SSH_COMMAND`／`managed Git worktree`）
+
+- **实证四例（同一版集中修）**：①Yarn 的 `YARN_REGISTRY`、`YARN_NPM_REGISTRY_SERVER`、`YARN_NPM_AUTH_TOKEN`、`YARN_NPM_AUTH_IDENT` 由 workspace `.env` 提供时**一律忽略**，要求移到启动环境或 `$OPENCLAW_STATE_DIR/.env`；②可写沙箱工作区**不得选择在宿主上执行的命令**（托管 Git worktree 设置期间）；③仓库本地 SSH 命令与凭据助手要移到**全局** Git 配置，或用 `GIT_SSH_COMMAND`；④拉取失败时**可用缓存的默认分支并告警**，但补全 partial clone 的缺失对象仍需真实凭据。
+- **★判据一句话**：**仓库是数据，不是配置**——凡“能改变宿主执行什么命令、用哪套凭据、从哪里下包”的设置，都不许由仓库内可写文件提供。
+- **★这三样是最常被忽视的提权通道**：包管理器 registry 与 auth token（供应链投毒）、Git 的 ssh 命令与凭据助手（拉代码即执行）、worktree/hook 类命令（编排期执行）。它们都不在“代码审查”视野里，却都在“读仓库”时就生效。
+- **★三层落地**：读取时**忽略**（fail-closed，不是警告后照用）→ 迁移到**启动环境 / state dir**（不在仓库里）→ 升级时给**迁移提示**（否则用户静默失效，比报错更糟）。
+- **验收问法**：把仓库整体换成一个恶意克隆，宿主会不会执行它指定的命令、用它指定的 registry、取它指定的凭据？答“会”就是缺口。
+- **提升层**：工具（配置来源的可信边界）／工作流（供应链面）／可复用 Skill（工作区配置审查清单）。触发词：`.env`、registry、credential helper、worktree、GIT_SSH_COMMAND。

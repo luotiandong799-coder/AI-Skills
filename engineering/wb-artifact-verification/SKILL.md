@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.10
+version: 2.607.11
 agent_created: true
 module: VI
 modules: VI
@@ -497,3 +497,4 @@ modules: VI
 
 - 见 references/knowledge-base.md §r1581A-4（代码类规则只在 code span/fence 内生效，误报会改写文档）。
 ## r1582C-3 · “成功但空壳”是交付验收的独立一型：空文件、占位文案、缓存窗口重复请求（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Uploads to a Chrome session on another computer no longer look successful while delivering empty files` / `use the bundled MCP server or one that supports streaming localFilePaths` / `Allow space for temporary copies on the Gateway or browser node` / `Fixes web_fetch silently returning ‘Loading…’ on some JavaScript pages` / `Even a short, complete page can trigger an extra request per cache window` / `This retry skips requests with custom headers` / `using one folder per job in the temporary uploads directory` / `Nested folders under media/inbound remain unsupported`；全文见 `references/knowledge-base.md` §r1582C-3，本行仅留路由）
+## r1583A-5 · 外部标识落盘前先做字符集映射：症状是“重试永远失败”，不是报错（来源：docs.openclaw.ai/releases/2026.12.14（Updates and Maintenance 段，session ID 非法字符条）；逐串命中 `colon or another character Windows cannot use`／`transcript export retries`；全文见 references/knowledge-base.md §r1583A-5，本行仅留路由）
