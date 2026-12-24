@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.17
+version: 1.225.18
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -235,7 +235,6 @@ modules: EI
 - **触发词**：breaks an existing client、spec→client、retired addresses、STAYS、豁免清单、双轨、迁移验收。
 
 ## r1280B-1 · 把"只联网到这几个出口"写成测试守门，而不是文档承诺（来源：GitHub `mksglu/context-mode`·`README.md`，SHA `85b89dba5c380b5f42eefd56076f24d8028e181a`，37K stars，2026-12-13 r1280B 经 GitHub contents API 实拉；逐串命中 `The guard test D-PRIVACY-NET-1 ... scans the source for HTTP clients, sockets, DNS lookups, git network calls and gh or npm spawns` / `It flags each new call site, so this table stays true` / `Doctor and the debug report remove secrets by their structure before they print` / `zero telemetry`）
-
 - **★"零遥测/只连四个出口"由测试守着，不靠自觉**：`D-PRIVACY-NET-1` 扫源码里的 HTTP 客户端、socket、DNS 查询、git 网络调用、gh/npm 子进程，**每出现一个新调用点就报警**（`It flags each new call site, so this table stays true`）。→ 判据：凡是"本工具只对外连 X"的声明，都要有一条扫源码的测试固定住；只写进文档的承诺，下个版本就会被悄悄破坏。
 - **★网络清单要写到"何时、由谁发起"**：原文四类——①`ctx_index` 抓 URL（由 agent 请求触发）；②`doctor` 读 npm dist-tags（`git ls-remote` 兜底）；③`upgrade` 跑 `npm i -g` 或 `gh issue create`；④安装/更新时走 agent 自己的命令。→ 判据：审计第三方技能/插件时，按这四类逐条问"触发条件是什么、能不能关"，比看一句"隐私友好"有用。
 - **★隐私清单是活文档**：测试通过＝清单仍真；测试失败＝要么改代码、要么改清单，二选一，不许放着。→ 判据：把"声明—测试"配成对，任何一侧漂移都会被 CI 抓到。
@@ -245,7 +244,6 @@ modules: EI
 
 
 ## r1283A-2 · 发布验收要验"用户真正装上的那个包"：包验收与源码 CI 分离，安装后再算一次树预算，首个失败不许降级（来源：docs.openclaw.ai `ci/release-validation/package-acceptance`（52,658 字符清洗正文），2026-12-13 r1283A 实拉；逐串命中 `normal CI validates the source tree, while package acceptance validates a single tarball through the same Docker E2E harness users exercise after install or update` / `installs that exact artifact through the public Linux installer under npm 12 in an isolated home/prefix, then verifies the CLI version and lifecycle-completion guard and enforces the installed-package tree budget` / `counts the root and every directory entry without following symlinks` / `Hardlinked paths count separately` / `per-platform optional-dependency variance` / `Selected lanes keep their first failure; callers cannot downgrade a failing test to a warning`；全库 `树预算` 0、`tree budget` 0）
-
 - **★源码 CI 与包验收回答两个问题**：前者问"这棵树对不对"，后者问"用户装上的那个 tarball 能不能用"（`validates a single tarball through the same Docker E2E harness users exercise after install or update`）。→ 判据：凡是要分发的产物，必须有一条**只吃产物、不吃源码树**的验收车道；只跑源码 CI 等于没验过安装包。
 - **★安装路径要用用户那条，且隔离**：通过**公开 installer**装进**隔离的 home/prefix**，再验 CLI 版本与生命周期完成守卫（`isolated home/prefix` / `lifecycle-completion guard`）。→ 判据：验收脚本自己 `npm pack && node index.js` 是假验收；它绕开了用户在装包时真正会踩的路径与残留。
 - **★完整性门单点校验，下游不重复全检**：解析处算 SHA-256 并写进步骤摘要，后续传输只比对该值、不重做整包检查（`does not repeat the resolver's full tarball check`），Docker 导入保留自己的完整校验。→ 判据：同一份完整性证据不要在多处重复计算，但**每一道跨边界的搬运都要有自己的对账**。
@@ -497,3 +495,4 @@ modules: EI
 ## r1579C-5 · 代码降级不会回退 `doctor --fix` 改过的配置：版本与配置要分别回滚（全文见 `references/knowledge-base.md` §r1579C-5，本行仅留路由）
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `configuration changes are not reversed automatically by a code downgrade`）：--fix 类工具会**就地改配置、迁移数据**；把代码降级后，配置仍是新格式，二者不配套就会出“程序在跑、行为不对”。判据——**① 回滚清单分三层**：代码 / 数据 / 配置，各有版本与回滚步骤；**② 回滚前先导出配置 diff**，否则无法分辨哪些字段是 --fix 改的；**③ “程序起来了但行为不对”先查配置版本**，不要继续降级；**④ 升级前留一份配置快照**，与数据快照同批。反例：降级后旧版读到新配置字段，静默用默认值覆盖用户设置。**提升层：工作流（回滚分层）／工具（配置快照）**。触发词：doctor --fix、配置不回退、三层回滚、配置快照。
 ## r1584A-2 · 重装/更新不许动用户的本地分支与未推送提交：用 detached checkout 取远端 commit（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，Git 重装与 marker 校验两条）；逐串命中 `resetting the local branch`／`unpushed commits`／`.openclaw-launcher`；全文见 references/knowledge-base.md §r1584A-2，本行仅留路由）
+## r1585C-5 · 发布目标不得被工作区可写配置重定向：目标地址属于发布方，不属于仓库（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Security and Privacy 段；逐串命中 `Blocks workspace Git settings that could redirect Gateway publishing to a different GitHub destination` / `Publishing now requires HTTPS`；全文见 references/knowledge-base.md §r1585C-5，本行仅留路由）

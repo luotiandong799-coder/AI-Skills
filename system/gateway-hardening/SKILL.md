@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.33
+version: 1.18.34
 agent_created: true
 module: SI
 modules: SI
@@ -144,7 +144,6 @@ description: >-
 - 提升层：**工具**（重放协议的配对规则）＋**工作流**（失败恢复时的重试边界）。触发词：synthetic error results、ambiguous extras dropped、occurrence-based pairing、aborted 占位不等于未运行、trim ID、异步结果归位。
 
 ## r1404A-2 · 失败告警的三层解析与事件归并：恢复只在成功完成时成立，跳过与投递未知都不算（来源：同上页 `cli/cron.md`，47,043 B，同轮实拉；逐串命中 `Failure notifications resolve in this order` / `with a 1-hour cooldown; the same unresolved failure repeats at most daily` / `Repeated failures with the same cause stay grouped into one incident across Gateway restarts` / `Successful completion clears the incident silently; the recovery stays in automation history` / `Skipped runs and unknown delivery outcomes do not count as recovery` / `delivery.bestEffort: true suppresses inherited/default execution alerts, but not an explicit per-job policy` / `Terminal one-shot failures bypass after` / `Operator cancellations and runs retired by a Gateway restart stay quiet` / `A failed run never disables a job` / `status: "ok" with completionStatus: "failed" does not increment the execution streak or backoff` / `An alert never retries the primary route that just failed`）
-
 - **★解析顺序固定三层**：作业 `failureAlert` → 作业 `delivery.failureDestination` 覆盖全局 `cron.failureAlert`（mode/channel/to/accountId）→ 作业主 announce 目标；三层都不落地才算"无路由"。
 - **★告警节流按"事件"不按"运行"**：首个失败即告警、1 小时冷却；同一未解决原因**最多每日一次**；跨 Gateway 重启同因**合并为一个 incident**，只有原因或目的地变了才可在冷却后另报。判据：同一故障刷屏 ⇒ 按运行次数计数了，没按 incident。
 - **★"恢复"的唯一证据是成功完成**：成功完成静默清除 incident，但恢复记录留在 automation history；**跳过运行、投递结果未知都不算恢复**——否则故障被一次"跳过"抹掉，人以为好了。
@@ -155,7 +154,6 @@ description: >-
 - **提升层**：工作流（故障告警运营）／工具（failureDestination 配置面）。触发词：failureAlert 三层、incident 归并、1-hour cooldown、skipped ≠ recovery、bestEffort、never retries failed route。
 
 ## r1405A-2 · 打包边界是硬约束：只准常规文件、限大小层数条目、确定性产物拒覆盖、包脚本与生命周期钩子一律拒（来源：同上批次实拉 `cli/templates.md`；逐串命中 `regular files only` / `at most 1 MiB per file, 20 MiB across bundled dependencies, 4,096 entries per folder, 4,096 selected bundled files in total, and 16 directory levels` / `Links, nonregular files, unsafe portable paths, overlapping bundled directories` / `Project validation rejects package scripts and lifecycle hooks` / `build` creates a deterministic `.tgz` and refuses to overwrite an existing file`）
-
 - **★依赖选择有六条硬顶**：只用**常规文件**、单文件 ≤1 MiB、内置依赖合计 ≤20 MiB、单目录 ≤4,096 条目、全局选中文件 ≤4,096、目录深度 ≤16 层；`.git` 与 `node_modules` 一律排除（大小写不敏感）；**链接、非常规文件、不安全可移植路径、重叠打包目录、技能身份或落地路径冲突**直接拒。
 - **★构建可控**：`create` **拒绝合并进非空目录**；`build` 产出**确定性 .tgz** 并**拒绝覆盖已有文件**；`validate` 与 `build` 接受项目目录符号链接但先解析到真实根。
 - **★包脚本是攻击面，校验期就拒**：项目校验**拒绝 package scripts 与生命周期钩子**——打包物不该在收件方机器上"装的时候自动跑"。
@@ -497,3 +495,4 @@ description: >-
 ## r1582C-4 · 身份保真四则：转发不继承 owner、批量不抹平发送者、广播只给有读权限者、群规则不压个人覆盖（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `forwarded Android notifications cannot inherit human owner authority` / `inline widget prompts cannot execute operator commands` / `large inbound batches over 16 messages preserve linked sender roles` / `heartbeat broadcasts stay restricted to read-capable operators` / `IRC groups honor toolsBySender overrides instead of falling back to group rules` / [#210082] / [#210098] / [#210111]；全文见 `references/knowledge-base.md` §r1582C-4，本行仅留路由）
 ## r1583B-4 · 替代标识不得参与按类型设计的校验：没有手机号时的 sender ID 不能当手机号去比白名单（来源：docs.openclaw.ai/releases/2026.12.11（Messaging 段，WhatsApp 群 sender ID 条）；逐串命中 `Keeps WhatsApp group sender IDs when no phone number`／`without treating the ID as a phone number for allowlist checks`；全文见 references/knowledge-base.md §r1583B-4，本行仅留路由）
 ## r1584A-5 · 显式断开要终止“链式”后续调度：在飞的一次可完成，但不得再排下一次（来源：docs.openclaw.ai/releases/2026.12.8（Native Apps 段，iOS 断开后仍排后台刷新条）；逐串命中 `explicitly disconnect`／`chaining another`；全文见 references/knowledge-base.md §r1584A-5，本行仅留路由）
+## r1585C-1 · 撤销的粒度必须与被授予的粒度一致：移设备不等于退成员，无发送者事件默认拒绝（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Security and Privacy 段；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions`；全文见 references/knowledge-base.md §r1585C-1，本行仅留路由）

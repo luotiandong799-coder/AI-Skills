@@ -4327,3 +4327,14 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★白名单式校验**：干扰检查要**按“是否影响目标”分级**：自己生成的 marker（`.openclaw-launcher`）不阻止；真实 tracked 改动与他人未跟踪文件仍然阻止。**白名单必须窄到具体文件名**，不能“看着像生成物就放行”。
 - **★自检**：操作前后各记录 `git rev-parse --abbrev-ref HEAD`、`git status --porcelain`、`git log @{u}..`，三者不变才算没动用户状态。
 - **提升层**：工具（detached 安装路径）／工作流（重装前后状态核对）／可复用 Skill（重装三不动：分支、未推送、工作树）。触发词：reinstall、update、reset --hard、detached。
+## r1585C-5 · 发布目标不得被工作区可写配置重定向：目标地址属于发布方，不属于仓库
+
+（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Security and Privacy 段；逐串命中 `Blocks workspace Git settings that could redirect Gateway publishing to a different GitHub destination` / `Publishing now requires HTTPS`）
+
+- **实证**：工作区的 Git 配置能把发布指向另一个 GitHub 目标——等于让“被发布的内容”决定“发布到哪里”。
+- **★判据：发布/外发的目标地址属于发布方配置，仓库内可写文件不得覆盖**；必要时只允许在受控层（受保护配置/环境变量）设定。
+- **★传输必须 HTTPS**：明文或可被改写的协议等于把内容交给中间人；普通命名远端（含企业版）照常可用，被禁的是重定向能力。
+- **★与“目标选定即冻结”配合**：一次发布流程内目标只解析一次并留证，中途重读配置等于给重定向留窗口。
+- **★验收**：在仓库配置里写一个伪造的发布远端，发布流程必须忽略它并在日志里说明“已忽略工作区级目标”。
+- **提升层**：工作流（发布目标归属）／工具（配置层级与协议约束）。触发词：发布重定向、工作区 Git 配置、目标归属、HTTPS、发布方配置、忽略工作区级目标。
+

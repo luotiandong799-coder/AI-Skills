@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.30
+version: 1.18.31
 agent_created: true
 module: EI
 modules: EI
@@ -90,7 +90,6 @@ description: >-
 - **★提升层**：工具（性能纪律）+ 工作流（依赖查询三选一）。触发词：append path、O(registered definitions)、reader.previous、predecessor dependency。
 
 ## r1345A-4 · 增量失败要降级成"整窗重建 + rebuilt 标记"，且下一次 flush 还能自愈（来源：同上；逐串命中 `Replay the complete loaded window into new Contexts, replace every active view, and throw ConversationUpdateError with rebuilt: true` / `if the rebuild or replacement also fails, throw rebuilt: false and retry it on the next flush` / `Every Context replays as on replace. A Definition that fails on every incremental update makes each publication replay the whole window` / `Immediate publications report the error through the event-feed subscriber log; animation-frame publications report it from the frame callback`）
-
 - **★增量挂掉不是"报个错继续"**：一次增量 flush 失败时，把已加载窗口整体重放进新上下文、替换所有活动视图，并抛出**带 `rebuilt: true` 的错误**——下游一看标记就知道"现在屏幕上是重建结果，不是增量结果"，不用猜。
 - **★重建本身再失败 ⇒ `rebuilt: false` + 下一次 flush 重试**：不清空已经能显示的内容、也不把一次失败升格成致命错误；自愈路径存在，就别用手动重启去替代它。
 - **★每次都失败的 Definition 是"慢"的放大器**：它会让**每一次发布**都重算整窗——这是 bug 的放大，不是性能参数问题。
@@ -496,3 +495,4 @@ description: >-
 - **提升层：工具（交付幂等标记）／工作流（重启恢复分类）**。触发词：重复回复、重启、交付幂等、恢复队列、已发送标记。
 ## r1584C-1 · 队列保序要按会话切，且永久失败的消息必须“摘链”否则队头永久阻塞（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段首条，130,102 B / 12,087 词，2026-12-24 r1584C 实拉）；逐串命中 `Keeps queued messages in order`／`waits for the earlier message in the same conversation without holding up other recipients`／`A permanently rejected message stops holding up the next one`；全文见 references/knowledge-base.md §r1584C-1，本行仅留路由）
 ## r1585A-2 · 已投递是终态：旧历史晚到只能补空洞，不得把消息重新排回队列（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `delivered messages reappearing in the Chat queue when older history finishes loading after a live update`；全文见 references/knowledge-base.md §r1585A-2，本行仅留路由）
+## r1585C-3 · 进度播报不是轮次结束；无事可等时完成通知也不得吞掉最终消息（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps WebChat waiting for a subagent after a progress update instead of asking the model for another reply too soon` / `When there is nothing left to wait for, a completion notice no longer suppresses the final message`；全文见 references/knowledge-base.md §r1585C-3，本行仅留路由）

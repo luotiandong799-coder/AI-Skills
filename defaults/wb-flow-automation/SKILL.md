@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.6
+version: 1.31.7
 module: OI
 modules: OI,EI
 ---
@@ -101,14 +101,12 @@ modules: OI,EI
 - **★要结构化结果，且字段越少越好**：自然语言结果难分支（措辞每跑一次都漂），改要 `category/urgency/needs_human` 这类字段；不下发 `AI Model`（指令、工具、模型都来自 agent）。判据：下游要靠哪个字段路由，就只要那几个字段，多一个字段多一处出错面。
 - **提升层**：工作流（流程/agent 分工与版本态）。触发词：agent as step、Not published yet、published flow blocks delete、structured output、AI Model empty。
 ## r1358B · Make 场景设置四个会"静默改变行为"的开关（来源：help.make.com/scenario-settings，2026-12-15 r1358B 实拉；逐串命中 `If there's an incomplete execution, no new runs are processed until all incomplete executions are resolved` / `Make processes webhooks in parallel` by default / `Your logs will still show that a run happened, but without the actual payload` / `If your incomplete executions folder is full when an error occurs, Make discards the failed data` / `If a scenario starts with an instant trigger, the setting is ignored and the scenario is deactivated immediately` / `By default, Make commits data only when the entire scenario finishes successfully`）
-
 - **★"按顺序处理"会被未完成执行回堵**：开启后每次跑完才起下一次，且只要还有未解决 incomplete execution，新运行一律不处理；webhook 默认是并行的，开了这个开关才排队。
 - **★数据保密开关会砍掉排错能力**：开启后执行日志只留"跑过"这件事、不留载荷；官方明说排错选项会非常有限。→ 判据：处理敏感数据才开，开了就别指望从日志复现输入。
 - **★incomplete execution 满盘=直接丢失败数据**：该文件夹占套餐存储配额，满了就丢弃且不可恢复。→ 判据：要么扩存储，要么调低错误前停用阈值，别等真丢。
 - **★instant trigger 会绕过"错误多少次才停用"**：以即时触发器（webhook）开头的场景，第一条错误就直接停用，该阈值被忽略；且默认是"整场跑完才提交"，中途失败不留部分提交（要部分提交得开 commit after each module）。
 - **提升层**：工作流（失败后状态与数据保留）。触发词：process data in order、incomplete executions、keep data confidential、discard data if storage is full、errors before deactivation、commit after each module。
 ## r1358C · 子流程是"不烧配额"的复用单元，但要能双向追踪（来源：docs.n8n.io/flow-logic/subworkflows，2026-12-15 r1358C 实拉；逐串命中 `Sub-workflow executions do not count towards your plan's monthly executions or active workflow limit` / `When executed by another node` / `passes data back to the Execute Sub-workflow node` / `View sub-execution`）
-
 - **★拆子流程不烧配额**：子流程执行不计入套餐的月度执行额度与活跃工作流上限——把重复段抽成子流程是纯收益，不是成本。
 - **★进出各有一个固定接口**：父→子走 `Execute Sub-workflow Trigger`（画布显示 "When executed by another node"），子→父由子流程最后一个节点回传给父流程的 `Execute Sub-workflow` 节点；接口固定，中途节点不参与传值。
 - **★要能从两头点进去看**：父子执行可双向跳转 `View sub-execution`；排障必须能拿着一次失败直接下钻，而不是靠日志拼。
@@ -497,3 +495,4 @@ modules: OI,EI
 - 判据：批处理里出现“一条卡住全体”，先问**这条是不是被当成了批次的前置条件**；把它降级为独立条目即可。
 - **提升层：工作流（批处理隔离与优先级）／工具（逐条状态机）**。触发词：毒丸、批处理阻塞、逐条失败、优先级反转、未开始才可让位。
 ## r1584B-2 · 停止是终态：已停止的子代理不得因它在等的后台服务退出而“复活”再答一轮（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，停止的子代理被后台服务退出唤醒条）；逐串命中 `stopped subagent`／`starting another reply`／`independent background service it was waiting for exits`；全文见 references/knowledge-base.md §r1584B-2，本行仅留路由）
+## r1585C-4 · 级联只作用自身：归档父项不得连坐子项，“全部”才是显式级联（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps visible child chats active when you archive only their parent` / `Nested chats move to the top level` / `Archive all can still include nested chats`；全文见 references/knowledge-base.md §r1585C-4，本行仅留路由）

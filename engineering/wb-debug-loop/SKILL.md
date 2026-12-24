@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.14
+version: 1.471.15
 agent_created: true
 module: RI
 modules: RI,TI
@@ -34,7 +34,6 @@ modules: RI,TI
 ## r1254C-3 · 账本式闭环：入口锁范围、失败回上游、出口三段证据齐了才许出结论（来源：GitHub `aels/redcat`·`README.md`（SHA `5cf01299ebbe7656b3eb5da600db848df1351f4c`，2026-12-12 r1254C 经 GitHub MCP 实拉）；逐串命中 `scope locked` 写前 0 / `RECON <-> ENUMERATE <-> VALIDATE -> EXPLOIT` / `append-only case ledger` / `SHA-256 hashed artifacts` / `every confirmed finding has observation + reproduction + impact` / `no provisional verdicts may remain` / `verify --report`）
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1255C-2 · 性能优化只改"慢的那 5%"：按自时间排序、跨边界只一次、每 5 条调用留出防特判，加速必须高过 A/A 噪声带（来源：GitHub `EL4CTEO/fast-anything`·`README.md`（SHA `050988d645f886b129b3c8e7983697af79cd2740`，2026-12-12 r1255C 经 GitHub MCP 实拉；逐串命中 `Rewrite the 5% that's slow` / `total and self time` / `is under 2% of the run is marked "time is in callees/I/O"` / `ports the outermost loop it can, so the app crosses into Rust once instead of millions of times` / `Every 5th call is held out from the agent` / `up to 500 real calls, plus edge cases (NaN, ±infinity, -0.0, empty, non-ASCII, bigger inputs)` / `A/A noise control` / `a failed replay switches that port back to the original` / `Inconclusive exits successfully` / `--calibrate`））
-
 - **★先按"自时间"排序再决定改哪里**：profile 同时给总时间与自时间；一个函数自身代码（含移植会覆盖的 helper）占比 <2%，就标"时间在 callees/IO"，因为数据库、网络与库调用不会被改写加速。→ 判据：**先证明时间花在你能改的代码里，再动刀**；否则优化的是"看起来慢"的函数。→ **提升层**：工具（profile 排序）/ 模型（收益判断）。触发词：自时间、total vs self、callees/IO、2% 阈值、只改热点。
 - **★跨边界要一次，不要百万次**：把最外层循环整体移过去，让应用只跨一次语言/进程边界；逐次调用会被序列化与桥接开销吃掉收益。→ 判据：**先问"这次优化跨几次边界"**，再问快多少。→ **提升层**：工作流（外层循环整体迁移）/ 模型（开销结构）。
 - **★真实调用 + 边界用例 + 留出调用**：最多 500 条真实调用，另加 NaN、±infinity、-0.0、空值、非 ASCII、更大输入；**每第 5 条调用不展示给改写者**，防止只对见过的样本特判。→ 判据：**留出集是防作弊，不是可选项**；没有留出，等价证明会被"背答案"绕过。→ **提升层**：工具（录制与留出）/ 可复用 Skill（边界用例清单）。
@@ -43,7 +42,6 @@ modules: RI,TI
 - **★先校准测量工具自身开销**：profiler 有开销时用 `--calibrate` 量化；设备端（如 Android simpleperf）的计时不与主机计时混比。→ 判据：**测得的提升必须先减去测量本身的成本**。→ **提升层**：工具（校准）/ 模型（测量误差）。
 
 ## r1282B-3 · 取证/审计类排障按"证据强度×成本"分三档：无 OS 级沙箱不得升档，产物写目标目录之外（来源：同 `cloudflare/security-audit-skill`·`README.md` 的 `Which setup to use` 与 `Choose a workflow` 段，SHA `fb9ea87ae968`；同批 n8n/Pipedream 实拉佐证"只读单 pass 是默认档"；逐串命中 `One read-only reviewer, one pass` / `120-150 agents, 6-9 h` / `It must disable external networking, use a sanitized allowlisted environment, enforce resource limits, and allow writes only to assigned scratch paths` / `an unspecified output directory defaults to ~/security-audit-skill/ /run- ` / `writes inside the target repository only when you explicitly select a directory that version control ignores` / `advise.cjs --repo` reads a repository and prints which steps to run, the estimate, and what to ask the user）
-
 - **★三档按"证据强度换成本"分**：① 单点评审＝一个只读 reviewer、一遍（默认档）；② 变更评审＝CI 内单 pass 只读 reviewer，输出评论/SARIF；③ 深审＝隔离子代理复现 + 覆盖账本 + 独立校验，**120–150 个 agent、6–9 小时**。→ 判据：**默认永远是只读单 pass**，升档必须先说清"要证明什么、为什么单 pass 不够"。
 - **★升档有硬前提，缺一项就降档**：深审要求 OS 强制沙箱——禁外网、净化后的白名单环境、资源上限、只允许写指定 scratch 路径。原文写明缺这些"就不能跑"。→ 判据：**没有隔离环境时不是"先跑再说"，而是退回只读档并说明证据等级下降**。
 - **★产物不落目标仓**：默认输出到 `~/security-audit-skill/<run>`；只有显式指定、且被版本控制忽略的目录才写进目标仓。→ 判据：**取证会写文件，写错位置就把证据污染成改动**。
@@ -497,3 +495,4 @@ modules: RI,TI
 - 见 references/knowledge-base.md §r1581A-5（确认→复用→重建，重建前预告已配对设备要重配）。
 ## r1582A-3 · 重发安全判定要多路取证，且去重依赖“失败已持久化”；证明不了就保持 pending（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Retries queued messages after WhatsApp reconnects when OpenClaw can confirm nothing went out before the connection dropped` / `It won’t automatically resend a message that may have arrived in whole or in part` / `If a media reply and its text fallback both fail, OpenClaw checks both attempts before deciding whether a retry is safe` / `Reduces duplicate replies after an interrupted send when the channel confirms delivery but OpenClaw cannot clear the reply from the queue` / `The queue must save the failure for this protection to work` / `If the next delivery check is inconclusive, the reply may stay pending` / [#227753] / [#218867]；全文见 `references/knowledge-base.md` §r1582A-3，本行仅留路由）
 ## r1584A-3 · 报错要指向真能解决的动作：别让用户为了一个“缺 token”去生成新 token（来源：docs.openclaw.ai/releases/2026.12.8（Web UI 段，缺失 token 报错指引条）；逐串命中 `missing-token error`／`openclaw dashboard`／`one-time sign-in link`；全文见 references/knowledge-base.md §r1584A-3，本行仅留路由）
+## r1585C-2 · 静态资源缺失必须 404，SPA 回退只对导航生效：白屏先查 MIME 与回退规则（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `custom Control UI builds failing to load because browsers didn’t recognize JavaScript files served by the Gateway` / `serves .mjs files as JavaScript and returns a 404 for missing modules instead of the app’s HTML`；全文见 references/knowledge-base.md §r1585C-2，本行仅留路由）

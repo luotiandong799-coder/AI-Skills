@@ -5692,3 +5692,14 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★正确姿势**：先判断“是不是已经有了”，有就走**使用已有凭据**的路径（一次性登录链接／复用现有会话）；确实没有才谈生成，并明确“生成会新增一把”。
 - **★自检问法**：照这条提示做完，系统里会多出什么？多出凭据/多出权限/多出开关 → 提示写错了。
 - **提升层**：工具（排障入口）／工作流（错误信息写法）／可复用 Skill（提示三问：能否用已有的、会不会新增秘密、是不是最小动作）。触发词：401、token、Doctor、错误提示。
+## r1585C-2 · 静态资源缺失必须 404，SPA 回退只对导航生效：白屏先查 MIME 与回退规则
+
+（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `custom Control UI builds failing to load because browsers didn’t recognize JavaScript files served by the Gateway` / `serves .mjs files as JavaScript and returns a 404 for missing modules instead of the app’s HTML`）
+
+- **实证**：网关把 `.mjs` 当普通文件吐出（Content-Type 不对），浏览器拒绝执行；缺失的模块又回退成应用 HTML，前端拿到一段 HTML 当 JS 解析，报错点完全指错方向。
+- **★判据：静态服务按扩展名给正确 Content-Type，缺失资源返 404**；SPA 的 index.html 回退只对导航请求（`Accept: text/html` 且非资源扩展名）生效。
+- **★排查顺序（白屏/模块加载失败）**：①响应状态是不是 200（假 200 最坑）②Content-Type 对不对 ③内容是不是 HTML 冒充 JS ④再看构建产物路径。
+- **★假 200 比 404 贵**：404 一眼看出缺文件，200+HTML 会让排查从“文件缺失”偏到“语法错误”，多花几轮。
+- **★验收**：请求一个不存在的 `.mjs`，必须 404 且 body 不是 HTML；请求 `/some/route` 才回 index.html。
+- **提升层**：工具（静态服务语义）／工作流（白屏排查顺序）。触发词：白屏、MIME、Content-Type、.mjs、SPA 回退、假 200、模块 404。
+
