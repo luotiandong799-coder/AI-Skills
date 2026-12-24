@@ -497,4 +497,4 @@ modules: OI,EI
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Reviews can start after five runs and may cost money` / `When it finds an improvement, it shows you a suggestion` / `Nothing changes unless you agree`）：定时/周期任务的自我优化有**启动门槛（≥5 次运行）**、**有成本**（复查本身要花钱，须提前说明）、**产出是建议不是新配置**（用户比对后选择"用新指令 / 暂不"）。判据：没有跑够样本的优化都是猜；自动改自己的指令必须先过人的确认。**提升层：工作流（周期任务治理）／可复用 Skill（自我优化门槛）**。
 
-## §r1578C-3 · 遍历遇到空项就中止会把剩下的全丢掉：跳过、记下、稍后回访（全文见 `references/knowledge-base.md` §r1578C-3，本行仅留路由）
+## r1578C-3 · 遍历遇到空项就中止会把剩下的全丢掉：跳过、记下、稍后回访（全文见 `references/knowledge-base.md` §r1578C-3，本行仅留路由）

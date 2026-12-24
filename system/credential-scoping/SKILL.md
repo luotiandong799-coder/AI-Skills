@@ -497,4 +497,4 @@ description: >-
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `Replacing setup clears saved setup credentials and device tokens and may require device approval again` / `check for a missing Gateway token before replacing an invalid setup code`）：换 setup code 不是"重连一下"，它会**清掉已保存的 setup 凭据与设备 token，并可能要求重新审批设备**。判据——**① 先判定缺失项**（例如只是缺 gateway token、或只是码过期），**② 再做最小修复**，只有确认凭据本身失效才重置；**③ 重置后要预期"设备要重新审批"这一步**，别当成故障。**提升层：工具（凭据生命周期）／可复用 Skill（排障顺序模板）**。
 
-## §r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用（全文见 `references/knowledge-base.md` §r1578C-4，本行仅留路由）
+## r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用（全文见 `references/knowledge-base.md` §r1578C-4，本行仅留路由）

@@ -497,4 +497,4 @@ node ...\audit.mjs --json
 ## r1567A-3 · 会话"删除"vs"转移"：同 key 新 id＝转移不清绑定；回退用上下文重置、压缩不触发；清理幂等可重试（全文见 `references/knowledge-base.md` §r1567A-3，本行仅留路由）
 ## r1573A-3 · 续跑权归"拥有会话的运行时"：目录能看≠能续、外部 transcript 不搬家、导入改名不覆盖后续编辑（全文见 `references/knowledge-base.md` §r1573A-3，本行仅留路径）
 
-## §r1578B-2 · 旧索引项会挡住检索；修索引只收可验证者，验证不了的原样留档（全文见 `references/knowledge-base.md` §r1578B-2，本行仅留路由）
+## r1578B-2 · 旧索引项会挡住检索；修索引只收可验证者，验证不了的原样留档（全文见 `references/knowledge-base.md` §r1578B-2，本行仅留路由）

@@ -521,7 +521,7 @@
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `Replacing setup clears saved setup credentials and device tokens and may require device approval again` / `check for a missing Gateway token before replacing an invalid setup code`）：换 setup code 不是"重连一下"，它会**清掉已保存的 setup 凭据与设备 token，并可能要求重新审批设备**。判据——**① 先判定缺失项**（例如只是缺 gateway token、或只是码过期），**② 再做最小修复**，只有确认凭据本身失效才重置；**③ 重置后要预期"设备要重新审批"这一步**，别当成故障。**提升层：工具（凭据生命周期）／可复用 Skill（排障顺序模板）**。
 
-## §r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用
+## r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用
 
 - 要点（来源：同上；逐串命中 `Keeps saved ClawHub credentials on your configured registry` / `To verify or update a skill from another private registry, select that registry or supply credentials for it`）：保存的凭据绑定的是**当时那个目标**（某 registry / 某站点 / 某账号域），不是"我这个人的身份"。判据——**① 凭据查找的键是（目标 + 账号），不是只有账号**；换了目标就查不到，而不是"沿用上一次的成功凭据"；**② 换目标是显式动作**：先选目标、再给该目标的凭据，UI/CLI 都要让人看见"现在用的是哪个目标"；**③ 不得静默回落到默认目标**——那会把 A 域的密钥发给 B 域（内网 registry 场景直接是凭据外泄）；**④ 迁移/搬家后要重设目标地址**（配置里的 publicUrl 之类会指回旧机器）。反例：私仓 A 失败后自动用公仓凭据重试。**提升层：工具（凭据作用域键）／可复用 Skill（凭据-目标绑定检查项）**。触发词：换仓库、换 registry、凭据复用、目标域、密钥外泄。
 

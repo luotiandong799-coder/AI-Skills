@@ -518,7 +518,7 @@
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Reviews can start after five runs and may cost money` / `When it finds an improvement, it shows you a suggestion` / `Nothing changes unless you agree`）：定时/周期任务的自我优化有**启动门槛（≥5 次运行）**、**有成本**（复查本身要花钱，须提前说明）、**产出是建议不是新配置**（用户比对后选择"用新指令 / 暂不"）。判据：没有跑够样本的优化都是猜；自动改自己的指令必须先过人的确认。**提升层：工作流（周期任务治理）／可复用 Skill（自我优化门槛）**。
 
-## §r1578C-3 · 遍历遇到空项就中止会把剩下的全丢掉：跳过、记下、稍后回访
+## r1578C-3 · 遍历遇到空项就中止会把剩下的全丢掉：跳过、记下、稍后回访
 
 - 要点（来源：同上；逐串命中 `Fixes Learn from chat history stopping at an empty conversation` / `OpenClaw continues learning from the other chats and can revisit the empty one once it has messages`）：批处理里"当前这一项没有内容"是最常见的伪失败——它不是错误，只是这一项现在没料。判据——**① 空项跳过继续**，绝不 return/break，否则后面所有项都被跳过而报告只说"处理失败"；**② 把空项登记成待回访**，等它具备内容时再处理（可幂等重入）；**③ 区分"空"与"读失败"**：前者跳过并记录，后者计入失败计数并触发告警，否则真正的故障被当成空项静默吞掉；**④ 报告要分三栏**：已处理 / 跳过（空）/ 失败。反例：第一条会话为空就结束整个学习过程。**提升层：工作流（批处理控制流）／可复用 Skill（批量任务三栏报告模板）**。触发词：空项中止、遍历提前退出、跳过继续、待回访、空与读失败不分。
 

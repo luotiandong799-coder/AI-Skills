@@ -502,7 +502,7 @@
 - **判重**：`view-only` 0 · `adopted` 0 · `observer` 0（本库）· `utility model` 1 处为进度提醒条件、非会话观察者。与 §r1567A-3（删除 vs 转移）分工：那条讲同一 key 换 id 的绑定语义，本条讲**跨运行时的续跑所有权**。重叠约 20%。**提升层**：工作流（会话接力）／可复用 Skill。
 - 触发词：续跑所有权、只读目录、外部 transcript 不搬、导入不覆盖编辑、观察者可选可关、进度跨重连。
 
-## §r1578B-2 · 旧索引项会挡住检索；修索引只收可验证者，验证不了的原样留档
+## r1578B-2 · 旧索引项会挡住检索；修索引只收可验证者，验证不了的原样留档
 
 - 要点（来源：同上 `releases/2026.12.12`；逐串命中 `Fixes old scheduled-job summaries blocking conversation history and memory search after an upgrade` / `To recover verified conversations in affected archives, stop the Gateway and run openclaw doctor --session-sqlite recover --session-sqlite-all-agents` / `Doctor skips summaries without session IDs and leaves them in the archive`）：升级后"历史搜不到"经常不是数据没了，而是**旧格式的索引条目把新检索挡住了**。判据——**① 先怀疑索引项再怀疑数据**：查索引里是否存在旧版本写入、缺关键键的条目；**② 修索引要在停机窗口做**（会话库被占用时改索引＝一边写一边改）；**③ 收编只收可验证的**：能回溯到真实会话（有会话 ID 等键）的才重建索引；无法验证的**留在归档不删**——删了就永久失去线索，留下最多是搜不到；**④ 索引条目必须带可回溯键**，否则下次升级又是同一类故障。反例：为了"搜得到"把无法验证的条目一并收进去，等于往索引里掺假。**提升层：工具（索引维护与回溯键）／工作流（升级后自检）**。触发词：搜不到历史、旧摘要挡检索、索引重建、无 session ID、留档不删。
 
