@@ -272,3 +272,12 @@
 - **★要活过草稿与重试**：保存草稿后上下文跟着走，发送失败重试时复用同一份，**不因重试而重复叠加**；后续消息不再重复注入。
 - **★判据三问**：①这份上下文对几条消息有效？②存草稿后还在不在？③重试会不会变两份？答不全就别让它进发送链路。
 - **判重**：全库 `一次性上下文` 3 处均为"缓存写入/记忆写选"轴（一次性上下文不要写缓存、临时材料别永久化），重叠约 35%。**提升层**：模型（注入边界）／工作流（草稿与重试的重放语义）。触发词：下一条消息、一次性上下文、草稿携带、重试不重复。
+
+## r1576A-3 · 多 agent 并行时草稿按 agent 隔离：切走不丢、也不串（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Keeps personal instructions marked as saved when you switch agents during a save. Any edits you make while waiting stay in the draft for the original agent` / `Choosing the current model or runtime again no longer triggers an unnecessary save or dims the picker` / `The current runtime stays visible even if it is no longer offered for new selections`）
+
+- **★草稿的归属是"发起编辑的那个 agent"，不是"当前页面的 agent"**：保存过程中切到别的 agent，正在改的内容必须落回**原 agent 的草稿**，且原 agent 的"已保存"标记不能被这次切换抹掉。判据：草稿键 = (agent, 字段)，不是 (会话, 字段)。
+- **★切换不能顺手触发一次保存**：把正在用的模型/运行时**再选一遍**不应产生写入，也不应把选择器置灰——"选同一个值"是空操作。反例：每次重选都写一遍配置，等于给审计日志灌噪声。
+- **★当前值即使已不在候选里也要显示**：被下线的运行时/模型仍要作为"当前值"可见可解释，否则界面会显示空白，用户以为配置丢了。
+- **★并行编辑的冲突面在"等待期间"**：保存是异步的，等待回执期间用户还能继续切 agent 继续打字；这段窗口的编辑必须留痕到发起方，否则会静默丢弃。
+- **判重**：全库无"草稿按 agent 隔离"条目；与 §r1574A-1（归一化按位置）分属"输入归一"与"草稿归属"两件事，重叠 <15%。**提升层：工作流（多 agent 并行编辑）／工具（表单状态归属）**。
+- 触发词：草稿归属、切 agent 不丢、再选同一值不写入、当前值不可选仍显示、保存等待期编辑。

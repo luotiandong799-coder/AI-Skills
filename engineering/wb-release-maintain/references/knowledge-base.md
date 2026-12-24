@@ -4288,3 +4288,7 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 ## §r1575C-2 · 换进程先交还状态句柄；启动先结算未完成升级计划（全文见 `references/knowledge-base.md` §r1575C-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `releasing database custody before starting the replacement process` / `settling pending upgrade plans before loading config` / `If an interrupted upgrade plan is invalid or unreadable, Gateway startup refuses to proceed and preserves the plan file for recovery`）：更新/重启换进程前的动作顺序固定为「**先交还 SQLite 状态句柄，再起新进程**」，带着句柄启动替换进程会互相锁死；启动顺序固定为「**先结算未完成的升级计划，再加载配置**」——否则读到旧元数据或跳过恢复；计划文件非法/不可读时**拒绝启动并保留计划文件**，不许"跳过继续跑"。判据：任何"换进程"与"读配置"的动作，前面都必须有一个"先清未结算事务"的步骤。**提升层：工作流（启动与交接时序）**。
+
+## §r1576A-2 · 升级失败回滚要保住"已迁走的数据"与"原文件可再导入"（全文见 `references/knowledge-base.md` §r1576A-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Keeps existing chats available after a failed update rolls back, even if OpenClaw had already started moving them to the new database` / `OpenClaw keeps the original chat files available for another import if you restart or retry the update`）：回滚的目标不是"回到旧版本"，而是"**旧数据仍可读、且原文件还在，能再导一次**"。半迁移状态最常见的事故是：新库写了一半、旧索引已删，回滚后两边都不完整。判据：迁移类升级先保证「原文件只读副本」在回滚窗口内不删；回滚验收要能打开升级前的历史，而不是只看进程起来了。**提升层：工作流（升级/回滚时序）**。

@@ -7809,3 +7809,7 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 ## §r1574B-4 · 交付物落盘三契约：写出的可执行入口默认只读、落盘前自测一遍、每次都整体替换输出目录（全文见 `references/knowledge-base.md` §r1574B-4，本行仅留路由）
 - 要点（来源：同上；逐串命中 `The server only reads unless you set its <PREFIX>_MCP_ALLOW_WRITES=1` / `both on top of the client and its .env, and tests them` / `only once the secret scan passes` / `Each run replaces that folder as a whole, and a client written earlier without isolation is left alone`）：**给出去的可执行入口默认只读**，写能力要一个显式开关才开；**生成后自己先跑一遍再交付**（不是交完等用户踩）；**密钥扫描过了才落盘**；**每次运行整体替换输出目录**而不是逐个覆盖文件——避免上一轮残留文件混进这一轮的产物，同时不碰"早先生成、没走新策略"的旧产物。提升层：工具（交付契约）／工作流（落盘顺序）。
+
+## §r1576A-4 · 完整性只能"证有全部"，单个 ID 命中不算（全文见 `references/knowledge-base.md` §r1576A-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `cleanup takes the first non-header event ID from the database and looks for it anywhere in the archived file. That event can be a model change, so a match doesn't prove every message is present` / `Keeps archived chat files when update cleanup detects a missing chat or can't check the database` / `It can overlook gaps in a chat and doesn't restore missing messages`）：删前核验的常见假阳性是"在归档里搜到一个 ID 就认为整份都在"——**中间的空洞照样存在**。判据：① 完整性判断要给出"能证明什么、不能证明什么"，单点命中最多证明"这份文件属于该对象"；② 核不了（库读不到/对象缺失）时**保留不删**，宁留勿删；③ 中断的删除可续跑，但续跑不补已丢内容。**提升层：输出校验（完整性判定）**。

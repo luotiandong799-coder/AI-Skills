@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.9
+version: 1.225.10
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -84,7 +84,6 @@ modules: EI
 - **提升层**：工具（六状态判读）/ 工作流（升级前体检与写回边界）。
 
 ## r1200C-3 · 归档是"下线"不是"删除"：保留状态、切断接入、恢复要重新发布（来源：docs.n8n.io/changelog n8n 3.3 段 1,399,893B，2026-12-09 r1200C 实拉；逐串命中 `archive an agent instead of deleting it` / `Show archived agents` / `Unarchive` / `archive_agent` / `includeArchived`）
-
 - **归档动作 = 取消发布 + 断渠道 + 停定时**：n8n 归档 agent 时**取消发布**，断开它的渠道、停掉定时任务，但**保留配置、版本、会话、执行日志、记忆、知识库与渠道设置**；不是删除数据。
 - **归档态是只读且默认隐藏**：从 agent 列表消失，打开 `Show archived agents` 才看得到；仍可在 builder 打开，但**只读、不能发布、不能运行**。
 - **恢复不等于回到原状**：`Unarchive` 后返回的是**未发布态**，必须再次 publish 才会重连渠道与定时；要永久删除也必须**先归档再删除**。
@@ -93,7 +92,6 @@ modules: EI
 - **提升层**：工具（归档/恢复接口）/ 工作流（下线前依赖盘点与恢复后重发布）。
 
 ## r1215A-3 · 升级先按“影响级别 + 运行量”排序，再按发现顺序修（来源：n8n《n8n v3 is here - what you need to know》2026-12-02，32,344B / 7,209 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Every issue has one, from 'Upgrade blocked' to 'Capability removed', so you know what to fix first` / `sort by most runs to fix your busiest workflows first` / `mark them 'won't fix' in one go` / `there's no direct path from 1.x to 3.x` / `Upgrade a test or staging instance first, then production` / `moving to 3.x is one way`）
-
 - **影响级别决定修复顺序，不是严重程度形容词**：报告把每个问题归到 `Upgrade blocked` → `Capability removed` 等级别；先修“会挡住升级”的，再修“能力被移除”的。→ 判据：**升级计划里必须有一列“影响级别”，只写 P0/P1 而不写它挡不挡升级，排序仍是拍脑袋**。
 - **按运行量排序，先修最忙的工作流**：`sort by most runs to fix your busiest workflows first`——同样级别下，先处理跑得最多的；修一个高频流程等于消掉大部分暴露面。→ 判据：**修复清单要带“近 30 天运行次数”**，否则会把时间花在几乎不跑的僵尸流程上。
 - **“不会修”也要成批落状态，不能留在待办里**：报告支持批量选中后迁移、通知 owner、或一次性标 `won't fix`。→ 判据：**每条发现必须有终态（已修 / 不会修 / 待定）和 owner**；只标“待定”等于把风险留到升级当天。
@@ -104,7 +102,6 @@ modules: EI
 - **提升层**：工作流（升级排序与预发门禁）/ 工具（Migration Report 与批量状态）/ 可复用 Skill（升级排期检查单）。触发词：Migration Report、Upgrade blocked、Capability removed、most runs first、won't fix、no direct path、one way、staging first。
 
 ## r1215C-1 · 无导入器的平台迁移：先盘点成资产表→按“关键度”而非复杂度选第一个→同输入双跑→先切触发再暂停旧系统（来源：Activepieces《How to Migrate From Gumloop to Activepieces by Hand》2026-12-10，180,193B / 19,394 字，2026-12-10 r1215C 本轮实拉；逐串命中 `Rebuild each Gumloop workflow by hand` / `there is no automated import` / `Inventory every workflow: its trigger, its steps, the apps it touches, who depends on its output, and how often it runs` / `Document each one well enough that someone else could rebuild it without opening Gumloop` / `Rebuild the smallest workflow first` / `Rank by criticality first, then by app count. The simplest valuable workflow goes first` / `run both side by side on the same inputs and compare outputs until they match` / `Switch the trigger to the new workflow, then pause the Gumloop one rather than deleting it` / `A rebuild has a real price in hours and risk, and a migration with no clear gain only spends both`）
-
 - **没有导入器就按“重建”排期，不按“导入”排期**：源与目标都没有 export-to-import 路径时，每个流程都是一次手写重建；这反而给了你一次“哪些流程值得活下来”的筛选机会。→ 判据：**计划里不能出现“导入完成”这种里程碑**，只能有“某流程重建并验收完成”。
 - **先盘成一张工作流资产表**：每行至少 **流程名 / 触发方式 / 涉及应用 / AI 步骤 / 凭据 / owner / 月运行量 / 关键度 / 重建顺序**。文档要写到“别人不打开旧平台也能重建”的程度；这张表是旧平台关掉后唯一的地图。
 - **第一个重建对象按关键度选，不按复杂度选**：先做“应用少、凭据少、风险低，但坏了团队会立刻注意到”的最小有价值流程；不要拿一个无人关心的玩具流程练手，也不要一上来啃业务关键流程。同关键度下再按应用数从少到多。
@@ -114,7 +111,6 @@ modules: EI
 - **提升层**：工作流（迁移排期与回退位）/ 可复用 Skill（平台迁移检查单）。触发词：no importer、rebuild not import、workflow inventory sheet、criticality first、smallest valuable、side by side、switch the trigger、pause not delete、no clear gain。
 
 ## r1215C-3 · 迁移前先盘“画布外依赖”：连接与凭据不随平台走，新建自动化专用账号、旧 key 视为暴露、入站调用方最后改指（来源：同上，2026-12-10 r1215C 本轮实拉；逐串命中 `Find credentials and webhooks that live outside the workflows` / `workflows hide dependencies in places the canvas doesn't show` / `every app the workflow touches needs a fresh connection created from scratch` / `an account dedicated to automation where you can, not a personal login that disappears when someone leaves` / `treat it as exposed once the migration ends` / `Revoke the old keys only after the side-by-side stage confirms the new flow is carrying the load` / `Only after the later side-by-side stage should you repoint real senders`）
-
 - **画布只显示节点，不显示依赖**：迁移前要单独盘三样——账号里的已保存连接、节点里粘贴的 API key、以及画布外调用旧 webhook URL 的系统。→ 判据：**依赖清单要包含“谁在调这个 URL”，否则切流当天才发现漏了调用方**。
 - **连接不随平台迁移，每个应用都要从零新建**：用**自动化专用账号**授权，不用某个人的登录；个人登录会随人离职一起失效，把整条流程变成孤儿。
 - **旧平台的 key 一律按“已暴露”处理**：它曾长期住在一个你正在离开的系统里；吊销时机在双跑确认新流程已承载负载之后，不是迁移开始就删。
@@ -498,3 +494,7 @@ modules: EI
 ## §r1575C-2 · 换进程先交还状态句柄；启动先结算未完成升级计划（全文见 `references/knowledge-base.md` §r1575C-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `releasing database custody before starting the replacement process` / `settling pending upgrade plans before loading config` / `If an interrupted upgrade plan is invalid or unreadable, Gateway startup refuses to proceed and preserves the plan file for recovery`）：更新/重启换进程前的动作顺序固定为「**先交还 SQLite 状态句柄，再起新进程**」，带着句柄启动替换进程会互相锁死；启动顺序固定为「**先结算未完成的升级计划，再加载配置**」——否则读到旧元数据或跳过恢复；计划文件非法/不可读时**拒绝启动并保留计划文件**，不许"跳过继续跑"。判据：任何"换进程"与"读配置"的动作，前面都必须有一个"先清未结算事务"的步骤。**提升层：工作流（启动与交接时序）**。
+
+## §r1576A-2 · 升级失败回滚要保住"已迁走的数据"与"原文件可再导入"（全文见 `references/knowledge-base.md` §r1576A-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Keeps existing chats available after a failed update rolls back, even if OpenClaw had already started moving them to the new database` / `OpenClaw keeps the original chat files available for another import if you restart or retry the update`）：回滚的目标不是"回到旧版本"，而是"**旧数据仍可读、且原文件还在，能再导一次**"。半迁移状态最常见的事故是：新库写了一半、旧索引已删，回滚后两边都不完整。判据：迁移类升级先保证「原文件只读副本」在回滚窗口内不删；回滚验收要能打开升级前的历史，而不是只看进程起来了。**提升层：工作流（升级/回滚时序）**。

@@ -350,3 +350,12 @@
 - **★"不改写历史"是备份系统的硬约束**：备份/快照工具一旦 `amend` 或 force-push，就同时毁掉了"哪次是原始点、哪次是修补"的区分能力。要重做就新建一次提交。
 - **判重**：全库 `committed tree` 0 · `prepared snapshot` 0；与本技能既有「删身份 ≠ 删干净」（破坏性动作前置权与派生凭据）讲的是**动作前的权与面**，本条讲**动作后的成功判据与失败现场**，重叠约 25%。**提升层：输出校验（成功判定）／可复用 Skill（备份脚本收尾模板）**。
 - 触发词：提交树、快照比对、hook 改动快照、备份假成功、不改写历史、留下半成品待查。
+
+## r1576A-1 · 备份还要过"可还原"这一关：指针不是内容，并发提交要重试不许覆盖（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Stops Git backups reporting success when Git LFS replaces data with pointers that OpenClaw cannot restore` / `If another commit appears while files are being copied, OpenClaw asks you to retry instead of overwriting it` / `Stops updates and Doctor from counting ordinary files such as WhatsApp credentials as databases and setting excessively long backup timeouts`）
+
+- **★"提交树==快照"只证明结构一致，不证明内容可还原**：开 LFS 的仓库里，文件确实在库里，但正文被换成一串指针（oid 文本），恢复时拿不回来。判据：备份完成后的验证必须**读回内容**（长度/首字节/能否解析），不是只看文件存在；用 LFS 就把备份路径排除出 LFS 规则，或换仓库。
+- **★历史假备份不能就地修补**：已经带指针的备份**需要重建并重新验证**——"再 push 一次"不会把指针变回内容。
+- **★拷贝过程中出现新提交，重试而不是覆盖**：备份正在复制时仓库被别人推进了，此时"直接覆盖"会得到一个不完整的快照且看不出来；正确做法是**要求重试**，让本次作废。
+- **★别把普通文件当数据库**：凭据文件之类被误判成库，会设出离谱的超时并拖慢备份；恢复备份仍要包含它们（"算不算数据库"和"要不要备份"是两个判断）。判据：备份清单按**内容类型**分类，超时策略只跟着真库走。
+- **判重**：与 §r1575C-1（提交树==快照、失败留现场）同源同站，重叠约 55%；本条独有增量为「**可还原性验证**」「**指针态不可就地修补**」「**并发提交要重试**」三点，按增量判定合并保留。**提升层：输出校验（内容级验证）／可复用 Skill（备份验收清单）**。
+- 触发词：LFS 指针、假备份、读回内容、并发提交重试、别把凭据当库。

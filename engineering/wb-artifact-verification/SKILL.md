@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.4
+version: 2.607.5
 agent_created: true
 module: VI
 modules: VI
@@ -48,9 +48,7 @@ modules: VI
 
 ## Agentic 检索要同时收“答案 + 来源清单”，别只收一段结论（r1205C-2） · （全文已下沉 references/knowledge-base.md 同名小节，r1505B-3 正文预算下沉）
 ## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3） · （全文已下沉 references/knowledge-base.md 同名小节，r1504A-1 正文预算下沉）
-
 ## 验收清单按触发器取子集：39 条只跑命中的 3–10 条（r1210B-1）
-
 来源：Anthropic `claude.dev/blog/how-the-claude-code-team-thinks-about-verification/`（2026-11-16，2026-12-10 r1210B 本轮重拉 289,591B）；逐串命中 `We maintain a reliability checklist with 39 items, each with a trigger that can be read from a diff, a check, and the incidents or PRs behind it` / `Claude reads the diff and checks only the items whose trigger matches–usually 3 to 10–so nobody has to memorize past outages`
 
 - **每条检查必须是三件套**：触发器（从本次改动本身就能读出的信号）、检查动作、它背后的真实事故/变更记录。缺触发器就只剩“每次都全跑”，缺事故记录就不知道为什么留着。
@@ -60,7 +58,6 @@ modules: VI
 - **提升层**：工作流（按改动取检查子集）/ 可复用 Skill（触发器索引清单）。
 
 ## 判据不能由被验对象改，规则从基线读、验收钉在具体版本（r1210B-2）
-
 来源：同上，2026-12-10 r1210B 实拉；逐串命中 `If a change can modify the check that judges it, the check is broken` / `Code Review reads the REVIEW.md file from the base or default branch, never from the pull request's changes` / `reserves reviews for commits` / `A passing review on an out-of-date commit means nothing` / `Claude runs the tests, build, and linter before opening a pull request`
 
 - **判据与被判物必须分层**：验收脚本、评分规则、检查清单放在被验产物之外，并由基线/默认分支读取，绝不从本次改动里读。被验对象能改判它的尺子，尺子已经失效。
@@ -497,3 +494,7 @@ modules: VI
 
 ## §r1574B-4 · 交付物落盘三契约：写出的可执行入口默认只读、落盘前自测一遍、每次都整体替换输出目录（全文见 `references/knowledge-base.md` §r1574B-4，本行仅留路由）
 - 要点（来源：同上；逐串命中 `The server only reads unless you set its <PREFIX>_MCP_ALLOW_WRITES=1` / `both on top of the client and its .env, and tests them` / `only once the secret scan passes` / `Each run replaces that folder as a whole, and a client written earlier without isolation is left alone`）：**给出去的可执行入口默认只读**，写能力要一个显式开关才开；**生成后自己先跑一遍再交付**（不是交完等用户踩）；**密钥扫描过了才落盘**；**每次运行整体替换输出目录**而不是逐个覆盖文件——避免上一轮残留文件混进这一轮的产物，同时不碰"早先生成、没走新策略"的旧产物。提升层：工具（交付契约）／工作流（落盘顺序）。
+
+## §r1576A-4 · 完整性只能"证有全部"，单个 ID 命中不算（全文见 `references/knowledge-base.md` §r1576A-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `cleanup takes the first non-header event ID from the database and looks for it anywhere in the archived file. That event can be a model change, so a match doesn't prove every message is present` / `Keeps archived chat files when update cleanup detects a missing chat or can't check the database` / `It can overlook gaps in a chat and doesn't restore missing messages`）：删前核验的常见假阳性是"在归档里搜到一个 ID 就认为整份都在"——**中间的空洞照样存在**。判据：① 完整性判断要给出"能证明什么、不能证明什么"，单点命中最多证明"这份文件属于该对象"；② 核不了（库读不到/对象缺失）时**保留不删**，宁留勿删；③ 中断的删除可续跑，但续跑不补已丢内容。**提升层：输出校验（完整性判定）**。
