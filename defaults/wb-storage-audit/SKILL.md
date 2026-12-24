@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.35
+version: 1.17.36
 module: SI
 modules: SI,EI
 ---
@@ -489,3 +489,4 @@ modules: SI,EI
 - **★`rebuilds the index when the weights change`**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `rebuilds the index when the weights change` / `replacing a managed llama.cpp embedding model at the same URL or file path`）：在同一 URL 或文件路径上替换嵌入模型，旧向量与新向量不在同一空间，检索结果会变成“看起来有结果但都不相关”。→ 判据：**索引身份必须绑权重指纹（hash/版本），不能绑路径或模型名**；换权重即失效重建，旧的自定义索引需一次性重建（会产生 provider 成本，要提前告知）。**提升层**：工具（索引失效判据）／工作流（换模型即重建）。触发词：embeddings、weights change、同路径替换、索引重建、向量空间不一致。
 ## r1582A-5 · 阈值守卫按可逆性选形态：可逆的只告警，批量合法操作不许被“会缩太多”挡住（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Fixes the CLI refusing to remove many or all of an agent’s message routes because the configuration file would shrink too much` / `openclaw agents unbind can still log a size warning` / `Routes you did not select stay in place` / [#227157]；全文见 `references/knowledge-base.md` §r1582A-5，本行仅留路由）
 ## r1583A-1 · 删除的判据是“谁还在用”和“名字是否真匹配”，不是年龄；保护条款还带生效条件（来源：docs.openclaw.ai/releases/2026.12.14（Updates and Maintenance 段，38,366 B / 3,227 词，2026-12-24 r1583A 实拉）；逐串命中 `still uses`／`older custom logs`／`release that a node host`；全文见 references/knowledge-base.md §r1583A-1，本行仅留路由）
+## r1583B-5 · 忙时被跳过的维护必须留补偿窗口：不能让“空闲才做”变成“永远不做”（来源：docs.openclaw.ai/releases/2026.12.11（Updates and Maintenance 段，活动 trace 清理被跳过条）；逐串命中 `repeatedly skipping cleanup`／`activity traces`／`when the disk is busy`；全文见 references/knowledge-base.md §r1583B-5，本行仅留路由）

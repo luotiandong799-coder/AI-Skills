@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.31
+version: 1.18.32
 agent_created: true
 module: SI
 modules: SI
@@ -129,7 +129,6 @@ description: >-
 - **判据**：agent 说“改完了”却从未经过任何确认 ⇒ 查它走的是不是 `--mcp FOLDER`（那一档本来就不问）；人不在场却把 attach 档当后台任务用 ⇒ 必然卡在待批。**提升层**：工作流（MCP 接入的形态与授权矩阵）／可复用 Skill（接入前四问：挂谁的窗口、要不要问、问到什么粒度、无人答怎么办）。触发词：mcp-attach、mcp FOLDER、Allow Once、Allow for This Session、Always for this folder、无人应答。
 
 ## r1402A-1 · trace 上下文按"请求"绑定而不是按"连接"：长连接上每帧自带，调用方伪造的出网头一律移除（来源：docs.openclaw.ai `gateway/opentelemetry/privacy-and-trace-context.md`，7,550 B，2026-12-17 r1402A 实拉；逐串命中 `Trace context is request-scoped, not connection-scoped` / `generate or inject the appropriate traceparent independently for every RPC` / `Concurrent requests remain isolated even when their work interleaves` / `A traceparent on the initial connect frame is ignored` / `Missing or syntactically malformed values within the 128-character field limit silently fall back to a fresh request trace; longer values make the request frame invalid` / `tracestate and baggage are not accepted by the Gateway WebSocket protocol` / `spans recorded after their parent run has already finished` / `Existing caller-supplied traceparent headers are removed or replaced, so plugins or custom provider options cannot spoof cross-service trace ancestry` / `If the exporter cannot resolve a real span context, OpenClaw omits the header instead of naming an unexported parent`）
-
 - **★作用域是请求，不是连接**：每条 RPC 帧各带一个 `traceparent`；同一长连接上并发、交错的请求互不串 trace。→ 判据：按"建连时注入一次"实现的长连接埋点，多请求会共用一条 trace，数据集按条目分账时全糊在一起。
 - **★帧级处置分两档，不是一律拒**：128 字符以内的缺失/畸形值**静默回落成新 trace**（请求照收）；**超过 128 字符的字段直接让整帧非法**；`tracestate`/`baggage` 这一层协议**不接收**。只认鉴权握手之后的值，且**不影响**鉴权与方法授权。
 - **★出网头只能来自"真实存在的 span"**：诊断 trace id 只做事件关联，**不得充当对外 OTel 身份**；解析不到真实 span 上下文就**省略头**，而不是署名一个没导出的父。调用方自带的 `traceparent` **移除或替换**——否则插件可以伪造跨服务血缘。
@@ -497,3 +496,4 @@ description: >-
 - **提升层：工具（附件权限过滤）／工作流（部分失败的三段式回报：正文 + 已附 + 未附原因）**。触发词：附件、相对路径、读权限、房间、部分失败、自动消息。
 ## r1582A-1 · 队头阻塞的破法：缺外部依赖的消息必须让位，乱序代价要写明（来源：docs.openclaw.ai/releases/2026.12.17.md（114,456 B / 10,644 词，2026-12-24 r1582A 一手实拉）；逐串命中 `Fixes readable Matrix messages getting stuck behind a message waiting for decryption keys` / `keeps the older message across restarts and may process it after newer ones when the keys arrive` / [#227420]；全文见 `references/knowledge-base.md` §r1582A-1，本行仅留路由）
 ## r1582C-4 · 身份保真四则：转发不继承 owner、批量不抹平发送者、广播只给有读权限者、群规则不压个人覆盖（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `forwarded Android notifications cannot inherit human owner authority` / `inline widget prompts cannot execute operator commands` / `large inbound batches over 16 messages preserve linked sender roles` / `heartbeat broadcasts stay restricted to read-capable operators` / `IRC groups honor toolsBySender overrides instead of falling back to group rules` / [#210082] / [#210098] / [#210111]；全文见 `references/knowledge-base.md` §r1582C-4，本行仅留路由）
+## r1583B-4 · 替代标识不得参与按类型设计的校验：没有手机号时的 sender ID 不能当手机号去比白名单（来源：docs.openclaw.ai/releases/2026.12.11（Messaging 段，WhatsApp 群 sender ID 条）；逐串命中 `Keeps WhatsApp group sender IDs when no phone number`／`without treating the ID as a phone number for allowlist checks`；全文见 references/knowledge-base.md §r1583B-4，本行仅留路由）

@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.31
+version: 1.23.32
 agent_created: true
 module: SI
 modules: SI
@@ -225,7 +225,6 @@ description: >-
 - 触发词：数据流边界表、runs where、默认开启的云同步、加密完成才启动、本地 MCP 不开端口、无 SOC2 主动披露。
 
 ## r1502B-3 · 执行期看到的是"本 run 第一次执行时拍下的环境快照"：之后存的凭据下一轮才生效，两类访问模式的外泄面完全不同（来源：docs.openclaw.ai `gateway/secrets/secret-store-and-egress`，30,835 字符，2026-12-21 r1502B 实拉；逐串命中 `captures the store snapshot on its first execution in a run` / `apply from the next reply` / `storing a credential does not refresh an already-captured exec snapshot` / `write-only after saving` / `no reveal RPC` / `remain visible to admins` / `do not reach Codex native shell` / `never injected into subprocess environments` / `64 KiB`；全库 `already-captured` 0 · `首次执行捕获` 0）
-
 - **★快照时点决定"改了看起来没生效"**：Gateway 托管 exec 在本 run **第一次执行时**捕获 store 快照；此后新增、替换、删除、宿主机改动都从**下一次回复**生效——"存了凭据"不刷新已捕获快照。→ 判据：改完凭据立刻重试同一条命令，看到的可能还是旧环境；必须新开一轮再验，别把时序问题当成配置错。
 - **★两种访问模式不是同一类东西**：`kind: secret` 保存即**写后不可读**（列表/界面/CLI 都不返回，没有 reveal 接口），在被 SecretRef 引用或被目的地绑定的出口代理使用前是**惰性**的；`kind: env` 对管理员**可见**、可被列表/读取返回，并以明文注入 Gateway 托管命令——**agent 能打印、外传、落盘**。→ 判据：要"agent 用得上"只能选 env 类，同时接受它不再保密。
 - **★env 类明文不会跨到所有子环境**：不进入 Codex 原生 shell、Codex 沙箱 exec-server、ACP 子进程（如 Claude Code）、OpenClaw 沙箱 exec、远程 node——这些路径各自装配子环境。→ 判据：回答"这个变量 agent 能不能读到"必须指明**哪条执行路径**，笼统答"注入了"是错的。
@@ -497,3 +496,4 @@ description: >-
 - 反例：`on 429 → use backup account for everything`；正解：`on 429(model=chat) → retry/continue chat only`，转录路径不变。
 - **提升层：工具（限流作用域）／工作流（降级顺序：同账号换模型 → 等 → 人确认换账号）**。触发词：限流、429、限额、备用账号、转录、数据外发、降级范围。
 ## r1582B-3 · 撤销设备≠结束成员资格；无发送者的事件不得继承前成员权限（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions when OpenClaw ID was their only way to sign in` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions` / [#230130]；全文见 `references/knowledge-base.md` §r1582B-3，本行仅留路由）
+## r1583B-1 · 凭据绑 registry 域：跨域验证/更新必须显式切域并出示该域凭据（来源：docs.openclaw.ai/releases/2026.12.11（Skills 段，ClawHub 凭据与私有 registry 条，56,392 B / 4,700 词，2026-12-24 r1583B 实拉）；逐串命中 `saved ClawHub credentials`／`another private registry`；全文见 references/knowledge-base.md §r1583B-1，本行仅留路由）

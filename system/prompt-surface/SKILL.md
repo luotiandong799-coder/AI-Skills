@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.38
+version: 1.5.39
 modules: CI,OI
 agent_created: true
 module: CI
@@ -352,3 +352,4 @@ description: >-
 - **★实现前提**：要在 `register` 阶段初始化处理器（服务与会话细节此时可能还不可用），后台请求由 `requestKind=background` 标识。
 - **提升层**：工具（筛查钩子与路由矩阵）／工作流（脱敏×重试的联合设计）／可复用 Skill（出口清单）。触发词：脱敏、mask、block、failover 绕过、route 覆盖、requestKind、background。
 ## r1582C-5 · 界面里的“内联提示”是内容不是命令：控件不得上升为 operator 命令通道（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `inline widget prompts cannot execute operator commands` / [#210082] / [#210098] / [#210111]；全文见 `references/knowledge-base.md` §r1582C-5，本行仅留路由）
+## r1583B-3 · 策略检查放在处理链最前端：音频规则先于“语音里是否提到我”，转录一发生就要守会话规则（来源：docs.openclaw.ai/releases/2026.12.11（Messaging 段，WhatsApp/Discord 音频规则与早期转录条）；逐串命中 `Applies your audio rules before checking voice notes`／`during early transcription`；全文见 references/knowledge-base.md §r1583B-3，本行仅留路由）
