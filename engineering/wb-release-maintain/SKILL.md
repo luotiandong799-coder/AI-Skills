@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.8
+version: 1.225.9
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -63,23 +63,19 @@ modules: EI
 - **提升层**：工作流（迁移前的四栏清单）/ 工具（导出物作为重建参考）。
 
 ## r1199B-2 · 导出清单必须“全量入账 + 三态 + 告警”：manifest 列出所有工作流，包括没导出的（来源：同上 Pipedream 官方页同轮实拉；逐串命中 `manifest.json` `lists every workflow in the project, including workflows that were not exported` / `so nothing is left out without a record` / `exported` / `skipped_never_deployed` / `skipped_export_limit` / `schema` `project-export/2026.01` / `workflow_schema` `workflow.json/2026.01` / `project_hashid` / `exported_at` / `truncated` / `truncated_reason` / `warnings`）
-
 - **★清单要“全量入账”，不是“只记成功项”**：`manifest.json` 列出项目里每一个工作流，没导出的也留一条记录与原因。判据：**没有记录的缺失等于静默丢失**——只列成功项，用户无法知道原本有几个、少了谁。
 - **★状态只设三态，每态对应一个可执行下一步**：`exported`（在包内，路径可查）、`skipped_never_deployed`（从未部署，没有可导内容）、`skipped_export_limit`（撞限额，需拆项目重导）。判据：**状态不是装饰，是路由**——看到 `skipped_*` 必须能直接回答“补部署还是拆项目”，否则状态没意义。
 - **★清单自身要可审计**：`schema` 与 `workflow_schema` 钉两代契约、`project_hashid` 钉项目、`exported_at` 钉时点、`truncated`/`truncated_reason` 钉是否被截、`warnings` 逐步列出需重录项。判据：**没有时点与 schema 的清单无法判断“这是哪一版、全不全”**；这四项是迁移证据的最小集。
 - **提升层**：工具（manifest 契约）/ 工作流（导出后按状态补课）。
 
 ## r1199B-3 · 导出有硬配额与单飞约束：500 个工作流或 256 MB 先到先截，一次一个项目、一个项目一份包，重导必须先删旧包（来源：同上 Pipedream 官方页同轮实拉；逐串命中 `One export includes a maximum of 500 workflows or 256 MB of workflow content, whichever comes first` / `truncated` is `true` / `skipped_export_limit` / `move some workflows to a different project and export each project` / `Export runs one project at a time` / `Each project can have one export at a time` / `delete the existing project_export-<project_id>.zip file from the File Store` / `Export writes the archive to the project's File Store, so your plan must include File Stores`）
-
 - **★配额是“双阈值、先到先截”，不是只算条数**：上限 500 个工作流或 256 MB 内容，任一先到就停；超出部分标 `skipped_export_limit`，`truncated=true`。判据：**只按条数估会在大工作流上翻车**——迁移前先算两个维度，超了就把工作流拆到多个项目分别导。
 - **★导出是项目级单飞**：一次只导一个项目；同一个项目同时只能有一份导出，要重导必须先删掉 File Store 里的旧 `project_export-<project_id>.zip`。判据：**“再点一次”不会覆盖，而是被旧包挡住**——操作顺序固定为删旧包 → 重导 → 校验新包。
 - **★导出落地依赖 File Store，迁移计划必须把它算进去**：归档写到项目 File Store，所以套餐必须包含 File Stores；不含则导不出来。判据：**迁移前置不只查权限，还要查存储能力**——否则到最后一步才发现没有落盘位置。
 - **提升层**：工作流（迁移配额与重导顺序）/ 工具（File Store 依赖前置）。
 
 ## r1200B-1 · 冷启动预热只省"导入与建图"，不省单次运行（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1200C-1 · 升级检查六状态：只有 SAFE 能自动写，CUSTOMIZED/RETIRED 必须人工决策（来源：docs.langflow.org `lfx-compatibility` 37,355B，2026-12-09 r1200C 实拉；逐串命中 `[OK]` / `[SAFE]` / `[BREAKING]` / `[BLOCKED]` / `[CUSTOMIZED]` / `[RETIRED]` / LFX 发布包内的 `component_index.json`（位于其 `_assets` 目录） / `langflow upgrade-check`）
-
 - **`lfx upgrade` 默认只读**：逐组件对照随 LFX 发布的 LFX 发布包内的 `component_index.json`（位于其 `_assets` 目录），每个节点打一行状态，**不改文件**。
 - **六状态各管一件事**：`[OK]` 与当前注册表一致；`[SAFE]` 代码变了但升级能**保住每条连接和已存值**，`--write` 可自动应用；`[BREAKING]` 升级会丢连接/存值，或需要一个没人给的输入；`[BLOCKED]` 该组件类型在当前 LFX 构建里不存在（常见于 bundle 未安装）；`[CUSTOMIZED]` 组件代码在 flow 里被改过或在可视化编辑器里 dismiss 过更新；`[RETIRED]` 组件已退役，**运行时必失败**，行内会写清哪个版本退役、由谁替代。
 - **写回规则不对称**：`--write` 只应用 `[SAFE]`，对 `[CUSTOMIZED]` 和 `[RETIRED]` 一律不动；`[RETIRED]` 即使不加 `--strict` 也返回非零，`[CUSTOMIZED]` 只在 `--strict` 下失败。→ 判据：**"能自动修"只等于 SAFE**，别把 BREAKING/CUSTOMIZED 交给 `--write` 静默处理。
@@ -498,3 +494,7 @@ modules: EI
 - 要点：① 归档路径先 **realpath 规范化再比较**——符号链接目录后跟 `..` 会解析到别处，选错归档；② 候选**先按元数据筛掉不相关/不完整的，再算哈希**（大库上省大量 IO），但最终选中的那个必须完整校验；③ 守卫/体检类检查**不许每次整库复制**（一次更新里 12 次全量拷贝 + 主线程停顿），改成只读快照或增量；④ 慢存储上的超时预算要按"**期间服务可能一直停着**"来给，而不是按正常 I/O 估。**提升层**：工具（路径规范化与筛选顺序）／工作流（恢复与体检成本）。触发词：symlink 加 ..、选错归档、先筛后哈希、守卫全量复制、停服窗口超时。
 ## §r1575B-4 · 换包前先查"谁占着要改的库"：迁移会被阻塞就停手并点名 PID（来源：docs.openclaw.ai `releases/2026.11.13`，14,006 词，2026-12-24 r1575B 一手实拉；逐串命中 `Stops openclaw update before replacing the package when an unmanaged running Gateway would block a required database migration` / `showing the pending schema changes and Gateway PID so you can stop it first`；全文见 `references/knowledge-base.md` §r1575B-4，本行仅留路由）
 - 要点：① 升级含 schema 迁移时，**先探有没有未受管进程占着那个库**；② 会阻塞就在**替换包之前停手**，并报出待执行变更与占用 PID，让人先停；③ 不能"先换包再看能不能迁"——换完迁不动，回退面更大。判据：升级前问"这次迁移谁会让路"。**提升层**：工作流（升级前置探测）／工具（占用者识别）。触发词：迁移前探占用、unmanaged Gateway、停手点名 PID。
+
+## §r1575C-2 · 换进程先交还状态句柄；启动先结算未完成升级计划（全文见 `references/knowledge-base.md` §r1575C-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `releasing database custody before starting the replacement process` / `settling pending upgrade plans before loading config` / `If an interrupted upgrade plan is invalid or unreadable, Gateway startup refuses to proceed and preserves the plan file for recovery`）：更新/重启换进程前的动作顺序固定为「**先交还 SQLite 状态句柄，再起新进程**」，带着句柄启动替换进程会互相锁死；启动顺序固定为「**先结算未完成的升级计划，再加载配置**」——否则读到旧元数据或跳过恢复；计划文件非法/不可读时**拒绝启动并保留计划文件**，不许"跳过继续跑"。判据：任何"换进程"与"读配置"的动作，前面都必须有一个"先清未结算事务"的步骤。**提升层：工作流（启动与交接时序）**。

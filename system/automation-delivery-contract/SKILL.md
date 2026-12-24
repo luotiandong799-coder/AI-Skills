@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.6
+version: 1.40.7
 agent_created: true
 module: SI
 modules: SI
@@ -20,7 +20,6 @@ description: >-
 - 本节完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**投递四态分开报（Delivered=收到确认）、Unknown 不重放、空白目的地不等于关闭投递**。
 
 ## r1390B-2 · 成功但正文为空 ⇒ 抑制投递并记原因；报错即使无正文也要发；标签不算正文
-
 - **来源**：同上（命中 `A successful primary webhook run with no nonblank summary intentionally skips the POST and records deliverySuppressionReason: "empty"` / `Execution errors still send the error event even without a summary` / `the label alone never counts as the delivered report`）。
 - **★空结果抑制是契约不是 bug**：成功的运行没有非空摘要时，主动跳过投递并记录抑制原因 `empty`，与"可选输出"的语义对齐——不往通道里灌空消息。
 - **★错误无条件发**：执行错误即使没有摘要也发错误事件；抑制只针对"成功但空"。
@@ -28,7 +27,6 @@ description: >-
 - **判据**：收到空消息 ⇒ 查是否该抑制却没抑制；没收到但任务显示成功 ⇒ 查正文是否为空被抑制；标签行存在但没内容 ⇒ 仍算未交付。**提升层**：工作流（空值/错误的发送策略）。
 
 ## r1390B-3 · 重启打断脚本仍要发终结通知且不重跑；投递预算与"取消"边界
-
 - **来源**：同上（命中 `When a Gateway restart interrupts a running script before webhook delivery, OpenClaw sends the usual finished / error POST by default` / `Its error says that the Gateway restarted during the run and the script was not rerun` / `This terminal notice has a five-second delivery budget during shutdown` / `Operator cancellation does not send this notice` / `a webhook already in progress is not resent`）。
 - **★中断要有终结消息**：重启打断正在跑的脚本，默认仍发 `finished`/`error` POST，并在错误里写明"运行期间网关重启、脚本未重跑、该次仍为失败"——沉默中断比失败更糟（会让人以为还在跑）。
 - **★终结通知有预算**：关闭期只有 5 秒投递预算，且用既定目的地与出站策略；硬杀或接收方不可用仍可能发不出——这是已知边界，不承诺必达。
@@ -36,7 +34,6 @@ description: >-
 - **判据**：运行记录停在"运行中"⇒ 查是否中断且通知失败；收到"重启"错误 ⇒ 不要去重跑脚本，按失败处理并检查产出。**提升层**：工作流（中断语义与终态通知）。
 
 ## r1390B-4 · 结果只写进目标会话；跨 agent 目标两边都不落；目的地创建只在确认送达之后
-
 - **来源**：同上（命中 `Delivery to a different chat or topic writes the result only in the destination, not in the creating chat` / `If the destination chat belongs to a different agent, the result is sent but not added to either agent's conversation` / `Destination creation and remembered-route updates happen only after confirmed delivery`）。
 - **★写入归属单一**：投递到创建会话 → 写创建会话；投递到别的会话/话题 → 只写目标，不写创建会话；没有外部路由（如 WebChat 创建）→ 创建会话收到结果。
 - **★跨 agent 不落两边**：目标会话属于另一个 agent 时，消息发出去但两个 agent 的会话都不追加——避免把别人的上下文污染成自己的。
@@ -44,7 +41,6 @@ description: >-
 - **判据**：出现"结果进了错误的会话"或"两边都能看到"⇒ 查写入归属规则；出现"路由莫名其妙变了"⇒ 查是否在未确认送达时就固化了目的地。**提升层**：工作流（会话写入归属）/ 工具（路由固化时机）。
 
 ## r1391B-1 · 告警的"去重"只在邮件侧：同一错误同流 24h 一封，而错误监听器收到每一条重复
-
 - **来源**：Pipedream《Handling Errors》（pipedream.com/docs/workflows/building-workflows/errors.md，9,850 B，2026-12-17 r1391B 实拉；逐串命中 `Pipedream only sends at most one email, per error, per workflow, per 24 hour period` / `if it continues to throw that same TypeError, we won't email you about the duplicate errors until the next day` / `If a different workflow throws a TypeError, you will receive an email about that` / `duplicate errors are sent to any workflow listeners` / `any unhandled errors will not raise errors as emails, nor are they forwarded to error listeners`）。
 - **★去重口径**：默认系统邮件＝每错误×每流×24h 一封；换一条流或换一种错误码则重新发；自定义 `$error` 监听器**不去重**，每条重复都进事件流。
 - **判据**：收到一封告警不等于"只错了一次"——真实次数要么看监听器计数，要么看 REST 错误列表（最近 100 条）；只想被提醒一次就把监听器改成计数聚合，别把邮件的去重当成事实。
@@ -498,3 +494,7 @@ description: >-
 - 要点：**权限快照是天花板、策略只能下压**；**需要审批的动作直接拒绝而非挂起**；**访问丢失要停手并报恢复方式**；**toolsAllow 带不过去就拒绝创建并点名**。提升层：工作流／可复用 Skill。
 ## §r1574C-2 · 追加型输出必须锚在"它所属的那一轮"，回复锚点只认原生消息 ID（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `anchoring streamed output to its original run interval` / `accepting only native om_ message IDs as reply anchors while keeping topic-root routing intact`；全文见 `references/knowledge-base.md` §r1574C-2，本行仅留路由）
 - 要点：① 流式/晚到的评述按**原始 run interval** 落位，不按到达顺序追加，否则老内容会插到之后的新输入后面；② 回复锚点必须是**原生消息 ID**（合成后台任务 ID 会发失败或串房间），且不能破坏话题根路由；③ 判据："这段输出来自哪一轮、该落在哪一段"——答不出就先记归属再渲染。**判词与 r1396C-2 分工**：那条管重试是否幂等，本条管**落位与锚点的归属**，重叠约 20%。**提升层**：工具（锚点校验）／工作流（跨轮消息归属）。触发词：run interval、锚点归属、合成 ID、话题根路由。
+
+## §r1575C-4 · 取消后的重试必须报"已取消"，重放前先查保留的待处理状态（全文见 `references/knowledge-base.md` §r1575C-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Fixes retries of a cancelled queued chat message falsely reporting delivery success instead of returning a cancellation error` / `OpenClaw now checks the retained pending-input state before replaying a cached response and requires a new message ID to send again`）：被取消的排队消息重试时**必须返回取消错误，不许报投递成功**；重放缓存响应前先查**保留的待处理输入状态**，且要**新的 message ID** 才能再发。判据：投递成功的前提是"这条消息真的被发出去了"，缓存命中不等于送达；同一 ID 的重放只能算恢复，不能算新发送。**提升层：工作流（投递确认）／可复用 Skill（消息重试判据）**。

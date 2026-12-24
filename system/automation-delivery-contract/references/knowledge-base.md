@@ -490,3 +490,7 @@
 - **判重**：全库 `narrower of` 0 · `never gain new apps` 0；与 §r1512B-3（定时任务没跑的定位）分工：那条管**为什么没跑/没送到**，本条管**跑起来能用多大权限**，重叠 <15%。
 ## §r1574C-2 · 追加型输出必须锚在"它所属的那一轮"，回复锚点只认原生消息 ID（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `anchoring streamed output to its original run interval` / `accepting only native om_ message IDs as reply anchors while keeping topic-root routing intact`；全文见 `references/knowledge-base.md` §r1574C-2，本行仅留路由）
 - 要点：① 流式/晚到的评述按**原始 run interval** 落位，不按到达顺序追加，否则老内容会插到之后的新输入后面；② 回复锚点必须是**原生消息 ID**（合成后台任务 ID 会发失败或串房间），且不能破坏话题根路由；③ 判据："这段输出来自哪一轮、该落在哪一段"——答不出就先记归属再渲染。**判词与 r1396C-2 分工**：那条管重试是否幂等，本条管**落位与锚点的归属**，重叠约 20%。**提升层**：工具（锚点校验）／工作流（跨轮消息归属）。触发词：run interval、锚点归属、合成 ID、话题根路由。
+
+## §r1575C-4 · 取消后的重试必须报"已取消"，重放前先查保留的待处理状态（全文见 `references/knowledge-base.md` §r1575C-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Fixes retries of a cancelled queued chat message falsely reporting delivery success instead of returning a cancellation error` / `OpenClaw now checks the retained pending-input state before replaying a cached response and requires a new message ID to send again`）：被取消的排队消息重试时**必须返回取消错误，不许报投递成功**；重放缓存响应前先查**保留的待处理输入状态**，且要**新的 message ID** 才能再发。判据：投递成功的前提是"这条消息真的被发出去了"，缓存命中不等于送达；同一 ID 的重放只能算恢复，不能算新发送。**提升层：工作流（投递确认）／可复用 Skill（消息重试判据）**。

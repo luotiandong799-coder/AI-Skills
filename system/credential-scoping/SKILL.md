@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.24
+version: 1.23.25
 agent_created: true
 module: SI
 modules: SI
@@ -20,14 +20,12 @@ description: >-
 - 本节完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**凭据按目的地释放、调用方拿 headers 拿不到令牌；撤销是条件删除；撤回权归释放者**。
 
 ## r1342C-2 · 撤销是「条件删除」：只在存储的授权仍匹配那个令牌时才删，存储失败不许掩护拒绝（来源：同上；逐串命中 `whose reject() removes the stored grant only while it still matches that token` / `containing storage failures so the caller reports the destination's rejection`；全库 `条件删除` 0）
-
 - **★删除要带身份条件**：`reject()` 删的是"**仍匹配该 token** 的那份授权"——期间用户重新登录换了新授权，旧请求的拒绝**不许**把新授权一起抹掉。
 - **★删除失败不许吞掉"拒绝"这件事**：存储层的错误被就地收敛，好让调用方照实报告"是目的地拒绝了这次请求"，而不是变成一句"删凭据失败"的模糊错。
 - **判据**：无条件删除 ⇒ 一次迟到的 401 会把刚登录好的账号踢下线；把存储错误当主要错误 ⇒ 真正原因（对方拒绝）永远查不到。
 - **与既有条分工**：r1342B-5 管"断链不重放"；本条管**撤销动作的匹配条件**（删除的幂等身份），重叠约 15%。触发词：reject()、only while it matches、storage failure contained。
 
 ## r1342C-3 · 撤回权属于「释放者」：被替换的服务只撤回它自己放出去的凭据（来源：同上；逐串命中 `Its revoked signal aborts when the account signs out of the sign-in that token belongs to` / `once the deepseek-account/signed-out listeners have returned` / `a sign-out ends those requests even after the plugin that sent them has unloaded` / `A credential released by an account service that has since been replaced keeps an unaborted signal, because the replacement withdraws only the credentials it released`）
-
 - **★`revoked` 的触发点在"监听器返回之后"**：登出（用户操作或被拒）先让 `signed-out` 的监听器跑完，再 abort 该次登录所属令牌的请求信号——顺序反了就会出现"正在收尾的清理被自己的请求打断"。
 - **★信号比插件活得久**：带着该令牌发出的请求，**即使发它的插件已经卸载**也会被登出终止。
 - **★撤回边界按"谁放出去的"划**：被替换掉的账号服务所释放的凭据**保持不 abort**，因为新服务只撤回自己释放的——换代不等于全量作废。
@@ -35,7 +33,6 @@ description: >-
 - **与既有条分工**：r1342B-5 的"取消不撤销已完成效果"讲远端效果；本条讲**凭据信号的发起者归属**，重叠约 20%。触发词：revoked signal、after listeners return、outlives plugin、replacement withdraws its own。
 
 ## r1342C-4 · 有状态断点前先问「会打断什么」：运行任务报告 + 中断权归发起方（来源：同上；逐串命中 `registerRunningTaskReport(report) inside ctx.effect()` / `hasRunningAccountTasks() answers true while any report does, so the sign-out confirmation can warn about work the sign-out interrupts` / `The route plugin owns cancellation of that work after deepseek-account/signed-out` / `the plugin's failure callback for that request cancels the work`）
-
 - **★"正在用这个账号干活"要能被问出来**：计费到账号的模型路由在 `ctx.effect()` 内登记一份运行任务报告；只要有报告说"在跑"，`hasRunningAccountTasks()` 就为真，登出确认就能**具体警告会打断什么**。
 - **★中断权归发起方，不归账号服务**：`signed-out` 之后由**路由插件**取消那些工作；超寿命请求靠凭据的 `revoked` 结束，插件的失败回调收尾。
 - **★没有报告就等于"没有在跑"**——这是明确的默认，不是未知：宁可让调用方显式登记，也不要服务去猜。
@@ -43,7 +40,6 @@ description: >-
 - **与既有条分工**：r1342A-3 的结算条件管事件生命周期；本条管**破坏性操作前的影响面申报**，重叠约 25%。触发词：running task report、sign-out warning、owner cancels、default no work。
 
 ## r1342C-5 · 缓存键与通知的元数据边界：凭据级缓存键排除客户端元数据，身份变化只在真变化时通知（来源：同上；逐串命中 `Use credentialHeaders ?? headers for credential-scoped cache keys to exclude client metadata` / `a profile read whose stable ID first becomes available or changes notifies only Host subscribers using watch(signal, true)` / `repeated IDs stay silent` / `The snapshot reuses that ID without issuing a profile request of its own, so an unknown ID leaves userId null instead of delaying the caller` / `Consumers key persistent browser storage by origin and userId and fall back to temporary storage for null`；全库 `credentialHeaders` 0 / `includeIdentityChanges` 0）
-
 - **★缓存键用"凭据头"而不是"整包头"**：`credentialHeaders ?? headers`——客户端元数据（版本、locale、时区偏移）会变，混进键里会让同一凭据的缓存天天 miss。
 - **★身份变化的通知只认真变化**：稳定的 profile ID **首次可用或真正改变**时才通知 `includeIdentityChanges` 的订阅者，**重复 ID 保持静默**，订阅者据此重读快照。
 - **★不为拿 ID 多打一次请求**：快照复用"上次成功 profile 读到的 ID"，没有就返回 `null`，**不为了补 ID 而拖延调用方**；持久存储按 `origin + userId` 分键，`userId` 为 null 时退到临时存储。
@@ -498,3 +494,7 @@ description: >-
 
 ## §r1574A-2 · 同一状态目录只许一个所有者：`--local` 与常驻服务争用即报错退出，不许"并行共写"（全文见 `references/knowledge-base.md` §r1574A-2，本行仅留路由）
 - 要点（来源：docs.openclaw.ai `releases/2026.11.8` 正文 7,687 词，2026-12-24 r1574A 一手实拉；逐串命中 `exclusive Gateway ownership` 语境 `exits with an error while a Gateway owns the same state directory` / `leave the running Gateway using stale credentials`）：**两个进程共写同一 state dir 会刷新共享 OAuth 凭据**，让常驻进程拿着过期凭据继续跑——所以更新脚本要**去掉本地模式改用常驻通道**；确需本地执行先**按服务归属停掉常驻进程并等它释放目录**；没有常驻进程时默认仍走本地。判据：先问"谁拥有 state dir"，再决定在不在进程内跑。提升层：工具／工作流。
+
+## §r1575C-3 · 凭据轮换 ≠ 换账号：缓存失效按身份判、不按凭据值判（全文见 `references/knowledge-base.md` §r1575C-3，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Real credential changes still trigger a single model-list refresh, while same-account OAuth token rotations keep the learned catalog`）：真凭据变更（换 key / 换账号）才触发**一次**模型目录刷新；同账号的 OAuth token 轮换**保留已学目录**——因为身份没变。判据：缓存失效的键是**账号身份**，不是凭据字符串；用凭据值当键会让每次 token 轮换都变成一次冷启动，且刷新风暴里的"一次"也会变成多次。**提升层：工具（缓存键设计）／工作流（凭据变更后的刷新策略）**。

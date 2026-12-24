@@ -512,3 +512,7 @@
 
 （全文见 `references/knowledge-base.md` §r1574A-2，本行仅留路由）
 - 要点：**两个进程共写同一 state dir 会刷新共享 OAuth 凭据**，让常驻进程拿着过期凭据继续跑——所以更新脚本要**去掉本地模式改用常驻通道**；确需本地执行先**按服务归属停掉常驻进程并等它释放目录**；没有常驻进程时默认仍走本地。判据：先问"谁拥有 state dir"，再决定在不在进程内跑。提升层：工具／工作流。
+
+## §r1575C-3 · 凭据轮换 ≠ 换账号：缓存失效按身份判、不按凭据值判（全文见 `references/knowledge-base.md` §r1575C-3，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Real credential changes still trigger a single model-list refresh, while same-account OAuth token rotations keep the learned catalog`）：真凭据变更（换 key / 换账号）才触发**一次**模型目录刷新；同账号的 OAuth token 轮换**保留已学目录**——因为身份没变。判据：缓存失效的键是**账号身份**，不是凭据字符串；用凭据值当键会让每次 token 轮换都变成一次冷启动，且刷新风暴里的"一次"也会变成多次。**提升层：工具（缓存键设计）／工作流（凭据变更后的刷新策略）**。
