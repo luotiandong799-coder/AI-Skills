@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.4.51
+version: 1.4.52
 agent_created: true
 module: VI
 modules: VI,SI
@@ -486,3 +486,8 @@ description: >-
 - **★做法**：把 allowlist 命中降级为"初筛"，命中后仍对上述三类做二次判定；二次判定不通过就转人工提示（带出改写了什么），不要静默拒绝。
 - **判重**：`allowlist approval` 0 · `NAME+=` 0 · `arithmetic arguments` 0。与 §r1572A-1（固定检查先跑且不可覆盖）分工：那条讲**检查顺序**，本条讲**白名单本身的判据缺口**。重叠约 20%。**提升层**：工具（审批判据）／可复用 Skill。
 - 触发词：白名单不等于通配、递归求值赋值、`$[...]` 算术参数、`NAME+=` 前缀、跨平台载荷一次性。
+
+## r1578B-3 · 校验强度跟着读的深度走：按需查只验读到的部分，交付/恢复才验全档
+
+- 要点（来源：同上 `releases/2026.12.12`；逐串命中 `Finding a message or the latest reply in an archived conversation can be faster when it is near the end` / `These lookups verify only the parts they read` / `Full reads, restores and integrity checks still verify the entire archive` / `Rebuilding search skips message bodies from inactive branches when it can`）：同一份归档，"查一条消息"与"恢复整档"的校验成本应当差一个数量级，但结论的可信度不能混用。判据——**① 分级三档**：定位/查询只校验实际读到的片段；索引重建只处理活跃分支；全读、恢复、完整性检查必须校验全档；**② 报告必须写明本次是哪一档**，"检查通过"不带档位等于没说；**③ 不许拿低档结论顶高档要求**：按需查通过不能证明归档完整，重建索引跳过非活跃分支不能证明那些分支没坏。反例：用"抽查一条能打开"回答"归档是否完好"。**提升层：输出校验（校验深度与结论强度匹配）／工具（分级读取接口）**。触发词：完整性检查、抽查、按需读、跳过非活跃分支、结论强度。
+

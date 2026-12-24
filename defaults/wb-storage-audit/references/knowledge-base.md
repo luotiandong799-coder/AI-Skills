@@ -371,3 +371,8 @@
 ## r1578A-3 · 后台维护不能被「永远有活」饿死：触发条件不能是"空闲"
 
 - 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Prevents steady chat activity from indefinitely delaying background database cleanup and updates to cached session usage` / `Reduces delays saving chat messages and session changes when cleanup removes at least 64 session entries from a large SQLite database`）：把清理/维护挂在"空闲时执行"上，等于在持续有流量的系统里**永不执行**——而它清理的正是流量产生的垃圾，于是库越写越大、每次写入越来越慢，形成"越忙越烂"的正反馈。判据——**① 后台维护要有独立的推进保证**（时间片/配额/低优先级并发），不能只依赖空闲窗口；**② 排队中的维护任务要能"边跑边让"**：长任务按条数分批提交，别一次删几万行把写锁按住；**③ 可观测**：记录上次实际执行时间，超过 N 倍周期就报警——"从未执行"必须能被看见，否则问题只表现为整体变慢。反例：以"系统不忙时清理"为设计前提。**提升层：工作流（维护调度）／工具（批量删除分批）**。触发词：空闲触发、后台清理不跑、越忙越慢、维护 starvation、分批删除、写锁。
+
+## r1578B-1 · 破坏性批量操作的标识解析失败必须中止，不得回退到"默认对象"
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.12`（39,290 词，2026-12-24 r1578B 一手实拉）；逐串命中 `Rejects invalid agent IDs such as --- when listing or cleaning up sessions instead of silently selecting main and risking deletion of its transcripts` / `Use openclaw agents list to find the right ID`）：列会话/清会话这类**批量且可能删除**的动作，一旦 ID 解析不了，正确结果是**报错中止**，而不是"那就选默认那个"。判据——**① 默认对象是最不该被顺手选中的那一个**：`main` 往往是唯一原份、不可替代，静默回退等于把"参数写错"升级成"删错对象"；**② 解析失败与"没匹配到"要分开报**：前者是调用错误（改参数），后者是结果为空（正常）；**③ 错误信息要给取证路径**（用 `agents list` 拿正确 ID），让人一步能改对。反例：`ID` 为空/含非法字符时取 `main` 兜底。**提升层：工具（参数校验与删除安全）／可复用 Skill（破坏性命令前置校验清单）**。触发词：无效 ID、静默选 main、兜底默认对象、删错转录、清理会话。
+

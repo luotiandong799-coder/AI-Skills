@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.23.2
+version: 1.23.3
 agent_created: true
 module: SI
 modules: SI
@@ -14,7 +14,6 @@ description: >-
 
 # 会话上下文体检
 ## 用法
-
 ```powershell
 # 最新会话
 node D:\腾讯AI\skills\system\session-context-audit\scripts\audit.mjs
@@ -27,7 +26,6 @@ node ...\audit.mjs --json
 输出四块：概览 → 工具成本排行 → 最慢的步 → 优化建议。
 
 ## 指标怎么读
-
 | 字段 | 含义 | 什么时候算异常 |
 |---|---|---|
 | 工具「结果」字节 | 工具回吐进上下文的量（含随后被压缩前的原文） | 单个工具 > 200 KB |
@@ -498,3 +496,5 @@ node ...\audit.mjs --json
 - **★跳过要留痕但不许自由发挥**：无意图跳过与召回不可用只追加一条**固定、有界**的结果说明，避免模型自己编理由。→ 判据：**让后台任务吃"个性化记忆"是事故不是贴心**；个性化只服务人在场的对话。**提升层**：工作流（召回准入面）/ 工具（按投递来源判定）。触发词：active memory、召回准入、NONE、后台不召回、投递来源判定。
 ## r1567A-3 · 会话"删除"vs"转移"：同 key 新 id＝转移不清绑定；回退用上下文重置、压缩不触发；清理幂等可重试（全文见 `references/knowledge-base.md` §r1567A-3，本行仅留路由）
 ## r1573A-3 · 续跑权归"拥有会话的运行时"：目录能看≠能续、外部 transcript 不搬家、导入改名不覆盖后续编辑（全文见 `references/knowledge-base.md` §r1573A-3，本行仅留路径）
+
+## §r1578B-2 · 旧索引项会挡住检索；修索引只收可验证者，验证不了的原样留档（全文见 `references/knowledge-base.md` §r1578B-2，本行仅留路由）

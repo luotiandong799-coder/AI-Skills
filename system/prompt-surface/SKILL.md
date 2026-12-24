@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.32
+version: 1.5.33
 modules: CI,OI
 agent_created: true
 module: CI
@@ -322,3 +322,8 @@ description: >-
 - **★能说话 ≠ 能调工具**：纠偏消息走的是对话面，工具访问是另一套授权。判据：纠偏里要求"用某工具重做"之前，先确认该工具对本会话可用，否则只是让它口头答应。
 - **判重**：全库无"运行中纠偏"条目；与 §r1576C-3（中断三律）分工：那条管"停"，本条管"不停但转向"，重叠约 15%。**提升层：工作流（人机协同）／可复用 Skill（纠偏话术模板）**。
 - 触发词：边跑边改、纠偏不回滚、Steer this reply、发图不能实时纠、能说话≠能调工具。
+
+## r1578B-4 · 进度与状态只报有回执的事实：不宣称"已保存/已清除"，无计划不报步数，断连要标"可能过期"
+
+- 要点（来源：同上 `releases/2026.12.12`；逐串命中 `Fixes progress messages that claimed an update was saved or a clear failed without confirmation` / `The card also warns when a lost Gateway connection may leave activity out of date` / `Stops session status, new summaries and Side chat from showing invented step counts for work without a plan` / `Planned work still shows actual progress`）：状态显示的三条硬线——**① 没有回执就不说完成**："已保存""已清除"只能在拿到确认后出现，失败同理（"清除失败"也要有确认）；**② 没有计划就不给分母**：有步骤计划的任务才显示第几步/百分比，无计划的探索性工作显示"进行中"即可，编出来的步数是假精度；**③ 连接断了要就地标注"可能过期"**，不能静默沿用最后一次快照当现状。判据：任何状态文案都要能回答"这个结论来自哪次确认"。反例：进度卡写"已保存 3 项"但实际只发出请求。**提升层：输出校验（状态真值）／可复用 Skill（进度文案模板）**。触发词：已保存、已清除、进度百分比、假精度、断连状态、activity out of date。
+
