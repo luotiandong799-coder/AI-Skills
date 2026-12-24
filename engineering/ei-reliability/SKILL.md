@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.5
+version: 3.91.6
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -19,7 +19,6 @@ version: 3.91.5
 - **可补偿 / pivot（不归点）/ 可重试** 三类步骤：pivot 之后不再可补偿，之后步骤须幂等可重试。
 
 ## 三、两种协调
-
 | 方式 | 机制 | 取舍 |
 |---|---|---|
 | Orchestration 编排 | 中心协调器发命令、记状态、失败时跑补偿 | 复杂/多步/严格顺序首选；协调器须高可用 + 崩溃可恢复 |
@@ -28,7 +27,6 @@ version: 3.91.5
 经验法则：≥3–5 步、需严格顺序或显式补偿 → 编排；短流程 → 合唱。持久化协调状态（每步 STARTED/COMPLETED）是"可恢复工作流"与"内存脚本"的分界。
 
 ## 四、幂等（Idempotency）—— 不可协商
-
 每步与每次补偿都会被重试（网络失败、协调器重启）。每个命令边界须带 **幂等键**（如 `sagaId:stepName`），首结果持久化，重复到达只返回原结果。消费者确认重复前先确认原结果。保护重试 / 重投 / 协调器故障转移。
 
 ## 五、断点续跑（Checkpoint / Resume）
@@ -497,3 +495,4 @@ version: 3.91.5
 （全文见 `references/knowledge-base.md` §r1579A-2，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `retry when it settles` / `tries up to three times when logs change` / `hot rollback journal`）：热备失败时，"文件在变"和"库坏了"处理方式相反。判据——**① 先分类**：快照后被改动 → 重试；读不了/结构错 → 停服务修复，重试无意义；**② 重试有上限**（正常在线捕获最多三次），到上限仍被活动打断就**等它安静再试**，不是继续加压；**③ 有些副本在准备阶段遇日志变化仍然中止**（保留 database artifacts、处理 hot rollback journal 的），这是设计使然，别加无限重试；**④ 报告要写清"这次是抖过去了"还是"真坏了"**。反例：备份报错就当库损坏去修，或无限重试写满磁盘。**提升层：工作流（失败分类与退避）／工具（热备重试策略）**。触发词：在线备份失败、日志在变、重试三次、等安静、热回滚日志。
+- **r1586A-4** 被替换/已停止的 worker：旧请求要立即"已失效"，不许挂到超时（来源：openclaw releases 2026.12.14 §Models and Providers（PR #224283）；逐串命中 `Fixes requests to stopped model catalog workers timing out instead of failing promptly after the Gateway replaces the catalog on Node.js` / `failing promptly after the Gateway replaces the catalog`）→ 全文见 references/knowledge-base.md §r1586A-4；本行仅留路由。

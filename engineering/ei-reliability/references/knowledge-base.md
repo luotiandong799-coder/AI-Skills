@@ -2887,3 +2887,12 @@
 ## r1579A-2 · 在线备份失败先分“在变”与“已坏”（docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `retry when it settles` / `tries up to three times when logs change` / `hot rollback journal`）：热备失败时，"文件在变"和"库坏了"处理方式相反。判据——**① 先分类**：快照后被改动 → 重试；读不了/结构错 → 停服务修复，重试无意义；**② 重试有上限**（正常在线捕获最多三次），到上限仍被活动打断就**等它安静再试**，不是继续加压；**③ 有些副本在准备阶段遇日志变化仍然中止**（保留 database artifacts、处理 hot rollback journal 的），这是设计使然，别加无限重试；**④ 报告要写清"这次是抖过去了"还是"真坏了"**。反例：备份报错就当库损坏去修，或无限重试写满磁盘。**提升层：工作流（失败分类与退避）／工具（热备重试策略）**。触发词：在线备份失败、日志在变、重试三次、等安静、热回滚日志。
+
+## r1586A-4 · 被替换/已停止的 worker：旧请求要立即"已失效"，不许挂到超时（来源：openclaw releases 2026.12.14 §Models and Providers（PR #224283）；逐串命中 `Fixes requests to stopped model catalog workers timing out instead of failing promptly after the Gateway replaces the catalog on Node.js` / `failing promptly after the Gateway replaces the catalog`）
+
+- 资源被替换（目录重建、worker 停止）后，旧句柄上的请求必须有**失效标记**：直接返回"目标已失效，请重新获取"，而不是等 30s 超时。
+- 超时与失效是两种错误，混在一起会让人误判成"网络慢"，排障方向全错。
+- 实现顺序：替换时**先写失效标记再拆旧实例**；请求入口先查标记（O(1)），命中即 fail-fast。
+- 判据：故意触发一次替换，量旧请求的返回耗时——应在毫秒级失败，不是秒级超时。
+- 与 r1584B-1（句柄代重跑）分工：那条讲"换代号要重跑"，本条讲"旧代请求要立刻报失效"，重叠约 40%。
+- **提升层**：工具（资源生命周期）／工作流（排障：先分超时还是失效）。触发词：stopped worker、replaced catalog、fail promptly、stale handle。

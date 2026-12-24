@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.26
+version: 1.562.27
 agent_created: true
 module: EI
 modules: EI
@@ -439,7 +439,6 @@ modules: EI
 - **与 r1490A-2/3 分工**：那两条管收尾复查与阻塞条件，本条管**如何读完成信号（含降级路径）**。**提升层**：工作流（完成判定）/ 工具（事件回退读取）。触发词：turn_done、stop_reason、传输中断、缺字段、默认成功、完成信号。
 
 ## r1495B-1 · 前台预算是"交棒线"不是"执行截止"：超时把仍在跑的调用转后台，不取消也不重启（来源：`1jehuang/jcode` `docs/TOOL_BACKGROUND_TIMEOUT.md`（SHA `5a921f7aecfb`，2026-12-21 r1495B 经 GitHub MCP 实拉）；逐串命中 `adopts the still-running tool as a background task` / `It does not cancel or restart the operation` / `This setting is not an execution deadline` / `bg wait itself is exempt`；全库 `auto_background_timeout_ms` 0 命中）
-
 - **★交棒 ≠ 取消**：预算到期时宿主"收养"仍在跑的工具为后台任务，返回 task ID，agent 继续往下走；`It does not cancel or restart the operation`。判据：**把"慢"和"错"分开**——慢任务该交棒等结果，不该被杀掉重跑（重跑会重复副作用）。
 - **★预算在调用开始时快照**：每次调用启动时取一次配置值，中途改配置不影响在飞调用。判据：**调参是给下一次调用用的**，别指望改配置去救当前卡住的那次。
 - **★默认 3 秒，且 `0` 只关自动交棒**：默认 `3000ms`；设 0 只停用自动交棒，**不动工具自身的超时、显式后台选项、以及工具专属的前台转后台行为**。判据：**这是三个开关，不是一个**——"自动交棒/工具自带超时/显式 background" 要分别设，关掉一个不代表关掉全部。
@@ -496,3 +495,4 @@ modules: EI
 ## r1584A-1 · 租约冲突要按“是不是自己这条链”分流：等自家的维护结束，立刻拒别家的（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，50,218 B / 4,503 词，2026-12-24 r1584A 实拉）；逐串命中 `startup database maintenance lease`／`waits through its own Gateway`／`refusing competing updates`；全文见 references/knowledge-base.md §r1584A-1，本行仅留路由）
 ## r1584B-1 · 长命令不要靠“再跑一遍”等结果：两分钟后拿句柄去取，不重发命令（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，quiet 命令句柄条，42,000 B / 3,404 词，2026-12-24 r1584B 实拉）；逐串命中 `quiet commands without a process deadline`／`callers waiting for results get a handle after two minutes`／`instead of running the command again`；全文见 references/knowledge-base.md §r1584B-1，本行仅留路由）
 ## r1585B-1 · 启动路径不许全量实体化大集合：首屏与全量解耦，否则内存峰值与超时一起来（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Web UI 段；逐串命中 `running out of memory when loading large session lists at startup` / `reduces the risk of the sidebar timing out after a restart`；全文见 references/knowledge-base.md §r1585B-1，本行仅留路由）
+- **r1586A-1** 关停闸门：进入关停即拒收新任务，只 drain 在途，慢依赖设关停预算（来源：openclaw releases 2026.12.14 §Memory（PR #224048）；逐串命中 `Stops other agents from taking on new memory indexing work` / `while a slow embedding provider holds up shutdown`）→ 全文见 references/knowledge-base.md §r1586A-1；本行仅留路由。

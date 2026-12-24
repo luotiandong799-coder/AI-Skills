@@ -580,3 +580,12 @@
 - **★落地顺序**：①列出所有配对与角色 ②标出“依赖被轮换密钥”的那些 ③只撤这些 ④剩下的逐个复核 ⑤记录“为什么保留”。
 - **★同一原则的推广**：换主密码/换 API key/换签名证书/换 SSH CA 之后，都必须问“哪些凭据是从它派生的、哪些是独立建立的”。
 - **提升层**：工具（凭据谱系）／工作流（轮换后复查）／可复用 Skill（派生 vs 独立判定）。触发词：轮换、配对、revoke、token。
+
+## r1586A-5 · 状态刷新只依赖本域凭据：跨域 await 会让"缺一个 key"表现成"登录转圈"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223724）；逐串命中 `Fixes provider sign-in and account status refreshes waiting for unrelated web search or fetch credentials` / `waiting for unrelated web search or fetch credentials`）
+
+- 登录态/账号状态刷新只需要**本域凭据**；一旦它 await 了 web search、fetch 的 key，"搜索 key 没配"就会表现成"状态页一直转圈"。
+- 规则：每个能力域**独立依赖、独立超时**；跨域只共享结果缓存，不共享 await 链。
+- 判据：把无关域的 key 删掉，状态页应仍正常显示，由该域单独报"未配置"。
+- 排障顺序：状态页卡住 → 先查它的依赖图有没有跨域边（谁在 await 别人），再看网络与凭据本身。
+- 与 r1387B-3（轮换宽限窗）分工：那条管令牌时间语义，本条管依赖边界，重叠约 20%。
+- **提升层**：工具（依赖图）／工作流（卡顿排障）。触发词：account status refresh、unrelated credentials、跨域 await、依赖最小化。

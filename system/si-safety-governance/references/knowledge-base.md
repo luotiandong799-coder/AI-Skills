@@ -2357,3 +2357,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★推广**：临时工作区、子会话、sandbox 分支都属同类——凡系统自动派生出的新作用域，先继承再谈追加。
 - **提升层**：工作流（策略继承）／工具（作用域派生）。触发词：子容器、自动创建、继承父策略、首条消息、绕过限制、更严不更松。
 
+
+## r1586A-2 · 审批记录属于状态后端：换存储必须同步迁移审批表并跑"批准→执行"端到端（来源：openclaw releases 2026.12.14 §Native Apps（PR #223774）；逐串命中 `Fixes macOS nodes failing to read command approvals or run approved commands when OpenClaw stores its state in PostgreSQL` / `failing to read command approvals`）
+
+- 批准/授权记录不是"本地小文件"，它就是状态的一部分；把状态从本地搬到外部库（PostgreSQL）时**审批表必须一起搬**，否则出现"批过了读不到、批准了却跑不了"。
+- 判据：换存储后端后跑一次**批准→执行**端到端（不是只看审批列表能不能打开）。
+- 禁止双写分裂：审批记录只能有**一个权威源**；缓存可留但必须可重建、带来源标记，不得两边都可写。
+- 迁移后单独校验**待决审批（pending）不丢**——在途审批丢失最危险，人会以为"还没人批"。
+- **提升层**：工具（状态迁移）／工作流（换后端验收清单）。触发词：command approvals、state in PostgreSQL、审批迁移、单一权威源。

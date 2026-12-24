@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.33
+version: 1.23.34
 agent_created: true
 module: SI
 modules: SI
@@ -238,14 +238,12 @@ description: >-
 - **与 `si-safety-governance` §r1289A-3（三向分离：看得见用了谁 ≠ 能跑 ≠ 能看它产出的数据）分工**：那条管授权面分离与发布前核对；本条补**半遮蔽形态（状态可见/数据不可见）**、**子流程向下传染**、**API 与 MCP 同规则**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（排障先分状态面与数据面）／工具（API／MCP 读执行数据的预期）。触发词：execution data hidden、status and timing、sub-workflow data、public API、n8n MCP server、半遮蔽。
 
 ## r1506C-1 · 多跳 MCP 的凭据有两条路：静态全局变量 header（服务身份）vs 运行时透传入站 `Authorization`（调用者身份）（来源：docs.langflow.org/mcp-client，15,972 字符，2026-12-21 r1506C 实拉；逐串命中 `You can use global variables in header values by entering the global variable name as the header value` / `If this server is nested inside a Langflow flow that runs as an MCP server, you can propagate the incoming request's x-api-key or Authorization header directly to this server at runtime`）
-
 - **★两条路是两种身份语义，选错就变成"代所有人签"**：header 里填全局变量＝**一个服务凭据**给所有调用者用；透传入站的 `x-api-key` / `Authorization`＝**沿用调用者身份**。→ 判据：多用户场景优先透传；只要写死一份全局凭据，下游就分不清是谁在调，权限与审计一起失真。
 - **★透传只在"嵌套在本系统 MCP server 内"时成立**：它是运行时条件，不是默认行为。→ 判据：加一层嵌套就要重验一次"身份还传得下去吗"，跳数变化会悄悄把调用者身份换成服务身份。
 - **★凭据配置面在组件层，可被全局变量引用**：这决定了轮换方式——换全局变量即换全链路凭据（一次改动影响所有引用者）。→ 判据：改前先查引用者清单，别在共享变量上做定点轮换。
 - **与 §r1506A-1（读侧可见性跟随凭据可用性）与 §r1502B-3（执行期快照）分工**：那两条管"能不能看"与"何时生效"，本条管**多跳调用时用谁的身份**，重叠约 30%、独有增量 >60%。→ **提升层**：工具（多跳凭据配置）／工作流（加跳数即重验身份）。触发词：global variables in header、x-api-key propagation、nested MCP server、caller identity、service credential。
 
 ## r1507B-2 · 委托令牌的三道闸：一次性短时、权限只取签发者子集、绑定"用户×环境"两维（来源：pipedream.com/docs/connect/managed-auth/tokens，2,201 字符，2026-12-21 r1507B 实拉；逐串命中 `Connect tokens currently have a 4-hour expiry, and can only be used once` / `Always pass scope when you create a Connect token` / `A Connect token can only get scopes that your API client also has` / `Tokens are scoped to end users and environments` / `you pass an external_user_id and an environment` / `it will be saved for that external_user_id in the specified environment` / `webhook_uri`）
-
 - **★委托令牌的权限上限是签发者自身权限的子集，不会更大**：令牌能拿到的 scope 只能 ≤ 调用方 API client 自己拥有的那部分，且要**每次签发时显式列**、只列前端真正要用的那一个（如 `connect:accounts:write`）。→ 判据：**"给子流程/子 agent 发令牌"不能顺手发全量 scope**；默认收紧到本步必需，签发者没有的权限连授都授不出去。
 - **★绑定必须写满两维：操作者 × 环境**：令牌创建时就钉死 `external_user_id` 与 `environment`，之后用该令牌连成的账号只落在"这个用户 × 这个环境"格子里。→ 判据：少绑一维就串——只绑用户会在测试/生产间串号，只绑环境会串用户；**绑定维度是设计决定，不是实现细节**。
 - **★短时 + 一次性是配套的**：4 小时过期且只能用一次；用完即废，泄漏窗口≈一次点击。→ 判据：前端拿令牌换连接的场景一律用一次性短票，别发长效 key 到浏览器。
@@ -497,3 +495,4 @@ description: >-
 ## r1582B-3 · 撤销设备≠结束成员资格；无发送者的事件不得继承前成员权限（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions when OpenClaw ID was their only way to sign in` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions` / [#230130]；全文见 `references/knowledge-base.md` §r1582B-3，本行仅留路由）
 ## r1583B-1 · 凭据绑 registry 域：跨域验证/更新必须显式切域并出示该域凭据（来源：docs.openclaw.ai/releases/2026.12.11（Skills 段，ClawHub 凭据与私有 registry 条，56,392 B / 4,700 词，2026-12-24 r1583B 实拉）；逐串命中 `saved ClawHub credentials`／`another private registry`；全文见 references/knowledge-base.md §r1583B-1，本行仅留路由）
 ## r1583C-4 · 轮换父密钥不失效派生配对：撤销要按角色最小化，清空设备会连可信配对一起删（来源：docs.openclaw.ai/releases/2026.12.15（Security · Gateway connections 段，轮换共享密钥后的配对复查条）；逐串命中 `after rotating a shared secret`／`independently paired CLI and node tokens remain valid`／`Clearing all devices`；全文见 references/knowledge-base.md §r1583C-4，本行仅留路由）
+- **r1586A-5** 状态刷新只依赖本域凭据：跨域 await 会让"缺一个 key"表现成"登录转圈"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223724）；逐串命中 `Fixes provider sign-in and account status refreshes waiting for unrelated web search or fetch credentials` / `waiting for unrelated web search or fetch credentials`）→ 全文见 references/knowledge-base.md §r1586A-5；本行仅留路由。

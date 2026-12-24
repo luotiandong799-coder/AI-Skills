@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.41.8
+version: 1.41.9
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -38,7 +38,6 @@ modules: VI
 **移动端**：320-390px 窄屏、触控目标 ≥44px、文本不溢出、图片自适应、不依赖 hover。
 
 ## 判定纪律
-
 - **截图是证据，描述不是**：没截图不写"看起来没问题"——没看就是没看，标注"未检查"。
 - **改动区优先，全局兜底**：有变更时先查改动影响区，再扫全局；无变更时按清单过关键页。
 - **分清视觉问题与功能问题**：布局/样式/文案归本技能；点击无响应、接口报错归功能测试，转 browser-automation 或调试流程。
@@ -496,3 +495,4 @@ modules: VI
 ## §r1575A-2 · 展示层不许改源：排版留原始标记、流式预览是惰性的、暂态行不进缓存（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Typesets explicitly delimited inline and display LaTeX equations` / `while preserving the original TeX notation for search, quotes, and copying` / `Displays inert widget previews while tool arguments stream` / `Prevents transient disclosure rows from appearing in cached chat transcripts`；全文见 `references/knowledge-base.md` §r1575A-2，本行仅留路由）
 - 要点：① 渲染只改显示，**源标记必须原样保留**，否则搜索、引用、复制拿到的都是渲染产物；② 流式期间的预览是**惰性**的，不能当成真实状态写回；③ 暂态披露行（提示、临时卡片）**不进缓存 transcript**，否则回看时凭空多出几行。判据：问"这条内容被谁改写、缓存里存的是哪一版"。**提升层**：工具（渲染与缓存分层）／工作流（预览生命周期）。触发词：保留源 TeX、惰性预览、暂态行不入缓存。
 ## r1585A-4 · 混合输入模态只认“最后一次显式输入”为选择权威（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `command palette opening the wrong result when you use the arrow keys to scroll past a stationary mouse pointer and press Enter`；全文见 references/knowledge-base.md §r1585A-4，本行仅留路由）
+- **r1586A-3** 约束集与可选集交集为空时，展示必须显示真实生效值或"不可用"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223892）；逐串命中 `Fixes status showing a thinking level you never requested when your settings exclude every level the provider offers` / `every level the provider offers`）→ 全文见 references/knowledge-base.md §r1586A-3；本行仅留路由。
