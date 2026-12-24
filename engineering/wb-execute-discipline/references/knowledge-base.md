@@ -28159,3 +28159,9 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **事实**（#220876）：定时检查在任务**禁止写入**（如禁止记录「无变化」）时，不再要求 agent 去记录「什么都没变」——此前这一步被拒，会把原本成功的检查标成失败。
 - **★判据：流程步骤先过权限闸**——① 提示/模板里写死的「收尾写一条」要先问本轮允不允许写；② 明知会被拒的操作别放进必经步骤，否则假失败淹没真失败；③ 「无变化」也是一种结论，口头汇报即可。
 - **提升层**：工作流（检查流程裁剪）/ 工具（权限感知的步骤生成）。触发词：record that nothing changed、when the job forbids it、rejected attempt、mark an otherwise successful check as failed。
+
+## r1597A-4 · 新消息（即便被拒）不能盖掉上一条失败命令的报错（来源：openclaw releases 2026.12.18 §Web UI（PR #228631）；逐串命中 `Keeps a failed command’s error visible when you send a follow-up before chat history catches up, even if the follow-up is rejected.`）
+
+- **事实**（#228631）：在聊天历史还没追上时你发了追问——**上一条失败命令的报错仍保持可见**，即使这条追问本身被拒绝。
+- **★判据：报错不被新输入冲掉**——① 中途插话/追问/改需求，**前一个失败原因仍要留在当前上下文**，不能"新消息一来当没发生过"；② 追问被拒也算一次事件，但**不覆盖原错误**；③ 继续干活前先说清：前次失败原因是什么、这次是否换了做法。
+- **提升层**：工作流（失败上下文保持）/ 可复用 Skill（执行纪律）。触发词：Keeps a failed command’s error visible、follow-up before chat history catches up、even if the follow-up is rejected。

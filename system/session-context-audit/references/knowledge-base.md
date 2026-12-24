@@ -511,3 +511,9 @@
 - **事实**（#228304）：闲置重置与每日重置此前会让**同一批消息被连续带进多个新会话**；已修——刚结束会话的近期消息**最多带过去一次**，已保存历史不受影响。
 - **★判据：上下文只能搬一次家**——① 跨会话搬运要记「已搬过」的账，避免同一消息在好几个新会话里重复出现、吃 token 还污染摘要；② 「一次」是可接受上限，不是每次都倒一份；③ 归档的历史保持原样，不跟着搬。
 - **提升层**：工作流（重置继承）/ 工具（会话切换）。触发词：idle and daily resets、carrying the same messages、several new chats、carry over once、Saved history stays intact。
+
+## r1597A-5 · 配置文件缺失别归罪「手动改过」；旧会话过期下一条即新会话（来源：openclaw releases 2026.12.18 §Web UI（PR #222889）；逐串命中 `Fixes Ask OpenClaw blaming a manual edit when the settings file is missing and clarifies that your next message will use a new session if the old one expires.`）
+
+- **事实**（#222889）：设置文件**缺失**时，Ask OpenClaw 此前会**甩锅成「被手动改过」**（实际只是文件不在）；同时明确：**旧会话一旦过期，你的下一条消息会用新会话**。
+- **★判据：缺文件≠有人改坏**——① 状态对不上先查「在不在/读没读到」，**别先下结论说是用户或别人手动改的**；② 会话过期后**下一条消息即新会话**：依赖旧上下文的操作要在发之前续上/重述关键事实；③ 报告原因要区分「缺失」「未加载」「被改过」。
+- **提升层**：工作流（会话生命周期）/ 可复用 Skill（归因纪律）。触发词：blaming a manual edit when the settings file is missing、your next message will use a new session if the old one expires。

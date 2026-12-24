@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.24
+version: 1.3.25
 module: SI
 modules: SI,EI
 ---
@@ -53,7 +53,6 @@ modules: SI,EI
 - **无人值守面要“立即拒绝”，不是“等满 300 秒超时”**：那里没有人能点 `/approve`；等超时等于把执行拖死。只有客户端能回审批卡（如 `/v1/runs`）时才发卡。
 - → 判据：**默认值要按最坏上下文设**——给“自己发起的 turn、一次性会话、定时任务”都设 deny；要放宽只能放宽一层，且叠加时仍由 deny 兜底。
 - **提升层**：安全策略（审批组合）/ 工作流（无人值守降级）。
-
 ## 十、审批人要独立于请求人：发起者不因“是它提的”自动获准（r1201B-2）
 来源：同上 Security 文档 680,828B；逐串命中 `the requester is not automatically trusted` / `only explicitly listed ids or chat-scope admins may approve` / `Use a finite approvers list (not ["*"] )` / `Any admitted chat member can deny`
 - **`approvers_only` 打开后**：请求人不再自动有批准权，只有显式列出的 id 或 chat-scope 管理员能批；默认通配 `["*"]` **不再授予批准权**（显式管理员仍可批）。批准名单要**有限**，不要用通配。
@@ -497,3 +496,4 @@ modules: SI,EI
 - **r1595B-5** 一次性拒绝不变成长期拒绝；重复批准只在同聊天×同 agent×同动作类型、最多 30 分钟内有效（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #219042）；逐串命中 `A one-time denial no longer becomes a standing rejection / repeat approvals cover the same agent and action type in that chat for up to 30 minutes`）→ 全文见 `references/knowledge-base.md` §r1595B-5；本行仅留路由。
 - **r1596A-5** 没存储权限就不发消息做 embedding/保存；被跳过的捕获不跨重启（来源：openclaw releases 2026.12.18 §Memory（PR #229067）；逐串命中 `sending messages for embedding or saving them when the agent lacks permission to store memories or doesn’t report its available tools`）→ 全文见 `references/knowledge-base.md` §r1596A-5；本行仅留路由。
 - **r1596C-1** 审查期间脚本变了就拒批；login/interactive shell 把脚本当单个纯命令跑时只给 Allow once / Deny（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224827）；逐串命中 `Rejects local scripts that change during review in new Codex and Gateway approval prompts / runs the script as one plain command without shell operators, the only choices are Allow once and Deny`）→ 全文见 `references/knowledge-base.md` §r1596C-1；本行仅留路由。
+- **r1597A-3** 保护性维护/续跑更新开工前重查权限：已撤销就停在动手前（来源：openclaw releases 2026.12.18 §Web UI（PR #227557）；逐串命中 `Rechecks permission before offline Doctor maintenance or a resumed profile update begins, so a revoked request stops before any protected work starts.`）→ 全文见 `references/knowledge-base.md` §r1597A-3；本行仅留路由。

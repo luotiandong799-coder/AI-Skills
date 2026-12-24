@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.23.4
+version: 1.23.5
 agent_created: true
 module: SI
 modules: SI
@@ -22,7 +22,6 @@ node ...\audit.mjs "C:\Users\26719\.dsh\sessions\<会话目录>"
 node ...\audit.mjs --json
 ```
 输出四块：概览 → 工具成本排行 → 最慢的步 → 优化建议。
-
 ## 指标怎么读
 | 字段 | 含义 | 什么时候算异常 |
 |---|---|---|
@@ -497,3 +496,4 @@ node ...\audit.mjs --json
 
 ## r1578B-2 · 旧索引项会挡住检索；修索引只收可验证者，验证不了的原样留档（全文见 `references/knowledge-base.md` §r1578B-2，本行仅留路由）
 - **r1596A-6** 闲置/每日重置不得把同一批消息带过多个新会话，只准带一次（来源：openclaw releases 2026.12.18 §Memory（PR #228304）；逐串命中 `idle and daily resets from carrying the same messages through several new chats / can still carry over once`）→ 全文见 `references/knowledge-base.md` §r1596A-6；本行仅留路由。
+- **r1597A-5** 配置文件缺失别归罪「手动改过」；旧会话过期下一条即新会话（来源：openclaw releases 2026.12.18 §Web UI（PR #222889）；逐串命中 `Fixes Ask OpenClaw blaming a manual edit when the settings file is missing and clarifies that your next message will use a new session if the old one expires.`）→ 全文见 `references/knowledge-base.md` §r1597A-5；本行仅留路由。

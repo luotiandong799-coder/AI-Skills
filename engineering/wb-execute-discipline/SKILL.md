@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.32
+version: 1.562.33
 agent_created: true
 module: EI
 modules: EI
@@ -27,7 +27,6 @@ modules: EI
 4. **替代入口**：站点官方镜像、缓存页、聚合页
 - 每级试过仍失败才可标注"本轮未达"；**只要还有一级路没试，就不许写"放弃 / 跳过 / 略过"**。
 - 失败必须**如实留痕**（哪级、什么错误、何时），失败项不算完成，下轮优先补。
-
 ### 换路之前先辨错误类型（决定"重试有没有意义"）
 来源：Make Help Center `exponential-backoff` / `error-handlers`（2026-09-14 经代理实访）+ 本轮实测样本。
 
@@ -497,3 +496,4 @@ modules: EI
 - **r1589B-6** 后台命令阻塞后续消息：不盲重试，等它完或 /stop 后再发（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Stops retrying for minutes when a background command blocks a Codex follow-up` / `Stop also ends other work you control in that chat, including background services and child tasks` / `Nothing stops automatically`）→ 全文见 `references/knowledge-base.md` §r1589B-6；本行仅留路由。
 - **r1589C-3** 后台命令完成却不取结果会堵死新命令：容量靠消费释放，修复只管新账（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Fixes long-running agents getting blocked from starting new commands because they never checked the results of finished local background commands.` / `This applies to ordinary commands outside a sandbox that finish normally without an interactive terminal. It does not clear older sessions or commands whose outcome is uncertain.` / `The limit remains 64 pending commands.`）→ 全文见 `references/knowledge-base.md` §r1589C-3；本行仅留路由。
 - **r1596B-3** 任务禁止记录「无变化」时别再要求 agent 写；被拒的这一步会把成功检查拖成失败（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #220876）；逐串命中 `scheduled checks from asking agents to record that nothing changed when the job forbids it / A rejected attempt could mark an otherwise successful check as failed`）→ 全文见 `references/knowledge-base.md` §r1596B-3；本行仅留路由。
+- **r1597A-4** 新消息（即便被拒）不能盖掉上一条失败命令的报错（来源：openclaw releases 2026.12.18 §Web UI（PR #228631）；逐串命中 `Keeps a failed command’s error visible when you send a follow-up before chat history catches up, even if the follow-up is rejected.`）→ 全文见 `references/knowledge-base.md` §r1597A-4；本行仅留路由。

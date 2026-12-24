@@ -2727,3 +2727,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **事实**（#203364）：聊天 Goals 的自动续跑曾在**对话不再增长**时越过 token 预算继续跑；修复后：**报告用量到达预算**或**用量不完整（无法确认）**时即停止自动工作。预算**不打断正在进行的调用**，也不封顶计费。
 - **★判据：预算判断取「已用」或「未知→停」**——① 不能拿「对话没变长」当没花钱的证据；② 用量缺失时保守停下；③ 预算管的是「下一步要不要自动接着做」，不是掐断手头这一枪。
 - **提升层**：工具（预算闸）/ 工作流（自动续跑停止条件）。触发词：continuing past their token budget、conversation stops growing、reaches the budget or is incomplete、doesn’t interrupt a call in progress。
+
+## r1597A-2 · 过载压缩先砍进度细节，保审批/失败/计划变更（来源：openclaw releases 2026.12.18 §Web UI（PR #225524）；逐串命中 `Under heavy load, sidebar summaries and Side chat may skip progress details to leave room for approvals, failures and plan changes. Main chat delivery is unaffected.`）
+
+- **事实**（#225524）：负载吃紧时，侧栏摘要与侧聊**可以跳过进度细节**，把额度**留给审批、失败和计划变更**；主聊天投递不受影响。
+- **★判据：摘要空间不够时按优先级砍**——① 第一优先保：**待审批、失败/报错、计划变更**；② 可砍：已完成步骤的进度流水、中间成功回执；③ 降级只影响摘要视图，**正文/交付物不缩水**；④ 宁可不写进度，也不写"进行中"占位。
+- **提升层**：工作流（上下文/摘要优先级）/ 可复用 Skill（输出侧压缩）。触发词：Under heavy load、skip progress details、leave room for approvals, failures and plan changes。

@@ -485,3 +485,9 @@
 - **事实**（#216090）：工具被拒时，拒绝消息会**点名实际拦截的别名**并给建议修法——例如是 `cron` 别名挡住了 `automations`。
 - **★判据：报错要指到「真凶」**——① 用户调的是 A，挡路的可能是别名/分组 B，只报 A 会让人去错地方找；② 带上落点修法（改哪个别名/白名单）；③ 规则名与工具名不同名时尤其要做映射。
 - **提升层**：输出校验（拒绝信息可诊断）/ 工具（别名归因）。触发词：Names the alias that blocked a tool、denial messages and suggested fixes、`cron` when it blocks `automations`。
+
+## r1597A-1 · 批/拒命令时可附给 agent 的批注：只作指引不改命令，别写机密（来源：openclaw releases 2026.12.18 §Web UI（PR #225450）；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it.`）
+
+- **事实**（#225450）：在实时聊天卡片上**批准或拒绝命令时，可以附一条给 agent 的批注**——批注**只用于指引** agent，**不会改动被批准/拒绝的命令本身**；且**凡能访问该聊天的人都能读到这条批注**。
+- **★判据：批注是"指路"不是"改命令"**——① 批准时用批注说「只许做 X、别碰 Y」；拒绝时用批注说「改用 Z 方案」；② 想改命令内容必须撤回重发，别指望批注改它；③ 批注按公开可见写，**放不得密钥、隐私、内部路径**。
+- **提升层**：工作流（人机审批回路）/ 工具（审批卡片批注）。触发词：add a note for the agent when approving or denying a command、guides the agent without changing the command、anyone with access to the chat can read it。

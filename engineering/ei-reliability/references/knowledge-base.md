@@ -3028,3 +3028,9 @@
 - **事实**（#223197）：被拦的定时动作会在提示里说明**为什么被拦、下一步怎么做**；展示的**失败计数在原因变化时清零**；**同一拒绝换了个措辞**不重置计数，也不触发额外告警。
 - **★判据：去重键用原因而不是文案**——① 告警文案会改版，拿文案当 key 会让同错反复刷屏；② 原因变了=新问题，计数从头计；③ 别让「换句话说同一件事」骗过防抖。
 - **提升层**：工具（告警防抖 key）/ 输出校验（错误归因）。触发词：failure count restarts when the cause changes、New wording for the same refusal、does not reset the count or trigger an extra alert。
+
+## r1597A-6 · 模型请求前被临时阻塞才自动重试：3 次、间隔 2 分钟（来源：openclaw releases 2026.12.18 §Web UI（PR #228039）；逐串命中 `Retries an Activity recap up to three times at two-minute intervals if busy plugin storage blocks it before the model request. You don’t need to send another message.`）
+
+- **事实**（#228039）：Activity 回顾在**模型请求发出之前**就被「插件存储忙」挡下时，会**自动重试最多 3 次、每次隔 2 分钟**，不需要用户再发一条消息。
+- **★判据：区分"请求前被挡"与"请求已发"**——① **请求还没发出去**（本地存储忙/锁占用）才适合静默自动重试：3 次 × 2 分钟；② 请求已发/结果未知**不可盲重试**（防重复副作用）；③ 重试耗尽仍失败才上报，并说明「已自动重试 3 次」；④ 用户不必为同一件事重复触发。
+- **提升层**：工具（本地队列重试）/ 工作流（免重复触发）。触发词：Retries an Activity recap up to three times at two-minute intervals、blocks it before the model request、don’t need to send another message。

@@ -2455,3 +2455,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#224827）：新的 Codex 与 Gateway 审批提示会**拒绝审查期间发生改动的本地脚本**；当 POSIX login 或 interactive shell 把脚本当作**单个纯命令（无 shell 运算符）**运行时，只提供 **Allow once / Deny** 两档。技术细节：已有的精确命令 Gateway 规则与定时任务的长期授权跳过此新检查；删掉匹配规则或撤销授权即恢复逐次审查；Codex 先套已存规则再弹提示。
 - **★判据：批准的必须就是将要执行的那份**——① 审的是脚本内容，审查期间文件变了 = 批的和跑的不是同一个（TOCTOU），直接拒；② 无法拆开看全的（login shell 包脚本）不给长期授权，只给一次性/拒绝；③ 既有豁免（精确规则、定时长期授权）要知道存在，想强制复审就得撤。
 - **提升层**：安全边界（审批一致性）/ 工具（审批档位）。触发词：change during review、Allow once and Deny、one plain command without shell operators、standing grants。
+
+## r1597A-3 · 保护性维护/续跑更新开工前重查权限：已撤销就停在动手前（来源：openclaw releases 2026.12.18 §Web UI（PR #227557）；逐串命中 `Rechecks permission before offline Doctor maintenance or a resumed profile update begins, so a revoked request stops before any protected work starts.`）
+
+- **事实**（#227557）：离线维护（Doctor）或**恢复的配置更新真正开工前，会再查一次权限**——这样**已被撤销的请求会在任何受保护工作开始前停下**。
+- **★判据：批准不是一劳永逸**——① 长流程/跨会话恢复的写操作，**动手前重查一次授权是否仍有效**；② 授权在排队、等重启、恢复期间可能被撤回，**以开工那一刻为准**；③ 已撤销：原地停止并说明「权限在等待期间被撤销」，不续跑、不部分执行。
+- **提升层**：安全边界（授权时效）/ 工作流（长流程恢复）。触发词：Rechecks permission before、a resumed profile update begins、revoked request stops before any protected work starts。
