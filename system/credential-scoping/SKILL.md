@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.25
+version: 1.23.26
 agent_created: true
 module: SI
 modules: SI
@@ -47,12 +47,10 @@ description: >-
 - **与既有条分工**：`wb-max-token-saver`（490 行）的缓存段管 token 前缀缓存；本条管**凭据级缓存的键构成与身份通知条件**，重叠约 20%。触发词：credentialHeaders、exclude client metadata、repeat stays silent、null userId、origin+userId。
 
 ## 相邻技能
-
 - `system/remote-exec-world`：跨机器执行时凭据仍按目的地释放。
 - `system/si-safety-governance`：凭据审计与退出码（本技能讲运行期释放）。
 
 ## r1346A-5 · 秘密作用域的 fail-closed 只在"多 home 已置位"后生效：新宿主不置位=所有护栏静默关闭（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `agent/secret_scope.py::get_secret fails closed (UnscopedSecretError) only after set_multiplex_active(True)` / `the gateway, cron, migrate and serve set it. A new multi-home host must too, or every guard is silently off` / `Isolation is BETWEEN profiles; children inherit via copy_context` / `a child's UnscopedSecretError is a spawn-site bug, never grounds for an os.getenv fallthrough` / `Delegated children carry delegation_context.py::DELEGATED_CHILD_ENV_MARKER valued as the fenced Kanban board root, not a bare flag`；全库 `UnscopedSecretError` 0 / `DELEGATED_CHILD` 0）
-
 - **★护栏先有"开关"才谈得上护栏**：秘密读取在**多 home 模式置位之后**才 fail-closed（抛 `UnscopedSecretError`）；gateway / cron / migrate / serve 四个入口都置位，**任何新的多 home 宿主必须自己置**，否则"读秘密必须先声明作用域"根本没执行——看着有护栏，实际全开。
 - **★隔离的边界是"档与档之间"，不是"进程与进程之间"**：子进程靠 `copy_context` 继承父的档；子进程抛 `UnscopedSecretError` 说明**生成点漏了绑定**，是 spawn-site 的 bug，绝不能拿 `os.getenv` 兜底（一兜底，隔离就从结构性退化成约定性）。
 - **★委派子进程的身份用"值"不用"标记"**：`DELEGATED_CHILD_ENV_MARKER` 的值是围栏看板根，而不是裸布尔——裸标记只能回答"是不是子"，带值才能回答"属于哪个围栏"。
@@ -60,7 +58,6 @@ description: >-
 - **★提升层**：工具（秘密作用域）+ 工作流（新宿主接入清单）。与 r1342C-1 分工：那条管凭据按目的地释放，本条管**秘密作用域的激活条件与失败归因**。
 
 ## r1346C-3 · 多档环境里作用域 miss 返回"默认"，绝不回落 `os.environ`：一回落就是静默放开（来源：同上 `gateway/AGENTS.md`，SHA `e131239b9e9a8f43242c2375aa095f4b4b9f37b5`；逐串命中 `Multiplex profile-scoped env reads MUST fail closed — never borrow from os.environ` / `Scope installed + multiplex active → a scoped miss returns the default, NEVER os.environ (a leaked allowlist skips the allow-all check and silently rejects every secondary-profile sender)` / `Never re-implement the reader in an adapter (the try get_secret / except UnscopedSecretError: os.getenv shape drifts into a fallback-after-miss leak)` / `the CREDENTIALS and the AUTHORIZATION flags are read scope-aware`；全库 `allow_bots` 0 / `get_scoped_secret` 0）
-
 - **★`os.environ` 里装的是"默认档"，不是"当前档"**：多档模式下它恒等于默认档的值；所以带作用域的读取**未命中时返回默认值**（例如"不许别的 bot 参与"），**绝不能回落 `os.environ`**。
 - **★回落的后果是静默放开**：一份泄漏到进程环境的白名单，会让"允许谁"的检查被跳过——现象是**所有次级档的消息被无声拒收**，而日志里什么都看不出来。判据：**"没能读到"应该更严，而不是更像默认**。
 - **★读取只准走共享实现，不准在适配器里重写**：`try: get_secret / except UnscopedSecretError: os.getenv(...)` 这个形状**必然漂移**成"miss 后回落"的泄漏；凭据与授权开关（白名单、allow-all、群策略、bot 互认）都必须经同一个读取器；测试断言每个入口只经它读。
@@ -498,3 +495,6 @@ description: >-
 ## §r1575C-3 · 凭据轮换 ≠ 换账号：缓存失效按身份判、不按凭据值判（全文见 `references/knowledge-base.md` §r1575C-3，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Real credential changes still trigger a single model-list refresh, while same-account OAuth token rotations keep the learned catalog`）：真凭据变更（换 key / 换账号）才触发**一次**模型目录刷新；同账号的 OAuth token 轮换**保留已学目录**——因为身份没变。判据：缓存失效的键是**账号身份**，不是凭据字符串；用凭据值当键会让每次 token 轮换都变成一次冷启动，且刷新风暴里的"一次"也会变成多次。**提升层：工具（缓存键设计）／工作流（凭据变更后的刷新策略）**。
+## §r1577B-4 · 重置设置会连凭据与设备令牌一起清掉：排障先从"补那个缺失的"开始（全文见 `references/knowledge-base.md` §r1577B-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `Replacing setup clears saved setup credentials and device tokens and may require device approval again` / `check for a missing Gateway token before replacing an invalid setup code`）：换 setup code 不是"重连一下"，它会**清掉已保存的 setup 凭据与设备 token，并可能要求重新审批设备**。判据——**① 先判定缺失项**（例如只是缺 gateway token、或只是码过期），**② 再做最小修复**，只有确认凭据本身失效才重置；**③ 重置后要预期"设备要重新审批"这一步**，别当成故障。**提升层：工具（凭据生命周期）／可复用 Skill（排障顺序模板）**。

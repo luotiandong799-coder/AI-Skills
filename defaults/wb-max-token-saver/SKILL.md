@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.237.3
+version: 1.237.4
 module: CI
 modules: CI
 ---
@@ -52,13 +52,10 @@ modules: CI
 - 完整论证见 [references/knowledge-base.md](references/knowledge-base.md) §输入侧省 token（输出侧之外的另一半）。
 ## r1200B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-1 正文预算下沉）
 ## r1201A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1456A-1 正文预算下沉）
-
 ## r1201C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1461C-1 正文预算下沉）
 ## r1203A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1462B-3 正文预算下沉）
 ## r1203B-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1208C · 抓取缓存要按“输出整形参数”分键：调大上限后不得复用旧的截断结果（来源：OpenClaw 发布说明 `https://docs.openclaw.ai/releases/2026.12.6`，2026-12-10 r1208C 逐字复拉；逐串命中 `web_fetch` / `no longer reuses a result cut short by a lower size limit` / `after you raise maxResponseBytes`）
-
 - **★缓存键必须包含“会改变输出形状”的参数，不能只含 URL**：`maxResponseBytes` 决定抓下来的正文是否被截断；把上限调大后，若缓存仍按 URL 命中，就会把上次的短结果原样复用，看起来“参数没生效”。→ 判据：**凡是输出长度/格式/页数会变的上限，都要进缓存键**——URL 相同不等于结果相同，截断与否是结果的一部分。
 - **★“截断结果”要标记为不完整，不能被当作完整内容继续消费**：缓存里存的是 cut short 的结果时，后续摘要/引用都要知道它不完整；调大上限应触发重取，而不是在旧短文本上继续加工。→ 判据：**先问“这份缓存是不是被截过”，再决定能不能复用**；不完整结果进入上下文，会把“没抓到”误报成“原文就这些”。
 - **与既有 maxChars/maxCharsCap/maxResponseBytes 三层钳制分工**：那三层管“一次能取多少”；本条管“取过之后能不能复用”——上限是输入参数，缓存键是复用条件，两者必须同时正确。→ **提升层**：工具（缓存键设计）/ 工作流（重取判定）/ 可复用 Skill（抓取缓存验收单）。
@@ -498,3 +495,6 @@ modules: CI
 - **判据（三件事）**：凡是模型侧悄悄变短的操作，都必须交代 ①何时压的 ②压掉多少 ③原文还在哪。→ **提升层**：工具（压缩状态标注）／工作流（可核对的压缩）。触发词：Idle compacted、before/after token counts、full transcript、handoff divider。
 ## §r1575A-4 · 用量显示三律：实测与估算分列、长标识先裁剪、大历史有界但不丢已提交总量（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Shows corrected live context totals alongside estimated net prompt growth per measured tool step` / `Fixes long tool names clipping token estimates on phones` / `Bounds large-history Usage processing to prevent worker memory exhaustion while preserving recoverable committed totals`；全文见 `references/knowledge-base.md` §r1575A-4，本行仅留路由）
 - 要点：① **实测总量与估算增量并排但分列**，不许相加成一个数冒充账单；② 标识符过长会**挤掉估算结果**（展示层宽度影响计算正确性），先裁剪再估；③ 大历史聚合要有界（防内存耗尽），但截断后要保留**可恢复的已提交总量**，不能因为分页把总量算小。判据：问"这个数是测出来的还是估的、被裁掉的部分还算不算"。**提升层**：工具（显示与聚合）／工作流（用量口径分层）。触发词：实测与估算分列、长名裁剪、有界聚合、已提交总量。
+## §r1577B-1 · 限额中断后的"稍后重试"是一次性计时器：这些动作会静默取消它（全文见 `references/knowledge-base.md` §r1577B-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `you can schedule one retry and keep the chat open` / `Leaving the chat, disconnecting, editing your draft, switching models or sending a new message also cancels the timer` / `Models from the same provider may share the limit. Switching alone sends nothing`）：撞用量限额时保留半截回答并说明停因，只能**预约一次**重试（不是自动重试）。判据——**① 计时器的存活条件是"会话开着且连着"**；离开会话、断线、**编辑草稿**、切模型、发新消息都会取消它，**重连不会把它重启**（重连只是恢复连接，不恢复预约）；**② 续跑不会替你发出排队中的消息**；**③ 同 provider 的模型常共享同一限额**，要更快只能换到别家可用模型，而**"切换"本身不发送任何请求**，切完要显式点继续。**提升层：工作流（限额中断处置）／工具（计时器语义）**。

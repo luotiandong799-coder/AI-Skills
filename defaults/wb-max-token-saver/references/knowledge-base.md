@@ -2701,3 +2701,7 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - → **提升层**：工具（压缩状态标注）／工作流（可核对的压缩）。触发词：Idle compacted、before/after token counts、full transcript、handoff divider。
 ## §r1575A-4 · 用量显示三律：实测与估算分列、长标识先裁剪、大历史有界但不丢已提交总量（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Shows corrected live context totals alongside estimated net prompt growth per measured tool step` / `Fixes long tool names clipping token estimates on phones` / `Bounds large-history Usage processing to prevent worker memory exhaustion while preserving recoverable committed totals`；全文见 `references/knowledge-base.md` §r1575A-4，本行仅留路由）
 - 要点：① **实测总量与估算增量并排但分列**，不许相加成一个数冒充账单；② 标识符过长会**挤掉估算结果**（展示层宽度影响计算正确性），先裁剪再估；③ 大历史聚合要有界（防内存耗尽），但截断后要保留**可恢复的已提交总量**，不能因为分页把总量算小。判据：问"这个数是测出来的还是估的、被裁掉的部分还算不算"。**提升层**：工具（显示与聚合）／工作流（用量口径分层）。触发词：实测与估算分列、长名裁剪、有界聚合、已提交总量。
+
+## §r1577B-1 · 限额中断后的"稍后重试"是一次性计时器：这些动作会静默取消它（全文见 `references/knowledge-base.md` §r1577B-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `you can schedule one retry and keep the chat open` / `Leaving the chat, disconnecting, editing your draft, switching models or sending a new message also cancels the timer` / `Models from the same provider may share the limit. Switching alone sends nothing`）：撞用量限额时保留半截回答并说明停因，只能**预约一次**重试（不是自动重试）。判据——**① 计时器的存活条件是"会话开着且连着"**；离开会话、断线、**编辑草稿**、切模型、发新消息都会取消它，**重连不会把它重启**（重连只是恢复连接，不恢复预约）；**② 续跑不会替你发出排队中的消息**；**③ 同 provider 的模型常共享同一限额**，要更快只能换到别家可用模型，而**"切换"本身不发送任何请求**，切完要显式点继续。**提升层：工作流（限额中断处置）／工具（计时器语义）**。

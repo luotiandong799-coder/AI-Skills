@@ -348,3 +348,11 @@
 - **★硬件下限要先算再买**：1 GB RAM / 1 核 / 500 MB 磁盘 / 64 位系统是底线，2 GB+ 与 16 GB 存储才叫可用；512 MB 型号直接判不可用——模型在云上跑，本地只负责网关与工具。
 - **判重**：`TimeoutStartSec` 0 命中 · `swappiness` 0 命中 · `USB SSD` 0 命中 · `linger` 13 处中仅 wb-execute-discipline KB 提到 `loginctl enable-linger`（未讲"登出即死"的表现与排障顺序）。重叠约 25%。**提升层**：工作流（常驻主机交付清单）／可复用 Skill（凭据不进日志的清单化）。
 - 触发词：enable-linger、登出即死、TimeoutStartSec drop-in、SD 卡写坏换 SSD、swappiness、配对链接是凭据。
+
+## r1577B-3 · 本地免凭据操作的前提是"服务真的没在跑"：端口空闲且无 owner（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `devices approve without a token or password when the CLI confirms the default local Gateway is stopped` / `The port must be free and no Gateway owner can be active, even on another port`）
+
+- **★"免密"不是配置项，是一个可验证的状态**：CLI 能自证默认本地网关已停止时，设备列举/审批才免 token 与密码。判据：任何免凭据入口都必须**先证明目标服务处于停止态**，否则退回带凭据路径——免密是状态的副产品，不是权限的默认值。
+- **★三个条件要同时成立**：用默认本地连接（不指定 URL）、端口空闲、**没有任何 gateway owner 活着（占着别的端口也算有）**。判据：报"端口被占/已存在实例"时不要换端口硬连，先清残留进程。
+- **★与"远程免 token"分清楚**：远程侧那套免 token 只在特定代理身份与两类请求上成立（见 §r825C），本地这套的前提是"服务停着"，两者的边界完全不同，不能互相类推。
+- **判重**：`免 token` 命中处为 §r825C 远程 Tailscale 语义，本条讲**本地停止态**，重叠约 40%，独有增量为"停止态自证 + 三条件同时成立 + 端口/owner 区分"，按增量判定合并保留。**提升层：工具（本地鉴权边界）／安全（免密前置）**。
+- 触发词：本地免密、devices approve、端口空闲、无 owner、停止态自证。
