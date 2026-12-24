@@ -348,3 +348,11 @@
 - **修好解析还不够**：此前漏检的 claims 已经不在索引里，要**重跑一次索引重建**（`openclaw wiki compile`）才能把旧漏检补回来；元数据编辑顺手改页面时，以代码块开头的页面要保持代码块首行缩进。
 - **判据**：给解析器两条用例——带 BOM 的文件、key 以 `---` 开头的元数据——必须都能取出 ID 与条目。**判重**：BOM 命中 0（现有命中均为 PowerShell 编码语义）· 三横线 0。重叠约 10%。
 - **提升层**：工具（解析前归一）／工作流（修解析后补重建索引）。触发词：BOM、byte order mark、`---` key、frontmatter 边界、page ID 丢失、rebuild index。
+
+## r1588C-5 · 结构化配置打补丁走文本级编辑：保住 YAML 注释与键值之间的注释，保住 JSONC/JSONL 的大整数精度（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps YAML comments separate from the empty value when you clear a multiline field with the optional OC Path plugin. / Keeps comments between a Markdown metadata key and its indented value when you change that value with OC Path. / Keeps large integer IDs distinct when you look up values or filter for exact matches in JSONC and JSONL files with OC Path.`）
+
+- **坑一：清空多行字段把注释当成了值**——YAML 里 `key: # 注释` 下一行才是值；文本级编辑要分清「空值 + 注释」与「值就是注释文本」。
+- **坑二：键与缩进值之间的注释被吃掉**——改值时别整段重写，注释留在原位。
+- **坑三：大整数 ID 走 `JSON.parse` 会失真**（超过 2^53 丢精度，两个不同 ID 变成同一个）——JSONC/JSONL 的查找与精确匹配要按**原文 token** 比，不要先转 number 再序列化。
+- **规则**：改配置文件/带注释的 JSON 时优先**按原文区间打补丁**（或保留注释的 AST），而不是 parse→改→dump。**判重**：大整数 0 命中 · 三坑均 0 命中（上一轮 B-3 管的是**解析读**，本条管**回写**）。重叠约 15%。
+- **提升层**：工具（文本级补丁）／可复用 Skill（结构化文件回写检查）。触发词：OC Path、YAML 注释保留、multiline field、large integer ID、JSONC、JSONL。

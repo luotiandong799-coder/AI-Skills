@@ -28127,3 +28127,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - 慢依赖要单列**关停预算**（如 30s）：超预算就强制中断，记录"未完成项清单"，不无限等；下次启动按清单续做。
 - 与"停止终态不复活"分工：那条管停止后不被回填，本条管停止过程中不再接新活，重叠约 30%。
 - **提升层**：工作流（生命周期管理）／工具（关停实现）。触发词：graceful shutdown、quiescing、拒收新任务、drain、慢依赖拖住关停。
+
+## r1588C-1 · 重置/清空类破坏性动作先要一个非空范围：「仅配置重置」不碰凭据与历史（来源：openclaw releases 2026.12.20 §Installation and Onboarding；逐串命中 `Rejects an empty reset scope during setup before moving anything to Trash. / A configuration-only reset keeps separately stored credentials and chat history.`）
+
+- **空范围直接拒**：初始化里的 reset 若范围为空（没说要清什么），**在往回收站搬任何东西之前**就拒绝——「不知道要删什么」不等于「删全部」。
+- **「仅配置重置」有精确语义**：只动配置，**另存的凭据与聊天历史保留**；只在配置里存了凭据的，重置后要用户重填（因为它随配置一起没了）——「哪些会没、哪些还在」要逐项说明。
+- **判据**：写任何清除/重置操作前先让调用方给出枚举范围；空、未知、通配一律拒；对每种预设范围列出「动 / 不动」清单，别用一句「恢复默认」糊过去。
+- **判重**：空范围 0 命中 · reset scope 0 命中。与 r1588B-4（破坏性开关不得重置范围勾选）分工：那条管**别把已排除的又勾上**，本条管**没有范围就别动手**。重叠约 15%。
+- **提升层**：工作流（破坏性动作前置检查）／可复用 Skill（动/不动清单）。触发词：reset scope、空范围、configuration-only reset、凭据保留、Trash。

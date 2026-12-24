@@ -2147,3 +2147,10 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
   4. **最小 graded 对数下限**：筛选至少 4 对、held-out 至少 2 对（`screen_n_pairs >= 4 and heldout_n_pairs >= 2`）才允许 `g1/g2/g3` 通过，防止剔除后只剩 1 对时 CI 失去意义。
 - **配套不变量**：修正后同一输入下回放 `raw_trials.json` 与重载 policy 重算结果逐字段相等（`g4_replay=True`）；`CAS` 指针替换只在所有门通过且 `parent` 未变时执行。
 - **边界与查重**：区别于 r1492C-3 只讲「unscored 不计 0 不进分母」，本条补的是「分母剔除后，晋升门的通过/否决权归谁」与最小有效样本对数。提升层：工作流（门禁决策）／可复用 Skill。
+
+## r1588C-3 · 现行配置异常缩水又无历史可回滚时：保护最后好配置不被覆盖，警告要指向一份可用恢复副本（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Protects your last good configuration from being overwritten when the current file unexpectedly shrinks and no configuration history is available. / The warning points you to a usable recovery copy.`）
+
+- **危险信号=「意外缩水」**：配置文件比上次小了一大截（写坏/被截断），且没有版本历史可回滚——这时**不许拿这份缩水文件去覆盖最后一份好配置**。
+- **警告要给得可执行**：不能只说「配置变小了」，要**指向一份具体的、可用的恢复副本**（路径/快照名），让用户能一步回退。
+- **判据**：做自动写配置的任何工具：写前比对体量突变（例如掉了一半以上）并保留 last-known-good；告警文案里带恢复副本位置。**判重**：last good configuration 0 命中 · 异常缩水 0 命中。重叠约 10%。
+- **提升层**：工作流（配置写入保护）／工具（last-known-good 快照）。触发词：configuration unexpectedly shrinks、last good configuration、recovery copy、配置截断。

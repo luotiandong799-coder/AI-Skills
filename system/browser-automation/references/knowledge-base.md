@@ -221,3 +221,10 @@
 - **判据**：删掉记住的 tab 再发动作，应报错且其他 tab 未被操作。
 - **与“借不抢”条分工**：那条管借用户标签页的流程，本条管会话级 tab 记忆与失效处置，重叠约 20%。
 - **提升层**：工具（浏览器自动化）／可复用 Skill（tab 记忆检查）。触发词：remembered tab、missing tab、profile default、不重放、clears the saved selection。
+
+## r1588C-4 · 同一 agent 沙箱里新开 chat 或 job 不得把已在跑的浏览器任务连接挤掉：按任务隔离会话（来源：openclaw releases 2026.12.20 §Browser and Computer Use；逐串命中 `Keeps a browser task connected when another chat or job starts in the same agent’s Docker sandbox.`）
+
+- **故障形态**：在同一个 agent 的 Docker 沙箱里，另开一个聊天或定时任务启动 → 原来那个浏览器任务**掉线**（新任务重启/抢占了浏览器进程或 profile）。
+- **规则**：沙箱内浏览器连接按**任务/会话**隔离（各自 endpoint 或引用计数），新任务不得踢掉旧任务；否则并行自动化会互相踩。
+- **判据**：同一沙箱并发两个任务各开一个页面，互不影响；若你的实现是「一个沙箱一个浏览器全局单例」，就要排队而不是抢占。**判重**：沙箱 浏览器连接 0 命中。与 r1586 系列「tab 缺不重放」（r1587C-6）分工：那条管标签页消失后的重试，本条管**并行任务之间的连接隔离**。重叠约 15%。
+- **提升层**：工具（沙箱浏览器多路复用）／工作流（并行任务隔离）。触发词：browser task connected、Docker sandbox、another chat or job starts、连接被挤掉。

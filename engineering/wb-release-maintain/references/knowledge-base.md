@@ -4338,3 +4338,10 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★验收**：在仓库配置里写一个伪造的发布远端，发布流程必须忽略它并在日志里说明“已忽略工作区级目标”。
 - **提升层**：工作流（发布目标归属）／工具（配置层级与协议约束）。触发词：发布重定向、工作区 Git 配置、目标归属、HTTPS、发布方配置、忽略工作区级目标。
 
+
+## r1588C-2 · 升级前的兼容性检查分两档：已知读不了你的库就拦，兼容性未知就要求先备份（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Blocks an extended-stable update if the selected version is known to be unable to read your database. / If an older package lacks update support and its compatibility is unknown, OpenClaw recommends a backup in`）
+
+- **两档处置，不是一个布尔**：选中的版本**已知**读不了当前数据库 → 直接**拦住**这条升级路径；版本太旧没有升级支持、兼容性**未知** → 不假装安全，要求先做备份再继续。
+- **判据**：升级/迁移前检查写三个出口：`compatible` / `known_incompatible`（拦）/ `unknown`（要求备份或人工确认）；把 unknown 并进 compatible 是拿数据赌运气。
+- **判重**：compatibility is unknown 0 命中。与 §r1584A-2（重装/更新不许动本地分支与未推送提交）分工：那条管**代码资产**，本条管**数据可读性**。重叠约 15%。
+- **提升层**：工作流（升级前检查）／工具（三态校验）。触发词：extended-stable update、unable to read your database、compatibility unknown、backup first。

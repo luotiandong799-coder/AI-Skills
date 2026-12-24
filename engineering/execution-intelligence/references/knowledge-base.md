@@ -328,3 +328,10 @@
 - **连接断了就停，不赌重复**：断连时宁可停在这里（用户重试），也不冒「已经发出去又被重发一次」的险——**不确定时选不重复**。若所有照片都被拒，message tool 连相册文字也不发（不留半截）。
 - **判据**：任何批量投递/批量写接口都要有「逐项结果清单 + 单项重试上限 + 断连即停」三件；只返回 overall ok/fail 的实现算不合格。**判重**：逐件清单 0 命中 · persistent failures 0 命中。与 r1324A-2（单元级失败停在前缀）分工：那条讲**执行到第几个就停**，本条讲**部分到达后的回报与去重取舍**。重叠约 20%。
 - **提升层**：工作流（部分失败处置）／工具（投递结果清单）。触发词：partial delivery、逐件回报、retry once、connection drops stop、dedupe risk。
+
+## r1588C-6 · 新一次尝试在模型作答前就失败时，不得把上一次的回复当作本次结果；hook 改写/抑制也不触发二次投递（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Stops plugins from reporting an earlier reply as the result of a new attempt that failed before the model answered. / Hooks can also edit or suppress the reply without triggering another delivery attempt.`）
+
+- **结果要绑定 attempt/回合**：新的一次尝试在模型还没产出前就失败，回退展示「上一次的回复」= 把旧结果当新结果（用户以为新消息被回答了）。
+- **失败就报失败**（给错误状态），旧回复可以留在历史里但必须标明它属于哪一次；不要静默复用。
+- **hook 改写/抑制是终态**：reply hook 对文本做了编辑或抑制之后，**不得再触发一次投递**（否则用户收到两遍或收到被抑制的那版）。**判重**：earlier reply 0 命中 · attempt id 0 命中。
+- **提升层**：工作流（结果归属校验）／工具（attempt 绑定与投递终态）。触发词：earlier reply as result、failed before model answered、hook suppress、二次投递。
