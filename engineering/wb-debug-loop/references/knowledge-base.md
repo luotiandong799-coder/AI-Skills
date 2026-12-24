@@ -5665,7 +5665,7 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 ## §r1575B-2 · 只读检查不许取独占写锁；要写库的活先做冷校验再取锁（来源：docs.openclaw.ai `releases/2026.11.13`，14,006 词，2026-12-24 r1575B 一手实拉；逐串命中 `taking an exclusive write lock on the local credential store during its read-only damaged-identity check` / `running cold integrity checks before taking an immediate SQLite write lock` / `Keeps live Gateway writes moving during post-activation update verification`；全文见 `references/knowledge-base.md` §r1575B-2，本行仅留路由）
 - 要点：① 诊断类"只读检查"必须走读路径——取独占锁会让它在别人用库时**静默跳过修复**，跳过不等于没问题；② 更新后要写库的校验，先做**冷校验再取锁**，锁持有时间压到最短；③ 判据：这次检查会不会让别人停下来、会不会因为别人在跑而跳过。**提升层**：工具（锁与检查顺序）／工作流（诊断不阻塞）。触发词：只读检查取写锁、跳过修复、冷校验先做、活写不中断。
 
- · “缺 token”的报错不要一律叫你重新生成：先探现状，再给非破坏动作（来源：同上 12.8，逐串命中 `missing-token error telling you to run Doctor to generate a token even when the Gateway already has a healthy one` / `directs you to run ` `openclaw dashboard` `for a one-time sign-in link`）
+## r1581A-5· “缺 token”的报错不要一律叫你重新生成：先探现状，再给非破坏动作（来源：同上 12.8，逐串命中 `missing-token error telling you to run Doctor to generate a token even when the Gateway already has a healthy one` / `directs you to run ` `openclaw dashboard` `for a one-time sign-in link`）
 
 - **★错误提示是有副作用的指令**：把“未认证”一律导向“生成新 token”，在 token 其实健康时会把**可用凭据换掉**，并连带让已配对客户端全部失效——报错文案于是成了故障源。
 - 正确顺序：**① 先探测现状**（token 是否存在、是否有效、属于哪个 profile）；**② 优先给非破坏动作**（一次性签入链接 / 复用现有凭据）；**③ 重建凭据是最后手段**，且要预告“已配对设备需要重新配对”。

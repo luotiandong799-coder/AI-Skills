@@ -535,7 +535,7 @@
 - 判据：看到“某客户端突然被锁”时，先问**是谁在失败**——同一 IP+同一凭据作用域高频失败，可能是轮换后的旧凭据在自我攻击。反例：只调大阈值（把 10 次放宽到 100 次），等于给猜测攻击也一起放宽。
 - **提升层：工具（失败计数分桶与客户端退避）／工作流（凭据轮换后的客户端行为清单）**。触发词：凭据轮换、设备令牌、锁定、失败计数、自动重连、PAIRING_REQUIRED。
 
- · 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥（来源：同上，逐串命中 `Keeps raw credential values from malformed JSON file SecretRef providers out of ` / `replacing parser diagnostics with a provider-specific error` / `Existing logs are not scrubbed`）
+## r1581A-2· 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥（来源：同上，逐串命中 `Keeps raw credential values from malformed JSON file SecretRef providers out of ` / `replacing parser diagnostics with a provider-specific error` / `Existing logs are not scrubbed`）
 
 - **★报错文案要按“输出面”设计，不是按“好排查”设计**：JSON 写坏的 SecretRef provider，其**解析器诊断会把原文片段带进 `secrets audit` 的 findings、JSON 输出与 CLI 日志**——一个“帮你查配置”的功能把密钥抄进了三处。
 - 修法是把**解析器诊断换成 provider 级错误**（只说“哪个 provider、哪类错”），不回显值、不回显片段。判据：凭据类组件的所有错误路径都要过一遍“这条消息会不会被贴进 issue/日志/截图”。

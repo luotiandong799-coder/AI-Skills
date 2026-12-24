@@ -7825,7 +7825,7 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 ## r1580A-4 完成状态只能在读完全部分页后置位
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `marking a new or changed note as imported after reading only its first page`）：**只读了第一页就把条目标记“已导入/已完成”**会造成永久静默漏内容——后续不会自愈，之前判完成的项不会自动重查。判据：① 完成位只能在全部分页/分段读完后置；② 读取中断要记“部分读取＋已读页数”，不能落完成态；③ 发现判定逻辑改过，必须**显式重置**受影响条目的完成位再重跑，不能指望它自己回头。→ 反例：靠“已完成”清单证明覆盖，而清单本身是只读一页时写的。**提升层**：输出校验（完成态语义）／工作流（重置再重跑）。触发词：first page、imported、部分读取、完成位、不自动重查。
 
- · 静态检查要按文件类型收窄作用域：`.md` 里的“Self-eval (notes)”不是代码（来源：docs.openclaw.ai `releases/2026.12.15`，426,400 B / 38,706 词，2026-12-24 r1581A 一手实拉；逐串命中 `no longer flag prose like “Self-eval (notes)” as code` / `In `.md` and `.markdown` files, the `eval` check now applies only to code spans and blocks`）
+## r1581A-4· 静态检查要按文件类型收窄作用域：`.md` 里的“Self-eval (notes)”不是代码（来源：docs.openclaw.ai `releases/2026.12.15`，426,400 B / 38,706 词，2026-12-24 r1581A 一手实拉；逐串命中 `no longer flag prose like “Self-eval (notes)” as code` / `In `.md` and `.markdown` files, the `eval` check now applies only to code spans and blocks`）
 
 - **★检查器的误报会反过来改写文档**：深度审计、技能编写、个人库发布三处都把 Markdown 散文里的 `Self-eval (notes)` 判成代码，作者的应对只能是**改掉本来正确的措辞**。→ 判据：一条规则在某文件类型里“什么才算代码”必须先定义——`.md`/`.markdown` 只在**行内代码与围栏代码块**内生效，正文一律不算。
 - 通用化：`eval` / `exec` / 危险调用这类**代码语义规则**天然依赖“这是代码”的前提；把作用域收窄到语法节点（code span / fence / 语言标注块）比加白名单更稳——白名单会随文案变化腐烂。
