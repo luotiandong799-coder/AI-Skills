@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.10
+version: 1.3.11
 module: SI
 modules: SI,EI
 ---
@@ -496,3 +496,4 @@ modules: SI,EI
 ## r1583C-2 · 持久授权四条硬条件：单次弹窗、未答复不落盘、超时回落逐次审批、需重启才生效（来源：docs.openclaw.ai/releases/2026.12.15（Security · Approving commands 段，Always allow 授予条）；逐串命中 `at most once per chat and runtime`／`Denial, no answer or no approval route saves nothing`／`ten seconds`；全文见 references/knowledge-base.md §r1583C-2，本行仅留路由）
 ## r1585B-2 · 自动创建的子容器必须继承父级策略：首条消息不得跳过父级限制（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `Discord skipping the parent channel’s tool restrictions and sender rules on the first message in an automatically created thread`；全文见 references/knowledge-base.md §r1585B-2，本行仅留路由）
 - **r1586A-2** 审批记录属于状态后端：换存储必须同步迁移审批表并跑"批准→执行"端到端（来源：openclaw releases 2026.12.14 §Native Apps（PR #223774）；逐串命中 `Fixes macOS nodes failing to read command approvals or run approved commands when OpenClaw stores its state in PostgreSQL` / `failing to read command approvals`）→ 全文见 references/knowledge-base.md §r1586A-2；本行仅留路由。
+- **r1587B-4** MCP 授权名单按名字匹配，撞上工具别名就能拿到名单外的工具（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Fixes CLI agents getting access to tools outside their MCP grant when a granted name matched a tool alias`）→ 全文见 references/knowledge-base.md §r1587B-4；本行仅留路由。

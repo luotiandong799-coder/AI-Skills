@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.34
+version: 1.18.35
 agent_created: true
 module: SI
 modules: SI
@@ -496,3 +496,4 @@ description: >-
 ## r1583B-4 · 替代标识不得参与按类型设计的校验：没有手机号时的 sender ID 不能当手机号去比白名单（来源：docs.openclaw.ai/releases/2026.12.11（Messaging 段，WhatsApp 群 sender ID 条）；逐串命中 `Keeps WhatsApp group sender IDs when no phone number`／`without treating the ID as a phone number for allowlist checks`；全文见 references/knowledge-base.md §r1583B-4，本行仅留路由）
 ## r1584A-5 · 显式断开要终止“链式”后续调度：在飞的一次可完成，但不得再排下一次（来源：docs.openclaw.ai/releases/2026.12.8（Native Apps 段，iOS 断开后仍排后台刷新条）；逐串命中 `explicitly disconnect`／`chaining another`；全文见 references/knowledge-base.md §r1584A-5，本行仅留路由）
 ## r1585C-1 · 撤销的粒度必须与被授予的粒度一致：移设备不等于退成员，无发送者事件默认拒绝（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Security and Privacy 段；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions`；全文见 references/knowledge-base.md §r1585C-1，本行仅留路由）
+- **r1587B-3** 配对批准默认只给 DM 访问，owner 要显式 --owner（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Changes openclaw pairing approve to grant DM access only by default. Add --owner during approval if you want to make the sender the first command owner`）→ 全文见 references/knowledge-base.md §r1587B-3；本行仅留路由。

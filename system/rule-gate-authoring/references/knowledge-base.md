@@ -460,3 +460,10 @@
 - **★范围外一律拒绝，且拒绝发生在代理层**：不靠调用方自觉；提示词约束挡不住脚本，出口白名单才挡得住。
 - **判重**：库内 `default-deny 网络出口`（wb-execute-discipline）讲"默认零出网"的一般原则；本条给**主动扫描场景的两件套（范围内白名单 + 可识别标记）**，`X-OpenHack-Engagement`、`egress allowlist for scans` 全库 0，重叠约 30%。
 - → **提升层**：安全（扫描流量的可归因与可拦截）／工具（出口代理 + 标记注入）。触发词：egress allowlist、in-scope hosts、identifiable traffic header、engagement id。
+
+## r1587B-2 · 自动命令审查不能只凭关键词拒——git check-ignore docs/security-policy.md 会被误杀（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Stops automatic command review from rejecting ordinary commands such as git check-ignore docs/security-policy.md on keywords alone`）
+
+- **关键词命中就拒，会拦下只读无害的命令**：原文例子 `git check-ignore docs/security-policy.md`——只是查一个路径是否被忽略，却因为带着 security-policy 字样被自动审查拒掉。
+- **规则**：自动审查看"程序 + 子命令 + 目标"的结构语义；关键词只作**提级信号**（转人工审批/加提示），不直接作拒的判据。
+- **判据**：建"含敏感词但语义无害"的正例集（如 check-ignore 一个带 security-policy 的路径）零误拒；结构上真危险的（写、删、外发）照拒。
+- **提升层**：工具（规则闸）／可复用 Skill（正例集）。触发词：关键词误杀、git check-ignore、security-policy、自动命令审查、on keywords alone。

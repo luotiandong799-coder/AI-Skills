@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.12
+version: 1.48.13
 modules: OI,KI
 agent_created: true
 module: OI
@@ -497,3 +497,4 @@ description: >-
 ## r1583C-1 · 扩 worker 的工具面不等于扩协调者的工具面：两把独立许可，且必须逐一点名（来源：docs.openclaw.ai/releases/2026.12.15（Security and Privacy · Agent permissions 段，426,400 B / 38,706 词，2026-12-24 r1583C 实拉）；逐串命中 `delegateToolsWithoutOwnAllowlist`／`delegateToolsTo`／`allowAgents`；全文见 references/knowledge-base.md §r1583C-1，本行仅留路由）
 ## r1584B-3 · 能力不足时的降级三原则：执行降级不失败、用户偏好不被篡改、降级必须显式可见（来源：docs.openclaw.ai/releases/2026.12.13（Models and Providers 段 speed 超限回落条 + Web UI 段 New Session 默认项条）；逐串命中 `saved speed exceeds known model limits`／`Your saved preference stays the same`／`submitting Ultrafast instead of Standard`；全文见 references/knowledge-base.md §r1584B-3，本行仅留路由）
 ## r1584C-4 · 热重载的边界：新任务用新配置，在飞任务沿用原配置，不得中途换（来源：docs.openclaw.ai/releases/2026.12.19（Plugins 段，Gateway 不重启重载插件时在飞工作保留原设置条）；逐串命中 `plugins using outdated settings or failing to reach a replaced plugin`／`Work already in progress keeps its original settings`；全文见 references/knowledge-base.md §r1584C-4，本行仅留路由）
+- **r1587B-5** 内置 MCP capture 不得覆盖本次运行选定的工具限制与登录方式；读不到选定设置就失败（来源：openclaw releases 2026.12.11 §Models and Providers；逐串命中 `Fixes bundled MCP capture overwriting the tool restrictions and sign-in method selected for a Gemini CLI run. If OpenClaw cannot read the selected settings, the run fails instead of using older settings`）→ 全文见 references/knowledge-base.md §r1587B-5；本行仅留路由。

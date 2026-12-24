@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.24
+version: 1.23.25
 modules: EI,VI
 agent_created: true
 module: EI
@@ -486,3 +486,4 @@ description: >-
 - **★范围外一律拒绝，且拒绝发生在代理层**：不靠调用方自觉；提示词约束挡不住脚本，出口白名单才挡得住。
 - **判重**：库内 `default-deny 网络出口`（wb-execute-discipline）讲"默认零出网"的一般原则；本条给**主动扫描场景的两件套（范围内白名单 + 可识别标记）**，`X-OpenHack-Engagement`、`egress allowlist for scans` 全库 0，重叠约 30%。
 - → **提升层**：安全（扫描流量的可归因与可拦截）／工具（出口代理 + 标记注入）。触发词：egress allowlist、in-scope hosts、identifiable traffic header、engagement id。
+- **r1587B-2** 自动命令审查不能只凭关键词拒——git check-ignore docs/security-policy.md 会被误杀（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Stops automatic command review from rejecting ordinary commands such as git check-ignore docs/security-policy.md on keywords alone`）→ 全文见 references/knowledge-base.md §r1587B-2；本行仅留路由。

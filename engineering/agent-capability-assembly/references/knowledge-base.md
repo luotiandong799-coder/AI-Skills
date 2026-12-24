@@ -632,3 +632,10 @@
 - **★实现要点**：任务启动时对配置做**快照/版本号绑定**，任务内所有读取走快照；重载只改“下一次取快照”的来源；被替换的实例要等在飞引用释放后再回收，否则出现“连不上被替换的插件”。
 - **★与 r541C 分工**：r541C 讲热变更的**失效半径=被改对象的作用域**（谁被退役）；本条讲**在飞工作的配置快照**（正在跑的那一次用哪套值）。
 - **提升层**：工具（配置快照）／工作流（热重载两时间线）／可复用 Skill（配置生效点=任务开始）。触发词：hot reload、config drift、在飞任务、实例替换。
+
+## r1587B-5 · 内置 MCP capture 不得覆盖本次运行选定的工具限制与登录方式；读不到选定设置就失败（来源：openclaw releases 2026.12.11 §Models and Providers；逐串命中 `Fixes bundled MCP capture overwriting the tool restrictions and sign-in method selected for a Gemini CLI run. If OpenClaw cannot read the selected settings, the run fails instead of using older settings`）
+
+- **用户为本次运行选定的限制优先于内置默认**：bundled MCP capture 会把为 Gemini CLI run 选定的 tool restrictions 与 sign-in method 改回默认——修复后选定值不被覆盖。
+- **读不到选定设置就失败（fail-closed），不许退回旧设置**：旧设置那份可能是更宽的一版；"读不到→用老的"是把安全档位静默降级。
+- **判据**：设"选定设置文件不可读"的用例，应报错中止而不是跑成功；跑完后核对 tool 限制与登录方式与选定值一致。
+- **提升层**：工具（配置优先级与 fail-closed）／可复用 Skill（选定 vs 默认 检查）。触发词：bundled MCP capture、tool restrictions、sign-in method、older settings、fail-closed。

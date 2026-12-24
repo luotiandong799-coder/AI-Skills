@@ -2896,3 +2896,11 @@
 - 判据：故意触发一次替换，量旧请求的返回耗时——应在毫秒级失败，不是秒级超时。
 - 与 r1584B-1（句柄代重跑）分工：那条讲"换代号要重跑"，本条讲"旧代请求要立刻报失效"，重叠约 40%。
 - **提升层**：工具（资源生命周期）／工作流（排障：先分超时还是失效）。触发词：stopped worker、replaced catalog、fail promptly、stale handle。
+
+## r1587B-6 · 工作中追加 follow-up：工具跑完只补缺失的回复，已完成动作不重做（来源：openclaw releases 2026.12.11 §Messaging；逐串命中 `Fixes a missing answer when you send a follow-up while an agent is working. Once the tools finish, OpenClaw can ask for the missing reply without repeating completed actions`）
+
+- **agent 干活期间用户追加一句 follow-up，工具跑完后前一条答复发出、follow-up 却没有下文**：修复做法是让 OpenClaw 为缺的回复再问一次，同时**不重复已经完成的动作**。
+- **规则**："已完成的动作"与"待回答的轮次"分开记账；补答走只补回答的路径，重放只允许无副作用的推理步骤，带副作用的工具调用一律不重发。
+- **判据**：跑一个含写操作的回合，期间追加 follow-up；断言写操作只出现一次，且两条消息都得到回答。
+- **与"终态不重跑"条分工**：r1586C-1／终态条管落盘与重启恢复；本条管同进程在飞回合的补答路径，重叠约 45%。
+- **提升层**：工作流（回合队列）／可复用 Skill（补答检查）。触发词：follow-up while working、missing answer、不重复已完成动作、补答不重跑。

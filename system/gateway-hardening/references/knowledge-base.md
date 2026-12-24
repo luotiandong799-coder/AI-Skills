@@ -564,3 +564,10 @@
 - **★验收**：删设备后老会话事件必须被拒；成员离场后，其历史会话发出的新事件必须被拒，且错误里说清“发送者身份已失效”。
 - **提升层**：工作流（授权生命周期）／工具（撤销粒度）。触发词：撤销粒度、移设备、退成员、无发送者事件、默认拒绝、权限复算。
 
+
+## r1587B-3 · 配对批准默认只给 DM 访问，owner 要显式 --owner（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Changes openclaw pairing approve to grant DM access only by default. Add --owner during approval if you want to make the sender the first command owner`）
+
+- **默认值就是权限边界**：`openclaw pairing approve` 现在默认只授予 DM 访问（能对话），不再顺手把第一个 command owner 的身份给出去；要 owner 必须在批准时显式写 `--owner`。
+- **规则**：审批命令的默认档取最小权限；提权一律显式旗标，并在输出/日志里写明"本次授了 owner"。
+- **判据**：两条都验——不加旗标批准后只有 DM 权限；加 `--owner` 才出现 owner；帮助文本第一行写清默认授予什么。
+- **提升层**：工具（默认权限）／可复用 Skill（审批命令默认值检查）。触发词：pairing approve、--owner、默认只 DM、最小权限默认、first command owner。

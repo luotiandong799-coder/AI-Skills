@@ -589,3 +589,11 @@
 - 排障顺序：状态页卡住 → 先查它的依赖图有没有跨域边（谁在 await 别人），再看网络与凭据本身。
 - 与 r1387B-3（轮换宽限窗）分工：那条管令牌时间语义，本条管依赖边界，重叠约 20%。
 - **提升层**：工具（依赖图）／工作流（卡顿排障）。触发词：account status refresh、unrelated credentials、跨域 await、依赖最小化。
+
+## r1587B-1 · 打码要覆盖机器可读通道：--json 里不再给完整 hook/push token（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Masks tokens in Gmail webhook setup summaries, so scripts reading --json no longer receive full hook or push tokens`）
+
+- **只在给人看的摘要里打码，等于把凭据交给了最会自动扩散的读者**：摘要里显示 ***，脚本读的 `--json` 里仍是完整 hook token 或 push token，明文就会被落进日志/流水线工件。
+- **规则**：所有输出通道（人类摘要／`--json`／日志／错误体）走同一份脱敏函数；"机器读的所以给全量"是例外，不是默认。
+- **判据**：`--json` 输出 grep 不到明文；同一命令的人类输出与 `--json` 输出并排比，敏感字段同规则打码。
+- **与输入面脱敏条分工**：r1395B-3 管平台变量输入面脱敏、输出面明文；本条管同一次输出的多通道打码一致性，重叠约 40%。
+- **提升层**：工具（输出脱敏）／可复用 Skill（脱敏通道清单）。触发词：--json、setup summary、hook token、push token、打码通道。

@@ -2365,3 +2365,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - 禁止双写分裂：审批记录只能有**一个权威源**；缓存可留但必须可重建、带来源标记，不得两边都可写。
 - 迁移后单独校验**待决审批（pending）不丢**——在途审批丢失最危险，人会以为"还没人批"。
 - **提升层**：工具（状态迁移）／工作流（换后端验收清单）。触发词：command approvals、state in PostgreSQL、审批迁移、单一权威源。
+
+## r1587B-4 · MCP 授权名单按名字匹配，撞上工具别名就能拿到名单外的工具（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Fixes CLI agents getting access to tools outside their MCP grant when a granted name matched a tool alias`）
+
+- **grant 里写的名字撞上别名 → 匹配成功、放行的是另一个工具**：CLI agent 的 MCP grant 是名字清单，若清单中的名字同时是某未授权工具的别名，匹配就把名单外的工具带进来了。
+- **规则**：授权比对只认 canonical tool id（服务名 + 工具全名）；alias／显示名／短名一律不参与允许判定；解析到多个就拒绝（歧义不是放行）。
+- **判据**：构造"grant 名 = 某未授权工具的别名"用例必须拒；给工具加别名/改显示名不影响已授权范围。
+- **与 r1581C-2 分工**：那条管目标解析重名即失败；本条管授权名单被别名放大，重叠约 25%。
+- **提升层**：工具（授权匹配）／可复用 Skill（名字解析检查项）。触发词：MCP grant、tool alias、授权名匹配、别名越权、canonical tool id。
