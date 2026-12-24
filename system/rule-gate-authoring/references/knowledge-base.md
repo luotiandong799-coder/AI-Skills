@@ -479,3 +479,9 @@
 - **事实**（#228738）：保存定时脚本或条件时，会**静态标出可识别的被排除内置工具的直接调用**并要求改调用或把它加进 `payload.toolsAllow`（工具组与别名也算）；**只改允许工具列表**时同样重查已保存的条件（非声明式任务）。拒绝的编辑**保留旧设置**。技术细节：仅查有限列表，跳过分支/循环/try-catch 内与 `typeof` 保护的调用；已有任务不被改写。
 - **★判据：白名单收紧要连带复检存量**——① 保存时做一次静态检查，直接把违规调用名报出来让人改；② 改白名单≠只影响新脚本，已存条件也要按新名单重跑校验；③ 校验失败回滚到旧设置，别留半改状态；④ 记得静态分析的边界（有限列表/不追分支）。
 - **提升层**：工具（保存期校验）/ 工作流（规则变更复检）。触发词：direct calls to excluded built-in tools、save a scheduled script or condition、toolsAllow、Rejected edit leaves the previous settings intact。
+
+## r1596C-3 · 拒绝消息要点名「是哪个别名拦的」并给修法（如 cron 拦了 automations）（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #216090）；逐串命中 `Names the alias that blocked a tool in denial messages and suggested fixes, such as `cron` when it blocks `automations``）
+
+- **事实**（#216090）：工具被拒时，拒绝消息会**点名实际拦截的别名**并给建议修法——例如是 `cron` 别名挡住了 `automations`。
+- **★判据：报错要指到「真凶」**——① 用户调的是 A，挡路的可能是别名/分组 B，只报 A 会让人去错地方找；② 带上落点修法（改哪个别名/白名单）；③ 规则名与工具名不同名时尤其要做映射。
+- **提升层**：输出校验（拒绝信息可诊断）/ 工具（别名归因）。触发词：Names the alias that blocked a tool、denial messages and suggested fixes、`cron` when it blocks `automations`。

@@ -640,3 +640,9 @@
 - **事实**（#216815）：**撤销设备的访问权时，它保存的媒体链接和插件读 cookie 也一并作废**；仅靠 Tailscale 或 trusted-proxy 登录不再授予管理或文件访问；登录策略变更或 Gateway 降级后需重新登录。
 - **★判据：撤权要撤干净，网络身份 ≠ 应用授权**——① 撤销设备 = 撤销它派生出的全部凭据（媒体直链、插件读 cookie），不留「设备被踢、链接还能开」的后门；② 处在可信网络/代理后只算「进门」，不自动带来管理或文件权限；③ 策略变更后旧会话要重新登录。
 - **提升层**：安全边界（撤权联动、授权分层）。触发词：Revoking a device’s access、retires its saved media links and plugin read cookies、Tailscale or trusted-proxy sign-in alone、no longer grants administration or file access。
+
+## r1596C-2 · 密钥别放会话 worktree：worker 改 ignore 规则，能让先前被排除的文件下一轮进入派发范围（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224271）；逐串命中 `keep secrets outside the session worktree / Changes a worker makes to ignore rules can make previously excluded files eligible for the next dispatch, even if they stay private during the current one`）
+
+- **事实**（#224271）：指南明确**密钥要放在会话 worktree 之外**——worker 对 ignore 规则的改动，会让**之前被排除的文件在下一次派发时变得可见/可用**，即使本轮它们仍是私有的。
+- **★判据：隔离边界不能由被隔离者改**——① 靠 `.gitignore` 之类「规则文件」挡敏感文件，规则本身若可被工作进程改写，挡不住下一轮；② 真密钥放 worktree 外（环境变量/密钥库）；③ 每轮派发前按「当前规则」重算可见集，别默认沿用上一轮结论。
+- **提升层**：安全边界（工作区隔离）/ 可复用 Skill（密钥放置）。触发词：keep secrets outside the session worktree、ignore rules、eligible for the next dispatch、stay private during the current one。

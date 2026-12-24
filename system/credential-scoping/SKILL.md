@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.42
+version: 1.23.43
 agent_created: true
 module: SI
 modules: SI
@@ -15,7 +15,6 @@ description: >-
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
 ## r1342C-1（全文已下沉）
 - 本节完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**凭据按目的地释放、调用方拿 headers 拿不到令牌；撤销是条件删除；撤回权归释放者**。
-
 ## r1342C-2 · 撤销是「条件删除」：只在存储的授权仍匹配那个令牌时才删，存储失败不许掩护拒绝（来源：同上；逐串命中 `whose reject() removes the stored grant only while it still matches that token` / `containing storage failures so the caller reports the destination's rejection`；全库 `条件删除` 0）
 - **★删除要带身份条件**：`reject()` 删的是"**仍匹配该 token** 的那份授权"——期间用户重新登录换了新授权，旧请求的拒绝**不许**把新授权一起抹掉。
 - **★删除失败不许吞掉"拒绝"这件事**：存储层的错误被就地收敛，好让调用方照实报告"是目的地拒绝了这次请求"，而不是变成一句"删凭据失败"的模糊错。
@@ -497,3 +496,4 @@ description: >-
 - **r1590B-1** 点名了的认证 profile 缺失就报错：不得回落到 provider-wide key 换账号上传（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes audio transcription entries with an explicit authentication profile silently falling back to a different provider-wide API key.` / `Configured profiles now take precedence, and a missing named profile exits with an error instead of uploading under another account.`）→ 全文见 `references/knowledge-base.md` §r1590B-1；本行仅留路由。
 - **r1592A-6** 角色权限不足的提示叫人找管理员改角色，别叫人重新配对（来源：openclaw releases 2026.12.15 §Native Apps（PR #219029）；逐串命中 `your role limits access / ask an administrator to change it instead of pairing again`）→ 全文见 `references/knowledge-base.md` §r1592A-6；本行仅留路由。
 - **r1595B-3** 撤销设备访问要连带作废其媒体链接与插件读 cookie；网络层登录不等于管理与文件权限（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216815）；逐串命中 `Revoking a device’s access also retires its saved media links and plugin read cookies / Tailscale or trusted-proxy sign-in alone no longer grants administration or file access`）→ 全文见 `references/knowledge-base.md` §r1595B-3；本行仅留路由。
+- **r1596C-2** 密钥别放会话 worktree：worker 改 ignore 规则，能让先前被排除的文件下一轮进入派发范围（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224271）；逐串命中 `keep secrets outside the session worktree / Changes a worker makes to ignore rules can make previously excluded files eligible for the next dispatch, even if they stay private during the current one`）→ 全文见 `references/knowledge-base.md` §r1596C-2；本行仅留路由。

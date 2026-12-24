@@ -234,3 +234,15 @@
 - **事实**（#217313）：部分 JavaScript 页面会让 `web_fetch` **静默返回「Loading…」**；现在会识别并建议改用浏览器或经配置的 provider 重试；即便短小的完整页面也可能每个缓存窗口触发一次额外请求；**带自定义请求头的请求会跳过这次重试**。
 - **★判据：抓到的可能是「加载中的壳」不是正文**——① 像 `Loading…` 这种占位文本要当失败信号，别当正文去总结；② 给替代路线（浏览器渲染 / 文档 provider），而不是重试同一个坏结果；③ 重试划边界：只对无自定义头的请求做、受缓存窗口约束。
 - **提升层**：工具（web_fetch 失败识别）/ 工作流（抓取回落链）。触发词：silently returning Loading…、JavaScript pages、suggest using the browser、retry through your configured provider、skips requests with custom headers。
+
+## r1596C-5 · 浏览器快照要服从节点上限，截了内容必须标明「有省略」（来源：openclaw releases 2026.12.18 §Browser and Computer Use（PR #225989）；逐串命中 `default AI browser snapshots ignoring the node limit you set / Snapshots now indicate when they leave content out`）
+
+- **事实**（#225989）：AI 浏览器默认快照此前忽略用户设置的节点上限；已修——**超出被省略时会明确标出**。技术细节：`--limit` 统计节点（带不带引用都算），但不为 AI 快照设新的默认上限。
+- **★判据：截断要留痕**——① 用户设了上限就照办；② 省略了内容必须让读的人知道「这不全」，否则把残页当全页做判断；③ 分清「每次传入的 limit」与「全局默认上限」两回事。
+- **提升层**：工具（快照参数）/ 输出校验（截断标注）。触发词：browser snapshots ignoring the node limit、indicate when they leave content out、--limit counts nodes。
+
+## r1596C-6 · 列窗口/查光标成功后可直接复用同一张桌面截图去点；失败、换图、有输入或切屏则必须重截（来源：openclaw releases 2026.12.18 §Browser and Computer Use（PR #228835）；逐串命中 `click using the same desktop screenshot after successfully listing windows or checking the cursor without taking another image / Failed checks, new images, input or switching screens still require a fresh screenshot`）
+
+- **事实**（#228835）：agent 在**成功列出窗口**或**检查光标**之后，可以直接用**同一张桌面截图**点击，不必重新截图；但**检查失败、来了新图、有输入、切换屏幕**时仍必须用新截图。
+- **★判据：截图复用要有前提条件**——① 只是只读核对（列窗/查光标）且成功、画面没动 → 同一张图可以接着点，省一步；② 一旦有输入、换图、切屏或核对失败，旧图的坐标就不再可信，必须重截；③ 别把「可以复用」泛化成「一直用旧图」。
+- **提升层**：工具（桌面操作省步）/ 工作流（截图失效条件）。触发词：same desktop screenshot、listing windows or checking the cursor、require a fresh screenshot、switching screens。

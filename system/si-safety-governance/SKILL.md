@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.23
+version: 1.3.24
 module: SI
 modules: SI,EI
 ---
@@ -47,7 +47,6 @@ modules: SI,EI
 - **三件套**：给 agent 单独签发**有限触达**的 key，**绝不复用 dashboard token**；agent 每次调用都记日志；提供**一键断流开关**。读、起草、计划、解释可以交给 agent；**批准、发送、购买、恢复执行必须回到应用里由人点击**。
 - → 判据：**“能读能写”不是一把钥匙**——把只读/起草与不可逆动作拆成两种凭据；断流开关要能立刻生效，而不是等 token 过期。
 - **提升层**：安全策略（凭据分层与断流）/ 工具（调用审计）/ 可复用 Skill（第三方 agent 接入契约）。
-
 ## 九、审批策略按“上下文栈”组合：任一 deny 就 deny（r1201B-1）
 来源：Hermes Agent 官方 Security 文档 680,828B，2026-12-09 r1201B 实拉；逐串命中 `when contexts stack, any deny blocks` / `deny blocks the command instantly` / `These surfaces have no human who can answer /approve`
 - **三套模式不是三选一，是叠加**：`cron_mode`（定时任务）、`single_query_mode`（一次性 `-q`）、`unattended_mode`（webhook/API 与 agent 自己发起的 turn）各自给 deny/approve；同一 run 同时属于多个上下文时**任一 deny 即阻断**。定时任务即使跑在无人值守平台上，也跟 `cron_mode` 而不是 `unattended_mode`。
@@ -497,3 +496,4 @@ modules: SI,EI
 - **r1595A-4** 发送前再核对一次收件人：准备摘要期间权限被撤也要拦住（来源：openclaw releases 2026.12.12 §Web UI（PR #219902）；逐串命中 `rechecks the recipient before sending, even if you revoked access while it prepared a detailed summary`）→ 全文见 `references/knowledge-base.md` §r1595A-4；本行仅留路由。
 - **r1595B-5** 一次性拒绝不变成长期拒绝；重复批准只在同聊天×同 agent×同动作类型、最多 30 分钟内有效（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #219042）；逐串命中 `A one-time denial no longer becomes a standing rejection / repeat approvals cover the same agent and action type in that chat for up to 30 minutes`）→ 全文见 `references/knowledge-base.md` §r1595B-5；本行仅留路由。
 - **r1596A-5** 没存储权限就不发消息做 embedding/保存；被跳过的捕获不跨重启（来源：openclaw releases 2026.12.18 §Memory（PR #229067）；逐串命中 `sending messages for embedding or saving them when the agent lacks permission to store memories or doesn’t report its available tools`）→ 全文见 `references/knowledge-base.md` §r1596A-5；本行仅留路由。
+- **r1596C-1** 审查期间脚本变了就拒批；login/interactive shell 把脚本当单个纯命令跑时只给 Allow once / Deny（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224827）；逐串命中 `Rejects local scripts that change during review in new Codex and Gateway approval prompts / runs the script as one plain command without shell operators, the only choices are Allow once and Deny`）→ 全文见 `references/knowledge-base.md` §r1596C-1；本行仅留路由。

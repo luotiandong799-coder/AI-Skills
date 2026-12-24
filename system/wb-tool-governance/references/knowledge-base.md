@@ -1074,3 +1074,9 @@ modules: EI,TI
 - **事实**（#218031）：并行批次**开始前**若已有等待中的用户纠正，agent 可以先按纠正行动；**第一个工具跑完后**可跳过同批剩余调用；**已经在跑的工具仍会跑完**。
 - **★判据：批次是软的，纠正优先**——① 开批前先看有没有新纠正；② 一旦首个结果证明方向变了，剩余未发的调用直接跳过，不浪费；③ 已经在执行的停不掉（也别假装停掉），结果照收。
 - **提升层**：工作流（并行批次中断点）/ 可复用 Skill（纠正插队）。触发词：correction waiting before a parallel batch starts、After the first tool runs、skip remaining calls、Tools already running still finish。
+
+## r1596C-4 · 精确授权清单就是精确清单：Codex/Copilot/委派/后台续跑不得自动加「相关工具」（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #218987 / #218988）；逐串命中 `within an exact list of approved tools instead of adding related tools / Trusted scheduled Codex runs with only that list can use approved, configured MCP tools`）
+
+- **事实**（#218987 / #218988）：Codex、Copilot、委派工作与后台 follow-up 现在严格待在**已批准的精确工具清单**内，不再顺带加上「相关工具」；仅带该清单的可信定时 Codex 运行也可直接用已批准、已配置的 MCP 工具。
+- **★判据：授权按枚举不按家族**——① 批了 read 不等于顺带给 write/edit；「相关工具」自动扩张=权限悄悄变大；② 委派/后台/续跑等衍生执行继承的是同一份精确清单；③ 想要更多显式加进清单。
+- **提升层**：安全边界（最小权限继承）/ 工具（清单执行）。触发词：exact list of approved tools、instead of adding related tools、delegated work and background follow-ups、approved, configured MCP tools。

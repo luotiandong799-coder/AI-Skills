@@ -2449,3 +2449,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#229067）：可选记忆自动捕获（LanceDB auto-capture）在 agent **没有存储记忆的权限**或**未报告可用工具**时，不再把消息发去 embedding 或保存；已有记忆保持不变。要求本轮有 `memory_store`；被跳过的出现仅当仍在 capture 历史保留期内有效，不跨插件重启，允许的新一轮可重新捕获。
 - **★判据：先验权限再外发**——① 对外发消息做 embedding=数据出口，权限不明/缺失时默认不发；② 不靠「事后拒绝」兜底，而是发之前查本轮工具清单（缺 `memory_store` 即跳过）；③ 一次性跳过不是永久标签，权限恢复的新轮可再捕获，但别假设跳过状态能跨重启。
 - **提升层**：安全边界（数据出口前置校验）/ 工具（记忆捕获开关）。触发词：sending messages for embedding、lacks permission to store memories、doesn’t report its available tools、memory_store on that turn、capture history。
+
+## r1596C-1 · 审查期间脚本变了就拒批；login/interactive shell 把脚本当单个纯命令跑时只给 Allow once / Deny（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224827）；逐串命中 `Rejects local scripts that change during review in new Codex and Gateway approval prompts / runs the script as one plain command without shell operators, the only choices are Allow once and Deny`）
+
+- **事实**（#224827）：新的 Codex 与 Gateway 审批提示会**拒绝审查期间发生改动的本地脚本**；当 POSIX login 或 interactive shell 把脚本当作**单个纯命令（无 shell 运算符）**运行时，只提供 **Allow once / Deny** 两档。技术细节：已有的精确命令 Gateway 规则与定时任务的长期授权跳过此新检查；删掉匹配规则或撤销授权即恢复逐次审查；Codex 先套已存规则再弹提示。
+- **★判据：批准的必须就是将要执行的那份**——① 审的是脚本内容，审查期间文件变了 = 批的和跑的不是同一个（TOCTOU），直接拒；② 无法拆开看全的（login shell 包脚本）不给长期授权，只给一次性/拒绝；③ 既有豁免（精确规则、定时长期授权）要知道存在，想强制复审就得撤。
+- **提升层**：安全边界（审批一致性）/ 工具（审批档位）。触发词：change during review、Allow once and Deny、one plain command without shell operators、standing grants。
