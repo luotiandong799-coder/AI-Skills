@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.15
+version: 1.471.16
 agent_created: true
 module: RI
 modules: RI,TI
@@ -496,3 +496,4 @@ modules: RI,TI
 ## r1582A-3 · 重发安全判定要多路取证，且去重依赖“失败已持久化”；证明不了就保持 pending（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Retries queued messages after WhatsApp reconnects when OpenClaw can confirm nothing went out before the connection dropped` / `It won’t automatically resend a message that may have arrived in whole or in part` / `If a media reply and its text fallback both fail, OpenClaw checks both attempts before deciding whether a retry is safe` / `Reduces duplicate replies after an interrupted send when the channel confirms delivery but OpenClaw cannot clear the reply from the queue` / `The queue must save the failure for this protection to work` / `If the next delivery check is inconclusive, the reply may stay pending` / [#227753] / [#218867]；全文见 `references/knowledge-base.md` §r1582A-3，本行仅留路由）
 ## r1584A-3 · 报错要指向真能解决的动作：别让用户为了一个“缺 token”去生成新 token（来源：docs.openclaw.ai/releases/2026.12.8（Web UI 段，缺失 token 报错指引条）；逐串命中 `missing-token error`／`openclaw dashboard`／`one-time sign-in link`；全文见 references/knowledge-base.md §r1584A-3，本行仅留路由）
 ## r1585C-2 · 静态资源缺失必须 404，SPA 回退只对导航生效：白屏先查 MIME 与回退规则（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `custom Control UI builds failing to load because browsers didn’t recognize JavaScript files served by the Gateway` / `serves .mjs files as JavaScript and returns a 404 for missing modules instead of the app’s HTML`；全文见 references/knowledge-base.md §r1585C-2，本行仅留路由）
+- **r1587A-4** worker 停止的报错必须点名丢的是哪把 state lock 与原因（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224279）；逐串命中 `reporting only that a worker stopped instead of identifying which state lock it lost and why`）→ 全文见 references/knowledge-base.md §r1587A-4；本行仅留路由。

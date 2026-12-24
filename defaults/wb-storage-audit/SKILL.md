@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.39
+version: 1.17.40
 module: SI
 modules: SI,EI
 ---
@@ -496,3 +496,4 @@ modules: SI,EI
 - **★验收**：拿一份只列临时文件的旧记录跑一遍，实体必须仍可见，且报告写明“记录不完整、已按待补证处理”。
 - **提升层**：工具（恢复清单与完整度标记）／工作流（删除前的正面证据）。触发词：恢复记录残缺、临时数据库文件、实体被抹掉、待补证、正面证据、不得反证。
 - **r1586C-1** 结果落盘失败 ≠ 执行失败：空间恢复后补写结果，不重跑已完成的工作（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #217505 / #218264）；逐串命中 `Fixes recurring automations staying stuck as running after a full disk prevented saving the result` / `resume the schedule without repeating the completed job` / `without running the command again`）→ 全文见 references/knowledge-base.md §r1586C-1；本行仅留路由。
+- **r1587A-5** 受保护文件被误归因为“所有权变更”——恢复冲突要按真实原因分类（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224285）；逐串命中 `workspace restore blaming an ownership change when a missing checkout leaves local files protected` / `Restore still won't overwrite those files`）→ 全文见 references/knowledge-base.md §r1587A-5；本行仅留路由。

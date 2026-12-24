@@ -547,3 +547,10 @@
 - 判据：提交后立刻撤掉设备权限，队列里的事件必须全部作废且零副作用。
 - 与 r1512A-1（关能力时排队作废不补）分工：那条按能力整体作废，本条按 origin 逐条复检，重叠约 45%。
 - **提升层**：工具（队列语义）／工作流（权限变更排障）。触发词：queued system events、submitting device、loses access、出队复检。
+
+## r1587A-3 · 重启后恢复授权要回查发起者当前权限，不能因重启记录缺身份字段判无权（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223728）；逐串命中 `subagents failing to resume after a planned Gateway restart when their original requester still has access but the restart record omits their identity`）
+
+- **缺字段 ≠ 无权**：计划内重启后在途子代理要恢复，旧逻辑拿重启记录里的发起者身份判权，记录没写 identity 就判无权→恢复失败；而此时原 requester 其实仍有访问权。
+- **规则**：恢复授权以权威源（当前 ACL／会话归属）为准，重启记录里的身份只是快照提示；快照缺字段时回源查，只有查不到或已失权才拒绝。
+- **判据**：两条用例——记录缺 identity 但原 requester 仍有权 → 应恢复成功；原 requester 已失权 → 必须拒绝。
+- **提升层**：工作流（重启恢复）／可复用 Skill（恢复授权回查清单）。触发词：重启记录、omits identity、resume 拒绝、回查权威源、缺字段不等于拒绝。

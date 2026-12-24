@@ -387,3 +387,11 @@
 - 判据：凡"设置页显示 A、实际跑的是 B"都是同族；回归用例必须含"全排除"这个边界，不是只测正常档位。
 - 与"未知态≠失败态"分工：那条管**状态未知**怎么显示，本条管**约束冲突导致无值**怎么显示，重叠约 35%。
 - **提升层**：工具（设置界面可信度）／工作流（配置排障）。触发词：thinking level、exclude every level、effective config、交集为空。
+
+## r1587A-1 · 审批卡里的命令文本必须与将要执行的同形：剥控制序列、保换行、截断要显式（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #224109）；逐串命中 `Fixes native permission cards hiding command text inside terminal control sequences or merging separate lines in the preview` / `Long commands can still be cut short`）
+
+- **终端控制序列能把命令伪装成另一条**：ANSI 转义（光标移动、覆盖写、清行）在权限卡片里可能把真正的命令文本藏起来或改写显示结果——渲染前必须先剥掉控制序列再展示，且展示的必须是执行器将拿到的那一串字符。
+- **多行命令被合并成一行＝造了一条没出现过的命令**：预览里行与行要各自成行，不得拼成一句（`\r` 回退覆盖、`\n` 换行都按原边界切开）。
+- **允许截断，但截断必须看得见**：长命令可截短（原文 Long commands can still be cut short），但要有省略标记或长度提示；静默截成一条看起来完整的命令与伪造无异。
+- **判据**：审批卡展示文本去掉渲染装饰后，与传给执行器的命令行逐字符同序（除显式截断标记）；回归用例至少含 ANSI 转义串、`\r` 回退覆盖、多行 heredoc 三条。
+- **提升层**：工具（审批展示净化）／可复用 Skill（审批卡渲染检查表）。触发词：控制序列、ANSI 转义、换行被合并、静默截断、权限卡片。

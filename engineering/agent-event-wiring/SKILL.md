@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.32
+version: 1.18.33
 agent_created: true
 module: EI
 modules: EI
@@ -496,3 +496,4 @@ description: >-
 ## r1585A-2 · 已投递是终态：旧历史晚到只能补空洞，不得把消息重新排回队列（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `delivered messages reappearing in the Chat queue when older history finishes loading after a live update`；全文见 references/knowledge-base.md §r1585A-2，本行仅留路由）
 ## r1585C-3 · 进度播报不是轮次结束；无事可等时完成通知也不得吞掉最终消息（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps WebChat waiting for a subagent after a progress update instead of asking the model for another reply too soon` / `When there is nothing left to wait for, a completion notice no longer suppresses the final message`；全文见 references/knowledge-base.md §r1585C-3，本行仅留路由）
 - **r1586C-3** 排队事件出队前复检发起方：Gateway 关停或设备失权即作废，不许幽灵执行（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #218348）；逐串命中 `Prevents queued system events submitted through the SDK from starting after their Gateway shuts down or the submitting device loses access`）→ 全文见 references/knowledge-base.md §r1586C-3；本行仅留路由。
+- **r1587A-3** 重启后恢复授权要回查发起者当前权限，不能因重启记录缺身份字段判无权（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223728）；逐串命中 `subagents failing to resume after a planned Gateway restart when their original requester still has access but the restart record omits their identity`）→ 全文见 references/knowledge-base.md §r1587A-3；本行仅留路由。

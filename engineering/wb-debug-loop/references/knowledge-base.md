@@ -5703,3 +5703,10 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★验收**：请求一个不存在的 `.mjs`，必须 404 且 body 不是 HTML；请求 `/some/route` 才回 index.html。
 - **提升层**：工具（静态服务语义）／工作流（白屏排查顺序）。触发词：白屏、MIME、Content-Type、.mjs、SPA 回退、假 200、模块 404。
 
+
+## r1587A-4 · worker 停止的报错必须点名丢的是哪把 state lock 与原因（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224279）；逐串命中 `reporting only that a worker stopped instead of identifying which state lock it lost and why`）
+
+- **“worker stopped” 不是可诊断信息**：只说停了不说丢的哪把锁、为什么丢，排查成本全推给用户。停止事件至少三件：锁名（lock key）／丢失原因（被抢占、租约过期、进程退出）／worker 标识。
+- **报错分两层**：给人一行摘要（哪个 worker 因何停），给机器结构化字段（lock、reason、worker_id）可直接 grep。
+- **判据**：日志出现 worker stopped 时必须同时能查到 lock 名与原因字段；只有泛化一句的按缺陷记。
+- **提升层**：工具（错误契约）／可复用 Skill（报错字段清单）。触发词：worker stopped、state lock、lock lost、无主语报错。

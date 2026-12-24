@@ -13290,3 +13290,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - 判据：插问后继续主任务，检查上下文里不含该问答对，而界面上仍能看到答复。
 - 与"用户中途插话排进队列"分工：那条管插话如何并入主回合，本条管"不并入"的通道，重叠约 30%。
 - **提升层**：工作流（上下文卫生）／工具（旁路通道）。触发词：/btw、without adding to chat history、ephemeral、插问。
+
+## r1587A-6 · fork 会话碰到后端必须开新会话时，要把父会话最近消息补进开场种子（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223881）；逐串命中 `forked conversations starting without recent messages from the parent chat when a CLI backend needs a fresh session`）
+
+- **fork 的上下文继承不是自动的**：底层能 resume 时直接续；一旦 CLI 后端需要 fresh session，父会话的最近消息就丢了——分支一开口就失忆。
+- **规则**：两条路径都要带父会话最近消息：能 resume → 续原会话；必须 fresh → 把父会话最近 N 条消息作为开场种子注入首轮。
+- **判据**：fork 后第一轮问“上一条我说了什么”要答得出；CLI 后端强制 fresh session 的用例也要过。
+- **与既有 /branch 与 --fork-session 继承面不同条分工**：那条管授权与后台任务继承，本条管消息上下文在 fresh session 下的种子，重叠约 30%。
+- **提升层**：工作流（fork 继承）／可复用 Skill（fork 检查单）。触发词：fork、fresh session、父会话最近消息、分支失忆。

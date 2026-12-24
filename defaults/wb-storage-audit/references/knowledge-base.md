@@ -447,3 +447,10 @@
 - 判据：模拟 ENOSPC 后释放空间，任务应从 running 收敛到 done 且副作用计数不变（不出现第二次扣款/第二次发送）。
 - 与 personal-ai-employees §478（SQLITE_FULL 先核"是否其实已保存"）分工：那条管"别盲重试"，本条管"恢复只补落盘不重跑"，重叠约 45%。
 - **提升层**：工作流（失败恢复）／工具（落盘与调度记账分离）。触发词：disk full、stuck as running、resume without repeating、database is locked。
+
+## r1587A-5 · 受保护文件被误归因为“所有权变更”——恢复冲突要按真实原因分类（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224285）；逐串命中 `workspace restore blaming an ownership change when a missing checkout leaves local files protected` / `Restore still won't overwrite those files`）
+
+- **保护动作对、归因错了**：恢复时本地有没被 checkout 追踪的既有文件 → 拒绝覆盖（这是对的），但报成 ownership change（所有权变了），把排查引向属主方向。
+- **规则**：恢复冲突的 reason 要分枚举：ownership mismatch／untracked-local-protected／dirty working tree，各自说各自的话；保护行为保持不变。
+- **判据**：构造 missing checkout + 本地既有文件，恢复后断言 reason=untracked-local-protected 且文件未被覆盖。
+- **提升层**：工作流（恢复）／可复用 Skill（归因分类清单）。触发词：ownership change、restore 误报、受保护文件、missing checkout。

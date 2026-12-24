@@ -1023,3 +1023,11 @@ modules: EI,TI
 - 判据：构造"目标在第 3 页"的用例，结果必须非空；返空即实现缺陷。
 - 与 si-safety「审计缺失不等于没发生」分工：那条管记录留存，本条管分页遍历，重叠约 40%。
 - **提升层**：工具（列表查询）／工作流（“没有”类结论的证据要求）。触发词：first page、has_more、reached_last、空列表、完整性标记。
+
+## r1587A-2 · 不能因为本地 MCP 服务自称 openclaw 且是本地地址就自动批准——名字和地址都不是身份（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #217797）；逐串命中 `Fixes Codex automatically approving tools just because a local MCP server uses the name openclaw and a local address`）
+
+- **自动批准的判据必须是那一个配置过的 server，不是它自称的名字 + 它监听的地址**：display name 可以自取，127.0.0.1 的端口任何本机进程都能占——按名字和 localhost 放行，等于谁都能顶名。
+- **规则**：自动批准白名单绑定稳定标识（配置项 ID／可执行路径／证书或 token 指纹），永不绑展示名、host:port 或“是本机的”这种描述。
+- **判据**：把同名的另一个本机进程挂到同一地址再连，自动批准不得生效；日志里要能看到批准命中的是哪条稳定标识。
+- **与“设备身份是证明过才算”分工**：那条管 requester 身份来源，本条管工具服务端的自动信任判据，重叠约 30%。
+- **提升层**：工具（服务信任判定）／可复用 Skill（MCP 自动批准检查项）。触发词：MCP 自动批准、同名 server、localhost、namesake、名字不是身份。
