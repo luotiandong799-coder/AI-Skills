@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.27
+version: 1.23.28
 agent_created: true
 module: SI
 modules: SI
@@ -78,7 +78,6 @@ description: >-
 - **判据**：技能/插件要第三方账号 ⇒ 先问凭据形态，再问容器与远程沙箱怎么拿到它。**提升层**：工具（凭据通道）/ 工作流（跨后端供给）。触发词：required_credential_files、OAuth token 文件、read-only bind mount、before each command、setup_needed、凭据三类。
 
 ## r1387B-1 · 令牌不透明且每请求解析：撤销即时生效、成员资格按请求判定，外发令牌一律不收 · 来源：Pipedream《How MCP Authorization Works》`https://pipedream.com/docs/conduit/use/mcp-authorization.md`（23,433 B，2026-12-17 r1387B 实拉；逐串命中 `its tokens are never given to MCP clients, and externally issued tokens are not accepted at` / `Opaque, not JWTs. A Conduit token carries no claims to inspect or mis-validate` / `a random 256-bit value that Conduit resolves on every request` / `every request re-validates the bearer and that the caller is still in the workspace` / `only a one-way hash is stored, so a database dump contains nothing replayable` / `The grant ends when its holder leaves the workspace` / `Joining another workspace later never extends a grant approved this way` / `Revoking a client or a user's sessions takes effect on the next request, because every request resolves the token`；全库 `Conduit token` 0、`resolves on every request` 0）
-
 - **★授权服务器自持令牌，身份提供方只负责"认证人"**：Conduit 是 OAuth 2.1 授权服务器本身（不是透传到 IdP），IdP 的令牌**永不交给 MCP 客户端**，**外部签发的令牌在 `/mcp` 一律不被接受**。判据：**"网关校验 JWT"与"授权服务器自己发令牌"是两种形态**——后者是"任何请求都回源解析"，前者要 trust 上游 issuer。
 - **★不透明令牌没有 claims 可误读**：随机 256-bit 值，每次请求由服务器解析；**权限判定不在客户端侧**。判据：拿到 JWT 就忍不住 decode 出来当授权依据，正是误用面。
 - **★撤销即时生效靠"每请求解析"**：撤客户端或撤用户会话**在下一次请求就生效**——不是等 token 过期。
@@ -87,7 +86,6 @@ description: >-
 - **★分工+提升层**：与既有 `wb-context-compressor` KB「MCP 授权工程」（OAuth 2.1 + DCR + issuer/audience/expiry 签名校验）分工——那条管 JWT 校验面，本条管**不透明令牌 + 每请求解析 + 成员资格判定**，重叠约 35%。**提升层：工具（授权服务器形态）／工作流（撤销与成员变更的生效路径）**。触发词：opaque not JWT、resolves on every request、externally issued tokens not accepted、grant ends when holder leaves、revoke next request。
 
 ## r1387B-2 · 受众绑定是双向隔离、scope 只是上限：token 进不了管理面，Web 会话也重放不成 MCP bearer（来源：同上；逐串命中 `A token minted for MCP (RFC 8707 resource binding) is valid at /mcp and nowhere else — it cannot drive the management API or the web UI, and a web session cannot be replayed as an MCP bearer` / `Scopes are only a limit on the application` / `Conduit still checks your live role and access policies on every listing and direct call` / `so selecting a scope cannot grant a connector or admin action you could not otherwise use` / `The token works at that URL alone: it is refused at /mcp and at the workspace's URL` / `a token from any other authorization ... is refused at the toolkit's URL`；全库 `双向隔离` 0、`重放不成` 0）
-
 - **★受众绑定（RFC 8707）是双向的**：为 MCP 铸的令牌**只在 `/mcp` 有效**，驱动不了管理 API 与 Web UI；反过来，**Web 会话也不能当 MCP bearer 重放**。判据：只写"token 绑定资源 URI"不够——要同时断言**另一条通道不接受这类凭据**。
 - **★更细的绑定按 URL 落地**：toolkit 的 URL 只认该 toolkit 的令牌，`/mcp` 与 workspace URL 上的令牌到这里都被拒 → **拿到哪条 URL 就只走哪扇门**。
 - **★scope 只是"申请上限"，不是授权**：每次列举与直调仍查**实时角色与访问策略**，所以**选了 scope 也给不了你本来没有的连接器或管理动作**。判据：把 scope 当"能开就开" ⇒ 把上限误当权限；scope 扩张≠越权可行。
@@ -95,7 +93,6 @@ description: >-
 - **★分工+提升层**：与 `system/credential-scoping` r1342C-1（按目的地释放）同向，本条给出**凭据受众的反向断言**；与 `si-safety-governance` 的权限分级重叠约 20%。**提升层：工具（凭据受众面）／可复用 Skill（授权检查双向清单）**。触发词：RFC 8707、audience-bound、web session replay、scope is only a limit、live role checked every call。
 
 ## r1387B-3 · 轮换要留"在途请求"与"漏收响应"两条宽限：旧件多活几分钟、重放的刷新拿回同一份替换（来源：同上；逐串命中 `Access tokens last 24 hours; clients refresh silently with refresh tokens that are rotated on every use` / `A refresh replaces the access token as well as the refresh token: the access token it replaces keeps working for 5 more minutes, so requests already under way with it finish` / `A replaced refresh token keeps working for 30 seconds and returns the same replacement, so a client that missed a refresh response stays connected instead of being asked to sign in again` / `Authorization codes are single-use and expire in 10 minutes` / `expire after 90 days of disuse`；全库 `keeps working for 5 more minutes` 0、`same replacement` 0）
-
 - **★轮换不是"立刻掐旧的"，是"给在途请求一条尾巴"**：刷新同时换 access 与 refresh，**被换掉的 access 再活 5 分钟**，让已经在飞的请求跑完——否则每次刷新都在制造 401 尖峰。
 - **★漏收响应要能"重放拿回同一份替换"**：被替换的 refresh **再活 30 秒**，且**返回同一个替换件**——客户端丢了刷新响应不用重新登录；**多副本客户端同时刷新也不会互踢**。判据：轮换实现若"旧 refresh 立即失效"，就会把网络抖动升级成登录中断。
 - **★码一次性 + 闲置过期把"长期凭据"缩到最小**：授权码**用一次即废、10 分钟过期**；refresh **90 天不用即失效**。
@@ -103,7 +100,6 @@ description: >-
 - **★分工+提升层**：与既有「短期 access token + 轮换」条目分工——那条只说"要轮换"，本条给出**两条宽限窗口的数值语义与顺序**，重叠约 30%。**提升层：工具（令牌生命周期）／工作流（刷新失败排障：先看宽限窗）**。触发词：5 more minutes、same replacement、30 seconds、single-use code、90 days of disuse。
 
 ## r1388B-1 · 权限要分成两个互不重叠的面：角色管"谁管理控制台"，访问策略管"谁的 AI 客户端能用哪些工具"；同名组不跨面生效 · 来源：Pipedream《Access Control》`https://pipedream.com/docs/conduit/configure/access-control.md`（18,006 B，2026-12-17 r1388B 实拉；逐串命中 `Roles govern who administers Conduit; groups and policies govern which tools each person's AI client can use` / `Conduit has two separate permission systems, and keeping them apart answers most access questions before they're asked` / `The two never overlap` / `A group named "Admins" on the policies page is just a group — putting someone in it grants tools, not console access — and holding an admin role grants no tools beyond what policy allows`；全库 `角色与策略分离` 0、`管理面与使用面` 0）
-
 - **★管理面与使用面是两个系统，不是一个系统的两种视图**：角色决定"能不能改配置、管人、建连接器、读审计"；策略决定"这个人的 AI 客户端能调哪些连接器与工具"。**两者不互通**。
 - **★同名不等于同权**：策略页上的 `Admins` 组只是"一个组"，加入它＝拿到工具，不拿到控制台；反过来，管理员角色也不会额外送工具。判据：用户说"我被设成管理员却还是调不了这个工具"（或反向），答案就在这条。
 - **★提升层：可复用 Skill（权限问答的第一分诊）／工作流（排障按面定位）**。触发词：roles vs access policies、two separate permission systems、the two never overlap、管理员调不了工具。
@@ -498,3 +494,7 @@ description: >-
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `Replacing setup clears saved setup credentials and device tokens and may require device approval again` / `check for a missing Gateway token before replacing an invalid setup code`）：换 setup code 不是"重连一下"，它会**清掉已保存的 setup 凭据与设备 token，并可能要求重新审批设备**。判据——**① 先判定缺失项**（例如只是缺 gateway token、或只是码过期），**② 再做最小修复**，只有确认凭据本身失效才重置；**③ 重置后要预期"设备要重新审批"这一步**，别当成故障。**提升层：工具（凭据生命周期）／可复用 Skill（排障顺序模板）**。
 
 ## r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用（全文见 `references/knowledge-base.md` §r1578C-4，本行仅留路由）
+
+## r1580B-3 撤销设备须连带吊销其未消费的一次性令牌
+
+- 见 references/knowledge-base.md §r1580B-3（撤销设备须连带吊销未消费的一次性令牌，验收=旧令牌再用被拒）。

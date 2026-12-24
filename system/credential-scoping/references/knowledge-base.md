@@ -525,3 +525,5 @@
 
 - 要点（来源：同上；逐串命中 `Keeps saved ClawHub credentials on your configured registry` / `To verify or update a skill from another private registry, select that registry or supply credentials for it`）：保存的凭据绑定的是**当时那个目标**（某 registry / 某站点 / 某账号域），不是"我这个人的身份"。判据——**① 凭据查找的键是（目标 + 账号），不是只有账号**；换了目标就查不到，而不是"沿用上一次的成功凭据"；**② 换目标是显式动作**：先选目标、再给该目标的凭据，UI/CLI 都要让人看见"现在用的是哪个目标"；**③ 不得静默回落到默认目标**——那会把 A 域的密钥发给 B 域（内网 registry 场景直接是凭据外泄）；**④ 迁移/搬家后要重设目标地址**（配置里的 publicUrl 之类会指回旧机器）。反例：私仓 A 失败后自动用公仓凭据重试。**提升层：工具（凭据作用域键）／可复用 Skill（凭据-目标绑定检查项）**。触发词：换仓库、换 registry、凭据复用、目标域、密钥外泄。
 
+## r1580B-3 撤销设备须连带吊销其未消费的一次性令牌
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词）；逐串命中 `Revokes outstanding setup tokens tied to a paired device`）：移除已配对设备时，如果只删设备记录，**与它关联、尚未消费的 setup token 仍然有效**，中断的配对流程可以拿它重新配对。→ 判据：撤销一个主体时，必须扫它派生出的所有短期凭据（一次性 token、邀请码、未完成流程的句柄）并一起作废；撤销验收看“旧令牌再用一次是否被拒”，不是看设备列表里少了一行。**提升层**：工具（撤销覆盖面）／工作流（撤销验收用例）。触发词：pairing、setup token、revoke、paired device、中断配对。

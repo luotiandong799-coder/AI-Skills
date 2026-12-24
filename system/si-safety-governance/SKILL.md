@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.3
+version: 1.3.4
 module: SI
 modules: SI,EI
 ---
@@ -417,17 +417,13 @@ modules: SI,EI
 - **提升层**：工作流（XML/SOAP 后端输入信任边界）/ 工具（XPath 变量绑定检查单）/ 可复用 Skill（XPath 注入审计：拼接点→盲注 oracle→参数化/白名单）。触发词：XPath 注入、XPath Injection、CWE-643、XML 注入、布尔盲注、XQuery 注入、无权限模型。来源=Fortify VulnCat 官方 WebFetch200 + CyberGlossary 中文 + GitHub CyberStrikeAI-SRC v3.0 + CSDN aisec.blog，4 独立域均 2026-12-14。
 
 ## r1325A · LDAP 注入/CWE-90（正文下沉 `references/r1325A_LDAP注入.md`，零丢失）：filter 转义 `*()\NUL` 与 DN 转义两套相反规则+参数化 `{0}`+绑定认证不防 filter 注入+盲注布尔外带。
-
 ## r1346C-4 · 日志里不放用户正文：INFO+ 只记长度、id 与哈希，原值降到 DEBUG（来源：同上 `gateway/AGENTS.md`，SHA `e131239b9e9a8f43242c2375aa095f4b4b9f37b5`；逐串命中 `Logs reach hermes debug share uploads: never log bodies, subjects, display names, addresses or phones at INFO+` / `Log len(text), an id, hash_for_log(chat_id) or redact_phone(...); the raw value goes to DEBUG`；全库 `debug share` 0 / `hash_for_log` 0）
-
 - **★日志是会外发的产物**：诊断包（`debug share` 一类）会把日志整包上传，所以 **INFO 及以上不许出现正文、标题、显示名、地址、号码**——写日志时就要按"这段会被别人看到"来写。
 - **★替代写法有三样**：正文只记 `len(text)`，对象只记 id，需要可追踪就记 `hash_for_log(chat_id)` 或 `redact_phone(…)`；**原值一律降到 DEBUG**（本地可开、外发不带）。
 - **★判据**：审查一条日志行，问"这句话被上传会不会出事"；会出事就降级或改写成度量。**提升层**：工具（日志脱敏）+ 工作流（诊断包发布前检查）。与 r1346C-3 分工：那条管授权读取，本条管**写出去的文本**。
 
 ## r1351A · 文件上传 / CWE-434（正文下沉 `references/r1351A_文件上传CWE434.md`，零丢失）：存到能执行处=webshell→RCE；验证三件套(allow-list扩展名/magic bytes重解析/Content-Type)+存储根因修复(webroot外/禁执行/UUID随机名/attachment)；四层闸逐层点名。
-
 ## r1355A · TOCTOU 竞态条件 / CWE-367：检查与使用分成了两步，攻击者改掉中间状态就绕过（SI · 2026-12-15 实拉，MITRE CWE 官方 + h2security/CISA KEV + softwaresecurity + itdef 多独立域一手交叉，3 独点；全文见 `references/r1355A_TOCTOU竞态条件.md`）
-
 - **★独点1 成立条件**：CWE 官方逐字 `checks the state of a resource before using that resource, but the resource's state can change between the check and the use`；别名 TOCTTOU。官方 Note=`TOCTOU issues do not always involve symlinks` —— 符号链接只是常见载体非定义。判据：**不是"忘了检查"而是"检查与使用两个独立动作、中间窗口状态可被改"**；加更多检查不解决，须消除窗口。
 - **★独点2 三类载体**：①文件符号链接（setuid `access()`→`fopen()` 按文件名非句柄，中间被换成软链→越权；PHP `is_link()`→`file_get_contents()` 同理读任意文件）②时间戳/元数据（`lstat()` 与 use 间 `printf` 有延迟）③业务逻辑（先 `SELECT` 查余额再 `UPDATE` 扣减→超卖/双花/绕过审批）。CISA KEV 真实在野含 CVE-2025-38352 Linux Kernel、CVE-2025-22224 VMware ESXi。
 - **★独点3 防御=合成一个原子操作**：CWE 逐字 `not perform a check before the use`；用 fd/O_NOFOLLOW/openat 代替路径、锁**前置于**检查（检查后加锁无效）、数据库改带条件单条 UPDATE+事务行锁、支付/注册加幂等键、临时文件 `mkstemp`/`O_EXCL`+私有目录。★退路（缩短窗口/用后 recheck）CWE 明确**不能根治**不许写成已修复。
@@ -498,3 +494,7 @@ modules: SI,EI
 
 ## §r1574B-1 · 外送前的"结构归约"：把抓包降到骨架再给模型，秘密值替换之外还要拦住秘密进标识符（全文见 `references/knowledge-base.md` §r1574B-1，本行仅留路由）
 - 要点（来源：GitHub `kalil0321/reverse-api-engineer` README（SHA `c39db3c6906b75e424c424cae016a9c5af5a5064`，MIT，2026-12-24 r1574B 经 GitHub 工具实拉；逐串命中 `reduces it to its structure: methods, routes, header, cookie and field names, and value types` / `Credentials, cookies, tokens and personal values are replaced before anything else sees them` / `A credential seen anywhere in the capture is also kept out of every name` / `The reduction keeps names that read as structure...can still reach the model` / `It keeps only the requests to allowed_origins, and lists the other sites it left out` / `A settings file that cannot be read refuses every run`）：给模型前先把流量**降成骨架**（方法/路由/头与 cookie 的字段名/值类型），**凭据、cookie、token、个人值在任何东西看到之前替换**；**捕获里出现过的凭据还必须排除在所有命名之外**；白名单只留目标源、**把被丢弃的站点列出来**让人决定是否放行；**策略配置读不出来就拒绝全部运行**（无法确认是否要求隔离＝不许跑）；残余风险（小写用户名出现在 URL 路径、人名做 JSON 键）必须写在交付说明里。提升层：工具（归约器）／工作流（外送前置检查）／可复用 Skill。
+
+## r1580B-1 记住的批准不得跨权限域复用
+
+- 见 references/knowledge-base.md §r1580B-1（批准条目须带对象与权限域；跨域重用=提权）。

@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.27
+version: 1.18.28
 agent_created: true
 module: SI
 modules: SI
@@ -24,7 +24,6 @@ description: >-
 - **判据**：把服务挂公网只为"方便测试" ⇒ 暴露面从 3 方变成全网。**提升层**：工作流（部署前暴露面清单）。
 
 ## r1389B-2 · 自带限流只管"猜/灌/探"，认证后的工具调用不设吞吐配额
-
 - **来源**：同上（命中 `Every surface where an unauthenticated caller could guess, flood, or probe is throttled per client IP` / `Password failures are counted per account and per IP` / `on the PostgreSQL tier those counters are shared across replicas` / `the other limiters are per-replica by design (≈N× …)` / `Conduit does not impose sustained throughput quotas on authenticated tool calls` / `rate_limited reason in the auth-failure metrics`）。
 - **★限流对象是"未认证可猜面"**：登录与 IdP 重定向、全部 OAuth 端点（注册/授权/同意/令牌/设备批准）、失败的 MCP 认证、失败的 SCIM 认证、CSP 违规上报、CLI 下载；有效流量不受影响。
 - **★计数作用域要分清**：密码失败按"账号+IP"计；认证失败计数在 PG 档**跨副本共享**（跑 N 个副本不会把猜解速率放大 N 倍），其他限流器按副本各算（集群上限≈N×）。
@@ -32,14 +31,12 @@ description: >-
 - **判据**：高峰期限流误伤 agent ⇒ 是把"量"错当"猜"。**提升层**：工作流（限流分层：边缘管量、网关管猜）。
 
 ## r1389B-3 · 体积上限硬失败：预认证 1 MiB、认证面 10 MiB，超限是错误不是截断
-
 - **来源**：同上（命中 `Requests on pre-authentication surfaces are capped at 1 MiB` / `Requests on authenticated surfaces … are capped at 10 MiB` / `Responses from upstreams … are capped when read` / `A body over its cap is an error, never a truncation — a short read cannot pass for a complete one anywhere in the gateway`）。
 - **★两个档位**：未认证面 1 MiB；已认证面（MCP 端点、API、SCIM）10 MiB；上游响应在读取时封顶。
 - **★超限必须报错**：截断会让"半个响应"冒充完整响应，下游无法分辨——这与"读取超时/分页"是两种语义，不能混用。
 - **判据**：下游偶发"数据少一段"却无报错 ⇒ 查是否被静默截断。**提升层**：工具（网关默认值）／工作流（大响应的分页而非截断）。
 
 ## r1389B-4 · 令牌与浏览器面：只存哈希、只在安全 cookie、只信精确源
-
 - **来源**：同上（命中 `HttpOnly, Secure, host-only cookie` / `no session token ever appears in a response body` / `256-bit random value stored only as a one-way hash` / `MCP tokens are additionally audience-bound` / `X-Content-Type-Options: nosniff, X-Frame-Options: DENY, and X-Robots-Tag: noindex` / `require the exact Conduit origin; sibling subdomains and merely CORS-allowed origins are not trusted` / `host-only: … does not request browser preload`）。
 - **★会话只在 cookie 里**：HttpOnly+Secure+host-only，令牌绝不出现在响应体（防脚本、HAR、代理日志）。
 - **★所有 bearer 都是 256-bit 随机且只存单向哈希**；MCP 令牌额外绑 audience（换服务即无效）；静态密钥（连接器凭据、客户端密钥、提供商 key）加密存、API 只写不读。
@@ -226,7 +223,6 @@ description: >-
 - **★容量是双上限 + 天数封顶**：活动账 30 天/10 万行、外发进度 30 天/20 万行、身份上下文 30 天/10 万行、决策事实 30 天/25 万行；**查询即使未清理也永不返回超 30 天数据**；采集关闭后清理照跑。
 - **★升降级的真实后果要写进运维文档**：身份/进度/决策表**首次使用时建表、不升 schema 版本**，旧构建直接忽略；但旧读者会把带 authority subject 的决策回执读成 `corrupt`/`unknown`，**升回去才恢复**；反过来，旧构建可拒绝打开更新 schema 的库。
 - **分工**：r1404A-2 管失败告警归并、r1405A-2 管打包边界；本条管**审计台账自身的设计约束**，重叠约 15%。→ **提升层**：工具（台账字段与容量设计）／可复用 Skill（审计台账五问：存不存内容、假名可逆吗、密钥坏了怎么办、超限谁清、旧版本读得懂吗）。触发词：metadata_only、键控假名、HMAC 相关性别名、密钥不轮转、admission 入队、30 天上限、行数上限、旧版本读 corrupt。
-
 
 ## r1507B-1 · 隔离优先于密度：并发度就是隔离开关，调高并发等于把"单任务故障域"换成"共享命运域"（来源：activepieces.com/docs/install/guarantees/reserved-resources.md，3,806 字符，2026-12-21 r1507B 实拉；逐串命中 `Every flow runs alone in its own worker, with a guaranteed slice of CPU and memory that nothing else can take` / `We chose this: isolation over density` / `The worker is OOM-killed with MEMORY_LIMIT_EXCEEDED, the run is requeued and retried elsewhere` / `About 300 MB of a 1 GB budget is overhead for a warm process with pieces loaded` / `Running AP_WORKER_CONCURRENCY higher packs multiple flows into one container and reintroduces the shared fate it removes` / `a single OOM takes down all in-flight jobs in that container` / `To handle larger work, split it into multiple flows`；全库 `isolation over density` 0 · `共享命运` 0）
 
@@ -498,3 +494,7 @@ description: >-
 ## r1567B-3 · 渠道健康三档：connected / recovering（两分钟宽限，仍可整体 ready）/ blocked（仅"必须人去修"）；断连时间记第一次并保留到恢复（全文见 `references/knowledge-base.md` §r1567B-3，本行仅留路由）
 ## §r1575A-3 · 本地页面与 Gateway 的信任边界：禁打自有端口、剥离身份头、密钥换后要有不锁死的路径（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Blocks local app portals from targeting Gateway-owned local ports and strips Gateway identity headers from portal HTTP and WebSocket traffic while keeping worker targets eligible` / `avoids browser lockouts after Gateway secret changes` / `Restores cookie-free MCP and model-provider browser sign-in callbacks through a linked claw's OpenClaw ID address while leaving cookie-bound sign-ins, including channel account linking, unavailable over that tunnel`；全文见 `references/knowledge-base.md` §r1575A-3，本行仅留路由）
 - 要点：① 第三方本地页面**不得把 Gateway 自有端口当跳板**，同时保留合法 worker 目标；② Gateway 身份头只对内部流量有意义，**出口前剥离**；③ 密钥变更必须留"不死锁"路径（换完还能登进来）；④ 回调按**是否依赖 cookie** 分类：无 cookie 的可走隧道恢复，绑 cookie 的（含渠道账号关联）不行——不能按"是回调就放通"处理。**提升层**：工具（边界与头处理）／工作流（密钥轮换的恢复路径）。触发词：portal 打 Gateway 端口、身份头剥离、密钥换后锁死、cookie 回调。
+
+## r1580B-4 网络特权选项：同意只是放行，告警不消
+
+- 见 references/knowledge-base.md §r1580B-4（网络特权需显式同意、重建重确认、同意后审计仍标记）。

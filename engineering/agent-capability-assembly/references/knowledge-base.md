@@ -567,3 +567,6 @@
 - **★重装失败不许弄坏现有可用环境**：准备阶段被取消或失败时**保护既有的可用安装**；装完**先给进程启动时间再报"可达与否"**。
 - **判重**：`prove that the exact choice can answer` 0 · `passes activation` 0 · `preserving routes you configured yourself` 0 · `Start chatting` 0；`activation` 114 文件均为泛用语境。与 §r1570B-2（可见性≠执行守卫）互补：那条讲"读快照不算守卫"，本条讲"装配时用一次真跑来当守卫"。重叠约 20%。**提升层**：工作流（装配验收）／可复用 Skill。
 - 触发词：先证明能答再保存、本地模型激活、未通过不给入口、保留自建路由、未鉴权暴露前置拦停、重装保护既有环境。
+
+## r1580B-2 授权按工具身份，不按名字：别名匹配会越权
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词）；逐串命中 `matched a tool alias`）：MCP grant 里写的是某个工具名，若匹配按“名字”做，被授权名一旦等于另一个工具的**别名**，CLI agent 就能拿到 grant 之外的工具。→ 判据：**授权键是工具身份（服务+工具 ID/版本），名字只作显示**；别名、重命名、同名不同服务一律视为不同主体；盘点授权时跑一遍“名字撞别名”的用例。**提升层**：工具（授权键设计）／工作流（授权复核用例）。触发词：tool alias、MCP grant、outside their grant、别名撞名。

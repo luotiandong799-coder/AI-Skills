@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.5
+version: 1.48.6
 modules: OI,KI
 agent_created: true
 module: OI
@@ -18,11 +18,9 @@ description: >-
 **一句话结论：能力面 = 指令（怎么做/何时查）+ 知识（什么是真的，按需检索）+ 工具（单个动作、参数三态、关键步骤做成可审计的 flow）；四样混在一起就是既贵又查不到、也留不下痕。**
 
 ## r1390A-1（全文已下沉）
-
 - 完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**指令管行为、知识管事实；常变数据进活表；检索触发句必须写进指令**。
 
 ## r1390A-2 · 工具挂单个动作不挂整个应用；入参三态钉住必须精确的；必须每次一样的步骤做成 flow 当工具
-
 - **来源**：Activepieces《Agent Tools》（…/agents/tools.md，4,242 B，2026-12-17 r1390A 实拉；命中 `You attach individual actions, not whole apps. An agent given Send message can post to Slack and nothing else` / `Let agent decide … Set value myself … Leave empty` / `When part of a job has to happen the same way every time, build that part as a flow and hand it over` / `The agent chooses the moment. The flow guarantees the steps`）。
 - **★授权单位是动作不是应用**：挂"发消息"就只获得发消息的能力，拿不到整个 Slack 的其他动作——这比事后靠提示词约束更硬。
 - **★每个入参三态**：agent 自己写 / 我钉死 / 留空。示例用法是"频道钉死、正文交给 agent"——把不可协商的部分（目标频道、账号、路径）钉在配置里，别指望模型每次记得。
@@ -31,7 +29,6 @@ description: >-
 - **判据**：出现"同一个动作每次做法都不一样"⇒ 抽成 flow；出现"某参数总被写错"⇒ 改成钉死；出现"给了太多权限"⇒ 拆成单个动作。**提升层**：工具（能力面与参数面）/ 工作流（确定性步骤下沉）。
 
 ## r1390A-3 · 审计按"写动作"记账、不记读与入参值；未标记读写的工具是天然盲区
-
 - **来源**：同上（命中 `Actions leave a record … Reads are left out, so the log stays about what changed rather than what was looked at, and the values the agent passed to the action are never stored` / `MCP server tools carry no read-or-write marking … If you need a trail for a step, use a piece action or a flow`）。
 - **★审计口径是"变了什么"不是"看了什么"**：每条记录含 agent、应用、动作、所用账号、以及来源（聊天/agent 页/流程步骤）；读操作整体不入账，入参值一律不落库——避免日志变成敏感数据的第二份副本。
 - **★失败的尝试也留痕**：成功与失败都有一行，报错的尝试不会从记录里消失（"没记"和"没做"必须分得开）。
@@ -459,7 +456,6 @@ description: >-
 - **★更大的外层上限会压过内层**：当 `MCP_SERVER_TIMEOUT` 大于工具级超时，服务器超时成为实际上限。→ 判据：只把组件值调大可能**毫无效果**；调超时要按"最大那个赢"的心智模型，从外到内一起看。
 - **提升层**：工具（MCP 超时配置面）／工作流（调参顺序：先定外层上限再定内层覆盖）。触发词：tool execution timeout、per-component override、0 disables、180 秒默认、server timeout takes precedence、三层求值。
 
-
 ## r1507A-1 · 工具元数据只做"告知面"：`audience` 是发现过滤不是权限，`idempotent` 声明不等于去重实现（来源：activepieces.com/docs/build-pieces/piece-reference/ai-metadata.md，4,834 字符，2026-12-21 r1507A 实拉；逐串命中 `audience is a discovery filter, not a permission` / `It controls which catalogs an action appears in; it does not prevent execution` / `so don't rely on it to keep a dangerous action away from agents` / `idempotent declares whether calling the operation twice with the same input is safe` / `it does not by itself prevent or trigger retries` / `Reads, upserts, and set-value operations are idempotent; anything that creates, sends, or appends on every call is not` / `Atomic over composite` / `agents fill inputs from the property schema, not from a UI` / `say which one to use when` / `Mark an action human when it only makes sense with the builder around it`）
 
 - **★`audience` 只裁剪目录，不拦调用**：标 `human` 只是让它不出现在 agent 的发现面，执行侧照旧可调；原文直说 `a discovery filter, not a permission`、`does not prevent execution`、`don't rely on it to keep a dangerous action away from agents`。→ 判据：**"没暴露给 agent" ≠ "agent 调不动"**；要挡危险动作必须在执行侧加校验（作用域/审批/白名单），可见性只能减少误选，挡不住越权。
@@ -498,3 +494,7 @@ description: >-
 ## r1570B-2 · 能力可见性不是执行守卫：`isAvailable` 读的是启动配置快照，执行时必须现算（全文见 `references/knowledge-base.md` §r1570B-2，本行仅留路径）
 ## r1571A-4 · 不可信邮件只交给"受限读者"：权限写在执行体上，并用一封自寄攻击邮件来验收（全文见 `references/knowledge-base.md` §r1571A-4，本行仅留路径）
 ## r1573A-2 · 装配"先证明能答再落盘"：保存前真答一次、本地模型未过激活不给入口、未鉴权暴露前置拦停（全文见 `references/knowledge-base.md` §r1573A-2，本行仅留路径）
+
+## r1580B-2 授权按工具身份，不按名字：别名匹配会越权
+
+- 见 references/knowledge-base.md §r1580B-2（授权按工具身份不按名字，别名撞名即越权）。
