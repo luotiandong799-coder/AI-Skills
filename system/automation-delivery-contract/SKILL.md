@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.15
+version: 1.40.16
 agent_created: true
 module: SI
 modules: SI
@@ -174,7 +174,6 @@ description: >-
 - **提升层**：工具（读接口语义）/ 可复用 Skill（快照对账检查单）。
 
 ## r1403A-1 · 定时作业的预算是"墙钟总账"：降级不重置、等待暂停、准备与压缩都算工时（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works.md`，18,133 B，2026-12-17 r1403A 实拉；逐串命中 `Per-run runtime budget: --timeout-seconds when set. Otherwise, isolated/detached agent-turn jobs are bounded by the scheduler's own 60-minute watchdog; command jobs default to 10 minutes, and script payloads default to 5 minutes` / `This scheduler deadline is independent of the per-model-attempt budget (agents.defaults.timeoutSeconds, default 48 hours): starting a fallback does not reset it` / `Setup, execution, and delivery count toward this deadline, including stalls that never report runner startup` / `Explicit waits for session or execution lane capacity pause the budget; admission resumes the remaining time` / `Required preflight memory checkpoints and compaction count as active work, not stalled runner setup. They keep the same per-run wall-clock deadline` / `a shorter job timeout still wins`）
-
 - **★两层预算必须分开记**：**调度器墙钟 deadline**（`--timeout-seconds`，缺省时 isolated/detached agent-turn 60 分钟看门狗、命令作业 10 分钟、脚本 5 分钟）与**单次模型尝试预算**（默认 48 小时）独立；**降级到 fallback 不重置墙钟**——否则一次连环降级可以把作业拖到第二天。
 - **★计时覆盖全链路**：准备、执行、投递都算进同一个 deadline，**连"runner 从没报启动"的卡住也算**；作业自身更短的超时优先。
 - **★"在等"要不要计费要分两类**：显式等待会话或执行槽容量时**暂停预算**，准入后**恢复剩余时间**；而 preflight 记忆检查点与压缩属于**在干活**，不按"准备卡住"处理，仍计入同一墙钟。
@@ -496,3 +495,4 @@ description: >-
 ## r1584B-4 · 通知发送前要回源复核：已答、已取消、已替换、已过期的，一律不发（来源：docs.openclaw.ai/releases/2026.12.13（Messaging 段，已答/已取消/已替换/已过期的告警不再发条）；逐串命中 `Stops browser and linked chat alerts`／`answered, canceled, replaced or expired before the Gateway sent the alert`；全文见 references/knowledge-base.md §r1584B-4，本行仅留路由）
 ## r1585B-4 · 投递回执不得开新会话：回执是状态更新，不是新消息源（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `SMS delivery receipts incorrectly showing the recipient’s phone number as a new message thread`；全文见 references/knowledge-base.md §r1585B-4，本行仅留路由）
 - **r1586B-2** 暂停/恢复必须重算时间语义：静默期不得算成“迟到”（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #224110）；逐串命中 `Fixes one-time reminders going undelivered because quiet hours counted as lateness when you resumed them and cleared their active hours` / `counted as lateness when you resumed them`）→ 全文见 references/knowledge-base.md §r1586B-2；本行仅留路由。
+- **r1586C-2** 告警的“已送达”不能等历史落盘：通道确认慢防重复、保存卡住仍标 delivered（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #213064）；逐串命中 `Prevents duplicate in-app alerts when a channel takes too long to confirm a cron failure notification` / `keeps confirmed alerts marked delivered if saving chat history stalls`）→ 全文见 references/knowledge-base.md §r1586C-2；本行仅留路由。

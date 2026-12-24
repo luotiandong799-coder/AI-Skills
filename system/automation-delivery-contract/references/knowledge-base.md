@@ -553,3 +553,11 @@
 - "清除活跃窗口"是**收敛判定**的动作，不是"标记已过期"的动作，两者不能复用同一个字段。
 - 判据：暂停 3 小时再恢复，一次性提醒仍应在恢复后 1 个 tick 内投递；日志不得出现 missed/late 后静默丢弃。
 - **提升层**：工作流（恢复语义）／工具（定时器状态机）。触发词：quiet hours、one-time reminder、resume、lateness、pause_span。
+
+## r1586C-2 · 告警的“已送达”不能等历史落盘：通道确认慢防重复、保存卡住仍标 delivered（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #213064）；逐串命中 `Prevents duplicate in-app alerts when a channel takes too long to confirm a cron failure notification` / `keeps confirmed alerts marked delivered if saving chat history stalls`）
+
+- 两个反向风险要同时挡住：通道确认慢 → 重试导致**重复告警**；会话历史保存卡住 → 已确认告警被回滚成"未送达"再发一遍。
+- 规则：告警以 `alert_id + 通道` 做幂等键，确认即置 delivered；历史落盘是**旁路**，失败不回滚 delivered 状态。
+- 判据：人为让历史写入卡 30s，同一 cron 失败只应产生一条告警；人为让通道确认延迟 60s，也不得出现第二条。
+- 与四态投递契约（Delivered/Not delivered/Unknown）分工：那条管状态定义，本条管"delivered 的写入时机与幂等键"，重叠约 50%。
+- **提升层**：工作流（告警去重）／工具（幂等键）。触发词：duplicate alerts、confirm、delivered、history stalls。

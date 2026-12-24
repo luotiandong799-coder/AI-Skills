@@ -438,3 +438,12 @@
 - **★验收**：拿一份只列临时文件的旧记录跑一遍，实体必须仍可见，且报告写明“记录不完整、已按待补证处理”。
 - **提升层**：工具（恢复清单与完整度标记）／工作流（删除前的正面证据）。触发词：恢复记录残缺、临时数据库文件、实体被抹掉、待补证、正面证据、不得反证。
 
+
+## r1586C-1 · 结果落盘失败 ≠ 执行失败：空间恢复后补写结果，不重跑已完成的工作（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #217505 / #218264）；逐串命中 `Fixes recurring automations staying stuck as running after a full disk prevented saving the result` / `resume the schedule without repeating the completed job` / `without running the command again`）
+
+- 磁盘满时任务会永远停在 running：不是执行失败，而是**执行完了、结果写不进去**。两者必须分开记账（executed / persisted）。
+- 恢复动作只补"落盘"这一步，**不重跑已完成的工作**；调度从 anchor 继续，不补历史。
+- 短锁（被监视命令退出瞬间 SQLite 锁住）导致漏一次 run：可以补一次**调度事件**，但**不重跑命令本身**——执行有副作用，记账没有。
+- 判据：模拟 ENOSPC 后释放空间，任务应从 running 收敛到 done 且副作用计数不变（不出现第二次扣款/第二次发送）。
+- 与 personal-ai-employees §478（SQLITE_FULL 先核"是否其实已保存"）分工：那条管"别盲重试"，本条管"恢复只补落盘不重跑"，重叠约 45%。
+- **提升层**：工作流（失败恢复）／工具（落盘与调度记账分离）。触发词：disk full、stuck as running、resume without repeating、database is locked。

@@ -62,3 +62,12 @@
 - **★目标 ID 带类型前缀**：同一平台的个人号通道用 `group:<id>` 表示群、`user:<id>`／裸 id 表示单聊，且 agent 侧叫 `threadId`——命名不一致时以"投递接口要什么"为准。
 - **判重**：`mediaMaxMb` 12 处均为单点配置示例，无"三级覆盖顺序" · `was already submitted` 0 命中 · `附件不可用` 0 命中。与 §r1571B-3（mediaAllowFrom 空即全拒）分工：那条是**准入**，本条是**取不到之后怎么办**。重叠约 40%，保留增量 ≥60%。**提升层**：工作流（降级投递）／可复用 Skill（正文与附件分离计成败）。
 - 触发词：mediaMaxMb 三级覆盖、附件不可用降级投递、取消不召回、非官方通道封号风险、threadId。
+
+## r1586C-4 · 截图点击坐标必须显式给缩放比，且只对视口截图成立（来源：openclaw releases 2026.12.11 §Browser and Computer Use（PR #211475）；逐串命中 `Helps agents click the right spot on resized browser viewport screenshots by showing how to scale coordinates` / `Full-page, element and pinch-zoomed captures are excluded`）
+
+- 截图会被缩放（模型侧降采样、界面缩放），点击坐标必须按 `scale = 原图尺寸 / 显示尺寸` 换算，并把比例**写进提示**，不要让模型猜。
+- 适用范围写死：只有**视口截图**可用这个比例；整页截图、单元素截图、捏合缩放截图**不适用**，须另取原点与比例。
+- 判据：同一元素在 1x / 2x / 50% 三张图上点击落点一致；整页截图套视口比例必然偏移，属预期排除。
+- 实现建议：优先使用相对坐标（0–1000）而非像素，缩放无关。
+- 与 pi-perception（模型实际看到的分辨率）分工：那条管降采样，本条管点击坐标怎么换算，重叠约 30%。
+- **提升层**：工具（坐标换算）／工作流（截图操作）。触发词：viewport screenshot、scale coordinates、full-page、pinch-zoomed、相对坐标。

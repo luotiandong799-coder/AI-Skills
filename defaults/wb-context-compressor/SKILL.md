@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.3
+version: 4.111.4
 module: CI
 modules: CI
 ---
@@ -201,9 +201,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 ## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-1 正文预算下沉）
 ## r1209B · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-1 正文预算下沉）
 ## r1211C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-1 正文预算下沉）
-
 ## r1213A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1218B-1 · 全文已下沉至 references/knowledge-base.md
 ## r1225A-3 · 压缩轨迹不只留“结论”，还要留“可直接复制的命令”和“已排除的死路”（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` 2026-12-10 r1225A 本轮实拉；逐串命中 `Cache-friendly context engineering` / `Token-budgeted auto-compaction` / `summarizes long trajectories while retaining copy-ready commands and ruled-out dead ends` / `Inspect and reshape history anytime with /context, /compact, /fork, and /rewind` / `BYOK prompt-cache prefix reuse`）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470B-2 正文预算下沉）
@@ -497,3 +495,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Model-written state is best-effort` / `depends on retained history and permitted tools`；与之互补的 r1177C-2 已落九段结构本身，本条只补"它的可信度边界"）：九段检查点由模型撰写，完整性取决于**还剩多少历史**与**允许用哪些工具**——历史被裁、工具被禁，模型只能漏项或写"不确定"。判据——**① 检查点里的结论要能追到原文/文件**，追不到就标"未经核实"；**② 恢复会话先校验关键事实**（目标、待办、关键路径）再继续，不把检查点当真值直接往下跑；**③ 需要零丢失的场景不能只靠检查点**，另存文件或索引；**④ 缺项按"未知"处理**，不按"无此事项"。反例：把检查点当权威，接着删掉它没提到的待办。**提升层：模型（自述状态的置信边界）／工作流（恢复前校验）**。触发词：best-effort 检查点、九段状态、恢复校验、工具受限漏项。
 ## r1582C-1 · 空闲预压缩默认已翻转为开：资格门是 150k + 两次缓存刷新，费用照收，且要纠正旧口径（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Summarizes eligible long conversations by default while you’re away` / `With keep-warm and built-in compaction enabled, this starts at 150,000 prompt tokens after two cache refreshes, except in direct chats with a native memory provider` / `Background model usage can cost money even if you never return` / `Set agents.defaults.compaction.idle to false to opt out` / `models with unpriced cache writes may get more keep-warm requests` / `This is on by default for eligible chats` / `The last request must include at least 150,000 tokens, and the model must support keeping the chat ready in the background`；全文见 `references/knowledge-base.md` §r1582C-1，本行仅留路由）
 ## r1582C-2 · 压缩的时序三边界：新消息不作废已完成摘要、工具返回后不得丢任务态、不得连锁压（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Lets idle compaction reuse a finished summary when you return after the prompt cache expires, even if new messages arrived or the provider reported no cache hit` / `New messages stay intact` / `Pending summaries don’t survive a restart` / `Fixes built-in compaction discarding a finished summary when new messages arrive on the same branch` / `The agent keeps those messages in full after the summary` / `If earlier history changed, OpenClaw explains when to retry /compact` / `Fixes agents losing the current task, follow-up instructions and tool results when a context engine shortens a conversation after a tool finishes` / `Summarized results leave room for earlier messages without immediately triggering another compaction`；全文见 `references/knowledge-base.md` §r1582C-2，本行仅留路由）
+- **r1586C-5** 旁路问答：回合结束前就答，但不写进对话历史（来源：openclaw releases 2026.12.11 §Plugins and Integrations（PR #218274）；逐串命中 `Fixes missing /btw answers in ACP editors and terminals by showing them before the turn ends, without adding them to chat history`）→ 全文见 references/knowledge-base.md §r1586C-5；本行仅留路由。

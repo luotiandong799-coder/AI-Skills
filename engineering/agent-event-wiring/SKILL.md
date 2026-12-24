@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.31
+version: 1.18.32
 agent_created: true
 module: EI
 modules: EI
@@ -97,7 +97,6 @@ description: >-
 - **★提升层**：工作流（降级路径设计）+ 工具（错误标记语义）。触发词：incremental flush failure、rebuilt marker、replay whole window、retry next flush。
 
 ## r1347C-1 · 补跑要有"窗口"而不是只有"开/关"：窗口=半个周期夹在 120s–2h，`0` 是真实值不是未设（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `Catch-up window = half the period, clamped to 120s–2h, or the job's grace_minutes when set (0 = never catch up — a real value, never "unset": 0 == False)` / `120s grace for missed one-shots`；全库 `grace_minutes` 0、`补跑` 19（均为"停机漏触发不补跑"定性描述，无窗口公式与 0 语义））
-
 - **★"漏了要不要补"是有量纲的问题**：默认窗口=周期一半并夹在 120s–2h 之间——太短等于不补，太长会把一次长停机后的全部历史时刻一起引爆；一次性任务给 120s 宽限（只在"刚过点"才补）。
 - **★`0` 要走"真实值"路径**：0 表示"绝不补跑"，绝不是"没设置、用默认"。`0 == False` 的语言陷阱把显式关掉读成未配置，结果是要么突然开始补、要么永远不补——配置解析里凡是"0/空串/False"能表达语义的地方都要显式区分三态（未设 / 显式关 / 显式值）。
 - **★补跑与去重必须同源**：补跑窗口只决定"要不要补这一次"，执行账本的"计划时刻"负责"不许补第二次"；两处分开判就会出现重复执行。
@@ -496,3 +495,4 @@ description: >-
 ## r1584C-1 · 队列保序要按会话切，且永久失败的消息必须“摘链”否则队头永久阻塞（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段首条，130,102 B / 12,087 词，2026-12-24 r1584C 实拉）；逐串命中 `Keeps queued messages in order`／`waits for the earlier message in the same conversation without holding up other recipients`／`A permanently rejected message stops holding up the next one`；全文见 references/knowledge-base.md §r1584C-1，本行仅留路由）
 ## r1585A-2 · 已投递是终态：旧历史晚到只能补空洞，不得把消息重新排回队列（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `delivered messages reappearing in the Chat queue when older history finishes loading after a live update`；全文见 references/knowledge-base.md §r1585A-2，本行仅留路由）
 ## r1585C-3 · 进度播报不是轮次结束；无事可等时完成通知也不得吞掉最终消息（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps WebChat waiting for a subagent after a progress update instead of asking the model for another reply too soon` / `When there is nothing left to wait for, a completion notice no longer suppresses the final message`；全文见 references/knowledge-base.md §r1585C-3，本行仅留路由）
+- **r1586C-3** 排队事件出队前复检发起方：Gateway 关停或设备失权即作废，不许幽灵执行（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #218348）；逐串命中 `Prevents queued system events submitted through the SDK from starting after their Gateway shuts down or the submitting device loses access`）→ 全文见 references/knowledge-base.md §r1586C-3；本行仅留路由。

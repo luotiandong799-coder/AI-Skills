@@ -538,3 +538,12 @@
 - **★验收**：造三条路径——进度更新后仍有子任务、进度更新后无子任务、完成通知先到最终消息后到，三者的最终输出都必须完整且只出现一次。
 - **提升层**：工作流（轮次状态机）／工具（事件分类）。触发词：进度播报、轮次结束、过早再问、完成通知、抑制最终消息、等待清单。
 
+
+## r1586C-3 · 排队事件出队前复检发起方：Gateway 关停或设备失权即作废，不许幽灵执行（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #218348）；逐串命中 `Prevents queued system events submitted through the SDK from starting after their Gateway shuts down or the submitting device loses access`）
+
+- 排队 ≠ 已授权：入队时的权限快照到出队时可能已失效（Gateway 已关、设备被撤权）。
+- 规则：**出队执行前逐条复检** origin（提交设备/主体）是否仍有效、目标 Gateway 是否仍是同一实例；任一失效即作废并留痕。
+- 不能只在入队时校验一次，也不能只在"能力被关闭"时整体作废——那是粗粒度，救不了单条失权。
+- 判据：提交后立刻撤掉设备权限，队列里的事件必须全部作废且零副作用。
+- 与 r1512A-1（关能力时排队作废不补）分工：那条按能力整体作废，本条按 origin 逐条复检，重叠约 45%。
+- **提升层**：工具（队列语义）／工作流（权限变更排障）。触发词：queued system events、submitting device、loses access、出队复检。
