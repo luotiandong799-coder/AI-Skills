@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.25
+version: 4.111.26
 module: CI
 modules: CI
 ---
@@ -82,7 +82,6 @@ modules: CI
 |---|---|---|
 | **一次性投递**（作为本次输入） | 只引用一次；文件小；需要**保证它一定被看到**（安全 / 审计 / 合规要求）；**当"常驻"形态检索不到时**（检索失败的回退手段）；**图片**（要模型真的看图，不是看它的文字描述） | 不重复付费；可见性有保证 |
 | **常驻可检索**（放参考资料库） | 频繁被引用（不论是否定期更新）；**大文本文件**（反复整份处理会烧很多 token，甚至超上限） | 一次入库、按需检索，避免重复整份处理 |
-
 - 判据一句话：**小且只引用一次 → 一次性投递；大且反复引用 → 常驻可检索。**
 - 常见误用：把大文档当输入反复整份喂（每次全量付费）；或把一次性材料塞进参考资料库（占库、还可能检索到过期版本）。
 
@@ -497,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1598C-1** 会话摘要不得采信被拒请求、更早轮次或另一分支里的指令，只认当前时点有效的指令（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226603）；逐串命中 `using instructions from a rejected request, an earlier turn or a different conversation branch`）→ 全文见 `references/knowledge-base.md` §r1598C-1；本行仅留路由。
 - **r1599A-4** 手动压缩时内部钩子点到缺失或他分支消息，不得因此裁掉最近消息（来源：openclaw releases 2026.12.12 §Memory（PR #201841）；逐串命中 `Prevents manual compaction from dropping recent messages from the model’s context when an internal hook selects a missing message or one from another chat branch.`）→ 全文见 `references/knowledge-base.md` §r1599A-4；本行仅留路由。
 - **r1599C-5** 排队中的 follow-up 发送前重取最新编辑；超限先丢可选本地文件注记，保住正文与必需远端路径（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218310）；逐串命中 `Fixes queued Codex follow-ups missing edits made while waiting for permission to send.` / `Codex also drops optional local file notes when they alone would push a batch over the limit, keeping your messages and required remote paths.`）→ 全文见 `references/knowledge-base.md` §r1599C-5；本行仅留路由。
+- **r1600B-8** 换推理模型不会重做已升级文档：旧索引保留当时默认模型构建的产物，直到重新索引（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `If you change the reasoning model later, the upgraded documents keep what the workspace default built until you re-index them` / `check that the workspace default is the one you want before you upgrade`）→ 全文见 `references/knowledge-base.md` §r1600B-8；本行仅留路由。

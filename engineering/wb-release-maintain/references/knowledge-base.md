@@ -4382,3 +4382,10 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★判据：回滚按「所有权」圈定范围**——① 只撤销本次安装自己创建/改写的文件或入口；② 用户手工改过的、别的工具的同名命令不进回滚清单（先比对初始快照或写前记录）；③ 回滚失败要报告，不能转而「整目录还原」。
 - **★反面**：失败后整目录还原或 `git checkout .`，把用户未提交的修改和别的程序入口一起抹掉。
 - **提升层**：工具（安装/回滚边界）/ 工作流（变更前快照）。触发词：restores the previous launcher、edited or unrelated commands untouched、EEXIST、rollback scope。
+
+## r1600B-6 · 知识库迁移先双轨并行：旧库原样保留继续答题，新库重建后分块全变要重测，所有消费者切完才删旧库（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `leaves the classic one as it is` / `Sections, summaries, and chunks are built fresh and won't match the classic ones` / `Delete the classic knowledge base only when no app uses it anymore`）
+
+- **事实**（Dify upgrade-from-classic 文档，r1600-B 实拉）：经典知识库升级会**新建一个 Agent 知识库，原经典库原样保留**；在你把应用切换过去前，应用继续从经典库作答，可从容审查与测试新库。升级会**重新索引每篇文档，章节、摘要、分块都是新建的，与经典库不一致**。切换步骤是加新检索节点→用真实问题测→确认答得好再移除旧节点并发布；**只有当没有任何应用再用经典库时才删除它，包括无法切换的 Chatbot、legacy Agent、Text Generator 应用**。
+- **★判据：数据/索引升级用并行双轨，不用原地替换**——① 新库先建、旧库不动，线上读旧库直到验收通过，天然可回滚；② **重建后的分块/摘要与旧版不同，旧评测结果不能平移**，必须用真实问题在新库重测检索与答案；③ 下线旧库是「所有消费者都切走」的终态检查，特别清点**无法迁移的老应用类型**；漏一个就删=线上断供。
+- **★反面**：直接原地升级或切换后马上删旧库 → 新分块召回变差且老 Chatbot 还在用旧库，两边同时坏。
+- **提升层**：工作流（双轨迁移与下线门禁）／发布维护（升级破坏面）。触发词：upgrade from classic、leaves the classic one as it is、built fresh、won't match、no app uses it anymore。

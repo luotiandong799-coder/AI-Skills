@@ -517,3 +517,10 @@
 - **★判据：模型驱动的过滤是猜测，不是门禁**——① 任何按地区/租户/密级/时间做「必须隔离」的条件，一律写成**确定性的 Manual 条件**，不交给 LLM 推断；② 自动筛选只能用于「猜错也无害、只是召回差一点」的软偏好；③ 跨库组合前先对齐元数据契约（同名同型且各库都有），否则条件写不进去或行为不一致；④ 设计时把「模型没给条件」当失败方向检查：本处是 fail-open（放开成不筛），所以不能当默认安全。
 - **★反面**：用 Automatic 过滤 EU 条款，问题里没写地区 → 模型不定条件 → 退回全量检索，把 US 文档也带进答案还标注成 EU。
 - **提升层**：安全边界（fail-closed 过滤门禁）／工具（元数据筛选）。触发词：Metadata Filtering、Automatic、unfiltered、Manual、must hold。
+
+## r1600B-3 · 保存访问控制会顺带重新启用已暂停的 IP 限制；没勾选的访问入口不受该策略保护（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Saving also re-enables paused Access Control` / `Unselected access points remain unrestricted by this policy`）
+
+- **事实**（Dify IP Access Control 文档，r1600-B 实拉）：在应用 **Access Control** 中点 Edit 改 IP Policy 或 Apply to 后点 Save，**「Saving also re-enables paused Access Control」——保存同时会把已暂停的访问控制重新启用**。Apply to 下要逐个打开受保护的 access point，**未选中的访问入口不受该策略限制**。
+- **★判据：编辑保存可能带回你刚暂停的闸门；保护是逐入口 opt-in**——① 「暂停」不是稳定状态：任何后续 Save 都会把它重新武装，调试中改配置前先确认暂停意图，保存后按启用态复测连通性，避免把自己或用户锁在门外；② 配了 IP 策略 ≠ 全入口受保护，**要逐个 access point 显式勾选**，没勾的入口仍公开；③ 验收要在未受保护入口与受保护入口各打一次，不能只看策略页存在。
+- **★反面**：为排障暂停 IP 限制，几小时后顺手改了下策略点 Save → 限制复活把合作方挡在外；只给 Web App 勾了策略，Webhook/嵌入入口仍裸奔。
+- **提升层**：安全边界（逐入口覆盖）／工具（状态保存副作用）。触发词：Saving also re-enables、paused Access Control、Apply to、access points、unrestricted。

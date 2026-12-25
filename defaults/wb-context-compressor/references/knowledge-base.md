@@ -13437,3 +13437,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★判据：排队发送要「出队重取快照 + 降级有优先级」**——① 任何等待许可/排队后的发送，出队时重读源内容或核对版本号，不能沿用入队时快照；② 超限裁剪顺序：先丢可选附注（本地文件便签），**保留正文与必需远端路径**；③ 标明裁掉了哪些可选内容。
 - **★反面**：入队即冻结文本，等待期间改的字丢了；超限时按顺序截尾，把正文或必需路径截掉却留着可选便签。
 - **提升层**：工作流（排队与快照）/ 工具（超限降级优先级）。触发词：queued follow-ups、edits made while waiting、optional local file notes、required remote paths。
+
+## r1600B-8 · 换推理模型不会重做已升级文档：旧索引保留当时默认模型构建的产物，直到重新索引（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `If you change the reasoning model later, the upgraded documents keep what the workspace default built until you re-index them` / `check that the workspace default is the one you want before you upgrade`）
+
+- **事实**（Dify upgrade-from-classic 文档，r1600-B 实拉）：经典库升级时没有「推理模型」与「检索深度」的对应设置，新库以**工作区默认系统推理模型**起步、深度从 Fast 开始。文档明确：**以后若更改推理模型，已升级的文档会保留工作区默认模型当时构建的内容，直到你重新索引它们**；大知识库升级前先确认工作区默认模型就是你想要的。
+- **★判据：派生内容（摘要/章节/索引）钉在构建时的模型上，改配置指针 ≠ 重算**——① 切换默认模型只影响之后新构建/重新索引的文档，存量不自动重做；② 大库批量升级/迁移前先定好工作区默认模型，否则要么忍受旧模型产物，要么全量付费重索引；③ 需要换代时按需逐篇 re-index 并比较质量，不要以为保存了新模型就全库生效；④ 与 embedding/rerank 模型缺失会自动回退工作区默认同类：升级前确认三者默认都正确。
+- **★反面**：升级后才把默认模型换成更强的 → 以为全库升级了，实际上百万字文档仍是旧模型构建；或升级时默认模型配错，事后只能全量重索引烧一遍 token。
+- **提升层**：工作流（模型换代与重索引策略）／上下文质量（检索前置产物）。触发词：reasoning model、workspace default、until you re-index、built、升级前检查。

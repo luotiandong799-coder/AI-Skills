@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.33
+version: 1.23.34
 modules: EI,VI
 agent_created: true
 module: EI
@@ -495,3 +495,4 @@ description: >-
 - **r1597C-3** 已保存的命令批准绑定目录：换了工作目录要重新批，不能沿用旧批准（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223960）；逐串命中 `Stops saved command approvals from carrying over after a directory change. You may need to approve the command again, and it may be blocked if prompts are unavailable.`）→ 全文见 `references/knowledge-base.md` §r1597C-3；本行仅留路由。
 - **r1598B-1** 白名单自动批准遇歧义空白或换行（可能藏额外命令）就不自动批，交策略要求审批或阻止（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #215547）；逐串命中 `Stops automatic approval under a command allowlist when ambiguous spacing or line breaks could hide additional commands`）→ 全文见 `references/knowledge-base.md` §r1598B-1；本行仅留路由。
 - **r1600A-3** 自动元数据筛选在模型定不出条件时会不筛全量跑：强制成立的过滤只能用 Manual（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `Searches run unfiltered when the LLM can't determine one, so use **Manual** wherever the filter must hold` / `give shared fields the same name and type in each. Filters can only use fields that exist in all of them`）→ 全文见 `references/knowledge-base.md` §r1600A-3；本行仅留路由。
+- **r1600B-3** 保存访问控制会顺带重新启用已暂停的 IP 限制；没勾选的访问入口不受该策略保护（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Saving also re-enables paused Access Control` / `Unselected access points remain unrestricted by this policy`）→ 全文见 `references/knowledge-base.md` §r1600B-3；本行仅留路由。

@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.24
+version: 1.225.25
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -38,7 +38,6 @@ modules: EI
    - 破坏面中（少数使用点受影响）→ 升 + 逐个修 + 回归测试
    - 破坏面大或迁移文档缺失 → **不升**，记原因，等补丁版或迁移就绪
 6. **升级后必回归**：跑测试/构建/关键路径，验证"升级本身没引入问题"——参考 wb-debug-loop 的修复验证纪律。
-
 ## 四、发布态语义：草稿/发布不可变快照与提升安全
 （来源：Activepieces `flows/versioning.md` + `about/changelog.md`，2026-09-30 实拉）
 
@@ -497,3 +496,4 @@ modules: EI
 - **r1591B-6** 更新脚本的硬限额要按真实仓库体量留余量（git 历史列表 16 MiB→256 MiB），且修了更新器也修不到已装好的旧更新器（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `scripts/update-gateway.sh` failing on source checkouts when the Git history list exceeds 16 MiB, up to a new limit of 256 MiB. This change does not repair an already installed older updater.`）→ 全文见 `references/knowledge-base.md` §r1591B-6；本行仅留路由。
 - **r1592C-6** 更新器报「已是最新」不等于装好了：恢复后的插件缺依赖时，可同版本重装修复，不连累健康插件（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #215669）；逐串命中 `reporting a restored npm plugin as up to date when required dependencies are missing / reinstall the same version to repair the plugin without reinstalling healthy plugins`）→ 全文见 `references/knowledge-base.md` §r1592C-6；本行仅留路由。
 - **r1599A-3** 安装失败回滚只还原自己改的入口，用户编辑过或无关命令一律不碰（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #214793）；逐串命中 `If installation fails, the installer restores the previous launcher.` / `It leaves edited or unrelated commands untouched.`）→ 全文见 `references/knowledge-base.md` §r1599A-3；本行仅留路由。
+- **r1600B-6** 知识库迁移先双轨并行：旧库原样保留继续答题，新库重建后分块全变要重测，所有消费者切完才删旧库（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `leaves the classic one as it is` / `Sections, summaries, and chunks are built fresh and won't match the classic ones` / `Delete the classic knowledge base only when no app uses it anymore`）→ 全文见 `references/knowledge-base.md` §r1600B-6；本行仅留路由。

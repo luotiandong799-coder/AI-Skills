@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.29
+version: 1.3.31
 module: SI
 modules: SI,EI
 ---
@@ -75,14 +75,12 @@ modules: SI,EI
 - **提升层**：安全策略（能力边界标注）/ 可复用 Skill（浏览器工具隔离级别判定）。
 ## 十三、拦截检查要按“等效到达路径”固定排序：后置的宽检查会遮住前置的窄检查（r1204A-1）
 来源：GitHub `mksglu/context-mode`·`README.md`（SHA `eba4e62f1c1240156790558ffa814233b3066307`），2026-12-10 r1204A 实拉；逐串命中 `checks the call in a fixed order` / `the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over OUTPUT_CAP (16,384 B) and one-file shell dumps such as cat or tail`
-
 - 同一份内容有很多条到达路径：直接读文件、`cat`/`tail`、`curl`/`wget`、WebFetch、代码里内联 HTTP、构建命令。**只拦“Read 工具”等于只堵一扇门**。
 - 检查必须排成**固定顺序**：用户 deny list → WebFetch → curl/wget → 内联 HTTP/构建命令 → 超过上限的整文件 Read → 单文件 shell 倾倒。**显式禁令人最先裁决，宽泛的“大文件”检查最后兜底**；顺序反了，先命中的宽检查会放行本应被 deny 的路径。
 - 上限只对“整文件读”生效，**带行范围的 Read 照常放行**——拦截面要窄，否则正常分页读取被误伤，用户会关掉护栏。
 - 拦截回复要给出**精确的替代调用**（工具名 + 参数形态），不是只说“已阻止”；否则模型会换一条更绕的路重试。
 - → 判据：**先列“同一目标还能怎么到”，再定检查顺序和拦截粒度**。策略测试要逐条跑等效路径，不能只测主入口。
 - **提升层**：工作流（拦截顺序设计）/ 工具（策略测试面）/ 可复用 Skill（等效路径清单）。
-
 ## 十四、“数据沙箱”只保证输出不进上下文，不保证执行隔离（r1204A-2）
 来源：同上 `README.md`，2026-12-10 r1204A 实拉；逐串命中 `Code from ctx_execute runs on your host as your user, with your files, your network and your environment` / `Here "sandbox" means the output stays in the sandbox and out of the context` / `A command the code builds while it runs, by joining or decoding strings, stays outside that text, and your operating system decides which files the code can open`
 
@@ -497,3 +495,5 @@ modules: SI,EI
 - **r1598B-3** 没指定来源聊天的新会议（如命令行发起）不带主聊天历史；从某聊天发起才用该聊天历史（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #228907）；逐串命中 `Keeps your main chat history out of new meetings started without a requesting chat / Meetings started from a chat still use that chat’s history`）→ 全文见 `references/knowledge-base.md` §r1598B-3；本行仅留路由。
 - **r1598C-3** API 入口用所选 agent 的对话与工作区，跑模型前拒绝属于别的 agent 的会话（别名解析后再校验，冲突返 403）（来源：openclaw releases 2026.12.16 §Plugins and Integrations（PR #226209）；逐串命中 `Chat Completions and Responses now use the selected agent’s conversation and workspace instead of the default agent’s / Both reject sessions owned by another agent before running the model`）→ 全文见 `references/knowledge-base.md` §r1598C-3；本行仅留路由。
 - **r1600A-2** 外援 agent 轨迹开关是日志可见性闸门：测试时仅自己可见，发布后能看到应用日志的人都能看（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `only you can see the steps from that test` / `Steps from calls in a published app are visible to anyone who can view the app's logs` / `If the steps may hold data that not everyone with access to those logs should see, leave Tracing off`）→ 全文见 `references/knowledge-base.md` §r1600A-2；本行仅留路由。
+- **r1600B-1** 共享 IP 策略一改全生效且不用重新发布：改一条策略等于同时改所有绑定应用的线上入口（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Changes affect all apps using the policy and take effect without republishing`）→ 全文见 `references/knowledge-base.md` §r1600B-1；本行仅留路由。
+- **r1600B-2** 删共享 IP 策略=永久撤掉全部绑定应用的防护；暂停只停用且保留设置（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Deletion is permanent and removes IP protection from all apps using the policy` / `While paused, IP restrictions stop applying, but your settings are kept`）→ 全文见 `references/knowledge-base.md` §r1600B-2；本行仅留路由。

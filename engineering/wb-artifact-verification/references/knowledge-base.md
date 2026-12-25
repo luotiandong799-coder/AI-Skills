@@ -7951,3 +7951,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★判据：权限开关按运行面生效，验证必须在受影响的那个面上做**——① 构建/预览面通常带着创建者权限，**预览成功 ≠ 发布态有权**；凡涉及 API access、发布范围、外部调用的改动，要在已发布运行面或 Service API 实测；② 发布前验收清单明确写「以发布态复测知识库可达」，不拿编辑器预览当放行证据；③ 知道关权限后的表现是「照常运行但检索不到」——不会报错，而是静默无据，验收要核对引用/证据而非只看有回复。
 - **★反面**：Build 里问两句答得挺好就发布；API access 早已关闭 → 线上 agent 一直在无知识库裸答，预览测试永远抓不到。
 - **提升层**：验证（按受影响运行面取证）／安全边界（发布态权限）。触发词：API access、published agent、Build mode、Preview、won't catch it。
+
+## r1600B-4 · 日志导出不被搜索框收窄：关键字只筛屏幕列表，导出的仍是满足筛选条件的全部记录（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/logs.md；逐串命中 `A keyword you type in the search box above the log list doesn't narrow the export` / `You still get every record that matches the filters, even ones your search left out`）
+
+- **事实**（Dify Monitor Logs 文档 §Export Logs，r1600-B 实拉）：点 **Export logs** 导出 CSV 时，**在日志列表上方搜索框输入的关键字不会收窄导出范围**——导出的仍是匹配**筛选器**的全部记录，包括被当前搜索关键字排除在屏幕之外的那些；且团队的 Op. Rate 评星与 annotation 不在导出里。
+- **★判据：屏幕搜索结果 ≠ 导出数据集，导出范围只认显式筛选器**——① 要把导出限定在某个子集，必须设置/调整 **filters**，不能靠在搜索框里搜关键词；② 导出含被搜索排除的记录 → 可能是隐私/机密外泄面（本想导一条，结果拿到全量）；③ 拿到文件后先核对行数与范围（是否只含预期子集）；④ 导出前明确哪些派生字段不随导出（评星/标注），别到下游发现缺列。
+- **★反面**：搜索某个客户 ID 后点导出，以为只导出该客户几条日志，实际把整个月全部会话（含其他客户）发给了外部。
+- **提升层**：验证（导出物范围取证）／数据安全（隐式全量导出）。触发词：Export logs、search box、doesn't narrow the export、filters、CSV。

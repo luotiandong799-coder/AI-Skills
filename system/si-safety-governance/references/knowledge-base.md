@@ -2488,3 +2488,17 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★判据：轨迹/追踪开关是数据可见范围切换，不是纯调试选项**——① 打开前先问「轨迹里会有哪些工具入参/结果/检索内容」，以及「发布后谁有权限看应用日志」；② **测试期可见范围 ≠ 发布后可见范围**，测试时只自己可见不能作为可长期开启的依据；③ 可能含敏感数据 → 默认关，或脱敏后再开；关掉前已产生的轨迹也要按发布面日志权限评估。
 - **★反面**：测试时开着看得很方便就留着上线 → 工具入参里的客户信息/内部字段对所有日志查看者暴露。
 - **提升层**：安全边界（可观测性数据暴露面）／工作流（发布前评审项）。触发词：Tracing、TRACING tab、published app logs、trace steps、keep Tracing off。
+
+## r1600B-1 · 共享 IP 策略一改全生效且不用重新发布：改一条策略等于同时改所有绑定应用的线上入口（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Changes affect all apps using the policy and take effect without republishing`）
+
+- **事实**（Dify IP Access Control 文档，r1600-B 实拉）：IP 策略在 **Settings > IP Policies** 管理，可被同一工作区多个应用共用；编辑 **Allowlist** 并 Save 后，**改动影响所有使用该策略的应用，且无需重新发布即生效**。
+- **★判据：共享策略是活依赖，不是应用配置的快照**——① 改一条共享 IP 策略等于同时改所有绑定应用的线上入口，**没有「发布到某个应用」这道确认门**；② 改前先列出该策略的消费者（哪些应用/哪些访问入口），评估每个的预期；③ 影响面不同的应用用不同策略，别为省事全绑一条；④ 无发布门意味着写错立即生效，改完马上用允许网段与外部网段各测一个入口。
+- **★反面**：只想着给应用 A 加办公网 IP，保存后把共用同一策略的对外应用 B 也锁死/放开；以为改完还要重新发布才算数，错过回滚窗口。
+- **提升层**：安全边界（共享策略爆炸半径）／工作流（无发布门变更）。触发词：IP policy、Allowlist、affect all apps、without republishing。
+
+## r1600B-2 · 删共享 IP 策略=永久撤掉全部绑定应用的防护；暂停只停用且保留设置（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Deletion is permanent and removes IP protection from all apps using the policy` / `While paused, IP restrictions stop applying, but your settings are kept`）
+
+- **事实**（Dify IP Access Control 文档，r1600-B 实拉）：**删除 IP 策略是永久的，并会移除所有使用该策略的应用的 IP 防护。** 在应用的 Access Control 里关掉 **Restrict by IP address** 即暂停：**暂停期间 IP 限制不再生效，但设置保留**，重新打开开关即恢复。
+- **★判据：共享安全控件优先用可逆的「暂停」，别用不可逆的「删除」**——① 删除是跨应用 fail-open 且无撤销，删错一条策略=所有绑定应用一起裸奔；② 暂停同样等于防护当前不生效——暂停不等于安全，只适合短时排障并要有恢复提醒；③ 想撤某应用的防护用其 Access Control 解绑/暂停即可，不必删全局策略；④ 删前清点消费者与替代方案。
+- **★反面**：为了临时放过一个应用去删共享策略 → 其余应用同时失去 IP 防护且无法恢复；把开关关掉后忘了恢复，以为「策略还在所以还有防护」。
+- **提升层**：安全边界（可逆处置）／运维（共享资源删除影响面）。触发词：Delete an IP Policy、permanent、removes IP protection、paused、settings are kept。

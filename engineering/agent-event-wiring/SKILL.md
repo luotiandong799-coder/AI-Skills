@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.34
+version: 1.18.35
 agent_created: true
 module: EI
 modules: EI
@@ -13,9 +13,7 @@ description: >-
   当要写"每轮结束后做某事""等 Agent 空闲再动""监听会话变化"这类逻辑时使用。
   触发词：轮询 Agent、whenIdle、turn/end、turn-stopping、pre-step、agent/status、生命周期事件、监听器遏制、可重放事件族、stable business id。
 ---
-
 # Agent 事件接线
-
 **一句话结论：需要"等某个状态出现再动手"的循环，基本都是缺了一个生命周期事件——把循环换成事件，TOCTOU、重复状态、无人回收三个问题一起消失；事件选错时点，则会把"读到的旧状态"变成"写进错位置"。**
 
 ## r1344B-1 · 轮询 Agent 状态的循环是"缺事件"的设计信号：四宗罪与判定定义（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/core-guidelines/backend.md`，SHA `45d6c722a5729fb01a19a5ddc3815a708cdb5de3`，2026-12-15 r1344B 经 GitHub MCP 实拉；逐串命中 `Time-of-check to time-of-use races` / `The loop rebuilds, from status reads and sequence comparisons, a transition that the Agent loop already knows and can report exactly once` / `A detached loop runs outside the plugin's effects, so disposal does not stop it and its failures reach no owner` / `A plugin that needs such a loop usually lacks the lifecycle event or API it depends on` / `A loop that polls Agent state is a while, for, or self-rescheduling callback whose iterations wait for or read Agent or Session runtime state`）
@@ -498,3 +496,4 @@ description: >-
 - **r1586C-3** 排队事件出队前复检发起方：Gateway 关停或设备失权即作废，不许幽灵执行（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #218348）；逐串命中 `Prevents queued system events submitted through the SDK from starting after their Gateway shuts down or the submitting device loses access`）→ 全文见 references/knowledge-base.md §r1586C-3；本行仅留路由。
 - **r1587A-3** 重启后恢复授权要回查发起者当前权限，不能因重启记录缺身份字段判无权（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223728）；逐串命中 `subagents failing to resume after a planned Gateway restart when their original requester still has access but the restart record omits their identity`）→ 全文见 references/knowledge-base.md §r1587A-3；本行仅留路由。
 - **r1588A-4** 委托人失权要停掉正在跑的委派工作及它的后台命令；存过的角色不能单独重启工作（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops delegated work and its background commands when the person they run for loses the required access. / You can also stop work running on your behalf. / a saved chat can’t restart work on your role alone. / Disabled channels and disabled linked accounts do not count.`）→ 全文见 references/knowledge-base.md §r1588A-4；本行仅留路由。
+- **r1600B-7** 迁移生成的数据源默认是手动同步：不补排期就会静默停更（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `The sources the upgrade creates are set to manual sync, so give each one a schedule if the content should keep refreshing`）→ 全文见 `references/knowledge-base.md` §r1600B-7；本行仅留路由。

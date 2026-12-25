@@ -561,3 +561,10 @@
 - **存档不是登录凭据**：从受信代理的访问名单被移除且**再无其他登录途径**时，一个保存过的会话不能凭旧角色单独把工作重启。判定「是否还有别的路」时，**已禁用的通道、已禁用的关联账号不算**。
 - **判据**：把「权限撤销」实现成事件而不是只在入口查：撤权时枚举并终止在飞委派 + 后台子进程；恢复执行前重新校验身份来源（访问名单/活动账号/现登 OpenClaw ID）。**与 r1586C-3 分工**：那条管排队事件出队前复检（未开始就作废）；本条管已在跑的工作与后台命令要被打断。**与 r1587A-3 分工**：那条管重启后恢复要回查发起者当前权限（救命）；本条管权限没了要杀停（要命）。重叠约 25%。
 - **提升层**：工作流（撤权传播）／工具（在飞任务终止）。触发词：delegated work、background commands、access revoked、trusted proxy access list、saved chat、disabled channel。
+
+## r1600B-7 · 迁移生成的数据源默认是手动同步：不补排期就会静默停更（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `The sources the upgrade creates are set to manual sync, so give each one a schedule if the content should keep refreshing`）
+
+- **事实**（Dify upgrade-from-classic 文档，r1600-B 实拉）：**升级为 Notion 页面和爬取网站创建的 data source 都设为 manual sync（手动同步）**，文档提示「如果内容需要持续刷新，请给每一个补上 schedule」。
+- **★判据：迁移出来的集成不会自动继承原来的刷新节奏——同步是事件/排期，不配就不跑**——① 升级/重建数据源后，逐个检查新 source 的同步模式，从 manual 改为定时或事件触发；② 把「N 个源仍为 manual」当成迁移验收的待办，而不是等发现内容旧了再查；③ 同理适用于任何重建后的集成：新对象默认最小配置，原来挂在旧对象上的 cron/webhook 不会自己搬过来；④ 另注意每次同步要重新 embedding 消耗 token，排期频率按更新需要设。
+- **★反面**：升级完只测了当时检索没问题就上线 → 源文档后来更新了，知识库永远停在迁移当天。
+- **提升层**：工作流（迁移后事件接线）／可靠性（静默停更防护）。触发词：manual sync、sources the upgrade creates、schedule、keep refreshing。

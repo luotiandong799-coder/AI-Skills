@@ -2193,3 +2193,10 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★判据：库内冲突裁决是「源上的补丁」，不是「修了源」**——① 把 Use this statement 当紧急止血/带截止期的临时覆盖，**在源头改掉才算修完**；② 用后要记技术债：源侧仍是旧文本，任何 re-index 或内容变更的 sync 都会静默回滚这次裁决，冲突会再现；③ 「不可撤销」只指界面上没有撤销按钮，不代表源同步救不回——别据此误判可以永远压制；④ 治理上把「源文档 + 同步状态」当唯一事实，库内改写视作可失效的物化视图。
 - **★反面**：冲突点完 Use this statement 就关单 → 下次源同步回来旧文本复活，线上又给出矛盾答案，且没人记得这里改过。
 - **提升层**：工作流（冲突处置闭环）／知识治理（源与索引真值）。触发词：Use this statement、rewrite cannot be undone、re-indexing、sync brings back source text。
+
+## r1600B-5 · 删会话/清日志不删上传文件：消息生命周期与附件生命周期是两套账（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/logs.md；逐串命中 `Deleting conversations or cleaning up old logs does not erase the files uploaded in them`）
+
+- **事实**（Dify Monitor Logs 文档 §Log Retention 警告，r1600-B 实拉）：文档提示日志含完整用户会话、可能含敏感信息，并明确：**删除会话或清理旧日志，不会擦除用户在其中上传的文件。**
+- **★判据：删除主记录不等于删除其派生资产——清理要按资产表逐类清，不按「删会话」一个动作**——① 会话/日志是一条生命周期，上传文件是另一条独立存储，删前者不级联后者；② 隐私删除/数据清理清单要覆盖：会话记录、日志与归档导出、**上传的附件文件**，以及后续引用这些附件生成的副本；③ 对外承诺「已删除」前按同一用户 ID 实际检索附件存储是否还在；④ 反过来设计归档时也受益：删日志不会误删用户文件，但别指望它清敏感附件。
+- **★反面**：用户要求删除对话与资料，只点了删除会话和清理日志 → 上传的简历/合同原件仍留在文件里可被访问。
+- **提升层**：知识治理（数据生命周期分离）／安全边界（删除承诺可验证）。触发词：Deleting conversations、cleaning up old logs、does not erase、uploaded files。

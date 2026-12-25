@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.25
+version: 2.607.26
 agent_created: true
 module: VI
 modules: VI
@@ -66,7 +66,6 @@ modules: VI
 - **提升层**：工作流（门禁三档与豁免）/ 工具（验收戳与查询）/ 可复用 Skill（门禁上线检查单）。
 ## 漏检要升级成规则，规则要有准入门槛和淘汰机制（r1210B-4）
 来源：同上，2026-12-10 r1210B 实拉；逐串命中 `These must occur in at least two PRs and be identifiable from a diff to be considered a potential rule` / `Three agents will try to disprove them` / `they will be reviewed and approved by a human in a PR` / `If at least two find the bug, it's a detectable bug` / `If the bug is missed on a small diff, this is a gap that is worth turning into a rule` / `Claude can't skip them, add sleeps or retry until they pass` / `If it can't find the root cause, it deletes the test and writes down why` / `Rules need cleaning up too`
-
 - **单次事故不立规则**：候选规则要至少在两次真实变更里出现，且能从改动本身识别；再由三个独立检查者尝试反证，最后人工批准。一次例外就写死规则，会把偶然当规律。
 - **“可检出”要用复现验证**：拿已知事故对应的变更，让三个找 bug 的 agent 各自跑；至少两个找到才算这条规则真能检出。小改动上仍漏，就是规则缺口。
 - **不稳定的检查不许靠重试变绿**：不能跳过、不能加 sleep、不能“重跑到过为止”；找不到根因就删掉该检查并写下删除原因，留着它只会训练出“重试即通过”。
@@ -497,3 +496,4 @@ modules: VI
 - **r1595C-4** 命令超 deadline 不能报成功：先请求停止、清理后返回超时；压缩超时先查改动防双跑（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #218312）；逐串命中 `reporting success when a command outlasts its deadline / requests a stop and returns a timeout after cleanup / Compaction timeouts warn you to check for changes before retrying work that could run twice`）→ 全文见 `references/knowledge-base.md` §r1595C-4；本行仅留路由。
 - **r1597B-2** 分叉/回退消息可能弄丢草稿里的大附件：发送前检出缺失先让补挂（来源：openclaw releases 2026.12.17 §Native Apps（PR #218649 / #227793）；逐串命中 `Fixes larger documents disappearing from drafts when you fork or rewind a message on iOS or macOS. If the app detects a missing attachment, it asks you to reattach it before sending.`）→ 全文见 `references/knowledge-base.md` §r1597B-2；本行仅留路由。
 - **r1600A-7** 关掉知识库 API 访问只挡已发布 agent，Build/Preview 照样能查：预览通过验不出发布态权限（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `stops the published agent from searching it` / `so testing there won't catch it`）→ 全文见 `references/knowledge-base.md` §r1600A-7；本行仅留路由。
+- **r1600B-4** 日志导出不被搜索框收窄：关键字只筛屏幕列表，导出的仍是满足筛选条件的全部记录（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/logs.md；逐串命中 `A keyword you type in the search box above the log list doesn't narrow the export` / `You still get every record that matches the filters, even ones your search left out`）→ 全文见 `references/knowledge-base.md` §r1600B-4；本行仅留路由。
