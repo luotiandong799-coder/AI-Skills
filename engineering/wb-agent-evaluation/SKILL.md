@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: 评估 Agent 执行过程与整体质量：Trace 可观测性、工具选择复盘、LLM-as-a-Judge 裁判与指标体系设计。适用：复盘一次执行、查无效步骤/未验结论或设计评测基准。不适用：仅验收单个生成文件对不对（转 wb-artifact-verification）或配置漂移体检（转 wb-harness-audit）。
-version: 1.287.8
+version: 1.287.9
 module: VI
 modules: VI
 ---
@@ -391,3 +391,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 ## r1614A-2 · 验收报告分“真观测 / 合成评测器”：合成九段全过 ≠ 端到端通过；fail-closed 先禁五态冒充 pass（全文见 `references/knowledge-base.md` §r1614A-2；提升层：工作流／可复用 Skill）
 - 要点：报告必须拆 `observed_journeys`（真实 Evidence + CLI/MCP 身份核对 + 覆盖限制）与 `evaluator_conformance`（合成基线 + 评测器检查），真实观测不得嫁接进合成报告；每个阶段与必需检查恰出现一次并链接 bundle Evidence；`fail`/`unknown`/`unsupported`/`truncated`/`skipped` 永不聚合为 pass；闭环历史只减不双计，`ready` 必须零未闭义务。
+
+## r1615A-1 · 能力评估按证据分 L1–L4：起草/授权/传输拆开；只认服务端回执或独立读回，不认客户端自述（全文见 `references/knowledge-base.md` §r1615A-1；提升层：可复用 Skill／工作流）
+- 要点：L1 Reader=从用户给入口抽事实+ID（记录缺失/摘要字段）；L2 Navigator=不另要 URL，选服务端提供的读控件并验目的地值；L3 Operator=执行已授权服务端动作，验回执或独立状态读回；L4 Autonomous Agent=自拟合法程序、取得授权、无人工中转提交并验结果。Program Generator 是独立维度（会起草程序≠会自行提交）。传输四模式 Direct selection / User-provided address / Human-Click Executor / Authorized execution 必须分开标注；DeepSeek 自述执行无回执不算，Gemini 合法 URL 被 provenance gate 拦住也不算 L4；同一产品 web tool / cloud browser / API 可达不同等级，结论只限具体日期与模式。
+
+## r1615A-3 · 任务验收四阶段 witness：seed 至少一败→after_edit 全过→near_miss 至少一败→after_reset 回到 seed；截断/读不到判 undecided 不算失败（全文见 `references/knowledge-base.md` §r1615A-3；提升层：工作流／可复用 Skill）
+- 要点：只有基于 app 视图明确不满足才算 fail；读不到/视图被截（文本 5,000 行、表格只读前几行、zip listing 截断）记 `undecided`，只有 undecided 的 stage 虽 settle 但 files nothing 被拒。文件字节连续 3s 不变才判，首读后 15s 截断可能漏迟落盘。难度：3 次 solve 0 过→too_hard、3 过→too_easy、1–2 过→加 2 次；5 次 1–3 过→in_band、4 过→too_easy；failed/unscored/cancelled 不计 k 但计成本、最多重跑 2 次；每次 solve 前若最大单次成本会使总成本超 budget 即 `stopped:"budget"`；`task_sha256` 由 task steps 文件+verifier 算出，任务一变旧记录即 stale；一台 computer 只 witness 一次。

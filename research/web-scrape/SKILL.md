@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取公开网页并清洗为 Markdown、纯文本、HTML 或结构化 JSON，支持列表字段提取与批量采集。适用：读取/抓下指定 URL 或公开站点内容。不适用：需登录/付费墙/验证码页面（转 browser-automation）或社媒平台全网调研（转 agent-reach）。
 module: KI
 modules: KI,OI
-version: 1.1.11
+version: 1.1.12
 ---
 
 # 网页抓取
@@ -441,3 +441,6 @@ python -c "import trafilatura" 2>&1 || echo "L1 不可用：先按第六节装�
 - **`categories:["developer"]` 同理不是开发者索引**：搜 issues、pull requests、README、文档页要换 **developer index**；该 category 只是把普通网页搜索偏向开发者站点。
 - **`/interact` 最小化原则**：能直接读就别用 `/interact`；必须交互时只保留解锁数据所需的最小浏览器流程；persistent profiles 仅在确实需要跨会话认证态时用；若需求变成完全开放式浏览器自动化，应评估换 browser sandbox，而不是硬堆 `/interact`。
 - **判重**：`categories: ["research"]` / `research-affiliated` / `related-paper expansion` / `full-text passages` / `developer index` / `research paper index` 全库 0 命中；与既有 r1549B-1（agent 检索端点）/r1549B-2（搜索 query 字段）互补，本条只补**网页搜索 vs 专用索引的检索面边界**，重叠 <20%。**提升层**：工作流（选对检索面再组装查询）／可复用 Skill（检索面检查项）／工具（Firecrawl `/search` 参数语义）。触发词：Firecrawl search、categories research、research paper index、developer index、abstract search、related-paper expansion、selective hydration、interact escalation。
+
+## r1615A-2 · 网页清洗的删改判据：冗余标签四条件齐才删、表格 covered cells 留空槽位、图表不从像素推数；盲评只认首跑（全文见 `references/knowledge-base.md` §r1615A-2；提升层：工作流／工具／可复用 Skill）
+- 要点：冗余 benchmark 标签行须同时满足 presentation signal + 标签匹配 + 尾部空单元格 + 下一行有数据才丢；重复数据行与真空白行保留。跳过 controls / inactive panels / hidden UI copies，保留 active testimonial 与分隔的流式段落；删推荐旁读 aside，链接只包图片并留 caption。表格从共享 row/cell records 渲染；HTML 留 scope/caption/sections/spans，Markdown 为 covered cells 留空槽位；接受 ARIA table/row/cell roles，CSS grid 仅在行宽一致且有表头证据时当表。图表用 descriptions/axes/series/point labels，绝不从像素位置推数字。请求 Markdown/HTML 与纯文本可能选不同区域，`isArticle:false` 也可能有可读 `bodyText`；评测 manifest 先定死，通过线 ≥0.90 normalized token F1，只有首次 run 算盲评；feed 22 条空 byline 不能证明页面无作者。
