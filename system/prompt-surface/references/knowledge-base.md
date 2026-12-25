@@ -411,3 +411,10 @@
 - **★判据：工具/知识库的 description 是路由提示面，不是简介**——① 写**正负双向范围**（该答什么 + 不该答什么），用调用者/agent 会遇到的问法词汇；② 名称按使用者的词汇起、同一作用域内唯一，避免两个库名字都叫「产品文档」让模型猜；③ 若发现没查或查错库，先改描述，或在 prompt 里用 `/` 点名该知识库强制路由；不要把描述写成目录摘要，那会让模型按关键词字面碰运气。
 - **★反面**：描述写成「公司制度汇编」这类摘要 → 模型不知道问报销该不该查它；两个库同名/近名 → 自动路由随机偏。
 - **提升层**：提示工程（路由描述面）／工作流（知识库自动路由）。触发词：when to use the knowledge base、agent-facing name、knowledge base description、何时用何时不用。
+
+## r1601A-7 · 对话里的快捷回复按钮：data-link 优先于 data-message，独立按钮样式值不校验（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/template.md；逐串命中 `Sends the text as the end user's next chat message` / `Opens the URL in a new tab. Must be a valid URL` / `A button with neither renders but performs no action when clicked` / `An unrecognized value can leave the button rendered as plain text rather than a styled button`）
+
+- **事实**（Dify Template 节点 .md 原文）：独立的 `<button>`（不在 `<form>` 内）在聊天里渲染为快捷回复按钮：`data-message` 把文本作为用户下一条消息发回；`data-link` 在新标签页打开 URL（必须有效）；两者都设时**`data-link` 优先**；两者都无的按钮仍渲染但点击无动作。与表单按钮不同，独立按钮的 `data-variant`/`data-size` 原样传给组件**不做校验**，不识别的值可能退化成纯文本按钮。
+- **★判据：消息里的按钮是交互契约，不是装饰**——① 一个按钮只做一件事；既要发消息又要开链接时拆成两个按钮，别指望 `data-message` 在有 `data-link` 时生效；② 样式只用受支持枚举（primary/warning/secondary/ghost 等及 small/medium/large），写错会静默退化成纯文本；③ 快捷回复必须是真的可发送文本，不传空串。
+- **★反面**：把“确认并打开文档”做成一个双属性按钮 → 只打开链接、确认消息根本没发，流程停在等输入。
+- **提升层**：工具（对话交互属性）／提示工程（输出面按钮契约）。触发词：快捷回复按钮、data-message、data-link takes precedence、standalone button、data-variant、快捷按钮退化纯文本。

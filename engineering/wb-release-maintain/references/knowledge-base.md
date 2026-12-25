@@ -4389,3 +4389,10 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★判据：数据/索引升级用并行双轨，不用原地替换**——① 新库先建、旧库不动，线上读旧库直到验收通过，天然可回滚；② **重建后的分块/摘要与旧版不同，旧评测结果不能平移**，必须用真实问题在新库重测检索与答案；③ 下线旧库是「所有消费者都切走」的终态检查，特别清点**无法迁移的老应用类型**；漏一个就删=线上断供。
 - **★反面**：直接原地升级或切换后马上删旧库 → 新分块召回变差且老 Chatbot 还在用旧库，两边同时坏。
 - **提升层**：工作流（双轨迁移与下线门禁）／发布维护（升级破坏面）。触发词：upgrade from classic、leaves the classic one as it is、built fresh、won't match、no app uses it anymore。
+
+## r1601A-5 · 只有已发布触发器才出现在 Trigger 卡；暂停开关关掉即忽略事件（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/overview.md；逐串命中 `Only published triggers appear on the` / `While a trigger is off, its events are ignored`）
+
+- **事实**（Dify Trigger 总览 .md 原文）：只有**已发布**的触发器才会出现在应用的 **Access Point > Trigger 卡**；看不到刚加的触发器时先确认是否发布。要暂停已发布的触发器，在 Trigger 卡上把开关关掉；**关闭期间它的事件会被忽略**。
+- **★判据：Trigger 卡是“发布事实”的检查点，不是配置列表**——① 发布后看不见触发器 = 还没发布，不是节点丢失；② 维护/排障要停事件时优先用 Trigger 卡开关，别删触发器（保留配置，开回即恢复）；③ 上线检查单加一条“Trigger 卡可见且开关为 on”。
+- **★反面**：把停用开关当删除或忘记开回 → 事件静默不进、日志无记录，排查时误以为外部没发。
+- **提升层**：工作流（发布/暂停生命周期）／工具（上线检查点）。触发词：Only published triggers、Trigger card、switch it off、events are ignored、暂停触发器。

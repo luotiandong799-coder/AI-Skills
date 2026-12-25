@@ -617,3 +617,17 @@
 - **★判据：外部配置不是按运行冻结的版本——改一次会切进在飞的运行**——① 运行到一半的工作流，其后续节点可能走新连接/新角色描述，同一次运行前后行为不一致，故改配置要挑安全边界并接受在飞任务被影响；② 多轮会话是「记录保留、外援侧状态清空」：用户看得到前文，agent 却失去此前积累的记忆，需要预期连续性下降或重新交代上下文；③ 排查异常答案先问「运行期间是否保存过连接/卡片改动」；④ 别把它当新版本只作用于新会话。
 - **★反面**：以为保存只影响之后的新运行 → 正在跑的长流程中途切了新端点/新描述，前后输出风格或权限不一致；上线换配置后老会话突然「失忆」。
 - **提升层**：工作流（热更新作用域与在飞任务）／工具（外部 agent 状态生命周期）。触发词：once the change is saved、workflow runs already in progress、Chatflow conversations、kept from earlier turns。
+
+## r1601A-1 · 回答流式按变量占位顺序放行，不按上游执行顺序（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/answer.md；逐串命中 `outputs all content up to the first unresolved variable, then waits for that variable to resolve before continuing` / `The sequence of variables in your Answer node determines streaming behavior, not the execution order of upstream nodes`）
+
+- **事实**（Dify Answer 节点 .md 原文）：Answer 节点按**变量可用性**渐进流式输出——先输出到**第一个尚未解析的变量**为止，等它解析后继续。决定流式行为的是 Answer 节点里变量占位符的**排列顺序**，不是上游节点执行顺序：上游 `A -> B -> Answer`，模板写 `{{A}}` 再 `{{B}}` 时 A 就绪立刻流出；写成 `{{B}}` 再 `{{A}}` 时，必须先等 B 完成，A 前面也流不出。Loop 或非并行 Iteration 中每轮也会流式输出。
+- **★判据：长答案模板按「变量最早可用」排序，而不是按业务叙述顺序**——① 慢变量放最后，快变量放前，避免一个慢占位符把后面已就绪内容全堵住；② 并行分支汇总到同一回答时，把最先返回的变量放前，否则整个回答串行等最慢分支；③ 用户抱怨“内容明明好了却卡住不显示”时先查 Answer 模板占位符顺序，不查上游节点。
+- **★反面**：先放慢速知识库/工具变量、后放即时用户变量 → 即时内容被堵在后面，流式体验退化成等全部完成。
+- **提升层**：工作流（流式输出编排）／提示工程（回答模板占位顺序）。触发词：Answer 流式、first unresolved variable、variable order、流式占位符顺序、流式先等哪个变量。
+
+## r1601A-6 · 触发器执行占独立配额：Sandbox 每流最多 2 个且总量一次性不重置（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/overview.md；逐串命中 `Sandbox accounts are limited to 2 triggers per workflow` / `Trigger events (workflow executions initiated by triggers) count against a quota that varies by plan. On Sandbox, it's a one-time total that never resets`）
+
+- **事实**（Dify Trigger 总览 .md 原文）：触发器仅 Workflow 应用可用；**Sandbox 每个工作流最多 2 个触发器**；触发器启动的执行**计入单独的触发器配额**（按套餐不同），**Sandbox 的该配额是一次性总量、永不清零**；用量在 Settings > Billing 查看。
+- **★判据：沙箱上的定时/事件流要按“一次性燃料”设计**——① 别在 Sandbox 做分钟级高频轮询，触发次数烧完不会每月恢复；② 触发器配额与普通 app runs 配额分开记账，月额度重置不代表触发器额度重置；③ 需要稳定周期任务时先确认套餐与 Billing 剩余量，再决定是否迁移。
+- **★反面**：拿 Sandbox 当免费常驻 cron，跑一阵后触发器静默不再执行，还以为外部事件没来。
+- **提升层**：工作流（触发式自动化预算）／工具（配额口径）。触发词：Sandbox 2 triggers per workflow、one-time total that never resets、trigger quota、触发器配额。

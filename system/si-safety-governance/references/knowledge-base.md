@@ -2502,3 +2502,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★判据：共享安全控件优先用可逆的「暂停」，别用不可逆的「删除」**——① 删除是跨应用 fail-open 且无撤销，删错一条策略=所有绑定应用一起裸奔；② 暂停同样等于防护当前不生效——暂停不等于安全，只适合短时排障并要有恢复提醒；③ 想撤某应用的防护用其 Access Control 解绑/暂停即可，不必删全局策略；④ 删前清点消费者与替代方案。
 - **★反面**：为了临时放过一个应用去删共享策略 → 其余应用同时失去 IP 防护且无法恢复；把开关关掉后忘了恢复，以为「策略还在所以还有防护」。
 - **提升层**：安全边界（可逆处置）／运维（共享资源删除影响面）。触发词：Delete an IP Policy、permanent、removes IP protection、paused、settings are kept。
+
+## r1601A-4 · Webhook 测试用独立 test URL 隔离测试数据与生产数据（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/webhook-trigger.md；逐串命中 `For testing purposes, always use the test webhook URL to keep test data separate from production data`）
+
+- **事实**（Dify Webhook Trigger .md 原文）：测试时**始终使用 test webhook URL**，以把测试数据与生产数据分开；测试未发布的 webhook 还需先点 `Run this step` / 试跑整条流程进入监听态，否则外部请求不会被捕获。
+- **★判据：测试 URL 与生产 URL 是两个数据域，不要拿生产入口做联调**——① 测试期用 test URL，避免测试订单/测试消息写进生产日志或触发生产下游；② 切生产前核对已发布 URL，并确认目标触发器已发布；③ 与既有“未发布需监听态”（r1026C）互补：那条管请求进不进日志，本条管请求进的是测试域还是生产域。
+- **★反面**：为图省事直接打生产 webhook 做联调 → 测试数据混入生产记录、真实用户收到测试通知，事后难清理。
+- **提升层**：安全治理（测试/生产隔离）／工具（发布前环境核对）。触发词：test webhook URL、test data separate from production、测试数据隔离、webhook 联调。

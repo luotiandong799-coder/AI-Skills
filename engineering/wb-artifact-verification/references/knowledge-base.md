@@ -7958,3 +7958,17 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★判据：屏幕搜索结果 ≠ 导出数据集，导出范围只认显式筛选器**——① 要把导出限定在某个子集，必须设置/调整 **filters**，不能靠在搜索框里搜关键词；② 导出含被搜索排除的记录 → 可能是隐私/机密外泄面（本想导一条，结果拿到全量）；③ 拿到文件后先核对行数与范围（是否只含预期子集）；④ 导出前明确哪些派生字段不随导出（评星/标注），别到下游发现缺列。
 - **★反面**：搜索某个客户 ID 后点导出，以为只导出该客户几条日志，实际把整个月全部会话（含其他客户）发给了外部。
 - **提升层**：验证（导出物范围取证）／数据安全（隐式全量导出）。触发词：Export logs、search box、doesn't narrow the export、filters、CSV。
+
+## r1601A-2 · Run all triggers 只验证先激活的那条，不等于逐条验过（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/overview.md；逐串命中 `The first trigger that activates will initiate the workflow, and the others will then be ignored` / `When a workflow has multiple triggers`）
+
+- **事实**（Dify Trigger 总览 .md 原文）：一个工作流有多个触发器时，`Test Run > Run all triggers` 会等全部触发器——Schedule 等下次排期、Integration 监听订阅事件、Webhook 监听 HTTP 请求；但**第一个被激活的触发器启动工作流后，其余触发器被忽略**。
+- **★判据：Run all triggers 只是一次“竞速抽签”，不能证明每个触发器都通**——① 多触发器验收必须**逐条单独测试**（一次只激活一个），记录每条各自能启动；② `Run all triggers` 只能证明“至少一条最快路径能跑”，某条坏掉的触发器会被最快那条掩盖；③ 验收报告写“哪条触发器单独跑通过”，不要写“Run all triggers 通过”。
+- **★反面**：把多触发器批量测试通过当成全部入口可用，上线后慢入口/低频入口坏了才发现。
+- **提升层**：工作流（多入口验收集）／可复用 Skill（验证器不得只测最快路径）。触发词：Run all triggers、multiple triggers、first trigger activates、others ignored、多触发器验收、逐条测试。
+
+## r1601A-3 · Schedule Trigger：Run this step 立即跑无视排期，Test Run 才等下次排期（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/schedule-trigger.md；逐串命中 `The schedule trigger runs immediately, ignoring the configured schedule` / `The schedule trigger waits for its next scheduled execution time`）
+
+- **事实**（Dify Schedule Trigger .md 原文）：`Run this step` 会让 Schedule Trigger 立刻跑一次、**忽略已配置的排期**；`Test Run` 才会等**下一次排期时间**。配置后页面会显示未来 5 次排期时间。
+- **★判据：测“流程逻辑”与测“排期正确”是两件事**——① 改 cron 后用 `Test Run` 并核对未来 5 次预览，才能验证时区/星期/表达式；② `Run this step` 只能验证分支/节点逻辑，不能证明定时会按预期触发；③ 把二者混用会得出“定时测试通过”的假证据。
+- **★反面**：一直点 Run this step 测完就发布，上线后才发现 cron 写成每周而不是每天。
+- **提升层**：工作流（定时触发验收）／工具（排期测试语义）。触发词：Schedule Trigger、Run this step、Test Run、ignoring configured schedule、next scheduled execution time、未来 5 次。
