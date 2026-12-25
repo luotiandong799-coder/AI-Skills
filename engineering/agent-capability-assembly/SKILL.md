@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.20
+version: 1.48.22
 modules: OI,KI
 agent_created: true
 module: OI
@@ -29,13 +29,11 @@ description: >-
 - **★失败的尝试也留痕**：成功与失败都有一行，报错的尝试不会从记录里消失（"没记"和"没做"必须分得开）。
 - **★盲区由工具类型决定**：单动作（非读）与 flow 有记录；MCP 工具、agent 自写自跑的代码、agent 发出的邮件都没有——因为 MCP 工具不带读写标记，全记会把日志淹在查询里。
 - **判据**：需要事后解释"这步谁做的"⇒ 把该步放进单动作或 flow，别放在 MCP/自写代码里；审计缺失先查工具类型，而不是怀疑日志坏了。**提升层**：工具（可审计原语的选择）/ 工作流（留痕点的设计）。
-
 ## r1391A-1 · 一段流程能不能抽成可复用单元：单入/单出边界 + 连续且含全部中间节点 + 无触发节点
 - **来源**：n8n《Convert to sub-workflows》（docs.n8n.io/build/flow-logic/convert-to-sub-workflows.md，5,560 B，2026-12-17 r1391A 实拉；逐串命中 `The selection must be continuous and must connect to the rest of the workflow from at most one start node and one end node` / `Must not include trigger nodes` / `Only a single node in the selection can have incoming connections from nodes outside of the selection … can't be a Merge node` / `Only a single node in the selection can have outgoing connections … (it can't be an If node for example)` / `The selection must include all nodes between the input and output nodes`；功能自 1.97.0 起提供）。
 - **★四条前置**：选区连续；不含触发节点；**只有 1 个节点接外部入边**（且不能是多路合并节点）；**只有 1 个节点接外部出边**（且不能是多分支节点）；输入到输出之间不得漏节点。
 - **判据**：想把某段流程固化成可复用工具前先跑这四条——有两条以上外部入边（多路合并）或分叉出口（If/Switch），说明这段还在做"分发/汇聚"，此时抽出来会把路由职责藏进工具内部，调用方再也看不到分支。
 - **提升层**：可复用 Skill（复用单元的可抽取性判据）+ 工作流（模块边界）。
-
 ## r1391A-2 · 抽取后三样东西会悄悄失效：类型约束默认全放开、位置引用要改固定索引、执行序回到默认
 - **来源**：同上（逐串命中 `You must set type constraints for input and output manually: By default, sub-workflow input and output allow all types` / `Accessor functions like first(), last(), and all() require extra care` / `n8n adds suffixes like _firstItem, _lastItem, and _allItems` / `The itemMatching function requires a fixed index … You can't use expressions for the index value` / `Uses v1 execution ordering: New workflows use v1 execution ordering regardless of the parent workflow's settings`）。
 - **★三条漂移**：① 抽取后输入/输出**默认接受任意类型**，原流程里的隐式类型约定消失，必须在新单元入口/出口手动声明；② `first()/last()/all()` 靠加 `_firstItem`/`_lastItem`/`_allItems` 后缀"保意"，不保证语义等价，需实测；③ `itemMatching` 的索引**必须是固定数字**，不能写表达式；④ 新单元执行序回到默认 v1，与父流程设置无关。
@@ -497,3 +495,5 @@ description: >-
 - **r1592A-3** 异步启用的技能不得回填进已改过的草稿：晚到的装配结果只对发出请求那一刻的输入生效（来源：openclaw releases 2026.12.15 §Native Apps（PR #219468）；逐串命中 `no longer inserts its command unexpectedly / After sending, you may need to select the skill again`）→ 全文见 `references/knowledge-base.md` §r1592A-3；本行仅留路由。
 - **r1592C-5** 点名应用的插件推荐只给标题里点名该应用的官方插件；没有匹配就建议按能力搜或给精确包名（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #216403）；逐串命中 `official plugins that name the app in their title / suggests searching by capability or giving the exact package name`）→ 全文见 `references/knowledge-base.md` §r1592C-5；本行仅留路由。
 - **r1593A-2** 乐观保存三态：先预览、被拒回滚并保留草稿可改、刷新失败留已保存+Retry（来源：openclaw releases 2026.12.15 §Web UI（PR #217596 / #217601 / #217578）；逐串命中 `the usage label previews your new account name as soon as you save, then reverts and leaves your draft editable if the rename is refused / The model picker previews stars and reordering in Favorites as you save, reverses rejected edits and keeps saved changes visible with Retry if refreshing fails / the row leaves Archived immediately and returns with an error if the Gateway refuses the request`）→ 全文见 `references/knowledge-base.md` §r1593A-2；本行仅留路由。
+- **r1600C-1** 连接验证通过≠鉴权可用：提示 Authentication was not exercised 时必须用真实任务类型实测（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Connection verified. Authentication was not exercised.` / `with the kind of task your workflows will send`）→ 全文见 `references/knowledge-base.md` §r1600C-1；本行仅留路由。
+- **r1600C-4** 删外援要重绑并重发布；在一处选替代会默认把同工作流其他用过它的节点一并切过去（保留各自设置）（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `removes the agent for good` / `the other nodes in that workflow that used the deleted agent switch to it too, and keep their settings` / `Also connect other unconnected nodes`）→ 全文见 `references/knowledge-base.md` §r1600C-4；本行仅留路由。

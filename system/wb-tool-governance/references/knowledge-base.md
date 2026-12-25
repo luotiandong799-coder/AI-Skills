@@ -1107,3 +1107,10 @@ modules: EI,TI
 - **★判据：保存采用乐观提交 + 版本化合并**——① 保存只等本对象写入，不等无关对象的健康检查；② 后台刷新回来时按编辑时间/版本号合并，**较旧响应不得覆盖较新编辑**；③ 过期错误绑定状态版本，版本前进后不再复显。
 - **★反面**：保存后干等所有通道检查；后台轮询把用户刚改的字段刷回旧值，或把已恢复的错误再挂出来。
 - **提升层**：工作流（乐观保存与后台对账）/ 工具（错误状态版本化）。触发词：starts channel setup as soon as you save、background refreshes、preserve newer edits、outdated errors。
+
+## r1600C-9 · 迁移后凭证作用域与 API 身份都变了：All Knowledge Bases 键自动覆盖新库、受限键不覆盖，代码必须改用新库自己的 API 与新 ID（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `A key created for **All Knowledge Bases** also reaches the agent knowledge base, while a scoped key doesn't` / `your code has to call the agent knowledge base's`）
+
+- **事实**（Dify upgrade-from-classic 文档 §What Carries Over，r1600-C 实拉）：升级保留 Permissions 设置以及原经典库开启的 API access；Workflow access 仅当有已发布的 Workflow/Chatflow 用过经典库时才默认开。密钥方面：**为「All Knowledge Bases」创建的 key 也能访问新的 Agent 知识库，而限定到单个库的 scoped key 不能。无论哪种，代码都必须调用新知识库自己的 API 并使用它的新 ID。**
+- **★判据：数据迁移同时是凭证作用域与端点身份的迁移**——① **范围变宽**：All 范围旧键自动获得新库访问权，升级后检查该键现在能碰多少库、是否仍符合最小权限；② **范围不够**：库级 scoped 旧键到新库直接失效，需要新建/扩权并更新调用方；③ 旧 URL + 旧库 ID 不能继续用，客户端必须换新库 ID 与新 API 路径；④ 切换前用各调用方的实际密钥逐一路认证一次，别只看控制台开关。
+- **★反面**：以为「权限都迁移了」旧脚本不用改 → scoped key 批量 403，或 All 范围键悄悄多了一个可读库造成越权；还用旧库 ID 调用新 API 命中不到。
+- **提升层**：安全边界（凭证最小权限漂移）／工具（迁移端点身份）。触发词：All Knowledge Bases、scoped key、own API、new ID、API access、Workflow access。

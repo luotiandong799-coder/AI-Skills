@@ -2200,3 +2200,10 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★判据：删除主记录不等于删除其派生资产——清理要按资产表逐类清，不按「删会话」一个动作**——① 会话/日志是一条生命周期，上传文件是另一条独立存储，删前者不级联后者；② 隐私删除/数据清理清单要覆盖：会话记录、日志与归档导出、**上传的附件文件**，以及后续引用这些附件生成的副本；③ 对外承诺「已删除」前按同一用户 ID 实际检索附件存储是否还在；④ 反过来设计归档时也受益：删日志不会误删用户文件，但别指望它清敏感附件。
 - **★反面**：用户要求删除对话与资料，只点了删除会话和清理日志 → 上传的简历/合同原件仍留在文件里可被访问。
 - **提升层**：知识治理（数据生命周期分离）／安全边界（删除承诺可验证）。触发词：Deleting conversations、cleaning up old logs、does not erase、uploaded files。
+
+## r1600C-7 · 元数据字段类型定后不能改、标签跨源同步存活：建字段先按过滤方式选型，标签当独立叠加层（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `Pick the type with the filter in mind, since it can't be changed later: number for values you'll compare, time for dates you'll filter before or after` / `Labels survive source syncs that update a document's content`）
+
+- **事实**（Dify Knowledge Retrieval node 文档 §Create metadata fields，r1600-C 实拉）：新建元数据字段时，**按将来要用的过滤方式选类型，因为类型之后改不了**——要比大小/范围的用 number，要按日期前后筛的用 time。给文档标值时点 **Start labeling** 填字段值；**文档内容被源同步更新时，这些标签仍然保留。**
+- **★判据：元数据 schema 是不可变契约，标签是与源内容分离的策展层**——① 建字段前先列出过滤条件（范围比较/日期区间/精确匹配），按运算符选类型；选错只能新建字段重标全部文档；② 不要把日期/数值全当普通文本存，否则无法做数值大小、时间先后筛选；③ **标签不随源同步丢**——可以放心把分类、密级、地区等策展标签挂在文档上，即使源页面内容更新；④ 但源新增文档仍需补标，标签治理有持续成本。
+- **★反面**：为了快把时间字段建成文本 → 以后要「2026 年之后」过滤时用不了 range；担心同步覆盖而不敢加地区标签 → 每次同步后人工重标或干脆不过滤。
+- **提升层**：工具（元数据 schema 设计）／知识治理（源内容与标签分层）。触发词：metadata field、pick the type、can't be changed later、Start labeling、Labels survive source syncs。

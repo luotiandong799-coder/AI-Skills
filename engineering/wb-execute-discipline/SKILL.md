@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.36
+version: 1.562.37
 agent_created: true
 module: EI
 modules: EI
@@ -39,7 +39,6 @@ modules: EI
 - 反过来，**403 也可能只是"路径不对"而不是"内容不存在"**：本轮 `help.make.com` 直连 403 → 换代理后 200 且捞到真方法论。所以 403 的正确反应是**换路**，不是"判死"也不是"原样重试"。
 - 判定顺序：**先辨类型 → 再选动作**。瞬时才重试；确定性换路；空壳换提取方式或判无内容。
 - **第四种混淆：把"失败"当"合法的空"**（来源 trailofbits second-opinion v2 重写，2026-09-15 实拉）：*preserve Git errors instead of interpreting them as an empty diff*——命令非零退出 / 报错时，产物是"没拿到"，不是"拿到了空结果"。"git diff 为空"是有效结论（没改动），"git diff 执行失败"是证据缺失——两者动作完全不同（前者收工，后者修采集）。判据：**空结果要有"采集过程本身成功"的证据支撑；没有，就按失败走换路，不许按空走收工。**
-
 ### 重试前重播种干净骨架：不许在毒化产物上续跑（来源：william-london/ownframework-loop `reseed poisoned semantic retries`，2026-09-15 实拉）
 语义校验失败（格式错 / schema mismatch / 结构毒化）后的重试，**不从失败产物上修补，也不把失败产物当起点**：
 
@@ -497,3 +496,4 @@ modules: EI
 - **r1598A-4** 调了工具却没吐出任何文字/图片：先查动作是否已生效，再决定重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #223376）；逐串命中 `Prompts the agent to check whether its actions took effect before retrying / calls tools but finishes without showing any text or images`）→ 全文见 `references/knowledge-base.md` §r1598A-4；本行仅留路由。
 - **r1599A-2** 被委派的非交互任务不得触发首次引导或追问命名，先完成正事（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #215222）；逐串命中 `Stops delegated `openclaw agent --local` tasks from creating onboarding files in a new workspace and asking you to name the assistant instead of finishing the task`）→ 全文见 `references/knowledge-base.md` §r1599A-2；本行仅留路由。
 - **r1599B-2** 切走期间完成的发送不得清掉回来后新选的回复目标：异步完成只改自己那一代（来源：openclaw releases 2026.12.12 §Native Apps（PR #216528）；逐串命中 `Keeps the original message linked to your reply draft when you switch chats and return on iOS without closing the app.` / `If the send finishes while you’re away, it won’t clear a newer reply selection.`）→ 全文见 `references/knowledge-base.md` §r1599B-2；本行仅留路由。
+- **r1600C-8** 迁移前置校验必须逐文件过：单个超大或格式不支持的文件就让整次升级失败（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `Every uploaded file is 15 MB or smaller. A single larger file, or one in a format agent knowledge bases don't accept, fails the whole upgrade. Split or replace such files in the classic knowledge base before you start`）→ 全文见 `references/knowledge-base.md` §r1600C-8；本行仅留路由。

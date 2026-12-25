@@ -28186,3 +28186,10 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★判据：迟到异步结果只能作用于发起时那一代状态**——① 发送完成回写前先比对当前选择/版本号是否已被用户更新；② 旧发送完成只清它自己的 pending 标记，不清新选择的回复目标或草稿；③ 新旧绑定各存各自的 generation/ID。
 - **★反面**：用全局布尔量「正在发送」或无条件清空状态，迟到的完成回调把用户刚点的新回复对象清掉。
 - **提升层**：工作流（并发状态）/ 工具（generation 校验）。触发词：reply draft、send finishes while you’re away、newer reply selection。
+
+## r1600C-8 · 迁移前置校验必须逐文件过：单个超大或格式不支持的文件就让整次升级失败（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `Every uploaded file is 15 MB or smaller. A single larger file, or one in a format agent knowledge bases don't accept, fails the whole upgrade. Split or replace such files in the classic knowledge base before you start`）
+
+- **事实**（Dify upgrade-from-classic 文档 §Before you start，r1600-C 实拉）：升级前检查清单要求**每个已上传文件 ≤15 MB**；**只要有一个更大的文件、或一个目标库不接受的格式，整次升级就会失败**。必须先在经典库里拆分或替换这些文件再开始。另外升级会重新索引每篇文档并消耗推理模型与 embedding 的 token，大库要提前通知盯模型花费的人。
+- **★判据：批量迁移是 all-or-nothing，先做全量前置扫描再启动**——① 把硬约束写进启动前脚本/清单（逐文件大小、格式、外部依赖）并在源库逐项核验，**不要把唯一不合格文件留到后台跑了几分钟才炸**；② 一个坏文件失败整批 → 先修源再重跑，避免反复烧已成功的 token；③ 预计 token 花费并提前通知；④ 修复必须在源处做（拆分/替换），别指望目标端兼容。
+- **★反面**：抽查几个文件都合格就点升级 → 某个 20 MB PDF 让整次后台任务失败，浪费全量重索引 token 还得从头再来。
+- **提升层**：工作流（批量迁移前置校验）／执行纪律（逐项不省略）。触发词：15 MB、fails the whole upgrade、split or replace、upgrade、preflight。

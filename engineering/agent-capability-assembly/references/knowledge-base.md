@@ -683,3 +683,17 @@
 - **事实**：改名保存即预览新账号名（#217596）、收藏排序保存即预览（#217601）、从归档 Restore 选中即离开归档行（#217578）；**服务端/网关拒绝时**：改名的预览回退且草稿仍可编辑，排序被拒的改动被反向撤销、刷新失败时保留已保存更改并提供 Retry，Restore 被拒则行回到原位并报错。
 - **★判据：乐观更新必须配「回滚到哪」＋「用户输入还在不在」**——① 失败回滚的是**已保存状态**，不是用户输入；草稿要原样留着可改（改名被拒 ≠ 清空输入框）；② 刷新失败与保存失败分开处理：保存成功的更改仍可见，只把刷新失败暴露成 Retry；③ 乐观移除（Restore）被拒时要**放回原位并报错**，不能静默消失。
 - **提升层**：工作流（前端保存态）/ 可复用 Skill（乐观更新验收三问：预览了吗、被拒回滚了吗、草稿还在吗）。触发词：optimistic update、previews as you save、reverts、draft editable、Retry、归档恢复回滚。
+
+## r1600C-1 · 连接验证通过≠鉴权可用：提示 Authentication was not exercised 时必须用真实任务类型实测（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Connection verified. Authentication was not exercised.` / `with the kind of task your workflows will send`）
+
+- **事实**（Dify external-agents 文档 §Verify connection，r1600-C 实拉）：输入 token 后若验证显示 **`Connection verified. Authentication was not exercised.`**，说明 Dify 只是读到了 Agent Card，**无法判断 token 是否可用**；文档要求用「你的工作流将要发送的那类任务」实测 agent 才能确认。若运行时 token 缺失/无效/无权，会出现 `The external service rejected access.`。
+- **★判据：验证结果要分清「读得到元数据」与「带凭证真能干活」**——① 看到 `Authentication was not exercised` 就当**尚未验证**，别把绿色「Connection verified」当放行；② 用**真实工作流会发的那类任务**实测，因为凭证权限可能按操作/任务类型细分，ping 类轻量调用过了不代表业务调用有权限；③ 连接验收记录要写「跑了哪类任务、结果如何」，而不是只存一条验证状态。
+- **★反面**：看到 Connection verified 就保存上线 → 第一条真实委派就报 `external service rejected access`，甚至到生产才发现 token 只对测试任务有效。
+- **提升层**：工具（外部能力接入验收）／验证。触发词：Connection verified、Authentication was not exercised、Agent Card、kind of task、Verify connection。
+
+## r1600C-4 · 删外援要重绑并重发布；在一处选替代会默认把同工作流其他用过它的节点一并切过去（保留各自设置）（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `removes the agent for good` / `the other nodes in that workflow that used the deleted agent switch to it too, and keep their settings` / `Also connect other unconnected nodes`）
+
+- **事实**（Dify external-agents 文档 §Disable or Delete an Agent，r1600-C 实拉）：**Delete agent** 永久移除该 agent；已发布应用中它的节点会失败，**直到被切到另一个 agent 并重新发布**。修复时，在任一原节点上选定替代 agent，**同一工作流里其他用过被删 agent 的节点也会一起切到该替代并保留它们各自的设置**；只想切这一个节点，必须取消勾选 **Also connect other unconnected nodes**。
+- **★判据：删除共享依赖后的批量重绑默认会波及兄弟节点，逐节点切换要显式关掉联动**——① 删除不可逆，且会留一堆失效节点要手动重绑 + 重新发布，能停用就别删；② 选替代时的批量开关**默认把同工作流所有用过旧 agent 的节点都指到新 agent**，还保留旧设置（模型/提示/参数可能不匹配新 agent 的能力）；③ 要精确改造就取消 `Also connect other unconnected nodes` 逐节点选定；若用了批量，之后逐节点核对设置与端口；④ 切完记得重新发布，否则线上仍失败。
+- **★反面**：只想给一个节点换 agent，确认后把同流程另外三个节点也悄悄换了还沿用旧提示词；删掉后只改了一处以为完事，线上节点继续失败。
+- **提升层**：工作流（依赖替换的批量作用域）／工具配置。触发词：Delete agent、removed for good、switch to it too、keep their settings、Also connect other unconnected nodes。

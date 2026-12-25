@@ -610,3 +610,10 @@
 - **★判据：分页循环要有三种终止信号**——① 空页；② 本页所有条目 ID 都已在已收集中（整页重复）；③ 游标未前进或与上一页相同。命中任一就标「到头/数据异常」并停，不要拿同一游标继续请求。
 - **★反面**：只以「本页条数 < page_size」为唯一结束条件，遇到空页、重复页或游标不变时无限拉取。
 - **提升层**：工具（分页终止）/ 工作流（拉取循环防护）。触发词：empty page、repeats a message already on screen、cursor no progress。
+
+## r1600C-2 · 保存外援配置即作用于已在飞的工作流；进行中的会话续聊但外援先前保留的状态被清掉（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `once the change is saved, new calls to the agent use it, including calls from workflow runs already in progress` / `Chatflow conversations already under way carry on, but the agent can no longer use what it kept from their earlier turns`）
+
+- **事实**（Dify external-agents 文档 §Edit connection / Agent Card，r1600-C 实拉）：改连接或检查卡片更新后，**一旦保存，对 agent 的新调用立即使用新配置——包括已经在进行中的工作流运行**。**已进行中的 Chatflow 会话继续，但 agent 不能再使用它此前从这些对话轮次里保留的状态。**
+- **★判据：外部配置不是按运行冻结的版本——改一次会切进在飞的运行**——① 运行到一半的工作流，其后续节点可能走新连接/新角色描述，同一次运行前后行为不一致，故改配置要挑安全边界并接受在飞任务被影响；② 多轮会话是「记录保留、外援侧状态清空」：用户看得到前文，agent 却失去此前积累的记忆，需要预期连续性下降或重新交代上下文；③ 排查异常答案先问「运行期间是否保存过连接/卡片改动」；④ 别把它当新版本只作用于新会话。
+- **★反面**：以为保存只影响之后的新运行 → 正在跑的长流程中途切了新端点/新描述，前后输出风格或权限不一致；上线换配置后老会话突然「失忆」。
+- **提升层**：工作流（热更新作用域与在飞任务）／工具（外部 agent 状态生命周期）。触发词：once the change is saved、workflow runs already in progress、Chatflow conversations、kept from earlier turns。

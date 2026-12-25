@@ -2747,3 +2747,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★判据：配额计量点是「调用实际开跑」，不是「请求意图」也不是「是否成功」**——① 已开跑后失败（超时/上游报错）照样算一次，因为可能已产生副作用与成本；② 参数校验未过、根本没启动的不该扣额度；③ 达额后要**显式标记未执行（Not executed）并告知执行者继续**，别让下游把「没执行」当「已做过」；④ 计数作用域按运行/回复重置，设计预算时按次数而非全局。
 - **★反面**：按成功计费 → 重试风暴不耗额；把参数错误也扣光 → 良性重写就额度耗尽；拦截只默默返回空 → agent 以为工具做完了。
 - **提升层**：工具（配额与成本计量）／工作流（超限降级）。触发词：Call limit per run、Maximum calls、Not executed、invalid arguments don't count。
+
+## r1600C-6 · 查重/查冲突分成本档：完全相同与重叠不耗模型，事实冲突检查要耗系统推理模型 token，可按需关（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/maintain-knowledge-base.md；逐串命中 `Checking for conflicting facts uses tokens on the knowledge base's` / `finding identical or overlapping documents uses none` / `To skip the conflict check, turn off`）
+
+- **事实**（Dify maintain-knowledge-base 文档 §Find Duplicates and Conflicts，r1600-C 实拉）：在知识库侧栏 **Tidy** 打开 **Enable Tidy** 可找重复/矛盾文档。**检查事实冲突（conflicting facts）会消耗知识库「系统推理模型」的 token；找完全相同或重叠的文档不消耗任何 token。** 不想跑冲突检查可关掉 **Detect factual conflicts**。Copies & overlap 建议留一份、禁用其余；若重复是有意为之（如每份合同都有的标准条款）可全留。
+- **★判据：查重按成本分层，先跑零成本再去按需开重检查**——① 精确重复/重叠可用确定性比对免费跑，适合高频定期；② 语义级事实冲突要调推理模型，按需/低频开，别让每次入库都全量烧；③ 关掉冲突检查省 token 的代价是矛盾内容不再被标出，高风险库保留开启；④ 「重复」不都该删：有意复用（标准条款）保留全部。
+- **★反面**：以为 Tidy 全免费，每次同步后全库跑一遍冲突检查 → 系统推理模型 token 猛涨；或一刀切关掉冲突检查 → 文档互相矛盾也无人发现。
+- **提升层**：工具（知识库维护成本控制）／工作流（分层检查）。触发词：Enable Tidy、Detect factual conflicts、system reasoning model、copies & overlap、uses none。

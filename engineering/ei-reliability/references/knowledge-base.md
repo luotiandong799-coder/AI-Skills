@@ -3055,3 +3055,17 @@
 - **★判据：多库联合检索是原子 all-or-nothing，不是容错汇总**——① 多库组合会引入单点：任一库故障/权限不足，连其他健康库的命中一起没了，并且整轮运行停；② 需要「坏一个也能带部分证据继续」时，**别把多库塞同一节点赌它部分成功**，要拆成独立检索节点/加错误处理分支再合并，并显式记录缺了哪个库；③ 依赖联检的流程要给该节点配错误分支或默认值，避免一库抖动打断整轮；④ 别在验收里用「通常只挂一个刚入库的库测试」掩盖跨库故障面。
 - **★反面**：把 5 个部门库放一个节点，指望坏 1 个仍返回另 4 个 → 实际空手且运行终止；故障复盘时误以为「至少命中了一部分」。
 - **提升层**：工作流（故障语义与分支设计）／执行可靠性（all-or-nothing 边界）。触发词：no partial results、any selected knowledge base、retrieval fails、current run stops。
+
+## r1600C-3 · 停用外援是可逆的停新闸：新调用与在飞节点失败但已发出的任务可继续跑，重启用不必重新发布（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Until you enable it again, its nodes fail in published apps and in runs already under way` / `Tasks already sent can keep running` / `Once you enable it again, its nodes work as before, with no need to republish`）
+
+- **事实**（Dify external-agents 文档 §Disable or Delete an Agent，r1600-C 实拉）：**Disable agent** 暂停该 agent：重新启用前，**已发布应用里的节点、以及已在进行的运行中节点都会失败**；编辑器里使用它的工作流无法运行也无法发布；**但已经发送出去的任务可以继续运行**。重新启用后节点如常工作，**无需重新发布**。
+- **★判据：停用是「停新」放大器，不是「撤销已发」**——① 停用立即挡住新调用并让在飞运行里的该节点失败，适合当可逆熔断；② **已发出的任务仍在对方那边跑**，副作用与计费可能继续，需要单独去对方侧取消/等待；③ 停用期间编辑态工作流不能运行/发布，发布流水线要预期被挡；④ 恢复成本低（启用即恢复、不用重发），所以优先停用而非删除。
+- **★反面**：以为 Disable 等于全部取消 → 对方仍在执行、仍扣费；为了「停一下」直接删除（见 r1600C-4）失去可逆性。
+- **提升层**：可靠性（可逆熔断语义）／工作流（停新与取消的区别）。触发词：Disable agent、runs already under way、Tasks already sent、no need to republish。
+
+## r1600C-5 · 知识库请求到限流后 agent「带空结果继续」而不是失败：这是静默降级为无检索作答（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Each search counts toward it, and once it's reached, the agent carries on without the results instead of failing`）
+
+- **事实**（Dify build new-agent 文档 §Knowledge Retrieval 排障，r1600-C 实拉）：文档提示排查知识库没命中时要检查**工作区是否已达知识请求速率上限**——**每次搜索都计数，到限后 agent 会不携带检索结果继续作答，而不是报错失败。**
+- **★判据：限流降级为「无检索照常回答」是最危险的一类静默失败**——① 没有异常、没有空结果报错，模型靠自身先验生成听起来正常的答案，用户与上游都以为查了知识库；② 把「本次是否实际拿到检索结果」作为显式信号暴露给调用方/日志（命中数=0 或限流标记），否则无法区分有据与无据；③ 监控工作区限额消耗并为限流设计退避/缓存/提示「暂无法检索」，不要把失败改成静默降质；④ 排障时若答案偏离知识库，先查限额再看内容。
+- **★反面**：限流高峰期一批回答全无引用却照常发布；复盘只看错误日志一切正常，因为系统从不上报「知识库没用上」。
+- **提升层**：可靠性（静默降级）／工作流（缺失证据必须显式）。触发词：knowledge request rate limit、carries on without the results、instead of failing、knowledge base。

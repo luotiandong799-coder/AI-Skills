@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.30
+version: 3.91.32
 ---
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
@@ -56,9 +56,7 @@ version: 3.91.30
 - **★舱壁边界要匹配故障风险，独立队列不等于独立资源**：队列分开了但共享内存、DB 连接池、线程池，仍会一起被拖死。→ 判据：**隔离要隔离到会一起耗尽的那一层**；只分逻辑队列是假隔离。
 - **★监控要同时看“执行错误”和“错误结果”**：只盯异常/超时，会漏掉“成功返回了错误答案”的静默失败；后者不进回归，下一次还会发生。→ 判据：**错误结果与执行错误并列进看板**；只看 5xx 的监控会放过业务错。
 - **与既有可靠性条目的分工**：已有条目管有界重试、熔断、限流、舱壁、幂等键、Saga 补偿、checkpoint 落盘；本条补**容错三件套、共享故障点、checkpoint 跨故障域、schema/业务双校验、plausible mistake、部分成功对账、四层失败、错误结果监控**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（失败分层与恢复准入）/ 工具（checkpoint 外置与对账）/ 可复用 Skill（容错验收单）。触发词：fault tolerance vs redundancy vs high availability、detect reroute state、shared points of failure、checkpoint survive the failure、valid JSON doesn't prove、plausible mistake、partial success、confirmed outcome、bulkhead boundary、incorrect outcomes。
-
 > 学习轮/来源条目共 288 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
-
 ## r1229A-1 · 凭据解析失败要按 owner 隔离降级，远程执行者的权限要按“每次派发”授予（来源：OpenClaw 文档 `start/why-openclaw/secrets` 918 字与 `start/why-openclaw/the-trust-boundary` 3,872B，2026-12-11 r1229A 本轮重新实拉；逐串命中 `Retryable resolution failures for mapped, isolatable owners let the Gateway start degraded` / `requests to it fail with a typed error, nothing falls back to a different credential` / `doctor and status name every degraded owner with a redacted reason` / `Gateway ingress-auth failures, unknown ownership, and invalid secret configuration still prevent startup` / `per-dispatch minted credentials, stored hashed at rest with a ten-minute TTL` / `holds no standing model, GitHub, or cloud credential` / `The durable transcript lives only on the Gateway` / `The worker sees a bounded per-turn context window and does not persist a local transcript copy` / `The node installs no packages and runs no lifecycle scripts` / `enforced by node-local config the Gateway's launch request cannot express`）
 
 - **★一个凭据源坏了，只降级依赖它的 owner，不让整机停摆，也绝不允许“换一个凭据顶上”**：可重试的解析失败只让**已被映射、可隔离的 owner** 进入降级态，Gateway 照常启动；对该 owner 的请求返回**类型化错误**，不静默回退到其他凭据；`doctor` 与状态页逐个点名降级 owner，但原因**脱敏**。反之，入口鉴权失败、归属不明的凭据、配置本身非法，仍然**阻止启动**。→ 判据：**“解析失败就全局挂”与“解析失败就悄悄换成备用 key”都是错的**——前者放大爆炸半径，后者让错误的身份静默执行。**提升层**：工具（owner 级隔离与类型化错误）/ 工作流（降级启动 + 脱敏排障）。
@@ -497,3 +495,5 @@ version: 3.91.30
 - **r1599A-5** 可选记忆与知识查找合计等待封顶 1 秒/回合（含重试），超时就无上下文作答（来源：openclaw releases 2026.12.12 §Memory（PR #219440）；逐串命中 `Limits the combined wait for optional project memory and Knowledge to one second per chat turn, including retries.` / `If a lookup takes longer, the model may answer without that context.`）→ 全文见 `references/knowledge-base.md` §r1599A-5；本行仅留路由。
 - **r1599B-4** 秒断重连要退避；连接稳定后才恢复「立即重试」（来源：openclaw releases 2026.12.12 §Native Apps（PR #193285）；逐串命中 `Android spaces out reconnect attempts when the Gateway repeatedly connects and drops within seconds.` / `After a stable connection, it still retries immediately.`）→ 全文见 `references/knowledge-base.md` §r1599B-4；本行仅留路由。
 - **r1600A-5** 多库联合检索一损俱损：任一库检索失败就不返回部分结果并终止本次运行（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `If retrieval fails for any selected knowledge base, the node returns no partial results and the current run stops`）→ 全文见 `references/knowledge-base.md` §r1600A-5；本行仅留路由。
+- **r1600C-3** 停用外援是可逆的停新闸：新调用与在飞节点失败但已发出的任务可继续跑，重启用不必重新发布（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Until you enable it again, its nodes fail in published apps and in runs already under way` / `Tasks already sent can keep running` / `Once you enable it again, its nodes work as before, with no need to republish`）→ 全文见 `references/knowledge-base.md` §r1600C-3；本行仅留路由。
+- **r1600C-5** 知识库请求到限流后 agent「带空结果继续」而不是失败：这是静默降级为无检索作答（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Each search counts toward it, and once it's reached, the agent carries on without the results instead of failing`）→ 全文见 `references/knowledge-base.md` §r1600C-5；本行仅留路由。

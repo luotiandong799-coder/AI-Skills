@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.15
+version: 1.31.16
 module: OI
 modules: OI,EI
 ---
@@ -32,7 +32,6 @@ modules: OI,EI
 - **★测试/编辑态不产生任何通知**：未部署流程里的未处理错误既不发电邮，也不投给错误监听器；只有**已部署流程在真实事件上失败**才通知（`will not raise errors as emails, nor are they forwarded to error listeners`）。→ 判据：**"我本地测了没问题"证明不了线上告警通**；上线后必须用一次受控失败验证通知链路。
 - **★要异步审计就轮询 REST API**：把错误当数据拉走，而不是靠人读邮件（`Fetch errors asynchronously using the REST API`）。
 - **提升层**：工作流（告警去重与上线验收）／工具（Pipedream 错误面）。触发词：error notifications、duplicate errors、test mode、REST API errors。
-
 ## r1354A-4 · 默认并发是无序并行：竞态覆盖不报错，队列溢出直接丢事件，限流是固定窗口
 - **★默认没有顺序保证**：事件并行处理，收到的顺序不等于执行顺序，**两个事件同时写同一行会互相覆盖且不抛错**（`no guarantee that they will execute in the order in which they were received` / `one event can overwrite data from another event (and no error will be thrown)`）。→ 判据：**凡"读-改-写同一目标"的自动化，必须把并发降到 1**（单 worker，未处理事件排队按序跑），否则丢数据是静默的。
 - **★限流是固定窗口，不是间隔**：设定"每 5 秒最多 1 次"只保证**任意固定 5 秒窗口内不超过 1 次**，不保证两次执行相隔 5 秒（`fixed window throttling ... doesn't mean that executions will occur 5 seconds apart`）。→ 判据：**要"均匀间隔"得自己在流程里加延迟**，别把限流当节拍器。
@@ -497,3 +496,4 @@ modules: OI,EI
 - **r1593C-1** 运行中只改名称/超时/模型/cron 表达式，一次性 watcher 成功后仍停；改任务/权限/时区会排替代 run（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #219506 / #223876）；逐串命中 `A run-once watcher can now stop after success even if you changed just its cron expression, name, timeout or model during the run / Changing only the delivery destination can also preserve completion after successful delivery if the source and permissions remain equivalent / Changing the task, permissions, time zone or stagger, or changing both timing and delivery requirements, can leave a replacement scheduled`）→ 全文见 `references/knowledge-base.md` §r1593C-1；本行仅留路由。
 - **r1598B-6** 自动化配置不合法（空模型名/工具清单畸形/触发器或 run-once 参数错）整单拒绝，不得静默保留旧值、只存半截或变成重复跑（来源：openclaw releases 2026.12.17 §Automations and Scheduling（PR #227061 / #227127）；逐串命中 `Reports invalid cron settings such as a blank model name or a malformed tool list / Rejects malformed triggers and invalid run-once settings before the Gateway saves a cron job`）→ 全文见 `references/knowledge-base.md` §r1598B-6；本行仅留路由。
 - **r1599B-3** 翻页遇空页或整页重复就停：游标失效时别死循环（来源：openclaw releases 2026.12.12 §Native Apps（PR #219209）；逐串命中 `Fixes scrolling through older messages on iOS getting stuck when the Gateway returns an empty page or repeats a message already on screen.`）→ 全文见 `references/knowledge-base.md` §r1599B-3；本行仅留路由。
+- **r1600C-2** 保存外援配置即作用于已在飞的工作流；进行中的会话续聊但外援先前保留的状态被清掉（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `once the change is saved, new calls to the agent use it, including calls from workflow runs already in progress` / `Chatflow conversations already under way carry on, but the agent can no longer use what it kept from their earlier turns`）→ 全文见 `references/knowledge-base.md` §r1600C-2；本行仅留路由。
