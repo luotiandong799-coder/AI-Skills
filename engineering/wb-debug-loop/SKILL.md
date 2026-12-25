@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.28
+version: 1.471.30
 agent_created: true
 module: RI
 modules: RI,TI
@@ -404,3 +404,5 @@ modules: RI,TI
 - **r1601C-8** X-Trace-Session-Id 会顶掉 gen_ai.session.id：打了标的会话再用 conversation ID 查不到，Agent 忽略该头（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `so a tagged conversation can no longer be found by its conversation ID` / `Agents ignore this header` / `Agents need a service name of their own` / `If several apps share a name, filter on`）→ 全文见 `references/knowledge-base.md` §r1601C-8；本行仅留路由。
 - **r1601C-9** 按 error status 筛 span 会捞出已被 Error Handling 接住的步骤：run 可能最终仍成功（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `The filter also finds steps whose error the node's` / `setting caught, so some of these runs went on to finish`）→ 全文见 `references/knowledge-base.md` §r1601C-9；本行仅留路由。
 - **r1601C-11** OTel 端点故障：连接失败重试约 5 分钟（Agent 约 10 分钟），拒绝/超 30 秒或发送后断连直接丢弃（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Dify keeps trying for about five minutes` / `about 10 minutes for` / `Dify drops a trace without trying again in two common cases` / `or the connection breaks after Dify sent the trace` / `enter the headers again even if they're the same, and save` / `raise the endpoint's request size limit`）→ 全文见 `references/knowledge-base.md` §r1601C-11；本行仅留路由。
+- **r1602A-2** 带 `X-Trace-Id` 调 API 根 run ID 是派生值、原值只在 `external_trace_id` metadata，子 run ID 永远派生且 `parent_run_id` 指父级导出 ID；不带时 Workflow 根 ID=workflow_run_id、其他应用=message_id（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-langsmith.md`；逐串命中 `root run IDs are derived instead, and the supplied ID is retained in the external_trace_id metadata` / `Child run IDs are always derived`）→ 全文见 `references/knowledge-base.md` §r1602A-2；本行仅留路由。
+- **r1602A-3** 新 Agent 的 trace 拓扑：UUIDv7 trace ID、`dify.source.id`/`dify.tracing.run_id` 属性；开 Capture Agent internals 后 `Agent attempt 1/2…` 替代普通 `llm` span；moderation/suggested-question/naming 独立记录被省略（来源：Dify docs 2026-12-25 r1602-A 实拉同上 + `integrate-opik.md`；逐串命中 `spans named Agent attempt 1, Agent attempt 2` / `Separate moderation, suggested-question, and naming records are omitted`）→ 全文见 `references/knowledge-base.md` §r1602A-3；本行仅留路由。

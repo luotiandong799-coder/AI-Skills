@@ -638,3 +638,9 @@
 - **★判据：批量 CSV 是接口契约，先过编码再谈内容**——① Excel 另存必须显式选 `Unicode (UTF-8)`，否则整批导入失败；② 一行一跑 ⇒ N 行 N 次 run，按 r1551B-2“请求到达即计”估算分钟/月配额，失败行也已开跑会占额度（以 Billing 为准）；③ 导出结果按错误列分拣重跑，别整批重来。
 - **★反面**：拿默认 GBK/ANSI CSV 上传整批失败；或把 500 行批次当一次运行，触发分钟限流。
 - **提升层**：工作流（批量输入契约）／工具（CSV 编码与配额估算）。触发词：Run Batch、Unicode UTF-8、CSV 导入失败、失败项 error details、一行一跑计配额。
+
+## r1602A-5 · Web App 嵌入的 inputs 不是原样塞进 URL：embed.js 先 GZIP 再 base64；文本超长静默截断、number 用 `Number()` 转、options 必须命中预置项（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/publish/webapp/embedding-in-websites.md` 9,321B `3f644e274393`；逐串命中 `The input string will be truncated if its length exceeds the maximum allowed length` / `number: Accepts a number or a numerical string. If a string is provided, it will be converted to a number using the Number function` / `options: Accepts any value, provided it matches one of the pre-configured options` / `compressed using GZIP and encoded in base64 before being appended to the URL`；双键来源+Dify embed inputs GZIP 0）
+- **★通过 embed.js 注入 iframe 时，每个 input 值先 GZIP 压缩再 base64 编码后拼到 URL query**：浏览器地址栏看到的 `?name=H4sI…` 不是明文，排障别拿原值直接搜 URL；要验证就解 base64+GZIP。这也意味着同一个值换一个嵌入方式（直接 iframe URL vs embed.js）编码形态不同。
+- **★四类 input 的发送前规则**：`text-input`/`paragraph` 接受任意值但**超过最大长度直接截断、不报错**；`number` 接受数字或数字字符串，字符串按 JS `Number()` 转换（非数字会变 NaN，发送前应自己校验）；`options` 必须匹配预配置选项之一。
+- **★嵌入对象是已发布 Web App**：先发布再嵌入；更新配置后为确保嵌入版本同步应重新发布（文档同时称已发布配置改动自动生效，排障时以重新发布后的行为为准，避免把缓存/草稿差异误判为代码 bug）。
+- **判重**：既有条目只记过 `window.difyChatbotConfig.inputs` 可按访客动态注入，未记 GZIP+base64 传输形态、截断与类型语义；重叠约 20%。**提升层**：工具（嵌入协议）／工作流（预填与浏览器排障）。触发词：difyChatbotConfig.inputs、GZIP base64 query、text-input truncated、Number() numerical string、options pre-configured、republish embed。

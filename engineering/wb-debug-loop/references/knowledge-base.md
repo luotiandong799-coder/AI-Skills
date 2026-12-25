@@ -5787,3 +5787,15 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★判据：区分“重试窗口内可救”与“立刻丢”**——① 端点宕机有 5/10 分钟切换 standby 窗口，但改端点后别忘重填 headers；② 4xx 类拒绝、>30 秒慢响应或发送后断连不会重试，修复路径/凭证/大小/前置 Collector 才是正解；③ 排“trace 慢/丢”先看后端响应时间和连接行为，不只看网络连通。
 - **★反面**：把后端答得慢（>30 秒）当网络抖动等重试，实际 trace 已被丢弃；切 standby 时只改 URL 没重填 headers，继续认证失败。
 - **提升层**：工作流（可观测容错）／工具（重试与丢弃边界）。触发词：OTel retry five minutes、Agent 10 minutes、30 seconds drop、without trying again、standby endpoint headers。
+
+## r1602A-2 · 带 `X-Trace-Id` 调用 API：根 run ID 是派生值不是传入原值；原值只在 `external_trace_id` metadata 里，子 run ID 永远派生（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-langsmith.md` 19,180B `2b6462caa054`；逐串命中 `Without X-Trace-Id, the root run ID is the workflow run ID in Workflow apps and the message ID in all other app types` / `root run IDs are derived instead, and the supplied ID is retained in the external_trace_id metadata` / `Child run IDs are always derived` / `A parent_run_id refers to the parent's exported run ID`；双键来源+Dify X-Trace-Id root run 0）
+- **★不传头的默认根 ID 按应用类型分**：Workflow 应用根 run ID = `workflow_run_id`；其他所有应用类型 = `message_id`（Chatflow 等）。→ 判据：外部日志按 message_id 关联不到 Workflow 的根节点，先看应用类型。
+- **★传了 `X-Trace-Id` 反而不能按原值搜 run ID**：对 Chatflow/Workflow 走 API 并带 `X-Trace-Id` 时，根 run ID **改为派生**，供应商保留你传入的 ID 在 `external_trace_id` metadata；子 run ID **永远派生**。→ 判据：拿网关的 X-Trace-Id 去搜 `id` 必空，先查 `external_trace_id`。
+- **★父子关系也只认导出 ID**：`parent_run_id` 指向父级的**导出 run ID**，不是 Dify 内部的原始节点 ID——跨平台拼树要先转换。
+- **提升层**：工具（trace 关联字段语义）／工作流（跨系统日志对账）。触发词：X-Trace-Id、workflow_run_id vs message_id、external_trace_id、child run IDs derived、parent_run_id exported ID。
+
+## r1602A-3 · 新 Agent 的 trace 拓扑换了：UUIDv7 根 ID、`Agent attempt N` 替代普通 `llm` span，且 moderation/suggested-question/naming 单独记录被省略（来源：Dify docs 2026-12-25 r1602-A 实拉 LangSmith `.../integrate-langsmith.md` 19,180B `2b6462caa054` 与 Opik `.../integrate-opik.md` 16,751B `852073ce9a86`；逐串命中 `traces use a new UUIDv7 trace ID` / `retained as dify.source.id and dify.tracing.run_id attributes` / `spans named Agent attempt 1, Agent attempt 2, and so on, with the internal model and tool calls, replace the ordinary llm span when Capture Agent internals is on` / `Separate moderation, suggested-question, and naming records are omitted for collected runs`；双键来源+Dify Agent attempt spans 0）
+- **★新 Agent（新 Agent app 或含新 Agent 节点的 workflow）用 UUIDv7 trace ID**，Dify 源 ID 与 tracing-run ID 保留为属性 `dify.source.id` / `dify.tracing.run_id`——旧版按数字 trace ID 或旧字段查不到，改查这两个属性。
+- **★开 Capture Agent internals 后，普通 `llm` span 被 `Agent attempt 1/2…` 替代**：每次 attempt 的 span 里带内部 model/tool 调用。→ 判据：trace 里没有 `llm` span 不等于没调模型，按 `Agent attempt N` 查每轮重试与内部工具。
+- **★单独记录会被省略**：moderation、suggested-question、naming 的独立记录对 collected runs 不导出；找不到这三类记录是设计行为，不代表功能没触发。
+- **判重**：与 r1601C-10（两个采集开关决定内容/内部调用）重叠约 25%，本条增量是 trace ID 形态、属性键与 span 改名/记录省略。**提升层**：工具（新 Agent trace 拓扑）／工作流（排障定位）。触发词：UUIDv7 trace、dify.source.id、dify.tracing.run_id、Agent attempt 1、moderation omitted、suggested-question naming omitted。

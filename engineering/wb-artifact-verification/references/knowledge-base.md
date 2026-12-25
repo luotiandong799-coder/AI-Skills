@@ -7979,3 +7979,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★判据：保存测试只是端点可达性检查，不是交付验证**——① 验收必须整应用跑一次并在后端看到 trace；② 搜不到先等 ≥5 分钟，别立刻判死；③ 报错字符串按 verified/invalid 分流，前者查网络与凭证，后者查 JSON/传输头/查询串。
 - **★反面**：Save 成功就宣布接入完成，上线后一条 trace 都没有；或单节点测试完就以为发了 trace。
 - **提升层**：验证（配置通过≠数据到达）／工具（OTel 验收）。触发词：Save & Enable、could not be verified、invalid、single node doesn't send、five minutes or more。
+
+## r1602A-4 · 外部知识 API 的 200 不是契约通过：Dify 只转发 key 不验真、缺 content/score 不拒收但结果不完整/不排序、metadata_condition 无 UI 仅编程可用（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/external-knowledge-api.md` 6,369B `ea2bc0599a2e`；逐串命中 `Dify only passes the key—it does not validate it` / `Dify passes metadata conditions to your API but does not currently provide a UI for users to configure them. This parameter is available for programmatic use only` / `Dify does not reject records with missing fields, but omitting content or score will produce incomplete or unranked results` / `Used for score threshold filtering and result ranking`；双键来源+Dify external knowledge API validate 0）
+- **★认证必须由你的服务端做**：Dify 每次请求把配置的 key 作为 Bearer token 发来，但明确 `only passes the key—it does not validate it`。→ 判据：别指望 Dify 拦截错误 key；服务端要自己验 key 并返回 401/错误体，本地联调也要用错 key 负测。
+- **★缺字段是「静默降质」不是报错**：Dify 不拒收缺字段的 record，但缺 `content` 会让 LLM 上下文为空、缺 `score`（0–1，用于 score threshold 过滤与排序）会变成 unranked/不完整结果。→ 判据：adapter 验收要断言每条 record 都有 `content` 与数值 `score`，不能只看 200 和数组非空。
+- **★`metadata_condition` 是预留的程序化字段**：Dify 会把 metadata 条件传给外部 API，但当前没有 UI 配置入口，只能编程传入；服务端别把「UI 没得选」当作永远不会收到该参数。
+- **提升层**：工具（外部知识接口契约）／可复用 Skill（外部知识 adapter 验收清单）。触发词：Dify only passes the key、does not validate it、metadata_condition programmatic only、missing content/score、score threshold ranking。
+

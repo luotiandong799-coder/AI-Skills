@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.19
+version: 1.31.20
 module: OI
 modules: OI,EI
 ---
@@ -406,3 +406,4 @@ modules: OI,EI
 - **r1601A-1** 回答流式按变量占位顺序放行，不按上游执行顺序（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/answer.md；逐串命中 `outputs all content up to the first unresolved variable, then waits for that variable to resolve before continuing` / `The sequence of variables in your Answer node determines streaming behavior, not the execution order of upstream nodes`）→ 全文见 `references/knowledge-base.md` §r1601A-1；本行仅留路由。
 - **r1601A-6** 触发器执行占独立配额：Sandbox 每流最多 2 个且总量一次性不重置（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/overview.md；逐串命中 `Sandbox accounts are limited to 2 triggers per workflow` / `Trigger events (workflow executions initiated by triggers) count against a quota that varies by plan. On Sandbox, it's a one-time total that never resets`）→ 全文见 `references/knowledge-base.md` §r1601A-6；本行仅留路由。
 - **r1601B-3** Batch CSV 硬契约：必须 Unicode UTF-8 否则导入失败；失败行标错仍占 run（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/workflow-webapp.md；逐串命中 `Each row becomes one workflow execution` / `CSV files must use Unicode encoding to prevent import failures` / `Failed items are clearly marked with error details`）→ 全文见 `references/knowledge-base.md` §r1601B-3；本行仅留路由。
+- **r1602A-5** Web App 嵌入 inputs：embed.js 先把每个值 GZIP+base64 再拼 URL query；text-input/paragraph 超长静默截断、number 用 `Number()` 转、options 必须命中预置项；嵌入对象是已发布 Web App（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/publish/webapp/embedding-in-websites.md`；逐串命中 `compressed using GZIP and encoded in base64 before being appended to the URL` / `truncated if its length exceeds the maximum allowed length`）→ 全文见 `references/knowledge-base.md` §r1602A-5；本行仅留路由。

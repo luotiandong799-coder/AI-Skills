@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.29
+version: 2.607.30
 agent_created: true
 module: VI
 modules: VI
@@ -412,3 +412,4 @@ modules: VI
 - **r1601A-2** Run all triggers 只验证先激活的那条，不等于逐条验过（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/overview.md；逐串命中 `The first trigger that activates will initiate the workflow, and the others will then be ignored` / `When a workflow has multiple triggers`）→ 全文见 `references/knowledge-base.md` §r1601A-2；本行仅留路由。
 - **r1601A-3** Schedule Trigger：Run this step 立即跑无视排期，Test Run 才等下次排期（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/schedule-trigger.md；逐串命中 `The schedule trigger runs immediately, ignoring the configured schedule` / `The schedule trigger waits for its next scheduled execution time`）→ 全文见 `references/knowledge-base.md` §r1601A-3；本行仅留路由。
 - **r1601C-5** Save & Enable 通过不等于收到 trace：须整应用真跑一次，重试可迟 5 分钟以上（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Dify tests the endpoint before saving` / `Dify couldn't reach the endpoint, or the endpoint refused the test` / `a field breaks one of the rules above` / `Some collectors accept Save's test without checking them` / `Testing a single node doesn't send the app's trace` / `A trace that Dify is retrying can take five minutes or more to arrive`）→ 全文见 `references/knowledge-base.md` §r1601C-5；本行仅留路由。
+- **r1602A-4** 外部知识 API 的 200 不是契约通过：Dify 只转发 API key 不验真、缺 content/score 不拒收但结果不完整或不排序、`metadata_condition` 当前无 UI 仅编程可用（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/external-knowledge-api.md`；逐串命中 `Dify only passes the key—it does not validate it` / `Dify does not reject records with missing fields, but omitting content or score will produce incomplete or unranked results`）→ 全文见 `references/knowledge-base.md` §r1602A-4；本行仅留路由。
