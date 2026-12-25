@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.20
+version: 1.23.21
 agent_created: true
 module: SI
 modules: SI
@@ -495,3 +495,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **★两句"密钥不进上下文"不是同一件事**：secrets store 承诺值**不进** chat / transcript / tool result / model context（agent 只拿 SecretRef）；1Password 插件的 `get` **会把值交给模型**，并明说 `stays in tool results and saved transcripts without masking`。→ 判据：引用"我们的密钥不进上下文"时必须点名**哪套系统**，混用就是把弱保证当强保证；值一旦进了模型，后续调用与回复都可能带上它，分享 transcript 前人工过一遍。
 - **★1Password 侧的护栏靠"范围 + 策略 + 审计"**：agent 只能列/读你注册的 slug，永远拿不到整库；每个 slug 有 `auto` / `approve` / `deny`；每次访问都记录（含 agent 给的理由，理由别写敏感信息），审计里不落密文与 token。
 - **提升层**：工作流（按"会不会进模型"选哪套取秘密）／工具（slug 与三态策略）／可复用 Skill（取秘密前先问：这会进模型吗）。触发词：`onepassword` slug、auto/approve/deny、without masking、SecretRef 对比。
+
+## 路由补记（r1603）
+- **r1603C-3** Dify 模型供应商 key 池生命周期：Load Balancing 至少启用 2 把 key 才保存、重复添加高额度 key 可加权、切回单 key 保留负载均衡配置；自定义模型同名同类型挂到已有模型不建重复、删唯一 key 连模型删、移除模型仍留 key 可免重填重加、固定模型列表的 provider 无 Add Model（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/model-providers.md 7,041B `5a310152ddc1`；逐串命中 `at least two keys` / `Add a higher-quota or faster key more than once` / `Deleting its only key removes the model too` / `re-add the model later without re-entering its keys`）→ 全文见 `references/knowledge-base.md` §r1603C-3；本行仅留路由。

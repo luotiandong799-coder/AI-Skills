@@ -2514,6 +2514,7 @@ exit code: SUCCESS=0 / FAILURE=1 / INCONCLUSIVE=2   # 退出码必须与 verdict
 
 ## 下沉·外部判定器按「块」返回时，结论的作用域是块不是制品：分段粒度是设计参数，不是实现细节
 ## 外部判定器按「块」返回时，结论的作用域是块不是制品：分段粒度是设计参数，不是实现细节（来源：docs.dify.ai/en/cloud/use-dify/workspace/api-extension/moderation-api-extension.md 7,593B，2026-10-01 r349B 独立 curl 实拉，`segmented into 100-character chunks` / `direct_output` / `overridden` 逐串命中；经 Qoder r367-Q-B 提名）
+> ⚠️ **2026-12-25 r1603-B 校正**：Dify 现行文档已由固定 100 字符分段改为**流式每累计 300 个新增字符送审一次、结束时补发剩余；非流式每次最多 2,000 字符**；原文 `100-character chunks` 已过时，不再引用。现行完整契约见本文件 §r1603B-1（该节以 8,199B 实拉为准，触发词仍保留“分段边界”思想）。
 - 原文：输出内容「will be **segmented into 100-character chunks** for API requests to avoid delayed reviews when output content is lengthy」；审核响应契约 `flagged` / `action`（仅 `direct_output` | `overridden`）/ `preset_response`。
 - 判据：① **PASS 只覆盖已检块**：分段送审意味着「这一制品通过了」实际是「这些块通过了」，**拼接处的跨块载荷不在判定面**（把敏感内容拆到两段之间即可绕过）⇒ 采信外部审核结论前先问分段长度与边界。② **分段长度是防延迟的性能参数，却同时决定了安全语义**，两者耦合且默认不可见。③ 与既有扫描三轴（输入格式 × 被读取字段 × 结构深度/来源类型）互补，补**分段边界轴**。
 - 提升层：工具。触发词：分段送审、100-character chunks、结论作用域是块、跨块载荷绕过、moderation action 两值。
@@ -7790,3 +7791,24 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★判据**：凡"先取规则再照做"的链路（技能目录、策略文件、模板、更新包），取回后先验结构再验来源；两者任一不过，就当没取到。
 - **判重**：库内 `wb-artifact-verification` 主节管"产出物是否真落地"，`ei-reliability` 的指纹不符讲"先验网关身份再改 pin"；本条把**取回→结构验收→证书终态**写成取回链路的固定两道，`-SkipCertificateCheck`／`unverified catalog is worse than no catalog` 全库 0。
 - → **提升层**：工具（取回校验的写法）／工作流（取回即执行类链路的准入）。触发词：取回成功判据、parse as JSON、404 page、证书终态、不降级校验。
+## r1603A-3 · 新 Agent 节点输出与选路：默认只回 text、命名输出在 task 里 `/ New output` 声明、单文件≤50MB；Output Routes 必选恰好一条，无/非法路由即节点失败（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `Each file the agent returns is capped at 50 MB` / `The agent always picks exactly one route` / `The node fails if the model's answer has no route` / `choose New output`）
+- **★默认只产出一个 `text`**；下游需要特定字段或文件时，要在 **Agent task 里打 `/` → New output** 当场命名并选类型（不要在 Output Variables 按钮下声明；外援 agent 的命名输出同理），每个文件返回上限 **50 MB**。
+- **★Output Routes 与任务同跑，不再另加分类器**：每条路由给清楚 title + description，描述可引用上游 string/number 变量使条件随运行变化；agent 总会选**恰好一条**（即使都不太匹配），所以必须写一条“其他情况”兜底。若模型回答无路由或路由名不存在，**节点失败**——要不断流就设 **Error Handling = Fail Branch** 接 fallback。精确阈值判断仍应声明输出后用 IF/ELSE。
+- **判据**：路由是“枚举 + 条件 + 兜底”，缺兜底就会在长尾任务炸节点；文件输出按 50MB 预估，超大先拆分。
+- **判重**：与 r1108B（Output Routes 枚举/只读 switch）重叠约 35%，本条增量是新 Agent 节点的 `/ New output` 声明路径、50MB 文件上限、必选一条/非法路由失败与描述可引用上游变量。**提升层**：工作流（路由兜底与输出声明）／工具（Agent 节点输出契约）。触发词：Agent task New output、50 MB file cap、Output Routes exactly one route、no route fails、Fail Branch。
+
+## r1603A-4 · 外部 Agent 输出验收：JSON 未声明 key 直接丢弃、文件无对应 file 输出即失败、Required/类型不符即失败、默认值只对 Required 的缺失输出生效（来源：同上 `nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `Keys you don't add are dropped` / `Without a matching file output, the node fails` / `File outputs don't take a default` / `the default applies only if **Required** is on`）
+- **★外部 Agent 返回 JSON 是白名单投影**：在 Output Variables 下按 key 的确切名字与值类型声明每个要用的 key，**没声明的 key 会被丢弃**；若对象没有 `text` key，删掉 `text` 或关掉 Required；只返回文件时同理。
+- **★文件输出必须早声明**：一个文件用 `file`，多个用 `array[file]`；**没有匹配的 file 输出节点直接失败**。`Required` 打开时缺该输出即节点失败；agent 返回的输出类型不符也失败。
+- **★默认值不是万能兜底**：仅当输出缺失且 Required 开启时，`Show advanced options` 里配的默认值才会顶上；**文件输出不接受默认值**，返回了一个没有 file 输出接收的文件时默认值也兜不住、节点仍失败。
+- **判据**：接外部 Agent 先按它文档声明所有必需 key/文件，再谈默认值；不要拿 Default Value 去对赌未声明文件。
+- **判重**：全库 `Keys you don't add are dropped` / `Without a matching file output` / `File outputs don't take a default` 均 0；与 r1602B-6（收结果验收默认 text、轮询终态）重叠约 25%，增量是 JSON 白名单丢弃、file 类型失败和 default 与 Required 的耦合。**提升层**：可复用 Skill（外部 Agent 输出验收清单）／工具（Dify 输出映射）。触发词：external agent output JSON dropped keys、file output required、Required default only、File outputs no default。
+
+
+## r1603B-1 · Dify 审核扩展的现行送审粒度与改写契约：输出只送增量、流式 300 新字符/非流式每段≤2,000；输入只送 string；direct_output 回预设、overridden 改写载荷（来源：Dify docs 2026-12-25 r1603-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/moderation-api-extension.md` 8,199B `e64a80f9aea7`；逐串命中 `Each request carries only the output added since the previous request` / `300 new characters` / `up to 2,000 characters` / `Only string values are sent` / `returned only when action=overridden`）
+- **★输出审核是增量送审，不是每次重送全文**：`app.moderation.output` 每次只带**上次请求之后新增的 `text`**；流式输出每累计 **300 个新字符**发一次请求，输出结束时补发余量；非流式输出按最多 **2,000 字符**一段发送。由此 1) 判官只看到当前窗口，跨窗口/跨段拼接绕过仍在（r349B 的“结论作用域是块”思想仍成立）；2) 需要全文语境的规则要自己累积上下文，不能假定 `text` 是完整回答。
+- **★输入审核只送 string 值**：`app.moderation.input.params.inputs` 只传 string 类型变量，非 string 变量不会送审；`query` 是会话应用当前轮用户输入（固定参数，可为 null）。要在 `inputs` 收到某变量，先确认它是 string。
+- **★两种裁决回包形状不同**：`flagged=true` 时，`action=direct_output` 直接回 `preset_response` 替代输出；`action=overridden` 则回改写后的载荷——输入审核可改 `inputs` 与 `query`，输出审核只改 `text`；`flagged=false` 不必带被改写字段。`overridden` 只在输出审核有 `text`，不要拿 `preset_response` 去读改写结果。
+- **判重**：旧 r349B 仅记 100 字符分段与 action 两值；`300 new characters`、`up to 2,000 characters`、`Only string values are sent` 全库 0，故本条为**校正性增量**（>40% 新契约与字段形状），保留原“块作用域”结论。
+- **提升层**：工具（审核扩展对接与载荷改写）／可复用 Skill（审核响应契约校验）。触发词：app.moderation.output、300 new characters、up to 2,000 characters、Only string values are sent、overridden inputs query text、direct_output preset_response。
+

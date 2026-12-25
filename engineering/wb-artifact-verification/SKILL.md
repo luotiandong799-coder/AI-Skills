@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: 用三条独立证据源与故障注入验证生成物（代码/脚本/文件）确实可用且验证器能检出错误，严禁有副作用验证。适用：check 生成结果、确认脚本能跑、验证改动通过。不适用：核实文案/数据来源真伪（转 vi-fact-verification）或仅做 PR 风格评审（转 wb-code-review）。
-version: 2.607.1
+version: 2.607.4
 agent_created: true
 module: VI
 modules: VI
@@ -493,3 +493,8 @@ modules: VI
 - **★判据**：凡"先取规则再照做"的链路（技能目录、策略文件、模板、更新包），取回后先验结构再验来源；两者任一不过，就当没取到。
 - **判重**：库内 `wb-artifact-verification` 主节管"产出物是否真落地"，`ei-reliability` 的指纹不符讲"先验网关身份再改 pin"；本条把**取回→结构验收→证书终态**写成取回链路的固定两道，`-SkipCertificateCheck`／`unverified catalog is worse than no catalog` 全库 0。
 - → **提升层**：工具（取回校验的写法）／工作流（取回即执行类链路的准入）。触发词：取回成功判据、parse as JSON、404 page、证书终态、不降级校验。
+
+## 路由补记（r1603）
+- **r1603A-3** Agent 节点输出与选路契约：默认只回 `text`，命名输出在 Agent task 里用 `/` → New output 声明（别用 Output Variables 按钮）、单文件≤50MB；Output Routes 与任务同跑且必选恰好一条，无路由/路由名不存在即节点失败，兜底接 Fail Branch；路由描述可引用上游字符串/数字变量（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `Each file the agent returns is capped at 50 MB` / `The agent always picks exactly one route` / `The node fails if the model's answer has no route`）→ 全文见 `references/knowledge-base.md` §r1603A-3；本行仅留路由。
+- **r1603A-4** 外部 Agent 输出验收：返回 JSON 只保留显式声明的 key（未声明即丢弃）；文件返回无匹配 file/array[file] 输出即失败；缺 Required 或类型不符即失败；默认可兜底但只对 Required 开启的缺失输出生效、文件无默认值且未声明文件不被默认值兜住（来源：同上 `nodes/agent.md`；逐串命中 `Keys you don't add are dropped` / `Without a matching file output, the node fails` / `File outputs don't take a default`）→ 全文见 `references/knowledge-base.md` §r1603A-4；本行仅留路由。
+- **r1603B-1** Dify 审核扩展现行契约（替代 r349B 的 100 字符分段）：输出只送上次请求后的新增文本，流式每累计 300 新字符发一次、结束补发余量，非流式每次最多 2,000 字符；输入 `inputs` 只送 string 值、`query` 固定参数；`action=direct_output` 回 `preset_response`，`overridden` 输入可改 `inputs`/`query`、输出可改 `text`（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/moderation-api-extension.md 8,199B `e64a80f9aea7`；逐串命中 `300 new characters` / `up to 2,000 characters` / `Only string values are sent`）→ 全文见 `references/knowledge-base.md` §r1603B-1；本行仅留路由。

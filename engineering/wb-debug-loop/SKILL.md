@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: 按「复现→最小化→假设→观测→修复→回归」纪律定位 bug、报错、性能回归、内存泄漏与静默失败根因。适用：崩溃/白屏/500/超时/卡顿/stack trace 排障。不适用：写码前需求规约（转 wb-spec-driven）或批量任务零省略执行（转 wb-execute-discipline）。
-version: 1.471.9
+version: 1.471.11
 agent_created: true
 module: RI
 modules: RI,TI
@@ -444,7 +444,6 @@ modules: RI,TI
 - **判重**：`2610.27645` 0 · `OS-RecoveryEval` 0 · `症状修补` 0；与 `wb-debug-loop` 既有"先复现再改"重叠约 40%，独有增量是**根因被逐出的机制 + 深度分层读数 + 修复仍过半失败**。**提升层**：工作流（回溯定位步骤）／可复用 Skill（检查点留痕清单）。**触发词**：静默失败、反向定位、根因逐出、症状修补、d≥20。
 
 ## r1478C-3 · 验证"你的检查器能不能抓到错"：往自造数据里注入已知信号，再让同一套流程跑密封变体（全文见 `references/r1478C-3_注入已知信号与密封变体.md`，零丢失）；★检查器本身要先被检查：不注入已知错误，就不知道它是"真会抓"还是"只会说通过"。来源 arXiv 2611.28194《HEP-Ex-Bench》；判重 `sealed worlds`/`injection test`/`密封变体` 全库 0；提升层 工作流／工具。
-
 ## r1479B-1 · 重试别让模型"在失败稿上改"：让它另起一版独立重采，再把失败稿当对照——顺序修订会被失败推理困住，独立重采多解性更高（来源：arXiv 2612.21487《Thanks for Failing: Better Test-Time Search from Wrong Attempts》，六个数学/代码/指令遵循基准、8 个 4B–235B 模型，FLEx 无训练对比解码，2026-12-20 r1479B 实拉摘要；逐串判重 `2612.21487` 0 · `Failure Logit Extrapolation` 0 · `顺序修订` 0；与 KB「反思在有限答案空间≈独立重采样」重叠约 45%，本条增量为**失败稿的正确用法＝对照而非上下文**）
 - **★核心判据**：两种采样能力互补——**独立重采**探索面宽但用不上前面失败的信息；**顺序修订**（把失败稿塞回上下文让它改）能利用失败但解会收窄、常被失败的推理路径困住。所以正确的用法不是二选一，而是**两者之差**：独立采样的 logits 减去顺序修订的 logits 再外推。
 - 量化：solve@8 比纯独立采样 **+3.3 点**、比纯顺序修订 **+11.5 点**；数学题上唯一答案占比（多解性）**+5.9 点**，三法全败的难题上优势扩大到 **+7.3 点**；**保留的失败稿越多、采样预算越大，收益越大**。
@@ -453,7 +452,6 @@ modules: RI,TI
 - **提升层**：工作流（重试与多版比较）/ 工具（对照集管理）
 
 ## r1487B-2 · 诊断要把错误追到"起始阶段"，只接受能在现场找到的引用证据
-
 来源：arXiv 2611.21019《MemDoctor: Stage-wise Error Attribution and Repair for MLLM Agent Memory》（2026-12-20 实拉 abs 摘要）
 
 - 把多模态记忆拆成四阶段 **Write / Update / Retrieve / Answer**，跨阶段定义 **9 类错误**。按阶段归因后，多数失败源自某一个阶段，且**多数发生在 Answer 之前**。
@@ -464,7 +462,6 @@ modules: RI,TI
 自用：出错先问"这条事实是写错了、更新错了、没取到、还是答错了"，四选一；判定必须有可在库中定位到原文的证据，否则结论无效；修完必须从同一问题重跑，不能直接改答案。
 
 ## r1494B-2 · 停下来的原因要分六类并带"该不该查"：normal 只证明提供方正常结束，不证明任务完成（来源：同上 `1jehuang/jcode` `docs/TURN_STOP_DIAGNOSTICS.md`，SHA `3bd9be39e96b`，2026-12-21 r1494B 实拉全文；逐串命中 `normal` `interrupted` `failure` `crash` `limit` `guardrail` `unknown` / `needs_investigation` / `A successful Done without provider completion evidence is unknown, not assumed normal` / `SENT/SUBMITTED means the transport write succeeded, not that the server accepted or completed a turn`）
-
 - **★六类停止＋一个布尔**：`normal`（提供方正常完成）、`interrupted`（用户/控制显式中断）两类 `needs_investigation=false`；`failure`、`crash`、`limit`、`guardrail`、`unknown` 全部要查。**没有完成证据的"成功 Done"归 unknown**，不许当正常。
 - **★三层证据别混**：传输写成功（SENT/SUBMITTED）≠ 服务端接受 ≠ 任务完成。判据：日志里出现"成功"只能证明最外层。
 - **★取证顺序**：先按 turn id 对齐 `TURN_START`/`TURN_STOP`，再顺着 `RECOVERY_*` 看重试/等待/阻塞原因；`TURN_START` 无对应 `TURN_STOP` 本身就是线索（也可是进程被杀或日志轮转）。
@@ -472,7 +469,6 @@ modules: RI,TI
 - **分工**：r1494A-1 管"怎么读完成信号"，本条管"停下来之后怎么归因"；与 r1487B-2（追到起始阶段）互补。**提升层**：工作流（失败归因）/ 工具（停止码与 needs_investigation 字段）。触发词：停止原因、needs_investigation、unknown 不是 normal、传输≠接受、TURN_START 无 STOP、停止码。
 
 ## r1494C-2 · 编译成功证明不了生效：长驻进程握着旧二进制，符号链接不重指+不重启，新构建是"惰性"的；`strings` 查符号链接会读到几十字节的链接本身（来源：`1jehuang/jcode` 仓库 `AGENTS.md` SHA `b0a9b4e8e102`，2026-12-21 r1494C 经 GitHub MCP 实拉；逐串判重 `cargo build` 0 · `旧二进制` 0 · `readlink -f` 本技能 0）
-
 - **★"我改了、也构建了"不等于"跑的是新代码"**：原文 `cargo build alone proves nothing about behavior`——会话由长驻守护进程 `~/.jcode/builds/shared-server/jcode` 提供服务，而它是指向 `builds/versions/<version>/` 的符号链接；**不重指链接并重启守护进程，新二进制就是惰性的**，每一次"运行时验证"其实都在量旧代码。
 - **★查二进制先解引用再看**：`strings` 打在 `shared-server/jcode` 上读的是 **70 字节的符号链接本身**，不是程序。→ 判据：**先 `readlink -f` 拿到真实路径再检查**；否则会得出"改动没进二进制"的错误结论。
 - **★诊断输出可能根本不在你盯的地方**：`crate::logging::info` 写日志文件而非 stderr，用它给代码路径打点，`--trace` 下什么也看不到。→ 处置：临时用 `eprintln!`，提交前删掉；**"加了日志但没输出"先疑日志目的地，不疑代码没执行**。
@@ -498,3 +494,7 @@ modules: RI,TI
 - **★计数写法要两级**：先判 `Object.keys(items[0].json).length === 0` 且 `items.length === 1` → 记 0；否则用 `items.length`。Python 侧同理：`len(items[0].json) == 0`。
 - **★这就是"零结果"被吞掉的典型现场**：报表少一行、通知没发、循环空转，日志里全是成功。
 - **提升层**：工具（计数判据）／工作流（空结果分支）。触发词：空结果、items.length、0 行、空 item、计数为 1。
+
+## 路由补记（r1603）
+- **r1603A-5** 外部 Agent 等待上限 1–60 分钟（默认 10）三选一：End waiting 停等但 Agent 可能仍在跑；Request cancellation 等确认最多 30 秒、不确认则节点失败且 Agent 可能仍在跑；Cancel and retry 仅确认已停才重发（动作/计费可能重复，不确认不重试）。手动停止也发停止请求，不停就到 Agent 侧取消（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `External agent wait limit` / `set how long the node waits for the agent, from 1 to 60 minutes` / `End waiting` / `Request cancellation` / `Cancel and retry`）→ 全文见 `references/knowledge-base.md` §r1603A-5；本行仅留路由。
+- **r1603A-6** 工作流内所有外部 Agent 共享一次运行预算：从开始计时 1 小时、Human Input 暂停不计；预算耗尽时无论走到哪一步都停，即使别的 Agent 已完成，且任何节点错误处理都不生效（来源：同上 `nodes/agent.md`；逐串命中 `1 hour from the start of the run` / `not counting time paused for Human Input` / `No node's error handling applies`）→ 全文见 `references/knowledge-base.md` §r1603A-6；本行仅留路由。

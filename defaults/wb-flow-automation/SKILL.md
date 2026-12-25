@@ -1,7 +1,7 @@
 ---
 name: wb-flow-automation
 description: 指导 n8n/Make/Pipedream/Activepieces/Dify 等事件驱动工作流的可靠搭建、报错排查、并发队列与迁移。适用：搭定时/webhook 自动化、配置限流与错误工作流、拆分或迁移低代码流程。不适用：本地多步代码规约（转 wb-spec-driven）或定时投递状态审计（转 automation-delivery-contract）。
-version: 1.32.0
+version: 1.32.8
 module: OI
 modules: OI,EI
 ---
@@ -488,3 +488,13 @@ modules: OI,EI
 - 独点2：Watermark(t) 表示不再期望时间戳 ≤t 的事件；算子取所有输入水印最小值推进，窗口在水印越界时触发；bounded-out-of-orderness 是有界乱序常用策略，水印越激进延迟越低但结果越不完整
 - 独点3：迟到数据默认丢弃，可用 allowed lateness＋侧输出兜底并重发更新；与 CUSUM/PELT 等离线变化点不同，水位线是流式完整性契约，需在延迟、完整性与状态保留间权衡
 - 来源标注（2026-12-23）：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584；https://nightlies.apache.org/flink/flink-docs-release-1.11/zh/learn-flink/streaming_analytics.html；https://nightlies.apache.org/flink/flink-docs-release-2.0-preview1/zh/docs/libs/cep；http://milvus.org.cn/ai-quick-reference/how-do-streaming-systems-handle-outoforder-data ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## 路由补记（r1603）
+- **r1603A-1** Agent 节点三形态：邀请已发布 Agent（中心更新自动传导、Make a copy 脱离）、本节点一次性 Agent（可 Save to Agents）、外部 Agent；两节点邀同一 Agent 也各自独立沙箱、不共享文件/工具安装；导入工作流会把受邀 Agent 变成一次性副本（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `when a published agent already does the job` / `built on this node for a job only this step needs` / `Two nodes that invite the same agent` / `each invited agent in it becomes a one-time copy`）→ 全文见 `references/knowledge-base.md` §r1603A-1；本行仅留路由。
+- **r1603A-2** 新 Agent 节点任务变量硬上限：text 变量超 4,000 字符、number/object/array 超 2,000 即截断；system/environment/conversation 变量不能直接传，先用 Template 节点输出再引用；长文传文件而非变量；识图须视觉模型（来源：同上 `nodes/agent.md`；逐串命中 `Text variables you pull in are truncated at 4,000 characters` / `numbers, objects, and arrays at 2,000` / `The task can't pass system, environment, or conversation variables` / `use a vision-capable model`）→ 全文见 `references/knowledge-base.md` §r1603A-2；本行仅留路由。
+- **r1603A-7** Chatflow 里 Agent 会话默认跨轮续接（历史+文件），同 Chatflow 两个 Agent 节点各自独立；改 Agent 后要重发 Chatflow 才生效且发布清空旧历史/文件；Preview 不随发布刷新、需 Restart 才看新变化（来源：同上 `nodes/agent.md`；逐串命中 `Two Agent nodes in the same Chatflow keep separate sessions` / `Publishing also clears the agent` / `click Restart to start a new conversation`）→ 全文见 `references/knowledge-base.md` §r1603A-7；本行仅留路由。
+- **r1603B-2** Dify 自定义端点只有 moderation / external_data_tool 两类：POST JSON + `Authorization: Bearer {api_key}`；保存配置时发 `point=ping` 必须回 `{"result":"pong"}`；Dify 访问不到内网要先公网隧道（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/api-extension.md 8,866B `182e882c9269`；逐串命中 `moderation` / `external_data_tool` / `"point": "ping"` / `"result": "pong"`）→ 全文见 `references/knowledge-base.md` §r1603B-2；本行仅留路由。
+- **r1603B-3** 外部数据工具 `app.external_data_tool.query`：`tool_variable` 指明调用来源，`inputs` 为用户变量，`query` 非会话应用为 null；响应必须 `{"result": "<字符串>"}`（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/external-data-tool-api-extension.md 2,575B `8a2be2859ada`；逐串命中 `tool_variable` / `"result": string` / `string | null`）→ 全文见 `references/knowledge-base.md` §r1603B-3；本行仅留路由。
+- **r1603B-4** Cloudflare Workers 部署 Dify 自定义端点：`TOKEN` 走环境变量且 `wrangler.toml` 不入库、Dify 填 endpoint 不能漏路径、BearerAuth + zod 校验 `point` 白名单；`npm run dev` 本地调、`wrangler tail` 看线上日志（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/cloudflare-worker.md 5,470B `13ebca5cc019`；逐串命中 `do not commit wrangler.toml` / `not to omit the` / `wrangler tail`）→ 全文见 `references/knowledge-base.md` §r1603B-4；本行仅留路由。
+- **r1603C-1** Agent Knowledge Retrieval 命中的知识库图片只以文本到达下游（caption/alt text/OCR 文本），原图文件不传递；需要原图要另配文件输入/图片节点（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md 6,193B `25e83929ced6`；逐串命中 `reach later nodes only as text` / `The image files themselves aren't passed on`）→ 全文见 `references/knowledge-base.md` §r1603C-1；本行仅留路由。
+- **r1603C-2** Agent Knowledge Retrieval 无命中仍成功、返回空 `result`；禁止无依据作答时必须在 LLM 前加 IF/ELSE 判 `result` 为空并分流（节点自身不报错）（来源：同上 `nodes/knowledge-retrieval-v2.md` 6,193B `25e83929ced6`；逐串命中 `The node still succeeds when no content matches` / `returning an empty` / `add an IF/ELSE node` / `check whether`）→ 全文见 `references/knowledge-base.md` §r1603C-2；本行仅留路由。

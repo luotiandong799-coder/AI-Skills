@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: 梳理代码 diff 提炼用户可读的 Changelog/Release Notes，并评估依赖升级的破坏面与遗漏变更。适用：写更新说明、发版清单、依赖升级风险评估。不适用：日常 git 提交流程或本地 .git 损坏恢复（转 git-repo-recovery）。
-version: 1.225.4
+version: 1.225.6
 agent_created: true
 sources:
 - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -447,7 +447,6 @@ modules: EI
 - **判据**：升完才发现要退版、手上只有新版库 ⇒ 已不可逆；按"备份留在旁边"处理则随时可退。**提升层**：工作流（升级即改数据格式时的"备份—迁—验—再删旧"顺序与保留期）。
 
 ## r1388C-2 · 原地迁移的前置是硬条件：单进程、本地盘、≈4 倍余量、平台有对应 wheel
-
 - **★单进程**：拷贝期间只允许一个 Langflow 进程，先停掉其他所有进程（含旧版 worker）。
 - **★本地盘**：知识库目录必须在本地盘——共享/网络文件系统不合格，Docker Desktop 报 `fuse.grpcfuse` 的 bind mount 也不合格（先搬到本地命名卷）；VirtioFS（含 `fakeowner`）合格。
 - **★留 ≈4 倍空间**：每个本地向量库按四倍预留；平台要能装 `sqlite-vec` wheel（如 Windows ARM64 + Python 3.14 装不了）。
@@ -456,7 +455,6 @@ modules: EI
 
 ## r1388C-3 · 已下沉 `references/knowledge-base.md` 同名小节（2026-12-19 r1441 批，为新增小节腾位）
 ## r1416A-1 · 发布绑三段身份：候选／资格／准入分开，有发布权不等于能补测
-
 - **★** C（候选）／Q（资格证据）／P（准入发布）三者分离，`expected_sha` 不匹配在派发子任务**之前**就失败；P 只有授权与验证权，不能替代测试。
 - **★** SHA 只有两种语义：产品验证＝Code SHA、仅改发布日志＝Release SHA，不存在"第三种身份"。
 - **判据**：要发的 SHA、证据的 SHA、谁有权发，三者必须同一提交，否则停。**提升层**：工作流／可复用 Skill。
@@ -483,7 +481,6 @@ modules: EI
 - **判重**：库内 `undecidable` 0、`不可测量` 0、`版本表格` 0；与 `wb-release-maintain` 既有"版本号纪律"重叠约 30%，增量在**三类静默漂移清单 + 真起服务探字段 + undecidable 三态退出码**。**提升层**：工具（三查脚本）/ 工作流（发布后顺序）。
 - 触发词：silent drift、版本表漂移、契约探针、字段被改成 null、散文版本提及、undecidable 退出码 2、测不到不算一致、生成物禁手改。
 ## r1502C-3 · 大版本升级先换环境再换版本：身份密钥随数据同搬、原地升级会留下不兼容的可选依赖、先隔离实例试导入（来源：docs.langflow.org `release-notes`，1.14.x 版，6,308 字符，2026-12-21 r1502C 实拉；逐串命中 `An in-place package upgrade can retain incompatible optional providers` / `preserves the instance's database, encryption key, files, and knowledge storage` / `Keep backups taken before the first new-version startup` / `Install the new version in a new virtual environment` / `Python 3.10 support is discontinued` / `templates only support top-level fields` / `headers are no longer accepted` / `Create backup flow before updating`；与 r1388C-1/r1388C-2 分工：那两条管回退点与原地迁移的硬前置，本条管"选哪种升级方式 + 身份密钥必须同搬"）
-
 - **★默认路径是新环境装新版本，不是原地升级**：官方明确**原地包升级会保留旧全量安装里不兼容的可选 provider**；正确做法是新虚拟环境/新容器装新版本，把 flows 导入测试，主安装保持可用。
 - **★必须随数据同搬的四样：实例数据库、加密密钥、文件、知识库存储**。密钥不搬 → 数据还在但已存的凭据/密钥字段解不开，表现为"升级后全都要重配"。→ 判据：迁移清单里没有"密钥"这一行 = 迁完必返工。
 - **★首次用新版本启动前先留备份**，否则回退点消失（r1388C-1 同轴，此处是它的操作前置）。
@@ -497,3 +494,7 @@ modules: EI
 - **★故意失败也要验证**：预演（preparation）与回滚（rollback）两类预期结果，必须保持**旧版本继续服务**——把"没升上去"当成通过，前提是旧版确实还在跑。
 - **★证据缺失/无效就算失败**，不因命令退出码为 0 放行；读不到在线版本等于未验证。
 - **提升层**：工作流（发布后核验）／工具（版本与构建号比对）。触发词：发布核验、update 回执、build-info、在线版本、回滚验证、old build still serving。
+
+## 路由补记（r1603）
+- **r1603B-5** Dify 模板上架 Marketplace：Studio 自动上传会剥离 Secret 环境变量、Creator Center 手工导出须关 `Export secret values`；`.ifpkg` ≤10MB（删未用节点/缩短提示词代码/删 Agent 冗余 skills/files）；Pending 可撤回 Draft；改应用内容要新交一个模板（旧的手动下架），只改文案则下架 Delisted→编辑→重审（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/publish-to-marketplace.md 7,568B `ec0f5fc49371`；逐串命中 `without any Secret-type environment variable values` / `up to 10 MB` / `Pending` / `Draft` / `Delisted`）→ 全文见 `references/knowledge-base.md` §r1603B-5；本行仅留路由。
+- **r1603B-6** Dify 集成的安装来源与权限：Marketplace 安装被别的环境劫持时清 `Install Preference` 保存的 URL；GitHub/本地 `.difypkg` 仅 Professional/Team；安装/升级/调试/移除权限分离且只有 owner/admin 可移除；自动更新按类别设 off / patch only / latest（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/plugins.md 4,991B `62e8fe624793`；逐串命中 `Install Preference` / `Professional and Team` / `Who can debug?` / `patch versions only`）→ 全文见 `references/knowledge-base.md` §r1603B-6；本行仅留路由。

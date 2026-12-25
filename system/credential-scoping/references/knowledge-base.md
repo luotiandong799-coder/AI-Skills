@@ -498,3 +498,10 @@
 - **★1Password 侧的护栏靠"范围 + 策略 + 审计"**：agent 只能列/读你注册的 slug，永远拿不到整库；每个 slug 有 `auto` / `approve` / `deny`；每次访问都记录（含 agent 给的理由，理由别写敏感信息），审计里不落密文与 token。
 - **★取到值之后的残余面要自己管**：值进了模型，后续工具调用与回复都可能带上它 → 分享 transcript 前人工过一遍，别默认它会自动打码。
 - **提升层**：工作流（按"会不会进模型"选哪套取秘密）／工具（slug 与三态策略）／可复用 Skill（取秘密前先问：这会进模型吗）。触发词：`onepassword` slug、auto/approve/deny、without masking、SecretRef 对比。
+
+## r1603C-3 · Dify 多 key 池与自定义模型的密钥生命周期：至少两 key 才保存/重复加 key 加权/切回保留；同名同类型挂已有模型、删唯一 key 连模型删、移除模型留 key（来源：Dify docs 2026-12-25 r1603-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/model-providers.md` 7,041B `5a310152ddc1`；逐串命中 `at least two keys` / `Add a higher-quota or faster key more than once` / `attaches the new key to that model instead of creating a duplicate` / `Deleting its only key removes the model too` / `re-add the model later without re-entering its keys`）
+- **★负载均衡的配置边界**：同一模型 `Configure > Load Balancing > Add credential` 配多 key，**至少启用 2 把 key 才能 Save**（只开 1 把存不了）；把更高额度/更快的 key **重复添加多次**即可给它加权（轮询按加入次数分配）；切回 single key 随时可以，**原来的 load balancing 配置会保留**供以后复用。轮询与命中限流休息 1 分钟是 r615C 已学旧点，此处只补配置边界（不重复占独点）。
+- **★自定义模型与 key 是“模型挂在唯一 key 上”的关系**：`Add Model` 时若名字与类型和已有模型相同，Dify **把新 key 挂到那个模型上而不新建重复模型**；固定模型列表的 provider 不提供 `Add Model`。只为某个自定义模型配了 1 把 key 时，**删掉这把唯一 key 会把模型一起删掉**；反过来**移除该模型后 key 仍保留在 Manage Credentials**，以后可免重填三要素重新加回。
+- **判据**：① 删 key 前确认它是不是某自定义模型的唯一 key，别把删 key 当纯轮换；② 迁移或临时删模型不清 key 库，重加即可；③ 需要长期保留的模型至少备两把 key 或别删最后一把。
+- **判重**：r615C/r642A 仅记 round-robin 与限流冷却 1 分钟（概念重叠约 35%）；本条的加权重复 key、≥2 key 保存线、切回保留、模型同名挂已有、删唯一 key 删模型、移除模型留 key 均为 ≥40% 独有增量，故合并保留增量落地。
+- **提升层**：工具（模型凭据池配置）／可复用 Skill（删 key 前检查单）。触发词：Load Balancing at least two keys、same key twice weight、switch back keeps setup、add model same name attaches key、deleting only key removes model、removed model keeps keys。

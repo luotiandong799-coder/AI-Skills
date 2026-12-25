@@ -4261,3 +4261,19 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★故意失败也要验证**：预演（preparation）与回滚（rollback）两类预期结果，必须保持**旧版本继续服务**——把"没升上去"当成通过，前提是旧版确实还在跑。
 - **★证据缺失/无效就算失败**，不因命令退出码为 0 放行；读不到在线版本等于未验证。
 - **提升层**：工作流（发布后核验）／工具（版本与构建号比对）。触发词：发布核验、update 回执、build-info、在线版本、回滚验证、old build still serving。
+
+## r1603B-5 · Dify 模板上架 Marketplace：双路径都不带 Secret；`.ifpkg` ≤10MB 要瘦身；Pending 可撤回、改内容等于新开一条 listing（来源：Dify docs 2026-12-25 r1603-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/publish/publish-to-marketplace.md` 7,568B `ec0f5fc49371`；逐串命中 `without any Secret-type environment variable values` / `up to 10 MB` / `Pending` / `Draft` / `Delisted` / `creates a separate listing`）
+- **★两种提交路径的脱敏差异**：Studio 里 `Publish > Publish Update > Publish to Marketplace` 自动上传时会**去掉所有 Secret 类型的环境变量值**；Creator Center 手工导出必须关掉 `Export secret values`（因为下载包的人可解包看到）。提交前还要求：所有用到的插件都**从 Marketplace 直接安装**、应用**至少真跑过一次**。
+- **★包上限 10 MB，超了要瘦身而不是硬传**：删除未用节点与连线、缩短长提示词/代码/模板文本/HTTP 请求 body/变量值、Agent 或 Agent 节点删掉不需要的 skills 和 files。
+- **★状态机**：提交后 `Pending` 审阅，期间可随时撤回回到 `Draft` 继续改；已发布后——**只改 listing 文案**（Overview/Setup）就下架到 `Delisted` → 编辑 → 重新送审；**改应用内部任何东西**（prompt/tools/model 设置）要提交更新后的应用为**新模板**（产生单独 listing），等新版上线后再手动 unpublish 旧版。
+- **判据**：上架前做“Secret 清零 + 插件直装 + 实跑一次 + 包≤10MB”四项；改 prompt 想原位更新是做不到的，别在旧 listing 里反复等。
+- **判重**：旧 r1014C 只记导出的 `Export secret values` 明文与导入依赖；`Publish to Marketplace` 仅旧轮一笔带过，`10 MB`/`Pending`/`Delisted`/`new listing` 均 0；重叠约 25%，增量是 Marketplace 提交流程、大小上限与更新策略。
+- **提升层**：工作流（发布/更新流程）／可复用 Skill（上架前检查单）。触发词：Publish to Marketplace、Secret-type environment variable、Export secret values off、ifpkg 10 MB、Pending withdraw Draft、Delisted、new template listing。
+
+## r1603B-6 · Dify 集成安装与权限：Install Preference 保存的 URL 会把 Marketplace 安装带到别的环境；GitHub/本地包仅付费版；权限与自动更新分层（来源：Dify docs 2026-12-25 r1603-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/plugins.md` 4,991B `62e8fe624793`；逐串命中 `Install Preference` / `Professional and Team` / `Who can install and manage?` / `Who can debug?` / `only the workspace owner and admins can remove them` / `patch versions only`）
+- **★安装进错环境先清 Install Preference**：从 Marketplace 安装若打开的是另一个 Dify 环境、不是你的 Dify Cloud workspace，去 **Install Preference** 清掉保存的 URL 再装。GitHub 公共仓库按 URL+version 安装、本地 `.difypkg` 安装都仅 **Professional/Team** 可用（Enterprise 管理员还可限制只能装官方或只能 Marketplace）。
+- **★权限三层、移除只有 owner/admin**：`Who can install and manage?` 管安装与升级，`Who can debug?` 管把开发中插件挂到工作区远程调试的调试 key（远程调试仅 Prof/Team）；每个可设 everyone / admins only / no one；**移除集成只允许 owner/admin**。
+- **★自动更新按类别分策略**：工具、模型、数据源等每个类别各自设 `off` / `patch versions only` / `always latest`，并作用到该类别下全部或选定子集集成。
+- **判据**：装完不生效先查 Install Preference 是否指向旧环境；个人 Cloud 用户不要依赖 GitHub/本地安装（属付费档）；给工作区放开安装权限前先把自动更新设成 patch only。
+- **判重**：`Install Preference` 全库 0；`Professional and Team` 条与旧 r1014C 的导出权限无关；与 r1602C 套餐额度不重叠；提升层：工具（集成安装排障）／工作流（插件权限与更新策略）。
+- **提升层**：工具（集成安装排障）／工作流（团队权限与更新策略）。触发词：Install Preference、different Dify environment、GitHub ifpkg Professional Team、Who can debug、patch versions only。
