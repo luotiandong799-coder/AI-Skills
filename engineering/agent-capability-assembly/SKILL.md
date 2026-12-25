@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.23
+version: 1.48.24
 modules: OI,KI
 agent_created: true
 module: OI
@@ -493,3 +493,5 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **r1600C-1** 连接验证通过≠鉴权可用：提示 Authentication was not exercised 时必须用真实任务类型实测（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Connection verified. Authentication was not exercised.` / `with the kind of task your workflows will send`）→ 全文见 `references/knowledge-base.md` §r1600C-1；本行仅留路由。
 - **r1600C-4** 删外援要重绑并重发布；在一处选替代会默认把同工作流其他用过它的节点一并切过去（保留各自设置）（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `removes the agent for good` / `the other nodes in that workflow that used the deleted agent switch to it too, and keep their settings` / `Also connect other unconnected nodes`）→ 全文见 `references/knowledge-base.md` §r1600C-4；本行仅留路由。
 - **r1608A-3** Dify 文档 Metadata 生命周期：内置字段默认关闭、生成后不可改（5 个内置字段）；自定义字段名限小写/数字/下划线且类型建后不可改；删除分 Panel 全局/Editor 选中/文档详情单文档；批量 Apply to All Documents 默认只更新已有该字段的文档（来源：Dify docs 2026-12-25 r1608-A 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/metadata.md 16,983B `926383904b64`；逐串命中 `Disabled by default; requires manual activation` / `Fields and values cannot be modified once generated` / `lowercase letters, numbers, and underscores only` / `Deleting a field deletes it and all its values` / `Unchecked (Default)`）→ 全文见 `references/knowledge-base.md` §r1608A-3；本行仅留路由。
+
+- **r1608C-1** Chat Web App：Chatflow 发布即得响应式对话应用，跨会话保上下文；前置表单必填齐才激活 Start Conversation（每个字段都加摩擦，只问能改善回答的）；每条会话线程独立 memory/context，支持 Start new / Pin / Delete；每条回复自动生成 3 个语境相关追问；STT 麦克风实时转写可编辑、浏览器需授权；知识库引用显示在回复下方可点击（来源：Dify docs 2026-12-25 r1608-C 实拉 `publish/webapp/chatflow-webapp.md` 6,798B `2130758d654a`；逐串命中 `Each conversation thread maintains its own memory and context` / `Every form field adds friction` / `System generates 3 contextual next questions after each response` / `Start Conversation button activates only after required fields are filled`）→ 全文见 `references/knowledge-base.md` §r1608C-1；本行仅留路由。
