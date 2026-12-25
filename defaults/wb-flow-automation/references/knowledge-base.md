@@ -709,3 +709,21 @@
 - **选型账**：Sandbox 500 次/月 ≈ 16 次/天，调试尽量走不计数的单节点测试与未发布草稿 CLI；分钟闸 50 → Pro 300（6 倍）→ Team 600（12 倍），并发稍高就撞 50/分，先错峰再升级。
 - **提升层**：工具（套餐额度与账单页）／工作流（预算与错峰）。
 - 触发词：App runs per month 500、Unlimited、requests per minute 50 300 600、Sandbox 500/月、2026-12-17 前创建、2027-01-01、Settings Billing App Runs。
+
+## r1603A-1 · 新 Agent 节点三形态与副本边界：中心 Agent 更新自动传导、Make a copy/导入会脱离成一次性副本、同 Agent 两节点各自独立沙箱（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `when a published agent already does the job` / `built on this node for a job only this step needs` / `Two nodes that invite the same agent` / `each invited agent in it becomes a one-time copy`）
+- **★新 Agent 节点有三种来源，不是同一种对象**：① 邀请已发布的 **Agent from Agents**（保存的能力随中心走，节点只填 task；中心发布更新后所有引用工作流都拿到新能力）；② 在本节点从零建的 **one-time agent**（可 Save to Agents 提升为可复用）；③ 已连接的 **external agent**（在 Agent 运行，Dify 只发 task/收结果）。
+- **★复制/迁移会改变对象身份**：在节点点 **Make a copy** 后从受邀 Agent 变成一次性副本，不再跟原 Agent 更新；**导入工作流时其中的 invited agent 一律变成 one-time copy**。判据：需要团队统一升级的共享 Agent 要重新从 Agents 邀请，别把副本当同步渠道。
+- **★同 Agent 不等于共享工作区**：两个节点邀请同一个 Agent 也各自在独立 sandbox 里启动，A 写的文件/装的工具不会带给 B；要跨节点传结果必须声明 outputs 再由下游引用。
+- **判重**：旧库 `invited agent` / `one-time agent` / `Make a copy`（Dify 语义）/ `each invited agent in it becomes a one-time copy` 均 0；与既有 Agent 基础概念（工作流里跑 Agent）重叠约 25%，增量是来源形态、复制/导入身份变化与沙箱隔离。**提升层**：工作流（Agent 复用与迁移）／工具（Dify Agent 节点）。触发词：Invite an Agent、one-time agent、Make a copy、Save to Agents、import workflow turns invited agent into one-time copy、independent sandbox。
+
+## r1603A-2 · 新 Agent 节点任务变量的三个硬边界：text 4,000 字符、number/object/array 2,000、系统/环境/会话变量不能直接传（来源：同上 `nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `Text variables you pull in are truncated at 4,000 characters` / `numbers, objects, and arrays at 2,000` / `The task can't pass system, environment, or conversation variables` / `use a vision-capable model`）
+- **★截断按类型分档**：任务里用 `/` 引用的 text 变量超过 **4,000 字符**截断，number/object/array 超过 **2,000** 截断。长文不要硬塞变量，**改为传文件**——agent 会在 sandbox 里读整份文件；要识图则必须选视觉模型。
+- **★系统/环境/会话变量不能直接进 task**：`sys.user_id`、env、conversation variable 等不是 task 的可用变量；先在前面加 **Template 节点**把它们输出成普通变量，再在 Agent task 里引用。Chatflow 每个用户消息与附件本来就会送达 agent，不必再手写变量。
+- **判据**：Agent 输出一长就丢结尾，先查是不是 4,000/2,000 截断；需要传整份文档就走文件通道；需要 user_id 之类就用 Template 中转。
+- **判重**：全库 `truncated at 4,000 characters` / `numbers, objects, and arrays at 2,000` / `system, environment, or conversation variables` 均 0；与旧 Agent 节点一般参数条重叠约 15%，增量是新 Agent task 的类型分档截断与 Template 中转。**提升层**：工作流（任务入参契约）／工具（文件通道与视觉模型）。触发词：Agent task 4,000 characters、2,000 object array、Template node first、pass as a file、vision-capable model。
+
+## r1603A-7 · Chatflow 里 Agent 会话默认续接、两个节点各存各的；改 Agent 要重发 Chatflow 且会清空旧历史/文件，Preview 要 Restart（来源：同上 `nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `Two Agent nodes in the same Chatflow keep separate sessions` / `Publishing also clears the agent` / `click Restart to start a new conversation`）
+- **★同一 Agent 节点默认续接会话**：跨轮保留历史与它处理过的文件，适合多轮追问；**同一 Chatflow 里两个 Agent 节点仍各是独立 session**。若每条用户消息应独立处理，关掉 **Continue agent session**，agent 每轮从零开始、不带上轮历史/文件。
+- **★改 Agent 的生效与清历史绑定在一次发布上**：在 Agents 或节点上更新 Agent 后，进行中的对话要**等 Chatflow 重新发布**才采用新版本；而**发布同时会清掉这些会话里 Agent 的旧历史与文件**。Preview 不随发布更新其会话 setup，想验证改动必须点 **Restart** 开新会话。
+- **判据**：调完 Agent 在 Preview 没变化先 Restart；把「发布后会丢会话文件」当作回归风险；同一 Chatflow 不要把两个 Agent 节点当共享记忆。
+- **判重**：全库 `Two Agent nodes in the same Chatflow keep separate sessions` / `Publishing also clears the agent` / `Continue agent session` 均 0；与普通聊天会话记忆条重叠约 20%，增量是发布清历史/文件、Preview 不刷新和双节点隔离。**提升层**：工作流（会话生命周期）／工具（发布与 Preview 行为）。触发词：Continue agent session、two Agent nodes separate sessions、publish clears history and files、Preview Restart。

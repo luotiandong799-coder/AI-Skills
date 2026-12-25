@@ -5799,3 +5799,15 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★开 Capture Agent internals 后，普通 `llm` span 被 `Agent attempt 1/2…` 替代**：每次 attempt 的 span 里带内部 model/tool 调用。→ 判据：trace 里没有 `llm` span 不等于没调模型，按 `Agent attempt N` 查每轮重试与内部工具。
 - **★单独记录会被省略**：moderation、suggested-question、naming 的独立记录对 collected runs 不导出；找不到这三类记录是设计行为，不代表功能没触发。
 - **判重**：与 r1601C-10（两个采集开关决定内容/内部调用）重叠约 25%，本条增量是 trace ID 形态、属性键与 span 改名/记录省略。**提升层**：工具（新 Agent trace 拓扑）／工作流（排障定位）。触发词：UUIDv7 trace、dify.source.id、dify.tracing.run_id、Agent attempt 1、moderation omitted、suggested-question naming omitted。
+
+## r1603A-5 · 外部 Agent 等待上限 1–60 分钟默认 10：三种超时动作的副作用与确认边界，未确认停止不重试且节点失败（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `External agent wait limit` / `set how long the node waits for the agent, from 1 to 60 minutes` / `End waiting` / `Request cancellation` / `Cancel and retry`）
+- **★External agent wait limit 可配 1–60 分钟，默认 10 分钟**，超时三选一：**End waiting** = 节点停止等待，但对方 Agent 可能继续跑（适合就算跑完也无副作用）；**Request cancellation** = 请求对方停并最多等 **30 秒**确认，等不到节点失败、且对方可能仍在跑（副作用场景用）；**Cancel and retry** = 对方确认停止后才重发任务，最多到 Max retries，**原动作与计费可能重复一次**；对方无法确认停止就不重试、节点失败。
+- **★手动停止只是发取消请求，不是强杀**：手动 stop run 也会请求 Agent 停，停不了的 Agent 会继续跑；有写数据/计费副作用时须去 Agent 所在端强制取消。
+- **判据**：重试前先问“对方确认停了吗、重复执行安全吗”；有副作用的 Agent 不要配 Cancel and retry 除非做幂等。
+- **判重**：全库 `End waiting` / `Request cancellation` 仅泛词命中、`1 to 60 minutes` / `10 by default` / `Cancel and retry` 的确认边界与旧条重叠约 25%；本条增量是三项动作的副作用矩阵、30 秒确认窗和手动停止语义。**提升层**：工作流（超时策略）／工具（外部 Agent 取消协议）／可复用 Skill（重试前先确认停止）。触发词：External agent wait limit、1 to 60 minutes、10 default、End waiting、Request cancellation、Cancel and retry、30 seconds confirm。
+
+## r1603A-6 · 工作流里所有外部 Agent 共享 1 小时运行预算，Human Input 暂停不计；耗尽即整轮停止且任何节点错误处理失效（来源：同上 `nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `1 hour from the start of the run` / `not counting time paused for Human Input` / `No node's error handling applies`）
+- **★预算是一条工作流所有外部 Agent 共用，不是每节点各 1 小时**：从 run 开始计时 **1 小时**，**Human Input 暂停的时间不计入**；预算耗尽时，无论流程走到哪一步、哪怕别的 Agent 已经完成，整轮也立刻停止。
+- **★预算到期绕过节点级错误处理**：`No node's error handling applies`——配了 Fail Branch / Default Value 也接不住这个超时，不能靠这些分支续跑；需要长任务就拆成多次 run 或减少外部等待。
+- **判据**：多外援的工作流按全链路总耗时算 1 小时预算，别按单节点 wait limit 相加；关键长任务提前分段。
+- **判重**：全库 `1 hour from the start of the run` / `not counting time paused for Human Input` / `No node's error handling applies` 均 0；与 r1602B-4/6 的 wait limit 轮询重叠约 25%，增量是共享预算起算点、Human Input 豁免和错误处理失效。**提升层**：工作流（运行时预算）／可复用 Skill（长任务拆段）。触发词：external agents shared time budget、1 hour run budget、Human Input excluded、no error handling applies。

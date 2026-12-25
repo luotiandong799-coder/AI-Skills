@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.30
+version: 1.471.32
 agent_created: true
 module: RI
 modules: RI,TI
@@ -406,3 +406,5 @@ modules: RI,TI
 - **r1601C-11** OTel 端点故障：连接失败重试约 5 分钟（Agent 约 10 分钟），拒绝/超 30 秒或发送后断连直接丢弃（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Dify keeps trying for about five minutes` / `about 10 minutes for` / `Dify drops a trace without trying again in two common cases` / `or the connection breaks after Dify sent the trace` / `enter the headers again even if they're the same, and save` / `raise the endpoint's request size limit`）→ 全文见 `references/knowledge-base.md` §r1601C-11；本行仅留路由。
 - **r1602A-2** 带 `X-Trace-Id` 调 API 根 run ID 是派生值、原值只在 `external_trace_id` metadata，子 run ID 永远派生且 `parent_run_id` 指父级导出 ID；不带时 Workflow 根 ID=workflow_run_id、其他应用=message_id（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-langsmith.md`；逐串命中 `root run IDs are derived instead, and the supplied ID is retained in the external_trace_id metadata` / `Child run IDs are always derived`）→ 全文见 `references/knowledge-base.md` §r1602A-2；本行仅留路由。
 - **r1602A-3** 新 Agent 的 trace 拓扑：UUIDv7 trace ID、`dify.source.id`/`dify.tracing.run_id` 属性；开 Capture Agent internals 后 `Agent attempt 1/2…` 替代普通 `llm` span；moderation/suggested-question/naming 独立记录被省略（来源：Dify docs 2026-12-25 r1602-A 实拉同上 + `integrate-opik.md`；逐串命中 `spans named Agent attempt 1, Agent attempt 2` / `Separate moderation, suggested-question, and naming records are omitted`）→ 全文见 `references/knowledge-base.md` §r1602A-3；本行仅留路由。
+- **r1603A-5** 外部 Agent 等待上限 1–60 分钟（默认 10）三选一：End waiting 停等但 Agent 可能仍在跑；Request cancellation 等确认最多 30 秒、不确认则节点失败且 Agent 可能仍在跑；Cancel and retry 仅确认已停才重发（动作/计费可能重复，不确认不重试）。手动停止也发停止请求，不停就到 Agent 侧取消（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `External agent wait limit` / `set how long the node waits for the agent, from 1 to 60 minutes` / `End waiting` / `Request cancellation` / `Cancel and retry`）→ 全文见 `references/knowledge-base.md` §r1603A-5；本行仅留路由。
+- **r1603A-6** 工作流内所有外部 Agent 共享一次运行预算：从开始计时 1 小时、Human Input 暂停不计；预算耗尽时无论走到哪一步都停，即使别的 Agent 已完成，且任何节点错误处理都不生效（来源：同上 `nodes/agent.md`；逐串命中 `1 hour from the start of the run` / `not counting time paused for Human Input` / `No node's error handling applies`）→ 全文见 `references/knowledge-base.md` §r1603A-6；本行仅留路由。

@@ -7986,3 +7986,16 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★`metadata_condition` 是预留的程序化字段**：Dify 会把 metadata 条件传给外部 API，但当前没有 UI 配置入口，只能编程传入；服务端别把「UI 没得选」当作永远不会收到该参数。
 - **提升层**：工具（外部知识接口契约）／可复用 Skill（外部知识 adapter 验收清单）。触发词：Dify only passes the key、does not validate it、metadata_condition programmatic only、missing content/score、score threshold ranking。
 
+
+## r1603A-3 · 新 Agent 节点输出与选路：默认只回 text、命名输出在 task 里 `/ New output` 声明、单文件≤50MB；Output Routes 必选恰好一条，无/非法路由即节点失败（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `Each file the agent returns is capped at 50 MB` / `The agent always picks exactly one route` / `The node fails if the model's answer has no route` / `choose New output`）
+- **★默认只产出一个 `text`**；下游需要特定字段或文件时，要在 **Agent task 里打 `/` → New output** 当场命名并选类型（不要在 Output Variables 按钮下声明；外援 agent 的命名输出同理），每个文件返回上限 **50 MB**。
+- **★Output Routes 与任务同跑，不再另加分类器**：每条路由给清楚 title + description，描述可引用上游 string/number 变量使条件随运行变化；agent 总会选**恰好一条**（即使都不太匹配），所以必须写一条“其他情况”兜底。若模型回答无路由或路由名不存在，**节点失败**——要不断流就设 **Error Handling = Fail Branch** 接 fallback。精确阈值判断仍应声明输出后用 IF/ELSE。
+- **判据**：路由是“枚举 + 条件 + 兜底”，缺兜底就会在长尾任务炸节点；文件输出按 50MB 预估，超大先拆分。
+- **判重**：与 r1108B（Output Routes 枚举/只读 switch）重叠约 35%，本条增量是新 Agent 节点的 `/ New output` 声明路径、50MB 文件上限、必选一条/非法路由失败与描述可引用上游变量。**提升层**：工作流（路由兜底与输出声明）／工具（Agent 节点输出契约）。触发词：Agent task New output、50 MB file cap、Output Routes exactly one route、no route fails、Fail Branch。
+
+## r1603A-4 · 外部 Agent 输出验收：JSON 未声明 key 直接丢弃、文件无对应 file 输出即失败、Required/类型不符即失败、默认值只对 Required 的缺失输出生效（来源：同上 `nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `Keys you don't add are dropped` / `Without a matching file output, the node fails` / `File outputs don't take a default` / `the default applies only if **Required** is on`）
+- **★外部 Agent 返回 JSON 是白名单投影**：在 Output Variables 下按 key 的确切名字与值类型声明每个要用的 key，**没声明的 key 会被丢弃**；若对象没有 `text` key，删掉 `text` 或关掉 Required；只返回文件时同理。
+- **★文件输出必须早声明**：一个文件用 `file`，多个用 `array[file]`；**没有匹配的 file 输出节点直接失败**。`Required` 打开时缺该输出即节点失败；agent 返回的输出类型不符也失败。
+- **★默认值不是万能兜底**：仅当输出缺失且 Required 开启时，`Show advanced options` 里配的默认值才会顶上；**文件输出不接受默认值**，返回了一个没有 file 输出接收的文件时默认值也兜不住、节点仍失败。
+- **判据**：接外部 Agent 先按它文档声明所有必需 key/文件，再谈默认值；不要拿 Default Value 去对赌未声明文件。
+- **判重**：全库 `Keys you don't add are dropped` / `Without a matching file output` / `File outputs don't take a default` 均 0；与 r1602B-6（收结果验收默认 text、轮询终态）重叠约 25%，增量是 JSON 白名单丢弃、file 类型失败和 default 与 Required 的耦合。**提升层**：可复用 Skill（外部 Agent 输出验收清单）／工具（Dify 输出映射）。触发词：external agent output JSON dropped keys、file output required、Required default only、File outputs no default。
