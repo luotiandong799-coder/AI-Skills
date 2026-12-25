@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: 压缩输出侧冗余（模型→用户）：答案优先、去套话、工具摘要只留要点且交付不缩水（触发词 caveman mode/省 token/别唠叨）。适用：每轮默认回复，高危确认或澄清时临时恢复完整句式。不适用：输入侧大材料压缩（转 wb-context-compressor）或需详写的技术文档/论文。
-version: 1.237.2
+version: 1.237.3
 module: CI
 modules: CI
 ---
@@ -412,3 +412,4 @@ modules: CI
 - **r1600A-4** 工具调用配额按「已实际开跑」计账：跑中失败照扣，参数没校验过的未执行不扣；被拦标 Not executed（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Calls that fail while running count toward the limit, but calls with invalid arguments never run and don't count` / `each reply in the agent's chat, or each time an Agent node runs` / `blocked call shows as`）→ 全文见 `references/knowledge-base.md` §r1600A-4；本行仅留路由。
 - **r1600C-6** 查重/查冲突分成本档：完全相同与重叠不耗模型，事实冲突检查要耗系统推理模型 token，可按需关（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/maintain-knowledge-base.md；逐串命中 `Checking for conflicting facts uses tokens on the knowledge base's` / `finding identical or overlapping documents uses none` / `To skip the conflict check, turn off`）→ 全文见 `references/knowledge-base.md` §r1600C-6；本行仅留路由。
 - **r1601C-7** OTel token/cost 只在 LLM span：全量读 workflow 或节点 span 的 dify.metadata.total_tokens/total_price（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Token counts and cost appear as attributes only on LLM spans, so summing them leaves out Question Classifier, Parameter Extractor, and other nodes that call a model` / `For a run's full token count, read` / `Each node's span carries its own` / `though LLM spans still carry their token and cost attributes`）→ 全文见 `references/knowledge-base.md` §r1601C-7；本行仅留路由。
+- **r1607C-1** Dify Agent 单次运行硬上限：单次 run 满 1 小时即停（Web/Service API/Workflow 均同）且未完成回复被丢弃；每次 run 最多 500 次模型请求（重度推理与高频工具调用会更快耗尽）；回复文件上限见 r1603A-3，不重复（来源：Dify docs 2026-12-25 r1607-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md 22,358B `bc9fb54196ec`；逐串命中 `A single agent run is stopped after 1 hour, whichever access point it starts from (web app, service API, or a workflow), and the unfinished reply is discarded.` / `Every call the agent makes to its model counts toward a cap of 500 per run, so heavy reasoning and frequent tool use spend it faster.`）→ 全文见 `references/knowledge-base.md` §r1607C-1；本行仅留路由。

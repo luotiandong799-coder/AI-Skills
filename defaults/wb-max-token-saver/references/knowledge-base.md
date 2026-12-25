@@ -2761,3 +2761,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★判据：成本面板不能只对 LLM span 求和**——① 统计 run 总成本取 workflow span 的 `dify.metadata.total_tokens`/`total_price`；② 要按节点拆账取各节点 span 的 metadata；③ 发现“有模型调用但 token 为 0”先查该节点是不是非 LLM 类型的隐式模型调用。
 - **★反面**：把 `dify.span.kind=llm` 的 span token 相加当总成本，分类器/参数抽取的开销全漏。
 - **提升层**：成本核算（token/cost 取数口径）／工具（OTel 属性）。触发词：token only on LLM spans、dify.metadata、total_tokens、total_price、Question Classifier 漏计、全量 token。
+
+## r1607C-1 · Dify Agent 单次 run 的硬上限：1 小时到点即停且丢弃未完成回复、每次 run 最多 500 次模型请求（来源：Dify docs 2026-12-25 r1607-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md` 22,358B `bc9fb54196ec`；逐串命中 `A single agent run is stopped after 1 hour, whichever access point it starts from (web app, service API, or a workflow), and the unfinished reply is discarded.` / `Every call the agent makes to its model counts toward a cap of 500 per run, so heavy reasoning and frequent tool use spend it faster.`）
+
+- **★时间墙：1 小时到点直接杀，不分入口**：无论从 Web app、Service API 还是 Workflow 的 Agent node 启动，单次 agent run 满 1 小时即停止，**未完成的回复会被丢弃**（不是返回半截）；超时只能重跑或拆小任务。
+- **★调用墙：每次 run 最多 500 次模型请求**：agent 对模型的每一次调用都计入该上限，**重度推理与高频工具使用消耗更快**；超限后无法在同一次 run 内继续。→ 判据：长任务先按「1 小时 + 500 次模型调用」估算并拆步；输出截断/中途停止先分清是时间墙、调用墙还是文件上限。
+- **边界**：回复文件 50 MB 上限已在 r1603A-3 记录（本页同款 `Each file the agent sends back in a reply can be up to 50 MB`），不重述；工具调用配额（Call limit per run）是用户自设的每工具上限，见 r1600A-4，与这里的模型总调用墙不同层。
+- **判重**：全库 `stopped after 1 hour` / `unfinished reply is discarded` / `cap of 500 per run` / `500 model requests` 均 0。**提升层**：工具（运行预算评估）／工作流（长任务拆分与超时诊断）。
+- 触发词：Dify Agent run limit、1 hour、unfinished reply discarded、500 model requests per run、heavy reasoning、frequent tool use、agent 超时。

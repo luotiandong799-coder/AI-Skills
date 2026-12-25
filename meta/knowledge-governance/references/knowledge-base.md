@@ -2331,3 +2331,20 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★元数据过滤两处边界**：Automatic 模式必须选文档检索模型；**时间类型字段只能用常量过滤**（配合日期选择器），不能用变量。多库时只显示公共元数据字段（已在旧条覆盖，不重述）。
 - **判重**：全库 `Weighted Score is available only when all added knowledge bases` / `The default value is **3**` / `The default value is **0.5**` / `embedding models used in the multiple referenced knowledge bases are inconsistent` / `Time-type fields can only be filtered by constants` 均 0；元数据公共字段与大小写精确匹配旧条已覆盖，不重述。**提升层**：工具（Dify 多库检索配置）／可复用 Skill（检索质量排查清单）。
 - 触发词：Dify 多知识库、Weighted Score、High Quality、Top K 3、Score Threshold 0.5、embedding 模型不一致、Automatic 模式、时间字段常量过滤。
+
+## r1607C-2 · Dify Agent 检索三条隐性收窄：固定 Fast 检索、单 Economical 库 Score Threshold 无效、Weighted Score 需全 High Quality + 同 provider 同 embedding + 无外部库（来源：Dify docs 2026-12-25 r1607-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md` 22,358B `bc9fb54196ec`；逐串命中 `The agent always searches at Fast` / `With a single Economical knowledge base, it has no effect.` / `Weighted Score appears only when all the knowledge bases in the retrieval use High Quality indexing and the same embedding model from the same provider, and none is external.`）
+
+- **★agent 查经典知识库永远走 Fast**：原文 `The agent always searches at Fast, so a deeper retrieval depth won't help.`；排查召回时要把 agent 发出的 query 拿到 Retrieval Test 页以 **Fast** 档复测，才能拿到与 agent 相同的 chunks。→ 判据：调 retrieval depth 对 agent 无效，别把调深的测试页结果当线上预期。
+- **★只挂一个 Economical 知识库时 Score Threshold 完全无效**：原文 `With a single Economical knowledge base, it has no effect.`。→ 判据：Economical 单库召回质量差时调阈值是无动作，改查 Top K/关键词/chunk。
+- **★检索组里的 Weighted Score 比通用多库条件更严**：仅当该 retrieval 内**全部知识库都是 High Quality 索引**、**来自同一 provider 的同一 embedding 模型**、**且没有外部知识库**时才出现；缺一条就只剩 Rerank Model。→ 判据：混合检索看不到 Weighted Score，先逐项核对这三条，而不是以为功能坏了。
+- **边界**：单条 2,000 字符/整次 12,000 字符预算与 Custom query 前置见 r1018A/r1179B；关 API access 只挡已发布 agent、Build/Preview 仍可查见 r1600A-7；多库公共元数据字段见 r1019A，均不重述。
+- **判重**：全库 `The agent always searches at Fast` / `single Economical knowledge base` / `Weighted Score appears only` / `same embedding model from the same provider` / `none is external` 均 0；与 r1019A 重叠约 40%，独有增量为同 provider 同 embedding、无外部库、单 Economical 阈值无效与固定 Fast 复现法。**提升层**：工具（Dify Agent 检索排查）／可复用 Skill（召回调参前置核对）。
+- 触发词：Dify Agent always searches at Fast、deeper retrieval depth、single Economical knowledge base、Score Threshold no effect、Weighted Score same provider、none is external、agent 召回排查。
+
+## r1607C-3 · Dify 文档因不活跃被自动禁用（Sandbox 7 天 / Pro&Team 30 天，Pro/Team 一键启用）且 chunk 结构全库锁定不可改（来源：Dify docs 2026-12-25 r1607-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/manage-knowledge/maintain-knowledge-documents.md` 7,641B `7e4f92168a21`；逐串命中 `Documents that have not been updated or retrieved for a certain period are automatically disabled to optimize performance. The inactivity period varies by subscription plan:` / `Sandbox: 7 days` / `Professional & Team: 30 days` / `On Professional and Team plans, disabled documents can be re-enabled with one click.` / `Each document can have its own chunking settings, while the chunk structure is shared across the knowledge base and cannot be changed once set.`）
+
+- **★知识库会静默自动停用长期不活跃的文档**：文档在一段时间内**既未更新也未被检索**，系统会自动把它禁用（Disable）来优化性能——不是删除，但检索结果会突然少掉它。周期按套餐：**Sandbox 7 天；Professional & Team 30 天**。Pro/Team 上被自动禁用的文档可**一键重新启用**（Sandbox 不可一键恢复）。→ 判据：线上“以前能召回、现在搜不到”先看文档是否被自动 disable；低频重要文档要么定期检索/更新保活，要么纳入巡检清单。
+- **★chunk 参数可按文档设，但 chunk 结构是全库级且设定后不可改**：`Modify Chunk Settings` 排除 chunk structure（结构）；**每个文档可有自己的 chunking settings，而 chunk structure 被整个知识库共享、一旦设定不能更改**。→ 判据：建库前定好结构；同一库不能给不同文档换结构，只能拆新库。
+- **边界**：文档三态（禁用/归档/删除）、子块钩子与父/子编辑传播已在 r1018C 覆盖，本条只补**自动停用周期与结构锁定**这一独有增量。
+- **判重**：全库 `automatically disabled to optimize performance` / `inactivity period varies` / `Sandbox: 7 days` / `Professional & Team: 30 days` / `re-enabled with one click` / `chunk structure is shared` / `cannot be changed once set` 均 0。**提升层**：工作流（知识库保活巡检）／可复用 Skill（建库前结构定版）。
+- 触发词：Dify document auto disabled、inactivity、Sandbox 7 days、Professional Team 30 days、re-enabled one click、chunk structure shared、cannot be changed once set、文档静默停用。
