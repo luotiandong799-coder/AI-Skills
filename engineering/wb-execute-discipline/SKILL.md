@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: 约束多目标批处理的零省略执行与失败攻坚：逐项实跑禁静默跳过，失败换路径，≥2 次必先根因诊断。适用：用户点名一批站点/文件/清单要求「全部完成」或遇超时被拦报错。不适用：简单单步问答或常规需求澄清（转 wb-spec-driven）。
-version: 1.562.14
+version: 1.562.15
 agent_created: true
 module: EI
 modules: EI
@@ -497,3 +497,4 @@ modules: EI
 - **r1599A-2** 被委派的非交互任务不得触发首次引导或追问命名，先完成正事（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #215222）；逐串命中 `Stops delegated `openclaw agent --local` tasks from creating onboarding files in a new workspace and asking you to name the assistant instead of finishing the task`）→ 全文见 `references/knowledge-base.md` §r1599A-2；本行仅留路由。
 - **r1599B-2** 切走期间完成的发送不得清掉回来后新选的回复目标：异步完成只改自己那一代（来源：openclaw releases 2026.12.12 §Native Apps（PR #216528）；逐串命中 `Keeps the original message linked to your reply draft when you switch chats and return on iOS without closing the app.` / `If the send finishes while you’re away, it won’t clear a newer reply selection.`）→ 全文见 `references/knowledge-base.md` §r1599B-2；本行仅留路由。
 - **r1600C-8** 迁移前置校验必须逐文件过：单个超大或格式不支持的文件就让整次升级失败（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `Every uploaded file is 15 MB or smaller. A single larger file, or one in a format agent knowledge bases don't accept, fails the whole upgrade. Split or replace such files in the classic knowledge base before you start`）→ 全文见 `references/knowledge-base.md` §r1600C-8；本行仅留路由。
+- **r1609C-1** Monty 可恢复执行：快照只带解释器堆，load_session/load_snapshot 不可混用、每会话仅一个活动挂起，想分叉要恢复多份；挂载/宿主对象/os_policy 不随行，已耗执行时间不重置，不可信来源字节先验签（来源：Pydantic Monty 官方文档 concepts/snapshots，2026-12-25 r1609-C 实拉；逐串命中 `load_snapshot` / `opaque bytes` / `Mounts do not travel` / `Elapsed execution time is restored, not reset`）→ 全文见 `references/knowledge-base.md` §r1609C-1；本行仅留路由。

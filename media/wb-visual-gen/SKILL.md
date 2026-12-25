@@ -1,7 +1,7 @@
 ---
 name: wb-visual-gen
 description: 端到端执行生成类视觉任务（AI 生图/改图/视频/3D/网页前端）：先定验收标准、写 prompt、定向迭代，含反 AI 味 UI 设计基线。适用：做海报/概念图/生图/生视频/网页审美纠偏。不适用：确定性本地裁剪压缩（转 image-processor）或科研数据图（转 scientific-figure-plotting）。
-version: 1.50.0
+version: 1.50.1
 agent_created: true
 sources:
 - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -495,3 +495,4 @@ modules: PI
 ## r1298B · 说明片结构权重脊柱 / 素材矿单主线 / 技法地板 / 推镜契约（4 点，正文在 references/knowledge-base.md）
 ## r1298C · 分镜连续性三判据 / 镜头清单九字段 / 发音稿与打轴 / 逐句审批与音轨自检（4 点，正文在 references/knowledge-base.md）
 ## r1299B · 图当规格三铁律 / 像素修正阶梯 / 追问闸门 / 横幅四条硬约束（4 点，正文在 references/knowledge-base.md）
+- **r1609C-4** Demolab research-visuals 配图选型：纯文字0图/文字为主0–2/其他2–4族；表格用原生 Markdown/HTML 绝不 PNG，图表/精确数据/流程用内联 HTML/SVG 2x 截图（禁 matplotlib），生图只做无字透明抠图或参考草图、HTML 负责全部标签，交付前逐张打开验字/箭头/刻度/单位（来源：google-gemini/demolab `skills/research-visuals/SKILL.md` 1,214字符，2026-12-25 r1609-C 实拉；逐串命中 `never a PNG` / `force-device-scale-factor=2` / `text-free transparent` / `Open every final PNG`）→ 全文见 `references/knowledge-base.md` §r1609C-4；本行仅留路由。
