@@ -1,7 +1,7 @@
 ---
 name: wb-tool-governance
 description: 设计工具调用执行管线（pre/post-execute）：守卫单调只降不升、一次性放行、参数不可改写与结果替换机密边界。适用：自研工具/钩子/审批链或排查「插件打架致拦截失效」。不适用：写通用代码规范（转 rule-gate-authoring）或单技能发布（转 skill-hardline-and-curator）。
-version: 1.23.22
+version: 1.23.23
 agent_created: true
 module: EI
 modules: EI,TI
@@ -85,7 +85,6 @@ modules: EI,TI
 - **分工**：r1314C-3 管生成物交付闸与修复回执；本条管**数据通路归属与对应审查档位**。→ **提升层**：工具（通路边界按路径的机检）／工作流（改前先问这条数据出不出实例）／可复用 Skill（一问：它落在哪条通路、对应的档是哪一档）。触发词：opt-out telemetry、OTLP endpoint gate、no-operation、span allowlist、instance database、by path not by word。
 ## r1317A-1 · 已下沉 references/knowledge-base.md
 - 正文迁至 KB 同名节，SKILL.md 只留指针。
-
 ## r1317C-3 · 工具的"可见面"和"已知面"是两套：校验拼写用全集，判可用用当次可见集（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/system-prompt.md`，SHA `403cdbcb9847fc9c121bc241f47a8d8f47372d41`，2026-12-14 r1317C 经 GitHub 工具实拉全文；逐串命中 `ToolProviderResult.schemas is the model-visible set for the current assembly` / `knownNames is the provider's pre-restriction name universe used to distinguish a configured-name typo from a known tool that is deliberately hidden in this scope` / `the schemas this provider contributes to THIS assembly`；全库 `knownNames` 0 · `已知面` 0 · `隐藏工具` 0 · `tool visibility` 0 · `registry-only` 0）
 - **★两套名字集不能合并**：`schemas` = 本次装配可用的工具；`knownNames` = 限制前的名字全集。**校验"名字拼错没"用全集，判断"能不能调"用当次可见集**。→ 判据：**用可见集校验拼写 = 把"被本作用域故意隐藏的工具"报成拼写错误**。
 - **★"在全集里"不等于"现在能用"**：名字存在只证明它是已知工具，不证明本作用域给了它权限；配置合法性与运行期可见性是两件事。→ 判据：**合法配置 + 不可见 = 正确地被隐藏，不是 bug**。
@@ -498,3 +497,4 @@ modules: EI,TI
 - **r1609A-1~3** 语言级代码沙箱 Monty：VM 无宿主能力、仅三条 opt-in 注入面；worker 空环境启动+逐帧当不可信输入+按信任域复用；资源上限分桶且内存/时间超限后必须丢弃 session（来源：Pydantic Monty 官方文档 concepts/security、concepts/resource-limits，2026-12-25 r1609-A 实拉；逐串命中 `language-level sandbox` / `no ambient authority` / `external_lookup` / `empty environment` / `max_checkouts_per_worker` / `max_memory`）→ 全文见 `references/knowledge-base.md` §r1609A-1~3；本行仅留路由。
 - **r1610C-2** Lead 模式硬门禁：Alma 会话直接收权（Bash 仅 alma+文本过滤）；外部 Claude Code/Codex 用 PreToolUse 钩子按 HERDR_PANE_ID 查 leads/panes 映射，无映射即惰性放行，deny 打印理由 exit 2，Alma 不可达 fail-open；读工具放行，编辑/写入/MCP/subagent 全拒，PowerShell 按真实语法判（来源：alma docs/lead.md §Lead mode（herdr chats），r1610-C 实拉；逐串命中 `inert in every chat but those in lead mode` / `Alma unreachable → allowed (a chat is never stuck)`）
 - **r1611A-2** 插件 manifest 的 permissions 不是安全边界：安装即全部授予、未列项拒绝、显式 deny 保持拒绝，但只挡宿主 plugin API（context.*）；插件是宿主服务器进程里的普通代码，可直接用 Node fs/child_process/network，无沙箱（来源：alma docs/plugin-system-design.md §6.2/§14，33,438 B，r1611-A 经 GitHub MCP 实拉；逐串命中 `permissions gate the plugin API` / `granted when it is installed` / `ordinary code in Alma's server process`）
+## r1613B-3 · 契约解析只报声明事实：不碰端点/外链/示例，未知 YAML 标签拒收，partial 不可升级，已附证据不被后哈希替换（全文见 `references/knowledge-base.md` §r1613B-3；提升层：工具／工作流）

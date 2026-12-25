@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: 评估 Agent 执行过程与整体质量：Trace 可观测性、工具选择复盘、LLM-as-a-Judge 裁判与指标体系设计。适用：复盘一次执行、查无效步骤/未验结论或设计评测基准。不适用：仅验收单个生成文件对不对（转 wb-artifact-verification）或配置漂移体检（转 wb-harness-audit）。
-version: 1.287.6
+version: 1.287.7
 module: VI
 modules: VI
 ---
@@ -387,3 +387,4 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **r1606C-1** OTel 入站 trace 关联：仅 API 启动的 Workflow/Chatflow 可加入调用方 trace（含 new Agent node 的 workflow 永远单独 trace）；W3C `traceparent` 自动接入，否则 `X-Trace-Id` 或 `trace_id`；32 hex/UUID 才 join，≤128 位字母数字 `-` `_` 由 Dify 派生同值同 trace，其他值忽略；span 在调用方后端显示为 second root（来源：Dify docs 2026-12-25 r1606-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md 13,429B `d5d1eae565ee`；逐串命中 `always get a trace of their own instead.` / `as OpenTelemetry's HTTP instrumentation does` / `32 hexadecimal characters or a UUID` / `Dify computes a trace ID from the value` / `second root in the trace`）→ 全文见 `references/knowledge-base.md` §r1606C-1；本行仅留路由。
 - **r1606C-2** Dify tracing 采集开关按上下文换名与作用域：Agent 用 Monitoring 配置且只作用自身 runs，进 Workflow/Chatflow 后改用该 app 设置；Workflow/Chatflow 顶部叫 `Authorize App content capture` 并授权外部 Agent 发输入输出；classic Agent node 的 workflow 开关无效；外部 Agent 每次调用（含编辑器/测试）都发 trace，自身 steps 看 internal Tracing，双写调用方 provider（来源：Dify docs 2026-12-25 r1606-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/analysis.md 4,824B `8f96c5c23d0d`；逐串命中 `When the agent runs inside a Workflow or Chatflow, that app's tracing settings apply instead.` / `Authorize App content capture` / `It also lets the external agents the app calls send their inputs and outputs.` / `these switches have no effect.` / `editor runs and tests included.` / `the call also goes to the app's provider.`）→ 全文见 `references/knowledge-base.md` §r1606C-2；本行仅留路由。
 - **r1612A-3** 评分流水线重试语义：非法分析只修 1 次，仍失败存 null score；重评失败保原分析；阈值 null=照评不过滤，调用级阈值覆盖全局（来源：GitHub Thysrael/Horizon `docs/scoring.md`，5,121 B `a727b20de577`，2026-12-25 r1612-A 实拉；逐串命中 `An invalid analysis response gets one repair attempt` / `stored with a null score` / `A failed rescore keeps the original analysis` / `A threshold passed to an MCP operation overrides all configured profile thresholds`）→ 全文见 `references/knowledge-base.md` §r1612A-3；本行仅留路由。
+## r1613B-1 · 录制会话造 Agent 测试环境：coverage.reads/writes + 缺证录制提示 + smoke 只证明启动 + probe 对拍真应用（全文见 `references/knowledge-base.md` §r1613B-1；提升层：工作流／工具）

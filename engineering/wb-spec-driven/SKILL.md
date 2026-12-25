@@ -1,7 +1,7 @@
 ---
 name: wb-spec-driven
 description: 对 3 步以上实现或跨会话改造先立规约（constitution + spec 含验收与范围外），澄清缺口后再执行交付。适用：复杂编码/重构/多步工程任务。不适用：1-2 步简单修改（直接做）或纯头脑风暴追问（转 grill-me）。
-version: 1.178.3
+version: 1.178.4
 agent_created: true
 module: EI
 modules: EI,TI
@@ -494,3 +494,4 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★需求缺口不许自己补**：逐字「Don't invent requirements — that's the human's job.」→ 先查既有先例；没有先例就**停下问**，并给 2–3 个选项与各自代价，而不是挑一个默认执行。
 - **★冲突要显式摆出来**：规格说 A、代码里是 B 时，不要静默择一；写成"冲突 + 三个选项（按规格／按现状／请裁决）"，把决定权交回。
 - **判重**：`内联计划` 0 处、`Executing unless you redirect` 0 处；库内 `wb-spec-driven` 已有规格漂移审计，本节增量为**计划三行 + 默认继续 + 缺需求停问 + 冲突三选**。**提升层**：可复用 Skill（计划模板）／工作流（需求澄清关口）。触发词：inline plan、Executing unless you redirect、不发明需求、冲突三选。
+## r1613B-2 · 接口契约库存身份三元组：operation_id 随 artifact 变、operation_key 跨修订、declared_id 可重复；共享 Path Item 不可按 source_pointer 去重（全文见 `references/knowledge-base.md` §r1613B-2；提升层：工具／工作流）

@@ -1808,3 +1808,10 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★需求缺口不许自己补**：逐字「Don't invent requirements — that's the human's job.」→ 先查既有先例；没有先例就**停下问**，并给 2–3 个选项与各自代价，而不是挑一个默认执行。
 - **★冲突要显式摆出来**：规格说 A、代码里是 B 时，不要静默择一；写成"冲突 + 三个选项（按规格／按现状／请裁决）"，把决定权交回。
 - **判重**：`内联计划` 0 处、`Executing unless you redirect` 0 处；库内 `wb-spec-driven` 已有规格漂移审计，本节增量为**计划三行 + 默认继续 + 缺需求停问 + 冲突三选**。**提升层**：可复用 Skill（计划模板）／工作流（需求澄清关口）。触发词：inline plan、Executing unless you redirect、不发明需求、冲突三选。
+
+## r1613B-2 · 接口契约库存的三个身份：artifact 内 operation_id、跨版本 operation_key、可重复 declared_id；共享 Path Item 不能按 source_pointer 去重（来源：GitHub `morluto/rea` `docs/api-contracts.md`，SHA `277ecae6fbaf74a1afbea3fbb4213e4aa42c4ab7`，2026-12-25 r1613-B 经 GitHub MCP 实拉；逐串命中 `operation_key` / `declared_id` / `source_pointer` 全库 0）
+- **★三个 ID 各管一段，不能混用**：`operation_id` 是 **artifact-scoped**（同一文件加一行注释/改 digest 就会变，不能跨修订关联）；`operation_key` 是精确 **method + path**，用于跨修订对齐声明；`declared_id` 是文档里的 `operationId`，可选、**不保证唯一**。→ 判据：**跨版本比较用 operation_key，文档内定位用 operation_id，展示/搜索才用 declared_id**。
+- **★共享 Path Item 会一源多路径，去重会丢路径**：`/first` 与 `/second` 同引 `#/components/pathItems/Shared` 且都声明 `GET + operationId: listItems`；按 `declared_ids:["listItems"]` 单查会得到 2 行（同 `source_pointer`、不同 path/operation_key/operation_id）；要选 `/second` 必须 `declared_ids + paths` 交集；**按 source_pointer 去重会把两个真实端点删成一个**。→ 判据：库存主键是 `(method, path)`，不是声明指针。
+- **★过滤不能把身份/来源/未知态过滤掉**：`fields` 只选业务列；`identity`、`source_pointer`、`state`、`unknown reason` 始终随行保留；过滤数组按交集语义，空数组选不中任何行；分页耗尽只说明“已选行取完”，不代表全量完整。
+- **★summary 与 complete bundle 的 ID 语义不同**：脚本若直接读 `normalized_result.operations` 必须 `--detail complete`；CLI 把完整合同放进 bundle，所以对 `summary.evidence_id` 再查询会返回 `invalid_request`，应使用 `parent_evidence_id`（MCP 保存的摘要亦同）；后续选页走 `inspect_analysis_view` 的 retained-evidence 源，不重读文件重建行。
+- **判重**：`operation_key` / `declared_id` / `source_pointer` 全库 0；与一般 OpenAPI lint 或 spec-driven 的验收条款不同，本条独有是**契约清单的身份模型与共享节点去重陷阱**。**提升层**：工具（API 合同库存/对比）／工作流（跨版本对齐）／可复用 Skill（接口清单核对）。触发词：operation_key、declared_id、artifact-scoped operation_id、Path Item reference、source_pointer dedupe、parent_evidence_id。
