@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.14.26
+version: 1.14.27
 module: KI
 modules: KI
 ---
@@ -442,3 +442,4 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★"缓存"不是免网络的借口**：`"cached"` 搜索在**无限制轮次**走实时访问；受限轮次才只能用缓存。→ 判据：别把 cached 当默认省流量策略，它对结果新鲜度没有承诺。
 - **★受监督会话先选模型才有搜索**：模型未定之前完全没有 hosted 搜索，需先选模型再重试。→ 判据：排障顺序是先看"这轮有没有选定模型"，再怀疑搜索服务。
 - **判重**：`never both` 全库 2 处均在 hermes 会话生命周期（投递与续答互斥），与检索源无关；`allowedDomains` 到 `can't be bypassed` 的组合未落过；重叠约 20%。**提升层**：工具（搜索源互斥配置）／工作流（降级判定顺序：安全约束 > 可用性）。触发词：hosted vs managed search、never both、allowedDomains、cached search、supervised chat。
+- **r1602B-1** Agent 知识库访问边界：Chatbot/legacy Agent/Text Generator 搜不了；关 Workflow access 停全部工作流（含测试），关 API access 同时断已发布 Agents 与 Service API；Coding Agent 走 MCP Connector（按语义、只选开了 Personal agents 的库、可 token `KNOWLEDGE_MCP_TOKEN`）或 Dify CLI（像文件夹浏览、只精确词、不语义），撤权在下一次请求生效（来源：Dify docs 2026-12-25 r1602-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge-base/use-knowledge-in-apps.md`；逐串命中 `Chatbot, legacy Agent, and Text Generator apps can't search an agent knowledge base` / `always at the Fast retrieval depth` / `The same switch cuts off the Service API` / `browses documents like files in folders` / `Allow members to connect personal agents`）→ 全文见 `references/knowledge-base.md` §r1602B-1；本行仅留路由。
