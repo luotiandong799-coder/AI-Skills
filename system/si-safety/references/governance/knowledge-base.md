@@ -2342,3 +2342,241 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - 独点2：TLS 1.3 强制 (EC)DHE 握手、移除静态 RSA 密钥传输，并引入 key update 支持会话内续密钥；与之相对，rfc 的扩展密钥更新进一步限制单密钥加密数据量
 - 独点3：边界：PFS 保护「已录密文的事后解密」，不防当下中间人冒充、不防端点被攻陷后读明文；需配证书透明度、短时会话票据与端点安全
 - 来源标注（2026-12-23）：https://tlswg.org/tls-key-update/draft-ietf-tls-extended-key-update.html；https://tlswg.org/tls13-spec/rfc9846.html；https://www.ssh.com/academy/ssh/session-key?hs_amp=true；https://mailarchive.ietf.org/arch/browse/tls/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1573B-3 · 撤权要沿"排队 / 在跑 / 待发"三条路一起生效：失去操作权后排队任务即失败、已跑的可取消、待发回复不再出（来源：docs.openclaw.ai `releases/2026.11.5`，217,949 词，2026-12-24 r1573B 一手实拉；逐串命中 `Stops queued native subagents from waiting for a slot after the Gateway sees that a channel requester has lost operator access` / `Queued work reports an error, including work from scheduled commands, and affected subagents already running can be cancelled` / `The Gateway also withholds pending command replies when the command removes its requester's access`）
+- **★撤权的生效点有三个，缺一个就漏**：**排队中**（立刻失败并报错，不再等槽位）、**运行中**（可被取消）、**待发结果**（回复扣留不外发）。判据：**撤权不是"下次再验证"，是当场把三条路都断掉**。
+- **★排队任务失败要"报错"而不是"静默消失"**：请求方要知道自己为什么没等到结果——`queued work reports an error`，包括来自**定时命令**的排队工作。
+- **★"拒绝派发"和"回收已有"是两件事，必须都做**：停掉排队只挡住未来的活；**已在跑的子代理要显式取消**，否则它会带着旧权限跑完并留下产物。
+- **★权限判定要落在"发起者"身上，且能在执行期复核**：撤的是**请求方的操作权限**，不是"这条命令本身"；同一命令换个有权的人发起仍可执行。
+- **★判据**：撤权后检查三处——队列里还有没有它的活、跑着的还有没有它的进程、待发列表里还有没有它的回复。
+- **判重**：`operator access` 2 处均为 `r946C-1` 语境（浏览器 profile ≈ operator access，讲的是权限面而非撤权传播）· `follow-on work` 0 · `撤权` 31 处多为 scoped credential 回收语境、未覆盖"排队即失败 + 待发扣留"三路。重叠约 25%。**提升层**：工具（撤权传播面）／可复用 Skill（三路检查）。
+- 触发词：撤权传播、排队即失败、在跑可取消、待发扣留、按发起者判权、执行期复核。
+
+## §r1574B-1 · 外送前的"结构归约"：把抓包降到骨架再给模型，秘密值替换之外还要拦住秘密进标识符（全文见 `references/knowledge-base.md` §r1574B-1，本行仅留路由）
+- 要点（来源：GitHub `kalil0321/reverse-api-engineer` README（SHA `c39db3c6906b75e424c424cae016a9c5af5a5064`，MIT，2026-12-24 r1574B 经 GitHub 工具实拉；逐串命中 `reduces it to its structure: methods, routes, header, cookie and field names, and value types` / `Credentials, cookies, tokens and personal values are replaced before anything else sees them` / `A credential seen anywhere in the capture is also kept out of every name` / `The reduction keeps names that read as structure...can still reach the model` / `It keeps only the requests to allowed_origins, and lists the other sites it left out` / `A settings file that cannot be read refuses every run`）：给模型前先把流量**降成骨架**（方法/路由/头与 cookie 的字段名/值类型），**凭据、cookie、token、个人值在任何东西看到之前替换**；**捕获里出现过的凭据还必须排除在所有命名之外**；白名单只留目标源、**把被丢弃的站点列出来**让人决定是否放行；**策略配置读不出来就拒绝全部运行**（无法确认是否要求隔离＝不许跑）；残余风险（小写用户名出现在 URL 路径、人名做 JSON 键）必须写在交付说明里。提升层：工具（归约器）／工作流（外送前置检查）／可复用 Skill。
+
+## r1580B-1 记住的批准不得跨权限域复用
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词）；逐串命中 `remembered approval for a native model`）：管理员对某个**原生模型**记住的批准，是给“这个模型”的，不是给“任何会话”的通行证——不能让 agent 拿它把受限会话提升为 Full 访问或关掉沙箱。→ 判据：**批准条目必须带对象与权限域**（哪个资源、哪个会话级、可授予的最大权限）；跨域调用一律重新审批；“曾经批准过”只能加速同一域内的同一动作。**提升层**：工具（批准条目建模）／工作流（跨域重审）。触发词：remembered approval、native model、restricted chat、Full access、disable sandbox。
+
+## r1581A-3· 审批策略读配置时有两条静默失效路径：旧快照未归一、agent ID 省略跳过通配（来源：同上，逐串命中 `unnormalized legacy snapshots ignoring migrated ` `agents.default` `security` `ask` `askFallback` `skipping wildcard settings when the agent ID is omitted`）
+
+- **★策略失效不报错，只变宽**：① 旧版配置快照没归一 → 迁移过来的 `agents.default` 的 `security` / `ask` / `askFallback` **被忽略**；② 调用时**省略 agent ID** → 通配符设置被跳过。两种都是“找不到就用默认”，而默认往往比用户设的更松。
+- 判据：**解析策略前先归一到当前 schema**（含 legacy 快照与“省略 ID ⇒ 用通配/default”补全）；**任何解析不到、字段缺失、类型不符 → 走最严档并显式告警**，不允许回落默认继续跑。
+- 落地用例两条必写：**“只给通配设置、调用时不带 ID”**、**“拿着上一版配置快照启动”**——这两条不测，等于策略只在理想路径上生效。反例：把策略读取写成 `get(id, default_allow)`。
+- **提升层：工具（策略解析 fail-closed）／可复用 Skill（配置迁移校验项）**。触发词：exec approval、policy resolution、legacy 配置、通配符、fail-closed、迁移校验。
+
+## r1582B-1 · 安全拦截不得用“换个模型再试”绕过，被拦原文仍留在历史里（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops OpenClaw trying another model when a plugin blocks a chat message` / `The original text stays in chat history and could be sent later` / `Start a new chat to leave it behind` / `A model you select during the check takes effect on the next message instead` / [#230619]）
+
+- **★拦截之后不许自动重试，尤其不许换模型重试**：插件判定某条消息违规后，原文**仍留在会话历史里**，并且**以后还可能被发出去**。原文给的出路只有一条：**开新会话把它留在后面**。→ 判据：**“拦住了”不等于“清掉了”**；拦截是拒发一次，不是删除。
+- **★换模型＝绕过安全判定**：同一个 prompt 在 A 模型上被拦、换 B 模型可能就过。所以拦截必须是**消息级终态**，不是“这条路由不行换下一条”。检查期间选的模型**从下一条消息才生效**，不许当成本条的绕行手段。
+- **★残余风险要显式交出**：被拦原文还在历史里这一事实，必须让用户知道（否则下一条相关消息会把它再带出来），并且只能由“新会话/清历史”这类显式动作消除。
+- **判据**：看到“拦截后自动 fallback 到另一个模型/供应商”，先问这是**可用性重试**还是**安全检查被绕过**；后者一律禁止。
+- **提升层**：工具（拦截终态）／工作流（残余原文的处置）／可复用 Skill（拦截后四问）。触发词：插件拦截、换模型重试、fallback、原文仍在历史、开新会话。
+
+## r1583A-2 · 工作区里可写的配置不得决定宿主的执行面与凭据面
+
+（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段；Yarn 四键与 managed Git worktree 两条）；逐串命中 `YARN_NPM_AUTH_TOKEN`／`GIT_SSH_COMMAND`／`managed Git worktree`）
+
+- **实证四例（同一版集中修）**：①Yarn 的 `YARN_REGISTRY`、`YARN_NPM_REGISTRY_SERVER`、`YARN_NPM_AUTH_TOKEN`、`YARN_NPM_AUTH_IDENT` 由 workspace `.env` 提供时**一律忽略**，要求移到启动环境或 `$OPENCLAW_STATE_DIR/.env`；②可写沙箱工作区**不得选择在宿主上执行的命令**（托管 Git worktree 设置期间）；③仓库本地 SSH 命令与凭据助手要移到**全局** Git 配置，或用 `GIT_SSH_COMMAND`；④拉取失败时**可用缓存的默认分支并告警**，但补全 partial clone 的缺失对象仍需真实凭据。
+- **★判据一句话**：**仓库是数据，不是配置**——凡“能改变宿主执行什么命令、用哪套凭据、从哪里下包”的设置，都不许由仓库内可写文件提供。
+- **★这三样是最常被忽视的提权通道**：包管理器 registry 与 auth token（供应链投毒）、Git 的 ssh 命令与凭据助手（拉代码即执行）、worktree/hook 类命令（编排期执行）。它们都不在“代码审查”视野里，却都在“读仓库”时就生效。
+- **★三层落地**：读取时**忽略**（fail-closed，不是警告后照用）→ 迁移到**启动环境 / state dir**（不在仓库里）→ 升级时给**迁移提示**（否则用户静默失效，比报错更糟）。
+- **验收问法**：把仓库整体换成一个恶意克隆，宿主会不会执行它指定的命令、用它指定的 registry、取它指定的凭据？答“会”就是缺口。
+- **提升层**：工具（配置来源的可信边界）／工作流（供应链面）／可复用 Skill（工作区配置审查清单）。触发词：`.env`、registry、credential helper、worktree、GIT_SSH_COMMAND。
+
+## r1583C-2 · 持久授权四条硬条件：单次弹窗、未答复不落盘、超时回落逐次审批、需重启才生效
+
+（来源：docs.openclaw.ai/releases/2026.12.15（Security · Approving commands 段，Always allow 授予条）；逐串命中 `at most once per chat and runtime`／`Denial, no answer or no approval route saves nothing`／`ten seconds`）
+
+- **实证**：owner 全权会话里，插件审批人可以对一个**自动启用的 host-only ACP runtime** 选“Always allow”，一次就跳过原生动作提示、原生沙箱与工具限制（跨该 agent 的合格会话与 owner 自动化）；限制条件是：**每会话每 runtime 每 Gateway 进程最多问一次**；**拒绝、无答复、没有审批通道 —— 什么都不保存**；**激活超过 10 秒则本轮回落到逐动作审批**；配置热载关闭时需**重启 Gateway 才生效**。
+- **★四条硬条件**（持久授权缺一条就变成“默认放行”）：
+  1. **单次弹窗**：只在明确的一次交互里问，不许后台静默续期；每会话每 runtime 至多一次，问过就不再骚扰。
+  2. **未答复＝不授予**：拒绝/沉默/没有可用审批通道，一律不落盘。默认必须是“没答就是没批”。
+  3. **超时回落**：授予流程超过阈值（此处 10 秒）没完成，**本轮退回逐动作审批**，不许“先放行、稍后补授权”。
+  4. **生效条件写清**：需重启才生效的，必须在授予时就告诉用户，否则用户以为已经生效。
+- **★本质**：持久授权是**把逐次判断换成一次性判断**，所以它必须付出更高的透明度代价——弹窗频率可以降，可见性不能降。
+- **★反面**：静默续期、沉默视为同意、超时视为成功、生效条件不写 —— 四条里任何一条，都会把“审批”退化成“通知”。
+- **提升层**：工具（授权生命周期）／工作流（授权四问）／可复用 Skill（持久授权检查表）。触发词：Always allow、常驻授权、grant、审批超时。
+## r1585B-2 · 自动创建的子容器必须继承父级策略：首条消息不得跳过父级限制
+
+（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `Discord skipping the parent channel’s tool restrictions and sender rules on the first message in an automatically created thread`）
+
+- **实证**：自动建出来的子线程，第一条消息不走父频道的工具限制与发送者规则——等于给攻击者一条“靠建子容器绕过父策略”的路径。
+- **★判据：策略继承是默认值，不是可选项**——子容器的有效策略 = 父级策略 ∩ 子级追加，只允许更严，不允许更松。
+- **★首条消息是最危险的一条**：创建者往往就是被发起方，若首条放行，后面继承再严也没用；继承判定必须在首条之前生效。
+- **★验收要覆盖“自动创建”路径**：手工建子容器通常测了，自动创建（有人@我、新建 thread）这条最容易漏。
+- **★推广**：临时工作区、子会话、sandbox 分支都属同类——凡系统自动派生出的新作用域，先继承再谈追加。
+- **提升层**：工作流（策略继承）／工具（作用域派生）。触发词：子容器、自动创建、继承父策略、首条消息、绕过限制、更严不更松。
+
+
+## r1586A-2 · 审批记录属于状态后端：换存储必须同步迁移审批表并跑"批准→执行"端到端（来源：openclaw releases 2026.12.14 §Native Apps（PR #223774）；逐串命中 `Fixes macOS nodes failing to read command approvals or run approved commands when OpenClaw stores its state in PostgreSQL` / `failing to read command approvals`）
+
+- 批准/授权记录不是"本地小文件"，它就是状态的一部分；把状态从本地搬到外部库（PostgreSQL）时**审批表必须一起搬**，否则出现"批过了读不到、批准了却跑不了"。
+- 判据：换存储后端后跑一次**批准→执行**端到端（不是只看审批列表能不能打开）。
+- 禁止双写分裂：审批记录只能有**一个权威源**；缓存可留但必须可重建、带来源标记，不得两边都可写。
+- 迁移后单独校验**待决审批（pending）不丢**——在途审批丢失最危险，人会以为"还没人批"。
+- **提升层**：工具（状态迁移）／工作流（换后端验收清单）。触发词：command approvals、state in PostgreSQL、审批迁移、单一权威源。
+
+## r1587B-4 · MCP 授权名单按名字匹配，撞上工具别名就能拿到名单外的工具（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Fixes CLI agents getting access to tools outside their MCP grant when a granted name matched a tool alias`）
+
+- **grant 里写的名字撞上别名 → 匹配成功、放行的是另一个工具**：CLI agent 的 MCP grant 是名字清单，若清单中的名字同时是某未授权工具的别名，匹配就把名单外的工具带进来了。
+- **规则**：授权比对只认 canonical tool id（服务名 + 工具全名）；alias／显示名／短名一律不参与允许判定；解析到多个就拒绝（歧义不是放行）。
+- **判据**：构造"grant 名 = 某未授权工具的别名"用例必须拒；给工具加别名/改显示名不影响已授权范围。
+- **与 r1581C-2 分工**：那条管目标解析重名即失败；本条管授权名单被别名放大，重叠约 25%。
+- **提升层**：工具（授权匹配）／可复用 Skill（名字解析检查项）。触发词：MCP grant、tool alias、授权名匹配、别名越权、canonical tool id。
+
+## r1588A-1 · shell 审批要绑到真正跑的那一份：解释器、包装器路径、参数、工作目录核不清就失败，不弹窗（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Keeps shell approvals tied to the script and arguments that actually run. / Check the interpreter, wrapper path, arguments and working directory. / A private interpreter may need separate approval. / Some commands offer only Allow once or Deny, and uncertain commands can fail before a prompt. / Review unattended jobs after upgrading because OpenClaw may stop them if it cannot verify the launcher or working directory.`）
+
+- **审批绑定的不是脚本名，而是「真正要跑的那一份」四元组**：解释器 + 包装器路径 + 参数 + 工作目录。任一项核不准（找不到 launcher、确认不了 cwd），命令**在弹窗之前就失败**，不会退化成「先放了再说」。
+- **私有解释器要单独批准**：自带或非标准路径的 interpreter 不能被旧批准覆盖。部分命令只给 `Allow once / Deny`（不给常驻 Allow），因为它的可验证性不足以沉淀成规则。
+- **升级后要复查无人值守任务**：旧版下「看起来批过」的定时/后台命令，可能因无法核验 launcher 或工作目录而停跑——升级后先跑一遍排障，别等它静默停。
+- **判据**：给一条待批命令，能写出这四元组且与将要执行的进程一致才放行；写不全就转一次性允许或拒绝。**与 r1573C-2 分工**：那条管白名单文本 vs 求值后行为的缺口（变量赋值/算术求值）；本条管审批键要覆盖「谁来执行、在哪个目录执行、经谁包装」。**与 r1515B-1 分工**：那条讲执行前重审参数快照，本条补齐解释器/包装器/工作目录三项。重叠约 30%。
+- **提升层**：工具（审批键定义）／可复用 Skill（审批面检查清单）。触发词：shell approval、interpreter、wrapper path、working directory、Allow once、审批四元组。
+
+## r1589A-2 · 启动批准不覆盖节点强制权限；换 runtime 的备份也要满足原会话限制（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Launch approval does not override them` / `The command stays blocked, and the backup must meet the session’s restrictions`）
+
+- **事实 1**（#230884）：Codex 会话在配对设备/云节点因 managed permissions 指向错误工作区而起不来时，修法是让**节点强制执行**配置的只读 / 工作区可写 / 命名配置规则——原文 "Launch approval does not override them"；并建议用可信节点 + 独立低权账号。
+- **事实 2**（#231129）：受限会话在启动前拦下自定义 Antigravity 命令时，可以让另一 runtime 上配置的备份模型来接答；但**命令保持被拦**，且备份必须满足该会话的限制。
+- **★判据：授权不能走旁路升级**——① 用户点过「批准启动」≠ 放开权限（批准只解决"能不能起"，不解决"能干什么"）；② 回退到备用模型/运行时只换「谁来答」，不换「允许做什么」，降级路径必须继承原会话的全部限制。
+- **判重**：`launch approval` 0 命中；`backup must meet` 0 命中。与 r1542B-1（工具策略整轮降级）分工：那条讲策略写错时能力面怎么塌，本条讲批准与回退都不得放宽权限。
+- **提升层**：安全边界（权限继承）／工作流（回退路径）。触发词：launch approval、managed permissions、backup model、restricted session。
+
+## r1589C-5 · 旁问起不来要释放占住的 operator 权限；缓存提示读不到要关掉挂起请求（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Releases operator permissions held for a side question if it fails to start.` / `OpenClaw also closes the pending request when it can’t read a cached prompt.` / `The original error still appears. The change grants no additional access to tools or models.`）
+
+- **事实**（#229585）：为一次旁问（side question）临时占住的 operator 权限，如果这次旁问没起来，必须释放；OpenClaw 读不到缓存提示（cached prompt）时也会关闭那条挂起请求。原来的报错仍照常显示；这项改动不授予任何额外工具或模型访问。
+- **★判据：临时授权与挂起请求都要有失败出口**——起不来/读不到就释放/关闭，别留悬空权限位；释放不等于扩权。
+- **提升层**：安全治理（临时权限的生命周期）／工具（pending request 清理）。触发词：operator permissions held、side question、fails to start、cached prompt、pending request。
+
+## r1590C-6 · 频道内交互只认该频道名单与 owner，DM 授权不等于频道授权（来源：openclaw releases 2026.12.8 §Security and Privacy；逐串命中 `Fixes Slack interactive shortcuts, buttons, and modals in channels with an explicit `users` list allowing DM-authorized senders who are excluded from that channel.` / `Only users on the channel list or configured `commands.ownerAllowFrom` owners can now trigger those channel interactions.`）
+
+- **事实**（#215474）：Slack 频道的交互快捷键、按钮、弹窗，如果频道设了显式 `users` 名单，过去会放行「私信（DM）已授权但不在该频道名单内」的发送者。现在只有该频道名单里的用户，或 `commands.ownerAllowFrom` 配置的 owner 才能触发这些频道交互。
+- **★判据：授权按「上下文最严」算——DM 授权 ≠ 频道内授权**；频道内动作看频道 allowlist ∪ owner 例外，之外一律不触发。
+- **提升层**：安全治理（上下文作用域授权）／工作流（多通道权限核验）。触发词：channel `users` list、DM-authorized senders、commands.ownerAllowFrom、channel interactions。
+
+## r1592B-6 · 受管目录本身不再等于可信：本地文件夹/skills.sh/自定义源的来源警告与 before_install 检查照跑（来源：openclaw releases 2026.12.12 §Skills（PR #218430）；逐串命中 `A managed folder alone no longer makes a skill trusted / configured `before_install` checks for skill dependencies from local folders`）
+
+- **事实**（#218430）：恢复了对本地文件夹、skills.sh 与自定义注册表来源技能依赖的来源警告与已配置的 `before_install` 检查；仅凭「在受管文件夹里」不再让一个技能被当成可信。
+- **★判据：信任看来源与检查结果，不看存放位置**——把技能放进受管目录只是管理动作，不是信任背书；本地来源也要走同样的来源警告与安装前检查。
+- **提升层**：安全治理（技能供应链）／工具（安装前钩子）。触发词：managed folder、no longer makes a skill trusted、before_install、local folders、skills.sh、custom registries。
+
+## r1593B-5 · 只读检查不必再问；变更只做用户要求或已批准的（来源：openclaw releases 2026.12.15 §Skills（PR #212488）；逐串命中 `The `healthcheck` skill now tells agents to run read-only checks you requested without asking again and to make only changes you requested or approved`）
+
+- **事实**（#212488）：`healthcheck` 技能现在要求 agent：用户要求的**只读检查直接跑、不必再问**；**只做**用户要求或已批准的变更。
+- **★判据：审批门槛按可逆性分档**——① 只读、用户已点名要的检查：直接执行并回报，别为无害读操作反复确认；② 写操作/变更：严格限定在用户要求或已批准的范围内，不顺手扩项。
+- **提升层**：工作流（审批分档）/ 治理（最小变更）。触发词：run read-only checks you requested without asking again、only changes you requested or approved、只读免问、变更限授权。
+
+## r1594A-5 · 只有以该聊天常规工具权限启动的后台命令，结束后才可在同聊天引导回复（来源：openclaw releases 2026.12.15 §Messaging（PR #221802 / #222362）；逐串命中 `if you started the command with the chat’s usual tool permissions / If OpenClaw cannot verify those permissions or the task had restricted access / your follow-up normally waits for a separate reply`）
+
+- **事实**（#221802/#222362）：后台命令结束后，只有当这条命令是以**该聊天的常规工具权限**启动时，用户才可以在同一聊天里引导 agent 的可见回复；如果**无法核实这些权限**，或该任务的访问权限**受限**，用户的跟进通常要**等下一轮单独回复**。
+- **★判据：能把新指令送进「正在收拾的回复」，前提是权限没降级**——① 引导（steer）等于给在飞回复追加输入，必须确认上下文权限仍是该聊天常规水平；② 权限受限或核验不了就拒绝并入，让跟进等下一轮，宁慢不乱；③ 不要因为「同在一个聊天」就默认权限相同。
+- **提升层**：安全边界（权限感知的引导）/ 可复用 Skill（引导前核权）。触发词：usual tool permissions、cannot verify those permissions、task had restricted access、waits for a separate reply。
+
+## r1594B-5 · 受限 Antigravity 会话只有隔离掉其原生工具与定制后才可免同意启动；隔离失败就停（来源：openclaw releases 2026.12.15 §Models and Providers（PR #218002 / #218250）；逐串命中 `can start without native runtime consent when OpenClaw can isolate them from Antigravity’s own tools and customizations / If isolation fails, OpenClaw stops rather than starting an unrestricted session / log folder for the verification link`）
+
+- **事实**（#218002/#218250）：受限的 Google Antigravity 聊天与子代理，在 OpenClaw 能把它们与 Antigravity 自己的工具、定制**隔离开**的前提下，可**不经原生运行时同意**直接启动；**隔离失败时 OpenClaw 停住**，而不是开一个不受限会话。若 Google 在隔离会话里要求账号验证，诊断会把验证链接指向**该会话的 logs 目录**。前提：标准 `agy acp` + Antigravity CLI 1.5.25+、已登录、保持默认 permission mode、state 目录在 Git 仓库之外。
+- **★判据：豁免同意的前提是「能力被真正摘除」**——① 隔离是条件不是理由：能隔离才免同意，隔不掉就停，不开无限制会话；② 验证链接从会话日志里找，不重走一条未隔离的登录；③ 状态目录别放进 Git 仓库。
+- **提升层**：安全边界（隔离换同意）/ 工具（Antigravity 接入）。触发词：without native runtime consent、isolate them from Antigravity’s own tools、If isolation fails stops、verification link、logs directory。
+
+## r1594C-2 · 检查过图片 ≠ 授权外发：截图要显式挂附件，生成图仍自动发（来源：openclaw releases 2026.12.15 §Security and Privacy（PR #223890）；逐串命中 `no longer shares images just because it inspected them / screenshots need an explicit attachment while generated images still send automatically / MEDIA:`）
+
+- **事实**（#223890）：Codex 不再因为「看过」某张图就把它带出去分享——截图必须**显式挂为附件**（自动回复里用 `MEDIA:<path>`，或发消息时用 `media` 字段），而**生成的图片仍自动发送**。
+- **★判据：区分「读入上下文」与「对外发送」两个动作**——① 被读取/检查过的文件仍是私有，默认不外发；② 截图等既有材料要发，必须显式引用；③ 自己生成的结果可默认发出（属于本次产出）。别把「我看过」当「我可以转出去」。
+- **提升层**：安全边界（私有图片，读≠发）。触发词：no longer shares images just because it inspected them、screenshots need an explicit attachment、generated images still send automatically、MEDIA:。
+
+## r1595A-4 · 发送前再核对一次收件人：准备摘要期间权限被撤也要拦住（来源：openclaw releases 2026.12.12 §Web UI（PR #219902）；逐串命中 `rechecks the recipient before sending, even if you revoked access while it prepared a detailed summary`）
+
+- **事实**（#219902）：批量活动期间漏告警和设置被卡的情况减少；OpenClaw 在**发送前会再核对一次收件人**——即使你在它准备详细摘要的过程中撤销了访问权，也照样拦下。
+- **★判据：权限判定要卡在「动作发生前一刻」**——① 准备工作（生成摘要/组装内容）耗时长，期间权限可能变；② 发送前重查收件人，防的是 TOCTOU（检查时还有权、发送时已无权）；③ 开始时的授权不能当结束时的通行证。
+- **提升层**：安全边界（发送前复核）/ 工作流（长任务权限二次确认）。触发词：rechecks the recipient before sending、revoked access while it prepared a detailed summary。
+
+## r1595B-5 · 一次性拒绝不变成长期拒绝；重复批准只在同聊天×同 agent×同动作类型、最多 30 分钟内有效（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #219042）；逐串命中 `A one-time denial no longer becomes a standing rejection / repeat approvals cover the same agent and action type in that chat for up to 30 minutes`）
+
+- **事实**（#219042）：Classic ACP 聊天现在可逐次批准/拒绝单个动作，而不是无提示直接失败；没有授权审阅者时仍按非交互设置；重复批准只覆盖**该聊天里的同 agent、同动作类型**，最多 **30 分钟**；Antigravity 的警告在 approve-reads 下仍需复核；**一次性拒绝不再变成长期拒绝**。
+- **★判据：一次拒绝只针对这一次**——① 「拒绝」不能被记成永久拉黑（下次要再问）；② 「记住」的范围要窄：同聊天 × 同 agent × 同动作类型 × 限时 30 分钟；③ 没有合格审阅者就回到预设的非交互策略，不能跳过审批。
+- **提升层**：安全边界（审批粒度与时效）/ 可复用 Skill（审批状态机）。触发词：approve or deny individual actions、repeat approvals cover the same agent and action type、up to 30 minutes、one-time denial no longer becomes a standing rejection。
+
+## r1596A-5 · 没存储权限就不发消息做 embedding/保存；被跳过的捕获不跨重启（来源：openclaw releases 2026.12.18 §Memory（PR #229067）；逐串命中 `sending messages for embedding or saving them when the agent lacks permission to store memories or doesn’t report its available tools`）
+
+- **事实**（#229067）：可选记忆自动捕获（LanceDB auto-capture）在 agent **没有存储记忆的权限**或**未报告可用工具**时，不再把消息发去 embedding 或保存；已有记忆保持不变。要求本轮有 `memory_store`；被跳过的出现仅当仍在 capture 历史保留期内有效，不跨插件重启，允许的新一轮可重新捕获。
+- **★判据：先验权限再外发**——① 对外发消息做 embedding=数据出口，权限不明/缺失时默认不发；② 不靠「事后拒绝」兜底，而是发之前查本轮工具清单（缺 `memory_store` 即跳过）；③ 一次性跳过不是永久标签，权限恢复的新轮可再捕获，但别假设跳过状态能跨重启。
+- **提升层**：安全边界（数据出口前置校验）/ 工具（记忆捕获开关）。触发词：sending messages for embedding、lacks permission to store memories、doesn’t report its available tools、memory_store on that turn、capture history。
+
+## r1596C-1 · 审查期间脚本变了就拒批；login/interactive shell 把脚本当单个纯命令跑时只给 Allow once / Deny（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224827）；逐串命中 `Rejects local scripts that change during review in new Codex and Gateway approval prompts / runs the script as one plain command without shell operators, the only choices are Allow once and Deny`）
+
+- **事实**（#224827）：新的 Codex 与 Gateway 审批提示会**拒绝审查期间发生改动的本地脚本**；当 POSIX login 或 interactive shell 把脚本当作**单个纯命令（无 shell 运算符）**运行时，只提供 **Allow once / Deny** 两档。技术细节：已有的精确命令 Gateway 规则与定时任务的长期授权跳过此新检查；删掉匹配规则或撤销授权即恢复逐次审查；Codex 先套已存规则再弹提示。
+- **★判据：批准的必须就是将要执行的那份**——① 审的是脚本内容，审查期间文件变了 = 批的和跑的不是同一个（TOCTOU），直接拒；② 无法拆开看全的（login shell 包脚本）不给长期授权，只给一次性/拒绝；③ 既有豁免（精确规则、定时长期授权）要知道存在，想强制复审就得撤。
+- **提升层**：安全边界（审批一致性）/ 工具（审批档位）。触发词：change during review、Allow once and Deny、one plain command without shell operators、standing grants。
+
+## r1597A-3 · 保护性维护/续跑更新开工前重查权限：已撤销就停在动手前（来源：openclaw releases 2026.12.18 §Web UI（PR #227557）；逐串命中 `Rechecks permission before offline Doctor maintenance or a resumed profile update begins, so a revoked request stops before any protected work starts.`）
+
+- **事实**（#227557）：离线维护（Doctor）或**恢复的配置更新真正开工前，会再查一次权限**——这样**已被撤销的请求会在任何受保护工作开始前停下**。
+- **★判据：批准不是一劳永逸**——① 长流程/跨会话恢复的写操作，**动手前重查一次授权是否仍有效**；② 授权在排队、等重启、恢复期间可能被撤回，**以开工那一刻为准**；③ 已撤销：原地停止并说明「权限在等待期间被撤销」，不续跑、不部分执行。
+- **提升层**：安全边界（授权时效）/ 工作流（长流程恢复）。触发词：Rechecks permission before、a resumed profile update begins、revoked request stops before any protected work starts。
+
+## r1597C-6 · 删除对象要按真实 ID 指认：显示名被截短后可能指到另一个 agent（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223507）；逐串命中 `Prevents a display name from being shortened into another agent’s ID during deletion. Use the agent’s actual ID, even when forcing deletion.`）
+
+- **事实**（#223507）：删除时曾把**显示名截短后当成另一个 agent 的 ID**；修复口径：**即使强制删除，也必须用对象的真实 ID**。
+- **★判据：破坏性操作只认完整 ID**——① 删除/覆盖/强删前，对象标识一律取**实际 ID**（不取标题、显示名、截短前缀）；② 名似而 ID 不同 = 两个对象，**宁可停下核对也不删**；③ 强删（force）不是放宽对象匹配的理由。
+- **提升层**：安全边界（破坏性操作目标）/ 可复用 Skill（执行纪律）。触发词：display name from being shortened into another agent’s ID、Use the agent’s actual ID、even when forcing deletion。
+
+## r1598B-3 · 没指定来源聊天的新会议（如命令行发起）不带主聊天历史；从某聊天发起才用该聊天历史（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #228907）；逐串命中 `Keeps your main chat history out of new meetings started without a requesting chat / Meetings started from a chat still use that chat’s history`）
+
+- **事实**（#228907）：**不经由某个聊天发起的新会议**（例如从命令行启动）**不再带入主聊天历史**；**从某个聊天里发起的会议**仍使用**该聊天**的历史；已经复制进既有会议的历史保持不变。
+- **★判据：上下文继承要「显式指定才带」**——① 新会议若没有 requesting chat，就没有「该带哪份历史」的依据，默认**不带**任何主会话历史；② 由某聊天发起 = 显式指定来源，只带那一份；③ 隐私边界：主聊天的内容不该因为「顺手开个会」流进另一条会话；已复制的历史不回改，清理要另做。
+- **★自查**：任何「新会话/新会议/新线程」的初始化，默认上下文为空；带历史必须记录来源会话 ID，而不是取「最近活跃的主会话」。
+- **提升层**：安全边界（会话间上下文隔离）/ 可复用 Skill（新会话初始化默认值）。触发词：requesting chat、meetings、main chat history、command line、session isolation。
+
+## r1598C-3 · API 入口用所选 agent 的对话与工作区，跑模型前拒绝属于别的 agent 的会话（别名解析后再校验，冲突返 403）（来源：openclaw releases 2026.12.16 §Plugins and Integrations（PR #226209）；逐串命中 `Chat Completions and Responses now use the selected agent’s conversation and workspace instead of the default agent’s / Both reject sessions owned by another agent before running the model`）
+
+- **事实**（#226209）：Chat Completions 与 Responses 两个入口改用**所选 agent 自己的对话与工作区**，不再落到默认 agent；两者在**跑模型之前**就拒绝**属于另一个 agent 的会话**。会话别名若解析到别的 agent 的已存会话，返回 HTTP `403`；Responses 续接保留原对话，并仍拒绝冲突的 session key。
+- **★判据：多 agent 之下，「用哪个 agent」要贯穿会话与工作区**——① 入口没指定就落到默认 agent，会让 A 的会话数据被 B 的配置或工作区处理（串台）；② 归属检查放在**跑模型之前**，别等副作用发生；③ 别名与续接是绕过检查的常见路径——解析后再校验归属，冲突给出明确拒绝（403）。
+- **★自查**：任何以 session ID 或 alias 为参数的 API，先查该 session 的 owner 是否等于本次所选 agent，再读历史或调模型。
+- **提升层**：安全边界（跨 agent 会话隔离）/ 工具（入口归属校验）。触发词：selected agent、default agent、owned by another agent、session alias、HTTP 403、workspace。
+
+## r1600A-2 · 外援 agent 轨迹开关是日志可见性闸门：测试时仅自己可见，发布后能看到应用日志的人都能看（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `only you can see the steps from that test` / `Steps from calls in a published app are visible to anyone who can view the app's logs` / `If the steps may hold data that not everyone with access to those logs should see, leave Tracing off`）
+
+- **事实**（Dify external-agents 文档 §See What an Agent Did，2026-12-25 实拉）：打开 **Tracing** 后可见外援 agent 每次调用做了哪些步骤（如调了哪些工具），在测试结果与工作流运行的 TRACING 页签中展示。**你在概览页或编辑器里测试时，只有你能看到该次测试的步骤；但已发布应用里的调用步骤，对任何能查看该应用日志的人都可见。** 若步骤可能含不应被这些日志读者看到的数据，文档明确要求保持 Tracing 关闭。
+- **★判据：轨迹/追踪开关是数据可见范围切换，不是纯调试选项**——① 打开前先问「轨迹里会有哪些工具入参/结果/检索内容」，以及「发布后谁有权限看应用日志」；② **测试期可见范围 ≠ 发布后可见范围**，测试时只自己可见不能作为可长期开启的依据；③ 可能含敏感数据 → 默认关，或脱敏后再开；关掉前已产生的轨迹也要按发布面日志权限评估。
+- **★反面**：测试时开着看得很方便就留着上线 → 工具入参里的客户信息/内部字段对所有日志查看者暴露。
+- **提升层**：安全边界（可观测性数据暴露面）／工作流（发布前评审项）。触发词：Tracing、TRACING tab、published app logs、trace steps、keep Tracing off。
+
+## r1600B-1 · 共享 IP 策略一改全生效且不用重新发布：改一条策略等于同时改所有绑定应用的线上入口（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Changes affect all apps using the policy and take effect without republishing`）
+
+- **事实**（Dify IP Access Control 文档，r1600-B 实拉）：IP 策略在 **Settings > IP Policies** 管理，可被同一工作区多个应用共用；编辑 **Allowlist** 并 Save 后，**改动影响所有使用该策略的应用，且无需重新发布即生效**。
+- **★判据：共享策略是活依赖，不是应用配置的快照**——① 改一条共享 IP 策略等于同时改所有绑定应用的线上入口，**没有「发布到某个应用」这道确认门**；② 改前先列出该策略的消费者（哪些应用/哪些访问入口），评估每个的预期；③ 影响面不同的应用用不同策略，别为省事全绑一条；④ 无发布门意味着写错立即生效，改完马上用允许网段与外部网段各测一个入口。
+- **★反面**：只想着给应用 A 加办公网 IP，保存后把共用同一策略的对外应用 B 也锁死/放开；以为改完还要重新发布才算数，错过回滚窗口。
+- **提升层**：安全边界（共享策略爆炸半径）／工作流（无发布门变更）。触发词：IP policy、Allowlist、affect all apps、without republishing。
+
+## r1600B-2 · 删共享 IP 策略=永久撤掉全部绑定应用的防护；暂停只停用且保留设置（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Deletion is permanent and removes IP protection from all apps using the policy` / `While paused, IP restrictions stop applying, but your settings are kept`）
+
+- **事实**（Dify IP Access Control 文档，r1600-B 实拉）：**删除 IP 策略是永久的，并会移除所有使用该策略的应用的 IP 防护。** 在应用的 Access Control 里关掉 **Restrict by IP address** 即暂停：**暂停期间 IP 限制不再生效，但设置保留**，重新打开开关即恢复。
+- **★判据：共享安全控件优先用可逆的「暂停」，别用不可逆的「删除」**——① 删除是跨应用 fail-open 且无撤销，删错一条策略=所有绑定应用一起裸奔；② 暂停同样等于防护当前不生效——暂停不等于安全，只适合短时排障并要有恢复提醒；③ 想撤某应用的防护用其 Access Control 解绑/暂停即可，不必删全局策略；④ 删前清点消费者与替代方案。
+- **★反面**：为了临时放过一个应用去删共享策略 → 其余应用同时失去 IP 防护且无法恢复；把开关关掉后忘了恢复，以为「策略还在所以还有防护」。
+- **提升层**：安全边界（可逆处置）／运维（共享资源删除影响面）。触发词：Delete an IP Policy、permanent、removes IP protection、paused、settings are kept。
+
+## r1601A-4 · Webhook 测试用独立 test URL 隔离测试数据与生产数据（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/webhook-trigger.md；逐串命中 `For testing purposes, always use the test webhook URL to keep test data separate from production data`）
+
+- **事实**（Dify Webhook Trigger .md 原文）：测试时**始终使用 test webhook URL**，以把测试数据与生产数据分开；测试未发布的 webhook 还需先点 `Run this step` / 试跑整条流程进入监听态，否则外部请求不会被捕获。
+- **★判据：测试 URL 与生产 URL 是两个数据域，不要拿生产入口做联调**——① 测试期用 test URL，避免测试订单/测试消息写进生产日志或触发生产下游；② 切生产前核对已发布 URL，并确认目标触发器已发布；③ 与既有 r1026C（未发布需监听态）、r1030C（n8n 测试/生产两套注册）互补：本条是 Dify 明示的 test URL 数据隔离域，避免联调数据写进生产记录。
+- **★反面**：为图省事直接打生产 webhook 做联调 → 测试数据混入生产记录、真实用户收到测试通知，事后难清理。
+- **提升层**：安全治理（测试/生产隔离）／工具（发布前环境核对）。触发词：test webhook URL、test data separate from production、测试数据隔离、webhook 联调。
+
+## r1601B-1 · 发布 Web App 默认公开：任何拿到 URL 的人都能访问，先限网再分享（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `Web apps are public by default` / `Anyone with the URL can access them` / `To limit web app access to trusted networks`）
+
+- **事实**（Dify Web App Settings .md 原文）：**Web app 默认是公开的**，任何拿到 URL 的人都能访问；要限制访问可配置 IP access control，把访问限制在可信网络。发布前官方检查单明确要求确认访问设置与目标受众匹配。
+- **★判据：未加访问控制的 Web App URL 等同公开能力入口**——① 分享链接前先判断内容/工具是否允许任何持链者使用；内部用途先加 IP 访问限制或改为私有渠道；② 演示/客户应用可用公开链接，但不要在其中挂私密知识库或写操作；③ 发出去前按“链接被转发给陌生人”做最坏假设复核。
+- **★反面**：把内部检索/审批 Web App 链接发群里当“仅内部用”，实际任何拿到 URL 的人都能开。
+- **提升层**：安全治理（发布面访问边界）／工作流（分享前检查单）。触发词：web apps public by default、anyone with the URL、IP access control、web app 公开、分享链接前确认受众。
+
+## r1601C-1 · OTel trace 原样携带输入输出与 prompt 且不脱敏密钥，只能发往允许存储该数据的后端（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Traces carry each run's inputs and outputs, prompts included, and Dify doesn't mask values that look like secrets` / `Send them only where that data may be stored`）
+
+- **事实**（Dify OpenTelemetry 集成 .md 原文）：trace **原样携带每次运行的输入、输出（含 prompt）**，且 Dify **不会对看起来像密钥的值做脱敏**；官方警告只能发到允许存储这些数据的后端。
+- **★判据：把 tracing 后端当作与生产数据库同级的敏感数据域**——① 接入前确认厂商/自建后端的存储、保留期、访问权限合规，公开试用/个人账号别接含密钥或个人信息的 prompt；② 业务代码层面先在调用模型前遮掉敏感字段，别指望 Dify 自动脱敏；③ 给不同 app 设不同 Service name，方便按敏感级别分流后端（同一 app 一次只能发一个 provider）。
+- **★反面**：把含 API Key/客户资料的运行 trace 发到免费 SaaS 观测平台，等于把明文密钥复制一份到第三方。
+- **提升层**：安全治理（可观测数据外发边界）／工具（OTel 接入审查）。触发词：OpenTelemetry trace 敏感数据、doesn't mask secrets、prompts included、trace 后端合规。
+
+## r1601C-2 · 关停/删除 Tracing 只取消待发重试，在途 Agent 运行仍按旧设置发完（Remove 也不拦）（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Turning tracing off or switching the app to another provider cancels any tries still pending` / `still finish sending with the settings they started with` / `Agent runs already under way don't follow, since they keep the settings they started with`）
+
+- **事实**（Dify OpenTelemetry 集成 .md 原文）：关闭 tracing 开关或切到别的 provider，会取消**仍在等待重试的 trace**；但**已经在途的 Agent 运行仍会用启动时的设置把 trace 发完，即使已点 Remove**。同样，故障时把 Endpoint 改到备用地址，在途 Agent 运行也不会跟随新设置。
+- **★判据：Remove 是删配置，不是在途任务的紧急刹车**——① 发生数据误发时，先在后端吊销凭证/封禁出口才是即时止损，Remove 后仍可能收到已开跑 Agent 的 trace；② 切备用 Endpoint 后要按旧端点继续观察一段时间，确认在途 run 排空；③ 验证停发要等所有在途 Agent 结束并在新/旧后端都查一遍。
+- **★反面**：点了 Remove 就认定不再外发，结果旧端点仍持续收到在途 Agent 的敏感 trace。
+- **提升层**：安全治理（外发止损语义）／工具（配置删除 vs 在途流量）。触发词：Remove tracing、in-flight Agent runs、even after Remove、旧设置继续发送、standby endpoint。

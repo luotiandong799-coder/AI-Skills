@@ -1797,3 +1797,53 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - 独点2：双机制按 SOA 分工：短 SOA（<250–400ms）主要由自动扩散激活（Collins & Loftus 1975）驱动、不耗注意；长 SOA 叠加预期生成与语义匹配的受控策略，相关对比例（RP）与掩蔽会显著调节效应
 - 独点3：落地：上下文线索与术语一致性会预激活相关记忆，提升检索速度但也会让无关近义项更易被误认；关键检索需防「语义邻近＝内容相同」的假匹配
 - 来源标注（2026-12-23）：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020；https://www.sciencedirect.com/science/article/abs/pii/S0911604415000044?via%3Dihub；https://www.sciencedirect.com/science/article/abs/pii/S0001691801000749?via%3Dihub；https://sciencedirect.com/science/article/pii/S0028393201000495 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1588B-4 · 破坏性开关（替换已有文件）不得顺手重置用户已排除的范围勾选（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps excluded collections unchecked when you turn on Replace existing files during a memory import in the Control UI.`）
+
+- **场景**：知识导入界面里，用户先勾掉了几个不打扰的集合，再打开「Replace existing files」（覆盖已有文件）——结果被排除的集合又被勾上、一起被替换。
+- **规则**：破坏性模式开关只改「写入方式」，**不动用户已经做出的范围选择**；覆盖模式打开时反而要更醒目地保留排除态（甚至把被排除项灰显+标注「不会动」）。
+- **判据**：任何「模式开关 × 范围选择」的复合表单：切换模式前后，范围选择的每一项必须原样；越危险的动作越不允许顺带抹掉保护性设置。**判重**：Replace existing 0 命中 · 排除勾选 0 命中。重叠约 10%。
+- **提升层**：工作流（导入前复核排除集）／工具（表单状态隔离）。触发词：Replace existing files、excluded collections、破坏性开关、导入范围。
+
+## r1588B-5 · 删除私聊的「遗忘」要跨会话生效：同一联系人新开聊也不进 Remember，但这不等于删存档（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps deleted private chats out of Remember across conversations when the same contact starts a new chat. Regular memory search can still find retained transcripts if session search is enabled. / This does not erase archived transcripts or change retention settings.`）
+
+- **删除私聊后，同一联系人**开一个新会话时，旧私聊内容不得被「跨会话记忆（Remember）」再带出来——**遗忘的键是对人/对话题，不是对那一条会话 ID**。
+- **但要说清边界**：它不擦除已归档的 transcript、也不改留存策略；若开启了会话搜索（session search），常规记忆搜索仍能找到保留的转写——「不进 Remember」与「搜得到」是两件事，不能对外宣传成「已彻底删除」。
+- **判据**：做隐私/记忆删除时列出三档：① 跨会话注入面（Remember/摘要）② 全文检索面（transcript 搜索）③ 归档存储本身；删除声明覆盖哪一档就写哪一档。**判重**：跨会话遗忘 0 命中。与 §r1588B-4 同源不同面：那条管导入范围，本条管删除的传播维度。重叠约 10%。
+- **提升层**：工作流（删除传播与边界声明）／可复用 Skill（三档删除清单）。触发词：deleted private chats、Remember、same contact new chat、session search、retention。
+
+## r1591A-1 · 检索成功的回包只把结果给模型：backend/timing/命中数这类诊断走结构化 debug 字段，别混进给模型看的文本（来源：openclaw releases 2026.12.8 §Memory；逐串命中 `Removes backend, timing, and hit-count diagnostics from the text sent to the model on successful `memory_search` calls while keeping results, warnings, citations, and structured `details.debug` diagnostics intact.`）
+
+- **事实**（#217008）：成功的 `memory_search` 调用，从发给模型的文本里删掉了 backend、timing、hit-count 诊断；结果、警告、引用照留，结构化 `details.debug` 诊断原样保留。
+- **★判据：诊断信息 ≠ 给模型的上下文**——排障要的耗时、后端名、命中数只放进结构化 debug 字段（给日志/UI 看）；进模型的只有「结果＋警告＋引用」。否则每命中一次就白烧一段上下文，还会诱导模型去解读「为什么只命中 3 条」。
+- **提升层**：工具（检索回包分层）／工作流（上下文减噪）。触发词：memory_search、hit-count diagnostics、details.debug、diagnostics、上下文噪声。
+
+## r1592B-2 · 只读了一部分不算学完：部分读完的会话不得标完成，没变化的会话也不得反复重审（来源：openclaw releases 2026.12.12 §Memory（PR #217707）；逐串命中 `marking partially read chats as complete / repeatedly reviewing unchanged conversations`）
+
+- **事实**（#217707）：通过 Codex 等插件做对话学习时，不再把「只读了一部分」的会话标记为已完成，也不再反复复审没有变化的会话。
+- **★判据：学习进度的完成位只能由「全量读完」置位**——部分读完标完成会让剩余内容永远漏掉；没有变化还重复审是白烧预算。进度账本记「读到哪」，不是「碰过就算」。
+- **提升层**：工作流（学习进度账本）／可复用 Skill（增量学习判据）。触发词：partially read chats as complete、unchanged conversations、conversation learning、完成位。
+
+## r1593B-6 · Gateway 读成功≠agent 能用 memory_search/memory_get（取决于所选 provider）（来源：openclaw releases 2026.12.15 §Memory（PR #205205）；逐串命中 `The memory guide explains why a successful Gateway read does not mean your agent can use `memory_search` or `memory_get` with the selected provider`）
+
+- **事实**（#205205）：memory 指南专门解释了：**Gateway 读成功**（读得到 Gateway 的配置/状态）并**不意味着** agent 在所选 provider 下**能用 `memory_search` 或 `memory_get`**。
+- **★判据：连通/读取成功 ≠ 工具可用**——诊断记忆工具缺失时，要分开查「Gateway 能不能读」与「当前 provider 是否把这两个工具给 agent」；别把前者当后者的证据。
+- **提升层**：工具（记忆工具体验）/ 诊断（可用性分两层查）。触发词：successful Gateway read、does not mean、memory_search、memory_get、selected provider。
+
+## r1593C-5 · scratch notes 保存=全文替换：太长放不进 prompt 时先用 scratch_get 读全再替换（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #206848 / #219257）；逐串命中 `When a scheduled job’s scratch notes are too long for the prompt, the agent now gets instructions to read them in full with `scratch_get` before replacing them / Saving scratch notes replaces all their text, so include any existing notes you want to keep`）
+
+- **事实**：定时任务的 **scratch notes 保存是全文替换**——想保留旧内容就必须把它们一起写回去（#219257）；当 scratch notes **长到放不进 prompt** 时，agent 会收到指示：**先用 `scratch_get` 读全，再替换**（#206848）。
+- **★判据：覆盖写接口必须先读全再写**——① 明确「保存 = 替换所有文本」，不是追加；② 内容超过 prompt 预算时，不能凭记忆或截断版重写，先 `scratch_get` 拿全文；③ 写回时把想保留的旧笔记包含进去。
+- **提升层**：工具（scratch notes 接口语义）/ 工作流（读全再覆盖写）。触发词：scratch notes、replaces all their text、too long for the prompt、scratch_get、read them in full before replacing。
+
+## r1596A-3 · 记忆更新：改最新匹配的事实而非另存第二条；匹配不唯一先问是哪条（来源：openclaw releases 2026.12.18 §Memory（PR #225646）；逐串命中 `update the latest matching fact instead of saving a second answer / ask which record you mean if the match is unclear`）
+
+- **事实**（#225646）：Knowledge agent 被引导为**更新最近匹配的事实**，而不是把新答案再存一处变成两条；**匹配不明确**时先问用户指哪条记录。
+- **★判据：先查同后写新**——① 收到更正先检索已有事实，命中就原地更新；② 直接追加=同一事实两版并存，召回时互相打架；③ 模糊匹配（多条都像）不要擅自选，先问清记录。
+- **提升层**：工作流（记忆写入防重）/ 可复用 Skill（记忆维护）。触发词：update the latest matching fact、instead of saving a second answer、ask which record you mean、match is unclear。
+
+## r1599B-5 · 慢速记忆保存不得吞掉回复：保存与回复解耦，完成或超时后回复照常继续（来源：openclaw releases 2026.12.12 §Memory（PR #214672）；逐串命中 `Fixes replies disappearing in long chats when a slow local model takes several minutes to save memories.` / `The reply can continue after the save finishes or times out.`）
+
+- **事实**（#214672）：长对话里慢速本地模型存记忆要花几分钟时，回复会消失；修复后回复可在保存**完成或超时后**继续。
+- **★判据：持久化不是回复的阻塞前置**——① 可见回复与 memory save 解耦，不让保存耗时决定回复是否发出；② 保存设超时上限，超时就跳过或稍后补存，不丢已生成的回复；③ 区分状态（保存中/已存/超时未存），超时不能伪装成已保存。
+- **★反面**：把「存记忆」串行 await 在回复发送之前，慢模型几分钟不返回，回复超时消失。
+- **提升层**：工作流（保存与回复解耦）/ 工具（超时上限）。触发词：slow local model、save memories、reply can continue、after the save finishes or times out。

@@ -5,18 +5,14 @@ version: 2.32.0
 module: CI
 modules: CI
 ---
-
 # CI · 上下文工程与预算（Context Intelligence）
 
 > 本技能是 13 模块中 **CI（上下文智能）** 的载体。完整经验日志在 D 盘：`D:\腾讯AI\WorkBuddy数据\module-memory\CI\MEMORY.md`。关联子技能（长期默认运行）：`defaults/wb-context-compressor`、`defaults/wb-max-token-saver`、`defaults/wb-ponytail`。
-
 ## 一、核心认知
-
 - 有效上下文窗口是任务复杂度的函数，非标称容量：检索类可扛几千 token，排序 / 摘要类 400–1200 即崩；退化静默无报错（实测 ~40% fill 开始跳过旧规则）⇒ 预算须显式告警、按最重操作测窗口。
 - 规则上限按条数不按行数：~200 条 ceiling（system prompt 已占 ~50），超出后遵守率约 70% 且与文件长度无关；**必须每次成立的约束放确定性 hook 而非 advisory context file**；规则增退役成对。
 
 ## 二、触发与协作
-
 - 何时加载：长上下文任务开工前估预算；调 prompt caching 命中率异常时；要不要把某规则改成 hook 时；多 agent 并发设计缓存策略时。
 - 与 EI（执行）：预算约束影响计划拆解粒度；与 OI（编排）：缓存税是 agent 调度成本项。
 
@@ -29,7 +25,6 @@ modules: CI
 > 学习轮/来源条目共 47 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1348B-1 · 提示分三个分区的唯一理由是"最长前缀复用"：与目录绑定的块必须压到分区末尾（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/prompt-assembly.md`，SHA `f51608d4bbb2a8a1c4693788bc52cc84df879c76`，2026-12-15 r1348B 经 GitHub MCP 实拉全文；逐串命中 `The cached system prompt is assembled as three ordered tiers` / `stable` / `context` / `volatile` / `Inside the context tier the shared project files come before anything naming the current worktree` / `Sessions of one project running in different git worktrees then share a prompt prefix covering the whole context block, instead of stopping at the first cwd-dependent line` / `the runtime environment block always ends the volatile tier`；全库 `volatile` 10 处均为日志/状态形容词，`worktree 相关` 0）
-
 - **★三层有明确职责**：stable（身份、工具/模型指导、编码作业简令）→ context（调用方 system message、项目指令文件、git 工作副本快照、操作者指令与平台提示）→ volatile（技能索引、记忆快照、用户档案快照、外部记忆块、时间/会话/模型行、运行环境）。
 - **★共享块必须排在"指名当前目录"的行之前**：否则同一项目的两个工作副本从第一行路径起就分叉，缓存只能复用那一小截；**工作副本快照是全篇唯一真与目录绑定的块**，压到最后。
 - **★两个收尾规则**：无工作副本快照时会话把尾部指导留在 stable；运行环境块**永远收尾** volatile。
@@ -37,7 +32,6 @@ modules: CI
 - **判据**：多副本/多分支并行的场景下"缓存命中率莫名低" ⇒ 先看提示里第一处随目录变化的行在第几段。**提升层**：工具（缓存前缀）/工作流（提示分区排序）。触发词：three ordered tiers、stable/context/volatile、worktree-dependent line、shared prefix、runtime block ends volatile。
 
 ## r1349A-5 · 逐轮增量压缩用「频率旋钮」付缓存账：默认关、按轮计费、按前缀折扣自己量（来源：同上 `micro-compaction.md` 实拉；逐串命中 `off by default` / `compression.micro_compact: true` / `rewrites already-sent history, which breaks the provider prompt-cache prefix every turn` / `micro_compact_every_n_turns` / `Values below 1 are clamped to 1 rather than silently disabling the feature` / `The counter advances per turn, not per committed pass` / `one big episodic break instead of a tiny break every tool iteration` / `there is no equivalent reclaim-size gate` / `that cost is real, it is not universally worth paying`）
-
 - **★每趟改写已发送历史 = 从改写点起前缀缓存作废**：开启后是**每轮破一次缓存**，而批量压缩是**每次压缩才破一次**。这与"每 5–10 轮批量更新一次摘要"的老经验正好相反，两者不是替代关系而是**账单分布不同**。
 - **★它没有"回收量门槛"，只有"频率旋钮"**：`micro_compact_every_n_turns`（1=每轮；5=五轮一破、回收率也降到五分之一），语义上等价于把破缓存变稀；**n<1 夹到 1**，不许用 0 静默关闭。
 - **★计数器按"轮"推进，不按"成功趟"推进**：没有可吸收内容的空轮也推进 cadence，所以节奏不会被卡死。
@@ -45,7 +39,6 @@ modules: CI
 - **判据**：想开逐轮压缩前先算三件事：前缀多大、缓存折扣多深、会话多长；算不出就别开。**提升层**：工作流（成本分布）／可复用 Skill（压缩开关决策）。触发词：micro_compact_every_n_turns、每轮破缓存、频率旋钮、opt-in、回收量门槛不存在。
 
 ## §r1378G · 上下文投毒 Context Poisoning（CI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378G_上下文投毒.md`）
-
 - **独点1 · ** 上下文投毒=窗口里的一个幻觉变成后续每一轮的 ground truth：模型自己生成就信任它，错误静默复合，直到输出自信地错在某个从未真实的事上。与 Context Rot（随长度退化）、Lost-in-the-Middle（首尾过注意）不同——投毒是内容错误被自我确证，长度不长也会发生。
 - **独点2 · ** ★防御靠 grounding 与可执行真值：检索内容要显式锚定指令（无锚定模型常忽略检索退回训练知识）；Executable Ground Truth——正确性依赖精确逻辑时把真值放可执行代码而非散文或手写期望值，模型可绕脚本但脚本拥有答案。
 - **独点3 · ** 写入侧隔离：sub-agent 各持聚焦上下文只回摘要，一个被污染的窗口不带偏全局（代价是 token 更多）；工具描述即上下文——说清何时用/何时不用而非只说做什么；否定约束『别做 X』比看起来弱（激活对禁用物的注意且不给前路），只留作硬停止。
@@ -53,7 +46,6 @@ modules: CI
 > 来源：contextpatterns.com/patterns（Context Poisoning / Grounding / Executable Ground Truth / Negative Constraints，2026-12-16） · AWS Builder Center《What Is Context Engineering for AI Agents?》（2026-12-16） · TRM《Context Engineering for Agents: Write, Select, Compress, Isolate》（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
 
 ## §r1381G · Ring Attention 环形注意力（CI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1381G_RingAttention.md`）
-
 - **独点1 · ** ★块计算不变性 → 把长序列沿设备维拆分：每设备持一块 query，块间成环传递 KV 块，KV 通信与块注意力计算完全重叠；上下文长度随设备数线性扩展，无需近似注意力亦无额外通信/计算开销（Liu/Zaharia/Abbeel arXiv 2310.01889）。
 - **独点2 · ** 实证：TPUv4-512 上 512× 于基线、可达 >1 亿 token；LLaMA-13B 微调到 512K 在 line retrieval 长上下文仍高准确率，优于 GPT3.5-turbo-16K/Claude-2-100K 于扩展长度。
 - **独点3 · ** ★与已有上下文技术分工：PagedAttention(r796H) 管显存分页、MQA/GQA(r802C) 管 KV 头共享、前缀缓存(r846A) 管复用；Ring Attention 管跨设备序列并行扩上下文，是正交维度。局限：需底层优化（Triton/Pallas）才能最优性能；块计算比块传输慢才无重叠开销。
@@ -61,7 +53,6 @@ modules: CI
 > 来源：arXiv:2310.01889 Ring Attention with Blockwise Transformers（v1/v3/v4 abs+HTML 一手） · arxiv.org/abs/2310.1889 交叉引用。判重：全库 0 命中，四态=增。
 
 ## §r1382A · NSA 原生稀疏注意力（CI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1382A_NSA原生稀疏注意力.md`）
-
 - **独点1 · ** ★三分支门控混合 = 压缩(cmp)抓全局 + 选择(slc)保细粒度 + 滑动窗口(win)管近端，o*_t=Σ_c g_c^t·Attn(q_t,K̃_c^t,Ṽ_c^t)，门控由 MLP+sigmoid 出，靠 N_t≪t 保稀疏；最小样本式块化选择复用压缩分支中间分数避免额外开销。
 - **独点2 · ** 硬件对齐是分水岭：Triton kernel + Group-Centric Data Loading 把同 GQA 组所有 query head 载入 SRAM，消除 H2O(只解码稀疏)/MInference(只预填充)/Quest(GQA 访存仍高) 的理论-实测落差；端到端可训练使推理期稀疏不掉点。
 - **独点3 · ** 实证须带阶段与分母：64k 上解码 11.6×/训练前向 9.0×/反向 6.0×，非任意长度普适倍率；与 H2O/KIVI/前缀缓存正交，管的是原生可训练分层稀疏结构；MoBA 是同日另一路线不可混报。
@@ -69,7 +60,6 @@ modules: CI
 > 来源：arXiv:2502.11089（一手） · 腾讯云开发者逐字公式 · 百度百科 NSA · 腾讯网 2025-02-18。判重：全库 0 命中，四态=增。
 
 ## §r1385A · BigBird / Longformer 固定稀疏注意力模式（CI · 2026-12-16 实拉；全文 `references/r1385A_BigBird与Longformer.md`）
-
 - **独点1 · 三种固定稀疏模式**：Longformer=滑动窗口(每 token 看左右 w/2，带状 O(n·w))+膨胀滑窗(空洞卷积思想，层数 l 视场指数增长)+任务全局([CLS] 或 question token 看全部/被全部看)；BigBird=滑窗+全局 token+随机注意力(每 token 随机关注若干远距位置，使信息传递图连通)，三者融合才接近/超 BERT-base。
 - **独点2 · 复杂度与理论保证**：Longformer 把 O(n²)→O(n·w)；BigBird 全局 token 使长程 O(N√N)→O(N)、序列长 8×(512→4096)，且★证明保持标准注意力通用近似能力与图灵完备性——标准注意力能算的它都能算。
 - **独点3 · 与已有节分工**：vs FlashAttention=IO-aware 精确注意力分块实现(改计算方式/不掉点)，本条改连接结构；vs NSA(r1382A)=原生可训练动态分层稀疏(压缩+选择+滑窗三分支)，本条是固定/规则稀疏静态路线；vs Ring Attention(r1381G)=跨设备序列并行扩上下文，本条是序列内连接稀疏化。报"支持长上下文"须带稀疏模式/复杂度/是否保表达力/能否自回归解码四项。
@@ -116,7 +106,6 @@ modules: CI
 - 来源：Press/Smith/Lewis《Train Short, Test Long》arXiv:2108.12409 摘要与被引页（Google Scholar，1.3B/1024→2048/11% 快与省/ICLR 2022）· yeasy/llm_internals《4.4 ALiBi 与其他相对位置方案》（公式/2^(−8i/h)/8 头窗宽 9–1179/T5-NoPE-分层混合对照）· algorithm.tamnd.com《Attention with linear biases》（偏置不乘 1/√d_k/伪码/几何级数斜率）· marovi.ai《ALiBi Positional Bias》（双向对称偏置/BLOOM/MPT/Replit 采用/长程检索被抑制）· AI Understanding《ALiBi 位置偏差》（MPT-7B-StoryWriter 84k token/远距压制）· 大数据文摘中文解读（WikiText-103 曲线/Early Token Curse/滑窗反例）。均 2026-12-18 检索。
 - 判重：`ALiBi` 在 CI 正文 0（`knowledge-base.md` 命中是 attention sink 节的 "ALiBi contiguous bias" 词面、非独立方法论）；`线性偏置`/`Train Short Test Long` 全库 0 专节；与 §r859B YaRN（RoPE 插值路线）、§r872C LostInTheMiddle（位置偏差现象）分工不复用 ⇒ 净新，四态=增。豆包自留地 0 落地。
 
-
 ## §r1414A · RetNet 保留网络：指数衰减替代 softmax，一机制三范式（CI · 2026-12-18 实拉；全文 `references/r1414A_RetNet保留网络.md`）
 
 - **独点1 · 三范式同源等价，按场景切而非三个模块**：RetNet（arXiv:2307.08621，微软亚研院+清华）用多尺度保留（retention）替代自注意力——把 softmax 换成距离指数衰减 `D_nm=γ^(n−m)·1[m≥n]`，位置进复数空间（xPos）。并行式 `Retention(X)=(QKᵀ⊙D)V` 吃满 GPU 训练；循环式 `S_n=γS_{n−1}+K_nᵀV_n`、`Retention(X_n)=Q_nS_n` 每步更新固定状态、**O(1) 推理且无 KV cache**；分块循环式块内并行、块间传状态、长序列 O(N)。三者数学等价、性能一致，只是算法形态。判据：7B/8k 解码 8.4×、内存省 70% 必须挂"模型规模+序列长度+基线配置"三栏，把 retention 说成 attention 小技巧是 category error。
@@ -137,14 +126,12 @@ modules: CI
 - **与既有 CI 条目分工**：LLMLingua(§r763B) 是提示侧硬删、KIVI/H2O-SnapKV 是 KV 侧量化剪枝、gisting(§r779B) 是软 token 学习表征——IB 是统一理论目标，前几者是实现手段；PagedAttention/FlashAttention 管 KV 存储计算不管留哪些信息。触发词：information bottleneck、IB 曲线、信息平面、VIB、concavity、DPI、Blahut-Arimoto、高斯 IB、压缩泛化之争。
 - 来源：Tishby/Pereira/Bialek 1999 原论文（physics/0004057）· Goldfeld&Polyanskiy 2020 tutorial（arXiv:2004.14941）· Alemi Deep VIB（vib.pdf）· Shwartz-Ziv&Tishby 2017（1703.00810）· 科普中国/百度百科/Edgepedia/Wikipedia。均 2026-12-19。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。
 
-
 ## §r1461B · MInference：预填充阶段的三种动态稀疏注意力与内核感知搜索（CI · 2026-12-19 实拉；全文 `references/r1461B_MInference动态稀疏预填充.md`）
 
 - **独点1 · 瓶颈定位在预填充而非解码**：注意力二次复杂度使单 A100 上 LLaMA-3-8B 处理 1M token 提示要 30 分钟才出首 token，自注意力占预填充延迟 90% 以上。固定稀疏（Longformer/BigBird）因注意力分布随输入变化而失效或需昂贵训练。判据：长上下文慢先分清是预填充（TTFT 高）还是解码（每步慢），再选工具——MInference 族管预填充、KIVI/H2O/SnapKV 族管解码、前缀缓存族管跨请求复用，不可混口径。
 - **独点2 · 三种模式 + 两阶段逼近 + 专用内核**：识别三种普适空间模式 A-shape（首 token+对角线）、Vertical-Slash（竖线+斜线）、Block-Sparse（块聚类）；① 内核感知搜索离线为每个头选模式（以内核执行效率为准，不只稀疏率）；② 推理时低成本在线逼近索引——Vertical-Slash 用最后 last_q 个 query 与全部 key 估竖/斜线重要索引，Block-Sparse 对 q/k 按 64 块 mean pooling 利用其与 MatMul 可交换算块级权重；③ 三个专用 GPU 内核基于 PIT/Triton/FlashAttention 执行。减 95% 注意力 FLOPs、A100 上 1M 上下文 30→3 分钟（最高 10×）、免训练可直接用于现有 LLM。
 - **★边界与报数**：只加速预填充不加速解码（与 H2O/SnapKV 互补）；与 NSA（原生可训练、预填充+解码分层稀疏）路线不同。报倍率带模型/上下文长/硬件/基线/阶段五件。判重：CI 正文 0、refs 仅"MInference 只预填充"词面提及，净新四态=增。
 - 来源：arXiv:2407.02490 原论文 HTML/PDF（微软+萨里大学）+ 网易 + 腾讯云开发者 + 大数跨境 + HuggingFace iofu728，均 2026-12-19。触发词：MInference、动态稀疏、A-shape、Vertical-Slash、Block-Sparse、kernel-aware、prefill 加速、TTFT。
-
 
 ## §r1485B · 上下文腐烂 Context rot：窗口大小 ≠ 有效召回（CI · 2026-12-20 实拉，Chroma2025+Anthropic2025-09-29+百度百科+Ultralytics ≥4 独立域一手，3 独点；全文 `references/r1485B_上下文腐烂.md`）
 
@@ -463,7 +450,6 @@ modules: CI
 ## 正文下沉 r1548C-2（见 `references/knowledge-base.md` §r1548C-2，零丢失）
 ## 正文下沉 r1548C-3（见 `references/knowledge-base.md` §r1548C-3，零丢失）
 ## r1549A-2 · 会话历史按"首次运行账号"归属重放：换号即断供，`/new` 才重开（来源：docs.openclaw.ai `gateway/cli-backends` §Sessions，25,751 B，2026-12-23 r1549A 一手实拉；逐串命中 `Saved history is replayed only to the account that first ran the session` / `No saved history for that turn or any later CLI turn in the session, even after switching back` / `A native login is unidentified unless you set` … `attestNativeLogin: true` / `A fresh CLI session receives at most 12,288 characters of history by default` / `but not token rotation` / `Changed MCP tool names also do` / `reason=transcript-missing`）
-
 - **★历史有"账号归属"，不是"会话归属"**：保存的历史只回放给**第一次跑这个会话的账号**。账号可以是静态凭证（API key / subscription token）、具名 OAuth 账号、或经认证的原生登录；**原生登录默认"未识别"**，要显式开 `attestNativeLogin` 才算。→ 判据：多账号轮换时先确认"这次跑的账号是不是当初那个"，否则历史静默消失。
 - **★断供是单向的，切回去也不恢复**：一旦记录过账号，换成别的账号或"认不出"的账号，该回合**及此后该会话所有 CLI 回合**都不再给历史——**切回原账号也不恢复**。transcript 本体没删，仍可用 `sessions_history` 读。→ 判据："切回来接着聊"是幻觉，唯一重置口是 `/new`（fork 继承父状态、compact 不清它）。
 - **★重置触发清单要背下来**：`/reset`、每日/闲置 reset 策略、auth profile id 变、静态 API key 变、静态 token 变、OAuth 身份变都会开新 CLI 会话，但**token 轮换不算**；**MCP 工具名变化**也算，日志 `reason=prompt-tools`。→ 判据：改了 MCP 工具集却纳闷"上下文怎么没了"，看这条日志就对上号。
@@ -489,3 +475,25 @@ modules: CI
 - 独点2：加速比取决于接受率 α 与草稿/验证成本比 c：期望每轮产出 (1−α^{k+1})/(1−α)，速度约 S≈[(1−α^{k+1})/(1−α)]/(1+k·c_draft/c_verify)；α 过低时反而更慢
 - 独点3：跨语言与任务不公平是实证风险：小模型在非英语/低资源任务上 α 骤降；n-gram 草稿虽 α 较低却因草稿成本极低常获更大实测加速，动态 γ（如 GammaTune）优于固定长度
 - 来源标注（2026-12-23）：https://arxiv-vanity.com/papers/2605.30580；https://arxiv-vanity.com/papers/2605.01106；https://arxiv-vanity.com/papers/2504.00030；https://arxiv-vanity.com/papers/2510.02128 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1562A-2 · 压缩的失败语义要写明白：报错不换摘要器、超时要断连、丢历史必须显式告警（来源：docs.openclaw.ai `plugins/codex-harness/compaction`（正文 28,065 字符，2026-12-23 r1562A 一手实拉）；逐串命中 `stops with an error when the thread is missing or stale; it never uses another summarizer` / `It also isn't available with the separate Sign in with ChatGPT (SIWC) login` / `waits for Codex to finish, up to agents.defaults.compaction.timeoutSeconds` / `On timeout or cancel, OpenClaw interrupts Codex` / `OpenClaw closes that connection; other turns on it fail and can be retried` / `compacts at 260,000 total context tokens` / `Incognito threads can't change their limit` / `Images can hit the request size limit before token use triggers compaction` / `writes an Older history omitted warning to the Gateway log and shows a notice` / `Your saved transcript is never shortened` / `Codex doesn't report which entries a compaction kept` / `Tool results are not secret-masked`）
+- **★手动压缩失败是"报错停"，不是"换个摘要器接着干"**：线程缺失或过期时直接报错（`it never uses another summarizer`）；也就是说压缩结果的可信度绑在**执行压缩的那个 harness** 上，换实现等于换口径。→ 判据：压缩失败先修线程，别找替代摘要器，否则新摘要是"另一种摘要"，不能与旧摘要拼接使用。
+- **★有些登录形态下手动压缩根本不可用，自动压缩仍工作**：SIWC 登录下手动 `/compact` 不提供，要新会话才有干净上下文。→ 判据：把"手动压一次"当兜底手段的方案，要按登录形态分档验证。
+- **★压缩是带超时的同步动作，超时会打断连接**：等待上限由 `compaction.timeoutSeconds` 给，超时或取消即中断 harness；若它不确认，宿主会关掉该连接，**该连接上的其它轮失败但可重试**。→ 判据：压缩不是后台无感操作，长历史压缩要单独留时间窗，别与关键轮共用一条连接。
+- **★阈值不是单一数字**：不同速度档位用不同上限（如 260,000 总 token，或更低的 `model_auto_compact_token_limit`）；**隐身会话不能改限额**；**图片可能先撞请求体积上限**，在 token 阈值之前就失败。→ 判据：压缩没触发不等于没超载，先看是不是被图片体积卡住。
+- **★装不下的历史宁可丢，也要留痕**：优先压缩放不下的部分；仍放不下或压缩被关，就**丢掉更老的历史**，并在网关日志写 `Older history omitted`、界面上给提示。→ 判据：读日志/看提示确认"是丢弃还是压缩"，别把它当无损。
+- **★transcript 永不被缩短，但镜像是不完整的**：保存副本含提示词、终答、harness 报告的推理、每次压缩的起止，**但不含"压缩保留了哪些条目"**；且拿历史给上下文引擎时，**工具结果不做密钥遮蔽**。→ 判据：把 transcript 当审计底稿可以，当"压缩无损证明"不行；敏感工具结果会随历史外流。
+- **判重**：`Older history omitted` 0 · `never uses another summarizer` 0 · `SIWC` 0；与 §r1494A-2（上限是压缩预算不是发送上限）、§r1488A-2（四钩契约）同族但讲**失败路径与留痕**，重叠约 30%。**提升层**：工作流（压缩失败处置顺序）／工具（超时与日志码）／可复用 Skill（压缩前自检）。触发词：compaction timeout、never uses another summarizer、Older history omitted、260,000、SIWC、transcript 镜像不全。
+
+## §r1576B-1 · 旁路提问：可读上下文、但答问不进主历史（全文见 `references/knowledge-base.md` §r1576B-1，本行仅留路由）
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `We’ve rebuilt /btw and /side so OpenClaw can use your saved conversation, read files and look things up when permitted, all while it keeps working on your original task. The question and answer stay out of the main conversation’s history` / `The one-off reply stays visible in messaging apps but isn’t added to OpenClaw’s chat history`）：主任务跑到一半的旁支问题（"那份酒店确认单里含不含早餐"）应当**能读主上下文**，但**问答都不写回主历史**——回复对用户可见即完成使命。判据：旁路的判据是"是否污染后续推理"，不是"是否回答"；边界是**只读许可**（能读文件/能查资料由授权决定，而非默认全开）。**提升层：工作流（旁路问答隔离）／模型（避免一次性提问长期占上下文）。** 
+
+## §r1576C-1 · 旁路副本的截断点=最后一条完成的回复；"界面隐藏"不等于"模型没看见"（全文见 `references/knowledge-base.md` §r1576C-1，本行仅留路由）
+- 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `If your agent is busy, the copy ends at the last completed reply` / `Show context reveals earlier messages the agent can see even when hidden` / `Neither your question nor the answer goes back to the original chat automatically`）：旁路（side）对话拷贝主线上下文时，**边界取"最后一条已完成的回复"**——正在进行中的半成品不得被拷进去，否则旁路会基于未定稿状态作答；同时要区分**用户可见的历史**与**模型可见的上下文**，界面折叠/隐藏的消息仍可能进了模型视野，审查时须能"显示实际入模的那一份"。**提升层：工作流（上下文快照边界）／工具（可见性双视图）**。
+
+## r1579C-2 · 压缩不能递归删证据：未引用的用户原话、引文空白、进行中的工具进度都要留（全文见 `references/knowledge-base.md` §r1579C-2，本行仅留路由）
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `dropping earlier uncited user quotes or stripping significant whitespace from quoted text` / `preserves tool progress across mid-turn compaction`）：压缩会反复发生，第二次压缩会把第一次留下的细节再筛一遍——**递归删证据**。判据——**① 用户原话即使当前没被引用也是证据**，压缩后要留（或留可回溯指针），“没引用”不等于“不重要”；**② 引文里的空白/缩进是语义**（代码、表格、层级），去空白等于改内容；**③ 压缩发生在回合中途时，必须保留工具进度**（哪些已跑完、哪些待续），否则恢复后重跑或漏跑；**④ 压缩后自检三问**：原话还在吗？缩进还在吗？刚才那步算完成了吗？反例：为了压到预算，把用户三小时前那句约束删了。**提升层：模型（多轮压缩的证据守恒）／输出校验（压缩后自检清单）**。触发词：二次压缩、未引用原话、空白语义、工具进度、递归删证据。
+
+## r1580C-4 短词会被长词挤掉：混合查询的召回与回退排序
+
+- 见 references/knowledge-base.md §r1580C-4（短词独立召回；无整句匹配时多短词命中可高于单稀有词）。
+- **r1594B-3** 嵌套 AGENTS.md 字符数单列；/context 标出确认的 override、未证实与 overridden（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222417 / #219476）；逐串命中 `nested `AGENTS.md` files supplied by bootstrap hooks / list their character counts separately from the root file / leaves uncertain character counts unverified / marks the skipped file as `overridden``）→ 全文见 `references/knowledge-base.md` §r1594B-3；本行仅留路由。

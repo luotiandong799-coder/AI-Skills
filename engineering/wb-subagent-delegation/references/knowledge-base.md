@@ -2442,3 +2442,55 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★Code Mode 与工具权限是两个开关**：swarm 默认开，但 `agents.run/phase/log` 需要 Code Mode 打开，且请求方必须被允许用 `sessions_spawn`；目标 agent 还要在 `subagents.allowAgents` 白名单里，**不合规直接拒绝且不回落默认**。
 - **判重**：`agent-guild` 的 `r1547B-1`/`r1400C-1` 讲嵌套委派四道上限与逐级回流；本条讲**平级大扇出的形态选择＋收集型子代理的静默语义**，重叠约 35%。
 - **提升层**：工作流（扇出形态与限额规划）／可复用 Skill（收集器清单：outputSchema/groupId/显式收结果）／工具（swarm 限额与 Code Mode）。
+
+## r1588B-6 · 已产出而主代理尚未取走的后台结果要在重启后补投：产出即入收件盒，别只放内存（来源：openclaw releases 2026.12.20 §Messaging；逐串命中 `Keeps a saved background command result from getting lost during a normal Gateway restart when the agent was busy and had not yet received it.`）
+
+- **丢结果的窗口**：后台命令跑完、结果已存下，但主代理当时正忙还没取走——这时一次正常重启就把「已产出未领取」的结果丢了。
+- **规则**：结果产出即写进**持久收件盒**（与执行进程解耦），重启恢复后按未读补投给 agent；「存下了」和「交到了」要分开记两个状态。
+- **判据**：任何异步执行（子代理、后台命令、长任务）都要过一遍：如果此刻重启，产出但未领取的结果去哪了？只存在内存/事件总线里的不算。**判重**：未取走 0 命中 · 收件盒 0 命中。与 r1586C-3（排队事件出队前复检）分工：那条管**未开始的任务别乱跑**，本条管**已完成的结果别丢**。重叠约 15%。
+- **提升层**：工作流（结果持久投递）／工具（收件盒）。触发词：background command result、not yet received、Gateway restart、已产出未领取、补投。
+
+## r1588B-7 · 嵌套子代理的提示装配：先保它自己的指令与更正，剩余预算再放原请求的尾部（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Passes more of your original request to nested Claude CLI agents when space remains after their own instructions and corrections, so they can see instructions near the end.`）
+
+- **装配顺序**：子代理自身系统指令与「更正」优先占位；还有预算时，**把原请求（调用方任务）从尾部往前塞**——让子代理在上下文末尾看到用户要什么，而不是只剩开头一句。
+- **为什么是尾部**：越靠后的内容权重越高、越不会被中间的中段淹没；被嵌套调用时若只传原请求开头，后面的约束/验收条件全丢。
+- **判据**：写嵌套委派模板时显式留一个「原始请求回填区」放在最后（裁剪也先裁它前面的示例/长材料）；别让子代理自己的模板把调用方的要求挤没。**判重**：原请求尾部 0 命中。与 §r1588B-6 同宿主不同面：那条讲结果回收，本条讲任务下发的提示预算。重叠约 10%。
+- **提升层**：模型（提示位置权重）／可复用 Skill（嵌套委派模板）。触发词：nested CLI agents、original request、instructions near the end、提示预算、回填区。
+
+## r1594C-5 · 主代理自己跑构建与测试，别只因耗时就委派；结论要对照指令、区分测试与假设（来源：openclaw releases 2026.12.15 §Other QOL Improvements（PR #222550）；逐串命中 `check results against your instructions and distinguish tests from assumptions / run its own builds and tests rather than delegate them just because they take time`）
+
+- **事实**（#222550）：默认完整提示要求 agent 把结果**对照用户指令**核验，并区分**已测试**与**假设**；还要求主代理**自己跑构建和测试**，而不是仅仅因为它们耗时就丢给子代理。
+- **★判据：验证责任不能外包给「省时间」**——① 主代理是最终交付责任人，构建/测试这类判定证据要自己取得；② 报告里分清「测过」和「以为」，不许混写；③ 委派适合并行调研/检索，不适合替代自己的验收。
+- **提升层**：工作流（验收归属）/ 可复用 Skill（交付前自检）。触发词：check results against your instructions、distinguish tests from assumptions、run its own builds and tests、rather than delegate。
+
+## r1595A-5 · 等后续消息的子代理显示「暂停·等待消息」而不是还在忙，父会话侧栏也标出在等子代理（来源：openclaw releases 2026.12.12 §Web UI（PR #215948）；逐串命中 `A subagent waiting for a follow-up message gets a pause icon and a “Waiting for a message” label instead of looking busy / Shows when a chat is waiting for subagents`）
+
+- **事实**（#215948）：聊天在等子代理时，侧栏会标出来（哪怕子代理那一行被折叠隐藏）；**在等后续消息的子代理**显示暂停图标和「Waiting for a message」标签，而不是看起来还在忙。
+- **★判据：等待 ≠ 在忙**——① 子代理分「自己在跑」与「等父级/用户回话」两态，后者是暂停态；② 父会话要能看出「我在等谁」，子代理行被藏起来也一样；③ 把等人回话标成忙碌，会让人误判进度、不敢介入。
+- **提升层**：工作流（状态可视化）/ 可复用 Skill（子代理状态机）。触发词：waiting for a follow-up message、pause icon、Waiting for a message、instead of looking busy。
+
+## r1595C-1 · 顺序步骤自己干并自查，别为「复核」另起子代理；子代理留给并行与长任务（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #215630）；逐串命中 `handle sequential steps and check their own work instead of starting another agent just to double-check / still recommends subagents for parallel work and long tasks such as builds or research`）
+
+- **事实**（#215630）：提示引导 agent **自己处理顺序步骤并自查**，不要为了「double-check」再起一个子代理；但仍推荐把子代理用于**并行工作**和**长任务**（构建、调研等）。
+- **★判据：委派看「能不能并行/够不够长」，不看「想不想再确认一遍」**——① 线性步骤自己做完、自己验；② 只为复核另开子代理=多一份上下文装配成本+真相同步风险；③ 并行检索、长时构建/调研才值得开。
+- **提升层**：工作流（委派阈值）/ 可复用 Skill（子代理使用判据）。触发词：handle sequential steps and check their own work、instead of starting another agent just to double-check、parallel work and long tasks。
+
+## r1597B-5 · 被授权的 worker 可绕过父级直接给忙的兄弟 agent 递话，消息别只走父级单线（来源：openclaw releases 2026.12.17 §Messaging（PR #226998）；逐串命中 `Fixes messages failing to reach a busy sibling agent when an authorized worker sends guidance directly instead of going through the parent agent.`）
+
+- **事实**（#226998）：**经授权的 worker 可以直接把指引发给忙着的兄弟 agent**（不经过父 agent）；此前这种直发会送不到，现已修。
+- **★判据：跨 agent 递话不必只走父级单线**——① 父 agent 忙/不在线时，**获授权的子 agent 可点对点**把指引发给同级；② 前提是**被授权**（不是任意 agent 乱发）；③ 直发后要留痕（谁发给谁、内容），父级可查但不强制中转。
+- **提升层**：工作流（多 agent 通信拓扑）/ 工具（直发通道）。触发词：authorized worker sends guidance directly、busy sibling agent、instead of going through the parent agent。
+
+## r1598A-6 · 子代理的兜底状态等父级回复写完再入历史（不打断缓存前缀）；重启可能多播一次（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #228007）；逐串命中 `Waits until the parent finishes replying before adding a subagent’s fallback status to chat history / so the insertion no longer disrupts prompt caching / While delivery is pending, an intervening turn can see up to eight finished results / Restarting the Gateway during a history-only retry can trigger one extra automatic announcement`）
+
+- **事实**（#228007）：子代理的**兜底状态（fallback status）**不再在父级回复途中插入聊天历史，而是**等父级回复完成后再写入**——避免中途插入打断 prompt 缓存；技术细节：投递待定期间，中间轮次**最多能看到 8 条已完成结果**；只重试写史时若发生重启，**可能重复公告一次**。
+- **★判据：跨来源的通知不要插进在飞的回复里**——① 子代理结果/状态是**旁路输入**，等本轮回复收尾再落历史，前缀不被改写、缓存不碎、回复也不被截断；② 待投递的结果要有**可见上限**（这里 8 条）——超过就让父级知道还有积压，别无限挂起；③ **只重试写史 ≠ 重跑子代理**；重启重试可能重复公告 → 消费方按「同一结果幂等」处理。
+- **★分工**：§r1350C-4 管停止/清会话要扇出到后台委托；本条管**子代理结果入父历史的时机与幂等**。
+- **提升层**：工作流（结果入史时机）/ 工具（投递待定与重试语义）。触发词：fallback status、finishes replying before adding、disrupts prompt caching、up to eight finished results、extra automatic announcement。
+
+## r1599C-7 · fork/关联聊天只继承没写的设置，显式指定的上下文窗口与思考档优先（来源：openclaw releases 2026.12.20 §Models and Providers（PR #231027）；逐串命中 `Keeps the context window and thinking level you choose when creating a fork or linked chat through the Gateway CLI or API.` / `Only settings you leave out come from the parent chat.`）
+
+- **事实**（#231027）：通过 Gateway CLI/API 创建 fork 或 linked chat 时，**显式指定的 context window 与 thinking level 会保留**；只有没写的设置才从父会话继承。若子会话沿用父模型，`sessions.create` 还会按该模型校验显式设置。
+- **★判据：配置继承只补「缺省项」**——① 显式传入的值永远优先于父会话；② 只有未传字段才回落 parent；③ 继承来的模型要能容纳显式设置，容纳不了就报错而不是悄悄改小。
+- **★反面**：一律复制父会话整套设置，用户明确为子会话选的小窗口或低思考档被父值覆盖。
+- **提升层**：工具（子会话配置继承）/ 工作流。触发词：fork、linked chat、context window、thinking level、Only settings you leave out。

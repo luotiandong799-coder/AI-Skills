@@ -289,3 +289,42 @@ description: >-
 - **★旧名 `.clawdhub` 仍在用**：排查老安装要同时认新旧两个目录名，否则会得出"没有元数据"的错误结论。
 - **★判据**：回答"这个技能是谁的、哪个版本、是否被改过"，读这两个文件；**不要用目录名、README 或修改时间推断来源**。
 - **判重**：`origin.json` 全库 3 处、`lock.json` 11 处，均未把"来源文件 vs 锁定文件"的分层与 legacy 名兼容写清，重叠 <20%。**提升层**：工具（溯源读点）/ 工作流（排障顺序）。触发词：origin.json、lock.json、.clawdhub legacy、install metadata、workdir install state。
+
+## r1562A-3 · 清单校验分三档：结构、目录、语义，别拿第一档当合格证（来源：GitHub `sickn33/agentic-awesome-skills`·`docs/users/aas-core.md`（SHA `63d0205fa12ca87a58d775069141237b83c0fc82`，33 KB，2026-12-23 r1562A 经 GitHub MCP 实拉全文）；逐串命中 `A made-up ID can pass this check` / `validationScope: "structure"` / `catalogChecked: false` / `aas stack validate --catalog` / `catalogChecked: true` / `Structural and identity validity does not certify semantic fit, compatibility, setup correctness, operational safety, or safety to apply` / `writes only the requested plan artifact and does not materialize skills` / `The immutable plan binds the manifest, runtime, catalog, target identity, current managed state, and exact logical operations` / `stack apply and stack recover remain experimental and require explicit opt-in`）
+
+- **★三档作用域要说清，第一档几乎不设防**：①结构档只看字段、ID 语法、重复——**编造的 ID 也能过**（`A made-up ID can pass this check`，返回 `validationScope: "structure"`、`catalogChecked: false`）；②目录档再核对钉版目录的包名/版本/摘要与**每个 ID 是否真实存在**（`--catalog`，返回 `catalogChecked: true`）；③语义档（适配性、兼容性、安装正确性、可安全应用）**任何工具都不给**。→ 判据：**凡是导入或手改过的技能清单，必须跑目录档**；只跑结构档等于没查。
+- **★"结构+身份都有效"不等于"能用"**：原文直接划界——不认证语义适配、兼容、安装正确性、操作安全、是否可应用。→ 判据：把校验结果对外表述成"格式合法、ID 存在"，不要写成"验证通过可安装"。
+- **★计划是只读产物，不是执行**：`plan` 只写计划文件，**不落技能、不改目标状态**；计划把清单、运行时、目录、目标身份、当前托管状态和具体操作绑在一起，且**不可变**。→ 判据：让用户看的就是这份不可变计划；任何"顺手装一下"都越过了它。
+- **★应用与回滚是实验性开关**：`apply`/`recover` 明确标注 experimental、需显式 opt-in，不在安全承诺内。→ 判据：默认交付停在"计划已审"这一步。
+- **判重**：`A made-up ID can pass` 0 · `catalogChecked` 0 · `validationScope` 0 · `immutable plan` 0；与 §r1467B-1（栈清单：只读校验+安装前预演+发现清单分离）同一工具的**上一版**结论，本条增量是**三档作用域的差别与"结构档形同虚设"**、计划的不可变绑定、apply 的实验性边界，重叠约 45% 但独有增量 >40%，故合并保留增量。**提升层**：工作流（导入清单的强制校验档位）／可复用 Skill（"三档校验"清单）。触发词：validationScope、catalogChecked、made-up ID passes、immutable plan、apply opt-in。
+
+## r1563B-1 · 弃用治理四态：旧的先"警告并点名替代物"，到点在下个稳定版移除，不等大版本（来源：docs.openclaw.ai `plugins/sdk-migration/compatibility-policy`（31,269 字符）+ `removal-timeline`（2,922 字符），2026-12-23 r1563B 一手实拉；逐串命中 `the old form normally keeps working, warns, and names its replacement` / `Final compatibility day` / `removed ... without an SDK major version` / `Warnings fire on use, not on import` / `Migrations do not change schemas, stored data, or retention` / `A prepared value or snapshot never grants current session, channel, or caller authority` / `They stay until a published-plugin sweep is clean`）
+- **★弃用要有四种状态，不能只有"旧的/新的"**：`具体日期`（写明最后兼容日 + 在下个稳定版移除）／`Later`（已弃用，但移除窗口与维护者批准都要另行公告，**不预设日期**）／`Active`（支持中，要断必须单独批准并公告兼容窗口）／`已退役`（表格：退役面 + 日期 + 替代物）。→ 判据：任何"这条别用了"的说法，落到四态之一并给出替代物，否则只是意见。
+- **★警告在"使用时"触发，不在加载时**：`Warnings fire on use, not on import`，且**每个插件每个 API 族每进程只报一次**，带固定错误码。→ 判据：一次性噪音会被忽略，重复噪音会被屏蔽；按"每次使用一次/每进程一次"设计告警器。
+- **★移除不靠大版本号**：到最后一个兼容日之后，直接在下个稳定版删掉，**不发 major**；迁移**不改 schema、不改存量数据、不改保留期**。→ 判据：把"兼容"当时间函数而不是版本函数；迁移脚本别顺手改数据结构。
+- **★退役前先扫干净"在用方"**：媒体旧投影那批**"until a published-plugin sweep is clean"**才停——先确认没人用，再删；另给一条命令（`plugins:boundary-report`）列出所有到期日与阻塞方。→ 判据：删除前先产出"谁还在用"的清单，而不是按计划表直接砍。
+- **★批准的直接断裂必须带三样东西**：错误码（`SESSION_CONTROLLER_ADMISSION_REQUIRED` / `PLUGIN_CAPABILITY_REMOVED`）+ 一句迁移指引 + 替代写法；同时明确 `A prepared value or snapshot never grants current session, channel, or caller authority`（旧快照不继承新权限）。→ 判据：没有错误码的硬断裂会让使用者只能靠猜。
+- **判重**：`final compatibility day` 0 · `deprecation warning` 0 · `compatibility window` 3（仅描述政策存在）· 库内 §r1560A-2 管"未用技能归档靠观测天数"，本条管**在用品怎么退**，重叠约 25%。**提升层**：可复用 Skill（技能弃用记录表四态 + 告警器规格）／工作流（退役前"在用方扫描"）。触发词：deprecation policy、final compatibility day、removal timeline、names its replacement、boundary report、retired surfaces。
+
+## r1572C-4 · 升级要照顾"正在跑的活"，来源审查要带出扫描结论与可重试回滚（来源：docs.openclaw.ai `releases/2026.8.1/plugins-and-integrations`，7,148 词，2026-12-24 r1572C 一手实拉；逐串命中 `Plugin updates also keep work already in flight on the version it started with, then move later work to the replacement only after it loads successfully` / `Managed installs pause for source review where needed, roll failed changes back to a retryable state, and repair stale or incomplete records without throwing away healthy configuration` / `its ClawHub Security Audit shows the exact release, a Safe, Review, or Blocked result` / `a Review result gives you that context and continues through the ordinary confirmation instead of a second risk gate, while a Blocked release still cannot be installed` / `external skills.sh results keep their pinned source identity and are clearly marked as outside ClawHub scanning`）
+- **★升级的切换点是"加载成功"，不是"下载完成"**：**已在飞的任务留在它启动时的版本**继续跑完，**只有加载成功之后**新任务才切到新版本。判据：**热升级的边界是"在飞任务不换引擎"**，不是"先停服务再换"。
+- **★安装前审查要带三样，缺一就是盲装**：**确切版本** + **扫描结论（Safe / Review / Blocked）** + **来源**。`Review` 只提供上下文、**仍然走普通确认、不设第二道风险闸**（避免审查疲劳）；`Blocked` **一律不能装**。
+- **★外部来源要保留"固定来源标识"，并明说"不在扫描范围内"**：跨市场（如外部技能站）安装时保留 pinned source identity，同时在界面上标注未纳入官方扫描——**同名不同源**时必须靠 source 区分。
+- **★失败要回滚到"可重试"，不是回到干净状态**：管理型安装失败后回退到**可重试状态**；同时修掉**陈旧/不完整记录**但**保留健康配置**。判据：**回滚的产物是"能重试"，不是"全清"**。
+- **★同 ID 重建要等旧实例清理完**：以同一 ID 重装时**等旧实例清理结束**，中断的删除保持"隔离且可重试"，不能删掉新实例的状态。
+- **★打包一个"自包含 agent"要分清所有权**：打包内容含工作区文件、技能、插件、MCP、定时任务；**应用前先预览完整计划**；更新/删除**只动它自己拥有的资源**，共享资源默认保留，除非显式选择"冲突感知清理"。
+- **判重**：`in flight` 0 · `retryable state` 0 · `Security Audit` 0 · `Blocked` 3 处均为无关语境 · `pinned source` 0。与 r1571B-2（插件三态）分工：那条讲"装没装/加载没/生效没"，本条讲**升级时序、审查结论档位与回滚产物**。重叠约 25%。**提升层**：工作流（热升级与回滚）／可复用 Skill（"在飞任务不换引擎"）。
+- 触发词：在飞任务留旧版本、加载成功才切换、Safe/Review/Blocked、Review 不二次设闸、回滚到可重试、同 ID 等清理。
+
+## r1573A-1 · 升级先体检后替换：不安全候选拒装但旧版仍可跑、dry-run 不许动交接与重启、服务定义有主就不改写（来源：docs.openclaw.ai `releases/2026.8.1/updates-and-maintenance`，10,407 词，2026-12-24 r1573A 一手实拉；逐串命中 `Supported update paths now inspect the installation before replacing it and stop unsafe candidates while leaving the previous CLI runnable` / `Supported CLI updates check Node compatibility, package-manager lifecycle rules, and whether npm, pnpm, or Bun owns the installation before replacement` / `an exact openclaw update --dry-run previews the path without changing configuration, handoff, cleanup, or restart state` / `code updates can preserve an administrator-owned service definition instead of trying to rewrite it, while an unsafe or uninspectable service handoff still fails visibly` / `destructive cleanup stops when ownership is unclear` / `supported restarts give tracked work time to finish before handoff`）
+- **★体检三查在替换之前，不合格就"拒装但不停机"**：查 **Node 兼容性**、**包管理器生命周期规则**、**安装归属**（npm / pnpm / Bun 谁拥有这份安装）。不合格：**停止替换，旧 CLI 继续可跑**。判据：**升级失败的正确终态是"还是原来那个能用"**，不是"新的没装上"。
+- **★`--dry-run` 必须真只读**：精确的 `update --dry-run` 只预览路径，**不改配置、不动交接、不做清理、不重重启**。判据：**dry-run 之后的状态必须与跑之前逐项一致**——若它顺手清了缓存或改了交接标记，这就不是预览。
+- **★服务定义有主就不改写，读不出就显式失败**：Linux 上代码升级**保留管理员自有的 service 定义**、不试图重写；遇到**不安全或无法检视**的服务交接，**必须显式失败**（不许静默跳过继续升）。判据：**"没法判断"的默认动作是停，不是猜**。
+- **★破坏性清理在"所有权不明"时必须停**：清理动作遇到归属不清即中止，不做"看着像残留就删"。这与"新备份要过受保护的恢复路径校验"是一对：**删与恢复都要有主人**。
+- **★重启前给在飞工作留收尾时间**：受支持的重启会**先让被跟踪的工作跑完再交接**，不硬切。
+- **判重**：`dry-run` 全库 172 文件多为工具参数语境、`unknown ownership` 3 处均指 Gateway 启动条件、`admin-owned service` 0 · `package-manager lifecycle` 0。与 §r1572C-4 分工：那条讲**升级后**的在飞版本与回滚产物，本条讲**替换前**的体检与拒装。重叠约 30%。**提升层**：工作流（升级前置门）／可复用 Skill。
+- 触发词：升级前体检、Node/包管理器归属、拒装但旧版可跑、dry-run 真只读、服务定义有主、所有权不明停手。
+
+## r1579B-4 · 合并的否决条件：示例与依赖不可丢（docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `keep proven decision rules for recurring tasks` / `avoid merging overlapping skills when useful examples or dependencies would be lost`）：合并重叠技能是默认动作，但有两个不可让渡的资产：**能直接跑的示例**与**已被引用的依赖**。判据——**① 先判“合并会不会删掉示例/依赖”**，会就保留两份，并在描述里写清分工（谁负责什么场景），让路由不歧义；**② 保留已被验证的决策规则**：反复任务里跑通过的那条判据不能被“更通用的表述”覆盖掉；**③ 合并的前提是“示例与依赖可迁移”**，不是“文字可压缩”；④ 若两份技能重叠 >60% 但各有独有示例，正确做法是**合并正文 + 示例全留**，不是删一份。反例：为减少数量把两个技能压成一个，跑通过的样例随之消失。**提升层：可复用 Skill（技能治理／合并不丢资产）**。触发词：技能合并、示例丢失、依赖断裂、决策规则保留、重叠不必然合并。

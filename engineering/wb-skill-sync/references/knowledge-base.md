@@ -169,3 +169,34 @@
 - **★版本不可变，tag 才是可移动的指针**：每次发布**新建**一个 semver 版本，`latest` 之类只是指向某个版本的字符串；"升级/回滚"是移动指针指向另一个既有版本，而不是改写版本本身。→ 判据：**想"改已发布的 1.2.0"就是错的**，只能发 1.2.1；想回滚就移 tag。
 - **★作用域是身份的一部分**：包作用域与发布者 handle 必须逐字一致，跨账号接管同名包在格式层就被挡。
 - **判重**：`wb-skill-sync` r1396A-3 已落"name 与父目录同名、1–64 小写、MIT-0、不支持付费"，本条补的是**两套名字的分离**与**版本/tag 语义**（`routable slug` 全库仅 2 处且非此义），重叠约 25%。**提升层**：工具（注册表身份模型）/ 工作流（发布与回滚的正确动作）。触发词：routable slug、catalog display name、npm-safe、scope 必须匹配 handle、semver 新建、tag 指针、latest 可移动。
+
+## r1562C-3 · 安装预览只生成命令不执行，且 tag 会漂移必须钉 commit；顺带三条协议硬上限（来源：GitHub `sickn33/agentic-awesome-skills` `docs/users/aas-core.md`（SHA `63d0205fa12ca87a58d775069141237b83c0fc82`，2026-12-23 r1562C 重拉）；逐串命中 `always prepares --dry-run` / `reads no project source, chooses no skills, executes nothing` / `Release tags can move. Verify the full commit against the release, add --commit <full-sha> if missing and repeat the preview with this pin before authorizing installation` / `characters such as ? or reserved names such as CON are rejected before a command is prepared` / `bounds every complete JSON line, including its newline, to 256 KiB` / `The stdio queue accepts at most 32 pending frames` / `Notifications have no reply ... they must not be used for operations that require a confirmed result`）
+- **★预览命令必须是"可复制但不会执行"的**：`stack install-preview` 只读清单与已验证目录，**不读项目源码、不选技能、不执行任何东西**，并**始终带 `--dry-run`**；返回的是 shell 引号处理过的命令字符串 + executable/argument 字段。→ 判据：任何"帮我装一下"的动作都先产出干跑命令给人过眼，别让工具自己拍板落盘。
+- **★tag 会移动，安装前必须钉完整 commit**：原文 `Release tags can move`——要核对 release 对应的完整 commit，缺 `--commit <full-sha>` 就补上并**带着 pin 重跑一次预览**再授权安装。→ 判据：按 tag 安装 = 按"当前指针"安装；同一条命令换个时间可能装到不同字节。
+- **★目标路径的非法字符在"生成命令前"就拒**：与安装器同一套文件名校验，`?` 之类字符、`CON` 之类保留名在**准备命令阶段**直接失败，不留给执行阶段报错。→ 判据：路径校验前置到预览，能把失败挡在"还没动手"。
+- **★协议层的三条硬上限（超了不是慢，是收不到）**：stdio **每个完整 JSON 行（含换行）≤256 KiB**，普通请求与无关元数据仍保留 4 KiB 基础限制，只有清单/台账类大参数工具可用大帧；待处理帧队列**最多 32**，超载返回带请求 ID 的 `AAS_MCP_QUEUE_FULL` 让人减少并发重试；**通知没有回复**，包括超载时——需要确认结果的操作一律不能用通知。→ 判据：大 JSON 一次发不进去，改用紧凑 JSON 或走 CLI 检查器；批量并发请求要预留队列余量。
+- **判重**：`install-preview` 0 · `AAS_MCP_QUEUE_FULL` 0 · `queue full` 0 · `reserved names` 0 · `--commit` 与 `release tag` 仅 `wb-skill-authoring`/`wb-release-maintain` 的发布语境（谈版本号与发布，非"tag 漂移钉 sha 后重跑预览"）。**提升层**：工具（预览/钉 sha）/ 可复用 Skill（安装前检查单）。触发词：install-preview、--dry-run、--commit full-sha、CON 保留名、256 KiB 帧、queue full。
+
+## r1563C-3 · 跨体系迁移的字段映射与安全边界：先 dry-run 预览、源文件不动、迁移前先备份（来源：docs.openclaw.ai `install/migrating-claude`（4,681 字符），2026-12-23 r1563C 一手实拉；逐串命中 `You see a preview first, with secrets hidden, and your Claude files do not change` / `also makes a verified backup` / `Project CLAUDE.md and .claude/CLAUDE.md content is copied or appended into the OpenClaw agent workspace AGENTS.md` / `User ~/.claude/CLAUDE.md content is appended into workspace USER.md` / `Claude skills with a SKILL.md file are copied into the OpenClaw workspace skills directory` / `Onboarding can import only into a fresh OpenClaw setup`）
+- **★迁移必须"三不"**：**先预览**（secrets 隐藏）→ **源文件不改** → **迁移前先做已验证备份**。→ 判据：任何"顺手把旧目录搬过去"的做法，都在拿原环境做赌注。
+- **★按语义层级映射，不是整体搬运**：项目级 `CLAUDE.md` / `.claude/CLAUDE.md` → 工作区 **AGENTS.md**（复制或追加）；用户级 `~/.claude/CLAUDE.md` → **USER.md**；MCP 定义来自 `.mcp.json` / `~/.claude.json` / `claude_desktop_config.json`；**带 `SKILL.md` 的技能**才复制进 skills 目录；`.claude/commands/` 下的命令 Markdown 单独迁。→ 判据：项目纪律与个人偏好混进同一个文件，之后无法按层回滚。
+- **★已有环境不要用 onboarding 导**："Onboarding 只能导入到全新环境"，已成型的装法走 `migrate` 通道。→ 判据：导入工具选错会覆盖现有配置，先看当前是否"全新"。
+- **★dry-run 与 apply 分两条命令**：先 `migrate claude --dry-run`，确认后 `migrate apply claude --yes`，可用 `--from <path>` 指定具体 home 或项目根。→ 判据：没有 dry-run 一步的迁移工具，不要直接跑。
+- **判重**：`migrating-claude` 相关路径此前未被挖（该页在"全库从未提过"的 181 页清单内）；库内 `dry-run` 468 处均为各工具自身的演练开关，与**跨体系字段映射**无关；`CLAUDE.md` 537 处多为对照提及，未落映射规则，重叠约 25%。**提升层**：可复用 Skill（迁移映射表 + 三不原则）／工作流（导入前 dry-run 与备份）。触发词：migrate claude、dry-run then apply、CLAUDE.md → AGENTS.md、USER.md、verified backup。
+
+## r1580C-1 撤销只还原声明，不还原构建产物
+- **★`Undo does not restore node_modules`**（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `Undo does not restore` / `Reinstall those packages before running scripts that need them`）：回滚一个装过 npm 包的技能，只恢复 `package.json` 等声明，**依赖树不会跟着回来**。→ 判据：**恢复后第一动作是照恢复的 `package.json` 重装依赖，再跑脚本**；“恢复成功”的证据是脚本能跑，不是文件回来了。清单里把“声明已恢复／产物已重建”分两列记。**提升层**：工具（回滚覆盖面）／工作流（恢复后重装再验证）。触发词：Undo、package.json、node_modules、恢复后重装。
+
+## r1580C-2 技能来源三档优先级：自身来源 > 保存记录 > 全局配置
+- **★`Undo does not restore node_modules`**（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `Undo does not restore` / `Reinstall those packages before running scripts that need them`）：回滚一个装过 npm 包的技能，只恢复 `package.json` 等声明，**依赖树不会跟着回来**。→ 判据：**恢复后第一动作是照恢复的 `package.json` 重装依赖，再跑脚本**；“恢复成功”的证据是脚本能跑，不是文件回来了。清单里把“声明已恢复／产物已重建”分两列记。**提升层**：工具（回滚覆盖面）／工作流（恢复后重装再验证）。触发词：Undo、package.json、node_modules、恢复后重装。
+
+- **★`An installed skill’s own source takes priority`**（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `recorded registry` / `a skill with the same name from another publisher does not replace them`）：恢复或更新技能时按三档解析来源——**① 技能包自身声明的 source；② 该技能的保存记录（recorded registry）；③ 全局配置的默认 registry**。同名不同发布者不得互相替换；两处都没写来源才落到全局。→ 判据：**“同名”不是同一技能**，更新前先看它记的是哪个 registry；迁移/换源时把记录一起搬，否则会被全局默认悄悄换掉。**提升层**：工具（来源解析顺序）／工作流（迁移带记录）。触发词：recorded registry、same name、another publisher、source 优先级。
+
+## r1581C-1 · 替换式安装要先做“源/目标目录重叠”检查：装的过程会删掉你正在装的来源（来源：docs.openclaw.ai `releases/2026.12.16`，105,278 B / 9,350 词，2026-12-24 r1581C 一手实拉；逐串命中 `Stops plugin, hook and skill replacements before they can delete or modify the local files you’re installing from` / `The error explains which folders overlap`）
+
+- **★“替换”= 先删后写**：插件/钩子/技能的替换安装会把目标目录清空再落新内容。如果**目标目录与来源目录重叠**（同一目录、父目录含子目录、软链指向同处），删除阶段就会把**正在安装的那份源**一起删掉——安装到一半源没了，结果要么残缺、要么静默留下旧文件。
+- 正确顺序：**① 解析两边真实路径（含软链与大小写归一）→ ② 判重叠（相等 / 一方是另一方祖先）→ ③ 有重叠直接中止并报出是哪两个文件夹重叠**；报错必须点名目录，否则用户只能靠猜。
+- 判据：任何“清空目录再放入”的安装动作，前置条件里必须有一条“目标不在来源路径上”。反例：把新版本解压到 `skills/foo/` 内部再执行替换。
+- 通用化：迁移/同步/覆盖式复制同一套判据——**写目标与读来源不得为同一棵子树**。
+- **提升层：工具（安装前置校验）／可复用 Skill（替换式操作的检查表）**。触发词：替换安装、目录重叠、软链、自毁、清空目录、迁移覆盖。
+

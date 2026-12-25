@@ -267,3 +267,100 @@
 - **★出站网络不归编排层管**：`Outbound network access is your provider's policy`，编排层**不改云厂商防火墙**。→ 判据：**"沙箱/网关替我挡网络"是幻觉**，出站限制必须在云侧配。
 - **提升层**：工具（凭证一次性 + 哈希存储 + 过期拒绝）／工作流（控制面发布、secrets 单独投递）／可复用 Skill（"远端只拿命令与文件，不拿模型与令牌"）。
 - **判重**：库内 `worker credentials` 0 · `stores only its hash` 0 · `GitHub publication` 0；与既有"placement/派发/会话存活"条款分工：那些管**派到哪台、断了怎么办**，本条管**哪些东西永远不下沉**，重叠约 25%。
+
+## r1566A-1 · 隔离随装配而来：失败即降级 + CLI 容器同信任 + 三条硬边界（来源：docs.openclaw.ai `install/docker/compose-operations`，251,761 B HTML / 7,854 字正文，2026-12-23 r1566A 一手实拉）
+
+- **失败即降级**：沙箱设置脚本跑不完时把 `agents.defaults.sandbox.mode` 设为 `off`，流程仍以成功结束。→ 验收动作固定为"回读 sandbox.mode"，不以退出码为准。
+- **同信任容器**：`openclaw-cli` 与网关共享 `network_mode: service:` + `pid: service:`，可经 127.0.0.1 直连、可向网关进程发信号；停网关连带停 CLI。→ 自建 compose 两键成对；不把 CLI 当低权限旁路。
+- **硬边界**：宿主 docker socket 不得挂进 agent 沙箱；容器以 UID 1000 跑，挂载目录属主不一致会被判 suspicious ownership 而拒绝加载插件；只修出错目录，不递归 chown 整个挂载项目。
+- **提升层**：工具／工作流／可复用 Skill（"可选安全项失败即降级"是通用默认风险）。
+
+## r1567C-1 · 远端子机不导入宿主凭证：环境里只许放"占位符"，撤权靠解除 provider 而不是停任务（来源：docs.openclaw.ai `gateway/openshell-workers` 320,864 B HTML / 1,454 词，2026-12-23 r1567C 一手实拉；逐串命中 `The node does not start if the credentialEnv variable is missing or holds a literal key. It must hold an OpenShell openshell:resolve:env:… placeholder` / `Keep real keys in OpenShell providers, never in the image, sandbox environment, workspace, node config or Gateway worker profile` / `Workers never import host credentials, whatever autoProviders says` / `Never put credential placeholders into a model conversation` / `Revoke a credential: detach the provider in OpenShell. Stopping a turn does not revoke it`）
+
+- **★"环境变量里放钥匙"这个习惯要在远端执行面上废掉**：节点启动前会校验 `credentialEnv`——**变量缺失、或里面是字面钥匙，节点直接不启动**，它必须是 `openshell:resolve:env:…` 形态的**占位符**，真钥匙留在 provider 里。→ 判据：**运行时只拿引用、不拿凭证**；把 key 塞进镜像、沙箱环境、工作区、节点配置或 Gateway 的 worker profile 都算违规。
+- **★"不导入宿主凭证"是硬约定，配置开关改不了**：`Workers never import host credentials, whatever autoProviders says`。→ 判据：**别指望某个开关让远端"顺便"用上宿主登录态**——那正是凭证外溢的主路径。
+- **★占位符不许进对话**：占位符能被消费方解析成真凭证，**写进模型对话等于把兑换券贴出来**。→ 判据：模型上下文里出现 `openshell:resolve:env:` 这类串，即视为泄密级问题。
+- **★撤销≠停任务**：撤凭证要在 OpenShell 里**解除 provider 绑定**；**停掉一轮任务不会撤销凭证**。→ 判据：应急时的正确动作是"解绑 + 轮换"，不是"先停下来看看"。
+- **提升层**：工具（占位符校验）／工作流（凭证轮换与撤销顺序）／可复用 Skill（"引用而非持有"）。
+- **判重**：`openshell:resolve:env` 0 · `import host credentials` 0；与 §r1566A-2（状态目录含明文 token，当凭据对待）分工：那条管**本机落盘**，本条管**远端运行时怎么拿凭证**，重叠 <20%。
+
+## r1567C-2 · 一个共享沙箱里的会话彼此不隔离；"节点起来了"不等于"模型能调通"；--required 是全局开关（来源：同上 `gateway/openshell-workers` 1,454 词，2026-12-23 r1567C 一手实拉；逐串命中 `Sessions on one node share its OpenShell user and sandbox. They are not isolated from each other` / `A started node does not prove that a model call works` / `Test egress policy, TLS inspection and credential revocation with your own image and gateway before production` / `--required affects every session on this Gateway. Turns are blocked while the worker or its model is unavailable` / `Without it, you choose the worker per session`）
+
+- **★同一节点上的会话共享用户与沙箱，彼此并不隔离**：隔离粒度是**节点**，不是会话。→ 判据：**把"多会话"当成"多安全域"是错的**；需要互不影响的场景要**分节点 + 分 stateDir**，不是多开会话。
+- **★启动成功只是进程事实，不是能力事实**：节点起来**不能证明模型调用可用**；出口策略、TLS 检查、凭证撤销都要**用自己的镜像与网关先验一遍**再上生产。→ 判据：验收清单里必须有"真实一次调用成功"的一条，不能只看进程在跑。
+- **★`--required` 把 worker 变成全局依赖**：一旦设了，**这台网关上的每个会话都必须走它**，worker 或其模型不可用时**整轮被阻断**；不设则按会话选。→ 判据：**给"某个会话要隔离"而打开全局 required，等于给所有会话加了一个单点故障**。
+- **★轮换与降级都有顺序**：换凭证＝改 OpenShell 后重启节点；改模型设置**不会覆盖既有节点配置**，要停节点、换新的私有 `stateDir` 再配对；降级前必须先结束或停掉轮次、回收 worker 会话、移除 worker profile，再删配置字段。→ 判据：**"改完配置重启一下"在节点侧不成立**，配置是绑在 stateDir 上的。
+- **提升层**：工作流（隔离粒度与验收清单）／工具（required 语义）／可复用 Skill（"进程活着≠能力可用"）。
+- **判重**：`share its OpenShell user` 0 · `does not prove that a model call works` 0；与 §r1566A-1（装配即隔离、共享 namespace）分工：那条管**本机容器装配**，本条管**远端节点的隔离粒度与可用性证明**，重叠约 25%。
+
+## r1568A-1 · "跑在哪"不是隔离也不是凭证：profile 缺失就失败、绝不悄悄回落到本机（来源：docs.openclaw.ai `gateway/config-cloud-workers` 1,685 词，2026-12-24 r1568A 一手实拉；逐串命中 `This chooses where sessions run. It is not a sandbox and does not provide credentials` / `If the profile is missing or its worker is offline, turns fail with an error. They never run on the Gateway instead` / `The Gateway still starts without the profile, so you can enroll or repair the worker` / `Existing sessions stay on their current worker when you change it` / `A device profile must leave settings.inference unset or set to "gateway"` / `Users do not need permission to manage cloud workers`）
+
+- **原文要点**：`requiredProfile` 让每个 agent 会话都跑在同一个 profile 上，留空则按会话选；设了之后 Control UI 藏起 destination/machine 选择器；**profile 缺失或 worker 离线时该轮直接报错，绝不改在网关本机跑**；网关**仍会启动**，以便你去 enroll/repair；**改 profile 不影响已存在的会话**（它们留在原来的 worker 上）；device profile 必须让 `settings.inference` 留空或为 `"gateway"`；页面明写"这只决定会话跑在哪，它不是沙箱也不提供凭证"。
+- **判重**：`never run on the Gateway instead` 0 命中、`It is not a sandbox` 0 命中；`requiredProfile` 5 文件（均指"必填配置项"层面，无"失败不回落"语义）。与 §r1556C-1（远端只收命令·模型不下沉）重叠约 25%——那条讲**能力下沉边界**，本条讲**位置回落姿态**。与 §r1567C-2（节点起来≠模型可用）分工：那条是"验收藏"，本条是"配置失败时的默认行为"。
+- **提升层**：工作流（失败姿态）／可复用 Skill（位置≠隔离≠凭证）。触发词：requiredProfile、不回落本机、不是沙箱不给凭证、既有会话不迁移、inference 必须 gateway。
+
+## r1568A-2 · 工作区持久性三态：默认"改动拷回"、`retained-disk` 留在子机且窗口是硬上限（来源：同上，2026-12-24 r1568A 一手实拉；逐串命中 `By default, accepted changes are copied back to the Gateway` / `retained-disk keeps the repository on the worker's own disk between turns` / `computeWindowSeconds is how long the machine may run, in whole seconds. Activity does not extend it` / `Use Move to Gateway before you stop, archive, delete, or fork the session` / `Changing the profile does not convert existing workspaces` / `Ready workers and suspendAfter do not apply` / `OpenClaw does not start a replacement when the lifetime ends`）
+
+- **三态**：① `mirrored`（默认）——**被接受的改动会被拷回网关**，子机是临时草稿纸；② `retained-disk`——仓库留在子机自己的盘上，靠 `computeWindowSeconds` 给窗口；③ 无盘一次性机器。
+- **硬窗口**：`computeWindowSeconds` 是整秒、**活动不延长**、provider 可能设更低上限；`retained-disk` 还需要 repository session + bundled 安装 + Linux azure-sandbox 后端 + `warmImage: false`；此时 `readyWorkers` / `suspendAfter` 失效。
+- **唯一搬迁动作**：**停 / 归档 / 删 / fork 之前先 Move to Gateway**（连文件与 git 历史一起拷回，然后移除子机盘）；冷启动后重连也要 provider 支持。
+- **换 profile 不转换既有工作区**——想改持久性＝新会话，不是改配置。
+- **寿命**：`ttl` 与 `idleTimeout` 取**先到者**结束机器，策略还可再缩短（常规上限 4h、可放宽到 24h）；**到期不会自动补一台**。
+- **判重**：`workspaceDurability` 0 命中、`suspendAfter` 0 命中；`retained-disk` 3 文件、`Move to Gateway` 3 文件（均为该词条的零散提及，无三态与硬窗口表述）；`durability` 27 文件讲的多是**记忆/存储持久性**与 Task Flow 的 managed/mirrored 同步，与"临时算力上的仓库归属"不是一回事，重叠约 15%。
+- **提升层**：工作流（临时算力上的持久性契约）／工具（三态参数）。触发词：workspaceDurability、retained-disk、computeWindowSeconds、Move to Gateway、换 profile 不搬运、ttl 与 idleTimeout 取先到。
+
+## r1568A-3 · setup 阶段的密钥：授权单元是"主机白名单"，命令只看得到占位符（来源：同上，2026-12-24 r1568A 一手实拉；逐串命中 `Give setup commands access to up to 16 secrets from the shared store` / `Each entry must exist in the store with explicit allowed_hosts. Inline values and env, file, or exec references are rejected` / `Commands see a placeholder, not the secret` / `The Gateway inserts the real value only in HTTPS requests to the allowed hosts` / `Allow only hosts you trust, because a service can return the secret in its response` / `Repositories can request these names but cannot grant themselves access` / `OPENCLAW_*, proxy, certificate, and runner variable names are reserved`）
+
+- **四道匝口**：来源只认 store（**inline 值、`env`/`file`/`exec` 引用一律拒**）；每条必须带**显式 `allowed_hosts`**；一次 setup 最多 16 条；`OPENCLAW_*`、proxy/certificate/runner 变量名保留不可占用。
+- **注入形态**：**命令看到的是占位符**，真实值只在"发往白名单主机的 HTTPS 请求"时由网关代入；因此 setup 脚本里 `echo $TOKEN` 拿不到真值，而 `curl https://$TOKEN@allowed-host` 这类写法会把钥匙送出去——工具必须尊重给定的 proxy/cert 设置。
+- **爆炸半径由 host 列表决定**：页面明说"只允许你信任的主机，因为**服务可以把 secret 原样放进响应返回**"。白名单宽＝钥匙交出去了。
+- **仓库只能申请名字，不能自授权**：`.git` 里的文件无权提升权限；缺条目或缺 host 时 setup **失败并给修复提示**（不是静默降级）。
+- **判重**：`setupSecrets` 3 文件（配置项提及）、`placeholder, not the secret` 0、`allowed hosts` 8 文件（OpenShell 侧同一概念）。与 §r1567C-1（远端只放 openshell 占位符）重叠约 40%——**增量正是"授权单元＝host 白名单＋store-only＋16 条上限＋保留名"这套 setup 期规则**，故按增量合并落地，不另起主题。
+- **提升层**：工具（注入边界）／工作流（setup 失败即修）／可复用 Skill（授权单元＝主机）。触发词：setupSecrets、allowed_hosts、占位符注入、保留变量名、仓库不能自授权。
+
+## r1568C-2 · 容器里"命令找不到"多半是登录 shell 把 PATH 重置了，不是没装（来源：docs.openclaw.ai `install/docker/sandbox-and-troubleshooting`，422 词，2026-12-24 r1568C 一手实拉；逐串命中 `OpenClaw runs commands with sh -lc (login shell), which sources /etc/profile and may reset PATH` / `Set docker.env.PATH to prepend your custom tool paths, or add a script under /etc/profile.d/ in your Dockerfile`）
+
+- **根因**：命令是用 **`sh -lc`（登录 shell）** 跑的，登录 shell 会 **source `/etc/profile`**，PATH 可能被重置——于是 Dockerfile 里 `ENV PATH=...` 装好的工具在运行时"凭空消失"。
+- **两个正解**：① `docker.env.PATH` 显式**前置**自定义路径；② 镜像里放 `/etc/profile.d/xxx.sh`。**运行时 `export` 一次无效**（每条命令都是一个新 shell）。
+- **判据**：`command -v xxx` 直接失败但 `ls /opt/xxx/bin` 有文件 → 就是 PATH 问题，不要去重装。
+- **判重**：`sh -lc` 8 文件、`login shell` 4 文件（均在审批/命令段绑定语境内，讲"命令怎么匹配"，无 PATH 重置机制）；`profile.d` 0。重叠约 20%。
+- **提升层**：工具（PATH 传递）／工作流（容器排障顺序：PATH→归属→资源）。触发词：sh -lc、/etc/profile 重置 PATH、docker.env.PATH、profile.d、命令找不到。
+
+## r1568C-3 · 沙箱"权限错误"改归属、"构建被杀"是资源不足：两类根因各有唯一正解（来源：同上，2026-12-24 r1568C 一手实拉；逐串命中 `Set docker.user to a UID:GID that matches your mounted workspace ownership, or chown the workspace folder` / `A local source image build needs at least 6 GB RAM` / `exit 137` / `Containers are auto-created per session on demand` / `Image missing or sandbox container not starting`）
+
+- **权限错误＝归属错位**：把 `docker.user` 设成与挂载工作区一致的 `UID:GID`，或 `chown` 工作区；`chmod 777` 只是把问题藏起来（以后更难查，且扩大了写入面）。
+- **`exit 137` ＝ OOM 被杀**，不是"命令写错"：本地源码构建需 **≥6 GB 内存**，换更大机器类或改用预构建镜像；同一上限下重试必然再死。
+- **"容器起不来"先二分**：容器是**按会话按需自动创建**的，第一步永远是补镜像（官方 sandbox setup 脚本，或自定义 `docker.image`），而不是反复重启。
+- **判重**：`docker.user` 0、`UID:GID` 0、`profile.d` 0；`exit 137` 库内 0 专节。与 §r1566A-1（装配失败会降级成关沙箱）重叠约 20%——那条讲失败姿态，本条讲三个根因各自的唯一正解。
+- **提升层**：工具（归属与资源参数）／工作流（排障二分：归属／资源／镜像）。触发词：docker.user UID:GID、chown 工作区、chmod 777 藏问题、exit 137、6 GB、按会话自动建容器。
+
+## r1569A-3 · 会话归属解析要分五态：查不到 ≠ 无权 ≠ 走默认，混为一谈会把"重试一下"变成"永久拒绝"（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/sessions-and-bindings`，880 词，2026-12-24 r1569A 一手实拉；逐串命中 `You cannot tell right now, for example during an adapter restart. The caller should retry` / `The identity is invalid or not authorized, for example because the account was removed or disabled` / `Use OpenClaw's generic resolution` / `Binding ids are local to a channel and account` / `Omit the scope only for intentional global cleanup` / `fallbackAgentId is used when that plugin has no active inbound claim handler`）
+- **★五态必须分开**：`agent`（智能体拥有该路由）／`plugin`+`fallbackAgentId`（插件拥有，插件无活跃入口处理器时落到 fallback）／`unavailable`（**现在查不出**，例如适配器重启中——调用方应**重试**）／`null`（身份**无效或未授权**，如账号被移除/禁用——**拒绝**）／`undefined`（走**通用兜底解析**）。把 `unavailable` 当 `null`＝把临时故障升级成永久封禁；把 `null` 当 `unavailable`＝无限重试一个死账号。
+- **★binding id 只在"频道+账号"内唯一**：改/解绑必须带 `scope=该会话`；**省略 scope 只用于刻意的全局清理**——否则一次"清理"会跨账号误伤。
+- **★插件拥有的目标没有 agentId**，别用 agentId 是否存在来判断"有没有人管"。
+- **提升层**：工作流（错误分流）／工具（契约判读）／可复用 Skill（五态分流表）。触发词：unavailable 就重试、null 即拒绝、undefined 走通用兜底、binding 作用域、fallbackAgentId。
+
+## r1572B-3 · 常驻主机的四个"看起来是细节、其实是必配"的项（来源：docs.openclaw.ai `install/raspberry-pi`，1,029 词，2026-12-24 r1572B 一手实拉；逐串命中 `SD cards are slow and wear out. Use a USB SSD` / `On a headless Pi, enable lingering once so the service survives logout` / `If the Gateway times out while starting, raise the limit in a systemd drop-in` / `Treat the pairing link and JSON output as credentials: do not share them in logs or support requests` / `Reduce swappiness for low-RAM devices`）
+- **★无头机器的服务要"linger"才活得下去**：`sudo loginctl enable-linger "$(whoami)"` 只做一次，否则**用户登出即杀服务**——表现为"昨天还好、今天连不上"。
+- **★启动超时要改 drop-in，不是改默认值**：机器慢（低配/小内存）时先抬 systemd 的启动超时（drop-in 覆盖），再去怀疑程序本身。判据：**超时是配置问题，不是性能结论**。
+- **★存储介质决定寿命**：SD 卡**又慢又会被写坏**，常驻主机用 **USB SSD**；低内存机器同时把 `vm.swappiness` 调低（减少无谓换页），并留 swap 给 1–2 GB 机型兜底。
+- **★配对链接与配对 JSON 就是凭据**：文档明写**按凭据对待，不得进日志、不得贴进求助帖**。远程协助时最常犯的错就是把这两样贴出去。
+- **★硬件下限要先算再买**：1 GB RAM / 1 核 / 500 MB 磁盘 / 64 位系统是底线，2 GB+ 与 16 GB 存储才叫可用；512 MB 型号直接判不可用——模型在云上跑，本地只负责网关与工具。
+- **判重**：`TimeoutStartSec` 0 命中 · `swappiness` 0 命中 · `USB SSD` 0 命中 · `linger` 13 处中仅 wb-execute-discipline KB 提到 `loginctl enable-linger`（未讲"登出即死"的表现与排障顺序）。重叠约 25%。**提升层**：工作流（常驻主机交付清单）／可复用 Skill（凭据不进日志的清单化）。
+- 触发词：enable-linger、登出即死、TimeoutStartSec drop-in、SD 卡写坏换 SSD、swappiness、配对链接是凭据。
+
+## r1577B-3 · 本地免凭据操作的前提是"服务真的没在跑"：端口空闲且无 owner（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `devices approve without a token or password when the CLI confirms the default local Gateway is stopped` / `The port must be free and no Gateway owner can be active, even on another port`）
+
+- **★"免密"不是配置项，是一个可验证的状态**：CLI 能自证默认本地网关已停止时，设备列举/审批才免 token 与密码。判据：任何免凭据入口都必须**先证明目标服务处于停止态**，否则退回带凭据路径——免密是状态的副产品，不是权限的默认值。
+- **★三个条件要同时成立**：用默认本地连接（不指定 URL）、端口空闲、**没有任何 gateway owner 活着（占着别的端口也算有）**。判据：报"端口被占/已存在实例"时不要换端口硬连，先清残留进程。
+- **★与"远程免 token"分清楚**：远程侧那套免 token 只在特定代理身份与两类请求上成立（见 §r825C），本地这套的前提是"服务停着"，两者的边界完全不同，不能互相类推。
+- **判重**：`免 token` 命中处为 §r825C 远程 Tailscale 语义，本条讲**本地停止态**，重叠约 40%，独有增量为"停止态自证 + 三条件同时成立 + 端口/owner 区分"，按增量判定合并保留。**提升层：工具（本地鉴权边界）／安全（免密前置）**。
+- 触发词：本地免密、devices approve、端口空闲、无 owner、停止态自证。
+
+## r1578A-4 · 没有 deadline 的安静命令：拿句柄收结果，不要再跑一遍
+
+- 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Keeps quiet commands without a process deadline running` / `When background work is supported, callers waiting for results get a handle after two minutes` / `Use it to collect the result or wait for completion instead of running the command again` / `Deadlines still apply`）：无超时的长命令不会自己收尾，等待方在固定窗口（此例 2 分钟）后**拿到的是句柄，不是结果**。判据——**① 句柄是"同一件事的取件凭证"**：用它取结果或等完成；**② 重跑＝另起一个进程**，副作用翻倍（重复写、重复提交），而且第一个还在跑，两者会互相踩；**③ 超时策略仍在**：没有进程级 deadline 不等于没有调用方等待上限，等待上限到期应转"后台继续 + 稍后取件"，不是取消重来。反例：等不到输出就 Ctrl-C 再敲一遍同样的命令。**提升层：工具（进程句柄语义）／工作流（长任务取件）**。触发词：无输出、静默命令、等了很久、拿 handle 取结果、重跑同一条命令。
+
+## r1579C-4 · 检索前置两闸：deadline 与空输入（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `LanceDB starting recall searches after the deadline expired` / `queries succeeding silently`）：① **deadline 是启动闸门**：剩余预算已不够就不要发起，否则必然超时还占资源——“已经来不及”与“做不完”是两件事，前者不该开工；② **空/空白查询必须报错**，不能返回空结果，否则调用方会把“没输东西”读成“库里没有”；③ 两者都属**发起前**的输入与预算校验，不在超时后补救；④ 报告要能区分“超时未回”“输入为空”“确实无匹配”。反例：空查询返回 0 条，下游据此判定知识库为空。**提升层：工具（检索前置校验）／输出校验（空与无匹配分离）**。触发词：deadline 闸门、空查询静默成功、无匹配、发起前校验。

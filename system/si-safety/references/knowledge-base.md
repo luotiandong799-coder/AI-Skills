@@ -533,3 +533,9 @@
 - 独点2：TLS 1.3 强制 (EC)DHE 握手、移除静态 RSA 密钥传输，并引入 key update 支持会话内续密钥；与之相对，rfc 的扩展密钥更新进一步限制单密钥加密数据量
 - 独点3：边界：PFS 保护「已录密文的事后解密」，不防当下中间人冒充、不防端点被攻陷后读明文；需配证书透明度、短时会话票据与端点安全
 - 来源标注（2026-12-23）：https://tlswg.org/tls-key-update/draft-ietf-tls-extended-key-update.html；https://tlswg.org/tls13-spec/rfc9846.html；https://www.ssh.com/academy/ssh/session-key?hs_amp=true；https://mailarchive.ietf.org/arch/browse/tls/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1579B-2 · 读过≠可外发（docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `no longer shares images just because it inspected them` / `screenshots need an explicit attachment while generated images still send automatically` / `use` `MEDIA:` `in an automatic reply`）：① **读权限不蕴含外发权**：agent 为了理解而查看的图片/文件，不能因为“它已经在上下文里”就默认发给对方；② **外发要显式引用**（在回复里显式挂载路径/媒体字段），生成物（自己产出的图）才允许自动附带；③ 判据写成一句话：**“我读过”≠“对方该看到”**，默认不外发是安全侧默认；④ 排查泄露时先查“有没有隐式外发通道”（工具结果自动转发、附件自动带上），而不是只查用户是否点过发送。反例：截图工具读了一张工资单，回复里顺手带出。**提升层：模型（对外动作默认拒绝）／工具（显式外发通道）**。触发词：隐式外发、查看即分享、截图外泄、显式挂载、MEDIA 字段。
+
+## r1580A-1 命令可审查性是执行前提：审不全就拒，附三条硬上限
+- **★`refuses commands it cannot fully inspect`，即使 `full` 模式也一样拒**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `refuses commands it cannot fully inspect` / `Split commands longer than 131,072 UTF-16 code units`）：审批链的前提是策略能读懂整条命令；读不全就拒，不能靠“看起来没危险”放行。三条实测上限——POSIX 命令须 LF 换行（Windows 仍收 CRLF）；超过 `131,072` UTF-16 码元、或嵌套壳包装超过两层，必须拆条或改写进脚本，否则永远进不了审批。→ 判据：**“命令跑不动”先数长度与嵌套层数，再怀疑策略配错**；长命令不是审批细节，是能否执行的前置条件。**提升层**：工具（命令审查边界）／工作流（长命令改脚本）。触发词：inspect、131072、nested shell wrappers、LF 换行。

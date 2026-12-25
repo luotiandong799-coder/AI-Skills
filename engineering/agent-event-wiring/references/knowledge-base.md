@@ -472,3 +472,99 @@
 - **★通知绑定物理存储**：每条 watch 记自己 watcher 的 store；换 store 不迁移已排队的通知，旧 watch 要重新注册才恢复。判据：**键相同不等于同一份状态**。
 - **★探不清来源就不报**：上游会话格式**无法证明消息来源**时（如只有 v1 表、消息无来源列），宁可不报也不猜——同时会抑制与最近若干条重复的文本以躲开压缩重放。判据：**这条路上"漏报"的代价远小于"误报打断人"**。
 - **提升层**：工作流（多 agent 协作的同步）/ 工具（信号日志与游标）。触发词：durable signal log、coalesced stale notice、changesSince、log-only kinds、state version head、cursor seeded at spawn、store-bound watch、conservative detection。
+
+## r1570B-3 · 回调是加速器不是事实源：签收不下发、幂等窗按 ID、上游会丢回调、限流按"谁能伪造"分桶（来源：docs.openclaw.ai `channels/sms`，同上，2026-12-24 r1570B 一手实拉；逐串命中 `Inbound payloads must match the configured accountSid and either fromNumber or MessagingServiceSid. Mismatches are acknowledged but never reach the agent.` / `Repeated MessageSid values are ignored for 24 hours (up to 20,000 per account).` / `Twilio retries 5xx responses but not 429 by default, within 15 seconds overall, so callbacks can be lost.` / `If final delivery state matters, save Message SIDs and poll Twilio's Message resource ... within 12 hours` / `Pending body reads 16 per client address, 64 per account route` / `Set gateway.trustedProxies to include your reverse proxy, so unrelated clients do not share the proxy's limits.`）
+- **★不匹配要"签收但不下发"**：payload 的账号与发送方必须匹配配置；不匹配**照样回 2xx**（acknowledged）但永不进 agent。回 4xx 会触发上游重试风暴，回 2xx 又不处理才是正解——"拒绝"和"拒收"是两件事。
+- **★幂等按 ID 保留一个窗口**：重复 MessageSid 24 小时内丢弃，上限 2 万条/账号。窗口太短会重放，太长会吃内存，两个数都要写死并记录淘汰策略。
+- **★回调必丢，终态要自己拉**：上游默认**不重试 429**、只重试 5xx 且总窗口 15 秒；最终状态重要的场景必须自己存 SID，12 小时后对未到终态的记录主动轮询——回调是加速器，事实源是自己的状态表。
+- **★限流按"谁能伪造"分键**：解析失败按客户端地址（300/min/IP）、已接收按发送者（30/min）+ 路由（300/min）、投递回调按路由（3000/min）。反代必须在 `trustedProxies` 里声明，否则所有客户端共用代理的一个桶，一个人打满全体 429。
+- **判重**：`签收但不` 0 · `回调会丢` 0 · `主动轮询` 0 · `幂等键保留` 0 · `trustedProxies` 6 处均为配置字段说明。**提升层**：工作流（事件入口三件套）／工具（幂等窗与限流键）。
+- 触发词：ack but do not process、idempotency window、callbacks can be lost、poll for final state、rate limit key by spoofability。
+## r1571A-2 · 回调通路的可达性要三层同时成立，探活只认"方法错"不认"不存在"（来源：docs.openclaw.ai `channels/mattermost`，2,491 词，2026-12-24 r1571A 一手实拉；逐串命中 `It should return 405 Method Not Allowed from OpenClaw, not 404` / `Do not use localhost unless both run on the same host` / `add its host to Mattermost ServiceSettings.AllowedUntrustedInternalConnections . Use a host such as gateway.tailnet-name.ts.net , not a full URL` / `OpenClaw blocks private and internal IPs by default` / `later messages there need no mention or prefix for 7 days after its last reply` / `Precedence: groups.<channelId> , groups["*"] , the account, then the channel-wide value` / `An edit never starts a reply or runs as a command` / `Triggers already used by other integrations are skipped`）
+- **★探活用状态码区分"挂上了"与"没到"**：`curl https://<gateway-host>/api/channels/mattermost/command` 必须回 **405 Method Not Allowed（来自本机）**；回 404 说明请求根本没到处理器（路径写错、反代没转发、或到了别的服务）。一次 GET 就能把三层里的两层证伪，比看日志快。
+- **★可达性是三层与门，缺一层就静默不工作**：① 我方允许私有网（`network.dangerouslyAllowPrivateNetwork`，默认禁私有/内网 IP）；② 平台侧允许内部连接（`ServiceSettings.AllowedUntrustedInternalConnections`，写**主机名**不写完整 URL）；③ 地址必须是对方能解析的主机——`localhost` 只在同机成立，公开域名必须真的把该路径反代到本机。
+- **★回调地址别靠默认推导**：`callbackUrl` 省略时按 `customBindHost|localhost` + 端口 + 路径推导，多机/容器部署下推出来的是自己以为的地址；部署后必须**实测一次**，把实测结果写进配置而不是靠推断。
+- **★"隐式提及"是带衰减期的权限放宽**：bot 在某线程回复后，该线程后续消息 **7 天内免提及/免前缀**即可触发；根贴由 bot 自己发的线程另有 `requireMentionInBotThreads`。优先级链固定为 `groups.<channelId>` → `groups["*"]` → account → channel 全局。放宽要有到期时间与总开关（`implicitMentions.threadParticipation: false`），否则一次回复等于永久授权一个线程。
+- **★编辑通道是只读补充，不是新输入**：编辑只在"问题尚未被处理"时可见；**编辑永不启动回复、也不作为命令执行**。把编辑当触发器，等于给了对方一个可反复改写的注入面。
+- **★已被别的集成占用的命令要跳过**：注册原生斜杠命令时遇到同名触发器直接让位，不要覆盖——两个集成抢一个命令字，坏的是用户。
+- **判重**：`Method Not Allowed` 0 命中 · `405` 0 命中（"探活"类 7 处均为 HTTP 200/健康检查）· `AllowedUntrustedInternalConnections` 0 命中 · `隐式提及` 0 命中。重叠约 5%。**提升层**：工具（部署自检判据）／工作流（三层与门排查顺序）。
+- 触发词：405 而非 404、回调三层与门、AllowedUntrustedInternalConnections 写主机名、隐式提及 7 天衰减、编辑不触发。
+## r1571B-1 · 回执要"分级声明"：只在落盘后回 200，并用响应头把持久化级别告诉上游（来源：docs.openclaw.ai `channels/line`，1,902 词，2026-12-24 r1571B 一手实拉；逐串命中 `OpenClaw answers 200 only after an event is saved, with the header x-openclaw-delivery-accepted: durable` / `Verification pings, standby-only batches, and errors omit the header. If saving fails, the webhook returns 500` / `After 8 failed attempts the event is dead-lettered as retry-limit-exceeded` / `invalid-event , delivery-side-effects-committed , and authentication-failed (LINE API 401/403) dead-letter immediately` / `A crash during delivery can replay the turn`）
+- **★回执语义要写进响应本身**：200 只在**事件已保存**后返回，且带 `x-openclaw-delivery-accepted: durable`；验证 ping、standby 批次、错误**都不带这个头**。上游因此能区分"你真的收了"与"你的网关活着"——比任何文档都硬。
+- **★死信要分"可重试"与"不该重试"两档**：通用失败重试，**8 次后**死信为 `retry-limit-exceeded`；而 `invalid-event`、`delivery-side-effects-committed`（副作用已提交）、认证失败（401/403）**立即死信**。判据只有一句：**再试一次结果会不会变**。把认证失败也塞进重试队列，等于用重试把自己封禁。
+- **★失败会阻塞同聊天的后续事件**：重试队列在聊天维度排队，一条卡住后面都等。这个副作用必须在队列设计时就承认，否则一处抖动会冻住整条会话。
+- **★崩溃可重放**：投递中途崩溃，该轮可能被重放——所以下游必须幂等，回执机制只保证"至少一次"。
+- **★凭据文件必须是常规文件**：`tokenFile` / `secretFile` **拒绝符号链接**，顺序为 inline → 文件 → 环境变量（仅默认账号）。符号链接是可替换入口，等于凭据可被换走。
+- **★时间边界要显式**：引用机器人最近消息算提及，但**引用"上次网关重启之前"的消息不算**——重启是一条硬边界，跨越它的上下文不予采信。
+- **判重**：`durable` 0 命中 · `retry-limit-exceeded` 0 命中 · `符号链接` 3 处均指"路径穿越风险"，未涉及凭据文件拒绝 symlink · `死信` 与 r1570B-3 的幂等窗同层但那条讲"签收不下发"，本条讲"回执分级 + 死信分档"。重叠约 25%。**提升层**：工作流（投递契约）／工具（响应头即状态）。
+- 触发词：x-openclaw-delivery-accepted、durable 回执、retry-limit-exceeded、立即死信三类、crash replay。
+
+## r1581C-3 · “已交付”要落成持久标记：重启后不得把同一条最终回复再生成一遍（来源：同上 `releases/2026.12.16`，逐串命中 `Fixes the Gateway generating a command’s final reply again after a restart when it had already handed the reply off for delivery` / `Recovers queued Telegram messages and captioned photos after a Gateway restart interrupts reply preparation, without asking the sender to resend them`）
+
+- **★“交给投递”与“投递完成”之间要有一个持久位**：回复一旦移交给投递队列，就必须写下“这条已经交付”的持久记录；否则进程重启后，恢复流程会把同一请求当成“还没回复”，**再生成一遍**，用户收到两条内容不同的最终回复。
+- 两类恢复必须分开：**回复准备被打断（还没交付）→ 恢复并继续，不要求用户重发**；**已交付 → 绝不重生成**。判据：查状态用的是持久位，不是内存里的“我发过了”。
+- 落地要点：交付标记与消息内容同一次写入（或同一事务），不能“先发后记”——先发后记在中间崩溃就会重发。
+- **提升层：工具（交付幂等标记）／工作流（重启恢复分类）**。触发词：重复回复、重启、交付幂等、恢复队列、已发送标记。
+
+## r1584C-1 · 队列保序要按会话切，且永久失败的消息必须“摘链”否则队头永久阻塞
+
+（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段首条，130,102 B / 12,087 词，2026-12-24 r1584C 实拉）；逐串命中 `Keeps queued messages in order`／`waits for the earlier message in the same conversation without holding up other recipients`／`A permanently rejected message stops holding up the next one`）
+
+- **实证**：重连或延迟后的重试投递要求保持顺序——**同会话内的纠偏要等前一条先发**，但**不得拖住别的收件人**；且**永久被拒的消息必须从链上摘掉**，否则后一条永远等一个永不来的人。
+- **★保序的作用域是会话，不是全局**：全局串行会让一个卡住的会话拖慢所有会话；完全不保序会让纠偏跑到被纠正的内容前面。正确切法是**按会话串行、跨会话并行**。
+- **★队头阻塞的唯一正解是“摘链”**：只要队头那条是可成功的，等是对的；一旦判定**永久失败**（不是超时、不是限流，是终态拒绝），必须把它从等待链上移除并把后续放行。否则队列永久停摆且没人报错。
+- **★三类失败要分清**：可重试（等/退避）／永久拒绝（摘链并记录）／未知（按重试处理但设上限）。把永久拒绝当成可重试，是最常见的“队列无声卡死”来源。
+- **★只对“一起恢复的消息”生效**：新发的直发消息不参与这条保序链——别把恢复流量与正常流量混成一条队。
+- **提升层**：工具（队列语义）／工作流（重连后排空）／可复用 Skill（保序三问：按什么切、谁在等、失败的怎么摘）。触发词：queue、ordering、head-of-line、permanent rejection、重连。
+## r1585A-2 · 已投递是终态：旧历史晚到只能补空洞，不得把消息重新排回队列
+
+（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `delivered messages reappearing in the Chat queue when older history finishes loading after a live update`）
+
+- **实证**：实时更新之后再加载更早的历史，已经投递出去的消息被旧快照重新插回聊天队列，等于“发出去的话又变回待发”。
+- **★判据：状态机里“已投递/已确认”是终态，任何回填只能插入未知 id**——不重排、不重插、不改状态；历史永远不能把终态改回非终态。
+- **★合并顺序固定**：先按 id 去重，再按时间插空洞；“以历史为准覆盖实时”是错的，实时优先于历史。
+- **★与既有条目分工**：历史导入那条管“只补空洞、扫不到报 unknown”（导入范围与证据口径），本条管在线合并的优先级（终态优先于历史）；重叠约 45%，独有增量 >50%。
+- **★验收**：造一个“先发消息、再触发旧历史加载”的用例，队列条数不得增加。
+- **提升层**：工作流（在线与历史合并顺序）／工具（消息状态机终态）。触发词：已投递终态、历史回填、消息复活、队列重插、实时优先、只插未知 id。
+
+## r1585C-3 · 进度播报不是轮次结束；无事可等时完成通知也不得吞掉最终消息
+
+（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps WebChat waiting for a subagent after a progress update instead of asking the model for another reply too soon` / `When there is nothing left to wait for, a completion notice no longer suppresses the final message`）
+
+- **实证**：一次进度更新被当成“这轮说完了”，界面又去问模型要一轮回复；反过来，等不到东西时的“完成通知”又把真正的最终消息压掉。两个方向都错在同一条边界上：**什么算轮次结束**。
+- **★判据：进度事件只更新状态，不改变轮次状态机**；只有明确的“本轮产出结束”才允许触发下一轮请求。
+- **★判据：等待态要有“还能等什么”的清单**：清单非空就继续等；清单空了，完成通知只负责收尾，**不得抑制已产生的最终消息**。
+- **★判据：抑制与触发是一对**——凡是能触发下一轮的事件，都要问一句“它会不会同时抑制最终消息”；只加触发不加抑制检查，就是这条 bug。
+- **★验收**：造三条路径——进度更新后仍有子任务、进度更新后无子任务、完成通知先到最终消息后到，三者的最终输出都必须完整且只出现一次。
+- **提升层**：工作流（轮次状态机）／工具（事件分类）。触发词：进度播报、轮次结束、过早再问、完成通知、抑制最终消息、等待清单。
+
+
+## r1586C-3 · 排队事件出队前复检发起方：Gateway 关停或设备失权即作废，不许幽灵执行（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #218348）；逐串命中 `Prevents queued system events submitted through the SDK from starting after their Gateway shuts down or the submitting device loses access`）
+
+- 排队 ≠ 已授权：入队时的权限快照到出队时可能已失效（Gateway 已关、设备被撤权）。
+- 规则：**出队执行前逐条复检** origin（提交设备/主体）是否仍有效、目标 Gateway 是否仍是同一实例；任一失效即作废并留痕。
+- 不能只在入队时校验一次，也不能只在"能力被关闭"时整体作废——那是粗粒度，救不了单条失权。
+- 判据：提交后立刻撤掉设备权限，队列里的事件必须全部作废且零副作用。
+- 与 r1512A-1（关能力时排队作废不补）分工：那条按能力整体作废，本条按 origin 逐条复检，重叠约 45%。
+- **提升层**：工具（队列语义）／工作流（权限变更排障）。触发词：queued system events、submitting device、loses access、出队复检。
+
+## r1587A-3 · 重启后恢复授权要回查发起者当前权限，不能因重启记录缺身份字段判无权（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223728）；逐串命中 `subagents failing to resume after a planned Gateway restart when their original requester still has access but the restart record omits their identity`）
+
+- **缺字段 ≠ 无权**：计划内重启后在途子代理要恢复，旧逻辑拿重启记录里的发起者身份判权，记录没写 identity 就判无权→恢复失败；而此时原 requester 其实仍有访问权。
+- **规则**：恢复授权以权威源（当前 ACL／会话归属）为准，重启记录里的身份只是快照提示；快照缺字段时回源查，只有查不到或已失权才拒绝。
+- **判据**：两条用例——记录缺 identity 但原 requester 仍有权 → 应恢复成功；原 requester 已失权 → 必须拒绝。
+- **提升层**：工作流（重启恢复）／可复用 Skill（恢复授权回查清单）。触发词：重启记录、omits identity、resume 拒绝、回查权威源、缺字段不等于拒绝。
+
+## r1588A-4 · 委托人失权要停掉正在跑的委派工作及它的后台命令；存过的角色不能单独重启工作（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops delegated work and its background commands when the person they run for loses the required access. / You can also stop work running on your behalf. / a saved chat can’t restart work on your role alone. / Disabled channels and disabled linked accounts do not count.`）
+
+- **撤权的射程要够到「在跑的」，不只是队列里的**：当被代跑者失去所需访问权时，以他名义派出的委派工作**连同其后台命令**一起停；本人也可以主动停掉以自己名义跑的工作。
+- **存档不是登录凭据**：从受信代理的访问名单被移除且**再无其他登录途径**时，一个保存过的会话不能凭旧角色单独把工作重启。判定「是否还有别的路」时，**已禁用的通道、已禁用的关联账号不算**。
+- **判据**：把「权限撤销」实现成事件而不是只在入口查：撤权时枚举并终止在飞委派 + 后台子进程；恢复执行前重新校验身份来源（访问名单/活动账号/现登 OpenClaw ID）。**与 r1586C-3 分工**：那条管排队事件出队前复检（未开始就作废）；本条管已在跑的工作与后台命令要被打断。**与 r1587A-3 分工**：那条管重启后恢复要回查发起者当前权限（救命）；本条管权限没了要杀停（要命）。重叠约 25%。
+- **提升层**：工作流（撤权传播）／工具（在飞任务终止）。触发词：delegated work、background commands、access revoked、trusted proxy access list、saved chat、disabled channel。
+
+## r1600B-7 · 迁移生成的数据源默认是手动同步：不补排期就会静默停更（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `The sources the upgrade creates are set to manual sync, so give each one a schedule if the content should keep refreshing`）
+
+- **事实**（Dify upgrade-from-classic 文档，r1600-B 实拉）：**升级为 Notion 页面和爬取网站创建的 data source 都设为 manual sync（手动同步）**，文档提示「如果内容需要持续刷新，请给每一个补上 schedule」。
+- **★判据：迁移出来的集成不会自动继承原来的刷新节奏——同步是事件/排期，不配就不跑**——① 升级/重建数据源后，逐个检查新 source 的同步模式，从 manual 改为定时或事件触发；② 把「N 个源仍为 manual」当成迁移验收的待办，而不是等发现内容旧了再查；③ 同理适用于任何重建后的集成：新对象默认最小配置，原来挂在旧对象上的 cron/webhook 不会自己搬过来；④ 另注意每次同步要重新 embedding 消耗 token，排期频率按更新需要设。
+- **★反面**：升级完只测了当时检索没问题就上线 → 源文档后来更新了，知识库永远停在迁移当天。
+- **提升层**：工作流（迁移后事件接线）／可靠性（静默停更防护）。触发词：manual sync、sources the upgrade creates、schedule、keep refreshing。

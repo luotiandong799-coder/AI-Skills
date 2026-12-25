@@ -134,3 +134,10 @@ modules: OI,SI
 - **★节点模式的能力按族给，敏感项单独 opt-in**：`screen.snapshot` 默认可，`screen.record`/`camera.snap`/`camera.clip` 要显式开启；系统族 `system.run`/`system.notify`/`system.which`；设备族 `location.get`/`device.info`/`device.status`；语音族 `talk.ptt.*`/`talk.speak`。→ 判据：**"能力有"分两层**：声明 + 显式 opt-in，缺一层现象都是"命令不存在"。
 - **提升层**：工作流（三选一决策树 + 装完看 Command Center 的连接/配对/节点/频道四项）／工具（本机 MCP 端点与 bearer token）／可复用 Skill（"要本机能力先问是给谁用"）。
 - **判重**：库内 §r1551B-1 讲"开机自启三道门"（计划任务提权、WSL 保活、端口转发），本条讲**装哪条路 / 不装网关也能用 / 能力分族**，`app-owned` 与 `does not replace an existing Gateway` 全 0 命中，重叠约 30%。
+
+## r1562C-2 · 残留进程回收要 fail-closed：查不动就不起新进程，而 Windows 没有等价机制（来源：docs.openclaw.ai `plugins/codex-harness/recovery`（正文 25,392 字符，2026-12-23 r1562C 一手实拉）；逐串命中 `On macOS and Linux, OpenClaw stops Codex processes left by a Gateway that is no longer running` / `It does this at startup and before it starts a new Codex process` / `It leaves alone other live Gateways, other state directories, and WebSocket or Unix-socket app-servers that you manage` / `If OpenClaw can't inspect or stop a leftover process, it doesn't start a new one` / `Don't change permissions` / `OpenClaw finds only processes that it registered when it started them` / `It can't find children left by older versions or that detached` / `Windows has no equivalent recovery`）
+- **★回收时机是"启动时 + 每次起新进程前"，不是退出时**：崩溃或强制关机留下的孤儿进程，靠**下一次启动前的清扫**补掉。→ 判据：别指望优雅退出负责清理；要看"启动时有没有扫"。
+- **★只清"上一代网关的"，不碰别人**：只停那些由**已经不在运行的网关**留下的进程；其它仍在运行的网关、其它状态目录、你自己管理的 WebSocket/Unix socket 服务一律不动。→ 判据：多实例/多状态目录并存时，粗暴 `kill` 同名列进程会误杀邻居。
+- **★查不动就拒绝启动（fail-closed）**：无法检查或无法停止残留进程时**不启动新进程**，只报原因让人处理，并且明确"**不要改权限**"。→ 判据：遇到"起不来"，先看是不是残留进程挡路，改权限是把诊断信息也一起废掉。
+- **★只认自己登记过的进程**：注册表里没有的（旧版本留下的、已脱离父子关系的）**找不到**；**Windows 完全没有等价恢复机制**。→ 判据：Windows 上的残留进程只能自己按端口/命令行特征查（`Get-CimInstance Win32_Process` 筛 `CommandLine` + 起止时间），并把它写进启动前检查单；macOS/Linux 的自动回收经验不能平移到 Windows。
+- **判重**：`no equivalent recovery` 0 · `orphan` 3 处均非进程回收语义 · `残留进程` 出现在存储审计/可靠性技能但无 fail-closed 与平台差异条款。**提升层**：工具（启动前清扫）/ 工作流（跨平台差异检查单）。触发词：orphan process、leftover Codex、fail-closed startup、registered processes、Windows 无等价。

@@ -10,13 +10,10 @@ modules: VI
 ---
 
 # wb-ui-visual-qa（界面视觉检查：截图说话，不靠描述）
-
 ## 核心原则
-
 **界面问题要靠截图定位，不靠模型脑补布局**。打开页面 → 截图 → 看渲染结果 → 指出问题位置，比"我猜这里可能有问题"可靠得多。
 
 ## 与 browser-automation 的分工
-
 | 场景 | 用谁 |
 |---|---|
 | 打开网页、填表、登录、抓数据、点按钮 | browser-automation |
@@ -25,7 +22,6 @@ modules: VI
 判断标准：**任务是"操作"还是"检查"**——操作走 browser-automation，检查走本技能；视觉检查发现异常后要改页面再操作，两个技能配合。
 
 ## 执行流程
-
 1. **明确检查面**：桌面端、移动端、还是双端？关键页面/路由清单是什么？改动点是哪块（有 diff/变更列表时按改动点聚焦检查，不整站漫游）。
 2. **打开并截图**：逐个页面打开、等渲染完成（JS 内容至少等 2-3 秒或等关键元素出现）、截图保存。
 3. **逐张看图定位问题**：对每张截图检查——
@@ -37,12 +33,10 @@ modules: VI
 5. **输出问题清单**：每条问题带——位置（哪个页面/哪个区块）、现象（看到什么）、证据（截图）、严重度（阻断/明显/轻微）、修复建议。
 
 ## 双端检查要点
-
 **桌面端**：宽屏布局、hover 态（如果可触发）、多列是否正常。
 **移动端**：320-390px 窄屏、触控目标 ≥44px、文本不溢出、图片自适应、不依赖 hover。
 
 ## 判定纪律
-
 - **截图是证据，描述不是**：没截图不写"看起来没问题"——没看就是没看，标注"未检查"。
 - **改动区优先，全局兜底**：有变更时先查改动影响区，再扫全局；无变更时按清单过关键页。
 - **分清视觉问题与功能问题**：布局/样式/文案归本技能；点击无响应、接口报错归功能测试，转 browser-automation 或调试流程。
@@ -495,3 +489,11 @@ modules: VI
 - **★截图证明不了流程，对比度样本证明不了可访问性，几何不同也保证不了原创**：要验交互就写可复现的动作序列（tap → see 选择器与文案 → key），在鼠标与触屏两套环境各跑一次，且各自独立存储。
 - **★整页评审先看拼版再下结论**：把桌面与手机的滚动帧拼成一张看"有没有同一段结构重复出现""每次回到主体有没有带来新信息"；`--full` 的分段估算会漏掉"共享一个视口"或"滚动才出现"的场景，最终要靠人眼判顺序。
 - **提升层**：工具（多宽度采样与退出码语义）／工作流（截图→交互→人工序列判定）。触发词：视觉验收、截图检查、横向溢出、断点两侧、320 宽度、exit 2、对比稿。
+## §r1574C-1 · 编辑态保护：异步刷新、失焦、自动保存都不许吃掉没提交的输入（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `Fixes background settings refreshes erasing a custom model name while you are still typing it` / `silently submitting the previous valid value when a visible field contains invalid text, instead of focusing the invalid field and keeping your draft` / `discarding already-spoken text when the browser window loses focus or switches tabs, committing it to the draft instead`；全文见 `references/knowledge-base.md` §r1574C-1，本行仅留路由）
+- 要点：① **后台刷新只许改没人在编辑的字段**，正在输入的字段要挂起或合并，不能整块覆盖；② 保存遇到可见字段非法时**不许把上一个合法值静默顶上**（用户会以为改成了），要聚焦非法字段并保住草稿；③ 失焦/切标签页这类"打断"要把已产出的内容**提交进草稿**而不是丢弃；④ 同名病因还有"编辑无关设置触发自动保存，把未完成的键值对整条弄丢"——**自动保存的作用域只能是脏字段**。判据：问"这次刷新/保存会动到谁正在写的东西"。**提升层**：工作流（刷新与草稿边界）／可复用 Skill（表单状态清单）。触发词：编辑态保护、静默提交旧值、失焦丢字、自动保存作用域。
+## §r1575A-2 · 展示层不许改源：排版留原始标记、流式预览是惰性的、暂态行不进缓存（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Typesets explicitly delimited inline and display LaTeX equations` / `while preserving the original TeX notation for search, quotes, and copying` / `Displays inert widget previews while tool arguments stream` / `Prevents transient disclosure rows from appearing in cached chat transcripts`；全文见 `references/knowledge-base.md` §r1575A-2，本行仅留路由）
+- 要点：① 渲染只改显示，**源标记必须原样保留**，否则搜索、引用、复制拿到的都是渲染产物；② 流式期间的预览是**惰性**的，不能当成真实状态写回；③ 暂态披露行（提示、临时卡片）**不进缓存 transcript**，否则回看时凭空多出几行。判据：问"这条内容被谁改写、缓存里存的是哪一版"。**提升层**：工具（渲染与缓存分层）／工作流（预览生命周期）。触发词：保留源 TeX、惰性预览、暂态行不入缓存。
+## r1585A-4 · 混合输入模态只认“最后一次显式输入”为选择权威（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `command palette opening the wrong result when you use the arrow keys to scroll past a stationary mouse pointer and press Enter`；全文见 references/knowledge-base.md §r1585A-4，本行仅留路由）
+- **r1586A-3** 约束集与可选集交集为空时，展示必须显示真实生效值或"不可用"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223892）；逐串命中 `Fixes status showing a thinking level you never requested when your settings exclude every level the provider offers` / `every level the provider offers`）→ 全文见 references/knowledge-base.md §r1586A-3；本行仅留路由。
+- **r1587A-1** 审批卡里的命令文本必须与将要执行的同形：剥控制序列、保换行、截断要显式（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #224109）；逐串命中 `Fixes native permission cards hiding command text inside terminal control sequences or merging separate lines in the preview` / `Long commands can still be cut short`）→ 全文见 references/knowledge-base.md §r1587A-1；本行仅留路由。
+- **r1588B-2** 慢保存回写不得盖掉用户后来改回的值：赢的是最后一次选择，不是最后一次写入（来源：openclaw releases 2026.12.20 §Web UI；逐串命中 `Keeps the value you choose in Settings if you change it back while an earlier save is still in progress.`）→ 全文见 references/knowledge-base.md §r1588B-2；本行仅留路由。

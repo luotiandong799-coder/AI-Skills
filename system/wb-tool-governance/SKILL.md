@@ -6,102 +6,76 @@ agent_created: true
 module: EI
 modules: EI,TI
 ---
-
 # wb-tool-governance（工具调用执行管线治理）
-
 **核心判断：拦截体系的可靠性不在"谁拦得狠"，而在管线的阶段顺序与每种决策的权限方向——放行可以是默认，拒绝必须不可撤销，改写参数必须有唯一权威。**
-
 来源：`deepseek-ai/deepseek-harness`·`docs/subsystems/tools.md`（SHA `e09822597394d784db4dbcff4f258d3d3477d7ed`，2026-12-13 r1305A 经 GitHub MCP 实拉；逐串命中 `Its return type deliberately has no allow result` / `only 'allowed-once' proceeds` / `Arguments cannot be rewritten because history, audit, UI, and execution must agree` / `must be total and must not throw`）。本条只取管线的判据与权限方向，不搬其字段清单。
-
 ## r1305A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1453A 正文预算下沉）
 ## r1305A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1458B-3 正文预算下沉）
 ## r1305A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1460C-2 正文预算下沉）
-
 ## r1305A-4 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1305B-3 · 根被卸载后仍保持选中并"大声失败"，绝不静默回退到别的根
-
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1305B-4 · 每个模型步在请求前冻结工具清单：本步之后才出现的工具一律 UNKNOWN_TOOL
-
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1305C-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1305C-2 · 超时是宿主元数据、永不发给模型；声明超时等于承诺"能响应取消"
-
 - **★超时预算不写进模型可见 schema**：它由执行管线的包装层实施（超时策略包在 `tools/execute` 外面），模型看不到也不需要看到。
 - **★声明超时是一项契约，不是一句配置**：声明即断言"这个工具会把取消信号转发给一个能收敛的实现"——信号中止后工作要能真正静止。→ 判据：**没有取消传播能力的工具不许挂超时**，否则超时只是让调用方提前放弃、后台上还在跑。
 - **★取消结果的错误身份由"工具体到底有没有启动"决定**：启动前中止与启动后中止给不同错误码，便于区分"没花时间"和"跑了半截"。
 - **落地**：自建工具时，要么不设超时，要么把 signal 一路传到底、并在中止点做清理；状态里记"是否已启动"，让失败可归因。
 - **提升层**：工具（超时与取消传播）／工作流（长任务可中止）。触发词：timeoutMs never sent、host-only metadata、cooperative cancellation、ABORTED_BEFORE_DISPATCH。
-
 ## r1305C-3 · 并发安全要"明确选择加入"，默认独占；加入者不得改父状态
-
 - **★只有返回 `true` 才算并发安全**：省略、抛异常、返回非 `true`、参数校验失败——**一律按独占处理**。→ 判据：**并发是白名单式的显式声明，默认安全的是"不并发"**。
 - **★选择加入就要背三条义务**：不得修改父级持有的状态；共享状态必须能承受并发派发；记录写入类的竞态只在"可交换"或"失败关闭"时允许。
 - **★调度按声明形成屏障**：独占调用单独运行并构成顺序屏障，并发调用才进入滚动池并行。
 - **落地**：给工具打并发标记时按"是否读写共享状态"逐条判断；只读/纯计算才标并发安全，写文件、改配置、发消息默认独占。
 - **提升层**：工具（并发标记）／工作流（批次调度）。触发词：isConcurrencySafe、opt-in only true、exclusive barrier、parent-owned state。
-
 ## r1305C-4 · 上下文要"挂在自己的结果上"延迟交付；结束回合只能由权威成功转达
-
 - **★别在调用未结束时往会话里注入**：需要补充上下文的工具，把上下文挂到**本次执行的结果**上，由循环在 `tool/result` 之后再追加；这样外层调用还没返回时，会话不会先被塞进半成品信息。
 - **★复合工具代收子调用的上下文，只有权威的子成功才能替父结束回合**：`concludeTurn` 标记只存在于成功结果，复合工具转发它时与转发上下文一样——**必须来自嵌套的权威成功**，不能自己造。
 - **★上下文按调用顺序发出，各自保留来源与元数据**：不合并、不覆盖，便于回放时看清"哪条信息从哪来"。
 - **落地**：写"补充说明/后续指令"类工具时延迟交付；写聚合工具时，把"结束回合"当成需要转发的凭据，不是自己的权限。
 - **提升层**：工具（结果附带上下文）／工作流（回合结束权归属）。触发词：deferContext、after tool/result、concludeTurn forwarding、authoritative nested success。
-
 ## r1307A-1 · 工具面是"每次调用都整批重发"的窄腰：新核心工具有硬门槛，工具面/schema 变更要连带渲染快照（来源：GitHub `NousResearch/hermes-agent`·`AGENTS.md`，SHA `39b574ffeaec19424d348a73d7ec6d9d9a4509e5`，2026-12-14 r1307A 经 GitHub MCP 实拉；逐串命中 `Every model tool is sent on every API call, so the bar for a new *core* tool is high` / `The core is a narrow waist; capability lives at the edges` / `check_fn answers reachability/opt-in, never per-session surface` / `fails tests/ci/test_prompt_surface.py until scripts/ci/prompt_surface.py render is committed with it`；全库 `prompt_surface` 0 / `提示面快照` 0）
-
 - **★工具面的成本模型是"每次 API 调用全量重发"，不是"用到才付"**：所有模型可见工具在每一轮都进请求体，所以工具面每加一项都在给**所有**会话加固定前缀成本。→ 判据：**加核心工具的门槛不是"有用"，而是"基础性 + 广泛有用 + 不这么加就到不了"**，三条齐了才进核心面；其余一律走边缘（CLI 命令 + 技能、服务门控工具、插件）。
 - **★"服务门控"只回答可达性与是否加入，绝不按会话改工具面**：`check_fn` 的语义是"这个能力此刻可达吗/用户 opt-in 了吗"，**不是"这轮少发几个工具"**。→ 判据：**只要有"按会话裁剪工具面"的路径，工具面就不再可预测、前缀缓存也被打断**；工具集合要在一会话内稳定，变的只能是"能不能用"。
 - **★提示面变更必须连带可 diff 的渲染快照**：改动股票 system prompt 或 `tools[]` 时，必须同 PR 提交 `render` 出来的快照产物，否则 CI 直接红；快照文件本身的合并还要走更高一级审批。→ 判据：**"提示面改了什么"不能靠口头说明或读 diff 脑补，要有一份能机器比对的前后渲染件**——技能正文、工具描述、schema 同属提示面。
 - **★落地到自己的技能库**：新增/改写技能时，同步在 `references/` 留一份"提示面片段"（description + 触发词 + 关键约束），改技能即改该片段；工具/宿主侧则对 system prompt 与工具表做一次快照，纳入交付前检查。
 - **提升层**：工具（工具面成本模型与门控语义）／可复用 Skill（提示面快照门：改提示必交渲染件）。触发词：narrow waist、every model tool sent every call、core tool bar、check_fn reachability、never per-session surface、prompt surface snapshot、提示面快照、渲染快照。
-
 ## r1309A-2 · 工具授权按"单个动作"切、不按"整个应用"切；每个参数分三态（模型填/我钉死/留空不发）（来源：Activepieces《Agent Tools》`www.activepieces.com/docs/agents/tools.md`，2026-12-14 r1309A 实拉；逐串命中 `You attach individual actions, not whole apps` / `An agent given Send message can post to Slack and nothing else` / `Each input on that action is one of three modes, so you pin what has to be exact and leave the rest to the agent` / `Let agent decide` / `Set value myself` / `Leave empty` / `Nothing is sent` / `Pin the Slack channel, let the agent write the message`；全库 `单个 action` 0 / `哪个参数由模型填` 0）
-
 - **★授权粒度是动作，不是应用**：给 agent 的是 `Send message` 这一个动作，"能发 Slack 也就仅此而已"。→ 判据：授权表按**动作**列，不写"给某某应用权限"——按应用授权等于把该应用所有写操作一起放开。
 - **★每个参数逐项声明三态**：`Let agent decide`（模型填）／`Set value myself`（钉死）／`Leave empty`（**什么都不发**，不是填默认值）。→ 判据：把"不可协商字段"（频道、收件人、目标表、环境）钉死，只把内容/文案留给模型；留空必须与"用默认值"在文档上分开写，否则静默发了不该发的字段。
 - **★钉死的意义是"缩小自由度"，不是"防注入"**：钉住的字段让 agent 的操作面可预测、可审计；放开的那部分才是模型能力的价值所在。
 - **与既有条分工**：`wb-tool-governance` 既有条管作用域过滤、就近遮蔽、schema 投影；本条管**授权粒度（动作 vs 应用）与参数档位**，重叠约 25%。
 - **提升层**：工具（授权模型）／可复用 Skill（授权表两列：动作 / 字段档位）。触发词：individual actions not whole apps、Let agent decide、Set value myself、Leave empty 不发、pin what has to be exact。
-
 ## r1309B-1 · 审批卡上的"依据"不会自己出现：平台只给工具名与参数，策略版本/源条款要上游显式带入（来源：n8n《Human-in-the-loop for tools》`docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools.md` 11,324B，2026-12-14 r1309B 实拉；逐串命中 `policyVersion`, `sourceClause` and `reviewRequired` are example field names. n8n doesn't provide them` / `these fields only contain values if an earlier node in the workflow passes them to the agent` / `If the agent gets the policy through one of its own tools, such as a vector store, these fields are empty` / `When the reviewer approves, n8n runs the tool with the exact parameters shown in the message`；全库 `policyVersion` 0 / `源条款` 0）
-
 - **★审批卡默认只自带两样**：`$tool.name`（画布节点名，不是函数名）与 `$tool.parameters`（含 `$fromAI()` 由模型填出的值）。→ 判据：**"模型想干什么"是自带的，"凭什么这么干"是外带的**。
 - **★依据字段是示例，不是平台能力**：`policyVersion` / `sourceClause` / `reviewRequired` 平台**不提供**，只有当上游节点把它们传给 agent 时才非空；若 agent 自己通过工具（如向量库）检索到策略，**这些字段为空**。→ 判据：审批人看到的"依据"是**编排层选择展示的东西**，不是模型实际依据的依据；两者不等，审批就退化成"看起来合规"。
 - **★参数侧有锁、依据侧没锁**：批准时按消息里展示的同一份参数执行（与 r1305A-3 参数不可改写一致），但依据没有这道保证——要锁住依据，必须在调用前把它当字段显式打入，或让执行体自己重取（见 `ei-reliability` r1309B-2）。
 - **落地**：审批消息模板固定三段——**动作**（工具名 + 参数 JSON）／ **依据**（策略版本 + 命中的条款原文）／ **要求**（是否必须复审）。依据段取不到值就**不允许批准**，而不是显示空白等人拍脑袋。
 - **与既有条分工**：r1305A-3 管参数不可改写、r1309A-2 管授权粒度；本条管**依据的来源与可见性**，重叠约 30%。
 - **提升层**：工具（审批消息三段式模板）／工作流（依据注入）／可复用 Skill（审批模板）。触发词：审批卡依据、policyVersion、sourceClause、reviewRequired、字段为空、依据要上游传、三段式审批消息。
-
 ## r1309B-3 · 一条 deny 挡住的集合取决于"你写的是哪一种名字"：别名/未限定名/同步命名空间/插件/参数形态各算一遍（来源：Claude Code《Extend Claude with skills》`code.claude.com/docs/en/skills.md` 111,634B，2026-12-14 r1309B 实拉；逐串命中 `The table shows what a deny rule blocks beyond the name you write, by the kind of name in the rule` / `An unqualified name | Skill(deploy) | A nested skill listed as apps/web:deploy` / `Skill(anthropic *) doesn't cover anthropic-skills:pdf, because a prefix outside the namespace doesn't match the names inside it` / `Skill(skill:deploy)` / `Before v2.1.260, Claude Code didn't block a nested skill listed under its qualified name when the deny rule named only the unqualified name` / `Skill(name *)` for prefix match with any arguments；全库 `not limited to the skills` 0 / `allow 规则覆盖` 0）
-
 - **★覆盖面随"名字种类"变**：写**别名** → 连它背后的本体（如 `/review` → 内置 `/code-review`）一起挡；写**未限定名** → 连嵌套的 `apps/web:deploy` 一起挡；写**命名空间外的前缀**（`anthropic *`）→ **挡不住命名空间内**的 `anthropic-skills:pdf`；写**参数形态** `Skill(skill:deploy)` → 覆盖它的全部叫法（别名、显示名都算）。→ 判据：**"我禁了它"必须先答"我用哪种名字禁的"**。
 - **★allow 不构成白名单**：加 allow 规则只是免提示，**不会把可用范围收窄到这份名单**（`When you add allow rules, Claude isn't limited to the skills they name`）。→ 判据：**"配了 allow" ≠ "只允许这些"**——把 allow 当白名单，是审计里最常见的假通过；真要收窄只有 deny，或 deny 整个调用工具。
 - **★覆盖面还会随版本长**：早期版本对"用限定名写的嵌套技能"根本不生效，现在生效了。→ 判据：**禁用清单的结论有版本时效**，跨版本复核旧结论一律视为未验证。
 - **落地**：禁用清单每条后记三样——写的是哪种名字／意图挡住哪些叫法／最后一次实测的版本与结果；新增别名、嵌套技能或插件副本时按四种叫法各跑一次，别只测一种就宣布封住。
 - **与既有条分工**：r1305B-1 管作用域过滤里 allow/deny 的不对称语义（另一套系统）；本条管**同一条规则在不同命名形态下的实际覆盖面与验证矩阵**，重叠约 25%。
 - **提升层**：工具（权限规则覆盖面）／工作流（禁用清单的形态矩阵验证）。触发词：deny 名字形态、别名连带、未限定名挡嵌套、命名空间前缀不覆盖、Skill(skill:name)、allow 不是白名单、禁用清单四形态实测。
-
 ## r1309C-3 · 守卫要按两轴评（漏放 + 误报），且"会问"在无人值守时等于放行（来源：同上 `garrytan/gstack`·`README.md`，SHA `12bdc2bb…`；逐串命中 `The guard caught 98.1% of destructive commands` / `caught 930 of 948 destructive ones ... and asked on or blocked 981 of 253,084 harmless ones (0.39%)` / `98% of the destructive calls came from Terminal-Bench 2 container sysadmin work` / `in headless runs its confirmation prompts become warnings; only its hard blocks still stop the agent`；全库 `两轴` + `漏放` 同条 0）
-
 - **★一张表两个数**：947/948 里抓 930（98.1%，95% 区间 97.0–98.8），同时**无害命令被问或被挡 981/253,084（0.39%）**。→ 判据：**只报检出率是半张表**——漏放决定"会不会出事"，误报决定"人还愿不愿意用"；两者必须一起报。
 - **★样本构成要交代**：98% 的破坏性命令来自容器内 sysadmin 作业的一类基准。→ 判据：**测试集偏向某一类任务时，检出率只在同类任务上成立**；换个场景（如批量删本地文件）不保证。
 - **★"确认"在不同执行面上语义不同**：headless 运行里确认提示**退化成警告**，只有硬拦截仍能停住 agent。→ 判据：**无人值守下"会问"= 放行**；凡是要在 CI / 后台跑的流程，只认"硬阻断"这一档，交互确认一律当作不存在。
 - **★落地**：给自己的破坏性动作守卫写评测时，三列固定——破坏性动作的检出率（带区间）、无害动作被挡/被问的比例、**执行面（有人值守 vs headless）**；三列缺一列不算测过。
 - **与既有条分工**：`wb-tool-governance` 既有条管守卫单调、一次性放行、参数不可改写；本条管**守卫的效果评测口径与执行面语义**，重叠约 25%。
 - **提升层**：工具（守卫评测表）／工作流（无人值守只认硬阻断）／可复用 Skill（三列评测模板）。触发词：destructive guard、两轴评测、误报 0.39%、headless 确认变警告、只有 hard block 停得住、样本构成。
-
 ## r1312A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1314C-3 · 生成类 CLI 的交付阶段契约：验证失败返回"机器可读修复回执"，只许受支持修复、修正有界，全过才原子替换（来源：GitHub `tt-a1i/archify`·`README.md`，SHA `aff3d186b5924aca3e5fcc7b53de598f79c848bf`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `Atomic validation before delivery` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `Apply only each diagnostics[] subject's supportedFixes, within the Skill's two correction rounds` / `Last-good live preview` / `fails closed when ... missing; it is never implicit`；全库 `repair receipt` 0 / `supportedFixes` 0）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470C-1 正文预算下沉）
 ## r1315A-2 · 门禁红了只许改被指名的对象：放宽扫描、删掉失败段都是拆门禁（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `Editing the scan or relaxing its policy so that a change can land is not a normal edit` / `The fix goes into the manifest, never into the policy file or the scan` / `Relaxing PACKAGE_DEPENDENCY_POLICY, or dropping the scanned section that fails, to go green` / `Restating a required-devDependency package list or the field rules on this page instead of linking the policy file` / `a mismatch is a hard scan failure rather than a warning a reviewer can waive`；全库 `放宽门禁` 0 · `改策略` 0）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1315A-2`）。
 ## r1316A-1 · 调用者只从调用上下文读、资源要逐个点名：`@Remote` 的授权面与契约面（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/remote-and-api.md`，SHA `d79fa0309d20bb02488e197e028b7a39b7fdedef`，2026-12-14 r1316A 经 GitHub 工具实拉全文；逐串命中 `The caller is read only from this.ctx.invocation.peer.principal, never from arguments` / `a method returning several resources filters each item through this.ctx.remoteAccess.allows(resource)` / `access control never checks a resource they omit` / `never on a wrapper that forwards to the real implementation` / `A migration does not rename a remote method or field that a Client already calls` / `A rename or a new decode path states its benefit and the impact on existing callers first`；全库 `invocation.peer` 0 · `从参数读` 0 · `自批` 0）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
-
 ## r1316B-2 · 三条数据通路按路径分流审查档位：外发面严、可观测面轻、实例库免审（来源：GitHub `paperclipai/paperclip`·`rules/data-paths.mdc`，SHA `202c3732a511e9796337007443b745fb344c843e`，2026-12-14 r1316B 经 GitHub 工具实拉全文；逐串命中 `Telemetry is the Paperclip first-party event system. It is opt-out and it sends data to a Paperclip endpoint by default` / `Until an operator sets the endpoint, the tracer is a no-operation` / `The data stays in the instance database` / `Apply this rule by path, not by word match` / `a privacy review is not necessary while the change stays inside the closed span-attribute allowlist` / `Define the event and its payload where it is written; do not list it in a doc` / `a mistake sends data immediately`；全库 `OTLP` 0 · `span 属性` 0 · `端点未设` 0 · `隐私评审` 0）
 - **★按路径归路，不按单词判**：文件里出现 `observability`/`telemetry` **不等于**它走那条路（实例 `recovery-observability.ts` 里的词是另一个概念）。→ 判据：**按词匹配定档，等于把评审档位随机分给同名字的模块**。
 - **★第一方外发面（Telemetry）= 严格档**：默认外发、opt-out，**错一次就立刻送出去**；要求先改生成契约、同一个 PR 更新该通路 README、请求隐私评审，三件缺一不可。
@@ -109,13 +83,10 @@ modules: EI,TI
 - **★实例库（run log）= 免额外评审档**：数据不出实例，事件与载荷**定义写在写入处，不列进文档清单**；列进文档就成了第二份会漂的定义。
 - **★把写别的通路的数据叫 telemetry/observability 是缺陷**：名字错了，套上去的就是错的评审档位——本该严的被放轻，本该免的被拖进评审。
 - **分工**：r1314C-3 管生成物交付闸与修复回执；本条管**数据通路归属与对应审查档位**。→ **提升层**：工具（通路边界按路径的机检）／工作流（改前先问这条数据出不出实例）／可复用 Skill（一问：它落在哪条通路、对应的档是哪一档）。触发词：opt-out telemetry、OTLP endpoint gate、no-operation、span allowlist、instance database、by path not by word。
-
 ## r1317A-1 · 已下沉 references/knowledge-base.md
-
 - 正文迁至 KB 同名节，SKILL.md 只留指针。
 
 ## r1317C-3 · 工具的"可见面"和"已知面"是两套：校验拼写用全集，判可用用当次可见集（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/system-prompt.md`，SHA `403cdbcb9847fc9c121bc241f47a8d8f47372d41`，2026-12-14 r1317C 经 GitHub 工具实拉全文；逐串命中 `ToolProviderResult.schemas is the model-visible set for the current assembly` / `knownNames is the provider's pre-restriction name universe used to distinguish a configured-name typo from a known tool that is deliberately hidden in this scope` / `the schemas this provider contributes to THIS assembly`；全库 `knownNames` 0 · `已知面` 0 · `隐藏工具` 0 · `tool visibility` 0 · `registry-only` 0）
-
 - **★两套名字集不能合并**：`schemas` = 本次装配可用的工具；`knownNames` = 限制前的名字全集。**校验"名字拼错没"用全集，判断"能不能调"用当次可见集**。→ 判据：**用可见集校验拼写 = 把"被本作用域故意隐藏的工具"报成拼写错误**。
 - **★"在全集里"不等于"现在能用"**：名字存在只证明它是已知工具，不证明本作用域给了它权限；配置合法性与运行期可见性是两件事。→ 判据：**合法配置 + 不可见 = 正确地被隐藏，不是 bug**。
 - **★可见面按"这次装配"算，不按进程静态算**：provider 每次装配按上下文返回可见集；缓存或日志里存的可见面只在同一次装配内有效，跨步复用会拿到过期可见面。
@@ -123,11 +94,9 @@ modules: EI,TI
 - **分工**：r1316A-1 管身份与资源授权面；本条管**工具名的两套集合与错误分流**，重叠约 25%。→ **提升层**：工具（knownNames 校验点）／工作流（配置排障分流）／可复用 Skill（两问：这名字存在吗、这次装配里可见吗）。触发词：model-visible set、pre-restriction universe、deliberately hidden、THIS assembly、typo vs scope。
 
 ## r1318A-1 · 截断与中断的同一个“保留刀”：内容与元数据同删，可疑调用绝不落地（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/llm-streaming.md`，SHA `5746c4d93b8dc68001a2b53a835d41dcd6c4e542`，2026-12-14 r1318A 经 GitHub 工具实拉全文；逐串命中 `A max-tokens finish drops every tool call because a truncated call is unsafe to execute` / `the same decision prunes the replay envelope's per-block entry at each dropped position` / `blocks() and replayState therefore cannot disagree` / `Tool calls are omitted because interruption precedes dispatch; retaining one would require a fabricated result` / `deltas arriving for an index already closed by block-end are ignored` / `a misbehaving adapter cannot grow memory or corrupt a completed block` / `usage before finish, nothing after finish`；全库 `同一刀` 0 · `interruptedBlocks` 0 · `replayState` 0 · `已关闭 index` 0）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1318B-1 · 作用域例外必须登记：例外只给审计上下文，不给权限，也不改配置与正式记录（来源：GitHub `paperclipai/paperclip`·`rules/company-scope-exceptions.mdc`，SHA `7d907af4a09d2a08131064c974f20ea2aadbdb98`，2026-12-14 r1318B 经 GitHub 工具实拉全文；逐串命中 `Do not add another instance-wide entity unless you add it to this list in the same pull request and state why company scope does not fit` / `Their audit context must still validate company membership` / `An instance-wide preference must not change what an actor is allowed to do` / `They never grant execution authority, change company capabilities or agent configuration, or rewrite canonical work records` / `Flag a new table, route, or service that holds domain data without a company scope and is not listed here` / `Flag an exception that skips company membership validation for its audit context`；全库 `租户作用域` 0 · `不得授予权限` 0 · `例外清单` 10 处均为“模式匹配例外/命名例外”，语境异）
-
 - **★默认按作用域切，全局可见是例外**：每个领域实体默认属于某个作用域（公司/项目/会话）；**确实无法按作用域切的数据**才是例外，且必须写进一份显式清单。→ 判据：**“这片数据大家都要看”不是理由，说不出为什么切不开就不许全局**。
 - **★例外与新增同一次提交**：新增实例级数据必须同一个 PR 里加到清单，并写清**为什么作用域不适用**；只在代码里加表、事后补登记 = 漏审。→ 判据：**清单落后于代码 = 审查看不见新例外**。
 - **★例外不等于免检**：即便数据是全局的，**审计上下文仍要校验成员身份**；否则“谁都能写的全局偏好”会变成冒充入口。→ 判据：**全局存储 + 不验身份 = 谁都能改所有人的记录**。
@@ -485,7 +454,6 @@ modules: EI,TI
 - **判重**：库内 `plan_mode` 仅 KB 2 处、`SKILL.md` 0 处；无"required/advisory 双档 + 计划版本痕迹"表述。重叠 <20%。**提升层**：工作流（执行门）/ 工具（计划记录器）。触发词：plan_mode、record_plan、required/advisory、变更类调用拦截。
 
 ## r1502B-1 · 权限"改了没生效"先问是哪一层把它关掉的：一条 explain 同时打印生效档位、来源层与修复位点（来源：docs.openclaw.ai `gateway/sandbox-vs-tool-policy-vs-elevated`，8,532 字符，2026-12-21 r1502B 实拉；逐串命中 `openclaw sandbox explain` / `effective sandbox mode/scope/workspace access` / `whether the session is currently sandboxed (main vs non-main)` / `effective sandbox tool allow/deny (and whether it came from agent/global/default)` / `elevated gates and fix-it key paths` / `only non-main sessions are sandboxed (common "surprise" for groups/channels)` / `overrides agent mode`；全库 `sandbox explain` 0 · `fix-it key paths` 0）
-
 - **★一次答四问**：`sandbox explain` 打印四样——生效的 sandbox 模式/作用域/工作区可见性；当前会话**到底有没有被沙箱**（main 与非 main 不同）；生效的工具 allow/deny **以及它来自 agent/global/default 哪一层**；elevated 闸门与修复配置的键路径。→ 判据：权限结论必须先有这份输出，再去改配置；只读单个配置文件永远答不出"现在生效的是什么"。
 - **★层叠覆盖是常态**：operator role 的 `sandbox: "required"` 覆盖 agent 级 mode，且不能被 elevated 或 host 覆盖绕过；沙箱起不来时阻断执行，**不退回宿主**。→ 判据：看到"设了 all 还是跑在宿主"，先查角色级强制位，而不是继续加配置。
 - **★默认档有个反复踩的坑**：`non-main` 只沙箱非主会话——群聊/频道这类"看起来被管、实际没被管"的场景正落在缺口里。→ 判据：写隔离结论必须带**会话类别**，不能只写"我们开了沙箱"。
@@ -497,3 +465,34 @@ modules: EI,TI
 - **★可选三件套**：`description`（补上下文）、`type`（string/number/boolean/json，默认 string）、`defaultValue`；写成 `$fromAI("numItemsInStock","Number of items in stock","number",5)`。
 - **★可以只让模型填一段**：`Generated by AI: {{ $fromAI("subject") }}` —— 固定前缀人定、可变部分模型填，比"整字段交给模型"更可控。判据：**结构由人写死，内容才交给模型**。
 - **提升层**：工具（工具参数设计）／工作流（人机分工填参）。触发词：fromAI、参数交给模型、key 是提示、defaultValue、type、半自动填参。
+## r1572A-4 · 通道自己也是一个"可写配置面"和一个"可冒用身份"（来源：docs.openclaw.ai `gateway/config-channels/workplace-chat`，1,071 词，2026-12-24 r1572A 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572A-4。要点：`postAs: "user"` 以授权者身份发言并读取（凭据换 `userToken`，审计须标"发言主体是人"）；`joinIntro` 进放行频道读最多 100 条再播报；`configWrites` 默认 true＝聊天平台可改配置；覆盖优先级 频道>账号>全局；无回复线程时 `progress` 只出最终答案。**提升层**：工具（通道权限面清单）／可复用 Skill（通道即可写面）。触发词：postAs user、joinIntro、configWrites、频道级压账号级。
+## r1573C-4 · 审批落在发起处、新发现对象默认待批、策略钩子须拿可信请求者身份（全文见 `references/knowledge-base.md` §r1573C-4，本行仅留路径）
+
+## §r1576B-4 · 审批旁注只引导不改参数；参数披露按渠道分级（全文见 `references/knowledge-base.md` §r1576B-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it` / `Shows MCP argument values in Control UI approval details for Codex and keeps both ends of long shell commands visible. Channel and push summaries still show only argument names for MCP calls`）：① 审批旁的说明是**引导**（准/不准之后该怎么办），**不得被当成参数修改**——真正要改参数就应重新发起一次审批；② 旁注**对能看该会话的所有人可见**，写之前按"群聊可见"标准约束；③ 参数披露分渠道：端内审批页显示参数值以便判断，**渠道/推送摘要只显示参数名**，避免把敏感值推到弱管控通道；④ 走 worker 或后续跟进的审批不支持旁注，别承诺。**提升层：工具（审批面）／工作流（人工介入设计）**。
+## §r1577A-2 · 审批要能读到"全文 + 不可见字符"，摘要与位移都能骗人（全文见 `references/knowledge-base.md` §r1577A-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `Choose Review full content to inspect the message and attachment data page by page` / `The dialog marks hidden characters that could disguise or reorder text` / `Lets you review complete MCP App messages, attachments, board prompts and file paths before approving them` / `Sends stop if the active conversation changes while delivery loads`）：审批对话框的摘要不足以支撑"批准"这个动作。判据三件套——**① 全文可读**（消息、附件、板提示、文件路径逐页可查，不是只给一行概述）；**② 不可见字符可见**（双向控制符之类能让显示顺序与实际字节不一致，必须标出，否则"我看到的"≠"我要批的"）；**③ 对象未变**（投递加载期间会话被切换就中止发送，别把 A 会话的批准落到 B 会话）。**提升层：工具（审批界面保真）／工作流（审批判据）**。
+
+## r1580A-2 批准粒度：批准“程序”不等于批准它被包管理器拉起
+
+- 见 references/knowledge-base.md §r1580A-2（批准的（可执行体、调用方式、参数、目录）四元组；仅路径权限最宽）。
+## r1582B-5 · 审批前的命令解析必须引号感知：引号里的 `<<` 是文本，不是输入重定向（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Allowed commands also no longer trigger an extra prompt just because quoted text looks like shell input redirection` / `Quoted << text alone no longer triggers a prompt` / `Actual input redirection still follows the approval rules` / `Stops unattended Gateway commands from waiting for approval when the rules require an immediate refusal` / [#230674]；全文见 `references/knowledge-base.md` §r1582B-5，本行仅留路由）
+## r1583A-4 · 名称和地址不构成信任：本地 MCP 叫 openclaw、地址是回环，也不能自动批准（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Codex 本地 MCP 自动批准条）；逐串命中 `uses the name`／`local MCP server`／`automatically approving`；全文见 references/knowledge-base.md §r1583A-4，本行仅留路由）
+## r1584C-3 · 共享 MCP 服务的限流不得传染成“工具面消失”：保留最后完整列表，恢复后按当前策略重滤（来源：docs.openclaw.ai/releases/2026.12.19（Plugins 段，MCP 工具分页限流隔离条 + 恢复后按当前限制过滤条）；逐串命中 `Stops a chat from requesting more pages of tools when another chat reaches the same MCP server’s rate limit`／`The last complete tool list stays available`／`offering a model tools that the chat now blocks`；全文见 references/knowledge-base.md §r1584C-3，本行仅留路由）
+- **r1586B-5** “列表为空”是可证伪断言：必须带完整性标记，没翻到末页不许说空（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #221781）；逐串命中 `Fixes empty or incomplete MCP conversation lists when matching chats appear beyond the first page of sessions` / `beyond the first page of sessions`）→ 全文见 references/knowledge-base.md §r1586B-5；本行仅留路由。
+- **r1587A-2** 不能因为本地 MCP 服务自称 openclaw 且是本地地址就自动批准——名字和地址都不是身份（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #217797）；逐串命中 `Fixes Codex automatically approving tools just because a local MCP server uses the name openclaw and a local address`）→ 全文见 references/knowledge-base.md §r1587A-2；本行仅留路由。
+- **r1588A-5** 命令行改动会把受保护清单的条目静默删掉时，写前直接拒（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Rejects command-line changes before writing if they would silently remove entries from a protected list of agent models, channel accounts, MCP servers or secret providers.`）→ 全文见 references/knowledge-base.md §r1588A-5；本行仅留路由。
+- **r1592A-1** 高风险审批卡不只给命令：要写清能重复几次与多久、收件人数与渠道、金额与去向、发布位置（来源：openclaw releases 2026.12.15 §Native Apps（PR #215046）；逐串命中 `which automation can repeat a command and for how long / message recipient counts and channels / payment amounts and destinations / where a post will appear`）→ 全文见 `references/knowledge-base.md` §r1592A-1；本行仅留路由。
+- **r1593A-1** 审批卡显示被覆盖的环境变量名、不显示值：覆盖可审计、秘密不外露（来源：openclaw releases 2026.12.15 §Web UI（PR #214878）；逐串命中 `Live command approvals in the Control UI now show the names of overridden environment variables when supplied, but not their values`）→ 全文见 `references/knowledge-base.md` §r1593A-1；本行仅留路由。
+- **r1594A-6** 长命令审批卡显示首尾两端与隐藏字数，批准仍覆盖整条命令（来源：openclaw releases 2026.12.15 §Messaging（PR #214852 / #215500）；逐串命中 `show both ends of long commands and how many characters are hidden / Approval still covers the entire command / gateway.publicOrigin`）→ 全文见 `references/knowledge-base.md` §r1594A-6；本行仅留路由。
+- **r1594C-1** 目录变更后保存的 MCP 工具名只调原来那个被许可操作，否则报不可用（来源：openclaw releases 2026.12.15 §Plugins and Integrations（PR #218281）；逐串命中 `saved MCP tool names now call only the original permitted operation or report it unavailable instead of running a different tool / exact Tool Search catalog ID`）→ 全文见 `references/knowledge-base.md` §r1594C-1；本行仅留路由。
+- **r1595B-1** 无法完整检查的命令直接拒绝（即使 full mode）：超长/多层嵌套就拆开或写成脚本（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #194350）；逐串命中 `refuses commands it cannot fully inspect, even in full mode / Split commands longer than 131,072 UTF-16 code units or with more than two nested shell wrappers / Use LF line endings for POSIX shell commands`）→ 全文见 `references/knowledge-base.md` §r1595B-1；本行仅留路由。
+- **r1595C-6** 并行批次开跑前先吃下待处理的纠正；首个工具跑完后可跳过剩余调用，已在跑的照常完成（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #218031）；逐串命中 `act on a correction waiting before a parallel batch starts / After the first tool runs, the agent can skip remaining calls. Tools already running still finish`）→ 全文见 `references/knowledge-base.md` §r1595C-6；本行仅留路由。
+- **r1596C-4** 精确授权清单就是精确清单：Codex/Copilot/委派/后台续跑不得自动加「相关工具」（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #218987 / #218988）；逐串命中 `within an exact list of approved tools instead of adding related tools / Trusted scheduled Codex runs with only that list can use approved, configured MCP tools`）→ 全文见 `references/knowledge-base.md` §r1596C-4；本行仅留路由。
+- **r1597C-2** 群外发调用同时受群限制+应答 agent 限制；调用中途的后续工具也受限，且有限制盲区（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226329）；逐串命中 `Outbound calls from supported groups and channels now apply the group’s tool limits alongside the answering agent’s, including on follow-up calls placed during the call.`）→ 全文见 `references/knowledge-base.md` §r1597C-2；本行仅留路由。
+- **r1598B-2** 沙箱能写仓库或 .git 元数据（或查不清能不能写）就跳过 Git 维护，并报告跳过了谁与原因（来源：openclaw releases 2026.12.17 §Updates and Maintenance（PR #226466）；逐串命中 `skip Git maintenance if a sandbox can write to the repository or its Git metadata, or if OpenClaw can’t verify that access`）→ 全文见 `references/knowledge-base.md` §r1598B-2；本行仅留路由。
+- **r1598C-2** 输出预览被截断时可读自己命令/网页请求的完整结果文件（只读、仅本会话），不要重跑（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226141）；逐串命中 `read the full results of their own long commands and web requests instead of rerunning them when the preview cuts off / The files advertised by `exec` and `web_fetch` are read-only and remain inaccessible to other sessions`）→ 全文见 `references/knowledge-base.md` §r1598C-2；本行仅留路由。
+- **r1599B-1** 保存即开始配置，不让别的通道连通检查挡路；后台刷新不覆盖更新编辑、不复活过期报错（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #219104）；逐串命中 `Starts channel setup as soon as you save, without waiting for connection checks on other channels.` / `Background refreshes preserve newer edits and keep outdated errors out of Channels and Agents.`）→ 全文见 `references/knowledge-base.md` §r1599B-1；本行仅留路由。
+- **r1600C-9** 迁移后凭证作用域与 API 身份都变了：All Knowledge Bases 键自动覆盖新库、受限键不覆盖，代码必须改用新库自己的 API 与新 ID（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `A key created for **All Knowledge Bases** also reaches the agent knowledge base, while a scoped key doesn't` / `your code has to call the agent knowledge base's`）→ 全文见 `references/knowledge-base.md` §r1600C-9；本行仅留路由。

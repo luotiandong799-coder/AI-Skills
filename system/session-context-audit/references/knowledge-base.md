@@ -483,3 +483,37 @@
 - **★准入按"会话类型"判，不按"消息看得见"判**：持久 UI/渠道会话可召回；一次性 headless、heartbeat/后台、子代理与内部助手、跨会话消息与子任务完成投递**一律不召回**——即使它们落在同一个可见会话里，也靠投递来源的类型跳过。
 - **★召回是独立子代理，权限只到记忆工具**：关联弱就直接返回 `NONE`，主回复不带额外上下文继续；不因"召回了但没命中"改写答案。
 - **★跳过要留痕但不许自由发挥**：无意图跳过与召回不可用只追加一条**固定、有界**的结果说明，避免模型自己编理由。→ 判据：**让后台任务吃"个性化记忆"是事故不是贴心**；个性化只服务人在场的对话。**提升层**：工作流（召回准入面）/ 工具（按投递来源判定）。触发词：active memory、召回准入、NONE、后台不召回、投递来源判定。
+
+## r1567A-3 · 会话"删除"与"转移"是两件事：同 key 换了新 id 是转移，不是删除（来源：docs.openclaw.ai `plugins/sdk-agent-harness/sessions-and-results` 285,410 B HTML / 1,720 词，2026-12-23 r1567A 一手实拉；逐串命中 `A new session ID at the same key is a transfer, not a deletion` / `withSessionContextReset(params, run)` / `Invalidates a binding after a same-key rewind or branch switch, keeping the key and history` / `previousSessionId is the earlier session, so you can retire a binding not yet transferred` / `Compaction does not call it` / `Take your lock on the native session, then call run` / `Cleanup must tolerate an absent session and be safe to retry after a process exit` / `Release subscriptions after run` / `Do not restore bindings after the session transaction committed` / `Post-delete hooks are notifications. Do not use them to remove durable bindings`）
+
+- **★先判"这次是删除还是转移"，再决定要不要清绑定**：同一个 key 上出现**新的 session ID＝转移**（历史与 key 都还在），**不是删除**；真正的删除才会连会话键一起没。→ 判据：**看到 key 相同、id 变了就清空本地绑定，等于把可续跑的历史丢了**。
+- **★"回退/切分支"用上下文重置，不用删除**：同 key 的 rewind 或分支切换走 `withSessionContextReset`——**保留 key 与历史，只作废那条尚未转移的绑定**；参数里的 `previousSessionId` 就是"那个还没转走的旧会话"，专门给退役用。→ 判据：**压缩（compaction）不会触发重置**，别把"上下文被压短"误判成"会话换人了"。
+- **★清理的三种正确姿态**：清理前**先拿原生会话锁再执行**；清理**必须容忍会话已不存在**并且**进程退出后可安全重试**；**跑完释放订阅**。→ 判据：清理写成"必须成功删掉某个东西"就会在会话已被别处删掉时卡死或报错刷屏。
+- **★事务提交之后不要"恢复绑定"，删除后的钩子只是通知**：会话事务已提交后再把绑定写回去＝复活一个已删会话；**post-delete 钩子只能用来通知，不能用来移除持久绑定**。→ 判据：**"删除事件里顺手把 DB 里的绑定删掉"是错的层级**——绑定更新应在事务内完成。
+- **提升层**：工作流（删除/转移/重置三路分流）／工具（清理幂等与锁序）／可复用 Skill（"同名不同 id＝转移"判据）。
+- **判重**：全库 `transfer, not a deletion` 0 · `withSessionDeletion` 0；`assertCurrent` 已有 16 处（§r963C2-6 等）本条只引用不重复；与 §r1503A-2（后台产出投影）分层：那条管**回放角色**，本条管**会话身份与绑定生命周期**，重叠 <15%。
+
+## r1573A-3 · 续跑权归"拥有会话的运行时"：目录能看≠能续、外部 transcript 不搬家、导入改名不覆盖后续编辑（来源：docs.openclaw.ai `releases/2026.8.1/quality-of-life-improvements`，6,482 词，2026-12-24 r1573A 一手实拉；逐串命中 `Resume support depends on the runtime that owns the session` / `OpenCode and Pi catalogs are view-only, paired-computer actions need an opted-in capable host and an eligible session, and external transcripts remain with their original runtime` / `An eligible Claude Code continuation also brings its chosen color and renamed title into OpenClaw without replacing later edits` / `The observer can be disabled and requires an available utility model` / `Durable progress cards survive reloads and reconnects`）
+- **★能不能续跑由"谁拥有这个会话"决定，不由"列表里有没有"决定**：会话目录可以**跨运行时聚合**（Codex / Claude Code / OpenCode / Pi），但**续跑要该运行时自己有这个能力**；**OpenCode 与 Pi 的目录是只读**，配对机上的动作还要**该主机主动开启**且会话本身合格。
+- **★外部 transcript 留在原运行时，不搬进来**：外部运行时的记录**不迁移**——要接着干，得回到**原运行时**那条路，而不是把它复制成自己的。判据：**"看得见历史"不等于"能接管历史"**。
+- **★导入元信息只增不改**：从别处带过来的**颜色与改名标题**会一起带进来，但**不覆盖之后发生的编辑**——导入是"补一个初始视图"，不是"恢复旧状态"。
+- **★旁挂观察者要单独的门槛，也必须能关**：会话观察者能摘要、答疑、出时间线、提醒，但**需要可用的 utility model**，且**必须可禁用**。判据：**辅助角色不能成为硬依赖**。
+- **★进度要在重连后仍在**：持久进度卡**跨刷新与重连存活**——进度是状态，不是流式消息的副作用。
+- **判重**：`view-only` 0 · `adopted` 0 · `observer` 0（本库）· `utility model` 1 处为进度提醒条件、非会话观察者。与 §r1567A-3（删除 vs 转移）分工：那条讲同一 key 换 id 的绑定语义，本条讲**跨运行时的续跑所有权**。重叠约 20%。**提升层**：工作流（会话接力）／可复用 Skill。
+- 触发词：续跑所有权、只读目录、外部 transcript 不搬、导入不覆盖编辑、观察者可选可关、进度跨重连。
+
+## r1578B-2 · 旧索引项会挡住检索；修索引只收可验证者，验证不了的原样留档
+
+- 要点（来源：同上 `releases/2026.12.12`；逐串命中 `Fixes old scheduled-job summaries blocking conversation history and memory search after an upgrade` / `To recover verified conversations in affected archives, stop the Gateway and run openclaw doctor --session-sqlite recover --session-sqlite-all-agents` / `Doctor skips summaries without session IDs and leaves them in the archive`）：升级后"历史搜不到"经常不是数据没了，而是**旧格式的索引条目把新检索挡住了**。判据——**① 先怀疑索引项再怀疑数据**：查索引里是否存在旧版本写入、缺关键键的条目；**② 修索引要在停机窗口做**（会话库被占用时改索引＝一边写一边改）；**③ 收编只收可验证的**：能回溯到真实会话（有会话 ID 等键）的才重建索引；无法验证的**留在归档不删**——删了就永久失去线索，留下最多是搜不到；**④ 索引条目必须带可回溯键**，否则下次升级又是同一类故障。反例：为了"搜得到"把无法验证的条目一并收进去，等于往索引里掺假。**提升层：工具（索引维护与回溯键）／工作流（升级后自检）**。触发词：搜不到历史、旧摘要挡检索、索引重建、无 session ID、留档不删。
+
+## r1596A-6 · 闲置/每日重置不得把同一批消息带过多个新会话，只准带一次（来源：openclaw releases 2026.12.18 §Memory（PR #228304）；逐串命中 `idle and daily resets from carrying the same messages through several new chats / can still carry over once`）
+
+- **事实**（#228304）：闲置重置与每日重置此前会让**同一批消息被连续带进多个新会话**；已修——刚结束会话的近期消息**最多带过去一次**，已保存历史不受影响。
+- **★判据：上下文只能搬一次家**——① 跨会话搬运要记「已搬过」的账，避免同一消息在好几个新会话里重复出现、吃 token 还污染摘要；② 「一次」是可接受上限，不是每次都倒一份；③ 归档的历史保持原样，不跟着搬。
+- **提升层**：工作流（重置继承）/ 工具（会话切换）。触发词：idle and daily resets、carrying the same messages、several new chats、carry over once、Saved history stays intact。
+
+## r1597A-5 · 配置文件缺失别归罪「手动改过」；旧会话过期下一条即新会话（来源：openclaw releases 2026.12.18 §Web UI（PR #222889）；逐串命中 `Fixes Ask OpenClaw blaming a manual edit when the settings file is missing and clarifies that your next message will use a new session if the old one expires.`）
+
+- **事实**（#222889）：设置文件**缺失**时，Ask OpenClaw 此前会**甩锅成「被手动改过」**（实际只是文件不在）；同时明确：**旧会话一旦过期，你的下一条消息会用新会话**。
+- **★判据：缺文件≠有人改坏**——① 状态对不上先查「在不在/读没读到」，**别先下结论说是用户或别人手动改的**；② 会话过期后**下一条消息即新会话**：依赖旧上下文的操作要在发之前续上/重述关键事实；③ 报告原因要区分「缺失」「未加载」「被改过」。
+- **提升层**：工作流（会话生命周期）/ 可复用 Skill（归因纪律）。触发词：blaming a manual edit when the settings file is missing、your next message will use a new session if the old one expires。

@@ -404,3 +404,40 @@ alphaXiv 逐字：四种措辞下 POPE 报告平均 F1 67.43、标准差 0.78；
 - **★三条系统性弱项**：完整**多目标**定位（不是单框）、**跨区域**视觉推理（比较/量化/校验）、**扭曲场景文字**（拍歪、反光、透视）。整页问答强的模型在这三项上一起掉。→ 判据：多目标查询要显式列清单（"把这 5 项各自的位置给我"），逐项核；物理拍照件先矫正再读，别指望模型自带矫正。
 - **★不能靠"给测试时裁剪"补定位**：消融里给冻结教师喂测试时裁剪（`+ Test-time crops`）只把参考答案分从 60.0 提到 73.1，定位分**没有一起上来**；要定位就得用带裁剪特权的策略自蒸馏 + 集合感知的多任务 GRPO（Box F1 39.8→72.8、Evid F1 35.7→67.5）。→ 判据：这条对个人用户的可操作含义是**别指望换提示词或加裁剪就能让模型指准**，要定位就换专门支持 grounding 的模型/接口。
 - **判重**：`2612.20606` 0 · `REGARD` 0 · `多目标定位` 0；与 `multimodal-intelligence` r1468A-3（截图 vs 文本、不可重开项留截图）不同轴（那条讲"用什么载体"，本条讲"载体上的定位与证据"）。**提升层**：工作流（读图取数必须带坐标）／工具（选支持 grounding 的模型）。**触发词**：多目标定位、答案对但指不准、证据 F1、跨区域推理、场景文字。
+
+## r1570B-1 · 附件取回的顺序就是安全边界：先授权 → 只从已知主机取 → 再入库，超限降级为"不可用"（来源：docs.openclaw.ai `channels/sms`，1,806 词，2026-12-24 r1570B 一手实拉；逐串命中 `Inbound media is downloaded only after the sender is authorized, and only from Twilio hosts` / `Inbound: 10 attachments, 5 MiB total. Others produce an unavailable notice` / `mediaMaxMb applies on top of these` / `One Twilio number can serve both SMS and Voice Call. Their webhooks are separate in Twilio and on the Gateway`）
+- **★顺序即边界**：授权发送者 → 再从**已知主机**下载 → 再交给模型/工具。反过来（先下载再判断是谁发的）等于给任何陌生人一次 SSRF、带宽与磁盘写入机会；文件已落本地，事后撤销也撤不回。
+- **★主机白名单不可省**：URL 来自消息体，可被任意伪造；只允许渠道供应商域名，重定向后同样复核。这条落在"下载入口"，与出网侧的 SSRF 守卫是一对，缺一不可。
+- **★超限是降级不是失败**：单条 10 个附件 / 合计 5 MiB，超出的生成"不可用"占位，其余照常处理；`mediaMaxMb` 在此之上再收一层。整条因一个附件超限而失败，是把可控降级做成了可用性事故。
+- **★同号码的两条 webhook 都要配**：语音与短信在同一号码下是两条独立路由，少配一条＝一条静默失效（不报错、不告警，只是永远收不到）。
+- **判重**：`先授权后下载` 0 命中 · `已知主机` 0 命中 · `授权…下载` 5 处均为"附件可下载性绑定可见消息"等无关语境。**提升层**：工作流（取回顺序）／工具（下载入口守卫）。
+- 触发词：download after authorization、known-host only、unavailable notice、separate webhooks。
+## r1571B-3 · 媒体准入是独立闸门，且"拒文件"不等于"拒内容"：文字仍会进上下文（来源：docs.openclaw.ai `channels/nextcloud-talk`，1,658 词，2026-12-24 r1571B 一手实拉；逐串命中 `mediaAllowFrom lists the user IDs whose attachments may be downloaded. When omitted or empty, no attachments are accepted` / `If only the media rule denies a file, its caption still reaches the agent` / `Uploading it only to Nextcloud Files does not notify the bot` / `the file link must use the exact baseUrl origin` / `Incomplete or failing API credentials produce an error, not a fallback link` / `If OpenClaw reports uncertain delivery, check the room before retrying. A retry can post a duplicate`）
+- **★媒体白名单与发送者白名单是两道闸，语义还不同**：`mediaAllowFrom` 省略或为空 = **不接受任何附件**（空=全拒），`["*"]` 才放开；而发送者/频道/提及规则先独立放行。同一份配置里"空"有两种意思，必须逐字段确认。
+- **★部分放行是真实存在的中间态**：只有媒体规则拒绝时，文件被拒但**它的说明文字仍进上下文**。做数据边界评估时，"附件不进"不等于"这段内容不进"——caption 也是一条通道。
+- **★共享动作才通知，上传不算**：文件必须**分享到会话**；只上传到 Files 不会通知 bot。要求用户"把文件发我"时，必须说清是分享到会话，否则对方照做而系统沉默。
+- **★链接必须同源**：文件链接必须用与 `baseUrl` **完全一致的 origin**（Talk 的"隐藏下载"限制同样被遵守）。跨源链接一律按不可用处理。
+- **★缺凭据要报错，不要回退**：仅 bot 账号只能发 HTTP(S) 链接；原生文件、本地文件、语音需要 `apiUser` + `apiPassword`，**凭据不全直接报错，不回退成链接**。与 r1570C-2"附件失败不得降级成纯文本"同向：降级会让人以为东西送到了。
+- **★"投递不确定"先查再重试**：报告不确定投递时先看房间，重试会发重复；上传到 API 用户 `OpenClaw/` 的文件**不会自动清理**，属于要手动收尾的残留。
+- **判重**：`mediaAllowFrom` 0 命中 · `caption 仍` 0 命中 · `baseUrl origin` 0 命中 · `fallback link` 0 命中。与 `multimodal-intelligence` §r1570B-1（附件取回顺序即安全边界）分工：那条管**取回顺序**，本条管**准入闸门与部分放行**。重叠约 20%。**提升层**：工作流（媒体准入分级）／可复用 Skill（空集语义分字段）。
+- 触发词：mediaAllowFrom 空即全拒、caption 仍进上下文、分享到会话而非上传、同源链接、凭据缺即报错。
+## r1572A-2 · 入站附件默认不进来，群消息要过两把锁，而"迁移配置"最常死在 key 语义变了（来源：docs.openclaw.ai `channels/imessage-from-bluebubbles`，1,265 词，2026-12-24 r1572A 一手实拉；逐串命中 `A group message must pass two gates` / `Entries but no "*" : only the listed chat_id keys pass, even under groupPolicy: "open"` / `Entries copied verbatim never match, so every group message is dropped` / `Off by default. Set it explicitly, or inbound photos and media are silently dropped` / `Sends need Automation permission for Messages.app` / `grant Full Disk Access to the process that launches` / `Linux can inspect a copied chat.db but cannot send or watch live messages`）
+- **★附件进不进是独立开关，默认是关**：`includeAttachments` 默认 off，**入站图片与媒体被静默丢弃**（只留文字）。判据：换通道先查这一项，否则"用户发了图但 agent 说没看到"会被误判成模型问题。
+- **★群消息两把锁，缺一即静默丢**：第一把是发送者/会话白名单（`groupAllowFrom`，回落 `allowFrom`，可写 `chat_id:` / `chat_guid:` / `chat_identifier:`）；第二把是群登记表 `groups`。登记表**有块但没有 `"*"` → 只放行列出的 `chat_id`，即使 `groupPolicy` 是 `open`**；只有 `"*"` 在才全过。同一个 `open` 在这里不代表"全通"。
+- **★迁移配置时 key 的语义会变，照抄即全丢**：旧实现用 chat GUID／identifier 做 `groups` 的键，新实现用**数字 `chat_id`**；原样复制**永远匹配不上**，且表现是**每个群消息都被丢**——不是报错。改通道前先 `imsg chats` 拿真实 chat_id 重排键。
+- **★丢弃要能查**：两条 `warn` 分别是**启动时一次**（"有 allowlist 但没配发送者白名单"）与**每个会话一次**（"chat_id 不在 groups 白名单"）。静默丢弃必须配这两级日志，否则用户只看到"机器人不说话"。
+- **★读权限与发权限是两套**：读要 **Full Disk Access**（给发起 `imsg` 的那个进程，改完要重启进程）；发要 **Automation（AppleEvents）**。典型现场是"能读不能发、报 `-1743`"——别去重装插件。
+- **★富交互能力挂在私有 API 桥上**：回复引用、tapback、特效、投票、附件回复、已读回执、正在输入、群管理都依赖 `imsg launch` 起的桥（需关 SIP、放宽库校验）；**基础发送/历史/监听不需要**。评估"能不能做某动作"要先问桥在不在。
+- **★跨机只做只读**：Linux 可以检查复制过来的 `chat.db`，但**不能发也不能实时监听**；远程模式下附件靠 SSH/SCP 传输，`mediaMaxMb` 默认 16 MB（旧实现 8 MB），附件根目录要显式配。
+- **判重**：`includeAttachments` 2 处均为清单式列举，未讲"默认关即静默丢" · `chat_guid` 1 处仅列举 · `groupAllowFrom` 15 处均为配置示例，未涉及"登记表第二把锁" · `-1743` 0 命中。与 §r1571B-3（mediaAllowFrom 空即全拒 + caption 仍进上下文）分工：那条讲**闸门语义**，本条讲**双锁串联、迁移断链与权限二分**。重叠约 35%，保留增量为双门 AND 语义、GUID→chat_id 迁移陷阱、读写权限分离。**提升层**：工具（通道排障顺序）／工作流（迁移前 key 重排）／可复用 Skill（"默认关的开关要当不存在"）。
+- 触发词：includeAttachments 默认关、groups 两把锁、chat_guid 迁移断链、AppleEvents -1743、私有 API 桥、只读 chat.db。
+## r1572B-2 · 附件取不到时"降级投递"优于"整条丢弃"，但三级覆盖顺序要先背下来（来源：docs.openclaw.ai `channels/zalouser`，957 词，2026-12-24 r1572B 一手实拉；逐串命中 `An account's own mediaMaxMb overrides it, and agents.defaults.mediaMaxMb is the fallback` / `the agent gets the message with a notice that the attachment is unavailable` / `Cancelling a send does not recall messages that were already submitted` / `Zalo may suspend or ban the account`）
+- **★媒体上限是三级覆盖，不是一处配置**：`channels.<ch>.mediaMaxMb` 是通道默认，**账号级 `accounts.<id>.mediaMaxMb` 压过它**，`agents.defaults.mediaMaxMb` 是兜底。排障顺序＝账号 → 通道 → 全局，从外往里猜一定猜错。
+- **★附件下载失败要"降级投递"而不是"丢整条"**：下载不到时 agent 仍收到消息正文，并附一句"附件不可用"。判据：**正文与附件是两个交付物**，附件失败不该让正文一起消失——这与"附件失败不得降级成纯文本"（r1570C-2）不冲突：那条管**发送侧**不许假装成功，本条管**接收侧**不许丢正文。
+- **★取消只是停止本地等待**：`取消发送` **不会召回已经提交的消息**。所以"先发后确认"的流程里，撤回要靠平台能力，不能靠本地取消。
+- **★非官方通道要标注封号风险**：走非官方客户端自动化（如个人号）时官方文档明写"账号可能被停用或封禁"；这类通道只用于低价值场景，不进关键链路。
+- **★目标 ID 带类型前缀**：同一平台的个人号通道用 `group:<id>` 表示群、`user:<id>`／裸 id 表示单聊，且 agent 侧叫 `threadId`——命名不一致时以"投递接口要什么"为准。
+- **判重**：`mediaMaxMb` 12 处均为单点配置示例，无"三级覆盖顺序" · `was already submitted` 0 命中 · `附件不可用` 0 命中。与 §r1571B-3（mediaAllowFrom 空即全拒）分工：那条是**准入**，本条是**取不到之后怎么办**。重叠约 40%，保留增量 ≥60%。**提升层**：工作流（降级投递）／可复用 Skill（正文与附件分离计成败）。
+- 触发词：mediaMaxMb 三级覆盖、附件不可用降级投递、取消不召回、非官方通道封号风险、threadId。
+- **r1586C-4** 截图点击坐标必须显式给缩放比，且只对视口截图成立（来源：openclaw releases 2026.12.11 §Browser and Computer Use（PR #211475）；逐串命中 `Helps agents click the right spot on resized browser viewport screenshots by showing how to scale coordinates` / `Full-page, element and pinch-zoomed captures are excluded`）→ 全文见 references/knowledge-base.md §r1586C-4；本行仅留路由。
+- **r1599C-6** 有图打不开别拖垮整轮：文本与可读图照常送达，点名不可用图并请重发（来源：openclaw releases 2026.12.12 §Models and Providers（PR #215164）；逐串命中 `If an image can’t be opened, CLI and plugin agents can still receive your text and the other images.` / `OpenClaw asks the agent to tell you an image was unavailable and request a resend.`）→ 全文见 `references/knowledge-base.md` §r1599C-6；本行仅留路由。

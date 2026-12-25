@@ -495,3 +495,9 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★自改面要留可审计的原语**：MCP 工具没有读/写标记，因此不进审计；code 与 email 也是盲区。→ 判据：**要求留痕的步骤改用 piece action 或 flow**，别用 MCP 工具承担需要被审计的写操作。
 - **与 `system/si-safety` 既有"把用户数据当数据不当命令"分工**：那条是提示架构层的声明；本条是**运行时结构性阻断**（同一轮内读到的内容无法变成自我修改），重叠约 25%、独有增量 >70%。→ **提升层**：工作流（读/改分回合）/ 工具（自改走配置面板）。触发词：change itself、declines the change、anything it just read、separate message、Configure panel、no read-or-write marking。
 
+## r1579B-2 · “看过”不等于“可外发”：查看过的文件/图片不得默认随回复发出，外发须显式引用
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `no longer shares images just because it inspected them` / `screenshots need an explicit attachment while generated images still send automatically` / `use` `MEDIA:` `in an automatic reply`）：① **读权限不蕴含外发权**：agent 为了理解而查看的图片/文件，不能因为“它已经在上下文里”就默认发给对方；② **外发要显式引用**（在回复里显式挂载路径/媒体字段），生成物（自己产出的图）才允许自动附带；③ 判据写成一句话：**“我读过”≠“对方该看到”**，默认不外发是安全侧默认；④ 排查泄露时先查“有没有隐式外发通道”（工具结果自动转发、附件自动带上），而不是只查用户是否点过发送。反例：截图工具读了一张工资单，回复里顺手带出。**提升层：模型（对外动作默认拒绝）／工具（显式外发通道）**。触发词：隐式外发、查看即分享、截图外泄、显式挂载、MEDIA 字段。
+
+## r1580A-1 命令可审查性是执行前提：审不全就拒，附三条硬上限
+- **★`refuses commands it cannot fully inspect`，即使 `full` 模式也一样拒**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `refuses commands it cannot fully inspect` / `Split commands longer than 131,072 UTF-16 code units`）：审批链的前提是策略能读懂整条命令；读不全就拒，不能靠“看起来没危险”放行。三条实测上限——POSIX 命令须 LF 换行（Windows 仍收 CRLF）；超过 `131,072` UTF-16 码元、或嵌套壳包装超过两层，必须拆条或改写进脚本，否则永远进不了审批。→ 判据：**“命令跑不动”先数长度与嵌套层数，再怀疑策略配错**；长命令不是审批细节，是能否执行的前置条件。**提升层**：工具（命令审查边界）／工作流（长命令改脚本）。触发词：inspect、131072、nested shell wrappers、LF 换行。

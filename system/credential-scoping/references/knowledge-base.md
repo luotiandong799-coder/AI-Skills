@@ -499,6 +499,161 @@
 - **★取到值之后的残余面要自己管**：值进了模型，后续工具调用与回复都可能带上它 → 分享 transcript 前人工过一遍，别默认它会自动打码。
 - **提升层**：工作流（按"会不会进模型"选哪套取秘密）／工具（slug 与三态策略）／可复用 Skill（取秘密前先问：这会进模型吗）。触发词：`onepassword` slug、auto/approve/deny、without masking、SecretRef 对比。
 
+## r1566C-3 · 远端接入的密钥状态机与"不可逆升级"：四种状态各自对应一种修法，v1→v2 是单向门（来源：docs.openclaw.ai `cli/id` 252,180 B HTML / 8,612 字正文，2026-12-23 r1566C 一手实拉；逐串命中 `keys_missing` / `key_mismatch` / `binding_superseded` / `needs_link_code` / `Local access keeps working in all these cases` / `If another copy of this claw is serving remote access, stop the Gateway on the old computer` / `Do not unlink a v1 claw: that retires its name permanently` / `Every remote device must sign in and be approved again, and nodes must be paired again` / `You cannot go back to v1 after the switch` / `Compare the address and kit ID with the downloaded file name` / `Confirm within two minutes` / `Review paused automations before you turn them back on`）
+
+- **★密钥异常是"状态"不是"错误"：四种状态各配一种处置，且本地访问全程不受影响。**`keys_missing`（密钥文件没了）与 `key_mismatch`（密钥不是你设备信任的那对）→ **按目录恢复原密钥，或整体换新密钥**；`binding_superseded`（发现目录里有更新的密钥，说明你恢复了旧备份、或别人用了恢复包）→ **同样换新密钥**，不能把旧密钥硬塞回去；`needs_link_code` → 新密钥待发布，`publish --code <link-code>`。而**这四种状态下本地访问都照常可用**。→ 判据：**"远端连不上"不等于"整个网关坏了"**；先把状态读出来，别一上来就重装——重装会同时抹掉"到底是哪一种"的证据。
+- **★接管前必须先停旧实例：**若另一份拷贝还在提供远端访问，**先在旧机器上停掉网关**，新拷贝 5 分钟内接管。→ 判据：**同一身份两个实例同时在线 = 未定义行为**，"等它自己超时"不是处置。
+- **★升级是单向门：先备份名字，再换身份。**v1→v2 在控制台做；**不要在 v1 上"解绑"——解绑会永久退役这个名字**；切换后**地址与本地访问不变**，但**每台远端设备都必须重新登录并被批准、节点必须重新配对、成员角色保留、拿到新恢复包**，且**切过去就回不到 v1**。→ 判据：**凡"换身份/换密钥体系"的操作，先问"能不能退回去"，不能退就按"一次性切换"准备清单**（设备重批、节点重配、恢复包落盘）。
+- **★切换过程本身要防"换错对象"：**确认**新恢复包文件名里的地址与 kit ID 与实际一致**，不一致就取消；**2 分钟内确认**，超时用"重新登录"并保住已存恢复包；**逐台设备打开地址后被批准时要先比对代码**；切换后**先复核被暂停的自动化再重新开启**。→ 判据：**换密钥类操作要自带"核对锚点"**（名字/指纹/ID 与实际值逐字比对）和**明确的超时窗口**——这两样是防"批错设备、换错对象"的唯一手段。
+- **提升层**：工具（状态机诊断与 `publish --code`）／工作流（单向升级清单、逐台核对）／可复用 Skill（"密钥异常先读状态、不可逆操作先列清单"）。
+- **判重**：全库 `binding_superseded` 0 · `retires its name` 0 · `link code` 0；与 §r1549C-3（秘密读取的两套保证）分工：那条管**秘密被读时的落点**，本条管**身份密钥坏了/换了怎么处置**，重叠 <15%。
+
+## §r1574A-2 · 同一状态目录只许一个所有者：`--local` 与常驻服务争用即报错退出，不许"并行共写"（来源：docs.openclaw.ai `releases/2026.11.8` 正文 7,687 词，2026-12-24 r1574A 一手实拉。逐串命中 `exits with an error while a Gateway owns the same state directory` / `stop the Gateway through its service owner and wait for it to release the state directory` / `concurrent local runs sharing a state directory now fail` / `leave the running Gateway using stale credentials`）
+
+（全文见 `references/knowledge-base.md` §r1574A-2，本行仅留路由）
+- 要点：**两个进程共写同一 state dir 会刷新共享 OAuth 凭据**，让常驻进程拿着过期凭据继续跑——所以更新脚本要**去掉本地模式改用常驻通道**；确需本地执行先**按服务归属停掉常驻进程并等它释放目录**；没有常驻进程时默认仍走本地。判据：先问"谁拥有 state dir"，再决定在不在进程内跑。提升层：工具／工作流。
+
+## §r1575C-3 · 凭据轮换 ≠ 换账号：缓存失效按身份判、不按凭据值判（全文见 `references/knowledge-base.md` §r1575C-3，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Real credential changes still trigger a single model-list refresh, while same-account OAuth token rotations keep the learned catalog`）：真凭据变更（换 key / 换账号）才触发**一次**模型目录刷新；同账号的 OAuth token 轮换**保留已学目录**——因为身份没变。判据：缓存失效的键是**账号身份**，不是凭据字符串；用凭据值当键会让每次 token 轮换都变成一次冷启动，且刷新风暴里的"一次"也会变成多次。**提升层：工具（缓存键设计）／工作流（凭据变更后的刷新策略）**。
+
+## §r1577B-4 · 重置设置会连凭据与设备令牌一起清掉：排障先从"补那个缺失的"开始（全文见 `references/knowledge-base.md` §r1577B-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `Replacing setup clears saved setup credentials and device tokens and may require device approval again` / `check for a missing Gateway token before replacing an invalid setup code`）：换 setup code 不是"重连一下"，它会**清掉已保存的 setup 凭据与设备 token，并可能要求重新审批设备**。判据——**① 先判定缺失项**（例如只是缺 gateway token、或只是码过期），**② 再做最小修复**，只有确认凭据本身失效才重置；**③ 重置后要预期"设备要重新审批"这一步**，别当成故障。**提升层：工具（凭据生命周期）／可复用 Skill（排障顺序模板）**。
+
+## r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用
+
+- 要点（来源：同上；逐串命中 `Keeps saved ClawHub credentials on your configured registry` / `To verify or update a skill from another private registry, select that registry or supply credentials for it`）：保存的凭据绑定的是**当时那个目标**（某 registry / 某站点 / 某账号域），不是"我这个人的身份"。判据——**① 凭据查找的键是（目标 + 账号），不是只有账号**；换了目标就查不到，而不是"沿用上一次的成功凭据"；**② 换目标是显式动作**：先选目标、再给该目标的凭据，UI/CLI 都要让人看见"现在用的是哪个目标"；**③ 不得静默回落到默认目标**——那会把 A 域的密钥发给 B 域（内网 registry 场景直接是凭据外泄）；**④ 迁移/搬家后要重设目标地址**（配置里的 publicUrl 之类会指回旧机器）。反例：私仓 A 失败后自动用公仓凭据重试。**提升层：工具（凭据作用域键）／可复用 Skill（凭据-目标绑定检查项）**。触发词：换仓库、换 registry、凭据复用、目标域、密钥外泄。
+
+## r1580B-3 撤销设备须连带吊销其未消费的一次性令牌
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词）；逐串命中 `Revokes outstanding setup tokens tied to a paired device`）：移除已配对设备时，如果只删设备记录，**与它关联、尚未消费的 setup token 仍然有效**，中断的配对流程可以拿它重新配对。→ 判据：撤销一个主体时，必须扫它派生出的所有短期凭据（一次性 token、邀请码、未完成流程的句柄）并一起作废；撤销验收看“旧令牌再用一次是否被拒”，不是看设备列表里少了一行。**提升层**：工具（撤销覆盖面）／工作流（撤销验收用例）。触发词：pairing、setup token、revoke、paired device、中断配对。
+
+## r1581A-1 · 换 token 后旧设备令牌被当成“猜密码”，自己的自动重连把客户端锁死（来源：docs.openclaw.ai `releases/2026.12.8`，50,218 B / 4,503 词，2026-12-24 r1581A 一手实拉；逐串命中 `stale browser device tokens after a Gateway token or password change being counted as password guesses and locking out non-loopback clients` / `now pause automatic reconnects, clear the retired credential, and prompt you to pair again`）
+
+- **★认证失败要按原因分桶，不能一律计入“猜密码”**：Gateway token/密码换掉后，浏览器里那个**已退役的设备令牌**还会自动重连；每次握手失败都被记进“认证失败”限流桶（60 秒 10 次锁 5 分钟），于是**自家客户端把自家非回环客户端锁在门外**。
+- 正确处置是三件事一起做：**① 检测到“凭据已退役/需重配对”就不要计入猜测桶**；**② 立刻暂停自动重连**（否则锁定会被自己不断刷新）；**③ 清掉退役凭据并提示重新配对**，而不是拿旧令牌反复试。
+- 判据：看到“某客户端突然被锁”时，先问**是谁在失败**——同一 IP+同一凭据作用域高频失败，可能是轮换后的旧凭据在自我攻击。反例：只调大阈值（把 10 次放宽到 100 次），等于给猜测攻击也一起放宽。
+- **提升层：工具（失败计数分桶与客户端退避）／工作流（凭据轮换后的客户端行为清单）**。触发词：凭据轮换、设备令牌、锁定、失败计数、自动重连、PAIRING_REQUIRED。
+
+## r1581A-2· 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥（来源：同上，逐串命中 `Keeps raw credential values from malformed JSON file SecretRef providers out of ` / `replacing parser diagnostics with a provider-specific error` / `Existing logs are not scrubbed`）
+
+- **★报错文案要按“输出面”设计，不是按“好排查”设计**：JSON 写坏的 SecretRef provider，其**解析器诊断会把原文片段带进 `secrets audit` 的 findings、JSON 输出与 CLI 日志**——一个“帮你查配置”的功能把密钥抄进了三处。
+- 修法是把**解析器诊断换成 provider 级错误**（只说“哪个 provider、哪类错”），不回显值、不回显片段。判据：凭据类组件的所有错误路径都要过一遍“这条消息会不会被贴进 issue/日志/截图”。
+- **★修复不追溯**：`Existing logs are not scrubbed`——代码改好只管新事件，**已经写进历史日志的密钥仍然在**。→ 上线这类修复时默认“已经漏过”，评估要不要轮换，而不是只发版。反例：以为打了补丁就安全，把旧日志继续归档外发。
+- **提升层：工具（错误消息分级）／可复用 Skill（凭据组件的输出面检查表）**。触发词：secrets audit、SecretRef、畸形配置、日志泄露、脱敏边界、历史日志。
+
+## r1581B-5 · 限流是“能力级”的：只有聊天模型撞限额时，转录仍走首选账号，不得把录音发去备用账号（来源：docs.openclaw.ai `releases/2026.12.14`，38,366 B / 3,227 词，2026-12-24 r1581B 一手实拉；逐串命中 `Keeps OpenAI transcription on your preferred account when only a chat model hits its rate limit, instead of sending the recording to a backup account`）
+
+- **★限额的粒度是“模型/能力”，不是“账号”**：某个聊天模型撞了速率限制，不代表同一账号下的转录能力也不可用。把整个账号降级到备用账号，等于**为了绕开一个限额，把用户的录音发给了另一个账户**。
+- 判据：**降级前先问“到底是哪一项能力被限”**；只对命中的那项换路，其余保持首选账号不动。
+- 更严的一条：**换账号是数据外发动作**，不是纯路由动作——涉及录音、附件、私有文本的能力，换账号必须由人显式同意，不能因为限流自动发生。
+- 反例：`on 429 → use backup account for everything`；正解：`on 429(model=chat) → retry/continue chat only`，转录路径不变。
+- **提升层：工具（限流作用域）／工作流（降级顺序：同账号换模型 → 等 → 人确认换账号）**。触发词：限流、429、限额、备用账号、转录、数据外发、降级范围。
+
+
+## r1582B-3 · 撤销设备≠结束成员资格；无发送者的事件不得继承前成员权限（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions when OpenClaw ID was their only way to sign in` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions` / [#230130]）
+
+- **★撤销的粒度是三层，不是一件事**：**设备**（登录入口）／**会话**（历史上下文）／**成员资格**（是否还在这个空间里）。原文：**移除一台设备本身不结束成员资格**，另一次登录仍按它自己的权限给访问。→ 判据：用户说“把他踢掉”时，先问踢的是哪一层；只删设备 = 只关了一扇门。
+- **★“无发送者”的事件必须按最小权限处理**：老会话里存在**没有 sender** 的事件（系统事件、迁移事件、历史注入）。它们**不得沿用前成员的权限**——原文修的就是“无 sender 事件借用前成员权限”。→ 判据：**授权主体缺失 ⇒ 不继承任何人的权限**，不是“沿用上下文里的人”。
+- **★默认动作是拒绝而不是回退**：身份解析不出来时，宁可不给访问（原文：受影响设备在读到新配对记录前**显示为不可用**），也不要拿旧缓存顶上。
+- **★与 r1387B-1 的增量（重叠约 45%）**：那条管“成员资格按请求判定、离开即失效”——是**实时判定**；本条补**撤销粒度的分层**（设备/会话/成员资格互不等价）与**授权主体缺失时的归属**（sender-less 事件不继承）。
+- **提升层**：工作流（撤销三层）／工具（sender-less 的授权判定）／可复用 Skill（撤权检查表）。触发词：移除设备、成员资格、sign-out、sender-less、老会话、继承权限。
+
+## r1583B-1 · 凭据绑 registry 域：跨域验证/更新必须显式切域并出示该域凭据
+
+（来源：docs.openclaw.ai/releases/2026.12.11（Skills 段，ClawHub 凭据与私有 registry 条，56,392 B / 4,700 词，2026-12-24 r1583B 实拉）；逐串命中 `saved ClawHub credentials`／`another private registry`）
+
+- **实证**：保存的 ClawHub 凭据此前会被带去打另一个私有 registry；修法是**凭据留在配置的那个 registry 上**，验证或更新别的私有 registry 必须**先选中该 registry，或提供该域的凭据**。
+- **★判据**：凭据是**域（registry/租户/环境）绑定**的，不是“登录态”绑定的。跨域操作只有两条合法路径：显式切换域，或出示该域自己的凭据。**复用默认域凭据去打别的域＝把 token 送给第三方**。
+- **★失败形态**：跨域时若静默沿用旧凭据，症状往往不是 401，而是对方 registry 收到你的 token（泄露）后**返回一个看似正常的 404/403**，你以为“权限不够”，实际已经泄露。
+- **★落地三件**：①凭据按域存（key 里带 registry 标识，不能只有一个“当前 token”）；②跨域时 UI 强制选域（默认项不得是“当前登录的那个”）；③日志里记录“用了哪个域的凭据”，事后可审计。
+- **★判据问法**：这个 token 发给哪些主机？如果答案是“看配置”，就已经越界了——必须能枚举出唯一域。
+- **提升层**：工具（凭据作用域）／工作流（跨域操作流程）／可复用 Skill（凭据域检查项）。触发词：registry、私有源、token 复用、npmrc、pip.conf。
+
+## r1583C-4 · 轮换父密钥不失效派生配对：撤销要按角色最小化，清空设备会连可信配对一起删
+
+（来源：docs.openclaw.ai/releases/2026.12.15（Security · Gateway connections 段，轮换共享密钥后的配对复查条）；逐串命中 `after rotating a shared secret`／`independently paired CLI and node tokens remain valid`／`Clearing all devices`）
+
+- **实证**：轮换共享密钥之后，**独立配对的 CLI 与 node token 仍然有效**；指引要求复查并撤销配对；**删除无法识别的设备，或只撤销受影响的那一个 node 角色**；**清空所有设备会连可信配对一起删掉**。
+- **★判据**：**轮换 ≠ 失效**。轮换只换掉“由该密钥派生/校验的那条链”，独立配对出来的凭据走的是另一条信任根——把它当已失效，就是留了一扇没关的门。
+- **★撤销要按角色最小化**：撤销的单位是**角色/设备**，不是“全部”。全清是核按钮：它会把**仍然可信**的配对一起删掉，造成“安全动作反而造成可用性事故”，下次只能重新配对。
+- **★落地顺序**：①列出所有配对与角色 ②标出“依赖被轮换密钥”的那些 ③只撤这些 ④剩下的逐个复核 ⑤记录“为什么保留”。
+- **★同一原则的推广**：换主密码/换 API key/换签名证书/换 SSH CA 之后，都必须问“哪些凭据是从它派生的、哪些是独立建立的”。
+- **提升层**：工具（凭据谱系）／工作流（轮换后复查）／可复用 Skill（派生 vs 独立判定）。触发词：轮换、配对、revoke、token。
+
+## r1586A-5 · 状态刷新只依赖本域凭据：跨域 await 会让"缺一个 key"表现成"登录转圈"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223724）；逐串命中 `Fixes provider sign-in and account status refreshes waiting for unrelated web search or fetch credentials` / `waiting for unrelated web search or fetch credentials`）
+
+- 登录态/账号状态刷新只需要**本域凭据**；一旦它 await 了 web search、fetch 的 key，"搜索 key 没配"就会表现成"状态页一直转圈"。
+- 规则：每个能力域**独立依赖、独立超时**；跨域只共享结果缓存，不共享 await 链。
+- 判据：把无关域的 key 删掉，状态页应仍正常显示，由该域单独报"未配置"。
+- 排障顺序：状态页卡住 → 先查它的依赖图有没有跨域边（谁在 await 别人），再看网络与凭据本身。
+- 与 r1387B-3（轮换宽限窗）分工：那条管令牌时间语义，本条管依赖边界，重叠约 20%。
+- **提升层**：工具（依赖图）／工作流（卡顿排障）。触发词：account status refresh、unrelated credentials、跨域 await、依赖最小化。
+
+## r1587B-1 · 打码要覆盖机器可读通道：--json 里不再给完整 hook/push token（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Masks tokens in Gmail webhook setup summaries, so scripts reading --json no longer receive full hook or push tokens`）
+
+- **只在给人看的摘要里打码，等于把凭据交给了最会自动扩散的读者**：摘要里显示 ***，脚本读的 `--json` 里仍是完整 hook token 或 push token，明文就会被落进日志/流水线工件。
+- **规则**：所有输出通道（人类摘要／`--json`／日志／错误体）走同一份脱敏函数；"机器读的所以给全量"是例外，不是默认。
+- **判据**：`--json` 输出 grep 不到明文；同一命令的人类输出与 `--json` 输出并排比，敏感字段同规则打码。
+- **与输入面脱敏条分工**：r1395B-3 管平台变量输入面脱敏、输出面明文；本条管同一次输出的多通道打码一致性，重叠约 40%。
+- **提升层**：工具（输出脱敏）／可复用 Skill（脱敏通道清单）。触发词：--json、setup summary、hook token、push token、打码通道。
+
+## r1587C-3 · 定时监视用谁的身份读：CLI 创建的走 agent bot，渠道内发起的走本人账号（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Lets dashboard watches you create from a paired command-line client read Discord through the scheduled agent’s bot instead of your account` / `Watches requested from a channel or limited to conversation participants still use the owning account`）
+
+- **同一件事用哪个身份去读，取决于从哪发起、面向谁**：从配对命令行建的 dashboard watch 用 scheduled agent 的 bot 身份读 Discord，而不是你的个人账号；从渠道里发出的、或限定参与者的 watch 仍用 owner 账号。
+- **规则**：代理身份的选取写清触发入口（CLI/agent 自动建 vs 渠道内人工发起）与受众范围（限定参与者=用本人）；改身份前先问“这次读取代表谁”。
+- **判据**：建两个 watch（CLI 建 vs 渠道内建），断言读 Discord 的身份分别为 bot 与 owner。
+- **提升层**：工具（身份选取）／可复用 Skill（watch 身份检查）。触发词：dashboard watch、bot 身份、paired CLI、owning account、watch 用谁的身份。
+
+## r1589A-3 · 凭据预检只查解析后实际会用到的备份（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Checks credentials for the backup models your automatically selected agent actually uses` / `flagging an unused shared backup`）
+
+- **事实**（#231097）：`openclaw models status --check` 在「隐式 agent 提供主模型」时，只检查自动选中 agent **实际会用到**的备份模型的凭据——既不会漏掉必需的登录，也不会把用不到的共享备份标成问题；共享设置的展示界面不变。
+- **★判据：预检的检查集合 = 解析后实际会走的那条路径的集合**（与执行同源）。比执行集大 → 误报（用户被赶去修一条根本不会走的路）；比执行集小 → 漏报（到用时才炸）。别为了省事「全量都检一遍」。
+- **提升层**：工具（凭据预检）／工作流（预检集合与执行同源）。触发词：backup models、credential check、unused shared backup、precheck scope。
+
+## r1589A-6 · 未就绪≠未认证：列表没加载出来提示刷新，不弹登录（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Fixes unnecessary sign-in prompts when you choose a native model in chat or the model picker just after a Gateway restart` / `If the model list cannot load, OpenClaw suggests refreshing it instead`）
+
+- **事实**（#230928）：Gateway 刚重启后，在聊天或模型选择器里选 native model 不再弹多余的登录提示；若模型列表加载不了，改为提示「刷新一下」。
+- **★判据：认证提示的触发条件只能是「确认凭据缺失/失效」**。「刚重启」「列表加载失败」「状态没就绪」都是暂态，应提示刷新或重试。把未就绪误报成未登录，会把用户赶去走一遍毫无用处的登录流程。
+- **提升层**：工具（登录/认证提示的触发条件）／可复用 Skill（报错前先分暂态 vs 真失效）。触发词：sign-in prompt、model list cannot load、refresh、transient。
+
+## r1589C-4 · 配对记录写入未确认时不沿用旧配对；等写进程停后再读一次（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops the Gateway from relying on outdated device pairings when it can’t confirm that a change was saved.` / `Affected devices can appear unavailable until OpenClaw reads fresh pairing records.` / `OpenClaw waits for the process to stop and checks the saved pairing again before allowing access.`）
+
+- **事实**（#230198）：Gateway 没法确认配对变更已保存时，不再沿用旧设备配对——受影响设备会显示为不可用，直到读到新的配对记录。（#229689）配对变更保存中数据库进程停掉后，设备可以重连而无需重启 Gateway 或重新配对：OpenClaw 会**等该进程停下、再检查一次已保存的配对**才放行。
+- **★判据：写未确认 → 不读旧值当准**（宁可报设备不可用）；恢复路径是「等写者退出 + 重读盘上记录」，不是「沿用内存里旧配对」或「重新配对」。
+- **提升层**：工具（配对缓存一致性）／安全（设备身份边界）。触发词：outdated device pairings、can’t confirm that a change was saved、checks the saved pairing again。
+
+## r1590B-1 · 点名了的认证 profile 缺失就报错：不得回落到 provider-wide key 换账号上传（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes audio transcription entries with an explicit authentication profile silently falling back to a different provider-wide API key.` / `Configured profiles now take precedence, and a missing named profile exits with an error instead of uploading under another account.`）
+
+- **事实**（#214028）：显式指定了认证 profile 的音频转录条目，过去会静默回落到该 provider 的另一个 API key；现在已配置的 profile 优先；**点名了却找不到该 profile 时直接报错**，不再改用另一个账号上传。
+- **★判据：显式选择 > 默认回退**——叫得出名字的 profile 就必须用它；找不到要报错，不能退到 provider-wide key（＝换了个账号把数据发出去）。
+- **判重**：与 r1589A-3（预检只查实际用到的备份）、r1589B-2（精确名赢过别名）同族不同面：本条讲「点名的 profile 缺失时 fail-closed，而非回退通用 key」。触发词：explicit authentication profile、provider-wide API key、missing named profile exits with an error。
+
+## r1592A-6 · 角色权限不足的提示叫人找管理员改角色，别叫人重新配对（来源：openclaw releases 2026.12.15 §Native Apps（PR #219029）；逐串命中 `your role limits access / ask an administrator to change it instead of pairing again`）
+
+- **事实**（#219029）：Gateway 报告「你的角色限制了访问」时，iOS 设置页现在提示去找管理员改角色，而不是让你重新配对。
+- **★判据：报错给的下一步动作必须对准真实根因**——角色权限不足和配对失效是两回事；引导重配只会白折腾一轮还复现同一错误。凭据/配对类报错要能区分「身份不对」与「身份对但授权不够」。
+- **提升层**：工具（错误指引）／治理（权限边界）。触发词：role limits access、ask an administrator、instead of pairing again、角色权限不足。
+
+## r1595B-3 · 撤销设备访问要连带作废其媒体链接与插件读 cookie；网络层登录不等于管理与文件权限（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216815）；逐串命中 `Revoking a device’s access also retires its saved media links and plugin read cookies / Tailscale or trusted-proxy sign-in alone no longer grants administration or file access`）
+
+- **事实**（#216815）：**撤销设备的访问权时，它保存的媒体链接和插件读 cookie 也一并作废**；仅靠 Tailscale 或 trusted-proxy 登录不再授予管理或文件访问；登录策略变更或 Gateway 降级后需重新登录。
+- **★判据：撤权要撤干净，网络身份 ≠ 应用授权**——① 撤销设备 = 撤销它派生出的全部凭据（媒体直链、插件读 cookie），不留「设备被踢、链接还能开」的后门；② 处在可信网络/代理后只算「进门」，不自动带来管理或文件权限；③ 策略变更后旧会话要重新登录。
+- **提升层**：安全边界（撤权联动、授权分层）。触发词：Revoking a device’s access、retires its saved media links and plugin read cookies、Tailscale or trusted-proxy sign-in alone、no longer grants administration or file access。
+
+## r1596C-2 · 密钥别放会话 worktree：worker 改 ignore 规则，能让先前被排除的文件下一轮进入派发范围（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224271）；逐串命中 `keep secrets outside the session worktree / Changes a worker makes to ignore rules can make previously excluded files eligible for the next dispatch, even if they stay private during the current one`）
+
+- **事实**（#224271）：指南明确**密钥要放在会话 worktree 之外**——worker 对 ignore 规则的改动，会让**之前被排除的文件在下一次派发时变得可见/可用**，即使本轮它们仍是私有的。
+- **★判据：隔离边界不能由被隔离者改**——① 靠 `.gitignore` 之类「规则文件」挡敏感文件，规则本身若可被工作进程改写，挡不住下一轮；② 真密钥放 worktree 外（环境变量/密钥库）；③ 每轮派发前按「当前规则」重算可见集，别默认沿用上一轮结论。
+- **提升层**：安全边界（工作区隔离）/ 可复用 Skill（密钥放置）。触发词：keep secrets outside the session worktree、ignore rules、eligible for the next dispatch、stay private during the current one。
+
+## r1597C-4 · 收回设备的最后一个批准角色时，立即吊销其配对凭据，不等自然过期（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226165）；逐串命中 `Removing a device’s last approved role now revokes its matching setup credentials immediately instead of leaving them valid until they expire.`）
+
+- **事实**（#226165）：把某设备**最后一个已批准角色移除**时，会**立刻吊销与之匹配的配对/初始化凭据**，而不是让其**继续有效到自然过期**。
+- **★判据：撤权与吊销同步**——① 角色/成员/设备被撤到零权限时，**绑定它的 token、配对码、安装凭据当场吊销**；② 不留"到过期为止还有效"的宽限窗；③ 撤权后顺手核对该凭据的签发记录，防残留副本继续用。
+- **提升层**：安全边界（凭据生命周期）/ 工具（撤销）。触发词：last approved role、revokes its matching setup credentials immediately、instead of leaving them valid until they expire。
+
+
 ## r1603C-3 · Dify 多 key 池与自定义模型的密钥生命周期：至少两 key 才保存/重复加 key 加权/切回保留；同名同类型挂已有模型、删唯一 key 连模型删、移除模型留 key（来源：Dify docs 2026-12-25 r1603-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/model-providers.md` 7,041B `5a310152ddc1`；逐串命中 `at least two keys` / `Add a higher-quota or faster key more than once` / `attaches the new key to that model instead of creating a duplicate` / `Deleting its only key removes the model too` / `re-add the model later without re-entering its keys`）
 - **★负载均衡的配置边界**：同一模型 `Configure > Load Balancing > Add credential` 配多 key，**至少启用 2 把 key 才能 Save**（只开 1 把存不了）；把更高额度/更快的 key **重复添加多次**即可给它加权（轮询按加入次数分配）；切回 single key 随时可以，**原来的 load balancing 配置会保留**供以后复用。轮询与命中限流休息 1 分钟是 r615C 已学旧点，此处只补配置边界（不重复占独点）。
 - **★自定义模型与 key 是“模型挂在唯一 key 上”的关系**：`Add Model` 时若名字与类型和已有模型相同，Dify **把新 key 挂到那个模型上而不新建重复模型**；固定模型列表的 provider 不提供 `Add Model`。只为某个自定义模型配了 1 把 key 时，**删掉这把唯一 key 会把模型一起删掉**；反过来**移除该模型后 key 仍保留在 Manage Credentials**，以后可免重填三要素重新加回。

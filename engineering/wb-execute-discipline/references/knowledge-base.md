@@ -28014,3 +28014,182 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据**：开长任务前先写清"完成条件"与"什么情况算需要人来定"，否则跑十轮也只是在动。
 - **判重**：库内"类型化阻断"0 命中、`producer metadata` 0 命中；与 `wb-execute-discipline` 既有"停手条件"重叠约 35%，增量在**目标存状态 + 阻断分类 + 四道续跑闸门**。**提升层**：工作流（长任务治理）。
 - 触发词：goal as thread state、typed blocker、工具成功≠目标达成、hidden continuation 上限、无进展两次即停。
+
+## r1568B-1 · 副作用动作靠"自选幂等键"防重复：结果不明用同一个键重发，绝不换新键重试（来源：docs.openclaw.ai `plugins/google-meet/tool-and-modes`，1,068 词，2026-12-24 r1568B 一手实拉；逐串命中 `Call participation_context with sessionId before participate` / `It lists the actions available in the current session. An empty list means none are available` / `Pass the listed action object in participationAction, with a requestId you choose` / `To check an unclear response, send the same requestId again. This never repeats the action` / `An uncertain result means the action may have happened, even after a cancellation. Do not retry it with a new requestId, or it can happen twice` / `A rejected request may return correctionOf`）
+
+- **三步固定顺序**：① `participation_context` 取"当前可用动作清单"（**空清单＝此处不能做**，不是参数没调对）；② 在 `participate` 里带上**你自己选的 `requestId`**；③ 结果不明时**用同一个 `requestId` 原样重发**——服务端把它当"查一下这条办没办"，不会重复执行。
+- **★最反直觉的一句**："不确定的结果意味着**它可能已经发生了**，哪怕你取消过；**不要用新 requestId 重试**，否则会做两次。"——这就是"取消不等于没执行"的幂等版。
+- **更正通道是唯一的例外**：被拒的请求可能回 `correctionOf`，允许发**一次**新 requestId 的更正请求，必须沿用同一个 `correctionOf`、同一个来源、同一个动作类型；不是无限重试。
+- **为什么自选键比服务端生成好**：键在你手里，"我重发的是同一件事"这件事才可证明；服务端生成的 id 每次不同，重试就变成新动作。
+- **落地写法**：任何有副作用的调用（发消息、建会话、转账类、写文件到共享区）都先落一个本地 `requestId = hash(意图+目标+内容摘要)` 到自己的记录里，重试只读这个键；"结果不明"的状态必须**保持未决**，不许标成功也不许标失败。
+- **判重**：`correctionOf` 0 命中、`participation_context` 0；全库 `requestId` 17 个文件多为"接口参数"层面；与本技能既有"断链不重放"（r1342B 系）重叠约 35%，**增量＝给"不重放"一个可执行机制（自选键＋同键重发＋correctionOf 单次更正）**。
+- **提升层**：工具（幂等键）／工作流（未决状态）／可复用 Skill（"不确定"是一种终态）。触发词：requestId、同键重发、correctionOf、不确定即可能已发生、空清单即不可做。
+
+## r1569A-1 · 预检结果不等于写入授权：侦察与执行必须同一套过滤器与上限
+- 来源：docs.openclaw.ai `plugins/sdk-entrypoints/define-setup-plugin-entry`（527 词，2026-12-24 r1569A 一手实拉，逐站台账见当日留痕）
+- 原文串：`An inspection result does not authorize a later write` / `Extract the same archive bytes with the same filter and limits` / `The list does not include implicit parent directories. Authorize those paths separately if you process the whole tree` / `A filter callback can run before a later policy failure` / `returns a bounded, frozen list of accepted { path, kind, size } members ... without extracting it`
+- **★"我看过里面有什么" ≠ "可以写"**：归档/压缩包/目录的体积与成员预检只产出**冻结的、有界的接受清单**，它本身不构成解包授权；执行阶段必须**用同一份过滤器与同一组上限**再解一次，不能"按刚才那份清单直接放开"。
+- **★清单不含隐式父目录**：你只看得到文件项，父目录是隐式存在的；要处理整棵树，必须**单独授权父路径**，否则会出现"文件都批了、目录没批"的半通状态。
+- **★过滤器回调可能先于策略失败执行**：不要在校验回调里做任何副作用（建目录、写日志、发通知），它可能在一个最终被拒的请求上跑过。
+- **落地用法**：任何"先扫后处理"的流程（解压、批量改文件、导入数据）写成两段：① plan 阶段输出 `{path,size,kind}` 冻结清单 + 明确 limits；② apply 阶段复用同一 filter/limits，并在日志里打印 limits 值以证明同一套参数。
+- **判重**：库内 `检查不等于授权` 0 命中、`inspectTarArchive` 0 命中、`同一份过滤器` 0 命中；与"写前先读"类一般条款重叠约 25%，独有增量在**冻结清单/同参数复跑/父目录单独授权/回调无副作用**四点。**提升层**：工作流（两阶段授权）／工具（有界预检 API）。
+- 触发词：inspection result does not authorize、同一 filter+limits、隐式父目录、回调无副作用、bounded frozen list。
+
+## r1569B-3 · 查表失败不等于「没有这项」：失败要保持挂起可重试，绝不用空集顶替
+- 来源：docs.openclaw.ai `plugins/sdk-channel-ingress`（1,473 词，2026-12-24 r1569B 一手实拉；逐串命中 `If readStoreAllowFrom or useDefaultPairingStore fails, the resolver rejects when it would otherwise request pairing` / `Keep the message pending through your ingress retry flow` / `Do not replace the failure with an empty allowlist or send a pairing code: a failed lookup does not establish that the sender needs approval` / `The legacy readChannelIngressStoreAllowFromForDmPolicy helper still returns an empty list on failure` / `Configured allowlist access and decisions that block pairing remain unchanged`）
+- **★「查不到」不能推出「没有」**：读取白名单/配对存储失败时，正确姿态是**保持该消息 pending、走重试流程**；把它当成"名单为空"会把一次瞬时故障变成一个**事实断言**（"这个人不在名单里"）。
+- **★两个禁止动作**：① **不许用空列表顶替失败**（旧 helper 正是这么干的，别用）；② **不许替用户发配对码/审批请求**——`a failed lookup does not establish that the sender needs approval`，替人走审批＝制造一次假事件。
+- **★失败只影响「要不要发起审批」这一支**：已配置白名单放行、以及"本该阻止配对"的判定，在失败时保持不变——不要因为一次读失败把整个门都放开。
+- **落地用法**：所有"先查表再决策"的脚本，把三态写进返回：`found / not_found / lookup_failed`；`lookup_failed` 只允许重试或上报，**禁止映射成 `not_found`**，并在日志里区分两者（便于事后判断是"真没有"还是"当时查不到"）。
+- **判重**：`查表失败` 0 命中 · `空集顶替` 0 命中 · `空白名单` 5 处均为别义（控件的"白名单为空"配置语义）；与"fail closed"类条款重叠约 40%，增量在**pending 而非拒绝 / 禁代发审批 / 失败不改变既有放行**三点。**提升层**：工作流（三态决策）／可复用 Skill（lookup_failed 语义）。
+- 触发词：lookup failed ≠ empty、keep pending、不发配对码、empty allowlist 陷阱、三态 found/not_found/lookup_failed。
+
+## r1573B-4 · 停止权跟"人 + 会话访问权"，不跟发起设备；一次停止要覆盖在跑、排队与后续跟进（来源：docs.openclaw.ai `releases/2026.11.5`，217,949 词，2026-12-24 r1573B 一手实拉；逐串命中 `You can use Stop in the Control UI on another device to stop work you started, even after the original device disconnects` / `This covers active runs, queued messages and follow-on work OpenClaw is still tracking` / `You need to be signed in as the same person with access to the conversation, and this doesn't let you stop someone else's work`）
+- **★发起设备掉线不等于任务失控**：**同一人**在**另一台设备**上、对该会话**有访问权**即可停止。判据：**停止的授权主体是人＋会话，不是那台机器**。
+- **★一次停止要覆盖三类活**：**active runs**（在跑的）、**queued messages**（排队的）、**follow-on work**（它还记着的后续工作）。只停当前那一个 run，剩下的会接着把活干完——"停了但没停干净"。
+- **★权限边界是"不能替别人停"**：不是同一人的会话，即便看得见也不能停。判据：**能停 = 同一身份 + 该会话访问权**，二者缺一不可。
+- **★运维含义**：设备切换/掉线时先找"会话级停止"，别去源机器上杀进程——源机器可能已经不在了，而任务仍在服务端继续。
+- **判重**：`follow-on work` 0 · `queued messages` 11 处均为队列行为描述、无"跨设备停止"语境 · `Stop in the Control UI` 0。与本轮 B-3 分工：B-3 讲**权限被撤**时的自动断流，本条讲**人主动停**的授权与覆盖面。重叠约 20%。**提升层**：工作流（中断纪律）／可复用 Skill。
+- 触发词：跨设备停止、发起设备掉线、停止覆盖排队与后续、不能替别人停、会话级中断。
+
+## §r1574B-2 · 跑外来任务前先隔离"个人配置面"：不加载 CLAUDE.md/hooks/MCP、给独立 home 只链认证、工作区规则文件用 ignore-rules 屏蔽（全文见 `references/knowledge-base.md` §r1574B-2，本行仅留路由）
+- 要点（来源：同上；逐串命中 `Claude sessions don't load your Claude Code settings files, CLAUDE.md, hooks, plugins, permission rules or MCP servers, so your personal setup doesn't steer the agent` / `RAE runs Codex in its own home` / `Runs start with --ignore-rules, so an AGENTS.md or CLAUDE.md in the workspace cannot steer the run` / `Organization-managed policy still applies`）：被调用方的个人配置就是**不可信输入面**——`CLAUDE.md`、hooks、插件、权限规则、MCP server、`AGENTS.md` 任何一项都能改写跑法，所以跑外来/第三方任务时要一个**干净会话**：只加载认证、不加载个性化；组织级策略仍生效；工作区里的规则文件必须显式屏蔽而不是"希望它别被读到"。判据：先问"这次运行会读到我哪几个配置文件"，再决定跑不跑。提升层：工具（会话隔离）／工作流（不可信任务的启动前置）。
+
+## r1580C-5 多值输入按参数边界分开传，不要拼成一条
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `receiving all your inputs together when they expect separate values` / `Quoted filenames with spaces stay together`）：技能命令期待多个独立值时（比如要比较两个文件名），把多个输入拼成一条字符串会让它只收到一个参数；带空格的文件名必须整体加引号，不能被拆开。→ 判据：**传参前先确认参数个数与边界**，每个值一个参数位；拼字符串只在目标明确接受单串时用。排查“命令只处理了第一个输入”时，先数参数个数。**提升层**：工具（参数传递）／工作流（传参自检）。触发词：separate values、quoted filenames、参数边界、只处理第一个。
+
+ · 检查结果“不确定”不等于“被占用”：无关项的不确定不得阻塞，必需项须逐项确认空闲（来源：同上，逐串命中 `Fixes a false busy error when you force the Gateway to start on a specific address` / `If the scan finds no listener, an inconclusive check on an unrelated address no longer blocks startup` / `Every required address must still be confirmed free`）
+
+- **★占用的三态要分开处理**：free / occupied / **inconclusive**。把 inconclusive 当 occupied，就会出现“其实没人在用，但启动被拒”的假 busy；把 inconclusive 当 free，则会真撞端口。
+- 规则：**与本次启动无关的地址，其不确定结果一律不阻塞**；**本次真正需要的地址必须逐个确认 free**（不是“整体看起来没问题”）。
+- 与 §wb-ponytail 的三态语义分工：那里管“验证结论怎么写”，这里管**“不确定”在阻塞判定里的权重**——默认权重必须是“不阻塞无关项、严格卡必需项”。
+- 落地：把探测结果记成结构化的 `address → state`，启动条件写成 `all(required) == free`，而不是 `not any(occupied)`。
+- **提升层：工具（探测三态与启动门条件）／工作流（启动前排障顺序）**。触发词：假 busy、端口占用、inconclusive、启动阻塞、必需项、三态。
+
+
+## r1582A-2 · 失败分类补第四类“依赖未就绪”：不消耗重试预算、可无限挂起、由外部事件唤醒（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Preserves retries for queued WhatsApp messages when the only obstacle is an account that hasn’t connected yet` / `Messages can stay pending indefinitely` / `The first send still reports the missing connection` / `Recovery waits 30 seconds before trying again unless the account reconnects sooner` / `Other send failures still use attempts` / `45-attempt limit` / [#218858]）
+
+- **★既有三分类少一档**：瞬时可退避重试、确定性换路、致命停手——但“**账号还没连上**”不属于任何一类：它不会随时间自愈（不是瞬时抖动），也不该判死（连上就能发），更**不该消耗重试预算**（一消耗就在依赖恢复前把消息烧光）。原文：唯一障碍是账号未连接时，消息**保持待重试、可无限期挂起**，而其他发送失败仍按 **45 次上限**计 attempts。
+- **★判别式一句话**：能不能说出“**谁在等谁**”？能（等账号连接、等授权、等上游产出）→ 第四类；说不出对端 → 归前三类。**说不出等待对象的“等”不是依赖，是卡死**。
+- **★第四类的三条实现约束**：① **不计入 attempts**（预算归零不等于失败）；② 必须有**外部事件唤醒源**（账号重连即试）或固定间隔（原文 30 秒）作为兜底，纯轮询无限刷等于把预算换成 CPU；③ **首次仍要如实报缺什么**——原文第一次发送仍报“缺连接”，不许静默挂起（静默挂起＝让人以为发出去了）。
+- **★与 r1581A-1 的增量（重叠约 40%）**：那条管“认证失败按原因分桶，别把自家自动重连当猜密码”——是**计数归因**；本条补的是**预算分配**：第四类不进预算、可无限挂起、由外部事件唤醒。
+- **提升层**：工作流（重试预算分账）／工具（唤醒源）／可复用 Skill（四类失败表）。触发词：重试预算、attempts 上限、依赖未就绪、账号未连接、无限挂起、外部事件唤醒。
+
+## r1583B-2 · 两处凭据冲突必须失败退出，不得静默择一：审计看到的和你以为用的不是同一个
+
+（来源：docs.openclaw.ai/releases/2026.12.11（Installation and Onboarding 段，secret reference mode 冲突条）；逐串命中 `differs from its environment variable`／`secret reference mode`／`silently using`）
+
+- **实证**：非交互初始化时，命令行给的 provider API key 与环境变量里的**不一致**，系统此前**静默改用环境变量那把**；修法是**直接停下**，不再替用户选。
+- **★判据**：同一语义的两个来源给出不同值时，属于**配置冲突**，唯一正确动作是失败并说清“两处各是什么、差在哪”；**静默择一**会把冲突藏进运行期。
+- **★为什么静默择一特别糟**：它让**审计记录与实际使用分离**——日志/账单显示的是被采用的那把 key，而调用方以为自己用的是另一把。事后追账号归属、追配额、追泄露面全都错位。
+- **★与“合理默认”划界**：缺一个来源 → 可以用另一个（那是补全）；两个都在且**值不同** → 必须冲突失败（那是矛盾）。判据是“值是否等价”，不是“字段是否都给了”。
+- **★落地**：失败信息要包含①来源清单（CLI／env／文件／keychain）②哪个被拒③怎么改（改哪一处或显式声明优先级）；不要让用户只能猜。
+- **提升层**：工作流（配置冲突处置）／工具（启动期校验）／可复用 Skill（冲突 vs 补全的划界）。触发词：secret reference、API key、环境变量覆盖、配置冲突。
+
+## r1584A-1 · 租约冲突要按“是不是自己这条链”分流：等自家的维护结束，立刻拒别家的
+
+（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，50,218 B / 4,503 词，2026-12-24 r1584A 实拉）；逐串命中 `startup database maintenance lease`／`waits through its own Gateway`／`refusing competing updates`）
+
+- **实证**：Linux npm 升级（以及 systemd 重启后立刻触发的更新）会被**自家 Gateway 启动期的数据库维护租约**挡住；修法不是笼统重试，而是**等自己这条链的维护跑完，同时立刻拒绝其他竞争更新与无关的维护持有者**。
+- **★判据**：租约冲突先问“持有者是不是我自己这条链”。**自家**＝短暂、可预期、等它（阻塞式等待）；**他家**＝不可预期、可能长期占用、立刻失败并报是谁（fail-fast）。混成一种处理，要么无谓等待卡死，要么误杀自己的启动流程。
+- **★两条通道要同时存在**：`wait-for-own` 与 `reject-others` 必须是两个分支，而不是一个超时参数。只调超时，等于让“自家慢”和“他家坏”共用一个数字。
+- **★失败信息要点名持有者**：不是“数据库忙”，而是“被 X 进程的启动维护持有”。等不到时也要说清在等谁、等的是什么阶段。
+- **★判据问法**：这个锁冲突，等下去会不会自然解开？能解开的是自家链（等），不能确定的是他家（拒）。
+- **提升层**：工具（租约分流）／工作流（等待 vs 拒绝）／可复用 Skill（锁冲突三问：谁持有、会不会自解、等多久）。触发词：lease、lock、迁移、升级阻塞。
+
+## r1584B-1 · 长命令不要靠“再跑一遍”等结果：两分钟后拿句柄去取，不重发命令
+
+（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，quiet 命令句柄条，42,000 B / 3,404 词，2026-12-24 r1584B 实拉）；逐串命中 `quiet commands without a process deadline`／`callers waiting for results get a handle after two minutes`／`instead of running the command again`）
+
+- **实证**：无 deadline 的静默命令（quiet）让调用方一直等；修法是——**命令继续跑，等待方在两分钟后拿到一个 handle**，用 handle 去取结果或等完成，**而不是把命令再跑一遍**。
+- **★判据**：**“等”不是“重做”**。重跑一条慢命令，副作用会做第二遍、配额会扣第二次、日志会出现两段真伪难辨的执行；正确做法是**要一个句柄，把“等待”变成“查询”**。
+- **★手法**：①长任务一开始就分配 handle（可寻址的 id）；②等待方在阈值（这里是 2 分钟）后**转为异步**，拿 handle 去 `poll/wait`；③命令本身的 deadline 仍然生效——句柄不等于免超时。
+- **★反面**：超时后重发同一命令求结果；或把“还没结果”报成“执行失败”。前者造重复副作用，后者诱发人工重试，结果一样。
+- **★自检**：这次重发，会不会让同一件事被做两遍？会 → 改成用 handle 查。
+- **提升层**：工具（handle 等待原语）／工作流（长任务等待改查询）／可复用 Skill（长任务三件：句柄、阈值、查询）。触发词：长命令、静默、超时、重跑、poll。
+## r1585B-1 · 启动路径不许全量实体化大集合：首屏与全量解耦，否则内存峰值与超时一起来
+
+（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Web UI 段；逐串命中 `running out of memory when loading large session lists at startup` / `reduces the risk of the sidebar timing out after a restart`）
+
+- **实证**：启动时把整张大会话列表一次性实体化，网关内存被撑爆；重启后侧栏还会因为这条路径超时。
+- **★判据：启动路径只做“首屏所需”，全量按需分页/懒加载**——启动阶段是内存与延迟的双峰点，任何“先全load再筛”的写法都会在这里爆。
+- **★首屏与全量解耦**：首屏给最近 N 条 + 总数/游标，其余按滚动或显式请求拉；判定 UI 是否可用只看首屏，不看全量是否就绪。
+- **★超时预算按段设**：启动路径上每一步都要有独立预算，别让“列表装载”吃掉重启后首个请求的时限。
+- **★验收**：造 10 万条会话规模，启动峰值内存与首屏时间不得随总量线性上升。
+- **提升层**：工具（分页与懒装载）／工作流（启动预算）。触发词：启动内存峰值、大会话列表、全量加载、首屏解耦、懒加载、重启超时。
+
+
+## r1586A-1 · 关停闸门：进入关停即拒收新任务，只 drain 在途，慢依赖设关停预算（来源：openclaw releases 2026.12.14 §Memory（PR #224048）；逐串命中 `Stops other agents from taking on new memory indexing work` / `while a slow embedding provider holds up shutdown`）
+
+- 关停不是一个"等它自己停"的动作，而是一个**状态**：一旦宣布关停，全局进入 quiescing，**新任务一律拒收**（明确返回"正在关停"），只允许在途任务收敛。
+- 反面案例（实拉来源）：关停期间其它 agent 还在接手新的记忆索引任务，慢的嵌入服务每多一条就更慢，队列永远排不空——**关停被自己的受理逻辑拖死**。
+- 判据：进入关停后**受理计数必须单调不增**；日志里任何一条"新任务被接受"都说明闸门没关严。
+- 慢依赖要单列**关停预算**（如 30s）：超预算就强制中断，记录"未完成项清单"，不无限等；下次启动按清单续做。
+- 与"停止终态不复活"分工：那条管停止后不被回填，本条管停止过程中不再接新活，重叠约 30%。
+- **提升层**：工作流（生命周期管理）／工具（关停实现）。触发词：graceful shutdown、quiescing、拒收新任务、drain、慢依赖拖住关停。
+
+## r1588C-1 · 重置/清空类破坏性动作先要一个非空范围：「仅配置重置」不碰凭据与历史（来源：openclaw releases 2026.12.20 §Installation and Onboarding；逐串命中 `Rejects an empty reset scope during setup before moving anything to Trash. / A configuration-only reset keeps separately stored credentials and chat history.`）
+
+- **空范围直接拒**：初始化里的 reset 若范围为空（没说要清什么），**在往回收站搬任何东西之前**就拒绝——「不知道要删什么」不等于「删全部」。
+- **「仅配置重置」有精确语义**：只动配置，**另存的凭据与聊天历史保留**；只在配置里存了凭据的，重置后要用户重填（因为它随配置一起没了）——「哪些会没、哪些还在」要逐项说明。
+- **判据**：写任何清除/重置操作前先让调用方给出枚举范围；空、未知、通配一律拒；对每种预设范围列出「动 / 不动」清单，别用一句「恢复默认」糊过去。
+- **判重**：空范围 0 命中 · reset scope 0 命中。与 r1588B-4（破坏性开关不得重置范围勾选）分工：那条管**别把已排除的又勾上**，本条管**没有范围就别动手**。重叠约 15%。
+- **提升层**：工作流（破坏性动作前置检查）／可复用 Skill（动/不动清单）。触发词：reset scope、空范围、configuration-only reset、凭据保留、Trash。
+
+## r1589B-5 · 撞长度上限只写摘要时，结束事件必须带「可能未完成」告警（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets apps warn you that work may be unfinished when a model hits its length limit and writes a summary without tools`）
+
+- **事实**（#230713）：模型撞到长度上限、只写了摘要而没有调用工具时，应用要能向用户发出「工作可能未完成」的告警；修之前这条告警可能在任务结束发给应用的那条更新里丢掉。
+- **★判据：完成信号与告警各走各的、不能互相吞**；因截断而结束的任务必须显式标「可能未完成」，不能当正常完成交付。
+- **提升层**：工作流（交付判定）／工具（完成事件字段）。触发词：length limit、summary without tools、work may be unfinished、warning dropped。
+
+## r1589B-6 · 后台命令阻塞后续消息：不盲重试，等它完或 /stop 后再发（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Stops retrying for minutes when a background command blocks a Codex follow-up` / `Stop also ends other work you control in that chat, including background services and child tasks` / `Nothing stops automatically`）
+
+- **事实**（#226421）：后台命令挡住 Codex 的 follow-up 时，不再「重试数分钟」；要么等它完成，要么先用 Stop 结束，再发消息。Stop 也会结束该 chat 里你控制的其他工作（含后台服务与子任务）。细节：**默认什么都不会自动停**——想结束这轮就发 `/stop` 之后再重发。
+- **★判据：被后台命令挡住时，出口只有两个：等，或显式停后再发**；不要用「再重试一次消息」来试探。停之前先说清范围（这个 chat 里你管的其他工作也会一起停）。
+- **提升层**：工作流（阻塞处理）／工具（Stop 的作用域）。触发词：background command blocks follow-up、retry for minutes、/stop、child tasks。
+
+## r1589C-3 · 后台命令完成却不取结果会堵死新命令：容量靠消费释放，修复只管新账（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Fixes long-running agents getting blocked from starting new commands because they never checked the results of finished local background commands.` / `This applies to ordinary commands outside a sandbox that finish normally without an interactive terminal. It does not clear older sessions or commands whose outcome is uncertain.` / `The limit remains 64 pending commands.`）
+
+- **事实**（#230329）：长跑 agent 会被卡住不能起新命令，原因是它从没去查看**已完成本地后台命令**的结果；修复后，普通命令（沙箱外、正常退出、无交互终端）的完成结果会被记账为已查看。**不清旧会话，也不清结果不确定（outcome uncertain）的命令**。（#230084 同族：待取命令上限 64 条，缩短输出后卡单的修复只说新记录、不清理已卡住的旧命令。）
+- **★判据：后台并发名额的释放靠「结果被消费/标记已读」，不是靠「进程结束」或时限**。清卡单的修复只覆盖新记录时，旧卡单要单独清；**结果不确定的那条不能当已查看**。
+- **提升层**：工作流（后台命令收尾纪律）／工具（pending 队列释放条件）。触发词：finished local background commands、never checked the results、64 pending commands、does not clear older sessions。
+
+## r1596B-3 · 任务禁止记录「无变化」时别再要求 agent 写；被拒的这一步会把成功检查拖成失败（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #220876）；逐串命中 `scheduled checks from asking agents to record that nothing changed when the job forbids it / A rejected attempt could mark an otherwise successful check as failed`）
+
+- **事实**（#220876）：定时检查在任务**禁止写入**（如禁止记录「无变化」）时，不再要求 agent 去记录「什么都没变」——此前这一步被拒，会把原本成功的检查标成失败。
+- **★判据：流程步骤先过权限闸**——① 提示/模板里写死的「收尾写一条」要先问本轮允不允许写；② 明知会被拒的操作别放进必经步骤，否则假失败淹没真失败；③ 「无变化」也是一种结论，口头汇报即可。
+- **提升层**：工作流（检查流程裁剪）/ 工具（权限感知的步骤生成）。触发词：record that nothing changed、when the job forbids it、rejected attempt、mark an otherwise successful check as failed。
+
+## r1597A-4 · 新消息（即便被拒）不能盖掉上一条失败命令的报错（来源：openclaw releases 2026.12.18 §Web UI（PR #228631）；逐串命中 `Keeps a failed command’s error visible when you send a follow-up before chat history catches up, even if the follow-up is rejected.`）
+
+- **事实**（#228631）：在聊天历史还没追上时你发了追问——**上一条失败命令的报错仍保持可见**，即使这条追问本身被拒绝。
+- **★判据：报错不被新输入冲掉**——① 中途插话/追问/改需求，**前一个失败原因仍要留在当前上下文**，不能"新消息一来当没发生过"；② 追问被拒也算一次事件，但**不覆盖原错误**；③ 继续干活前先说清：前次失败原因是什么、这次是否换了做法。
+- **提升层**：工作流（失败上下文保持）/ 可复用 Skill（执行纪律）。触发词：Keeps a failed command’s error visible、follow-up before chat history catches up、even if the follow-up is rejected。
+
+## r1598A-4 · 调了工具却没吐出任何文字/图片：先查动作是否已生效，再决定重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #223376）；逐串命中 `Prompts the agent to check whether its actions took effect before retrying / calls tools but finishes without showing any text or images`）
+
+- **事实**（#223376）：交互式 Code Mode 跑完**调用了工具，却没有显示任何文字或图片**时，提示 agent **在重试之前先核对动作是否已经生效**（took effect）。
+- **★判据：「空输出」不等于「没做」**——① 工具调用过就有副作用可能（写文件、发消息、提交）；空回复只说明**没拿到可见结果**；② 重试前先查现场（文件在不在、消息发没发、状态变没变）——已生效就只补汇报，未生效才重做；③ 必须重试时带同一幂等键。
+- **★适用面**：所有「执行完但结果为空」的路径（脚本无 stdout、浏览器无文本、子代理回空）都按这条走；别把「没看到输出」当成「没发生」。
+- **提升层**：工作流（失败后先核验再重试）/ 可复用 Skill（空输出处置清单）。触发词：check whether its actions took effect before retrying、without showing any text or images、空输出不等于没做。
+
+## r1599A-2 · 被委派的非交互任务不得触发首次引导或追问命名，先完成正事（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #215222）；逐串命中 `Stops delegated `openclaw agent --local` tasks from creating onboarding files in a new workspace and asking you to name the assistant instead of finishing the task`）
+
+- **事实**（#215222）：被委派的 `openclaw agent --local` 任务不再在新工作区里创建 onboarding 文件，也不再追问「给助手起什么名字」来代替完成原任务。
+- **★判据：非交互/被委派执行时，首次运行引导必须旁路**——① 不能停下来等人命名、选模板或建档；② 缺省配置能跑就按缺省把任务做完；③ 引导文件不是任务产物，不写进用户工作区；确实缺关键配置就报明确错误，而不是发问。
+- **★反面**：委派任务卡在「请先完成设置」，父任务拿不到结果，工作区还多出一堆 onboarding 文件。
+- **提升层**：工作流（非交互执行）/ 工具（引导旁路）。触发词：delegated、--local、onboarding files、name the assistant、interactive setup。
+
+## r1599B-2 · 切走期间完成的发送不得清掉回来后新选的回复目标：异步完成只改自己那一代（来源：openclaw releases 2026.12.12 §Native Apps（PR #216528）；逐串命中 `Keeps the original message linked to your reply draft when you switch chats and return on iOS without closing the app.` / `If the send finishes while you’re away, it won’t clear a newer reply selection.`）
+
+- **事实**（#216528）：iOS 切换会话再回来，原消息仍与回复草稿保持关联；若发送在离开期间完成，**不会清掉回来后新选的回复对象**。
+- **★判据：迟到异步结果只能作用于发起时那一代状态**——① 发送完成回写前先比对当前选择/版本号是否已被用户更新；② 旧发送完成只清它自己的 pending 标记，不清新选择的回复目标或草稿；③ 新旧绑定各存各自的 generation/ID。
+- **★反面**：用全局布尔量「正在发送」或无条件清空状态，迟到的完成回调把用户刚点的新回复对象清掉。
+- **提升层**：工作流（并发状态）/ 工具（generation 校验）。触发词：reply draft、send finishes while you’re away、newer reply selection。
+
+## r1600C-8 · 迁移前置校验必须逐文件过：单个超大或格式不支持的文件就让整次升级失败（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `Every uploaded file is 15 MB or smaller. A single larger file, or one in a format agent knowledge bases don't accept, fails the whole upgrade. Split or replace such files in the classic knowledge base before you start`）
+
+- **事实**（Dify upgrade-from-classic 文档 §Before you start，r1600-C 实拉）：升级前检查清单要求**每个已上传文件 ≤15 MB**；**只要有一个更大的文件、或一个目标库不接受的格式，整次升级就会失败**。必须先在经典库里拆分或替换这些文件再开始。另外升级会重新索引每篇文档并消耗推理模型与 embedding 的 token，大库要提前通知盯模型花费的人。
+- **★判据：批量迁移是 all-or-nothing，先做全量前置扫描再启动**——① 把硬约束写进启动前脚本/清单（逐文件大小、格式、外部依赖）并在源库逐项核验，**不要把唯一不合格文件留到后台跑了几分钟才炸**；② 一个坏文件失败整批 → 先修源再重跑，避免反复烧已成功的 token；③ 预计 token 花费并提前通知；④ 修复必须在源处做（拆分/替换），别指望目标端兼容。
+- **★反面**：抽查几个文件都合格就点升级 → 某个 20 MB PDF 让整次后台任务失败，浪费全量重索引 token 还得从头再来。
+- **提升层**：工作流（批量迁移前置校验）／执行纪律（逐项不省略）。触发词：15 MB、fails the whole upgrade、split or replace、upgrade、preflight。

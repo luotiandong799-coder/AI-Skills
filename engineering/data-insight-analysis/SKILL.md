@@ -1,7 +1,7 @@
 ---
 name: data-insight-analysis
 display_name: 数据洞察分析
-version: 1.2.4
+version: 1.2.5
 module: KI
 modules: KI,VI
 agent_created: true
@@ -234,3 +234,7 @@ tags:
 - **★被删/被冷存的会话仍在总数里，但可能不在明细分位里**：删除的会话保留在总览与成本总计中、退出会话表与渠道分组；明细 p95 不含已删/冷存会话的回合，但平均/最小/最大仍含它们——一个范围里只有这类回合时会**报 0**。→ 判据：**总数和分位数出自不同分母**，别拿 p95=0 当"没有流量"。
 - **判重**：本条管**计量账本的口径纪律（两账不合并／缺失三态／完整性自述／归属维度／时区）**；与 §阶段 0 口径确认（业务口径）分工：那条管指标定义，本条管**数据来源与完整性的诚实性**，重叠约 25%。
 - **提升层**：工作流（成本与用量报表）／可复用 Skill（口径声明四问：哪本账、缺的是什么、完整吗、按谁归）。触发词：两套账不合并、never estimates billing、Unpriced vs 0、partial totals、Started by 归因、IANA timeZone 优先、p95 报 0。
+## r1575B-3 · 局部不可读不许让整体消失：坏项并列报告，可验证项照常给出（来源：docs.openclaw.ai `releases/2026.11.13`，14,006 词，2026-12-24 r1575B 一手实拉；逐串命中 `hiding the entire recovery-set list when one capture directory, capture root, or parent folder is unreadable` / `Unreadable entries are now reported beside the recovery sets that can still be verified`）
+- **★部分失败的报告形态**：一个目录/父目录不可读就让**整份恢复集列表消失**，用户看到的是"没有备份"，实际是"有一条读不了"；正确形态是**坏项单列、可验证项照常给出**。
+- **★判据**：报告必须区分"已核验 / 不可读 / 不存在"三态，"列表为空"与"列表读不出来"在文案上必须分开，否则会把可恢复误判成无备份。
+- **★与 §r1532A-2 分工**：那条管数值口径（缺失三态、partial 自声明），本条管**集合级部分失败**（一条坏项不得吞掉整个列表），重叠约 45%。**提升层**：工作流（部分失败报告）／输出校验（三态文案）。触发词：一条不可读、整表消失、坏项并列、空与读不出。

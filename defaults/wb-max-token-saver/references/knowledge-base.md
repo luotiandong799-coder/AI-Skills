@@ -2699,3 +2699,65 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★交接边界也要标量**：上下文交接分隔条在两个回复都报用量时显示整段 prompt 大小，**第二个数包含最新请求**（所以它总比第一个大）。
 - **判据（三件事）**：凡是模型侧悄悄变短的操作，都必须交代 ①何时压的 ②压掉多少 ③原文还在哪。
 - → **提升层**：工具（压缩状态标注）／工作流（可核对的压缩）。触发词：Idle compacted、before/after token counts、full transcript、handoff divider。
+## §r1575A-4 · 用量显示三律：实测与估算分列、长标识先裁剪、大历史有界但不丢已提交总量（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Shows corrected live context totals alongside estimated net prompt growth per measured tool step` / `Fixes long tool names clipping token estimates on phones` / `Bounds large-history Usage processing to prevent worker memory exhaustion while preserving recoverable committed totals`；全文见 `references/knowledge-base.md` §r1575A-4，本行仅留路由）
+- 要点：① **实测总量与估算增量并排但分列**，不许相加成一个数冒充账单；② 标识符过长会**挤掉估算结果**（展示层宽度影响计算正确性），先裁剪再估；③ 大历史聚合要有界（防内存耗尽），但截断后要保留**可恢复的已提交总量**，不能因为分页把总量算小。判据：问"这个数是测出来的还是估的、被裁掉的部分还算不算"。**提升层**：工具（显示与聚合）／工作流（用量口径分层）。触发词：实测与估算分列、长名裁剪、有界聚合、已提交总量。
+
+## §r1577B-1 · 限额中断后的"稍后重试"是一次性计时器：这些动作会静默取消它（全文见 `references/knowledge-base.md` §r1577B-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `you can schedule one retry and keep the chat open` / `Leaving the chat, disconnecting, editing your draft, switching models or sending a new message also cancels the timer` / `Models from the same provider may share the limit. Switching alone sends nothing`）：撞用量限额时保留半截回答并说明停因，只能**预约一次**重试（不是自动重试）。判据——**① 计时器的存活条件是"会话开着且连着"**；离开会话、断线、**编辑草稿**、切模型、发新消息都会取消它，**重连不会把它重启**（重连只是恢复连接，不恢复预约）；**② 续跑不会替你发出排队中的消息**；**③ 同 provider 的模型常共享同一限额**，要更快只能换到别家可用模型，而**"切换"本身不发送任何请求**，切完要显式点继续。**提升层：工作流（限额中断处置）／工具（计时器语义）**。
+
+## r1579C-3 · 预计算摘要的取用语义与失效条件（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Warm returns discard the prepared summary, cold returns require a still-valid summary, restarts clear in-memory preparation` / `Restricts cold compaction checkpoint calibration to the same model route`）：① 预热摘要有两种取用语义——**warm 可以在窗口紧时直接丢弃**（不能当命中率指标），**cold 必须仍有效**才可用；② **重启清空内存中的预备结果**，重启后不能假设“已经预计算过”；③ **校准值绑定同一模型路由**，换模型/换路由不能沿用长度与阈值经验；④ 适用范围要显式排除（定时任务、子代理、ACP、内部、自身拥有压缩的会话），否则会在不该压缩的上下文里触发。反例：把 warm 丢弃记成缓存失效，或换模型后继续用旧阈值。**提升层：工具（预计算缓存语义）／工作流（触发域排除）**。触发词：warm checkpoint、预备摘要、重启失效、跨路由校准、触发域。
+
+## r1595A-6 · 回复撞到输出上限要显式警告，部分答案和警告刷新后仍保留、可让人接着说「继续」（来源：openclaw releases 2026.12.12 §Web UI（PR #215675）；逐串命中 `warns you when a reply stops at the model’s output limit / The partial answer and warning stay visible after reload so you can ask the assistant to continue`）
+
+- **事实**（#215675）：回复**停在模型输出上限**时会明确警告；**部分答案和警告在刷新后仍可见**，方便用户直接让助手继续；其他显示该警告的渠道用同一套更清楚的说法。
+- **★判据：截断不是完成**——① 输出达上限就标警告，别把半截答案当成品交付；② 部分结果和警告要一起持久化，刷新不丢；③ 告诉用户下一步（说「继续」即可续写）；④ 跨渠道文案统一，避免同一事件有的地方报有的地方不报。
+- **提升层**：输出校验（截断检测）/ 可复用 Skill（续写协议）。触发词：stops at the model’s output limit、partial answer and warning stay visible、ask the assistant to continue。
+
+## r1595C-2 · 流里连续 4,096 个空白字符视为失控回复，尽早停掉省空等（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #217937）；逐串命中 `Stops runaway replies and reasoning sooner when a model streams 4,096 consecutive whitespace characters`）
+
+- **事实**（#217937）：当模型流式输出出现 **4,096 个连续空白字符**时，更早判定为失控回复/推理并中止，减少对着空白干的等待。
+- **★判据：给「空转」设可检测阈值**——① 长时间只有空白不是「还在想」，按失控处理并止损；② 阈值要明确可判（连续 4,096 个空白字符）而不是凭感觉；③ 省的是等待时间和 token，不是砍正常内容。
+- **提升层**：工具（流式守卫）/ 可复用 Skill（失控输出止损阈值）。触发词：runaway replies and reasoning、4,096 consecutive whitespace characters、less time waiting on blank output。
+
+## r1596B-6 · token 预算到量或用量不明就停自动续跑，别因对话「没增长」继续跑；预算不打断进行中的调用（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #203364）；逐串命中 `continuing past their token budget when the conversation stops growing / stops when reported usage reaches the budget or is incomplete / doesn’t interrupt a call in progress or cap billing`）
+
+- **事实**（#203364）：聊天 Goals 的自动续跑曾在**对话不再增长**时越过 token 预算继续跑；修复后：**报告用量到达预算**或**用量不完整（无法确认）**时即停止自动工作。预算**不打断正在进行的调用**，也不封顶计费。
+- **★判据：预算判断取「已用」或「未知→停」**——① 不能拿「对话没变长」当没花钱的证据；② 用量缺失时保守停下；③ 预算管的是「下一步要不要自动接着做」，不是掐断手头这一枪。
+- **提升层**：工具（预算闸）/ 工作流（自动续跑停止条件）。触发词：continuing past their token budget、conversation stops growing、reaches the budget or is incomplete、doesn’t interrupt a call in progress。
+
+## r1597A-2 · 过载压缩先砍进度细节，保审批/失败/计划变更（来源：openclaw releases 2026.12.18 §Web UI（PR #225524）；逐串命中 `Under heavy load, sidebar summaries and Side chat may skip progress details to leave room for approvals, failures and plan changes. Main chat delivery is unaffected.`）
+
+- **事实**（#225524）：负载吃紧时，侧栏摘要与侧聊**可以跳过进度细节**，把额度**留给审批、失败和计划变更**；主聊天投递不受影响。
+- **★判据：摘要空间不够时按优先级砍**——① 第一优先保：**待审批、失败/报错、计划变更**；② 可砍：已完成步骤的进度流水、中间成功回执；③ 降级只影响摘要视图，**正文/交付物不缩水**；④ 宁可不写进度，也不写"进行中"占位。
+- **提升层**：工作流（上下文/摘要优先级）/ 可复用 Skill（输出侧压缩）。触发词：Under heavy load、skip progress details、leave room for approvals, failures and plan changes。
+
+## r1599C-1 · 首跳失败后重试成功，用量/费用/缓存仍须入账，不得把失败一跳的花费清零（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218340）；逐串命中 `Fixes `/status` and session reports hiding token counts, cost and cache usage when a provider fails before responding and a retry succeeds.`）
+
+- **事实**（#218340）：provider 在响应前失败、随后重试成功时，`/status` 与会话报告此前会**漏掉 token 数、费用和缓存用量**；修复后才完整显示。
+- **★判据：用量账本按「每次实际发出的请求」累计，不是按「最终成功的那一次」**——① 失败/超时/中断的请求若已消耗输入或缓存读写，也要入账并标失败；② 重试成功只追加新一跳，不覆盖前跳；③ 报告里失败跳与成功跳分开列，估算值标明估算。
+- **★反面**：只在拿到成功响应后记 usage，失败重试的输入成本静默消失，预算与费用统计偏小。
+- **提升层**：工具（用量账本）/ 工作流（失败跳入账）。触发词：hiding token counts、cost and cache usage、provider fails before responding、retry succeeds。
+
+## r1600A-4 · 工具调用配额按「已实际开跑」计账：跑中失败照扣，参数没校验过的未执行不扣；被拦标 Not executed（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Calls that fail while running count toward the limit, but calls with invalid arguments never run and don't count` / `each reply in the agent's chat, or each time an Agent node runs` / `blocked call shows as`）
+
+- **事实**（Dify build new-agent 文档 §Call limit，2026-12-25 实拉）：可为工具设 **Call limit per run / Maximum calls**（默认不限）；**每次运行重新计数**——agent 聊天里每条回复算一次，或每次 Agent 节点运行算一次。**运行中失败的调用计入限额，但参数无效、从未真正运行的调用不计。** 达到上限后对该工具的后续调用被拦，agent 被告知并用手上已有内容继续；在聊天和 Logs 中被拦的调用显示为 `Not executed`。
+- **★判据：配额计量点是「调用实际开跑」，不是「请求意图」也不是「是否成功」**——① 已开跑后失败（超时/上游报错）照样算一次，因为可能已产生副作用与成本；② 参数校验未过、根本没启动的不该扣额度；③ 达额后要**显式标记未执行（Not executed）并告知执行者继续**，别让下游把「没执行」当「已做过」；④ 计数作用域按运行/回复重置，设计预算时按次数而非全局。
+- **★反面**：按成功计费 → 重试风暴不耗额；把参数错误也扣光 → 良性重写就额度耗尽；拦截只默默返回空 → agent 以为工具做完了。
+- **提升层**：工具（配额与成本计量）／工作流（超限降级）。触发词：Call limit per run、Maximum calls、Not executed、invalid arguments don't count。
+
+## r1600C-6 · 查重/查冲突分成本档：完全相同与重叠不耗模型，事实冲突检查要耗系统推理模型 token，可按需关（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/maintain-knowledge-base.md；逐串命中 `Checking for conflicting facts uses tokens on the knowledge base's` / `finding identical or overlapping documents uses none` / `To skip the conflict check, turn off`）
+
+- **事实**（Dify maintain-knowledge-base 文档 §Find Duplicates and Conflicts，r1600-C 实拉）：在知识库侧栏 **Tidy** 打开 **Enable Tidy** 可找重复/矛盾文档。**检查事实冲突（conflicting facts）会消耗知识库「系统推理模型」的 token；找完全相同或重叠的文档不消耗任何 token。** 不想跑冲突检查可关掉 **Detect factual conflicts**。Copies & overlap 建议留一份、禁用其余；若重复是有意为之（如每份合同都有的标准条款）可全留。
+- **★判据：查重按成本分层，先跑零成本再去按需开重检查**——① 精确重复/重叠可用确定性比对免费跑，适合高频定期；② 语义级事实冲突要调推理模型，按需/低频开，别让每次入库都全量烧；③ 关掉冲突检查省 token 的代价是矛盾内容不再被标出，高风险库保留开启；④ 「重复」不都该删：有意复用（标准条款）保留全部。
+- **★反面**：以为 Tidy 全免费，每次同步后全库跑一遍冲突检查 → 系统推理模型 token 猛涨；或一刀切关掉冲突检查 → 文档互相矛盾也无人发现。
+- **提升层**：工具（知识库维护成本控制）／工作流（分层检查）。触发词：Enable Tidy、Detect factual conflicts、system reasoning model、copies & overlap、uses none。
+
+## r1601C-7 · OTel token/cost 只在 LLM span：全量读 workflow 或节点 span 的 dify.metadata.total_tokens/total_price（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Token counts and cost appear as attributes only on LLM spans, so summing them leaves out Question Classifier, Parameter Extractor, and other nodes that call a model` / `For a run's full token count, read` / `Each node's span carries its own` / `though LLM spans still carry their token and cost attributes`）
+
+- **事实**（Dify OTel .md 原文）：`gen_ai.usage.*` 与 `dify.cost.amount/currency` 等 **token/cost 属性只出现在 LLM span** 上，直接求和会漏掉 **Question Classifier、Parameter Extractor 等也会调模型的节点**。算一次 run 的全量 token 应读其 `workflow` span 的 `dify.metadata.total_tokens`；每个节点 span 的 `dify.metadata` 也带自己的 `total_tokens`/`total_price`。Agent 在 Capture content 关闭时 `dify.metadata` 不含这些，但 LLM span 仍有 token/cost 属性。
+- **★判据：成本面板不能只对 LLM span 求和**——① 统计 run 总成本取 workflow span 的 `dify.metadata.total_tokens`/`total_price`；② 要按节点拆账取各节点 span 的 metadata；③ 发现“有模型调用但 token 为 0”先查该节点是不是非 LLM 类型的隐式模型调用。
+- **★反面**：把 `dify.span.kind=llm` 的 span token 相加当总成本，分类器/参数抽取的开销全漏。
+- **提升层**：成本核算（token/cost 取数口径）／工具（OTel 属性）。触发词：token only on LLM spans、dify.metadata、total_tokens、total_price、Question Classifier 漏计、全量 token。

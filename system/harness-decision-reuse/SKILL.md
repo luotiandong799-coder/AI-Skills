@@ -214,3 +214,33 @@ modules: OI
 - **★判据**：凡"用元数据判断内容是否变了"的地方（构建缓存、去重、增量索引、会话列表），要么补内容哈希，要么提供显式失效开关；两者都没有，就在结论里标注"未核实是否最新"。
 - **判重**：`wb-artifact-verification` r1558 区讲内容寻址与复现，`harness-decision-reuse` 主节讲决策复用；本条讲**失效判据本身的盲区与 best-effort 语义**，`sampled ends`／`mid-file edit` 全库 0，重叠约 25%。
 - → **提升层**：工具（缓存失效设计）／工作流（何时必须强刷）。触发词：best-effort invalidation、metadata freshness、mid-file edit、rebuild cache。
+
+## r1562B-1 · 策略写法决定"整轮降级"：一个写错名字的 deny 就能把原生工具全拿走（来源：docs.openclaw.ai `plugins/codex-harness/restricted-turns`（正文 29,142 字符，2026-12-23 r1562B 一手实拉）；逐串命中 `OpenClaw checks the tool policy when each turn starts` / `If the policy has a rule that Codex can't enforce on its own tools, the turn is restricted` / `Policy changes apply from the next turn` / `A deny with a wildcard, an unknown name, or any name not listed below` / `Codex has no native shell, file tools, Code Mode, MCP servers, native hooks, or subagents` / `OpenClaw supplies the tools your policy allows` / `The workspace AGENTS.md still applies` / `A restriction on the whole conversation keeps the same thread. A temporary one uses a temporary thread` / `the turn fails before the model runs` / `Denying sessions_spawn or subagents doesn't block Codex's own spawn_agent` / `maxSpawnDepth (default 5)` / `Ring zero ... has only the openclaw tool and ignores workspace instructions`）
+- **★受限轮是"策略写得引擎认不出"的副作用，不是显式开关**：每轮开始查策略；出现**有限 allow 清单 / 单次运行白名单 / disableTools**，或 **deny 里带通配符、未知名字、不在已知名单里的名字**，该轮就降级。→ 判据：写 deny 必须只用引擎认识的确切工具名；写错一个名字的代价是整轮失去原生能力。
+- **★降级后丢掉的是整套原生面**：无原生 shell、文件工具、Code Mode、MCP servers、原生 hooks、子代理；宿主只补上策略允许的工具；`AGENTS.md` 仍然生效。→ 判据：受限轮里"跑不了命令/读不了文件"不是环境坏了，是策略降级；先查策略再看环境。
+- **★作用域决定线程**：整会话限制沿用同一 thread；临时限制用**临时 thread**，之后回到正常 thread。策略改动**从下一轮起**生效。→ 判据：临时限制别期待"这一轮立刻干净"，下一轮才生效。
+- **★某些 deny 会连带关掉宿主功能，托管配置强制开启则轮子直接失败**：如 deny `plugins` 关掉工具建议/推荐插件，deny `get_goal` 关掉建目标，deny `web_search` 把搜索设为 disabled；若托管配置强制要求这些能力，**轮在模型运行前就失败**。→ 判据：deny 前先查它联动哪些功能，否则不是"少一个工具"而是"整轮跑不动"。
+- **★两个常见误判**：deny `sessions_spawn`/`subagents` **不拦** CLI 自带的 `spawn_agent`；deny `computer` 会关掉所有 Computer Use 插件但**不构成受限轮**（shell、看图、浏览器插件照旧）。→ 判据：想禁子代理要禁对那一层；想关电脑操作别以为顺手关掉了整轮。
+- **★深度上限只作用于隐藏子代理**：到 `maxSpawnDepth`（默认 5）的隐藏子代理不能再起 CLI 子代理，但保留原生 shell 与文件工具；可见会话无此限制。→ 判据：深层委派失能先看是不是撞了隐藏层深度。
+- **判重**：`restricted turn` 仅出现在 §r1562A-1 的一句背景里（"受限轮宿主送副本"），无判定规则；`disableTools` 在 `rule-gate-authoring`/`agent-capability-assembly` 只作开关名提及。**提升层**：工具（策略写法与降级矩阵）／工作流（排障顺序：先看策略档再查环境）。触发词：restricted turns、tools.allow、deny 通配符、native tools 被拿走、maxSpawnDepth、Ring zero。
+
+## r1563A-1 · 预置执行上下文的三条"不传递"：路径不授权后续轮、准备态绑定请求者与模型、凭据不进请求覆盖（来源：docs.openclaw.ai `plugins/sdk-agent-harness/core-ownership`（正文 18,886 字符，2026-12-23 r1563A 一手实拉）；逐串命中 `A prepared path does not grant later turns permission to read it` / `If the model or requester changed, the turn is rejected; retry it` / `If approval settings cannot be read, the tools deny by default` / `Do not copy inherited credentials into tool request overrides or saved thread configuration` / `is a fragment to append to GIT_CONFIG_PARAMETERS, not a replacement` / `Keep unrelated Git parameters` / `An explicit native value, including an empty string, replaces the inherited base before you append`）
+- **★"已经准备好"不等于"已授权"**：宿主为某一轮预置的可读路径（`prepareInputAttachments` 返回的 execution-only note），**只对这一轮有效**——原文 `A prepared path does not grant later turns permission to read it`。→ 判据：不要因为上一轮读过就把路径当成已批准；下一轮要么重新过策略，要么显式再请求。
+- **★准备态与身份绑定，换人就作废**：预置的搜索策略（`allowed` / `persistentAllowed` / `modelRef` / `requesterFacts`）一旦 **model 或 requester 变了，该轮直接拒并要求重跑**；侧问构造器必须原样转发该策略。→ 判据：把"谁在问、用什么模型"写进预置对象，别让缓存跨身份复用。
+- **★读不到策略就默认拒绝**：审批设置读不出来时，工具面按 **deny by default** 构造。→ 判据：权限状态未知时选"关"而不是"开"，与"配置读失败不等于没有限制"同一取向。
+- **★凭据与配置参数只做"追加/合并"，不做覆盖**：继承来的凭据**不得复制进工具请求覆盖项或保存的线程配置**；本地 Git 参数是**追加片段而非替换**，无关参数必须保留，显式空串才算清空继承基线。→ 判据：合并式注入 > 覆盖式注入；覆盖会静默丢掉别人的配置。
+- **判重**：`prepared path` 0 命中 · `requester changed` 0 命中 · 库内 `fail-closed`/`默认拒绝` 讲的是策略表达式与残留回收（§r1562B-1、§r1562C-2），本条讲**预置态的作用范围与绑定关系**，重叠约 25%。**提升层**：工具（预置对象的作用域与合并语义）／工作流（换模型/换人即失效的授权复核）。触发词：prepared path、execution-only note、requesterFacts、deny by default、append not replace、credential copying。
+
+## r1563C-2 · 后台补全的隔离规格与"保存的文本≠模型看到的历史"（来源：docs.openclaw.ai `plugins/codex-harness/runtime-behavior`（5,906 字符），2026-12-23 r1563C 一手实拉；逐串命中 `session titles and memory summaries run in a private temporary Codex home, with a read-only sandbox and no tools, apps, or MCP servers` / `Your hooks don't run; administrator-managed hooks do` / `A custom appServer.command must be an executable or a Node script. Inline shell commands fail with an isolation error` / `Show full output, copy, and download use the saved text, up to 2,000,000 characters for each field. Results over the limit are marked unavailable` / `The saved text isn't always what the model saw, because Codex can shorten its history later` / `Calls from a Code Mode script appear once, with the script in their Execution details. A failed script keeps its own row`）
+- **★后台小任务要单独开"空房间"跑**：会话标题与记忆摘要这类附属补全，跑在**私有临时 home + 只读沙箱 + 无工具/应用/MCP** 里；**用户自定义 hooks 不执行，管理员 hooks 执行**。→ 判据：附属生成任务一旦共享主环境，就会继承工具权限与用户钩子副作用。
+- **★入口只收可执行文件或脚本，不收内联 shell**：自定义 `appServer.command` 必须是可执行文件或 Node 脚本，**内联 shell 命令直接报隔离错误**。→ 判据：把"配置里塞一行 shell"当便捷，等于把隔离边界打穿。
+- **★保存的文本不等于模型看到的历史**：`The saved text isn't always what the model saw, because Codex can shorten its history later`。→ 判据：复盘"模型为什么这么答"时，别拿保存的完整输出当输入证据；上下文可能已被缩短。
+- **★导出有硬上限且超限即不可用**：单字段保存上限 **2,000,000 字符**，超过标记 unavailable（不是截断）。→ 判据：大输出要么分片落盘，要么先摘要；超限时别期待"能看到前面一部分"。
+- **★脚本调用的记录粒度**：Code Mode 脚本发出的调用**只出现一次**并把脚本放在 Execution details 里；**失败的脚本单独占一行**。→ 判据：审调用链时先看脚本行，避免把一次脚本执行误读成 N 次独立调用。
+- **判重**：`background text completion` 0 · `read-only sandbox` 0 · `Show full output` 0；`not secret-masked`（不脱敏）已由 §r730B 与 §r1562A-2 覆盖，本条不重复只引用；与 §r1563A-1（预置态不传递）分层。**提升层**：工具（附属任务隔离与导出上限）／工作流（复盘取证的正确读法）。触发词：temporary Codex home、user hooks don't run、appServer.command inline shell、2,000,000 chars、saved text ≠ model input。
+
+## r1567A-2 · "算不算结算"靠执行事实上报：没开始≠失败，也不许从展示文本推断（来源：docs.openclaw.ai `plugins/sdk-agent-harness/sessions-and-results`，2026-12-23 r1567A 实拉；逐串命中 `observeToolTerminal` / `executionStarted: false` / `Do not infer failure from display text` / `An unresolved mutating failure clears only after the matching action succeeds`）
+- **★每个工具结束即上报终态**（call id + 标准工具名 + 真正到达工具的参数 + 原始结果/错误）；不报会漏掉失败变更，汇总结论必须取自上报事实而非工具自述文本。
+- **★`executionStarted: false` 只给"被校验/审批/守卫拦下"**；**派发可能发生过就必须报 true**——把"被拦"记成失败会误导重试，把"可能已派发"记成没开始会重复副作用。
+- **★变更失败挂账直到同一动作成功才清除**，不因重试或超时洗白；收尾前先核挂账。
+- **提升层**：工具（终态上报）／工作流（收尾核账）。触发词：observeToolTerminal、executionStarted、do not infer failure、unresolved mutating failure。

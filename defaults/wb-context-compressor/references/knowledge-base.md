@@ -13249,3 +13249,198 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★用户原话逐字保留并按消息编号引用**：检查点用编号指消息、把被引消息原文贴在引用行之后；超约 2,000 token 的整段粘贴只留开头加一个指向会话历史的指针。→ 判据：**摘要自己的话安全，摘要用户的话危险**——一句被改写的需求会被当成新需求执行。
 - **★最近段不摘要、工具调用不与结果拆开**：检查点之后保留至少 `keepRecentTokens`（默认 20,000）原文；切点落在"调用—结果"中间会让模型看到无结果的调用。→ 判据：压缩切点要落在回合边界，不是 token 边界。
 - **★历史被编辑或分支切换就中止**：宁可这次不压，也不套用过期检查点；检查点末尾还要告诉模型"细节靠搜索加回读，不许猜"。**提升层**：工作流（压缩点产物规格）/ 可复用 Skill（十段检查点模板）。触发词：checkpoint headings、Pending asks、Unverified、6k 预算、Done 先删、消息编号引用、keepRecentTokens。
+## r1571C-4 · 知识库检索要按"要不要出处"分流，生成段不许手改，lint 是信任前置闸门（来源：docs.openclaw.ai `cli/wiki`，1,043 词，2026-12-24 r1571C 一手实拉；逐串命中 `Use wiki search and wiki get when you need to know which page a fact came from. For broad recall, use openclaw memory search` / `Use wiki apply instead of editing generated sections by hand` / `Run wiki lint after larger changes, and before you trust contradictory or low-confidence content` / `Exits non-zero when unhealthy` / `URLs and binary files are not supported` / `Gateway clients must pass agentId on wiki.* requests when several agents have their own vaults`）
+- **★检索分两路，按"要不要出处"选**：要**知道这个事实来自哪一页**就用 `wiki search` / `wiki get`（可溯源、定点、能引用）；只是**泛召回**用 `memory search`。混用会让"有出处的需求"拿到一堆无页码的相似段。
+- **★生成段不许手改**：手工编辑生成的段落，下一次编译就丢。改动一律走 `wiki apply`，把"人工意见"变成输入而不是补丁。
+- **★lint 是"信任前置"闸门**：大改后要跑，**在信任矛盾或低置信内容之前**必须跑。顺序是 lint → 再引用，不是引用后发现问题再回滚。
+- **★`doctor` 用退出码表达健康**：不健康即非零退出，可直接进脚本/门禁；典型病灶三类——桥接模式缺公开记忆产物、vault 目录结构非法、Obsidian 模式下缺 CLI。
+- **★摄取只收本地文本**：URL 与二进制不收；非 UTF-8 直接拒（另存 UTF-8 再试）；vault 忙时最多等 5 分钟。批量灌库前先统一编码，别指望它转码。
+- **★多 vault 必须点名**：`vault.scope: agent` 时每个 agent 一个库，命令要带 `--agent <id>`，网关客户端必须在 `wiki.*` 请求里传 `agentId`；`scope: global` 时该参数**无效**（传了也不会报错，容易误以为切了库）。
+- **判重**：`wiki lint` 0 命中 · `wiki apply` 0 命中 · `memory search` 2 处均为"检索工具名"，未涉及分流判据 · `doctor 退出码` 0 命中。与 wb-context-compressor 既有"双路召回"条目分工：那条讲**向量+关键词**两路，本条讲**可溯源 vs 泛召回**两路，且带维护动作（apply/lint/ingest）。重叠约 30%。**提升层**：工作流（知识库维护闭环）／可复用 Skill（检索分流判据）。
+- 触发词：wiki search vs memory search、不要手改生成段、lint 前置、doctor 非零退出、ingest 只收文本、agentId 必传。
+
+## r1579C-1 · 检查点是 best-effort，不是权威（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `Model-written state is best-effort` / `depends on retained history and permitted tools`；与之互补的 r1177C-2 已落九段结构本身，本条只补"它的可信度边界"）：九段检查点由模型撰写，完整性取决于**还剩多少历史**与**允许用哪些工具**——历史被裁、工具被禁，模型只能漏项或写"不确定"。判据——**① 检查点里的结论要能追到原文/文件**，追不到就标"未经核实"；**② 恢复会话先校验关键事实**（目标、待办、关键路径）再继续，不把检查点当真值直接往下跑；**③ 需要零丢失的场景不能只靠检查点**，另存文件或索引；**④ 缺项按"未知"处理**，不按"无此事项"。反例：把检查点当权威，接着删掉它没提到的待办。**提升层：模型（自述状态的置信边界）／工作流（恢复前校验）**。触发词：best-effort 检查点、九段状态、恢复校验、工具受限漏项。
+
+## r1582C-1 · 空闲预压缩默认已翻转为开：资格门是 150k + 两次缓存刷新，费用照收，且要纠正旧口径（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Summarizes eligible long conversations by default while you’re away` / `With keep-warm and built-in compaction enabled, this starts at 150,000 prompt tokens after two cache refreshes, except in direct chats with a native memory provider` / `Background model usage can cost money even if you never return` / `Set agents.defaults.compaction.idle to false to opt out` / `models with unpriced cache writes may get more keep-warm requests` / `This is on by default for eligible chats` / `The last request must include at least 150,000 tokens, and the model must support keeping the chat ready in the background`）
+
+- **★口径纠正（本条取代旧表述）**：此前 KB 记的是“`compaction.idle` 默认关”。12.12 起**对符合条件的会话默认开**——`Summarizes eligible long conversations by default while you’re away`。旧口径会让人以为不配置就不会后台花钱，实际相反。→ 判据：装配后第一件事是确认 `agents.defaults.compaction.idle`，不是假设它关着。
+- **★资格门是双条件**：**最后请求 ≥ 150,000 prompt token**，且 **keep-warm 与内置压缩都开启**、模型**支持后台保活**；满足后**在两次缓存刷新之后**才启动。**例外**：与原生记忆 provider 的直聊不走这条路。→ 判据：小会话不会被后台摘要；这正是“资格门”而非“超过阈值就压”。
+- **★费用与你的在场无关**：原文直说后台模型用量**即使你永远不回来也可能计费**。→ 判据：把空闲压缩当**预付费的延迟优化**，不是免费节能；团队/个人都要先算“值不值”。
+- **★未定价 cache 写入的模型会被更频繁地 keep-warm**：原文明确这类模型可能收到更多保活请求——**成本会以你没预期的方式偏移**。→ 判据：换模型前先确认 cache 写入是否定价。
+- **★退出开关只有一个**：`agents.defaults.compaction.idle = false`。没有“只对小会话关闭”的中间档。
+- **★与 r1536A-1（`system/prompt-surface`）的增量（重叠约 55%）**：那条管“缓存还剩多久”的排程与双分支（缓存热则丢弃摘要、过期则套用）——是**机制**；本条管**默认值的翻转与资格门/计费口径**（默认开、150k ＋ 两次刷新、原生记忆 provider 直聊例外、不回来也计费、未定价 cache 写入模型更多 keep-warm），是**开关与成本**。两条并存，不互相取代。
+- **提升层**：工具（开关与资格门）／工作流（后台成本的预算口径）／可复用 Skill（空闲压缩决策表）。触发词：idle compaction、150,000 token、两次缓存刷新、keep-warm、后台计费、compaction.idle。
+
+## r1582C-2 · 压缩的时序三边界：新消息不作废已完成摘要、工具返回后不得丢任务态、不得连锁压（来源：docs.openclaw.ai/releases/2026.12.12.md（466,006 B / 41,565 词，2026-12-24 r1582C 一手实拉）；逐串命中 `Lets idle compaction reuse a finished summary when you return after the prompt cache expires, even if new messages arrived or the provider reported no cache hit` / `New messages stay intact` / `Pending summaries don’t survive a restart` / `Fixes built-in compaction discarding a finished summary when new messages arrive on the same branch` / `The agent keeps those messages in full after the summary` / `If earlier history changed, OpenClaw explains when to retry /compact` / `Fixes agents losing the current task, follow-up instructions and tool results when a context engine shortens a conversation after a tool finishes` / `Summarized results leave room for earlier messages without immediately triggering another compaction`）
+
+- **★新消息到达不作废已完成的摘要**：摘要照用，**其后的新消息原样完整保留**（不塞进摘要）。原文修的正是“同一分支来新消息就把完成摘要丢掉”。→ 判据：**摘要的边界是消息锚点**，不是“最新状态”；锚点之后的内容一律全文保留。
+- **★复用不看缓存命中**：缓存过期后回来仍可复用**已完成**的摘要，**即使 provider 报 no cache hit**。→ 判据：判断能不能复用，看的是**摘要是否完成**，不是缓存是否热。
+- **★进行态不持久**：**pending 摘要不跨重启**。→ 判据：重启后别去找“半个摘要”，直接重压；把 pending 当已完成是最常见的错。
+- **★工具返回后压缩不得丢任务态**：原文修的是“上下文引擎在工具完成后压缩，把当前任务、后续指令、工具结果丢了”。修法是让**被摘要的结果给早前消息腾位置**，且**不立即再触发一次压缩**。→ 判据：**一次压缩之后必须留出不触发第二次的余量**；否则“压完立刻又爆”会把刚压进去的东西再压一遍。
+- **★更早历史变了要显式说重试时机**：原文在检测到“更早的历史已改变”时会**说明何时重试 `/compact`**，而不是静默给一份对不上的摘要。
+- **提升层**：工作流（压缩时序）／工具（锚点与余量）／可复用 Skill（压缩边界检查表）。触发词：idle 摘要复用、新消息完整保留、pending 不跨重启、工具返回后压缩、连锁压缩、/compact 重试。
+
+## r1586C-5 · 旁路问答：回合结束前就答，但不写进对话历史（来源：openclaw releases 2026.12.11 §Plugins and Integrations（PR #218274）；逐串命中 `Fixes missing /btw answers in ACP editors and terminals by showing them before the turn ends, without adding them to chat history`）
+
+- 用户中途插问（/btw 类）要即时回答，但**不进对话历史**：它服务当下，不该污染后续上下文与压缩预算。
+- 实现：旁路通道独立渲染，回合结束前即可见；写进历史的只有"主回合"，插问与答复留在 ephemeral 层。
+- 反面：把插问塞进历史 → 后续每轮都背着它，压缩时占预算，模型还会把插问误当任务要求。
+- 判据：插问后继续主任务，检查上下文里不含该问答对，而界面上仍能看到答复。
+- 与"用户中途插话排进队列"分工：那条管插话如何并入主回合，本条管"不并入"的通道，重叠约 30%。
+- **提升层**：工作流（上下文卫生）／工具（旁路通道）。触发词：/btw、without adding to chat history、ephemeral、插问。
+
+## r1587A-6 · fork 会话碰到后端必须开新会话时，要把父会话最近消息补进开场种子（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223881）；逐串命中 `forked conversations starting without recent messages from the parent chat when a CLI backend needs a fresh session`）
+
+- **fork 的上下文继承不是自动的**：底层能 resume 时直接续；一旦 CLI 后端需要 fresh session，父会话的最近消息就丢了——分支一开口就失忆。
+- **规则**：两条路径都要带父会话最近消息：能 resume → 续原会话；必须 fresh → 把父会话最近 N 条消息作为开场种子注入首轮。
+- **判据**：fork 后第一轮问“上一条我说了什么”要答得出；CLI 后端强制 fresh session 的用例也要过。
+- **与既有 /branch 与 --fork-session 继承面不同条分工**：那条管授权与后台任务继承，本条管消息上下文在 fresh session 下的种子，重叠约 30%。
+- **提升层**：工作流（fork 继承）／可复用 Skill（fork 检查单）。触发词：fork、fresh session、父会话最近消息、分支失忆。
+
+## r1588A-6 · 限流重试不得丢当轮指令与已完成工具结果；大结果恢复预算分「当轮 512KiB / 旧轮原限」两档（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Keeps your current instructions and completed tool results when OpenClaw retries after a provider rate limit, even if a context engine replaces earlier chat history with a summary. / Keeps large tool results from the current turn available when Codex tries to recover a final answer, within the 512 KiB recovery budget. Earlier turns retain their existing limits.`）
+
+- **限流重试是一次「重启」而不是「继续」**：很多实现重试时会重走上下文装配，把历史换成摘要——若摘要吃掉了**本轮指令**和**已完成的工具结果**，模型会重做或漏做。规则：重试时当前指令与已完成工具结果属于不可压缩区。
+- **恢复预算分层**：当前轮为了让程序把最终答案拼出来，可放宽大工具结果的保留额度到 **512 KiB**；更早的轮次仍按原来的（更紧的）限额——**别把救急额度变成永久膨胀**。
+- **判据**：压缩器实现里区分「current turn / earlier turns」两个预算池，并给「限流重试」留一条不经过摘要替换的快路。**判重**：512 KiB 0 命中（现有 512KB 命中都是上传限额/接管上限）· recovery budget 0 命中。与 §r1587A-6（fork 种子）分工：那条管新会话开场带父会话近况，本条管同一轮重试时别把当轮弄丢。重叠约 15%。
+- **提升层**：工作流（重试路径的上下文保留）／工具（双档预算）。触发词：rate limit retry、current instructions、completed tool results、512 KiB recovery budget、current turn、summary replacement。
+
+## r1589B-4 · 重载历史片段时要保住每条消息当时的模型与提供方（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Keeps the correct model and provider in a long chat’s history when OpenClaw reloads a saved portion that includes an automation result or a copied reply`）
+
+- **事实**（#203804）：长会话重载已保存的一段历史（其中可能混有自动化结果、被复制的回复）时，OpenClaw 要在历史中保留**每条消息当时正确的 model 与 provider**。
+- **★判据：历史是按消息记录的事实**，重载/重建时不得用当前会话的模型覆盖过去的 model/provider。归档、审计、回放都以「当时那个值」为准。
+- **提升层**：工具（历史结构）／可复用 Skill（重载保真检查项）。触发词：long chat history、reload saved portion、model/provider、automation result。
+
+## r1589C-6 · 裁剪旧工具结果时必须留住已保存输出的路径（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the path to saved output available to the agent when OpenClaw trims an old tool result that already showed the path.`）
+
+- **事实**（#229560）：OpenClaw 修剪一条旧的工具结果（它此前已经显示过输出保存路径）时，要把**该路径继续留给 agent** 可用。
+- **★判据：压缩裁的是内容，不是「去哪找回来」的线索**：一条工具结果被裁时，凡其中的指针字段（文件路径、URL、id）必须保留——否则 agent 知道「结果存在过」却再也取不回。
+- **与 §r970A-3 分工**：那条讲保留**文本片段**（头尾投影），本条讲保留**指针**。→ 增量 ≥60%。
+- **提升层**：工作流（压缩保留集）／可复用 Skill（压缩前必留字段清单）。触发词：trims an old tool result、path to saved output、pointer。
+
+## r1590A-4 · 一条坏缓存行只删那一行，不清空整份会话缓存或置顶（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes a single malformed local cache row in the native Apple apps discarding the entire cached chat transcript, session list, or sidebar pins.` / `Only the malformed row is now removed while valid cached rows and pins stay intact.`）
+
+- **事实**（#217156）：原生 Apple 应用里**单条损坏的本地缓存行**，以前会把整份缓存会话记录、会话列表或侧边栏置顶全丢掉；现在只删那一条坏行，其余有效行与置顶保持不动。
+- **★判据：读缓存按行容错**——坏一条删一条，不得因为一行解析失败就清空整份缓存（一次坏行=全量丢数据）。「保留有效行」优先于「缓存干净」。
+- **提升层**：工具（缓存解析容错）／可复用 Skill（恢复路径）。触发词：malformed local cache row、discarding the entire cached transcript、only the malformed row removed。
+
+## r1590B-3 · 输出在预算内就内联返回，别在中间空档误发「已存文件」通知（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Claude CLI agents receiving a saved-file notice instead of inline output when `sessions_history` returns between 50,000 characters and its 80 KiB budget, avoiding extra file-read turns.`）
+
+- **事实**（#213011）：`sessions_history` 返回 50,000 字符到 80 KiB 预算之间时，Claude CLI 收到的不是内联输出而是一条「已存到文件」通知，多出一次读文件回合；修后该区间直接内联。
+- **★判据：「转存文件」只该在真的超预算时触发**；预算内（含中间空档）一律内联。边界判断要按「实际大小 vs 上限」写，不要用「看起来大」的另一套阈值。
+- **提升层**：工具（内联/转存阈值）／工作流（省掉多余文件读取回合）。触发词：saved-file notice、inline output、50,000 characters、80 KiB budget。
+
+## r1590B-4 · fork 决策顺序：先省略大工具输出看能否回预算内，够就别退成摘要（来源：openclaw releases 2026.12.11 §Other Bug Fixes；逐串命中 `Lets session forks such as Skill Workshop reviews keep the conversation instead of a summary when omitting large tool outputs brings it within the model’s context limit.`）
+
+- **事实**（#218141）：session fork（如 Skill Workshop 评审）以前会话被摘要替代；修后，如果**省略大工具输出**后对话能落回模型上下文上限内，就保留原对话而不是摘要。
+- **★判据：降级从损失最小的动作试起**（省略大块工具输出 → 仍超才摘要/截断）；保「原话」优先于保「短」。
+- **提升层**：工作流（fork 降级顺序）／可复用 Skill（上下文压缩阶梯）。触发词：session forks、keep the conversation instead of a summary、omitting large tool outputs、context limit。
+
+## r1591A-6 · 批量收集子代理结果要限并发读转录：读太多会把「有答案」读成「预览不可用」（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes large or overlapping subagent batch collections returning truncated unavailable previews even though complete answers exist in transcripts by bounding concurrent transcript reads.`）
+
+- **事实**（#216128）：大规模或相互重叠的子代理批量收集，会返回被截断的「不可用」预览，尽管完整答案就在转录里；修法给并发读转录设了上限（bounding concurrent transcript reads）。
+- **★判据：批量收割结果 ≠ 一次性把转录全读进内存**——并发打开转录数要有上限，分批读完；看到「预览不可用」先怀疑并发读把结果挤掉了，别当成真的没有答案。
+- **提升层**：工具（批量收集的并发上限）／工作流（结果收割）。触发词：batch collection、truncated unavailable previews、bounding concurrent transcript reads。
+
+## r1591C-2 · 同一张图同时以路径和等价媒体引用给出，只能计一次：附件额度按「内容等价」去重（来源：openclaw releases 2026.12.20 §Other Bug Fixes；逐串命中 `Stops the same image counting twice against the image limit when you supply both its path and an equivalent media reference.`）
+
+- **事实**（#227595）：同一张图既给了路径、又给了等价媒体引用时，被按两张计进图片上限；修后只计一次。
+- **★判据：额度按「资源内容」计，不按「引用次数」计**——同一文件的路径形式与引用形式是同一份，入账前先做等价归一（同一路径/同一哈希）。否则用户一份素材被算两次，莫名其妙撞上限。
+- **提升层**：工具（附件去重计量）／工作流（上下文预算）。触发词：image limit、counting twice、equivalent media reference。
+
+## r1592A-5 · 压缩前先看按类别（文件/工具/技能）的估算用量，并能点开单个文件、工具、技能再决定压不压（来源：openclaw releases 2026.12.15 §Native Apps（PR #220366）；逐串命中 `estimated usage by category / inspect individual files, tools and skills before deciding whether to compact`）
+
+- **事实**（#220366）：点 Chat Info 里的上下文总量，可按类别看估算用量，并可逐个查看具体文件、工具、技能占了多少，然后决定要不要压缩对话。
+- **★判据：压缩决策要给人「分类用量 + 可下钻到单项」的证据，而不是一个总数**——只给总数只能盲压；看到是某个大文件/某把工具/某个技能占了头，就能定向删/定向压，保住其余部分。
+- **提升层**：工作流（压缩前诊断）。触发词：context total、estimated usage by category、files tools skills、before deciding whether to compact。
+
+## r1592B-3 · 空闲摘要保存失败别丢有效摘要：重试前先查是否已写入，确认不了就停发——绝不发过期或重复历史（来源：openclaw releases 2026.12.12 §Memory（PR #216998）；逐串命中 `checks whether it was already written before retrying / stops the request rather than sending stale or duplicate history / keeps a valid idle summary available after a failed save`）
+
+- **事实**（#216998）：空闲摘要保存失败后仍保留这份有效摘要；重试前先查它是不是已经写进去了；若无法确认存了什么，就停掉这次请求，而不是发送过期或重复的历史。
+- **★判据：不确定落盘的写之后，重试要先做「是否已生效」检查；查不清就停，不能拿旧历史顶包**——发重复历史等于模型看到两份；发过期历史等于丢掉刚压的内容。
+- **提升层**：工作流（压缩保存幂等）／工具（重试前核实）。触发词：idle summary、failed save、already written before retrying、stale or duplicate history。
+
+## r1592B-4 · 摘要语言跟用户消息的语言走，不跟工具输出语言走；推理模型的分支摘要也要给够余量别截断（来源：openclaw releases 2026.12.12 §Memory（PR #215195）；逐串命中 `in the language of your messages / even when tool output uses another language / without cutting them short`）
+
+- **事实**（#215195）：模型被要求用「用户消息的语言」来总结对话与分支——即使工具输出是另一种语言；推理模型的分支摘要会得到更多余量，不被提前截断。
+- **★判据：压缩产物的语言由「谁在读」决定（用户），不由「原材料是什么语言」决定**——工具输出是英文日志、用户说中文，摘要就该是中文；摘要被截断等于白压，要给推理模型留 output 余量。
+- **提升层**：工作流（压缩输出约定）／模型（摘要语言与预算）。触发词：language of your messages、tool output another language、branch summaries、cutting them short。
+
+## r1593A-6 · 重连同会话先显旧用量再刷新：刷新中的暂定总量标为下限 ≥（来源：openclaw releases 2026.12.15 §Web UI（PR #219327）；逐串命中 `shows the last usage breakdown while it refreshes and marks provisional totals as lower bounds (`≥`) during replies`）
+
+- **事实**（#219327）：重连到**同一对话、同一模型、同一账号**时，上下文浮层在刷新期间先显示**上一次的用量明细**；回复进行中，**暂定总量标为下限（≥）**。
+- **★判据：旧值可以顶上，但必须明说「旧」和「至少」**——① 先显旧值避免空白等待，但只在同会话同模型同账号条件下复用；② 未结算的暂定数只能当下限（≥），不能当精确值展示；③ 数字还在涨时，「至少已有这么多」比一个会变的精确数更诚实。
+- **提升层**：工具（用量展示）/ 输出校验（数值诚实：暂定标下限）。触发词：last usage breakdown、while it refreshes、provisional totals、lower bounds、≥、上下文浮层。
+
+## r1593B-4 · /compact 重建摘要提示按当前客户端能力过滤，不推荐用不了的工具（来源：openclaw releases 2026.12.15 §Memory（PR #222852）；逐串命中 `When `/compact` rebuilds the summary prompt after you switch clients, it no longer recommends tools your current client can’t use`）
+
+- **事实**（#222852）：切换到另一个客户端后，`/compact` 重建摘要提示时**不再推荐当前客户端用不了的工具**。
+- **★判据：摘要/提示重建要按「当前执行端」的能力过滤**——客户端换了，工具面就变了；摘要提示里不能留旧客户端才有的工具建议，否则压缩后模型会调用不存在的工具。重建时以当前客户端可用工具集为准裁剪。
+- **提升层**：工作流（压缩重建）/ 工具（能力感知提示）。触发词：/compact rebuilds the summary prompt、after you switch clients、no longer recommends tools your current client can't use、客户端能力过滤。
+
+## r1594B-2 · 启动/回到 ACP 代理要腾空间时只裁更早历史，绝不动当前消息与指令（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222296）；逐串命中 `trims earlier history rather than cutting off your current message or instructions to make room`）
+
+- **事实**（#222296）：启动或回到 native ACP agent 时，OpenClaw 通过**裁剪更早的历史**来腾空间，而不是截掉**当前消息或指令**。
+- **★判据：腾位置先裁「旧的、可牺牲的」**——① 当前消息与指令是这次任务的锚，不能为塞历史而自断；② 先动更早历史是默认顺序，反过来（删当前再补历史）就是答非所问；③ 与 r1252A-3「当前消息优先」同向，本条补的是 ACP 启动/回归路径。
+- **提升层**：工作流（上下文裁剪顺序）/ 可复用 Skill（裁剪优先级）。触发词：trims earlier history、current message or instructions、native ACP agent。
+
+## r1596A-1 · 压缩或手动总结时，agent 指令与人格要和项目指令一起保留（来源：openclaw releases 2026.12.18 §Memory（PR #225144）；逐串命中 `Keeps your agent’s instructions and personality alongside separate project instructions when OpenClaw requests a summary manually or because the conversation filled its context window`）
+
+- **事实**（#225144）：无论是**手动请求总结**还是**上下文窗口被填满触发压缩**，OpenClaw 都会把 **agent 自身的指令与人格** 和单独的**项目指令**一起保留在压缩请求里，不会只留项目规则而丢掉「我是谁」。
+- **★判据：压缩清单要含身份层**——① 压缩/摘要前核对三类不丢：系统/agent 指令、人格口吻、项目指令；② 手动总结与自动压缩同一套保留规则，不能一手动就少一半；③ 摘要后回答的风格与角色约束仍生效。
+- **提升层**：工作流（压缩保留清单）/ 可复用 Skill（上下文压缩）。触发词：instructions and personality alongside separate project instructions、requests a summary manually、conversation filled its context window。
+
+## r1596A-2 · 刚压缩后分叉（/btw 旁支、插件会话）要用摘要+保留消息，不能用旧存档（来源：openclaw releases 2026.12.18 §Memory（PR #225165）；逐串命中 `branching from the current session using archived history instead of the summary and retained messages immediately after compaction`）
+
+- **事实**（#225165）：压缩后立刻从当前会话**分叉**出去的旁支对话（含 `/btw` side questions、插件会话），此前误用了**归档的旧历史**，而不是**摘要 + 保留消息**；已修。
+- **★判据：分叉继承看最新视图**——① 派生会话/旁支的上下文源 = 当前会话的压缩后视图（摘要+保留消息），不是压缩前的整份存档；② 否则旁支拿着过期版本答，用户刚压缩完就被「失忆」打脸；③ 派生时显式指定继承哪一版。
+- **提升层**：工作流（会话分叉继承）/ 工具（上下文源选择）。触发词：branching from the current session、archived history instead of the summary、retained messages immediately after compaction、/btw side questions。
+
+## r1597C-1 · 长对话被摘要后工具限制不能丢；无工具的 agent 别给依赖工具的恢复指引（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226307）；逐串命中 `Agents keep their tool restrictions when long chats are summarized. Scheduled runs follow the creator’s group policy, and agents without tools no longer get recovery instructions that require them.`）
+
+- **事实**（#226307）：**长对话被摘要压缩后，agent 仍保留其工具限制**；定时运行**沿用创建者的群策略**；**没有工具的 agent 不再收到要求用工具的恢复指引**。
+- **★判据：摘要不能把权限洗白**——① 压缩/摘要后**原有工具白名单、拒绝项、群/创建者策略继续生效**，不因摘要写成"可以做什么"就放开；② 定时/续跑的权限按**创建者策略**算，不按执行时环境算；③ 若当前 agent **没有某类工具**，恢复/续跑指引里不得出现“用工具 X 去做”，改写成无工具也能做的步骤。
+- **提升层**：安全边界（压缩后权限保持）/ 可复用 Skill（上下文压缩）。触发词：keep their tool restrictions when long chats are summarized、follow the creator’s group policy、agents without tools。
+
+## r1598A-1 · 摘要前先算固定占位：连必需标题都装不下就别调模型，直接让人缩短或换大窗口（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #225038）；逐串命中 `Skips the model call when even the required headings for a long chat summary will not fit / OpenClaw suggests shortening your request or choosing a larger context window`）
+
+- **事实**（#225038）：长对话摘要前先做**容量预检**——当摘要里**必需保留的标题（required headings）本身都装不进上下文**时，直接**跳过模型调用**（不白花一次请求去要一份注定塞不下的摘要），改提示用户**缩短请求或换更大的上下文窗口**。
+- **★判据：预算检查要在调模型之前，把固定占位先扣掉**——① 摘要预算 = 模型窗口 − 固定开销（必需标题/模板/指令）− 回复余量；固定开销本身已超线 = 任何输出都不合格，**不必调用**；② 预检失败要给**可执行下一步**（缩短输入 / 换大窗口），不是一句笼统的「摘要失败」；③ 同样适用于任何带强制骨架的生成：骨架都装不下就别生成。
+- **★配套**：别把「装不下」交给模型自己裁——它会静默丢掉必需标题，产出一份过不了写前校验的摘要（对照 `engineering/wb-artifact-verification` 的压缩写前校验条）。
+- **提升层**：工作流（压缩前预检）/ 工具（预算计算）。触发词：required headings、summary will not fit、skip the model call、shorten your request、larger context window。
+
+## r1598B-4 · 每日/空闲重置后首条回复不得带上一次失败/超时/停止前的旧上下文；自动重置默认关（来源：openclaw releases 2026.12.17 §Other Bug Fixes（PR #227153）；逐串命中 `carrying old context into its first eligible Gateway reply after a daily or idle reset / Automatic resets remain off by default`）
+
+- **事实**（#227153）：上一轮**失败、超时或停止**后，agent 在**每日或空闲重置**之后的第一条符合条件回复里，**不再带入旧上下文**；自动重置**默认仍是关闭**的；会话写入期间的显式续接（continuation）与延期（deferral）仍照常适用。
+- **★判据：重置的边界要覆盖「上一轮没正常结束」的路径**——① 只清成功路径、失败/超时/停止路径漏清，就会让旧上下文借第一条新回复「续命」；② 重置后首条回复的上下文来源只应是重置后的新会话；③ **显式续接优先于自动重置**：用户或系统明确要求接续或延期时仍按原规则走，别让重置误伤。
+- **★自查**：检查 reset 实现是否只在 run 成功结束时清上下文；失败、超时、取消三条出口都要走同一清理。
+- **提升层**：工作流（重置语义）/ 工具（上下文清理出口覆盖）。触发词：daily or idle reset、old context、failed、timed out、stopped、Automatic resets remain off。
+
+## r1598C-1 · 会话摘要不得采信被拒请求、更早轮次或另一分支里的指令，只认当前时点有效的指令（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226603）；逐串命中 `using instructions from a rejected request, an earlier turn or a different conversation branch`）
+
+- **事实**（#226603）：本地会话摘要不再采用**被拒绝的请求**、**更早的轮次**或**另一条对话分支**里的指令——摘要只服从当前会话、当前时点有效的指令。
+- **★判据：生成摘要要带「指令的作用域」**——① 指令跟人、跟会话、跟时间点走：被拒请求里的指令等于没生效过，上一轮已完成的指令不能继续指挥新摘要，其他分支的指令不属于本分支；② 摘要输入组装时，指令段要按「当前有效」过滤，而不是把 history 里出现过的指令文本全收进来；③ 拒绝、回溯、分支之后最容易残留旧指令——摘要前先取一份「当前指令」快照。
+- **★自查**：检查摘要 prompt 的指令来源；若从历史消息里扫「用户要求」拼进去，就会出这类 bug。
+- **提升层**：工作流（摘要指令来源）/ 可复用 Skill（压缩前快照）。触发词：rejected request、earlier turn、different conversation branch、session summaries、instruction scope。
+
+## r1599A-4 · 手动压缩时内部钩子点到缺失或他分支消息，不得因此裁掉最近消息（来源：openclaw releases 2026.12.12 §Memory（PR #201841）；逐串命中 `Prevents manual compaction from dropping recent messages from the model’s context when an internal hook selects a missing message or one from another chat branch.`）
+
+- **事实**（#201841）：修复手动压缩的丢消息路径——内部 hook 选中的是**不存在的消息**或**另一个聊天分支的消息**时，压缩会把最近消息从模型上下文里丢掉。
+- **★判据：裁剪指针先验归属，验不过就保留原样**——① hook 返回的消息 ID 必须存在于**当前分支的当前有效序列**；② 缺失或跨分支 → 视为无效选择，**不执行裁掉最近消息**（宁可少压一点）；③ 对无效 ID 记录/报错，不做模糊匹配。
+- **★反面**：把 hook 返回值当可信输入直接切片，最近几轮的指令与工具结果被静默裁掉。
+- **提升层**：工具（上下文裁剪防护）/ 工作流（压缩前校验）。触发词：manual compaction、internal hook、missing message、another chat branch、recent messages。
+
+## r1599C-5 · 排队中的 follow-up 发送前重取最新编辑；超限先丢可选本地文件注记，保住正文与必需远端路径（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218310）；逐串命中 `Fixes queued Codex follow-ups missing edits made while waiting for permission to send.` / `Codex also drops optional local file notes when they alone would push a batch over the limit, keeping your messages and required remote paths.`）
+
+- **事实**（#218310）：排队中的 Codex follow-up 曾丢失「等待发送许可期间」做的编辑；修复后发送时会带上最新编辑。另：当**可选本地文件注记**本身就会把整批推超限时，丢掉这些可选注记，保住用户消息正文与必需的远端路径。
+- **★判据：排队发送要「出队重取快照 + 降级有优先级」**——① 任何等待许可/排队后的发送，出队时重读源内容或核对版本号，不能沿用入队时快照；② 超限裁剪顺序：先丢可选附注（本地文件便签），**保留正文与必需远端路径**；③ 标明裁掉了哪些可选内容。
+- **★反面**：入队即冻结文本，等待期间改的字丢了；超限时按顺序截尾，把正文或必需路径截掉却留着可选便签。
+- **提升层**：工作流（排队与快照）/ 工具（超限降级优先级）。触发词：queued follow-ups、edits made while waiting、optional local file notes、required remote paths。
+
+## r1600B-8 · 换推理模型不会重做已升级文档：旧索引保留当时默认模型构建的产物，直到重新索引（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `If you change the reasoning model later, the upgraded documents keep what the workspace default built until you re-index them` / `check that the workspace default is the one you want before you upgrade`）
+
+- **事实**（Dify upgrade-from-classic 文档，r1600-B 实拉）：经典库升级时没有「推理模型」与「检索深度」的对应设置，新库以**工作区默认系统推理模型**起步、深度从 Fast 开始。文档明确：**以后若更改推理模型，已升级的文档会保留工作区默认模型当时构建的内容，直到你重新索引它们**；大知识库升级前先确认工作区默认模型就是你想要的。
+- **★判据：派生内容（摘要/章节/索引）钉在构建时的模型上，改配置指针 ≠ 重算**——① 切换默认模型只影响之后新构建/重新索引的文档，存量不自动重做；② 大库批量升级/迁移前先定好工作区默认模型，否则要么忍受旧模型产物，要么全量付费重索引；③ 需要换代时按需逐篇 re-index 并比较质量，不要以为保存了新模型就全库生效；④ 与 embedding/rerank 模型缺失会自动回退工作区默认同类：升级前确认三者默认都正确。
+- **★反面**：升级后才把默认模型换成更强的 → 以为全库升级了，实际上百万字文档仍是旧模型构建；或升级时默认模型配错，事后只能全量重索引烧一遍 token。
+- **提升层**：工作流（模型换代与重索引策略）／上下文质量（检索前置产物）。触发词：reasoning model、workspace default、until you re-index、built、升级前检查。

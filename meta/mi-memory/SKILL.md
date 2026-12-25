@@ -5,17 +5,14 @@ version: 1.9.0
 module: MI
 modules: MI,AI
 ---
-
 # MI · 长期记忆治理（Memory Intelligence）
 
 > 本技能是 13 模块中 **MI（记忆智能）** 的载体。完整经验日志（逐条带来源）在 D 盘实体：`D:\腾讯AI\WorkBuddy数据\module-memory\MI\MEMORY.md`（C 盘同名仅 junction 镜像）。关联子技能：`meta/knowledge-governance`、`meta/personal-ai-os`。
 
 ## 一、分层与边界
-
 - 用户级 MEMORY.md = 纯指针索引 + 最高优先铁律；模块经验存 `module-memory/<模块>/MEMORY.md`，**不**挤进 MEMORY。
 - 写入端不预筛、容量治理放检索侧：memory stream 时间驱动 append-only；写入时判"重不重要"会丢掉事后才有价值的上下文且不可重算。但须连成本量级一起报（多 agent 场景 cache tax 显著），不自动迁移轻量场景。
 - 派生层（reflection/plan）必须回写同一条 memory stream 并参与检索，否则高层结论只在生成那一刻可用；观察与计划冲突只重规划"受影响段"，派生结论带指回原观察的指针。
-
 ## 二、写入纪律
 
 - 落点判定：明确要长期记住且与项目无关的 → 用户级 MEMORY.md；按所属技能 → 对应模块文件（条目标「日期｜来源技能｜结论｜证据」）。
@@ -470,6 +467,14 @@ modules: MI,AI
 ## 正文下沉 r1548B-1（见 `references/knowledge-base.md` §r1548B-1，零丢失）
 ## 正文下沉 r1550C-1（见 `references/knowledge-base.md` §r1550C-1，零丢失）
 ## 正文下沉 r1560C（见 `references/knowledge-base.md` §r1560C，零丢失）
+- **r1588B-4** 破坏性开关（替换已有文件）不得顺手重置用户已排除的范围勾选（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps excluded collections unchecked when you turn on Replace existing files during a memory import in the Control UI.`）→ 全文见 references/knowledge-base.md §r1588B-4；本行仅留路由。
+- **r1588B-5** 删除私聊的「遗忘」要跨会话生效：同一联系人新开聊也不进 Remember，但这不等于删存档（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Keeps deleted private chats out of Remember across conversations when the same contact starts a new chat. Regular memory search can still find retained transcripts if session search is enabled. / This does not erase archived transcripts or change retention settings.`）→ 全文见 references/knowledge-base.md §r1588B-5；本行仅留路由。
+- **r1591A-1** 检索成功的回包只把结果给模型：backend/timing/命中数这类诊断走结构化 debug 字段，别混进给模型看的文本（来源：openclaw releases 2026.12.8 §Memory；逐串命中 `Removes backend, timing, and hit-count diagnostics from the text sent to the model on successful `memory_search` calls while keeping results, warnings, citations, and structured `details.debug` diagnostics intact.`）→ 全文见 `references/knowledge-base.md` §r1591A-1；本行仅留路由。
+- **r1592B-2** 只读了一部分不算学完：部分读完的会话不得标完成，没变化的会话也不得反复重审（来源：openclaw releases 2026.12.12 §Memory（PR #217707）；逐串命中 `marking partially read chats as complete / repeatedly reviewing unchanged conversations`）→ 全文见 `references/knowledge-base.md` §r1592B-2；本行仅留路由。
+- **r1593B-6** Gateway 读成功≠agent 能用 memory_search/memory_get（取决于所选 provider）（来源：openclaw releases 2026.12.15 §Memory（PR #205205）；逐串命中 `The memory guide explains why a successful Gateway read does not mean your agent can use `memory_search` or `memory_get` with the selected provider`）→ 全文见 `references/knowledge-base.md` §r1593B-6；本行仅留路由。
+- **r1593C-5** scratch notes 保存=全文替换：太长放不进 prompt 时先用 scratch_get 读全再替换（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #206848 / #219257）；逐串命中 `When a scheduled job’s scratch notes are too long for the prompt, the agent now gets instructions to read them in full with `scratch_get` before replacing them / Saving scratch notes replaces all their text, so include any existing notes you want to keep`）→ 全文见 `references/knowledge-base.md` §r1593C-5；本行仅留路由。
+- **r1596A-3** 记忆更新：改最新匹配的事实而非另存第二条；匹配不唯一先问是哪条（来源：openclaw releases 2026.12.18 §Memory（PR #225646）；逐串命中 `update the latest matching fact instead of saving a second answer / ask which record you mean if the match is unclear`）→ 全文见 `references/knowledge-base.md` §r1596A-3；本行仅留路由。
+- **r1599B-5** 慢速记忆保存不得吞掉回复：保存与回复解耦，完成或超时后回复照常继续（来源：openclaw releases 2026.12.12 §Memory（PR #214672）；逐串命中 `Fixes replies disappearing in long chats when a slow local model takes several minutes to save memories.` / `The reply can continue after the save finishes or times out.`）→ 全文见 `references/knowledge-base.md` §r1599B-5；本行仅留路由。
 ## 正文下沉 r1562C（见 `references/knowledge-base.md` §r1562C，零丢失）
 
 ## r1569A · 位置记忆术 Method of loci：把待记材料挂在熟悉空间路线的显著地标上，靠心理导航按顺序取回（MI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1569A_位置记忆术.md`）

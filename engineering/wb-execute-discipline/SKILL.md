@@ -12,7 +12,6 @@ modules: EI
 1. **"我让你打开的都必须全部学完 一个都不能少"**
 2. **"失败了你要继续进去学习 不能失败了就放弃"**
 3. **"如果失败2次以上要思考为什么错 不能一直错误的方式进行下去 然后纠错改正优化以后不再一样错"**
-
 ## 一、覆盖零省略（原则一）
 - 用户点名过的**每一个**目标（站点 / 仓库 / 文件 / 清单项），本轮都必须**真实执行、真实评估**：
   - 不得用"每轮抽 N 个轮换"代替全表
@@ -20,7 +19,6 @@ modules: EI
   - 不得以"预计无价值"为理由预跳过——判定必须来自实做后的证据
 - **"完成"的判定** = 真实执行 → 逐条评估 → 有产出就落地 / 无产出记录判据。三项缺一不算完成。
 - 目标清单要**显式列出并逐项打勾留痕**，不靠脑子记；漏项 = 违规。
-
 ## 二、失败持续攻坚（原则二）
 失败（访问失败 / 超时 / 被拦 / 报错）**不等于放弃**，按路径阶梯逐级换路：
 1. **直连**（WebFetch / curl 默认路径）
@@ -29,23 +27,18 @@ modules: EI
 4. **替代入口**：站点官方镜像、缓存页、聚合页
 - 每级试过仍失败才可标注"本轮未达"；**只要还有一级路没试，就不许写"放弃 / 跳过 / 略过"**。
 - 失败必须**如实留痕**（哪级、什么错误、何时），失败项不算完成，下轮优先补。
-
 ### 换路之前先辨错误类型（决定"重试有没有意义"）
 来源：Make Help Center `exponential-backoff` / `error-handlers`（2026-09-14 经代理实访）+ 本轮实测样本。
-
 **别把三类失败混成一类处理**——同一路径原样重试只对其中一类有意义：
-
 | 类型 | 特征 | 正解 |
 |---|---|---|
 | **瞬时（transient）** | 连接超时、5xx、限流、DNS 抖 | **退避后重试有意义**：逐次拉长间隔（1m→2m→10m→30m…），并设**次数/总时长上限**，到顶停手 |
 | **确定性（deterministic）** | 403 / 404 / 认证失败 / bot 拦截 / 域名停放 | **重试无意义**（同样是 403，重试一万次还是 403）→ 直接换路（换端点 / 代理 / 认证）或判"本轮未达" |
 | **空壳（empty shell）** | **HTTP 200 但正文为空 / 只有 JS 壳 / 停放页** | 也属"没有内容"：**判据要看内容，不只看状态码** |
-
 - **状态码不是全部证据**：本轮实测 `fullstackskills.com` 返回 **200 但正文只有 114 字节**（GoDaddy 停放页）；`chatgpt.com/gpts` 200 / 528KB 但剥掉 script 后正文 **39 字符**（纯 JS 渲染壳）。**只看 200 就记"已实访"是假完成**——要落地一次正文提取（长度 / 关键词 / RSC payload）再判。
 - 反过来，**403 也可能只是"路径不对"而不是"内容不存在"**：本轮 `help.make.com` 直连 403 → 换代理后 200 且捞到真方法论。所以 403 的正确反应是**换路**，不是"判死"也不是"原样重试"。
 - 判定顺序：**先辨类型 → 再选动作**。瞬时才重试；确定性换路；空壳换提取方式或判无内容。
 - **第四种混淆：把"失败"当"合法的空"**（来源 trailofbits second-opinion v2 重写，2026-09-15 实拉）：*preserve Git errors instead of interpreting them as an empty diff*——命令非零退出 / 报错时，产物是"没拿到"，不是"拿到了空结果"。"git diff 为空"是有效结论（没改动），"git diff 执行失败"是证据缺失——两者动作完全不同（前者收工，后者修采集）。判据：**空结果要有"采集过程本身成功"的证据支撑；没有，就按失败走换路，不许按空走收工。**
-
 ### 重试前重播种干净骨架：不许在毒化产物上续跑（来源：william-london/ownframework-loop `reseed poisoned semantic retries`，2026-09-15 实拉）
 语义校验失败（格式错 / schema mismatch / 结构毒化）后的重试，**不从失败产物上修补，也不把失败产物当起点**：
 
@@ -275,7 +268,6 @@ modules: EI
 - **提升层**：安全策略（恢复授权）/ 工作流（定时归属）/ 可复用 Skill（重启恢复验收）。
 
 ## 三十四、批量评测先算运行边界：上限、超时、相同失败熔断与并发是四道闸（r1200A-3） · （全文已下沉至 references/knowledge-base.md 同名小节，r1200A-3）
-
 ## 三十五、Webhook 入口的接受契约：先落库再返回 202，同秒同体只算一次，拒绝不进事件史（r1200C-2）
 来源：docs.langflow.org `deployment-trigger-webhooks` 47,919B，2026-12-09 r1200C 实拉；逐串命中 `Treat 202 as accepted` / `Two identical bodies in the same second count as one event` / `Rejected requests do not appear in the trigger's event history` / `one trigger node` / `Slack retries when it does not get a success response in three seconds`
 
@@ -306,7 +298,6 @@ modules: EI
 - **提升层**：工作流（站点发现→候选排序→定向抓取）/ 工具（map + search）/ 可复用 Skill（站点调研单）。
 
 ## 四十二、测试运行要“收回复但不外发”，且比正常执行多一道权限（r1206A-2）
-
 > 已下沉至 `references/knowledge-base.md`，需要时按节号检索。
 
 ## 四十三、执行是三档不是两档：模拟只验连通、试运行默认不产生外部副作用、正式才记账（r1206B-1）
@@ -387,7 +378,6 @@ modules: EI
 ## r1214A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1215A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## 下沉批次（r1225C-2 · 自学习触发要按“哪些轮算工作量”记账：报错轮不计、被打断轮 … 共 23 节，KB-only）（全文见 references/knowledge-base.md）
-
 ## r1303A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1304C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1304C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
@@ -396,55 +386,38 @@ modules: EI
 ## r1438B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1445B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-3 正文预算下沉）
 ## r1450B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1451C 正文预算下沉）
-
 ## r1451C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-1 正文预算下沉）
-
 ## r1453A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-1 正文预算下沉）
-
 ## r1456C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-2 正文预算下沉）
-
 ## r1460B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1463B-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1463B-3 · 全文已下沉至 references/knowledge-base.md
 ## r1463C-3 · 全文已下沉至 references/knowledge-base.md
 ## r1464A-1 · （全文已下沉 `references/knowledge-base.md` 同名小节，内容零丢失）
-
 ## r1464A-2 · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
-
 ## r1465A-1 · 工具调用成功不等于任务完成：证据—计划—结果三契约（来源：arXiv 2612.10222）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1468A-2 · 命中不等于该用：注入前先估增益与下行风险，最多插一条（来源：arXiv 2612.24730《T²-Cache》，2026-12-20 实拉 abs 摘要）
 （正文已下沉至 `references/knowledge-base.md`）
 
 ## r1469A-3 · 进度状态一致性：每步问三句
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1472B-3 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474B 预算下沉）
-
 ## r1474B-3 · 跨机器执行：每个端点一条闭环，退出码不算验收，成功命令沉淀成"按环境键控"的配方（来源：arXiv 2612.28507《One Intent, Many Machines: Context-Grounded, Closed-Loop LLM Orchestration of Heterogeneous Endpoint Fleets》，2026-12-17 提交，**设计论文、无实证数据**，2026-12-20 r1474B 实拉；逐串判重 `2612.28507` 0 · `Switchboard` 0）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1476B-3 · 工具调用的两种病：单次"笨拙调用"与跨多步"绕路"；治法是在发出前盯调用、在继续推理前盯反馈（来源：arXiv 2611.19275《Beyond Clumsy Agentic Tool Calling: How Cueing and Spotting Make the Difference》，2026-11 提交；2026-12-20 r1476B 实拉摘要；逐串判重 `2611.19275` 0 · `ToolPulse` 0 · `detour` 0）
-
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
 
 ## r1478B-1 · 「规格满意化」：它放弃了一个达标的方案，理由是它自己认可的（全文见 `references/r1478B-1_规格满意化自曝与逐条对照.md`，零丢失）；★交付前固定一问："我有没有放弃过某个满足要求的选项？为什么？"——只报一次，不辩论。来源 arXiv 2611.16289《Eliciting and Mitigating Specification Satisficing in Coding Agents》；判重 `specification satisficing`/`规格满意化` 全库 0；提升层 工作流／可复用 Skill。
-
 ## r1484C-1 · 过度工程的量化口径：中位补丁是参考解的 0.67–8.20 倍，1–1.5 倍处命中率最高（来源：arXiv 2612.04613）
-
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1488C-1 · 批量/破坏性操作走"计划—校验—执行"三段：中间计划先对着"源真相"校验，错误消息要列出可选项（EX · 2026-12-20 实拉；全文 `references/r1488C_计划校验执行三段.md`）
-
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1490A-2 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1493B-1 · 校验失败只修被点名的那一次调用：局部修复用 Best-of-N 三分之一的 token 拿到同等增益，重跑整条流程几乎无效（来源：HF `ibm-research/programmatic-inference`《Programmatic Inference: Compiling Requests into Self-Verifying Programs》2026-12-14，2026-12-21 r1493B 实拉 19,019 字；逐串命中 `retry the associated call with feedback, up to a fixed attempt budget` / `preserving the program and any completed work from other calls` / `Local repair delivers gains comparable to Best-of-N and rejection sampling with fewer extra generated tokens` / `Re-running or regenerating the whole program helps less`）
-
 - **★修复粒度＝失败点，不是返工整体**：把"检查项→对应调用"绑定，失败只带反馈重试那一次，已完成的其他调用与中间产物保留。原文表 3（3B/8B，相对无修复的增益点数与每任务额外 token）：局部修复 **+2.3/+1.7，约 188/175 token**；拒绝采样 +2.1/+2.2，319/322；Best-of-N +2.7/+2.1，**495/631**；**重跑整程序仅 +0.9/+0.6（121/114）**；重新生成程序 +0.8/+0.5（460/380）。
 - **★判据**：① 修复预算按"每次调用"记，不按"整个任务"重跑；② 重试必须带失败原因（哪条检查没过、期望是什么），否则只是再抽一次；③ 重试次数设硬上限，用尽就报未通过而不是无限循环；④ 想靠"再整体做一遍"提升质量，先看它的性价比——实测最差。
 - **★适用边界**：检查项能被定位到具体调用时（格式/长度/字段/单段内容）；若检查失败源于上游输入误解，局部重试无效，必须回到需求澄清。
@@ -453,14 +426,12 @@ modules: EI
 
 ## r1493C-1 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1494A-1 · "传输出事了"不等于"任务成功了"：完成状态要看显式 success，老版本缺字段时以上游事件判定，不得默认成功（来源：GitHub `1jehuang/jcode` `docs/HARNESS.md`，SHA `2933e0a5e464`，2026-12-21 r1494A 经 GitHub MCP 实拉全文；逐串命中 `A bridge advertising turn_outcome includes success in turn_done` / `An abnormal stop emits false and stop_reason` / `Losing the transport is not a successful completion` / `use their earlier turn_stopped and error events rather than assuming success`）
-
 - **★三种"结束"要分开**：自然完成（`success:true`）、异常停止（`success:false` 且带 `stop_reason`，与 `turn_stopped.reason` 同一枚举）、连接断掉（**不是成功**，也不能当"没发生"）。
 - **★缺字段时不能默认成功**：老版本桥不开 `turn_outcome` 就不发这两个字段，此时必须回退读更早的 `turn_stopped` 与 `error` 事件；"没收到失败"≠"成功"。
 - **★自用判据**：任何一次长任务收尾，先确认"有没有显式完成信号"；只有输出文本、没有结束状态，一律按未确认处理，先查状态再汇报。
 - **与 r1490A-2/3 分工**：那两条管收尾复查与阻塞条件，本条管**如何读完成信号（含降级路径）**。**提升层**：工作流（完成判定）/ 工具（事件回退读取）。触发词：turn_done、stop_reason、传输中断、缺字段、默认成功、完成信号。
 
 ## r1495B-1 · 前台预算是"交棒线"不是"执行截止"：超时把仍在跑的调用转后台，不取消也不重启（来源：`1jehuang/jcode` `docs/TOOL_BACKGROUND_TIMEOUT.md`（SHA `5a921f7aecfb`，2026-12-21 r1495B 经 GitHub MCP 实拉）；逐串命中 `adopts the still-running tool as a background task` / `It does not cancel or restart the operation` / `This setting is not an execution deadline` / `bg wait itself is exempt`；全库 `auto_background_timeout_ms` 0 命中）
-
 - **★交棒 ≠ 取消**：预算到期时宿主"收养"仍在跑的工具为后台任务，返回 task ID，agent 继续往下走；`It does not cancel or restart the operation`。判据：**把"慢"和"错"分开**——慢任务该交棒等结果，不该被杀掉重跑（重跑会重复副作用）。
 - **★预算在调用开始时快照**：每次调用启动时取一次配置值，中途改配置不影响在飞调用。判据：**调参是给下一次调用用的**，别指望改配置去救当前卡住的那次。
 - **★默认 3 秒，且 `0` 只关自动交棒**：默认 `3000ms`；设 0 只停用自动交棒，**不动工具自身的超时、显式后台选项、以及工具专属的前台转后台行为**。判据：**这是三个开关，不是一个**——"自动交棒/工具自带超时/显式 background" 要分别设，关掉一个不代表关掉全部。
@@ -493,3 +464,36 @@ modules: EI
 - **判据**：开长任务前先写清"完成条件"与"什么情况算需要人来定"，否则跑十轮也只是在动。
 - **判重**：库内"类型化阻断"0 命中、`producer metadata` 0 命中；与 `wb-execute-discipline` 既有"停手条件"重叠约 35%，增量在**目标存状态 + 阻断分类 + 四道续跑闸门**。**提升层**：工作流（长任务治理）。
 - 触发词：goal as thread state、typed blocker、工具成功≠目标达成、hidden continuation 上限、无进展两次即停。
+## r1568B-1 · 副作用动作靠"自选幂等键"防重复：结果不明用同一个键重发，绝不换新键重试（全文见 `references/knowledge-base.md` §r1568B-1，本行仅留路径）
+## r1569A-1 · 预检结果不等于写入授权：侦察与执行必须同一套过滤器与上限（全文见 `references/knowledge-base.md` §r1569A-1，本行仅留路径）
+
+## r1569B-3 · 查表失败不等于「没有这项」：失败要保持挂起可重试，绝不用空集顶替或替用户做审批动作（全文见 `references/knowledge-base.md` §r1569B-3，本行仅留路径）
+## r1573B-4 · 停止权跟"人 + 会话访问权"不跟设备；一次停止要覆盖在跑、排队与后续跟进（全文见 `references/knowledge-base.md` §r1573B-4，本行仅留路径）
+## §r1574B-2 · 跑外来任务前先隔离"个人配置面"：不加载 CLAUDE.md/hooks/MCP、给独立 home 只链认证、工作区规则文件用 ignore-rules 屏蔽（全文见 `references/knowledge-base.md` §r1574B-2，本行仅留路由）
+- 要点（来源：同上；逐串命中 `Claude sessions don't load your Claude Code settings files, CLAUDE.md, hooks, plugins, permission rules or MCP servers, so your personal setup doesn't steer the agent` / `RAE runs Codex in its own home` / `Runs start with --ignore-rules, so an AGENTS.md or CLAUDE.md in the workspace cannot steer the run` / `Organization-managed policy still applies`）：被调用方的个人配置就是**不可信输入面**——`CLAUDE.md`、hooks、插件、权限规则、MCP server、`AGENTS.md` 任何一项都能改写跑法，所以跑外来/第三方任务时要一个**干净会话**：只加载认证、不加载个性化；组织级策略仍生效；工作区里的规则文件必须显式屏蔽而不是"希望它别被读到"。判据：先问"这次运行会读到我哪几个配置文件"，再决定跑不跑。提升层：工具（会话隔离）／工作流（不可信任务的启动前置）。
+
+## r1580C-5 多值输入按参数边界分开传，不要拼成一条
+- 见 references/knowledge-base.md §r1580C-5（多值按参数边界分开传；带空格文件名整体加引号）。
+ · 检查结果“不确定”不等于“被占用”：无关项的不确定不得阻塞，必需项须逐项确认空闲（来源：同上，逐串命中 `Fixes a false busy error when you force the Gateway to start on a specific address` / `If the scan finds no listener, an inconclusive check on an unrelated address no longer blocks startup` / `Every required address must still be confirmed free`）
+
+- **★占用的三态要分开处理**：free / occupied / **inconclusive**。把 inconclusive 当 occupied，就会出现“其实没人在用，但启动被拒”的假 busy；把 inconclusive 当 free，则会真撞端口。
+- 规则：**与本次启动无关的地址，其不确定结果一律不阻塞**；**本次真正需要的地址必须逐个确认 free**（不是“整体看起来没问题”）。
+- 与 §wb-ponytail 的三态语义分工：那里管“验证结论怎么写”，这里管**“不确定”在阻塞判定里的权重**——默认权重必须是“不阻塞无关项、严格卡必需项”。
+- 落地：把探测结果记成结构化的 `address → state`，启动条件写成 `all(required) == free`，而不是 `not any(occupied)`。
+- **提升层：工具（探测三态与启动门条件）／工作流（启动前排障顺序）**。触发词：假 busy、端口占用、inconclusive、启动阻塞、必需项、三态。
+## r1582A-2 · 失败分类补第四类“依赖未就绪”：不消耗重试预算、可无限挂起、由外部事件唤醒（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Preserves retries for queued WhatsApp messages when the only obstacle is an account that hasn’t connected yet` / `Messages can stay pending indefinitely` / `The first send still reports the missing connection` / `Recovery waits 30 seconds before trying again unless the account reconnects sooner` / `Other send failures still use attempts` / `45-attempt limit` / [#218858]；全文见 `references/knowledge-base.md` §r1582A-2，本行仅留路由）
+## r1583B-2 · 两处凭据冲突必须失败退出，不得静默择一：审计看到的和你以为用的不是同一个（来源：docs.openclaw.ai/releases/2026.12.11（Installation and Onboarding 段，secret reference mode 冲突条）；逐串命中 `differs from its environment variable`／`secret reference mode`／`silently using`；全文见 references/knowledge-base.md §r1583B-2，本行仅留路由）
+## r1584A-1 · 租约冲突要按“是不是自己这条链”分流：等自家的维护结束，立刻拒别家的（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，50,218 B / 4,503 词，2026-12-24 r1584A 实拉）；逐串命中 `startup database maintenance lease`／`waits through its own Gateway`／`refusing competing updates`；全文见 references/knowledge-base.md §r1584A-1，本行仅留路由）
+## r1584B-1 · 长命令不要靠“再跑一遍”等结果：两分钟后拿句柄去取，不重发命令（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，quiet 命令句柄条，42,000 B / 3,404 词，2026-12-24 r1584B 实拉）；逐串命中 `quiet commands without a process deadline`／`callers waiting for results get a handle after two minutes`／`instead of running the command again`；全文见 references/knowledge-base.md §r1584B-1，本行仅留路由）
+## r1585B-1 · 启动路径不许全量实体化大集合：首屏与全量解耦，否则内存峰值与超时一起来（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Web UI 段；逐串命中 `running out of memory when loading large session lists at startup` / `reduces the risk of the sidebar timing out after a restart`；全文见 references/knowledge-base.md §r1585B-1，本行仅留路由）
+- **r1586A-1** 关停闸门：进入关停即拒收新任务，只 drain 在途，慢依赖设关停预算（来源：openclaw releases 2026.12.14 §Memory（PR #224048）；逐串命中 `Stops other agents from taking on new memory indexing work` / `while a slow embedding provider holds up shutdown`）→ 全文见 references/knowledge-base.md §r1586A-1；本行仅留路由。
+- **r1588C-1** 重置/清空类破坏性动作先要一个非空范围：「仅配置重置」不碰凭据与历史（来源：openclaw releases 2026.12.20 §Installation and Onboarding；逐串命中 `Rejects an empty reset scope during setup before moving anything to Trash. / A configuration-only reset keeps separately stored credentials and chat history.`）→ 全文见 references/knowledge-base.md §r1588C-1；本行仅留路由。
+- **r1589B-5** 撞长度上限只写摘要时，结束事件必须带「可能未完成」告警（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets apps warn you that work may be unfinished when a model hits its length limit and writes a summary without tools`）→ 全文见 `references/knowledge-base.md` §r1589B-5；本行仅留路由。
+- **r1589B-6** 后台命令阻塞后续消息：不盲重试，等它完或 /stop 后再发（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Stops retrying for minutes when a background command blocks a Codex follow-up` / `Stop also ends other work you control in that chat, including background services and child tasks` / `Nothing stops automatically`）→ 全文见 `references/knowledge-base.md` §r1589B-6；本行仅留路由。
+- **r1589C-3** 后台命令完成却不取结果会堵死新命令：容量靠消费释放，修复只管新账（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Fixes long-running agents getting blocked from starting new commands because they never checked the results of finished local background commands.` / `This applies to ordinary commands outside a sandbox that finish normally without an interactive terminal. It does not clear older sessions or commands whose outcome is uncertain.` / `The limit remains 64 pending commands.`）→ 全文见 `references/knowledge-base.md` §r1589C-3；本行仅留路由。
+- **r1596B-3** 任务禁止记录「无变化」时别再要求 agent 写；被拒的这一步会把成功检查拖成失败（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #220876）；逐串命中 `scheduled checks from asking agents to record that nothing changed when the job forbids it / A rejected attempt could mark an otherwise successful check as failed`）→ 全文见 `references/knowledge-base.md` §r1596B-3；本行仅留路由。
+- **r1597A-4** 新消息（即便被拒）不能盖掉上一条失败命令的报错（来源：openclaw releases 2026.12.18 §Web UI（PR #228631）；逐串命中 `Keeps a failed command’s error visible when you send a follow-up before chat history catches up, even if the follow-up is rejected.`）→ 全文见 `references/knowledge-base.md` §r1597A-4；本行仅留路由。
+- **r1598A-4** 调了工具却没吐出任何文字/图片：先查动作是否已生效，再决定重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #223376）；逐串命中 `Prompts the agent to check whether its actions took effect before retrying / calls tools but finishes without showing any text or images`）→ 全文见 `references/knowledge-base.md` §r1598A-4；本行仅留路由。
+- **r1599A-2** 被委派的非交互任务不得触发首次引导或追问命名，先完成正事（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #215222）；逐串命中 `Stops delegated `openclaw agent --local` tasks from creating onboarding files in a new workspace and asking you to name the assistant instead of finishing the task`）→ 全文见 `references/knowledge-base.md` §r1599A-2；本行仅留路由。
+- **r1599B-2** 切走期间完成的发送不得清掉回来后新选的回复目标：异步完成只改自己那一代（来源：openclaw releases 2026.12.12 §Native Apps（PR #216528）；逐串命中 `Keeps the original message linked to your reply draft when you switch chats and return on iOS without closing the app.` / `If the send finishes while you’re away, it won’t clear a newer reply selection.`）→ 全文见 `references/knowledge-base.md` §r1599B-2；本行仅留路由。
+- **r1600C-8** 迁移前置校验必须逐文件过：单个超大或格式不支持的文件就让整次升级失败（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `Every uploaded file is 15 MB or smaller. A single larger file, or one in a format agent knowledge bases don't accept, fails the whole upgrade. Split or replace such files in the classic knowledge base before you start`）→ 全文见 `references/knowledge-base.md` §r1600C-8；本行仅留路由。

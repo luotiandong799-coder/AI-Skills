@@ -353,3 +353,73 @@
 - 独点2：阻塞根因：参与者进入 prepared（in-doubt）后不能自行提交或回滚，必须等协调者裁决；协调者宕机或其事务日志损坏会让资源无限期持锁，超时自举会与复苏的旧协调者产生分裂决议（Lamport Paxos Commit 动机）
 - 独点3：落地边界：仅适合参与者少、网络稳定、强一致刚需的同域系统；微服务跨组织常改用 Outbox/Saga 换可用性与可补偿性，并明确 2PC 与 r185C「记忆写入两阶段提交」非同一概念
 - 来源标注（2026-12-23）：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking；https://stackoverflow.com/a/55266278；https://stackoverflow.com/q/32908457；https://stackoverflow.com/questions/63121233/two-phase-commit-blocking-on-coordinator-failure ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1585A-3 · 子进程结束看退出码不看流关闭；诊断只留“有界且脱敏”的尾巴
+
+（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Other Bug Fixes 段；逐串命中 `shutdown hang on Bun when a worker’s error output splits a UTF-8 character across writes` / `could keep waiting even after the worker had exited` / `keeps up to 2 KiB of redacted diagnostics`）
+
+- **实证**：worker 的 stderr 把同一个多字节字符切在两次 write 之间，主进程等到“错误流关闭”才认为结束，于是进程早已退出、等待方还在挂。
+- **★判据：结束判据只能是进程退出（退出码/信号），流关闭最多算“输出可能完了”**——两者不可互换；以流关闭当结束，遇到半截字符/句柄泄漏就永久挂起。
+- **★流式解码必须增量缓冲**：跨块的多字节字符先攒再解，禁止按块独立 decode（会产出替换字符并污染判断）。
+- **★诊断要“有界 + 脱敏”**：保留最后 2 KiB 脱敏输出足够定位，无限攒 stderr 会把内存与日志一起拖垮。
+- **★验收**：把一段 UTF-8 中文按字节切成奇数次 write 喂进去，等待方必须在进程退出后立刻返回，且不出现替换字符。
+- **提升层**：工具（子进程收尾与增量解码）／工作流（等待判据）。触发词：流关闭不等于结束、退出码、跨块多字节、增量解码、有界诊断、2 KiB、挂起。
+
+
+## r1586B-3 · 启动期依赖未就绪 ≠ 能力失败：可重试，且不许报“所有模型都失败”（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #223352 / #223198）；逐串命中 `Fixes chats losing access to plugins as they start` / `chats and scheduled jobs can retry instead of reporting that every model failed before reaching a provider`）
+
+- 插件热重载/启动瞬间，聊天与定时任务会短暂看不到插件能力；此时若把所有尝试都记成"每个模型都失败"，错误归因就彻底错了——**请求根本没到达 provider**。
+- 规则：**未就绪**（依赖未加载/重载中）报成可重试的"稍后重试"，并标记 `not_ready` 与重试建议；只有真正到达 provider 后的失败才算模型失败。
+- 判据：启动后 5 秒内的失败日志里不得出现 provider 级错误码；出现即归因错误。
+- 与 gateway-hardening §261（启动窗口拒绝并可重试）分工：那条管"拒绝放行"，本条管"错误文案不许写成模型失败"，重叠约 45%。
+- **提升层**：工具（错误分类）／工作流（启动期排障）。触发词：plugin reload、not ready、every model failed、before reaching a provider、可重试。
+
+## r1588B-1 · 群发附件部分被拒：逐件回报「哪些到了、哪些失败」，被拒只重试一次，连接一断就停不赌重复（来源：openclaw releases 2026.12.20 §Messaging；逐串命中 `Keeps sending the other files when Telegram rejects an attachment, even when OpenClaw has to split a photo album. / OpenClaw retries rejected files once and reports persistent failures. / If the connection drops, it stops rather than risk sending duplicates. / The message tool tells the agent which files arrived and which failed.`）
+
+- **一件被拒不等于整批失败**：拆成多份的相册里某张被拒，其余照发；被拒的那件**只重试一次**，仍失败就作为持久失败报出来（persistent failures）。
+- **回报要逐件**：`message tool` 必须告诉 agent「哪些文件到了、哪些失败」——agent 后续才能补发失败件而不是把整批重发一遍。
+- **连接断了就停，不赌重复**：断连时宁可停在这里（用户重试），也不冒「已经发出去又被重发一次」的险——**不确定时选不重复**。若所有照片都被拒，message tool 连相册文字也不发（不留半截）。
+- **判据**：任何批量投递/批量写接口都要有「逐项结果清单 + 单项重试上限 + 断连即停」三件；只返回 overall ok/fail 的实现算不合格。**判重**：逐件清单 0 命中 · persistent failures 0 命中。与 r1324A-2（单元级失败停在前缀）分工：那条讲**执行到第几个就停**，本条讲**部分到达后的回报与去重取舍**。重叠约 20%。
+- **提升层**：工作流（部分失败处置）／工具（投递结果清单）。触发词：partial delivery、逐件回报、retry once、connection drops stop、dedupe risk。
+
+## r1588C-6 · 新一次尝试在模型作答前就失败时，不得把上一次的回复当作本次结果；hook 改写/抑制也不触发二次投递（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Stops plugins from reporting an earlier reply as the result of a new attempt that failed before the model answered. / Hooks can also edit or suppress the reply without triggering another delivery attempt.`）
+
+- **结果要绑定 attempt/回合**：新的一次尝试在模型还没产出前就失败，回退展示「上一次的回复」= 把旧结果当新结果（用户以为新消息被回答了）。
+- **失败就报失败**（给错误状态），旧回复可以留在历史里但必须标明它属于哪一次；不要静默复用。
+- **hook 改写/抑制是终态**：reply hook 对文本做了编辑或抑制之后，**不得再触发一次投递**（否则用户收到两遍或收到被抑制的那版）。**判重**：earlier reply 0 命中 · attempt id 0 命中。
+- **提升层**：工作流（结果归属校验）／工具（attempt 绑定与投递终态）。触发词：earlier reply as result、failed before model answered、hook suppress、二次投递。
+
+## r1589A-5 · 选中的目录被新版替换：重试一次，无替代就报取消（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Retries native model selection once when a newer catalog replaces the one in use` / `Reports cancellation instead of a generic error if no current replacement is available`）
+
+- **事实**（#231534）：正在使用的模型目录被更新版替换时，native model 选择会**重试一次**；若当前没有可用的替代项，就报告「取消」，而不是一个泛化错误。
+- **★判据：目标被新版本目录顶掉时**——① 允许**一次**重试（在新目录上重新解析）；② 仍找不到可替代项 → 明确说「已取消 / 不可用」并给原因，别回「出错了」；③ 不得静默降级到另一个无关目标。
+- **提升层**：工具（目录替换后的恢复）／工作流（错误语义：取消 ≠ 错误）。触发词：catalog、replaced、retry once、cancellation、generic error。
+
+## r1589B-3 · 回退成功后点名重试要真重跑；不点名可复用回退结果（2 分钟）（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets you retry a video model by name immediately after a backup model succeeds, instead of returning the backup video again` / `Repeating the request without naming a model can still reuse the backup video for two minutes`）
+
+- **事实**（#229719）：备份模型成功后，用户立刻**点名**重试原来的模型，应当真的重新生成，而不是再次把备份结果递回来（新生成可能额外计费）。不点名模型的重复请求，仍可在 2 分钟内复用备份视频。
+- **★判据：「点名重试」是一次新的生成意图**，不能被「刚回过一次」的缓存吞掉；而「同一个请求」可以在限时内复用刚回退的结果。回执里要说明这次是重新生成、可能加价。
+- **提升层**：工具（重试与缓存语义）／工作流（回退后的用户出口）。触发词：retry by name、backup succeeds、reuse for two minutes、cost extra。
+
+## r1589C-1 · 结构化结果已保存后别再索要收尾消息：附加请求失败不得把成功改判失败（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops Swarm collectors from asking for a closing message after saving a valid structured result` / `A failed request for that extra message could make a successful collection look like a failure.` / `If that follow-up fails, the collector reports a failure with the saved result attached.`）
+
+- **事实**（#229628）：Swarm 收集器保存到合法结构化结果后，不再要求模型补一条收尾消息；此前这条「多余请求」失败会让一次成功的收集看起来像失败。Codex 仍可自行继续；若该 follow-up 失败，收集器报告失败时**附上已保存的结果**。
+- **★判据：成功判据锚在「结果已落库」那一刻**；之后任何额外请求（收尾/润色/回执）失败都只算附加步骤失败，不得把总结论改成失败；确要报失败，也必须把已存结果一起交出去。
+- **提升层**：工作流（成功判定时点）／工具（收集器状态机）／可复用 Skill（「已落库≠还要补一句」）。触发词：closing message、valid structured result、extra message、saved result attached。
+
+## r1590A-5 · 停止排队中的任务要在推理开始前取消（sessions.abort）（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes tapping Stop on a queued Swarm worker in Android chat leaving the worker queued to run once a model slot opens.` / `Active queued rows with a single advertised run ID now cancel through `sessions.abort` before starting inference.`）
+
+- **事实**（#216633）：在 Android 聊天里对排队中的 Swarm worker 点 Stop，之前会留下它仍排着、等模型槽位一空就跑；现在这种带单一 advertised run ID 的排队行会先通过 `sessions.abort` 取消，再进入推理。
+- **★判据：「停止」要作用在真正会开始执行的那个环节（推理前）**，只改队列 UI 状态不算停；有 run ID 才能定向 abort。
+- **提升层**：工作流（排队任务取消）／工具（sessions.abort 时机）。触发词：queued Swarm worker、Stop、sessions.abort、before starting inference。
+
+## r1590B-2 · 已完成的可见答复不能被后续注入的 NO_REPLY 吞掉（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Claude CLI runs dropping an already-completed visible answer when an injected mid-turn note ends with `NO_REPLY`, preserving completed answers for chat and helper delivery.`）
+
+- **事实**（#214571）：Claude CLI 跑时，如果回合中途注入的备注以 `NO_REPLY` 结尾，过去会把**已经完成并可见的答复**丢掉；现在为聊天与 helper 投递保留这份已完成答复。
+- **★判据：「不回复」只约束下一段输出，不能追溯撤销已经说出口的答案**。注入的沉默标记作用域=其后的生成，不是整个回合的已产出内容。
+- **提升层**：工作流（注入标记作用域）／工具（答复保留）。触发词：injected mid-turn note、NO_REPLY、already-completed visible answer、preserving completed answers。
+
+## r1591A-4 · 重连后的「忙」状态要按会话身份校验：同键会话已被删后重建，旧队列不得把新会话判成忙（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes the TUI reporting "agent is busy" after reconnecting when another client deleted and recreated the selected chat under the same key while a follow-up was queued, allowing fresh prompts to send immediately.`）
+
+- **事实**（#217041）：另一个客户端删掉并重建了同 key 的所选会话、而本地还有排队 follow-up 时，TUI 重连后会误报「agent is busy」；修后新提示词可立即发送。
+- **★判据：忙不忙要认「会话实例」而不是「会话 key」**——重连/恢复时旧队列的忙状态若只按 key 对齐，就会把重建的新会话锁死；同键重建即新实例，旧队列不得施加忙状态。
+- **提升层**：工作流（重连恢复）／工具（状态归属校验）。触发词：agent is busy、reconnecting、deleted and recreated、same key。

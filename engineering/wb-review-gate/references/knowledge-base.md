@@ -337,3 +337,120 @@ description: >-
 - **★与"未审计≠干净"的分工**：那条管"没查过"，本条管"查了一部分"——后者更危险，因为它**看起来有结果**。
 - **判重**：库内 `Partial totals are not complete billing totals`（ci-context）是账单口径，`部分完成` 只出现在可靠性核心的完成判定；本条讲**扫描/评审的第三态与续跑语义**，重叠约 30%。
 - → **提升层**：工作流（评审结论三态与续跑）／可复用 Skill（Partial 报告模板：已覆盖 / 未覆盖 / 待续项）。触发词：Partial、partial scan、resume unfinished、partial ≠ clean。
+
+## r1563A-2 · 变更类操作的"五步契约"：Gather→Mutate→Repair→Prove→Report，证明不了就报阻塞（来源：docs.openclaw.ai `tools/custodian-skills`（正文 2,546 字符，2026-12-23 r1563A 一手实拉）；逐串命中 `never edits config files directly` / `openclaw doctor --lint` exits with `1` when it has findings / plain `openclaw doctor` (also with `--non-interactive`) is not read-only: it can migrate config and state without `--fix` / whatever it changed, whatever it observed, whatever is left / If a skill cannot prove the outcome, it reports what blocks it instead of claiming success）
+- **★五个动作一个都不能省**：**Gather**（先读现状）→ **Mutate**（只在授权范围内改）→ **Repair**（`doctor --lint` 找问题；`--fix --non-interactive` **仅在用户批准后**跑）→ **Prove**（测**一个真实结果**）→ **Report**（改了什么 / 观察到什么 / 还剩什么）。→ 判据：评审结论里缺 Prove 或 Report 的段落，就不算做完。
+- **★"证明不了"是合法结论，但必须说清卡在哪**：原文 `If a skill cannot prove the outcome, it reports what blocks it instead of claiming success`。→ 判据：验收段落只允许两种写法——"我测了 X，结果 Y"或"我没法证明，因为 Z"，不允许"应该没问题"。
+- **★改配置只走受控通道，不直接编辑配置文件**：原文 `never edits config files directly`，一律经 `config set/patch` 之类的接口改，让校验与副作用留在工具侧。→ 判据：手工 sed/覆盖用配置来"省事"会把校验一起绕过。
+- **★"只诊断"的命令也会改状态**：`doctor --lint` 有发现时**退出码 1**；而**裸 `openclaw doctor`（含 `--non-interactive`）不是只读**，它会迁移配置与状态——所以先跑 lint 再决定，`--fix` 要先批。→ 判据：把"诊断命令"当零副作用是常见事故源；先查该命令是否声明只读。
+- **判重**：`one real outcome` 0 命中 · `五个步骤` 0 命中；与 §r1558C-1（Partial 是独立结论）、§r1552B-2（人工闸门）分层——那条管**结论三态**与**谁批**，本条管**变更动作的顺序契约与证明落点**；`Custodian` 仅 agent-guild §Cap33 提过"技能可见性作用域"，不涉工作流，重叠约 25%。**提升层**：工作流（变更五步契约）／可复用 Skill（Report 三问模板：改了什么/看到什么/还剩什么）。触发词：custodian、Gather Mutate Repair Prove Report、prove one real outcome、doctor --lint、config set/patch。
+
+## r1563B-3 · 风险条目的写法：场景自述 + 受影响面 + 影响级别 + 可执行到可测的缓解，编号由维护者统一分配（来源：docs.openclaw.ai `security/CONTRIBUTING-THREAT-MODEL`（3,585 字符），2026-12-23 r1563B 一手实拉；逐串命中 `describing the attack scenario in your own words` / `Which components are affected` / `"per-sender rate limiting of 10 messages/minute at the gateway" is more useful than "implement rate limiting"` / `a short narrative beats a formal template` / `Maintainers assign the ATLAS mapping, threat ID, and risk level during review` / `If you are unsure about the level, just describe the impact`）
+- **★缓解必须写到"可测"的粒度**：原文对照——`per-sender rate limiting of 10 messages/minute at the gateway` 比 `implement rate limiting` 有用得多。→ 判据：评审意见里的建议若不能落到"谁、在哪、什么阈值、怎么验证"，就是口号，退回重写。
+- **★风险条目四件套**：攻击场景（**用自己的话讲**，不要求填模板）＋受影响组件（CLI/网关/渠道/MCP/库…）＋影响级别（拿不准就只描述影响，级别由评审方判）＋相关链接（研究、CVE、真实案例）。攻击链用**短叙事胜过正式模板**。→ 判据：条目缺"受影响面"就无法定级，缺"场景"就无法复现。
+- **★编号与定级归评审方，不归提交者**：威胁 ID（如 `T-EXEC-003`）、ATLAS 映射、风险等级都**由维护者在评审时分配**。→ 判据：自己编号会与既有体系冲突；提交者只负责描述与证据。
+- **★"加威胁/改文档"与"报漏洞"是两条通道**：发现可利用漏洞走负责任披露，不走威胁模型的 issue。→ 判据：混通道会把未修复漏洞公开在普通 issue 里。
+- **判重**：`维护者分配` 0 命中 · `attacker chain` 0 命中 · `T-EXEC` 2 处仅作分类码出现；库内 MITRE ATLAS 相关 23 处讲的是**攻击技术分类与防线映射**，本条讲**风险条目怎么写、编号归谁**，重叠约 25%。**提升层**：可复用 Skill（风险条目四件套模板）／工作流（评审意见的可测化改写）。触发词：threat model contribution、attack chain、rate limiting 10/minute、risk level assigned by maintainer。
+
+## r1569B-1 · 门禁只收"原始事实"，不收上游算好的授权结论：有效白名单/命令属主/命令组一律现算（来源：docs.openclaw.ai `plugins/sdk-channel-ingress`，1,473 词，2026-12-24 r1569B 一手实拉；逐串命中 `Do not precompute effective allowlists, command owners, or command groups. The resolver derives them from the raw inputs` / `Supply runtime, normalizePlatformUserId, route, agentRoute, readStoreAllowFrom, and the message facts from your plugin's receive path` / `Use the resolver and buildContext from the same runtime; another Gateway or plugin instance cannot use the result` / `Use the same runtime`）
+- **★传入的是事实，不是结论**：接收路径只交原始输入（账号、路由、原始 allowFrom、群策略、命令事实），**"有效白名单/谁能用哪条命令/命令分到哪组"必须由解析器现算**。上游一旦把"算好的允许集"传下来，任何一处算错就绕过整道门。
+- **★解析与使用必须同一 runtime**：`resolve` 与 `buildContext` 要来自同一 runtime 实例；换了实例结果不可复用——**授权结果带实例作用域**，跨进程/跨网关搬运等于失效。
+- **★重解析复用同一个读取 promise**：同一条消息要再解析一次以绑定最终上下文时，复用同一次查询；**新消息或重试才起新解析**。否则一次消息会拿到两份互不一致的白名单快照。
+- **落地用法**：写任何"准入判定"（工具白名单、命令许可、渠道准入）时，函数签名只接受原始事实对象，禁止接受 `isAllowed: true` 这类已判定结果；并在返回值里带上 `resolverInstanceId`，跨实例直接判无效。
+- **判重**：`不要预计算` 0 命中 · `预处理授权` 0 命中 · `原始事实` 6（均为叙述性用语，无"禁止传入结论型入参"条款）；与库内"入参校验"类条款重叠约 30%。**提升层**：工作流（准入判定边界）／可复用 Skill（事实入参约定）。
+- 触发词：do not precompute allowlists、raw inputs、same runtime、resolver instance scope、reuse the read promise。
+
+## r1570A-3 · 空集三义：空 deny＝不覆盖、作用域内空 allow＝全拒、必填策略下空 allow＝配置错误——"空即未配置"会把全拒读成全放（来源：docs.openclaw.ai `channels/irc`，1,294 词，2026-12-24 r1570A 一手实拉；逐串命中 `An explicit empty per-channel allowFrom denies all senders in that channel, even if a wildcard channel or global group sender list allows them` / `An IRC channel message must pass two checks` / `Common gotcha: allowFrom is for DMs, not channels` / `groupPolicy="open" allows unconfigured channels (still mention-gated by default)` / `Allowlist entries should use stable sender identities (nick!user@host)` / `Bare nick matching is mutable and only enabled when channels.irc.dangerouslyAllowNameMatching: true`）
+- **★"空"在三种位置含义相反，不能共用一个判断**：① **deny 列表为空＝什么都没禁**（覆盖为零）；② **作用域内 allow 显式为空＝该作用域全拒**，且**压过父级通配/全局放行**（更具体的空，赢过更宽的有）；③ **必填策略下的空 allowFrom＝配置错误**，启动即拒。把三者当同一个"未配置"，第 ② 种会把"这里谁都不许"读成"这里谁都能进"。
+- **★准入是两道独立闸门，合并就漏**：先问"这个频道收不收"（`groupPolicy` + `groups`），再问"这个人在这个频道能不能触发"（`groupAllowFrom`／per-channel `allowFrom`）。合成一条判断后，一处放行会掩盖另一处的拒绝，且出问题查不出是哪道门失效。
+- **★同名键在不同作用域语义不同，写错位置不报错只放宽**：`allowFrom` 只管私聊，频道发送者必须用 `groupAllowFrom`；放错位置不会报错，只会**静默失效**——这比报错危险得多。
+- **★默认值是安全侧**：`groupPolicy` 默认 `allowlist`、DM 默认 `pairing`；`groupPolicy="open"` 也没放过提及门（仍默认 `requireMention`）。"打开"要显式写，漏写等于拦。
+- **★身份要用不可变标识**：白名单条目用 `nick!user@host` 这类稳定标识；**裸昵称可变**，只有显式打开 `dangerouslyAllowNameMatching` 才启用——名字能改，名单就不算名单。
+- **判重**：`空即拒绝` 0 命中 · `空名单` 2 处均为 DM 层"allowlist 必须至少一个"与 deny 展开不对称，未覆盖"作用域内空 allow 压过通配"这一义；`groupAllowFrom` 12 处均为字段说明。重叠约 30%。**提升层**：工作流（准入判定顺序）／可复用 Skill（空集三义判据）。
+- 触发词：explicit empty allowFrom、空 deny vs 空 allow、两道闸门、allowFrom 只管 DM、dangerouslyAllowNameMatching。
+
+## r1570C-1 · 受限模式（访客）必须"前置条件机器校验、缺一即拒"，权限面要落在"根"上而不是工具名上（来源：docs.openclaw.ai `channels/x`，2,907 词，2026-12-24 r1570C 一手实拉；逐串命中 `Guest mode also needs a queue mode that cannot steer or interrupt a turn. Use followup or collect` / `The effective file guard is agents.entries.<agentId>.tools.fs.workspaceOnly, falling back to tools.fs.workspaceOnly. If it is not true, skills are enabled, or sandbox mode is active, guests are refused and channel status reports guestModeBlockedReason` / `Tool names alone do not confine filesystem reads.` / `guests.tools.allow and guests.tools.deny can narrow these tools but never add any` / `Reads outside the session root fail with Path escapes sandbox root` / `Each guest author gets 5 mentions per UTC day per bot account ... Over-limit mentions are dropped silently and failed turns still count` / `This quota is not a dollar budget`）
+- **★开放受限模式前先做四项机器校验**：文件护栏 `workspaceOnly: true`、`skills: []`、`sandbox.mode: "off"`、队列模式必须是 `followup`/`collect`。任一不满足就**拒绝该模式并输出阻塞原因**（`guestModeBlockedReason`），不是放行后再补救；默认的 `steer` 队列与 interrupt 同样构成阻塞。
+- **★工具名字面不构成文件界**：`Tool names alone do not confine filesystem reads`——只给 read/ls **不等于限定范围**。必须把 cwd/workspace 指到目标目录并开 `workspaceOnly`，越界读以 `Path escapes sandbox root` 失败。
+- **★队列模式属于权限面**：`steer` 能改向、`interrupt` 能打断，等于把"劫持进行中的轮次"交给外部人；受限会话只能用不会改向、不会打断的队列（`followup` / `collect`）。
+- **★允许列表只能收窄不能加宽**：`guests.tools.allow` / `guests.tools.deny` 只做减法且 deny 优先；"给受限身份额外多开一个工具"在设计上不存在。
+- **★配额要写明"不是钱"**：每作者每日 5 次（`0` = 不接纳），超限**静默丢弃**且失败轮也计数；这条配额不是美元预算，成本另算——两种闸门混为一谈会算错。
+- **判重**：`guestMode` 0 命中 · `guestModeBlockedReason` 0 命中 · `工具名不` 6 处（Cap67 讲"工具清单是限流不是授权"，与本条文件界不同层）· `workspaceOnly` 14 处均为读路径提法。**提升层**：工作流（受限模式前置校验）／工具（根级护栏）。
+- 触发词：guestModeBlockedReason、workspaceOnly、工具名不限定文件、队列模式即权限、只收窄不放宽。
+
+## r1570C-3 · 预算闸门是四态机而不是一个上限：正常→降级→排队→拒绝，且"不确定结果按全额计"（来源：docs.openclaw.ai `channels/x`，2,907 词，2026-12-24 r1570C 一手实拉；逐串命中 `Each account defaults to $100 per UTC day and $1,000 per billing cycle` / `There is no unlimited setting` / `Requests with an uncertain outcome count in full and repeated reads count again, so the estimate can exceed X's invoice` / `Streaming switches to polling when less than $0.50 remains in either budget` / `When no paid poll fits, mentions wait and resume after reset` / `A reply that does not fit the budget fails with a non-retryable error` / `Events X already delivered can push spend slightly over the limit`）
+- **★四态而不是一个数**：**正常** → **降级**（余额低于阈值就把推流切成轮询，功能不灭只降档）→ **排队**（连最便宜的付费轮询都装不下时挂起，等重置并**显式报出恢复时间**）→ **拒绝**（单次动作装不下就失败）。只设一条"超了就停"的线，等于把降级、排队两档都压成停摆。
+- **★没有"无限"档**：日 / 周期两档上限都必须存在且可配，`0` 表示禁止付费调用。写 `unlimited` 等于没有闸门。
+- **★不确定结果按全额计、重复读再计一次**：估算**可以超过真实账单**——按估算上限做规划，别把估算当精确预算。
+- **★已发生的超支不可回滚**：已投递的事件仍会把支出推过线；闸门只能拦未来，所以阈值要留缓冲，不能卡在 100%。
+- **★"没钱"必须与"可重试的失败"分开**：预算不足要返回**不可重试**错误，否则重试风暴会把预算瞬间烧完。
+- **判重**：`成本闸门` 4 处均为"闸门要在开跑前设、并行上限按单价倒推"，`没有无限` 0 命中——本条增量为**四态转换、不确定结果全额计、超支不可回滚**三点。重叠约 40%（保留增量）。**提升层**：工作流（预算状态机）。
+- 触发词：budget four states、degrade before block、uncertain outcome counts full、non-retryable when out of budget。
+## r1571A-1 · 引用是第二条读路径：被准入的人能借"引用"把无权频道的内容灌进上下文（来源：docs.openclaw.ai `channels/tlon`，1,571 词，2026-12-24 r1571A 一手实拉；逐串命中 `Admitted senders can cite posts from channels they cannot read themselves, and the bot adds that content to the agent's context` / `Set channels.tlon.crossChannelCitations: false to expand only citations from the channel the message was posted in` / `With it on, they can expand from any channel the bot ship can read, including Notebook and Gallery channels` / `Citations in a 1:1 DM from ownerShip always expand from any readable channel` / `dmAllowlist applies only to verified 1:1 DMs (empty = only ownerShip)` / `Up to 100 approvals can be pending. When the queue is full, the owner gets one notice and new requests are not admitted` / `Acts only when exactly one request is pending; otherwise lists IDs` / `Without ownerShip, these are dropped and logged`）
+- **★准入判定要做在"展开"处，不是做在"发消息"处**：允许某人在频道里说话，不等于允许他把任意频道的原文带进来。引用/转发/贴链接预览这三条路都会把别处的正文塞进上下文，**读权限必须在展开点按"来源频道"重判一次**，否则准入名单形同虚设。
+- **★默认扩大面来自"自动发现"**：自动发现关闭时只展开 `groupChannels` 里的频道；一旦打开，bot 账号**能读到的任何频道**（含 Notebook、Gallery 这类非聊天面）都可被引用拉进来。owner 的 1:1 私聊**永远**跨频道展开，是唯一不受限制的通道。
+- **★收窄开关是单点、要显式开**：`crossChannelCitations: false` 让引用只在"消息所在频道"内展开——这是唯一能把"读面=聊面"对齐的开关，默认应按最严配。
+- **★空名单的第二义**：`dmAllowlist` 为空不是"谁都能 DM"，而是**只有 owner 能 DM**（未设 ownerShip 则全部丢弃并记日志）。与"空 allowFrom = 关闭该账号"是两种语义，写配置前先分清"空=全拒/空=仅主/空=不覆盖"。
+- **★待批队列满要"一次性告警 + 不接纳"**：上限 100，满了只通知 owner 一次、新请求**不入队**，请求方必须自行重试。既不能静默丢（请求方以为在排队），也不能无限堆（内存与判断力一起崩）。
+- **★批准命令必须"唯一待批才执行"**：`approve`/`deny`/`block` 裸用时只在**恰好一条**待批时生效，否则只列 ID；`block` 是原生屏蔽、可用 `unblock ~ship` 反转，属于"可撤销的拒绝"，不要做成删号。
+- **判重**：`crossChannel` 0 命中 · `引用` 同族 5 处均为"引文要标来源/不要二次转述"，未涉及权限旁路 · `dmAllowlist` 0 命中 · `队列满` 0 命中。重叠约 10%。**提升层**：工作流（引用展开处二次鉴权）／可复用 Skill（空集三义补第三义）。
+- 触发词：crossChannelCitations、引用即读路径、auto-discovery 扩大读面、空 dmAllowlist 只留 owner、待批队列上限。
+## r1571A-3 · 第三方 UI 的审批要按"作用域三档"给，且"从哪打开的"决定它有没有资格申请审批（来源：docs.openclaw.ai `cli/mcp/apps`，907 词，2026-12-24 r1571A 一手实拉；逐串命中 `Apps are off by default because their HTML comes from the server` / `Allow once : this call only` / `Allow while this App is open : this tool, for you, in this App window, for up to ten minutes` / `The approval does not change your config and does not apply to the assistant. An App opened from a channel link cannot ask for approval, so such calls are refused` / `An App can use only the tools of its own server that are marked for Apps and allowed by your tool policy` / `Apps run in an isolated frame. They cannot use the camera, microphone, or location` / `Canceling a request does not undo what the server already did` / `After a Gateway restart, an App in an old chat is read-only`）
+- **★审批要有"作用域"而不是二值允许**：`Allow once`（仅本次调用）／`Allow while this App is open`（**该工具 + 本人 + 该 App 窗口 + 最多十分钟**）／`Deny`。三档把"临时放行"和"这次会话内放行"分开；只给"允许/拒绝"会逼用户做永久授权。
+- **★审批不改配置、也不传染给主助手**：这一条挡住"给第三方 App 批了一次，等于给自己也开了一次"的误解；授权作用域与配置是两套东西，UI 上要写清。
+- **★入口即权限面**：从频道链接打开的 App **不能请求审批**，此类调用**直接拒绝**，要批必须去 Control UI。同一个 App 换入口就换了权限，这条必须显式实现，而不是指望 UI 不显示按钮。
+- **★App 只能用它自己服务里"标记为可给 App 用"且被工具策略允许的工具**：两道筛子串联，服务端标记是必要不充分条件。
+- **★默认关闭 + 开启即持续告警**：App 的 HTML 来自服务端，所以默认 `enabled: false`；开着期间 `security audit` 会一直告警——这是"临时能力"应有的姿态：能用、但一直在提醒你它在。
+- **★隔离边界写全**：孤立 frame、无摄像头/麦克风/定位、页面 ≤2 MiB、内容与工具结果不落盘、4 并发 + 120 请求/分 + 30 工具调用/分；**取消请求不回滚服务端已发生的动作**（取消只停本地等待）。
+- **★重启后旧 App 降级为只读**：网关重启后老聊天里的 App 变只读，需 Relaunch 或发消息重新激活——宁可用不了，也不静默复用旧会话的上下文。
+- **★App 必须有独立 origin**：端口为网关端口 +1，地址**不得与 Control UI 同址**，且不要在该地址托管任何私密内容；跨渠道下发的打开链接**最长 2 分钟过期**。
+- **判重**：`MCP Apps` 26 处（r829C-1 已落"沙箱专用 listener/独立 origin、文件保存四前置、不因连接成功推断权限"）· `Allow while` 0 命中 · `cannot ask for approval` 0 命中。重叠约 35%，保留增量为**审批三档作用域、入口决定审批资格、重启降级只读、配额与取消语义**。**提升层**：工作流（第三方 UI 授权）／可复用 Skill（入口—权限映射）。
+- 触发词：Allow once、allow while open、channel link 不能申请审批、App 独立 origin、重启后只读。
+## r1571C-1 · 邀请链接本身就是一次密钥：码比对防替换、不防泄漏；而被批准的从来不只是"这台机器"（来源：docs.openclaw.ai `cli/node`，2,176 词，2026-12-24 r1571C 一手实拉；逐串命中 `Quote the full link. It contains a single-use secret` / `Keep the invitation secret. The code comparison does not protect you if an attacker has the link` / `If the link leaks, do not approve any request made with it` / `An administrator's setup code approves the device and its first set of commands, including system.run` / `Local exec approvals default to full with ask: "off"` / `A paired node reconnecting to the same host, port, TLS mode, and context path always uses its saved pairing` / `A plaintext ws:// Gateway is accepted on loopback, private IP addresses, .local , and Tailnet *.ts.net hosts` / `Running both creates two nodes for one machine`）
+- **★双人核对的是"没被替换"，不是"没被转发"**：链接里含一次性密钥，终端码比对只能证明"两端看到同一次请求"，**挡不住持有链接的攻击者**。所以话术必须写"不要转发链接"，并且链接一旦泄漏就**不要批任何用它发起的请求**（不是"批了再删"）。
+- **★批准动作自带授权范围**：管理员的 setup code 一次批准**设备 + 首批命令（含 `system.run`）**，而本地执行审批默认 `full` + `ask: "off"`。**先配好 exec approvals 再发链接**，否则等于把"能跑任意命令"连同"能连上"一起送出去；后续新增命令仍需单独 `nodes approve`。
+- **★10 分钟 + 一次有效**：setup code 有效期 10 分钟、只能成功一次；配对成功后节点改用**自己的设备凭据**重连。要改已登记节点的命令集，只能**移除后重发新链接**——没有"就地改权限"这条路。
+- **★已建立的配对优先于配置**：同 host/port/TLS/context path 的重连**永远用保存的配对**，环境变量与本地配置都不覆盖；想改用共享令牌必须显式 `--auth-from-env`（安装时还要再传一次才会保存）。
+- **★明文只在这些地址被接受**：loopback、私网 IP、`.local`、Tailnet `*.ts.net`；其他私网 DNS 名要显式 `OPENCLAW_ALLOW_INSECURE_PRIVATE_WS=1`。默认不是"一律允许明文"，也不是"一律 wss"。
+- **★一机两节点是配置错**：macOS 菜单栏 app 已自带 node host，再跑 `node run` 会在同一台机器上注册出两个节点——先确认有没有现成的。
+- **判重**：`invitation` 0 命中 · `setup code` 0 命中 · `code comparison` 0 命中 · `OPENCLAW_ALLOW_INSECURE_PRIVATE_WS` 0 命中。与 r1570A-3（空集三义/准入闸门）分工：那条讲"名单怎么判"，本条讲"入网动作本身授予了什么"。重叠约 10%。**提升层**：工作流（入网授权顺序）／可复用 Skill（邀请式接入的泄漏模型）。
+- 触发词：single-use invitation、码比对不防链接泄漏、setup code 连带 system.run、配对优先于配置、明文白名单、一机两节点。
+
+## r1572A-1 · 跨所有者的 agent 通道：固定检查在前、护栏只判"模糊"、批准只用一次（来源：docs.openclaw.ai `channels/reef`，1,593 词，2026-12-24 r1572A 一手实拉；逐串命中 `a pinned guard model screens them in both directions` / `the current envelope format (v1) does not bind ciphertext to its sender` / `Fixed checks (size, UTF-8, destination pin, secret patterns) run first and cannot be overridden` / `Ambiguous cases get a review verdict and wait for the owner` / `up to 3 automatic replies per day window, then cooldown` / `Up to 12 automatic events per hour for trusted pairs` / `The approval applies once` / `Editing rules invalidates approvals still pending under the old rules` / `A failed send can spend the approval even if Reef cannot confirm delivery` / `sends fail immediately. Inbound messages wait at the relay and are retried, not rejected` / `The guard refuses to proceed if the provider reports a different model or none`）
+- **★顺序是"确定规则→模型判断→人"三级，不是让模型兜底一切**：size／UTF-8／destination pin／secret patterns 这些**固定检查先跑且不可被覆盖**；模型护栏只在**模糊**处给 `review` 裁决；人只看被推到面前的那几条。把确定规则交给模型＝既慢又不稳。
+- **★"review"是独立第三态，不是 deny 的软版本**：含糊就挂起等人，`/reef review approve <digest>` 放行；拒绝则回 rejection receipt。**只有三态齐全，"拿不准"才有归处**；二态系统会逼模型在"放过"和"误杀"之间瞎选。
+- **★批准一次性、且可能与"发送失败"一起消耗**：批准只对**同一条消息、同一线程、同一引用**的下一次重发有效，最终护栏检查照跑；**发送失败也可能已经花掉这次批准**，所以再批之前先跟对方确认——"已批准"≠"已送达"。
+- **★改规则会让待批全部作废**：`guard.rules.outbound/inbound` 是 2,000 字以内的散文，只能收紧或点名放行（"never mention project X""@alice 可以看工作内容"），**不能推翻禁泄密与固定检查**；改规则＝旧规则下的待批批准失效。
+- **★自主度要分级，别给一个开关**：`notify-only`（只通知，回不回由人）／`bounded`（默认，日窗内最多 3 次自动回，然后冷却）／`extended`（可信对，每小时最多 12 次事件）。自动回复**仍要过出站护栏并审计**——分级的是频率与主动性，不是审查强度。
+- **★故障方向要反过来**：护栏挂了**出站立即失败、入站滞留重试**（不拒收）。发送侧失败是安全的，接收侧丢弃是不可恢复的。
+- **★"永久打不开"与"以后可能打开"必须分开**：错签/错钥/超大/过期/损坏 → `inbox_undeliverable` 审计 + undeliverable 回执并丢弃；暂时打不开的留在中继等。混为一谈会导致要么堆积垃圾、要么误扔好消息。
+- **★护栏模型必须钉死不可变快照**：`pinnedModel` 只收带日期的快照，**浮动别名直接拒**，且提供方回报的模型不一致或缺失时**护栏拒绝工作**——护栏被悄悄换成别的模型，等于审查形同虚设。
+- **判重**：`reefwire` 0 命中 · `autonomy tier` 0 命中 · `inbox_undeliverable` 0 命中 · `review approve` 0 命中 · `guard` 同族 12 处均为"护栏阈值先影子运行"，未涉及裁决三态与批准一次性。与 r1571A-3（第三方 UI 审批作用域三档）分工：那条讲**授权粒度**，本条讲**裁决顺序与批准消耗**。重叠约 15%。**提升层**：工作流（三级裁决与人审队列）／可复用 Skill（"批准一次性"与"模糊留位"两条通用门禁规则）。
+- 触发词：guard 三态、review 待批、approval applies once、自主度分级、护栏钉快照、出站失败入站滞留、inbox_undeliverable。
+
+## r1573C-2 · allowlist 批准不等于通配授权：递归求值的赋值、旧式算术参数、`NAME+=` 前缀与跨平台载荷都要单独过闸（来源：docs.openclaw.ai `releases/2026.11.4`，7,562 词，2026-12-24 r1573C 一手实拉；逐串命中 `Prevents recursively evaluated standalone assignments and legacy $[...] arithmetic arguments from passing on allowlist approval alone, prompts for commands starting with a NAME+=value environment assignment, and keeps Windows approvals for POSIX shell payloads one-time`）
+- **★白名单匹配的是"命令文本"，执行的是"求值后的行为"——两者不一致的地方就是逃逸面**。具体三类：
+  1. **递归求值的独立赋值**（`X=$(...)` 这类本身会再执行一次）**不能只凭 allowlist 放行**；
+  2. **旧式 `$[...]` 算术参数**同属求值面，不能靠"命令名在白名单里"过闸；
+  3. **以 `NAME+=value` 环境赋值开头的命令要单独提示**——前缀会改变后续命令的解析，不能被"首词匹配"掩盖。
+- **★跨平台载荷要按"一次性"处理**：Windows 上放行 **POSIX shell 载荷**的批准**必须 one-time**，不能沉淀成常驻规则——同一段文本在两种 shell 语义下不是同一件事。
+- **★判据**：审查一条待批命令时问三句——**它会不会再求值？会不会改环境？换平台语义是否等价？**任一为"是"，就不能走"白名单命中即放行"。
+- **★做法**：把 allowlist 命中降级为"初筛"，命中后仍对上述三类做二次判定；二次判定不通过就转人工提示（带出改写了什么），不要静默拒绝。
+- **判重**：`allowlist approval` 0 · `NAME+=` 0 · `arithmetic arguments` 0。与 §r1572A-1（固定检查先跑且不可覆盖）分工：那条讲**检查顺序**，本条讲**白名单本身的判据缺口**。重叠约 20%。**提升层**：工具（审批判据）／可复用 Skill。
+- 触发词：白名单不等于通配、递归求值赋值、`$[...]` 算术参数、`NAME+=` 前缀、跨平台载荷一次性。
+
+## r1578B-3 · 校验强度跟着读的深度走：按需查只验读到的部分，交付/恢复才验全档
+
+- 要点（来源：同上 `releases/2026.12.12`；逐串命中 `Finding a message or the latest reply in an archived conversation can be faster when it is near the end` / `These lookups verify only the parts they read` / `Full reads, restores and integrity checks still verify the entire archive` / `Rebuilding search skips message bodies from inactive branches when it can`）：同一份归档，"查一条消息"与"恢复整档"的校验成本应当差一个数量级，但结论的可信度不能混用。判据——**① 分级三档**：定位/查询只校验实际读到的片段；索引重建只处理活跃分支；全读、恢复、完整性检查必须校验全档；**② 报告必须写明本次是哪一档**，"检查通过"不带档位等于没说；**③ 不许拿低档结论顶高档要求**：按需查通过不能证明归档完整，重建索引跳过非活跃分支不能证明那些分支没坏。反例：用"抽查一条能打开"回答"归档是否完好"。**提升层：输出校验（校验深度与结论强度匹配）／工具（分级读取接口）**。触发词：完整性检查、抽查、按需读、跳过非活跃分支、结论强度。
+
+## r1579B-3 · 整批拒绝必须能定位条目（docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `cause the contradiction check to reject a whole batch` / `Review the flagged item before resubmitting`）：一致性/矛盾类检查常按“批复”结算：**一条命中，整批被打回**。判据——**① 拒绝必须带条目定位**（哪一条、命中哪条规则），否则重交只是把同一批再撞一次；**② 重交前先看被标记那条**，改正它而不是重写整批；**③ 一条“确实正确的修改”也可能触发矛盾检查**——校验的是批内一致性，不是单条真值，别把批拒绝读成“我的修改错了”；**④ 报告里要区分“整批拒绝”与“整批失败”**：前者是内容冲突（改内容），后者是系统错（重试）。反例：被打回就整批重发十次。**提升层：输出校验（批量拒绝的定位与语义）／工作流（重交前置检查）**。触发词：整批拒绝、矛盾检查、条目定位、重交、批内一致性。
+
+## r1588A-3 · 审计只用 ASCII 词法扫标识符会静默漏掉全中文工具名；补 metadata 不等于续期 attestation（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Fixes Policy audits skipping tool names written entirely in scripts such as Chinese. / Adding metadata alone does not renew an attestation. / Run `openclaw policy check` after updating tool declarations in `AGENTS.md`.`）
+
+- **漏审发生在词法层**：策略审计把「工具名」当作 `[A-Za-z0-9_-]` 一类 ASCII 词来扫，用中文等非拉丁脚本写的名字**整条被跳过**——不是告警而是当它不存在。
+- **修法的两步**：先给漏掉的名字补 owner / risk 元数据，再**重新审阅并接受**变更过的 attestation（attestation 是「我看过这版声明」的背书，不是校验和）。
+- **只加 metadata 不续期**：改了 `AGENTS.md` 里的工具声明后要跑 `openclaw policy check` 再接受；光填字段不会自动刷新 attestation。
+- **判据**：审计/清单的标识符匹配要按 Unicode 标识符并留一条非拉丁名的回归用例；凡是「声明变了要重签」的机制，把「加字段」与「重新接受」写成两个动作。**判重**：非 ASCII 工具名审计 0 命中 · attestation 0 命中。重叠约 15%。
+- **提升层**：工具（审计扫描覆盖）／工作流（声明变更后重签）。触发词：Policy audit、非拉丁工具名、attestation、policy check、AGENTS.md 声明。

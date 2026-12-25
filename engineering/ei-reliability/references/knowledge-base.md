@@ -310,9 +310,9 @@
 ## r1025B · 错误载荷随失败位置变形 · Code 节点七项输出硬上限与沙箱网络开关（来源：docs.n8n.io `build/flow-logic/handle-errors-gracefully.md` 5,551B / `e79c8586529e`、docs.dify.ai `nodes/code.md` 4,996B / `2f8003640e1f`，2026-12-02 r1025B 本轮 `.md` 实拉；逐串命中 `requires the execution to be saved in the database` / `Not present if the error is in the trigger node` / `WorkflowActivationError` / `CODE_MAX_STRING_LENGTH` / `Return larger numbers, such as very long IDs, as strings` / `every Code node fails with network is disabled` / `up to 10 automatic retries`；与 ed 6065 错误工作流装配分工——那条管"谁来接错误"，本条管"接到的载荷长什么样"）
 - **★错误工作流的载荷会随失败位置变形：触发器失败时 `execution.id` 根本不存在**：默认载荷是 `execution{ id, url, retryOf, error{message,stack}, lastNodeExecuted, mode }` + `workflow{id,name}`；但 `execution.id`/`url` 需要执行已落库，**主工作流触发器失败时工作流根本没执行，这两个字段缺失**；此时数据改由 `trigger{ name: "WorkflowActivationError", cause{...}, node{...}, mode: "trigger" }` 承载，`retryOf` 只在重试时出现。→ 判据：**用 `execution.id` 做告警去重/幂等键会在最该告警的那类故障上拿到 undefined**——错误处理分支要按"有没有 execution.id"分两条读法，缺失时改用 `workflow.id + trigger.timestamp + trigger.name` 组键；写死字段路径的解析器一定会在触发器故障时抛第二次错。
 - **★错误工作流可被多个工作流复用，但"主动失败"要走 `Stop And Error` 而不是抛异常**：同一个 Error Handler 可挂到任意多个工作流；要让流程在业务条件成立时失败并触发它，正规入口是 `Stop And Error` 节点（自定义 message/error object）。→ 判据：**"业务上不该继续"要用显式失败表达**——靠下游节点自然报错会把真实原因埋在无关节点的堆栈里；`Stop And Error` 让错误类型与信息可控，错误工作流拿到的 `lastNodeExecuted` 也指向它。
-- **★Code 节点有七项输出硬上限，超限是节点失败而不是截断；超长 ID 必须当字符串**：字符串 400,000 字符（`CODE_MAX_STRING_LENGTH`）、数字 ±9,223,372,036,854,775,807（原文明确 `Return larger numbers, such as very long IDs, as strings`）、小数 20 位、对象嵌套 5 层（object 输出实际可再深 3 层）、`array[string]` 30 项、`array[object]` 30 项、`array[number]` 1,000 项。→ 判据：**"处理 500 行的明细数组"会直接失败**——要么分页/分批，要么在 Code 里先聚合再输出；19 位订单号/雪花 ID 用数字会精度丢失或越界，进出 Code 一律按字符串。
-- **★沙箱网络是全局开关，关掉后每个 Code 节点都失败；重试上限 10 次、间隔最大 5 秒**：`SANDBOX_ENABLE_NETWORK` 默认 true，设 false 后每个 Code 节点报 `network is disabled, please enable it in the configuration`（不是个别请求失败）；`Retry on failure` 最多 10 次自动重试，可配间隔，最大 5000ms。→ 判据：**"所有 Code 节点一起挂"先查这个全局开关**，别逐个改代码；10 次 × 5 秒的重试预算要算进超时，否则重试还没用完工作流先被超时杀掉。
-- **提升层**：工具（错误载荷字段、Code 输出上限、沙箱开关）/ 工作流（错误分支双读法、分批与字符串化、重试预算）。触发词：execution.id 缺失、触发器失败、WorkflowActivationError、trigger.cause、retryOf、Stop And Error、CODE_MAX_STRING_LENGTH、400000、超长 ID 用字符串、嵌套 5 层、array 30 项、SANDBOX_ENABLE_NETWORK、network is disabled、重试 10 次 5000ms。
+- **★Code 节点有七项输出硬上限，超限是节点失败而不是截断；超长 ID 必须当字符串**：字符串 400,000 字符（`CODE_MAX_STRING_LENGTH`）、数字 ±9,223,372,036,854,775,807（原文明确 `Return larger numbers, such as very long IDs, as strings`）、小数 20 位、**`object` 输出内嵌套对象 3 层（arrays 不计层）**、**`array[string]`/`array[object]`/`array[number]` 各 500 项**（r1602C 校正：2026-12-25 现行官方页；旧记 5 层/30/30/1,000 已过时）。→ 判据：**"处理 500 行的明细数组"会直接失败**——要么分页/分批，要么在 Code 里先聚合再输出；19 位订单号/雪花 ID 用数字会精度丢失或越界，进出 Code 一律按字符串。
+- **★沙箱网络是全局开关，关掉后每个 Code 节点都失败；重试上限 10 次、间隔最大 5 秒**：`SANDBOX_ENABLE_NETWORK` 默认 true，设 false 后每个 Code 节点报 `network is disabled, please enable it in the configuration`（不是个别请求失败）；`Retry on failure` 最多 10 次自动重试，可配间隔，最大 5000ms。（r1602C 边界：现行云端 `code.md` 未再列 `SANDBOX_ENABLE_NETWORK`，是否仍存在未核实；已明示沙箱阻止文件系统访问与系统命令、仅预装包可导入，见 §r1602C-5。）→ 判据：**"所有 Code 节点一起挂"先查这个全局开关**，别逐个改代码；10 次 × 5 秒的重试预算要算进超时，否则重试还没用完工作流先被超时杀掉。
+- **提升层**：工具（错误载荷字段、Code 输出上限、沙箱开关）/ 工作流（错误分支双读法、分批与字符串化、重试预算）。触发词：execution.id 缺失、触发器失败、WorkflowActivationError、trigger.cause、retryOf、Stop And Error、CODE_MAX_STRING_LENGTH、400000、超长 ID 用字符串、嵌套 3 层、array 500 项（旧 5 层/30 项已校正）、SANDBOX_ENABLE_NETWORK（现行页未见，未核实）、重试 10 次 5000ms。
 
 ## r1025C · 迁移只重写四类引用（表达式引用放过）· HTTP 三超时与文件判定三级（来源：docs.n8n.io `n8n-packages/how-import-works.md` 29,753B / `29b1ee790455`、docs.dify.ai `nodes/http-request.md` 5,957B / `73b15ada5cd4`，2026-12-02 r1025C 本轮 `.md` 实拉；逐串命中 `rewrites four things through it` / `A reference set by an expression is left untouched` / `the cached display name ... isn't updated` / `Connect timeout` / `Read timeout` / `Write timeout` / `samples first 1024 bytes` / `ssl_verify`）
 - **★跨实例迁移只重写四类引用，表达式引用一律不动，子流程节点的缓存名也不刷新**：被重写的是①节点上的凭证 ID；②`Execute Workflow`/`Call n8n Workflow Tool`/`Workflow Retriever` 的子流程 ID——但**仅当节点是从列表里选工作流、不是用表达式指定**；③工作流设置里的错误工作流；④caller allowlist（逐元素，映射不到的原样保留）。不被重写的是**表达式设置的引用**（`n8n can't know what it evaluates to`）与**子流程节点上缓存的显示名**。→ 判据：**用表达式动态指子流程的工作流迁过去后会指向源实例的旧 ID**——这类必须在目标侧改表达式变量或换成列表选择；编辑器里看到旧名字不代表引用没换，别拿显示名当验收依据，验收要看节点实际 ID 与一次真跑。
@@ -1699,9 +1699,9 @@
 
 - **★错误工作流的载荷会随失败位置变形：触发器失败时 `execution.id` 根本不存在**：默认载荷是 `execution{ id, url, retryOf, error{message,stack}, lastNodeExecuted, mode }` + `workflow{id,name}`；但 `execution.id`/`url` 需要执行已落库，**主工作流触发器失败时工作流根本没执行，这两个字段缺失**；此时数据改由 `trigger{ name: "WorkflowActivationError", cause{...}, node{...}, mode: "trigger" }` 承载，`retryOf` 只在重试时出现。→ 判据：**用 `execution.id` 做告警去重/幂等键会在最该告警的那类故障上拿到 undefined**——错误处理分支要按"有没有 execution.id"分两条读法，缺失时改用 `workflow.id + trigger.timestamp + trigger.name` 组键；写死字段路径的解析器一定会在触发器故障时抛第二次错。
 - **★错误工作流可被多个工作流复用，但"主动失败"要走 `Stop And Error` 而不是抛异常**：同一个 Error Handler 可挂到任意多个工作流；要让流程在业务条件成立时失败并触发它，正规入口是 `Stop And Error` 节点（自定义 message/error object）。→ 判据：**"业务上不该继续"要用显式失败表达**——靠下游节点自然报错会把真实原因埋在无关节点的堆栈里；`Stop And Error` 让错误类型与信息可控，错误工作流拿到的 `lastNodeExecuted` 也指向它。
-- **★Code 节点有七项输出硬上限，超限是节点失败而不是截断；超长 ID 必须当字符串**：字符串 400,000 字符（`CODE_MAX_STRING_LENGTH`）、数字 ±9,223,372,036,854,775,807（原文明确 `Return larger numbers, such as very long IDs, as strings`）、小数 20 位、对象嵌套 5 层（object 输出实际可再深 3 层）、`array[string]` 30 项、`array[object]` 30 项、`array[number]` 1,000 项。→ 判据：**"处理 500 行的明细数组"会直接失败**——要么分页/分批，要么在 Code 里先聚合再输出；19 位订单号/雪花 ID 用数字会精度丢失或越界，进出 Code 一律按字符串。
-- **★沙箱网络是全局开关，关掉后每个 Code 节点都失败；重试上限 10 次、间隔最大 5 秒**：`SANDBOX_ENABLE_NETWORK` 默认 true，设 false 后每个 Code 节点报 `network is disabled, please enable it in the configuration`（不是个别请求失败）；`Retry on failure` 最多 10 次自动重试，可配间隔，最大 5000ms。→ 判据：**"所有 Code 节点一起挂"先查这个全局开关**，别逐个改代码；10 次 × 5 秒的重试预算要算进超时，否则重试还没用完工作流先被超时杀掉。
-- **提升层**：工具（错误载荷字段、Code 输出上限、沙箱开关）/ 工作流（错误分支双读法、分批与字符串化、重试预算）。触发词：execution.id 缺失、触发器失败、WorkflowActivationError、trigger.cause、retryOf、Stop And Error、CODE_MAX_STRING_LENGTH、400000、超长 ID 用字符串、嵌套 5 层、array 30 项、SANDBOX_ENABLE_NETWORK、network is disabled、重试 10 次 5000ms。
+- **★Code 节点有七项输出硬上限，超限是节点失败而不是截断；超长 ID 必须当字符串**：字符串 400,000 字符（`CODE_MAX_STRING_LENGTH`）、数字 ±9,223,372,036,854,775,807（原文明确 `Return larger numbers, such as very long IDs, as strings`）、小数 20 位、**`object` 输出内嵌套对象 3 层（arrays 不计层）**、**`array[string]`/`array[object]`/`array[number]` 各 500 项**（r1602C 校正：2026-12-25 现行官方页；旧记 5 层/30/30/1,000 已过时）。→ 判据：**"处理 500 行的明细数组"会直接失败**——要么分页/分批，要么在 Code 里先聚合再输出；19 位订单号/雪花 ID 用数字会精度丢失或越界，进出 Code 一律按字符串。
+- **★沙箱网络是全局开关，关掉后每个 Code 节点都失败；重试上限 10 次、间隔最大 5 秒**：`SANDBOX_ENABLE_NETWORK` 默认 true，设 false 后每个 Code 节点报 `network is disabled, please enable it in the configuration`（不是个别请求失败）；`Retry on failure` 最多 10 次自动重试，可配间隔，最大 5000ms。（r1602C 边界：现行云端 `code.md` 未再列 `SANDBOX_ENABLE_NETWORK`，是否仍存在未核实；已明示沙箱阻止文件系统访问与系统命令、仅预装包可导入，见 §r1602C-5。）→ 判据：**"所有 Code 节点一起挂"先查这个全局开关**，别逐个改代码；10 次 × 5 秒的重试预算要算进超时，否则重试还没用完工作流先被超时杀掉。
+- **提升层**：工具（错误载荷字段、Code 输出上限、沙箱开关）/ 工作流（错误分支双读法、分批与字符串化、重试预算）。触发词：execution.id 缺失、触发器失败、WorkflowActivationError、trigger.cause、retryOf、Stop And Error、CODE_MAX_STRING_LENGTH、400000、超长 ID 用字符串、嵌套 3 层、array 500 项（旧 5 层/30 项已校正）、SANDBOX_ENABLE_NETWORK（现行页未见，未核实）、重试 10 次 5000ms。
 
 ## r1025C · 迁移只重写四类引用（表达式引用放过）· HTTP 三超时与文件判定三级（来源：docs.n8n.io `n8n-packages/how-import-works.md` 29,753B / `29b1ee790455`、docs.dify.ai `nodes/http-request.md` 5,957B / `73b15ada5cd4`，2026-12-02 r1025C 本轮 `.md` 实拉；逐串命中 `rewrites four things through it` / `A reference set by an expression is left untouched` / `the cached display name ... isn't updated` / `Connect timeout` / `Read timeout` / `Write timeout` / `samples first 1024 bytes` / `ssl_verify`）
 
@@ -2854,3 +2854,227 @@
 - **★元数据缺失就报错，不回落最新版**：注册表数据缺失/不一致按错误处理，绝不静默 fallback 到 latest。
 - **判重**：库内 `降级` 多为模型/能力降级，`回执` 一处讲回执证明强度，`迁移` 讲数据迁移不涉及双向拒绝；本条四条纪律重叠 <30%。
 - **提升层**：工作流（升级与恢复纪律）/ 工具（schema 版本契约）。触发词：two-place schema version、refuse newer DB、no downgrade、single owner migration、receipt、restore not in place、crash resumes nothing、no fallback to latest。
+## r1571C-2 · 密钥状态要枚举成"故障态 → 动作"，且本地能力不该被远程故障拖死（来源：docs.openclaw.ai `cli/id`，1,440 词，2026-12-24 r1571C 一手实拉；逐串命中 `keys_missing` / `key_mismatch` / `binding_superseded` / `needs_link_code` / `Local access keeps working in all these cases` / `Do not unlink a v1 claw : that retires its name permanently` / `You cannot go back to v1 after the switch` / `Compare the address and kit ID with the downloaded file name. If either differs, cancel` / `Confirm within two minutes` / `rebind , reset , and unlink are refused over remote access or another network`）
+- **★状态不是"通/不通"，是四种可执行态**：`keys_missing`（密钥丢了）/ `key_mismatch`（密钥不是设备信任的那把）/ `binding_superseded`（目录里已登记更新的密钥——典型是恢复了旧备份或别人用了恢复套件）/ `needs_link_code`（新密钥待发布）。**每种状态配一句话动作**，而不是抛一个"认证失败"。
+- **★本地能力不随远程故障降级**：以上任一状态下**本地访问都继续可用**。远程通道坏掉要能定位到"只是远程坏了"，否则一次密钥问题会被误判成整机不可用。
+- **★不可逆操作要在入口处写死代价**：v1→v2 升级**不能回退**；**不要 unlink 一个 v1 实例**——解绑会让它的名字**永久退役**。判断顺序是"先确认还能不能回"，再决定要不要动。
+- **★升级等于全体重新认证**：所有远程设备必须重新登录并被批准、节点重新配对，成员角色保留但需要重新分配；新恢复套件要**核对地址与 kit ID 是否与下载文件名一致**，任一不符立刻取消；确认窗只有**两分钟**，超时重来。
+- **★高危动作不许远程做**：`rebind` / `reset` / `unlink` 在远程访问或另一个网络下**直接被拒**——必须在跑 claw 的那台机器上做，把"人在场"当作一道鉴权。
+- **★同名实例的接管有窗口**：旧机器上的网关不关，新副本会在 5 分钟内接管远程访问；切换期必须显式停旧，否则两个实例抢同一身份。
+- **判重**：`keys_missing` 0 命中 · `retires its name` 0 命中 · `不可逆` 12 处均为"删除/覆盖前备份"的一般纪律，未涉及"身份名永久退役" · `rebind` 0 命中。与 ei-reliability 既有"缺元数据就报错、不回落最新版"同族但不同层（那条讲 schema 版本，本条讲身份密钥）。重叠约 30%。**提升层**：工作流（凭据故障处置）／可复用 Skill（故障态枚举模板）。
+- 触发词：keys_missing/key_mismatch/binding_superseded、本地不降级、解绑即永久退役、两分钟确认窗、远程拒做 rebind。
+
+## r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw.ai `releases/2026.8.1/automations-and-scheduling`，4,525 词，2026-12-24 r1572C 一手实拉；逐串命中 `History separates whether an automation ran, whether its result was delivered, and whether the whole request completed` / `Work genuinely missed during a restart or clock change can return without reviving completed or retired jobs` / `connected tools keep only the authority captured when the automation was created or reauthorized, checked against current policy and availability each time it runs` / `share one configured capacity limit` / `skip local times that never occur, choose the first real occurrence when a local time repeats` / `Attempts with a durable terminal result do not replay`）
+- **★一次运行的状态是三件事，不是一件**：**跑了没** / **结果送达没** / **整个请求完成没**——三者分开记。把"跑了"当"成了"就会重复执行，把"送达失败"当"没跑"就会重复打扰。
+- **★catch-up 只回捞"真错过"的**：重启或改时钟期间**确实错过的时间点**、排队/延后项、改期的一次性提醒、**无终态**的中断一次性任务可以回来；**已有持久终态的尝试不重放**；已完成槽位、已删/退役任务、旧日程、被替换调度器的工作**一律保持退役**。判据：**回捞的准入条件是"没有终态"，不是"时间到了"**。
+- **★时区规则写死三条**：本地时间**永不发生**（夏令时跳过）→ 跳过；本地时间**重复出现**→ 取**第一次真实出现**；显式 offset 在重启后**继续遵守**。
+- **★容量是一口池子**：循环、一次性、手动、排队、重启补跑、退出时任务、命令、受限脚本**共用一个容量上限**；有空间才启动。**强制运行/编辑不会把循环任务从它的自然日程上拽走**。
+- **★连接工具的权限是"创建时快照 + 每次运行复核"**：只保留创建/重授权时捕获的权限，**每次运行都按当前策略与可用性再校验一遍**。授权不会因为一次成功而长期有效。
+- **★脚本成功后可做的四件事有边界**：可留**少量**状态、通知一个目标、唤醒主会话、请求稍后再查；同时受时间、工具调用数、节奏、状态四项上限，且可整体禁用。
+- **判重**：`catch-up` 17 处均为"补跑/补发"泛指 · `DST` 19 处均涉时区换算 · `durable terminal result` 0 · `capacity limit` 0 · `三态历史` 0。与既有"缺元数据就报错/不回落 latest"同族（都是"不许猜状态"），但本条补的是**运行历史三分与回捞准入**。重叠约 30%。**提升层**：工作流（调度语义与补跑）／可复用 Skill（"无终态才回捞"）。
+- 触发词：跑了/送达/完成三态、catch-up 准入、DST 三条规则、容量共池、权限快照每跑复核。
+
+## r1573C-3 · 策略变更与在飞工作冲突时要"明确拒绝"，不要挂住（来源：docs.openclaw.ai `releases/2026.11.4`，7,562 词，2026-12-24 r1573C 一手实拉；逐串命中 `Fixes Gateway startup failures when a database policy changes while old cleanup connections are still open` / `Conflicting policy changes are refused while work is active instead of hanging`）
+- **★冲突的终态是"拒绝 + 说明"，不是"等它自己好"**：有活动工作时收到与之冲突的策略变更，正确行为是**立刻拒收**并说明冲突；挂住会让启动、清理与下一次变更全部排队。
+- **★旧连接未关时的策略切换是启动失败的常见根因**：数据库策略变化与**旧清理连接仍打开**并存会导致启动失败——所以变更要在"连接收口"之后进行，或先拒收。
+- **★判据**：策略变更前问两句——**有没有在跑的工作？有没有未收口的旧连接？**任一为"有"，就拒收或等收口，不要静默排队。
+- **★反面教训**："拒绝"看起来不友好，但**挂住比拒绝更糟**：用户看到的是"没反应/起不来"，日志里却没有冲突原因。
+- **判重**：`策略变更` 29 处多为审计事件与文档翻译语境 · `conflicting policy` 0 · `old cleanup connections` 0。与 §r1572C-3（调度历史与回捞）分工：那条管**任务状态**，本条管**策略变更的准入**。重叠约 15%。**提升层**：工作流（变更门）／工具。
+- 触发词：策略变更冲突、明确拒绝不挂住、旧连接收口、启动失败根因、变更前置两问。
+## §r1574C-4 · 停机"失败"多半是宽限算错：按剩余清理预算结算，进程身份按 PID+归属核对（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `letting shutdown settlement use the remaining process cleanup budget` / `subagents take longer than one second to stop` / `a sidecar takes longer than five seconds to stop but finishes cleanly during final shutdown` / `refusing to scrub live workers owned by another process` / `a stale PID is reused during scrubbing`；全文见 `references/knowledge-base.md` §r1574C-4，本行仅留路由）
+- 要点：① 子进程/边车停止慢不等于重启失败，**结算要看剩余清理预算**，超过某个写死的秒数就判失败是错判源；② "最终干净退出"应算恢复成功，别把慢当死；③ 清理按身份核对——**PID 会被复用**，必须同时确认归属（owner/启动指纹），否则会清掉别人的活 worker，反过来又要能容忍"目标已退出"；④ 判据："这是超时还是没结算"。**提升层**：工作流（停机结算判据）／工具（进程身份核对）。触发词：清理预算、宽限期、sidecar 慢停、PID 复用、不杀他人 worker。
+
+## r1579A-2 · 在线备份失败先分“在变”与“已坏”（docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `retry when it settles` / `tries up to three times when logs change` / `hot rollback journal`）：热备失败时，"文件在变"和"库坏了"处理方式相反。判据——**① 先分类**：快照后被改动 → 重试；读不了/结构错 → 停服务修复，重试无意义；**② 重试有上限**（正常在线捕获最多三次），到上限仍被活动打断就**等它安静再试**，不是继续加压；**③ 有些副本在准备阶段遇日志变化仍然中止**（保留 database artifacts、处理 hot rollback journal 的），这是设计使然，别加无限重试；**④ 报告要写清"这次是抖过去了"还是"真坏了"**。反例：备份报错就当库损坏去修，或无限重试写满磁盘。**提升层：工作流（失败分类与退避）／工具（热备重试策略）**。触发词：在线备份失败、日志在变、重试三次、等安静、热回滚日志。
+
+## r1586A-4 · 被替换/已停止的 worker：旧请求要立即"已失效"，不许挂到超时（来源：openclaw releases 2026.12.14 §Models and Providers（PR #224283）；逐串命中 `Fixes requests to stopped model catalog workers timing out instead of failing promptly after the Gateway replaces the catalog on Node.js` / `failing promptly after the Gateway replaces the catalog`）
+
+- 资源被替换（目录重建、worker 停止）后，旧句柄上的请求必须有**失效标记**：直接返回"目标已失效，请重新获取"，而不是等 30s 超时。
+- 超时与失效是两种错误，混在一起会让人误判成"网络慢"，排障方向全错。
+- 实现顺序：替换时**先写失效标记再拆旧实例**；请求入口先查标记（O(1)），命中即 fail-fast。
+- 判据：故意触发一次替换，量旧请求的返回耗时——应在毫秒级失败，不是秒级超时。
+- 与 r1584B-1（句柄代重跑）分工：那条讲"换代号要重跑"，本条讲"旧代请求要立刻报失效"，重叠约 40%。
+- **提升层**：工具（资源生命周期）／工作流（排障：先分超时还是失效）。触发词：stopped worker、replaced catalog、fail promptly、stale handle。
+
+## r1587B-6 · 工作中追加 follow-up：工具跑完只补缺失的回复，已完成动作不重做（来源：openclaw releases 2026.12.11 §Messaging；逐串命中 `Fixes a missing answer when you send a follow-up while an agent is working. Once the tools finish, OpenClaw can ask for the missing reply without repeating completed actions`）
+
+- **agent 干活期间用户追加一句 follow-up，工具跑完后前一条答复发出、follow-up 却没有下文**：修复做法是让 OpenClaw 为缺的回复再问一次，同时**不重复已经完成的动作**。
+- **规则**："已完成的动作"与"待回答的轮次"分开记账；补答走只补回答的路径，重放只允许无副作用的推理步骤，带副作用的工具调用一律不重发。
+- **判据**：跑一个含写操作的回合，期间追加 follow-up；断言写操作只出现一次，且两条消息都得到回答。
+- **与"终态不重跑"条分工**：r1586C-1／终态条管落盘与重启恢复；本条管同进程在飞回合的补答路径，重叠约 45%。
+- **提升层**：工作流（回合队列）／可复用 Skill（补答检查）。触发词：follow-up while working、missing answer、不重复已完成动作、补答不重跑。
+
+## r1587C-5 · 长会话摘要慢不要记成定时任务卡死——耗时归因要分开算（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops scheduled jobs from being marked as stalled just because OpenClaw took a long time to summarize a conversation that grew too large for the model`）
+
+- **被标 stalled 的原因只是“会话涨到超出模型上限、摘要花了很久”**——这是外围步骤慢，不是任务卡住。误判会把正常任务杀掉重试。
+- **规则**：stalled 只看任务自身的推进（心跳/步骤进度）；外围辅助（摘要、索引、压缩）的耗时单列，不计入停滞判定。
+- **判据**：构造一个超大会话导致摘要慢的用例，任务不得被标 stalled。
+- **提升层**：工具（看门狗归因）／可复用 Skill（stalled 判定）。触发词：stalled、summarize conversation、slow、误判卡死、耗时归因。
+
+## r1589A-1 · 重启恢复时在飞的工具要等结果，不立刻判缺失（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Lets Codex tasks resume after a Gateway restart when a tool was still running` / `Finalizing the turn can take until the tool finishes or the existing deadline expires`）
+
+- **事实**（#231477）：Gateway 重启时若一个工具还在跑，恢复的 Codex 任务会**等它的结果**，而不是立刻当成 missing；收尾可以一直等到工具结束，或等到原有截止期限到点。
+- **★判据：已发出但未返回的工具调用，恢复时属于「仍在执行」而不是「丢失」**。把它当 missing 立刻宣布失败或重发，会带来两种坏结果：用户收到假失败，或者同一副作用被执行两次。正确状态机：`pending → (result | deadline)`。
+- **与既有条分工**：§r658C-6 说 gateway 通用层「没有逐工具调用的重启检查点、未决投递以 unknown outcome 退休」；本条是 Codex 运行时给自己的在飞工具**补了一条等待通道**——有明确可等的结果就等，等不到仍按原 deadline 收口；两条不矛盾，别拿本条去承诺通用层可恢复。
+- **判重**：`in-flight tool` 0 命中；`treating it as missing` 0 命中。与 r1588A-4（失权停跑在飞委派）分工：那条讲失权要停，本条讲未失权时要等。
+- **提升层**：工作流（恢复语义）／工具（在飞调用状态）。触发词：restart recovery、in-flight tool、treating it as missing、deadline。
+
+## r1589B-1 · 备份模型可从已完成结果续跑，但结果未知的动作不交接（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets a configured backup model continue from recorded results when the first model stops responding after finishing its work` / `OpenClaw won’t hand off an action whose outcome is unknown` / `chat asks you to check what already finished before continuing`）
+
+- **事实**（#230394）：第一个模型做完一部分工作后不再响应时，配置好的备份模型可以**从已记录的结果**继续。OpenClaw **不会交接一个结果未知（outcome is unknown）的动作**。若所有模型都沉默，聊天会请用户先核对「已经完成了什么」再继续。stop 请求或到期的 run 限额仍会结束任务。
+- **★判据：交接（handoff）的输入只能是「已记录的结果」**；状态为「已发出、结果未知」的动作不得交给接手方重做（否则可能双执行）。所有承接方都沉默时，把「请先核对已完成项」交给用户，而不是自行猜。
+- **判重**：与 §r658C-7（派发三态 OUTCOME_UNKNOWN）重叠约 40%：那条讲派发/变更的归因，本条讲模型交接时的「可续=已记录 / 不续=未知」+ 全沉默的退出。→ 增量 ≥60%。
+- **提升层**：工作流（交接协议）／工具（结果记录边界）。触发词：backup model、hand off、outcome unknown、recorded results。
+
+## r1589C-2 · 一次性本地 agent 超时：保留已完成答案，但退出码必须非零并提示先查已完成（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Keeps the finished answer when a one-time local agent run times out waiting for commands.` / `The command line still reports the timeout and warns that results are missing.` / `Check what completed before rerunning commands.`）
+
+- **事实**（#230660）：一次性本地 agent 跑（`openclaw agent --local` / `openclaw agent exec`）等命令等到超时时，**保留已完成的那份答案**；命令行仍以非零退出并警告「结果有缺失」（`--local` 退 1、`exec` 退 2）。要等更久调大 `--timeout <seconds>`。原文提醒：重跑前先查已经完成了什么。
+- **★判据：超时不是「无输出」——答案照给、退出码照非零、警告照说缺，三者同时成立**。脚本按退出码判失败，人按保留下来的答案接着做；**重跑前先查已完成项**（防重复执行）。
+- **提升层**：工作流（超时三态输出）／工具（CLI 退出码契约）。触发词：one-time local agent、times out waiting for commands、exits code 1/2、--timeout、Check what completed before rerunning。
+
+## r1590A-2 · 网络切换后「就绪」的 socket 要主动探活：15 秒无消息即重连（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes Android Gateway connections appearing ready while silently dropping traffic after a network change.` / `reconnects if no message arrives within the normal 15-second timeout.`）
+
+- **事实**（#216042）：Android 网关连接在网络变化后看起来 ready 却会静默丢流量；现在网络可用时会主动探活 ready socket，若在正常 15 秒超时内没收到消息就重连。
+- **★判据：「连接 ready」不是活性证据**——网络变化后必须用「在 N 秒内真的收到消息」做探活（超时=正常超时）；探不到就重连，不要等下一次请求失败。
+- **提升层**：工具（连接活性探测）／工作流（移动端恢复）。触发词：silently dropping traffic、network change、probe ready sockets、15-second timeout。
+
+## r1590C-4 · 取消或超时后迟到的 DNS 完成不得再发起 HTTP 或写缓存（来源：openclaw releases 2026.12.8 §Browser and Computer Use；逐串命中 `Fixes SearXNG web searches hanging past caller cancellation or `tools.web.search.timeoutSeconds` during slow endpoint DNS resolution, preventing late DNS completions from starting HTTP requests or writing cache entries.`）
+
+- **事实**（#213814）：SearXNG 搜索在慢 DNS 解析期间超过调用方取消或 `tools.web.search.timeoutSeconds` 还会挂着；修后迟到的 DNS 完成既不能启动后续 HTTP 请求，也不能写缓存条目。
+- **★判据：异步链路每个后续步骤前都要复查取消/超时标志（迟到的完成=没发生）**——不发起副作用（请求、缓存写），并让超时预算贯穿 DNS 阶段。
+- **提升层**：工作流（超时穿透异步阶段）／工具（迟到完成的栅栏）。触发词：slow DNS resolution、timeoutSeconds、late DNS completions、cache entries。
+
+## r1591A-3 · 一次性运行正常退出：先等同作用域的台命令跑完（原 deadlines 内）再清理，不碰独立服务与被收养会话（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes one-shot `openclaw agent --local` runs terminating in-flight background `exec` commands on normal exit, waiting for same-scope commands to finish within their existing deadlines before cleanup while leaving independent services and adopted sessions untouched.`）
+
+- **事实**（#216731）：一次性 `openclaw agent --local` 正常退出时会把在飞的后台 `exec` 命令一并终止；修后退出前先等同作用域（same-scope）的命令在各自既有 deadline 内跑完再清理，独立服务与被收养（adopted）的会话不动。（注：旧条 r966B2-6 记录的是「运行结束不等后台命令」的旧行为，本条是其更新。）
+- **★判据：退出清理的作用域要按「同作用域」划线**——只回收自己这个作用域起的后台命令，且等到它的期限再收；不属于自己的服务/会话一律不碰。
+- **提升层**：工作流（退出收尾）／工具（进程作用域）。触发词：one-shot、normal exit、same-scope、existing deadlines、adopted sessions。
+
+## r1591B-3 · 重启恢复要宽进严告：会话库忙时也多恢复一些，确实恢复不了（缺重启历史）就明确显示「中断」提示（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Helps more active chats resume after a Gateway restart when the session database is busy. Chats that cannot resume because restart history is missing now show an interruption notice.`）
+
+- **事实**（#217796）：Gateway 重启后、会话库正忙时，现在能让更多活跃会话恢复；因缺少重启历史而恢复不了的会话，会显示一条中断（interruption）提示。
+- **★判据：恢复要么成功、要么明说中断**——不能让会话静默消失；恢复逻辑本身要对「库忙」有容错（尽量多恢复），实在恢复不了也必须给信号。
+- **提升层**：工作流（重启恢复）／工具（恢复失败提示）。触发词：active chats resume、session database is busy、restart history、interruption notice。
+
+## r1591B-5 · 修完旧会话别抢着重开数据库：句柄重开太早会让整次更新回滚，要等修复落定（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes updates rolling back when Doctor tried to reopen the agent database too soon after repairing older sessions.`）
+
+- **事实**（#211786）：Doctor 修完旧会话后过快地重开 agent 数据库，会让更新回滚；修后要等修复落定再重开。
+- **★判据：「修完」与「可重开」之间要有确认**——修复动作与重新打开句柄分开；没等修复落定就重开，等于把半成品状态读进来，把一次本可成功的升级搞回滚。
+- **提升层**：工作流（修复—重开顺序）／工具（数据库句柄生命周期）。触发词：reopen the agent database、too soon、repairing older sessions、updates rolling back。
+
+## r1592B-5 · 服务端要的等待比剩余重试预算还长就别硬重试：提前停手，改走 fallback（来源：openclaw releases 2026.12.12 §Memory（PR #222204）；逐串命中 `asks for a longer wait than the time left for retries / Search can try its fallback instead`）
+
+- **事实**（#222204）：当 embedding provider 要求的等待（retry-after）比剩余的重试时间还长时，记忆搜索与索引不再「太早」重试；搜索可改走 fallback。
+- **★判据：retry-after > 剩余预算 ⇒ 这次重试注定白等，应立即放弃重试并降级**——把「等多久」和「还剩多久」放在一起比，而不是机械重试抢时间。
+- **提升层**：工作流（退避与降级）。触发词：longer wait than the time left for retries、retry-after、embedding provider、try its fallback。
+
+## r1592C-3 · 任务恢复后 run ID 会变：按原始 task ID + 精确会话身份找最新 run，且只许查自己有读权的留存 run（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #217207）；逐串命中 `even if the run ID changes / requires the original task ID and exact session identity / retained runs in sessions they own and can read`）
+
+- **事实**（#217207）：worker 任务恢复后 run ID 可能变；插件用 `runtime.subagent.getCurrentExecution` 查最新 run 时，要交**原始 task ID + 精确的 session 身份**；只能查自己拥有且可读的会话里的留存 run。
+- **★判据：跨恢复追踪的稳定句柄是 task ID，不是 run ID**——run ID 会换代；同时身份校验要精确到 session，权限按「自有可读」收口。
+- **提升层**：工具（任务追踪接口）／工作流（恢复后对账）。触发词：run ID changes、getCurrentExecution、original task ID、exact session identity、retained runs。
+
+## r1593A-5 · 明确被拒的查询停止自动重试，除非服务端显式要求再试（来源：openclaw releases 2026.12.15 §Web UI（PR #215066）；逐串命中 `stops retrying invalid or denied chat lookups unless the Gateway asks it to try again`）
+
+- **事实**（#215066）：Sessions 侧栏对**无效或被拒（invalid or denied）的对话查询停止重试**，除非 Gateway 明确要求它再试一次；同时在父对话出现或变化时刷新整棵树。
+- **★判据：拒绝态不是瞬时故障，别拿退避重试去磨**——① 只有「可恢复的瞬时错误」才配自动重试；invalid/denied 是确定性回答，重试只会刷请求；② 主动权留给服务端：服务端说 retry 才 retry；③ 但父对象变化属于「图变了」，应当刷新，不是重试原查询。
+- **提升层**：工具（查询重试策略）/ 工作流（拒绝态处置）。触发词：stops retrying invalid or denied、unless the Gateway asks、invalid vs transient、拒绝不重试。
+
+## r1593B-3 · 召回超时降级：跳过多余历史拷贝，报告被跳过的查找或缺失的 pinned index（来源：openclaw releases 2026.12.15 §Memory（PR #221895）；逐串命中 `When Knowledge recall runs out of time, OpenClaw skips unnecessary chat history copies and reports skipped lookups or a missing pinned index instead of another timeout`）
+
+- **事实**（#221895）：Knowledge 召回**时间用尽时**，会**跳过不必要的聊天历史拷贝**，并**报告被跳过的查找（skipped lookups）或缺失的 pinned index**，而不是再报一次超时。
+- **★判据：超时后的降级要「省掉可省的，说清没查的」**——① 先砍不影响的拷贝/复制；② 被跳过的查找必须**显式报告**，让调用方知道结果不完整、缺的是哪类索引；③ 「又超时一次」不提供信息量，报告缺口才有。
+- **提升层**：工作流（超时降级）/ 输出校验（不完整要明示）。触发词：Knowledge recall runs out of time、skips unnecessary chat history copies、skipped lookups、missing pinned index。
+
+## r1593C-4 · IMAP watcher 对超 1 MiB 邮件告警并跳过，原件留邮箱不自动重试，让后续邮件先进来（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #223830）；逐串命中 `The IMAP watcher warns and skips messages reported over 1 MiB so later mail can arrive, leaving the originals in your mailbox without automatically retrying them`）
+
+- **事实**（#223830）：IMAP watcher 对**报告超过 1 MiB 的邮件**给出警告并**跳过**，好让**后面的邮件能进来**；原件留在邮箱里，**不自动重试**。
+- **★判据：单条毒丸不许堵死整条队列**——① 超限条目明确告警+跳过，先保后面的正常消息；② 原件保留在源头，不删不改，人可事后处理；③ 不自动重试确定性超限（重试只会再堵一次）。
+- **提升层**：工具（邮件监听）/ 工作流（毒丸隔离）。触发词：IMAP watcher、skips messages reported over 1 MiB、so later mail can arrive、leaving the originals、without automatically retrying。
+
+## r1594A-2 · 配置改动保存后不影响活动设置也要确认成功，不能拖到 CLI 超时（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #223967 / #219287）；逐串命中 `confirms saved configuration edits that leave active settings unchanged / instead of letting the CLI time out`）
+
+- **事实**（#223967）：Gateway 会确认「已保存但没改变活动设置」的配置编辑并回执成功，而不是悬着直到 CLI 超时。同段 #219287：迁移大量重复 ID 的 legacy agent 列表时跳过重复名字检查，不改每个 agent 最终拿到的 ID。
+- **★判据：无变更的保存也是成功，不是沉默**——① 幂等保存（写入了但值没变）必须回执确认，否则调用方只能等到超时并把成功误判成失败；② 「没变」≠「没执行」，回执要说清楚；③ 超时是通信失败的信号，不能被拿来代表「没事发生」。
+- **提升层**：工作流（保存回执语义）/ 工具（CLI 超时治理）。触发词：confirms saved configuration edits、leave active settings unchanged、instead of letting the CLI time out、幂等保存。
+
+## r1594B-1 · 可选严格循环检测抓「乱序重复行」，重复恢复可从已保存工具结果再试一次（来源：openclaw releases 2026.12.15 §Models and Providers（PR #217857 / #217861）；逐串命中 `catches repeated lines even when their order changes / try once more from saved tool results / repetitionGuard / repetitionRecovery`）
+
+- **事实**（#217857/#217861）：内置 agent 可选更严格的循环检测：重复行**顺序变了**也能抓到，但可能误伤有意重复。另有独立开关：若重复在回答前被拦下，允许模型**从已保存的工具结果再试一次**（多一次请求，可能更贵）。`params.repetitionGuard=aggressive`（默认 `standard`）；`params.repetitionRecovery=continue-once`（默认关）。
+- **★判据：抓「重复」不能只看原样复现**——① 乱序重复同样是空转，严格模式要能识别；② 严格必有误伤（合法重述/清单），做成 opt-in、默认温和档；③ 被拦后给一次「从已有工具结果续答」的机会，不重跑工具，但要点明可能增费；④ 恢复最多一次，防无限续命。
+- **提升层**：工具（循环护栏参数）/ 工作流（卡死恢复）。触发词：repetitionGuard aggressive、repetitionRecovery continue-once、repeated lines order changes、try once more from saved tool results。
+
+## r1595A-2 · 非法 agent ID 直接报错，不许静默回落 main（否则会删错它的 transcript）（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #221761）；逐串命中 `Rejects invalid agent IDs such as --- / instead of silently selecting main and risking deletion of its transcripts`）
+
+- **事实**（#221761）：列出或清理会话时遇到 `---` 这类非法 agent ID 会**拒绝**，不再静默选中 `main` 而冒删掉 main 转录的风险；要先用 `openclaw agents list` 查正确 ID。
+- **★判据：解析失败 ≠ 用默认值**——① 目标参数非法时必须报错并给出查正确 ID 的方法；② 静默回落默认对象，在「列出」时是误导，在「清理/删除」时就是误删；③ 默认值只用于「没提供」，不用于「提供了但无效」。
+- **提升层**：工作流（参数解析安全）/ 工具（ID 校验）。触发词：invalid agent IDs、silently selecting main、risk deletion of its transcripts、agents list。
+
+## r1595C-3 · 服务器要求等待超过重试上限：直接报错，别提前重试（来源：openclaw releases 2026.12.12 §Other Bug Fixes（PR #221972）；逐串命中 `retrying too soon when a server asks OpenClaw to wait longer than the retry limit allows / The request returns an error instead`）
+
+- **事实**（#221972）：当服务器要求等待的时间**超过了重试上限**允许的范围，请求不再「提前」重试，而是直接返回错误。
+- **★判据：等不起就别假装能等**——① 服务端给的 Retry-After 超过自己的重试上限时，提前重试=白打一次还可能再挨罚；② 直接报错把「要等多久」交回调用方决定；③ 重试策略要尊重服务端告知的等待下限。
+- **提升层**：工作流（重试边界）/ 工具（退避策略）。触发词：wait longer than the retry limit allows、retrying too soon、returns an error instead。
+
+## r1596A-4 · 重试防重靠回执 ID：同输入复用同一请求 ID；回执可能丢就在首次调用先带 ID（来源：openclaw releases 2026.12.18 §Memory（PR #223149）；逐串命中 `To retry without creating a duplicate, reuse the ID from the receipt with identical input. If the receipt might be lost, supply an ID on the first call and reuse it`）
+
+- **事实**（#223149）：Knowledge 在 agent 漏传 request ID 时拒收；**要重试又不产生重复**，须用回执里的 ID 配同输入重发；**回执可能丢**的场景，就在**第一次调用**时自带 ID 并在重试时复用。
+- **★判据：幂等键要么从回执拿、要么开局给**——① 同一次写入的重试共用同一个请求 ID，服务端才能去重；② 等回执再重试有窗口期（回执没到就不知道 ID）→ 高风险写入首调自带生成的 ID；③ 换 ID = 新建一条，不是重试。
+- **提升层**：工具（幂等调用）/ 工作流（重试协议）。触发词：request ID from the receipt、retry without creating a duplicate、identical input、supply an ID on the first call。
+
+## r1596B-5 · 失败计数按「原因」重置：换个措辞的同一拒绝不重置计数、也不触发额外告警（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #223197）；逐串命中 `displayed failure count restarts when the cause changes / New wording for the same refusal does not reset the count or trigger an extra alert`）
+
+- **事实**（#223197）：被拦的定时动作会在提示里说明**为什么被拦、下一步怎么做**；展示的**失败计数在原因变化时清零**；**同一拒绝换了个措辞**不重置计数，也不触发额外告警。
+- **★判据：去重键用原因而不是文案**——① 告警文案会改版，拿文案当 key 会让同错反复刷屏；② 原因变了=新问题，计数从头计；③ 别让「换句话说同一件事」骗过防抖。
+- **提升层**：工具（告警防抖 key）/ 输出校验（错误归因）。触发词：failure count restarts when the cause changes、New wording for the same refusal、does not reset the count or trigger an extra alert。
+
+## r1597A-6 · 模型请求前被临时阻塞才自动重试：3 次、间隔 2 分钟（来源：openclaw releases 2026.12.18 §Web UI（PR #228039）；逐串命中 `Retries an Activity recap up to three times at two-minute intervals if busy plugin storage blocks it before the model request. You don’t need to send another message.`）
+
+- **事实**（#228039）：Activity 回顾在**模型请求发出之前**就被「插件存储忙」挡下时，会**自动重试最多 3 次、每次隔 2 分钟**，不需要用户再发一条消息。
+- **★判据：区分"请求前被挡"与"请求已发"**——① **请求还没发出去**（本地存储忙/锁占用）才适合静默自动重试：3 次 × 2 分钟；② 请求已发/结果未知**不可盲重试**（防重复副作用）；③ 重试耗尽仍失败才上报，并说明「已自动重试 3 次」；④ 用户不必为同一件事重复触发。
+- **提升层**：工具（本地队列重试）/ 工作流（免重复触发）。触发词：Retries an Activity recap up to three times at two-minute intervals、blocks it before the model request、don’t need to send another message。
+
+## r1599A-5 · 可选记忆与知识查找合计等待封顶 1 秒/回合（含重试），超时就无上下文作答（来源：openclaw releases 2026.12.12 §Memory（PR #219440）；逐串命中 `Limits the combined wait for optional project memory and Knowledge to one second per chat turn, including retries.` / `If a lookup takes longer, the model may answer without that context.`）
+
+- **事实**（#219440）：可选的项目记忆与 Knowledge 查找，**每回合合计最多等 1 秒，重试时间也算在内**；超过 1 秒时模型可以**不带这份上下文**直接回答。
+- **★判据：可选依赖要有共享硬预算，且预算含重试**——① 多路可选召回共用同一个 deadline，不是每路各 1 秒；② 超时后不再用重试把预算撑破；③ 超时是降级不是失败，回复可照常给，只注明未带入该上下文。
+- **★反面**：把可选记忆当必选项，串行等 3 个 1 秒再加 retry，用户每轮先卡几秒才看到回答。
+- **提升层**：工作流（可选上下文预算）/ 工具（超时降级）。触发词：combined wait、optional project memory、one second per chat turn、including retries、answer without that context。
+
+## r1599B-4 · 秒断重连要退避；连接稳定后才恢复「立即重试」（来源：openclaw releases 2026.12.12 §Native Apps（PR #193285）；逐串命中 `Android spaces out reconnect attempts when the Gateway repeatedly connects and drops within seconds.` / `After a stable connection, it still retries immediately.`）
+
+- **事实**（#193285）：Android 在 Gateway **反复连上几秒又断**时会拉长重连间隔；一旦连接**稳定**，仍保持立即重试。
+- **★判据：重连退避的复位条件是「稳定存活一段时间」，不是「连接成功」**——① 连续秒断 → 逐步拉长重连间隔；② 只有连接稳定后才清零退避；③ 稳定后再掉线第一次立即重连，不要永久保留长等待。
+- **★反面**：一连上就重置退避，于是每几秒重连刷屏；或反过来掉线一次就永久退避。
+- **提升层**：工作流（连接退避）/ 工具（稳定窗口判据）。触发词：spaces out reconnect attempts、connects and drops within seconds、stable connection、retries immediately。
+
+## r1600A-5 · 多库联合检索一损俱损：任一库检索失败就不返回部分结果并终止本次运行（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `If retrieval fails for any selected knowledge base, the node returns no partial results and the current run stops`）
+
+- **事实**（Dify Knowledge Retrieval node 文档，2026-12-25 实拉）：**只要所选知识库中任意一个检索失败，节点不会返回部分结果，且当前运行直接停止。**
+- **★判据：多库联合检索是原子 all-or-nothing，不是容错汇总**——① 多库组合会引入单点：任一库故障/权限不足，连其他健康库的命中一起没了，并且整轮运行停；② 需要「坏一个也能带部分证据继续」时，**别把多库塞同一节点赌它部分成功**，要拆成独立检索节点/加错误处理分支再合并，并显式记录缺了哪个库；③ 依赖联检的流程要给该节点配错误分支或默认值，避免一库抖动打断整轮；④ 别在验收里用「通常只挂一个刚入库的库测试」掩盖跨库故障面。
+- **★反面**：把 5 个部门库放一个节点，指望坏 1 个仍返回另 4 个 → 实际空手且运行终止；故障复盘时误以为「至少命中了一部分」。
+- **提升层**：工作流（故障语义与分支设计）／执行可靠性（all-or-nothing 边界）。触发词：no partial results、any selected knowledge base、retrieval fails、current run stops。
+
+## r1600C-3 · 停用外援是可逆的停新闸：新调用与在飞节点失败但已发出的任务可继续跑，重启用不必重新发布（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Until you enable it again, its nodes fail in published apps and in runs already under way` / `Tasks already sent can keep running` / `Once you enable it again, its nodes work as before, with no need to republish`）
+
+- **事实**（Dify external-agents 文档 §Disable or Delete an Agent，r1600-C 实拉）：**Disable agent** 暂停该 agent：重新启用前，**已发布应用里的节点、以及已在进行的运行中节点都会失败**；编辑器里使用它的工作流无法运行也无法发布；**但已经发送出去的任务可以继续运行**。重新启用后节点如常工作，**无需重新发布**。
+- **★判据：停用是「停新」放大器，不是「撤销已发」**——① 停用立即挡住新调用并让在飞运行里的该节点失败，适合当可逆熔断；② **已发出的任务仍在对方那边跑**，副作用与计费可能继续，需要单独去对方侧取消/等待；③ 停用期间编辑态工作流不能运行/发布，发布流水线要预期被挡；④ 恢复成本低（启用即恢复、不用重发），所以优先停用而非删除。
+- **★反面**：以为 Disable 等于全部取消 → 对方仍在执行、仍扣费；为了「停一下」直接删除（见 r1600C-4）失去可逆性。
+- **提升层**：可靠性（可逆熔断语义）／工作流（停新与取消的区别）。触发词：Disable agent、runs already under way、Tasks already sent、no need to republish。
+
+## r1600C-5 · 知识库请求到限流后 agent「带空结果继续」而不是失败：这是静默降级为无检索作答（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Each search counts toward it, and once it's reached, the agent carries on without the results instead of failing`）
+
+- **事实**（Dify build new-agent 文档 §Knowledge Retrieval 排障，r1600-C 实拉）：文档提示排查知识库没命中时要检查**工作区是否已达知识请求速率上限**——**每次搜索都计数，到限后 agent 会不携带检索结果继续作答，而不是报错失败。**
+- **★判据：限流降级为「无检索照常回答」是最危险的一类静默失败**——① 没有异常、没有空结果报错，模型靠自身先验生成听起来正常的答案，用户与上游都以为查了知识库；② 把「本次是否实际拿到检索结果」作为显式信号暴露给调用方/日志（命中数=0 或限流标记），否则无法区分有据与无据；③ 监控工作区限额消耗并为限流设计退避/缓存/提示「暂无法检索」，不要把失败改成静默降质；④ 排障时若答案偏离知识库，先查限额再看内容。
+- **★反面**：限流高峰期一批回答全无引用却照常发布；复盘只看错误日志一切正常，因为系统从不上报「知识库没用上」。
+- **提升层**：可靠性（静默降级）／工作流（缺失证据必须显式）。触发词：knowledge request rate limit、carries on without the results、instead of failing、knowledge base。
+
+## r1602C-5 · 校正：Dify Code 节点现行输出上限为嵌套 3 层、数组各 500 项（旧记 5 层/30/30/1,000 已过时）· 隔离沙箱禁文件系统与系统命令 · 仅预装包可导入（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/code.md，5,009B / 73709644ba54；逐串命中 `Nested objects inside an object output` / `3 levels (arrays don't count)` / `500` / `blocks file system access and system commands` / `A standard set of packages is pre-installed` / `Imports outside that set will fail at execution time`；校正 r1025B 旧记 4,996B / 2f8003640e1f）
+
+- **现行官方表（任一超限即节点失败）**：String length **400,000 字符**；Numbers **±9,223,372,036,854,775,807**（更长数字/长 ID 以字符串返回）；Decimal places **20**；**`object` 输出内嵌套对象 3 层（arrays 不计层）**；**`array[string]`、`array[object]`、`array[number]` 各 500 items**。
+  → 校正：r1025B 旧条写"对象嵌套 5 层、array[string] 30、array[object] 30、array[number] 1,000"；本次 2026-12-25 实拉现行页为 3 层与各 500，KB 两处旧值已同步改正。判据：**处理 500 行以内数组可行，超 500 必须分页/分批或先在 Code 里聚合；19 位订单号/雪花 ID 一律字符串**。
+- **沙箱隔离范围与依赖**：Code 在隔离沙箱运行，**阻止文件系统访问与系统命令**；Python 与 JavaScript 都支持外部依赖，但沙箱**只预装一组标准包，集外 `import`/`require` 在运行时失败**。→ 判据：**不要把 Code 当通用 Python 环境**——读写本地文件、跑 shell 都不行；用 numpy/pandas/requests/lodash 等前先确认在预装集，集外依赖会到运行时才报错。重试仍是最多 10 次、间隔上限 5000ms（旧 r1025B 已记）。
+- **边界说明**：旧 r1025B 引用的自托管页 `SANDBOX_ENABLE_NETWORK` 开关未出现在本次云端 `code.md` 页；是否仍存在、默认值是否变化**未核实**，云端个人使用时不要依赖在 Code 内任意出网，联网取数优先走 HTTP Request 节点。
+- **提升层**：工具（输出上限、沙箱边界）／工作流（分批、依赖自检）。
+- 触发词：Code 节点输出上限 2026-12、嵌套 3 层、array 500、旧记 30/1000 过时、object nested 3 levels arrays don't count、blocks file system access and system commands、pre-installed packages、Imports outside that set fail、SANDBOX_ENABLE_NETWORK 未核实。

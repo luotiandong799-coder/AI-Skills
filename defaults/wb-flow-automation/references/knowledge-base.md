@@ -561,6 +561,202 @@
 - 独点2：Watermark(t) 表示不再期望时间戳 ≤t 的事件；算子取所有输入水印最小值推进，窗口在水印越界时触发；bounded-out-of-orderness 是有界乱序常用策略，水印越激进延迟越低但结果越不完整
 - 独点3：迟到数据默认丢弃，可用 allowed lateness＋侧输出兜底并重发更新；与 CUSUM/PELT 等离线变化点不同，水位线是流式完整性契约，需在延迟、完整性与状态保留间权衡
 - 来源标注（2026-12-23）：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584；https://nightlies.apache.org/flink/flink-docs-release-1.11/zh/learn-flink/streaming_analytics.html；https://nightlies.apache.org/flink/flink-docs-release-2.0-preview1/zh/docs/libs/cep；http://milvus.org.cn/ai-quick-reference/how-do-streaming-systems-handle-outoforder-data ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## §r1576B-2 · 周期任务跑满五轮才复查，改动须人确认且明说成本（全文见 `references/knowledge-base.md` §r1576B-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Reviews can start after five runs and may cost money` / `When it finds an improvement, it shows you a suggestion` / `Nothing changes unless you agree`）：定时/周期任务的自我优化有**启动门槛（≥5 次运行）**、**有成本**（复查本身要花钱，须提前说明）、**产出是建议不是新配置**（用户比对后选择"用新指令 / 暂不"）。判据：没有跑够样本的优化都是猜；自动改自己的指令必须先过人的确认。**提升层：工作流（周期任务治理）／可复用 Skill（自我优化门槛）**。
+
+## r1578C-3 · 遍历遇到空项就中止会把剩下的全丢掉：跳过、记下、稍后回访
+
+- 要点（来源：同上；逐串命中 `Fixes Learn from chat history stopping at an empty conversation` / `OpenClaw continues learning from the other chats and can revisit the empty one once it has messages`）：批处理里"当前这一项没有内容"是最常见的伪失败——它不是错误，只是这一项现在没料。判据——**① 空项跳过继续**，绝不 return/break，否则后面所有项都被跳过而报告只说"处理失败"；**② 把空项登记成待回访**，等它具备内容时再处理（可幂等重入）；**③ 区分"空"与"读失败"**：前者跳过并记录，后者计入失败计数并触发告警，否则真正的故障被当成空项静默吞掉；**④ 报告要分三栏**：已处理 / 跳过（空）/ 失败。反例：第一条会话为空就结束整个学习过程。**提升层：工作流（批处理控制流）／可复用 Skill（批量任务三栏报告模板）**。触发词：空项中止、遍历提前退出、跳过继续、待回访、空与读失败不分。
+
+## r1579B-1 · “保存”多为整篇替换：读一半再写＝丢数据（docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，38,706 词，2026-12-24 r1579B 一手实拉；逐串命中 `Saving scratch notes replaces all their text, so include any existing notes you want to keep` / `the agent now gets instructions to read them in full with` `scratch_get` `before replacing them`）：定时任务的临时笔记（scratch notes）是**整篇覆盖**语义。判据——**① 写之前先确认语义**：覆盖还是追加，差一个词的代价是整篇丢失；**② 部分读不能配整篇写**：只读了一段就把那段写回去，等于把没读的部分删掉——超长时系统要求先完整读取再替换，这条同样适用于人和 agent；**③ 要把“要保留的原文”包含进新内容里**，而不是指望旧内容会留下；**④ 迁移/改版时正文要带上已有笔记**，否则一次保存把所有历史清空。反例：只看到提示里截断的前 500 字就重写整篇。**提升层：工具（写入语义）／工作流（读全再写全）**。触发词：整篇替换、scratch notes、部分读、覆盖丢失、先读全再写。
+
+## r1581C-4 · 一条坏消息不得拖住所有人：逐条隔离，阻塞只回落到它的发送方（来源：同上 `releases/2026.12.16`，逐串命中 `Reef no longer holds up everyone’s messages when one message is malformed, expired or fails verification` / `Senders may still see a delivery delay for an undeliverable message` / `When the session database is busy, new messages can now save ahead of queued archiving work that hasn’t started yet`）
+
+- **★毒丸消息要单独搁置**：一条畸形、过期或验证失败的消息，如果不被隔离，整批消息都卡在它后面——**一个坏输入拖住所有人**。正确做法：逐条判定、坏的那条单独失败（可告警可重试），其余照常推进。
+- **★失败的代价要落回它的来源**：投不出去的消息只让**它的发送方**看到延迟/失败，不要让全体承担。
+- **★优先级反转要用“未开始”作为让位条件**：会话库忙时，新消息可以越过**尚未开始**的归档任务先保存；已经开始的任务不被抢占（否则又是一次半成品）。
+- 判据：批处理里出现“一条卡住全体”，先问**这条是不是被当成了批次的前置条件**；把它降级为独立条目即可。
+- **提升层：工作流（批处理隔离与优先级）／工具（逐条状态机）**。触发词：毒丸、批处理阻塞、逐条失败、优先级反转、未开始才可让位。
+
+## r1584B-2 · 停止是终态：已停止的子代理不得因它在等的后台服务退出而“复活”再答一轮
+
+（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，停止的子代理被后台服务退出唤醒条）；逐串命中 `stopped subagent`／`starting another reply`／`independent background service it was waiting for exits`）
+
+- **实证**：一个已被停止的子代理，在它正在等待的独立后台服务退出时，会**再起一轮回复**；修法是停止态之下不再受理该唤醒。
+- **★判据**：**“停止”是终态，不是“暂停”**。外部事件（依赖退出、定时到了、队列来了消息）只能唤醒**运行态或等待态**的对象，不能唤醒已终止的对象。否则用户点了停止，系统还在替他“继续工作”。
+- **★机理**：这类复活通常来自“等待者与唤醒源解耦”——子代理注册了对某服务的回调，停止时只清了主循环，没注销回调。
+- **★落地**：①停止动作要**注销该对象的所有外部唤醒源**（不只是停主循环）；②唤醒入口统一做**状态闸门**（只允许 running/waiting 通过）；③补一条终态断言——停止后任何回调进来都记“已终止，忽略”而不是静默丢弃。
+- **★与 A-5 分工**：A-5（gateway-hardening）剪的是**自己的下一次排程**；本条管的是**别人来叫醒我**。前者管“我不再排”，后者管“你不许叫我”。
+- **提升层**：工具（唤醒闸门）／工作流（停止=注销+闸门）／可复用 Skill（终态不可唤醒）。触发词：stop、subagent、callback、唤醒、复活。
+## r1585C-4 · 级联只作用自身：归档父项不得连坐子项，“全部”才是显式级联
+
+（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps visible child chats active when you archive only their parent` / `Nested chats move to the top level` / `Archive all can still include nested chats`）
+
+- **实证**：归档父会话把仍在用的子会话一起带走；修法是子项提升为顶级、继续存活，只有显式“全部归档”才级联。
+- **★判据：默认动作只作用于“你选中的那个对象”**，级联必须是另一个显式动作（全归档/含子树），并在界面上说清楚范围。
+- **★删除与归档方向相反**：归档要“子项浮上来保住”，删除要“先删叶子再删父”（否则父没了子成孤儿）；两者不能用同一套递归。
+- **★判据问法**：这个操作会不会让用户“没选的东西消失”？会，就得单独给入口。
+- **★验收**：归档父项后子项仍可打开且出现在顶级；执行“全部归档”后子项才随之归档；已有归档状态不被再次操作改写。
+- **提升层**：工作流（级联作用域）／工具（归档与删除的相反方向）。触发词：级联、归档父项、子项提升、全归档、孤儿、作用域显式。
+
+
+## r1586B-1 · 手动“立即执行”是旁路：不推进排期锚点，也不消耗活跃窗口（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #223996）；逐串命中 `Fixes recurring watchers drifting off schedule after you select Run now` / `even when the manual check falls outside active hours`）
+
+- Run now 的语义是"额外跑一次"，不是"提前把下一次跑掉"。若把它算进排期，周期任务就从手动时刻重新计时 → **越点越漂**，最终脱离原时间网格。
+- 正确实现是两个量：`anchor`（下一次应触发的绝对时刻，按网格推进）与 `manual_run`（一次性旁路）。手动执行只记账，**不改 anchor**。
+- 活跃窗口（active hours）判断挂在 anchor 上，不挂在"最近一次执行"上；在窗口外手动跑一次，不影响窗口内下一次的判定。
+- 判据：连点 3 次 Run now，`next_run` 必须不变；点完后到 anchor 时刻仍要照常触发。
+- **提升层**：工作流（调度语义）／工具（cron 实现）。触发词：Run now、anchor、drift、active hours、旁路。
+
+## r1587C-1 · 旧一次 run 的重试等待不得挡住新排期：recurring 自动化到点照跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Fixes recurring automations skipping their newly scheduled time because OpenClaw was still waiting to retry a failed run on the old schedule` / `The failure stays in the history. New failures still follow the usual retry delays`）
+
+- **现象**：上一轮失败的 run 还在等重试，新的排期时刻又到了 → 新一次被跳过，recurring 任务看起来“时灵时不灵”。
+- **规则**：重试预算挂在**那一次 run** 上，不挂在 job 上。新排期到点照常触发；旧的失败记录留在历史里，新一次若失败各自按常规重试延迟走。
+- **判据**：造一个失败后处于重试等待中的 recurring job，等到下一个排期点，断言新 run 照常起，且旧失败未被抹掉。
+- **提升层**：工作流（排期与重试解耦）／可复用 Skill（排期检查）。触发词：recurring、skipping newly scheduled time、retry old schedule、重试等待、到点照跑。
+
+## r1587C-4 · 工具中途重载：已创建过哪些自动化要记账，同一计划不建两份（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Keeps track of which automations an agent has already created so it can finish the same plan if its tools reload mid-task`）
+
+- **agent 做“建 3 个自动化”的计划，工具列表中途 reload 后丢了账本 → 已建好的又建一遍**。修复：跟踪本任务已创建哪些 automation，重载后接着完成同一计划。
+- **规则**：创建类动作带幂等键（计划 ID + 步骤号），或先查后建；重载续跑时先读回已完成的步骤再决定做什么。
+- **判据**：建到一半触发 tool reload，续跑后总数仍是 3 而不是 4–6。
+- **提升层**：工作流（幂等/续跑）／可复用 Skill（重载续跑检查）。触发词：tools reload mid-task、keeps track、already created、重复创建。
+
+## r1590C-1 · 静默自动化别把子代理的原始答复当本轮结果发出去或记成 run summary（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes silent scheduled automations that collect a child result through Code Mode `agents.run()` and finish with `NO_REPLY` still posting the child's raw answer and saving it as the run summary.`）
+
+- **事实**（#215776）：静默（silent）定时自动化通过 Code Mode `agents.run()` 收集子结果、最后以 `NO_REPLY` 结束时，过去仍会把**子代理的原始答复**发到聊天并保存为本次 run 的 summary。
+- **★判据：「静默」判定要落在本轮最终输出上，子结果默认只作内部材料**：父级说 NO_REPLY 就什么都不发（也不拿子原文当摘要存）；要对外发子结果必须由父级显式转述。
+- **与 automations 交付契约的 NO_REPLY 条分工**：那条管「什么算不可投递」，本条管「静默时子结果的归属」。触发词：silent scheduled automations、agents.run()、NO_REPLY、child's raw answer、run summary。
+- **提升层**：工作流（静默与子结果归属）／工具（run summary 来源）。
+
+## r1591C-4 · 排队的 follow-up 必须钉住原会话：插件投递按「排队时的聊天」定向，不然会发到错的会话里（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps the original chat attached to queued follow-ups so plugins can deliver them to the right conversation, including on Telegram and Feishu.`）
+
+- **事实**（#219229）：排进队列的 follow-up 原本会丢掉自己属于哪个聊天，插件无法把它们投回正确的会话（Telegram、飞书都中招）；修后队列条目自带原会话。
+- **★判据：排队时就要把「投递目标」写进条目**——只要经过队列或异步投递，发送方/会话 ID 就是消息的一部分，不能等到发送时再「猜当前会话」（那时用户可能已经切走）。
+- **提升层**：工作流（队列路由）／工具（消息定向）。触发词：queued follow-ups、original chat attached、deliver to the right conversation、Telegram/Feishu。
+
+## r1593C-1 · 运行中只改名称/超时/模型/cron 表达式，一次性 watcher 成功后仍停；改任务/权限/时区会排替代 run（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #219506 / #223876）；逐串命中 `A run-once watcher can now stop after success even if you changed just its cron expression, name, timeout or model during the run / Changing only the delivery destination can also preserve completion after successful delivery if the source and permissions remain equivalent / Changing the task, permissions, time zone or stagger, or changing both timing and delivery requirements, can leave a replacement scheduled`）
+
+- **事实**：run-once watcher 成功后**仍能停**，即使运行期间只改了它的 cron 表达式、名称、超时或模型；**只改投递目标**且来源与权限保持等价时，成功投递后也能保住完成态；改**任务、权限、时区或 stagger**，或**同时改时间与投递要求**，则可能留下一个**替代 run（replacement）**。
+- **★判据：判断「运行中编辑」会不会复活任务，看改的是身份/约束还是外观**——① 改名、超时、模型、cron 写法属外观/参数，不撤销「已完成」；② 任务内容、权限、时区、stagger 是实质约束，改了就要按新约束重排；③ 同改时间+投递两项也视为重排。
+- **提升层**：工作流（在飞编辑语义）。触发词：run-once watcher、changed just its cron expression、replacement scheduled、delivery destination、stagger。
+
+## r1598B-6 · 自动化配置不合法（空模型名/工具清单畸形/触发器或 run-once 参数错）整单拒绝，不得静默保留旧值、只存半截或变成重复跑（来源：openclaw releases 2026.12.17 §Automations and Scheduling（PR #227061 / #227127）；逐串命中 `Reports invalid cron settings such as a blank model name or a malformed tool list / Rejects malformed triggers and invalid run-once settings before the Gateway saves a cron job`）
+
+- **事实**（#227061 / #227127）：新建或编辑定时任务时，**空模型名、格式错误的工具清单**这类非法设置要**报错**，不再**静默保留旧值**或**只保存清单的一半**（Gateway API、agent cron 工具、插件服务三处都校验新任务与编辑；既有任务仍可加载；CLI 空编辑标志仍可能在进校验前被丢弃）。**畸形触发器与非法 run-once 设置**会在保存**之前整单拒绝**，以免任务**悄悄丢掉触发条件**或**从此变成重复运行**；拒绝覆盖同一请求里的其它编辑；更新时仍可用 `null` 清空触发器。
+- **★判据：配置校验失败要整单拒，不能「部分生效」**——① 只存半截清单或保留旧值 = 用户以为改了，实际跑的是另一套；② 触发条件解析失败还照样保存 = 任务要么永不触发，要么退化成重复跑——**宁可保存失败**；③ 拒绝要**原子**：连同请求里的其它字段一起不落盘（除用 `null` 显式清空这种合法操作）。
+- **★自查**：所有写配置的入口（API/工具/插件）共用同一个「先校验、后落盘」函数；禁止 `try: parse except: pass` 式静默降级。
+- **提升层**：工具（配置校验与原子拒绝）/ 工作流（保存前校验）。触发词：invalid cron settings、blank model name、malformed tool list、malformed triggers、run-once、silently lose its condition。
+
+## r1599B-3 · 翻页遇空页或整页重复就停：游标失效时别死循环（来源：openclaw releases 2026.12.12 §Native Apps（PR #219209）；逐串命中 `Fixes scrolling through older messages on iOS getting stuck when the Gateway returns an empty page or repeats a message already on screen.`）
+
+- **事实**（#219209）：iOS 向上翻旧消息时，若 Gateway 返回**空页**，或返回的消息**整页都已在屏幕上**（重复页），滚动会卡死；修复后据此终止。
+- **★判据：分页循环要有三种终止信号**——① 空页；② 本页所有条目 ID 都已在已收集中（整页重复）；③ 游标未前进或与上一页相同。命中任一就标「到头/数据异常」并停，不要拿同一游标继续请求。
+- **★反面**：只以「本页条数 < page_size」为唯一结束条件，遇到空页、重复页或游标不变时无限拉取。
+- **提升层**：工具（分页终止）/ 工作流（拉取循环防护）。触发词：empty page、repeats a message already on screen、cursor no progress。
+
+## r1600C-2 · 保存外援配置即作用于已在飞的工作流；进行中的会话续聊但外援先前保留的状态被清掉（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `once the change is saved, new calls to the agent use it, including calls from workflow runs already in progress` / `Chatflow conversations already under way carry on, but the agent can no longer use what it kept from their earlier turns`）
+
+- **事实**（Dify external-agents 文档 §Edit connection / Agent Card，r1600-C 实拉）：改连接或检查卡片更新后，**一旦保存，对 agent 的新调用立即使用新配置——包括已经在进行中的工作流运行**。**已进行中的 Chatflow 会话继续，但 agent 不能再使用它此前从这些对话轮次里保留的状态。**
+- **★判据：外部配置不是按运行冻结的版本——改一次会切进在飞的运行**——① 运行到一半的工作流，其后续节点可能走新连接/新角色描述，同一次运行前后行为不一致，故改配置要挑安全边界并接受在飞任务被影响；② 多轮会话是「记录保留、外援侧状态清空」：用户看得到前文，agent 却失去此前积累的记忆，需要预期连续性下降或重新交代上下文；③ 排查异常答案先问「运行期间是否保存过连接/卡片改动」；④ 别把它当新版本只作用于新会话。
+- **★反面**：以为保存只影响之后的新运行 → 正在跑的长流程中途切了新端点/新描述，前后输出风格或权限不一致；上线换配置后老会话突然「失忆」。
+- **提升层**：工作流（热更新作用域与在飞任务）／工具（外部 agent 状态生命周期）。触发词：once the change is saved、workflow runs already in progress、Chatflow conversations、kept from earlier turns。
+
+## r1601A-1 · 回答流式按变量占位顺序放行，不按上游执行顺序（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/answer.md；逐串命中 `outputs all content up to the first unresolved variable, then waits for that variable to resolve before continuing` / `The sequence of variables in your Answer node determines streaming behavior, not the execution order of upstream nodes`）
+
+- **事实**（Dify Answer 节点 .md 原文）：Answer 节点按**变量可用性**渐进流式输出——先输出到**第一个尚未解析的变量**为止，等它解析后继续。决定流式行为的是 Answer 节点里变量占位符的**排列顺序**，不是上游节点执行顺序：上游 `A -> B -> Answer`，模板写 `{{A}}` 再 `{{B}}` 时 A 就绪立刻流出；写成 `{{B}}` 再 `{{A}}` 时，必须先等 B 完成，A 前面也流不出。Loop 或非并行 Iteration 中每轮也会流式输出。
+- **★判据：长答案模板按「变量最早可用」排序，而不是按业务叙述顺序**——① 慢变量放最后，快变量放前，避免一个慢占位符把后面已就绪内容全堵住；② 并行分支汇总到同一回答时，把最先返回的变量放前，否则整个回答串行等最慢分支；③ 用户抱怨“内容明明好了却卡住不显示”时先查 Answer 模板占位符顺序，不查上游节点。
+- **★反面**：先放慢速知识库/工具变量、后放即时用户变量 → 即时内容被堵在后面，流式体验退化成等全部完成。
+- **提升层**：工作流（流式输出编排）／提示工程（回答模板占位顺序）。触发词：Answer 流式、first unresolved variable、variable order、流式占位符顺序、流式先等哪个变量。
+
+## r1601A-6 · 触发器执行占独立配额：Sandbox 每流最多 2 个且总量一次性不重置（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/overview.md；逐串命中 `Sandbox accounts are limited to 2 triggers per workflow` / `Trigger events (workflow executions initiated by triggers) count against a quota that varies by plan. On Sandbox, it's a one-time total that never resets`）
+
+- **事实**（Dify Trigger 总览 .md 原文）：触发器仅 Workflow 应用可用；**Sandbox 每个工作流最多 2 个触发器**；触发器启动的执行**计入单独的触发器配额**（按套餐不同），**Sandbox 的该配额是一次性总量、永不清零**；用量在 Settings > Billing 查看。
+- **★判据：沙箱上的定时/事件流要按“一次性燃料”设计**——① 别在 Sandbox 做分钟级高频轮询，触发次数烧完不会每月恢复；② 触发器配额与普通 app runs 配额分开记账，月额度重置不代表触发器额度重置；③ 需要稳定周期任务时先确认套餐与 Billing 剩余量，再决定是否迁移。
+- **★反面**：拿 Sandbox 当免费常驻 cron，跑一阵后触发器静默不再执行，还以为外部事件没来。
+- **提升层**：工作流（触发式自动化预算）／工具（配额口径）。触发词：Sandbox 2 triggers per workflow、one-time total that never resets、trigger quota、触发器配额。
+
+## r1601B-3 · Batch CSV 硬契约：必须 Unicode UTF-8 否则导入失败；失败行标错仍占 run（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/workflow-webapp.md；逐串命中 `Each row becomes one workflow execution` / `CSV files must use Unicode encoding to prevent import failures` / `Failed items are clearly marked with error details`）
+
+- **事实**（Dify Workflow Web App .md 原文）：`Run Batch` 的 CSV **必须用 Unicode 编码（UTF-8）**，Excel 另存时未选会导入失败；**每行是一次工作流执行**，失败项会标出错误详情，完成后可整批导出 CSV。基础批量流程（模板→每行一次→并行进度）见 wb-execute-discipline 旧条；本条只记硬契约与成本后果。
+- **★判据：批量 CSV 是接口契约，先过编码再谈内容**——① Excel 另存必须显式选 `Unicode (UTF-8)`，否则整批导入失败；② 一行一跑 ⇒ N 行 N 次 run，按 r1551B-2“请求到达即计”估算分钟/月配额，失败行也已开跑会占额度（以 Billing 为准）；③ 导出结果按错误列分拣重跑，别整批重来。
+- **★反面**：拿默认 GBK/ANSI CSV 上传整批失败；或把 500 行批次当一次运行，触发分钟限流。
+- **提升层**：工作流（批量输入契约）／工具（CSV 编码与配额估算）。触发词：Run Batch、Unicode UTF-8、CSV 导入失败、失败项 error details、一行一跑计配额。
+
+## r1602A-5 · Web App 嵌入的 inputs 不是原样塞进 URL：embed.js 先 GZIP 再 base64；文本超长静默截断、number 用 `Number()` 转、options 必须命中预置项（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/publish/webapp/embedding-in-websites.md` 9,321B `3f644e274393`；逐串命中 `The input string will be truncated if its length exceeds the maximum allowed length` / `number: Accepts a number or a numerical string. If a string is provided, it will be converted to a number using the Number function` / `options: Accepts any value, provided it matches one of the pre-configured options` / `compressed using GZIP and encoded in base64 before being appended to the URL`；双键来源+Dify embed inputs GZIP 0）
+- **★通过 embed.js 注入 iframe 时，每个 input 值先 GZIP 压缩再 base64 编码后拼到 URL query**：浏览器地址栏看到的 `?name=H4sI…` 不是明文，排障别拿原值直接搜 URL；要验证就解 base64+GZIP。这也意味着同一个值换一个嵌入方式（直接 iframe URL vs embed.js）编码形态不同。
+- **★四类 input 的发送前规则**：`text-input`/`paragraph` 接受任意值但**超过最大长度直接截断、不报错**；`number` 接受数字或数字字符串，字符串按 JS `Number()` 转换（非数字会变 NaN，发送前应自己校验）；`options` 必须匹配预配置选项之一。
+- **★嵌入对象是已发布 Web App**：先发布再嵌入；更新配置后为确保嵌入版本同步应重新发布（文档同时称已发布配置改动自动生效，排障时以重新发布后的行为为准，避免把缓存/草稿差异误判为代码 bug）。
+- **判重**：既有条目只记过 `window.difyChatbotConfig.inputs` 可按访客动态注入，未记 GZIP+base64 传输形态、截断与类型语义；重叠约 20%。**提升层**：工具（嵌入协议）／工作流（预填与浏览器排障）。触发词：difyChatbotConfig.inputs、GZIP base64 query、text-input truncated、Number() numerical string、options pre-configured、republish embed。
+
+## r1602B-4 · Dify 接外部 A2A Agent 的准入：公网 HTTPS:443 无重定向、Card 严格 A2A 1.0、required extension 只认 Traceability、任务不得反问（来源：Dify docs 2026-12-25 r1602-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/build/new-agent/prepare-external-agents.md` 19,420B `8c414890b04d`；逐串命中 `HTTPS on port 443, with a certificate from a public certificate authority, reachable from the public internet without redirects` / `at /.well-known/agent-card.json` / `matches the A2A 1.0 schema exactly` / `Fields the schema doesn't define and values of the wrong type are rejected` / `any extension marked as required, other than Traceability` / `Dify uses none of its content, so leave the flag unset unless other clients need an extended Card` / `Could not verify the Agent Card.` / `Dify can't answer either request` / `holds the node until its wait limit runs out`；旧 A2A 通用协议条 r384A/r1113A/r1122A 不记 Dify 适配器准入，重叠约 20%，增量是 Dify External Agent 的连接验收硬条件与失败文案）
+
+- **★网络与 Card 位置**：对端必须 **HTTPS 用 443 端口、证书由公共 CA 签发、公网可达且不允许重定向**；Agent Card 必须在 `/.well-known/agent-card.json`，可在域名根或自身子路径下，如 `https://agents.example.com/research/.well-known/agent-card.json`。若 agent 需要 Bearer token，**Dify 取 Card 时也会带**，所以 Card 可公开，也可放在同一 token 后面。
+- **★Card 严格校验四项**：① 必须**精确匹配 A2A 1.0 schema**——schema 未定义的字段、类型不正确的值都被拒；② **任何标为 required 的 extension 除 Traceability 外一律被拒**；③ 若 `capabilities.extendedAgentCard=true`，Dify **完全不使用其内容**，其他客户端不需要就别设；设了就必须在 interface URL 下的 `extendedAgentCard` 处（如 `https://agents.example.com/a2a/extendedAgentCard`）用同一 token 提供合法 A2A 1.0 卡，缺失或非法则验证失败：**`Could not verify the Agent Card.`**。
+- **★任务必须自给自足**：外部任务必须**不问用户追加输入或授权也能完成**——Dify 不能回答 `INPUT_REQUIRED` / `AUTH_REQUIRED`，遇到这类请求只会把节点挂到 **wait limit** 耗尽；服务端应直接让任务失败，而不是停下来等输入。
+- **判据**：接外部 Agent 前用公网视角（不是本机 curl）验证 443 证书与无重定向、`/.well-known/agent-card.json`、A2A 1.0 字段与 extension；只把 Traceability 设为 optional；需要扩展卡就测 `extendedAgentCard` URL；任务设计避免任何需人工确认/登录的分支，否则测试看似在跑实际卡在等待。
+- **判重**：`Could not verify the Agent Card.` / `extendedAgentCard` / `any extension marked as required, other than Traceability` / `holds the node until its wait limit` 等 Dify 专属串在正式库 0；与旧通用 A2A 协议条重叠约 20%，增量是 Dify 适配器的准入、校验和失败行为。**提升层**：工作流（外部 Agent 接入验收）／工具（Agent Card 与 A2A 服务端配置）。触发词：Dify external agent、HTTPS 443 public CA no redirects、well-known agent-card.json、A2A 1.0 exact schema、Traceability only required extension、extendedAgentCard、INPUT_REQUIRED wait limit。
+
+## r1602B-5 · Dify 发给外部 A2A Agent 的请求契约：文本 part 永远第一、文件 base64 `raw` 限 5 个、`contextId` 只在已发布 Chatflow 第二回合起、Dify 不发历史也不自动重发（来源：同上 `prepare-external-agents.md` 19,420B `8c414890b04d`；逐串命中 `The task text, with its variables filled in, as a text part with mediaType set to text/plain. It always comes first, even when empty.` / `A task carries up to 5 files: 15 MB per document, 10 MB per image, and 30 MB in total.` / `comes only in a published Chatflow conversation, and only if your agent returned one earlier` / `Dify sends no history, so store the conversation's history on your side, keyed by contextId` / `Treat any task without it as a new session, even partway through a conversation` / `Dify never resends a call` / `acceptedOutputModes is always empty`；与旧 A2A 通用 contextId 语义重叠约 20%，增量是 Dify 请求载荷、省略规则与文件限额）
+
+- **★调用与 parts 顺序**：每次是 `POST` 到 Card `supportedInterfaces` 中 interface 的 `url` 下 `message:send`（Card 声明 streaming 时可能走 `message:stream`）。携带一个 Message：**任务文本（变量已填）固定第一个 part，`mediaType: text/plain`，即使为空也先有它**；每个文件一个 part，内容 **base64 在 `raw`**，带 `filename` 与 `mediaType`。一次任务最多 **5 个文件：单文档 15MB、单图 10MB、总计 30MB**。
+- **★可接收文件类型由 Card 的 `defaultInputModes` 决定**：只有写在那里的类型才发，**单个 skill 上列的类型被忽略**；Dify 只能发 **PDF / TXT / Markdown / PNG / JPEG** 五类。可写通配符 `image/*` 覆盖 PNG/JPEG、`*/*` 覆盖全部五类；**接受 `text/plain` 的 Card 也要准备收 TXT 文件**（不只是文本）。
+- **★`contextId` 只在狭窄条件下出现**：仅当该 Agent 节点位于**已发布的 Chatflow 会话**中、且你的 agent 之前返回过 `contextId` 时，从**同一 Agent 节点的第二回合**开始发送；**Cancel and retry 重发同一任务时也带**。**Dify 不发送历史**——服务端必须按 `contextId` 自存会话历史；**任何不带 `contextId` 的任务都按新会话处理**，哪怕发生在对话中途。除首回合外，这些情况也不带：① 节点在 **Iteration 或 Loop** 内（除 Cancel and retry 重发）；② builder 把节点切到另一个 agent 并重新发布；③ Owner/Admin 保存了改过的 connection 或 Agent Card；Preview/debug 每回合重新开始，要测 Chatflow 多轮必须先发布。
+- **★`messageId` 与 `configuration`**：`messageId` **每次调用都是新的**，Dify 绝不自动重发；唯一重复来自 Agent 节点设为 **Cancel and retry**：等 agent 确认已停止后，以新调用重发同一任务一次。`configuration` 为 `returnImmediately: true`、`historyLength: 0`，**`acceptedOutputModes` 永远是空数组**（返回 Card 声明的即可）。**Dify 不挑 skill**，agent 自己从任务文本决定怎么做。
+- **判据**：服务端解析时不要假设第一個 part 一定是文件，也不要用任务文本为空判断无任务；接收文件先核对 `defaultInputModes` 是否写全并处理 TXT；多轮历史必须自己有状态存储，不能依赖 Dify 回放；Iteration/Loop 内要求多轮记忆会失效；有副作用的操作按“可能被 Cancel and retry 新 messageId 重发”做幂等/去重。
+- **判重**：`always comes first, even when empty` / `defaultInputModes` 忽略 skill 级 / `Dify sends no history` / `Dify never resends a call` / `acceptedOutputModes is always empty` 正式库 0；与旧 A2A 通用 contextId 语义重叠约 20%。**提升层**：工作流（多轮上下文与重试语义）／工具（文件上传接收）／可复用 Skill（外部 A2A 服务端入参检查表）。触发词：A2A message:send parts、text/plain first even empty、base64 raw 5 files、defaultInputModes、contextId Chatflow second turn、Dify sends no history、messageId new every call、Cancel and retry、acceptedOutputModes empty。
+
+## r1602B-6 · Dify 收外部 A2A Agent 结果的验收与轮询：只认 completed Task artifacts 或 Message parts、默认必填 `text`、`GET tasks/{id}` 约 5 秒一次且返回裸 Task；取消确认 30 秒、不能停回 501（来源：Dify docs 2026-12-25 r1602-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/build/new-agent/prepare-external-agents.md` 19,420B `8c414890b04d` + `https://docs.dify.ai/en/cloud/use-dify/build/new-agent/a2a-endpoint-example.md` 25,488B `943673d1cf37`；逐串命中 `Reply with a Message when the answer is ready within 30 seconds, or with a Task when it takes longer` / `An HTTP 2xx response with a JSON body (application/a2a+json or application/json), within 30 seconds` / `Dify reads the result from the artifacts of a completed Task, or from the parts of a Message` / `Every Agent node that uses your agent starts with one required output, text` / `When the result holds a JSON object, its text parts are ignored` / `Required output text was not provided.` / `Checks come about every 5 seconds` / `without the "task" wrapper, and with the same id` / `Dify keeps checking for up to 30 seconds` / `Answer 501 if you can't stop the work` / `Dify reads a stream only when you close it or after 30 seconds`；与通用 A2A 协议条重叠约 20%，增量是 Dify 侧输出填充规则、错误面与轮询/取消时序）
+
+- **★响应时限与外层包装**：答案 30 秒内就绪回 **`{"message": {…}}`**，更久回 **`{"task": {…}}`**；首次响应必须 **30 秒内 HTTP 2xx + JSON body**（`application/a2a+json` 或 `application/json`）。**结果只从 completed Task 的 artifacts 或 Message 的 parts 读取**；只写在 `status.message` 或 history 的答案不算——报 **`Required output text was not provided.`**。Message 必须 `role: ROLE_AGENT` 且带 `contextId`（用 Dify 传来的，或 Dify 没传时新建；与 Dify 传的不同则调用失败）。严格 A2A 1.0：schema 未定义字段（含 A2A 0.3 的 `kind`）被拒，没有 `messageId` 的 status message 也被拒。返回 `contextId` 才能让 Chatflow 会话继续。
+- **★输出填充规则**：每个使用该 agent 的 Agent 节点默认有一个**必填输出 `text`**；不填它节点就失败，除非 builder 删除 `text`、关掉 Required 或设默认值。文本放 Text parts（多个 part 会拼接）；若结果是 JSON 对象，**它的 text parts 会被忽略，文字要放在 JSON 的 `text` 键下**。独立输出用 JSON 对象（`data` part，或 `mediaType: application/json` 的 text part），key 与声明输出同名，多余 key 丢弃，类型不符节点失败（设了默认值除外）；顶层数组或单值会使节点失败。声明输出时任务文本形如 `vendor_name (string)`，返回 `{"text": "...", "vendor_name": "Acme"}`。
+- **★文件输出**：File parts，内容在 `raw` 或**可直接下载的 HTTPS URL（无 token、无重定向）**，带 `filename` 与 `mediaType`；只允许 PDF/TXT/Markdown/PNG/JPEG，最多 5 文件、文档 15MB/图 10MB/总计 30MB，其他类型或超限节点失败；节点没有 file output 也失败。返回多种文件时给每个 artifact 一个 `name`，文件会进入同名 file output；不命名则所有文件挤到节点唯一 file output，有多个 file output 的节点会失败。
+- **★轮询与终态**：未完成任务用 **`GET tasks/{id}`** 查，约每 **5 秒**一次，直到终态或 wait limit / run time budget 耗尽；每次响应必须是**不带 `"task"` 外层包装的 Task 本体**且 `id` 相同。`SUBMITTED`/`WORKING` 继续查；`INPUT_REQUIRED`/`AUTH_REQUIRED` **继续查但不回答请求**；`COMPLETED` 读结果；`FAILED` → 节点失败 `The external task failed.`；`REJECTED` → `The external task rejected.`；`CANCELED` 节点失败（除非是 Cancel and retry 请求且有剩余重试）。Builder 只看得到 Dify 的消息、**看不到你的 status message**——失败原因要落日志或走 Traceability 上报。
+- **★取消契约**：Dify 发 `POST tasks/{id}:cancel` body `{}`（触发于 wait limit 下 Request cancellation/Cancel and retry、有人停止 run 或停止测试）。**只有底层工作真的停了才确认**：在该次响应或后续轮询里返回 `TASK_STATE_CANCELED`；Dify 最多继续查 **30 秒**，等不到确认节点失败，Cancel and retry 也不再重发。停不了就回 **`501`**，Dify 立即结束等待且不重试。另外，**Dify 只在流关闭后或 30 秒后才读取 stream**，所以对 Dify 开流式没有收益；仅其他客户端需要时再开 `message:stream`。
+- **判据**：服务端返回前用“completed Task artifacts 或 Message parts + 必填 text + JSON 对象规则 + contextId/ROLE_AGENT”逐项自检；异步任务把轮询接口做成裸 Task 同 id；取消别提前报 CANCELED、不能停就 501；测试超过 10 分钟改用 workflow 的 External time limits（Dify 测试最长等 10 分钟，且 Stop test 不会自动停止服务端正在跑的 Python 函数，见示例页）。
+- **判重**：`Required output text was not provided.` / `without the "task" wrapper` / `Checks come about every 5 seconds` / `Answer 501 if you can't stop the work` / `Dify reads a stream only when you close it or after 30 seconds` 正式库 0；与旧通用 A2A 协议条重叠约 20%。**提升层**：工作流（异步结果验收与取消契约）／工具（外部 Agent 服务端实现）／可复用 Skill（A2A 输出验收清单）。触发词：completed Task artifacts、Message parts、required output text、JSON text key ignored text parts、artifact name file outputs、GET tasks id bare Task、TASK_STATE_REJECTED、cancel 30 seconds、501 cancellation、stream 30 seconds。
+
+## r1602B-7 · Iteration 并行模式写同一 conversation variable 会互相覆盖，连 Append 也可能丢 items；要并行就改为 Iteration 之后用输出一次赋值（来源：Dify docs 2026-12-25 r1602-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/iteration.md` 6,710B `ad286a5c0de8`；逐串命中 `When iterations write the same conversation variable, turn off Parallel Mode` / `Iterations running at the same time overwrite each other's changes, so an Append can lose items` / `To keep Parallel Mode, assign the variable once after the Iteration node instead, from its output`；与 r1130A 变量分层/跨迭代会话变量、r1032A Iteration 并行上限 10 重叠合计约 25%，增量是并发写同一会话变量的丢更新与改法）
+
+- **★并行写同一 conversation variable = 丢更新**：同时运行的 iteration 会**互相覆盖对方的修改**，因此即使是 **Append（追加）也可能丢 items**。不是“加锁”能解决的应用层配置，官方给的处置是：**关闭 Parallel Mode**，或保留并行但**不要在每个 iteration 内赋值，改为在 Iteration 节点之后用它的输出一次性赋值**。
+- **判据**：画布里 Iteration 开了 Parallel Mode，里面任何 Variable Assigner 指向 conversation variable 都要审计；把累计写操作（尤其 Append）上移到循环后聚合一次。此前 r1130A 的“跨迭代引用可以把变量赋给 conversation variable 再全局引用”只适用于顺序迭代，**与并行模式冲突**，不能照搬。
+- **判重**：`conversation variable` 旧条 4 处（r1130A 变量分层/跨轮持久、记忆模式）均未提并行覆盖；`Append can lose items` 0；重叠约 25%。**提升层**：工作流（并行聚合写回模式）／可复用 Skill（并发丢更新检查）。触发词：Iteration Parallel Mode、conversation variable overwrite、Append lose items、assign once after Iteration node、并发丢更新。
+
+## r1602B-8 · User Input 的 Hidden & Pre-Filled 不是秘密：值走 URL query 可见于地址栏/浏览历史/网络流量；与 Required 互斥、文件字段不支持、可设默认回退值、Preview 仍显示（来源：Dify docs 2026-12-25 r1602-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/user-input.md` 9,034B `98f45a6c6e79`；逐串命中 `Hidden fields are not secret` / `Values travel in the URL query string and are visible in the browser address bar, browser history, and network traffic` / `For credentials and API keys, use Environment Variables instead` / `Single File and File List fields do not support this feature` / `uncheck Required if it's checked. These two options are mutually exclusive` / `set a default value as a fallback when no value is pre-filled at runtime` / `Hidden fields still appear in the Preview panel so you can test the flow without publishing`；与 r1030B 的 Hidden & Pre-Filled 基本用法、r1602A-5 的嵌入 inputs GZIP/发布后嵌入重叠合计约 30%，增量在 not secret 泄露面、Required 互斥、文件类型限制、默认回退与 Preview 可见）
+
+- **★隐藏 ≠ 保密**：Hidden fields **are not secret**。值通过 **URL query string** 传递，会出现在**浏览器地址栏、浏览历史与网络流量**中；**凭证/API Key 不要放隐藏字段，改放 Environment Variables**。隐藏字段适合的是产品 ID、租户 ID 等“已知但不敏感”的上下文。
+- **★启用前置与能力边界**：开启 Hidden & Pre-Filled 前必须先取消 **Required**（两者互斥）；可同时设一个 **default value**，在运行时没有预填时兜底；**Single File / File List 字段不支持**该功能。隐藏字段在 **Preview 面板仍会显示**，所以不发布也能先测试流程；正式预填前需先 **Publish your app**，再通过分享链接 / Access Point / 嵌入 snippet 预填（访客动态值仍走 `window.difyChatbotConfig.inputs`，传输编码见 r1602A-5）。
+- **判据**：给隐藏字段做安全分级——任何一旦泄露会造成越权/计费的 token 一律移出；需要“用户必须填”的字段不能隐藏，想隐藏就得接受可缺省并配默认值；文件类输入无法隐藏预填，改为让用户在文件字段上传或从上游传入；测试时在 Preview 能看到该字段不代表线上访客能看到。
+- **判重**：`Hidden fields are not secret` / `browser address bar, browser history, and network traffic` / `These two options are mutually exclusive` / `Single File and File List fields do not support` 正式库 0；与 r1030B（隐藏预填可用）、r1602A-5（embed inputs GZIP/URL query）重叠约 30%，增量是安全边界与类型/默认值/Preview 约束。**提升层**：安全边界（输入面泄露）／工具（Dify User Input 配置）／工作流（预填降级路径）。触发词：Hidden & Pre-Filled not secret、URL query string、browser history、Environment Variables、Required mutually exclusive、Single File File List unsupported、default fallback、Preview panel。
+
+## r1602C-4 · Knowledge Pipeline 用户输入表单：入口私有 vs 全局两层、7 种字段、Test Run 单文件、发布后可存可复用模板（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/knowledge-pipeline-orchestration.md 30,291B / a74b21b96995 + https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/publish-knowledge-pipeline.md 2,228B / 2cc3acffe1bc；逐串命中 `Unique Inputs for Each Entrance` / `Global Inputs for All Entrances` / `maximum length 256 characters` / `Fixed options preset by the orchestrator` / `only one file upload is allowed per test run` / `Publish as a Knowledge Pipeline` / `available on Professional and Team`）
+
+- **两种创建入口**：Pipeline Orchestration Interface 的 Input field，或选节点后在右侧 Node Parameter Panel 点 `+ Create user input`；节点里新建的字段也会收集进 Input Field。
+- **★作用域两层**：
+  - **Unique Inputs for Each Entrance**：挂在某个数据源右侧 `+`；只能被该数据源及其下游节点引用；**用户只有选了这个数据源才需要填**（例：不同数据源各自的 URL）。
+  - **Global Inputs for All Entrances**：所有节点都能引用；**无论用户选哪个数据源都要填**（适合通用处理参数：分隔符、最大分块长度、文档处理配置等）。
+
+  → 判据：**按"换数据源要不要改"分**——每个源不同的 URL/凭证/路径放 Unique，跨源通用的清洗/分块参数放 Global；放反的结果是切到 Notion 还被迫填文件上传参数，或某个源拿不到自己的 URL。
+- **7 种字段与硬限制**：Text（短文本，**最大 256 字符**）、Paragraph（长文本）、Select（编排者预置固定选项，**用户不能自定义**）、Boolean（仅 true/false）、Number（只收数字）、Single（单文件，支持文档/图片/音频等）、File List（批量多文件，支持文档/图片/音频等）。字段配置：Variable Name（内部标识，常用英文下划线如 `user_email`）、Display Name、类型特有设置（如文本最大长度）、Default Value、Placeholder、Tooltip、可选校验（如邮箱格式）。→ 判据：>256 字符的说明/规则必须用 Paragraph；要求用户按固定枚举选就用 Select（不能当自由输入）；多文件用 File List，不要让用户在一个 Single 里塞多个。
+- **表单预览可拖拽分组；出现感叹号 = 移动后引用失效**。→ 判据：看到感叹号先修引用再发布，不要当作装饰。
+- **命名与默认值**：新建知识库默认名 `Untitled + number`、权限 `Only me`、图标橙色书本；从 DSL 导入沿用保存的图标；Description 留空 Dify 用默认检索策略。
+- **测试与发布门**：Test Run 前可点右上 checklist 查缺失配置；**每次测试运行只允许上传 1 个文件**（`only one file upload is allowed per test run`）；测试中可看 History Logs 与 Variable Inspector 逐节点核对输入输出。发布后能选 Add Documents、Access API，以及可选的 **Publish as a Knowledge Pipeline**：存为可复用模板并出现在 Customized 区，**仅 Professional 与 Team**。发布后 chunk structure 不可改（旧 r543B 已覆盖）。
+
+  → 判据：**测试样本只能单文件，意味着多文件/批次路径在发布前无法全真跑**——用 1 个最有代表性的文件验证解析、分块与参数，发布后先用少量文档试跑再放量；发布前把 chunk structure 定死。想复用同一套流水线给别的知识库，需要 Pro/Team 的 `Publish as a Knowledge Pipeline` 模板；Sandbox 无此功能（文档标注仅 Professional/Team）。
+- **提升层**：工作流（表单作用域、测试-发布顺序）／可复用 Skill（知识流水线模板复用）。
+- 触发词：Unique Inputs for Each Entrance、Global Inputs for All Entrances、7 种输入字段、Text 256 字符、Select fixed options、File List、感叹号引用失效、only one file upload per test run、Publish as a Knowledge Pipeline、Customized、Professional Team。
+
+## r1602C-6 · Dify 2026-12 套餐额度表：Sandbox 500 次/月 + 50 次/分、Professional 300 次/分、Team 600 次/分；12-17 前建的 Sandbox 2027-01-01 才受限（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/app-run-limits.md，3,137B / 1efa4f2929fa；逐串命中 `| App runs per month | 500 | Unlimited | Unlimited |` / `50 | 300 | 600` / `created before December 17, 2026 get the monthly limit starting January 1, 2027` / `Settings > Billing`）
+
+- **额度矩阵**：App runs per month——Sandbox **500**，Professional **Unlimited**，Team **Unlimited**；App requests per minute——Sandbox **50**，Professional **300**，Team **600**。每个 app 启动一次运行同时计入这两条，且整个工作区所有 app 共享。剩余月度次数看 `Settings > Billing` 的 App Runs。（计量口径/免计入口/429 两因见 r1551B-2，不重复。）
+- **宽限日期**：**2026-12-17 之前创建的 Sandbox 工作区，月度限额自 2027-01-01 起生效**（不是立刻）。→ 判据：按文档宽限表述，老 Sandbox 在 2027-01-01 前不受该月度限额，但要提前按 2027 起每月 500 次规划；新 Sandbox 已直接 500/月。
+- **选型账**：Sandbox 500 次/月 ≈ 16 次/天，调试尽量走不计数的单节点测试与未发布草稿 CLI；分钟闸 50 → Pro 300（6 倍）→ Team 600（12 倍），并发稍高就撞 50/分，先错峰再升级。
+- **提升层**：工具（套餐额度与账单页）／工作流（预算与错峰）。
+- 触发词：App runs per month 500、Unlimited、requests per minute 50 300 600、Sandbox 500/月、2026-12-17 前创建、2027-01-01、Settings Billing App Runs。
+
 ## r1603A-1 · 新 Agent 节点三形态与副本边界：中心 Agent 更新自动传导、Make a copy/导入会脱离成一次性副本、同 Agent 两节点各自独立沙箱（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `when a published agent already does the job` / `built on this node for a job only this step needs` / `Two nodes that invite the same agent` / `each invited agent in it becomes a one-time copy`）
 - **★新 Agent 节点有三种来源，不是同一种对象**：① 邀请已发布的 **Agent from Agents**（保存的能力随中心走，节点只填 task；中心发布更新后所有引用工作流都拿到新能力）；② 在本节点从零建的 **one-time agent**（可 Save to Agents 提升为可复用）；③ 已连接的 **external agent**（在 Agent 运行，Dify 只发 task/收结果）。
 - **★复制/迁移会改变对象身份**：在节点点 **Make a copy** 后从受邀 Agent 变成一次性副本，不再跟原 Agent 更新；**导入工作流时其中的 invited agent 一律变成 one-time copy**。判据：需要团队统一升级的共享 Agent 要重新从 Agents 邀请，别把副本当同步渠道。

@@ -1057,3 +1057,32 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - 独点2：加速比取决于接受率 α 与草稿/验证成本比 c：期望每轮产出 (1−α^{k+1})/(1−α)，速度约 S≈[(1−α^{k+1})/(1−α)]/(1+k·c_draft/c_verify)；α 过低时反而更慢
 - 独点3：跨语言与任务不公平是实证风险：小模型在非英语/低资源任务上 α 骤降；n-gram 草稿虽 α 较低却因草稿成本极低常获更大实测加速，动态 γ（如 GammaTune）优于固定长度
 - 来源标注（2026-12-23）：https://arxiv-vanity.com/papers/2605.30580；https://arxiv-vanity.com/papers/2605.01106；https://arxiv-vanity.com/papers/2504.00030；https://arxiv-vanity.com/papers/2510.02128 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1562A-2 · 压缩的失败语义要写明白：报错不换摘要器、超时要断连、丢历史必须显式告警（来源：docs.openclaw.ai `plugins/codex-harness/compaction`（正文 28,065 字符，2026-12-23 r1562A 一手实拉）；逐串命中 `stops with an error when the thread is missing or stale; it never uses another summarizer` / `It also isn't available with the separate Sign in with ChatGPT (SIWC) login` / `waits for Codex to finish, up to agents.defaults.compaction.timeoutSeconds` / `On timeout or cancel, OpenClaw interrupts Codex` / `OpenClaw closes that connection; other turns on it fail and can be retried` / `compacts at 260,000 total context tokens` / `Incognito threads can't change their limit` / `Images can hit the request size limit before token use triggers compaction` / `writes an Older history omitted warning to the Gateway log and shows a notice` / `Your saved transcript is never shortened` / `Codex doesn't report which entries a compaction kept` / `Tool results are not secret-masked`）
+- **★手动压缩失败是"报错停"，不是"换个摘要器接着干"**：线程缺失或过期时直接报错（`it never uses another summarizer`）；也就是说压缩结果的可信度绑在**执行压缩的那个 harness** 上，换实现等于换口径。→ 判据：压缩失败先修线程，别找替代摘要器，否则新摘要是"另一种摘要"，不能与旧摘要拼接使用。
+- **★有些登录形态下手动压缩根本不可用，自动压缩仍工作**：SIWC 登录下手动 `/compact` 不提供，要新会话才有干净上下文。→ 判据：把"手动压一次"当兜底手段的方案，要按登录形态分档验证。
+- **★压缩是带超时的同步动作，超时会打断连接**：等待上限由 `compaction.timeoutSeconds` 给，超时或取消即中断 harness；若它不确认，宿主会关掉该连接，**该连接上的其它轮失败但可重试**。→ 判据：压缩不是后台无感操作，长历史压缩要单独留时间窗，别与关键轮共用一条连接。
+- **★阈值不是单一数字**：不同速度档位用不同上限（如 260,000 总 token，或更低的 `model_auto_compact_token_limit`）；**隐身会话不能改限额**；**图片可能先撞请求体积上限**，在 token 阈值之前就失败。→ 判据：压缩没触发不等于没超载，先看是不是被图片体积卡住。
+- **★装不下的历史宁可丢，也要留痕**：优先压缩放不下的部分；仍放不下或压缩被关，就**丢掉更老的历史**，并在网关日志写 `Older history omitted`、界面上给提示。→ 判据：读日志/看提示确认"是丢弃还是压缩"，别把它当无损。
+- **★transcript 永不被缩短，但镜像是不完整的**：保存副本含提示词、终答、harness 报告的推理、每次压缩的起止，**但不含"压缩保留了哪些条目"**；且拿历史给上下文引擎时，**工具结果不做密钥遮蔽**。→ 判据：把 transcript 当审计底稿可以，当"压缩无损证明"不行；敏感工具结果会随历史外流。
+- **判重**：`Older history omitted` 0 · `never uses another summarizer` 0 · `SIWC` 0；与 §r1494A-2（上限是压缩预算不是发送上限）、§r1488A-2（四钩契约）同族但讲**失败路径与留痕**，重叠约 30%。**提升层**：工作流（压缩失败处置顺序）／工具（超时与日志码）／可复用 Skill（压缩前自检）。触发词：compaction timeout、never uses another summarizer、Older history omitted、260,000、SIWC、transcript 镜像不全。
+
+## §r1576B-1 · 旁路提问：可读上下文、但答问不进主历史（全文见 `references/knowledge-base.md` §r1576B-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `We’ve rebuilt /btw and /side so OpenClaw can use your saved conversation, read files and look things up when permitted, all while it keeps working on your original task. The question and answer stay out of the main conversation’s history` / `The one-off reply stays visible in messaging apps but isn’t added to OpenClaw’s chat history`）：主任务跑到一半的旁支问题（"那份酒店确认单里含不含早餐"）应当**能读主上下文**，但**问答都不写回主历史**——回复对用户可见即完成使命。判据：旁路的判据是"是否污染后续推理"，不是"是否回答"；边界是**只读许可**（能读文件/能查资料由授权决定，而非默认全开）。**提升层：工作流（旁路问答隔离）／模型（避免一次性提问长期占上下文）。** 
+
+## §r1576C-1 · 旁路副本的截断点=最后一条完成的回复；"界面隐藏"不等于"模型没看见"（全文见 `references/knowledge-base.md` §r1576C-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `If your agent is busy, the copy ends at the last completed reply` / `Show context reveals earlier messages the agent can see even when hidden` / `Neither your question nor the answer goes back to the original chat automatically`）：旁路（side）对话拷贝主线上下文时，**边界取"最后一条已完成的回复"**——正在进行中的半成品不得被拷进去，否则旁路会基于未定稿状态作答；同时要区分**用户可见的历史**与**模型可见的上下文**，界面折叠/隐藏的消息仍可能进了模型视野，审查时须能"显示实际入模的那一份"。**提升层：工作流（上下文快照边界）／工具（可见性双视图）**。
+
+## r1579C-2 · 压缩不得递归删证据（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `dropping earlier uncited user quotes or stripping significant whitespace from quoted text` / `preserves tool progress across mid-turn compaction`）：压缩会反复发生，第二次压缩会把第一次留下的细节再筛一遍——**递归删证据**。判据——**① 用户原话即使当前没被引用也是证据**，压缩后要留（或留可回溯指针），“没引用”不等于“不重要”；**② 引文里的空白/缩进是语义**（代码、表格、层级），去空白等于改内容；**③ 压缩发生在回合中途时，必须保留工具进度**（哪些已跑完、哪些待续），否则恢复后重跑或漏跑；**④ 压缩后自检三问**：原话还在吗？缩进还在吗？刚才那步算完成了吗？反例：为了压到预算，把用户三小时前那句约束删了。**提升层：模型（多轮压缩的证据守恒）／输出校验（压缩后自检清单）**。触发词：二次压缩、未引用原话、空白语义、工具进度、递归删证据。
+
+## r1580C-4 短词会被长词挤掉：混合查询的召回与回退排序
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `crowd out the exact matches` / `notes matching several short words can outrank a single rare word`）：trigram 索引下，`AI`、`VAT` 这类短词会被 `email`、`private` 这类长词挤掉精确命中；中文/日文无空格文本里，短词也常被整句匹配压掉。两条规则——**① 混合长短词查询必须让短词独立参与召回**（否则短词等于没查）；② 没有任何条目命中全部词时，允许“命中多个短词”的条目排在“命中单个稀有词”之前**。→ 判据：短查询走单独通道，不要并进长词打分；回退排序要有明确规则，不能交给默认相关度。反例：搜“AI email”只返回含 email 的条目。**提升层**：工具（检索通道）／工作流（回退排序规则）。触发词：trigram、short words、crowd out、multiple short words、fallback ranking。
+
+## r1594B-3 · 嵌套 AGENTS.md 字符数单列；/context 标出确认的 override、未证实与 overridden（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222417 / #219476）；逐串命中 `nested `AGENTS.md` files supplied by bootstrap hooks / list their character counts separately from the root file / leaves uncertain character counts unverified / marks the skipped file as `overridden``）
+
+- **事实**（#222417/#219476）：Codex 会收到由 bootstrap hooks 提供的**嵌套 `AGENTS.md`**，上下文报告把它们与根文件的字符数**分开列**。`/context` 标出确认由 Codex 使用了 `AGENTS.override.md` 而未读同级 `AGENTS.md` 的情况；不确定的字符数保持 **unverified**；被跳过的文件在 `/context json` 里标 `overridden`（消费方需把 `overridden` 视作 `injectionStatus` 的可能值）。
+- **★判据：指令文件的「生效账本」要能看出谁覆盖了谁**——① 嵌套文件与根文件分账，不合成一个数；② 确认的覆盖才报，猜不准就标未核实；③ 被 override 跳过的文件要显式留痕（`overridden`），下游程序读得到；④ 新增状态枚举值，调用方要当可能值处理。
+- **提升层**：工具（上下文报告）/ 工作流（指令文件审计）。触发词：nested AGENTS.md、bootstrap hooks、character counts separately、AGENTS.override.md、injectionStatus overridden、unverified。

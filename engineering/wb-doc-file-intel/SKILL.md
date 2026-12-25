@@ -453,3 +453,32 @@ modules: KI
 - **★两条边界参数含义不同**：`maxPages` 是**上限**，`pageNumbers` 是**显式选集**——前者截断、后者挑选。判据：要某几页就传选集，别用 `maxPages` 假装"只看这三页"。
 - **★说不清就省略，不要填假**：无法确定这些事实时**不返回 `metadata`**；编一个 `pages.total` 会让下游的截断判断永久失真。
 - **★提升层**：工具（抽取器返回契约）／可复用 Skill（文档处理的"覆盖度声明"）。触发词：pages.processed、pages.total、selection、truncated、maxPages vs pageNumbers、omit metadata。
+
+## r1573B-1 · 编码不合规的源文件一律拒收，不许"写个替换字符凑过去"（来源：docs.openclaw.ai `releases/2026.11.5`（217,949 词）与 `releases/2026.10.6`（6,581 词），2026-12-24 r1573B 一手实拉；逐串命中 `Hermes migration previews now stop and report filesystem errors when reading source directories or skills fails instead of silently omitting files` / `refusing the file with a UTF-8 error instead` / `Fixes Hermes migration silently importing replacement characters from malformed UTF-8 configuration, dotenv, or credential files instead of reporting the encoding error` / `Hermes and Claude imports no longer touch instruction files that aren't valid UTF-8. To import one, back up the original, convert a copy to UTF-8, and run the import again`）
+- **★解码失败的正确行为是"拒收 + 报编码错"，不是"用 U+FFFD 顶上"**：历史缺陷正是**静默写替换字符**——文件看似导入成功，内容已悄悄损坏。拒收（`UTF-8` 错误）比"成功但变形"正确得多。
+- **★四类文件同等对待**：指令文件（`CLAUDE.md` / `MEMORY.md`）、配置、`.env`、凭据文件——**任何一类非法 UTF-8 都拒收**，不许"配置类就宽容一点"。
+- **★预览阶段读不到就必须停**：迁移/导入预览遇到**读目录或技能失败**时**停下并报告文件系统错误**，不许**静默省略**那些文件。判据：**预览里少了的文件必须能被解释**，否则这次预览不算数。
+- **★修复姿势固定三步**：**备份原件 → 拷一份转成 UTF-8 → 用副本重跑导入**。不要就地强转（截断/替换会毁掉原件），也不要跳过备份。
+- **★判据**：导入完成后抽样比对"源文件字节 → 目标文本"，出现 U+FFFD 替换符即视为失败；宁可整份不收。
+- **判重**：`replacement character` 全库 1 处仅出现在 r1409B 留痕的"未采信说明"里（当时判体量不足），**从未落地**；`UTF-8 错误` 0 · `refusing the file` 0 · 本技能内 `UTF-8` 0。重叠 0%。**提升层**：工具（导入保真）／可复用 Skill（迁移三步）。
+- 触发词：非法 UTF-8、替换字符、拒收不降级、预览不许静默省略、备份转码重导。
+
+## r1576C-4 · 按条目删文本时以"段落/分隔符"为止点，先预览共享条目（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `Stops OpenClaw from deleting the next paragraph when you forget a session if a blank line separates it from the plain-text session entry` / `Preview the session and check for shared entries before deleting anything. Without --dry-run , deletion is immediate and there's no confirmation prompt` / `In MEMORY.md and memory/*.md , deletion also stops at Markdown separators, top-level list items and memory markers`）
+
+- **★删除的止点由结构决定，不由"下一个换行"决定**：忘掉一条记录时，若条目与下文之间是空行，删除**到空行为止**，不许吃掉下一段；在 Markdown 记忆文件里，止点还包括**分隔符、顶层列表项、记忆标记**。判据：删条目前先问"这条的边界是什么结构"，答不出就不删。
+- **★共享条目先看再删**：同一条记录可能被多处引用，删除会连带抹掉别处的入口；无 `--dry-run` 时**立即生效且没有二次确认**——所以预览是唯一的安全网。
+- **★"原稿仍在"不等于"没损失"**：原始对话还在，但索引/记忆里的条目删了就没了可检索入口；判断损失要看**可检索性**，不是看文件是否存在。
+- **判重**：全库 `段落边界` 9 处均指排版/分块，无"删除止点"判据；与 `wb-storage-audit` 的"删身份≠删干净"分工：那条讲**派生凭据**，本条讲**文本删除的边界与预览**，重叠 <20%。**提升层：可复用 Skill（安全删除操作）／工作流（记忆库维护）**。
+- 触发词：删到空行为止、Markdown 分隔符止点、共享条目预览、无 dry-run 即生效、可检索性损失。
+## r1577C-4 · 按 ID 生成文件名的导出/删除会死循环：先做字符安全化，再做动作（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Fixes Windows session deletion and transcript export retries failing when a session ID contains a colon or another character Windows cannot use in filenames`）
+
+- **★"重试"修不好的失败，多半是命名非法**：会话 ID 里带冒号之类 Windows 不允许的字符，删除与导出每次都在建文件这一步失败，重试多少次都同一个错。判据：**同一动作连续失败且错误位置固定在"落盘"时，先查目标名是否合法**，别再加退避。
+- **★安全化必须可反查**：把非法字符替换成 `_` 之类会撞名（`a:b` 与 `a_b` 归一后同名），正确做法是**可逆转义**（如 `%3A`）或"安全名 + 原名哈希后缀"，保证能从落盘名找回原 ID。
+- **★安全化要放在"生成路径"的最外层**：所有按 ID 拼路径的入口（导出、删除、缓存、日志）共用同一个函数，避免某条路径漏了而另一条正常——这种不一致最难查。
+- **判重**：全库 `非法字符`/`文件名` 命中处为选择器命名与 artifact 版本化，无"按 ID 拼路径"条目；与 §r1576C-4（删条目止点）重叠 <15%。**提升层：工具（落盘命名）／可复用 Skill（安全文件名函数）**。
+- 触发词：冒号文件名、导出重试死循环、可逆转义、安全名带哈希、统一路径函数。
+- **r1588B-3** 索引与元数据解析的两个静默丢数据坑：文件头 BOM 和以 `---` 开头的键；修完要重建索引（来源：openclaw releases 2026.12.20 §Memory；逐串命中 `Fixes Memory Wiki missing search results when a metadata key starts with three dashes and losing page IDs when a file starts with a byte order mark. / Run `openclaw wiki compile` to rebuild the claims index. / Keeps the first line of a code block indented when you edit metadata on a Memory Wiki page that begins with code.`）→ 全文见 references/knowledge-base.md §r1588B-3；本行仅留路由。
+- **r1588C-5** 结构化配置打补丁走文本级编辑：保住 YAML 注释与键值之间的注释，保住 JSONC/JSONL 的大整数精度（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps YAML comments separate from the empty value when you clear a multiline field with the optional OC Path plugin. / Keeps comments between a Markdown metadata key and its indented value when you change that value with OC Path. / Keeps large integer IDs distinct when you look up values or filter for exact matches in JSONC and JSONL files with OC Path.`）→ 全文见 references/knowledge-base.md §r1588C-5；本行仅留路由。
+- **r1590A-1** 并发导出用各自的临时目录，离开会话要取消过期的分享面板（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Prepares iOS chat transcript exports off the UI thread in separate temporary folders so repeated exports do not overwrite each other and leaving the chat cancels stale share sheets.`）→ 全文见 `references/knowledge-base.md` §r1590A-1；本行仅留路由。
+- **r1590A-3** 已声明超限的文件在读内容前就拒绝，未知大小才走流式校验（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Rejects Android document and audio imports that already report a size above the upload limit before opening and reading their contents, while keeping the existing limits and streaming checks for unknown sizes.`）→ 全文见 `references/knowledge-base.md` §r1590A-3；本行仅留路由。
+- **r1590B-6** 存大附件别动名称与指令字段，也别每轮把二进制塞进上下文（来源：openclaw releases 2026.12.11 §Other Bug Fixes；逐串命中 `Keeps your agent’s name and instructions intact after you save a large avatar, without sending the image data to the model on every turn.`）→ 全文见 `references/knowledge-base.md` §r1590B-6；本行仅留路由。

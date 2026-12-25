@@ -3656,3 +3656,11 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **落地口径**：我给技能/插件做安全检查时，报三件事——命中了什么、这层检出的漏报率大概多少、这轮没命中不等于安全；只用规则扫一遍就宣布通过属于假安全。
 - **判重**：`si-safety-governance` 已有"守卫要同时报漏放率与误报率"；本条补**规则/判官分层的量化差距 + 预设取舍表 + 零发现的措辞边界**，重叠约 40%，独有增量 >55%。**提升层**：工具（扫描配置与预设）/ 工作流（结论措辞）。
 - 触发词：rules alone 7.7%、LLM judge、recall/FPR/F1 三档、no findings ≠ no risk、零发现措辞。
+## r1571B-2 · "装上了"不等于"跑起来了"：插件状态要问运行态，allow 为空等于默认放行（来源：docs.openclaw.ai `cli/plugins/list`，476 词，2026-12-24 r1571B 一手实拉；逐串命中 `This shows installed state, not what the running Gateway has loaded. For that, use plugins inspect <id> --runtime` / `The trust column shows where a plugin came from. It does not mean that the code is safe` / `If startup logs plugins.allow is empty; discovered non-bundled plugins may auto-load` / `For a non-bundled plugin that reads conversations, set plugins.entries.<id>.hooks.allowConversationAccess=true` / `OpenClaw stores install records in its state database, not in your config` / `If the index cannot be read, fix database access first, then run plugins registry`）
+- **★三态要分开问**：`list` 只回答"装了没"；"加载了没"要 `inspect <id> --runtime`；"改动生效了没"要 `reload <id>`。排障时把 installed 当 loaded，会把"改了没生效"误判成"代码写错"。
+- **★`allow` 为空 = 默认放行**：`plugins.allow` 空时，启动日志会写"discovered non-bundled plugins may auto-load"。这是白名单语义的反面：**空名单在插件系统里是"全允许"，在准入系统里是"全拒"**——同一个"空"，两套语义，配之前必须确认落在哪套。
+- **★trust 列只表来源，不表安全**：来源可信 ≠ 代码安全，别把元数据当审计结论。
+- **★读会话是逐插件的显式授权**：非内置插件若要读对话，必须设 `hooks.allowConversationAccess=true`；缺这个开关的钩子（before_model_resolve / agent_turn_prepare / before_prompt_build / before_agent_reply / llm_input / llm_output / before_agent_run / before_agent_finalize / agent_end 及 session_end 的 transcript reader）会报 `conversation-access-required`。"能挂钩子"和"能看会话"是两件事。
+- **★修复顺序不能反**：安装记录在状态数据库、不在配置里；索引读不出来时**先修数据库访问，再跑 `plugins registry`**，否则就是在坏库上重建索引——把可恢复的数据重建没了。
+- **判重**：`allowConversationAccess` 0 命中 · `installed state` 0 命中 · `plugins.allow` 0 命中 · `trust 列` 0 命中。重叠约 5%。**提升层**：工具（状态查询口径）／可复用 Skill（三态排查顺序）。
+- 触发词：installed vs loaded、plugins.allow 空即全允许、trust 只是来源、allowConversationAccess、先修库再重建索引。
