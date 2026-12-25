@@ -3034,3 +3034,10 @@
 - **事实**（#228039）：Activity 回顾在**模型请求发出之前**就被「插件存储忙」挡下时，会**自动重试最多 3 次、每次隔 2 分钟**，不需要用户再发一条消息。
 - **★判据：区分"请求前被挡"与"请求已发"**——① **请求还没发出去**（本地存储忙/锁占用）才适合静默自动重试：3 次 × 2 分钟；② 请求已发/结果未知**不可盲重试**（防重复副作用）；③ 重试耗尽仍失败才上报，并说明「已自动重试 3 次」；④ 用户不必为同一件事重复触发。
 - **提升层**：工具（本地队列重试）/ 工作流（免重复触发）。触发词：Retries an Activity recap up to three times at two-minute intervals、blocks it before the model request、don’t need to send another message。
+
+## r1599A-5 · 可选记忆与知识查找合计等待封顶 1 秒/回合（含重试），超时就无上下文作答（来源：openclaw releases 2026.12.12 §Memory（PR #219440）；逐串命中 `Limits the combined wait for optional project memory and Knowledge to one second per chat turn, including retries.` / `If a lookup takes longer, the model may answer without that context.`）
+
+- **事实**（#219440）：可选的项目记忆与 Knowledge 查找，**每回合合计最多等 1 秒，重试时间也算在内**；超过 1 秒时模型可以**不带这份上下文**直接回答。
+- **★判据：可选依赖要有共享硬预算，且预算含重试**——① 多路可选召回共用同一个 deadline，不是每路各 1 秒；② 超时后不再用重试把预算撑破；③ 超时是降级不是失败，回复可照常给，只注明未带入该上下文。
+- **★反面**：把可选记忆当必选项，串行等 3 个 1 秒再加 retry，用户每轮先卡几秒才看到回答。
+- **提升层**：工作流（可选上下文预算）/ 工具（超时降级）。触发词：combined wait、optional project memory、one second per chat turn、including retries、answer without that context。

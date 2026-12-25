@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.27
+version: 3.91.28
 ---
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
@@ -44,7 +44,6 @@ version: 3.91.27
 - **★分母对齐 SLI，低流量单独处理**：sre.wang 逐字——若 SLO 只看付款完成率，就不能拿所有 HTTP 请求做分母（健康检查的海量成功会稀释付款失败；网关重试会放大计数）；数据延迟/缺口不能把「没观测到」记成零错误。10 req/h 时单次失败即 10% → 合成流量/合并 SLO/加长窗口/设最少事件数。→ 报四件：SLI 好事件与总事件定义、可观测范围、预算换算、阈值随流量的修正。与 §负载丢弃/§重试预算分工：那些控容量，本条控「何时叫人」。
 - 来源：SREference《Multiwindow, multi-burn-rate alerting》全文（四性/公式/阈值表/28 天变体）；sre.wang《可靠性度量不是堆指标》多窗口燃烧率段（14.4 推导）；vedgupta《SLOs and error budgets》交互推演（预算消耗/告警时间线）；RousselTM《Alerting on error budget burn rate》PromQL 与低流量。均 2026-12-10 逐字。
 > 学习轮/来源条目共 287 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
-
 ## r1222C-2 · 自愈的边界：只提案不发布，只修它验过的 · （全文已下沉 references/knowledge-base.md 同名小节，r1505A-2 正文预算下沉）
 
 ## r1226C-2 · 容错不是“有备件/会重试”：备件要能检测+改道+给状态；checkpoint 必须活过它所防的故障，语义校验不能拿 schema 顶替（来源：n8n《Fault Tolerance》2026 年博文，正文 11,018 字 / 40,774B，2026-12-11 r1226C 本轮实拉；逐串命中 `fault tolerance vs redundancy vs high availability` / `The checkpoint needs to survive the failure it's meant to protect against` / `Valid JSON doesn't prove that a customer ID exists or that a refund amount is allowed` / `Retrying may produce another plausible mistake, so a successful response still needs validation` / `shared points of failure` / `bulkhead boundaries need to match the failure risk` / `monitor incorrect outcomes alongside execution errors` / `A failed request doesn't always need another attempt`）
@@ -497,3 +496,4 @@ version: 3.91.27
 - **r1596A-4** 重试防重靠回执 ID：同输入复用同一请求 ID；回执可能丢就在首次调用先带 ID（来源：openclaw releases 2026.12.18 §Memory（PR #223149）；逐串命中 `To retry without creating a duplicate, reuse the ID from the receipt with identical input. If the receipt might be lost, supply an ID on the first call and reuse it`）→ 全文见 `references/knowledge-base.md` §r1596A-4；本行仅留路由。
 - **r1596B-5** 失败计数按「原因」重置：换个措辞的同一拒绝不重置计数、也不触发额外告警（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #223197）；逐串命中 `displayed failure count restarts when the cause changes / New wording for the same refusal does not reset the count or trigger an extra alert`）→ 全文见 `references/knowledge-base.md` §r1596B-5；本行仅留路由。
 - **r1597A-6** 模型请求前被临时阻塞才自动重试：3 次、间隔 2 分钟（来源：openclaw releases 2026.12.18 §Web UI（PR #228039）；逐串命中 `Retries an Activity recap up to three times at two-minute intervals if busy plugin storage blocks it before the model request. You don’t need to send another message.`）→ 全文见 `references/knowledge-base.md` §r1597A-6；本行仅留路由。
+- **r1599A-5** 可选记忆与知识查找合计等待封顶 1 秒/回合（含重试），超时就无上下文作答（来源：openclaw releases 2026.12.12 §Memory（PR #219440）；逐串命中 `Limits the combined wait for optional project memory and Knowledge to one second per chat turn, including retries.` / `If a lookup takes longer, the model may answer without that context.`）→ 全文见 `references/knowledge-base.md` §r1599A-5；本行仅留路由。

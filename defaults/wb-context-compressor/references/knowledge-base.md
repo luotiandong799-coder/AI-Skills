@@ -13423,3 +13423,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★判据：生成摘要要带「指令的作用域」**——① 指令跟人、跟会话、跟时间点走：被拒请求里的指令等于没生效过，上一轮已完成的指令不能继续指挥新摘要，其他分支的指令不属于本分支；② 摘要输入组装时，指令段要按「当前有效」过滤，而不是把 history 里出现过的指令文本全收进来；③ 拒绝、回溯、分支之后最容易残留旧指令——摘要前先取一份「当前指令」快照。
 - **★自查**：检查摘要 prompt 的指令来源；若从历史消息里扫「用户要求」拼进去，就会出这类 bug。
 - **提升层**：工作流（摘要指令来源）/ 可复用 Skill（压缩前快照）。触发词：rejected request、earlier turn、different conversation branch、session summaries、instruction scope。
+
+## r1599A-4 · 手动压缩时内部钩子点到缺失或他分支消息，不得因此裁掉最近消息（来源：openclaw releases 2026.12.12 §Memory（PR #201841）；逐串命中 `Prevents manual compaction from dropping recent messages from the model’s context when an internal hook selects a missing message or one from another chat branch.`）
+
+- **事实**（#201841）：修复手动压缩的丢消息路径——内部 hook 选中的是**不存在的消息**或**另一个聊天分支的消息**时，压缩会把最近消息从模型上下文里丢掉。
+- **★判据：裁剪指针先验归属，验不过就保留原样**——① hook 返回的消息 ID 必须存在于**当前分支的当前有效序列**；② 缺失或跨分支 → 视为无效选择，**不执行裁掉最近消息**（宁可少压一点）；③ 对无效 ID 记录/报错，不做模糊匹配。
+- **★反面**：把 hook 返回值当可信输入直接切片，最近几轮的指令与工具结果被静默裁掉。
+- **提升层**：工具（上下文裁剪防护）/ 工作流（压缩前校验）。触发词：manual compaction、internal hook、missing message、another chat branch、recent messages。

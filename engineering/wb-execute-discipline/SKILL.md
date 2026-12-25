@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.34
+version: 1.562.35
 agent_created: true
 module: EI
 modules: EI
@@ -496,3 +496,4 @@ modules: EI
 - **r1596B-3** 任务禁止记录「无变化」时别再要求 agent 写；被拒的这一步会把成功检查拖成失败（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #220876）；逐串命中 `scheduled checks from asking agents to record that nothing changed when the job forbids it / A rejected attempt could mark an otherwise successful check as failed`）→ 全文见 `references/knowledge-base.md` §r1596B-3；本行仅留路由。
 - **r1597A-4** 新消息（即便被拒）不能盖掉上一条失败命令的报错（来源：openclaw releases 2026.12.18 §Web UI（PR #228631）；逐串命中 `Keeps a failed command’s error visible when you send a follow-up before chat history catches up, even if the follow-up is rejected.`）→ 全文见 `references/knowledge-base.md` §r1597A-4；本行仅留路由。
 - **r1598A-4** 调了工具却没吐出任何文字/图片：先查动作是否已生效，再决定重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #223376）；逐串命中 `Prompts the agent to check whether its actions took effect before retrying / calls tools but finishes without showing any text or images`）→ 全文见 `references/knowledge-base.md` §r1598A-4；本行仅留路由。
+- **r1599A-2** 被委派的非交互任务不得触发首次引导或追问命名，先完成正事（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #215222）；逐串命中 `Stops delegated `openclaw agent --local` tasks from creating onboarding files in a new workspace and asking you to name the assistant instead of finishing the task`）→ 全文见 `references/knowledge-base.md` §r1599A-2；本行仅留路由。

@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.23
+version: 4.111.24
 module: CI
 modules: CI
 ---
@@ -496,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1598A-1** 摘要前先算固定占位：连必需标题都装不下就别调模型，直接让人缩短或换大窗口（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #225038）；逐串命中 `Skips the model call when even the required headings for a long chat summary will not fit / OpenClaw suggests shortening your request or choosing a larger context window`）→ 全文见 `references/knowledge-base.md` §r1598A-1；本行仅留路由。
 - **r1598B-4** 每日/空闲重置后首条回复不得带上一次失败/超时/停止前的旧上下文；自动重置默认关（来源：openclaw releases 2026.12.17 §Other Bug Fixes（PR #227153）；逐串命中 `carrying old context into its first eligible Gateway reply after a daily or idle reset / Automatic resets remain off by default`）→ 全文见 `references/knowledge-base.md` §r1598B-4；本行仅留路由。
 - **r1598C-1** 会话摘要不得采信被拒请求、更早轮次或另一分支里的指令，只认当前时点有效的指令（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226603）；逐串命中 `using instructions from a rejected request, an earlier turn or a different conversation branch`）→ 全文见 `references/knowledge-base.md` §r1598C-1；本行仅留路由。
+- **r1599A-4** 手动压缩时内部钩子点到缺失或他分支消息，不得因此裁掉最近消息（来源：openclaw releases 2026.12.12 §Memory（PR #201841）；逐串命中 `Prevents manual compaction from dropping recent messages from the model’s context when an internal hook selects a missing message or one from another chat branch.`）→ 全文见 `references/knowledge-base.md` §r1599A-4；本行仅留路由。

@@ -9464,3 +9464,10 @@ r1476A-2 · 没有语料也能造技能：从一句任务描述出发，先推�
 
 ## r1580A-3 写技能先三分：长期要求 / 示例 / 一次性绕行
 - 要点（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `one-time workarounds`，同节语境 `distinguish requirements from examples and one-time workarounds`）：写或改技能时，每条内容先归三类——**长期要求**（不照做就错，写成祈使句）、**示例**（只作示范，须标注“仅示例、不可照搬”）、**一次性绕行**（这次环境特殊才这么干，**不得升格成规则**，至多写进“已知例外”并带失效条件）。→ 判据：**一条规则如果只在某次故障下成立，它就不是规则**；混写会让下次执行把临时绕行当标准动作。**提升层**：可复用 Skill（写作分类）／工作流（改技能前先分类）。触发词：requirements vs examples、one-time workaround、临时绕行、写进技能前先分类。
+
+## r1599A-1 · 技能校验报错要指到文件:行:目标，并分清「结果不可得」「技能不可用」「链接未验证」「链接无效」（来源：openclaw releases 2026.12.12 §Skills（PR #216252）；逐串命中 `English Skills notices now identify the file, line and target of a broken reference` / `They also distinguish an unavailable security result from an unavailable skill and an unverified ClawHub link from an invalid one`）
+
+- **事实**（#216252）：英文 Skills 通知会指出失效引用的**文件、行号与目标**；并把「安全结果取不到（unavailable security result）」与「技能本身不可用（unavailable skill）」分开，把「未验证的 ClawHub 链接（unverified）」与「无效链接（invalid）」分开。
+- **★判据：校验失败通知要能直接定位与定性**——① 定位到 `文件:行:目标`，让人不用整份重读；② 把「查不了（结果不可得/未验证）」与「查了不合格（无效/不可用）」分开——前者是**状态未知**，不能当成失败结论；③ 未知状态要给重试/补查路径。
+- **★反面**：只报 `skill unavailable` 或把未验证链接写成 invalid——用户会去修一个其实没问题的东西；没有行号就只能靠猜。
+- **提升层**：工具（诊断消息分类）/ 可复用 Skill（技能校验）。触发词：broken reference、unavailable security result、unavailable skill、unverified ClawHub link、invalid。

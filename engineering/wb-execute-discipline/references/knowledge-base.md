@@ -28172,3 +28172,10 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★判据：「空输出」不等于「没做」**——① 工具调用过就有副作用可能（写文件、发消息、提交）；空回复只说明**没拿到可见结果**；② 重试前先查现场（文件在不在、消息发没发、状态变没变）——已生效就只补汇报，未生效才重做；③ 必须重试时带同一幂等键。
 - **★适用面**：所有「执行完但结果为空」的路径（脚本无 stdout、浏览器无文本、子代理回空）都按这条走；别把「没看到输出」当成「没发生」。
 - **提升层**：工作流（失败后先核验再重试）/ 可复用 Skill（空输出处置清单）。触发词：check whether its actions took effect before retrying、without showing any text or images、空输出不等于没做。
+
+## r1599A-2 · 被委派的非交互任务不得触发首次引导或追问命名，先完成正事（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #215222）；逐串命中 `Stops delegated `openclaw agent --local` tasks from creating onboarding files in a new workspace and asking you to name the assistant instead of finishing the task`）
+
+- **事实**（#215222）：被委派的 `openclaw agent --local` 任务不再在新工作区里创建 onboarding 文件，也不再追问「给助手起什么名字」来代替完成原任务。
+- **★判据：非交互/被委派执行时，首次运行引导必须旁路**——① 不能停下来等人命名、选模板或建档；② 缺省配置能跑就按缺省把任务做完；③ 引导文件不是任务产物，不写进用户工作区；确实缺关键配置就报明确错误，而不是发问。
+- **★反面**：委派任务卡在「请先完成设置」，父任务拿不到结果，工作区还多出一堆 onboarding 文件。
+- **提升层**：工作流（非交互执行）/ 工具（引导旁路）。触发词：delegated、--local、onboarding files、name the assistant、interactive setup。

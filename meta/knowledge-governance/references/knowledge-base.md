@@ -2172,3 +2172,10 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **事实**（#227639）：Codex 能**列出**被选中的 Memory Core 笔记，但在 Knowledge 导入时**读不到也存不进**；且**导入仍可能提前中止**——要**核对哪些文件真正完成了**。
 - **★判据：清单可见 ≠ 可读可写**——① 批量导入/同步前先**抽验一条真读真写**，别拿"列表里有"当成功；② 导入可能半途而废：收尾**逐文件核对完成清单**，未完成的单独列出；③ 报告写「已导入 X / 共 Y，失败名单如下」，不写「已全部导入」。
 - **提升层**：工具（知识库导入校验）/ 可复用 Skill（交付验收）。触发词：listing selected notes but unable to read or save、Imports can still stop early、check which files finished。
+
+## r1599A-6 · 学习进度放私有存储、不污染可见目录与历史；TTL 随最新消息续期；回复里的失败要计数解释（来源：openclaw releases 2026.12.12 §Memory（PR #215315）；逐串命中 `New progress stays in the private Knowledge store, outside Browse and page history.` / `Slack and Mail thread progress expires 90 days after the latest message.` / `Scribes also counts and explains failures reported in replies.`）
+
+- **事实**（#215315）：Scribes 的进度存在**私有 Knowledge store**，不出现在 Browse 或页面历史里；Slack/Mail 线程进度**自最新消息起 90 天过期**；Scribes 会**统计并解释回复中报告的失败**，也不再让整页 vault 阻塞 Slack/Mail/Granola/Consolidation Scribe。
+- **★判据：运行态进度有三条治理线**——① **可见性**：进度/游标属于内部状态，放私有存储，不混入用户浏览的目录、页面与历史；② **生命周期**：TTL 从最新活动时间续算，活跃线程不因首次导入太久而过期；③ **可观测**：失败要在汇总里计数并给原因，不能吞掉。
+- **★反面**：把已处理游标写进用户文档（出现在页面历史/污染知识库），或只记一个全局过期时间（活跃线程进度被清空）。
+- **提升层**：工作流（进度存储分层）/ 工具（TTL 续期与失败汇总）。触发词：private Knowledge store、outside Browse and page history、expires 90 days after the latest message、counts and explains failures。

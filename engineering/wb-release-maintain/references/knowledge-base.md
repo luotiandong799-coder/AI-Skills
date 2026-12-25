@@ -4375,3 +4375,10 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **事实**（#215669）：`openclaw plugins update` 曾在备份恢复后的 npm 插件缺依赖时仍报「已是最新」；修后可在版本号不变的情况下重装同一版本来补依赖，并且不重装其他健康插件。
 - **★判据：「版本号最新」≠「装得完整」**——恢复/搬迁过的安装可能缺依赖；修法按「同名同版本重装」做局部修复，不做全量重装。
 - **提升层**：工具（更新器判定）／工作流（修复优先于升级）。触发词：plugins update、up to date、required dependencies missing、reinstall the same version、healthy plugins。
+
+## r1599A-3 · 安装失败回滚只还原自己改的入口，用户编辑过或无关命令一律不碰（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #214793）；逐串命中 `If installation fails, the installer restores the previous launcher.` / `It leaves edited or unrelated commands untouched.`）
+
+- **事实**（#214793）：通过 Bun 重装同版本 OpenClaw 时修掉了 `EEXIST`；安装失败会**恢复之前的 launcher**，且**用户编辑过的命令与无关命令保持不动**。
+- **★判据：回滚按「所有权」圈定范围**——① 只撤销本次安装自己创建/改写的文件或入口；② 用户手工改过的、别的工具的同名命令不进回滚清单（先比对初始快照或写前记录）；③ 回滚失败要报告，不能转而「整目录还原」。
+- **★反面**：失败后整目录还原或 `git checkout .`，把用户未提交的修改和别的程序入口一起抹掉。
+- **提升层**：工具（安装/回滚边界）/ 工作流（变更前快照）。触发词：restores the previous launcher、edited or unrelated commands untouched、EEXIST、rollback scope。

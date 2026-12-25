@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.542.1
+version: 1.542.2
 module: KI
 modules: KI
 ---
@@ -29,13 +29,11 @@ modules: KI
 ## r1204C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-3 正文预算下沉）
 ## r1204C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-3 正文预算下沉）
 ## r1206A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-3 正文预算下沉）
-
 ## r1212A-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1217B-4 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
 ## r1208B · 技能版本撤销要做“比较并交换”，不能拿旧快照覆盖现在的库（来源：OpenClaw 发布说明 `https://docs.openclaw.ai/releases/2026.12.6`，2026-12-10 r1208B 实拉；逐串命中 `Undo also refuses stale actions and keeps any edits or replacement skill that appeared while it ran` / `Undoing an old Skill Workshop review no longer archives or overwrites a different skill that was later created with the same name` / `automatic cleanup no longer archives a skill you edited recently, even when that change has dropped out of the recent changes feed or an edit lands while cleanup is running`）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1208B`）。
 ## r1209B · 合并技能要按“整包”搬：references/templates/scripts/assets 与相对链接要么重挂并改路径，要么整包归档，不能只把 SKILL.md 折进别人的 references（来源：Hermes Agent 官方 Curator 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/curator`，2026-12-10 r1209B 实拉 377,483B；逐串命中 `Consolidation treats a skill as a full package` / `references/` / `templates/` / `scripts/` / `assets/` / `relative links to those paths` / `must either keep it standalone, re-home the needed support files and rewrite paths, or archive the entire package unchanged` / `not flatten only SKILL.md into another skill's references/ file` / `absorbed_into`）
-
 （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1213C-1 · 审计规则要随包冻结在固定上游 commit：运行时不得联网拉规则，摘要不能当行为契约（来源：skills.sh `vercel-labs/agent-skills/web-design-guidelines` 76,405B / 2,623 字，2026-12-10 r1213C 本轮重拉；逐串命中 `Fetches the latest guidelines from a remote source before each review` / `Read the bundled guidelines at the references rule file` / `Do not fetch rules from the network` / `The snapshot is pinned to a specific upstream commit` / `434b7f91364665f2f733b310ec54809bf8f37937`）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470A-2 正文预算下沉）
@@ -498,3 +496,4 @@ modules: KI
 ## r1580A-3 写技能先三分：长期要求 / 示例 / 一次性绕行
 
 - 见 references/knowledge-base.md §r1580A-3（长期要求／示例／一次性绕行三分，绕行不得升格为规则）。
+- **r1599A-1** 技能校验报错要指到文件:行:目标，并分清「结果不可得」「技能不可用」「链接未验证」「链接无效」（来源：openclaw releases 2026.12.12 §Skills（PR #216252）；逐串命中 `English Skills notices now identify the file, line and target of a broken reference` / `They also distinguish an unavailable security result from an unavailable skill and an unverified ClawHub link from an invalid one`）→ 全文见 `references/knowledge-base.md` §r1599A-1；本行仅留路由。
