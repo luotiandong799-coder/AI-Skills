@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.47.1
+version: 1.47.2
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -274,3 +274,11 @@ version: 1.47.1
 - **证据分级 T1–T5**：T1 复现消融 / T2 单次消融（有 baseline 与条件）> T3 生产采用（无公开隔离消融）> T4 工程报告（无受控数字）> T5 未验证假说；T5 只能当待测假设，不得当结论引用。
 - **选前查栈与多样性**：`check-stack` 查 proposed stack 的 `requires` / `conflicts_with` / `knobs`；推荐可用 `exclude_ids` 跳过已试项、`diverse_categories` 先按主类各取一个；`observation_outcomes` 只报非零观测，计数省略 0、无观测则字段缺失；失败与负结果照记；先跑 100 步小试（如 logit norm bound、router entropy、grad norm ratio）再投大成本。
 - **判重**：`scaling_verdict` / `evidence_tier` / `T1_replicated_ablation` / `check-stack` / `exclude_ids` / `diverse_categories` 全库 0 命中；`证据分级` 24 处为通用提法，不含 T1–T5 判据与规模不可互推。**提升层**：可复用 Skill（选型证据表）／工作流（选前查栈与负结果回流）。触发词：evidence tier、scaling verdict、check-stack、exclude_ids、diverse_categories、100-step smoke test。
+
+## r1612C-2 · 改造半径与每步开销分级：`blast_radius` 五档、`step_overhead` 四档（含 5%/20% 线）、`scaling_verdict` 五值分开读（来源：GitHub `Sudhendra/pretrain-index` `taxonomy.yaml` v0.7.1，SHA `106728965937a39219181eea9b3582309bfcf128`，2026-12-25 r1612-C 经 GitHub MCP 实拉；逐串命中 `config-only` / `local-module` / `optimizer-loop` / `distributed-kernel` / `data-pipeline` / `high-unless-fused` / `small-scale-only` / `regime-dependent` / `untested-at-scale`；与 r1612A-2 追加字段口径互补）
+
+- **改造半径五档**：`config-only`（只改超参或调度开关，无架构/内核重写）→ `local-module`（局部换一层或损失，约 10–100 LOC）→ `optimizer-loop`（动优化器状态、step 循环、梯度同步或精度缩放）→ `distributed-kernel`（要写 CUDA/Triton/CUTLASS 或改并行/集合通信）→ `data-pipeline`（要重分词/重过滤/重打包/重建 loader）。选型前先定"最大可接受半径"，预算只到 `config-only`/`local-module` 的候选不得拿 `distributed-kernel` 方案凑数。
+- **每步开销四档（阈值写死）**：`zero`（调度/LR/初始化/配置改动，不增每步计算或内核启动）→ `low`（标准 PyTorch 下 step time 开销 **<5%**）→ `moderate`（通常 **5–20%**，除非融合或编译）→ `high-unless-fused`（eager PyTorch 在中小 shape 上 **>20%**）。这是"未融合时"的档位，写方案时注明目标形态（eager/融合/编译），不要把 `high-unless-fused` 当固有成本。
+- **规模结论五值分开写**：`scales-up`（增益随规模保持/增强）／`small-scale-only`（小规模赢、大规模洗掉）／`large-scale-only`（小规模无感、大规模关键）／`regime-dependent`（强烈依赖过训练比、batch、精度或硬件拓扑）／`untested-at-scale`（只有小规模验证）。逐条注明所在 `scale_regimes`（tiny-speedrun <500M / small-mid 500M–10B / large 10B–100B / frontier 100B+）。
+- **连边与症状先查**：`requires` / `synergizes_with` / `conflicts_with` / `evolved_from`（反向 `required_by` / `evolved_into`）说明前置、协同、互斥与历史血缘；配合 `symptoms`（loss-spike、logit-explosion、grad-norm-explosion、moe-router-collapse、fp8-fp4-underflow-nan、slow-convergence、late-stage-plateau、hp-transfer-failure、low-mfu、oom-activation-memory、long-context-degradation、val-downstream-mismatch）按要解的病症筛候选；`optimization_axes` 分样本效率/算力效率/系统吞吐/稳定性/下游推理耦合五轴，先写主优化轴再比。
+- **判重**：`blast_radius` / `step_overhead` 各 1 处仅见于 r1612A-2 的字段名罗列；`high-unless-fused` / `optimizer-loop` / `distributed-kernel` / `small-scale-only` / `regime-dependent` / `untested-at-scale` 全库 0；与 A2 重叠 <35%，本条增量是**五档边界、5%/20% 数值线、五值规模结论与连边/症状字典**。**提升层**：可复用 Skill（技术选型成本评级表）／工作流（先定半径与开销上限再选型）。触发词：blast_radius、step_overhead、high-unless-fused、scaling_verdict、small-scale-only、regime-dependent、symptoms、optimization_axes。

@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取公开网页并清洗为 Markdown、纯文本、HTML 或结构化 JSON，支持列表字段提取与批量采集。适用：读取/抓下指定 URL 或公开站点内容。不适用：需登录/付费墙/验证码页面（转 browser-automation）或社媒平台全网调研（转 agent-reach）。
 module: KI
 modules: KI,OI
-version: 1.1.10
+version: 1.1.11
 ---
 
 # 网页抓取
@@ -433,3 +433,11 @@ python -c "import trafilatura" 2>&1 || echo "L1 不可用：先按第六节装�
 - **判据：** 建发现任务先分“按人”与“按关键词”两条账；给每个独立 run 算配额；扩展抓取（回复/详情）单独设全局上限+质量门槛；跨 run 用稳定 ID（tweet ID / URL）去重；可选能力缺失要显形为失败。
 - **来源：** GitHub `Thysrael/Horizon` `docs/scrapers.md`，12,263 B，SHA `cd40225051512d8119fa700db3c9f5c4dffa3860`，2026-12-25 r1612-B 经 GitHub MCP 实拉；逐串命中 `start separate search runs, independently of the configured users` / `This is not a combined limit` / `Each keyword adds an actor run and associated Apify usage` / `merged with deduplication by tweet ID across all runs` / `cap on reply expansion runs per pipeline cycle, to control Apify credit usage` / `Deduplicates duplicate news across watchlists by article URL`。
 - **判重：** `max_tweets_to_expand` / `reply_min_likes` / `max_replies_per_tweet` / `fetch_limit` / `tweet ID` 全库 0 命中；`Apify` 1 处为旧条平台名；与 r1610C-4（FetchResult 四态/失败回退/RSS 同主机串行/Reddit 429）重叠约 30%，本条增量是**多发现维度独立计费、扩展 run 上限与点赞门槛、跨 run ID 去重**。**提升层**：工作流（发现任务配额分账）／工具（抓取参数语义）。触发词：keywords 独立 run、fetch_limit 非合并上限、reply expansion cap、reply_min_likes、按 tweet ID 去重、OpenBB URL 去重。
+
+## r1612C-3 · 检索面的 categories 不是索引：`categories:["research"]` 只过滤普通网页搜索，不给摘要检索/相关工作扩展/全文段落；开发问答同理
+
+- **先定检索面，再看查询**：Firecrawl `/search` 是**发现、排序、选源**，输入是 query 不是 URL；已知 URL 用 `/scrape`，需要点击/填表/分页再升 `/interact`。`/search` 与提取要概念分开，除非明确要抓搜索结果页；成本或延迟敏感时优先**选择性二次提取**，不要全量 hydration。要写清需要 snippets、URLs 还是 full result content，保持 query 契约稳定。
+- **`categories:["research"]` 不是论文索引**：它只是把**普通网页搜索**过滤到研究相关站点（PubMed、bioRxiv、medRxiv、arXiv、出版商站点），返回的仍是**页面结果**——**没有摘要检索、没有相关工作扩展、没有全文段落**。要查正式发表的生物医学/临床/生命科学文献（PubMed/bioRxiv/medRxiv）或 arXiv 预印本，必须换**research paper index**，别用 `/search` 的 category 冒充。
+- **`categories:["developer"]` 同理不是开发者索引**：搜 issues、pull requests、README、文档页要换 **developer index**；该 category 只是把普通网页搜索偏向开发者站点。
+- **`/interact` 最小化原则**：能直接读就别用 `/interact`；必须交互时只保留解锁数据所需的最小浏览器流程；persistent profiles 仅在确实需要跨会话认证态时用；若需求变成完全开放式浏览器自动化，应评估换 browser sandbox，而不是硬堆 `/interact`。
+- **判重**：`categories: ["research"]` / `research-affiliated` / `related-paper expansion` / `full-text passages` / `developer index` / `research paper index` 全库 0 命中；与既有 r1549B-1（agent 检索端点）/r1549B-2（搜索 query 字段）互补，本条只补**网页搜索 vs 专用索引的检索面边界**，重叠 <20%。**提升层**：工作流（选对检索面再组装查询）／可复用 Skill（检索面检查项）／工具（Firecrawl `/search` 参数语义）。触发词：Firecrawl search、categories research、research paper index、developer index、abstract search、related-paper expansion、selective hydration、interact escalation。
