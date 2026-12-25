@@ -2516,3 +2516,17 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★判据：未加访问控制的 Web App URL 等同公开能力入口**——① 分享链接前先判断内容/工具是否允许任何持链者使用；内部用途先加 IP 访问限制或改为私有渠道；② 演示/客户应用可用公开链接，但不要在其中挂私密知识库或写操作；③ 发出去前按“链接被转发给陌生人”做最坏假设复核。
 - **★反面**：把内部检索/审批 Web App 链接发群里当“仅内部用”，实际任何拿到 URL 的人都能开。
 - **提升层**：安全治理（发布面访问边界）／工作流（分享前检查单）。触发词：web apps public by default、anyone with the URL、IP access control、web app 公开、分享链接前确认受众。
+
+## r1601C-1 · OTel trace 原样携带输入输出与 prompt 且不脱敏密钥，只能发往允许存储该数据的后端（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Traces carry each run's inputs and outputs, prompts included, and Dify doesn't mask values that look like secrets` / `Send them only where that data may be stored`）
+
+- **事实**（Dify OpenTelemetry 集成 .md 原文）：trace **原样携带每次运行的输入、输出（含 prompt）**，且 Dify **不会对看起来像密钥的值做脱敏**；官方警告只能发到允许存储这些数据的后端。
+- **★判据：把 tracing 后端当作与生产数据库同级的敏感数据域**——① 接入前确认厂商/自建后端的存储、保留期、访问权限合规，公开试用/个人账号别接含密钥或个人信息的 prompt；② 业务代码层面先在调用模型前遮掉敏感字段，别指望 Dify 自动脱敏；③ 给不同 app 设不同 Service name，方便按敏感级别分流后端（同一 app 一次只能发一个 provider）。
+- **★反面**：把含 API Key/客户资料的运行 trace 发到免费 SaaS 观测平台，等于把明文密钥复制一份到第三方。
+- **提升层**：安全治理（可观测数据外发边界）／工具（OTel 接入审查）。触发词：OpenTelemetry trace 敏感数据、doesn't mask secrets、prompts included、trace 后端合规。
+
+## r1601C-2 · 关停/删除 Tracing 只取消待发重试，在途 Agent 运行仍按旧设置发完（Remove 也不拦）（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Turning tracing off or switching the app to another provider cancels any tries still pending` / `still finish sending with the settings they started with` / `Agent runs already under way don't follow, since they keep the settings they started with`）
+
+- **事实**（Dify OpenTelemetry 集成 .md 原文）：关闭 tracing 开关或切到别的 provider，会取消**仍在等待重试的 trace**；但**已经在途的 Agent 运行仍会用启动时的设置把 trace 发完，即使已点 Remove**。同样，故障时把 Endpoint 改到备用地址，在途 Agent 运行也不会跟随新设置。
+- **★判据：Remove 是删配置，不是在途任务的紧急刹车**——① 发生数据误发时，先在后端吊销凭证/封禁出口才是即时止损，Remove 后仍可能收到已开跑 Agent 的 trace；② 切备用 Endpoint 后要按旧端点继续观察一段时间，确认在途 run 排空；③ 验证停发要等所有在途 Agent 结束并在新/旧后端都查一遍。
+- **★反面**：点了 Remove 就认定不再外发，结果旧端点仍持续收到在途 Agent 的敏感 trace。
+- **提升层**：安全治理（外发止损语义）／工具（配置删除 vs 在途流量）。触发词：Remove tracing、in-flight Agent runs、even after Remove、旧设置继续发送、standby endpoint。

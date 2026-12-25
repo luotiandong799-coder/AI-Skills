@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.26
+version: 1.471.29
 agent_created: true
 module: RI
 modules: RI,TI
@@ -402,3 +402,6 @@ modules: RI,TI
 - **r1599C-2** 进度更新被误判成最终答复：卡在重复空白时重试只从已保存结果续跑一次（来源：openclaw releases 2026.12.12 §Models and Providers（PR #215777）；逐串命中 `Fixes progress updates being mistaken for a final answer when a tool request stalls on repeated whitespace.` / `With retries enabled, eligible runs can continue once from saved results without repeating completed actions.`）→ 全文见 `references/knowledge-base.md` §r1599C-2；本行仅留路由。
 - **r1601B-4** Workflow 当工具调用在 Trace 里折叠成一个节点：看内部须点该节点 TRACING（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/debug/history-and-logs.md；逐串命中 `A workflow tool called from a Tool node shows up as that one node` / `To see the tool's own nodes`）→ 全文见 `references/knowledge-base.md` §r1601B-4；本行仅留路由。
 - **r1601B-5** Run History 管自测、Logs 管线上用户：Result 仅 Workflow，Detail/Tracing 分工取数（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/debug/history-and-logs.md；逐串命中 `Each workflow run creates a complete log entry` / `For Run History from live users after publishing` / `Only available for Workflow applications` / `Shows the original input, final output, and system metadata from the execution` / `Shows exactly how your workflow executed, including which nodes ran in what order, how long each took, and where data flowed between them`）→ 全文见 `references/knowledge-base.md` §r1601B-5；本行仅留路由。
+- **r1601C-8** X-Trace-Session-Id 会顶掉 gen_ai.session.id：打了标的会话再用 conversation ID 查不到，Agent 忽略该头（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `so a tagged conversation can no longer be found by its conversation ID` / `Agents ignore this header` / `Agents need a service name of their own` / `If several apps share a name, filter on`）→ 全文见 `references/knowledge-base.md` §r1601C-8；本行仅留路由。
+- **r1601C-9** 按 error status 筛 span 会捞出已被 Error Handling 接住的步骤：run 可能最终仍成功（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `The filter also finds steps whose error the node's` / `setting caught, so some of these runs went on to finish`）→ 全文见 `references/knowledge-base.md` §r1601C-9；本行仅留路由。
+- **r1601C-11** OTel 端点故障：连接失败重试约 5 分钟（Agent 约 10 分钟），拒绝/超 30 秒或发送后断连直接丢弃（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Dify keeps trying for about five minutes` / `about 10 minutes for` / `Dify drops a trace without trying again in two common cases` / `or the connection breaks after Dify sent the trace` / `enter the headers again even if they're the same, and save` / `raise the endpoint's request size limit`）→ 全文见 `references/knowledge-base.md` §r1601C-11；本行仅留路由。

@@ -7972,3 +7972,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★判据：测“流程逻辑”与测“排期正确”是两件事**——① 改 cron 后用 `Test Run` 并核对未来 5 次预览，才能验证时区/星期/表达式；② `Run this step` 只能验证分支/节点逻辑，不能证明定时会按预期触发；③ 把二者混用会得出“定时测试通过”的假证据。
 - **★反面**：一直点 Run this step 测完就发布，上线后才发现 cron 写成每周而不是每天。
 - **提升层**：工作流（定时触发验收）／工具（排期测试语义）。触发词：Schedule Trigger、Run this step、Test Run、ignoring configured schedule、next scheduled execution time、未来 5 次。
+
+## r1601C-5 · Save & Enable 通过不等于收到 trace：须整应用真跑一次，重试可迟 5 分钟以上（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Dify tests the endpoint before saving` / `Dify couldn't reach the endpoint, or the endpoint refused the test` / `a field breaks one of the rules above` / `Some collectors accept Save's test without checking them` / `Testing a single node doesn't send the app's trace` / `A trace that Dify is retrying can take five minutes or more to arrive`）
+
+- **事实**（Dify OpenTelemetry 集成 .md 原文）：点 `Save & Enable` 会先测 endpoint；失败分两类——`could not be verified.` 是打不通或被拒（查路径/端口/公网可达/header 名值），`is invalid.` 是字段违规（JSON 语法、传输头、Endpoint 带 `?` 查询）。但**部分 Collector 接受保存测试却不校验凭证**；真正验证要**把整个应用跑一次**（单节点测试不发 app trace），再按 Service name 在后端搜；重试中的 trace 可能要**5 分钟以上**才到。
+- **★判据：保存测试只是端点可达性检查，不是交付验证**——① 验收必须整应用跑一次并在后端看到 trace；② 搜不到先等 ≥5 分钟，别立刻判死；③ 报错字符串按 verified/invalid 分流，前者查网络与凭证，后者查 JSON/传输头/查询串。
+- **★反面**：Save 成功就宣布接入完成，上线后一条 trace 都没有；或单节点测试完就以为发了 trace。
+- **提升层**：验证（配置通过≠数据到达）／工具（OTel 验收）。触发词：Save & Enable、could not be verified、invalid、single node doesn't send、five minutes or more。

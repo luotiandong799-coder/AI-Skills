@@ -3163,3 +3163,31 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **事实**（#215529）：QA Lab 修复了把**失败或跳过的实测任务**算成 token 节省或回退的问题：这类任务列在 **Gate Failures** 下、**对比不进总计**，且**任一方运行时失败该任务就不通过**。
 - **★判据：没跑成的样本不参与均值**——① 失败/跳过 ≠ 0 成本 ≠ 省了；② 单列失败清单并从汇总剔除，避免好数字被坏样本掺水；③ 对比双方任一方失败，任务判不通过。
 - **提升层**：工作流（评测统计口径）/ 输出校验（样本有效性）。触发词：failed or skipped live tasks、token savings or regressions、Gate Failures、excludes their comparisons from totals、either runtime fails。
+
+## r1601C-3 · OTel 接入契约：OTLP over HTTP 非 gRPC、必须公网可达、每应用只能发一个 provider（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Dify sends traces in the OpenTelemetry Protocol (OTLP) over HTTP, not gRPC` / `usually on port 4318` / `Dify sends traces from its own servers, which can't reach a private network or your computer` / `Each app and each Agent has its own tracing settings and sends to one tracing provider at a time` / `To reach several backends, point Dify at an OpenTelemetry Collector`）
+
+- **事实**（Dify OpenTelemetry 集成 .md 原文）：Dify 用 **OTLP over HTTP，不是 gRPC**；对 Collector 是 HTTP receiver（通常 **4318** 端口）；trace 从 Dify 自己的服务器发出，**到不了私网或你本机**，需要公网可达地址。每个 app/Agent 有各自 tracing 设置，**一次只发一个 provider**；要发多个后端，让 Dify 指向一个 OpenTelemetry Collector 再扇出。
+- **★判据：排“收不到 trace”先查三件事而不是先查 span**——① 协议是不是 HTTP receiver（gRPC 4317 不行）；② Endpoint 从公网能否打到、是否误填 localhost/内网；③ 是不是想同时填多个后端（不支持，必须加 Collector）。
+- **★反面**：本地起 Collector 填 127.0.0.1 以为能收云上 Dify trace；或填 gRPC 端口一直空。
+- **提升层**：工具（可观测接入拓扑）／工作流（多后端扇出）。触发词：OTLP over HTTP、not gRPC、4318、public address、one tracing provider、Collector fanout。
+
+## r1601C-4 · OTel Endpoint 与 headers 三坑：裸地址补 /v1/traces、别带传输头、保存后头不回显且改端点即清空（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `to a bare address such as` / `and uses any other path as is` / `Leave out transport headers such as` / `even if your backend's setup guide lists them` / `Dify never shows saved headers again and clears them when you change` / `keep your own copy`）
+
+- **事实**（Dify OpenTelemetry 集成 .md 原文）：Endpoint 填裸地址（如 `https://otel.example.com`）会自动补 `/v1/traces`，**填了其他路径就原样使用**；凭证放 **HTTP headers (JSON)**，URL 里别带凭证或 `?` 查询；**不要放传输头** `Content-Type`、`Host`、`Accept`、`Content-Encoding`，即使后端接入指南列了它们。保存后的 headers **不再回显，且修改 Endpoint 会清空 headers**，必须自己留副本。
+- **★判据：Endpoint/headers 是不可逆的一次性输入**——① 改地址前先备份 headers JSON，否则要重找凭证；② 供应商 curl 示例里的 Content-Type/Accept 等传输头要删掉再填，否则直接判 invalid；③ 走带路径的网关时 Dify 不会替你补 `/v1/traces`，路径必须自己写全。
+- **★反面**：照抄后端文档把 `Content-Type: application/json` 写进 headers → 保存报 invalid；改端点后没重填 headers → 认证失败。
+- **提升层**：工具（OTel 连接配置）／工作流（凭证备份纪律）。触发词：OTel Endpoint、/v1/traces、transport headers、headers 不回显、更改 Endpoint 清空 headers。
+
+## r1601C-6 · OTel span 拓扑按应用类型分：Workflow 链式阶梯、Chatbot 的 llm span 覆盖整条消息（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `at the root, then one span per node, named` / `Each node's span sits under the node that ran before it` / `lasts as long as the whole message, not just the model call` / `A workflow called as a tool appears under the span of the Tool node that called it` / `A workflow that an Agent calls sends a trace of its own instead`）
+
+- **事实**（Dify OTel .md 原文）：span 嵌套随应用类型不同——**Workflow** 根 `workflow`，每个节点 span 名 `<node type>_<node title>`，且后一节点挂在前一节点 span 下形成**阶梯嵌套**（每个 span 仍只算自己节点耗时）；**Chatflow** 根 `message` → `workflow` → 节点 span；**Chatbot/Text Generator/legacy Agent** 根 `message`，下面 `llm` span **持续整条消息时长，不只是模型调用**；**workflow 被 Tool 节点调用**时其 span 挂在调用它的 Tool 节点 span 下，而被 Agent 调用的 workflow 若开了 tracing 会**单独发一条 trace**。
+- **★判据：看耗时前先认清 span 层级语义**——① Chatbot 的 `llm` span 包含整条消息等待/编排，不能当纯模型耗时；② Workflow 阶梯父子关系是执行顺序链，不代表调用栈归因；③ 查 Agent 调 workflow 的子链要去独立 trace 找，别在父 trace 里死找。
+- **★反面**：把 Chatbot 的 llm span 当模型推理耗时做优化，或把阶梯父 span 当子节点耗时的包含项重复相加。
+- **提升层**：工具（trace 读法）／工作流（可观测模型）。触发词：OTel span nesting、workflow 阶梯、Chatflow message、llm span whole message、Agent calls workflow own trace。
+
+## r1601C-10 · Agent tracing 两个采集开关：关 internals 丢模型/token/cost，关 content 丢输入输出并把错误换成通用文案（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `inputs and outputs arrive empty until you turn on` / `In a workflow with a new Agent node, that covers every node, not only the Agent` / `Dify also replaces error text with a generic message` / `Capture Agent internals` / `Model names, token counts, and cost arrive either way` / `A new Agent node uses the workflow's tracing settings, not the Agent's own` / `the node always shows as a single step without its model and tool calls`）
+
+- **事实**（Dify OTel .md 原文）：Agent 运行默认 `Capture content` 关闭，输入输出为空；工作流里含 new Agent node 时打开该项**覆盖工作流所有节点，而不只是 Agent**。`Capture Agent internals` 关闭会把 Agent 折叠为单步，**模型名、token 数、成本随之缺失**；而 `Capture content` 关闭时还会把错误文本替换成通用消息（如 `Application execution failed`），但模型名/token/cost 仍会到达（internals 开着时）。new Agent node 使用**工作流**的 tracing 设置而非 Agent 自己的；被 Tool 节点调用的 workflow 里 Agent 始终显示为单步，即使 internals 开着。
+- **★判据：排查“Agent trace 没内容/没成本/报错没细节”先看两个开关**——① 要内容→开 Capture content（会扩到整个工作流所有节点，注意敏感数据）；② 要模型/token/cost→保 Capture Agent internals 开启；③ workflow 内 new Agent node 去工作流设置改，不是去 Agent 设置改。
+- **★反面**：Agent 报错只看到 Application execution failed 以为是系统 bug，实际是 Capture content 关闭；在 Agent 设置里开开关却改不到 workflow 的 new Agent node。
+- **提升层**：工具（Agent 观测开关）／工作流（排障配置定位）。触发词：Capture content、Capture Agent internals、generic message、new Agent node workflow settings、single step。

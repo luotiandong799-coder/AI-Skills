@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.33
+version: 1.3.35
 module: SI
 modules: SI,EI
 ---
@@ -446,3 +446,5 @@ modules: SI,EI
 - **r1600B-2** 删共享 IP 策略=永久撤掉全部绑定应用的防护；暂停只停用且保留设置（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Deletion is permanent and removes IP protection from all apps using the policy` / `While paused, IP restrictions stop applying, but your settings are kept`）→ 全文见 `references/knowledge-base.md` §r1600B-2；本行仅留路由。
 - **r1601A-4** Webhook 测试用独立 test URL 隔离测试数据与生产数据（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/webhook-trigger.md；逐串命中 `For testing purposes, always use the test webhook URL to keep test data separate from production data`）→ 全文见 `references/knowledge-base.md` §r1601A-4；本行仅留路由。
 - **r1601B-1** 发布 Web App 默认公开：任何拿到 URL 的人都能访问，先限网再分享（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `Web apps are public by default` / `Anyone with the URL can access them` / `To limit web app access to trusted networks`）→ 全文见 `references/knowledge-base.md` §r1601B-1；本行仅留路由。
+- **r1601C-1** OTel trace 原样携带输入输出与 prompt 且不脱敏密钥，只能发往允许存储该数据的后端（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Traces carry each run's inputs and outputs, prompts included, and Dify doesn't mask values that look like secrets` / `Send them only where that data may be stored`）→ 全文见 `references/knowledge-base.md` §r1601C-1；本行仅留路由。
+- **r1601C-2** 关停/删除 Tracing 只取消待发重试，在途 Agent 运行仍按旧设置发完（Remove 也不拦）（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Turning tracing off or switching the app to another provider cancels any tries still pending` / `still finish sending with the settings they started with` / `Agent runs already under way don't follow, since they keep the settings they started with`）→ 全文见 `references/knowledge-base.md` §r1601C-2；本行仅留路由。

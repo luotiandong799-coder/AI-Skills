@@ -2754,3 +2754,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★判据：查重按成本分层，先跑零成本再去按需开重检查**——① 精确重复/重叠可用确定性比对免费跑，适合高频定期；② 语义级事实冲突要调推理模型，按需/低频开，别让每次入库都全量烧；③ 关掉冲突检查省 token 的代价是矛盾内容不再被标出，高风险库保留开启；④ 「重复」不都该删：有意复用（标准条款）保留全部。
 - **★反面**：以为 Tidy 全免费，每次同步后全库跑一遍冲突检查 → 系统推理模型 token 猛涨；或一刀切关掉冲突检查 → 文档互相矛盾也无人发现。
 - **提升层**：工具（知识库维护成本控制）／工作流（分层检查）。触发词：Enable Tidy、Detect factual conflicts、system reasoning model、copies & overlap、uses none。
+
+## r1601C-7 · OTel token/cost 只在 LLM span：全量读 workflow 或节点 span 的 dify.metadata.total_tokens/total_price（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Token counts and cost appear as attributes only on LLM spans, so summing them leaves out Question Classifier, Parameter Extractor, and other nodes that call a model` / `For a run's full token count, read` / `Each node's span carries its own` / `though LLM spans still carry their token and cost attributes`）
+
+- **事实**（Dify OTel .md 原文）：`gen_ai.usage.*` 与 `dify.cost.amount/currency` 等 **token/cost 属性只出现在 LLM span** 上，直接求和会漏掉 **Question Classifier、Parameter Extractor 等也会调模型的节点**。算一次 run 的全量 token 应读其 `workflow` span 的 `dify.metadata.total_tokens`；每个节点 span 的 `dify.metadata` 也带自己的 `total_tokens`/`total_price`。Agent 在 Capture content 关闭时 `dify.metadata` 不含这些，但 LLM span 仍有 token/cost 属性。
+- **★判据：成本面板不能只对 LLM span 求和**——① 统计 run 总成本取 workflow span 的 `dify.metadata.total_tokens`/`total_price`；② 要按节点拆账取各节点 span 的 metadata；③ 发现“有模型调用但 token 为 0”先查该节点是不是非 LLM 类型的隐式模型调用。
+- **★反面**：把 `dify.span.kind=llm` 的 span token 相加当总成本，分类器/参数抽取的开销全漏。
+- **提升层**：成本核算（token/cost 取数口径）／工具（OTel 属性）。触发词：token only on LLM spans、dify.metadata、total_tokens、total_price、Question Classifier 漏计、全量 token。

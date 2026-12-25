@@ -5774,3 +5774,24 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★判据：排障先按“谁的运行”选日志面，再按问题选页签**——① 自己测试的草稿运行看 Run History；② 线上用户的问题看 Logs；③ 问“输出是什么”看 Result/Detail，问“哪一步慢/走了哪条分支”看 Tracing，问“这个节点刚才吃了什么”看 Last run。
 - **★反面**：在 Run History 里翻不到线上用户请求就以为没跑，实际要去 Logs；在 Chatflow 里找 Result 页签永远找不到。
 - **提升层**：工具（日志入口路由）／工作流（可观测性排障）。触发词：Run History vs Logs、Result Detail Tracing、Only available for Workflow applications、Last run、线上日志在哪。
+
+## r1601C-8 · X-Trace-Session-Id 会顶掉 gen_ai.session.id：打了标的会话再用 conversation ID 查不到，Agent 忽略该头（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `so a tagged conversation can no longer be found by its conversation ID` / `Agents ignore this header` / `Agents need a service name of their own` / `If several apps share a name, filter on`）
+
+- **事实**（Dify OTel .md 原文）：通过 API 启动运行时传 `X-Trace-Session-Id`，Dify 会把它写进 `gen_ai.session.id` 取代原会话/运行 ID，因此**打了标的会话再也无法用 conversation ID 查到**；**Agent 忽略这个 header**。另外 Agent 必须单独设 Service name——它的 span 带的 app ID 与 Agent URL 里的 app ID 不同；多个 app 重名时用 `dify.app_id` 过滤。
+- **★判据：查 trace 前先确认“你标了什么键”**——① 用 `X-Trace-Session-Id` 就别再拿 conversation ID 当检索词，直接用你传的业务 ID；② Agent 的 trace 用专属 Service name 或 Agent 运行 ID 找，不要用 URL 的 app ID；③ 多应用共用 Service name 时在过滤条件补 `dify.app_id`。
+- **★反面**：排查时拿对话 ID 在已传自定义 session header 的 app 里搜不到，误以为 trace 丢了；给 Agent 传 header 以为能打标，实际被忽略。
+- **提升层**：工具（trace 检索键）／工作流（可观测标识一致性）。触发词：X-Trace-Session-Id、gen_ai.session.id、conversation ID、Agents ignore this header、agent service name、dify.app_id。
+
+## r1601C-9 · 按 error status 筛 span 会捞出已被 Error Handling 接住的步骤：run 可能最终仍成功（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `The filter also finds steps whose error the node's` / `setting caught, so some of these runs went on to finish`）
+
+- **事实**（Dify OTel .md 原文）：按 error status 过滤 span 能找到失败步骤并读 status message 得错误文本；但该过滤**也会命中被节点 Error Handling 设置接住的步骤**，所以其中一些 run 最终还是完成了。
+- **★判据：error span ≠ 失败的 run**——① 统计失败率要用 run 的最终状态，不要数 error span 条数；② 但被接住的 error span 是隐性失败信号（降级/重试/兜底），应单独作为质量告警；③ 读错误内容看每个 span 的 status message，不要只看 run 汇总。
+- **★反面**：看到一堆 error span 就报“运行大量失败”，实际错误都被 Error Handling 接住并成功交付；或反过来忽略被接住的错误，掩盖频繁降级。
+- **提升层**：工作流（可观测判读）／工具（错误 span 语义）。触发词：error status span、Error Handling caught、runs went on to finish、error span 不等于失败。
+
+## r1601C-11 · OTel 端点故障：连接失败重试约 5 分钟（Agent 约 10 分钟），拒绝/超 30 秒或发送后断连直接丢弃（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Dify keeps trying for about five minutes` / `about 10 minutes for` / `Dify drops a trace without trying again in two common cases` / `or the connection breaks after Dify sent the trace` / `enter the headers again even if they're the same, and save` / `raise the endpoint's request size limit`）
+
+- **事实**（Dify OTel .md 原文）：Dify 连不上端点或端点报过载/故障时，会继续重试约 **5 分钟**（**Agent 运行约 10 分钟**）。故障期间可改 Endpoint 指向 standby，**必须重新输入 headers（即使相同）并保存**，下一次重试就走新端点；在途 Agent 不跟随。两种常见情况**直接丢弃不再重试**：① 端点因其他原因拒绝（路径错、凭证被拒、尺寸不接受）；② 端点超过 **30 秒**未响应，或 Dify 发出后连接断开。后一种应给后端加前置 Collector 快速应答，或调高请求体大小限制。
+- **★判据：区分“重试窗口内可救”与“立刻丢”**——① 端点宕机有 5/10 分钟切换 standby 窗口，但改端点后别忘重填 headers；② 4xx 类拒绝、>30 秒慢响应或发送后断连不会重试，修复路径/凭证/大小/前置 Collector 才是正解；③ 排“trace 慢/丢”先看后端响应时间和连接行为，不只看网络连通。
+- **★反面**：把后端答得慢（>30 秒）当网络抖动等重试，实际 trace 已被丢弃；切 standby 时只改 URL 没重填 headers，继续认证失败。
+- **提升层**：工作流（可观测容错）／工具（重试与丢弃边界）。触发词：OTel retry five minutes、Agent 10 minutes、30 seconds drop、without trying again、standby endpoint headers。
