@@ -2506,7 +2506,7 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 ## r1601A-4 · Webhook 测试用独立 test URL 隔离测试数据与生产数据（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/webhook-trigger.md；逐串命中 `For testing purposes, always use the test webhook URL to keep test data separate from production data`）
 
 - **事实**（Dify Webhook Trigger .md 原文）：测试时**始终使用 test webhook URL**，以把测试数据与生产数据分开；测试未发布的 webhook 还需先点 `Run this step` / 试跑整条流程进入监听态，否则外部请求不会被捕获。
-- **★判据：测试 URL 与生产 URL 是两个数据域，不要拿生产入口做联调**——① 测试期用 test URL，避免测试订单/测试消息写进生产日志或触发生产下游；② 切生产前核对已发布 URL，并确认目标触发器已发布；③ 与既有“未发布需监听态”（r1026C）互补：那条管请求进不进日志，本条管请求进的是测试域还是生产域。
+- **★判据：测试 URL 与生产 URL 是两个数据域，不要拿生产入口做联调**——① 测试期用 test URL，避免测试订单/测试消息写进生产日志或触发生产下游；② 切生产前核对已发布 URL，并确认目标触发器已发布；③ 与既有 r1026C（未发布需监听态）、r1030C（n8n 测试/生产两套注册）互补：本条是 Dify 明示的 test URL 数据隔离域，避免联调数据写进生产记录。
 - **★反面**：为图省事直接打生产 webhook 做联调 → 测试数据混入生产记录、真实用户收到测试通知，事后难清理。
 - **提升层**：安全治理（测试/生产隔离）／工具（发布前环境核对）。触发词：test webhook URL、test data separate from production、测试数据隔离、webhook 联调。
 
