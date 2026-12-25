@@ -74,3 +74,11 @@
 - **★这一页本身就是"给 agent 的说明书"**：它把"接什么、按什么顺序用、起始 prompt 模板"写成一张表并让用户**直接粘进 agent 指令**——可复用形态：**文档站为 agent 单独出一页 `for-ai` 清单**，而不是指望 agent 自己从人读文档里拼出调用顺序。
 - **判重**：与 §r1511B（文档站四层取用：llms.txt / `.md` / `?ask=&goal=` / sitemap）部分重叠（`.md` 与 llms.txt 已落），本条增量是**三通道分工 + CLI 兜底 + SDK 不装 + for-ai 页形态**，独有增量 >50%。→ **提升层**：工具（MCP 三通道与 CLI 兜底）／工作流（文档取用路由）／可复用 Skill（"给 agent 的接入页"模板）。触发词：GitBook docs MCP、Kapa、forum threads、n8n-cli skill install、SDK 随实例发货、for-ai 页。
 
+## r1614A-3 · 一份合同只有一个主人 + walkthrough 复验绑定 + 活文档不写工具总数（来源：GitHub `morluto/rea` `docs/development/documentation.md`，SHA `bc47ab772d72c58ccaddf300bbaa643da53fe9e7`，2026-12-25 r1614-A 经 GitHub MCP 实拉）
+
+- **★一个合同（或工作流）只保留一个 canonical owner**：先查已有材料，别再加一份指南；其他文档只**链接到 owner 的那一节**，不复制其 claims。合同变了要在 owning page 跟实现一起改，并回头核对相关指南里的示例与恢复步骤是否仍匹配 CLI/MCP 入口。
+- **★录制式 walkthrough 是“可复验实验记录”，不是演示文案**：每个 walkthrough 只问**一个**问题 + 给出**能独立核对的答案**（如“函数在哪定义”就去源码对文件与行号）。记录：REA 版本或 commit、宿主 OS 与架构、provider 版本、夹具来源与 digest、跑过的公开命令/MCP 调用，并链接期望答案、观测结果与限制、实测耗时与资源、清理结果。回答同一问题的变体合并进已有 scenario，不另起一份。
+- **★复验触发条件写死**：命令、工具契约或输出字段改变 → 重跑受影响步骤并再对答案；夹具 digest 变 → 先对新夹具重核期望答案；构建、provider 或宿主变 → 在新组合上重跑 walkthrough 与清理后才可在该组合标 verified。旧录制保留时明确标注它只对应当时测过的版本，直到替换记录证明新流程。
+- **★活文档不写会腐烂的字面计数**：不要在 living prose 写“×个工具”（检查器扫描 10 个以上工具的计数，扫 `README.md`、`CONTRIBUTING.md`、`AGENTS.md` 以及 `docs/`、`.agents/skills/`、`website/public/` 下的 `.md`/`.html`，跳过 `docs/releases/`、`docs/verification/` 与渲染产物；代码块里的计数也会触发）。改为链接生成的 catalog。
+- **★验证记录的保存期由引用决定**：只有被文档、测试或脚本引用时才保留验证记录，否则把测量写进 PR/issue；测试读的数据属于 `tests/fixtures/`，不要放 `docs/verification/`。移动文件时同时搜 basename 与旧全路径，更新 README 翻译、技能、验证说明、消费者与发布配置；**历史发布记录与绑定旧 commit/tag 的引用保持原样**。
+- **判重**：`recorded walkthrough` / `fixture digest` / `documentation ownership` 全库 0；`canonical owner` 5 处均属其他语义（稳定/易变分家、profile 身份、插件归属），非本条文档合同主人；与既有“文档站给 agent 入口”条重叠 <25%。**提升层**：可复用 Skill（文档 owner 与复验记录模板）／工作流（文档+契约同步改）。触发词：single canonical owner、recorded walkthrough、fixture digest、tested versions、tool count check、verification record cited、docs/verification。

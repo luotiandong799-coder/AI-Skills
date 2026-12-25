@@ -3269,3 +3269,12 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★保真度用真实应用的 probe 对拍**：从与原始录制相同的测试数据出发，另录一串对真应用的调用（probe），每个 probe 序列前恢复起始数据，再用 `environment-compare` 比 responses、unsupported calls、missing observations；允许 ID/time/建模生成值等已声明差异。→ 判据：**只有“对着真应用探过”的差异清单，才能说环境保真到什么程度**。
 - **★共享前清理**：导出包含 retained response bodies 和本地源路径；标准认证头会剔除，但自定义头、query 值、body token 可能残留；`credential-name warnings` 只提示、不删除也不证明无凭证。
 - **判重**：`coverage.reads` / `no-state-target` / `smoke task` 全库 0；与既有 agent eval 的“轨迹评审”不同，本条是**测试环境构建与保真验收**。**提升层**：工作流（录制式环境构建）／工具（coverage 报告与 probe compare）／可复用 Skill（环境验收清单）。触发词：recorded session Environment、coverage.reads/writes、coverage:null、recording hint、smoke task、environment-compare、probe。
+
+## r1614A-2 · 验收报告分“真观测 / 合成评测器”：合成九段全过 ≠ 端到端通过；fail-closed 先禁五态冒充 pass（来源：GitHub `morluto/rea` `docs/development/reconstruction-readiness.md`，SHA `f8edb022c489ed5790194e084860494b27724403`，2026-12-25 r1614-A 经 GitHub MCP 实拉）
+
+- **★一张报告先拆两种“验证”**：`observed_journeys` 保存真实静态分析 Evidence 与 CLI/MCP 身份一致性检查，并带覆盖限制；`evaluator_conformance` 保存合成基线报告与评测器自检。**总体验证成功只表示清单里的检查过了，不是端到端 readiness 判定**；真实分析 Evidence 不得嫁接进合成报告、也不得拿来关闭它的检查。→ 判据：看“全绿报告”前先问**这段绿是实跑出来的，还是喂给评测器的合成观测**。
+- **★阶段与检查必须“恰好一次 + 有 Evidence 链接”**：合成输入里 every stage and required check 必须各出现一次，且链接到内嵌 bundle 的 Evidence。`fail`、`unknown`、`unsupported`、`truncated`、`skipped` **永不聚合为 `pass`**。→ 判据：聚合器把 unknown 当 pass 或允许重复/缺失阶段，整份报告判废。
+- **★fail-closed 触发清单（直接可抄成评审项）**：有界能力不报有效数值上限；夹具没有恰好一个兼容的已选 workflow；调用了不兼容/不可用 provider；typed CLI 失败却 exit 0 或 MCP 失败却报成功；并发行为用全序比较；把截断、不稳定、权威不可用或矛盾标成 equivalent；没有定位到刻意制造的主 divergence；义务账本非 `ready`、没有必需义务或仍有未归属/未验证项；被拒/取消的授权却报告启动了进程；取消清理观测缺诊断 Evidence 或仍有资源残留；replay 非确定性、未检出篡改/过期、来源 digest 不符。
+- **★闭环历史只允许“真减账”**：历史基于供给的最终账本里固定的必需义务全集；第一条只建立起始未闭计数，不能声称发生新转移。标 `ready` 的观测必须报告零个 required open；`open`/`failed` 必须为正；每个减少量必须点名**同样数量的、彼此不同的已验证义务**，同一义务不能在同一条或后续观测重复计数；任何历史未闭数不能超过账本必需义务总数。
+- **★CLI/MCP 对账要覆盖每个成功/错误码变体**：每个 operation × call kind 下保留的 success/error-code 变体必须在 CLI 与 MCP 两侧都出现；重复观测与 Evidence 留在快照里，漂移发现引用完整组与序号。**不宣称重复次数相等或逐次一一配对**，因为输入没有把单次 CLI 尝试与单次 MCP 尝试绑定的身份。
+- **判重**：`evaluator_conformance` / `observed_journeys` / `synthetic report` / `closure history` 全库 0；与 r1202C-3（null 不是 pass、不同 attempt 不互填）重叠约 30%，独有增量是**真实观测与合成评测分区、十项 fail-closed 清单、闭环历史递减记账、CLI/MCP 变体覆盖口径**。**提升层**：工作流（评测报告结构）／可复用 Skill（fail-closed 验收检查单）。触发词：observed_journeys、evaluator_conformance、fail-closed readiness、never aggregate to pass、closure history、required open count、CLI MCP parity variants。
