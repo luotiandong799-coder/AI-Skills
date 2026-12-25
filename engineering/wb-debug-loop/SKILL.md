@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: 按「复现→最小化→假设→观测→修复→回归」纪律定位 bug、报错、性能回归、内存泄漏与静默失败根因。适用：崩溃/白屏/500/超时/卡顿/stack trace 排障。不适用：写码前需求规约（转 wb-spec-driven）或批量任务零省略执行（转 wb-execute-discipline）。
-version: 1.471.9
+version: 1.471.10
 agent_created: true
 module: RI
 modules: RI,TI
@@ -408,3 +408,4 @@ modules: RI,TI
 - **r1602A-3** 新 Agent 的 trace 拓扑：UUIDv7 trace ID、`dify.source.id`/`dify.tracing.run_id` 属性；开 Capture Agent internals 后 `Agent attempt 1/2…` 替代普通 `llm` span；moderation/suggested-question/naming 独立记录被省略（来源：Dify docs 2026-12-25 r1602-A 实拉同上 + `integrate-opik.md`；逐串命中 `spans named Agent attempt 1, Agent attempt 2` / `Separate moderation, suggested-question, and naming records are omitted`）→ 全文见 `references/knowledge-base.md` §r1602A-3；本行仅留路由。
 - **r1603A-5** 外部 Agent 等待上限 1–60 分钟（默认 10）三选一：End waiting 停等但 Agent 可能仍在跑；Request cancellation 等确认最多 30 秒、不确认则节点失败且 Agent 可能仍在跑；Cancel and retry 仅确认已停才重发（动作/计费可能重复，不确认不重试）。手动停止也发停止请求，不停就到 Agent 侧取消（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `External agent wait limit` / `set how long the node waits for the agent, from 1 to 60 minutes` / `End waiting` / `Request cancellation` / `Cancel and retry`）→ 全文见 `references/knowledge-base.md` §r1603A-5；本行仅留路由。
 - **r1603A-6** 工作流内所有外部 Agent 共享一次运行预算：从开始计时 1 小时、Human Input 暂停不计；预算耗尽时无论走到哪一步都停，即使别的 Agent 已完成，且任何节点错误处理都不生效（来源：同上 `nodes/agent.md`；逐串命中 `1 hour from the start of the run` / `not counting time paused for Human Input` / `No node's error handling applies`）→ 全文见 `references/knowledge-base.md` §r1603A-6；本行仅留路由。
+- **r1606A-1** Dify Logs 操作细目：Tool 节点调 workflow tool 的运行记在调用方 app；导出仅 Owner/Admin、不含团队 Op. Rate 与 Annotation、后台一次一个、Last export 留 7 天；月归档按 app_id 筛单应用、仅 workspace owner 可删（来源：Dify docs 2026-12-25 r1606-A 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/logs.md 8,189B `2d3bfcffe36e`；逐串命中 `logged in that app, not in the tool's own app` / `Exporting logs requires the Owner or Admin role.` / `annotations aren't included.` / `keeps your most recent export from this app for 7 days.` / `Only the workspace owner can delete an archived month.`）→ 全文见 `references/knowledge-base.md` §r1606A-1；本行仅留路由。

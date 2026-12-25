@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: 评估 Agent 执行过程与整体质量：Trace 可观测性、工具选择复盘、LLM-as-a-Judge 裁判与指标体系设计。适用：复盘一次执行、查无效步骤/未验结论或设计评测基准。不适用：仅验收单个生成文件对不对（转 wb-artifact-verification）或配置漂移体检（转 wb-harness-audit）。
-version: 1.287.1
+version: 1.287.3
 module: VI
 modules: VI
 ---
@@ -382,3 +382,5 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **r1602A-6** 跨平台对账键不通用：Session ID 在 LangSmith 是 `extra.metadata.session_id`、Opik 是 `thread_id`，ID 从 Dify 标识派生，Opik usage 只在 llm span 且 trace body 没有（来源：Dify docs 2026-12-25 r1602-A 实拉同上；逐串命中 `thread_id (trace)` / `Provider trace and span IDs are derived from Dify identifiers rather than copied directly from database IDs` / `usage (llm spans only; absent from trace body)`）→ 全文见 `references/knowledge-base.md` §r1602A-6；本行仅留路由。
 - **r1602B-2** Langfuse 接 Dify：Host 填不含 `/api/public` 的区域/自托管 base URL，自托管需 v3.63.0+；trace ID 在 Langfuse 归一成 32 位小写十六进制，UUID 去横线、其他 `X-Trace-Id` 取 hash 并保原值到 `external_trace_id`（来源：Dify docs 2026-12-25 r1602-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-langfuse.md`；逐串命中 `without /api/public` / `v3.63.0 or later` / `same digits, without dashes` / `Any other X-Trace-Id value: a hash of it`）→ 全文见 `references/knowledge-base.md` §r1602B-2；本行仅留路由。
 - **r1602B-3** 第三方 tracing Endpoint 协议矩阵：Phoenix 填实例 base URL 不追加 `/v1/traces`（自托管须公网可达，无认证可空 key）；Arize AX 默认 `https://otlp.arize.com` 且必须 OTLP/gRPC collector、不用路径；阿里云 ARMS 只选 HTTP 导出、Endpoint 填 HTTP(S) base URL、token 单独 License Key、禁 `adapt_<key>` 与 gRPC 端口 `8090`；Weave 项目必须已存在且可写、Entity 留空用 key 默认 entity（可能是 team）（来源：Dify docs 2026-12-25 r1602-B 实拉 `integrate-phoenix.md` / `integrate-arize.md` / `integrate-aliyun.md` / `integrate-weave.md`；逐串命中 `Do not append /v1/traces` / `must identify an OTLP/gRPC collector` / `Do not include adapt_<key> or the ingestion path, and do not use the gRPC port 8090` / `existing, writable Project`）→ 全文见 `references/knowledge-base.md` §r1602B-3；本行仅留路由。
+- **r1606A-2** Dify Dashboard 四指标口径：Active Users 只算有 >1 次 exchange 的用户，不是访问量或单次对话；另三指标为 Conversation volume、Engagement depth/session、Resource consumption and costs（来源：Dify docs 2026-12-25 r1606-A 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/analysis.md 4,824B `8f96c5c23d0d`；逐串命中 `Users with meaningful interactions (more than one exchange)` / `Engagement depth per session` / `Resource consumption and costs`）→ 全文见 `references/knowledge-base.md` §r1606A-2；本行仅留路由。
+- **r1606A-3** 外部 Agent 监控只计生产调用：编辑器/overview 测试不计；Calls 含 failed/timeout/canceled，Cancel and retry 每次重发另计；Reported tokens 仅 Agent 自报、Dify 不自测，Average call duration 到 Dify 停等为止（来源：Dify docs 2026-12-25 r1606-A 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/analysis.md；逐串命中 `Runs in the app editor and tests on the agent's overview page don't count.` / `each resend counts.` / `Dify doesn't measure them itself` / `The time from sending a task until Dify stops waiting for it.`）→ 全文见 `references/knowledge-base.md` §r1606A-3；本行仅留路由。
