@@ -5,7 +5,7 @@ display_name_en: AI Memory & Skill Governance
 description: 统一治理记忆与技能库的膨胀、混层与重复：六层判据、保留/合并/压缩/外置/归档五动作与安全护栏。适用：周期体检记忆超限、清理技能重叠与漂移（删除合并需授权）。不适用：单篇文档改写（转 doc-for-agents）或引用安全审计（转 skills-security-check）。
 description_zh: AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。
 description_en: 'Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed.'
-version: 1.22.4
+version: 1.22.7
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -422,16 +422,7 @@ modules: MI,KI
 - **★成本口径要写进流程预算**：把"每个外部事实一次确认往返"当作固定开销列出来，而不是当成异常；报"零成本防注入"的方案基本没算这笔账。论文自陈植入文本简单、任务合成、用户模拟，故只能作**攻击下界与首次成本测量**。
 - **判重**：`2611.36401` 0 · `provenance-gated` 0 · `溯源门控` 0。与 r1466A-2 SRGuard（审计输出结构）不同轴，与"来源分级"也不同——本条量的是**标签 vs 强制之间的效力差与明确代价**。**提升层**：工具（门控实现位置）／工作流（确认往返预算）。
 
-## r1472C-1 · 防护开关只管开启之后：存量按库类型分流、一类永不扫描、扫描器不可用须显式选方向（来源：Dify File Security Scan）
-
-- **来源**：Dify 官方文档《File Security Scan》`docs.dify.ai/en/cloud/use-dify/knowledge/file-security-scan`（2026-12-20 r1472C 实拉 200，正文 3,000 字符段；逐串判重 `file security scan` 0 · 该页独有表述 `a document is scanned the next time it's processed` 0）
-- **★防护开关的生效范围只覆盖"开启之后"的输入**：Scanned files 是 "files uploaded **after** you turn it on"。→ 想全量受保护，唯一正确顺序是**先建空库 → 开扫描 → 再上传**；先有存量再开开关，存量默认不受管辖。
-- **★存量按"库类型"分流，其中一类永远不扫**：Classic 知识库里的旧文档在**下次被处理时**才扫（重试、改分块设置都算）；**Agent 知识库的文档永不扫描，连重试与重建索引都不扫**。要立刻扫只有一条路：**删掉重传**。→ 判据：**"我开了扫描" ≠ "库里都扫过"**；按库类型逐类确认，Agent 类库只能靠"先开开关再上传"。
-- **★扫描拿不到答案时必须显式选方向**：扫描器不可达/超时会落入"无法给出结论"的两态，产品要求你在**拦截该文件**与**放行未扫描文件**之间明确选择（fail-closed vs fail-open），不能默认糊过去。
-- **★自建端点有可用性前提**：Custom Endpoint 必须**公网可达**（只在内网跑的服务要先给公网地址），保存时**测连接，失败不保存**——这比"存下来再报错"更早截断无效配置。
-- **判据**（迁移到任何"新加一道检查"的场景）：① 先问"这道检查管的是新数据还是全部数据"，并把答案写成一句话贴在开关旁边；② 存量兜底要么给一次性重扫入口，要么明确写"这类数据永不检查"，不能让它默默留白；③ 检查器不可用时的默认方向必须显式声明，且要写进交付说明；④ 第三方检查端点先验证可达与鉴权，再登记为配置。
-- **提升层**：工作流（存量/增量分治）／可复用 Skill（防护开关生效面清单）。触发词：file security scan、存量不受新开关约束、Agent 知识库永不扫描、fail-closed、custom endpoint 可达性。
-
+## r1472C-1 · 防护开关只管开启之后：存量按库类型分流、一类永不扫描、扫描器不可用须显式选方向（全文已下沉 references/knowledge-base.md 同名小节）
 
 ## r1473A-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1475A）
 
@@ -498,3 +489,6 @@ modules: MI,KI
 - **r1604B-2** Coding agent 读 Agent KB 有两条只读路：MCP Connector 语义检索＋可挑库＋结果回链，Dify CLI 像文件夹按精确词查且能读你可见的全部 Agent KB（来源：同上 `use-knowledge-in-apps.md` 7,143B `b3fd24f9147f`；逐串命中 `searches by meaning, as your apps do, and links each result to its document` / `browses documents like files in folders and finds exact words, but doesn't search by meaning` / `every agent knowledge base you can view` / `KNOWLEDGE_MCP_TOKEN` / `Personal agents`）→ 全文见 `references/knowledge-base.md` §r1604B-2；本行仅留路由。
 - **r1604B-3** 从 classic 升级到 Agent KB 是旁路复制再切换：原库不动、全量重索引；All Knowledge Bases key 才通、scoped key 不通；新推理模型默认/深度 Fast；任一超 15MB 或不可接受文件让整次升级失败（来源：Dify docs 2026-12-25 r1604-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md 5,918B `2546dea2dd99`；逐串命中 `leaves the classic one as it is` / `indexes every document again` / `A key created for All Knowledge Bases also reaches` / `a scoped key doesn't` / `the workspace default, and depth starts at Fast` / `fails the whole upgrade` / `manual sync`）→ 全文见 `references/knowledge-base.md` §r1604B-3；本行仅留路由。
 - **r1604B-4** Agent KB 的 Tidy 检查：查重/重叠不花 token、查事实冲突花该库系统推理模型 token；纠正冲突写回 passage 不可撤销，只有重索引或源同步才还原源文（来源：Dify docs 2026-12-25 r1604-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/maintain-knowledge-base.md 4,891B `e5cbea3edfc8`；逐串命中 `Enable Tidy` / `Detect factual conflicts` / `uses tokens on the knowledge base's system reasoning model` / `Use this statement` / `rewritten to match` / `The rewrite cannot be undone` / `brings back the source's text`）→ 全文见 `references/knowledge-base.md` §r1604B-4；本行仅留路由。
+- **r1605A-1** Notion 同步走 Dify 预配置集成：database 页可汇总页面属性、图片/文件不导入、表格转文本；单页 Sync 会重新 embedding 并消耗 embedding 模型 token（来源：Dify docs 2026-12-25 r1605-A 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/create-knowledge/import-text-data/sync-from-notion.md 3,425B `b0cc7de8ecf2`；逐串命中 `Notion is connected through Dify's pre-configured integration` / `consolidate and save page attributes from database-type pages` / `Images and files cannot be imported` / `data from tables will be converted to text` / `Syncing involves an embedding process`）→ 全文见 `references/knowledge-base.md` §r1605A-1；本行仅留路由。
+- **r1605A-2** Knowledge Pipeline 五个内置模板各锁定一套分块/索引/检索组合：General Mode-ECO（General/Economical/Inverted）、Parent-child-HQ（Parent-Child/HQ/Hybrid）、Simple Q&A（Q&A/HQ/Vector）、LLM Generated Q&A（Q&A/HQ/Vector）、Convert to Markdown（Parent-child/HQ/Hybrid Weighted，面向 DOCX/XLSX/PPTX，不推荐 PDF）（来源：Dify docs 2026-12-25 r1605-A 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/create-knowledge-pipeline.md 5,998B `80777c478517`；逐串命中 `General Mode-ECO` / `Parent-child-HQ` / `Simple Q&A` / `LLM Generated Q&A` / `Convert to Markdown` / `Hybrid Search - Weighted Score` / `PDF files are not recommended`）→ 全文见 `references/knowledge-base.md` §r1605A-2；本行仅留路由。
+- **r1605A-3** 知识库设置边界：只有 workspace owner/admin/editor 能改设置；被授予库访问权的成员获得全部 Manage Knowledge Content 权限；换 embedding 模型会重新嵌入全部 chunks；Summary Auto-Gen 只对新文档/新 chunk 生效，旧 chunk 要手选文档点 Generate summary（来源：Dify docs 2026-12-25 r1605-A 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/manage-knowledge/introduction.md 2,303B `141ef460300c`；逐串命中 `Only the workspace owner, administrators, and editors can modify the knowledge base settings` / `Members granted access to a knowledge base have all the permissions` / `Changing the embedding model will re-embed all chunks` / `Summary Auto-Gen` / `only applies to newly added documents and chunks`）→ 全文见 `references/knowledge-base.md` §r1605A-3；本行仅留路由。

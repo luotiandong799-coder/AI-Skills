@@ -2270,3 +2270,31 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **判据**：要永久解决冲突先修源文件/源页；临时纠正可接受“知识库内改写、源还在旧文”的漂移，但要记住它会持续到下次 reindex/sync；开冲突检查前先评估 system reasoning model 费用。
 - **判重**：全库 `Enable Tidy` / `Detect factual conflicts` / `Use this statement` / `Copies & overlap` / `conflicting facts` 均 0；r1396A 只覆盖旧版 stale 7 天、低置信度、黄金问题、同名新增等，本条是该页新增 Tidy 段独有增量（重叠 <15%）。
 - **提升层**：工作流（知识库冲突治理）／工具（Tidy 成本开关与改写动作）。触发词：Enable Tidy、Detect factual conflicts、system reasoning model tokens、Use this statement、rewrite cannot be undone、re-index restores source、Undo finding。
+
+## r1605A-1 · Notion 同步走 Dify 预配置集成：database 页属性可汇总、图片/文件不导入、表格转文本；单页 Sync 重新 embedding 花 token（来源：Dify docs 2026-12-25 r1605-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/create-knowledge/import-text-data/sync-from-notion.md` 3,425B `b0cc7de8ecf2`；逐串命中 `Notion is connected through Dify's pre-configured integration` / `consolidate and save page attributes from database-type pages` / `Images and files cannot be imported` / `data from tables will be converted to text` / `Syncing involves an embedding process`）
+
+- **★Notion 走 Dify 预配置集成，不需要自建 Notion app**：授权有两条入口——建库时选 `Sync from Notion Content -- Bind Now`，或 `Settings > Data Sources > Add Data Source > Notion > Bind`；授权一次后在建库页勾选要导入的页面。
+- **★导入边界**：标准 Notion 页面可导入，database 类型页面可 `consolidate and save page attributes`（汇总并保存页面属性）；**图片和文件不能导入**，**表格内容会转成文本**。→ 判据：Notion 当“文字+属性”来源，不当图片/附件素材库；表格结构会丢失，关键表另存源文件。
+- **★单页 Sync 不是免费的**：内容更新后在知识库文档列表点对应页面的 **Sync**，同步会重新走 embedding 过程并消耗 embedding 模型 token。→ 判据：批量更新前先算重嵌入成本，别把手动 Sync 当零成本刷新。
+- **判重**：全库 `Notion is connected through Dify's pre-configured integration` / `consolidate and save page attributes` / `Images and files cannot be imported` / `Syncing involves an embedding process` 均 0；r1600B 只提升级生成的数据源默认 manual sync，本条补预配置授权、导入边界与同步计费，重叠 <20%。
+- **提升层**：工具（Notion 导入边界）／工作流（同步成本控制）。触发词：Notion 预配置集成、Bind Now、database 页面属性、图片文件不能导入、表格转文本、Sync embedding token。
+
+## r1605A-2 · Knowledge Pipeline 五个内置模板各锁定一套分块/索引/检索组合：General Mode-ECO / Parent-child-HQ / Simple Q&A / LLM Generated Q&A / Convert to Markdown（来源：Dify docs 2026-12-25 r1605-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/create-knowledge-pipeline.md` 5,998B `80777c478517`；逐串命中 `General Mode-ECO` / `Parent-child-HQ` / `Simple Q&A` / `LLM Generated Q&A` / `Convert to Markdown` / `Hybrid Search - Weighted Score` / `PDF files are not recommended`）
+
+- **★模板卡片已把“分块结构 × 索引方式 × 检索设置”打包好**：`Details` 可预览编排结构、流水线描述、chunk structure；点 `Choose` 或 `Use this Knowledge Pipeline` 才真正开始编排。五个内置模板的对应关系：
+  - `General Mode-ECO`：General / Economical / Inverted Index，小段直接关键词匹配，最低成本；
+  - `Parent-child-HQ`：Parent-Child / High Quality / Hybrid Search，child 匹配、parent 补上下文；
+  - `Simple Q&A`：Question & Answer / High Quality / Vector Search，把**表格数据**转成问答对；
+  - `LLM Generated Q&A`：Question & Answer / High Quality / Vector Search，用 LLM 从原始段落生成结构化问答对；
+  - `Convert to Markdown`：Parent-child / High Quality / Hybrid Search - Weighted Score，面向 **DOCX/XLSX/PPTX** 等 Office 原生格式，官方明确 **PDF files are not recommended**。
+- **★选型判据**：表格型知识选 `Simple Q&A`（已有 QA 列）或 `LLM Generated Q&A`（让模型生成 QA），Office 文档选 `Convert to Markdown`，普通长文要精度+上下文选 `Parent-child-HQ`，预算极紧只需关键词匹配才用 `General Mode-ECO`。→ 不要自己从空白页重新拼这三项，模板已把参数组合锁死。
+- **判重**：全库 `General Mode-ECO` / `Parent-child-HQ` / `LLM Generated Q&A` / `Convert to Markdown` / `Hybrid Search - Weighted Score` / `PDF files are not recommended` 均 0；`Simple Q&A` 仅在 wb-context-compressor 的延迟预算表中出现，与 Dify 模板无关。r1602C 已覆盖各 Chunker 的具体参数与 HQ 限制，本条只补模板预设映射，重叠 <25%。
+- **提升层**：工具（知识库模板选型）／工作流（建库起步）。触发词：Knowledge Pipeline 内置模板、General Mode-ECO、Parent-child-HQ、Simple Q&A、LLM Generated Q&A、Convert to Markdown、PDF 不推荐。
+
+## r1605A-3 · 知识库设置三条边界：只有 owner/admin/editor 能改设置；被授权访问成员获得全部 Manage Knowledge Content 权限；换 embedding 全库重嵌入、Summary Auto-Gen 只对新文档/新 chunk 生效（来源：Dify docs 2026-12-25 r1605-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/manage-knowledge/introduction.md` 2,303B `141ef460300c`；逐串命中 `Only the workspace owner, administrators, and editors can modify the knowledge base settings` / `Members granted access to a knowledge base have all the permissions` / `Changing the embedding model will re-embed all chunks` / `Summary Auto-Gen` / `only applies to newly added documents and chunks` / `Generate summary`）
+
+- **★设置权与使用权分开**：只有 workspace owner、administrators、editors 能修改知识库 Settings；但一旦把某成员授予该库访问权，该成员就获得 `Manage Knowledge Content` 中列出的**全部权限**（包括管理内容）。→ 判据：只读分享别用“给库访问权”代替角色控制；先确认对方是否应有全部内容管理权。
+- **★换 embedding 模型是全库重嵌入**：设置页里改 Embedding Model 会 `re-embed all chunks`，不是只影响新文档；会有 token/时间成本，且旧向量会被重算。→ 判据：建库前定好 embedding 模型；必须换时按全库成本排期。
+- **★Summary Auto-Gen 只向前生效**：开启后仅对**新添加的文档和 chunks** 生效；已有 chunks 要“在文档列表选中该文档 → 点 Generate summary”补生成。→ 判据：打开开关后别以为旧库自动补摘要，必须手选旧文档补跑。
+- **判重**：全库 `Only the workspace owner, administrators, and editors can modify the knowledge base settings` / `Members granted access to a knowledge base have all the permissions` / `Changing the embedding model will re-embed all chunks` / `Summary Auto-Gen` / `only applies to newly added documents and chunks` 均 0；与 r1604A-2 的“KB 创建权 vs 可见/可用权”仅边界相邻，本条增量是设置权限、全库重嵌入与摘要回溯边界（重叠 <30%）。
+- **提升层**：工作流（知识库设置与重嵌入成本）／安全边界（库访问权=内容管理权）／工具（Summary 回填）。触发词：Manage Knowledge Settings、owner admin editor、Manage Knowledge Content 全部权限、换 embedding 全库重嵌入、Summary Auto-Gen 只对新文档。
