@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: 判定任务是否真能并行提效并规范子 Agent 委派：主代理定边界分工与冲突汇总，子代理交结构化结果。适用：明确可拆并行的多任务、多 Agent 协作或 A2A 委派。不适用：单线快速任务（主代理直接做）或静态拆工单（转 to-tickets）。
-version: 2.85.8
+version: 2.85.9
 agent_created: true
 module: OI
 modules: OI
@@ -498,3 +498,8 @@ modules: OI
 - **r1610B-2** Alma swarm 共享看板：post {seq,agent,text,time,channel,to,all,kind,refs}，@name 把消息打进对方会话、@all/@#channel/@you、#4 引用、[done] 完成、worker 可自招 helper；无 working/starting/待投递 3 分钟→monitor 发 stall 给 coordinator，间隔≥10 分钟且最多 3 次；快照仅最近 600 条+ETag 2s 轮询；alma-swarm 避开共享 ~/.agents/skills 防与内置 /swarm 冲突（来源：yetone/alma docs/swarm.md 975 字符，2026-12-25 r1610-B 实拉；逐串命中 `Stall monitor` / `no sooner than 10 minutes later` / `skillStaysOut`）→ 全文见 `references/knowledge-base.md` §r1610B-2；本行仅留路由。
 - **r1610B-3** Alma legion 常驻小队：relay/pincer/race/cover 四阵型；squad 绑 objectives 测试命令+orders（预算/时限/worktrees/禁推 main）；reviewer 必须换 agent 交叉审；一个 squad 仅一 active op；briefing 默认需用户确认→battle 4s 状态轮询/30s 费用累计超限暂停；debrief 真跑 objectives 全过才 won，失败不放行，end 中性、lost 记负，rework 进 lessons 与 unit 记录；晋升门槛 RANK_WINS 0/1/3/6/10/15/22/30 且 Lieutenant 起胜率≥80%；objectives dir 相对路径禁 ..（来源：yetone/alma docs/legion.md 2,749 字符，2026-12-25 r1610-B 实拉；逐串命中 `reviewer uses a different agent from the first engineer` / `Reworks (--rework CALLSIGN) count against that unit record` / `RANK_WINS[i]`）→ 全文见 `references/knowledge-base.md` §r1610B-3；本行仅留路由。
 - **r1610C-1** Lead 只指挥不动手：无写文件/跑程序工具（Bash 仅 alma+文本过滤），thread 独立上下文与工作副本，lead 只存引用 alma:/herdr: 按需 read；报告必写改了什么/查了什么及结果/没查什么及原因；done≠settled，PR 单列 review/merging/settled/ci_failed，CI 失败最多回灌 3 次、超一天不自动回；给人一条按 needs you/finished/running 分组的 digest（来源：alma docs/lead.md，r1610-C 实拉；逐串命中 `has no tools that touch files or run programs` / `Context by reference` / `One digest`）
+## r1616A-3 · 工具名是原生审批契约的一部分：子代理派发与平级消息分两个工具，自动批准豁免不得扩到 peer 写（来源：omnigent-ai/omnigent `docs/session-messaging-tool-boundary.md`，SHA `2c5275b91a39ee6f4ad9798a60ce237392584c66`）
+- **★两种消息、两种审批面**：`sys_session_send` 用于**有追踪的子代理工作**（完成后从 inbox 回结果），`sys_session_message` 用于**普通平级/自有会话消息**（轮询 status/history 取答复）。Smart Routing 会把 `sys_session_send` 预批准：Claude 写入 `--allowedTools`，Codex 设 per-tool `approval_mode="approve"`，Cursor 写 MCP `autoApprove`；这些豁免**不包含 `sys_session_message`，也不看目标父子关系**。
+- **★为什么不能合并成一个工具**：若把 `sys_session_send` 扩展成也能给平级会话发消息，原有 blanket exemption 会让 peer 写入**静默获得自动批准**（用户共享的独立会话可能被其他经理写入）；服务器 owner/source 检查通过 ≠ 原生审批通过。**服务器授权与原生审批是两项独立检查**：server-policy ALLOW 不能替代 harness 原生权限。选项里"保留一个工具但按目标动态批准"要额外做 destination-aware gate；默认选择是**保留两个工具名**。
+- **★判据/落地**：给子代理编排接消息工具时，按"是否有 parent 关系、是否要完成回执"分流；不要因实现复用而合并模型可见工具名；扩展现有自动批准工具的作用域前，必须重新验证 native consent 在 Chat/CLI 两条路径都覆盖目标；审批拒绝的目标不得产生事件，查找失败不得授予批准。
+- **提升层**：工具（审批作用域）／工作流（子代理派发与 peer 消息分流）／可复用 Skill（自动批准工具扩容检查）。触发词：sys_session_send、sys_session_message、native approval contract、allowedTools、approval_mode approve、autoApprove、destination-aware gate。

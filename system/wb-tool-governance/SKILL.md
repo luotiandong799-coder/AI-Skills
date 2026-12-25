@@ -1,7 +1,7 @@
 ---
 name: wb-tool-governance
 description: 设计工具调用执行管线（pre/post-execute）：守卫单调只降不升、一次性放行、参数不可改写与结果替换机密边界。适用：自研工具/钩子/审批链或排查「插件打架致拦截失效」。不适用：写通用代码规范（转 rule-gate-authoring）或单技能发布（转 skill-hardline-and-curator）。
-version: 1.23.23
+version: 1.23.24
 agent_created: true
 module: EI
 modules: EI,TI
@@ -498,3 +498,7 @@ modules: EI,TI
 - **r1610C-2** Lead 模式硬门禁：Alma 会话直接收权（Bash 仅 alma+文本过滤）；外部 Claude Code/Codex 用 PreToolUse 钩子按 HERDR_PANE_ID 查 leads/panes 映射，无映射即惰性放行，deny 打印理由 exit 2，Alma 不可达 fail-open；读工具放行，编辑/写入/MCP/subagent 全拒，PowerShell 按真实语法判（来源：alma docs/lead.md §Lead mode（herdr chats），r1610-C 实拉；逐串命中 `inert in every chat but those in lead mode` / `Alma unreachable → allowed (a chat is never stuck)`）
 - **r1611A-2** 插件 manifest 的 permissions 不是安全边界：安装即全部授予、未列项拒绝、显式 deny 保持拒绝，但只挡宿主 plugin API（context.*）；插件是宿主服务器进程里的普通代码，可直接用 Node fs/child_process/network，无沙箱（来源：alma docs/plugin-system-design.md §6.2/§14，33,438 B，r1611-A 经 GitHub MCP 实拉；逐串命中 `permissions gate the plugin API` / `granted when it is installed` / `ordinary code in Alma's server process`）
 ## r1613B-3 · 契约解析只报声明事实：不碰端点/外链/示例，未知 YAML 标签拒收，partial 不可升级，已附证据不被后哈希替换（全文见 `references/knowledge-base.md` §r1613B-3；提升层：工具／工作流）
+## r1616A-2 · 启动探针策略语义：普通 DENY/ASK 不会阻止 agent 启动，只有"变形"生效；评估不了才 fail-closed（来源：omnigent-ai/omnigent `docs/POLICIES.md`，SHA `1b3f438295bebd5609180279434e86d24160e5a4`）
+- **★`enforce_sandbox` 的启动判定**：runner 启动时把工具调用策略重放到合成的 `sys_agent_start` 探针上；**只有 transform 生效**——返回 ALLOW 并给出保留 `name` 与 `arguments` 字段的替换 payload 才能改写启动配置，并按声明顺序链到后续策略。普通的 DENY 或 ASK 判决在这枚探针上**不阻止启动**（只记日志后忽略），所以通用工具白名单/成本网关即使拒了 `sys_agent_start` 也挡不住 agent。
+- **★何时才拒绝启动**：只有在策略**完全无法评估**（抛异常、解析不到 handler，或返回的 transform 丢掉了探针的 `name`/`arguments` 形状）时 runner 才 fail-closed 拒绝启动——因为此时不知道它想要的沙箱变换是什么。判据：不要拿工具调用的 DENY 当 agent 启动闸门；要限制谁能启动，应使用专门的启动阶段策略或外部配置。
+- **提升层**：工具（策略阶段语义）／工作流（启动闸门不能复用工具调用判决）。触发词：sys_agent_start、start probe、enforce_sandbox、transform only、DENY/ASK ignored、fail-closed on evaluation error。

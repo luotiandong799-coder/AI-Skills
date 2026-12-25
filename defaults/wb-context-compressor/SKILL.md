@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: 聚焦输入侧上下文（源材料→模型）：摘要长日志/大文档/长输出且保留关键错误、数据与步骤，窗口将满时四步降级。适用：长命令输出、大文件或历史对话需压缩注入。不适用：输出侧压废话（转 wb-max-token-saver）或 DSH 会话成本审计（转 session-context-audit）。
-version: 4.111.1
+version: 4.111.2
 module: CI
 modules: CI
 ---
@@ -498,3 +498,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1599C-5** 排队中的 follow-up 发送前重取最新编辑；超限先丢可选本地文件注记，保住正文与必需远端路径（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218310）；逐串命中 `Fixes queued Codex follow-ups missing edits made while waiting for permission to send.` / `Codex also drops optional local file notes when they alone would push a batch over the limit, keeping your messages and required remote paths.`）→ 全文见 `references/knowledge-base.md` §r1599C-5；本行仅留路由。
 - **r1600B-8** 换推理模型不会重做已升级文档：旧索引保留当时默认模型构建的产物，直到重新索引（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `If you change the reasoning model later, the upgraded documents keep what the workspace default built until you re-index them` / `check that the workspace default is the one you want before you upgrade`）→ 全文见 `references/knowledge-base.md` §r1600B-8；本行仅留路由。
 - **r1607A-1** Dify Chatbot 对话历史硬上限 500 条或 2,000 tokens（超限先丢最旧），变量值可中途修改并立即影响 prompt：长对话别把关键状态押在聊天历史上（来源：Dify docs 2026-12-25 r1607-A 实拉 https://docs.dify.ai/en/cloud/use-dify/build/chatbot.md 9,010B `0ceab2329241`；逐串命中 `Chatbots keep up to 500 messages or 2,000 tokens of history per conversation.` / `If either limit is exceeded, the oldest messages will be removed to make room for new ones.` / `Users can also update variable values mid-conversation, and the prompt will adjust accordingly.`）→ 全文见 `references/knowledge-base.md` §r1607A-1；本行仅留路由。
+## r1616A-1 · 导入会话历史跟"最后一次压缩边界"走：只认摘要与之后的消息，别重放压缩前兆字节（来源：omnigent-ai/omnigent `docs/session-compaction.md`，SHA `b3b51236923bdfe8e294a6020644e7268dd3aa8e`）
+- **★找边界**：Claude Code 看 JSONL 中 `isCompactSummary: true` 的用户记录（`SessionStart source=compact` 钩子会漏触发，不可靠）；Codex 看 rollout 里 `{type:"compacted", payload:{replacement_history:[...]}}`，取**最后一条** compaction 边界；其前的 `response_item` 仍留在磁盘但代理已看不见。判据：导入/恢复上下文时只重建"摘要+保留段+边界后消息"，不要把所有旧记录都塞回窗口。
+- **★阈值与上限**：Claude 源文件 ≤2 MB 全量导入，>2 MB 只取最后边界后（含 `compactMetadata.preservedMessages` / `preservedSegment`）；Codex 全量导入但会话上限 100,000 normalized items、单会话重组最多 512 Mi 字符 JSON，超限先裁到最后 compaction；收到 HTTP 413/超限拒绝时从最后 compaction 重发，没有 compaction 的会话仍会失败。`--full-history` 可跳过 2 MB 修剪。
+- **提升层**：工作流（会话导入/恢复边界）／可复用 Skill（跨 harness 压缩点识别）。触发词：isCompactSummary、replacement_history、last compaction boundary、_IMPORT_COMPACT_TRIM_BYTES、MAX_IMPORT_ITEMS、HTTP 413。
