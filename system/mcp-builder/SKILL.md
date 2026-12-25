@@ -478,24 +478,13 @@ Load these resources as needed during development:
 - **★两处都写且不一致时，模型只看到 schema 那条**：第二份不是补充而是**隐性失效**——维护者以为改了描述、模型实际没变。要元数据就写元数据字段，别再指望它影响模型。
 - **判据**：工具在模型侧"行为对但不会用/用错参数"⇒ 先查 schema.description 是否真写了字，而不是查模型能力。**提升层**：工具（schema 描述单一权威源）／可复用 Skill（工具编写单点描述纪律）。触发词：schema description authoritative、description= 不进定义、两处不一致看 schema。
 
-## r1461A-1 · MCP 报错文案是工具契约的一部分：949/3001 条在教 agent 做它做不到的事，模型越强损失越大（来源：arXiv 2609.35381《MCP Error Messages Written for Developers Hurt the Most Capable Agents Most》，2026-09-28 提交（v2 09-29），150 个常用 MCP server / 3,001 条错误信息 / 5 个 OpenAI 模型跑 BFCL 任务；2026-12-19 r1461A 实拉 abs；逐串判重 `2609.35381` 0 · `MCP 报错` 0 · `报错文案` 0）
-- **★问题长什么样**：多数 MCP server 只是包了人类用的 web API，报错照抄"去跑这条命令／改配置／打开网页／等一会"。agent 只能调这个 server 的工具，这些步骤它**根本执行不了**——但它会**照做**，于是把"可恢复的凭证过期"变成死路。
-- **★数字（150 个 server、3,001 条错误信息）**：949 条写了"下一步"，其中**一半的步骤依赖 server 看不到的调用方状态**。凭证类错误 67 条步骤里 **62 条**要求终端命令/改配置/开网页；限流类 30 条里 **20 条**只说"稍等重试"，不点明该重复哪个调用。5 个只能调工具的模型实测：凭证场景写终端命令 → 恢复率 **45%**，且损失随模型变强从 **18 点（GPT-5.5）涨到 69 点（GPT-6 Astra）**；GitHub 的 "Wait before retrying." 只留 **6%**。
-- **★怎么改（两侧各一处）**：server 侧——把"下一步"点名到**自己 server 的工具**：凭证类恢复率 **84%**（用 login 工具替代终端命令），限流类 **88%**（点名该重复的调用替代裸"等等"）。agent 侧——读之前用一句提示把"下一步"整段**删掉**：凭证类 **82%**。
-- **★写错误文案三问**：这条下一步由谁执行？只调本 server 工具能不能做到？做完靠什么判定成功？有一个"否"就改成"调用 `<tool_name>(<参数>)` 后重试"，不要写 shell、配置、网页。
-- **提升层：工具（MCP server 错误契约）/ 可复用 Skill（报错文案模板）**。触发词：MCP 报错、error message、下一步、凭证过期、限流、工具契约。
+## r1461A-1 · MCP 报错文案是工具契约的一部分：949/3001 条在教 agent 做它做不到的事，模型越强损失越大（来源：arXiv 2609.35381《MCP Error Messages Written for Developers Hurt the Most Capable Agents Most》，2026-09-28 提交（v2 09-29），150 个常用 MCP server / 3,001 条错误信息 / 5 个 OpenAI 模型跑 BFCL 任务；2026-12-19 r1461A 实拉 abs；逐串判重 `2609.35381` 0 · `MCP 报错` 0 · `报错文案` 0）（全文见 references/knowledge-base.md §r1461A-1，本行仅留路由）
 
-## r1462B-1 · 工具调用与 JSON Schema 同时开会把工具"锁死"：约束语法掩码让工具 token 不可达，TIR 100%→0%，改两遍执行 0%→100%（来源：arXiv 2606.25605《Constraint Tax in Open-Weight LLMs: An Empirical Study of Tool Calling Suppression Under Structured Output Constraints》，2026-06-24，生产 Agent 系统复现 + 多模型族/多部署；2026-12-19 r1462B 实拉 abs 与 html 表格；逐串判重 `2606.25605` 0 · `Tool Suppression` 0 · `约束税` 0）
-（正文已下沉至 `references/knowledge-base.md`）
+## r1462B-1 · 工具调用与 JSON Schema 同时开会把工具"锁死"：约束语法掩码让工具 token 不可达，TIR 100%→0%，改两遍执行 0%→100%（来源：arXiv 2606.25605《Constraint Tax in Open-Weight LLMs: An Empirical Study of Tool Calling Suppression Under Structured Output Constraints》，2026-06-24，生产 Agent 系统复现 + 多模型族/多部署；2026-12-19 r1462B 实拉 abs 与 html 表格；逐串判重 `2606.25605` 0 · `Tool Suppression` 0 · `约束税` 0）（全文见 references/knowledge-base.md §r1462B-1，本行仅留路由）
 
-## r1491C-2 · 本机只读 MCP 是同一份数据的最省事出口：stdio、不开端口、不外发（来源：fastrepl/anarlog README（SHA 82f7a361，2.0/GPUI，2026-12-21 r1491C 经 GitHub MCP 实拉）；逐串命中 `CLI and a local MCP server in one executable` / `opens no port and sends no meeting data`）
-
-- **★CLI 与 MCP 服务同一个可执行文件**：一条 `anarlog mcp` 以 stdio 接入 MCP 客户端，**读的是桌面应用已经在用的本地库**，不另建副本、不做导出。
-- **★默认不开端口、不外发**：官方逐字 `It opens no port and sends no meeting data to Anarlog's servers`——能力靠"本机 + stdio + 只读"三件套拿到，而不是靠公网服务。
-- **★代价写清楚**：仅 direct-download 构建含 CLI；商店版没有，要自己 `cargo install` 从源码构建——**只读出口不是天然存在，是构建选项**。
-- **判据**：给自己或别人接"本地数据"时，先选 stdio + 只读 + 现有库直读；要开端口就先写清监听范围与鉴权，别默认暴露。
-- **提升层**：工具（本地 MCP 形态）／可复用 Skill（三件套检查表）。触发词：stdio MCP、no port、local DB、read-only。
+## r1491C-2 · 本机只读 MCP 是同一份数据的最省事出口：stdio、不开端口、不外发（来源：fastrepl/anarlog README（SHA 82f7a361，2.0/GPUI，2026-12-21 r1491C 经 GitHub MCP 实拉）；逐串命中 `CLI and a local MCP server in one executable` / `opens no port and sends no meeting data`）（全文见 references/knowledge-base.md §r1491C-2，本行仅留路由）
 - **r1604C-3** Dify 接 MCP 只支持 HTTP transport；OAuth 默认走 Dynamic Client Registration，服务器不支持或须用团队现有 OAuth 应用时关 DCR、填 Client ID/Secret 并把 Dify 显示的 redirect URL 登记到应用；request timeout 与 SSE read timeout 只在超时报错时调（来源：Dify docs 2026-12-25 r1604-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/tools.md 5,849B `803b5eb2ad17`；逐串命中 `Only MCP servers with HTTP transport` / `Use Dynamic Client Registration` / `register the redirect URL Dify shows` / `SSE read timeout`）→ 全文见 `references/knowledge-base.md` §r1604C-3；本行仅留路由。
+
 ## r1613C-2 · 资源拒绝四类型与恢复文案：fixed_ceiling / adjustable_budget / host_capacity / ambiguous_selector，required_value 不编造、不发明设置（全文见 `references/knowledge-base.md` §r1613C-2；提升层：工具／可复用 Skill）
 
 ## r1616C-2 · MCP 输入先过传输层名额：默认 1,024 个数组元素/对象成员，拒绝不启动 handler，且别忽略坏对象的放大（来源：GitHub `morluto/rea` `docs/reference/mcp-contracts.md` §Input validation resource allowance，SHA `1ae0727b208a5ac0023ddd69857187447c163aa3`，2026-12-26 r1616C 经 GitHub MCP 实拉；逐串命中 `Both HTTP and stdio admit at most 1,024 combined array elements and object members in one tool's arguments by default` / `before canonical schema validation or lazy runtime materialization` / `bounded, nonretryable resource_constraint` / `No provider or tool handler starts for a refused call` / `1,024 empty objects produced 16,384 issues and about 26 MiB heapUsed delta`）
