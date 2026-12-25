@@ -461,3 +461,10 @@
 - **★判据：配额类报错要给「可操作的账本」**——① 别只说「超限了」，要给出**占用排行 Top N（名字 + 大小）**，决策成本才低；② 明确**能删什么**（可弃条目）与**怎么删**（置 undefined）；③ 删完允许**原操作重试**，不用从头再来。
 - **★自查**：任何「空间/配额不足」的报错，如果读不到「谁在占地方」，等于把排查全推回给 agent。
 - **提升层**：工具（配额报错的可行动信息）/ 工作流（先清后重试）。触发词：session storage limit、largest saved entries、delete an unneeded entry and retry、1 MiB per session、256 KiB per value。
+
+## r1598B-5 · 长转写分批小批落盘；单条仍超存储上限就跳过并告警继续，不能因一条超限中断整次保存（来源：openclaw releases 2026.12.17 §Models and Providers（PR #228385）；逐串命中 `Saves long Codex transcripts in smaller batches / skips it in chat history, logs a warning and continues`）
+
+- **事实**（#228385）：长 Codex 转写改为**更小批次**保存，降低一次大写入打断其它会话的概率；若某一条**仍超过存储上限**，就**在聊天历史中跳过该条、记一条警告并继续**。若 OpenClaw 连后台 Codex 更新都存不下，则**用一条简短存储通知顶替**那条更新发出。
+- **★判据：批量落盘要「小批 + 单条失败不拖垮整批」**——① 大批写入会长时间占锁或占内存，顺带拖慢别的会话；切小批把影响面摊薄；② 单条超限是**数据问题**不是**系统故障**：跳过这一条、留警告、继续处理其余，不能整次保存失败；③ 存不下时要**给用户一个可见的替代通知**（「这条没存下」），别让更新静默消失。
+- **★配套**：与 §r1598A-3（写超会话存储上限时回报占用最大的前 10 项）分工：那条管**交互式写入被拒后的可操作账本**；本条管**后台批量落盘**的分批与跳过策略。
+- **提升层**：工具（存储写入策略）/ 工作流（部分失败继续 + 可见告警）。触发词：smaller batches、exceeds storage limits、skips it in chat history、logs a warning and continues、storage notice。

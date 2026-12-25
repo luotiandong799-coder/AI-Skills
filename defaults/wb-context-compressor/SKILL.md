@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.21
+version: 4.111.22
 module: CI
 modules: CI
 ---
@@ -70,7 +70,6 @@ modules: CI
 - **敏感数据**（客户信息、账单明细）→ 走下面的"暴露面最小化"
 - **频繁变化的信息**（客户名录、当日价格 / 库存）→ 放进来必然过期，而且**过期了没人知道**
 - **不具代表性或本身质量差的样例** → 模型会照着劣质样例生成，坏样例比没有样例更毒
-
 **暴露面最小化**（与 `wb-spec-driven` §七·4 的"密钥拦截"互补：那条是出现了就拦，这条是**压根别让它进来**）：
 - **按"任何人可能看到"来假设**：喂进上下文的任何内容（含工具返回的数据、参考资料）都当作**可能被外泄、也可能被提示注入读出**——所以安全不能寄托在"模型会保密"上
 - **只给完成这一步必需的那一份，收紧粒度**：只暴露"空闲时间段"而不是整本日历；只暴露订单号 / 状态码而不是整条客户记录
@@ -496,3 +495,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1596A-2** 刚压缩后分叉（/btw 旁支、插件会话）要用摘要+保留消息，不能用旧存档（来源：openclaw releases 2026.12.18 §Memory（PR #225165）；逐串命中 `branching from the current session using archived history instead of the summary and retained messages immediately after compaction`）→ 全文见 `references/knowledge-base.md` §r1596A-2；本行仅留路由。
 - **r1597C-1** 长对话被摘要后工具限制不能丢；无工具的 agent 别给依赖工具的恢复指引（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226307）；逐串命中 `Agents keep their tool restrictions when long chats are summarized. Scheduled runs follow the creator’s group policy, and agents without tools no longer get recovery instructions that require them.`）→ 全文见 `references/knowledge-base.md` §r1597C-1；本行仅留路由。
 - **r1598A-1** 摘要前先算固定占位：连必需标题都装不下就别调模型，直接让人缩短或换大窗口（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #225038）；逐串命中 `Skips the model call when even the required headings for a long chat summary will not fit / OpenClaw suggests shortening your request or choosing a larger context window`）→ 全文见 `references/knowledge-base.md` §r1598A-1；本行仅留路由。
+- **r1598B-4** 每日/空闲重置后首条回复不得带上一次失败/超时/停止前的旧上下文；自动重置默认关（来源：openclaw releases 2026.12.17 §Other Bug Fixes（PR #227153）；逐串命中 `carrying old context into its first eligible Gateway reply after a daily or idle reset / Automatic resets remain off by default`）→ 全文见 `references/knowledge-base.md` §r1598B-4；本行仅留路由。

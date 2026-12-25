@@ -2467,3 +2467,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **事实**（#223507）：删除时曾把**显示名截短后当成另一个 agent 的 ID**；修复口径：**即使强制删除，也必须用对象的真实 ID**。
 - **★判据：破坏性操作只认完整 ID**——① 删除/覆盖/强删前，对象标识一律取**实际 ID**（不取标题、显示名、截短前缀）；② 名似而 ID 不同 = 两个对象，**宁可停下核对也不删**；③ 强删（force）不是放宽对象匹配的理由。
 - **提升层**：安全边界（破坏性操作目标）/ 可复用 Skill（执行纪律）。触发词：display name from being shortened into another agent’s ID、Use the agent’s actual ID、even when forcing deletion。
+
+## r1598B-3 · 没指定来源聊天的新会议（如命令行发起）不带主聊天历史；从某聊天发起才用该聊天历史（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #228907）；逐串命中 `Keeps your main chat history out of new meetings started without a requesting chat / Meetings started from a chat still use that chat’s history`）
+
+- **事实**（#228907）：**不经由某个聊天发起的新会议**（例如从命令行启动）**不再带入主聊天历史**；**从某个聊天里发起的会议**仍使用**该聊天**的历史；已经复制进既有会议的历史保持不变。
+- **★判据：上下文继承要「显式指定才带」**——① 新会议若没有 requesting chat，就没有「该带哪份历史」的依据，默认**不带**任何主会话历史；② 由某聊天发起 = 显式指定来源，只带那一份；③ 隐私边界：主聊天的内容不该因为「顺手开个会」流进另一条会话；已复制的历史不回改，清理要另做。
+- **★自查**：任何「新会话/新会议/新线程」的初始化，默认上下文为空；带历史必须记录来源会话 ID，而不是取「最近活跃的主会话」。
+- **提升层**：安全边界（会话间上下文隔离）/ 可复用 Skill（新会话初始化默认值）。触发词：requesting chat、meetings、main chat history、command line、session isolation。

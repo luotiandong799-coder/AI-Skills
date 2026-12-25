@@ -596,3 +596,10 @@
 - **事实**：run-once watcher 成功后**仍能停**，即使运行期间只改了它的 cron 表达式、名称、超时或模型；**只改投递目标**且来源与权限保持等价时，成功投递后也能保住完成态；改**任务、权限、时区或 stagger**，或**同时改时间与投递要求**，则可能留下一个**替代 run（replacement）**。
 - **★判据：判断「运行中编辑」会不会复活任务，看改的是身份/约束还是外观**——① 改名、超时、模型、cron 写法属外观/参数，不撤销「已完成」；② 任务内容、权限、时区、stagger 是实质约束，改了就要按新约束重排；③ 同改时间+投递两项也视为重排。
 - **提升层**：工作流（在飞编辑语义）。触发词：run-once watcher、changed just its cron expression、replacement scheduled、delivery destination、stagger。
+
+## r1598B-6 · 自动化配置不合法（空模型名/工具清单畸形/触发器或 run-once 参数错）整单拒绝，不得静默保留旧值、只存半截或变成重复跑（来源：openclaw releases 2026.12.17 §Automations and Scheduling（PR #227061 / #227127）；逐串命中 `Reports invalid cron settings such as a blank model name or a malformed tool list / Rejects malformed triggers and invalid run-once settings before the Gateway saves a cron job`）
+
+- **事实**（#227061 / #227127）：新建或编辑定时任务时，**空模型名、格式错误的工具清单**这类非法设置要**报错**，不再**静默保留旧值**或**只保存清单的一半**（Gateway API、agent cron 工具、插件服务三处都校验新任务与编辑；既有任务仍可加载；CLI 空编辑标志仍可能在进校验前被丢弃）。**畸形触发器与非法 run-once 设置**会在保存**之前整单拒绝**，以免任务**悄悄丢掉触发条件**或**从此变成重复运行**；拒绝覆盖同一请求里的其它编辑；更新时仍可用 `null` 清空触发器。
+- **★判据：配置校验失败要整单拒，不能「部分生效」**——① 只存半截清单或保留旧值 = 用户以为改了，实际跑的是另一套；② 触发条件解析失败还照样保存 = 任务要么永不触发，要么退化成重复跑——**宁可保存失败**；③ 拒绝要**原子**：连同请求里的其它字段一起不落盘（除用 `null` 显式清空这种合法操作）。
+- **★自查**：所有写配置的入口（API/工具/插件）共用同一个「先校验、后落盘」函数；禁止 `try: parse except: pass` 式静默降级。
+- **提升层**：工具（配置校验与原子拒绝）/ 工作流（保存前校验）。触发词：invalid cron settings、blank model name、malformed tool list、malformed triggers、run-once、silently lose its condition。

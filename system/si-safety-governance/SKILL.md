@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.26
+version: 1.3.27
 module: SI
 modules: SI,EI
 ---
@@ -66,10 +66,8 @@ modules: SI,EI
 - 配置查找有多处候选（`--config`、插件目录、全局配置目录），每一处都要纳入同一权限基线；只加固一处会被另一处绕过。
 - → 判据：**“把开关写进配置”只是第一步，配置的写权限才是开关的开关**。审计先查 `ls -ld` 配置目录的 owner/ACL，再谈白名单内容。
 - **提升层**：安全策略（配置托管边界）/ 工作流（权限审计顺序）/ 可复用 Skill（安全配置加固清单）。
-
 ## 十二、“关掉调用方 JS 求值”不是沙箱：页面脚本与点击触发的 JS 照跑（r1203C-3）
 来源：同上 `docs/configuration.md`，2026-12-10 r1203C 实拉；逐串命中 `--javascriptEvaluation` / `This is not a JavaScript sandbox` / `page scripts and JavaScript triggered through other permitted browser interactions (e.g. clicks or typing) still run` / `the DevTools UI, including the Console ... is not restricted by this option` / `Use OS sandboxing for full filesystem confinement`
-
 - `--javascriptEvaluation=false` 只关**调用方直接提交**的求值入口（evaluate_script、set_logpoints、initScript、`javascript:`/`data:`/`vbscript:` 导航）；**页面自身脚本、以及点击/输入间接触发的 JS 继续运行**。
 - 若同时开了 `--experimentalDevtools`，DevTools 控制台可被自动化，**这条路径不受该开关约束**。
 - 同理，`--fileNavigations=false` 只限制导航，**不是文件系统沙箱**；浏览器仍可通过其他方式触达文件系统。
@@ -497,3 +495,4 @@ modules: SI,EI
 - **r1596C-1** 审查期间脚本变了就拒批；login/interactive shell 把脚本当单个纯命令跑时只给 Allow once / Deny（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224827）；逐串命中 `Rejects local scripts that change during review in new Codex and Gateway approval prompts / runs the script as one plain command without shell operators, the only choices are Allow once and Deny`）→ 全文见 `references/knowledge-base.md` §r1596C-1；本行仅留路由。
 - **r1597A-3** 保护性维护/续跑更新开工前重查权限：已撤销就停在动手前（来源：openclaw releases 2026.12.18 §Web UI（PR #227557）；逐串命中 `Rechecks permission before offline Doctor maintenance or a resumed profile update begins, so a revoked request stops before any protected work starts.`）→ 全文见 `references/knowledge-base.md` §r1597A-3；本行仅留路由。
 - **r1597C-6** 删除对象要按真实 ID 指认：显示名被截短后可能指到另一个 agent（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223507）；逐串命中 `Prevents a display name from being shortened into another agent’s ID during deletion. Use the agent’s actual ID, even when forcing deletion.`）→ 全文见 `references/knowledge-base.md` §r1597C-6；本行仅留路由。
+- **r1598B-3** 没指定来源聊天的新会议（如命令行发起）不带主聊天历史；从某聊天发起才用该聊天历史（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #228907）；逐串命中 `Keeps your main chat history out of new meetings started without a requesting chat / Meetings started from a chat still use that chat’s history`）→ 全文见 `references/knowledge-base.md` §r1598B-3；本行仅留路由。

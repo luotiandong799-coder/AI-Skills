@@ -13409,3 +13409,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★判据：预算检查要在调模型之前，把固定占位先扣掉**——① 摘要预算 = 模型窗口 − 固定开销（必需标题/模板/指令）− 回复余量；固定开销本身已超线 = 任何输出都不合格，**不必调用**；② 预检失败要给**可执行下一步**（缩短输入 / 换大窗口），不是一句笼统的「摘要失败」；③ 同样适用于任何带强制骨架的生成：骨架都装不下就别生成。
 - **★配套**：别把「装不下」交给模型自己裁——它会静默丢掉必需标题，产出一份过不了写前校验的摘要（对照 `engineering/wb-artifact-verification` 的压缩写前校验条）。
 - **提升层**：工作流（压缩前预检）/ 工具（预算计算）。触发词：required headings、summary will not fit、skip the model call、shorten your request、larger context window。
+
+## r1598B-4 · 每日/空闲重置后首条回复不得带上一次失败/超时/停止前的旧上下文；自动重置默认关（来源：openclaw releases 2026.12.17 §Other Bug Fixes（PR #227153）；逐串命中 `carrying old context into its first eligible Gateway reply after a daily or idle reset / Automatic resets remain off by default`）
+
+- **事实**（#227153）：上一轮**失败、超时或停止**后，agent 在**每日或空闲重置**之后的第一条符合条件回复里，**不再带入旧上下文**；自动重置**默认仍是关闭**的；会话写入期间的显式续接（continuation）与延期（deferral）仍照常适用。
+- **★判据：重置的边界要覆盖「上一轮没正常结束」的路径**——① 只清成功路径、失败/超时/停止路径漏清，就会让旧上下文借第一条新回复「续命」；② 重置后首条回复的上下文来源只应是重置后的新会话；③ **显式续接优先于自动重置**：用户或系统明确要求接续或延期时仍按原规则走，别让重置误伤。
+- **★自查**：检查 reset 实现是否只在 run 成功结束时清上下文；失败、超时、取消三条出口都要走同一清理。
+- **提升层**：工作流（重置语义）/ 工具（上下文清理出口覆盖）。触发词：daily or idle reset、old context、failed、timed out、stopped、Automatic resets remain off。

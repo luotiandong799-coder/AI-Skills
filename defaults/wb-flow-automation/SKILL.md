@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.13
+version: 1.31.14
 module: OI
 modules: OI,EI
 ---
@@ -20,14 +20,12 @@ modules: OI,EI
 - **★触发节点失败的载荷形状不同**：错误发生在触发节点而非后续阶段时，`execution{}` 信息更少、`trigger{}` 信息更多（`There's less information in execution{} and more in trigger{}`）。→ 判据：**告警模板不能假定 execution.id 一定存在**，要按"触发期失败 / 执行期失败 / 重试"三型分别取证据；否则告警发出去了却点不进现场。
 - **★要"故意失败"用 Stop and Error 节点**：让流程在自定条件下失败并触发错误工作流（`force executions to fail under your chosen circumstances`）。→ 判据：**用显式失败节点做告警链路自测**，比等真实故障更可控。
 - **提升层**：工作流（告警证据链）／工具（n8n Error Trigger 字段语义）。触发词：Error Trigger、error workflow、execution.retryOf、trigger 节点失败、Stop and Error。
-
 ## r1354A-2 · 子工作流的输入契约三选一：字段定义 / JSON 示例 / 全收；有错就调不动，构建期靠 pin data
 - **★输入模式是三个真实选项**（`Define using fields below` / `Define using JSON example` / `Accept all data`）：字段型把"调用方必须提供什么"写成可校验的输入项；JSON 示例用样例对象声明类型；全收型不声明任何必填项，**子流程必须自己处理缺失与不一致**。→ 判据：**被多个父流程调用的子流程用字段型；一次性复用用 JSON 示例；全收型只给"数据形状确实不定"的场景，并显式写缺失处理**。
 - **★子工作流自身有错，父流程调不动**（`Sub-workflow mustn't contain errors ... the parent workflow can't trigger it`）。→ 判据：**先让子流程单独跑通再挂父流程**，否则父流程的失败会指向错误的位置。
 - **★构建期用真实数据靠 pin**：把父流程设为 `Save successful production executions = Save`，跑一次父流程，再从历史执行加载数据、钉在子流程触发节点上（`pin example data in the trigger node`）。→ 判据：**没有真实输入就不要在子流程里"猜字段"**；先取一次真数据再调结构。
 - **增量说明**：调用白名单（`This workflow can be called by`）已由 `meta/knowledge-governance` r1262C-2 覆盖；"子流执行不占套餐额度"已由 `ei-reliability` r1288A-3 覆盖。本条只补**输入契约三模式**、**有错不可调用**、**pin data 构建路径**，重叠约 40%，独有增量 >60%。
 - **提升层**：工作流（子流程拆分）／可复用 Skill（契约模板）。触发词：Execute Sub-workflow、Input data mode、Accept all data、pin data。
-
 ## r1354A-3 · 错误通知按"错误 × 流程 × 24 小时"去重，且测试态一律不通知
 - **★两类错误都要进同一套通知**：Pipedream 把错误分成**工作流错误**（超时、内存溢出）与**步骤错误**（代码/动作抛错、输入数据错误），两者都触发通知、都能被自定义处理器接住、都能从 REST API 取（`Two types of errors are raised`）。
 - **★去重粒度是三元组**：同类错误在**同一流程**内 24 小时最多一封邮件，换一个流程仍会再发（`at most one email, per error, per workflow, per 24 hour period` / `If a different workflow throws a TypeError, you will receive an email`）。→ 判据：**别把"没收到第二封"当成"只错过一次"**；高频错误要自己聚合计数，不能靠邮件条数估故障量。
@@ -497,3 +495,4 @@ modules: OI,EI
 - **r1590C-1** 静默自动化别把子代理的原始答复当本轮结果发出去或记成 run summary（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes silent scheduled automations that collect a child result through Code Mode `agents.run()` and finish with `NO_REPLY` still posting the child's raw answer and saving it as the run summary.`）→ 全文见 `references/knowledge-base.md` §r1590C-1；本行仅留路由。
 - **r1591C-4** 排队的 follow-up 必须钉住原会话：插件投递按「排队时的聊天」定向，不然会发到错的会话里（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps the original chat attached to queued follow-ups so plugins can deliver them to the right conversation, including on Telegram and Feishu.`）→ 全文见 `references/knowledge-base.md` §r1591C-4；本行仅留路由。
 - **r1593C-1** 运行中只改名称/超时/模型/cron 表达式，一次性 watcher 成功后仍停；改任务/权限/时区会排替代 run（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #219506 / #223876）；逐串命中 `A run-once watcher can now stop after success even if you changed just its cron expression, name, timeout or model during the run / Changing only the delivery destination can also preserve completion after successful delivery if the source and permissions remain equivalent / Changing the task, permissions, time zone or stagger, or changing both timing and delivery requirements, can leave a replacement scheduled`）→ 全文见 `references/knowledge-base.md` §r1593C-1；本行仅留路由。
+- **r1598B-6** 自动化配置不合法（空模型名/工具清单畸形/触发器或 run-once 参数错）整单拒绝，不得静默保留旧值、只存半截或变成重复跑（来源：openclaw releases 2026.12.17 §Automations and Scheduling（PR #227061 / #227127）；逐串命中 `Reports invalid cron settings such as a blank model name or a malformed tool list / Rejects malformed triggers and invalid run-once settings before the Gateway saves a cron job`）→ 全文见 `references/knowledge-base.md` §r1598B-6；本行仅留路由。

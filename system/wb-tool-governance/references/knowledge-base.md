@@ -1086,3 +1086,10 @@ modules: EI,TI
 - **事实**（#226329）：受支持的群/通道发起的对外调用，**群自身的工具限制与应答 agent 的限制同时生效**，**包括这次调用进行中再发起的后续工具调用**。盲区：provider 自带联网搜索与个人发送者规则不覆盖；共享会话里的私聊可解限；Discord 自动线程因是独立会话**不继承仅设在父通道的限制**。
 - **★判据：有效工具集 = 群限 ∩ agent 限**——① 群聊里用的工具，**两边白名单取交集**；② 调用中派生的下一层工具调用**继续带同一把锁**，不能"第一层过了后面随便用"；③ 限制写在会话层才有继承：**独立子会话/线程不会自动继承父级限制**，要显式再设；④ 例外通道（provider 原生搜索、私聊解限）要单独堵。
 - **提升层**：安全边界（工具权限交集）/ 可复用 Skill（白名单治理）。触发词：group’s tool limits alongside the answering agent’s、follow-up calls placed during the call、separate sessions don’t inherit restrictions。
+
+## r1598B-2 · 沙箱能写仓库或 .git 元数据（或查不清能不能写）就跳过 Git 维护，并报告跳过了谁与原因（来源：openclaw releases 2026.12.17 §Updates and Maintenance（PR #226466）；逐串命中 `skip Git maintenance if a sandbox can write to the repository or its Git metadata, or if OpenClaw can’t verify that access`）
+
+- **事实**（#226466）：手动 worktree 清理与显式重试，只要**沙箱能写该仓库或其 Git 元数据**，或 **OpenClaw 无法核实这项访问权限**，就都**跳过 Git maintenance**；清理结果要**报告跳过了哪些仓库以及原因**。`openclaw worktrees gc --retry-deferred` 会重新检查访问；空闲清理照常；缺对象时应在授权的隔离环境修复或从可信来源恢复。
+- **★判据：清理触发的仓库命令，其安全性取决于「谁能写 .git」**——① `git maintenance` 会读仓库配置并跑钩子或外部命令；不可信沙箱可写仓库或 `.git` 时执行它 = 让沙箱内容在主环境执行；② **查不清能否写 = 按能写处理**（fail-closed），跳过并**点名仓库 + 原因**，不要静默略过；③ **只读挂载不能证明过去没被改过**——「现在只读」不等于「之前没写入」。
+- **★自查**：任何由宿主发起的仓库维护或钩子类命令，先确认目标仓库及其 `.git` 不在可写沙箱的触及范围内。
+- **提升层**：安全边界（沙箱写权与宿主命令）/ 工作流（跳过并报告）。触发词：Git maintenance、Git metadata、sandbox can write、can’t verify that access、skipped and why、worktrees gc。

@@ -503,3 +503,10 @@
 - **事实**（#223960）：**保存下来的命令批准不再在目录变更后沿用**；换目录后可能要重新批准，若无法弹审批则直接阻止。
 - **★判据：批准的作用域含"在哪个目录"**——① 同一命令在 A 目录批过，**切到 B 目录必须重新确认**（相对路径含义变了）；② 不能弹审批的环境（无交互）**宁可不跑**，不靠旧批准放行；③ 记授权时连工作目录一起记，换目录即失效。
 - **提升层**：安全边界（授权作用域）/ 工作流（命令审批）。触发词：saved command approvals from carrying over after a directory change、approve the command again、blocked if prompts are unavailable。
+
+## r1598B-1 · 白名单自动批准遇歧义空白或换行（可能藏额外命令）就不自动批，交策略要求审批或阻止（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #215547）；逐串命中 `Stops automatic approval under a command allowlist when ambiguous spacing or line breaks could hide additional commands`）
+
+- **事实**（#215547）：白名单下的**自动批准**在遇到**歧义空白或换行**（可能掩盖或夹带额外命令）时停止自动放行；由策略决定改为**要求人工审批**或**直接阻止**。共享命令检查同时适用于 headless 节点（原生 macOS app 用独立解析器），无需改设置。
+- **★判据：自动批准的输入必须先能无歧义解析**——① 命令串里出现拿不准的空白、换行、续行，说明「看到的一条」可能不是「实际执行的那条」；此时自动批准的前提已失效，宁可退回人工审批或阻止；② 白名单匹配的是解析后的命令结构，解析有歧义时**不能先按字符串匹配放行**；③ 别只在主入口补：headless 节点走同一检查，原生 app 用独立解析器（任一入口宽松都是旁路）。
+- **★自查**：白名单自动批准前，把命令按最严格解析器拆成 argv 再比对；解析不确定就 fail-closed（转人工或拒绝），与「无法完整检查的命令直接拒绝」（§r1595B-1）同向。
+- **提升层**：安全边界（自动批准前置条件）/ 工具（命令解析）。触发词：ambiguous spacing、line breaks、hide additional commands、command allowlist、automatic approval。
