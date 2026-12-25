@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: 判定任务是否真能并行提效并规范子 Agent 委派：主代理定边界分工与冲突汇总，子代理交结构化结果。适用：明确可拆并行的多任务、多 Agent 协作或 A2A 委派。不适用：单线快速任务（主代理直接做）或静态拆工单（转 to-tickets）。
-version: 2.85.5
+version: 2.85.6
 agent_created: true
 module: OI
 modules: OI
@@ -497,3 +497,4 @@ modules: OI
 - **r1597B-5** 被授权的 worker 可绕过父级直接给忙的兄弟 agent 递话，消息别只走父级单线（来源：openclaw releases 2026.12.17 §Messaging（PR #226998）；逐串命中 `Fixes messages failing to reach a busy sibling agent when an authorized worker sends guidance directly instead of going through the parent agent.`）→ 全文见 `references/knowledge-base.md` §r1597B-5；本行仅留路由。
 - **r1598A-6** 子代理的兜底状态等父级回复写完再入历史（不打断缓存前缀）；重启可能多播一次（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #228007）；逐串命中 `Waits until the parent finishes replying before adding a subagent’s fallback status to chat history / so the insertion no longer disrupts prompt caching / While delivery is pending, an intervening turn can see up to eight finished results / Restarting the Gateway during a history-only retry can trigger one extra automatic announcement`）→ 全文见 `references/knowledge-base.md` §r1598A-6；本行仅留路由。
 - **r1599C-7** fork/关联聊天只继承没写的设置，显式指定的上下文窗口与思考档优先（来源：openclaw releases 2026.12.20 §Models and Providers（PR #231027）；逐串命中 `Keeps the context window and thinking level you choose when creating a fork or linked chat through the Gateway CLI or API.` / `Only settings you leave out come from the parent chat.`）→ 全文见 `references/knowledge-base.md` §r1599C-7；本行仅留路由。
+- **r1609B-1~3** Demolab deep-research 编排：按宽度定扇出（窄题≤2/宽题3–5/慢模型2–3）+每代理独立视角与8–12步预算、到预算交片段+缺口；多数完成即取消掉队者、只做一次定向补搜、验证代理仅高风险重数据；交付用2句顶线+内联引用+显式Unresolved段、落文件后聊天只留指针（来源：google-gemini/demolab `skills/deep-research/SKILL.md` 551B，2026-12-25 r1609-B 实拉；逐串命中 `non-overlapping sub-questions` / `budget of at most 8 to 12` / `straggler` / `Unresolved section`）→ 全文见 `references/knowledge-base.md` §r1609B-1~3；本行仅留路由。

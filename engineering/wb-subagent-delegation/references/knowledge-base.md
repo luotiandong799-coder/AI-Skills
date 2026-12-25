@@ -2494,3 +2494,24 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★判据：配置继承只补「缺省项」**——① 显式传入的值永远优先于父会话；② 只有未传字段才回落 parent；③ 继承来的模型要能容纳显式设置，容纳不了就报错而不是悄悄改小。
 - **★反面**：一律复制父会话整套设置，用户明确为子会话选的小窗口或低思考档被父值覆盖。
 - **提升层**：工具（子会话配置继承）/ 工作流。触发词：fork、linked chat、context window、thinking level、Only settings you leave out。
+
+## r1609B-1 · 并行研究先按题目宽度定扇出，再给每个子代理“互不重叠的视角 + 硬预算”；到预算就交已核实片段和缺口，不许原地打转（来源：Google Gemini Demolab `skills/deep-research/SKILL.md` 551B，2026-12-25 r1609-B 实拉 https://raw.githubusercontent.com/google-gemini/demolab/main/skills/deep-research/SKILL.md；逐串命中 `at most 2 subagents` / `3 to 5 non-overlapping sub-questions` / `cap at 2 to 3 on slow or high-thinking models` / `distinct angle, time frame, source scope` / `a budget of at most 8 to 12 web searches or tool steps` / `include exact quotes or raw outputs for key numbers` / `return partial verified findings plus remaining gaps when they hit their search budget instead of looping`）
+
+- **事实**：Demolab 的 deep-research 技能把“何时开多代理、开几个、给多少钱”写成显式阶梯：窄问题/单事实直接答或最多 2 个子代理；宽题拆 3–5 个互不重叠的子问题（慢模型或高思考档封顶 2–3 个）；若子代理工具不可用，就由主代理直接按这些轨道搜。每个子代理拿到互不相同的角度、时间范围、来源域，以及最多 8–12 次搜索/工具步骤的预算；要求对照一手来源核实、关键数字附原文引句或原始输出；预算耗尽时返回“已核实片段 + 仍缺什么”，而不是继续循环。需要整页读实时或登录页面时才给它 browser 能力。
+- **★判据：子代理的提示词里必须同时有“边界”和“停手条件”**——① 先按任务宽度选扇出，不是一律 5 个：单事实多开只会重复烧 token；② 子问题写成互不重叠的交付边界（各自的角度/时间/来源域），重叠区留一个轨道或明确主代理自己补；③ 预算按“搜索或工具步骤总数”而不是按时间，因为模型慢不等于搜得多；④ 要求“关键数字带原文引句/原始输出”，让汇总阶段能复核；⑤ 在任务书写明“预算到即回：已验证发现 + remaining gaps”，否则子代理会自行延长搜索或空转。
+- **★反面**：把“帮我查一下这个主题”复制给 5 个子代理，没分角度；或只给主题不给预算，结果两个轨道撞同一批网页、第三个无限搜下去；只让子代理“总结一下”，关键数字无原文可核。
+- **与既有条目分工**：`engineering/wb-subagent-delegation` 既有条目管“是否值得拆、主代理如何分工与汇总”；本条补研究型委派的数量阶梯、轨道四要素、步骤预算与预算耗尽返回格式，重叠约 35%、独有增量 >60%。**提升层**：工作流（研究型并行扇出）/ 可复用 Skill（子代理任务书模板）。触发词：non-overlapping sub-questions、cap at 2 to 3、distinct angle time frame source scope、8 to 12 web searches、partial verified findings、remaining gaps。
+
+## r1609B-2 · 收结果的节奏也是编排：多数完成就取消掉队者，只在关键缺口上做一次定向补搜，验证代理只给高风险/重数据报告（来源：同上 `skills/deep-research/SKILL.md`；逐串命中 `Resolve gaps and avoid straggler stalls` / `read findings as they arrive` / `If most subagents finish and one track stalls, cancel the stalled worker and move on` / `Run one targeted follow-up pass only if important gaps remain` / `spawn a fresh verification subagent only for high-stakes or data-heavy reports`）
+
+- **事实**：该技能要求主代理边收边读，不等所有子代理齐了才处理：多数子代理已完成而某一路卡住时，取消掉队 worker 继续走；只有当重要缺口仍在时才追加一次定向补搜；只有高风险或数据密集型报告才新起一个验证子代理。流程定位是“先定范围（Orient first）→ 并行收集 → 收口补缺 → 综合”，对不熟悉主题先做一次快速搜索摸地形。
+- **★判据：把“等待”当作可取消的资源**——① 并行任务用“完成比例 + 是否仍有关键未知”决定继续等还是取消，而不是“既然开了就等它完”；② 掉队者已经产出的部分不浪费，但未覆盖的边界要么由主代理直接补，要么明确进报告缺口；③ 补搜限额是一次定向 pass，避免变成无限轮“再查一下”；④ 独立验证代理是昂贵资源，只抵押给它高风险/数据密集场景；普通综述不另起验证层。
+- **★反面**：所有子代理拉不到齐就不汇总，一个慢源拖死整批；或者一有缺口就再起一轮全新研究代理，重复付费；又或者把“另起验证子代理”当常规步骤，简单任务也三倍成本。
+- **判分界**：与 r1609B-1 的分工是“开跑前定边界/预算” vs “运行中读进度、取消、补搜与验证”；本条不管如何拆题。**提升层**：工作流（并行任务的运行中收口）。触发词：straggler stalls、cancel the stalled worker、one targeted follow-up pass、fresh verification subagent、high-stakes or data-heavy reports。
+
+## r1609B-3 · 研究型交付契约：2 句顶线结论 + 内联引用 + 显式 Unresolved 段；写文件时聊天里只留短指针和关键决策（来源：同上 `skills/deep-research/SKILL.md`；逐串命中 `write the final report to the session Artifact Directory Path when available` / `using Simplified Technical English` / `inline clickable citations` / `a 2-sentence top-line summary` / `a brief Unresolved section whenever sources conflict or data is missing` / `keep chat output to a short pointer and key decisions`）
+
+- **事实**：综合阶段要求把最终报告写到会话 Artifact Directory Path（无则 headless 直接回复），使用 Simplified Technical English、内联可点击引用、2 句以内的顶线摘要（top-line summary）；凡来源冲突或数据缺失，必须写一个简短的 Unresolved 段；若交付物已写成文件，聊天输出只保留短指针和关键决策。
+- **★判据：把“不确定”做成报告的固定栏位，而不是藏在正文里**——① 开头两句先给读者能带走的总判断，细节放后面；② 每个关键数字/结论紧跟可点来源，别只在文末放参考资料堆；③ 冲突、缺口、只有错误线索的项单独进 Unresolved，读者能一眼分清“已核实”与“未定”；④ 长报告落文件，聊天里别整篇粘贴，只给文件指针 + 关键决策；⑤ 用简明技术英语（短句、单义术语），避免把不确定话说成确定结论。
+- **★反面**：报告写得像过程日志，读完不知道结论；引用只堆在末尾，读者无法逐条核对；把未找到来源的数字用模糊措辞混进正文；报告已写文件又在聊天重复全文。
+- **判重**：`2-sentence top-line summary`、`Unresolved section`、`short pointer and key decisions` 全库 0；与 r1609B-1/2 分别管开跑前与运行中，本条管交付格式与不确定性披露。**提升层**：可复用 Skill（研究报告输出模板）/ 工作流（文件交付与聊天摘要分工）。触发词：top-line summary、inline clickable citations、Unresolved section、Simplified Technical English、short pointer and key decisions。
