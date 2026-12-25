@@ -1,7 +1,7 @@
 ---
 name: remote-desktop-access
 display_name: 远程接入与跨端控制选型
-version: 1.1.0
+version: 1.1.1
 agent_created: true
 description: 对 CrossDesk/RustDesk/ToDesk/向日葵等远程桌面做角色端不对称、链路、临时密码与数据主权选型决策。适用：远程控制/协助/无人值守/自托管中继选型。不适用：纯 SSH 命令行运维（转 remote-exec-world）或纯局域网文件共享。
 module: OI
@@ -93,3 +93,12 @@ CrossDesk MCP 的范式值得直接照搬：**锁屏可以，解锁要求密码�
 - **★不要用"挂回父进程"修"服务不该死"**：把长驻服务重新挂到会被杀的后端下面，等于把可用性交给窗口生命周期；也不要为了"让更新能过"就扩大树杀范围——那会连正在干活的子进程一起清掉。
 - **★已知破口写成"有意的例外 + 替代修法"**：Windows 更新时解锁被占用的 venv（`taskkill /T /F`）是有意为之（让更新能进行），正确修法是"暂停更新/延后重启"，不是把树杀范围再放大。
 - **★判据**：远程/后台场景"关掉窗口机器人就掉线" ⇒ 查启动方式（是否 detached），不查网络；"更新总失败" ⇒ 查锁持有者，不用更狠的杀。**提升层**：工具（进程生命周期）+ 工作流（长驻服务部署）。与 r1346B-3 分工：那条管一次终止的顺序，本条管**谁该被终止**。
+
+## r1615C-3 · 手机/跨端操控 CLI 的凭据生命周期：0600 原子写、状态不吐 token、logout 不碰外部 auth 文件
+
+- **来源**：GitHub `qybaihe/skyphone` `SECURITY.md`（SHA `9bb3c548526d6b2d96262ca731c1d270e153d5a2`），2026-12-26 r1615-C 经 GitHub MCP 实拉全文。
+- **★凭据落盘与权限**：`skyphone login`（或 `--import-codex`）得到的 OAuth 凭据存 `~/.skyphone/auth.json`；Unix/macOS 原子写文件权限 `0600`、目录 `0700`；用 `--auth-file <path>` 或 `SKYPHONE_AUTH_FILE` 改路径时须给同等权限。
+- **★状态脱敏、退出限域**：`skyphone login --status` 只显示 plan、expiry、凭据文件路径，**never prints raw access or refresh tokens**；`skyphone logout` 只删 `~/.skyphone/` 内受管凭据，**拒绝删除外部 `--auth-file` 路径**（如与 Codex 共用的 `~/.codex/auth.json`）；报 bug 时脱敏 token/cookie/email/屏幕，绝不贴 `auth.json` 或原始 token。
+- **★默认只回环、推设备前校验**：浏览器 OAuth 回调 `localhost:1455`，可选本地 HTTP API `skyphone serve` 默认 `127.0.0.1:8787`；不要把无认证 API 暴露到不可信网络；首次使用下载 `scrcpy-server` v5.1 先做 SHA-256 校验，再推到设备。
+- **★工具自己不做确认闸时的运营边界**：该工具**故意不加** confirmation prompts、app allowlists、rate limits——`if ADB (or WDA) can mirror a screen, the model can operate it`；只用于自有或获授权设备/账号，并保持 `Ctrl+C` / `skyphone stop --all` 随手可达。
+- **判据**：接管手机/远端设备的 CLI，先查五件事——凭据文件 0600/目录 0700、`--status` 是否吐原始 token、`logout` 是否会误删外部共享 auth 文件、回调/HTTP API 是否只绑 loopback、推设备的二进制是否先校验哈希；工具缺内置确认时，靠限定设备/账号授权与可达的急停开关兜底。**提升层**：工具（凭据文件与状态脱敏）／工作流（手机控制安全操作）／可复用 Skill（CLI 凭据生命周期检查）。触发词：skyphone、auth-file、0600/0700、login --status、logout external auth、loopback 1455/8787、scrcpy-server SHA-256、stop --all。

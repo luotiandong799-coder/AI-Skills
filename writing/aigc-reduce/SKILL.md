@@ -1,7 +1,7 @@
 ---
 name: aigc-reduce
 description: 执行中英双轨论文降 AIGC 与去 AI 味：英文轨针对 Turnitin/GPTZero/Pangram/Copyleaks（含 fact_gate_en）；中文轨走确定性替换与三轮协议。适用：英文论文降 AI score 或需确定性替换表。不适用：仅做中文标红抽骨与保真核验（转 academic-deai-polish）或非学术文本（转 humanizer-zh）。
-version: 1.0.2
+version: 1.0.3
 license: MIT
 module: KI
 modules: KI
@@ -268,3 +268,11 @@ python3 scripts/aigc_scan.py <file.txt>
 - **★质量与多样性不是必然权衡**：最优解可以同时在前沿上（原文该管线比第二名的多样性高约 58%，质量也更高）。→ 判据：出现"要么好看要么丰富"的说法时，先怀疑是生成策略单一，而不是资源不够。
 - **判据（可直接执行）**：批量产出后**先算两两相似度/模板复用率**（抽样 30–50 条即可）再谈加量；相似度超阈值就换生成维度（换视角/换受众/换结构），而不是继续堆数量。
 - **提升层**：工作流（批量生成的自检步骤）／可复用 Skill（同质化检查清单）。触发词：diversity collapse、同质化、量增质降、约束压多样性、两两相似度。
+
+## r1615C-1 · 检测器结果只是风格线索不是作者证明：读评测先看固定误报预算与独立保留集
+
+- **来源**：GitHub `context-dot-dev/slopsans` `README.md`（SHA `738317c4b7a5265371a5dbe8401da43ee50cc122`）与 `DESIGN.md`（SHA `dd69983c2b68d7399b537b96d5465730720307cd`），2026-12-26 r1615-C 经 GitHub MCP 实拉全文。
+- **★作者身份红线**：`A flag is a style cue, never proof of authorship.` / `Neither a score nor an underline establishes authorship.` 下划线与篇章分可以互相打架（预处理器只测前 160 词、要求 ≥45 词；较短文本仍会划线）；不得把任何检测分数写成“AI 生成比例”或“代写证据”。
+- **★读评测看四个口径**：① 固定人类误报预算（如 1%）下，**每个模型在同一批人类样本上各自定 cutoff、排除平局、每行（含 pooled 行）重新校准**；② 开发/选择集与独立保留集分开报——1% 预算下保留集 443/485 对 164，但六开发源只差 1.8pp、配对 95% 区间 −11.1 到 +8.4（跨 0 不能说更优）；③ 编辑器固定 cutoff 与预算 cutoff 分开——固定 cutoff 在保留集抓 423/485 并误标 3 篇人类，在六开发源误标 47/1850；④ 剔除训练/校准重叠（删除 ≥14 个连续规范化词重合的 5 对），选择时看过分数的源只能称开发对比；`It does not guarantee a fixed false alarm rate on future writing.`
+- **★短语规则评测只算回归覆盖**：432 条合成英文句，其中一组用于开发短语规则；全匹配 165/215、部分 12、漏 38、对照误报 2/217；独立 100 目标集全匹配 55、2 误报，未过 75% 门。
+- **判据**：论文或审核里引用 AI 文本检测结果时，先问“误报预算多少、阈值是每模型在同一人类样本上定的吗、有没有未参与选择的保留集、报的是固定阈值还是预算阈值”；四条缺一就只写“风格提示”，不写“检测为 AI”。**提升层**：模型（检测阈值与误报评估）／工作流（检测报告复核）／可复用 Skill（检测结论引用口径）。触发词：固定误报率、1% human false-positive、fixed cutoff、paired interval、style cue not authorship、Slop Sans、AIGC 检测评估。

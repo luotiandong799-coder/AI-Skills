@@ -1,7 +1,7 @@
 ---
 name: computer-use-windows
 display_name: Windows桌面操控
-version: 1.2.1
+version: 1.2.2
 agent_created: true
 description: 执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。
 module: PI
@@ -94,3 +94,12 @@ modules: PI,OI
 - **★为什么禁止自动换算**：窗口位置在"截图 → 计算 → 执行"之间可能已变（被移动、最大化、切屏、DPI 变化），换算出的点会打到别的窗口上。**误点比报错贵得多**：报错可重试，误点可能已经提交/删除。
 - **★判据**：坐标入参强制带 `frame: screen|window|element` 字段；移动动作遇到 `window` 直接拒绝并提示"改用桌面截图的绝对坐标"；缺 `frame` 字段同样拒绝，不许默认成 screen。
 - **提升层**：工具（坐标系显式化 + 拒绝策略）。触发词：窗口相对坐标、window-relative、指针移动、桌面截图取点、坐标系字段、误点、不做自动换算。
+
+## r1615C-2 · 桌面操控 Agent 的默认拒绝边界（macOS 本地参考实现）：不可逆词必确认、权限被拒留降级路径、推理只回环
+
+- **来源**：GitHub `PycKamil/skyfall` `SECURITY.md`（SHA `453d3061f7df37d3e425dcfa79310940f76fe41c`），2026-12-26 r1615-C 经 GitHub MCP 实拉；方法可迁移到 Windows/其他桌面操控。
+- **★确认闸由动作词触发而非模型置信度**：任务或元素标签出现 `delete`/`submit`/`empty trash` 等不可逆词即 `needs_confirmation`，级联只报告、`never auto-acts, whatever the confidence`；必须用户物理点击确认，只有用户在设置里主动选 "Never ask" 才关闭所有确认（默认关，每次选择都解释）。
+- **★本地边界**：推理进程内走 `liblitert-lm.dylib`，热路径无 server/HTTP client/subprocess；除模型下载与更新检查外无网络；任何推理 endpoint 只许 loopback 或进程内，non-loopback 直接拒；屏幕帧/提示/转写/动作日志不出机器，应用自身不出现在自己的截图里（`.sharingType .none`）。
+- **★权限降级矩阵可诊断**：Accessibility 拒→`--tree-file` fixtures 仍可用、live tree 不可用；Screen Recording 拒→vision 无 grounding，但 tree 路径仍可用；Microphone 拒→键入请求仍可用。不要因一项权限被拒就断言“整个 Agent 不可用”。
+- **★模型与更新完整性**：下载物对 `config/models.lock`（onboarding）或 `config/runtime.lock`（release）的 SHA-256 校验，不匹配删文件并报告；bundle 需 Developer ID + hardened runtime + notarized，`spctl --assess` + `stapler validate` 验 DMG 与 ticket；更新只接受同 Developer ID team、同 bundle id，且新版本起不来要恢复旧版。
+- **判据**：GUI Agent 提权前先测三条——不可逆动作是否不依赖置信度硬拦、权限缺失是否有降级路径与明确提示、联网端点是否只回环。**提升层**：工作流（不可逆动作确认闸）／工具（权限降级矩阵）／可复用 Skill（local-only 安全边界清单）。触发词：needs_confirmation、irreversible words、physical click、Never ask、loopback inference、permission degradation、models.lock、stapler validate、rollback on failed launch。
