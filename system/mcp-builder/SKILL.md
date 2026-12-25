@@ -2,7 +2,7 @@
 name: mcp-builder
 description: 用 Python（FastMCP）或 Node/TS（MCP SDK）设计与构建高质量 MCP Server，含工具粒度、错误处理与渐进发现。适用：新建、重构、测试自建 MCP 服务。不适用：仅直连现成百炼托管 MCP（转 bailian-mcp）或本地工具管线治理（转 wb-tool-governance）。
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.92.3
+version: 1.92.4
 module: OI
 modules: OI
 ---
@@ -497,3 +497,12 @@ Load these resources as needed during development:
 - **提升层**：工具（本地 MCP 形态）／可复用 Skill（三件套检查表）。触发词：stdio MCP、no port、local DB、read-only。
 - **r1604C-3** Dify 接 MCP 只支持 HTTP transport；OAuth 默认走 Dynamic Client Registration，服务器不支持或须用团队现有 OAuth 应用时关 DCR、填 Client ID/Secret 并把 Dify 显示的 redirect URL 登记到应用；request timeout 与 SSE read timeout 只在超时报错时调（来源：Dify docs 2026-12-25 r1604-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/tools.md 5,849B `803b5eb2ad17`；逐串命中 `Only MCP servers with HTTP transport` / `Use Dynamic Client Registration` / `register the redirect URL Dify shows` / `SSE read timeout`）→ 全文见 `references/knowledge-base.md` §r1604C-3；本行仅留路由。
 ## r1613C-2 · 资源拒绝四类型与恢复文案：fixed_ceiling / adjustable_budget / host_capacity / ambiguous_selector，required_value 不编造、不发明设置（全文见 `references/knowledge-base.md` §r1613C-2；提升层：工具／可复用 Skill）
+
+## r1616C-2 · MCP 输入先过传输层名额：默认 1,024 个数组元素/对象成员，拒绝不启动 handler，且别忽略坏对象的放大（来源：GitHub `morluto/rea` `docs/reference/mcp-contracts.md` §Input validation resource allowance，SHA `1ae0727b208a5ac0023ddd69857187447c163aa3`，2026-12-26 r1616C 经 GitHub MCP 实拉；逐串命中 `Both HTTP and stdio admit at most 1,024 combined array elements and object members in one tool's arguments by default` / `before canonical schema validation or lazy runtime materialization` / `bounded, nonretryable resource_constraint` / `No provider or tool handler starts for a refused call` / `1,024 empty objects produced 16,384 issues and about 26 MiB heapUsed delta`）
+
+- **★在 schema 校验之前先数输入元素**：HTTP 与 stdio 默认每次工具调用最多 1,024 个合并的数组元素 + 对象成员，计数发生在 canonical schema 校验和惰性运行时实例化之前。→ 判据：**别等 Pydantic/zod 把超大参数展开后才拒绝**；传输层先做名额检查，超限直接返回有界、不可重试的 `resource_constraint`（`resource: transport`、`reported_limits.max_input_elements`），不声称知道完整元素数。
+- **★拒绝必须无副作用且可继续用**：被拒调用不启动 provider 或工具 handler，后续调用仍然可用；错误保持有界，不把完整元素数、完整校验报告或大段堆栈塞回去。
+- **★按最坏坏对象估算放大，不要拿标量推**：1,024 个空对象在固定 Evidence 数组 schema 上会炸出 16,384 条 issue、格式化前约 26 MiB heapUsed delta，所以默认实际只放 1,023 个此类对象加根成员。→ 判据：**做输入预算要测“每个元素都缺必填字段”的最坏对象**，不是按正常一个对象算。
+- **★超限请改用 retained 选择器，不要截断输入**：支持 Evidence/文件选择器的工具优先传已有记录 ID 或文件，不重发大段内联记录；准入策略绝不截断调用方选定输入，也不移除已保留 Evidence。可配置（`REA_MCP_MAX_INPUT_ELEMENTS`），但它是传输准入策略，不等同于每数组 `maxItems` 或精确堆内存保证；HTTP 请求字节上限与客户端接收上限仍独立生效。
+- **判重**：`r1613C-2` 已落四类 typed refusal（拒绝长什么样），本条补**输入准入名额、最坏对象放大、拒绝前不启动 handler、用 retained 选择器替代重发**；全库 `max_input_elements`、`1,024 combined array elements`、`16,384 issues` 0 命中，重叠约 20%。**提升层**：工具（MCP 服务端准入与错误边界）／可复用 Skill（输入预算检查单）。
+- 触发词：max_input_elements、1,024 elements、resource_constraint、input validation allowance、handler not started、26 MiB heapUsed delta、retained selector、admission never truncates。

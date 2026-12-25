@@ -1,7 +1,7 @@
 ---
 name: wb-agent-native-cli
 description: 把需反复点击的纯 GUI 软件封装为 agent 友好 CLI（7 阶段流水线、真软件验收、同源生成 SKILL.md）。适用：桌面软件高频操作且视觉自动化慢脆、需命令行入口。不适用：一次性点两下的操作（直接 GUI）或已有官方 API/CLI 的软件。
-version: 1.17.17
+version: 1.17.18
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -470,3 +470,11 @@ modules: EI
 - **★不是所有运行时都吃这条设置**：走远程执行的其他运行时（如 Codex）**忽略**该字段。写规则时必须限定作用域，别把"某运行时支持"当成"平台保证"。
 - **判重**：`worker-local` 1 处（wb-execute-discipline KB 讲 exec 执行形态四选一）· `require-rpc` 1 处 · `reclaim` 0 命中。与本技能 r1571B-4（会话属主）互补：那条讲"谁能碰这个会话"，本条讲"会话跑在哪、怎么搬"。重叠约 20%。**提升层**：工作流（能力下线的迁移顺序）／可复用 Skill（拒绝点早于副作用）。
 - 触发词：worker-local 被拒、dispatch 前拒绝、reclaim 后再派、requiredProfile 同规则、Codex 忽略该字段。
+
+## r1616C-1 · Agent 不点 UI：能力只定义一次，UI 与 agent 共用一个 action 层（来源：GitHub `BuilderIO/agent-native` `FRAMEWORK.md`，SHA `320ebf3b8970edbf7c0a850f42d9840a6a53480b`，2026-12-26 r1616C 经 GitHub MCP 实拉；逐串命中 `The agent calls each capability as a tool, and the UI calls it from code. Both paths use the same validation, permissions, and implementation` / `The agent does not click through the UI. It works through the same action layer as the UI` / `One action powers every app surface: UI, agent, HTTP, MCP, A2A, and CLI` / `The agent receives relevant UI state, such as the current page, selected record, or active view`）
+
+- **★一个 action 同时是 agent 工具和 UI 函数**：能力定义一次，agent 以 tool 调用、UI 从代码调用，两条路径共用同一份 validation、permissions、implementation。→ 判据：**agent 自动化不应模拟点 UI**；如果只能通过点击走流程，说明缺少共享 action 层，先补 action 再谈自动化。
+- **★一个 action 默认多入口**：同一 action 可同时暴露为 UI、agent、HTTP、MCP、A2A、CLI；不必为每个入口重写一套参数校验和权限判断。→ 判据：**入口是壳，action 是唯一实现**；多入口出现行为不一致时先查是不是复制了实现。
+- **★数据与 UI 状态要双向共享**：agent 做的工作要在 UI 可见，UI 做的工作要能被 agent 读到；agent 还应收到当前页、选中记录、活动视图这类相关 UI 状态。→ 判据：**没有共享状态，agent 就会把用户刚选中的对象当成未知上下文**；给上下文时传“当前选中什么”，不要只传一句自然语言描述。
+- **判重**：B 轮同文件已落隐私持久化（`persistInChatHistory:false`），本条为同文件未覆盖的 shared actions / shared data / shared application state 架构；全库 `One action powers every app surface`、`same action layer`、`shared application state` 0 命中。重叠约 10%。**提升层**：工具（统一 action 接口）／工作流（同层调用）／可复用 Skill（agent-native 应用检查单）。
+- 触发词：shared actions、same action layer、agent does not click UI、UI calls action from code、HTTP MCP A2A CLI、shared application state、selected record。

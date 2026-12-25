@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: 编写、体检、重构与评测已有 Skill：触发词与 description 质量、三分目录拆分、跨工具迁移、安全/接线与盲测。适用：新建/改写/审计/去重/排查触发失败的技能。不适用：从零蒸馏书籍长视频（转 cangjie-skill）或引用安全专项扫描（转 skills-security-check）。
-version: 1.543.1
+version: 1.543.2
 module: KI
 modules: KI
 ---
@@ -498,3 +498,12 @@ modules: KI
 - 见 references/knowledge-base.md §r1580A-3（长期要求／示例／一次性绕行三分，绕行不得升格为规则）。
 - **r1599A-1** 技能校验报错要指到文件:行:目标，并分清「结果不可得」「技能不可用」「链接未验证」「链接无效」（来源：openclaw releases 2026.12.12 §Skills（PR #216252）；逐串命中 `English Skills notices now identify the file, line and target of a broken reference` / `They also distinguish an unavailable security result from an unavailable skill and an unverified ClawHub link from an invalid one`）→ 全文见 `references/knowledge-base.md` §r1599A-1；本行仅留路由。
 - **r1610B-1** 服务型 Skill 薄适配与对照评测：skill 复制≠安装、保留已有配置、provider/model/endpoint/key env 四项匹配、OAuth 不能当 key、最小 JSON completion 验连通；helper 透传原生参数不另造 schema，--describe 只读、ok:true 仅代表返回；评测在带 skill 与全新无 skill 会话用同模型/工具/输入跑，含 non-trigger 样例，mock 与 live 分开报（来源：Thysrael/Horizon docs/agent-skill.md 1,709 字符，2026-12-25 r1610-B 实拉；逐串命中 `--describe` / `non-trigger examples` / `same model, tools, and inputs`）→ 全文见 `references/knowledge-base.md` §r1610B-1；本行仅留路由。
+
+## r1616C-3 · 把成功跑过的计划存成可复用工作流：动作保通用、单终步收尾；缺凭据/审批是运行要求，不是编写阻塞（来源：GitHub `omnigent-ai/omnigent` `docs/session-journal.md` §Saving and reusing a workflow，SHA `3191ac92c117754769397c06bb11bf5ac06036c4`，2026-12-26 r1616C 经 GitHub MCP 实拉；逐串命中 `keeps the steps worth repeating and ends them in a single final step, such as a report` / `leaving out the details that change from run to run` / `description that explains input discovery, defaults and any required inputs or permissions` / `Missing run targets, credentials or execution approvals do not prevent authoring; they become run requirements` / `Workflows have no versions: an edit rewrites the workflow, and each run's journal keeps the plan it ran`）
+
+- **★只留值得重复的步骤，并用单个终步收尾**：保存前删掉一次性探索/排障支线，把每次都要走的主干留下，最后统一收在一个终步（如 report）；步骤写成通用动作，去掉每次会变的路径、文件名、具体对象。→ 判据：**保存的是可复用流程，不是这次会话的完整操作录像**。
+- **★description 写清“运行时会怎么补齐输入”**：描述要说明输入发现、默认值、必需输入与权限；缺少运行目标、凭据或执行审批**不阻止编写**，它们只是该次运行的 requirements。→ 判据：**把“现在没有 key/审批”写进运行要求，不要把流程设计成只有环境齐全才能保存**。
+- **★作者先读懂被引用的 SOP/runbook，再定步骤**：写计划前读相关 SOP/runbook/链接流程，把其中的 actions、constraints、有用 references 带进计划；学习流程本身不保存成未来每次运行都要做的工作。依赖会变输入的动态发现（今天的源码版本、当前失败测试）留在执行期；来源不可用就报为 planning gap，别藏进未来的 research step。→ 判据：**固定知识进计划，变化信息留执行**；把“先去研究怎么做”写进每次运行就是浪费。
+- **★保存工作流不执行步骤，且它没有版本**：创建只是落一份命名计划，真正跑它才执行；编辑保存的工作流是原位覆盖，没有版本号，但每次 run 的 journal 保留它当时运行的 plan。→ 判据：**要留历史差异就靠 run journal，不要假设有 workflow 版本可回滚**；改流程前先想清楚正在跑/以后会跑的差异。
+- **判重**：与 `r1252A-2`（对话中当场抽 skill）互补：那条管捕获时机，本条管保存前如何抽象步骤、写描述、处理缺失运行条件与无版本语义；全库 `save-workflow`、`planning gap`、`run requirements` 0 命中，重叠约 35%。**提升层**：工作流（可复用流程抽取）／可复用 Skill（save-workflow 作者检查单）。
+- 触发词：save-workflow、单终步、generic steps、run requirements、planning gap、动态发现留执行、workflows have no versions、run journal 保留 plan。
