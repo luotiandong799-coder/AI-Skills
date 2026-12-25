@@ -3252,3 +3252,12 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★调用方 provider 双写**：若调用方 app 自己有 tracing 且 **Capture Agent internals** 开，这次调用还会发到调用方 app 的 provider；该 trace 是否含输入输出同样取决于该 app 的 **Authorize App content capture**。
 - **判据**：为省 token/隐私关 Capture content 时，记得新 workflow 需关 `Authorize App content capture` 才能挡住外部 Agent 外发；排“traces 里看不到外部 Agent I/O”按 provider Capture content → 调用 app Authorize → Agent internal Tracing 三层顺序查；classic Agent 节点别指望这两个开关。
 - **判重**：r1601C-10 已落 Agent 两开关（关 internals 丢模型/token/cost、关 content 丢 I/O、new Agent node 跟随 workflow）；本条重叠约 35%，增量是 `Authorize App content capture` 改名、对外部 Agent 输入的授权传播、classic Agent node 无效、编辑器/测试也发 trace、调用方 provider 双写条件。**提升层**：工作流（多应用 tracing 配置）／可复用 Skill（外发内容排查顺序）。触发词：Authorize App content capture、external agents inputs outputs、classic Agent node no effect、external agent tracing Owner or Admin、editor runs and tests included、call also goes to app provider、Capture Agent internals、Capture content。
+
+## r1612A-3 · 评分流水线重试语义：非法分析只修 1 次、重评失败保旧、阈值空值不过滤（来源：GitHub `Thysrael/Horizon` `docs/scoring.md`，5,121 B，SHA `a727b20de5772e2c2e69cd526f8ce77e0a2ce2c1`，2026-12-25 r1612-A 实拉）
+
+- **五段流水线**：① profile 解析（显式 profile 直用；缺失或 `auto` 由 AI 用全部已加载 `match.md` 选；candidate 数组限定候选）→ ② 内容准备（`analysis_max_chars` 与 `sampling` 取开头或首/中/尾节选；评论单独入 prompt 段；互动元数据另给）→ ③ profile 分析（`analysis.md` 输出 score/reason/一句话 summary/tags）→ ④ 校验与重试 → ⑤ profile 过滤与 digest 选取。
+- **重试硬规则**：JSON 解析失败或结构不合法时，**只给一次 repair attempt**；仍不合法就存下该条分析并把 score 置 null（不丢弃条目、不无限重试）；AI 调用失败用指数退避重试。
+- **重评与去重**：`DigestSelector` 在每个解析后的 profile 内做主题去重；开启 Twitter 回复扩展时**只对出现新回复的推文重评**；重评失败保留原分析；过滤阈值重应用并按更新后的候选排序，之后再按分组配额与最终条数上限截断；`analysis_concurrency` / `enrichment_concurrency` 并发时保持结果顺序。
+- **阈值语义**：`processing.profile_settings.<id>.threshold` 取 0–10；`null` 或省略=只评分、不做分数过滤；**传给 MCP 某次操作的 threshold 覆盖所有 profile 配置**，但主题去重与 digest 限额仍生效。
+- **增强边界**：enrichment block 只能调用该 block `tools` 列表里声明的工具（内置仅 `web_search`）；多语言由 renderer 按 profile 分组直接拼 Markdown，不再做最后一次 AI 调用。
+- **判重**：`failed rescore` / `Twitter reply expansion` / `DigestSelector` / `only tweets with new replies` 全库 0 命中；既有 `stored with a null score` 1 处为 r1610B 的 agent-skill 说明，未展开“单次 repair + 重评保旧 + 阈值覆盖”组合；本条重叠约 30%。**提升层**：工作流（评测流水线重试/阈值语义）／可复用 Skill（评分器校验清单）。触发词：repair attempt、null score、failed rescore、threshold null、profile threshold、DigestSelector。

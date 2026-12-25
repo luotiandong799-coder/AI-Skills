@@ -1,7 +1,7 @@
 ---
 name: wb-ui-visual-qa
 description: 打开网页截图做桌面/移动端双端视觉检查与回归，定位布局错位、样式溢出与文案缺陷。适用：验收页面长什么样、对比改动前后截图或视觉 QA。不适用：抓取网页正文数据（转 web-scrape）或功能路径测试（转 browser-automation）。
-version: 1.41.5
+version: 1.41.6
 agent_created: true
 sources:
 - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -497,3 +497,4 @@ modules: VI
 - **r1586A-3** 约束集与可选集交集为空时，展示必须显示真实生效值或"不可用"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223892）；逐串命中 `Fixes status showing a thinking level you never requested when your settings exclude every level the provider offers` / `every level the provider offers`）→ 全文见 references/knowledge-base.md §r1586A-3；本行仅留路由。
 - **r1587A-1** 审批卡里的命令文本必须与将要执行的同形：剥控制序列、保换行、截断要显式（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #224109）；逐串命中 `Fixes native permission cards hiding command text inside terminal control sequences or merging separate lines in the preview` / `Long commands can still be cut short`）→ 全文见 references/knowledge-base.md §r1587A-1；本行仅留路由。
 - **r1588B-2** 慢保存回写不得盖掉用户后来改回的值：赢的是最后一次选择，不是最后一次写入（来源：openclaw releases 2026.12.20 §Web UI；逐串命中 `Keeps the value you choose in Settings if you change it back while an earlier save is still in progress.`）→ 全文见 references/knowledge-base.md §r1588B-2；本行仅留路由。
+- **r1612A-1** 交互参考落地六栏与提交值分离：先定状态/布局/动效/视觉/可访问/韧性，手势进度不改提交值，只在提交时播报（来源：GitHub 21ar/open-ui `AI.md`，4,444 B `e2063a279803`，2026-12-25 r1612-A 实拉；逐串命中 `store the committed selection separately from drag progress` / `Announce only the committed value` / `Separate gesture tracking from release animation`）→ 全文见 `references/knowledge-base.md` §r1612A-1；本行仅留路由。

@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.47.0
+version: 1.47.1
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -267,3 +267,10 @@ version: 1.47.0
 - 独点2：与后见之明偏差分工：结果偏见改的是「好不好」的评价，后见之明改的是「当时可不可能知道」的概率记忆；两者常共现但机制不同
 - 独点3：落地：决策日志须在结果出来前写下备选、依据、概率与触发条件；复盘分两栏评「决策时质量」与「结果实现」，仅以结果奖惩会系统性诱导过度保守或赌运气
 - 来源标注（2026-12-23）：https://cognitivebiases.academy/zh/outcome-bias；https://doi.org/10.1037/0022-3514.54.4.569；https://doi.org/10.5334/irsp.751；https://www.peopleapp.com/rmharticle/30018127186 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1612A-2 · 技术选型证据分级与规模迁移门：先对 scale 再信 claim，T5 只当假设（来源：GitHub `Sudhendra/pretrain-index` `AGENTS.md`，8,667 B，SHA `6a25bffdf50316fe9d33f56f941d77417f959ce8`，2026-12-25 r1612-A 实拉）
+
+- **规模先对齐**：`tiny-speedrun`（<500M）与 `large`/`frontier`（10B+）的经验不能互推；每条候选先读 `scaling_verdict` 与 `observations[].scale`，再决定是否迁移。
+- **证据分级 T1–T5**：T1 复现消融 / T2 单次消融（有 baseline 与条件）> T3 生产采用（无公开隔离消融）> T4 工程报告（无受控数字）> T5 未验证假说；T5 只能当待测假设，不得当结论引用。
+- **选前查栈与多样性**：`check-stack` 查 proposed stack 的 `requires` / `conflicts_with` / `knobs`；推荐可用 `exclude_ids` 跳过已试项、`diverse_categories` 先按主类各取一个；`observation_outcomes` 只报非零观测，计数省略 0、无观测则字段缺失；失败与负结果照记；先跑 100 步小试（如 logit norm bound、router entropy、grad norm ratio）再投大成本。
+- **判重**：`scaling_verdict` / `evidence_tier` / `T1_replicated_ablation` / `check-stack` / `exclude_ids` / `diverse_categories` 全库 0 命中；`证据分级` 24 处为通用提法，不含 T1–T5 判据与规模不可互推。**提升层**：可复用 Skill（选型证据表）／工作流（选前查栈与负结果回流）。触发词：evidence tier、scaling verdict、check-stack、exclude_ids、diverse_categories、100-step smoke test。

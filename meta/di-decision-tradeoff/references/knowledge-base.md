@@ -716,3 +716,9 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - 独点2：与后见之明偏差分工：结果偏见改的是「好不好」的评价，后见之明改的是「当时可不可能知道」的概率记忆；两者常共现但机制不同
 - 独点3：落地：决策日志须在结果出来前写下备选、依据、概率与触发条件；复盘分两栏评「决策时质量」与「结果实现」，仅以结果奖惩会系统性诱导过度保守或赌运气
 - 来源标注（2026-12-23）：https://cognitivebiases.academy/zh/outcome-bias；https://doi.org/10.1037/0022-3514.54.4.569；https://doi.org/10.5334/irsp.751；https://www.peopleapp.com/rmharticle/30018127186 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1612A-2 · 技术选型证据分级与规模迁移门（来源：GitHub `Sudhendra/pretrain-index` `AGENTS.md`，8,667 B，SHA `6a25bffdf50316fe9d33f56f941d77417f959ce8`，2026-12-25 r1612-A 实拉）
+
+- **原始机制**：该索引把每条预训练技术标注 `evidence_tier`（T1_replicated_ablation / T2_single_ablation / T3_production_adopted / T4_practitioner_lore / T5_hypothesis_untested）、`scale_regimes` 与 `scaling_verdict`；要求“Match your scale regime first. Never assume a tiny-speedrun win transfers to large/frontier or vice versa”；实现前 `check-stack` 查缺失前置与冲突；推荐支持 `blast_radius`、`exclude_blast_radius`、`step_overhead`、`budget_mode=wall-clock`、`exclude_ids`、`diverse_categories`；compact 卡片带 `observation_outcomes`（混合/负结果），**计数省略零、无观测则字段缺失**；受控实验无论正负都回写 `observations[]`；每条技术附廉价 100 步 smoke test（not_logit 等）。
+- **可迁移规则**：选型时把“规模/前提是否同域”当第一道门；给每个候选标证据层级，T5 只能安排验证实验；把前置/冲突检查放在试用前；给推荐加“跳过已试 + 按主类分散”两个去偏参数；报告里负结果不得省略，0 不伪装成缺失。
+- **判重**：与既有“加权矩阵/ICE/Pre-Mortem”互补，不重复打分法；`scaling_verdict` / `evidence_tier` / `T1_replicated_ablation` / `exclude_ids` / `diverse_categories` 全库 0 命中。**提升层**：可复用 Skill（选型证据表）／工作流（选前查栈、负结果回流）。触发词：证据分级、T1-T5、规模不可迁移、check-stack、exclude_ids、diverse_categories。
