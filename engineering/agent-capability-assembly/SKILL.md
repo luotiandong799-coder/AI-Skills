@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.22
+version: 1.48.23
 modules: OI,KI
 agent_created: true
 module: OI
@@ -492,3 +492,4 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **r1593A-2** 乐观保存三态：先预览、被拒回滚并保留草稿可改、刷新失败留已保存+Retry（来源：openclaw releases 2026.12.15 §Web UI（PR #217596 / #217601 / #217578）；逐串命中 `the usage label previews your new account name as soon as you save, then reverts and leaves your draft editable if the rename is refused / The model picker previews stars and reordering in Favorites as you save, reverses rejected edits and keeps saved changes visible with Retry if refreshing fails / the row leaves Archived immediately and returns with an error if the Gateway refuses the request`）→ 全文见 `references/knowledge-base.md` §r1593A-2；本行仅留路由。
 - **r1600C-1** 连接验证通过≠鉴权可用：提示 Authentication was not exercised 时必须用真实任务类型实测（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Connection verified. Authentication was not exercised.` / `with the kind of task your workflows will send`）→ 全文见 `references/knowledge-base.md` §r1600C-1；本行仅留路由。
 - **r1600C-4** 删外援要重绑并重发布；在一处选替代会默认把同工作流其他用过它的节点一并切过去（保留各自设置）（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `removes the agent for good` / `the other nodes in that workflow that used the deleted agent switch to it too, and keep their settings` / `Also connect other unconnected nodes`）→ 全文见 `references/knowledge-base.md` §r1600C-4；本行仅留路由。
+- **r1608A-3** Dify 文档 Metadata 生命周期：内置字段默认关闭、生成后不可改（5 个内置字段）；自定义字段名限小写/数字/下划线且类型建后不可改；删除分 Panel 全局/Editor 选中/文档详情单文档；批量 Apply to All Documents 默认只更新已有该字段的文档（来源：Dify docs 2026-12-25 r1608-A 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/metadata.md 16,983B `926383904b64`；逐串命中 `Disabled by default; requires manual activation` / `Fields and values cannot be modified once generated` / `lowercase letters, numbers, and underscores only` / `Deleting a field deletes it and all its values` / `Unchecked (Default)`）→ 全文见 `references/knowledge-base.md` §r1608A-3；本行仅留路由。

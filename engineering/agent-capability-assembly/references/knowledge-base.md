@@ -697,3 +697,10 @@
 - **★判据：删除共享依赖后的批量重绑默认会波及兄弟节点，逐节点切换要显式关掉联动**——① 删除不可逆，且会留一堆失效节点要手动重绑 + 重新发布，能停用就别删；② 选替代时的批量开关**默认把同工作流所有用过旧 agent 的节点都指到新 agent**，还保留旧设置（模型/提示/参数可能不匹配新 agent 的能力）；③ 要精确改造就取消 `Also connect other unconnected nodes` 逐节点选定；若用了批量，之后逐节点核对设置与端口；④ 切完记得重新发布，否则线上仍失败。
 - **★反面**：只想给一个节点换 agent，确认后把同流程另外三个节点也悄悄换了还沿用旧提示词；删掉后只改了一处以为完事，线上节点继续失败。
 - **提升层**：工作流（依赖替换的批量作用域）／工具配置。触发词：Delete agent、removed for good、switch to it too、keep their settings、Also connect other unconnected nodes。
+
+## r1608A-3 · Dify 文档 Metadata 生命周期：内置字段默认关闭且生成后不可改，自定义字段名限小写/数字/下划线且类型不可改，删除分全局/选中/单文档三级（来源：Dify docs 2026-12-25 r1608-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/metadata.md` 16,983B `926383904b64`；逐串命中 `Disabled by default; requires manual activation` / `Fields and values cannot be modified once generated` / `lowercase letters, numbers, and underscores only` / `You can only modify the field name, not the value type` / `Deleting a field deletes it and all its values` / `Unchecked (Default)` / `Updates only documents that already have the field`）
+
+- **★内置字段是只读生成列**：内置 Metadata（`document_name` / `uploader` / `upload_date` / `last_update_date` / `source`，类型 string/time）默认关闭，需手动启用；启用后作用于全部已有与新增文档，由系统自动抽取生成，且一旦生成字段和值都不能修改。→ 判据：需要可纠正的标签一律自建 custom field；内置适合筛选上传日期、来源等不可变事实。
+- **★自定义字段命名与类型锁定**：支持 String / Number / Time 三种类型；字段名只能用 lowercase letters、numbers、underscores；建后只能改 field name，不能改 value type；改名会同步更新所有关联文档。删除要分清三级：Metadata Panel 删除=全局永久删字段及所有文档值；Metadata Editor 删除=仅选中文档（知识库仍保留字段）；文档详情页删除=仅当前文档。
+- **★批量编辑默认只更新已有该字段的文档**：Metadata Editor 的 **Apply to All Documents** 未勾选（默认）只更新选中文档中本来已有该字段的；勾选后才给所有选中文档新增/更新该字段。→ 判据：批量打标前决定「补到没有的文档」还是「只改已标注的」，否则勾不勾会静默漏一批。
+- **判重**：全库 `document_name` / `upload_date` / `cannot be modified once generated` / `lowercase letters, numbers, and underscores` / `Apply to All Documents` 均 0；与 r1607B-3 的 Metadata Automatic 检索模型/时间字段常量过滤仅共享「时间字段」边界，重叠 <15%。**提升层**：工具（Dify 元数据字段生命周期）／工作流（知识库批量打标与安全删除）。触发词：Dify metadata、built-in metadata disabled、document_name uploader upload_date、metadata field naming、value type locked、Delete field scope、Apply to All Documents default unchecked。
