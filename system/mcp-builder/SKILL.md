@@ -2,7 +2,7 @@
 name: mcp-builder
 description: 用 Python（FastMCP）或 Node/TS（MCP SDK）设计与构建高质量 MCP Server，含工具粒度、错误处理与渐进发现。适用：新建、重构、测试自建 MCP 服务。不适用：仅直连现成百炼托管 MCP（转 bailian-mcp）或本地工具管线治理（转 wb-tool-governance）。
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.92.1
+version: 1.92.2
 module: OI
 modules: OI
 ---
@@ -495,3 +495,4 @@ Load these resources as needed during development:
 - **★代价写清楚**：仅 direct-download 构建含 CLI；商店版没有，要自己 `cargo install` 从源码构建——**只读出口不是天然存在，是构建选项**。
 - **判据**：给自己或别人接"本地数据"时，先选 stdio + 只读 + 现有库直读；要开端口就先写清监听范围与鉴权，别默认暴露。
 - **提升层**：工具（本地 MCP 形态）／可复用 Skill（三件套检查表）。触发词：stdio MCP、no port、local DB、read-only。
+- **r1604C-3** Dify 接 MCP 只支持 HTTP transport；OAuth 默认走 Dynamic Client Registration，服务器不支持或须用团队现有 OAuth 应用时关 DCR、填 Client ID/Secret 并把 Dify 显示的 redirect URL 登记到应用；request timeout 与 SSE read timeout 只在超时报错时调（来源：Dify docs 2026-12-25 r1604-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/tools.md 5,849B `803b5eb2ad17`；逐串命中 `Only MCP servers with HTTP transport` / `Use Dynamic Client Registration` / `register the redirect URL Dify shows` / `SSE read timeout`）→ 全文见 `references/knowledge-base.md` §r1604C-3；本行仅留路由。

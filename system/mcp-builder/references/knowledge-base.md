@@ -1015,3 +1015,12 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★代价写清楚**：仅 direct-download 构建含 CLI；商店版没有，要自己 `cargo install` 从源码构建——**只读出口不是天然存在，是构建选项**。
 - **判据**：给自己或别人接"本地数据"时，先选 stdio + 只读 + 现有库直读；要开端口就先写清监听范围与鉴权，别默认暴露。
 - **提升层**：工具（本地 MCP 形态）／可复用 Skill（三件套检查表）。触发词：stdio MCP、no port、local DB、read-only。
+
+
+## r1604C-3 · Dify 接 MCP 的客户端配置：只收 HTTP transport；OAuth 默认 Dynamic Client Registration，须用团队 OAuth 应用时关 DCR 填 Client ID/Secret 并登记回调；两档超时只在报错时调（来源：Dify docs 2026-12-25 r1604-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/tools.md` 5,849B `803b5eb2ad17`；逐串命中 `Only MCP servers with HTTP transport are supported` / `Use Dynamic Client Registration (on by default) lets Dify obtain OAuth credentials from the server automatically` / `Turn it off when the server doesn't support automatic registration, or when you must use your team's existing OAuth application` / `Enter its Client ID and Client Secret, then register the redirect URL Dify shows` / `Raise the request timeout when the server is slow to respond, and the SSE read timeout for long-running, streamed results` / `Change them only if you hit timeout errors`；全库 `Only MCP servers with HTTP transport` / `Use Dynamic Client Registration` / `register the redirect URL Dify shows` / `SSE read timeout` 0 命中；同页旧 5,296B `81025832049c` 的 identifier/刷新工具/Workflow as Tool/自定义头已由 r1019A 覆盖，本条只落新增的 transport/OAuth/超时三节，重叠 0）
+
+- **★传输只支持 HTTP**：`Only MCP servers with HTTP transport are supported`；stdio 包装的本地 MCP 不能直接填命令接进来，得先起 HTTP MCP 服务。
+- **★OAuth 默认自动注册，两种情况下必须手动**：`Use Dynamic Client Registration`（默认开）让 Dify 自动从 server 取得 OAuth 凭据，无需自己注册应用；当 server 不支持自动注册，或团队必须用已有 OAuth 应用时关掉 DCR，填该应用的 **Client ID** / **Client Secret**，并把 Dify 显示的 **redirect URL** 注册到 OAuth 应用。
+- **★两个等待旋钮**：`request timeout` 应对慢响应，`SSE read timeout` 应对长耗时流式结果；原文明确 `Change them only if you hit timeout errors`——别预设调大，按超时报错再调。
+- **判据**：接 MCP 前先核对 server 是 HTTP transport、能否自动注册；不能就准备好 Client ID/Secret 与回调 URL；出现超时先分慢请求还是长流，再调对应那一档。
+- **提升层**：工具（Dify MCP 导入配置与 OAuth）／可复用 Skill（MCP 客户端接入核对表）。触发词：Only MCP servers with HTTP transport、Dynamic Client Registration、Client ID Client Secret、redirect URL、SSE read timeout。
