@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: 约束多目标批处理的零省略执行与失败攻坚：逐项实跑禁静默跳过，失败换路径，≥2 次必先根因诊断。适用：用户点名一批站点/文件/清单要求「全部完成」或遇超时被拦报错。不适用：简单单步问答或常规需求澄清（转 wb-spec-driven）。
-version: 1.562.15
+version: 1.562.16
 agent_created: true
 module: EI
 modules: EI
@@ -439,13 +439,7 @@ modules: EI
 - **判重**：本技能既有条管"半个超时就交棒给 fallback"（重试预算视角）；本条管**交棒动作本身的语义边界**（不取消、快照、三开关、wait 豁免），重叠约 35%，独有增量 >60%。
 - **提升层**：工具（前台预算配置）／工作流（长任务交棒与回收）。触发词：auto_background_timeout_ms、交棒不取消、per-call snapshot、bg wait 豁免、0 只关自动交棒。
 
-## r1498A-1 · 派生值前先"声明基准"并确认：基准没定下来，算出来的数一律不算数（来源：GitHub `bodenberg/appdimens-skills` `README.md`，SHA `a3ecf7e14308f8fa93b12e2ebd0153919043c717`，2026-12-21 r1498A 经 GitHub MCP 实拉；逐串命中 `the agent identifies the base screen the values were chosen on (size, resolution, density, orientation, aspect, font scale)` / `"confirmed": true` / `baseScreen: { "id": "figma-android-compact", "width": 412, "height": 917, "unit": "dp", "orientation": "portrait", "fontScale": 1 }` / `The naive "same number" conversion is 25–37 % off`）
-- **★先声明基准，再算派生**：任何"换算/缩放/移植"任务（尺寸、字号、配额、超时、模型参数），第一步是写清基准对象与基准条件（谁在什么设备/版本/配置下定的），并且**基准必须标成已确认**（`confirmed: true`）才允许往下算。
-- **★基准是多要素元组，不是一个数**：屏幕 = 宽×高×单位×朝向×字体缩放；换到我们自己：成本基线 = 模型×上下文长度×缓存命中率，性能基线 = 机器×负载×并发。少写一个要素，结果就不可比。
-- **★"同数字直搬"是最贵的错**：同一串数字搬到另一种基准上，实测偏差 25–37%（同一套设计值在基准屏上只差 0.2–1.3%）。差的不是算法，是基准没对齐。
-- **落地写法**：基准写进配置文件（不是聊天里），派生值必须由工具按基准算，改基准 → 所有派生值重算，不允许在原值上逐个手改。
-- **判重**：库内 `wn-*` 已有"口径/单位/版本对齐"零散条目，但无"基准声明闸门 + confirmed 前置"；`基准屏` 全库 0 命中。重叠 <25%。**提升层**：工作流（先基准后派生）/ 可复用 Skill（基准配置模板）。触发词：基准屏、baseScreen、confirmed、同数字直搬、重算不手改。
-
+## r1498A-1 · 派生值前先声明基准并确认，基准未定结果不算数（全文见 `references/knowledge-base.md` §r1498A-1，本行仅留路由）
 ## r1499A-2 · 验证要有硬预算，被委托者的产物只能"整体重跑作者"来修（来源：同上，`skills/coder/SKILL.md` 的 Check budget / Retry Policy / Handoff Validation 三节）
 - **★检查次数是预算不是愿望**：一个会话最多 3 次 CHECK；每次都要在决策记录里写 `check <n>/3: <reason>`（initial / build-retry / review / ci / inline-comments）。第 3 次仍 fail，或出现第 4 次 spawn → 停并问人，别无限重验。
 - **★委托产物禁止就地打补丁**：agent 写出的文件只能"整角色重跑 + 在指令里点名字段"来修；只有编排者自己写的计划文件允许原地改写。原因：就地 patch 绕过了作者手里的证据链，还会让"谁负责"变模糊。
@@ -498,3 +492,7 @@ modules: EI
 - **r1599B-2** 切走期间完成的发送不得清掉回来后新选的回复目标：异步完成只改自己那一代（来源：openclaw releases 2026.12.12 §Native Apps（PR #216528）；逐串命中 `Keeps the original message linked to your reply draft when you switch chats and return on iOS without closing the app.` / `If the send finishes while you’re away, it won’t clear a newer reply selection.`）→ 全文见 `references/knowledge-base.md` §r1599B-2；本行仅留路由。
 - **r1600C-8** 迁移前置校验必须逐文件过：单个超大或格式不支持的文件就让整次升级失败（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `Every uploaded file is 15 MB or smaller. A single larger file, or one in a format agent knowledge bases don't accept, fails the whole upgrade. Split or replace such files in the classic knowledge base before you start`）→ 全文见 `references/knowledge-base.md` §r1600C-8；本行仅留路由。
 - **r1609C-1** Monty 可恢复执行：快照只带解释器堆，load_session/load_snapshot 不可混用、每会话仅一个活动挂起，想分叉要恢复多份；挂载/宿主对象/os_policy 不随行，已耗执行时间不重置，不可信来源字节先验签（来源：Pydantic Monty 官方文档 concepts/snapshots，2026-12-25 r1609-C 实拉；逐串命中 `load_snapshot` / `opaque bytes` / `Mounts do not travel` / `Elapsed execution time is restored, not reset`）→ 全文见 `references/knowledge-base.md` §r1609C-1；本行仅留路由。
+
+## r1617A-3 · 发 turn 前先等挂起写入 flush：失败阻断提交可重试，25 秒卡住即拒；必需状态键按 app/tab/会话隔离，旧上下文回调绝不跑到新上下文（来源：BuilderIO/agent-native `docs/action-conformance.md`，SHA `74645f7ee9c3e4092f517fe90b32e1a74392ef0c`）
+- **★先把状态写完再发 turn**：导航与编辑器保存可经 `registerBeforeAgentTurnFlush`（`@agent-native/core/client/navigation`）注册 deferred flush，卸载时注销；AgentKit 发 turn 前会等这些回调和未完成状态写入。立即或延迟 flush 失败都阻断提交，下一轮可重试；**保存卡住超过 25 秒即拒提交**；它不会自动保存 app 自己的草稿，除非显式注册保存回调。
+- **★必需状态键有作用域**：默认已 settled 的失败会卡住 `navigation`、`__url__`、`pending-selection-context`、`selection`；per-tab storage 不等于必需上下文。自定义状态用 `registerBeforeAgentTurnStateKeys([...])` 在视图挂载期间注册并配 flush 回调，卸载或切换 scope 时两者都注销；flush 注册捕获同一上下文，换 app/tab/认证会话要重置视图状态并重注册，**旧上下文回调永不运行**。键注册按挂载 app、浏览器 tab、认证会话引用计数；无关未注册键失败不阻塞后续 turn，但进行中的写入仍要等。失败写入不自动回放，避免陈旧的 delete/CAS 覆盖新意图。**提升层**：工作流（turn 前状态落地）／可复用 Skill（上下文新鲜度门）。触发词：registerBeforeAgentTurnFlush、registerBeforeAgentTurnStateKeys、pending-selection-context、stalled save、reference counted。

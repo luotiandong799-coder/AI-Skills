@@ -28202,3 +28202,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据：把快照当“执行契约 + 外部依赖重绑”而非完整备份**——审批门/长任务暂停前，先记下恢复时要重给的 mounts、宿主对象、os_policy 与时钟；升级/换机后先验签、再按新 checkout 上限验证已耗预算；要试多个分支就恢复多份，不要二次 resume 同一快照。
 - **★反面**：以为 dump 里带着文件和宿主句柄，恢复后直接调原对象；升级后换了 `os_policy` 还以为固定时钟/随机种子仍生效；把外部下载的快照直接 `load_snapshot`；同一快照 resume 两次当“分支”。
 - **判重**：`load_snapshot`、`Mounts do not travel`、`Elapsed execution time is restored, not reset`、`Only the suspension limit travels` 全库 0；与 r1609A-1/2/3（VM 能力、worker 边界、资源错误）互补——A 轮管“跑起来时隔离和限额”，本条管“暂停/恢复时什么跟着走、什么必须重绑”。**提升层**：工作流（审批门/跨机续跑的外部依赖清单）/ 工具（快照信任边界）。触发词：load_snapshot、load_session、opaque bytes、os_policy restoring、mounts do not travel、instance store、elapsed time restored、MAC/signature。
+
+## r1617A-3 · 发 turn 前先等挂起写入 flush：失败阻断提交可重试，25 秒卡住即拒；必需状态键按 app/tab/会话隔离，旧上下文回调绝不跑到新上下文（来源：BuilderIO/agent-native `docs/action-conformance.md`，SHA `74645f7ee9c3e4092f517fe90b32e1a74392ef0c`，2026-12-26 r1617-A 经 GitHub MCP 实拉；逐串命中 `registerBeforeAgentTurnFlush` / `registerBeforeAgentTurnStateKeys` / `settled failures gate` / `stalled save` 全库 0）
+- **先 flush 再发 turn**：导航和编辑器保存可通过 `@agent-native/core/client/navigation` 的 `registerBeforeAgentTurnFlush` 注册 deferred flush，组件卸载时要注销。AgentKit 在发 turn 前会等这些回调以及未完成的状态写入。
+- **失败语义**：立即或延迟的导航 flush 失败都会**拒绝本次提交**，下一轮可以重试；保存卡住超过 **25 秒**同样拒绝提交。它**不会**替你保存 app 自己的编辑器草稿，除非保存回调已注册；仅靠 per-tab storage 也不能让设置或入站命令变成必需上下文。
+- **默认被 gate 的上下文**：已 settled 的失败会卡住 `navigation`、`__url__`、`pending-selection-context`、`selection`。自定义 app 状态要让 agent 在 turn 前读到，须在挂载期间用 `registerBeforeAgentTurnStateKeys(["editor-context"])` 注册键，并注册 flush 回调负责重试/保存；卸载或 scope 切换时两者都注销。
+- **作用域与陈旧写入**：flush 注册捕获同一上下文；换 app、tab 或认证会话时重置视图拥有的状态并重新注册，**旧上下文的回调绝不会在新上下文运行**。必需键注册按已挂载 app、浏览器 tab、认证会话**引用计数**。未注册的无关键即使 settled 失败也不阻塞后续 turn；进行中的写入仍会被等待。失败写入不自动回放，避免陈旧的 delete 或 compare-and-set 覆盖更新后的意图。
+- **判据**：① 任何会改变 agent 输入视图的状态，在 turn 前 await flush，失败即拒绝提交而不是发旧状态；② 必需键必须显式注册且绑定生命周期；③ 换上下文必须重置并重注册，旧回调不可跨作用域；④ 不自动重放失败写入，避免覆盖新意图。
+- **判重**：`registerBeforeAgentTurnFlush` / `registerBeforeAgentTurnStateKeys` / `settled failures gate` / `stalled save` 全库 0；既有“上下文压缩/检查点”管省 token，本条管**发送前状态落地闸门与回调作用域**，互补。**提升层**：工作流（turn 前状态落地）／可复用 Skill（上下文新鲜度门）。触发词：registerBeforeAgentTurnFlush、registerBeforeAgentTurnStateKeys、__url__、pending-selection-context、25 seconds、stalled save、reference counted。

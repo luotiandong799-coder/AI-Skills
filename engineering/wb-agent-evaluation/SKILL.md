@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: 评估 Agent 执行过程与整体质量：Trace 可观测性、工具选择复盘、LLM-as-a-Judge 裁判与指标体系设计。适用：复盘一次执行、查无效步骤/未验结论或设计评测基准。不适用：仅验收单个生成文件对不对（转 wb-artifact-verification）或配置漂移体检（转 wb-harness-audit）。
-version: 1.287.9
+version: 1.287.10
 module: VI
 modules: VI
 ---
@@ -397,3 +397,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 ## r1615A-3 · 任务验收四阶段 witness：seed 至少一败→after_edit 全过→near_miss 至少一败→after_reset 回到 seed；截断/读不到判 undecided 不算失败（全文见 `references/knowledge-base.md` §r1615A-3；提升层：工作流／可复用 Skill）
 - 要点：只有基于 app 视图明确不满足才算 fail；读不到/视图被截（文本 5,000 行、表格只读前几行、zip listing 截断）记 `undecided`，只有 undecided 的 stage 虽 settle 但 files nothing 被拒。文件字节连续 3s 不变才判，首读后 15s 截断可能漏迟落盘。难度：3 次 solve 0 过→too_hard、3 过→too_easy、1–2 过→加 2 次；5 次 1–3 过→in_band、4 过→too_easy；failed/unscored/cancelled 不计 k 但计成本、最多重跑 2 次；每次 solve 前若最大单次成本会使总成本超 budget 即 `stopped:"budget"`；`task_sha256` 由 task steps 文件+verifier 算出，任务一变旧记录即 stale；一台 computer 只 witness 一次。
+
+## r1617A-2 · action 一致性要跑五个真入口：UI/MCP/A2A/ChatGPT/Claude 共用一套夹具；取消要等 server-fenced 终态回执，读/链接不能只看 ID 或 URL（来源：BuilderIO/agent-native `docs/action-conformance.md`，SHA `74645f7ee9c3e4092f517fe90b32e1a74392ef0c`）
+- **★真传输才算数**：适配器必须走真实客户端或传输 handler；把 `action.run` 调五次不算测了传输一致性。固定要求每个 action 有 fixture，UI 用 `schema`、agent 用 `agentInputSchema ?? schema`，参数过完整 action schema，返回先拆传输信封；有意的权限差异写进 `excluded` 并验证“确实不存在”，绝不为了对齐而放宽权限。
+- **★取消与读回证据**：中止 HTTP 请求不等于远端任务停了，必须等带认证的 `cancelAndWait(signal)` 终态回执（server-fenced）；最终化未确认直接判失败，迟到失败不得改写已返回报告。读要求 UI `visibleContent` 与 `resultContent`，只有 ID 或旧缓存不算；链接要 `focus` 写清 route/pane/applicationState 并实际打开读挂载面板和持久状态，URL 字符串不够。**提升层**：可复用 Skill（跨入口验收夹具）／工作流（取消与读回证据）。触发词：checkActionConformance、action-conformance.fixtures、visibleContent、cancelAndWait、server-fenced。

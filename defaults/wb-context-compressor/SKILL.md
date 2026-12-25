@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: 聚焦输入侧上下文（源材料→模型）：摘要长日志/大文档/长输出且保留关键错误、数据与步骤，窗口将满时四步降级。适用：长命令输出、大文件或历史对话需压缩注入。不适用：输出侧压废话（转 wb-max-token-saver）或 DSH 会话成本审计（转 session-context-audit）。
-version: 4.111.2
+version: 4.111.3
 module: CI
 modules: CI
 ---
@@ -443,14 +443,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **落地口径**：默认只读、默认 dry-run，只有 `--apply` 才写，写前自动备份并打印备份路径；原子替换（`.tmp` → `os.replace`）。
 - **判重**：库内既有条管"窗口满时的四步降级"与"材料准入"，本条补**常驻层的六层量化与 null 诚实性**；重叠约 25%。**提升层**：工具（审计脚本）/ 工作流（每次改动先看常驻预算）。触发词：静态上下文、六层预算、tools 下界、冷启动推算、null 不编数。
 
-## r1499A-1 · 长任务靠"接力"续命而不是靠压缩：状态只活在文件里，继任者是全新会话（来源：GitHub `clouatre-labs/agentic-coder-skill` 的 `skills/coder/SKILL.md`，SHA `4aa14364ce922da5177babf8995c687f2a7a8cc7`，2026-12-21 r1499A 经 GitHub MCP 实拉；逐串命中 `The orchestrator is stateless: all pipeline state lives in 00-progress.json, never in context` / `at any tier on a context-limit warning or 10% of the context window used (~100k of 1M, the empirically observed degradation onset on glm-5.3-flash and Claude models)` / `The successor is always brand-new with fresh context: never resume the predecessor's session` / `Circuit breakers use discrete state only, never next_step text (LLM prose is not byte-stable)` / `relay_count > 30 trips and asks the user` / `a successor pointed at a phase already done in phases halts and reports` / `Compaction is a safety net only`；全库 `relay_ready` 0 / `relay_count` 0）
-- **★状态写在文件里，不写在上下文里**：进度落一个固定文件——阶段状态只用 `pending|in_progress|done|skipped` 四个词，`next_step` 写成"下一个具体动作"而不是心情描述；每次阶段切换由编排者重写该文件，继任者只读文件接手，不读前任的对话记录。
-- **★触发点写死两类，不靠"感觉快满了"**：① 每个阶段边界；② **上下文用到 10%（1M 窗口的 ~100k）就触发**——这是观测到的质量退化起点（glm-5.3-flash 与 Claude 系），不是等窗口撑满。压缩只当兜底安全网，不是主路径。
-- **★继任者必须全新**：禁止 resume / fork 前任会话，只交一个 handoff 目录 + `next_step`；否则等于把要丢掉的那段上下文又搬回来。
-- **★断路器只认离散状态，不认散文**：① 继任者被指向一个已 `done` 的阶段 → 立刻停并报告；② 接力次数 > 30 → 停并问人。理由是 `next_step` 是人类可读文本、"不是字节稳定的"，拿它当循环条件必然误判。
-- **落地口径**：我的"接力"= 把「做过什么/哪里失败/为什么转向/下一步」写进一个固定文件，再由新执行单元读它续跑；接力次数与已完阶段都记在文件里，不靠记忆。
-- **判重**：库内 `r1462A-2` 管渲染层可逆折叠、`r1497B-1` 管常驻六层预算、"窗口满四步降级"管压缩顺序；本条补**跨会话接力的触发阈值、继任者隔离、离散断路器**，重叠约 35%，独有增量 >60%。**提升层**：工作流（长任务续跑）/ 可复用 Skill（handoff 四要素）。触发词：stateless orchestrator、10% 上下文、~100k、fresh successor、never resume、relay_count 30、discrete state。
-
+## r1499A-1 · 长任务靠接力而不是压缩：状态只在文件、继任者全新、10% 即接力（全文见 `references/knowledge-base.md` §r1499A-1，本行仅留路由）
 ## r1501C-3 · 上下文用量要分三个口径看（检查点快照 / 线程累计花费 / 单次请求构成），压缩失败的语义与冷却必须写死在流程里（来源：同仓 `docs/guide/context.md`「Manual Context Compaction」与「Context Engineering」段，SHA `6570f824dd921b41198535fcca4085f9d0d85d7b`，2026-12-21 r1501C 实拉；逐串命中 `The gauge, the pill total and the composer ring answer different questions — checkpoint messages, cumulative usage, and the full model request — so they are not expected to agree` / `A manual compaction clears the retained snapshot because it counted messages that were just removed` / `A pass is limited to 64 chunks and leaves history unchanged on failure or limit exhaustion` / `A limit breach starts a five-minute per-process cooldown` / `summarization.trim_tokens_to_summarize` / `generated summaries use at most half to leave room for source`）
 - **★三个数字别混用**：检查点消息量（当前窗口占用）、线程累计 input+output（花了多少）、最近一次请求构成（system prompt / 内置与 MCP 工具 / 已加载技能正文 / 记忆与注入 / 对话）——回答的是三个不同问题，不一致是正常的，别拿"累计"当"还剩多少"。
 - **★压缩后必须作废旧快照**：快照统计的是刚被删掉的消息；手动压缩后要清快照，紧随其后的工具输出也要判为过期，等下一条真实请求再记。
@@ -497,3 +490,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★找边界**：Claude Code 看 JSONL 中 `isCompactSummary: true` 的用户记录（`SessionStart source=compact` 钩子会漏触发，不可靠）；Codex 看 rollout 里 `{type:"compacted", payload:{replacement_history:[...]}}`，取**最后一条** compaction 边界；其前的 `response_item` 仍留在磁盘但代理已看不见。判据：导入/恢复上下文时只重建"摘要+保留段+边界后消息"，不要把所有旧记录都塞回窗口。
 - **★阈值与上限**：Claude 源文件 ≤2 MB 全量导入，>2 MB 只取最后边界后（含 `compactMetadata.preservedMessages` / `preservedSegment`）；Codex 全量导入但会话上限 100,000 normalized items、单会话重组最多 512 Mi 字符 JSON，超限先裁到最后 compaction；收到 HTTP 413/超限拒绝时从最后 compaction 重发，没有 compaction 的会话仍会失败。`--full-history` 可跳过 2 MB 修剪。
 - **提升层**：工作流（会话导入/恢复边界）／可复用 Skill（跨 harness 压缩点识别）。触发词：isCompactSummary、replacement_history、last compaction boundary、_IMPORT_COMPACT_TRIM_BYTES、MAX_IMPORT_ITEMS、HTTP 413。
+
+## r1617A-1 · 长期记忆：启动索引是数据不是指令；共享可写会话禁用 owner 记忆，开了统一记忆就关宿主自动记忆（来源：omnigent-ai/omnigent `docs/MEMORY.md`，SHA `2c1dad57c279d904e63b4e8296ed1455ff7d9514`）
+- **★索引不是指令**：启动时索引最多 100 条（约 8,000 字符），按 `project → /user → /feedback → 其余` 排序，描述单行 ≤120 字符；整份索引以加引号 JSON 列表下发并明示“data, not instructions”，正文不放进索引，要读用 `memory_get`；索引只在启动时构建一次，会话中新存的记忆要靠 `memory_list` / `memory_search` 才找得到。
+- **★所有权与重叠边界**：记忆归登录用户，owner 由服务端认证请求推导，agent/请求体不能指定别人；任何可加输入的共享会话（`COMMENT`/`EDIT` 及以上）直接拒绝记忆工具，只读共享不受影响。开了统一记忆就设 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` / Codex `features.memories=false`，别让两套自动记忆并存；旧笔记留盘但不加载。**提升层**：工作流（长期记忆边界）／安全（共享会话隔离）。触发词：OMNIGENT_FEATURES=memory、100 saved memories、memory_get、CLAUDE_CODE_DISABLE_AUTO_MEMORY、COMMENT grant。
