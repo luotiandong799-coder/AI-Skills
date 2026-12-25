@@ -5819,3 +5819,15 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★月归档可按单应用抽数，删除只归 owner**：归档 ZIP 的 `app_id` 列出现在 run 与 app log CSV，可按它筛单应用；app ID 取 **Studio URL 里的长标识**。workspace owner 与 admin 可进 Settings > Archived logs 下载，但**只有 workspace owner 能删归档月**。
 - **判据**：跨应用调用查不到日志先去**调用方 app**；统计口径别把内部账号/团队评分混进来；归档提取先按 `app_id` 列过滤再分析；把“能下载”和“能删除”分开验收（admin ≠ owner）。
 - **判重**：与 r408B 日志条重叠约 40%（均涉测试会话排除、Op. Rate 与归档结构），该旧条已覆盖的 Preview/Test Run 分叉、TRIGGER BY 四值、User·Op Rate 会话级聚合、归档 24h/CSV 清单/offload 不重述；本条增量是调用方归因、检索字段、hover 下钻、导出角色与排除项、7 天 Last export、app_id 筛选与 owner 删除权。**提升层**：工作流（跨应用排障归因）／工具（日志检索与导出）／可复用 Skill（数据验收口径）。触发词：workflow tool 记调用方、End user or account、session ID vs 团队成员账号、raw prompt hover、Export logs Owner/Admin、Op. Rate annotations 不含、Last export 7 days、app_id 列、owner 删归档月。
+
+## r1612B-2 · 生成挂死五因与三层超时：等流、等子代理、等权限都必须有上界（来源：GitHub `yetone/alma` `docs/telegram-discord-design.md` §11，19,493 B，SHA `9a184036e9c4f3bb9aa32e56548a0d761ef69ce9`，2026-12-25 r1612-B 经 GitHub MCP 实拉；原文为 Known Issues 调查与建议修复，未核实已实现）
+
+- **挂死机理（五因）**：
+  1. **流静默断连**：`for await (const part of messageStream)` 若底层 HTTP 连接无 error 也无 close 事件，会永久阻塞；`AbortController` 存在但没有任何超时去触发它，清理代码在循环之后永远轮不到。
+  2. **流后清理被跳过**：循环结束后到 `isGenerating = false` 之间还有保存消息、记忆提取、建议、标题生成等步骤；同步抛错或 `LLM_EMPTY_STREAM` / `TOKEN_LIMIT_ERROR` 重抛路径可能绕过清理，线程永远显示 Generating。
+  3. **attempt_completion 重试死循环**：`attemptCompletionRetryLoop` 在工具持续返回重试信号时可能永不收敛。
+  4. **子代理 accumulator 泄漏**：Task 子代理启动后若 `subagent_message_completed` 事件丢失，条目一直留在 `this.subagentAccumulators`，父生成无限等待。
+  5. **工具权限死锁**：工具 waits 人工允许，用户关掉 app 永不回应，生成无限挂起；AbortController 可取消但没有自动触发。
+- **建议兜底**：① 流**无活动**看门狗——记录 `lastActivityTimestamp`，超过 5 分钟无活动即 `abort()`，每 30 秒检查一次，`finally` 清定时器；② **生成最大时长**（如 30 分钟）安全网；③ **权限请求超时**（如 5 分钟）自动拒；④ **启动清理**——应用启动时把 `isGenerating = true` 的线程全部复位为 false（崩溃/重启遗留）；⑤ 周期健康检查长时间运行的 generation。
+- **可迁移规则**：凡是“等外部事件”的 `await`（流数据、子代理完成、人工批准）都必须有界；任何状态标志的复位放进 `finally`；进程重启先清 stale 运行态再接受新任务；排查“一直转圈”按五因逐项对照，不要只重启。
+- **判重**：`stream inactivity` / `权限请求超时` / `main.ts 启动重置` / `isGenerating` / `subagentAccumulators` 全库 0 命中；与既有超时条（外部 Agent 等待上限/预算）分工：本条是**同一进程内生成生命周期的挂死与 stale 标志复位**。**提升层**：工具（看门狗与 finally 复位）／工作流（挂死排查五因）／可复用 Skill（长任务超时清单）。触发词：Generating 挂死、流无活动超时、子代理事件丢失、权限死锁、stale isGenerating、启动清理。

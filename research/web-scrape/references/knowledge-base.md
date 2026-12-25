@@ -118,3 +118,11 @@
 - **★判据：抓取系统先把“失败长什么样”定义清楚**——① status 四态 + 具名 failures + successful count，空结果与失败绝不混；② 部分失败保留健康源，只有全失败才整体失败；③ 同主机串行、等待重试占自己的槽、最多 3 并发，既防打爆同站又不让慢站占满全局；④ 提取是增强不是依赖：原文提取失败一律回退 feed 摘要；⑤ 付费提取设专用超时且不自动重试，控成本；⑥ 配置顺序是输出顺序，别让 asyncio 完成顺序打乱时间线。
 - **★反面**：把异常吞掉返回 `[]` 报 success；同 host 多个 feed 并发挤占全部 3 个槽；失败一个 feed 让整份 digest 挂掉；提取空 Markdown 把原摘要覆盖成空；Firecrawl 超时自动重试三次烧 credits；把有效但无新内容的 feed 当失败告警。
 - **判重**：`A successful request with no new items still counts as successful`、`result.collect`、`A feed waiting to retry keeps its slot`、`fails for any reason, the feed content is used as a fallback`、`A page that gives no text is not charged` 全库 0；与 `web-scrape` 既有抓取/提取条和 `wb-flow-automation` 重试条分工，本条补**抓取结果状态机、同主机并发调度与全文提取兜底**。**提升层**：工具（抓取状态机）/ 工作流（并发槽位与回退）。触发词：FetchResult status、partial_failure、result.collect、same-hostname serial、waiting feed keeps its slot、extractor fallback、favor_precision/recall、60s/65s/35s timeout。
+
+## r1612B-3 · 发现型抓取配额分账与跨 run 去重：关键词独立计费、扩展抓取设上限（来源：GitHub `Thysrael/Horizon` `docs/scrapers.md`，12,263 B，SHA `cd40225051512d8119fa700db3c9f5c4dffa3860`，2026-12-25 r1612-B 经 GitHub MCP 实拉）
+
+- **Twitter via Apify**：Profiles 用 `source_mode: "profiles"`；`keywords` 用 `source_mode: "search"`，是独立搜索 run，不是对 users 的过滤，二者可单独使用；每个关键词各起一个 run、各计一份 Apify 用量。Apify 模式每个 profile/关键词 run 请求 `max(100, fetch_limit)` 条推文——不是合计上限（示例 2 用户 + 1 关键词 = 3 个发现 run 各 100 条）；所有结果按时间窗过滤并按 tweet ID 跨 run 合并去重。`fetch_reply_text` 会为重要推文再起一次 Apify run 抓回复；`max_replies_per_tweet` 限每条存储回复数（按互动分排序）、`max_tweets_to_expand` 限每轮扩展 run 数（控额度）、`reply_min_likes` 设回复最低点赞；回复以 `Comment` 存入 `comments`，正文不混评论。
+- **OpenBB**：跨 watchlist 按文章 URL 去重；跳过缺 URL/title/date 的畸形行与早于时间窗的行；一个 provider 调用失败仍继续其他 watchlist；`openbb` 未装= source failure，其他健康源仍可产 digest，但所有尝试源都失败时 CLI 失败。
+- **RSS 补充**：识别 Horizon 的 `User-Agent` 只作用于 feed 请求，不改变共享 client 或全文 extractor 请求；403/410 仍是 source failure，要更新配置里的退休 URL。
+- **迁移规则**：抓取预算先按“发现维度”分账（人 vs 关键词），不要把关键词误当过滤条件；每条独立 run 都计入成本；扩展型抓取要有全局轮次上限与质量门槛；跨 run 去重靠稳定 ID；可选依赖缺失必须显形失败而不是空成功。
+- **判重**：与 r1610C-4 共享“FetchResult 四态 / RSS 同主机串行 / Reddit 429 重试一次 / 全文失败回退摘要”背景（重叠约 30%），新增量为关键词独立 run、`max(100, fetch_limit)` 非合并上限、回复扩展上限与点赞门槛、跨 run ID 去重、OpenBB 去重与跳过畸形行。**提升层**：工作流（发现任务预算分账）／工具（抓取参数语义）。触发词：keywords 独立 run、fetch_limit 非合并、Apify 回复扩展、max_tweets_to_expand、reply_min_likes、tweet ID 去重。

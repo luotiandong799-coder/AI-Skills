@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
-version: 1.68.2
+version: 1.68.3
 module: SI
 modules: SI
 ---
@@ -10,7 +10,6 @@ modules: SI
 > 本技能是 13 模块中 **SI（安全智能）** 的载体。完整经验日志在 D 盘：`D:\腾讯AI\WorkBuddy数据\module-memory\SI\MEMORY.md`。关联子技能：`system/local-file-dedup`、`system/skills-security-check`、`system/windows-migrate-to-d-via-junction`、`system/windows-ops-experience`。
 
 ## 一、个人文件红线（最高优先，任何会话不可降级）
-
 - 桌面 / 下载 / 文档 / Home / 系统目录：**禁**递归删除 / 清空；扫描 = 只读；模糊请求先澄清目录与标准；破坏性动作前加粗警告 + 列全路径 + 确认；先备份（`robocopy /E /COPYALL`）并告知备份位置；用回收站而非 `rm`/`del`；单批 ≤10 文件、逐批校验、失败即停。
 - 个人文件**永不**永久删除；软件核心 / 系统 / 私钥不碰。
 
@@ -498,3 +497,4 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★`refuses commands it cannot fully inspect`，即使 `full` 模式也一样拒**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `refuses commands it cannot fully inspect` / `Split commands longer than 131,072 UTF-16 code units`）：审批链的前提是策略能读懂整条命令；读不全就拒，不能靠“看起来没危险”放行。三条实测上限——POSIX 命令须 LF 换行（Windows 仍收 CRLF）；超过 `131,072` UTF-16 码元、或嵌套壳包装超过两层，必须拆条或改写进脚本，否则永远进不了审批。→ 判据：**“命令跑不动”先数长度与嵌套层数，再怀疑策略配错**；长命令不是审批细节，是能否执行的前置条件。**提升层**：工具（命令审查边界）／工作流（长命令改脚本）。触发词：inspect、131072、nested shell wrappers、LF 换行。
 - **r1610C-3** 倒后镜本机足迹账本：封闭 WAYPOINTS 枚举、MCP/skill/agent 名坍缩为家族名、不存提示词/参数/stdout；✓/!/? 三态只降不升、默认 ?；默认永不注入模型上下文；双栏 JSONL 冻结只导公开列；代码无上传通道；开链 60 分钟落 ?；定向征询本机匹配且绝不自动回报（来源：alma docs/rearview-design.md，r1610-C 实拉；逐串命中 `诚实回执` / `双栏账本` / `无上传通道` / `匹配与否绝不自动回报`）
 - **r1611A-1** 零权限通道：空工具集就是安全边界——独立生成通道无 tools/引用注入/记忆/技能，会话仅内存且关闭或闲置 30 分钟即毁，只能用户主动叫起；入站/出站拦截由本机确定性代码执行（出站与本地 DB 的真实 Provider API Key 精确比对+密钥形状，服务端拦），证据只经预览手动送；远程知识包启用前须 Ed25519 验签（来源：alma docs/support-bot-design.md，2,473 B，r1611-A 经 GitHub MCP 实拉；逐串命中 `空工具集就是安全边界` / `screenInbound` / `screenOutbound` / `ed25519 签名校验`）
+- **r1612B-1** 跨边界协作收件箱：草稿不出机（主机无读取成员本机线程路径）、提交只能 append-only、本机引用先物化成 snippet 否则拒、主机永不回连成员机（无反向 RPC/端口）；主机侧独立 listener+token 哈希+白名单表，成员 token 不进 renderer（来源：alma docs/team-workspace-design.md，22,538 B `705657c1`，2026-12-25 r1612-B 经 GitHub MCP 实拉；逐串命中 `草稿不出机` / `单向连接` / `指针必须在主机可解析` / `能力边界是白名单不是沙箱`）

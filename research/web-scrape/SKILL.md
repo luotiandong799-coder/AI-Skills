@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取公开网页并清洗为 Markdown、纯文本、HTML 或结构化 JSON，支持列表字段提取与批量采集。适用：读取/抓下指定 URL 或公开站点内容。不适用：需登录/付费墙/验证码页面（转 browser-automation）或社媒平台全网调研（转 agent-reach）。
 module: KI
 modules: KI,OI
-version: 1.1.9
+version: 1.1.10
 ---
 
 # 网页抓取
@@ -425,3 +425,11 @@ python -c "import trafilatura" 2>&1 || echo "L1 不可用：先按第六节装�
 - **判重**：全库 `search_queries` / `client_model` 0 命中；`objective` 命中处均为"任务目标"别义，重叠 <15%。
 - **提升层**：工作流（查询构造模板）／工具（参数字段语义）／可复用 Skill（"检索三件套"：自包含目标、2–3 短查询、续查 ID）。触发词：`objective`、`search_queries`、`session_id`、`client_model`。
 - **r1610C-4** 抓取失败语义与提取兜底：FetchResult 四态 success/empty/partial_failure/failure + 具名 failures，空结果与失败不混，部分失败保留健康源；result.collect 把重试留协程内；RSS 同主机串行、等待重试保留自己的槽、结果保配置顺序；Reddit 429 只重试一次；全文提取任何失败回退 feed 摘要，Firecrawl 60s/65s 超时不自动重试（来源：Horizon docs/scrapers.md + extractors.md，r1610-C 实拉；逐串命中 `A successful request with no new items still counts as successful` / `A feed waiting to retry keeps its slot` / `the feed content is used as a fallback`）
+
+## r1612B-3 · 发现型抓取配额分账与跨 run 去重：关键词不是用户时间线的过滤器；回复扩展二次计费要设上限与点赞门槛
+
+- **Twitter（Apify）：** `users` 取用户时间线（`source_mode: profiles`），`keywords` 是**独立**的 `source_mode: search` 搜索 run，**不是**对 users 时间线做过滤；每个关键词各起一个 run、各计一份 Apify 费用，二者可单独使用；Apify 模式下每个 profile/关键词 run 请求 `max(100, fetch_limit)` 条，**不是合并上限**（2 用户 + 1 关键词 = 3 个发现 run × 100 条）；合并结果先按时间窗过滤、再按 tweet ID 跨 run 去重。`fetch_reply_text: true` 再为重要推文起**第二次** Apify run 抓回复，`max_replies_per_tweet` 限制每条存多少回复（按互动分排序），`max_tweets_to_expand` 限制每轮扩展 run 数、`reply_min_likes` 设回复点赞门槛；评论存 `comments` 不混进正文。
+- **OpenBB：** 跨 watchlist 按文章 URL 去重；跳过字段不全（缺 URL/title/date）和早于当前时间窗的行；某个 provider 调用失败仍继续抓其他 watchlist；可选依赖未装要报 source failure，不是空成功；**所有**尝试的源都失败时 CLI 失败。
+- **判据：** 建发现任务先分“按人”与“按关键词”两条账；给每个独立 run 算配额；扩展抓取（回复/详情）单独设全局上限+质量门槛；跨 run 用稳定 ID（tweet ID / URL）去重；可选能力缺失要显形为失败。
+- **来源：** GitHub `Thysrael/Horizon` `docs/scrapers.md`，12,263 B，SHA `cd40225051512d8119fa700db3c9f5c4dffa3860`，2026-12-25 r1612-B 经 GitHub MCP 实拉；逐串命中 `start separate search runs, independently of the configured users` / `This is not a combined limit` / `Each keyword adds an actor run and associated Apify usage` / `merged with deduplication by tweet ID across all runs` / `cap on reply expansion runs per pipeline cycle, to control Apify credit usage` / `Deduplicates duplicate news across watchlists by article URL`。
+- **判重：** `max_tweets_to_expand` / `reply_min_likes` / `max_replies_per_tweet` / `fetch_limit` / `tweet ID` 全库 0 命中；`Apify` 1 处为旧条平台名；与 r1610C-4（FetchResult 四态/失败回退/RSS 同主机串行/Reddit 429）重叠约 30%，本条增量是**多发现维度独立计费、扩展 run 上限与点赞门槛、跨 run ID 去重**。**提升层**：工作流（发现任务配额分账）／工具（抓取参数语义）。触发词：keywords 独立 run、fetch_limit 非合并上限、reply expansion cap、reply_min_likes、按 tweet ID 去重、OpenBB URL 去重。
