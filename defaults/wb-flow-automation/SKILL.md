@@ -1,7 +1,7 @@
 ---
 name: wb-flow-automation
 description: 指导 n8n/Make/Pipedream/Activepieces/Dify 等事件驱动工作流的可靠搭建、报错排查、并发队列与迁移。适用：搭定时/webhook 自动化、配置限流与错误工作流、拆分或迁移低代码流程。不适用：本地多步代码规约（转 wb-spec-driven）或定时投递状态审计（转 automation-delivery-contract）。
-version: 1.32.17
+version: 1.32.18
 module: OI
 modules: OI,EI
 ---
@@ -436,3 +436,6 @@ modules: OI,EI
 - **r1609C-2~3** Horizon 信息简报分档：每条只路由一个 Profile（四文件定义 match/analysis/enrichment/输出块），threshold 0–10、topic_dedup 档内、全局配额在过滤去重后；块级 tools 必须显式声明、引用须来自真实工具返回；history_search 本地 BM25 按简报日期窗口、每项一次跨语言共享、最多3候选×500字符、候选非关系证明（来源：Thysrael/Horizon `docs/profiles.md` 3,836B，2026-12-25 r1609-C 实拉；逐串命中 `each item is routed to one profile` / `Unknown tools are rejected` / `local BM25 ranking` / `Results are candidates, not proof of a relationship`）→ 全文见 `references/knowledge-base.md` §r1609C-2~3；本行仅留路由。
 - **r1611A-3** 看板驱动 agent 任务状态机：四列 todo/doing/review/done 由服务端流转；进 doing 且无活会话→按卡片 workspace 开新聊天，失败退回 todo+error；首条任务带 `[Board context]` 标记（卡片/看板/列/其他未结卡片/可用的 `alma board` 命令），聊天停 4 秒→review+lastReply，blocked 留 doing 且 needsYou，done/todo 只由人或主 agent 设；auto-run 按 parallel 槽位补 todo，新板默认 5、0 手动；附件先上传暂存再随卡片 attach 认领（坏 id 整单 400 不变），保证自动开工前文件已到；gather 先由宿主按 pane 确定性建卡再由 agent 改写标题正文（来源：alma docs/board.md，25,133 B，r1611-A 经 GitHub MCP 实拉；逐串命中 `Upload first, then claim` / `held 4 s` / `only ever set by a person` / `BOARD_CONTEXT_MARKER` / `gatherPrompt`）→ 全文见 `references/knowledge-base.md` §r1611A-3；本行仅留路由。
 - **r1611C-3** 配额/权限/账号资格失败是终态：停整段 AI stage，不逐条重试也不自动切到 API 计费，取消在途批次；已收请求仍可能计费，流已开始也可能才报错；临时故障才有限重试；validate_config 只证明本地连接/权限，账号可用性要用 models 返回的精确 model slug 跑 check（来源：Thysrael/Horizon docs/chatgpt.md 6,927 B，2026-12-25 r1611-C 经 GitHub MCP 实拉；逐串命中 `switching that request to API billing` / `does not prove account eligibility` / `identity sign-in alone does not grant inference access`）→ 全文见 references/knowledge-base.md §r1611C-3；本行仅留路由。
+
+## r1614C-3 · GET 交接链接可触发写操作：写链接必须分离并明示“打开即执行”；tracking 参数一律忽略，写幂等靠 nonce 回执而非响应缓存（全文见 `references/knowledge-base.md` §r1614C-3；提升层：工具／工作流）
+- 要点：Operator 视图把可复制的 `…/g/{token}/{base64url(path)}` 收进 HANDOVER 块，附固定警告“Opening a WRITE handover URL executes the operation.”，且不内联进 NEXT 行（否则挤爆首屏预算）；Reader 视图零绝对 URL、只有不透明 `op=<base64url>` 并标明 READ/WRITE。所有能力链接必须**忽略 query string**（平台注入 `?source=chatgpt`/`?utm_*` 曾打坏真实写入），query 不得影响路由/nonce/执行；`/g/` 只 302、drop query，坏目标一律 404。nonce 不随时间过期，绑定程序：重放同程序 `ALREADY_APPLIED`、同 nonce 换程序 `409 NONCE_REUSE`。只有只读/dry-run 进 30 秒响应缓存（workspace 版本/授权/STAGED ticket 变即失效），**已提交写永不缓存，走回执重放**。

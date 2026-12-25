@@ -1,6 +1,6 @@
 ---
 name: ki-knowledge-graph
-version: 1.1.6
+version: 1.1.7
 description: 基于 GraphRAG（实体关系抽取→Leiden 社区→分层摘要）与 LightRAG 构建多文档知识图谱并做多跳问答与全局归纳。适用：大规模语料关系推理、跨文档主题综合或选型图谱 vs 向量。不适用：单点事实或模糊查文件（转 local-semantic-search）。
 module: KI
 modules: KI,CI
@@ -132,3 +132,6 @@ modules: KI,CI
 - **结构变更后旧索引自动重建一次**：分块规则升级后，既有内置索引在下次正常搜索/同步时自动重建，无需改配置或 `--force`；重建未完成期间关键词检索仍可用（优雅降级）。
 - 与 §r1528C-2 分工：那条管"看视频怎么抽帧"，本条管"给知识库建索引时块怎么切、检索硬顶怎么定、坏端点怎么退"。
 - **r1610A-3** 可验证知识库硬门槛：observations[] 每条必须 source_url+具体 locator（Table/Section/Fig./PR）、证据分 T1–T5、尺度区间显式；requires/synergizes_with/conflicts_with/evolved_from 四类有向边编译 SQLite+graph.json，机检 0 孤立节点/0 时间倒置/0 不对称冲突（来源：Sudhendra/pretrain-index README.md 2,653 字符，2026-12-25 r1610-A 实拉；逐串命中 `Schema-enforced provenance` / `Honest epistemic tiers` / `asymmetric conflicts` / `chronology inversions`）→ 全文见 `references/knowledge-base.md` §r1610A-3；本行仅留路由。
+
+## r1614C-1 · 可并行演化的活知识库：一 entry 一文件、生成物禁手改、按 PR 差异做活引文校验、负结果与退役走一等入口（全文见 `references/knowledge-base.md` §r1614C-1；提升层：工作流／工具）
+- 要点：一个条目一个 Markdown 文件，只改相关 entry，`.generated/` 与 `SOURCES.md` 由编译生成绝不手改（零合并冲突）；只有“新机制”才开新文件，后续消融/新尺度复现/失败迁移/新采用一律先搜再追加 `observations[]`（10 行 patch 是默认路径）。失败消融、架构回退、尺度反转与回归是一等公民，标 `outcome: negative|mixed`；被替代的旧技术不删，用 `status: active|superseded|historical|contested` + `last_verified`，易腐链接加 `archive_url`。CI 对变更文件做**差异范围活引文校验**（arXiv ID+标题、DOI/HTTP 真查）并机检图不变量（含传递 requires↔conflicts 矛盾、别名冲突为 0）。

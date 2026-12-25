@@ -1,7 +1,7 @@
 ---
 name: doc-for-agents
 display_name: 写给 agent 读的文档
-version: 1.0.8
+version: 1.0.9
 modules: KI,TI
 agent_created: true
 module: KI
@@ -100,3 +100,6 @@ description: 按「会被切片检索、只取一节、只引一句」原则写 
 
 ## r1614A-3 · 一份合同只有一个主人 + walkthrough 复验绑定 + 活文档不写工具总数（全文见 `references/knowledge-base.md` §r1614A-3；提升层：可复用 Skill／工作流）
 - 要点：每个合同/工作流保留唯一 canonical owner，别处只链接不复述；合同变更与实现同改，并核对相关指南示例与恢复步骤。录制式 walkthrough 记版本/commit、OS/架构、provider 版本、夹具来源+digest、公开命令或 MCP 调用、期望答案、观测结果/限制、耗时资源与清理结果；命令/契约/夹具/构建/provider/宿主一变换就重跑。活文档不写“10 个以上工具”的字面总数，链生成目录；验证记录只在被引用时保留。
+
+## r1614C-2 · 共享链接是编译时快照，不是实时查询：旧链接重开不纳入新增数据，改数据必须重编译（全文见 `references/knowledge-base.md` §r1614C-2；提升层：工作流／工具）
+- 要点：MCP 工具映射选好过滤条件与列后 “Compile link” 得到的能力链接是**编译时快照**；源里后来新增匹配记录，重开旧链接仍返回原来的行，新链接才含新行。链接同时固化了投影：只给选中的列，被排除的票据、描述、优先级、MCP endpoint 与 token 都不出现在响应里。→ 给 agent/人发数据链接时标注快照范围与时间；源数据变了要重编译，别把旧链接当实时看板。
