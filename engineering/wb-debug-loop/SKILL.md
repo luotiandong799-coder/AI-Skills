@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: 按「复现→最小化→假设→观测→修复→回归」纪律定位 bug、报错、性能回归、内存泄漏与静默失败根因。适用：崩溃/白屏/500/超时/卡顿/stack trace 排障。不适用：写码前需求规约（转 wb-spec-driven）或批量任务零省略执行（转 wb-execute-discipline）。
-version: 1.471.12
+version: 1.471.13
 agent_created: true
 module: RI
 modules: RI,TI
@@ -411,3 +411,4 @@ modules: RI,TI
 - **r1606A-1** Dify Logs 操作细目：Tool 节点调 workflow tool 的运行记在调用方 app；导出仅 Owner/Admin、不含团队 Op. Rate 与 Annotation、后台一次一个、Last export 留 7 天；月归档按 app_id 筛单应用、仅 workspace owner 可删（来源：Dify docs 2026-12-25 r1606-A 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/logs.md 8,189B `2d3bfcffe36e`；逐串命中 `logged in that app, not in the tool's own app` / `Exporting logs requires the Owner or Admin role.` / `annotations aren't included.` / `keeps your most recent export from this app for 7 days.` / `Only the workspace owner can delete an archived month.`）→ 全文见 `references/knowledge-base.md` §r1606A-1；本行仅留路由。
 - **r1612B-2** 生成挂死五因与三层超时：流静默断连 `for await` 不退、流后清理前抛错跳过 `isGenerating=false`、attempt_completion 重试死循环、子代理完成事件丢失致父等待、权限请求无超时；补流无活动 5 分钟看门狗+生成 30 分钟上限+权限 5 分钟自动拒+启动重置 stale 标志（来源：alma docs/telegram-discord-design.md §11，19,493 B `9a184036`，2026-12-25 r1612-B 经 GitHub MCP 实拉；文档为问题分析与修复建议，非已实现）→ 全文见 `references/knowledge-base.md` §r1612B-2；本行仅留路由。
 ## r1613A-1 · 性能假设先证伪：EXPLAIN QUERY PLAN 三坏形 + 249.7 MB 固定夹具 + Falsified 清单 + 外部路径上限（全文见 `references/knowledge-base.md` §r1613A-1；提升层：工具／工作流）
+## r1613C-3 · Agent 失败恢复纪律：掉线仅在安全时重试一次、cleanup_incomplete 等释放、capacity 不靠重启、命令失败不重放（全文见 `references/knowledge-base.md` §r1613C-3；提升层：工作流／可复用 Skill）
