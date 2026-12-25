@@ -1,6 +1,6 @@
 ---
 name: ki-knowledge-graph
-version: 1.1.5
+version: 1.1.6
 description: 基于 GraphRAG（实体关系抽取→Leiden 社区→分层摘要）与 LightRAG 构建多文档知识图谱并做多跳问答与全局归纳。适用：大规模语料关系推理、跨文档主题综合或选型图谱 vs 向量。不适用：单点事实或模糊查文件（转 local-semantic-search）。
 module: KI
 modules: KI,CI
@@ -131,3 +131,4 @@ modules: KI,CI
 - **嵌入端点不可用要"一次性永久降级"，不是每次重试**：首次嵌入请求返回 404/405/501 即判定该端点无嵌入能力，**记录该端点+模型**、只记一条告警，之后（含后续进程）直接走关键词检索、不再发嵌入请求。→ 判据：每次启动都白白试一次嵌入=每次多一轮延迟；正确做法是把"此路不通"持久化。
 - **结构变更后旧索引自动重建一次**：分块规则升级后，既有内置索引在下次正常搜索/同步时自动重建，无需改配置或 `--force`；重建未完成期间关键词检索仍可用（优雅降级）。
 - 与 §r1528C-2 分工：那条管"看视频怎么抽帧"，本条管"给知识库建索引时块怎么切、检索硬顶怎么定、坏端点怎么退"。
+- **r1610A-3** 可验证知识库硬门槛：observations[] 每条必须 source_url+具体 locator（Table/Section/Fig./PR）、证据分 T1–T5、尺度区间显式；requires/synergizes_with/conflicts_with/evolved_from 四类有向边编译 SQLite+graph.json，机检 0 孤立节点/0 时间倒置/0 不对称冲突（来源：Sudhendra/pretrain-index README.md 2,653 字符，2026-12-25 r1610-A 实拉；逐串命中 `Schema-enforced provenance` / `Honest epistemic tiers` / `asymmetric conflicts` / `chronology inversions`）→ 全文见 `references/knowledge-base.md` §r1610A-3；本行仅留路由。

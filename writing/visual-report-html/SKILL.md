@@ -1,7 +1,7 @@
 ---
 name: visual-report-html
 display_name: 单页 HTML 可视化报告
-version: 1.5.3
+version: 1.5.4
 agent_created: true
 module: KI
 modules: KI
@@ -157,3 +157,5 @@ description: 把分析、复盘、方案或架构做成单文件自包含可视�
 - **★配额是覆盖制**：每会话（无会话时每 agent）最多 **32 个**，新增会**挤掉最旧的**。判据：靠 widget 当"留言板"会静默丢历史。
 - **★报错会写回给生成方**：脚本语法错误直接报行列；最近一个 widget 的运行错误会**回给 agent 要求改正**（需 `operator.write`）。判据：交付前先自检 HTML/SVG 语法，别让用户先看到报错。
 - **提升层**：工具（产物契约与权限申请）／可复用 Skill（交付形态选择：内联 vs 仪表盘）。触发词：10 MiB / 48 KiB / 8KB report、pin、netOrigins、capabilityState、opaque origin、32 个上限。
+- **r1610A-1** 通用网页视觉方向与版式纪律：按页面职责决定是否 Hero，正文 ≤3 字号、首屏禁 <13px、≤2 字体家族，禁 eyebrow/装饰 chip/按钮墙/嵌套卡片，过渡 140–240ms 且禁 transition:all（来源：google-gemini/demolab gemini-frontend-design/SKILL.md 3,718 字符，2026-12-25 r1610-A 实拉；逐串命中 `Skip a hero banner when immediacy is the point` / `at most 3 font sizes across the body` / `zero eyebrow kickers`）→ 全文见 `references/knowledge-base.md` §r1610A-1；本行仅留路由。
+- **r1610A-2** 4K 多平面滚动视差站：5–6 场景、z-scene/z-mid/z-near 三层真景深、固定 16:9 舞台+6–10% overscan、RGBA 抠图 clean-rgba、Playwright 四视口+转场边界帧、check-contrast 像素对比度验收（来源：demolab nano-banana-parallax/SKILL.md 6,310 字符，2026-12-25 r1610-A 实拉；逐串命中 `z-scene` / `clean-rgba` / `check-contrast` / `last-line vertical clearance`）→ 全文见 `references/knowledge-base.md` §r1610A-2；本行仅留路由。
