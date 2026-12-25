@@ -2306,3 +2306,11 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★与 r1021A 的边界**：r1021A 已记每 chunk ≤10 图、<2 MB 的 JPG/JPEG/PNG/GIF（含 markdown URL 兜底）、URL 可删、Vision 模型才嵌入，本条不重复；增量只有 data source 不可改、两档上传额度、DOCX/XLSX 自动抽图 vs PDF 需插件。重叠约 30%，保留增量。
 - **判据**：建"可上线"知识库别在 Sandbox 上建（单次 1 文件/15MB）；PDF 里的图要入知识库，一开始就选 knowledge pipeline 配 document extraction 插件，别指望 ready-to-use 上传自动抽。
 - **提升层**：工具（Dify 知识库建库与上传额度）／工作流（建库前数据源与解析路径选型）。触发词：data source cannot be changed、Files per upload、15 MB 50 MB、DOCX XLSX embedded images、document extraction plugins PDF。
+
+## r1606C-3 · Dify 多模态检索的文件格式边界：PDF 图片内文字任一视觉模型即读，Word/PowerPoint/Excel 永不读，Markdown/HTML caption/alt 恒可搜（来源：Dify docs 2026-12-25 r1606-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge-base/multimodal-retrieval.md` 2,976B `290e80f93c63`；逐串命中 `Captions and alt text on images in Markdown and HTML files are searchable regardless of model choice, so well-captioned sources improve image retrieval in every combination.` / `Text inside images in PDF files is read when either model accepts images.` / `Text inside images in Word, PowerPoint, and Excel files isn't read, so put anything users will search for in the surrounding text.` / `Markdown and HTML: only the caption or alt text.` / `Office files: no.`）
+- **★PDF 图片内文字**：只要 **embedding 或 reasoning 任一模型支持视觉**，PDF 里图片中的文字就会被读取（不要求两者都支持）。
+- **★Office 图片内文字永不读**：**Word、PowerPoint、Excel** 图片里的文字无论模型组合都不读；必须把希望被搜到的内容写进**图片周围的正文**。
+- **★Markdown/HTML 的 caption/alt 恒可搜**：Markdown 与 HTML 内图片的 **caption / alt text** 在任何模型组合下都可检索，所以写全 caption/alt 能稳定提升图片检索。
+- **★双文本模型时按格式分叉**：两个模型都不支持视觉时，Markdown/HTML 仍可搜 caption/alt；Office 文件则**完全不抽图**（`Office files: no`）。PDF 也需至少一个视觉模型才读图内文字。
+- **判据**：Office 文档要让图里的内容可搜，必须把关键文字补到图旁正文或 caption；PDF 可依赖 OCR/视觉提取，但要确认至少一个模型支持视觉；选型/换模型时先按文件格式判断哪些图片文字会丢。
+- **判重**：r990B-2/3 已落多模态三向能力矩阵、双文本仅 caption/alt、Fast 图找文不支持、换模型后逐文档 Re-index；本条重叠约 30%，增量是 `PDF 任一模型视觉即读图内文字`、`Word/PowerPoint/Excel 图内文字不读` 与 caption/alt 恒可搜的格式边界，不重述矩阵；r1605C-1 是上传 DOCX/XLSX 自动抽图为 chunk 附件，不等于读图片内文字。**提升层**：工作流（知识库文档格式选型）／可复用 Skill（内容可搜性检查）。触发词：PDF image text either model images、Word PowerPoint Excel image text not read、surrounding text、Markdown HTML caption alt searchable regardless、Office files no、双文本 Office 不抽图。
