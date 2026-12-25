@@ -505,3 +505,17 @@
 - **判据**：① 删 key 前确认它是不是某自定义模型的唯一 key，别把删 key 当纯轮换；② 迁移或临时删模型不清 key 库，重加即可；③ 需要长期保留的模型至少备两把 key 或别删最后一把。
 - **判重**：r615C/r642A 仅记 round-robin 与限流冷却 1 分钟（概念重叠约 35%）；本条的加权重复 key、≥2 key 保存线、切回保留、模型同名挂已有、删唯一 key 删模型、移除模型留 key 均为 ≥40% 独有增量，故合并保留增量落地。
 - **提升层**：工具（模型凭据池配置）／可复用 Skill（删 key 前检查单）。触发词：Load Balancing at least two keys、same key twice weight、switch back keeps setup、add model same name attaches key、deleting only key removes model、removed model keeps keys。
+
+## r1604A-2 · 成员角色/移除的生效时点：改角色下一次操作生效、移除立刻断权且保留其产物，Owner 只能靠转让交接（来源：Dify docs 2026-12-25 r1604-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/team-members-management.md` 3,742B `c048d73a5885`；逐串命中 `takes effect on the member's next action, even if they're currently signed in` / `This revokes the member's workspace access right away` / `The apps and knowledge bases they created stay in the workspace` / `The Owner can't be removed` / `Once verified, the chosen member becomes the new Owner and the previous Owner becomes a Normal member` / `A role change and a removal also apply to the member's personal access tokens` / `from each token's next use`）
+- **★角色变更从“下一次操作”生效，不追溯已登录会话**：Owner 或 Admin 改成员角色后，对方即使当时仍登录着，也从**下一次操作**按新角色校验；角色变更与移除同样作用于该成员的 **personal access tokens**，自每枚 token **下一次使用**起生效。
+- **★移除与资产归属分开算**：移除成员**立即撤销工作区访问权**，但**其创建的应用与知识库留在工作区**；Owner 不能被移除。转让所有权只能由 Owner 发起、需邮件验证码，验证后新 Owner 上任、**原 Owner 自动降为 Normal 成员**。另：Owner/Admin/Editor 都能创建知识库，但某库“谁能看见/使用”由该库自己的权限设置决定。
+- **判据**：离岗/降权要把「移除成员 + PAT 清理/轮换 + 其应用/知识库交接」拆成三件事做；不要承诺“改角色就立刻吊销在线会话”，也别以为“转让后自己还是管理员”。
+- **判重**：全库 `personal access tokens` 有旧条但均未提角色变更/移除的生效时点，`next action` / `ownership transfer` / `becomes a Normal member` / `apps and knowledge bases stay` 0 命中；与既有 PAT 最小权限条重叠约 20%，本条只补生命周期生效时点与资产归属。
+- **提升层**：工作流（成员离岗与权限回收）／可复用 Skill（角色变更与令牌作用域核对）。触发词：role change next action、personal access tokens next use、remove revokes access right away、apps stay in workspace、Owner can't be removed、ownership transfer Normal member。
+
+## r1604A-3 · 邀请链接 72 小时过期、重发/撤销只有最新链接有效；成员席位按套餐 1/3/50（来源：同上 `team-members-management.md` 3,742B `c048d73a5885`；逐串命中 `Links expire after 72 hours` / `An expired invitation drops off the list` / `Resend invitation` / `Revoke invitation` / `Only the newest link works` / `Sandbox`: 1 member / `Professional`: 3 members / `Team`: 50 members）
+- **★邀请链接是一条会过期、会被覆盖的状态**：发送后对方在成员列表显示 `Invited` 直到接受；链接 **72 小时**过期，过期邀请**自动从成员列表消失**（不是被删），需重新用 Add 邀请。重发（Resend invitation）或撤销（Revoke invitation）后，**只有最新那条链接有效**。
+- **★席位跟套餐走**：Sandbox 1 人、Professional 3 人、Team 50 人，扩容去 Settings > Billing 升级。
+- **判据**：对方说“链接打不开”先查是否超 72 小时或被新链接覆盖；别翻旧邮件，直接回 Members 重新 Add；列表里少了未接受的人先按过期处理。
+- **判重**：全库 `Resend invitation` / `Only the newest link works` / `Team size limits` / `An expired invitation` 0 命中（唯一 `72 hours` 在发布验证语境，与邀请无关）；与成员角色条（r1604A-2）分工：那条管变更/移除，本条管邀请入口状态机与席位。
+- **提升层**：工具（Dify 成员邀请）／工作流（邀请链接排障与席位规划）。触发词：expire after 72 hours、expired invitation drops off the list、only the newest link works、Sandbox 1 Professional 3 Team 50。

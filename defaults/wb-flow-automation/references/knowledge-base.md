@@ -608,3 +608,10 @@
 - **判据**：需要真正图片文件的下游（发图/视觉复核/归档）必须另走用户上传变量或文件/图片节点，不能把 Knowledge Retrieval 的 `result` 当图片引用；下游也没有图片附件可拿。
 - **判重**：旧 r1173C 已落查询文本 16,000 字符、最多 4 图/10MB/32MB、10 库、任一库失败即停、合并 rerank、纯图不 rerank；本条仅补“返回内容降级为文本、原图不传递”，`caption, alt text` / `image files themselves` 全库 0，重叠 <20%。
 - **提升层**：工具（节点输出契约）／工作流（图文链路设计）。触发词：Knowledge Retrieval images only text、caption alt text、image files not passed on、原图不传递。
+
+## r1604A-1 · Answer 节点流式按模板变量出现顺序截断：先停在第一个未解析变量，Loop/非并行 Iteration 每轮都流（来源：Dify docs 2026-12-25 r1604-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/answer.md` 4,502B `b8968b5a8a3a`；逐串命中 `outputs all content up to the first unresolved variable` / `Variable Order Matters` / `The sequence of variables in your Answer node determines streaming behavior, not the execution order of upstream nodes` / `Inside a Loop, or an Iteration with Parallel Mode off, an Answer node streams in every round`）
+- **★流式先吐到哪里由模板里的变量顺序决定**：Answer 会先输出到**第一个未解析变量**之前的所有内容，然后停等该变量解析。上游即使按 `Node A -> Node B` 执行，模板写成 `{{A}}` 再 `{{B}}`，A 一就绪就先流；写成 `{{B}}` 再 `{{A}}`，就要等 B 完成才吐出第一个字。
+- **★循环里也会每轮流**：Answer 位于 Loop 或关闭 Parallel Mode 的 Iteration 中时，每一轮都按普通位置一样流式输出，不是攒到循环结束一次性给。多 Answer 节点可在流程不同阶段分别投递内容。
+- **判据**：想降低首字等待，把先就绪的轻量变量排前面、慢节点/重节点排后面，别按上游自然执行顺序随手写模板；运行时若要整段等齐再输出，就把所有变量放在最先需要等待的那个之后或接受延迟。Answer 只用于 Chatflow，Workflow 用 End。
+- **判重**：全库 `first unresolved variable` / `Variable Order Matters` / `streams content progressively` 0 命中；既有 r1112A 只记 Answer 做槽位回填，本条补流式规则与循环输出，重叠 <20%。
+- **提升层**：工作流（流式输出编排）／工具（Answer 节点契约）。触发词：Answer node streaming、first unresolved variable、Variable Order Matters、Loop iteration streams every round。

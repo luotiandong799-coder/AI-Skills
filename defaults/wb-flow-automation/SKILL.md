@@ -1,7 +1,7 @@
 ---
 name: wb-flow-automation
 description: 指导 n8n/Make/Pipedream/Activepieces/Dify 等事件驱动工作流的可靠搭建、报错排查、并发队列与迁移。适用：搭定时/webhook 自动化、配置限流与错误工作流、拆分或迁移低代码流程。不适用：本地多步代码规约（转 wb-spec-driven）或定时投递状态审计（转 automation-delivery-contract）。
-version: 1.32.8
+version: 1.32.9
 module: OI
 modules: OI,EI
 ---
@@ -9,7 +9,6 @@ modules: OI,EI
 # wb-flow-automation（事件驱动工作流的可靠用法）
 
 ## 适用边界
-
 - **适用**：用 n8n / Make / Pipedream / Activepieces / Dify 搭个人自动化（定时抓取、表单/webhook 触发、跨应用写入、通知推送），以及这些流程的报错排查、并发与队列调参、子流程拆分、平台迁移。
 - **不适用**：长事务的 Saga 补偿、断点续跑、死信队列设计 → 走 `ei-reliability`；子 agent 委派与回执 → 走 `wb-subagent-delegation`；平台选择只涉及"装什么工具"的治理 → 走 `wb-tool-governance`。
 - **硬规则**：任何"自动写外部系统"的流程，先定**幂等键 + 并发度**，再谈重试；平台默认值几乎都不是"有序执行"。
@@ -498,3 +497,4 @@ modules: OI,EI
 - **r1603B-4** Cloudflare Workers 部署 Dify 自定义端点：`TOKEN` 走环境变量且 `wrangler.toml` 不入库、Dify 填 endpoint 不能漏路径、BearerAuth + zod 校验 `point` 白名单；`npm run dev` 本地调、`wrangler tail` 看线上日志（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/cloudflare-worker.md 5,470B `13ebca5cc019`；逐串命中 `do not commit wrangler.toml` / `not to omit the` / `wrangler tail`）→ 全文见 `references/knowledge-base.md` §r1603B-4；本行仅留路由。
 - **r1603C-1** Agent Knowledge Retrieval 命中的知识库图片只以文本到达下游（caption/alt text/OCR 文本），原图文件不传递；需要原图要另配文件输入/图片节点（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md 6,193B `25e83929ced6`；逐串命中 `reach later nodes only as text` / `The image files themselves aren't passed on`）→ 全文见 `references/knowledge-base.md` §r1603C-1；本行仅留路由。
 - **r1603C-2** Agent Knowledge Retrieval 无命中仍成功、返回空 `result`；禁止无依据作答时必须在 LLM 前加 IF/ELSE 判 `result` 为空并分流（节点自身不报错）（来源：同上 `nodes/knowledge-retrieval-v2.md` 6,193B `25e83929ced6`；逐串命中 `The node still succeeds when no content matches` / `returning an empty` / `add an IF/ELSE node` / `check whether`）→ 全文见 `references/knowledge-base.md` §r1603C-2；本行仅留路由。
+- **r1604A-1** Answer 节点按模板变量出现顺序流式截断：先输出到第一个未解析变量前，不等上游执行顺序；Loop/非并行 Iteration 每轮都流式输出（来源：Dify docs 2026-12-25 r1604-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/answer.md 4,502B `b8968b5a8a3a`；逐串命中 `outputs all content up to the first unresolved variable` / `Variable Order Matters` / `Inside a Loop, or an Iteration with Parallel Mode off, an Answer node streams in every round`）→ 全文见 `references/knowledge-base.md` §r1604A-1；本行仅留路由。

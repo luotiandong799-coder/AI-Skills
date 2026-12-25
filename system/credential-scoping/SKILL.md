@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.21
+version: 1.23.23
 agent_created: true
 module: SI
 modules: SI
@@ -13,7 +13,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
 
 ## r1342C-1 · 凭据按目的地释放：调用方拿"可直接发送的 headers"，拿不到令牌本身（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/account.md`，SHA `51953d64474467102141db3ccf565c3aa45a8b8d`，2026-12-15 r1342C 经 GitHub MCP 实拉；逐串命中 `Consumers name the destination of one request and receive the headers that request carries; they never read the stored token, choose its header, or decide which origin may receive it` / `for any destination outside the configured inferenceOrigin` / `answers undefined while signed out, during credential removal` / `carry the token as x-dsh-auth-token`；全库 `resolveRequestCredential` 0 / `inferenceOrigin` 0）
-
 - **★三方分工写死**：消费方只说"这一次请求去哪"，拿回**这一请求要带的头**；它不读存储的令牌、不选用哪个头名、不决定哪个源站能收到。
 - **★释放函数只在本机（Host-only）跑**，并且**三处一律返回空**：已登出、正处凭据移除中、目的地不在配置的 `inferenceOrigin`——不给"先给再校验"的窗口。
 - **★客户端观察态里不含凭据**：`account` 这个 Remote 命名空间只带状态，不带令牌；"能不能用"与"令牌是什么"从两条通路分开。
@@ -21,7 +20,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **与既有条分工**：`si-safety` 的凭据治理六步管"审计—计划—退出码"；本条管**运行期按目的地释放的接口形态**，重叠约 30%。触发词：Host-only、inferenceOrigin、headers not token、no credential in Remote。
 
 ## r1342C-2 · 撤销是「条件删除」：只在存储的授权仍匹配那个令牌时才删，存储失败不许掩护拒绝（来源：同上；逐串命中 `whose reject() removes the stored grant only while it still matches that token` / `containing storage failures so the caller reports the destination's rejection`；全库 `条件删除` 0）
-
 - **★删除要带身份条件**：`reject()` 删的是"**仍匹配该 token** 的那份授权"——期间用户重新登录换了新授权，旧请求的拒绝**不许**把新授权一起抹掉。
 - **★删除失败不许吞掉"拒绝"这件事**：存储层的错误被就地收敛，好让调用方照实报告"是目的地拒绝了这次请求"，而不是变成一句"删凭据失败"的模糊错。
 - **判据**：无条件删除 ⇒ 一次迟到的 401 会把刚登录好的账号踢下线；把存储错误当主要错误 ⇒ 真正原因（对方拒绝）永远查不到。
@@ -498,3 +496,5 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 
 ## 路由补记（r1603）
 - **r1603C-3** Dify 模型供应商 key 池生命周期：Load Balancing 至少启用 2 把 key 才保存、重复添加高额度 key 可加权、切回单 key 保留负载均衡配置；自定义模型同名同类型挂到已有模型不建重复、删唯一 key 连模型删、移除模型仍留 key 可免重填重加、固定模型列表的 provider 无 Add Model（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/model-providers.md 7,041B `5a310152ddc1`；逐串命中 `at least two keys` / `Add a higher-quota or faster key more than once` / `Deleting its only key removes the model too` / `re-add the model later without re-entering its keys`）→ 全文见 `references/knowledge-base.md` §r1603C-3；本行仅留路由。
+- **r1604A-2** Dify 成员角色变更自下一次操作生效并覆盖其 PAT 下一次使用；移除成员立即断权但保留其应用/知识库，Owner 不可移除，转让后原 Owner 降为 Normal（来源：Dify docs 2026-12-25 r1604-A 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/team-members-management.md 3,742B `c048d73a5885`；逐串命中 `takes effect on the member's next action` / `A role change and a removal also apply to the member's personal access tokens` / `The apps and knowledge bases they created stay in the workspace` / `the previous Owner becomes a Normal member`）→ 全文见 `references/knowledge-base.md` §r1604A-2；本行仅留路由。
+- **r1604A-3** Dify 邀请链接 72 小时过期，过期自动从成员列表移除，重发/撤销后只有最新链接有效；席位 Sandbox 1 / Professional 3 / Team 50（来源：同上 `team-members-management.md` 3,742B `c048d73a5885`；逐串命中 `Links expire after 72 hours` / `An expired invitation drops off the list` / `Only the newest link works` / `Sandbox`: 1 member / `Professional`: 3 members / `Team`: 50 members）→ 全文见 `references/knowledge-base.md` §r1604A-3；本行仅留路由。
