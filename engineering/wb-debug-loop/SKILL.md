@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: 按「复现→最小化→假设→观测→修复→回归」纪律定位 bug、报错、性能回归、内存泄漏与静默失败根因。适用：崩溃/白屏/500/超时/卡顿/stack trace 排障。不适用：写码前需求规约（转 wb-spec-driven）或批量任务零省略执行（转 wb-execute-discipline）。
-version: 1.471.13
+version: 1.471.14
 agent_created: true
 module: RI
 modules: RI,TI
@@ -412,3 +412,6 @@ modules: RI,TI
 - **r1612B-2** 生成挂死五因与三层超时：流静默断连 `for await` 不退、流后清理前抛错跳过 `isGenerating=false`、attempt_completion 重试死循环、子代理完成事件丢失致父等待、权限请求无超时；补流无活动 5 分钟看门狗+生成 30 分钟上限+权限 5 分钟自动拒+启动重置 stale 标志（来源：alma docs/telegram-discord-design.md §11，19,493 B `9a184036`，2026-12-25 r1612-B 经 GitHub MCP 实拉；文档为问题分析与修复建议，非已实现）→ 全文见 `references/knowledge-base.md` §r1612B-2；本行仅留路由。
 ## r1613A-1 · 性能假设先证伪：EXPLAIN QUERY PLAN 三坏形 + 249.7 MB 固定夹具 + Falsified 清单 + 外部路径上限（全文见 `references/knowledge-base.md` §r1613A-1；提升层：工具／工作流）
 ## r1613C-3 · Agent 失败恢复纪律：掉线仅在安全时重试一次、cleanup_incomplete 等释放、capacity 不靠重启、命令失败不重放（全文见 `references/knowledge-base.md` §r1613C-3；提升层：工作流／可复用 Skill）
+
+## r1614B-2 · 失败分类只信 `failure_kind` 与 `retry_class`：不解析人话，不改请求就别重试（全文见 `references/knowledge-base.md` §r1614B-2；提升层：工具／工作流）
+- 要点：`details.failure_kind` 是主机器标识，`code` 只是粗类；`unrecognized`/`unsupported`/`malformed`/`truncated` 都归 `unsupported_target` 但处置不同，必须看 kind。`retry_class` 三值：`never`（不变请求无望）、`same_call`（退避重试）、`change_first`（必须改请求/输入/权限）；`retryable` 仅当 `same_call` 为 true。`partial` 是投递/解码截断，`truncated` 专指目标字节自身提前结束；MCP 目标失败永远是 `tools/call` 的 `isError: true` 结果，不是 JSON-RPC 错误。

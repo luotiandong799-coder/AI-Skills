@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: 用三条独立证据源与故障注入验证生成物（代码/脚本/文件）确实可用且验证器能检出错误，严禁有副作用验证。适用：check 生成结果、确认脚本能跑、验证改动通过。不适用：核实文案/数据来源真伪（转 vi-fact-verification）或仅做 PR 风格评审（转 wb-code-review）。
-version: 2.607.2
+version: 2.607.3
 agent_created: true
 module: VI
 modules: VI
@@ -420,3 +420,6 @@ modules: VI
 
 ## r1614A-1 · 重建义务账本：静态候选不是证明，闭环要唯一归属 + 全案例夹具 + 同级验证器 + 当前版本适用（全文见 `references/knowledge-base.md` §r1614A-1；提升层：工作流／可复用 Skill）
 - 要点：静态事实只生候选义务；闭环须同时满足唯一 owner、要求的 parser/schema/domain type、全部 required case 夹具、权威级别相当且明确枚举义务 ID 的通过验证器；真实性／权威性／适用性三查分开，`owner_sha256` 或义务版本一变旧证明即失效；残余 unknown 的 ID 在解决后仍阻断，除非重建时定义删掉它；`blocked`/`out-of-scope` 不算已验收。
+
+## r1614B-1 · 目录身份摘要：排序+类型+精确名字字节的内容寻址；权限位另查，partial walk 不算身份（全文见 `references/knowledge-base.md` §r1614B-1；提升层：工具／工作流）
+- 要点：目录身份用 `rea-directory-tree` v1，对“类型字节+长度前缀路径字节+文件内容 SHA-256/符号链接目标字节”的排序记录做 SHA-256；mtime/属主/权限位与列举顺序不影响。空目录也入账、链接不跟随、设备不打开；非 UTF-8 名或任一成员读不到即 `root_digest.status=partial` 且没有目录摘要，`root_sha256` 只是已见子项的规范摘要、不能当身份。可执行位/读写位不入根摘要，必须单独比。

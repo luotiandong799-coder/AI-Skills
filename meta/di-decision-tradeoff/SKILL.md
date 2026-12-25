@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.47.2
+version: 1.47.3
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -282,3 +282,6 @@ version: 1.47.2
 - **规模结论五值分开写**：`scales-up`（增益随规模保持/增强）／`small-scale-only`（小规模赢、大规模洗掉）／`large-scale-only`（小规模无感、大规模关键）／`regime-dependent`（强烈依赖过训练比、batch、精度或硬件拓扑）／`untested-at-scale`（只有小规模验证）。逐条注明所在 `scale_regimes`（tiny-speedrun <500M / small-mid 500M–10B / large 10B–100B / frontier 100B+）。
 - **连边与症状先查**：`requires` / `synergizes_with` / `conflicts_with` / `evolved_from`（反向 `required_by` / `evolved_into`）说明前置、协同、互斥与历史血缘；配合 `symptoms`（loss-spike、logit-explosion、grad-norm-explosion、moe-router-collapse、fp8-fp4-underflow-nan、slow-convergence、late-stage-plateau、hp-transfer-failure、low-mfu、oom-activation-memory、long-context-degradation、val-downstream-mismatch）按要解的病症筛候选；`optimization_axes` 分样本效率/算力效率/系统吞吐/稳定性/下游推理耦合五轴，先写主优化轴再比。
 - **判重**：`blast_radius` / `step_overhead` 各 1 处仅见于 r1612A-2 的字段名罗列；`high-unless-fused` / `optimizer-loop` / `distributed-kernel` / `small-scale-only` / `regime-dependent` / `untested-at-scale` 全库 0；与 A2 重叠 <35%，本条增量是**五档边界、5%/20% 数值线、五值规模结论与连边/症状字典**。**提升层**：可复用 Skill（技术选型成本评级表）／工作流（先定半径与开销上限再选型）。触发词：blast_radius、step_overhead、high-unless-fused、scaling_verdict、small-scale-only、regime-dependent、symptoms、optimization_axes。
+
+## r1614B-3 · 带钱的决定要“判定词+来源数字+未知占位+停手线”，建议不得与判定相矛盾（全文见 `references/knowledge-base.md` §r1614B-3；提升层：工作流／可复用 Skill）
+- 要点：结论首词固定为 `SHIP` / `HOLD` / `ROLL BACK` / `FIX FIRST`；每个数字只能来自用户消息、本次脚本实跑输出或本地文件，查不到就删掉，不凭“典型值”算。做方案先列 Known / Missing，只能写 Known，缺的留 `[方括号槽位]`，写“请核实”的编造数字仍算编造。小样本（每组 <25 买家）一律 HOLD；不在单日数据上改价；前后对比弱，先问同期广告/素材/国家/季节是否也变；检验样本按真正决定去留的指标与进入该指标的人头算；建议必须与判定一致（HOLD 就不劝你改）。
