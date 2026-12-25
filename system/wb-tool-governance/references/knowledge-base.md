@@ -1093,3 +1093,10 @@ modules: EI,TI
 - **★判据：清理触发的仓库命令，其安全性取决于「谁能写 .git」**——① `git maintenance` 会读仓库配置并跑钩子或外部命令；不可信沙箱可写仓库或 `.git` 时执行它 = 让沙箱内容在主环境执行；② **查不清能否写 = 按能写处理**（fail-closed），跳过并**点名仓库 + 原因**，不要静默略过；③ **只读挂载不能证明过去没被改过**——「现在只读」不等于「之前没写入」。
 - **★自查**：任何由宿主发起的仓库维护或钩子类命令，先确认目标仓库及其 `.git` 不在可写沙箱的触及范围内。
 - **提升层**：安全边界（沙箱写权与宿主命令）/ 工作流（跳过并报告）。触发词：Git maintenance、Git metadata、sandbox can write、can’t verify that access、skipped and why、worktrees gc。
+
+## r1598C-2 · 输出预览被截断时可读自己命令/网页请求的完整结果文件（只读、仅本会话），不要重跑（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226141）；逐串命中 `read the full results of their own long commands and web requests instead of rerunning them when the preview cuts off / The files advertised by `exec` and `web_fetch` are read-only and remain inaccessible to other sessions`）
+
+- **事实**（#226141）：受限于自己工作区的 agent 现在可以**读取自己长命令与网页请求的完整结果**，不必在**预览被截断**时**重新执行**命令；由 `exec` 与 `web_fetch` 给出的结果文件是**只读**的，且**其他会话仍不可访问**。
+- **★判据：「输出被截断」不是「重跑一遍」的理由**——① 重跑会带来重复副作用与额外成本（写入、外发、计费），能读到完整结果就先读；② 提供「完整结果文件」的通道要**只读**，且**限定在本会话/本工作区**，别为了可读把权限放开给别的会话；③ 与 r1598A-4（空输出先查动作是否已生效）同向：截断或空输出先查已有产物，再决定是否重做。
+- **★自查**：工具输出截断时附上「全文在哪」的路径或句柄，不要只提示「已截断」却逼 agent 重跑。
+- **提升层**：工具（完整结果可读通道）/ 工作流（避免重复执行）。触发词：preview cuts off、full results、long commands、web requests、rerunning、read-only files。

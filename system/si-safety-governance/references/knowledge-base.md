@@ -2474,3 +2474,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★判据：上下文继承要「显式指定才带」**——① 新会议若没有 requesting chat，就没有「该带哪份历史」的依据，默认**不带**任何主会话历史；② 由某聊天发起 = 显式指定来源，只带那一份；③ 隐私边界：主聊天的内容不该因为「顺手开个会」流进另一条会话；已复制的历史不回改，清理要另做。
 - **★自查**：任何「新会话/新会议/新线程」的初始化，默认上下文为空；带历史必须记录来源会话 ID，而不是取「最近活跃的主会话」。
 - **提升层**：安全边界（会话间上下文隔离）/ 可复用 Skill（新会话初始化默认值）。触发词：requesting chat、meetings、main chat history、command line、session isolation。
+
+## r1598C-3 · API 入口用所选 agent 的对话与工作区，跑模型前拒绝属于别的 agent 的会话（别名解析后再校验，冲突返 403）（来源：openclaw releases 2026.12.16 §Plugins and Integrations（PR #226209）；逐串命中 `Chat Completions and Responses now use the selected agent’s conversation and workspace instead of the default agent’s / Both reject sessions owned by another agent before running the model`）
+
+- **事实**（#226209）：Chat Completions 与 Responses 两个入口改用**所选 agent 自己的对话与工作区**，不再落到默认 agent；两者在**跑模型之前**就拒绝**属于另一个 agent 的会话**。会话别名若解析到别的 agent 的已存会话，返回 HTTP `403`；Responses 续接保留原对话，并仍拒绝冲突的 session key。
+- **★判据：多 agent 之下，「用哪个 agent」要贯穿会话与工作区**——① 入口没指定就落到默认 agent，会让 A 的会话数据被 B 的配置或工作区处理（串台）；② 归属检查放在**跑模型之前**，别等副作用发生；③ 别名与续接是绕过检查的常见路径——解析后再校验归属，冲突给出明确拒绝（403）。
+- **★自查**：任何以 session ID 或 alias 为参数的 API，先查该 session 的 owner 是否等于本次所选 agent，再读历史或调模型。
+- **提升层**：安全边界（跨 agent 会话隔离）/ 工具（入口归属校验）。触发词：selected agent、default agent、owned by another agent、session alias、HTTP 403、workspace。

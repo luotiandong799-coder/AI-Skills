@@ -13416,3 +13416,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★判据：重置的边界要覆盖「上一轮没正常结束」的路径**——① 只清成功路径、失败/超时/停止路径漏清，就会让旧上下文借第一条新回复「续命」；② 重置后首条回复的上下文来源只应是重置后的新会话；③ **显式续接优先于自动重置**：用户或系统明确要求接续或延期时仍按原规则走，别让重置误伤。
 - **★自查**：检查 reset 实现是否只在 run 成功结束时清上下文；失败、超时、取消三条出口都要走同一清理。
 - **提升层**：工作流（重置语义）/ 工具（上下文清理出口覆盖）。触发词：daily or idle reset、old context、failed、timed out、stopped、Automatic resets remain off。
+
+## r1598C-1 · 会话摘要不得采信被拒请求、更早轮次或另一分支里的指令，只认当前时点有效的指令（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226603）；逐串命中 `using instructions from a rejected request, an earlier turn or a different conversation branch`）
+
+- **事实**（#226603）：本地会话摘要不再采用**被拒绝的请求**、**更早的轮次**或**另一条对话分支**里的指令——摘要只服从当前会话、当前时点有效的指令。
+- **★判据：生成摘要要带「指令的作用域」**——① 指令跟人、跟会话、跟时间点走：被拒请求里的指令等于没生效过，上一轮已完成的指令不能继续指挥新摘要，其他分支的指令不属于本分支；② 摘要输入组装时，指令段要按「当前有效」过滤，而不是把 history 里出现过的指令文本全收进来；③ 拒绝、回溯、分支之后最容易残留旧指令——摘要前先取一份「当前指令」快照。
+- **★自查**：检查摘要 prompt 的指令来源；若从历史消息里扫「用户要求」拼进去，就会出这类 bug。
+- **提升层**：工作流（摘要指令来源）/ 可复用 Skill（压缩前快照）。触发词：rejected request、earlier turn、different conversation branch、session summaries、instruction scope。

@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.23.39
+version: 1.23.40
 agent_created: true
 module: EI
 modules: EI,TI
@@ -77,7 +77,6 @@ modules: EI,TI
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1315A-2`）。
 ## r1316A-1 · 调用者只从调用上下文读、资源要逐个点名：`@Remote` 的授权面与契约面（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/remote-and-api.md`，SHA `d79fa0309d20bb02488e197e028b7a39b7fdedef`，2026-12-14 r1316A 经 GitHub 工具实拉全文；逐串命中 `The caller is read only from this.ctx.invocation.peer.principal, never from arguments` / `a method returning several resources filters each item through this.ctx.remoteAccess.allows(resource)` / `access control never checks a resource they omit` / `never on a wrapper that forwards to the real implementation` / `A migration does not rename a remote method or field that a Client already calls` / `A rename or a new decode path states its benefit and the impact on existing callers first`；全库 `invocation.peer` 0 · `从参数读` 0 · `自批` 0）
 - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
-
 ## r1316B-2 · 三条数据通路按路径分流审查档位：外发面严、可观测面轻、实例库免审（来源：GitHub `paperclipai/paperclip`·`rules/data-paths.mdc`，SHA `202c3732a511e9796337007443b745fb344c843e`，2026-12-14 r1316B 经 GitHub 工具实拉全文；逐串命中 `Telemetry is the Paperclip first-party event system. It is opt-out and it sends data to a Paperclip endpoint by default` / `Until an operator sets the endpoint, the tracer is a no-operation` / `The data stays in the instance database` / `Apply this rule by path, not by word match` / `a privacy review is not necessary while the change stays inside the closed span-attribute allowlist` / `Define the event and its payload where it is written; do not list it in a doc` / `a mistake sends data immediately`；全库 `OTLP` 0 · `span 属性` 0 · `端点未设` 0 · `隐私评审` 0）
 - **★按路径归路，不按单词判**：文件里出现 `observability`/`telemetry` **不等于**它走那条路（实例 `recovery-observability.ts` 里的词是另一个概念）。→ 判据：**按词匹配定档，等于把评审档位随机分给同名字的模块**。
 - **★第一方外发面（Telemetry）= 严格档**：默认外发、opt-out，**错一次就立刻送出去**；要求先改生成契约、同一个 PR 更新该通路 README、请求隐私评审，三件缺一不可。
@@ -496,3 +495,4 @@ modules: EI,TI
 - **r1596C-4** 精确授权清单就是精确清单：Codex/Copilot/委派/后台续跑不得自动加「相关工具」（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #218987 / #218988）；逐串命中 `within an exact list of approved tools instead of adding related tools / Trusted scheduled Codex runs with only that list can use approved, configured MCP tools`）→ 全文见 `references/knowledge-base.md` §r1596C-4；本行仅留路由。
 - **r1597C-2** 群外发调用同时受群限制+应答 agent 限制；调用中途的后续工具也受限，且有限制盲区（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226329）；逐串命中 `Outbound calls from supported groups and channels now apply the group’s tool limits alongside the answering agent’s, including on follow-up calls placed during the call.`）→ 全文见 `references/knowledge-base.md` §r1597C-2；本行仅留路由。
 - **r1598B-2** 沙箱能写仓库或 .git 元数据（或查不清能不能写）就跳过 Git 维护，并报告跳过了谁与原因（来源：openclaw releases 2026.12.17 §Updates and Maintenance（PR #226466）；逐串命中 `skip Git maintenance if a sandbox can write to the repository or its Git metadata, or if OpenClaw can’t verify that access`）→ 全文见 `references/knowledge-base.md` §r1598B-2；本行仅留路由。
+- **r1598C-2** 输出预览被截断时可读自己命令/网页请求的完整结果文件（只读、仅本会话），不要重跑（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226141）；逐串命中 `read the full results of their own long commands and web requests instead of rerunning them when the preview cuts off / The files advertised by `exec` and `web_fetch` are read-only and remain inaccessible to other sessions`）→ 全文见 `references/knowledge-base.md` §r1598C-2；本行仅留路由。

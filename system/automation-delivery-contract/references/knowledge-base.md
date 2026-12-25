@@ -665,3 +665,10 @@
 - **事实**（#227974）：容器模式下 Signal 收消息失败后，队列**只继续保序处理最多 1.5 秒**；**失败的那条不重试**；**到截止时间仍在等待的消息可能丢失**。
 - **★判据：失败后续处理有截止线**——① 一条失败**不阻塞也不重试它**，后面已到的按序处理；② 续处理窗口有限（本例 1.5 秒），**超时未排上的记为丢失并明确列出**，不假装都收到了；③ 需要不丢：关键消息单独落盘/确认，不依赖队列兜底。
 - **提升层**：工作流（队列失败语义）/ 可复用 Skill（投递契约）。触发词：up to 1.5 seconds after a receive failure、doesn’t retry the failed message、waiting at the deadline can be lost。
+
+## r1598C-5 · 通知的替换版本超目标队列上限时保留原通知；wake 与 passive 通知各限 20 条，腾出空间再重试替换（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226602）；逐串命中 `Keeps the original session notice when its replacement would exceed the destination queue’s limit / Wake events and passive notices each have a separate limit of 20`）
+
+- **事实**（#226602）：当一条会话通知的**替换版本**会超过**目标队列上限**时，**保留原通知**、不被替换顶掉；wake events（唤醒事件）与 passive notices（被动通知）**各有 20 条的上限**；空间腾出后可重试替换。
+- **★判据：「升级替换」不能把已有的那条弄丢**——① 新版本更大放不进去时，**保留旧的**比「旧的删了新的也进不去」好；② 替换尝试失败要**可重试**（等空间可用），不是一次失败就丢弃；③ 不同类通知（唤醒事件/被动通知）各算各的配额，别互相挤占。
+- **★自查**：有界队列的「更新已有条目」路径，先算新尺寸是否放得下；放不下就保留原条目并记待重试。
+- **提升层**：工具（有界队列替换语义）/ 工作流（通知投递）。触发词：session notice、replacement、destination queue’s limit、wake events、passive notices、retry once space is available。

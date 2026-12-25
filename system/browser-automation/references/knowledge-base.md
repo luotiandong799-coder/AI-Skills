@@ -252,3 +252,10 @@
 - **事实**（#222600）：浏览器快照会把检测到的**密码、一次性验证码、支付信息在文本与标签里打码**；但**截图像素与链接目的地仍可能泄露它们**。
 - **★判据：脱敏要按"载体"逐个堵**——① 文本快照打码后，**别把原样截图直接外传/贴进上下文**（像素里仍有）；② 带凭据的 **URL（token/otp 参数）**要剥掉再引用或分享；③ 上线前自测三种载体：文本、图像、链接，缺一项都算没脱干净。
 - **提升层**：安全边界（多模态脱敏）/ 工具（浏览器快照）。触发词：browser snapshot text and labels、Screenshot pixels and link destinations、still reveal them。
+
+## r1598C-6 · 页面导航或被替换后，新页面不得复用旧 MCP App 连接、不得接收其待定回复；重试去 Control UI 或重启应用（来源：openclaw releases 2026.12.16 §Plugins and Integrations（PR #223459）；逐串命中 `Stops a replacement page from using an MCP App’s connection or receiving its pending replies after navigation`）
+
+- **事实**（#223459）：页面**导航或替换**之后，**替换后的页面不能再使用 MCP App 的连接、也不能接收它的待定回复（pending replies）**；需要重试时到 Control UI 里重试，或重新启动独立应用。
+- **★判据：连接与待定回调要绑定到「同一个页面实例」**——① 页面已经不是原来那个了，旧连接与旧请求的回包就属于另一个上下文，继续交付等于串台或泄漏；② 导航即失效：旧页面的句柄、订阅、待回复全部作废；③ 恢复路径要写清楚：换页后重试或重启应用，而不是让旧页面「等着收」。
+- **★自查**：嵌入式 WebView 或自定义页面的 postMessage/RPC 通道，绑定页面实例 ID 或 generation；导航后递增 generation，旧 generation 的回包直接丢弃。
+- **提升层**：安全边界（UI 上下文隔离）/ 工具（连接生命周期）。触发词：replacement page、MCP App’s connection、pending replies、navigation、Control UI、relaunch。

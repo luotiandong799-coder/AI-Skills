@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.27
+version: 1.3.28
 module: SI
 modules: SI,EI
 ---
@@ -73,7 +73,6 @@ modules: SI,EI
 - 同理，`--fileNavigations=false` 只限制导航，**不是文件系统沙箱**；浏览器仍可通过其他方式触达文件系统。
 - → 判据：**能力开关只减少“明确入口”，不改变执行环境**。要真正隔离，用 OS/容器级沙箱；把 `--no-js` 当沙箱是安全误标。
 - **提升层**：安全策略（能力边界标注）/ 可复用 Skill（浏览器工具隔离级别判定）。
-
 ## 十三、拦截检查要按“等效到达路径”固定排序：后置的宽检查会遮住前置的窄检查（r1204A-1）
 来源：GitHub `mksglu/context-mode`·`README.md`（SHA `eba4e62f1c1240156790558ffa814233b3066307`），2026-12-10 r1204A 实拉；逐串命中 `checks the call in a fixed order` / `the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over OUTPUT_CAP (16,384 B) and one-file shell dumps such as cat or tail`
 
@@ -496,3 +495,4 @@ modules: SI,EI
 - **r1597A-3** 保护性维护/续跑更新开工前重查权限：已撤销就停在动手前（来源：openclaw releases 2026.12.18 §Web UI（PR #227557）；逐串命中 `Rechecks permission before offline Doctor maintenance or a resumed profile update begins, so a revoked request stops before any protected work starts.`）→ 全文见 `references/knowledge-base.md` §r1597A-3；本行仅留路由。
 - **r1597C-6** 删除对象要按真实 ID 指认：显示名被截短后可能指到另一个 agent（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223507）；逐串命中 `Prevents a display name from being shortened into another agent’s ID during deletion. Use the agent’s actual ID, even when forcing deletion.`）→ 全文见 `references/knowledge-base.md` §r1597C-6；本行仅留路由。
 - **r1598B-3** 没指定来源聊天的新会议（如命令行发起）不带主聊天历史；从某聊天发起才用该聊天历史（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #228907）；逐串命中 `Keeps your main chat history out of new meetings started without a requesting chat / Meetings started from a chat still use that chat’s history`）→ 全文见 `references/knowledge-base.md` §r1598B-3；本行仅留路由。
+- **r1598C-3** API 入口用所选 agent 的对话与工作区，跑模型前拒绝属于别的 agent 的会话（别名解析后再校验，冲突返 403）（来源：openclaw releases 2026.12.16 §Plugins and Integrations（PR #226209）；逐串命中 `Chat Completions and Responses now use the selected agent’s conversation and workspace instead of the default agent’s / Both reject sessions owned by another agent before running the model`）→ 全文见 `references/knowledge-base.md` §r1598C-3；本行仅留路由。

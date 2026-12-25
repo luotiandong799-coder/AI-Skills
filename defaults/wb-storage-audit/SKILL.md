@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.17.42
+version: 1.17.43
 module: SI
 modules: SI,EI
 ---
@@ -17,7 +17,6 @@ modules: SI,EI
 - **清理必须逐对象授权**：用户说"看看什么占地方"只等于分析；要删必须点名具体路径并确认。已批准的对象可在同一边界内代为操作，不重复索取批准。
 - **估算必须标注**："可释放约 X GB"一律是估算，受硬链接、压缩、回收站保留影响。
 - **路径与命令保留原文**，不翻译、不改写。
-
 ## 二、三灯分级＝清理决策清单，不是全盘点
 只把"存在要不要动它这个决策"的项放进三灯；日常在用的正常应用、操作系统本身、海量零碎小文件不进三灯，归"系统及其他"。
 
@@ -496,3 +495,4 @@ modules: SI,EI
 - **r1587A-5** 受保护文件被误归因为“所有权变更”——恢复冲突要按真实原因分类（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224285）；逐串命中 `workspace restore blaming an ownership change when a missing checkout leaves local files protected` / `Restore still won't overwrite those files`）→ 全文见 references/knowledge-base.md §r1587A-5；本行仅留路由。
 - **r1598A-3** 写超存储上限时回报占用最大的前 10 项（名字+大小），让 agent 自己删再重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #214619）；逐串命中 `names and sizes of up to ten of the largest saved entries / exceeds the session storage limit / 1 MiB per session and 256 KiB per value`）→ 全文见 `references/knowledge-base.md` §r1598A-3；本行仅留路由。
 - **r1598B-5** 长转写分批小批落盘；单条仍超存储上限就跳过并告警继续，不能因一条超限中断整次保存（来源：openclaw releases 2026.12.17 §Models and Providers（PR #228385）；逐串命中 `Saves long Codex transcripts in smaller batches / skips it in chat history, logs a warning and continues`）→ 全文见 `references/knowledge-base.md` §r1598B-5；本行仅留路由。
+- **r1598C-4** 迁移后目标库又被替换过，清理预览要标记原库保留待人工核验，不能照常当旧副本删（来源：openclaw releases 2026.12.16 §Updates and Maintenance（PR #225540）；逐串命中 `flag originals to keep for manual verification if the destination database has been replaced since migration`）→ 全文见 `references/knowledge-base.md` §r1598C-4；本行仅留路由。

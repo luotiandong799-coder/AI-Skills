@@ -468,3 +468,10 @@
 - **★判据：批量落盘要「小批 + 单条失败不拖垮整批」**——① 大批写入会长时间占锁或占内存，顺带拖慢别的会话；切小批把影响面摊薄；② 单条超限是**数据问题**不是**系统故障**：跳过这一条、留警告、继续处理其余，不能整次保存失败；③ 存不下时要**给用户一个可见的替代通知**（「这条没存下」），别让更新静默消失。
 - **★配套**：与 §r1598A-3（写超会话存储上限时回报占用最大的前 10 项）分工：那条管**交互式写入被拒后的可操作账本**；本条管**后台批量落盘**的分批与跳过策略。
 - **提升层**：工具（存储写入策略）/ 工作流（部分失败继续 + 可见告警）。触发词：smaller batches、exceeds storage limits、skips it in chat history、logs a warning and continues、storage notice。
+
+## r1598C-4 · 迁移后目标库又被替换过，清理预览要标记原库保留待人工核验，不能照常当旧副本删（来源：openclaw releases 2026.12.16 §Updates and Maintenance（PR #225540）；逐串命中 `flag originals to keep for manual verification if the destination database has been replaced since migration`）
+
+- **事实**（#225540）：数据库清理的**预览**现在会在**迁移之后目标库又被替换过**时，**标记出应保留的原库（originals）供人工核验**，而不是照常当作可清理的旧副本。
+- **★判据：「迁移已完成」不是「原库可删」的永久凭证**——① 目标库后来被替换或回滚过，原库可能已是唯一可信副本；② 清理**预览**就要把这类 originals 标成「保留待人工核验」，别等删了才发现；③ 判断依据是「迁移后目标库有没有变过」，不是「迁移记录存在过」。
+- **★自查**：任何备份或迁移清理脚本，比对「迁移时间点之后目标库是否被替换或重建」；是则原库降级为待人工核验。
+- **提升层**：工作流（备份清理前置核验）/ 工具（清理预览）。触发词：cleanup preview、originals to keep、manual verification、destination database replaced、migration。
