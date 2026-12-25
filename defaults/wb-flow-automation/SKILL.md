@@ -1,7 +1,7 @@
 ---
 name: wb-flow-automation
 description: 指导 n8n/Make/Pipedream/Activepieces/Dify 等事件驱动工作流的可靠搭建、报错排查、并发队列与迁移。适用：搭定时/webhook 自动化、配置限流与错误工作流、拆分或迁移低代码流程。不适用：本地多步代码规约（转 wb-spec-driven）或定时投递状态审计（转 automation-delivery-contract）。
-version: 1.32.15
+version: 1.32.16
 module: OI
 modules: OI,EI
 ---
@@ -434,3 +434,4 @@ modules: OI,EI
 - **r1608C-2** Workflow Web App 是离散任务 UI 非对话：按 Start 变量生成表单，单次结果有 Copy/Save/Feedback/More like this；Saved 项含原始 inputs+full outputs 且跨会话保留；More like this 开启后以 slight variations 重跑整条 workflow；Run Batch 每行一次执行、并行、失败标 error details（来源：Dify docs 2026-12-25 r1608-C 实拉 `publish/webapp/workflow-webapp.md` 6,450B `704b415cfe01`；逐串命中 `Each saved result includes the original inputs and full outputs` / `Saved results persist across user sessions` / `When you enable **More like this** in your workflow settings` / `The workflow runs again with slight variations`）→ 全文见 `references/knowledge-base.md` §r1608C-2；本行仅留路由。
 - **r1608C-3** App Features 前置与硬上限：TTS/STT 仅在工作区配默认语音模型后才出现在 Features 面板；Follow-up 自定义 prompt≤1,000 字符可调数量/措辞/长度；上传单文件 Images 10MB / Documents 15MB / Audio 50MB / Video 100MB；Citations 仅知识库引用时显示；OpenAI Moderation 用 AI credits 免费、用自己的 OpenAI Key 未配置则每条消息报错，Keywords 命中任一即回预设回复（来源：Dify docs 2026-12-25 r1608-C 实拉 `build/additional-features.md` 7,885B `52c5bdda1c3c`；逐串命中 `only appears in the **Features** panel when a default TTS model is configured` / `custom prompt (up to 1,000 characters)` / `Images: 10 MB` / `Video: 100 MB` / `Without it, each message fails with an error instead of a reply`）→ 全文见 `references/knowledge-base.md` §r1608C-3；本行仅留路由。
 - **r1609C-2~3** Horizon 信息简报分档：每条只路由一个 Profile（四文件定义 match/analysis/enrichment/输出块），threshold 0–10、topic_dedup 档内、全局配额在过滤去重后；块级 tools 必须显式声明、引用须来自真实工具返回；history_search 本地 BM25 按简报日期窗口、每项一次跨语言共享、最多3候选×500字符、候选非关系证明（来源：Thysrael/Horizon `docs/profiles.md` 3,836B，2026-12-25 r1609-C 实拉；逐串命中 `each item is routed to one profile` / `Unknown tools are rejected` / `local BM25 ranking` / `Results are candidates, not proof of a relationship`）→ 全文见 `references/knowledge-base.md` §r1609C-2~3；本行仅留路由。
+- **r1611A-3** 看板驱动 agent 任务状态机：四列 todo/doing/review/done 由服务端流转；进 doing 且无活会话→按卡片 workspace 开新聊天，失败退回 todo+error；首条任务带 `[Board context]` 标记（卡片/看板/列/其他未结卡片/可用的 `alma board` 命令），聊天停 4 秒→review+lastReply，blocked 留 doing 且 needsYou，done/todo 只由人或主 agent 设；auto-run 按 parallel 槽位补 todo，新板默认 5、0 手动；附件先上传暂存再随卡片 attach 认领（坏 id 整单 400 不变），保证自动开工前文件已到；gather 先由宿主按 pane 确定性建卡再由 agent 改写标题正文（来源：alma docs/board.md，25,133 B，r1611-A 经 GitHub MCP 实拉；逐串命中 `Upload first, then claim` / `held 4 s` / `only ever set by a person` / `BOARD_CONTEXT_MARKER` / `gatherPrompt`）→ 全文见 `references/knowledge-base.md` §r1611A-3；本行仅留路由。

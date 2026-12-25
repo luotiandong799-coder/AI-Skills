@@ -1,7 +1,7 @@
 ---
 name: wb-tool-governance
 description: 设计工具调用执行管线（pre/post-execute）：守卫单调只降不升、一次性放行、参数不可改写与结果替换机密边界。适用：自研工具/钩子/审批链或排查「插件打架致拦截失效」。不适用：写通用代码规范（转 rule-gate-authoring）或单技能发布（转 skill-hardline-and-curator）。
-version: 1.23.21
+version: 1.23.22
 agent_created: true
 module: EI
 modules: EI,TI
@@ -467,7 +467,6 @@ modules: EI,TI
 - **提升层**：工具（工具参数设计）／工作流（人机分工填参）。触发词：fromAI、参数交给模型、key 是提示、defaultValue、type、半自动填参。
 ## r1572A-4 · 通道自己也是一个"可写配置面"和一个"可冒用身份"（来源：docs.openclaw.ai `gateway/config-channels/workplace-chat`，1,071 词，2026-12-24 r1572A 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572A-4。要点：`postAs: "user"` 以授权者身份发言并读取（凭据换 `userToken`，审计须标"发言主体是人"）；`joinIntro` 进放行频道读最多 100 条再播报；`configWrites` 默认 true＝聊天平台可改配置；覆盖优先级 频道>账号>全局；无回复线程时 `progress` 只出最终答案。**提升层**：工具（通道权限面清单）／可复用 Skill（通道即可写面）。触发词：postAs user、joinIntro、configWrites、频道级压账号级。
 ## r1573C-4 · 审批落在发起处、新发现对象默认待批、策略钩子须拿可信请求者身份（全文见 `references/knowledge-base.md` §r1573C-4，本行仅留路径）
-
 ## §r1576B-4 · 审批旁注只引导不改参数；参数披露按渠道分级（全文见 `references/knowledge-base.md` §r1576B-4，本行仅留路由）
 
 - 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it` / `Shows MCP argument values in Control UI approval details for Codex and keeps both ends of long shell commands visible. Channel and push summaries still show only argument names for MCP calls`）：① 审批旁的说明是**引导**（准/不准之后该怎么办），**不得被当成参数修改**——真正要改参数就应重新发起一次审批；② 旁注**对能看该会话的所有人可见**，写之前按"群聊可见"标准约束；③ 参数披露分渠道：端内审批页显示参数值以便判断，**渠道/推送摘要只显示参数名**，避免把敏感值推到弱管控通道；④ 走 worker 或后续跟进的审批不支持旁注，别承诺。**提升层：工具（审批面）／工作流（人工介入设计）**。
@@ -498,3 +497,4 @@ modules: EI,TI
 - **r1600C-9** 迁移后凭证作用域与 API 身份都变了：All Knowledge Bases 键自动覆盖新库、受限键不覆盖，代码必须改用新库自己的 API 与新 ID（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `A key created for **All Knowledge Bases** also reaches the agent knowledge base, while a scoped key doesn't` / `your code has to call the agent knowledge base's`）→ 全文见 `references/knowledge-base.md` §r1600C-9；本行仅留路由。
 - **r1609A-1~3** 语言级代码沙箱 Monty：VM 无宿主能力、仅三条 opt-in 注入面；worker 空环境启动+逐帧当不可信输入+按信任域复用；资源上限分桶且内存/时间超限后必须丢弃 session（来源：Pydantic Monty 官方文档 concepts/security、concepts/resource-limits，2026-12-25 r1609-A 实拉；逐串命中 `language-level sandbox` / `no ambient authority` / `external_lookup` / `empty environment` / `max_checkouts_per_worker` / `max_memory`）→ 全文见 `references/knowledge-base.md` §r1609A-1~3；本行仅留路由。
 - **r1610C-2** Lead 模式硬门禁：Alma 会话直接收权（Bash 仅 alma+文本过滤）；外部 Claude Code/Codex 用 PreToolUse 钩子按 HERDR_PANE_ID 查 leads/panes 映射，无映射即惰性放行，deny 打印理由 exit 2，Alma 不可达 fail-open；读工具放行，编辑/写入/MCP/subagent 全拒，PowerShell 按真实语法判（来源：alma docs/lead.md §Lead mode（herdr chats），r1610-C 实拉；逐串命中 `inert in every chat but those in lead mode` / `Alma unreachable → allowed (a chat is never stuck)`）
+- **r1611A-2** 插件 manifest 的 permissions 不是安全边界：安装即全部授予、未列项拒绝、显式 deny 保持拒绝，但只挡宿主 plugin API（context.*）；插件是宿主服务器进程里的普通代码，可直接用 Node fs/child_process/network，无沙箱（来源：alma docs/plugin-system-design.md §6.2/§14，33,438 B，r1611-A 经 GitHub MCP 实拉；逐串命中 `permissions gate the plugin API` / `granted when it is installed` / `ordinary code in Alma's server process`）
