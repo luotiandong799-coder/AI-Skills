@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: 用三条独立证据源与故障注入验证生成物（代码/脚本/文件）确实可用且验证器能检出错误，严禁有副作用验证。适用：check 生成结果、确认脚本能跑、验证改动通过。不适用：核实文案/数据来源真伪（转 vi-fact-verification）或仅做 PR 风格评审（转 wb-code-review）。
-version: 2.607.3
+version: 2.607.4
 agent_created: true
 module: VI
 modules: VI
@@ -423,3 +423,13 @@ modules: VI
 
 ## r1614B-1 · 目录身份摘要：排序+类型+精确名字字节的内容寻址；权限位另查，partial walk 不算身份（全文见 `references/knowledge-base.md` §r1614B-1；提升层：工具／工作流）
 - 要点：目录身份用 `rea-directory-tree` v1，对“类型字节+长度前缀路径字节+文件内容 SHA-256/符号链接目标字节”的排序记录做 SHA-256；mtime/属主/权限位与列举顺序不影响。空目录也入账、链接不跟随、设备不打开；非 UTF-8 名或任一成员读不到即 `root_digest.status=partial` 且没有目录摘要，`root_sha256` 只是已见子项的规范摘要、不能当身份。可执行位/读写位不入根摘要，必须单独比。
+
+## r1615B-1 · 视觉对照门禁：原始判决≠生效判决、收据绑哈希、强制放行要用户原话（全文见 `references/knowledge-base.md` §r1615B-1；提升层：工作流／工具）
+- 分数与硬伤分开：高分/重试/已有旧图都不能抵消缺区；`raw-report.json` 留原始判决，`report.json` 加 `rawVerdict` 与门禁真正用的 `verdict`，`gate.ok/reasons` 列全部阻断，`blocking:null` 表示无归属阻断不可给该区开健康证明。
+- 测量失败就写 `measurementsAvailable:false` 且不拿上一轮截图当当前证据；每次尝试清上一轮 raw/PNG/crops，被移除 region 不能留旧 crop；清理/写入失败一律关门，残余改名 `invalid-comparison-*` 并记隔离 manifest（不跟 symlink）。
+- 收据 SHA-256 绑资产字节+region+comp，任一改动即失效；PNG 能解码不等于 plate 有效；资产通过后仍查渲染在场；`--force --reason` 必须直接引用用户对对照权威的降级授权，泛泛委托不算，解析器不能认证引文须调用方保留真实答复。
+
+## r1615B-2 · Agent 配置 apply/undo 是写前事务：漂移即冲突、共享资源按 claim 计数（全文见 `references/knowledge-base.md` §r1615B-2；提升层：工具／工作流）
+- 账号根显式传、不从项目猜；缺 server / `features.hooks=false` / 人改过 approval 模式分别 `server_missing`/`hooks_disabled`/`approval_drift` 拒；`/hooks` 与 folder trust 只报告不代答。
+- 指令块被改过：undo 留原地报 conflict，apply 要覆盖非上次写且非本次请求的块→写前 `instruction_drift`；无 journal 但磁盘仍有本安装块/hook 条目→`journal_missing`，全无才 `removed:false`。
+- 多账号共享物理文件按 claim 计数：文件仍等于上次写且无其它 claim 才还原原字节；共享 MCP server 最后一个 claim 释放才删。写用同目录独占 temp+fsync+hash 复核+原子 rename+写后验证；写前事务让 `recover` 只回滚仍在 before/after 态的目标，变了就报 conflict。`list` 只读无锁且不带路径/命令/账号根/正文。

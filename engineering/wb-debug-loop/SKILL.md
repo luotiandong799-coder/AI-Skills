@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: 按「复现→最小化→假设→观测→修复→回归」纪律定位 bug、报错、性能回归、内存泄漏与静默失败根因。适用：崩溃/白屏/500/超时/卡顿/stack trace 排障。不适用：写码前需求规约（转 wb-spec-driven）或批量任务零省略执行（转 wb-execute-discipline）。
-version: 1.471.14
+version: 1.471.15
 agent_created: true
 module: RI
 modules: RI,TI
@@ -415,3 +415,8 @@ modules: RI,TI
 
 ## r1614B-2 · 失败分类只信 `failure_kind` 与 `retry_class`：不解析人话，不改请求就别重试（全文见 `references/knowledge-base.md` §r1614B-2；提升层：工具／工作流）
 - 要点：`details.failure_kind` 是主机器标识，`code` 只是粗类；`unrecognized`/`unsupported`/`malformed`/`truncated` 都归 `unsupported_target` 但处置不同，必须看 kind。`retry_class` 三值：`never`（不变请求无望）、`same_call`（退避重试）、`change_first`（必须改请求/输入/权限）；`retryable` 仅当 `same_call` 为 true。`partial` 是投递/解码截断，`truncated` 专指目标字节自身提前结束；MCP 目标失败永远是 `tools/call` 的 `isError: true` 结果，不是 JSON-RPC 错误。
+
+## r1615B-3 · 设置改了不生效先读 revision/source/pending_restart：覆盖状态≠数值、被拒批次不部分生效（全文见 `references/knowledge-base.md` §r1615B-3；提升层：工具／工作流／可复用 Skill）
+- `update_analysis_settings` 是原子 `changes` 批（set/reset），`expected_revision` 是可选 CAS；冲突、重复键、校验失败都在发布快照前拦下，`a rejected batch cannot partially apply`；无变化的写不推进 revision，但把 override 设成与 launch 相同的值仍把 `source` 变 `runtime` 并推进 revision（reset 反之）。
+- `update_mode` 决定现在改有没有用：`runtime` 改当前值；`restart` 本进程沿用启动值；`parameter` 只能改 per-call 参数（抬 runtime 默认压不过显式参数）。`source` 不可因值等于默认就猜。
+- `pending_restart` 只对已接受配置值有意义：值是当前进程在用的→false；被拒配置、非法 launch 且无 override→省略；设有效 runtime override→false，reset 回非法 launch→再省略。一次 CLI 调用结束后作用域投影为 `rea-invocation`/`next_invocation`。
