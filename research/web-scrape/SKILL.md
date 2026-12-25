@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取公开网页并清洗为 Markdown、纯文本、HTML 或结构化 JSON，支持列表字段提取与批量采集。适用：读取/抓下指定 URL 或公开站点内容。不适用：需登录/付费墙/验证码页面（转 browser-automation）或社媒平台全网调研（转 agent-reach）。
 module: KI
 modules: KI,OI
-version: 1.1.12
+version: 1.1.13
 ---
 
 # 网页抓取
@@ -444,3 +444,6 @@ python -c "import trafilatura" 2>&1 || echo "L1 不可用：先按第六节装�
 
 ## r1615A-2 · 网页清洗的删改判据：冗余标签四条件齐才删、表格 covered cells 留空槽位、图表不从像素推数；盲评只认首跑（全文见 `references/knowledge-base.md` §r1615A-2；提升层：工作流／工具／可复用 Skill）
 - 要点：冗余 benchmark 标签行须同时满足 presentation signal + 标签匹配 + 尾部空单元格 + 下一行有数据才丢；重复数据行与真空白行保留。跳过 controls / inactive panels / hidden UI copies，保留 active testimonial 与分隔的流式段落；删推荐旁读 aside，链接只包图片并留 caption。表格从共享 row/cell records 渲染；HTML 留 scope/caption/sections/spans，Markdown 为 covered cells 留空槽位；接受 ARIA table/row/cell roles，CSS grid 仅在行宽一致且有表头证据时当表。图表用 descriptions/axes/series/point labels，绝不从像素位置推数字。请求 Markdown/HTML 与纯文本可能选不同区域，`isArticle:false` 也可能有可读 `bodyText`；评测 manifest 先定死，通过线 ≥0.90 normalized token F1，只有首次 run 算盲评；feed 22 条空 byline 不能证明页面无作者。
+
+## r1616B-1 · 富文本抽取按“复用目的”选字段：代码缩进、公式空位、线程去重与 HTML 边界（全文见 `references/knowledge-base.md` §r1616B-1；提升层：工具／工作流／可复用 Skill）
+- 要点：复制代码用 `codeBlocks`，原链接/原缩进用 `html` 或结构化字段；Markdown 预览会把 brace-delimited 语言的 leading tabs 展开到 4 列（行内 tabs、未标语言、Make/Python 保留字面 tabs）。无原 TeX 时 MathML 保留空操作数位（空下标+上标 2 → `x^{2}`）与矩阵列位。X 线程按 status ID 去重、引用帖保留自己的 attribution/timestamp/media，重复文本但不同 ID 仍分开。alternate chart panels 读 `doc.charts`；页面输出按不可信处理，提取器不跑脚本不抓媒体，纯客户端内容取不到；`--strict-markdown` 仍 43/250 失败。

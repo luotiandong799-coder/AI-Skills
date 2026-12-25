@@ -3,7 +3,7 @@ name: ei-reliability
 description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
 module: EI
 modules: EI,VI
-version: 3.91.33
+version: 3.91.34
 ---
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
@@ -498,3 +498,6 @@ version: 3.91.33
 - **r1600C-3** 停用外援是可逆的停新闸：新调用与在飞节点失败但已发出的任务可继续跑，重启用不必重新发布（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Until you enable it again, its nodes fail in published apps and in runs already under way` / `Tasks already sent can keep running` / `Once you enable it again, its nodes work as before, with no need to republish`）→ 全文见 `references/knowledge-base.md` §r1600C-3；本行仅留路由。
 - **r1600C-5** 知识库请求到限流后 agent「带空结果继续」而不是失败：这是静默降级为无检索作答（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Each search counts toward it, and once it's reached, the agent carries on without the results instead of failing`）→ 全文见 `references/knowledge-base.md` §r1600C-5；本行仅留路由。
 - **r1602C-5** 校正 Code 节点输出上限：现行官方表为 String 400,000 字符、数字 ±9,223,372,036,854,775,807、小数 20 位、`object` 内嵌套对象 3 层（数组不计）、三类数组各 500 项；旧 r1025B 的 5 层/30/30/1,000 已过时并同步改正；沙箱阻止文件系统访问与系统命令，仅预装包可 import（集外运行时失败）（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/code.md；逐串命中 `3 levels (arrays don't count)` / `500` / `blocks file system access and system commands` / `Imports outside that set will fail at execution time`）→ 全文见 `references/knowledge-base.md` §r1602C-5；本行仅留路由。
+
+## r1616B-2 · 长流程日志契约：`needs_input` 要证据、无人值守禁问、进度绑 `graph_revision`（全文见 `references/knowledge-base.md` §r1616B-2；提升层：工具／工作流／可复用 Skill）
+- 要点：append-only `plan`/`status`/`note`；只有 `done` 解锁依赖，等外部任务保持 `started`。`needs_input` 只给查找后仍缺的必要数据/权限、不可逆外部效果的选择、明确人工动作，必须附阻塞操作/证据/尝试/确切输入/为何默认方案不行；请求工具等约 4 分钟，未答保留 Inbox 1 天。automation 与其 workers（含嵌套）写 `needs_input`/发起提问被 `unattended_input_not_allowed` 拒，只能授权内决定或标 failed 继续独立工作。`graph_revision` 绑定状态与重规划；`step_not_ready` 拦依赖未 done；重试写幂等；限额 100 步/32 KiB/note 4 KiB/条 16,383 B/10,000 条（`journal_full`）。

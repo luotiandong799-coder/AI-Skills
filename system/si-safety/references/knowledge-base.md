@@ -571,3 +571,11 @@
 - **落地取舍（P0/P1/P3 记录）**：成员监听是独立 listener（`0.0.0.0:<port>`，默认 23111，仅 `/api/team/*` + `/ws/team`），loopback 路由一行不改，member token 到不了任何非团队路由；频道白名单是 `team_channels` 表（不在表里的线程对成员不存在）；member token 32B 随机、主机只存 sha256、撤销=删成员行即失效、历史署名保留；token 不进 renderer（`TeamClient` 代转）；工具调用上下文下 `submit` 只能 `--draft` 落成本机草稿，真提交仍要人按 Enter；`silent` 对成员是真沉默（@ 也不答），限频从 `team_audit` 在生成前先落行、按滚动一小时计数。
 - **判据/迁移**：要把工作交给另一个 agent/共享空间时，先画“哪里是主机、哪里是本机”；草稿与选择过程留在本机；跨边界只允许一次性提交；本机材料要么随提交物化，要么不带；连接只开单向，主机侧回调端口一律不开。
 - **判重**：`草稿不出机` / `单向连接` / `snippet 内容` / `member token` 全库 0 命中；`物化` 36 处为旧文其他语境；与 r1611A-1（客服零权限通道）分工：那条讲生成通道无工具，本条讲跨主机协作的提交边界。**提升层**：工作流（跨边界提交协议）／可复用 Skill（共享前检查表）／工具（独立 listener 与 token 作用域）。触发词：草稿不出机、单向连接、引用物化、append-only 提交、team_channels、member token hash。
+
+## r1616B-3 · 敏感工具结果不进持久历史：`persistInChatHistory:false` 的可见面/清理面与不可自动恢复边界（来源：GitHub `BuilderIO/agent-native` `README.md` SHA `1077113f82dcae8d060a5b00f106059854229f81` 与 `FRAMEWORK.md` SHA `320ebf3b8970edbf7c0a850f42d9840a6a53480b`，2026-12-26 r1616-B 经 GitHub MCP 实拉；逐串命中 `persistInChatHistory` / `persistInBrowser` / `private-turn` / `PersistInChatHistory` 全库 0）
+
+- **实时可见与持久落盘按字段分离**：action 设 `persistInChatHistory: false` 后，当前 model invocation 仍收到工具结果，live tool calls 与当前 UI 保留值；但 durable chat、trace、audit payload 不写该工具的输入/结果。可见 assistant prose 仍入聊天历史（可能引用数据）；private-turn prose 不入 trace 并做 sanitized model history；后续请求走脱敏线程历史。浏览器缓存另设 `persistInBrowser: false`。
+- **投影不可用是重试信号**：private turn 的脱敏投影不可用时返回 retryable error；当前轮模型调用正常。private turn 还跳过 Context Xray transformation 与 manifest persistence。→ 判据：隐私过滤失败要显式报错，不能静默降级成“把原文写进下一轮”。
+- **审批**：private approval 保留不透明 server approval ID，参数校验由服务端 keyed；旧格式或服务端加密 key 轮换前建的 pending approval 必须重新批准。→ 判据：脱敏不能丢审批身份；key 轮换要使旧 pending 失效。
+- **中断恢复不可越过的线**：已 dispatch 过 private tool 的中断轮次，无法安全重建被省略的输入/结果，自动恢复必须停下并要求新开一轮；若只是停在审批且未执行的 verified approval-only pause，仍可恢复。策略不追溯擦除历史记录（改设置前的旧记录不消失）。
+- **判重**：`persistInChatHistory` / `persistInBrowser` / `server approval ID` / `private-turn` / `Context Xray` 全库 0；与 r1110A（代码模式中间结果/PII 令牌化）和 r1579B（读权限≠外发权）分工：本条管**持久聊天/trace/audit 的字段级排除与中断恢复边界**，重叠 <25%。**提升层**：工具（持久化开关）／工作流（敏感轮恢复）／可复用 Skill（隐私验收清单）。触发词：persistInChatHistory、persistInBrowser、private tool、sanitized thread history、retryable error、server approval ID、approval-only pause、key rotation、Context Xray。

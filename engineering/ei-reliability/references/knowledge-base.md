@@ -3078,3 +3078,13 @@
 - **边界说明**：旧 r1025B 引用的自托管页 `SANDBOX_ENABLE_NETWORK` 开关未出现在本次云端 `code.md` 页；是否仍存在、默认值是否变化**未核实**，云端个人使用时不要依赖在 Code 内任意出网，联网取数优先走 HTTP Request 节点。
 - **提升层**：工具（输出上限、沙箱边界）／工作流（分批、依赖自检）。
 - 触发词：Code 节点输出上限 2026-12、嵌套 3 层、array 500、旧记 30/1000 过时、object nested 3 levels arrays don't count、blocks file system access and system commands、pre-installed packages、Imports outside that set fail、SANDBOX_ENABLE_NETWORK 未核实。
+
+## r1616B-2 · 长流程日志契约：`needs_input` 要证据、无人值守禁问、进度绑 `graph_revision`（来源：GitHub `omnigent-ai/omnigent` `docs/session-journal.md`，SHA `3191ac92c117754769397c06bb11bf5ac06036c4`，2026-12-26 r1616-B 经 GitHub MCP 实拉；逐串命中 `needs_input` / `unattended_input_not_allowed` / `graph_revision` / `step_not_ready` / `journal_full` 全库 0）
+
+- **append-only journal 三件套**：`plan`（name+steps 全图+version）、`status`（`started`/`done`/`needs_input`/`failed` + text，针对单步）、`note`（Markdown 首行摘要）。条目不可编辑，随会话删；fork 带日志前缀，side chat 从空开始；最新 plan 为当前版本，旧版留历史。
+- **状态语义**：只有 `done` 解锁后继依赖；等外部 PR/worker 时保持 `started`，不假 done；`started` 的 text 可省，其余必填。`needs_input` 只用于：查找后仍拿不到的必要数据/权限、未解决且不可逆的外部效果之间的选择、明确要求的人工动作；例行不确定、等 CI/job/worker 不算。
+- **`needs_input` 证据包**：写清被阻塞操作、证据、尝试次数、所需确切输入/动作、为什么默认或已授权替代方案做不了；先查已有授权并引用审批要求。`sys_workflow_request_input` 写状态并发 Inbox，等约 4 分钟；没答就结束本轮，问题保留在 Inbox/聊天（1 天后过期），回答或 dismiss 以 `[System: …]` 消息开启下一轮。
+- **无人值守硬闸**：automation 或其 worker（沿 parent 与 `created_by_session_id` 链、含嵌套 worker）调用 `sys_workflow_request_input` 或写 `needs_input`，会收到 `unattended_input_not_allowed`，且在落条目前拒绝；只能按用户授权决定，或把步骤标 `failed` 写 blocker 并继续独立工作。→ 判据：无人值守流程不能设计成“卡住等人回”。
+- **进度绑定重规划**：`graph_revision` 在 step ID/依赖变化或新 invocation 开始时更新；status 记录 revision；保存未变步骤保留 revision，重规划不丢进度；旧 plan 无 revision 时读时回退到最早未变位置。依赖未 done 时写状态会被 `step_not_ready` 拒绝。
+- **幂等与限额**：断线重试同一写请求会返回首次写入的条目，不重复追加；plan ≤100 steps、32 KiB JSON、name ≤80 字符；note ≤4 KiB；每条压缩后 ≤16,383 bytes；会话 journal ≤10,000 条，超了报 `journal_full`。
+- **判重**：`needs_input` / `unattended_input_not_allowed` / `graph_revision` / `step_not_ready` / `journal_full` 全库 0；与 r1616A-1（压缩边界）和 r1615B-3（配置 revision）同源不同面，重叠 <25%。**提升层**：工具（journal 状态机）／工作流（阻塞上报与无人值守）／可复用 Skill（长任务状态模板）。触发词：needs_input、unattended_input_not_allowed、graph_revision、sys_workflow_request_input、step_not_ready、journal_full、append-only journal。

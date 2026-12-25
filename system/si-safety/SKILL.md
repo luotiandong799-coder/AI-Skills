@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
-version: 1.68.3
+version: 1.68.4
 module: SI
 modules: SI
 ---
@@ -498,3 +498,9 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **r1610C-3** 倒后镜本机足迹账本：封闭 WAYPOINTS 枚举、MCP/skill/agent 名坍缩为家族名、不存提示词/参数/stdout；✓/!/? 三态只降不升、默认 ?；默认永不注入模型上下文；双栏 JSONL 冻结只导公开列；代码无上传通道；开链 60 分钟落 ?；定向征询本机匹配且绝不自动回报（来源：alma docs/rearview-design.md，r1610-C 实拉；逐串命中 `诚实回执` / `双栏账本` / `无上传通道` / `匹配与否绝不自动回报`）
 - **r1611A-1** 零权限通道：空工具集就是安全边界——独立生成通道无 tools/引用注入/记忆/技能，会话仅内存且关闭或闲置 30 分钟即毁，只能用户主动叫起；入站/出站拦截由本机确定性代码执行（出站与本地 DB 的真实 Provider API Key 精确比对+密钥形状，服务端拦），证据只经预览手动送；远程知识包启用前须 Ed25519 验签（来源：alma docs/support-bot-design.md，2,473 B，r1611-A 经 GitHub MCP 实拉；逐串命中 `空工具集就是安全边界` / `screenInbound` / `screenOutbound` / `ed25519 签名校验`）
 - **r1612B-1** 跨边界协作收件箱：草稿不出机（主机无读取成员本机线程路径）、提交只能 append-only、本机引用先物化成 snippet 否则拒、主机永不回连成员机（无反向 RPC/端口）；主机侧独立 listener+token 哈希+白名单表，成员 token 不进 renderer（来源：alma docs/team-workspace-design.md，22,538 B `705657c1`，2026-12-25 r1612-B 经 GitHub MCP 实拉；逐串命中 `草稿不出机` / `单向连接` / `指针必须在主机可解析` / `能力边界是白名单不是沙箱`）
+
+## r1616B-3 · 敏感工具结果不进持久历史：`persistInChatHistory:false` 的可见面/清理面与不可自动恢复边界（来源：GitHub `BuilderIO/agent-native` `README.md`/`FRAMEWORK.md`，2026-12-26 r1616-B 经 GitHub MCP 实拉；逐串命中 `persistInChatHistory` / `persistInBrowser` / `private-turn` 全库 0；全文见 `references/knowledge-base.md` §r1616B-3）
+- **实时可见 ≠ 持久落盘**：设 `persistInChatHistory:false` 后当前模型调用与 live UI 仍有值，但 durable chat/trace/audit 不写该工具的输入/结果；可见 prose 仍可能引用数据，private-turn prose 不入 trace 并走 sanitized thread history；浏览器缓存另由 `persistInBrowser:false` 管；不追溯擦除旧记录。
+- **失败与恢复**：脱敏投影不可用返回 retryable error（不是静默回退原文）；private turn 跳过 Context Xray / manifest persistence。已 dispatch private tool 的中断轮无法安全重建，自动恢复必须停下要新开轮；仅“停在审批未执行”的 verified approval-only pause 可恢复。
+- **审批**：private approval 用不透明 server approval ID + 服务端 keyed 参数校验；旧格式或加密 key 轮换前的 pending approval 必须重新批准。
+- **提升层**：工具（持久化开关）／工作流（敏感轮恢复）／可复用 Skill（隐私验收清单）。
