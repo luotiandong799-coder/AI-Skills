@@ -483,11 +483,7 @@ modules: MI,KI
 - **★因果归因只认单组件**：只有候选恰好等于现任 + 一个 `(kind,key,digest)`、其余组件字节相同，才把配对试验记作 `causal_attribution`；替换和多组件改动永不标 causal。campaign 级另预留 alpha 且禁止复用已暴露 fixture。
 - **提升层**：工作流（候选晋升与原子切换）／工具（配对试验账本）。触发词：outcome-gated promotion、ContextBundle、matched confirmation、false-promotion、negative_result、causal attribution。
 
-## r1554A-1 · 晋升配对门的 unscored 要按“谁失败”非对称处理：候选 unscored 拦截，现任 unscored 只剔分母不否决
-
-- **★别把“现任没跑成”当成“候选不行”**：配对差只统计双方均 graded 的对子（unscored 绝不记 0、绝不进分母）；现任在某 fixture 崩溃而候选正常完成时，只把该对剔出数值差分母并另记 `inc_unscored_cand_ok` 作为候选鲁棒性证据，**不得否决晋升**。实测基线在 S6/H4 崩溃、候选得 1.0，一刀切 `s_unscored==0` 误拒了筛选 Δ=0.761905（95% CI 下限 0.650139）的更优候选。
-- **★候选自身 unscored 才拦晋升，且设最小配对数**：候选侧任一 lane 出现 unscored 即判对应门不通过（实测 `agg2` 探针满分 1.0、held-out H4 遇 `'abc'` 崩溃，`heldout_cand_unscored_blocked=1` 被拒且 `active.json` 未动）；同时要求筛选 ≥4 个 graded 对、held-out ≥2 个 graded 对才允许过门，防 1 对定终身。
-- **提升层**：工作流（晋升门禁判定）／可复用 Skill（unscored 分流判据）。触发词：candidate unscored、inc_unscored、最小配对数、unscored 分母。
+- **r1554A-1** 晋升配对门 unscored 按谁失败非对称：候选 unscored 拦截、现任 unscored 只剔分母不否决（来源：见 references/knowledge-base.md §r1554A-1）→ 全文见 `references/knowledge-base.md` §r1554A-1；本行仅留路由。
 - **r1588C-3** 现行配置异常缩水又无历史可回滚时：保护最后好配置不被覆盖，警告要指向一份可用恢复副本（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Protects your last good configuration from being overwritten when the current file unexpectedly shrinks and no configuration history is available. / The warning points you to a usable recovery copy.`）→ 全文见 references/knowledge-base.md §r1588C-3；本行仅留路由。
 - **r1592B-1** 长对话分小页学：单条消息仍大到读不了就留 pending 标「Needs attention」，其余照常推进（来源：openclaw releases 2026.12.12 §Memory（PR #215216）；逐串命中 `across smaller pages / leaves that conversation pending / Needs attention and continues with others`）→ 全文见 `references/knowledge-base.md` §r1592B-1；本行仅留路由。
 - **r1593B-1** 先读用户点名的本地文件；已能回答就跳过技能与记忆搜索（来源：openclaw releases 2026.12.15 §Skills（PR #218043）；逐串命中 `Agents are now prompted to read local files you name first and skip unnecessary skill and memory searches when those files already answer your question`）→ 全文见 `references/knowledge-base.md` §r1593B-1；本行仅留路由。
