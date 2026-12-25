@@ -860,3 +860,19 @@
 - **★文件类型两道门**：Dify 只发 **PDF、TXT、MD、PNG、JPEG** 五类；其中还只发 Agent overview 页 **Default input formats** 覆盖的类型（按名称或 `image/*` 通配），**其他任何文件都会让节点失败**。从 User Input 文件字段来的文件，要把该字段的 **Support File Types** 限制为 Agent 接受类型。
 - **判据**：接入外部 Agent 前先对其 overview 的 Default input formats 对齐输入控件；Chatflow 记得显式插 `query`/`files`；接近 200 KB 先拆文件或压缩文本，别等节点失败。5 文件/单文档 15 MB/单图 10 MB/总计 30 MB 的传输上限见 r1602B-5，不重复。
 - **判重**：`Default input formats` / `PDF, TXT, MD, PNG, and JPEG` / `200 KB`（外部 Agent 语境）/ `what reaches the agent each turn is the task` / `insert query` 均 0；与 r1602B-5 的 A2A 请求契约（parts 顺序、contextId、5 文件限额）重叠约 25% 且限额不重述，与 r1603A-5/6 只共享 wait limit/预算边界。**提升层**：工作流（外部 Agent 节点接入）／工具（输入类型对齐与校验）。触发词：external Agent task 200 KB、200 KB variables、Dify can't answer agent、Chatflow insert query User Input、insert files、PDF TXT MD PNG JPEG、Default input formats wildcard image/*、Support File Types align、Any other file node fail。
+## r1607A-2 · Dify Text Generator 是单轮无历史应用：prompt 是唯一上下文，新建自动插入 paragraph 型 query 变量，API-based Variable 拉外部动态值，生成可存版本（来源：Dify docs 2026-12-25 r1607-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/build/text-generator.md` 10,437B `81b74ab3e1b3`；逐串命中 `Text Generators are simple single-turn apps` / `Since a Text Generator runs in a single turn with no conversation history, the prompt is the model's only source of context` / `a paragraph-type query variable is automatically inserted into the prompt when you create a new app` / `API-based Variable` / `Each generation is saved as a version` / `run up to 4 models simultaneously`）
+
+- **★Text Generator 不是 Chatbot**：单轮、无对话历史、无工具调用、无多步 workflow；prompt 是模型唯一的上下文来源，必须一次把背景、约束和输出格式写全，别指望“下一轮再补”。
+- **★新建就有 query 变量**：创建新应用时自动在 prompt 中插入 paragraph 型 `query` 变量，可改名或改类型；用户每次运行前填写，运行时替换 prompt 占位符。可用 **API-based Variable** 在运行时从外部 API 拉值（如实时天气、数据库记录）而不是让用户手填。
+- **★AI 改 prompt 是版本化试错**：Generate 可引用 `current_prompt` 并按 Ideal Output 示例改写，每次生成都保存为一个版本，可回滚；调试时 **Debug as Multiple Models** 最多同时跑 4 个模型对比。
+- **判重**：全库 `single-turn apps` / `no conversation history` / `API-based Variable` / `Debug as Multiple Models` / `Each generation is saved as a version` 均 0；与 A-1 的 Chatbot 历史上限互补（一个无历史单轮，一个有 500 条/2,000 tokens 窗口），重叠 <20%。**提升层**：工具（Dify 应用类型选择）／工作流（单轮 prompt 完整性检查）。
+- 触发词：Dify Text Generator、single-turn、无历史、query 自动插入、API-based Variable、Debug as Multiple Models、prompt 版本回滚。
+
+## r1607A-3 · Dify Document Extractor 格式与输出契约：EML/MSG、EPUB/VTT 可解析，VTT 同说话人合并，单文件 string / 多文件 array[string]（来源：Dify docs 2026-12-25 r1607-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/doc-extractor.md` 4,720B `4a317f4eaa88`；逐串命中 `EML and MSG files for email content extraction` / `EPUB books, VTT subtitles, JSON/YAML data, and Properties files` / `VTT subtitle files merge consecutive utterances by the same speaker` / `Single file input produces a` / `Multiple file input produces an` / `The output variable is named`）
+
+- **★输入类型决定输出类型**：Single File 输入 → `string`；Multiple Files（数组）输入 → `array[string]`，每个元素是一份文件的正文；输出变量名固定为 `text`。→ 判据：下游 LLM/Template 引用前先确认是单文件还是多文件，否则把 array 当 string 用。
+- **★常见办公/字幕格式已经内建**：TXT/Markdown/HTML、DOCX/DOC/ODT、文本型 PDF、Excel/CSV（转成 Markdown 表格）、PPT/PPTX、EML/MSG、EPUB、VTT、JSON/YAML、Properties；图片/音频/视频这类二进制内容不走此节点，需专用处理工具。
+- **★VTT 字幕会按说话人合并连续的同一说话人语句**：多行字幕进来不一定逐行对应多个 chunk；做逐句分析前要按合并后的文本重新切分。
+- **判重**：全库 `Document Extractor` 旧条未见这些格式与返回类型细节（`VTT subtitle files merge consecutive utterances` / `array[string]` / `EML and MSG files` 均 0）；与既有文件解析/知识库上传条重叠约 25%，增量在**节点级返回类型与字幕/邮件格式契约**。**提升层**：工具（Dify 文件预处理节点）／工作流（文件输入下游类型校验）。
+- 触发词：Document Extractor、EML/MSG、EPUB/VTT、VTT 说话人合并、array[string]、text 输出变量、Excel 转 Markdown。
+

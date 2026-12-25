@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: 聚焦输入侧上下文（源材料→模型）：摘要长日志/大文档/长输出且保留关键错误、数据与步骤，窗口将满时四步降级。适用：长命令输出、大文件或历史对话需压缩注入。不适用：输出侧压废话（转 wb-max-token-saver）或 DSH 会话成本审计（转 session-context-audit）。
-version: 4.111.0
+version: 4.111.1
 module: CI
 modules: CI
 ---
@@ -497,3 +497,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1599A-4** 手动压缩时内部钩子点到缺失或他分支消息，不得因此裁掉最近消息（来源：openclaw releases 2026.12.12 §Memory（PR #201841）；逐串命中 `Prevents manual compaction from dropping recent messages from the model’s context when an internal hook selects a missing message or one from another chat branch.`）→ 全文见 `references/knowledge-base.md` §r1599A-4；本行仅留路由。
 - **r1599C-5** 排队中的 follow-up 发送前重取最新编辑；超限先丢可选本地文件注记，保住正文与必需远端路径（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218310）；逐串命中 `Fixes queued Codex follow-ups missing edits made while waiting for permission to send.` / `Codex also drops optional local file notes when they alone would push a batch over the limit, keeping your messages and required remote paths.`）→ 全文见 `references/knowledge-base.md` §r1599C-5；本行仅留路由。
 - **r1600B-8** 换推理模型不会重做已升级文档：旧索引保留当时默认模型构建的产物，直到重新索引（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `If you change the reasoning model later, the upgraded documents keep what the workspace default built until you re-index them` / `check that the workspace default is the one you want before you upgrade`）→ 全文见 `references/knowledge-base.md` §r1600B-8；本行仅留路由。
+- **r1607A-1** Dify Chatbot 对话历史硬上限 500 条或 2,000 tokens（超限先丢最旧），变量值可中途修改并立即影响 prompt：长对话别把关键状态押在聊天历史上（来源：Dify docs 2026-12-25 r1607-A 实拉 https://docs.dify.ai/en/cloud/use-dify/build/chatbot.md 9,010B `0ceab2329241`；逐串命中 `Chatbots keep up to 500 messages or 2,000 tokens of history per conversation.` / `If either limit is exceeded, the oldest messages will be removed to make room for new ones.` / `Users can also update variable values mid-conversation, and the prompt will adjust accordingly.`）→ 全文见 `references/knowledge-base.md` §r1607A-1；本行仅留路由。

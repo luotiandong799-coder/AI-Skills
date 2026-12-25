@@ -13444,3 +13444,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★判据：派生内容（摘要/章节/索引）钉在构建时的模型上，改配置指针 ≠ 重算**——① 切换默认模型只影响之后新构建/重新索引的文档，存量不自动重做；② 大库批量升级/迁移前先定好工作区默认模型，否则要么忍受旧模型产物，要么全量付费重索引；③ 需要换代时按需逐篇 re-index 并比较质量，不要以为保存了新模型就全库生效；④ 与 embedding/rerank 模型缺失会自动回退工作区默认同类：升级前确认三者默认都正确。
 - **★反面**：升级后才把默认模型换成更强的 → 以为全库升级了，实际上百万字文档仍是旧模型构建；或升级时默认模型配错，事后只能全量重索引烧一遍 token。
 - **提升层**：工作流（模型换代与重索引策略）／上下文质量（检索前置产物）。触发词：reasoning model、workspace default、until you re-index、built、升级前检查。
+## r1607A-1 · Dify Chatbot 对话历史硬上限 500 条或 2,000 tokens（超限先丢最旧），变量值可中途修改（来源：Dify docs 2026-12-25 r1607-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/build/chatbot.md` 9,010B `0ceab2329241`；逐串命中 `Chatbots keep up to 500 messages or 2,000 tokens of history per conversation.` / `If either limit is exceeded, the oldest messages will be removed to make room for new ones.` / `Users can also update variable values mid-conversation, and the prompt will adjust accordingly.`）
+
+- **★Chatbot 的历史窗口是硬上限**：每个会话保留最多 **500 条消息或 2,000 tokens** 历史，任一上限先到就删最旧消息腾位置；这不是可调参数。→ 判据：简单 Chatbot 上没有“先攒长历史再总结”的余地，关键状态放知识库或变量、别只靠聊天记录。
+- **★变量不是开场快照**：用户可在对话中途改变量值，prompt 会随新值调整；不要把变量值当成开场时定死的配置，也别把中途更新当成新会话。
+- **判重**：全库 `500 messages` / `2,000 tokens` / `update variable values mid-conversation` 均 0；与既有“上下文预算按窗口触发压缩”是通用原则，本条是 Dify Chatbot 的**具体硬上限与截断顺序**，重叠约 20%。**提升层**：工作流（会话历史预算）／可复用 Skill（Dify Chatbot 设计约束）。
+- 触发词：Dify Chatbot、500 messages、2,000 tokens、oldest messages removed、变量中途修改、历史硬上限。
+
