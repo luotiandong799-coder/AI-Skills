@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.33
+version: 1.31.35
 module: OI
 modules: OI,EI
 ---
@@ -421,3 +421,5 @@ modules: OI,EI
 - **r1603B-2** Dify 自定义端点只有 moderation / external_data_tool 两类：POST JSON + `Authorization: Bearer {api_key}`；保存配置时发 `point=ping` 必须回 `{"result":"pong"}`；Dify 访问不到内网要先公网隧道（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/api-extension.md 8,866B `182e882c9269`；逐串命中 `moderation` / `external_data_tool` / `"point": "ping"` / `"result": "pong"`）→ 全文见 `references/knowledge-base.md` §r1603B-2；本行仅留路由。
 - **r1603B-3** 外部数据工具 `app.external_data_tool.query`：`tool_variable` 指明调用来源，`inputs` 为用户变量，`query` 非会话应用为 null；响应必须 `{"result": "<字符串>"}`（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/external-data-tool-api-extension.md 2,575B `8a2be2859ada`；逐串命中 `tool_variable` / `"result": string` / `string | null`）→ 全文见 `references/knowledge-base.md` §r1603B-3；本行仅留路由。
 - **r1603B-4** Cloudflare Workers 部署 Dify 自定义端点：`TOKEN` 走环境变量且 `wrangler.toml` 不入库、Dify 填 endpoint 不能漏路径、BearerAuth + zod 校验 `point` 白名单；`npm run dev` 本地调、`wrangler tail` 看线上日志（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/cloudflare-worker.md 5,470B `13ebca5cc019`；逐串命中 `do not commit wrangler.toml` / `not to omit the` / `wrangler tail`）→ 全文见 `references/knowledge-base.md` §r1603B-4；本行仅留路由。
+- **r1603C-1** Agent Knowledge Retrieval 命中的知识库图片只以文本到达下游（caption/alt text/OCR 文本），原图文件不传递；需要原图要另配文件输入/图片节点（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md 6,193B `25e83929ced6`；逐串命中 `reach later nodes only as text` / `The image files themselves aren't passed on`）→ 全文见 `references/knowledge-base.md` §r1603C-1；本行仅留路由。
+- **r1603C-2** Agent Knowledge Retrieval 无命中仍成功、返回空 `result`；禁止无依据作答时必须在 LLM 前加 IF/ELSE 判 `result` 为空并分流（节点自身不报错）（来源：同上 `nodes/knowledge-retrieval-v2.md` 6,193B `25e83929ced6`；逐串命中 `The node still succeeds when no content matches` / `returning an empty` / `add an IF/ELSE node` / `check whether`）→ 全文见 `references/knowledge-base.md` §r1603C-2；本行仅留路由。

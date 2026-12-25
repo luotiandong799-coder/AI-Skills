@@ -750,3 +750,10 @@
 - **判据**：部署前查三件事——secret 没入库、endpoint 带路径、point 是白名单枚举；线上排障先 `wrangler tail`，别靠猜测。
 - **判重**：`wrangler tail`、`do not commit wrangler.toml`、`c.env.TOKEN` 全库 0；与前两条（协议/工具载荷）重叠约 25%，本条为部署安全与排障层。
 - **提升层**：工具（Serverless 扩展部署）／可复用 Skill（公网 webhook 安全清单）。触发词：dify-extension-workers、wrangler.toml not commit、c.env.TOKEN、not omit endpoint path、wrangler tail。
+
+
+## r1603C-1 · Agent Knowledge Retrieval 命中的知识库图片到下游只剩文本：caption / alt text / OCR 文本，原图文件不传递（来源：Dify docs 2026-12-25 r1603-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md` 6,193B `25e83929ced6`；逐串命中 `Images found in the knowledge base reach later nodes only as text` / `their caption, alt text, or the text read from them` / `The image files themselves aren't passed on`）
+- **★检索返回值是“文本化结果”，不是原图**：从知识库图片命中的内容给后续 LLM 节点的只有 caption、alt text 或从中读出的文字（OCR），**图片文件本身不往下传**。因此“图里写了什么”下游还能答，“把这张图发到群里/再喂给视觉模型细看”做不到。
+- **判据**：需要真正图片文件的下游（发图/视觉复核/归档）必须另走用户上传变量或文件/图片节点，不能把 Knowledge Retrieval 的 `result` 当图片引用；下游也没有图片附件可拿。
+- **判重**：旧 r1173C 已落查询文本 16,000 字符、最多 4 图/10MB/32MB、10 库、任一库失败即停、合并 rerank、纯图不 rerank；本条仅补“返回内容降级为文本、原图不传递”，`caption, alt text` / `image files themselves` 全库 0，重叠 <20%。
+- **提升层**：工具（节点输出契约）／工作流（图文链路设计）。触发词：Knowledge Retrieval images only text、caption alt text、image files not passed on、原图不传递。

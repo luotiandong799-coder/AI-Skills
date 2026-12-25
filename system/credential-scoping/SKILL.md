@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.44
+version: 1.23.45
 agent_created: true
 module: SI
 modules: SI
@@ -497,3 +497,4 @@ description: >-
 - **r1595B-3** 撤销设备访问要连带作废其媒体链接与插件读 cookie；网络层登录不等于管理与文件权限（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216815）；逐串命中 `Revoking a device’s access also retires its saved media links and plugin read cookies / Tailscale or trusted-proxy sign-in alone no longer grants administration or file access`）→ 全文见 `references/knowledge-base.md` §r1595B-3；本行仅留路由。
 - **r1596C-2** 密钥别放会话 worktree：worker 改 ignore 规则，能让先前被排除的文件下一轮进入派发范围（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224271）；逐串命中 `keep secrets outside the session worktree / Changes a worker makes to ignore rules can make previously excluded files eligible for the next dispatch, even if they stay private during the current one`）→ 全文见 `references/knowledge-base.md` §r1596C-2；本行仅留路由。
 - **r1597C-4** 收回设备的最后一个批准角色时，立即吊销其配对凭据，不等自然过期（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226165）；逐串命中 `Removing a device’s last approved role now revokes its matching setup credentials immediately instead of leaving them valid until they expire.`）→ 全文见 `references/knowledge-base.md` §r1597C-4；本行仅留路由。
+- **r1603C-3** Dify 模型供应商 key 池生命周期：Load Balancing 至少启用 2 把 key 才保存、重复添加高额度 key 可加权、切回单 key 保留负载均衡配置；自定义模型同名同类型挂到已有模型不建重复、删唯一 key 连模型删、移除模型仍留 key 可免重填重加、固定模型列表的 provider 无 Add Model（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/model-providers.md 7,041B `5a310152ddc1`；逐串命中 `at least two keys` / `Add a higher-quota or faster key more than once` / `Deleting its only key removes the model too` / `re-add the model later without re-entering its keys`）→ 全文见 `references/knowledge-base.md` §r1603C-3；本行仅留路由。
