@@ -479,3 +479,203 @@
 - **★进度不续命、静默不算结束**：单轮默认 48 小时（`0` 为无限），"有进展"**不延长**上限，无限轮只在完成/失败/Stop 时结束；`/btw` 侧问 10 分钟、控制请求 60 秒；工具超时只给执行体一个错误、轮次继续。→ 判据：长任务按"步骤预算"排，别指望"一直在动就不会被砍"；判完成只看交付物，别把"没报错"当结束。
 - **★存不下也要先给答案，否则按超时算**：结束若 2 分钟内没存完但最终答案完整 ⇒ 仍算交付成功；**答案不完整才记超时**。Stop 无法确认已停时先查原状态、再重做有副作用的工具（与 r1542A-1 同一纪律落在结算层）；重试默认一次，且仅限本地 stdio 且什么都没发出、什么都没改。
 - **判重与提升层**：`progress doesn't extend`、"静默≠完成"、"答案完整即成功" 全库 0 命中；与 r1540A-1（重试可重试性分界）分工：那条管**要不要重试**，本条管**超时与结算怎么算成功**。→ 工作流（时限与结算判据）／可复用 Skill（交付判据：答案完整 > 落盘完整）。
+
+## r1566C-1 · 定时自动化的能力面在"创建时冻结"，运行期取两条上限中更窄的那条（来源：docs.openclaw.ai `plugins/codex-native-plugins` 301,697 B HTML / 21,800 字正文，Scheduled automations 段，2026-12-23 r1566C 一手实拉；逐串命中 `the job records the app IDs and approval limits that were available` / `Scheduled runs use the narrower of those limits and your current policy` / `They never gain new apps or broader limits` / `an action must be allowed without a prompt both when the job was created and when it runs` / `An action that needs approval is declined` / `Access loss: a changed account or runtime, revoked app, narrower policy, or unavailable inventory stops app actions and reports how to restore access` / `toolsAllow: a finite list must match the creator's available tools` / `the create or edit is rejected and names the entry` / `to change a job's app limit, the original owner replaces toolsAllow`）
+
+- **★权限快照 + 当前策略取交集：**定时任务创建时**记录当时可用的 app 集合与审批上限**；每次计划运行都**取"当时快照"与"当前策略"的更窄者**，**永不因为策略放宽而获得新 app 或更宽上限**。→ 判据：**"我后来把权限开大了，定时任务就该跟着变大"是错的**——这正是权限蠕变的入口。快照是天花板，策略只能往下压。
+- **★无人值守的门槛是"两次都免审批"：**一个动作必须**在创建时与运行时都不需要提示**才能无人值守执行；**需要审批的动作直接被拒绝**，不是挂起等审批。→ 判据：设计"夜里自己跑"的任务，**必须先证明它全链路无需交互**；跑一半等人点确认＝没跑。
+- **★访问丢失要"停手 + 报恢复方式"，不要静默跳过：**账号或运行时变更、app 被撤、策略收紧、清单不可用——任一发生即**停止 app 动作并说明如何恢复**。→ 判据：定时任务失败的正确产物是**可执行的恢复指引**，不是"跳过这一步继续跑"。
+- **★工具白名单必须"可携带"，带不过去就拒绝创建：**有限 `toolsAllow` 必须与创建者可用工具**逐项对得上**；某个 app 工具名带不过去时，**创建或编辑被拒绝并点名该条目**（而不是悄悄丢一项）。改限额只能由**原 owner 替换**。→ 判据：**"少一条工具也算成功创建"是隐患**——任务会跑，但能力边界被静默砍掉。
+- **提升层**：工作流（无人值守准入、失败即报恢复）／可复用 Skill（"快照 ∩ 当前策略 = 实际能力"）。
+- **判重**：全库 `narrower of` 0 · `never gain new apps` 0；与 §r1512B-3（定时任务没跑的定位）分工：那条管**为什么没跑/没送到**，本条管**跑起来能用多大权限**，重叠 <15%。
+## §r1574C-2 · 追加型输出必须锚在"它所属的那一轮"，回复锚点只认原生消息 ID（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `anchoring streamed output to its original run interval` / `accepting only native om_ message IDs as reply anchors while keeping topic-root routing intact`；全文见 `references/knowledge-base.md` §r1574C-2，本行仅留路由）
+- 要点：① 流式/晚到的评述按**原始 run interval** 落位，不按到达顺序追加，否则老内容会插到之后的新输入后面；② 回复锚点必须是**原生消息 ID**（合成后台任务 ID 会发失败或串房间），且不能破坏话题根路由；③ 判据："这段输出来自哪一轮、该落在哪一段"——答不出就先记归属再渲染。**判词与 r1396C-2 分工**：那条管重试是否幂等，本条管**落位与锚点的归属**，重叠约 20%。**提升层**：工具（锚点校验）／工作流（跨轮消息归属）。触发词：run interval、锚点归属、合成 ID、话题根路由。
+
+## §r1575C-4 · 取消后的重试必须报"已取消"，重放前先查保留的待处理状态（全文见 `references/knowledge-base.md` §r1575C-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Fixes retries of a cancelled queued chat message falsely reporting delivery success instead of returning a cancellation error` / `OpenClaw now checks the retained pending-input state before replaying a cached response and requires a new message ID to send again`）：被取消的排队消息重试时**必须返回取消错误，不许报投递成功**；重放缓存响应前先查**保留的待处理输入状态**，且要**新的 message ID** 才能再发。判据：投递成功的前提是"这条消息真的被发出去了"，缓存命中不等于送达；同一 ID 的重放只能算恢复，不能算新发送。**提升层：工作流（投递确认）／可复用 Skill（消息重试判据）**。
+
+## §r1577C-2 · 自动装上的东西缺配置时应当"装好但停用"，且修复只对新装生效（全文见 `references/knowledge-base.md` §r1577C-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps newly auto-installed plugins disabled when required settings are missing so the Gateway can restart` / `This change does not repair existing installations or invalid settings`）：自动安装若默认启用，缺配置会让宿主起不来——**默认态必须是停用，配置齐全后再显式启用**。判据——**① 自动化的默认值是"装上但不生效"**；**② 启用是一个显式动作，且要在配置之后**；**③ 修复不回溯**：新策略只保护新装，存量安装与非法配置仍需人工处理，别以为升级就全修好了。**提升层：工作流（自动化默认态）／工具（安装-配置-启用三段式）**。
+
+## r1578C-1 · 部分确认的投递：重发前先对账「哪些已到」，已确认的分片不再重发
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.11`（4,483 词，2026-12-24 r1578C 一手实拉）；逐串命中 `Keeps split replies pending if a channel confirms only some parts` / `After a restart or reconnect, OpenClaw can check what arrived without resending confirmed parts` / `Fixes delivered messages reappearing in the Chat queue when older history finishes loading after a live update`）：分片投递的确认是**逐片的**，"部分成功"不是"失败"，也不是"成功"。判据——**① 把已确认分片标成不可再发**：重试只覆盖未确认的那几片，否则重复投递比漏发更难收拾（人看到两遍同一段）；**② 恢复后先对账再补发**：重启/重连时按投递记录核对"哪些已到"，确认过的分片从此不再列入待发；**③ 历史回放不得把已投递的消息塞回队列**——旧历史加载与实时更新交叠时，已发的消息会被误当待发（本条来源里的另一半修复正是这个），所以队列项的键必须是消息身份而不是"出现在历史里"。反例：整条重发、或按"当前队列里有什么"决定补发。**提升层：工作流（分片投递对账）／工具（投递记录键设计）**。触发词：部分确认、分片投递、重复发送、重连补发、队列回灌。
+
+## r1580C-3 只给“读已安装技能”权限就够跑技能，不必开通用文件访问
+- 要点（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `without general file access` / `Disabled skills stay unavailable`）：定时任务只要被显式授予“读已安装技能”，就能用技能指令与随附 `references`，**不需要通用文件系统权限**；被禁用的技能在这种授权下也不可用；命令行每成功读一次计一次用量。→ 判据：**给技能权限时按“技能包”授权，不按目录授权**——后者等于把工作区全开；禁用状态必须在读取层生效，不能只从列表里隐藏。**提升层**：工具（权限粒度）／工作流（按包授权）。触发词：read installed skills、without general file access、disabled skills、usage 计数。
+
+ · 投递目的地只许单一权威主体改写：非 owner 的私信不得改变保存的目标（来源：同上，逐串命中 `Keeps the saved reminder destination when someone other than the single configured Slack owner sends a direct message` / `An incorrect destination also stays saved until the owner sends a new direct message` / `Allowing everyone disables this protection`）
+
+- **★“谁来改路由”比“路由对不对”更要紧**：提醒/报告的保存目的地（哪个 DM、哪个频道）只允许**配置里的那一个 owner** 改写；其他任何人给机器人发私信，**都不能把它改成自己的会话**——否则任何人都能把通知流引到自己手上（信息外泄 + 原接收者静默失联）。
+- **★错误目的地也不自动纠正**：目的地一旦错了，仍保持保存，直到 owner 再次发私信为止。→ 判据：宁可继续发错，也不要被第三方“顺手修正”；发现错误应由 owner 显式改。
+- **★“允许所有人”是开关，不是默认**：一旦配置成 everyone，这层保护整体失效——所以它必须是一个显式、可审计的策略位，不能隐含在“谁先发消息谁被采纳”的实现里。
+- 通用化到 agent 场景：任何“从最近一次交互推断目标”的设计（报告发给谁、审批发给谁、会话绑哪个项目），都要有一个**权威主体**，其余输入只能读不能改。
+- **提升层：工作流（投递路由的权威归属）／工具（目的地写入权限）**。触发词：提醒目的地、owner、DM、路由改写、投递目标、策略开关。
+
+
+## r1582A-4 · 能力降级要写成矩阵：哪类消息能降、牺牲什么、哪类必须失败（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Routes Slack DMs with a custom name or icon to the app conversation so replies reach the agent instead of Slackbot` / `If Slack denies permission to open that conversation, unqueued text or block messages outside threads can still go directly to the recipient without the custom name or icon` / `The fallback keeps the sending account but does not guarantee delivery to the app conversation` / `Queued messages, thread replies and file uploads require the conversation` / `Other lookup errors stop the send` / [#208127]）
+
+- **★“降级处理”不是一句话，是一张三列表**：**消息类型**（未入队文本／块消息／入队消息／线程回复／文件上传）× **前提**（能否打开目标会话）× **代价**（丢身份定制／不保证落点／直接失败）。原文的降级只对“**未入队、且不在线程内的文本或块消息**”开放，且明确**丢掉自定义名与图标**、**不保证落到 app 会话**。
+- **★代价必须可见**：丢自定义名/图标要在日志或回执里写明，否则读的人以为仍是 bot 身份发的——**降级悄悄发生＝身份被冒名**。
+- **★有结构依赖的子类型不得降级**：入队消息、线程回复、文件上传**依赖“会话存在”这一结构**，缺了就失败而不是降级。→ 判据：**降级只对无结构依赖的消息开放**；把“能发出去”当唯一目标，会发出一份结构残缺的消息。
+- **★区分“权限被拒”与“查找错误”**：权限被拒 → 可降级（换投递路径）；查找错误（lookup 失败）→ **直接停发**，因为问题在“发现会话”这一环，降级只会把消息投给错的人。
+- **提升层**：工作流（降级矩阵）／可复用 Skill（投递降级判定）。触发词：降级矩阵、Slack DM、自定义图标、兜底路径、会话不存在、结构依赖。
+
+## r1584B-4 · 通知发送前要回源复核：已答、已取消、已替换、已过期的，一律不发
+
+（来源：docs.openclaw.ai/releases/2026.12.13（Messaging 段，已答/已取消/已替换/已过期的告警不再发条）；逐串命中 `Stops browser and linked chat alerts`／`answered, canceled, replaced or expired before the Gateway sent the alert`）
+
+- **实证**：问题与消息审批的提醒，在 **Gateway 真正发出之前**若已被回答、取消、替换或过期，仍然会弹出来；修法是发送前复核目标状态，已终态的不发。
+- **★判据**：**通知的价值是“还需要你处理”**，一旦待处理项已终结，通知就是负价值（打断、误导、消耗信任）。因此**告警的生成与投递必须解耦，并在投递前回源复核**。
+- **★四种失效态**：已答（不需要了）／已取消（不存在了）／已替换（有新版本，旧的别发）／已过期（时限过了）。四者都要在发送前查，不是只在生成时查。
+- **★落地**：①通知带**指向源的引用**（不是内容快照）；②投递前用引用回查状态，非待处理则丢弃并记“已失效未发”；③丢弃要留痕，否则排障时看不到“为什么没提醒”。
+- **★反面**：生成即发（排队期间状态已变）；或为了“不打扰”干脆不发（漏掉真正待办的）。
+- **★与 r1583B/C 分工**：那两条管凭据绑域与维护补偿；本条管**通知的时效性校验**。
+- **提升层**：工具（投递前复核）／工作流（生成与投递分离）／可复用 Skill（四失效态清单）。触发词：alert、notification、approval、过期、重复提醒。
+## r1585B-4 · 投递回执不得开新会话：回执是状态更新，不是新消息源
+
+（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `SMS delivery receipts incorrectly showing the recipient’s phone number as a new message thread`）
+
+- **实证**：短信投递回执被当成新入站消息，拿对方号码开了一条新会话——回执污染了会话列表。
+- **★判据：回执/系统事件是“对已有投递的状态更新”，必须按原会话键归并**，键取不到时宁可丢弃并记一行，也不新开线程。
+- **★入站要分三类**：人发的内容（可开会话）、系统状态（只更新原对象）、未知来源（隔离区，不进展台）。
+- **★判据问法**：这条进来会不会让用户看到“多了一个对话”？会，就先证明它是人发的。
+- **★验收**：投递回执、失败通知、已读标记三种事件各打一遍，会话总数不得增加。
+- **提升层**：工作流（入站分类与归并）／工具（会话键解析）。触发词：投递回执、系统消息、新会话、会话键、入站三分、状态更新。
+
+
+## r1586B-2 · 暂停/恢复必须重算时间语义：静默期不得算成“迟到”（来源：openclaw releases 2026.12.14 §Automations and Scheduling（PR #224110）；逐串命中 `Fixes one-time reminders going undelivered because quiet hours counted as lateness when you resumed them and cleared their active hours` / `counted as lateness when you resumed them`）
+
+- 恢复一个被暂停的一次性提醒时，如果把"暂停的那段时间"算进迟到判定，任务会当场被判过期而**永不投递**——用户看到的是"我恢复了但没响"。
+- 规则：迟到 = 应触发时刻 vs **恢复时刻**的差，且只在"恢复后仍在投递窗口内"才判；暂停期从计时里剔除（平移 anchor 或记 `pause_span`）。
+- "清除活跃窗口"是**收敛判定**的动作，不是"标记已过期"的动作，两者不能复用同一个字段。
+- 判据：暂停 3 小时再恢复，一次性提醒仍应在恢复后 1 个 tick 内投递；日志不得出现 missed/late 后静默丢弃。
+- **提升层**：工作流（恢复语义）／工具（定时器状态机）。触发词：quiet hours、one-time reminder、resume、lateness、pause_span。
+
+## r1586C-2 · 告警的“已送达”不能等历史落盘：通道确认慢防重复、保存卡住仍标 delivered（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #213064）；逐串命中 `Prevents duplicate in-app alerts when a channel takes too long to confirm a cron failure notification` / `keeps confirmed alerts marked delivered if saving chat history stalls`）
+
+- 两个反向风险要同时挡住：通道确认慢 → 重试导致**重复告警**；会话历史保存卡住 → 已确认告警被回滚成"未送达"再发一遍。
+- 规则：告警以 `alert_id + 通道` 做幂等键，确认即置 delivered；历史落盘是**旁路**，失败不回滚 delivered 状态。
+- 判据：人为让历史写入卡 30s，同一 cron 失败只应产生一条告警；人为让通道确认延迟 60s，也不得出现第二条。
+- 与四态投递契约（Delivered/Not delivered/Unknown）分工：那条管状态定义，本条管"delivered 的写入时机与幂等键"，重叠约 50%。
+- **提升层**：工作流（告警去重）／工具（幂等键）。触发词：duplicate alerts、confirm、delivered、history stalls。
+
+## r1587C-2 · 切换投递通道要清掉旧目的地——切到 webhook 先填 URL，切回聊天要重选收件人（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Clears the old destination when you switch an automation to or from webhook delivery` / `Enter a webhook URL before saving` / `When you switch back to chat, choose a recipient`）
+
+- **自动化在聊天与 webhook 投递之间切换时，旧 destination 要被清掉**：否则“通道换了、旧地址还留着”，报告会投到没人看甚至不该去的地方。
+- **规则**：投递通道与目的地是成对字段——切到 webhook 必须先填 webhook URL 才让保存；切回 chat 必须选一个收件人。
+- **判据**：切换后读回配置，旧字段为空；未填新目的地时保存被拒。
+- **提升层**：工作流（投递配置）／可复用 Skill（切换检查）。触发词：webhook delivery、old destination、switch back to chat、recipient、投递通道切换。
+
+## r1587C-7 · 环境不满足任务要求就报原因，不许换到更宽松的环境里跑（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Stops the Agents API from running scheduled commands in its own environment when the job requires the Gateway` / `If the Agents API can’t enforce a job’s tool limits, the error now tells you to choose an authorized alternative that can keep those limits`）
+
+- **需要 Gateway 的定时任务，Agents API 不得在自己的环境里就地跑**：要么交给兼容的备份执行，要么报“为什么跑不了”。
+- **守不住限制就别跑**：执行者无法强制该任务的工具限制时，报错要求选一个能守住限制的授权替代，不许悄悄降级执行。
+- **判据**：构造“requires Gateway + 无 Gateway”用例，断言不执行且错误写明原因；工具限制无法强制的用例同样报错而非照跑。
+- **提升层**：工作流（降级拒执行）／可复用 Skill（环境前提检查）。触发词：requires the Gateway、Agents API、tool limits、authorized alternative、拒绝降级。
+
+## r1590C-2 · 迟到超过 3 小时的定时结果：入历史但不播报到聊天，Run now 例外照发（来源：openclaw releases 2026.12.8 §Automations and Scheduling；逐串命中 `Fixes automatic main-session cron reminders still announcing stale results to chat when a Gateway restart delays them past the existing three-hour delivery limit.` / `Results still save in conversation history with the late-delivery reason, and Run now continues to deliver immediately.`）
+
+- **事实**（#217047）：Gateway 重启把自动主会话 cron 提醒延迟到超过既有的 3 小时投递上限时，过去仍会把过期结果播报到聊天；现在不再播报，但结果仍以「late-delivery」为原因保存在会话历史里。手动 Run now 仍立即投递。
+- **★判据：超龄结果「存档不播报」**——迟到标 late-delivery 进历史，聊天窗口保持安静；用户主动 Run now 是新鲜的，照发。
+- **提升层**：工作流（迟到结果处置）／工具（delivery 状态）。触发词：three-hour delivery limit、stale results、late-delivery reason、Run now。
+
+## r1591A-5 · 静默完成的子任务别误发「无法投递」；真未投递的提醒就说「已存入下一轮」，别要求用户回复（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes silent child completions triggering a false "could not be delivered" warning in the parent chat, and updates genuine undelivered follow-up notices to explain that status was saved for the next turn instead of asking for an unnecessary reply.`）
+
+- **事实**（#216138）：静默（silent）子任务完成会在父会话里触发一条假的「could not be delivered」警告；修后不再误报。真的未投递的 follow-up 通知也改写为「状态已保存，下一轮处理」，不再要求用户回复。
+- **★判据：投递提示只能由「真的没投出去」触发**；静默完成=成功不打扰。未投递通知要说明「已存档、下轮续」，不要向用户要一个没用的回复。
+- **提升层**：工作流（投递回执语义）／可复用 Skill（通知文案）。触发词：silent child completion、could not be delivered、saved for the next turn。
+
+## r1591C-6 · 定时触发器的条件检查要以「已批准的工具」跑：创建它的对话回合结束，不收回这份工具权限（来源：openclaw releases 2026.12.20 §Automations and Scheduling；逐串命中 `Fixes scheduled triggers that could no longer check their conditions with approved tools after the chat turn that created them ended.`）
+
+- **事实**（#230844）：建触发器的那个对话回合结束后，定时触发器就没法再用当时已批准的工具去检查它的条件；修后能按批准的工具检查。
+- **★判据：定时任务的权限跟着「这份批准」走，不跟着「那个回合的生命周期」走**——回合结束了就收回工具，触发器下次醒来只会看到「条件检查不了」。创建时把批准的工具与触发器一起持久化。
+- **提升层**：工作流（触发器权限持久化）／工具（条件检查）。触发词：scheduled triggers、check their conditions、approved tools、chat turn ended。
+
+## r1592A-4 · 以确认的成功为准：原始回复被确认成功即清掉旧的「未发送/重发」，哪怕离线重试失败过；确认失败才恢复重发入口（来源：openclaw releases 2026.12.15 §Native Apps（PR #219270 / #219160）；逐串命中 `clears “Reply not sent” and “Send again” when it confirms your original reply succeeded / even if an offline retry failed / confirms the reply failed`）
+
+- **事实**（#219270 / #219160）：Wear OS 在确认原始回复已成功时，清掉「Reply not sent」与「Send again」——即使离线那次重试失败过；反过来，重连后刷新原聊天确认回复确实失败，才恢复「Send again」。
+- **★判据：投递状态以服务端确认的单次结果为准，不被本地重试状态覆盖**——离线重试失败只说明「那一次重试失败」，不代表原始消息没送到；确认成功就清失败横幅，确认失败才给「重发」按钮，两者都是防止用户重发造成重复消息。
+- **提升层**：工作流（投递状态机）。触发词：Reply not sent、Send again、confirms your original reply succeeded、offline retry failed、confirms the reply failed。
+
+## r1592C-1 · 排队输入是否被取消要看回执（inputRunIds）；查不到回执不等于可以安全重试（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #217394）；逐串命中 `Pass `inputRunIds` to `getSessionMessages` to check receipts / A missing receipt doesn’t mean it’s safe to retry`）
+
+- **事实**（#217394）：插件可用 `inputRunIds` 向 `getSessionMessages` 查排队输入是否在进入对话前就已取消；官方明说：**缺回执不代表可以安全重试**。
+- **★判据：取消/送达这类状态必须查回执，回执缺失 ≠ 未发生**——拿「查不到取消回执」当「它没排队」去重发，可能撞上已实际进入会话的那条，造成重复。
+- **提升层**：工作流（投递状态判定）。触发词：inputRunIds、getSessionMessages、check receipts、missing receipt、safe to retry。
+
+## r1593A-4 · 停止不丢未发送的跟进与引用；重试只释放选中的那一条（来源：openclaw releases 2026.12.15 §Web UI（PR #220094 / #222599）；逐串命中 `Choosing Stop from the slash menu while a reply streams now keeps your unsent follow-up and any quoted reply / Stop now keeps unsent follow-ups paused while chat settings or history load, and Retry releases only the message you choose`）
+
+- **事实**：回复流式输出时从斜杠菜单点 Stop，**未发送的跟进与引用回复都保留**（#220094）；聊天设置或历史加载期间点 Stop，未发送的跟进**保持暂停**，而 Retry **只放行你选中的那一条**（#222599）。
+- **★判据：停止 = 暂停队列，不是清空队列；恢复要逐条授权**——① Stop 只中止当前生成，已写好的下一条跟进与引用不能当垃圾清掉；② 加载态下的 Stop 让队列保持暂停而不是被吞；③ 重试按条放行，别一按 Retry 把整队一起发出去。
+- **提升层**：工作流（队列暂停与恢复）/ 可复用 Skill（停止语义）。触发词：Stop keeps unsent follow-ups、quoted reply、paused while loading、Retry releases only chosen、逐条重试。
+
+## r1593C-2 · 反复重启对每个投递前中断的合格 run 最多补一次；补跑再断：一次性结束、重复等下一槽（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #217118）；逐串命中 `Repeated Gateway restarts trigger at most one replacement for each eligible scheduled agent run interrupted before delivery / If another restart interrupts the replacement, a one-time job ends and a recurring job waits for its next regular slot / A replacement cannot undo actions the interrupted run already took`）
+
+- **事实**（#217118）：反复的 Gateway 重启，对每个「**投递前被中断**的合格计划 agent run」**最多触发一次替代 run**；可能已启动的插件命令跳过；**替代 run 不能撤销被中断 run 已做过的动作**；若替代 run 又被一次重启打断，**一次性任务就此结束，重复任务等下一个正常槽**（与普通错误重试分开）。
+- **★判据：自动补偿要有次数上限，第二次失败就回到常规节奏**——① 每个中断最多补一次，别让重启循环放大成无限重跑；② 明确写出替代不保证回滚已发生的副作用；③ 第二次中断：one-shot 结束、recurring 等正常排期，而不是继续追加重试。
+- **提升层**：工作流（重启补偿上限）/ 可复用 Skill（重试预算）。触发词：Repeated Gateway restarts、at most one replacement、interrupted before delivery、replacement cannot undo、waits for its next regular slot。
+
+## r1593C-3 · CLI 未收到任何输入前失败：未读 webhook 通知留给下一次合格 run；可能已被他人看到的跳过（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #218615 / #222280）；逐串命中 `Recurring automations keep unread webhook notices for the next eligible run if the CLI fails to start or refuses input before receiving any of it / OpenClaw skips notices a plugin or another recipient may already have seen`）
+
+- **事实**（#218615 / #222280）：重复自动化在 **CLI 启动失败、或在收到任何输入之前就拒绝输入**时，把**未读的 webhook 通知保留**给下一次合格的 run；但**可能已被某个插件或另一个收件人看到的通知会跳过**。
+- **★判据：能重投的前提是「确认还没被消费」**——① CLI 根本没收到输入＝未消费，可以留给下一轮；② 一旦可能已被插件/他人看见，就不重投（宁可漏也不重复打扰）；③ 把「没启动」与「收到一半拒绝」区分开，后者不算未消费。
+- **提升层**：工作流（通知投递语义）/ 可复用 Skill（at-most-once 优先）。触发词：unread webhook notices、fails to start or refuses input before receiving any of it、skips notices、may already have seen。
+
+## r1594A-1 · 计划内更新重启给在飞工作最多 60 秒收尾，完成清理不阻塞重启（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #222403）；逐串命中 `give active work up to 60 seconds to finish / Completed cleanup no longer blocks the restart / restart record`）
+
+- **事实**（#222403）：新排的更新重启给活动工作最多 60 秒收尾，然后才中断并进入恢复；已完成的清理不再阻塞重启。成功的更新可从「记录的重启时刻」算到「新 Gateway 就绪」报告停机时长。首次从旧版 Gateway 升级没有这条重启记录；手动重启仍按原策略。
+- **★判据：停机窗口要有「宽限 + 记账」**——① 给在飞任务明确收尾时限（60 秒），到期才强断并走恢复，别一到点就杀；② 已完成的清理别再把重启卡住（收尾状态不应反向阻塞生命周期）；③ 停机时长从记录的起点算到真正就绪，不拿估算糊弄；老版本缺记录是正常情况，不要伪造。
+- **提升层**：工作流（更新重启的宽限与停机记账）。触发词：60 seconds to finish before interrupting、Completed cleanup no longer blocks the restart、restart record、downtime。
+
+## r1594C-3 · 拒绝并提替代方案 = 新提案，必须重新确认；批准要说 Yes 或可识别批准词（来源：openclaw releases 2026.12.15 §Security and Privacy（PR #214798）；逐串命中 `If you decline and suggest a replacement, the new proposal needs its own confirmation / choose Yes or use a recognized approval phrase`）
+
+- **事实**（#214798）：Ask OpenClaw 会先展示待执行的变更，并要求选 **Yes** 或使用**可识别的批准短语**；如果你拒绝并建议一个替代方案，这个**新提案需要它自己的确认**。
+- **★判据：确认只对「被展示的那条提案」生效**——① 确认必须是可识别的明确同意（Yes/批准短语），不是沉默或模糊回复；② 拒绝时顺口提的改动是**新提案**，不能沿用原确认自动执行；③ 改过的方案=没批过的方案。
+- **提升层**：安全边界（审批语义）/ 工作流（提案—确认闭环）。触发词：pending change、recognized approval phrase、decline and suggest a replacement、needs its own confirmation。
+
+## r1595A-1 · 保存成功≠已开始生效：报告「已保存但没能开始应用」，别让人等到超时（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #219874）；逐串命中 `saved a configuration change but couldn’t start applying it / instead of leaving you waiting for a timeout`）
+
+- **事实**（#219874）：配置改动**保存成功但没能开始应用**时，Gateway 会立刻报告这一状态，而不是让人干等到超时；新保存的 agent 可能要等之后的 reload 才会出现。
+- **★判据：保存、应用、生效是三段**——① 落盘成功只算「已保存」，不等于「已生效」；② 应用没起步就当场明说「已保存，未应用」，并交代何时/如何再生效（如等下次 reload）；③ 沉默等待+超时会把「已保存」误当成「没保存」，诱发重复提交。
+- **提升层**：工作流（写入—生效回执）/ 可复用 Skill（状态回执三分）。触发词：saved a configuration change、couldn’t start applying it、waiting for a timeout、later reload。
+
+## r1595B-4 · 身份被移除/重分配后，其保存的任务不再继承别人权限；永久失权停排、临时查询失败仍可重试（来源：openclaw releases 2026.12.12 §Automations and Scheduling（PR #216361 / #219154）；逐串命中 `if their linked identity is removed or reassigned. The jobs no longer inherit someone else’s permissions / stop scheduling attempts when the requester permanently loses access / Temporary lookup failures can still retry`）
+
+- **事实**（#216361）：某人保存的渠道任务在其关联身份被**移除或重分配**后不再开始新 run，不再继承别人的权限（已开始的不受影响）。同节 #219154：周期性命令自动化在请求者**永久失去访问**后停止调度尝试，错误留在 run 历史；**临时查询失败仍可重试**。
+- **★判据：任务权限跟人走，不跟任务走**——① 身份没了/换人了，由其保存的任务不能继续用旧权限、也不能继承新主人的权限；② 区分永久失权（停排、错误入历史）与临时查不到（可重试）；③ 已经开跑的不回溯打断。
+- **提升层**：工作流（持久任务权限）/ 安全边界（身份生命周期）。触发词：linked identity is removed or reassigned、no longer inherit someone else’s permissions、permanently loses access、Temporary lookup failures。
+
+## r1596B-1 · 超时/取消清理后一分钟还没停且效果未知：警告并跳过重试，下次调度可能重叠，重跑前先查改动（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #226926）；逐串命中 `still hasn’t stopped a minute after timeout or cancellation cleanup and its effects are unknown / warns you and skips the retry / The next scheduled run can overlap unfinished work`）
+
+- **事实**（#226926）：自动化在超时或取消清理后**再过一分钟仍未停止**、且**影响未知**时，OpenClaw **警告用户并跳过重试**；下一次计划运行可能与未完成的工作**重叠**——再次运行前先检查已有改动。
+- **★判据：停不下来就别自动重来**——① 清理超时且效果未知=状态不明，自动重试可能叠加副作用；② 明确告知「下次调度可能重叠」而不是假装干净收场；③ 重跑前先查现场（文件/外部状态）再决定。
+- **提升层**：工作流（失败恢复边界）/ 输出校验（未知状态显式化）。触发词：hasn’t stopped a minute after timeout、effects are unknown、skips the retry、next scheduled run can overlap、Check for changes before running again。
+
+## r1596B-2 · 中断恢复前核对任务定义：内容被改过（哪怕又改回）不续跑旧工作；仅改名仍允许恢复（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #228717）；逐串命中 `resuming outdated work after you change what it does, even if you undo the edit / Renaming alone still allows recovery`）
+
+- **事实**（#228717）：被 Gateway 重启打断的自动化，在**任务定义被修改后**不再恢复旧工作——**即使把修改撤销回原样**也一样；历史里该次运行记为失败。**仅重命名**仍允许恢复。
+- **★判据：续跑要对得上版本**——① 恢复前比对「中断时的定义」与「当前定义」，变了就不续（防拿旧步骤跑新任务）；② 撤销不算回到原点，因为期间可能已经按新定义跑过；③ 只改名字不影响执行语义，可以放行。
+- **提升层**：工作流（中断恢复版本校验）/ 可复用 Skill（任务续跑）。触发词：resuming outdated work、change what it does、even if you undo the edit、Renaming alone still allows recovery。
+
+## r1597B-3 · 收消息失败后队列只再保序 1.5 秒：不重试失败那条，到点没排上的会丢（来源：openclaw releases 2026.12.17 §Messaging（PR #227974）；逐串命中 `Keeps processing queued Signal messages in order for up to 1.5 seconds after a receive failure in container mode. OpenClaw doesn’t retry the failed message, and messages still waiting at the deadline can be lost.`）
+
+- **事实**（#227974）：容器模式下 Signal 收消息失败后，队列**只继续保序处理最多 1.5 秒**；**失败的那条不重试**；**到截止时间仍在等待的消息可能丢失**。
+- **★判据：失败后续处理有截止线**——① 一条失败**不阻塞也不重试它**，后面已到的按序处理；② 续处理窗口有限（本例 1.5 秒），**超时未排上的记为丢失并明确列出**，不假装都收到了；③ 需要不丢：关键消息单独落盘/确认，不依赖队列兜底。
+- **提升层**：工作流（队列失败语义）/ 可复用 Skill（投递契约）。触发词：up to 1.5 seconds after a receive failure、doesn’t retry the failed message、waiting at the deadline can be lost。
+
+## r1598C-5 · 通知的替换版本超目标队列上限时保留原通知；wake 与 passive 通知各限 20 条，腾出空间再重试替换（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226602）；逐串命中 `Keeps the original session notice when its replacement would exceed the destination queue’s limit / Wake events and passive notices each have a separate limit of 20`）
+
+- **事实**（#226602）：当一条会话通知的**替换版本**会超过**目标队列上限**时，**保留原通知**、不被替换顶掉；wake events（唤醒事件）与 passive notices（被动通知）**各有 20 条的上限**；空间腾出后可重试替换。
+- **★判据：「升级替换」不能把已有的那条弄丢**——① 新版本更大放不进去时，**保留旧的**比「旧的删了新的也进不去」好；② 替换尝试失败要**可重试**（等空间可用），不是一次失败就丢弃；③ 不同类通知（唤醒事件/被动通知）各算各的配额，别互相挤占。
+- **★自查**：有界队列的「更新已有条目」路径，先算新尺寸是否放得下；放不下就保留原条目并记待重试。
+- **提升层**：工具（有界队列替换语义）/ 工作流（通知投递）。触发词：session notice、replacement、destination queue’s limit、wake events、passive notices、retry once space is available。
+
+## r1599C-3 · 重开被压缩的持久任务要配回原截止时间；读得到历史却匹配不到就停，绝不借用别的任务的 deadline（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218793）；逐串命中 `Restores the original deadline alongside time reminders when you reopen a compacted Persistent task using OpenAI Responses directly.` / `If OpenClaw can read the history but cannot match the deadline, it stops rather than using another task’s deadline.`）
+
+- **事实**（#218793）：重开被压缩的 Persistent task（OpenAI Responses 直连）时，原始 deadline 要和时间提醒一起恢复；若**能读到历史却匹配不到 deadline**，系统会停下，而不是拿别的任务的 deadline 顶上。
+- **★判据：恢复任务必须把「截止时间」与任务身份一起绑定还原**——① 从被压缩历史里按任务 ID/原始记录匹配原 deadline；② 只读到文本却匹配不到对应 deadline → **停并说明**，绝不借用同会话其他任务的 deadline；③ 时间提醒与原 deadline 成对恢复。
+- **★反面**：摘要后只恢复任务文本，截止时间随便抓最近一个或套默认值，把别的任务期限用到当前任务上。
+- **提升层**：工作流（任务恢复）/ 工具（身份绑定）。触发词：original deadline、compacted Persistent task、cannot match the deadline、another task’s deadline。

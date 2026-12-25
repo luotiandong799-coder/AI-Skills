@@ -198,3 +198,237 @@
 - **★`--force` 是人工授权项，不是默认便利**：条文写明"未获明确授权不得使用"；用前必须先读现有主文件，判断覆盖是否有据。
 - **★持久化必须显式给输出根**：不给 `--output-dir` 时，文件落在"工具碰巧运行的那个目录"，会写歪到子目录或临时路径——落盘路径要由调用方指定到项目根。
 - **判重**：与 `prompt-surface` 既有条目（谁该写进系统段/工具描述/harness 段）主题相邻但**维度不同**：那几条按"可信度与工具集"分层，本条按"作用域（全局 vs 单页）"分层并只保留偏差；`override` 在库内 80 文件多为覆盖语义，无"只写偏差 + 已存在即跳过"组合。**提升层**：工作流（分层规格读写顺序）/ 可复用 Skill（主从规格模式 + `--force` 门）。触发词：MASTER.md、Global Source of Truth、page overrides、只写偏差、skip unless --force、output-dir 必给。
+
+## r1562A-1 · 指令面不是一条通道：人设/技能/记忆/用户档案各走各的注入路径，超限是拒不是缩（来源：docs.openclaw.ai `plugins/codex-harness/workspace-bootstrap-files`（正文 28,317 字符，2026-12-23 r1562A 一手实拉）；逐串命中 `OpenClaw replaces Codex's default model prompt with its own instructions` / `Codex loads it. On restricted turns, OpenClaw sends a copy` / `Lightweight cron turns omit skills` / `Copies in the turn are sent when a thread starts, resumes after a restart, or compacts, and when the content changes` / `Edits apply on the next turn` / `OpenClaw reloads an idle thread with the new instructions and keeps its history` / `OpenClaw adds the new text as a message instead` / `Older persona text and instructions stay in the history` / `A new subagent without inherited history can get the older text` / `Added context over 256 KiB, or a request over 32 MiB, is rejected, not shortened` / `They stay in the cached prompt and survive compaction` / `When you remove a file, OpenClaw tells Codex that it no longer applies`）
+
+- **★同一个"指令"在宿主里至少四条通道，别当成一段文本**：`AGENTS.md` 由 CLI 自己加载（受限轮由宿主送一份副本）；人设 `SOUL.md`/`IDENTITY.md`/`USER.md` 走 thread instructions；技能清单与记忆插件指引也走 thread instructions，但**轻量 cron 轮直接省略技能**；个人 `users/<profile-id>/USER.md` 只在托管连接上逐请求追加。→ 判据：写"全局规则"前先问它属于哪条通道——写错通道会出现"主对话生效、定时任务里不生效"这种半生效。
+- **★副本只在四类时点重发**：线程开始、重启后恢复、压缩后、内容变更时。没变就不重发，所以"改了文件但没到重发时点"不会立刻生效。→ 判据：**别把"文件已改"当成"模型已知"**，验收要等到对应时点或触发一次内容变更。
+- **★编辑生效有三条路径，必须知道自己在哪条**：空闲线程→**带新指令重载并保留历史**；线程正被后台命令/子代理占用或在 incognito→**把新文本当一条消息追加**（不是替换指令）；旧人设文本**仍留在历史里**，且"没有继承历史的新子代理"可能拿到**旧版本**。→ 判据：改完规则要确认"是重载还是追加"，涉及子代理时还要确认它继承的是新还是旧。
+- **★超限直接拒，不静默缩短**：新增上下文 >256 KiB 或整请求 >32 MiB 会被拒绝（`rejected, not shortened`），处理办法是**减预算/少挂附件**，不是让它自己截。→ 判据：长指令面要在写入前算体积，别指望运行时帮你压。
+- **★技能/人设/记忆指引留在缓存提示里并活过压缩，删文件要显式告知"不再适用"**：这类内容不随压缩丢失；删掉后宿主会主动告诉模型该文件失效——所以"删了就等于没教过"是错的，历史里还在。
+- **判重**：`rejected, not shortened` 0 · `Older persona text` 0 · `Lightweight cron turns omit skills` 0 · `survive compaction` 仅本条；与 §r1235A-1（cron scratch 的 256 KiB 上限）同为体积闸但对象不同（静默上下文 vs 注入指令面），重叠约 20%；与 §r1557C-3（提示省略仍可回读）分属"注入通道"与"可获取性"两轴。**提升层**：工作流（改指令前的通道判定 + 生效路径确认）／可复用 Skill（注入面自检四问）。触发词：bootstrap files、thread instructions、reload idle thread、rejected not shortened、256 KiB、轻量 cron 省略技能。
+
+## r1562B-2 · 运行中插入的消息是"并进当前轮"，不是"下一轮的第一句"：静默窗合并、拒收退回、确认不重发（来源：docs.openclaw.ai `plugins/codex-harness/queue-and-feedback`（正文 27,398 字符，2026-12-23 r1562B 一手实拉）；逐串命中 `With the default messages.queue.mode: "steer"` / `a message you send during a turn goes to the running Codex turn` / `OpenClaw waits for a short quiet period, then sends the messages together, in order, with their images` / `If Codex rejects the message or an attachment can't be prepared, the message waits for the next turn` / `During /codex review and manual compaction, messages wait until the turn ends` / `During automatic compaction, steering still works` / `If OpenClaw can't confirm that Codex recorded a message, it doesn't send it again` / `Recorded doesn't mean the model has read it yet` / `To queue messages by default, use /queue followup`）
+- **★默认是"插话"不是"排队"**：`messages.queue.mode` 默认 `steer`，回合中发的消息进入**正在跑的那一轮**；宿主等一小段静默期，把这段时间的消息**按序合并**（连同图片）一起送。→ 判据：连续补充几句会被合并成一段，别按"每句独立生效"来写指令。
+- **★两条"退回下一轮"的路径**：模型拒收该消息、或附件准备失败 → 消息等下一轮；`/codex review` 与**手动压缩**期间消息也等到回合结束（**自动压缩期间 steer 仍生效**）。→ 判据：关键补充发出后要确认是"已并入"还是"还挂着"，别假设已看到。
+- **★确认不了就不重发，但"记录 ≠ 已读"**：宿主无法确认模型是否记录该消息时**不会重发**（避免重复）；原文明确 `Recorded doesn't mean the model has read it yet`。→ 判据：怀疑丢消息时先看会话记录再决定是否补发，盲目重发会造成重复指令。
+- **★要真排队得显式切换**：`/queue followup`、`/queue collect` 才把默认行为改成排队。→ 判据：多步任务想"等这轮完了再按序处理"，先改队列模式。
+- **★诊断上传是可审计的向外发送**：批准 `/diagnostics` 时会把该线程（及其子代理）日志经 harness 的 feedback 功能发给厂商，回复里列出通道、会话 ID、线程 ID 与 `resume` 命令；拒绝或忽略则**什么都不发、也不显示 ID**。→ 判据：把"诊断"当本地操作是错的，它是一次带清单的外发。
+- **判重**：`queue-and-feedback` 0 · `steer` 0 · `Recorded doesn't mean` 0；与 §r1562A-1（注入通道）分属"静态指令面"与"运行期消息流"，重叠 <15%。**提升层**：工具（队列模式与退回条件）／工作流（补发前的确认顺序）。触发词：steer、/queue followup、quiet period、waits for the next turn、recorded not read、diagnostics upload。
+
+## r1566A-3 · 频道历史的重建口径：每轮现取 + 三类排除 + 读失败不阻断（来源：docs.openclaw.ai `channels/discord/sessions-and-events`，272,287 B HTML，2026-12-23 r1566A 一手实拉）
+
+- 每轮从平台现取最近历史（重启后亦然），剔除会话起点前消息、自身输出、已回答请求 → 常少于 limit，属设计。
+- 线程只读线程不读父转录；父频道上下文不会自动继承。
+- 历史读取失败：记日志、继续本轮；缺历史按信息不足回答并标注。
+- 频道补充上下文（topic 等）按 untrusted 进入；白名单只管触发权，不做脱敏。
+- **提升层**：工作流／可复用 Skill。
+
+## r1567B-2 · "安静模式"不是全关：工具行可以藏，审批、自写进度、计划行必须露（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/message-adapter` 285,410 B HTML / 762 词，2026-12-23 r1567B 一手实拉；逐串命中 `When tool rows are turned off, still show approval requests, authored progress text, and plan rows` / `Hide intermediate tool failures and nonzero command exits` / `Final task errors use normal error delivery` / `Return true after visible progress was accepted, and false when nothing was visible or delivery is still pending` / `void counts as visible` / `progressRequiresReply: true in the reply options when drafts are on by default, so quiet turns stay private`）
+
+- **★安静模式的"必留三样"**：工具行关掉时，**审批请求、自写的进度文本、计划行**仍然要露出。→ 判据：**用户看不到工具细节可以，看不到"它在等谁批准"和"它打算做什么"不行**。
+- **★"中间失败"与"最终错误"分级处置**：**中间的工具失败与非零退出码隐藏**；**最终任务错误走正常错误投递**（不能也藏）。→ 判据：把中间失败全藏会让过程看起来完美、结论却错；把最终错误也藏则是欺骗。
+- **★"进度可见"的返回值是事实声明，不是习惯**：`true` 只在**可见进度确实被接受**后返回；什么都没露出来、或投递仍挂起时返回 `false`；**返回 void 视为可见**。→ 判据：**用固定 `true` 糊过去，会让上层以为用户已经看到**。
+- **★草稿默认开着时，静默回合要显式声明"需要回复"**（`progressRequiresReply: true`），否则"安静"会变成不回复；审批与媒体仍照常投递。
+- **提升层**：工作流（可观测性分级）／输出校验（进度声明的真假）／可复用 Skill（"安静模式三必留"）。
+- **判重**：`quiet progress` 0 · `tool rows` 0；与既有"工具行/进度呈现"条款（§r1512 系列）分工：那些管**是否呈现**，本条管**关掉之后哪些必须留、返回值怎么算**，重叠 <20%。
+
+## r1568B-2 · 引用的"出处"是有寿命的：来源标识两分钟过期、被编辑即作废（来源：docs.openclaw.ai `plugins/google-meet/tool-and-modes`，1,068 词，2026-12-24 r1568B 一手实拉；逐串命中 `When the request comes from meeting chat or captions, pass the sourceId from the context. Do not remove it` / `Direct operator commands may omit it` / `A sourceId expires two minutes after OpenClaw first sees the message` / `Edits and page changes also make it invalid` / `Call participation_context again for a new one`）
+
+- **规则**：动作请求若来自"会议聊天/字幕"这类**转述来源**，必须把上下文里的 `sourceId` 带上、不许剥掉；**只有操作者本人直接下的命令可以省**。
+- **寿命**：`sourceId` 在系统首次看到消息后**两分钟**过期；**消息被编辑、页面发生变化**都会让它失效。失效后要重新取上下文拿一个新的，不能沿用。
+- **为什么值得抄**：这是"把外部内容当数据"的**时间维度补充**——既有条款解决了"谁说的"（身份），这条解决"什么时候说的"（时效）。陈旧的引用被当新指令，等于让两分钟前的一句话获得永久授权。
+- **配套**：空动作清单＝当前不可做（不是重试信号），与 §r1567B-2 的"安静模式"分层：那条管"该不该说"，本条管"该不该信这条来源"。
+- **判重**：`participation_context` 0；全库 `sourceId` 7 文件（均为接口字段名）；"间接注入/把外部内容当数据"89 文件 219 处，重叠约 30%，**增量是"来源标识自身失效条件"**。
+- **提升层**：工作流（输入准入）／工具（sourceId 透传）／可复用 Skill（引用会过期）。触发词：sourceId、两分钟过期、编辑即失效、operator 可省、空清单。
+
+## r1572C-1 · 凭据有两种交付姿态，只有一种真的不进模型可见文本（来源：docs.openclaw.ai `releases/2026.8.1/security-and-privacy`，8,384 词，2026-12-24 r1572C 一手实拉；逐串命中 `separates Protected values from Agent-readable environment values` / `destination-bound substitution can keep a protected credential out of plaintext configuration and model-visible text` / `Agent-readable values are a separate grant for Gateway-hosted commands and can still be printed or transmitted by the command that receives them` / `Secret Store values are not encrypted at rest` / `Raw sockets, containers, remote nodes, provider-native harnesses, plain HTTP, and WebSockets stay outside that path` / `Common credential and signed-parameter patterns are now redacted`）
+- **★"受保护值"与"agent 可读值"是两种授权，别混用**：受保护值只经**目的地绑定替换**注入到**已批准的网关侧 HTTPS 请求**里，**不进明文配置、不进模型可见文本**；agent 可读值则是**直接授予进程**，接收它的命令**照样可以打印或外传**。要"模型见过但拿不到"，只能用前者。
+- **★目的地绑定替换的覆盖范围很窄**：只对**网关托管、其子进程遵守代理设置**的 HTTPS 命令生效。**裸 socket、容器、远端节点、厂商原生 harness、明文 HTTP、WebSocket 全在这条路径之外**——这些通道里出现的凭据就是明文。
+- **★密钥库本身不加密落盘**：安全性**取决于状态目录的文件系统权限**。所以"用了 Secret Store"不等于"泄露已防住"，机器被人拿到就等于密钥没了。
+- **★遮蔽是分层的，且要覆盖"失败面"**：常见凭据与签名参数在**日志、诊断、agent 错误、Control UI 失败提示**里统一脱敏；会话历史还会**移除内联媒体字节、本地路径、私有 shell 行、复制的提示上下文、投递失败载荷**。最容易漏的正是错误信息与失败载荷。
+- **★敏感能力默认关，且要双门**：额外功能统计、已装应用明细、健康摘要都要求**显式选择**（健康类还压两道默认关闭的门）；位置类默认开但要能关。判据：**"默认关"才是敏感项的默认姿态**，默认开的东西必须写进隐私说明。
+- **判重**：`Secret Store` 0 · `destination-bound` 0 · `model-visible text` 0 · `redacted` 0。与 `credential-scoping`（"agent-readable env / write-only / no reveal RPC"）分工：那边讲**凭据作用域与写入方向**，本条讲**交付姿态与替换边界**。重叠约 25%。**提升层**：工具（凭据交付选型）／工作流（隐私清单）／可复用 Skill（"受保护 vs 可读"两档）。
+- 触发词：Protected vs Agent-readable、destination-bound substitution、替换只限网关 HTTPS、密钥库不加密、失败载荷也要脱敏。
+
+## r1573C-1 · 拦截点要卡在"进模型之前"与"动作之间"：附加内容（图片）先过策略、页面导航先判策略地址，例外必须写死（来源：docs.openclaw.ai `releases/2026.11.4`，7,562 词，2026-12-24 r1573C 一手实拉；逐串命中 `Adds image inspection to policy plugins so they can block a run before those images reach the model` / `Blocks page-initiated document navigation to policy-blocked addresses between actions in connected browser tabs where OpenClaw has performed a guarded navigation or action, subject to the same-origin exception below` / `On direct connections, HTTP(S) documents can still navigate to the current frame or page origin between actions, even if a later policy change blocks that origin. This exception does not apply with an explicitly configured browser proxy` / `Actions in progress use their own checks; fetches and other subresources are outside this document-navigation check`）
+- **★"进模型前"才算拦截点**：策略要在**图片还没到模型**时就能阻断整次运行——等到模型侧再过滤，内容已经进了上下文。判据：**附加内容（图片/附件）与文本同一道闸，且位置在网关侧、模型之前**。
+- **★"动作之间"是第二个拦截窗口**：受控导航/动作之后、下一个动作之前，**策略所禁地址的页面自发起跳转**要挡住。不是只在"发起动作的那一刻"检查。
+- **★例外要写死三层，不许解释成"基本都放行"**：① **同源例外**——直连时 HTTP(S) 文档仍可跳到当前帧/页的同源地址，即便后续策略已禁该源；② **配了浏览器代理则同源例外失效**；③ **进行中的动作走它自己的检查；fetch 与子资源不在这条文档导航检查范围内**。
+- **★判据**：把拦截点画成时间线——"内容进模型前 / 动作发起时 / 动作之间 / 子资源"四格，每一格必须明确"查/不查"，空格子就是漏洞。
+- **判重**：`policy-blocked` 0 · `same-origin` 18 处均为浏览器同源策略的泛用语境、无"策略禁址+同源例外"判据 · `image inspection` 0。与 §r1572C-1（受保护值不进可见文本）分工：那条管**秘密外泄**，本条管**内容与导航的准入**。重叠约 20%。**提升层**：工具（策略拦截点）／可复用 Skill。
+- 触发词：进模型前拦截、图片先过策略、动作之间导航、同源例外、代理使例外失效、fetch 不在检查内。
+
+## r1574A-1 · 能力与提示必须同源：给"对象参数形状"而不是工具名，只读态不写保存指引，能力探测回调用者真值（来源：docs.openclaw.ai `releases/2026.11.8`（正文 7,687 词，2026-12-24 r1574A 一手实拉）；逐串命中 `Includes explicit object argument shapes for Knowledge lookup, search, and remember tools in the memory prompt so agents invoke them reliably` / `while omitting save guidance in read-only prompts` / `Fixes knowledge_status reporting writesEnabled as false on a brand-new unprovisioned Knowledge store` / `reflecting the caller's actual write access so models do not stop before saving` / `Fixes Memory Wiki searches ending with a period returning no pages while keeping internal dots such as config.yaml intact`）
+
+- **★给"形状"而不是给"名字"**：记忆提示里要写出 lookup / search / remember 三个工具**各自的对象参数形状**，模型才稳定调得对；只写"用 search 工具查"，模型仍会自己编参数名与嵌套层级。
+- **★提示与权限必须同源**：**只读提示里删掉保存指引**——写了"记得保存"而实际不可写，等于每轮埋一次必然失败的动作，还会让模型把失败归因到别处。
+- **★能力探测报"调用者视角"的真值**：全新未初始化的存储不能把 `writesEnabled` 报成 false，要报**调用者实际有没有写权限**，否则模型在动手保存之前就自我阻断（探测接口是决策输入，不是体检报告）。
+- **★归一化按位置不按字符**：以句号结尾的检索词要先剥尾部标点才能命中，但 `config.yaml` 里的内部点必须保留——先剥尾、再解码，别做全局清洗。
+- **判重**：全库 `explicit object argument shapes` 0 · `read-only prompts` 0 · `writesEnabled` 0。与 §r1344C-1（单工具用法写进它自己的 schema 描述）分工：那条管"放哪一层"，本条管**形状写不写、只读态写不写保存、探测报谁的权限**，重叠约 35%（增量：形状 / 只读 / 探测口径三点再加尾部归一化）。**提升层**：模型（提示与工具契约一致）／工具（能力探测口径）。
+- 触发词：参数形状、对象参数、只读提示别写保存、writesEnabled、能力探测报谁、句末点号归一化。
+## r1575A-1 · 一次性上下文的作用域是"下一条消息"，且随草稿与重试存活、但不重复注入（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Lets you attach app resources and one-time plugin context for your next message directly from the composer` / `keeping captured context with saved drafts and retries without repeating it on later messages`）
+- **★作用域＝下一条消息，不是整个会话**：从输入框挂上的应用资源与一次性插件上下文，只为**接下来那一条**消息服务；把它当会话级注入，会让后面每轮都带着一份过期材料。
+- **★要活过草稿与重试**：保存草稿后上下文跟着走，发送失败重试时复用同一份，**不因重试而重复叠加**；后续消息不再重复注入。
+- **★判据三问**：①这份上下文对几条消息有效？②存草稿后还在不在？③重试会不会变两份？答不全就别让它进发送链路。
+- **判重**：全库 `一次性上下文` 3 处均为"缓存写入/记忆写选"轴（一次性上下文不要写缓存、临时材料别永久化），重叠约 35%。**提升层**：模型（注入边界）／工作流（草稿与重试的重放语义）。触发词：下一条消息、一次性上下文、草稿携带、重试不重复。
+
+## r1576A-3 · 多 agent 并行时草稿按 agent 隔离：切走不丢、也不串（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Keeps personal instructions marked as saved when you switch agents during a save. Any edits you make while waiting stay in the draft for the original agent` / `Choosing the current model or runtime again no longer triggers an unnecessary save or dims the picker` / `The current runtime stays visible even if it is no longer offered for new selections`）
+
+- **★草稿的归属是"发起编辑的那个 agent"，不是"当前页面的 agent"**：保存过程中切到别的 agent，正在改的内容必须落回**原 agent 的草稿**，且原 agent 的"已保存"标记不能被这次切换抹掉。判据：草稿键 = (agent, 字段)，不是 (会话, 字段)。
+- **★切换不能顺手触发一次保存**：把正在用的模型/运行时**再选一遍**不应产生写入，也不应把选择器置灰——"选同一个值"是空操作。反例：每次重选都写一遍配置，等于给审计日志灌噪声。
+- **★当前值即使已不在候选里也要显示**：被下线的运行时/模型仍要作为"当前值"可见可解释，否则界面会显示空白，用户以为配置丢了。
+- **★并行编辑的冲突面在"等待期间"**：保存是异步的，等待回执期间用户还能继续切 agent 继续打字；这段窗口的编辑必须留痕到发起方，否则会静默丢弃。
+- **判重**：全库无"草稿按 agent 隔离"条目；与 §r1574A-1（归一化按位置）分属"输入归一"与"草稿归属"两件事，重叠 <15%。**提升层：工作流（多 agent 并行编辑）／工具（表单状态归属）**。
+- 触发词：草稿归属、切 agent 不丢、再选同一值不写入、当前值不可选仍显示、保存等待期编辑。
+
+## r1576B-3 · 历史召回与未发草稿必须分仓：召回不许顶掉草稿，取数期间不许发出陈旧文本（来源：docs.openclaw.ai `releases/2026.12.18`，46,134 词，2026-12-24 r1576B 一手实拉；逐串命中 `chat retries once if a long prompt fails to load and blocks sending stale text during the lookup` / `Keeps your unsent draft and selected mention when you queue an earlier prompt during a reply` / `Prevents an earlier prompt from replacing your unsent draft and mentions when you recall it with Arrow Up, switch through several chats in the same pane and return`）
+
+- **★召回是"借来用"，不是"换掉"**：按上键取历史提示时，当前未发送的草稿与已选 @ 提及必须**原样保留**；下键回到的应是这份草稿，而不是被历史覆盖后的空框。
+- **★取数期间的发送要拦住**：历史还没加载完就允许发送，会把**上一次的旧文本**发出去。正确做法是**锁发送直到取数完成**，失败一次自动重试，两次都失败则**退回可编辑草稿**而不是清空。
+- **★"排队"与"召回"是两种动作，别混写**：回复进行中把一条更早的提示排进队列，只有**被召回的那条**进队列，草稿与提及原地不动。
+- **★跨会话往返也要保持归属**：同一窗格切到别的会话再回来，召回动作不得改写当前会话的草稿与提及。
+- **判重**：全库无"召回与草稿分仓"；与 §r1576A-3（草稿按 agent 归属）分工：A-3 管**跨 agent**，本条管**同 agent 内历史与草稿的边界**，重叠 <20%。**提升层：工作流（输入态保护）／工具（发送闸门）**。
+- 触发词：召回不顶草稿、取数期间禁发、旧文本误发、两次失败回草稿、切会话保草稿。
+
+## r1576C-3 · 中断三律：停前先查最新历史、部分保存不吃历史、未发的动作留在输入框（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `Selecting Stop checks the latest history and restores Send without losing your draft if no new run is active` / `Fixes the main chat losing earlier context on your next message when OpenClaw saves a partial reply after you press Stop` / `The unsent approval stays in the composer for you to review or retry`）
+
+- **★"停止"要先读一次真实状态再决定界面**：点停时先查最新历史——若实际已无活跃运行，就恢复为可发送，而不是把界面钉在"停止中"。判据：**按钮状态服从运行事实，不服从用户上一次点击**。
+- **★部分保存不得吃掉既有上下文**：中断时代码保存了半条回复，下一次提问不能因此丢掉之前的上下文；已排队的修正保持原位，除非用户显式取消。
+- **★未发出的动作（审批、发送）要留在输入框**：停止/改模型期间尚未提交的审批不得被自动发出，应回退到输入框供复查或重试——**"我点过"不等于"我确认过"**。
+- **★三条合起来的判据**：中断只能**停在边界**（不产生半条副作用），不能**回退已有成果**，也不能**顺手提交待确认项**。
+- **判重**：与 §r1576B-3（召回与草稿分仓）同属输入态保护，但那条管"取历史"，本条管"中断时"，重叠约 30%；全库无"停止前先查运行事实"条目。**提升层：工作流（中断语义）／工具（按钮状态机）**。
+- 触发词：停止先查历史、部分保存、未发审批留框、排队修正不动、点过≠确认过。
+
+## r1577A-1 · 排队中的消息只在内存里时，"刷新一下看看"就是最坏动作（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `Fixes queued web chat messages getting stuck during history updates or disappearing on reconnect` / `If browser storage is unavailable, keep the tab open without reloading until the message sends`）
+
+- **★排队消息的持久化不是天然的**：队列平时落在浏览器本地存储里，历史刷新与断线重连是两个会把队列冲掉/卡死的时机；一旦本地存储不可用，队列就只剩内存态——**刷新标签页或关页等于丢弃尚未发出的消息**。
+- **★存储不可用时的降级指令是"别动"**：官方给的处置是保持标签页打开、不刷新，直到消息发出。判据：**界面上"没反应"时，刷新是唯一 100% 丢数据的动作**，先看队列状态再决定等或重开。
+- **★队列卡住与队列丢失要分开诊断**：历史更新导致的是"卡住"（还在，只是不动），重连导致的是"消失"（已丢）；前者等或重试，后者只能重打——不要用同一个动作处理两种症状。
+- **判重**：全库无"前端发送队列持久化"条目；与 §r1576B-3/§r1576C-3（草稿与中断）分工：那两条管**输入框文本**，本条管**已提交待发队列**，重叠 <20%。**提升层：工具（前端队列语义）／工作流（发送纪律）**。
+- 触发词：队列消息、历史刷新卡住、重连丢消息、存储不可用别刷新、待发未发。
+
+## r1577B-2 · 边跑边纠偏只作用于"还没做的部分"：已落盘的改动不会被纠回来（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `undo edits already made` / `choose Steer this reply` / `wait for a follow-up`）
+
+- **★纠偏是前向约束，不是撤销**：运行中发一条文字消息可以改方向，但官方明说**不会撤销已经做出的编辑**。判据：纠偏话术写成"从现在起……"，别写"你刚才做错了……"——后者模型无法回滚已落盘的改动，只会嘴上认错然后继续。
+- **★"插进当前回合"要显式选**：浏览器把后续消息排队时，要选 `Steer this reply` 才插进正在跑的回合，否则它只是下一轮输入。判据：想让 agent 当轮转向就选插话，想让它跑完再改就别插。
+- **★不是所有输入都能实时纠正**：图片、以及不支持实时纠正的 agent，只能等 follow-up 排队。判据：指望"发图就地改方向"会落空，改成先文字定方向再补图。
+- **★能说话 ≠ 能调工具**：纠偏消息走的是对话面，工具访问是另一套授权。判据：纠偏里要求"用某工具重做"之前，先确认该工具对本会话可用，否则只是让它口头答应。
+- **判重**：全库无"运行中纠偏"条目；与 §r1576C-3（中断三律）分工：那条管"停"，本条管"不停但转向"，重叠约 15%。**提升层：工作流（人机协同）／可复用 Skill（纠偏话术模板）**。
+- 触发词：边跑边改、纠偏不回滚、Steer this reply、发图不能实时纠、能说话≠能调工具。
+
+## r1578B-4 · 进度与状态只报有回执的事实：不宣称"已保存/已清除"，无计划不报步数，断连要标"可能过期"
+
+- 要点（来源：同上 `releases/2026.12.12`；逐串命中 `Fixes progress messages that claimed an update was saved or a clear failed without confirmation` / `The card also warns when a lost Gateway connection may leave activity out of date` / `Stops session status, new summaries and Side chat from showing invented step counts for work without a plan` / `Planned work still shows actual progress`）：状态显示的三条硬线——**① 没有回执就不说完成**："已保存""已清除"只能在拿到确认后出现，失败同理（"清除失败"也要有确认）；**② 没有计划就不给分母**：有步骤计划的任务才显示第几步/百分比，无计划的探索性工作显示"进行中"即可，编出来的步数是假精度；**③ 连接断了要就地标注"可能过期"**，不能静默沿用最后一次快照当现状。判据：任何状态文案都要能回答"这个结论来自哪次确认"。反例：进度卡写"已保存 3 项"但实际只发出请求。**提升层：输出校验（状态真值）／可复用 Skill（进度文案模板）**。触发词：已保存、已清除、进度百分比、假精度、断连状态、activity out of date。
+
+## r1579A-4 · 美化不改可见性 + 图片来源白名单（docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `without changing who can read the session` / `The PNG can be up to 256 KiB and 2048 pixels per side` / `File paths and remote URLs are unsupported` / `Sites may cache older previews`）：**① 装饰与权限解耦**——换背景色/封面图只是展示层，读写范围不变；某个“美化”若顺手把预览变成公开，那是一次权限变更，必须单独确认；**② 图片来源只接受内联 base64 data URI**（≤256 KiB、边长 ≤2048），**不接受文件路径与远程 URL**：路径等于让服务端代读本地文件，远程 URL 等于让服务端代发请求（SSRF 入口）；**③ 预览会被缓存**，“改了别人还看到旧的”属预期，验收按缓存过期算。反例：允许填 `file:///` 或 `https://` 当封面。**提升层：工具（展示层权限边界与图片来源限制）／工作流（分享前检查项）**。触发词：公开预览、封面图、data URI、禁止远程地址、缓存旧图。
+
+## r1581B-1 · 通知发出前必须重查状态：已应答、已取消、已被替换、已过期的审批一律不发（来源：docs.openclaw.ai `releases/2026.12.13`，42,000 B / 3,404 词，2026-12-24 r1581B 一手实拉；逐串命中 `Stops browser and linked chat alerts for questions and message approvals that were answered, canceled, replaced or expired before the Gateway sent the alert`）
+
+- **★告警是有延迟的，延迟窗口里状态会变**：问题/审批在“决定发提醒”和“真正发出”之间被人在别处回答了、被取消、被新问题替换、或已超时——这时再推一条提醒，用户看到的是一条**已经不存在的待办**，会把人拉回去处理一个空壳，并掩盖真正的当前待办。
+- 判据：**发送前重查一次权威状态**（不是查缓存/查快照），四类终态一律丢弃：answered / canceled / replaced / expired。丢弃是**静默**的（不发“已取消”通知），否则等于用两条通知换一条噪音。
+- 反向要求：**“替换”要能被识别**——同一槽位上有更新的问题，旧问题的提醒必须死掉，否则用户会同时看到两条互相矛盾的待办。
+- 落地形态：通知管道写成 `选候选 → 发前复核 → 只发仍在待办态者`；复核与发送尽量同一次事务/同一个读，中间不再插入等待。
+- **提升层：工作流（通知生命周期）／工具（发送前状态复核）**。触发词：提醒、审批通知、待办、过期告警、去重、静默丢弃。
+
+## r1581C-5 · 长回复自动分片的三条形态约束：同线程、交互件只在首片、每片自洽（来源：同上 `releases/2026.12.16`，逐串命中 `Mattermost now splits long text replies even without an uploaded file, reducing rejected posts` / `Each part stays in the thread, with buttons on the first post`）
+
+- 平台对单条消息有长度上限，长回复必须分片。三条约束：**① 所有分片留在同一线程/同一会话**（漂到别的线程等于把上下文劈开）；**② 交互件（按钮/卡片）只挂在第一片**，否则用户会在第 3 片点到同一组按钮；**③ 每片要能独立读懂**——不要在半句处切，宁可多一片。
+- 判据：分片不是“按字符数截断”，是**按语义边界切**（段落 > 句子 > 词），并保证编号连续（1/n）。
+- 反例：为绕过长度限制把长文塞进附件发——接收方拿不到可读正文，搜索与引用都失效。
+- **提升层：工具（输出分片）／可复用 Skill（长回复形态规则）**。触发词：消息长度上限、分片、线程、按钮只在首片、按语义切。
+
+
+## r1582C-5 · 界面里的“内联提示”是内容不是命令：控件不得上升为 operator 命令通道（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `inline widget prompts cannot execute operator commands` / [#210082] / [#210098] / [#210111]）
+
+- **★控件是渲染面，不是命令面**：内联挂件（inline widget）里的提示文本**不得执行 operator 命令**。→ 判据：**渲染路径与执行路径必须物理分开**——同一段文字进 UI 是内容，进执行器才成命令；能让它跨过去的接口就是洞。
+- **★“看起来像系统提示”不等于有权限**：挂件里可以写出任何样式的字（`system:`、`operator:`、命令行样式），这些只是**字符**。→ 判据：**权限来自调用方身份，不来自文本样式**；按样式判权等于让 UI 文案决定授权。
+- **★这类漏洞的入口是“渲染即执行”**：把富文本/挂件里的链接、按钮、片段直接交给执行通道（shell、工具调用、审批），就等于把展示层变成提权面。
+- **★落地三问**：① 这段文字从哪来（用户/第三方页面/模型）？② 它去哪（渲染/日志/执行器）？③ 有没有一条路径让它**不经过身份校验**就到达执行器？
+- **提升层**：工具（渲染与执行的隔离）／工作流（来源三问）／可复用 Skill（UI 注入面清单）。触发词：inline widget、内联提示、挂件执行命令、渲染即执行、operator 命令、UI 注入面。
+
+## r1582B-2 · 脱敏要按路由逐条枚举：failover 会绕开屏蔽，“已屏蔽”不等于全链路（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Lets authorized plugins mask or block text in background requests for chat titles and spoken summaries` / `A block stops retries, but if a masked request fails for another reason, a backup model can still receive the original text` / `A blocked spoken summary leaves the written reply visible` / `Screening does not cover every route` / `External agents, cloud workers, direct provider calls, media analysis and embeddings are outside this check` / `Screening is off by default` / [#229298]）
+
+- **★“已屏蔽”只在被检查的那条路由上成立**：原文 `Screening does not cover every route`——**外部 agent、云 worker、直连 provider、媒体分析、嵌入**全部在检查范围之外，且筛查**默认关闭**。→ 判据：说“我开了脱敏”之前，先列出**哪些请求根本不走这个钩子**。
+- **★failover 是脱敏的暗门**：被 mask 的请求若因**其他原因失败**，**备用模型仍会收到原文**。→ 判据：**脱敏必须与重试策略一起设计**——换目标就等于换了一套（可能没有的）过滤。
+- **★block 与 mask 的语义不同**：`block` 会**停止重试**（终态）；`mask` 只是改写，失败后仍可能带着原文走别的路。→ 判据：真实敏感内容只许用 block，mask 只用于降级可见性。
+- **★部分阻断不动其他输出面**：语音摘要被 block，**文字回复照旧可见**；阻断要按“出口”分别确认，别以为一个出口关了就全关。
+- **★实现前提**：要在 `register` 阶段初始化处理器（服务与会话细节此时可能还不可用），后台请求由 `requestKind=background` 标识。
+- **提升层**：工具（筛查钩子与路由矩阵）／工作流（脱敏×重试的联合设计）／可复用 Skill（出口清单）。触发词：脱敏、mask、block、failover 绕过、route 覆盖、requestKind、background。
+
+## r1583B-3 · 策略检查放在处理链最前端：音频规则先于“语音里是否提到我”，转录一发生就要守会话规则
+
+（来源：docs.openclaw.ai/releases/2026.12.11（Messaging 段，WhatsApp/Discord 音频规则与早期转录条）；逐串命中 `Applies your audio rules before checking voice notes`／`during early transcription`）
+
+- **实证**：语音留言此前是**先做“里面有没有提到我”的判定，再套音频规则**；修法把音频规则提到前面。同时 Telegram／飞书的**早期转录**此前不守会话规则，修成转录阶段就遵守。
+- **★判据**：**策略必须前置到“第一个会看到内容或产生费用/副作用的环节”**，不是等识别完了再过滤。一旦转录/识别已经发生，内容已经进了会话、进了日志、进了计费——后面再拦只是“事后补救”。
+- **★顺序错误的三类代价**：①隐私（不该被转写的内容已经落文本）；②成本（为被禁止的输入付了识别费）；③合规（日志里已存在不该存在的内容）。
+- **★判据问法**：这条规则如果放到链尾才生效，前面已经发生了什么？凡是“已经落盘/已经计费/已经发给第三方”的，就必须前移。
+- **★与“审批在后果边界”不冲突**：审批管的是**不可逆动作**（要靠近后果），过滤/规则管的是**内容进入系统**（要尽量靠前）。两条方向相反，因为防护对象不同。
+- **提升层**：工具（前置校验点）／工作流（处理链顺序）／可复用 Skill（“前置还是后置”判定问法）。触发词：转录、语音留言、内容过滤、规则顺序。
+## r1585A-1 · 保留命令与普通消息同形时只能走一条通道，且必须可观测
+
+（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `Fixes “wait” stopping an active chat instead of being sent as a message`）
+
+- **实证**：`wait` 既是停止当前回应的命令词，也是常见的普通留言，旧实现一律当命令处理，用户想发“等我一下”的消息被吞掉。
+- **★判据：同形冲突按“整条输入精确等于该词 + 上下文允许”裁定，且只走一条通道**——要么执行、要么作为消息发出，不允许“先执行顺带发”或“既不执行也不发”。
+- **★带任何附加文本即降级为普通消息**：命令通道只接受裸词；“wait 一下我看看日志”是消息，不是命令。
+- **★通道选择必须可观测**：回执/日志要说清走了哪条，否则用户无法判断消息是否到达。
+- **★正反用例成对写**：裸词→命令、带附加文本→消息、上下文不允许时（如已在停止中）裸词也应回执“已停止，未发送”。
+- **提升层**：工作流（输入消歧与回执）／可复用 Skill（保留词清单与降级规则）。触发词：保留词、同形冲突、wait、命令吞消息、单通道裁定、降级为消息。
+
+## r1585B-3 · 命令嗅探要前缀短路：长消息不做全量解析，别把别的会话拖慢
+
+（来源：docs.openclaw.ai/releases/2026.12.14.md（38,366 B / 3,227 词，2026-12-24 r1585B 实拉），Messaging 段；逐串命中 `Fixes delays in other chats when the Gateway checks a long incoming message with many blank lines or unfinished memory blocks for commands`）
+
+- **实证**：网关为判断一条入站消息里有没有命令，对含大量空行、未闭合记忆块的长消息做了重解析，结果**其他会话一起变慢**。
+- **★判据：命令识别先做 O(1) 前缀判定，再看是否需要深入**——首字符/前缀/长度任一不匹配就直接判“无命令”，不进解析器。
+- **★解析要有代价上限**：单条消息只允许一次线性扫描；出现“未闭合块”这类需要回溯的结构，直接放弃深入并退回“按纯文本处理”。
+- **★一条慢消息不得影响别的会话**：嗅探放在每个会话自己的执行单元里，不做全局锁或全局限速点。
+- **★验收**：喂 1 MB、10 万个空行、未闭合记忆块三种输入，其他会话的首字延迟不得变化。
+- **提升层**：工具（前缀短路与代价上限）／工作流（隔离慢输入）。触发词：命令嗅探、前缀短路、长消息、未闭合块、O(1) 判定、旁路拖慢。
+
+
+## r1598A-5 · 同名工具集在不同顺序下列出时，提示里的工具说明顺序要保持稳定（护住缓存前缀）（来源：openclaw releases 2026.12.18 §Plugins and Integrations（PR #225672）；逐串命中 `Keeps tool instructions in the same order in the agent’s prompt when a plugin lists the same tool names in a different order`）
+
+- **事实**（#225672）：当插件以**不同的顺序**列出**同一批工具名**时，agent 提示里的工具说明**保持原来的顺序**——不随插件返回次序抖动。
+- **★判据：提示是前缀缓存，顺序也是内容**——① 工具说明段处在系统提示前缀里，**同一集合换顺序 = 换了前缀**，整段缓存失效、每轮全价重算；② 组装提示时对工具集做**规范化排序**（或沿用上一次的稳定顺序），不要直接用插件/字典的遍历序；③ 与「工具清单在会话首个请求定型、不随轮次增删」（§r1536A-1）互补：**成员固定 + 顺序固定**才是真稳定前缀。
+- **★自查**：两次相同工具集的提示做字节 diff，不为空就说明排序或序列化有抖动。
+- **提升层**：工具（提示组装规范）/ 工作流（缓存友好输出）。触发词：same order in the agent’s prompt、same tool names in a different order、prompt caching、tool instruction order。
+
+## r1599C-4 · 嵌套提示历史对插件只读：谁改就记插件名、继续下一个钩子但不让改动生效（来源：openclaw releases 2026.12.12 §Models and Providers（PR #217738）；逐串命中 `Plugins must treat nested prompt history as read-only.` / `OpenClaw logs attempts to change it with the plugin’s name and continues to the next hook.`）
+
+- **事实**（#217738）：准备长 Codex 对话时，嵌套的 prompt history 对插件必须是**只读**的；OpenClaw 会**记录试图修改它的插件名**，并**继续执行下一个 hook**。
+- **★判据：把提示历史设为插件只读区**——① 只读边界内的结构（nested prompt history）不允许插件原地修改，要改只能产出显式补丁或新对象；② 违规尝试带插件名写入审计日志；③ 不因单个插件违规中断整条 hook 链，继续下一个 hook，但违规改动不生效。
+- **★反面**：把可变引用直接交给插件，嵌套历史被改坏却无记录；或一出错就中止所有 hook，拖垮整条流水线。
+- **提升层**：工具（只读边界 + 审计）/ 工作流（hook 隔离）。触发词：nested prompt history、read-only、logs attempts、plugin’s name、continues to the next hook。
+
+## r1600A-1 · 知识库说明写「何时用/何时不用」而非内容摘要，按使用者词汇另起不重名（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Write the description as guidance on when to use the knowledge base, not a summary of its contents` / `keep each name distinct within the agent`）
+
+- **事实**（Dify build new-agent 文档，2026-12-25 实拉 .md）：给 agent 挂知识库时可设仅对该 agent 生效的展示项——知识库自带名字说不清里面有什么时改 **Agent-facing name**，且同一 agent 内各库名称不得重复；**描述要写成「何时使用该库」的指引，不是内容摘要**：哪些问题/任务该来这里答，哪些不该。文档给出的例子：`Use for questions about employee benefits, leave, and expense policy. Don't use for IT...`
+- **★判据：工具/知识库的 description 是路由提示面，不是简介**——① 写**正负双向范围**（该答什么 + 不该答什么），用调用者/agent 会遇到的问法词汇；② 名称按使用者的词汇起、同一作用域内唯一，避免两个库名字都叫「产品文档」让模型猜；③ 若发现没查或查错库，先改描述，或在 prompt 里用 `/` 点名该知识库强制路由；不要把描述写成目录摘要，那会让模型按关键词字面碰运气。
+- **★反面**：描述写成「公司制度汇编」这类摘要 → 模型不知道问报销该不该查它；两个库同名/近名 → 自动路由随机偏。
+- **提升层**：提示工程（路由描述面）／工作流（知识库自动路由）。触发词：when to use the knowledge base、agent-facing name、knowledge base description、何时用何时不用。
+
+## r1601A-7 · 对话里的快捷回复按钮：data-link 优先于 data-message，独立按钮样式值不校验（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/template.md；逐串命中 `Sends the text as the end user's next chat message` / `Opens the URL in a new tab. Must be a valid URL` / `A button with neither renders but performs no action when clicked` / `An unrecognized value can leave the button rendered as plain text rather than a styled button`）
+
+- **事实**（Dify Template 节点 .md 原文）：独立的 `<button>`（不在 `<form>` 内）在聊天里渲染为快捷回复按钮：`data-message` 把文本作为用户下一条消息发回；`data-link` 在新标签页打开 URL（必须有效）；两者都设时**`data-link` 优先**；两者都无的按钮仍渲染但点击无动作。与表单按钮不同，独立按钮的 `data-variant`/`data-size` 原样传给组件**不做校验**，不识别的值可能退化成纯文本按钮。
+- **★判据：消息里的按钮是交互契约，不是装饰**——① 一个按钮只做一件事；既要发消息又要开链接时拆成两个按钮，别指望 `data-message` 在有 `data-link` 时生效；② 样式只用受支持枚举（primary/warning/secondary/ghost 等及 small/medium/large），写错会静默退化成纯文本；③ 快捷回复必须是真的可发送文本，不传空串。
+- **★反面**：把“确认并打开文档”做成一个双属性按钮 → 只打开链接、确认消息根本没发，流程停在等输入。
+- **提升层**：工具（对话交互属性）／提示工程（输出面按钮契约）。触发词：快捷回复按钮、data-message、data-link takes precedence、standalone button、data-variant、快捷按钮退化纯文本。
+
+## r1601B-6 · Web 输入占位提示最长 64 字符且仅聊天类可用；应用描述压到 160 字符内（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `Replace the default hint text in the chat input box with a prompt of your own, up to 64 characters` / `Available for chat-style apps (Chatbot, Agent, and Chatflow)` / `leave it empty to keep the default` / `Keep it under 160 characters for best results`）
+
+- **事实**（Dify Web App Settings .md 原文）：`Input Placeholder` 用来替换聊天输入框默认提示，**上限 64 字符**，只对聊天类应用（Chatbot、Agent、Chatflow）可用，留空则保留默认提示；应用描述显示在着陆页与搜索结果里，**建议控制在 160 字符以内**。
+- **★判据：输入框占位符是“引导用户怎么问”的短提示面，不是系统指令位**——① 64 字符只够写一个具体示例或动作（如“贴入物料编号查库存”），别塞长段政策；② 占位符一输入就消失，关键约束必须放在页面说明/对话开场白，不能只靠 placeholder；③ 工作流表单型 Web App 不适用这个设置。
+- **★反面**：把 200 字提示词塞进 placeholder 被截断，用户只看到半句；或以为 Workflow 表单也有同样占位提示。
+- **提升层**：提示工程（界面引导文案）／工具（Web App 配置约束）。触发词：Input Placeholder、64 characters、chat-style apps、160 characters、输入框占位提示。
+
+## r1601B-7 · 预对话表单是硬门：必填填完 Start Conversation 才激活，每多一栏都在加摩擦（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/chatflow-webapp.md；逐串命中 `When your Chatflow uses variables, users complete a form before chatting starts` / `activates only after required fields are filled` / `Every form field adds friction. Only ask for information that meaningfully improves responses`）
+
+- **事实**（Dify Chatflow Web App .md 原文）：Chatflow 使用变量时，用户在开聊前先填表单采集上下文；**必填字段全部填完 `Start Conversation` 按钮才激活**；官方明确提醒**每个表单字段都增加摩擦，只问真正能改善回答的信息**。
+- **★判据：预对话表单是把上下文前移，不是把问卷前移**——① 只留会改变回答质量/路由的关键字段，能默认值/会话中追问的别放表单；② 必填门槛会直接挡住开始对话，设计时按“用户愿不愿意填完才聊”审视；③ 收集到的变量在对话开始前就注入，适合放身份/场景/权限等全程不变的上下文。
+- **★反面**：把十项偏好全设必填，用户卡在表单进不了对话；或把随时会变的临时需求放预填表单，后面还要改。
+- **提升层**：提示工程（预对话上下文采集）／工作流（对话入口设计）。触发词：pre-conversation form、Start Conversation、required fields、form field friction、预对话表单。

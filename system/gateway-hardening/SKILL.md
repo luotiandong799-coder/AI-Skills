@@ -1,27 +1,21 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.22
+version: 1.18.41
 agent_created: true
 module: SI
 modules: SI
 description: 加固自建/自托管 AI 网关、文档服务与本地 API：最小暴露面、限流边界、硬体积上限、哈希存令牌与安全 Cookie/CSP/HSTS。适用：部署对外/本地 API 服务做安全评审或排截断/代理 IP 误判。不适用：本地技能文件审计（转 skills-security-check）。
 ---
-
 # 网关与本地服务加固
-
 **一句话结论：加固不是"多开几个开关"，而是先把暴露面收到"只有必要方能到"，再承认自带限流只防猜不防量、体积上限必须硬失败、令牌只在哈希与安全 cookie 里。**
-
 ## r1389B-1 · 暴露面先收窄：默认不必公开可达，只对三方可达
-
 - **来源**：Pipedream《Security Hardening》（pipedream.com/docs/conduit/deploy/hardening，176,820 B，2026-12-17 r1389B 实拉；命中 `Nothing in Conduit requires public reachability` / `reachable by exactly three parties … browsers, their AI clients, and (if used) the identity provider` / `only the user's browser needs to reach the provider` / `set CONDUIT_TRUSTED_PROXIES so audit records and per-IP limits attribute requests to real clients`）。
 - **★内部工具的正确默认是私网/VPN**：服务只需被三类主体访问——用户的浏览器、他们的 AI 客户端、（若用）推 SCIM 的身份提供商；公开可达是例外不是前提。
 - **★身份登录不要求整站公网**：OIDC 是浏览器跳转，只要用户浏览器能到 IdP 即可，服务本身留在私网。
 - **★前置代理必须声明可信代理**：否则审计记录与按 IP 限流会把所有人算成代理那一个 IP——**日志"全是一个 IP"先查这条**，不是先查攻击。
 - **判据**：把服务挂公网只为"方便测试" ⇒ 暴露面从 3 方变成全网。**提升层**：工作流（部署前暴露面清单）。
-
 ## r1389B-2 · 自带限流只管"猜/灌/探"，认证后的工具调用不设吞吐配额
-
 - **来源**：同上（命中 `Every surface where an unauthenticated caller could guess, flood, or probe is throttled per client IP` / `Password failures are counted per account and per IP` / `on the PostgreSQL tier those counters are shared across replicas` / `the other limiters are per-replica by design (≈N× …)` / `Conduit does not impose sustained throughput quotas on authenticated tool calls` / `rate_limited reason in the auth-failure metrics`）。
 - **★限流对象是"未认证可猜面"**：登录与 IdP 重定向、全部 OAuth 端点（注册/授权/同意/令牌/设备批准）、失败的 MCP 认证、失败的 SCIM 认证、CSP 违规上报、CLI 下载；有效流量不受影响。
 - **★计数作用域要分清**：密码失败按"账号+IP"计；认证失败计数在 PG 档**跨副本共享**（跑 N 个副本不会把猜解速率放大 N 倍），其他限流器按副本各算（集群上限≈N×）。
@@ -29,14 +23,12 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **判据**：高峰期限流误伤 agent ⇒ 是把"量"错当"猜"。**提升层**：工作流（限流分层：边缘管量、网关管猜）。
 
 ## r1389B-3 · 体积上限硬失败：预认证 1 MiB、认证面 10 MiB，超限是错误不是截断
-
 - **来源**：同上（命中 `Requests on pre-authentication surfaces are capped at 1 MiB` / `Requests on authenticated surfaces … are capped at 10 MiB` / `Responses from upstreams … are capped when read` / `A body over its cap is an error, never a truncation — a short read cannot pass for a complete one anywhere in the gateway`）。
 - **★两个档位**：未认证面 1 MiB；已认证面（MCP 端点、API、SCIM）10 MiB；上游响应在读取时封顶。
 - **★超限必须报错**：截断会让"半个响应"冒充完整响应，下游无法分辨——这与"读取超时/分页"是两种语义，不能混用。
 - **判据**：下游偶发"数据少一段"却无报错 ⇒ 查是否被静默截断。**提升层**：工具（网关默认值）／工作流（大响应的分页而非截断）。
 
 ## r1389B-4 · 令牌与浏览器面：只存哈希、只在安全 cookie、只信精确源
-
 - **来源**：同上（命中 `HttpOnly, Secure, host-only cookie` / `no session token ever appears in a response body` / `256-bit random value stored only as a one-way hash` / `MCP tokens are additionally audience-bound` / `X-Content-Type-Options: nosniff, X-Frame-Options: DENY, and X-Robots-Tag: noindex` / `require the exact Conduit origin; sibling subdomains and merely CORS-allowed origins are not trusted` / `host-only: … does not request browser preload`）。
 - **★会话只在 cookie 里**：HttpOnly+Secure+host-only，令牌绝不出现在响应体（防脚本、HAR、代理日志）。
 - **★所有 bearer 都是 256-bit 随机且只存单向哈希**；MCP 令牌额外绑 audience（换服务即无效）；静态密钥（连接器凭据、客户端密钥、提供商 key）加密存、API 只写不读。
@@ -45,7 +37,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **判据**：把"同公司子域"当可信源 ⇒ 一个子域被控即全站被读。**提升层**：工具（安全默认头与 cookie 属性）／可复用 Skill（评审清单）。
 
 ## r1389C-1 · 出站走"单客户端 + DNS 后判定"：私网/回环/特殊地址一律拒、不跟随重定向
-
 - **来源**：Pipedream《Network Access》（pipedream.com/docs/conduit/deploy/network，212,841 B，2026-12-17 r1389C 实拉；命中 `goes through a single hardened client` / `checked after DNS resolution` / `never follows redirects` / `requires https` / `a reply over the cap is refused rather than truncated`）。
 - **★出站收敛到一个客户端**：所有 HTTP 出站（固定主机与管理员配置的）都过同一客户端，规则只在一处维护。
 - **★私网判定在 DNS 之后**：拒绝私网、回环、链路本地与其他特殊用途地址——**按解析结果判**，所以"域名解析到内网"同样被拦；NAT64（`64:ff9b::/96`）与 6to4（`2002::/16`）要取出它承载的 IPv4 再判，local-use NAT64 / IPv4-compatible / IPv4-translated / Teredo 无论带什么 IPv4 都拒。
@@ -53,7 +44,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **判据**：内网服务偶发被拦、报 `blocked: connection to special-use address …` ⇒ 这是 SSRF 防护在起作用，不是 bug。**提升层**：工具（出站客户端默认值）。
 
 ## r1389C-2 · 私网放行是"精确主机名例外"，不是可调模式：非法即拒启动、改了要重启
-
 - **来源**：同上（命中 `CONDUIT_SAFEHTTP_ALLOWED_PRIVATE_HOSTS lists exact hostnames` / `Hostnames only. No URLs, ports, IP addresses, CIDR ranges, or wildcards` / `an invalid entry refuses to boot rather than silently weakening the protection` / `Subdomains are not covered` / `Read at boot` / `CONDUIT_SAFEHTTP_ALLOW_LOCALHOST is for development only`）。
 - **★白名单只收主机名**：不许 URL、端口、IP、CIDR、通配；**匹配精确、子域不自动覆盖**（要逐个列）。
 - **★非法条目拒绝启动**：宁可起不来，也不静默放宽——这是"配置错误必须响亮"的典型实现。
@@ -62,7 +52,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **判据**：放行后仍 404/证书错 ⇒ 查 https 与证书是否匹配该主机名，别去关校验。**提升层**：工作流（私网访问的申请与重启）。
 
 ## r1389C-3 · 出站面要能枚举：固定主机 + 按功能触发；豁免必须逐项说明理由
-
 - **来源**：同上（命中 `Conduit needs no inbound access beyond the port it listens on` / `no phone-home, license check, or update poll` / `Each is contacted only when the feature next to it is in use` / `Three exemptions bypass this client` / `They are tenant-supplied, so they are not exempt`）。
 - **★能回答"它到底连谁"**：固定主机清单（各自用途 + 何时被联系）+ 管理员配置的主机（IdP、上游 MCP、OpenAPI/GraphQL、SMTP、遥测导出器、OAuth 客户端元数据）；不用该功能就永不解析该主机。
 - **★没有回连家**：无 phone-home、无 license check、无 update poll——出站面越小越可审计。
@@ -70,7 +59,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **判据**：出口过滤配不出来 ⇒ 说明出站面没被枚举过。**提升层**：工作流（出站清单）／可复用 Skill（豁免审批表）。
 
 ## r1394C-1 · 重建沙箱是"删数据"动作：远端工作区被删后按本地重播种，--force 也不绕所有权检查
-
 - **来源**：docs.openclaw.ai/cli/sandbox（270,917 B，2026-12-17 r1394C 独立重拉；逐串命中 `For ssh and OpenShell remote, recreate matters more than with Docker: the remote workspace becomes the source of truth after the initial seed, recreate deletes that remote workspace for the selected scope, and the next run reseeds it from the current local workspace` / `Recreation requires exclusive offline ownership of the selected state directory` / `If its Gateway is running, the command refuses before inspecting or removing runtimes` / `--force does not bypass this ownership check` / `Pass exactly one of --all, --session, or --agent` / `If you do not know the exact scope, keep the registry intact; do not guess a key, broaden to --all, or rewrite its recorded target to bypass validation` / `An unrelated runtime on another Podman connection or an unavailable backend does not block --session or --agent`）。
 - **★recreate 在 ssh / OpenShell 远端上是破坏性操作**：首次播种后**远端工作区才是真相**；recreate 会**删掉该作用域的远端工作区**，下一次运行再从当前本地工作区重新播种——远端做过的工作直接丢。
 - **★`--force` 只跳过确认，不跳所有权**：必须独占离线持有状态目录；**Gateway 还在跑就直接拒绝**（连检查都不做）。正确顺序是：由服务所有者停掉 Gateway → 等所有权释放 → 再跑。
@@ -80,7 +68,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **提升层**：安全（破坏性操作边界）+ 工具（CLI 语义）。
 
 ## r1394C-2 · 审批三档 + 宿主策略才是最终真相：保存用快照哈希 CAS，不确定回复不回落本地写
-
 - **来源**：docs.openclaw.ai/cli/approvals（299,306 B，同轮实拉；逐串命中 `openclaw approvals pending` / `resolve < id > <allow-once|allow-always|deny>` / `The host approvals document is the enforceable source of truth` / `Requested tools.exec policy can narrow or broaden intent, but the effective result is derived from host rules` / `Saves retain their snapshot-hash compare-and-set check; a stale hash requires reloading and reapplying the edit` / `Missing credentials, an older Gateway, or an uncertain reply never falls back to a direct local write` / `After an uncertain save, inspect openclaw approvals get --json before retrying` / `If a supplied id64_ value matches both a literal raw id and the decoded display token for another approval, the CLI rejects it as ambiguous`）。
 - **★批准只有三档，没有"永久默认放行"这回事之外的中间态**：`allow-once` / `allow-always` / `deny`（可带 `--reason`）；`pending` 里能看到请求年龄、到期时间、命令摘要与 id。
 - **★"我设的策略"不等于"实际执行的策略"**：宿主审批文档是**可执行的最终真相**；上层 `tools.exec` 只是收窄/放宽意图，最终结果从宿主规则推导。→ 判据：改完审批以为生效却没变，去读 `approvals get` 的合并视图，别只看上层配置。
@@ -91,7 +78,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - 判重：`engineering/agent-capability-assembly` r1392C 讲护栏 fail-open（审批没人接就放行）；本条讲**审批如何落地与如何确认落地**（三档/宿主真相/CAS/不回落），分工在"写入正确性"而非"失效模式"。
 
 ## r1397A-1 · 声明式权限不等于生效：RBAC 表在、API 照样 200，但没有执行插件就全放行（来源：docs.langflow.org/authorization，52,400 B，2026-12-17 r1397A 实拉；逐串命中 `Role-based access control on this page requires a plugin` / `without that plugin, all requests pass regardless of roles or shares` / `Langflow seeds three built-in system roles ... These roles cannot be deleted` / `Role assignments take effect only after an enforcement plugin is registered` / `Without a plugin, API responses succeed but access is not restricted` / `Write an audit log row for every authorization decision and share-administration action`）
-
 - **★权限被拆成两层：角色/赋值/分享是数据模型，判定靠执行插件**。平台把表建好、接口给你调，但"谁来判"是插件——两层可以只装上面那层。
 - **★缺执行器时是"无声 fail-open"**：所有请求照常通过，创建角色、分配角色、查分享全部返回成功，**唯独访问没被限制**。→ 判据：配完 RBAC 必须拿一个**应当被拒**的账号实测一次 403/拒答，测不到拒绝就等于没配；平台的成功响应不是验收证据。
 - **★系统角色是策略同步的起点、不可删**：三个内置角色供插件对齐用，删它们等于改基线。
@@ -100,7 +86,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **提升层**：工具（平台 RBAC 语义）／工作流（上线验收必含"拒一次"）／可复用 Skill（权限上线检查单）。
 
 ## r1397A-2 · 审计与变更同一事务：事件写不进就回滚；删资源不删事件，排除清单只改未来（来源：docs.langflow.org/audit-logging，56,361 B，同轮实拉；逐串命中 `records an append-only history of flow and project changes: who made the change, which resource it was, when it happened, and whether it succeeded` / `saves a flow or project change and its event in the same database transaction. If the event cannot be saved, the change is rolled back` / `By default, events are stored for 90 days` / `Cleanup deletes according to the event's time` / `Deleting a flow, project, user, or API key does not delete its associated events` / `LANGFLOW_AUDIT_EXCLUDE_EVENTS=project:delete,flow:*,*:delete` / `The setting does not delete events that were already stored` / `Another user can view events for flows they own and events they made themselves`）
-
 - **★审计不是异步旁路，是变更的一部分**：事件与变更**同一事务**，事件写不进就**回滚变更**。→ 判据：审计表写失败时业务是否还能提交；能提交的"审计"只是日志，不是留痕。
 - **★一条事件记四件事**：谁、哪个资源、什么时候、**成功与否**；同一 HTTP 请求的多条事件共享一个请求 id，成功事件还列出被写入的字段名——回滚要能按请求 id 聚合。
 - **★保留与清理按"事件时间"算，默认 90 天**；改保留天数只影响将来的清理，不追溯。
@@ -110,7 +95,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **提升层**：工作流（留痕设计四问：同事务吗、记成败吗、删实体留痕吗、谁能看）／可复用 Skill（审计制度检查单）。
 
 ## r1398A-1 · 请求级参数覆盖默认全开：UI 上的"API"标记只是生成示例，服务端照样收别的字段（来源：docs.langflow.org/deployment-tweaks-policy，35,411 B，2026-12-17 r1398A 实拉；逐串命中 `By default, a caller can change almost any field, not only the fields marked API` / `The API button adds marked fields to the generated code snippets, but it does not stop the server from accepting other tweaks` / `permissive (default)` `declared` `off` / `If a flow marks none, it behaves like permissive` / `Callers can still send the chat input (input_value) and session_id` / `Additional MCP fields are tweaks, so they are refused` / `A refused tweak fails the run with 422 ... The extra keys are not applied` / `Existing servers keep the default permissive behavior until you set this variable`）
-
 - **★"标了 API"不等于"只收 API 字段"**：编辑器里的 API 按钮只把字段写进示例代码，**不阻止服务端接受其他参数**；默认 permissive 下"几乎所有组件字段"都能被调用方改。→ 判据：交付 API 前先问"调用方还能改哪些没标的字段"，答不出来就是没设策略。
 - **★三档策略：permissive（默认）/ declared / off**；`declared` 只放行标了 API 的字段——但**某个流一个字段都没标时会退回 permissive**。→ 判据：**白名单的空集必须当拒绝处理**，否则"声明式"在没标字段的流上等于全开，是比不配更危险的假安全。
 - **★off 只关 tweaks，不关输入**：`input_value` 与 `session_id` 不算 tweak，仍可传；但**带附加字段的 MCP 工具在 off 下会被 422 拒**。→ 判据：按调用形态选档（纯提示词工具可用 off，带附加字段的只能 declared/permissive），别一刀切关死。
@@ -120,7 +104,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **提升层**：工具（API 覆盖语义）／工作流（上线清单加"钉策略档 + 标满 API 字段 + 拒一次验证"）／可复用 Skill（API 暴露面检查单）。
 
 ## r1399A-3 · 接自有系统＝能力被静默砍掉六项；挂起动作被新消息作废（来源：docs.n8n.io/build/build-and-manage-agents/api.md，15,460 B，2026-12-17 r1399A 实拉；逐串命中 `Streaming isn't supported` / `Requests only accept text in input. You can't send files or images` / `Browser apps can't call the endpoint yet` / `If your app closes the connection before the agent finishes, n8n stops the run` / `Each agent has one API connection and one endpoint URL` / `Episodic memory doesn't apply to API conversations` / `The agent can't start background tasks that report back later` / `Approvals only support approve or deny. A tool that asks for other input stops the run with a 500 error and the code input_not_supported` / `A conversation handles one message at a time ... 409 ... conversation_busy` / `You can't choose your own conversation IDs: an ID that n8n didn't create gets a 404 error with the code conversation_not_found` / `If you send a new message to the conversation instead of a decision, the waiting action doesn't run ... approval_not_found` / `Text the agent wrote before calling tools isn't included`）
-
 - **★接一条通道＝砍掉一串能力，必须逐条报**：①无流式（要等它跑完）；②**只收文本**，发不了文件/图片；③浏览器端调不了，只能后端/服务端调用；④**客户端断连即终止本次运行**（不是后台继续跑）；⑤每个 agent 只有一条通道、一个端点；⑥**跨会话的 episodic memory 不适用于这条通道**（只记得同一会话内的对话）；⑦起不了"稍后回报"的后台任务。→ 判据：对外承诺能力前，先把这七项按本通道的实际形态逐条核一遍，别拿"平台内能跑通"当对外接口的能力。
 - **★并发与身份都由服务端说了算**：同一会话**一次只许一条在飞**（第二条 409 `conversation_busy`），不同会话可并行；**会话 ID 只能由服务端发放**，自造 ID 一律 404 `conversation_not_found`。→ 判据：客户端不许本地生成 ID；并发要靠"多会话"而不是"挤一个会话"。
 - **★挂起即作废**：有待批动作时**不发决定、改发新消息**，那个等待的动作**不会执行**，旧审批地址立即 404 `approval_not_found`；多条待批要**逐条决定**直到返回里不再有待批项。→ 判据：挂起态不是队列，是"必须当场结清否则作废"；界面上要能列出所有待批项。
@@ -130,7 +113,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **提升层**：工具（通道能力面与错误码语义）／工作流（对外接口能力清单）／可复用 Skill（"把 agent 接出去前的七问"）。
 
 ## r1400A-1 · MCP 接入两形态：挂人的窗口 vs 自起无窗口；授权按“变更类工具”逐次问、可会话级批量（来源：GitHub `Zaneris/passenger`·`README.md`，SHA `b4727aa72a1a4ed75fb0c106b9841a7e946f9861`，2026-12-17 r1400A 经 GitHub MCP 实拉；逐串命中 `--mcp-attach` / `--mcp FOLDER` / `joins the window you have open over the folder the agent works in` / `it never joins a window on another folder` / `asks you before it lets an agent in (Allow, Don't allow, or Always for this folder)` / `asks again before each call of a tool that changes anything` / `Allow Once for that call, or Allow for This Session` / `An agent about to make several changes can ask once for every tool` / `Deny keeps each tool asking` / `A question not answered within two minutes comes back to the agent as nobody having answered` / `It asks nothing, so it suits an agent you leave to work while you are away`）
-
 - **★两种接入形态，选哪个等于“要不要共享人的现场”**：`--mcp-attach` 加入你已开的那个窗口（agent 的断点与停点显示在你的编辑器里、运行出现在你的 Run 窗口），首次调用会打开该文件夹；`--mcp FOLDER` 起一个属于 agent 自己的无窗口实例，什么都不问、适合你离开时让它单独干活。
 - **★加入是同目录强绑定**：从不加入别的文件夹上的窗口；多个窗口时用 `--mcp-attach PID` 指定其中一个。
 - **★授权分两层，粒度不同**：窗口级是“要不要让 agent 进来”（Allow / Don't allow / Always for this folder）；工具级**只在改动类工具上逐次问**（Allow Once 本次 / Allow for This Session 本会话直到断开）。
@@ -139,7 +121,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **判据**：agent 说“改完了”却从未经过任何确认 ⇒ 查它走的是不是 `--mcp FOLDER`（那一档本来就不问）；人不在场却把 attach 档当后台任务用 ⇒ 必然卡在待批。**提升层**：工作流（MCP 接入的形态与授权矩阵）／可复用 Skill（接入前四问：挂谁的窗口、要不要问、问到什么粒度、无人答怎么办）。触发词：mcp-attach、mcp FOLDER、Allow Once、Allow for This Session、Always for this folder、无人应答。
 
 ## r1402A-1 · trace 上下文按"请求"绑定而不是按"连接"：长连接上每帧自带，调用方伪造的出网头一律移除（来源：docs.openclaw.ai `gateway/opentelemetry/privacy-and-trace-context.md`，7,550 B，2026-12-17 r1402A 实拉；逐串命中 `Trace context is request-scoped, not connection-scoped` / `generate or inject the appropriate traceparent independently for every RPC` / `Concurrent requests remain isolated even when their work interleaves` / `A traceparent on the initial connect frame is ignored` / `Missing or syntactically malformed values within the 128-character field limit silently fall back to a fresh request trace; longer values make the request frame invalid` / `tracestate and baggage are not accepted by the Gateway WebSocket protocol` / `spans recorded after their parent run has already finished` / `Existing caller-supplied traceparent headers are removed or replaced, so plugins or custom provider options cannot spoof cross-service trace ancestry` / `If the exporter cannot resolve a real span context, OpenClaw omits the header instead of naming an unexported parent`）
-
 - **★作用域是请求，不是连接**：每条 RPC 帧各带一个 `traceparent`；同一长连接上并发、交错的请求互不串 trace。→ 判据：按"建连时注入一次"实现的长连接埋点，多请求会共用一条 trace，数据集按条目分账时全糊在一起。
 - **★帧级处置分两档，不是一律拒**：128 字符以内的缺失/畸形值**静默回落成新 trace**（请求照收）；**超过 128 字符的字段直接让整帧非法**；`tracestate`/`baggage` 这一层协议**不接收**。只认鉴权握手之后的值，且**不影响**鉴权与方法授权。
 - **★出网头只能来自"真实存在的 span"**：诊断 trace id 只做事件关联，**不得充当对外 OTel 身份**；解析不到真实 span 上下文就**省略头**，而不是署名一个没导出的父。调用方自带的 `traceparent` **移除或替换**——否则插件可以伪造跨服务血缘。
@@ -148,7 +129,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **提升层**：工具（trace 注入点与越界语义）／工作流（按请求分账的埋点方案）。触发词：request-scoped trace、128-character limit、connect frame ignored、spoof trace ancestry。
 
 ## §r1403C-2 · 工具结果配对的三种结局：移动、丢弃、补合成错误（来源：https://docs.openclaw.ai/reference/transcript-hygiene.md，25,430B，2026-12-17 r1403C 实拉；逐串命中 `synthetic error results` / `ambiguous extras are dropped` / `Neither placeholder proves that the tool did not run`）
-
 - **★先按"回合内出现序"配对，再改提供方 ID**：结果先绑到**每个 assistant 回合内的调用出现序**，然后才改写提供方 call ID；提供方 ID 在后续回合可能重复，所以**紧邻重复调用的结果必须跟着那次出现**，不能按 ID 全局匹配。
 - **★位移只在唯一归属时发生**：一个被错位的结果，**只有恰好一个未解决出现能拥有它**才移动；**歧义的多余结果直接丢弃**，**缺失的出现补一条合成错误结果**——宁可显式缺口，不做猜测性拼接。
 - **★合成结果的语义是"结果未知"**：它要求模型**只重试只读或可安全重复的操作**，可能已产生副作用的先核实现状再动；Responses 系保留自己的 `aborted` 占位；**两种占位都不能证明工具没运行过**。判据：把占位当"未执行"就会重跑有副作用的动作。
@@ -156,7 +136,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - 提升层：**工具**（重放协议的配对规则）＋**工作流**（失败恢复时的重试边界）。触发词：synthetic error results、ambiguous extras dropped、occurrence-based pairing、aborted 占位不等于未运行、trim ID、异步结果归位。
 
 ## r1404A-2 · 失败告警的三层解析与事件归并：恢复只在成功完成时成立，跳过与投递未知都不算（来源：同上页 `cli/cron.md`，47,043 B，同轮实拉；逐串命中 `Failure notifications resolve in this order` / `with a 1-hour cooldown; the same unresolved failure repeats at most daily` / `Repeated failures with the same cause stay grouped into one incident across Gateway restarts` / `Successful completion clears the incident silently; the recovery stays in automation history` / `Skipped runs and unknown delivery outcomes do not count as recovery` / `delivery.bestEffort: true suppresses inherited/default execution alerts, but not an explicit per-job policy` / `Terminal one-shot failures bypass after` / `Operator cancellations and runs retired by a Gateway restart stay quiet` / `A failed run never disables a job` / `status: "ok" with completionStatus: "failed" does not increment the execution streak or backoff` / `An alert never retries the primary route that just failed`）
-
 - **★解析顺序固定三层**：作业 `failureAlert` → 作业 `delivery.failureDestination` 覆盖全局 `cron.failureAlert`（mode/channel/to/accountId）→ 作业主 announce 目标；三层都不落地才算"无路由"。
 - **★告警节流按"事件"不按"运行"**：首个失败即告警、1 小时冷却；同一未解决原因**最多每日一次**；跨 Gateway 重启同因**合并为一个 incident**，只有原因或目的地变了才可在冷却后另报。判据：同一故障刷屏 ⇒ 按运行次数计数了，没按 incident。
 - **★"恢复"的唯一证据是成功完成**：成功完成静默清除 incident，但恢复记录留在 automation history；**跳过运行、投递结果未知都不算恢复**——否则故障被一次"跳过"抹掉，人以为好了。
@@ -167,7 +146,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **提升层**：工作流（故障告警运营）／工具（failureDestination 配置面）。触发词：failureAlert 三层、incident 归并、1-hour cooldown、skipped ≠ recovery、bestEffort、never retries failed route。
 
 ## r1405A-2 · 打包边界是硬约束：只准常规文件、限大小层数条目、确定性产物拒覆盖、包脚本与生命周期钩子一律拒（来源：同上批次实拉 `cli/templates.md`；逐串命中 `regular files only` / `at most 1 MiB per file, 20 MiB across bundled dependencies, 4,096 entries per folder, 4,096 selected bundled files in total, and 16 directory levels` / `Links, nonregular files, unsafe portable paths, overlapping bundled directories` / `Project validation rejects package scripts and lifecycle hooks` / `build` creates a deterministic `.tgz` and refuses to overwrite an existing file`）
-
 - **★依赖选择有六条硬顶**：只用**常规文件**、单文件 ≤1 MiB、内置依赖合计 ≤20 MiB、单目录 ≤4,096 条目、全局选中文件 ≤4,096、目录深度 ≤16 层；`.git` 与 `node_modules` 一律排除（大小写不敏感）；**链接、非常规文件、不安全可移植路径、重叠打包目录、技能身份或落地路径冲突**直接拒。
 - **★构建可控**：`create` **拒绝合并进非空目录**；`build` 产出**确定性 .tgz** 并**拒绝覆盖已有文件**；`validate` 与 `build` 接受项目目录符号链接但先解析到真实根。
 - **★包脚本是攻击面，校验期就拒**：项目校验**拒绝 package scripts 与生命周期钩子**——打包物不该在收件方机器上"装的时候自动跑"。
@@ -176,9 +154,7 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **提升层**：工具（打包器参数）／工作流（分发前体检）。触发词：regular files only、20 MiB、4,096 entries、16 directory levels、deterministic tgz、post-review drift、lifecycle hooks rejected。
 
 ## r1405C-3 身份文件导入的三道硬边界
-
 来源：docs.openclaw.ai 的 `cli/agents.md` 身份文件与 set-identity 段。
-
 **编码是原子门**：身份文件必须是合法 UTF-8，编码非法时导入直接失败，**已保存的身份一点不动**——不写半份、不覆盖。
 
 **头像路径不得逃出工作区**：头像按工作区根解析，即使绕符号链接也不能越界；本地工作区内的头像文件限 2 MB，而 `http(s)` URL 与 `data:` URI 不吃这条本地体积限制（别拿它当绕过体积上限的正当手段，只是口径不同）。
@@ -188,7 +164,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 **JSON 输出两个字段别混**：`workspace` 是本次解析出的身份目录（来自 `--workspace`、身份文件的父目录，或 agent 自身工作区），只有在完全靠命令行标志提供身份、没有身份目录时才为 null；`storedWorkspace` 才是该 agent 持久化的工作区。
 
 ## r1406A-2 归档的环境证明闸：拿不到"环境已消失"的证据就不许归档
-
 来源：docs.openclaw.ai 的 `cli/sessions.md` 归档段。
 
 **云 worker 会话的归档是"先收环境再落状态"**：存在活跃 placement 时，Gateway 依次**停 worker → 核对它的工作区 → 回收环境**，全部完成才归档。
@@ -223,7 +198,6 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **★容量是双上限 + 天数封顶**：活动账 30 天/10 万行、外发进度 30 天/20 万行、身份上下文 30 天/10 万行、决策事实 30 天/25 万行；**查询即使未清理也永不返回超 30 天数据**；采集关闭后清理照跑。
 - **★升降级的真实后果要写进运维文档**：身份/进度/决策表**首次使用时建表、不升 schema 版本**，旧构建直接忽略；但旧读者会把带 authority subject 的决策回执读成 `corrupt`/`unknown`，**升回去才恢复**；反过来，旧构建可拒绝打开更新 schema 的库。
 - **分工**：r1404A-2 管失败告警归并、r1405A-2 管打包边界；本条管**审计台账自身的设计约束**，重叠约 15%。→ **提升层**：工具（台账字段与容量设计）／可复用 Skill（审计台账五问：存不存内容、假名可逆吗、密钥坏了怎么办、超限谁清、旧版本读得懂吗）。触发词：metadata_only、键控假名、HMAC 相关性别名、密钥不轮转、admission 入队、30 天上限、行数上限、旧版本读 corrupt。
-
 
 ## r1507B-1 · 隔离优先于密度：并发度就是隔离开关，调高并发等于把"单任务故障域"换成"共享命运域"（来源：activepieces.com/docs/install/guarantees/reserved-resources.md，3,806 字符，2026-12-21 r1507B 实拉；逐串命中 `Every flow runs alone in its own worker, with a guaranteed slice of CPU and memory that nothing else can take` / `We chose this: isolation over density` / `The worker is OOM-killed with MEMORY_LIMIT_EXCEEDED, the run is requeued and retried elsewhere` / `About 300 MB of a 1 GB budget is overhead for a warm process with pieces loaded` / `Running AP_WORKER_CONCURRENCY higher packs multiple flows into one container and reintroduces the shared fate it removes` / `a single OOM takes down all in-flight jobs in that container` / `To handle larger work, split it into multiple flows`；全库 `isolation over density` 0 · `共享命运` 0）
 
@@ -489,3 +463,32 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **★撤销访客权限只杀"他自己的"**：会取消其后台命令并停掉其私有 docker/podman 容器，**文件保留**；但**共享容器、同时服务过别人的容器、网关启动前就存在的容器、沙箱浏览器与其他后端都不停**，其中 detach 的进程会继续跑。
 - **★升级后可能"空壳"**：非共享沙箱可能以空环境启动，旧容器与工作区既不删也不复用；要文件先拷出来，再 recreate 或等清理。
 - **提升层**：工具（三轴参数）／工作流（撤权与重置的正确动作）／可复用 Skill（"隔离生效三问：模式覆盖谁、范围共用谁、后端在哪"）。
+
+## §r1566C-2 · 崩溃重启＝退避序列＋五连败熔断＋健康一分钟清零；归属不可判定就停手，修复要按层（全文见 `references/knowledge-base.md` §r1566C-2，本行仅留路由）
+- 要点：**1/2/4/8 秒退避、连续五次快速失败停手、健康一分钟才清零**；**不接管自管实例**；**捆绑运行时坏了重装应用，全局 CLI 修不了**。提升层：工具／工作流／可复用 Skill。
+## r1567B-3 · 渠道健康三档：connected / recovering（两分钟宽限，仍可整体 ready）/ blocked（仅"必须人去修"）；断连时间记第一次并保留到恢复（全文见 `references/knowledge-base.md` §r1567B-3，本行仅留路由）
+## §r1575A-3 · 本地页面与 Gateway 的信任边界：禁打自有端口、剥离身份头、密钥换后要有不锁死的路径（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Blocks local app portals from targeting Gateway-owned local ports and strips Gateway identity headers from portal HTTP and WebSocket traffic while keeping worker targets eligible` / `avoids browser lockouts after Gateway secret changes` / `Restores cookie-free MCP and model-provider browser sign-in callbacks through a linked claw's OpenClaw ID address while leaving cookie-bound sign-ins, including channel account linking, unavailable over that tunnel`；全文见 `references/knowledge-base.md` §r1575A-3，本行仅留路由）
+- 要点：① 第三方本地页面**不得把 Gateway 自有端口当跳板**，同时保留合法 worker 目标；② Gateway 身份头只对内部流量有意义，**出口前剥离**；③ 密钥变更必须留"不死锁"路径（换完还能登进来）；④ 回调按**是否依赖 cookie** 分类：无 cookie 的可走隧道恢复，绑 cookie 的（含渠道账号关联）不行——不能按"是回调就放通"处理。**提升层**：工具（边界与头处理）／工作流（密钥轮换的恢复路径）。触发词：portal 打 Gateway 端口、身份头剥离、密钥换后锁死、cookie 回调。
+
+## r1580B-4 网络特权选项：同意只是放行，告警不消
+
+- 见 references/knowledge-base.md §r1580B-4（网络特权需显式同意、重建重确认、同意后审计仍标记）。
+## r1581B-3 · 附件按“谁要读”过滤，正文照发并回失败说明；相对路径不得绕过发送者读权限（来源：同上，逐串命中 `Fixes relative workspace attachments bypassing the sender’s read permissions` / `Leaves out local files the requesting room cannot read when a reply goes back to that room in the same session` / `The room still gets the text and a failure notice` / `Stops automatic room introductions from attaching local files`）
+
+- **★权限检查的键是“接收方”，不是“发起方”**：同一会话里，agent 自己读得到某个本地文件，不代表回给那个房间时可以带附件。→ 判据：**发送前按接收方的可读集合过滤附件**，不是按 agent 的权限。
+- **★相对路径是绕过口**：工作区相对路径解析后可能指向发送者读不到的位置——路径解析完之后必须再回到“发送者的权限域”检查一次，而不是解析成功就放行。
+- **★部分失败要显式**：读不到的文件**从附件里去掉，正文照发，并附一条失败说明**；不要整条消息失败（用户拿不到文字），也不要静默丢附件（用户以为发出去了）。
+- **自动消息收紧**：自动化的“自我介绍/问候”类消息**不附本地文件**——这类消息无人逐个确认附件，风险最高。
+- **提升层：工具（附件权限过滤）／工作流（部分失败的三段式回报：正文 + 已附 + 未附原因）**。触发词：附件、相对路径、读权限、房间、部分失败、自动消息。
+## r1582A-1 · 队头阻塞的破法：缺外部依赖的消息必须让位，乱序代价要写明（来源：docs.openclaw.ai/releases/2026.12.17.md（114,456 B / 10,644 词，2026-12-24 r1582A 一手实拉）；逐串命中 `Fixes readable Matrix messages getting stuck behind a message waiting for decryption keys` / `keeps the older message across restarts and may process it after newer ones when the keys arrive` / [#227420]；全文见 `references/knowledge-base.md` §r1582A-1，本行仅留路由）
+## r1582C-4 · 身份保真四则：转发不继承 owner、批量不抹平发送者、广播只给有读权限者、群规则不压个人覆盖（来源：docs.openclaw.ai/releases/2026.12.9.md（251,756 B / 12,255 词，2026-12-24 r1582C 一手实拉）；逐串命中 `forwarded Android notifications cannot inherit human owner authority` / `inline widget prompts cannot execute operator commands` / `large inbound batches over 16 messages preserve linked sender roles` / `heartbeat broadcasts stay restricted to read-capable operators` / `IRC groups honor toolsBySender overrides instead of falling back to group rules` / [#210082] / [#210098] / [#210111]；全文见 `references/knowledge-base.md` §r1582C-4，本行仅留路由）
+## r1583B-4 · 替代标识不得参与按类型设计的校验：没有手机号时的 sender ID 不能当手机号去比白名单（来源：docs.openclaw.ai/releases/2026.12.11（Messaging 段，WhatsApp 群 sender ID 条）；逐串命中 `Keeps WhatsApp group sender IDs when no phone number`／`without treating the ID as a phone number for allowlist checks`；全文见 references/knowledge-base.md §r1583B-4，本行仅留路由）
+## r1584A-5 · 显式断开要终止“链式”后续调度：在飞的一次可完成，但不得再排下一次（来源：docs.openclaw.ai/releases/2026.12.8（Native Apps 段，iOS 断开后仍排后台刷新条）；逐串命中 `explicitly disconnect`／`chaining another`；全文见 references/knowledge-base.md §r1584A-5，本行仅留路由）
+## r1585C-1 · 撤销的粒度必须与被授予的粒度一致：移设备不等于退成员，无发送者事件默认拒绝（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Security and Privacy 段；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions`；全文见 references/knowledge-base.md §r1585C-1，本行仅留路由）
+- **r1587B-3** 配对批准默认只给 DM 访问，owner 要显式 --owner（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Changes openclaw pairing approve to grant DM access only by default. Add --owner during approval if you want to make the sender the first command owner`）→ 全文见 references/knowledge-base.md §r1587B-3；本行仅留路由。
+- **r1588A-2** 配置保存前用「拟生效值」做安全预检：命令行 override 不当免检，离线写不在覆盖内（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops a running Gateway from saving a network setting that would prevent it from restarting with authentication off. / The check uses the proposed bind address even if a command-line override keeps the current listener local. / Offline configuration writes are not covered.`）→ 全文见 references/knowledge-base.md §r1588A-2；本行仅留路由。
+- **r1590A-6** 显式写出的 `:22` 不能被默认值归一化吞掉（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes saved Linux Gateway SSH profiles dropping an explicitly entered `:22`, which could silently connect through a different port from your OpenSSH host alias.`）→ 全文见 `references/knowledge-base.md` §r1590A-6；本行仅留路由。
+- **r1590C-3** 路径匹配按「段」精确：/hooks/j 不能撞上设备加入的 j 段限流（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes the Gateway device-join handler intercepting unrelated hook, plugin, canvas, and Control UI HTTP paths containing a `j` segment (such as `/hooks/j`) and charging them against the device-join rate limit.`）→ 全文见 `references/knowledge-base.md` §r1590C-3；本行仅留路由。
+- **r1591B-4** recover-lock 要穷尽锁的位置：漏掉系统临时目录里的旧锁，照样挡住 Doctor 并让更新回滚（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw gateway recover-lock` missing old Linux locks in the system temporary directory that can block Doctor and roll back updates.`）→ 全文见 `references/knowledge-base.md` §r1591B-4；本行仅留路由。
+- **r1591C-3** 配置变更同时重载插件和频道时别互相等：两条重载串成串行会把回话/频道重启卡到 5 分钟（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Fixes replies and channel restarts stalling for up to five minutes when a configuration change reloads both a plugin and a channel.`）→ 全文见 `references/knowledge-base.md` §r1591C-3；本行仅留路由。
+- **r1592C-4** 什么都还没发就失败的 WebSocket 升级要回 HTTP 503，不能静默断开——客户端才知道这是可重试的失败（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #209853）；逐串命中 `HTTP 503 instead of a silent disconnect / fails before the Gateway has sent or queued anything`）→ 全文见 `references/knowledge-base.md` §r1592C-4；本行仅留路由。

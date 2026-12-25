@@ -7,19 +7,15 @@ version: 1.12.0
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
-
 > 采用方案 A：**被动架构下 Agent 主动调用**。不注册 Hook、不接管宿主工具调用链、不改模型路由/权限/现有工作流。
 > 依托工具：`D:\腾讯AI\skills\_tools\execution_intelligence.py`（EDG / GDR / CCS，纯标准库，已自测 8/8 + 验收对照通过）。
 > 本文件是"何时调、怎么调、安全边界"的治理约定，不是工具本身。
 
 ## 一、定位
-
 execution_intelligence.py 不是每次对话必跑的工具，而是**复杂 / 确定性 / 多步骤 / 高风险**任务的规划与验证组件。它只做"已确定动作的保存、校验、复用与记账"，不代宿主跳过模型回调——真正的跳过由宿主按 `plan` 输出执行。
 
 ### 本质：执行治理层，不是又一个 AI 助手
-
 EI 不负责替代大模型思考，也不负责生成答案；它帮助 Agent 在执行复杂任务时做到：**先规划、再执行、控制风险、减少重复、最后验收**。
-
 四大模块对应职责：
 
 | 模块 | 作用 | 通俗理解 |
@@ -48,7 +44,6 @@ EI 不负责替代大模型思考，也不负责生成答案；它帮助 Agent �
 3. EI 若规划逻辑不准确，反而可能增加执行成本——故坚持"先审计、后设计、再实施、最后验证"；GDR 仅在条件全满足时复用，不确定一律交回 LLM 重新判断。
 
 ## 二、触发条件（应主动评估并优先调用）
-
 满足任一即启用：
 
 1. 多步骤、存在依赖关系的复杂任务。
@@ -61,7 +56,6 @@ EI 不负责替代大模型思考，也不负责生成答案；它帮助 Agent �
 **默认不调用**：普通问答 / 翻译润色改写 / 简单资料查询 / 纯创意讨论 / 调用成本明显高于收益的简单操作。
 
 ## 三、执行流程
-
 1. 判断任务是否符合触发条件。
 2. 检查 EDG 规划输入（spec）与事实数据（facts）是否完整。
 3. 调用工具：`compile` → `plan` →（执行后）`certify` → `stats`。
@@ -73,7 +67,6 @@ EI 不负责替代大模型思考，也不负责生成答案；它帮助 Agent �
 9. 工具不可用时，回退到 WB 原有执行流程并明确说明。
 
 ## 四、调用接口（工具路径固定）
-
 ```bash
 cd "D:/腾讯AI/skills/_tools"
 python execution_intelligence.py schema                                       # 查看 spec/facts 结构约定
@@ -209,7 +202,6 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★重放按启动顺序逐位比对，命中点即"断点"，其后一律重跑**：completed 的代理返回存档结果；**第一个 prompt 与前次不同的代理重跑，并且它之后的每一个都重跑**（哪怕它们上次已完成）。脚本顺序被改（A,B,C,D → A,C,B,D）时，第二个位置起全部重跑。⇒ 判据：**重放成本 = 第一个变更点之后的整段**，不是"只补失败那一步"；所以把**不稳定的探索**放在前面、把**贵的确定性步骤**放在后面，改脚本时不要调换位置。**提升层**：工作流（成本结构）/ 工具（重放语义）。
 - **★失败与"单停一个"都按失败处理，会连带重跑下游**：一个代理 Failed，则它和它之后的所有代理重跑（前面的走缓存）；在面板里单独停掉一个代理也算 failed；整轮停止则"正在跑的"下次从头跑、且不计为失败。⇒ 落法：`fan-out` 里不要把昂贵步骤排在易失败步骤之后；长跑前先确认前置步骤稳定。**提升层**：工作流（失败传播）。
 - **★重放前必须确认上一轮代理已真正退出**：若停止的运行里还有代理进程没退出，重启会被**拒绝**，避免两份同名代理并行。⇒ 判据：**"我点了停止"不等于"它停了"**——重启前查残留进程，否则会得到"重启失败"而不是"重复执行"。**提升层**：工具（生命周期）。
-
 
 ## r1276A-3 · 双层预算闸 + 收尾保留区：任务级与单次运行级各自封顶，剩不够就不启动，进入保留区只许写回（来源：GitHub `BaaRai/ARTEX`·`README.md`，SHA `24d499c575526e23939e5c47afabca907a2bebb1`，2026-12-12 r1276A 经 GitHub contents API 实拉；逐串命中 `cap a whole task (planner and workers)` / `cap one worker run` / `a worker is not started when the remaining budget cannot cover it` / `the larger of 5% and 20,000 tokens, and 2 turns` / `workers may only write back` / `past the task budget plus the reserve the final goal judgment is skipped` / `the per-worker cost estimate starts again from the defaults (50,000 tokens and 10 turns)` / `does not get another worker`）
 - **两级封顶**：任务级（planner + 全部 worker）与单次运行级（一个 worker run）各有 token/turn 上限；不是「一个总预算管到底」。
@@ -487,3 +479,13 @@ python execution_intelligence.py selftest                                  # 8 �
 - 独点2：阻塞根因：参与者进入 prepared（in-doubt）后不能自行提交或回滚，必须等协调者裁决；协调者宕机或其事务日志损坏会让资源无限期持锁，超时自举会与复苏的旧协调者产生分裂决议（Lamport Paxos Commit 动机）
 - 独点3：落地边界：仅适合参与者少、网络稳定、强一致刚需的同域系统；微服务跨组织常改用 Outbox/Saga 换可用性与可补偿性，并明确 2PC 与 r185C「记忆写入两阶段提交」非同一概念
 - 来源标注（2026-12-23）：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking；https://stackoverflow.com/a/55266278；https://stackoverflow.com/q/32908457；https://stackoverflow.com/questions/63121233/two-phase-commit-blocking-on-coordinator-failure ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1585A-3 · 子进程结束看退出码不看流关闭；诊断只留“有界且脱敏”的尾巴（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Other Bug Fixes 段；逐串命中 `shutdown hang on Bun when a worker’s error output splits a UTF-8 character across writes` / `could keep waiting even after the worker had exited` / `keeps up to 2 KiB of redacted diagnostics`；全文见 references/knowledge-base.md §r1585A-3，本行仅留路由）
+- **r1586B-3** 启动期依赖未就绪 ≠ 能力失败：可重试，且不许报“所有模型都失败”（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #223352 / #223198）；逐串命中 `Fixes chats losing access to plugins as they start` / `chats and scheduled jobs can retry instead of reporting that every model failed before reaching a provider`）→ 全文见 references/knowledge-base.md §r1586B-3；本行仅留路由。
+- **r1588B-1** 群发附件部分被拒：逐件回报「哪些到了、哪些失败」，被拒只重试一次，连接一断就停不赌重复（来源：openclaw releases 2026.12.20 §Messaging；逐串命中 `Keeps sending the other files when Telegram rejects an attachment, even when OpenClaw has to split a photo album. / OpenClaw retries rejected files once and reports persistent failures. / If the connection drops, it stops rather than risk sending duplicates. / The message tool tells the agent which files arrived and which failed.`）→ 全文见 references/knowledge-base.md §r1588B-1；本行仅留路由。
+- **r1588C-6** 新一次尝试在模型作答前就失败时，不得把上一次的回复当作本次结果；hook 改写/抑制也不触发二次投递（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Stops plugins from reporting an earlier reply as the result of a new attempt that failed before the model answered. / Hooks can also edit or suppress the reply without triggering another delivery attempt.`）→ 全文见 references/knowledge-base.md §r1588C-6；本行仅留路由。
+- **r1589A-5** 选中的目录被新版替换：重试一次，无替代就报取消（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Retries native model selection once when a newer catalog replaces the one in use` / `Reports cancellation instead of a generic error if no current replacement is available`）→ 全文见 `references/knowledge-base.md` §r1589A-5；本行仅留路由。
+- **r1589B-3** 回退成功后点名重试要真重跑；不点名可复用回退结果（2 分钟）（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Lets you retry a video model by name immediately after a backup model succeeds, instead of returning the backup video again` / `Repeating the request without naming a model can still reuse the backup video for two minutes`）→ 全文见 `references/knowledge-base.md` §r1589B-3；本行仅留路由。
+- **r1589C-1** 结构化结果已保存后别再索要收尾消息：附加请求失败不得把成功改判失败（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops Swarm collectors from asking for a closing message after saving a valid structured result` / `A failed request for that extra message could make a successful collection look like a failure.` / `If that follow-up fails, the collector reports a failure with the saved result attached.`）→ 全文见 `references/knowledge-base.md` §r1589C-1；本行仅留路由。
+- **r1590A-5** 停止排队中的任务要在推理开始前取消（sessions.abort）（来源：openclaw releases 2026.12.8 §Native Apps；逐串命中 `Fixes tapping Stop on a queued Swarm worker in Android chat leaving the worker queued to run once a model slot opens.` / `Active queued rows with a single advertised run ID now cancel through `sessions.abort` before starting inference.`）→ 全文见 `references/knowledge-base.md` §r1590A-5；本行仅留路由。
+- **r1590B-2** 已完成的可见答复不能被后续注入的 NO_REPLY 吞掉（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Claude CLI runs dropping an already-completed visible answer when an injected mid-turn note ends with `NO_REPLY`, preserving completed answers for chat and helper delivery.`）→ 全文见 `references/knowledge-base.md` §r1590B-2；本行仅留路由。
+- **r1591A-4** 重连后的「忙」状态要按会话身份校验：同键会话已被删后重建，旧队列不得把新会话判成忙（来源：openclaw releases 2026.12.8 §Other Bug Fixes；逐串命中 `Fixes the TUI reporting "agent is busy" after reconnecting when another client deleted and recreated the selected chat under the same key while a follow-up was queued, allowing fresh prompts to send immediately.`）→ 全文见 `references/knowledge-base.md` §r1591A-4；本行仅留路由。

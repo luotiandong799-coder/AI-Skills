@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.23.24
+version: 1.23.34
 modules: EI,VI
 agent_created: true
 module: EI
@@ -482,3 +482,13 @@ description: 把规范要求写成固定格式、稳定 ID 的可执行规则并
 - **★范围外一律拒绝，且拒绝发生在代理层**：不靠调用方自觉；提示词约束挡不住脚本，出口白名单才挡得住。
 - **判重**：库内 `default-deny 网络出口`（wb-execute-discipline）讲"默认零出网"的一般原则；本条给**主动扫描场景的两件套（范围内白名单 + 可识别标记）**，`X-OpenHack-Engagement`、`egress allowlist for scans` 全库 0，重叠约 30%。
 - → **提升层**：安全（扫描流量的可归因与可拦截）／工具（出口代理 + 标记注入）。触发词：egress allowlist、in-scope hosts、identifiable traffic header、engagement id。
+- **r1587B-2** 自动命令审查不能只凭关键词拒——git check-ignore docs/security-policy.md 会被误杀（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Stops automatic command review from rejecting ordinary commands such as git check-ignore docs/security-policy.md on keywords alone`）→ 全文见 references/knowledge-base.md §r1587B-2；本行仅留路由。
+- **r1595B-2** 含空格的裸白名单条目匹配的是可执行名不是参数；限参数用 argPattern，新条目用过前显示 never（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216490）；逐串命中 `a bare allowlist entry containing spaces matches an executable name, not command arguments / Use argPattern to restrict arguments / New entries now show never until used`）→ 全文见 `references/knowledge-base.md` §r1595B-2；本行仅留路由。
+- **r1596B-4** 保存脚本/条件时静态标出被排除工具的直接调用；只改白名单也要重查已存条件，被拒则保留旧设置（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #228738）；逐串命中 `Flags direct calls to excluded built-in tools that OpenClaw can identify when you save a scheduled script or condition / Changing only the allowed tools also rechecks the saved condition / A rejected edit leaves the previous settings intact`）→ 全文见 `references/knowledge-base.md` §r1596B-4；本行仅留路由。
+- **r1596C-3** 拒绝消息要点名「是哪个别名拦的」并给修法（如 cron 拦了 automations）（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #216090）；逐串命中 `Names the alias that blocked a tool in denial messages and suggested fixes, such as `cron` when it blocks `automations``）→ 全文见 `references/knowledge-base.md` §r1596C-3；本行仅留路由。
+- **r1597A-1** 批/拒命令时可附给 agent 的批注：只作指引不改命令，别写机密（来源：openclaw releases 2026.12.18 §Web UI（PR #225450）；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it.`）→ 全文见 `references/knowledge-base.md` §r1597A-1；本行仅留路由。
+- **r1597B-4** 账号级显式群工具规则优先于冲突的顶层群规则；升级前先审覆盖（来源：openclaw releases 2026.12.17 §Messaging（PR #227732）；逐串命中 `Gives each Feishu account’s explicit group tool rules priority over conflicting top-level group rules. Review overrides before upgrading because they can expand or reduce the tools available to each bot.`）→ 全文见 `references/knowledge-base.md` §r1597B-4；本行仅留路由。
+- **r1597C-3** 已保存的命令批准绑定目录：换了工作目录要重新批，不能沿用旧批准（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223960）；逐串命中 `Stops saved command approvals from carrying over after a directory change. You may need to approve the command again, and it may be blocked if prompts are unavailable.`）→ 全文见 `references/knowledge-base.md` §r1597C-3；本行仅留路由。
+- **r1598B-1** 白名单自动批准遇歧义空白或换行（可能藏额外命令）就不自动批，交策略要求审批或阻止（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #215547）；逐串命中 `Stops automatic approval under a command allowlist when ambiguous spacing or line breaks could hide additional commands`）→ 全文见 `references/knowledge-base.md` §r1598B-1；本行仅留路由。
+- **r1600A-3** 自动元数据筛选在模型定不出条件时会不筛全量跑：强制成立的过滤只能用 Manual（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `Searches run unfiltered when the LLM can't determine one, so use **Manual** wherever the filter must hold` / `give shared fields the same name and type in each. Filters can only use fields that exist in all of them`）→ 全文见 `references/knowledge-base.md` §r1600A-3；本行仅留路由。
+- **r1600B-3** 保存访问控制会顺带重新启用已暂停的 IP 限制；没勾选的访问入口不受该策略保护（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Saving also re-enables paused Access Control` / `Unselected access points remain unrestricted by this policy`）→ 全文见 `references/knowledge-base.md` §r1600B-3；本行仅留路由。

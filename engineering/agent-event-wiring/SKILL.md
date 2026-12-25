@@ -1,19 +1,16 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.24
+version: 1.18.35
 agent_created: true
 module: EI
 modules: EI
 description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定业务 id、作用域隔离、监听器遏制与可重放契约。适用：实现「等空闲再动/每轮结束回调/监听会话变化」等接线逻辑。不适用：低代码平台 webhook 工作流（转 wb-flow-automation）或普通 bug 调试（转 wb-debug-loop）。
 ---
-
 # Agent 事件接线
-
 **一句话结论：需要"等某个状态出现再动手"的循环，基本都是缺了一个生命周期事件——把循环换成事件，TOCTOU、重复状态、无人回收三个问题一起消失；事件选错时点，则会把"读到的旧状态"变成"写进错位置"。**
 
 ## r1344B-1 · 轮询 Agent 状态的循环是"缺事件"的设计信号：四宗罪与判定定义（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/core-guidelines/backend.md`，SHA `45d6c722a5729fb01a19a5ddc3815a708cdb5de3`，2026-12-15 r1344B 经 GitHub MCP 实拉；逐串命中 `Time-of-check to time-of-use races` / `The loop rebuilds, from status reads and sequence comparisons, a transition that the Agent loop already knows and can report exactly once` / `A detached loop runs outside the plugin's effects, so disposal does not stop it and its failures reach no owner` / `A plugin that needs such a loop usually lacks the lifecycle event or API it depends on` / `A loop that polls Agent state is a while, for, or self-rescheduling callback whose iterations wait for or read Agent or Session runtime state`）
-
 - **★四宗罪可以逐一对照**：① 检查与使用之间有窗口（`whenIdle()` 返回后、读 `seq` 前能插进一个新回合）⇒ 每修一次就多一个 re-check；② 循环用"状态读 + 序号比较"重建了一个 Agent 早已知道的转换 ⇒ 重复状态、只差一次就能报准；③ 脱离 effect 的循环不属于任何作用域 ⇒ 卸载停不掉它、它的失败也没有主人；④ 需要这种循环通常就是**缺了那条事件或 API**。
 - **★"轮询"有可执行定义**：`while` / `for` / 自调度回调，每轮等待或读取 Agent 或 Session 运行时状态（`whenIdle()`、`status`、`session.seq`、待处理输入），据此决定"动手 / 再等 / 收工"——满足即轮询，不要求显式 `setInterval`。
 - **★判据**：为了"每回合结束后做一次"去轮询 ⇒ 一个间隔内结束的多回合只产出一份、跨越边界的回合被算到下一轮；"为了不阻塞"把循环丢给 `void async()` ⇒ 卸载后仍在跑。
@@ -21,7 +18,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **提升层**：工作流（事件驱动替代轮询）+ 工具（循环判定与四宗罪体检）。**与 r1317A-2 分工**：那条管运行区间的记账与取消语义（`whenIdle()` 观察到的是整个 Agent），本条管"为什么不该轮询、怎么判定轮询"，重叠约 25%。触发词：poll Agent state、whenIdle、TOCTOU、unowned loop、missing lifecycle event。
 
 ## r1344B-2 · 按"写入时点"选事件，而不是按"状态"选事件：同一件事在不同时点有不同钩子（来源：同上；逐串命中 `Work at a turn or message boundary: listen to the Session event that records it, such as turn/start or turn/end, on session/event` / `Work that appends to the Session when a turn ends: listen to agent/turn-stopping, which runs before turn/end is appended` / `Work before a model request: register an agent/pre-step listener` / `Work when the Agent becomes idle or starts running: listen to agent/status` / `Cleanup of resources owned by one Agent: register it with agent.ctx.effect()` / `Work that must run while the Agent is idle and keep new turns from starting: call runMaintenance() synchronously from the listener that observes idleness`）
-
 - **★按"我要写什么/写在哪"选事件**：要记一条可重放事实 ⇒ 会话边界事件（`turn/start` / `turn/end`）；**要在回合结束时往会话里追加** ⇒ 必须在 `turn/end` 被写入**之前**（`agent/turn-stopping`），否则你已经错过了那个回合；模型请求前 ⇒ `agent/pre-step`；空闲/开始 ⇒ `agent/status`。
 - **★只读状态不够，写入位置决定时点**：`turn/end` 只在回合结束后才有，用它做"补一条消息"就是往下一回合写——同一件事、不同时点、两个结果。
 - **★作用域资源用作用域 effect**：属于单个 Agent 的清理挂 `agent.ctx.effect()`，随 Agent 作用域解开；挂在该 ctx 上的监听器会在 `agent/disposed` 之前被移除 ⇒ 想观察 `disposed` 只能用更长命的上下文（插件上下文）。
@@ -30,7 +26,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **提升层**：工作流（事件选型决策）+ 工具（钩子对照）。触发词：turn boundary、turn-stopping before turn/end、pre-step、agent/status、agent.ctx.effect、runMaintenance。
 
 ## r1344B-3 · 没有事件就"把事件加进拥有状态的包"，不要从外部观察状态（来源：同上；逐串命中 `No event reports the transition you need: add the lifecycle event or API to the package that owns the state, and update its documentation, instead of observing that state from outside`）
-
 - **★缺事件的正解是加事件，不是加轮询**：事件归**拥有该状态的包**所有——在那里发一次、在文档里写清楚，比在外部靠读状态猜准得多。
 - **★这是"设计信号"的落地动作**：轮询是症状，根因是状态的所有者没把转换暴露出来；修症状（加 sleep、加 re-check）永远追不上窗口。
 - **★判据**：外部包为了一个转换开始读 `seq`/`status` ⇒ 改的是错的仓；在插件里加 `setTimeout` 轮询来"观测"别人的状态 ⇒ 卸载后仍在观测。
@@ -38,7 +33,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **提升层**：可复用 Skill（事件归属原则）+ 工作流（改仓位置判定）。触发词：add lifecycle event、package that owns the state、observe from outside。
 
 ## r1344B-4 · 监听器的三个边界：只收本作用域、失败被遏制、不得向正在发布的会话追加（来源：同上；逐串命中 `The listener is an effect of the Agent context, so it receives only that Agent's Sessions, and disposal removes it` / `Session event listener failures are logged and contained` / `A session/event listener cannot append to the Session that is publishing the event; the append throws`）
-
 - **★监听器自带作用域与回收**：注册在 Agent 上下文上 ⇒ 只收到这个 Agent 的 Session，卸载时随 effect 一起摘掉；不写"全局监听 + 自己判断是不是我的"。
 - **★失败被记录并遏制**：会话事件监听器抛错不会掀翻发布方，日志里能看到——所以监听器里别指望"抛错能中断别人"。
 - **★发布中的会话不可被监听器追加**：`session/event` 监听器对正在发布该事件的 Session 调 append 会抛错 ⇒ 这是**防同步递归**的硬闸，写"事件里再补一条消息"要先想清楚是否同一会话。
@@ -46,7 +40,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **提升层**：工具（监听器边界）+ 工作流（防递归写法）。触发词：listener is an effect、failures contained、append throws、same session。
 
 ## r1344C-4 · 观察者与工具互不认识：靠注册表 + `tools/result` 连接，且事件在"结果物化"阶段发出、早于调用方拿到值（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/cordis-tutorial/07-into-the-harness.md`，SHA `f0c07b4741470f268ee628c9abfeb316a6f688e4`，2026-12-15 r1344C 经 GitHub MCP 实拉；逐串命中 `Neither of your plugins knows the other exists — the registry service and the event connect them` / `The logger fired first: tools/result is emitted as part of result materialization, before execute's promise resolves to the caller`）
-
 - **★两个插件不必互相认识**：工具注册进 `tools` 服务、观察者监听 `tools/result`，连起来的是注册表与事件，不是 import 关系 ⇒ 审计/日志能力可以后加，不用改工具。
 - **★时序是可依赖的**：`tools/result` 在结果物化阶段发出，**早于** `execute` 的 promise resolve 到调用方——"日志先于返回值"，所以审计不会漏在调用方刚拿到值的那一刻。
 - **★判据**：在工具内部自己打日志 ⇒ 换个执行路径（直接调服务、批量调用）就漏；观察者假设"拿到值之后事件才来" ⇒ 时序断言写反。
@@ -54,7 +47,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **提升层**：工具（事件时点）+ 工作流（后加审计不改工具）。触发词：registry plus event、result materialization、logger before promise。
 
 ## r1344C-5 · 能力包自己也是消费者：`dsh-tools` 注入 `systemPrompt`，组合里必须把它的 provider 一起列上（来源：同上；逐串命中 `@deepseek-ai/dsh-tools injects the systemPrompt service because tools contribute schemas to the system prompt, so the composition lists its provider too` / `Without it, the tools plugin remains PENDING` / `inject: ['tools'] holds the plugin until the tool registry exists`）
-
 - **★依赖是传递的，组合要逐层列**：你只看见"我要 `tools`"，但 `tools` 自己要 `systemPrompt`（工具把 schema 贡献进系统提示）——组合里少了后者，`tools` 就 PENDING，你的插件跟着静默。
 - **★"我的 inject 满足了"不等于"能跑"**：传递依赖缺一个，链上整段停在 PENDING，报出来的现象仍然是"什么都没打印"。
 - **★判据**：只列直接依赖 ⇒ 换一个能力包就多一段 PENDING；把 PENDING 当自己的 bug ⇒ 查了半天自己的 `apply`，其实缺的是下家的 provider。
@@ -62,7 +54,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **★提升层**：工具（依赖链排查）+ 工作流（组合清单逐层核对）。触发词：transitive dependency、tools injects systemPrompt、composition lists provider、PENDING by downstream。
 
 ## r1344C-6 · 只为类型拉一个包：`import type {}` 引入包级声明合并，零运行期代码（来源：同上；逐串命中 `The import type {} from '@deepseek-ai/dsh-tools' line pulls in the package's declaration merges so 'tools/result' and its payload are typed` / `the same move as chapter 4's stats.ts import, at package scale`）
-
 - **★"类型接线"与"运行期接线"是两件事**：事件名与负载的类型来自**包级声明合并**，用 `import type {} from '<包>'`（导入空绑定）就能拉进来——编译期生效、运行期零代码。
 - **★漏了它不会报错，只会失去类型**：`ctx.on('tools/result', ...)` 照样跑，回调参数退化成 `any` 附近的宽类型 ⇒ 负载字段写错名也没人挡。
 - **★判据**：手写 `as SomePayload` 去补类型 ⇒ 声明合并没拉进来；为拿类型而真实 `import` 一个运行期包 ⇒ 白增一个依赖。
@@ -70,7 +61,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **★提升层**：工具（类型接线）+ 可复用 Skill（空导入拉声明合并）。触发词：import type empty binding、declaration merging at package scale、typed without runtime code。
 
 ## r1345A-1 · 重放型事件族的三条硬规矩：先定稳定业务 id、一个 id 一个 start、绝不给"最新未完成"挂更新（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/conversation.md`，SHA `d5ca5ff5d6934a5f39caa8230abe27b44464727f`，2026-12-15 r1345A 经 GitHub MCP 实拉全文；逐串命中 `Choose one stable business id before writing the Definition` / `Every event that contributes to the same Node must carry that id or derive it independently from its own payload; the client must never assign an update to “the latest unfinished” Context` / `Each (kind, id) may have at most one start event` / `A single-event business can use the event's stable identity, such as event.seq, as its Definition-local id` / `Use the producer-owned branded id type across the process boundary`）
-
 - **★先想 id，再写结构**：凡要拼进同一个可视/可查节点的持久事件（start / 进度 / 结束），都必须自带同一个稳定业务 id，或能各自从负载独立推导出来。**客户端永远不能把一次更新挂到"最新那条没结束的"上下文**——按时间邻近归并只在单页、顺序、无缺页三条同时成立时才碰巧对。
 - **★一个 `(kind, id)` 最多一个 start**：出现第二个 start 不是"覆盖"，是契约坏了；单事件业务（如一条消息）可直接借事件自身稳定标识（`event.seq`）当本地 id，不必另造。
 - **★id 类型归生产者所有**：跨进程用品牌类型（`Branded<'ReviewId'>`）传，事件表合并（`SessionEventMap`）放在生产者的 type-only 导出里，客户端用空导入拉类型（接 r1344C-6）——客户端自增 id ⇒ 重放后 id 全变，同一节点被拆成好几条。
@@ -78,7 +68,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **★提升层**：工具（事件契约设计）+ 工作流（可重放日志）。触发词：stable business id、latest unfinished、one start per kind-id、branded id。
 
 ## r1345A-2 · 只拿到 update 就不造状态：pending 等起点，checkpoint 兜底，禁止扫描无关事件反推（来源：同上；逐串命中 `Update-only evidence stays pending until its start is loaded` / `If the current history window contains only updates, the assembler keeps a pending Context and builds no State until an older page supplies the start` / `If the product must render before the start is loaded, a terminal or checkpoint event must carry enough whole fallback state for the Definition to build that result directly; do not recover it by scanning unrelated events` / `Each delta must carry the stable id and produce deterministic State when replayed in ascending log seq; it must not depend on live-only memory`）
-
 - **★缺起点就等，不要启发式补**：当前窗口只有 update 时，保留 pending 上下文、**不出状态**，等更早一页把 start 送来再初始化——"先用邻近事件猜一个起点"会让同一段历史在不同翻页顺序下算出不同结果。
 - **★必须首发可见就靠整值 checkpoint**：产品要求 start 未到就能渲染时，由终态事件或 checkpoint 携带足够的整值兜底状态，Definition 直接拿来构建；**禁止靠扫描无关事件反推**。
 - **★每条 delta 必须可重放**：带稳定 id、按升序 `log seq` 重放能得出同一状态、不得依赖只在运行期存在的内存——把"当前进程里记得的东西"混进 delta，换页或重连后结果就漂移。
@@ -86,7 +75,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **★提升层**：工作流（分页 + 事件流的折叠纪律）+ 可复用 Skill（可重放增量三条件）。触发词：pending context、update-only tail、checkpoint fallback、deterministic replay。
 
 ## r1345A-3 · 追加一条事件的成本必须是 O(注册数)：前驱用 `reader.previous(kind)`，禁遍历窗口/上下文/节点（来源：同上；逐串命中 `call reader.previous<State>(kind) there instead of accepting a Context collection or scanning events` / `do not traverse the complete event window, every Context, context.matches, or the rendered Node collection on the normal append path` / `With D registered Definitions, one incoming scalar event or packed run performs D current-input matches and constant-time Context-key lookup after a match` / `If an older prepend later supplies a nearer predecessor, closes a previously unknown window gap, or revises the predecessor State, it reruns the dependent Context from start and replays its updates in ascending seq` / `Do not retain readers in State`）
-
 - **★正常追加 = D 次 match + O(1) 键查**（D=已注册 Definition 数）：Definition 代码不许在追加路径遍历完整事件窗口、全部上下文、`context.matches`、已渲染节点集合——"每条事件扫一遍历史"就是事件越多越慢、且正确性偷偷依赖遍历顺序。
 - **★要"之前那一条的状态"用 `reader.previous(kind)`**：汇编器会记下这条依赖；更早一页补上更近的前驱、合上窗口缺口、或修正前驱状态时，从 start 重跑该上下文并按 `seq` 升序重放更新。reader 不可存进 State（它只在 start 那一刻有效）。
 - **★三种存放各归其位**：累积事实 → State；同 Turn/Step 共享 → Location data；索引型前驱依赖 → `reader.previous`。混用任何一个，O(D) 立刻退化成 O(N)。
@@ -94,7 +82,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **★提升层**：工具（性能纪律）+ 工作流（依赖查询三选一）。触发词：append path、O(registered definitions)、reader.previous、predecessor dependency。
 
 ## r1345A-4 · 增量失败要降级成"整窗重建 + rebuilt 标记"，且下一次 flush 还能自愈（来源：同上；逐串命中 `Replay the complete loaded window into new Contexts, replace every active view, and throw ConversationUpdateError with rebuilt: true` / `if the rebuild or replacement also fails, throw rebuilt: false and retry it on the next flush` / `Every Context replays as on replace. A Definition that fails on every incremental update makes each publication replay the whole window` / `Immediate publications report the error through the event-feed subscriber log; animation-frame publications report it from the frame callback`）
-
 - **★增量挂掉不是"报个错继续"**：一次增量 flush 失败时，把已加载窗口整体重放进新上下文、替换所有活动视图，并抛出**带 `rebuilt: true` 的错误**——下游一看标记就知道"现在屏幕上是重建结果，不是增量结果"，不用猜。
 - **★重建本身再失败 ⇒ `rebuilt: false` + 下一次 flush 重试**：不清空已经能显示的内容、也不把一次失败升格成致命错误；自愈路径存在，就别用手动重启去替代它。
 - **★每次都失败的 Definition 是"慢"的放大器**：它会让**每一次发布**都重算整窗——这是 bug 的放大，不是性能参数问题。
@@ -102,7 +89,6 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **★提升层**：工作流（降级路径设计）+ 工具（错误标记语义）。触发词：incremental flush failure、rebuilt marker、replay whole window、retry next flush。
 
 ## r1347C-1 · 补跑要有"窗口"而不是只有"开/关"：窗口=半个周期夹在 120s–2h，`0` 是真实值不是未设（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `Catch-up window = half the period, clamped to 120s–2h, or the job's grace_minutes when set (0 = never catch up — a real value, never "unset": 0 == False)` / `120s grace for missed one-shots`；全库 `grace_minutes` 0、`补跑` 19（均为"停机漏触发不补跑"定性描述，无窗口公式与 0 语义））
-
 - **★"漏了要不要补"是有量纲的问题**：默认窗口=周期一半并夹在 120s–2h 之间——太短等于不补，太长会把一次长停机后的全部历史时刻一起引爆；一次性任务给 120s 宽限（只在"刚过点"才补）。
 - **★`0` 要走"真实值"路径**：0 表示"绝不补跑"，绝不是"没设置、用默认"。`0 == False` 的语言陷阱把显式关掉读成未配置，结果是要么突然开始补、要么永远不补——配置解析里凡是"0/空串/False"能表达语义的地方都要显式区分三态（未设 / 显式关 / 显式值）。
 - **★补跑与去重必须同源**：补跑窗口只决定"要不要补这一次"，执行账本的"计划时刻"负责"不许补第二次"；两处分开判就会出现重复执行。
@@ -488,3 +474,20 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **★通知绑定物理存储**：每条 watch 记自己 watcher 的 store；换 store 不迁移已排队的通知，旧 watch 要重新注册才恢复。判据：**键相同不等于同一份状态**。
 - **★探不清来源就不报**：上游会话格式**无法证明消息来源**时（如只有 v1 表、消息无来源列），宁可不报也不猜——同时会抑制与最近若干条重复的文本以躲开压缩重放。判据：**这条路上"漏报"的代价远小于"误报打断人"**。
 - **提升层**：工作流（多 agent 协作的同步）/ 工具（信号日志与游标）。触发词：durable signal log、coalesced stale notice、changesSince、log-only kinds、state version head、cursor seeded at spawn、store-bound watch、conservative detection。
+
+## r1570B-3 · 回调是加速器不是事实源：签收不下发、幂等窗按 ID、上游会丢回调、限流按"谁能伪造"分桶（全文见 `references/knowledge-base.md` §r1570B-3，本行仅留路径）
+## r1571A-2 · 回调通路的可达性要三层同时成立，探活只认“方法错”不认“不存在”（全文见 `references/knowledge-base.md` §r1571A-2，本行仅留路径）
+## r1571B-1 · 回执要分级声明：只在落盘后回 200，并用响应头把持久化级别告诉上游（全文见 `references/knowledge-base.md` §r1571B-1，本行仅留路径）
+## r1581C-3 · “已交付”要落成持久标记：重启后不得把同一条最终回复再生成一遍（来源：同上 `releases/2026.12.16`，逐串命中 `Fixes the Gateway generating a command’s final reply again after a restart when it had already handed the reply off for delivery` / `Recovers queued Telegram messages and captioned photos after a Gateway restart interrupts reply preparation, without asking the sender to resend them`）
+
+- **★“交给投递”与“投递完成”之间要有一个持久位**：回复一旦移交给投递队列，就必须写下“这条已经交付”的持久记录；否则进程重启后，恢复流程会把同一请求当成“还没回复”，**再生成一遍**，用户收到两条内容不同的最终回复。
+- 两类恢复必须分开：**回复准备被打断（还没交付）→ 恢复并继续，不要求用户重发**；**已交付 → 绝不重生成**。判据：查状态用的是持久位，不是内存里的“我发过了”。
+- 落地要点：交付标记与消息内容同一次写入（或同一事务），不能“先发后记”——先发后记在中间崩溃就会重发。
+- **提升层：工具（交付幂等标记）／工作流（重启恢复分类）**。触发词：重复回复、重启、交付幂等、恢复队列、已发送标记。
+## r1584C-1 · 队列保序要按会话切，且永久失败的消息必须“摘链”否则队头永久阻塞（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段首条，130,102 B / 12,087 词，2026-12-24 r1584C 实拉）；逐串命中 `Keeps queued messages in order`／`waits for the earlier message in the same conversation without holding up other recipients`／`A permanently rejected message stops holding up the next one`；全文见 references/knowledge-base.md §r1584C-1，本行仅留路由）
+## r1585A-2 · 已投递是终态：旧历史晚到只能补空洞，不得把消息重新排回队列（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `delivered messages reappearing in the Chat queue when older history finishes loading after a live update`；全文见 references/knowledge-base.md §r1585A-2，本行仅留路由）
+## r1585C-3 · 进度播报不是轮次结束；无事可等时完成通知也不得吞掉最终消息（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps WebChat waiting for a subagent after a progress update instead of asking the model for another reply too soon` / `When there is nothing left to wait for, a completion notice no longer suppresses the final message`；全文见 references/knowledge-base.md §r1585C-3，本行仅留路由）
+- **r1586C-3** 排队事件出队前复检发起方：Gateway 关停或设备失权即作废，不许幽灵执行（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #218348）；逐串命中 `Prevents queued system events submitted through the SDK from starting after their Gateway shuts down or the submitting device loses access`）→ 全文见 references/knowledge-base.md §r1586C-3；本行仅留路由。
+- **r1587A-3** 重启后恢复授权要回查发起者当前权限，不能因重启记录缺身份字段判无权（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223728）；逐串命中 `subagents failing to resume after a planned Gateway restart when their original requester still has access but the restart record omits their identity`）→ 全文见 references/knowledge-base.md §r1587A-3；本行仅留路由。
+- **r1588A-4** 委托人失权要停掉正在跑的委派工作及它的后台命令；存过的角色不能单独重启工作（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops delegated work and its background commands when the person they run for loses the required access. / You can also stop work running on your behalf. / a saved chat can’t restart work on your role alone. / Disabled channels and disabled linked accounts do not count.`）→ 全文见 references/knowledge-base.md §r1588A-4；本行仅留路由。
+- **r1600B-7** 迁移生成的数据源默认是手动同步：不补排期就会静默停更（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `The sources the upgrade creates are set to manual sync, so give each one a schedule if the content should keep refreshing`）→ 全文见 `references/knowledge-base.md` §r1600B-7；本行仅留路由。

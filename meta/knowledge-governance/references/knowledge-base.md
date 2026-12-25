@@ -2147,3 +2147,97 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
   4. **最小 graded 对数下限**：筛选至少 4 对、held-out 至少 2 对（`screen_n_pairs >= 4 and heldout_n_pairs >= 2`）才允许 `g1/g2/g3` 通过，防止剔除后只剩 1 对时 CI 失去意义。
 - **配套不变量**：修正后同一输入下回放 `raw_trials.json` 与重载 policy 重算结果逐字段相等（`g4_replay=True`）；`CAS` 指针替换只在所有门通过且 `parent` 未变时执行。
 - **边界与查重**：区别于 r1492C-3 只讲「unscored 不计 0 不进分母」，本条补的是「分母剔除后，晋升门的通过/否决权归谁」与最小有效样本对数。提升层：工作流（门禁决策）／可复用 Skill。
+
+## r1588C-3 · 现行配置异常缩水又无历史可回滚时：保护最后好配置不被覆盖，警告要指向一份可用恢复副本（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Protects your last good configuration from being overwritten when the current file unexpectedly shrinks and no configuration history is available. / The warning points you to a usable recovery copy.`）
+
+- **危险信号=「意外缩水」**：配置文件比上次小了一大截（写坏/被截断），且没有版本历史可回滚——这时**不许拿这份缩水文件去覆盖最后一份好配置**。
+- **警告要给得可执行**：不能只说「配置变小了」，要**指向一份具体的、可用的恢复副本**（路径/快照名），让用户能一步回退。
+- **判据**：做自动写配置的任何工具：写前比对体量突变（例如掉了一半以上）并保留 last-known-good；告警文案里带恢复副本位置。**判重**：last good configuration 0 命中 · 异常缩水 0 命中。重叠约 10%。
+- **提升层**：工作流（配置写入保护）／工具（last-known-good 快照）。触发词：configuration unexpectedly shrinks、last good configuration、recovery copy、配置截断。
+
+## r1592B-1 · 长对话分小页学：单条消息仍大到读不了就留 pending 标「Needs attention」，其余照常推进（来源：openclaw releases 2026.12.12 §Memory（PR #215216）；逐串命中 `across smaller pages / leaves that conversation pending / Needs attention and continues with others`）
+
+- **事实**（#215216）：Knowledge 现在把长对话拆成更小的页来学；若某条消息仍大到读不了，Scribe 就把该对话留在 pending、报「Needs attention」，并继续处理其他对话。
+- **★判据：批处理遇到不可处理的单项要「隔离 + 标记 + 前进」，不能卡死整批也不能假装成功**——留 pending 是让它之后还能重试，标 Needs attention 是让人知道要介入，继续其余是保住吞吐。
+- **提升层**：工作流（批处理容错）。触发词：across smaller pages、leaves that conversation pending、Needs attention、continues with others、长对话学习。
+
+## r1593B-1 · 先读用户点名的本地文件；已能回答就跳过技能与记忆搜索（来源：openclaw releases 2026.12.15 §Skills（PR #218043）；逐串命中 `Agents are now prompted to read local files you name first and skip unnecessary skill and memory searches when those files already answer your question`）
+
+- **事实**（#218043）：提示词现在要求 agent **先读用户点名的本地文件**；如果这些文件已经回答了这个提问，**就跳过不必要的技能搜索与记忆搜索**。
+- **★判据：用户点名的一手材料优先于任何检索面**——① 顺序是「点名文件 → 已答则停」，不是先翻技能库/记忆库兜一圈；② 判「已答」的标准是文件内容足以回答当前问题，未答再走检索；③ 这既省调用也避免旧记忆盖过用户眼前的真材料。
+- **提升层**：工作流（检索顺序）/ 可复用 Skill（点名材料优先）。触发词：read local files you name first、skip unnecessary skill and memory searches、用户点名文件优先、已答即停。
+
+## r1597B-1 · 列得出≠读得到：笔记导入会提前停，收尾要核对哪些文件真完成（来源：openclaw releases 2026.12.17 §Memory（PR #227639）；逐串命中 `Fixes Codex listing selected Memory Core notes but being unable to read or save them during a Knowledge import. Imports can still stop early, so check which files finished.`）
+
+- **事实**（#227639）：Codex 能**列出**被选中的 Memory Core 笔记，但在 Knowledge 导入时**读不到也存不进**；且**导入仍可能提前中止**——要**核对哪些文件真正完成了**。
+- **★判据：清单可见 ≠ 可读可写**——① 批量导入/同步前先**抽验一条真读真写**，别拿"列表里有"当成功；② 导入可能半途而废：收尾**逐文件核对完成清单**，未完成的单独列出；③ 报告写「已导入 X / 共 Y，失败名单如下」，不写「已全部导入」。
+- **提升层**：工具（知识库导入校验）/ 可复用 Skill（交付验收）。触发词：listing selected notes but unable to read or save、Imports can still stop early、check which files finished。
+
+## r1599A-6 · 学习进度放私有存储、不污染可见目录与历史；TTL 随最新消息续期；回复里的失败要计数解释（来源：openclaw releases 2026.12.12 §Memory（PR #215315）；逐串命中 `New progress stays in the private Knowledge store, outside Browse and page history.` / `Slack and Mail thread progress expires 90 days after the latest message.` / `Scribes also counts and explains failures reported in replies.`）
+
+- **事实**（#215315）：Scribes 的进度存在**私有 Knowledge store**，不出现在 Browse 或页面历史里；Slack/Mail 线程进度**自最新消息起 90 天过期**；Scribes 会**统计并解释回复中报告的失败**，也不再让整页 vault 阻塞 Slack/Mail/Granola/Consolidation Scribe。
+- **★判据：运行态进度有三条治理线**——① **可见性**：进度/游标属于内部状态，放私有存储，不混入用户浏览的目录、页面与历史；② **生命周期**：TTL 从最新活动时间续算，活跃线程不因首次导入太久而过期；③ **可观测**：失败要在汇总里计数并给原因，不能吞掉。
+- **★反面**：把已处理游标写进用户文档（出现在页面历史/污染知识库），或只记一个全局过期时间（活跃线程进度被清空）。
+- **提升层**：工作流（进度存储分层）/ 工具（TTL 续期与失败汇总）。触发词：private Knowledge store、outside Browse and page history、expires 90 days after the latest message、counts and explains failures。
+
+## r1599B-6 · 截断与口径要明说：520 条显示上限、日期含端点、重复导入跳过的原因（来源：openclaw releases 2026.12.12 §Memory（PR #216321）；逐串命中 `Explains how to resolve Scribe setup issues and tells you when a source hasn’t been verified.` / `Search clarifies its 520-result display limit and inclusive dates.` / `Memory explains why imports skip possible duplicates.`）
+
+- **事实**（#216321）：Search 明确 **520 条结果显示上限**，并说明日期为 **inclusive（含起止端点）**；Memory 解释导入为何跳过疑似重复项；Scribe 给出 setup 排障与来源未验证提示。
+- **★判据：凡结果被截断或被过滤，必须在结果处写明口径**——① 显示上限多少、能否翻页或导出全量；② 日期过滤含不含端点；③ 被跳过条目的原因（疑似重复/来源未验证/到达上限），不要只少给几条不说。
+- **★反面**：静默截到 520 或把 duplicate 直接删掉——用户以为已看全量，或找不到一条明明存在的记录。
+- **提升层**：可复用 Skill（结果口径披露）/ 工具（截断与跳过原因）。触发词：520-result display limit、inclusive dates、why imports skip possible duplicates、unverified source。
+
+## r1600A-6 · 冲突点「Use this statement」只是库内反索引层改写，不是源头修正：重索引或源同步会把原文本带回来（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/maintain-knowledge-base.md；逐串命中 `click **Use this statement** on the correct side` / `The rewrite cannot be undone, but re-indexing that document, or a sync that changes it, brings back the source's text`）
+
+- **事实**（Dify maintain-knowledge-base 文档，2026-12-25 实拉）：检测到两篇文档冲突时，首选在**源头**修正（更新同步源页面或替换上传文件）。改不了源、或应用现在就要有正确答案时，可在正确一侧点 **Use this statement**，把知识库里另一篇文档的段落改写成与它一致；**该改写不可撤销，但重新索引该文档、或一次改变了内容的源同步，会把源文本带回。**
+- **★判据：库内冲突裁决是「源上的补丁」，不是「修了源」**——① 把 Use this statement 当紧急止血/带截止期的临时覆盖，**在源头改掉才算修完**；② 用后要记技术债：源侧仍是旧文本，任何 re-index 或内容变更的 sync 都会静默回滚这次裁决，冲突会再现；③ 「不可撤销」只指界面上没有撤销按钮，不代表源同步救不回——别据此误判可以永远压制；④ 治理上把「源文档 + 同步状态」当唯一事实，库内改写视作可失效的物化视图。
+- **★反面**：冲突点完 Use this statement 就关单 → 下次源同步回来旧文本复活，线上又给出矛盾答案，且没人记得这里改过。
+- **提升层**：工作流（冲突处置闭环）／知识治理（源与索引真值）。触发词：Use this statement、rewrite cannot be undone、re-indexing、sync brings back source text。
+
+## r1600B-5 · 删会话/清日志不删上传文件：消息生命周期与附件生命周期是两套账（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/logs.md；逐串命中 `Deleting conversations or cleaning up old logs does not erase the files uploaded in them`）
+
+- **事实**（Dify Monitor Logs 文档 §Log Retention 警告，r1600-B 实拉）：文档提示日志含完整用户会话、可能含敏感信息，并明确：**删除会话或清理旧日志，不会擦除用户在其中上传的文件。**
+- **★判据：删除主记录不等于删除其派生资产——清理要按资产表逐类清，不按「删会话」一个动作**——① 会话/日志是一条生命周期，上传文件是另一条独立存储，删前者不级联后者；② 隐私删除/数据清理清单要覆盖：会话记录、日志与归档导出、**上传的附件文件**，以及后续引用这些附件生成的副本；③ 对外承诺「已删除」前按同一用户 ID 实际检索附件存储是否还在；④ 反过来设计归档时也受益：删日志不会误删用户文件，但别指望它清敏感附件。
+- **★反面**：用户要求删除对话与资料，只点了删除会话和清理日志 → 上传的简历/合同原件仍留在文件里可被访问。
+- **提升层**：知识治理（数据生命周期分离）／安全边界（删除承诺可验证）。触发词：Deleting conversations、cleaning up old logs、does not erase、uploaded files。
+
+## r1600C-7 · 元数据字段类型定后不能改、标签跨源同步存活：建字段先按过滤方式选型，标签当独立叠加层（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `Pick the type with the filter in mind, since it can't be changed later: number for values you'll compare, time for dates you'll filter before or after` / `Labels survive source syncs that update a document's content`）
+
+- **事实**（Dify Knowledge Retrieval node 文档 §Create metadata fields，r1600-C 实拉）：新建元数据字段时，**按将来要用的过滤方式选类型，因为类型之后改不了**——要比大小/范围的用 number，要按日期前后筛的用 time。给文档标值时点 **Start labeling** 填字段值；**文档内容被源同步更新时，这些标签仍然保留。**
+- **★判据：元数据 schema 是不可变契约，标签是与源内容分离的策展层**——① 建字段前先列出过滤条件（范围比较/日期区间/精确匹配），按运算符选类型；选错只能新建字段重标全部文档；② 不要把日期/数值全当普通文本存，否则无法做数值大小、时间先后筛选；③ **标签不随源同步丢**——可以放心把分类、密级、地区等策展标签挂在文档上，即使源页面内容更新；④ 但源新增文档仍需补标，标签治理有持续成本。
+- **★反面**：为了快把时间字段建成文本 → 以后要「2026 年之后」过滤时用不了 range；担心同步覆盖而不敢加地区标签 → 每次同步后人工重标或干脆不过滤。
+- **提升层**：工具（元数据 schema 设计）／知识治理（源内容与标签分层）。触发词：metadata field、pick the type、can't be changed later、Start labeling、Labels survive source syncs。
+
+## r1602C-1 · Knowledge Pipeline 的四类数据源与上传额度：先发布才能上传，Notion 输出随 Extractor 变、Jina/Firecrawl 参数表（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/knowledge-pipeline-orchestration.md，30,291B / a74b21b96995；逐串命中 `The Documents and Retrieval Testing tabs are unavailable until you publish the pipeline` / `must complete knowledge pipeline orchestration and publishing before uploading files` / `1 file per upload on Sandbox; up to 50 on Professional and Team` / `15 MB per file; 50 MB on Professional and Team` / `Use sitemap` / `Extract Only Main Content`）
+
+- **★Knowledge Pipeline 的顺序是反的：先完成编排并发布，才能上传文件；发布前 Documents 与 Retrieval Testing 两个页签不可用**：原文 `The Documents and Retrieval Testing tabs are unavailable until you publish the pipeline`、`You must complete knowledge pipeline orchestration and publishing before uploading files`。→ 判据：**不要按"先传文件再搭流程"的普通知识库习惯操作**——新建空白 pipeline 只有 Knowledge Base 节点，必须先接完 Data Source→Extractor→Chunker→Knowledge Base→Input Field 并发布，Documents/Retrieval Testing 才出现；想先验证要用的文件，只能在发布前用 Test Run 单文件跑（见 r1602C-4），或先建普通知识库试。
+- **★内置 4 类数据源与文件上传额度**：文件上传、在线云盘（Google Drive/Dropbox/OneDrive）、在线文档（Notion）、网页爬虫；更多数据源走 Marketplace。文件上传限制：**每次上传 Sandbox 1 个文件；Professional/Team 最多 50 个**；**单文件 15MB；Professional/Team 50MB**；总文档数与知识存储随套餐；输出变量 `{x} Document`（单个文档）。→ 判据：**Sandbox 的瓶颈是"每次 1 个"不是总量**——批量入库前先在 Pro/Team，或按"一次 1 个"规划逐篇导入；超 15MB 的 PDF/扫描件在 Sandbox 直接传不进，先拆分/压缩或升级。
+- **Notion 数据源的输出变量由 Extractor 开关决定**：Extractor **Enabled** → `{x} Content`（结构化、处理后的内容）；**Disabled** → `{x} Document`（原始文本）。→ 判据：**下游 Chunker 接的是 `Content` 还是 `Document` 取决于这个开关**——接线前先定要不要预抽取，开关一换变量名就变，别把 `{x} Document` 接到只收 `{x} Content` 的 Chunker 上。
+- **两个网页爬虫的参数边界**：**Jina Reader**——URL（必填）、Crawl sub-page（可选）、**Use sitemap**（可选，按站点 sitemap 抓）、**Limit**（必填，最大抓取页数）、Enable Extractor（可选）；定位是简单快速解析。**Firecrawl**——URL（必填）、**Limit**（必填）、Crawl sub-page、**Max depth**（从起始 URL 向下遍历层数）、**Exclude paths**、**Include only paths**、Extractor、**Extract Only Main Content**（只取正文主要内容）；定位是复杂站点深度抓取、批量与精细控制。→ 判据：**个人只抓几篇已知页用 Jina Reader（开 sitemap 省列举 URL）；要限路径、限深度、去导航栏/页脚手抓整站，用 Firecrawl 的 Exclude/Include/Max depth/Only Main Content**。`Limit` 两边都标必填——必须给最大页数，不是"不填就不限"。
+- **★判据**：先按"内容在哪、是否要持续同步、单篇还是整站"选源；再按"解析器输出变量名"接线；最后记住发布是上传的前置门。
+- **提升层**：工具（数据源与参数选择、配额边界）／工作流（先发布后上传、变量接线）。
+- 触发词：Knowledge Pipeline 四类数据源、先发布才能上传、Documents unavailable until publish、Sandbox 1 file、Pro 50 files、15MB/50MB、Notion Extractor Enabled Content、Disabled Document、Jina Reader Use sitemap、Firecrawl Max depth Exclude paths Include only paths、Extract Only Main Content。
+
+## r1602C-2 · Knowledge Pipeline 的 Doc Processor 三选项：内置 Doc Extractor / Marketplace 的 Dify Extractor（Doc 优化、抽图存图返 URL）/ Unstructured 策略矩阵（来源：同上 30,291B / a74b21b96995；逐串命中 `Dify's Doc Extractor` / `presented by Dify` / `specially optimized for Doc files` / `extract and store images from documents and return image URLs` / `auto, hi_res, fast, OCR-only` / `by_title, by_page, by_similarity` / `coordinates, confidence scores, and layout information`）
+
+- **★先分清两个名字**：`Doc Extractor` 是 Dify 自己的文档提取器；`Dify Extractor` 是 **Marketplace 里的内置文档解析插件**（`presented by Dify ... specially optimized for Doc files`），在 Knowledge Pipeline 的 Doc Processor 里与第三方工具并列可选。它支持多种常见格式，**能抽取并存储文档图片、返回图片 URL**。→ 判据：**别把 Marketplace 的 `Dify Extractor` 与节点 `Document Extractor`/内置 `Doc Extractor` 混为一谈**——选处理器时先在 Dify Doc Extractor、Marketplace Dify Extractor、Unstructured 三者里明确一个；以 `.doc` 为主且要抽图时选 Dify Extractor（其抽图/存图/返 URL 是官方明写的差异点）。旧 r1021A 已覆盖"每块 ≤10 图、2MB Markdown 兜底抽图、URL 可删、Vision 才嵌入"，此处不重复。
+- **Unstructured 插件的参数矩阵**：抽取策略 `auto` / `hi_res` / `fast` / `OCR-only`；分块方法 `by_title` / `by_page` / `by_similarity`；输出 element 级详细元数据，含**坐标、置信度、布局信息**。官方定位 `recommended for enterprise document workflows, processing of mixed file types, and cases that require precise control`（企业混合文档、精确控制）。
+- **★判据**：**个人用户默认用 Dify 内置 Doc Extractor 就够；只有在要精确控制、混合格式（扫描件/复杂排版）时才上 Unstructured**，别为"企业推荐"四个字过度配置；选 Unstructured 时必须同时选抽取策略与分块方法，其解析/分块质量取决于这两个选择。
+- **提升层**：工具（解析器选型与参数）。
+- 触发词：Doc Processor、Dify Doc Extractor、Marketplace Dify Extractor、specifically optimized for Doc files、extract and store images、return image URLs、Unstructured、auto hi_res fast OCR-only、by_title by_page by_similarity、element-level metadata、coordinates confidence layout。
+
+## r1602C-3 · General/Parent-child 共用两条文本清洗开关 · 三种 Chunker 的参数与变量端口 · Parent-child/QA 只支持 High Quality（来源：同上 30,291B a74b21b96995；逐串命中 `Replace consecutive spaces, newlines and tabs` / `Delete all URLs and email addresses` / `Array[Chunk]` / `Array[ParentChunk]` / `Array[QAChunk]` / `High Quality Only`）
+
+- **★两条预处理只在 General 与 Parent-child 有，且都是破坏性改写**：① `Replace consecutive spaces, newlines and tabs`——把连续空白（空格/换行/Tab）压成单个空格；② `Delete all URLs and email addresses`——自动删除所有网址与邮箱。→ 判据：**清理前先看内容里链接和邮箱是不是信息**——联系方式表、引用带 URL 的资料、代码块/表格型文本（换行有语义）**不要开**；这两项是全局改写，不是只改检索副本；QA Chunk 是表格列抽取，不经过这两项。
+- **参数与端口全表**：
+
+  | Chunker | 输入 → 输出 | 可配参数 |
+  |---|---|---|
+  | General Chunker | `{x} Content` → `{x} Array[Chunk]` | Delimiter（按精确序列切）、Maximum Chunk Length（最大字符数）、Chunk Overlap Length（相邻块重叠字符数） |
+  | Parent-child Chunker | `{x} Content` → `{x} Array[ParentChunk]` | Parent Delimiter、Maximum Parent Chunk Length、Child Delimiter、Maximum Child Chunk Length、Parent Mode=`paragraph`（按段落）或 `full_doc`（整篇当父块直接检索） |
+  | QA Chunk | `{x} Document` → `{x} Array[QAChunk]` | Column number for question、Column number for answer |
+
+  Parent-child 的工作方式：**child chunks（短句）匹配查询，parent chunks（大块）送 LLM 补上下文**（选型取舍与 `full_doc` 前 10,000 tokens 上限/父块不可改见旧 r1018B，不重复；Parent Mode 两形态旧 wb-execute-discipline 已有非编号条）。
+- **索引方式限制：Parent-child 与 Q&A 只支持 High Quality（HQ）；只有 General 可选 Economical**。HQ 检索设置有 Vector Search / Full-Text Search / Hybrid Search；Economical 只有 Inverted Index（旧条已记 10 keywords/chunk 与倒排两种，不重复）。→ 判据：**选 Parent-child/QA 就等于放弃 Economical 的低成本路线**——预算极紧且只需关键词匹配时改回 General+Economical；需要精确匹配+上下文就接受 HQ 的 embedding 成本。
+- **提升层**：工具（分块器参数与端口）／工作流（清洗开关的副作用、索引方式前置约束）。
+- 触发词：Replace consecutive spaces newlines tabs、Delete all URLs and email addresses、General Chunker、Maximum Chunk Length、Chunk Overlap Length、Parent Delimiter、Maximum Parent Chunk Length、Child Delimiter、Maximum Child Chunk Length、Array[ParentChunk]、QA Chunk Array[QAChunk]、High Quality Only、Parent-child 不支持 Economical。

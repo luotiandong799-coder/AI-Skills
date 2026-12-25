@@ -364,3 +364,42 @@
 - **★截图证明不了流程，对比度样本证明不了可访问性，几何不同也保证不了原创**：要验交互就写可复现的动作序列（tap → see 选择器与文案 → key），在鼠标与触屏两套环境各跑一次，且各自独立存储。
 - **★整页评审先看拼版再下结论**：把桌面与手机的滚动帧拼成一张看"有没有同一段结构重复出现""每次回到主体有没有带来新信息"；`--full` 的分段估算会漏掉"共享一个视口"或"滚动才出现"的场景，最终要靠人眼判顺序。
 - **提升层**：工具（多宽度采样与退出码语义）／工作流（截图→交互→人工序列判定）。触发词：视觉验收、截图检查、横向溢出、断点两侧、320 宽度、exit 2、对比稿。
+## §r1574C-1 · 编辑态保护：异步刷新、失焦、自动保存都不许吃掉没提交的输入（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `Fixes background settings refreshes erasing a custom model name while you are still typing it` / `silently submitting the previous valid value when a visible field contains invalid text, instead of focusing the invalid field and keeping your draft` / `discarding already-spoken text when the browser window loses focus or switches tabs, committing it to the draft instead`；全文见 `references/knowledge-base.md` §r1574C-1，本行仅留路由）
+- 要点：① **后台刷新只许改没人在编辑的字段**，正在输入的字段要挂起或合并，不能整块覆盖；② 保存遇到可见字段非法时**不许把上一个合法值静默顶上**（用户会以为改成了），要聚焦非法字段并保住草稿；③ 失焦/切标签页这类"打断"要把已产出的内容**提交进草稿**而不是丢弃；④ 同名病因还有"编辑无关设置触发自动保存，把未完成的键值对整条弄丢"——**自动保存的作用域只能是脏字段**。判据：问"这次刷新/保存会动到谁正在写的东西"。**提升层**：工作流（刷新与草稿边界）／可复用 Skill（表单状态清单）。触发词：编辑态保护、静默提交旧值、失焦丢字、自动保存作用域。
+## §r1575A-2 · 展示层不许改源：排版留原始标记、流式预览是惰性的、暂态行不进缓存（来源：docs.openclaw.ai `releases/2026.12.9`，14,194 词，2026-12-24 r1575A 一手实拉；逐串命中 `Typesets explicitly delimited inline and display LaTeX equations` / `while preserving the original TeX notation for search, quotes, and copying` / `Displays inert widget previews while tool arguments stream` / `Prevents transient disclosure rows from appearing in cached chat transcripts`；全文见 `references/knowledge-base.md` §r1575A-2，本行仅留路由）
+- 要点：① 渲染只改显示，**源标记必须原样保留**，否则搜索、引用、复制拿到的都是渲染产物；② 流式期间的预览是**惰性**的，不能当成真实状态写回；③ 暂态披露行（提示、临时卡片）**不进缓存 transcript**，否则回看时凭空多出几行。判据：问"这条内容被谁改写、缓存里存的是哪一版"。**提升层**：工具（渲染与缓存分层）／工作流（预览生命周期）。触发词：保留源 TeX、惰性预览、暂态行不入缓存。
+## r1585A-4 · 混合输入模态只认“最后一次显式输入”为选择权威
+
+（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `command palette opening the wrong result when you use the arrow keys to scroll past a stationary mouse pointer and press Enter`）
+
+- **实证**：键盘方向键把高亮移过了一个静止不动的鼠标指针，回车执行的却是指针所指的那一项。
+- **★判据：最后一次显式输入决定权威**——键盘动过以键盘高亮为准，指针移动过以指针为准；**静止的指针不算输入**，不能持续持有选择权。
+- **★提交动作执行“当前可见高亮”，不是“指针下元素”**：两者不一致时以高亮为准，并让指针视觉跟随高亮。
+- **★回归用例三件**：①键盘越过静止指针后回车 ②指针不动只滚轮 ③两者交替操作后回车。缺任一条都会漏掉这类错位。
+- **★推广**：任何“键盘 + 指针”双源选择的界面（命令面板、下拉、表格选中）都适用；双源未收敛时先收敛再提交。
+- **提升层**：工作流（交互契约）／工具（回归用例清单）。触发词：混合输入、高亮与指针错位、回车执行错项、最后显式输入、双源选择。
+
+
+## r1586A-3 · 约束集与可选集交集为空时，展示必须显示真实生效值或"不可用"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223892）；逐串命中 `Fixes status showing a thinking level you never requested when your settings exclude every level the provider offers` / `every level the provider offers`）
+
+- 用户把所有可选档位都排除后，界面仍显示某个档位 = **显示了一个没人选过的默认值**。共同病根：展示层用"默认值"兜底，而不是用"实际生效值"兜底。
+- 规则：展示值只能来自 **effective 配置**（用户设置 ∩ 提供方能力之后的交集）；交集为空就显示"不可用/未生效"，并把冲突两侧（用户设置 × 提供方能力）一起列出。
+- 判据：凡"设置页显示 A、实际跑的是 B"都是同族；回归用例必须含"全排除"这个边界，不是只测正常档位。
+- 与"未知态≠失败态"分工：那条管**状态未知**怎么显示，本条管**约束冲突导致无值**怎么显示，重叠约 35%。
+- **提升层**：工具（设置界面可信度）／工作流（配置排障）。触发词：thinking level、exclude every level、effective config、交集为空。
+
+## r1587A-1 · 审批卡里的命令文本必须与将要执行的同形：剥控制序列、保换行、截断要显式（来源：openclaw releases 2026.12.14 §Security and Privacy（PR #224109）；逐串命中 `Fixes native permission cards hiding command text inside terminal control sequences or merging separate lines in the preview` / `Long commands can still be cut short`）
+
+- **终端控制序列能把命令伪装成另一条**：ANSI 转义（光标移动、覆盖写、清行）在权限卡片里可能把真正的命令文本藏起来或改写显示结果——渲染前必须先剥掉控制序列再展示，且展示的必须是执行器将拿到的那一串字符。
+- **多行命令被合并成一行＝造了一条没出现过的命令**：预览里行与行要各自成行，不得拼成一句（`\r` 回退覆盖、`\n` 换行都按原边界切开）。
+- **允许截断，但截断必须看得见**：长命令可截短（原文 Long commands can still be cut short），但要有省略标记或长度提示；静默截成一条看起来完整的命令与伪造无异。
+- **判据**：审批卡展示文本去掉渲染装饰后，与传给执行器的命令行逐字符同序（除显式截断标记）；回归用例至少含 ANSI 转义串、`\r` 回退覆盖、多行 heredoc 三条。
+- **提升层**：工具（审批展示净化）／可复用 Skill（审批卡渲染检查表）。触发词：控制序列、ANSI 转义、换行被合并、静默截断、权限卡片。
+
+## r1588B-2 · 慢保存回写不得盖掉用户后来改回的值：赢的是最后一次选择，不是最后一次写入（来源：openclaw releases 2026.12.20 §Web UI；逐串命中 `Keeps the value you choose in Settings if you change it back while an earlier save is still in progress.`）
+
+- **复现路径**：设置项从 A 改成 B（保存请求还在飞）→ 用户又改回 A → 早先那笔 B 的保存响应晚到并回填成功态/值 → 界面又跳回 B。用户会觉得「我改了它不听」。
+- **规则**：保存完成时用它发起时的**序号/快照**比一比——发起之后用户又改过就丢弃这笔回填（不回写控件、不撤销更晚的选择）；「最后一次选择」胜出，不是「最后一次落地的写入」胜出。
+- **判据**：UI 回归用例：慢网络下 A→B→A，B 的回包到达后控件仍是 A；同理适用于任何「异步回填覆盖本地输入」的控件（搜索框、筛选器、开关）。
+- **判重**：过期保存 0 命中 · 慢保存 0 命中。与 wb-flow-automation §r1354A-4（并发无序必须自己定序）分工：那条讲后端写冲突，本条讲**前端在飞请求的迟到响应**。重叠约 15%。
+- **提升层**：工作流（UI 状态回归用例）／工具（序号丢弃迟到响应）。触发词：stale save、slow save、Settings 回弹、last choice wins、in-flight request。

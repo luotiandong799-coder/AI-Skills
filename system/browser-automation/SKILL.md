@@ -10,9 +10,7 @@ sources:
 module: OI
 modules: OI,PI
 ---
-
 # browser-automation（网页自动化：先选路径，再动手）
-
 **核心判断：能静默轻量就用内置通道；被拦住才升级到本地脚本；要复用用户真实登录态走本地桥接；云端付费通道最后考虑。同一任务不要多通道并行试——浪费额度且难定位问题。**
 
 **前置检查（2026-09-13 实测教训，两次根因修正）**：
@@ -491,3 +489,10 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★找不到浏览器时按平台清单自查**：macOS 看 `/Applications`、`~/Applications`；Linux 看 `/usr/bin`、`/snap/bin`、`/opt/google`、`/opt/brave.com`、`/usr/lib/chromium`、`/usr/lib/chromium-browser`，外加 Playwright 托管的那份（`PLAYWRIGHT_BROWSERS_PATH` 或 `$XDG_CACHE_HOME/ms-playwright`，默认 `~/.cache/ms-playwright`）；**`PLAYWRIGHT_BROWSERS_PATH=0` 指已安装 Playwright 包内的 `.local-browsers`**。→ 判据："自动检测选错/选不到"先对着这份清单查，别先改配置。
 - **★带界面是为了手动登录，无人值守就该用默认托管 Chromium**：headed profile 要 display，且会用自己的数据目录、**不继承你已登录的 Ardia/浏览器会话**；无人值守跑批用默认托管 Chromium，别拿 headed profile 冒充"有登录态"。
 - **提升层**：工具（resize/target-id、executablePath 边界、检测目录清单）／工作流（浏览器点不动的分诊顺序）。触发词：zero-size viewport、点击超时、resize --target-id、executablePath、PLAYWRIGHT_BROWSERS_PATH、自动检测不到浏览器。
+- **r1587C-6** 记住的 tab 不在了就报缺，不许把动作重放到别的 tab（来源：openclaw releases 2026.12.19 §Browser and Computer Use；逐串命中 `Keeps browser actions on the tab your session last used, even if another session uses a different tab in the same profile` / `reports the missing tab without repeating the action elsewhere` / `clears the saved selection and retries the action once without a specific tab`）→ 全文见 references/knowledge-base.md §r1587C-6；本行仅留路由。
+- **r1588C-4** 同一 agent 沙箱里新开 chat 或 job 不得把已在跑的浏览器任务连接挤掉：按任务隔离会话（来源：openclaw releases 2026.12.20 §Browser and Computer Use；逐串命中 `Keeps a browser task connected when another chat or job starts in the same agent’s Docker sandbox.`）→ 全文见 references/knowledge-base.md §r1588C-4；本行仅留路由。
+- **r1595B-6** web_fetch 静默返回「Loading…」要当失败：换浏览器渲染或文档 provider，重试跳过带自定义头的请求（来源：openclaw releases 2026.12.12 §Browser and Computer Use（PR #217313）；逐串命中 `web_fetch silently returning ‘Loading…’ on some JavaScript pages / suggest using the browser or retry through your configured provider / This retry skips requests with custom headers`）→ 全文见 `references/knowledge-base.md` §r1595B-6；本行仅留路由。
+- **r1596C-5** 浏览器快照要服从节点上限，截了内容必须标明「有省略」（来源：openclaw releases 2026.12.18 §Browser and Computer Use（PR #225989）；逐串命中 `default AI browser snapshots ignoring the node limit you set / Snapshots now indicate when they leave content out`）→ 全文见 `references/knowledge-base.md` §r1596C-5；本行仅留路由。
+- **r1596C-6** 列窗口/查光标成功后可直接复用同一张桌面截图去点；失败、换图、有输入或切屏则必须重截（来源：openclaw releases 2026.12.18 §Browser and Computer Use（PR #228835）；逐串命中 `click using the same desktop screenshot after successfully listing windows or checking the cursor without taking another image / Failed checks, new images, input or switching screens still require a fresh screenshot`）→ 全文见 `references/knowledge-base.md` §r1596C-6；本行仅留路由。
+- **r1597C-5** 快照文本脱敏不等于没泄露：截图像素与链接目的地仍可能带出密码和验证码（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #222600）；逐串命中 `Masks copies of detected passwords, one-time codes and payment details in browser snapshot text and labels. Screenshot pixels and link destinations can still reveal them.`）→ 全文见 `references/knowledge-base.md` §r1597C-5；本行仅留路由。
+- **r1598C-6** 页面导航或被替换后，新页面不得复用旧 MCP App 连接、不得接收其待定回复；重试去 Control UI 或重启应用（来源：openclaw releases 2026.12.16 §Plugins and Integrations（PR #223459）；逐串命中 `Stops a replacement page from using an MCP App’s connection or receiving its pending replies after navigation`）→ 全文见 `references/knowledge-base.md` §r1598C-6；本行仅留路由。

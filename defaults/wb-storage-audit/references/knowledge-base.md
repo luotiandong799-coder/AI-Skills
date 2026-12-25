@@ -319,3 +319,159 @@
 - **★启动不全量扫，"平时没事"不能当证明**：启动/更新/自动维护都不整库扫描，坏页要等被读到才暴露；日常 `doctor` 是快检＋对将迁移的表全检；要查**索引与表不一致**必须显式跑 `--full-integrity-check`。
 - **★修复纪律**：先停 Gateway 再 `doctor --fix` 或还原；`openclaw-quarantine.sqlite`（记录哪些库损坏）不许删；主库丢了但 `-wal`/`-shm` 还在，要先补回主库再迁移；btrfs 上用 `chattr +C`（NOCOW）防 CoW 碎片拖慢写入。
 - → **提升层**：工作流（损坏排查判定顺序）／工具（full-integrity-check、preflight）／可复用 Skill（"先分级再动手"检查项）。触发词：no-proof≠损坏、degraded、503 Retry-After、quarantine 不许删、-wal/-shm 孤儿、NOCOW、full-integrity-check。
+
+## r1566A-2 · 状态目录三条红线：明文凭据 / 网络盘 SQLite / 单属主（来源：docs.openclaw.ai `install/docker/networking-and-storage`，242,117 B HTML，2026-12-23 r1566A 一手实拉）
+
+- 配置目录内明文存 OAuth token、`.env`、库、登录态与插件；恢复钥单独放 `OPENCLAW_AUTH_PROFILE_SECRET_DIR`，刻意与配置目录分离。→ 备份配置目录＝备份凭据；容量报告按敏感处理。
+- NFS/SMB/CIFS 会损坏 SQLite；named volume 也可能走网络驱动。迁移顺序：停 → 备份 → 整目录＋自定义库路径搬本地 → 启。
+- 一个状态卷只许一个实例；盘满排查顺序 media/ → logs/ → SQLite → 已装插件。
+- **提升层**：工作流／可复用 Skill。
+
+## r1573A-4 · 迁移后的降级是"单向门"：备份不等于可回退，回退前须用新版 CLI 把旧格式工件导出，迁移后新数据在旧版不可见（来源：docs.openclaw.ai `releases/2026.8.1/installation-and-onboarding`，5,069 词，2026-12-24 r1573A 一手实拉；逐串命中 `This release changes how sessions and transcripts are stored by moving them into SQLite` / `Before downgrading to an older file-backed release, use the current CLI to restore archived legacy transcript artifacts; sessions created after the migration will not appear in older releases` / `Create a verified backup before upgrading to protect broader OpenClaw state, and review downgrading across the session SQLite migration before rolling back`）
+- **★"有备份"≠"能回退"**：存储后端换代（文件 → SQLite）之后，旧版本只认旧格式。要回退，**必须先用当前版本 CLI 把归档的 legacy 工件恢复出来**，再装旧版。
+- **★迁移后的新数据在旧版里"不存在"，不是"损坏"**：迁移之后创建的会话在旧版本里根本不会被读到——回退看到"少了东西"要先怀疑**格式代差**，不要当数据丢失去修。
+- **★把"回退路径"写进升级前置条件，而不是写进事故预案**：升级前一次性做三件事——**可验证的备份** + **确认旧格式工件可导出** + **评估跨存储迁移的回退影响**。
+- **★判据**：能降级的前提是"旧格式的产物已经在手上"，不是"数据库文件拷过一份"。数据库文件是**新格式**的，拷它解决不了旧版本的读取问题。
+- **判重**：`restore archived legacy` 0 · `file-backed` 0 · `will not appear in older releases` 0；§r1505A-2 讲"构建拒绝打开比自己新的库、不降级"，本条讲**真要降级时先导旧格式**，重叠约 35%（增量：导出动作 + 新数据不可见的判据）。**提升层**：工具（回退手续）／工作流。
+- 触发词：存储迁移、能不能降级、legacy 工件导出、新数据旧版不可见、升级前备份三件。
+
+## r1574A-4 · 拿不到独占权就不许删、删身份必须连带清缓存令牌：破坏性动作的两条硬线（来源：docs.openclaw.ai `releases/2026.11.8`（正文 7,687 词，2026-12-24 r1574A 一手实拉）；逐串命中 `keeping selected state intact until the Gateway stops while preserving --dry-run previews` / `leaving its cached login token behind` / `re-adding the account signs in fresh instead of reusing a revoked token`）
+- **★独占权被拒 ⇒ 保持原状**：重置/清理在拿不到常驻进程独占权时**不得删配置或凭据**，所选状态要原样保留到常驻进程停止，`--dry-run` 预览也必须保留——"删一半"比"没删"更难收拾。
+- **★删身份 ≠ 删干净**：移除账号时只删配置、留下缓存的登录令牌，重新添加会**复用已撤销的令牌**，于是"重新登录"其实是拿着废票进场；必须连带清缓存凭据，重加才走全新登录。
+- **★判据**：任何"删"动作先问两句——我拿到独占权了吗？它派生的凭据/缓存清了吗？任一为否就停手。
+- **判重**：全库 `exclusive Gateway ownership` 0 · `revoked token` 3 处均为 JWT 撤销窗口与 MCP token 语境，无"删账号连带清缓存"判据；§r1573A-4 讲降级单向门（升级与回退顺序），本条讲**破坏性动作的前置权与派生凭据清理**，重叠约 25%。**提升层**：工具（删除语义）／工作流。
+- 触发词：独占权、reset 不动配置、删账号清令牌、撤销令牌复用、dry-run 保留。
+
+## r1575C-1 · 备份成功的判据是"提交树==准备快照"，不是命令退出码（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Fixes Git backups reporting success when a repository hook alters or unstages snapshot files, failing the backup instead so you can fix the hook and create a clean backup` / `OpenClaw verifies that the committed tree matches the prepared snapshot and leaves any incomplete commit in the local repository for inspection without rewriting history`）
+
+- **★把"备份成功"定义成一个可验证的等式**：`提交树 == 准备快照`。命令 `git commit` 返回 0 只说明它跑完了，不说明进库的东西和你准备的一致——**中间可能被仓库钩子改写或取消暂存**。判据：备份类脚本的最后一步必须做内容比对，而不是检查退出码。
+- **★被钩子篡改就算失败，并且失败要指名"是钩子干的"**：报失败时同时提示"修好 hook 再来一次"，否则用户会把失败归因为磁盘/权限，永远查不到钩子。
+- **★失败要留现场，不许"清理干净"**：不完整的那次提交**留在本地仓库里供检查**，且**不重写历史**（不用 `reset --hard`、不 amend）。判据：失败路径允许留下半成品，因为半成品本身就是证据；把它删掉等于把证据删掉。
+- **★"不改写历史"是备份系统的硬约束**：备份/快照工具一旦 `amend` 或 force-push，就同时毁掉了"哪次是原始点、哪次是修补"的区分能力。要重做就新建一次提交。
+- **判重**：全库 `committed tree` 0 · `prepared snapshot` 0；与本技能既有「删身份 ≠ 删干净」（破坏性动作前置权与派生凭据）讲的是**动作前的权与面**，本条讲**动作后的成功判据与失败现场**，重叠约 25%。**提升层：输出校验（成功判定）／可复用 Skill（备份脚本收尾模板）**。
+- 触发词：提交树、快照比对、hook 改动快照、备份假成功、不改写历史、留下半成品待查。
+
+## r1576A-1 · 备份还要过"可还原"这一关：指针不是内容，并发提交要重试不许覆盖（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Stops Git backups reporting success when Git LFS replaces data with pointers that OpenClaw cannot restore` / `If another commit appears while files are being copied, OpenClaw asks you to retry instead of overwriting it` / `Stops updates and Doctor from counting ordinary files such as WhatsApp credentials as databases and setting excessively long backup timeouts`）
+
+- **★"提交树==快照"只证明结构一致，不证明内容可还原**：开 LFS 的仓库里，文件确实在库里，但正文被换成一串指针（oid 文本），恢复时拿不回来。判据：备份完成后的验证必须**读回内容**（长度/首字节/能否解析），不是只看文件存在；用 LFS 就把备份路径排除出 LFS 规则，或换仓库。
+- **★历史假备份不能就地修补**：已经带指针的备份**需要重建并重新验证**——"再 push 一次"不会把指针变回内容。
+- **★拷贝过程中出现新提交，重试而不是覆盖**：备份正在复制时仓库被别人推进了，此时"直接覆盖"会得到一个不完整的快照且看不出来；正确做法是**要求重试**，让本次作废。
+- **★别把普通文件当数据库**：凭据文件之类被误判成库，会设出离谱的超时并拖慢备份；恢复备份仍要包含它们（"算不算数据库"和"要不要备份"是两个判断）。判据：备份清单按**内容类型**分类，超时策略只跟着真库走。
+- **判重**：与 §r1575C-1（提交树==快照、失败留现场）同源同站，重叠约 55%；本条独有增量为「**可还原性验证**」「**指针态不可就地修补**」「**并发提交要重试**」三点，按增量判定合并保留。**提升层：输出校验（内容级验证）／可复用 Skill（备份验收清单）**。
+- 触发词：LFS 指针、假备份、读回内容、并发提交重试、别把凭据当库。
+
+## r1577A-4 · 删除前置检查：目录"混装"就停手，预览与真执行必须同一套检查（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `Stops a reset before it deletes anything if the credentials folder also contains a workspace or database you're keeping` / `Move credentials to a separate location before trying again` / `The same check runs during previews and covers retired SQLite databases and leftover companion files`）
+
+- **★重置类动作先验"作用域假设"**：工具默认"这个目录只放凭据"，一旦里面还混着要保留的工作区或数据库，**在删任何东西之前中止**，并给出"先分离再重试"的动作——不是"帮你挑着删"。
+- **★预览与真执行共用同一检查**：preview 跑一套、执行跑另一套，是最典型的"预览安全、执行危险"。判据：预览报的冲突集必须与执行时的拦截集完全同源。
+- **★"已退役"与"伴生文件"也算要保留的数据**：旧版 SQLite 库、`-wal`/`-shm` 之类残留伴生文件同样在检查范围内——它们不在主路径上，最容易被当成垃圾。
+- **判重**：与 §r1576A-1（备份可还原）分工：那条管"备份是否真能恢复"，本条管"删除前作用域是否干净"，重叠约 20%；全库无"混装目录删除前中止"条目。**提升层：工具（删除前置检查）／可复用 Skill（清理脚本模板）**。
+- 触发词：混装目录、reset 前中止、先分离再重试、预览同源、退役库与伴生文件。
+
+## r1578A-3 · 后台维护不能被「永远有活」饿死：触发条件不能是"空闲"
+
+- 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Prevents steady chat activity from indefinitely delaying background database cleanup and updates to cached session usage` / `Reduces delays saving chat messages and session changes when cleanup removes at least 64 session entries from a large SQLite database`）：把清理/维护挂在"空闲时执行"上，等于在持续有流量的系统里**永不执行**——而它清理的正是流量产生的垃圾，于是库越写越大、每次写入越来越慢，形成"越忙越烂"的正反馈。判据——**① 后台维护要有独立的推进保证**（时间片/配额/低优先级并发），不能只依赖空闲窗口；**② 排队中的维护任务要能"边跑边让"**：长任务按条数分批提交，别一次删几万行把写锁按住；**③ 可观测**：记录上次实际执行时间，超过 N 倍周期就报警——"从未执行"必须能被看见，否则问题只表现为整体变慢。反例：以"系统不忙时清理"为设计前提。**提升层：工作流（维护调度）／工具（批量删除分批）**。触发词：空闲触发、后台清理不跑、越忙越慢、维护 starvation、分批删除、写锁。
+
+## r1578B-1 · 破坏性批量操作的标识解析失败必须中止，不得回退到"默认对象"
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.12`（39,290 词，2026-12-24 r1578B 一手实拉）；逐串命中 `Rejects invalid agent IDs such as --- when listing or cleaning up sessions instead of silently selecting main and risking deletion of its transcripts` / `Use openclaw agents list to find the right ID`）：列会话/清会话这类**批量且可能删除**的动作，一旦 ID 解析不了，正确结果是**报错中止**，而不是"那就选默认那个"。判据——**① 默认对象是最不该被顺手选中的那一个**：`main` 往往是唯一原份、不可替代，静默回退等于把"参数写错"升级成"删错对象"；**② 解析失败与"没匹配到"要分开报**：前者是调用错误（改参数），后者是结果为空（正常）；**③ 错误信息要给取证路径**（用 `agents list` 拿正确 ID），让人一步能改对。反例：`ID` 为空/含非法字符时取 `main` 兜底。**提升层：工具（参数校验与删除安全）／可复用 Skill（破坏性命令前置校验清单）**。触发词：无效 ID、静默选 main、兜底默认对象、删错转录、清理会话。
+
+## r1578C-2 · 批量操作卡住要能超时重试并回退到逐条处理，而不是整批失败
+
+- 要点（来源：同上；逐串命中 `Fixes memory indexing hanging when an OpenAI embedding batch stalls during submission or download, so indexing can retry and fall back to regular embeddings`）：批量接口把"提交"和"取回"拆成两段，任一段卡住都会让整批挂死。判据——**① 批量必须带超时**，且超时被判为"这批不可用"而非"数据坏了"；**② 失败要有降级路径**：回退到逐条调用（慢但能出结果），而不是整批标记失败等人处理；**③ 超时后可重试，但要先确认这批到底写没写**（提交超时 ≠ 未提交），否则重试会造重复；**④ 索引类任务允许"部分成功"**：已入库的不回滚，只补未完成的。反例：一个 embedding 批次卡住就整库索引挂起。**提升层：工具（批接口超时与降级）／工作流（批量任务的失败语义）**。触发词：批量卡住、索引挂起、超时重试、降级逐条、partial success。
+
+## r1579A-3 · 备份排除可重建缓存的两个前提（docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `Skips the reinstallable pnpm cache at the top of the state folder` / `Configured workspaces inside it stay included` / `refill .pnpm-store after restoring`）：把包缓存排除在备份外是对的（体积大、可重下），但它成立有两个前提。判据——**① "可重建"必须给出重建命令与前提**（联网执行 `pnpm install` 回填，离线环境就得单独留缓存），没写回填路径的排除等于删数据；**② 排除粒度按"顶层已知缓存目录"**，不能因某目录大就整棵砍——用户配置在里面的工作区必须保留；**③ 排除项要能被识别为"预期缺失"**，否则下次巡检会把它报成损坏。反例：为省空间把整个 state 减去缓存目录，恢复后工作区也没了。**提升层：工作流（备份范围判定）／工具（可重建性证明）**。触发词：可重建缓存、pnpm store、排除备份、回填命令、配置工作区。
+
+## r1580A-5 索引身份绑权重指纹：同路径不等于同模型
+- **★`rebuilds the index when the weights change`**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `rebuilds the index when the weights change` / `replacing a managed llama.cpp embedding model at the same URL or file path`）：在同一 URL 或文件路径上替换嵌入模型，旧向量与新向量不在同一空间，检索结果会变成“看起来有结果但都不相关”。→ 判据：**索引身份必须绑权重指纹（hash/版本），不能绑路径或模型名**；换权重即失效重建，旧的自定义索引需一次性重建（会产生 provider 成本，要提前告知）。**提升层**：工具（索引失效判据）／工作流（换模型即重建）。触发词：embeddings、weights change、同路径替换、索引重建、向量空间不一致。
+
+## r1582A-5 · 阈值守卫按可逆性选形态：可逆的只告警，批量合法操作不许被“会缩太多”挡住（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Fixes the CLI refusing to remove many or all of an agent’s message routes because the configuration file would shrink too much` / `openclaw agents unbind can still log a size warning` / `Routes you did not select stay in place` / [#227157]）
+
+- **★守卫形态按可逆性选**：**可逆**操作（删掉的路由能重建）→ 守卫最多**告警**；**不可逆**（删数据、删历史）→ 才阻断。原文那条守卫拿“**配置文件会缩得太小**”这种**间接指标**当硬阻断，结果单条能删、批量删不动——挡住的是合法操作，不是风险。
+- **★阈值判的是比例，不是风险**：单条删除过得去、批量就过不去，说明守卫量的是**缩减比例**而非**后果**。→ 判据：看到“因为会变小/变少所以不让你做”，先问**这个缩减可逆吗、是否都在你选中的集合里**；两者都成立就该降成 warning。
+- **★只动选中项**：批量操作严格限定在**显式选中的集合**，未选中的保持原位（原文：未选中的路由留在原地）——这是“批量”与“顺手清理”的分界线。
+- **★给批量留路本身就是校验**：如果一次合法批量操作永远过不去，人就会绕过守卫（改配置、绕过 CLI），守卫等于失效。→ 判据：**守卫要能通过正确姿势通过**。
+- **提升层**：工具（守卫形态选择）／工作流（批量删除边界）／可复用 Skill（阈值守卫设计）。触发词：阈值守卫、配置缩小、批量删除被拒、size warning、只动选中项。
+
+## r1583A-1 · 删除的判据是“谁还在用”和“名字是否真匹配”，不是年龄；保护条款还带生效条件
+
+（来源：docs.openclaw.ai/releases/2026.12.14（Updates and Maintenance 段，38,366 B / 3,227 词，2026-12-24 r1583A 实拉）；逐串命中 `still uses`／`older custom logs`／`release that a node host`）
+
+- **实证**：更新清理会删掉**仍被 node host、其 supervisor 或终端会话持有**的 release；修法不是延长保留期，而是**删除前查持有者**。同一版还修了“清过期日更日志时把旧的自定义日志一起删掉”。
+- **★保护有生效条件，必须写出来**：该保护只对**重启后**的旧进程生效——原文明确要“restart older processes on the updated release to get this protection”。“写了保护”≠“已经受保护”，文档不写生效条件，读者会以为升级完就安全。
+- **★按模式删除要区分“命名相似”与“符合模式”**：清过期日更日志时，自定义名字的旧日志必须留下，**除非自定义名本身命中日更日志模式**。匹配要严格到模式语义，不是子串相似、不是目录里看着像。
+- **判据三问（删除/清理前必答）**：①**谁在用**（持有者清单，进程/会话/挂载点）；②**按什么规则匹配**（模式语义 vs 名字相似）；③**保护何时生效**（是否需要重启/迁移/重新加载才生效）。
+- **反模式**：按文件年龄一刀切、按目录整包清、把“名字里带 daily”当成“是日更日志”。
+- **提升层**：工具（删除前引用检查）／工作流（保留策略的生效条件）／可复用 Skill（删除前三问）。触发词：cleanup、retention、prune、清理旧版本、日志保留。
+
+## r1583B-5 · 忙时被跳过的维护必须留补偿窗口：不能让“空闲才做”变成“永远不做”
+
+（来源：docs.openclaw.ai/releases/2026.12.11（Updates and Maintenance 段，活动 trace 清理被跳过条）；逐串命中 `repeatedly skipping cleanup`／`activity traces`／`when the disk is busy`）
+
+- **实证**：忙碌的 Gateway 在普通聊天期间**反复跳过**旧/超额活动 trace 的清理，直到该问题被单独修掉；另一条同版修复是“worker 服务临时不可用时，重试默认目录里已退役 worktree 的清理，磁盘忙时只是变慢”。
+- **★判据**：凡是设计成“空闲时再做”的维护（清理、压缩、索引、归档），必须同时定义**补偿机制**；否则高负载系统会进入“永远不空闲 → 永远不维护”的单调恶化，且症状是缓慢膨胀，没人会报警。
+- **★三种补偿形态（择一必选）**：①**配额式**：每 N 次请求/每 M 分钟强制放行一件维护；②**降级式**：资源紧张时降速但不停（“磁盘忙就慢一点”）；③**下次启动补做**：记 pending，重启/空闲窗口优先执行。
+- **★要有可观测计数器**：“跳过了多少次、最老的一件等了多久”——只看当前磁盘占用发现不了饥饿。
+- **★判据问法**：如果系统连续 7×24 满载，这条维护会不会一次都不跑？会 → 设计缺陷。
+- **提升层**：工作流（维护调度）／工具（补偿窗口与计数器）／可复用 Skill（空闲任务的饥饿检查）。触发词：cleanup、retention、idle task、后台维护。
+
+## r1584A-4 · 备份/校验要区分“可重建产物”与“真实数据”：可重建的锁文件不该挡住备份
+
+（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，Windows EBUSY 备份条）；逐串命中 `EBUSY`／`regenerable`／`sqlite-maintenance.lock`）
+
+- **实证**：Windows 备份创建被 `EBUSY` 挡住，原因是运行中的 runtime 持有一个**可再生**的 `codex-home/.sqlite-maintenance.lock`；修法是**放过这一类可再生文件，其他不可读文件照旧阻止备份**。
+- **★判据**：可读性检查要先分类——**可再生产物（锁、缓存、临时索引、运行期句柄）不读也罢；不可再生的真实数据读不到就必须停**。一刀切“读不到就失败”，会让备份永远做不成；一刀切“读不到就跳过”，会让备份悄悄缺数据。
+- **★落地**：维护一份**可跳过清单**（按路径模式 + 明确理由“可重建”），清单外的一律 fail-closed；跳过要在报告里**列出跳过了什么**，否则“完整备份”是假的。
+- **★验收**：备份报告必须能回答两件事——①跳过了哪些、为什么 ②这些是否都能从别处重建（若能，重建路径是什么）。
+- **★与 A-1 分工**：A-1 管“删除前查谁在用”，本条管“读取失败时怎么分类”；前者是持有者，后者是可再生性。
+- **提升层**：工具（跳过清单）／工作流（备份报告口径）／可复用 Skill（可再生 vs 真实数据）。触发词：backup、EBUSY、锁文件、跳过清单。
+## r1585A-5 · 恢复记录只列临时文件是“记录残缺”，不是“实体不存在”
+
+（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `Restores missing agents in Agents settings when an old recovery record lists only temporary database files`）
+
+- **实证**：旧恢复记录里只登记了临时数据库文件，系统据此判定 agent 不存在，把它从设置里抹掉；实际主体数据还在，只是没写进这份记录。
+- **★判据：残缺记录只能推出“这份记录不完整”，推不出“对象不存在”**——删除/隐藏实体的依据必须是正面证据（主库与目录确无），不能是“清单里没看到”。
+- **★恢复清单要标完整度**：每条记录标来源与覆盖范围（完整／仅临时件），不完整的降级为“待补证”，不得作为删除依据。
+- **★与 r1584A-4 分工**：那条管“备份校验时可重建产物可跳过”，本条管“记录残缺不得反证不存在”；前者是可再生性，后者是证据充分性。
+- **★验收**：拿一份只列临时文件的旧记录跑一遍，实体必须仍可见，且报告写明“记录不完整、已按待补证处理”。
+- **提升层**：工具（恢复清单与完整度标记）／工作流（删除前的正面证据）。触发词：恢复记录残缺、临时数据库文件、实体被抹掉、待补证、正面证据、不得反证。
+
+
+## r1586C-1 · 结果落盘失败 ≠ 执行失败：空间恢复后补写结果，不重跑已完成的工作（来源：openclaw releases 2026.12.11 §Automations and Scheduling（PR #217505 / #218264）；逐串命中 `Fixes recurring automations staying stuck as running after a full disk prevented saving the result` / `resume the schedule without repeating the completed job` / `without running the command again`）
+
+- 磁盘满时任务会永远停在 running：不是执行失败，而是**执行完了、结果写不进去**。两者必须分开记账（executed / persisted）。
+- 恢复动作只补"落盘"这一步，**不重跑已完成的工作**；调度从 anchor 继续，不补历史。
+- 短锁（被监视命令退出瞬间 SQLite 锁住）导致漏一次 run：可以补一次**调度事件**，但**不重跑命令本身**——执行有副作用，记账没有。
+- 判据：模拟 ENOSPC 后释放空间，任务应从 running 收敛到 done 且副作用计数不变（不出现第二次扣款/第二次发送）。
+- 与 personal-ai-employees §478（SQLITE_FULL 先核"是否其实已保存"）分工：那条管"别盲重试"，本条管"恢复只补落盘不重跑"，重叠约 45%。
+- **提升层**：工作流（失败恢复）／工具（落盘与调度记账分离）。触发词：disk full、stuck as running、resume without repeating、database is locked。
+
+## r1587A-5 · 受保护文件被误归因为“所有权变更”——恢复冲突要按真实原因分类（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224285）；逐串命中 `workspace restore blaming an ownership change when a missing checkout leaves local files protected` / `Restore still won't overwrite those files`）
+
+- **保护动作对、归因错了**：恢复时本地有没被 checkout 追踪的既有文件 → 拒绝覆盖（这是对的），但报成 ownership change（所有权变了），把排查引向属主方向。
+- **规则**：恢复冲突的 reason 要分枚举：ownership mismatch／untracked-local-protected／dirty working tree，各自说各自的话；保护行为保持不变。
+- **判据**：构造 missing checkout + 本地既有文件，恢复后断言 reason=untracked-local-protected 且文件未被覆盖。
+- **提升层**：工作流（恢复）／可复用 Skill（归因分类清单）。触发词：ownership change、restore 误报、受保护文件、missing checkout。
+
+## r1598A-3 · 写超存储上限时回报占用最大的前 10 项（名字+大小），让 agent 自己删再重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #214619）；逐串命中 `names and sizes of up to ten of the largest saved entries / exceeds the session storage limit / 1 MiB per session and 256 KiB per value`）
+
+- **事实**（#214619）：Code Mode 的会话存储有配额（**每会话 1 MiB、单值 256 KiB**）；一次写入**超出会话存储上限**时，把**占用最大的至多 10 个已存条目的名字与大小**列给 agent，让它**删掉不需要的条目再重试**（技术细节：`store(key, undefined)` 只对确实可弃的条目用）。
+- **★判据：配额类报错要给「可操作的账本」**——① 别只说「超限了」，要给出**占用排行 Top N（名字 + 大小）**，决策成本才低；② 明确**能删什么**（可弃条目）与**怎么删**（置 undefined）；③ 删完允许**原操作重试**，不用从头再来。
+- **★自查**：任何「空间/配额不足」的报错，如果读不到「谁在占地方」，等于把排查全推回给 agent。
+- **提升层**：工具（配额报错的可行动信息）/ 工作流（先清后重试）。触发词：session storage limit、largest saved entries、delete an unneeded entry and retry、1 MiB per session、256 KiB per value。
+
+## r1598B-5 · 长转写分批小批落盘；单条仍超存储上限就跳过并告警继续，不能因一条超限中断整次保存（来源：openclaw releases 2026.12.17 §Models and Providers（PR #228385）；逐串命中 `Saves long Codex transcripts in smaller batches / skips it in chat history, logs a warning and continues`）
+
+- **事实**（#228385）：长 Codex 转写改为**更小批次**保存，降低一次大写入打断其它会话的概率；若某一条**仍超过存储上限**，就**在聊天历史中跳过该条、记一条警告并继续**。若 OpenClaw 连后台 Codex 更新都存不下，则**用一条简短存储通知顶替**那条更新发出。
+- **★判据：批量落盘要「小批 + 单条失败不拖垮整批」**——① 大批写入会长时间占锁或占内存，顺带拖慢别的会话；切小批把影响面摊薄；② 单条超限是**数据问题**不是**系统故障**：跳过这一条、留警告、继续处理其余，不能整次保存失败；③ 存不下时要**给用户一个可见的替代通知**（「这条没存下」），别让更新静默消失。
+- **★配套**：与 §r1598A-3（写超会话存储上限时回报占用最大的前 10 项）分工：那条管**交互式写入被拒后的可操作账本**；本条管**后台批量落盘**的分批与跳过策略。
+- **提升层**：工具（存储写入策略）/ 工作流（部分失败继续 + 可见告警）。触发词：smaller batches、exceeds storage limits、skips it in chat history、logs a warning and continues、storage notice。
+
+## r1598C-4 · 迁移后目标库又被替换过，清理预览要标记原库保留待人工核验，不能照常当旧副本删（来源：openclaw releases 2026.12.16 §Updates and Maintenance（PR #225540）；逐串命中 `flag originals to keep for manual verification if the destination database has been replaced since migration`）
+
+- **事实**（#225540）：数据库清理的**预览**现在会在**迁移之后目标库又被替换过**时，**标记出应保留的原库（originals）供人工核验**，而不是照常当作可清理的旧副本。
+- **★判据：「迁移已完成」不是「原库可删」的永久凭证**——① 目标库后来被替换或回滚过，原库可能已是唯一可信副本；② 清理**预览**就要把这类 originals 标成「保留待人工核验」，别等删了才发现；③ 判断依据是「迁移后目标库有没有变过」，不是「迁移记录存在过」。
+- **★自查**：任何备份或迁移清理脚本，比对「迁移时间点之后目标库是否被替换或重建」；是则原库降级为待人工核验。
+- **提升层**：工作流（备份清理前置核验）/ 工具（清理预览）。触发词：cleanup preview、originals to keep、manual verification、destination database replaced、migration。

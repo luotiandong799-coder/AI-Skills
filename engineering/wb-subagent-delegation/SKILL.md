@@ -6,20 +6,16 @@ agent_created: true
 module: OI
 modules: OI
 ---
-
 # 子Agent委派纪律（能一次完成就不要拆多个Agent）
 
 ## 核心判断
 调用多个Agent是手段不是目的。多数任务主Agent直接做更快、更省、更少出错。**只有"真能并行"或"明显提效"才委派**——这与 `personal-ai-os` 的"最短路径"和 AGENTS §0.12 的反过度流程化一致。
-
 ## 何时委派（准入） · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-1 正文预算下沉）
-
 ## 主Agent职责（四件必须做）
 1. **定目标**：一句话说清总目标 + 验收标准；说清"哪些算完成"。
 2. **拆 + 分工**：拆成最小独立子任务；每个子Agent的**范围、输入、输出契约、截止产物**写死，且边界**不重叠**。
 3. **派发**：用 Agent 工具；prompt **自包含**（含背景、范围、返回格式、明确"不该碰哪些已由他人负责的领域"）。
 4. **汇总**：统一**去重、冲突检查、最终整合**成一份交付物，并对受影响结果重新核对。
-
 ## 子Agent职责
 - 只处理分配到的明确范围，**不重复调查其他子Agent已负责的领域**（派发时显式列出"你不该碰 X/Y"）。
 - 返回**结构化结果**，固定字段便于主Agent直接拼接去重：
@@ -29,7 +25,6 @@ modules: OI
   - `未覆盖`：哪些没做到
   - `不确定项`：标注假设 / 待验证 / 信息不足
 - 失败或超出范围 → **显式回报**，不编造、不静默跳过、不伪装完成。
-
 ## 与现有技能分工
 | 场景 | 走哪 | 本技能只补什么 |
 |---|---|---|
@@ -37,7 +32,6 @@ modules: OI
 | 跨Agent共享记忆 / 交接 | `agent-guild` | 子Agent共享身份 / 规则 / 记忆走它；本技能管运行时委派纪律 |
 | 子任务需规约驱动实现 | `wb-spec-driven` | 每个子任务落地可交给它的计划-实现-验证循环 |
 | 子任务内部失败根因 | `wb-debug-loop` | 子Agent内部排障走它，本技能不管具体排障 |
-
 ## r1202B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-1 正文预算下沉）
 ## 失败处理
 - 子Agent失败 / 超时：主Agent先**重试一次并收紧范围 / 澄清输入**；仍失败则主Agent**自己补做该块**或明确标注"未覆盖 + 原因 + 可继续位置"。
@@ -214,7 +208,6 @@ modules: OI
 
 ## r1293C-2 · 已下沉
 - 全文见 `references/knowledge-base.md` 同名小节。
-
 
 ## r1303C-1 · Run 只做收件箱、Task 走六态、完成权归 dispatch：重派后链接指向“当前 dispatch”（来源：Orca 官方文档《Orchestration》`https://orca.dev/docs/cli/orchestration`（4,454 字符），2026-12-13 r1303C 经 web_fetch 实拉；逐串命中 `Run — durable namespace and home inbox. Never schedules or places workers` / `Task — a work item with a spec, dependencies, and status: pending, ready, dispatched, completed, failed, or blocked` / `Dispatch — one attempt of a task on a terminal; lifecycle authority for worker_done` / `Completion authority comes from the active dispatch context. Worker completion messages should include both taskId and dispatchId` / `Clicking one asks the Orca runtime for the task's current dispatch` / `Group addresses: @all, @idle, @claude, @codex, @opencode, @gemini, @droid, @grok, @cursor, @worktree:<id> — never for worker_done`）
 - **★三层职责分开**：Run 只是持久命名空间 + 收件箱，**从不调度**；Task 是带前置依赖的工作项，六态 `pending/ready/dispatched/completed/failed/blocked`；Dispatch 才是“某一次尝试”，也是 `worker_done` 的生命周期权威。
@@ -496,3 +489,11 @@ modules: OI
 - **★Code Mode 与工具权限是两个开关**：swarm 默认开，但 `agents.run/phase/log` 需要 Code Mode 打开，且请求方必须被允许用 `sessions_spawn`；目标 agent 还要在 `subagents.allowAgents` 白名单里，**不合规直接拒绝且不回落默认**。
 - **判重**：`agent-guild` 的 `r1547B-1`/`r1400C-1` 讲嵌套委派四道上限与逐级回流；本条讲**平级大扇出的形态选择＋收集型子代理的静默语义**，重叠约 35%。
 - **提升层**：工作流（扇出形态与限额规划）／可复用 Skill（收集器清单：outputSchema/groupId/显式收结果）／工具（swarm 限额与 Code Mode）。
+- **r1588B-6** 已产出而主代理尚未取走的后台结果要在重启后补投：产出即入收件盒，别只放内存（来源：openclaw releases 2026.12.20 §Messaging；逐串命中 `Keeps a saved background command result from getting lost during a normal Gateway restart when the agent was busy and had not yet received it.`）→ 全文见 references/knowledge-base.md §r1588B-6；本行仅留路由。
+- **r1588B-7** 嵌套子代理的提示装配：先保它自己的指令与更正，剩余预算再放原请求的尾部（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Passes more of your original request to nested Claude CLI agents when space remains after their own instructions and corrections, so they can see instructions near the end.`）→ 全文见 references/knowledge-base.md §r1588B-7；本行仅留路由。
+- **r1594C-5** 主代理自己跑构建与测试，别只因耗时就委派；结论要对照指令、区分测试与假设（来源：openclaw releases 2026.12.15 §Other QOL Improvements（PR #222550）；逐串命中 `check results against your instructions and distinguish tests from assumptions / run its own builds and tests rather than delegate them just because they take time`）→ 全文见 `references/knowledge-base.md` §r1594C-5；本行仅留路由。
+- **r1595A-5** 等后续消息的子代理显示「暂停·等待消息」而不是还在忙，父会话侧栏也标出在等子代理（来源：openclaw releases 2026.12.12 §Web UI（PR #215948）；逐串命中 `A subagent waiting for a follow-up message gets a pause icon and a “Waiting for a message” label instead of looking busy / Shows when a chat is waiting for subagents`）→ 全文见 `references/knowledge-base.md` §r1595A-5；本行仅留路由。
+- **r1595C-1** 顺序步骤自己干并自查，别为「复核」另起子代理；子代理留给并行与长任务（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #215630）；逐串命中 `handle sequential steps and check their own work instead of starting another agent just to double-check / still recommends subagents for parallel work and long tasks such as builds or research`）→ 全文见 `references/knowledge-base.md` §r1595C-1；本行仅留路由。
+- **r1597B-5** 被授权的 worker 可绕过父级直接给忙的兄弟 agent 递话，消息别只走父级单线（来源：openclaw releases 2026.12.17 §Messaging（PR #226998）；逐串命中 `Fixes messages failing to reach a busy sibling agent when an authorized worker sends guidance directly instead of going through the parent agent.`）→ 全文见 `references/knowledge-base.md` §r1597B-5；本行仅留路由。
+- **r1598A-6** 子代理的兜底状态等父级回复写完再入历史（不打断缓存前缀）；重启可能多播一次（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #228007）；逐串命中 `Waits until the parent finishes replying before adding a subagent’s fallback status to chat history / so the insertion no longer disrupts prompt caching / While delivery is pending, an intervening turn can see up to eight finished results / Restarting the Gateway during a history-only retry can trigger one extra automatic announcement`）→ 全文见 `references/knowledge-base.md` §r1598A-6；本行仅留路由。
+- **r1599C-7** fork/关联聊天只继承没写的设置，显式指定的上下文窗口与思考档优先（来源：openclaw releases 2026.12.20 §Models and Providers（PR #231027）；逐串命中 `Keeps the context window and thinking level you choose when creating a fork or linked chat through the Gateway CLI or API.` / `Only settings you leave out come from the parent chat.`）→ 全文见 `references/knowledge-base.md` §r1599C-7；本行仅留路由。

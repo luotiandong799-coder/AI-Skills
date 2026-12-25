@@ -347,3 +347,126 @@ modules: EI
 - **★工具权限与计费各自独立**：编码 agent 调你的工具走同一套权限与审批；它用自己的模型账号，费用与限流各算各的。
 - **判重**：§r1258x 只把 `steering` 当作 `waiting` 的一个原因；本条讲**运行中纠偏的三道边界（能力开关 / 已做不可撤销 / 降级为排队）**，重叠约 25%。
 - → **提升层**：工作流（跑中纠偏与回滚判据）／工具（客户端开关与权限面）。触发词：live corrections、steer this reply、steering won't undo、follow-up queue。
+
+## r1566B-1 · 子进程隔离"只隔离它点名的目录"：CODEX_HOME 独立而 HOME 共享，凭证失败必须是硬失败（来源：docs.openclaw.ai `plugins/codex-harness/auth` 246,109 B HTML / 6,762 字正文，2026-12-23 r1566B 一手实拉；逐串命中 `OpenClaw sets CODEX_HOME to a directory for each agent, so config, accounts, plugins, and threads stay separate from your ~/.codex` / `The app-server otherwise inherits the Gateway's environment` / `HOME is not isolated. Commands that Codex runs, such as gh, git, and cloud CLIs, can read your user config and tokens` / `Codex can also find $HOME/.agents/skills and $HOME/.agents/plugins/marketplace.json` / `CODEX_HOME and HOME can't be removed` / `If a token refresh fails, the turn fails rather than using another credential` / `When a subscription profile reaches its Codex limit, OpenClaw records the reset time and tries the next profile in the order for the same run` / `The model and runtime don't change` / `WebSocket app-servers don't receive Gateway environment keys`）
+
+- **★"每 agent 独立 CODEX_HOME"只是半个隔离：HOME 是共享的。**配置、账号、插件、线程按 agent 分开，但**app-server 其余环境继承网关**，而 `HOME` 不被隔离——于是 Codex 跑的命令（`gh`、`git`、云 CLI）**能读到你的用户级配置与 token**，还能发现 `$HOME/.agents/skills` 与 `$HOME/.agents/plugins/marketplace.json`。task 级隔离被"HOME 共享"打穿。→ 判据：**别把"每 agent 独立 home"当安全边界**；要收紧就显式列 `clearEnv`（例如清掉 `CODEX_API_KEY`/`OPENAI_API_KEY`），但要记住 **`CODEX_HOME` 与 `HOME` 不能从清空列表里移除**——它们不是可选项，是运行时必需品。
+- **★凭证失败是硬失败，不做"换一张卡再试"：**token 刷新失败**该轮直接失败，不静默改用别的凭据**；只有"订阅额度用尽"这类**可判定**的情况才换下一个 profile，且**同一轮内模型与运行时都不变**（只换账号，不换路径）。→ 判据：**"能跑通就行"的自动降级在凭证面是危险的**——用户以为走的是 A 账号，实际花了 B 的钱；额度轮转与凭证失效必须分成两条路。
+- **★轮子换了要显式迁移，隔离的 agent 看不见你的个人 Codex 家目录：**孤立 agent 不会自动用你 `~/.codex` 里的 skills/plugins，要 `migrate --dry-run` → `apply`；**凭据必须走 `--include-secrets` 且指定归属 agent**。想在同一线程上继续，先 fork（独立进程不协调对同一线程的写）。→ 判据：**"我这有现成配置"对隔离实例不成立**，迁移是显式动作、有 dry-run、有归属人。
+- **提升层**：工具（clearEnv 的边界与不可移除项）／工作流（凭证失败 vs 额度轮转两条路；迁移 dry-run）／可复用 Skill（"隔离=它点名的目录，其余继承"）。
+- **判重**：全库 `HOME is not isolated` 0 · `token refresh fails` 0 · `clearEnv` 0；与 §r1543B（远端节点一次性 HOME/CODEX_HOME）分工：那条讲**远端节点整机零凭据**，本条讲**同机子进程的半个隔离**，重叠约 30%。
+
+## r1566B-2 · 运行时准入是"探针"，不是版本号：受支持版本也可能被拒，安全补丁要单独看（来源：docs.openclaw.ai `install/node-compatibility` 234,543 B HTML / 4,623 字正文，2026-12-23 r1566B 一手实拉；逐串命中 `OpenClaw checks the version and then tests SQLite in that Node executable` / `A supported version is still refused if its SQLite library is unsafe or truncates text` / `node:sqlite in Node 22.23.x, 24.15.0, 25.9.0, and 26.0.0 silently cuts text at an embedded NUL character` / `Text truncation` / `SQLite before 3.51.3, 3.50.7 (3.50.x), or 3.44.6 (3.44.x) can corrupt a database when it resets the write-ahead log` / `Installers and updates also check the engines.node range of the release being installed` / `Prerelease builds of Node 24 and 26 are rejected` / `openclaw security audit reports runtime.node_security_patch for the Node that runs the audit, which can differ from the Gateway's`）
+
+- **★版本进了白名单也要跑一次能力测试：**准入是两步——先看版本区间（`>=24.16.0 <25 || >=26.1.0`），**再在那个可执行文件里实测 SQLite**；**受支持版本仍可能因 SQLite 不安全或截断文本被拒**（链接系统 SQLite 时尤其）。预发布版 24/26 被拒，27 的开发构建反而接受。→ 判据：**"版本对"≠"能用"**；给任何"运行时依赖"设门，都要有一句**实测探针**（写一个含 NUL 的字符串读回来比对），而不是只比对版本号。
+- **★"坏"是具体到补丁号的功能缺陷，不是笼统的旧：**Node 22.23.x / 24.15.0 / 25.9.0 / 26.0.0 的 `node:sqlite` 会在**内嵌 NUL 处静默截断**文本；SQLite 低于 3.51.3 / 3.50.7 / 3.44.6 在**重置 WAL 时可能损坏库**。修复点是 24.16.0 与 26.1.0。→ 判据：排障时**按"哪一版修了什么"定位**，别用"升到最新"糊过去——升级也可能越过 `engines` 区间。
+- **★安全审计报的是"跑审计的那个运行时"，不是服务的那个：**`runtime.node_security_patch` 由**执行审计的 Node** 决定，**可能与网关实际使用的 Node 不同**。→ 判据：**审计结论要绑定"被测对象"**；跨进程/跨容器审计时，先确认审计器和被审对象是不是同一个运行时。
+- **提升层**：工具（探针式准入与坏版本清单）／工作流（升级前查 engines 区间、审计结果对号）／可复用 Skill（"版本门 + 能力探针"双条件）。
+- **判重**：全库 `truncates text` 与 `write-ahead log` 组合 0 · `node_security_patch` 0；与既有"升级/回滚"条款（§r1505A-2 状态库升级四不）分工：那条管**数据 schema**，本条管**运行时二进制**，重叠约 15%。
+
+## r1567A-1 · 同轮重试：带"原请求 + 已完成尝试"，不重跑工具、不新增用户回合；只有 settled 才算送达（来源：docs.openclaw.ai `plugins/sdk-agent-harness/sessions-and-results`，1,720 词，2026-12-23 r1567A 实拉；逐串命中 `params.continuation carries recovery context` / `Do not run those tools again, and do not save the continuation as another user turn` / `Only settled delivery counts as sent` / `queued, suppressed, and unknown do not, even with a message ID`）
+- **★重试上下文 = 最初请求 + 已完成尝试（含工具调用与结果）**；忽略它就只能从转录里自己拼，正确性靠转录完整性。
+- **★两条禁令**：已完成工具**不再执行**（副作用翻倍）；continuation **不落成新用户回合**（同一请求出现两遍会被当成强调）。
+- **★投递四态**：`sent` 才算送达；`queued`/`suppressed`/`unknown` 有 message ID 也不算；dry run 与被抑制的发送**不得压制后续回复**，报错时保留部分投递证据。
+- **提升层**：工具（continuation 与投递事实）／工作流（重试规程）。触发词：continuation、不重跑工具、another user turn、settled delivery、suppressed。
+
+## r1567B-1 · 多段发送"成功才记账"：失败保留已成功部分（部分成功是合法终态）；skipQueue＝重启后不重试；交接断言抛错即停剩余发送（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/message-adapter` + `status-and-media`，2026-12-23 r1567B 实拉；逐串命中 `only after a send succeeds` / `throw partialError(error) to keep the sends that worked` / `skipQueue: true means the send is not retried after a restart` / `If it throws, stop every remaining send`）
+- **★记账在成功之后**：每次确认发出才 `add(source, acceptedText)`，末尾 `result()`；失败抛 `partialError` 保留已发成功的部分（用户已看到，不能回滚也不能算全成功）。
+- **★任一条可见发送成功即 `visibleReplySent: true`**，不因后续失败翻回 false。
+- **★`skipQueue: true`＝宁可漏也不重复**；默认不要假定"失败会自动重发"。
+- **★`assertDirectAdapterHandoff` 紧贴平台请求，抛错就停止剩余发送**（发送权已被接管，继续发＝重复）。
+- **提升层**：工具／工作流／可复用 Skill。触发词：partialError、visibleReplySent、skipQueue、handoff 断言。
+
+## r1567C-3 · 节点/沙箱生命周期：`worker run` 退出会停掉整个沙箱，一个 stateDir 只跑一个节点；回收会话≠删沙箱，删 profile 不搬文件（来源：docs.openclaw.ai `gateway/openshell-workers`，1,454 词，2026-12-23 r1567C 实拉；逐串命中 `worker run stops the entire sandbox when it exits or is cancelled` / `Run only one node per state directory` / `The node may still be running` / `There is no fallback to local files` / `Reclaiming a session does not delete the sandbox or the pairing`）
+- **★退出即停机**：`worker run` 退出/取消会停掉**整个沙箱**，用专用沙箱；重连不必换 join target。
+- **★一目录一节点**；**cleanup 报失败先查进程再重试**（节点可能还在跑）。
+- **★节点文件不同步、无本地回退、并发写不合并**：改前先读，别当云盘。
+- **★退役顺序**：停写手→拷出并校验→移除 file-transfer 绑定与 `agentWorkspace`→移除配对→删沙箱与 provider；只删 profile 不搬文件。
+- **提升层**：工作流／工具／可复用 Skill。触发词：worker run 退沙箱、stateDir 唯一、cleanup 失败、无本地回退、退役顺序。
+## r1568B-3 · "我发出去了"分三级证据：到达本机虚拟麦克风 ≠ 对方听见 ≠ 是这一句（来源：docs.openclaw.ai `plugins/google-meet/tool-and-modes`，1,068 词，2026-12-24 r1568B 一手实拉；逐串命中 `speechOutputVerified: true means the speech reached the local virtual microphone. Ask a second participant to confirm that they can hear it` / `outputGeneration / verifiedOutputGeneration: Equal values mean the current speech, not an older one, was confirmed` / `lastOutputLoopbackCorrelation: How closely the captured audio matches the assistant speech` / `speechReady: false means OpenClaw did not send the intro/test phrase` / `the default browser capture reports Isolated browser playback` / `leave closes tabs that OpenClaw opened. It leaves your own tabs open`）
+- **★三级证据别混用**：① `speechReady`（有没有真发出去）② `speechOutputVerified`（**到达本机虚拟麦克风**，仅此而已）③ 对方是否听见（**只能问第二个人**）。把 ② 当 ③ 汇报＝谎报成功。
+- **★"确认过"要对得上代次**：`outputGeneration` 与 `verifiedOutputGeneration` **相等**才说明确认的是**当前这句**；不等就是在确认一句旧话（典型失败：上一句的回路信号被当成本句的）。
+- **★默认浏览器采集会报 `Isolated browser playback`**——音频根本没进对方通道，此时任何"已验证"都不成立。
+- **★清理只关自己开的东西**：`leave` 只关它自己开的标签页，用户自己的标签一律留着。
+- **提升层**：工具（三字段判读）／可复用 Skill（回声≠送达；代次要对齐）。触发词：speechOutputVerified、outputGeneration 对齐、Isolated browser playback、只关自己开的标签。
+
+## r1569A-2 · 只读查询三律：不建库、归属≠披露、重置后的历史窗口要显式标注（来源：docs.openclaw.ai `plugins/sdk-migration/async-transcript-and-tts`，479 词，2026-12-24 r1569A 一手实拉；逐串命中 `An absent database or unknown identity returns undefined without creating a database` / `The helper resolves ownership only. Enforce your own authorization before you disclose transcript contents` / `Includes retained historical transcript windows after the session reset to a new identity` / `getSessionEntryByIdAsync reads only current entries and is not a substitute`）
+- **★查询不许建库**：库不存在或身份未知时返回 `undefined` 且**不得顺手创建**数据库——只读接口一旦带写副作用，"查一下"就把环境改坏了（也把"空"变成了"存在"）。
+- **★归属 ≠ 披露权**：辅助函数只解析"这条属于谁"，**能不能把内容给对方**要自己判；把 ownership 当 authorization 是最常见的越权口子。
+- **★会话重置后历史窗口仍在**：按 id 查可能带出**重置前保留的历史窗口**；只查当前条目的接口不能替代它——输出时要显式标注"含重置前历史"，别让用户以为全是新身份下的内容。
+- **提升层**：工具（只读契约）／可复用 Skill（三类查询边界）。触发词：without creating a database、ownership≠authorization、retained historical windows、不是替代品。
+
+## r1569C-1 · 多模态能力不声明就等于"只支持文本"：检索侧会直接拒绝未声明的模态（来源：docs.openclaw.ai `plugins/sdk-provider-plugins/media-and-search`，2,129 词，2026-12-24 r1569C 一手实拉；逐串命中 `mediaModalities({ model })` / `Omitting media capability means text only` / `Memory rejects unsupported configured modalities unless the user sets memory.search.multimodal.allowPartial` / `The supportsMultimodalEmbeddings({ model }) boolean is deprecated; true counts as image and audio`）
+- **★能力是声明出来的，不是推出来的**：一个 embedding 模型能不能吃图片/音频，取决于它是否从 `mediaModalities` 里报出 `["image","audio"]`；**不报就是纯文本**，运行时会按纯文本处理——"模型其实支持"没有意义。
+- **★声明缺失的后果是"被拒"而不是"降级"**：检索侧遇到未声明的模态会**拒绝**该配置，除非用户显式打开 `allowPartial`；所以升级模型后第一件事是补声明，否则查什么都是空。
+- **★旧布尔字段已被折叠**：`supportsMultimodalEmbeddings` 返回 `true` 现在等价于"image + audio 全开"——容易把只支持图片的模型误报成也支持音频，新代码只用 `mediaModalities`。
+- **落地用法**：写任何"多模态检索/索引"接入时，先读能力声明再决定送不送该模态的数据；声明里没有的类型，本地先转文本或直接跳过并记录原因，不要"试一下说不定能收"。
+- **判重**：`mediaModalities` 0 命中 · `allowPartial` 0 命中 · `多模态嵌入` 7 处均为概念介绍，无"未声明即拒绝"的契约条款；重叠约 20%。**提升层**：工具（能力声明读取）／可复用 Skill（声明先于调用）。
+- 触发词：mediaModalities、omitting means text only、allowPartial、deprecated boolean 等价 image+audio。
+
+## r1569C-2 · 401 刷新后只重试一次，前提是请求体可重放：流式/一次性 body 重试等于发空包（来源：同上页，2026-12-24 r1569C 一手实拉；逐串命中 `If your handler throws a provider HTTP error for 401 token_expired, the helper refreshes the headers and retries that request once` / `Use a replayable upload body, such as the batch helper's FormData` / `Clients from resolveRemoteEmbeddingClient resolve OAuth authorization before each request. API keys and explicit authorization headers stay static` / `Pass the client's optional resolveRequestHeaders callback through batch helpers too`）
+- **★重试次数写死为 1**：401/`token_expired` 触发刷新后**只重试一次**，再 401 就是真失效（凭据/权限问题），继续重试只会把限流打满。
+- **★能重试的前提是 body 可重放**：上传用 `FormData` 这类可重放体；流式/一次性读取的 body 重试时已经消费完，会静默发出**空请求**——表面上"重试成功拿到了 200"，实际什么都没传。
+- **★两种凭据的刷新语义不同**：OAuth 在**每次请求前**解析（可自动刷新）；API key 与显式 Authorization 头是**静态**的——别给静态 key 也套一层"刷新"逻辑，那只会重复读同一个错值。
+- **★自定义头解析要一起传下去**：批处理 helper 也要拿到同一个 `resolveRequestHeaders`，否则批量通道用的是旧头。
+- **判重**：`token_expired` 0 命中 · `刷新后重试` 1（无关语境）；`只重试一次` 25 处均为一般重试上限，无"刷新后仅一次 + 可重放体前提"组合。重叠约 30%。**提升层**：工具（HTTP 客户端契约）／工作流（失败分级）。
+- 触发词：401 token_expired、retry once、replayable FormData、OAuth per-request vs static key。
+
+## r1569C-3 · 批量上限只在端点文档写明时才设；本地"按到达顺序应答"的服务把索引并发降到 1（来源：同上页，2026-12-24 r1569C 一手实拉；逐串命中 `Set it only when the endpoint documents a limit for that model, such as 2048 for OpenAI or 64 for Zhipu embedding-3` / `Caps how many files memory indexes at once. Default: 4` / `Use 1 for local servers that answer in arrival order, so searches do not queue behind indexing` / `Both take a positive safe integer; invalid values are ignored` / `Neither affects provider batch jobs`）
+- **★`maxInputsPerRequest` 不是"调优参数"，是"照抄文档"**：只有端点文档给出上限（OpenAI 2048、智谱 embedding-3 64）时才设；自己拍一个数要么被服务端截断，要么白降吞吐。
+- **★并发默认 4 会饿死前台**：本地/单线程服务按**到达顺序**应答，索引任务排进去后，搜索请求只能排在它后面——把 `inlineIndexConcurrency` 设 **1**，让索引慢慢跑、搜索随时能插。
+- **★参数会静默失效**：只接受正的安全整数，非法值**被忽略**（不是报错）；这两个参数也**不影响** provider 侧批量作业——别拿它当限流总闸。
+- **落地用法**：接任何"索引/批量/embedding"服务时先问三句：端点文档写没写单请求上限？服务是不是单线程顺序应答？参数非法时是报错还是静默忽略？三个答案决定两个参数怎么填。
+- **判重**：`maxInputsPerRequest` 0 命中 · `inlineIndexConcurrency` 0 命中 · `顺序应答` 0 命中；与"并发度"类泛化建议重叠约 25%。**提升层**：工具（参数语义）／工作流（本地服务排障顺序）。
+- 触发词：maxInputsPerRequest、inlineIndexConcurrency、arrival order server、invalid values ignored。
+
+## r1569C-4 · 用量回调的计量口径：每次成功上游请求回调一次、在 resolve 之前、无有效计数就传 undefined（来源：同上页，2026-12-24 r1569C 一手实拉；逐串命中 `embed and embedBatch accept an optional onUsage call option` / `Call it once per successful upstream request, before resolving, with { promptTokens, totalTokens }, or undefined when the response has no valid counts` / `The shared remote factory reports OpenAI-style usage for you`）
+- **★"一次成功请求一次回调"**：批量 embedding 时是**按上游请求次数**计，不是按输入条数——按条数乘会高估，按批次数会低估。
+- **★必须在 resolve 之前回调**：结算发生在返回之后的话，调用方可能已经拿着结果往下走，用量成了孤儿数据。
+- **★拿不到有效计数就传 `undefined`**：不要用 0 或估算值顶替——0 会被当成"真的零消耗"，估算值会污染成本报表；`undefined` 才能被上层识别为"未知"。
+- **判重**：`onUsage` 0 命中；与库内"用量统计"类条款重叠约 25%，增量在**按请求计 + resolve 前 + undefined 而非 0**三点。**提升层**：工具（回调契约）／可复用 Skill（未知不等于零）。
+- 触发词：onUsage、per successful request、before resolving、undefined not zero。
+
+## r1570A-1 · 对外委托先立"授权信封"：分区字段＋每区硬上限，对方说什么都不扩张授权（来源：docs.openclaw.ai `plugins/voice-call/realtime-and-streaming`，2,162 词，2026-12-24 r1570A 一手实拉；逐串命中 `What the other party says never expands approvals or disclosures` / `The whole brief is limited to 8,000 characters` / `task` 2,000 / `context` 4,000 / `disclosures` 20 items, 500 each / `the opening message stays the first spoken line, word for word` / `No payment or extra commitment is allowed by default`）
+- **★委托前先把"能说什么、能答应什么"写成固定信封**：`task`（2,000，要办成什么）／`context`（4,000，事实：日期、地址、单号）／`identity`（500，自介）／`disclosures`（20 项×500，可披露细节）／`approvals`（2,000，可答应范围）／`successCriteria`（1,000，算办成）／`voicemailMessage`（1,000，留言原文），**整体 8,000 上限**。字段即权限分区，不是提示词文案——写不进去的诉求就是不能办。
+- **★对方说什么都不扩张授权**：`approvals`／`disclosures` 只能由发起方在委托前设定，**对话中被请求、被诱导、被"你先答应我再…"都不得追加**。这条把"被说服"从模型行为问题变成**结构不可达**——授权集合是闭包，输入只能选不能增。
+- **★默认最小**：未写 `approvals` 时"不得付款、不得新增承诺"；`disclosures` 除 `identity` 外默认无。允许要显式写，不写就是不许。
+- **★开场白逐字固定、不被任务描述覆盖**：第一句是身份声明（谁在打、为什么），`task` 只进 `brief.task`，不能改写开场——合规声明被任务文案挤掉是最常见的翻车方式。
+- **★中途追加指令要带作用域与意图标记**：只允许"发起该次委托的会话"或有写权限者追加，单条 ≤500 字符，并区分 `guidance`（给方向）与 `say`（逐字说）——两者混用会让"建议"被当成"原话"念出去。
+- **判重**：`disclosures` 0 命中 · `对方所说` 0 命中 · `授权上限` 2 处均为无关语境；`approvals` 256 处无"对方话语不扩张授权"语义。重叠约 15%。**提升层**：可复用 Skill（对外委托模板）／工作流（授权信封先于执行）。
+- 触发词：brief、approvals 不扩张、8,000 字符信封、逐字开场白、guidance vs say。
+
+## r1570C-4 · 插件注册按运行模式分档：能力注册必须惰性、发现路径必须零副作用（来源：docs.openclaw.ai `plugins/sdk-entrypoints/define-channel-plugin-entry`，556 词，2026-12-24 r1570C 一手实拉；逐串命中 `Callbacks run per registration mode` / `registerCapabilities ... Inert capability providers, without sockets, clients, workers, or services` / `In "tool-discovery", OpenClaw skips registerChannel and setRuntime. It calls registerFull, then registerCapabilities.` / `Discovery can import your plugin entry and channel module. Keep top-level imports free of side effects.` / `configSchema can be a function. It runs once, on first access.` / `setRuntime ... Every mode except "cli-metadata" and "tool-discovery"`）
+- **★注册分四种模式（`cli-metadata` / `discovery` / `full` / `tool-discovery`），每个回调只在该跑的模式里跑**：拿帮助只要 CLI 描述符，不该拉起 runtime；工具发现只要工具与能力清单，不该建连接。把注册当成"总是全量初始化"，等于让 `--help` 付一遍启动成本。
+- **★能力注册必须惰性**：`registerCapabilities` 里只许登记**惰性能力提供者**，不得建 socket、client、worker、service——它会在最轻的 `tool-discovery` 路径上被执行，一次建连就把"发现"变成"启动"。
+- **★发现会 import 你的入口模块**：**顶层 import 必须零副作用**——不在模块顶层连库、读文件、起定时器；这些动作一律挪进回调。
+- **★`configSchema` 可以是函数，只求值一次、在首次访问时**：把校验成本推迟到真有人读配置，而不是加载即校验。
+- **★`setRuntime` 在除 `cli-metadata` 与 `tool-discovery` 外的模式跑**；`tool-discovery` 下 `registerChannel` 与 `setRuntime` 都被跳过——所以不能把"注册通道"当兜底路径来放初始化逻辑。
+- **判重**：`registerCapabilities` 0 · `registerFull` 0 · `注册模式` 2 处讲路由秩的可替换实现 · r859B 已覆盖 CLI 描述符/`machineOutput`/manifest 完整性但不含模式分档。**提升层**：工具（插件入口契约）／工作流（发现路径零副作用）。
+- 触发词：registration mode、registerCapabilities inert、top-level imports no side effects、configSchema lazy once。
+## r1571B-4 · 一个会话键一个主人：共享会话会把"取消"打到别人身上（来源：docs.openclaw.ai `cli/acp`，1,461 词，2026-12-24 r1571B 一手实拉；逐串命中 `If several clients share one session key, events and cancellation can reach the wrong client` / `A new bridge session runs in the absolute cwd the client sends ... A session selected by key or label keeps its existing directory` / `--url does not reuse saved or environment credentials` / `Tool calls and interruption notices are not replayed` / `--token and --password can be visible in local process listings` / `A SecretRef that cannot be resolved stops authentication`）
+- **★取消必须有唯一属主**：多个客户端共用一个会话键时，**事件与取消会投到错的客户端**。默认给每个客户端一条隔离会话（`acp-bridge:<uuid>`，可回收），比事后加锁便宜。
+- **★目录随会话身份走，不随客户端走**：新建桥会话跑在客户端发来的**绝对 cwd**（在网关主机上，受该主机 workspace 与 `operator.admin` 策略约束）；按 key/label 选中的会话**保留它原有目录**。换客户端不能换目录——这是防"借连接改工作区"的硬边界。
+- **★显式地址切断隐式凭据**：传 `--url` 时不复用已保存或环境凭据，必须同时给 token/password（`logs` 页同款语义）。这条挡住了"指向自己的服务器却带着生产令牌"。
+- **★凭据优先走文件**：`--token` / `--password` 会出现在本机进程列表里；优先 `--token-file`/`--password-file` 或环境变量。`SecretRef` 解析失败**直接中止认证**，不降级为匿名。
+- **★重放是部分还原，不能当事实源**：`resume` 不重放历史；`loadSession` 只重放用户文本、助手文本与思考，**工具调用与中断通知不重放**。拿重放结果判断"当时做了什么工具调用"必然错。
+- **★要"必须已存在"就给显式开关**：`--require-existing` 在 key/label 不存在时直接失败，避免客户端以为接上了旧会话、实际起了一条新会话。
+- **判重**：`取消` 同族 6 处均为"取消要可中断、要能收敛"，未涉及"取消投错客户端" · `session key` 3 处为键格式说明 · `--url` 0 命中 · `resume 不重放` 0 命中。重叠约 15%。**提升层**：工作流（多客户端接入）／可复用 Skill（会话属主与目录归属）。
+- 触发词：session key 属主、cancellation 串台、cwd 随会话、--url 不复用凭据、resume 不重放工具调用、--require-existing。
+## r1571C-3 · 唤醒只说"有消息"，回复必须由 agent 自己发出去：通知与投递是两件事（来源：docs.openclaw.ai `channels/raft`，542 词，2026-12-24 r1571C 一手实拉；逐串命中 `The agent is told that messages are waiting, not what they say, so it reads and answers them with the CLI` / `OpenClaw does not send the agent's final text to Raft. The agent must use the Raft CLI to reply` / `The plugin does not store Raft credentials; the Raft CLI keeps that authentication in its own profile` / `Each wake starts one agent turn` / `A wake arrives but no Raft response is sent ... The agent did not use the Raft CLI`）
+- **★唤醒只带"有待处理"，不带正文**：通知里只说"有消息在等"，正文由 agent 用 CLI 现拉。好处是注入面小（通知不是内容）、也避免"通知里的摘要被当事实"；代价是**多一次调用**，必须写进流程。
+- **★"生成了回复"≠"送达"**：平台**不会**把 agent 的最终文本转发回去，agent 必须自己调 `message send`。这条不写清，后果是"模型答了、用户没收到"，而且日志里看不出错——排查会往模型侧走。
+- **★失败现象要能反推原因**："有 wake 但没有回复"的唯一正解是"agent 没用 CLI"——先查工具策略里有没有放行该 CLI，而不是查网络。
+- **★凭据外置在 CLI profile 里**：插件不存凭据，认证归 CLI 自己的 profile（需已登录且绑定到该 External Agent，且在服务 PATH 上）。一个网关连多个 External Agent 就用命名账号各配 profile。
+- **★一次 wake = 一个 turn**：不做批量合并，也不能靠一次唤醒处理积压——积压要靠 `message check` 自己扫。
+- **判重**：`wake` 0 命中 · `必须自己发` 0 命中 · `profile` 3 处均为浏览器 profile，非 CLI 凭据档 · `生成了回复` 0 命中。与 r1570C-2（发布默认丢弃）同族但反向：那条管"别乱发"，本条管"别忘了发"。重叠约 15%。**提升层**：工作流（唤醒—拉取—发送闭环）／可复用 Skill（通知与投递分离）。
+- 触发词：wake 只说有消息、agent 自己 send、无回复=没用 CLI、凭据留在 CLI profile、一 wake 一 turn。
+## r1572B-1 · 能力下线要"发车前拒"，不要"上路后再废"（来源：docs.openclaw.ai `gateway/cloud-workers/native-inference`，448 词，2026-12-24 r1572B 一手实拉；逐串命中 `A device profile with settings.inference: "worker" is refused: dispatch and moves stop before a device is allocated` / `a session already placed that way fails its next turn before any tool runs` / `Other runtimes that use remote execution, such as Codex, ignore the setting` / `Wait for a reclaimed or local placement` / `Workspace files, history, and attachments carry over` / `uses worker-local inference, which OpenClaw sessions no longer support`）
+- **★拒绝点要放在"分配资源之前"**：`settings.inference: "worker"` 的配置在**派发与迁移阶段就被拒**，设备根本不会被占用；已是该姿态的会话则在**下一个 turn 的第一次工具调用之前**失败。两个点位都早于任何副作用——这才是"能力下线"的正确落点。
+- **★"改配置"只是一半，会话要显式回收再重派**：正确顺序是 先把 profile 的 `inference` 改回 `gateway`（或删掉该字段）→ **停掉/`sessions.reclaim` 让 placement 变成 `reclaimed` 或 `local`** → 再向同一 profile 重新派发。就地改配置不会把已经在别处跑的会话搬回来。
+- **★迁移不丢东西是有前提的**：工作区文件、历史、附件"随会话带走"，但要求你**重派到同一个 profile**；换 profile 就等于换了一个上下文包。
+- **★下发新策略时要顺手回收旧凭据**：节点侧不再需要模型端点与 API key 就要删掉——能力已经不在那里跑了，密钥留着只是敞口。
+- **★同一条约束要覆盖"必需 profile"这条支路**：`cloudWorkers.requiredProfile` 指向的 profile 也必须满足同样的推理姿态，否则主路堵住了旁路还开着。
+- **★不是所有运行时都吃这条设置**：走远程执行的其他运行时（如 Codex）**忽略**该字段。写规则时必须限定作用域，别把"某运行时支持"当成"平台保证"。
+- **判重**：`worker-local` 1 处（wb-execute-discipline KB 讲 exec 执行形态四选一）· `require-rpc` 1 处 · `reclaim` 0 命中。与本技能 r1571B-4（会话属主）互补：那条讲"谁能碰这个会话"，本条讲"会话跑在哪、怎么搬"。重叠约 20%。**提升层**：工作流（能力下线的迁移顺序）／可复用 Skill（拒绝点早于副作用）。
+- 触发词：worker-local 被拒、dispatch 前拒绝、reclaim 后再派、requiredProfile 同规则、Codex 忽略该字段。

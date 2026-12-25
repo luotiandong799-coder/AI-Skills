@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.18.12
+version: 1.18.18
 agent_created: true
 module: SI
 modules: SI
@@ -464,3 +464,17 @@ node ...\triage.mjs localizable 25
 - **★文本抽取是渲染与分析的关注点，不是上传过滤器**：能被当作文本预览的只是"有界 UTF-8"子集，其余文件按原字节保存、可下载；**安全扫描与文本检测是两条互不替代的线**。
 - **★对作者的反向含义**：想让评审看懂、想被检索到，就必须把关键内容放进会被抽取的那一批文件（`SKILL.md` 与有界 UTF-8）；把说明塞进图片、压缩包或超大有界之外的文件，等于**存在但不可评审**。
 - **判重**：`upload allowlist` 全库 2 处（`wb-skill-authoring` r1496C-2 讲"可检索面 50MB / 40 个 UTF-8 文件"），本条讲**上传受理面 vs 扫描面 vs 渲染面三者的分工**，与其"检索预算"不同轴，重叠约 30%。**提升层**：工作流（发布前自查三面）/ 可复用 Skill（包内容分层）。触发词：all regular files、regardless of extension、complete stored artifact、not an upload allowlist、bounded UTF-8、忽略规则四类。
+
+## r1562B-3 · 依赖只在安装时装配：启动与重载从不跑包管理器，装依赖的目录不是缓存（来源：docs.openclaw.ai `plugins/dependency-resolution`（正文 31,840 字符，2026-12-23 r1562B 一手实拉）；逐串命中 `OpenClaw installs plugin dependencies only when a plugin is installed, updated, or repaired` / `Gateway startup and config reload never run a package manager` / `List runtime packages in the plugin's dependencies` / `optionalDependencies and devDependencies are not installed` / `declare openclaw as a peer dependency` / `These directories are not caches` / `npm install --omit=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund` / `A raw archive or directory install does not test the same dependency setup` / `doctor --fix can recover downloadable plugins that your config references but that are not installed. It does not repair the dependencies of a local plugin` / `--preserve-symlinks`）
+- **★装配时机只有三个：安装、更新、修复**；网关启动与配置重载**从不**跑包管理器。→ 判据：启动慢/启动时不装依赖是设计，不是坏了；缺依赖也不会在重启时自愈，必须走 update/repair。
+- **★只装运行时依赖**：`dependencies` 会装，`optionalDependencies` 与 `devDependencies` **不装**；用 SDK 的插件把宿主声明成 **peer dependency**，由宿主链接。→ 判据：把运行期要用的包放进 `dependencies`，放错分区等于装完就缺。
+- **★安装参数是安全默认**：`npm install --omit=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund`——**`--ignore-scripts` 是关键**，安装不执行包的生命周期脚本。→ 判据：自己手工装插件依赖时也照这套参数，别为了"装得上"打开 scripts。
+- **★四类来源落四个目录，且都不是缓存**：npm → `~/.openclaw/npm/projects/<encoded-package>`；git → `~/.openclaw/git`；ClawHub/归档 → `~/.openclaw/extensions`；本地目录 → 复制或引用**且不装依赖**。删任一目录等于删掉装在那里的全部插件。→ 判据：清理脚本必须整目录排除这四处，"看起来像 node_modules 缓存"就删是事故。
+- **★本地目录与本地 tarball 的验证边界不同**：`npm-pack:<path.tgz>` 与注册表包走同一装配流程，能真测依赖；裸归档/裸目录装不出同样的依赖结构；本地 tarball **不获得官方插件的信任**。→ 判据：验依赖用 `npm-pack:`，验信任必须用发布包。
+- **★两类"修不了"要知道**：`doctor --fix` 只救"配置里引用但没装"的可下载插件，**不修本地插件目录的依赖**；若网关以 `--preserve-symlinks`/`NODE_PRESERVE_SYMLINKS=1` 启动，外部插件可能每次启动都在 register 阶段失败（嵌套依赖路径落在 `plugin-captures` 下），尽管包本身完整。→ 判据：本地插件缺依赖就自己装；`preserve-symlinks` 环境下的启动失败优先查这个已知缺陷。
+- **判重**：`preserve-symlinks` 0 · `optionalDependencies` 0 · `--ignore-scripts` 仅既有条目提及安装硬化；与 §r1433B-5（安装根是持久态、`npm-pack:` 只证安装形状、手工 install 属临时解封）同一文档的上一轮结论，本条新增**装配时机、依赖分区、四目录映射、doctor 与 symlink 两类失效**，重叠约 45%、独有增量 >40%，按增量规则合并保留。**提升层**：工具（安装参数与目录纪律）／工作流（依赖故障三步定位：时机→分区→本地/托管）。触发词：dependencies only、not caches、ignore-scripts、npm-pack、preserve-symlinks、doctor --fix。
+
+## r1563B-2 · 按加载场景分档初始化：八种 registrationMode，受限模式下碰运行时能力直接抛错（来源：docs.openclaw.ai `plugins/sdk-entrypoints/registration-mode`（3,903 字符），2026-12-23 r1563B 一手实拉；逐串命中 `api.registrationMode` / `Channel registration, static CLI descriptors, and inert providers; skip sockets, workers, clients, and services` / `Capability/tool registration only; no channel activation` / `using a runtime capability throws an error that names the plugin and mode` / `Move runtime access out of register()` / `must initialize lazily`）
+- **★同一个插件要按"这次为什么被加载"分级初始化**：`full`（正常启动，全注册）／`discovery`（只读能力发现：注册频道、静态 CLI 描述符、惰性 provider，**跳过 socket、worker、client、service**）／`tool-discovery`（只为列/跑某插件工具：只注册能力与工具，不激活频道）／`setup-only`（未配置频道：只注册频道，运行时不可用）／`setup-runtime`（配流程内：频道 + 仅配流程所需的轻运行时）／`cli-metadata`（根帮助：只出 CLI 描述符，运行时不可用）／`memory-backend`（只 `registerMemoryCapability`，其余注册被忽略，服务不起、必须**惰性初始化**）。→ 判据：任何"加载即全量初始化"的插件，在发现/帮助/配置场景都会拖慢或报错。
+- **★限制要用错误点名**：在 `cli-metadata`/`setup-only` 下调用运行时能力会**抛错并点名插件与模式**；修法只有两条——把运行时访问移出 `register()`，或在 manifest 声明根命令。→ 判据：报错必须含"你是谁、你在哪个模式、该怎么做"，否则使用者只能猜。
+- **判重**：`registrationMode` 0 命中 · `memory-backend` 0 命中；与 r1563A-1 的"预置态不传递"分层（那条管授权作用域，本条管**加载分档与初始化时机**），重叠约 20%。**提升层**：工具（插件/技能分档加载）／工作流（冷启动与发现性能排障：先看被以哪个模式加载）。触发词：registrationMode、discovery load、inert providers、lazy init、setup-only。

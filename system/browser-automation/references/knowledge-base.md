@@ -213,3 +213,49 @@
 - **★找不到浏览器时按平台清单自查**：macOS 看 `/Applications`、`~/Applications`；Linux 看 `/usr/bin`、`/snap/bin`、`/opt/google`、`/opt/brave.com`、`/usr/lib/chromium`、`/usr/lib/chromium-browser`，外加 Playwright 托管的那份（`PLAYWRIGHT_BROWSERS_PATH` 或 `$XDG_CACHE_HOME/ms-playwright`，默认 `~/.cache/ms-playwright`）；**`PLAYWRIGHT_BROWSERS_PATH=0` 指已安装 Playwright 包内的 `.local-browsers`**。→ 判据："自动检测选错/选不到"先对着这份清单查，别先改配置。
 - **★带界面是为了手动登录，无人值守就该用默认托管 Chromium**：headed profile 要 display，且会用自己的数据目录、**不继承你已登录的 Ardia/浏览器会话**；无人值守跑批用默认托管 Chromium，别拿 headed profile 冒充"有登录态"。
 - **提升层**：工具（resize/target-id、executablePath 边界、检测目录清单）／工作流（浏览器点不动的分诊顺序）。触发词：zero-size viewport、点击超时、resize --target-id、executablePath、PLAYWRIGHT_BROWSERS_PATH、自动检测不到浏览器。
+
+## r1587C-6 · 记住的 tab 不在了就报缺，不许把动作重放到别的 tab（来源：openclaw releases 2026.12.19 §Browser and Computer Use；逐串命中 `Keeps browser actions on the tab your session last used, even if another session uses a different tab in the same profile` / `reports the missing tab without repeating the action elsewhere` / `clears the saved selection and retries the action once without a specific tab`）
+
+- **同一个 profile 里别的会话在用别的 tab，不影响本会话记住的 tab**；没有记忆时采用 profile 默认。
+- **浏览器还在、记住的 tab 没了 → 报 missing tab，绝不换别处重放动作**；若浏览器是被 OpenClaw 之外停掉的 → 清掉已存选择、无指定 tab 重试一次。
+- **判据**：删掉记住的 tab 再发动作，应报错且其他 tab 未被操作。
+- **与“借不抢”条分工**：那条管借用户标签页的流程，本条管会话级 tab 记忆与失效处置，重叠约 20%。
+- **提升层**：工具（浏览器自动化）／可复用 Skill（tab 记忆检查）。触发词：remembered tab、missing tab、profile default、不重放、clears the saved selection。
+
+## r1588C-4 · 同一 agent 沙箱里新开 chat 或 job 不得把已在跑的浏览器任务连接挤掉：按任务隔离会话（来源：openclaw releases 2026.12.20 §Browser and Computer Use；逐串命中 `Keeps a browser task connected when another chat or job starts in the same agent’s Docker sandbox.`）
+
+- **故障形态**：在同一个 agent 的 Docker 沙箱里，另开一个聊天或定时任务启动 → 原来那个浏览器任务**掉线**（新任务重启/抢占了浏览器进程或 profile）。
+- **规则**：沙箱内浏览器连接按**任务/会话**隔离（各自 endpoint 或引用计数），新任务不得踢掉旧任务；否则并行自动化会互相踩。
+- **判据**：同一沙箱并发两个任务各开一个页面，互不影响；若你的实现是「一个沙箱一个浏览器全局单例」，就要排队而不是抢占。**判重**：沙箱 浏览器连接 0 命中。与 r1586 系列「tab 缺不重放」（r1587C-6）分工：那条管标签页消失后的重试，本条管**并行任务之间的连接隔离**。重叠约 15%。
+- **提升层**：工具（沙箱浏览器多路复用）／工作流（并行任务隔离）。触发词：browser task connected、Docker sandbox、another chat or job starts、连接被挤掉。
+
+## r1595B-6 · web_fetch 静默返回「Loading…」要当失败：换浏览器渲染或文档 provider，重试跳过带自定义头的请求（来源：openclaw releases 2026.12.12 §Browser and Computer Use（PR #217313）；逐串命中 `web_fetch silently returning ‘Loading…’ on some JavaScript pages / suggest using the browser or retry through your configured provider / This retry skips requests with custom headers`）
+
+- **事实**（#217313）：部分 JavaScript 页面会让 `web_fetch` **静默返回「Loading…」**；现在会识别并建议改用浏览器或经配置的 provider 重试；即便短小的完整页面也可能每个缓存窗口触发一次额外请求；**带自定义请求头的请求会跳过这次重试**。
+- **★判据：抓到的可能是「加载中的壳」不是正文**——① 像 `Loading…` 这种占位文本要当失败信号，别当正文去总结；② 给替代路线（浏览器渲染 / 文档 provider），而不是重试同一个坏结果；③ 重试划边界：只对无自定义头的请求做、受缓存窗口约束。
+- **提升层**：工具（web_fetch 失败识别）/ 工作流（抓取回落链）。触发词：silently returning Loading…、JavaScript pages、suggest using the browser、retry through your configured provider、skips requests with custom headers。
+
+## r1596C-5 · 浏览器快照要服从节点上限，截了内容必须标明「有省略」（来源：openclaw releases 2026.12.18 §Browser and Computer Use（PR #225989）；逐串命中 `default AI browser snapshots ignoring the node limit you set / Snapshots now indicate when they leave content out`）
+
+- **事实**（#225989）：AI 浏览器默认快照此前忽略用户设置的节点上限；已修——**超出被省略时会明确标出**。技术细节：`--limit` 统计节点（带不带引用都算），但不为 AI 快照设新的默认上限。
+- **★判据：截断要留痕**——① 用户设了上限就照办；② 省略了内容必须让读的人知道「这不全」，否则把残页当全页做判断；③ 分清「每次传入的 limit」与「全局默认上限」两回事。
+- **提升层**：工具（快照参数）/ 输出校验（截断标注）。触发词：browser snapshots ignoring the node limit、indicate when they leave content out、--limit counts nodes。
+
+## r1596C-6 · 列窗口/查光标成功后可直接复用同一张桌面截图去点；失败、换图、有输入或切屏则必须重截（来源：openclaw releases 2026.12.18 §Browser and Computer Use（PR #228835）；逐串命中 `click using the same desktop screenshot after successfully listing windows or checking the cursor without taking another image / Failed checks, new images, input or switching screens still require a fresh screenshot`）
+
+- **事实**（#228835）：agent 在**成功列出窗口**或**检查光标**之后，可以直接用**同一张桌面截图**点击，不必重新截图；但**检查失败、来了新图、有输入、切换屏幕**时仍必须用新截图。
+- **★判据：截图复用要有前提条件**——① 只是只读核对（列窗/查光标）且成功、画面没动 → 同一张图可以接着点，省一步；② 一旦有输入、换图、切屏或核对失败，旧图的坐标就不再可信，必须重截；③ 别把「可以复用」泛化成「一直用旧图」。
+- **提升层**：工具（桌面操作省步）/ 工作流（截图失效条件）。触发词：same desktop screenshot、listing windows or checking the cursor、require a fresh screenshot、switching screens。
+
+## r1597C-5 · 快照文本脱敏不等于没泄露：截图像素与链接目的地仍可能带出密码和验证码（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #222600）；逐串命中 `Masks copies of detected passwords, one-time codes and payment details in browser snapshot text and labels. Screenshot pixels and link destinations can still reveal them.`）
+
+- **事实**（#222600）：浏览器快照会把检测到的**密码、一次性验证码、支付信息在文本与标签里打码**；但**截图像素与链接目的地仍可能泄露它们**。
+- **★判据：脱敏要按"载体"逐个堵**——① 文本快照打码后，**别把原样截图直接外传/贴进上下文**（像素里仍有）；② 带凭据的 **URL（token/otp 参数）**要剥掉再引用或分享；③ 上线前自测三种载体：文本、图像、链接，缺一项都算没脱干净。
+- **提升层**：安全边界（多模态脱敏）/ 工具（浏览器快照）。触发词：browser snapshot text and labels、Screenshot pixels and link destinations、still reveal them。
+
+## r1598C-6 · 页面导航或被替换后，新页面不得复用旧 MCP App 连接、不得接收其待定回复；重试去 Control UI 或重启应用（来源：openclaw releases 2026.12.16 §Plugins and Integrations（PR #223459）；逐串命中 `Stops a replacement page from using an MCP App’s connection or receiving its pending replies after navigation`）
+
+- **事实**（#223459）：页面**导航或替换**之后，**替换后的页面不能再使用 MCP App 的连接、也不能接收它的待定回复（pending replies）**；需要重试时到 Control UI 里重试，或重新启动独立应用。
+- **★判据：连接与待定回调要绑定到「同一个页面实例」**——① 页面已经不是原来那个了，旧连接与旧请求的回包就属于另一个上下文，继续交付等于串台或泄漏；② 导航即失效：旧页面的句柄、订阅、待回复全部作废；③ 恢复路径要写清楚：换页后重试或重启应用，而不是让旧页面「等着收」。
+- **★自查**：嵌入式 WebView 或自定义页面的 postMessage/RPC 通道，绑定页面实例 ID 或 generation；导航后递增 generation，旧 generation 的回包直接丢弃。
+- **提升层**：安全边界（UI 上下文隔离）/ 工具（连接生命周期）。触发词：replacement page、MCP App’s connection、pending replies、navigation、Control UI、relaunch。

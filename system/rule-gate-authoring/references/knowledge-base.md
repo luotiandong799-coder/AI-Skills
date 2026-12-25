@@ -460,3 +460,67 @@
 - **★范围外一律拒绝，且拒绝发生在代理层**：不靠调用方自觉；提示词约束挡不住脚本，出口白名单才挡得住。
 - **判重**：库内 `default-deny 网络出口`（wb-execute-discipline）讲"默认零出网"的一般原则；本条给**主动扫描场景的两件套（范围内白名单 + 可识别标记）**，`X-OpenHack-Engagement`、`egress allowlist for scans` 全库 0，重叠约 30%。
 - → **提升层**：安全（扫描流量的可归因与可拦截）／工具（出口代理 + 标记注入）。触发词：egress allowlist、in-scope hosts、identifiable traffic header、engagement id。
+
+## r1587B-2 · 自动命令审查不能只凭关键词拒——git check-ignore docs/security-policy.md 会被误杀（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Stops automatic command review from rejecting ordinary commands such as git check-ignore docs/security-policy.md on keywords alone`）
+
+- **关键词命中就拒，会拦下只读无害的命令**：原文例子 `git check-ignore docs/security-policy.md`——只是查一个路径是否被忽略，却因为带着 security-policy 字样被自动审查拒掉。
+- **规则**：自动审查看"程序 + 子命令 + 目标"的结构语义；关键词只作**提级信号**（转人工审批/加提示），不直接作拒的判据。
+- **判据**：建"含敏感词但语义无害"的正例集（如 check-ignore 一个带 security-policy 的路径）零误拒；结构上真危险的（写、删、外发）照拒。
+- **提升层**：工具（规则闸）／可复用 Skill（正例集）。触发词：关键词误杀、git check-ignore、security-policy、自动命令审查、on keywords alone。
+
+## r1595B-2 · 含空格的裸白名单条目匹配的是可执行名不是参数；限参数用 argPattern，新条目用过前显示 never（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216490）；逐串命中 `a bare allowlist entry containing spaces matches an executable name, not command arguments / Use argPattern to restrict arguments / New entries now show never until used`）
+
+- **事实**（#216490）：安全告警提示：**含空格的裸白名单条目匹配的是可执行文件名，而不是命令参数**；要限制参数得用 `argPattern`；新条目在真正用到之前显示 `never`。
+- **★判据：白名单一个字段只说一件事**——① 写 `git push` 当一条白名单 ≠ 只允许 `git push`，它按可执行名匹配；② 参数约束走专门字段（argPattern）；③ 新规则没用过就标 `never`——别把没验证过的规则当已覆盖。
+- **提升层**：工具（allowlist 语法）/ 规则门（参数约束）。触发词：bare allowlist entry containing spaces、matches an executable name、argPattern、never until used。
+
+## r1596B-4 · 保存脚本/条件时静态标出被排除工具的直接调用；只改白名单也要重查已存条件，被拒则保留旧设置（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #228738）；逐串命中 `Flags direct calls to excluded built-in tools that OpenClaw can identify when you save a scheduled script or condition / Changing only the allowed tools also rechecks the saved condition / A rejected edit leaves the previous settings intact`）
+
+- **事实**（#228738）：保存定时脚本或条件时，会**静态标出可识别的被排除内置工具的直接调用**并要求改调用或把它加进 `payload.toolsAllow`（工具组与别名也算）；**只改允许工具列表**时同样重查已保存的条件（非声明式任务）。拒绝的编辑**保留旧设置**。技术细节：仅查有限列表，跳过分支/循环/try-catch 内与 `typeof` 保护的调用；已有任务不被改写。
+- **★判据：白名单收紧要连带复检存量**——① 保存时做一次静态检查，直接把违规调用名报出来让人改；② 改白名单≠只影响新脚本，已存条件也要按新名单重跑校验；③ 校验失败回滚到旧设置，别留半改状态；④ 记得静态分析的边界（有限列表/不追分支）。
+- **提升层**：工具（保存期校验）/ 工作流（规则变更复检）。触发词：direct calls to excluded built-in tools、save a scheduled script or condition、toolsAllow、Rejected edit leaves the previous settings intact。
+
+## r1596C-3 · 拒绝消息要点名「是哪个别名拦的」并给修法（如 cron 拦了 automations）（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #216090）；逐串命中 `Names the alias that blocked a tool in denial messages and suggested fixes, such as `cron` when it blocks `automations``）
+
+- **事实**（#216090）：工具被拒时，拒绝消息会**点名实际拦截的别名**并给建议修法——例如是 `cron` 别名挡住了 `automations`。
+- **★判据：报错要指到「真凶」**——① 用户调的是 A，挡路的可能是别名/分组 B，只报 A 会让人去错地方找；② 带上落点修法（改哪个别名/白名单）；③ 规则名与工具名不同名时尤其要做映射。
+- **提升层**：输出校验（拒绝信息可诊断）/ 工具（别名归因）。触发词：Names the alias that blocked a tool、denial messages and suggested fixes、`cron` when it blocks `automations`。
+
+## r1597A-1 · 批/拒命令时可附给 agent 的批注：只作指引不改命令，别写机密（来源：openclaw releases 2026.12.18 §Web UI（PR #225450）；逐串命中 `Lets you add a note for the agent when approving or denying a command on supported live chat cards. The note guides the agent without changing the command, and anyone with access to the chat can read it.`）
+
+- **事实**（#225450）：在实时聊天卡片上**批准或拒绝命令时，可以附一条给 agent 的批注**——批注**只用于指引** agent，**不会改动被批准/拒绝的命令本身**；且**凡能访问该聊天的人都能读到这条批注**。
+- **★判据：批注是"指路"不是"改命令"**——① 批准时用批注说「只许做 X、别碰 Y」；拒绝时用批注说「改用 Z 方案」；② 想改命令内容必须撤回重发，别指望批注改它；③ 批注按公开可见写，**放不得密钥、隐私、内部路径**。
+- **提升层**：工作流（人机审批回路）/ 工具（审批卡片批注）。触发词：add a note for the agent when approving or denying a command、guides the agent without changing the command、anyone with access to the chat can read it。
+
+## r1597B-4 · 账号级显式群工具规则优先于冲突的顶层群规则；升级前先审覆盖（来源：openclaw releases 2026.12.17 §Messaging（PR #227732）；逐串命中 `Gives each Feishu account’s explicit group tool rules priority over conflicting top-level group rules. Review overrides before upgrading because they can expand or reduce the tools available to each bot.`）
+
+- **事实**（#227732）：飞书**每个账号显式写的群工具规则，优先于冲突的顶层群规则**；升级前要审这些覆盖，因为它们**可能放宽也可能收紧**该 bot 可用的工具。
+- **★判据：规则冲突按"更具体者赢"**——① 同一作用域既有顶层规则又有账号/群级显式规则：**以更具体的显式规则为准**；② 加覆盖前先看差异：它是在**扩权还是收权**，扩权要额外确认；③ 规则改动后复检一遍「实际生效清单」，别只看顶层。
+- **提升层**：工作流（规则优先级）/ 可复用 Skill（白名单治理）。触发词：explicit group tool rules priority over conflicting top-level group rules、Review overrides before upgrading、expand or reduce the tools。
+
+## r1597C-3 · 已保存的命令批准绑定目录：换了工作目录要重新批，不能沿用旧批准（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223960）；逐串命中 `Stops saved command approvals from carrying over after a directory change. You may need to approve the command again, and it may be blocked if prompts are unavailable.`）
+
+- **事实**（#223960）：**保存下来的命令批准不再在目录变更后沿用**；换目录后可能要重新批准，若无法弹审批则直接阻止。
+- **★判据：批准的作用域含"在哪个目录"**——① 同一命令在 A 目录批过，**切到 B 目录必须重新确认**（相对路径含义变了）；② 不能弹审批的环境（无交互）**宁可不跑**，不靠旧批准放行；③ 记授权时连工作目录一起记，换目录即失效。
+- **提升层**：安全边界（授权作用域）/ 工作流（命令审批）。触发词：saved command approvals from carrying over after a directory change、approve the command again、blocked if prompts are unavailable。
+
+## r1598B-1 · 白名单自动批准遇歧义空白或换行（可能藏额外命令）就不自动批，交策略要求审批或阻止（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #215547）；逐串命中 `Stops automatic approval under a command allowlist when ambiguous spacing or line breaks could hide additional commands`）
+
+- **事实**（#215547）：白名单下的**自动批准**在遇到**歧义空白或换行**（可能掩盖或夹带额外命令）时停止自动放行；由策略决定改为**要求人工审批**或**直接阻止**。共享命令检查同时适用于 headless 节点（原生 macOS app 用独立解析器），无需改设置。
+- **★判据：自动批准的输入必须先能无歧义解析**——① 命令串里出现拿不准的空白、换行、续行，说明「看到的一条」可能不是「实际执行的那条」；此时自动批准的前提已失效，宁可退回人工审批或阻止；② 白名单匹配的是解析后的命令结构，解析有歧义时**不能先按字符串匹配放行**；③ 别只在主入口补：headless 节点走同一检查，原生 app 用独立解析器（任一入口宽松都是旁路）。
+- **★自查**：白名单自动批准前，把命令按最严格解析器拆成 argv 再比对；解析不确定就 fail-closed（转人工或拒绝），与「无法完整检查的命令直接拒绝」（§r1595B-1）同向。
+- **提升层**：安全边界（自动批准前置条件）/ 工具（命令解析）。触发词：ambiguous spacing、line breaks、hide additional commands、command allowlist、automatic approval。
+
+## r1600A-3 · 自动元数据筛选在模型定不出条件时会不筛全量跑：强制成立的过滤只能用 Manual（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `Searches run unfiltered when the LLM can't determine one, so use **Manual** wherever the filter must hold` / `give shared fields the same name and type in each. Filters can only use fields that exist in all of them`）
+
+- **事实**（Dify Knowledge Retrieval node 文档，2026-12-25 实拉）：Metadata Filtering 可选 **Automatic**，让模型从每个问题自己推断筛选条件；文档明言 **当 LLM 定不出条件时，搜索以 unfiltered 全量执行，所以凡过滤必须成立处要用 Manual**。多知识库同时检索时，共享字段必须在每个库中同名同类型，筛选只能用所有库都有的字段。
+- **★判据：模型驱动的过滤是猜测，不是门禁**——① 任何按地区/租户/密级/时间做「必须隔离」的条件，一律写成**确定性的 Manual 条件**，不交给 LLM 推断；② 自动筛选只能用于「猜错也无害、只是召回差一点」的软偏好；③ 跨库组合前先对齐元数据契约（同名同型且各库都有），否则条件写不进去或行为不一致；④ 设计时把「模型没给条件」当失败方向检查：本处是 fail-open（放开成不筛），所以不能当默认安全。
+- **★反面**：用 Automatic 过滤 EU 条款，问题里没写地区 → 模型不定条件 → 退回全量检索，把 US 文档也带进答案还标注成 EU。
+- **提升层**：安全边界（fail-closed 过滤门禁）／工具（元数据筛选）。触发词：Metadata Filtering、Automatic、unfiltered、Manual、must hold。
+
+## r1600B-3 · 保存访问控制会顺带重新启用已暂停的 IP 限制；没勾选的访问入口不受该策略保护（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/ip-access-control.md；逐串命中 `Saving also re-enables paused Access Control` / `Unselected access points remain unrestricted by this policy`）
+
+- **事实**（Dify IP Access Control 文档，r1600-B 实拉）：在应用 **Access Control** 中点 Edit 改 IP Policy 或 Apply to 后点 Save，**「Saving also re-enables paused Access Control」——保存同时会把已暂停的访问控制重新启用**。Apply to 下要逐个打开受保护的 access point，**未选中的访问入口不受该策略限制**。
+- **★判据：编辑保存可能带回你刚暂停的闸门；保护是逐入口 opt-in**——① 「暂停」不是稳定状态：任何后续 Save 都会把它重新武装，调试中改配置前先确认暂停意图，保存后按启用态复测连通性，避免把自己或用户锁在门外；② 配了 IP 策略 ≠ 全入口受保护，**要逐个 access point 显式勾选**，没勾的入口仍公开；③ 验收要在未受保护入口与受保护入口各打一次，不能只看策略页存在。
+- **★反面**：为排障暂停 IP 限制，几小时后顺手改了下策略点 Save → 限制复活把合作方挡在外；只给 Web App 勾了策略，Webhook/嵌入入口仍裸奔。
+- **提升层**：安全边界（逐入口覆盖）／工具（状态保存副作用）。触发词：Saving also re-enables、paused Access Control、Apply to、access points、unrestricted。

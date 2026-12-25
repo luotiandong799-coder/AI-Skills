@@ -1,59 +1,41 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.2
+version: 1.48.22
 modules: OI,KI
 agent_created: true
 module: OI
 description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行为与检索触发句、活数据进表常量进文件、工具细粒度且参数三态。适用：配置知识库与工具、划分指令/知识边界或排查工具未留痕/知识不被查。不适用：写单个 SKILL.md 文本（转 wb-skill-authoring）或搭建 MCP 服务端（转 mcp-builder）。
 ---
-
 # Agent 能力装配
-
 **一句话结论：能力面 = 指令（怎么做/何时查）+ 知识（什么是真的，按需检索）+ 工具（单个动作、参数三态、关键步骤做成可审计的 flow）；四样混在一起就是既贵又查不到、也留不下痕。**
-
-## r1390A-1 · 指令管行为、知识管事实：知识按需检索，常变数据进活表，检索触发句必须写进指令
-
-- **来源**：Activepieces《Agent Knowledge》（www.activepieces.com/docs/agents/knowledge.md，3,298 B，2026-12-17 r1390A 实拉；命中 `Everything in an agent's instructions has to fit the model's context window, and all of it is read on every single run` / `A file is split into chunks and indexed, and the agent searches it only when it needs something` / `Instructions are for how to behave. Knowledge is for what's true` / `If a flow already writes the data, use a table`）。
-- **★指令是"每一轮都读一遍"的固定成本**：贴在指令里的内容占满上下文、拖慢并加价每一次运行，与本次是否相关无关；知识是分块索引、只在被问到才召回，"三百页手册在没被触及时不花钱"。
-- **★选文件还是活表，看数据由谁改**：文档/政策/指南这类很少变 → 上传文件；由流程持续写入的数据 → 指向表，agent 读到的就是当前真相，不需要反复重传。贴进指令的清单一旦变了，就出现"两份真相、其中一份是错的"。
-- **★知识只告诉 agent"能查什么"，不会告诉它"何时该查"**：触发条件必须写进指令，例如"回答价格问题前先查价格表，凡不在表里的数字一律不报"——不写这句，知识区形同摆设。
-- **★硬前置不满足就整块不出现**：需要向量扩展与 embedding 能力（本平台是 Postgres `pgvector` + AI Center 配 embeddings）——缺了就整块知识区隐藏，不是降级成关键词搜索。
-- **判据**：同一条内容纠结放哪 ⇒ 问"它每轮都要读吗、它会变吗"：两者皆否进指令，否则进知识；进知识就必须补一句检索时机。**提升层**：工作流（个人知识库的装配与检索触发）。
-
+## r1390A-1（全文已下沉）
+- 完整内容见 `references/knowledge-base.md` 同名节，正文只留判定句：**指令管行为、知识管事实；常变数据进活表；检索触发句必须写进指令**。
 ## r1390A-2 · 工具挂单个动作不挂整个应用；入参三态钉住必须精确的；必须每次一样的步骤做成 flow 当工具
-
 - **来源**：Activepieces《Agent Tools》（…/agents/tools.md，4,242 B，2026-12-17 r1390A 实拉；命中 `You attach individual actions, not whole apps. An agent given Send message can post to Slack and nothing else` / `Let agent decide … Set value myself … Leave empty` / `When part of a job has to happen the same way every time, build that part as a flow and hand it over` / `The agent chooses the moment. The flow guarantees the steps`）。
 - **★授权单位是动作不是应用**：挂"发消息"就只获得发消息的能力，拿不到整个 Slack 的其他动作——这比事后靠提示词约束更硬。
 - **★每个入参三态**：agent 自己写 / 我钉死 / 留空。示例用法是"频道钉死、正文交给 agent"——把不可协商的部分（目标频道、账号、路径）钉在配置里，别指望模型每次记得。
 - **★flow as tool 是最被低估的一档**：一段每次都必须一模一样执行的步骤（校验、归档、发版检查）做成 flow 交给 agent；agent 只决定"什么时候做"，步骤由 flow 保证。模型自由度与确定性在同一次调用里分工。
 - **★外接 MCP 先验后挂**：加服务器时平台会立刻列出它的工具，先确认能列出来再接给 agent 依赖——把"接上才发现不通"提前到装配阶段。
 - **判据**：出现"同一个动作每次做法都不一样"⇒ 抽成 flow；出现"某参数总被写错"⇒ 改成钉死；出现"给了太多权限"⇒ 拆成单个动作。**提升层**：工具（能力面与参数面）/ 工作流（确定性步骤下沉）。
-
 ## r1390A-3 · 审计按"写动作"记账、不记读与入参值；未标记读写的工具是天然盲区
-
 - **来源**：同上（命中 `Actions leave a record … Reads are left out, so the log stays about what changed rather than what was looked at, and the values the agent passed to the action are never stored` / `MCP server tools carry no read-or-write marking … If you need a trail for a step, use a piece action or a flow`）。
 - **★审计口径是"变了什么"不是"看了什么"**：每条记录含 agent、应用、动作、所用账号、以及来源（聊天/agent 页/流程步骤）；读操作整体不入账，入参值一律不落库——避免日志变成敏感数据的第二份副本。
 - **★失败的尝试也留痕**：成功与失败都有一行，报错的尝试不会从记录里消失（"没记"和"没做"必须分得开）。
 - **★盲区由工具类型决定**：单动作（非读）与 flow 有记录；MCP 工具、agent 自写自跑的代码、agent 发出的邮件都没有——因为 MCP 工具不带读写标记，全记会把日志淹在查询里。
 - **判据**：需要事后解释"这步谁做的"⇒ 把该步放进单动作或 flow，别放在 MCP/自写代码里；审计缺失先查工具类型，而不是怀疑日志坏了。**提升层**：工具（可审计原语的选择）/ 工作流（留痕点的设计）。
-
 ## r1391A-1 · 一段流程能不能抽成可复用单元：单入/单出边界 + 连续且含全部中间节点 + 无触发节点
-
 - **来源**：n8n《Convert to sub-workflows》（docs.n8n.io/build/flow-logic/convert-to-sub-workflows.md，5,560 B，2026-12-17 r1391A 实拉；逐串命中 `The selection must be continuous and must connect to the rest of the workflow from at most one start node and one end node` / `Must not include trigger nodes` / `Only a single node in the selection can have incoming connections from nodes outside of the selection … can't be a Merge node` / `Only a single node in the selection can have outgoing connections … (it can't be an If node for example)` / `The selection must include all nodes between the input and output nodes`；功能自 1.97.0 起提供）。
 - **★四条前置**：选区连续；不含触发节点；**只有 1 个节点接外部入边**（且不能是多路合并节点）；**只有 1 个节点接外部出边**（且不能是多分支节点）；输入到输出之间不得漏节点。
 - **判据**：想把某段流程固化成可复用工具前先跑这四条——有两条以上外部入边（多路合并）或分叉出口（If/Switch），说明这段还在做"分发/汇聚"，此时抽出来会把路由职责藏进工具内部，调用方再也看不到分支。
 - **提升层**：可复用 Skill（复用单元的可抽取性判据）+ 工作流（模块边界）。
-
 ## r1391A-2 · 抽取后三样东西会悄悄失效：类型约束默认全放开、位置引用要改固定索引、执行序回到默认
-
 - **来源**：同上（逐串命中 `You must set type constraints for input and output manually: By default, sub-workflow input and output allow all types` / `Accessor functions like first(), last(), and all() require extra care` / `n8n adds suffixes like _firstItem, _lastItem, and _allItems` / `The itemMatching function requires a fixed index … You can't use expressions for the index value` / `Uses v1 execution ordering: New workflows use v1 execution ordering regardless of the parent workflow's settings`）。
 - **★三条漂移**：① 抽取后输入/输出**默认接受任意类型**，原流程里的隐式类型约定消失，必须在新单元入口/出口手动声明；② `first()/last()/all()` 靠加 `_firstItem`/`_lastItem`/`_allItems` 后缀"保意"，不保证语义等价，需实测；③ `itemMatching` 的索引**必须是固定数字**，不能写表达式；④ 新单元执行序回到默认 v1，与父流程设置无关。
 - **判据**：抽完必须做三件复核——声明输入/输出类型、逐个验位置型表达式（第几条/最后一条）在新上下文的结果、确认执行序。**"搬过去能跑"不等于"搬过去同义"**。
 - **提升层**：工作流（抽取后的契约复核）+ 工具（参数类型声明）。
 
 ## r1391A-3 · 失败载荷有两种形状，且字段会按条件缺失——错误入口不能假定 execution 一定在
-
 - **来源**：n8n《Handle errors gracefully》（docs.n8n.io/build/flow-logic/handle-errors-gracefully.md，5,551 B，同轮实拉；逐串命中 `execution.id: requires the execution to be saved in the database. Not present if the error is in the trigger node of the main workflow, as the workflow doesn't execute` / `execution.retryOf: only present when the execution is a retry of a failed execution` / `If the error is caused by the trigger node of the main workflow … the data sent to the error workflow is different. There's less information in execution{} and more in trigger{}` / `WorkflowActivationError` / `You can use the same error workflow for multiple workflows` / `Stop And Error`）。
 - **★A 形（执行期失败）**：`execution{ id, url, retryOf?, error{message,stack}, lastNodeExecuted, mode }` + `workflow{id,name}`；`id`/`url` 仅当执行已落库才有，`retryOf` 仅重试时有。
 - **★B 形（触发期失败）**：主流程根本没跑，`execution{}` 信息更少、`trigger{ error{ name: WorkflowActivationError, node, timestamp } }` 承担主要信息。
@@ -61,7 +43,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：工具（失败信号解析）+ 工作流（告警去重与演练）。
 
 ## r1392C-1 · 护栏要挂在四个检查点上，只管"用户说的话"等于把工具返回值这一路放空
-
 - **来源**：n8n《Guardrails and approvals》（docs.n8n.io/build/build-and-manage-agents/guardrails-and-approvals.md，10,148 B，2026-12-17 r1392C 实拉；逐串命中 `Where it runs … User messages agent / Agent responds to user / Agent calls a tool / Tool responds to agent` / `n8n selects all four by default, and you must keep at least one` / `Use Run on all tools … This applies to the two tool events` / `If human review is off on the instance, the agent's guardrails don't run`）。
 - **★四检查点**：① 用户消息进 agent；② agent 回用户；③ agent 调工具（出方向）；④ 工具回 agent（入方向）。默认全开、至少留一个。
 - **★`Run on all tools` 只管③④两个工具事件**，改这个开关不影响①②。
@@ -69,7 +50,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：工作流（检查点清单）+ 工具（护栏挂载位置）。
 
 ## r1392C-2 · 三档响应不是都能用：模式类可"涂掉继续"，模型类与自定义只能"拦"或"送审"
-
 - **来源**：同上（逐串命中 `Block execution` / `Redact the match` / `Send to review` / `Pattern-based types (keywords, PII, secret keys, URLs) support all three` / `Model-based types (jailbreak, NSFW, topical alignment) and custom workflow guardrails support Block execution or Send to review`）。
 - **★能力矩阵**：模式匹配类（关键词、PII、密钥、URL）三档全支持；模型判定类（越狱、NSFW、话题漂移）与自定义工作流只有 Block / Review，**没有"只抹掉命中片段就继续"**。
 - **★推论**：想要"脱敏后照常跑"（如日志里的邮箱抹掉继续），只能用模式类；用模型类判"话题漂移"就只能整条拦下或转人工。
@@ -77,7 +57,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：工具（护栏能力边界）+ 工作流（响应档位选型）。
 
 ## r1392C-3 · 护栏是 fail-open 的：人来不了就放行，实例关了人工审核就全不跑
-
 - **来源**：同上（逐串命中 `Agent guardrails and budgets are available from n8n 3.7.0` / `in Preview and may change in future releases. Avoid relying on them in production` / `If human review is off on the instance, the agent's guardrails don't run` / `If a review request can't reach a reviewer, the tool call continues` / `For an MCP server tool, set Require approval to Ask all or Ask selected`）。
 - **★两处静默失效**：实例级"人工审核"关闭时，**护栏压根不运行**（不是拦不住，是没跑）；审批找不到人时**工具调用继续**，即 fail-open。
 - **★还有版本门槛与成熟度**：3.7.0 起才有，且处 Preview、官方明说别在生产依赖。
@@ -85,7 +64,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：工作流（纵深防御分层）+ 工具（审批路由）。
 
 ## r1394C-3 · 记忆注入只在"有人对话的持久会话"里发生：无头跑、心跳、子代理一律不注入
-
 - **来源**：docs.openclaw.ai/concepts/active-memory/how-it-works（243,344 B，同轮实拉；逐串命中 `Surface / Runs active memory?` 表中 `Headless one-shot runs No` / `Heartbeat/background runs No` / `Sub-agent/internal helper execution No` / `Inter-session messages and child completion deliveries do not run Active Memory ... uses their typed delivery origin to skip recall` / `If the connection between the query and available memory is weak, it returns NONE and the main reply proceeds without extra context` / `Intentional no-intent skips and unavailable recall add only a fixed, bounded outcome note` / `escalate Default. Run only for recall intent when lane 1 has no strong hit` / `off Disable deep recall ... The rule-based trusted-trigger lane remains available in off mode` / `It cannot widen Remember across conversations: that product setting remains private-only even when advanced Active Memory is allowed in groups or channels`）。
 - **★两段式触发**：先走**规则式可信触发**，命中强匹配就直接注入**有界隐藏上下文**；弱匹配才问"是否有回忆意图"，有意图才起**深度回忆子代理**（只能调配置好的回忆工具），无相关就返回 `NONE`，主回复照常进行。
 - **★注入面是有白名单的**：持久 UI/网页会话、同一持久会话上的其它交互渠道才跑；**无头一次性、心跳/后台、通用内部 agent 命令、子代理/内部 helper** 全都不跑；**跨会话消息与子完成投递**即使出现在可见会话里也不跑（靠 typed delivery origin 跳过），之后的人工消息才恢复资格。
@@ -95,7 +73,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：模型（上下文注入面）+ 可复用 Skill（记忆可用性判定）。
 
 ## r1397B-3 · 工具发现面：语义检索胜过翻目录，命中不够就返回空，不许凑（来源：Activepieces《Tool search》`https://www.activepieces.com/docs/mcp/tool-search`，180,493 B，2026-12-17 r1397B 实拉；逐串命中 `Tool search lets an AI agent find the right piece action or trigger by describing the task in plain language. Instead of paging through a catalog of hundreds of pieces, the agent calls` / `descriptions written specifically for agents. At query time the task description is embedded and compared against that index, and matches below a relevance threshold are dropped rather than padded` / `an empty result genuinely means nothing in the catalog fits, so the agent can say` / `Lexical catalog search — the tools stay available, but matches are keyword-based` / `If either is missing, tool search serves keyword mode instead of failing` / `The search index is built automatically on startup and kept in sync with the piece catalog`）
-
 - **★工具多了不靠"全量挂载"，靠"按任务描述检索"**：目录上百个件时不翻页，agent 用**自然语言描述任务**检索动作/触发器；索引是**专为 agent 写的描述**的嵌入，查询与索引比相似度。
 - **★阈值以下直接丢弃、绝不补齐**：低于相关度门槛的匹配被丢掉而不是"凑几条"，**空结果是真的没有**——agent 可以据此回答"目录里没有能干这事的件"，而不是硬用一个相似件。→ 判据：给 agent 的工具检索接口，宁可空也不许填充 Top-K。
 - **★检索失败降级为关键词，不是报错**：向量扩展缺失时**保留工具可用性、切关键词模式**（先保证能干活），索引在启动时自动建并与件目录同步，无需手工维护。
@@ -104,7 +81,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：工具（工具发现接口）／工作流（"先检索再装配"的顺序）／可复用 Skill（工具多时的装配流程）。
 
 ## r1400B-2 · 提问工具的可得面与降级：只有 primary 会话能问，没有提问面的通道退回普通文本（来源：docs.openclaw.ai `tools/ask-user.md`，16,147 B，2026-12-17 r1400B 实拉；逐串命中 `ask the human one to three structured questions` / `It is for decisions that genuinely belong to the user, not routine confirmation or information the agent can derive` / `Hidden subagents, ACP sessions, and other non-primary runs do not receive it, and an explicit tool denial still takes precedence` / `the agent asks in ordinary plain text instead of calling ask_user` / `Skipped or expired questions keep their wording alongside the outcome` / `A pending question from a direct child session also docks in the parent chat, marked Asked by` / `Answering a question does not grant the agent additional permissions` / `The agent must not add an Other option to the authored option list` / `Never answer ask_user with a credential`）
-
 - **★只问“真属于用户”的决策，最多 1–3 个结构化问题**；例行确认、以及能从请求/代码/默认推出的信息不许占用提问位。
 - **★可得面是硬边界**：只有 primary 会话（含可见子会话）在支持提问的表面上才有；**隐藏子 agent、ACP 会话与其他非 primary 运行拿不到**，显式工具禁用优先。
 - **★没有提问面的通道要降级**：ACP 桥、iMessage、Mattermost、Signal、WhatsApp 等改**用普通文本提问**（审批反应是另一套，仍然可用）。
@@ -114,7 +90,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **判据**：子 agent 里调提问工具没反应 ⇒ 它在非 primary 运行，改用文本或交回主会话；人答了但 agent 没继续 ⇒ 查那一回合是否已被新消息或授权变更顶掉。**判重**：`r1263B-2`／`r1282C-3` 讲“首答即闭、按钮即分支”的交互结局，本条讲**谁有权问、在哪问、没有提问面时怎么退**，重叠 <40%。**提升层**：工具（提问工具可得面）／工作流（交互降级预案）。
 
 ## r1402B-4 · 审批订阅是"逐次 opt-in"的临时面：重订阅不带即撤、准备期变化整段回滚、重放有界且过期先对账（来源：同上页，同轮实拉；逐串命中 `Pass includeApprovals: true to also receive sanitized session.approval lifecycle events` / `The subscribe response then includes a bounded pending approvalReplay; it is authoritative when truncated is false` / `Reconnect requests for the same session and reviewer share a bounded, revision-checked replay` / `The opt-in is per subscribe call, not sticky: re-subscribing to the same session without includeApprovals: true removes an existing approval subscription` / `this opt-in requires operator.admin, or operator.approvals on a paired device` / `If visible approval state changes during preparation, the Gateway returns UNAVAILABLE and rolls back the provisional subscription so the client can retry` / `Expired approvals are reconciled before selecting the pending replay` / `Approval activity outside that session and reviewer does not invalidate the replay`）
-
 - **★审批事件是"订阅时才存在"的临时面**：不传 `includeApprovals: true` 就收不到；**它不是粘性状态**——同一会话重订阅时漏掉该参数，等于**主动撤掉**已有审批订阅。
 - **★权限比读会话高一档**：该 opt-in 除了会话读权，还要 `operator.admin`，或在配对设备上具备 `operator.approvals`。
 - **★重放要"有界 + 带修订校验"**：订阅回包里带一批待批 `approvalReplay`，`truncated:false` 才算权威；同会话同审阅者的重连共享有界重放，按修订校验取用。
@@ -124,7 +99,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：工作流（人机审批接入）/ 可复用 Skill（订阅式审批检查单）。触发词：includeApprovals、approvalReplay、revision-checked、not sticky、operator.approvals。
 
 ## r1402C-2 · 能力装配的所有权分割：核心管编排/回退/配置/凭据，插件只管厂商行为；扩展必须"类型化可选"（来源：docs.openclaw.ai `plugins/architecture-internals/runtime-helpers.md`，8,341 B，2026-12-17 r1402C 实拉；逐串命中 `Keep TTS policy, fallback, and reply delivery in core` / `Use speech providers for vendor-owned synthesis behavior` / `Keep orchestration, fallback, config, and channel wiring in core` / `Keep vendor behavior in the provider plugin` / `register one typed media-understanding provider instead of a generic key/value bag` / `Additive expansion should stay typed: new optional methods, new optional result fields, new optional capabilities` / `toolsAlsoAllow accepts exact, uniquely owned tool names registered by the calling plugin. Core and ambiguous names are rejected` / `It is additive to the normal profile, but operator allowlists and denies remain authoritative` / `OpenClaw only honors those override fields for trusted callers` / `Untrusted plugin subagent runs still work, but override requests are rejected instead of silently falling back` / `Plugin-created subagent sessions are tagged with the creating plugin id ... may delete those owned sessions only; arbitrary session deletion still requires an admin-scoped Gateway request`）
-
 - **★一条分界线切两类代码**：**策略/回退/配置/凭据/通道编排留在核心**，**厂商特有行为留在插件**。→ 判据：同一个回退逻辑在核心和一个插件里各写一遍 ⇒ 早晚两套口径；插件里出现凭据解析 ⇒ 越界。
 - **★扩展只能"类型化可选"**：加能力用**新的可选方法 / 可选返回字段 / 可选能力**，不要塞进**泛型 key/value 包**；媒体理解要"一个带 capabilities 的类型化 provider"，不是一个万能字典。
 - **★覆盖权限只对可信调用者生效，且失败方向是"拒绝"**：不可信插件的 `provider`/`model` 覆盖请求**被拒而不是静默回落**；`toolsAlsoAllow` 只接受**调用方插件自己唯一拥有**的精确工具名，**核心工具与歧义名一律拒**，可加性之上 **operator 白名单/禁用仍最高**。
@@ -133,7 +107,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：工作流（插件评审清单）／可复用 Skill（所有权分割表）。触发词：core owns orchestration、vendor-owned behavior、typed provider、toolsAlsoAllow、untrusted override rejected、owned sessions only。
 
 ## r1404B-1 · 技能的三态要分开查：库存、就绪、可见；`always` 越过依赖门但越不过 OS 硬过滤（来源：docs.openclaw.ai `tools/skills.md`，55,039 B，2026-12-17 r1404B 实拉；逐串命中 `Skill inventory, skill readiness, and skill visibility are related but different` / `Inventory answers whether OpenClaw discovered the skill in a configured root or bundled source` / `Readiness answers whether the current runtime can satisfy the skill's declared requirements, such as binaries, environment variables, config paths, operating system constraints, or reachable node-hosted capabilities` / `Visibility answers whether a ready, eligible skill is exposed to the selected agent after agent allowlists, invocation flags, and session snapshot rules are applied` / `A skill can be present in inventory but still not ready or visible` / `bypassing requires.bins, requires.anyBins, requires.env, and requires.config` / `always does not override this filter` / `Fresh dependency checks detect binaries installed into directories already on PATH. This does not refresh an existing session's skill snapshot`）
-
 - **★三态是三个独立问题，不能用"有没有这个技能"一句回答**：**inventory**＝有没有被某个根/内置源发现；**readiness**＝当前运行时能否满足声明的二进制、环境变量、配置路径、OS、可达的节点能力；**visibility**＝通过 agent 白名单、调用标志、会话快照规则后**是否暴露给这个 agent**。判据：配置里有、agent 里没有 ⇒ 先定位是哪一态被挡。
 - **★`always` 只越依赖门，不越平台门**：`always: true` 会跳过 `requires.bins`/`anyBins`/`env`/`config`，但 `os` 是硬过滤，`always` 不覆盖；缺 `metadata.openclaw` 的技能默认恒可用（除非显式禁用）。
 - **★依赖检查有"新鲜度差"**：新会话会重查前置，能发现装进**既有 PATH 目录**的二进制；但**不会刷新已存在会话的快照**——同一会话里"刚装完却仍看不见"是预期行为，换新会话或显式刷新才对。
@@ -142,7 +115,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：工具（`skills check` 三态判读）／工作流（能力装配前的可用性核查）。触发词：inventory vs readiness vs visibility、always 不越 os、fresh check 不刷旧快照、metadata.openclaw。
 
 ## r1405A-3 · 能力包用一份清单声明全部依赖：技能二选一、共享件必须精确匹配、缺依赖的定时任务默认暂停（来源：同上批次实拉 `cli/templates.md`；逐串命中 `CLAW.md is the sole configuration entry point` / `Each entry selects either a bundled package-relative folder with `path`, or an exact ClawHub release with `ref` and `version`; do not combine those forms` / `Shared plugins and MCP servers must match existing declarations exactly or Add reports the conflict without replacing them` / `Automations start paused if a plugin needs setup or a required environment variable, HTTP header or MCP OAuth authorization is missing` / `An `every: 0m` declaration stays disabled`）
-
 - **★单一入口、分区声明**：`CLAW.md`（前置 YAML + 正文=新 agent 的 `SOUL.md`）是**唯一配置入口**：`agent` 放本体设置，`skills`/`plugins`/`mcpServers`/`automations` 分层声明；退役键（`packages`/`profiles`/`metadata.openclaw.config`/`cronJobs`）**直接拒并给迁移指引**，不做静默兼容。
 - **★技能条目二选一**：要么 `path:` 指向包内相对目录，要么 `ref` + `version` 指向精确发布版，**不可混用**；未声明的技能目录不安装、也不计入依赖。
 - **★共享件冲突不替换**：共享插件与 MCP 服务器必须与既有声明**逐字匹配**，否则 Add **报冲突并原样保留**，让用户自己决定。
@@ -152,7 +124,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **提升层**：可复用 Skill（能力包清单规范）／工作流（可复制 agent 的交付）。触发词：CLAW.md、sole configuration entry point、path vs ref、conflict without replacing、start paused、headerInputs、$ {API_KEY}。
 
 ## r1405C-1 保留 ID 冲突与"保全历史"的迁移判据
-
 来源：docs.openclaw.ai 的 `cli/agents.md`（保留 agent ID 与 setup 恢复段）。
 
 **保留 ID 是不可改名的系统位**：`openclaw`、`crestodian` 为保留系统 agent ID（大小写不敏感）。显示名可以叫 `OpenClaw`，但 ID 不能是。已配置的 agent 若占了保留 ID，会与受管 setup 冲突；`openclaw` 这一个还会让 setup 助手被省略，以免递归自委派。**Full Access 与工具白名单都不能解决这个冲突**——役权问题只报 conflict，不报 approval。
@@ -162,7 +133,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 **setup 工具的作用域**：它管的是承载当前对话的那个 Gateway，不按节点或主机去选别的 Gateway。要在另一台机器上执行已授权任务，先核实目的地，走可用的远程执行工具与其常规审批；本地 agent-ID 迁移不是那个远程任务的先决条件。`/openclaw` rescue 只接支持的子命令，不接受任意 setup 指令，也无法用一段自然语言打开缺失的工具。
 
 ## r1419A-2 · 模板包：发布 ≠ 可装，官方源 fail-closed，引用一律 `@publisher/slug`（来源：docs.openclaw.ai `clawhub/templates` 15,659 B，2026-12-18 r1419A 实拉；逐串命中 `Template publication and exact-name reads are available by default` / `Hosting a Template does not enable local preview or installation in OpenClaw` / `is also read as ` + "`@maker/release-brief`" + `; responses keep the stored package name` / `A scoped package's current publisher must remain active and match its scope` / `Revoking that designation does not by itself withdraw published artifacts` / `fails closed with ` + "`503`" + ` and ` + "`Cache-Control: no-store`" + ` / `applies its exact UTF-8 contents as the managed ` + "`SOUL.md`"）
-
 - **★三件事必须分开：能发布 / 能读到 / 能装**。发布与按精确名读取**默认开放**，但"托管一个 Template 不等于在本机可预览或可安装"——**上架不等于启用**，启用是本地动作（检查、规划、同意、加入）。→ 判据：任何"我发布了所以别人就能用"的假设都错，要把**发布权**与**安装开关**写成两个独立状态。
 - **★引用归一、存储名不变**：安装用发布者限定名 `@publisher/slug`（与 skill 同形）；未加 scope 存储的包（`release-brief` by `maker`）**也按 `@maker/release-brief` 读**，但响应里仍返回**存储名**。→ 判据：**引用是可解析地址，不负责改数据**；把归一后的名字写回存储会造成"同一包两个身份"，检索和去重全乱。
 - **★scope 是活约束，不是命名糖**：带 scope 的包，其**当前发布者必须仍然有效并与 scope 一致**；发布者失活，包即不可解析。→ 判据：scope 等于把"谁负责"编码进名字，交接/转让必须改 scope，不能只改署名。
@@ -459,7 +429,6 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **★更大的外层上限会压过内层**：当 `MCP_SERVER_TIMEOUT` 大于工具级超时，服务器超时成为实际上限。→ 判据：只把组件值调大可能**毫无效果**；调超时要按"最大那个赢"的心智模型，从外到内一起看。
 - **提升层**：工具（MCP 超时配置面）／工作流（调参顺序：先定外层上限再定内层覆盖）。触发词：tool execution timeout、per-component override、0 disables、180 秒默认、server timeout takes precedence、三层求值。
 
-
 ## r1507A-1 · 工具元数据只做"告知面"：`audience` 是发现过滤不是权限，`idempotent` 声明不等于去重实现（来源：activepieces.com/docs/build-pieces/piece-reference/ai-metadata.md，4,834 字符，2026-12-21 r1507A 实拉；逐串命中 `audience is a discovery filter, not a permission` / `It controls which catalogs an action appears in; it does not prevent execution` / `so don't rely on it to keep a dangerous action away from agents` / `idempotent declares whether calling the operation twice with the same input is safe` / `it does not by itself prevent or trigger retries` / `Reads, upserts, and set-value operations are idempotent; anything that creates, sends, or appends on every call is not` / `Atomic over composite` / `agents fill inputs from the property schema, not from a UI` / `say which one to use when` / `Mark an action human when it only makes sense with the builder around it`）
 
 - **★`audience` 只裁剪目录，不拦调用**：标 `human` 只是让它不出现在 agent 的发现面，执行侧照旧可调；原文直说 `a discovery filter, not a permission`、`does not prevent execution`、`don't rely on it to keep a dangerous action away from agents`。→ 判据：**"没暴露给 agent" ≠ "agent 调不动"**；要挡危险动作必须在执行侧加校验（作用域/审批/白名单），可见性只能减少误选，挡不住越权。
@@ -494,3 +463,32 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 - **★降级条件与生效时机**：有限 `tools.allow`、per-run allowlist、`disableTools`，或含通配符/未知名 deny（如 `browser` 不在可保名单）⇒ 该轮 restricted，执行体丢掉 shell/文件/代码模式/MCP/钩子/子代理，只留外壳转交的允许工具；只有**具名且在可保名单内**的 deny 才"只禁一个、其余不动"。策略变更**从下一轮生效、同会话不用重启**（别套用"改配置要重启"）。→ 判据：收窄权限写具名 deny；写 allow 白名单等于接受能力面整体作废。
 - **★deny 会牵走执行体里对应的原生特性，managed 强制开启时该轮在模型运行前直接失败**：禁 `plugins` 连带关 `tool_suggest`/`recommended_plugins`，禁 goal 三件套关 `goals`，禁 `web_search` 关三档搜索开关；上游强制开启被禁特性 ⇒ 这轮**根本跑不起来**（fail-fast 而非静默降级）。→ 判据：改策略前先问"这条 deny 会牵走什么"，改完当轮做一次冒烟。
 - **判重与提升层**：`restricted-turns`、"整轮降级"、"deny 连带关特性" 全库 0 命中；与 r1541A-3/r1404B-1（技能 gating 三态）分工：那两条管**技能能不能被看见**，本条管**工具策略写错时能力面怎么塌**。→ 工具（策略语义）／工作流（改策略后冒烟）。
+
+## r1570B-2 · 能力可见性不是执行守卫：`isAvailable` 读的是启动配置快照，执行时必须现算（全文见 `references/knowledge-base.md` §r1570B-2，本行仅留路径）
+## r1571A-4 · 不可信邮件只交给"受限读者"：权限写在执行体上，并用一封自寄攻击邮件来验收（全文见 `references/knowledge-base.md` §r1571A-4，本行仅留路径）
+## r1573A-2 · 装配"先证明能答再落盘"：保存前真答一次、本地模型未过激活不给入口、未鉴权暴露前置拦停（全文见 `references/knowledge-base.md` §r1573A-2，本行仅留路径）
+
+## r1580B-2 授权按工具身份，不按名字：别名匹配会越权
+- 见 references/knowledge-base.md §r1580B-2（授权按工具身份不按名字，别名撞名即越权）。
+## r1581C-2 · 名字解析命中多个就是失败：不许取第一个；比较前先归一大写与标点（来源：同上 `releases/2026.12.16`，逐串命中 `Stops ClickClack from sending to the first match when several workspaces or channels share a name` / `Choose a unique name or one of the IDs shown in the error` / `Applies the receiving Telegram bot’s group rules even when account names differ only in punctuation or capitalization` / `IMAP no longer skips otherwise eligible mail just because the trusted authentication server’s name differs in capitalization`）
+- **★“取第一个匹配”= 静默发错人**：多个工作区/频道同名时，按名字解析到第一个，会把消息投进错误的目标，而且**没有任何报错**。正确做法：**歧义即失败**，报错里列出候选及其 ID，要求用唯一名或 ID 重试。
+- **★“找不到”与“有歧义”是两种错误，不能合一**：前者该建议新建，后者该建议指定。把两者都落到“回退第一个”是最常见的错。
+- **★比较前归一化**：账号名只在标点或大小写上不同（`ops-team` / `Ops Team`）、受信服务器名大小写不同，都不该被当成两个不同的目标。归一化规则要**只用于匹配**，展示与存储仍保留原名（否则重命名会改坏外部引用）。
+- **★规则取自接收方**：群规则按**接收它的那个 bot/账号**来判定，不是按发起方——同一条消息换一个 bot 投递，适用的规则就变了。
+- 与“路由 first-match”分工：路由场景“第一个匹配独占请求”是对的（有序规则表）；**目标解析场景取第一个是错的**——前者是在规则表里选一条，后者是在同名的多个实体里蒙一个。
+- **提升层：工具（标识解析）／可复用 Skill（命名解析检查项：归一化、歧义、候选 ID）**。触发词：同名、歧义、取第一个、大小写、标点、ID 提示、目标解析。
+## r1582B-4 · 重新审批要把“新增了哪些能力”摆出来，而且必须有可比的旧清单（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Shows which new capabilities a node requests when it needs approval again, even if its commands have not changed` / `OpenClaw marks additions only when it has the previously approved list to compare against` / [#229641]；全文见 `references/knowledge-base.md` §r1582B-4，本行仅留路由）
+## r1583A-3 · 受限运行要同时关掉“工具发现”和“工作区钩子”，只给显式清单（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Gemini CLI 受限运行条）；逐串命中 `restricted Gemini CLI runs`／`tool discovery`／`workspace hooks`；全文见 references/knowledge-base.md §r1583A-3，本行仅留路由）
+## r1583C-1 · 扩 worker 的工具面不等于扩协调者的工具面：两把独立许可，且必须逐一点名（来源：docs.openclaw.ai/releases/2026.12.15（Security and Privacy · Agent permissions 段，426,400 B / 38,706 词，2026-12-24 r1583C 实拉）；逐串命中 `delegateToolsWithoutOwnAllowlist`／`delegateToolsTo`／`allowAgents`；全文见 references/knowledge-base.md §r1583C-1，本行仅留路由）
+## r1584B-3 · 能力不足时的降级三原则：执行降级不失败、用户偏好不被篡改、降级必须显式可见（来源：docs.openclaw.ai/releases/2026.12.13（Models and Providers 段 speed 超限回落条 + Web UI 段 New Session 默认项条）；逐串命中 `saved speed exceeds known model limits`／`Your saved preference stays the same`／`submitting Ultrafast instead of Standard`；全文见 references/knowledge-base.md §r1584B-3，本行仅留路由）
+## r1584C-4 · 热重载的边界：新任务用新配置，在飞任务沿用原配置，不得中途换（来源：docs.openclaw.ai/releases/2026.12.19（Plugins 段，Gateway 不重启重载插件时在飞工作保留原设置条）；逐串命中 `plugins using outdated settings or failing to reach a replaced plugin`／`Work already in progress keeps its original settings`；全文见 references/knowledge-base.md §r1584C-4，本行仅留路由）
+- **r1587B-5** 内置 MCP capture 不得覆盖本次运行选定的工具限制与登录方式；读不到选定设置就失败（来源：openclaw releases 2026.12.11 §Models and Providers；逐串命中 `Fixes bundled MCP capture overwriting the tool restrictions and sign-in method selected for a Gemini CLI run. If OpenClaw cannot read the selected settings, the run fails instead of using older settings`）→ 全文见 references/knowledge-base.md §r1587B-5；本行仅留路由。
+- **r1589A-4** 被能力上限钳制时报告请求/上限/生效三值，并点名是哪套配置施加的（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Distinguishes a model profile’s preferred reasoning level from one you requested when the model supports only a lower level` / `Shows which profile the CLI used for a completed turn` / `omits the profile if the prompt opted out or replaced the system prompt`）→ 全文见 `references/knowledge-base.md` §r1589A-4；本行仅留路由。
+- **r1589B-2** 精确模型名必须赢过别名：别名排在前也不得改账号（来源：openclaw releases 2026.12.19 §Models and Providers；逐串命中 `Fixes media requests using the wrong account when an alias appears before the exact model name in your settings` / `This could send a work transcription to a personal account`）→ 全文见 `references/knowledge-base.md` §r1589B-2；本行仅留路由。
+- **r1590B-5** 本地「auto」默认值不要原样透传给下游枚举——应省略字段（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes Deepgram Flux Multilingual (`deepgram/flux-general-multi`) sending `language_hint=auto` when the shared audio language is set to `auto`, omitting the hint so automatic language detection can run while keeping explicit hints intact.`）→ 全文见 `references/knowledge-base.md` §r1590B-5；本行仅留路由。
+- **r1591C-5** 给机器读的 JSON 结果里不许混交互提示；非交互的登录/登出要直接告诉人缺哪个插件、怎么装（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps plugin installation prompts out of JSON results for directory and channel capability checks. Noninteractive channel sign-in and sign-out now explain how to install a missing plugin.`）→ 全文见 `references/knowledge-base.md` §r1591C-5；本行仅留路由。
+- **r1592A-3** 异步启用的技能不得回填进已改过的草稿：晚到的装配结果只对发出请求那一刻的输入生效（来源：openclaw releases 2026.12.15 §Native Apps（PR #219468）；逐串命中 `no longer inserts its command unexpectedly / After sending, you may need to select the skill again`）→ 全文见 `references/knowledge-base.md` §r1592A-3；本行仅留路由。
+- **r1592C-5** 点名应用的插件推荐只给标题里点名该应用的官方插件；没有匹配就建议按能力搜或给精确包名（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #216403）；逐串命中 `official plugins that name the app in their title / suggests searching by capability or giving the exact package name`）→ 全文见 `references/knowledge-base.md` §r1592C-5；本行仅留路由。
+- **r1593A-2** 乐观保存三态：先预览、被拒回滚并保留草稿可改、刷新失败留已保存+Retry（来源：openclaw releases 2026.12.15 §Web UI（PR #217596 / #217601 / #217578）；逐串命中 `the usage label previews your new account name as soon as you save, then reverts and leaves your draft editable if the rename is refused / The model picker previews stars and reordering in Favorites as you save, reverses rejected edits and keeps saved changes visible with Retry if refreshing fails / the row leaves Archived immediately and returns with an error if the Gateway refuses the request`）→ 全文见 `references/knowledge-base.md` §r1593A-2；本行仅留路由。
+- **r1600C-1** 连接验证通过≠鉴权可用：提示 Authentication was not exercised 时必须用真实任务类型实测（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `Connection verified. Authentication was not exercised.` / `with the kind of task your workflows will send`）→ 全文见 `references/knowledge-base.md` §r1600C-1；本行仅留路由。
+- **r1600C-4** 删外援要重绑并重发布；在一处选替代会默认把同工作流其他用过它的节点一并切过去（保留各自设置）（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `removes the agent for good` / `the other nodes in that workflow that used the deleted agent switch to it too, and keep their settings` / `Also connect other unconnected nodes`）→ 全文见 `references/knowledge-base.md` §r1600C-4；本行仅留路由。

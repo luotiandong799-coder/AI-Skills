@@ -5657,6 +5657,149 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★计数写法要两级**：先判 `Object.keys(items[0].json).length === 0` 且 `items.length === 1` → 记 0；否则用 `items.length`。Python 侧同理：`len(items[0].json) == 0`。
 - **★这就是"零结果"被吞掉的典型现场**：报表少一行、通知没发、循环空转，日志里全是成功。
 - **提升层**：工具（计数判据）／工作流（空结果分支）。触发词：空结果、items.length、0 行、空 item、计数为 1。
+
+## §r1574A-3 · 诊断建议要分级：读不到 ≠ 坏了，破坏性修复先关掉、只读诊断仍要跑完（来源：docs.openclaw.ai `releases/2026.11.8` 正文 7,687 词，2026-12-24 r1574A 一手实拉。逐串命中 `recommending backup restoration when state-database inspection is merely interrupted` / `reserving restore advice for verified corruption` / `continuing to Doctor while disabling automatic database restoration for that run`）
+
+（全文见 `references/knowledge-base.md` §r1574A-3，本行仅留路由）
+- 要点：**检查被中断或 IO 失败只是"没看到"，不等于损坏**——只有验证过的损坏才给"从备份恢复"建议，否则会把可修的问题升级成恢复事故；上游账本读不了时**继续把只读诊断跑完，但这一次关掉自动单库恢复**；判据：把结论分成"正常 / 未判定 / 已确认损坏"三档，未判定档只出复查命令。提升层：工作流／可复用 Skill。
+## §r1575B-2 · 只读检查不许取独占写锁；要写库的活先做冷校验再取锁（来源：docs.openclaw.ai `releases/2026.11.13`，14,006 词，2026-12-24 r1575B 一手实拉；逐串命中 `taking an exclusive write lock on the local credential store during its read-only damaged-identity check` / `running cold integrity checks before taking an immediate SQLite write lock` / `Keeps live Gateway writes moving during post-activation update verification`；全文见 `references/knowledge-base.md` §r1575B-2，本行仅留路由）
+- 要点：① 诊断类"只读检查"必须走读路径——取独占锁会让它在别人用库时**静默跳过修复**，跳过不等于没问题；② 更新后要写库的校验，先做**冷校验再取锁**，锁持有时间压到最短；③ 判据：这次检查会不会让别人停下来、会不会因为别人在跑而跳过。**提升层**：工具（锁与检查顺序）／工作流（诊断不阻塞）。触发词：只读检查取写锁、跳过修复、冷校验先做、活写不中断。
+
+## r1581A-5· “缺 token”的报错不要一律叫你重新生成：先探现状，再给非破坏动作（来源：同上 12.8，逐串命中 `missing-token error telling you to run Doctor to generate a token even when the Gateway already has a healthy one` / `directs you to run ` `openclaw dashboard` `for a one-time sign-in link`）
+
+- **★错误提示是有副作用的指令**：把“未认证”一律导向“生成新 token”，在 token 其实健康时会把**可用凭据换掉**，并连带让已配对客户端全部失效——报错文案于是成了故障源。
+- 正确顺序：**① 先探测现状**（token 是否存在、是否有效、属于哪个 profile）；**② 优先给非破坏动作**（一次性签入链接 / 复用现有凭据）；**③ 重建凭据是最后手段**，且要预告“已配对设备需要重新配对”。
+- 判据：任何“让你去重建/重置”的提示，都要先能回答“现状到底坏在哪”。反例：`missing token → regenerate token` 这种一条直线映射。
+- **提升层：工作流（排障顺序：确认→复用→重建）／工具（错误文案分支）**。触发词：missing token、报错文案、一次性签入、凭据重建、排障顺序。
+
+
+## r1582A-3 · 重发安全判定要多路取证，且去重依赖“失败已持久化”；证明不了就保持 pending（来源：docs.openclaw.ai/releases/2026.12.17.md（同上）；逐串命中 `Retries queued messages after WhatsApp reconnects when OpenClaw can confirm nothing went out before the connection dropped` / `It won’t automatically resend a message that may have arrived in whole or in part` / `If a media reply and its text fallback both fail, OpenClaw checks both attempts before deciding whether a retry is safe` / `Reduces duplicate replies after an interrupted send when the channel confirms delivery but OpenClaw cannot clear the reply from the queue` / `The queue must save the failure for this protection to work` / `If the next delivery check is inconclusive, the reply may stay pending` / [#227753] / [#218867]）
+
+- **★重发的前提是“证明未送达”，不是“没有回执”**：原文只在能确认“断线前什么都没发出去”时才重试；**可能已整体或部分到达的，绝不自动重发**。→ 判据：**缺回执≠未送达**，把两者等同就是把副作用做两遍。
+- **★证明要多路取证**：一条消息可能有主路径（媒体回复）与兜底路径（文本 fallback）。原文明确：**两次尝试都要检查**才判“重发是否安全”。只查主路径就重发 ⇒ 兜底那份重复。
+- **★去重的前提是“失败已被持久化”**：原文说频道确认已送达但队列清不掉时会减少重复回复，但**这条保护要求队列把失败存下来**；若失败没落盘，重启后队列里只剩“未知”，去重逻辑失效。
+- **★证明不出来时默认动作＝保持 pending**：原文承认“下次投递检查不确定时，回复可能一直 pending”。→ 判据：**重发错误不可撤回，挂起未发可人工催**——不确定就挂着并把“卡在哪一步”暴露出来。
+- **★与 r1329C-3 的增量（重叠约 45%）**：那条管三态“未发送可重连／已发送不可重放／在途不换注册”；本条补**如何证明“未发送”**（主+兜底两路、失败必须落盘）与**证明不出来时的默认动作**（pending 而非猜一次）。
+- **提升层**：工作流（重发安全判据）／工具（多路投递取证）／可复用 Skill（幂等判定清单）。触发词：重发、重复回复、媒体+文本兜底、双路确认、pending、失败持久化。
+
+## r1584A-3 · 报错要指向真能解决的动作：别让用户为了一个“缺 token”去生成新 token
+
+（来源：docs.openclaw.ai/releases/2026.12.8（Web UI 段，缺失 token 报错指引条）；逐串命中 `missing-token error`／`openclaw dashboard`／`one-time sign-in link`）
+
+- **实证**：Control UI 缺 token 的报错此前让用户跑 Doctor **去生成一个 token**，即使 Gateway 已有健康 token；修法是改指向 `openclaw dashboard` 的**一次性登录链接**。
+- **★判据**：**报错的“下一步”必须是消解根因的最小动作，且不得扩大攻击面**。让用户“再生成一把凭据”是在用扩权代替排障——旧的还在、新的多了一把，问题没解、面变大了。
+- **★两类错误动作**：①**扩权型**（再生成一个 token／再开一个权限／关掉校验）②**绕行型**（换个入口试）。两者都能让提示消失，但都不解决根因，且留下“第二把钥匙”。
+- **★正确姿势**：先判断“是不是已经有了”，有就走**使用已有凭据**的路径（一次性登录链接／复用现有会话）；确实没有才谈生成，并明确“生成会新增一把”。
+- **★自检问法**：照这条提示做完，系统里会多出什么？多出凭据/多出权限/多出开关 → 提示写错了。
+- **提升层**：工具（排障入口）／工作流（错误信息写法）／可复用 Skill（提示三问：能否用已有的、会不会新增秘密、是不是最小动作）。触发词：401、token、Doctor、错误提示。
+## r1585C-2 · 静态资源缺失必须 404，SPA 回退只对导航生效：白屏先查 MIME 与回退规则
+
+（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `custom Control UI builds failing to load because browsers didn’t recognize JavaScript files served by the Gateway` / `serves .mjs files as JavaScript and returns a 404 for missing modules instead of the app’s HTML`）
+
+- **实证**：网关把 `.mjs` 当普通文件吐出（Content-Type 不对），浏览器拒绝执行；缺失的模块又回退成应用 HTML，前端拿到一段 HTML 当 JS 解析，报错点完全指错方向。
+- **★判据：静态服务按扩展名给正确 Content-Type，缺失资源返 404**；SPA 的 index.html 回退只对导航请求（`Accept: text/html` 且非资源扩展名）生效。
+- **★排查顺序（白屏/模块加载失败）**：①响应状态是不是 200（假 200 最坑）②Content-Type 对不对 ③内容是不是 HTML 冒充 JS ④再看构建产物路径。
+- **★假 200 比 404 贵**：404 一眼看出缺文件，200+HTML 会让排查从“文件缺失”偏到“语法错误”，多花几轮。
+- **★验收**：请求一个不存在的 `.mjs`，必须 404 且 body 不是 HTML；请求 `/some/route` 才回 index.html。
+- **提升层**：工具（静态服务语义）／工作流（白屏排查顺序）。触发词：白屏、MIME、Content-Type、.mjs、SPA 回退、假 200、模块 404。
+
+
+## r1587A-4 · worker 停止的报错必须点名丢的是哪把 state lock 与原因（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #224279）；逐串命中 `reporting only that a worker stopped instead of identifying which state lock it lost and why`）
+
+- **“worker stopped” 不是可诊断信息**：只说停了不说丢的哪把锁、为什么丢，排查成本全推给用户。停止事件至少三件：锁名（lock key）／丢失原因（被抢占、租约过期、进程退出）／worker 标识。
+- **报错分两层**：给人一行摘要（哪个 worker 因何停），给机器结构化字段（lock、reason、worker_id）可直接 grep。
+- **判据**：日志出现 worker stopped 时必须同时能查到 lock 名与原因字段；只有泛化一句的按缺陷记。
+- **提升层**：工具（错误契约）／可复用 Skill（报错字段清单）。触发词：worker stopped、state lock、lock lost、无主语报错。
+
+## r1591B-2 · 升级被别的服务挡住时要点名是谁并给恢复指引，不能误报成「数据库迁移失败」（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Identifies the Gateway or node service blocking an update and shows recovery guidance instead of reporting a failed database migration.`）
+
+- **事实**（#208616）：升级被别的 Gateway 或 node 服务挡路时，旧行为只报「数据库迁移失败」；修后点名是哪个服务在挡，并给出恢复指引。
+- **★判据：报错要指向真正的阻塞者**——迁移失败只是症状；先识别占用/挡路的进程，再告诉人怎么解除。报错指向错误的对象，排障时间全花在修数据库上。
+- **提升层**：工具（失败归因）／工作流（升级排障）。触发词：blocking an update、recovery guidance、failed database migration、Gateway/node service。
+
+## r1592A-2 · 命令策略不可用≠待你批准：报清是哪一步超时（get=读策略 / commit=最终授权）；不确定的提交不自动重试（来源：openclaw releases 2026.12.15 §Native Apps（PR #224294）；逐串命中 `command policy is unavailable rather than asking for approval / a `get` timeout concerns the policy read and a `commit` timeout concerns final authorization / does not automatically retry an uncertain submission / check whether the command ran before trying again`）
+
+- **事实**（#224294）：Mac 节点现在会在「命令策略不可用」时直说，而不是弹审批；审批超时会指出是哪一步超时；连不上伴随 App 时给出带正确 profile 的启动法。提交之后回包丢了或超时，先查命令是否已经跑了再重试。技术细节：策略拒绝（policy denial）= 命令没启动；`get` 超时是「读策略」超时，`commit` 超时是「最终授权」超时；Mac 不自动重试不确定的提交。
+- **★判据：报错的第一件事是把「不可用 / 等批准 / 已拒绝 / 超时」四种状态分开**——策略读不到时弹审批是在问一个没人能答的问题；两种超时混着报就不知道回滚还是等；不确定是否已执行的提交自动重试 = 可能双发。
+- **提升层**：工作流（审批/策略错误语义）。触发词：command policy is unavailable、policy denial、get timeout 读策略、commit timeout 最终授权、uncertain submission 不自动重试。
+
+## r1593C-6 · worktree 缺失应在模型运行前拦截：报缺失/退役/不匹配而非文件路径错误；先恢复工作区再重试，暂停过的另行启用（来源：openclaw releases 2026.12.15 §Automations and Scheduling（#220840）；逐串命中 `When a missing managed worktree stops an automation before the model runs, run history now says the worktree may be missing, retired, or mismatched instead of showing a file path error / Restore a missing workspace before retrying. If the automation was paused, re-enable it separately`）
+
+- **事实**（#220840）：受管 worktree 缺失导致自动化**在模型运行之前**停下时，run history 现在会说 worktree **可能缺失、已退役或不匹配**，而不是只显示一个文件路径错误；恢复：**先恢复缺失的 workspace 再重试**；如果自动化已被暂停，要**另行重新启用**。
+- **★判据：定位缺失类故障要先给「状态判断」而不是原始路径报错**——① 错误文案列可能状态（missing / retired / mismatched），比一句 ENOENT 更可操作；② 恢复动作分两步：补回工作区 → 重试；③ 「暂停」是独立开关，恢复工作区不会自动解除暂停。
+- **提升层**：工作流（故障归因与恢复步骤）/ 可复用 Skill（报错可操作化）。触发词：missing managed worktree、missing / retired / mismatched、instead of showing a file path error、Restore a missing workspace before retrying、re-enable it separately。
+
+## r1594A-4 · SQLite 报损坏阻止启动时先保现场：保留库与 -wal/-shm 再尝试恢复（来源：openclaw releases 2026.12.15 §Updates and Maintenance（PR #223221）；逐串命中 `preserve the database and any `-wal` and `-shm` files before attempting recovery`）
+
+- **事实**（#223221）：当 SQLite 报告损坏并因此无法启动时，Gateway 明确提示：**先保留数据库及任何 `-wal`、`-shm` 文件**，再尝试恢复。
+- **★判据：故障现场先封存，再谈修复**——① `-wal`（预写日志）与 `-shm`（共享内存索引）是恢复时能重放的关键证据，删掉或草率重建可能把可救的数据变成不可救；② 顺序是「保留原件 → 在副本上试恢复」，不是原地动手；③ 报错文案要把这个动作写出来，不能只报 corrupt 就完事。
+- **提升层**：工作流（故障现场保全）/ 工具（SQLite 恢复）。触发词：SQLite reports corruption、preserve the database、-wal、-shm、before attempting recovery。
+
+## r1594B-6 · 例行警告只记日志不打断对话；带指引的警告、重试状态与最终失败照常显示（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222772 / #222816）；逐串命中 `logs routine warnings about missing model metadata or an automatic switch from WebSockets to HTTPS instead of interrupting chat / warnings with extra guidance, retry status and final failures`）
+
+- **事实**（#222772/#222816）：Codex 现在把「缺模型元数据」「自动从 WebSocket 切到 HTTPS」这类**例行警告写入日志**，不再打断聊天；而**带额外指引的警告、重试状态和最终失败**仍然展示给用户。
+- **★判据：告警分级按「用户要不要行动」**——① 例行噪音（无动作可做）→ 落日志，不进对话流；② 有指引的警告、重试进度、最终失败 → 必须可见；③ 别把「降噪」做成「静音」，也别把所有警告都弹到用户面前。
+- **提升层**：工作流（告警分级）/ 可复用 Skill（日志面 vs 对话面）。触发词：logs routine warnings、instead of interrupting chat、warnings with extra guidance、retry status and final failures。
+
+## r1594C-6 · 连接失败要按原因给恢复步骤，不要一句通用失败（来源：openclaw releases 2026.12.15 §Other Bug Fixes（PR #215742）；逐串命中 `shows recovery steps instead of a generic failure for missing sessions, unsupported short links, missing device credentials, sign-in proxy errors and unreachable Gateways`）
+
+- **事实**（#215742）：`openclaw attach` 对**会话不存在、短链不支持、设备凭据缺失、登录代理出错、Gateway 不可达**等不同原因，分别给出**恢复步骤**，而不是一句通用失败。
+- **★判据：报错的价值在于「下一步做什么」**——① 先把失败按可区分的原因分型；② 每一型配一条能走通的恢复动作（重建会话/换链接/补凭据/修代理/查网关）；③ 通用 "failed" 等于把诊断又推回给人。
+- **提升层**：工具（错误诊断）/ 可复用 Skill（分型恢复话术）。触发词：shows recovery steps instead of a generic failure、missing sessions、unsupported short links、missing device credentials、sign-in proxy errors、unreachable Gateways。
+
+## r1598A-2 · 代码执行报错要三件套：短摘录+脱字符定位、附部分输出、说明工具是否可能已执行（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #222969）；逐串命中 `Points agents to syntax errors in Code Mode with a short excerpt and a caret / Failure messages include any partial output and say whether tools may have run`）
+
+- **事实**（#222969）：Code Mode（让 agent 写 JavaScript 调工具的模式）的语法错误提示改为：**短摘录 + 脱字符（caret）指到出错处**；失败消息还要**带上已产生的部分输出**，并**明说工具是否可能已经运行过**。
+- **★判据：给 agent 的失败消息要能直接支撑下一步决策**——① 定位：摘录 + caret 让人不必重读全文就能改；② 已产出：有部分输出就交出来，别丢；③ **副作用声明**：代码是边解析边执行还是全解析后才执行，决定重试会不会重复动作——**说不清有没有跑过工具，就明说「可能已运行」**，让 agent 先查再重试（同 r1598A-4）。
+- **★反面**：只回一句 SyntaxError，或把整段堆栈甩回来——agent 要么盲改、要么不查副作用直接重跑。
+- **提升层**：工具（错误消息格式）/ 工作流（失败后的核查顺序）。触发词：short excerpt and a caret、partial output、whether tools may have run、syntax error。
+
+## r1599C-2 · 进度更新被误判成最终答复：卡在重复空白时重试只从已保存结果续跑一次（来源：openclaw releases 2026.12.12 §Models and Providers（PR #215777）；逐串命中 `Fixes progress updates being mistaken for a final answer when a tool request stalls on repeated whitespace.` / `With retries enabled, eligible runs can continue once from saved results without repeating completed actions.`）
+
+- **事实**（#215777）：工具请求因重复空白卡住时，进度更新会被误判成最终答案；修复后不再误判。启用重试时，符合条件的 run 可从**已保存结果续跑一次**，且不重复已完成动作。
+- **★判据：进度消息≠最终答复**——① 判定最终答复要基于结构化完成事件或有效内容，不能见一段输出就收尾；② 卡顿重试只从已保存结果续跑一次，不重放已完成工具调用；③ 续跑前核对保存到哪一步，缺失的前置步骤才补跑。
+- **★反面**：把 repeated whitespace 的进度更新当答案，用户拿到空壳「完成」，真正的结果后面被丢。
+- **提升层**：工具（流式判定）/ 工作流（断点续跑）。触发词：progress updates、mistaken for a final answer、repeated whitespace、continue once from saved results。
+
+## r1601B-5 · 发布后真实用户的运行记录去 Logs 找，Run History 的 Result 页签仅 Workflow 有（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/debug/history-and-logs.md；逐串命中 `For Run History from live users after publishing` / `Only available for Workflow applications`）
+
+- **事实**（Dify Run History .md 原文）：**发布后真实用户的运行记录要到 Logs 查**，不在 Studio 的 Run History；Run History 的 **Result** 页签**仅 Workflow 应用可用**。Result/Detail/Tracing 分工与 `Last run` 见 r990C-2，本条只记日志入口分流与 Result 适用面。
+- **★判据：先按“谁的运行”选日志面，再看页签**——① 自己测试的草稿运行看 Run History；② 线上用户报障直接去 Logs 搜，别在 Studio Run History 翻不到就判没跑；③ Chatflow/聊天类没有 Result 页签属正常，输出看 Detail/日志；Result 失败时错误也在这（Workflow）。
+- **★反面**：把 Run History 翻到底找不到线上用户请求当证据说“没执行”；或在 Chatflow 里找 Result 页签耗时间。
+- **提升层**：工具（日志入口分流）／工作流（线上排障取证）。触发词：Run History vs Logs、live users after publishing、Result only Workflow、线上日志在哪、Chatflow 无 Result。
+## r1601C-8 · X-Trace-Session-Id 会顶掉 gen_ai.session.id：打了标的会话再用 conversation ID 查不到，Agent 忽略该头（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `so a tagged conversation can no longer be found by its conversation ID` / `Agents ignore this header` / `Agents need a service name of their own` / `If several apps share a name, filter on`）
+
+- **事实**（Dify OTel .md 原文）：通过 API 启动运行时传 `X-Trace-Session-Id`，Dify 会把它写进 `gen_ai.session.id` 取代原会话/运行 ID，因此**打了标的会话再也无法用 conversation ID 查到**；**Agent 忽略这个 header**。另外 Agent 必须单独设 Service name——它的 span 带的 app ID 与 Agent URL 里的 app ID 不同；多个 app 重名时用 `dify.app_id` 过滤。
+- **★判据：查 trace 前先确认“你标了什么键”**——① 用 `X-Trace-Session-Id` 就别再拿 conversation ID 当检索词，直接用你传的业务 ID；② Agent 的 trace 用专属 Service name 或 Agent 运行 ID 找，不要用 URL 的 app ID；③ 多应用共用 Service name 时在过滤条件补 `dify.app_id`。
+- **★反面**：排查时拿对话 ID 在已传自定义 session header 的 app 里搜不到，误以为 trace 丢了；给 Agent 传 header 以为能打标，实际被忽略。
+- **提升层**：工具（trace 检索键）／工作流（可观测标识一致性）。触发词：X-Trace-Session-Id、gen_ai.session.id、conversation ID、Agents ignore this header、agent service name、dify.app_id。
+
+## r1601C-9 · 按 error status 筛 span 会捞出已被 Error Handling 接住的步骤：run 可能最终仍成功（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `The filter also finds steps whose error the node's` / `setting caught, so some of these runs went on to finish`）
+
+- **事实**（Dify OTel .md 原文）：按 error status 过滤 span 能找到失败步骤并读 status message 得错误文本；但该过滤**也会命中被节点 Error Handling 设置接住的步骤**，所以其中一些 run 最终还是完成了。
+- **★判据：error span ≠ 失败的 run**——① 统计失败率要用 run 的最终状态，不要数 error span 条数；② 但被接住的 error span 是隐性失败信号（降级/重试/兜底），应单独作为质量告警；③ 读错误内容看每个 span 的 status message，不要只看 run 汇总。
+- **★反面**：看到一堆 error span 就报“运行大量失败”，实际错误都被 Error Handling 接住并成功交付；或反过来忽略被接住的错误，掩盖频繁降级。
+- **提升层**：工作流（可观测判读）／工具（错误 span 语义）。触发词：error status span、Error Handling caught、runs went on to finish、error span 不等于失败。
+
+## r1601C-11 · OTel 端点故障：连接失败重试约 5 分钟（Agent 约 10 分钟），拒绝/超 30 秒或发送后断连直接丢弃（来源：Dify docs 2026-12-25 r1601-C 实拉 https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-opentelemetry.md；逐串命中 `Dify keeps trying for about five minutes` / `about 10 minutes for` / `Dify drops a trace without trying again in two common cases` / `or the connection breaks after Dify sent the trace` / `enter the headers again even if they're the same, and save` / `raise the endpoint's request size limit`）
+
+- **事实**（Dify OTel .md 原文）：Dify 连不上端点或端点报过载/故障时，会继续重试约 **5 分钟**（**Agent 运行约 10 分钟**）。故障期间可改 Endpoint 指向 standby，**必须重新输入 headers（即使相同）并保存**，下一次重试就走新端点；在途 Agent 不跟随。两种常见情况**直接丢弃不再重试**：① 端点因其他原因拒绝（路径错、凭证被拒、尺寸不接受）；② 端点超过 **30 秒**未响应，或 Dify 发出后连接断开。后一种应给后端加前置 Collector 快速应答，或调高请求体大小限制。
+- **★判据：区分“重试窗口内可救”与“立刻丢”**——① 端点宕机有 5/10 分钟切换 standby 窗口，但改端点后别忘重填 headers；② 4xx 类拒绝、>30 秒慢响应或发送后断连不会重试，修复路径/凭证/大小/前置 Collector 才是正解；③ 排“trace 慢/丢”先看后端响应时间和连接行为，不只看网络连通。
+- **★反面**：把后端答得慢（>30 秒）当网络抖动等重试，实际 trace 已被丢弃；切 standby 时只改 URL 没重填 headers，继续认证失败。
+- **提升层**：工作流（可观测容错）／工具（重试与丢弃边界）。触发词：OTel retry five minutes、Agent 10 minutes、30 seconds drop、without trying again、standby endpoint headers。
+
+## r1602A-2 · 带 `X-Trace-Id` 调用 API：根 run ID 是派生值不是传入原值；原值只在 `external_trace_id` metadata 里，子 run ID 永远派生（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/monitor/integrations/integrate-langsmith.md` 19,180B `2b6462caa054`；逐串命中 `Without X-Trace-Id, the root run ID is the workflow run ID in Workflow apps and the message ID in all other app types` / `root run IDs are derived instead, and the supplied ID is retained in the external_trace_id metadata` / `Child run IDs are always derived` / `A parent_run_id refers to the parent's exported run ID`；双键来源+Dify X-Trace-Id root run 0）
+- **★不传头的默认根 ID 按应用类型分**：Workflow 应用根 run ID = `workflow_run_id`；其他所有应用类型 = `message_id`（Chatflow 等）。→ 判据：外部日志按 message_id 关联不到 Workflow 的根节点，先看应用类型。
+- **★传了 `X-Trace-Id` 反而不能按原值搜 run ID**：对 Chatflow/Workflow 走 API 并带 `X-Trace-Id` 时，根 run ID **改为派生**，供应商保留你传入的 ID 在 `external_trace_id` metadata；子 run ID **永远派生**。→ 判据：拿网关的 X-Trace-Id 去搜 `id` 必空，先查 `external_trace_id`。
+- **★父子关系也只认导出 ID**：`parent_run_id` 指向父级的**导出 run ID**，不是 Dify 内部的原始节点 ID——跨平台拼树要先转换。
+- **提升层**：工具（trace 关联字段语义）／工作流（跨系统日志对账）。触发词：X-Trace-Id、workflow_run_id vs message_id、external_trace_id、child run IDs derived、parent_run_id exported ID。
+
+## r1602A-3 · 新 Agent 的 trace 拓扑换了：UUIDv7 根 ID、`Agent attempt N` 替代普通 `llm` span，且 moderation/suggested-question/naming 单独记录被省略（来源：Dify docs 2026-12-25 r1602-A 实拉 LangSmith `.../integrate-langsmith.md` 19,180B `2b6462caa054` 与 Opik `.../integrate-opik.md` 16,751B `852073ce9a86`；逐串命中 `traces use a new UUIDv7 trace ID` / `retained as dify.source.id and dify.tracing.run_id attributes` / `spans named Agent attempt 1, Agent attempt 2, and so on, with the internal model and tool calls, replace the ordinary llm span when Capture Agent internals is on` / `Separate moderation, suggested-question, and naming records are omitted for collected runs`；双键来源+Dify Agent attempt spans 0）
+- **★新 Agent（新 Agent app 或含新 Agent 节点的 workflow）用 UUIDv7 trace ID**，Dify 源 ID 与 tracing-run ID 保留为属性 `dify.source.id` / `dify.tracing.run_id`——旧版按数字 trace ID 或旧字段查不到，改查这两个属性。
+- **★开 Capture Agent internals 后，普通 `llm` span 被 `Agent attempt 1/2…` 替代**：每次 attempt 的 span 里带内部 model/tool 调用。→ 判据：trace 里没有 `llm` span 不等于没调模型，按 `Agent attempt N` 查每轮重试与内部工具。
+- **★单独记录会被省略**：moderation、suggested-question、naming 的独立记录对 collected runs 不导出；找不到这三类记录是设计行为，不代表功能没触发。
+- **判重**：与 r1601C-10（两个采集开关决定内容/内部调用）重叠约 25%，本条增量是 trace ID 形态、属性键与 span 改名/记录省略。**提升层**：工具（新 Agent trace 拓扑）／工作流（排障定位）。触发词：UUIDv7 trace、dify.source.id、dify.tracing.run_id、Agent attempt 1、moderation omitted、suggested-question naming omitted。
+
 ## r1603A-5 · 外部 Agent 等待上限 1–60 分钟默认 10：三种超时动作的副作用与确认边界，未确认停止不重试且节点失败（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `External agent wait limit` / `set how long the node waits for the agent, from 1 to 60 minutes` / `End waiting` / `Request cancellation` / `Cancel and retry`）
 - **★External agent wait limit 可配 1–60 分钟，默认 10 分钟**，超时三选一：**End waiting** = 节点停止等待，但对方 Agent 可能继续跑（适合就算跑完也无副作用）；**Request cancellation** = 请求对方停并最多等 **30 秒**确认，等不到节点失败、且对方可能仍在跑（副作用场景用）；**Cancel and retry** = 对方确认停止后才重发任务，最多到 Max retries，**原动作与计费可能重复一次**；对方无法确认停止就不重试、节点失败。
 - **★手动停止只是发取消请求，不是强杀**：手动 stop run 也会请求 Agent 停，停不了的 Agent 会继续跑；有写数据/计费副作用时须去 Agent 所在端强制取消。

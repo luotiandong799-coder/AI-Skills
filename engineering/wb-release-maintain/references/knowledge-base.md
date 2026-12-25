@@ -4262,6 +4262,150 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★证据缺失/无效就算失败**，不因命令退出码为 0 放行；读不到在线版本等于未验证。
 - **提升层**：工作流（发布后核验）／工具（版本与构建号比对）。触发词：发布核验、update 回执、build-info、在线版本、回滚验证、old build still serving。
 
+## r1572B-4 · 换"谁负责更新"之前，先钉住 profile 与版本（来源：docs.openclaw.ai `platforms/mac/switch-to-npm`，685 词，2026-12-24 r1572B 一手实拉；逐串命中 `In every terminal you use for these steps, including rollback, first run export OPENCLAW_PROFILE=default` / `openclaw can select whichever profile installed the app's terminal command` / `Removing the LaunchAgent drops its environment` / `Step 4 installs that exact version so the npm CLI can read your existing state. Stop if the command can't verify the version` / `openclaw update refuses with Managed by OpenClaw.app`）
+- **★每个终端先钉 profile**：不 `export OPENCLAW_PROFILE` 就可能**选中"当初装 App 时"那个 profile**，后续所有命令打在错的状态目录上。这条对回滚同样成立。
+- **★服务单元被删会带走它的环境**：卸载 LaunchAgent 会**丢掉只存在于该 unit 里的环境变量**，必须先把这类设置搬进配置或 `<state>/.env`。
+- **★新装版本＝旧版实测版本**：先 `gateway status --deep --require-rpc` 读出**当前网关版本**，**装同一个版本**让新 CLI 能读懂既有状态；**读不出版本就停手**，不要"装最新再说"。
+- **★旧发布目录不搬走，接管就不生效**：`<state>/git-install` 留着时，`gateway install` 会把新服务**重新挂回 App 的发布目录**，`update` 则直接拒绝并回 `Managed by OpenClaw.app`。要么 `mv` 到旁边，要么放弃接管。
+- **判重**：`OPENCLAW_PROFILE` 3 处均为"清理作用域"语境 · `Managed by OpenClaw.app` 0 命中 · `require-rpc` 1 处（诊断命令用法）· `LaunchAgent 环境` 0 命中。重叠约 15%。**提升层**：工作流（更新通道接管顺序）／可复用 Skill（"换管理者先对齐版本与 profile"）。
+- 触发词：OPENCLAW_PROFILE 每终端、LaunchAgent 丢环境、装同版本、git-install 不搬走、Managed by OpenClaw.app。
+
+## r1572B-4 · 换"谁负责更新"之前，先钉住 profile 与版本（来源：docs.openclaw.ai `platforms/mac/switch-to-npm`，685 词，2026-12-24 r1572B 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572B-4。要点：每个终端先 `export OPENCLAW_PROFILE`（否则可能选中"装 App 时"的 profile）；卸 LaunchAgent 会丢它独有的环境，先搬进配置/`.env`；`gateway status --deep --require-rpc` 读出当前版本并**装同一版本**，读不出就停手；`<state>/git-install` 不搬走则 `gateway install` 会把服务挂回 App 发布目录、`update` 直接拒（`Managed by OpenClaw.app`）。**提升层**：工作流（更新通道接管）／可复用 Skill（换管理者先对齐版本与 profile）。触发词：OPENCLAW_PROFILE、LaunchAgent 丢环境、装同版本、git-install。
+
+## r1573B-2 · 卡住的更新要先解租约再重试；回退要"备份 + 对应构建"成对留（来源：docs.openclaw.ai `releases/2026.11.5`（217,949 词）与 `releases/2026.10.3`（2,750 词），2026-12-24 r1573B 一手实拉；逐串命中 `Keep a verified pre-upgrade backup and its matching build when you need the option to return to an older release` / `blocked updates falsely reporting that another update is already running when a failed or cancelled updater still holds installation custody, naming the lease holder and repair steps instead` / `Updates can clear eligible leftover recovery work and archive completed update records that previously blocked the next upgrade` / `Already-blocked older updaters need the manual installation or recovery first step; an independent recovery helper can preserve the completed record and unblock the original updater` / `Doctor can remove an eligible abandoned npm updater copy that prevents the next update` / `Keep the recovery journal and its permissions intact` / `Keep the whole build directory together`）
+- **★"另一个更新正在运行"多半是假象：真因是残留租约**：失败或被取消的 updater **仍持有安装租约**，系统就报"已有更新在跑"。新版本的正确做法是**指名租约持有者并给修复步骤**。判据：**看到"已在运行"先查持有者，不要等它自己结束**。
+- **★解卡要在"受影响的那个安装"里做**：等 updater 工作进程结束 → 在**出问题的安装目录**执行 `doctor --fix` 清掉废弃的 updater 副本 → 再重试；**恢复日志与它的权限必须原样保留**（那是证据，也是下次的钥匙）。
+- **★老版本被卡住时：先手动装/先走恢复，再谈自动**：已卡死的旧 updater 需要**手动安装或恢复的第一步**；独立恢复 helper 的作用是**保住"已完成"记录**再放行原 updater——不是重置一切。
+- **★能自动清的只有"合格残留"**：符合条件的残留恢复工作与已完成更新记录可以归档/清理，但**"合格"是前置条件**，不是"看到就删"。
+- **★回退的资产是"一对"：可验证备份 + 与之匹配的构建**：只有备份没有对应构建，回到旧版本这一步仍然做不到；**整个构建目录要整份保留**，缺服务运行时检查的旧产物需要**重建**。
+- **判重**：`matching build` 0 · `installation custody` 0 · `recovery journal` 0（本库）· `lease` 仅泛用。与 §r1573A-1（升级前体检与拒装）、§r1572B-4（换更新负责人前先钉 profile）分工：A-1 管"要不要升"，本条管"卡住怎么解、怎么回退"。重叠约 25%。**提升层**：工具（解卡命令面）／工作流。
+- 触发词：已在运行是假象、租约持有者、doctor --fix 清 updater、保留恢复日志、备份配构建、构建目录整体保留。
+## §r1574C-3 · 恢复选档三序：先规范化路径、再按元数据筛、最后才哈希；守卫检查不许每次全量复制（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `selecting the wrong archive on POSIX systems when the archive path contains a symlinked directory followed by ..` / `hashing unrelated or incomplete retained recovery captures before rejecting them, saving disk I/O on large databases` / `avoiding 12 redundant full-database copies and main-thread pauses per update` / `extending the timeout to 20 minutes, during which a managed Gateway may stay stopped`；全文见 `references/knowledge-base.md` §r1574C-3，本行仅留路由）
+- 要点：① 归档路径先 **realpath 规范化再比较**——符号链接目录后跟 `..` 会解析到别处，选错归档；② 候选**先按元数据筛掉不相关/不完整的，再算哈希**（大库上省大量 IO），但最终选中的那个必须完整校验；③ 守卫/体检类检查**不许每次整库复制**（一次更新里 12 次全量拷贝 + 主线程停顿），改成只读快照或增量；④ 慢存储上的超时预算要按"**期间服务可能一直停着**"来给，而不是按正常 I/O 估。**提升层**：工具（路径规范化与筛选顺序）／工作流（恢复与体检成本）。触发词：symlink 加 ..、选错归档、先筛后哈希、守卫全量复制、停服窗口超时。
+## §r1575B-4 · 换包前先查"谁占着要改的库"：迁移会被阻塞就停手并点名 PID（来源：docs.openclaw.ai `releases/2026.11.13`，14,006 词，2026-12-24 r1575B 一手实拉；逐串命中 `Stops openclaw update before replacing the package when an unmanaged running Gateway would block a required database migration` / `showing the pending schema changes and Gateway PID so you can stop it first`；全文见 `references/knowledge-base.md` §r1575B-4，本行仅留路由）
+- 要点：① 升级含 schema 迁移时，**先探有没有未受管进程占着那个库**；② 会阻塞就在**替换包之前停手**，并报出待执行变更与占用 PID，让人先停；③ 不能"先换包再看能不能迁"——换完迁不动，回退面更大。判据：升级前问"这次迁移谁会让路"。**提升层**：工作流（升级前置探测）／工具（占用者识别）。触发词：迁移前探占用、unmanaged Gateway、停手点名 PID。
+
+## §r1575C-2 · 换进程先交还状态句柄；启动先结算未完成升级计划（全文见 `references/knowledge-base.md` §r1575C-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `releasing database custody before starting the replacement process` / `settling pending upgrade plans before loading config` / `If an interrupted upgrade plan is invalid or unreadable, Gateway startup refuses to proceed and preserves the plan file for recovery`）：更新/重启换进程前的动作顺序固定为「**先交还 SQLite 状态句柄，再起新进程**」，带着句柄启动替换进程会互相锁死；启动顺序固定为「**先结算未完成的升级计划，再加载配置**」——否则读到旧元数据或跳过恢复；计划文件非法/不可读时**拒绝启动并保留计划文件**，不许"跳过继续跑"。判据：任何"换进程"与"读配置"的动作，前面都必须有一个"先清未结算事务"的步骤。**提升层：工作流（启动与交接时序）**。
+
+## §r1576A-2 · 升级失败回滚要保住"已迁走的数据"与"原文件可再导入"（全文见 `references/knowledge-base.md` §r1576A-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.19`，11,782 词，2026-12-24 r1576A 一手实拉；逐串命中 `Keeps existing chats available after a failed update rolls back, even if OpenClaw had already started moving them to the new database` / `OpenClaw keeps the original chat files available for another import if you restart or retry the update`）：回滚的目标不是"回到旧版本"，而是"**旧数据仍可读、且原文件还在，能再导一次**"。半迁移状态最常见的事故是：新库写了一半、旧索引已删，回滚后两边都不完整。判据：迁移类升级先保证「原文件只读副本」在回滚窗口内不删；回滚验收要能打开升级前的历史，而不是只看进程起来了。**提升层：工作流（升级/回滚时序）**。
+
+## §r1576C-2 · 预演 exit 0 也可能"不可升级"：必须读结构化失败清单（全文见 `references/knowledge-base.md` §r1576C-2，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `Lists database compatibility problems and invalid or unreadable settings in the JSON failure list when they would block an update. A preview can still exit successfully, so check that list in your automation` / `Inspect failures in openclaw update --dry-run --json for database-schema-preflight , invalid-config and config-read-failed`）：`--dry-run` 成功退出只说明"预演跑完了"，不说明"能升"。判据：自动化里必须解析 JSON 的 failures 数组，按三类硬失败分别处理——**库结构预检**（不可逆的 schema 迁移）、**配置非法**（读不懂的字段）、**配置读不出**（权限/IO）；只有清单为空才算可升。**提升层：输出校验（预演判据）／工作流（升级门禁）**。
+
+## §r1577A-3 · 步骤成功不等于已激活：维护动作跑完只证明"做过了"（全文见 `references/knowledge-base.md` §r1577A-3，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.16`，8,511 词，2026-12-24 r1577A 一手实拉；逐串命中 `A successful plugin maintenance step alone does not establish activation` / `The summary may be omitted if the report exceeds its size limit` / `Rerunning the Linux npm installer now switches a running managed Gateway to the newer release when that release supports staging. Stopped Gateways stay stopped until you start them` / `The installer verifies the running build`）：安装/构建/校验任一步成功，都只说明那一步做完了。判据——**① 激活是独立状态**，必须单独验证运行中的构建（读版本/健康检查），不能由前置步骤的成功推断；**② 报告可能因为超长被省略**，摘要缺失不是"全都好"，缺证据就按未验证处理；**③ 装完不等于在跑**——已停止的服务保持停止，要显式启动。**提升层：输出校验（激活证据）／工作流（升级收尾）**。
+
+## §r1577C-1 · 清理旧版本前先查"谁还指着它"，而新保护要重启后才生效（全文见 `references/knowledge-base.md` §r1577C-1，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.14`，313,330 B / 2,877 词，2026-12-24 r1577C 一手实拉；逐串命中 `Keeps update cleanup from deleting a release that a node host, its supervisor, or a terminal session still uses` / `Restart older processes on the updated release to get this protection`）：旧版本目录不是"升级完就是垃圾"。判据——**① 删除前枚举占用者**（节点宿主、监督进程、仍开着的终端会话）任一在用即保留；**② 保护机制自身也要激活**：旧进程跑的是旧代码，重启到新版之前那条保护根本不存在，所以"已升级"不等于"清理安全"；**③ 收尾顺序是先重启占用者、再清旧版**。**提升层：工作流（升级收尾顺序）／工具（占用者枚举）**。
+
+## r1578A-1 · 升级/重装的结局是四态机，「不确定」不是失败、取消也不是原子回滚
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.13`（3,300 词，2026-12-24 r1578A 一手实拉）；逐串命中 `Explains in chat whether an update finished, failed or rolled back. If the outcome is uncertain, check Settings → Updates before trying again` / `Client developers must handle refusals that arrive before an update gets an ID` / `The update.run response still requires runId` / `Check for null before using it when no run was created` / `Cancels a pending update when you reselect the running version` / `If cleanup fails, the other version may still start on restart even if the update appears interrupted` / `Blocks a prepared update if OpenClaw detects another managed Gateway running directly from the same release folder` / `The update preview names the Gateway to stop before retrying`）：升级类动作只有四种结局——**完成 / 失败 / 已回滚 / 不确定**，"不确定"不是失败的近义词，它是"证据不足以下结论"。判据——**① 不确定时先查状态位再动手**：面板/状态文件里已有权威结论时，重试是二次启动而不是修复，会把可回滚状态变成半套；**② 拒绝可能先于任务 ID 到达**：调用方要先判 `runId` 是否为空再使用返回值，"还没建任务就拒绝"是合法路径不是异常；**③ 取消 ≠ 原子回滚**：重选当前版本只会取消待处理更新，清理失败的残留仍可能在下次重启时把另一版本顶上来——所以取消后要独立核实"现在跑的是哪个版本"，不能以"已取消"结案；**④ 同一目录不得双实例并行**：发现另一个受管实例直接从同一 release 目录运行时，正确动作是阻断并指名要停哪个，而不是硬升。反例：把 uncertain 当 failed 直接重试，或取消后不复核运行版本。**提升层：工作流（升级状态机）／工具（版本与实例身份核验）**。触发词：更新结果不确定、rolled back、runId 为空、拒绝先到、取消待处理更新、同目录双实例。
+
+## r1579A-1 · 恢复/回滚时“库+诊断日志”必须成对搬（docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.18`，46,131 词，2026-12-24 r1579A 一手实拉；逐串命中 `keep the database and its matching private log directory together` / `export newer diagnostics and restore your pre-upgrade backup to a fresh location` / `A crash can lose recent diagnostics even after a turn finishes` / `Keep a pre-upgrade backup because older versions cannot read these logs`）：诊断日志拆成独立文件后，"库"不再是一个文件而是一个**集合**（库 + 匹配的私有日志目录）。判据——**① 成对搬**：只搬库，恢复后当轮诊断读不到；只搬日志，日志会挂到别的库上；**② 顺序固定**：停服务 → 取当前快照 → 导出更新的诊断 → 把升级前备份恢复到**新位置**，顺序反了就是拿新日志配旧库；**③ 日志不是事后可补的**——崩溃会丢最近诊断，即使那一轮已经跑完，所以升级前必须先留备份；**④ 老版本读不了新格式日志**，回滚前先把新诊断导出留存。反例：升级后把 state 目录整体覆盖回去，库回来了、日志与新库对不上。**提升层：工作流（备份/回滚配对与顺序）／工具（诊断目录定位）**。触发词：成对备份、库与日志、回滚顺序、升级前备份、诊断丢失。
+
+## r1579C-5 · 代码降级不回退配置迁移（docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `configuration changes are not reversed automatically by a code downgrade`）：--fix 类工具会**就地改配置、迁移数据**；把代码降级后，配置仍是新格式，二者不配套就会出“程序在跑、行为不对”。判据——**① 回滚清单分三层**：代码 / 数据 / 配置，各有版本与回滚步骤；**② 回滚前先导出配置 diff**，否则无法分辨哪些字段是 --fix 改的；**③ “程序起来了但行为不对”先查配置版本**，不要继续降级；**④ 升级前留一份配置快照**，与数据快照同批。反例：降级后旧版读到新配置字段，静默用默认值覆盖用户设置。**提升层：工作流（回滚分层）／工具（配置快照）**。触发词：doctor --fix、配置不回退、三层回滚、配置快照。
+
+## r1584A-2 · 重装/更新不许动用户的本地分支与未推送提交：用 detached checkout 取远端 commit
+
+（来源：docs.openclaw.ai/releases/2026.12.8（Updates and Maintenance 段，Git 重装与 marker 校验两条）；逐串命中 `resetting the local branch`／`unpushed commits`／`.openclaw-launcher`）
+
+- **实证**：Bash Git 重装到**非 main 的命名分支**时，此前会**重置本地分支并丢弃未推送提交的引用**；修法是**用 fetched remote commit 的 detached checkout**，本地分支与未推送提交保持不动。同版还修了“未被跟踪的 `.openclaw-launcher` 标记文件会阻止精确 commit 重装”，而**真正的 tracked 改动与其他未跟踪改动仍然阻止**。
+- **★判据**：**工具性重装只应改“要装的东西”，不应改“用户的工作状态”**。分支指针、未推送提交、工作区改动都是用户资产；重装脚本没有资格动它们。
+- **★手法**：拿远端确切 commit 做 **detached checkout**——既装到目标版本，又不动任何本地引用。比起 “checkout 分支 + reset”，它把破坏面从“分支历史”缩小到“工作树”。
+- **★白名单式校验**：干扰检查要**按“是否影响目标”分级**：自己生成的 marker（`.openclaw-launcher`）不阻止；真实 tracked 改动与他人未跟踪文件仍然阻止。**白名单必须窄到具体文件名**，不能“看着像生成物就放行”。
+- **★自检**：操作前后各记录 `git rev-parse --abbrev-ref HEAD`、`git status --porcelain`、`git log @{u}..`，三者不变才算没动用户状态。
+- **提升层**：工具（detached 安装路径）／工作流（重装前后状态核对）／可复用 Skill（重装三不动：分支、未推送、工作树）。触发词：reinstall、update、reset --hard、detached。
+## r1585C-5 · 发布目标不得被工作区可写配置重定向：目标地址属于发布方，不属于仓库
+
+（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Security and Privacy 段；逐串命中 `Blocks workspace Git settings that could redirect Gateway publishing to a different GitHub destination` / `Publishing now requires HTTPS`）
+
+- **实证**：工作区的 Git 配置能把发布指向另一个 GitHub 目标——等于让“被发布的内容”决定“发布到哪里”。
+- **★判据：发布/外发的目标地址属于发布方配置，仓库内可写文件不得覆盖**；必要时只允许在受控层（受保护配置/环境变量）设定。
+- **★传输必须 HTTPS**：明文或可被改写的协议等于把内容交给中间人；普通命名远端（含企业版）照常可用，被禁的是重定向能力。
+- **★与“目标选定即冻结”配合**：一次发布流程内目标只解析一次并留证，中途重读配置等于给重定向留窗口。
+- **★验收**：在仓库配置里写一个伪造的发布远端，发布流程必须忽略它并在日志里说明“已忽略工作区级目标”。
+- **提升层**：工作流（发布目标归属）／工具（配置层级与协议约束）。触发词：发布重定向、工作区 Git 配置、目标归属、HTTPS、发布方配置、忽略工作区级目标。
+
+
+## r1588C-2 · 升级前的兼容性检查分两档：已知读不了你的库就拦，兼容性未知就要求先备份（来源：openclaw releases 2026.12.20 §Updates and Maintenance；逐串命中 `Blocks an extended-stable update if the selected version is known to be unable to read your database. / If an older package lacks update support and its compatibility is unknown, OpenClaw recommends a backup in`）
+
+- **两档处置，不是一个布尔**：选中的版本**已知**读不了当前数据库 → 直接**拦住**这条升级路径；版本太旧没有升级支持、兼容性**未知** → 不假装安全，要求先做备份再继续。
+- **判据**：升级/迁移前检查写三个出口：`compatible` / `known_incompatible`（拦）/ `unknown`（要求备份或人工确认）；把 unknown 并进 compatible 是拿数据赌运气。
+- **判重**：compatibility is unknown 0 命中。与 §r1584A-2（重装/更新不许动本地分支与未推送提交）分工：那条管**代码资产**，本条管**数据可读性**。重叠约 15%。
+- **提升层**：工作流（升级前检查）／工具（三态校验）。触发词：extended-stable update、unable to read your database、compatibility unknown、backup first。
+
+## r1590C-5 · 发布推送屏蔽仓库本地 push.* 配置，不因此拒发 PR；报错不泄露值（来源：openclaw releases 2026.12.8 §Plugins and Integrations；逐串命中 `Fixes `github_publish` refusing to open pull requests from checkouts with ordinary repository-local `push.*` settings (such as `push.default=simple` in linked worktrees), suppresses local push options and signing during publication pushes, and names any remaining unsupported Git transport keys without exposing their values.`）
+
+- **事实**（#216601）：`github_publish` 过去遇到仓库本地普通的 `push.*` 设置（如 linked worktree 里的 `push.default=simple`）就拒开 PR；现在发布时屏蔽本地 push 选项与签名，并在仍有不支持的 Git transport 键时点名该键但**不暴露其值**。
+- **★判据：发布工具要用自己的推送参数覆盖仓库本地配置**，别把本地 dev 习惯当错误拒掉；诊断只报键名不报值（防泄凭据）。
+- **提升层**：工具（发布推送参数隔离）／安全（诊断脱敏）。触发词：repository-local push.*、push.default=simple、suppresses local push options、without exposing their values。
+
+## r1591A-2 · 重装/切换分支别重置本地分支：用远端提交的 detached checkout，本地分支与未推提交保持原样（来源：openclaw releases 2026.12.8 §Updates and Maintenance；逐串命中 `Fixes Bash Git reinstalls targeting a named non-main branch resetting the local branch and discarding references to unpushed commits before dependency installation. Reinstalls now use a detached checkout of the fetched remote commit so your local branch and unpushed commits stay intact.`）
+
+- **事实**（#216574）：Bash Git 重装指定非 main 分支时，旧行为会重置本地分支、丢弃未推提交的引用（落依赖前就做了）；修后重装改为对「取到的远端提交」做 detached checkout，本地分支与未推提交保持原样。
+- **★判据：重装/切版本只动工作区，不动 refs**——安装脚本要检出某个提交时用 detached HEAD，永远别 `reset --hard <branch>`；「装一个干净版本」和「保住用户手上的未推提交」必须能同时成立。
+- **提升层**：工具（安装脚本的 git 用法）／可复用 Skill（重装安全清单）。触发词：detached checkout、unpushed commits、reinstall、non-main branch。
+
+## r1591B-1 · 指定 tag 的更新只装该 tag 的已发布版本：dev 通道的 Git 检出不能装成 main 最新提交（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw update --tag` installing the latest `main` commit instead of the requested published release on dev-channel Git checkouts.`）
+
+- **事实**（#218028）：在 dev 通道的 Git 检出上，`openclaw update --tag` 装成了 `main` 的最新提交，而不是请求的那个已发布 release；修后按 tag 装对应的已发布版本。
+- **★判据：显式指定的版本优先于通道默认**——`--tag` 是精确请求，dev 通道的「跟 main」只是没指定时的缺省；两者冲突时按 tag 装发布物，别用通道策略盖掉用户的版本选择。
+- **提升层**：工具（更新命令的版本解析）／工作流（发布与通道优先级）。触发词：update --tag、published release、dev-channel、latest main commit。
+
+## r1591B-6 · 更新脚本的硬限额要按真实仓库体量留余量（git 历史列表 16 MiB→256 MiB），且修了更新器也修不到已装好的旧更新器（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `scripts/update-gateway.sh` failing on source checkouts when the Git history list exceeds 16 MiB, up to a new limit of 256 MiB. This change does not repair an already installed older updater.`）
+
+- **事实**（#217791）：源码检出上 git 历史列表超过 16 MiB 时 `scripts/update-gateway.sh` 会失败，上限提到 256 MiB；并注明这个修复不会修好已安装的旧更新器。
+- **★判据：硬编码限额要留现实余量**（16 MiB 对大仓库就是常态）；另记住「更新器修自身」的边界：已装的旧更新器不随新版生效，得先手动换一次。
+- **提升层**：工具（限额与兼容）／工作流（更新器自举）。触发词：update-gateway.sh、Git history list、16 MiB、256 MiB、older updater。
+
+## r1592C-6 · 更新器报「已是最新」不等于装好了：恢复后的插件缺依赖时，可同版本重装修复，不连累健康插件（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #215669）；逐串命中 `reporting a restored npm plugin as up to date when required dependencies are missing / reinstall the same version to repair the plugin without reinstalling healthy plugins`）
+
+- **事实**（#215669）：`openclaw plugins update` 曾在备份恢复后的 npm 插件缺依赖时仍报「已是最新」；修后可在版本号不变的情况下重装同一版本来补依赖，并且不重装其他健康插件。
+- **★判据：「版本号最新」≠「装得完整」**——恢复/搬迁过的安装可能缺依赖；修法按「同名同版本重装」做局部修复，不做全量重装。
+- **提升层**：工具（更新器判定）／工作流（修复优先于升级）。触发词：plugins update、up to date、required dependencies missing、reinstall the same version、healthy plugins。
+
+## r1599A-3 · 安装失败回滚只还原自己改的入口，用户编辑过或无关命令一律不碰（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #214793）；逐串命中 `If installation fails, the installer restores the previous launcher.` / `It leaves edited or unrelated commands untouched.`）
+
+- **事实**（#214793）：通过 Bun 重装同版本 OpenClaw 时修掉了 `EEXIST`；安装失败会**恢复之前的 launcher**，且**用户编辑过的命令与无关命令保持不动**。
+- **★判据：回滚按「所有权」圈定范围**——① 只撤销本次安装自己创建/改写的文件或入口；② 用户手工改过的、别的工具的同名命令不进回滚清单（先比对初始快照或写前记录）；③ 回滚失败要报告，不能转而「整目录还原」。
+- **★反面**：失败后整目录还原或 `git checkout .`，把用户未提交的修改和别的程序入口一起抹掉。
+- **提升层**：工具（安装/回滚边界）/ 工作流（变更前快照）。触发词：restores the previous launcher、edited or unrelated commands untouched、EEXIST、rollback scope。
+
+## r1600B-6 · 知识库迁移先双轨并行：旧库原样保留继续答题，新库重建后分块全变要重测，所有消费者切完才删旧库（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `leaves the classic one as it is` / `Sections, summaries, and chunks are built fresh and won't match the classic ones` / `Delete the classic knowledge base only when no app uses it anymore`）
+
+- **事实**（Dify upgrade-from-classic 文档，r1600-B 实拉）：经典知识库升级会**新建一个 Agent 知识库，原经典库原样保留**；在你把应用切换过去前，应用继续从经典库作答，可从容审查与测试新库。升级会**重新索引每篇文档，章节、摘要、分块都是新建的，与经典库不一致**。切换步骤是加新检索节点→用真实问题测→确认答得好再移除旧节点并发布；**只有当没有任何应用再用经典库时才删除它，包括无法切换的 Chatbot、legacy Agent、Text Generator 应用**。
+- **★判据：数据/索引升级用并行双轨，不用原地替换**——① 新库先建、旧库不动，线上读旧库直到验收通过，天然可回滚；② **重建后的分块/摘要与旧版不同，旧评测结果不能平移**，必须用真实问题在新库重测检索与答案；③ 下线旧库是「所有消费者都切走」的终态检查，特别清点**无法迁移的老应用类型**；漏一个就删=线上断供。
+- **★反面**：直接原地升级或切换后马上删旧库 → 新分块召回变差且老 Chatbot 还在用旧库，两边同时坏。
+- **提升层**：工作流（双轨迁移与下线门禁）／发布维护（升级破坏面）。触发词：upgrade from classic、leaves the classic one as it is、built fresh、won't match、no app uses it anymore。
+
+## r1601A-5 · 只有已发布触发器才出现在 Trigger 卡；暂停开关关掉即忽略事件（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/overview.md；逐串命中 `Only published triggers appear on the` / `While a trigger is off, its events are ignored`）
+
+- **事实**（Dify Trigger 总览 .md 原文）：只有**已发布**的触发器才会出现在应用的 **Access Point > Trigger 卡**；看不到刚加的触发器时先确认是否发布。要暂停已发布的触发器，在 Trigger 卡上把开关关掉；**关闭期间它的事件会被忽略**。
+- **★判据：Trigger 卡是“发布事实”的检查点，不是配置列表**——① 发布后看不见触发器 = 还没发布，不是节点丢失；② 维护/排障要停事件时优先用 Trigger 卡开关，别删触发器（保留配置，开回即恢复）；③ 上线检查单加一条“Trigger 卡可见且开关为 on”。
+- **★反面**：把停用开关当删除或忘记开回 → 事件静默不进、日志无记录，排查时误以为外部没发。
+- **提升层**：工作流（发布/暂停生命周期）／工具（上线检查点）。触发词：Only published triggers、Trigger card、switch it off、events are ignored、暂停触发器。
+
+## r1601B-2 · Web App 两档生效：设置点 Publish 才上线，停用功能立即从线上移除且嵌入页同变（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `changes flow immediately to the live web application` / `Disabling features in your app configuration immediately removes them from the published web app` / `Changes to settings automatically update embedded versions too`）
+
+- **事实**（Dify Web App Settings .md 原文）：修改设置并点 **Publish** 后，改动立即流向用户正在访问的线上 Web App；但**在应用配置里停用已启用功能，会立即把它从已发布 Web App 中移除**；Web App 配置在所有部署形态生效，**设置变更自动更新嵌入版**（iframe/聊天挂件）。
+- **★判据：发布面有两种生效时延，改动前先分类**——① 外观/文案/设置类：点 `Publish` 即上线，没有“保存草稿稍后发”；② 功能开关类：停用立即从线上消失，不能把它当灰度预览；
+③ 嵌入页与直链共用同一配置，改一处嵌入站点同步变，回归时至少各看一个入口。
+- **★反面**：以为停用功能只是草稿变更、慢慢回归 → 线上用户已看不到入口；或只测直链不测嵌入页，漏掉嵌入端差异。
+- **提升层**：工作流（发布生效时延分类）／工具（嵌入部署回归面）。触发词：Web App Publish immediate、disabling features immediately removes、embedded versions update、发布生效时延。
+
+
 ## r1603B-5 · Dify 模板上架 Marketplace：双路径都不带 Secret；`.ifpkg` ≤10MB 要瘦身；Pending 可撤回、改内容等于新开一条 listing（来源：Dify docs 2026-12-25 r1603-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/publish/publish-to-marketplace.md` 7,568B `ec0f5fc49371`；逐串命中 `without any Secret-type environment variable values` / `up to 10 MB` / `Pending` / `Draft` / `Delisted` / `creates a separate listing`）
 - **★两种提交路径的脱敏差异**：Studio 里 `Publish > Publish Update > Publish to Marketplace` 自动上传时会**去掉所有 Secret 类型的环境变量值**；Creator Center 手工导出必须关掉 `Export secret values`（因为下载包的人可解包看到）。提交前还要求：所有用到的插件都**从 Marketplace 直接安装**、应用**至少真跑过一次**。
 - **★包上限 10 MB，超了要瘦身而不是硬传**：删除未用节点与连线、缩短长提示词/代码/模板文本/HTTP 请求 body/变量值、Agent 或 Agent 节点删掉不需要的 skills 和 files。

@@ -1,15 +1,13 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.21
+version: 1.23.45
 agent_created: true
 module: SI
 modules: SI
 description: 规范令牌/API key 的作用域与释放：按目的地一次性释放、条件撤销、登出影响核对、缓存键剥离客户端元数据。适用：处理登录态、OAuth/API key、排查登出后仍请求或串账号旧 token。不适用：单份技能静态安全扫描（转 skills-security-check）。
 ---
-
 # 凭据按目的释放
-
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
 
 ## r1342C-1 · 凭据按目的地释放：调用方拿"可直接发送的 headers"，拿不到令牌本身（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/account.md`，SHA `51953d64474467102141db3ccf565c3aa45a8b8d`，2026-12-15 r1342C 经 GitHub MCP 实拉；逐串命中 `Consumers name the destination of one request and receive the headers that request carries; they never read the stored token, choose its header, or decide which origin may receive it` / `for any destination outside the configured inferenceOrigin` / `answers undefined while signed out, during credential removal` / `carry the token as x-dsh-auth-token`；全库 `resolveRequestCredential` 0 / `inferenceOrigin` 0）
@@ -21,14 +19,11 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **与既有条分工**：`si-safety` 的凭据治理六步管"审计—计划—退出码"；本条管**运行期按目的地释放的接口形态**，重叠约 30%。触发词：Host-only、inferenceOrigin、headers not token、no credential in Remote。
 
 ## r1342C-2 · 撤销是「条件删除」：只在存储的授权仍匹配那个令牌时才删，存储失败不许掩护拒绝（来源：同上；逐串命中 `whose reject() removes the stored grant only while it still matches that token` / `containing storage failures so the caller reports the destination's rejection`；全库 `条件删除` 0）
-
 - **★删除要带身份条件**：`reject()` 删的是"**仍匹配该 token** 的那份授权"——期间用户重新登录换了新授权，旧请求的拒绝**不许**把新授权一起抹掉。
 - **★删除失败不许吞掉"拒绝"这件事**：存储层的错误被就地收敛，好让调用方照实报告"是目的地拒绝了这次请求"，而不是变成一句"删凭据失败"的模糊错。
 - **判据**：无条件删除 ⇒ 一次迟到的 401 会把刚登录好的账号踢下线；把存储错误当主要错误 ⇒ 真正原因（对方拒绝）永远查不到。
 - **与既有条分工**：r1342B-5 管"断链不重放"；本条管**撤销动作的匹配条件**（删除的幂等身份），重叠约 15%。触发词：reject()、only while it matches、storage failure contained。
-
 ## r1342C-3 · 撤回权属于「释放者」：被替换的服务只撤回它自己放出去的凭据（来源：同上；逐串命中 `Its revoked signal aborts when the account signs out of the sign-in that token belongs to` / `once the deepseek-account/signed-out listeners have returned` / `a sign-out ends those requests even after the plugin that sent them has unloaded` / `A credential released by an account service that has since been replaced keeps an unaborted signal, because the replacement withdraws only the credentials it released`）
-
 - **★`revoked` 的触发点在"监听器返回之后"**：登出（用户操作或被拒）先让 `signed-out` 的监听器跑完，再 abort 该次登录所属令牌的请求信号——顺序反了就会出现"正在收尾的清理被自己的请求打断"。
 - **★信号比插件活得久**：带着该令牌发出的请求，**即使发它的插件已经卸载**也会被登出终止。
 - **★撤回边界按"谁放出去的"划**：被替换掉的账号服务所释放的凭据**保持不 abort**，因为新服务只撤回自己释放的——换代不等于全量作废。
@@ -36,7 +31,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **与既有条分工**：r1342B-5 的"取消不撤销已完成效果"讲远端效果；本条讲**凭据信号的发起者归属**，重叠约 20%。触发词：revoked signal、after listeners return、outlives plugin、replacement withdraws its own。
 
 ## r1342C-4 · 有状态断点前先问「会打断什么」：运行任务报告 + 中断权归发起方（来源：同上；逐串命中 `registerRunningTaskReport(report) inside ctx.effect()` / `hasRunningAccountTasks() answers true while any report does, so the sign-out confirmation can warn about work the sign-out interrupts` / `The route plugin owns cancellation of that work after deepseek-account/signed-out` / `the plugin's failure callback for that request cancels the work`）
-
 - **★"正在用这个账号干活"要能被问出来**：计费到账号的模型路由在 `ctx.effect()` 内登记一份运行任务报告；只要有报告说"在跑"，`hasRunningAccountTasks()` 就为真，登出确认就能**具体警告会打断什么**。
 - **★中断权归发起方，不归账号服务**：`signed-out` 之后由**路由插件**取消那些工作；超寿命请求靠凭据的 `revoked` 结束，插件的失败回调收尾。
 - **★没有报告就等于"没有在跑"**——这是明确的默认，不是未知：宁可让调用方显式登记，也不要服务去猜。
@@ -44,7 +38,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **与既有条分工**：r1342A-3 的结算条件管事件生命周期；本条管**破坏性操作前的影响面申报**，重叠约 25%。触发词：running task report、sign-out warning、owner cancels、default no work。
 
 ## r1342C-5 · 缓存键与通知的元数据边界：凭据级缓存键排除客户端元数据，身份变化只在真变化时通知（来源：同上；逐串命中 `Use credentialHeaders ?? headers for credential-scoped cache keys to exclude client metadata` / `a profile read whose stable ID first becomes available or changes notifies only Host subscribers using watch(signal, true)` / `repeated IDs stay silent` / `The snapshot reuses that ID without issuing a profile request of its own, so an unknown ID leaves userId null instead of delaying the caller` / `Consumers key persistent browser storage by origin and userId and fall back to temporary storage for null`；全库 `credentialHeaders` 0 / `includeIdentityChanges` 0）
-
 - **★缓存键用"凭据头"而不是"整包头"**：`credentialHeaders ?? headers`——客户端元数据（版本、locale、时区偏移）会变，混进键里会让同一凭据的缓存天天 miss。
 - **★身份变化的通知只认真变化**：稳定的 profile ID **首次可用或真正改变**时才通知 `includeIdentityChanges` 的订阅者，**重复 ID 保持静默**，订阅者据此重读快照。
 - **★不为拿 ID 多打一次请求**：快照复用"上次成功 profile 读到的 ID"，没有就返回 `null`，**不为了补 ID 而拖延调用方**；持久存储按 `origin + userId` 分键，`userId` 为 null 时退到临时存储。
@@ -52,12 +45,10 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **与既有条分工**：`wb-max-token-saver`（490 行）的缓存段管 token 前缀缓存；本条管**凭据级缓存的键构成与身份通知条件**，重叠约 20%。触发词：credentialHeaders、exclude client metadata、repeat stays silent、null userId、origin+userId。
 
 ## 相邻技能
-
 - `system/remote-exec-world`：跨机器执行时凭据仍按目的地释放。
 - `system/si-safety`：凭据审计与退出码（本技能讲运行期释放）。
 
 ## r1346A-5 · 秘密作用域的 fail-closed 只在"多 home 已置位"后生效：新宿主不置位=所有护栏静默关闭（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `agent/secret_scope.py::get_secret fails closed (UnscopedSecretError) only after set_multiplex_active(True)` / `the gateway, cron, migrate and serve set it. A new multi-home host must too, or every guard is silently off` / `Isolation is BETWEEN profiles; children inherit via copy_context` / `a child's UnscopedSecretError is a spawn-site bug, never grounds for an os.getenv fallthrough` / `Delegated children carry delegation_context.py::DELEGATED_CHILD_ENV_MARKER valued as the fenced Kanban board root, not a bare flag`；全库 `UnscopedSecretError` 0 / `DELEGATED_CHILD` 0）
-
 - **★护栏先有"开关"才谈得上护栏**：秘密读取在**多 home 模式置位之后**才 fail-closed（抛 `UnscopedSecretError`）；gateway / cron / migrate / serve 四个入口都置位，**任何新的多 home 宿主必须自己置**，否则"读秘密必须先声明作用域"根本没执行——看着有护栏，实际全开。
 - **★隔离的边界是"档与档之间"，不是"进程与进程之间"**：子进程靠 `copy_context` 继承父的档；子进程抛 `UnscopedSecretError` 说明**生成点漏了绑定**，是 spawn-site 的 bug，绝不能拿 `os.getenv` 兜底（一兜底，隔离就从结构性退化成约定性）。
 - **★委派子进程的身份用"值"不用"标记"**：`DELEGATED_CHILD_ENV_MARKER` 的值是围栏看板根，而不是裸布尔——裸标记只能回答"是不是子"，带值才能回答"属于哪个围栏"。
@@ -65,7 +56,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **★提升层**：工具（秘密作用域）+ 工作流（新宿主接入清单）。与 r1342C-1 分工：那条管凭据按目的地释放，本条管**秘密作用域的激活条件与失败归因**。
 
 ## r1346C-3 · 多档环境里作用域 miss 返回"默认"，绝不回落 `os.environ`：一回落就是静默放开（来源：同上 `gateway/AGENTS.md`，SHA `e131239b9e9a8f43242c2375aa095f4b4b9f37b5`；逐串命中 `Multiplex profile-scoped env reads MUST fail closed — never borrow from os.environ` / `Scope installed + multiplex active → a scoped miss returns the default, NEVER os.environ (a leaked allowlist skips the allow-all check and silently rejects every secondary-profile sender)` / `Never re-implement the reader in an adapter (the try get_secret / except UnscopedSecretError: os.getenv shape drifts into a fallback-after-miss leak)` / `the CREDENTIALS and the AUTHORIZATION flags are read scope-aware`；全库 `allow_bots` 0 / `get_scoped_secret` 0）
-
 - **★`os.environ` 里装的是"默认档"，不是"当前档"**：多档模式下它恒等于默认档的值；所以带作用域的读取**未命中时返回默认值**（例如"不许别的 bot 参与"），**绝不能回落 `os.environ`**。
 - **★回落的后果是静默放开**：一份泄漏到进程环境的白名单，会让"允许谁"的检查被跳过——现象是**所有次级档的消息被无声拒收**，而日志里什么都看不出来。判据：**"没能读到"应该更严，而不是更像默认**。
 - **★读取只准走共享实现，不准在适配器里重写**：`try: get_secret / except UnscopedSecretError: os.getenv(...)` 这个形状**必然漂移**成"miss 后回落"的泄漏；凭据与授权开关（白名单、allow-all、群策略、bot 互认）都必须经同一个读取器；测试断言每个入口只经它读。
@@ -73,14 +63,12 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **★判据**：多档下"配置明明写了却被忽略"，先查这条读取有没有回落；审计清单里把"miss 后回落到环境变量"列为一类缺陷。**提升层**：工具（作用域读取）+ 工作流（授权开关清单）。与 r1346A-5 分工：那条管"护栏有没有通电"，本条管"读不到时该更严还是更松"。
 
 ## r1347A-2 · 秘密只进 `.env`、非秘密进配置文件，且 `set` 按名字路由到该去的文件（来源：GitHub `NousResearch/hermes-agent`·`hermes_cli/AGENTS.md`，SHA `e63c2da788f56a540e278f3151d8cd13401bb471`，2026-12-15 r1347A 经 GitHub MCP 实拉全文；逐串命中 `\.env = SECRETS ONLY` (keys, tokens, passwords)` / `Non-secret settings go in config.yaml; if internal code needs an env mirror, bridge it in code` / `route any bare name registered in OPTIONAL_ENV_VARS ... to \.env ... never to the top level of config.yaml`；全库 `OPTIONAL_ENV_VARS` 0）
-
 - **★按"是不是秘密"分家，不按"是不是运行时可变"分家**：`.env` 只装 key/token/口令；超时、路径、开关这类非秘密一律进配置文件；内部代码确实需要环境变量镜像时**在代码里显式桥接并登记来源**，不让人往 `.env` 里塞设置。
 - **★`set` 命令要按登记表决定落点**：参数是裸秘密名就写 `.env`，绝不写配置文件顶层；"配了不生效"多半是写错了文件。
 - **★废弃旧名要警告并指向唯一规范名**：旧环境变量标记 deprecated、加载时 warn，规范值改到配置文件键；**不留"两份都能生效"**，否则读取顺序变成隐式规则。
 - **判据**：出现"改了没反应" ⇒ 先问该键归 `.env` 还是配置文件；出现"秘密进了配置" ⇒ 写入路由错了。
 
 ## r1348A-3 · 凭据分三类：秘密字符串 / **文件类凭据** / 非秘密设置——文件类要按执行后端供给，缺文件报 setup_needed（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `Skills that use OAuth or file-based credentials can declare files that need to be mounted into remote sandboxes` / `Mounted into Docker containers as read-only bind mounts` / `Synced into Modal sandboxes (at creation + before each command, so mid-session OAuth works)` / `Missing files trigger setup_needed`；全库 `credential_files` 0、`required_credential_files` 0）
-
 - **★除了"秘密 vs 设置"，还有第三类：文件**：OAuth token、client secret、service account JSON、证书天生是磁盘文件；每项声明 `path`（相对宿主配置根）+ `description`（谁生成、怎么生成）。
 - **★文件类要按执行后端分别供给**：本地后端直接用；容器后端以**只读** bind mount 挂入；远程沙箱在**创建时**同步、并在**每条命令前再同步一次**——会话中途才完成的 OAuth 才不会失效。
 - **★缺文件不是崩溃，是 `setup_needed`**：加载时探测存在性，缺就提示去跑设置脚本；不要把"凭据还没拿"当成错误。
@@ -88,7 +76,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **判据**：技能/插件要第三方账号 ⇒ 先问凭据形态，再问容器与远程沙箱怎么拿到它。**提升层**：工具（凭据通道）/ 工作流（跨后端供给）。触发词：required_credential_files、OAuth token 文件、read-only bind mount、before each command、setup_needed、凭据三类。
 
 ## r1387B-1 · 令牌不透明且每请求解析：撤销即时生效、成员资格按请求判定，外发令牌一律不收 · 来源：Pipedream《How MCP Authorization Works》`https://pipedream.com/docs/conduit/use/mcp-authorization.md`（23,433 B，2026-12-17 r1387B 实拉；逐串命中 `its tokens are never given to MCP clients, and externally issued tokens are not accepted at` / `Opaque, not JWTs. A Conduit token carries no claims to inspect or mis-validate` / `a random 256-bit value that Conduit resolves on every request` / `every request re-validates the bearer and that the caller is still in the workspace` / `only a one-way hash is stored, so a database dump contains nothing replayable` / `The grant ends when its holder leaves the workspace` / `Joining another workspace later never extends a grant approved this way` / `Revoking a client or a user's sessions takes effect on the next request, because every request resolves the token`；全库 `Conduit token` 0、`resolves on every request` 0）
-
 - **★授权服务器自持令牌，身份提供方只负责"认证人"**：Conduit 是 OAuth 2.1 授权服务器本身（不是透传到 IdP），IdP 的令牌**永不交给 MCP 客户端**，**外部签发的令牌在 `/mcp` 一律不被接受**。判据：**"网关校验 JWT"与"授权服务器自己发令牌"是两种形态**——后者是"任何请求都回源解析"，前者要 trust 上游 issuer。
 - **★不透明令牌没有 claims 可误读**：随机 256-bit 值，每次请求由服务器解析；**权限判定不在客户端侧**。判据：拿到 JWT 就忍不住 decode 出来当授权依据，正是误用面。
 - **★撤销即时生效靠"每请求解析"**：撤客户端或撤用户会话**在下一次请求就生效**——不是等 token 过期。
@@ -97,7 +84,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **★分工+提升层**：与既有 `wb-context-compressor` KB「MCP 授权工程」（OAuth 2.1 + DCR + issuer/audience/expiry 签名校验）分工——那条管 JWT 校验面，本条管**不透明令牌 + 每请求解析 + 成员资格判定**，重叠约 35%。**提升层：工具（授权服务器形态）／工作流（撤销与成员变更的生效路径）**。触发词：opaque not JWT、resolves on every request、externally issued tokens not accepted、grant ends when holder leaves、revoke next request。
 
 ## r1387B-2 · 受众绑定是双向隔离、scope 只是上限：token 进不了管理面，Web 会话也重放不成 MCP bearer（来源：同上；逐串命中 `A token minted for MCP (RFC 8707 resource binding) is valid at /mcp and nowhere else — it cannot drive the management API or the web UI, and a web session cannot be replayed as an MCP bearer` / `Scopes are only a limit on the application` / `Conduit still checks your live role and access policies on every listing and direct call` / `so selecting a scope cannot grant a connector or admin action you could not otherwise use` / `The token works at that URL alone: it is refused at /mcp and at the workspace's URL` / `a token from any other authorization ... is refused at the toolkit's URL`；全库 `双向隔离` 0、`重放不成` 0）
-
 - **★受众绑定（RFC 8707）是双向的**：为 MCP 铸的令牌**只在 `/mcp` 有效**，驱动不了管理 API 与 Web UI；反过来，**Web 会话也不能当 MCP bearer 重放**。判据：只写"token 绑定资源 URI"不够——要同时断言**另一条通道不接受这类凭据**。
 - **★更细的绑定按 URL 落地**：toolkit 的 URL 只认该 toolkit 的令牌，`/mcp` 与 workspace URL 上的令牌到这里都被拒 → **拿到哪条 URL 就只走哪扇门**。
 - **★scope 只是"申请上限"，不是授权**：每次列举与直调仍查**实时角色与访问策略**，所以**选了 scope 也给不了你本来没有的连接器或管理动作**。判据：把 scope 当"能开就开" ⇒ 把上限误当权限；scope 扩张≠越权可行。
@@ -105,7 +91,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **★分工+提升层**：与 `system/credential-scoping` r1342C-1（按目的地释放）同向，本条给出**凭据受众的反向断言**；与 `si-safety` 的权限分级重叠约 20%。**提升层：工具（凭据受众面）／可复用 Skill（授权检查双向清单）**。触发词：RFC 8707、audience-bound、web session replay、scope is only a limit、live role checked every call。
 
 ## r1387B-3 · 轮换要留"在途请求"与"漏收响应"两条宽限：旧件多活几分钟、重放的刷新拿回同一份替换（来源：同上；逐串命中 `Access tokens last 24 hours; clients refresh silently with refresh tokens that are rotated on every use` / `A refresh replaces the access token as well as the refresh token: the access token it replaces keeps working for 5 more minutes, so requests already under way with it finish` / `A replaced refresh token keeps working for 30 seconds and returns the same replacement, so a client that missed a refresh response stays connected instead of being asked to sign in again` / `Authorization codes are single-use and expire in 10 minutes` / `expire after 90 days of disuse`；全库 `keeps working for 5 more minutes` 0、`same replacement` 0）
-
 - **★轮换不是"立刻掐旧的"，是"给在途请求一条尾巴"**：刷新同时换 access 与 refresh，**被换掉的 access 再活 5 分钟**，让已经在飞的请求跑完——否则每次刷新都在制造 401 尖峰。
 - **★漏收响应要能"重放拿回同一份替换"**：被替换的 refresh **再活 30 秒**，且**返回同一个替换件**——客户端丢了刷新响应不用重新登录；**多副本客户端同时刷新也不会互踢**。判据：轮换实现若"旧 refresh 立即失效"，就会把网络抖动升级成登录中断。
 - **★码一次性 + 闲置过期把"长期凭据"缩到最小**：授权码**用一次即废、10 分钟过期**；refresh **90 天不用即失效**。
@@ -113,27 +98,23 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **★分工+提升层**：与既有「短期 access token + 轮换」条目分工——那条只说"要轮换"，本条给出**两条宽限窗口的数值语义与顺序**，重叠约 30%。**提升层：工具（令牌生命周期）／工作流（刷新失败排障：先看宽限窗）**。触发词：5 more minutes、same replacement、30 seconds、single-use code、90 days of disuse。
 
 ## r1388B-1 · 权限要分成两个互不重叠的面：角色管"谁管理控制台"，访问策略管"谁的 AI 客户端能用哪些工具"；同名组不跨面生效 · 来源：Pipedream《Access Control》`https://pipedream.com/docs/conduit/configure/access-control.md`（18,006 B，2026-12-17 r1388B 实拉；逐串命中 `Roles govern who administers Conduit; groups and policies govern which tools each person's AI client can use` / `Conduit has two separate permission systems, and keeping them apart answers most access questions before they're asked` / `The two never overlap` / `A group named "Admins" on the policies page is just a group — putting someone in it grants tools, not console access — and holding an admin role grants no tools beyond what policy allows`；全库 `角色与策略分离` 0、`管理面与使用面` 0）
-
 - **★管理面与使用面是两个系统，不是一个系统的两种视图**：角色决定"能不能改配置、管人、建连接器、读审计"；策略决定"这个人的 AI 客户端能调哪些连接器与工具"。**两者不互通**。
 - **★同名不等于同权**：策略页上的 `Admins` 组只是"一个组"，加入它＝拿到工具，不拿到控制台；反过来，管理员角色也不会额外送工具。判据：用户说"我被设成管理员却还是调不了这个工具"（或反向），答案就在这条。
 - **★提升层：可复用 Skill（权限问答的第一分诊）／工作流（排障按面定位）**。触发词：roles vs access policies、two separate permission systems、the two never overlap、管理员调不了工具。
 
 ## r1388B-2 · 角色变更受"秩级不变式"约束：不能改/删更高秩者、不能授高于自己的角色、不能改自己、不能把工作区清到无 admin 或 owner；越权时"什么都不应用"（来源：同页；逐串命中 `An admin cannot change the role of, or remove, someone who outranks them, and cannot grant a role above their own` / `Nobody changes their own role` / `A change that would leave the workspace with no admin or owner is refused` / `is refused with nothing applied — including a SCIM push, which surfaces as a sync error` / `Instance admins cannot be renamed or removed from inside a workspace — not by an owner, not by a SCIM push` / `Offboarding someone who operates the instance means removing their instance role first`；全库 `不能授高于自己` 0、`秩级` 0）
-
 - **★四条硬不变式**：① 不能改/删**秩级更高**的人，也不能授**高于自己**的角色；② **没人能改自己的角色**；③ 任何会让工作区**没有 admin 或 owner** 的变更直接拒绝；④ **实例管理员在工作区内不可改名、不可被移除**（owner 也不行），要下线先摘实例角色。
 - **★拒绝必须是原子**：被拒的变更**什么都不应用**，连 SCIM 推送也一样，只表现为一次**同步错误**。判据：部分应用＝权限模型被半改，比不改更危险。
 - **★秩级落在每个写入口，不只 UI**：UI、API、内置管理工具、SCIM 推送都走同一套秩级检查。判据：只在界面上拦，就是留了 API 后门。
 - **★提升层：可复用 Skill（权限变更检查表）／工作流（下线与降级的顺序）**。触发词：outranks、cannot grant above their own、leave with no admin or owner、nothing applied、sync error。
 
 ## r1388B-3 · 授权要随"最后一次授予者的当前权限"衰减：管理员被降级/被移除后，他发过的邀请按新权限封顶或失效；重发即作废旧链并退避（来源：同页；逐串命中 `Joining by invite gives the invite's role, but never more than the admin who last sent it could grant when it's accepted` / `an invite from an admin since demoted gives at most their new role, and one from an admin since removed no longer works until another admin resends it` / `Removing someone, or changing their role, ends any invite they still hold to the workspace` / `resending an invite sends a new link and stops the old one working` / `Each resend of the same invite waits longer after the last send (1 minute, then 5 and 30 minutes, 2 hours, and a day from then on)` / `A workspace holds at most 200 invites`；全库 `最后一次授予者` 0）
-
 - **★授权不是一个快照，而是"授予者当下权限"的函数**：邀请兑现时的上限＝**最后一次发送它的管理员此刻**能授的角色；发送者被降级→按新角色封顶；发送者被移除→**旧邀请失效**，要另一个管理员重发才可用。
 - **★状态变化要连带回收**：某人被移除或改了角色，**他手上仍未兑现的邀请一并终止**。
 - **★链接类授权三条卫生**：重发＝**新链生效、旧链立刻作废**；重发间隔递增（1 分钟→5→30 分钟→2 小时→1 天）防刷邮箱；单工作区有硬上限（200 个邀请），并按管理员与工作区分别限流。
 - **★提升层：工作流（邀请与撤销的生命周期）／可复用 Skill（链接式授权的卫生清单）**。触发词：admit as the sender could、demoted gives at most their new role、resend stops the old one working、200 invites。
 
 ## r1393C-3 · 定时任务的权限锚在"创作者"，改配置即失效：改投递账号不等于改创建者授权
-
 - **来源**：同上（逐串命中 `the job has no recorded creator channel` / `a later change to its prompt, tools, schedule, or other executable behavior was made without fresh creator authorization (for example, an operator edit from the CLI), which clears the recorded origin` / `The run fails before model/tool execution` / `the error does not show whether the account is still configured` / `status counts these jobs as reauthorizationRequired` / `Recovery: re-save the job's tool cap from the creator's authenticated turn in that conversation` / `the delivery --account does not change creator authority` / `plugin not loaded differs from account not listed, and no scope means there was no scoped registry to check`）。
 - **★授权按"创建者来源"记账**：任务记的是"谁在哪个会话里授权了这个工具上限"；后续任何改动（prompt/工具/调度/可执行行为，含 CLI 侧运维编辑）**清空该 origin**，任务进入 `reauthorizationRequired`，运行在调模型/工具**之前**就失败。
 - **★修法与误判**：恢复只能回到**原创建者会话**用其本人身份重存一次工具上限；改 `delivery --account` 只换投递账号，**不改创建者权限**。
@@ -142,7 +123,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **提升层**：安全（授权锚点）+ 工作流（定时任务运维）。
 
 ## r1395B-3 · 项目变量：加密+只能轮换、输入面脱敏但输出面不脱敏、删除不级联
-
 - **来源**：activepieces.com/docs/flows/project-variables（4,367 B，同轮实拉；逐串命中 `A variable's value is encrypted at rest and never displayed in the variables list or the edit dialog` / `Rotate value` / `Run details show REDACTED in place of the value in a step's input` / `If a step returns the value in its output, the run details show that output in plain text` / `Deleting a variable doesn't touch the flows that reference it` / `will fail at runtime the next time it runs` / `Names can only contain letters, numbers, and underscores` / `You can't rename a variable later` / `API keys cannot reveal a value` / `VARIABLE_VALUE_REVEALED`）
 - **★值不可见、只能轮换**：变量值静态加密，列表与编辑框都不显示；要换值只能 `Rotate value`（改名=删+建，名字只允许字母数字下划线）。→ 判据：**密钥类值靠"轮换"而不是"编辑"来换**，这也让"谁改过值"天然留痕。
 - **★脱敏只覆盖输入面**：运行详情里**步骤输入**显示 `REDACTED`，但**某步把值 return 到输出，输出就是明文**。→ 判据：变量一旦被某步原样返回（日志、通知、HTTP 响应），脱敏即刻失效；排查时要沿"输出面"再查一遍，别只看输入面板。
@@ -153,7 +133,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - 判重：`system/skills-security-check` r1229A-2 讲「受保护值在出口边界替换、agent 读取时省略」；本条讲平台变量**输入面脱敏但输出面明文**这半个缺口，以及轮换/删除的级联语义，轴在"同一平台内脱敏覆盖面"。
 
 ## r1397A-3 · 分享只委派"动作"不委派"身份"：执行主体是调用者，依赖必须调用者自己拥有（来源：docs.langflow.org/authorization，52,400 B，2026-12-17 r1397A 实拉；逐串命中 `A share delegates an action on a resource; it does not delegate the owner's identity or credentials` / `the authenticated caller is the execution principal` / `Variables, files, nested flows, messages, jobs, and other dependencies resolve in that caller's namespace. A dependency must therefore be owned by the caller or shared with the caller separately` / `Revoking a share prevents new runs and rechecked continuations, including HITL resume. It does not change the principal of work that is already running or terminate that work` / `entry points execute with a stable, non-persisted anonymous principal under visitor-isolated session and storage namespaces. They never inherit the published flow owner's credentials, variables, files, or Memory Bases` / `An A2A HITL resume requires the stored checkpoint's principal to match the principal the current request was admitted under` / `There is no compatibility read for these rows on purpose` / `Drain or cancel paused public A2A tasks before upgrading`）
-
 - **★共享流程不是"借 owner 的身份跑"**：被授权的调用者才是执行主体，**变量、文件、嵌套流程、消息、任务都在调用者命名空间里解析**——所以每个依赖都必须由调用者拥有、或单独共享给调用者。→ 判据：共享出去跑起来报"找不到变量/文件"，先查依赖归属，别查权限。
 - **★撤销分享只拦"新跑 + 需要重检的续跑"（含 HITL 恢复），不改变在跑工作的主体、也不终止它**：撤销之后仍在跑的实例，依旧代表撤销前的那个调用者。
 - **★公开入口是"匿名主体"**：稳定、不持久化，访问者隔离会话与存储命名空间，**永不继承发布者（owner）的凭据、变量、文件、Memory Base**；公开请求也不能提交图数据或组件参数微调。
@@ -162,7 +141,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **提升层**：安全（委派与撤销）／工作流（公开入口上线清单）／可复用 Skill（"共享一个流程前要问的五件事"）。
 
 ## r1397B-2 · 外部密钥库的三条边界：只在凭据字段解析、库按项目分级、自动探测共用一个身份（来源：docs.n8n.io《External secrets》`https://docs.n8n.io/administer/manage-credentials/use-external-secret-stores`，782,100 B，2026-12-17 r1397B 实拉；逐串命中 `Credentials stored in an external secrets store only resolve in credential fields, not in any other fields supporting expressions` / `Once you assign a vault to a project, only that project's credentials can reference its secrets` / `In personal projects, only instance owners and admins can use secrets from global vaults in credentials` / `it resolves whatever identity is available in its runtime environment. That means every vault you configure with Auto Detect on the same n8n instance shares one IAM identity and one set of permissions` / `If you need to scope secret access per vault, per project, or per team, use IAM User instead: create a separate IAM user and access key per vault` / `From n8n 2.10.0 you can connect multiple vaults per secret provider` / `From n8n 2.13.0 ... project editors can use external secrets within their projects, and project admins can also manage project vaults`）
-
 - **★解析面只有"凭据字段"这一处**：外部库里的值**不能**出现在任何支持表达式的普通字段里——想在内联表达式里用，就得把值落到普通字段（等于脱离密钥库保护）。→ 判据：迁移到密钥库前先全库搜"引用那段值的表达式字段"，它们会静默解析成空。
 - **★库有作用域：全局库 vs 项目库**：项目库绑定后**只有该项目自己的凭据能引用**；全局库在个人项目里**仅实例所有者/管理员可用**。→ 判据：跨项目共用一把库＝所有项目共享一份权限，隔离要靠"项目库 + 各自 IAM 身份"。
 - **★"自动探测"把多个库合并成一个身份**：同一实例上所有用 Auto Detect 的库**共用一个 IAM 身份与一套权限**，无法按库区分。→ 判据：要按库/项目/团队分级，只能**每个库一个 IAM 用户 + 各自 ARN 限定策略**；自动探测只适合"全都允许"的场景。
@@ -171,9 +149,7 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **判重**：本节 r1347A-2（秘密只进 .env）、r1348A-3（文件类凭据按后端挂载）讲"秘密放哪"；本条讲**外部库的解析面与身份作用域**（表达式不可用、库/项目/身份三档隔离），轴不同。
 - **提升层**：工具（密钥库语义）／安全（身份隔离）／可复用 Skill（密钥库接入检查单：解析面、库作用域、身份数）。
 
-
 ## r1401B-1 · 秘密只在出网那一刻存在：子进程拿 sentinel、放行按精确主机、撤销先栅栏再关连接（来源：docs.openclaw.ai `gateway/secrets/secret-store-and-egress.md`，30,323 B，2026-12-17 r1401B 实拉；逐串命中 `puts the existing authenticated sentinel in the subprocess environment, then a Gateway-owned loopback proxy replaces it in request URLs, headers, and streamed bodies immediately before egress` / `a protected value is inert until a supported config field references it with a SecretRef` / `A secret with no allowed hosts is never substituted` / `Hostnames are stored lowercase in ASCII/punycode form and matched exactly; wildcards, suffix matching, and ports are not supported` / `Revocation immediately fences the grant before its connections are closed` / `A failed Worker closes protected egress and requires a Gateway restart` / `an oversized snapshot fails visibly instead of injecting a partial environment` / `Gateway-hosted exec captures the store snapshot on its first execution in a run`；全库 `写后不可读` 0 · `partial environment` 0 · `sentinel 替换` 0）
-
 - **★明文只活在一个点上**：子进程环境里只有 sentinel，由宿主侧回环代理在**URL、header、流式 body 出网前一刻**换成真值——进程里没有明文可漏，日志/堆栈/转写都抓不到。
 - **★放行按精确主机**：主机名小写 + ASCII/punycode 归一、**精确匹配**，不支持通配、后缀匹配、端口；**没绑主机就永不替换**（宁可不给，也不给到错的域）。
 - **★写后不可读**：protected 类值存进去后 list/get/界面都不再返回，也没有 reveal 接口；只有在被配置字段以 SecretRef 引用前它是**惰性**的。
@@ -183,7 +159,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - 判据：审计"密钥会不会漏"只问三处——**替换点在不在出网前、主机白名单写没写、失败是 fail-open 还是 fail-closed**；与 r1342C-1（按目的地释放）分工：那条管"谁拿到头"，本条管"明文活在哪一刻"，重叠约 35%。**提升层**：工具（出口代理形态）／工作流（凭据接入检查单）／可复用 Skill（fail-closed 清单）。触发词：sentinel、egress proxy、allowed hosts exact match、write-only secret、fence before close、fail closed egress、partial environment。
 
 ## r1402A-3 · 秘密"只在校验生效面"：未启用面的坏引用不阻塞启动，未映射 owner 必须失败（来源：docs.openclaw.ai `gateway/secrets/runtime-model.md`，10,857 B，2026-12-17 r1402A 实拉；逐串命中 `SecretRefs are validated only on effectively active surfaces` / `Inactive surfaces: unresolved refs do not block startup/reload; they emit a non-fatal SECRETS_REF_IGNORED_INACTIVE_SURFACE diagnostic` / `Web search provider-specific keys not selected by tools.web.search.provider` / `Sandbox SSH auth material ... active only when the effective sandbox backend is ssh` / `The Gateway starts, records the owner as configured-unavailable, and emits a redacted degradation warning` / `Gateway ingress auth, structurally invalid refs or resolved values, owners that require startup to stop on failure, and refs whose runtime owner is not mapped still fail startup` / `An eligible failed owner keeps its last-known-good value ... only when its ref identities, provider definitions, and complete non-secret owner contract are unchanged` / `A strict failure rejects the reload and preserves the active snapshot` / `Sentinels reduce plaintext exposure across the model-call chain, but they are not process isolation` / `OPENCLAW_SECRET_SENTINELS=off ... disables neither exact-value redaction registration nor protected-store sealing` / `Unknown sentinel-shaped values block requests before network activity`）
-
 - **★校验口径按"生效面"，不是按"配置文件里出现的所有引用"**：只有被实际选中的 provider、实际启用的账户、实际生效的 sandbox backend 才算 active；**未启用面上的未解析引用不阻塞启动/重载**，只发非致命 `SECRETS_REF_IGNORED_INACTIVE_SURFACE`。→ 判据：一升级就因"某把没用的旧 key"启动不了，是把 inactive 当 active 了。
 - **★降级粒度是 owner 类**：可隔离 owner（模型/技能、媒体/TTS/cron、auth profile、per-agent memory、sandbox SSH、频道账户、插件路由）冷启失败 → 记 **configured-unavailable** + 脱敏告警；而网关入站鉴权、结构性非法 ref、必须停机的 owner、**无映射 owner 一律失败**。隔离 owner **永不回落**到低优先凭据源。
 - **★重载是单快照原子发布**：逐 owner 校验后**一次换版**；失败 owner 仅当 ref 身份 + provider 定义 + 完整非秘密 owner 契约**三同**时留 LKG 并标 stale，否则 cold；严格失败**拒绝重载并保活动快照**。
@@ -193,7 +168,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **提升层**：工作流（凭据上线检查单加"生效面判定"）／工具（超时与降级语义）。触发词：active surface、configured-unavailable、SECRETS_REF_IGNORED_INACTIVE_SURFACE、not process isolation。
 
 ## r1404C-3 · 技能环境的注入是"运行内、宿主机、用后即弃"：沙箱收不到，Docker env 还会被元数据看见（来源：docs.openclaw.ai `tools/skills.md` 55,039 B 与 `tools/skills-config.md` 19,856 B，2026-12-17 r1404C 实拉；逐串命中 `skills.entries.<key>.env` and `skills.entries.<key>.apiKey` are added to the environment of commands and CLI backends the run starts` / `The Gateway's own process.env is not changed` / `After the run ends, child processes started later no longer receive them` / `Env injection is scoped to the host agent run, not the sandbox` / `a skill that depends on GEMINI_API_KEY will fail with apiKey not configured unless the sandbox is given the variable separately` / `Users with Docker daemon access can inspect sandbox.docker.env values through Docker metadata` / `Use a mounted secret file, a custom image, or another delivery path when that exposure is not acceptable`）
-
 - **★注入对象是"该轮起的子进程"，不是网关自己**：`env`/`apiKey` 只加进本轮命令与 CLI 后端的环境，**网关 `process.env` 不变**；**轮次结束即撤**，之后起的子进程拿不到——判据：靠"启动时导出一次"实现注入，会让后续所有子进程长期持有密钥。
 - **★作用域是宿主运行，不是沙箱**：沙箱里这两个字段**完全无效**，依赖 `GEMINI_API_KEY` 的技能会报 `apiKey not configured`；沙箱必须**另行给变量**（如 `sandbox.docker.env`）。
 - **★沙箱 env 有旁路暴露**：能访问 Docker daemon 的人可通过 **Docker 元数据**读到 `sandbox.docker.env` 的值；不可接受时改用**挂载密钥文件 / 自定义镜像 / 其它投递路径**。
@@ -202,7 +176,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **提升层**：工具（技能 env/apiKey 注入点）／工作流（沙箱密钥投递选型）。触发词：host run only、process.env unchanged、dropped after run、apiKey not configured、docker metadata leak、--plugin-dir。
 
 ## r1406C-2 显式目标不借凭据，窄例外必须"逐字节同源"
-
 来源：docs.openclaw.ai 的 `cli/resume.md` 目标与认证段。
 
 **默认规则**：显式给目标时，通常必须显式给 token 或密码；**不跨目标借用凭据，也不借用 TLS pin**。
@@ -214,13 +187,11 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 **环境变量不跨界**：交接连接会忽略 `OPENCLAW_GATEWAY_TOKEN`/`OPENCLAW_GATEWAY_PASSWORD` 这类环境回退，避免 shell 里为另一个 Gateway 准备的凭据流进被选目标。判据：**凭据跟着 origin 走，不跟着人走**；"同一台机器"不等于"同一个信任域"。
 
 ## r1416B-1 · 全局覆盖凭据三默认：env 方式不推荐、无 token 端点只能调一次、持久化默认关
-
 - **★** 覆盖＝平台值接管字段，用户看不见但自动生效；父凭据参数下发所有子凭据（`googleSheetsOAuth2Api` 继承 `googleOAuth2Api`）。
 - **★** `CREDENTIALS_OVERWRITE_DATA`（env）官方明示会在 n8n 内泄漏给用户、不推荐；端点无 `..._AUTH_TOKEN` 时**只能调一次**；`CREDENTIALS_OVERWRITE_PERSISTENCE` 默认关 ⇒ 只在内存、不广播 worker、重启即失。
 - **判据**：接管前问清通道、token、持久化三件事。**提升层**：工具／工作流。
 
 ## r1418B-2 · 会话级永久许可只有宿主能发；审批策略快照用哈希做乐观并发
-
 - **★`participant-session-grant` 作用域只能由网关发放**：`plugin.approval.request` 与 `exec.approval.request` **都拒绝**携带该作用域——插件不能给自己发"本会话永久允许"。没有这项能力时，待审请求只给 **Allow once** 与 **Deny** 两个选项；已记录的会话授权会显示成 `allow-always` 决定但不带作用域。
 - **★新字段按需下发，不破坏旧解码器**：`hasReviewEvidence`、`canDecide` 与证据字段只在客户端显式请求（`includeParticipation` / `includeReviewEvidence`）或声明 `approval-review-evidence` 能力时出现；普通投影、事件、列表与历史形状不变。
 - **★审批策略快照是乐观并发**：`exec.approvals.set` 带 `baseHash`；**已有快照必须提供 `get` 返回的那个哈希**，过期或缺失一律拒存；只在快照不存在时允许省略哈希。默认本地 CLI 总是带上自己观测到的哈希。
@@ -229,7 +200,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - 触发词：会话级允许、allow-always 作用域、插件自批、baseHash、审批策略并发。
 
 ## r1421B-1 · 审批与提醒的投递纪律：内容最小化 · 每发必校 · 静默而非排队
-
 - **★锁屏文本只给"有事要批"，不给细节**：审批推送用通用文案，**命令、工作目录、提示词、插件细节一律不进推送载荷**；点开跳到需要登录的 `/approve/<id>` 页面。→ 判据：**通知是"喊人"，不是"传话"**；把命令原文塞进锁屏，等于把执行面暴露给任何一个路过屏幕的人。
 - **★每次发送前重校一次授权，撤销即停投**：发送前复查配对设备的当前审批作用域、操作员角色、用户档案与审批可见性；**被撤销或降级的浏览器不用退订就停止收到审批推送**。→ 判据：**订阅不是授权**——订阅只说明"这个设备想收"，能不能收要按发送那一刻的权限算。
 - **★偏好从不授予权限**：通知偏好只决定"要不要打扰"，每次投递仍重查设备、角色、档案与会话可见性；**没有权威会话归属的多用户事件宁可抑制，也不广播给所有 operator**。
@@ -238,7 +208,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **提升层**：工具（投递前校验）/ 工作流（通知分级与去重）/ 可复用 Skill（敏感操作通知模板）。
 - 触发词：锁屏通用文案、载荷不含命令、发送前重校、撤销即停投、偏好不授权、安静时段不补发、同 run 只报一次。
 ## r1425A-3 · 出口哨兵：真值不进日志，但未知哨兵形状必须拒发
-
 - **★凭据在解析时铸成进程内不透明哨兵，只有出程那一刻才换成真值**：模型 provider 凭据（SecretRef 支撑）在 model-auth 解析时铸成 `oc-sent-v2.<authenticated-ciphertext>.end` 形态的进程内哨兵；**auth storage、stream options、SDK 配置、日志、错误对象与多数运行期内省看到的都是它**；只有受保护的 model fetch 与本地 provider 健康检查在**每个请求离开进程前**把已知哨兵替换进 URL 与 header 值。
 - **★未知哨兵形状的值在发网络前直接拒绝请求**：宁可不发，也不把未解析的哨兵转给 provider；同时把已解析真值登记为**精确值日志脱敏**（纵深防御）。
 - **★哨兵不是进程隔离**：真值仍在同进程内存、并在最终适配层边界出现；未走 SecretRef 的明文环境变量完全不在该机制内。关闭开关（`OPENCLAW_SECRET_SENTINELS=off`/`0`/`false`）**只停铸造，不停精确值脱敏与受保护子进程的存储封印**。
@@ -255,7 +224,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - 触发词：数据流边界表、runs where、默认开启的云同步、加密完成才启动、本地 MCP 不开端口、无 SOC2 主动披露。
 
 ## r1502B-3 · 执行期看到的是"本 run 第一次执行时拍下的环境快照"：之后存的凭据下一轮才生效，两类访问模式的外泄面完全不同（来源：docs.openclaw.ai `gateway/secrets/secret-store-and-egress`，30,835 字符，2026-12-21 r1502B 实拉；逐串命中 `captures the store snapshot on its first execution in a run` / `apply from the next reply` / `storing a credential does not refresh an already-captured exec snapshot` / `write-only after saving` / `no reveal RPC` / `remain visible to admins` / `do not reach Codex native shell` / `never injected into subprocess environments` / `64 KiB`；全库 `already-captured` 0 · `首次执行捕获` 0）
-
 - **★快照时点决定"改了看起来没生效"**：Gateway 托管 exec 在本 run **第一次执行时**捕获 store 快照；此后新增、替换、删除、宿主机改动都从**下一次回复**生效——"存了凭据"不刷新已捕获快照。→ 判据：改完凭据立刻重试同一条命令，看到的可能还是旧环境；必须新开一轮再验，别把时序问题当成配置错。
 - **★两种访问模式不是同一类东西**：`kind: secret` 保存即**写后不可读**（列表/界面/CLI 都不返回，没有 reveal 接口），在被 SecretRef 引用或被目的地绑定的出口代理使用前是**惰性**的；`kind: env` 对管理员**可见**、可被列表/读取返回，并以明文注入 Gateway 托管命令——**agent 能打印、外传、落盘**。→ 判据：要"agent 用得上"只能选 env 类，同时接受它不再保密。
 - **★env 类明文不会跨到所有子环境**：不进入 Codex 原生 shell、Codex 沙箱 exec-server、ACP 子进程（如 Claude Code）、OpenClaw 沙箱 exec、远程 node——这些路径各自装配子环境。→ 判据：回答"这个变量 agent 能不能读到"必须指明**哪条执行路径**，笼统答"注入了"是错的。
@@ -263,22 +231,18 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **与既有条分工**：既有条管 sentinel 形态、出网白名单与撤销顺序；本条管**执行期快照时点**与**两类访问模式的可读性差异**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（凭据变更后的验证时序）／工具（访问模式选型）／可复用 Skill（凭据变更检查单）。触发词：store snapshot、next reply、write-only、no reveal RPC、agent-readable env、64 KiB。
 ## r1506A-1 · 读侧可见性跟随凭据可用性：看得见"跑过"，看不见"跑出什么"（来源：docs.n8n.io《Understand executions》，2026-12-21 r1506A 实拉；逐串命中 `If an execution used a credential you can't use, n8n hides its data from you` / `You still see the execution's status and timing` / `This includes data that came back from a sub-workflow that used the credential, even when the parent workflow doesn't use it itself` / `The same rules apply to executions you read through the public API or the n8n MCP server`）
-
 - **★缺凭据只藏数据、不藏状态与耗时**：用了你没有的凭据的执行，数据对你隐藏，但**状态与耗时照常可见**。→ 判据：排障时"跑没跑、跑多久"和"它处理了什么"是两条独立可见度；看见 Failed 与时长，不等于有资格读输入输出。
 - **★遮蔽沿子流程向下传染，与父流自己用没用凭据无关**：`even when the parent workflow doesn't use it itself`。→ 判据：父流全用自有凭据也可能整段被遮；查"为什么这条全看不见"要往嵌套里查，别只盯父流节点。
 - **★三个入口同一套规则**：界面、public API、n8n MCP server 一致。→ 判据：**换接口不能绕过遮蔽**；给 agent 接 MCP 时，这条直接决定它读到的是空还是数据，别在提示词里许"能看全部执行记录"。
 - **与 `si-safety` §r1289A-3（三向分离：看得见用了谁 ≠ 能跑 ≠ 能看它产出的数据）分工**：那条管授权面分离与发布前核对；本条补**半遮蔽形态（状态可见/数据不可见）**、**子流程向下传染**、**API 与 MCP 同规则**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（排障先分状态面与数据面）／工具（API／MCP 读执行数据的预期）。触发词：execution data hidden、status and timing、sub-workflow data、public API、n8n MCP server、半遮蔽。
 
 ## r1506C-1 · 多跳 MCP 的凭据有两条路：静态全局变量 header（服务身份）vs 运行时透传入站 `Authorization`（调用者身份）（来源：docs.langflow.org/mcp-client，15,972 字符，2026-12-21 r1506C 实拉；逐串命中 `You can use global variables in header values by entering the global variable name as the header value` / `If this server is nested inside a Langflow flow that runs as an MCP server, you can propagate the incoming request's x-api-key or Authorization header directly to this server at runtime`）
-
 - **★两条路是两种身份语义，选错就变成"代所有人签"**：header 里填全局变量＝**一个服务凭据**给所有调用者用；透传入站的 `x-api-key` / `Authorization`＝**沿用调用者身份**。→ 判据：多用户场景优先透传；只要写死一份全局凭据，下游就分不清是谁在调，权限与审计一起失真。
 - **★透传只在"嵌套在本系统 MCP server 内"时成立**：它是运行时条件，不是默认行为。→ 判据：加一层嵌套就要重验一次"身份还传得下去吗"，跳数变化会悄悄把调用者身份换成服务身份。
 - **★凭据配置面在组件层，可被全局变量引用**：这决定了轮换方式——换全局变量即换全链路凭据（一次改动影响所有引用者）。→ 判据：改前先查引用者清单，别在共享变量上做定点轮换。
 - **与 §r1506A-1（读侧可见性跟随凭据可用性）与 §r1502B-3（执行期快照）分工**：那两条管"能不能看"与"何时生效"，本条管**多跳调用时用谁的身份**，重叠约 30%、独有增量 >60%。→ **提升层**：工具（多跳凭据配置）／工作流（加跳数即重验身份）。触发词：global variables in header、x-api-key propagation、nested MCP server、caller identity、service credential。
 
-
 ## r1507B-2 · 委托令牌的三道闸：一次性短时、权限只取签发者子集、绑定"用户×环境"两维（来源：pipedream.com/docs/connect/managed-auth/tokens，2,201 字符，2026-12-21 r1507B 实拉；逐串命中 `Connect tokens currently have a 4-hour expiry, and can only be used once` / `Always pass scope when you create a Connect token` / `A Connect token can only get scopes that your API client also has` / `Tokens are scoped to end users and environments` / `you pass an external_user_id and an environment` / `it will be saved for that external_user_id in the specified environment` / `webhook_uri`）
-
 - **★委托令牌的权限上限是签发者自身权限的子集，不会更大**：令牌能拿到的 scope 只能 ≤ 调用方 API client 自己拥有的那部分，且要**每次签发时显式列**、只列前端真正要用的那一个（如 `connect:accounts:write`）。→ 判据：**"给子流程/子 agent 发令牌"不能顺手发全量 scope**；默认收紧到本步必需，签发者没有的权限连授都授不出去。
 - **★绑定必须写满两维：操作者 × 环境**：令牌创建时就钉死 `external_user_id` 与 `environment`，之后用该令牌连成的账号只落在"这个用户 × 这个环境"格子里。→ 判据：少绑一维就串——只绑用户会在测试/生产间串号，只绑环境会串用户；**绑定维度是设计决定，不是实现细节**。
 - **★短时 + 一次性是配套的**：4 小时过期且只能用一次；用完即废，泄漏窗口≈一次点击。→ 判据：前端拿令牌换连接的场景一律用一次性短票，别发长效 key 到浏览器。
@@ -286,7 +250,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **与 §r1397A-3（分享只委派动作不委派身份）、§r1506C-1（多跳凭据两身份）分工**：那两条管"谁是执行主体"，本条管**令牌的权限上限与绑定维度怎么设**，重叠约 35%、独有增量 >55%。→ **提升层**：工具（令牌签发参数）／工作流（授权链路设计）。触发词：4-hour expiry、used once、scope subset、API client also has、external_user_id、environment、webhook_uri、一次性短票。
 
 ## r1508C-3 · 定时任务的权限既不放大也不自动恢复：手动启动不带调用者的额外权限，重新启用不等于恢复授权（来源：docs.openclaw.ai `automation/cron-jobs/payloads`，24,312 字符，2026-12-21 r1508C 实拉；逐串命中 `Starting a job manually does not give it the caller's extra permissions` / `Re-enabling does not restore revoked access` / `runs with that linked person's current role and identity scopes` / `If policy metadata is missing, an authenticated operator must explicitly reauthorize the job, or its creator must recreate it with a fresh tool cap` / `Jobs that predate an explicit tool policy keep their behavior until their policy is edited` / `It never exceeds the original scopes, and the tool cap, sandbox, and tool denials still apply` / `A script payload cannot be combined with a condition trigger on the same job` / `Connection time counts against the script timeout and each call against the tool budget` / `jobs use the owning agent’s session queue and context, and do not extend daily or idle reset freshness`；全库 `reauthorize` 0 · `tool cap` 0）
-
 - **★"我手动跑一下"不是提权手段**：手动启动**不会**把调用者多出来的权限带给任务；任务始终按它记录的创建者/绑定身份（`that linked person's current role and identity scopes`）执行，且**不超过原始 scope**，工具上限、沙箱、工具禁用继续生效。→ 判据：任务里做不成的事，手动跑一次也做不成；要扩权只能改任务本身的策略。
 - **★重新启用 ≠ 恢复授权**：停用再开**不会**把已撤销的访问恢复回来；策略元数据缺失时，必须由认证操作者**显式重新授权**，或创建者用新的工具上限重建任务。→ 判据：任务"开了但不干活"先查授权状态，别反复开关。
 - **★老任务不会自动升级到新策略**：在显式工具策略出现之前创建的任务**保持原行为，直到它的策略被编辑**。→ 判据：收紧权限后要主动巡检历史任务，指望"平台统一收口"会留洞。
@@ -295,7 +258,6 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **与 §r1507B-2（委托令牌三道闸）分工**：那条管令牌本身的时效与范围，本条管**长期任务的身份与权限在生命周期里怎么漂移**。→ **提升层**：工作流（长驻任务的授权巡检）/ 工具（任务身份与预算）。触发词：cron job permissions、manual start、re-enabling、reauthorize、tool cap、original scopes、script timeout、condition trigger、idle reset。
 
 ## r1509C-1 · 凭据只能由人写进库：agent 有提案权没有写值权，且只拿得到 SecretRef（来源：docs.openclaw.ai `tools/secrets.md`，11,209 字符，2026-12-21 r1509C 实拉；逐串命中 `The value never appears in the chat, the session transcript, the tool result, or the model's context` / `the agent receives only entry metadata and its store SecretRef` / `Subagent and ACP worker sessions do not receive it` / `There is deliberately no action that writes a value the agent supplies` / `Requests are protected-secret only` / `an env value is readable through list, so requesting one would break the promise` / `The request is bound to the requesting agent run` / `if that authority closes before you answer, the pending prompt is cancelled and the write is refused` / `Deleted entries are purged after 30 days` / `The agent must report current hosts instead of its proposal`；全库 `SecretRef` 仅 2 处且为网关侧语义、`no action that writes a value the agent supplies` 0）
-
 - **★写值权只在人手里**：`secrets` 只有 `request` / `list` / `delete` 三个动作，**故意没有"写入 agent 提供的值"这个动作**；人把值敲进可信提示框，Gateway 直写共享 secret store，值不进对话、不进 transcript、不进工具结果、不进模型上下文，agent 只拿到元数据与 `SecretRef`。→ 判据：任何"让模型把密钥写进文件/命令"的做法都绕过了这条边界。
 - **★只给主会话，不给子会话**：该工具在 primary agent 会话可用，**subagent 与 ACP worker 会话拿不到**；默认开启、无专用配置键，要关就按普通工具 deny（如 `tools.deny: ["secrets"]`）。
 - **★只能请求"受保护秘密"，不能请求 env**：`request` 只接受 protected-secret——`env` 值本来就能被 `list` 读出，请求它等于破了遮罩提示的承诺。请求会**阻塞等人**，默认 15 分钟、可调 30–3600 秒；请求**绑定发起它的 agent run**，人还没答而该权限已关闭时，提示被取消、写入被拒。
@@ -496,5 +458,46 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **★1Password 侧的护栏靠"范围 + 策略 + 审计"**：agent 只能列/读你注册的 slug，永远拿不到整库；每个 slug 有 `auto` / `approve` / `deny`；每次访问都记录（含 agent 给的理由，理由别写敏感信息），审计里不落密文与 token。
 - **提升层**：工作流（按"会不会进模型"选哪套取秘密）／工具（slug 与三态策略）／可复用 Skill（取秘密前先问：这会进模型吗）。触发词：`onepassword` slug、auto/approve/deny、without masking、SecretRef 对比。
 
-## 路由补记（r1603）
+## §r1566C-3 · 远端接入密钥四状态各配一种修法（本地访问不受影响）；v1→v2 是单向门，先备份名字再换身份（全文见 `references/knowledge-base.md` §r1566C-3，本行仅留路由）
+- 要点：**`keys_missing`/`key_mismatch`/`binding_superseded`/`needs_link_code` 逐状态处置**；**接管前先停旧实例**；**解绑即永久退役名字、切换后回不去**——按"设备重批＋节点重配＋恢复包落盘＋核对地址与 kit ID＋2 分钟窗口"清单执行。提升层：工具／工作流／可复用 Skill。
+
+## §r1574A-2 · 同一状态目录只许一个所有者：`--local` 与常驻服务争用即报错退出，不许"并行共写"（全文见 `references/knowledge-base.md` §r1574A-2，本行仅留路由）
+- 要点（来源：docs.openclaw.ai `releases/2026.11.8` 正文 7,687 词，2026-12-24 r1574A 一手实拉；逐串命中 `exclusive Gateway ownership` 语境 `exits with an error while a Gateway owns the same state directory` / `leave the running Gateway using stale credentials`）：**两个进程共写同一 state dir 会刷新共享 OAuth 凭据**，让常驻进程拿着过期凭据继续跑——所以更新脚本要**去掉本地模式改用常驻通道**；确需本地执行先**按服务归属停掉常驻进程并等它释放目录**；没有常驻进程时默认仍走本地。判据：先问"谁拥有 state dir"，再决定在不在进程内跑。提升层：工具／工作流。
+
+## §r1575C-3 · 凭据轮换 ≠ 换账号：缓存失效按身份判、不按凭据值判（全文见 `references/knowledge-base.md` §r1575C-3，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.11.12`，4,413 词，2026-12-24 r1575C 一手实拉；逐串命中 `Real credential changes still trigger a single model-list refresh, while same-account OAuth token rotations keep the learned catalog`）：真凭据变更（换 key / 换账号）才触发**一次**模型目录刷新；同账号的 OAuth token 轮换**保留已学目录**——因为身份没变。判据：缓存失效的键是**账号身份**，不是凭据字符串；用凭据值当键会让每次 token 轮换都变成一次冷启动，且刷新风暴里的"一次"也会变成多次。**提升层：工具（缓存键设计）／工作流（凭据变更后的刷新策略）**。
+## §r1577B-4 · 重置设置会连凭据与设备令牌一起清掉：排障先从"补那个缺失的"开始（全文见 `references/knowledge-base.md` §r1577B-4，本行仅留路由）
+
+- 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `Replacing setup clears saved setup credentials and device tokens and may require device approval again` / `check for a missing Gateway token before replacing an invalid setup code`）：换 setup code 不是"重连一下"，它会**清掉已保存的 setup 凭据与设备 token，并可能要求重新审批设备**。判据——**① 先判定缺失项**（例如只是缺 gateway token、或只是码过期），**② 再做最小修复**，只有确认凭据本身失效才重置；**③ 重置后要预期"设备要重新审批"这一步**，别当成故障。**提升层：工具（凭据生命周期）／可复用 Skill（排障顺序模板）**。
+
+## r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用（全文见 `references/knowledge-base.md` §r1578C-4，本行仅留路由）
+
+## r1580B-3 撤销设备须连带吊销其未消费的一次性令牌
+
+- 见 references/knowledge-base.md §r1580B-3（撤销设备须连带吊销未消费的一次性令牌，验收=旧令牌再用被拒）。
+## r1581A-1 换 token 后旧设备令牌被当成猜密码，自己的自动重连把客户端锁死
+- 见 references/knowledge-base.md §r1581A-1（失败计数按原因分桶、退役即暂停重连并清凭据）。
+## r1581A-2 解析报错本身就是泄密通道：畸形配置的诊断里带着原始密钥
+- 见 references/knowledge-base.md §r1581A-2（只报 provider 级错误、不回显值；修复不追溯历史日志）。
+## r1581B-5 · 限流是“能力级”的：只有聊天模型撞限额时，转录仍走首选账号，不得把录音发去备用账号（来源：docs.openclaw.ai `releases/2026.12.14`，38,366 B / 3,227 词，2026-12-24 r1581B 一手实拉；逐串命中 `Keeps OpenAI transcription on your preferred account when only a chat model hits its rate limit, instead of sending the recording to a backup account`）
+- **★限额的粒度是“模型/能力”，不是“账号”**：某个聊天模型撞了速率限制，不代表同一账号下的转录能力也不可用。把整个账号降级到备用账号，等于**为了绕开一个限额，把用户的录音发给了另一个账户**。
+- 判据：**降级前先问“到底是哪一项能力被限”**；只对命中的那项换路，其余保持首选账号不动。
+- 更严的一条：**换账号是数据外发动作**，不是纯路由动作——涉及录音、附件、私有文本的能力，换账号必须由人显式同意，不能因为限流自动发生。
+- 反例：`on 429 → use backup account for everything`；正解：`on 429(model=chat) → retry/continue chat only`，转录路径不变。
+- **提升层：工具（限流作用域）／工作流（降级顺序：同账号换模型 → 等 → 人确认换账号）**。触发词：限流、429、限额、备用账号、转录、数据外发、降级范围。
+## r1582B-3 · 撤销设备≠结束成员资格；无发送者的事件不得继承前成员权限（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Stops events without a sender from using a former member’s permissions in older sessions when OpenClaw ID was their only way to sign in` / `Removing a device alone does not end membership` / `A separate sign-in can still grant access under its own permissions` / [#230130]；全文见 `references/knowledge-base.md` §r1582B-3，本行仅留路由）
+## r1583B-1 · 凭据绑 registry 域：跨域验证/更新必须显式切域并出示该域凭据（来源：docs.openclaw.ai/releases/2026.12.11（Skills 段，ClawHub 凭据与私有 registry 条，56,392 B / 4,700 词，2026-12-24 r1583B 实拉）；逐串命中 `saved ClawHub credentials`／`another private registry`；全文见 references/knowledge-base.md §r1583B-1，本行仅留路由）
+## r1583C-4 · 轮换父密钥不失效派生配对：撤销要按角色最小化，清空设备会连可信配对一起删（来源：docs.openclaw.ai/releases/2026.12.15（Security · Gateway connections 段，轮换共享密钥后的配对复查条）；逐串命中 `after rotating a shared secret`／`independently paired CLI and node tokens remain valid`／`Clearing all devices`；全文见 references/knowledge-base.md §r1583C-4，本行仅留路由）
+- **r1586A-5** 状态刷新只依赖本域凭据：跨域 await 会让"缺一个 key"表现成"登录转圈"（来源：openclaw releases 2026.12.14 §Models and Providers（PR #223724）；逐串命中 `Fixes provider sign-in and account status refreshes waiting for unrelated web search or fetch credentials` / `waiting for unrelated web search or fetch credentials`）→ 全文见 references/knowledge-base.md §r1586A-5；本行仅留路由。
+- **r1587B-1** 打码要覆盖机器可读通道：--json 里不再给完整 hook/push token（来源：openclaw releases 2026.12.11 §Security and Privacy；逐串命中 `Masks tokens in Gmail webhook setup summaries, so scripts reading --json no longer receive full hook or push tokens`）→ 全文见 references/knowledge-base.md §r1587B-1；本行仅留路由。
+- **r1587C-3** 定时监视用谁的身份读：CLI 创建的走 agent bot，渠道内发起的走本人账号（来源：openclaw releases 2026.12.19 §Automations and Scheduling；逐串命中 `Lets dashboard watches you create from a paired command-line client read Discord through the scheduled agent’s bot instead of your account` / `Watches requested from a channel or limited to conversation participants still use the owning account`）→ 全文见 references/knowledge-base.md §r1587C-3；本行仅留路由。
+- **r1589A-3** 凭据预检只查解析后实际会用到的备份（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Checks credentials for the backup models your automatically selected agent actually uses` / `flagging an unused shared backup`）→ 全文见 `references/knowledge-base.md` §r1589A-3；本行仅留路由。
+- **r1589A-6** 未就绪≠未认证：列表没加载出来提示刷新，不弹登录（来源：openclaw releases 2026.12.20 §Models and Providers；逐串命中 `Fixes unnecessary sign-in prompts when you choose a native model in chat or the model picker just after a Gateway restart` / `If the model list cannot load, OpenClaw suggests refreshing it instead`）→ 全文见 `references/knowledge-base.md` §r1589A-6；本行仅留路由。
+- **r1589C-4** 配对记录写入未确认时不沿用旧配对；等写进程停后再读一次（来源：openclaw releases 2026.12.19 §Security and Privacy+Other Bug Fixes；逐串命中 `Stops the Gateway from relying on outdated device pairings when it can’t confirm that a change was saved.` / `Affected devices can appear unavailable until OpenClaw reads fresh pairing records.` / `OpenClaw waits for the process to stop and checks the saved pairing again before allowing access.`）→ 全文见 `references/knowledge-base.md` §r1589C-4；本行仅留路由。
+- **r1590B-1** 点名了的认证 profile 缺失就报错：不得回落到 provider-wide key 换账号上传（来源：openclaw releases 2026.12.8 §Models and Providers；逐串命中 `Fixes audio transcription entries with an explicit authentication profile silently falling back to a different provider-wide API key.` / `Configured profiles now take precedence, and a missing named profile exits with an error instead of uploading under another account.`）→ 全文见 `references/knowledge-base.md` §r1590B-1；本行仅留路由。
+- **r1592A-6** 角色权限不足的提示叫人找管理员改角色，别叫人重新配对（来源：openclaw releases 2026.12.15 §Native Apps（PR #219029）；逐串命中 `your role limits access / ask an administrator to change it instead of pairing again`）→ 全文见 `references/knowledge-base.md` §r1592A-6；本行仅留路由。
+- **r1595B-3** 撤销设备访问要连带作废其媒体链接与插件读 cookie；网络层登录不等于管理与文件权限（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216815）；逐串命中 `Revoking a device’s access also retires its saved media links and plugin read cookies / Tailscale or trusted-proxy sign-in alone no longer grants administration or file access`）→ 全文见 `references/knowledge-base.md` §r1595B-3；本行仅留路由。
+- **r1596C-2** 密钥别放会话 worktree：worker 改 ignore 规则，能让先前被排除的文件下一轮进入派发范围（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224271）；逐串命中 `keep secrets outside the session worktree / Changes a worker makes to ignore rules can make previously excluded files eligible for the next dispatch, even if they stay private during the current one`）→ 全文见 `references/knowledge-base.md` §r1596C-2；本行仅留路由。
+- **r1597C-4** 收回设备的最后一个批准角色时，立即吊销其配对凭据，不等自然过期（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226165）；逐串命中 `Removing a device’s last approved role now revokes its matching setup credentials immediately instead of leaving them valid until they expire.`）→ 全文见 `references/knowledge-base.md` §r1597C-4；本行仅留路由。
 - **r1603C-3** Dify 模型供应商 key 池生命周期：Load Balancing 至少启用 2 把 key 才保存、重复添加高额度 key 可加权、切回单 key 保留负载均衡配置；自定义模型同名同类型挂到已有模型不建重复、删唯一 key 连模型删、移除模型仍留 key 可免重填重加、固定模型列表的 provider 无 Add Model（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/model-providers.md 7,041B `5a310152ddc1`；逐串命中 `at least two keys` / `Add a higher-quota or faster key more than once` / `Deleting its only key removes the model too` / `re-add the model later without re-entering its keys`）→ 全文见 `references/knowledge-base.md` §r1603C-3；本行仅留路由。

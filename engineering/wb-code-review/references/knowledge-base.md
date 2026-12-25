@@ -182,3 +182,12 @@
 - **★判据**：报告里每个文件都要能追到"哪个桶、谁看的、结论是什么"；有文件没归属就是切漏了。
 - **判重**：`wb-subagent-delegation` 管委派协议与配额，`wb-context-compressor` 的"线索分桶"管对话记忆；本条讲**评审单元的切分与捆扎**，`file bundling`／`isolated context per bundle` 全库 0，重叠约 20%。
 - → **提升层**：工作流（大改动集评审切分）／工具（捆扎脚本）。触发词：file bundling、review unit、isolated context、cut corners、coverage。
+
+## r1570A-2 · 异步化三反模式：Promise 包装不解除阻塞、写后必须 await 再读再发布、重试不得改走旧同步路径（来源：docs.openclaw.ai `plugins/sdk-migration/sqlite-async`，2,386 词，2026-12-24 r1570A 一手实拉；逐串命中 `Do not wrap a synchronous database callback in a Promise. It still blocks.` / `Await a write before you read its result or publish an external effect` / `Never retry a failed awaited operation through a deprecated synchronous path` / `Call release() on each capture in finally, after effects and terminal cleanup` / `For conditional updates, check that a competing write produces a conflict instead of being lost`）
+- **★包成 Promise ≠ 异步**：把同步阻塞调用塞进 `new Promise(...)`，事件循环照样被占住，await 它的调用方也照样卡。真异步只有两条路——**换成原生 async API，或把阻塞活搬进 worker**；"加个 await"只是换了个写法。
+- **★写后必须先 await 再读结果、再对外发布**：顺序是 `await write → 读回 → 对外发布`；先发布后 await 会出现"对外已生效、库里没落"的窗口，重放时对不上账。
+- **★重试不得换路径**：一个 await 操作失败后，**不能改走已废弃的同步接口重试**——两条路径对同一副作用的幂等假设不同，等于双写；旧路径只该用于过渡期读，不该用于补救。
+- **★租约/捕获在 finally 释放，且顺序在"副作用＋终态清理"之后**：先释放再收尾，后续收尾会摸到已失效句柄；`release()` 必须成对出现。
+- **★并发正确性要主动验**：条件写之后**制造一次竞争写，确认它产生冲突而不是被静默覆盖**——"没报错"不等于"没丢写"。
+- **判重**：`Promise 包装` 0 命中 · `仍会阻塞` 1 处（凭证访问语境，非事件循环）· `写后读` 1 处（序列化语境）；与库内"异步/并发"类条款重叠约 20%。**提升层**：工具（异步迁移判据）／工作流（写—发布顺序）。
+- 触发词：Promise wrapping still blocks、await write before publish、never retry via sync path、release in finally、competing write。
