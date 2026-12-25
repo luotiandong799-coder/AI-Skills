@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.48.25
+version: 1.48.26
 modules: OI,KI
 agent_created: true
 module: OI
@@ -470,13 +470,7 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 
 ## r1580B-2 授权按工具身份，不按名字：别名匹配会越权
 - 见 references/knowledge-base.md §r1580B-2（授权按工具身份不按名字，别名撞名即越权）。
-## r1581C-2 · 名字解析命中多个就是失败：不许取第一个；比较前先归一大写与标点（来源：同上 `releases/2026.12.16`，逐串命中 `Stops ClickClack from sending to the first match when several workspaces or channels share a name` / `Choose a unique name or one of the IDs shown in the error` / `Applies the receiving Telegram bot’s group rules even when account names differ only in punctuation or capitalization` / `IMAP no longer skips otherwise eligible mail just because the trusted authentication server’s name differs in capitalization`）
-- **★“取第一个匹配”= 静默发错人**：多个工作区/频道同名时，按名字解析到第一个，会把消息投进错误的目标，而且**没有任何报错**。正确做法：**歧义即失败**，报错里列出候选及其 ID，要求用唯一名或 ID 重试。
-- **★“找不到”与“有歧义”是两种错误，不能合一**：前者该建议新建，后者该建议指定。把两者都落到“回退第一个”是最常见的错。
-- **★比较前归一化**：账号名只在标点或大小写上不同（`ops-team` / `Ops Team`）、受信服务器名大小写不同，都不该被当成两个不同的目标。归一化规则要**只用于匹配**，展示与存储仍保留原名（否则重命名会改坏外部引用）。
-- **★规则取自接收方**：群规则按**接收它的那个 bot/账号**来判定，不是按发起方——同一条消息换一个 bot 投递，适用的规则就变了。
-- 与“路由 first-match”分工：路由场景“第一个匹配独占请求”是对的（有序规则表）；**目标解析场景取第一个是错的**——前者是在规则表里选一条，后者是在同名的多个实体里蒙一个。
-- **提升层：工具（标识解析）／可复用 Skill（命名解析检查项：归一化、歧义、候选 ID）**。触发词：同名、歧义、取第一个、大小写、标点、ID 提示、目标解析。
+## r1581C-2 · 名字解析命中多个就是失败：不许取第一个；比较前先归一大写与标点（全文见 `references/knowledge-base.md` §r1581C-2，本行仅留路由）
 ## r1582B-4 · 重新审批要把“新增了哪些能力”摆出来，而且必须有可比的旧清单（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1582B 一手实拉）；逐串命中 `Shows which new capabilities a node requests when it needs approval again, even if its commands have not changed` / `OpenClaw marks additions only when it has the previously approved list to compare against` / [#229641]；全文见 `references/knowledge-base.md` §r1582B-4，本行仅留路由）
 ## r1583A-3 · 受限运行要同时关掉“工具发现”和“工作区钩子”，只给显式清单（来源：docs.openclaw.ai/releases/2026.12.14（Security and Privacy 段，Gemini CLI 受限运行条）；逐串命中 `restricted Gemini CLI runs`／`tool discovery`／`workspace hooks`；全文见 references/knowledge-base.md §r1583A-3，本行仅留路由）
 ## r1583C-1 · 扩 worker 的工具面不等于扩协调者的工具面：两把独立许可，且必须逐一点名（来源：docs.openclaw.ai/releases/2026.12.15（Security and Privacy · Agent permissions 段，426,400 B / 38,706 词，2026-12-24 r1583C 实拉）；逐串命中 `delegateToolsWithoutOwnAllowlist`／`delegateToolsTo`／`allowAgents`；全文见 references/knowledge-base.md §r1583C-1，本行仅留路由）
@@ -496,3 +490,9 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
 
 - **r1608C-1** Chat Web App：Chatflow 发布即得响应式对话应用，跨会话保上下文；前置表单必填齐才激活 Start Conversation（每个字段都加摩擦，只问能改善回答的）；每条会话线程独立 memory/context，支持 Start new / Pin / Delete；每条回复自动生成 3 个语境相关追问；STT 麦克风实时转写可编辑、浏览器需授权；知识库引用显示在回复下方可点击（来源：Dify docs 2026-12-25 r1608-C 实拉 `publish/webapp/chatflow-webapp.md` 6,798B `2130758d654a`；逐串命中 `Each conversation thread maintains its own memory and context` / `Every form field adds friction` / `System generates 3 contextual next questions after each response` / `Start Conversation button activates only after required fields are filled`）→ 全文见 `references/knowledge-base.md` §r1608C-1；本行仅留路由。
 - **r1612C-1** MCP 目录成本只能在真实 harness 配对实测：`tools/list` 字节数不是 token；`enabled_tools` 只过滤客户端发现后的目录、不缩服务端清单；失败配对显式排除不得记 0 成本（来源：GitHub `morluto/rea` `docs/mcp-catalog-evaluation.md`，8,695 B，SHA `c47c59a190b62fad99fe6e37db43e3b6a2c7d0df`，2026-12-25 r1612-C 经 GitHub MCP 实拉；逐串命中 `tools/list JSON byte count measures transport size` / `enabled_tools filters the catalog after client discovery` / `Failed pairs are explicit and excluded from the median`）→ 全文见 `references/knowledge-base.md` §r1612C-1；本行仅留路由。
+
+## r1617C-1 · 共享偏好不是覆盖写：每页 cursor 绑定 revision，冲突留成 alternative 并靠 operation_id 幂等；终态回执不腾退，10,000 次后新编辑永久堵死（来源：omnigent-ai/omnigent `docs/shared-preferences-api.md`，SHA `7ff8d69aebf8d623c1664b9736861e10e8266d83`）
+- **★按 revision 快照分页 + 乐观版本**：`GET /v1/preferences/shared` 返回 protocol version 1、identity、namespace revision、entries、unresolved conflicts、next_cursor；`limit` 1–100。cursor 绑定 namespace+revision，翻页间有任何编辑提交就 409：丢弃已收页从第一页重来，每页内部一致，只发布同一 revision 的完整快照，绝不采用部分页。写操作必须用新 UUID `operation_id`（重试同一操作保留原 ID）、返回的 identity、`expected_version`；同一 operation_id 换 body 409 且不落盘，重试原样返回原结果（含旧 revision），客户端不得拿旧回执覆盖新状态。
+- **★冲突是替代方案不是覆盖**：每次消耗的操作返回 `applied`（版本前进）/ `unchanged`（值已是当前值，即使 caller 版本较旧，版本不动）/ `conflict`（当前值继续生效，提交的操作成为 conflicts 里的 durable alternative）；独立 key 各比自己的 version。解决冲突要读最新快照，用当前 version、选中的值和冲突 operation ID 列表 `resolves` 提新操作，只移除点名的 alternative；stale resolution 再产生冲突并保留原项。missing/wrong-key conflict ID、future version、限额耗尽均 409 且不消耗操作；foreign identity 403，malformed 422。
+- **★有界记录与不可逆堵死**：整条存储记录 >16,000 bytes 返回 400 `invalid_input`（即使 value 单看够小），不提交但 operation_id 可用更小请求重试。v1 每 user/workspace 限 512 个 distinct keys（含删除）、128 个未解冲突、10,000 个 consumed operations；每个 `{"value":...}` JSON 编码 ≤8,192 UTF-8 bytes，名称 ≤128 字符。receipts 与 deletions **不过期**；到 10,000 次后所有新 ID 永久被拒（连 unchanged edit、冲突解决都拒），读与相同重试仍可用、open conflicts 可见但无法解——没有 retention/compaction 与有界账号删除前，这不是可扩展的长期配置协议。
+- **判重与提升层**：`shared_preferences_authority_id` / `expected_version` / `10,000 consumed operations` / `conflict operation IDs` / `resolves` 组合全库 0；与 r1593A-2（乐观保存三态）互补：那条管 UI 回滚，本条管持久层的版本/冲突/回执。**提升层**：工具（preferences 协议）／工作流（多端编辑不覆盖）／可复用 Skill（乐观并发检查表）。触发词：shared preferences、shared_preferences_authority_id、expected_version、operation_id、next_cursor、conflict alternatives、resolves、10,000 consumed operations、installation_id。
