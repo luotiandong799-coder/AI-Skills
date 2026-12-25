@@ -1783,3 +1783,10 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **事实**（#225646）：Knowledge agent 被引导为**更新最近匹配的事实**，而不是把新答案再存一处变成两条；**匹配不明确**时先问用户指哪条记录。
 - **★判据：先查同后写新**——① 收到更正先检索已有事实，命中就原地更新；② 直接追加=同一事实两版并存，召回时互相打架；③ 模糊匹配（多条都像）不要擅自选，先问清记录。
 - **提升层**：工作流（记忆写入防重）/ 可复用 Skill（记忆维护）。触发词：update the latest matching fact、instead of saving a second answer、ask which record you mean、match is unclear。
+
+## r1599B-5 · 慢速记忆保存不得吞掉回复：保存与回复解耦，完成或超时后回复照常继续（来源：openclaw releases 2026.12.12 §Memory（PR #214672）；逐串命中 `Fixes replies disappearing in long chats when a slow local model takes several minutes to save memories.` / `The reply can continue after the save finishes or times out.`）
+
+- **事实**（#214672）：长对话里慢速本地模型存记忆要花几分钟时，回复会消失；修复后回复可在保存**完成或超时后**继续。
+- **★判据：持久化不是回复的阻塞前置**——① 可见回复与 memory save 解耦，不让保存耗时决定回复是否发出；② 保存设超时上限，超时就跳过或稍后补存，不丢已生成的回复；③ 区分状态（保存中/已存/超时未存），超时不能伪装成已保存。
+- **★反面**：把「存记忆」串行 await 在回复发送之前，慢模型几分钟不返回，回复超时消失。
+- **提升层**：工作流（保存与回复解耦）/ 工具（超时上限）。触发词：slow local model、save memories、reply can continue、after the save finishes or times out。

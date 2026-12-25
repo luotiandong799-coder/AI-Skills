@@ -3041,3 +3041,10 @@
 - **★判据：可选依赖要有共享硬预算，且预算含重试**——① 多路可选召回共用同一个 deadline，不是每路各 1 秒；② 超时后不再用重试把预算撑破；③ 超时是降级不是失败，回复可照常给，只注明未带入该上下文。
 - **★反面**：把可选记忆当必选项，串行等 3 个 1 秒再加 retry，用户每轮先卡几秒才看到回答。
 - **提升层**：工作流（可选上下文预算）/ 工具（超时降级）。触发词：combined wait、optional project memory、one second per chat turn、including retries、answer without that context。
+
+## r1599B-4 · 秒断重连要退避；连接稳定后才恢复「立即重试」（来源：openclaw releases 2026.12.12 §Native Apps（PR #193285）；逐串命中 `Android spaces out reconnect attempts when the Gateway repeatedly connects and drops within seconds.` / `After a stable connection, it still retries immediately.`）
+
+- **事实**（#193285）：Android 在 Gateway **反复连上几秒又断**时会拉长重连间隔；一旦连接**稳定**，仍保持立即重试。
+- **★判据：重连退避的复位条件是「稳定存活一段时间」，不是「连接成功」**——① 连续秒断 → 逐步拉长重连间隔；② 只有连接稳定后才清零退避；③ 稳定后再掉线第一次立即重连，不要永久保留长等待。
+- **★反面**：一连上就重置退避，于是每几秒重连刷屏；或反过来掉线一次就永久退避。
+- **提升层**：工作流（连接退避）/ 工具（稳定窗口判据）。触发词：spaces out reconnect attempts、connects and drops within seconds、stable connection、retries immediately。

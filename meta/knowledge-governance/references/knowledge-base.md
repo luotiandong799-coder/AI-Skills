@@ -2179,3 +2179,10 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★判据：运行态进度有三条治理线**——① **可见性**：进度/游标属于内部状态，放私有存储，不混入用户浏览的目录、页面与历史；② **生命周期**：TTL 从最新活动时间续算，活跃线程不因首次导入太久而过期；③ **可观测**：失败要在汇总里计数并给原因，不能吞掉。
 - **★反面**：把已处理游标写进用户文档（出现在页面历史/污染知识库），或只记一个全局过期时间（活跃线程进度被清空）。
 - **提升层**：工作流（进度存储分层）/ 工具（TTL 续期与失败汇总）。触发词：private Knowledge store、outside Browse and page history、expires 90 days after the latest message、counts and explains failures。
+
+## r1599B-6 · 截断与口径要明说：520 条显示上限、日期含端点、重复导入跳过的原因（来源：openclaw releases 2026.12.12 §Memory（PR #216321）；逐串命中 `Explains how to resolve Scribe setup issues and tells you when a source hasn’t been verified.` / `Search clarifies its 520-result display limit and inclusive dates.` / `Memory explains why imports skip possible duplicates.`）
+
+- **事实**（#216321）：Search 明确 **520 条结果显示上限**，并说明日期为 **inclusive（含起止端点）**；Memory 解释导入为何跳过疑似重复项；Scribe 给出 setup 排障与来源未验证提示。
+- **★判据：凡结果被截断或被过滤，必须在结果处写明口径**——① 显示上限多少、能否翻页或导出全量；② 日期过滤含不含端点；③ 被跳过条目的原因（疑似重复/来源未验证/到达上限），不要只少给几条不说。
+- **★反面**：静默截到 520 或把 duplicate 直接删掉——用户以为已看全量，或找不到一条明明存在的记录。
+- **提升层**：可复用 Skill（结果口径披露）/ 工具（截断与跳过原因）。触发词：520-result display limit、inclusive dates、why imports skip possible duplicates、unverified source。

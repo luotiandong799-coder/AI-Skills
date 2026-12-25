@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: "任务执行纪律（零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点/仓库/文件/信源/清单）要求“全部学完/全部处理/一个都不能少”，或执行中出现访问失败、超时、被拦、报错时应用：每个目标必须真实执行，不得静默跳过；失败逐级换路径；同一目标失败≥2次先停手做根因诊断再试。"
-version: 1.562.35
+version: 1.562.36
 agent_created: true
 module: EI
 modules: EI
@@ -35,7 +35,6 @@ modules: EI
 | **瞬时（transient）** | 连接超时、5xx、限流、DNS 抖 | **退避后重试有意义**：逐次拉长间隔（1m→2m→10m→30m…），并设**次数/总时长上限**，到顶停手 |
 | **确定性（deterministic）** | 403 / 404 / 认证失败 / bot 拦截 / 域名停放 | **重试无意义**（同样是 403，重试一万次还是 403）→ 直接换路（换端点 / 代理 / 认证）或判"本轮未达" |
 | **空壳（empty shell）** | **HTTP 200 但正文为空 / 只有 JS 壳 / 停放页** | 也属"没有内容"：**判据要看内容，不只看状态码** |
-
 - **状态码不是全部证据**：本轮实测 `fullstackskills.com` 返回 **200 但正文只有 114 字节**（GoDaddy 停放页）；`chatgpt.com/gpts` 200 / 528KB 但剥掉 script 后正文 **39 字符**（纯 JS 渲染壳）。**只看 200 就记"已实访"是假完成**——要落地一次正文提取（长度 / 关键词 / RSC payload）再判。
 - 反过来，**403 也可能只是"路径不对"而不是"内容不存在"**：本轮 `help.make.com` 直连 403 → 换代理后 200 且捞到真方法论。所以 403 的正确反应是**换路**，不是"判死"也不是"原样重试"。
 - 判定顺序：**先辨类型 → 再选动作**。瞬时才重试；确定性换路；空壳换提取方式或判无内容。
@@ -497,3 +496,4 @@ modules: EI
 - **r1597A-4** 新消息（即便被拒）不能盖掉上一条失败命令的报错（来源：openclaw releases 2026.12.18 §Web UI（PR #228631）；逐串命中 `Keeps a failed command’s error visible when you send a follow-up before chat history catches up, even if the follow-up is rejected.`）→ 全文见 `references/knowledge-base.md` §r1597A-4；本行仅留路由。
 - **r1598A-4** 调了工具却没吐出任何文字/图片：先查动作是否已生效，再决定重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #223376）；逐串命中 `Prompts the agent to check whether its actions took effect before retrying / calls tools but finishes without showing any text or images`）→ 全文见 `references/knowledge-base.md` §r1598A-4；本行仅留路由。
 - **r1599A-2** 被委派的非交互任务不得触发首次引导或追问命名，先完成正事（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #215222）；逐串命中 `Stops delegated `openclaw agent --local` tasks from creating onboarding files in a new workspace and asking you to name the assistant instead of finishing the task`）→ 全文见 `references/knowledge-base.md` §r1599A-2；本行仅留路由。
+- **r1599B-2** 切走期间完成的发送不得清掉回来后新选的回复目标：异步完成只改自己那一代（来源：openclaw releases 2026.12.12 §Native Apps（PR #216528）；逐串命中 `Keeps the original message linked to your reply draft when you switch chats and return on iOS without closing the app.` / `If the send finishes while you’re away, it won’t clear a newer reply selection.`）→ 全文见 `references/knowledge-base.md` §r1599B-2；本行仅留路由。

@@ -1100,3 +1100,10 @@ modules: EI,TI
 - **★判据：「输出被截断」不是「重跑一遍」的理由**——① 重跑会带来重复副作用与额外成本（写入、外发、计费），能读到完整结果就先读；② 提供「完整结果文件」的通道要**只读**，且**限定在本会话/本工作区**，别为了可读把权限放开给别的会话；③ 与 r1598A-4（空输出先查动作是否已生效）同向：截断或空输出先查已有产物，再决定是否重做。
 - **★自查**：工具输出截断时附上「全文在哪」的路径或句柄，不要只提示「已截断」却逼 agent 重跑。
 - **提升层**：工具（完整结果可读通道）/ 工作流（避免重复执行）。触发词：preview cuts off、full results、long commands、web requests、rerunning、read-only files。
+
+## r1599B-1 · 保存即开始配置，不让别的通道连通检查挡路；后台刷新不覆盖更新编辑、不复活过期报错（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #219104）；逐串命中 `Starts channel setup as soon as you save, without waiting for connection checks on other channels.` / `Background refreshes preserve newer edits and keep outdated errors out of Channels and Agents.`）
+
+- **事实**（#219104）：通道配置一保存就开始 setup，不再等其它通道的连接检查；后台刷新会保留更新的编辑，并把过期错误挡在 Channels/Agents 之外。
+- **★判据：保存采用乐观提交 + 版本化合并**——① 保存只等本对象写入，不等无关对象的健康检查；② 后台刷新回来时按编辑时间/版本号合并，**较旧响应不得覆盖较新编辑**；③ 过期错误绑定状态版本，版本前进后不再复显。
+- **★反面**：保存后干等所有通道检查；后台轮询把用户刚改的字段刷回旧值，或把已恢复的错误再挂出来。
+- **提升层**：工作流（乐观保存与后台对账）/ 工具（错误状态版本化）。触发词：starts channel setup as soon as you save、background refreshes、preserve newer edits、outdated errors。

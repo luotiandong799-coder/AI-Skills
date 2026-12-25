@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.22.5
+version: 1.22.6
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -494,3 +494,4 @@ modules: MI,KI
 - **r1593B-1** 先读用户点名的本地文件；已能回答就跳过技能与记忆搜索（来源：openclaw releases 2026.12.15 §Skills（PR #218043）；逐串命中 `Agents are now prompted to read local files you name first and skip unnecessary skill and memory searches when those files already answer your question`）→ 全文见 `references/knowledge-base.md` §r1593B-1；本行仅留路由。
 - **r1597B-1** 列得出≠读得到：笔记导入会提前停，收尾要核对哪些文件真完成（来源：openclaw releases 2026.12.17 §Memory（PR #227639）；逐串命中 `Fixes Codex listing selected Memory Core notes but being unable to read or save them during a Knowledge import. Imports can still stop early, so check which files finished.`）→ 全文见 `references/knowledge-base.md` §r1597B-1；本行仅留路由。
 - **r1599A-6** 学习进度放私有存储、不污染可见目录与历史；TTL 随最新消息续期；回复里的失败要计数解释（来源：openclaw releases 2026.12.12 §Memory（PR #215315）；逐串命中 `New progress stays in the private Knowledge store, outside Browse and page history.` / `Slack and Mail thread progress expires 90 days after the latest message.` / `Scribes also counts and explains failures reported in replies.`）→ 全文见 `references/knowledge-base.md` §r1599A-6；本行仅留路由。
+- **r1599B-6** 截断与口径要明说：520 条显示上限、日期含端点、重复导入跳过的原因（来源：openclaw releases 2026.12.12 §Memory（PR #216321）；逐串命中 `Explains how to resolve Scribe setup issues and tells you when a source hasn’t been verified.` / `Search clarifies its 520-result display limit and inclusive dates.` / `Memory explains why imports skip possible duplicates.`）→ 全文见 `references/knowledge-base.md` §r1599B-6；本行仅留路由。

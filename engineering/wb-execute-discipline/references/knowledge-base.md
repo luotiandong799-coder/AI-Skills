@@ -28179,3 +28179,10 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★判据：非交互/被委派执行时，首次运行引导必须旁路**——① 不能停下来等人命名、选模板或建档；② 缺省配置能跑就按缺省把任务做完；③ 引导文件不是任务产物，不写进用户工作区；确实缺关键配置就报明确错误，而不是发问。
 - **★反面**：委派任务卡在「请先完成设置」，父任务拿不到结果，工作区还多出一堆 onboarding 文件。
 - **提升层**：工作流（非交互执行）/ 工具（引导旁路）。触发词：delegated、--local、onboarding files、name the assistant、interactive setup。
+
+## r1599B-2 · 切走期间完成的发送不得清掉回来后新选的回复目标：异步完成只改自己那一代（来源：openclaw releases 2026.12.12 §Native Apps（PR #216528）；逐串命中 `Keeps the original message linked to your reply draft when you switch chats and return on iOS without closing the app.` / `If the send finishes while you’re away, it won’t clear a newer reply selection.`）
+
+- **事实**（#216528）：iOS 切换会话再回来，原消息仍与回复草稿保持关联；若发送在离开期间完成，**不会清掉回来后新选的回复对象**。
+- **★判据：迟到异步结果只能作用于发起时那一代状态**——① 发送完成回写前先比对当前选择/版本号是否已被用户更新；② 旧发送完成只清它自己的 pending 标记，不清新选择的回复目标或草稿；③ 新旧绑定各存各自的 generation/ID。
+- **★反面**：用全局布尔量「正在发送」或无条件清空状态，迟到的完成回调把用户刚点的新回复对象清掉。
+- **提升层**：工作流（并发状态）/ 工具（generation 校验）。触发词：reply draft、send finishes while you’re away、newer reply selection。

@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.14
+version: 1.31.15
 module: OI
 modules: OI,EI
 ---
@@ -496,3 +496,4 @@ modules: OI,EI
 - **r1591C-4** 排队的 follow-up 必须钉住原会话：插件投递按「排队时的聊天」定向，不然会发到错的会话里（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Keeps the original chat attached to queued follow-ups so plugins can deliver them to the right conversation, including on Telegram and Feishu.`）→ 全文见 `references/knowledge-base.md` §r1591C-4；本行仅留路由。
 - **r1593C-1** 运行中只改名称/超时/模型/cron 表达式，一次性 watcher 成功后仍停；改任务/权限/时区会排替代 run（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #219506 / #223876）；逐串命中 `A run-once watcher can now stop after success even if you changed just its cron expression, name, timeout or model during the run / Changing only the delivery destination can also preserve completion after successful delivery if the source and permissions remain equivalent / Changing the task, permissions, time zone or stagger, or changing both timing and delivery requirements, can leave a replacement scheduled`）→ 全文见 `references/knowledge-base.md` §r1593C-1；本行仅留路由。
 - **r1598B-6** 自动化配置不合法（空模型名/工具清单畸形/触发器或 run-once 参数错）整单拒绝，不得静默保留旧值、只存半截或变成重复跑（来源：openclaw releases 2026.12.17 §Automations and Scheduling（PR #227061 / #227127）；逐串命中 `Reports invalid cron settings such as a blank model name or a malformed tool list / Rejects malformed triggers and invalid run-once settings before the Gateway saves a cron job`）→ 全文见 `references/knowledge-base.md` §r1598B-6；本行仅留路由。
+- **r1599B-3** 翻页遇空页或整页重复就停：游标失效时别死循环（来源：openclaw releases 2026.12.12 §Native Apps（PR #219209）；逐串命中 `Fixes scrolling through older messages on iOS getting stuck when the Gateway returns an empty page or repeats a message already on screen.`）→ 全文见 `references/knowledge-base.md` §r1599B-3；本行仅留路由。

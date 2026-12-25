@@ -603,3 +603,10 @@
 - **★判据：配置校验失败要整单拒，不能「部分生效」**——① 只存半截清单或保留旧值 = 用户以为改了，实际跑的是另一套；② 触发条件解析失败还照样保存 = 任务要么永不触发，要么退化成重复跑——**宁可保存失败**；③ 拒绝要**原子**：连同请求里的其它字段一起不落盘（除用 `null` 显式清空这种合法操作）。
 - **★自查**：所有写配置的入口（API/工具/插件）共用同一个「先校验、后落盘」函数；禁止 `try: parse except: pass` 式静默降级。
 - **提升层**：工具（配置校验与原子拒绝）/ 工作流（保存前校验）。触发词：invalid cron settings、blank model name、malformed tool list、malformed triggers、run-once、silently lose its condition。
+
+## r1599B-3 · 翻页遇空页或整页重复就停：游标失效时别死循环（来源：openclaw releases 2026.12.12 §Native Apps（PR #219209）；逐串命中 `Fixes scrolling through older messages on iOS getting stuck when the Gateway returns an empty page or repeats a message already on screen.`）
+
+- **事实**（#219209）：iOS 向上翻旧消息时，若 Gateway 返回**空页**，或返回的消息**整页都已在屏幕上**（重复页），滚动会卡死；修复后据此终止。
+- **★判据：分页循环要有三种终止信号**——① 空页；② 本页所有条目 ID 都已在已收集中（整页重复）；③ 游标未前进或与上一页相同。命中任一就标「到头/数据异常」并停，不要拿同一游标继续请求。
+- **★反面**：只以「本页条数 < page_size」为唯一结束条件，遇到空页、重复页或游标不变时无限拉取。
+- **提升层**：工具（分页终止）/ 工作流（拉取循环防护）。触发词：empty page、repeats a message already on screen、cursor no progress。
