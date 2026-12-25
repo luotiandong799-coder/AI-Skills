@@ -13450,4 +13450,3 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★变量不是开场快照**：用户可在对话中途改变量值，prompt 会随新值调整；不要把变量值当成开场时定死的配置，也别把中途更新当成新会话。
 - **判重**：全库 `500 messages` / `2,000 tokens` / `update variable values mid-conversation` 均 0；与既有“上下文预算按窗口触发压缩”是通用原则，本条是 Dify Chatbot 的**具体硬上限与截断顺序**，重叠约 20%。**提升层**：工作流（会话历史预算）／可复用 Skill（Dify Chatbot 设计约束）。
 - 触发词：Dify Chatbot、500 messages、2,000 tokens、oldest messages removed、变量中途修改、历史硬上限。
-
