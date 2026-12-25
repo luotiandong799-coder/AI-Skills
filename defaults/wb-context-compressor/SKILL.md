@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.111.24
+version: 4.111.25
 module: CI
 modules: CI
 ---
@@ -78,7 +78,6 @@ modules: CI
 ### 投递形态：一次性喂进去，还是常驻可检索
 来源：Make Help Center `input-files-and-knowledge-files-for-ai-agents`（2026-09-14 经代理实访）。
 **同一份材料，用哪种形态投递，直接决定 token 成本与"检索得到 / 检索不到"。** 文件处理本身很烧 token，选错形态是持续付费。
-
 | 形态 | 什么时候用 | 理由 |
 |---|---|---|
 | **一次性投递**（作为本次输入） | 只引用一次；文件小；需要**保证它一定被看到**（安全 / 审计 / 合规要求）；**当"常驻"形态检索不到时**（检索失败的回退手段）；**图片**（要模型真的看图，不是看它的文字描述） | 不重复付费；可见性有保证 |
@@ -497,3 +496,4 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **r1598B-4** 每日/空闲重置后首条回复不得带上一次失败/超时/停止前的旧上下文；自动重置默认关（来源：openclaw releases 2026.12.17 §Other Bug Fixes（PR #227153）；逐串命中 `carrying old context into its first eligible Gateway reply after a daily or idle reset / Automatic resets remain off by default`）→ 全文见 `references/knowledge-base.md` §r1598B-4；本行仅留路由。
 - **r1598C-1** 会话摘要不得采信被拒请求、更早轮次或另一分支里的指令，只认当前时点有效的指令（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226603）；逐串命中 `using instructions from a rejected request, an earlier turn or a different conversation branch`）→ 全文见 `references/knowledge-base.md` §r1598C-1；本行仅留路由。
 - **r1599A-4** 手动压缩时内部钩子点到缺失或他分支消息，不得因此裁掉最近消息（来源：openclaw releases 2026.12.12 §Memory（PR #201841）；逐串命中 `Prevents manual compaction from dropping recent messages from the model’s context when an internal hook selects a missing message or one from another chat branch.`）→ 全文见 `references/knowledge-base.md` §r1599A-4；本行仅留路由。
+- **r1599C-5** 排队中的 follow-up 发送前重取最新编辑；超限先丢可选本地文件注记，保住正文与必需远端路径（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218310）；逐串命中 `Fixes queued Codex follow-ups missing edits made while waiting for permission to send.` / `Codex also drops optional local file notes when they alone would push a batch over the limit, keeping your messages and required remote paths.`）→ 全文见 `references/knowledge-base.md` §r1599C-5；本行仅留路由。

@@ -397,3 +397,10 @@
 - **★判据：提示是前缀缓存，顺序也是内容**——① 工具说明段处在系统提示前缀里，**同一集合换顺序 = 换了前缀**，整段缓存失效、每轮全价重算；② 组装提示时对工具集做**规范化排序**（或沿用上一次的稳定顺序），不要直接用插件/字典的遍历序；③ 与「工具清单在会话首个请求定型、不随轮次增删」（§r1536A-1）互补：**成员固定 + 顺序固定**才是真稳定前缀。
 - **★自查**：两次相同工具集的提示做字节 diff，不为空就说明排序或序列化有抖动。
 - **提升层**：工具（提示组装规范）/ 工作流（缓存友好输出）。触发词：same order in the agent’s prompt、same tool names in a different order、prompt caching、tool instruction order。
+
+## r1599C-4 · 嵌套提示历史对插件只读：谁改就记插件名、继续下一个钩子但不让改动生效（来源：openclaw releases 2026.12.12 §Models and Providers（PR #217738）；逐串命中 `Plugins must treat nested prompt history as read-only.` / `OpenClaw logs attempts to change it with the plugin’s name and continues to the next hook.`）
+
+- **事实**（#217738）：准备长 Codex 对话时，嵌套的 prompt history 对插件必须是**只读**的；OpenClaw 会**记录试图修改它的插件名**，并**继续执行下一个 hook**。
+- **★判据：把提示历史设为插件只读区**——① 只读边界内的结构（nested prompt history）不允许插件原地修改，要改只能产出显式补丁或新对象；② 违规尝试带插件名写入审计日志；③ 不因单个插件违规中断整条 hook 链，继续下一个 hook，但违规改动不生效。
+- **★反面**：把可变引用直接交给插件，嵌套历史被改坏却无记录；或一出错就中止所有 hook，拖垮整条流水线。
+- **提升层**：工具（只读边界 + 审计）/ 工作流（hook 隔离）。触发词：nested prompt history、read-only、logs attempts、plugin’s name、continues to the next hook。

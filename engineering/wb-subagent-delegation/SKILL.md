@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.85.12
+version: 2.85.13
 agent_created: true
 module: OI
 modules: OI
@@ -496,3 +496,4 @@ modules: OI
 - **r1595C-1** 顺序步骤自己干并自查，别为「复核」另起子代理；子代理留给并行与长任务（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #215630）；逐串命中 `handle sequential steps and check their own work instead of starting another agent just to double-check / still recommends subagents for parallel work and long tasks such as builds or research`）→ 全文见 `references/knowledge-base.md` §r1595C-1；本行仅留路由。
 - **r1597B-5** 被授权的 worker 可绕过父级直接给忙的兄弟 agent 递话，消息别只走父级单线（来源：openclaw releases 2026.12.17 §Messaging（PR #226998）；逐串命中 `Fixes messages failing to reach a busy sibling agent when an authorized worker sends guidance directly instead of going through the parent agent.`）→ 全文见 `references/knowledge-base.md` §r1597B-5；本行仅留路由。
 - **r1598A-6** 子代理的兜底状态等父级回复写完再入历史（不打断缓存前缀）；重启可能多播一次（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #228007）；逐串命中 `Waits until the parent finishes replying before adding a subagent’s fallback status to chat history / so the insertion no longer disrupts prompt caching / While delivery is pending, an intervening turn can see up to eight finished results / Restarting the Gateway during a history-only retry can trigger one extra automatic announcement`）→ 全文见 `references/knowledge-base.md` §r1598A-6；本行仅留路由。
+- **r1599C-7** fork/关联聊天只继承没写的设置，显式指定的上下文窗口与思考档优先（来源：openclaw releases 2026.12.20 §Models and Providers（PR #231027）；逐串命中 `Keeps the context window and thinking level you choose when creating a fork or linked chat through the Gateway CLI or API.` / `Only settings you leave out come from the parent chat.`）→ 全文见 `references/knowledge-base.md` §r1599C-7；本行仅留路由。

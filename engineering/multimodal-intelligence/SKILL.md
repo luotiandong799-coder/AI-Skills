@@ -1,7 +1,7 @@
 ---
 name: multimodal-intelligence
 description: "多模态理解：让 Agent 看懂图片、读出文字。Vision 管画面语义（界面/故障图/流程图/商品图），OCR 管图片与 PDF 文字表格的结构化提取。当用户发来截图、照片、扫描件或带图文档并要求理解内容、识别界面、判断故障、提取文字或表格时使用；不用于生图/改图、纯代码或纯文本任务。"
-version: 2.8.5
+version: 2.8.6
 module: PI
 modules: PI
 ---
@@ -440,3 +440,4 @@ alphaXiv 逐字：四种措辞下 POPE 报告平均 F1 67.43、标准差 0.78；
 - **判重**：`mediaMaxMb` 12 处均为单点配置示例，无"三级覆盖顺序" · `was already submitted` 0 命中 · `附件不可用` 0 命中。与 §r1571B-3（mediaAllowFrom 空即全拒）分工：那条是**准入**，本条是**取不到之后怎么办**。重叠约 40%，保留增量 ≥60%。**提升层**：工作流（降级投递）／可复用 Skill（正文与附件分离计成败）。
 - 触发词：mediaMaxMb 三级覆盖、附件不可用降级投递、取消不召回、非官方通道封号风险、threadId。
 - **r1586C-4** 截图点击坐标必须显式给缩放比，且只对视口截图成立（来源：openclaw releases 2026.12.11 §Browser and Computer Use（PR #211475）；逐串命中 `Helps agents click the right spot on resized browser viewport screenshots by showing how to scale coordinates` / `Full-page, element and pinch-zoomed captures are excluded`）→ 全文见 references/knowledge-base.md §r1586C-4；本行仅留路由。
+- **r1599C-6** 有图打不开别拖垮整轮：文本与可读图照常送达，点名不可用图并请重发（来源：openclaw releases 2026.12.12 §Models and Providers（PR #215164）；逐串命中 `If an image can’t be opened, CLI and plugin agents can still receive your text and the other images.` / `OpenClaw asks the agent to tell you an image was unavailable and request a resend.`）→ 全文见 `references/knowledge-base.md` §r1599C-6；本行仅留路由。

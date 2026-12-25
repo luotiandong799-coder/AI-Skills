@@ -71,3 +71,10 @@
 - 实现建议：优先使用相对坐标（0–1000）而非像素，缩放无关。
 - 与 pi-perception（模型实际看到的分辨率）分工：那条管降采样，本条管点击坐标怎么换算，重叠约 30%。
 - **提升层**：工具（坐标换算）／工作流（截图操作）。触发词：viewport screenshot、scale coordinates、full-page、pinch-zoomed、相对坐标。
+
+## r1599C-6 · 有图打不开别拖垮整轮：文本与可读图照常送达，点名不可用图并请重发（来源：openclaw releases 2026.12.12 §Models and Providers（PR #215164）；逐串命中 `If an image can’t be opened, CLI and plugin agents can still receive your text and the other images.` / `OpenClaw asks the agent to tell you an image was unavailable and request a resend.`）
+
+- **事实**（#215164）：某张图打不开时，CLI 与插件 agent **仍能收到文本和其他可读图片**；OpenClaw 会让 agent 告知「有一张图不可用」并请用户重发。
+- **★判据：部分输入损坏不拖垮整轮**——① 可读部分（文本 + 其余图片）照常送达并继续处理；② 明确点名哪张不可用，绝不静默当作没附；③ 请用户重发；若任务依赖该图且无法继续就标阻塞。
+- **★反面**：一张图失败整条消息报错丢弃，其他图和正文也丢了；或静默只处理文本，答非所问。
+- **提升层**：工具（多模态输入降级）/ 工作流（缺失项披露）。触发词：image can’t be opened、still receive your text and the other images、image was unavailable、request a resend。

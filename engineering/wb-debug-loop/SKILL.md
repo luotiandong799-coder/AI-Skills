@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.471.23
+version: 1.471.24
 agent_created: true
 module: RI
 modules: RI,TI
@@ -496,3 +496,4 @@ modules: RI,TI
 - **r1594B-6** 例行警告只记日志不打断对话；带指引的警告、重试状态与最终失败照常显示（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222772 / #222816）；逐串命中 `logs routine warnings about missing model metadata or an automatic switch from WebSockets to HTTPS instead of interrupting chat / warnings with extra guidance, retry status and final failures`）→ 全文见 `references/knowledge-base.md` §r1594B-6；本行仅留路由。
 - **r1594C-6** 连接失败要按原因给恢复步骤，不要一句通用失败（来源：openclaw releases 2026.12.15 §Other Bug Fixes（PR #215742）；逐串命中 `shows recovery steps instead of a generic failure for missing sessions, unsupported short links, missing device credentials, sign-in proxy errors and unreachable Gateways`）→ 全文见 `references/knowledge-base.md` §r1594C-6；本行仅留路由。
 - **r1598A-2** 代码执行报错要三件套：短摘录+脱字符定位、附部分输出、说明工具是否可能已执行（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #222969）；逐串命中 `Points agents to syntax errors in Code Mode with a short excerpt and a caret / Failure messages include any partial output and say whether tools may have run`）→ 全文见 `references/knowledge-base.md` §r1598A-2；本行仅留路由。
+- **r1599C-2** 进度更新被误判成最终答复：卡在重复空白时重试只从已保存结果续跑一次（来源：openclaw releases 2026.12.12 §Models and Providers（PR #215777）；逐串命中 `Fixes progress updates being mistaken for a final answer when a tool request stalls on repeated whitespace.` / `With retries enabled, eligible runs can continue once from saved results without repeating completed actions.`）→ 全文见 `references/knowledge-base.md` §r1599C-2；本行仅留路由。

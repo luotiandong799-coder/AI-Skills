@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.237.9
+version: 1.237.10
 module: CI
 modules: CI
 ---
@@ -43,7 +43,6 @@ modules: CI
 - 用户要求澄清、或重复提问（说明上一轮说得太省）
 - 交付给用户直接执行的命令 / 路径，宁可写全，不要省到出错
 合并说明：caveman（语言风格层：砍冠词/填充词）已并入本技能，其目录已删除。本技能覆盖它的全部效果，并额外保留"完整任务不缩水 / 结论基于证据 / 质量底线"三条 agent 关键约束——纯碎片化压缩有把交付写残的风险。
-
 ## 输入侧省 token（输出侧之外的另一半）（细则已下沉 KB）
 - 完整论证见 [references/knowledge-base.md](references/knowledge-base.md) §输入侧省 token（输出侧之外的另一半）。
 ## r1200B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-1 正文预算下沉）
@@ -497,3 +496,4 @@ modules: CI
 - **r1595C-2** 流里连续 4,096 个空白字符视为失控回复，尽早停掉省空等（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #217937）；逐串命中 `Stops runaway replies and reasoning sooner when a model streams 4,096 consecutive whitespace characters`）→ 全文见 `references/knowledge-base.md` §r1595C-2；本行仅留路由。
 - **r1596B-6** token 预算到量或用量不明就停自动续跑，别因对话「没增长」继续跑；预算不打断进行中的调用（来源：openclaw releases 2026.12.18 §Automations and Scheduling（PR #203364）；逐串命中 `continuing past their token budget when the conversation stops growing / stops when reported usage reaches the budget or is incomplete / doesn’t interrupt a call in progress or cap billing`）→ 全文见 `references/knowledge-base.md` §r1596B-6；本行仅留路由。
 - **r1597A-2** 过载压缩先砍进度细节，保审批/失败/计划变更（来源：openclaw releases 2026.12.18 §Web UI（PR #225524）；逐串命中 `Under heavy load, sidebar summaries and Side chat may skip progress details to leave room for approvals, failures and plan changes. Main chat delivery is unaffected.`）→ 全文见 `references/knowledge-base.md` §r1597A-2；本行仅留路由。
+- **r1599C-1** 首跳失败后重试成功，用量/费用/缓存仍须入账，不得把失败一跳的花费清零（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218340）；逐串命中 `Fixes `/status` and session reports hiding token counts, cost and cache usage when a provider fails before responding and a retry succeeds.`）→ 全文见 `references/knowledge-base.md` §r1599C-1；本行仅留路由。

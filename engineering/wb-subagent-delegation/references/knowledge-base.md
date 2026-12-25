@@ -2487,3 +2487,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★判据：跨来源的通知不要插进在飞的回复里**——① 子代理结果/状态是**旁路输入**，等本轮回复收尾再落历史，前缀不被改写、缓存不碎、回复也不被截断；② 待投递的结果要有**可见上限**（这里 8 条）——超过就让父级知道还有积压，别无限挂起；③ **只重试写史 ≠ 重跑子代理**；重启重试可能重复公告 → 消费方按「同一结果幂等」处理。
 - **★分工**：§r1350C-4 管停止/清会话要扇出到后台委托；本条管**子代理结果入父历史的时机与幂等**。
 - **提升层**：工作流（结果入史时机）/ 工具（投递待定与重试语义）。触发词：fallback status、finishes replying before adding、disrupts prompt caching、up to eight finished results、extra automatic announcement。
+
+## r1599C-7 · fork/关联聊天只继承没写的设置，显式指定的上下文窗口与思考档优先（来源：openclaw releases 2026.12.20 §Models and Providers（PR #231027）；逐串命中 `Keeps the context window and thinking level you choose when creating a fork or linked chat through the Gateway CLI or API.` / `Only settings you leave out come from the parent chat.`）
+
+- **事实**（#231027）：通过 Gateway CLI/API 创建 fork 或 linked chat 时，**显式指定的 context window 与 thinking level 会保留**；只有没写的设置才从父会话继承。若子会话沿用父模型，`sessions.create` 还会按该模型校验显式设置。
+- **★判据：配置继承只补「缺省项」**——① 显式传入的值永远优先于父会话；② 只有未传字段才回落 parent；③ 继承来的模型要能容纳显式设置，容纳不了就报错而不是悄悄改小。
+- **★反面**：一律复制父会话整套设置，用户明确为子会话选的小窗口或低思考档被父值覆盖。
+- **提升层**：工具（子会话配置继承）/ 工作流。触发词：fork、linked chat、context window、thinking level、Only settings you leave out。

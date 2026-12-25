@@ -5753,3 +5753,10 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★判据：给 agent 的失败消息要能直接支撑下一步决策**——① 定位：摘录 + caret 让人不必重读全文就能改；② 已产出：有部分输出就交出来，别丢；③ **副作用声明**：代码是边解析边执行还是全解析后才执行，决定重试会不会重复动作——**说不清有没有跑过工具，就明说「可能已运行」**，让 agent 先查再重试（同 r1598A-4）。
 - **★反面**：只回一句 SyntaxError，或把整段堆栈甩回来——agent 要么盲改、要么不查副作用直接重跑。
 - **提升层**：工具（错误消息格式）/ 工作流（失败后的核查顺序）。触发词：short excerpt and a caret、partial output、whether tools may have run、syntax error。
+
+## r1599C-2 · 进度更新被误判成最终答复：卡在重复空白时重试只从已保存结果续跑一次（来源：openclaw releases 2026.12.12 §Models and Providers（PR #215777）；逐串命中 `Fixes progress updates being mistaken for a final answer when a tool request stalls on repeated whitespace.` / `With retries enabled, eligible runs can continue once from saved results without repeating completed actions.`）
+
+- **事实**（#215777）：工具请求因重复空白卡住时，进度更新会被误判成最终答案；修复后不再误判。启用重试时，符合条件的 run 可从**已保存结果续跑一次**，且不重复已完成动作。
+- **★判据：进度消息≠最终答复**——① 判定最终答复要基于结构化完成事件或有效内容，不能见一段输出就收尾；② 卡顿重试只从已保存结果续跑一次，不重放已完成工具调用；③ 续跑前核对保存到哪一步，缺失的前置步骤才补跑。
+- **★反面**：把 repeated whitespace 的进度更新当答案，用户拿到空壳「完成」，真正的结果后面被丢。
+- **提升层**：工具（流式判定）/ 工作流（断点续跑）。触发词：progress updates、mistaken for a final answer、repeated whitespace、continue once from saved results。

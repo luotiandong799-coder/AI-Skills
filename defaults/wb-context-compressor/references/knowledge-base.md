@@ -13430,3 +13430,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★判据：裁剪指针先验归属，验不过就保留原样**——① hook 返回的消息 ID 必须存在于**当前分支的当前有效序列**；② 缺失或跨分支 → 视为无效选择，**不执行裁掉最近消息**（宁可少压一点）；③ 对无效 ID 记录/报错，不做模糊匹配。
 - **★反面**：把 hook 返回值当可信输入直接切片，最近几轮的指令与工具结果被静默裁掉。
 - **提升层**：工具（上下文裁剪防护）/ 工作流（压缩前校验）。触发词：manual compaction、internal hook、missing message、another chat branch、recent messages。
+
+## r1599C-5 · 排队中的 follow-up 发送前重取最新编辑；超限先丢可选本地文件注记，保住正文与必需远端路径（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218310）；逐串命中 `Fixes queued Codex follow-ups missing edits made while waiting for permission to send.` / `Codex also drops optional local file notes when they alone would push a batch over the limit, keeping your messages and required remote paths.`）
+
+- **事实**（#218310）：排队中的 Codex follow-up 曾丢失「等待发送许可期间」做的编辑；修复后发送时会带上最新编辑。另：当**可选本地文件注记**本身就会把整批推超限时，丢掉这些可选注记，保住用户消息正文与必需的远端路径。
+- **★判据：排队发送要「出队重取快照 + 降级有优先级」**——① 任何等待许可/排队后的发送，出队时重读源内容或核对版本号，不能沿用入队时快照；② 超限裁剪顺序：先丢可选附注（本地文件便签），**保留正文与必需远端路径**；③ 标明裁掉了哪些可选内容。
+- **★反面**：入队即冻结文本，等待期间改的字丢了；超限时按顺序截尾，把正文或必需路径截掉却留着可选便签。
+- **提升层**：工作流（排队与快照）/ 工具（超限降级优先级）。触发词：queued follow-ups、edits made while waiting、optional local file notes、required remote paths。

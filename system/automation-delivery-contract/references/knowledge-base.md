@@ -672,3 +672,10 @@
 - **★判据：「升级替换」不能把已有的那条弄丢**——① 新版本更大放不进去时，**保留旧的**比「旧的删了新的也进不去」好；② 替换尝试失败要**可重试**（等空间可用），不是一次失败就丢弃；③ 不同类通知（唤醒事件/被动通知）各算各的配额，别互相挤占。
 - **★自查**：有界队列的「更新已有条目」路径，先算新尺寸是否放得下；放不下就保留原条目并记待重试。
 - **提升层**：工具（有界队列替换语义）/ 工作流（通知投递）。触发词：session notice、replacement、destination queue’s limit、wake events、passive notices、retry once space is available。
+
+## r1599C-3 · 重开被压缩的持久任务要配回原截止时间；读得到历史却匹配不到就停，绝不借用别的任务的 deadline（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218793）；逐串命中 `Restores the original deadline alongside time reminders when you reopen a compacted Persistent task using OpenAI Responses directly.` / `If OpenClaw can read the history but cannot match the deadline, it stops rather than using another task’s deadline.`）
+
+- **事实**（#218793）：重开被压缩的 Persistent task（OpenAI Responses 直连）时，原始 deadline 要和时间提醒一起恢复；若**能读到历史却匹配不到 deadline**，系统会停下，而不是拿别的任务的 deadline 顶上。
+- **★判据：恢复任务必须把「截止时间」与任务身份一起绑定还原**——① 从被压缩历史里按任务 ID/原始记录匹配原 deadline；② 只读到文本却匹配不到对应 deadline → **停并说明**，绝不借用同会话其他任务的 deadline；③ 时间提醒与原 deadline 成对恢复。
+- **★反面**：摘要后只恢复任务文本，截止时间随便抓最近一个或套默认值，把别的任务期限用到当前任务上。
+- **提升层**：工作流（任务恢复）/ 工具（身份绑定）。触发词：original deadline、compacted Persistent task、cannot match the deadline、another task’s deadline。

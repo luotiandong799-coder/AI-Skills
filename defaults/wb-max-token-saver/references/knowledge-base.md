@@ -2733,3 +2733,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **事实**（#225524）：负载吃紧时，侧栏摘要与侧聊**可以跳过进度细节**，把额度**留给审批、失败和计划变更**；主聊天投递不受影响。
 - **★判据：摘要空间不够时按优先级砍**——① 第一优先保：**待审批、失败/报错、计划变更**；② 可砍：已完成步骤的进度流水、中间成功回执；③ 降级只影响摘要视图，**正文/交付物不缩水**；④ 宁可不写进度，也不写"进行中"占位。
 - **提升层**：工作流（上下文/摘要优先级）/ 可复用 Skill（输出侧压缩）。触发词：Under heavy load、skip progress details、leave room for approvals, failures and plan changes。
+
+## r1599C-1 · 首跳失败后重试成功，用量/费用/缓存仍须入账，不得把失败一跳的花费清零（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218340）；逐串命中 `Fixes `/status` and session reports hiding token counts, cost and cache usage when a provider fails before responding and a retry succeeds.`）
+
+- **事实**（#218340）：provider 在响应前失败、随后重试成功时，`/status` 与会话报告此前会**漏掉 token 数、费用和缓存用量**；修复后才完整显示。
+- **★判据：用量账本按「每次实际发出的请求」累计，不是按「最终成功的那一次」**——① 失败/超时/中断的请求若已消耗输入或缓存读写，也要入账并标失败；② 重试成功只追加新一跳，不覆盖前跳；③ 报告里失败跳与成功跳分开列，估算值标明估算。
+- **★反面**：只在拿到成功响应后记 usage，失败重试的输入成本静默消失，预算与费用统计偏小。
+- **提升层**：工具（用量账本）/ 工作流（失败跳入账）。触发词：hiding token counts、cost and cache usage、provider fails before responding、retry succeeds。
