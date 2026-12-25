@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: 判定任务是否真能并行提效并规范子 Agent 委派：主代理定边界分工与冲突汇总，子代理交结构化结果。适用：明确可拆并行的多任务、多 Agent 协作或 A2A 委派。不适用：单线快速任务（主代理直接做）或静态拆工单（转 to-tickets）。
-version: 2.85.6
+version: 2.85.7
 agent_created: true
 module: OI
 modules: OI
@@ -37,7 +37,6 @@ modules: OI
 - 子Agent失败 / 超时：主Agent先**重试一次并收紧范围 / 澄清输入**；仍失败则主Agent**自己补做该块**或明确标注"未覆盖 + 原因 + 可继续位置"。
 - **严禁**：为"继续执行"掩盖子Agent真实失败；把未完成的块伪装成已完成；把冲突块擅自选边不报。
 - 整合后必须对**冲突块与受影响结果重新核对**（尤其多个子Agent结论互相打架时）。
-
 ## 多 agent 不预定义角色：给共享库让 lead 自建五张表，任务树可动态下钻（r1210C-1）
 
 来源：Anthropic `claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/`（2026-11-09，2026-12-10 r1210C 本轮重拉 151,477B，正文 19,308B）；逐串命中 `The lead set up five tables in the database` / `Announce` `Assign` `Notes` `Subtasks` `Landed` / `Subtasks: A to-do list where any agent can add a task and the first helper to claim it owns it` / `The tree grew whenever a piece proved too hard for a single agent, ultimately reaching 2,418 tasks up to 10 levels deep` / `Each piece could assume the pieces beneath it, so hundreds of helpers could work in parallel before those pieces were proved`
@@ -47,7 +46,6 @@ modules: OI
 - **父任务可以先假设子任务成立**：因此数百个 helper 能在子任务尚未证明前并行推进，不必等所有前置串行完成；这是“宽并行 + 深分解”同时成立的关键。
 - → 判据：**协调靠共享账本里的状态，不靠消息工具或固定角色**；固定专家角色是弱模型脚手架，强模型会按当前上下文自己分工。没有共享任务状态时，加再多 agent 也只是加重复。
 - **提升层**：工作流（共享账本与动态任务树）/ 可复用 Skill（五表 schema 与认领规则）。
-
 ## 每 agent 独立沙箱、身份在沙箱外打标、共享库限时限量、分支隔离（r1210C-2）
 
 来源：同上，2026-12-10 r1210C 实拉；逐串命中 `Each agent worked in a sandbox with no internet access` / `A single shared machine hit its limits at about 100 agents: more than half of our 100-agent runs had to be stopped or restarted because memory, disk, or CPU ran out` / `With 1,000 separate sandboxes` / `The gateway tagged each request with the agent's identity outside the sandbox, to prevent one agent from posing as another` / `Database calls ran under a shared unprivileged role. Each SQL statement had a five-second time limit, and writes were refused above 256 MiB` / `An agent could push only to its own Git branch and open a merge request into main` / `A separate job then merged the changes into main, refusing them only in cases of a conflict or a fault`
@@ -498,3 +496,5 @@ modules: OI
 - **r1598A-6** 子代理的兜底状态等父级回复写完再入历史（不打断缓存前缀）；重启可能多播一次（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #228007）；逐串命中 `Waits until the parent finishes replying before adding a subagent’s fallback status to chat history / so the insertion no longer disrupts prompt caching / While delivery is pending, an intervening turn can see up to eight finished results / Restarting the Gateway during a history-only retry can trigger one extra automatic announcement`）→ 全文见 `references/knowledge-base.md` §r1598A-6；本行仅留路由。
 - **r1599C-7** fork/关联聊天只继承没写的设置，显式指定的上下文窗口与思考档优先（来源：openclaw releases 2026.12.20 §Models and Providers（PR #231027）；逐串命中 `Keeps the context window and thinking level you choose when creating a fork or linked chat through the Gateway CLI or API.` / `Only settings you leave out come from the parent chat.`）→ 全文见 `references/knowledge-base.md` §r1599C-7；本行仅留路由。
 - **r1609B-1~3** Demolab deep-research 编排：按宽度定扇出（窄题≤2/宽题3–5/慢模型2–3）+每代理独立视角与8–12步预算、到预算交片段+缺口；多数完成即取消掉队者、只做一次定向补搜、验证代理仅高风险重数据；交付用2句顶线+内联引用+显式Unresolved段、落文件后聊天只留指针（来源：google-gemini/demolab `skills/deep-research/SKILL.md` 551B，2026-12-25 r1609-B 实拉；逐串命中 `non-overlapping sub-questions` / `budget of at most 8 to 12` / `straggler` / `Unresolved section`）→ 全文见 `references/knowledge-base.md` §r1609B-1~3；本行仅留路由。
+- **r1610B-2** Alma swarm 共享看板：post {seq,agent,text,time,channel,to,all,kind,refs}，@name 把消息打进对方会话、@all/@#channel/@you、#4 引用、[done] 完成、worker 可自招 helper；无 working/starting/待投递 3 分钟→monitor 发 stall 给 coordinator，间隔≥10 分钟且最多 3 次；快照仅最近 600 条+ETag 2s 轮询；alma-swarm 避开共享 ~/.agents/skills 防与内置 /swarm 冲突（来源：yetone/alma docs/swarm.md 975 字符，2026-12-25 r1610-B 实拉；逐串命中 `Stall monitor` / `no sooner than 10 minutes later` / `skillStaysOut`）→ 全文见 `references/knowledge-base.md` §r1610B-2；本行仅留路由。
+- **r1610B-3** Alma legion 常驻小队：relay/pincer/race/cover 四阵型；squad 绑 objectives 测试命令+orders（预算/时限/worktrees/禁推 main）；reviewer 必须换 agent 交叉审；一个 squad 仅一 active op；briefing 默认需用户确认→battle 4s 状态轮询/30s 费用累计超限暂停；debrief 真跑 objectives 全过才 won，失败不放行，end 中性、lost 记负，rework 进 lessons 与 unit 记录；晋升门槛 RANK_WINS 0/1/3/6/10/15/22/30 且 Lieutenant 起胜率≥80%；objectives dir 相对路径禁 ..（来源：yetone/alma docs/legion.md 2,749 字符，2026-12-25 r1610-B 实拉；逐串命中 `reviewer uses a different agent from the first engineer` / `Reworks (--rework CALLSIGN) count against that unit record` / `RANK_WINS[i]`）→ 全文见 `references/knowledge-base.md` §r1610B-3；本行仅留路由。

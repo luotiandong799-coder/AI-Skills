@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: 编写、体检、重构与评测已有 Skill：触发词与 description 质量、三分目录拆分、跨工具迁移、安全/接线与盲测。适用：新建/改写/审计/去重/排查触发失败的技能。不适用：从零蒸馏书籍长视频（转 cangjie-skill）或引用安全专项扫描（转 skills-security-check）。
-version: 1.543.0
+version: 1.543.1
 module: KI
 modules: KI
 ---
@@ -497,3 +497,4 @@ modules: KI
 
 - 见 references/knowledge-base.md §r1580A-3（长期要求／示例／一次性绕行三分，绕行不得升格为规则）。
 - **r1599A-1** 技能校验报错要指到文件:行:目标，并分清「结果不可得」「技能不可用」「链接未验证」「链接无效」（来源：openclaw releases 2026.12.12 §Skills（PR #216252）；逐串命中 `English Skills notices now identify the file, line and target of a broken reference` / `They also distinguish an unavailable security result from an unavailable skill and an unverified ClawHub link from an invalid one`）→ 全文见 `references/knowledge-base.md` §r1599A-1；本行仅留路由。
+- **r1610B-1** 服务型 Skill 薄适配与对照评测：skill 复制≠安装、保留已有配置、provider/model/endpoint/key env 四项匹配、OAuth 不能当 key、最小 JSON completion 验连通；helper 透传原生参数不另造 schema，--describe 只读、ok:true 仅代表返回；评测在带 skill 与全新无 skill 会话用同模型/工具/输入跑，含 non-trigger 样例，mock 与 live 分开报（来源：Thysrael/Horizon docs/agent-skill.md 1,709 字符，2026-12-25 r1610-B 实拉；逐串命中 `--describe` / `non-trigger examples` / `same model, tools, and inputs`）→ 全文见 `references/knowledge-base.md` §r1610B-1；本行仅留路由。
