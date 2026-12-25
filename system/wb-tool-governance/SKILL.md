@@ -1,7 +1,7 @@
 ---
 name: wb-tool-governance
 description: 设计工具调用执行管线（pre/post-execute）：守卫单调只降不升、一次性放行、参数不可改写与结果替换机密边界。适用：自研工具/钩子/审批链或排查「插件打架致拦截失效」。不适用：写通用代码规范（转 rule-gate-authoring）或单技能发布（转 skill-hardline-and-curator）。
-version: 1.23.19
+version: 1.23.20
 agent_created: true
 module: EI
 modules: EI,TI
@@ -496,3 +496,4 @@ modules: EI,TI
 - **r1598C-2** 输出预览被截断时可读自己命令/网页请求的完整结果文件（只读、仅本会话），不要重跑（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226141）；逐串命中 `read the full results of their own long commands and web requests instead of rerunning them when the preview cuts off / The files advertised by `exec` and `web_fetch` are read-only and remain inaccessible to other sessions`）→ 全文见 `references/knowledge-base.md` §r1598C-2；本行仅留路由。
 - **r1599B-1** 保存即开始配置，不让别的通道连通检查挡路；后台刷新不覆盖更新编辑、不复活过期报错（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #219104）；逐串命中 `Starts channel setup as soon as you save, without waiting for connection checks on other channels.` / `Background refreshes preserve newer edits and keep outdated errors out of Channels and Agents.`）→ 全文见 `references/knowledge-base.md` §r1599B-1；本行仅留路由。
 - **r1600C-9** 迁移后凭证作用域与 API 身份都变了：All Knowledge Bases 键自动覆盖新库、受限键不覆盖，代码必须改用新库自己的 API 与新 ID（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `A key created for **All Knowledge Bases** also reaches the agent knowledge base, while a scoped key doesn't` / `your code has to call the agent knowledge base's`）→ 全文见 `references/knowledge-base.md` §r1600C-9；本行仅留路由。
+- **r1609A-1~3** 语言级代码沙箱 Monty：VM 无宿主能力、仅三条 opt-in 注入面；worker 空环境启动+逐帧当不可信输入+按信任域复用；资源上限分桶且内存/时间超限后必须丢弃 session（来源：Pydantic Monty 官方文档 concepts/security、concepts/resource-limits，2026-12-25 r1609-A 实拉；逐串命中 `language-level sandbox` / `no ambient authority` / `external_lookup` / `empty environment` / `max_checkouts_per_worker` / `max_memory`）→ 全文见 `references/knowledge-base.md` §r1609A-1~3；本行仅留路由。
