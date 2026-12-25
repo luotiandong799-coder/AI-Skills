@@ -1,7 +1,7 @@
 ---
 name: wb-code-review
 description: 对 PR/diff 执行优先级化的严厉代码审查：找结构简化（code judo）、拦文件跨 1k 行与临时分支扩散，输出推定阻断项。适用：审查改动、深度代码质量审计或判能否合入。不适用：生成发布说明（转 wb-release-maintain）或验证构建产物能跑（转 wb-artifact-verification）。
-version: 1.17.6
+version: 1.17.7
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -256,3 +256,4 @@ modules: VI,EI
 - **★并发正确性要主动验**：条件写之后**制造一次竞争写，确认它产生冲突而不是被静默覆盖**——"没报错"不等于"没丢写"。
 - **判重**：`Promise 包装` 0 命中 · `仍会阻塞` 1 处（凭证访问语境，非事件循环）· `写后读` 1 处（序列化语境）；与库内"异步/并发"类条款重叠约 20%。**提升层**：工具（异步迁移判据）／工作流（写—发布顺序）。
 - 触发词：Promise wrapping still blocks、await write before publish、never retry via sync path、release in finally、competing write。
+## r1613A-2 · 优化 PR 快路径四问：命中先校验、保守剪枝 exact 复核、结构异常回退、协议协商双读（全文见 `references/knowledge-base.md` §r1613A-2；提升层：工作流／可复用 Skill）

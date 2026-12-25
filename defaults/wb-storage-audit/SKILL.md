@@ -2,7 +2,7 @@
 name: wb-storage-audit
 description: 只读扫描磁盘空间并按绿（可清）/黄（人工判）/红（勿手删）三灯分级，确认后才清理并标注估算值。适用：磁盘/C 盘满了、空间不够、查占用大户或清理空间。不适用：按文件内容查重复（转 local-file-dedup）或按语义归档目录（转 file-semantic-filing）。
 agent_created: true
-version: 1.17.43
+version: 1.17.44
 module: SI
 modules: SI,EI
 ---
@@ -492,3 +492,4 @@ modules: SI,EI
 - **r1598A-3** 写超存储上限时回报占用最大的前 10 项（名字+大小），让 agent 自己删再重试（来源：openclaw releases 2026.12.18 §Other Bug Fixes（PR #214619）；逐串命中 `names and sizes of up to ten of the largest saved entries / exceeds the session storage limit / 1 MiB per session and 256 KiB per value`）→ 全文见 `references/knowledge-base.md` §r1598A-3；本行仅留路由。
 - **r1598B-5** 长转写分批小批落盘；单条仍超存储上限就跳过并告警继续，不能因一条超限中断整次保存（来源：openclaw releases 2026.12.17 §Models and Providers（PR #228385）；逐串命中 `Saves long Codex transcripts in smaller batches / skips it in chat history, logs a warning and continues`）→ 全文见 `references/knowledge-base.md` §r1598B-5；本行仅留路由。
 - **r1598C-4** 迁移后目标库又被替换过，清理预览要标记原库保留待人工核验，不能照常当旧副本删（来源：openclaw releases 2026.12.16 §Updates and Maintenance（PR #225540）；逐串命中 `flag originals to keep for manual verification if the destination database has been replaced since migration`）→ 全文见 `references/knowledge-base.md` §r1598C-4；本行仅留路由。
+## r1613A-3 · SQLite 大库瘦身：FTS5 contentless 去影子表 + 触发器同步 + 就绪后延迟建索引 + 大行不压二进制（全文见 `references/knowledge-base.md` §r1613A-3；提升层：工具／工作流）

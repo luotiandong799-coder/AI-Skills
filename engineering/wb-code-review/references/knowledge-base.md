@@ -191,3 +191,11 @@
 - **★并发正确性要主动验**：条件写之后**制造一次竞争写，确认它产生冲突而不是被静默覆盖**——"没报错"不等于"没丢写"。
 - **判重**：`Promise 包装` 0 命中 · `仍会阻塞` 1 处（凭证访问语境，非事件循环）· `写后读` 1 处（序列化语境）；与库内"异步/并发"类条款重叠约 20%。**提升层**：工具（异步迁移判据）／工作流（写—发布顺序）。
 - 触发词：Promise wrapping still blocks、await write before publish、never retry via sync path、release in finally、competing write。
+
+## r1613A-2 · 快路径必须自证与可退：命中校验、保守剪枝 exact 复核、结构异常即回退、能力协商降级（来源：同上 `yetone/alma` `docs/perf/baseline-639fe6a95.md` §4–§8 Negative Boundaries，SHA `29e47b7ead2f15c509d0d2c353d6909ba58ff219`，2026-12-25 r1613-A 经 GitHub MCP 实拉；逐串命中 `low - 1e-5` / `final 2 blocks unfrozen` / `rowid` 快路径 0）
+- **★缓存命中先验证再删**：FTS5 rowid cache 的冷启动仍付一次 `WHERE message_id = ?` 扫描（并趁机清历史重复）；每次缓存删除前执行 `SELECT message_id FROM messages_fts WHERE rowid = ?` 校验，发现多进程陈旧就回退安全路径。→ 判据：**任何“缓存 ID 直接写/删”都必须带一行读回校验与回退分支**。
+- **★浮点剪枝用保守下界 + 精确复核**：`MemorySleep` 先对 float32 单位向量点积用 `low - 1e-5` 的保守下界做 Cauchy-Schwarz 剪枝，存活对再用 float64 `cosineSimilarity` 精确复算；报告称与 naive O(N²) 逐位一致、0 假阴性（2,000×384 维 Node 1,269.85 ms→247.98 ms，Go 505.19 ms→19.11 ms）。→ 判据：**剪枝可以省比较，不能省最终判定；边界必须留误差余量并抽 exact 对照**。
+- **★增量解析遇结构风险立即整段回退**：`MarkdownSplitter.splitStreaming` 在 `raw` 含 `\r`、脚注 `[^` 或链接定义 `]:` 时立即回退全量 `split()`；且**始终不冻结最后 2 个 block**（缩进列表续行与未闭合代码围栏仍可能变）。→ 判据：**流式增量器的回退条件写成显式集合，尾部稳定窗口写成常量，不靠“大概稳定了”**。
+- **★新协议先协商，旧端保留原路径**：Relay `InnerFrame` 用握手 `"bin": 1` 协商二进制；老客户端不回复则继续 JSON+Base64URL，解码端同时接受 binary（`0x00`）与 JSON（`{`）。→ 判据：**性能优化只要改线上格式，就必须有 capability flag + 双读 + 回退开关**（如 `ALMA_NO_RELAY_WS_COMPRESS=1`、`ALMA_NO_TURN_CONTEXT_PRUNE=1`、`ALMA_NO_BG_FTS_INDEX=1`）。
+- **★审优化 PR 的四问**：① 快路径命中的前提是什么、怎么校验？② 剪枝/缓存/增量有没有 exact 对照与误差余量？③ 哪类输入立即走慢路径？④ 回滚开关与旧端兼容在哪？缺一项按“推定阻断”。
+- **判重**：`low - 1e-5` / `final 2 blocks unfrozen` / `SELECT message_id FROM messages_fts WHERE rowid` 全库 0；与 `r1255C-2`（改写失败回退原件）重叠约 30%，增量是**缓存写前读回、浮点保守剪枝、流式尾部冻结窗口、协议协商双读**四类可审机制。**提升层**：工作流（优化评审四问）／可复用 Skill（快路径自证清单）／工具（回退开关）。触发词：fast path verification、conservative pruning、exact recheck、two frozen tail blocks、capability negotiation、rollback knob。
