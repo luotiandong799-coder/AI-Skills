@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: 按「复现→最小化→假设→观测→修复→回归」纪律定位 bug、报错、性能回归、内存泄漏与静默失败根因。适用：崩溃/白屏/500/超时/卡顿/stack trace 排障。不适用：写码前需求规约（转 wb-spec-driven）或批量任务零省略执行（转 wb-execute-discipline）。
-version: 1.471.15
+version: 1.471.16
 agent_created: true
 module: RI
 modules: RI,TI
@@ -420,3 +420,8 @@ modules: RI,TI
 - `update_analysis_settings` 是原子 `changes` 批（set/reset），`expected_revision` 是可选 CAS；冲突、重复键、校验失败都在发布快照前拦下，`a rejected batch cannot partially apply`；无变化的写不推进 revision，但把 override 设成与 launch 相同的值仍把 `source` 变 `runtime` 并推进 revision（reset 反之）。
 - `update_mode` 决定现在改有没有用：`runtime` 改当前值；`restart` 本进程沿用启动值；`parameter` 只能改 per-call 参数（抬 runtime 默认压不过显式参数）。`source` 不可因值等于默认就猜。
 - `pending_restart` 只对已接受配置值有意义：值是当前进程在用的→false；被拒配置、非法 launch 且无 override→省略；设有效 runtime override→false，reset 回非法 launch→再省略。一次 CLI 调用结束后作用域投影为 `rea-invocation`/`next_invocation`。
+
+## r1618A-3 · 终端消失 ≠ 会话失败：按 `terminal_instance_id` 串生命周期事件，缺 exit status 记 unknown 不记成功，required/auxiliary 分开判（来源：omnigent-ai/omnigent `docs/terminal-lifecycle-diagnostics.md` SHA `211d759074d07e125093e9bcb04b5e617ac31b9f`，2026-12-26 r1618-A 经 GitHub MCP 实拉；逐串命中 `terminal_exit_observed` / `terminal_instance_id` / `OMNIGENT_TERMINAL_IDLE_POLL_BACKOFF` 全库 0）
+- **★四个事件四层含义**：`terminal_probe_failed` 只是 capture-pane 警告；`terminal_unavailable` 是三探失败；`terminal_exit_observed` 是信息性退出记录（带 `terminal_lifecycle` required|auxiliary、`session_status_before_exit` idle|running|unknown、`terminal_exit_status`、`superseded`）；`terminal_close_requested` 只说明显式关闭路径开始，不断言谁请求或清理成功。用 `attributes['terminal_instance_id']` join，同名/同 key 的替换实例能分开；watcher 日志可能继承 runner 主会话，生命周期记录才带真实 owning session（含子 agent）。
+- **★判读规则**：`terminal_exit_status` 缺失 = unknown 不是成功；auxiliary 退出本身不证明 agent 失败；required 在 idle 退出 vs 在 turn 中断掉不同，要看后续 turn-status 才知道用户可见结果。探针错误带 `consecutive_probe_failures`/`last_capture_age_ms`/`pane_output_seen`/`keep_alive_after_exit`/`shutdown_requested`。生命周期元数据不含命令参数与路径；pane 文本只限 Codex `terminal_exit_observed` 且已知凭据模式脱敏。
+- **★轮询退避会拖晚边沿**：idle watcher 会倍速退避，idle/exit 事件可晚一个退避间隔；需固定节奏就在 host 启动前设 `OMNIGENT_TERMINAL_IDLE_POLL_BACKOFF=0`（`false/no/off` 同），host 会经 daemon 转发，设一次即可。触发词：terminal_exit_observed、terminal_instance_id、terminal_lifecycle、auxiliary、unknown exit status、idle-poll backoff。提升层：工具（结构化诊断）／工作流（生命周期排障）／可复用 Skill（证据判读表）。全文见 `references/knowledge-base.md` §r1618A-3。

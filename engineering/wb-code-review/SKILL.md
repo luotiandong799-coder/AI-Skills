@@ -1,7 +1,7 @@
 ---
 name: wb-code-review
 description: 对 PR/diff 执行优先级化的严厉代码审查：找结构简化（code judo）、拦文件跨 1k 行与临时分支扩散，输出推定阻断项。适用：审查改动、深度代码质量审计或判能否合入。不适用：生成发布说明（转 wb-release-maintain）或验证构建产物能跑（转 wb-artifact-verification）。
-version: 1.17.7
+version: 1.17.8
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -257,3 +257,9 @@ modules: VI,EI
 - **判重**：`Promise 包装` 0 命中 · `仍会阻塞` 1 处（凭证访问语境，非事件循环）· `写后读` 1 处（序列化语境）；与库内"异步/并发"类条款重叠约 20%。**提升层**：工具（异步迁移判据）／工作流（写—发布顺序）。
 - 触发词：Promise wrapping still blocks、await write before publish、never retry via sync path、release in finally、competing write。
 ## r1613A-2 · 优化 PR 快路径四问：命中先校验、保守剪枝 exact 复核、结构异常回退、协议协商双读（全文见 `references/knowledge-base.md` §r1613A-2；提升层：工作流／可复用 Skill）
+
+## r1618A-1 · 单事件循环上的同步 I/O、无界 CPU 与可取消线程是 PR 阻断项：先切工作量，再谈 offload；C 级解析搬线程仍占 GIL（来源：omnigent-ai/omnigent `docs/EVENT_LOOP_BEST_PRACTICES.md` SHA `020816017b1186b1d0ecdded93cf8dd940188090`，2026-12-26 r1618-A 经 GitHub MCP 实拉；逐串命中 `to_thread_joined` / `to_thread` / `EVENT_LOOP_BEST_PRACTICES` 全库 0）
+- **★先切工作量**：同步 DB/HTTP/文件/`subprocess.run`/`time.sleep`/锁等待都在同一 asyncio loop 上堵住所有请求、流增量、心跳与健康检查；CPU 只对“小而 bounded”的输入允许留在 loop。`json.loads`/`json.dumps`（无 indent）/`orjson` 放 worker 仍全程持 GIL，offload 不算修好，要少解析、直接转发字节、少要字段或跳过重编码。
+- **★取消后线程还在跑**：`asyncio.to_thread` 不会随请求取消而停；写操作、持锁串行点、清理/重试/撤销依赖“未发生”或多次写有序时必须用 `to_thread_joined`；只读可丢弃的工作才可用 `to_thread`。无界集合遍历在 worker 里也抢 GIL，先分页/封顶/增量缓存。
+- **★新后台定时器默认不做**：周期任务、sweep、backfill、轮询循环需维护者批准，default-off flag 不算理由；热路径不重复读同一行，传对象或请求级缓存。评审要有调用链证据和并发 `/health` 延迟测试（仅数 SQL 条数不能证明在线程外）。
+- 提升层：工具（事件循环审查表）／工作流（PR 性能评审）／可复用 Skill（异步 offload 判据）。触发词：event loop、to_thread_joined、C-level parse holds GIL、unbounded collection、duplicate reads、periodic task。全文见 `references/knowledge-base.md` §r1618A-1。
