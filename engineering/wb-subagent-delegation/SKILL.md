@@ -1,13 +1,12 @@
 ---
 name: wb-subagent-delegation
 description: 判定任务是否真能并行提效并规范子 Agent 委派：主代理定边界分工与冲突汇总，子代理交结构化结果。适用：明确可拆并行的多任务、多 Agent 协作或 A2A 委派。不适用：单线快速任务（主代理直接做）或静态拆工单（转 to-tickets）。
-version: 2.85.7
+version: 2.85.8
 agent_created: true
 module: OI
 modules: OI
 ---
 # 子Agent委派纪律（能一次完成就不要拆多个Agent）
-
 ## 核心判断
 调用多个Agent是手段不是目的。多数任务主Agent直接做更快、更省、更少出错。**只有"真能并行"或"明显提效"才委派**——这与 `personal-ai-os` 的"最短路径"和 AGENTS §0.12 的反过度流程化一致。
 ## 何时委派（准入） · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-1 正文预算下沉）
@@ -498,3 +497,4 @@ modules: OI
 - **r1609B-1~3** Demolab deep-research 编排：按宽度定扇出（窄题≤2/宽题3–5/慢模型2–3）+每代理独立视角与8–12步预算、到预算交片段+缺口；多数完成即取消掉队者、只做一次定向补搜、验证代理仅高风险重数据；交付用2句顶线+内联引用+显式Unresolved段、落文件后聊天只留指针（来源：google-gemini/demolab `skills/deep-research/SKILL.md` 551B，2026-12-25 r1609-B 实拉；逐串命中 `non-overlapping sub-questions` / `budget of at most 8 to 12` / `straggler` / `Unresolved section`）→ 全文见 `references/knowledge-base.md` §r1609B-1~3；本行仅留路由。
 - **r1610B-2** Alma swarm 共享看板：post {seq,agent,text,time,channel,to,all,kind,refs}，@name 把消息打进对方会话、@all/@#channel/@you、#4 引用、[done] 完成、worker 可自招 helper；无 working/starting/待投递 3 分钟→monitor 发 stall 给 coordinator，间隔≥10 分钟且最多 3 次；快照仅最近 600 条+ETag 2s 轮询；alma-swarm 避开共享 ~/.agents/skills 防与内置 /swarm 冲突（来源：yetone/alma docs/swarm.md 975 字符，2026-12-25 r1610-B 实拉；逐串命中 `Stall monitor` / `no sooner than 10 minutes later` / `skillStaysOut`）→ 全文见 `references/knowledge-base.md` §r1610B-2；本行仅留路由。
 - **r1610B-3** Alma legion 常驻小队：relay/pincer/race/cover 四阵型；squad 绑 objectives 测试命令+orders（预算/时限/worktrees/禁推 main）；reviewer 必须换 agent 交叉审；一个 squad 仅一 active op；briefing 默认需用户确认→battle 4s 状态轮询/30s 费用累计超限暂停；debrief 真跑 objectives 全过才 won，失败不放行，end 中性、lost 记负，rework 进 lessons 与 unit 记录；晋升门槛 RANK_WINS 0/1/3/6/10/15/22/30 且 Lieutenant 起胜率≥80%；objectives dir 相对路径禁 ..（来源：yetone/alma docs/legion.md 2,749 字符，2026-12-25 r1610-B 实拉；逐串命中 `reviewer uses a different agent from the first engineer` / `Reworks (--rework CALLSIGN) count against that unit record` / `RANK_WINS[i]`）→ 全文见 `references/knowledge-base.md` §r1610B-3；本行仅留路由。
+- **r1610C-1** Lead 只指挥不动手：无写文件/跑程序工具（Bash 仅 alma+文本过滤），thread 独立上下文与工作副本，lead 只存引用 alma:/herdr: 按需 read；报告必写改了什么/查了什么及结果/没查什么及原因；done≠settled，PR 单列 review/merging/settled/ci_failed，CI 失败最多回灌 3 次、超一天不自动回；给人一条按 needs you/finished/running 分组的 digest（来源：alma docs/lead.md，r1610-C 实拉；逐串命中 `has no tools that touch files or run programs` / `Context by reference` / `One digest`）

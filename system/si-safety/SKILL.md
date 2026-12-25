@@ -1,11 +1,10 @@
 ---
 name: si-safety
 description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
-version: 1.68.0
+version: 1.68.1
 module: SI
 modules: SI
 ---
-
 # SI · 全局安全治理（Safety/Security Intelligence）
 
 > 本技能是 13 模块中 **SI（安全智能）** 的载体。完整经验日志在 D 盘：`D:\腾讯AI\WorkBuddy数据\module-memory\SI\MEMORY.md`。关联子技能：`system/local-file-dedup`、`system/skills-security-check`、`system/windows-migrate-to-d-via-junction`、`system/windows-ops-experience`。
@@ -498,3 +497,4 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 
 ## r1580A-1 命令可审查性是执行前提：审不全就拒，附三条硬上限
 - **★`refuses commands it cannot fully inspect`，即使 `full` 模式也一样拒**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `refuses commands it cannot fully inspect` / `Split commands longer than 131,072 UTF-16 code units`）：审批链的前提是策略能读懂整条命令；读不全就拒，不能靠“看起来没危险”放行。三条实测上限——POSIX 命令须 LF 换行（Windows 仍收 CRLF）；超过 `131,072` UTF-16 码元、或嵌套壳包装超过两层，必须拆条或改写进脚本，否则永远进不了审批。→ 判据：**“命令跑不动”先数长度与嵌套层数，再怀疑策略配错**；长命令不是审批细节，是能否执行的前置条件。**提升层**：工具（命令审查边界）／工作流（长命令改脚本）。触发词：inspect、131072、nested shell wrappers、LF 换行。
+- **r1610C-3** 倒后镜本机足迹账本：封闭 WAYPOINTS 枚举、MCP/skill/agent 名坍缩为家族名、不存提示词/参数/stdout；✓/!/? 三态只降不升、默认 ?；默认永不注入模型上下文；双栏 JSONL 冻结只导公开列；代码无上传通道；开链 60 分钟落 ?；定向征询本机匹配且绝不自动回报（来源：alma docs/rearview-design.md，r1610-C 实拉；逐串命中 `诚实回执` / `双栏账本` / `无上传通道` / `匹配与否绝不自动回报`）

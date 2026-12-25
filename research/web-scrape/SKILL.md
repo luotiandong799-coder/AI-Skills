@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取公开网页并清洗为 Markdown、纯文本、HTML 或结构化 JSON，支持列表字段提取与批量采集。适用：读取/抓下指定 URL 或公开站点内容。不适用：需登录/付费墙/验证码页面（转 browser-automation）或社媒平台全网调研（转 agent-reach）。
 module: KI
 modules: KI,OI
-version: 1.1.8
+version: 1.1.9
 ---
 
 # 网页抓取
@@ -424,3 +424,4 @@ python -c "import trafilatura" 2>&1 || echo "L1 不可用：先按第六节装�
 - **★`count` 1–40**，默认跟 `tools.web.search.maxResults`，没配就是 5；要靠"多给几条"提高命中率时记得这是显式参数，不是模型自觉。
 - **判重**：全库 `search_queries` / `client_model` 0 命中；`objective` 命中处均为"任务目标"别义，重叠 <15%。
 - **提升层**：工作流（查询构造模板）／工具（参数字段语义）／可复用 Skill（"检索三件套"：自包含目标、2–3 短查询、续查 ID）。触发词：`objective`、`search_queries`、`session_id`、`client_model`。
+- **r1610C-4** 抓取失败语义与提取兜底：FetchResult 四态 success/empty/partial_failure/failure + 具名 failures，空结果与失败不混，部分失败保留健康源；result.collect 把重试留协程内；RSS 同主机串行、等待重试保留自己的槽、结果保配置顺序；Reddit 429 只重试一次；全文提取任何失败回退 feed 摘要，Firecrawl 60s/65s 超时不自动重试（来源：Horizon docs/scrapers.md + extractors.md，r1610-C 实拉；逐串命中 `A successful request with no new items still counts as successful` / `A feed waiting to retry keeps its slot` / `the feed content is used as a fallback`）
