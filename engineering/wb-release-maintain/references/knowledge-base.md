@@ -4421,3 +4421,12 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **判据**：装完不生效先查 Install Preference 是否指向旧环境；个人 Cloud 用户不要依赖 GitHub/本地安装（属付费档）；给工作区放开安装权限前先把自动更新设成 patch only。
 - **判重**：`Install Preference` 全库 0；`Professional and Team` 条与旧 r1014C 的导出权限无关；与 r1602C 套餐额度不重叠；提升层：工具（集成安装排障）／工作流（插件权限与更新策略）。
 - **提升层**：工具（集成安装排障）／工作流（团队权限与更新策略）。触发词：Install Preference、different Dify environment、GitHub ifpkg Professional Team、Who can debug、patch versions only。
+
+## r1605B-3 · Dify 发布是"整包替换线上配置"：Web App/API/嵌入/MCP 读同一份配置，非 Enterprise 无 staging/production（来源：Dify docs 2026-12-25 r1605-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/publish/README.md` 4,744B `36de3704ef60`；逐串命中 `Publishing replaces your live app with the current configuration` / `All publishing methods use the same app configuration` / `run an app in separate environments` / `Website embeds`）
+- **★点 Publish 就是替换 live app**：不是快照/草稿并存——Dify 用当前配置替换正在服务的应用，用户**下一次交互**即见变化。发布前应先在 Preview 验证。
+- **★一份配置四处生效**：Web apps 立即更新、API endpoints 服务最新模型/工作流配置、website embeds 自动反映变化、MCP servers 暴露当前能力；官方明言"所有发布方式用同一份 app 配置，设一次即可到处发布"。
+- **★没有多环境分段**：非 Enterprise 只有一份线上配置；只有 **Dify Enterprise** 能把应用跑在独立环境（如 `staging` / `production`），让新版本先在一个环境测试、用户仍在稳定版本。个人 Cloud 用户要变更先自己留存旧版 DSL/应用配置以便回滚。
+- **★发布前检查**：填 App description、图标与品牌、Access controls（是否只允许受信任网络，见 IP Access Control Professional/Team）、Rate limits（尤其 API 访问）。
+- **判据**：对正在被他人使用的应用，Publish 前按"导出备份 → Preview 跑关键用例 → 确认 Web/嵌入/API/MCP 共用配置会一起变"再点。
+- **判重**：`Publishing replaces your live app with the current configuration` / `All publishing methods use the same app configuration` / `run an app in separate environments` 全库 0；与 r1601B-2（设置项 Publish 才上线、停用功能立即从线上移除且嵌入页同变）重叠约 40%——r1601B-2 讲 settings 开关生效，本条增量是全渠道共用配置、Publish 整包替换语义、Enterprise 独有环境隔离。与 r1602A-5（嵌入 inputs）不重叠。
+- **提升层**：工具（Dify 发布语义）／工作流（发布前备份与验证）／可复用 Skill（无 staging 平台的发布检查单）。触发词：Publish replaces live app、same app configuration、staging production Dify Enterprise、Access Point、republish embedded。

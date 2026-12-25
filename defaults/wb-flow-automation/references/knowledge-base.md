@@ -811,3 +811,13 @@
 - **判据**：想降低首字等待，把先就绪的轻量变量排前面、慢节点/重节点排后面，别按上游自然执行顺序随手写模板；运行时若要整段等齐再输出，就把所有变量放在最先需要等待的那个之后或接受延迟。Answer 只用于 Chatflow，Workflow 用 End。
 - **判重**：全库 `first unresolved variable` / `Variable Order Matters` / `streams content progressively` 0 命中；既有 r1112A 只记 Answer 做槽位回填，本条补流式规则与循环输出，重叠 <20%。
 - **提升层**：工作流（流式输出编排）／工具（Answer 节点契约）。触发词：Answer node streaming、first unresolved variable、Variable Order Matters、Loop iteration streams every round。
+
+## r1605B-2 · Dify 聊天挂件 `difyChatbotConfig` 的非 inputs 字段：containerProps / 拖拽 / systemVariables / userVariables / 环境开关（来源：Dify docs 2026-12-25 r1605-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/publish/webapp/embedding-in-websites.md` 9,321B `3f644e274393`；逐串命中 `dragAxis` / `containerProps` / `systemVariables` / `userVariables` / `avatar_url` / `isDev`）
+- **★与 r1602A-5 的边界**：r1602A-5 只讲 `inputs` 的 GZIP+base64 编码与 text-input/paragraph/number/options 四类语义；本条不重复 inputs，只补同对象的其他字段。
+- **★必填与运行环境**：`token` 必填（Dify 应用 Access Point → Web App 卡片 → Embed Into Site 取）；`isDev` 控制开发/生产，`baseUrl` 随 isDev 自动设置（示例 `https://udify.app`）。
+- **★视觉容器**：`containerProps` 支持对象形式 `style`（如 right/bottom、backgroundColor、width/height、borderRadius），也接受字符串形式 `style: 'background-color: #ABCDEF; width: 60px;'`；`className` 挂自定义类。
+- **★交互与变量**：`draggable` 布尔开关按钮可拖动，`dragAxis` 取 `x` / `y` / `both`；`systemVariables.user_id` / `conversation_id` 用于跟踪，`userVariables.avatar_url` / `name` 传用户画像。
+- **★加载与生效前提**：config 必须在 embed script 之前加载；应用必须已发布；改配置后要 republish 才会在内嵌版本生效（所有嵌入方式共享同一份已发布配置）。
+- **判据**：要让挂件可拖或改位置先配 `draggable` + `dragAxis`（只用 CSS 变量改 right/bottom 也可）；传用户身份时 `user_id` 与 `avatar_url` 放对字段，别混进 inputs。
+- **判重**：`dragAxis` / `containerProps` / `systemVariables` / `userVariables` / `avatar_url` / `isDev` 全库 0；`difyChatbotConfig` 旧 2 处均只覆盖 `inputs`，本条重叠 <20%。
+- **提升层**：工具（Dify 挂件配置契约）／工作流（嵌入联调）。触发词：difyChatbotConfig、containerProps style string、dragAxis both、systemVariables user_id、userVariables avatar_url、embed token。

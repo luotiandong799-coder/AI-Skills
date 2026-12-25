@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.50
+version: 1.23.51
 agent_created: true
 module: SI
 modules: SI
@@ -463,9 +463,7 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 ## §r1577B-4 · 重置设置会连凭据与设备令牌一起清掉：排障先从"补那个缺失的"开始（全文见 `references/knowledge-base.md` §r1577B-4，本行仅留路由）
 - 要点（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `Replacing setup clears saved setup credentials and device tokens and may require device approval again` / `check for a missing Gateway token before replacing an invalid setup code`）：换 setup code 不是"重连一下"，它会**清掉已保存的 setup 凭据与设备 token，并可能要求重新审批设备**。判据——**① 先判定缺失项**（例如只是缺 gateway token、或只是码过期），**② 再做最小修复**，只有确认凭据本身失效才重置；**③ 重置后要预期"设备要重新审批"这一步**，别当成故障。**提升层：工具（凭据生命周期）／可复用 Skill（排障顺序模板）**。
 ## r1578C-4 · 凭证跟着「它被授权的那一个目标」走：换仓库/换域要显式另给，不得复用（全文见 `references/knowledge-base.md` §r1578C-4，本行仅留路由）
-
 ## r1580B-3 撤销设备须连带吊销其未消费的一次性令牌
-
 - 见 references/knowledge-base.md §r1580B-3（撤销设备须连带吊销未消费的一次性令牌，验收=旧令牌再用被拒）。
 ## r1581A-1 换 token 后旧设备令牌被当成猜密码，自己的自动重连把客户端锁死
 - 见 references/knowledge-base.md §r1581A-1（失败计数按原因分桶、退役即暂停重连并清凭据）。
@@ -491,10 +489,11 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **r1595B-3** 撤销设备访问要连带作废其媒体链接与插件读 cookie；网络层登录不等于管理与文件权限（来源：openclaw releases 2026.12.12 §Security and Privacy（PR #216815）；逐串命中 `Revoking a device’s access also retires its saved media links and plugin read cookies / Tailscale or trusted-proxy sign-in alone no longer grants administration or file access`）→ 全文见 `references/knowledge-base.md` §r1595B-3；本行仅留路由。
 - **r1596C-2** 密钥别放会话 worktree：worker 改 ignore 规则，能让先前被排除的文件下一轮进入派发范围（来源：openclaw releases 2026.12.18 §Security and Privacy（PR #224271）；逐串命中 `keep secrets outside the session worktree / Changes a worker makes to ignore rules can make previously excluded files eligible for the next dispatch, even if they stay private during the current one`）→ 全文见 `references/knowledge-base.md` §r1596C-2；本行仅留路由。
 - **r1597C-4** 收回设备的最后一个批准角色时，立即吊销其配对凭据，不等自然过期（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #226165）；逐串命中 `Removing a device’s last approved role now revokes its matching setup credentials immediately instead of leaving them valid until they expire.`）→ 全文见 `references/knowledge-base.md` §r1597C-4；本行仅留路由。
-## 路由补记（r1603–r1604）
+## 路由补记（r1603–r1605）
 - **r1603C-3** Dify 模型供应商 key 池生命周期：Load Balancing 至少启用 2 把 key 才保存、重复添加高额度 key 可加权、切回单 key 保留负载均衡配置；自定义模型同名同类型挂到已有模型不建重复、删唯一 key 连模型删、移除模型仍留 key 可免重填重加、固定模型列表的 provider 无 Add Model（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/model-providers.md 7,041B `5a310152ddc1`；逐串命中 `at least two keys` / `Add a higher-quota or faster key more than once` / `Deleting its only key removes the model too` / `re-add the model later without re-entering its keys`）→ 全文见 `references/knowledge-base.md` §r1603C-3；本行仅留路由。
 - **r1604A-2** Dify 成员角色变更自下一次操作生效并覆盖其 PAT 下一次使用；移除成员立即断权但保留其应用/知识库，Owner 不可移除，转让后原 Owner 降为 Normal（来源：Dify docs 2026-12-25 r1604-A 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/team-members-management.md 3,742B `c048d73a5885`；逐串命中 `takes effect on the member's next action` / `A role change and a removal also apply to the member's personal access tokens` / `The apps and knowledge bases they created stay in the workspace` / `the previous Owner becomes a Normal member`）→ 全文见 `references/knowledge-base.md` §r1604A-2；本行仅留路由。
 - **r1604A-3** Dify 邀请链接 72 小时过期，过期自动从成员列表移除，重发/撤销后只有最新链接有效；席位 Sandbox 1 / Professional 3 / Team 50（来源：同上 `team-members-management.md` 3,742B `c048d73a5885`；逐串命中 `Links expire after 72 hours` / `An expired invitation drops off the list` / `Only the newest link works` / `Sandbox`: 1 member / `Professional`: 3 members / `Team`: 50 members）→ 全文见 `references/knowledge-base.md` §r1604A-3；本行仅留路由。
 - **r1604C-1** Dify PAT 两个 scope 不对称：Resources 只圈 find/run/test 等“用”的面且限所选 app，Manage workspaces 选中工作区就覆盖该区全部 app；Agent 建 app 再自测则 Resources 必选 All；任何 scope 都不能列/管成员，Agent 知识库只能读（来源：Dify docs 2026-12-25 r1604-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/personal-account-management.md 6,616B `a40566262c29`；逐串命中 `With Resources set to a few apps` / `Agent knowledge bases can only be read` / `can't list or manage workspace members` / `can't run or test the apps your agent creates`）→ 全文见 `references/knowledge-base.md` §r1604C-1；本行仅留路由。
 - **r1604C-2** Dify PAT 生命周期：改 name/scopes 复用同一 token 且新 scope 下一次使用生效；Expiration 创建后不可改；替换按 duplicate 新周期→切任务→删旧；删 token 立断未来调用但在途 run 仍跑完（来源：同上 `personal-account-management.md` 6,616B `a40566262c29`；逐串命中 `new scopes apply from its next use` / `This cannot be changed later` / `duplicate it with a new period` / `run already under way still finishes`）→ 全文见 `references/knowledge-base.md` §r1604C-2；本行仅留路由。
 - **r1604C-4** Dify 个人账号跨工作区：同邮箱的 GitHub/Google/邮箱验证码自动并成一个账号；角色按 workspace 不同，资料与改邮箱全局生效；只想单工作区换邮箱须由该区把新邮箱邀成独立账号；Display Language 只改界面（来源：同上 `personal-account-management.md` 6,616B `a40566262c29`；逐串命中 `Accounts with matching email addresses are linked automatically` / `Owner in one workspace and an Editor in another` / `Changing your email address affects all workspaces` / `separate user account`）→ 全文见 `references/knowledge-base.md` §r1604C-4；本行仅留路由。
+- **r1605B-1** Dify 数据源授权两条入口（pipeline 节点 Connect / Integrations > Data Source）且后者同时供 knowledge pipelines 与 agent knowledge base sources 使用；Notion 双支持、Jina Reader/Firecrawl 仅 API Key、Google Drive/Dropbox/OneDrive 仅 OAuth；OAuth 分 Default 一键与 Custom 自填 Client ID/Secret 后 Save and Authorize；API key 加密存储（来源：Dify docs 2026-12-25 r1605-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/authorize-data-source.md 5,801B `e7a5fb946a06`；逐串命中 `Data sources authorized here serve both knowledge pipelines` / `Use it for data sources without a default client` / `The API key will be securely encrypted` / `Save and Authorize` / `Add OAuth`）→ 全文见 `references/knowledge-base.md` §r1605B-1；本行仅留路由。

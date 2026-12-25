@@ -1,7 +1,7 @@
 ---
 name: wb-flow-automation
 description: 指导 n8n/Make/Pipedream/Activepieces/Dify 等事件驱动工作流的可靠搭建、报错排查、并发队列与迁移。适用：搭定时/webhook 自动化、配置限流与错误工作流、拆分或迁移低代码流程。不适用：本地多步代码规约（转 wb-spec-driven）或定时投递状态审计（转 automation-delivery-contract）。
-version: 1.32.1
+version: 1.32.2
 module: OI
 modules: OI,EI
 ---
@@ -419,3 +419,4 @@ modules: OI,EI
 - **r1603C-1** Agent Knowledge Retrieval 命中的知识库图片只以文本到达下游（caption/alt text/OCR 文本），原图文件不传递；需要原图要另配文件输入/图片节点（来源：Dify docs 2026-12-25 r1603-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md 6,193B `25e83929ced6`；逐串命中 `reach later nodes only as text` / `The image files themselves aren't passed on`）→ 全文见 `references/knowledge-base.md` §r1603C-1；本行仅留路由。
 - **r1603C-2** Agent Knowledge Retrieval 无命中仍成功、返回空 `result`；禁止无依据作答时必须在 LLM 前加 IF/ELSE 判 `result` 为空并分流（节点自身不报错）（来源：同上 `nodes/knowledge-retrieval-v2.md` 6,193B `25e83929ced6`；逐串命中 `The node still succeeds when no content matches` / `returning an empty` / `add an IF/ELSE node` / `check whether`）→ 全文见 `references/knowledge-base.md` §r1603C-2；本行仅留路由。
 - **r1604A-1** Answer 节点按模板变量出现顺序流式截断：先输出到第一个未解析变量前，不等上游执行顺序；Loop/非并行 Iteration 每轮都流式输出（来源：Dify docs 2026-12-25 r1604-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/answer.md 4,502B `b8968b5a8a3a`；逐串命中 `outputs all content up to the first unresolved variable` / `Variable Order Matters` / `Inside a Loop, or an Iteration with Parallel Mode off, an Answer node streams in every round`）→ 全文见 `references/knowledge-base.md` §r1604A-1；本行仅留路由。
+- **r1605B-2** Dify 挂件 `difyChatbotConfig` 非 inputs 字段：`containerProps` 支持对象/字符串 style 与 className，`draggable` + `dragAxis` x/y/both，`systemVariables`（user_id/conversation_id）与 `userVariables`（avatar_url/name），`isDev`/`baseUrl`；config 必须在 embed script 前加载、应用须已发布、改后 republish；与 r1602A-5 仅 inputs 的边界不重叠（来源：Dify docs 2026-12-25 r1605-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/embedding-in-websites.md 9,321B `3f644e274393`；逐串命中 `dragAxis` / `containerProps` / `systemVariables` / `userVariables` / `avatar_url` / `isDev`）→ 全文见 `references/knowledge-base.md` §r1605B-2；本行仅留路由。

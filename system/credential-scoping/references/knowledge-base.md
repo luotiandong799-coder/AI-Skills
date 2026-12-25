@@ -697,3 +697,12 @@
 - **★资料与角色分开**：personal account 跨所有所属 workspace；每个 workspace 有自己的团队、应用、计费；**角色与权限按 workspace 设**（可一个 Owner、另一个 Editor）；profile/姓名/头像/邮箱/登录方式跨工作区一致；Display Language 只改 Dify 界面，不影响应用和内容。
 - **★改邮箱是账号级动作**：`Changes apply across all workspaces you belong to`；改邮箱影响所有工作区。若只想换某一个工作区的邮箱，只能让那个工作区**把新邮箱当独立账号邀请**（`invite the new email as a separate user account`）。
 - **提升层**：工具（Dify 账号/工作区模型）／可复用 Skill（跨工作区身份与邮箱变更检查）。触发词：matching email addresses are linked automatically、Owner in one workspace Editor in another、changing email affects all workspaces、separate user account、Display Language。
+
+## r1605B-1 · Dify 数据源授权两条入口与 API Key/OAuth 矩阵：授权一次，pipeline 与 agent 知识库共用；OAuth 有 Default 一键与 Custom 自填两档（来源：Dify docs 2026-12-25 r1605-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/authorize-data-source.md` 5,801B `e7a5fb946a06`；逐串命中 `Data sources authorized here serve both knowledge pipelines` / `Use it for data sources without a default client` / `The API key will be securely encrypted` / `Save and Authorize` / `Add OAuth`）
+- **★入口有两处**：① 编排 knowledge pipeline 时选数据源节点，右侧面板点 **Connect**；② **Integrations > Data Source** 找到数据源授权——这里授权过的数据源**同时**供 knowledge pipelines 和 agent knowledge base sources 使用。只在某个 pipeline 节点里授权不等于全局，想跨 agent 复用就去 Integrations。
+- **★授权方式矩阵**：Notion 同时支持 API Key + OAuth；Jina Reader、Firecrawl 只支持 API Key；Google Drive、Dropbox、OneDrive 只支持 OAuth。
+- **★API Key 流程**：Data Source 页 → Configure → Add API key → 填 Authorization Name + API Key → Save；文档明确 key 会被加密存储（securely encrypted）。完成后即可在 knowledge pipelines 与 agent knowledge base sources 里选 Jina Reader 等。
+- **★OAuth 两档客户端**：Default 用 Dify 预配置维护的参数，一键加凭据；Custom 由你在第三方平台注册自己的 OAuth 应用并填 Client ID / Client Secret（入口：Configure → Add OAuth 右侧设置图标 → Custom → Save and Authorize），适用于无默认客户端或有特定安全/合规要求。授权流程：Configure → Add OAuth → 审权限范围 → Allow Access。
+- **判据**：先按矩阵选授权方式，别给只支持 OAuth 的网盘找 API Key；要 agent 也能用同一数据源就在 Integrations 授权。
+- **判重**：全库 `Add OAuth` / `Save and Authorize` / `Data sources authorized here serve both knowledge pipelines` / `The API key will be securely encrypted` 0 命中；与 r1605A-1（Notion 同步知识库）不同——本条管数据源连接器授权入口与 OAuth 客户端差异。重叠 <15%。
+- **提升层**：工具（Dify 数据源授权入口）／工作流（连接器选型与授权路径）。触发词：Integrations Data Source、Connect node、Add OAuth、Custom OAuth Client ID Secret、Default OAuth、API key encrypted。
