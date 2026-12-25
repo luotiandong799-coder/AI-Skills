@@ -1,7 +1,7 @@
 ---
 name: wb-tool-governance
 description: 设计工具调用执行管线（pre/post-execute）：守卫单调只降不升、一次性放行、参数不可改写与结果替换机密边界。适用：自研工具/钩子/审批链或排查「插件打架致拦截失效」。不适用：写通用代码规范（转 rule-gate-authoring）或单技能发布（转 skill-hardline-and-curator）。
-version: 1.23.24
+version: 1.23.25
 agent_created: true
 module: EI
 modules: EI,TI
@@ -485,3 +485,8 @@ modules: EI,TI
 - **★`enforce_sandbox` 的启动判定**：runner 启动时把工具调用策略重放到合成的 `sys_agent_start` 探针上；**只有 transform 生效**——返回 ALLOW 并给出保留 `name` 与 `arguments` 字段的替换 payload 才能改写启动配置，并按声明顺序链到后续策略。普通的 DENY 或 ASK 判决在这枚探针上**不阻止启动**（只记日志后忽略），所以通用工具白名单/成本网关即使拒了 `sys_agent_start` 也挡不住 agent。
 - **★何时才拒绝启动**：只有在策略**完全无法评估**（抛异常、解析不到 handler，或返回的 transform 丢掉了探针的 `name`/`arguments` 形状）时 runner 才 fail-closed 拒绝启动——因为此时不知道它想要的沙箱变换是什么。判据：不要拿工具调用的 DENY 当 agent 启动闸门；要限制谁能启动，应使用专门的启动阶段策略或外部配置。
 - **提升层**：工具（策略阶段语义）／工作流（启动闸门不能复用工具调用判决）。触发词：sys_agent_start、start probe、enforce_sandbox、transform only、DENY/ASK ignored、fail-closed on evaluation error。
+
+## r1618B-3 · 直接文件访问的路线与授权：本机 socket→SSH→server API→REST 逐级回退，失败路线跳过 5 分钟；SSH 授权按 server 记住，confined session 强制 REST（来源：omnigent-ai/omnigent `docs/workspace-fast-track.md` SHA `2a375fa17592011c8e0369a6b2d37849deb8b51d`，2026-12-26 r1618-B 经 GitHub MCP 实拉；逐串命中 `workspace_direct_access` / `ssh_file_access_servers` / `GetCapabilities` 全库 0）
+- **★路线与回退**：读文件按“本机 host socket → SSH → server workspace API → REST”选最快可用路径；某路线失败后跳过 5 分钟，`GetCapabilities` 也按路线缓存 5 分钟，多个并发调用共享同一次探测且不因单个调用取消而中止。direct 读只由 server 发 token，文件字节不过 server；server API 用流式 protobuf，不重编码。
+- **★授权与安全**：token 是 HS256、绑定 host/session/workspace、5 分钟有效，host 重启即作废；host socket 目录 0700。SSH 用 `BatchMode=yes`（不弹密码/host-key 提示）；用户授权按 server 记在 `ssh_file_access_servers`，一次 Allow 覆盖该 server 后续 hosts/aliases，Not now 到 app 重启前不再问。授权只在 token-checked `ListDirectory` 成功后记录；host 拒 token 时 main 返回 401 让 page 刷新 token；失败 alias 5 分钟内不再试。confined session 强制 REST。
+- **★Git runner 边界**：关闭 hooks/fsmonitor/filters/external diff/transports；每 host 最多 4 个、每 repo 最多 2 个 Git 进程；有 deadline、输出上限，结束杀并回收整个进程组；不写库、不查 submodule 内部。放弃的内容搜索不会立刻停，由 host 最多跑到 20 秒。提升层：工具（文件访问治理）／工作流（授权与降级）／可复用 Skill（直连路线检查单）。触发词：direct file access、ssh_file_access_servers、GetCapabilities、5-minute route skip、token HS256、socket 0700、confined session REST、Git runner。全文见 `references/knowledge-base.md` §r1618B-3。

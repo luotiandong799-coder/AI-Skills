@@ -2,7 +2,7 @@
 name: mcp-builder
 description: 用 Python（FastMCP）或 Node/TS（MCP SDK）设计与构建高质量 MCP Server，含工具粒度、错误处理与渐进发现。适用：新建、重构、测试自建 MCP 服务。不适用：仅直连现成百炼托管 MCP（转 bailian-mcp）或本地工具管线治理（转 wb-tool-governance）。
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.92.4
+version: 1.92.5
 module: OI
 modules: OI
 ---
@@ -495,3 +495,6 @@ Load these resources as needed during development:
 - **★超限请改用 retained 选择器，不要截断输入**：支持 Evidence/文件选择器的工具优先传已有记录 ID 或文件，不重发大段内联记录；准入策略绝不截断调用方选定输入，也不移除已保留 Evidence。可配置（`REA_MCP_MAX_INPUT_ELEMENTS`），但它是传输准入策略，不等同于每数组 `maxItems` 或精确堆内存保证；HTTP 请求字节上限与客户端接收上限仍独立生效。
 - **判重**：`r1613C-2` 已落四类 typed refusal（拒绝长什么样），本条补**输入准入名额、最坏对象放大、拒绝前不启动 handler、用 retained 选择器替代重发**；全库 `max_input_elements`、`1,024 combined array elements`、`16,384 issues` 0 命中，重叠约 20%。**提升层**：工具（MCP 服务端准入与错误边界）／可复用 Skill（输入预算检查单）。
 - 触发词：max_input_elements、1,024 elements、resource_constraint、input validation allowance、handler not started、26 MiB heapUsed delta、retained selector、admission never truncates。
+## r1618B-2 · managed-mcp.json 锁死工具面时：清单外服务器全忽略、`${VAR}` 项缺 allowlist 会静默丢、relay 调用 300s active-work 超时后结果未知（来源：omnigent-ai/omnigent `docs/CLAUDE_MANAGED_MCP.md` SHA `fc5d646c4dfb3c72dfcc0cab5a5d0bd4d761ab96`，2026-12-26 r1618-B 经 GitHub MCP 实拉；增量落点）
+- **★静默失败要查 allowlist**：存在 `managed-mcp.json` 时 Claude Code 只加载其中服务器，user/project/plugin 与 `--mcp-config` 全忽略；要保留 Omnigent 工具须静态加 `omnigent` entry（`${OMNIGENT_MCP_RELAY_PYTHON}` 调 `-I -m omnigent.harnesses.claude_native.bridge serve-mcp --bridge-dir ${OMNIGENT_MCP_RELAY_BRIDGE_DIR}`，env 带 `OMNIGENT_HARNESS_TMP_PARENT`）。`allowedMcpServers` 必须含 `{"serverName":"omnigent"}`，否则含 `${VAR}` 的 entry 被静默丢；denylist 优先也静默；缺 entry 会话照常启动但无工具、无警告。
+- **★安全边界与超时**：该 entry 把 executable 与工具面交给启动环境，独立 Claude 可换 env 冒名，需要管理员固定工具目录的组织不要采用。每次工具调用 relay 预算 300s active work（审批等待不计）；超时返回“cancellation requested; completion is unknown”，重试前先核实副作用；`sys_os_shell` 自带更长 timeout 时取该值 +15s、上限 7215s，Claude 更短的 `MCP_TOOL_TIMEOUT` 先到。提升层：工具／可复用 Skill。触发词：managed-mcp.json、allowedMcpServers、serverName omnigent、relay 300s、cancellation requested completion unknown。全文见 `references/knowledge-base.md` §r1618B-2。

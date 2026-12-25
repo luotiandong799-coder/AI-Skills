@@ -1170,3 +1170,12 @@ modules: EI,TI
 - **★判据**：① 想"禁止某类 agent 启动"，不要靠一条会拒 `sys_agent_start` 的工具白名单；要么在启动前的外部配置/编排层拦，要么把它写进真正被执行的启动变换；② 写策略时把工具调用阶段与启动阶段分开验收：用一个合成的启动探针实测"DENY 不拦、异常才拦"；③ `env_passthrough` 按最小集合申报，尤其 ACP/Goose 这类没有隐式厂商环境族的 agent；④ 别把附件白名单当防恶意文件的内容扫描。
 - **★反面**：把通用工具白名单（`allow_only_tools`）或成本闸门当成"禁止启动某 agent"的开关；以为策略抛异常会放行（启动阶段反而 fail-closed）；给 ACP agent 没申报 `GEMINI_API_KEY` 却怪握手失败；拿扩展名白名单当内容安全。
 - **判重**：`sys_agent_start` / `synthetic` / `transform` / `Do not rely on a tool-call DENY to gate which agents may launch` 全库 0；与既有"策略阶段顺序/守卫单调/审批"条互补，本条补**启动探针阶段 DENY/ASK 被忽略、仅 transform 生效、评估失败才 fail-closed** 这一反直觉语义。**提升层**：工具（策略阶段语义）／工作流（启动闸门验收）。触发词：sys_agent_start、start probe、enforce_sandbox、transform only、DENY ignored、fail-closed on evaluation error、env_passthrough。
+
+## r1618B-3 · workspace direct-access 快路径：逐级路由回退、5 分钟熔断、按 server 记住 SSH 授权与受限 Git 子进程（来源：GitHub `omnigent-ai/omnigent` `docs/workspace-fast-track.md`，SHA `2a375fa17592011c8e0369a6b2d37849deb8b51d`，2026-12-26 r1618-B 经 GitHub MCP 实拉；逐串命中 `workspace_direct_access` / `ssh_file_access_servers` / `GetCapabilities` 全库 0）
+
+- **路线优先级与回退**：读取 workspace 文件时按成本/延迟选可用路线：本机 host socket → SSH → server workspace API → REST。某个 route 失败后进入 5 分钟 skip（不每次请求都重试坏路线）；`GetCapabilities` 对每条 route 也是 5 分钟缓存一次，并发调用共享同一次 in-flight 探测，且单个调用取消不会取消共享探测。判据：别在请求路径上反复探测已失败路线，也别把共享探测绑在第一个调用者的取消信号上。
+- **direct 读与 token**：direct 读时 server 只签发 token，文件字节不经过 server（降低 server 负载/带宽）；server API 走流式 protobuf，不对每个 chunk 重新编码。token 使用 HS256、绑定 host/session/workspace、5 分钟有效；host 重启后旧 token 立即作废，客户端需重新取 token。host socket 目录权限 0700。
+- **★SSH 授权生命周期**：SSH 调用 `BatchMode=yes`，禁止密码与 host-key 交互提示，避免卡住自动化。用户授权按 server 持久化在 `ssh_file_access_servers`：对该 server 的一次 Allow 覆盖它之后列出的 hosts/aliases（无需每次弹窗）；选 “Not now” 则到 app 重启前不再询问该 server。授权记录只在 token-checked `ListDirectory` 成功之后写入——没验证 token 的目录列表不能当作授权依据。host 拒绝 token 时 main 返回 401，让页面刷新 token 后重试；被允许的 alias 若连接失败，5 分钟内不再尝试。confined session 不允许 SSH/direct，强制走 REST。
+- **★Git runner 的隔离与资源上限**：自动 Git 操作关闭 hooks、fsmonitor、filters、external diff 和外部 transports，防止仓库内容触发任意命令；每台 host 最多 4 个并发 Git 进程、每个 repo 最多 2 个；每个进程有 deadline 与输出上限，结束时杀掉并回收整个进程组（避免孤儿进程占资源）。Git runner 不写仓库，不进入 submodule 内部查询。
+- **放弃搜索的收尾**：用户主动放弃内容搜索时，后台搜索不会立刻停止；host 最多再跑到 20 秒后终止。上层不能假设取消即释放，需考虑这段尾延迟并避免重复启动同一搜索。
+- **判重与提升层**：相关串全库 0；与既有工具审批/一次性放行条互补：本条是“文件读取路线与授权缓存”的实现级规则。**提升层**：工具（direct access 路由）／工作流（授权与降级）／可复用 Skill（直连路线检查单）。触发词：workspace_direct_access、GetCapabilities、ssh_file_access_servers、BatchMode yes、5 minute skip、HS256 token、socket 0700、confined session REST、Git runner、20 seconds search。
