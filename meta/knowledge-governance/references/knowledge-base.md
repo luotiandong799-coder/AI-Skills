@@ -2207,3 +2207,37 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★判据：元数据 schema 是不可变契约，标签是与源内容分离的策展层**——① 建字段前先列出过滤条件（范围比较/日期区间/精确匹配），按运算符选类型；选错只能新建字段重标全部文档；② 不要把日期/数值全当普通文本存，否则无法做数值大小、时间先后筛选；③ **标签不随源同步丢**——可以放心把分类、密级、地区等策展标签挂在文档上，即使源页面内容更新；④ 但源新增文档仍需补标，标签治理有持续成本。
 - **★反面**：为了快把时间字段建成文本 → 以后要「2026 年之后」过滤时用不了 range；担心同步覆盖而不敢加地区标签 → 每次同步后人工重标或干脆不过滤。
 - **提升层**：工具（元数据 schema 设计）／知识治理（源内容与标签分层）。触发词：metadata field、pick the type、can't be changed later、Start labeling、Labels survive source syncs。
+
+## r1602C-1 · Knowledge Pipeline 的四类数据源与上传额度：先发布才能上传，Notion 输出随 Extractor 变、Jina/Firecrawl 参数表（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/knowledge-pipeline-orchestration.md，30,291B / a74b21b96995；逐串命中 `The Documents and Retrieval Testing tabs are unavailable until you publish the pipeline` / `must complete knowledge pipeline orchestration and publishing before uploading files` / `1 file per upload on Sandbox; up to 50 on Professional and Team` / `15 MB per file; 50 MB on Professional and Team` / `Use sitemap` / `Extract Only Main Content`）
+
+- **★Knowledge Pipeline 的顺序是反的：先完成编排并发布，才能上传文件；发布前 Documents 与 Retrieval Testing 两个页签不可用**：原文 `The Documents and Retrieval Testing tabs are unavailable until you publish the pipeline`、`You must complete knowledge pipeline orchestration and publishing before uploading files`。→ 判据：**不要按"先传文件再搭流程"的普通知识库习惯操作**——新建空白 pipeline 只有 Knowledge Base 节点，必须先接完 Data Source→Extractor→Chunker→Knowledge Base→Input Field 并发布，Documents/Retrieval Testing 才出现；想先验证要用的文件，只能在发布前用 Test Run 单文件跑（见 r1602C-4），或先建普通知识库试。
+- **★内置 4 类数据源与文件上传额度**：文件上传、在线云盘（Google Drive/Dropbox/OneDrive）、在线文档（Notion）、网页爬虫；更多数据源走 Marketplace。文件上传限制：**每次上传 Sandbox 1 个文件；Professional/Team 最多 50 个**；**单文件 15MB；Professional/Team 50MB**；总文档数与知识存储随套餐；输出变量 `{x} Document`（单个文档）。→ 判据：**Sandbox 的瓶颈是"每次 1 个"不是总量**——批量入库前先在 Pro/Team，或按"一次 1 个"规划逐篇导入；超 15MB 的 PDF/扫描件在 Sandbox 直接传不进，先拆分/压缩或升级。
+- **Notion 数据源的输出变量由 Extractor 开关决定**：Extractor **Enabled** → `{x} Content`（结构化、处理后的内容）；**Disabled** → `{x} Document`（原始文本）。→ 判据：**下游 Chunker 接的是 `Content` 还是 `Document` 取决于这个开关**——接线前先定要不要预抽取，开关一换变量名就变，别把 `{x} Document` 接到只收 `{x} Content` 的 Chunker 上。
+- **两个网页爬虫的参数边界**：**Jina Reader**——URL（必填）、Crawl sub-page（可选）、**Use sitemap**（可选，按站点 sitemap 抓）、**Limit**（必填，最大抓取页数）、Enable Extractor（可选）；定位是简单快速解析。**Firecrawl**——URL（必填）、**Limit**（必填）、Crawl sub-page、**Max depth**（从起始 URL 向下遍历层数）、**Exclude paths**、**Include only paths**、Extractor、**Extract Only Main Content**（只取正文主要内容）；定位是复杂站点深度抓取、批量与精细控制。→ 判据：**个人只抓几篇已知页用 Jina Reader（开 sitemap 省列举 URL）；要限路径、限深度、去导航栏/页脚手抓整站，用 Firecrawl 的 Exclude/Include/Max depth/Only Main Content**。`Limit` 两边都标必填——必须给最大页数，不是"不填就不限"。
+- **★判据**：先按"内容在哪、是否要持续同步、单篇还是整站"选源；再按"解析器输出变量名"接线；最后记住发布是上传的前置门。
+- **提升层**：工具（数据源与参数选择、配额边界）／工作流（先发布后上传、变量接线）。
+- 触发词：Knowledge Pipeline 四类数据源、先发布才能上传、Documents unavailable until publish、Sandbox 1 file、Pro 50 files、15MB/50MB、Notion Extractor Enabled Content、Disabled Document、Jina Reader Use sitemap、Firecrawl Max depth Exclude paths Include only paths、Extract Only Main Content。
+
+## r1602C-2 · Knowledge Pipeline 的 Doc Processor 三选项：内置 Doc Extractor / Marketplace 的 Dify Extractor（Doc 优化、抽图存图返 URL）/ Unstructured 策略矩阵（来源：同上 30,291B / a74b21b96995；逐串命中 `Dify's Doc Extractor` / `presented by Dify` / `specially optimized for Doc files` / `extract and store images from documents and return image URLs` / `auto, hi_res, fast, OCR-only` / `by_title, by_page, by_similarity` / `coordinates, confidence scores, and layout information`）
+
+- **★先分清两个名字**：`Doc Extractor` 是 Dify 自己的文档提取器；`Dify Extractor` 是 **Marketplace 里的内置文档解析插件**（`presented by Dify ... specially optimized for Doc files`），在 Knowledge Pipeline 的 Doc Processor 里与第三方工具并列可选。它支持多种常见格式，**能抽取并存储文档图片、返回图片 URL**。→ 判据：**别把 Marketplace 的 `Dify Extractor` 与节点 `Document Extractor`/内置 `Doc Extractor` 混为一谈**——选处理器时先在 Dify Doc Extractor、Marketplace Dify Extractor、Unstructured 三者里明确一个；以 `.doc` 为主且要抽图时选 Dify Extractor（其抽图/存图/返 URL 是官方明写的差异点）。旧 r1021A 已覆盖"每块 ≤10 图、2MB Markdown 兜底抽图、URL 可删、Vision 才嵌入"，此处不重复。
+- **Unstructured 插件的参数矩阵**：抽取策略 `auto` / `hi_res` / `fast` / `OCR-only`；分块方法 `by_title` / `by_page` / `by_similarity`；输出 element 级详细元数据，含**坐标、置信度、布局信息**。官方定位 `recommended for enterprise document workflows, processing of mixed file types, and cases that require precise control`（企业混合文档、精确控制）。
+- **★判据**：**个人用户默认用 Dify 内置 Doc Extractor 就够；只有在要精确控制、混合格式（扫描件/复杂排版）时才上 Unstructured**，别为"企业推荐"四个字过度配置；选 Unstructured 时必须同时选抽取策略与分块方法，其解析/分块质量取决于这两个选择。
+- **提升层**：工具（解析器选型与参数）。
+- 触发词：Doc Processor、Dify Doc Extractor、Marketplace Dify Extractor、specifically optimized for Doc files、extract and store images、return image URLs、Unstructured、auto hi_res fast OCR-only、by_title by_page by_similarity、element-level metadata、coordinates confidence layout。
+
+## r1602C-3 · General/Parent-child 共用两条文本清洗开关 · 三种 Chunker 的参数与变量端口 · Parent-child/QA 只支持 High Quality（来源：同上 30,291B a74b21b96995；逐串命中 `Replace consecutive spaces, newlines and tabs` / `Delete all URLs and email addresses` / `Array[Chunk]` / `Array[ParentChunk]` / `Array[QAChunk]` / `High Quality Only`）
+
+- **★两条预处理只在 General 与 Parent-child 有，且都是破坏性改写**：① `Replace consecutive spaces, newlines and tabs`——把连续空白（空格/换行/Tab）压成单个空格；② `Delete all URLs and email addresses`——自动删除所有网址与邮箱。→ 判据：**清理前先看内容里链接和邮箱是不是信息**——联系方式表、引用带 URL 的资料、代码块/表格型文本（换行有语义）**不要开**；这两项是全局改写，不是只改检索副本；QA Chunk 是表格列抽取，不经过这两项。
+- **参数与端口全表**：
+
+  | Chunker | 输入 → 输出 | 可配参数 |
+  |---|---|---|
+  | General Chunker | `{x} Content` → `{x} Array[Chunk]` | Delimiter（按精确序列切）、Maximum Chunk Length（最大字符数）、Chunk Overlap Length（相邻块重叠字符数） |
+  | Parent-child Chunker | `{x} Content` → `{x} Array[ParentChunk]` | Parent Delimiter、Maximum Parent Chunk Length、Child Delimiter、Maximum Child Chunk Length、Parent Mode=`paragraph`（按段落）或 `full_doc`（整篇当父块直接检索） |
+  | QA Chunk | `{x} Document` → `{x} Array[QAChunk]` | Column number for question、Column number for answer |
+
+  Parent-child 的工作方式：**child chunks（短句）匹配查询，parent chunks（大块）送 LLM 补上下文**（选型取舍与 `full_doc` 前 10,000 tokens 上限/父块不可改见旧 r1018B，不重复；Parent Mode 两形态旧 wb-execute-discipline 已有非编号条）。
+- **索引方式限制：Parent-child 与 Q&A 只支持 High Quality（HQ）；只有 General 可选 Economical**。HQ 检索设置有 Vector Search / Full-Text Search / Hybrid Search；Economical 只有 Inverted Index（旧条已记 10 keywords/chunk 与倒排两种，不重复）。→ 判据：**选 Parent-child/QA 就等于放弃 Economical 的低成本路线**——预算极紧且只需关键词匹配时改回 General+Economical；需要精确匹配+上下文就接受 HQ 的 embedding 成本。
+- **提升层**：工具（分块器参数与端口）／工作流（清洗开关的副作用、索引方式前置约束）。
+- 触发词：Replace consecutive spaces newlines tabs、Delete all URLs and email addresses、General Chunker、Maximum Chunk Length、Chunk Overlap Length、Parent Delimiter、Maximum Parent Chunk Length、Child Delimiter、Maximum Child Chunk Length、Array[ParentChunk]、QA Chunk Array[QAChunk]、High Quality Only、Parent-child 不支持 Economical。

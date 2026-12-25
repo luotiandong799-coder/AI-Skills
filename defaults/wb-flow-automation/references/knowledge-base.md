@@ -684,3 +684,28 @@
 - **★启用前置与能力边界**：开启 Hidden & Pre-Filled 前必须先取消 **Required**（两者互斥）；可同时设一个 **default value**，在运行时没有预填时兜底；**Single File / File List 字段不支持**该功能。隐藏字段在 **Preview 面板仍会显示**，所以不发布也能先测试流程；正式预填前需先 **Publish your app**，再通过分享链接 / Access Point / 嵌入 snippet 预填（访客动态值仍走 `window.difyChatbotConfig.inputs`，传输编码见 r1602A-5）。
 - **判据**：给隐藏字段做安全分级——任何一旦泄露会造成越权/计费的 token 一律移出；需要“用户必须填”的字段不能隐藏，想隐藏就得接受可缺省并配默认值；文件类输入无法隐藏预填，改为让用户在文件字段上传或从上游传入；测试时在 Preview 能看到该字段不代表线上访客能看到。
 - **判重**：`Hidden fields are not secret` / `browser address bar, browser history, and network traffic` / `These two options are mutually exclusive` / `Single File and File List fields do not support` 正式库 0；与 r1030B（隐藏预填可用）、r1602A-5（embed inputs GZIP/URL query）重叠约 30%，增量是安全边界与类型/默认值/Preview 约束。**提升层**：安全边界（输入面泄露）／工具（Dify User Input 配置）／工作流（预填降级路径）。触发词：Hidden & Pre-Filled not secret、URL query string、browser history、Environment Variables、Required mutually exclusive、Single File File List unsupported、default fallback、Preview panel。
+
+## r1602C-4 · Knowledge Pipeline 用户输入表单：入口私有 vs 全局两层、7 种字段、Test Run 单文件、发布后可存可复用模板（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/knowledge-pipeline-orchestration.md 30,291B / a74b21b96995 + https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/publish-knowledge-pipeline.md 2,228B / 2cc3acffe1bc；逐串命中 `Unique Inputs for Each Entrance` / `Global Inputs for All Entrances` / `maximum length 256 characters` / `Fixed options preset by the orchestrator` / `only one file upload is allowed per test run` / `Publish as a Knowledge Pipeline` / `available on Professional and Team`）
+
+- **两种创建入口**：Pipeline Orchestration Interface 的 Input field，或选节点后在右侧 Node Parameter Panel 点 `+ Create user input`；节点里新建的字段也会收集进 Input Field。
+- **★作用域两层**：
+  - **Unique Inputs for Each Entrance**：挂在某个数据源右侧 `+`；只能被该数据源及其下游节点引用；**用户只有选了这个数据源才需要填**（例：不同数据源各自的 URL）。
+  - **Global Inputs for All Entrances**：所有节点都能引用；**无论用户选哪个数据源都要填**（适合通用处理参数：分隔符、最大分块长度、文档处理配置等）。
+
+  → 判据：**按"换数据源要不要改"分**——每个源不同的 URL/凭证/路径放 Unique，跨源通用的清洗/分块参数放 Global；放反的结果是切到 Notion 还被迫填文件上传参数，或某个源拿不到自己的 URL。
+- **7 种字段与硬限制**：Text（短文本，**最大 256 字符**）、Paragraph（长文本）、Select（编排者预置固定选项，**用户不能自定义**）、Boolean（仅 true/false）、Number（只收数字）、Single（单文件，支持文档/图片/音频等）、File List（批量多文件，支持文档/图片/音频等）。字段配置：Variable Name（内部标识，常用英文下划线如 `user_email`）、Display Name、类型特有设置（如文本最大长度）、Default Value、Placeholder、Tooltip、可选校验（如邮箱格式）。→ 判据：>256 字符的说明/规则必须用 Paragraph；要求用户按固定枚举选就用 Select（不能当自由输入）；多文件用 File List，不要让用户在一个 Single 里塞多个。
+- **表单预览可拖拽分组；出现感叹号 = 移动后引用失效**。→ 判据：看到感叹号先修引用再发布，不要当作装饰。
+- **命名与默认值**：新建知识库默认名 `Untitled + number`、权限 `Only me`、图标橙色书本；从 DSL 导入沿用保存的图标；Description 留空 Dify 用默认检索策略。
+- **测试与发布门**：Test Run 前可点右上 checklist 查缺失配置；**每次测试运行只允许上传 1 个文件**（`only one file upload is allowed per test run`）；测试中可看 History Logs 与 Variable Inspector 逐节点核对输入输出。发布后能选 Add Documents、Access API，以及可选的 **Publish as a Knowledge Pipeline**：存为可复用模板并出现在 Customized 区，**仅 Professional 与 Team**。发布后 chunk structure 不可改（旧 r543B 已覆盖）。
+
+  → 判据：**测试样本只能单文件，意味着多文件/批次路径在发布前无法全真跑**——用 1 个最有代表性的文件验证解析、分块与参数，发布后先用少量文档试跑再放量；发布前把 chunk structure 定死。想复用同一套流水线给别的知识库，需要 Pro/Team 的 `Publish as a Knowledge Pipeline` 模板；Sandbox 无此功能（文档标注仅 Professional/Team）。
+- **提升层**：工作流（表单作用域、测试-发布顺序）／可复用 Skill（知识流水线模板复用）。
+- 触发词：Unique Inputs for Each Entrance、Global Inputs for All Entrances、7 种输入字段、Text 256 字符、Select fixed options、File List、感叹号引用失效、only one file upload per test run、Publish as a Knowledge Pipeline、Customized、Professional Team。
+
+## r1602C-6 · Dify 2026-12 套餐额度表：Sandbox 500 次/月 + 50 次/分、Professional 300 次/分、Team 600 次/分；12-17 前建的 Sandbox 2027-01-01 才受限（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/app-run-limits.md，3,137B / 1efa4f2929fa；逐串命中 `| App runs per month | 500 | Unlimited | Unlimited |` / `50 | 300 | 600` / `created before December 17, 2026 get the monthly limit starting January 1, 2027` / `Settings > Billing`）
+
+- **额度矩阵**：App runs per month——Sandbox **500**，Professional **Unlimited**，Team **Unlimited**；App requests per minute——Sandbox **50**，Professional **300**，Team **600**。每个 app 启动一次运行同时计入这两条，且整个工作区所有 app 共享。剩余月度次数看 `Settings > Billing` 的 App Runs。（计量口径/免计入口/429 两因见 r1551B-2，不重复。）
+- **宽限日期**：**2026-12-17 之前创建的 Sandbox 工作区，月度限额自 2027-01-01 起生效**（不是立刻）。→ 判据：按文档宽限表述，老 Sandbox 在 2027-01-01 前不受该月度限额，但要提前按 2027 起每月 500 次规划；新 Sandbox 已直接 500/月。
+- **选型账**：Sandbox 500 次/月 ≈ 16 次/天，调试尽量走不计数的单节点测试与未发布草稿 CLI；分钟闸 50 → Pro 300（6 倍）→ Team 600（12 倍），并发稍高就撞 50/分，先错峰再升级。
+- **提升层**：工具（套餐额度与账单页）／工作流（预算与错峰）。
+- 触发词：App runs per month 500、Unlimited、requests per minute 50 300 600、Sandbox 500/月、2026-12-17 前创建、2027-01-01、Settings Billing App Runs。
