@@ -473,16 +473,13 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **提升层**：工作流（约束治理）／可复用 Skill（交付前核对表）。
 
 ## r1495A-1 · 技能安全审计要三家并集取最差：同一技能可同时"Safe"与"Critical"，Pending 不是通过（来源：skills.sh/audits 审计表，2026-12-21 r1495A 一手实拉 396,567B / 正文 3,589 字符；逐串命中 `Combined security audit results from Gen Agent Trust Hub, Socket, and Snyk` / `find-skills … Safe 0 alerts Critical` / `design-mobile-apps … Safe 0 alerts High Risk` / `ui-taste … Pending Pending Pending`；全库 `Socket` + `Snyk` 同表并列 0 命中）
-
 - **★三家审计看的是三层，分歧是常态不是噪声**：同一张表里 `find-skills` 是 **Gen=Safe / Socket=0 alerts / Snyk=Critical**，`design-mobile-apps` 是 **Safe / 0 alerts / High Risk**。判据：**"某一家说 Safe"不构成安全结论**——行为意图、依赖供应链、代码漏洞是三个轴，任何单轴通过都不能推出另一轴通过。
 - **★验收取最差（worst-of），不是取平均或取多数**：实际可用性判据是"三家全绿"，只要一家给 Critical/High 就按最差处置（隔离或不用）。理由：审计漏报的代价不对称——误判为安全要等到运行时才付账。
 - **★`Pending` 是第三态，不是通过**：`ui-taste` 三项全 Pending。判据：**未审 ≠ 通过 ≠ 失败**——未审项只能进"待用区"，不得混进"已验证可用"清单；把 Pending 当绿灯是本条最容易犯的错。
 - **★安装量是遥测不是评级**：skills.sh 明写排行来自 CLI 的匿名安装遥测（`aggregated usage data helps surface the most popular`），与 audits 是两套数。判据：**热度榜只回答"多少人在装"，不回答"安不安全/好不好用"**，选型时两列必须分开读。
 - **判重**：本技能既有条管"技能=可执行代码、12% 恶意、消费侧三层防线、OWASP 清单、sandbox 继承"（按单个扫描器/清单判），本条补**多审计源的判决合成规则**（并集取最差 + 三态 + 遥测≠评级），重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（外部技能验收口径）／可复用 Skill（三源并集检查表）。触发词：combined audit、Gen/Socket/Snyk、Safe vs Critical、worst-of、Pending 不是通过、安装量≠安全。
-
 ## r1496A-3 · 检索结果是第二个泄露面：可见性先裁剪、摘录原样带凭据、跨 agent 默认可见（来源：OpenClaw Docs《Session search》docs.openclaw.ai/concepts/session-search，2026-12-21 r1496A 实拉 242,566B / 正文 10,091 字符；逐串命中 `Excerpts preserve transcript text, including credentials` / `Results outside the caller's effective visibility scope are removed before result limits are applied` / `Broad searches query the transcript indexes directly, including archived sessions` / `Cross-agent access is on by default and governed by tools.agentToAgent` / `Incognito sessions remain excluded` / `Query words are literal text; punctuation does not become database query syntax`）
-
 - **★摘录就是原文，凭据会原样出来**：搜索结果片段"保留转录原文，包括凭据"。⇒ 会话/记忆检索的输出是**独立于模型回复的第二出口**，出口治理只盯回复等于漏掉一半；检索结果进上下文前要做敏感项处理，检索日志也不能长期留原文。
 - **★裁剪顺序决定谁能占配额**：越权结果**先按可见域剔掉，再套条数/字节上限**。反过来的实现里，别人的会话会占满 25 条配额，合法结果被挤掉——判据：验证可见性时看"筛完还剩几条"，不是看"有没有报错"。
 - **★默认 `all` 是危险默认**：跨 agent 搜索默认开启（受 `tools.agentToAgent` 管），要 `self`/`tree` 显式收窄；incognito 会话永远排除。⇒ 多 agent 环境先把可见域设成最小，再谈检索质量。

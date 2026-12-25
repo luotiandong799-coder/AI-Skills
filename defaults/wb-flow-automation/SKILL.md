@@ -1,7 +1,7 @@
 ---
 name: wb-flow-automation
 description: 指导 n8n/Make/Pipedream/Activepieces/Dify 等事件驱动工作流的可靠搭建、报错排查、并发队列与迁移。适用：搭定时/webhook 自动化、配置限流与错误工作流、拆分或迁移低代码流程。不适用：本地多步代码规约（转 wb-spec-driven）或定时投递状态审计（转 automation-delivery-contract）。
-version: 1.32.9
+version: 1.32.1
 module: OI
 modules: OI,EI
 ---
