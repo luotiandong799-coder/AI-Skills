@@ -2769,3 +2769,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **边界**：回复文件 50 MB 上限已在 r1603A-3 记录（本页同款 `Each file the agent sends back in a reply can be up to 50 MB`），不重述；工具调用配额（Call limit per run）是用户自设的每工具上限，见 r1600A-4，与这里的模型总调用墙不同层。
 - **判重**：全库 `stopped after 1 hour` / `unfinished reply is discarded` / `cap of 500 per run` / `500 model requests` 均 0。**提升层**：工具（运行预算评估）／工作流（长任务拆分与超时诊断）。
 - 触发词：Dify Agent run limit、1 hour、unfinished reply discarded、500 model requests per run、heavy reasoning、frequent tool use、agent 超时。
+
+
+## r1608B-2 · Show Thinking 是显示过滤器不是省 token 开关：只认 `<think>` 标签，Logs 与 Service API 永远返回思考（来源：Dify docs 2026-12-25 r1608-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/build/additional-features.md` 7,885B `52c5bdda1c3c`；逐串命中 `The switch works only with models that wrap their thinking in <think> tags` / `send a message in Preview, where the change applies right away` / `End users see the change on the web app after you publish the agent` / `The agent's Logs show the thinking whether the switch is on or off` / `always returns it too, in agent_thought events` / `read show_thoughts.enabled from Get App Parameters`）
+
+- **★开关只管"网页端要不要渲染"，不改模型行为**：新 Agent 的 **Show thinking** 仅让回复多一个 **Thinking** 区块；**只有把思考包在 `<think>` 标签里的模型才生效**——模型不按 `<think>` 输出时打开也看不到思考。判断模型是否支持：在 **Preview** 发一条消息（改动立即生效）；发布后 web app 才显示变化。
+- **★隐藏≠不生成、不等于省 token**：无论开关开或关，Agent 的 **Logs 都显示思考**，**Service API 也始终在 `agent_thought` 事件里返回思考**。关掉只是前端不展示，模型照样生成思考并计费；要真省输出 token 得靠模型推理强度/预算设置，不能指望这个 UI 开关。
+- **★自建前端必须自己读开关**：要跟随后台设置，在自己的前端调用 **Get App Parameters** 读取 `show_thoughts.enabled` 决定是否渲染 `agent_thought`，不能假设后台关闭后 API 就不发。
+- **判重**：`show_thoughts` / `agent_thought` / `Show thinking` / `<think>` 标签显示逻辑全库 0；与 r1607C-1（Agent 1 小时/500 次模型调用上限）同属 token/运行预算但主题不同，重叠 <10%。**提升层**：工作流（成本归因：显示设置不省 token）／工具（Agent 前端渲染契约）。触发词：Show thinking、show_thoughts.enabled、agent_thought、<think> tags、Logs always show thinking、Get App Parameters、隐藏思考不等于省 token。

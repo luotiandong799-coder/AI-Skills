@@ -1,7 +1,7 @@
 ---
 name: local-semantic-search
 description: 在本机按语义意图检索文件、PDF、笔记、历史记录与图文关联（本地向量模型离线可跑）。适用：按意思搜我的资料、找之前某文档或跨目录关联检索。不适用：精确文件名/正则检索（用原生 Glob/Grep）或联网全网搜索（转 agent-reach）。
-version: 1.15.0
+version: 1.15.2
 module: KI
 modules: KI
 ---
@@ -459,3 +459,6 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★受监督会话先选模型才有搜索**：模型未定之前完全没有 hosted 搜索，需先选模型再重试。→ 判据：排障顺序是先看"这轮有没有选定模型"，再怀疑搜索服务。
 - **判重**：`never both` 全库 2 处均在 hermes 会话生命周期（投递与续答互斥），与检索源无关；`allowedDomains` 到 `can't be bypassed` 的组合未落过；重叠约 20%。**提升层**：工具（搜索源互斥配置）／工作流（降级判定顺序：安全约束 > 可用性）。触发词：hosted vs managed search、never both、allowedDomains、cached search、supervised chat。
 - **r1602B-1** Agent 知识库访问边界：Chatbot/legacy Agent/Text Generator 搜不了；关 Workflow access 停全部工作流（含测试），关 API access 同时断已发布 Agents 与 Service API；Coding Agent 走 MCP Connector（按语义、只选开了 Personal agents 的库、可 token `KNOWLEDGE_MCP_TOKEN`）或 Dify CLI（像文件夹浏览、只精确词、不语义），撤权在下一次请求生效（来源：Dify docs 2026-12-25 r1602-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge-base/use-knowledge-in-apps.md`；逐串命中 `Chatbot, legacy Agent, and Text Generator apps can't search an agent knowledge base` / `always at the Fast retrieval depth` / `The same switch cuts off the Service API` / `browses documents like files in folders` / `Allow members to connect personal agents`）→ 全文见 `references/knowledge-base.md` §r1602B-1；本行仅留路由。
+
+- **r1608B-1** Agent KB 更新守恒：同名上传追加第二篇不覆盖；更新失败旧版继续服务；删源不删文档；临时过期用 disable；Source stale=从未成功或>7 天未同步；Query outcomes 分 No evidence / Low confidence（仅开 Score Threshold 时出现）/ Answered；chunk 上限 1,200 字符（来源：Dify docs 2026-12-25 r1608-B 实拉 `maintain-knowledge-base.md` 4,891B `e5cbea3edfc8` + `review-indexed-documents.md` 3,630B `a45b1fe87573`；逐串命中 `Uploading a file with the same name adds a second document instead of replacing the first` / `retrieval keeps serving it until the update goes through` / `Removing a source doesn't delete its documents` / `last successful sync was more than 7 days ago` / `It appears only while **Score Threshold** is on` / `Chunks are capped at 1,200 characters`）→ 全文见 `references/knowledge-base.md` §r1608B-1；本行仅留路由。
+- **r1608B-3** Agent KB vs Classic KB 选型矩阵：新项目/自动追新/质量看板/MCP+CLI 外接选 Agent；要 Chatbot 兼容、自控分块或 Knowledge Pipeline、外部知识库、单文件 50 MB 选 Classic；Agent 每源独立计划同步 + Overview 监控，Classic 手动同步 + 无监控 + 仅 Service API；Agent 不能转回 Classic，两类共享权限/配额/限流/API Key（来源：Dify docs 2026-12-25 r1608-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/overview.md 5,432B `0181bb9688d8`；逐串命中 `Each source syncs on its own schedule` / `Notion and website documents sync by hand` / `MCP Connector` / `Dify CLI` / `agent knowledge bases can't be turned into classic ones` / `Both kinds share the same permission choices, document quota, request rate limit, and knowledge base API keys`）→ 全文见 `references/knowledge-base.md` §r1608B-3；本行仅留路由。
