@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: 梳理代码 diff 提炼用户可读的 Changelog/Release Notes，并评估依赖升级的破坏面与遗漏变更。适用：写更新说明、发版清单、依赖升级风险评估。不适用：日常 git 提交流程或本地 .git 损坏恢复（转 git-repo-recovery）。
-version: 1.225.6
+version: 1.225.7
 agent_created: true
 sources:
 - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -418,3 +418,7 @@ modules: EI
 - **r1603B-6** Dify 集成的安装来源与权限：Marketplace 安装被别的环境劫持时清 `Install Preference` 保存的 URL；GitHub/本地 `.difypkg` 仅 Professional/Team；安装/升级/调试/移除权限分离且只有 owner/admin 可移除；自动更新按类别设 off / patch only / latest（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/plugins.md 4,991B `62e8fe624793`；逐串命中 `Install Preference` / `Professional and Team` / `Who can debug?` / `patch versions only`）→ 全文见 `references/knowledge-base.md` §r1603B-6；本行仅留路由。
 - **r1605B-3** Dify Publish 用当前配置整包替换 live app（用户下一次交互即见）；Web App / API / website embeds / MCP Server 共用同一份 app 配置；非 Enterprise 无 staging/production，只有 Dify Enterprise 可跑独立环境；发布前备好描述/图标/访问控制/限流（来源：Dify docs 2026-12-25 r1605-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/README.md 4,744B `36de3704ef60`；逐串命中 `Publishing replaces your live app with the current configuration` / `All publishing methods use the same app configuration` / `run an app in separate environments` / `Website embeds`）→ 全文见 `references/knowledge-base.md` §r1605B-3；本行仅留路由。
 - **r1611B-2** 大版本配置迁移四步门：冻结备份→离线 validate（不抓取/不调模型/不发消息）→关投递预演一次→再恢复投递，回滚须版本与配置成对（来源：Thysrael/Horizon docs/upgrading.md 4,857 B，2026-12-25 r1611-B 经 GitHub MCP 实拉；逐串命中 `does not fetch articles, call an AI model or send messages` / `with email, webhook and WeChat disabled` / `Do not use the 2.0 config with pre-profile code`）→ 全文见 references/knowledge-base.md §r1611B-2；本行仅留路由。
+
+## r1618C-2 · 加列迁移要三段发布：schema-only→全 reader 兼容→才开写；一旦有锚定行，回滚地板是 reader 版本，不能退回旧 reader（来源：omnigent-ai/omnigent `docs/comment-anchor-migration.md` SHA `9ab77369b85a7e0a079fbe7cc1d9251b6d85af59`，2026-12-26 r1618-C 经 GitHub MCP 实拉；逐串命中 `anchor_metadata` / `CompressedText` / `f9b3e6c2a401` 全库 0）
+- **★发布顺序**：① schema-only 加可空列（`comments.anchor_metadata`，1,024 stored bytes 上限仅应用层 `CompressedText` 校验、无 DB CHECK；旧行 NULL、无 backfill/index/consumer）并跑迁移到指定 revision；② 把 reader-compatibility 发到所有 server/runner：映射该列、legacy Files 列表排除锚定行、legacy send 在改状态前拒绝锚定写，但不宣告能力；③ 才发布可写 feature 并对外宣告。第 3 步前绝不写 PR 行，因为旧 reader 会把锚定行当成 offset-zero Files comment。
+- **★回滚与验证**：有锚定行后 feature 只能回滚到 reader-compatibility 版本（保留列与 anchors）；schema-only reader 会暴露错位评论。未写锚定行前 reader 可退 schema-only；早于 schema 的二进制重启可能拒绝 migration revision，不能当回滚目标。downgrade 删列删 anchors，只作开发恢复不作生产回滚；新 Cockroach 从 table metadata bootstrap，漏列会静默建不完整 schema。测试要含旧 writer 兼容、fresh DB、1,024 边界与 downgrade 保 body。提升层：工具（迁移发布序）／工作流（回滚地板）／可复用 Skill（加列检查单）。触发词：schema-only、reader-compatibility、rollback floor、nullable column、anchor_metadata、1,024 stored bytes、fresh Cockroach bootstrap。全文见 `references/knowledge-base.md` §r1618C-2。

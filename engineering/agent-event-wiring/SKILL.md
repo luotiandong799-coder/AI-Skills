@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.36
+version: 1.18.37
 agent_created: true
 module: EI
 modules: EI
@@ -492,3 +492,7 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **★steer 是“立即发送”不是打断**：steer 总是立即 POST，但落点依 harness：claude-sdk/codex-sdk/pi-sdk 走 runner live injection（`_live_response_id` 门）且确定；codex-native 用显式 `turn/steer` RPC 且确定；claude-native `send-keys` 到 live pane 最佳努力；cursor/copilot-sdk 只能缓冲到下一轮；其余 native 仅代码确认未 live 验证。UI 应说“现在发送；能折入就会折入”，不要对未验证 native 承诺确定中途可达。steer 绝不取消当前 turn，只在下一个工具/步骤自然断点折入；Interrupt 才调用 `turn.cancel()` 真正取消。
 - **★忙闲信号与边角**：SDK 由 `response.created`/`response.completed` 驱动 `_live_response_id`；native 由 `UserPromptSubmit` hook 与 `Stop`/`StopFailure` hook 经 transcript forwarder 上报，二者统一成 `sessionStatus`（绑定 snapshot 时正确恢复，跨 tab 一致）。SDK live injection 门要求 `not native && not _awaiting_approval && conversation_id in _live_response_id`；native `run_turn` 粘贴完即返回、`_active_turns` 早清，长原生 turn 用 `_native_pane_status` 判活。edge：POST 失败把气泡退回队列或标错；编辑中 agent 空闲会 pin 住不自动 flush；native 回显要按 id 对账防双渲染。
 - **判重与提升层**：`pre-POST` / `Steer is not interrupt` / `supports_live_message_queue` / `promote-to-bubble` / `client-side queue` 全库 0；与 r1584C-1（按会话保序）、r1585A-2（已投递终态）同属消息队列但互补（本条管客户端草稿与 steer 交互）。**提升层**：工具（排队/升气泡协议）／工作流（能折入就折入，不中断）／可复用 Skill（harness 能力表）。触发词：client-side queue、Queued、promote to bubble、steer vs interrupt、turn/steer、_live_response_id、sessionStatus、supports_enqueue、localStorage queue。
+
+## r1618C-1 · sidebarConfig 这类动态开关是事件源：开关翻转即切换数据归属与轮询生命周期，身份未就绪时先加载后校正、不重发列表请求（来源：omnigent-ai/omnigent `docs/sidebar-cache-configuration.md` SHA `c08573488bcc2abe985f2d9cf0269ec17abfd3a9`，2026-12-26 r1618-C 经 GitHub MCP 实拉；逐串命中 `sidebarConfig` / `sharedDisplayPageSize` / `inboxIncludesShared` / `pinsIncludeShared` 全库 0）
+- **★开关必须同时改数据归属与请求**：`sharedAvailable=false` 隐藏 Shared 并禁用所有消费者；`inboxIncludesShared=false` 时 Inbox 的 rows/comments/badge/loading/errors/retry/pagination 全部只读 owned，My sessions 不得再发 `visibility=shared` 请求；`pinsIncludeShared=false` 时 pins 只发 `pinned=true&visibility=mine`，缓存/乐观更新/legacy migration 同守归属。`/v1/me` 未解析时已加载的 shared/pins 要在身份解析后原地校正（polling 关闭也要），且不靠重发列表请求；默认轮询 Mine 60s / Shared 180s，设 `false` 只禁 timer，初始/refresh/view-entry 仍要取数；Inactive Shared 停 polling/focus/reconnect/invalidation/pending pagination，重入立即刷新并恢复 interval。
+- **★分页与游标是展示/传输两层**：`sharedDisplayPageSize` 只管 Shared 首次显示 N 行并转手动 Load more，背景刷新保留已展开行数，离开或尺寸变更重置；不碰 Inbox/pins/agent discovery/API 分页。`sessionPageSize` 同时增长 Mine/Shared 的 refresh window，`maxRefreshSessions` 默认 100 只限后续 refresh、不清旧缓存。cursor 的 `last_id` 原样回传为 `after`，只有与未过滤原始页的 ID 精确匹配才允许 legacy row-ID 修复，绝不 decode。提升层：工具（缓存归属）／工作流（开关翻转）／可复用 Skill（列表状态验收表）。触发词：sidebarConfig、sharedAvailable、inboxIncludesShared、pinsIncludeShared、sharedDisplayPageSize、maxRefreshSessions、last_id cursor、inactive shared polling。全文见 `references/knowledge-base.md` §r1618C-1。
