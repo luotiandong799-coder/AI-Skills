@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.32
+version: 2.607.33
 agent_created: true
 module: VI
 modules: VI
@@ -415,3 +415,5 @@ modules: VI
 - **r1602A-4** 外部知识 API 的 200 不是契约通过：Dify 只转发 API key 不验真、缺 content/score 不拒收但结果不完整或不排序、`metadata_condition` 当前无 UI 仅编程可用（来源：Dify docs 2026-12-25 r1602-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/external-knowledge-api.md`；逐串命中 `Dify only passes the key—it does not validate it` / `Dify does not reject records with missing fields, but omitting content or score will produce incomplete or unranked results`）→ 全文见 `references/knowledge-base.md` §r1602A-4；本行仅留路由。
 - **r1603A-3** Agent 节点输出与选路契约：默认只回 `text`，命名输出在 Agent task 里用 `/` → New output 声明（别用 Output Variables 按钮）、单文件≤50MB；Output Routes 与任务同跑且必选恰好一条，无路由/路由名不存在即节点失败，兜底接 Fail Branch；路由描述可引用上游字符串/数字变量（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `Each file the agent returns is capped at 50 MB` / `The agent always picks exactly one route` / `The node fails if the model's answer has no route`）→ 全文见 `references/knowledge-base.md` §r1603A-3；本行仅留路由。
 - **r1603A-4** 外部 Agent 输出验收：返回 JSON 只保留显式声明的 key（未声明即丢弃）；文件返回无匹配 file/array[file] 输出即失败；缺 Required 或类型不符即失败；默认可兜底但只对 Required 开启的缺失输出生效、文件无默认值且未声明文件不被默认值兜住（来源：同上 `nodes/agent.md`；逐串命中 `Keys you don't add are dropped` / `Without a matching file output, the node fails` / `File outputs don't take a default`）→ 全文见 `references/knowledge-base.md` §r1603A-4；本行仅留路由。
+
+- **r1603B-1** Dify 审核扩展现行契约（替代 r349B 的 100 字符分段）：输出只送上次请求后的新增文本，流式每累计 300 新字符发一次、结束补发余量，非流式每次最多 2,000 字符；输入 `inputs` 只送 string 值、`query` 固定参数；`action=direct_output` 回 `preset_response`，`overridden` 输入可改 `inputs`/`query`、输出可改 `text`（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/moderation-api-extension.md 8,199B `e64a80f9aea7`；逐串命中 `300 new characters` / `up to 2,000 characters` / `Only string values are sent`）→ 全文见 `references/knowledge-base.md` §r1603B-1；本行仅留路由。

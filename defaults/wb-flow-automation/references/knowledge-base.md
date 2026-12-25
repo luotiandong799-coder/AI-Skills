@@ -727,3 +727,26 @@
 - **★改 Agent 的生效与清历史绑定在一次发布上**：在 Agents 或节点上更新 Agent 后，进行中的对话要**等 Chatflow 重新发布**才采用新版本；而**发布同时会清掉这些会话里 Agent 的旧历史与文件**。Preview 不随发布更新其会话 setup，想验证改动必须点 **Restart** 开新会话。
 - **判据**：调完 Agent 在 Preview 没变化先 Restart；把「发布后会丢会话文件」当作回归风险；同一 Chatflow 不要把两个 Agent 节点当共享记忆。
 - **判重**：全库 `Two Agent nodes in the same Chatflow keep separate sessions` / `Publishing also clears the agent` / `Continue agent session` 均 0；与普通聊天会话记忆条重叠约 20%，增量是发布清历史/文件、Preview 不刷新和双节点隔离。**提升层**：工作流（会话生命周期）／工具（发布与 Preview 行为）。触发词：Continue agent session、two Agent nodes separate sessions、publish clears history and files、Preview Restart。
+
+
+## r1603B-2 · Dify 自定义端点只有两种扩展、POST JSON 带 Bearer、保存时 `ping`→`pong` 才通过；本地服务需公网入口（来源：Dify docs 2026-12-25 r1603-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/api-extension.md` 8,866B `182e882c9269`；逐串命中 `moderation` / `external_data_tool` / `"Authorization"` / `Bearer` / `"point": "ping"` / `"result": "pong"`）
+- **★可扩展的只有两类**：`moderation`（敏感内容审核）与 `external_data_tool`（外部数据工具），没有通用任意 API 字段。对接前先选类型，不要自定义 `point`。
+- **★协议固定为 `POST {endpoint}` JSON**：header `Content-Type: application/json`、`Authorization: Bearer {api_key}`；body `{"point": "<扩展点>", "params": {...}}`；服务端必须校验 api_key。返回体按模块扩展点各自约定。
+- **★配置时自带连通性握手**：Dify 添加自定义端点时会发 `{"point":"ping"}`（同样带 Bearer），端点必须回 `{"result":"pong"}` 才算保存成功；Ping 不通先查鉴权、路径和网络，而不是业务逻辑。Dify 云端访问不到内网服务，本地调试要先经公网隧道（文档给 ngrok 示例）。
+- **判重**：全库 `point=ping` / `result=pong` 0 命中，`app.external_data_tool.query` 仅 r271A 一句概述；与旧条重叠约 20%，增量是唯一两类扩展、Bing/Bearer 握手契约与内网隧道约束。
+- **提升层**：工具（Dify 自定义端点协议）／工作流（外部扩展接入手顺）。触发词：Dify custom endpoint、moderation only、external_data_tool、Authorization Bearer、point ping result pong、ngrok localhost。
+
+## r1603B-3 · 外部数据工具查询契约：`tool_variable` 标识调用来源、`query` 非会话为 null、`result` 必须是字符串（来源：Dify docs 2026-12-25 r1603-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/external-data-tool-api-extension.md` 2,575B `8a2be2859ada`；逐串命中 `tool_variable` / `indicates the source` / `string | null` / `"result": string`）
+- **★请求字段有明确分工**：`point` 固定 `app.external_data_tool.query`；`params.app_id` 是应用 ID；`params.tool_variable` 是**外部数据工具变量名**（表示本次调用来自哪个工具变量，多数据源时据此路由）；`inputs` 是终端用户变量键值；`query` 是会话应用的当前用户输入，非会话应用为 `null`。
+- **★响应只认字符串 result**：返回 `{"result": string}`，把取到的外部内容拼成字符串，后续由 Dify 拼进 prompt；不要返回对象/数组冒充 `result`，也不要用其他 key 名。
+- **判据**：一个端点接多个数据源时按 `tool_variable` 分派；非会话应用不要假设 `query` 有值；需要结构化结果时先在服务端序列化进字符串并在 prompt 里约定格式。
+- **判重**：`tool_variable` / `"result": string` / `string | null` 在 `wb-execute-discipline` 旧条 0 命中（仅 r271A 提到点了一句外部工具）；与 B2 协议重叠约 35%（B2 管接入握手、本条管查询载荷），增量是工具变量路由与 result 字符串契约。
+- **提升层**：工具（外部数据工具契约）／可复用 Skill（扩展服务端校验）。触发词：app.external_data_tool.query、tool_variable、query null non-chat、result string。
+
+## r1603B-4 · Cloudflare Workers 部署自定义端点：TOKEN 用环境变量且 wrangler.toml 不入库、endpoint 别漏路径、BearerAuth+zod 白名单、dev/tail 排障（来源：Dify docs 2026-12-25 r1603-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/cloudflare-worker.md` 5,470B `13ebca5cc019`；逐串命中 `do not commit wrangler.toml` / `not to omit the` / `c.env.TOKEN` / `z.union` / `npm run dev` / `wrangler tail`）
+- **★密钥管理**：示例仓 `crazywoola/dify-extension-workers`；`TOKEN` 写在 `wrangler.toml` 的 `[vars]` 后由 `c.env.TOKEN` 读取，**不要把 `wrangler.toml` 提交到仓库**（放 `.gitignore`/用 Workers secret）；Dify 端点里填的 token 要和它一致。
+- **★填地址不能漏路径**：部署后得到的是公网 base URL，但 Dify 的 API Endpoint 必须包含 `src/index.ts` 中定义的具体路径（如 `/`），漏路径握手不会通。本地验证用 `npm install && npm run dev`（wrangler 起 localhost），线上日志用 `wrangler tail`。
+- **★入口做两道校验**：`hono/bearer-auth` 用 `c.env.TOKEN` 验 Bearer；`zod` + `@hono/zod-validator` 用 `z.union` 把 `point` 限定为合法扩展点（ping/app.external_data_tool.query 等）再 `c.req.valid("json")` 取参数，防止未定义 point 落入任意分支；示例还给出 `GET /` 暴露 OpenAPI schema 的做法。
+- **判据**：部署前查三件事——secret 没入库、endpoint 带路径、point 是白名单枚举；线上排障先 `wrangler tail`，别靠猜测。
+- **判重**：`wrangler tail`、`do not commit wrangler.toml`、`c.env.TOKEN` 全库 0；与前两条（协议/工具载荷）重叠约 25%，本条为部署安全与排障层。
+- **提升层**：工具（Serverless 扩展部署）／可复用 Skill（公网 webhook 安全清单）。触发词：dify-extension-workers、wrangler.toml not commit、c.env.TOKEN、not omit endpoint path、wrangler tail。

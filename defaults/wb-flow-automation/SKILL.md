@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.31.30
+version: 1.31.33
 module: OI
 modules: OI,EI
 ---
@@ -417,3 +417,7 @@ modules: OI,EI
 - **r1603A-1** Agent 节点三形态：邀请已发布 Agent（中心更新自动传导、Make a copy 脱离）、本节点一次性 Agent（可 Save to Agents）、外部 Agent；两节点邀同一 Agent 也各自独立沙箱、不共享文件/工具安装；导入工作流会把受邀 Agent 变成一次性副本（来源：Dify docs 2026-12-25 r1603-A 实拉 `https://docs.dify.ai/en/cloud/use-dify/nodes/agent.md` 22,035B `8d7d98ed3558`；逐串命中 `when a published agent already does the job` / `built on this node for a job only this step needs` / `Two nodes that invite the same agent` / `each invited agent in it becomes a one-time copy`）→ 全文见 `references/knowledge-base.md` §r1603A-1；本行仅留路由。
 - **r1603A-2** 新 Agent 节点任务变量硬上限：text 变量超 4,000 字符、number/object/array 超 2,000 即截断；system/environment/conversation 变量不能直接传，先用 Template 节点输出再引用；长文传文件而非变量；识图须视觉模型（来源：同上 `nodes/agent.md`；逐串命中 `Text variables you pull in are truncated at 4,000 characters` / `numbers, objects, and arrays at 2,000` / `The task can't pass system, environment, or conversation variables` / `use a vision-capable model`）→ 全文见 `references/knowledge-base.md` §r1603A-2；本行仅留路由。
 - **r1603A-7** Chatflow 里 Agent 会话默认跨轮续接（历史+文件），同 Chatflow 两个 Agent 节点各自独立；改 Agent 后要重发 Chatflow 才生效且发布清空旧历史/文件；Preview 不随发布刷新、需 Restart 才看新变化（来源：同上 `nodes/agent.md`；逐串命中 `Two Agent nodes in the same Chatflow keep separate sessions` / `Publishing also clears the agent` / `click Restart to start a new conversation`）→ 全文见 `references/knowledge-base.md` §r1603A-7；本行仅留路由。
+
+- **r1603B-2** Dify 自定义端点只有 moderation / external_data_tool 两类：POST JSON + `Authorization: Bearer {api_key}`；保存配置时发 `point=ping` 必须回 `{"result":"pong"}`；Dify 访问不到内网要先公网隧道（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/api-extension.md 8,866B `182e882c9269`；逐串命中 `moderation` / `external_data_tool` / `"point": "ping"` / `"result": "pong"`）→ 全文见 `references/knowledge-base.md` §r1603B-2；本行仅留路由。
+- **r1603B-3** 外部数据工具 `app.external_data_tool.query`：`tool_variable` 指明调用来源，`inputs` 为用户变量，`query` 非会话应用为 null；响应必须 `{"result": "<字符串>"}`（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/external-data-tool-api-extension.md 2,575B `8a2be2859ada`；逐串命中 `tool_variable` / `"result": string` / `string | null`）→ 全文见 `references/knowledge-base.md` §r1603B-3；本行仅留路由。
+- **r1603B-4** Cloudflare Workers 部署 Dify 自定义端点：`TOKEN` 走环境变量且 `wrangler.toml` 不入库、Dify 填 endpoint 不能漏路径、BearerAuth + zod 校验 `point` 白名单；`npm run dev` 本地调、`wrangler tail` 看线上日志（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/api-extension/cloudflare-worker.md 5,470B `13ebca5cc019`；逐串命中 `do not commit wrangler.toml` / `not to omit the` / `wrangler tail`）→ 全文见 `references/knowledge-base.md` §r1603B-4；本行仅留路由。
