@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.40.33
+version: 1.40.34
 agent_created: true
 module: SI
 modules: SI
@@ -492,3 +492,4 @@ description: 规范定时/后台任务的投递状态契约（Delivered/Not deli
 - **r1597B-3** 收消息失败后队列只再保序 1.5 秒：不重试失败那条，到点没排上的会丢（来源：openclaw releases 2026.12.17 §Messaging（PR #227974）；逐串命中 `Keeps processing queued Signal messages in order for up to 1.5 seconds after a receive failure in container mode. OpenClaw doesn’t retry the failed message, and messages still waiting at the deadline can be lost.`）→ 全文见 `references/knowledge-base.md` §r1597B-3；本行仅留路由。
 - **r1598C-5** 通知的替换版本超目标队列上限时保留原通知；wake 与 passive 通知各限 20 条，腾出空间再重试替换（来源：openclaw releases 2026.12.16 §Other Bug Fixes（PR #226602）；逐串命中 `Keeps the original session notice when its replacement would exceed the destination queue’s limit / Wake events and passive notices each have a separate limit of 20`）→ 全文见 `references/knowledge-base.md` §r1598C-5；本行仅留路由。
 - **r1599C-3** 重开被压缩的持久任务要配回原截止时间；读得到历史却匹配不到就停，绝不借用别的任务的 deadline（来源：openclaw releases 2026.12.12 §Models and Providers（PR #218793）；逐串命中 `Restores the original deadline alongside time reminders when you reopen a compacted Persistent task using OpenAI Responses directly.` / `If OpenClaw can read the history but cannot match the deadline, it stops rather than using another task’s deadline.`）→ 全文见 `references/knowledge-base.md` §r1599C-3；本行仅留路由。
+- **r1611B-3** 长 webhook 三段式：按分隔段截断（split 后累计到 limit，不硬切）、总览压轴（overview_position:last）、dry-run 抹掉 URL 查询串与 Slack/Discord 令牌路径（来源：Thysrael/Horizon docs/configuration.md，2026-12-25 r1611-B 经 GitHub MCP 实拉；逐串命中 `summary?limit=3000&split=---` / `overview_position` / `redact token-bearing Discord and Slack webhook paths`）→ 全文见 references/knowledge-base.md §r1611B-3；本行仅留路由。

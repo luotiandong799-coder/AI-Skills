@@ -679,3 +679,10 @@
 - **★判据：恢复任务必须把「截止时间」与任务身份一起绑定还原**——① 从被压缩历史里按任务 ID/原始记录匹配原 deadline；② 只读到文本却匹配不到对应 deadline → **停并说明**，绝不借用同会话其他任务的 deadline；③ 时间提醒与原 deadline 成对恢复。
 - **★反面**：摘要后只恢复任务文本，截止时间随便抓最近一个或套默认值，把别的任务期限用到当前任务上。
 - **提升层**：工作流（任务恢复）/ 工具（身份绑定）。触发词：original deadline、compacted Persistent task、cannot match the deadline、another task’s deadline。
+
+## r1611B-3 · 长 webhook 三段式：按分隔段截断不硬切、总览压轴（overview_position:last）、dry-run 抹掉查询串与令牌路径
+- **来源**：Thysrael/Horizon `docs/configuration.md`，41,276 B，SHA `c8c6f4f16660dfdc9075e516508d9e238d8bf944`，2026-12-25 r1611-B 经 GitHub MCP `get_file_contents` 实拉；逐串命中 `summary?limit=3000&split=---` / `overview_position` / `redact token-bearing Discord and Slack webhook paths` 全库 0。
+- **★按分隔段截断**：webhook 模板的值支持 `#{key?limit=N&split=DELIM}`，例如 `#{summary?limit=3000&split=---}`：按 `DELIM` 把长文本切段，逐段累计到 N 个字符为止（在分隔边界停，而不是按第 N 个字符硬切）。用于聊天平台有单条上限、日报又很长时，避免半截 Markdown、断裂代码围栏或切掉链接。**注意**：N 是字符预算，分段本身也会占预算；若没有可命中的分隔符，仍要假定可能超限而回退到分片发送。
+- **★总览压轴**：`delivery: "summary_and_items"` 发一条总览 + 每条中选内容一条消息；每条消息里的 `#{summary}` 只放该条 Markdown。`overview_position: "first"`（默认）先发总览；`"last"` 先发条目（按反向顺序发）再把总览留作聊天里最新一条——适合客户端滚到最底部、希望用户最后看到全局摘要的场景。对比默认的 `delivery: "summary"` 只发一整条大消息。
+- **★dry-run 脱敏**：`uv run horizon-webhook --dry-run` 不发送只预览渲染内容；预览时会**移除 URL 查询串**，并对承载令牌的 Discord / Slack webhook 路径打码。选项还可 `--lang`、`--delivery` 覆盖、`-d/--data-dir`、`-c/--config`、`-l/--log-level`。判据：任何 webhook 预览输出里出现 `?token=`、`?key=` 或 Discord/Slack 的 `/api/webhooks/<id>/<token>` 全路径，都是预览泄密。部署前先跑 dry-run 并肉眼/程序确认无查询串无令牌路径；不要把带 token 的完整 URL 贴进日志或聊天。
+- **判据 / 反面**：长文按固定字符数 `summary[:3000]` 硬切导致 Markdown 断裂；总览先发而用户只看到底部条目；dry-run 把完整 webhook URL 打到 CI 日志。**判重**：上述三串全库 0；与 `r1390B` 系列的四态/空结果抑制/中断通知分工，本条补**长消息分段渲染与预览脱敏**。**提升层**：工具（模板截断/预览脱敏）/ 工作流（分段与总览顺序）。触发词：webhook、summary_and_items、overview_position、split 截断、limit、dry-run、redact query string、Discord/Slack token path。

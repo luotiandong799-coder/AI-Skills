@@ -4430,3 +4430,12 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **判据**：对正在被他人使用的应用，Publish 前按"导出备份 → Preview 跑关键用例 → 确认 Web/嵌入/API/MCP 共用配置会一起变"再点。
 - **判重**：`Publishing replaces your live app with the current configuration` / `All publishing methods use the same app configuration` / `run an app in separate environments` 全库 0；与 r1601B-2（设置项 Publish 才上线、停用功能立即从线上移除且嵌入页同变）重叠约 40%——r1601B-2 讲 settings 开关生效，本条增量是全渠道共用配置、Publish 整包替换语义、Enterprise 独有环境隔离。与 r1602A-5（嵌入 inputs）不重叠。
 - **提升层**：工具（Dify 发布语义）／工作流（发布前备份与验证）／可复用 Skill（无 staging 平台的发布检查单）。触发词：Publish replaces live app、same app configuration、staging production Dify Enterprise、Access Point、republish embedded。
+
+## r1611B-2 · 大版本配置迁移门：冻结备份 → 只改拆键 → 离线 validate（不抓取/不调模型/不发消息）→ 关投递试跑一次；回滚须版本与配置成对
+- **来源**：Thysrael/Horizon `docs/upgrading.md`，4,857 B，SHA `cfe2dd38925a58faeafce23d521d324927c2bb4c`，2026-12-25 r1611-B 经 GitHub MCP `get_file_contents` 实拉；逐串命中 `does not fetch articles, call an AI model or send messages` / `with email, webhook and WeChat disabled` / `Do not use the 2.0 config with pre-profile code` 全库 0。
+- **★第 0 步 冻结与备份**：暂停调度；记录当前 commit（`git rev-parse HEAD`）或镜像 ID；把 config、`.env`、data 目录备份到 checkout 之外（按实际 `--config` / `--data-dir` / Docker 挂载路径）；已有 Markdown 摘要原样保留无需转换。
+- **★第 1 步 只改被拆的键**：2.0 会拒绝顶层 `version` 和 `filtering`——删掉 `version` 且**不要写 `"2.0"`**；`time_window_hours` 移到 `collection`；配额四项移到 `digest`。旧 `ai_score_threshold` 要分别填进每个内置 profile：旧默认 7.0，而 2.0 里缺失或 `null` 等于关闭评分过滤。没写 `profile` 的源现在走 AI 路由，`default_profile` 只是 fallback 不是强制；不想多一次分类调用就在源上钉死 `"profile": "tech-news"`。
+- **★第 2 步 离线 verify**：`horizon --version` + `horizon_ops.py validate_config --params '{"config_path":"data/config.json"}'`。文档明说该检查**不抓文章、不调 AI、不发消息**；但要查 `data.missing_env`、`data.warnings`、抓取窗口与 digest 限值。**它不测 live 凭据**，别把 validate 通过当“账号可用的证明”。
+- **★第 3 步 关投递试跑**：恢复调度前，先关闭 email、webhook、WeChat，手动跑一次并检查生成的 digest（该次会消耗正常模型费用）。确认输出后再开投递。
+- **回滚成对**：停调度 → 切回记录的 commit/镜像 → 恢复**配套的** config 与 data 备份 → 重装该版本依赖或重启容器；**旧代码不能配新配置**。另：旧 item JSON 不是 2.0 checkpoint，换新 run id；字段从 `processing.analysis` 读 `score`/`reason`/`summary`/`tags`，多语言在 `processing.artifacts`；MCP 的 `score_items` 改报 `selected`、`filter_items` 改报 `threshold_override`。
+- **判据 / 应用**：任何大版本配置 schema 迁移按“冻结备份→改拆键→离线校验→关全部投递试跑→再开投递→保留回滚对”走；回滚不是只回代码。**反面**：线上原地改配置；validate 过了就认为凭据没问题；带投递跑迁移先发给用户；旧数据硬套新 schema；只回滚镜像忘了回滚配置。**判重**：上述三串全库 0；与本节“发布态不可变/回滚重发旧快照”和依赖升级破坏面分工，本条补**配置 schema 迁移的验证与回滚配对**。**提升层**：工作流（升级门）/可复用 Skill（迁移清单）。触发词：upgrade gate、冻结备份、配置迁移、validate_config、missing_env、关投递试跑、旧配置不配新代码、成对回滚。

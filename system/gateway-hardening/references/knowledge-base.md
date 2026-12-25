@@ -609,3 +609,9 @@
 - **事实**（#209853）：WebSocket 升级在 Gateway 尚未发送或排队任何东西之前就失败时，插件客户端现在收到 HTTP 503，而不是被静默断开。
 - **★判据：只要服务端确认「什么都没发出去」，失败就必须可判定为安全重试**——静默断连让客户端分不清是断网还是被拒，只能干等或乱重试；503 明确告诉它换回来。
 - **提升层**：工具（传输失败语义）／工作流（重试判定）。触发词：WebSocket upgrade、HTTP 503、silent disconnect、sent or queued anything、safe retry。
+
+## r1611B-1 · 环境变量占位符未设置时保留字面量 `${NAME}`，不替换为空串：错误要往下游炸出来
+- **来源**：Thysrael/Horizon `docs/configuration.md`，41,276 B，SHA `c8c6f4f16660dfdc9075e516508d9e238d8bf944`，2026-12-25 r1611-B 经 GitHub MCP `get_file_contents` 实拉；逐串命中 `Unset variables are left as` / `fail loudly downstream` / `${NAME}` 全库 0；原文另写明 `Expansion is recursive through dicts, lists, and tuples`。
+- **机制**：活动配置里的任何字符串值都支持 `${VAR_NAME}`，运行时从环境变量（含 `.env` 载入的值）展开；只有 `NAME` 是合法标识符（如 `LWN_KEY`、`HORIZON_AI_BASE_URL`）才替换。**未设置的变量保留 `${NAME}` 字面量，而不会变成空字符串**——原文理由：`so configuration mistakes fail loudly downstream`。展开对 dict / list / tuple 递归，非字符串值保持原样。配置里可写 `${HORIZON_AI_BASE_URL}`、`https://lwn.net/...?key=${LWN_KEY}`、`Authorization: Bearer ${HORIZON_WEBHOOK_TOKEN}`，密钥留在 `.env`/环境里不进仓库。
+- **★为什么不能替换成空串**：`Bearer ${TOKEN}` 若变 `Bearer `，请求会以“缺少鉴权”失败在服务端；URL 查询参数若变空字符串，可能拉到错误页面或静默少参数；最糟的是部分调用方会把空串当“未配置”走默认值，表面成功实际跑错目标。保留字面量让错误在第一次使用处显形。**注意**：上游仍须校验值为占位符/空，绝不可把字面量 `${NAME}` 原样发给外部服务。
+- **判据**：写配置模板/提示词模板时，环境缺失要产生可定位失败（报出变量名），而不是静默空值；启动时列出缺失变量名更好。**反面**：`os.getenv('X','')` 把缺失密钥变空串继续跑；展开只做一层导致嵌套值残留；对非字符串强转。**判重**：上述英文串与 `${NAME}` 全库 0；与 `credential-scoping` 的按目的释放令牌不同面，本条补**模板占位符失败显式化**。**提升层**：工作流（配置模板）/可复用 Skill（fail-loud 变量展开契约）。触发词：${VAR}、Unset variables left as、fail loudly downstream、递归展开、valid identifier、不换空串。

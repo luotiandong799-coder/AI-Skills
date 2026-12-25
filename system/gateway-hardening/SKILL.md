@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.41
+version: 1.18.42
 agent_created: true
 module: SI
 modules: SI
@@ -492,3 +492,4 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **r1591B-4** recover-lock 要穷尽锁的位置：漏掉系统临时目录里的旧锁，照样挡住 Doctor 并让更新回滚（来源：openclaw releases 2026.12.11 §Updates and Maintenance；逐串命中 `Fixes `openclaw gateway recover-lock` missing old Linux locks in the system temporary directory that can block Doctor and roll back updates.`）→ 全文见 `references/knowledge-base.md` §r1591B-4；本行仅留路由。
 - **r1591C-3** 配置变更同时重载插件和频道时别互相等：两条重载串成串行会把回话/频道重启卡到 5 分钟（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Fixes replies and channel restarts stalling for up to five minutes when a configuration change reloads both a plugin and a channel.`）→ 全文见 `references/knowledge-base.md` §r1591C-3；本行仅留路由。
 - **r1592C-4** 什么都还没发就失败的 WebSocket 升级要回 HTTP 503，不能静默断开——客户端才知道这是可重试的失败（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #209853）；逐串命中 `HTTP 503 instead of a silent disconnect / fails before the Gateway has sent or queued anything`）→ 全文见 `references/knowledge-base.md` §r1592C-4；本行仅留路由。
+- **r1611B-1** 配置模板里未设置的 ${VAR} 保留字面量、绝不换成空串，错误要往下游炸出来（来源：Thysrael/Horizon docs/configuration.md 41,276 B，2026-12-25 r1611-B 经 GitHub MCP 实拉；逐串命中 `Unset variables are left as` / `fail loudly downstream`）→ 全文见 references/knowledge-base.md §r1611B-1；本行仅留路由。

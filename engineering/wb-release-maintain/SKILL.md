@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: 梳理代码 diff 提炼用户可读的 Changelog/Release Notes，并评估依赖升级的破坏面与遗漏变更。适用：写更新说明、发版清单、依赖升级风险评估。不适用：日常 git 提交流程或本地 .git 损坏恢复（转 git-repo-recovery）。
-version: 1.225.5
+version: 1.225.6
 agent_created: true
 sources:
 - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -417,3 +417,4 @@ modules: EI
 - **r1603B-5** Dify 模板上架 Marketplace：Studio 自动上传会剥离 Secret 环境变量、Creator Center 手工导出须关 `Export secret values`；`.ifpkg` ≤10MB（删未用节点/缩短提示词代码/删 Agent 冗余 skills/files）；Pending 可撤回 Draft；改应用内容要新交一个模板（旧的手动下架），只改文案则下架 Delisted→编辑→重审（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/publish-to-marketplace.md 7,568B `ec0f5fc49371`；逐串命中 `without any Secret-type environment variable values` / `up to 10 MB` / `Pending` / `Draft` / `Delisted`）→ 全文见 `references/knowledge-base.md` §r1603B-5；本行仅留路由。
 - **r1603B-6** Dify 集成的安装来源与权限：Marketplace 安装被别的环境劫持时清 `Install Preference` 保存的 URL；GitHub/本地 `.difypkg` 仅 Professional/Team；安装/升级/调试/移除权限分离且只有 owner/admin 可移除；自动更新按类别设 off / patch only / latest（来源：Dify docs 2026-12-25 r1603-B 实拉 https://docs.dify.ai/en/cloud/use-dify/workspace/plugins.md 4,991B `62e8fe624793`；逐串命中 `Install Preference` / `Professional and Team` / `Who can debug?` / `patch versions only`）→ 全文见 `references/knowledge-base.md` §r1603B-6；本行仅留路由。
 - **r1605B-3** Dify Publish 用当前配置整包替换 live app（用户下一次交互即见）；Web App / API / website embeds / MCP Server 共用同一份 app 配置；非 Enterprise 无 staging/production，只有 Dify Enterprise 可跑独立环境；发布前备好描述/图标/访问控制/限流（来源：Dify docs 2026-12-25 r1605-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/README.md 4,744B `36de3704ef60`；逐串命中 `Publishing replaces your live app with the current configuration` / `All publishing methods use the same app configuration` / `run an app in separate environments` / `Website embeds`）→ 全文见 `references/knowledge-base.md` §r1605B-3；本行仅留路由。
+- **r1611B-2** 大版本配置迁移四步门：冻结备份→离线 validate（不抓取/不调模型/不发消息）→关投递预演一次→再恢复投递，回滚须版本与配置成对（来源：Thysrael/Horizon docs/upgrading.md 4,857 B，2026-12-25 r1611-B 经 GitHub MCP 实拉；逐串命中 `does not fetch articles, call an AI model or send messages` / `with email, webhook and WeChat disabled` / `Do not use the 2.0 config with pre-profile code`）→ 全文见 references/knowledge-base.md §r1611B-2；本行仅留路由。
