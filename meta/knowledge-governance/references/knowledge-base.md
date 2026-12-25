@@ -2298,3 +2298,11 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★Summary Auto-Gen 只向前生效**：开启后仅对**新添加的文档和 chunks** 生效；已有 chunks 要“在文档列表选中该文档 → 点 Generate summary”补生成。→ 判据：打开开关后别以为旧库自动补摘要，必须手选旧文档补跑。
 - **判重**：全库 `Only the workspace owner, administrators, and editors can modify the knowledge base settings` / `Members granted access to a knowledge base have all the permissions` / `Changing the embedding model will re-embed all chunks` / `Summary Auto-Gen` / `only applies to newly added documents and chunks` 均 0；与 r1604A-2 的“KB 创建权 vs 可见/可用权”仅边界相邻，本条增量是设置权限、全库重嵌入与摘要回溯边界（重叠 <30%）。
 - **提升层**：工作流（知识库设置与重嵌入成本）／安全边界（库访问权=内容管理权）／工具（Summary 回填）。触发词：Manage Knowledge Settings、owner admin editor、Manage Knowledge Content 全部权限、换 embedding 全库重嵌入、Summary Auto-Gen 只对新文档。
+
+## r1605C-1 · Dify 本地上传知识库：创建后 data source 不可改；Sandbox 1 文件/15MB vs Professional & Team 50 文件/50MB；PDF 内嵌图需走 knowledge pipeline 的抽取插件（来源：Dify docs 2026-12-25 r1605-C 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/create-knowledge/import-text-data/readme.md` 2,330B `a7cbfd0a2e25`；逐串命中 `Once a knowledge base is created, its data source cannot be changed later` / `Images embedded in DOCX and XLSX files` / `appropriate document extraction plugins` / `Files per upload`）
+- **★data source 创建时锁死**：官方 NOTE 明说知识库一旦创建，data source 之后不能更换；建库第一步（Import from file / 其他数据源）要想好，之后想换只能新建知识库再迁移。
+- **★上传额度按套餐**：`Files per upload` 与 `Size per file`：Sandbox 1 文件 / 15 MB；Professional & Team 50 文件 / 50 MB。
+- **★图片抽取的格式边界**：上述"嵌入图片自动抽取为 chunk 附件"适用于 **DOCX 和 XLSX** 内嵌图，以及任意文件类型里以可访问 URL + Markdown 图片语法（`![alt text](image_url)` / 带可选 title）引用的图；**其他类型（如 PDF）内嵌图**需在 knowledge pipelines 用合适的 **document extraction plugins** 抽取。
+- **★与 r1021A 的边界**：r1021A 已记每 chunk ≤10 图、<2 MB 的 JPG/JPEG/PNG/GIF（含 markdown URL 兜底）、URL 可删、Vision 模型才嵌入，本条不重复；增量只有 data source 不可改、两档上传额度、DOCX/XLSX 自动抽图 vs PDF 需插件。重叠约 30%，保留增量。
+- **判据**：建"可上线"知识库别在 Sandbox 上建（单次 1 文件/15MB）；PDF 里的图要入知识库，一开始就选 knowledge pipeline 配 document extraction 插件，别指望 ready-to-use 上传自动抽。
+- **提升层**：工具（Dify 知识库建库与上传额度）／工作流（建库前数据源与解析路径选型）。触发词：data source cannot be changed、Files per upload、15 MB 50 MB、DOCX XLSX embedded images、document extraction plugins PDF。
