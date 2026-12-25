@@ -1,7 +1,7 @@
 ---
 name: wb-harness-audit
 description: 对 Agent harness、技能库与工具面做可版本化体检：五维 readiness 评分、审计指纹、漂移检测与相似度匹配。适用：升级前后对比、决定 CLI 还是 MCP 或季度体检。不适用：单次任务报错排障（转 wb-debug-loop）或单技能写法评审（转 wb-skill-authoring）。
-version: 1.28.1
+version: 1.28.2
 agent_created: true
 module: VI
 modules: VI,KI
@@ -486,9 +486,12 @@ modules: VI,KI
 - **★适配器 bug 不吞**：选择器失败可中性回退（选已交付的 base），但 adapter 自身 bug 要抛出——把 bug 当“选择结果”会永久掩盖坏数据。
 - **落地**：给技能/harness 改动加同款 gate：先跑结构校验与触发检查，失败把错误回给作者只重试一次；仍失败保留原版并记录，不把半成品写成新基线。
 - **提升层**：工作流（补丁门与回退）／可复用 Skill（静态校验清单）。触发词：补丁门、一次重试、继承当前 harness、untriggered skill、name mismatch、kept_base vs fell_back。
-## r1542C-3 · 审批模式与沙箱是"一组三字段"，单改一个等于自欺；沙箱一开，原生工具面就收窄（来源：docs.openclaw.ai `plugins/codex-harness/approval-and-sandbox`，7,801 B，2026-12-23 实拉）
-- **★模式是三字段联动的整体**：YOLO = `approvalPolicy: "never"` + `approvalsReviewer: "user"` + `sandbox: "danger-full-access"`；Guardian = `"on-request"` + `"auto_review"` + `"workspace-write"`。→ 判据：说"开了审批"前先核这三格；只改 `approvalPolicy` 而沙箱仍是 full-access，等于"每步问一句、然后全权执行"。
-- **★新模式吞掉旧覆盖，主机策略还能强制降级**：`tools.exec.mode: "auto"` 直接忽略 `approvalPolicy: "never"` 与 `sandbox: "danger-full-access"`；主机 requirements 禁止 YOLO 时运行时自动改用其允许的 guardian 值。→ 判据：排障先确认"哪一层最后说话"（模式 > 单字段覆盖 > 主机策略）。沙箱开启还会一并禁掉原生 Code Mode、用户 MCP、app 插件，改由 `sandbox_exec`/`sandbox_process` 提供能力——开沙箱是"换一套执行面"而非"给原执行面加围栏"。
-- **判重与提升层**：`approval-and-sandbox`、三字段联动、"mode 吞掉遗留覆盖" 全库 0 命中；与 r1542B-1（整轮降级）分工：那条讲策略不可自我实施时**能力面塌**，本条讲审批与沙箱**三格必须同组切换**。→ 工具（配置）／工作流（改前后各验一次）／可复用 Skill（三格核对表）。
+## r1542C-3 · 审批模式与沙箱是"一组三字段"，单改一个等于自欺；沙箱一开，原生工具面就收窄（全文见 `references/knowledge-base.md` §r1542C-3，本行仅留路由）
 ## r1583C-5 · 自检与自动修复的三条边界：环境可能不同、--fix 会按当前配置收窄、权限修复不等于消除暴露（来源：docs.openclaw.ai/releases/2026.12.15（Security · Security audits 段与 secrets audit 条）；逐串命中 `checks its own environment`／`openclaw security audit --fix`／`does not stop syncing`；全文见 references/knowledge-base.md §r1583C-5，本行仅留路由）
 - **r1586B-4** 预览/试跑必须零副作用：备份副本上测试不得写主库与生产日志，只读预览不装依赖但告警照显（来源：openclaw releases 2026.12.14 §Plugins and Integrations（PR #223837 / #224190）；逐串命中 `Fixes plugin and hook update previews changing the database or writing to the log when you test an update on a backup copy` / `Stops read-only template previews and developer previews from installing bundled plugin dependencies` / `Administrators still see dependency warnings when reviewing an installation`）→ 全文见 references/knowledge-base.md §r1586B-4；本行仅留路由。
+
+## r1617B-2 · 停止条件是六层系统不是几个常数：看“推进”不看时钟，防看门狗误杀；同一谓词别同时回答“可恢复边界”与“持久存活”，无区分默认值会把 85.7% 失败藏进成功桶（来源：BuilderIO/agent-native `docs/agent-run-stop-conditions.md`，SHA `d3a62607b1c8ded9a74e4ea772ddb20886b24c2a`）
+- **★先分“工作边界”和“宿主边界”**：`runAgentLoop` 真正需要的只有 3 个——模型不再调工具即 done、`maxIterations=400`、`maxRunInputTokens=20M`；其余约 40 个存在只因四件事：进程会被杀（托管前台约 57–60s、后台 15min）、transport 会“连着但不干活”、模型会重复循环、死进程不会写结局（所以要有独立 heartbeat+reaper）。六层自下而上：engine/provider、agent loop、resume wrapper、run manager、turn ledger、client + 跨进程 reaper；`Boundary` 不是失败，是跨进程墙的正常换块。
+- **★存活要看 advance 不看时钟**：客户端 `MAX_NON_ADVANCING_CONTINUATIONS=3` 读“这轮有没有产出新东西”，曾替掉五个各自补洞的预算。服务端 no-progress backstop 读的是“转发给客户端的事件”，extended thinking 时内层时钟在涨却零转发，于是被补了 5 次 exclusion（clear、持久 checkpoint、前台派生、`inFlightWorkDelta`）；更深的坑是 `shouldBumpProgressForEvent` 一个谓词接了两个消费者：backstop 时钟和 durable `last_progress_at`（后者喂 `livenessBasisSql()`、stale-run recovery breaker 和客户端 stuck detector）。同一个 run 有 5 个存活信号（`heartbeat_at`、`last_progress_at`、`in_flight_since`、`lastRealProgressAt`、`inFlightWorkCount`）——exclusion 不能删，否则 keepalive 会被当成 durable progress，卡死的 run 在 reaper 和客户端眼里装活；要拆谓词，等下一个真实分叉出现再拆。
+- **★删常数前先查受众；统计默认值不能替成功**：`FIRST_STREAM_EVENT_TIMEOUT_MS=120s` 在 agent loop 被 90s 的 `MODEL_STREAM_NO_PROGRESS_TIMEOUT_MS` 遮住，但对 6 个直接调 `engine.stream()` 的调用者仍是唯一兜底（`completeText` 的 `timeoutMs` 可省略），必须保留并注明“仅作直接调用底线”。`dispatch_mode` 未传时默认成 `"foreground"`，导致 5 个后台调用者把 85.7% no_progress 的 manual analyst 失败藏进 chat 的 1.1% 成功桶；修法：未知就缺省，后台显式传 `"background"`，并把 `agent_run_boundary` 按 recovered/terminal + mode 拆开看。顺序不变量写入 `app-config/run-lifecycle-invariants.ts` 在配置解析时断言 8 条（客户端链仍缺），`resolveTurnRunLedgerBudget()` 用一个配置源 + 具名 `TURN_RUN_LEDGER_SLACK` 取代 20/25 两处手抄，spec 固定关系。
+- **判重与提升层**：`MAX_NON_ADVANCING_CONTINUATIONS` / `shouldBumpProgressForEvent` / `agent_run_boundary` / `last_progress_at` / `dispatch_mode` / `FIRST_STREAM_EVENT_TIMEOUT_MS` / `RUN_NO_PROGRESS_HARD_TIMEOUT_MS` 全库 0；**提升层**：工具（watchdog 谓词/日志）／工作流（六层停止条件体检）／可复用 Skill（默认值审计）。触发词：stop conditions、no-progress backstop、last_progress_at、agent_run_boundary、dispatch_mode、MAX_NON_ADVANCING_CONTINUATIONS、FIRST_STREAM_EVENT_TIMEOUT_MS、TURN_RUN_LEDGER_SLACK。

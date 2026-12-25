@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.18.35
+version: 1.18.36
 agent_created: true
 module: EI
 modules: EI
@@ -478,12 +478,7 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 ## r1570B-3 · 回调是加速器不是事实源：签收不下发、幂等窗按 ID、上游会丢回调、限流按"谁能伪造"分桶（全文见 `references/knowledge-base.md` §r1570B-3，本行仅留路径）
 ## r1571A-2 · 回调通路的可达性要三层同时成立，探活只认“方法错”不认“不存在”（全文见 `references/knowledge-base.md` §r1571A-2，本行仅留路径）
 ## r1571B-1 · 回执要分级声明：只在落盘后回 200，并用响应头把持久化级别告诉上游（全文见 `references/knowledge-base.md` §r1571B-1，本行仅留路径）
-## r1581C-3 · “已交付”要落成持久标记：重启后不得把同一条最终回复再生成一遍（来源：同上 `releases/2026.12.16`，逐串命中 `Fixes the Gateway generating a command’s final reply again after a restart when it had already handed the reply off for delivery` / `Recovers queued Telegram messages and captioned photos after a Gateway restart interrupts reply preparation, without asking the sender to resend them`）
-
-- **★“交给投递”与“投递完成”之间要有一个持久位**：回复一旦移交给投递队列，就必须写下“这条已经交付”的持久记录；否则进程重启后，恢复流程会把同一请求当成“还没回复”，**再生成一遍**，用户收到两条内容不同的最终回复。
-- 两类恢复必须分开：**回复准备被打断（还没交付）→ 恢复并继续，不要求用户重发**；**已交付 → 绝不重生成**。判据：查状态用的是持久位，不是内存里的“我发过了”。
-- 落地要点：交付标记与消息内容同一次写入（或同一事务），不能“先发后记”——先发后记在中间崩溃就会重发。
-- **提升层：工具（交付幂等标记）／工作流（重启恢复分类）**。触发词：重复回复、重启、交付幂等、恢复队列、已发送标记。
+## r1581C-3 · “已交付”要落成持久标记：重启后不得把同一条最终回复再生成一遍（全文见 `references/knowledge-base.md` §r1581C-3，本行仅留路由）
 ## r1584C-1 · 队列保序要按会话切，且永久失败的消息必须“摘链”否则队头永久阻塞（来源：docs.openclaw.ai/releases/2026.12.19（Messaging 段首条，130,102 B / 12,087 词，2026-12-24 r1584C 实拉）；逐串命中 `Keeps queued messages in order`／`waits for the earlier message in the same conversation without holding up other recipients`／`A permanently rejected message stops holding up the next one`；全文见 references/knowledge-base.md §r1584C-1，本行仅留路由）
 ## r1585A-2 · 已投递是终态：旧历史晚到只能补空洞，不得把消息重新排回队列（来源：docs.openclaw.ai/releases/2026.12.11（56,392 B / 4,700 词，2026-12-24 r1585A 实拉），Web UI 段；逐串命中 `delivered messages reappearing in the Chat queue when older history finishes loading after a live update`；全文见 references/knowledge-base.md §r1585A-2，本行仅留路由）
 ## r1585C-3 · 进度播报不是轮次结束；无事可等时完成通知也不得吞掉最终消息（来源：docs.openclaw.ai/releases/2026.12.19.md（130,102 B / 12,087 词，2026-12-24 r1585C 实拉），Web UI 段；逐串命中 `Keeps WebChat waiting for a subagent after a progress update instead of asking the model for another reply too soon` / `When there is nothing left to wait for, a completion notice no longer suppresses the final message`；全文见 references/knowledge-base.md §r1585C-3，本行仅留路由）
@@ -491,3 +486,9 @@ description: 把轮询 Agent 状态改为监听生命周期事件，遵循稳定
 - **r1587A-3** 重启后恢复授权要回查发起者当前权限，不能因重启记录缺身份字段判无权（来源：openclaw releases 2026.12.14 §Other Bug Fixes（PR #223728）；逐串命中 `subagents failing to resume after a planned Gateway restart when their original requester still has access but the restart record omits their identity`）→ 全文见 references/knowledge-base.md §r1587A-3；本行仅留路由。
 - **r1588A-4** 委托人失权要停掉正在跑的委派工作及它的后台命令；存过的角色不能单独重启工作（来源：openclaw releases 2026.12.20 §Security and Privacy；逐串命中 `Stops delegated work and its background commands when the person they run for loses the required access. / You can also stop work running on your behalf. / a saved chat can’t restart work on your role alone. / Disabled channels and disabled linked accounts do not count.`）→ 全文见 references/knowledge-base.md §r1588A-4；本行仅留路由。
 - **r1600B-7** 迁移生成的数据源默认是手动同步：不补排期就会静默停更（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `The sources the upgrade creates are set to manual sync, so give each one a schedule if the content should keep refreshing`）→ 全文见 `references/knowledge-base.md` §r1600B-7；本行仅留路由。
+
+## r1617B-3 · 发前队列放客户端：排队=未 POST 的可编辑草稿，POST 即升气泡；steer≠interrupt，按 harness 如实说明能否中途折入（来源：omnigent-ai/omnigent `docs/QUEUE_STEER_DESIGN.md`，SHA `2764f94bed2920396ad77fa129bca188dd0b845d`）
+- **★队列是客户端 pre-POST 草稿缓冲**：agent `sessionStatus` 忙时消息只进客户端队列并显示 “Queued”，此时尚未 POST；可客户端 edit（拉回 composer，跨导航/刷新保留）、delete、reorder、steer。空闲时自动 FIFO flush 队首；队列按 session 存 `localStorage`，硬刷可恢复、但无跨设备同步。**消息一旦 POST（flush 或 steer）立即升为普通聊天气泡，不等 agent 消费**——strip 只代表可编辑客户端缓冲，不再依赖服务端消费时机。
+- **★steer 是“立即发送”不是打断**：steer 总是立即 POST，但落点依 harness：claude-sdk/codex-sdk/pi-sdk 走 runner live injection（`_live_response_id` 门）且确定；codex-native 用显式 `turn/steer` RPC 且确定；claude-native `send-keys` 到 live pane 最佳努力；cursor/copilot-sdk 只能缓冲到下一轮；其余 native 仅代码确认未 live 验证。UI 应说“现在发送；能折入就会折入”，不要对未验证 native 承诺确定中途可达。steer 绝不取消当前 turn，只在下一个工具/步骤自然断点折入；Interrupt 才调用 `turn.cancel()` 真正取消。
+- **★忙闲信号与边角**：SDK 由 `response.created`/`response.completed` 驱动 `_live_response_id`；native 由 `UserPromptSubmit` hook 与 `Stop`/`StopFailure` hook 经 transcript forwarder 上报，二者统一成 `sessionStatus`（绑定 snapshot 时正确恢复，跨 tab 一致）。SDK live injection 门要求 `not native && not _awaiting_approval && conversation_id in _live_response_id`；native `run_turn` 粘贴完即返回、`_active_turns` 早清，长原生 turn 用 `_native_pane_status` 判活。edge：POST 失败把气泡退回队列或标错；编辑中 agent 空闲会 pin 住不自动 flush；native 回显要按 id 对账防双渲染。
+- **判重与提升层**：`pre-POST` / `Steer is not interrupt` / `supports_live_message_queue` / `promote-to-bubble` / `client-side queue` 全库 0；与 r1584C-1（按会话保序）、r1585A-2（已投递终态）同属消息队列但互补（本条管客户端草稿与 steer 交互）。**提升层**：工具（排队/升气泡协议）／工作流（能折入就折入，不中断）／可复用 Skill（harness 能力表）。触发词：client-side queue、Queued、promote to bubble、steer vs interrupt、turn/steer、_live_response_id、sessionStatus、supports_enqueue、localStorage queue。
