@@ -3048,3 +3048,10 @@
 - **★判据：重连退避的复位条件是「稳定存活一段时间」，不是「连接成功」**——① 连续秒断 → 逐步拉长重连间隔；② 只有连接稳定后才清零退避；③ 稳定后再掉线第一次立即重连，不要永久保留长等待。
 - **★反面**：一连上就重置退避，于是每几秒重连刷屏；或反过来掉线一次就永久退避。
 - **提升层**：工作流（连接退避）/ 工具（稳定窗口判据）。触发词：spaces out reconnect attempts、connects and drops within seconds、stable connection、retries immediately。
+
+## r1600A-5 · 多库联合检索一损俱损：任一库检索失败就不返回部分结果并终止本次运行（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `If retrieval fails for any selected knowledge base, the node returns no partial results and the current run stops`）
+
+- **事实**（Dify Knowledge Retrieval node 文档，2026-12-25 实拉）：**只要所选知识库中任意一个检索失败，节点不会返回部分结果，且当前运行直接停止。**
+- **★判据：多库联合检索是原子 all-or-nothing，不是容错汇总**——① 多库组合会引入单点：任一库故障/权限不足，连其他健康库的命中一起没了，并且整轮运行停；② 需要「坏一个也能带部分证据继续」时，**别把多库塞同一节点赌它部分成功**，要拆成独立检索节点/加错误处理分支再合并，并显式记录缺了哪个库；③ 依赖联检的流程要给该节点配错误分支或默认值，避免一库抖动打断整轮；④ 别在验收里用「通常只挂一个刚入库的库测试」掩盖跨库故障面。
+- **★反面**：把 5 个部门库放一个节点，指望坏 1 个仍返回另 4 个 → 实际空手且运行终止；故障复盘时误以为「至少命中了一部分」。
+- **提升层**：工作流（故障语义与分支设计）／执行可靠性（all-or-nothing 边界）。触发词：no partial results、any selected knowledge base、retrieval fails、current run stops。

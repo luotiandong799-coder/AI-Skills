@@ -2481,3 +2481,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★判据：多 agent 之下，「用哪个 agent」要贯穿会话与工作区**——① 入口没指定就落到默认 agent，会让 A 的会话数据被 B 的配置或工作区处理（串台）；② 归属检查放在**跑模型之前**，别等副作用发生；③ 别名与续接是绕过检查的常见路径——解析后再校验归属，冲突给出明确拒绝（403）。
 - **★自查**：任何以 session ID 或 alias 为参数的 API，先查该 session 的 owner 是否等于本次所选 agent，再读历史或调模型。
 - **提升层**：安全边界（跨 agent 会话隔离）/ 工具（入口归属校验）。触发词：selected agent、default agent、owned by another agent、session alias、HTTP 403、workspace。
+
+## r1600A-2 · 外援 agent 轨迹开关是日志可见性闸门：测试时仅自己可见，发布后能看到应用日志的人都能看（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `only you can see the steps from that test` / `Steps from calls in a published app are visible to anyone who can view the app's logs` / `If the steps may hold data that not everyone with access to those logs should see, leave Tracing off`）
+
+- **事实**（Dify external-agents 文档 §See What an Agent Did，2026-12-25 实拉）：打开 **Tracing** 后可见外援 agent 每次调用做了哪些步骤（如调了哪些工具），在测试结果与工作流运行的 TRACING 页签中展示。**你在概览页或编辑器里测试时，只有你能看到该次测试的步骤；但已发布应用里的调用步骤，对任何能查看该应用日志的人都可见。** 若步骤可能含不应被这些日志读者看到的数据，文档明确要求保持 Tracing 关闭。
+- **★判据：轨迹/追踪开关是数据可见范围切换，不是纯调试选项**——① 打开前先问「轨迹里会有哪些工具入参/结果/检索内容」，以及「发布后谁有权限看应用日志」；② **测试期可见范围 ≠ 发布后可见范围**，测试时只自己可见不能作为可长期开启的依据；③ 可能含敏感数据 → 默认关，或脱敏后再开；关掉前已产生的轨迹也要按发布面日志权限评估。
+- **★反面**：测试时开着看得很方便就留着上线 → 工具入参里的客户信息/内部字段对所有日志查看者暴露。
+- **提升层**：安全边界（可观测性数据暴露面）／工作流（发布前评审项）。触发词：Tracing、TRACING tab、published app logs、trace steps、keep Tracing off。

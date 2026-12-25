@@ -2740,3 +2740,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★判据：用量账本按「每次实际发出的请求」累计，不是按「最终成功的那一次」**——① 失败/超时/中断的请求若已消耗输入或缓存读写，也要入账并标失败；② 重试成功只追加新一跳，不覆盖前跳；③ 报告里失败跳与成功跳分开列，估算值标明估算。
 - **★反面**：只在拿到成功响应后记 usage，失败重试的输入成本静默消失，预算与费用统计偏小。
 - **提升层**：工具（用量账本）/ 工作流（失败跳入账）。触发词：hiding token counts、cost and cache usage、provider fails before responding、retry succeeds。
+
+## r1600A-4 · 工具调用配额按「已实际开跑」计账：跑中失败照扣，参数没校验过的未执行不扣；被拦标 Not executed（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Calls that fail while running count toward the limit, but calls with invalid arguments never run and don't count` / `each reply in the agent's chat, or each time an Agent node runs` / `blocked call shows as`）
+
+- **事实**（Dify build new-agent 文档 §Call limit，2026-12-25 实拉）：可为工具设 **Call limit per run / Maximum calls**（默认不限）；**每次运行重新计数**——agent 聊天里每条回复算一次，或每次 Agent 节点运行算一次。**运行中失败的调用计入限额，但参数无效、从未真正运行的调用不计。** 达到上限后对该工具的后续调用被拦，agent 被告知并用手上已有内容继续；在聊天和 Logs 中被拦的调用显示为 `Not executed`。
+- **★判据：配额计量点是「调用实际开跑」，不是「请求意图」也不是「是否成功」**——① 已开跑后失败（超时/上游报错）照样算一次，因为可能已产生副作用与成本；② 参数校验未过、根本没启动的不该扣额度；③ 达额后要**显式标记未执行（Not executed）并告知执行者继续**，别让下游把「没执行」当「已做过」；④ 计数作用域按运行/回复重置，设计预算时按次数而非全局。
+- **★反面**：按成功计费 → 重试风暴不耗额；把参数错误也扣光 → 良性重写就额度耗尽；拦截只默默返回空 → agent 以为工具做完了。
+- **提升层**：工具（配额与成本计量）／工作流（超限降级）。触发词：Call limit per run、Maximum calls、Not executed、invalid arguments don't count。

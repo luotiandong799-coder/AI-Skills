@@ -510,3 +510,10 @@
 - **★判据：自动批准的输入必须先能无歧义解析**——① 命令串里出现拿不准的空白、换行、续行，说明「看到的一条」可能不是「实际执行的那条」；此时自动批准的前提已失效，宁可退回人工审批或阻止；② 白名单匹配的是解析后的命令结构，解析有歧义时**不能先按字符串匹配放行**；③ 别只在主入口补：headless 节点走同一检查，原生 app 用独立解析器（任一入口宽松都是旁路）。
 - **★自查**：白名单自动批准前，把命令按最严格解析器拆成 argv 再比对；解析不确定就 fail-closed（转人工或拒绝），与「无法完整检查的命令直接拒绝」（§r1595B-1）同向。
 - **提升层**：安全边界（自动批准前置条件）/ 工具（命令解析）。触发词：ambiguous spacing、line breaks、hide additional commands、command allowlist、automatic approval。
+
+## r1600A-3 · 自动元数据筛选在模型定不出条件时会不筛全量跑：强制成立的过滤只能用 Manual（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `Searches run unfiltered when the LLM can't determine one, so use **Manual** wherever the filter must hold` / `give shared fields the same name and type in each. Filters can only use fields that exist in all of them`）
+
+- **事实**（Dify Knowledge Retrieval node 文档，2026-12-25 实拉）：Metadata Filtering 可选 **Automatic**，让模型从每个问题自己推断筛选条件；文档明言 **当 LLM 定不出条件时，搜索以 unfiltered 全量执行，所以凡过滤必须成立处要用 Manual**。多知识库同时检索时，共享字段必须在每个库中同名同类型，筛选只能用所有库都有的字段。
+- **★判据：模型驱动的过滤是猜测，不是门禁**——① 任何按地区/租户/密级/时间做「必须隔离」的条件，一律写成**确定性的 Manual 条件**，不交给 LLM 推断；② 自动筛选只能用于「猜错也无害、只是召回差一点」的软偏好；③ 跨库组合前先对齐元数据契约（同名同型且各库都有），否则条件写不进去或行为不一致；④ 设计时把「模型没给条件」当失败方向检查：本处是 fail-open（放开成不筛），所以不能当默认安全。
+- **★反面**：用 Automatic 过滤 EU 条款，问题里没写地区 → 模型不定条件 → 退回全量检索，把 US 文档也带进答案还标注成 EU。
+- **提升层**：安全边界（fail-closed 过滤门禁）／工具（元数据筛选）。触发词：Metadata Filtering、Automatic、unfiltered、Manual、must hold。

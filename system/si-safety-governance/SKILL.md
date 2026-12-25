@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 1.3.28
+version: 1.3.29
 module: SI
 modules: SI,EI
 ---
@@ -496,3 +496,4 @@ modules: SI,EI
 - **r1597C-6** 删除对象要按真实 ID 指认：显示名被截短后可能指到另一个 agent（来源：openclaw releases 2026.12.16 §Security and Privacy（PR #223507）；逐串命中 `Prevents a display name from being shortened into another agent’s ID during deletion. Use the agent’s actual ID, even when forcing deletion.`）→ 全文见 `references/knowledge-base.md` §r1597C-6；本行仅留路由。
 - **r1598B-3** 没指定来源聊天的新会议（如命令行发起）不带主聊天历史；从某聊天发起才用该聊天历史（来源：openclaw releases 2026.12.17 §Security and Privacy（PR #228907）；逐串命中 `Keeps your main chat history out of new meetings started without a requesting chat / Meetings started from a chat still use that chat’s history`）→ 全文见 `references/knowledge-base.md` §r1598B-3；本行仅留路由。
 - **r1598C-3** API 入口用所选 agent 的对话与工作区，跑模型前拒绝属于别的 agent 的会话（别名解析后再校验，冲突返 403）（来源：openclaw releases 2026.12.16 §Plugins and Integrations（PR #226209）；逐串命中 `Chat Completions and Responses now use the selected agent’s conversation and workspace instead of the default agent’s / Both reject sessions owned by another agent before running the model`）→ 全文见 `references/knowledge-base.md` §r1598C-3；本行仅留路由。
+- **r1600A-2** 外援 agent 轨迹开关是日志可见性闸门：测试时仅自己可见，发布后能看到应用日志的人都能看（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/external-agents.md；逐串命中 `only you can see the steps from that test` / `Steps from calls in a published app are visible to anyone who can view the app's logs` / `If the steps may hold data that not everyone with access to those logs should see, leave Tracing off`）→ 全文见 `references/knowledge-base.md` §r1600A-2；本行仅留路由。

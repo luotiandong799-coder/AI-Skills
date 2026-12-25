@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.91.29
+version: 3.91.30
 ---
 # EI · 执行可靠性（Reliability Engineering）
 > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
@@ -46,7 +46,6 @@ version: 3.91.29
 > 学习轮/来源条目共 287 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 ## r1222C-2 · 自愈的边界：只提案不发布，只修它验过的 · （全文已下沉 references/knowledge-base.md 同名小节，r1505A-2 正文预算下沉）
 ## r1226C-2 · 容错不是“有备件/会重试”：备件要能检测+改道+给状态；checkpoint 必须活过它所防的故障，语义校验不能拿 schema 顶替（来源：n8n《Fault Tolerance》2026 年博文，正文 11,018 字 / 40,774B，2026-12-11 r1226C 本轮实拉；逐串命中 `fault tolerance vs redundancy vs high availability` / `The checkpoint needs to survive the failure it's meant to protect against` / `Valid JSON doesn't prove that a customer ID exists or that a refund amount is allowed` / `Retrying may produce another plausible mistake, so a successful response still needs validation` / `shared points of failure` / `bulkhead boundaries need to match the failure risk` / `monitor incorrect outcomes alongside execution errors` / `A failed request doesn't always need another attempt`）
-
 - **★容错 ≠ 冗余 ≠ 高可用**：多一台备机只是冗余；只有“检测到故障 + 把流量改道 + 把状态交过去”三件事齐了，备件才构成容错。HA 允许短暂中断后恢复，FT 要求不中断继续跑；两者都不能跨过共享故障点。→ 判据：**有备件不等于有容错**；先问“故障怎么被发现、谁改道、状态在哪”，答不出三件就是冷备。
 - **★共享故障点会让“双机”一起死**：同一电源、同一网络、同一数据库、同一区域、同一配置中心，都会把两个副本变成一个故障域。→ 判据：**先画故障域，再谈副本数**；副本数翻倍但故障域没分开，只是把单点变成“更贵的单点”。
 - **★checkpoint 必须活过它所防的那个故障**：把 checkpoint 写在同一块盘、同一个进程、同一个可用区，盘坏/进程崩/区挂时它和主状态一起消失；恢复前还要验证保存的状态本身有效，否则会把更早的错误一起复活。→ 判据：**恢复点的存放位置要落在故障域之外**；只问“有没有 checkpoint”不够，要问“它防的那个故障发生时它还在不在”。
@@ -497,3 +496,4 @@ version: 3.91.29
 - **r1597A-6** 模型请求前被临时阻塞才自动重试：3 次、间隔 2 分钟（来源：openclaw releases 2026.12.18 §Web UI（PR #228039）；逐串命中 `Retries an Activity recap up to three times at two-minute intervals if busy plugin storage blocks it before the model request. You don’t need to send another message.`）→ 全文见 `references/knowledge-base.md` §r1597A-6；本行仅留路由。
 - **r1599A-5** 可选记忆与知识查找合计等待封顶 1 秒/回合（含重试），超时就无上下文作答（来源：openclaw releases 2026.12.12 §Memory（PR #219440）；逐串命中 `Limits the combined wait for optional project memory and Knowledge to one second per chat turn, including retries.` / `If a lookup takes longer, the model may answer without that context.`）→ 全文见 `references/knowledge-base.md` §r1599A-5；本行仅留路由。
 - **r1599B-4** 秒断重连要退避；连接稳定后才恢复「立即重试」（来源：openclaw releases 2026.12.12 §Native Apps（PR #193285）；逐串命中 `Android spaces out reconnect attempts when the Gateway repeatedly connects and drops within seconds.` / `After a stable connection, it still retries immediately.`）→ 全文见 `references/knowledge-base.md` §r1599B-4；本行仅留路由。
+- **r1600A-5** 多库联合检索一损俱损：任一库检索失败就不返回部分结果并终止本次运行（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/knowledge-retrieval-v2.md；逐串命中 `If retrieval fails for any selected knowledge base, the node returns no partial results and the current run stops`）→ 全文见 `references/knowledge-base.md` §r1600A-5；本行仅留路由。

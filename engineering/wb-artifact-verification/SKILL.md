@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.607.24
+version: 2.607.25
 agent_created: true
 module: VI
 modules: VI
@@ -64,7 +64,6 @@ modules: VI
 - **强制档要留两个出口**：允许在交付说明里写“为什么本次未验”；同一会话连续被拦两次后，下一次放行，避免流程把自己锁死。
 - → 判据：**没有 none 态的验收账＝不可审计；没有 observe 的门禁＝拿生产试假阳性；没有放行出口的门禁＝必然被绕过**。
 - **提升层**：工作流（门禁三档与豁免）/ 工具（验收戳与查询）/ 可复用 Skill（门禁上线检查单）。
-
 ## 漏检要升级成规则，规则要有准入门槛和淘汰机制（r1210B-4）
 来源：同上，2026-12-10 r1210B 实拉；逐串命中 `These must occur in at least two PRs and be identifiable from a diff to be considered a potential rule` / `Three agents will try to disprove them` / `they will be reviewed and approved by a human in a PR` / `If at least two find the bug, it's a detectable bug` / `If the bug is missed on a small diff, this is a gap that is worth turning into a rule` / `Claude can't skip them, add sleeps or retry until they pass` / `If it can't find the root cause, it deletes the test and writes down why` / `Rules need cleaning up too`
 
@@ -497,3 +496,4 @@ modules: VI
 - **r1595A-3** 「进程在跑」≠「已接请求」：健康校验在超时内重试，且不顺手启动已停的服务（来源：openclaw releases 2026.12.12 §Updates and Maintenance（PR #215660）；逐串命中 `replacement Gateway is running but not yet accepting connections / checks can retry within the timeout without starting a stopped service`）→ 全文见 `references/knowledge-base.md` §r1595A-3；本行仅留路由。
 - **r1595C-4** 命令超 deadline 不能报成功：先请求停止、清理后返回超时；压缩超时先查改动防双跑（来源：openclaw releases 2026.12.12 §Other QOL Improvements（PR #218312）；逐串命中 `reporting success when a command outlasts its deadline / requests a stop and returns a timeout after cleanup / Compaction timeouts warn you to check for changes before retrying work that could run twice`）→ 全文见 `references/knowledge-base.md` §r1595C-4；本行仅留路由。
 - **r1597B-2** 分叉/回退消息可能弄丢草稿里的大附件：发送前检出缺失先让补挂（来源：openclaw releases 2026.12.17 §Native Apps（PR #218649 / #227793）；逐串命中 `Fixes larger documents disappearing from drafts when you fork or rewind a message on iOS or macOS. If the app detects a missing attachment, it asks you to reattach it before sending.`）→ 全文见 `references/knowledge-base.md` §r1597B-2；本行仅留路由。
+- **r1600A-7** 关掉知识库 API 访问只挡已发布 agent，Build/Preview 照样能查：预览通过验不出发布态权限（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `stops the published agent from searching it` / `so testing there won't catch it`）→ 全文见 `references/knowledge-base.md` §r1600A-7；本行仅留路由。

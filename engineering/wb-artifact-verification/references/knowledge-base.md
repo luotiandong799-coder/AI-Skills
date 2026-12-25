@@ -7944,3 +7944,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **事实**（#218649 / #227793）：在 iOS/macOS 上**分叉（fork）或回退（rewind）消息后，较大的文档会从草稿里消失**；应用的做法是：**检测到附件缺失就提示在发送前重新挂上**，而不是照发。
 - **★判据：分叉/回退后先点附件再发**——① 对消息做 fork/rewind/复制上下文后，**逐项核对草稿里的附件与文件仍在**（大文件最易丢）；② 检出缺失→**发前要求补齐**，不静默发送"缺图的版本"；③ 收件方拿到的是清单中缺项，要显式说「X 未附上」。
 - **提升层**：工作流（会话分叉后校验）/ 可复用 Skill（交付物核对）。触发词：fork or rewind a message、larger documents disappearing from drafts、asks you to reattach it before sending。
+
+## r1600A-7 · 关掉知识库 API 访问只挡已发布 agent，Build/Preview 照样能查：预览通过验不出发布态权限（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `stops the published agent from searching it` / `so testing there won't catch it`）
+
+- **事实**（Dify build new-agent 文档，2026-12-25 实拉）：在知识库 **Settings** 关掉 **API access** 会阻止**已发布** agent 检索它；但 **Build mode 与 Preview 仍能检索**，所以在这两处测试不会发现该权限已关。（配套 use-knowledge-in-apps 文档：同一开关也切断 Service API，agent 照常运行但再也查不到该库。）
+- **★判据：权限开关按运行面生效，验证必须在受影响的那个面上做**——① 构建/预览面通常带着创建者权限，**预览成功 ≠ 发布态有权**；凡涉及 API access、发布范围、外部调用的改动，要在已发布运行面或 Service API 实测；② 发布前验收清单明确写「以发布态复测知识库可达」，不拿编辑器预览当放行证据；③ 知道关权限后的表现是「照常运行但检索不到」——不会报错，而是静默无据，验收要核对引用/证据而非只看有回复。
+- **★反面**：Build 里问两句答得挺好就发布；API access 早已关闭 → 线上 agent 一直在无知识库裸答，预览测试永远抓不到。
+- **提升层**：验证（按受影响运行面取证）／安全边界（发布态权限）。触发词：API access、published agent、Build mode、Preview、won't catch it。

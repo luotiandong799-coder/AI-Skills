@@ -404,3 +404,10 @@
 - **★判据：把提示历史设为插件只读区**——① 只读边界内的结构（nested prompt history）不允许插件原地修改，要改只能产出显式补丁或新对象；② 违规尝试带插件名写入审计日志；③ 不因单个插件违规中断整条 hook 链，继续下一个 hook，但违规改动不生效。
 - **★反面**：把可变引用直接交给插件，嵌套历史被改坏却无记录；或一出错就中止所有 hook，拖垮整条流水线。
 - **提升层**：工具（只读边界 + 审计）/ 工作流（hook 隔离）。触发词：nested prompt history、read-only、logs attempts、plugin’s name、continues to the next hook。
+
+## r1600A-1 · 知识库说明写「何时用/何时不用」而非内容摘要，按使用者词汇另起不重名（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Write the description as guidance on when to use the knowledge base, not a summary of its contents` / `keep each name distinct within the agent`）
+
+- **事实**（Dify build new-agent 文档，2026-12-25 实拉 .md）：给 agent 挂知识库时可设仅对该 agent 生效的展示项——知识库自带名字说不清里面有什么时改 **Agent-facing name**，且同一 agent 内各库名称不得重复；**描述要写成「何时使用该库」的指引，不是内容摘要**：哪些问题/任务该来这里答，哪些不该。文档给出的例子：`Use for questions about employee benefits, leave, and expense policy. Don't use for IT...`
+- **★判据：工具/知识库的 description 是路由提示面，不是简介**——① 写**正负双向范围**（该答什么 + 不该答什么），用调用者/agent 会遇到的问法词汇；② 名称按使用者的词汇起、同一作用域内唯一，避免两个库名字都叫「产品文档」让模型猜；③ 若发现没查或查错库，先改描述，或在 prompt 里用 `/` 点名该知识库强制路由；不要把描述写成目录摘要，那会让模型按关键词字面碰运气。
+- **★反面**：描述写成「公司制度汇编」这类摘要 → 模型不知道问报销该不该查它；两个库同名/近名 → 自动路由随机偏。
+- **提升层**：提示工程（路由描述面）／工作流（知识库自动路由）。触发词：when to use the knowledge base、agent-facing name、knowledge base description、何时用何时不用。

@@ -2186,3 +2186,10 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★判据：凡结果被截断或被过滤，必须在结果处写明口径**——① 显示上限多少、能否翻页或导出全量；② 日期过滤含不含端点；③ 被跳过条目的原因（疑似重复/来源未验证/到达上限），不要只少给几条不说。
 - **★反面**：静默截到 520 或把 duplicate 直接删掉——用户以为已看全量，或找不到一条明明存在的记录。
 - **提升层**：可复用 Skill（结果口径披露）/ 工具（截断与跳过原因）。触发词：520-result display limit、inclusive dates、why imports skip possible duplicates、unverified source。
+
+## r1600A-6 · 冲突点「Use this statement」只是库内反索引层改写，不是源头修正：重索引或源同步会把原文本带回来（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/maintain-knowledge-base.md；逐串命中 `click **Use this statement** on the correct side` / `The rewrite cannot be undone, but re-indexing that document, or a sync that changes it, brings back the source's text`）
+
+- **事实**（Dify maintain-knowledge-base 文档，2026-12-25 实拉）：检测到两篇文档冲突时，首选在**源头**修正（更新同步源页面或替换上传文件）。改不了源、或应用现在就要有正确答案时，可在正确一侧点 **Use this statement**，把知识库里另一篇文档的段落改写成与它一致；**该改写不可撤销，但重新索引该文档、或一次改变了内容的源同步，会把源文本带回。**
+- **★判据：库内冲突裁决是「源上的补丁」，不是「修了源」**——① 把 Use this statement 当紧急止血/带截止期的临时覆盖，**在源头改掉才算修完**；② 用后要记技术债：源侧仍是旧文本，任何 re-index 或内容变更的 sync 都会静默回滚这次裁决，冲突会再现；③ 「不可撤销」只指界面上没有撤销按钮，不代表源同步救不回——别据此误判可以永远压制；④ 治理上把「源文档 + 同步状态」当唯一事实，库内改写视作可失效的物化视图。
+- **★反面**：冲突点完 Use this statement 就关单 → 下次源同步回来旧文本复活，线上又给出矛盾答案，且没人记得这里改过。
+- **提升层**：工作流（冲突处置闭环）／知识治理（源与索引真值）。触发词：Use this statement、rewrite cannot be undone、re-indexing、sync brings back source text。
