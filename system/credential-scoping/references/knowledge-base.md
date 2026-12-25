@@ -706,3 +706,11 @@
 - **判据**：先按矩阵选授权方式，别给只支持 OAuth 的网盘找 API Key；要 agent 也能用同一数据源就在 Integrations 授权。
 - **判重**：全库 `Add OAuth` / `Save and Authorize` / `Data sources authorized here serve both knowledge pipelines` / `The API key will be securely encrypted` 0 命中；与 r1605A-1（Notion 同步知识库）不同——本条管数据源连接器授权入口与 OAuth 客户端差异。重叠 <15%。
 - **提升层**：工具（Dify 数据源授权入口）／工作流（连接器选型与授权路径）。触发词：Integrations Data Source、Connect node、Add OAuth、Custom OAuth Client ID Secret、Default OAuth、API key encrypted。
+
+## r1611C-1 · OAuth 凭据生命周期与单写者：credentials.json/host.json 分离、owner-only 原子写、文件锁串行刷新
+- **来源**：Thysrael/Horizon `docs/chatgpt.md`，6,927 B，SHA `e62fb7e2776064487ba4c7e2c0ae309cd14331ae`，2026-12-25 r1611-C 经 GitHub MCP `get_file_contents` 实拉；逐串命中 `HORIZON_CHATGPT_AUTH_DIR` / `file lock serializes refreshes` / `network failures retain saved credentials` 全库 0。
+- **存储布局**：默认认证目录 `~/.config/horizon/chatgpt/`（或 `$XDG_CONFIG_HOME/horizon/chatgpt/`），`HORIZON_CHATGPT_AUTH_DIR` 可覆盖。`credentials.json` 存账号注册与 token；`host.json` 存本安装的稳定 host ID。两者必须留在仓库外。
+- **★写入与刷新**：凭据写入是原子的，Unix 上仅属主可读（owner-only）；**文件锁跨线程、跨进程串行刷新**。access token **1 小时**过期，临近过期前刷新并保存新的 refresh token；当前 refresh token 有效期 **30 天**，每次成功刷新再获得 30 天。被吊销或过期需重新登录；**网络失败保留已保存凭据**（网络错不等于登出）。
+- **★账号固定**：`ai.chatgpt_account` 可选填 `horizon-chatgpt accounts` 里的已保存 client ID，让配置绑定所选注册；不填则新 run 用当前 active account。切换账号后要重新选模型；CLI 在所有 AI stage 保持该账号；staged MCP 运行把所选 registration ID 留在 run metadata，切 active account 不会重定向已有运行。
+- **★登出**：尝试吊销可再生会话、清本地 token，但保留账号注册与 host ID 以便重连；**若远端吊销无法确认，命令必须报告**。`status` / `models` / `check` 都支持 `--account CLIENT_ID`。
+- **判据 / 反面**：把 `credentials.json` / `host.json` 提交进仓库；多个线程/进程各自刷新同一 refresh token；网络断开就删本地凭据；登出只清本地却把“已吊销”当事实。**判重**：上述三串全库 0（`owner-only` 19 处为其他语境，无本条 OAuth 分离存储与文件锁刷新）；与 `credential-scoping` 既有按目的释放/撤销条目分工，本条补 **OAuth 客户端凭据的磁盘存储、刷新与单写者**。**提升层**：工具（凭据存储与锁）/ 工作流（刷新周期）/ 可复用 Skill（登出与交接契约）。触发词：credentials.json、host.json、HORIZON_CHATGPT_AUTH_DIR、owner-only、atomic write、file lock、refresh token 30 days、network failure、logout revocation。

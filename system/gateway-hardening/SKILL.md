@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.18.42
+version: 1.18.43
 agent_created: true
 module: SI
 modules: SI
@@ -493,3 +493,4 @@ description: 加固自建/自托管 AI 网关、文档服务与本地 API：最�
 - **r1591C-3** 配置变更同时重载插件和频道时别互相等：两条重载串成串行会把回话/频道重启卡到 5 分钟（来源：openclaw releases 2026.12.20 §Plugins and Integrations；逐串命中 `Fixes replies and channel restarts stalling for up to five minutes when a configuration change reloads both a plugin and a channel.`）→ 全文见 `references/knowledge-base.md` §r1591C-3；本行仅留路由。
 - **r1592C-4** 什么都还没发就失败的 WebSocket 升级要回 HTTP 503，不能静默断开——客户端才知道这是可重试的失败（来源：openclaw releases 2026.12.12 §Plugins and Integrations（PR #209853）；逐串命中 `HTTP 503 instead of a silent disconnect / fails before the Gateway has sent or queued anything`）→ 全文见 `references/knowledge-base.md` §r1592C-4；本行仅留路由。
 - **r1611B-1** 配置模板里未设置的 ${VAR} 保留字面量、绝不换成空串，错误要往下游炸出来（来源：Thysrael/Horizon docs/configuration.md 41,276 B，2026-12-25 r1611-B 经 GitHub MCP 实拉；逐串命中 `Unset variables are left as` / `fail loudly downstream`）→ 全文见 references/knowledge-base.md §r1611B-1；本行仅留路由。
+- **r1611C-2** 把 OAuth 会话搬到长期调度机：目的机先 init 生成自己的 host ID，本地完成 OAuth 后只经 SSH/受保护通道传 credentials.json，保留目的机 host.json 与 owner-only 权限，后续刷新由目的机单一凭据库负责，并在实际调度容器里跑一次 check（来源：同上 docs/chatgpt.md；逐串命中 `Let the destination own subsequent token refreshes` / `Avoid using the copied session from two independent credential stores` / `from the actual scheduled account/container before scheduling a digest`）→ 全文见 references/knowledge-base.md §r1611C-2；本行仅留路由。

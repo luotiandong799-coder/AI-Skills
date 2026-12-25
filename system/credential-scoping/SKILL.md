@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.51
+version: 1.23.52
 agent_created: true
 module: SI
 modules: SI
@@ -497,3 +497,4 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 - **r1604C-2** Dify PAT 生命周期：改 name/scopes 复用同一 token 且新 scope 下一次使用生效；Expiration 创建后不可改；替换按 duplicate 新周期→切任务→删旧；删 token 立断未来调用但在途 run 仍跑完（来源：同上 `personal-account-management.md` 6,616B `a40566262c29`；逐串命中 `new scopes apply from its next use` / `This cannot be changed later` / `duplicate it with a new period` / `run already under way still finishes`）→ 全文见 `references/knowledge-base.md` §r1604C-2；本行仅留路由。
 - **r1604C-4** Dify 个人账号跨工作区：同邮箱的 GitHub/Google/邮箱验证码自动并成一个账号；角色按 workspace 不同，资料与改邮箱全局生效；只想单工作区换邮箱须由该区把新邮箱邀成独立账号；Display Language 只改界面（来源：同上 `personal-account-management.md` 6,616B `a40566262c29`；逐串命中 `Accounts with matching email addresses are linked automatically` / `Owner in one workspace and an Editor in another` / `Changing your email address affects all workspaces` / `separate user account`）→ 全文见 `references/knowledge-base.md` §r1604C-4；本行仅留路由。
 - **r1605B-1** Dify 数据源授权两条入口（pipeline 节点 Connect / Integrations > Data Source）且后者同时供 knowledge pipelines 与 agent knowledge base sources 使用；Notion 双支持、Jina Reader/Firecrawl 仅 API Key、Google Drive/Dropbox/OneDrive 仅 OAuth；OAuth 分 Default 一键与 Custom 自填 Client ID/Secret 后 Save and Authorize；API key 加密存储（来源：Dify docs 2026-12-25 r1605-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge/knowledge-pipeline/authorize-data-source.md 5,801B `e7a5fb946a06`；逐串命中 `Data sources authorized here serve both knowledge pipelines` / `Use it for data sources without a default client` / `The API key will be securely encrypted` / `Save and Authorize` / `Add OAuth`）→ 全文见 `references/knowledge-base.md` §r1605B-1；本行仅留路由。
+- **r1611C-1** OAuth 凭据生命周期与单写者：credentials.json/host.json 分离、owner-only 原子写、文件锁串行刷新、access token 1h 近过期刷新并保存新 refresh token（30 天滑续）、网络失败保留旧凭据；logout 尽力吊销并保留注册与 host ID（来源：Thysrael/Horizon docs/chatgpt.md 6,927 B，2026-12-25 r1611-C 经 GitHub MCP 实拉；逐串命中 `HORIZON_CHATGPT_AUTH_DIR` / `file lock serializes refreshes` / `network failures retain saved credentials`）→ 全文见 references/knowledge-base.md §r1611C-1；本行仅留路由。
