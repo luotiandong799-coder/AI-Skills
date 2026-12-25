@@ -2314,3 +2314,20 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★双文本模型时按格式分叉**：两个模型都不支持视觉时，Markdown/HTML 仍可搜 caption/alt；Office 文件则**完全不抽图**（`Office files: no`）。PDF 也需至少一个视觉模型才读图内文字。
 - **判据**：Office 文档要让图里的内容可搜，必须把关键文字补到图旁正文或 caption；PDF 可依赖 OCR/视觉提取，但要确认至少一个模型支持视觉；选型/换模型时先按文件格式判断哪些图片文字会丢。
 - **判重**：r990B-2/3 已落多模态三向能力矩阵、双文本仅 caption/alt、Fast 图找文不支持、换模型后逐文档 Re-index；本条重叠约 30%，增量是 `PDF 任一模型视觉即读图内文字`、`Word/PowerPoint/Excel 图内文字不读` 与 caption/alt 恒可搜的格式边界，不重述矩阵；r1605C-1 是上传 DOCX/XLSX 自动抽图为 chunk 附件，不等于读图片内文字。**提升层**：工作流（知识库文档格式选型）／可复用 Skill（内容可搜性检查）。触发词：PDF image text either model images、Word PowerPoint Excel image text not read、surrounding text、Markdown HTML caption alt searchable regardless、Office files no、双文本 Office 不抽图。
+## r1607B-1 · Dify 外部知识库接入契约：`/retrieval` 自动追加、Bearer 鉴权、External Knowledge ID 作为 `knowledge_id`、建后不可改；响应 `metadata` 不能为 null（来源：Dify docs 2026-12-25 r1607-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/connect-external-knowledge-base.md` 6,260B `3bed335a6895`；逐串命中 `Dify appends `/retrieval` automatically when sending requests.` / `Dify sends this as a Bearer token in the `Authorization` header.` / `passed to your API as the `knowledge_id` field` / `**External Knowledge API** and **External Knowledge ID** cannot be changed after creation.` / `The `metadata` field in each record must be an object (`{}`), not `null`.` / `The `content` and `score` fields must be present in every record.` / `When disabled, all results up to the Top K limit are returned regardless of score.`）
+
+- **★端点只填 base URL**：Dify 发请求时会**自动追加 `/retrieval`**；API Key 以 **Bearer token** 放进 `Authorization` 头。→ 判据：自建检索服务别在 Dify 里把 `/retrieval` 写两遍，鉴权按 Bearer 解。
+- **★两个 ID 建后锁死**：**External Knowledge API** 与 **External Knowledge ID** 创建后不能改；要换 API 或知识源只能新建一个外部知识库。`knowledge_id` 就是 External Knowledge ID，按外部系统 ID（如 Bedrock KB ARN 或自定 ID）传。
+- **★响应验收两条硬线**：每条记录的 `metadata` 必须是对象 `{}`，**不能是 `null`**（会炸检索管线）；`content` 与 `score` 每一条都必须有。→ 判据：外部 API 返回前先 schema 校验，`metadata` 缺省填空对象。
+- **★关掉 Score Threshold 的含义**：Top K 内的结果**不管分数全部返回**，不是回退默认阈值。另：多个知识库可共用一个 API 连接。
+- **判重**：全库 `Dify appends` / `Bearer token in the Authorization` / `metadata` + `not null` / `content` + `score` 相关串 0；与既有“External Knowledge API 规范”条重叠约 30%，增量在**注册字段、不可变项、故障排查与阈值关闭语义**。**提升层**：工具（外部知识库接入）／工作流（检索 API 响应验收）。
+- 触发词：Dify External Knowledge API、/retrieval 自动追加、knowledge_id、metadata 不能 null、content score 必填、建后不可改。
+
+## r1607B-3 · Dify 多知识库检索与元数据过滤约束：Weighted Score 仅全 High Quality、默认 Top K 3 / Score Threshold 0.5、多库 embedding 不一致会禁 Weighted Score（来源：Dify docs 2026-12-25 r1607-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/knowledge/integrate-knowledge-within-application.md` 15,211B `087dd340de52` + `https://docs.dify.ai/en/cloud/use-dify/build/text-generator.md` 10,437B `81b74ab3e1b3`；逐串命中 `Weighted Score is available only when all added knowledge bases are indexed with **High Quality** mode.` / `The default value is **3**` / `The default value is **0.5**` / `This issue occurs because the embedding models used in the multiple referenced knowledge bases are inconsistent` / `Automatic Mode requires model selection for document retrieval.` / `Time-type fields can only be filtered by constants`）
+
+- **★Weighted Score 的前置条件**：只有当**所有挂载的知识库都以 High Quality 模式索引**时才可用；它用内部打分、不调外部 Rerank 模型，所以无额外处理费用。任一库是 Economical 就看不到 Weighted Score，只能配 Rerank 模型或换成 High Quality。
+- **★多库 embedding 模型不一致会禁用 Weighted Score**：系统会提示冲突以避免检索结果冲突；此时应启用 Rerank 模型，或先统一各库的检索设置。
+- **★默认参数要记牢**：Top K 默认 **3**（选 Rerank 模型后会按模型上下文容量自动调整返回 chunk 数）；Score Threshold 默认 **0.5**。→ 判据：排查“召回太少/太多”先看这两个默认值。
+- **★元数据过滤两处边界**：Automatic 模式必须选文档检索模型；**时间类型字段只能用常量过滤**（配合日期选择器），不能用变量。多库时只显示公共元数据字段（已在旧条覆盖，不重述）。
+- **判重**：全库 `Weighted Score is available only when all added knowledge bases` / `The default value is **3**` / `The default value is **0.5**` / `embedding models used in the multiple referenced knowledge bases are inconsistent` / `Time-type fields can only be filtered by constants` 均 0；元数据公共字段与大小写精确匹配旧条已覆盖，不重述。**提升层**：工具（Dify 多库检索配置）／可复用 Skill（检索质量排查清单）。
+- 触发词：Dify 多知识库、Weighted Score、High Quality、Top K 3、Score Threshold 0.5、embedding 模型不一致、Automatic 模式、时间字段常量过滤。

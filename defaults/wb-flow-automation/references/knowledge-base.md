@@ -875,4 +875,10 @@
 - **★VTT 字幕会按说话人合并连续的同一说话人语句**：多行字幕进来不一定逐行对应多个 chunk；做逐句分析前要按合并后的文本重新切分。
 - **判重**：全库 `Document Extractor` 旧条未见这些格式与返回类型细节（`VTT subtitle files merge consecutive utterances` / `array[string]` / `EML and MSG files` 均 0）；与既有文件解析/知识库上传条重叠约 25%，增量在**节点级返回类型与字幕/邮件格式契约**。**提升层**：工具（Dify 文件预处理节点）／工作流（文件输入下游类型校验）。
 - 触发词：Document Extractor、EML/MSG、EPUB/VTT、VTT 说话人合并、array[string]、text 输出变量、Excel 转 Markdown。
+## r1607B-2 · Dify for Education 资格与额度：学校邮箱免费用 Yearly Professional（年重验），200 一次性 AI credits 不按月续，一个验证只绑一个 workspace（来源：Dify docs 2026-12-25 r1607-B 实拉 `https://docs.dify.ai/en/cloud/use-dify/workspace/subscription-management.md` 6,648B `27ff950b0612`；逐串命中 `Yearly Professional plan for free` / `Re-verification is required annually` / `the workspace receives 200 one-time credits for built-in model usage, with no monthly refill` / `A Dify account registered with a school-issued email address for current students or staff` / `Personal and alumni-only email addresses aren't eligible` / `The education discount only applies to the Yearly Professional plan and can be used for one workspace per verification.` / `The education discount cannot be applied to an existing paid plan.` / `The education subscription doesn't renew automatically` / `changing your account email may lead Dify to revoke it`）
 
+- **★资格与计划**：在校学生、教师和教育职工用**学校签发邮箱**验证，可免费获得 **Yearly Professional plan**；**每年需重新验证**。个人邮箱与仅校友邮箱不合格。福利不能套在已有付费订阅上，必须先取消现有订阅等计费周期结束再订。
+- **★额度不是 Professional 同款**：教育 workspace 含 Professional 功能与资源配额，但 **AI credits 只有 200 一次性额度**（内置模型使用），**不按月补充**；用完需换成自己的 model provider API key。支持仅文档+社区，不含工单与优先邮件。
+- **★绑定边界**：教育折扣只适用于 Yearly Professional，**每次验证只能用于一个 workspace**；到期**不会自动续费**，workspace 回到免费 Sandbox；要续折扣需在提示时重验。认证状态绑定人和验证邮箱，**换账号邮箱可能被撤销**，不能转让。
+- **判重**：全库 `Dify for Education` / `Yearly Professional` / `200 one-time credits` / `school-issued email` / `one workspace per verification` 均 0；与 r1602C-6 套餐额度表互补（那条是通用套餐额度，本条是教育资格与 credits 例外），重叠约 15%。**提升层**：工具（Dify 账号成本优化）／可复用 Skill（学生身份申请核对清单）。
+- 触发词：Dify for Education、Yearly Professional 免费、学校邮箱、200 one-time credits、不按月补、一个 workspace、不能套已有付费计划、不自动续费。
