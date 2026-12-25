@@ -1,7 +1,7 @@
 ---
 name: wb-release-maintain
 description: "仓库发布与依赖维护（合并 Changelog Miner、Release Notes、Dependency Guard）：从代码改动里找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面。当需要写更新说明/发布说明、梳理哪些是关键变更与遗漏风险、评估依赖升级影响范围时使用；不用于日常 git 操作或排障。"
-version: 1.225.26
+version: 1.225.27
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -412,3 +412,4 @@ modules: EI
 - **r1599A-3** 安装失败回滚只还原自己改的入口，用户编辑过或无关命令一律不碰（来源：openclaw releases 2026.12.12 §Installation and Onboarding（PR #214793）；逐串命中 `If installation fails, the installer restores the previous launcher.` / `It leaves edited or unrelated commands untouched.`）→ 全文见 `references/knowledge-base.md` §r1599A-3；本行仅留路由。
 - **r1600B-6** 知识库迁移先双轨并行：旧库原样保留继续答题，新库重建后分块全变要重测，所有消费者切完才删旧库（来源：Dify docs 2026-12-25 r1600-B 实拉 https://docs.dify.ai/en/cloud/use-dify/knowledge-base/upgrade-from-classic.md；逐串命中 `leaves the classic one as it is` / `Sections, summaries, and chunks are built fresh and won't match the classic ones` / `Delete the classic knowledge base only when no app uses it anymore`）→ 全文见 `references/knowledge-base.md` §r1600B-6；本行仅留路由。
 - **r1601A-5** 只有已发布触发器才出现在 Trigger 卡；暂停开关关掉即忽略事件（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/trigger/overview.md；逐串命中 `Only published triggers appear on the` / `While a trigger is off, its events are ignored`）→ 全文见 `references/knowledge-base.md` §r1601A-5；本行仅留路由。
+- **r1601B-2** Web App 两档生效：设置点 Publish 才上线，停用功能立即从线上移除且嵌入页同变（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `changes flow immediately to the live web application` / `Disabling features in your app configuration immediately removes them from the published web app` / `Changes to settings automatically update embedded versions too`）→ 全文见 `references/knowledge-base.md` §r1601B-2；本行仅留路由。

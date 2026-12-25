@@ -4396,3 +4396,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★判据：Trigger 卡是“发布事实”的检查点，不是配置列表**——① 发布后看不见触发器 = 还没发布，不是节点丢失；② 维护/排障要停事件时优先用 Trigger 卡开关，别删触发器（保留配置，开回即恢复）；③ 上线检查单加一条“Trigger 卡可见且开关为 on”。
 - **★反面**：把停用开关当删除或忘记开回 → 事件静默不进、日志无记录，排查时误以为外部没发。
 - **提升层**：工作流（发布/暂停生命周期）／工具（上线检查点）。触发词：Only published triggers、Trigger card、switch it off、events are ignored、暂停触发器。
+
+## r1601B-2 · Web App 两档生效：设置点 Publish 才上线，停用功能立即从线上移除且嵌入页同变（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `changes flow immediately to the live web application` / `Disabling features in your app configuration immediately removes them from the published web app` / `Changes to settings automatically update embedded versions too`）
+
+- **事实**（Dify Web App Settings .md 原文）：修改设置并点 **Publish** 后，改动立即流向用户正在访问的线上 Web App；但**在应用配置里停用已启用功能，会立即把它从已发布 Web App 中移除**；Web App 配置在所有部署形态生效，**设置变更自动更新嵌入版**（iframe/聊天挂件）。
+- **★判据：发布面有两种生效时延，改动前先分类**——① 外观/文案/设置类：点 `Publish` 即上线，没有“保存草稿稍后发”；② 功能开关类：停用立即从线上消失，不能把它当灰度预览；
+③ 嵌入页与直链共用同一配置，改一处嵌入站点同步变，回归时至少各看一个入口。
+- **★反面**：以为停用功能只是草稿变更、慢慢回归 → 线上用户已看不到入口；或只测直链不测嵌入页，漏掉嵌入端差异。
+- **提升层**：工作流（发布生效时延分类）／工具（嵌入部署回归面）。触发词：Web App Publish immediate、disabling features immediately removes、embedded versions update、发布生效时延。

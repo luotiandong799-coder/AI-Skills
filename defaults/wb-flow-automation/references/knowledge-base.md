@@ -631,3 +631,10 @@
 - **★判据：沙箱上的定时/事件流要按“一次性燃料”设计**——① 别在 Sandbox 做分钟级高频轮询，触发次数烧完不会每月恢复；② 触发器配额与普通 app runs 配额分开记账，月额度重置不代表触发器额度重置；③ 需要稳定周期任务时先确认套餐与 Billing 剩余量，再决定是否迁移。
 - **★反面**：拿 Sandbox 当免费常驻 cron，跑一阵后触发器静默不再执行，还以为外部事件没来。
 - **提升层**：工作流（触发式自动化预算）／工具（配额口径）。触发词：Sandbox 2 triggers per workflow、one-time total that never resets、trigger quota、触发器配额。
+
+## r1601B-3 · Workflow 批量运行一行一跑：CSV 必须 UTF-8，失败行标错但照样计 run（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/workflow-webapp.md；逐串命中 `Each row becomes one workflow execution` / `CSV files must use Unicode encoding to prevent import failures` / `Failed items are clearly marked with error details`）
+
+- **事实**（Dify Workflow Web App .md 原文）：`Run Batch` 接受模板 CSV，**每一行是一次工作流执行**；CSV **必须用 Unicode 编码**（Excel 另存时显式选 Unicode UTF-8），否则导入失败；批量并行跑并显示进度，失败项会标出错误详情，完成后可整批导出 CSV。
+- **★判据：批量前把“行数×单次成本”先算清**——① 一行一跑 ⇒ N 行就是 N 次 run，按每分钟/每月限额估算是否触发 429（对照 r1551B-2）；② 上传前用 UTF-8 CSV，Excel 默认另存如果是 ANSI/GBK 会导入失败；③ 失败行也会消耗已开跑的 run，导出结果要按错误列分拣重跑，不要整批盲目重来。
+- **★反面**：拿 Excel 直接保存的 CSV 上传 → 编码不符整批导入失败；或把 500 行批次当一次运行，结果触发分钟限流。
+- **提升层**：工作流（批量输入契约）／工具（CSV 编码与配额估算）。触发词：Run Batch、Each row becomes one workflow execution、Unicode UTF-8、批量运行、失败项标记。

@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.45
+version: 1.5.47
 modules: CI,OI
 agent_created: true
 module: CI
@@ -303,3 +303,5 @@ description: >-
 - **r1599C-4** 嵌套提示历史对插件只读：谁改就记插件名、继续下一个钩子但不让改动生效（来源：openclaw releases 2026.12.12 §Models and Providers（PR #217738）；逐串命中 `Plugins must treat nested prompt history as read-only.` / `OpenClaw logs attempts to change it with the plugin’s name and continues to the next hook.`）→ 全文见 `references/knowledge-base.md` §r1599C-4；本行仅留路由。
 - **r1600A-1** 知识库说明写「何时用/何时不用」而非内容摘要，按使用者词汇另起不重名（来源：Dify docs 2026-12-25 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Write the description as guidance on when to use the knowledge base, not a summary of its contents` / `keep each name distinct within the agent`）→ 全文见 `references/knowledge-base.md` §r1600A-1；本行仅留路由。
 - **r1601A-7** 对话里的快捷回复按钮：data-link 优先于 data-message，独立按钮样式值不校验（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/template.md；逐串命中 `Sends the text as the end user's next chat message` / `Opens the URL in a new tab. Must be a valid URL` / `A button with neither renders but performs no action when clicked` / `An unrecognized value can leave the button rendered as plain text rather than a styled button`）→ 全文见 `references/knowledge-base.md` §r1601A-7；本行仅留路由。
+- **r1601B-6** Web 输入占位提示最长 64 字符且仅聊天类可用；应用描述压到 160 字符内（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `Replace the default hint text in the chat input box with a prompt of your own, up to 64 characters` / `Available for chat-style apps (Chatbot, Agent, and Chatflow)` / `leave it empty to keep the default` / `Keep it under 160 characters for best results`）→ 全文见 `references/knowledge-base.md` §r1601B-6；本行仅留路由。
+- **r1601B-7** 预对话表单是硬门：必填填完 Start Conversation 才激活，每多一栏都在加摩擦（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/chatflow-webapp.md；逐串命中 `When your Chatflow uses variables, users complete a form before chatting starts` / `activates only after required fields are filled` / `Every form field adds friction. Only ask for information that meaningfully improves responses`）→ 全文见 `references/knowledge-base.md` §r1601B-7；本行仅留路由。

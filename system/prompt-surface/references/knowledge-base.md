@@ -418,3 +418,17 @@
 - **★判据：消息里的按钮是交互契约，不是装饰**——① 一个按钮只做一件事；既要发消息又要开链接时拆成两个按钮，别指望 `data-message` 在有 `data-link` 时生效；② 样式只用受支持枚举（primary/warning/secondary/ghost 等及 small/medium/large），写错会静默退化成纯文本；③ 快捷回复必须是真的可发送文本，不传空串。
 - **★反面**：把“确认并打开文档”做成一个双属性按钮 → 只打开链接、确认消息根本没发，流程停在等输入。
 - **提升层**：工具（对话交互属性）／提示工程（输出面按钮契约）。触发词：快捷回复按钮、data-message、data-link takes precedence、standalone button、data-variant、快捷按钮退化纯文本。
+
+## r1601B-6 · Web 输入占位提示最长 64 字符且仅聊天类可用；应用描述压到 160 字符内（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `Replace the default hint text in the chat input box with a prompt of your own, up to 64 characters` / `Available for chat-style apps (Chatbot, Agent, and Chatflow)` / `leave it empty to keep the default` / `Keep it under 160 characters for best results`）
+
+- **事实**（Dify Web App Settings .md 原文）：`Input Placeholder` 用来替换聊天输入框默认提示，**上限 64 字符**，只对聊天类应用（Chatbot、Agent、Chatflow）可用，留空则保留默认提示；应用描述显示在着陆页与搜索结果里，**建议控制在 160 字符以内**。
+- **★判据：输入框占位符是“引导用户怎么问”的短提示面，不是系统指令位**——① 64 字符只够写一个具体示例或动作（如“贴入物料编号查库存”），别塞长段政策；② 占位符一输入就消失，关键约束必须放在页面说明/对话开场白，不能只靠 placeholder；③ 工作流表单型 Web App 不适用这个设置。
+- **★反面**：把 200 字提示词塞进 placeholder 被截断，用户只看到半句；或以为 Workflow 表单也有同样占位提示。
+- **提升层**：提示工程（界面引导文案）／工具（Web App 配置约束）。触发词：Input Placeholder、64 characters、chat-style apps、160 characters、输入框占位提示。
+
+## r1601B-7 · 预对话表单是硬门：必填填完 Start Conversation 才激活，每多一栏都在加摩擦（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/chatflow-webapp.md；逐串命中 `When your Chatflow uses variables, users complete a form before chatting starts` / `activates only after required fields are filled` / `Every form field adds friction. Only ask for information that meaningfully improves responses`）
+
+- **事实**（Dify Chatflow Web App .md 原文）：Chatflow 使用变量时，用户在开聊前先填表单采集上下文；**必填字段全部填完 `Start Conversation` 按钮才激活**；官方明确提醒**每个表单字段都增加摩擦，只问真正能改善回答的信息**。
+- **★判据：预对话表单是把上下文前移，不是把问卷前移**——① 只留会改变回答质量/路由的关键字段，能默认值/会话中追问的别放表单；② 必填门槛会直接挡住开始对话，设计时按“用户愿不愿意填完才聊”审视；③ 收集到的变量在对话开始前就注入，适合放身份/场景/权限等全程不变的上下文。
+- **★反面**：把十项偏好全设必填，用户卡在表单进不了对话；或把随时会变的临时需求放预填表单，后面还要改。
+- **提升层**：提示工程（预对话上下文采集）／工作流（对话入口设计）。触发词：pre-conversation form、Start Conversation、required fields、form field friction、预对话表单。

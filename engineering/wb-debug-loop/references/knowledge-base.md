@@ -5760,3 +5760,17 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★判据：进度消息≠最终答复**——① 判定最终答复要基于结构化完成事件或有效内容，不能见一段输出就收尾；② 卡顿重试只从已保存结果续跑一次，不重放已完成工具调用；③ 续跑前核对保存到哪一步，缺失的前置步骤才补跑。
 - **★反面**：把 repeated whitespace 的进度更新当答案，用户拿到空壳「完成」，真正的结果后面被丢。
 - **提升层**：工具（流式判定）/ 工作流（断点续跑）。触发词：progress updates、mistaken for a final answer、repeated whitespace、continue once from saved results。
+
+## r1601B-4 · Workflow 当工具调用在 Trace 里折叠成一个节点：看内部须点该节点 TRACING（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/debug/history-and-logs.md；逐串命中 `A workflow tool called from a Tool node shows up as that one node` / `To see the tool's own nodes`）
+
+- **事实**（Dify Run History .md 原文）：从 `Tool` 节点调用的 workflow 工具，在运行记录的 **Tracing** 里只显示为该一个 `Tool` 节点；要看该工具工作流内部各节点，需要点这个节点上的 **TRACING** 下钻。
+- **★判据：父 Trace 里缺子步骤不是丢日志，是折叠**——① 排查“工具内部哪步慢/错”先下钻 `TRACING`，不要在外层找子节点；② 外层耗时是工具整体黑盒计时，内部归因必须看展开后的子 Trace；③ 写故障报告时区分“外层 Tool 节点失败”与“子工作流内部节点失败”。
+- **★反面**：外层 Trace 只看到一个 Tool 节点就判定工作流没执行或日志缺失，漏掉真正失败的内层节点。
+- **提升层**：工具（嵌套 Trace 下钻）／工作流（workflow-as-tool 调试）。触发词：workflow tool 折叠、shows up as that one node、TRACING、嵌套 trace、Tool node 调试。
+
+## r1601B-5 · Run History 管自测、Logs 管线上用户：Result 仅 Workflow，Detail/Tracing 分工取数（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/debug/history-and-logs.md；逐串命中 `Each workflow run creates a complete log entry` / `For Run History from live users after publishing` / `Only available for Workflow applications` / `Shows the original input, final output, and system metadata from the execution` / `Shows exactly how your workflow executed, including which nodes ran in what order, how long each took, and where data flowed between them`）
+
+- **事实**（Dify Run History .md 原文）：每次工作流运行生成一条完整 Run History 记录，含 **Result**（最终输出/失败信息，仅 Workflow 应用有）、**Detail**（原始输入、最终输出、系统元数据）、**Tracing**（节点执行顺序、各节点耗时、数据流向）；**发布后真实用户的运行记录去 Logs 查**；节点配置面板的 `Last run` 看该节点最近一次输入/输出/耗时。
+- **★判据：排障先按“谁的运行”选日志面，再按问题选页签**——① 自己测试的草稿运行看 Run History；② 线上用户的问题看 Logs；③ 问“输出是什么”看 Result/Detail，问“哪一步慢/走了哪条分支”看 Tracing，问“这个节点刚才吃了什么”看 Last run。
+- **★反面**：在 Run History 里翻不到线上用户请求就以为没跑，实际要去 Logs；在 Chatflow 里找 Result 页签永远找不到。
+- **提升层**：工具（日志入口路由）／工作流（可观测性排障）。触发词：Run History vs Logs、Result Detail Tracing、Only available for Workflow applications、Last run、线上日志在哪。

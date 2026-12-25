@@ -2509,3 +2509,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★判据：测试 URL 与生产 URL 是两个数据域，不要拿生产入口做联调**——① 测试期用 test URL，避免测试订单/测试消息写进生产日志或触发生产下游；② 切生产前核对已发布 URL，并确认目标触发器已发布；③ 与既有“未发布需监听态”（r1026C）互补：那条管请求进不进日志，本条管请求进的是测试域还是生产域。
 - **★反面**：为图省事直接打生产 webhook 做联调 → 测试数据混入生产记录、真实用户收到测试通知，事后难清理。
 - **提升层**：安全治理（测试/生产隔离）／工具（发布前环境核对）。触发词：test webhook URL、test data separate from production、测试数据隔离、webhook 联调。
+
+## r1601B-1 · 发布 Web App 默认公开：任何拿到 URL 的人都能访问，先限网再分享（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `Web apps are public by default` / `Anyone with the URL can access them` / `To limit web app access to trusted networks`）
+
+- **事实**（Dify Web App Settings .md 原文）：**Web app 默认是公开的**，任何拿到 URL 的人都能访问；要限制访问可配置 IP access control，把访问限制在可信网络。发布前官方检查单明确要求确认访问设置与目标受众匹配。
+- **★判据：未加访问控制的 Web App URL 等同公开能力入口**——① 分享链接前先判断内容/工具是否允许任何持链者使用；内部用途先加 IP 访问限制或改为私有渠道；② 演示/客户应用可用公开链接，但不要在其中挂私密知识库或写操作；③ 发出去前按“链接被转发给陌生人”做最坏假设复核。
+- **★反面**：把内部检索/审批 Web App 链接发群里当“仅内部用”，实际任何拿到 URL 的人都能开。
+- **提升层**：安全治理（发布面访问边界）／工作流（分享前检查单）。触发词：web apps public by default、anyone with the URL、IP access control、web app 公开、分享链接前确认受众。
