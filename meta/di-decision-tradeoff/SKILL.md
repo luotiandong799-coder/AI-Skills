@@ -1,9 +1,9 @@
 ---
 name: di-decision-tradeoff
-description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.50.0
+version: 1.51.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -22,6 +22,7 @@ version: 1.50.0
 | 框架 | 适用 | 输出 |
 |---|---|---|
 | **加权决策矩阵（Pugh）** | 多选项 × 多标准 | 加权总分表 + 推荐 |
+| **等值互换（Even Swaps）** | 少数方案 × 多目标，要逐步解释“赢在哪” | 逐次交换 + 消去目标/方案（不产生总分） |
 | **加权 Pros&Cons** | 快速二元抉择 | 两栏带权重评分 |
 | **Pre-Mortem** | 高风险、需风险压力测试 | 失败模式清单 + 缓解 |
 | **机会成本框架** | 两个都好、二选一 | 得/失/后悔测试 |
@@ -303,3 +304,10 @@ version: 1.50.0
 - 独点2：`ES(α)` 只是平尾特例 `φ(p)=(1/α)1{0≤p≤α}`；VaR 把权重压在单一分位既非可积递减谱又不满足次可加（Artzner 1999 双债 95% VaR 0+0=0 vs 组合 35%）。谱度量额外具备律不变性与共单调可加性；失真度量相干 ⟺ 失真函数凹，此时生成的度量是谱度量（Gzyl & Mayoral）。
 - 独点3：相干性的代价——SRM 与 Gollier–Pratt 风险脆弱性互斥，根源同为次可加性：加入背景风险后 SRM 决策者反而持续增加风险资产配置（JBF S0378426618300268）。⇒ 监管资本口径与个体风险偏好口径不可共用同一个 φ；落地报四件=分位约定与 φ 三条件校验、φ 具体形式、相干性与脆弱性边界、经验分位估计与用途声明。与 r1554A Γ 鲁棒优化/r1615A IGDT/r1459B Ellsberg 分工。
 - 来源标注（2026-12-26）：https://arxiv.org/html/cond-mat/0107190 ；https://aefin.es/wp-content/uploads/2019/02/A15-1_982002.pdf ；https://sciencedirect.com/science/article/pii/S0378426618300268 ；https://en.wikipedia.org/wiki/Coherent_risk_measure ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+
+## r1625A-1 · 等值互换 Even Swaps：交换后果消去目标与方案，逐步可审计（DI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1625A_等值互换.md`）
+- 独点1：Hammond–Keeney–Raiffa 1998：even swap＝某方案在目标 j 让一步、在目标 k 按等价量补回，得到“偏好等价”的改写方案；两个消去器＝支配（某方案全不差且至少一好）与无关（各方案同值）；实用支配（只一项略好、其余全差）可直接淘汰；循环到只剩一个方案，不需数学计算，是富兰克林对照法的推广，且可先做容易的交换、避开最难的。
+- 独点2：原版不先定权重，每次交换即一条可审计的价值判断；MetricGate 式 `Δv_ref=−r·Δv_j` / `V_a=Σ_j r_j·v_aj` 只是可加性成立时的加权近似，直接套权重会退化成加权矩阵并丢掉可审计性；与 AHP/TOPSIS/ELECTRE 先定权再打分分工——even swaps 靠消除缩小表，专治“需要解释为什么赢”的小表（采购/选址/招聘/供应商短名单）。
+- 独点3：行为边界＝路径依赖（交换顺序不同结果可不同、偏差沿路径累积）+ 测量尺效应（全用成本计价→pricing path 偏向低成本；解药是避免用差异大的维度当公共尺，并用另一参考路径复算）；前提＝偏好可补偿、判断自洽、小表、线性尺（难表达边际递减）；硬约束不能进交换列；群体中防策略性表达。落地四件＝后果表、逐次交换日志、支配/无关消除理由、换锚定目标或换顺序的敏感性复核。
+- 来源标注（2026-12-26）：https://cmapspublic3.ihmc.us/rid=1M8N9SH8Y-10JZWNX-19VX/Even%20Swaps.pdf ；https://doi.org/10.1007/978-3-642-57311-8_1 ；https://sa2015.iiasa.ac.at/wp-content/uploads/2015/09/Howard-Raiffa-Session_Hamalainen.pdf ；https://metricgate.com/docs/even-swaps-tradeoff-analysis/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

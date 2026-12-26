@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.44.0
-description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
+version: 2.45.0
+description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
 license: MIT
 metadata:
   layer: meta
@@ -486,15 +486,15 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 ## r1588B · 正文已下沉（全文见 `references/r1588B_领域适应.md` 与 `references/knowledge-base.md` §r1588B；零丢失，保留路由不掉链）
 
 ## r1601C · 正文已下沉（全文见 `references/kb/004.md` 与 `references/knowledge-base.md` §r1601C；零丢失，保留路由不掉链）
-
-## r1621B-1 · 反事实遗憾最小化 CFR：反事实到达概率把全局遗憾分解到信息集局部（AI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1621B_反事实遗憾最小化.md`）
-- 独点1：Zinkevich et al. NIPS 2007 在每个信息集 I 独立做 regret matching；瞬时反事实遗憾 `r_t(I,a)=v_i(σ_{I→a}^t,I)−v_i(σ^t,I)`，更新按**对手到达概率** `π_{−i}^σ(I)` 加权（排除自身 `π_i`，否则重复计数并破坏 telescoping），全局遗憾分解为局部之和 `O(|I_i|√(T|A|))`，每轮一次全树遍历 `O(|Z|)`。
-- 独点2：当前策略 `σ(I,a)=max(R(I,a),0)/Σ_b max(R(I,b),0)`（全零回退均匀，带符号 R 仍存）单轮高度震荡；**收敛的是按自身到达概率 `π_i` 加权累计的平均策略**（排除对手到达概率）。二人零和 `NashConv=Σ_i[BR_i−avg_i]`、`exploitability=NashConv/2`，平均遗憾→0 即 `O(1/√T)`；CFR+ 截断负遗憾经验近线性，MCCFR 采样扩规模。
-- 独点3：解析锚点 RPS 均匀值 0、Kuhn Poker P1 = −1/18（12 个信息集）；20,000 次迭代参考 Kuhn exploitability 0.00163263。落地报四件=信息集划分、到达概率权重方向（更新用 `π_{−i}`、平均用 `π_i`）、当前/平均策略分离、exploitability 与博弈值双验收。与 r1601C 自博弈分工：那条换对手/课程分布，本条是带遗憾上界保证的策略更新算法。
-- 来源标注（2026-12-26）：https://cs.gettysburg.edu/~tneller/papers/talks/maia13cfr.pdf ；https://github.com/zuti666/CFR ；https://www.alankuhnle.com/teaching/f25-631/lecture-slides/module5-cfr/cfr-slides.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
-
+## r1621B-1 · 正文已下沉（全文见 `references/kb/004.md` 与 `references/knowledge-base.md` §r1621B-1；零丢失，保留路由不掉链）
 ## r1623B-1 · 蚁群优化 ACO 与蚁群系统 ACS：信息素双反馈做离散构造优化，ACS 靠伪随机比例规则与局部更新破早熟（AI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1623B_蚁群系统与ACS.md`）
 - 独点1：Maniezzo/Gambardella/de Luigi 章节＋UT Knoxville 讲义：蚂蚁在部分解图上按 `p_ij^k=[τ_ij]^α[η_ij]^β/Σ[τ_il]^α[η_il]^β` 逐步构造解；正反馈＝信息素累积强化好解，负反馈＝蒸发 `τ(t+1)=(1−ρ)τ(t)+Δτ(t)` 防停滞，daemon actions 承担局部搜索等集中动作；蚂蚁数经验 `m=n`（过多强化次优、过少形不成协作）。
 - 独点2：Dorigo & Gambardella ACS（IEEE TEVC 1997, 1(1):53–66）三改造：① 伪随机比例转移 `q≤q₀`（常 0.9）直接取 argmax 利用、否则按 AS 概率探索；② 全局更新只作用于迄今全局最优蚂蚁，拉大最优/最差梯度；③ 构造期局部更新 `τ_ij=ρτ_ij+(1−ρ)τ₀`（`ρ≈0.9`）使已用边吸引力下降并保下界 `τ₀`；MMAS 显式设 `[τ_min,τ_max]`，candidate list 控大规模 TSP 转移开销。
 - 独点3：Auckland 讲义把变体统一为 `S_upd` 选择（AS=本轮全部、IB=迭代最优、ACS/MMAS=迄今全局最优），`F` 须满足 `f(s)<f(s′)⇒F(s)≥F(s′)`。落地报四件=解构造图与 η、`S_upd` 与 `α/β/ρ/q₀`、蒸发/下界与 daemon、与 NEAT(r1615B)/CMA-ES/MAP-Elites(r904B)/自博弈(r1601C) 分工（ACO 专治离散组合构造且靠 stigmergy 间接通信）；前提=基本单元数量足够大、不保证最优。
 - 来源标注（2026-12-26）：https://www.cs.unibo.it/bison/publications/ACO.pdf ；https://web.eecs.utk.edu/~bmaclenn/Classes/420-594-F04/handouts/Lecture-13.pdf ；https://www.cs.auckland.ac.nz/courses/compsci760s2c/lectures/Pat.d/2017.d/760-ant.pdf ；https://baike.baidu.com/item/蚁群系统/20868488 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1625B-1 · 交叉熵方法 CEM：KL 最小化 + 精英样本重拟合，无导数优化的通用两阶段循环（AI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1625B_交叉熵方法CEM.md`）
+- 独点1：Rubinstein 1997 为稀有事件重要采样提出，用 KL/交叉熵度量采样分布与“集中在稀有事件上的分布”的距离；1999/2001 把优化翻成稀有事件估计。主循环两阶段＝按当前分布抽 N 个样本打分 → 取 (1−ρ) 分位阈值 `γ̂_t=S_(⌈(1−ρ)N⌉)` 以上的精英样本做 KL 最小化重拟合（指数族闭式＝精英 MLE）；迭代收敛到退化 Dirac 分布，统一组合/连续/带噪优化。
+- 独点2：工程参数＝平滑 `v̂_t=α·ŵ_t+(1−α)·v̂_{t−1}`（0.4≤α≤0.9，防离散概率 0/1 锁死）；`N=c·k`（节点型 cn、c=5–10；边型 cn²）、ρ≈0.01（n≥100）或 ln(n)/n（n<100）；连续 d=5 轮 γ 不变即停。伯努利族用于组合（max-cut/TSP 例 ρ=0.01、α=0.7、N=10n²），高斯族用于连续；RL 策略搜索＝动作概率作伯努利，迷宫例 N=1000、ρ=0.03、α=0.7，5–10 轮到达目标，不需 Q 值反向传播。
+- 独点3：在模型基 RL 中只当动作序列规划器（PETS/PlaNet；N 500–1000、精英约 10%、迭代 5–10、视界 5–30），MPC 只执行首动并以平移均值暖启动；与 MPPI 分界＝CEM 硬截断等权精英、MPPI 以 `exp(−cost/λ)` 软加权全体；三边界＝样本随视界×维度涨、方差早坍缩（设下界如 `sigma≥1e-3`）、优化器钻学习模型误差（远数据动作加惩罚）；CEM 是通用无导数优化器、非 RL 算法，与 CMA-ES/ACO/SA/BO/MAP-Elites 分工。落地报四件＝分布族、ρ/N、α/停 d、方差下界与对照组。
+- 来源标注（2026-12-26）：https://web.mit.edu/6.454/www/www_fall_2003/gew/CEtutorial.pdf ；https://www.sciencedirect.com/science/chapter/handbook/pii/B9780444538598000035 ；https://robotics.growbotics.ai/zh-Hant/glossary/terms/cross-entropy-method ；https://walkinglabs.github.io/hands-on-world-models/chapters/03-data-and-first-model/04-mpc-and-cem.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

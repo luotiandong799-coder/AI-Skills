@@ -16,3 +16,5 @@
 ## r1602C · 组合预测 Forecast combination：多模型加权与等权基准（正文见 `kb/002.md`；零丢失，保留路由不掉链）
 
 ## r1623C-1 · 动态模式分解 DMD 与精确 DMD：Koopman 谱近似与外推边界（正文见 `references/r1623C_动态模式分解DMD.md`；零丢失，保留路由不掉链）
+
+## r1625C-1 · 霍克斯过程 Hawkes（正文见 `references/r1625C_霍克斯过程Hawkes.md`；零丢失，保留路由不掉链）
