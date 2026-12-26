@@ -68,18 +68,24 @@ def walk_md(root):
 
 
 def staged_md():
+    """取本次暂存的 md。用 -z + core.quotePath=false，否则中文路径会被转成八进制转义，
+    路径校验必然失败、自洽检查会静默失效（2026-12-26 r1620C 实测踩到）。"""
     try:
-        r = subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--name-only", "--diff-filter=ACM"],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run(["git", "-C", ROOT, "-c", "core.quotePath=false",
+                            "diff", "--cached", "--name-only", "-z", "--diff-filter=ACM"],
+                           capture_output=True)
         if r.returncode != 0:
             return None
         out = []
-        for l in r.stdout.split("\n"):
-            l = l.strip().strip('"')
-            if l.endswith(".md"):
-                fp = os.path.join(ROOT, l.replace("/", os.sep))
-                if os.path.isfile(fp):
-                    out.append(fp)
+        for raw in r.stdout.split(b"\0"):
+            if not raw:
+                continue
+            rel = raw.decode("utf-8", "replace")
+            if not rel.endswith(".md"):
+                continue
+            fp = os.path.join(ROOT, rel.replace("/", os.sep))
+            if os.path.isfile(fp):
+                out.append(fp)
         return out
     except Exception:
         return None
