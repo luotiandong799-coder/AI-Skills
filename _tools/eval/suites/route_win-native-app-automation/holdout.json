@@ -1,0 +1,158 @@
+[
+  {
+    "id": "h1",
+    "prompt": "操控我电脑上已经登录好的原生微信窗口，给『文件传输助手』发一条消息：今晚八点开会。中文要走剪贴板粘贴，最后发完按回车并截图验证。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "帮我点击屏幕正中央偏左 120 像素的位置，然后按住鼠标左键拖到右下角，用纯视觉鼠标键盘的方式操作桌面。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "computer-use-windows"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "我的桌面自动化脚本在不同分辨率笔记本上老是找不到按钮，帮我梳理 windows-mcp、pywinauto UIA、OCR 到坐标定位的引擎优先级路由和自适应重识别方案。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "windows-automation"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "用 windows-mcp 打开桌面上的原生 QQ 应用，查找群聊『项目组』，在输入框输入『周报已上传』并发送，过程中截图确认。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "给我一条命令行指令把当前目录下所有 .log 文件压缩打包成 zip，不要图形界面点击。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "powershell-windows-cli"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "明确说好了不用 windows-mcp，指定用 pywinauto 这个 B 类后备方案写一段脚本控制微信电脑版给张三发送 report.pdf 文件。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wechat-desktop-claw-automatic-control"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "电脑上微信电脑版已经登录着，帮我切到微信窗口，搜索联系人『妈妈』，把下面这段祝福文字通过剪贴板粘贴进去并发给她。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "桌面某个老软件窗口里的编辑框控件识别不稳定，帮我用 FlaUI / COM 方式做控件树的属性定位与重识别，别走像素点击。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "windows-automation"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "对全屏画面做视觉识别找到那个『开始游戏』按钮图标，直接鼠标点击它的中心坐标，然后再按两次空格键。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "computer-use-windows"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "用原生 GUI 操控驱动电脑上的钉钉客户端，切到某个工作群查看最近 5 条消息并帮我点开一个文件下载，注意中文输入用剪贴板。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "我想用命令行查看 C 盘剩余磁盘空间，用系统内置 shell 命令怎么做？别操控界面。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "powershell-windows-cli"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "windows-mcp 连接断了用不了，请指定回退到 pywinauto 后备方案操作微信桌面端自动发送这段文字。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wechat-desktop-claw-automatic-control"
+    }
+  }
+]

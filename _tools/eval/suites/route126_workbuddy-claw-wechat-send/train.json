@@ -1,0 +1,162 @@
+[
+  {
+    "id": "t1",
+    "prompt": "定时脚本跑完以后，用微信机器人把结果摘要推送到我自己的微信上提醒我一声",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "帮我打开微信电脑版找到好友小陈，给她发一句「方案已经改好放桌上了」",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "群里一堆未读消息，帮我制定一套判断哪些消息必须回、按每个人语气自动草拟回复的策略",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "smart-message-autoreply"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "以后每天备份任务结束不管成功失败，都通过 Claw 微信机器人给我发条通知",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "用 windows-mcp 在微信里把桌面的报价单 PDF 文件发给客户王总",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "微信机器人推送报超时了，帮我排查一下本地 Claw getupdates 热身和凭证配置是不是有问题",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  },
+  {
+    "id": "t7",
+    "prompt": "windows-mcp 这会儿挂了连不上，指定用 pywinauto 兜底给微信好友发一条文本",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wechat-desktop-claw-automatic-control"
+    }
+  },
+  {
+    "id": "t8",
+    "prompt": "帮我把企业微信里今天的重要通知总结一下，按重要程度排序并帮我回复",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "smart-message-autoreply"
+    }
+  },
+  {
+    "id": "t9",
+    "prompt": "给我自己的微信发条提醒：「十分钟后喝水」，走本地微信机器人通道发就行",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  },
+  {
+    "id": "t10",
+    "prompt": "用电脑微信给前同事发一张我们的聚餐合照过去",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "t11",
+    "prompt": "我想设计一个群消息智能值班助手，自动判断哪些是闲聊不用理、哪些是问我的正经问题再起草回复",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "smart-message-autoreply"
+    }
+  },
+  {
+    "id": "t12",
+    "prompt": "帮我查一下github上仓库的star数量",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "t13",
+    "prompt": "写一个 python 小脚本，让本地 WorkBuddy Claw 机器人往用户微信推一条「构建完成」消息",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  },
+  {
+    "id": "t14",
+    "prompt": "微信窗口现在没激活，帮我操控桌面应用给群里的文件传输助手发一段文字",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "t15",
+    "prompt": "明确指定用 pywinauto 调微信桌面端把这份报告 docx 发给指定联系人",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wechat-desktop-claw-automatic-control"
+    }
+  },
+  {
+    "id": "t16",
+    "prompt": "通过 weixinClawBot 通道给我的微信推一条今晚八点开会的提醒文本",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  }
+]

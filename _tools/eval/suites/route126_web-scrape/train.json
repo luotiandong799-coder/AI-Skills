@@ -1,0 +1,162 @@
+[
+  {
+    "id": "t1",
+    "prompt": "帮我把 https://example.com/news 这个公开页面的正文抓下来存成 Markdown 文件，去干净导航栏",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "这个电商网站要我扫码登录进去才能看到订单列表，帮我自动点登录然后截图翻页采集订单",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "把 https://blog.example.org/post/123 这篇公开博客转成纯文本，只要正文段落",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "帮我调研一下小红书最近一个月关于露营装备的热门讨论和达人观点，做个全网趋势总结",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "批量抓这五十个公开产品详情页 URL，把标题、价格和库存三个字段提取成 JSON 表",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "公司内网系统有滑块验证码，需要我登录后进入报表页下载本月 Excel，帮我操作网页完成",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "t7",
+    "prompt": "给我抓一下维基百科某个词条的纯文本内容，只要静态网页就能读到",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "t8",
+    "prompt": "把这个公开榜单网页里的前一百名名称和分数抠出来，整理成 CSV 用的 JSON",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "t9",
+    "prompt": "我想找最近一周 X（推特）上大家怎么评价某个新模型，帮我搜社媒和全网最新风向",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "t10",
+    "prompt": "网页打开后是空的，必须点击「加载更多」按钮三次才会出现数据，帮我用浏览器点完再拿内容",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "t11",
+    "prompt": "帮我写一个脚本把指定十个新闻 URL 批量下载并清洗成干净的 Markdown 存档",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "t12",
+    "prompt": "给我讲讲番茄炒蛋怎么做最好吃，不用查资料",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t13",
+    "prompt": "目标站点有付费墙，得用我的会员账号登录后才能读全文，帮我进去把文章存下来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "t14",
+    "prompt": "把这批公开政府公告页面的标题、发布日期、正文提取出来，存成结构化 JSON",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "t15",
+    "prompt": "帮我搜一下 GitHub 上某个仓库最近的 release 说明和 issue 讨论热度",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "t16",
+    "prompt": "下载 https://example.edu/paper.html 页面正文，输出 html 格式保留表格标签",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "v1",
+    "prompt": "请把 https://example.com/a 和 /b 两个公开网页抓下来清洗成 Markdown，不要图片链接",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "需要登录我的账号并点掉验证码才能看到的后台数据页，帮我用真实浏览器自动化采集",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "帮我抓取这 30 个公开博客链接的正文和作者字段，批量输出结构化 JSON",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "查一下抖音和 B 站上最近关于某个话题都在讨论什么，做跨平台社媒调研",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "v5",
+    "prompt": "把 https://example.com/doc 这个无需登录的静态网页内容读出来转成纯文本",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "v6",
+    "prompt": "帮我在已登录的网页邮箱里点开第三封邮件并截图",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "v7",
+    "prompt": "采集一批公开商品列表页的链接和价格，输出干净表格数据",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "v8",
+    "prompt": "最近微博热搜上大家对某电影的口碑如何？帮我做全网热度调研",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  }
+]

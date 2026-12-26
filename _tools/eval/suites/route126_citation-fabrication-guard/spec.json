@@ -1,0 +1,510 @@
+{
+  "mode": "routing",
+  "max_tokens": 800,
+  "catalog": [
+    {
+      "name": "agent-guild",
+      "description": "管理本机多 AI 共享身份、规则、长期记忆与跨成员交接（纯本地 Markdown/JSON）。适用：用户问「我是谁/记得吗/上次聊到哪/帮我记住」，或执行跨 agent 交接、收件箱读写与归档。不适用：单技能写法体检（转 wb-skill-authoring）或记忆容量压缩治理（转 mi-memory）。"
+    },
+    {
+      "name": "ai-input-enhancement",
+      "description": "定义统一 AI 信息入口、外部输入归一化、价值判断与 Skill 路由的元层原则。适用：梳理 WeChatBridge/统一输入架构、设计信息进 AI 的分流规则或新增输入能力前判重。不适用：直接执行具体网页抓取（转 web-scrape）或消息自动回复（转 smart-message-autoreply）。"
+    },
+    {
+      "name": "grill-me",
+      "description": "动手前先做对抗式拷问，沿决策树挖出依赖、边界、隐藏假设与验收标准（每问附推荐答法）。适用：用户说「grill me/拷问一下/先挑毛病/先别写先问/审审方案」或需求未对齐。不适用：索要现成提示词模板（转 prompt-library-40）或经典决策研判（转 distill-cat）。"
+    },
+    {
+      "name": "prompt-library-40",
+      "description": "提供 7 大类 40+ 条工程化 AI 提示词模板（写作/策略/开发/生产力/数据/沟通/结构化思考）。适用：用户明确索要 prompt 模板、话术参考或要求按结构化指令重写提示词。不适用：用户直接让 AI 完成创作或回答（直接作答）或先拷问方案（转 grill-me）。"
+    },
+    {
+      "name": "ci-context",
+      "description": "管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。"
+    },
+    {
+      "name": "wb-context-compressor",
+      "description": "聚焦输入侧上下文（源材料→模型）：摘要长日志/大文档/长输出且保留关键错误、数据与步骤，窗口将满时四步降级。适用：长命令输出、大文件或历史对话需压缩注入。不适用：输出侧压废话（转 wb-max-token-saver）或 DSH 会话成本审计（转 session-context-audit）。"
+    },
+    {
+      "name": "wb-flow-automation",
+      "description": "指导 n8n/Make/Pipedream/Activepieces/Dify 等事件驱动工作流的可靠搭建、报错排查、并发队列与迁移。适用：搭定时/webhook 自动化、配置限流与错误工作流、拆分或迁移低代码流程。不适用：本地多步代码规约（转 wb-spec-driven）或定时投递状态审计（转 automation-delivery-contract）。"
+    },
+    {
+      "name": "wb-max-token-saver",
+      "description": "压缩输出侧冗余（模型→用户）：答案优先、去套话、工具摘要只留要点且交付不缩水（触发词 caveman mode/省 token/别唠叨）。适用：每轮默认回复，高危确认或澄清时临时恢复完整句式。不适用：输入侧大材料压缩（转 wb-context-compressor）或需详写的技术文档/论文。"
+    },
+    {
+      "name": "wb-ponytail",
+      "description": "编码前按 YAGNI 决策阶梯收敛实现：真需要吗→已有方案→标准库/原生→已装依赖→最简代码。适用：写代码、加特性、修 bug 涉编码改动时自动应用。不适用：非代码写作/调研，或视觉生图与前端设计（转 wb-visual-gen）。"
+    },
+    {
+      "name": "wb-storage-audit",
+      "description": "只读扫描磁盘空间并按绿（可清）/黄（人工判）/红（勿手删）三灯分级，确认后才清理并标注估算值。适用：磁盘/C 盘满了、空间不够、查占用大户或清理空间。不适用：按文件内容查重复（转 local-file-dedup）或按语义归档目录（转 file-semantic-filing）。"
+    },
+    {
+      "name": "agent-capability-assembly",
+      "description": "规范给 agent 装配「指令 + 知识 + 工具」：指令写行为与检索触发句、活数据进表常量进文件、工具细粒度且参数三态。适用：配置知识库与工具、划分指令/知识边界或排查工具未留痕/知识不被查。不适用：写单个 SKILL.md 文本（转 wb-skill-authoring）或搭建 MCP 服务端（转 mcp-builder）。"
+    },
+    {
+      "name": "agent-event-wiring",
+      "description": "把轮询 Agent 状态改为监听生命周期事件，遵循稳定业务 id、作用域隔离、监听器遏制与可重放契约。适用：实现「等空闲再动/每轮结束回调/监听会话变化」等接线逻辑。不适用：低代码平台 webhook 工作流（转 wb-flow-automation）或普通 bug 调试（转 wb-debug-loop）。"
+    },
+    {
+      "name": "data-insight-analysis",
+      "description": "将 CSV/TSV/JSON/SQL/SQLite/DuckDB 原始数据按五阶段（口径→探查→指标→图表→报告）产出含异常检测与同环比的 Markdown 报告。适用：数据分析、画像、算指标、TopN、IQR/z-score。不适用：交付 .xlsx 公式工作簿（转 wb-xlsx-delivery）或对照实验设计（转 wb-experiment-design）。"
+    },
+    {
+      "name": "distill-cat",
+      "description": "蒸馏材料为可调用资产：A 经典/书籍→决策与问题解决框架（毛选与十部经典交叉研判）；B 工作/经验/会议→可安装技能包。适用：拆书提炼方法论、重要决策研判或经验转 skill。不适用：把长视频/播客/课程拆成原子技能群（转 cangjie-skill）。"
+    },
+    {
+      "name": "ei-reliability",
+      "description": "设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。"
+    },
+    {
+      "name": "execution-intelligence",
+      "description": "按被动调用规范使用 _tools/execution_intelligence.py 做 EDG 依赖规划、Guard 风险门禁、GDR 复用与 CCS 验收证书。适用：多步骤/依赖/批量改动/部署/条件分支或需执行证明的任务（含契约/属性测试与耐久重放）。不适用：简单单步问答或崩溃补偿设计（转 ei-reliability）。"
+    },
+    {
+      "name": "improve-codebase-architecture",
+      "description": "扫描代码库识别浅模块并提出深化重构候选，输出含 Mermaid 的可视化 HTML 架构报告。适用：提升代码可测试性与 AI 可导航性、排查模块化摩擦。不适用：单次 PR/diff 严厉审查（转 wb-code-review）或通用项目汇报页（转 visual-report-html）。"
+    },
+    {
+      "name": "multimodal-intelligence",
+      "description": "协同 Vision（画面语义/布局/故障）与 OCR（精确文字/表格提取）理解截图、照片、扫描件与带图 PDF。适用：识别界面、判断故障图、读票据表格或 OCR 评测。不适用：AI 生图/改图（转 wb-visual-gen）或音视频转写（转 pi-audio）。"
+    },
+    {
+      "name": "pi-perception",
+      "description": "把控真实环境感知与多模态管线：防桌面路径虚拟化、媒体理解预算三件套、MIME 优先序与说话人分离 DER/JER 评测。适用：需先核实真实桌面/环境再动手，或做感知评测设计。不适用：单张截图/PDF 看懂读字（转 multimodal-intelligence）或具体 GUI 点击（转 computer-use-windows）。"
+    },
+    {
+      "name": "to-tickets",
+      "description": "将方案、规格或对话拆解为带阻塞边的 tracer-bullet 垂直切片工单，支持多 agent 并行读写标注与输入契约对齐。适用：大目标拆票、定依赖并落盘工单。不适用：单线程编码前的需求规约（转 wb-spec-driven）或运行时直接派子代理（转 wb-subagent-delegation）。"
+    },
+    {
+      "name": "vi-fact-verification",
+      "description": "核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。"
+    },
+    {
+      "name": "wb-agent-evaluation",
+      "description": "评估 Agent 执行过程与整体质量：Trace 可观测性、工具选择复盘、LLM-as-a-Judge 裁判与指标体系设计。适用：复盘一次执行、查无效步骤/未验结论或设计评测基准。不适用：仅验收单个生成文件对不对（转 wb-artifact-verification）或配置漂移体检（转 wb-harness-audit）。"
+    },
+    {
+      "name": "wb-agent-native-cli",
+      "description": "把需反复点击的纯 GUI 软件封装为 agent 友好 CLI（7 阶段流水线、真软件验收、同源生成 SKILL.md）。适用：桌面软件高频操作且视觉自动化慢脆、需命令行入口。不适用：一次性点两下的操作（直接 GUI）或已有官方 API/CLI 的软件。"
+    },
+    {
+      "name": "wb-artifact-verification",
+      "description": "用三条独立证据源与故障注入验证生成物（代码/脚本/文件）确实可用且验证器能检出错误，严禁有副作用验证。适用：check 生成结果、确认脚本能跑、验证改动通过。不适用：核实文案/数据来源真伪（转 vi-fact-verification）或仅做 PR 风格评审（转 wb-code-review）。"
+    },
+    {
+      "name": "wb-code-review",
+      "description": "对 PR/diff 执行优先级化的严厉代码审查：找结构简化（code judo）、拦文件跨 1k 行与临时分支扩散，输出推定阻断项。适用：审查改动、深度代码质量审计或判能否合入。不适用：生成发布说明（转 wb-release-maintain）或验证构建产物能跑（转 wb-artifact-verification）。"
+    },
+    {
+      "name": "wb-debug-loop",
+      "description": "按「复现→最小化→假设→观测→修复→回归」纪律定位 bug、报错、性能回归、内存泄漏与静默失败根因。适用：崩溃/白屏/500/超时/卡顿/stack trace 排障。不适用：写码前需求规约（转 wb-spec-driven）或批量任务零省略执行（转 wb-execute-discipline）。"
+    },
+    {
+      "name": "wb-doc-file-intel",
+      "description": "识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页等文件类型并路由至对应解析、转换、整理或生成技能。适用：接收混合文件、批量解析提取或不确定用哪个文件工具。不适用：直接重做已有专用工具覆盖的单格式任务（直接走对应技能）。"
+    },
+    {
+      "name": "wb-execute-discipline",
+      "description": "约束多目标批处理的零省略执行与失败攻坚：逐项实跑禁静默跳过，失败换路径，≥2 次必先根因诊断。适用：用户点名一批站点/文件/清单要求「全部完成」或遇超时被拦报错。不适用：简单单步问答或常规需求澄清（转 wb-spec-driven）。"
+    },
+    {
+      "name": "wb-harness-audit",
+      "description": "对 Agent harness、技能库与工具面做可版本化体检：五维 readiness 评分、审计指纹、漂移检测与相似度匹配。适用：升级前后对比、决定 CLI 还是 MCP 或季度体检。不适用：单次任务报错排障（转 wb-debug-loop）或单技能写法评审（转 wb-skill-authoring）。"
+    },
+    {
+      "name": "wb-instruction-prior",
+      "description": "执行前审计转发指令、模板或规则条文：查是否缺被处理正文、有无空占位符/冲突/不可验目标，冲突先停。适用：收到长规则/备忘/多 agent 任务书/交接包先审再动。不适用：明确无缺件的普通执行请求或直接拷问新点子（转 grill-me）。"
+    },
+    {
+      "name": "wb-job-search",
+      "description": "管理个人求职投递全流程：岗位先评分、要求标来源、材料可追溯、投递前验活、只填不代提交并复盘漏斗。适用：求职规划、ATS 版本、cover letter、面试准备与 offer 比较。不适用：仅润色现有简历正文（转 resume-ai-help）或仅做单份 JD 打分（转 career-ops-resume）。"
+    },
+    {
+      "name": "wb-questionnaire",
+      "description": "把个人答不了的决定做成异步/面谈问卷：只访谈「发给谁、要拿回什么」，按重要性排序、一题一想、允许不知道。适用：向学长/供应商/同事/客户取事实或列访谈提纲。不适用：定量问卷样本统计（转 wb-experiment-design）或内部需求澄清（转 wb-spec-driven）。"
+    },
+    {
+      "name": "wb-release-maintain",
+      "description": "梳理代码 diff 提炼用户可读的 Changelog/Release Notes，并评估依赖升级的破坏面与遗漏变更。适用：写更新说明、发版清单、依赖升级风险评估。不适用：日常 git 提交流程或本地 .git 损坏恢复（转 git-repo-recovery）。"
+    },
+    {
+      "name": "wb-review-gate",
+      "description": "执行交付前独立评审门与改动视图契约：空工作区无工具评审、超时按阶段点名、无改动不产工件、多文件先出汇总卡。适用：给产出做独立复核、生成差异/patch 报告或查评审超时。不适用：常规代码风格审查（转 wb-code-review）。"
+    },
+    {
+      "name": "wb-skill-authoring",
+      "description": "编写、体检、重构与评测已有 Skill：触发词与 description 质量、三分目录拆分、跨工具迁移、安全/接线与盲测。适用：新建/改写/审计/去重/排查触发失败的技能。不适用：从零蒸馏书籍长视频（转 cangjie-skill）或引用安全专项扫描（转 skills-security-check）。"
+    },
+    {
+      "name": "wb-skill-sync",
+      "description": "治理技能从外部源（GitHub 仓库/目录）同步进运行时的生命周期：审过才升版、线上钉旧版、源再变整批不应用、解绑不可逆。适用：批量导入技能、审上游更新或排「上游改了线上未变」。不适用：本机写单个 SKILL.md（转 wb-skill-authoring）。"
+    },
+    {
+      "name": "wb-spec-driven",
+      "description": "对 3 步以上实现或跨会话改造先立规约（constitution + spec 含验收与范围外），澄清缺口后再执行交付。适用：复杂编码/重构/多步工程任务。不适用：1-2 步简单修改（直接做）或纯头脑风暴追问（转 grill-me）。"
+    },
+    {
+      "name": "wb-subagent-delegation",
+      "description": "判定任务是否真能并行提效并规范子 Agent 委派：主代理定边界分工与冲突汇总，子代理交结构化结果。适用：明确可拆并行的多任务、多 Agent 协作或 A2A 委派。不适用：单线快速任务（主代理直接做）或静态拆工单（转 to-tickets）。"
+    },
+    {
+      "name": "wb-tdd",
+      "description": "执行红→绿测试先行循环：先定公开接口测试缝（seam），一次一个垂直切片写行为测试，拒绝实现耦合与全量横切。适用：新功能/修 bug 要求先写失败测试或 TDD/集成测试。不适用：无代码任务或仅做已有 diff 评审（转 wb-code-review）。"
+    },
+    {
+      "name": "wb-teaching",
+      "description": "以跨会话状态工作区教新技能/概念：使命锚定、ADR 学习记录、检索练习与自包含课时课件。适用：用户说「教我/讲解/入门/带我学/规划学习路径/出练习」。不适用：一次性事实简答（直接回答）或给 AI 沉淀技能（转 agent-evolution）。"
+    },
+    {
+      "name": "wb-ui-visual-qa",
+      "description": "打开网页截图做桌面/移动端双端视觉检查与回归，定位布局错位、样式溢出与文案缺陷。适用：验收页面长什么样、对比改动前后截图或视觉 QA。不适用：抓取网页正文数据（转 web-scrape）或功能路径测试（转 browser-automation）。"
+    },
+    {
+      "name": "wb-workspace-architecture",
+      "description": "将重复性知识工作设计为「文件夹即架构」的可解释工作区，含冷启动走查与迁移前引用审计。适用：搭第二大脑、上下文地图、整理研究包或重构资料库给 Agent 接手。不适用：磁盘空间清理（转 wb-storage-audit）或普通目录按内容归档（转 file-semantic-filing）。"
+    },
+    {
+      "name": "wb-xlsx-delivery",
+      "description": "生成、改写与验收本地 .xlsx/.xlsm/.csv：强制公式重算验值、兼容白名单禁用溢出函数、保护 VBA 与合并锚点。适用：做表、改 Excel、加公式、财务模型或 CSV 转 xlsx。不适用：在线表格或纯数据分析不出表格文件（转 data-insight-analysis）。"
+    },
+    {
+      "name": "image-processor",
+      "description": "在本地离线对图片做确定性编辑：压缩、缩放、转格式、裁剪、旋转、镜像、灰度、水印与圆角。适用：常规图片批处理且不依赖云端。不适用：AI 生成/重绘图片（转 wb-visual-gen）或图片转可编辑 PPTX（转 image-to-editable-pptx）。"
+    },
+    {
+      "name": "image-to-editable-pptx",
+      "description": "将图片、截图、流程图或论文插图重建为元素级可编辑 PowerPoint（.pptx：原生文本/形状/连接线+独立素材）。适用：图片可编辑化、论文插图转 PPT 或无 Visio 时做可编辑图。不适用：批量数据汇报 PPT（转 wb-ppt-production）或真 .vsdx（转 visio-image-rebuilder）。"
+    },
+    {
+      "name": "pi-audio",
+      "description": "处理音频/语音感知：ASR 选型转写、长音频分段、VAD 防幻觉、说话人分离、时间戳对齐与 SRT/VTT 字幕及波束成形。适用：录音/会议/播客转文字、分人标注、TTS 或音频事件识别。不适用：纯音视频转码剪辑/抽帧（转 rg-ffmpeg-tools）。"
+    },
+    {
+      "name": "rg-ffmpeg-tools",
+      "description": "调用本地内置 ripgrep 高速搜文本与 ffmpeg/ffprobe/ffplay 离线处理音视频（转码/抽帧/截取/合并/查元数据）。适用：大目录检索或音视频格式处理。不适用：语音转文字与说话人分离（转 pi-audio）或社媒短链抓视频（转 wb-media-forensics）。"
+    },
+    {
+      "name": "scientific-figure-plotting",
+      "description": "仅用本机 Python（matplotlib+numpy+Pillow+标准库）绘制期刊科研图与分级设色专题地图（choropleth），含环境校验、色盲安全配色与反读验收。适用：论文配图、误差棒/箱线/热图/光谱、GeoJSON/SHP 专题图。不适用：流程/架构图（转 visio-image-rebuilder 或 image-to-editable-pptx）。"
+    },
+    {
+      "name": "visio-image-rebuilder",
+      "description": "规划、生成、复刻与重绘可编辑 Microsoft Visio（.vsdx）科研流程图与架构图，支持 JSON spec 离线校验（--dry-run）与多格式导出（已合并原 auto-visio-helper）。适用：自然语言画技术路线图、截图复刻 .vsdx 或样式迁移。不适用：本机无 Visio 需直接出可编辑图（转 image-to-editable-pptx）。"
+    },
+    {
+      "name": "wb-media-forensics",
+      "description": "解析抖音/快手/B站/小红书/视频号等反爬短链并本地抽帧拼图，多模态读画面提取口播与工具线索（画面优先于字幕与标题）。适用：看视频讲了什么、无字幕接口或取证分享链接。不适用：纯本地已有音频转写（转 pi-audio）或静态公开网页抓取（转 web-scrape）。"
+    },
+    {
+      "name": "wb-ppt-production",
+      "description": "通过 Windows + WPS/Office COM 按模板与 JSON 批量生成数据驱动型 PPTX/PDF（母版/图表/构建三分离）。适用：9-15 页汇报、答辩、院校/机构介绍等固定版式批量出稿。不适用：单张图片转可编辑 PPT（转 image-to-editable-pptx）或纯 HTML 报告（转 visual-report-html）。"
+    },
+    {
+      "name": "wb-visual-gen",
+      "description": "端到端执行生成类视觉任务（AI 生图/改图/视频/3D/网页前端）：先定验收标准、写 prompt、定向迭代，含反 AI 味 UI 设计基线。适用：做海报/概念图/生图/生视频/网页审美纠偏。不适用：确定性本地裁剪压缩（转 image-processor）或科研数据图（转 scientific-figure-plotting）。"
+    },
+    {
+      "name": "agent-evolution",
+      "description": "把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。"
+    },
+    {
+      "name": "di-decision-tradeoff",
+      "description": "面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。"
+    },
+    {
+      "name": "doc-for-agents",
+      "description": "按「会被切片检索、只取一节、只引一句」原则写 agent 友好文档：分块键、每节自包含、范围声明随层级、H1 后一句直答与双态示例。适用：写/改 SKILL.md、README、KB 或排「AI 读错引错一句」。不适用：一般人类叙事写作（转 wb-doc-writing）。"
+    },
+    {
+      "name": "knowledge-governance",
+      "description": "统一治理记忆与技能库的膨胀、混层与重复：六层判据、保留/合并/压缩/外置/归档五动作与安全护栏。适用：周期体检记忆超限、清理技能重叠与漂移（删除合并需授权）。不适用：单篇文档改写（转 doc-for-agents）或引用安全审计（转 skills-security-check）。"
+    },
+    {
+      "name": "mi-memory",
+      "description": "治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。"
+    },
+    {
+      "name": "pdi-forecasting",
+      "description": "估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD/Hawkes）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。"
+    },
+    {
+      "name": "personal-ai-employees",
+      "description": "将用户目标分派给 8 个专职 AI 员工岗（战略/供应链/职业/销售/学习/信息/自动化/知识管理），按五步协议调度现有技能。适用：用户提到 AI 员工、AI 团队或按岗位分派综合任务。不适用：已明确命中单一专业技能的任务（直接调用该技能）。"
+    },
+    {
+      "name": "personal-ai-os",
+      "description": "Personal AI OS 总控规则与九大模块路由，定义前置检查、三级权限（L0/L1/L2）、执行预算、停止条件、幂等回滚与收尾清理。适用：操作电脑/软件、装卸 Skill 或 MCP、系统维护与自主执行收尾。不适用：纯概念闲聊或单一领域专业写作（直接走目标技能）。"
+    },
+    {
+      "name": "ri-retrospective",
+      "description": "在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。"
+    },
+    {
+      "name": "shendeng-psychology",
+      "description": "基于「神灯·听心格爱」做日常心理困扰引导与用户洞察（五层觉察→22 公式→微小行动），遇自伤/抑郁/危机立即转专业。适用：内耗/焦虑/拖延/亲子或职场情绪，及文案共鸣/用户不买洞察。不适用：临床诊断治疗（转医疗）或纯简历/邮件改写。"
+    },
+    {
+      "name": "skill-hardline-and-curator",
+      "description": "核查技能发布硬线（60 字索引描述、原生工具命名、平台门控对齐 import、脚本三分目录）与自动清理/pin 边界。适用：发新技能、评审技能 PR 或配置自动生命周期。不适用：安装前第三方安全扫描（转 skills-security-check）或单文件正文写作（转 wb-skill-authoring）。"
+    },
+    {
+      "name": "thinking-model-router",
+      "description": "不确定用哪个思维框架或需多视角压测时，按 5 维评分门从 28 张模型卡（第一性原理/红队/TOCs/OODA/TRIZ 等）选 0–3 个组合并设证伪线。适用：防堆框架表演与选模型。不适用：LLM 模型/网关切换或直接做因果检验（转 ti-critical-reasoning）。"
+    },
+    {
+      "name": "ti-critical-reasoning",
+      "description": "执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。"
+    },
+    {
+      "name": "agent-reach",
+      "description": "路由 14 个互联网渠道与社媒平台检索（小红书/X/B站/Reddit/FB/IG/V2EX/LinkedIn/YouTube/GitHub 代码/小宇宙/雪球/RSS）。适用：全网调研、查大家怎么评价或抓指定平台内容。不适用：普通公开 URL 抓正文（转 web-scrape）或需登录态点击操作（转 browser-automation）。"
+    },
+    {
+      "name": "bailian-mcp",
+      "description": "直连调用并排障阿里云百炼（Bailian/DashScope）托管 MCP（联网搜索增强/网页解析/代码解释器/生图/TTS）。适用：内置搜索报 402 需切通道、批量打额度或接入配置。不适用：自建本地 MCP 服务器（转 mcp-builder）或登录态网页操作（转 browser-automation）。"
+    },
+    {
+      "name": "citation-fabrication-guard",
+      "description": "把 AI 给出的每条参考文献先按「未核实草稿」处理，逐项过四核对（存在/题录/DOI/内容对齐）全过才准入正文。适用：核实引用、排查假文献/编造 DOI 或综述引用可疑。不适用：知网批量检索下载（转 cnki-researcher）或单篇全文精读（转 paper-close-reading）。"
+    },
+    {
+      "name": "cnki-researcher",
+      "description": "执行中国知网（CNKI）检索、筛选、精读、下载、证据表、BibTeX 导出与断点续传全流程（已合并原 11 个 cnki-* 子技能）。适用：查知网/CNKI、高级检索、期刊浏览、翻页解析、PDF 下载、筛选与引用导出。不适用：单篇深度批判精读（转 paper-close-reading）或引用真伪核验（转 citation-fabrication-guard）。"
+    },
+    {
+      "name": "ki-knowledge-graph",
+      "description": "基于 GraphRAG（实体关系抽取→Leiden 社区→分层摘要）与 LightRAG 构建多文档知识图谱并做多跳问答与全局归纳。适用：大规模语料关系推理、跨文档主题综合或选型图谱 vs 向量。不适用：单点事实或模糊查文件（转 local-semantic-search）。"
+    },
+    {
+      "name": "last30days-cn",
+      "description": "调研微博/小红书/B站/知乎/抖音/微信/百度/头条近 30 天中文平台讨论与趋势，产出 Markdown/JSON/瑞士风 HTML 报告。适用：中文舆论近况、热点追踪与公开证据汇编。不适用：单 URL 静态抓正文（转 web-scrape）或学术文献检索（转 cnki-researcher）。"
+    },
+    {
+      "name": "local-semantic-search",
+      "description": "在本机按语义意图检索文件、PDF、笔记、历史记录与图文关联（本地向量模型离线可跑）。适用：按意思搜我的资料、找之前某文档或跨目录关联检索。不适用：精确文件名/正则检索（用原生 Glob/Grep）或联网全网搜索（转 agent-reach）。"
+    },
+    {
+      "name": "paper-close-reading",
+      "description": "以读者视角对单篇学术论文做批判性精读：锁定模式与材料上限，产出溯源三态 D-卡、证据对齐 C-卡与含放弃条件的 A-卡，并用脚本验链接孤儿。适用：精读/逐图逐表分析论文或找研究缺口。不适用：多篇检索筛选（转 cnki-researcher）或正式审稿裁决。"
+    },
+    {
+      "name": "user-centric-research",
+      "description": "【按需触发】从真实需求出发搜市面现有工具/库/服务/社区讨论再决定是否自研，防重复造轮子。适用：用户明确要求市场调研、选型对比、找现成方案或评估自研必要性。不适用：已知方案的常规执行、简单问答或单篇论文精读（转 paper-close-reading）。"
+    },
+    {
+      "name": "wb-experiment-design",
+      "description": "设计对照实验与 A/B 测试的可行性：先定基线与 MDE，再算样本量、时长、多变体校正与提前偷看代价。适用：评估改动值不值得测、要跑多久、样本够不够。不适用：纯统计推导教学或非随机观测数据的因果推断（转 ti-critical-reasoning）。"
+    },
+    {
+      "name": "wb-hv-research",
+      "description": "用横纵分析法做对象/产品/公司/行业深度研究：三路并行取证、纵向五要件、横向竞品三场景与交汇五问。适用：行业深度报告、竞品分析、它为何起来与值不值得跟。不适用：工具选型防造轮子（转 user-centric-research）或单篇论文精读（转 paper-close-reading）。"
+    },
+    {
+      "name": "web-scrape",
+      "description": "抓取公开网页并清洗为 Markdown、纯文本、HTML 或结构化 JSON，支持列表字段提取与批量采集。适用：读取/抓下指定 URL 或公开站点内容。不适用：需登录/付费墙/验证码页面（转 browser-automation）或社媒平台全网调研（转 agent-reach）。"
+    },
+    {
+      "name": "automation-delivery-contract",
+      "description": "规范定时/后台任务的投递状态契约（Delivered/Not delivered/Unknown/None 四态），含空结果抑制、Unknown 禁重放与会话归属。适用：排查任务跑了没收到/发重两份，或设计自动报告/告警投递。不适用：低代码平台编排（转 wb-flow-automation）。"
+    },
+    {
+      "name": "browser-automation",
+      "description": "浏览器与网页自动化统一路由：内置 agent-browser → 持久登录 profile → 反检测脚本 → bsk 真实登录桥接 → 云端代理。适用：打开网页、填表、测试站点、登录复用或处理反爬。不适用：无登录静态抓取（转 web-scrape）或纯 bsk 源码构建排障（转 bsk-drive-logged-in-browser）。"
+    },
+    {
+      "name": "bsk-drive-logged-in-browser",
+      "description": "用 bsk（BrowserSkill）驱动用户已登录的 Chromium 浏览器完成实操，并含 WXT 扩展源码构建与 daemon/52800 排障（已合并原 bsk-local-build-and-connect）。适用：操作已登录网页、固定标签或修 bsk 掉线/缺 html。不适用：通用无登录抓网页（转 web-scrape）。"
+    },
+    {
+      "name": "computer-use-windows",
+      "description": "执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。"
+    },
+    {
+      "name": "credential-scoping",
+      "description": "规范令牌/API key 的作用域与释放：按目的地一次性释放、条件撤销、登出影响核对、缓存键剥离客户端元数据。适用：处理登录态、OAuth/API key、排查登出后仍请求或串账号旧 token。不适用：单份技能静态安全扫描（转 skills-security-check）。"
+    },
+    {
+      "name": "edge-pwa-shortcut",
+      "description": "用脚本把任意网站做成 Edge 独立窗口 App（--app= 加独立 user-data-dir 避单实例吞并，Python+pywin32 建 .lnk）。适用：批量给网站建桌面/开始菜单独立图标。不适用：需要原生商店版通知/自启开关的正式安装（直接用 Edge 菜单安装）。"
+    },
+    {
+      "name": "file-semantic-filing",
+      "description": "按内容与用途只读盘点本地目录（桌面/下载/资料夹）并出归档方案，用户确认后分批移动且生成可回滚 manifest。适用：整理乱文件夹、按内容归类收拾桌面。不适用：内容级重复文件清理（转 local-file-dedup）或磁盘大缓存扫描（转 wb-storage-audit）。"
+    },
+    {
+      "name": "gateway-hardening",
+      "description": "加固自建/自托管 AI 网关、文档服务与本地 API：最小暴露面、限流边界、硬体积上限、哈希存令牌与安全 Cookie/CSP/HSTS。适用：部署对外/本地 API 服务做安全评审或排截断/代理 IP 误判。不适用：本地技能文件审计（转 skills-security-check）。"
+    },
+    {
+      "name": "git-repo-recovery",
+      "description": "对损坏的本地 .git 做只读取证（reflog 线索）、区分 refs 丢失与 pack 损毁、保工作树重建及历史敏感文件清除审计。适用：fatal: not a git repository 或 fsck 报 pack 损毁。不适用：GitHub 网络连不上/push 超时（转 github-ssh-over-443）。"
+    },
+    {
+      "name": "github",
+      "description": "通过 gh CLI 操作 GitHub 仓库：管理 issue、PR、CI workflow run、API 查询与代码搜索。适用：查 PR/Issue/CI 状态、调 gh api 或仓内搜代码。不适用：解决 GitHub HTTPS 被墙/推送超时（转 github-ssh-over-443）或本地 .git 损毁（转 git-repo-recovery）。"
+    },
+    {
+      "name": "github-ssh-over-443",
+      "description": "用 SSH over 443（ssh.github.com:443）绕过 TLS SNI 阻断并诊断网络被封 vs 认证失败。适用：GitHub 连不上、git push 超时或 raw/HTTPS 阻断。不适用：网络畅通时的正常 gh CLI 操作（转 github）或本地 .git 损坏（转 git-repo-recovery）。"
+    },
+    {
+      "name": "harness-decision-reuse",
+      "description": "把已结算的动作、参数与结论固化为决策图实现决策复用，仅遇新语义才重推理。适用：token 消耗高、同一资料反复读或长任务harness 瘦身。不适用：单次回复去废话（转 wb-max-token-saver）或 EDG 证书执行框架（转 execution-intelligence）。"
+    },
+    {
+      "name": "local-file-dedup",
+      "description": "对本地目录（尤微信/QQ 附件）做 size 预筛 + MD5 内容级查重，排除危险类型、确认后送回收站并验 $I 元数据。适用：找重复文件、清理重复附件。不适用：按内容语义归类移动（转 file-semantic-filing）或全盘大文件审计（转 wb-storage-audit）。"
+    },
+    {
+      "name": "mcp-builder",
+      "description": "用 Python（FastMCP）或 Node/TS（MCP SDK）设计与构建高质量 MCP Server，含工具粒度、错误处理与渐进发现。适用：新建、重构、测试自建 MCP 服务。不适用：仅直连现成百炼托管 MCP（转 bailian-mcp）或本地工具管线治理（转 wb-tool-governance）。"
+    },
+    {
+      "name": "plugin-market-triage",
+      "description": "对 DSH/社区插件市场条目按危险能力（shell/network/credentials/env/dynamic-code）评级并识别可本地 skill 化替代项。适用：问「插件市场有什么/这插件能装吗/要不要装」。不适用：已下载本地技能包的源码安全审计（转 skills-security-check）。"
+    },
+    {
+      "name": "powershell-windows-cli",
+      "description": "用 PowerShell/CMD/Windows Terminal 高效完成文件、进程、服务、网络诊断与注册表只读查询，破坏动作守 L2 与回收站。适用：批量/可重复的 Windows 系统命令操作。不适用：需点击/截图操作的 GUI 应用（转 win-native-app-automation 或 computer-use-windows）。"
+    },
+    {
+      "name": "prompt-surface",
+      "description": "决定提示词各段归属层：单工具用法进 schema description、跨工具关系进系统段、第三方工具规则进高可信 harness 段。适用：新增系统段、补工具说明或排查「工具裁掉但说明还在」。不适用：编写用户文档或 README（转 doc-for-agents）。"
+    },
+    {
+      "name": "remote-desktop-access",
+      "description": "对 CrossDesk/RustDesk/ToDesk/向日葵等远程桌面做角色端不对称、链路、临时密码与数据主权选型决策。适用：远程控制/协助/无人值守/自托管中继选型。不适用：纯 SSH 命令行运维（转 remote-exec-world）或纯局域网文件共享。"
+    },
+    {
+      "name": "remote-exec-world",
+      "description": "规范跨机执行（SSH/云主机/容器）：坐标只认执行世界、路径不可移植、控制/数据面分离与断链禁重放写操作。适用：远端跑命令/读写文件或排「路径存在却读不到/断链重跑」。不适用：图形化远程桌面选型（转 remote-desktop-access）。"
+    },
+    {
+      "name": "rule-gate-authoring",
+      "description": "把规范要求写成固定格式、稳定 ID 的可执行规则并配脚本门禁与只减不增违规基线。适用：新增/修改 SKILL.md 硬规则、把文字纪律落成自动检查或修「写了没人查」。不适用：只改一次业务文案或普通需求规约（转 wb-spec-driven）。"
+    },
+    {
+      "name": "session-context-audit",
+      "description": "本地解析 DSH 会话日志，按「参数+回吐字节」排行工具消耗并定位最慢步与浪费点，输出中文优化建议。适用：查「这次会话花了多少/哪步最烧 token/为何这么慢」。不适用：运行中实时压缩长材料（转 wb-context-compressor）。"
+    },
+    {
+      "name": "si-safety",
+      "description": "执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。"
+    },
+    {
+      "name": "skills-security-check",
+      "description": "对指定 SKILL.md 及脚本/文档做腾讯云鼎口径的引用与供应链安全审计：秘密解析、日志回显、权限隔离、OAuth/TOCTOU 与提示注入。适用：安装前审查单个第三方技能包。不适用：全链路运行期安全治理与 Web 渗透项（转 si-safety）。"
+    },
+    {
+      "name": "smart-message-autoreply",
+      "description": "承担微信/QQ/企微/钉钉/飞书等消息的「大脑层」：识别重要度与上下文、判该不该回、按联系人风格草拟并自学习复盘（发送驱动走原生操控）。适用：设计或执行智能回复与群消息处理。不适用：仅单次发一条微信消息（转 win-native-app-automation 或 workbuddy-claw-wechat-send）。"
+    },
+    {
+      "name": "wb-tool-governance",
+      "description": "设计工具调用执行管线（pre/post-execute）：守卫单调只降不升、一次性放行、参数不可改写与结果替换机密边界。适用：自研工具/钩子/审批链或排查「插件打架致拦截失效」。不适用：写通用代码规范（转 rule-gate-authoring）或单技能发布（转 skill-hardline-and-curator）。"
+    },
+    {
+      "name": "wechat-desktop-claw-automatic-control",
+      "description": "用 pywinauto 操作微信 Windows 桌面端自动发送文本、图片与文件（作为 windows-mcp 不可用时的 B 类后备兜底）。适用：需桌面端给联系人发微信且指定或回退到 pywinauto。不适用：优先走 Claw bot 推送（转 workbuddy-claw-wechat-send）或默认原生操控（转 win-native-app-automation）。"
+    },
+    {
+      "name": "win-native-app-automation",
+      "description": "用 windows-mcp 驱动微信电脑版、QQ 等原生 GUI 应用查看/点击/输入/发送（中文走剪贴板、发送用 Enter、关键步截图验证）。适用：操控登录态原生软件。不适用：纯 CLI 任务（转 powershell-windows-cli）或网页（转 browser-automation）。"
+    },
+    {
+      "name": "windows-agent-workstation",
+      "description": "为 Windows 10/11 配置 AI Coding Agent 开发工作站并体检补全（Scoop/Everything/UTF-8/长路径/WSL2/Dev Drive/gapcheck 脚本）。适用：环境初始化、乱码修复或配工作站。不适用：日常 GUI/CLI 操控（转 windows-automation / powershell-windows-cli）。"
+    },
+    {
+      "name": "windows-automation",
+      "description": "按稳定度路由 Windows 自动化引擎（windows-mcp→UIA/pywinauto→OCR→坐标），并提供 UIA/FlaUI/COM 控件定位与自适应重识别（已合并原 winapp-ui-automation）。适用：选引擎、定位桌面控件或处理 DPI/主题变化。不适用：纯 CLI（转 powershell-windows-cli）或像素输入（转 computer-use-windows）。"
+    },
+    {
+      "name": "windows-migrate-to-d-via-junction",
+      "description": "将 C 盘占空间的应用数据目录整体迁至 D 盘并建 NTFS junction 保持原路径无感可用，含沙箱边界绕法。适用：C 盘数据换盘减负、迁移配置目录。不适用：仅扫描空间占比（转 wb-storage-audit）或单文件去重（转 local-file-dedup）。"
+    },
+    {
+      "name": "windows-ops-experience",
+      "description": "记录并演化 Windows 操作经验：对比历史成功率与耗时、沉淀高频复用流程与易错解法（不重复实现操控）。适用：Windows 任务复盘择优、查既往踩坑。不适用：直接执行操控（转 win-native-app-automation / powershell-windows-cli）或通用记忆（转 mi-memory）。"
+    },
+    {
+      "name": "workbuddy-claw-wechat-send",
+      "description": "通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。"
+    },
+    {
+      "name": "academic-deai-polish",
+      "description": "诊断并改写中文学术论文 AI 痕迹与 AIGC 标红段（知网/维普/万方，含生成防线、红段快改与保真脚本；已合并 cnki-aigc-rewrite、thesis-aigc-rewrite）。适用：降 AI 味、降 AIGC 率、改标红段。不适用：英文降率（转 aigc-reduce）、非学术润色（转 humanizer-zh）或双轨打分报告（转 academic-humanizer-zh）。"
+    },
+    {
+      "name": "academic-humanizer-zh",
+      "description": "对中文学术文本做表层脚本分（S1–S9）与语义证据分（C1–C3）双轨检测、改写并输出前后对照报告。适用：要求检测 AI 风险分、去模板化并交付对比报告。不适用：英文论文降率（转 aigc-reduce）或标红抽骨强重构主流程（转 academic-deai-polish）。"
+    },
+    {
+      "name": "aigc-reduce",
+      "description": "执行中英双轨论文降 AIGC 与去 AI 味：英文轨针对 Turnitin/GPTZero/Pangram/Copyleaks（含 fact_gate_en）；中文轨走确定性替换与三轮协议。适用：英文论文降 AI score 或需确定性替换表。不适用：仅做中文标红抽骨与保真核验（转 academic-deai-polish）或非学术文本（转 humanizer-zh）。"
+    },
+    {
+      "name": "caigou-procurement",
+      "description": "提供 3C 数码配件采购全流程 SOP、询比议价、供应商验厂、谈判话术、交期合同、IQC/AQL、VA/VE 降本与采购面试体系（分册按需加载）。适用：采购/供应商/降本/图拉斯类业务与面试。不适用：独立通用合同条款静态审查（用户点名时转 contract-clause-review）。"
+    },
+    {
+      "name": "cangjie-skill",
+      "description": "按 RIA-TV++ 流水线把书籍、长视频字幕、播客、课程或访谈蒸馏为一组原子化可执行技能包。适用：拆书/把长课程视频做成 skill。不适用：简单内容摘要、书评或单一经典决策研判（转 distill-cat）。"
+    },
+    {
+      "name": "career-ops-resume",
+      "description": "对 JD 做硬红线筛查（外包/派遣/大小周）、A-F 六块评估与 10 维加权打分（低于 4.0 劝退，达 4.0 再转改简历）。适用：贴 JD 问该不该投、岗位打分匹配或排序。不适用：无评估意图直接润色简历（转 resume-ai-help）或全流程投递复盘（转 wb-job-search）。"
+    },
+    {
+      "name": "contract-clause-review",
+      "description": "对纯文本合同做条款树解析（映射 12 项 playbook 与编号完整性）并按 CS-001~007 核对立场台账，只报字面差异不作法律定性。适用：合同/NDA 审查、缺项与台账体检。不适用：Word/PDF 转换路由（先走 wb-doc-file-intel）或替代执业律师签审。"
+    },
+    {
+      "name": "defensive-writing-audit",
+      "description": "审计并改写论文中为预防想象审稿人而写的免责句、限定语堆叠、回辩与弱结果开脱，强化主线表达。适用：导师说「太虚/太心虚/主线不清」或投前清理示弱语言。不适用：直接降 AIGC 检测率（转 academic-deai-polish）或改动真实实验数据。"
+    },
+    {
+      "name": "humanizer-zh",
+      "description": "识别 24+ 种 AI 写作痕迹并改写通用中文文本，每版过机器事实锁（数字/人名/日期/链接零变）与保词表校验。适用：公众号、报告、日常文案去 AI 味/去翻译腔。不适用：学术学位论文标红降率（转 academic-deai-polish）或英文学术改写（转 aigc-reduce）。"
+    },
+    {
+      "name": "resume-ai-help",
+      "description": "直接改写、润色或优化简历内容（两阶段追问；单字段返文本，整份产 HTML+PDF），严禁编造经历。适用：优化/改写/润色简历或上传简历出新版。不适用：JD 价值评估与红线筛查（转 career-ops-resume）或 6 维评分诊断。"
+    },
+    {
+      "name": "supply-chain-thesis-master",
+      "description": "供应链管理本科毕业论文唯一全流程单文件入口（仓储/库存/综合优化），覆盖选题、大纲、综述、写作、44 卡路由与查重预检（不编造数据与假文献）。适用：供应链论文全阶段任务。不适用：非供应链论文的单篇通用精读（转 paper-close-reading）。"
+    },
+    {
+      "name": "thesis-logic",
+      "description": "审查并完善本硕博论文的逻辑完整性、章节衔接、跨章实质复用与证据-主张对齐。适用：导师批「逻辑太简单/论证跳跃/段落接不上/结论强于证据」。不适用：单纯去 AI 句式痕迹（转 academic-deai-polish）或文献真伪核对（转 citation-fabrication-guard）。"
+    },
+    {
+      "name": "visual-report-html",
+      "description": "把分析、复盘、方案或架构做成单文件自包含可视化 HTML 报告（含 Mermaid 架构/流程/时序/ER/对比表/结论卡，禁用 AI 味设计）。适用：做成网页、一页看完、可视化报告。不适用：可编辑 PPTX（转 wb-ppt-production）或论文期刊数据图（转 scientific-figure-plotting）。"
+    },
+    {
+      "name": "wb-content-origin",
+      "description": "做自媒体/公众号/小红书/视频脚本的选题交集判断、HKR 三问质检、四类写作原型与微型故事节奏设计。适用：挑选题、判「这题行不行」或规划非广告感内容结构。不适用：技术文档与 ADR（转 wb-doc-writing）或纯去 AI 味改写（转 humanizer-zh）。"
+    },
+    {
+      "name": "wb-doc-writing",
+      "description": "写作与评审技术设计文档、RFC、提案、迁移方案与 ADR 决策记录（缺口标记、Why&What 框、去名测试与冷读）。适用：写/审技术方案或记录不可逆决策。不适用：agent 友好切片文档规则（转 doc-for-agents）或开发前编码规约（转 wb-spec-driven）。"
+    },
+    {
+      "name": "wb-outreach",
+      "description": "写作一对一对外沟通邮件（非群发）：冷邮件、自荐信、内推引荐、访谈邀约与会面跟进（个性化、低摩擦下一步与地址分层）。适用：给 HR/前辈/招聘方发单人信件。不适用：群发营销投放文案、简历正文改写（转 resume-ai-help）或长报告。"
+    },
+    {
+      "name": "workplace-expression",
+      "description": "按六层价值证明链（展示价值→量化成果→经营信任→领导视角→承诺未来→证明确定性）撰写述职、晋升、周报与面试自我介绍。适用：向打分权力方证明价值的汇报。不适用：对外一对一冷邮件（转 wb-outreach）或纯简历字段改写（转 resume-ai-help）。"
+    }
+  ]
+}

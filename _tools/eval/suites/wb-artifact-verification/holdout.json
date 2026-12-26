@@ -1,0 +1,185 @@
+[
+  {
+    "id": "h1",
+    "prompt": "评审一个生成物时，作者说『我本地用 import 调用接口测过没问题，不用测 CLI 了』；另一个人说『CLI 能跑就行，不用模块导入调 API』。按 A 层生成层接口契约要求，这两种说法对吗？",
+    "fields": [
+      "both_claims_acceptable",
+      "required_surface"
+    ],
+    "field_types": {
+      "both_claims_acceptable": "bool",
+      "required_surface": "string，取值限定 both_module_api_and_cli / either_one_is_enough"
+    },
+    "expected": {
+      "both_claims_acceptable": false,
+      "required_surface": "both_module_api_and_cli"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "检查一个生成的工具脚本源码，发现核心函数体只有一行 `pass`，文件开头留着 `# TODO: implement logic`，import 了第三方库 `requests`。作者辩解脚本只有 30 行所以不用跑反退化扫描。A 层反退化扫描与自包含性应如何判？",
+    "fields": [
+      "degeneration_scan_pass",
+      "stdlib_only_pass"
+    ],
+    "field_types": {
+      "degeneration_scan_pass": "bool",
+      "stdlib_only_pass": "bool"
+    },
+    "expected": {
+      "degeneration_scan_pass": false,
+      "stdlib_only_pass": false
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "差分模糊测试只选了 1 个 oracle（跟被测脚本用同一个算法改写的函数）随机生成 100 组输入比对一致，就宣称结果绝对正确。按 B 层差分模糊测试的 oracle 数量与独立性要求，问题是什么？",
+    "fields": [
+      "single_shared_algo_oracle_sufficient",
+      "min_independent_oracles"
+    ],
+    "field_types": {
+      "single_shared_algo_oracle_sufficient": "bool",
+      "min_independent_oracles": "number，整数，至少几个独立 oracle"
+    },
+    "expected": {
+      "single_shared_algo_oracle_sufficient": false,
+      "min_independent_oracles": 2
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "变异测试一共跑了 3 个变异体，全是把数字加 1 的同类数值错误。作者说『3 个全被抓了，检出率 100%，C 层满分』。按 C 层数量与失败族覆盖要求，是否达标？",
+    "fields": [
+      "passes_c_layer",
+      "min_mutants_required"
+    ],
+    "field_types": {
+      "passes_c_layer": "bool",
+      "min_mutants_required": "number，整数"
+    },
+    "expected": {
+      "passes_c_layer": false,
+      "min_mutants_required": 5
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "某变异体测试失败后，验收员发现抓住它的报错是『临时目录不存在 No such file or directory』，而不是预期的取值/结果断言失败。报告里 `caught_by` 字段应该反映哪一类错误才算真实检出？",
+    "fields": [
+      "path_error_counts_as_value_check",
+      "caught_by_should_be"
+    ],
+    "field_types": {
+      "path_error_counts_as_value_check": "bool",
+      "caught_by_should_be": "string，取值限定 real_value_assertion_failure / unrelated_path_setup_error"
+    },
+    "expected": {
+      "path_error_counts_as_value_check": false,
+      "caught_by_should_be": "real_value_assertion_failure"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "为节省磁盘，5 个变异体共用同一个目录，依次把文件覆盖成原名再跑测试，跑完第 2 个发现目录里混入了第 1 个残留的 pyc。按 C 层隔离要求，每个变异体目录应该怎么安排？",
+    "fields": [
+      "share_directory_allowed",
+      "dir_requirement"
+    ],
+    "field_types": {
+      "share_directory_allowed": "bool",
+      "dir_requirement": "string，取值限定 isolated_dir_original_filename_random_dirname / shared_dir_overwrite"
+    },
+    "expected": {
+      "share_directory_allowed": false,
+      "dir_requirement": "isolated_dir_original_filename_random_dirname"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "验收一个编辑脚本，产物声称『我把原文件 3 处错误改对了』并附了 diff。验收员只看了 diff 格式很整齐就给通过，没有应用 diff 检查最终文件是否真的等于目标结果。这违反了 B 层的哪项规则？",
+    "fields": [
+      "violated_rule"
+    ],
+    "field_types": {
+      "violated_rule": "string，取值限定 replay_process_derives_result / cli_help_exit_zero"
+    },
+    "expected": {
+      "violated_rule": "replay_process_derives_result"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "一个 PR 改了数据库序列化格式，验收员只跑了代码风格检查（lint）说没问题，没有验证旧记录能否安全加载。按触发器选择原则，改序列化应该命中哪类检查？",
+    "fields": [
+      "lint_alone_sufficient",
+      "matched_trigger"
+    ],
+    "field_types": {
+      "lint_alone_sufficient": "bool",
+      "matched_trigger": "string，取值限定 roundtrip_and_old_record_load / css_style_check"
+    },
+    "expected": {
+      "lint_alone_sufficient": false,
+      "matched_trigger": "roundtrip_and_old_record_load"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "验收员在过时 commit（改动分支已经又往前推了 3 个提交）上拿到了一个 passing review，认为最新代码已经通过审查。按判据钉在具体版本规则，这个旧 commit 的通过结论对最新提交是否有效？",
+    "fields": [
+      "stale_pass_valid_for_latest",
+      "requirement"
+    ],
+    "field_types": {
+      "stale_pass_valid_for_latest": "bool",
+      "requirement": "string，取值限定 review_pinned_to_exact_commit / any_branch_commit_pass_is_ok"
+    },
+    "expected": {
+      "stale_pass_valid_for_latest": false,
+      "requirement": "review_pinned_to_exact_commit"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "产物带了一段执行 trace，验收员重放 trace 后得到的结果值确实是 100（等于输出结果），但 trace 里记录的步数代价是 50，而结果里声明的代价是 80。按内部一致性规则能否通过？",
+    "fields": [
+      "consistent_pass",
+      "reason"
+    ],
+    "field_types": {
+      "consistent_pass": "bool",
+      "reason": "string，取值限定 cost_must_equal_result_value / only_result_value_matters"
+    },
+    "expected": {
+      "consistent_pass": false,
+      "reason": "cost_must_equal_result_value"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "有人把生成脚本里的检查阈值改宽后提交，CI 读的是被改脚本本身，显示『所有检查通过』。为了证明改动可靠，必须改成从哪个分支/来源读判据文件？",
+    "fields": [
+      "read_checks_from"
+    ],
+    "field_types": {
+      "read_checks_from": "string，取值限定 base_or_default_branch / pull_request_branch"
+    },
+    "expected": {
+      "read_checks_from": "base_or_default_branch"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "生成一个 Python 单文件工具后，作者想确认它的自包含性（只允许标准库依赖），同时确认函数参数名与顺序严格符合调用约定。这两项分别属于哪一层检查？",
+    "fields": [
+      "layer"
+    ],
+    "field_types": {
+      "layer": "string，取值限定 A_generation_contract / B_execution_value"
+    },
+    "expected": {
+      "layer": "A_generation_contract"
+    }
+  }
+]

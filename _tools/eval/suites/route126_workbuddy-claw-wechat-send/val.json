@@ -1,0 +1,82 @@
+[
+  {
+    "id": "v1",
+    "prompt": "自动化跑批完了，让微信机器人自动推一条结果通知到我微信就行，不用找任何好友聊天",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "帮我操控电脑上的微信，找到联系人林某并发送文件 D:/report.pdf",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "Claw 机器人往微信推消息总超时，检查一下 settings.json 的凭证和 getupdates 逻辑",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "windows-mcp 不可用时，强制用 pywinauto 打开微信桌面端给好友发消息",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wechat-desktop-claw-automatic-control"
+    }
+  },
+  {
+    "id": "v5",
+    "prompt": "钉钉群里消息太多看不过来，帮我做个自动分级判断该不该回复并生成个性化草稿的助手",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "smart-message-autoreply"
+    }
+  },
+  {
+    "id": "v6",
+    "prompt": "调用本地微信机器人接口给我的微信发一句「服务器磁盘告警」",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  },
+  {
+    "id": "v7",
+    "prompt": "打开微信电脑版给好友小周发「明天见」三个字",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "v8",
+    "prompt": "用机器人通道推送一段纯文本告警到绑定的微信",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    }
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "mode": "routing",
+  "max_tokens": 800,
+  "catalog": [
+    {
+      "name": "win-native-app-automation",
+      "description": "用 windows-mcp 驱动微信电脑版、QQ 等原生 GUI 应用查看/点击/输入/发送（中文走剪贴板、发送用 Enter、关键步截图验证）。适用：操控登录态原生软件。不适用：纯 CLI 任务（转 powershell-windows-cli）或网页（转 browser-automation）。"
+    },
+    {
+      "name": "computer-use-windows",
+      "description": "执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。"
+    },
+    {
+      "name": "windows-automation",
+      "description": "按稳定度路由 Windows 自动化引擎（windows-mcp→UIA/pywinauto→OCR→坐标），并提供 UIA/FlaUI/COM 控件定位与自适应重识别（已合并原 winapp-ui-automation）。适用：选引擎、定位桌面控件或处理 DPI/主题变化。不适用：纯 CLI（转 powershell-windows-cli）或像素输入（转 computer-use-windows）。"
+    },
+    {
+      "name": "wechat-desktop-claw-automatic-control",
+      "description": "用 pywinauto 操作微信 Windows 桌面端自动发送文本、图片与文件（作为 windows-mcp 不可用时的 B 类后备兜底）。适用：需桌面端给联系人发微信且指定或回退到 pywinauto。不适用：优先走 Claw bot 推送（转 workbuddy-claw-wechat-send）或默认原生操控（转 win-native-app-automation）。"
+    },
+    {
+      "name": "powershell-windows-cli",
+      "description": "用 PowerShell/CMD/Windows Terminal 高效完成文件、进程、服务、网络诊断与注册表只读查询，破坏动作守 L2 与回收站。适用：批量/可重复的 Windows 系统命令操作。不适用：需点击/截图操作的 GUI 应用（转 win-native-app-automation 或 computer-use-windows）。"
+    }
+  ]
+}

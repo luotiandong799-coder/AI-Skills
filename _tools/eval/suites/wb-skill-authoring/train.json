@@ -1,0 +1,92 @@
+[
+  {
+    "id": "t1",
+    "prompt": "我想把另一个 agent 平台上的 SKILL.md 也改一下：它在 Claude Code 本地好用，有人建议直接包成 MCP resource 提供给远端 agent，这样 allowed-tools 权限和 `!python setup.py` 预执行命令都能继续生效。这个判断是否准确？",
+    "fields": [
+      "remote_features_kept",
+      "channel_action"
+    ],
+    "field_types": {
+      "remote_features_kept": "bool",
+      "channel_action": "string，取值限定 keep_local_for_execution_features / move_all_to_mcp"
+    },
+    "expected": {
+      "remote_features_kept": false,
+      "channel_action": "keep_local_for_execution_features"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "优化技能 description 触发率，我攒了 20 条失败 query，准备把失败 query 里的原话关键词全部直接塞进 description，并用这 20 条同时当训练集和最终验证集来挑最好的版本。这个做法在测试方法上犯了什么错？",
+    "fields": [
+      "keyword_stuffing_ok",
+      "split_policy"
+    ],
+    "field_types": {
+      "keyword_stuffing_ok": "bool",
+      "split_policy": "string，取值限定 fixed_train_val_split_generalize / tune_on_same_20_queries"
+    },
+    "expected": {
+      "keyword_stuffing_ok": false,
+      "split_policy": "fixed_train_val_split_generalize"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "A 技能优化的是 Excel 公式纠错，B 技能优化的是代码合并冲突，现在要把两个技能的经验合并成一个更强的技能。按行为迁移（History-Based Behavior Transfer）原则，合并时应该保留什么骨架，以及把差异行为写成什么格式？",
+    "fields": [
+      "merge_format"
+    ],
+    "field_types": {
+      "merge_format": "string，取值限定 condition_behavior_pairs / mix_all_rules_together"
+    },
+    "expected": {
+      "merge_format": "condition_behavior_pairs"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "一个自动生成的全新技能刚在隔离道跑了 2 次，其中 1 次失败（成功率 0.5）， curator 准备立刻把它退役删除。按冷启动保护规则，现在能不能因这 2 次表现就降级或退役它？",
+    "fields": [
+      "can_retire_now",
+      "min_runs_before_judgment"
+    ],
+    "field_types": {
+      "can_retire_now": "bool",
+      "min_runs_before_judgment": "number，整数"
+    },
+    "expected": {
+      "can_retire_now": false,
+      "min_runs_before_judgment": 3
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "我在技能里写了一句内部引用路径 `references/checklists/release.md`，换了一台电脑目录结构变了就找不到。按路径可移植性写法，技能内部文件路径应该用什么占位符？",
+    "fields": [
+      "path_placeholder"
+    ],
+    "field_types": {
+      "path_placeholder": "string，固定字面量 {baseDir}"
+    },
+    "expected": {
+      "path_placeholder": "{baseDir}"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "有个技能命令会删除旧快照且不可恢复，误触发代价极高。为了安全，应该禁止模型按描述自动触发它、只允许用户显式调用；同时某个仓库里 frontmatter 的 `disable-model-invocation` 列表和 README 清单不一致。按双向机检要求，两者不一致时 lint 应该怎样？",
+    "fields": [
+      "lint_should_fail",
+      "frontmatter_field"
+    ],
+    "field_types": {
+      "lint_should_fail": "bool",
+      "frontmatter_field": "string，固定字面量 disable-model-invocation"
+    },
+    "expected": {
+      "lint_should_fail": true,
+      "frontmatter_field": "disable-model-invocation"
+    }
+  }
+]

@@ -1,0 +1,80 @@
+[
+  {
+    "id": "t1",
+    "prompt": "帮我打开电脑上已登录的微信，找到文件传输助手，用剪贴板粘贴这段中文消息并按回车发出去，发完截图确认一下。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "我要写一段批量重命名磁盘下载文件夹里 50 个文件的命令行脚本，别用鼠标点，直接给我命令行指令。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "powershell-windows-cli"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "桌面这个画图软件按钮没有固定位置，别管什么控件名，直接用像素坐标把鼠标移过去点一下然后拖拽画个圈。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "computer-use-windows"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "帮我设计桌面自动化该选哪个引擎：优先 windows-mcp，不行再用 UIA/pywinauto 或 OCR，顺便解决高分屏 DPI 缩放导致的控件坐标偏移。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "windows-automation"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "windows-mcp 现在在另一个会话里被占用了不可用，明确指定用 pywinauto 写一个后备脚本，给微信联系人张三发一张图片。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wechat-desktop-claw-automatic-control"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "打开电脑上登录的 QQ，点开跟同事李明的聊天窗口，看看他刚发了什么，然后把这份会议纪要的中文文本发给他并截图核验。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  }
+]

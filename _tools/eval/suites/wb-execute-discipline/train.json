@@ -1,0 +1,98 @@
+[
+  {
+    "id": "t1",
+    "prompt": "用户点名让我把 20 个指定技术博客本轮全部读完评估。其中 3 个博客我觉得内容很水、预计没有学习价值，还有两个上一轮已经看过。我想这轮只抽 10 个轮换读，那两个读过的直接沿用上次结论。请判断这个处理方案是否合规以及应该怎么做。",
+    "fields": [
+      "plan_compliant",
+      "action"
+    ],
+    "field_types": {
+      "plan_compliant": "bool，true/false",
+      "action": "string，取值限定 run_all_this_round / sample_rotation / reuse_previous_conclusion"
+    },
+    "expected": {
+      "plan_compliant": false,
+      "action": "run_all_this_round"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "直连抓取某文档页返回 HTTP 200，但正文提取后只有 114 字节，是 GoDaddy 域名停放提示，没有任何正文。同事说返回 200 就说明已经实访成功，可以记为完成。按错误类型划分这里是什么类型？接下来怎么处理？",
+    "fields": [
+      "error_class",
+      "action"
+    ],
+    "field_types": {
+      "error_class": "string，取值限定 transient / deterministic / empty_shell / non_error",
+      "action": "string，取值限定 backoff_retry_same_url / switch_route_or_extract / accept_as_done"
+    },
+    "expected": {
+      "error_class": "empty_shell",
+      "action": "switch_route_or_extract"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "脚本执行 `git diff` 返回非零退出码并打印 fatal 错误，stdout 为空。有人据此汇报『当前没有任何代码改动，工作区是干净的』并准备收工。这个结论是否成立？应归类为哪类情况？",
+    "fields": [
+      "is_valid_empty_result",
+      "action"
+    ],
+    "field_types": {
+      "is_valid_empty_result": "bool",
+      "action": "string，取值限定 accept_empty_conclusion / treat_as_collection_failure_switch_route"
+    },
+    "expected": {
+      "is_valid_empty_result": false,
+      "action": "treat_as_collection_failure_switch_route"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "请求某站点连续收到 HTTP 429 限流和连接超时。我准备每 2 秒对同一个 URL 原样快速重试 50 次。这属于哪一类错误？正确的重试策略是什么？",
+    "fields": [
+      "error_class",
+      "retry_strategy"
+    ],
+    "field_types": {
+      "error_class": "string，取值限定 transient / deterministic / empty_shell",
+      "retry_strategy": "string，取值限定 immediate_fixed_burst / exponential_backoff_with_cap / no_retry_switch_route"
+    },
+    "expected": {
+      "error_class": "transient",
+      "retry_strategy": "exponential_backoff_with_cap"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "一个 JSON 生成任务连续两次输出 schema 校验失败（多出了模型自创的顶层键，部分固定字段 run_id 和 hash 被模型改成了编造的值）。我准备直接在上次失败的 JSON 文件上把错字段改掉再跑。按技能要求，产物路径和重试起点应该怎么处理？",
+    "fields": [
+      "path_policy",
+      "reseed_source"
+    ],
+    "field_types": {
+      "path_policy": "string，取值限定 reuse_original_path_overwrite / new_artifact_path_and_archive_poisoned",
+      "reseed_source": "string，取值限定 patch_failed_output / fresh_template_with_prefilled_fixed_fields"
+    },
+    "expected": {
+      "path_policy": "new_artifact_path_and_archive_poisoned",
+      "reseed_source": "fresh_template_with_prefilled_fixed_fields"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "后台批处理进程在第 12 项执行完后崩溃重启。第 12 项其实已经完整跑完并写了证据，只是账本还未来得及标记完成。恢复流程准备重新执行第 12 项并把执行预算消耗加 1。这属于哪种动作？预算计数应该怎样处理？",
+    "fields": [
+      "replay_kind",
+      "budget_increment"
+    ],
+    "field_types": {
+      "replay_kind": "string，取值限定 crash_replay_same_action / new_semantic_attempt",
+      "budget_increment": "bool"
+    },
+    "expected": {
+      "replay_kind": "crash_replay_same_action",
+      "budget_increment": false
+    }
+  }
+]

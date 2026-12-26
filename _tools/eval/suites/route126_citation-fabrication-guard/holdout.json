@@ -1,0 +1,242 @@
+[
+  {
+    "id": "h1",
+    "prompt": "我论文第二章引了三十篇文献，交稿前想全部验真一遍，重点防 AI 编造不存在的 DOI 和期刊名",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "去中国知网帮我找五篇关于数字普惠金融的最新博士论文并下载 PDF 到 D 盘",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "这篇刚下载的 Nature 子刊文章帮我仔细精读一下，梳理实验流程和结论可信度",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "帮我检查参考文献列表里有没有假文献，每条都要给出能查到的真实出处证据，不能只看格式像不像",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "帮我在知网批量检索「双碳目标 制造业」关键词的北大核心文章，把题录存成表格",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "导师说引文 [12] 的观点跟原文献对不上，帮我核对原文看看是不是引用内容错位或编造",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "帮我把这篇 40 页的英文 PDF 从头到尾精读一遍，整理研究问题和贡献点",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "今天不想干活，陪我聊聊周末去哪爬山比较好",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "这条参考文献写的期刊名很眼生，帮我确认这刊物和这篇文章到底存不存在、DOI 能不能解析",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "用知网账号批量下载这些已经查好的论文题目对应的 PDF 全文",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "写综述时用到了 AI 推荐的几篇经典文献，帮我做一轮存在性、题录、DOI 和内容对齐的四项核查",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "把这份参考文献按首字母排序，顺便查一下有没有编出来的假文献混在里面",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h13",
+    "prompt": "去知网检索供应链金融方向高被引论文，列出前三十条题录信息",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "h14",
+    "prompt": "帮我精读这篇 PDF 里关于异质性检验的那几页，解释作者为什么要分组",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "h15",
+    "prompt": "室友让我帮他查一下参考文献 [7] 是不是真的，作者和年份跟知网收录一致吗",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h16",
+    "prompt": "用命令行查看当前目录下有哪些 git 分支",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h17",
+    "prompt": "开题答辩前帮我清一遍参考文献雷区，把查无此文或卷期对不上的条目全部揪出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h18",
+    "prompt": "帮我在中国知网搜索「ESG 信息披露」相关文献并导出 EndNote 格式题录",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "h19",
+    "prompt": "这篇文章的模型部分公式太多看不懂，帮我单篇精读拆解一下推导思路",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "h20",
+    "prompt": "检查这段文献综述里每个引用标号后面挂的文献是否真的支持那句话，同时验一下文献存在性",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h21",
+    "prompt": "去知网搜一下王五老师近五年发表的全部论文并下载",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "h22",
+    "prompt": "参考文献里这几条英文条目看着像模型瞎编的，帮我联网逐条查证并给出核查结论",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "h23",
+    "prompt": "带我读一下这篇综述论文，把各派理论框架对比讲明白",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "h24",
+    "prompt": "帮我把毕业论文里的外文参考文献全部核一遍真伪，重点看 DOI 和作者拼写",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  }
+]

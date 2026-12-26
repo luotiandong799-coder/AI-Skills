@@ -1,0 +1,57 @@
+[
+  {
+    "id": "v1",
+    "prompt": "用户让我从零新建一个全新的技能（还没有任何旧版本）。我应该优先用平台内置的哪个官方技能，而不是改造工具？",
+    "fields": [
+      "primary_tool"
+    ],
+    "field_types": {
+      "primary_tool": "string，取值限定 built_in_skill_creator / wb_skill_authoring / cangjie_skill"
+    },
+    "expected": {
+      "primary_tool": "built_in_skill_creator"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "两个技能 `deploy` 分别位于根目录和子目录 `apps/web/.claude/skills/deploy`。团队想知道为什么启动目录在根目录时子目录那个 deploy 一开始没出现在斜杠菜单里，要用 `/apps/web:deploy` 才能调到。原因是启动时技能加载方向的什么规则？",
+    "fields": [
+      "startup_load_direction"
+    ],
+    "field_types": {
+      "startup_load_direction": "string，取值限定 upward_parents_not_downward / downward_subdirs_all_loaded"
+    },
+    "expected": {
+      "startup_load_direction": "upward_parents_not_downward"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "用户回滚一个已发布的技能版本时，系统直接把历史提交记录删了并改写时间线。按版本恢复语义，正确的恢复方式应该叫什么？",
+    "fields": [
+      "rollback_semantics"
+    ],
+    "field_types": {
+      "rollback_semantics": "string，取值限定 restore_as_new_version / rewrite_history_delete_old"
+    },
+    "expected": {
+      "rollback_semantics": "restore_as_new_version"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "合并旧技能到主技能时，有人只把旧技能的 SKILL.md 文本贴进了主技能的 references/knowledge-base.md，旧技能的 scripts/ 和 templates/ 留在原处没搬也没改相对路径。按整包合并原则，这样做有什么问题？",
+    "fields": [
+      "package_complete",
+      "rule"
+    ],
+    "field_types": {
+      "package_complete": "bool",
+      "rule": "string，取值限定 rehome_support_files_and_rewrite_paths_or_archive_package / flatten_skill_md_only"
+    },
+    "expected": {
+      "package_complete": false,
+      "rule": "rehome_support_files_and_rewrite_paths_or_archive_package"
+    }
+  }
+]

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "t1",
+    "prompt": "AI 帮我写综述列了 15 条参考文献，我担心里面有编造的不存在的文献，帮我逐条查一下标题、作者和 DOI 对不对得上",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "帮我去中国知网搜一下近五年关于供应链金融信用风险的硕士论文并下载几篇全文 PDF",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "这篇下载好的 PDF 论文太长了，帮我精读一下里面的研究方法、实验设计和局限性",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "导师让我把参考文献列表里的 DOI 都核对一遍，看看有没有假文献或者卷期页码写错的",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "帮我写一段关于区块链溯源的文献综述，需要引用真实存在的权威文献",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "把刚才那篇英文顶会论文的方法章节逐句拆解一下，画个逻辑结构说明",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "t7",
+    "prompt": "我想批量检索知网里「冷链物流」主题的近三年的核心期刊文章，把题录导出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "t8",
+    "prompt": "这段话后面标了 [3][5] 两个引用，帮我确认这两篇文献真的存在且正文观点跟原文一致",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "t9",
+    "prompt": "帮我在谷歌学术/知网找十篇数字孪生方向的参考文献并下载下来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "t10",
+    "prompt": "把这篇论文的摘要和结论翻译一下，不用核实别的文献",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t11",
+    "prompt": "我的开题报告参考文献里有一条 DOI 点开 404 了，帮我全面排查一下这份参考文献清单哪些是假的或题录错的",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "t12",
+    "prompt": "用微信给张三发一句「今晚七点开组会别迟到」",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "t13",
+    "prompt": "综述里引用了 Smith 2023 年发在 Management Science 上的一篇文章，我不确定作者年份期刊卷期有没有被模型编错，核对一下",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "t14",
+    "prompt": "给我讲讲怎么理解回归分析里的多重共线性，举个通俗例子",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t15",
+    "prompt": "去知网按关键词「绿色供应链」检索 2024 年以来的文献并把前二十条下载到本地文件夹",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "t16",
+    "prompt": "精读这篇供应链博弈论的 PDF，把里面的数学模型假设和命题证明逻辑给我讲清楚",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  }
+]

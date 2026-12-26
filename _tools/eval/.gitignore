@@ -1,0 +1,6 @@
+ledger/cache/
+ledger/preimages/
+__pycache__/
+*.pyc
+ledger/baseline_runs/
+ledger/proposals/*/candidate_SKILL.md

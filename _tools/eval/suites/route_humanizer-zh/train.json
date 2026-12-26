@@ -1,0 +1,80 @@
+[
+  {
+    "id": "t1",
+    "prompt": "帮我润色这篇公众号推文，AI 味太重了，一股翻译腔，帮我改成像真人博主写的那样自然，人名数字别改。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "humanizer-zh"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "我这篇中文硕士论文想用学校的算法查一下 AI 风险分数，按 S1–S9 表层指标和语义证据给我打个分，然后改完输出一份修改前后对照报告。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "academic-humanizer-zh"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "毕业论文在知网查重和 AIGC 检测里被标红了一大片，帮我做降重和降 AI 率的重构润色。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "academic-deai-polish"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "这篇英文论文 Introduction 部分 AI 率 65%，帮我降一下英文论文的 AI 检测率。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "aigc-reduce"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "我要给一个心仪公司的 HR 写一封冷邮件自荐信，约一个线下面谈，语气专业礼貌、低摩擦。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-outreach"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "帮我把这份工作周报改得口语化自然一点，去掉那些『赋能、抓手、闭环、总而言之』的典型 AI 套话，保留所有业务数据。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "humanizer-zh"
+    }
+  }
+]

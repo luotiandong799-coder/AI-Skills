@@ -1,0 +1,242 @@
+[
+  {
+    "id": "h1",
+    "prompt": "我们做多智能体接力任务，后一个 agent 总接不住前一个传下来的状态，想从上下文预算和记忆交接机制上做个完整设计",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "这段编译日志有八万字符，先帮我浓缩一下再放进对话框，只要关键报错行和依赖版本号",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "帮我打开本地 DSH 会话记录算一算昨天哪次工具调用最贵，顺便给出降低会话成本的排行建议",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "回答写得像裹脚布，给我把这段话压缩成一句结论，省输出 token",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "设计一个带前缀稳定性的 system prompt 架构，让多轮调用尽量命中 KV cache，降低长上下文成本",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "把这份 PDF 提取出来的六万字文字压成一页提纲，数字和日期不能变",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "今天天气怎么样，适合出去玩吗？",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "为什么 200k 窗口的模型在塞到一半时就找不到中间那段指令了？想查上下文退化规律和应对策略",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "统计一下本地 DeepSeek Harness 日志里最拖慢响应速度的步骤，按耗时和字节数列出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "我想写一个新技能，帮我看看 SKILL.md 的 description 格式和模块标签该怎么合规填写",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-skill-authoring"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "多轮工具调用后上下文快爆了，需要一套按优先级裁剪消息和保留关键证据的动态预算机制",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "直接回答我 1+1 等于几，不用解释",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h13",
+    "prompt": "把这段啰嗦的周报改成三句话发群里，事实别变",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  },
+  {
+    "id": "h14",
+    "prompt": "GitHub 仓库推送一直超时连不上 443，是不是被墙了，帮我走 SSH 443 端口解决",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h15",
+    "prompt": "帮我研究长上下文里提示缓存的失效模式，并给出 hook 层面的确定性拦截与压缩触发时机设计",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h16",
+    "prompt": "把刚才抓下来的整个网页 HTML 压成纯文本摘要，保留价格和库存字段",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "h17",
+    "prompt": "查一下我电脑里上次存的那份旅游攻略在哪个文件夹",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h18",
+    "prompt": "评估一下多轮会话的 context rot 现象，我要一套可落地的 token 预算分配和缓存命中优化指标",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h19",
+    "prompt": "帮我看一下 DeepSeek Harness 昨天那次崩溃前的会话日志，找出最烧 token 的工具参数",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "h20",
+    "prompt": "用 gh 命令查一下仓库里 open 的 issue 有多少个",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h21",
+    "prompt": "规划一套支持 200k 窗口的编码 agent 上下文管理框架，包括缓存断点设置和输出钩子约束",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h22",
+    "prompt": "将这三万字访谈逐字稿压缩成一千字精华，保留受访人原话里的关键判断",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "h23",
+    "prompt": "把输出的客套话全砍了，以后只给最短命令和结果",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  },
+  {
+    "id": "h24",
+    "prompt": "帮我诊断为什么长文档问答时模型对开头和结尾记得清、中间全忘了，并设计上下文排布与缓存方案",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  }
+]

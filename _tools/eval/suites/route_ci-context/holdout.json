@@ -1,0 +1,158 @@
+[
+  {
+    "id": "h1",
+    "prompt": "帮我设计一套多轮 Agent 上下文管理方案，重点算清楚各阶段的 token 预算、提示缓存复用率和确定性 hook 怎么兜底。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "下面这份工具调用返回了 15 万字的原始 HTML 和日志，请你先压缩成高密度摘要再放进对话上下文里。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "上下文窗口只有 128K 了，马上要超限，按四步降级法把这段历史对话和大文件压一下。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "模型在长上下文里为什么越往后越容易忽略中间部分的指令？帮我诊断有效上下文长度衰减并优化评估顺序。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "这段话写得又臭又长，把修饰词和废话全删掉，直接给精简版结论，数字一个不许变。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "我们的 Agent 要跑十几个小时长任务，请从系统架构层面规划 token 预算和 KV cache 命中策略。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "把用户上传的这份 500 页研报压成关键结论与核心数据列表，我要当作背景材料喂给大模型。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "DSH 会话最近 token 消耗特别大，帮我拉会话记录做个成本审计报告，看看是不是缓存没命中。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "我想知道 prompt cache 的 TTL 和上下文排布对成本的影响，做一份长上下文缓存命中优化方案。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "把这篇万字长文压缩一下字数，保留核心观点，语气更干练，直接输出精简正文。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "评估模型在长上下文里的表现时，把问题放在开头和放在结尾结果差很多，这种顺序偏差怎么从上下文工程角度解释？",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "历史对话记录已经攒了 6 万字了，提炼其中的用户偏好、已做决定和未完成事项，压缩成背景摘要注入下一轮。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  }
+]

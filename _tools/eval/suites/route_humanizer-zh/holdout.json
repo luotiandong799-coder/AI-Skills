@@ -1,0 +1,158 @@
+[
+  {
+    "id": "h1",
+    "prompt": "帮我给这篇公众号文章去一下 AI 味，把那些空泛的形容词、过度工整的三段论和鸡汤结尾改掉，读起来像人写的。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "humanizer-zh"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "这是本科毕业论文中的一段中文论述，我想先跑一次中文学术 AI 风险检测评分（看表层和语义两类分），再按检测结果改写并导出对照表。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "academic-humanizer-zh"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "英文 essay 的 Turnitin AI 指数太高了，帮我做英文降 AI 率处理。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "aigc-reduce"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "帮我润色一封公司内部的项目复盘邮件正文，不要官方腔和 AI 套话，把关键里程碑日期保留清楚。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "humanizer-zh"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "中文学位论文查重报告里好几段被标红，需要针对标红句做深度语义重构降低重复率和 AIGC 率。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "academic-deai-polish"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "我这篇中文期刊小论文想评估它的 AI 生成风险，需要双轨评分加改写前后逐项对照报告。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "academic-humanizer-zh"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "把这段演讲稿改得更有个人风格一点，去掉明显的机器翻译腔和排比套路，事实信息一点不能变。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "humanizer-zh"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "帮我写一封约行业前辈做职业访谈的一对一邀约邮件，突出请教目的，别群发模板味。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-outreach"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "中文学术论文段落想测一下 AI 风险分并去模板化，要能同时看到 S 类和 C 类指标结果。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "academic-humanizer-zh"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "小红书文案太像 AI 生成的了，帮我改得真实自然有网感，里面的价格数字别动。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "humanizer-zh"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "SCI 英文论文讨论部分需要专业降 AI 检测率，请用学术英文重写。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "aigc-reduce"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "学位论文里连续三段被系统判为 AI 高风险并标红，帮我按降率主流程彻底改写。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "academic-deai-polish"
+    }
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "mode": "routing",
+  "max_tokens": 800,
+  "catalog": [
+    {
+      "name": "ci-context",
+      "description": "管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。"
+    },
+    {
+      "name": "wb-context-compressor",
+      "description": "聚焦输入侧上下文（源材料→模型）：摘要长日志/大文档/长输出且保留关键错误、数据与步骤，窗口将满时四步降级。适用：长命令输出、大文件或历史对话需压缩注入。不适用：输出侧压废话（转 wb-max-token-saver）或 DSH 会话成本审计（转 session-context-audit）。"
+    },
+    {
+      "name": "wb-max-token-saver",
+      "description": "压缩输出侧冗余（模型→用户）：答案优先、去套话、工具摘要只留要点且交付不缩水（触发词 caveman mode/省 token/别唠叨）。适用：每轮默认回复，高危确认或澄清时临时恢复完整句式。不适用：输入侧大材料压缩（转 wb-context-compressor）或需详写的技术文档/论文。"
+    },
+    {
+      "name": "session-context-audit",
+      "description": "本地解析 DSH 会话日志，按「参数+回吐字节」排行工具消耗并定位最慢步与浪费点，输出中文优化建议。适用：查「这次会话花了多少/哪步最烧 token/为何这么慢」。不适用：运行中实时压缩长材料（转 wb-context-compressor）。"
+    },
+    {
+      "name": "wb-execute-discipline",
+      "description": "约束多目标批处理的零省略执行与失败攻坚：逐项实跑禁静默跳过，失败换路径，≥2 次必先根因诊断。适用：用户点名一批站点/文件/清单要求「全部完成」或遇超时被拦报错。不适用：简单单步问答或常规需求澄清（转 wb-spec-driven）。"
+    }
+  ]
+}

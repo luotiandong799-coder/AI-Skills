@@ -1,0 +1,162 @@
+[
+  {
+    "id": "t1",
+    "prompt": "我记得电脑里存过一份关于去年供应商谈判的资料，忘了文件名和放在哪个盘了，只记得里面讲到了年度返点条款，帮我找找",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "帮我在 D:/project 目录下找所有扩展名是 .xlsx 的文件名列出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "在这个代码仓库里全局搜索所有包含 refund_order 这个精确函数名的代码行",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "找找我之前写过的跟「怎么应对供应商临时涨价」有关的笔记，可能标题完全不一样，按意思搜一下",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "帮我联网搜一下今天微博上有什么热搜，看看全网最新新闻",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "我电脑里有一堆 PDF 论文，想找讲「用机器学习预测应收账款坏账」那几篇，记不清标题了",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "t7",
+    "prompt": "按文件名精确查找名字叫做 report_final_v3.docx 的文件在哪",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t8",
+    "prompt": "在我本地笔记库里找找之前记过的关于「新人上手容易踩的坑」的经验记录，原话不记得了",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "t9",
+    "prompt": "帮我在 D 盘搜一下所有文件名里带 2025 的图片",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t10",
+    "prompt": "找一下本地存过的关于「和房东谈降房租话术」的聊天截图或文档，记得大概意思就行",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "t11",
+    "prompt": "用正则搜一下日志文件里所有 ERROR 开头的行",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t12",
+    "prompt": "帮我搜一下微信公众号上别人写的关于个人知识管理的最新文章",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "t13",
+    "prompt": "本地有几千张截图，我想找那张「写着蓝色优惠券满减规则」的截图，帮我按内容语义找出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "t14",
+    "prompt": "抓一下 https://example.com 这个网页的正文内容",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "t15",
+    "prompt": "查找本机名称严格等于 main.py 的文件路径",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t16",
+    "prompt": "找找我之前下载过的讲「怎么用 python 自动整理发票」的教程资料，放在哪个文件夹了按意思帮我搜",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  }
+]

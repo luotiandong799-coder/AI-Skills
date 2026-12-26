@@ -1,0 +1,182 @@
+[
+  {
+    "id": "h1",
+    "prompt": "技能描述里我写了 `<file_path>` 这样的尖括号占位符来教模型填参数。按描述字段净化与长度硬顶规则，这里有两个什么问题？（1）显示效果怎样？（2）Agent Skills spec 的 description 字符硬顶是多少？",
+    "fields": [
+      "brackets_effect",
+      "spec_hard_cap_chars"
+    ],
+    "field_types": {
+      "brackets_effect": "string，取值限定 escaped_or_stripped / rendered_as_html_tag",
+      "spec_hard_cap_chars": "number，整数"
+    },
+    "expected": {
+      "brackets_effect": "escaped_or_stripped",
+      "spec_hard_cap_chars": 1024
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "一个 CLI 安装命令固定是 `npm install -g foo@2.1.0`，参数顺序绝不能变（脆弱操作），我写成了『你可以先试试 npm install 或看看别的包管理器如 pnpm/yarn，也可以调整一下参数』。按指令强度与脆弱度校准，应该怎么改？",
+    "fields": [
+      "fragile_instruction_style"
+    ],
+    "field_types": {
+      "fragile_instruction_style": "string，取值限定 exact_sequence_do_not_modify / flexible_menu_of_alternatives"
+    },
+    "expected": {
+      "fragile_instruction_style": "exact_sequence_do_not_modify"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "对一个纯参数已知、动作固定的 `/deploy` 斜杠命令，我希望模型完全不参与思考，直接把原始参数字符串转给工具执行以省 token 且结果可复现。应该用哪个 frontmatter 字段直连工具？",
+    "fields": [
+      "dispatch_field",
+      "dispatch_value"
+    ],
+    "field_types": {
+      "dispatch_field": "string，固定字面量 command-dispatch",
+      "dispatch_value": "string，取值限定 tool / prompt"
+    },
+    "expected": {
+      "dispatch_field": "command-dispatch",
+      "dispatch_value": "tool"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "技能正文的第 1 行前面多了一个空行，导致开头的 `---` 不在文件第一行。客户端会发生什么？（1）frontmatter 会不会被解析成元数据？（2）正文还会不会加载？",
+    "fields": [
+      "frontmatter_parsed",
+      "body_still_loads"
+    ],
+    "field_types": {
+      "frontmatter_parsed": "bool",
+      "body_still_loads": "bool"
+    },
+    "expected": {
+      "frontmatter_parsed": false,
+      "body_still_loads": true
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "把技能 YAML 中间某行冒号写坏了导致 YAML 解析失败。另一个开发者看到斜杠命令 `/my-skill` 还能手动触发，就宣布『技能完全正常没问题』。按 YAML 畸形静默降级规则，此时技能元数据处于什么状态？",
+    "fields": [
+      "metadata_state",
+      "manual_invoke_proves_health"
+    ],
+    "field_types": {
+      "metadata_state": "string，取值限定 loaded_with_empty_metadata / rejected_and_body_not_loaded",
+      "manual_invoke_proves_health": "bool"
+    },
+    "expected": {
+      "metadata_state": "loaded_with_empty_metadata",
+      "manual_invoke_proves_health": false
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "改技能的描述做触发评测，标准是 20 条 query：8–10 条应该触发、8–10 条不应该触发。其中『不应该触发』的负例我选的都是完全不相关的（如测 PDF 技能用『今天天气怎么样』）。这类负例测不出哪种最关键的误触发？",
+    "fields": [
+      "test_type_missing"
+    ],
+    "field_types": {
+      "test_type_missing": "string，取值限定 near_miss_queries_sharing_keywords / simple_greeting_queries"
+    },
+    "expected": {
+      "test_type_missing": "near_miss_queries_sharing_keywords"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "评测一个写作技能，发现某条断言在「不装技能」和「装技能」两版里都 100% 通过。这条断言对证明该技能带来增益的价值是多少？应该怎么处理？",
+    "fields": [
+      "proves_skill_value",
+      "action_on_assertion"
+    ],
+    "field_types": {
+      "proves_skill_value": "bool",
+      "action_on_assertion": "string，取值限定 remove_or_replace / keep_to_inflate_denominator"
+    },
+    "expected": {
+      "proves_skill_value": false,
+      "action_on_assertion": "remove_or_replace"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "技能里很多规则都是『不要做 X』的否定句（如『不要啰嗦』），读完后发现模型反而更容易触发被禁止的行为。写作-for-agents 中把这种现象叫什么陷阱，以及应改成给什么？",
+    "fields": [
+      "trap_name"
+    ],
+    "field_types": {
+      "trap_name": "string，取值限定 steering_by_prohibition / progressive_disclosure"
+    },
+    "expected": {
+      "trap_name": "steering_by_prohibition"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "技能运行报告里写了 `PASS`，但没有任何产出中的具体行或段落引用，只是评审觉得『看着像过』。按证据制 PASS 规则，这个 PASS 算不算数？",
+    "fields": [
+      "valid_pass",
+      "required_for_pass"
+    ],
+    "field_types": {
+      "valid_pass": "bool",
+      "required_for_pass": "string，取值限定 citable_evidence_from_output / reviewer_impression"
+    },
+    "expected": {
+      "valid_pass": false,
+      "required_for_pass": "citable_evidence_from_output"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "同名技能同时存在于 Enterprise 管理目录、用户个人目录和当前项目目录（三个都叫 `deploy`），没有重名覆盖规则说明。按加载优先级，哪个来源赢？以及项目级技能能顶掉内置命令的别名吗？",
+    "fields": [
+      "priority_winner",
+      "replaces_builtin_aliases"
+    ],
+    "field_types": {
+      "priority_winner": "string，取值限定 enterprise / personal / project",
+      "replaces_builtin_aliases": "bool"
+    },
+    "expected": {
+      "priority_winner": "enterprise",
+      "replaces_builtin_aliases": false
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "两个技能描述高度相似、共享大量触发词，形成碰撞簇（collision cluster）。我担心命中少，又新写了 3 个近义技能提高命中率。从碰撞簇后果看会发生什么，正确治理方向是什么？",
+    "fields": [
+      "more_near_synonyms_help",
+      "governance"
+    ],
+    "field_types": {
+      "more_near_synonyms_help": "bool",
+      "governance": "string，取值限定 one_primary_entry_merge_or_exclusive_triggers / duplicate_descriptions_to_compete"
+    },
+    "expected": {
+      "more_near_synonyms_help": false,
+      "governance": "one_primary_entry_merge_or_exclusive_triggers"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "在技能里声明了依赖的外部工具要求（例如 `requires: [shell, kubectl]`），但当前运行环境没有装 kubectl。按装载期前置校验语义，技能应该在什么时候、以什么方式处理（别让模型调了才撞墙）？",
+    "fields": [
+      "check_timing"
+    ],
+    "field_types": {
+      "check_timing": "string，取值限定 at_startup_withhold_if_missing / at_runtime_let_model_fail"
+    },
+    "expected": {
+      "check_timing": "at_startup_withhold_if_missing"
+    }
+  }
+]

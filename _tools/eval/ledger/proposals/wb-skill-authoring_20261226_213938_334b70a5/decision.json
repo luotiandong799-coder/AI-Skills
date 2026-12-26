@@ -1,0 +1,46 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "wb-skill-authoring",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-26T21:39:38",
+  "live_sha256_before": "3c3a48169a6cb25d7133a1d09eaba870a94f65a233095cfc15c5bbbce47f3373",
+  "candidate_sha256": "334b70a53dd8d514908ca72663d26ff3c5a207c3b07b5a3b96a5e80563007d15",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 496,
+      "cand_lines": 497,
+      "line_growth": 0.0020161290322580645,
+      "version": {
+        "live": "1.543.2",
+        "cand": "1.544.0"
+      },
+      "description_chars": 152,
+      "retention": {
+        "kept": 103,
+        "total": 103,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "counts": {
+      "train": 6,
+      "val": 4,
+      "holdout": 12
+    },
+    "max_cross_split_jaccard": 0.0564,
+    "max_pair": [
+      "t5",
+      "v4"
+    ]
+  },
+  "gates": [],
+  "applied": false
+}

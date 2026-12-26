@@ -1,0 +1,66 @@
+[
+  {
+    "id": "v1",
+    "prompt": "目标网页直连返回 403 反爬拦截，换代理后仍返回 403。我打算停止换路，把 curl 加个 --retry 8 每分钟对原 URL 再重试 8 次直到通过。这个策略对不对？",
+    "fields": [
+      "strategy_ok",
+      "preferred_action"
+    ],
+    "field_types": {
+      "strategy_ok": "bool",
+      "preferred_action": "string，取值限定 backoff_retry_same_url / switch_route_or_declare_unreached"
+    },
+    "expected": {
+      "strategy_ok": false,
+      "preferred_action": "switch_route_or_declare_unreached"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "某模型生成结果的信封结构（schema/run_id/身份哈希）校验通过了，但正文里的语义必填字段大面积留白。系统因为『信封校验通过』直接把任务标为可交付就绪。错在哪一层？",
+    "fields": [
+      "stage_confused",
+      "is_ready_to_deliver"
+    ],
+    "field_types": {
+      "stage_confused": "string，取值限定 envelope_vs_readiness / create_vs_verify",
+      "is_ready_to_deliver": "bool"
+    },
+    "expected": {
+      "stage_confused": "envelope_vs_readiness",
+      "is_ready_to_deliver": false
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "固定身份字段 hash 在进程启动时由框架传入就已经是畸形字符串，导致每次模板校验都失败。模型打算自行生成一个新的合法 hash 填进去让流程继续跑。这样处理合规吗？",
+    "fields": [
+      "compliant",
+      "correct_action"
+    ],
+    "field_types": {
+      "compliant": "bool",
+      "correct_action": "string，取值限定 model_fill_replacement_value / stop_and_report_transport_corruption"
+    },
+    "expected": {
+      "compliant": false,
+      "correct_action": "stop_and_report_transport_corruption"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "直连某仓库主页超时失败，但只试了直连一次还没试任何其他方式，同事就说『反正这个仓库价值不大，写个本轮跳过吧』。按路径阶梯与零省略规则，现在能写跳过吗？至少还要做什么？",
+    "fields": [
+      "can_mark_skipped_now",
+      "next_route"
+    ],
+    "field_types": {
+      "can_mark_skipped_now": "bool",
+      "next_route": "string，取值限定 switch_endpoint_or_mirror / repeat_same_direct_call / write_skip_now"
+    },
+    "expected": {
+      "can_mark_skipped_now": false,
+      "next_route": "switch_endpoint_or_mirror"
+    }
+  }
+]

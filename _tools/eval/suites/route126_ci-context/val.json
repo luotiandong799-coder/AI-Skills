@@ -1,0 +1,82 @@
+[
+  {
+    "id": "v1",
+    "prompt": "做 Agent 长任务老是做到一半丢约束，想搭一个带确定性 hook 和上下文预算的长上下文工程方案，找哪个技能？",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "这份 50KB 的接口返回 JSON 塞不进当前对话了，帮我压成保留字段结构的紧凑摘要再注入",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "我想知道 DSH 某次具体会话里 token 都烧在哪个工具的回显上了，帮我离线解析日志排个名",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "评估 prompt 长度和 KV cache 复用时先改前缀还是先改末尾更划算？给我一套缓存友好的排布方案",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "v5",
+    "prompt": "写一段 30 字的请假条，别啰嗦",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  },
+  {
+    "id": "v6",
+    "prompt": "帮我把 GitHub issue 列表按最近一周更新过滤出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "v7",
+    "prompt": "模型窗口明明有 128k，为什么塞满后表现还不如 32k 时稳定？诊断一下上下文有效长度衰减并给预算方案",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "v8",
+    "prompt": "把上一轮工具吐出来的十万字测试报告压缩到两页以内，失败的用例名一个都不许漏",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  }
+]

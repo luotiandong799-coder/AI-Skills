@@ -1,0 +1,54 @@
+[
+  {
+    "id": "v1",
+    "prompt": "长上下文窗口开到 200K 后模型后半段指令遵循明显变笨，帮我分析有效长度衰减规律并给工程上的应对架构。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "把这段刚才编译输出的超长报错文本总结成几百字以内，保证关键报错行不丢，我要把它注入给主会话。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "长上下文场景下如何摆放 system prompt 才能最大化确定性 prompt cache 命中？给我一套确定性 hook 约束思路。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "审计一下我们团队 DSH 智能体最近几天的会话记录，看看 token 开销结构和成本瓶颈。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  }
+]

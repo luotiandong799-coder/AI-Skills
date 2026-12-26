@@ -1,0 +1,82 @@
+[
+  {
+    "id": "v1",
+    "prompt": "帮我验证论文初稿末尾这二十条参考文献的真实性，逐条核对 DOI、作者和出处能不能查到",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "去知网检索一下「农产品冷链」相关的硕博学位论文，下载三篇高被引的给我",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "带我把这篇关于库存优化的 PDF 论文精读一遍，重点看模型推导和实证部分",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "AI 生成的开题报告里引了几篇外文文献，帮我查证是不是真实存在的、正文引用观点有没有张冠李戴",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "v5",
+    "prompt": "帮我在知网搜最近三年供应链韧性的文献并批量导出题录",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "cnki-researcher"
+    }
+  },
+  {
+    "id": "v6",
+    "prompt": "这篇单篇英文文献全文我看不懂，帮我逐段精讲解一下",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "paper-close-reading"
+    }
+  },
+  {
+    "id": "v7",
+    "prompt": "查一下这批参考文献的题录信息（年份、卷期、页码）跟出版社官网对不对得上",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  },
+  {
+    "id": "v8",
+    "prompt": "把参考文献格式统一改成 GB/T 7714，顺带核对一下有没有编造的条目",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "citation-fabrication-guard"
+    }
+  }
+]

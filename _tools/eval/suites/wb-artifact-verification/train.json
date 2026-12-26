@@ -1,0 +1,92 @@
+[
+  {
+    "id": "t1",
+    "prompt": "开发者改了 Python 计算库并 push 到 main，声称『bug 已修复』。验收员只运行了 git log 看到新 commit，没有重新构建镜像也没有重启线上服务，就在单子上签『运行环境验证通过』。按验收对象三选一原则，现在能确认运行中的服务已修好吗？正确报告口径是什么？",
+    "fields": [
+      "running_service_verified",
+      "verdict_scope"
+    ],
+    "field_types": {
+      "running_service_verified": "bool",
+      "verdict_scope": "string，取值限定 runtime_verified / source_changed_only_runtime_unproven"
+    },
+    "expected": {
+      "running_service_verified": false,
+      "verdict_scope": "source_changed_only_runtime_unproven"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "PR 提交里包含一个修改后的 `review_checklist.py`（放宽了断言阈值），CI 跑这个 PR 自带的新版检查脚本后全绿。验收员据此合并了 PR。按『判据不能由被验对象改』规则，检查脚本应该从哪里读取？",
+    "fields": [
+      "accept_pr_check_script",
+      "script_source"
+    ],
+    "field_types": {
+      "accept_pr_check_script": "bool",
+      "script_source": "string，取值限定 from_pr_changes / from_base_or_default_branch_outside_target"
+    },
+    "expected": {
+      "accept_pr_check_script": false,
+      "script_source": "from_base_or_default_branch_outside_target"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "做变异测试时跑出了一个变异体全部测试都报错 FAIL，看起来抓到了 1 个变异。但查日志发现该变异体在 import 阶段就因为语法错误崩了，业务函数压根没执行。这个 FAIL 能不能算作『被取值检查抓住（caught）』？",
+    "fields": [
+      "counts_as_caught",
+      "missing_signal"
+    ],
+    "field_types": {
+      "counts_as_caught": "bool",
+      "missing_signal": "string，取值限定 reachability_marker_before_fail / larger_test_file"
+    },
+    "expected": {
+      "counts_as_caught": false,
+      "missing_signal": "reachability_marker_before_fail"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "原代码用 Python dict 按首次插入序排序处理平局，变异体把排序键 `sorted(items, key=lambda x: (-cnt, first_pos))` 里的 `first_pos` 删掉了。因为 Python dict 插入序本来就等于首次出现序，两个版本在所有输入下行为完全一样，测试自然全过。这个变异体应该记为验证器失明（漏报）吗？",
+    "fields": [
+      "is_equivalent_mutant",
+      "count_in_miss_rate"
+    ],
+    "field_types": {
+      "is_equivalent_mutant": "bool",
+      "count_in_miss_rate": "bool"
+    },
+    "expected": {
+      "is_equivalent_mutant": true,
+      "count_in_miss_rate": false
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "验证一个 CLI 脚本时，我只运行了 `python tool.py --help` 看到 exit 0，又跑了 `python tool.py normal.json` 输出正常，就宣布三层检查全部通过。按 A/B/C 三层要求，还缺哪一层最关键的能力证明？",
+    "fields": [
+      "missing_layer"
+    ],
+    "field_types": {
+      "missing_layer": "string，取值限定 layer_C_mutation_catching / layer_A_ast_check"
+    },
+    "expected": {
+      "missing_layer": "layer_C_mutation_catching"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "一个校验函数输出 `{'result': 42, 'trace': [...]}`，trace 里记录了编辑/对齐过程。验收员只检查了 42 等于期望值，没有去用 trace 重放推导 42。按执行层内部一致性规则，还缺哪一步核对（除重放能推出结果外）？",
+    "fields": [
+      "missing_check"
+    ],
+    "field_types": {
+      "missing_check": "string，取值限定 trace_cost_equals_result_value / file_extension_check"
+    },
+    "expected": {
+      "missing_check": "trace_cost_equals_result_value"
+    }
+  }
+]

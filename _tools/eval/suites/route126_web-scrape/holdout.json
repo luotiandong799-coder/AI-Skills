@@ -1,0 +1,242 @@
+[
+  {
+    "id": "h1",
+    "prompt": "给我把 https://news.example.com/tech 这个公开科技频道的文章列表和正文批量抓下来存 Markdown",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "这个后台报表必须登录而且要点下拉菜单筛选日期才显示，帮我自动化浏览器操作并导出",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "我想知道知乎和微信公众号最近三天在热议什么 AI 新产品，做个社媒全网扫描",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "读取 https://example.org/spec 公开规范页正文，清洗掉页眉页脚保存为纯文本",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "帮我把这个公开网站前二十页的公开文章链接和标题采集下来输出 JSON",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "网站弹出了滑块拼图验证，我用鼠标过不去，帮我接管浏览器完成验证后抓数据",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "今晚北京天气冷不冷，直接告诉我",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "批量下载这二十个公开的政府公开文件网页，提取正文存成本地 Markdown",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "帮我上微博和小红书搜搜某个护肤品最近有没有翻车舆情",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "从我的 GitHub 账号私有仓库里提个 issue 并指派给同事，用 gh 命令做",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "抓一下 https://example.net/faq 这个静态问答页的问答对，输出结构化 JSON 数组",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "进入需要我账号密码登录的银行账单页面，把最近三个月流水抓下来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "h13",
+    "prompt": "将这个公开行业白皮书落地页的正文和目录抓下来存成 md 文件",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h14",
+    "prompt": "最近推特上某个币圈项目方在搞什么活动？帮我查社媒最新动态",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "h15",
+    "prompt": "提取这个公开课程目录页所有章节标题和链接，生成 JSON 清单",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h16",
+    "prompt": "网页上要连续点五次「下一页」才能看完数据，帮我用浏览器点完把内容收集好",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "h17",
+    "prompt": "帮我把 https://example.com/about 页面转成干净的 html 片段",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h18",
+    "prompt": "这个页面不登录完全打不开，帮我打开浏览器扫码登录后把里面的文章保存下来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "h19",
+    "prompt": "把这份公开 CSV 数据文档网页的正文抓下来，不要侧边栏推荐链接",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h20",
+    "prompt": "帮我查一下全网和各大社媒最近对某个开源框架的评价风向",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "h21",
+    "prompt": "把 https://status.example.com 公开状态页的历史故障记录抓下来整理成 Markdown 表格文本",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h22",
+    "prompt": "用 python 把这三个公开新闻链接的正文批量扒下来存成 txt",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h23",
+    "prompt": "需要我输入短信验证码才能进入的会员专区页面，帮我登录后采集里面的课程目录",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "browser-automation"
+    }
+  },
+  {
+    "id": "h24",
+    "prompt": "把 https://example.cn/articles 这一页公开文章的标题、摘要和发布时间提取为 JSON",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  }
+]

@@ -1,0 +1,1020 @@
+#!/usr/bin/env python3
+"""rsi_eval.py — 受控技能自改进（RSI）评测与晋升门禁引擎（WB 工程工具层）
+
+协议来源（库内已核验条目 + GitHub 一手交叉）：
+- 库内 wb-skill-authoring：r1455A（七道硬门/关键词代理拒绝）、r1444A-3（train 与封存 holdout 物理隔离）、
+  r1458A-2（候选隔离与回放准入、回归率）、r1494C-1（断言体检/成本同格/停止条件）、r1490B-1（测哪份发哪份）。
+- 库内 wb-agent-evaluation kb/009：联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验。
+- GitHub NousResearch/hermes-agent-self-evolution（MIT，README/规范）：
+  配对符号置换检验 p<0.05、基线 pass 零丢失（lost=0 / patch-union hold）、增量 <=20%、内容保留 >=80%、
+  不完整评测不能判胜、成本与增益同格报告。
+
+边界声明：
+- 判分是确定性的（JSON 字段契约 / exact 字符串），不用 LLM-as-judge 打分。
+- 本工具验证的是「模型在干净上下文、按技能文本做该类契约任务的表现」，不等同于完整带工具多轮 Agent 轨迹。
+- 默认 dry-run（只提议不生效）；--apply 需显式 --approve-by 人审署名，并过 CAS 并发与回滚保护。
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import concurrent.futures
+import datetime as dt
+import hashlib
+import json
+import math
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+LEDGER_DIR = HERE / "ledger"
+CACHE_DIR = LEDGER_DIR / "cache"
+PREIMAGE_DIR = LEDGER_DIR / "preimages"
+
+try:
+    import yaml  # type: ignore
+except Exception:  # pragma: no cover
+    yaml = None
+
+SPLITS = ("train", "val", "holdout")
+MAX_SKILL_LINES = 500
+MAX_DESC_CHARS = 320
+DESC_SOFT_LIMIT = 260
+AFSS_TRIGGERS = ("适用", "当用户", "当任务", "触发")
+AFSS_NEGATIONS = ("不适用", "不用于", "仅限", "仅用于", "非", "仅")
+AFSS_BANNED = ("powerful", "comprehensive", "seamless", "一站式神器", "业界最强")
+VALID_MODULES = ("TI", "DI", "EI", "VI", "RI", "MI", "KI", "CI", "OI", "PI", "SI", "AI", "PDI")
+
+
+def sha256_bytes(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def norm_text(s: str) -> str:
+    return re.sub(r"\s+", " ", s.strip())
+
+
+def split_frontmatter(text: str) -> tuple[dict, str]:
+    if not text.startswith("---"):
+        raise ValueError("frontmatter missing at first line")
+    lines = text.split("\n")
+    end = None
+    for i in range(1, min(len(lines), 200)):
+        if lines[i].strip() == "---":
+            end = i
+            break
+    if end is None:
+        raise ValueError("frontmatter closing --- not found")
+    raw = "\n".join(lines[1:end])
+    if yaml is not None:
+        fm = yaml.safe_load(raw)
+        if not isinstance(fm, dict):
+            raise ValueError("frontmatter is not a mapping")
+    else:
+        fm = {}
+        for ln in lines[1:end]:
+            m = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", ln)
+            if m:
+                fm[m.group(1)] = m.group(2).strip().strip('"').strip("'")
+    body = "\n".join(lines[end + 1:])
+    return fm, body
+
+
+def ver_tuple(v: str) -> tuple[int, ...]:
+    parts = re.findall(r"\d+", str(v))
+    return tuple(int(p) for p in parts) if parts else (0,)
+
+
+def extract_keep_tokens(text: str) -> list[str]:
+    toks: set[str] = set()
+    for block in re.findall(r"```[^\n]*\n(.*?)```", text, re.S):
+        for ln in block.splitlines():
+            s = ln.strip()
+            if len(s) >= 8 and not s.startswith("#") and not s.startswith("//"):
+                toks.add(s)
+    for tok in re.findall(r"`([^`\n]{10,})`", text):
+        if ("/" in tok or "\\" in tok or ".py" in tok or tok.startswith("--")) and " " not in tok[:3]:
+            toks.add(tok.strip())
+    return sorted(toks)
+
+
+def static_check(live_bytes: bytes, cand_bytes: bytes, retention_min: float = 0.8, max_growth: float = 0.2) -> dict:
+    reasons: list[str] = []
+    metrics: dict = {}
+    for label, b in (("candidate", cand_bytes),):
+        if b"\r\n" in b:
+            reasons.append(f"{label} has CRLF line endings")
+        if b"\xef\xbf\xbd" in b:
+            reasons.append(f"{label} has U+FFFD replacement char")
+    try:
+        live_txt = live_bytes.decode("utf-8")
+        cand_txt = cand_bytes.decode("utf-8")
+    except UnicodeDecodeError as e:
+        return {"pass": False, "reasons": [f"utf-8 decode failed: {e}"], "metrics": {}}
+    try:
+        lfm, lbody = split_frontmatter(live_txt)
+        cfm, cbody = split_frontmatter(cand_txt)
+    except Exception as e:
+        return {"pass": False, "reasons": [f"frontmatter parse failed: {e}"], "metrics": {}}
+    if not cbody.strip():
+        reasons.append("empty body after frontmatter")
+    l_lines = len(live_txt.splitlines())
+    c_lines = len(cand_txt.splitlines())
+    metrics.update({"live_lines": l_lines, "cand_lines": c_lines,
+                    "line_growth": (c_lines - l_lines) / max(1, l_lines)})
+    if c_lines > MAX_SKILL_LINES:
+        reasons.append(f"lines {c_lines} > {MAX_SKILL_LINES}")
+    if c_lines > math.ceil(l_lines * (1.0 + max_growth)) + 1:
+        reasons.append(f"line growth {metrics['line_growth']:.1%} > {max_growth:.0%}")
+    if cfm.get("name") != lfm.get("name") or not cfm.get("name"):
+        reasons.append(f"name changed or missing: {lfm.get('name')} -> {cfm.get('name')}")
+    lv, cv = ver_tuple(str(lfm.get("version", "0"))), ver_tuple(str(cfm.get("version", "0")))
+    metrics["version"] = {"live": lfm.get("version"), "cand": cfm.get("version")}
+    if cv <= lv:
+        reasons.append(f"version not bumped: {lfm.get('version')} -> {cfm.get('version')}")
+    ldesc = str(lfm.get("description", ""))
+    cdesc = str(cfm.get("description", ""))
+    metrics["description_chars"] = len(cdesc)
+    warnings: list[str] = []
+    if not cdesc.strip() or len(cdesc) > MAX_DESC_CHARS:
+        reasons.append(f"description empty or >{MAX_DESC_CHARS} chars ({len(cdesc)}, AFSS hard limit)")
+    elif len(cdesc) > DESC_SOFT_LIMIT:
+        warnings.append(f"description {len(cdesc)} > {DESC_SOFT_LIMIT} recommended chars (soft warning)")
+    if "<" in cdesc or ">" in cdesc:
+        reasons.append("description contains angle brackets < or >")
+    if not any("\u4e00" <= ch <= "\u9fff" for ch in cdesc):
+        reasons.append("description missing Chinese summary (AFSS)")
+    if not any(k in cdesc for k in AFSS_TRIGGERS):
+        reasons.append("description missing trigger cue (AFSS)")
+    if not any(k in cdesc for k in AFSS_NEGATIONS):
+        reasons.append("description missing negative boundary (AFSS)")
+    for bw in AFSS_BANNED:
+        if bw in cdesc.lower():
+            reasons.append(f"description contains banned marketing word {bw!r} (AFSS)")
+    for mk in ("module", "modules"):
+        if cfm.get(mk) != lfm.get(mk):
+            reasons.append(f"{mk} changed in candidate: {lfm.get(mk)} -> {cfm.get(mk)} (use module_classify.py)")
+    if str(cfm.get("module", "")) not in VALID_MODULES:
+        reasons.append(f"module not in 13 valid codes: {cfm.get('module')!r}")
+    if ("适用：" in ldesc or "适用:" in ldesc) and not ("适用：" in cdesc or "适用:" in cdesc):
+        reasons.append("description dropped required clause '适用：'")
+    if ("不适用：" in ldesc or "不适用:" in ldesc) and not ("不适用：" in cdesc or "不适用:" in cdesc):
+        reasons.append("description dropped required clause '不适用：'")
+    keep = extract_keep_tokens(live_txt)
+    if keep:
+        kept = sum(1 for t in keep if t in cand_txt)
+        ratio = kept / len(keep)
+        metrics["retention"] = {"kept": kept, "total": len(keep), "ratio": ratio}
+        if ratio < retention_min:
+            reasons.append(f"content retention {ratio:.1%} < {retention_min:.0%}")
+    else:
+        metrics["retention"] = {"kept": 0, "total": 0, "ratio": 1.0}
+    # 包内脚本语法静态预检在临时隔离副本中执行（见 compile_candidate_scripts）
+    return {"pass": not reasons, "reasons": reasons, "warnings": warnings, "metrics": metrics}
+
+
+def compile_candidate_scripts(skill_dir: Path) -> list[str]:
+    import py_compile
+    errs: list[str] = []
+    for p in skill_dir.rglob("*.py"):
+        try:
+            py_compile.compile(str(p), doraise=True, cfile=os.path.join(tempfile.gettempdir(), f"wb_pyc_{sha256_bytes(str(p).encode())[:12]}.pyc"))
+        except Exception as e:
+            errs.append(f"{p.relative_to(skill_dir)}: {e}")
+    return errs
+
+
+def ngrams(s: str, n: int = 4) -> set[str]:
+    s = re.sub(r"\s+", "", s)
+    return {s[i:i + n] for i in range(max(1, len(s) - n + 1))} if len(s) >= n else {s}
+
+
+def jaccard(a: set[str], b: set[str]) -> float:
+    return len(a & b) / len(a | b) if (a or b) else 0.0
+
+
+def load_json(p: Path):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def save_json(p: Path, obj) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, p)
+
+
+def append_ledger(entry: dict) -> None:
+    LEDGER_DIR.mkdir(parents=True, exist_ok=True)
+    p = LEDGER_DIR / "runs.jsonl"
+    with open(p, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def audit_suite(suite_dir: Path) -> dict:
+    reasons: list[str] = []
+    warns: list[str] = []
+    splits: dict[str, list] = {}
+    spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
+    seen_global_ids: set[str] = set()
+    for sp in SPLITS:
+        f = suite_dir / f"{sp}.json"
+        if not f.exists():
+            reasons.append(f"missing {sp}.json")
+            splits[sp] = []
+            continue
+        arr = load_json(f)
+        if not isinstance(arr, list) or not arr:
+            reasons.append(f"{sp}.json must be a non-empty list")
+            splits[sp] = []
+            continue
+        ids: set[str] = set()
+        for i, c in enumerate(arr):
+            cid = c.get("id")
+            for req in ("id", "prompt", "fields", "expected"):
+                if req not in c:
+                    reasons.append(f"{sp}[{i}] missing field {req}")
+            if cid in ids:
+                reasons.append(f"duplicate id in {sp}: {cid}")
+            ids.add(cid)
+            if cid in seen_global_ids:
+                reasons.append(f"id reused across splits: {cid}")
+            seen_global_ids.add(cid)
+            fields = c.get("fields") or []
+            exp = c.get("expected") or {}
+            if not isinstance(fields, list) or not fields:
+                reasons.append(f"{sp}/{cid} fields empty or not list")
+            elif set(fields) != set(exp.keys()):
+                reasons.append(f"{sp}/{cid} expected keys {sorted(exp.keys())} != fields {sorted(fields)}")
+            if not str(c.get("prompt", "")).strip():
+                reasons.append(f"{sp}/{cid} empty prompt")
+        splits[sp] = arr
+    max_cross_sim = 0.0
+    max_pair = None
+    for i, a in enumerate(SPLITS):
+        for b in SPLITS[i + 1:]:
+            for ca in splits[a]:
+                for cb in splits[b]:
+                    sim = jaccard(ngrams(ca.get("prompt", "")), ngrams(cb.get("prompt", "")))
+                    if sim > max_cross_sim:
+                        max_cross_sim, max_pair = sim, (ca["id"], cb["id"])
+                    if sim >= 0.78:
+                        reasons.append(f"cross-split leak {a}/{ca['id']} ~ {b}/{cb['id']} sim={sim:.3f} >= 0.78")
+                    elif sim >= 0.62:
+                        warns.append(f"high cross-split similarity {a}/{ca['id']} ~ {b}/{cb['id']} sim={sim:.3f}")
+    return {"pass": not reasons, "reasons": reasons, "warnings": warns,
+            "counts": {k: len(v) for k, v in splits.items()},
+            "max_cross_split_jaccard": round(max_cross_sim, 4), "max_pair": max_pair}
+
+
+def norm_val(v, sp: str):
+    if isinstance(v, str):
+        s = re.sub(r"\s+", " ", v.strip())
+        return s.lower() if sp in ("action", "route", "decision", "level", "mode", "type") else s
+    return v
+
+
+def run_from_answers(skill_text: str, suite_dir: Path, split: str, model_label: str, answers_path: Path) -> dict:
+    spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
+    cases = load_json(suite_dir / f"{split}.json")
+    amap = {}
+    file_models = set()
+    for ln in answers_path.read_text(encoding="utf-8").splitlines():
+        if ln.strip():
+            d = json.loads(ln)
+            cid = d.get("id")
+            resp = d.get("response", d.get("content"))
+            if cid in amap:
+                raise ValueError(f"duplicate answer id: {cid}")
+            amap[cid] = resp
+            if d.get("model"):
+                file_models.add(str(d["model"]))
+    if len(file_models) > 1:
+        raise ValueError(f"mixed responder models in one answers file: {sorted(file_models)}")
+    missing = [c["id"] for c in cases if c["id"] not in amap]
+    if missing:
+        raise ValueError(f"missing answers for ids: {missing[:5]} (total {len(missing)})")
+    case_ids = {c["id"] for c in cases}
+    extra = sorted(set(amap) - case_ids)
+    if extra:
+        raise ValueError(f"unexpected answer ids not in {split}: {extra[:5]} (total {len(extra)})")
+    responder = sorted(file_models)[0] if file_models else (model_label or "external-unspecified")
+    results = [score_case(c, amap[c["id"]], None) for c in cases]
+    n_pass = sum(1 for r in results if r["pass"])
+    return {
+        "model": responder, "responder_model": responder,
+        "transport_model_label": model_label,
+        "split": split, "skill_sha256": sha256_bytes(skill_text.encode("utf-8")),
+        "split_sha256": sha256_bytes(json.dumps([cases, spec], sort_keys=True, ensure_ascii=False).encode("utf-8")),
+        "total": len(cases), "passed": n_pass, "errors": 0, "pass_rate": round(n_pass / len(cases), 4),
+        "tokens": {"prompt": 0, "completion": 0, "total": 0, "note": "external AI answers; token usage unrecorded by provider"},
+        "results": results, "from_cache": False, "from_external_answers": True,
+        "created_at": dt.datetime.now().isoformat(timespec="seconds"),
+    }
+
+
+def score_case(case: dict, raw_text: str | None, transport_error: str | None) -> dict:
+    if transport_error is not None:
+        return {"id": case["id"], "status": "error", "pass": False, "error": transport_error, "raw": (raw_text or "")[:600]}
+    if raw_text is None:
+        return {"id": case["id"], "status": "error", "pass": False, "error": "null response", "raw": ""}
+    txt = raw_text.strip()
+    txt = re.sub(r"^```(?:json)?\s*", "", txt)
+    txt = re.sub(r"\s*```$", "", txt)
+    s0, s1 = txt.find("{"), txt.rfind("}")
+    obj = None
+    if s0 != -1 and s1 > s0:
+        try:
+            obj = json.loads(txt[s0:s1 + 1])
+        except Exception:
+            obj = None
+    if not isinstance(obj, dict):
+        return {"id": case["id"], "status": "fail", "pass": False, "error": "JSON_PARSE_FAIL", "raw": raw_text[:600]}
+    mismatches = []
+    set_keys = case.get("set_keys", ["tags", "steps", "order", "actions", "checks", "missing"])
+    for k, ev in case["expected"].items():
+        if k not in obj:
+            mismatches.append(f"missing key {k}")
+            continue
+        av = obj[k]
+        if isinstance(ev, list) and isinstance(av, list) and k in set_keys:
+            n_ev = sorted(json.dumps(x, ensure_ascii=False, sort_keys=True) for x in ev)
+            n_av = sorted(json.dumps(x, ensure_ascii=False, sort_keys=True) for x in av)
+            ok = n_ev == n_av
+        else:
+            ok = norm_val(av, k) == norm_val(ev, k)
+        if not ok:
+            mismatches.append(f"{k}: expected={ev!r} got={av!r}")
+    return {"id": case["id"], "status": "pass" if not mismatches else "fail",
+            "pass": not mismatches, "mismatches": mismatches, "output": obj, "raw": raw_text[:1200]}
+
+
+def build_messages(skill_text: str, case: dict, spec: dict) -> list[dict]:
+    if spec.get("mode") == "routing":
+        fm, _ = split_frontmatter(skill_text)
+        target_name, cand_desc = fm.get("name"), str(fm.get("description", ""))
+        lines = []
+        names = []
+        for item in spec["catalog"]:
+            nm = item["name"]
+            ds = cand_desc if nm == target_name else item["description"]
+            lines.append(f"- {nm}: {ds}")
+            names.append(nm)
+        sys_p = (
+            "你是技能路由调度器。你只能看到以下技能清单的 name 和 description（看不到技能正文）。"
+            "请根据用户请求判断最应该加载哪一个技能来处理；如果清单中没有真正适用的技能（例如用户问简单常识/日常闲聊/通用常识直接答即可），必须选 none。\n"
+            "只输出一个合法 JSON 对象，不要输出任何解释。格式：{\"selected\": \"技能name或none\"}\n\n"
+            "可用技能清单：\n" + "\n".join(lines)
+        )
+        user_p = f"用户请求：「{case['prompt'].strip()}」\n只输出 JSON：字段 selected(string)。候选取值限定：{', '.join(names)} 或 none。"
+        return [{"role": "system", "content": sys_p}, {"role": "user", "content": user_p}]
+    mode = spec.get("context_mode", "body_only")
+    st = split_frontmatter(skill_text)[1] if mode == "body_only" else skill_text
+    sys_p = (
+        "你是严格按以下技能说明工作的执行器。请先阅读技能内容，再按用户的任务场景作出判断与输出。\n"
+        "只输出一个合法 JSON 对象，不要输出 Markdown 代码围栏，不要输出任何解释文字。\n\n"
+        "=== 技能内容开始 ===\n" + st + "\n=== 技能内容结束 ==="
+    )
+    field_desc = "、".join(f"{k}({v})" for k, v in case.get("field_types", {k: "按技能规则确定取值" for k in case["fields"]}).items())
+    user_p = (
+        case["prompt"].strip() +
+        f"\n\n请严格输出一个 JSON 对象，必须包含且仅按上述技能规则填写以下字段：{field_desc}。"
+        f"字段名固定为：{', '.join(case['fields'])}。取值必须简洁规范（枚举值按技能规定的字面写法），不要自造同义词。"
+    )
+    return [{"role": "system", "content": sys_p}, {"role": "user", "content": user_p}]
+
+
+def load_model_cfg(model_id: str, models_json: str | None = None) -> dict:
+    p = Path(models_json) if models_json else (Path.home() / ".workbuddy" / "models.json")
+    arr = json.loads(p.read_text(encoding="utf-8"))
+    for m in arr:
+        if m.get("id") == model_id:
+            return m
+    raise KeyError(f"model id {model_id} not found in {p}")
+
+
+def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90, retries: int = 2) -> tuple[str | None, dict, str | None]:
+    url = cfg["url"].rstrip("/")
+    if not url.endswith("/chat/completions"):
+        url = url + "/chat/completions"
+    body = {"model": cfg["id"], "temperature": 0, "max_tokens": max_tokens, "messages": messages}
+    last_err = None
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(
+            url, data=json.dumps(body).encode("utf-8"),
+            headers={"Authorization": "Bearer " + cfg["apiKey"], "Content-Type": "application/json"},
+        )
+        t0 = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            msg = d["choices"][0]["message"]
+            content = msg.get("content") or ""
+            usage = d.get("usage") or {}
+            return content, {"prompt_tokens": usage.get("prompt_tokens", 0),
+                             "completion_tokens": usage.get("completion_tokens", 0),
+                             "latency_ms": int((time.time() - t0) * 1000)}, None
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "ignore")[:300]
+            last_err = f"HTTP {e.code}: {detail}"
+            if e.code in (400, 401, 403):
+                break
+        except Exception as e:
+            last_err = f"{type(e).__name__}: {e}"
+        if attempt < retries:
+            time.sleep(1.5 * (attempt + 1))
+    return None, {}, last_err
+
+
+def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
+                    workers: int = 4, models_json: str | None = None, use_cache: bool = True,
+                    offline_runner=None) -> dict:
+    spec_p = suite_dir / "spec.json"
+    spec = load_json(spec_p) if spec_p.exists() else {}
+    cases = load_json(suite_dir / f"{split}.json")
+    max_tokens = int(spec.get("max_tokens", 1600))
+    skill_sha = sha256_bytes(skill_text.encode("utf-8"))
+    split_sha = sha256_bytes(json.dumps([cases, spec], sort_keys=True, ensure_ascii=False).encode("utf-8"))
+    cache_key = sha256_bytes(f"{model_id}|{skill_sha}|{split_sha}|{max_tokens}".encode())
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_f = CACHE_DIR / f"{cache_key}.json"
+    if use_cache and offline_runner is None and cache_f.exists():
+        cached = load_json(cache_f)
+        cached["from_cache"] = True
+        return cached
+
+    results = [None] * len(cases)
+    if offline_runner is not None:
+        for i, c in enumerate(cases):
+            results[i] = score_case(c, offline_runner(skill_text, c), None)
+    else:
+        cfg = load_model_cfg(model_id, models_json)
+        def work(i_c):
+            i, c = i_c
+            raw, usage, err = call_llm(build_messages(skill_text, c, spec), cfg, max_tokens)
+            return i, score_case(c, raw, err), usage
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+            for i, res, usage in ex.map(work, list(enumerate(cases))):
+                results[i] = res
+                r = results[i]
+                r["usage"] = usage
+    n_pass = sum(1 for r in results if r["pass"])
+    n_err = sum(1 for r in results if r["status"] == "error")
+    pt = sum((r.get("usage") or {}).get("prompt_tokens", 0) for r in results)
+    ct = sum((r.get("usage") or {}).get("completion_tokens", 0) for r in results)
+    out = {
+        "model": model_id, "responder_model": model_id, "split": split, "skill_sha256": skill_sha, "split_sha256": split_sha,
+        "max_tokens": max_tokens, "total": len(cases), "passed": n_pass, "errors": n_err,
+        "pass_rate": round(n_pass / len(cases), 4),
+        "tokens": {"prompt": pt, "completion": ct, "total": pt + ct},
+        "results": results, "from_cache": False,
+        "created_at": dt.datetime.now().isoformat(timespec="seconds"),
+    }
+    if offline_runner is None:
+        save_json(cache_f, out)
+    return out
+
+
+def exact_paired_p_value(wins: int, losses: int) -> float:
+    m = wins + losses
+    if m == 0:
+        return 1.0
+    obs = abs(wins - losses)
+    num = sum(math.comb(m, k) for k in range(m + 1) if abs(2 * k - m) >= obs)
+    return num / (2 ** m)
+
+
+def compare_runs(b: dict, c: dict, alpha: float = 0.05, max_lost: int = 0, min_net_gain: int = 1) -> dict:
+    reasons: list[str] = []
+    if b.get("model") != c.get("model"):
+        reasons.append(f"model mismatch: {b.get('model')} vs {c.get('model')}")
+    rb = b.get("responder_model", b.get("model"))
+    rc_ = c.get("responder_model", c.get("model"))
+    if rb != rc_:
+        reasons.append(f"responder model mismatch (must compare same answering model): {rb} vs {rc_}")
+    if b.get("split") != c.get("split"):
+        reasons.append(f"split mismatch: {b.get('split')} vs {c.get('split')}")
+    bm = {r["id"]: r for r in b["results"]}
+    cm = {r["id"]: r for r in c["results"]}
+    if set(bm) != set(cm):
+        reasons.append("case id sets differ between baseline and candidate runs")
+    common_ids = sorted(set(bm) & set(cm))
+    wins_list, losses_list = [], []
+    for cid in common_ids:
+        bp, cp = bool(bm[cid]["pass"]), bool(cm[cid]["pass"])
+        if cp and not bp:
+            wins_list.append(cid)
+        elif bp and not cp:
+            losses_list.append(cid)
+    wins, losses = len(wins_list), len(losses_list)
+    net_gain = wins - losses
+    p_val = exact_paired_p_value(wins, losses)
+    both_pass = sum(1 for cid in common_ids if bm[cid]["pass"] and cm[cid]["pass"])
+    both_fail = sum(1 for cid in common_ids if not bm[cid]["pass"] and not cm[cid]["pass"])
+    incomplete = (b.get("errors", 0) > 0 or c.get("errors", 0) > 0)
+    if incomplete:
+        reasons.append(f"incomplete run (errors b={b.get('errors')} c={c.get('errors')}) cannot establish a win")
+    if losses > max_lost:
+        reasons.append(f"regression on baseline-passing cases: lost={losses} > max_lost={max_lost} {losses_list}")
+    if net_gain < min_net_gain:
+        reasons.append(f"net gain {net_gain} < min_net_gain {min_net_gain}")
+    if p_val >= alpha:
+        reasons.append(f"paired permutation p={p_val:.4f} >= alpha={alpha} (not significant)")
+    bt = (b.get("tokens") or {}).get("total", 0)
+    ct = (c.get("tokens") or {}).get("total", 0)
+    cost_ratio = round(ct / bt, 3) if bt else None
+    return {
+        "pass": not reasons, "reasons": reasons, "split": b.get("split"),
+        "baseline_pass_rate": b.get("pass_rate"), "candidate_pass_rate": c.get("pass_rate"),
+        "wins": wins, "losses": losses, "net_gain": net_gain, "p_value": round(p_val, 5), "alpha": alpha,
+        "lost_ids": losses_list, "win_ids": wins_list,
+        "assertion_four_quadrants": {"both_pass_deleted_from_credit": both_pass, "both_fail_suspect_assertion": both_fail,
+                                     "only_candidate_pass": wins, "only_baseline_pass": losses},
+        "cost": {"baseline_total_tokens": bt, "candidate_total_tokens": ct, "candidate_to_baseline_ratio": cost_ratio},
+    }
+
+
+def write_candidate_copy(live_skill_dir: Path, cand_bytes: bytes, dst_dir: Path) -> Path:
+    if dst_dir.exists():
+        shutil.rmtree(dst_dir)
+    shutil.copytree(live_skill_dir, dst_dir, ignore=shutil.ignore_patterns("__pycache__", ".git"))
+    target = dst_dir / "SKILL.md"
+    target.write_bytes(cand_bytes)
+    return target
+
+
+def sha_file(p: Path) -> str:
+    return sha256_bytes(p.read_bytes())
+
+
+def promote(args, offline_runner=None, _inject_post_write_failure: bool = False) -> tuple[int, dict]:
+    live_dir = Path(args.skill_dir).resolve()
+    live_skill = live_dir / "SKILL.md"
+    suite_dir = Path(args.suite).resolve()
+    cand_path = Path(args.candidate).resolve()
+    live_bytes = live_skill.read_bytes()
+    cand_bytes = cand_path.read_bytes()
+    cand_sha = sha256_bytes(cand_bytes)
+    live_sha_before = sha256_bytes(live_bytes)
+
+    ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+    out_dir = LEDGER_DIR / "proposals" / f"{live_dir.name}_{ts}_{cand_sha[:8]}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "candidate_SKILL.md").write_bytes(cand_bytes)
+
+    st = static_check(live_bytes, cand_bytes, retention_min=args.retention_min, max_growth=args.max_growth)
+    report = {
+        "schema": "wb.rsi.promotion.v1", "skill": live_dir.name, "model": args.model,
+        "mode": "apply" if args.apply else "dry-run(proposed)",
+        "created_at": dt.datetime.now().isoformat(timespec="seconds"),
+        "live_sha256_before": live_sha_before, "candidate_sha256": cand_sha,
+        "static_gate": st, "suite_audit": audit_suite(suite_dir), "gates": [], "applied": False,
+    }
+    (out_dir / "decision.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if not st["pass"] or not report["suite_audit"]["pass"]:
+        report["gates"].append("static_or_dataset_audit FAILED (short-circuit; holdout not touched)")
+        save_json(out_dir / "metrics.json", report)
+        append_ledger({"ts": report["created_at"], "skill": live_dir.name, "applied": False, "stage": "static_or_dataset_audit", "pass": False})
+        return 2, report
+
+    cand_txt = cand_bytes.decode("utf-8")
+    live_txt = live_bytes.decode("utf-8")
+    # 包内脚本静态编译检查（隔离临时副本，绝不改 live）
+    with tempfile.TemporaryDirectory(prefix="wb_rsi_iso_") as tmpd:
+        iso_skill_md = write_candidate_copy(live_dir, cand_bytes, Path(tmpd) / live_dir.name)
+        script_errs = compile_candidate_scripts(iso_skill_md.parent)
+    if script_errs:
+        report["gates"].append({"stage": "script_compile", "pass": False, "errors": script_errs})
+        save_json(out_dir / "metrics.json", report)
+        return 2, report
+
+    def _run_pair(split_name: str):
+        b_ans = getattr(args, "baseline_answers", None)
+        c_ans = getattr(args, "candidate_answers", None)
+        if b_ans and c_ans:
+            label = getattr(args, "answer_model_label", None) or args.model
+            return (
+                run_from_answers(live_txt, suite_dir, split_name, label, Path(b_ans.format(split=split_name))),
+                run_from_answers(cand_txt, suite_dir, split_name, label, Path(c_ans.format(split=split_name))),
+            )
+        if bool(b_ans) != bool(c_ans):
+            raise ValueError("--baseline-answers and --candidate-answers must be supplied together")
+        return (
+            run_suite_cases(live_txt, suite_dir, split_name, args.model, args.workers, offline_runner=offline_runner),
+            run_suite_cases(cand_txt, suite_dir, split_name, args.model, args.workers, offline_runner=offline_runner),
+        )
+
+    # 顺序：先 train/val（不劣化闸），不过则短路不碰 holdout（保护 fresh holdout）
+    val_split = args.gate_split if args.gate_split in ("val", "train") else "val"
+    v_b, v_c = _run_pair(val_split)
+    report["model"] = v_b.get("responder_model", args.model)
+    report["responder_model"] = v_b.get("responder_model", v_b.get("model"))
+    report["answer_mode"] = "external_answers" if getattr(args, "baseline_answers", None) else "http_api"
+    v_cmp = compare_runs(v_b, v_c, alpha=1.1, max_lost=args.val_max_lost, min_net_gain=args.val_min_net_gain)
+    report["gates"].append({"stage": f"{val_split}_no_worse", "pass": v_cmp["pass"], "detail": v_cmp})
+    save_json(out_dir / "metrics.json", report)
+    if not v_cmp["pass"]:
+        save_json(out_dir / "train_feedback.json", {"train_val_failures": [r for r in v_c["results"] if not r["pass"]],
+                                                   "note": "仅含可见反馈集结果，供下一轮改写参考；不含 holdout 内容"})
+        append_ledger({"ts": report["created_at"], "skill": live_dir.name, "applied": False, "stage": "val_no_worse", "pass": False})
+        return 3, report
+
+    # 最后才跑封存 holdout 一次性判决
+    h_b, h_c = _run_pair("holdout")
+    h_cmp = compare_runs(h_b, h_c, alpha=args.alpha, max_lost=args.max_lost, min_net_gain=args.min_net_gain)
+    report["gates"].append({"stage": "holdout_joint_gate", "pass": h_cmp["pass"], "detail": h_cmp})
+    # 过拟合提示：train/val 涨了但 holdout 跌
+    if v_c["pass_rate"] > v_b["pass_rate"] and h_c["pass_rate"] < h_b["pass_rate"]:
+        report["gates"].append({"stage": "overfit_guard", "pass": False,
+                               "reason": f"val/train improved ({v_b['pass_rate']}->{v_c['pass_rate']}) but holdout dropped ({h_b['pass_rate']}->{h_c['pass_rate']})"})
+        h_cmp["pass"] = False
+    ledger_file = LEDGER_DIR / "runs.jsonl"
+    prior_count = 0
+    if ledger_file.exists():
+        for ln in ledger_file.read_text(encoding="utf-8").splitlines():
+            try:
+                e = json.loads(ln)
+                if e.get("skill") == live_dir.name and e.get("stage") == "promote_decision":
+                    prior_count += 1
+            except Exception:
+                pass
+    report["holdout_freshness"] = {"prior_promote_decisions_on_suite": prior_count,
+                                  "warning": "同一 holdout 已用于多次晋升判决，重要新主张建议换新题集复核" if prior_count >= 3 else None}
+    save_json(out_dir / "metrics.json", report)
+    append_ledger({"ts": report["created_at"], "skill": live_dir.name, "model": report.get("responder_model", args.model),
+                   "stage": "promote_decision", "pass": h_cmp["pass"],
+                   "baseline_pass_rate": h_b["pass_rate"], "candidate_pass_rate": h_c["pass_rate"],
+                   "p_value": h_cmp["p_value"], "lost": h_cmp["losses"], "wins": h_cmp["wins"]})
+
+    if not h_cmp["pass"]:
+        report["decision"] = f"REJECTED_HOLDOUT: {'; '.join(h_cmp['reasons'])}"
+        save_json(out_dir / "metrics.json", report)
+        append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name, "applied": False, "stage": "holdout_gate", "pass": False})
+        return 3, report
+
+    if not args.apply:
+        report["decision"] = "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)"
+        save_json(out_dir / "metrics.json", report)
+        return 0, report
+
+    if not args.approve_by:
+        report["decision"] = "BLOCKED: --apply requires explicit --approve-by (human review)"
+        save_json(out_dir / "metrics.json", report)
+        return 4, report
+
+    # CAS + preimage + 原子写 + 写后 sha 校验 + 失败回滚
+    pre_dir = PREIMAGE_DIR / f"{live_dir.name}_{ts}"
+    pre_dir.mkdir(parents=True, exist_ok=True)
+    preimage = pre_dir / "SKILL.md.orig"
+    preimage.write_bytes(live_bytes)
+    # 发布对象必须是刚被测试过的那一份精确字节
+    tested_candidate = (out_dir / "candidate_SKILL.md").read_bytes()
+    if sha256_bytes(tested_candidate) != cand_sha:
+        report["decision"] = "ABORT: candidate bytes mutated after test"
+        save_json(out_dir / "metrics.json", report)
+        return 5, report
+
+    try:
+        cur_bytes = live_skill.read_bytes()
+        if sha256_bytes(cur_bytes) != live_sha_before:
+            report["decision"] = "CAS_CONFLICT: live SKILL.md changed during evaluation; refuse to overwrite concurrent edits"
+            report["cas"] = {"expected": live_sha_before, "found": sha256_bytes(cur_bytes)}
+            save_json(out_dir / "metrics.json", report)
+            return 5, report
+        tmp_out = live_skill.with_name("SKILL.md.rsi_tmp")
+        tmp_out.write_bytes(tested_candidate)
+        os.replace(tmp_out, live_skill)
+        if _inject_post_write_failure:
+            raise RuntimeError("injected post-write failure for self-test")
+        if sha_file(live_skill) != cand_sha:
+            raise RuntimeError("post-write sha256 mismatch")
+    except Exception as e:
+        preimage_bytes = preimage.read_bytes()
+        tmp_rb = live_skill.with_name("SKILL.md.rsi_rollback")
+        tmp_rb.write_bytes(preimage_bytes)
+        os.replace(tmp_rb, live_skill)
+        report["decision"] = f"ROLLED_BACK after write error: {e}"
+        report["rolled_back"] = True
+        save_json(out_dir / "metrics.json", report)
+        append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name, "applied": False, "rolled_back": True, "stage": "write", "pass": False})
+        return 6, report
+
+    report["applied"] = True
+    report["cas"] = {"expected": live_sha_before, "published": cand_sha, "preimage": str(preimage)}
+    report["approved_by"] = args.approve_by
+    report["decision"] = "APPLIED (tested exact bytes published, sha256 verified)"
+    save_json(out_dir / "metrics.json", report)
+    append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name,
+                   "applied": True, "approved_by": args.approve_by, "candidate_sha256": cand_sha,
+                   "baseline_pass_rate": h_b["pass_rate"], "candidate_pass_rate": h_c["pass_rate"], "p_value": h_cmp["p_value"]})
+    return 0, report
+
+
+def self_test() -> int:
+    """离线工程自测：零 API 调用，用确定性离线 runner 验证门禁、统计、CAS 与回滚。"""
+    checks: list[tuple[str, bool, str]] = []
+    def ck(name, cond, info=""):
+        checks.append((name, bool(cond), info))
+
+    ck("stats_p5w0l=0.0625", abs(exact_paired_p_value(5, 0) - 0.0625) < 1e-9)
+    ck("stats_p6w0l=0.03125", abs(exact_paired_p_value(6, 0) - 0.03125) < 1e-9)
+
+    base_fm = "---\nname: demo-skill\ndescription: 测试能力。适用：测试场景。不适用：其他。\nversion: 1.0.0\nmodule: VI\nmodules: VI\n---\n# demo-skill\n直答。\n"
+    cand_fm = base_fm.replace("version: 1.0.0", "version: 1.0.1") + "- 新规则\n"
+
+    with tempfile.TemporaryDirectory(prefix="wb_rsi_selftest_") as td:
+        tdp = Path(td)
+        sk = tdp / "skills" / "demo-skill"
+        sk.mkdir(parents=True)
+        live = sk / "SKILL.md"
+        live.write_bytes(base_fm.encode("utf-8"))
+        cand = tdp / "cand.md"
+        cand.write_bytes(cand_fm.encode("utf-8"))
+        st = static_check(base_fm.encode(), cand_fm.encode())
+        ck("static_valid_candidate_pass", st["pass"], str(st["reasons"]))
+        st_bad = static_check(base_fm.encode(), cand_fm.replace("version: 1.0.1", "version: 0.9.0").replace("\n", "\r\n").encode())
+        st_long_desc = static_check(base_fm.encode(), cand_fm.replace("测试能力。", "长" * 330).encode())
+        ck("afss_320_hard_gate_enforced", st["pass"] and st_bad["pass"] is False and not st_long_desc["pass"], str(st_long_desc["reasons"]))
+        ck("static_rejects_version_down_and_crlf", not st_bad["pass"] and len(st_bad["reasons"]) >= 2)
+
+        # 构造 train 4 / val 4 / holdout 8 题；模拟模型对某规则字段的理解
+        # 基线：h0..h5 过、h6..h7 挂（6/8）；候选A 修好 h6 h7 不动其他（8/8，2胜0负 -> p=0.5 不显著，被拦）
+        # 候选B 修好 h4..h7（8/8，4胜0负 -> p=0.125 仍不显著）；故造 holdout 10 题：基线过0..3共4题，挂4..9共6题，候选修好全部10题（6胜0负 p=0.03125 过）
+        vocab = {
+            "t": ["仓库审计清理冗余备份目录", "磁盘配额告警定位缓存目录", "离线脚本执行权限校验流程", "代码仓库历史分叉回退策略"],
+            "v": ["用户请求导出通讯录敏感字段", "第三方插件索取环境变量密钥", "日志上报附带身份识别信息", "自动化脚本修改系统启动项"],
+            "h": ["数据库迁移中途断电恢复方案", "容器镜像签名验证失败处置", "消息队列积压消费延迟治理", "微服务网关证书轮换灰度发布", "分布式锁续期失败业务降级", "对象存储跨区域复制一致性", "搜索引擎分片脑裂数据对齐", "缓存穿透布隆过滤器误判率", "负载均衡会话粘滞摘除节点", "冷数据归档生命周期转换"],
+        }
+        def mk_cases(n, ids_prefix):
+            arr = []
+            for i in range(n):
+                arr.append({"id": f"{ids_prefix}{i}", "prompt": vocab[ids_prefix][i],
+                            "fields": ["route"], "expected": {"route": f"R{i}"}, "field_types": {"route": "string"}})
+            return arr
+        suite = tdp / "suite"
+        suite.mkdir()
+        save_json(suite / "spec.json", {"context_mode": "full_skill", "max_tokens": 800})
+        save_json(suite / "train.json", mk_cases(4, "t"))
+        save_json(suite / "val.json", mk_cases(4, "v"))
+        save_json(suite / "holdout.json", mk_cases(10, "h"))
+
+        aud = audit_suite(suite)
+        ck("dataset_audit_clean_pass", aud["pass"], str(aud["reasons"]))
+
+        tcases = load_json(suite / "train.json")
+        pa = tdp / "ans_a.jsonl"
+        pb = tdp / "ans_b.jsonl"
+        pextra = tdp / "ans_extra.jsonl"
+        pa.write_text("\n".join(json.dumps({"id": c["id"], "response": json.dumps(c["expected"], ensure_ascii=False), "model": "model-A"}, ensure_ascii=False) for c in tcases) + "\n", encoding="utf-8")
+        pb.write_text("\n".join(json.dumps({"id": c["id"], "response": json.dumps(c["expected"], ensure_ascii=False), "model": "model-B"}, ensure_ascii=False) for c in tcases) + "\n", encoding="utf-8")
+        pextra.write_text(pa.read_text(encoding="utf-8") + json.dumps({"id": "unknown_extra", "response": "{}"}) + "\n", encoding="utf-8")
+        ra_run = run_from_answers(base_fm, suite, "train", "fallback", pa)
+        rb_run = run_from_answers(base_fm, suite, "train", "fallback", pb)
+        extra_rejected = False
+        try:
+            run_from_answers(base_fm, suite, "train", "fallback", pextra)
+        except ValueError:
+            extra_rejected = True
+        cmp_cross = compare_runs(ra_run, rb_run)
+        ck("external_answers_provenance_and_extra_guard",
+           ra_run["model"] == "model-A" and (not cmp_cross["pass"]) and extra_rejected,
+           f"ra_model={ra_run['model']} cross_pass={cmp_cross['pass']} extra_rejected={extra_rejected}")
+        # 泄漏检测
+        ht = load_json(suite / "holdout.json")
+        ht[0] = dict(load_json(suite / "train.json")[0], id="h_leak")
+        save_json(suite / "holdout_leak_tmp.json", ht)
+        leaked_dir = tdp / "suite_leak"
+        shutil.copytree(suite, leaked_dir)
+        save_json(leaked_dir / "holdout.json", ht)
+        (leaked_dir / "holdout_leak_tmp.json").unlink(missing_ok=True)
+        ck("dataset_leak_detected", not audit_suite(leaked_dir)["pass"])
+
+        # 模拟器：技能含 'MAGIC_ROUTE' 则全答对，否则只对 id 尾号 0..3 的 h 题（以及所有非 h 题中的特定项）答对
+        def runner_base(skill_text, case):
+            cid = case["id"]
+            good = ("MAGIC_ROUTE" in skill_text) or (not cid.startswith("h") or int(cid[1:]) < 4)
+            return json.dumps({"route": case["expected"]["route"] if good else "WRONG"}, ensure_ascii=False)
+
+        # 用 monkeypatch 把 run_suite_cases 的缓存关掉，且 promote 走隔离文件
+        import types
+        orig_ledger = globals()["LEDGER_DIR"]
+        globals()["LEDGER_DIR"] = tdp / "ledger"
+        globals()["CACHE_DIR"] = tdp / "ledger" / "cache"
+        globals()["PREIMAGE_DIR"] = tdp / "ledger" / "preimages"
+        try:
+            base_args = dict(
+                skill_dir=str(sk), candidate=str(cand), suite=str(suite),
+                model="offline-mock", workers=1, retention_min=0.8, max_growth=0.2,
+                val_max_lost=0, val_min_net_gain=-99, alpha=0.05, max_lost=0,
+                min_net_gain=1, gate_split="val", apply=False, approve_by=None,
+            )
+            def A(**kw):
+                return types.SimpleNamespace(**{**base_args, **kw})
+
+            # 1) dry-run 候选含 MAGIC_ROUTE → holdout 4->10，6胜0负 p=0.03125，PASS 且不改 live
+            cand.write_bytes((cand_fm + "\nMAGIC_ROUTE\n").encode("utf-8"))
+            rc, rep = promote(A(), offline_runner=runner_base)
+            ck("promote_dry_run_significant_gain_pass_and_untouched", rc == 0 and not rep["applied"] and live.read_bytes() == base_fm.encode(), rep.get("decision", str(rc)))
+
+            # 2) 高分但弄丢基线 pass（lost=2）→ 必须被 lost=0 拦下
+            def runner_regress(skill_text, case):
+                cid = case["id"]
+                if "MAGIC_ROUTE" in skill_text and cid in ("h0", "h1"):
+                    return json.dumps({"route": "BROKEN"})
+                return runner_base(skill_text, case)
+            rc, rep = promote(A(), offline_runner=runner_regress)
+            ck("promote_rejects_regression_despite_equal_or_higher_score", rc == 3 and not rep["applied"], rep.get("gates", [{}])[-1])
+
+            # 3) 增益落在噪声内（只多过 2 题，4胜0负 p=0.125 >=0.05）→ 必须拦截
+            def runner_tiny(skill_text, case):
+                cid = case["id"]
+                if "MAGIC_ROUTE" in skill_text and cid in ("h4", "h5"):
+                    return json.dumps({"route": case["expected"]["route"]})
+                return runner_base(skill_text, case)
+            # 让候选A仅含半魔法标识
+            cand.write_bytes((cand_fm + "\nTINY_FIX\n").encode("utf-8"))
+            def runner_tiny2(skill_text, case):
+                cid = case["id"]
+                if "TINY_FIX" in skill_text and cid in ("h4", "h5"):
+                    return json.dumps({"route": case["expected"]["route"]})
+                return runner_base(skill_text, case)
+            rc, rep = promote(A(), offline_runner=runner_tiny2)
+            last_g = rep.get("gates", ["none"])[-1]
+            detail_str = str(last_g.get("detail")) if isinstance(last_g, dict) else str(last_g)
+            ck("promote_rejects_noise_level_gain_p>=alpha", rc == 3, f"rc={rc} gate={detail_str[-500:]} static={rep['static_gate']['reasons']} audit={rep['suite_audit']['reasons']}")
+
+            # 4) apply 正例：写入且字节与候选完全一致 + approve_by 强制
+            cand.write_bytes((cand_fm + "\nMAGIC_ROUTE\n").encode("utf-8"))
+            a_apply = types.SimpleNamespace(**{**A().__dict__, "apply": True})
+            rc_noappr, _ = promote(a_apply, offline_runner=runner_base)
+            ck("apply_requires_approve_by", rc_noappr == 4 and live.read_bytes() == base_fm.encode())
+            a_apply.approve_by = "self-test"
+            rc, rep = promote(a_apply, offline_runner=runner_base)
+            ck("apply_publishes_tested_exact_bytes", rc == 0 and live.read_bytes() == cand.read_bytes() and rep.get("applied"))
+
+            # 5) CAS 并发冲突：评测期间第三方改动 live → 拒写且不覆盖第三方内容
+            live.write_bytes(base_fm.encode())
+            orig_run = run_suite_cases
+            def run_with_concurrent_write(*a, **kw):
+                if a[2] == "holdout":
+                    # 基线跑完后模拟外部并发写入
+                    if live.read_bytes() == base_fm.encode():
+                        live.write_bytes(base_fm.replace("直答。", "外部并发修改。").encode("utf-8"))
+                return orig_run(*a, **kw)
+            globals()["run_suite_cases"] = run_with_concurrent_write
+            try:
+                rc, rep = promote(a_apply, offline_runner=runner_base)
+            finally:
+                globals()["run_suite_cases"] = orig_run
+            ck("cas_blocks_concurrent_live_change", rc == 5 and "外部并发修改".encode("utf-8") in live.read_bytes())
+
+            # 6) 写后异常自动回滚 preimage
+            live.write_bytes(base_fm.encode())
+            orig_cap = globals()["CACHE_DIR"]
+            globals()["CACHE_DIR"] = tdp / "ledger" / "cache_nocache"
+            rc, rep = promote(a_apply, offline_runner=runner_base, _inject_post_write_failure=True)
+            ck("rollback_on_post_write_failure", rc == 6 and live.read_bytes() == base_fm.encode() and rep.get("rolled_back"))
+        finally:
+            globals()["LEDGER_DIR"] = orig_ledger
+
+    ok_all = all(c for _, c, _ in checks)
+    for name, ok, info in checks:
+        print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f"  {info}" if info and not ok else ""))
+    print(f"\nself-test: {sum(1 for _, c, _ in checks if c)}/{len(checks)} passed")
+    return 0 if ok_all else 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="WB 受控技能自改进评测与晋升门禁（默认 dry-run）")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("self-test", help="离线工程自测（零 API 调用）")
+    p_au = sub.add_parser("audit-suite", help="数据集泄漏与格式审计")
+    p_au.add_argument("suite")
+    p_run = sub.add_parser("run", help="在指定 split 上跑一个 SKILL.md")
+    p_run.add_argument("suite")
+    p_run.add_argument("--skill-md", required=True)
+    p_run.add_argument("--split", choices=SPLITS, default="holdout")
+    p_run.add_argument("--model", default="deepseek-v4.1-flash-1214")
+    p_run.add_argument("--workers", type=int, default=4)
+    p_run.add_argument("--out")
+    p_run.add_argument("--no-cache", action="store_true")
+    p_cm = sub.add_parser("compare", help="对两份 run JSON 做配对门禁")
+    p_cm.add_argument("baseline_run")
+    p_cm.add_argument("candidate_run")
+    p_cm.add_argument("--alpha", type=float, default=0.05)
+    p_cm.add_argument("--max-lost", type=int, default=0)
+    p_cm.add_argument("--min-net-gain", type=int, default=1)
+    p_pr = sub.add_parser("promote", help="隔离评测 + 门禁判决（默认 dry-run）")
+    p_pr.add_argument("--skill-dir", required=True)
+    p_pr.add_argument("--candidate", required=True)
+    p_pr.add_argument("--suite", required=True)
+    p_pr.add_argument("--model", default="deepseek-v4.1-flash-1214")
+    p_pr.add_argument("--workers", type=int, default=4)
+    p_pr.add_argument("--alpha", type=float, default=0.05)
+    p_pr.add_argument("--max-lost", type=int, default=0)
+    p_pr.add_argument("--min-net-gain", type=int, default=1)
+    p_pr.add_argument("--val-max-lost", type=int, default=0)
+    p_pr.add_argument("--val-min-net-gain", type=int, default=-99, help="val 只要求不丢基线 pass，允许净增为负但 lost=0 时净增>=0；默认 -99 由 lost 门拦截")
+    p_pr.add_argument("--retention-min", type=float, default=0.8)
+    p_pr.add_argument("--max-growth", type=float, default=0.2)
+    p_pr.add_argument("--gate-split", default="val")
+    p_pr.add_argument("--apply", action="store_true")
+    p_pr.add_argument("--approve-by")
+    p_pr.add_argument("--answer-model-label", help="外部 AI 作答的模型标识（若 JSONL 内带 model 字段则以文件内为准并校验一致性）")
+    p_pr.add_argument("--baseline-answers", help="外部 AI 作答 JSONL 路径模板（支持 {split} 占位），与 --candidate-answers 成对使用，免 HTTP API")
+    p_pr.add_argument("--candidate-answers", help="同上")
+    p_ex = sub.add_parser("export-prompts", help="导出干净上下文评测 prompt（绝不输出 expected 答案），供任意 AI 离线作答")
+    p_ex.add_argument("suite")
+    p_ex.add_argument("--skill-md", required=True)
+    p_ex.add_argument("--split", choices=SPLITS, required=True)
+    p_ex.add_argument("--out", required=True)
+    p_sc = sub.add_parser("score-answers", help="对 AI 作答的 JSONL 用同一确定性判分器出 run JSON")
+    p_sc.add_argument("suite")
+    p_sc.add_argument("--skill-md", required=True)
+    p_sc.add_argument("--split", choices=SPLITS, required=True)
+    p_sc.add_argument("--answers", required=True)
+    p_sc.add_argument("--model-label", default="external-ai")
+    p_sc.add_argument("--out")
+    p_tc = sub.add_parser("feedback", help="导出指定 run 的失败诊断（只导出非 holdout split 供改写参考）")
+    p_tc.add_argument("run_json")
+    args = ap.parse_args()
+
+    if args.cmd == "self-test":
+        return self_test()
+    if args.cmd == "audit-suite":
+        r = audit_suite(Path(args.suite))
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0 if r["pass"] else 1
+    if args.cmd == "run":
+        txt = Path(args.skill_md).read_bytes().decode("utf-8")
+        r = run_suite_cases(txt, Path(args.suite), args.split, args.model, args.workers, use_cache=not args.no_cache)
+        if args.out:
+            save_json(Path(args.out), r)
+        print(json.dumps({k: r[k] for k in ("model", "split", "total", "passed", "errors", "pass_rate", "tokens", "from_cache")}, ensure_ascii=False, indent=2))
+        return 0 if r["errors"] == 0 else 3
+    if args.cmd == "compare":
+        b = load_json(Path(args.baseline_run))
+        c = load_json(Path(args.candidate_run))
+        r = compare_runs(b, c, args.alpha, args.max_lost, args.min_net_gain)
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return 0 if r["pass"] else 3
+    if args.cmd == "export-prompts":
+        suite_dir = Path(args.suite)
+        spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
+        skill_txt = Path(args.skill_md).read_bytes().decode("utf-8")
+        cases = load_json(suite_dir / f"{args.split}.json")
+        out_p = Path(args.out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        with open(out_p, "w", encoding="utf-8", newline="\n") as f:
+            for c in cases:
+                msgs = build_messages(skill_txt, c, spec)
+                f.write(json.dumps({"id": c["id"], "messages": msgs}, ensure_ascii=False) + "\n")
+        print(json.dumps({"exported": len(cases), "split": args.split, "out": str(out_p), "contains_expected": False}, ensure_ascii=False))
+        return 0
+    if args.cmd == "score-answers":
+        skill_txt = Path(args.skill_md).read_bytes().decode("utf-8")
+        r = run_from_answers(skill_txt, Path(args.suite), args.split, args.model_label, Path(args.answers))
+        if args.out:
+            save_json(Path(args.out), r)
+        print(json.dumps({k: r[k] for k in ("model", "split", "total", "passed", "pass_rate")}, ensure_ascii=False))
+        return 0
+    if args.cmd == "feedback":
+        r = load_json(Path(args.run_json))
+        if r.get("split") == "holdout":
+            print(json.dumps({"error": "refused: holdout content must not be exported for rewrite decisions"}))
+            return 2
+        fails = [x for x in r["results"] if not x["pass"]]
+        print(json.dumps({"split": r["split"], "fail_count": len(fails), "failures": fails}, ensure_ascii=False, indent=2))
+        return 0
+    if args.cmd == "promote":
+        try:
+            rc, rep = promote(args)
+        except ValueError as e:
+            print(json.dumps({"rc": 2, "decision": f"INVALID_ANSWERS: {e}", "applied": False}, ensure_ascii=False, indent=2))
+            return 2
+        summary = {
+            "rc": rc, "decision": rep.get("decision"), "applied": rep.get("applied"),
+            "static_pass": rep["static_gate"]["pass"], "static_reasons": rep["static_gate"]["reasons"],
+            "gates": [{"stage": g["stage"], "pass": g["pass"],
+                       **({"baseline_pass_rate": g["detail"]["baseline_pass_rate"],
+                           "candidate_pass_rate": g["detail"]["candidate_pass_rate"],
+                           "wins": g["detail"]["wins"], "losses": g["detail"]["losses"],
+                           "net_gain": g["detail"]["net_gain"], "p_value": g["detail"]["p_value"],
+                           "reasons": g["detail"]["reasons"]} if "detail" in g else {"reason": g.get("reason")})}
+                      for g in rep.get("gates", []) if isinstance(g, dict) and "stage" in g and "pass" in g],
+        }
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        return rc
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

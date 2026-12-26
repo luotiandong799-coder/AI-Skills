@@ -1,0 +1,162 @@
+[
+  {
+    "id": "t1",
+    "prompt": "我们给客服机器人做长对话，跑到第八轮模型就开始忘记最前面的约束，想系统设计方案排查窗口衰减和缓存策略，该装哪个技能？",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "上下文窗口只剩 20% 了，我有一份两万字的报错堆栈日志，只想把这份日志压短再喂给模型但别丢报错关键信息，找哪个？",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "帮我统计一下昨天 DeepSeek Harness 那次会话里到底是哪几个工具调用吃掉了最多 token，导出排行榜",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "每次模型写回答都又臭又长一大段客套话，我想让它输出只说结论省点输出 token，该用哪个？",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "准备给团队设计一套多轮 Agent 的记忆分层与 KV cache 命中率优化方案，重点看长上下文工程怎么落地",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "把这份三万字的会议转录稿浓缩成五百字摘要给我贴进提示词里，后面的议程表不能丢",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "t7",
+    "prompt": "DeepSeek Harness 跑了一下午特别慢，帮我解析本地会话日志看看最慢的一步卡在哪、回吐了多少字节",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "t8",
+    "prompt": "为什么提示词前面改了一个字后面整段的缓存全失效了？我想搞懂 prefix caching 的命中条件和评估顺序",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "t9",
+    "prompt": "我发现上下文塞到 60k token 之后模型准确率明显跳水，帮我分析 token 预算分配和有效上下文长度退化问题",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "t10",
+    "prompt": "别给我讲原理了，直接把下面这段 800 字的产品介绍改得短一点、说人话，控制在 150 字内",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  },
+  {
+    "id": "t11",
+    "prompt": "今天闲聊一下，你觉得晚饭吃面条还是米饭比较健康？",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "t12",
+    "prompt": "帮我查一下 GitHub 上某个 PR 现在的 CI 跑过没有，用命令行看状态就行",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "t13",
+    "prompt": "打算在仓库里加一个强制检查点 hook，让每次长任务跑完自动落盘摘要，并且设计长上下文窗口的预算分配表",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "t14",
+    "prompt": "我贴给你的这份需求文档太长了，先帮我提炼成不超过十条要点的输入摘要，别丢里面的数字指标",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "t15",
+    "prompt": "看看我这台电脑本地 DSH 日志里缓存命中率是多少、哪些工具返回内容太冗余导致账单暴涨",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "t16",
+    "prompt": "请帮我把 skill 的说明文档按规范改写一下四段式描述，顺便检查有没有超过字数上限",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "wb-skill-authoring"
+    }
+  }
+]

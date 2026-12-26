@@ -1,0 +1,242 @@
+[
+  {
+    "id": "h1",
+    "prompt": "我这边 git push 到 github.com 一直报 443 端口连接超时，帮我换成 SSH over 443 推上去",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "用 gh 帮我查一下仓库里最近关闭的十个 issue 和评论",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "本地 .git 目录索引坏了，git fsck 报一堆 dangling 和 missing blob，帮我修复本地仓库",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "git-repo-recovery"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "公司网络封了 SSH 22 端口连不上 GitHub，帮我配置 ssh.github.com:443 走 HTTPS 端口建 SSH 通道",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "curl https://raw.githubusercontent.com/... 完全超时无响应，帮我诊断网络阻断并给出 SSH 通道替代拉取方案",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "用 gh api 查询仓库 contributors 列表并导出",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "帮我创建一个新分支并把刚改好的 bugfix 提一个 GitHub Pull Request，CI 也盯着看结果",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "git fetch 时 ssh: connect to host github.com port 22: Connection timed out，帮我走 443 端口解决",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "我误删了 .git 里的 HEAD 文件，本地 git 仓库挂了，帮我恢复",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "git-repo-recovery"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "GitHub 网页能开但 git clone https 一直卡住超时，帮我改 remote 走 ssh.github.com:443 搞定",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "帮我在 GitHub 上搜一下 star 数最高的 rust 开源项目前十个",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "git 提交时报 fatal: bad object refs/heads/main，帮我修复损坏的本地 git 对象引用",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "git-repo-recovery"
+    }
+  },
+  {
+    "id": "h13",
+    "prompt": "帮我把 GitHub 的 HTTPS remote 换成 SSH over 443 地址，并测试 ssh -T -p 443 git@ssh.github.com",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h14",
+    "prompt": "网络没问题，直接用 gh 命令列出仓库最近的 5 次 commit 和 CI 状态",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h15",
+    "prompt": "访问 github.com 的 443 TLS 被阻断，git push 怎么都推不上，帮我走 SSH over 443 配置",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h16",
+    "prompt": "合并冲突把 .git/index 搞乱了报 index file smaller than expected，帮我修复本地 git 索引",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "git-repo-recovery"
+    }
+  },
+  {
+    "id": "h17",
+    "prompt": "给仓库建一个新的 issue 叫「补充使用文档」并指派给我",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h18",
+    "prompt": "github SSH 连不上但确认网络 SSH 22 端口被运营商封了，帮我改用 443 端口连 ssh.github.com",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h19",
+    "prompt": "用 gh 命令下载某个 release 的 zip 资产到当前目录",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h20",
+    "prompt": "git clone https://github.com/... 报 GnuTLS recv error 连接被重置，帮我用 SSH 443 方式拉下来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h21",
+    "prompt": "帮我用 gh 看一下某个 PR 的 review 意见和 diff 改动行数",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "h22",
+    "prompt": "为什么 ssh.github.com:443 也连不上了？帮我诊断一下到底是网络封锁还是密钥认证失败",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "h23",
+    "prompt": "本地 git 仓库分支头指针坏了，帮我从 reflog 把分支恢复到正确的提交",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "git-repo-recovery"
+    }
+  },
+  {
+    "id": "h24",
+    "prompt": "git push 一直报 Could not resolve host 或 port 443 超时，帮我配好 SSH over 443 的 config 和 remote 把代码推上 GitHub",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  }
+]

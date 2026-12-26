@@ -1,0 +1,82 @@
+[
+  {
+    "id": "v1",
+    "prompt": "git push 报 Failed to connect to github.com after 21s，确认是网络封锁问题，帮我用 SSH over 443 修好推送",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "网络正常，用 gh 查一下这个仓库的 CI workflow 运行状态",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "SSH 22 端口连 github 超时，帮我改走 ssh.github.com:443 并验证 ssh -T 能通",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "本地 git 仓库 HEAD 指向损坏，.git/refs 丢失，帮我恢复仓库数据",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "git-repo-recovery"
+    }
+  },
+  {
+    "id": "v5",
+    "prompt": "浏览器和 curl 访问 GitHub HTTPS 全超时，帮我绕过 TLS SNI 阻断用 SSH 443 拉代码",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "v6",
+    "prompt": "用 gh 命令给仓库发一个新 release v1.2.0",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github"
+    }
+  },
+  {
+    "id": "v7",
+    "prompt": "github 网页打不开、git clone https 卡死，帮我配置 SSH over 443 方式 clone 下来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "github-ssh-over-443"
+    }
+  },
+  {
+    "id": "v8",
+    "prompt": "git status 提示 not a git repository 但明明有 .git 文件夹，帮我修一下本地仓库",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "git-repo-recovery"
+    }
+  }
+]

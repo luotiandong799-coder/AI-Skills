@@ -1,0 +1,188 @@
+[
+  {
+    "id": "h1",
+    "prompt": "我负责评估用户列出的 15 个 AI 工具仓库。第 7 个仓库 README 标题看着像营销软文，我预判它没价值就没打开，在表里直接填了『低价值略过』。用户事后核对发现我根本没访问。这个『略过』是否符合零省略原则？",
+    "fields": [
+      "compliant",
+      "required_evidence"
+    ],
+    "field_types": {
+      "compliant": "bool",
+      "required_evidence": "string，取值限定 pre_judgment_opinion / post_execution_evaluation_record"
+    },
+    "expected": {
+      "compliant": false,
+      "required_evidence": "post_execution_evaluation_record"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "脚本请求接口遇到 DNS 抖动超时，第一次失败后用完全相同的命令立刻重试，连续 6 次间隔都只有 100 毫秒，全部超时。按重试分类与退避规则，这种做法的主要问题是什么？",
+    "fields": [
+      "error_class",
+      "interval_problem"
+    ],
+    "field_types": {
+      "error_class": "string，取值限定 transient / deterministic",
+      "interval_problem": "string，取值限定 should_increase_backoff_interval / should_never_retry_anything"
+    },
+    "expected": {
+      "error_class": "transient",
+      "interval_problem": "should_increase_backoff_interval"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "某网站首页返回 HTTP 200，下载下来有 528 KB，但剥掉 script 标签后可见正文只有 39 个字符，其余全是前端 JS 渲染壳。评估员在报告里写『200 且 528KB，内容充足，评估通过』。这个判定犯了什么错误？",
+    "fields": [
+      "verdict_valid",
+      "issue_type"
+    ],
+    "field_types": {
+      "verdict_valid": "bool",
+      "issue_type": "string，取值限定 status_code_only_ignores_shell / ignored_large_file_size"
+    },
+    "expected": {
+      "verdict_valid": false,
+      "issue_type": "status_code_only_ignores_shell"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "执行 `git diff --stat` 正常退出（exit code 0），输出为空字符串。实习生说既然输出为空就无法证明仓库状态，必须继续换浏览器抓网页确认。实习生对空输出的理解对不对？",
+    "fields": [
+      "output_is_valid_evidence",
+      "meaning"
+    ],
+    "field_types": {
+      "output_is_valid_evidence": "bool",
+      "meaning": "string，取值限定 confirmed_no_changes / evidence_missing_failure"
+    },
+    "expected": {
+      "output_is_valid_evidence": true,
+      "meaning": "confirmed_no_changes"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "对同一篇博客原文（不变输入）连续 3 次总结，前两次分别因为网络超时失败，第三次成功产出了合格总结。为了让报告好看，有人想把三次产物拼在一起挑每段最好的句子合成最终结果，或拿第二次的半截文本补齐第三次。这样允许吗？",
+    "fields": [
+      "mix_attempts_allowed",
+      "principle"
+    ],
+    "field_types": {
+      "mix_attempts_allowed": "bool",
+      "principle": "string，取值限定 selected_attempt_only_no_hole_filling / combine_best_segments"
+    },
+    "expected": {
+      "mix_attempts_allowed": false,
+      "principle": "selected_attempt_only_no_hole_filling"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "批量任务中第 3 项连续两次在同一方法上失败，报错都是同一行 ValueError。操作员准备第 3 次原封不动再跑一遍，理由是『失败不放弃，坚持就是胜利』。但技能要求失败 2 次以上必须先做什么？",
+    "fields": [
+      "must_do_before_next_try"
+    ],
+    "field_types": {
+      "must_do_before_next_try": "string，取值限定 root_cause_diagnosis_and_change_approach / identical_retry_again"
+    },
+    "expected": {
+      "must_do_before_next_try": "root_cause_diagnosis_and_change_approach"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "模型输出的结果信封里多了一个顶层键 `extra_notes_model_added`，这是模板里从未定义过的键。下游解析器选择忽略这个多余键，只取已知字段继续跑。按信封顶层键封闭原则，正确判定应该是什么？",
+    "fields": [
+      "accept_envelope",
+      "fail_mode"
+    ],
+    "field_types": {
+      "accept_envelope": "bool",
+      "fail_mode": "string，取值限定 fail_closed_whole_invalid / ignore_unknown_keys"
+    },
+    "expected": {
+      "accept_envelope": false,
+      "fail_mode": "fail_closed_whole_invalid"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "网页直连 403 之后，我已经依次试了：换备用 API 端点（404）、浏览器渲染（超时）、官方缓存镜像（域名失效）。四级路径都已实际执行仍失败，且确实没有更多已知路径。此时应该如何在结果中如实标注这一项？",
+    "fields": [
+      "status_label",
+      "next_round_priority"
+    ],
+    "field_types": {
+      "status_label": "string，取值限定 mark_completed / mark_round_unreached_not_completed",
+      "next_round_priority": "bool"
+    },
+    "expected": {
+      "status_label": "mark_round_unreached_not_completed",
+      "next_round_priority": true
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "重新生成一份合法模板骨架后，里面的语义行还是空的（骨架设计本来就要求后续步骤填内容）。校验器看到空语义行就报错说『结构无效』。问题出在把哪两个检查混成了一步？",
+    "fields": [
+      "confused_checks"
+    ],
+    "field_types": {
+      "confused_checks": "string，取值限定 envelope_vs_readiness / syntax_vs_network"
+    },
+    "expected": {
+      "confused_checks": "envelope_vs_readiness"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "后台任务在第 5 步崩溃后走重放恢复，重放时复用了原来的输出文件路径覆盖写入半成品。随后第 5 步因为语义校验失败要重试，负责人决定把上次失败的半成品挪到 quarantine/ 归档，换新路径重播种。问：重放和重试在路径策略上各自的正解是什么？",
+    "fields": [
+      "replay_path",
+      "retry_path"
+    ],
+    "field_types": {
+      "replay_path": "string，取值限定 reuse_original_path / must_use_new_path",
+      "retry_path": "string，取值限定 reuse_original_path / must_use_new_path"
+    },
+    "expected": {
+      "replay_path": "reuse_original_path",
+      "retry_path": "must_use_new_path"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "一个站点直连返回 404，换了两个镜像也返回 404。我担心漏掉内容，对原 URL 每 30 秒原样重试一次，已经重试了 40 次，仍然 404。这种坚持符合『换路优先于原样重试』吗？",
+    "fields": [
+      "error_class",
+      "effective_strategy"
+    ],
+    "field_types": {
+      "error_class": "string，取值限定 transient / deterministic",
+      "effective_strategy": "bool"
+    },
+    "expected": {
+      "error_class": "deterministic",
+      "effective_strategy": false
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "整理一份失败清单时，对 20 个目标中的 19 个写了处理结果，剩下 1 个失败项写『略过（上轮提过）』。按目标清单打勾与完成判定三要素，这一轮整体能否宣称全部完成？",
+    "fields": [
+      "all_done_claim_valid",
+      "missing_element"
+    ],
+    "field_types": {
+      "all_done_claim_valid": "bool",
+      "missing_element": "string，取值限定 every_item_real_execution_and_assessment / item_count_exceeds_ten"
+    },
+    "expected": {
+      "all_done_claim_valid": false,
+      "missing_element": "every_item_real_execution_and_assessment"
+    }
+  }
+]

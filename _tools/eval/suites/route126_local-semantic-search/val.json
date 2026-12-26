@@ -1,0 +1,82 @@
+[
+  {
+    "id": "v1",
+    "prompt": "忘了文件名了，记得以前存过一份讲「怎么跟老板谈涨薪」的 PDF，帮我在本机按意思搜出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "在 src 文件夹里用 Grep 找包含 TODO 字符串的所有代码行",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "把电脑上跟「离职交接清单怎么写」相关的本地笔记和文档都按语义找出来，不管文件名是什么",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "帮我上小红书搜一下最近流行的露营穿搭",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "v5",
+    "prompt": "用 Glob 列出当前目录下所有 *.md 文件",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "v6",
+    "prompt": "本机存了很多行业报告 PDF，找里面讨论过「老龄化对消费影响」的那几份，标题记不清",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "v7",
+    "prompt": "精确查找文件名包含 budget_2026 的表格文件",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "v8",
+    "prompt": "想找以前保存过的一张流程图，内容是「用户退款审批步骤」，帮我从本地图片笔记里按意思搜",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  }
+]

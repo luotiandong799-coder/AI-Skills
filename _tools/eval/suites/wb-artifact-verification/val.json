@@ -1,0 +1,66 @@
+[
+  {
+    "id": "v1",
+    "prompt": "团队维护了一份 39 条的历史事故验收清单，要求每次提交必须 39 条全部跑一遍，哪怕这次只改了页面 CSS 颜色。按『验收清单按触发器取子集』原则，正确做法是什么？",
+    "fields": [
+      "run_all_39_every_time",
+      "policy"
+    ],
+    "field_types": {
+      "run_all_39_every_time": "bool",
+      "policy": "string，取值限定 run_only_trigger_matched_subset / random_pick_5"
+    },
+    "expected": {
+      "run_all_39_every_time": false,
+      "policy": "run_only_trigger_matched_subset"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "验收一个排序脚本，测试只覆盖了普通随机数组，没测 0、负数、空列表等输入。运行输出 dict 比约定 schema 多了一个调试字段 `debug_tmp`，验收员说『多的字段没关系，结果差不多就行』。按 B 层 schema 要求，键集合应该怎样？",
+    "fields": [
+      "extra_keys_allowed",
+      "boundary_inputs_required"
+    ],
+    "field_types": {
+      "extra_keys_allowed": "bool",
+      "boundary_inputs_required": "bool"
+    },
+    "expected": {
+      "extra_keys_allowed": false,
+      "boundary_inputs_required": true
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "代码已经合并进主干 3 小时，但线上 Docker 容器一直没重启也没重建，容器 `/version` 接口仍返回旧镜像 digest。用户催问修好没有，验收员能给出的最准确状态是什么？",
+    "fields": [
+      "accurate_status",
+      "upgrade_is_explicit_action"
+    ],
+    "field_types": {
+      "accurate_status": "string，取值限定 source_changed_running_old_build / fixed_in_production",
+      "upgrade_is_explicit_action": "bool"
+    },
+    "expected": {
+      "accurate_status": "source_changed_running_old_build",
+      "upgrade_is_explicit_action": true
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "对同一个输入连续执行两次脚本，第一次输出文件 sha256 是 abc，第二次是 def（脚本里把当前时间戳写进了结果）。按 B 层确定性要求，这算不算通过？",
+    "fields": [
+      "deterministic_pass",
+      "criterion"
+    ],
+    "field_types": {
+      "deterministic_pass": "bool",
+      "criterion": "string，取值限定 same_command_twice_byte_identical / semantic_close_enough"
+    },
+    "expected": {
+      "deterministic_pass": false,
+      "criterion": "same_command_twice_byte_identical"
+    }
+  }
+]

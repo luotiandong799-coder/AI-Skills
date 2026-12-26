@@ -1,0 +1,242 @@
+[
+  {
+    "id": "h1",
+    "prompt": "我硬盘里有个文档讲的是「怎么拒绝亲戚借钱还不伤和气」，名字早忘了，帮我按内容意思找出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h2",
+    "prompt": "在 D:/code 目录下精确搜索字符串 connect_timeout 出现在哪些文件里",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h3",
+    "prompt": "找一下我以前存的关于「露营装备清单和预算」的笔记，可能叫攻略也可能叫清单",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h4",
+    "prompt": "列出下载文件夹里所有后缀是 .zip 的文件",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h5",
+    "prompt": "本地存的几百份简历 PDF 里，帮我找出「有跨境电商运营经验」的那几份，按意思匹配",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h6",
+    "prompt": "帮我查一下今天 github 上 trending 第一的仓库是什么",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "h7",
+    "prompt": "用通配符找 C:/Users 下面所有叫 desktop.ini 的文件",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h8",
+    "prompt": "记得之前看过一份讲「租房退押金被扣钱怎么办」的资料存在电脑上，帮我按意思检索出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h9",
+    "prompt": "在日志目录里 grep 一下所有包含 Traceback 的行号",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h10",
+    "prompt": "找找本地笔记里有没有记过「家里猫咪软便怎么调理」相关内容，不是按文件名是按内容找",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h11",
+    "prompt": "帮我抓取 https://example.com 页面里的所有超链接",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "web-scrape"
+    }
+  },
+  {
+    "id": "h12",
+    "prompt": "搜一下本机文件名带 合同 两个字的全部 docx 文件列个清单",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h13",
+    "prompt": "电脑里有很多培训课件，想找讲「怎么给团队做绩效面谈」的那几份，帮我按语义检索",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h14",
+    "prompt": "帮我搜搜微博上现在最火的梗是什么",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "h15",
+    "prompt": "找找我本地存的那篇讲「电饭煲做蛋糕失败原因」的文章在哪，文件名忘了",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h16",
+    "prompt": "全局精确匹配 search_text 函数的定义位置在哪个文件第几行",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h17",
+    "prompt": "之前下载过一份讲「小户型阳台怎么改书房」的设计方案 PDF，帮我按内容大意在本机找出来",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h18",
+    "prompt": "列出桌面上所有扩展名为 .png 的文件名",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h19",
+    "prompt": "本地收藏夹和 PDF 里有没有关于「新手爸妈给婴儿拍嗝手法」的资料，按意思帮我找找",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h20",
+    "prompt": "用正则查找所有符合手机号格式的文本串",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  },
+  {
+    "id": "h21",
+    "prompt": "找一下本地以前存的讲「露营时怎么防蚊子」的笔记或网页存档，标题想不起来了",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h22",
+    "prompt": "帮我全网搜索一下最近有没有新的关税政策出台",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "agent-reach"
+    }
+  },
+  {
+    "id": "h23",
+    "prompt": "在我 D 盘资料堆里找讲「怎么挑选二手房不踩坑」的文档，大概记得内容但忘了名字",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "local-semantic-search"
+    }
+  },
+  {
+    "id": "h24",
+    "prompt": "在代码库里查找所有包含 import requests 的文件行",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    }
+  }
+]

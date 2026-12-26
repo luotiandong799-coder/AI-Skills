@@ -1,0 +1,26 @@
+{
+  "mode": "routing",
+  "max_tokens": 800,
+  "catalog": [
+    {
+      "name": "humanizer-zh",
+      "description": "识别 24+ 种 AI 写作痕迹并改写通用中文文本，每版过机器事实锁（数字/人名/日期/链接零变）与保词表校验。适用：公众号、报告、日常文案去 AI 味/去翻译腔。不适用：学术学位论文标红降率（转 academic-deai-polish）或英文学术改写（转 aigc-reduce）。"
+    },
+    {
+      "name": "academic-humanizer-zh",
+      "description": "对中文学术文本做表层脚本分（S1–S9）与语义证据分（C1–C3）双轨检测、改写并输出前后对照报告。适用：要求检测 AI 风险分、去模板化并交付对比报告。不适用：英文论文降率（转 aigc-reduce）或标红抽骨强重构主流程（转 academic-deai-polish）。"
+    },
+    {
+      "name": "academic-deai-polish",
+      "description": "诊断并改写中文学术论文 AI 痕迹与 AIGC 标红段（知网/维普/万方，含生成防线、红段快改与保真脚本；已合并 cnki-aigc-rewrite、thesis-aigc-rewrite）。适用：降 AI 味、降 AIGC 率、改标红段。不适用：英文降率（转 aigc-reduce）、非学术润色（转 humanizer-zh）或双轨打分报告（转 academic-humanizer-zh）。"
+    },
+    {
+      "name": "aigc-reduce",
+      "description": "执行中英双轨论文降 AIGC 与去 AI 味：英文轨针对 Turnitin/GPTZero/Pangram/Copyleaks（含 fact_gate_en）；中文轨走确定性替换与三轮协议。适用：英文论文降 AI score 或需确定性替换表。不适用：仅做中文标红抽骨与保真核验（转 academic-deai-polish）或非学术文本（转 humanizer-zh）。"
+    },
+    {
+      "name": "wb-outreach",
+      "description": "写作一对一对外沟通邮件（非群发）：冷邮件、自荐信、内推引荐、访谈邀约与会面跟进（个性化、低摩擦下一步与地址分层）。适用：给 HR/前辈/招聘方发单人信件。不适用：群发营销投放文案、简历正文改写（转 resume-ai-help）或长报告。"
+    }
+  ]
+}

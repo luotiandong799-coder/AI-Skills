@@ -1,0 +1,80 @@
+[
+  {
+    "id": "t1",
+    "prompt": "我们要做一个长时程 Agent 的上下文方案，帮我设计 token 预算分配、KV 缓存命中率优化以及上下文窗口变长后性能衰减的诊断方案。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "t2",
+    "prompt": "刚跑了一个命令吐出 8 万字的报错日志，快把上下文窗口塞满了，帮我把这段日志压缩成保留关键错误堆栈和结论的短摘要再塞进对话。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "t3",
+    "prompt": "帮我评估一下 prompt cache 前缀缓存为什么老是 miss，长上下文评估顺序会不会让结果产生系统性误判。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "ci-context"
+    }
+  },
+  {
+    "id": "t4",
+    "prompt": "把下面这份 200 页的长 PDF 历史资料浓缩一下，提取里面的关键数据表格和决策步骤，压缩注入给后续模型用。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-context-compressor"
+    }
+  },
+  {
+    "id": "t5",
+    "prompt": "检查我最近 DSH 会话的日志，看看上下文 token 成本都花在哪了，做个会话成本体检。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "session-context-audit"
+    }
+  },
+  {
+    "id": "t6",
+    "prompt": "我写的回答太啰嗦了，帮我把这段话里的废话删掉，压成简洁的几句话输出给用户。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "wb-max-token-saver"
+    }
+  }
+]

@@ -15,6 +15,7 @@
 | `ocr_tool.py` | 独立离线 OCR（图片不外传） | ✅ 已实测（RapidOCR，中文图识别通过） | `pip install rapidocr-onnxruntime pillow`（走 http://mirrors.aliyun.com/pypi/simple）；备选 paddleocr / Tesseract |
 | `dag_scheduler.py` | 多 Agent DAG 状态机底座：依赖/就绪队列/并行分层/循环依赖检测/质量门禁/重试上限/检查点恢复 | ✅ 已验证 | 标准库 |
 | `execution_intelligence.py` | EDG 编译校验 + Guard 求值 + GDR 决策复用 + CCS 执行证书账本 + Token 估算统计 | ✅ 自测 8/8 + 验收对照通过 | 标准库 |
+| `eval/rsi_eval.py` | 受控技能自改进评测与晋升门禁：外置确定性判分 + train/val/holdout 隔离防泄漏 + 配对置换 p<0.05 与 lost=0 不劣化 + 防过拟合/作答模型一致性 + AFSS 静态闸 + dry-run/CAS/原子写/回滚；支持外部 AI 离线作答 JSONL | ✅ 自测 15/15 + 真模型 dry-run 拒判饱和增益实测 | 标准库（PyYAML 可选） |
 
 | `sink_budget.py` | 超预算 SKILL.md 机械下沉：整节搬进本技能 KB、原位留合规索引行（全文见…）、description 超限折行+全文入正文末节；幂等 | ✅ 2026-12-06 全库 78 项缺陷清零实测 | 标准库 |
 | `batch_sink.py` | 小节数本身超预算的巨型技能：连续下沉节合并为批量索引行（默认 40 节/行），保留头部主干节 | ✅ 同上（1514 节/780 节两例） | 标准库 |
@@ -26,7 +27,7 @@
 3. **Model Router 主会话不自切**：仅生成路由建议 + 子任务 `model` 参数分派，受 WB 产品限制。
 4. **Guardian 非进程级拦截**：规则 + precheck 形态，非系统级沙箱。
 5. **执行智能引擎不代宿主跳过模型回调**：`plan` 只输出「该步是否需要模型重新判断」，真实跳过由宿主执行；`tokens_saved_estimate` 为估算口径（默认 1200 输入 + 300 输出/次），非实测计数。
-6. **RSI 未实现**：自动改提示 / Guard / 配置缺独立验证集与回滚通道，按规范 P2/P3 暂缓。
+6. **严格 RSI（无边界递归自改验证器/目标本身）仍未实现**；已落地的是**受控有界自精炼闭环**（2026-12-26，`_tools/eval/rsi_eval.py`）：验证器外置、train/val/holdout 物理隔离与改稿禁看 holdout、留出集 p<0.05 且 lost=0、默认 dry-run + 人审 `--approve-by` + CAS/回滚。它**不会**自动替技能找题或自评自改，验证器本身不可被被测技能改写，基线饱和时不强行改稿。
 
 ## 用法
 
@@ -60,6 +61,11 @@ python execution_intelligence.py certify edg.json facts.json --ledger certs.json
 python execution_intelligence.py run     edg.json facts.json [--apply] [--write-facts out.json]
 python execution_intelligence.py stats   certs.jsonl
 python execution_intelligence.py schema
+
+python _tools/eval/rsi_eval.py self-test                                  # 15 组离线门禁自测
+python _tools/eval/rsi_eval.py audit-suite _tools/eval/suites/<suite>     # 考卷格式与跨集泄漏审计
+python _tools/eval/rsi_eval.py promote --skill-dir <dir> --candidate <md> --suite _tools/eval/suites/<suite>  # 默认 dry-run
+# 外部 AI（无本机 API）离线作答接入见 wb-skill-authoring/references/controlled-rsi-promotion.md §3.2
 ```
 
 **dsh_sync.py** — DSH(DeepSeek Harness) 与 WorkBuddy 指令/技能一致性（2026-12-05 接入）：

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "v1",
+    "prompt": "用 windows-mcp 驱动我电脑上的企业微信桌面客户端，进入工作台找到审批应用点进去看看今天的待办，需要输入中文时用剪贴板。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "win-native-app-automation"
+    }
+  },
+  {
+    "id": "v2",
+    "prompt": "我需要定位某个桌面按钮的 UIA 自动化属性（AutomationId 和 Name），用 FlaUI 或 COM 方式稳定找到控件而不是按坐标盲点，帮我写这段控件树定位代码。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "windows-automation"
+    }
+  },
+  {
+    "id": "v3",
+    "prompt": "帮我在终端里查一下当前占用 8080 端口的进程 PID 并结束它，用系统网络端口查询指令来做。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "powershell-windows-cli"
+    }
+  },
+  {
+    "id": "v4",
+    "prompt": "屏幕上有个游戏里的像素图标，帮我对屏幕做 OCR 定位到那个图标文字的位置，然后用键盘快捷键触发并截图看结果，属于纯视觉输入操控。",
+    "fields": [
+      "selected"
+    ],
+    "field_types": {
+      "selected": "string"
+    },
+    "expected": {
+      "selected": "computer-use-windows"
+    }
+  }
+]
