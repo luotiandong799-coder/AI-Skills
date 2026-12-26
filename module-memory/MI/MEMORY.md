@@ -274,3 +274,6 @@
 - ｜2026-12-23｜meta/mi-memory v1.9.0（r1595C）｜短 SOA 主要是自动扩散激活，长 SOA 叠加预期与语义匹配受控策略，受相关对比例与掩蔽调节｜证据：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020 等 4 独立域；落 §r1595C 独点2
 - ｜2026-12-23｜meta/mi-memory v1.9.0（r1595C）｜上下文预激活既加速检索也放大近义误认，关键记忆核验须防「语义邻近」被当成「内容等价」｜证据：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020 等 4 独立域；落 §r1595C 独点3
 - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜check_memory_limit.py 默认只查 personal 目录单文件，~/.workbuddy/MEMORY.md 等并存副本超限会被漏检；改后须对所有真实副本显式传路径逐个 --fix 压回 ≤4000｜证据：本次收尾实测 ~/.workbuddy/MEMORY.md 4008 字漏检；落 rules/01 与 SOP §七
+- ｜2026-12-26｜meta/mi-memory v1.10.0（r1619C）｜既视感=熟悉感（鼻周/内嗅与前 PHG）误激活而语境回忆（海马/后 PHG）缺位，DLPFC 作事实检查与冲突监控；主观「这不对」的不当意识是区别于虚假记忆的关键，高熟悉感不可单独当「曾发生过」的证据｜证据：https://www.sciencedirect.com/science/article/pii/S138824571100561X 等 6 独立域 2026-12-26 逐字；落 §r1619C 独点1 / refs/r1619C_既视感.md
+- ｜2026-12-26｜meta/mi-memory v1.10.0（r1619C）｜split perception / 内隐记忆残留局部熟悉溢出 / 格式熟悉多机制可并存；先天盲人有典型既视感、84% 含听觉模态，直接否证需视觉通路时差的光学延迟说｜证据：https://www.sciencedirect.com/science/article/pii/S0278262606001242 等逐字；落 §r1619C 独点2
+- ｜2026-12-26｜meta/mi-memory v1.10.0（r1619C）｜流行率约 2/3–97%、青年期达峰后下降；偶发属健康冲突监控，高频伴记忆空白/不适（déjà vécu）才需临床评估；记忆系统应把「高熟悉低语境」标为低置信待核验而非写入事实库｜证据：https://kepuchina.cn/wiki/faq/202004/t20200403_1220035.shtml 等逐字；落 §r1619C 独点3；与 §r1489F/§r897C/§r795F 分工，豆包自留地 0 落地

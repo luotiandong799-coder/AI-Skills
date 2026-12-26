@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
-version: 1.9.0
+version: 1.10.0
 module: MI
 modules: MI,AI
 ---
@@ -489,8 +489,10 @@ modules: MI,AI
 - 独点3：落地：面向未来的规划与前瞻记忆依赖可调用的具体情景素材；素材贫乏或过度抽象时，模拟会变空泛，应显式补具体场景细节而非只列目标
 - 来源标注（2026-12-23）：https://www.memlab.psychol.cam.ac.uk/pubs/Thom2013%20Psychologist.pdf；https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2127；https://oecs.mit.edu/assets/underlay/50fc547d7dfae4058e9e8a9ddca2dacd5beeb4381f9e61cc4eb5db5359f81c8f.pdf；https://jps.ecnu.edu.cn/CN/PDF/9666 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1595C · 语义启动 Semantic priming：先出现的词自动激活语义邻近节点，使相关目标词识别更快更准（MI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1595C_语义启动.md`）
-- 独点1：典型范式（Meyer & Schvaneveldt 1971；Neely 1977/1991）：prime 后接 target 做词汇判断或命名，语义相关时反应时更短、错误更少；相对中性启动可拆出facilitation 与 inhibition
-- 独点2：双机制按 SOA 分工：短 SOA（<250–400ms）主要由自动扩散激活（Collins & Loftus 1975）驱动、不耗注意；长 SOA 叠加预期生成与语义匹配的受控策略，相关对比例（RP）与掩蔽会显著调节效应
-- 独点3：落地：上下文线索与术语一致性会预激活相关记忆，提升检索速度但也会让无关近义项更易被误认；关键检索需防「语义邻近＝内容相同」的假匹配
-- 来源标注（2026-12-23）：https://pmc.ncbi.nlm.nih.gov/articles/mid/NIHMS583020；https://www.sciencedirect.com/science/article/abs/pii/S0911604415000044?via%3Dihub；https://www.sciencedirect.com/science/article/abs/pii/S0001691801000749?via%3Dihub；https://sciencedirect.com/science/article/pii/S0028393201000495 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1595C · 语义启动（MI · 2026-12-23 实拉；正文已下沉 `references/r1595C_语义启动.md`，零丢失，本行仅留路由）
+
+## r1619C · 既视感 Déjà vu：熟悉感与语境回忆解离的元记忆冲突，「不当感」是区别于虚假记忆的关键（MI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1619C_既视感.md`）
+- 独点1：双加工解离——familiarity（鼻周/内嗅与前 PHG）误激活而 recollection（海马/后 PHG）缺位，DLPFC 负责事实检查与冲突监控；主观「这不对」的不当意识使之区别于一般虚假记忆，故高熟悉感不可单独作「曾发生过」的证据
+- 独点2：split perception / 内隐记忆残留局部熟悉溢出 / 格式熟悉多机制可并存；先天盲人有典型既视感、84% 含听觉模态，直接否证需视觉通路时差的光学延迟说
+- 独点3：流行率约 2/3–97%、青年期达峰后下降；偶发属健康冲突监控，高频伴记忆空白/不适（`déjà vécu`）才需临床评估；记忆系统应把「高熟悉低语境」标为低置信待核验而非写入事实库
+- 来源标注（2026-12-26）：https://www.sciencedirect.com/science/article/pii/S138824571100561X；https://www.sciencedirect.com/science/article/abs/pii/S0301051118300917；https://www.sciencedirect.com/science/article/abs/pii/S0079742110530020；https://sciencedirect.com/topics/neuroscience/deja-vu；https://www.sciencedirect.com/science/article/pii/S0278262606001242；https://kepuchina.cn/wiki/faq/202004/t20200403_1220035.shtml ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

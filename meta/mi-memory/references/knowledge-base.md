@@ -1847,3 +1847,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★判据：持久化不是回复的阻塞前置**——① 可见回复与 memory save 解耦，不让保存耗时决定回复是否发出；② 保存设超时上限，超时就跳过或稍后补存，不丢已生成的回复；③ 区分状态（保存中/已存/超时未存），超时不能伪装成已保存。
 - **★反面**：把「存记忆」串行 await 在回复发送之前，慢模型几分钟不返回，回复超时消失。
 - **提升层**：工作流（保存与回复解耦）/ 工具（超时上限）。触发词：slow local model、save memories、reply can continue、after the save finishes or times out。
+
+## r1619C · 既视感 Déjà vu：熟悉感与语境回忆解离的元记忆冲突，「不当感」是区别于虚假记忆的关键（MI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1619C_既视感.md`）
+- 独点1：双加工解离——familiarity（鼻周/内嗅与前 PHG）误激活而 recollection（海马/后 PHG）缺位，DLPFC 负责事实检查与冲突监控；主观「这不对」的不当意识使之区别于一般虚假记忆，故高熟悉感不可单独作「曾发生过」的证据
+- 独点2：split perception / 内隐记忆残留局部熟悉溢出 / 格式熟悉多机制可并存；先天盲人有典型既视感、84% 含听觉模态，直接否证需视觉通路时差的光学延迟说
+- 独点3：流行率约 2/3–97%、青年期达峰后下降；偶发属健康冲突监控，高频伴记忆空白/不适（`déjà vécu`）才需临床评估；记忆系统应把「高熟悉低语境」标为低置信待核验而非写入事实库
+- 来源标注（2026-12-26）：https://www.sciencedirect.com/science/article/pii/S138824571100561X；https://www.sciencedirect.com/science/article/abs/pii/S0301051118300917；https://www.sciencedirect.com/science/article/abs/pii/S0079742110530020；https://sciencedirect.com/topics/neuroscience/deja-vu；https://www.sciencedirect.com/science/article/pii/S0278262606001242；https://kepuchina.cn/wiki/faq/202004/t20200403_1220035.shtml ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
 module: RI
 modules: RI,EI
-version: 2.61.0
+version: 2.62.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -487,3 +487,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - 独点2：两机制夹击：记忆重构（改写了自己当时的判断）与推断过程（「我知道我知道」的元知识错觉）；故仅靠口头提醒「别后见之明」收效有限
 - 独点3：有效去偏是恢复前见视角：保留事前写下的概率/理由文本并在复盘时先原样回放（Foresight-encoding/review），再揭晓结果；与结果偏见分工见 r1591C
 - 来源标注（2026-12-23）：https://www.sciencedirect.com/science/article/abs/pii/0749597887900057?via%3Dihub；https://www.sciencedirect.com/science/article/pii/S0749-5978(01)92976-0；https://www.sciencedirect.com/science/article/abs/pii/0022103185900137?via%3Dihub；https://sciencedirect.com/science/article/pii/S0883902608000311 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1619B · 团队反思 Team Reflexivity：公开检视目标/策略/程序并调适，效果受心理安全与异议强度边界约束（RI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1619B_团队反思.md`）
+- 独点1：West 1996 定义=团队成员公开反思目标、策略与程序以适应当前/预期环境变化；完整链是反省→计划→行动/调适，认知与执行并重，缺调适不算高自反性；非个人反思日志
+- 独点2：元分析（k=96, N=9052）证中等以上正相关并经资源开发/利用中介，但受文化维度调节；少数派异议促深思而过大分歧致议而不决，高心理安全是反思启动前置（间接效应占比 59.2%）
+- 独点3：深度分层——浅层只检视执行细节，深层公开质疑规则与价值观；Carter & West 7 题/Swift & West/Schippers 量表作锚点，验收按「三层对象+调适动作+公开异议记录」三栏打分
+- 来源标注（2026-12-26）：https://journal.psych.ac.cn/xlkxjz/CN/Y2024/V32/I2/228；https://www.kjjb.org/fileup/1001-7348/HTML/2017-34-15-022.htm；https://wenku.baidu.com/view/bf01aa47deccda38376baf1ffc4ffe473368fd1b.html；https://www.chinaacc.com/qq/kjcy/news.shtm?id=1023522&tabid=3；https://www.kjjb.org/fileup/HTML/2019-36-19-018.htm ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

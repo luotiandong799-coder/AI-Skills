@@ -272,3 +272,6 @@
 - ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1594C）｜后见之明偏差使已知结局者回溯性抬高事前概率与确定性，Fischhoff 1975 起被反复复现｜证据：https://www.sciencedirect.com/science/article/abs/pii/0749597887900057?via%3Dihub 等 4 独立域；落 §r1594C 独点1
 - ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1594C）｜记忆重构与「我知道我知道」的元知识推断共同作用，单纯提醒无效，须制度性保留事前记录｜证据：https://www.sciencedirect.com/science/article/abs/pii/0749597887900057?via%3Dihub 等 4 独立域；落 §r1594C 独点2
 - ｜2026-12-23｜meta/ri-retrospective v2.61.0（r1594C）｜去偏靠前见回放：复盘先读事前写下的概率与理由文本再揭晓结果，与 r1591C 结果偏见分工｜证据：https://www.sciencedirect.com/science/article/abs/pii/0749597887900057?via%3Dihub 等 4 独立域；落 §r1594C 独点3
+- ｜2026-12-26｜meta/ri-retrospective v2.62.0（r1619B）｜团队反思 West 1996=团队成员公开反思目标/策略/程序以适应当前或预期环境变化；完整链反省→计划→行动/调适，认知与执行并重，缺调适不算高自反性，非个人反思日志｜证据：https://journal.psych.ac.cn/xlkxjz/CN/Y2024/V32/I2/228 等 5 独立域 2026-12-26 逐字；落 §r1619B 独点1 / refs/r1619B_团队反思.md
+- ｜2026-12-26｜meta/ri-retrospective v2.62.0（r1619B）｜元分析 k=96/N=9052 证中等以上正相关并经资源开发/利用中介，受文化维度调节；少数派异议促深思而过大分歧议而不决，高心理安全是反思启动前置（间接效应占比 59.2%）｜证据：同上 + https://www.kjjb.org/fileup/HTML/2019-36-19-018.htm 逐字；落 §r1619B 独点2
+- ｜2026-12-26｜meta/ri-retrospective v2.62.0（r1619B）｜深度分层：浅层只检视执行细节，深层公开质疑规则与价值观；Carter & West 7 题/Swift & West/Schippers 量表作锚点，验收按「三层对象+调适动作+公开异议记录」三栏打分｜证据：https://wenku.baidu.com/view/bf01aa47deccda38376baf1ffc4ffe473368fd1b.html 等逐字；落 §r1619B 独点3；与 §r1489E/§r1560B/§r891B 分工，豆包自留地 0 落地

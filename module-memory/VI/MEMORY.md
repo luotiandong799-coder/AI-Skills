@@ -279,3 +279,6 @@
 - ｜2026-12-23｜engineering/vi-fact-verification v1.79.0（r1593C）｜有序/偏态 Likert 宜报 ordinal α 并附 ω 对照；单报 α>0.7 不能证效度，也不证单维｜证据：https://pmc.ncbi.nlm.nih.gov/articles/PMC5965544/ 等 4 独立域；落 §r1593C 独点3
 - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜skill_gap_audit --full 不含 --kb-diff；合并/改名/删目录后 push 前必须显式跑 --kb-diff origin/main，且把并包子目录 KB 的 rXXXX 小节挂入主 KB，否则 pre-push 硬缺口拒推｜证据：本次收尾实测拦截 r1574A/r1587B/r1600C；落 rules/06 与 SOP §七
 - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜大批量重构须分阶段 commit 落检查点并分段跑门禁看退出码，防额度/会话中断时全库改动漂在未提交工作区｜证据：反重力 154 步中断时全部改动未提交；落 rules/06 与 SOP §七
+- ｜2026-12-26｜engineering/vi-fact-verification v1.80.0（r1619A）｜概化理论以全域分数替代真分数、ANOVA 拆出侧面主效应与对象×侧面交互；排序类相对决策只把含对象交互计入 σ²_rel，同向系统偏差不影响排名｜证据：https://www.bohrium.com/sciencepedia/feynman/keyword/generalizability_theory 等 5 独立域 2026-12-26 逐字；落 §r1619A 独点1 / refs/r1619A_概化理论.md
+- ｜2026-12-26｜engineering/vi-fact-verification v1.80.0（r1619A）｜达标类绝对决策须把侧面主效应一并计入 σ²_abs，故 Φ≤G；Eρ² 用于排序、Φ 用于及格/认证，绝对决策 SEM 更宽；ICC/α/Kappa 是 G 系数特例｜证据：https://researchlife.vercel.app/generaliability%20theory 等逐字；落 §r1619A 独点2
+- ｜2026-12-26｜engineering/vi-fact-verification v1.80.0（r1619A）｜G 研究估方差分量→D 研究在纸上改侧面水平数与固定/随机预测新设计信度，无需重收数据；人×案例交互占大头则扩案例优于加评分者，嵌套误当交叉会估错分量｜证据：http://www.chxh.cn/OLDXH/822.html 等逐字；落 §r1619A 独点3；与 §r1593C/§r1320A/§r1327A 分工，豆包自留地 0 落地
