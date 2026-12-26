@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
 module: VI
 modules: VI,EI
-version: 1.81.0
+version: 1.82.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -473,17 +473,8 @@ version: 1.81.0
 ## 正文下沉 r1560A（见 `references/knowledge-base.md` §r1560A，零丢失）
 ## 正文下沉 r1562A（见 `references/knowledge-base.md` §r1562A，零丢失）
 
-## r1567A · 构念效度 Messick：效度是证据支持interpretation的整体判断，威胁分构念无关与构念表征不足两类（VI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1567A_构念效度.md`）
-- 独点1：Messick 统一效度观：效度不是「量表测到了什么」的单一系数，而是对测验分数解释正当性的累积证据论证
-- 独点2：两大威胁：construct-irrelevant variance（无关方差混入，如社会赞许性）与 construct underrepresentation（构念表征不足，漏掉核心维度）
-- 独点3：验收清单要先写构念定义与解释范围，再逐条列证据（内容/结构/效标/后果），并明确哪一类威胁被排除；仅报 α 或相关不构成效度证据
-- 来源标注（2026-12-23）：https://fass.nus.edu.sg/cls/wp-content/uploads/sites/32/2020/10/mei_chunhua.pdf；https://cogn-iq.org/learn/history/samuel-messick/；https://files.eric.ed.gov/fulltext/ED395031.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
-
-## r1580B · 项目功能差异 DIF：控制潜在能力后仍存在的组间作答概率差异才是题目偏误，不是合法的能力差距（VI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1580B_项目功能差异.md`）
-- 独点1：DIF 定义：给定同一能力 θ，参照组与焦点组答对概率不同 P(X=1|θ,G=ref)≠P(X=1|θ,G=focal)；均匀 DIF 曲线平行位移，非均匀 DIF 曲线相交
-- 独点2：Mantel–Haenszel 按总分分层做 2×2 表汇总共同胜算比，ETS Δ_MH=−2.35 ln(α_MH) 分 A/B/C 级；逻辑斯回归加组×能力交互项才能抓非均匀 DIF
-- 独点3：两阶段纯化是关键陷阱：配对总分本身由含偏题构成，须先剔除标记题再重算总分复检；统计标记还须内容专家实质审查才可删题
-- 来源标注（2026-12-23）：https://psy.fenxapp.com/?p=36526/；https://metricgate.com/blogs/zh-tw/dif-mantel-haenszel-logistic-r；https://quantsworld.com/fields/psychometrics/differential-item-functioning ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## 正文下沉 r1567A（见 `references/r1567A_构念效度.md` 与 `references/kb/003.md`，零丢失）
+## 正文下沉 r1580B（见 `references/r1580B_项目功能差异.md` 与 `references/kb/003.md`，零丢失）
 
 ## 正文下沉 r1593C（见 `references/r1593C_Cronbach.md` 与 `references/kb/003.md`，零丢失）
 
@@ -498,3 +489,9 @@ version: 1.81.0
 - 独点2：判定两路——阈值 HTMT 明显小于 1，0.85 为保守界（概念相近构念可放宽至 0.90）；推断用 bootstrap（常 5000 次）95% CI 上界 <1 或 <0.85/0.90，Franke & Sarstedt (2019) 支持单侧检验。仅报点估计、不报 CI 属不完整
 - 独点3：HTMT 假设 τ 等价，载荷异质且潜变量相关接近 1 时向上偏；改用 HTMT2（算术均值换几何均值，对 congeneric 测量为潜变量相关的一致估计、通常略小于 HTMT），但要求所有观测相关为正。与 §r1593C（α/ω 信度）、§r1248A（测量不变性）、§r1619A（G 理论）分工：本条判「两构念是否可区分」，非信度/跨群等值
 - 来源标注（2026-12-26）：https://www.henseler.com/htmt.html；https://pdfs.semanticscholar.org/1618/66b5f929d7734ed75fff1850e0a101d95b14.pdf；https://getmypls.com/methods/discriminant-validity-and-htmt.html；https://chatsrs.com/blog/apa-validity-report；https://doi.org/10.1007/s11747-014-0403-8 ｜ 判重五重锁全库 `HTMT`/`Fornell` 2 命中均为 r1248A 判重词面、0 专节；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+
+## r1624A · 本福特定律 Benford's Law：首位数字分布筛异常须三统计量并用，且只在自然生成、跨数量级数据上成立（VI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1624A_Benford定律.md`）
+- 独点1：`P(d)=log10(1+1/d)`（1 占 30.1%→9 占 4.6%），尺度不变 + 多分布混合是来源（Hill 1995）；指派编号（电话/邮编/证件）、受限量表分、统一定价与审批限额附近不适用，硬测必误报；它只能筛「该查哪」，不能证造假
+- 独点2：三统计量并用——卡方（df=8 / 首位两位 df=89）大 n 下超额功效；MAD（首位 <0.006 接近 / 0.006–0.012 可接受 / 0.012–0.015 临界 / >0.015 不符合；首位两位 0.0012/0.0018/0.0022）阈值系经验非推导，n<1000 完美样本也常被判不符合（<246 必判不符合）；逐位 Z 定位异常数字，n 不足时 MAD 阈值不可用（首位两位宜 ≥3000）
+- 独点3：落地四步：先核适用前提与 n → 报卡方+MAD+逐位 Z → 按尖峰数字反查具体记录/做限额窗口检验 → 交实质核查；只看总 MAD 会漏局部造假（实测首位 MAD 可接受而首位两位 47 现尖峰），只看卡方会把正常大表判异常。与 §r1486A 数值闸门（存在性核验）分工：本条筛分布异常
+- 来源标注（2026-12-26）：https://www.bls.gov/osmr/research-papers/2003/pdf/st030020.pdf；https://digitalcommons.calpoly.edu/cgi/viewcontent.cgi?article=1048&context=rgp_rsr；https://metricgate.com/docs/benfords-law；https://pmc.ncbi.nlm.nih.gov/articles/PMC8720889/；https://decodethefuture.org/en/benford-law-fraud-detection/；https://artwaste.land/strata/conformity-is-a-choice ｜ 判重五重锁全库 `Benford`/`本福德`/`本福特` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。

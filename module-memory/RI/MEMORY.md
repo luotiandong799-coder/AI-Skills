@@ -278,3 +278,6 @@
 - ｜2026-12-26｜meta/ri-retrospective v2.63.0（r1622B）｜WBA 以反事实检验 CT 判每个因是否必要、因果充分检验 CST 判因集是否充分，「无多余+无遗漏」缺一不可；输出 Why-Because Graph（有向无环图，典型 60–90 节点）而非线性根因链｜证据：https://rvs-bi.de/research/WBA/ 等 5 独立域 2026-12-26 逐字；落 §r1622B 独点1 / refs/r1622B_为什么因为分析WBA.md
 - ｜2026-12-26｜meta/ri-retrospective v2.63.0（r1622B）｜WBA 独有基于 EL 多模态逻辑（TLA + Lewis 因果逻辑）的形式一致性/完备性证明；流程「事实陈述→单一肇因表列 LoF 附出处→CCT 充要验证→WBG」｜证据：同上 + Deutsche Bahn 2014 基准逐字；落 §r1622B 独点2
 - ｜2026-12-26｜meta/ri-retrospective v2.63.0（r1622B）｜WBA 可接贝叶斯网络做肇因关键性排序，与 §r795E AcciMap、§r734B CAST、§r905B ECFC 正交；形式检验补客观性但不替代领域经验｜证据：maritime.org.tw 海难研究 PDF + international-railway-safety-council.com PDF 逐字；落 §r1622B 独点3；豆包自留地 0 落地
+- ｜2026-12-26｜meta/ri-retrospective v2.64.0（r1624B）｜扩展性学习分析单元=活动系统（主体—工具—规则—共同体—分工—客体），动力源=结构性矛盾的四类话语表现 dilemma/conflict/critical conflict/double bind；仅 double bind 级迫使系统级重构｜证据：Engeström & Sannino 2010 PDF 等 6 独立域 2026-12-26 逐字；落 §r1624B 独点1 / refs/r1624B_扩展性学习.md
+- ｜2026-12-26｜meta/ri-retrospective v2.64.0（r1624B）｜七学习行动=质疑→分析（历史发生学追溯起源+现实经验分析当下张力）→建模→检验→实施→反思→巩固/推广；有序理想型非流程卡点，完整周期不常见｜证据：Morselli 2019 PDF、epc.swu.edu.cn、SAGE 2022 逐字；落 §r1624B 独点2
+- ｜2026-12-26｜meta/ri-retrospective v2.64.0（r1624B）｜变革实验室=形成性介入：15–20 名实践者每周 2h、约 6–12 次+数月后跟进；双重刺激（镜像材料+理论模型）让实践者自建模；有效证据=干预后新实践稳定并持续演进（非报告写完）｜证据：edgepedia、SWU 等逐字；落 §r1624B 独点3；与 §r1489E/§r1568A/§r1619B 分工，豆包自留地 0 落地

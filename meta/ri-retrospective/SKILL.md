@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
 module: RI
 modules: RI,EI
-version: 2.63.0
+version: 2.64.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -476,11 +476,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - 独点3：判据：有可被下一轮验证的具体改动与观察指标才算闭环；只产出「经验教训文本」而无再行动，等于停在观察阶段
 - 来源标注（2026-12-23）：https://aral.alarassociation.org/areol/areol-session06.html；https://aral.alarassociation.org/resources/guide.html；https://aral.alarassociation.org/areol/areol-session02.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1581B · 无责复盘 Blameless postmortem：不追责个人以换取一线细节，焦点转向让失误得以发生的系统条件（RI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1581B_无责复盘.md`）
-- 独点1：John Allspaw（Etsy 2012）与 Sidney Dekker 公正文化：只有不惧惩罚，当事人才愿给出「观察到什么/如何判断/采取什么行动/结果如何」的完整现场信息
-- 独点2：无责 ≠ 无后果：蓄意违规与鲁莽仍需处理；把「人名＝原因」写进报告会让工程改进停在起点，典型反模式是「浅层无责」——不点名却仍把整改全压给个人培训与更小心
-- 独点3：落地产物是按时间戳从告警/部署/日志/聊天重建的时间线，与有责任人、有截止日、进入正常排期的小组改进项；行动项无人认领即复盘剧场
-- 来源标注（2026-12-23）：https://cloud.tencent.com.cn/developer/article/1833750；https://codeascraft.com/2012/05/22/blameless-postmortems/；https://sre.google/sre-book/postmortem-culture/；https://resilienceinsoftware.org/news/11502437 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## 正文下沉 r1581B（见 `references/r1581B_无责复盘.md` 与 `references/kb/002.md`，零丢失）
 
 ## 正文下沉 r1594C（见 `references/r1594C_后见之明偏差.md` 与 `references/kb/002.md`，零丢失）
 
@@ -495,3 +491,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - 独点2：形式可验是 WBA 独有能力——基于 EL 多模态逻辑（融合 Lamport TLA 与 Lewis 因果逻辑）检查 WBG 的一致性与解释完备性，官网称其为唯一具此检查的事故分析法；流程「事实陈述 → 单一肇因表列 LoF（每项附出处）→ 因果子集充要验证 CCT → 逐层迭代至根因」
 - 独点3：适用与分工：Deutsche Bahn 铁路基准从 47 法中评出 WBA 为最适配四法之一，实测可消除「谁之过」争论但不替代领域经验；台湾海事研究把 WBA 与贝叶斯网络串接做肇因关键性排序。与 §r795E AcciMap（六层系统映射）、§r734B CAST（约束为何没执行）、§r905B ECFC（时序事件图）正交——本条对每条因果边做反事实充要检验
 - 来源标注（2026-12-26）：https://rvs-bi.de/research/WBA/；http://www.rvs.uni-bielefeld.de/research/WBA/WBA-shortHistory.pdf；https://international-railway-safety-council.com/wp-content/uploads/2017/09/haage-analysis-of-railway-accidents-using-the-why-because-analysis.pdf；https://www.maritime.org.tw/upload/202104/海難事故肇因關鍵性分析技術之研究260101.pdf；http://en.wikipadia.org/wiki/Why-because_analysis ｜ 判重五重锁全库 `\bWBA\b`/`Why-Because`/`为什么因为分析` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1624B · 扩展性学习 Expansive Learning：分析单元是活动系统不是个人错误，动力源是结构性矛盾而非疏忽（RI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1624B_扩展性学习.md`）
+- 独点1：Engeström（1987）文化—历史活动理论：分析单元从个人动作换成活动系统（主体—工具—规则—共同体—分工—客体）；矛盾分四类话语表现——dilemma / conflict / critical conflict / double bind，只有 double bind 级（不做不行、做又无解）迫使系统级重构，普通改进停在单环
+- 独点2：七学习行动=质疑→分析（历史发生学追溯起源+现实经验分析当下张力，问「为什么」）→建模→检验→实施→反思→巩固/推广；有序理想型非流程卡点，实践来回跳转、完整周期不常见（实证中「反思」出现最多）
+- 独点3：变革实验室=形成性介入：15–20 名实践者每周 2h、约 6–12 次工作坊+数月后跟进；双重刺激（镜像材料=第一刺激，理论模型/图表=第二刺激）让实践者自建模，研究者不作答案供给者；有效证据是干预后新实践稳定并持续演进（非报告写完），结果可为 expansive / 潜在 / 非 expansive。与 §r1489E 双环、§r1568A 行动研究、§r1619B 团队反思分工
+- 来源标注（2026-12-26）：https://lchc.ucsd.edu/mca/Mail/xmcamail.2010_09.dir/pdfWZHulQZqPm.pdf；https://www.redalyc.org/pdf/7617/761779975030.pdf；https://epc.swu.edu.cn/info/1193/4504.htm；https://www.informahealthcare.com/doi/full/10.1080/10508406.2026.2717546；https://www.edgepedia.org/expansive-learning；https://journals.sagepub.com/doi/10.1177/20965311221109278 ｜ 判重五重锁全库 `活动理论`/`Activity Theory`/`扩展性学习`/`Expansive Learning` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
