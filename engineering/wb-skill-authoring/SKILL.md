@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: 编写、体检、重构与评测已有 Skill：触发词与 description 质量、三分目录拆分、跨工具迁移、安全/接线与盲测。适用：新建/改写/审计/去重/排查触发失败的技能。不适用：从零蒸馏书籍长视频（转 cangjie-skill）或引用安全专项扫描（转 skills-security-check）。
-version: 1.543.2
+version: 1.544.0
 module: KI
 modules: KI
 ---
@@ -17,6 +17,7 @@ modules: KI
 > 本节（设计原则）已整段下沉至 `references/knowledge-base.md`，需要时按标题检索。
 > 本节（写"什么时候不该跑"：STOP / WAIT / PROCEED 快速路径表）已整段下沉至 `references/knowledge-base.md`，需要时按标题检索。
 > 本节原文已零删减下沉 `references/knowledge-base.md §r442B 下沉：技能是"指令 + 所需工具"的打包，不是一段文字（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·技能是指令所需工具的打包不是一段文字）`（正文预算 ≤500 行）
+> **受控自改进评测晋升**：改行为规则或 description 触发边界前，走 `_tools/eval/rsi_eval.py`（train 改稿 / val 不劣化 / holdout 一次性 p<0.05 判决，默认 dry-run + 人审落盘，协议见 references/controlled-rsi-promotion.md）。
 ## 学习轮沉淀区（本段）（全文见 references/knowledge-base.md §下沉·学习轮沉淀区本段）
 ## 撤销与审核分层：吊销只阻断后续发布、不推翻既有审核结论；恢复走 successor 重跑检查并保留失败尝试为审计史…（原文已下沉 references/knowledge-base.md §L495）
 ## 技能正文的「呈现格式」本身是自变量：「完整指南」与「最小提示」两种交付格式对成功率与成本均有影响（全文见 references/knowledge-base.md §下沉·呈现格式自变量；触发词：SkillAlign、完整指南 vs 最小提示、呈现格式自变量）
