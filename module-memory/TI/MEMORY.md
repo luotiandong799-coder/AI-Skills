@@ -152,3 +152,4 @@
 - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜心理理论指表征自己与他人信念/意图并预测行为的能力，错误信念任务是其核心范式，4 岁左右通过一级任务｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点1
 - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜信念递归分一级与二级（「A 以为 B 以为…」），日常协作常需高阶推断；缺陷与自闭症谱系相关｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点2
 - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜LLM 通过 ToM 测试只证明文本推断表现，不能推出有心智或同理心；多 agent 设计应显式写对方信息集｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点3
+- ｜2026-12-27｜agent/prompt-library-40 v1.0.0（r1631）｜野生 prompt 模板入库前先占位符归一：7 格式（[[x]] {{x}} [X] {X} <X> %X% ${x} ${x:default}）→ ${name}/${name:default}（小写、空格→_、去非 a-z0-9_）；四道防误报：按具体度排序+重叠跳过、91 词 FALSE_POSITIVES（HTML标签/编程关键字/JSON字段）+name<2丢、排除 Markdown 链接/引用定义/fenced code（含 CommonMark 大小写折叠与 \! 转义）、<X> 与 JSON 串内单括号只认大写或含空格；倒序替换｜证据：f/prompts.chat packages/prompts.chat/src/variables/index.ts sha ec3cee08；落 §r1631 独点1

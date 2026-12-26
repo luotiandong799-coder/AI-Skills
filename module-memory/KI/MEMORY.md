@@ -174,3 +174,4 @@
 - ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜TOON 以单次表头＋行值表达同构对象数组，削减重复键名带来的 token 开销｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点1
 - ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜收益依赖同构、扁平、字段多且行数多的结构；深嵌套、稀疏或异构数组下压缩优势消失｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点2
 - ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜采用前须同题对照解析准确率与下游结果，并保留 JSON 回退，禁止只看 token 节省率｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点3
+- ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1631）｜prompt 去重：先 normalizeContent（去 ${} 变量、[] <> 占位符、标点，小写，压空白）→ 0.6×词级 Jaccard + 0.4×字符 trigram Jaccard，默认阈值 0.85；指纹=归一后前 500 字符；不先归一换变量名就判不重｜证据：f/prompts.chat packages/prompts.chat/src/similarity/index.ts sha 505e44f0；落 §r1631 独点3
