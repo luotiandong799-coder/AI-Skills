@@ -365,3 +365,9 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - 独点2：M3/M4 等实证显示简单等权平均常胜过复杂加权：估计权重本身引入方差与过拟合，权重须按滚动原点重估并做误差相关性检查
 - 独点3：落地判据：组合前先确认成员模型的误差不完全相关且覆盖不同失效模式；组合后按 r1563C 滚动原点重放评估，并与 r1536C BMA 分工——这里管点预测加权，BMA 管模型后验不确定性
 - 来源标注（2026-12-23）：https://www.sciencedirect.com/science/article/pii/S0098135424003193；https://www.sciencedirect.com/science/article/pii/S0165011415002389/pdfft?md5=d68ebd9a9e388a2abf7a52435e7d1a31&pid=1-s2.0-S0165011415002389-main.pdf；https://www.sciencedirect.com/science/article/pii/S0016706114001906/pdfft?md5=cd22e53a62db581b679af9466b067a46&pid=1-s2.0-S0016706114001906-main.pdf；https://www.sciencedirect.com/science/article/pii/S037722179800277X ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1615C-1 · AR 筛分自助：AR(p(n)) 残差重抽样造预测分布，有效性看一/二阶矩依赖（来源：arXiv:1201.6211 / DOI 10.2307/3318584 / 10.1016/S0378-3758(01)00092-1，2026-12-26 r1615-C 实拉）
+
+- **原始机制**：Kreiss, Paparoditis & Politis (Annals of Statistics 39(4)) 选 `p=p(n)≪n` 用 Yule–Walker 拟合 AR(p)，对中心化残差经验分布 i.i.d. 重抽样递归生成 X*；有效性「extends well beyond the realm of linear time series」，但要求统计量渐近分布「must only depend on the first and second order moments」，样本自协方差即便线性过程亦为反例。Bühlmann 1997 Bernoulli / 2002 JSPI 奠基并直指预测。
+- **可迁移规则**：① 报四件=AR 阶数准则与 p(n) 上限、残差中心化与重抽样、统计量矩依赖、滚动原点（r1563C）覆盖与宽度验证；② 与 r794C split conformal 分工（渐近有效+显式依赖 vs exchangeability 有限样本边际覆盖）；③ 长记忆/厚尾改 pre-filtered sieve，高维用因子降维 AR-sieve。
+- **判重**：PDI SKILL / module-memory / KB / co-learn 中 `bootstrap` / `sieve bootstrap` / `Bühlmann` 全 0；四态=增（加厚现有），豆包自留地 0 落地。触发词：AR-sieve、Yule–Walker、centered residuals、sample autocovariance counterexample。

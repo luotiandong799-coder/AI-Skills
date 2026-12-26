@@ -288,3 +288,7 @@
 - ｜2026-12-23｜meta/pdi-forecasting v1.78.0（r1602C）｜组合预测 ŷ=Σw_i f_i 由 Bates & Granger 1969 奠基，等权、逆方差、Granger–Ramanathan 回归与 BMA 是主要权重方案｜证据：https://www.sciencedirect.com/science/article/pii/S0098135424003193 等 4 独立域；落 §r1602C 独点1
 - ｜2026-12-23｜meta/pdi-forecasting v1.78.0（r1602C）｜等权平均在 M3/M4 等基准上难以被复杂权重稳定击败，因权重估计自身带方差与过拟合风险｜证据：https://www.sciencedirect.com/science/article/pii/S0098135424003193 等 4 独立域；落 §r1602C 独点2
 - ｜2026-12-23｜meta/pdi-forecasting v1.78.0（r1602C）｜成员误差须不完全相关且失效模式互补，权重按滚动原点重估；与 BMA 分工为点预测加权 vs 模型后验不确定性｜证据：https://www.sciencedirect.com/science/article/pii/S0098135424003193 等 4 独立域；落 §r1602C 独点3
+
+- ｜2026-12-26｜meta/pdi-forecasting v1.79.0（r1615C）｜AR-sieve bootstrap 选 p=p(n)≪n 用 Yule–Walker 拟合 AR(p)、对中心化残差经验分布 i.i.d. 重抽样递归生成 X*，以渐密 AR 逼近 AR(∞)，免预先知真实阶数｜证据：arXiv:1201.6211(Ann. Statist. 39(4)) 逐字 + Bühlmann 1997/2002 DOI；落 references/r1615C_AR筛分自助.md → SKILL §r1615C-1
+- ｜2026-12-26｜meta/pdi-forecasting v1.79.0（r1615C）｜AR-sieve 有效性判据是统计量渐近分布是否只依赖一/二阶矩（均值、谱密度可；样本自协方差即便线性过程亦是反例），不要求真实过程必为线性 AR(∞)｜证据：arXiv:1201.6211 摘要逐字；落同上 ref
+- ｜2026-12-26｜meta/pdi-forecasting v1.79.0（r1615C）｜与 split conformal(r794C) 分工：AR-sieve 走渐近有效+显式依赖、适合平稳/弱线性预测分布；报四件=阶数准则、残差重抽样、矩依赖、滚动原点覆盖验证；长记忆改 pre-filtered sieve｜证据：arXiv:1201.6211/1402.6781 + DOI 10.1016/S0378-3758(01)00092-1；落同上 ref

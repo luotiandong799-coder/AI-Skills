@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.47.3
+version: 1.48.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -285,3 +285,9 @@ version: 1.47.3
 
 ## r1614B-3 · 带钱的决定要“判定词+来源数字+未知占位+停手线”，建议不得与判定相矛盾（全文见 `references/knowledge-base.md` §r1614B-3；提升层：工作流／可复用 Skill）
 - 要点：结论首词固定为 `SHIP` / `HOLD` / `ROLL BACK` / `FIX FIRST`；每个数字只能来自用户消息、本次脚本实跑输出或本地文件，查不到就删掉，不凭“典型值”算。做方案先列 Known / Missing，只能写 Known，缺的留 `[方括号槽位]`，写“请核实”的编造数字仍算编造。小样本（每组 <25 买家）一律 HOLD；不在单日数据上改价；前后对比弱，先问同期广告/素材/国家/季节是否也变；检验样本按真正决定去留的指标与进入该指标的人头算；建议必须与判定一致（HOLD 就不劝你改）。
+
+## r1615A-1 · 信息缺口决策 IGDT：概率连分布族都立不住时，用无界不确定视界 α 报「抗失败能力」与「意外成功门槛」（DI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1615A_信息缺口决策.md`）
+- 独点1：Harp & Vesselinov（LANL, arXiv:1110.6460, 2011-10-28）严格区分「严重缺信息」与「概率未知可估」：无法定出事件频率时不能作概率刻画；以名义估计为锚设无界不确定性模型，鲁棒函数 `α̂(q)=max{α: 所需性能目标被满足}`、机会函数 `β̂(q)=min{α: 达成期望性能目标的可能性的存在}`。先定性能门槛再最大化 α̂，而非最大化期望效用。
+- 独点2：Troffaes & Gosling（arXiv:1112.1868, 2011-12-08）三法对照（贝叶斯 / info-gap / 不精确概率）：「every info-gap solution is maximal with respect to a suitably chosen imprecise probability model」，故 info-gap 解可部分或全部由不精确概率的极大性集合推得；与 r768C minimax regret（有界收益矩阵对抗）、r1554A Bertsimas 鲁棒优化（预算 Γ 有界不确定集 min–max）、r1459B Ellsberg 模糊厌恶（质疑单一可加概率）分工。
+- 独点3：McShane 等（Methods in Ecology and Evolution 4(4), DOI 10.1111/2041-210x.12046, 2013-04-16）列四项实务质疑：对初始名义估计敏感、分析局部化、误差模型参数化任意、似然度概念 ad hoc；「not turn to it as a default approach」。落地须同时报 α̂ 与 β̂（可协同或对抗）并声明名义值来源与 α 视界误差模型。
+- 来源标注（2026-12-26）：https://ar5iv.labs.arxiv.org/html/1110.6460 ；https://ar5iv.labs.arxiv.org/html/1112.1868 ；https://api.crossref.org/works/10.1111/2041-210x.12046 ；https://api.crossref.org/works/10.1007/978-3-030-05252-2_5 ｜ 判重五重锁 0 专节（r768C 明确留白 Info-Gap 数学）、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

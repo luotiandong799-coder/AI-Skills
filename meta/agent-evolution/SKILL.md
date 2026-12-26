@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.41.0
+version: 2.42.0
 description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
 license: MIT
 metadata:
@@ -483,14 +483,16 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - 独点3：与贪心/局部搜索的分工：只在目标函数有局部极值且评估廉价时值得；接受劣解意味着必须保存「迄今最优」而非「当前状态」作为输出
 - 来源标注（2026-12-23）：https://www.kepuchina.cn/article/articleinfo?business_type=100&classify=0&ar_id=364301；https://www.wikiwand.com/zh-hant/articles/%E6%A8%A1%E6%8B%9F%E9%80%80%E7%81%AB%E7%AE%97%E6%B3%95；https://baike.baidu.com/view/476038.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1588B · 领域适应 CORAL / DANN：源域有标签、目标域无标签时，对齐分布或学域不变表示，而非直接套用源域模型（AI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1588B_领域适应.md`）
-- 独点1：协变量偏移假设 P(y|x) 不变、P(x) 变；CORAL 对齐源/目标特征二阶统计（均值与协方差），DANN 用梯度反转层（GRL）训练域判别器迫出域不变特征
-- 独点2：局部与条件分布同样重要：仅对齐边缘分布会强行拉近不同类别样本，类条件对齐与熵最小化/伪标签需谨慎配合，避免确认偏误放大
-- 独点3：落地判据：先验证偏移类型（协变量/标签先验/概念漂移）与 label 可用性，再选 CORAL（轻量、无需判别器）或 DANN（端到端）；目标域无验证标签时只能用代理指标＋小规模人工核验
-- 来源标注（2026-12-23）：https://pytorch-ada.readthedocs.io/；https://github.com/criteo-research/pytorch-ada；https://wjsy.cbpt.cnki.net/portal/journal/portal/client/paper/preview?cache=false&filePath=history%2FEditor%2F2021%2F0628%2Fwjsy%2F0e55c020-deb9-4d20-8024-c269fc545853.pdf；https://alekscipri.github.io/ShiftKit/methods ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1588B · 正文已下沉（全文见 `references/r1588B_领域适应.md` 与 `references/knowledge-base.md` §r1588B；零丢失，保留路由不掉链）
 
 ## r1601C · 自博弈课程 Self-play：智能体与自身历史版本对抗生成自动升级的训练分布，把对手强度变成课程（AI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1601C_自博弈课程.md`）
 - 独点1：自博弈（AlphaZero / Silver 等）：每轮用当前策略对弈产生数据、训练新策略并做赛制筛选，只保留胜过前代者，形成无需人工标注的自动课程
 - 独点2：关键工程质量是「对手池与评估闸门」：纯最新自对弈易震荡或策略坍塌，需混入历史版本、多样性对手与固定基准防循环克制
 - 独点3：迁移到 agent 演化：可用于红队/防守对练与任务难度自动爬坡，但必须有独立外部目标函数（真实任务成功率/成本）校验，否则双方只优化彼此的捷径而脱离真实分布
 - 来源标注（2026-12-23）：https://embodiedterms.com/en/t/self-play；https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/；https://d-robotics.csdn.net/6b093764e5f4ca4eff945215.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1615B-1 · NEAT 拓扑进化：从最小结构增量复杂化，历史标记解异拓扑交叉、物种化护住结构突变（AI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1615B_NEAT拓扑进化.md`）
+- 独点1：Stanley & Miikkulainen（Evolutionary Computation 10(2), DOI 10.1162/106365602320169811, 2002-06）官方摘要逐字归因三机制：「(1) employing a principled method of crossover of different topologies, (2) protecting structural innovation using speciation, and (3) incrementally growing from minimal structure」；消融实验「each component is necessary to the system as a whole and to each other」，故三者不可拆用。
+- 独点2：neat-python 官方实现文档（Read the Docs, 更新 2026-05-23）逐字：节点/连接带来源编号（innovation number），「Those derived from a common ancestor (that are homologous) are matched up for crossover」；结构突变短期有害，故「dividing genomes into species... competition most intense within species, not between species (fitness sharing)」，基因组距离由非同源（disjoint/excess）基因数与同源基因偏离度合成。
+- 独点3：与 §r894B PBT（调超参/权重、拓扑固定）、§r906B ES（零阶权重扰动、拓扑固定）、§r904B MAP-Elites（质量多样性存档）、§r1601C 自博弈（换对手分布）分工：NEAT 是同时改「拓扑 + 权重」的进化线；报四件=初始拓扑、创新编号与同源匹配规则、物种距离阈值与适应度共享、消融证据（去任一组件是否仍赢）。
+- 来源标注（2026-12-26）：https://api.crossref.org/works/10.1162/106365602320169811 ；https://neat-python.readthedocs.io/en/latest/neat_overview.html ；https://nn.cs.utexas.edu/downloads/papers/stanley.ec02.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

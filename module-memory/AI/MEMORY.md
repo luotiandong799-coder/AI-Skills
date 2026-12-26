@@ -281,3 +281,7 @@
 - ｜2026-12-23｜meta/agent-evolution v2.41.0（r1601C）｜自博弈以当前策略与自身/历史版本对弈生成训练数据，用胜率筛选形成自动升级的课程分布｜证据：https://embodiedterms.com/en/t/self-play 等 3 独立域；落 §r1601C 独点1
 - ｜2026-12-23｜meta/agent-evolution v2.41.0（r1601C）｜对手池需混入历史与多样对手并设固定基准，防止策略震荡、循环克制与坍塌｜证据：https://embodiedterms.com/en/t/self-play 等 3 独立域；落 §r1601C 独点2
 - ｜2026-12-23｜meta/agent-evolution v2.41.0（r1601C）｜迁移到 agent 演化须挂独立外部目标校验，否则攻防双方会共同漂移出真实任务分布｜证据：https://embodiedterms.com/en/t/self-play 等 3 独立域；落 §r1601C 独点3
+
+- ｜2026-12-26｜meta/agent-evolution v2.42.0（r1615B）｜NEAT 三件套（同源交叉/物种化/从最小结构增量增长）经消融证明互相必要，可同时优化拓扑与权重；与 PBT/ES/MAP-Elites/自博弈分工：NEAT 唯一同时改拓扑+权重｜证据：DOI 10.1162/106365602320169811 官方摘要 + UT Austin PDF 200 逐字；落 references/r1615B_NEAT拓扑进化.md → SKILL §r1615B-1
+- ｜2026-12-26｜meta/agent-evolution v2.42.0（r1615B）｜历史标记(innovation number)让异拓扑交叉对齐同源基因；结构突变短期有害，按 disjoint/excess 非同源数+同源偏离度分物种，物种内适应度共享保护创新｜证据：neat-python ReadTheDocs 2026-05-23 逐字；落同上 ref
+- ｜2026-12-26｜meta/agent-evolution v2.42.0（r1615B）｜落地报四件=初始拓扑、创新编号与同源匹配、物种距离阈值与 fitness sharing、消融证据；前提=结构未知、评估廉价、可海量并行｜证据：同上三独立域；落同上 ref

@@ -175,3 +175,7 @@
 - ｜2026-12-23｜meta/di-decision-tradeoff v1.47.0（r1591C）｜结果偏见是结局好坏反向污染对决策过程质量的评价，Baron & Hershey 1988 以同过程换结局实验证实｜证据：https://cognitivebiases.academy/zh/outcome-bias 等 4 独立域；落 §r1591C 独点1
 - ｜2026-12-23｜meta/di-decision-tradeoff v1.47.0（r1591C）｜与后见之明偏差正交：前者扭曲「决策好不好」的评价，后者扭曲「当时知不知道」的概率回忆｜证据：https://cognitivebiases.academy/zh/outcome-bias 等 4 独立域；落 §r1591C 独点2
 - ｜2026-12-23｜meta/di-decision-tradeoff v1.47.0（r1591C）｜决策日志须事前写下依据与概率；复盘分「决策时质量」与「结果实现」两栏，禁单一结果奖惩｜证据：https://cognitivebiases.academy/zh/outcome-bias 等 4 独立域；落 §r1591C 独点3
+
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.48.0（r1615A）｜严重缺信息（连事件频率都无法定出）时 info-gap 用名义锚+无界视界 α：`α̂(q)=max{α: 所需性能目标被满足}` 抗失败、`β̂(q)=min{α: 达成期望性能目标的可能性的存在}` 意外成功；先定门槛再最大化 α̂，非最大化期望效用｜证据：arXiv:1110.6460/1112.1868 + DOI 10.1111/2041-210x.12046 四域逐字；落 references/r1615A_信息缺口决策.md → SKILL §r1615A-1
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.48.0（r1615A）｜info-gap 解在适当不精确概率模型下为极大解；按「有界矩阵/有界集合/概率表征存疑/无界视界」与 minimax regret(r768C)、Γ 鲁棒优化(r1554A)、Ellsberg(r1459B) 分工｜证据：arXiv:1112.1868 逐字；落同上 ref
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.48.0（r1615A）｜四项实务质疑：名义估计敏感、分析局部化、误差模型参数化任意、似然度 ad hoc；不得当默认方法，须并列报 α̂ 与 β̂ 并声明名义值来源与 α 视界误差模型｜证据：DOI 10.1111/2041-210x.12046 官方摘要逐字；落同上 ref

@@ -607,3 +607,9 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - 独点2：关键工程质量是「对手池与评估闸门」：纯最新自对弈易震荡或策略坍塌，需混入历史版本、多样性对手与固定基准防循环克制
 - 独点3：迁移到 agent 演化：可用于红队/防守对练与任务难度自动爬坡，但必须有独立外部目标函数（真实任务成功率/成本）校验，否则双方只优化彼此的捷径而脱离真实分布
 - 来源标注（2026-12-23）：https://embodiedterms.com/en/t/self-play；https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/；https://d-robotics.csdn.net/6b093764e5f4ca4eff945215.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1615B-1 · NEAT 拓扑进化：历史标记同源交叉 + 物种化 + 从最小结构增量增长（来源：DOI 10.1162/106365602320169811 / neat-python ReadTheDocs / UT Austin 原论文 PDF，2026-12-26 r1615-B 实拉）
+
+- **原始机制**：Stanley & Miikkulainen (2002) 官方摘要归因三机制并做消融证明「each component is necessary to the system as a whole and to each other」；neat-python 文档逐字说明节点/连接带来源编号，同源者匹配交叉；结构突变短期有害，故按基因组距离（non-homologous disjoint/excess + 同源偏离度）分物种，物种内适应度共享而非跨物种竞争。
+- **可迁移规则**：① 报四件=初始拓扑、创新编号与同源匹配、物种距离阈值与 fitness sharing、消融证据；② 与 r894B PBT、r906B ES、r904B MAP-Elites、r1601C 自博弈分工：NEAT 唯一同时改拓扑与权重；③ 适用前提=结构未知、评估廉价、可海量并行。
+- **判重**：`NEAT` 整词 / `Miikkulainen` / `历史标记` / `innovation number` 全库 0；四态=增（加厚现有），豆包自留地 0 落地。触发词：speciation、homologous crossover、incremental complexification、拓扑进化。

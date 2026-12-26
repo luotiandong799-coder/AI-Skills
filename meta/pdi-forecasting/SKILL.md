@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.78.0
+version: 1.79.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -484,14 +484,16 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - 独点3：与全局回归/STL 的分工：LOESS 是非参数局部平滑、无显式季节分解，边界处外推不可靠（故预测应停在样本内或改配趋势模型）
 - 来源标注（2026-12-23）：https://www.jmp.com/support/help/ja/17.2/jmp/kernel-smoother-report.shtml；https://vsp.pnnl.gov/help/vsample/LOWESS_Plot.htm；https://charlescforgy.github.io/time-series-book/loess ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1589B · 隐马尔可夫模型 HMM：用不可观测离散状态链驱动可观测输出，把「当前处于哪个 regime」变成概率推断（PDI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1589B_隐马尔可夫模型.md`）
-- 独点1：HMM 三要素：初始分布 π、转移矩阵 A、发射分布 B；联合概率 P(O,λ)=Π π_{q1} Π A_{q_{t−1}q_t} B_{q_t}(o_t)，三大问题为评估（前向/后向）、解码（Viterbi）、学习（Baum–Welch/EM）
-- 独点2：预测含义：按转移矩阵推进隐状态分布再混合发射，给出未来观测的分布而非单点；Viterbi 给最可能状态路径，二者回答不同问题，不可混用
-- 独点3：边界：一阶马尔可夫与条件独立发射是强假设，状态数需按领域意义或 BIC 选定；与 r1455C Markov 区制转换的分工是 HMM 管离散隐状态＋发射，区制回归管状态条件均值/方差方程
-- 来源标注（2026-12-23）：https://mmlearn.org；https://skychutt.github.io/traditional-machine-learning-course/learn/markov-model；https://blog.gitcode.com/b406e79be62ee3be81a259edc917c5dc.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1589B · 正文已下沉（全文见 `references/r1589B_隐马尔可夫模型.md` 与 `references/knowledge-base.md` §r1589B；零丢失，保留路由不掉链）
 
 ## r1602C · 组合预测 Forecast combination：多模型线性加权往往比选出的单一最优模型更稳，等权平均是难被超越的基准（PDI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1602C_组合预测.md`）
 - 独点1：Bates & Granger (1969)：两预测线性组合可降低误差方差；一般形式 ŷ=Σ w_i f_i，权重可由等权、逆误差方差（Bates–Granger）、OLS 回归（Granger–Ramanathan）或 BIC/AIC 模型平均给出
 - 独点2：M3/M4 等实证显示简单等权平均常胜过复杂加权：估计权重本身引入方差与过拟合，权重须按滚动原点重估并做误差相关性检查
 - 独点3：落地判据：组合前先确认成员模型的误差不完全相关且覆盖不同失效模式；组合后按 r1563C 滚动原点重放评估，并与 r1536C BMA 分工——这里管点预测加权，BMA 管模型后验不确定性
 - 来源标注（2026-12-23）：https://www.sciencedirect.com/science/article/pii/S0098135424003193；https://www.sciencedirect.com/science/article/pii/S0165011415002389/pdfft?md5=d68ebd9a9e388a2abf7a52435e7d1a31&pid=1-s2.0-S0165011415002389-main.pdf；https://www.sciencedirect.com/science/article/pii/S0016706114001906/pdfft?md5=cd22e53a62db581b679af9466b067a46&pid=1-s2.0-S0016706114001906-main.pdf；https://www.sciencedirect.com/science/article/pii/S037722179800277X ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1615C-1 · AR 筛分自助 AR-sieve bootstrap：用渐密 AR(p(n)) 残差重抽样造预测分布，有效性看「只依赖一/二阶矩」（PDI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1615C_AR筛分自助.md`）
+- 独点1：Kreiss, Paparoditis & Politis（Annals of Statistics 39(4), DOI 10.1214/11-AOS900, arXiv:1201.6211）逐字构造：「Select an order p = p(n) ∈ ℕ, p ≪ n, and fit a p th order autoregressive model」，取 Yule–Walker 参数估计 â(p)，对中心化残差 `ε̂_t(p)=ε̃_t(p)−ε̄` 的经验分布 i.i.d. 重抽样递归生成 X*；p(n) 随 n 增长而 p≪n，以 AR(∞) 逼近一般平稳过程，免于预先知道真实阶数。
+- 独点2：同文摘要逐字给边界：「applicability extends well beyond the realm of linear time series」，但「the large-sample distribution of the statistic in question must only depend on the first and second order moments of the process; prominent examples include the sample mean and the spectral density. As a counterexample, we show how the AR-sieve bootstrap is not always valid for the sample autocovariance even when the underlying process is linear」——判据是统计量对矩的依赖阶数，不是过程是否线性。
+- 独点3：Bühlmann（Bernoulli 1997, DOI 10.2307/3318584；JSPI 2002, DOI 10.1016/S0378-3758(01)00092-1）奠基并直指预测；与 §十一 split conformal（r794C，exchangeability 下的有限样本边际覆盖）分工：AR-sieve 走渐近有效＋显式依赖结构。报四件=AR 阶数准则与 p(n) 上限、残差中心化与重抽样、目标统计量是否只依赖一/二阶矩、是否按滚动原点（r1563C）验证覆盖与宽度；长记忆/厚尾需改 pre-filtered sieve（arXiv:1402.6781）。
+- 来源标注（2026-12-26）：https://ar5iv.labs.arxiv.org/html/1201.6211 ；https://api.crossref.org/works/10.2307/3318584 ；https://api.crossref.org/works/10.1016/S0378-3758(01)00092-1 ；https://export.arxiv.org/api/query?search_query=all:%22sieve%20bootstrap%22&max_results=6 ｜ 判重五重锁 0 专节（PDI SKILL bootstrap 0 命中）、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

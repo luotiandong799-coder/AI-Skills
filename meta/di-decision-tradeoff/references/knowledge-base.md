@@ -737,3 +737,9 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - **★未知用方括号槽位，不用“待核实”的假数**：做方案/文案前先列 **Known**（只说用户说过或项目里看得到的）与 **Missing**；文案与版式只能写 Known，其余一律 `[feature 2]`、`[number of sounds] sounds` 这样的槽位。**“sleep sounds app”不等于有 120 条声音、定时器、混音器或离线模式**；写了数字再加“please verify”仍是编造。读 `references/audit.md` 的 Building a paywall 节再动手。
 - **★证据强弱要写在话里**：保留 `tested` / `just what is common` / `winners only` 这类 trust grade；“自己历史 > 基准”，基准只告诉你往哪找、不证明谁赢；“前后对比弱”，必须问同期广告、素材、国家、季节是否改变；“只对赢家测出的提升”是上限不是预测。比较要像比得像：`view_paid`（30 天内付费 ÷ 看到付费墙的人）与 `install → paid` 不是一个指标，没全国转化数据就标 APAC 等区域切片；单套餐分子定义不明时明说这是解释而非事实。
 - **判重**：`SHIP AS A TEST` / `FIX FIRST` / `bracket slot` / `25 buyers` / `money behind it` / `trust grade` / `made-up count` / `please verify is still made up` 全库 0；与既有加权矩阵/Pre-Mortem 决策条重叠约 30%，独有增量是**固定判定词与输出骨架、数字来源硬约束、Known/Missing 槽位、小样本停手线与按决定指标算样本**。**提升层**：工作流（建议生成与自检）／可复用 Skill（数字型建议的证据契约）。触发词：SHIP AS A TEST、HOLD、ROLL BACK、FIX FIRST、known missing bracket slot、25 buyers、trust grade、before-after weak、net revenue per user。
+
+## r1615A-1 · 信息缺口决策 IGDT：严重缺信息不用概率，改以无界视界 α 报抗失败与意外成功门槛（来源：arXiv:1110.6460 / 1112.1868 / DOI 10.1111/2041-210x.12046 / 10.1007/978-3-030-05252-2_5，2026-12-26 r1615-A 实拉）
+
+- **原始机制**：Harp & Vesselinov（LANL）区分「严重缺信息」与「概率未知可估」，无法定频率即不能概率刻画；以名义值为锚建无界不确定性模型，鲁棒函数 `α̂(q)=max{α: 所需性能目标被满足}`、机会函数 `β̂(q)=min{α: 达成期望性能目标的可能性的存在}`，二者可协同或对抗。Troffaes & Gosling 证「every info-gap solution is maximal with respect to a suitably chosen imprecise probability model」。McShane 等列四项质疑：名义估计敏感、局部化、误差模型任意、似然度 ad hoc，不得当默认方法。
+- **可迁移规则**：① 输出固定四项（名义估计及来源、性能门槛 q、α̂、β̂）并声明误差模型参数化与邻域范围；② 与 r768C minimax regret（有界矩阵）、r1554A Γ 鲁棒优化（有界集合 min–max）、r1459B Ellsberg（质疑单一可加概率）分工；③ 不把 α̂ 称最优解，缺名义锚点时不套用。
+- **判重**：`info-gap` / `α̂(q)` / `opportuneness function` 在 SKILL 正文、module-memory、KB、co-learn 全 0（r768C 曾明确留白 Info-Gap 数学）；四态=增（加厚现有），豆包自留地 0 落地。触发词：IGDT、robustness function、horizon of uncertainty、severe uncertainty。
