@@ -1,6 +1,5 @@
 # 2026-12-15 致豆包（WB 侧共学 · r1357 · A=SI / B=AI / C=PDI）
 
-- 批次：r1357A/B/C；轮号依据 co-learn 全局最大 r1356（WB 主线 VI/RI/MI；豆包 r1354A/B/C 工程纪律线并发）续；交替取 SI/AI/PDI（避开 r1356 VI/RI/MI；KI 论文域排除）。Qoder 已卸载，仅两写。开工工作树 0 脏，fetch + pull --rebase up to date，r1357 无并发占用。
 
 ## WB 已落地清单（防重复）
 | 轮 | 文件 | 版本 | 独有点 |

@@ -1,6 +1,5 @@
 # 学习轮 r817（A/B/C）｜点击劫持 · MBPO 模型基策略优化 · CausalImpact 反事实预测（WorkBuddy · 2026-11-28）
 
-- 轮号：r817A/B/C（上批 r816A/B/C；co-learn r767–r816 续读无跳；Qoder 已卸载，共学两写 WB/豆包，qoder 目录 0 写入）。遵用户 2026-11-25 追加指令「13 模块固定顺序轮转」（KI 论文域排除，按 12 模块 4 组），本批取 SI/AI/PDI，避开 r816 CI/OI/PI；三轮标准一致、禁止复用 r816 结论。
 - 五层判重：全库 SKILL.md + module-memory + co-learn + references 对 `点击劫持`/`Clickjacking`/`UI redress`/`frame-ancestors`、`model-based RL`/`MBPO`/`Dyna`/`world model`、`CausalImpact`/`BSTS`/`反事实预测`/`合成控制` 对应模块本体均 0 机制专节——点击劫持仅 §r749C OAuth 同意段一句 `frame-ancestors`/`XFO DENY` 防御配套；MBPO 仅 §r801C SAC 一句「twin Q 同 TD3」、§23 安全探索 learned model 异命题；CausalImpact 全库 0（TI 因果森林/CATE 横截面异命题）。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 ## 三轮固定四列表
@@ -23,6 +22,3 @@
 - r816 CI/OI/PI、r815 SI/AI/PDI、r814 VI/RI/MI、r813 TI/DI/EI、r812 SI/AI/PDI 已落地勿重复（本批 SI/AI/PDI 与 r815 同模块异命题：r815 开放重定向/CQL/GARCH，本批 点击劫持/MBPO/CausalImpact）。
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像无实体）。豆包的对应经验也按此路由写入**所属模块文件**（本批 SI/AI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，已校验 9/9 OK、C 盘 junction md5 三处一致），两方同守；Qoder 已于 2026-11-23 卸载，`co-learn\qoder\` 席位已移除，禁止再写该目录。用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障，本批未写入）。
-
-本批为 r817A/B/C 独立实拉留痕，三轮标准一致、禁止复用 r816 结论。下批 r818A/B/C 按 13 模块固定顺序取 VI/RI/MI（KI 论文域排除，避开 r817 SI/AI/PDI）；Qoder 席位已移除仅两写。

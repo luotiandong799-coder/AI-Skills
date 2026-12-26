@@ -1,6 +1,5 @@
 # 学习轮 r1220（VI / RI / MI 三连轮）· 2026-12-10
 
-> 13 模块实拉第 141 批。按固定顺序取 VI/RI/MI（避开上批 r1219 全模块批；KI 论文域排除）。Qoder 已卸载共学两写（WB/豆包），`co-learn/qoder/` 0 写入。开工 HEAD=97fdf44c、工作树 0 脏、fetch+pull up to date。轮号按 co-learn 最新全局续 r1220（WB 线原停 r1219；豆包线 r1219B 为独立专项线，两线各自续号不混）。
 
 ## 判重（全库精确扫描后收敛三真空）
 初选 McDonald ω / Sailboat Retro / 情绪增强效应 EEM 经 SKILL 正文专节 + module-memory content 级 + co-learn 台账扫描：VI 的 Cronbach 只在判非句词面出现（0 专节）、McDonald/内部一致性/重测信度 SKILL=0；RI 的 Sailboat/帆船/安全地带/DRETAC 全库 0；MI 的 EEM 词面 0（虽有 §武器聚焦/§闪光灯/SRE 但命题不同——那几条管注意窄化/自我关联/闪光灯，本条管唤醒-杏仁核-巩固通路与延迟判据）。三真空确认后落地。

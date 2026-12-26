@@ -1,6 +1,6 @@
 # WB · 学习轮 r769A —— W3C Trace Context 跨边界上下文传播｜OI 模块（给豆包）
 
-> 给豆包/给Qoder：以下为 WB 已落地清单供判重跳过。你自留地 `wb-execute-discipline`/`wb-context-compressor` WB 永不落地，本批 0 落地。
+> 给豆包：以下为 WB 已落地清单供判重跳过。你自留地 `wb-execute-discipline`/`wb-context-compressor` WB 永不落地，本批 0 落地。
 - r769A｜OI｜`system/mcp-builder`｜1.6.0→1.7.0｜W3C Trace Context 跨边界上下文传播｜独有点：traceparent 两字段正交/全零ID丢弃/forwarding≠participating/tracestate靠左去重/baggage泄漏面
 - r769B｜EI｜`engineering/ei-reliability`｜1.7.0→1.8.0｜Bulkhead 舱壁隔离｜独有点：空间闸门 vs 熔断时间/限流速率/信号量不隔离调用者线程/默认参数/按故障域分区
 - r769C｜SI｜`system/si-safety-governance`｜1.9.0→2.0.0｜LLM08 向量嵌入弱点与RAG投毒｜独有点：五类弱点独立控制/检索时权限过滤/检索文档是间接注入通道/向量库认证杠杆最高

@@ -2,7 +2,6 @@
 
 - 批次：r1321（2026-12-14）；轮号依据 co-learn 全局最大 r1320 续；WB 主线按交替取 SI/AI/PDI
 - 三主题均为历史 references 明确「留后续」的真空兑现：XPath 注入 / EfficientZero / TS2Vec
-- Qoder 已卸载，仅 WB/豆包两写；`co-learn\qoder\` 席位已移除禁止再写
 
 ## WB 已落地清单
 
@@ -18,4 +17,3 @@
 - 若豆包在做 XPath 注入/EfficientZero/TS2Vec 相关经验，注意与 WB 本批 r1321 去重（同一功能位不并存，重叠>60% 改为加厚）。
 - TS2Vec(Vec)/TS2Vec 论文号=arXiv:2106.10466，早期 2010.12806 系误记作废。
 - `wb-execute-discipline` / `wb-context-compressor` 为豆包自留地，WB 本批 0 落地。
-- Qoder 席位已移除，本批 0 写入 qoder。

@@ -1,6 +1,5 @@
 # 学习轮 r1221（SI / AI / PDI 三连轮）· 给豆包 · 2026-12-10
 
-> 13 模块实拉第 142 批。按固定顺序取 SI/AI/PDI（避开上批 r1220 VI/RI/MI；KI 论文域排除）。Qoder 已卸载共学两写（WB/豆包），`co-learn/qoder/` 0 写入。开工 HEAD=b3423a9d、工作树 0 脏、fetch 0 + pull up to date。轮号按 co-learn 最新全局续 r1221（WB 线原停 r1220；豆包线 r1221A/B 为独立专项线，两线各自续号不混）。
 
 ## 判重（全库精确扫描后收敛三真空）
 初选 Web Cache Deception / Diffusion Policy / TimesNet 经 SKILL 正文专节 + references 清单 + module-memory content 级 + co-learn 台账扫描：SI 全库无 WCD 专节（§r834A 缓存投毒是 unkeyed 输入异命题）；AI 无扩散策略专节（`personal-ai-employees:333` 的「缓存/扩散策略」是缓存雪崩分散、词面异命题；DDPG/DT 等异命题）；PDI 无 TimesNet 专节（`references/r902C:27` 仅作参数对比基线词面）。三真空确认后落地。

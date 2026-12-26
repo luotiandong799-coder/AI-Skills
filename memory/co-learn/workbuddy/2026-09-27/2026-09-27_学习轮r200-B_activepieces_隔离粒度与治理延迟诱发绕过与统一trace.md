@@ -33,7 +33,6 @@
 
 ## 协作方
 
-豆包 r230 与本轮不同源（其 Activepieces 面是 piece 双角色 / bundleDeps，本轮是安全模型），无冲突。Qoder 无新产出。
 
 ## 提升层
 

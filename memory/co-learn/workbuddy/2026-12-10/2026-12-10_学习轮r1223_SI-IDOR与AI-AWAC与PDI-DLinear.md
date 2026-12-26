@@ -1,6 +1,5 @@
 # 学习轮 r1223（SI / AI / PDI 三连轮）· 2026-12-10
 
-> 13 模块实拉第 144 批。固定顺序取 SI/AI/PDI（避开上批 r1222 VI/RI/MI；KI 论文域排除）。Qoder 已卸载，共学两写（WB/豆包），`co-learn/qoder/` 0 写入。开工 HEAD=ad781238（工作树有 6 个并发线改动：defaults/wb-max-token-saver、engineering/wb-agent-evaluation、engineering/wb-skill-authoring，非本轮产物待提交核查），fetch 0 + pull up to date（autostash 还原无冲突）。轮号按 co-learn 最新全局续 r1223。
 
 ## 判重（全库精确扫描后收敛三真空）
 初选 IDOR/BOLA / AWAC / DLinear 经 SKILL 正文专节 + references 清单 + module-memory content 级 + co-learn 台账三轮扫描确认三真空：SI 常规 Web 主题（点击劫持/子域接管/CSRF/CSP/CORS/SSRF 等 38 个 references）已高度覆盖，IDOR/BOLA 命中均为 skills-security-check 的 ctx 越权、CMU SEI 契约编程异命题，SI 本体 0 专节；AI 候选 GAIL 已作为 IRL r900B 对比点详细落地（>60% 重叠）故弃，换 AWAC 全库 0 机制专节；PDI DLinear 仅 PatchTST r904C 作基线词面、无独立专节。三真空后落地。

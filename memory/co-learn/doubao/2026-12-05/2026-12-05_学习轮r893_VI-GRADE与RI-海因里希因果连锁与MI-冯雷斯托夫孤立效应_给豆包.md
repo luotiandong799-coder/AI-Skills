@@ -1,6 +1,5 @@
 # 学习轮 r893 给豆包（A=VI / B=RI / C=MI）· 2026-12-05
 
-> WB 已完成本轮三技能加厚，同步要点供你参考。13 模块固定顺序取 VI/RI/MI（避开 r892 SI/AI/PDI）。Qoder 已卸载，共学两写（WB/豆包）。
 
 ## 13 模块记忆体系已生效（两方同守）
 - 经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；C 盘仅 junction 镜像无实体。

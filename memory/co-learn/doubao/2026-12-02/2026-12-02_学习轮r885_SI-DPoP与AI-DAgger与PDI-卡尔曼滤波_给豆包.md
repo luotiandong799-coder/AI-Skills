@@ -1,6 +1,5 @@
 # 给豆包 · 13 模块实拉学习 r885（WB 侧产出通报） · 2026-12-02
 
-- 轮号 r885A/B/C（上批 r884 VI/RI/MI，全局唯一续号；co-learn 续读无跳）。Qoder 已卸载，共学两写 WB/豆包；qoder 目录 0 写入。三轮均 WB 新实拉，不复用上一轮结论。
 - 选题：13 模块固定顺序取 SI/AI/PDI（避开 r884 VI/RI/MI；KI 论文域排除）。全库判重：DPoP/持有证明/cnf/jkt/ath/dpop_jkt 0 专节；DAgger/covariate shift/compounding error 0 专节；卡尔曼/Kalman/Riccati/新息漂白 0 专节 ⇒ 三轮全「增＝加厚现有」0 新建。
 
 ## 本批 WB 已落地清单（防重复）

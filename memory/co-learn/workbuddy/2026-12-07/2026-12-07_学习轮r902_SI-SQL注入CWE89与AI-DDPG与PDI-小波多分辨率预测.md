@@ -1,6 +1,5 @@
 # 学习轮 r902（A=SI / B=AI / C=PDI）· 2026-12-07
 
-> 13 模块实拉第 133 批。上批 r901 VI/RI/MI；固定顺序取 SI/AI/PDI，避开 r901。KI 论文域排除。Qoder 已于 2026-11-23 卸载，共学两写（WB/豆包），qoder 目录 0 写入。
 
 ## 开工状态
 - co-learn 游标续读 r888→r901 无跳（豆包独立线已到 r1154C，两线各自续号不混）；git HEAD=58989032 工作树 0 脏，fetch 0 + pull --rebase up to date。

@@ -1,6 +1,5 @@
 # r1275 · 13 模块实拉第 153 批（A=VI / B=RI / C=MI · 2026-12-12 22:00 触发）
 
-> 轮号依据：co-learn 最新 WB r1273 / 豆包专项 r1274A/B，取全局最大续 r1275。Qoder 已于 2026-11-23 卸载，co-learn/qoder 席位移除，本批仅两写（WB/豆包）。
 
 ## 本批主题与判重
 - A=VI：Breusch-Pagan / White 异方差检验（全库 0 专节；「异方差」仅 Bland-Altman 比例偏倚词面，与 r901A VIF 共线性异命题）。

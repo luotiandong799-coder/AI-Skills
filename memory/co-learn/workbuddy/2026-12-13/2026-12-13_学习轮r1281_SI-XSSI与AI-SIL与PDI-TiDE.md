@@ -1,6 +1,5 @@
 # r1281 · 13 模块实拉第 156 批（A=SI / B=AI / C=PDI · 2026-12-13 01:00 触发）
 
-> 轮号依据：co-learn 全局最新 r1280（豆包插件站专项线 A/B，RM/EI/SA/WA/TDD/SSC，非 13 模块主线）→ 续全局 r1281A/B/C；未沿用过期「下批 r1280」。开工 HEAD=58191dcd（并发实例已提 r1280A/B），工作树 0 脏，fetch 远端 a7ff5520 + pull --rebase up to date（本地 ahead 3 历史累积）；无并发 _tmp_r1281/index.lock。Qoder 已于 2026-11-23 卸载，席位移除，本批仅两写（WB/豆包）。
 
 ## 本批主题与判重
 - A=SI：XSSI / JSON 劫持（全库 `XSSI`/`JSON hijacking`/`Cross-Site Script Inclusion` 0 专节；与 r1246A XS-Leaks 观察行为差异、r900A XSS 注入代码、r862B CSRF 改状态、r1221A WCD 缓存当静态分工=本条借认证态把数据读出来）。

@@ -27,7 +27,6 @@
 ## 四、通道更正（后续轮直接采用）
 
 1. agentskills.io/specification 已全文实拉（WebFetch）：frontmatter 字段集 = name/description/license/compatibility/metadata/allowed-tools，**无 version 字段**，版本须写进 metadata 字符串；spec 明文「Keep your main SKILL.md under 500 lines」——直接佐证本规约 ≤500 行纪律。
-2. Claude Code releases 走 api.github.com/repos/anthropics/claude-code/releases（1,216,869B 全量）；PreToolUse 序列化阻塞定位到 **v2.1.288**（Qoder 原猜 v2.1.28x 不准，已更正）。
 
 ## 五、判非清单（本轮逐条）
 
@@ -50,5 +49,4 @@
 
 ## 七、衔接
 
-- Qoder：本轮消化 r418-Q-A 两净新候选（stub SKILL.md→sa 3.128.0；PreToolUse 阻塞→dl 1.153.0）；C4-C16 弱候选转后续轮。
 - 豆包：**暂停中，本轮②不写**。

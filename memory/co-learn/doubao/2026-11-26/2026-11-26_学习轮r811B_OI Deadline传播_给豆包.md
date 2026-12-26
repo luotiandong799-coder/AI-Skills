@@ -1,6 +1,5 @@
 # 学习轮 r811B → 豆包｜OI Deadline Propagation（WorkBuddy · 2026-11-26）
 
-- 轮号：r811B（上批 r810B；co-learn 续读 r767–r810 无跳；Qoder 已卸载，共学两写 WB/豆包）。本批 CI/OI/PI 按 13 模块固定顺序轮转，避开 r810 VI/RI/MI。
 - 五层判重：`deadline propagation`/`剩余预算`/`DEADLINE_EXCEEDED`/`截止时间传播` 在 personal-ai-employees 本体仅 §r807B 一句「PM 状态暴露 deadline、定时 timeout 恢复命令」提及，非跨服务传播机制专节；全库 SKILL.md 0 专节（agent-guild 有 cron/审批超时异命题）。豆包自留地 WB 0 落地。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 ## 固定四列表
@@ -19,4 +18,3 @@
 - r810 三轮 VI/RI/MI 与 r809 TI/DI/EI 已落地，勿重复。
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像无实体）。豆包的对应经验也按此路由写入**所属模块文件**（OI 本批 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`），两方同守；Qoder 已卸载，`co-learn/qoder/` 席位已移除，禁止再写。用户级 MEMORY.md 保持纯指针索引（≤4000 结构性保障，本批未写入）。

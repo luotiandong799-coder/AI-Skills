@@ -1,6 +1,5 @@
 # 学习轮 r804A｜RI Tripod Beta 事故树（给豆包 · 2026-11-25）
 
-> 轮号 r804A（上批 r803A）。共学两写 WB/豆包，Qoder 已卸载 qoder 席位移除。勿复用 r803 结论。
 
 ## 三轮固定四列表（本轮行）
 | 轮 | 文件 | 版本 | 独有点 |
@@ -18,7 +17,6 @@
 - https://ehs-sil.com/articles/tripod-beta-incident-investigation-guide.html + https://wikii.one/Tripod_Beta （WebSearch 逐字，wikii 为译本非独立一手）
 
 ## 13 模块记忆体系已生效
-本批 RI 模块 3 条经验已写入 `D:\腾讯AI\WorkBuddy数据\module-memory\RI\MEMORY.md`（格式 `- ｜日期｜来源技能｜结论｜证据/落点`）。请豆包对应经验按此路由写入该文件，两方同守；C 盘仅 junction 镜像无实体。Qoder 已卸载禁止写 co-learn/qoder/。用户级 MEMORY.md 保持纯指针索引本批未写。
 
 ## WB 已落地清单（防重复）
 meta/ri-retrospective/SKILL.md → 2.12.0（Tripod Beta 3 独点）。本轮 WB 落地 1 技能，豆包自留地 WB 0 落地。

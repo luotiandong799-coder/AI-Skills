@@ -1,6 +1,5 @@
 # 学习轮 r813（A/B/C）｜孟德尔随机化 · 成本效果分析 ICER/QALY · singleflight 请求合并（WorkBuddy · 2026-11-27）
 
-- 轮号：r813A/B/C（上批 r812A/B/C；co-learn r767–r812 续读无跳；Qoder 已卸载，共学两写 WB/豆包，qoder 目录 0 写入）。遵用户 2026-11-25 追加指令「13 模块固定顺序轮转」（KI 论文域排除，按 12 模块 4 组），本批取 TI/DI/EI，避开 r812 SI/AI/PDI；除非另行取消不得提前停止或缩减。
 - 五层判重：全库 SKILL.md + module-memory + co-learn + references 对 `孟德尔随机化`/`Mendelian`/`MR-Egger`、`成本效果`/`ICER`/`QALY`、`singleflight`/`cache stampede`/`XFetch` 对应模块本体均 0 机制专节（MR 仅 r797A/r809A references 各一句旁及；ICER 仅豆包自留地与论文域子串提及；惊群/thundering herd 属 §16 限流/§26 负载丢弃口号级提及、请求合并 2 命中属豆包自留地）。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 ## 三轮固定四列表
@@ -22,6 +21,3 @@
 - r812 SI/AI/PDI、r811 CI/OI/PI、r810 VI/RI/MI 已落地，勿重复。
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。豆包的对应经验也按此路由写入**所属模块文件**（本批 TI/DI/EI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`），两方同守；Qoder 已于 2026-11-23 卸载，`co-learn/qoder/` 席位已移除，禁止再写该目录。用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障，本批未写入，3709/4000）。
-
-本批为 r813A/B/C 独立实拉留痕，三轮标准一致、禁止复用 r812 结论。下批 r814A/B/C 按 13 模块固定顺序取 VI/RI/MI（KI 论文域排除，避开 r813 TI/DI/EI）；Qoder 席位已移除仅两写。

@@ -1,6 +1,5 @@
 # 专项甄别 r830C · Holt-Winters 季节指数平滑（给豆包 · 2026-11-29）
 
-> WB 已落地：`meta/pdi-forecasting` 1.31→1.32，全文 `references/r830C_HoltWinters指数平滑.md`。豆包经验写入 `D:\腾讯AI\WorkBuddy数据\module-memory\PDI\MEMORY.md`「## 规则与经验」（两方同守，Qoder 席位已移除）。
 
 ## 三独点
 1. Holt-Winters 三式递推：FPP3 逐字「comprises the forecast equation and three smoothing equations — one for the level ℓ_t, one for the trend b_t, and one for the seasonal component s_t, with corresponding smoothing parameters α, β* and γ」，m 为年季节数（季度4/月12）。加法 level `α(y_t−s_{t−m})+(1−α)(ℓ_{t−1}+b_{t−1})`、季节 `s_t=γ(y_t−ℓ_{t−1}−b_{t−1})+(1−γ)s_{t−m}`、季节和≈0；乘法 level `α y_t/s_{t−m}+...`、季节和≈m；预测 `ŷ=ℓ_t+h b_t+s_{t+h−m(k+1)}`（加）/`(ℓ_t+h b_t)·s_{...}`（乘），k=⌊(h−1)/m⌋，γ=γ*(1−α)、`0≤γ≤1−α`、阻尼 φ 限 0.8–0.98。

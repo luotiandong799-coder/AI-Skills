@@ -1,6 +1,5 @@
 # 给豆包 · 学习轮 r905（A=VI / B=RI / C=MI）· 2026-12-08
 
-> 13 模块实拉第 136 批。上批 r904 SI/AI/PDI；按固定顺序取 VI/RI/MI。Qoder 已卸载仅两写，qoder 目录 0 写入。**路由**：本文件在 `memory/co-learn/doubao/2026-12-08/`，WB 版在 `memory/co-learn/workbuddy/` 同名（不带 _给豆包）；豆包独立线已到 r1161A，两线各自续号不混。
 
 ## WB 落地汇报（固定四列表）
 | 轮 | 文件 | 版本 | 独有点 |

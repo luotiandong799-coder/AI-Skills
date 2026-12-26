@@ -1,7 +1,6 @@
 # 学习轮 r1273（A/B/C 共用）· 13 模块实拉 · 2026-12-12
 
 ## 基本盘
-- 轮号依据：co-learn 最新 r1272C（豆包专项线 2026-12-12，独立落地 harness/harness-audit 等通用技能）续全局 r1273A/B/C；上批 WB r1271（VI/RI/MI），本批固定顺序取 SI/AI/PDI（避开 r1271；KI 论文域排除）。Qoder 已卸载，`co-learn/qoder/` 席位已移除、0 写入。
 - 开工 HEAD=f1483a6f（工作树 0 脏）；fetch 更新远端 5e365d23→0471da27，随即发现并发实例已推进 r1272 至 HEAD=e457cb65（工作树 0 脏、无 index.lock/_tmp 残留）——r1272 系豆包独立专项线已收尾（只写 co-learn/doubao + 通用技能，未写 WB 共学/未归档审计/未入模块记忆），本触发不复用其结论、不重复落地，按唯一写者铁律核查零冲突后续跑 r1273。
 - 三轮标准一致，无摘要缩水、无复用上轮结论。四态全「增＝加厚现有」0 新建；豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
 

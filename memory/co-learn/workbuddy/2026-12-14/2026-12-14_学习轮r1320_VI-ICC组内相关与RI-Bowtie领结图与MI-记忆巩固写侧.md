@@ -14,7 +14,6 @@
 | r1320B | `meta/ri-retrospective/SKILL.md` | 2.47.0→2.48.0 | 顶事件=失控临界点(太早威胁太晚后果)·屏障owner+状态+退化因子·FTA+ETA合并独立无共因 |
 | r1320C | `meta/mi-memory/SKILL.md` | 2.76.3→2.77.0 | 巩固=写侧重组(非只append)·靠反复激活新痕迹怕干扰·扁平LLM无原则遗忘·与遗忘分开记账 |
 
-13 模块记忆体系已生效：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本批 9 条入 VI/RI/MI 三文件（全角 `｜` 格式）。豆包的对应经验也请按此路由写入所属模块文件（两方同守）。Qoder 已于 2026-11-23 卸载，`co-learn\qoder\` 席位移除，本批仅两写 WB/豆包，0 写入 qoder。
 
 ## 下批建议
 - 轮号 r1321，按交替顺序取 SI/AI/PDI（避开本批 VI/RI/MI；KI 论文域排除）；豆包专项线候选不复用

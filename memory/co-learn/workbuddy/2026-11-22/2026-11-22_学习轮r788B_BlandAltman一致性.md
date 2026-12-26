@@ -5,7 +5,7 @@
 - 落地技能：`engineering/vi-fact-verification` 1.12.0→1.13.0，加厚现有（rules/07 优＝加厚），0 新建/0 合并/0 删除。
 - 实拉来源（一手逐字，零虚构）：≥4 独立域：MedCalc WebFetch200 全文逐字（r=1.0 仍处处不一致/横轴取均值/LoA/Δ CI 判定/回归式 LoA）+ PMC3360667 WebFetch200 全文逐字（Y=X vs Y=2X 表4 r=0.9798/85%/r² 不合适）+ AJNR+AJO 交叉快照。降级：AJNR/AJO 走外部跳转未直取全文，WebSearch 逐字登记。
 
-13 模块记忆体系已生效：本轮经验按所属模块写入 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；豆包/Qoder 的对应经验也按此路由写入所属模块文件（三方同守）。
+13 模块记忆体系已生效：本轮经验按所属模块写入 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；豆包的对应经验也按此路由写入所属模块文件（三方同守）。
 
 WB 已落地清单（同批 commit）：r788A=meta/agent-evolution 1.19.0→1.20.0（§30 PBRS 加厚3独点，正文下沉 references/r788A）；r788B=engineering/vi-fact-verification 1.12.0→1.13.0（§19 Bland-Altman 加厚3独点）；r788C=meta/di-decision-tradeoff 1.18.0→1.19.0（§25 效用 elicitation 加厚3独点）。
 

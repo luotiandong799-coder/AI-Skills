@@ -2,7 +2,6 @@
 
 - 批次：r1325（2026-12-14 18:00 触发）；轮号依据 co-learn 全局最大 r1324（WB 主线 VI/RI/MI；豆包 r1324A/B/C 插件站专项线 + r1323A 工程纪律线并发）续 r1325，交替取 SI/AI/PDI（避开 r1324 VI/RI/MI；KI 论文域排除）。
 - 三主题经全库标题/定位/refs/module-memory/co-learn 五重判重确认为真空；每轮 ≥3–4 独立域一手逐字；四态全加厚现有 0 新建。
-- Qoder 已卸载，仅 WB/豆包两写；`co-learn\qoder\` 席位已移除禁止再写。
 
 ## WB 已落地清单
 
@@ -12,7 +11,6 @@
 | r1325B | `meta/agent-evolution/SKILL.md` | 2.24.0→2.25.0 | Rainbow DQN六改进集成价值在消融回答可叠加性非堆料(Double Q/PER/Dueling/Multi-step/Noisy/C51各管不同失效点)·ICML2021 Revisiting逐组件增删证每个有改进但交互受超参/预算影响·7百万帧显现4400万帧领先·是DQN之上集成本非新算法族(与SAC/Ape-X/R2D2分工) |
 | r1325C | `meta/pdi-forecasting/SKILL.md` | 1.59.0→1.60.0 | Crossformer显式跨维度依赖(原Transformer只看cross-time漏cross-dimension·DSW把每维度邻近点切成段嵌成时间×维度2D数组·源自注意力分段趋势)·★TSA两阶段=跨时间各维度共用MSA O(DL²)+跨维度用远小于D的可学习router作Q降O(D²)·HED分层每尺度预测相加融合·与TimeMixer/Autoformer分解路线分工 |
 
-13 模块记忆体系已生效：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本批 9 条入 SI/AI/PDI 三文件（全角 `｜` 格式 9/9 OK，D 盘实体，C 盘 junction 自动可见无实体新增）。豆包的对应经验也请按此路由写入所属模块文件（两方同守）。Qoder 已于 2026-11-23 卸载，`co-learn\qoder\` 席位移除，本批仅两写 WB/豆包，0 写入 qoder。
 
 ## 判重与下批建议
 

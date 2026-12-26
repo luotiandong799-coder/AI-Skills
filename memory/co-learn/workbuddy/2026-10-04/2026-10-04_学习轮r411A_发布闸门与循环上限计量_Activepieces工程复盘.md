@@ -17,7 +17,7 @@
 | activepieces `docs/llms.txt` | curl | 35,933 | 200 · 索引 |
 | pipedream `conduit/deploy/{architecture,network,monitoring}.md` | curl .md | 5,764 / 9,380 / 9,842 | 200 · 已落盘，留 B 轮消化 |
 | 豆包线 | 游标 r406C | — | 无新产出（暂停中，仅探活） |
-| Qoder 线 | 游标 r404-Q-B | — | 无新产出 |
+| | 游标 r404-Q-B | — | 无新产出 |
 
 ## 三、判不落（逐条理由）
 

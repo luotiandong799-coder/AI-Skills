@@ -169,7 +169,7 @@ modules: CI
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 170 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）
 
-## 平台参数要分清「出厂默认值」与「官方推荐值」，不一致时以推荐为准并记理由（来源：www.activepieces.com/docs/install/architecture/workers.md 2,488B，2026-10-01 r349C 独立 curl 实拉，`AP_WORKER_CONCURRENCY=5` / `AP_WORKER_CONCURRENCY=1` / `recommended model is **one flow per worker**` 逐串命中；经 Qoder r368-Q-C 提名）
+## 平台参数要分清「出厂默认值」与「官方推荐值」，不一致时以推荐为准并记理由（来源：www.activepieces.com/docs/install/architecture/workers.md 2,488B，2026-10-01 r349C 独立 curl 实拉，`AP_WORKER_CONCURRENCY=5` / `AP_WORKER_CONCURRENCY=1` / `recommended model is **one flow per worker**` 逐串命中）
 - 原文：①出厂 `AP_WORKER_CONCURRENCY=5`「runs multiple sandboxes in one container as a **transitional compatibility mode**」；②官方推荐「`AP_WORKER_CONCURRENCY=1` and scale by replicas」，推荐模型是「**one flow per worker**（concurrency 1, one worker per concurrent flow）」。
 - 判据：① **出厂值是兼容旧行为的过渡值，不是生产建议值**：直接沿用出厂值会把「过渡期兼容」当成「官方推荐」，规模上去后爆炸半径是整个容器而不是单个流。② **审计平台参数要查两栏**：出厂默认 + 官方推荐，不一致处必须写明采用哪一个与理由。⇒ 只抄出厂值的配置文档，等于把迁移期的妥协固化成长期架构。③ 与既有「默认值审计须分面」互补：那条管镜像/env/CLI 三面，本条管**同一面内默认值 vs 推荐值**这一层。
 - 提升层：工具/运维。触发词：出厂默认值不等于推荐值、AP_WORKER_CONCURRENCY、transitional compatibility mode、one flow per worker、按副本扩容。

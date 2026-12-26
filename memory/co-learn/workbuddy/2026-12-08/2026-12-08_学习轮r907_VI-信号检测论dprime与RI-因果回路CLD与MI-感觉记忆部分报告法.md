@@ -1,6 +1,5 @@
 # 学习轮 r907（A=VI / B=RI / C=MI）· 2026-12-08
 
-> 13 模块实拉第 138 批。上批 r906 SI/AI/PDI；按 13 模块固定顺序取 VI/RI/MI，避开 r906。KI 论文域排除。Qoder 已于 2026-11-23 卸载，共学两写（WB/豆包），qoder 目录 0 写入。
 
 ## 开工状态
 - co-learn 游标续读 r904→r906（WB 线）无跳；豆包线续读至 r1174B/r1174C/r1175A，两线各自续号不混。开工 HEAD=03c11aab、工作树 0 脏，fetch 0 + pull --rebase up to date。

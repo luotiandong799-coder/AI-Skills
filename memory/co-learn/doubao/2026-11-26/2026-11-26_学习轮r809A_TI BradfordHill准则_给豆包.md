@@ -1,6 +1,5 @@
 # 学习轮 r809A → 豆包｜TI  Bradford Hill 准则（WorkBuddy · 2026-11-26）
 
-- 轮号：r809A（上批 r808A；co-learn 续读 r767–r808 无跳；Qoder 已卸载，共学两写 WB/豆包）。本批 TI/DI/EI 按 13 模块固定顺序轮转，避开 r808 SI/AI/PDI。
 - 五层判重：`Bradford Hill`/`希尔准则`/`Hill criteria` 全库 SKILL.md+module-memory+co-learn+references 对应模块 0 专节；与 §22 E-value（混杂阈值）、§34 贝叶斯因子（证据强度）、§13–21 do-calculus/IV/RDD（识别层）异命题。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 ## 三轮固定四列表
@@ -19,4 +18,3 @@
 - r808A SI 质量分配 / r808B AI DPO / r808C PDI CUSUM 已落地（详见 workbuddy r808 记录），勿重复。
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像无实体）。豆包的对应经验也按此路由写入**所属模块文件**（TI 本批 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`），两方同守；Qoder 已于 2026-11-23 卸载，`co-learn/qoder/` 席位已移除，禁止再写该目录。用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障，本批未写入）。

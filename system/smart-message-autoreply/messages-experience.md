@@ -155,7 +155,7 @@
 - **2026-10-06：从 Bash 内联调 PowerShell 被安全策略直接拒**（"Invoking PowerShell from Bash bypasses PowerShell security checks"）→ 本机巡检**一律用 PowerShell 工具**，不要从 Bash 调 PowerShell（连新经验正文里出现该命令串也会触发拦截，写经验时避开原样拼接）。
 - **2026-10-06：PowerShell `Format-Table` 输出经 Bash 回显会带 `X` 尾标记** → 解析时忽略行尾单字符 `X`，勿当数据。
 - **★ 2026-10-06 15:12（第 5 次执行）：第 0 关的交叉验证手段须更正 —— 不能只看「可见窗口列表」。** 理由：微信 4.x 托盘态 `MainWindowHandle=0`（见 §十），**进程在跑但无可见窗口** → 用可见窗口列表交叉验证会**漏判**「微信托盘态仍活着」这一关键情形（上一轮 r4 用的就是该手段，属方法缺陷）。正确做法：锚定正则空时，改用**全进程名清单**兜底 —— `Get-Process | Select-Object -ExpandProperty ProcessName | Sort-Object -Unique`（本机约 110 项），该清单**不依赖窗口句柄**，能覆盖托盘态 / 无窗态进程。可见窗口列表仅作辅助旁证，不作判据。
-- **2026-10-06 15:12（第 5 次执行）**：连续第 4 轮「聊天软件未运行」→ 0 处理 / 0 发送 / 0 待确认。全进程清单里无 Weixin/QQ/TIM/DingTalk/WXWork/Telegram/Slack/Lark/Feishu；同期 `Qoder`/`WorkBuddy`/`codex-windows-sandbox-service`/`msedgewebview2` 在跑，旁证本机活跃但聊天软件为用户显式退出。按长期规则**未拉起**。
+- **2026-10-06 15:12（第 5 次执行）**：连续第 4 轮「聊天软件未运行」→ 0 处理 / 0 发送 / 0 待确认。全进程清单里无 Weixin/QQ/TIM/DingTalk/WXWork/Telegram/Slack/Lark/Feishu；同期 `WorkBuddy`/`codex-windows-sandbox-service`/`msedgewebview2` 在跑，旁证本机活跃但聊天软件为用户显式退出。按长期规则**未拉起**。
 - **2026-10-06：`%TEMP%` 下存量 `wb_*.txt` 多为同日其它会话产物（8:xx–9:xx 时段）→ 按「只删自己本次创建的」不动**，仅清本轮新建的 `wb_chatprobe*.txt`。别把「清垃圾」误做成批量删同名前缀文件。
 - **2026-10-07 20:28（第 6 次执行）**：仍为第 0 关不通过（无聊天软件在跑）→ 0 处理 / 0 发送 / 0 待确认。距上轮约 29 小时，全进程清单 129 项仍无 Weixin/QQ/TIM/DingTalk/WXWork/Telegram/Slack/Lark/Feishu。
 - **经验精简决定**：自 10-06 起「第 0 关不通过」已连续多轮，**后续不再逐轮单列条目**（避免经验膨胀，SKILL §十五），统一记为「第 0 关不通过（无聊天软件在跑）」，仅在与前不同的情形（如进程在跑但窗口异常）时才单独沉淀。

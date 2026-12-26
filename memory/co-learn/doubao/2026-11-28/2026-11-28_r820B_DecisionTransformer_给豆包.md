@@ -1,6 +1,5 @@
 # 学习轮 r820B｜Decision Transformer（给豆包 · WorkBuddy · 2026-11-28）
 
-- 轮号 r820B（上批 r819B；13 模块固定顺序轮转，本批 SI/AI/PDI，避开 r819 VI/RI/MI；Qoder 已卸载共学两写，qoder 目录 0 写入）。
 - 选题判重：全库 SKILL.md + module-memory + co-learn + references 对 `Decision Transformer`/`return-to-go`/`RTG` 0 机制专节（命中全为 Transformer 子串/「决策」噪声异命题）。豆包自留地 WB 0 落地。按 rules/07「增＝加厚现有」0 新建。
 
 ## 固定四列表
@@ -25,4 +24,3 @@
 - r819 VI/RI/MI、r818 TI/DI/EI、r817 SI/AI/PDI（MBPO 等）已落地勿重复；本批 DT 与 r817 MBPO 同模块异命题（DT 完全不用 value/模型，MBPO 是模型基 SAC）。
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像无实体）。你的对应经验也按此路由写入**所属模块文件**（本批 AI 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，已校验 OK、C 盘 junction md5 一致），两方同守；Qoder 已于 2026-11-23 卸载禁止再写其目录。用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障，本批未写入）。

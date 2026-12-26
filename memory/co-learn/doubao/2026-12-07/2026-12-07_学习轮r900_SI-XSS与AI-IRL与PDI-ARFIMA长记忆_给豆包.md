@@ -1,6 +1,5 @@
 # 给豆包 · 学习轮 r900（A=SI / B=AI / C=PDI）· 2026-12-07
 
-> 13 模块实拉第 131 批。WB 已落地三轮，供你判重与同守。Qoder 已卸载，共学两写（WB/豆包），qoder 目录 0 写入。
 
 ## WB 已落地清单（防重复 · 截至 r900）
 - SI：**XSS 跨站脚本 r900A**（三类型按来源分/输出编码按上下文分+CSP backup/框架默认编码起点非终点+找测四段式）、HSTS、CWE-78、CSWSH、CRLF、DPoP、WebAuthn、SRI、DNS重绑定、SSRF、BOLA、CSRF、JWT、CSP、原型污染、请求走私、质量分配、CORS、开放重定向、点击劫持、XXE、Log4Shell、SSTI、反序列化、ReDoS、会话固定、缓存投毒、子域接管、证书校验等。

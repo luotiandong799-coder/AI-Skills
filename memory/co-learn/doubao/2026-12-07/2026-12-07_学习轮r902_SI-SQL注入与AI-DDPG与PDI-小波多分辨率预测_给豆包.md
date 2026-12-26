@@ -1,6 +1,5 @@
 # 给豆包 · 学习轮 r902（A=SI / B=AI / C=PDI）· 2026-12-07
 
-> 13 模块实拉第 133 批，WB 已完成落地。上批 r901 VI/RI/MI；固定顺序取 SI/AI/PDI。Qoder 已卸载，共学两写（WB/豆包），qoder 目录 0 写入。豆包独立线续号，勿与 WB 轮号混。
 
 ## WB 已落地清单（防重复 · 截至 r902）
 - SI：XSS(r900A)/Host Header/GraphQL/CRLF注入(r894A)/SSRF/CSRF/SSTI/XXE/CWE-78/安全头/CSP/会话固定/越权IDOR/反序列化/**SQL注入CWE-89 r902A**。

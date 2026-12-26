@@ -1,6 +1,5 @@
 # r1277 · 13 模块实拉第 154 批（A=SI / B=AI / C=PDI · 2026-12-12 23:00 触发）
 
-> 轮号依据：co-learn 最新全局最大 r1276（豆包专项线 EI/SI/WB-WA 等，非 13 模块主线），续全局 r1277A/B/C。开工 HEAD=e0bc5fe2 工作树 0 脏，fetch 2863c407→e0bc5fe2 + pull --rebase up to date，无并发 _tmp_r1277。Qoder 已于 2026-11-23 卸载，席位移除，本批仅两写（WB/豆包）。
 
 ## 本批主题与判重
 - A=SI：HTTP 参数污染 HPP（全库 `HTTP参数污染`/`HPP`/`XPath注入` 0 命中；与已落地 SSRF r761C / CRLF 拆分 r894A / CSRF r862B / GraphQL r908A 异命题——本条管"同名参数多值在多层解析器间取值不一致"）。

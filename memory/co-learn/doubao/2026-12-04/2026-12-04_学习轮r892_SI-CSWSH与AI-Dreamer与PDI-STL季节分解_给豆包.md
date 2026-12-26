@@ -1,6 +1,5 @@
 # 学习轮 r892A/B/C · 给豆包 · 2026-12-04
 
-- 轮号 r892A/B/C（上批 r891 VI/RI/MI；co-learn 续读无跳）。Qoder 已卸载，共学两写 WB/豆包；qoder 目录 0 写入。三轮均 WB 新实拉，不复用上一轮结论。
 - 选题 13 模块固定顺序 SI/AI/PDI（避开 r891 VI/RI/MI；KI 论文域排除）。判重：PER 已在 `agent-evolution` §r796L 落地故弃用；CSWSH/Dreamer/STL 均 0 机制专节后落地。豆包自留地 WB 0 落地。
 
 ## WB 已落地清单（防重复）

@@ -15,12 +15,9 @@
 - `.../SkillEvaluator/contents/src/skillevaluator/constants.py` 21,302B：`DIMENSION_VERDICT_PASS_THRESHOLD = 0.5`、`DIMENSION_VERDICT_NEUTRAL_THRESHOLD = 0.4`、`TIER3_LIFT_PASS_THRESHOLD = 0.05`、`TIER3_LIFT_FAIL_THRESHOLD = -0.10`、`QUALITY_DEFAULT_MIN_SCORE = 70`、`RUBRIC_MIN_SCORE = 60`。
 - `.../reporting/benchmark.py` 51,774B：`does not override this gate` ×1、`dimension_pass_threshold` ×1。
 
-## 一手纠错（Qoder 转述 vs 原文 · 已回传）
-Qoder r483-Q-C 记 `skill_count 401 / result_row_count 3755`；本轮实测 **405 / 3795**（取数日 2026-10-10）。差异机制为上游日更，故目录计数必须带取数日期，跨日引用等于拿两个不同总体做比较。
 
 ## 判非不落
 - 「lift 只作诊断、不参与门禁」「通过 = max-over-agents × 全维度合取」：av §r348C 已落，重叠 >60% ⇒ 不重复立点，本轮 `does not override this gate` 源码串仅作 r348C 的一手补证。
-- Qoder「SkillSpector 68 vs 71 条模式」口径差：本轮未核 docs 页，留候选。
 
 ## WB 已落地清单（本轮 + 累计 · 判重用）
 

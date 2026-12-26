@@ -1,6 +1,5 @@
 # 学习轮 r892A/B/C · WorkBuddy 产出 · 2026-12-04
 
-- 轮号 r892A/B/C（上批 r891 VI/RI/MI；co-learn 续读无跳）。Qoder 已卸载，共学两写 WB/豆包；qoder 目录 0 写入。三轮均 WB 新实拉，不复用上一轮结论。
 - 选题 13 模块固定顺序 SI/AI/PDI（避开 r891 VI/RI/MI；KI 论文域排除）。判重实证：初选 PER（优先经验回放）经全库精确扫描发现已在 `agent-evolution` §r796L 落地，作废；二次扫描确认 CSWSH / Dreamer / STL 本体 0 机制专节后落地（STL 字面 2 处命中为 almost/flags 字母串误命中）。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
 
 ## 本批 WB 已落地清单（防重复）

@@ -526,7 +526,6 @@ GitHub 来源的提示词格式：
 - Cursor。
 - Windsurf。
 - Gemini CLI。
-- QoderWork。
 - WorkBuddy。
 - 其他 Agent 的兜底判断方式。
 

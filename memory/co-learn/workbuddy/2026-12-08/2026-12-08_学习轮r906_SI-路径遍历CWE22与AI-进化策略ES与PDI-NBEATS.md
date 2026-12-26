@@ -1,6 +1,5 @@
 # 学习轮 r906（A=SI / B=AI / C=PDI）· 2026-12-08
 
-> 13 模块实拉第 137 批。上批 r905 VI/RI/MI；按 13 模块固定顺序取 SI/AI/PDI，避开 r905。KI 论文域排除。Qoder 已于 2026-11-23 卸载，共学两写（WB/豆包），qoder 目录 0 写入。
 
 ## 开工状态
 - co-learn 游标续读 r904→r905 无跳（豆包独立线已到 r1174A，两线各自续号不混）；本轮 3 主题全库精确扫描（SKILL 正文 + references 清单 + module-memory content 级 + co-learn 台账）确认 0 专节真空后落地。判重纠偏：初选 PPO 命中 r797C 专节作废、路径遍历仅 r777C Zip Slip 归档层（Web 入参层真空）、N-BEATS/N-HiTS 仅 r838C/r902C 判非词面（0 专节）、ES 全库 0 命中。

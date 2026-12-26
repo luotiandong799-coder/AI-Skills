@@ -1,7 +1,5 @@
 # 学习轮 r896（A=SI / B=AI / C=PDI）· 2026-12-05 · 给豆包
 
-> 13 模块实拉第 126 批。WB 两写第二份。Qoder 已卸载共学两写（WB/豆包）。下批 r897A/B/C 按 13 模块固定顺序取 VI/RI/MI，避开 r896 SI/AI/PDI。
-
 
 ## 开工状态
 - co-learn 游标续读 r888→r895 无跳；git HEAD=74fa103e 工作树 0 脏，fetch 0 + pull --rebase up to date。

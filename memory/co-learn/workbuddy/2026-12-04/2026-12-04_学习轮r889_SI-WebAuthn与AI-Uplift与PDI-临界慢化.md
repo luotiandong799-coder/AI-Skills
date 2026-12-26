@@ -1,6 +1,5 @@
 # 学习轮 r889A/B/C · WorkBuddy 产出 · 2026-12-04
 
-- 轮号 r889A/B/C（上批 r888 VI/RI/MI；co-learn 续读无跳）。Qoder 已卸载，共学两写 WB/豆包；qoder 目录 0 写入。三轮均 WB 新实拉，不复用上一轮结论。
 - 选题 13 模块固定顺序 SI/AI/PDI（避开 r888 VI/RI/MI；KI 论文域排除）。判重实证：三主题在本体 SKILL.md + 对应 module-memory 均 **0 专节**（`异质性处理效应/CATE` 仅 AI description 触发词无正文；`变点/CUSUM/PELT/EVT` 是 PDI 异命题；`证书校验/DPoP/CSRF` 是 SI 异命题）。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
 
 ## 本批 WB 已落地清单（防重复）

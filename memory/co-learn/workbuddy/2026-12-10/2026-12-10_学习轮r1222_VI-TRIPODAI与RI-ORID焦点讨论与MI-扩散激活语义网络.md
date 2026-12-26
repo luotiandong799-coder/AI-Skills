@@ -1,6 +1,5 @@
 # 学习轮 r1222（VI / RI / MI 三连轮）· 2026-12-10
 
-> 13 模块实拉第 143 批。按固定顺序取 VI/RI/MI（避开上批 r1221 SI/AI/PDI；KI 论文域排除）。Qoder 已卸载共学两写（WB/豆包），`co-learn/qoder/` 0 写入。开工 HEAD=940dfee8、工作树 0 脏、fetch 0 + pull up to date。轮号按 co-learn 最新全局续 r1222（WB 线原停 r1221；豆包线 r1221A/B/C 为独立专项线，两线各自续号不混）。
 
 ## 判重（全库精确扫描后收敛三真空）
 初选 TRIPOD+AI / ORID 焦点讨论法 / 扩散激活语义网络经 SKILL 正文专节 + references 清单 + module-memory content 级 + co-learn 台账扫描：`外部验证` 命中均为 agent 输出复核异命题（wb-execute-discipline 高档推理配可查答案、wb-skill-authoring 技能入库门槛）；`ORID`/`焦点讨论`/`六顶思考帽` 全库 0 专节（仅 DI r805B 提 PDCA 为 OODA 对照词面）；`spreading activation/扩散激活` MI 本体 0 专节（wb-context-compressor 是检索架构词面、r884C 武器聚焦"认知负荷"是异常物假说异命题）；`阴性对照` TI r797A、`德尔菲` DI r809B、`Loftus/CIE` MI r881C 均已被占故不选。三真空确认后落地。

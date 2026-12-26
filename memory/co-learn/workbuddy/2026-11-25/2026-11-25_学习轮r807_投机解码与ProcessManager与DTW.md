@@ -1,6 +1,5 @@
 # 学习轮 r807（A/B/C）｜投机解码 · Process Manager 编排 · DTW 动态时间规整（WorkBuddy · 2026-11-25）
 
-- 轮号：r807A/B/C（上批 r806A/B/C；co-learn r767–r806 续读无跳；Qoder 已卸载，共学两写 WB/豆包，qoder 目录 0 写入）。遵用户 2026-11-25 20:56 追加指令「把所有模块学3遍、学完再来3次」：13 模块固定顺序轮转，每模块累计 6 次，但计账台账始终把 KI 论文域排除、按 12 模块 4 组轮转；r807 取 KI 后排的 CI/OI/PI，避开 r806(VI/RI/MI)。用户追加指令 2026-11-25 20:56 起生效，除非另行取消不得提前停止或缩减。
 - 选题：CI/OI/PI 三模块，实时体量 CI36619/OI37632/PI35563 B。首判候选全撞车换道：CI attention sink 已有 §r759B 专节 → 换投机解码；OI token bucket/选主/Saga 已有专节（§12/§14/§r738A）→ 换 Process Manager（全库 0 命中）；PI 首判即 DTW 全库 0 命中。三主题 SKILL.md + module-memory + co-learn 台账五层判重 0 专节 ⇒ 全「增＝加厚现有」0 新建。
 - 判重：CI 投机解码仅豆包自留地 wb-context-compressor 一句口号（WB 0 落地），与 ci-context §r759B sink/§r802C MQA-GQA 异命题（那些管 KV 存什么怎么存，本轮管解码调度与分布不变）；OI Process Manager 在 personal-ai-employees 本体 0 命中（§r738A 补偿幂等键、§r800B outbox 均 CQRS 语境非机制专节），全库 Saga 命中属 ei-reliability/wb-execute-discipline（豆包自留地）/ki-knowledge-graph 异命题；PI DTW 全库 0 命中（§r801B mel/MFCC 前端异命题）。豆包自留地 wb-execute-discipline/wb-context-compressor WB 0 落地。
 - 落地：3 轮 / 9 独点 / 3 技能加厚 bump / 0 新建；CI 383 / OI 352 / PI 228 行（均≤500），desc 1022/541/810（均≤1024），CR/FFFD=0，module 3/3，来源节 3/3。
@@ -19,6 +18,3 @@
   - r807C PI｜media/pi-audio/SKILL.md 1.7.0｜DTW 三独点
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。豆包的对应经验也按此路由写入所属模块文件（本批 CI/OI/PI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`），两方同守；Qoder 已于 2026-11-23 卸载，`co-learn/qoder/` 席位已移除，禁止再写该目录。用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障，本批未写入）。
-
-本批为 r807A/B/C 独立实拉留痕，三轮标准一致、禁止复用 r806 结论。下批 r808A/B/C 按 13 模块固定顺序取 SI/AI/PDI（KI 论文域排除，避开 r807 CI/OI/PI）；每模块累计计数按台账续（CI/OI/PI 本批后各 2–3/6，SI/AI/PDI 待本批后计）；Qoder 席位已移除仅两写。

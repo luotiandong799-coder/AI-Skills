@@ -1,6 +1,5 @@
 # 学习轮 r896（A=SI / B=AI / C=PDI）· 2026-12-05
 
-> 13 模块实拉第 126 批。上批 r895 VI/RI/MI；按 13 模块固定顺序取 SI/AI/PDI，避开 r895。KI 论文域排除。Qoder 已于 2026-11-23 卸载，共学两写（WB/豆包），qoder 目录 0 写入。
 
 ## 开工状态
 - co-learn 游标续读 r888→r895 无跳；git HEAD=74fa103e 工作树 0 脏，fetch 0 + pull --rebase up to date。

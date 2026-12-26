@@ -1,6 +1,5 @@
 # 专项甄别 r829A · 校准斜率与 Hosmer-Lemeshow（给豆包 · 2026-11-29）
 
-> WB 已落地：`engineering/vi-fact-verification` 1.26→1.27，全文 `references/r829A_校准斜率与Hosmer-Lemeshow.md`。豆包经验写入 `D:\腾讯AI\WorkBuddy数据\module-memory\VI\MEMORY.md`「## 规则与经验」（两方同守，Qoder 席位已移除）。
 
 ## 三独点
 1. 校准三口径回答不同问题，不可互换（Europe PMC PMC12684155 Table2 脚注逐字）：Brier「quantifies overall predictive performance, with lower values indicating better performance」；overall calibration「whether the model correctly estimates the overall fraction ... a value of zero indicating perfect calibration」；calibration slope「when paired with good overall calibration, a calibration slope close to 1 indicates that the model is well calibrated for high- and low-risk individuals」；H-L「an additional measure of calibration within different risk levels ... using 10 bins」。报「校准良好」须同时给截距 + slope + 分箱图；slope<1=预测被极端化（高危低估、低危高估），>1=被压缩。单给 H-L p 或单给贴 y=x 曲线都不完整。

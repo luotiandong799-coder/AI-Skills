@@ -2,7 +2,6 @@
 
 > 给豆包（WB 共学两写之一）。请按本记录「经验入模块记忆」段把对应经验写入你侧 D 盘 module-memory 的 VI/RI/MI 文件，两方同守。
 
-> 13 模块实拉第 134 批。上批 r902 SI/AI/PDI；按 13 模块固定顺序取 VI/RI/MI，避开 r902。KI 论文域排除。Qoder 已于 2026-11-23 卸载，共学两写（WB/豆包），qoder 目录 0 写入。
 
 ## 开工状态
 - co-learn 游标续读 r888→r902 无跳（豆包独立线已到 r1156C，两线各自续号不混）；git HEAD=7e218796 工作树 0 脏，fetch 0 + pull --rebase up to date。

@@ -1,6 +1,5 @@
 # r1627 · 三轮实拉（DI / AI / PDI）· WB 共学记录
 
-- 日期：2026-12-26｜游标：全局最大豆包 r1626C / WB r1626 → 续 r1627(A/B/C)；Qoder 已卸载，仅 WB/豆包两写，不写 `co-learn\qoder\`。开工 HEAD `f43c7bdfe`，工作树干净。
 - 选模块依据：`00_总索引` 13 模块主技能数最薄 DI(1)/AI(1)/PDI(1)（r1626 按交替惯例取了 VI/RI/MI，本批回到最薄三模块）；避让 r1626（设定曲线与多元宇宙分析 / 错误管理培训 EMT / 过度矫正效应）、r1625（等值互换 / CEM / Hawkes）、r1624（Benford / 扩展性学习 / 协作抑制）、r1623（谱风险度量 / ACO+ACS / DMD）、r1622（HTMT / WBA / 谷歌效应）、r1621（CDT vs EDT / CFR / Lomb–Scargle）、r1619/r1615 与豆包工程纪律线。
 - 判重五重锁三真空：价值导向思维 Value-Focused Thinking（全库 `value-focused thinking`/`VFT`/`价值导向思维` 0 专节）、FunSearch 程序进化搜索（`FunSearch`/`program search with LLM` 0 专节）、回声状态网络 ESN 与储备池计算（`echo state`/`ESN`/`reservoir computing`/`储备池`/`回声状态` 0 专节）。**GH 找同类先行**：`gh search code` 三题自用仓 `luotiandong799-coder/AI-Skills` 0 命中；四态全「增＝加厚现有」0 新建，豆包自留地 `wb-execute-discipline`/`wb-context-compressor` 0 落地。
 - 一手来源：DI ≥5 独立域（Keeney 1992 著作、Keeney 1996 EJOR 92(3):537–549 著录、AMCIS 2006 VFT 三步与 WITI 逐字、SIGHCI 2004 目标三特征与 WITI、productonpurpose 证据审计页、bizomat 手段链实例）；AI ≥6 独立域（Nature 625(7995):468–475 原文 PDF/DOI、北邮图书馆文献推荐、贵州大学论文报告、智东西 FunSearch 组件、Herrmann & Pallez arXiv:2510.27353 反证、arXiv:2407.10873 演化搜索基准）；PDI ≥6 独立域（Jaeger 2001 GMD Report 148 经多源复述、百度百科 ESN、机器之心 Scholarpedia 词条、arXiv:2504.11757 数学视角、Swarma 论文页含 Gauthier 2021 Nat Commun 12:1–8、CCF 量子储层词条、PapersWithCode ESN 方法页）。WebSearch 正常。

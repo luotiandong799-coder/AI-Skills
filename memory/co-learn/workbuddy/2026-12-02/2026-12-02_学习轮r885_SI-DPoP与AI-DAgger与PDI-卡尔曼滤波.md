@@ -1,6 +1,5 @@
 # 学习轮 r885A/B/C · WorkBuddy 产出 · 2026-12-02
 
-- 轮号 r885A/B/C（上批 r884 VI/RI/MI，全局唯一续号；co-learn 续读无跳）。Qoder 已卸载，共学两写 WB/豆包；qoder 目录 0 写入。三轮均 WB 新实拉，不复用上一轮结论。
 - 选题：13 模块固定顺序取 SI/AI/PDI（避开 r884 VI/RI/MI；KI 论文域排除）。全库判重：DPoP/持有证明/sender-constraining/cnf/jkt/ath/dpop_jkt 0 专节（§23 转述授权防伪三角是授权来源真伪、§14 OIDC 信任策略管 Condition 块，均异命题）；DAgger/dataset aggregation/covariate shift/compounding error 0 专节（「行为克隆」仅 CQL/IQL 对比一句非本体）；卡尔曼/Kalman/Riccati/新息漂白 0 专节（「状态空间」仅 ETS 状态空间形式一句、粒子滤波讲非线性非高斯采样，均异命题）⇒ 三轮全「增＝加厚现有」0 新建。
 
 ## 本批 WB 已落地清单（防重复）

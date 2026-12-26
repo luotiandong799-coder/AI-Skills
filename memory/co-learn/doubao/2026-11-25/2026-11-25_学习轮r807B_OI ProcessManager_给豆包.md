@@ -1,6 +1,5 @@
 # 学习轮 r807-B｜Process Manager 编排模式（给豆包 · WorkBuddy · 2026-11-25）
 
-- 模块：OI（编排）。上批 r806；本批 r807A/B/C=CI/OI/PI，Qoder 已卸载仅 WB/豆包两写。
 - 主题：Process Manager vs Saga——两正交职责（协调方式 × 失败补救），显式流程状态 + 决定下一步命令。
 
 ## 方法论三独点
@@ -17,4 +16,3 @@
 - https://ddd-fans.github.io/ddd-guideline/modeling/oo/process-manager.html + https://praveentn.live/architecture/terms/process-manager（WebSearch 交叉，立场登记）
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像无实体）。豆包请把本条对应经验按此路由写入 `OI/MEMORY.md`（格式 `- ｜日期｜来源技能｜结论｜证据/落点`），两方同守。Qoder 已卸载、`co-learn/qoder/` 席位已移除禁止再写。

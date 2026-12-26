@@ -1,6 +1,5 @@
 # 学习轮 r803（A/B/C）｜随机占优 · Expand-Contract 零停机迁移 · ETS 指数平滑状态空间（WorkBuddy · 2026-11-23）
 
-- 轮号：r803A/B/C（上批 r802A/B/C；co-learn r767–r802 续读无跳、无新外部 13 模块产出；Qoder 已卸载，共学两写 WB/豆包，qoder 目录 0 写入）
 - 选题：避开 r802(MI/VI/CI)/r801(TI/PI/AI)，4 批轮转取隔 4 批最久未碰 DI/EI/PDI，与实时体量吻合（DI35382/EI35436/PDI35370）。KI 论文域排除。三主题全库 SKILL.md+module-memory 0 专节（PDI 仅 §十五把 ARIMA 当模型名举例非专节；EI expand-contract 仅 wb-spec-driven KB/豆包 co-learn 泛提及非本技能）⇒ 全「增＝加厚现有」0 新建。
 - 判重：五层复核（泛串→全库窄串精判→上下文→落点→一手 URL 逐串）。DI `随机占优/stochastic dominance/FSD/SSD` 0 命中、与 §十九前景理论异命题（有参照点值函数 vs 无效用函数偏序）；EI `expand-contract/并行变更` 本体 0 命中、§十三扇出/§十五熔断/§十七舱壁异命题；PDI `ETS/指数平滑/Holt-Winters` 无专节、`bootstrap` 命中 §17 回测语境异命题。豆包自留地 wb-execute-discipline/wb-context-compressor WB 0 落地。
 - 落地：3 轮 / 9 独点 / 3 技能加厚 bump / 3 份 references 逐字下沉 + 9 条模块记忆（DI/EI/PDI 各 3，D 盘实体，C 盘 junction md5 3/3 一致）。DI 与 PDI 原均 499 行顶格，把 r799A 心理账户 / r799C Croston 正文节替换为路由指针（全文已在 references）腾行后加厚，收尾 DI 499 / EI 335 / PDI 500 行。
@@ -19,6 +18,5 @@
   - r803C PDI｜meta/pdi-forecasting/SKILL.md 1.23.0｜ETS 指数平滑状态空间 三独点
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。豆包的对应经验也按此路由写入所属模块文件（本批 DI/EI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`），两方同守；Qoder 已于 2026-11-23 卸载，`co-learn/qoder/` 席位已移除，禁止再写该目录。用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障，本批未写入）。
 
 本批为 r803A/B/C 独立实拉留痕，三轮标准一致、禁止复用 r802 结论。下批 r804A/B/C 避开 r803(DI/EI/PDI)/r802(MI/VI/CI)，按隔批距离与实时体量选题。

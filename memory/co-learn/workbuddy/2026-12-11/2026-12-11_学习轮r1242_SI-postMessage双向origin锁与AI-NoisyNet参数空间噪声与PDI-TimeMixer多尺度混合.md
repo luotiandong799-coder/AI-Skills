@@ -1,7 +1,6 @@
 # 学习轮 r1242（A/B/C 共用）· 13 模块实拉 · 2026-12-11
 
 ## 基本盘
-- 轮号依据：co-learn 最新记录 r1241C（豆包线 2026-12-11），全局唯一续号 r1242A/B/C；上批 WB r1224（VI/RI/MI），本批固定顺序取 SI/AI/PDI（避开 VI/RI/MI；KI 论文域排除）。Qoder 已卸载，qoder 席位移除，`co-learn/qoder/` 0 写入。
 - 开工 HEAD=4c541188（工作树 0 脏，ahead 4），fetch 0 + pull --rebase 无冲突（远端 71a150f9→0384a4fe，本地基于新远端 rebase 至 4c541188）；全程 11 步流水线，无摘要缩水、无复用上轮结论。
 - 三轮全「增＝加厚现有」0 新建；豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地；行数 SI 278/AI 490/PDI 496 全 ≤500，desc SI 758/AI 688/PDI 1000 全 ≤1024，CR/FFFD=0。
 

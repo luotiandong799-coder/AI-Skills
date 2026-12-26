@@ -32,7 +32,6 @@
 
 ### A3：国内技能平台生态面：腾讯 SkillHub / 阿里百炼 / 智谱 AgentMore（来源：腾讯云/阿里云/智谱检索，2026-09-26 实拉）
 - **腾讯 SkillHub（2026-03-11 上线，基于 OpenClaw 生态）**：**本土化镜像平台——中文搜索、国内节点分发、全量安全扫描去恶意/侵权、Top50 精选榜、兼容 WorkBuddy/QClaw；skills 从 1.3 万+（3 月）到 7 万+（6 月）；SkillPay 月下载 1700 万+、累计 6000 万+；全球 AI Skill 近 30 万、日均新增 1300+**；效率智能体工具集（TokenHub 多模型统一调度+SkillHub 生态、微信/企微触点 Agent 化）。
-- **阿里百炼 Skill 能力包（2026-08）**：**技能以 zip 包封装工具组合与文档，上传后经安全扫描方可挂载，挂载时锁定具体版本号**（与 ed"依赖版本引入时刻冻结"同源，平台级实现）；智能体托管运行时 API（平台托管会话与工具执行）；JVS Claw（手机端一键养虾，多模型：百炼/GLM/Kimi/DeepSeek/OpenAI 兼容端点）；Qoder Skill Center 批量导入+一步配置（导入 skills+配 MCP 权限+创建 Agent）。
 - **智谱 AgentMore**：**Skills 广场三来源（官方严选/SkillHub/开源社区）一键安装、调用技能零 Token 消耗；多 Agent 群组协作（最多 5 个并行，头脑风暴/任务分配模式）**；AutoClaw 自进化（经用户确认写入记忆成持久能力）+**GLM Office Skills 五件套（PPT/DOCX/XLSX/PDF/Charts）细分场景技术路线（HTML/LaTeX 分流）+视觉按论文/合同/简历/海报/商业设计差异化**。
 - **提升层**：工具 / 可复用 Skill（平台与分发生态）。
 

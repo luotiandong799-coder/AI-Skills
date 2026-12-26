@@ -12,7 +12,7 @@
   - r794C PDI｜meta/pdi-forecasting 1.18.0→1.19.0｜§25 split conformal 构造与有限样本可认证上限三独点（全文 references/r794C.md）
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。豆包/Qoder 的对应经验也按此路由写入所属模块文件，三方同守；用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障），本轮未写入。本轮 TI/PI/PDI 各 3 条已入 D 盘实体，格式 `- ｜日期｜来源技能｜结论｜证据/落点`。
+经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。豆包的对应经验也按此路由写入所属模块文件，三方同守；用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障），本轮未写入。本轮 TI/PI/PDI 各 3 条已入 D 盘实体，格式 `- ｜日期｜来源技能｜结论｜证据/落点`。
 
 ## 固定四列表
 | 轮 | 文件 | 版本 | 独有点 |

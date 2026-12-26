@@ -14,7 +14,7 @@
   - 不沿用：16席岗位卡/六群/平台bundle（Grok Bot 持久团队产品形态，WorkBuddy 单Agent+子Agent 不适配；编排位与 agent-guild/personal-ai-employees 重叠>60%按§0.7不并存）
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D://腾讯AI//WorkBuddy数据//module-memory//<模块码>//MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。豆包/Qoder 的对应经验也按此路由写入所属模块文件，三方同守；用户级 MEMORY.md 保持纯指针索引，本轮未写入。本轮 OI+3/VI+3/SI+3/RI+2/KI+1 共 12 条入 D 盘实体，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，轮次标签 EXT-S1（外部项目共学，区别于 rXXX 每日轮）。
+经验按模块分存 `D://腾讯AI//WorkBuddy数据//module-memory//<模块码>//MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。豆包的对应经验也按此路由写入所属模块文件，三方同守；用户级 MEMORY.md 保持纯指针索引，本轮未写入。本轮 OI+3/VI+3/SI+3/RI+2/KI+1 共 12 条入 D 盘实体，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，轮次标签 EXT-S1（外部项目共学，区别于 rXXX 每日轮）。
 
 ## 固定四列表
 | 轮 | 文件 | 版本 | 独有点 |

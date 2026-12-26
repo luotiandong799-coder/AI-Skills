@@ -1,6 +1,5 @@
 # 学习轮 r820（A/B/C）｜XXE · Decision Transformer · ARIMA/Box-Jenkins（WorkBuddy · 2026-11-28）
 
-- 轮号：r820A/B/C（上批 r819A/B/C；co-learn r767–r819 续读无跳；Qoder 已卸载，共学两写 WB/豆包，qoder 目录 0 写入）。遵用户 2026-11-25 追加指令「13 模块固定顺序轮转」（KI 论文域排除，按 12 模块 4 组），本批取 SI/AI/PDI，避开 r819 VI/RI/MI；三轮标准一致、禁止复用 r819 结论。
 - 五层判重：全库 SKILL.md + module-memory + co-learn + references 对 `XXE`/`CWE-611`/`DOCTYPE`/参数实体、`Decision Transformer`/`return-to-go`/`RTG`、`ARIMA`/`Box-Jenkins`/`ACF`/`PACF` 对应模块本体均 0 专节（XXE 仅 §15.1「借 XXE」、§15.3「关 XXE 外部实体」两句异命题；Decision Transformer 命中全为 Transformer 子串/「决策」噪声，wb-context-compressor 与 personal-ai-employees 异命题；ARIMA 仅 §r803C ETS 对照句、§r815C GARCH 用 PACF 定 q 一句异命题）。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 ## 三轮固定四列表
@@ -23,6 +22,3 @@
 - r819 VI/RI/MI、r818 TI/DI/EI、r817 SI/AI/PDI、r816 CI/OI/PI、r815 SI/AI/PDI 已落地勿重复（本批 SI/AI/PDI 与 r817 同模块异命题：r817 点击劫持/MBPO/CausalImpact，本批 XXE/Decision Transformer/ARIMA）。
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像无实体）。豆包的对应经验也按此路由写入**所属模块文件**（本批 SI/AI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，已校验 9/9 OK、C 盘 junction md5 三处一致），两方同守；Qoder 已于 2026-11-23 卸载，`co-learn\qoder\` 席位已移除，禁止再写该目录。用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障，本批未写入，3709/4000）。
-
-本批为 r820A/B/C 独立实拉留痕，三轮标准一致、禁止复用 r819 结论。下批 r821A/B/C 按 13 模块固定顺序取 VI/RI/MI（KI 论文域排除，避开 r820 SI/AI/PDI）；Qoder 席位已移除仅两写。

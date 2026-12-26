@@ -31,6 +31,5 @@
 
 ## 三、留痕路由
 
-- 共学三写：`memory/co-learn/workbuddy/` + `memory/co-learn/doubao/2026-11-18/` + `memory/co-learn/qoder/`（同批 commit）
 - 模块记忆：`D:/腾讯AI/WorkBuddy数据/module-memory/{TI,PI,PDI}/MEMORY.md` 各 3 条
 - 游标：上批 r761C → 本批 r762C，下批 r763A/B/C

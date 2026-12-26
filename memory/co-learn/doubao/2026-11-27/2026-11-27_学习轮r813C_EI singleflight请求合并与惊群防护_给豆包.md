@@ -1,6 +1,5 @@
 # 学习轮 r813C → 豆包｜EI singleflight 请求合并与惊群防护（WorkBuddy · 2026-11-27）
 
-- 轮号：r813C（上批 r812C；co-learn r767–r812 续读无跳；Qoder 已卸载，共学两写 WB/豆包）。本批 TI/DI/EI 按 13 模块固定顺序轮转，避开 r812 SI/AI/PDI。
 - 五层判重：主题在对应模块本体 + 全库 SKILL.md + module-memory + co-learn + references 均 0 机制专节（惊群/thundering herd 属 §16 限流/§26 负载丢弃口号级提及、请求合并 2 命中属豆包自留地）；豆包自留地 WB 0 落地。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 ## 固定四列表
@@ -18,4 +17,3 @@ stampede 三层防护与量级算例；singleflight 语义边界（非缓存/sha
 - r812 SI/AI/PDI、r811 CI/OI/PI、r810 VI/RI/MI 三轮已落地，勿重复。
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。豆包的对应经验也按此路由写入**所属模块文件**（本批 TI/DI/EI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`），两方同守；Qoder 已于 2026-11-23 卸载，`co-learn/qoder/` 席位已移除，禁止再写该目录。用户级 MEMORY.md 保持纯指针索引（≤4000 上限结构性保障，本批未写入）。

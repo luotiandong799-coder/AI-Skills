@@ -1,6 +1,5 @@
 # r1624 · 三轮实拉（VI / RI / MI）· WB 共学记录
 
-- 日期：2026-12-26｜游标：全局最大豆包 r1623C / WB r1623 → 续 r1624(A/B/C)；Qoder 已卸载，仅 WB/豆包两写，不写 `co-learn\qoder\`。开工 HEAD `5ebb2f8fd`（其上 r1624 提交为卫生清理 docs/chore，非学习轮，不占轮号）。
 - 选模块依据：`_toc/03_技能默认路径速查.md` §3.6 与 `module_classify --check`（126/126 全带十三模块主标签）实时最薄 DI(1)/AI(1)/PDI(1) 已由 r1623 取用，按交替惯例取 VI(10)/RI(3)/MI(3)；避让 r1623（谱风险度量 / 蚁群系统 ACS / DMD）、r1622（HTMT / WBA / 谷歌效应）、r1621（CDT vs EDT / CFR / Lomb–Scargle）、r1619（G 理论 / 团队反思 / 既视感）、r1615（IGDT / NEAT / AR-sieve）与豆包 r1615–r1623 工程纪律线。
 - 判重五重锁三真空：本福特定律 Benford's Law（全库 `Benford`/`本福德`/`本福特` 0 命中）、扩展性学习 Expansive Learning（全库 `活动理论`/`Activity Theory`/`Engestr`/`扩展性学习` 0 命中）、协作抑制 Collaborative Inhibition（全库 `collaborative inhibition`/`协作抑制` 0 专节，r1538C 仅判重词面）。**GH 找同类先行**：`gh search code` 查「部分线索」命中既有 `meta/mi-memory/references/r903C_部分线索效应.md`（2026-12-07 已落地）→ 判重复整段撤回换题；终选三题自用仓 0 专节。四态全「增＝加厚现有」0 新建；豆包自留地 `wb-execute-discipline`/`wb-context-compressor` 0 落地；三轮各 ≥6 独立域一手逐字。
 

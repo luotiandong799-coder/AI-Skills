@@ -1,6 +1,5 @@
 # 学习轮 r905（A=VI / B=RI / C=MI）· 2026-12-08
 
-> 13 模块实拉第 136 批。上批 r904 SI/AI/PDI；按 13 模块固定顺序取 VI/RI/MI，避开 r904。KI 论文域排除。Qoder 已于 2026-11-23 卸载，共学两写（WB/豆包），qoder 目录 0 写入。
 
 ## 开工状态
 - co-learn 游标续读 r903→r904 无跳（豆包独立线已到 r1161A，两线各自续号不混）；本轮 3 主题全库精确扫描（SKILL 正文 + references 清单 + module-memory content 级 + co-learn 台账）确认 0 专节真空后落地。

@@ -1,6 +1,5 @@
 # 学习轮 r1224（VI / RI / MI 三连轮）· 2026-12-10
 
-> 13 模块实拉第 145 批。固定顺序取 VI/RI/MI（避开上批 r1223 SI/AI/PDI；KI 论文域排除）。Qoder 已卸载仅两写（WB/豆包），`co-learn/qoder/` 0 写入。轮号按 co-learn 最新全局续 r1224。
 
 ## 判重（全库精确扫描后收敛三真空）
 初选内容效度指数 CVI / 柯氏四级评估 / 内隐学习 SRT 经 SKILL 正文专节 + references 清单 + module-memory content 级 + co-learn 台账三轮扫描确认三真空：VI 已有 Kappa/ω/TRIPOD/信度/校准等多维效度主题，CVI 全库 0 专节；RI「Kirkpatrick」命中均为 EWC 持续学习（Kirkpatrick 2017）或 MTI 推理异命题、柯氏 0 专节；MI「implicit learning」仅 r891C 程序性记忆一句词面、SRT/序列反应时 0 专节（DRM 已归 r775A 错误记忆故不复用）。三真空后落地。
