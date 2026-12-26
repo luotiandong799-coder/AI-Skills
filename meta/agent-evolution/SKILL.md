@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.42.0
+version: 2.43.0
 description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
 license: MIT
 metadata:
@@ -491,8 +491,10 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - 独点3：迁移到 agent 演化：可用于红队/防守对练与任务难度自动爬坡，但必须有独立外部目标函数（真实任务成功率/成本）校验，否则双方只优化彼此的捷径而脱离真实分布
 - 来源标注（2026-12-23）：https://embodiedterms.com/en/t/self-play；https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/；https://d-robotics.csdn.net/6b093764e5f4ca4eff945215.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1615B-1 · NEAT 拓扑进化：从最小结构增量复杂化，历史标记解异拓扑交叉、物种化护住结构突变（AI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1615B_NEAT拓扑进化.md`）
-- 独点1：Stanley & Miikkulainen（Evolutionary Computation 10(2), DOI 10.1162/106365602320169811, 2002-06）官方摘要逐字归因三机制：「(1) employing a principled method of crossover of different topologies, (2) protecting structural innovation using speciation, and (3) incrementally growing from minimal structure」；消融实验「each component is necessary to the system as a whole and to each other」，故三者不可拆用。
-- 独点2：neat-python 官方实现文档（Read the Docs, 更新 2026-05-23）逐字：节点/连接带来源编号（innovation number），「Those derived from a common ancestor (that are homologous) are matched up for crossover」；结构突变短期有害，故「dividing genomes into species... competition most intense within species, not between species (fitness sharing)」，基因组距离由非同源（disjoint/excess）基因数与同源基因偏离度合成。
-- 独点3：与 §r894B PBT（调超参/权重、拓扑固定）、§r906B ES（零阶权重扰动、拓扑固定）、§r904B MAP-Elites（质量多样性存档）、§r1601C 自博弈（换对手分布）分工：NEAT 是同时改「拓扑 + 权重」的进化线；报四件=初始拓扑、创新编号与同源匹配规则、物种距离阈值与适应度共享、消融证据（去任一组件是否仍赢）。
-- 来源标注（2026-12-26）：https://api.crossref.org/works/10.1162/106365602320169811 ；https://neat-python.readthedocs.io/en/latest/neat_overview.html ；https://nn.cs.utexas.edu/downloads/papers/stanley.ec02.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1615B-1 · 正文已下沉（全文见 `references/r1615B_NEAT拓扑进化.md` 与 `references/knowledge-base.md` §r1615B-1；零丢失，保留路由不掉链）
+
+## r1621B-1 · 反事实遗憾最小化 CFR：反事实到达概率把全局遗憾分解到信息集局部（AI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1621B_反事实遗憾最小化.md`）
+- 独点1：Zinkevich et al. NIPS 2007 在每个信息集 I 独立做 regret matching；瞬时反事实遗憾 `r_t(I,a)=v_i(σ_{I→a}^t,I)−v_i(σ^t,I)`，更新按**对手到达概率** `π_{−i}^σ(I)` 加权（排除自身 `π_i`，否则重复计数并破坏 telescoping），全局遗憾分解为局部之和 `O(|I_i|√(T|A|))`，每轮一次全树遍历 `O(|Z|)`。
+- 独点2：当前策略 `σ(I,a)=max(R(I,a),0)/Σ_b max(R(I,b),0)`（全零回退均匀，带符号 R 仍存）单轮高度震荡；**收敛的是按自身到达概率 `π_i` 加权累计的平均策略**（排除对手到达概率）。二人零和 `NashConv=Σ_i[BR_i−avg_i]`、`exploitability=NashConv/2`，平均遗憾→0 即 `O(1/√T)`；CFR+ 截断负遗憾经验近线性，MCCFR 采样扩规模。
+- 独点3：解析锚点 RPS 均匀值 0、Kuhn Poker P1 = −1/18（12 个信息集）；20,000 次迭代参考 Kuhn exploitability 0.00163263。落地报四件=信息集划分、到达概率权重方向（更新用 `π_{−i}`、平均用 `π_i`）、当前/平均策略分离、exploitability 与博弈值双验收。与 r1601C 自博弈分工：那条换对手/课程分布，本条是带遗憾上界保证的策略更新算法。
+- 来源标注（2026-12-26）：https://cs.gettysburg.edu/~tneller/papers/talks/maia13cfr.pdf ；https://github.com/zuti666/CFR ；https://www.alankuhnle.com/teaching/f25-631/lecture-slides/module5-cfr/cfr-slides.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

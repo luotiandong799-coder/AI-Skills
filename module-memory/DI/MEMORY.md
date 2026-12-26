@@ -179,3 +179,7 @@
 - ｜2026-12-26｜meta/di-decision-tradeoff v1.48.0（r1615A）｜严重缺信息（连事件频率都无法定出）时 info-gap 用名义锚+无界视界 α：`α̂(q)=max{α: 所需性能目标被满足}` 抗失败、`β̂(q)=min{α: 达成期望性能目标的可能性的存在}` 意外成功；先定门槛再最大化 α̂，非最大化期望效用｜证据：arXiv:1110.6460/1112.1868 + DOI 10.1111/2041-210x.12046 四域逐字；落 references/r1615A_信息缺口决策.md → SKILL §r1615A-1
 - ｜2026-12-26｜meta/di-decision-tradeoff v1.48.0（r1615A）｜info-gap 解在适当不精确概率模型下为极大解；按「有界矩阵/有界集合/概率表征存疑/无界视界」与 minimax regret(r768C)、Γ 鲁棒优化(r1554A)、Ellsberg(r1459B) 分工｜证据：arXiv:1112.1868 逐字；落同上 ref
 - ｜2026-12-26｜meta/di-decision-tradeoff v1.48.0（r1615A）｜四项实务质疑：名义估计敏感、分析局部化、误差模型参数化任意、似然度 ad hoc；不得当默认方法，须并列报 α̂ 与 β̂ 并声明名义值来源与 α 视界误差模型｜证据：DOI 10.1111/2041-210x.12046 官方摘要逐字；落同上 ref
+
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.49.0（r1621A）｜纽科姆问题中支配原则与条件概率期望效用冲突的本质是「次优行动与好状态相关却不因果促进它」，功效 efficacy 与吉兆 auspiciousness 分离，预测完全准确也不改两盒的支配关系｜证据：SEP Decision Causal 2026 春版逐字＋PhilSci Archive Poellinger；落 references/r1621A_因果与证据决策理论.md → SKILL §r1621A-1
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.49.0（r1621A）｜CDT 用虚拟条件句概率 EU(A)=ΣP(A>Si)U(A&Si) 或 do-干预，EDT 用条件概率 P(Si|A)；Gibbard–Harper 分 V（吉兆）与 U（功效），Skyrms K-expectation/Lewis 依赖假设为等价替代；抛硬币式选项虚拟条件句概率可不归一｜证据：SEP §2.2/§2.3 逐字；落同上 ref
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.49.0（r1621A）｜Eells 搔痒辩护靠内省信念/欲望 screen off 行动与预测使 EDT 也选两盒，但须主体知道生成机制；CDT 区分「事前培养一盒倾向可能理性」与「处境给定后两盒仍理性」的条件理性，Egan 决策不稳定与 Ahmed 确定性反驳仍开放｜证据：SEP §2.5＋PhilSci Archive；落同上 ref

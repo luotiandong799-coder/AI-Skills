@@ -285,3 +285,7 @@
 - ｜2026-12-26｜meta/agent-evolution v2.42.0（r1615B）｜NEAT 三件套（同源交叉/物种化/从最小结构增量增长）经消融证明互相必要，可同时优化拓扑与权重；与 PBT/ES/MAP-Elites/自博弈分工：NEAT 唯一同时改拓扑+权重｜证据：DOI 10.1162/106365602320169811 官方摘要 + UT Austin PDF 200 逐字；落 references/r1615B_NEAT拓扑进化.md → SKILL §r1615B-1
 - ｜2026-12-26｜meta/agent-evolution v2.42.0（r1615B）｜历史标记(innovation number)让异拓扑交叉对齐同源基因；结构突变短期有害，按 disjoint/excess 非同源数+同源偏离度分物种，物种内适应度共享保护创新｜证据：neat-python ReadTheDocs 2026-05-23 逐字；落同上 ref
 - ｜2026-12-26｜meta/agent-evolution v2.42.0（r1615B）｜落地报四件=初始拓扑、创新编号与同源匹配、物种距离阈值与 fitness sharing、消融证据；前提=结构未知、评估廉价、可海量并行｜证据：同上三独立域；落同上 ref
+
+- ｜2026-12-26｜meta/agent-evolution v2.43.0（r1621B）｜CFR 在信息集上按对手到达概率 π_{−i} 加权瞬时反事实遗憾，使全局遗憾可分解为局部遗憾和 O(|I_i|√(T|A|))；误用自身到达概率会重复计数并破坏 telescoping｜证据：Zinkevich NIPS 2007 / Neller&Lanchot 讲义 / Kuhnle 讲义 / zuti666/CFR 逐字；落 references/r1621B_反事实遗憾最小化.md → SKILL §r1621B-1
+- ｜2026-12-26｜meta/agent-evolution v2.43.0（r1621B）｜收敛的是按自身到达概率 π_i 加权累计的平均策略，不是高度震荡的当前策略；二人零和用 NashConv=Σ[BR−avg]、exploitability=NashConv/2 验收，平均遗憾→0 即 O(1/√T)；CFR+ 截断负遗憾、MCCFR 采样扩规模｜证据：同上三域逐字；落同上 ref
+- ｜2026-12-26｜meta/agent-evolution v2.43.0（r1621B）｜验收锚点 RPS 均匀值 0、Kuhn Poker P1 解析值 −1/18（12 信息集，20k 迭代 exploitability 0.00163263）；报四件=信息集划分、到达概率权重方向、当前/平均分离、exploitability 与博弈值双验收；与 r1601C 自博弈分工｜证据：zuti666/CFR + Gettysburg PDF 逐字；落同上 ref

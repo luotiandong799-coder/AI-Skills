@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.79.0
+version: 1.80.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -492,8 +492,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - 独点3：落地判据：组合前先确认成员模型的误差不完全相关且覆盖不同失效模式；组合后按 r1563C 滚动原点重放评估，并与 r1536C BMA 分工——这里管点预测加权，BMA 管模型后验不确定性
 - 来源标注（2026-12-23）：https://www.sciencedirect.com/science/article/pii/S0098135424003193；https://www.sciencedirect.com/science/article/pii/S0165011415002389/pdfft?md5=d68ebd9a9e388a2abf7a52435e7d1a31&pid=1-s2.0-S0165011415002389-main.pdf；https://www.sciencedirect.com/science/article/pii/S0016706114001906/pdfft?md5=cd22e53a62db581b679af9466b067a46&pid=1-s2.0-S0016706114001906-main.pdf；https://www.sciencedirect.com/science/article/pii/S037722179800277X ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1615C-1 · AR 筛分自助 AR-sieve bootstrap：用渐密 AR(p(n)) 残差重抽样造预测分布，有效性看「只依赖一/二阶矩」（PDI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1615C_AR筛分自助.md`）
-- 独点1：Kreiss, Paparoditis & Politis（Annals of Statistics 39(4), DOI 10.1214/11-AOS900, arXiv:1201.6211）逐字构造：「Select an order p = p(n) ∈ ℕ, p ≪ n, and fit a p th order autoregressive model」，取 Yule–Walker 参数估计 â(p)，对中心化残差 `ε̂_t(p)=ε̃_t(p)−ε̄` 的经验分布 i.i.d. 重抽样递归生成 X*；p(n) 随 n 增长而 p≪n，以 AR(∞) 逼近一般平稳过程，免于预先知道真实阶数。
-- 独点2：同文摘要逐字给边界：「applicability extends well beyond the realm of linear time series」，但「the large-sample distribution of the statistic in question must only depend on the first and second order moments of the process; prominent examples include the sample mean and the spectral density. As a counterexample, we show how the AR-sieve bootstrap is not always valid for the sample autocovariance even when the underlying process is linear」——判据是统计量对矩的依赖阶数，不是过程是否线性。
-- 独点3：Bühlmann（Bernoulli 1997, DOI 10.2307/3318584；JSPI 2002, DOI 10.1016/S0378-3758(01)00092-1）奠基并直指预测；与 §十一 split conformal（r794C，exchangeability 下的有限样本边际覆盖）分工：AR-sieve 走渐近有效＋显式依赖结构。报四件=AR 阶数准则与 p(n) 上限、残差中心化与重抽样、目标统计量是否只依赖一/二阶矩、是否按滚动原点（r1563C）验证覆盖与宽度；长记忆/厚尾需改 pre-filtered sieve（arXiv:1402.6781）。
-- 来源标注（2026-12-26）：https://ar5iv.labs.arxiv.org/html/1201.6211 ；https://api.crossref.org/works/10.2307/3318584 ；https://api.crossref.org/works/10.1016/S0378-3758(01)00092-1 ；https://export.arxiv.org/api/query?search_query=all:%22sieve%20bootstrap%22&max_results=6 ｜ 判重五重锁 0 专节（PDI SKILL bootstrap 0 命中）、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1615C-1 · 正文已下沉（全文见 `references/r1615C_AR筛分自助.md` 与 `references/knowledge-base.md` §r1615C-1；零丢失，保留路由不掉链）
+## r1621C-1 · Lomb–Scargle 周期图：非均匀采样下的周期检测与虚警门槛（PDI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1621C_LombScargle周期图.md`）
+- 独点1：Lomb 1976 / Scargle 1982 在每个频率独立做正弦最小二乘拟合 `y(ω)=a cos(ωx)+b sin(ωx)+c`（Zechmeister–Kürster 2009 广义形式含权重与 floating mean），得 Fourier-like 功率谱。Astropy 默认 Ruiz-Antolin & Townsend 高精度，Press & Rybicki `fast` 用 extirpolation+FFT 达 O[N log M] 但牺牲精度（可出负功率）。单位：Astropy cycles/unit time，SciPy 角频率 rad/s 且须显式 `floating_mean=True`。
+- 独点2：基线 B 定峰宽 `df=1/(B·samples_per_peak)`（默认 5），默认最高频 `nyquist_factor×(N/2B)`（默认 5×）；不规则采样下 Nyquist 概念不直接适用，可检出远高于平均 Nyquist 的频率（RR Lyrae 例 0.41 天），网格过粗会整峰漏检；振幅归一化在 `ω<2π/(x_max−x_min)` 下发散。
+- 独点3：**最高峰**无闭式解析虚警概率：`bootstrap` 最准但需约 `10/Pfalse` 次周期图，`baluev` 为默认极值统计上界，`davies` 大虚警率失准，`naive` 不可用。三条硬边界=虚警绑定观测时刻与网格、只检「无周期」零假设、不回答最高峰是否真峰（强混叠尤甚）；相关噪声下保证失效。报四件=观测时刻与频率网格、floating mean/权重、虚警方法与 nboot、混叠与峰显著性分离；与 r902C 小波/r892C STL/r1615C AR-sieve 分工。
+- 来源标注（2026-12-26）：https://astropy.readthedocs.io/en/latest/timeseries/lombscargle.html ；https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.lombscargle.html ；https://arxiv.org/pdf/1703.09824 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

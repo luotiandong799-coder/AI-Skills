@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.48.0
+version: 1.49.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -291,3 +291,9 @@ version: 1.48.0
 - 独点2：Troffaes & Gosling（arXiv:1112.1868, 2011-12-08）三法对照（贝叶斯 / info-gap / 不精确概率）：「every info-gap solution is maximal with respect to a suitably chosen imprecise probability model」，故 info-gap 解可部分或全部由不精确概率的极大性集合推得；与 r768C minimax regret（有界收益矩阵对抗）、r1554A Bertsimas 鲁棒优化（预算 Γ 有界不确定集 min–max）、r1459B Ellsberg 模糊厌恶（质疑单一可加概率）分工。
 - 独点3：McShane 等（Methods in Ecology and Evolution 4(4), DOI 10.1111/2041-210x.12046, 2013-04-16）列四项实务质疑：对初始名义估计敏感、分析局部化、误差模型参数化任意、似然度概念 ad hoc；「not turn to it as a default approach」。落地须同时报 α̂ 与 β̂（可协同或对抗）并声明名义值来源与 α 视界误差模型。
 - 来源标注（2026-12-26）：https://ar5iv.labs.arxiv.org/html/1110.6460 ；https://ar5iv.labs.arxiv.org/html/1112.1868 ；https://api.crossref.org/works/10.1111/2041-210x.12046 ；https://api.crossref.org/works/10.1007/978-3-030-05252-2_5 ｜ 判重五重锁 0 专节（r768C 明确留白 Info-Gap 数学）、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1621A-1 · 因果决策理论 CDT vs 证据决策理论 EDT：纽科姆问题中「功效」与「吉兆」分离（DI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1621A_因果与证据决策理论.md`）
+- 独点1：Nozick 1969 纽科姆问题中，给定预测「两盒」总比「一盒」多 $1,000 → 支配原则选两盒；用条件概率 `P(预测|行动)` 算期望效用却选一盒。本质「an inferior act's correlation with a good state that it does not causally promote」；医学版里病症与疾病由共同原因相关而互不为因果。预测完全准确也不改支配关系，efficacy 压过 auspiciousness。
+- 独点2：Stalnaker / Gibbard–Harper 分野：CDT 用虚拟条件句概率 `EU(A)=∑i P(A>Si)U(A&Si)`（`A>Si`＝若做 A 则 Si 成立），预测先于行动故 `P(A>Si)=P(Si)`，与支配原则一致；EDT 用条件概率 `P(Si|A)`。Gibbard–Harper 将 V（news-value/auspiciousness）与 U（efficacy）分开；Skyrms K-expectation、Lewis 依赖假设给出等价替代。边界：抛硬币类选项虚拟条件句概率可能不归一。
+- 独点3：Eells「搔痒辩护」以内省信念/欲望作共同原因 screen off 行动与预测（`P(E|C&S)=P(E|C)`）使 EDT 也推出两盒，但要求主体知道生成机制；Horwich/Sobel 反驳「结论对不等于理由对」。CDT 区分「事前培养一盒倾向可能理性」与「处境已定后两盒仍理性」（条件理性），留有 Egan 决策不稳定性与 Ahmed 确定性反驳等开放问题。落地：行动与好状态仅相关非因果 promote 时按 `do(A)`/虚拟条件句算效用，决策日志拆「事前准备」与「处境给定后行动」两栏。
+- 来源标注（2026-12-26）：https://plato.sydney.edu.au/archives/spr2026/entries/decision-causal ；https://seop.illc.uva.nl/entries/decision-causal/ ；https://philsci-archive.pitt.edu/9880/4/newcomb_in_ckps.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

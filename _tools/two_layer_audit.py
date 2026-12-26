@@ -27,6 +27,8 @@ SKIP_DIRS = {"envs", ".git", ".workbuddy", ".research", "kb", "_tools"}
 KEEP_NAMES = {"SKILL.md", "MEMORY.md"}
 # 只认产物标记的行首形态，避免正文里提到 marker 的说明文档被误判为已拆主文件
 MARK_RE = re.compile(r"^\s*(>\s*\*\*\[kb-split-v\d|<!--\s*kb-split-v\d)", re.M)
+# 分片自身带 `<!-- kb-split-v2 · 片 4/4 · 源 ... -->` 头；增量模式扫到分片时不得当成「已拆主文件」
+SHARD_MARK_RE = re.compile(r"^\s*<!--\s*kb-split-v\d\s*·\s*片\s*\d+/\d+")
 
 
 def parts_dir_of(fp):
@@ -146,7 +148,10 @@ def main():
     for fp in targets:
         if not os.path.isfile(fp):
             continue
-        if MARK_RE.search(head_text(fp)):
+        head = head_text(fp)
+        if SHARD_MARK_RE.search(head):
+            continue
+        if MARK_RE.search(head):
             check_split_main(fp, os.path.relpath(fp, ROOT), hard, okbox)
 
     print(f"两层索引机检：{'增量' if use_staged else '全量'} · 扫描 {scanned} 个 md · "

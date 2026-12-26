@@ -292,3 +292,7 @@
 - ｜2026-12-26｜meta/pdi-forecasting v1.79.0（r1615C）｜AR-sieve bootstrap 选 p=p(n)≪n 用 Yule–Walker 拟合 AR(p)、对中心化残差经验分布 i.i.d. 重抽样递归生成 X*，以渐密 AR 逼近 AR(∞)，免预先知真实阶数｜证据：arXiv:1201.6211(Ann. Statist. 39(4)) 逐字 + Bühlmann 1997/2002 DOI；落 references/r1615C_AR筛分自助.md → SKILL §r1615C-1
 - ｜2026-12-26｜meta/pdi-forecasting v1.79.0（r1615C）｜AR-sieve 有效性判据是统计量渐近分布是否只依赖一/二阶矩（均值、谱密度可；样本自协方差即便线性过程亦是反例），不要求真实过程必为线性 AR(∞)｜证据：arXiv:1201.6211 摘要逐字；落同上 ref
 - ｜2026-12-26｜meta/pdi-forecasting v1.79.0（r1615C）｜与 split conformal(r794C) 分工：AR-sieve 走渐近有效+显式依赖、适合平稳/弱线性预测分布；报四件=阶数准则、残差重抽样、矩依赖、滚动原点覆盖验证；长记忆改 pre-filtered sieve｜证据：arXiv:1201.6211/1402.6781 + DOI 10.1016/S0378-3758(01)00092-1；落同上 ref
+
+- ｜2026-12-26｜meta/pdi-forecasting v1.80.0（r1621C）｜Lomb–Scargle 在每个频率独立拟合 y(ω)=a cos(ωx)+b sin(ωx)+c（广义形式含权重与 floating mean）以检测非均匀采样周期信号；Astropy 默认 Ruiz-Antolin&Townsend 高精度，Press&Rybicki fast 达 O[N log M] 但可出负功率；Astropy 用 cycles/unit time、SciPy 用角频率且须显式 floating_mean=True｜证据：Astropy v9/SciPy 1.18/VanderPlas arXiv:1703.09824 逐字；落 references/r1621C_LombScargle周期图.md → SKILL §r1621C-1
+- ｜2026-12-26｜meta/pdi-forecasting v1.80.0（r1621C）｜基线 B 定峰宽 df=1/(B·samples_per_peak)，默认最高频 5×平均 Nyquist；不规则采样下 Nyquist 不直接适用，真实频率可远高于平均 Nyquist，网格过粗会整峰漏检；振幅归一化在 ω<2π/(x_max−x_min) 发散｜证据：Astropy autofrequency 源码/文档＋SciPy 注记逐字；落同上 ref
+- ｜2026-12-26｜meta/pdi-forecasting v1.80.0（r1621C）｜最高峰无闭式解析虚警概率：bootstrap 最准需≈10/Pfalse 次，baluev 默认上界，davies 大虚警率失准，naive 勿用；虚警绑定观测时刻与网格、只检无周期零假设、不回答最高峰是否真峰，相关噪声下保证失效；报四件=时刻与网格/floating mean/虚警方法/混叠分离｜证据：Astropy Peak Significance＋VanderPlas §5 caveat 逐字；落同上 ref
