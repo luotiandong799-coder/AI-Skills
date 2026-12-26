@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
-version: 1.12.0
+version: 1.13.0
 module: MI
 modules: MI,AI
 ---
@@ -485,14 +485,16 @@ modules: MI,AI
 
 ## 正文下沉 r1619C（见 `references/r1619C_既视感.md` 与 `references/kb/010.md`，零丢失）
 
-## r1622C · 谷歌效应 Google effect：记住的是「去哪取」而非「是什么」，可访问性预期决定内部编码投入（MI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1622C_谷歌效应.md`）
-- 独点1：Sparrow, Liu & Wegner (2011, Science 333:776–778) 四项研究：难题后科技词（Google/屏幕）在修正 Stroop 中反应变慢，说明知识问题启动了计算机；预期未来可访问时「内容本身回忆率下降、访问位置回忆增强」——"The Internet has become a primary form of external or transactive memory, where information is stored collectively outside ourselves"
-- 独点2：记忆分配由「可获取性预期」调节：被告知录入句子会被删除者比被告知会保存者记得更好；同一文件夹实验中被试对保存位置的记忆优于句子内容。⇒ 外部存储的可靠性与可检索性直接决定内部编码投入，目录只存路径/检索式、不存内容
-- 独点3：与 §r763A 交互记忆系统（「谁懂什么」社会性外脑）分工：谷歌效应是个体—非社会外部存储器的记忆外包，存「存放路径」而非「谁负责」；agent 落地须区分「索引/路径可信」与「内容必然可取回」，对高价值或不可重取内容强制内化或本地落盘，禁止把「查得到」当「记得住」。「数字失忆症」系卡巴斯基 2015 未同行评审调查造词，勿与谷歌效应混用
-- 来源标注（2026-12-26）：https://agris.fao.org/search/fr/records/65df053f0f3e94b9e5d42323；https://news.sciencenet.cn/sbhtmlnews/2011/8/247242.html；https://www.wikiwand.com/zh/%E8%B0%B7%E6%AD%8C%E6%95%88%E5%BA%94；https://doi.org/10.1126/science.1207745 ｜ 判重五重锁全库 `谷歌效应`/`Google effect`/`Sparrow` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+## r1622C · 谷歌效应 Google effect（正文见 `kb/010.md`；零丢失，保留路由不掉链）
 
 ## r1624C · 协作抑制 Collaborative Inhibition：协作回忆高于任何个人却低于同等人数的名义组并集，先独立后合并才算查全（MI · 2026-12-26 实拉，7 独立域一手；全文 `references/r1624C_协作抑制.md`）
 - 独点1：Weldon & Bellinger (1997) 命名；基线是名义组（同等人数的无冗余并集）不是个人；协作组产出比任何个人多但比名义组少，不是偷懒；2024 元分析 p<0.01 稳健但随年份减弱（b=−0.02）
 - 独点2：机制多因——提取策略破坏（ARC 聚类降；非重叠分工或强制按类别组织即消失）、协作编码缺陷、生产阻塞/有限搜索/提取抑制；上下文可得（短延/记住指令）出现，不可得（长延/遗忘指令）消失且事后个人获益更大；低 WMC 受损大、高 WMC 反获益；事前 EOL/JOL 监控可消除；熟悉关系削弱、故事材料加重
 - 独点3：双面性——协作稳定带来错误修剪并形成集体记忆（仅协作提取塑造共享表征），但伴随协作膨胀（把同伴贡献记成自己的，自我中心来源错误）⇒ 多 agent 共享记忆：先各自独立产出→合并非冗余并集→再讨论分歧；要共识才联合提取；合并落库带逐源 provenance。与 §r903C 部分线索效应（个体被给线索致损）分工
 - 来源标注（2026-12-26）：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2851；https://pubmed.ncbi.nlm.nih.gov/9293628/；https://www.cognitionaginglab.com/uploads/4/3/6/5/43652835/2012_barber_rajaram__fox.pdf；https://www.pubmed.ncbi.nlm.nih.gov/28770540/；https://www.pubmed.ncbi.nlm.nih.gov/36006719/；https://www.ncpssd.cn/Literature/articleinfo?CTJCJS=fe7360&id=XLXB2023011003&type=journalArticle；https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11428894 ｜ 判重五重锁全库 `collaborative inhibition`/`协作抑制` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1626C · 过度矫正效应 Hypercorrection：高置信错误经反馈后反而更易被改正，元记忆冲突捕获注意（MI · 2026-12-26 实拉，≥6 独立域一手；全文 `references/r1626C_过度矫正效应.md`）
+- 独点1：Butterfield & Metcalfe (2001, JEP:LMC 27(6):1491) 命名——答错且高置信的题，给正确答案反馈后再测比低置信错误更易改正（Kulhavy 等 1976 已见）；推翻「越自信越难改」直觉；低置信答对（猜中）同样元记忆不匹配并受益于反馈
+- 独点2：机制=元记忆不匹配→惊讶/冲突捕获注意→反馈深编码：双任务音调检测在高置信错误反馈时被选择性削弱（Butterfield & Metcalfe 2006）；反馈字体颜色等表面特征也记得更好（Fazio & Marsh 2009）；ERP P3a 自动注意 + P3b 意志注意双通路（2017）；fMRI ACC/mPFC 两类不匹配都激活、dlPFC 只在高置信错误激活（Metcalfe 等 2012）
+- 独点3：边界与落地：须给反馈且能认出「我错了」；旧错不会自动消失——正确答案被遗忘时高置信错误更易再冒出来（不能只覆盖、要留「旧判→更正」对照）；熟悉度/实用价值调节。agent 记忆：对高置信条目被验证器/用户纠正记为高优先纠错事件，留原值+错因+新值三件套并以 checked/corrected 标记防回弹；与 §r897C 真相错觉、§r835C 元记忆监控分工
+- 来源标注（2026-12-26）：https://doi.org/10.1037/0278-7393.27.6.1491；https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4036076/pdf/nihms581277.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC3970786/pdf/nihms561984.pdf；https://www.sciencedirect.com/science/article/pii/S0278262617303524；https://www.hanspub.org/journal/PaperInformation?paperID=14658 ｜ 判重五重锁全库 `hypercorrection`/`过度矫正`/`超矫正` 0 命中（`矫枉过正`1 处为 RI §r907B 振荡词面）；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

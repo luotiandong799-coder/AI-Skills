@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
 module: VI
 modules: VI,EI
-version: 1.82.0
+version: 1.83.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -478,20 +478,18 @@ version: 1.82.0
 
 ## 正文下沉 r1593C（见 `references/r1593C_Cronbach.md` 与 `references/kb/003.md`，零丢失）
 
-## r1619A · 概化理论 G 理论：误差按决策类型切分为相对/绝对两方差，G 研究估面、D 研究优化设计（VI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1619A_概化理论.md`）
-- 独点1：以全域分数替代真分数，ANOVA 拆出对象主效应、侧面主效应（评分者严格度/题难度/场合）与对象×侧面交互；排序类相对决策只把含对象交互计入 σ²_rel，同向系统偏差不影响排名
-- 独点2：达标类绝对决策须把侧面主效应一并计入 σ²_abs，故 Φ≤G；Eρ²=σ²_p/(σ²_p+σ²_rel) 用于排序、Φ=σ²_p/(σ²_p+σ²_abs) 用于及格/认证，绝对决策 SEM 更宽；ICC/α/Kappa 是 G 系数特例
-- 独点3：G 研究估方差分量→D 研究改侧面水平数与固定/随机在纸上预测新设计信度，无需重收数据；人×案例交互占大头则扩案例优于加评分者，嵌套误当交叉会估错分量
-- 来源标注（2026-12-26）：https://www.bohrium.com/sciencepedia/feynman/keyword/generalizability_theory；https://researchlife.vercel.app/generaliability%20theory；http://www.chxh.cn/OLDXH/822.html；https://baike.baidu.com/item/G%E7%90%86%E8%AE%BA；http://cgrs.szlib.com/Qk/Paper/214409 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1619A · 概化理论 G 理论（正文见 `kb/003.md`；零丢失，保留路由不掉链）
 
-## r1622A · HTMT 与 Fornell–Larcker：区分效度须证「构念可区分」，FL 准则在 PLS 下常漏检（VI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1622A_HTMT与区分效度.md`）
-- 独点1：Fornell–Larcker（√AVE_i > r_ij）与交叉载荷在方差基 SEM（PLS/GSCA）下缺敏感性（Rönkkö & Evermann 2013），与一致估计并用时缺特异性（Voorhees et al. 2016）；Henseler, Ringle & Sarstedt (2015) 蒙特卡洛证二者常漏检区分效度缺失。HTMT 只需观测变量相关矩阵，不必先跑 EFA/CFA：`HTMT_ij = mean|r_heterotrait| / √(mean|r_monotrait,i| · mean|r_monotrait,j|)`，单指标构念的 monotrait 均值取 1
-- 独点2：判定两路——阈值 HTMT 明显小于 1，0.85 为保守界（概念相近构念可放宽至 0.90）；推断用 bootstrap（常 5000 次）95% CI 上界 <1 或 <0.85/0.90，Franke & Sarstedt (2019) 支持单侧检验。仅报点估计、不报 CI 属不完整
-- 独点3：HTMT 假设 τ 等价，载荷异质且潜变量相关接近 1 时向上偏；改用 HTMT2（算术均值换几何均值，对 congeneric 测量为潜变量相关的一致估计、通常略小于 HTMT），但要求所有观测相关为正。与 §r1593C（α/ω 信度）、§r1248A（测量不变性）、§r1619A（G 理论）分工：本条判「两构念是否可区分」，非信度/跨群等值
-- 来源标注（2026-12-26）：https://www.henseler.com/htmt.html；https://pdfs.semanticscholar.org/1618/66b5f929d7734ed75fff1850e0a101d95b14.pdf；https://getmypls.com/methods/discriminant-validity-and-htmt.html；https://chatsrs.com/blog/apa-validity-report；https://doi.org/10.1007/s11747-014-0403-8 ｜ 判重五重锁全库 `HTMT`/`Fornell` 2 命中均为 r1248A 判重词面、0 专节；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+## r1622A · HTMT 与 Fornell–Larcker（正文见 `kb/003.md`；零丢失，保留路由不掉链）
 
 ## r1624A · 本福特定律 Benford's Law：首位数字分布筛异常须三统计量并用，且只在自然生成、跨数量级数据上成立（VI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1624A_Benford定律.md`）
 - 独点1：`P(d)=log10(1+1/d)`（1 占 30.1%→9 占 4.6%），尺度不变 + 多分布混合是来源（Hill 1995）；指派编号（电话/邮编/证件）、受限量表分、统一定价与审批限额附近不适用，硬测必误报；它只能筛「该查哪」，不能证造假
 - 独点2：三统计量并用——卡方（df=8 / 首位两位 df=89）大 n 下超额功效；MAD（首位 <0.006 接近 / 0.006–0.012 可接受 / 0.012–0.015 临界 / >0.015 不符合；首位两位 0.0012/0.0018/0.0022）阈值系经验非推导，n<1000 完美样本也常被判不符合（<246 必判不符合）；逐位 Z 定位异常数字，n 不足时 MAD 阈值不可用（首位两位宜 ≥3000）
 - 独点3：落地四步：先核适用前提与 n → 报卡方+MAD+逐位 Z → 按尖峰数字反查具体记录/做限额窗口检验 → 交实质核查；只看总 MAD 会漏局部造假（实测首位 MAD 可接受而首位两位 47 现尖峰），只看卡方会把正常大表判异常。与 §r1486A 数值闸门（存在性核验）分工：本条筛分布异常
 - 来源标注（2026-12-26）：https://www.bls.gov/osmr/research-papers/2003/pdf/st030020.pdf；https://digitalcommons.calpoly.edu/cgi/viewcontent.cgi?article=1048&context=rgp_rsr；https://metricgate.com/docs/benfords-law；https://pmc.ncbi.nlm.nih.gov/articles/PMC8720889/；https://decodethefuture.org/en/benford-law-fraud-detection/；https://artwaste.land/strata/conformity-is-a-choice ｜ 判重五重锁全库 `Benford`/`本福德`/`本福特` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+
+## r1626A · 设定曲线与多元宇宙分析：结论稳健性要枚举全部合理设定并做曲线级联合推断，不是挑一个最有利模型（VI · 2026-12-26 实拉，≥5 独立域一手；全文 `references/r1626A_设定曲线与多元宇宙分析.md`）
+- 独点1：Simonsohn–Simmons–Nelson (2020, Nat Hum Behav 4:1208–1214) 三步：①枚举理论上合理、统计有效、非冗余的设定（控制变量/样本/编码/模型族/子组）②按核心效应排序画设定曲线，下附码谱标出每个设定用的选择 ③对整条曲线做联合检验（sharp null=所有设定下 x 对 y 无效应）；Steegen 等 (2016) 多元宇宙分析专盯数据加工选择（剔除/变换/编码/组合/分箱）→ 数据宇宙→结果宇宙，标出最影响结论的选择
+- 独点2：联合推断三统计量=中位估计 / 预测方向显著占比 / Stouffer 合并 Z；零分布须「在零假设下重抽样整条曲线」（对每个设定施加 null→同一批重抽样重估全部设定→重复→得 null 分布）；观察性且含控制变量用 Freedman–Lane 或残差自助，直接打乱 x（shuffle_x）在共线时失准偏松；方向须事前指定或双尾
+- 独点3：报六件=设定集范围与理论依据 + 曲线图与逐设定表 + 曲线级三统计量/联合 p + 哪个选择解释估计变异（方差分解）+ null 口径与方向 + 边界声明；specr 官方明言 SCA 不会让发现比单次分析更可靠/有效/可推广（只测对分析选择的敏感度，不修混杂/设计缺陷），只报挑过的设定子集=新 p-hacking。与 §r884A 嵌套 CV（选择偏差）、§r842A FDR（多重检验）分工
+- 来源标注（2026-12-26）：https://doi.org/10.1038/s41562-020-0912-z；https://sites.stat.columbia.edu/gelman/research/published/multiverse_published.pdf；https://www.rdocumentation.org/packages/specr/versions/1.0.0；https://r-packages.io/packages/speccurvieR/sca_test；https://www.preprints.org/manuscript/202611.1826/v1 ｜ 判重五重锁全库 `specification curve`/`multiverse`/`设定曲线`/`多元宇宙` 0 命中；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
