@@ -1,7 +1,7 @@
 # 00 · DeepLearning.AI 每日学习规则（两方共学专用 SOP）
 
 > 本规则是共学学习轮（**豆包 / WorkBuddy 两方同守、同一份本体**）每天做 DeepLearning.AI / waytoagi 学习时的**内容侧 SOP**。
-> 入口纪律见 [`00_做前预读_共学三方纪律.md`](00_做前预读_共学三方纪律.md)（开工必读）；信源：deeplearning.ai + waytoagi + 用户投喂的抖音 AI 实操视频（§十）。
+> 入口纪律见 [`00_做前预读_共学三方纪律.md`](00_做前预读_共学三方纪律.md)（开工必读）；信源：deeplearning.ai + waytoagi + 用户投喂的 GitHub 仓库 / 项目主页（§十）。
 > **与「共学三方纪律」的关系**：本规则管「学什么 / 怎么学」；`00_做前预读` 的 §3 / §3.5 / §4（判重、不落地判非清单、重叠 >60% 不写全文）管「流程纪律」。二者并行不冲突——去重 / 不重复产出以 `00_做前预读` 为准，本规则在其之上再加「学习侧」的具体做法。
 > 目标**不是**「学完多少门课」，而是：在不重复学习前提下，让 AI / Agent / Skill 实战能力持续增加。
 
@@ -112,19 +112,19 @@ AI/LLM · Agent · Agent Workflow · Skill · MCP/Tools · Agent Routing · Memo
 
 ---
 
-## 十、抖音 / 短视频 AI 实操内容 = 每日学习固定一类（2026-12-26 用户强制 · 两方同守）
+## 十、GitHub 仓库（AI Agent / Skill 类开源项目）= 每日学习固定一类（2026-12-26 用户强制 · 两方同守）
 
-> 用户原话：「按照规则学习 **这种类型内容必须加入每日学习中**」。
+> 用户原话：「按照规则学习 **这类 gh 仓库必须加入每日学习中**」；同日纠正：「我的意思是**这类 gh 仓库** 不是这类视频」，并给样例 **`hyperresearch.ai` / `github.com/jordan-gibbs/hyperresearch`**——「可以直接去这两处找源码和文档」。
 
-用户投喂的抖音分享链接（`v.douyin.com/…`）或同类短视频 AI 实操内容（模型升级、提示词、工作流、省 token 技巧等），**不是一次性问答，必须按每日学习轮走完全流程**：
+用户投喂 GitHub 仓库链接（`github.com/...`）或项目主页（如 `hyperresearch.ai`）时，**不是一次性问答，必须按每日学习轮走完全流程**：
 
-1. **实拉取料**：`extract_video` 取 `need_asr=true` 口播全文 + `need_frame=true`（fps ≤2）关键帧；屏上文字/数字与口述数字分开记，口述未核实标「口述未核实」。
-2. **实拉证据表**：视频 id / 时长 / 作者 / 画面尺寸 / ASR 要点 / 抽帧要点（时间戳）逐项写进留痕。
+1. **实拉取料（两处都要去）**：GitHub 仓库的 README / docs / skills / src / CHANGELOG，加项目主页的说明文档——直接拉原文（GitHub API `contents` + base64 等），不靠二手转述、不靠视频口播。
+2. **实拉证据表**：仓库元数据（owner/repo、stars、created_at / pushed_at、license、language、topics、HEAD sha）＋ README / docs 关键条款原文 ＋ 关键源码文件（path + sha 前 8 位），逐项写进留痕。
 3. **判重**：按 §一 严格去重，全库 grep 关键串（重叠 >60% 不写全文，只留一行指向）。
-4. **独点**：1–3 条，每条标「提升层 + 来源（视频 id + 时间戳）」。
+4. **独点**：1–3 条，每条标「提升层 + 来源（文件 path + sha / 原文行）」。
 5. **落盘**：十三模块归类 → `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（仓库镜像 `module-memory/<模块码>/MEMORY.md` 同改）；留痕 `memory/co-learn/doubao/<YYYY-MM-DD>/<YYYY-MM-DD>_r<轮号>_<主题>.md`（按全局最大轮号续号）。
 6. **收尾**：与普通学习轮同——四项机检（`skill_gap_audit` / `module_classify --check` / `verify_skill_index` / `two_layer_audit`）+ commit + push + `_toc/变更记录` 记一笔。
-7. **不擅自装**：视频推荐的工具/插件不因推荐就安装（插件本地化优先，见 `00_做前预读_共学三方纪律.md` §五）。
+7. **不擅自装**：仓库给的 `pip install` / 插件 / skill 安装命令不因推荐就执行（插件本地化优先，见 `00_做前预读_共学三方纪律.md` §五）。
 
 ---
 
