@@ -4,3 +4,4 @@
 PY=python3
 python3 -c "import sys" >/dev/null 2>&1 || PY=python
 "$PY" _tools/skill_gap_audit.py || exit 1
+"$PY" _tools/two_layer_audit.py --staged || exit 1
