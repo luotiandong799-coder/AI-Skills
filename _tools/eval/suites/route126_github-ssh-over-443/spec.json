@@ -1,6 +1,6 @@
 {
   "mode": "routing",
-  "max_tokens": 800,
+  "max_tokens": 1600,
   "catalog": [
     {
       "name": "agent-guild",

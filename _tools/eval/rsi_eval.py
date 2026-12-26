@@ -49,7 +49,7 @@ MAX_SKILL_LINES = 500
 MAX_DESC_CHARS = 320
 DESC_SOFT_LIMIT = 260
 AFSS_TRIGGERS = ("适用", "当用户", "当任务", "触发")
-AFSS_NEGATIONS = ("不适用", "不用于", "仅限", "仅用于", "非", "仅")
+AFSS_NEGATIONS = ("不适用", "不用于", "仅限", "仅用于", "仅在", "仅做", "仅对", "排除", "不包括", "不含", "而非", "禁止")
 AFSS_BANNED = ("powerful", "comprehensive", "seamless", "一站式神器", "业界最强")
 VALID_MODULES = ("TI", "DI", "EI", "VI", "RI", "MI", "KI", "CI", "OI", "PI", "SI", "AI", "PDI")
 
@@ -80,17 +80,55 @@ def split_frontmatter(text: str) -> tuple[dict, str]:
             raise ValueError("frontmatter is not a mapping")
     else:
         fm = {}
-        for ln in lines[1:end]:
+        flines = lines[1:end]
+        idx = 0
+        while idx < len(flines):
+            ln = flines[idx]
             m = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", ln)
-            if m:
-                fm[m.group(1)] = m.group(2).strip().strip('"').strip("'")
+            if not m:
+                idx += 1
+                continue
+            key, val = m.group(1), m.group(2).strip()
+            if val in (">-", ">", ">+", "|-", "|", "|+"):
+                block = []
+                idx += 1
+                while idx < len(flines) and (flines[idx].startswith((" ", "\t")) or not flines[idx].strip()):
+                    block.append(flines[idx].strip())
+                    idx += 1
+                sep = " " if val.startswith(">") else "\n"
+                fm[key] = sep.join(x for x in block if x).strip()
+                continue
+            if not val and idx + 1 < len(flines) and re.match(r"^\s+-\s+", flines[idx + 1]):
+                items = []
+                idx += 1
+                while idx < len(flines):
+                    lm = re.match(r"^\s+-\s+(.*)$", flines[idx])
+                    if not lm:
+                        break
+                    items.append(lm.group(1).strip().strip('"').strip("'"))
+                    idx += 1
+                fm[key] = items
+                continue
+            if val.startswith("[") and val.endswith("]"):
+                fm[key] = [x.strip().strip('"').strip("'") for x in val[1:-1].split(",") if x.strip()]
+            else:
+                fm[key] = val.strip('"').strip("'")
+            idx += 1
     body = "\n".join(lines[end + 1:])
     return fm, body
 
 
-def ver_tuple(v: str) -> tuple[int, ...]:
-    parts = re.findall(r"\d+", str(v))
-    return tuple(int(p) for p in parts) if parts else (0,)
+def ver_tuple(v: str) -> tuple[int, int, int, int, tuple]:
+    s = str(v).strip()
+    m = re.match(r"^[vV]?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?", s)
+    if not m:
+        return (0, 0, 0, 1, ())
+    maj, mn, pt = int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0)
+    pre = m.group(4)
+    if not pre:
+        return (maj, mn, pt, 1, ())
+    pre_parts = tuple((0, int(p)) if p.isdigit() else (1, p) for p in pre.split("."))
+    return (maj, mn, pt, 0, pre_parts)
 
 
 def extract_keep_tokens(text: str) -> list[str]:
@@ -128,12 +166,18 @@ def static_check(live_bytes: bytes, cand_bytes: bytes, retention_min: float = 0.
         reasons.append("empty body after frontmatter")
     l_lines = len(live_txt.splitlines())
     c_lines = len(cand_txt.splitlines())
+    l_bytes = len(live_bytes)
+    c_bytes = len(cand_bytes)
     metrics.update({"live_lines": l_lines, "cand_lines": c_lines,
-                    "line_growth": (c_lines - l_lines) / max(1, l_lines)})
+                    "line_growth": (c_lines - l_lines) / max(1, l_lines),
+                    "live_bytes": l_bytes, "cand_bytes": c_bytes,
+                    "byte_growth": (c_bytes - l_bytes) / max(1, l_bytes)})
     if c_lines > MAX_SKILL_LINES:
         reasons.append(f"lines {c_lines} > {MAX_SKILL_LINES}")
-    if c_lines > math.ceil(l_lines * (1.0 + max_growth)) + 1:
+    if c_lines > math.ceil(l_lines * (1.0 + max_growth)):
         reasons.append(f"line growth {metrics['line_growth']:.1%} > {max_growth:.0%}")
+    if c_bytes > math.ceil(l_bytes * (1.0 + max_growth)) + 128:
+        reasons.append(f"byte growth {metrics['byte_growth']:.1%} > {max_growth:.0%} (+128B buffer)")
     if cfm.get("name") != lfm.get("name") or not cfm.get("name"):
         reasons.append(f"name changed or missing: {lfm.get('name')} -> {cfm.get('name')}")
     lv, cv = ver_tuple(str(lfm.get("version", "0"))), ver_tuple(str(cfm.get("version", "0")))
@@ -172,11 +216,27 @@ def static_check(live_bytes: bytes, cand_bytes: bytes, retention_min: float = 0.
     if keep:
         kept = sum(1 for t in keep if t in cand_txt)
         ratio = kept / len(keep)
-        metrics["retention"] = {"kept": kept, "total": len(keep), "ratio": ratio}
+        metrics["retention"] = {"mode": "code_and_path", "kept": kept, "total": len(keep), "ratio": ratio}
         if ratio < retention_min:
             reasons.append(f"content retention {ratio:.1%} < {retention_min:.0%}")
     else:
-        metrics["retention"] = {"kept": 0, "total": 0, "ratio": 1.0}
+        prose_keep = []
+        seen_prose = set()
+        for ln in lbody.splitlines():
+            s = re.sub(r"^[#>*\-\s]+", "", ln).strip()
+            if len(s) >= 10 and s not in seen_prose:
+                seen_prose.add(s)
+                prose_keep.append(s)
+                if len(prose_keep) >= 80:
+                    break
+        if prose_keep:
+            kept = sum(1 for t in prose_keep if t in cbody)
+            ratio = kept / len(prose_keep)
+            metrics["retention"] = {"mode": "prose_lines", "kept": kept, "total": len(prose_keep), "ratio": ratio}
+            if ratio < retention_min:
+                reasons.append(f"prose content retention {ratio:.1%} < {retention_min:.0%}")
+        else:
+            metrics["retention"] = {"mode": "empty", "kept": 0, "total": 0, "ratio": 1.0}
     # 包内脚本语法静态预检在临时隔离副本中执行（见 compile_candidate_scripts）
     return {"pass": not reasons, "reasons": reasons, "warnings": warnings, "metrics": metrics}
 
@@ -223,8 +283,48 @@ def audit_suite(suite_dir: Path) -> dict:
     reasons: list[str] = []
     warns: list[str] = []
     splits: dict[str, list] = {}
-    spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
+    spec_path = suite_dir / "spec.json"
+    if not spec_path.exists():
+        reasons.append("missing spec.json")
+        spec = {}
+    else:
+        try:
+            spec = load_json(spec_path)
+            if not isinstance(spec, dict):
+                reasons.append("spec.json must be a JSON object")
+                spec = {}
+        except Exception as e:
+            reasons.append(f"invalid spec.json: {e}")
+            spec = {}
+    catalog_names: set[str] = set()
+    is_routing = spec.get("mode") == "routing"
+    target_name = None
+    if is_routing:
+        cat = spec.get("catalog")
+        if not isinstance(cat, list) or not cat:
+            reasons.append("routing spec missing non-empty catalog list")
+        else:
+            for idx_c, item in enumerate(cat):
+                if not isinstance(item, dict):
+                    reasons.append(f"catalog[{idx_c}] must be an object")
+                    continue
+                nm = item.get("name")
+                ds = item.get("description")
+                if not isinstance(nm, str) or not nm.strip():
+                    reasons.append(f"catalog[{idx_c}] missing non-empty name")
+                    continue
+                if not isinstance(ds, str) or not ds.strip():
+                    reasons.append(f"catalog[{idx_c}] ({nm}) missing non-empty description")
+                if nm in catalog_names:
+                    reasons.append(f"duplicate catalog skill name: {nm}")
+                catalog_names.add(nm)
+            tm = re.match(r"^route\d*_(.+)$", suite_dir.name)
+            if tm:
+                target_name = tm.group(1)
+                if catalog_names and target_name not in catalog_names:
+                    reasons.append(f"routing target {target_name!r} not found in catalog")
     seen_global_ids: set[str] = set()
+    routing_balance = {"target_pos": 0, "neighbor_neg": 0, "none_neg": 0}
     for sp in SPLITS:
         f = suite_dir / f"{sp}.json"
         if not f.exists():
@@ -256,7 +356,21 @@ def audit_suite(suite_dir: Path) -> dict:
                 reasons.append(f"{sp}/{cid} expected keys {sorted(exp.keys())} != fields {sorted(fields)}")
             if not str(c.get("prompt", "")).strip():
                 reasons.append(f"{sp}/{cid} empty prompt")
+            if is_routing:
+                sel = exp.get("selected")
+                if not isinstance(sel, str) or not sel.strip():
+                    reasons.append(f"{sp}/{cid} routing expected.selected must be non-empty string")
+                elif catalog_names and sel != "none" and sel not in catalog_names:
+                    reasons.append(f"{sp}/{cid} expected.selected {sel!r} not in catalog or 'none'")
+                elif sel == "none":
+                    routing_balance["none_neg"] += 1
+                elif target_name and sel == target_name:
+                    routing_balance["target_pos"] += 1
+                else:
+                    routing_balance["neighbor_neg"] += 1
         splits[sp] = arr
+    if is_routing and routing_balance["none_neg"] == 0:
+        warns.append("routing suite has 0 hard 'none' negative cases (recommend >=10% to guard description over-expansion)")
     max_cross_sim = 0.0
     max_pair = None
     for i, a in enumerate(SPLITS):
@@ -270,9 +384,12 @@ def audit_suite(suite_dir: Path) -> dict:
                         reasons.append(f"cross-split leak {a}/{ca['id']} ~ {b}/{cb['id']} sim={sim:.3f} >= 0.78")
                     elif sim >= 0.62:
                         warns.append(f"high cross-split similarity {a}/{ca['id']} ~ {b}/{cb['id']} sim={sim:.3f}")
-    return {"pass": not reasons, "reasons": reasons, "warnings": warns,
-            "counts": {k: len(v) for k, v in splits.items()},
-            "max_cross_split_jaccard": round(max_cross_sim, 4), "max_pair": max_pair}
+    out = {"pass": not reasons, "reasons": reasons, "warnings": warns,
+           "counts": {k: len(v) for k, v in splits.items()},
+           "max_cross_split_jaccard": round(max_cross_sim, 4), "max_pair": max_pair}
+    if is_routing:
+        out["routing_balance"] = routing_balance
+    return out
 
 
 def norm_val(v, sp: str):
@@ -285,18 +402,32 @@ def norm_val(v, sp: str):
 def run_from_answers(skill_text: str, suite_dir: Path, split: str, model_label: str, answers_path: Path) -> dict:
     spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
     cases = load_json(suite_dir / f"{split}.json")
+    split_sha = sha256_bytes(json.dumps([cases, spec], sort_keys=True, ensure_ascii=False).encode("utf-8"))
     amap = {}
+    emap = {}
     file_models = set()
+    has_model_count = 0
     for ln in answers_path.read_text(encoding="utf-8").splitlines():
         if ln.strip():
             d = json.loads(ln)
             cid = d.get("id")
-            resp = d.get("response", d.get("content"))
+            if not isinstance(cid, str) or not cid.strip():
+                raise ValueError(f"invalid or missing answer id: {cid!r}")
             if cid in amap:
                 raise ValueError(f"duplicate answer id: {cid}")
+            if d.get("split_sha256") and str(d["split_sha256"]) != split_sha:
+                raise ValueError(f"split_sha256 mismatch on answer id {cid}: expected {split_sha}, got {d['split_sha256']}")
+            resp = d["response"] if "response" in d else d.get("content")
+            if resp is not None and not isinstance(resp, str):
+                raise ValueError(f"answer response for {cid} must be string or null, got {type(resp).__name__}")
             amap[cid] = resp
-            if d.get("model"):
-                file_models.add(str(d["model"]))
+            emap[cid] = str(d["error"]) if d.get("error") else None
+            mdl = d.get("model")
+            if mdl is not None and str(mdl).strip():
+                file_models.add(str(mdl).strip())
+                has_model_count += 1
+    if 0 < has_model_count < len(amap):
+        raise ValueError(f"partial missing responder model in answers file ({has_model_count}/{len(amap)} rows specified)")
     if len(file_models) > 1:
         raise ValueError(f"mixed responder models in one answers file: {sorted(file_models)}")
     missing = [c["id"] for c in cases if c["id"] not in amap]
@@ -306,15 +437,24 @@ def run_from_answers(skill_text: str, suite_dir: Path, split: str, model_label: 
     extra = sorted(set(amap) - case_ids)
     if extra:
         raise ValueError(f"unexpected answer ids not in {split}: {extra[:5]} (total {len(extra)})")
-    responder = sorted(file_models)[0] if file_models else (model_label or "external-unspecified")
-    results = [score_case(c, amap[c["id"]], None) for c in cases]
+    if has_model_count == len(amap) and file_models:
+        responder = sorted(file_models)[0]
+        provenance = "self_reported"
+    elif model_label and str(model_label).strip():
+        responder = str(model_label).strip()
+        provenance = "cli_label_fallback"
+    else:
+        raise ValueError("missing responder model in answers file and no --model-label provided")
+    results = [score_case(c, amap[c["id"]], emap[c["id"]]) for c in cases]
     n_pass = sum(1 for r in results if r["pass"])
+    n_err = sum(1 for r in results if r["status"] == "error")
     return {
         "model": responder, "responder_model": responder,
+        "provenance": provenance,
         "transport_model_label": model_label,
         "split": split, "skill_sha256": sha256_bytes(skill_text.encode("utf-8")),
-        "split_sha256": sha256_bytes(json.dumps([cases, spec], sort_keys=True, ensure_ascii=False).encode("utf-8")),
-        "total": len(cases), "passed": n_pass, "errors": 0, "pass_rate": round(n_pass / len(cases), 4),
+        "split_sha256": split_sha,
+        "total": len(cases), "passed": n_pass, "errors": n_err, "pass_rate": round(n_pass / len(cases), 4),
         "tokens": {"prompt": 0, "completion": 0, "total": 0, "note": "external AI answers; token usage unrecorded by provider"},
         "results": results, "from_cache": False, "from_external_answers": True,
         "created_at": dt.datetime.now().isoformat(timespec="seconds"),
@@ -323,9 +463,11 @@ def run_from_answers(skill_text: str, suite_dir: Path, split: str, model_label: 
 
 def score_case(case: dict, raw_text: str | None, transport_error: str | None) -> dict:
     if transport_error is not None:
-        return {"id": case["id"], "status": "error", "pass": False, "error": transport_error, "raw": (raw_text or "")[:600]}
+        return {"id": case["id"], "status": "error", "pass": False, "error": transport_error, "raw": (raw_text if isinstance(raw_text, str) else "")[:600]}
     if raw_text is None:
         return {"id": case["id"], "status": "error", "pass": False, "error": "null response", "raw": ""}
+    if not isinstance(raw_text, str):
+        return {"id": case["id"], "status": "error", "pass": False, "error": f"INVALID_RESPONSE_TYPE: {type(raw_text).__name__}", "raw": str(raw_text)[:600]}
     txt = raw_text.strip()
     txt = re.sub(r"^```(?:json)?\s*", "", txt)
     txt = re.sub(r"\s*```$", "", txt)
@@ -345,7 +487,9 @@ def score_case(case: dict, raw_text: str | None, transport_error: str | None) ->
             mismatches.append(f"missing key {k}")
             continue
         av = obj[k]
-        if isinstance(ev, list) and isinstance(av, list) and k in set_keys:
+        if isinstance(ev, bool) != isinstance(av, bool):
+            ok = False
+        elif isinstance(ev, list) and isinstance(av, list) and k in set_keys:
             n_ev = sorted(json.dumps(x, ensure_ascii=False, sort_keys=True) for x in ev)
             n_av = sorted(json.dumps(x, ensure_ascii=False, sort_keys=True) for x in av)
             ok = n_ev == n_av
@@ -416,12 +560,21 @@ def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 d = json.loads(r.read().decode("utf-8"))
-            msg = d["choices"][0]["message"]
+            choice = d["choices"][0]
+            msg = choice["message"]
+            finish_reason = choice.get("finish_reason")
             content = msg.get("content") or ""
             usage = d.get("usage") or {}
-            return content, {"prompt_tokens": usage.get("prompt_tokens", 0),
-                             "completion_tokens": usage.get("completion_tokens", 0),
-                             "latency_ms": int((time.time() - t0) * 1000)}, None
+            usage_out = {"prompt_tokens": usage.get("prompt_tokens", 0),
+                         "completion_tokens": usage.get("completion_tokens", 0),
+                         "latency_ms": int((time.time() - t0) * 1000),
+                         "finish_reason": finish_reason}
+            if finish_reason == "length":
+                return content, usage_out, f"TRUNCATED: finish_reason=length (max_tokens={max_tokens})"
+            if not isinstance(content, str) or not content.strip():
+                last_err = "EMPTY_RESPONSE"
+            else:
+                return content, usage_out, None
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "ignore")[:300]
             last_err = f"HTTP {e.code}: {detail}"
@@ -443,7 +596,7 @@ def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
     max_tokens = int(spec.get("max_tokens", 1600))
     skill_sha = sha256_bytes(skill_text.encode("utf-8"))
     split_sha = sha256_bytes(json.dumps([cases, spec], sort_keys=True, ensure_ascii=False).encode("utf-8"))
-    cache_key = sha256_bytes(f"{model_id}|{skill_sha}|{split_sha}|{max_tokens}".encode())
+    cache_key = sha256_bytes(f"v2|{model_id}|{skill_sha}|{split_sha}|{max_tokens}".encode())
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_f = CACHE_DIR / f"{cache_key}.json"
     if use_cache and offline_runner is None and cache_f.exists():
@@ -494,6 +647,7 @@ def exact_paired_p_value(wins: int, losses: int) -> float:
 
 def compare_runs(b: dict, c: dict, alpha: float = 0.05, max_lost: int = 0, min_net_gain: int = 1) -> dict:
     reasons: list[str] = []
+    warnings: list[str] = []
     if b.get("model") != c.get("model"):
         reasons.append(f"model mismatch: {b.get('model')} vs {c.get('model')}")
     rb = b.get("responder_model", b.get("model"))
@@ -502,6 +656,12 @@ def compare_runs(b: dict, c: dict, alpha: float = 0.05, max_lost: int = 0, min_n
         reasons.append(f"responder model mismatch (must compare same answering model): {rb} vs {rc_}")
     if b.get("split") != c.get("split"):
         reasons.append(f"split mismatch: {b.get('split')} vs {c.get('split')}")
+    if (b.get("split_sha256") or c.get("split_sha256")) and b.get("split_sha256") != c.get("split_sha256"):
+        reasons.append(f"split_sha256 mismatch: {b.get('split_sha256')} vs {c.get('split_sha256')}")
+    if b.get("max_tokens") is not None and c.get("max_tokens") is not None and b.get("max_tokens") != c.get("max_tokens"):
+        reasons.append(f"max_tokens mismatch: {b.get('max_tokens')} vs {c.get('max_tokens')}")
+    if b.get("skill_sha256") and c.get("skill_sha256") and b.get("skill_sha256") == c.get("skill_sha256"):
+        warnings.append("identical skill_sha256 on baseline and candidate runs")
     bm = {r["id"]: r for r in b["results"]}
     cm = {r["id"]: r for r in c["results"]}
     if set(bm) != set(cm):
@@ -532,7 +692,7 @@ def compare_runs(b: dict, c: dict, alpha: float = 0.05, max_lost: int = 0, min_n
     ct = (c.get("tokens") or {}).get("total", 0)
     cost_ratio = round(ct / bt, 3) if bt else None
     return {
-        "pass": not reasons, "reasons": reasons, "split": b.get("split"),
+        "pass": not reasons, "reasons": reasons, "warnings": warnings, "split": b.get("split"),
         "baseline_pass_rate": b.get("pass_rate"), "candidate_pass_rate": c.get("pass_rate"),
         "wins": wins, "losses": losses, "net_gain": net_gain, "p_value": round(p_val, 5), "alpha": alpha,
         "lost_ids": losses_list, "win_ids": wins_list,
@@ -565,7 +725,7 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     cand_sha = sha256_bytes(cand_bytes)
     live_sha_before = sha256_bytes(live_bytes)
 
-    ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+    ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:19]
     out_dir = LEDGER_DIR / "proposals" / f"{live_dir.name}_{ts}_{cand_sha[:8]}"
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "candidate_SKILL.md").write_bytes(cand_bytes)
@@ -594,6 +754,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     if script_errs:
         report["gates"].append({"stage": "script_compile", "pass": False, "errors": script_errs})
         save_json(out_dir / "metrics.json", report)
+        append_ledger({"ts": report["created_at"], "skill": live_dir.name, "suite": suite_dir.name,
+                       "candidate_sha256": cand_sha, "applied": False, "stage": "script_compile", "pass": False})
         return 2, report
 
     def _run_pair(split_name: str):
@@ -633,31 +795,37 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     report["gates"].append({"stage": "holdout_joint_gate", "pass": h_cmp["pass"], "detail": h_cmp})
     # 过拟合提示：train/val 涨了但 holdout 跌
     if v_c["pass_rate"] > v_b["pass_rate"] and h_c["pass_rate"] < h_b["pass_rate"]:
-        report["gates"].append({"stage": "overfit_guard", "pass": False,
-                               "reason": f"val/train improved ({v_b['pass_rate']}->{v_c['pass_rate']}) but holdout dropped ({h_b['pass_rate']}->{h_c['pass_rate']})"})
+        og_reason = f"overfit_guard: val/train improved ({v_b['pass_rate']}->{v_c['pass_rate']}) but holdout dropped ({h_b['pass_rate']}->{h_c['pass_rate']})"
+        report["gates"].append({"stage": "overfit_guard", "pass": False, "reason": og_reason})
         h_cmp["pass"] = False
+        h_cmp["reasons"].append(og_reason)
     ledger_file = LEDGER_DIR / "runs.jsonl"
     prior_count = 0
     if ledger_file.exists():
         for ln in ledger_file.read_text(encoding="utf-8").splitlines():
             try:
                 e = json.loads(ln)
-                if e.get("skill") == live_dir.name and e.get("stage") == "promote_decision":
-                    prior_count += 1
+                if e.get("stage") == "promote_decision":
+                    if e.get("suite") == suite_dir.name or (not e.get("suite") and e.get("skill") == live_dir.name):
+                        prior_count += 1
             except Exception:
                 pass
-    report["holdout_freshness"] = {"prior_promote_decisions_on_suite": prior_count,
+    report["holdout_freshness"] = {"suite": suite_dir.name, "prior_promote_decisions_on_suite": prior_count,
                                   "warning": "同一 holdout 已用于多次晋升判决，重要新主张建议换新题集复核" if prior_count >= 3 else None}
     save_json(out_dir / "metrics.json", report)
-    append_ledger({"ts": report["created_at"], "skill": live_dir.name, "model": report.get("responder_model", args.model),
-                   "stage": "promote_decision", "pass": h_cmp["pass"],
+    append_ledger({"ts": report["created_at"], "skill": live_dir.name, "suite": suite_dir.name,
+                   "model": report.get("responder_model", args.model),
+                   "live_sha256_before": live_sha_before, "candidate_sha256": cand_sha,
+                   "stage": "promote_decision", "pass": h_cmp["pass"], "applied": False,
                    "baseline_pass_rate": h_b["pass_rate"], "candidate_pass_rate": h_c["pass_rate"],
                    "p_value": h_cmp["p_value"], "lost": h_cmp["losses"], "wins": h_cmp["wins"]})
 
     if not h_cmp["pass"]:
         report["decision"] = f"REJECTED_HOLDOUT: {'; '.join(h_cmp['reasons'])}"
         save_json(out_dir / "metrics.json", report)
-        append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name, "applied": False, "stage": "holdout_gate", "pass": False})
+        append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name,
+                       "suite": suite_dir.name, "candidate_sha256": cand_sha,
+                       "applied": False, "stage": "holdout_gate", "pass": False})
         return 3, report
 
     if not args.apply:
@@ -671,7 +839,7 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         return 4, report
 
     # CAS + preimage + 原子写 + 写后 sha 校验 + 失败回滚
-    pre_dir = PREIMAGE_DIR / f"{live_dir.name}_{ts}"
+    pre_dir = PREIMAGE_DIR / f"{live_dir.name}_{ts}_{cand_sha[:8]}"
     pre_dir.mkdir(parents=True, exist_ok=True)
     preimage = pre_dir / "SKILL.md.orig"
     preimage.write_bytes(live_bytes)
@@ -713,6 +881,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     report["decision"] = "APPLIED (tested exact bytes published, sha256 verified)"
     save_json(out_dir / "metrics.json", report)
     append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name,
+                   "suite": suite_dir.name, "model": report.get("responder_model", args.model),
+                   "live_sha256_before": live_sha_before,
                    "applied": True, "approved_by": args.approve_by, "candidate_sha256": cand_sha,
                    "baseline_pass_rate": h_b["pass_rate"], "candidate_pass_rate": h_c["pass_rate"], "p_value": h_cmp["p_value"]})
     return 0, report
@@ -806,6 +976,8 @@ def self_test() -> int:
         # 用 monkeypatch 把 run_suite_cases 的缓存关掉，且 promote 走隔离文件
         import types
         orig_ledger = globals()["LEDGER_DIR"]
+        orig_cache = globals()["CACHE_DIR"]
+        orig_pre = globals()["PREIMAGE_DIR"]
         globals()["LEDGER_DIR"] = tdp / "ledger"
         globals()["CACHE_DIR"] = tdp / "ledger" / "cache"
         globals()["PREIMAGE_DIR"] = tdp / "ledger" / "preimages"
@@ -820,7 +992,7 @@ def self_test() -> int:
                 return types.SimpleNamespace(**{**base_args, **kw})
 
             # 1) dry-run 候选含 MAGIC_ROUTE → holdout 4->10，6胜0负 p=0.03125，PASS 且不改 live
-            cand.write_bytes((cand_fm + "\nMAGIC_ROUTE\n").encode("utf-8"))
+            cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
             rc, rep = promote(A(), offline_runner=runner_base)
             ck("promote_dry_run_significant_gain_pass_and_untouched", rc == 0 and not rep["applied"] and live.read_bytes() == base_fm.encode(), rep.get("decision", str(rc)))
 
@@ -840,7 +1012,7 @@ def self_test() -> int:
                     return json.dumps({"route": case["expected"]["route"]})
                 return runner_base(skill_text, case)
             # 让候选A仅含半魔法标识
-            cand.write_bytes((cand_fm + "\nTINY_FIX\n").encode("utf-8"))
+            cand.write_bytes((cand_fm + "TINY_FIX\n").encode("utf-8"))
             def runner_tiny2(skill_text, case):
                 cid = case["id"]
                 if "TINY_FIX" in skill_text and cid in ("h4", "h5"):
@@ -852,7 +1024,7 @@ def self_test() -> int:
             ck("promote_rejects_noise_level_gain_p>=alpha", rc == 3, f"rc={rc} gate={detail_str[-500:]} static={rep['static_gate']['reasons']} audit={rep['suite_audit']['reasons']}")
 
             # 4) apply 正例：写入且字节与候选完全一致 + approve_by 强制
-            cand.write_bytes((cand_fm + "\nMAGIC_ROUTE\n").encode("utf-8"))
+            cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
             a_apply = types.SimpleNamespace(**{**A().__dict__, "apply": True})
             rc_noappr, _ = promote(a_apply, offline_runner=runner_base)
             ck("apply_requires_approve_by", rc_noappr == 4 and live.read_bytes() == base_fm.encode())
@@ -878,12 +1050,119 @@ def self_test() -> int:
 
             # 6) 写后异常自动回滚 preimage
             live.write_bytes(base_fm.encode())
-            orig_cap = globals()["CACHE_DIR"]
             globals()["CACHE_DIR"] = tdp / "ledger" / "cache_nocache"
             rc, rep = promote(a_apply, offline_runner=runner_base, _inject_post_write_failure=True)
             ck("rollback_on_post_write_failure", rc == 6 and live.read_bytes() == base_fm.encode() and rep.get("rolled_back"))
+
+            # 7) 回归测试：外部作答 null/error 必须计入 errors 并拒判胜
+            ans_null = tdp / "ans_null.jsonl"
+            ans_null.write_text("\n".join(json.dumps({"id": c["id"], "response": None if i == 0 else json.dumps(c["expected"]), "model": "m1"}) for i, c in enumerate(tcases)) + "\n", encoding="utf-8")
+            rn = run_from_answers(base_fm, suite, "train", "lbl", ans_null)
+            ck("external_null_counts_error", rn["errors"] == 1 and rn["results"][0]["status"] == "error")
+
+            # 8) 回归测试：部分行缺失 model 必须拒收
+            ans_part = tdp / "ans_part.jsonl"
+            ans_part.write_text("\n".join(json.dumps({"id": c["id"], "response": json.dumps(c["expected"]), **({"model": "m1"} if i == 0 else {})}) for i, c in enumerate(tcases)) + "\n", encoding="utf-8")
+            part_rejected = False
+            try:
+                run_from_answers(base_fm, suite, "train", "lbl", ans_part)
+            except ValueError:
+                part_rejected = True
+            ck("external_partial_model_rejected", part_rejected)
+
+            # 9) 回归测试：非字符串 response 必须拒收 + score_case 不抛 AttributeError
+            ans_dict = tdp / "ans_dict.jsonl"
+            ans_dict.write_text("\n".join(json.dumps({"id": c["id"], "response": c["expected"], "model": "m1"}) for c in tcases) + "\n", encoding="utf-8")
+            dict_rejected = False
+            try:
+                run_from_answers(base_fm, suite, "train", "lbl", ans_dict)
+            except ValueError:
+                dict_rejected = True
+            sc_dict = score_case({"id": "x", "expected": {"a": 1}}, {"a": 1}, None)
+            ck("non_string_response_guarded", dict_rejected and sc_dict["status"] == "error")
+
+            # 10) 回归测试：compare_runs 拦截 split_sha256 不一致
+            rb_sha = dict(ra_run, split_sha256="AAA")
+            rc_sha = dict(ra_run, split_sha256="BBB")
+            ck("compare_rejects_split_sha256_mismatch", not compare_runs(rb_sha, rc_sha)["pass"])
+
+            # 11) 回归测试：audit_suite 拦截路由 ghost expected / 无效 catalog
+            rs = tdp / "route_bad"
+            rs.mkdir()
+            save_json(rs / "spec.json", {"mode": "routing", "catalog": [{"name": "a", "description": "desc"}]})
+            save_json(rs / "train.json", [{"id": "t1", "prompt": "alpha", "fields": ["selected"], "expected": {"selected": "ghost"}}])
+            save_json(rs / "val.json", [{"id": "v1", "prompt": "beta", "fields": ["selected"], "expected": {"selected": "a"}}])
+            save_json(rs / "holdout.json", [{"id": "h1", "prompt": "gamma", "fields": ["selected"], "expected": {"selected": "a"}}])
+            ck("audit_suite_rejects_ghost_expected", not audit_suite(rs)["pass"])
+
+            # 12) 回归测试：AFSS 负向边界不再被单字「非/仅」误放行
+            live_no_neg = "---\nname: d\ndescription: 工具。适用：甲。\nversion: 1.0.0\nmodule: VI\nmodules: VI\n---\n# d\n正文。\n"
+            cand_feichang = "---\nname: d\ndescription: 非常强大的工具。适用：甲。\nversion: 1.0.1\nmodule: VI\nmodules: VI\n---\n# d\n正文。\n"
+            ck("afss_negation_blocks_feichang", not static_check(live_no_neg.encode(), cand_feichang.encode())["pass"])
+
+            # 13) 回归测试：字节膨胀与纯文字删光正文均被拦截
+            cand_bloat = cand_fm + ("扩充" * 1000) + "\n"
+            live_prose = "---\nname: d\ndescription: 工具。适用：甲。不适用：乙。\nversion: 1.0.0\nmodule: VI\nmodules: VI\n---\n# d\n" + "\n".join(f"核心规则第{i}条必须严格核验。" for i in range(20)) + "\n"
+            cand_wipe = "---\nname: d\ndescription: 工具。适用：甲。不适用：乙。\nversion: 1.0.1\nmodule: VI\nmodules: VI\n---\n# d\n删光。\n"
+            ck("static_blocks_byte_bloat_and_prose_wipe",
+               (not static_check(base_fm.encode(), cand_bloat.encode())["pass"]) and (not static_check(live_prose.encode(), cand_wipe.encode())["pass"]))
+
+            # 14) 回归测试：score_case 拒绝 bool/int 混淆
+            ck("score_case_rejects_bool_int", not score_case({"id": "b1", "expected": {"ok": True}}, '{"ok": 1}', None)["pass"])
+
+            # 15) 回归测试：ver_tuple 遵循 semver 预发布规则
+            ck("ver_tuple_semver_edges", ver_tuple("1.2") == ver_tuple("1.2.0") and ver_tuple("2.0-beta.1") < ver_tuple("2.0.0") and ver_tuple("1.9") < ver_tuple("1.10"))
+
+            # 16) 回归测试：call_llm 截断(finish_reason=length)与空响应均记 error
+            class _FakeResp:
+                def __init__(self, payload):
+                    self._b = json.dumps(payload).encode("utf-8")
+                def read(self):
+                    return self._b
+                def __enter__(self):
+                    return self
+                def __exit__(self, *a):
+                    return False
+            orig_urlopen = urllib.request.urlopen
+            try:
+                urllib.request.urlopen = lambda req, timeout=90: _FakeResp({"choices": [{"finish_reason": "length", "message": {"content": '{"selected":"wb-max'}}], "usage": {"prompt_tokens": 10, "completion_tokens": 800}})
+                _, u_tr, e_tr = call_llm([], {"id": "m", "url": "http://127.0.0.1", "apiKey": "k"}, 800, retries=0)
+                urllib.request.urlopen = lambda req, timeout=90: _FakeResp({"choices": [{"finish_reason": "stop", "message": {"content": ""}}], "usage": {"prompt_tokens": 10, "completion_tokens": 0}})
+                _, _, e_em = call_llm([], {"id": "m", "url": "http://127.0.0.1", "apiKey": "k"}, 800, retries=0)
+                ck("call_llm_truncation_and_empty_error", bool(e_tr) and "TRUNCATED" in e_tr and u_tr.get("finish_reason") == "length" and e_em == "EMPTY_RESPONSE")
+            finally:
+                urllib.request.urlopen = orig_urlopen
+
+            # 17) 回归测试：无 PyYAML 降级解析器支持折叠标量 >-
+            orig_yaml = globals()["yaml"]
+            globals()["yaml"] = None
+            try:
+                fm_f, _ = split_frontmatter("---\nname: x\ndescription: >-\n  折叠描述。适用：甲。不适用：乙。\nversion: 1.0.0\n---\nbody")
+                ck("yaml_fallback_folded_desc", "折叠描述" in str(fm_f.get("description", "")))
+            finally:
+                globals()["yaml"] = orig_yaml
+
+            # 18) 回归测试：overfit_guard 触发时 decision 非空且含原因
+            cand.write_bytes((cand_fm + "OVERFIT_TEST\n").encode("utf-8"))
+            def runner_overfit(skill_text, case):
+                cid = case["id"]
+                if "OVERFIT_TEST" in skill_text:
+                    if cid.startswith("v"):
+                        return json.dumps({"route": case["expected"]["route"]})
+                    if cid.startswith("h"):
+                        return json.dumps({"route": case["expected"]["route"] if int(cid[1:]) < 3 else "WRONG"})
+                else:
+                    if cid == "v0":
+                        return json.dumps({"route": "WRONG"})
+                return runner_base(skill_text, case)
+            rc_og, rep_og = promote(A(val_max_lost=0), offline_runner=runner_overfit)
+            ck("overfit_guard_populates_reason", rc_og == 3 and "overfit_guard" in str(rep_og.get("decision", "")))
         finally:
             globals()["LEDGER_DIR"] = orig_ledger
+            globals()["CACHE_DIR"] = orig_cache
+            globals()["PREIMAGE_DIR"] = orig_pre
+
+    ck("selftest_restores_globals", globals()["LEDGER_DIR"] == orig_ledger and globals()["CACHE_DIR"] == orig_cache and globals()["PREIMAGE_DIR"] == orig_pre)
 
     ok_all = all(c for _, c, _ in checks)
     for name, ok, info in checks:
@@ -971,13 +1250,14 @@ def main() -> int:
         spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
         skill_txt = Path(args.skill_md).read_bytes().decode("utf-8")
         cases = load_json(suite_dir / f"{args.split}.json")
+        split_sha = sha256_bytes(json.dumps([cases, spec], sort_keys=True, ensure_ascii=False).encode("utf-8"))
         out_p = Path(args.out)
         out_p.parent.mkdir(parents=True, exist_ok=True)
         with open(out_p, "w", encoding="utf-8", newline="\n") as f:
             for c in cases:
                 msgs = build_messages(skill_txt, c, spec)
-                f.write(json.dumps({"id": c["id"], "messages": msgs}, ensure_ascii=False) + "\n")
-        print(json.dumps({"exported": len(cases), "split": args.split, "out": str(out_p), "contains_expected": False}, ensure_ascii=False))
+                f.write(json.dumps({"id": c["id"], "split_sha256": split_sha, "messages": msgs}, ensure_ascii=False) + "\n")
+        print(json.dumps({"exported": len(cases), "split": args.split, "split_sha256": split_sha, "out": str(out_p), "contains_expected": False}, ensure_ascii=False))
         return 0
     if args.cmd == "score-answers":
         skill_txt = Path(args.skill_md).read_bytes().decode("utf-8")

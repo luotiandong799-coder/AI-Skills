@@ -21,9 +21,9 @@
 | 物理隔离 | `train.json`（可看失败改稿）、`val.json`（不劣化闸）、`holdout.json`（一次性判决）；跨 split 4-gram Jaccard ≥0.78 判泄漏 FAIL | `audit_suite` |
 | 改稿禁看 holdout | `feedback` 子命令拒绝导出 holdout 失败详情；改写只允许参考 train/val 诊断 | `feedback` |
 | 统计显著 | holdout 精确双侧配对置换检验 `p < 0.05`（默认 alpha=0.05），净增 ≥1；基线 pass 丢失 `lost ≤ 0` | `compare_runs` |
-| 不完整拒判胜 | 任一侧 run 存在 error（网络/HTTP/超时失败）→ 直接拒判胜；外部作答缺 id/多未知 id/重复 id 直接报错退出 | `compare_runs` / `run_from_answers` |
-| 同作答模型对照 | 基线与候选必须由同一模型作答；JSONL 内 `model` 字段不一致直接拒比，防把不同 AI 混算 | `responder_model` 校验 |
-| 静态+合规闸 | SKILL.md ≤500 行、增幅 ≤20%、CRLF=0、U+FFFD=0、version 递增、name/module/modules 不变、内容 token 保留率 ≥80%；description ≤320 字（AFSS 硬顶，>260 软告警）、无尖括号/营销禁用词、含中文与触发/负向边界（对齐 `skill_gap_audit.py`）；包内 `.py` 在隔离临时副本编译通过 | `static_check` |
+| 不完整拒判胜 | 任一侧 run 存在 error（网络/HTTP/超时/`finish_reason=length` 截断/空响应）→ 直接拒判胜；外部作答 `null`/`error` 计入 `errors`、缺 id/多未知 id/重复 id/非字符串 `response`/`split_sha256` 不符直接拒收；`compare_runs` 校验 `split_sha256` 与 `max_tokens` 一致 | `call_llm` / `run_from_answers` / `compare_runs` |
+| 同作答模型对照 | 基线与候选必须由同一模型作答；JSONL 逐行必填 `"model"`（禁部分行缺失），不一致直接拒比并在账本标 `provenance: self_reported` | `responder_model` 校验 |
+| 静态+合规闸 | SKILL.md ≤500 行、行数与字节增幅均 ≤20%（字节 +128B buffer）、CRLF=0、U+FFFD=0、semver 递增、name/module/modules 不变、代码/路径 token 或纯文字核心行保留率 ≥80%；description ≤320 字（AFSS 硬顶，>260 软告警）、无尖括号/营销禁用词、含中文与明确触发/负向边界（无单字「非/仅」误放行，对齐 `skill_gap_audit.py`）；包内 `.py` 在隔离临时副本编译通过 | `static_check` |
 | 人审 + 原子晋升 | 默认 dry-run 只出 `PROPOSED_PASS`；`--apply` 必须带 `--approve-by`；写前 CAS 校验 live sha256 未被并发改动 → preimage 快照 → `os.replace` 原子写 → 写后 sha 校验失败自动回滚 | `promote` |
 
 ## 3. 命令速查（在 `D:\腾讯AI\skills` 下执行）
@@ -62,9 +62,10 @@ python _tools/eval/rsi_eval.py promote --skill-dir <技能目录> --candidate <�
 
 - 目录：`_tools/eval/suites/<技能或任务名>/{spec.json,train.json,val.json,holdout.json}`。
 - 每题必填 `id / prompt / fields / expected`，且 `set(fields) == set(expected.keys())`。
-- 常规技能正文模式：`spec.json` 写 `{"context_mode": "body_only", "max_tokens": 1600}`（题量建议 train ≥6 / val ≥4 / holdout ≥12；holdout 需至少 6 题净胜空间才能达到 p<0.05，基线 100% 的题海不可能出显著增益）。
-- 路由触发模式：`spec.json` 写 `{"mode": "routing", "max_tokens": 800, "catalog": [{"name":..., "description":...}, ...]}`。`catalog` 是**快照**，候选仅替换自身 name 对应的 description，其余技能保持不变，保证对照干净；必须掺入**负例对照题**（expected 为邻居技能或 `none`）防 description 无限扩权。
-- 建卷后先跑 `audit-suite` 与 train 基线；**不要为了凑 p<0.05 反复改 holdout 题或偷看 holdout 错题改稿**——同一 holdout 晋升判决 ≥3 次引擎自动给出 freshness 告警。
+- 常规技能正文模式：`spec.json` 写 `{"context_mode": "body_only", "max_tokens": 1600}`（题量建议 train ≥6 / val ≥4 / holdout ≥12；**精确双侧检验下 `lost=0` 仍需 ≥6 题净胜才过 `p<0.05`，因此 12 题 holdout 基线 ≥7/12 即数学死锁，建议 ≥24 题**，基线 100% 的题海不可能出显著增益）。
+- 路由触发模式：`spec.json` 写 `{"mode": "routing", "max_tokens": 1600, "catalog": [{"name":..., "description":...}, ...]}`。`catalog` 是**快照**，候选仅替换自身 name 对应的 description，其余技能保持不变，保证对照干净；必须掺入**硬 `none` 负例与近邻负例**（`audit-suite` 会校验 `expected.selected ∈ catalog ∪ {"none"}` 并对 0 条 `none` 负例告警）防 description 无限扩权。
+- 公开仓隐私与盲测红线：GitHub `AI-Skills` 为 **public 仓**——**禁止**在考卷/账本/样例中出现真实个人姓名、路径或凭据；涉及重要主张的最终盲测 holdout 集建议放本地/私有目录（公开仓内的 `holdout.json` 不具备防云端污染隔离性）。
+- 建卷后先跑 `audit-suite` 与 train 基线；**不要为了凑 p<0.05 反复改 holdout 题或偷看 holdout 错题改稿**——同一 `suite` 的 holdout 晋升判决 ≥3 次引擎自动给出 freshness 告警。
 
 ## 5. 晋升后连带动作（缺一即该轮无效）
 

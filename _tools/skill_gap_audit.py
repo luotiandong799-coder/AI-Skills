@@ -38,7 +38,7 @@ NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DESC_LIMIT = 320
 DESC_SOFT_LIMIT = 260
 AFSS_TRIGGERS = ("适用", "当用户", "当任务", "触发")
-AFSS_NEGATIONS = ("不适用", "不用于", "仅限", "仅用于", "非", "仅")
+AFSS_NEGATIONS = ("不适用", "不用于", "仅限", "仅用于", "仅在", "仅做", "仅对", "排除", "不包括", "不含", "而非", "禁止")
 AFSS_BANNED = ("powerful", "comprehensive", "seamless", "一站式神器", "业界最强")
 
 # 十三模块码（与 _tools/module_classify.py 同源）；每个 SKILL.md 必填 module + modules

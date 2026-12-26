@@ -86,13 +86,13 @@ def main():
         crlf = raw.count(b"\r\n")
 
         desc_len, err = None, ""
-        if text.startswith("---\n"):
-            end = text.find("\n---", 4)
-            if end < 0:
+        if text.startswith(("---\n", "---\r\n")):
+            fm_body_m = re.match(r"^---\r?\n(.*?)\r?\n---(?:\r?\n|$)", text, re.S)
+            if not fm_body_m:
                 err = "frontmatter 未闭合"
             else:
                 try:
-                    fm = yaml.safe_load(text[4:end]) or {}
+                    fm = yaml.safe_load(fm_body_m.group(1)) or {}
                     d = fm.get("description")
                     desc_len = len(str(d)) if d else 0
                     if not fm.get("name"):

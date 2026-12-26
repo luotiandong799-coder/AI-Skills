@@ -16,7 +16,7 @@
       "selected"
     ],
     "expected": {
-      "selected": "none"
+      "selected": "powershell-windows-cli"
     }
   },
   {
@@ -86,7 +86,7 @@
       "selected"
     ],
     "expected": {
-      "selected": "none"
+      "selected": "powershell-windows-cli"
     }
   },
   {
