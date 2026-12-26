@@ -13,7 +13,7 @@
   - 原位索引行：## <KB 完整标题>（原文已下沉 references/knowledge-base.md）  —— 括号/书名号自动配平
   - description >1024：截到 ≤990 字符的顿号/逗号/句号边界 + 指向句；全文另存正文末节「触发词与适用场景（全量）」
 """
-import io, os, re, sys
+import glob, io, os, re, sys
 
 ROOT = r"D:\腾讯AI\skills"
 TARGET = 470
@@ -89,6 +89,16 @@ for rel in files:
     kb_p = os.path.join(kb_dir, "knowledge-base.md")
     kb = io.open(kb_p, encoding="utf-8").read() if os.path.isfile(kb_p) else ""
     kb_heads = [l for l in kb.split("\n") if re.match(r"^##\s", l)]
+    # [r1620B-fix] 两层索引改造后，老节正文已搬到 references/kb/*.md，主文件只剩分片索引。
+    # 去重集必须把分片里的节标题一并纳入，否则同一节会被重复下沉一份。分片是 append-only 归档，只读标题不读正文。
+    kb_parts_dir = os.path.join(kb_dir, "kb")
+    if os.path.isdir(kb_parts_dir):
+        for _fp in sorted(glob.glob(os.path.join(kb_parts_dir, "*.md"))):
+            try:
+                kb_heads.extend(l for l in io.open(_fp, encoding="utf-8").read().split("\n")
+                                if re.match(r"^##\s", l))
+            except OSError:
+                pass
 
     # 切节（跳过围栏）
     fence = False; secs = []; start = None

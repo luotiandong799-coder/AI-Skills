@@ -3,7 +3,7 @@
 """批量索引下沉：对「小节数量本身超过行数预算」的文件，把连续下沉节合并成批量索引行。
 用法：python batch_sink.py --files "rel,rel" [--apply] [--per 40] [--target 470]
 """
-import io, os, re, sys
+import glob, io, os, re, sys
 
 ROOT = r"D:\腾讯AI\skills"
 APPLY = "--apply" in sys.argv
@@ -44,6 +44,16 @@ for rel in files:
     kb_p = os.path.join(os.path.dirname(p), "references", "knowledge-base.md")
     kb = io.open(kb_p, encoding="utf-8").read() if os.path.isfile(kb_p) else ""
     kb_heads = set(l.strip() for l in kb.split("\n") if re.match(r"^##\s", l))
+    # [r1620B-fix] 两层索引改造后，老节正文已搬到 references/kb/*.md，主文件只剩分片索引。
+    # 去重集必须把分片里的节标题一并纳入，否则同一节会被重复下沉一份。分片是 append-only 归档，只读标题不读正文。
+    kb_parts_dir = os.path.join(os.path.dirname(p), "references", "kb")
+    if os.path.isdir(kb_parts_dir):
+        for _fp in sorted(glob.glob(os.path.join(kb_parts_dir, "*.md"))):
+            try:
+                kb_heads |= set(l.strip() for l in io.open(_fp, encoding="utf-8").read().split("\n")
+                                if re.match(r"^##\s", l))
+            except OSError:
+                pass
 
     fence = False; secs = []; start = None
     for i, l in enumerate(body):
