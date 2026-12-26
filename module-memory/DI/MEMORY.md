@@ -183,3 +183,7 @@
 - ｜2026-12-26｜meta/di-decision-tradeoff v1.49.0（r1621A）｜纽科姆问题中支配原则与条件概率期望效用冲突的本质是「次优行动与好状态相关却不因果促进它」，功效 efficacy 与吉兆 auspiciousness 分离，预测完全准确也不改两盒的支配关系｜证据：SEP Decision Causal 2026 春版逐字＋PhilSci Archive Poellinger；落 references/r1621A_因果与证据决策理论.md → SKILL §r1621A-1
 - ｜2026-12-26｜meta/di-decision-tradeoff v1.49.0（r1621A）｜CDT 用虚拟条件句概率 EU(A)=ΣP(A>Si)U(A&Si) 或 do-干预，EDT 用条件概率 P(Si|A)；Gibbard–Harper 分 V（吉兆）与 U（功效），Skyrms K-expectation/Lewis 依赖假设为等价替代；抛硬币式选项虚拟条件句概率可不归一｜证据：SEP §2.2/§2.3 逐字；落同上 ref
 - ｜2026-12-26｜meta/di-decision-tradeoff v1.49.0（r1621A）｜Eells 搔痒辩护靠内省信念/欲望 screen off 行动与预测使 EDT 也选两盒，但须主体知道生成机制；CDT 区分「事前培养一盒倾向可能理性」与「处境给定后两盒仍理性」的条件理性，Egan 决策不稳定与 Ahmed 确定性反驳仍开放｜证据：SEP §2.5＋PhilSci Archive；落同上 ref
+
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.50.0（r1623A）｜Acerbi 可接受风险谱 φ∈L¹([0,1]) 须 φ≥0、在 P&L 分位 p 上递减、∫₀¹φ=1，度量 M_φ(X)=−∫₀¹F_X←(p)φ(p)dp 相干；递减性即次可加性来源，离散版三条件同构｜证据：arXiv:cond-mat/0107190 逐字＋Gzyl&Mayoral A15-1_982002.pdf；落 references/r1623A_谱风险度量.md → SKILL §r1623A-1
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.50.0（r1623A）｜ES(α) 只是平尾特例 φ=(1/α)1{0≤p≤α}；VaR 单分位尖峰既非可积递减谱也不次可加（双债 95% VaR 0+0=0 vs 组合 35%）；谱度量额外律不变＋共单调可加，失真度量相干 ⟺ 失真函数凹｜证据：Wikipedia Coherent risk measure（Artzner 1999）＋A15-1_982002.pdf；落同上 ref
+- ｜2026-12-26｜meta/di-decision-tradeoff v1.50.0（r1623A）｜相干性代价：SRM 与 Gollier–Pratt 风险脆弱性互斥，根源同为次可加性，背景风险增加反而持续提高风险资产配置；监管资本口径与个体风险偏好口径不可共用同一 φ｜证据：J. Banking & Finance S0378426618300268 官方摘要逐字＋S0377221713002099；落同上 ref

@@ -289,3 +289,7 @@
 - ｜2026-12-26｜meta/agent-evolution v2.43.0（r1621B）｜CFR 在信息集上按对手到达概率 π_{−i} 加权瞬时反事实遗憾，使全局遗憾可分解为局部遗憾和 O(|I_i|√(T|A|))；误用自身到达概率会重复计数并破坏 telescoping｜证据：Zinkevich NIPS 2007 / Neller&Lanchot 讲义 / Kuhnle 讲义 / zuti666/CFR 逐字；落 references/r1621B_反事实遗憾最小化.md → SKILL §r1621B-1
 - ｜2026-12-26｜meta/agent-evolution v2.43.0（r1621B）｜收敛的是按自身到达概率 π_i 加权累计的平均策略，不是高度震荡的当前策略；二人零和用 NashConv=Σ[BR−avg]、exploitability=NashConv/2 验收，平均遗憾→0 即 O(1/√T)；CFR+ 截断负遗憾、MCCFR 采样扩规模｜证据：同上三域逐字；落同上 ref
 - ｜2026-12-26｜meta/agent-evolution v2.43.0（r1621B）｜验收锚点 RPS 均匀值 0、Kuhn Poker P1 解析值 −1/18（12 信息集，20k 迭代 exploitability 0.00163263）；报四件=信息集划分、到达概率权重方向、当前/平均分离、exploitability 与博弈值双验收；与 r1601C 自博弈分工｜证据：zuti666/CFR + Gettysburg PDF 逐字；落同上 ref
+
+- ｜2026-12-26｜meta/agent-evolution v2.44.0（r1623B）｜ACO 先验启发 η 与后验信息素 τ 双信息构造：`p_ij^k=[τ_ij]^α[η_ij]^β/Σ[τ_il]^α[η_il]^β`；正反馈累积强化好解、负反馈蒸发 `τ(t+1)=(1−ρ)τ(t)+Δτ(t)` 防停滞，daemon actions 承担局部搜索等集中动作；蚂蚁数经验 m=n｜证据：cs.unibo.it ACO.pdf＋UT Knoxville Lecture-13.pdf 逐字；落 references/r1623B_蚁群系统与ACS.md → SKILL §r1623B-1
+- ｜2026-12-26｜meta/agent-evolution v2.44.0（r1623B）｜ACS 三改造：伪随机比例转移 q≤q₀（常 0.9）利用/探索、全局更新只作用于迄今全局最优蚂蚁、构造期局部更新 `τ=ρτ+(1−ρ)τ₀`（ρ≈0.9）保下界逼探索；MMAS 显式设 [τ_min,τ_max]，candidate list 控转移开销｜证据：IEEE TEVC 1997 1(1):53-66＋科普中国审核蚁群系统页逐字；落同上 ref
+- ｜2026-12-26｜meta/agent-evolution v2.44.0（r1623B）｜各 ACO 变体统一为更新解集合 S_upd 选择（AS=本轮全部、IB=迭代最优、ACS/MMAS=迄今全局最优）；落地报四件=构造图与 η、S_upd 与 α/β/ρ/q₀、蒸发/下界与 daemon、与 NEAT/CMA-ES/MAP-Elites/自博弈分工；前提=单元数足够大、不保证最优｜证据：Univ. Auckland CompSci760 ACO 讲义逐字；落同上 ref

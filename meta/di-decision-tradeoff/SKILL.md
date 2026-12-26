@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.49.0
+version: 1.50.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -297,3 +297,9 @@ version: 1.49.0
 - 独点2：Stalnaker / Gibbard–Harper 分野：CDT 用虚拟条件句概率 `EU(A)=∑i P(A>Si)U(A&Si)`（`A>Si`＝若做 A 则 Si 成立），预测先于行动故 `P(A>Si)=P(Si)`，与支配原则一致；EDT 用条件概率 `P(Si|A)`。Gibbard–Harper 将 V（news-value/auspiciousness）与 U（efficacy）分开；Skyrms K-expectation、Lewis 依赖假设给出等价替代。边界：抛硬币类选项虚拟条件句概率可能不归一。
 - 独点3：Eells「搔痒辩护」以内省信念/欲望作共同原因 screen off 行动与预测（`P(E|C&S)=P(E|C)`）使 EDT 也推出两盒，但要求主体知道生成机制；Horwich/Sobel 反驳「结论对不等于理由对」。CDT 区分「事前培养一盒倾向可能理性」与「处境已定后两盒仍理性」（条件理性），留有 Egan 决策不稳定性与 Ahmed 确定性反驳等开放问题。落地：行动与好状态仅相关非因果 promote 时按 `do(A)`/虚拟条件句算效用，决策日志拆「事前准备」与「处境给定后行动」两栏。
 - 来源标注（2026-12-26）：https://plato.sydney.edu.au/archives/spr2026/entries/decision-causal ；https://seop.illc.uva.nl/entries/decision-causal/ ；https://philsci-archive.pitt.edu/9880/4/newcomb_in_ckps.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1623A-1 · 谱风险度量 Spectral Risk Measures：用递减风险谱给尾部各分位加权，相干性的代价是失去风险脆弱性（DI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1623A_谱风险度量.md`）
+- 独点1：Acerbi（arXiv:cond-mat/0107190，2001-07-10；JBF 26(7) 2002）定义可接受风险谱 `φ∈L¹([0,1])` 须 `φ≥0`、在 P&L 分位 `p` 上递减、`∫₀¹φ=1`，度量 `M_φ(X)=−∫₀¹F_X←(p)φ(p)dp` 即相干（单调/次可加/正齐次/平移不变）；离散版三条件同构，递减性正是次可加性来源。
+- 独点2：`ES(α)` 只是平尾特例 `φ(p)=(1/α)1{0≤p≤α}`；VaR 把权重压在单一分位既非可积递减谱又不满足次可加（Artzner 1999 双债 95% VaR 0+0=0 vs 组合 35%）。谱度量额外具备律不变性与共单调可加性；失真度量相干 ⟺ 失真函数凹，此时生成的度量是谱度量（Gzyl & Mayoral）。
+- 独点3：相干性的代价——SRM 与 Gollier–Pratt 风险脆弱性互斥，根源同为次可加性：加入背景风险后 SRM 决策者反而持续增加风险资产配置（JBF S0378426618300268）。⇒ 监管资本口径与个体风险偏好口径不可共用同一个 φ；落地报四件=分位约定与 φ 三条件校验、φ 具体形式、相干性与脆弱性边界、经验分位估计与用途声明。与 r1554A Γ 鲁棒优化/r1615A IGDT/r1459B Ellsberg 分工。
+- 来源标注（2026-12-26）：https://arxiv.org/html/cond-mat/0107190 ；https://aefin.es/wp-content/uploads/2019/02/A15-1_982002.pdf ；https://sciencedirect.com/science/article/pii/S0378426618300268 ；https://en.wikipedia.org/wiki/Coherent_risk_measure ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

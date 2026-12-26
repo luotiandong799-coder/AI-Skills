@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.80.0
+version: 1.81.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -486,15 +486,15 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## r1589B · 正文已下沉（全文见 `references/r1589B_隐马尔可夫模型.md` 与 `references/knowledge-base.md` §r1589B；零丢失，保留路由不掉链）
 
-## r1602C · 组合预测 Forecast combination：多模型线性加权往往比选出的单一最优模型更稳，等权平均是难被超越的基准（PDI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1602C_组合预测.md`）
-- 独点1：Bates & Granger (1969)：两预测线性组合可降低误差方差；一般形式 ŷ=Σ w_i f_i，权重可由等权、逆误差方差（Bates–Granger）、OLS 回归（Granger–Ramanathan）或 BIC/AIC 模型平均给出
-- 独点2：M3/M4 等实证显示简单等权平均常胜过复杂加权：估计权重本身引入方差与过拟合，权重须按滚动原点重估并做误差相关性检查
-- 独点3：落地判据：组合前先确认成员模型的误差不完全相关且覆盖不同失效模式；组合后按 r1563C 滚动原点重放评估，并与 r1536C BMA 分工——这里管点预测加权，BMA 管模型后验不确定性
-- 来源标注（2026-12-23）：https://www.sciencedirect.com/science/article/pii/S0098135424003193；https://www.sciencedirect.com/science/article/pii/S0165011415002389/pdfft?md5=d68ebd9a9e388a2abf7a52435e7d1a31&pid=1-s2.0-S0165011415002389-main.pdf；https://www.sciencedirect.com/science/article/pii/S0016706114001906/pdfft?md5=cd22e53a62db581b679af9466b067a46&pid=1-s2.0-S0016706114001906-main.pdf；https://www.sciencedirect.com/science/article/pii/S037722179800277X ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
-
-## r1615C-1 · 正文已下沉（全文见 `references/r1615C_AR筛分自助.md` 与 `references/knowledge-base.md` §r1615C-1；零丢失，保留路由不掉链）
+## r1602C · 正文已下沉（全文见 `references/kb/002.md` 与 `references/knowledge-base.md` §r1602C；零丢失，保留路由不掉链）
 ## r1621C-1 · Lomb–Scargle 周期图：非均匀采样下的周期检测与虚警门槛（PDI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1621C_LombScargle周期图.md`）
 - 独点1：Lomb 1976 / Scargle 1982 在每个频率独立做正弦最小二乘拟合 `y(ω)=a cos(ωx)+b sin(ωx)+c`（Zechmeister–Kürster 2009 广义形式含权重与 floating mean），得 Fourier-like 功率谱。Astropy 默认 Ruiz-Antolin & Townsend 高精度，Press & Rybicki `fast` 用 extirpolation+FFT 达 O[N log M] 但牺牲精度（可出负功率）。单位：Astropy cycles/unit time，SciPy 角频率 rad/s 且须显式 `floating_mean=True`。
 - 独点2：基线 B 定峰宽 `df=1/(B·samples_per_peak)`（默认 5），默认最高频 `nyquist_factor×(N/2B)`（默认 5×）；不规则采样下 Nyquist 概念不直接适用，可检出远高于平均 Nyquist 的频率（RR Lyrae 例 0.41 天），网格过粗会整峰漏检；振幅归一化在 `ω<2π/(x_max−x_min)` 下发散。
 - 独点3：**最高峰**无闭式解析虚警概率：`bootstrap` 最准但需约 `10/Pfalse` 次周期图，`baluev` 为默认极值统计上界，`davies` 大虚警率失准，`naive` 不可用。三条硬边界=虚警绑定观测时刻与网格、只检「无周期」零假设、不回答最高峰是否真峰（强混叠尤甚）；相关噪声下保证失效。报四件=观测时刻与频率网格、floating mean/权重、虚警方法与 nboot、混叠与峰显著性分离；与 r902C 小波/r892C STL/r1615C AR-sieve 分工。
 - 来源标注（2026-12-26）：https://astropy.readthedocs.io/en/latest/timeseries/lombscargle.html ；https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.lombscargle.html ；https://arxiv.org/pdf/1703.09824 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1623C-1 · 动态模式分解 DMD 与精确 DMD：Koopman 线性谱近似的四步算法与外推边界（PDI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1623C_动态模式分解DMD.md`）
+- 独点1：Schmid & Sesterhenn 拟合 `x_{k+1}≈A x_k`，Rowley 接 Koopman 算子 `Kg(u)=g(N(u))`（非线性流在可观测量上线性）；Tu et al. 2014（arXiv:1312.0041，J. Comput. Dyn. 1(2):391–421）重定义为最小二乘最小范数算子 `A=X′X⁺` 的特征分解并推广非序列数据、连 ERA/LIM。精确 DMD 四步：截断 SVD `X≈U_rΣ_rV_rᵀ` → `Ã=U_rᵀX′V_rΣ_r⁻¹` → `ÃW=WΛ` → 模态 `Φ=X′V_rΣ_r⁻¹W`；`λ` 给频率 `arg(λ)/Δt` 与增长/衰减率 `ln|λ|/Δt`，`q≫M` 时对 `q` 线性。
+- 独点2：四大陷阱＝秩过高拟合噪声生伪特征值/过低合并模态（看奇异值谱）；`x_M` 不在先前张成空间则 Tu 定理 2 失效；噪声同时进 `X` 与 `X′` 属 errors-in-variables，普通最小二乘主要偏在衰减率（须 TDMD/forward-backward/SPDMD，DMD 非后向稳定、误差依赖 `κ₂(X)`）；常值分量是 `λ=1` 模态须显式去均值，未激发模态找不到。
+- 独点3：外推与插值不是一回事——Lu & Tartakovsky（DOI 10.1137/19M1259948）显示 DMD 无迭代高效但部分场景 POD 更准，非线性占优时**可观测量选择**决定 Koopman 近似质量。预测变体：Hankel 嵌入＋TDMD＋SPDMD 生成时间协变量（arXiv:2506.01212）、HW-DMD 高阶 VAR＋遗忘因子＋在线日更（广州地铁 159 站 arXiv:2101.00466）。报四件=快照排列与去均值、秩 `r` 截点、噪声变体、滚动原点外推误差与 POD/ARIMA 基线；与 r1621C-1 Lomb–Scargle（单序列非均匀周期检测与虚警）分工。
+- 来源标注（2026-12-26）：https://arxiv.org/abs/1312.0041 ；https://algorithm.tamnd.com/dynamic-mode-decomposition ；https://www.arxiv.org/pdf/2506.01212 ；https://www.arxiv.org/pdf/2101.00466 ；http://maeresearch.ucsd.edu/tartakovsky/Papers/lu-2020-prediction.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
