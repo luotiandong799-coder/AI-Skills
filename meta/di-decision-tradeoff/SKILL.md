@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.51.0
+version: 1.52.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -311,3 +311,9 @@ version: 1.51.0
 - 独点2：原版不先定权重，每次交换即一条可审计的价值判断；MetricGate 式 `Δv_ref=−r·Δv_j` / `V_a=Σ_j r_j·v_aj` 只是可加性成立时的加权近似，直接套权重会退化成加权矩阵并丢掉可审计性；与 AHP/TOPSIS/ELECTRE 先定权再打分分工——even swaps 靠消除缩小表，专治“需要解释为什么赢”的小表（采购/选址/招聘/供应商短名单）。
 - 独点3：行为边界＝路径依赖（交换顺序不同结果可不同、偏差沿路径累积）+ 测量尺效应（全用成本计价→pricing path 偏向低成本；解药是避免用差异大的维度当公共尺，并用另一参考路径复算）；前提＝偏好可补偿、判断自洽、小表、线性尺（难表达边际递减）；硬约束不能进交换列；群体中防策略性表达。落地四件＝后果表、逐次交换日志、支配/无关消除理由、换锚定目标或换顺序的敏感性复核。
 - 来源标注（2026-12-26）：https://cmapspublic3.ihmc.us/rid=1M8N9SH8Y-10JZWNX-19VX/Even%20Swaps.pdf ；https://doi.org/10.1007/978-3-642-57311-8_1 ；https://sa2015.iiasa.ac.at/wp-content/uploads/2015/09/Howard-Raiffa-Session_Hamalainen.pdf ；https://metricgate.com/docs/even-swaps-tradeoff-analysis/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1627A-1 · 价值导向思维 Value-Focused Thinking：先定「想要什么」再由目标造方案，WITI 把手段目标与根本目标分开（DI · 2026-12-26 实拉，≥5 独立域一手；全文 `references/r1627A_价值导向思维VFT.md`）
+- 独点1：Keeney (1992, Harvard University Press) 反「以方案为中心」——方案先上桌，目标被方案反向限定；VFT 先列价值→目标→再由目标生成备选。目标须写成「决策情境＋对象＋偏好方向」三要素；根本目标＝本情境下为其本身被看重的终点，手段目标＝因有助达成别目标才重要（同一目标跨情境可换类）。
+- 独点2：操作＝列初始目标（愿望清单/问题与不足/方案反推/后果）→ **WITI 检验**（问「这为什么重要」：答案指向另一条目标即手段目标，答「它本身就是我们要的」即到顶）→ 建 means-ends objective network（向上问 why、向下问 how）→ 逐条根本目标单独问「只满足它能造出什么方案」；VFT 只产 objectives→alternatives 表、不评分选优（评分交给 even swaps / 加权矩阵 / AHP 等）。
+- 独点3：证据边界——目标清单天然不全（「完整性挑战」可追回，有重复研究支持）、目标提示能扩展方案数量但存相反结果、means-ends 区分仅规范性无单独实证、「决策更优」无强证据、agent 直接执行仅 1 项研究提示谨慎；故只承诺「目标更全、标准先于方案、来源可追溯」，不承诺决策更优。落地四件＝三要素目标清单＋完整性挑战、WITI 判定与目标网络、目标→方案表（标注来源、声明不评分）、缺口与边界声明。
+- 来源标注（2026-12-26）：https://aisel.aisnet.org/cgi/viewcontent.cgi?article=1816&context=amcis2006 ；https://aisel.aisnet.org/cgi/viewcontent.cgi?article=1009&context=sighci2004 ；https://thinking-framework-skills.productonpurpose.com/library/objectives-first-alternative-generation ；https://bizomat.ai/reados/publications/outcome-first-projects-by-the-numbers/ends-means-and-the-value-at-stake ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

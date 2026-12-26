@@ -16,3 +16,5 @@
 ## r1623A-1 · 谱风险度量 Spectral Risk Measures：递减风险谱给尾部各分位加权与相干性代价（正文见 `references/r1623A_谱风险度量.md`；零丢失，保留路由不掉链）
 
 ## r1625A-1 · 等值互换 Even Swaps（正文见 `references/r1625A_等值互换.md`；零丢失，保留路由不掉链）
+
+## r1627A-1 · 价值导向思维 Value-Focused Thinking（正文见 `references/r1627A_价值导向思维VFT.md`；零丢失，保留路由不掉链）

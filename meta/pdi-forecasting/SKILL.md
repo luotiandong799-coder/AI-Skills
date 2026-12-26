@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD/Hawkes）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.82.0
+version: 1.83.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -468,16 +468,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★独点2·RV 口径与扩展谱系**：有日内数据时 `RV=Σr_{t,k}²` 须二次抽样/realized kernels/pre-averaging 抗微观结构噪声；仅日终时 `r_t²` 噪声高，OHLC Parkinson/Garman–Klass/Rogers–Satchell 更有效。扩展三轴：跳跃分解 HAR-RV-CJ/J（双幂变差拆连续 C 与跳跃 J，连续更持久；欧洲国债实证跳跃项显著、公告前短波反馈更强）、杠杆/半方差 SHAR/LHAR（坏波动受 VIX 影响大于好波动）、四次矩 HARQ/HARQ-F/J（日系数随 `√RQ` 变吸收测量误差；另有 bipower CHAR/CHARQ）。1/5/22 是经验默认值，系数跨制度漂移需滚动重估，OLS 标准误低估不确定性应用 HAC。
 - **★独点3·分工与四件判据**：与 §r815C GARCH（日收益直接建模条件方差，需数值优化）、§r1412C 分位数回归/§r864B conformal（区间）、§r1537C BOCPD（变点）、§r1489M BSTS（状态空间反事实）正交——本条管高频已实现波动的多跨度线性级联点预测，是波动率预测标准基准与 VaR/ES、期权定价输入。报 HAR-RV 写四件（RV 估计口径与抗噪、跨度窗口与依据、log/√ 变换与扩展项、HAC/稳健标准误与样本外评价）。判重五重锁「HAR-RV/已实现波动/Corsi」0 专节，四态=增，豆包自留地 0 落地。触发词：HAR-RV、heterogeneous autoregressive、realized volatility、Corsi 2009、volatility cascade、HAR-RV-CJ、HARQ、SHAR、bipower variation、approximate long memory。
 
-## §r1561C · 信号检测论 SDT：把敏感度与反应偏误分开、给预警判准定标（PDI · 2026-12-23 实拉，MetricGate SDT/d'c 双页 + Computational Psychiatry 2021 + ScienceDirect Response Bias + 百度/科普中国 ≥5 独立域一手；全文 `references/r1561C_信号检测论SDT.md`）
-- **★独点1·d′ 与 c 正交分解**：等方差高斯 SN/N 证据重叠→击中 H/漏报 M/误报 F/正确拒斥 CR 四格；`d′=z(H)−z(F)`（0 机遇、1 中等、≥2 强）、`c=−½[z(H)+z(F)]`（<0 宽松、>0 保守）、`lnβ=c·d′`、`c′=c/d′`。★高命中率若以大量误报换来不等于表现好；H=1 或 F=0 时 z 发散须四格 +0.5 对数线性校正；等方差存疑改无参数 A′(0.5–1)/B″(−1–1)。
-- **★独点2·理想观察者判据与 ROC**：给定 d′ 只有一个判准位置最大化奖励，`c_opt` 由先验概率与奖惩结构共同决定（先验偏斜/奖励不对称均使 c_opt 偏离中点）；ROC 同 d′ 上 β 变化只是沿曲线移动，AUC 汇总全部判准辨别力。→ 阈值不能只按命中率定，须先写清先验与漏报/误报代价。最易误判处=分布偏移伪装成判准偏移（命中与误报同向变化时可能分布本身漂移）。
-- **★独点3·分工与报告四件**：与 §r766C 事件级预警评估（持续区间评分）分工——本条管单点二元判定的敏感度/判准分离；与 §r790C pinball/§r706B Brier（概率校准）分工；与 §r808C CUSUM/§r1538A SPC 互补（那些产连续统计量，SDT 设判准并验辨别力）。报告四件=H/F/M/CR 与校正、d′/c(或 A′/B″)与样本量、先验与代价/理想观察者对照、判准跨时段稳定性。判重五重锁「信号检测论/SDT/d′判准」0 专节，四态=增，豆包自留地 0 落地。触发词：signal detection theory、SDT、d-prime、criterion c、beta、A'、B''、ROC、ideal observer、response bias。
-
-## r1563C · 滚动原点评估与时间交叉验证：按部署方式重放历史才测得出真误差（PDI · 2026-12-23 实拉，Alan Turing Institute TEA + CRAN greybox + Hyndman 博客 + tidyecology + kamingfung + cloudmash ≥6 独立域一手；全文 `references/r1563C_滚动原点评估与时间交叉验证.md`）
-- **★独点1·四组旋钮必须与部署对齐**：Tashman (2000) 把固定起点 `fixed origin` 与滚动起点 `rolling origin` 分开；滚动原点每次前移原点、只用当时可得数据重放，配置四组旋钮＝①原点步长（按生产发报节奏，如每周一发报则每周一原点）、②训练窗口（expanding 递增 vs sliding 定长，漂移时后者适应快但丢历史）、③重校准 recalibration（每原点重训）vs 更新 updating（只喂新观测不改系数）、④holdout 恒定 vs 非恒定（小样本无余量时可用递减视界），另有数据延迟 `gap`（`TimeSeriesSplit(gap=…)`）。逐字："the refit schedule in the evaluation must match the one planned for deployment or the errors do not describe the deployed system"；至少覆盖一个完整季节周期。判据报回测先写四件（原点与跨度、窗口、重训节奏、gap）。
-- **★独点2·预处理泄漏只在原点内部重做才防住**：时间切分只防「切分泄漏」；"Scaling, smoothing, decomposition, feature selection or tuning done on the whole series before splitting, or features summarising a period not yet over at the forecast time, still let future information in." Hewamalage et al. 实证某模型仅因全序列拟合分解就胜过随机游走最优预测；整表切特征时若用 `d.index ≤ origin` 而非 `d.target_time ≤ origin` 会把尚未观测的目标当特征，合成周序列上低估误差 14–21%；打乱 5 折在该序列把 8 周 ahead 误差压低 20%，而滚动原点高 10%；全记录平滑在 year 30 原点给 year 31 权重 0.077–0.219、原点之后合计 0.36–0.44，诚实回测应弃用平滑器。滚动原点 MASE/RMSSE 缩放因子可跨全训练集重算（Hyndman：只影响缩放因子不进入预测，不构成预测泄漏）。判据：所有依赖响应的步骤（缩放/平滑/分解/特征选择/调参）必须在原点内重做，并留最后一段 untouched holdout 防「回测上调 50 组选最优」。
-- **★独点3·误差相关性与检验边界**：相邻原点共享大部分训练数据、多步视界测试期重叠 ⇒ 误差自相关："an average over hundreds of origins is less precise than the count suggests, and the spread across origins is not a confidence interval"；比较模型须用 Diebold–Mariano 等面向序列相关误差的检验；误差按视界 h 分列画曲线并报 naive / seasonal-naive 基线，跨序列用 MASE 或业务加权；局限＝只测历史条件表现，新资费/换传感器/结构突变无法预见。例外：纯自回归平稳序列且误差无剩余自相关时 Bergmeir et al. 证明普通 k 折有效，短序列可依此提效。与 §r762C 回测防过拟合（purge/embargo/CPCV/PBO）、§r766C 事件型预警评测（区间评分协议）、§r1536C BMA/M-open 分工——本条管**时间序列预测的原点重放设计与泄漏/相关性边界**。报评估写四件（原点与重训节奏、原点内重做预处理与 gap、按视界分列+基线、序列相关检验与覆盖时段）。判重五重锁「滚动原点/rolling origin/时间交叉验证」全库 0 专节，四态＝增，豆包自留地 0 落地。触发词：rolling-origin evaluation、time-series cross-validation、backtest、Tashman 2000、expanding/sliding window、recalibration vs updating、gap、data leakage、Diebold-Mariano、MASE/RMSSE、TimeSeriesSplit、Darts historical_forecasts。
-
+## §r1561C · 正文已下沉（全文见 `references/r1561C_信号检测论SDT.md` 与 `references/knowledge-base.md` §r1561C；零丢失，保留路由不掉链）
+## r1563C · 正文已下沉（全文见 `references/r1563C_滚动原点评估与时间交叉验证.md` 与 `references/knowledge-base.md` §r1563C；零丢失，保留路由不掉链）
 ## r1576A · LOESS / LOWESS 局部加权回归：每个预测点只用邻近窗口加权拟合低阶多项式，带宽与权重核决定平滑与非平稳跟踪（PDI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1576A_LOESS.md`）
 - 独点1：Cleveland LOWESS/LOESS：对每个目标 x0 取邻域，用 tricube 权重 w(d)=max(0,1−(|d|/h)^3)^3 与距离成反比加权拟合局部线性/二次模型，只取 x0 处拟合值
 - 独点2：带宽 h 是核心偏见—方差旋钮：h 小紧跟突变但易过拟合噪声，h 大平滑稳定但滞后于结构变化；稳健迭代（bisquare 降权离群）可防尖峰带偏曲线
@@ -498,3 +490,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - 独点2：估计用 MLE；验收用时间重标度残差 `ξᵢ=∫_{t₀}^{tᵢ}λ̂(t)dt`——模型正确则 `{ξᵢ}` 为单位速率 Poisson、`θᵢ=ξᵢ−ξᵢ₋₁` iid `Exp(1)`，跑 LM 自相关（1–20 阶）+ KS 双检。实证（众筹 210,907 项目、508,812 个日窗）：三种核 LM/KS 通过率全 >91%（5% 水平双过 >90%），幂律核 BIC 最低，分支比 0.7–0.9 → 内生占 70–90%；窄窗低估 n（前 24h 估计更高、约 90%）。无形状假设用 MISD 非参数 + super-thinning 检验（模型对则残差为齐次 Poisson）。
 - 独点3：预测与预警：平稳期计数期望 `μT/(1−n)`；`n` 抬升＝系统更自激/不稳，`n→1` 报近临界与宽区间、不用平稳均值；时变 `μ(t),η(t)` 用带潜分支结构的 EM（东京证交所 27 股 2020-03 千余点过程：大市值更吃外生新闻、相互激发弱）。聚合粒度改参数含义（恐袭例按日衰减≈48 天、按月≈2.7 个月；日/月 BIC 不可横比；含自激发 BIC 低于 Poisson 基线，计数预测用模拟+随机森林）。报四件＝窗口/聚合与同戳处理、核族与形式、n/CI+LM/KS、外生占比 1−n 与区制。
 - 来源标注（2026-12-26）：https://pmc.ncbi.nlm.nih.gov/articles/PMC12191576/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC8700746/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC10378437/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC8009418/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC11023603/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1627C-1 · 回声状态网络 ESN：随机固定递归储层把序列投到高维，只训线性读出；谱半径<1 保回声状态与消退记忆（PDI · 2026-12-26 实拉，≥6 独立域一手；全文 `references/r1627C_回声状态网络ESN.md`）
+- 独点1：Jaeger 2001 GMD Report 148：`x(t)=f(W_in u(t)+W x(t−1))`、`y=W_out x(t)`；W_in/W 随机生成后固定，只训练读出（线性/岭回归/伪逆）故免 BPTT、训练极快；ESP＝状态渐近不依赖初值只由输入历史决定，谱半径 ρ(W)<1 为充分条件（最大奇异值<1 更强），等价消退记忆（Boyd & Chua 1985）。
+- 独点2：调参四件＝储层规模 N、谱半径（近 1 记忆长但易不稳）、输入缩放、稀疏度/平均度（另泄漏率/偏置/ridge λ）；做法＝训练段教师强制、warm-up 丢掉初态、预测段自回归；与 LSM 合称储备池计算，后扩物理/忆阻器/光子/量子储层（QRC）与深/并行/残差 ESN、Jacobian 模式剪枝（DMP）。
+- 独点3：Next-generation RC（Gauthier 等 2021 Nat Commun 12:1–8）＝非线性向量自回归 NVAR（滞后非线性特征+线性读出），参数更少更可解释且优于传统 RC；边界＝储层随机性致性能方差大（必报多种子分布）、消退记忆使长程依赖弱、大 N 过参数化、小样本/在线/混沌（Mackey-Glass 等）才是主场。落地四件＝结构参数+多种子分布、滚动原点切分与是否自回归、至少 AR/线性+naive 基线同信息集、长记忆退化与随机性幅度边界声明。
+- 来源标注（2026-12-26）：https://baike.baidu.com/item/ESN/13333241 ；https://www.jiqizhixin.com/graph/technologies/83eb3f4e-63fc-4ec5-896e-c7b818690f7a ；https://www.alphaxiv.org/abs/2504.11757v1 ；https://pattern.swarma.org/paper/d35f02fa-55f2-11ef-a555-0242ac17000c ；https://dl.ccf.org.cn/institude/institudeDetail?id=6431360696059904 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

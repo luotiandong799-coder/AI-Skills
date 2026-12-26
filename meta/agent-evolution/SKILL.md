@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.45.0
+version: 2.46.0
 description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
 license: MIT
 metadata:
@@ -467,16 +467,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点2·`T²` 补偿与容量依赖**：`L=(1−α)CE(y,p_s(1))+αT²D_KL(p_t(T)‖p_s(T))`，软梯度约随 `1/T²` 缩小故乘 `T²` 保持软硬权重稳定；MNIST 2×800 学生硬标签 146 错→`T=20` 蒸馏 74 错（教师 67），10 模型语音 ensemble 61.1% 蒸进单模型 60.8% / WER 10.7%。温度非越高越好（30 单元/层时 T=2.5–4 最优），ATD 用教师熵判样本难度做逐样本动态温度；知识载体含响应型/特征型（FitNets 提示+适配器）/关系型，训练含离线/在线/自蒸馏。
 - **★独点3·边界与四件判据**：教师错误关联会被一并继承，师生输出空间不兼容需变换，能力差距过大需助理模型。与 §r1491B 投机解码（推理期无损加速）、§r1537B 模型合并（零训练权重算术）、§r1489L LoRA（低秩旁路）、§r1534B TTT（测试时改参数）正交。报蒸馏写四件（教师构成与迁移集、T 与 `T²` 及 α、知识载体层级、仅硬标签同架构学生与教师双基线）。判重五重锁「知识蒸馏」0 专节，四态=增，豆包自留地 0 落地。触发词：knowledge distillation、dark knowledge、soft targets、temperature softmax、T²、logit matching、FitNets、ATD、DistilBERT、teacher-student。
 
-## §r1561B · 机器遗忘 Machine Unlearning：从已训练模型中可验证地移除数据影响（AI · 2026-12-23 实拉，arXiv:2611.06519 IDSISA + Inferensys SISA + IJERT/IOSR 综述 + 中文词条 ≥5 独立域一手；全文 `references/r1561B_机器遗忘.md`）
-- **★独点1·精确/近似/认证三档与 SISA 四步**：精确要求 `P(U(A(D),D_f,D_r)) ≡ P(A(D_r))`；★物理删磁盘记录 ≠ 机器遗忘（θ* 未变）。SISA = Sharded(不相交分片 4–16 且边界不可变)+Isolated(无跨片梯度/参数同步=影响爆炸半径边界)+Sliced(片内时间切片+每片边界 checkpoint)+Aggregated(投票/平均)；删除只重训目标片受影响 slice 起，成本 O(1/k)，代价是推理延迟 ∝k 与 `O(shards×slices)` 存储。
-- **★独点2·近似路线与认证边界**：NegGrad/梯度反转、影响函数（非凸深网二次近似不可靠）、蒸馏(SCRUB)、参数剪枝、DP 噪声（须训练时预装）；★弱成员推断攻击高估隐私保护，改用逐样本强攻击后多方法暴露更高泄漏。IDSISA 用影响分数把易删样本集中至少数片（2–4/10 vs 8–9）并以未受影响片蒸馏补效用；**删除保证只来自重训、蒸馏是另行量化近似**（期望 ε_cert≤0.015），跨片蒸馏引入依赖，连续删除须依赖闭包级联重训。
-- **★独点3·分工与四件判据**：与 §r764A EWC（顺序学习防旧任务遗忘=保留）方向相反，与 §r1537B 模型合并正交；报「做了遗忘」写四件（exact/approximate/certified 档位与保证口径、分片/影响/蒸馏机制、强逐样本成员推断与从零重训金标准对照、连续删除闭包与延迟/存储代价）。判重五重锁「机器遗忘/Machine Unlearning」0 专节，四态=增，豆包自留地 0 落地。触发词：machine unlearning、SISA、certified deletion、影响函数、NegGrad、SCRUB、成员推断攻击、IDSISA、GDPR Art.17。
-
-## r1563B · 镜像下降与在线凸优化：让约束几何决定自适应步子（AI · 2026-12-23 实拉，MIT 6.6720 L18 + Wisconsin CS726 L25 + JMLR 2022 Fang et al. + MetricGate + codeboy.site ≥5 独立域一手；全文 `references/r1563B_镜像下降与在线凸优化.md`）
-- **★独点1·势函数决定几何，不是欧氏投影**：OCO 每轮先选 `x_t∈K` 再见凸损失 `f_t`，与事后最好固定点比次线性遗憾 `R_T=Σf_t(x_t)−min_xΣf_t(x)`。取对范数 `‖·‖` 1-强凸的距离生成函数 ψ，Bregman 散度 `D_ψ(x,y)=ψ(x)−ψ(y)−⟨∇ψ(y),x−y⟩`（不对称、参数顺序不可换），OMD 更新 `x_{t+1}=argmin_{x∈K}{η⟨g_t,x⟩+D_ψ(x,x_t)}`（等价镜像空间 `∇ψ(x̃_{t+1})=∇ψ(x_t)−ηg_t` 后 Bregman 投影）。ψ=½‖x‖²₂ 恢复投影在线梯度下降；单纯形负熵 `ψ(x)=Σx_j log x_j` → KL → 乘法/指数梯度 `x_{t+1,j}∝x_{t,j}exp(−ηg_{t,j})`，配 ℓ∞ 梯度得 `O(G√(T log d))` 遗憾，维数依赖由直径降为 `log d`。势函数须与域匹配（负熵零坐标梯度发散，从相对内部初始化）；强凸范数与梯度对偶范数须配套（ℓ1 强凸配 ℓ∞ 梯度），不能无依据换更小上界。
-- **★独点2·三点恒等式给遗憾界，求解成本另计**：最优性条件配 Bregman 三点恒等式得 `η⟨g_t,x_t−u⟩ ≤ D_ψ(u,x_t)−D_ψ(u,x_{t+1})+η⟨g_t,x_t−x_{t+1}⟩−D_ψ(x_{t+1},x_t)`；强凸 `D_ψ(x_{t+1},x_t)≥(α/2)‖x_{t+1}−x_t‖²` 与 Hölder/配方控制尾项，求和望远镜消去得 `R_T(u) ≤ D_ψ(u,x_1)/η + (η/(2α))Σ‖g_t‖²_*`，`D_ψ≤B, ‖g_t‖_*≤G` 时取 `η=√(2αB/(G²T))` 得 `G√(2BT/α)`；平均迭代 `x̄_T` 常比末迭代更稳。显式 d 维只需 O(d) 状态与基本运算，但 `∇ψ(x_t)` 求值与 Bregman 子问题求解**无统一常数次保证**，近似解误差须进遗憾分析。
-- **★独点3·动态学习率下 OMD 可线性遗憾，与 DA/FTRL 分界**：JMLR 2022（Fang, Harvey, Portella, Friedlander）证明固定学习率下 OMD 与对偶平均 DA 保证相近，但**动态学习率 `η_t∝1/√t` + 无界 Bregman 散度（单纯形上 KL 无界）时 OMD 可遭线性遗憾**（专家建议问题反例）；经典 `O(√T)` 界依赖「已知时域」或「全域 Bregman 散度有界」，而 `sup_z D_ψ(z,x_1)` 有界并不够；修法是 **stabilization（稳定化 OMD）**，之后与 DA 得同一抽象遗憾界。OMD 与 FTRL/DA 常导出相似更新，但 OMD 绕当前点做 Bregman 近端步、FTRL 重解累计线性化+正则目标，公式相近≠同一定义。与 §r717A 探索-利用门（bandit/UCB/Thompson 的目标分叉）、§r1490B Hedge/MWU（专家加权多数）、§r1485C CMA-ES（无梯度黑盒）分工——本条管**带约束几何的在线一阶自适应更新及其失效条件**。报 OMD 写四件（势函数与域/强凸范数配对、步长与时域是否已知、Bregman 散度有界性或是否稳定化、平均迭代与子问题求解成本）。判重五重锁「镜像下降/Mirror Descent/Bregman 投影/在线凸优化」全库 0 专节（FTRL 仅 r717A 参考链接顺带提及），四态＝增，豆包自留地 0 落地。触发词：mirror descent、OMD、Bregman divergence、distance-generating function、three-point identity、exponentiated gradient、negative entropy、multiplicative weights、regret bound、dual averaging、stabilization、FTRL、online convex optimization。
-
+## §r1561B · 正文已下沉（全文见 `references/r1561B_机器遗忘.md` 与 `references/knowledge-base.md` §r1561B；零丢失，保留路由不掉链）
+## r1563B · 正文已下沉（全文见 `references/r1563B_镜像下降与在线凸优化.md` 与 `references/knowledge-base.md` §r1563B；零丢失，保留路由不掉链）
 ## r1575A · 模拟退火：以 Metropolis 概率接受劣解跳出局部极值，用温度调度把探索逐步收敛为贪婪（AI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1575A_模拟退火.md`）
 - 独点1：Kirkpatrick 等把固体退火映射到组合优化：目标差 ΔE≤0 必接受，ΔE>0 以 exp(−ΔE/T) 概率接受，温度高时近似随机游走、趋零时退化为局部搜索
 - 独点2：温度调度决定成败：指数/几何降温 T_{k+1}=αT_k（0<α<1）常用，降太快冻结在劣局部、降太慢浪费预算；同温下需足够 Markov 链长度
@@ -498,3 +490,9 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - 独点2：工程参数＝平滑 `v̂_t=α·ŵ_t+(1−α)·v̂_{t−1}`（0.4≤α≤0.9，防离散概率 0/1 锁死）；`N=c·k`（节点型 cn、c=5–10；边型 cn²）、ρ≈0.01（n≥100）或 ln(n)/n（n<100）；连续 d=5 轮 γ 不变即停。伯努利族用于组合（max-cut/TSP 例 ρ=0.01、α=0.7、N=10n²），高斯族用于连续；RL 策略搜索＝动作概率作伯努利，迷宫例 N=1000、ρ=0.03、α=0.7，5–10 轮到达目标，不需 Q 值反向传播。
 - 独点3：在模型基 RL 中只当动作序列规划器（PETS/PlaNet；N 500–1000、精英约 10%、迭代 5–10、视界 5–30），MPC 只执行首动并以平移均值暖启动；与 MPPI 分界＝CEM 硬截断等权精英、MPPI 以 `exp(−cost/λ)` 软加权全体；三边界＝样本随视界×维度涨、方差早坍缩（设下界如 `sigma≥1e-3`）、优化器钻学习模型误差（远数据动作加惩罚）；CEM 是通用无导数优化器、非 RL 算法，与 CMA-ES/ACO/SA/BO/MAP-Elites 分工。落地报四件＝分布族、ρ/N、α/停 d、方差下界与对照组。
 - 来源标注（2026-12-26）：https://web.mit.edu/6.454/www/www_fall_2003/gew/CEtutorial.pdf ；https://www.sciencedirect.com/science/chapter/handbook/pii/B9780444538598000035 ；https://robotics.growbotics.ai/zh-Hant/glossary/terms/cross-entropy-method ；https://walkinglabs.github.io/hands-on-world-models/chapters/03-data-and-first-model/04-mpc-and-cem.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1627B-1 · FunSearch：预训练 LLM 当程序变异算子＋系统评估器，在函数空间做岛屿进化搜索（AI · 2026-12-26 实拉，≥6 独立域一手；全文 `references/r1627B_FunSearch程序进化搜索.md`）
+- 独点1：Romera-Paredes 等 Nature 625(7995):468–475（2024，在线 2023-12-14，DOI 10.1038/s41586-023-06924-6）：搜「生成解的程序」而非「解本身」（search in function space）；组件＝问题骨架+种子程序、程序数据库、best-shot 提示让 LLM 改写、自动评估器筛错入池、岛屿模型保多样防早熟、异步并行扩规模；评估器把 LLM 幻觉挡在循环外。
+- 独点2：成果＝cap set 问题新构造（有限维与渐近均超已知最好）、online bin packing 新启发式改进常用基线、附录另报 corners 与 Shannon capacity；代码可读可部署；基于 Codey/PaLM 2，需数百万次采样与数天搜索。
+- 独点3：反证/边界＝Herrmann & Pallez（arXiv:2510.27353）指生成的装箱启发式仍不透明、可被更简双参数法取代，「可解释」需验证；arXiv:2407.10873 基准显示纯 LLM 10 万次查询仍不及 500 次查询的极简 (1+1)-EPS、复杂种群法无通吃。前提＝便宜确定难刷分的自动评估器。落地四件＝可评估目标与骨架、程序库/岛屿/提示规则、评估预算+基线复现、机制解释与简化消融（说不清只报实测提升并标泛化边界）。
+- 来源标注（2026-12-26）：https://www.nature.com/articles/s41586-023-06924-6 ；https://doi.org/10.1038/s41586-023-06924-6 ；https://libportal.bupt.edu.cn/a/zuixinggao/2024/0409/4564.html ；https://www.arxiv.org/pdf/2510.27353 ；https://alphaxiv.org/overview/2407.10873v1 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
