@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
 module: VI
 modules: VI,EI
-version: 1.80.0
+version: 1.81.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -485,14 +485,16 @@ version: 1.80.0
 - 独点3：两阶段纯化是关键陷阱：配对总分本身由含偏题构成，须先剔除标记题再重算总分复检；统计标记还须内容专家实质审查才可删题
 - 来源标注（2026-12-23）：https://psy.fenxapp.com/?p=36526/；https://metricgate.com/blogs/zh-tw/dif-mantel-haenszel-logistic-r；https://quantsworld.com/fields/psychometrics/differential-item-functioning ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1593C · Cronbach α 与 τ 等价：α 是 τ 等价假设下的内部一致性下界，非「量表同质」的充分证明（VI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1593C_Cronbach.md`）
-- 独点1：Cronbach (1951) α 在本质 τ 等价（各题真实分数差恒定）时等于信度；违反 τ 等价时只是真信度的下界，可能被高相关误差或题数膨胀虚高
-- 独点2：与 ω 的分工：单因子载荷平均 >0.7、载荷差异 <0.2、单维且无相关误差时 α≈ω 可沿用；否则优先 ω/ω_h/GLB，二分题用 KR-20（α 的特例）
-- 独点3：非正态与有序 Likert 下 ordinal α 基于多分序协方差通常更贴近；报 α 须同报题数、维度结构、载荷跨度与 ω 对照，单报「α>0.7」不构成效度或信度合格证明
-- 来源标注（2026-12-23）：https://pmc.ncbi.nlm.nih.gov/articles/PMC5965544/；https://pmc.ncbi.nlm.nih.gov/articles/PMC4880791/；https://pmc.ncbi.nlm.nih.gov/articles/PMC9806521/；https://pmc.ncbi.nlm.nih.gov/articles/PMC8451020/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## 正文下沉 r1593C（见 `references/r1593C_Cronbach.md` 与 `references/kb/003.md`，零丢失）
 
 ## r1619A · 概化理论 G 理论：误差按决策类型切分为相对/绝对两方差，G 研究估面、D 研究优化设计（VI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1619A_概化理论.md`）
 - 独点1：以全域分数替代真分数，ANOVA 拆出对象主效应、侧面主效应（评分者严格度/题难度/场合）与对象×侧面交互；排序类相对决策只把含对象交互计入 σ²_rel，同向系统偏差不影响排名
 - 独点2：达标类绝对决策须把侧面主效应一并计入 σ²_abs，故 Φ≤G；Eρ²=σ²_p/(σ²_p+σ²_rel) 用于排序、Φ=σ²_p/(σ²_p+σ²_abs) 用于及格/认证，绝对决策 SEM 更宽；ICC/α/Kappa 是 G 系数特例
 - 独点3：G 研究估方差分量→D 研究改侧面水平数与固定/随机在纸上预测新设计信度，无需重收数据；人×案例交互占大头则扩案例优于加评分者，嵌套误当交叉会估错分量
 - 来源标注（2026-12-26）：https://www.bohrium.com/sciencepedia/feynman/keyword/generalizability_theory；https://researchlife.vercel.app/generaliability%20theory；http://www.chxh.cn/OLDXH/822.html；https://baike.baidu.com/item/G%E7%90%86%E8%AE%BA；http://cgrs.szlib.com/Qk/Paper/214409 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1622A · HTMT 与 Fornell–Larcker：区分效度须证「构念可区分」，FL 准则在 PLS 下常漏检（VI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1622A_HTMT与区分效度.md`）
+- 独点1：Fornell–Larcker（√AVE_i > r_ij）与交叉载荷在方差基 SEM（PLS/GSCA）下缺敏感性（Rönkkö & Evermann 2013），与一致估计并用时缺特异性（Voorhees et al. 2016）；Henseler, Ringle & Sarstedt (2015) 蒙特卡洛证二者常漏检区分效度缺失。HTMT 只需观测变量相关矩阵，不必先跑 EFA/CFA：`HTMT_ij = mean|r_heterotrait| / √(mean|r_monotrait,i| · mean|r_monotrait,j|)`，单指标构念的 monotrait 均值取 1
+- 独点2：判定两路——阈值 HTMT 明显小于 1，0.85 为保守界（概念相近构念可放宽至 0.90）；推断用 bootstrap（常 5000 次）95% CI 上界 <1 或 <0.85/0.90，Franke & Sarstedt (2019) 支持单侧检验。仅报点估计、不报 CI 属不完整
+- 独点3：HTMT 假设 τ 等价，载荷异质且潜变量相关接近 1 时向上偏；改用 HTMT2（算术均值换几何均值，对 congeneric 测量为潜变量相关的一致估计、通常略小于 HTMT），但要求所有观测相关为正。与 §r1593C（α/ω 信度）、§r1248A（测量不变性）、§r1619A（G 理论）分工：本条判「两构念是否可区分」，非信度/跨群等值
+- 来源标注（2026-12-26）：https://www.henseler.com/htmt.html；https://pdfs.semanticscholar.org/1618/66b5f929d7734ed75fff1850e0a101d95b14.pdf；https://getmypls.com/methods/discriminant-validity-and-htmt.html；https://chatsrs.com/blog/apa-validity-report；https://doi.org/10.1007/s11747-014-0403-8 ｜ 判重五重锁全库 `HTMT`/`Fornell` 2 命中均为 r1248A 判重词面、0 专节；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。

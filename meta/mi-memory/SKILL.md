@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
-version: 1.10.0
+version: 1.11.0
 module: MI
 modules: MI,AI
 ---
@@ -483,11 +483,7 @@ modules: MI,AI
 - 独点3：落地边界：顺序性材料收益最大，需先有稳定熟悉路线与前期训练；它绕开而非扩容工作记忆，迁入长期记忆后仍需复习维持
 - 来源标注（2026-12-23）：https://www.kepuchina.cn/more/202103/t20210311_2972783.shtml；https://www.peopleapp.com/rmharticle/30021427889；https://pmc.ncbi.nlm.nih.gov/articles/PMC7929507/pdf/abc7606.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
 
-## r1582B · 情节未来思考 EFT：想象未来与回忆过去共用建构性情景模拟系统，靠拆解并重组旧记忆细节生成新场景（MI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1582B_情节未来思考.md`）
-- 独点1：Schacter & Addis 建构—情景—模拟假说：回忆与想象共享默认模式核心网络（海马、内侧颞叶、后扣带/压后皮质、前额叶），未来模拟因需重组细节而激活更强
-- 独点2：海马提供空间场景框架（scene construction），语义记忆作支架固定细节（semantic scaffolding）；海马损伤者既难回忆具体过去，也难想象连贯未来
-- 独点3：落地：面向未来的规划与前瞻记忆依赖可调用的具体情景素材；素材贫乏或过度抽象时，模拟会变空泛，应显式补具体场景细节而非只列目标
-- 来源标注（2026-12-23）：https://www.memlab.psychol.cam.ac.uk/pubs/Thom2013%20Psychologist.pdf；https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2127；https://oecs.mit.edu/assets/underlay/50fc547d7dfae4058e9e8a9ddca2dacd5beeb4381f9e61cc4eb5db5359f81c8f.pdf；https://jps.ecnu.edu.cn/CN/PDF/9666 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## 正文下沉 r1582B（见 `references/r1582B_情节未来思考.md` 与 `references/kb/010.md`，零丢失）
 
 ## r1595C · 语义启动（MI · 2026-12-23 实拉；正文已下沉 `references/r1595C_语义启动.md`，零丢失，本行仅留路由）
 
@@ -496,3 +492,9 @@ modules: MI,AI
 - 独点2：split perception / 内隐记忆残留局部熟悉溢出 / 格式熟悉多机制可并存；先天盲人有典型既视感、84% 含听觉模态，直接否证需视觉通路时差的光学延迟说
 - 独点3：流行率约 2/3–97%、青年期达峰后下降；偶发属健康冲突监控，高频伴记忆空白/不适（`déjà vécu`）才需临床评估；记忆系统应把「高熟悉低语境」标为低置信待核验而非写入事实库
 - 来源标注（2026-12-26）：https://www.sciencedirect.com/science/article/pii/S138824571100561X；https://www.sciencedirect.com/science/article/abs/pii/S0301051118300917；https://www.sciencedirect.com/science/article/abs/pii/S0079742110530020；https://sciencedirect.com/topics/neuroscience/deja-vu；https://www.sciencedirect.com/science/article/pii/S0278262606001242；https://kepuchina.cn/wiki/faq/202004/t20200403_1220035.shtml ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1622C · 谷歌效应 Google effect：记住的是「去哪取」而非「是什么」，可访问性预期决定内部编码投入（MI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1622C_谷歌效应.md`）
+- 独点1：Sparrow, Liu & Wegner (2011, Science 333:776–778) 四项研究：难题后科技词（Google/屏幕）在修正 Stroop 中反应变慢，说明知识问题启动了计算机；预期未来可访问时「内容本身回忆率下降、访问位置回忆增强」——"The Internet has become a primary form of external or transactive memory, where information is stored collectively outside ourselves"
+- 独点2：记忆分配由「可获取性预期」调节：被告知录入句子会被删除者比被告知会保存者记得更好；同一文件夹实验中被试对保存位置的记忆优于句子内容。⇒ 外部存储的可靠性与可检索性直接决定内部编码投入，目录只存路径/检索式、不存内容
+- 独点3：与 §r763A 交互记忆系统（「谁懂什么」社会性外脑）分工：谷歌效应是个体—非社会外部存储器的记忆外包，存「存放路径」而非「谁负责」；agent 落地须区分「索引/路径可信」与「内容必然可取回」，对高价值或不可重取内容强制内化或本地落盘，禁止把「查得到」当「记得住」。「数字失忆症」系卡巴斯基 2015 未同行评审调查造词，勿与谷歌效应混用
+- 来源标注（2026-12-26）：https://agris.fao.org/search/fr/records/65df053f0f3e94b9e5d42323；https://news.sciencenet.cn/sbhtmlnews/2011/8/247242.html；https://www.wikiwand.com/zh/%E8%B0%B7%E6%AD%8C%E6%95%88%E5%BA%94；https://doi.org/10.1126/science.1207745 ｜ 判重五重锁全库 `谷歌效应`/`Google effect`/`Sparrow` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。

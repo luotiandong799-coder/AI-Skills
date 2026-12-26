@@ -280,3 +280,6 @@
 - ｜2026-12-26｜agent/agent-guild（待 WB bump）｜记忆衰减须拆两个正交因子：ρ 按类型答「多旧」、υ^u 按「已呈现但未被采纳」次数答「还有没有用」；只留 ρ 时「从没人需要的」与「只是还年轻」衰减速度完全相同｜证据：api.github.com/repos/RxAi-Aus/amp/contents/PROTOCOL.md §4.4/§4.4b 实拉 127,698B SHA1 A24EFA75E53A；落 §r1620A 独点1
 - ｜2026-12-26｜agent/agent-guild（待 WB bump）｜记忆索引须分两层：顶层只放区域指针（实测 216B）、区域详情按需加载从不预载；另设未索引登记簿约 30s 重建，保证「新记忆永不隐形」且编译失败由下一次自修｜证据：同仓 INDEX.md 216B / not_indexed.md 236B / weights.json 50B 顶层清单实测；落 §r1620A 独点2
 - ｜2026-12-26｜agent/agent-guild（待 WB bump）｜结构化标题即索引时正则即协议：打错一字符静默破索引，故只许抄模板不即兴；配套「本地缓存永不授权写入、写前查 live 远端去重」与「索引只归确定性脚本、agent 不编辑索引」｜证据：PROTOCOL.md §2 标题节 + scripts/secret-scan.mjs 实拉；落 §r1620A 独点3
+- ｜2026-12-26｜meta/mi-memory v1.11.0（r1622C）｜谷歌效应四实验：难题启动计算机相关词，预期未来可访问时内容回忆率下降而访问位置回忆增强，互联网成为首要外部/交互记忆｜证据：Sparrow Liu & Wegner 2011 Science 333:776–778（https://agris.fao.org/search/fr/records/65df053f0f3e94b9e5d42323）等 4 域逐字；落 §r1622C 独点1 / refs/r1622C_谷歌效应.md
+- ｜2026-12-26｜meta/mi-memory v1.11.0（r1622C）｜内部编码投入由「可获取性预期」调节而非信息量：被告知会删除者记得更好，文件夹实验中位置记忆优于内容记忆；目录只存路径不存内容｜证据：https://news.sciencenet.cn/sbhtmlnews/2011/8/247242.html 等逐字；落 §r1622C 独点2
+- ｜2026-12-26｜meta/mi-memory v1.11.0（r1622C）｜与 §r763A 交互记忆（社会性谁懂什么）分工：本条是个体—非社会外部存储外包；高价值/不可重取内容须内化或本地落盘，禁止把「查得到」当「记得住」；「数字失忆症」为未同行评审调查造词勿混用｜证据：https://www.wikiwand.com/zh/%E8%B0%B7%E6%AD%8C%E6%95%88%E5%BA%94 等逐字；落 §r1622C 独点3；豆包自留地 0 落地
