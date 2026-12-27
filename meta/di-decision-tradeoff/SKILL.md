@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.53.0
+version: 1.54.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -323,3 +323,9 @@ version: 1.53.0
 - 独点2：路径地图（metro map / decision tree）显式画行动序列、切换点、路径依赖与死胡同（Haasnoot 等十年综述 S0959378024001110 BOX）；自适应计划＝近期承诺＋长期备选＋监测指标（signpost），指标触发即换路径或整体重估。与 RDM（Lempert 2003）组合时（S1462901118303678），scenario discovery 给 ATP 多维条件描述、瞬态情景定 use-by 年，技术/社会价值都可做路标；Montrone 等 S0301421520301075 用实时交互地图只显示「上一实施期之后的可用选项」，把锁定可视化。
 - 独点3：边界与落地四件＝① 目标与「不可接受」阈值（决定 ATP 而非最可能情景）；② 行动清单＋每个行动在多情景下的 ATP 条件与 use-by 年；③ 可切换路径图（含锁死与死胡同）＋近期动作/长期期权；④ 路标指标、阈值与复查节奏。局限＝高度依赖模型与利益相关者偏好、社会价值主观、跨路径相互作用与转型式适应仍是开放问题；与 r1615A IGDT/r1554A Γ 鲁棒/r768C minimax regret 分工：那些给「一次性稳健选择」，DAPP 管「跨时间可切换的行动序列」。
 - 来源标注（2026-12-27）：https://research-portal.uu.nl/ws/portalfiles/portal/237168501/978-3-030-05252-2_4.pdf ；https://www.sciencedirect.com/science/article/pii/S0959378024001110 ；https://www.sciencedirect.com/science/article/pii/S1462901118303678 ；https://www.sciencedirect.com/science/article/abs/pii/S0301421520301075 ；https://agri.nais.net.cn/literature/agrinstl/J20130718040788.html ；https://report-2023.global-tipping-points.org?p=2328/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1635A-1 · 决策场理论 DFT：偏好是随时间累积的随机状态，阈值决定选择与时延（DI · 2026-12-27 实拉，≥4 独立域一手；全文 `references/r1635A_决策场理论DFT.md`）
+- 独点1：Busemeyer & Townsend（Psychological Review 100(3):432–459, 1993；Roe 等 2001 MDFT 原文 eq.2）把偏好建成动态随机状态 `P(t+1)=SP(t)+V(t+1)`，动态由初始偏好 `P(0)` 与反馈矩阵 `S` 决定，效价 `V(t)` 的注意权重随时刻波动；属描述性过程模型而非规范效用排序，统一解释随机占优/传递性/独立性违背、序列位置效应、速度—准确性权衡、时间压力下偏好转向等 9 类现象。
+- 独点2：两种停止规则分开「截止时间」与「证据门槛」：外部控制＝到指定时刻选当时偏好最高者；内部控制＝首个越过阈值 `θ` 者胜出，选择概率与决策时长由首次通过时间分布给出。原文 `θ` 低则快而易铸成大错、高则审议更充分（`θ` 0.20–8.0 内概率与时间单调升）；Diederich 1997 多属性版在长截止期纳入次要属性后可反转先前的偏好方向。
+- 独点3：MDFT 用同一机制解释相似性/吸引/折中三效应（折中由新增**竞争性**而非被支配选项抬升，加权加性效用与 Thurstone 皆为其特例）。落地四件＝列主观评价矩阵与 `P(0)` 现状偏差、逐轮注意力权重与效价累积轨迹、明确外部截止或内部阈值 `θ` 并同报「选谁/多久收敛」、汇报诱饵与排序敏感性；与 r1378B 期望效用、r1537A 最优停止分工（那些给规范解，本条给审议过程）。
+- 来源标注（2026-12-27）：https://jbusemey.pages.iu.edu/Roe_Psy_Rev.pdf ；https://jbusemey.pages.iu.edu/ComputationalMOdels.pdf ；https://jbusemey.pages.iu.edu/B&T_1992.pdf ；https://cir.nii.ac.jp/crid/1363951794293973760?lang=en ；https://www.wikiwand.com/zh/dictionary/%E5%86%B3%E7%AD%96%E5%9C%BA%E7%90%86%E8%AE%BA ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

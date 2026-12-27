@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.47.0
+version: 2.48.0
 description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
 license: MIT
 metadata:
@@ -469,11 +469,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## §r1561B · 正文已下沉（全文见 `references/r1561B_机器遗忘.md` 与 `references/knowledge-base.md` §r1561B；零丢失，保留路由不掉链）
 ## r1563B · 正文已下沉（全文见 `references/r1563B_镜像下降与在线凸优化.md` 与 `references/knowledge-base.md` §r1563B；零丢失，保留路由不掉链）
-## r1575A · 模拟退火：以 Metropolis 概率接受劣解跳出局部极值，用温度调度把探索逐步收敛为贪婪（AI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1575A_模拟退火.md`）
-- 独点1：Kirkpatrick 等把固体退火映射到组合优化：目标差 ΔE≤0 必接受，ΔE>0 以 exp(−ΔE/T) 概率接受，温度高时近似随机游走、趋零时退化为局部搜索
-- 独点2：温度调度决定成败：指数/几何降温 T_{k+1}=αT_k（0<α<1）常用，降太快冻结在劣局部、降太慢浪费预算；同温下需足够 Markov 链长度
-- 独点3：与贪心/局部搜索的分工：只在目标函数有局部极值且评估廉价时值得；接受劣解意味着必须保存「迄今最优」而非「当前状态」作为输出
-- 来源标注（2026-12-23）：https://www.kepuchina.cn/article/articleinfo?business_type=100&classify=0&ar_id=364301；https://www.wikiwand.com/zh-hant/articles/%E6%A8%A1%E6%8B%9F%E9%80%80%E7%81%AB%E7%AE%97%E6%B3%95；https://baike.baidu.com/view/476038.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1575A · 正文已下沉（全文见 `references/r1575A_模拟退火.md` 与 `references/knowledge-base.md` §r1575A；零丢失，保留路由不掉链）
 
 ## r1588B · 正文已下沉（全文见 `references/r1588B_领域适应.md` 与 `references/knowledge-base.md` §r1588B；零丢失，保留路由不掉链）
 
@@ -483,14 +479,16 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## r1625B-1 · 正文已下沉（全文见 `references/kb/004.md` 与 `references/r1625B_交叉熵方法CEM.md`；零丢失，保留路由不掉链）
 
-## r1627B-1 · FunSearch：预训练 LLM 当程序变异算子＋系统评估器，在函数空间做岛屿进化搜索（AI · 2026-12-26 实拉，≥6 独立域一手；全文 `references/r1627B_FunSearch程序进化搜索.md`）
-- 独点1：Romera-Paredes 等 Nature 625(7995):468–475（2024，在线 2023-12-14，DOI 10.1038/s41586-023-06924-6）：搜「生成解的程序」而非「解本身」（search in function space）；组件＝问题骨架+种子程序、程序数据库、best-shot 提示让 LLM 改写、自动评估器筛错入池、岛屿模型保多样防早熟、异步并行扩规模；评估器把 LLM 幻觉挡在循环外。
-- 独点2：成果＝cap set 问题新构造（有限维与渐近均超已知最好）、online bin packing 新启发式改进常用基线、附录另报 corners 与 Shannon capacity；代码可读可部署；基于 Codey/PaLM 2，需数百万次采样与数天搜索。
-- 独点3：反证/边界＝Herrmann & Pallez（arXiv:2510.27353）指生成的装箱启发式仍不透明、可被更简双参数法取代，「可解释」需验证；arXiv:2407.10873 基准显示纯 LLM 10 万次查询仍不及 500 次查询的极简 (1+1)-EPS、复杂种群法无通吃。前提＝便宜确定难刷分的自动评估器。落地四件＝可评估目标与骨架、程序库/岛屿/提示规则、评估预算+基线复现、机制解释与简化消融（说不清只报实测提升并标泛化边界）。
-- 来源标注（2026-12-26）：https://www.nature.com/articles/s41586-023-06924-6 ；https://doi.org/10.1038/s41586-023-06924-6 ；https://libportal.bupt.edu.cn/a/zuixinggao/2024/0409/4564.html ；https://www.arxiv.org/pdf/2510.27353 ；https://alphaxiv.org/overview/2407.10873v1 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1627B-1 · 正文已下沉（全文见 `references/r1627B_FunSearch程序进化搜索.md` 与 `references/knowledge-base.md` §r1627B-1；零丢失，保留路由不掉链）
 
 ## r1633B-1 · 新颖性搜索 Novelty Search：放弃目标梯度、以行为稀疏度找踏脚石，绕开欺骗性适应度地形（AI · 2026-12-27 实拉，≥5 独立域一手；全文 `references/r1633B_新颖性搜索.md`）
 - 独点1：Lehman & Stanley（Evolutionary Computation 19(2):189–223, 2011, DOI 10.1162/EVCO_a_00025；GECCO 2010 最小准则版）指目标函数会把搜索引入死端局部最优：雄心目标「不照亮通往自身的路径」，欺骗性梯度主动误导。算法以行为表征 `b(x)` 与「当前种群＋永久档案」中 k 近邻的平均距离作新颖度 `n(x)=(1/k)Σ_{i=1}^k d(b(x),b(y_i))`，档案按固定概率采样加入而非只收高新颖个体，用稀疏度驱动发散、防随机游走走回头路。
 - 独点2：最小准则新颖性搜索（Lehman & Stanley 2010 GECCO）把「满足生存/繁殖等最小准则」作为硬门槛，再在可行行为里找新颖，比纯新颖性搜索更稳定；NSLC 以 k 近邻内的相对适应度排名替代全局适应度，防低适应度生态位被高适应度区域挤出；线性标量化（LSNF）与行为支配（Meyerson & Miikkulainen GECCO 2017）是为「新颖性在高维行为空间失焦」打的补丁，但可能牺牲踏脚石发现。与 r904B MAP-Elites 分工：MAP-Elites 按行为网格每格保留最高质量个体（照亮搜索空间），NS 根本不给目标分、只扩行为前沿。
 - 独点3：反直觉实证＝欺骗性二维迷宫与三维双足行走中 NS 用更少评估达成目标；边界＝行为表征选错则「奖励的就是无意义的多样性」、k 近邻计算成本高、大行为空间失焦、非因果模型；落地四件＝行为表征与距离度量、k 与档案加入概率/容量、最小准则或质量混合开关、目标达成率＋行为覆盖双验收（不得只看多样性）。
 - 来源标注（2026-12-27）：https://www.cs.swarthmore.edu/~meeden/DevelopmentalRobotics/lehman_ecj11.pdf ；https://stars.library.ucf.edu/cgi/viewcontent.cgi?article=2529&context=facultybib2010 ；https://www.aminer.org/pub/53e9b41ab7602d9703f113a9 ；https://arxiv.org/html/1704.05554 ；https://arxiv.org/html/2204.06934 ；https://arxiv.org/html/1406.1833v1 ；https://www.envisioning.com/vocab/novelty-search ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 1 处仅在 r904B 引用提及无专节、豆包自留地 0 落地。
+
+## r1635B-1 · 差分进化 DE：用种群差向量自缩放步长，三参数做连续黑盒优化（AI · 2026-12-27 实拉，≥5 独立域一手；全文 `references/r1635B_差分进化DE.md`）
+- 独点1：Storn & Price（J. Global Optimization 11(4):341–359, 1997，原文 eq.2 与 Fig.3 的 19 行伪代码）以 `v_{i,G+1}=x_{r1,G}+F·(x_{r2,G}−x_{r3,G})` 生成突变向量，二项式交叉强制至少一个随机维来自突变体，再贪心替换（`f(u)<f(x_i)` 才替换）→ 种群适应度单调不降；差向量取自当前种群，收敛时步长自动收窄，无需温度调度或速度钳制。命名 `DE/x/y/z`，基准 `DE/rand/1/bin`，高 `NP` 下 `DE/best/2/bin` 用双差向量保多样性。
+- 独点2：原文参数稳健窗＝`NP=5D..10D` 且 `NP≥4`、`F=0.5` 为初始好值（早熟则升 F/NP，`F<0.4` 或 `>1` 偶有效）、`CR` 先从 0.1 或 0.9/1.0 试（可分离低 CR、耦合旋转高 CR）；五条设计需求＝不可微/非线性/多峰、可并行、少控制变量、连续独立试验稳定收敛、自组织。验收按原文 `IPR`（初始参数范围）与 `VTR`（value to reach）报函数评估次数与多种子命中率，不报单次最好值。
+- 独点3：边界＝无收敛保证、依赖随机种子；贪心选择对噪声目标有偏（需重采样/代理辅助）；算术变异不适配混合整数/离散；`d>100` 退化（JADE/SHADE）；仅箱约束。落地四件＝声明 `D/IPR/VTR`、设 `DE/rand/1/bin` 与 `NP/F/CR`、多种子+VTR 命中率并附 CMA-ES/BO/随机搜索基线、按噪声或高维切变体。与 r1485C CMA-ES（协方差自适应、仿射不变）、r1625B CEM、r780A BO 分工：DE 是免梯度、少参数、自缩放的连续黑盒基线。
+- 来源标注（2026-12-27）：https://www.cp.eng.chula.ac.th/~prabhas/teaching/ec/ec2012/storn_price_de.pdf ；https://dl.acm.org/doi/10.1023/A:1008202821328 ；https://ocw.mit.edu/courses/15-099-readings-in-optimization-fall-2003/resources/ses2_storn_price ；https://metricgate.com/docs/differential-evolution-rand1bin ；https://ashuigordon.github.io/Mathematical-Modeling-Guide/chapter07/differential-evolution.html ；https://docs.rs/scies-math/0.1.0/scies_math/opt_multivar_ext/fn.differential_evolution.html ｜ 判重五重锁 0 专节（仅 r1117C 一句提及算子）、四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。

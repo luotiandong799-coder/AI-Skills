@@ -26,3 +26,9 @@
 ## r1627C-1 · 回声状态网络 ESN：随机固定递归储层＋只训线性读出（正文见 `references/r1627C_回声状态网络ESN.md`；零丢失，保留路由不掉链）
 
 ## r1633C-1 · Copula 相依结构与尾部风险预测（正文见 `references/r1633C_Copula相依与尾部风险.md`；零丢失，保留路由不掉链）
+
+## r1576A · LOESS / LOWESS 局部加权回归（正文见 `references/r1576A_LOESS.md`；零丢失，保留路由不掉链）
+
+## r1627C-1 · 回声状态网络 ESN（正文见 `references/r1627C_回声状态网络ESN.md`；零丢失，保留路由不掉链）
+
+## r1635C-1 · 函数型时间序列预测 FTS（正文见 `references/r1635C_函数型时间序列预测FTS.md`；零丢失，保留路由不掉链）
