@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
 module: VI
 modules: VI,EI
-version: 1.84.0
+version: 1.85.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -456,12 +456,7 @@ version: 1.84.0
 
 ## r1487C-1 · 记忆该保什么：只有"改了它会改变下一步动作"的信息才算决策关键（**正文已下沉** `r1535A_down_r1487C_1.md`，零丢失）
 ## r1489D · 测量等值性：跨群体比较前先问 scalar 过了没（VI · 2026-12-20 实拉，PMC7262996+PMC7869584+PMC5794665+PMC6877693+PLoS One ≥5 独立域一手；全文 `references/r1489D_测量等值性.md`）（本行仅留路由，内容零丢失）
-## r1488A-1 · "证据要求满足"不等于"主张为真"：证据门要按声明逐项判，回执只证明"读的是钉住的这一版"（VI · 2026-12-20 实拉；全文 `references/r1488A_证据门回执与覆盖三态.md`）
-- **Knolo（HiveForensics-AI/knolo-core，12-20 GitHub Trending）把证据层拆成三件可判的东西**：①知识包做成 Knowledge Image（双超级块＋不可变段＋提交记录＋每段边界与摘要），加载前 fail-closed 校验，截断/偏移重叠/重复段/摘要不符一律拒；②KAR 按声明计划取"最小证据集"，把**支持 / 反对 / 限定 / 时效 / 权威**五类保持成带类型的前沿，不塌成一个分数；③覆盖报告只回三态：要求满足 / 缺口 / 计划未决。
-- **★判据一**：官方逐字 `SATISFIED` means the declared evidence requirements were met. **It does not mean a claim is proven**；`UNSATISFIED_EVIDENCE_REQUIREMENTS` … **does not mean the claim is false**。⇒ 报告只能写"按 X 计划，证据要求满足/未满足"，不能写成"结论成立/不成立"。
-- **★判据二**：查询回执留在执行的那台机器上，作用只是与钉住的 digest 比对完整性——官方逐字 `It is an integrity check.` `It does not mean a claim is proven.` ⇒ 验收话术必须分成两句："来源未被篡改"（可机验）与"结论为真"（另走验证）。
-- **★判据三**：覆盖报告必须有"计划未决"这一档，别把"没判"混进"没证据"；缺口要写明缺的是**哪一类**前沿，否则补证据会补错方向。
-- **判重**：`Knowledge Image` 0 · `SATISFIED` 0 · `最小证据集` 0；与 §r1487C-1 互补（那条定"取哪些信息"，本条定"取到之后怎么判、怎么交底"）。**提升层**：工作流（证据门三态）／可复用 Skill（验收回执双句模板）。
+## r1488A-1 · 证据门三态与回执双句划分（正文见 `kb/003.md`；零丢失，保留路由不掉链）
 
 ## r1493A-2 · 评分器五道偏置检查与人工一致性对标（正文已下沉 `references/r1560A_down_r1493A_2.md`，零丢失）
 ## r1500C-1（正文已下沉 `references/r1538A_down_r1500C_1_r1512C_1.md`，零丢失）
@@ -486,7 +481,9 @@ version: 1.84.0
 
 ## r1626A · 设定曲线与多元宇宙分析（正文见 `kb/003.md`；零丢失，保留路由不掉链）
 
-## r1632A · p-curve 分析：一族显著结果的证据价值须看 p 值分布右偏与 33% 功效线，且工具部分失明（VI · 2026-12-27 实拉，≥5 独立域一手；全文 `references/r1632A_p曲线分析.md`）
-- 独点1：Simonsohn–Nelson–Simmons (2014, JEP:G 143(2):534–547)：输入同假设一族显著结果 `p<.05`（非单篇），真效应非中心分布使低 p(.01s) 多于高 p(.04s)→右偏=能排除「选择性报告为唯一解释」；零效应/I 类错误均匀分布(扁平)，连续试探型 p-hacking 致左偏。full 用全部显著 p、half 只用 `p<.025` 抗污染，cumulative 用于逐一剔极端 p
-- 独点2：两步序贯检验＋App 4 判据——有证据价值＝half 右偏 `p<.05` 或 half+full 均右偏 `p<.10`；证据不足＝full 显著扁平于 33% 真功效 `p<.05` 或 half+二项均 `p<.10`；功效报 90% CI（Stouffer 检验 p=.05/.95 反解），App 4.10(2024-08-28) 修复 half 33% 功效二次条件化过保守 bug（`prop25=prop33(.025)`）
-- 独点3：验收四步＝披露表（统计量复算 p+纳入排除）→ 同报 full/half 右偏与扁平 p+功效 CI+累计曲线 → 与 §r786A E-value/§r842A FDR/§r1626A 设定曲线分工 → 附边界声明；部分失明（改数据造极低 p、单个伪造极低 p、穷尽试探均不可检），Erdfelder & Heck (2019, ZfP 227(4):249–260) 反例证零效应可右偏、真效应亦可左偏；Reisman 等 (2019, PeerJ 7:e6318) 19 项顺势疗效试验证判据能拒无效效应（half 右偏 p=.06、full p=.22、扁平于 33% 功效 p=.037）
+## r1632A · p-curve 分析（正文见 `kb/003.md`；零丢失，保留路由不掉链）
+
+## r1634A · 循环分析 / Double Dipping：同一份数据既用来选目标又用来检验目标，等于自制显著性（VI · 2026-12-27 实拉，≥6 独立域一手；全文 `references/r1634A_循环分析与双重浸渍.md`）
+- 独点1：Kriegeskorte 等 (2009, Nat Neurosci 12(5):535–540, DOI 10.1038/nn.2303) 定义 double dipping＝同一数据集用于选择（含 weighting/sorting）与选择性分析；只要零假设下结果统计量不独立于选择准则，描述统计即失真、统计推断即无效。Example 2 在 100 体素真激活区用 P<0.05 簇阈定义 ROI，真值为零的 A–B 对比在 100 次仿真中有 20 次 P<0.05、9 次 P<0.01 假显著（正确测试应 5%/1%）；正交互对比向量本身不足以保证独立
+- 独点2：非循环策略（Figure 4）＝先做非选择分析→能证明零假设下结果独立于选择准则才用全数据选择性分析→否则拆独立集（set1 选择、set2 检验）或用独立 localizer／先验解剖 ROI；不能拆则「承认循环结果」加 circularity indicators 且不据受污染对比做推断。Button (2019, Nat Neurosci 22(5):688–690) 复查 134 篇 42% 含循环分析、14% 不清，并强调独立准则须事前预注册否则退化为 HARKing
+- 独点3：争议与补救边界＝Poldrack & Mumford (2009, SCAN 4(2):208–213) 指出组内 split-half 因被试间随机效应在群体层仍不独立（群体推断须按被试切分），且独立 ROI 亦可能出现 r>0.8；Kriegeskorte 等 (2010 JCBFM) 区分「被试内噪声独立 vs 群体随机效应」；小样本拆分损功效→选择性推断（FCR 控制置信区间，Ben-Shachar 等 2014 NeuroImage）与 bootstrap 偏倚校正（Selective peak inference, 2019 NeuroImage）作替代。验收四件＝选择/检验独立性证明＋准则事前冻结＋纯噪声零数据仿真验假阳性＋circularity indicators；与 §r884A 嵌套 CV、§r748A 数据泄漏、§r756B 多重检验分工（本条管选择→检验两步非独立）

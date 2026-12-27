@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
 module: RI
 modules: RI,EI
-version: 2.66.0
+version: 2.67.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -470,11 +470,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 ## 正文下沉 r1560B（见 `references/knowledge-base.md` §r1560B，零丢失）
 ## 正文下沉 r1562B（见 `references/knowledge-base.md` §r1562B，零丢失）
 
-## r1568A · 行动研究 Lewin：复盘要进入「计划→行动→观察→反思」的螺旋，而非一次性事后报告（RI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1568A_行动研究.md`）
-- 独点1：Lewin 行动研究循环：plan→act→observe→reflect，下一轮计划由上一轮反思改写；知识在实践中生成并当场回灌
-- 独点2：参与者即研究者：现场人员参与问题界定与观察设计，避免外部复盘把情境约束当成「人不努力」
-- 独点3：判据：有可被下一轮验证的具体改动与观察指标才算闭环；只产出「经验教训文本」而无再行动，等于停在观察阶段
-- 来源标注（2026-12-23）：https://aral.alarassociation.org/areol/areol-session06.html；https://aral.alarassociation.org/resources/guide.html；https://aral.alarassociation.org/areol/areol-session02.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1568A · 行动研究 Lewin（正文见 `kb/002.md`；零丢失，保留路由不掉链）
 
 ## 正文下沉 r1581B（见 `references/r1581B_无责复盘.md` 与 `references/kb/002.md`，零丢失）
 
@@ -488,7 +484,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 ## r1626B · 错误管理培训 EMT（正文见 `kb/002.md`；零丢失，保留路由不掉链）
 
-## r1632B · Debriefing with Good Judgment：不存在非评判性复盘，评判须显式披露并配主张—探询（RI · 2026-12-27 实拉，≥5 独立域一手；全文 `references/r1632B_善意评判复盘与主张探询.md`）
-- 独点1：Rudolph 等 (2006 Sim Healthcare / 2007 Anesthesiol Clin 25(2):361–376)：三要素＝①frames(知识/假设/情绪)→actions→results 的认知模型，复盘照亮并重构 frame 而非只纠动作 ②「认知侦探」＋真正好奇姿态，把错误当待解谜题，同时保持明确评判 ③advocacy(客观观察+可错的主观判断)＋inquiry(开放提问照亮对方 frame) 配对，导师当「会话科学家」先亮假设再检验；约 2000 次复盘经验，属理论+经验性总结非 RCT
-- 独点2：PAAIL 五步开场（HarvardMedSim）＝Preview 预告→A1 I saw 观察→A2 I think 视角与影响→I I wonder 询问当时想法→Listen 听懂 frame；三阶段＝Reaction(情绪)→Understanding(A/I 主场)→Summary(带走要点)；对照纯评判句「不敢相信你花了 90 秒…」会封死信息
-- 独点3：落地四件（agent 复盘模板）＝先报客观时间线 → 显式披露「我的判断可能不对」及影响 → 开放提问索取当时可见信息/约束/目标假设 → 记「旧 frame→新 frame→下次可验证动作」＋owner；边界＝安全容器内实施，蓄意违规/恶意疏忽不能仅靠好奇姿态；与 §r767C AAR、§r1275B GRAI、§r1581B 无责复盘、§r1626B EMT 分工（本条管对话句式与姿态）
+## r1632B · Debriefing with Good Judgment（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+
+## r1634B · 事故调查认知访谈 CI/ECI：先无诱导取全量记忆，再分轮补线索，禁止用结论倒灌证词（RI · 2026-12-27 实拉，≥6 独立域一手；全文 `references/r1634B_事故调查认知访谈.md`）
+- 独点1：Fisher & Geiselman (1988 NIJ 终报；Geiselman 等 1985) 原版四 mnemonic＝情境重现（编码特异性 Tulving & Thomson 1973）／全部报告（hypermnesia，不让受访者自审相关性）／改变顺序（倒序打断图式重构）／改变视角（他人所见，仅问「可能看到什么」不问猜心思）；实验室 25–35% 更多信息且不增错误，Geiselman 1985 正确事实 41.2 vs 催眠 38.0 vs 标准警访 29.4 且错误率无显著差；标准警访常打断约 11 次、多在开口 7.5 秒内（Fisher & Geiselman 1992）
+- 独点2：Memon, Meissner & Fraser (2010, PP&L 16(4):340–372) 25 年元分析（研究空间 57 篇/65 实验，46 篇入元）：正确细节 d=1.20（NFS>10000、59 效应仅 1 负）、错误细节 d=0.24、虚构 d=0.08 不显著，平均准确率差 <1%（MDIFF=0.32%, 95%CI −0.74~1.38）；调节＝儿童 d=0.91/老人 d=1.99 对青年 1.21，高唤醒事件 d=1.06<中性 1.43，延迟越长正确效应降(r=−0.29)而虚构升(r=+0.50)，MCI 错误细节 d=0.30>原版 0.12；对手为标准化结构化访谈时效应降（1.09 vs 1.38）
+- 独点3：现代 ECI 与落地＝Fisher & Geiselman (1992/2010) 改为「建立 rapport→全部报告→心智情境重现→聚焦检索＋与受访者记忆组织相容的提问」；倒序/换视角因虚构风险与增益有限被多版删去（Boon & Noon 1994；Roberts & Higham 2002；Dando 等 Sketch MRC 让受访者自绘减少暗示）。agent 事故访谈四步＝先取无引导自由叙述→按日志/时间线自绘线索（不先给结论）→按当时情境/角色分轮追问→逐条标「观察/推断/来源」与证据等级；高应激事件宜 48–72h 后走「即时安全问→回放/走查→完整 CI」三步混合（Geiselman）。与 §r837B CIT、§r905B ECFC/STEP、§r884B sensemaking 分工
