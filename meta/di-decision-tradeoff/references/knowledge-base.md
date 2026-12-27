@@ -18,3 +18,5 @@
 ## r1625A-1 · 等值互换 Even Swaps（正文见 `references/r1625A_等值互换.md`；零丢失，保留路由不掉链）
 
 ## r1627A-1 · 价值导向思维 Value-Focused Thinking（正文见 `references/r1627A_价值导向思维VFT.md`；零丢失，保留路由不掉链）
+
+## r1633A-1 · 动态适应性政策路径 DAPP（正文见 `references/r1633A_动态适应性政策路径DAPP.md`；零丢失，保留路由不掉链）

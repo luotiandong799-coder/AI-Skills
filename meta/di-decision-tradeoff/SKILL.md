@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
 module: DI
 modules: DI,TI
-version: 1.52.0
+version: 1.53.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -317,3 +317,9 @@ version: 1.52.0
 - 独点2：操作＝列初始目标（愿望清单/问题与不足/方案反推/后果）→ **WITI 检验**（问「这为什么重要」：答案指向另一条目标即手段目标，答「它本身就是我们要的」即到顶）→ 建 means-ends objective network（向上问 why、向下问 how）→ 逐条根本目标单独问「只满足它能造出什么方案」；VFT 只产 objectives→alternatives 表、不评分选优（评分交给 even swaps / 加权矩阵 / AHP 等）。
 - 独点3：证据边界——目标清单天然不全（「完整性挑战」可追回，有重复研究支持）、目标提示能扩展方案数量但存相反结果、means-ends 区分仅规范性无单独实证、「决策更优」无强证据、agent 直接执行仅 1 项研究提示谨慎；故只承诺「目标更全、标准先于方案、来源可追溯」，不承诺决策更优。落地四件＝三要素目标清单＋完整性挑战、WITI 判定与目标网络、目标→方案表（标注来源、声明不评分）、缺口与边界声明。
 - 来源标注（2026-12-26）：https://aisel.aisnet.org/cgi/viewcontent.cgi?article=1816&context=amcis2006 ；https://aisel.aisnet.org/cgi/viewcontent.cgi?article=1009&context=sighci2004 ；https://thinking-framework-skills.productonpurpose.com/library/objectives-first-alternative-generation ；https://bizomat.ai/reados/publications/outcome-first-projects-by-the-numbers/ends-means-and-the-value-at-stake ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1633A-1 · 动态适应性政策路径 DAPP：不赌「最可能未来」，先定失效条件、监控路标与可切换路径（DI · 2026-12-27 实拉，≥5 独立域一手；全文 `references/r1633A_动态适应性政策路径DAPP.md`）
+- 独点1：Haasnoot–Kwakkel–Walker–ter Maat（Global Environmental Change 23(2):485–498, 2013；Springer 2019 章 4 DOI 10.1007/978-3-030-05252-2_4）整合两条互补传统——Dynamic Adaptive Planning（Walker 2001，行动类型＋路标 signposts）与 Adaptation Pathways（Haasnoot 2012，跨情景排序可行行动）。核心反转为「先问政策在哪些条件下失效」，而非「预测何时失效」：Adaptation Tipping Point（ATP，Kwadijk 2010）＝当前行动不再达成目标的边界条件，情景只用来估计其到达时间（use-by / sell-by date）；机会转折点可同时出现。
+- 独点2：路径地图（metro map / decision tree）显式画行动序列、切换点、路径依赖与死胡同（Haasnoot 等十年综述 S0959378024001110 BOX）；自适应计划＝近期承诺＋长期备选＋监测指标（signpost），指标触发即换路径或整体重估。与 RDM（Lempert 2003）组合时（S1462901118303678），scenario discovery 给 ATP 多维条件描述、瞬态情景定 use-by 年，技术/社会价值都可做路标；Montrone 等 S0301421520301075 用实时交互地图只显示「上一实施期之后的可用选项」，把锁定可视化。
+- 独点3：边界与落地四件＝① 目标与「不可接受」阈值（决定 ATP 而非最可能情景）；② 行动清单＋每个行动在多情景下的 ATP 条件与 use-by 年；③ 可切换路径图（含锁死与死胡同）＋近期动作/长期期权；④ 路标指标、阈值与复查节奏。局限＝高度依赖模型与利益相关者偏好、社会价值主观、跨路径相互作用与转型式适应仍是开放问题；与 r1615A IGDT/r1554A Γ 鲁棒/r768C minimax regret 分工：那些给「一次性稳健选择」，DAPP 管「跨时间可切换的行动序列」。
+- 来源标注（2026-12-27）：https://research-portal.uu.nl/ws/portalfiles/portal/237168501/978-3-030-05252-2_4.pdf ；https://www.sciencedirect.com/science/article/pii/S0959378024001110 ；https://www.sciencedirect.com/science/article/pii/S1462901118303678 ；https://www.sciencedirect.com/science/article/abs/pii/S0301421520301075 ；https://agri.nais.net.cn/literature/agrinstl/J20130718040788.html ；https://report-2023.global-tipping-points.org?p=2328/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。

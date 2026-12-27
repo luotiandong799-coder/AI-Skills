@@ -28,3 +28,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节�
 ## r1563B · 镜像下降与在线凸优化：让约束几何决定自适应步子（正文见 `kb/004.md`；零丢失，保留路由不掉链）
 
 ## r1627B-1 · FunSearch：LLM 配对系统评估器的程序空间进化搜索（正文见 `references/r1627B_FunSearch程序进化搜索.md`；零丢失，保留路由不掉链）
+
+## r1633B-1 · 新颖性搜索 Novelty Search（正文见 `references/r1633B_新颖性搜索.md`；零丢失，保留路由不掉链）

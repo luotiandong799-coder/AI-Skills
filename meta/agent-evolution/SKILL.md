@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.46.0
+version: 2.47.0
 description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
 license: MIT
 metadata:
@@ -479,20 +479,18 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## r1601C · 正文已下沉（全文见 `references/kb/004.md` 与 `references/knowledge-base.md` §r1601C；零丢失，保留路由不掉链）
 ## r1621B-1 · 正文已下沉（全文见 `references/kb/004.md` 与 `references/knowledge-base.md` §r1621B-1；零丢失，保留路由不掉链）
-## r1623B-1 · 蚁群优化 ACO 与蚁群系统 ACS：信息素双反馈做离散构造优化，ACS 靠伪随机比例规则与局部更新破早熟（AI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1623B_蚁群系统与ACS.md`）
-- 独点1：Maniezzo/Gambardella/de Luigi 章节＋UT Knoxville 讲义：蚂蚁在部分解图上按 `p_ij^k=[τ_ij]^α[η_ij]^β/Σ[τ_il]^α[η_il]^β` 逐步构造解；正反馈＝信息素累积强化好解，负反馈＝蒸发 `τ(t+1)=(1−ρ)τ(t)+Δτ(t)` 防停滞，daemon actions 承担局部搜索等集中动作；蚂蚁数经验 `m=n`（过多强化次优、过少形不成协作）。
-- 独点2：Dorigo & Gambardella ACS（IEEE TEVC 1997, 1(1):53–66）三改造：① 伪随机比例转移 `q≤q₀`（常 0.9）直接取 argmax 利用、否则按 AS 概率探索；② 全局更新只作用于迄今全局最优蚂蚁，拉大最优/最差梯度；③ 构造期局部更新 `τ_ij=ρτ_ij+(1−ρ)τ₀`（`ρ≈0.9`）使已用边吸引力下降并保下界 `τ₀`；MMAS 显式设 `[τ_min,τ_max]`，candidate list 控大规模 TSP 转移开销。
-- 独点3：Auckland 讲义把变体统一为 `S_upd` 选择（AS=本轮全部、IB=迭代最优、ACS/MMAS=迄今全局最优），`F` 须满足 `f(s)<f(s′)⇒F(s)≥F(s′)`。落地报四件=解构造图与 η、`S_upd` 与 `α/β/ρ/q₀`、蒸发/下界与 daemon、与 NEAT(r1615B)/CMA-ES/MAP-Elites(r904B)/自博弈(r1601C) 分工（ACO 专治离散组合构造且靠 stigmergy 间接通信）；前提=基本单元数量足够大、不保证最优。
-- 来源标注（2026-12-26）：https://www.cs.unibo.it/bison/publications/ACO.pdf ；https://web.eecs.utk.edu/~bmaclenn/Classes/420-594-F04/handouts/Lecture-13.pdf ；https://www.cs.auckland.ac.nz/courses/compsci760s2c/lectures/Pat.d/2017.d/760-ant.pdf ；https://baike.baidu.com/item/蚁群系统/20868488 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1623B-1 · 正文已下沉（全文见 `references/kb/004.md` 与 `references/r1623B_蚁群系统与ACS.md`；零丢失，保留路由不掉链）
 
-## r1625B-1 · 交叉熵方法 CEM：KL 最小化 + 精英样本重拟合，无导数优化的通用两阶段循环（AI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1625B_交叉熵方法CEM.md`）
-- 独点1：Rubinstein 1997 为稀有事件重要采样提出，用 KL/交叉熵度量采样分布与“集中在稀有事件上的分布”的距离；1999/2001 把优化翻成稀有事件估计。主循环两阶段＝按当前分布抽 N 个样本打分 → 取 (1−ρ) 分位阈值 `γ̂_t=S_(⌈(1−ρ)N⌉)` 以上的精英样本做 KL 最小化重拟合（指数族闭式＝精英 MLE）；迭代收敛到退化 Dirac 分布，统一组合/连续/带噪优化。
-- 独点2：工程参数＝平滑 `v̂_t=α·ŵ_t+(1−α)·v̂_{t−1}`（0.4≤α≤0.9，防离散概率 0/1 锁死）；`N=c·k`（节点型 cn、c=5–10；边型 cn²）、ρ≈0.01（n≥100）或 ln(n)/n（n<100）；连续 d=5 轮 γ 不变即停。伯努利族用于组合（max-cut/TSP 例 ρ=0.01、α=0.7、N=10n²），高斯族用于连续；RL 策略搜索＝动作概率作伯努利，迷宫例 N=1000、ρ=0.03、α=0.7，5–10 轮到达目标，不需 Q 值反向传播。
-- 独点3：在模型基 RL 中只当动作序列规划器（PETS/PlaNet；N 500–1000、精英约 10%、迭代 5–10、视界 5–30），MPC 只执行首动并以平移均值暖启动；与 MPPI 分界＝CEM 硬截断等权精英、MPPI 以 `exp(−cost/λ)` 软加权全体；三边界＝样本随视界×维度涨、方差早坍缩（设下界如 `sigma≥1e-3`）、优化器钻学习模型误差（远数据动作加惩罚）；CEM 是通用无导数优化器、非 RL 算法，与 CMA-ES/ACO/SA/BO/MAP-Elites 分工。落地报四件＝分布族、ρ/N、α/停 d、方差下界与对照组。
-- 来源标注（2026-12-26）：https://web.mit.edu/6.454/www/www_fall_2003/gew/CEtutorial.pdf ；https://www.sciencedirect.com/science/chapter/handbook/pii/B9780444538598000035 ；https://robotics.growbotics.ai/zh-Hant/glossary/terms/cross-entropy-method ；https://walkinglabs.github.io/hands-on-world-models/chapters/03-data-and-first-model/04-mpc-and-cem.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1625B-1 · 正文已下沉（全文见 `references/kb/004.md` 与 `references/r1625B_交叉熵方法CEM.md`；零丢失，保留路由不掉链）
 
 ## r1627B-1 · FunSearch：预训练 LLM 当程序变异算子＋系统评估器，在函数空间做岛屿进化搜索（AI · 2026-12-26 实拉，≥6 独立域一手；全文 `references/r1627B_FunSearch程序进化搜索.md`）
 - 独点1：Romera-Paredes 等 Nature 625(7995):468–475（2024，在线 2023-12-14，DOI 10.1038/s41586-023-06924-6）：搜「生成解的程序」而非「解本身」（search in function space）；组件＝问题骨架+种子程序、程序数据库、best-shot 提示让 LLM 改写、自动评估器筛错入池、岛屿模型保多样防早熟、异步并行扩规模；评估器把 LLM 幻觉挡在循环外。
 - 独点2：成果＝cap set 问题新构造（有限维与渐近均超已知最好）、online bin packing 新启发式改进常用基线、附录另报 corners 与 Shannon capacity；代码可读可部署；基于 Codey/PaLM 2，需数百万次采样与数天搜索。
 - 独点3：反证/边界＝Herrmann & Pallez（arXiv:2510.27353）指生成的装箱启发式仍不透明、可被更简双参数法取代，「可解释」需验证；arXiv:2407.10873 基准显示纯 LLM 10 万次查询仍不及 500 次查询的极简 (1+1)-EPS、复杂种群法无通吃。前提＝便宜确定难刷分的自动评估器。落地四件＝可评估目标与骨架、程序库/岛屿/提示规则、评估预算+基线复现、机制解释与简化消融（说不清只报实测提升并标泛化边界）。
 - 来源标注（2026-12-26）：https://www.nature.com/articles/s41586-023-06924-6 ；https://doi.org/10.1038/s41586-023-06924-6 ；https://libportal.bupt.edu.cn/a/zuixinggao/2024/0409/4564.html ；https://www.arxiv.org/pdf/2510.27353 ；https://alphaxiv.org/overview/2407.10873v1 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1633B-1 · 新颖性搜索 Novelty Search：放弃目标梯度、以行为稀疏度找踏脚石，绕开欺骗性适应度地形（AI · 2026-12-27 实拉，≥5 独立域一手；全文 `references/r1633B_新颖性搜索.md`）
+- 独点1：Lehman & Stanley（Evolutionary Computation 19(2):189–223, 2011, DOI 10.1162/EVCO_a_00025；GECCO 2010 最小准则版）指目标函数会把搜索引入死端局部最优：雄心目标「不照亮通往自身的路径」，欺骗性梯度主动误导。算法以行为表征 `b(x)` 与「当前种群＋永久档案」中 k 近邻的平均距离作新颖度 `n(x)=(1/k)Σ_{i=1}^k d(b(x),b(y_i))`，档案按固定概率采样加入而非只收高新颖个体，用稀疏度驱动发散、防随机游走走回头路。
+- 独点2：最小准则新颖性搜索（Lehman & Stanley 2010 GECCO）把「满足生存/繁殖等最小准则」作为硬门槛，再在可行行为里找新颖，比纯新颖性搜索更稳定；NSLC 以 k 近邻内的相对适应度排名替代全局适应度，防低适应度生态位被高适应度区域挤出；线性标量化（LSNF）与行为支配（Meyerson & Miikkulainen GECCO 2017）是为「新颖性在高维行为空间失焦」打的补丁，但可能牺牲踏脚石发现。与 r904B MAP-Elites 分工：MAP-Elites 按行为网格每格保留最高质量个体（照亮搜索空间），NS 根本不给目标分、只扩行为前沿。
+- 独点3：反直觉实证＝欺骗性二维迷宫与三维双足行走中 NS 用更少评估达成目标；边界＝行为表征选错则「奖励的就是无意义的多样性」、k 近邻计算成本高、大行为空间失焦、非因果模型；落地四件＝行为表征与距离度量、k 与档案加入概率/容量、最小准则或质量混合开关、目标达成率＋行为覆盖双验收（不得只看多样性）。
+- 来源标注（2026-12-27）：https://www.cs.swarthmore.edu/~meeden/DevelopmentalRobotics/lehman_ecj11.pdf ；https://stars.library.ucf.edu/cgi/viewcontent.cgi?article=2529&context=facultybib2010 ；https://www.aminer.org/pub/53e9b41ab7602d9703f113a9 ；https://arxiv.org/html/1704.05554 ；https://arxiv.org/html/2204.06934 ；https://arxiv.org/html/1406.1833v1 ；https://www.envisioning.com/vocab/novelty-search ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 1 处仅在 r904B 引用提及无专节、豆包自留地 0 落地。

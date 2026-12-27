@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD/Hawkes）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.83.0
+version: 1.84.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -479,20 +479,18 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 ## r1602C · 正文已下沉（全文见 `references/kb/002.md` 与 `references/knowledge-base.md` §r1602C；零丢失，保留路由不掉链）
 ## r1621C-1 · 正文已下沉（全文见 `references/kb/002.md` 与 `references/knowledge-base.md` §r1621C-1；零丢失，保留路由不掉链）
 
-## r1623C-1 · 动态模式分解 DMD 与精确 DMD：Koopman 线性谱近似的四步算法与外推边界（PDI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1623C_动态模式分解DMD.md`）
-- 独点1：Schmid & Sesterhenn 拟合 `x_{k+1}≈A x_k`，Rowley 接 Koopman 算子 `Kg(u)=g(N(u))`（非线性流在可观测量上线性）；Tu et al. 2014（arXiv:1312.0041，J. Comput. Dyn. 1(2):391–421）重定义为最小二乘最小范数算子 `A=X′X⁺` 的特征分解并推广非序列数据、连 ERA/LIM。精确 DMD 四步：截断 SVD `X≈U_rΣ_rV_rᵀ` → `Ã=U_rᵀX′V_rΣ_r⁻¹` → `ÃW=WΛ` → 模态 `Φ=X′V_rΣ_r⁻¹W`；`λ` 给频率 `arg(λ)/Δt` 与增长/衰减率 `ln|λ|/Δt`，`q≫M` 时对 `q` 线性。
-- 独点2：四大陷阱＝秩过高拟合噪声生伪特征值/过低合并模态（看奇异值谱）；`x_M` 不在先前张成空间则 Tu 定理 2 失效；噪声同时进 `X` 与 `X′` 属 errors-in-variables，普通最小二乘主要偏在衰减率（须 TDMD/forward-backward/SPDMD，DMD 非后向稳定、误差依赖 `κ₂(X)`）；常值分量是 `λ=1` 模态须显式去均值，未激发模态找不到。
-- 独点3：外推与插值不是一回事——Lu & Tartakovsky（DOI 10.1137/19M1259948）显示 DMD 无迭代高效但部分场景 POD 更准，非线性占优时**可观测量选择**决定 Koopman 近似质量。预测变体：Hankel 嵌入＋TDMD＋SPDMD 生成时间协变量（arXiv:2506.01212）、HW-DMD 高阶 VAR＋遗忘因子＋在线日更（广州地铁 159 站 arXiv:2101.00466）。报四件=快照排列与去均值、秩 `r` 截点、噪声变体、滚动原点外推误差与 POD/ARIMA 基线；与 r1621C-1 Lomb–Scargle（单序列非均匀周期检测与虚警）分工。
-- 来源标注（2026-12-26）：https://arxiv.org/abs/1312.0041 ；https://algorithm.tamnd.com/dynamic-mode-decomposition ；https://www.arxiv.org/pdf/2506.01212 ；https://www.arxiv.org/pdf/2101.00466 ；http://maeresearch.ucsd.edu/tartakovsky/Papers/lu-2020-prediction.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1623C-1 · 正文已下沉（全文见 `references/kb/002.md` 与 `references/r1623C_动态模式分解DMD.md`；零丢失，保留路由不掉链）
 
-## r1625C-1 · 霍克斯过程 Hawkes：条件强度＝基线+历史激发，分支比定区制与预警（PDI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1625C_霍克斯过程Hawkes.md`）
-- 独点1：`λ(t)=μ(t)+Σ_{tᵢ<t} h(t−tᵢ)`，`h≥0`、`h(t<0)=0`；分支比 `n=∫h`＝单个事件平均后代数；Poisson 聚类＝移民（强度 μ）+ 后代（核 h）的独立簇。区制：`n<1` 次临界（有限簇/有平稳分布）、`n=1` 临界、`n>1` 超临界（无界）；多元分支矩阵谱半径 <1 才渐近平稳。常用指数核 `h=nβe^{−βt}`（β 控衰减）或幂律核（正则 c 保可积）。
-- 独点2：估计用 MLE；验收用时间重标度残差 `ξᵢ=∫_{t₀}^{tᵢ}λ̂(t)dt`——模型正确则 `{ξᵢ}` 为单位速率 Poisson、`θᵢ=ξᵢ−ξᵢ₋₁` iid `Exp(1)`，跑 LM 自相关（1–20 阶）+ KS 双检。实证（众筹 210,907 项目、508,812 个日窗）：三种核 LM/KS 通过率全 >91%（5% 水平双过 >90%），幂律核 BIC 最低，分支比 0.7–0.9 → 内生占 70–90%；窄窗低估 n（前 24h 估计更高、约 90%）。无形状假设用 MISD 非参数 + super-thinning 检验（模型对则残差为齐次 Poisson）。
-- 独点3：预测与预警：平稳期计数期望 `μT/(1−n)`；`n` 抬升＝系统更自激/不稳，`n→1` 报近临界与宽区间、不用平稳均值；时变 `μ(t),η(t)` 用带潜分支结构的 EM（东京证交所 27 股 2020-03 千余点过程：大市值更吃外生新闻、相互激发弱）。聚合粒度改参数含义（恐袭例按日衰减≈48 天、按月≈2.7 个月；日/月 BIC 不可横比；含自激发 BIC 低于 Poisson 基线，计数预测用模拟+随机森林）。报四件＝窗口/聚合与同戳处理、核族与形式、n/CI+LM/KS、外生占比 1−n 与区制。
-- 来源标注（2026-12-26）：https://pmc.ncbi.nlm.nih.gov/articles/PMC12191576/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC8700746/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC10378437/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC8009418/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC11023603/ ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1625C-1 · 正文已下沉（全文见 `references/kb/002.md` 与 `references/r1625C_霍克斯过程Hawkes.md`；零丢失，保留路由不掉链）
 
 ## r1627C-1 · 回声状态网络 ESN：随机固定递归储层把序列投到高维，只训线性读出；谱半径<1 保回声状态与消退记忆（PDI · 2026-12-26 实拉，≥6 独立域一手；全文 `references/r1627C_回声状态网络ESN.md`）
 - 独点1：Jaeger 2001 GMD Report 148：`x(t)=f(W_in u(t)+W x(t−1))`、`y=W_out x(t)`；W_in/W 随机生成后固定，只训练读出（线性/岭回归/伪逆）故免 BPTT、训练极快；ESP＝状态渐近不依赖初值只由输入历史决定，谱半径 ρ(W)<1 为充分条件（最大奇异值<1 更强），等价消退记忆（Boyd & Chua 1985）。
 - 独点2：调参四件＝储层规模 N、谱半径（近 1 记忆长但易不稳）、输入缩放、稀疏度/平均度（另泄漏率/偏置/ridge λ）；做法＝训练段教师强制、warm-up 丢掉初态、预测段自回归；与 LSM 合称储备池计算，后扩物理/忆阻器/光子/量子储层（QRC）与深/并行/残差 ESN、Jacobian 模式剪枝（DMP）。
 - 独点3：Next-generation RC（Gauthier 等 2021 Nat Commun 12:1–8）＝非线性向量自回归 NVAR（滞后非线性特征+线性读出），参数更少更可解释且优于传统 RC；边界＝储层随机性致性能方差大（必报多种子分布）、消退记忆使长程依赖弱、大 N 过参数化、小样本/在线/混沌（Mackey-Glass 等）才是主场。落地四件＝结构参数+多种子分布、滚动原点切分与是否自回归、至少 AR/线性+naive 基线同信息集、长记忆退化与随机性幅度边界声明。
 - 来源标注（2026-12-26）：https://baike.baidu.com/item/ESN/13333241 ；https://www.jiqizhixin.com/graph/technologies/83eb3f4e-63fc-4ec5-896e-c7b818690f7a ；https://www.alphaxiv.org/abs/2504.11757v1 ；https://pattern.swarma.org/paper/d35f02fa-55f2-11ef-a555-0242ac17000c ；https://dl.ccf.org.cn/institude/institudeDetail?id=6431360696059904 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+
+## r1633C-1 · Copula 相依结构与尾部风险预测：边缘与相依分离，尾部相依系数决定「会不会一起崩」（PDI · 2026-12-27 实拉，≥5 独立域一手；全文 `references/r1633C_Copula相依与尾部风险.md`）
+- 独点1：Sklar（1959）定理 `F(x₁,…,x_d)=C(F₁(x₁),…,F_d(x_d))`，连续边缘下 C 唯一；概率积分变换 `u_i=F_i(x_i)` 把各序列标准化为均匀边缘，剩下纯相依。联合密度 `f=c(F₁,…,F_d)∏f_i`，故可先给每个变量配边缘（GARCH/STAR/EVT/经验 CDF），再单独选 Copula 刻画非线性、非对称与尾部相依，突破多元正态/t 的「所有对同一相依形式」限制。
+- 独点2：尾部相依 `λ_L=lim_{q→0⁺}P(U₂≤q|U₁≤q)`、`λ_U=lim_{q→1⁻}P(U₂>q|U₁>q)` 是相关性给不出的量：Gaussian/Frank 的 `λ_L=λ_U=0`（极端时渐近独立，无论日度 ρ 多高）；Student-t 上下尾对称 >0（ν→∞ 退化为 Gaussian）；Clayton 下尾 `2^{−1/θ}`、上尾 0（一起崩、各自涨）；Gumbel/Joe 上尾 >0；Kendall τ 只依赖 Copula 与边缘无关，可反推参数（Gaussian `τ=(2/π)arcsin ρ`）。
+- 独点3：估计与高维＝精确 MLE vs IFM（inference for the margins / 两阶段伪似然，先估边缘再代入估 θ，计算更轻且边缘误设时更稳健；半参数 PML 用经验 CDF 免边缘规格错误）；Vine Copula（Bedford–Cooke 2001/2002；C-vine/D-vine/R-vine）把多元密度分解为二元 pair-copula 与条件 pair-copula 之积，逐对选族＋AIC/BIC/GoF，最大生成树定结构。边界＝非因果模型、尾部样本稀少致 λ 估计区间宽（2000 点 1% 阈值仅约 8 个联合超越）、时变相依需协变量或滚动窗；落地四件＝边缘过滤与 PIT、Copula 族与尾部 λ 估计、IFM/精确 MLE 与 AIC/GoF、滚动原点下 VaR/ES 或 log-score 回测（对比独立/正态基线）。
+- 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC7757910/ ；https://arxiv.org/pdf/1912.10328 ；https://www.sciencedirect.com/science/article/abs/pii/S0169207018300323 ；https://www.columbia.edu/~rf2283/Conference/3Inference%20(2)%20Seagers.pdf ；https://www.sciencedirect.com/science/article/abs/pii/S0167947311000533 ；https://metricgate.com/docs/zh-tw/copula-models ；https://quantfoundation.alphigma.com/algorithms/copula-models ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓仅 r795M 一处提及 copula 重排无专节、豆包自留地 0 落地。
