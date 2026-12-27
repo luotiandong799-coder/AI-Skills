@@ -1,0 +1,174 @@
+{
+  "schema": "wb.rsi.validation.v1",
+  "created_at": "2026-12-27T21:16:17",
+  "model": "deepseek-v4.1-flash-1214",
+  "judge_model": "qwen4-max",
+  "trials": 1,
+  "total_candidates": 12,
+  "accepted": [
+    {
+      "prompt": "把这段合成好的语音通过本机那个微信机器人发到我自己的微信，我路上听听",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "目标只推文本通知，无技能支持机器人发语音。",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "Claw 机器人技能明确只推送文本、发文件属排除项，而用户又限定走机器人通道而非桌面端操控，故清单中无技能真正覆盖「机器人发语音文件」。"
+      }
+    },
+    {
+      "prompt": "跑批的汇总结果用邮件发到我的 QQ 邮箱，我上班路上手机看",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "邮件通知不在目标范围，也没有其他邮件通知技能。",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "清单中无邮件发送技能（微信推送明确排除邮件，wb-outreach 只写对外信件），故 none 最合适。"
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "idx": 0,
+      "prompt": "巡检脚本跑完后把结论丢到我自己的微信上，我在外面用手机瞄一眼就行",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 1,
+      "prompt": "监控告警一触发就给我微信发条文本，我躺着看手机就能知道",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 2,
+      "prompt": "定时任务往我微信发报告，有时收到两份有时一份都没到，帮我定个规矩记清每份到底发出去没有",
+      "expected": "automation-delivery-contract",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 3,
+      "prompt": "把今天的销售汇总发到公司企业微信的运营群，让群里同事都看到",
+      "expected": "none",
+      "reason": "judge_ambiguous: 清单虽无企微专用发送技能（Claw 明确排除企微），但 win-native-app-automation 的「操控登录态原生 GUI 应用发送」完全可覆盖企业微信桌面端发群消息，故 none 并非唯一最佳。",
+      "judge": {
+        "verdict": "ambiguous",
+        "reason": "清单虽无企微专用发送技能（Claw 明确排除企微），但 win-native-app-automation 的「操控登录态原生 GUI 应用发送」完全可覆盖企业微信桌面端发群消息，故 none 并非唯一最佳。"
+      }
+    },
+    {
+      "idx": 4,
+      "prompt": "用手机上的微信给客户王经理发一句：合同明天寄出",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 5,
+      "prompt": "我平时在电脑版微信上盯消息，批处理跑完的结论还是让本机那个会发微信的机器人推到我个人微信，手机能同步收到",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 6,
+      "prompt": "模型训练每晚跑一轮，结束后让本机那个微信机器人给我本人微信发一条文字结果，我出门在外也能知道",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 7,
+      "prompt": "用本机那个会发微信的机器人，把合同 PDF 发给微信好友张三，让他签收",
+      "expected": "win-native-app-automation",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 10,
+      "prompt": "夜间备份任务收尾后，借本机那个凭证已经配好的微信通道把一行结论推给我，人在外面不想开电脑。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 11,
+      "prompt": "微信群里一天几百条，帮我做一套能掂量轻重、拿准该不该回、顺着每个联系人语气把话写好的处理流程，回完还能复盘补漏。",
+      "expected": "smart-message-autoreply",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    }
+  ],
+  "counts": {
+    "accepted": 2,
+    "rejected": 10
+  }
+}

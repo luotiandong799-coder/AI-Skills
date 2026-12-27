@@ -1,0 +1,52 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "workbuddy-claw-wechat-send",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-27T21:26:29",
+  "live_sha256_before": "3913e0a5ddc7bb11d015eb6d694c20068bc3e3ce77ff7a277ad5260b3fe79e81",
+  "candidate_sha256": "636491f088bca29aeff2b1d178244f48a3379dce361d6e498f2936a01c6de2a1",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 80,
+      "cand_lines": 80,
+      "line_growth": 0.0,
+      "live_bytes": 4603,
+      "cand_bytes": 4681,
+      "byte_growth": 0.016945470345426896,
+      "version": {
+        "live": "1.0.1",
+        "cand": "1.0.2"
+      },
+      "description_chars": 190,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 14,
+        "total": 14,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "counts": {
+      "train": 1,
+      "val": 1,
+      "holdout": 2
+    },
+    "max_cross_split_jaccard": 0.0,
+    "max_pair": null,
+    "routing_balance": {
+      "target_pos": 0,
+      "neighbor_neg": 0,
+      "none_neg": 4
+    }
+  },
+  "gates": [],
+  "applied": false
+}

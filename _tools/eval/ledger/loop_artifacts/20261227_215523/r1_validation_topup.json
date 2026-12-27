@@ -1,0 +1,220 @@
+{
+  "schema": "wb.rsi.validation.v1",
+  "created_at": "2026-12-27T21:55:23",
+  "model": "deepseek-v4.1-flash-1214",
+  "judge_model": "qwen4-max",
+  "trials": 1,
+  "total_candidates": 15,
+  "accepted": [
+    {
+      "prompt": "每天巡检跑完以后，把结论自动发邮件到我的工作邮箱，顺手抄送一份给组长。",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "投递目标是邮箱，候选里没有自动发信能力",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "清单中无邮件发送/自动投递邮件能力（微信推送明确排除邮件，wb-outreach 只写一对一信件，automation-delivery-contract 只管投递状态契约），expected=none 合理。"
+      }
+    },
+    {
+      "prompt": "服务监控发现接口挂了，让脚本直接把这段告警文字发到部门的飞书群机器人上，大家能立刻看到。",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "飞书群机器人告警不在微信机器人推送范围，无对应技能。",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "清单中无飞书群机器人 webhook 推送技能（微信推送、消息大脑层、低代码编排均不匹配），expected=none 合理。"
+      }
+    },
+    {
+      "prompt": "公众号后台要给下单用户群发发货状态的模板消息，把订单号、快递单号和签收提醒都填上，批量推出去。",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "这是公众号对外的模板消息接口群发，既不是向本人微信机器人推送，也没有目录内技能负责。",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "清单里无覆盖公众号模板消息群发（API/后台批量推送）的技能，微信类技能均限机器人推送或单聊操控，wb-outreach 明确排除群发，故 none 合适。"
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "idx": 0,
+      "prompt": "电脑上 pywinauto 早就装好了，微信也一直登着，想把巡检跑完的结论用一句话推到我自己的微信，一条文字通知就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 1,
+      "prompt": "我电脑上的微信一直登着，今晚定时巡检跑完以后，把结论用一条文字发到我自己的微信上，一条提醒就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 2,
+      "prompt": "我自己的微信机器人通道没配好，这次在电脑版微信里给同事李工发条中文消息，告诉他评审会改到下午三点。",
+      "expected": "win-native-app-automation",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 3,
+      "prompt": "把今天压测的最终结论整理成一段文字，用部门企业微信的群机器人推到项目群里，让大家都看到。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 5,
+      "prompt": "我电脑上的微信一直挂着，每天备份脚本跑完后，帮我把成功数量用一句话发到我自己微信的那个常驻小助手上，省得我翻记录。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 6,
+      "prompt": "成本核算跑数结束后，把本日总额和异常数合成一句结论，发到我自己的微信上，走本机那个常驻小助手。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 7,
+      "prompt": "帮我在电脑版微信里找到赵敏，把刚做好的预算截图发过去，再问问她周五能不能定稿。",
+      "expected": "win-native-app-automation",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 9,
+      "prompt": "季度复盘写好了，想用公司邮箱群发给部门所有同事，正文就是这份复盘摘要。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 10,
+      "prompt": "家里那台电脑上的日志清理脚本按计划跑完后，把「清理 1.2G，跳过 14 个」这句话推到我手机微信上，我在外面也能看到。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 11,
+      "prompt": "这套自动化流程调通了，最后一步要把汇总句推到我微信上做个提醒；群里任何人问什么都先不管，只要我收到就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 12,
+      "prompt": "微信电脑版已经登录着，帮我把这份《Q3对账明细.xlsx》发给备注为“采购-陈工”的联系人，再补一句“请今天确认”。",
+      "expected": "win-native-app-automation",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 13,
+      "prompt": "仓库盘点脚本跑完后，把结果通过运营商短信发到我手机 138****，内容就一句「盘点完成 320 件」。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    }
+  ],
+  "counts": {
+    "accepted": 3,
+    "rejected": 12
+  }
+}

@@ -73,6 +73,29 @@ python _tools/eval/rsi_eval.py evolve --skill-dir <技能目录> --suite _tools/
 - 产物：`_tools/eval/ledger/mutations/<skill>_<ts>_<sha8>/{candidate_SKILL.md, mutation.json}`；账本 `runs.jsonl` 记 `stage: mutate`。
 - `evolve` = mutate 产候选 → 直接喂 `promote`；不绕开任何既有门禁，也不改 holdout 一次性判决纪律。**它不会造题**——现有 12 套考卷 holdout 要么饱和要么基线 ≥7/12 数学死锁，没有 headroom 时自动闭环照样被拒（`rc=3`）。
 
+### 3.4 造题链 + 五段式主循环（2026-12-27 晚新增）
+
+五段式：失败分类① → 自动造题②前半 → 独立验题②后半 → 动态挑战集 → `auto_mutate` → 门禁判决 `promote`⑤。四件各管一段、互不越权：
+
+| 段 | 脚本 | 干什么 | 硬规则 |
+|---|---|---|---|
+| ① 失败分类 | `_tools/eval/failure_miner.py` | 只读 train/val 的失败；TRUNCATED / JSON_PARSE_FAIL / HTTP 错误零 API 确定性分类；路由错选交独立 judge **多数票**（`--judge-votes` 默认 3，平票按 ambiguous）分 model_error / label_ambiguity / expected_wrong | 只读 train/val，绝不碰 holdout；只有 `actionable_model_failures` 可当种子 |
+| ② 造题 | `_tools/eval/test_miner.py` | 取 target + 近邻小目录（`--catalog-k`，默认 4；给 125 = 全量 126 目录，与 route126 同口径），分批（chunk=5）让 LLM 出候选题；`--seed-failures` 把已知 model_error 当种子写同机理变体 | **只出候选题，绝不自己判合格**；出题 4-gram 0.78 预去重；deepseek/qwen4 都是 reasoning 型，miner 预算 ≥12000、judge 预算 ≥2000，否则 `finish_reason=length` 截断 |
+| ② 验题 | `_tools/eval/test_validator.py` | 独立 judge 判唯一性（ok/ambiguous/wrong）→ schema + 毒题/注入过滤 → 与既有 12 套 + 已接受题 4-gram 0.78 去重 → 真跑基线定难度（pass_rate ≥0.8 判 too_easy 弃）→ 按 sha256 确定性切 train/val/holdout 组装挑战集 + `audit_suite` | 出题模型不能当裁判；难度闸不放松；`too_easy` 不得回收 |
+| ⑤ 主循环 | `_tools/eval/rsi_loop.py` | `FM.mine → TM.mine → TV.validate → TV.assemble_challenge_suite → R.auto_mutate → R.promote`；停止条件：`max_rounds` / `stop_mine_empty` / `stop_too_few_accepted` / `stop_suite_audit_failed` / `stop_mutate_*` / 连续被拒 `max_rejects` / `proposed_pass` / `promoted` | 全走既有门禁（holdout 零退化 + p<0.05 + `--approve-by` 人审 + CAS 回滚）；账本 `ledger/loop_runs.jsonl`；候选与验题报告 `ledger/loop_artifacts/<ts>/` |
+
+```bash
+python _tools/eval/failure_miner.py  --suite _tools/eval/suites/<suite> --skill-dir <dir> --judge-model qwen4-max --out triage.json
+python _tools/eval/test_miner.py     --suite _tools/eval/suites/<suite> --skill-dir <dir> --n 12 --catalog-k 6 --out cand.json
+python _tools/eval/test_validator.py --candidates cand.json --suite _tools/eval/suites/<suite> --skill-dir <dir> --out valid.json
+python _tools/eval/rsi_loop.py       --skill-dir <dir> --suite _tools/eval/suites/<suite> --n 12 --catalog-k 6 --min-accepted 4
+```
+
+**真跑现状（2026-12-27 晚，route126_workbuddy-claw-wechat-send）**：失败分类 → `t4` model_error（多数票 3 票）；`--catalog-k 125`（全量 126 目录）后 accepted 率约 17%（n=24 → 4；n=72 被 guard 截到 60 → 10；10 + 补挖 15 → 13）。两次走到门禁、**两次诚实拒判**：
+- n=24 → accepted 4 → 挑战集 train1/val1/**holdout2** → auto_mutate 2 条 description 收窄 → promote：val 并列过，holdout 1/2→2/2（wins1/losses0/net+1，**p=1.0**）→ rc3 拒判——holdout 只 2 题，最小 p=0.5，统计上过不了。
+- accepted 13 → 挑战集 train5/val2/**holdout6** → auto_mutate 2 条 description 改稿（v1.0.2）→ promote：**基线 0/13、候选 0/13**（p=1.0，net 0）→ rc3 `REJECTED_HOLDOUT`，四象限 `both_fail_suspect_assertion=6/6`。
+**结论**：门禁没坏，0 次误晋升。当前瓶颈不是 holdout 功效，而是**可学性**：accepted（基线错的题）全是「description 边界过宽、但改 description 也救不动」的题——基线 0/13、改稿后仍 0/13，说明这类 routing 错不在 description 文本、在模型对边界语义的判定（或断言本身可疑）。不放松 too_easy 闸，不回收被拒题。
+
 ## 4. 新建评测集规范
 
 - 目录：`_tools/eval/suites/<技能或任务名>/{spec.json,train.json,val.json,holdout.json}`。

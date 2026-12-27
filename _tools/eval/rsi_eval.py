@@ -548,11 +548,12 @@ def load_model_cfg(model_id: str, models_json: str | None = None) -> dict:
     raise KeyError(f"model id {model_id} not found in {p}")
 
 
-def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90, retries: int = 2) -> tuple[str | None, dict, str | None]:
+def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90, retries: int = 2,
+             temperature: float = 0.0) -> tuple[str | None, dict, str | None]:
     url = cfg["url"].rstrip("/")
     if not url.endswith("/chat/completions"):
         url = url + "/chat/completions"
-    body = {"model": cfg["id"], "temperature": 0, "max_tokens": max_tokens, "messages": messages}
+    body = {"model": cfg["id"], "temperature": temperature, "max_tokens": max_tokens, "messages": messages}
     last_err = None
     for attempt in range(retries + 1):
         req = urllib.request.Request(

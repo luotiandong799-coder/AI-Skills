@@ -1,0 +1,36 @@
+[
+  {
+    "id": "v01",
+    "prompt": "把这段停电通知用我自己的微信发成语音过来，我正开车不方便看字。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "目标仅限文本通知，无微信语音发送通道。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "v02",
+    "prompt": "我把巡检提醒合成了一段语音，想用本地微信机器人通道发到我自己的微信，开车时听。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "机器人通道只推文本，语音无候选覆盖。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  }
+]

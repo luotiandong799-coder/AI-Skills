@@ -1,0 +1,36 @@
+[
+  {
+    "id": "h01",
+    "prompt": "机房明早六点断电，把这条通知同时发到我企业微信和邮箱，两边都要留记录。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "企微与邮件均在目标排除范围，目录内无对应投递能力",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "h02",
+    "prompt": "月度成本报表跑出来了，把总金额那一行发到我邮箱，我晚上回家再看。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "目标技能明确不适用邮件，且目录中没有发邮件的技能。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  }
+]

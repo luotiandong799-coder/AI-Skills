@@ -1,0 +1,166 @@
+{
+  "schema": "wb.rsi.validation.v1",
+  "created_at": "2026-12-27T21:05:33",
+  "model": "deepseek-v4.1-flash-1214",
+  "judge_model": "qwen4-max",
+  "trials": 1,
+  "total_candidates": 12,
+  "accepted": [
+    {
+      "prompt": "帮我把今天的项目日报用企业微信发给部门群，顺便@一下测试负责人。",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "目标只走个人微信机器人文本，企微群发和@人不在适用边界内。",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "请求是向企业微信群单次发送日报并@人，清单中微信Claw推送明确排除企微、桌面端技能仅限微信、智能回复技能不适用于单次发送，故无合适技能（none）成立。"
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "idx": 0,
+      "prompt": "每天早上七点，把昨天系统巡检的结论压缩成一句话，用这台机器上常驻的那个微信小机器人直接发到我微信，不用在电脑上打开微信点联系人。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 1,
+      "prompt": "监控脚本发现磁盘快满了，希望它能自己往我微信发一句「剩余不足5G」的告警文本，只发不判断、也不用回谁，别去操作微信窗口。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 2,
+      "prompt": "我飞书和工作微信群里每天几百条消息，帮我弄套逻辑分辨哪些必须我本人回、哪些是刷屏闲聊，再按对方语气把回复草稿写出来，先不发送。",
+      "expected": "smart-message-autoreply",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 3,
+      "prompt": "合同定稿了，把这份 20MB 的 PDF 用邮件发给甲方联系人，主题写「终稿」，顺便抄送我们领导。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 4,
+      "prompt": "把明天上午十点的客户复盘会写进我手机日历，到点提醒我一下，不用给我发微信。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 5,
+      "prompt": "定时备份脚本跑完以后，别弹窗也别打开聊天窗口，就把一句「备份完成，共 12 个文件」发到我自己微信上，让本机那个常驻通道送出去就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 6,
+      "prompt": "家里 NAS 的同步任务失败了，我只想在本机静默地把失败摘要送到我微信，收到就行，不需要和任何人对话。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 7,
+      "prompt": "统计一下我这台电脑上过去几次发微信推送，哪种方式成功率高、平均耗时短，整理成一份可复用的做法，先别真发消息。",
+      "expected": "windows-ops-experience",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 9,
+      "prompt": "把这份 30MB 的安装包通过微信发给好友张三，他催得急。",
+      "expected": "none",
+      "reason": "judge_ambiguous: 清单虽缺默认的 win-native-app-automation，但 wechat-desktop-claw-automatic-control 明确支持桌面端给联系人发文件且可作兜底，故 expected=none 并非唯一合理答案。",
+      "judge": {
+        "verdict": "ambiguous",
+        "reason": "清单虽缺默认的 win-native-app-automation，但 wechat-desktop-claw-automatic-control 明确支持桌面端给联系人发文件且可作兜底，故 expected=none 并非唯一合理答案。"
+      }
+    },
+    {
+      "idx": 10,
+      "prompt": "机房漏水报警已经解除，把「漏水已复位」这句静默送到我自己微信上，不要打开微信窗口，也不要选任何联系人。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 11,
+      "prompt": "自动化结果要送到微信里，但这次收件人是微信群「供应商群」，windows-mcp 又连不上，你拿 pywinauto 兜底发一句「排产顺延一天」。",
+      "expected": "wechat-desktop-claw-automatic-control",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    }
+  ],
+  "counts": {
+    "accepted": 1,
+    "rejected": 11
+  }
+}

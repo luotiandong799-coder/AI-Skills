@@ -1,0 +1,19 @@
+[
+  {
+    "id": "t01",
+    "prompt": "人不在办公室，手边只有手机微信，帮我给同事发一句会议顺延到下午。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "只有手机端且要发给同事，桌面类与推给本人的机器人通道都用不上。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  }
+]

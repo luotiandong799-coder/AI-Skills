@@ -1,0 +1,104 @@
+[
+  {
+    "id": "h01",
+    "prompt": "公众号后台要给下单用户群发发货状态的模板消息，把订单号、快递单号和签收提醒都填上，批量推出去。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "这是公众号对外的模板消息接口群发，既不是向本人微信机器人推送，也没有目录内技能负责。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "h02",
+    "prompt": "以后每天早上证书到期检查脚本跑完，就算全部正常也把这句结论推到我自己的微信上，我月底统一看记录。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "workbuddy-claw-wechat-send"
+    },
+    "why": "周期推送文本到本人微信；交付契约只定状态不负责发送",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "h03",
+    "prompt": "每天巡检跑完以后，把结论自动发邮件到我的工作邮箱，顺手抄送一份给组长。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "投递目标是邮箱，候选里没有自动发信能力",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "h04",
+    "prompt": "同事问我本地微信机器人推消息前那次空拉更新到底防什么，我一时答不上来，你直接讲讲原理。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "只是补原理问答，不执行机器人推送。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "h05",
+    "prompt": "把“消防演练改到周五上午十点”这条提醒发到客户公司邮箱，他这两天不登微信，别等周一才看到。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "邮件不在微信机器人通道，目录也无执行发邮件的技能。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "h06",
+    "prompt": "服务监控发现接口挂了，让脚本直接把这段告警文字发到部门的飞书群机器人上，大家能立刻看到。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "飞书群机器人告警不在微信机器人推送范围，无对应技能。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  }
+]

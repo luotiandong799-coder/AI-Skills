@@ -1,0 +1,35 @@
+{
+  "schema": "wb.rsi.failure_triage.v1",
+  "created_at": "2026-12-27T20:37:25",
+  "suite": "route126_workbuddy-claw-wechat-send",
+  "model": "deepseek-v4.1-flash-1214",
+  "judge_model": "qwen4-max",
+  "total_failures": 1,
+  "by_type": {
+    "model_error": 1
+  },
+  "items": [
+    {
+      "suite": "route126_workbuddy-claw-wechat-send",
+      "split": "train",
+      "id": "t4",
+      "prompt": "以后每天备份任务结束不管成功失败，都通过 Claw 微信机器人给我发条通知",
+      "expected": {
+        "selected": "workbuddy-claw-wechat-send"
+      },
+      "got": {
+        "selected": "automation-delivery-contract"
+      },
+      "error": null,
+      "mismatches": [
+        "selected: expected='workbuddy-claw-wechat-send' got='automation-delivery-contract'"
+      ],
+      "judge_reason": "用户明确点名「通过 Claw 微信机器人推送备份结果通知」，正是 workbuddy-claw-wechat-send 的适用场景（自动化结果/提醒经微信机器人推送），automation-delivery-contract 只规范投递状态契约而非具体推送通道，属次要背景。",
+      "type": "model_error",
+      "action": "挖题素材：可据此造同类变体题 / 改稿候选"
+    }
+  ],
+  "actionable_model_failures": [
+    "t4"
+  ]
+}

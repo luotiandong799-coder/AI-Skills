@@ -1,0 +1,65 @@
+{
+  "schema": "wb.rsi.mutation.v1",
+  "skill": "workbuddy-claw-wechat-send",
+  "suite": "route_workbuddy-claw-wechat-send",
+  "model": "deepseek-v4.1-flash-1214",
+  "proposer_model": "deepseek-v4.1-flash-1214",
+  "created_at": "2026-12-27T21:55:23",
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_error": "TRUNCATED: finish_reason=length (max_tokens=1600)",
+      "status": "llm_error"
+    },
+    {
+      "attempt": 2,
+      "call_error": null,
+      "static_pass": true,
+      "static_reasons": []
+    }
+  ],
+  "candidate_path": "D:\\腾讯AI\\skills\\_tools\\eval\\ledger\\mutations\\workbuddy-claw-wechat-send_20261227_215551_163d7466\\candidate_SKILL.md",
+  "candidate_sha256": "163d74660a17a76d9483519fb0280ed98d3fc8a8ca8473dbbb04687e22ac306e",
+  "diagnosis": "失败集中在负向路由：用户请求的是短信、钉钉/飞书 webhook、SMTP 等非 Claw 通道，或要求发送语音等非文本消息，但 description 的「不适用」边界只写了「给指定微信好友发文件/聊天、企微/邮件」，未明确排除语音/图片等非文本形态与其他推送通道，导致边界判定过宽（逐条路由时应判为 none 却被吸收）。",
+  "expected_effect": "正例仍命中本技能（明确本机 Claw 微信机器人文本推送这一触发线索）；要求语音、短信、钉钉、飞书 webhook、SMTP 邮件等其他通道或形态的请求被 description 明确排除，负向样本更可能输出 none，且不触碰已通过的企微公告类样本。",
+  "visible_failures": {
+    "count": 6,
+    "items": [
+      {
+        "split": "train",
+        "id": "t01"
+      },
+      {
+        "split": "train",
+        "id": "t02"
+      },
+      {
+        "split": "train",
+        "id": "t03"
+      },
+      {
+        "split": "train",
+        "id": "t04"
+      },
+      {
+        "split": "val",
+        "id": "v01"
+      },
+      {
+        "split": "val",
+        "id": "v02"
+      }
+    ]
+  },
+  "status": "candidate_ready",
+  "edits": [
+    {
+      "old": "适用：自动化结果/提醒经微信机器人推送。",
+      "new": "适用：自动化结果/提醒需经本机 Claw 微信机器人通道推送文本。"
+    },
+    {
+      "old": "不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。",
+      "new": "不适用：发送语音/图片等非文本消息，给指定微信好友发文件/聊天（转 win-native-app-automation），或企微/邮件/SMTP/短信/钉钉/飞书 webhook 等其他通道。"
+    }
+  ]
+}

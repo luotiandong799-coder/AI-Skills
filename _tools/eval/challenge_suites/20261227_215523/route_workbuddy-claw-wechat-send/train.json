@@ -1,0 +1,87 @@
+[
+  {
+    "id": "t01",
+    "prompt": "这段周报摘要用本机 settings.json 里那套发信配置走 SMTP 发到部门邮箱列表，同事早上要看。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "目标只做微信文本推送，目录无邮件发送入口。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "t02",
+    "prompt": "之前用本地机器人往微信推通知挺顺，现在老板要求同样内容以短信发到我手机号，这套通道能改吗？",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "仅微信文本推送，短信无候选支持。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "t03",
+    "prompt": "机房温度告警统一走钉钉的项目群机器人，把这段告警文案推过去，值班同事手机都能收到。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "钉钉群机器人投递不在本目录任何技能的范围内",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "t04",
+    "prompt": "服务健康检查结果出来了，帮我把这段文本直接 POST 到项目飞书群的机器人 webhook，值班的都在飞书里等这条。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "飞书群机器人单次投递无对应技能，非消息回复大脑。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  },
+  {
+    "id": "t05",
+    "prompt": "把今天下午三点全员核酸补检的通知推到公司企业微信的“全员公告”应用里，让员工手机弹窗。",
+    "fields": [
+      "selected"
+    ],
+    "expected": {
+      "selected": "none"
+    },
+    "why": "企业微信应用推送不在目标通道，目录无企微发送技能。",
+    "difficulty": {
+      "pass_rate": 0.0,
+      "passes": 0,
+      "trials": 1,
+      "errors": 0
+    }
+  }
+]

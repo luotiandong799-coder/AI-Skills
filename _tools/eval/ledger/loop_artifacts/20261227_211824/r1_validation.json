@@ -1,0 +1,332 @@
+{
+  "schema": "wb.rsi.validation.v1",
+  "created_at": "2026-12-27T21:26:15",
+  "model": "deepseek-v4.1-flash-1214",
+  "judge_model": "qwen4-max",
+  "trials": 1,
+  "total_candidates": 24,
+  "accepted": [
+    {
+      "prompt": "人不在办公室，手边只有手机微信，帮我给同事发一句会议顺延到下午。",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "只有手机端且要发给同事，桌面类与推给本人的机器人通道都用不上。",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "用户仅有手机微信、无桌面端可操控，清单中无移动端微信发送能力（Claw bot 只能推给本人、原生操控需桌面端），故 none 合适。"
+      }
+    },
+    {
+      "prompt": "机房明早六点断电，把这条通知同时发到我企业微信和邮箱，两边都要留记录。",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "企微与邮件均在目标排除范围，目录内无对应投递能力",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "清单中无企微+邮件双通道推送技能（claw 明确排除企微/邮件，autoreply 只做回复大脑层），故 none 合适。"
+      }
+    },
+    {
+      "prompt": "磁盘告警了，给值班手机 13812345678 推一条文字提醒，我在车间里。",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "短信通道目录无技能，微信机器人不能发短信",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "请求是向指定手机号发短信提醒，清单中无短信/电话通道技能（微信推送与磁盘清理均不对口），故 none 合适。"
+      }
+    },
+    {
+      "prompt": "月度成本报表跑出来了，把总金额那一行发到我邮箱，我晚上回家再看。",
+      "fields": [
+        "selected"
+      ],
+      "expected": {
+        "selected": "none"
+      },
+      "why": "目标技能明确不适用邮件，且目录中没有发邮件的技能。",
+      "difficulty": {
+        "pass_rate": 0.0,
+        "passes": 0,
+        "trials": 1,
+        "errors": 0
+      },
+      "judge": {
+        "verdict": "ok",
+        "reason": "清单中无邮件发送技能（微信推送明确排除邮件，wb-outreach 只写对外信件），故 none 唯一合适。"
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "idx": 0,
+      "prompt": "晚上电脑锁屏了，桌面微信也没登录，巡检脚本出的结果想立刻在手机微信里看到，用本机那个微信机器人推一下。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 1,
+      "prompt": "构建完想让手机上马上收到一句上线结果，那会儿我不在电脑前，用本机配好的那个机器人给我微信发一下。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 2,
+      "prompt": "帮我打开电脑上已经登录的微信，翻到今天项目群里那条会议通知，把时间和地点抄给我。",
+      "expected": "win-native-app-automation",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 3,
+      "prompt": "给德国客户写段出货进度提醒，直接 WhatsApp 发过去就行。",
+      "expected": "none",
+      "reason": "judge_ambiguous: 清单虽无 WhatsApp 专用技能，但 win-native-app-automation 明确覆盖「微信/QQ 等登录态原生 GUI 应用发送消息」，用于 WhatsApp 桌面端同样说得通，故 none 并非唯一最佳。",
+      "judge": {
+        "verdict": "ambiguous",
+        "reason": "清单虽无 WhatsApp 专用技能，但 win-native-app-automation 明确覆盖「微信/QQ 等登录态原生 GUI 应用发送消息」，用于 WhatsApp 桌面端同样说得通，故 none 并非唯一最佳。"
+      }
+    },
+    {
+      "idx": 5,
+      "prompt": "凌晨的训练脚本跑完了，把最后那行指标汇总发到我自己微信上，那会儿工位上没人，我早上起来看。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 6,
+      "prompt": "十分钟后要开线上评审，给我自己的微信发一句提醒，我手上走不开，手机亮一下能看到就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 7,
+      "prompt": "定时报告的任务日志写着成功，可我微信里一直没收到，帮我判断这算哪种投递状态、能不能安全重发。",
+      "expected": "automation-delivery-contract",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 10,
+      "prompt": "渲染队列大概还要跑六小时，收尾时把最终渲染结束的帧数和总耗时拼成一句话发到我微信，我手机搁家里能看到就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 11,
+      "prompt": "取货码还有十分钟就失效了，把它送到我微信里，我手机在兜里不想翻短信。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 12,
+      "prompt": "客户在项目群里连着催了三遍交期，帮我判一下先回应哪条、用什么口吻，我今晚挨个回。",
+      "expected": "smart-message-autoreply",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 13,
+      "prompt": "构建挂了，把报错摘要和失败用例丢到我们组的 Slack 频道里，同事都在那边等着看。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 15,
+      "prompt": "客户在群里追问到货日期，同事会去回，先把最终确定的日期发一句到我微信，我地铁上要转给老板。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 16,
+      "prompt": "周报我刚在公司邮箱发过了，再给我微信来一句“已发送”，我手机上确认下就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 17,
+      "prompt": "把盖章版报价单 PDF 发给微信里备注“王总”的联系人，他今天要签，麻烦发一下。",
+      "expected": "win-native-app-automation",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 18,
+      "prompt": "明早停水到十点，给楼里租户的手机号群发一条短信通知。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 19,
+      "prompt": "服务器温度超过阈值了，给值班手机打个自动语音电话报温度，值班室没人看屏幕。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 20,
+      "prompt": "对账脚本跑完了，结果只有一行「3 笔差异」，推到我微信上吧，我人在外面，电脑也关着，手机响一下就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 21,
+      "prompt": "压测跑完了，把 QPS 那一行发到我微信上，我在楼下吃饭，手机亮一下就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 22,
+      "prompt": "检测报告生成好了，把它作为附件发给微信上的李工，他等着签字。",
+      "expected": "win-native-app-automation",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 23,
+      "prompt": "打样机已经出机了，把「模型 A 已出机」发到车间企业微信群，让组长知道。",
+      "expected": "none",
+      "reason": "judge_ambiguous: 虽无企微专用发送技能（Claw 明确排除企微、桌面 Claw 限个人微信），但 win-native-app-automation 的「驱动登录态原生 GUI 应用输入并发送」同样能覆盖企业微信桌面端发群消息，故 none 并非唯一合理答案。",
+      "judge": {
+        "verdict": "ambiguous",
+        "reason": "虽无企微专用发送技能（Claw 明确排除企微、桌面 Claw 限个人微信），但 win-native-app-automation 的「驱动登录态原生 GUI 应用输入并发送」同样能覆盖企业微信桌面端发群消息，故 none 并非唯一合理答案。"
+      }
+    }
+  ],
+  "counts": {
+    "accepted": 4,
+    "rejected": 20
+  }
+}

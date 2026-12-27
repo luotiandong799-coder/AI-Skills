@@ -1,0 +1,157 @@
+{
+  "schema": "wb.rsi.validation.v1",
+  "created_at": "2026-12-27T21:10:25",
+  "model": "deepseek-v4.1-flash-1214",
+  "judge_model": "qwen4-max",
+  "trials": 1,
+  "total_candidates": 12,
+  "accepted": [],
+  "rejected": [
+    {
+      "idx": 0,
+      "prompt": "定时巡检脚本发现异常时，把告警文字发到我自己的微信上，用本机那个常驻的微信小助手就行",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 1,
+      "prompt": "数据同步跑完后，把一行完成状态自动发到我的微信，用本机现成的那个微信自动通知方式",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 2,
+      "prompt": "上周用微信桌面端发消息总卡在找窗口，帮我看下以前哪种操作更省时间，整理成以后能照着做的步骤",
+      "expected": "windows-ops-experience",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 3,
+      "prompt": "在微信上给房东发条消息，说这个月房租晚两天交",
+      "expected": "none",
+      "reason": "judge_unjudged: judge error: TRUNCATED: finish_reason=length (max_tokens=400)",
+      "judge": {
+        "verdict": "unjudged",
+        "reason": "judge error: TRUNCATED: finish_reason=length (max_tokens=400)"
+      }
+    },
+    {
+      "idx": 4,
+      "prompt": "把刚生成的月度对账单推送到客户邮箱，正文写一句请查收",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 5,
+      "prompt": "文件整理脚本跑完后，把处理了多少个文件的结果发到我自己的微信上，本机那个常驻的微信机器人推一下就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 6,
+      "prompt": "模型评估跑完后，把 AUC 数值发到我手机上，用本机那个常驻的微信小助手。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 7,
+      "prompt": "默认的原生操控通道今天连不上，帮我把这张表格截图发给微信里的陈姐，走桌面端后备。",
+      "expected": "wechat-desktop-claw-automatic-control",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 8,
+      "prompt": "每月库存盘点表出来后，把 PDF 发到公司企业微信的财务群，提醒大家查收。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 9,
+      "prompt": "周报生成好了，用公司邮箱发给项目组全员，邮件里说本周进展见附件。",
+      "expected": "none",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 10,
+      "prompt": "证书续期检查跑完了，把剩余天数和结论发到我自己的微信上，用系统里已经登录的微信通道。",
+      "expected": "workbuddy-claw-wechat-send",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    },
+    {
+      "idx": 11,
+      "prompt": "下午开评审会的两小时里，帮我把微信和飞书群冒出来的消息逐条判断该不该回，按各人平时口气拟好回复，并记下判断失误的地方。",
+      "expected": "smart-message-autoreply",
+      "reason": "too_easy: baseline pass_rate=1.0 (1/1)",
+      "difficulty": {
+        "pass_rate": 1.0,
+        "passes": 1,
+        "trials": 1,
+        "errors": 0
+      }
+    }
+  ],
+  "counts": {
+    "accepted": 0,
+    "rejected": 12
+  }
+}

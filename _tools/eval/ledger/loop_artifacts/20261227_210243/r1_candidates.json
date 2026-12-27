@@ -1,0 +1,123 @@
+{
+  "schema": "wb.rsi.test_candidates.v1",
+  "created_at": "2026-12-27T21:04:32",
+  "suite": "route126_workbuddy-claw-wechat-send",
+  "target": "workbuddy-claw-wechat-send",
+  "model": "deepseek-v4.1-flash-1214",
+  "n_requested": 12,
+  "catalog": [
+    {
+      "name": "workbuddy-claw-wechat-send",
+      "description": "通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。"
+    },
+    {
+      "name": "wechat-desktop-claw-automatic-control",
+      "description": "用 pywinauto 操作微信 Windows 桌面端自动发送文本、图片与文件（作为 windows-mcp 不可用时的 B 类后备兜底）。适用：需桌面端给联系人发微信且指定或回退到 pywinauto。不适用：优先走 Claw bot 推送（转 workbuddy-claw-wechat-send）或默认原生操控（转 win-native-app-automation）。"
+    },
+    {
+      "name": "windows-ops-experience",
+      "description": "记录并演化 Windows 操作经验：对比历史成功率与耗时、沉淀高频复用流程与易错解法（不重复实现操控）。适用：Windows 任务复盘择优、查既往踩坑。不适用：直接执行操控（转 win-native-app-automation / powershell-windows-cli）或通用记忆（转 mi-memory）。"
+    },
+    {
+      "name": "smart-message-autoreply",
+      "description": "承担微信/QQ/企微/钉钉/飞书等消息的「大脑层」：识别重要度与上下文、判该不该回、按联系人风格草拟并自学习复盘（发送驱动走原生操控）。适用：设计或执行智能回复与群消息处理。不适用：仅单次发一条微信消息（转 win-native-app-automation 或 workbuddy-claw-wechat-send）。"
+    },
+    {
+      "name": "powershell-windows-cli",
+      "description": "用 PowerShell/CMD/Windows Terminal 高效完成文件、进程、服务、网络诊断与注册表只读查询，破坏动作守 L2 与回收站。适用：批量/可重复的 Windows 系统命令操作。不适用：需点击/截图操作的 GUI 应用（转 win-native-app-automation 或 computer-use-windows）。"
+    },
+    {
+      "name": "computer-use-windows",
+      "description": "执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。"
+    },
+    {
+      "name": "bailian-mcp",
+      "description": "直连调用并排障阿里云百炼（Bailian/DashScope）托管 MCP（联网搜索增强/网页解析/代码解释器/生图/TTS）。适用：内置搜索报 402 需切通道、批量打额度或接入配置。不适用：自建本地 MCP 服务器（转 mcp-builder）或登录态网页操作（转 browser-automation）。"
+    }
+  ],
+  "candidates": [
+    {
+      "prompt": "每天早上七点，把昨天系统巡检的结论压缩成一句话，用这台机器上常驻的那个微信小机器人直接发到我微信，不用在电脑上打开微信点联系人。",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "常驻机器人推文本通知是其专属；桌面端发消息需指定联系人不适用"
+    },
+    {
+      "prompt": "监控脚本发现磁盘快满了，希望它能自己往我微信发一句「剩余不足5G」的告警文本，只发不判断、也不用回谁，别去操作微信窗口。",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "只做机器人文本推送；智能回复与桌面操控都不对路"
+    },
+    {
+      "prompt": "我飞书和工作微信群里每天几百条消息，帮我弄套逻辑分辨哪些必须我本人回、哪些是刷屏闲聊，再按对方语气把回复草稿写出来，先不发送。",
+      "expected": "smart-message-autoreply",
+      "why": "重要性判断加草拟回复正是它的职责；未要求发送"
+    },
+    {
+      "prompt": "合同定稿了，把这份 20MB 的 PDF 用邮件发给甲方联系人，主题写「终稿」，顺便抄送我们领导。",
+      "expected": "none",
+      "why": "邮件与发文件都不在微信机器人通道范围，目录无技能承接"
+    },
+    {
+      "prompt": "把明天上午十点的客户复盘会写进我手机日历，到点提醒我一下，不用给我发微信。",
+      "expected": "none",
+      "why": "手机日历提醒并非微信推送，目录内无对应技能"
+    },
+    {
+      "prompt": "定时备份脚本跑完以后，别弹窗也别打开聊天窗口，就把一句「备份完成，共 12 个文件」发到我自己微信上，让本机那个常驻通道送出去就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "静默推送本人文本通知，非聊天；桌面操控与回复大脑不适用。"
+    },
+    {
+      "prompt": "家里 NAS 的同步任务失败了，我只想在本机静默地把失败摘要送到我微信，收到就行，不需要和任何人对话。",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "仅本机静默送达本人微信，非与联系人对话；回复大脑不适用。"
+    },
+    {
+      "prompt": "统计一下我这台电脑上过去几次发微信推送，哪种方式成功率高、平均耗时短，整理成一份可复用的做法，先别真发消息。",
+      "expected": "windows-ops-experience",
+      "why": "只复盘成功率和耗时、不执行发送，属经验沉淀而非推送技能。"
+    },
+    {
+      "prompt": "帮我把今天的项目日报用企业微信发给部门群，顺便@一下测试负责人。",
+      "expected": "none",
+      "why": "目标只走个人微信机器人文本，企微群发和@人不在适用边界内。"
+    },
+    {
+      "prompt": "把这份 30MB 的安装包通过微信发给好友张三，他催得急。",
+      "expected": "none",
+      "why": "指定好友收文件，非本人文本推送，也未指定pywinauto。"
+    },
+    {
+      "prompt": "机房漏水报警已经解除，把「漏水已复位」这句静默送到我自己微信上，不要打开微信窗口，也不要选任何联系人。",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "本机机器人通道推给自己；桌面发送与群回复均不符"
+    },
+    {
+      "prompt": "自动化结果要送到微信里，但这次收件人是微信群「供应商群」，windows-mcp 又连不上，你拿 pywinauto 兜底发一句「排产顺延一天」。",
+      "expected": "wechat-desktop-claw-automatic-control",
+      "why": "发群非推自己，且 windows-mcp 不可用时仅 pywinauto 方案适用"
+    }
+  ],
+  "llm_error": null,
+  "usage": {
+    "calls": [
+      {
+        "prompt_tokens": 1426,
+        "completion_tokens": 3778,
+        "latency_ms": 32220,
+        "finish_reason": "stop"
+      },
+      {
+        "prompt_tokens": 1505,
+        "completion_tokens": 4230,
+        "latency_ms": 22332,
+        "finish_reason": "stop"
+      },
+      {
+        "prompt_tokens": 1546,
+        "completion_tokens": 3545,
+        "latency_ms": 30599,
+        "finish_reason": "stop"
+      }
+    ]
+  }
+}

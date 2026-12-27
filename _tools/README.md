@@ -16,6 +16,10 @@
 | `dag_scheduler.py` | 多 Agent DAG 状态机底座：依赖/就绪队列/并行分层/循环依赖检测/质量门禁/重试上限/检查点恢复 | ✅ 已验证 | 标准库 |
 | `execution_intelligence.py` | EDG 编译校验 + Guard 求值 + GDR 决策复用 + CCS 执行证书账本 + Token 估算统计 | ✅ 自测 8/8 + 验收对照通过 | 标准库 |
 | `eval/rsi_eval.py` | 受控技能自改进评测与晋升门禁：外置确定性判分 + train/val/holdout 隔离防泄漏 + 配对置换 p<0.05 与 lost=0 不劣化 + 截断/空响应判 error 与 split_sha256 绑定 + 防过拟合/作答模型一致性 + AFSS 静态闸（含字节增幅与纯文字保留率） + dry-run/CAS/原子写/回滚 + **可改层 mutate（自动改稿）/ evolve（自动闭环）**；支持外部 AI 离线作答 JSONL | ✅ 自测 32/32 + 真模型 dry-run 拒判饱和增益实测 | 标准库（PyYAML 推荐） |
+| `eval/failure_miner.py` | 失败分类器（五段式①）：只读 train/val；TRUNCATED→infra_truncation / JSON_PARSE_FAIL→format_error / 其余→infra_error 零 API 确定性分类；路由错选交独立 judge **多数票**（`--judge-votes` 默认 3，平票按 ambiguous）分 model_error / label_ambiguity / expected_wrong | ✅ 自测 6/6 + 真跑 route126_workbuddy-claw-wechat-send | 标准库 |
+| `eval/test_miner.py` | 自动造题器（五段式②前半）：routing catalog → target + 近邻小目录（`--catalog-k`）→ 分批 LLM 出候选题（chunk=5 防截断）→ **只出题不判合格**（判定交 test_validator） | ✅ 自测 5/5 + 真跑 12 条候选 | 标准库 |
+| `eval/test_validator.py` | 独立验题器（五段式②后半）：schema / 毒题注入 / 4-gram 0.78 去重 / 独立 judge 判歧义 / 真跑基线定难度（pass_rate ≥0.8 → too_easy 弃）→ 按 sha256 确定性切 train/val/holdout 组装动态挑战集 + `audit_suite` | ✅ 自测 7/7 + 真跑 | 标准库 |
+| `eval/rsi_loop.py` | 五段式主循环（段⑤）：失败分类 → 自动造题 → 独立验题 → 动态挑战集 → `auto_mutate` → `promote`（既有门禁一条不松）+ 停止条件 + `ledger/loop_runs.jsonl` 账本 + `ledger/loop_artifacts/<ts>/` 候选与验题报告 | ✅ 真跑（见 `ledger/loop_runs.jsonl`） | 标准库 |
 
 | `sink_budget.py` | 超预算 SKILL.md 机械下沉：整节搬进本技能 KB、原位留合规索引行（全文见…）、description 超限折行+全文入正文末节；幂等 | ✅ 2026-12-06 全库 78 项缺陷清零实测 | 标准库 |
 | `batch_sink.py` | 小节数本身超预算的巨型技能：连续下沉节合并为批量索引行（默认 40 节/行），保留头部主干节 | ✅ 同上（1514 节/780 节两例） | 标准库 |
@@ -27,7 +31,7 @@
 3. **Model Router 主会话不自切**：仅生成路由建议 + 子任务 `model` 参数分派，受 WB 产品限制。
 4. **Guardian 非进程级拦截**：规则 + precheck 形态，非系统级沙箱。
 5. **执行智能引擎不代宿主跳过模型回调**：`plan` 只输出「该步是否需要模型重新判断」，真实跳过由宿主执行；`tokens_saved_estimate` 为估算口径（默认 1200 输入 + 300 输出/次），非实测计数。
-6. **严格 RSI（无边界递归自改验证器/目标本身）仍未实现**；已落地的是**受控有界自精炼闭环**（2026-12-26，`_tools/eval/rsi_eval.py`）：验证器外置、train/val/holdout 物理隔离与改稿禁看 holdout、留出集 p<0.05 且 lost=0、默认 dry-run + 人审 `--approve-by` + CAS/回滚。2026-12-27 增补**可改层**：`mutate`（train/val 失败诊断 → LLM 出最小文本 edit → version 自增 → static_check → 候选）与 `evolve`（mutate → promote 一条命令闭环）——只改技能文本，验证器/门禁阈值/holdout 不可被改；**不造题**（考题仍人写；现存 12 套考卷 holdout 要么饱和、要么基线 ≥7/12 数学死锁，自动闭环实跑仍是拒判）。基线饱和时不强行改稿。
+6. **严格 RSI（无边界递归自改验证器/目标本身）仍未实现**；已落地的是**受控有界自精炼闭环**（2026-12-26，`_tools/eval/rsi_eval.py`）：验证器外置、train/val/holdout 物理隔离与改稿禁看 holdout、留出集 p<0.05 且 lost=0、默认 dry-run + 人审 `--approve-by` + CAS/回滚。2026-12-27 增补**可改层**：`mutate`（train/val 失败诊断 → LLM 出最小文本 edit → version 自增 → static_check → 候选）与 `evolve`（mutate → promote 一条命令闭环）——只改技能文本，验证器/门禁阈值/holdout 不可被改；**不造题**（考题仍人写；现存 12 套考卷 holdout 要么饱和、要么基线 ≥7/12 数学死锁，自动闭环实跑仍是拒判）。基线饱和时不强行改稿。2026-12-27 晚增补**造题链**（五段式②）与**主循环**（段⑤）：`test_miner.py`（自动造题，只出候选题）→ `test_validator.py`（独立验题：毒题/去重/歧义/难度校准 → 动态挑战集）→ `rsi_loop.py`（失败分类→造题→验题→`auto_mutate`→`promote` 一条龙，停止条件齐全）；`failure_miner.py` 负责失败分类（judge 多数票防抖）。验题器有**基线难度闸**：基线 pass_rate ≥0.8 判 `too_easy` 弃——现行路由题池（基线近饱和）仍可能 0 条入池（loop 记 `stop_too_few_accepted`），不得据此放松闸门。
 
 ## 用法
 
@@ -67,6 +71,10 @@ python _tools/eval/rsi_eval.py audit-suite _tools/eval/suites/<suite>     # 考�
 python _tools/eval/rsi_eval.py promote --skill-dir <dir> --candidate <md> --suite _tools/eval/suites/<suite>  # 默认 dry-run
 python _tools/eval/rsi_eval.py mutate  --skill-dir <dir> --suite _tools/eval/suites/<suite>   # 可改层：train/val 失败 → LLM 自动改稿
 python _tools/eval/rsi_eval.py evolve  --skill-dir <dir> --suite _tools/eval/suites/<suite>   # 可改层闭环：mutate → promote
+python _tools/eval/failure_miner.py --suite _tools/eval/suites/<suite> --skill-dir <dir> --judge-model qwen4-max   # 五段式①：失败分类（多数票）
+python _tools/eval/test_miner.py   --suite _tools/eval/suites/<suite> --skill-dir <dir> --n 12 --out cand.json    # 五段式②前半：自动造题（不判合格）
+python _tools/eval/test_validator.py --candidates cand.json --suite _tools/eval/suites/<suite> --skill-dir <dir> --out valid.json   # ②后半：独立验题
+python _tools/eval/rsi_loop.py --skill-dir <dir> --suite _tools/eval/suites/<suite> --n 12 --min-accepted 4     # 段⑤：五段式主循环
 # 外部 AI（无本机 API）离线作答接入见 wb-skill-authoring/references/controlled-rsi-promotion.md §3.2
 ```
 

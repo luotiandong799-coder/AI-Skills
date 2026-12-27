@@ -1,0 +1,123 @@
+{
+  "schema": "wb.rsi.test_candidates.v1",
+  "created_at": "2026-12-27T21:09:38",
+  "suite": "route126_workbuddy-claw-wechat-send",
+  "target": "workbuddy-claw-wechat-send",
+  "model": "deepseek-v4.1-flash-1214",
+  "n_requested": 12,
+  "catalog": [
+    {
+      "name": "workbuddy-claw-wechat-send",
+      "description": "通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。"
+    },
+    {
+      "name": "wechat-desktop-claw-automatic-control",
+      "description": "用 pywinauto 操作微信 Windows 桌面端自动发送文本、图片与文件（作为 windows-mcp 不可用时的 B 类后备兜底）。适用：需桌面端给联系人发微信且指定或回退到 pywinauto。不适用：优先走 Claw bot 推送（转 workbuddy-claw-wechat-send）或默认原生操控（转 win-native-app-automation）。"
+    },
+    {
+      "name": "windows-ops-experience",
+      "description": "记录并演化 Windows 操作经验：对比历史成功率与耗时、沉淀高频复用流程与易错解法（不重复实现操控）。适用：Windows 任务复盘择优、查既往踩坑。不适用：直接执行操控（转 win-native-app-automation / powershell-windows-cli）或通用记忆（转 mi-memory）。"
+    },
+    {
+      "name": "smart-message-autoreply",
+      "description": "承担微信/QQ/企微/钉钉/飞书等消息的「大脑层」：识别重要度与上下文、判该不该回、按联系人风格草拟并自学习复盘（发送驱动走原生操控）。适用：设计或执行智能回复与群消息处理。不适用：仅单次发一条微信消息（转 win-native-app-automation 或 workbuddy-claw-wechat-send）。"
+    },
+    {
+      "name": "powershell-windows-cli",
+      "description": "用 PowerShell/CMD/Windows Terminal 高效完成文件、进程、服务、网络诊断与注册表只读查询，破坏动作守 L2 与回收站。适用：批量/可重复的 Windows 系统命令操作。不适用：需点击/截图操作的 GUI 应用（转 win-native-app-automation 或 computer-use-windows）。"
+    },
+    {
+      "name": "computer-use-windows",
+      "description": "执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。"
+    },
+    {
+      "name": "bailian-mcp",
+      "description": "直连调用并排障阿里云百炼（Bailian/DashScope）托管 MCP（联网搜索增强/网页解析/代码解释器/生图/TTS）。适用：内置搜索报 402 需切通道、批量打额度或接入配置。不适用：自建本地 MCP 服务器（转 mcp-builder）或登录态网页操作（转 browser-automation）。"
+    }
+  ],
+  "candidates": [
+    {
+      "prompt": "定时巡检脚本发现异常时，把告警文字发到我自己的微信上，用本机那个常驻的微信小助手就行",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "只向本人微信推文本，属机器人通道；非桌面找联系人发消息。"
+    },
+    {
+      "prompt": "数据同步跑完后，把一行完成状态自动发到我的微信，用本机现成的那个微信自动通知方式",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "自动化完成状态推本人微信，属现成机器人通道；无需桌面联系人。"
+    },
+    {
+      "prompt": "上周用微信桌面端发消息总卡在找窗口，帮我看下以前哪种操作更省时间，整理成以后能照着做的步骤",
+      "expected": "windows-ops-experience",
+      "why": "只复盘历史操作耗时并整理流程，不执行微信操控。"
+    },
+    {
+      "prompt": "在微信上给房东发条消息，说这个月房租晚两天交",
+      "expected": "none",
+      "why": "给指定房东单聊，既非机器人推本人，也未指定桌面兜底。"
+    },
+    {
+      "prompt": "把刚生成的月度对账单推送到客户邮箱，正文写一句请查收",
+      "expected": "none",
+      "why": "邮件投递不在微信机器人推送范围，候选也无邮件通道。"
+    },
+    {
+      "prompt": "文件整理脚本跑完后，把处理了多少个文件的结果发到我自己的微信上，本机那个常驻的微信机器人推一下就行。",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "自动化结果推给本人微信；非好友聊天或文件发送"
+    },
+    {
+      "prompt": "模型评估跑完后，把 AUC 数值发到我手机上，用本机那个常驻的微信小助手。",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "单条结果通知走本机微信机器人，不涉及桌面操控或回复判断"
+    },
+    {
+      "prompt": "默认的原生操控通道今天连不上，帮我把这张表格截图发给微信里的陈姐，走桌面端后备。",
+      "expected": "wechat-desktop-claw-automatic-control",
+      "why": "指定联系人发图且原生通道不可用，属 pywinauto 兜底"
+    },
+    {
+      "prompt": "每月库存盘点表出来后，把 PDF 发到公司企业微信的财务群，提醒大家查收。",
+      "expected": "none",
+      "why": "企业微信群推送不在本目录，目标只覆盖个人微信通知"
+    },
+    {
+      "prompt": "周报生成好了，用公司邮箱发给项目组全员，邮件里说本周进展见附件。",
+      "expected": "none",
+      "why": "邮箱发送无对应技能，目标明确不覆盖邮件通道"
+    },
+    {
+      "prompt": "证书续期检查跑完了，把剩余天数和结论发到我自己的微信上，用系统里已经登录的微信通道。",
+      "expected": "workbuddy-claw-wechat-send",
+      "why": "仅单次文本通知，属目标推送通道；非回复、非桌面操控。"
+    },
+    {
+      "prompt": "下午开评审会的两小时里，帮我把微信和飞书群冒出来的消息逐条判断该不该回，按各人平时口气拟好回复，并记下判断失误的地方。",
+      "expected": "smart-message-autoreply",
+      "why": "多平台判回复与拟稿复盘，属消息大脑层，非单次推送。"
+    }
+  ],
+  "llm_error": null,
+  "usage": {
+    "calls": [
+      {
+        "prompt_tokens": 1595,
+        "completion_tokens": 9120,
+        "latency_ms": 68754,
+        "finish_reason": "stop"
+      },
+      {
+        "prompt_tokens": 1616,
+        "completion_tokens": 7579,
+        "latency_ms": 51351,
+        "finish_reason": "stop"
+      },
+      {
+        "prompt_tokens": 1633,
+        "completion_tokens": 6104,
+        "latency_ms": 50895,
+        "finish_reason": "stop"
+      }
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "schema": "wb.rsi.test_candidates.v1",
+  "created_at": "2026-12-27T21:00:37",
+  "suite": "route126_workbuddy-claw-wechat-send",
+  "target": "workbuddy-claw-wechat-send",
+  "model": "deepseek-v4.1-flash-1214",
+  "n_requested": 12,
+  "catalog": [
+    {
+      "name": "workbuddy-claw-wechat-send",
+      "description": "通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。"
+    },
+    {
+      "name": "wechat-desktop-claw-automatic-control",
+      "description": "用 pywinauto 操作微信 Windows 桌面端自动发送文本、图片与文件（作为 windows-mcp 不可用时的 B 类后备兜底）。适用：需桌面端给联系人发微信且指定或回退到 pywinauto。不适用：优先走 Claw bot 推送（转 workbuddy-claw-wechat-send）或默认原生操控（转 win-native-app-automation）。"
+    },
+    {
+      "name": "windows-ops-experience",
+      "description": "记录并演化 Windows 操作经验：对比历史成功率与耗时、沉淀高频复用流程与易错解法（不重复实现操控）。适用：Windows 任务复盘择优、查既往踩坑。不适用：直接执行操控（转 win-native-app-automation / powershell-windows-cli）或通用记忆（转 mi-memory）。"
+    },
+    {
+      "name": "smart-message-autoreply",
+      "description": "承担微信/QQ/企微/钉钉/飞书等消息的「大脑层」：识别重要度与上下文、判该不该回、按联系人风格草拟并自学习复盘（发送驱动走原生操控）。适用：设计或执行智能回复与群消息处理。不适用：仅单次发一条微信消息（转 win-native-app-automation 或 workbuddy-claw-wechat-send）。"
+    },
+    {
+      "name": "powershell-windows-cli",
+      "description": "用 PowerShell/CMD/Windows Terminal 高效完成文件、进程、服务、网络诊断与注册表只读查询，破坏动作守 L2 与回收站。适用：批量/可重复的 Windows 系统命令操作。不适用：需点击/截图操作的 GUI 应用（转 win-native-app-automation 或 computer-use-windows）。"
+    },
+    {
+      "name": "computer-use-windows",
+      "description": "执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。"
+    },
+    {
+      "name": "bailian-mcp",
+      "description": "直连调用并排障阿里云百炼（Bailian/DashScope）托管 MCP（联网搜索增强/网页解析/代码解释器/生图/TTS）。适用：内置搜索报 402 需切通道、批量打额度或接入配置。不适用：自建本地 MCP 服务器（转 mcp-builder）或登录态网页操作（转 browser-automation）。"
+    }
+  ],
+  "candidates": [],
+  "llm_error": "TRUNCATED: finish_reason=length (max_tokens=3000)",
+  "usage": {
+    "calls": [
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 25561,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 26811,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 26452,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 23333,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 27301,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 25999,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 23801,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 27578,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 25735,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 25484,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 23038,
+        "finish_reason": "length"
+      },
+      {
+        "prompt_tokens": 1499,
+        "completion_tokens": 3000,
+        "latency_ms": 28021,
+        "finish_reason": "length"
+      }
+    ]
+  }
+}
