@@ -27,6 +27,10 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节�
 
 ## r1632C · 靶向记忆再激活 TMR：定向线索只在 NREM 窗口且编码正确时巩固，agent 侧类比须先验真（MI · 2026-12-27 实拉，≥6 独立域一手；全文 `references/r1632C_靶向记忆再激活TMR.md`）
 
+## r1486A-1 · 删除按推导路径最小命中集（下沉正文见 `references/kb/010.md`；零丢失，保留路由不掉链）
+
+## r1487A-1 · 记忆控制三态：别存/删掉/暂扣（下沉正文见 `references/kb/010.md`；零丢失，保留路由不掉链）
+
 ## r1634C · 语义聚类与主观组织：回忆顺序不是随机输出，组织度与查全同源（MI · 2026-12-27 实拉，≥6 独立域一手；全文 `references/r1634C_语义聚类与主观组织.md`）
 - 独点1：Bousfield (1953, J Gen Psychol 49:229–240) 类别群集＝随机打乱的语义关联词被按类相邻回忆；Tulving (1962, Psychol Rev 69(4):344–354) 主观组织＝对无类别/无联想词表在多轮自由回忆中仍跨轮重复相同相邻顺序，随重复单调上升且与回忆量正相关（Sternberg & Tulving 1977 指出相关结论并非一致：Tulving/Allen/Earhard/Bower/Lange 支持 vs Carterette & Coleman/Postman 未发现）；Kahana 等 (2008) 补出语义邻近效应 Semantic-CRP：无强关联词表的连续回忆转移概率仍随词间语义相似度上升、反应时更短，随学习轮次 contiguity 效应降而语义邻近效应升
 - 独点2：两类组织度量不可混用＝类别/语义聚类用 ARC=`[R−E(R)]/[maxR−E(R)]`（Roenker, Thompson & Brown 1971；R=类别相邻重复数、E(R)=期望、maxR=最大），0 随机、1 完美且对回忆总量不敏感；主观组织用 ITR/成对频率 PF（双向相邻重复），Sternberg & Tulving (1977, Psychol Bull 84(3):539) 按量化/信度/构念效度/实证效度四标准比较六种指标后判双向 PF 最优，并证指标选错会反转「学习—组织」关系结论；SSRN 2096698 复检指 Bousfield 原「聚类随回忆进程衰减」不稳健，跨材料无衰减
