@@ -58,6 +58,21 @@ python _tools/eval/rsi_eval.py promote --skill-dir <技能目录> --candidate <�
    ```
    或者分步 `score-answers` + `compare` 自查。
 
+### 3.3 可改层：自动变异 mutate / 自动闭环 evolve（2026-12-27 新增）
+
+```bash
+# 自动改稿：只读 train/val 失败诊断 → LLM 出最小 edit → 精确替换 → version 末位 +1 → 静态闸 → 候选文件
+python _tools/eval/rsi_eval.py mutate --skill-dir <技能目录> --suite _tools/eval/suites/<suite> --model deepseek-v4.1-flash-1214
+# 自动闭环：mutate → promote（同一条门禁；默认仍 dry-run，--apply 仍需 --approve-by）
+python _tools/eval/rsi_eval.py evolve --skill-dir <技能目录> --suite _tools/eval/suites/<suite> --model deepseek-v4.1-flash-1214
+```
+
+- 可改对象**只有技能文本**（`description` / 正文）；判分器、门禁阈值、holdout 一律不在可改范围（验证器外置红线）。
+- `mutate` 的输入只有 train/val 失败诊断（绝不读 holdout）；train/val 无失败 → 直接返回 `saturated_no_visible_failure`，不为凑改而改。
+- LLM 出的每条 edit 的 `old` 必须在当前 SKILL.md 中逐字出现且恰好 1 次；`static_check` 不过则带拒因重试（≤ `--max-attempts`，默认 3，可用 `--max-edits` 限条数）；`version` 由引擎自动 +1（LLM 不许改 version）。
+- 产物：`_tools/eval/ledger/mutations/<skill>_<ts>_<sha8>/{candidate_SKILL.md, mutation.json}`；账本 `runs.jsonl` 记 `stage: mutate`。
+- `evolve` = mutate 产候选 → 直接喂 `promote`；不绕开任何既有门禁，也不改 holdout 一次性判决纪律。**它不会造题**——现有 12 套考卷 holdout 要么饱和要么基线 ≥7/12 数学死锁，没有 headroom 时自动闭环照样被拒（`rc=3`）。
+
 ## 4. 新建评测集规范
 
 - 目录：`_tools/eval/suites/<技能或任务名>/{spec.json,train.json,val.json,holdout.json}`。

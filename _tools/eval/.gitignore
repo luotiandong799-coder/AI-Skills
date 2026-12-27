@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 ledger/baseline_runs/
 ledger/proposals/*/candidate_SKILL.md
+ledger/mutations/*/candidate_SKILL.md

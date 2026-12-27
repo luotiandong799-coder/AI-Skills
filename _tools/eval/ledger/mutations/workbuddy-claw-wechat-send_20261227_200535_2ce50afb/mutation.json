@@ -1,0 +1,36 @@
+{
+  "schema": "wb.rsi.mutation.v1",
+  "skill": "workbuddy-claw-wechat-send",
+  "suite": "route126_workbuddy-claw-wechat-send",
+  "model": "deepseek-v4.1-flash-1214",
+  "proposer_model": "deepseek-v4.1-flash-1214",
+  "created_at": "2026-12-27T20:05:24",
+  "attempts": [
+    {
+      "attempt": 1,
+      "call_error": null,
+      "static_pass": true,
+      "static_reasons": []
+    }
+  ],
+  "candidate_path": "D:\\腾讯AI\\skills\\_tools\\eval\\ledger\\mutations\\workbuddy-claw-wechat-send_20261227_200535_2ce50afb\\candidate_SKILL.md",
+  "candidate_sha256": "2ce50afb07abd4d1738c873d9399ce65b9407cd00744567be10539b5dca17cf2",
+  "diagnosis": "失败题请求“每天备份任务结束无论成功失败都通过 Claw 微信机器人发通知”，当前 description 只写“自动化结果/提醒经微信机器人推送”，未覆盖定时/备份任务结束的成功失败通知，也未与 automation-delivery-contract 的“自动报告/告警投递”“投递状态契约”显式区隔，导致模型误选后者。",
+  "expected_effect": "使“定时/备份任务结束成功失败通知、经 Claw 微信机器人推送文本给用户本人”类请求优先命中 workbuddy-claw-wechat-send；同时通过负向边界区隔 automation-delivery-contract，并保留对微信好友聊天/发文件、企微、邮件的原有分流。",
+  "visible_failures": {
+    "count": 1,
+    "items": [
+      {
+        "split": "train",
+        "id": "t4"
+      }
+    ]
+  },
+  "status": "candidate_ready",
+  "edits": [
+    {
+      "old": "通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。",
+      "new": "通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户自己的微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化/定时任务结果、备份任务结束无论成功失败的通知、告警或提醒，需要经本地 Claw 微信机器人发文本给用户本人。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）、企微/邮件，以及只规范投递状态契约/空结果抑制/重放策略（转 automation-delivery-contract）。"
+    }
+  ]
+}

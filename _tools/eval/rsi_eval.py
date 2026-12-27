@@ -13,6 +13,9 @@
 - 判分是确定性的（JSON 字段契约 / exact 字符串），不用 LLM-as-judge 打分。
 - 本工具验证的是「模型在干净上下文、按技能文本做该类契约任务的表现」，不等同于完整带工具多轮 Agent 轨迹。
 - 默认 dry-run（只提议不生效）；--apply 需显式 --approve-by 人审署名，并过 CAS 并发与回滚保护。
+- 可改层（2026-12-27）：mutate = 读 train/val 失败诊断 → LLM 出最小文本 edit → 精确替换 → version 末位 +1
+  → static_check（不过带拒因重试）→ 候选文件；evolve = mutate → promote 全链闭环（默认仍 dry-run）。
+  可改对象只有技能文本；判分器 / 门禁阈值 / holdout 一律不可被候选改写（验证器外置）。
 """
 from __future__ import annotations
 
@@ -888,6 +891,278 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     return 0, report
 
 
+# ---------------------------------------------------------------------------
+# 可改层（2026-12-27）：自动变异（mutation operator）+ 自动闭环（evolve）
+#   - mutate：只读 train/val 失败诊断（绝不读 holdout）→ 调 LLM 出最小文本 edit
+#     → 精确字符串替换（old 必须恰好出现 1 次）→ 自动 version 末位 +1
+#     → 过 static_check（不过则带拒因重试，≤max_attempts）→ 写 candidate_SKILL.md + mutation.json
+#   - evolve：mutate → promote（同一套门禁，默认 dry-run；--apply 仍需 --approve-by）
+# 同类参考：GEPA 反思式变异（gepa-ai/gepa）、cap-evolve（evaluate→diagnose→propose→gate）、
+#           arXiv 2611.40944 验收规则（置换检验功效下限 2/2^n；小样本门禁会饿死）
+# ---------------------------------------------------------------------------
+
+MUTATION_SYS = (
+    "你是「技能文本定向变异器」。只依据给定的 train/val 失败诊断，对 SKILL.md 做最小文本修改："
+    "让失败题更可能答对，同时不破坏已通过的题。\n"
+    "硬约束（违反会被静态闸拒绝并退回重写）：\n"
+    "1) 只输出一个 JSON 对象，不要代码围栏，不要任何解释文字。\n"
+    "2) JSON 结构：{\"diagnosis\": \"...\", \"edits\": [{\"old\": \"...\", \"new\": \"...\"}], \"expected_effect\": \"...\"}\n"
+    "3) 每条 edit 的 old 必须在当前 SKILL.md 中逐字出现且恰好 1 次（含标点和空格）；new 不得等于 old。\n"
+    "4) 不许动 name / module / modules / version 字段（version 由引擎自动 +1）。\n"
+    "5) 不许删除既有规则；SKILL.md ≤500 行；行数与字节增幅 ≤20%；description ≤320 字。\n"
+    "6) description 必须保留中文、触发线索与「适用：」「不适用：」负向边界；禁尖括号与营销禁用词。\n"
+    "7) 最多 {max_edits} 条 edit；只改与失败题直接相关的最小片段，不要重写整段。\n"
+    "8) 诊断只来自 train/val（holdout 不可见，不要猜测 holdout 内容）。"
+)
+
+
+def bump_patch_version(text: str) -> str:
+    """把 frontmatter 里 version 的末位 +1（只动 frontmatter 的第一条 version 行）。"""
+    lines = text.split("\n")
+    if not lines or lines[0].strip() != "---":
+        raise ValueError("frontmatter missing at first line")
+    end = None
+    for i in range(1, min(len(lines), 200)):
+        if lines[i].strip() == "---":
+            end = i
+            break
+    if end is None:
+        raise ValueError("frontmatter closing --- not found")
+    for i in range(1, end):
+        m = re.match(r"^(version:\s*)(['\"]?)([vV]?\d+(?:\.\d+){0,2})(['\"]?)\s*$", lines[i])
+        if m:
+            parts = m.group(3).lstrip("vV").split(".")
+            while len(parts) < 3:
+                parts.append("0")
+            parts[-1] = str(int(parts[-1]) + 1)
+            lines[i] = f"{m.group(1)}{m.group(2)}{'.'.join(parts)}{m.group(4)}"
+            return "\n".join(lines)
+    raise ValueError("no version field in frontmatter")
+
+
+def apply_text_edits(live_text: str, edits) -> tuple[str, list[str]]:
+    """按序应用精确字符串替换：old 必须在当前文本中恰好出现 1 次，否则记错不替换。"""
+    errs: list[str] = []
+    cur = live_text
+    if not isinstance(edits, list) or not edits:
+        return cur, ["edits 必须是非空列表"]
+    for i, e in enumerate(edits):
+        if not isinstance(e, dict):
+            errs.append(f"edit[{i}] 不是对象")
+            continue
+        old, new = e.get("old"), e.get("new")
+        if not isinstance(old, str) or not isinstance(new, str) or not old:
+            errs.append(f"edit[{i}] 缺 old/new 字符串")
+            continue
+        if old == new:
+            errs.append(f"edit[{i}] old 与 new 相同（空改动）")
+            continue
+        cnt = cur.count(old)
+        if cnt != 1:
+            errs.append(f"edit[{i}] old 在全文出现 {cnt} 次（必须恰好 1 次）")
+            continue
+        cur = cur.replace(old, new, 1)
+    return cur, errs
+
+
+def parse_json_object(raw: str | None) -> dict | None:
+    """从 LLM 回复里抠第一个完整 JSON 对象（容忍 ```json 围栏）。"""
+    if not isinstance(raw, str):
+        return None
+    txt = raw.strip()
+    txt = re.sub(r"^```(?:json)?\s*", "", txt)
+    txt = re.sub(r"\s*```$", "", txt)
+    s0, s1 = txt.find("{"), txt.rfind("}")
+    if s0 == -1 or s1 <= s0:
+        return None
+    try:
+        obj = json.loads(txt[s0:s1 + 1])
+    except Exception:
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+def _brief(obj, limit: int = 240) -> str:
+    s = obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False)
+    return s if len(s) <= limit else s[:limit] + "…"
+
+
+def build_mutation_messages(live_text: str, suite_name: str, spec: dict, fails: list[dict],
+                            passed_prompts: list[str], max_edits: int,
+                            prev_error: str | None = None) -> list[dict]:
+    """变异器消息：只含 train/val 诊断（holdout 绝不进上下文）。"""
+    is_routing = spec.get("mode") == "routing"
+    cat = {x.get("name"): x.get("description", "") for x in spec.get("catalog", [])} if is_routing else {}
+    fl = []
+    for f in fails[:40]:
+        fl.append(f"- [{f['split']}/{f['id']}] 用户请求：{f['prompt']}")
+        fl.append(f"  期望：{f['expected']}")
+        fl.append(f"  模型实际：{f['got']}")
+        if is_routing and f.get("wrong_selected") and f["wrong_selected"] in cat:
+            fl.append(f"  被错选技能 {f['wrong_selected']} 的 description：{cat[f['wrong_selected']]}")
+    pl = "\n".join(f"- {p}" for p in passed_prompts[:40]) or "（无）"
+    mode_hint = ("本题集是路由触发考卷（评分只看 description）：只改 frontmatter 的 description，禁止改正文。"
+                 if is_routing else "本题集是正文契约考卷：可改正文规则或 description。")
+    user = (
+        f"[suite] {suite_name}  [mode] {'routing' if is_routing else spec.get('context_mode', 'body_only')}\n"
+        + mode_hint + "\n\n"
+        + "[当前 SKILL.md 全文]\n<<<SKILL\n" + live_text + "\nSKILL>>>\n\n"
+        + f"[失败诊断：仅 train/val，共 {len(fails)} 条]\n" + "\n".join(fl) + "\n\n"
+        + "[已通过的题（防回归，仅列前 40 条）]\n" + pl + "\n\n"
+        + f"请输出 JSON（最多 {max_edits} 条 edit）。"
+    )
+    if prev_error:
+        user += "\n\n[上一轮候选被拒，请修正后重新输出 JSON] " + prev_error
+    return [{"role": "system", "content": MUTATION_SYS.replace("{max_edits}", str(max_edits))},
+            {"role": "user", "content": user}]
+
+
+def collect_visible_failures(live_text: str, suite_dir: Path, model: str, workers: int = 4,
+                             offline_runner=None) -> tuple[list[dict], list[str]]:
+    """只跑 train/val（绝不碰 holdout）并收集失败诊断与通过题提示。"""
+    spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
+    is_routing = spec.get("mode") == "routing"
+    fails: list[dict] = []
+    passed: list[str] = []
+    for split in ("train", "val"):
+        r = run_suite_cases(live_text, suite_dir, split, model, workers, offline_runner=offline_runner)
+        cases = {c["id"]: c for c in load_json(suite_dir / f"{split}.json")}
+        for res in r["results"]:
+            c = cases[res["id"]]
+            if res["pass"]:
+                passed.append(f"[{split}/{res['id']}] {c['prompt'][:90]}")
+            else:
+                out = res.get("output")
+                wrong = out.get("selected") if (is_routing and isinstance(out, dict)) else None
+                fails.append({
+                    "split": split, "id": res["id"], "prompt": c["prompt"],
+                    "expected": _brief(c["expected"]),
+                    "got": _brief(out if out is not None else {"error": res.get("error")}),
+                    "wrong_selected": wrong,
+                })
+    return fails, passed
+
+
+def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: str | None = None,
+                workers: int = 4, max_attempts: int = 3, max_edits: int = 2,
+                out_root: Path | None = None, offline_runner=None) -> dict:
+    """自动改稿：train/val 失败 → LLM 出 edit → 精确替换 → version+1 → static_check → 候选文件。"""
+    skill_dir = Path(skill_dir).resolve()
+    suite_dir = Path(suite_dir).resolve()
+    live_skill = skill_dir / "SKILL.md"
+    live_bytes = live_skill.read_bytes()
+    live_text = live_bytes.decode("utf-8")
+    spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
+    created = dt.datetime.now().isoformat(timespec="seconds")
+    report: dict = {"schema": "wb.rsi.mutation.v1", "skill": skill_dir.name, "suite": suite_dir.name,
+                    "model": model, "proposer_model": proposer_model or model, "created_at": created,
+                    "attempts": [], "candidate_path": None, "candidate_sha256": None,
+                    "diagnosis": None, "expected_effect": None}
+
+    fails, passed = collect_visible_failures(live_text, suite_dir, model, workers, offline_runner)
+    report["visible_failures"] = {"count": len(fails),
+                                  "items": [{"split": f["split"], "id": f["id"]} for f in fails]}
+    if not fails:
+        report["status"] = "saturated_no_visible_failure"
+        return report
+
+    if offline_runner is not None:
+        cfg = {"id": proposer_model or model}
+    else:
+        cfg = load_model_cfg(proposer_model or model)
+
+    prev_error: str | None = None
+    for attempt in range(1, max_attempts + 1):
+        msgs = build_mutation_messages(live_text, suite_dir.name, spec, fails, passed, max_edits, prev_error)
+        raw, _usage, err = call_llm(msgs, cfg, 1600)
+        att: dict = {"attempt": attempt, "call_error": err}
+        if err:
+            att["status"] = "llm_error"
+            report["attempts"].append(att)
+            prev_error = f"LLM 调用失败：{err}"
+            continue
+        obj = parse_json_object(raw)
+        if not isinstance(obj, dict):
+            att["status"] = "invalid_json"
+            report["attempts"].append(att)
+            prev_error = "上一轮输出不是合法 JSON 对象（结构见约束 2）"
+            continue
+        cand, edit_errs = apply_text_edits(live_text, obj.get("edits"))
+        if edit_errs:
+            att["status"] = "edit_apply_failed"
+            att["errors"] = edit_errs
+            report["attempts"].append(att)
+            prev_error = "edit 应用失败：" + "; ".join(edit_errs)
+            continue
+        try:
+            cand = bump_patch_version(cand)
+        except Exception as e:  # noqa: BLE001
+            att["status"] = "version_bump_failed"
+            att["errors"] = [str(e)]
+            report["attempts"].append(att)
+            prev_error = f"version 自动 +1 失败：{e}"
+            continue
+        cand_bytes = cand.encode("utf-8")
+        st = static_check(live_bytes, cand_bytes)
+        att["static_pass"] = st["pass"]
+        att["static_reasons"] = st["reasons"]
+        report["attempts"].append(att)
+        if not st["pass"]:
+            prev_error = "静态闸拒绝：" + "; ".join(st["reasons"])
+            continue
+
+        cand_sha = sha256_bytes(cand_bytes)
+        root = out_root or (LEDGER_DIR / "mutations")
+        out_dir = root / f"{skill_dir.name}_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}_{cand_sha[:8]}"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        cpath = out_dir / "candidate_SKILL.md"
+        cpath.write_bytes(cand_bytes)
+        report.update({"status": "candidate_ready", "candidate_path": str(cpath),
+                       "candidate_sha256": cand_sha, "diagnosis": obj.get("diagnosis"),
+                       "expected_effect": obj.get("expected_effect"), "edits": obj.get("edits")})
+        save_json(out_dir / "mutation.json", report)
+        append_ledger({"ts": created, "skill": skill_dir.name, "suite": suite_dir.name, "stage": "mutate",
+                       "candidate_sha256": cand_sha, "model": proposer_model or model,
+                       "visible_failures": len(fails), "attempts": attempt})
+        return report
+
+    report["status"] = "mutation_failed"
+    report["last_error"] = prev_error
+    return report
+
+
+def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple[int, dict]:
+    """自动闭环：mutate（自动改稿）→ promote（同一套门禁，默认 dry-run）。"""
+    import types
+    mut = auto_mutate(skill_dir, suite_dir, args.model, getattr(args, "proposer_model", None),
+                      getattr(args, "workers", 4), getattr(args, "max_attempts", 3),
+                      getattr(args, "max_edits", 2), offline_runner=offline_runner)
+    out: dict = {"stage": "evolve", "mutation": {k: mut.get(k) for k in
+                                                 ("status", "candidate_path", "candidate_sha256", "diagnosis",
+                                                  "expected_effect", "visible_failures")}}
+    if not mut.get("candidate_path"):
+        return 3, out
+    pa = types.SimpleNamespace(
+        skill_dir=str(skill_dir), candidate=mut["candidate_path"], suite=str(suite_dir),
+        model=args.model, workers=getattr(args, "workers", 4),
+        alpha=getattr(args, "alpha", 0.05), max_lost=getattr(args, "max_lost", 0),
+        min_net_gain=getattr(args, "min_net_gain", 1),
+        val_max_lost=getattr(args, "val_max_lost", 0), val_min_net_gain=getattr(args, "val_min_net_gain", -99),
+        retention_min=getattr(args, "retention_min", 0.8), max_growth=getattr(args, "max_growth", 0.2),
+        gate_split=getattr(args, "gate_split", "val"),
+        apply=getattr(args, "apply", False), approve_by=getattr(args, "approve_by", None),
+        answer_model_label=getattr(args, "answer_model_label", None),
+        baseline_answers=getattr(args, "baseline_answers", None),
+        candidate_answers=getattr(args, "candidate_answers", None),
+    )
+    rc, rep = promote(pa, offline_runner=offline_runner)
+    out["promote"] = {"rc": rc, "decision": rep.get("decision"), "applied": rep.get("applied"),
+                      "static_pass": rep.get("static_gate", {}).get("pass"),
+                      "gates": [{"stage": g.get("stage"), "pass": g.get("pass")}
+                                for g in rep.get("gates", []) if isinstance(g, dict)]}
+    return rc, out
+
+
 def self_test() -> int:
     """离线工程自测：零 API 调用，用确定性离线 runner 验证门禁、统计、CAS 与回滚。"""
     checks: list[tuple[str, bool, str]] = []
@@ -1157,6 +1432,60 @@ def self_test() -> int:
                 return runner_base(skill_text, case)
             rc_og, rep_og = promote(A(val_max_lost=0), offline_runner=runner_overfit)
             ck("overfit_guard_populates_reason", rc_og == 3 and "overfit_guard" in str(rep_og.get("decision", "")))
+
+            # 19) 可改层：version 自动 +1 / edit 唯一性 / 非法 old 拒绝
+            _b1 = bump_patch_version(base_fm)
+            _bu2 = bump_patch_version("---\nname: a\nversion: 2.5\n---\nx").split("version: ")[1].split("\n")[0]
+            ck("bump_patch_version_and_edit_uniqueness",
+               "version: 1.0.1" in _b1 and _bu2 == "2.5.1"
+               and apply_text_edits(base_fm, [{"old": "直答。", "new": "直答并核验。"}])[1] == []
+               and bool(apply_text_edits(base_fm, [{"old": "。", "new": "x"}])[1]))
+
+            # 20) 可改层：mutate 全链路（mock LLM 出 edit）→ 候选落盘 + version+1 + 静态闸过
+            live.write_bytes(base_fm.encode("utf-8"))
+
+            def runner_mut(skill_text, case):
+                cid = case["id"]
+                magic = "MAGIC_ROUTE" in skill_text
+                if cid.startswith("h"):
+                    return runner_base(skill_text, case)
+                good = magic or cid.startswith("v")   # 基线：train 全挂、val 全过；候选：train/val 全过
+                return json.dumps({"route": case["expected"]["route"] if good else "WRONG"}, ensure_ascii=False)
+
+            orig_call_llm = globals()["call_llm"]
+            globals()["call_llm"] = lambda msgs, cfg, max_tokens, **kw: (
+                json.dumps({"diagnosis": "补 MAGIC_ROUTE 规则",
+                            "edits": [{"old": "直答。\n", "new": "直答。\nMAGIC_ROUTE\n"}],
+                            "expected_effect": "训练失败题转对"}, ensure_ascii=False),
+                {"prompt_tokens": 1, "completion_tokens": 1}, None)
+            try:
+                mut = auto_mutate(sk, suite, "offline-mock", "offline-mock", 1, 3, 2,
+                                  out_root=tdp / "mutations", offline_runner=runner_mut)
+                _mut_txt = Path(mut["candidate_path"]).read_text(encoding="utf-8").replace("\r\n", "\n") if mut.get("candidate_path") else ""
+                ck("auto_mutate_end_to_end",
+                   mut.get("status") == "candidate_ready" and "MAGIC_ROUTE" in _mut_txt
+                   and "version: 1.0.1" in _mut_txt, str(mut)[-400:])
+
+                # 21) 可改层闭环：evolve = mutate → promote → 6胜0负 p=0.03125 PASS（dry-run 不改 live）
+                live.write_bytes(base_fm.encode("utf-8"))
+                ev_args = types.SimpleNamespace(
+                    model="offline-mock", proposer_model=None, workers=1, max_attempts=3, max_edits=2,
+                    alpha=0.05, max_lost=0, min_net_gain=1, val_max_lost=0, val_min_net_gain=-99,
+                    retention_min=0.8, max_growth=0.2, gate_split="val", apply=False, approve_by=None,
+                    answer_model_label=None, baseline_answers=None, candidate_answers=None)
+                rc_ev, rep_ev = evolve(sk, suite, ev_args, offline_runner=runner_mut)
+                ck("evolve_mutate_then_promote_pass",
+                   rc_ev == 0 and rep_ev["promote"]["rc"] == 0 and rep_ev["promote"]["applied"] is False
+                   and live.read_bytes() == base_fm.encode("utf-8"), str(rep_ev)[-300:])
+
+                # 22) 可改层闭环：候选无净增 → 门禁如实拒绝（rc=3）
+                globals()["call_llm"] = lambda msgs, cfg, max_tokens, **kw: (
+                    json.dumps({"diagnosis": "加个无关尾注", "edits": [{"old": "直答。\n", "new": "直答。\nNO_EFFECT_NOTE\n"}],
+                                "expected_effect": "无"}, ensure_ascii=False), {"prompt_tokens": 1, "completion_tokens": 1}, None)
+                rc_ev2, rep_ev2 = evolve(sk, suite, ev_args, offline_runner=runner_mut)
+                ck("evolve_rejects_zero_gain", rc_ev2 == 3 and rep_ev2["promote"]["rc"] == 3, str(rep_ev2)[-300:])
+            finally:
+                globals()["call_llm"] = orig_call_llm
         finally:
             globals()["LEDGER_DIR"] = orig_ledger
             globals()["CACHE_DIR"] = orig_cache
@@ -1224,6 +1553,35 @@ def main() -> int:
     p_sc.add_argument("--out")
     p_tc = sub.add_parser("feedback", help="导出指定 run 的失败诊断（只导出非 holdout split 供改写参考）")
     p_tc.add_argument("run_json")
+    p_mu = sub.add_parser("mutate", help="可改层：读 train/val 失败诊断，LLM 自动生成候选 SKILL.md（不跑门禁）")
+    p_mu.add_argument("--skill-dir", required=True)
+    p_mu.add_argument("--suite", required=True)
+    p_mu.add_argument("--model", default="deepseek-v4.1-flash-1214")
+    p_mu.add_argument("--proposer-model", default=None)
+    p_mu.add_argument("--workers", type=int, default=4)
+    p_mu.add_argument("--max-attempts", type=int, default=3)
+    p_mu.add_argument("--max-edits", type=int, default=2)
+    p_ev = sub.add_parser("evolve", help="可改层闭环：自动改稿 → 静态闸 → val 不劣化 → holdout 判决（默认 dry-run）")
+    p_ev.add_argument("--skill-dir", required=True)
+    p_ev.add_argument("--suite", required=True)
+    p_ev.add_argument("--model", default="deepseek-v4.1-flash-1214")
+    p_ev.add_argument("--proposer-model", default=None)
+    p_ev.add_argument("--workers", type=int, default=4)
+    p_ev.add_argument("--max-attempts", type=int, default=3)
+    p_ev.add_argument("--max-edits", type=int, default=2)
+    p_ev.add_argument("--alpha", type=float, default=0.05)
+    p_ev.add_argument("--max-lost", type=int, default=0)
+    p_ev.add_argument("--min-net-gain", type=int, default=1)
+    p_ev.add_argument("--val-max-lost", type=int, default=0)
+    p_ev.add_argument("--val-min-net-gain", type=int, default=-99)
+    p_ev.add_argument("--retention-min", type=float, default=0.8)
+    p_ev.add_argument("--max-growth", type=float, default=0.2)
+    p_ev.add_argument("--gate-split", default="val")
+    p_ev.add_argument("--apply", action="store_true")
+    p_ev.add_argument("--approve-by")
+    p_ev.add_argument("--answer-model-label")
+    p_ev.add_argument("--baseline-answers")
+    p_ev.add_argument("--candidate-answers")
     args = ap.parse_args()
 
     if args.cmd == "self-test":
@@ -1274,6 +1632,15 @@ def main() -> int:
         fails = [x for x in r["results"] if not x["pass"]]
         print(json.dumps({"split": r["split"], "fail_count": len(fails), "failures": fails}, ensure_ascii=False, indent=2))
         return 0
+    if args.cmd == "mutate":
+        rep = auto_mutate(Path(args.skill_dir), Path(args.suite), args.model, args.proposer_model,
+                          args.workers, args.max_attempts, args.max_edits)
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        return 0 if rep.get("candidate_path") else 3
+    if args.cmd == "evolve":
+        rc, rep = evolve(Path(args.skill_dir), Path(args.suite), args)
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        return rc
     if args.cmd == "promote":
         try:
             rc, rep = promote(args)

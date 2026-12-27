@@ -1,0 +1,131 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "workbuddy-claw-wechat-send",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-27T20:05:45",
+  "live_sha256_before": "3913e0a5ddc7bb11d015eb6d694c20068bc3e3ce77ff7a277ad5260b3fe79e81",
+  "candidate_sha256": "2ce50afb07abd4d1738c873d9399ce65b9407cd00744567be10539b5dca17cf2",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [
+      "description 263 > 260 recommended chars (soft warning)"
+    ],
+    "metrics": {
+      "live_lines": 80,
+      "cand_lines": 80,
+      "line_growth": 0.0,
+      "live_bytes": 4603,
+      "cand_bytes": 4826,
+      "byte_growth": 0.04844666521833587,
+      "version": {
+        "live": "1.0.1",
+        "cand": "1.0.2"
+      },
+      "description_chars": 263,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 14,
+        "total": 14,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [
+      "routing suite has 0 hard 'none' negative cases (recommend >=10% to guard description over-expansion)"
+    ],
+    "counts": {
+      "train": 16,
+      "val": 8,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.3158,
+    "max_pair": [
+      "v4",
+      "h7"
+    ],
+    "routing_balance": {
+      "target_pos": 20,
+      "neighbor_neg": 28,
+      "none_neg": 0
+    }
+  },
+  "gates": [
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "baseline_pass_rate": 1.0,
+        "candidate_pass_rate": 1.0,
+        "wins": 0,
+        "losses": 0,
+        "net_gain": 0,
+        "p_value": 1.0,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 8,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 0,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 97102,
+          "candidate_total_tokens": 97613,
+          "candidate_to_baseline_ratio": 1.005
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": false,
+      "detail": {
+        "pass": false,
+        "reasons": [
+          "net gain 0 < min_net_gain 1",
+          "paired permutation p=1.0000 >= alpha=0.05 (not significant)"
+        ],
+        "warnings": [],
+        "split": "holdout",
+        "baseline_pass_rate": 1.0,
+        "candidate_pass_rate": 1.0,
+        "wins": 0,
+        "losses": 0,
+        "net_gain": 0,
+        "p_value": 1.0,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 24,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 0,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 292180,
+          "candidate_total_tokens": 292995,
+          "candidate_to_baseline_ratio": 1.003
+        }
+      }
+    }
+  ],
+  "applied": false,
+  "responder_model": "deepseek-v4.1-flash-1214",
+  "answer_mode": "http_api",
+  "holdout_freshness": {
+    "suite": "route126_workbuddy-claw-wechat-send",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "decision": "REJECTED_HOLDOUT: net gain 0 < min_net_gain 1; paired permutation p=1.0000 >= alpha=0.05 (not significant)"
+}
