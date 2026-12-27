@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
 module: RI
 modules: RI,EI
-version: 2.65.0
+version: 2.66.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -484,14 +484,11 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 ## r1622B · Why-Because Analysis (WBA)（正文见 `kb/002.md`；零丢失，保留路由不掉链）
 
-## r1624B · 扩展性学习 Expansive Learning：分析单元是活动系统不是个人错误，动力源是结构性矛盾而非疏忽（RI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1624B_扩展性学习.md`）
-- 独点1：Engeström（1987）文化—历史活动理论：分析单元从个人动作换成活动系统（主体—工具—规则—共同体—分工—客体）；矛盾分四类话语表现——dilemma / conflict / critical conflict / double bind，只有 double bind 级（不做不行、做又无解）迫使系统级重构，普通改进停在单环
-- 独点2：七学习行动=质疑→分析（历史发生学追溯起源+现实经验分析当下张力，问「为什么」）→建模→检验→实施→反思→巩固/推广；有序理想型非流程卡点，实践来回跳转、完整周期不常见（实证中「反思」出现最多）
-- 独点3：变革实验室=形成性介入：15–20 名实践者每周 2h、约 6–12 次工作坊+数月后跟进；双重刺激（镜像材料=第一刺激，理论模型/图表=第二刺激）让实践者自建模，研究者不作答案供给者；有效证据是干预后新实践稳定并持续演进（非报告写完），结果可为 expansive / 潜在 / 非 expansive。与 §r1489E 双环、§r1568A 行动研究、§r1619B 团队反思分工
-- 来源标注（2026-12-26）：https://lchc.ucsd.edu/mca/Mail/xmcamail.2010_09.dir/pdfWZHulQZqPm.pdf；https://www.redalyc.org/pdf/7617/761779975030.pdf；https://epc.swu.edu.cn/info/1193/4504.htm；https://www.informahealthcare.com/doi/full/10.1080/10508406.2026.2717546；https://www.edgepedia.org/expansive-learning；https://journals.sagepub.com/doi/10.1177/20965311221109278 ｜ 判重五重锁全库 `活动理论`/`Activity Theory`/`扩展性学习`/`Expansive Learning` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1624B · 扩展性学习 Expansive Learning（正文见 `kb/002.md`；零丢失，保留路由不掉链）
 
-## r1626B · 错误管理培训 EMT：主动探索＋明确错误鼓励＋元认知反思，把犯错变成可迁移经验（RI · 2026-12-26 实拉，≥5 独立域一手；全文 `references/r1626B_错误管理培训EMT.md`）
-- 独点1：Keith & Frese (2008, JAP 93:59–69) 元分析 24 研究 N=2,183：EMT 总体 d=0.44，迁移大于训练中表现（posttraining transfer d=0.56），结构性不同任务的适应性迁移 d=0.80 高于类比迁移；主动探索与错误鼓励两者都有效；EMT 优于程序化避错培训，更适合陌生任务迁移
-- 独点2：机制=情绪控制 + 元认知活动（Keith & Frese 2005, n=55：EMT 对避错培训转移 d=0.75）；错误管理指导三句=错误有积极功能/错得越多学到越多/提醒反思但不直接给纠正方案；积极框定促情绪重评而非压抑（负性情绪耗认知资源），错误触发「停下来想原因→试策略→查效果」，前提是任务给出可检测反馈
-- 独点3：边界与验收：任务复杂度适中（太易无错、太难过载）、需心理安全氛围；不可逆/安全关键错误仍走避错与联锁；训练期表现可能更差（错多）→ 验收看训后迁移。复盘/演练设计固定四栏=可检测反馈 + 错误框定语句 + 元认知反思提示 + 迁移测评；与 §r1581B 无责复盘、§r1619B 团队反思、§r1624B 扩展性学习分工：本条管练习与反馈设计
-- 来源标注（2026-12-26）：https://doi.org/10.1037/0021-9010.93.1.59；https://doi.org/10.1037/0021-9010.90.4.677；https://m.renrendoc.com/free-down/8016115074000026.pdf；https://medschool.cuanschutz.edu/docs/librariesprovider31/ofe/ofd/theory-corner/theory-corner-24-10-error-management-training.pdf；https://aver.nwnu.edu.cn/upload/formalarticle/202602/2026022419-%E9%87%8D%E6%9E%84%E6%8A%80%E6%9C%AF%E6%94%AF%E6%8C%81%E7%9A%84%E7%BA%A0%E9%94%99%E6%95%99%E5%AD%A6%EF%BC%9A%E5%A6%82%E4%BD%95%E4%BB%8E%E9%94%99%E8%AF%AF%E4%B8%AD%E5%AD%A6%E4%B9%A0.pdf ｜ 判重五重锁全库 `error management training`/`错误管理培训`/`错误管理训练` 0 命中；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+## r1626B · 错误管理培训 EMT（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+
+## r1632B · Debriefing with Good Judgment：不存在非评判性复盘，评判须显式披露并配主张—探询（RI · 2026-12-27 实拉，≥5 独立域一手；全文 `references/r1632B_善意评判复盘与主张探询.md`）
+- 独点1：Rudolph 等 (2006 Sim Healthcare / 2007 Anesthesiol Clin 25(2):361–376)：三要素＝①frames(知识/假设/情绪)→actions→results 的认知模型，复盘照亮并重构 frame 而非只纠动作 ②「认知侦探」＋真正好奇姿态，把错误当待解谜题，同时保持明确评判 ③advocacy(客观观察+可错的主观判断)＋inquiry(开放提问照亮对方 frame) 配对，导师当「会话科学家」先亮假设再检验；约 2000 次复盘经验，属理论+经验性总结非 RCT
+- 独点2：PAAIL 五步开场（HarvardMedSim）＝Preview 预告→A1 I saw 观察→A2 I think 视角与影响→I I wonder 询问当时想法→Listen 听懂 frame；三阶段＝Reaction(情绪)→Understanding(A/I 主场)→Summary(带走要点)；对照纯评判句「不敢相信你花了 90 秒…」会封死信息
+- 独点3：落地四件（agent 复盘模板）＝先报客观时间线 → 显式披露「我的判断可能不对」及影响 → 开放提问索取当时可见信息/约束/目标假设 → 记「旧 frame→新 frame→下次可验证动作」＋owner；边界＝安全容器内实施，蓄意违规/恶意疏忽不能仅靠好奇姿态；与 §r767C AAR、§r1275B GRAI、§r1581B 无责复盘、§r1626B EMT 分工（本条管对话句式与姿态）
