@@ -711,6 +711,37 @@ def append_jsonl(path: Path, obj: dict) -> None:
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
+def _load_experiment_entries(ledger_dir: Path | None = None) -> list[dict]:
+    """读实验账本：优先本地 experiments.jsonl（gitignored 运行账本）；缺失/为空时回退到已提交的
+    ledger/proposals/*/metrics.json 的 experiment_summary 重建同一时间序列。
+    目的：fresh clone / 云主机没有本地 experiments.jsonl 时，已提交的毕业链仍可复现，不改任何门禁口径。
+    """
+    ld = Path(ledger_dir) if ledger_dir is not None else LEDGER_DIR
+    entries: list[dict] = []
+    exp_file = ld / "experiments.jsonl"
+    if exp_file.exists():
+        for ln in exp_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                entries.append(json.loads(ln))
+            except Exception:
+                continue
+    if entries:
+        return entries
+    for mf in sorted((ld / "proposals").glob("*/metrics.json")):
+        try:
+            m = json.loads(mf.read_text(encoding="utf-8", errors="replace"))
+        except Exception:
+            continue
+        s = m.get("experiment_summary")
+        if not isinstance(s, dict) or not s:
+            continue
+        e = dict(s)
+        if not e.get("decision"):
+            e["decision"] = m.get("decision", "")
+        entries.append(e)
+    return entries
+
+
 def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> dict:
     """V2 毕业里程碑：连续 ≥target 个相互独立有效改进实验（不同 holdout 指纹、原门禁全过、无回归）。
 
@@ -718,14 +749,7 @@ def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> d
     同一 holdout_sha256 重复通过不计入新独立实验，失败/拒判会中断连续计数。
     """
     if entries is None:
-        entries = []
-        exp_file = LEDGER_DIR / "experiments.jsonl"
-        if exp_file.exists():
-            for ln in exp_file.read_text(encoding="utf-8", errors="replace").splitlines():
-                try:
-                    entries.append(json.loads(ln))
-                except Exception:
-                    continue
+        entries = _load_experiment_entries()
     v2 = [e for e in entries if str(e.get("mutation_operator", "")).upper() == "V2"]
     v2.sort(key=lambda e: str(e.get("ts") or e.get("created_at") or ""))
     streak = 0
