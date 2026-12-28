@@ -4,7 +4,7 @@ display_name: Career-Ops 简历评估
 display_name_en: Career-Ops Resume Evaluation
 description: 对 JD 做硬红线筛查（外包/派遣/大小周）、A-F 六块评估与 10 维加权打分（低于 4.0 劝退，达 4.0 再转改简历）。适用：贴 JD 问该不该投、岗位打分匹配或排序。不适用：无评估意图直接润色简历（转 resume-ai-help）或全流程投递复盘（转 wb-job-search）。
 category: 求职招聘
-version: 1.0.0
+version: 1.1.0
 author: WB
 agent_created: true
 module: KI
@@ -13,7 +13,7 @@ modules: KI,DI,TI
 
 # Career-Ops 简历评估（本地零安装入口）
 
-框架来源：GitHub `career-ops-hq/career-ops`（83.8k star, MIT）及其中国改版 `shuheng-mo/career-ops-china`。
+框架来源：GitHub `career-ops-hq/career-ops`（2026-12-28 实查 **87,784 star / 15,998 fork / MIT**）及其中国改版 `shuheng-mo/career-ops-china`。
 本地仓库全文：`D:\腾讯AI\简历skill\repos\`（专区说明见 `D:\腾讯AI\简历skill\README.md`）。
 本技能 = 零安装路径：不需要 Node.js/CLI，直接把评估框架跑在对话里。需要 bookmarklet 取数、飞书跟进、PDF 流水线时才去用 repos 里的完整版。
 
@@ -72,6 +72,62 @@ modules: KI,DI,TI
 ## 国内特殊提醒（评估中命中即提示）
 
 35 岁门槛（优先独角兽/中小厂/外企）、空窗>3 个月需备好解释、无大厂背景用真实项目补、转大模型方向看重端到端落地（Eval/可观测性/成本/业务影响）而非「会调 LangChain」。
+
+## 怎么用（2026-12-28 增补 · 两条路线 + 可复制提示词）
+
+> 来源：2026-12-28 用户投喂抖音图文《公司用AI筛你，你就用AI筛公司》（`v.douyin.com/oeQGxpvP0es`，正文已实拉）＋原版 README（`career-ops-hq/career-ops`，2026-12-28 实查 **87,784 star / 15,998 fork / MIT**）＋本机 `repos/career-ops-china` 的 `docs/SETUP.zh.md`、`docs/MODES.md`、`package.json` 实读。
+
+### 路线 A · 零安装（豆包对话里直接用，今天就能用）
+
+不用装任何东西：把 **JD 原文**（或链接＋复制正文）发给豆包，加一句固定提示词（见下）。
+
+- 一次贴 1 个 JD → 按本技能「评估流程」出 第0步红线 → Block A–F → 10 维加权分 → 判决（<4.0 劝退；≥4.0 才转 `writing/resume-ai-help` 改措辞）。
+- 一次贴多个 → 先每个各出一行「公司｜岗位｜总分｜建议」，再展开最高分那个的 A–F。
+- 进面后说「按这份 JD 出 Block F」→ 6–10 个 STAR+R 故事 + 红线问题预演。
+
+**固定提示词（复制即用）**：
+
+```text
+按 career-ops 评估这个 JD：先过我的硬红线（外包/OD/派遣/大小周），命中直接 SKIP；
+再出 A–F 六块 + 10 维加权打分（北极星25 / CV匹配15 / 级别15 / 薪资15 / 流程5 / 工时10 / 稳定性10 / 成长10 / 技术栈5 / 文化5），
+<4.0 直接劝退并写最大 2–3 个失分项；≥4.0 才给 Top5 改简历建议（只改措辞，不新增事实）。
+JD 如下：<粘贴 JD 全文>
+```
+
+### 路线 B · 完整版（国内改版 career-ops-china，本机已下载）
+
+仓库：`D:\腾讯AI\简历skill\repos\career-ops-china`（国内主力，50+ 公司预置、bookmarklet 取 JD、飞书 tracker）。
+前置：**Node.js 18+、Claude Code**（其 `docs/SETUP.zh.md` 写明）。
+
+1. 进目录：`cd D:\腾讯AI\简历skill\repos\career-ops-china` → `npm install` → `npx playwright install chromium`（只为生成 PDF）
+2. 复制配置：`copy config\profile.example.yml config\profile.yml`；`copy templates\portals-china.example.yml portals.yml`
+3. 在同一目录开 `claude` → 说 **「帮我配置 career-ops-china」** → 按 CLAUDE.md 引导：贴简历（整理成 `cv.md`）→ base 城市/能否搬迁/目标岗位/期望薪资 → 增删目标公司 → 了解你（优势/deal-breaker/最自豪项目，给得越多过滤越准）
+4. 日常：**直接贴 JD 文本/截图/URL** → 自动全流程（A–F + report + 定制简历 PDF + tracker）；或 `/career-ops inbox` 批量评估 bookmarklet 抓来的 JD（`npm run inbox-server` → `npm run build-bookmarklets` → 把按钮拖到书签栏 → 打开 JD 页点按钮）；`/career-ops offer` 只评估不出 PDF；`/career-ops tracker` 看投递状态；`/career-ops deep` 公司调研；`/career-ops apply` 填表助手（**不提交**）
+5. 防造假：`npm run sync-check`（变体简历新增 `cv.md` 没有的事实直接报错）；飞书集成按 `docs/FEISHU.md`（可选插件）
+6. 换方向：它对「AI/数据/后端/平台」方向预置了 archetype，**换采购/供应链只需跟它说一句改方向**（`docs/MODES.md` 「换方向」）
+
+### 路线 B' · 原版 career-ops（海外/英文岗；支持 Codex、反重力 CLI 等）
+
+1. `npx @santifer/career-ops init` → 克隆最新 release 到 `./career-ops` 并装依赖（也可 `npm i -g @santifer/career-ops` 后用 `career-ops init`）
+2. `cd career-ops` → 用你已有的 AI CLI 打开：`claude` / `codex` / `qwen` / `opencode` / `agy` / `grok`（Windows 注意见 `docs/WINDOWS.md`）
+3. 首次启动**聊天式 onboarding**（CV、profile、目标岗位），不用手改配置
+4. 日常：**贴一个 JD URL 或文本** → 自动 pipeline：查还在招吗 → 按 `cv.md` 1–5 打分 → 写 report → 定制 ATS 简历 PDF + cover letter 草稿 → 记 tracker 一行
+5. 叫模式：Claude Code / OpenCode / Antigravity CLI / Grok 用 `/career-ops scan`（单 `/career-ops` 出命令菜单）；Codex / Qwen / Cursor 用**自然语言**「Run the career-ops scan mode」；常用：`scan`（扫门户）、`pipeline`（处理待评队列）、`triage`（快速 go/no-go）、`tracker`、`followup`、`pdf`、`cover`、`interview-prep`、`apply`（只填不提交）
+6. ⚠️ 原版预置 180+ 门户 / 5 万+ 公司库**偏海外 AI 岗**；国内投递用 china 版或手动贴 JD
+
+### 红线与隐私（两版一致）
+
+- **不代提交**：AI 只评估/定稿/填表，`Submit` 永远你本人点（原版 README：never submits；`prepare-application.mjs` 从不 POST）。
+- **事实层不可编**：`cv.md` 是唯一事实源；定制变体只能改措辞/顺序/侧重，不得新增雇主/日期/学历/数字（有背调风险）。
+- **隐私**：cv / profile / data / reports / output 均已 gitignore、只留本机；原版无账号无追踪，career-ops Map 需你手动同意（可 `index: off` 关）；「740 看 → 68 投 → 12 面 → 1 offer」是作者自己的数字（README 原话），不是保证。
+
+### 第一周怎么用（应届求职节奏示例）
+
+1. 先把真实经历写成 `cv.md`（有据可查的数字才写；实习/项目按「背景—职责—业绩」写）。
+2. `profile.yml` 填：base 城市、能否搬迁、目标岗位（如采购/供应链管培）、红线（外包/派遣/大小周）。
+3. 每天挑 3 个 JD 贴进来（路线 A 即可）→ 看 10 维分 + 判决：**≥4.0 才定制简历，<4.0 直接跳过**（省一晚是一晚）。
+4. 拿面邀 → 要 Block F 面试准备（STAR+R 故事库）。
+5. 每周回看：多少 JD 被打回、卡在哪个维度（缺经历/级别/地点）→ 按缺口补简历素材或换目标岗。
 
 ## 交叉引用
 
