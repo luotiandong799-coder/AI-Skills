@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
 module: RI
 modules: RI,EI
-version: 2.67.0
+version: 2.68.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -490,3 +490,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - 独点1：Fisher & Geiselman (1988 NIJ 终报；Geiselman 等 1985) 原版四 mnemonic＝情境重现（编码特异性 Tulving & Thomson 1973）／全部报告（hypermnesia，不让受访者自审相关性）／改变顺序（倒序打断图式重构）／改变视角（他人所见，仅问「可能看到什么」不问猜心思）；实验室 25–35% 更多信息且不增错误，Geiselman 1985 正确事实 41.2 vs 催眠 38.0 vs 标准警访 29.4 且错误率无显著差；标准警访常打断约 11 次、多在开口 7.5 秒内（Fisher & Geiselman 1992）
 - 独点2：Memon, Meissner & Fraser (2010, PP&L 16(4):340–372) 25 年元分析（研究空间 57 篇/65 实验，46 篇入元）：正确细节 d=1.20（NFS>10000、59 效应仅 1 负）、错误细节 d=0.24、虚构 d=0.08 不显著，平均准确率差 <1%（MDIFF=0.32%, 95%CI −0.74~1.38）；调节＝儿童 d=0.91/老人 d=1.99 对青年 1.21，高唤醒事件 d=1.06<中性 1.43，延迟越长正确效应降(r=−0.29)而虚构升(r=+0.50)，MCI 错误细节 d=0.30>原版 0.12；对手为标准化结构化访谈时效应降（1.09 vs 1.38）
 - 独点3：现代 ECI 与落地＝Fisher & Geiselman (1992/2010) 改为「建立 rapport→全部报告→心智情境重现→聚焦检索＋与受访者记忆组织相容的提问」；倒序/换视角因虚构风险与增益有限被多版删去（Boon & Noon 1994；Roberts & Higham 2002；Dando 等 Sketch MRC 让受访者自绘减少暗示）。agent 事故访谈四步＝先取无引导自由叙述→按日志/时间线自绘线索（不先给结论）→按当时情境/角色分轮追问→逐条标「观察/推断/来源」与证据等级；高应激事件宜 48–72h 后走「即时安全问→回放/走查→完整 CI」三步混合（Geiselman）。与 §r837B CIT、§r905B ECFC/STEP、§r884B sensemaking 分工
+
+## r1643B · ETTO 效率—彻底性权衡：成功与失败同源，复盘要查当时局部合理性（RI · 2026-12-28 实拉，≥4 独立域一手；全文 `references/r1643B_ETTO效率彻底性权衡.md`）
+- 独点1：Hollnagel (2009, Ashgate/CRC 2017; ISBN 9780754676775) 主张人按已发生/正发生/将发生调整行为，通常牺牲彻底性换效率（ETTO）是常态；「these are due to the very same processes that produce successes, rather than to errors and malfunctions」，故失败与无差错绩效须一起研究。有限时间下多数权衡结局良好、运气耗尽才出事，事后明显而当时合理。判据：不得把「抄近路」直判为态度错误，先重建当时资源/工期/目标冲突
+- 独点2：个人规则＝「It will be checked later by someone else」「checked earlier」「It looks like a Y, so it probably is a Y」；组织规则＝negative reporting（不报告=一切正常）、降本指令、double-bind（明说安全第一、隐含冲突时生产优先）；以 tractability（可知/不可知）更新 Perrow 的 interactiveness。PubMed 29122975 对 8 家英国全科诊所 62 次访谈实证：处方链不同阶段分别偏效率或彻底性、不可同时最大化，效率取向多因高工作量被迫。判据：按事件链逐阶段标「优先级+谁定的+当时约束」，而非只贴末端标签
+- 独点3：与 §r897B 韧性四概念/§r1581B 无责复盘/§r1622B WBA/§r1594C 后见之明分工＝本条管**正常绩效变异中的权衡机理与可查规则**；边界＝Safetymatters 批其逻辑牵强概念浅，且按程序工作场景 ETTO 空间较小但管理层仍在。落地四件＝逐阶段 ETTO 日志、个人/组织规则命中清单、double-bind 显式上报最小决策点、环境设计（让合规容易）优先于培训；来源：Hollnagel 原书目录与内容简介＋PubMed 29122975＋Wikipedia ETTO＋Safetymatters 2013＋HSEdays
