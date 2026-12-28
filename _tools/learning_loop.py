@@ -670,14 +670,10 @@ def ingest_branch(state_dir: Path, repo: Path, branch: str, host_label: str = "d
     files = [f for f in files if f != "_learning_manifest.json"]
     # 若分支带 _learning_manifest.json 改动，重新生成剔除该文件后的干净 patch（_learning_manifest.json 绝不落 main）
     if "_learning_manifest.json" in extract_target_files_from_patch(patch_bytes.decode("utf-8", errors="replace")):
-        # 用临时 worktree 应用后剔除 manifest 再导出。
-        # 前缀必须极短：Windows MAX_PATH=260，仓库最长路径 201 字符 + Temp 基路径 34 字符 + "\\wt\\" + 前缀，
-        # 旧前缀 "wb_ing_branch_"+8位随机=22 字符会到 261 导致 worktree add 检出失败（fatal: Could not reset index file）。
-        tmp = Path(tempfile.mkdtemp(prefix="wb_i_"))
+        # 用临时 worktree 应用后剔除 manifest 再导出
+        tmp = Path(tempfile.mkdtemp(prefix="wb_ing_branch_"))
         try:
-            wt_add = git(repo, "worktree", "add", "--detach", str(tmp / "wt"), mb)
-            if wt_add["rc"] != 0:
-                return {"ok": False, "error": f"branch worktree add failed: {wt_add['stderr'][-300:]}"}
+            git(repo, "worktree", "add", "--detach", str(tmp / "wt"), mb)
             wt = tmp / "wt"
             with open(tmp / "b.patch", "wb") as fh:
                 fh.write(patch_bytes)
@@ -2305,6 +2301,8 @@ def main() -> int:
         out = cmd_precheck(args)
     elif args.cmd == "heartbeat":
         out = cmd_heartbeat(state_dir, args.run_id)
+    elif args.cmd == "finish-run":
+        out = cmd_finish_run(args)
     elif args.cmd == "weakness":
         out = scan_weakness(state_dir, Path(args.repo), top_n=args.top_n)
         if args.sync:
