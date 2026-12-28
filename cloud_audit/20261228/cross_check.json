@@ -1,0 +1,81 @@
+{
+  "note": "补充交叉核验：本机 origin/main 引用陈旧导致主审计输出 0/0；此处用临时引用 refs/rescue-tmp/main（真实远端 main）与 patch 实际落点复核",
+  "repo_local": "/home/user/skills-work/AI-Skills",
+  "repo_shallow": true,
+  "local_head": "016003451889bad357ac0464a0dea508345f01c4",
+  "origin_main_stale_ref": "016003451889bad357ac0464a0dea508345f01c4",
+  "origin_main_real": "fd1b89c36f95f257c2df5524025997d0e1dbc4ab",
+  "ahead": 0,
+  "behind": 2,
+  "behind_commits": [
+    {
+      "sha": "fd1b89c36f95",
+      "subject": "r1639 云端豆包积压归档清理闭环 + learning_loop selftest 时间无关修复 + 文档同步"
+    },
+    {
+      "sha": "7c90d9b733f7",
+      "subject": "r1638 learn: git-repo-recovery 五字段确定性判定流程"
+    }
+  ],
+  "merged_branches": [
+    "backup-cloud-before-merge-20261225",
+    "sync-r1398"
+  ],
+  "unmerged_local_branches": [
+    {
+      "branch": "backup/cloud-r1619-unmerged-20261228",
+      "sha": "c4f3ba75",
+      "ahead_of_remote_main": 4
+    },
+    {
+      "branch": "backup/pre-drop-r1424",
+      "sha": "c960a70c",
+      "ahead_of_remote_main": 20
+    },
+    {
+      "branch": "learn/cloud-doubao-20261228-c6c7e2a1",
+      "sha": "b8756f0c",
+      "ahead_of_remote_main": 1,
+      "note": "与远端同名分支 81af061f 分叉 1/1"
+    },
+    {
+      "branch": "vm/r1457-prompt-surface",
+      "sha": "b8b10f52",
+      "ahead_of_remote_main": 1
+    }
+  ],
+  "patches_total": 33,
+  "patch_category_counts": {
+    "UNIQUE": 2,
+    "DUPLICATE": 0,
+    "ALREADY_APPLIED": 0,
+    "CONFLICT": 31,
+    "STALE": 0,
+    "INVALID": 0,
+    "NEEDS_REVIEW": 0
+  },
+  "patches_by_source": [
+    {
+      "dir": "/home/user/learning-loop/candidates",
+      "count": 2,
+      "category": "UNIQUE",
+      "detail": "cand-20261228-01699b17dd / cand-20261228-890584d915，对 origin/main 可干净应用、未在远端历史出现"
+    },
+    {
+      "dir": "/home/user/Doubao/chats/38440517630158082/r1364-r1371-patches",
+      "count": 31,
+      "category": "CONFLICT",
+      "detail": "报错为 already exists in working directory；对应 memory/co-learn/doubao/2026-12-16 文件已在 origin/main（该目录共 72 个文件），判定当年已落地，工具仅因只查 ahead 提交而落到 CONFLICT，无需重放"
+    }
+  ],
+  "auto_learn_dir": "/home/user/skills-work/AI-Skills/auto-learn（不存在，故主审计 patch 计数为 0）",
+  "crontab": "no crontab for user",
+  "bundle": {
+    "path": "/tmp/rescue_out_20261228/rescue_full_all_refs.bundle",
+    "bytes": 105508648,
+    "refs": 13,
+    "verify": "is okay / records a complete history",
+    "uploaded": false
+  },
+  "safety": "未 reset、未 clean、未删提交或 patch、未 push main、未 force push、未改 .github/workflows、未上传 bundle"
+}

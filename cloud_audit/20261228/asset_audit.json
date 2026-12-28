@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-12-28T15:13:25",
+  "repo": "/home/user/skills-work/AI-Skills",
+  "origin_main_sha": "016003451889bad357ac0464a0dea508345f01c4",
+  "head_sha": "016003451889bad357ac0464a0dea508345f01c4",
+  "ahead": 0,
+  "behind": 0,
+  "backup": {
+    "bundle": "/tmp/rescue_out_20261228/rescue_full_all_refs.bundle",
+    "bundle_rc": 0,
+    "bundle_verify_ok": true,
+    "patches_snapshot_dir": null
+  },
+  "note": "三类资产不可相加：patch 若已含于 ahead 提交会被标 ALREADY_APPLIED（in_ahead_commits）；本工具只读原库，绝不 reset/clean/push/删 patch。",
+  "ahead_commits": [],
+  "behind_commits": [],
+  "patches_total": 0,
+  "patch_category_counts": {
+    "UNIQUE": 0,
+    "DUPLICATE": 0,
+    "ALREADY_APPLIED": 0,
+    "CONFLICT": 0,
+    "STALE": 0,
+    "INVALID": 0,
+    "NEEDS_REVIEW": 0
+  },
+  "patches": [],
+  "revert_commits_in_ahead": []
+}

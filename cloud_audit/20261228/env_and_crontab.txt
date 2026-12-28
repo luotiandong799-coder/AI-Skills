@@ -1,0 +1,81 @@
+# 云端豆包只读救援审计 · 环境与定时任务实测记录
+
+采集时间（本机）：2026-12-28 15:17:48 +08
+采集时间（Asia/Shanghai）：2026-12-28 15:17:48 CST
+采集主机：vefaas-5cxweu04-506co4mtkq-dcp0lq01emmdlmvhn9lg-sandbox
+执行环境：云电脑 Linux 沙箱（vefaas sandbox），用户 user（非 root），系统目录只读
+
+## ①-1 hostname
+vefaas-5cxweu04-506co4mtkq-dcp0lq01emmdlmvhn9lg-sandbox
+
+## ①-2 date（系统默认时区）
+Mon Dec 28 03:17:48 PM +08 2026
+
+## ①-3 TZ=Asia/Shanghai date
+Mon Dec 28 03:17:48 PM CST 2026
+
+## ①-4 crontab -l（原文）
+no crontab for user
+退出码：1（crontab: no crontab for user）
+结论：no crontab for user —— 本沙箱无任何定时任务条目（定时调度由豆包侧任务系统承担，不在容器 cron 里）
+
+## ①-5 ls -la /home/user /home/user/skills-work
+total 4320
+drwxr-xr-x 21 user user    4096 Dec 28 11:46 .
+drwxr-xr-x  3 root root      43 Dec 24 18:13 ..
+drwx------  6 user user    4096 Dec  2 11:13 .agent-reach
+drwxr-xr-x  3 user user    4096 Dec  2 11:11 .agents
+-rw-r--r--  1 user user  998336 Dec 25 15:21 AI-Skills_327156d4-75c6a1f2.bundle
+-rw-r--r--  1 user user 1658375 Dec 28 11:46 AI-Skills_cloud-r1619-unmerged.bundle
+-rw-r--r--  1 user user     220 Sep  6 22:25 .bash_logout
+-rw-r--r--  1 user user      27 Sep  6 22:25 .bashrc
+drwxr-xr-x  3 user user    4096 Dec 23 14:14 .codex
+drwx------  5 user user    4096 Dec 23 14:14 .config
+drwxr-xr-x  3 user user    4096 Sep  6 22:25 .doubao
+drwxr-xr-x  3 user user    4096 Sep  6 22:25 Doubao
+drwxr-xr-x  2 user user    4096 Sep  6 22:25 Downloads
+drwx------  2 user user    4096 Aug 31 11:19 .dws
+lrwxrwxrwx  1 user user    24 Sep 10 09:34 .fnm_shell -> /opt/fnm/aliases/default
+drwxr-xr-x  8 user user    4096 Dec 28 14:06 learning-loop
+drwxr-xr-x  6 user user    4096 Dec 23 14:14 .local
+drwxr-xr-x  4 user user    4096 Sep 10 09:34 .npm-global
+-rw-r--r--  1 user user      27 Sep 10 09:34 .npmrc
+drwx------  2 user user    4096 Aug 31 11:19 .pkulaw
+-rw-r--r--  1 user user     807 Sep  6 22:25 .profile
+drwx------  2 user user    4096 Aug 31 11:19 .qcc
+-rw-r--r--  1 user user 1658375 Dec 26 14:42 r1619.bundle
+drwxr-xr-x  2 user user    4096 Dec 26 14:42 r1619_sites
+drwxr-xr-x  3 user user    4096 Dec 28 11:51 rescue_audit_20261228_1145
+drwxr-xr-x  3 user user    4096 Dec 26 13:51 skills-work
+drwx------  2 user user    4096 Nov 16 21:49 .ssh
+drwxr-xr-x  3 root root    4096 Sep  6 22:25 .super_doubao
+drwxr-xr-x  3 user user    4096 Sep  9 09:35 vm
+---
+total 12
+drwxr-xr-x  3 user user 4096 Dec 26 13:51 .
+drwxr-xr-x 21 user user 4096 Dec 28 11:46 ..
+drwxr-xr-x 17 user user 4096 Dec 28 14:01 AI-Skills
+
+## ①-6 find /home/user -maxdepth 5 -name .git -type d
+/home/user/.doubao/agent_mode/workspace/codex-auth-helper/.git
+/home/user/Doubao/chats/38455496217773058/AI-Skills/.git
+/home/user/skills-work/AI-Skills/.git
+
+## ①-7 auto-learn 目录存在性
+ls: cannot access '/home/user/skills-work/AI-Skills/auto-learn': No such file or directory
+结论：/home/user/skills-work/AI-Skills 存在，但其下不存在 auto-learn 目录（0 个 .patch）
+
+## ①-8 全盘 patch 实际分布（补充事实）
+总数：33
+      4 /home/user/Doubao/chats/38440517630158082/r1364-patches
+      4 /home/user/Doubao/chats/38440517630158082/r1365-patches
+      4 /home/user/Doubao/chats/38440517630158082/r1366-patches
+      4 /home/user/Doubao/chats/38440517630158082/r1367-patches
+      4 /home/user/Doubao/chats/38440517630158082/r1368-patches
+      4 /home/user/Doubao/chats/38440517630158082/r1369-patches
+      4 /home/user/Doubao/chats/38440517630158082/r1370-patches
+      3 /home/user/Doubao/chats/38440517630158082/r1371-patches
+      1 /home/user/learning-loop/candidates/cand-20261228-01699b17dd
+      1 /home/user/learning-loop/candidates/cand-20261228-890584d915
+
+说明：不存在任何 token/密钥类内容；本文件为只读盘点输出，未做任何写操作。
