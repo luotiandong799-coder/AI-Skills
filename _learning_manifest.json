@@ -1,0 +1,28 @@
+{
+  "schema_version": "wb.learning.manifest.v1",
+  "run_id": "b8284687-7bab-413b-ba10-44490158152d",
+  "insight_id": "ins-b23fd630bc0e",
+  "insight_count": 1,
+  "base_commit_sha": "a04ec18a3e4797d550efb373e7f060eb938c7698",
+  "change_kind": "doc_only",
+  "source_type": "external_research",
+  "source_host": "doubao-cloud",
+  "title": "Lieflat Less AI Tone v2 实测体系并入 academic-deai-polish v2.4.0（三层检测/语义四项/X级永不改/句长CV口径修正）",
+  "summary": "用户投喂抖音图文（note 7701309445753948793）指向 GitHub larashero3-dotcom/lieflat-less-ai-tone。实拉后把三层检测分工（脚本/语义封闭判据/人审区，比喻贴切度模型共识 0–40%）、按改动风险的 A/B/C/H/X/F 六档分级与四段式报告、语义层四项封闭判据（同义重命名/衔接连环≥6/结论提示冒号/高度同构三连）、配对复测推翻的 X 级永不改清单、不制造参差与三自查、单模型指纹不反推作者并入 academic-deai-polish v2.4.0；并把三技能里与 Lieflat 冲突的句长 CV 阈值口径改为只作诊断。",
+  "evidence_refs": [
+    "https://github.com/larashero3-dotcom/lieflat-less-ai-tone",
+    "https://github.com/larashero3-dotcom/lieflat-less-ai-tone/blob/main/SKILL.md",
+    "https://github.com/larashero3-dotcom/lieflat-less-ai-tone/blob/main/DETECT.md",
+    "https://github.com/larashero3-dotcom/lieflat-less-ai-tone/blob/main/references/semantic-criteria.md",
+    "https://v.douyin.com/7IHNDu3uMJ4/"
+  ],
+  "evidence_text": "2026-12-28 经 GitHub MCP 实拉 larashero3-dotcom/lieflat-less-ai-tone（11,492★/837 fork，CC BY-NC 4.0，main；SKILL.md blob 3e3bf1e7、DETECT.md blob 693038f5、semantic-criteria.md blob 2683e245、detect.py blob d8fd6f4a，detect.py 只用 argparse/json/re/sys/pathlib 标准库，无网络无子进程）。原文数字：629 篇对照 + 270 对同题同事实长度对齐配对复测（≈520 万字）、540 篇 90 项指标≈4.86 万项、Jev 语义判断≈43.1 万次；三层检测分工（比喻贴切度模型间共识 0–40% 归人审）；A/B/C/H/X/F 按改动风险分级；语义四项（同义重命名 AI 0.83–0.86 次/段 vs 0.49；衔接连环≥6 接口占 93% AI 短文；结论提示冒号 2.1–2.2×；高度同构三连 29.4% vs 10.7%）；X 级永不改 7 条（序数词小标题反转 8.6% vs 4.9% 等）；原文「不能据此机械调整句长」「把句长 CV 从 0.37 拉到 0.67 是机械参差化」。",
+  "root_cause": "库内去AI味四件套（academic-deai-polish / academic-humanizer-zh / aigc-reduce / humanizer-zh）缺三层检测分工与人审边界、按改动风险分级的报告闸门、语义层四项封闭判据、X 级永不改清单与防误改口径；且旧句长 CV 目标（≥0.40/0.45）与 Lieflat v2 的 C 级整篇分布只报不改冲突。",
+  "proposed_solution": "academic-deai-polish v2.3.0→v2.4.0 新增 §2026-12-28 增补 8 小节；aigc-reduce 1.0.3→1.0.4、academic-humanizer-zh 1.0.1→1.0.2 同步句长 CV 口径；总目录/做前预读/技能分类总表 3 张版本表、module-memory/KI/MEMORY.md 与 co-learn 留痕同步。只取体系与判据，未复制原仓库脚本；CC BY-NC 4.0 仅个人非商业用并注明出处。",
+  "change_scope_note": "3 个 SKILL.md + 3 张版本表 + module-memory/KI/MEMORY.md + 1 个 co-learn 留痕，共 8 个文件。",
+  "validation_method": "在 origin/main a04ec18a 的 detached worktree 实跑 skill_gap_audit / audit_skill_budget / verify_skill_index(--fix+check) / module_classify(--fix+check) / two_layer_audit --staged 全通过；新增行对 origin/main 做逐行重复检查 0 命中。",
+  "test_command": "",
+  "claims_gain": false,
+  "module_memory_entries": [],
+  "co_learn_body": ""
+}

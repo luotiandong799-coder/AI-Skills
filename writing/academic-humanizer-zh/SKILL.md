@@ -1,7 +1,7 @@
 ---
 name: academic-humanizer-zh
 description: 对中文学术文本做表层脚本分（S1–S9）与语义证据分（C1–C3）双轨检测、改写并输出前后对照报告。适用：要求检测 AI 风险分、去模板化并交付对比报告。不适用：英文论文降率（转 aigc-reduce）或标红抽骨强重构主流程（转 academic-deai-polish）。
-version: 1.0.1
+version: 1.0.2
 license: MIT
 module: KI
 modules: KI
@@ -64,7 +64,7 @@ The score is an **explainable AI-trace risk rate**, not any commercial detector'
 - **表层分** = 脚本的 `ai_rate_surface`（直接用）。
 - **综合判断** = 表层 + 语义后的整体档位（低 / 中 / 中高 / 高），**允许语义压倒表层**。两者背离时（典型：表层很低但满篇排比 / 口号），**以语义为准并明确标注"表层低、综合高"**——这种背离本身就是"会规避词表的 AI"的信号。
 
-Surface items (script): S1 模板开头 · S2 排比骨架 · S3 空洞结尾 · S4 空泛归因 · S5 高频词聚集 · S6 不安全数据语 · S7 升华对比框 · **S8 排比密度**（≥4 同构顿号列）· **S9 枚举骨架**（文档级：跨段"第一…第六/首先…最后"march）— detailed below under AI-Trace Patterns. 脚本还输出 `document.rhythm`（句长均值 + 变异系数 CV，越低越偏 AI）作为 C1 节奏的客观参考线，不计分。
+Surface items (script): S1 模板开头 · S2 排比骨架 · S3 空洞结尾 · S4 空泛归因 · S5 高频词聚集 · S6 不安全数据语 · S7 升华对比框 · **S8 排比密度**（≥4 同构顿号列）· **S9 枚举骨架**（文档级：跨段"第一…第六/首先…最后"march）— detailed below under AI-Trace Patterns. 脚本还输出 `document.rhythm`（句长均值 + 变异系数 CV）作为参考线，不计分；⚠ 2026-12-28：按 Lieflat v2，句长 CV 属 C 级整篇分布指标（只报不改），「CV 越低越偏 AI」只作参考、不能当改稿目标（见 `writing/academic-deai-polish` §2026-12-28 口径修正）。
 
 > S8 / S9 是专为政论 / 宣传体补的——这类文本的 AI 味在四字排比和跨段枚举骨架，能被这两项确定性地抓到，从而**降低对语义层的依赖**；但引用反例、空转口号、推理扁平等仍只能靠 C1–C3 判。
 
