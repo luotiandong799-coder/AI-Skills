@@ -1,0 +1,37 @@
+{
+  "schema_version": "wb.learning.manifest.v1",
+  "run_id": "0bd07a9d-c5bf-4cd7-b178-7ec44898aae4",
+  "insight_id": "ins-0bd07a9d001",
+  "insight_count": 1,
+  "base_commit_sha": "016003451889bad357ac0464a0dea508345f01c4",
+  "change_kind": "bugfix",
+  "source_type": "task_feedback",
+  "source_host": "doubao-cloud",
+  "title": "修复 V2 毕业里程碑在 fresh clone 无 experiments.jsonl 时退化为 0/3 的复现缺口",
+  "summary": "r1637 文档声称 v2_milestone_status() 返回 3/3 graduated=true，但 experiments.jsonl 被 .gitignore 忽略且未提交；云主机/新克隆实测返回 0/3 graduated=false。为 v2_milestone_status 增加回退：优先读本地 experiments.jsonl，缺失或为空时从已提交 ledger/proposals/*/metrics.json 的 experiment_summary 重建同一时间序列（不改任何门禁口径）。",
+  "evidence_refs": [
+    "https://github.com/luotiandong799-coder/AI-Skills/commit/016003451889bad357ac0464a0dea508345f01c4",
+    "https://github.com/luotiandong799-coder/AI-Skills/blob/main/_tools/eval/.gitignore",
+    "https://github.com/luotiandong799-coder/AI-Skills/blob/main/_tools/eval/ledger/proposals/file-semantic-filing_20261228_124636_839_e3243c27/metrics.json"
+  ],
+  "evidence_text": "2026-12-28 云主机拉取 origin/main 01600345 后实测 python3 -c \"import sys; sys.path.insert(0,'_tools/eval'); import rsi_eval; print(rsi_eval.v2_milestone_status())\" 返回 consecutive_independent_passes=0 / graduated=false；根因是 _tools/eval/.gitignore 第9行忽略 ledger/experiments.jsonl，r1637 只提交 proposals/*/metrics.json 与 runs.jsonl。用已提交 proposals 的 experiment_summary 按 ts 排序重建后得到 3/3 独立 holdout 链（file-semantic-filing 12:47、caigou-procurement 12:57、local-file-dedup-r2 13:05，中间 git-repo-recovery 失败保留并已正确重置链条），与 r1637 文档数值一致；说明证据仍在库内，只是默认读取路径在 fresh clone 不可用。",
+  "root_cause": "v2_milestone_status() 只读被 gitignore 的本地运行账本 experiments.jsonl；Windows 本机有该文件所以显示 3/3，云主机/新克隆没有该文件就退化为 0/3，毕业真值不可复现。",
+  "proposed_solution": "新增 _load_experiment_entries()：优先读本地 experiments.jsonl；缺失或为空时回退扫描 ledger/proposals/*/metrics.json 的 experiment_summary（补 top-level decision 若缺），返回同一时间序列给 v2_milestone_status 排序判链。门禁条件（PROPOSED_PASS/APPLIED、holdout 去重、regression=0、gate_relaxed=false、失败重置）完全未改。",
+  "change_scope_note": "仅修改 _tools/eval/rsi_eval.py 一个文件：新增只读回退加载函数并让 v2_milestone_status() 调用；不改阈值、不改 skill 正文、不改 proposals。",
+  "validation_method": "python3 -m py_compile；python3 _tools/eval/rsi_eval.py self-test 40/40 passed；在无 experiments.jsonl 的云主机实测 v2_milestone_status() 返回 consecutive_independent_passes=3 / target=3 / graduated=true，链路为 file-semantic-filing → caigou-procurement → local-file-dedup-r2；另验证有 experiments.jsonl 时仍优先使用本地账本。",
+  "test_command": [
+    "python3",
+    "-c",
+    "import sys; sys.path.insert(0,'_tools/eval'); import rsi_eval; s=rsi_eval.v2_milestone_status(); sys.exit(0 if s.get('graduated') is True and s.get('consecutive_independent_passes')==3 else 1)"
+  ],
+  "claims_gain": false,
+  "module_memory_entries": [
+    {
+      "module": "KI",
+      "source_skill": "wb-skill-authoring",
+      "conclusion": "V2 毕业判据在 fresh clone 必须可复现：v2_milestone_status 缺失 experiments.jsonl 时回退读已提交 proposals/*/metrics.json 的 experiment_summary，仍按 ts、holdout 去重与失败重置判连续 3 次",
+      "evidence": "_tools/eval/rsi_eval.py（r1637 后修复）"
+    }
+  ],
+  "co_learn_body": ""
+}
