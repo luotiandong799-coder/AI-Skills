@@ -1,0 +1,25 @@
+{
+  "schema_version": "wb.learning.manifest.v1",
+  "run_id": "c6c7e2a1-ccd0-4395-96fc-fdcfc854cc77",
+  "insight_id": "ins-c6c7e2a1f001",
+  "insight_count": 1,
+  "base_commit_sha": "93a3fd239ea3add2d8319b586f1c4d740f9c9bf2",
+  "change_kind": "bugfix",
+  "source_type": "task_feedback",
+  "source_host": "doubao-cloud",
+  "title": "修复 learning_loop.py 缺 finish-run CLI 分发导致租约无法关闭",
+  "summary": "main() 已注册 finish-run 子命令且已有 cmd_finish_run 实现，但命令分发链漏掉 elif 分支，导致新 SOP 要求的结束租约命令在所有宿主都报 unknown cmd finish-run；补一行分发并完成端到端与 selftest 验证。",
+  "evidence_refs": [
+    "https://github.com/luotiandong799-coder/AI-Skills/blob/93a3fd239ea3add2d8319b586f1c4d740f9c9bf2/_tools/learning_loop.py",
+    "_tools/learning_loop.py"
+  ],
+  "evidence_text": "2026-12-28 在云主机对 origin/main 93a3fd23 执行 precheck 得到 run_id 1133c9b7-a453-40ff-bfa5-f644152ce099（decision=GO），按 r1636 新 SOP 调用 `python3 _tools/learning_loop.py finish-run --run-id ... --outcome no_actionable_insight` 返回 {\"error\":\"unknown cmd finish-run\"}。源码中 argparse 约 2198 行已注册 finish-run，约 403 行已有 cmd_finish_run，但 main() 的 2285-2310 行分发链没有对应 elif，导致任何宿主都无法登记 no_actionable_insight/failed 与关闭 40 分钟租约，直接阻塞每日 3 轮配额循环。",
+  "root_cause": "learning_loop.py 新增 finish-run 子命令与实现时漏接 main() 的 elif 分发，属于 CLI wiring 缺陷；单测未覆盖子进程级分发路径。",
+  "proposed_solution": "在 main() 的 heartbeat 分支后补 `elif args.cmd == \"finish-run\": out = cmd_finish_run(args)`；仅 1 行改动，不改 main、不改其它逻辑。已用真实 run_id 验证返回 RECORDED，并在隔离 state dir 完成 precheck→finish-run 端到端回归，selftest 19/19 通过。",
+  "change_scope_note": "仅修复 _tools/learning_loop.py 的 finish-run CLI 分发 1 行。",
+  "validation_method": "python3 -m py_compile + 隔离 state dir 端到端 precheck→finish-run + python3 _tools/learning_loop.py selftest (19/19 passed)",
+  "test_command": "python3 -c \"import subprocess,sys; r=subprocess.run([sys.executable,'_tools/learning_loop.py','finish-run','--run-id','__probe__'],capture_output=True,text=True); sys.exit(0 if 'unknown cmd finish-run' not in r.stdout else 1)\"",
+  "claims_gain": false,
+  "module_memory_entries": [],
+  "co_learn_body": ""
+}

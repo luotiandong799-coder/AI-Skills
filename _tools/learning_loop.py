@@ -2286,6 +2286,8 @@ def main() -> int:
         out = cmd_precheck(args)
     elif args.cmd == "heartbeat":
         out = cmd_heartbeat(state_dir, args.run_id)
+    elif args.cmd == "finish-run":
+        out = cmd_finish_run(args)
     elif args.cmd == "weakness":
         out = scan_weakness(state_dir, Path(args.repo), top_n=args.top_n)
         if args.sync:
