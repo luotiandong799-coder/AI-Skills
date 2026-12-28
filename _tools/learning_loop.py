@@ -67,8 +67,16 @@ def now_iso() -> str:
     return dt.datetime.now().isoformat(timespec="seconds")
 
 
+BJ_TZ = dt.timezone(dt.timedelta(hours=8))
+
+
+def now_bj_naive() -> dt.datetime:
+    """显式北京时间（UTC+8），与运行机器系统时区无关（防云端 UTC 沙箱把 08:28 判为时段外）。"""
+    return dt.datetime.now(BJ_TZ).replace(tzinfo=None)
+
+
 def today_str() -> str:
-    return dt.date.today().isoformat()
+    return now_bj_naive().date().isoformat()
 
 
 def sha256_bytes(b: bytes) -> str:
@@ -324,8 +332,8 @@ def cmd_precheck(args) -> dict:
     state_dir = Path(args.state_dir)
     ensure_dirs(state_dir)
     (state_dir / "active_leases").mkdir(parents=True, exist_ok=True)
-    today = today_str()
-    now_dt = dt.datetime.now()
+    now_dt = now_bj_naive()
+    today = now_dt.date().isoformat()
     slot = args.slot or slot_in_window(now_dt, tuple(args.slots.split(",")), args.grace_minutes)
     if not args.ignore_window and not slot:
         return {"decision": "SKIPPED_OUTSIDE_WINDOW", "now": now_dt.isoformat(timespec="seconds"),

@@ -1,0 +1,64 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "file-semantic-filing",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-28T12:46:36",
+  "live_sha256_before": "7b7d4ccb01cb72417c809a46b8d0083937936209dca52820054df5987eca8f2c",
+  "candidate_sha256": "e3243c27c1d53f21171356767aa78fa16c3f16556b95af74bc5a21a0d2b84f31",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 111,
+      "cand_lines": 121,
+      "line_growth": 0.09009009009009009,
+      "live_bytes": 9115,
+      "cand_bytes": 10120,
+      "byte_growth": 0.11025781678551838,
+      "version": {
+        "live": "1.0.2",
+        "cand": "1.0.3"
+      },
+      "description_chars": 139,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 29,
+        "total": 29,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [
+      "high cross-split similarity train/fil-077 ~ val/fil-067 sim=0.634",
+      "high cross-split similarity train/fil-039 ~ val/fil-049 sim=0.663",
+      "high cross-split similarity train/fil-092 ~ val/fil-015 sim=0.665",
+      "high cross-split similarity train/fil-030 ~ val/fil-049 sim=0.631",
+      "high cross-split similarity train/fil-017 ~ val/fil-042 sim=0.624",
+      "high cross-split similarity train/fil-039 ~ holdout/fil-001 sim=0.627",
+      "high cross-split similarity train/fil-063 ~ holdout/fil-074 sim=0.632",
+      "high cross-split similarity train/fil-058 ~ holdout/fil-001 sim=0.639",
+      "high cross-split similarity train/fil-006 ~ holdout/fil-074 sim=0.638",
+      "high cross-split similarity train/fil-017 ~ holdout/fil-056 sim=0.645",
+      "high cross-split similarity train/fil-017 ~ holdout/fil-012 sim=0.669",
+      "high cross-split similarity train/fil-080 ~ holdout/fil-001 sim=0.683",
+      "high cross-split similarity val/fil-088 ~ holdout/fil-075 sim=0.636"
+    ],
+    "counts": {
+      "train": 52,
+      "val": 20,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.6833,
+    "max_pair": [
+      "fil-080",
+      "fil-001"
+    ]
+  },
+  "gates": [],
+  "applied": false
+}

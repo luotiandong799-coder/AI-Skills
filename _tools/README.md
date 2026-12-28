@@ -130,7 +130,7 @@ python proxy_dead_guard.py --quiet    # 无输出（计划任务用）
 ```
 口径：`ProxyEnable=1` 且 `ProxyServer` 指向 127.0.0.1/localhost/::1 的端口、`socket.connect` 失败（失败后等 2s 重试一次，避免误杀「刚启动还没 listen」）→ 判死代理 → 置 `ProxyEnable=0` + `InternetSetOptionW(39/37)`；修复写日志 `D://腾讯AI//WorkBuddy数据//主数据//logs//proxy_dead_guard.log`。计划任务 `WB_ProxyDeadGuard` 每 5 分钟跑 `pythonw ... --quiet`（LogonType=InteractiveToken）。规则出处 `rules/02`「Clash Verge」段。
 
-7. **V2 尚未证明真实增益（毕业 0/3）**：`rsi_eval.py` 自测 40/40 与 `rsi_loop.py` 拦截测试只证明**门禁、状态机与统计防线逻辑正确**，不证明 V2 已带来模型能力提升。现有 3 套 `body_only` 正式卷基线均 1.0 饱和，V2 必须先用「基线筛失败（pass<0.8）+ 独立判歧 + sha256 切分」新建正文行为卷（holdout 按净胜 ≥6 留足功效），跑出连续 3 个不同 `holdout_sha256` 的独立实验通过且 `graduated=true` 才算达标（当前实测 `0/3`）。
+7. **V2 受控改进已毕业（`graduated=true`，连续 3/3）**：`rsi_eval.py` 自测 40/40 只证明门禁与统计防线逻辑正确；实测毕业证据 = 三个不同 holdout 指纹连续通过：`file-semantic-filing` v1.0.3 基线 0.6667→1.0 wins=8 p=0.00781；`caigou-procurement` v2.15.3 0.5→1.0 wins=12 p=0.00049；`local-file-dedup` v1.2.1 0.5→0.9583 wins=11 p=0.00098；均 num_comparisons=3（Bonferroni α=0.01667）、lost=0、gate_relaxed=False（均 dry-run PROPOSED_PASS、strict_holdout）、此前失败记录（git-repo-recovery incomplete）保留在账本未删。三份候选经人审落盘为 live `SKILL.md`（`local-file-dedup` 剔除候选放松安全红线的「顺延次优」句）并以 train/val 复验；**毕业只代表这 3 个技能正文卷上受控增益成立，不等于「已证明通用能力提升」**。
 8. **`learning_loop.py` 安全与信任边界（不夸大）**：
    - 本机 `OSFileLock` 与 `active_leases` 心跳租约只约束**共用同一 `--state-dir`** 的本机进程；跨机 `main` 一致性依赖「只有一台授权机执行 `integrate --push` + 非强推 fast-forward push（远端 CAS）」，不在不同机器间共享文件锁。
    - `writer_identity.json` 的 `authorized_host == socket.gethostname()` 是**流程防误写边界**（防豆包本地/其他会话/其他机器跑错写入命令），不是抵御本机恶意篡改的安全沙箱；`validate` 中的 `test_command` 在隔离临时 worktree 与超时内执行，但并非 OS 级沙箱，因此候选仍须经 `test_command` 审查或走 `eval_suite` 门禁。

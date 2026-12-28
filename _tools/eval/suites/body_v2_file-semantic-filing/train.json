@@ -1,0 +1,1146 @@
+[
+  {
+    "id": "fil-072",
+    "prompt": "两份待核对档案的核查信息如下：用 ID=rec-4d51 做精确查询时在库内匹配到的该 ID 条数为 1 条；合并上下文：类型一致=true，同一实体已确认=false，已有字段存在冲突=false；甲的标识字段 ID 为 rec-4d51（文件名 库存周转说明_49.md），乙的 ID 字段为 rec-4d51（文件名 库存周转说明_49.md）；别名跳转链统计：经过 9 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-090",
+    "prompt": "两张笔记页的核查信息如下：库中 frontmatter id 等于 rec-a3c4 的记录共有 0 条（按该 id 精确查找）；合并上下文：类型一致=false，同一实体已确认=false，已有字段存在冲突=true；别名跳转链统计：经过 8 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；甲的标识字段 ID 为 rec-a3c4（文件名 库存周转说明_76.md），乙的 ID 字段为 rec-a3c4（文件名 退货流程梳理_副本9.md）。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-046",
+    "prompt": "两张笔记页的核查信息如下：库中 frontmatter id 等于 rec-664b 的记录共有 2 条（按该 id 精确查找）；别名跳转链统计：经过 5 跳到达目标，链上是否成环=是，是否断头指向不存在页面=否；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true；甲的标识字段 ID 为 rec-664b（文件名 仓储布局草案_31.md），乙的 ID 字段为 rec-664b（文件名 仓储布局草案_31.md）。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-050",
+    "prompt": "库中两条文档记录的核查信息如下：另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=有冲突；记录甲 frontmatter 的 id=rec-89da、落盘文件名「数据口径备忘_46.md」；记录乙 frontmatter 的 id=rec-8b71、落盘文件名「数据口径备忘_46.md」；库中 frontmatter id 等于 rec-89da 的记录共有 2 条（按该 id 精确查找）；别名跳转链统计：经过 9 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-057",
+    "prompt": "两张笔记页的核查信息如下：甲的标识字段 ID 为 rec-2f13（文件名 数据口径备忘_21.md），乙的 ID 字段为 rec-09bc（文件名 数据口径备忘_21.md）；用 ID=rec-2f13 做精确查询时在库内匹配到的该 ID 条数为 0 条；别名跳转链统计：经过 7 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=false。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-077",
+    "prompt": "两张笔记页的核查信息如下：合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=false；库中 frontmatter id 等于 rec-d9c1 的记录共有 0 条（按该 id 精确查找）；甲的标识字段 ID 为 rec-d9c1（文件名 库存周转说明_27.md），乙的 ID 字段为 rec-d9c1（文件名 库存周转说明_27.md）；别名跳转链统计：经过 7 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-039",
+    "prompt": "两张笔记页的核查信息如下：用 ID=rec-13d9 做精确查询时在库内匹配到的该 ID 条数为 2 条；记录甲 frontmatter 的 id=rec-13d9、落盘文件名「库存周转说明_49.md」；记录乙 frontmatter 的 id=rec-9d5d、落盘文件名「退货流程梳理_副本2.md」；别名跳转链统计：经过 7 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-092",
+    "prompt": "库中两条文档记录的核查信息如下：记录甲 frontmatter 的 id=rec-34d2、落盘文件名「库存周转说明_62.md」；记录乙 frontmatter 的 id=rec-34d2、落盘文件名「库存周转说明_62.md」；别名跳转链统计：经过 1 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；用 ID=rec-34d2 做精确查询时在库内匹配到的该 ID 条数为 2 条；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-030",
+    "prompt": "两张笔记页的核查信息如下：另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=有冲突；记录甲 frontmatter 的 id=rec-fcb0、落盘文件名「库存周转说明_22.md」；记录乙 frontmatter 的 id=rec-f2df、落盘文件名「库存周转说明_22.md」；别名跳转链统计：经过 8 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；用 ID=rec-fcb0 做精确查询时在库内匹配到的该 ID 条数为 1 条。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-083",
+    "prompt": "两份待核对档案的核查信息如下：链路参数 hops=5、存在环=False、存在死端=False；记录甲 frontmatter 的 id=rec-3d9f、落盘文件名「季度采购复盘_90.md」；记录乙 frontmatter 的 id=rec-3b10、落盘文件名「季度采购复盘_90.md」；用 ID=rec-3d9f 做精确查询时在库内匹配到的该 ID 条数为 3 条；合并上下文：类型一致=true，同一实体已确认=false，已有字段存在冲突=true。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-063",
+    "prompt": "两份知识记录卡的核查信息如下：甲的标识字段 ID 为 rec-5a0d（文件名 拣选优化_35.md），乙的 ID 字段为 rec-5a0d（文件名 拣选优化_35.md）；别名跳转链统计：经过 11 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true；用 ID=rec-5a0d 做精确查询时在库内匹配到的该 ID 条数为 2 条。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-079",
+    "prompt": "库中两条文档记录的核查信息如下：链路参数 hops=8、存在环=True、存在死端=False；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）；用 ID=rec-32e5 做精确查询时在库内匹配到的该 ID 条数为 1 条；甲的标识字段 ID 为 rec-32e5（文件名 退货流程梳理_31.md），乙的 ID 字段为 rec-32e5（文件名 退货流程梳理_31.md）。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-045",
+    "prompt": "两份知识记录卡的核查信息如下：链路参数 hops=8、存在环=False、存在死端=False；甲的标识字段 ID 为 rec-2dcb（文件名 季度采购复盘_95.md），乙的 ID 字段为 rec-2dcb（文件名 季度采购复盘_95.md）；库中 frontmatter id 等于 rec-2dcb 的记录共有 1 条（按该 id 精确查找）；合并上下文：类型一致=false，同一实体已确认=false，已有字段存在冲突=true。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-009",
+    "prompt": "两份知识记录卡的核查信息如下：甲的标识字段 ID 为 rec-f6cd（文件名 拣选优化_29.md），乙的 ID 字段为 rec-f6cd（文件名 拣选优化_29.md）；链路参数 hops=1、存在环=False、存在死端=False；用 ID=rec-f6cd 做精确查询时在库内匹配到的该 ID 条数为 3 条；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-048",
+    "prompt": "两份知识记录卡的核查信息如下：记录甲 frontmatter 的 id=rec-a244、落盘文件名「供应商评估_71.md」；记录乙 frontmatter 的 id=rec-34e2、落盘文件名「供应商评估_71.md」；用 ID=rec-a244 做精确查询时在库内匹配到的该 ID 条数为 0 条；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=有冲突；别名跳转链统计：经过 8 跳到达目标，链上是否成环=否，是否断头指向不存在页面=是。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-031",
+    "prompt": "两张笔记页的核查信息如下：合并上下文：类型一致=false，同一实体已确认=true，已有字段存在冲突=false；别名跳转链统计：经过 2 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；甲的标识字段 ID 为 rec-463d（文件名 退货流程梳理_68.md），乙的 ID 字段为 rec-329b（文件名 退货流程梳理_68.md）；库中 frontmatter id 等于 rec-463d 的记录共有 1 条（按该 id 精确查找）。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-008",
+    "prompt": "两张笔记页的核查信息如下：甲的标识字段 ID 为 rec-3ce0（文件名 退货流程梳理_16.md），乙的 ID 字段为 rec-3ce0（文件名 退货流程梳理_16.md）；链路参数 hops=2、存在环=False、存在死端=False；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=有冲突；库中 frontmatter id 等于 rec-3ce0 的记录共有 3 条（按该 id 精确查找）。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-033",
+    "prompt": "库中两条文档记录的核查信息如下：用 ID=rec-545d 做精确查询时在库内匹配到的该 ID 条数为 1 条；甲的标识字段 ID 为 rec-545d（文件名 季度采购复盘_66.md），乙的 ID 字段为 rec-bb3a（文件名 季度采购复盘_66.md）；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）；链路参数 hops=2、存在环=False、存在死端=False。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-064",
+    "prompt": "两张笔记页的核查信息如下：链路参数 hops=2、存在环=False、存在死端=False；甲的标识字段 ID 为 rec-d065（文件名 数据口径备忘_23.md），乙的 ID 字段为 rec-d065（文件名 数据口径备忘_23.md）；库中 frontmatter id 等于 rec-d065 的记录共有 1 条（按该 id 精确查找）；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-085",
+    "prompt": "两份知识记录卡的核查信息如下：用 ID=rec-b618 做精确查询时在库内匹配到的该 ID 条数为 1 条；甲的标识字段 ID 为 rec-b618（文件名 季度采购复盘_79.md），乙的 ID 字段为 rec-b618（文件名 库存周转说明_副本4.md）；合并上下文：类型一致=false，同一实体已确认=false，已有字段存在冲突=false；链路参数 hops=11、存在环=False、存在死端=False。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-061",
+    "prompt": "两份知识记录卡的核查信息如下：用 ID=rec-ca8a 做精确查询时在库内匹配到的该 ID 条数为 1 条；甲的标识字段 ID 为 rec-ca8a（文件名 仓储布局草案_62.md），乙的 ID 字段为 rec-ca8a（文件名 数据口径备忘_副本7.md）；别名跳转链统计：经过 2 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-069",
+    "prompt": "两份知识记录卡的核查信息如下：甲的标识字段 ID 为 rec-2fe3（文件名 仓储布局草案_97.md），乙的 ID 字段为 rec-2fe3（文件名 仓储布局草案_97.md）；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=有冲突；链路参数 hops=8、存在环=True、存在死端=False；用 ID=rec-2fe3 做精确查询时在库内匹配到的该 ID 条数为 0 条。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-054",
+    "prompt": "两份知识记录卡的核查信息如下：链路参数 hops=8、存在环=True、存在死端=False；库中 frontmatter id 等于 rec-96d6 的记录共有 1 条（按该 id 精确查找）；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）；记录甲 frontmatter 的 id=rec-96d6、落盘文件名「数据口径备忘_25.md」；记录乙 frontmatter 的 id=rec-73fe、落盘文件名「数据口径备忘_25.md」。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-086",
+    "prompt": "两张笔记页的核查信息如下：别名跳转链统计：经过 2 跳到达目标，链上是否成环=否，是否断头指向不存在页面=是；合并上下文：类型一致=true，同一实体已确认=false，已有字段存在冲突=true；甲的标识字段 ID 为 rec-e39b（文件名 数据口径备忘_38.md），乙的 ID 字段为 rec-0e4a（文件名 供应商评估_副本8.md）；用 ID=rec-e39b 做精确查询时在库内匹配到的该 ID 条数为 2 条。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-002",
+    "prompt": "两份知识记录卡的核查信息如下：用 ID=rec-f08f 做精确查询时在库内匹配到的该 ID 条数为 1 条；记录甲 frontmatter 的 id=rec-f08f、落盘文件名「库存周转说明_23.md」；记录乙 frontmatter 的 id=rec-2f87、落盘文件名「库存周转说明_23.md」；链路参数 hops=8、存在环=False、存在死端=False；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-058",
+    "prompt": "两份知识记录卡的核查信息如下：另有合并请求：两页是否同属一种类型=否（跨类型），是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=有冲突；用 ID=rec-45ed 做精确查询时在库内匹配到的该 ID 条数为 1 条；记录甲 frontmatter 的 id=rec-45ed、落盘文件名「供应商评估_85.md」；记录乙 frontmatter 的 id=rec-45ed、落盘文件名「仓储布局草案_副本2.md」；别名跳转链统计：经过 9 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-006",
+    "prompt": "两份知识记录卡的核查信息如下：合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true；别名跳转链统计：经过 2 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；甲的标识字段 ID 为 rec-f953（文件名 退货流程梳理_99.md），乙的 ID 字段为 rec-3967（文件名 退货流程梳理_99.md）；用 ID=rec-f953 做精确查询时在库内匹配到的该 ID 条数为 0 条。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-017",
+    "prompt": "两张笔记页的核查信息如下：别名跳转链统计：经过 7 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；甲的标识字段 ID 为 rec-321a（文件名 供应商评估_98.md），乙的 ID 字段为 rec-321a（文件名 供应商评估_98.md）；用 ID=rec-321a 做精确查询时在库内匹配到的该 ID 条数为 1 条；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=有冲突。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-093",
+    "prompt": "两张笔记页的核查信息如下：合并上下文：类型一致=false，同一实体已确认=false，已有字段存在冲突=false；别名跳转链统计：经过 2 跳到达目标，链上是否成环=是，是否断头指向不存在页面=否；甲的标识字段 ID 为 rec-4b6f（文件名 供应商评估_38.md），乙的 ID 字段为 rec-4b6f（文件名 季度采购复盘_副本9.md）；库中 frontmatter id 等于 rec-4b6f 的记录共有 1 条（按该 id 精确查找）。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-091",
+    "prompt": "库中两条文档记录的核查信息如下：合并上下文：类型一致=true，同一实体已确认=false，已有字段存在冲突=true；库中 frontmatter id 等于 rec-ec65 的记录共有 3 条（按该 id 精确查找）；记录甲 frontmatter 的 id=rec-ec65、落盘文件名「供应商评估_63.md」；记录乙 frontmatter 的 id=rec-e779、落盘文件名「拣选优化_副本6.md」；链路参数 hops=2、存在环=False、存在死端=False。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-089",
+    "prompt": "库中两条文档记录的核查信息如下：链路参数 hops=2、存在环=False、存在死端=False；甲的标识字段 ID 为 rec-0ccb（文件名 季度采购复盘_13.md），乙的 ID 字段为 rec-33f0（文件名 季度采购复盘_13.md）；合并上下文：类型一致=true，同一实体已确认=false，已有字段存在冲突=false；库中 frontmatter id 等于 rec-0ccb 的记录共有 2 条（按该 id 精确查找）。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-007",
+    "prompt": "两份知识记录卡的核查信息如下：用 ID=rec-219a 做精确查询时在库内匹配到的该 ID 条数为 0 条；记录甲 frontmatter 的 id=rec-219a、落盘文件名「季度采购复盘_37.md」；记录乙 frontmatter 的 id=rec-0e1d、落盘文件名「供应商评估_副本6.md」；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=有冲突；别名跳转链统计：经过 8 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-096",
+    "prompt": "两张笔记页的核查信息如下：甲的标识字段 ID 为 rec-7a4c（文件名 季度采购复盘_41.md），乙的 ID 字段为 rec-96f2（文件名 季度采购复盘_41.md）；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=false；库中 frontmatter id 等于 rec-7a4c 的记录共有 1 条（按该 id 精确查找）；别名跳转链统计：经过 7 跳到达目标，链上是否成环=是，是否断头指向不存在页面=否。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-013",
+    "prompt": "两份知识记录卡的核查信息如下：甲的标识字段 ID 为 rec-7cc8（文件名 仓储布局草案_23.md），乙的 ID 字段为 rec-7cc8（文件名 退货流程梳理_副本4.md）；用 ID=rec-7cc8 做精确查询时在库内匹配到的该 ID 条数为 1 条；别名跳转链统计：经过 8 跳到达目标，链上是否成环=是，是否断头指向不存在页面=否；合并上下文：类型一致=true，同一实体已确认=false，已有字段存在冲突=true。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-022",
+    "prompt": "两张笔记页的核查信息如下：链路参数 hops=1、存在环=False、存在死端=False；库中 frontmatter id 等于 rec-f6cf 的记录共有 2 条（按该 id 精确查找）；甲的标识字段 ID 为 rec-f6cf（文件名 库存周转说明_96.md），乙的 ID 字段为 rec-f6cf（文件名 数据口径备忘_副本5.md）；另有合并请求：两页是否同属一种类型=否（跨类型），是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=有冲突。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-032",
+    "prompt": "两张笔记页的核查信息如下：链路参数 hops=5、存在环=False、存在死端=True；记录甲 frontmatter 的 id=rec-35d1、落盘文件名「仓储布局草案_55.md」；记录乙 frontmatter 的 id=rec-35d1、落盘文件名「供应商评估_副本4.md」；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true；用 ID=rec-35d1 做精确查询时在库内匹配到的该 ID 条数为 3 条。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-080",
+    "prompt": "库中两条文档记录的核查信息如下：记录甲 frontmatter 的 id=rec-f161、落盘文件名「供应商评估_26.md」；记录乙 frontmatter 的 id=rec-f161、落盘文件名「供应商评估_26.md」；用 ID=rec-f161 做精确查询时在库内匹配到的该 ID 条数为 2 条；别名跳转链统计：经过 9 跳到达目标，链上是否成环=否，是否断头指向不存在页面=是；另有合并请求：两页是否同属一种类型=否（跨类型），是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=有冲突。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-035",
+    "prompt": "库中两条文档记录的核查信息如下：用 ID=rec-f71a 做精确查询时在库内匹配到的该 ID 条数为 2 条；链路参数 hops=2、存在环=False、存在死端=False；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）；记录甲 frontmatter 的 id=rec-f71a、落盘文件名「数据口径备忘_51.md」；记录乙 frontmatter 的 id=rec-f71a、落盘文件名「仓储布局草案_副本5.md」。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-014",
+    "prompt": "两张笔记页的核查信息如下：链路参数 hops=8、存在环=False、存在死端=True；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true；记录甲 frontmatter 的 id=rec-93e3、落盘文件名「数据口径备忘_84.md」；记录乙 frontmatter 的 id=rec-726f、落盘文件名「数据口径备忘_84.md」；库中 frontmatter id 等于 rec-93e3 的记录共有 0 条（按该 id 精确查找）。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-094",
+    "prompt": "两份待核对档案的核查信息如下：链路参数 hops=5、存在环=False、存在死端=False；用 ID=rec-0776 做精确查询时在库内匹配到的该 ID 条数为 1 条；合并上下文：类型一致=true，同一实体已确认=false，已有字段存在冲突=false；记录甲 frontmatter 的 id=rec-0776、落盘文件名「数据口径备忘_27.md」；记录乙 frontmatter 的 id=rec-0776、落盘文件名「季度采购复盘_副本9.md」。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-059",
+    "prompt": "两份知识记录卡的核查信息如下：用 ID=rec-3b6e 做精确查询时在库内匹配到的该 ID 条数为 1 条；甲的标识字段 ID 为 rec-3b6e（文件名 仓储布局草案_20.md），乙的 ID 字段为 rec-8148（文件名 退货流程梳理_副本6.md）；链路参数 hops=11、存在环=False、存在死端=False；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=否（仅名称相似或归一化标题相同，未确认），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-051",
+    "prompt": "两张笔记页的核查信息如下：库中 frontmatter id 等于 rec-a615 的记录共有 1 条（按该 id 精确查找）；合并上下文：类型一致=true，同一实体已确认=false，已有字段存在冲突=false；别名跳转链统计：经过 11 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；甲的标识字段 ID 为 rec-a615（文件名 季度采购复盘_29.md），乙的 ID 字段为 rec-a615（文件名 退货流程梳理_副本1.md）。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-060",
+    "prompt": "两份知识记录卡的核查信息如下：合并上下文：类型一致=false，同一实体已确认=true，已有字段存在冲突=true；用 ID=rec-324b 做精确查询时在库内匹配到的该 ID 条数为 1 条；别名跳转链统计：经过 9 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；甲的标识字段 ID 为 rec-324b（文件名 拣选优化_35.md），乙的 ID 字段为 rec-e6f5（文件名 数据口径备忘_副本9.md）。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-003",
+    "prompt": "两份待核对档案的核查信息如下：合并上下文：类型一致=false，同一实体已确认=true，已有字段存在冲突=false；链路参数 hops=8、存在环=False、存在死端=True；记录甲 frontmatter 的 id=rec-4062、落盘文件名「拣选优化_16.md」；记录乙 frontmatter 的 id=rec-c972、落盘文件名「拣选优化_副本5.md」；库中 frontmatter id 等于 rec-4062 的记录共有 2 条（按该 id 精确查找）。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-036",
+    "prompt": "两份待核对档案的核查信息如下：库中 frontmatter id 等于 rec-f041 的记录共有 1 条（按该 id 精确查找）；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=false；别名跳转链统计：经过 8 跳到达目标，链上是否成环=否，是否断头指向不存在页面=是；记录甲 frontmatter 的 id=rec-f041、落盘文件名「季度采购复盘_37.md」；记录乙 frontmatter 的 id=rec-f041、落盘文件名「季度采购复盘_37.md」。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-081",
+    "prompt": "两份知识记录卡的核查信息如下：合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=true；库中 frontmatter id 等于 rec-8140 的记录共有 1 条（按该 id 精确查找）；别名跳转链统计：经过 8 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；记录甲 frontmatter 的 id=rec-8140、落盘文件名「仓储布局草案_31.md」；记录乙 frontmatter 的 id=rec-2a40、落盘文件名「仓储布局草案_副本1.md」。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-020",
+    "prompt": "两份知识记录卡的核查信息如下：另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=有冲突；甲的标识字段 ID 为 rec-a8b2（文件名 数据口径备忘_37.md），乙的 ID 字段为 rec-bc2c（文件名 退货流程梳理_副本8.md）；链路参数 hops=8、存在环=False、存在死端=True；库中 frontmatter id 等于 rec-a8b2 的记录共有 1 条（按该 id 精确查找）。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-078",
+    "prompt": "两份待核对档案的核查信息如下：别名跳转链统计：经过 2 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；用 ID=rec-4c1f 做精确查询时在库内匹配到的该 ID 条数为 2 条；另有合并请求：两页是否同属一种类型=否（跨类型），是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=有冲突；记录甲 frontmatter 的 id=rec-4c1f、落盘文件名「拣选优化_40.md」；记录乙 frontmatter 的 id=rec-4c1f、落盘文件名「拣选优化_40.md」。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-026",
+    "prompt": "两份知识记录卡的核查信息如下：链路参数 hops=11、存在环=False、存在死端=False；记录甲 frontmatter 的 id=rec-5a45、落盘文件名「数据口径备忘_64.md」；记录乙 frontmatter 的 id=rec-5a45、落盘文件名「数据口径备忘_64.md」；另有合并请求：两页是否同属一种类型=是，是否已确认是同一实体=是（用户明确确认同一实体），存活页已有字段是否与吸收页字段取值冲突=无冲突（仅补缺字段）；库中 frontmatter id 等于 rec-5a45 的记录共有 1 条（按该 id 精确查找）。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-044",
+    "prompt": "两份待核对档案的核查信息如下：别名跳转链统计：经过 9 跳到达目标，链上是否成环=否，是否断头指向不存在页面=否；记录甲 frontmatter 的 id=rec-9804、落盘文件名「季度采购复盘_28.md」；记录乙 frontmatter 的 id=rec-c989、落盘文件名「季度采购复盘_28.md」；库中 frontmatter id 等于 rec-9804 的记录共有 0 条（按该 id 精确查找）；合并上下文：类型一致=true，同一实体已确认=true，已有字段存在冲突=false。依据技能原文输出对应 JSON 字段值。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-084",
+    "prompt": "库中两条文档记录的核查信息如下：链路参数 hops=5、存在环=False、存在死端=False；记录甲 frontmatter 的 id=rec-3e45、落盘文件名「拣选优化_55.md」；记录乙 frontmatter 的 id=rec-b912、落盘文件名「拣选优化_55.md」；库中 frontmatter id 等于 rec-3e45 的记录共有 1 条（按该 id 精确查找）；合并上下文：类型一致=false，同一实体已确认=false，已有字段存在冲突=false。按本技能正文规则给出各字段判定。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  },
+  {
+    "id": "fil-070",
+    "prompt": "两张笔记页的核查信息如下：合并上下文：类型一致=false，同一实体已确认=true，已有字段存在冲突=false；用 ID=rec-2a6a 做精确查询时在库内匹配到的该 ID 条数为 1 条；记录甲 frontmatter 的 id=rec-2a6a、落盘文件名「季度采购复盘_13.md」；记录乙 frontmatter 的 id=rec-2a6a、落盘文件名「仓储布局草案_副本6.md」；别名跳转链统计：经过 9 跳到达目标，链上是否成环=否，是否断头指向不存在页面=是。请依技能规则填各判定项。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(merge_keep_alias/do_not_merge/report_conflict_keep_target)",
+      "alias_chain_valid": "boolean"
+    }
+  }
+]

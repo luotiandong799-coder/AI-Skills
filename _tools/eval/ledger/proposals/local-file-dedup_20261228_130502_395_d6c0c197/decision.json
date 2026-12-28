@@ -1,0 +1,50 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "local-file-dedup",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-28T13:05:02",
+  "live_sha256_before": "47f2100552256fbdaa9f515779261a476bd9e691be4e12c86b43063da54fc2ec",
+  "candidate_sha256": "d6c0c1970c1a906d56cd6fbab0f52e0f184fa12ca24ce215addfc1ded383a9c0",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 119,
+      "cand_lines": 128,
+      "line_growth": 0.07563025210084033,
+      "live_bytes": 10894,
+      "cand_bytes": 12462,
+      "byte_growth": 0.14393243987516063,
+      "version": {
+        "live": "1.2.0",
+        "cand": "1.2.1"
+      },
+      "description_chars": 144,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 9,
+        "total": 9,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "counts": {
+      "train": 52,
+      "val": 20,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.517,
+    "max_pair": [
+      "ded2-007",
+      "ded2-031"
+    ]
+  },
+  "gates": [],
+  "applied": false
+}

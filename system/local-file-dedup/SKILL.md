@@ -2,7 +2,7 @@
 name: local-file-dedup
 description: 对本地目录（尤微信/QQ 附件）做 size 预筛 + MD5 内容级查重，排除危险类型、确认后送回收站并验 $I 元数据。适用：找重复文件、清理重复附件。不适用：按内容语义归类移动（转 file-semantic-filing）或全盘大文件审计（转 wb-storage-audit）。
 agent_created: true
-version: 1.2.0
+version: 1.2.1
 module: SI
 modules: SI
 ---
@@ -38,8 +38,8 @@ modules: SI
 可清理：`.docx/.xlsx/.pptx/.pdf/.zip/.mp4` 等文档 + 明文图片。
 
 ### 5. 保留哪一份
-优先级：**新版目录 > 文件名不含 `(n)` 后缀 > 路径短**。删除前必须校验保留项存在，
-否则跳过整组（防止把最后一copy也删掉）。
+优先级（逐级比较，详见判定字段流水线第 3 步）：**聊天目录（WeChat Files / xwechat_files / QQ）> 非聊天目录（Downloads/Desktop/Backup 等）→ 4.x（xwechat_files）> 3.x（WeChat Files）→ 文件名无 `(n)` > 有 `(n)`（均有则 n 小者胜）→ 路径短者胜**。
+删除前必须校验首选保留项当前存在，**首选保留项缺失即跳过整组、绝不顺延到次优项继续删**（防止把最后一 copy 也删掉）。
 
 ### 6. 删除走回收站
 用 `send2trash`（pip 装到隔离 venv）。分批 + 批后校验原路径是否消失 + 失败即停。
@@ -62,6 +62,15 @@ orig = raw[28:].decode("utf-16-le", errors="ignore").split("\x00")[0]
 - 后果：清理后磁盘可用空间几乎不变（实测 3.7 GB 的"重复"只释放 0.12 GB）。
   **事前务必按 st_ino 区分"真重复"（占空间的独立副本）与"硬链接重复"（不占空间），只删前者才有空间收益。**
 
+## 判定字段流水线（输出五字段前按序执行，禁止跳步或凭直觉）
+0. 输入校验：甲（标签 `A`）/乙（标签 `B`）路径、字节数、MD5、st_ino（MFT 号）、卷关系、保留候选当前存在性、本批计划删除数 N；缺项先补齐再判，不得臆测。
+1. `content_duplicate` = size 相等 **且** MD5 相等；任一不等 → false，并直接置 is_hardlink=false、keep_target="none"、execute_delete=false，跳到第 5 步。
+2. `is_hardlink` = content_duplicate 且同卷 且 st_ino 相同；异卷或内容不重复一律 false（MFT 号相同但 size/MD5 不同 ≠ 硬链接）。
+3. `keep_target`（首选保留方标签：甲胜取 "A"，乙胜取 "B"）：仅当 content_duplicate=true 时按优先级逐级比较，先分出胜负即停——① 聊天目录(`xwechat_files`/`WeChat Files`) > 非聊天目录(Downloads/Desktop/Backup)；② 4.x > 3.x；③ 无 `(n)` > 有 `(n)`，均有则 n 小者胜；④ 路径短者胜。`keep_target` 只表示优先级首选方，**绝不因首选保留项缺失而顺延改判次优**。
+4. `execute_delete` = content_duplicate 且 is_hardlink=false 且 扩展名不在 §4 危险表 且 **首选保留项当前存在**；保留候选缺失或任一为假一律 false（跳过整组，不删任何一份）。
+5. `batch_strategy`：N ≤ 100 → "normal"，N > 100 → "split_resume"；只看 N，与 1–4 步结论无关，也不得因 split_resume 把 execute_delete 压成 false。
+6. 交付自检：五字段齐全；content_duplicate=false ⇒ is_hardlink=false、keep_target="none"、execute_delete=false；危险扩展名、硬链接组或保留候选缺失均不得 execute_delete=true。
+
 ## 四个必踩的坑
 
 ### 坑 1：send2trash 抛假异常，实际已成功
@@ -74,7 +83,7 @@ Windows 下 `send2trash()` 会把文件成功移入回收站，**然后抛出**
 路径在 **offset 28**，不是 24。用 24 会解析出乱码且命中率显示 0%，容易误判成"文件没进回收站"。
 
 ### 坑 3：安全策略限制单轮批量删除
-环境有 `safe-delete` hook，**按轮累计**删除超过 **100 个文件**会触发
+环境有 `safe-delete` hook，**按轮累计**删除 **>100 个文件**（101 起；恰好 100 不触发，batch_strategy=normal）会触发
 `SAFE_DELETE_BULK_CONFIRM_REQUIRED` 并中止脚本（2026-10-05 实测 `count:100`，旧记的 50 已作废）。
 清空回收站（数千文件）会被卡住，须拆成多次独立调用或改用 `python -I` 真实删除通道。
 → 设计时要考虑：删除动作可能被阈值截断，脚本必须能**从断点续跑**（按 $I 匹配而非按索引），

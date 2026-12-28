@@ -1,0 +1,244 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "git-repo-recovery",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-28T12:41:29",
+  "live_sha256_before": "05e48191a96f3166c6e7634768423af9bb1db810a4c3041b84e66b44f5155e4e",
+  "candidate_sha256": "079faa71c7b0e15cc54d21750c1c0e5a646996757878dd134b17f4ca2f2cd09b",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 160,
+      "cand_lines": 170,
+      "line_growth": 0.0625,
+      "live_bytes": 15556,
+      "cand_bytes": 17589,
+      "byte_growth": 0.13068912316790948,
+      "version": {
+        "live": "1.2.3",
+        "cand": "1.2.4"
+      },
+      "description_chars": 163,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 52,
+        "total": 52,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [
+      "high cross-split similarity train/git-054 ~ val/git-023 sim=0.703",
+      "high cross-split similarity train/git-016 ~ val/git-029 sim=0.674",
+      "high cross-split similarity train/git-084 ~ holdout/git-010 sim=0.621",
+      "high cross-split similarity train/git-056 ~ holdout/git-091 sim=0.638",
+      "high cross-split similarity train/git-004 ~ holdout/git-024 sim=0.678",
+      "high cross-split similarity train/git-004 ~ holdout/git-052 sim=0.629",
+      "high cross-split similarity train/git-048 ~ holdout/git-044 sim=0.621",
+      "high cross-split similarity val/git-063 ~ holdout/git-014 sim=0.667"
+    ],
+    "counts": {
+      "train": 52,
+      "val": 20,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.7027,
+    "max_pair": [
+      "git-054",
+      "git-023"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 1.1,
+        "effect_size": {
+          "abs_diff": 0.4,
+          "rel_diff": 0.6667,
+          "net_gain": 8,
+          "n_pairs": 20
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.3866,
+            0.7812
+          ],
+          "candidate_pass": [
+            0.8389,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.6,
+        "candidate_pass_rate": 1.0,
+        "wins": 8,
+        "losses": 0,
+        "net_gain": 8,
+        "p_value": 0.00781,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [
+          "git-001",
+          "git-020",
+          "git-023",
+          "git-063",
+          "git-069",
+          "git-076",
+          "git-080",
+          "git-090"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 12,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 8,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 118657,
+          "candidate_total_tokens": 111567,
+          "candidate_to_baseline_ratio": 0.94
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": false,
+      "detail": {
+        "pass": false,
+        "reasons": [
+          "incomplete run (errors b=2 c=0) cannot establish a win"
+        ],
+        "warnings": [],
+        "split": "holdout",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 3,
+        "adjusted_alpha": 0.016667,
+        "effect_size": {
+          "abs_diff": 0.5,
+          "rel_diff": 1.0,
+          "net_gain": 12,
+          "n_pairs": 24
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.3143,
+            0.6857
+          ],
+          "candidate_pass": [
+            0.862,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.5,
+        "candidate_pass_rate": 1.0,
+        "wins": 12,
+        "losses": 0,
+        "net_gain": 12,
+        "p_value": 0.00049,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [
+          "git-014",
+          "git-015",
+          "git-024",
+          "git-035",
+          "git-043",
+          "git-051",
+          "git-055",
+          "git-059",
+          "git-073",
+          "git-089",
+          "git-095",
+          "git-096"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 12,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 12,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 169581,
+          "candidate_total_tokens": 132950,
+          "candidate_to_baseline_ratio": 0.784
+        }
+      }
+    }
+  ],
+  "applied": false,
+  "responder_model": "deepseek-v4.1-flash-1214",
+  "answer_mode": "http_api",
+  "dataset": {
+    "dataset_sha256": "02ffda72cac6dac41a6f9b5322ee6285334bad2390dd558ee76a35fba4fb1521",
+    "holdout_sha256": "2af0429af46f44161de2f9e9f44b77eb9e84f3be3d6bd5515de4e2c3cc078402",
+    "files": {
+      "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+      "train.json": "f78f896ffc55ab4889903c72b49eff1389ab9088eeae8fbe7b86a751723d2352",
+      "val.json": "6c78994261597dacc002571aebeca31b5acabf569ccc4808a5ad0529970b2c84",
+      "holdout.json": "2af0429af46f44161de2f9e9f44b77eb9e84f3be3d6bd5515de4e2c3cc078402"
+    }
+  },
+  "experiment_summary": {
+    "experiment_id": "V2-EXP2-git-repo-recovery-1798432889",
+    "mutation_operator": "V2",
+    "baseline_version": null,
+    "candidate_version": "1.2.4",
+    "dataset_version": "02ffda72cac6dac41a6f9b5322ee6285334bad2390dd558ee76a35fba4fb1521",
+    "holdout_sha256": "2af0429af46f44161de2f9e9f44b77eb9e84f3be3d6bd5515de4e2c3cc078402",
+    "sample_size": 24,
+    "baseline_pass_rate": 0.5,
+    "candidate_pass_rate": 1.0,
+    "effect_size": {
+      "abs_diff": 0.5,
+      "rel_diff": 1.0,
+      "net_gain": 12,
+      "n_pairs": 24
+    },
+    "confidence_interval": {
+      "method": "wilson_95",
+      "baseline_pass": [
+        0.3143,
+        0.6857
+      ],
+      "candidate_pass": [
+        0.862,
+        1.0
+      ]
+    },
+    "p_value": 0.00049,
+    "regression_count": 0,
+    "rollback_status": null,
+    "holdout_prior_evaluations": 0,
+    "ts": "2026-12-28T12:42:58",
+    "skill": "git-repo-recovery",
+    "suite": "body_v2_git-repo-recovery",
+    "hypothesis": "在正文最前部插入一段确定性判定流程：先做输入齐备校验，再按「pack 优先于 refs」定 mode，按 mode 各自的阶段流水线取第一个未完成阶段定 next_action（healthy_refs 跳过 remote_checked/restored），并规定 triage 只在「下一步已是三验收且 M 未 diff」时覆盖；status_action 由 status/diff 四态独立决定；can_push_now 与 recovery_accepted 分别用互不干扰的布尔公式独立计算。这样把叙述性经验变成可逐条执行的判据，应能一次性纠正上述四类错误且不改动既有取证/恢复/敏感清除规则。",
+    "modified_files": [
+      "SKILL.md"
+    ],
+    "decision": "REJECTED_HOLDOUT: incomplete run (errors b=2 c=0) cannot establish a win",
+    "applied": false,
+    "gate_relaxed": false
+  },
+  "holdout_freshness": {
+    "suite": "body_v2_git-repo-recovery",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "decision": "REJECTED_HOLDOUT: incomplete run (errors b=2 c=0) cannot establish a win"
+}

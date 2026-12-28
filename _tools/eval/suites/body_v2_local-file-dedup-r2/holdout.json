@@ -1,0 +1,602 @@
+[
+  {
+    "id": "ded2-059",
+    "prompt": "【查重现场】其二为 D:\\xwechat_files\\wxid_canyon22_e1b9\\msg\\file\\2026-11\\春季盘点明细 (2).db-shm，字节数 786432，哈希串 7f2f8cc1c9960；物理卷关系：同一卷；其一为 D:\\WeChat Files\\wxid_birch8\\FileStorage\\File\\2026-12\\春季盘点明细.db-shm，字节数 786432，哈希串 7f2f8cc1c9960；本批清理清单预计执行 410 个删除动作；扩展名统一为 .db-shm；预选保留项现在还在磁盘上；MFT 索引号甲=IN-447100，乙=IN-330255。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "B",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-063",
+    "prompt": "去重作业参数如下：文件乙路径「E:\\Backup\\Received\\Set09\\采购询价汇总.db-wal」，体积 98304B，摘要 03b6def262cfc；MFT 索引号甲=IN-447100，乙=IN-330255；物理卷关系：同一卷；二者后缀都是 .db-wal，保留候选当前状态=存在；文件甲路径「D:\\WeChat Files\\wxid_birch8\\FileStorage\\File\\2026-12\\采购询价汇总 (2).db-wal」，体积 98304B，摘要 03b6def262cfc；本轮拟累计移入回收站共 100 个文件。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "A",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-015",
+    "prompt": "下面是一组待判定记录：甲：D:\\Downloads\\New\\售前方案草稿 (1).mp4（3145728 字节，MD5 值 02b6601368fb5）；本批清理清单预计执行 142 个删除动作；MFT 索引号甲=IN-447100，乙=IN-330255；物理卷关系：同一卷；文件乙路径「E:\\Backup\\Received\\Set09\\售前方案草稿.mp4」，体积 3145984B，摘要 f7965c1216657；二者后缀都是 .mp4，保留候选当前状态=存在。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-098",
+    "prompt": "清理前核查信息：甲：E:\\Backup\\Received\\Set09\\售前方案草稿.db-shm（3145728 字节，MD5 值 e8627bfeceb73）；二者后缀都是 .db-shm，保留候选当前状态=存在；卷归属检查结论为「同卷」；MFT 索引号甲=IN-447100，乙=IN-447100；本批清理清单预计执行 12 个删除动作；其二为 D:\\Downloads\\New\\售前方案草稿.db-shm，字节数 3145984，哈希串 28ea53a91972f。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-021",
+    "prompt": "清理前核查信息：二者后缀都是 .pptx，保留候选当前状态=存在；本批清理清单预计执行 104 个删除动作；文件甲路径「C:\\Users\\tester\\Desktop\\附件归档\\售后回访表 (2).pptx」，体积 786432B，摘要 5daf724c6c423；物理卷关系：同一卷；MFT 索引号甲=IN-447100，乙=IN-330255；乙：C:\\Users\\tester\\Desktop\\附件归档\\售后回访表 (4).pptx（786432 字节，MD5 值 a2daf55870473）。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-031",
+    "prompt": "清理前核查信息：乙：D:\\xwechat_files\\wxid_canyon22_e1b9\\msg\\file\\2026-11\\运维巡检纪要.kvdb（3145728 字节，MD5 值 57952abebd5fb）；甲：D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\运维巡检纪要.kvdb（3145728 字节，MD5 值 57952abebd5fb）；本批清理清单预计执行 88 个删除动作；MFT 索引号甲=IN-447100，乙=IN-447100；扩展名统一为 .kvdb；预选保留项现在还在磁盘上；卷归属检查结论为「同卷」。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": true,
+      "keep_target": "B",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-072",
+    "prompt": "下面是一组待判定记录：其一为 D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\售后回访表 (2).mmkv，字节数 6291456，哈希串 0c1b1c32270b9；物理卷关系：同一卷；本批清理清单预计执行 100 个删除动作；乙：E:\\Backup\\Received\\Set09\\售后回访表.mmkv（6291456 字节，MD5 值 0c1b1c32270b9）；MFT 索引号甲=IN-447100，乙=IN-330255；二者后缀都是 .mmkv，保留候选当前状态=存在。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "A",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-013",
+    "prompt": "下面是一组待判定记录：文件乙路径「E:\\Backup\\Received\\Set09\\品牌授权扫描.xlsx」，体积 30976B，摘要 9c4fb52ad2b94；文件甲路径「E:\\Backup\\Received\\Set09\\品牌授权扫描 (1).xlsx」，体积 30720B，摘要 507a1df1a46d6；扩展名统一为 .xlsx；预选保留项现在还在磁盘上；物理卷关系：不在同一卷（跨卷）；MFT 索引号甲=IN-447100，乙=IN-447100；本轮拟累计移入回收站共 410 个文件。据此给出技能要求的各判定字段结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-027",
+    "prompt": "清理前核查信息：MFT 索引号甲=IN-447100，乙=IN-330255；乙：D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\售后回访表.icon（262144 字节，MD5 值 358dfe78dc2b5）；甲：D:\\xwechat_files\\wxid_canyon22_e1b9\\msg\\file\\2026-11\\售后回访表.icon（262144 字节，MD5 值 358dfe78dc2b5）；二者后缀都是 .icon，保留候选当前状态=存在；物理卷关系：同一卷；本批清理清单预计执行 12 个删除动作。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "A",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-036",
+    "prompt": "清理前核查信息：本轮拟累计移入回收站共 100 个文件；文件甲路径「D:\\xwechat_files\\wxid_canyon22_e1b9\\msg\\file\\2026-11\\测试报告合集.docx」，体积 3145728B，摘要 018d2d85f3253；MFT 索引号甲=IN-447100，乙=IN-330255；扩展名统一为 .docx；预选保留项现在还在磁盘上；卷归属检查结论为「同卷」；其二为 D:\\WeChat Files\\wxid_birch8\\FileStorage\\File\\2026-12\\测试报告合集.docx，字节数 3153920，哈希串 feff81f974b6e。据此给出技能要求的各判定字段结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-030",
+    "prompt": "【查重现场】甲：C:\\Users\\tester\\Desktop\\附件归档\\售后回访表.db-wal（262144 字节，MD5 值 44fad2ed71cdc）；MFT 索引号甲=IN-447100，乙=IN-330255；本轮拟累计移入回收站共 104 个文件；二者后缀都是 .db-wal，保留候选当前状态=存在；文件乙路径「D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\售后回访表 (4).db-wal」，体积 262144B，摘要 44fad2ed71cdc；物理卷关系：同一卷。据此给出技能要求的各判定字段结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "B",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-064",
+    "prompt": "清理前核查信息：二者后缀都是 .material，保留候选当前状态=存在；甲：D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\售前方案草稿.material（1572864 字节，MD5 值 9fa9b30180635）；卷归属检查结论为「同卷」；MFT 索引号甲=IN-447100，乙=IN-447100；本批清理清单预计执行 225 个删除动作；乙：D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\售前方案草稿 (2).material（1572864 字节，MD5 值 e55a8796e9751）。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-066",
+    "prompt": "【查重现场】文件乙路径「D:\\WeChat Files\\wxid_birch8\\FileStorage\\File\\2026-12\\渠道对账单据.db-wal」，体积 1572864B，摘要 fe6778ad5a90c；本轮拟累计移入回收站共 225 个文件；MFT 索引号甲=IN-447100，乙=IN-447100；扩展名统一为 .db-wal；预选保留项现在还在磁盘上；物理卷关系：同一卷；甲：C:\\Users\\tester\\Desktop\\附件归档\\渠道对账单据.db-wal（1572864 字节，MD5 值 6a8a969fcb5fe）。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-033",
+    "prompt": "下面是一组待判定记录：甲：D:\\xwechat_files\\wxid_delta77_f2c4\\msg\\attach\\2026-10\\渠道对账单据 (1).db-shm（3145728 字节，MD5 值 a7cc92c52cd90）；卷归属检查结论为「同卷」；文件乙路径「D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\渠道对账单据.db-shm」，体积 3145728B，摘要 a7cc92c52cd90；二者后缀都是 .db-shm，保留候选当前状态=存在；本批清理清单预计执行 100 个删除动作；MFT 索引号甲=IN-447100，乙=IN-330255。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "A",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-009",
+    "prompt": "去重作业参数如下：文件甲路径「D:\\xwechat_files\\wxid_delta77_f2c4\\msg\\attach\\2026-10\\采购询价汇总.mmkv」，体积 6291456B，摘要 b727f2a9a26b5；本批清理清单预计执行 225 个删除动作；扩展名统一为 .mmkv；预选保留项现在还在磁盘上；MFT 索引号甲=IN-447100，乙=IN-447100；文件乙路径「E:\\Backup\\Received\\Set09\\采购询价汇总.mmkv」，体积 6291456B，摘要 b727f2a9a26b5；卷归属检查结论为「同卷」。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": true,
+      "keep_target": "A",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-019",
+    "prompt": "【查重现场】卷归属检查结论为「同卷」；扩展名统一为 .pptx；预选保留项现在还在磁盘上；乙：D:\\Downloads\\New\\售后回访表.pptx（6291712 字节，MD5 值 df65b7ef9ef01）；MFT 索引号甲=IN-447100，乙=IN-330255；本轮拟累计移入回收站共 104 个文件；甲：D:\\xwechat_files\\wxid_canyon22_e1b9\\msg\\file\\2026-11\\售后回访表.pptx（6291456 字节，MD5 值 1701b7e633693）。据此给出技能要求的各判定字段结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-034",
+    "prompt": "【查重现场】物理卷关系：同一卷；乙：C:\\Users\\tester\\Desktop\\附件归档\\系统升级说明.material（786432 字节，MD5 值 056f2c64a24e3）；扩展名统一为 .material；预选保留项现在还在磁盘上；文件甲路径「D:\\xwechat_files\\wxid_delta77_f2c4\\msg\\attach\\2026-10\\系统升级说明.material」，体积 786432B，摘要 056f2c64a24e3；本批清理清单预计执行 88 个删除动作；MFT 索引号甲=IN-447100，乙=IN-330255。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "A",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-084",
+    "prompt": "去重作业参数如下：MFT 索引号甲=IN-447100，乙=IN-330255；二者后缀都是 .zip，保留候选当前状态=存在；物理卷关系：同一卷；本批清理清单预计执行 100 个删除动作；其一为 D:\\Downloads\\New\\测试报告合集 (1).zip，字节数 30720，哈希串 5ad99866d2af2；文件乙路径「C:\\Users\\tester\\Desktop\\附件归档\\测试报告合集.zip」，体积 38912B，摘要 a6b4185959595。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-077",
+    "prompt": "下面是一组待判定记录：MFT 索引号甲=IN-447100，乙=IN-330255；物理卷关系：同一卷；扩展名统一为 .pdf；预选保留项现在还在磁盘上；本批清理清单预计执行 35 个删除动作；文件乙路径「D:\\WeChat Files\\wxid_birch8\\FileStorage\\File\\2026-12\\售前方案草稿.pdf」，体积 786432B，摘要 24043053254f5；其一为 D:\\xwechat_files\\wxid_canyon22_e1b9\\msg\\file\\2026-11\\售前方案草稿.pdf，字节数 786432，哈希串 24043053254f5。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "A",
+      "execute_delete": true,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-004",
+    "prompt": "下面是一组待判定记录：甲：C:\\Users\\tester\\Desktop\\附件归档\\测试报告合集 (2).xlsx（1572864 字节，MD5 值 ac4cc17af3f00）；MFT 索引号甲=IN-447100，乙=IN-330255；本轮拟累计移入回收站共 66 个文件；文件乙路径「D:\\xwechat_files\\wxid_canyon22_e1b9\\msg\\file\\2026-11\\测试报告合集.xlsx」，体积 1572864B，摘要 ac4cc17af3f00；扩展名统一为 .xlsx；预选保留项现在还在磁盘上；卷归属检查结论为「同卷」。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "B",
+      "execute_delete": true,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-095",
+    "prompt": "去重作业参数如下：其一为 D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\物流签收清单.mmkv，字节数 262144，哈希串 8fc4bbc496f0b；扩展名统一为 .mmkv；预选保留项现在还在磁盘上；MFT 索引号甲=IN-447100，乙=IN-330255；其二为 D:\\WeChat Files\\wxid_birch8\\FileStorage\\File\\2026-12\\物流签收清单.mmkv，字节数 262144，哈希串 8fc4bbc496f0b；本轮拟累计移入回收站共 142 个文件；物理卷关系：同一卷。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "B",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-001",
+    "prompt": "清理前核查信息：本批清理清单预计执行 100 个删除动作；乙：C:\\Users\\tester\\Desktop\\附件归档\\物流签收清单.xlsx（6291456 字节，MD5 值 388f3f84781a9）；二者后缀都是 .xlsx，保留候选当前状态=缺失；文件甲路径「D:\\Downloads\\New\\物流签收清单.xlsx」，体积 6291456B，摘要 24fd7059c94d3；卷归属检查结论为「同卷」；MFT 索引号甲=IN-447100，乙=IN-330255。依技能流程给出 JSON 判定结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-029",
+    "prompt": "【查重现场】甲：D:\\WeChat Files\\wxid_alpine3\\FileStorage\\File\\2026-10\\运维巡检纪要.pdf（6291456 字节，MD5 值 8f92ab436735f）；乙：D:\\WeChat Files\\wxid_birch8\\FileStorage\\File\\2026-12\\运维巡检纪要.pdf（6291456 字节，MD5 值 8f92ab436735f）；二者后缀都是 .pdf，保留候选当前状态=存在；MFT 索引号甲=IN-447100，乙=IN-447100；本轮拟累计移入回收站共 12 个文件；物理卷关系：同一卷。按技能准则填下列输出项。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": true,
+      "keep_target": "B",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "ded2-093",
+    "prompt": "去重作业参数如下：MFT 索引号甲=IN-447100，乙=IN-330255；卷归属检查结论为「同卷」；其二为 C:\\Users\\tester\\Desktop\\附件归档\\售后回访表.material，字节数 788480，哈希串 4027a3245e197；甲：E:\\Backup\\Received\\Set09\\售后回访表 (2).material（786432 字节，MD5 值 8e4528f3aefcd）；扩展名统一为 .material；预选保留项现在还在磁盘上；本轮拟累计移入回收站共 66 个文件。据此给出技能要求的各判定字段结果。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  }
+]

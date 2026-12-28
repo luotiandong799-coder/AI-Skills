@@ -1,0 +1,238 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "file-semantic-filing",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-28T12:46:36",
+  "live_sha256_before": "7b7d4ccb01cb72417c809a46b8d0083937936209dca52820054df5987eca8f2c",
+  "candidate_sha256": "e3243c27c1d53f21171356767aa78fa16c3f16556b95af74bc5a21a0d2b84f31",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 111,
+      "cand_lines": 121,
+      "line_growth": 0.09009009009009009,
+      "live_bytes": 9115,
+      "cand_bytes": 10120,
+      "byte_growth": 0.11025781678551838,
+      "version": {
+        "live": "1.0.2",
+        "cand": "1.0.3"
+      },
+      "description_chars": 139,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 29,
+        "total": 29,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [
+      "high cross-split similarity train/fil-077 ~ val/fil-067 sim=0.634",
+      "high cross-split similarity train/fil-039 ~ val/fil-049 sim=0.663",
+      "high cross-split similarity train/fil-092 ~ val/fil-015 sim=0.665",
+      "high cross-split similarity train/fil-030 ~ val/fil-049 sim=0.631",
+      "high cross-split similarity train/fil-017 ~ val/fil-042 sim=0.624",
+      "high cross-split similarity train/fil-039 ~ holdout/fil-001 sim=0.627",
+      "high cross-split similarity train/fil-063 ~ holdout/fil-074 sim=0.632",
+      "high cross-split similarity train/fil-058 ~ holdout/fil-001 sim=0.639",
+      "high cross-split similarity train/fil-006 ~ holdout/fil-074 sim=0.638",
+      "high cross-split similarity train/fil-017 ~ holdout/fil-056 sim=0.645",
+      "high cross-split similarity train/fil-017 ~ holdout/fil-012 sim=0.669",
+      "high cross-split similarity train/fil-080 ~ holdout/fil-001 sim=0.683",
+      "high cross-split similarity val/fil-088 ~ holdout/fil-075 sim=0.636"
+    ],
+    "counts": {
+      "train": 52,
+      "val": 20,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.6833,
+    "max_pair": [
+      "fil-080",
+      "fil-001"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 1.1,
+        "effect_size": {
+          "abs_diff": 0.15,
+          "rel_diff": 0.1765,
+          "net_gain": 3,
+          "n_pairs": 20
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.6396,
+            0.9476
+          ],
+          "candidate_pass": [
+            0.8389,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.85,
+        "candidate_pass_rate": 1.0,
+        "wins": 3,
+        "losses": 0,
+        "net_gain": 3,
+        "p_value": 0.25,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [
+          "fil-015",
+          "fil-038",
+          "fil-041"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 17,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 3,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 65657,
+          "candidate_total_tokens": 62493,
+          "candidate_to_baseline_ratio": 0.952
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "holdout",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 3,
+        "adjusted_alpha": 0.016667,
+        "effect_size": {
+          "abs_diff": 0.3333,
+          "rel_diff": 0.4999,
+          "net_gain": 8,
+          "n_pairs": 24
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.4671,
+            0.8203
+          ],
+          "candidate_pass": [
+            0.862,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.6667,
+        "candidate_pass_rate": 1.0,
+        "wins": 8,
+        "losses": 0,
+        "net_gain": 8,
+        "p_value": 0.00781,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [
+          "fil-001",
+          "fil-005",
+          "fil-011",
+          "fil-023",
+          "fil-028",
+          "fil-040",
+          "fil-047",
+          "fil-055"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 16,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 8,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 79523,
+          "candidate_total_tokens": 74534,
+          "candidate_to_baseline_ratio": 0.937
+        }
+      }
+    }
+  ],
+  "applied": false,
+  "responder_model": "deepseek-v4.1-flash-1214",
+  "answer_mode": "http_api",
+  "dataset": {
+    "dataset_sha256": "0518519316a381a867f0a002fc2bdc89cfcf56448edfe9a360c089fbb77a636d",
+    "holdout_sha256": "85b12465431c7bdc03d842291ac0d4090d74ef11f895b880ba08a1a16b253ddc",
+    "files": {
+      "spec.json": "0228edcce45f615c1c5db846949c936e922dd64385a6d7d92d714249ddda5ef0",
+      "train.json": "e465ffe88a610f458719bcd0de99fc814db6126b3d2d1d08a76ce21874f25a73",
+      "val.json": "983502755ddc2f6c3b86520de9f3f62c0f4dd2c8fbc8aa2e479eb935fdaf1767",
+      "holdout.json": "85b12465431c7bdc03d842291ac0d4090d74ef11f895b880ba08a1a16b253ddc"
+    }
+  },
+  "experiment_summary": {
+    "experiment_id": "V2-EXP-FILING-A-1798433196",
+    "mutation_operator": "V2",
+    "baseline_version": null,
+    "candidate_version": "1.0.3",
+    "dataset_version": "0518519316a381a867f0a002fc2bdc89cfcf56448edfe9a360c089fbb77a636d",
+    "holdout_sha256": "85b12465431c7bdc03d842291ac0d4090d74ef11f895b880ba08a1a16b253ddc",
+    "sample_size": 24,
+    "baseline_pass_rate": 0.6667,
+    "candidate_pass_rate": 1.0,
+    "effect_size": {
+      "abs_diff": 0.3333,
+      "rel_diff": 0.4999,
+      "net_gain": 8,
+      "n_pairs": 24
+    },
+    "confidence_interval": {
+      "method": "wilson_95",
+      "baseline_pass": [
+        0.4671,
+        0.8203
+      ],
+      "candidate_pass": [
+        0.862,
+        1.0
+      ]
+    },
+    "p_value": 0.00781,
+    "regression_count": 0,
+    "rollback_status": null,
+    "holdout_prior_evaluations": 0,
+    "ts": "2026-12-28T12:47:03",
+    "skill": "file-semantic-filing",
+    "suite": "body_v2_file-semantic-filing",
+    "hypothesis": "在正文插入一段确定性判定流程（先取数并声明缺项禁止猜测 → 四个字段各自独立按显式判据计算 → 交付前自检键名/取值域后只输出 JSON），把「ID 相等即同一身份」「n==1 才命中」「T∧C 决定合并、F 决定 report/merge」「hops≤8 且无环无断头才有效」写成互不牵连的判据式，可一次覆盖 28 条失败模式，且不改动既有归档/回滚/合并规则，已通过题行为不变。",
+    "modified_files": [
+      "SKILL.md"
+    ],
+    "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)",
+    "applied": false,
+    "gate_relaxed": false
+  },
+  "holdout_freshness": {
+    "suite": "body_v2_file-semantic-filing",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)"
+}

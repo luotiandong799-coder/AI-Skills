@@ -1,0 +1,50 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "caigou-procurement",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-28T12:57:29",
+  "live_sha256_before": "771b3b3c3a123d866bccde710362042dea8026347af6436589d80e5ddcf7ac97",
+  "candidate_sha256": "924cdf6a5e375b25e064baeae8487d163e2aed78a6a072db717a897e0e9d6cc0",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 105,
+      "cand_lines": 122,
+      "line_growth": 0.1619047619047619,
+      "live_bytes": 30225,
+      "cand_bytes": 32467,
+      "byte_growth": 0.07417700578990902,
+      "version": {
+        "live": "2.15.2",
+        "cand": "2.15.3"
+      },
+      "description_chars": 144,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 20,
+        "total": 20,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "counts": {
+      "train": 52,
+      "val": 20,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.5833,
+    "max_pair": [
+      "cg-004",
+      "cg-084"
+    ]
+  },
+  "gates": [],
+  "applied": false
+}

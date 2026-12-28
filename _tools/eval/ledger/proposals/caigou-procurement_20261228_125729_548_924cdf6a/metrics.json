@@ -1,0 +1,236 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "caigou-procurement",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-28T12:57:29",
+  "live_sha256_before": "771b3b3c3a123d866bccde710362042dea8026347af6436589d80e5ddcf7ac97",
+  "candidate_sha256": "924cdf6a5e375b25e064baeae8487d163e2aed78a6a072db717a897e0e9d6cc0",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 105,
+      "cand_lines": 122,
+      "line_growth": 0.1619047619047619,
+      "live_bytes": 30225,
+      "cand_bytes": 32467,
+      "byte_growth": 0.07417700578990902,
+      "version": {
+        "live": "2.15.2",
+        "cand": "2.15.3"
+      },
+      "description_chars": 144,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 20,
+        "total": 20,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "counts": {
+      "train": 52,
+      "val": 20,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.5833,
+    "max_pair": [
+      "cg-004",
+      "cg-084"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 1.1,
+        "effect_size": {
+          "abs_diff": 0.55,
+          "rel_diff": 1.2222,
+          "net_gain": 11,
+          "n_pairs": 20
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.2582,
+            0.6579
+          ],
+          "candidate_pass": [
+            0.8389,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.45,
+        "candidate_pass_rate": 1.0,
+        "wins": 11,
+        "losses": 0,
+        "net_gain": 11,
+        "p_value": 0.00098,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [
+          "cg-017",
+          "cg-019",
+          "cg-028",
+          "cg-037",
+          "cg-042",
+          "cg-048",
+          "cg-057",
+          "cg-062",
+          "cg-075",
+          "cg-076",
+          "cg-096"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 9,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 11,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 174866,
+          "candidate_total_tokens": 180240,
+          "candidate_to_baseline_ratio": 1.031
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "holdout",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 3,
+        "adjusted_alpha": 0.016667,
+        "effect_size": {
+          "abs_diff": 0.5,
+          "rel_diff": 1.0,
+          "net_gain": 12,
+          "n_pairs": 24
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.3143,
+            0.6857
+          ],
+          "candidate_pass": [
+            0.862,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.5,
+        "candidate_pass_rate": 1.0,
+        "wins": 12,
+        "losses": 0,
+        "net_gain": 12,
+        "p_value": 0.00049,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [
+          "cg-005",
+          "cg-010",
+          "cg-018",
+          "cg-020",
+          "cg-026",
+          "cg-044",
+          "cg-056",
+          "cg-061",
+          "cg-070",
+          "cg-081",
+          "cg-082",
+          "cg-083"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 12,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 12,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 215127,
+          "candidate_total_tokens": 216036,
+          "candidate_to_baseline_ratio": 1.004
+        }
+      }
+    }
+  ],
+  "applied": false,
+  "responder_model": "deepseek-v4.1-flash-1214",
+  "answer_mode": "http_api",
+  "dataset": {
+    "dataset_sha256": "deb582a4874273841578955439303d93a0b317d5c69a8feb6f6823ea1e4c6284",
+    "holdout_sha256": "46c280de4024ca4ee1005b4732f46290c1685c7647b2cc820424f9ecc519c438",
+    "files": {
+      "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+      "train.json": "ff13bae9e81163ef944cb383c2bdc584bfc38aa15549f5caa098bbb587971f52",
+      "val.json": "5cd1b351949c99a1bd24914d4dad61199942f25f20a151e5e0424142bf19a7dd",
+      "holdout.json": "46c280de4024ca4ee1005b4732f46290c1685c7647b2cc820424f9ecc519c438"
+    }
+  },
+  "experiment_summary": {
+    "experiment_id": "V2-EXP-B-CAIGOU-1798433849",
+    "mutation_operator": "V2",
+    "baseline_version": null,
+    "candidate_version": "2.15.3",
+    "dataset_version": "deb582a4874273841578955439303d93a0b317d5c69a8feb6f6823ea1e4c6284",
+    "holdout_sha256": "46c280de4024ca4ee1005b4732f46290c1685c7647b2cc820424f9ecc519c438",
+    "sample_size": 24,
+    "baseline_pass_rate": 0.5,
+    "candidate_pass_rate": 1.0,
+    "effect_size": {
+      "abs_diff": 0.5,
+      "rel_diff": 1.0,
+      "net_gain": 12,
+      "n_pairs": 24
+    },
+    "confidence_interval": {
+      "method": "wilson_95",
+      "baseline_pass": [
+        0.3143,
+        0.6857
+      ],
+      "candidate_pass": [
+        0.862,
+        1.0
+      ]
+    },
+    "p_value": 0.00049,
+    "regression_count": 0,
+    "rollback_status": null,
+    "holdout_prior_evaluations": 0,
+    "ts": "2026-12-28T12:57:58",
+    "skill": "caigou-procurement",
+    "suite": "body_v2_caigou-procurement",
+    "hypothesis": "在正文加入一张确定性「五字段判定卡」：先做同义字段归一（回签/灯号/条款档/支出/费用标记的多种写法），再按「每字段只看唯一输入」的判据表独立求值，最后做输出自检（含两种易被拉平的合法组合与 duplicate 的 AND 条件）。这样可一次性消除三类串字段错误，且不改动任何既有话术/分册路由，已通过题行为不变。",
+    "modified_files": [
+      "SKILL.md"
+    ],
+    "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)",
+    "applied": false,
+    "gate_relaxed": false
+  },
+  "holdout_freshness": {
+    "suite": "body_v2_caigou-procurement",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)"
+}

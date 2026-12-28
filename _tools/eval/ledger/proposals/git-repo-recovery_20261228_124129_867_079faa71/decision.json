@@ -1,0 +1,59 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "git-repo-recovery",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-28T12:41:29",
+  "live_sha256_before": "05e48191a96f3166c6e7634768423af9bb1db810a4c3041b84e66b44f5155e4e",
+  "candidate_sha256": "079faa71c7b0e15cc54d21750c1c0e5a646996757878dd134b17f4ca2f2cd09b",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 160,
+      "cand_lines": 170,
+      "line_growth": 0.0625,
+      "live_bytes": 15556,
+      "cand_bytes": 17589,
+      "byte_growth": 0.13068912316790948,
+      "version": {
+        "live": "1.2.3",
+        "cand": "1.2.4"
+      },
+      "description_chars": 163,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 52,
+        "total": 52,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [
+      "high cross-split similarity train/git-054 ~ val/git-023 sim=0.703",
+      "high cross-split similarity train/git-016 ~ val/git-029 sim=0.674",
+      "high cross-split similarity train/git-084 ~ holdout/git-010 sim=0.621",
+      "high cross-split similarity train/git-056 ~ holdout/git-091 sim=0.638",
+      "high cross-split similarity train/git-004 ~ holdout/git-024 sim=0.678",
+      "high cross-split similarity train/git-004 ~ holdout/git-052 sim=0.629",
+      "high cross-split similarity train/git-048 ~ holdout/git-044 sim=0.621",
+      "high cross-split similarity val/git-063 ~ holdout/git-014 sim=0.667"
+    ],
+    "counts": {
+      "train": 52,
+      "val": 20,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.7027,
+    "max_pair": [
+      "git-054",
+      "git-023"
+    ]
+  },
+  "gates": [],
+  "applied": false
+}

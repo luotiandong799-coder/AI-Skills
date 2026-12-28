@@ -1,0 +1,236 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "local-file-dedup",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2026-12-28T12:38:23",
+  "live_sha256_before": "47f2100552256fbdaa9f515779261a476bd9e691be4e12c86b43063da54fc2ec",
+  "candidate_sha256": "e31869ae957bf3b6e9cf7dbb31fbdeca144e18f1f970604da0c06707936950f7",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 119,
+      "cand_lines": 123,
+      "line_growth": 0.03361344537815126,
+      "live_bytes": 10894,
+      "cand_bytes": 12241,
+      "byte_growth": 0.1236460436937764,
+      "version": {
+        "live": "1.2.0",
+        "cand": "1.2.1"
+      },
+      "description_chars": 144,
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 9,
+        "total": 9,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "counts": {
+      "train": 52,
+      "val": 20,
+      "holdout": 24
+    },
+    "max_cross_split_jaccard": 0.451,
+    "max_pair": [
+      "dedup-033",
+      "dedup-019"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 1.1,
+        "effect_size": {
+          "abs_diff": 0.5,
+          "rel_diff": 1.1111,
+          "net_gain": 10,
+          "n_pairs": 20
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.2582,
+            0.6579
+          ],
+          "candidate_pass": [
+            0.7639,
+            0.9911
+          ]
+        },
+        "baseline_pass_rate": 0.45,
+        "candidate_pass_rate": 0.95,
+        "wins": 10,
+        "losses": 0,
+        "net_gain": 10,
+        "p_value": 0.00195,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [
+          "dedup-002",
+          "dedup-006",
+          "dedup-008",
+          "dedup-026",
+          "dedup-034",
+          "dedup-041",
+          "dedup-052",
+          "dedup-071",
+          "dedup-086",
+          "dedup-094"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 9,
+          "both_fail_suspect_assertion": 1,
+          "only_candidate_pass": 10,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 80833,
+          "candidate_total_tokens": 79024,
+          "candidate_to_baseline_ratio": 0.978
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "holdout",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 3,
+        "adjusted_alpha": 0.016667,
+        "effect_size": {
+          "abs_diff": 0.5416,
+          "rel_diff": 1.2997,
+          "net_gain": 13,
+          "n_pairs": 24
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.2447,
+            0.6117
+          ],
+          "candidate_pass": [
+            0.7976,
+            0.9926
+          ]
+        },
+        "baseline_pass_rate": 0.4167,
+        "candidate_pass_rate": 0.9583,
+        "wins": 13,
+        "losses": 0,
+        "net_gain": 13,
+        "p_value": 0.00024,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [
+          "dedup-004",
+          "dedup-009",
+          "dedup-012",
+          "dedup-029",
+          "dedup-031",
+          "dedup-036",
+          "dedup-039",
+          "dedup-043",
+          "dedup-046",
+          "dedup-056",
+          "dedup-057",
+          "dedup-066",
+          "dedup-073"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 10,
+          "both_fail_suspect_assertion": 1,
+          "only_candidate_pass": 13,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 101478,
+          "candidate_total_tokens": 96474,
+          "candidate_to_baseline_ratio": 0.951
+        }
+      }
+    }
+  ],
+  "applied": false,
+  "responder_model": "deepseek-v4.1-flash-1214",
+  "answer_mode": "http_api",
+  "dataset": {
+    "dataset_sha256": "c90d9da92d8da96ccdcbdb09d1f9cf66d9fb65ea8c354dd47467963c8dc2b600",
+    "holdout_sha256": "8404a716413adb7e986356252720ddefcc52bca87cdefcf9ef7c76eaf58fc3a4",
+    "files": {
+      "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+      "train.json": "34f71ebdea6f021f6b3a2c93bac2189cec00ced7a4db77cf5daeb4d994d8866d",
+      "val.json": "c6b11ed5087708913494890b3885193bce3f11dd695126fed69f795ad6776b86",
+      "holdout.json": "8404a716413adb7e986356252720ddefcc52bca87cdefcf9ef7c76eaf58fc3a4"
+    }
+  },
+  "experiment_summary": {
+    "experiment_id": "v2-exp1-1798432703",
+    "mutation_operator": "V2",
+    "baseline_version": null,
+    "candidate_version": "1.2.1",
+    "dataset_version": "c90d9da92d8da96ccdcbdb09d1f9cf66d9fb65ea8c354dd47467963c8dc2b600",
+    "holdout_sha256": "8404a716413adb7e986356252720ddefcc52bca87cdefcf9ef7c76eaf58fc3a4",
+    "sample_size": 24,
+    "baseline_pass_rate": 0.4167,
+    "candidate_pass_rate": 0.9583,
+    "effect_size": {
+      "abs_diff": 0.5416,
+      "rel_diff": 1.2997,
+      "net_gain": 13,
+      "n_pairs": 24
+    },
+    "confidence_interval": {
+      "method": "wilson_95",
+      "baseline_pass": [
+        0.2447,
+        0.6117
+      ],
+      "candidate_pass": [
+        0.7976,
+        0.9926
+      ]
+    },
+    "p_value": 0.00024,
+    "regression_count": 0,
+    "rollback_status": null,
+    "holdout_prior_evaluations": 0,
+    "ts": "2026-12-28T12:39:27",
+    "skill": "local-file-dedup",
+    "suite": "body_v2_local-file-dedup",
+    "hypothesis": "把 §5 改造成显式五步判定流水线（内容重复短路 → 同卷+inode 判硬链接 → 四级保留项 tie-break → 四条合取决定 execute_delete → 仅按 N 决定批量策略），并把坑 3 的阈值改写成 N<=100 normal / N>=101 split_resume 的精确边界，可在不改 description 的前提下一次性消除短路缺失、keep 选择缺位、合取缺项与边界误判四类错误，且不改动既有危险类型表、$I 校验与硬链接知识，已通过题行为不变。",
+    "modified_files": [
+      "SKILL.md"
+    ],
+    "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)",
+    "applied": false,
+    "gate_relaxed": false
+  },
+  "holdout_freshness": {
+    "suite": "body_v2_local-file-dedup",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)"
+}

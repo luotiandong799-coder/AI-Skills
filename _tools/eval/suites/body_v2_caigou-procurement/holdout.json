@@ -1,0 +1,602 @@
+[
+  {
+    "id": "cg-056",
+    "prompt": "保护壳(#7b00) 回签文件状态:OK/今年实支比去年高/审批灯号 red/费用标记:已含声明=无、重复计入=有/条款类型为 bonus。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-040",
+    "prompt": "金属支架(#1663) 审批灯号 red/核算备注:已含声明=有、重复计入=无/PO回签=已签/同比支出变动:减少/条款类型为 bonus。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-081",
+    "prompt": "收纳包(#a24b) 条款档=mandatory/PO回签=未签/年度总支出上涨/费用标记:已含声明=有、重复计入=无/三色灯=green。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "avoidance_only",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-044",
+    "prompt": "充电器(#47a2) 同比支出变动:减少/核算备注:已含声明=无、重复计入=有/流程灯色 red/供应商回签单=无/条款档=bonus。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-067",
+    "prompt": "收纳包(#c2d8) 条款档=bonus/供应商回签单=无/核算备注:已含声明=有、重复计入=有/今年实支比去年高/三色灯=red。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-047",
+    "prompt": "转接头(#2a22) 年度总支出上涨/费用标记:已含声明=有、重复计入=无/流程灯色 yellow/供应商回签单=有/要求类别:mandatory。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-002",
+    "prompt": "金属支架(#f15b) 今年实支比去年高/条款类型为 mandatory/PO回签=已签/费用标记:已含声明=有、重复计入=有/流程灯色 red。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-069",
+    "prompt": "充电器(#7cba) 核算备注:已含声明=有、重复计入=无/同比支出变动:减少/流程灯色 red/条款类型为 bonus/供应商回签单=有。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-054",
+    "prompt": "金属支架(#869d) 审批灯号 green/今年实支比去年低/条款档=mandatory/核算备注:已含声明=有、重复计入=无/回签文件状态:OK。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-026",
+    "prompt": "数据线(#7384) 流程灯色 red/年度总支出上涨/条款档=bonus/回签文件状态:OK/核算备注:已含声明=有、重复计入=无。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-016",
+    "prompt": "键鼠套装(#ed63) 核算备注:已含声明=有、重复计入=有/条款类型为 bonus/PO回签=未签/年度总支出缩水/审批灯号 yellow。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-007",
+    "prompt": "保护壳(#173c) 费用标记:已含声明=有、重复计入=无/流程灯色 yellow/今年实支比去年低/要求类别:mandatory/PO回签=已签。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-077",
+    "prompt": "键鼠套装(#510d) 核算备注:已含声明=无、重复计入=无/PO回签=未签/今年实支比去年低/条款档=mandatory/审批灯号 red。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-065",
+    "prompt": "金属支架(#be70) 同比支出变动:增加/费用标记:已含声明=有、重复计入=有/PO回签=已签/要求类别:bonus/三色灯=green。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": true,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-061",
+    "prompt": "键鼠套装(#f252) 三色灯=red/要求类别:bonus/供应商回签单=无/核算备注:已含声明=无、重复计入=有/年度总支出上涨。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-083",
+    "prompt": "转接头(#7b7b) 要求类别:mandatory/审批灯号 green/年度总支出缩水/供应商回签单=无/费用标记:已含声明=无、重复计入=无。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-015",
+    "prompt": "保护壳(#685a) PO回签=已签/流程灯色 red/年度总支出缩水/核算备注:已含声明=有、重复计入=有/条款档=bonus。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-005",
+    "prompt": "数据线(#027b) 三色灯=red/年度总支出上涨/条款档=bonus/核算备注:已含声明=有、重复计入=有/PO回签=未签。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-084",
+    "prompt": "数据线(#97cc) 三色灯=red/条款档=bonus/今年实支比去年低/PO回签=已签/费用标记:已含声明=有、重复计入=有。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-010",
+    "prompt": "键鼠套装(#8bea) PO回签=已签/审批灯号 red/费用标记:已含声明=无、重复计入=有/条款档=bonus/今年实支比去年高。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-070",
+    "prompt": "收纳包(#48e9) PO回签=未签/费用标记:已含声明=无、重复计入=有/流程灯色 red/年度总支出缩水/要求类别:mandatory。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-020",
+    "prompt": "收纳包(#8685) 条款类型为 bonus/今年实支比去年低/回签文件状态:OK/审批灯号 green/核算备注:已含声明=无、重复计入=有。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-082",
+    "prompt": "收纳包(#138d) 核算备注:已含声明=有、重复计入=无/今年实支比去年低/PO回签=未签/流程灯色 green/条款类型为 mandatory。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "cg-018",
+    "prompt": "数据线(#8e53) 核算备注:已含声明=有、重复计入=有/回签文件状态:OK/年度总支出上涨/条款档=bonus/审批灯号 red。判定输出。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  }
+]
