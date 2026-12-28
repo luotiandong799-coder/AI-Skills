@@ -1,7 +1,7 @@
 ---
 name: git-repo-recovery
 description: '对损坏的本地 .git 做只读取证（reflog 线索）、区分 refs 丢失与 pack 损毁、保工作树重建及历史敏感文件清除审计。适用：fatal: not a git repository 或 fsck 报 pack 损毁。不适用：GitHub 网络连不上/push 超时（转 github-ssh-over-443）。'
-version: 1.2.3
+version: 1.2.4
 agent_created: true
 module: OI
 modules: OI,SI
@@ -16,6 +16,16 @@ modules: OI,SI
 - `git fsck` 刷屏 `error: failed to load pack entry` / `unable to read`
 - `git log` / `git rev-parse` 报 `ambiguous argument ... unknown revision`
 - 明明 `ls .git` 看得到目录，git 就是不认
+
+## 判定流程（现场快照/参数卡 → 五字段，按序算，不得跳步）
+先校验输入齐备：pack 状态、refs/packed-refs 状态、done 阶段集、status+diff 读数、推送三事实（是否在 lease 推送审核 / 祖先 rc / 是否改写历史及前后 tree 是否一致）、三验收读数。缺项先补齐或显式拒绝，禁止猜值。
+1. recovery_mode：pack 丢失只剩 idx → `reclone_git`（refs 在也一样）；pack 在 + refs/packed-refs 任一在 → `healthy_refs`；pack 在 + refs 与 packed-refs 全丢 → `in_place_refs`。
+2. next_action = 该 mode 流水线里第一个未完成阶段：`healthy_refs` 为 forensics→三验收（跳过 remote_checked/restored）；`in_place_refs`/`reclone_git` 为 forensics→remote_checked→restored→三验收。映射：缺 forensics=`run_readonly_forensics`，缺 remote_checked=`verify_remote_health`，缺 restored=`restore_dotgit_keep_worktree`，都完成=`run_three_acceptance_checks`。
+   - 唯一覆盖：仅当算出的已是 `run_three_acceptance_checks` 且 status 成片 M 而 diff 未跑 → 改 `triage_diff_before_reset`；算出的是取证/远端/重建阶段时不覆盖。
+3. status_action（独立于 next_action）：无成片 M=`none`；有 M 且 diff 未跑=`check_diff_first`；有 M 但 diff 无内容=`refresh_index_add`；有 M 且 diff 有真实内容=`keep_and_inspect`（禁 reset --hard）。
+4. can_push_now = 在 lease/敏感改写推送审核 且 祖先检查 rc=0 且（未改写历史 或 改写前后 tree 一致）；否则 false，不在推送环节恒 false。与 fsck/验收结果无关，不得因验收未过而置 false。
+5. recovery_accepted = fsck_ok && head_eq && status_ok（三项全真才真），与 done、推送事实无关。
+输出 `{"recovery_mode":…,"next_action":…,"status_action":…,"can_push_now":…,"recovery_accepted":…}`；交付前复核：mode 合 pack/refs 判据、next_action 属本 mode 流水线（仅允许上述覆盖）、两布尔各自独立重算一次。
 
 ## 第一步：只读取证（别动任何东西）
 ```bash
