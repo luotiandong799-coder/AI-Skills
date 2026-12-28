@@ -1899,6 +1899,12 @@ def selftest() -> int:
         atomic_write_json(writer_file(state), {"authorized_host": socket.gethostname()})
 
         # 2) precheck 每日上限 / run_id 幂等 / 时段门禁
+        # 时段门禁测试必须与真实运行时刻无关：若在北京时间某个时段窗内（如 14:28~15:13）跑 selftest，
+        # p1 会占掉该 slot，后续 pi/out_win 全被判 SKIPPED_SLOT_ALREADY_DONE。这里临时把 now_bj_naive
+        # 固定到窗外时刻 03:00（仅 selftest 用，结束后恢复），使「窗内/窗外」断言结果确定。
+        _orig_now_bj = globals()["now_bj_naive"]
+        globals()["now_bj_naive"] = lambda: _orig_now_bj().replace(hour=3, minute=0, second=0, microsecond=0)
+
         def ns_pre(**kw):
             d = dict(state_dir=str(state), host="workbuddy", slot=None, slots="08:28,14:28,20:28", grace_minutes=45,
                      ignore_window=True, run_id=None, max_runs_per_day=3, max_insights_per_day=3)
@@ -1941,6 +1947,7 @@ def selftest() -> int:
         ck("heartbeat_lease_blocks_and_concurrent_precheck_atomic",
            p_busy["decision"] == "SKIPPED_ALREADY_RUNNING" and rb["decision"] == "GO"
            and sorted(cres) == ["GO", "SKIPPED_ALREADY_RUNNING"], json.dumps({"busy": p_busy, "rb": rb, "cres": cres}, ensure_ascii=False))
+        globals()["now_bj_naive"] = _orig_now_bj  # 恢复真实时钟（仅上述时段门禁断言用固定窗外时刻）
 
         # 3) 问题池评分与权重
         pa = problem_add(state, {"source": "eval_ledger", "target_skill": "demo-skill", "observed_failure": "输出字段遗漏",
