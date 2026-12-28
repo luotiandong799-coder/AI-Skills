@@ -1,7 +1,7 @@
 ---
 name: workbuddy-claw-wechat-send
 description: 通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。
-version: 1.0.1
+version: 1.0.2
 display_name: 微信助理消息推送
 display_name_en: WeChat Claw Bot Message Push
 description_zh: 通过本地 WorkBuddy 助理已配置的微信通道（Claw / weixinClawBot 机器人）向用户推送文本消息。适用于需要将通知或任务结果经微信送达用户的场景，例如自动化每日资讯推送、定时提醒、任务结果回传等。无需额外申请微信 API 凭证，直接复用本地 settings.json 中已落盘的 botToken 与接收人 userId。发送前会自动以 getupdates 轮询进行会话热身，规避冷 bot 的 session timeout。
@@ -51,13 +51,19 @@ bot token and recipient id are already present in the local WorkBuddy settings.
        "base_info": { "channel_version": "cbc-1.0.0" }
      }
      ```
-3. A successful response contains a `message_id`. Non-zero `ret` indicates failure
+3. A successful response normally contains a `message_id`. Non-zero `ret` indicates failure
    (check `errmsg`).
+4. Judge success only from the response body: valid JSON object with every present
+   `ret`/`errcode` equal to `0` (empty `{}` is success). On a session error (`ret` or
+   `errcode` in `-14`, `-2`) run `getupdates` again and resend once; any other non-zero
+   code, HTTP/network error, or non-JSON body fails immediately. `send()` returns
+   `(ok, detail)`; the CLI exits `1` on failure so automation can gate on the exit code.
 
 ## Reference implementation
 
-Use `scripts/send_wx.py`. It reads settings automatically and sends a message passed
-as a CLI argument.
+Use `scripts/send_wx.py`. It reads settings automatically, sends a message passed
+as a CLI argument, exits 0 only on confirmed API success and 1 otherwise. Offline
+contract tests: `scripts/test_send_wx.py` (mocked urlopen, no network).
 
 ```bash
 python scripts/send_wx.py "你的消息内容"

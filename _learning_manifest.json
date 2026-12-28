@@ -1,0 +1,31 @@
+{
+  "schema_version": "wb.learning.manifest.v1",
+  "run_id": "57be4758-7d56-485e-9769-1d8ffc23bfc6",
+  "insight_id": "ins-065af83d8373",
+  "insight_count": 1,
+  "base_commit_sha": "a04ec18a3e4797d550efb373e7f060eb938c7698",
+  "change_kind": "behavior_rule",
+  "source_type": "task_feedback",
+  "source_host": "doubao-cloud",
+  "title": "修复微信 ClawBot 推送静默失败：解析 ret/errcode、会话错重试一次、失败非零退出",
+  "summary": "workbuddy-claw-wechat-send 三次 eval 门禁失败均只在 routing description 层改字（routing 卷看不到正文、原卷饱和、挑战卷负例/样本量拒判），正文执行链的失败可观测性缺口未修：send_wx.py 不解析 API ret/errcode、不按 session timeout 重试、CLI 恒 exit 0。本候选只改正文行为：统一 _post/_parse_result 判成功、-14/-2 重新 getupdates 后重试一次、最终失败非零退出，并新增 5 例离线 mock 契约测试；version 1.0.1→1.0.2（三张版本表由验证门禁 --fix 自动同步），description 完全不动。",
+  "evidence_refs": [
+    "_tools/eval/ledger/runs.jsonl#workbuddy-claw-wechat-send",
+    "_tools/eval/ledger/mutations/workbuddy-claw-wechat-send_20261227_215551_163d7466/mutation.json",
+    "_tools/eval/ledger/mutations/workbuddy-claw-wechat-send_20261227_212629_636491f0/mutation.json",
+    "_tools/eval/ledger/mutations/workbuddy-claw-wechat-send_20261227_200535_2ce50afb/mutation.json",
+    "system/workbuddy-claw-wechat-send/scripts/send_wx.py",
+    "system/workbuddy-claw-wechat-send/SKILL.md",
+    "https://github.com/plustar35/wechat-clawbot-notify/blob/main/scripts/send_wechat.py"
+  ],
+  "evidence_text": "2026-12-27 该技能 3 次评测实验共 6 条 pass=false（_tools/eval/ledger/runs.jsonl：20:05:45/20:06:06、21:26:29/21:26:38、21:55:51/21:56:03 各一组 promote_decision+holdout_gate）：第 1 次 route126 卷基线饱和 1.0→1.0（p=1.0）；第 2 次新卷 0.5→候选 1.0 但 holdout 仅 2 题、wins=1 p=1.0 拒判；第 3 次 13 题挑战卷 12 题 expected=none，基线 0.0→候选 0.0。三份 mutation.json 的 edits 全部只改 description（routing 卷只喂 catalog description，看不到正文），继续改字已无增益。正文链路另有可证缺口：原 send_wx.py 的 send() 直接返回原始响应文本，__main__ 打印后恒 exit 0，不解析 ret/errcode，也不对 errcode -14 session timeout / ret -2 prepare failed 重新 getupdates 后重试，自动化调用方会把静默失败当成功。同类开源实现 plustar35/wechat-clawbot-notify 的 scripts/send_wechat.py 实查 ret/errcode、失败后刷新并重试一次、最终失败 sys.exit(1)。",
+  "root_cause": "eval 门禁 3 次失败均因只在 routing 卷的 description 字面做候选：原卷饱和、挑战卷负例占比过高或样本量不足（n=1 p=1.0），在 routing 卷上正文改动物理不可见，无法测得增益；同时该技能正文执行链缺少失败判定/恢复/退出契约：send_wx.py 未解析 API ret/errcode、无会话超时重试、CLI 恒返回 0，使定时自动化无法感知推送失败也无法按 SKILL.md 已声明的 session timeout 语义恢复。",
+  "proposed_solution": "scripts/send_wx.py：新增 _post 统一请求（HTTPError/网络错返回 (False, detail)）与 _parse_result（仅 JSON 对象且所有出现 ret/errcode 均为 0 才成功，空 {} 视为成功，非 JSON/非对象失败）；send() 返回 (ok, detail)，遇 ret/errcode ∈ {-14,-2} 先重新 warmup(getupdates) 再重试一次，其它非零码/HTTP/网络/非 JSON 立即失败；cli() 成功 0、失败 1、用法错 2。SKILL.md 第 3 步后补第 4 步执行判据与退出码（description 不动）并在 Reference 指明离线测试；新增 scripts/test_send_wx.py 5 例离线 unittest（mock urlopen，无网络）；version 1.0.1→1.0.2。",
+  "validation_method": "在 origin/main a04ec18a3e4797d550efb373e7f060eb938c7698 的干净 detached worktree 应用候选 3 个文件补丁后，先跑 verify_skill_index --fix 与 module_classify --fix 同步三张版本表，再复跑 skill_gap_audit / audit_skill_budget / verify_skill_index / module_classify --check / two_layer_audit --staged / py_compile 全通过；python3 system/workbuddy-claw-wechat-send/scripts/test_send_wx.py 5/5 通过，同一测试在旧 send_wx.py 上 4/5 失败（非恒真断言）；rsi_eval.static_check 通过（80→86 行 +7.5%，4603→5172B +12.4%，version 1.0.1→1.0.2，保留率 1.0）。",
+  "change_scope_note": "只推 2 个技能文件 + 1 个新离线测试文件：SKILL.md 正文新增 6 行+改写 2 行（含 version 1.0.2），send_wx.py 失败判定/会话重试/退出码，scripts/test_send_wx.py；三张版本表由验证门禁的 verify_skill_index --fix / module_classify --fix 自动同步；未改 description、未改 module/modules 标签、未改 module-memory/OI/MEMORY.md。",
+  "test_command": [
+    "python3",
+    "system/workbuddy-claw-wechat-send/scripts/test_send_wx.py"
+  ],
+  "claims_gain": true
+}
