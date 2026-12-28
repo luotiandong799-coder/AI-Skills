@@ -91,6 +91,9 @@ def sync_agents(check_only=False):
     lines = ['AGENTS.md 源 md5=%s size=%d' % (src, os.path.getsize(SRC))]
     ok = True
     for t in TARGETS:
+        if not os.path.isdir(os.path.dirname(t)):
+            lines.append('[SKIP] 宿主目录不存在（客户端未安装/已移除，不强行建目录）: %s' % os.path.dirname(t))
+            continue
         if os.path.isfile(t) and md5(t) == src:
             lines.append('[OK] %s 已一致' % t)
             continue
@@ -116,6 +119,7 @@ def check_inject(check_only=False):
             '0.17 四方互通', 'GH 找同类', '0.18 论文', '0.19 个人 Harness', '20% 不合格', '6 证据优先',
             '4.1 本地化优先', '能不要插件就不要插件', 'skill 本地化为主', '能否本地 skill 化',
             '0.21 仓库分类与命名', '13 大模块分类', '0.22 技能话语优化与合理分类', 'AFSS',
+            '0.23 每日学习闭环', 'learning_loop.py',
             '9.9%', '单篇最大相似率', '先判单篇', '8.5%']
     miss = [k for k in need if k not in cur]
     if not cur.startswith('<|im_start|>system:<project_instructions>'):
@@ -235,6 +239,9 @@ def check_gh_anchors():
     ok = True
     targets = [(p, label) for p, label in ENTRYPOINTS] + GH_TARGETS
     for path, label in targets:
+        if not os.path.isdir(os.path.dirname(path)):
+            lines.append('[SKIP] %s 宿主目录不存在（跳过）: %s' % (label, os.path.dirname(path)))
+            continue
         if not os.path.isfile(path):
             lines.append('[MISS] %s 不存在: %s' % (label, path))
             ok = False
@@ -260,6 +267,9 @@ def check_afss_rules():
         (os.path.join(GUILD, 'rules', 'universal.md'), '共享总线通用规则'),
     ]
     for path, label in targets:
+        if not os.path.isdir(os.path.dirname(path)):
+            lines.append('[SKIP] %s 宿主目录不存在（跳过）: %s' % (label, os.path.dirname(path)))
+            continue
         if not os.path.isfile(path):
             lines.append('[MISS] %s 不存在: %s' % (label, path))
             ok = False
@@ -272,6 +282,56 @@ def check_afss_rules():
             ok = False
         else:
             lines.append('[OK] %s 含 AFSS v1.0 锚点（0.22 / 不适用 / AFSS）' % label)
+    return lines, ok
+
+
+LL_ENTRYPOINTS = [
+    (SRC, 'AGENTS 真身', ['0.23 每日学习闭环与薄弱点优先', '_tools/learning_loop.py']),
+    (r'C:\Users\26719\Doubao\AGENTS.md', '豆包本机工作区入口', ['learning_loop.py', '0.23']),
+    (r'C:\Users\26719\.gemini\AGENTS.md', '反重力入口', ['0.23 每日学习闭环', 'learning_loop.py']),
+    (os.path.join(SKILL_ROOT, 'memory', 'co-learn', 'doubao', '00_做前预读_指针.md'), '豆包指针镜像',
+     ['DOUBAO-ACK-20261228', 'learn/cloud-', '_learning_manifest.json']),
+    (os.path.join(SKILL_ROOT, '00_DeepLearningAI每日学习规则.md'), '每日学习 SOP',
+     ['主要学习薄弱点', 'no_actionable_insight', 'learning_loop.py']),
+    (os.path.join(SKILL_ROOT, '00_三方同守_记忆治理广播.md'), '共学广播',
+     ['DOUBAO-ACK-20261228', 'learning_loop.py']),
+]
+
+
+def check_ll_closed_loop():
+    """0.23 每日学习闭环多方送达校验（2026-12-28）：副本同源 + 各学习方入口必含新闭环与回执锚点。"""
+    lines = []
+    ok = True
+    src_md5 = md5(SRC)
+    for t in TARGETS:
+        if not os.path.isdir(os.path.dirname(t)):
+            continue
+        if os.path.isfile(t) and md5(t) == src_md5:
+            lines.append('[OK] AGENTS 副本同源 %s' % t)
+        else:
+            lines.append('[FAIL] AGENTS 副本漂移 %s' % t)
+            ok = False
+    for path, label, tokens in LL_ENTRYPOINTS:
+        if not os.path.isfile(path):
+            lines.append('[MISS] %s 不存在: %s' % (label, path))
+            ok = False
+            continue
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            body = f.read()
+        miss = [k for k in tokens if k not in body]
+        if miss:
+            lines.append('[FAIL] %s 缺 0.23 锚点: %s' % (label, ', '.join(miss)))
+            ok = False
+        else:
+            lines.append('[OK] %s 含 0.23 闭环锚点' % label)
+    proto = os.path.join(SKILL_ROOT, 'memory', 'co-learn', '00_云本同步协议.md')
+    if os.path.isfile(proto):
+        body = open(proto, 'r', encoding='utf-8', errors='replace').read()
+        if 'push --force origin refs/remotes/bundle' in body:
+            lines.append('[FAIL] 云本同步协议仍残留 force-push main 后门')
+            ok = False
+        elif 'learn/cloud-' in body:
+            lines.append('[OK] 云本同步协议已切候选分支且废除 force-push 后门')
     return lines, ok
 
 
@@ -295,6 +355,8 @@ def main():
     lines += ['', '--- GH 找同类四方落地 ---'] + sub
     sub, ok9 = check_afss_rules()
     lines += ['', '--- 技能话语优化与合理分类（AFSS v1.0）落地 ---'] + sub
+    sub, ok10 = check_ll_closed_loop()
+    lines += ['', '--- 0.23 每日学习闭环与薄弱点优先落地 ---'] + sub
 
     skills = scan_skills()
     dup = {k: v for k, v in skills.items() if len(v) > 1}
@@ -309,7 +371,7 @@ def main():
                 shadow.append(name)
     lines.append('user-dsh 根(~/.dsh/skills) 遮蔽候选: %d %s' % (len(shadow), shadow))
 
-    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8 and ok9
+    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8 and ok9 and ok10
     if dup or shadow:
         ok = False
     lines.append('')

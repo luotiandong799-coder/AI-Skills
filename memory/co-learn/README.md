@@ -10,10 +10,10 @@
 - `doubao/YYYY-MM-DD/` —— 豆包产出（及给豆包文件）。用户粘贴或豆包自写，文件命名 `YYYY-MM-DD_主题.md`，统一收在日期子目录里。
 - `workbuddy/YYYY-MM-DD/` —— WorkBuddy 每日学习落点，文件命名 `YYYY-MM-DD_主题.md`，统一收在日期子目录里。
 
-## 同步模式（GitHub 整理模式）
-- WorkBuddy 每次收尾 `git commit` + SSH over 443 `push` 一次（不重试、不启 VPN、禁止强推）。
-- 豆包的 `.md` 由用户放进 `doubao/`，下一次 WorkBuddy 同步即进 GitHub。
-- 两边笔记**按 `YYYY-MM-DD/YYYY-MM-DD_主题.md` 落盘，绝不共写同一文件**，避免互相覆盖；全文只存一份，另一侧只写「给豆包」指针/摘要，不得复制全文副本（否则即重复，见 2026-12-16 去重）。
+## 同步模式（2026-12-28 起：候选闭环集成器统一落盘 · 唯一写 main）
+- **正式共学记录不再由学习会话自己 commit/push**：WB/豆包学习产出先走 `_tools/learning_loop.py submit`（或云端 `learn/cloud-*` 分支）成为 `DRAFTED` 候选，经 `validate` 独立验收后由授权 Windows 集成器 `integrate` 分配正式 `rXXXX`、写入 `memory/co-learn/<source_host对应side>/<YYYY-MM-DD>/<YYYY-MM-DD>_rXXXX_<主题>.md`、精确 `git add --`、单次非强推 push（SSH over 443，失败不当场重试、不启 VPN、禁强推）并用 `ls-remote` 核实。
+- **只写一侧、绝不两写**：`source_host` 为 `doubao*`（`doubao-cloud`/`doubao-local`）落 `doubao/`，`workbuddy` 落 `workbuddy/`；不再由 WB 每次替豆包复制一份指针/摘要副本。
+- 历史手工文件仍保持 `YYYY-MM-DD/YYYY-MM-DD_主题.md` 命名与既有位置；引用对方结论注明来源路径，去重规则不变（重叠 >60% 不重复写全文）。
 - 引用对方结论时注明来源：`来源：doubao/2026-09-18_xxx.md` 或 `来源：workbuddy/2026-09-18_xxx.md`，便于追溯与去重。
 - 去重：落地前先 grep 对方目录，重叠 >60% 不重复写，只补对方没有的独有点。
 

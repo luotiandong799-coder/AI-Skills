@@ -34,6 +34,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -641,6 +642,11 @@ def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
 
 
 def exact_paired_p_value(wins: int, losses: int) -> float:
+    """不一致配对（wins, losses）上的精确双侧符号 / McNemar 检验 p 值。
+
+    对二元 pass/fail 配对结果，条件于 m=wins+losses 个不一致对，其分布与精确双侧配对置换检验完全等价；
+    lost=0 时最小可达 p = 2 / 2^m（m=5 为 0.0625，m>=6 才可达 <0.05）。
+    """
     m = wins + losses
     if m == 0:
         return 1.0
@@ -649,7 +655,107 @@ def exact_paired_p_value(wins: int, losses: int) -> float:
     return num / (2 ** m)
 
 
-def compare_runs(b: dict, c: dict, alpha: float = 0.05, max_lost: int = 0, min_net_gain: int = 1) -> dict:
+def min_discordant_wins_for_alpha(alpha: float = 0.05) -> int:
+    """lost=0（全胜不一致对）时达到 p < alpha 所需的最小净胜题数（样本量预规划用）。"""
+    for k in range(1, 64):
+        if exact_paired_p_value(k, 0) < alpha:
+            return k
+    return 64
+
+
+def wilson_ci(k: int, n: int, z: float = 1.959963984540054) -> list[float]:
+    if n <= 0:
+        return [0.0, 1.0]
+    p = k / n
+    denom = 1.0 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    half = (z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / denom
+    return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
+
+
+def dataset_fingerprint(suite_dir: Path) -> dict:
+    """数据集版本指纹：绑定 spec + train/val/holdout 精确内容，防中途换题/换卷。"""
+    suite_dir = Path(suite_dir)
+    parts: dict[str, str] = {}
+    for fn in ("spec.json", "train.json", "val.json", "holdout.json"):
+        p = suite_dir / fn
+        parts[fn] = sha256_bytes(p.read_bytes()) if p.exists() else ""
+    blob = json.dumps(parts, sort_keys=True).encode("utf-8")
+    return {"dataset_sha256": sha256_bytes(blob), "holdout_sha256": parts["holdout.json"], "files": parts}
+
+
+def min_holdout_for_power(min_wins: int, expected_fail_rate: float, margin: float = 1.25) -> int:
+    """按预计基线失败率（不一致对期望占比）估算达到 min_wins 所需 holdout 题量（向上取整含余量）。"""
+    rate = max(0.05, min(1.0, float(expected_fail_rate)))
+    return int(math.ceil((min_wins * margin) / rate))
+
+
+def holm_reject(pvals: list[float], alpha: float = 0.05) -> list[bool]:
+    """Holm 多重比较校正（控制族错误率 FWER），用于同批多候选比较，禁只挑一个显著结果。"""
+    m = len(pvals)
+    order = sorted(range(m), key=lambda i: pvals[i])
+    out = [False] * m
+    stop = False
+    for rank, idx in enumerate(order):
+        thresh = alpha / (m - rank)
+        if not stop and pvals[idx] <= thresh:
+            out[idx] = True
+        else:
+            stop = True
+    return out
+
+
+def append_jsonl(path: Path, obj: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+
+
+def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> dict:
+    """V2 毕业里程碑：连续 ≥target 个相互独立有效改进实验（不同 holdout 指纹、原门禁全过、无回归）。
+
+    仅统计 decision 为门禁通过（PROPOSED_PASS 或 APPLIED）且 mutation_operator == V2、非回滚的记录；
+    同一 holdout_sha256 重复通过不计入新独立实验，失败/拒判会中断连续计数。
+    """
+    if entries is None:
+        entries = []
+        exp_file = LEDGER_DIR / "experiments.jsonl"
+        if exp_file.exists():
+            for ln in exp_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    entries.append(json.loads(ln))
+                except Exception:
+                    continue
+    v2 = [e for e in entries if str(e.get("mutation_operator", "")).upper() == "V2"]
+    v2.sort(key=lambda e: str(e.get("ts") or e.get("created_at") or ""))
+    streak = 0
+    best = 0
+    seen_holdouts: set[str] = set()
+    chain: list[dict] = []
+    for e in v2:
+        dec = str(e.get("decision", ""))
+        passed = (dec.startswith("PROPOSED_PASS") or dec.startswith("APPLIED")) and not e.get("rollback_status")
+        hsha = e.get("holdout_sha256") or ""
+        if passed and hsha and hsha not in seen_holdouts and not e.get("gate_relaxed", False) and (e.get("regression_count", 0) or 0) == 0:
+            seen_holdouts.add(hsha)
+            streak += 1
+            chain.append({"experiment_id": e.get("experiment_id"), "suite": e.get("suite"),
+                          "holdout_sha256": hsha[:12], "p_value": e.get("p_value"), "decision": dec})
+        else:
+            # 独立新实验失败才打断「连续有效实验」链；同一 holdout 重复成功仅忽略、不清零
+            if hsha and hsha in seen_holdouts and passed:
+                continue
+            streak = 0
+            seen_holdouts = set()
+            chain = []
+        best = max(best, streak)
+    return {"mutation_operator": "V2", "consecutive_independent_passes": streak,
+            "best_consecutive": best, "target": target, "graduated": streak >= target,
+            "independent_pass_chain": chain}
+
+
+def compare_runs(b: dict, c: dict, alpha: float = 0.05, max_lost: int = 0, min_net_gain: int = 1,
+                 num_comparisons: int = 1) -> dict:
     reasons: list[str] = []
     warnings: list[str] = []
     if b.get("model") != c.get("model"):
@@ -688,15 +794,28 @@ def compare_runs(b: dict, c: dict, alpha: float = 0.05, max_lost: int = 0, min_n
         reasons.append(f"incomplete run (errors b={b.get('errors')} c={c.get('errors')}) cannot establish a win")
     if losses > max_lost:
         reasons.append(f"regression on baseline-passing cases: lost={losses} > max_lost={max_lost} {losses_list}")
+    eff_alpha = alpha / max(1, int(num_comparisons))
     if net_gain < min_net_gain:
         reasons.append(f"net gain {net_gain} < min_net_gain {min_net_gain}")
-    if p_val >= alpha:
-        reasons.append(f"paired permutation p={p_val:.4f} >= alpha={alpha} (not significant)")
+    if p_val >= eff_alpha:
+        reasons.append(f"exact two-sided paired p={p_val:.4f} >= alpha={eff_alpha:.5f} (not significant)")
     bt = (b.get("tokens") or {}).get("total", 0)
     ct = (c.get("tokens") or {}).get("total", 0)
     cost_ratio = round(ct / bt, 3) if bt else None
+    n_pairs = len(common_ids)
+    b_pass_n = sum(1 for r in bm.values() if r.get("pass")) if n_pairs else 0
+    c_pass_n = sum(1 for r in cm.values() if r.get("pass")) if n_pairs else 0
+    b_pr = b.get("pass_rate") if b.get("pass_rate") is not None else (b_pass_n / n_pairs if n_pairs else 0.0)
+    c_pr = c.get("pass_rate") if c.get("pass_rate") is not None else (c_pass_n / n_pairs if n_pairs else 0.0)
     return {
         "pass": not reasons, "reasons": reasons, "warnings": warnings, "split": b.get("split"),
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": max(1, int(num_comparisons)), "adjusted_alpha": round(eff_alpha, 6),
+        "effect_size": {"abs_diff": round(c_pr - b_pr, 4),
+                        "rel_diff": (round((c_pr - b_pr) / b_pr, 4) if b_pr else None),
+                        "net_gain": net_gain, "n_pairs": n_pairs},
+        "confidence_interval": {"method": "wilson_95", "baseline_pass": wilson_ci(b_pass_n, n_pairs),
+                                "candidate_pass": wilson_ci(c_pass_n, n_pairs)},
         "baseline_pass_rate": b.get("pass_rate"), "candidate_pass_rate": c.get("pass_rate"),
         "wins": wins, "losses": losses, "net_gain": net_gain, "p_value": round(p_val, 5), "alpha": alpha,
         "lost_ids": losses_list, "win_ids": wins_list,
@@ -743,10 +862,29 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         "static_gate": st, "suite_audit": audit_suite(suite_dir), "gates": [], "applied": False,
     }
     (out_dir / "decision.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    def _log_early_exp(decision_text: str, stage_name: str, reg_count: int = 0) -> None:
+        """实验在到达 holdout 判决前终止时也写 experiments.jsonl（非通过记录会打断 V2 连续毕业链，防刷毕业）。"""
+        fp_ds = dataset_fingerprint(suite_dir)
+        es = {"ts": dt.datetime.now().isoformat(timespec="seconds"),
+              "experiment_id": getattr(args, "experiment_id", None) or str(uuid.uuid4()),
+              "mutation_operator": str(getattr(args, "mutation_level", None) or "manual").upper(),
+              "skill": live_dir.name, "suite": suite_dir.name,
+              "candidate_sha256": cand_sha, "holdout_sha256": fp_ds["holdout_sha256"],
+              "dataset_version": fp_ds["dataset_sha256"], "sample_size": None,
+              "p_value": None, "regression_count": reg_count, "stage": stage_name,
+              "decision": decision_text, "applied": False,
+              "rollback_status": None, "gate_relaxed": bool(getattr(args, "gate_relaxed", False))}
+        append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
+        report["experiment_summary"] = es
+
     if not st["pass"] or not report["suite_audit"]["pass"]:
         report["gates"].append("static_or_dataset_audit FAILED (short-circuit; holdout not touched)")
         save_json(out_dir / "metrics.json", report)
         append_ledger({"ts": report["created_at"], "skill": live_dir.name, "applied": False, "stage": "static_or_dataset_audit", "pass": False})
+        report["decision"] = "STATIC_OR_SUITE_AUDIT_REJECTED: static_check or audit_suite failed (holdout untouched)"
+        _log_early_exp(report["decision"], "static_or_audit")
+        save_json(out_dir / "metrics.json", report)
         return 2, report
 
     cand_txt = cand_bytes.decode("utf-8")
@@ -760,6 +898,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         save_json(out_dir / "metrics.json", report)
         append_ledger({"ts": report["created_at"], "skill": live_dir.name, "suite": suite_dir.name,
                        "candidate_sha256": cand_sha, "applied": False, "stage": "script_compile", "pass": False})
+        report["decision"] = "STATIC_SCRIPT_COMPILE_REJECTED: bundled script failed py_compile"
+        _log_early_exp(report["decision"], "script_compile")
         return 2, report
 
     def _run_pair(split_name: str):
@@ -791,12 +931,70 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         save_json(out_dir / "train_feedback.json", {"train_val_failures": [r for r in v_c["results"] if not r["pass"]],
                                                    "note": "仅含可见反馈集结果，供下一轮改写参考；不含 holdout 内容"})
         append_ledger({"ts": report["created_at"], "skill": live_dir.name, "applied": False, "stage": "val_no_worse", "pass": False})
+        report["decision"] = "REJECTED_VAL_NO_WORSE: " + "; ".join(v_cmp.get("reasons") or ["val degraded"])
+        _log_early_exp(report["decision"], "val_no_worse", reg_count=v_cmp.get("losses", 0))
+        save_json(out_dir / "metrics.json", report)
         return 3, report
 
-    # 最后才跑封存 holdout 一次性判决
+    # 最后才跑封存 holdout 一次性判决（先做样本量功效预检与重复刷卷拦截：不过则不调用模型、不消耗 holdout）
+    ds_fp = dataset_fingerprint(suite_dir)
+    report["dataset"] = ds_fp
+    h_cases = load_json(suite_dir / "holdout.json")
+    h_n = len(h_cases)
+    _mh_raw = getattr(args, "min_holdout", None)
+    min_holdout = int(_mh_raw) if _mh_raw is not None else (12 if str(getattr(args, "mutation_level", "V1") or "V1").upper() == "V2" else 0)
+    if min_holdout > 0 and h_n < min_holdout:
+        need_wins = min_discordant_wins_for_alpha(args.alpha)
+        reason = (f"holdout {h_n} 题 < min_holdout {min_holdout}：lost=0 下双侧 alpha={args.alpha} 至少需 {need_wins} 个不一致净胜，"
+                  f"当前样本功效预先判死；未运行模型、未消耗 holdout")
+        report["gates"].append({"stage": "holdout_power_precheck", "pass": False, "reason": reason})
+        report["decision"] = "STOP_UNDERPOWERED_HOLDOUT: " + reason
+        save_json(out_dir / "metrics.json", report)
+        append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name,
+                       "suite": suite_dir.name, "candidate_sha256": cand_sha, "applied": False,
+                       "stage": "holdout_power_precheck", "pass": False, "holdout_n": h_n, "dataset_sha256": ds_fp["dataset_sha256"]})
+        _log_early_exp(report["decision"], "holdout_power_precheck")
+        return 7, report
+
+    strict_holdout = bool(getattr(args, "strict_holdout", False))
+    access_file = LEDGER_DIR / "holdout_access.jsonl"
+    prior_access: list[dict] = []
+    if access_file.exists():
+        for ln in access_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                prior_access.append(json.loads(ln))
+            except Exception:
+                continue
+    same_holdout_prior = [e for e in prior_access if e.get("holdout_sha256") == ds_fp["holdout_sha256"]]
+    if strict_holdout and any(e.get("candidate_sha256") == cand_sha for e in same_holdout_prior):
+        reason = "同一 candidate_sha256 已在本 holdout 评测过（strict_holdout 禁止重复刷同一 holdout）；未运行模型"
+        report["gates"].append({"stage": "holdout_reuse_guard", "pass": False, "reason": reason})
+        report["decision"] = "BLOCKED_HOLDOUT_CANDIDATE_REUSE: " + reason
+        save_json(out_dir / "metrics.json", report)
+        _log_early_exp(report["decision"], "holdout_reuse_guard")
+        return 8, report
+
     h_b, h_c = _run_pair("holdout")
-    h_cmp = compare_runs(h_b, h_c, alpha=args.alpha, max_lost=args.max_lost, min_net_gain=args.min_net_gain)
+    append_jsonl(access_file, {
+        "ts": dt.datetime.now().isoformat(timespec="seconds"), "suite": suite_dir.name,
+        "dataset_sha256": ds_fp["dataset_sha256"], "holdout_sha256": ds_fp["holdout_sha256"], "holdout_n": h_n,
+        "live_sha256_before": live_sha_before, "candidate_sha256": cand_sha,
+        "experiment_id": getattr(args, "experiment_id", None), "mutation_level": getattr(args, "mutation_level", None),
+    })
+    h_cmp = compare_runs(h_b, h_c, alpha=args.alpha, max_lost=args.max_lost, min_net_gain=args.min_net_gain,
+                         num_comparisons=int(getattr(args, "num_comparisons", 1) or 1))
     report["gates"].append({"stage": "holdout_joint_gate", "pass": h_cmp["pass"], "detail": h_cmp})
+    report["experiment_summary"] = {
+        "experiment_id": getattr(args, "experiment_id", None) or str(uuid.uuid4()),
+        "mutation_operator": getattr(args, "mutation_level", None) or "manual",
+        "baseline_version": getattr(args, "baseline_version", None),
+        "candidate_version": split_frontmatter(cand_txt)[0].get("version"),
+        "dataset_version": ds_fp["dataset_sha256"], "holdout_sha256": ds_fp["holdout_sha256"],
+        "sample_size": h_n, "baseline_pass_rate": h_b["pass_rate"], "candidate_pass_rate": h_c["pass_rate"],
+        "effect_size": h_cmp["effect_size"], "confidence_interval": h_cmp["confidence_interval"],
+        "p_value": h_cmp["p_value"], "regression_count": h_cmp["losses"],
+        "rollback_status": None, "holdout_prior_evaluations": len(same_holdout_prior),
+    }
     # 过拟合提示：train/val 涨了但 holdout 跌
     if v_c["pass_rate"] > v_b["pass_rate"] and h_c["pass_rate"] < h_b["pass_rate"]:
         og_reason = f"overfit_guard: val/train improved ({v_b['pass_rate']}->{v_c['pass_rate']}) but holdout dropped ({h_b['pass_rate']}->{h_c['pass_rate']})"
@@ -824,8 +1022,20 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
                    "baseline_pass_rate": h_b["pass_rate"], "candidate_pass_rate": h_c["pass_rate"],
                    "p_value": h_cmp["p_value"], "lost": h_cmp["losses"], "wins": h_cmp["wins"]})
 
+    def _log_exp(decision_text: str, applied_flag: bool, rollback_flag: bool = False) -> None:
+        es = dict(report.get("experiment_summary") or {})
+        es.update({"ts": dt.datetime.now().isoformat(timespec="seconds"), "p_value": h_cmp["p_value"],
+                   "regression_count": h_cmp["losses"], "skill": live_dir.name,
+                   "suite": suite_dir.name, "hypothesis": getattr(args, "hypothesis", None),
+                   "modified_files": ["SKILL.md"], "decision": decision_text, "applied": applied_flag,
+                   "rollback_status": ("ROLLED_BACK" if rollback_flag else None),
+                   "gate_relaxed": bool(getattr(args, "gate_relaxed", False))})
+        append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
+        report["experiment_summary"] = es
+
     if not h_cmp["pass"]:
         report["decision"] = f"REJECTED_HOLDOUT: {'; '.join(h_cmp['reasons'])}"
+        _log_exp(report["decision"], False)
         save_json(out_dir / "metrics.json", report)
         append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name,
                        "suite": suite_dir.name, "candidate_sha256": cand_sha,
@@ -834,11 +1044,13 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
 
     if not args.apply:
         report["decision"] = "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)"
+        _log_exp(report["decision"], False)
         save_json(out_dir / "metrics.json", report)
         return 0, report
 
     if not args.approve_by:
         report["decision"] = "BLOCKED: --apply requires explicit --approve-by (human review)"
+        _log_exp(report["decision"], False)
         save_json(out_dir / "metrics.json", report)
         return 4, report
 
@@ -875,6 +1087,7 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         os.replace(tmp_rb, live_skill)
         report["decision"] = f"ROLLED_BACK after write error: {e}"
         report["rolled_back"] = True
+        _log_exp(report["decision"], False, rollback_flag=True)
         save_json(out_dir / "metrics.json", report)
         append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name, "applied": False, "rolled_back": True, "stage": "write", "pass": False})
         return 6, report
@@ -883,6 +1096,7 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     report["cas"] = {"expected": live_sha_before, "published": cand_sha, "preimage": str(preimage)}
     report["approved_by"] = args.approve_by
     report["decision"] = "APPLIED (tested exact bytes published, sha256 verified)"
+    _log_exp(report["decision"], True)
     save_json(out_dir / "metrics.json", report)
     append_ledger({"ts": dt.datetime.now().isoformat(timespec="seconds"), "skill": live_dir.name,
                    "suite": suite_dir.name, "model": report.get("responder_model", args.model),
@@ -914,6 +1128,23 @@ MUTATION_SYS = (
     "6) description 必须保留中文、触发线索与「适用：」「不适用：」负向边界；禁尖括号与营销禁用词。\n"
     "7) 最多 {max_edits} 条 edit；只改与失败题直接相关的最小片段，不要重写整段。\n"
     "8) 诊断只来自 train/val（holdout 不可见，不要猜测 holdout 内容）。"
+)
+
+MUTATION_SYS_V2 = (
+    "你是「技能正文流程突变器（V2）」。目标不是润色措辞，而是改变技能的执行路径以解决 train/val 暴露的真实流程缺陷。\n"
+    "你只能在正文（frontmatter 之后）构建或改造可执行工作流：\n"
+    "  · 明确执行步骤与先后顺序（先读什么/先检查什么 → 再判断 → 再执行 → 最后核验输出）；\n"
+    "  · 明确的判断分支与触发条件（遇到情况 A 走分支 X，遇到情况 B 走分支 Y，写明判据阈值/字段）；\n"
+    "  · 前置条件与参数/输入校验（必填项、类型、格式、约束不满足时禁止直接执行，先补齐或显式拒绝）；\n"
+    "  · 异常处理与错误恢复（失败分类、禁止盲目重试、何时停止上报、回滚/降级路径）；\n"
+    "  · 结果校验与退出条件（交付前核对哪些字段/约束、不满足如何修正）。\n"
+    "硬约束（违反会被引擎或静态闸拒绝并重试）：\n"
+    "1) 只输出一个 JSON 对象，不要代码围栏或解释：{\"diagnosis\":\"...\",\"hypothesis\":\"...\",\"edits\":[{\"old\":\"...\",\"new\":\"...\"}],\"expected_effect\":\"...\"}。\n"
+    "2) 每条 edit 的 old 必须在当前 SKILL.md 正文中逐字出现且恰好 1 次；new != old；最多 {max_edits} 条。\n"
+    "3) 严禁修改 description（V2 隔离归因：只验证正文流程改动是否带来增益）；不动 name/module/modules/version（version 由引擎 +1）。\n"
+    "4) 禁止空话润色（如把「注意检查」改成「必须仔细检查」）：new 必须包含具体步骤、判断条件或校验清单等可执行结构。\n"
+    "5) 不删除既有无关正确规则；SKILL.md ≤500 行；行数与字节增幅 ≤20%；既有核心代码/路径/正文保留率 ≥80%。\n"
+    "6) 诊断只来自 train/val（holdout 不可见，禁止猜测 holdout 题目）。"
 )
 
 
@@ -990,8 +1221,26 @@ def _brief(obj, limit: int = 240) -> str:
 
 def build_mutation_messages(live_text: str, suite_name: str, spec: dict, fails: list[dict],
                             passed_prompts: list[str], max_edits: int,
-                            prev_error: str | None = None) -> list[dict]:
+                            prev_error: str | None = None, mutation_level: str = "V1") -> list[dict]:
     """变异器消息：只含 train/val 诊断（holdout 绝不进上下文）。"""
+    mutation_level = (mutation_level or "V1").upper()
+    if mutation_level == "V2":
+        fl = []
+        for f in fails[:40]:
+            fl.append(f"- [{f['split']}/{f['id']}] 任务：{f['prompt']}\n  期望输出：{f['expected']}\n  当前实际输出：{f['got']}")
+        pl = "\n".join(f"- {p}" for p in passed_prompts[:40]) or "（无）"
+        user = (
+            "[突变等级 V2 · 正文流程段突变（禁改 description）]\n"
+            f"[suite] {suite_name} [mode] {spec.get('context_mode', 'body_only')}\n\n"
+            "[当前 SKILL.md 全文]\n<<<SKILL\n" + live_text + "\nSKILL>>>\n\n"
+            f"[train/val 真实失败诊断（共 {len(fails)} 条，据此定位缺失的执行步骤/分支/校验）]\n" + "\n".join(fl) + "\n\n"
+            f"[已通过题（防回归，禁破坏其行为）]\n{pl}\n\n"
+            f"请输出 JSON（最多 {max_edits} 条 edit，正文流程改动，frontmatter description 原样不动）。"
+        )
+        if prev_error:
+            user += "\n\n[上一轮候选被拒原因，请修正后重新输出 JSON] " + prev_error
+        return [{"role": "system", "content": MUTATION_SYS_V2.replace("{max_edits}", str(max_edits))},
+                {"role": "user", "content": user}]
     is_routing = spec.get("mode") == "routing"
     cat = {x.get("name"): x.get("description", "") for x in spec.get("catalog", [])} if is_routing else {}
     fl = []
@@ -1046,19 +1295,41 @@ def collect_visible_failures(live_text: str, suite_dir: Path, model: str, worker
 
 def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: str | None = None,
                 workers: int = 4, max_attempts: int = 3, max_edits: int = 2,
-                out_root: Path | None = None, offline_runner=None) -> dict:
-    """自动改稿：train/val 失败 → LLM 出 edit → 精确替换 → version+1 → static_check → 候选文件。"""
+                out_root: Path | None = None, offline_runner=None,
+                mutation_level: str = "V1", mutate_max_tokens: int = 8000,
+                experiment_id: str | None = None) -> dict:
+    """自动改稿：train/val 失败 → LLM 出 edit → 精确替换 → version+1 → static_check → 候选文件。
+
+    mutation_level:
+      - V1：原描述/文本最小改稿（routing 考卷仅改 description，历史基线保留）。
+      - V2：正文执行流程段突变（禁改 description，仅限 body_only/full 正文可见考卷；max_tokens 默认 8000 防推理截断）。
+    """
+    mutation_level = (mutation_level or "V1").upper()
+    if mutation_level not in ("V1", "V2"):
+        raise ValueError(f"unsupported mutation_level: {mutation_level}")
     skill_dir = Path(skill_dir).resolve()
     suite_dir = Path(suite_dir).resolve()
     live_skill = skill_dir / "SKILL.md"
     live_bytes = live_skill.read_bytes()
     live_text = live_bytes.decode("utf-8")
     spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
+    ds_fp = dataset_fingerprint(suite_dir)
     created = dt.datetime.now().isoformat(timespec="seconds")
     report: dict = {"schema": "wb.rsi.mutation.v1", "skill": skill_dir.name, "suite": suite_dir.name,
                     "model": model, "proposer_model": proposer_model or model, "created_at": created,
+                    "mutation_operator": mutation_level, "mutation_level": mutation_level,
+                    "dataset_version": ds_fp["dataset_sha256"], "experiment_id": experiment_id or str(uuid.uuid4()),
+                    "mutate_max_tokens": mutate_max_tokens,
                     "attempts": [], "candidate_path": None, "candidate_sha256": None,
                     "diagnosis": None, "expected_effect": None}
+
+    if mutation_level == "V2" and spec.get("mode") == "routing":
+        report["status"] = "rejected_v2_on_routing_suite"
+        report["last_error"] = ("routing 考卷 build_messages 只向模型提供 catalog description（不含正文），"
+                                "V2 正文流程改动对输出物理不可见；请改用 context_mode=body_only/full 正文可见考卷")
+        append_ledger({"ts": created, "skill": skill_dir.name, "suite": suite_dir.name, "stage": "mutate",
+                       "mutation_operator": "V2", "status": report["status"]})
+        return report
 
     fails, passed = collect_visible_failures(live_text, suite_dir, model, workers, offline_runner)
     report["visible_failures"] = {"count": len(fails),
@@ -1073,9 +1344,11 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
         cfg = load_model_cfg(proposer_model or model)
 
     prev_error: str | None = None
+    lfm0, lbody0 = split_frontmatter(live_text)
     for attempt in range(1, max_attempts + 1):
-        msgs = build_mutation_messages(live_text, suite_dir.name, spec, fails, passed, max_edits, prev_error)
-        raw, _usage, err = call_llm(msgs, cfg, 1600)
+        msgs = build_mutation_messages(live_text, suite_dir.name, spec, fails, passed, max_edits, prev_error,
+                                       mutation_level=mutation_level)
+        raw, _usage, err = call_llm(msgs, cfg, mutate_max_tokens)
         att: dict = {"attempt": attempt, "call_error": err}
         if err:
             att["status"] = "llm_error"
@@ -1103,6 +1376,20 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
             report["attempts"].append(att)
             prev_error = f"version 自动 +1 失败：{e}"
             continue
+        if mutation_level == "V2":
+            cfm_v, cbody_v = split_frontmatter(cand)
+            desc_same = str(cfm_v.get("description", "")) == str(lfm0.get("description", ""))
+            body_norm_old = re.sub(r"\s+", "", lbody0)
+            body_norm_new = re.sub(r"\s+", "", cbody_v)
+            # 至少引入可执行流程结构（步骤/条件/校验/分支关键词之一），防止纯同义词润色冒充流程突变
+            has_proc = any(k in cbody_v for k in ("步骤", "流程", "分支", "若", "如果", "检查", "校验", "否则", "前置", "退出", "Step", "IF "))
+            if not desc_same or body_norm_old == body_norm_new or not has_proc:
+                att["status"] = "v2_constraint_failed"
+                att["errors"] = ["V2 约束：禁改 description 且正文流程须有实质结构化改动（步骤/分支/校验），不能仅改文字"]
+                report["attempts"].append(att)
+                prev_error = att["errors"][0]
+                continue
+
         cand_bytes = cand.encode("utf-8")
         st = static_check(live_bytes, cand_bytes)
         att["static_pass"] = st["pass"]
@@ -1118,12 +1405,26 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
         out_dir.mkdir(parents=True, exist_ok=True)
         cpath = out_dir / "candidate_SKILL.md"
         cpath.write_bytes(cand_bytes)
+        mod_sections = []
+        for e in obj.get("edits") or []:
+            nw = str((e or {}).get("new", ""))[:80]
+            idx = cand.find(nw) if nw else -1
+            if idx >= 0:
+                heads = re.findall(r"^##\s+.+$", cand[:idx + len(nw)], flags=re.M)
+                if heads:
+                    h = heads[-1].strip()
+                    if h not in mod_sections:
+                        mod_sections.append(h)
         report.update({"status": "candidate_ready", "candidate_path": str(cpath),
                        "candidate_sha256": cand_sha, "diagnosis": obj.get("diagnosis"),
-                       "expected_effect": obj.get("expected_effect"), "edits": obj.get("edits")})
+                       "hypothesis": obj.get("hypothesis") or obj.get("expected_effect"),
+                       "expected_effect": obj.get("expected_effect"), "edits": obj.get("edits"),
+                       "modified_files": ["SKILL.md"], "modified_sections": mod_sections})
         save_json(out_dir / "mutation.json", report)
         append_ledger({"ts": created, "skill": skill_dir.name, "suite": suite_dir.name, "stage": "mutate",
                        "candidate_sha256": cand_sha, "model": proposer_model or model,
+                       "mutation_operator": mutation_level, "dataset_version": ds_fp["dataset_sha256"],
+                       "experiment_id": report["experiment_id"],
                        "visible_failures": len(fails), "attempts": attempt})
         return report
 
@@ -1135,13 +1436,21 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
 def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple[int, dict]:
     """自动闭环：mutate（自动改稿）→ promote（同一套门禁，默认 dry-run）。"""
     import types
+    mlevel = str(getattr(args, "mutation_level", "V1") or "V1").upper()
+    mtok = int(getattr(args, "mutate_max_tokens", 8000) or 8000)
+    exp_id = getattr(args, "experiment_id", None) or str(uuid.uuid4())
     mut = auto_mutate(skill_dir, suite_dir, args.model, getattr(args, "proposer_model", None),
                       getattr(args, "workers", 4), getattr(args, "max_attempts", 3),
-                      getattr(args, "max_edits", 2), offline_runner=offline_runner)
-    out: dict = {"stage": "evolve", "mutation": {k: mut.get(k) for k in
-                                                 ("status", "candidate_path", "candidate_sha256", "diagnosis",
-                                                  "expected_effect", "visible_failures")}}
+                      getattr(args, "max_edits", 2), offline_runner=offline_runner,
+                      mutation_level=mlevel, mutate_max_tokens=mtok, experiment_id=exp_id)
+    out: dict = {"stage": "evolve", "experiment_id": exp_id, "mutation_operator": mlevel,
+                 "dataset_version": mut.get("dataset_version"),
+                 "mutation": {k: mut.get(k) for k in
+                              ("status", "candidate_path", "candidate_sha256", "diagnosis",
+                               "expected_effect", "hypothesis", "modified_sections", "visible_failures", "last_error")}}
     if not mut.get("candidate_path"):
+        if mlevel == "V2" and str(mut.get("status", "")).startswith("rejected_v2"):
+            return 9, out
         return 3, out
     pa = types.SimpleNamespace(
         skill_dir=str(skill_dir), candidate=mut["candidate_path"], suite=str(suite_dir),
@@ -1155,12 +1464,21 @@ def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple
         answer_model_label=getattr(args, "answer_model_label", None),
         baseline_answers=getattr(args, "baseline_answers", None),
         candidate_answers=getattr(args, "candidate_answers", None),
+        experiment_id=exp_id, mutation_level=mlevel,
+        hypothesis=mut.get("hypothesis") or getattr(args, "hypothesis", None),
+        strict_holdout=bool(getattr(args, "strict_holdout", False)),
+        min_holdout=(int(args.min_holdout) if getattr(args, "min_holdout", None) is not None else (12 if mlevel == "V2" else 0)),
+        num_comparisons=int(getattr(args, "num_comparisons", 1) or 1),
+        gate_relaxed=False,
     )
     rc, rep = promote(pa, offline_runner=offline_runner)
+    es = dict(rep.get("experiment_summary") or {})
     out["promote"] = {"rc": rc, "decision": rep.get("decision"), "applied": rep.get("applied"),
                       "static_pass": rep.get("static_gate", {}).get("pass"),
+                      "experiment_summary": es,
                       "gates": [{"stage": g.get("stage"), "pass": g.get("pass")}
                                 for g in rep.get("gates", []) if isinstance(g, dict)]}
+    out["experiment_record"] = es
     return rc, out
 
 
@@ -1485,6 +1803,123 @@ def self_test() -> int:
                                 "expected_effect": "无"}, ensure_ascii=False), {"prompt_tokens": 1, "completion_tokens": 1}, None)
                 rc_ev2, rep_ev2 = evolve(sk, suite, ev_args, offline_runner=runner_mut)
                 ck("evolve_rejects_zero_gain", rc_ev2 == 3 and rep_ev2["promote"]["rc"] == 3, str(rep_ev2)[-300:])
+
+                # 23) V2 在 routing 考卷预检拒绝（不调用 LLM、不产候选）
+                rspec_dir = tdp / "rsuite"
+                rspec_dir.mkdir(exist_ok=True)
+                save_json(rspec_dir / "spec.json", {"mode": "routing", "catalog": [{"name": "demo-skill", "description": "d"}], "max_tokens": 800})
+                save_json(rspec_dir / "train.json", [{"id": "t1", "prompt": "p", "fields": ["selected"], "expected": {"selected": "demo-skill"}}])
+                save_json(rspec_dir / "val.json", [{"id": "v1", "prompt": "p2", "fields": ["selected"], "expected": {"selected": "demo-skill"}}])
+                save_json(rspec_dir / "holdout.json", [{"id": "h1", "prompt": "p3", "fields": ["selected"], "expected": {"selected": "demo-skill"}}])
+                called_flag = {"n": 0}
+                def counting_call(*a, **kw):
+                    called_flag["n"] += 1
+                    return "{}", {}, None
+                globals()["call_llm"] = counting_call
+                mv2 = auto_mutate(sk, rspec_dir, "offline-mock", mutation_level="V2", offline_runner=runner_mut)
+                ck("v2_rejected_on_routing_without_llm_call",
+                   mv2["status"] == "rejected_v2_on_routing_suite" and called_flag["n"] == 0)
+
+                # 24) V2 禁改 description：LLM 偷改 description → 拒绝并带约束重试
+                calls_log = []
+                def v2_desc_toucher(msgs, cfg, max_tokens, **kw):
+                    calls_log.append(max_tokens)
+                    if len(calls_log) == 1:
+                        return json.dumps({"diagnosis": "偷改desc", "edits": [{"old": "测试能力。", "new": "测试能力增强。"}]}, ensure_ascii=False), {}, None
+                    return json.dumps({"diagnosis": "正文流程", "hypothesis": "显式步骤提高正确率",
+                                       "edits": [{"old": "直答。\n", "new": "流程步骤：1)先检查输入字段类型与必填项，若缺失则拒绝退出，否则按规则分支计算；2)退出前校验JSON契约。\n"}]}, ensure_ascii=False), {}, None
+                globals()["call_llm"] = v2_desc_toucher
+                live.write_bytes(base_fm.encode("utf-8"))
+                mv2b = auto_mutate(sk, suite, "offline-mock", proposer_model="offline-mock", workers=1,
+                                   max_attempts=3, max_edits=2, out_root=tdp / "mutations_v2",
+                                   offline_runner=runner_mut, mutation_level="V2")
+                mv2b_txt = Path(mv2b["candidate_path"]).read_text(encoding="utf-8") if mv2b.get("candidate_path") else ""
+                ck("v2_blocks_desc_edit_and_mutates_body",
+                   mv2b.get("status") == "candidate_ready" and "测试能力。" in mv2b_txt and "测试能力增强" not in mv2b_txt
+                   and "先检查输入字段类型" in mv2b_txt and len(calls_log) == 2 and calls_log[0] == 8000, str(mv2b)[-300:])
+
+                # 25) V2 evolve 闭环走同一门禁通过（dry-run）并写入 experiments 账本
+                globals()["call_llm"] = lambda msgs, cfg, max_tokens, **kw: (
+                    json.dumps({"diagnosis": "正文补流程", "edits": [{"old": "直答。\n", "new": "流程步骤：先校验参数，若类型错误则拒绝；否则执行并记录 MAGIC_ROUTE 标记，退出前检查输出契约。\n"}]}, ensure_ascii=False), {}, None)
+                v2_args = types.SimpleNamespace(**{**ev_args.__dict__, "mutation_level": "V2", "strict_holdout": False, "min_holdout": 0})
+                rc_v2ev, rep_v2ev = evolve(sk, suite, v2_args, offline_runner=runner_mut)
+                exp_entries = [json.loads(x) for x in (tdp / "ledger" / "experiments.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+                ck("v2_evolve_passes_same_gate_and_logs_experiment",
+                   rc_v2ev == 0 and rep_v2ev["promote"]["applied"] is False
+                   and rep_v2ev["experiment_record"].get("mutation_operator") == "V2"
+                   and "effect_size" in rep_v2ev["experiment_record"] and len(exp_entries) >= 1, str(rep_v2ev)[-300:])
+
+                # 26) holdout 功效预检：holdout=2 且 min_holdout=12 → rc=7，未跑 holdout 模型
+                tiny_suite = tdp / "tiny_suite"
+                tiny_suite.mkdir(exist_ok=True)
+                save_json(tiny_suite / "spec.json", {"context_mode": "full_skill", "max_tokens": 800})
+                save_json(tiny_suite / "train.json", load_json(suite / "train.json")[:2])
+                save_json(tiny_suite / "val.json", load_json(suite / "val.json")[:2])
+                save_json(tiny_suite / "holdout.json", load_json(suite / "holdout.json")[:2])
+                cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                rc_pw, rep_pw = promote(A(suite=str(tiny_suite), min_holdout=12), offline_runner=runner_base)
+                ck("holdout_power_precheck_blocks_unspent_holdout",
+                   rc_pw == 7 and "STOP_UNDERPOWERED_HOLDOUT" in rep_pw.get("decision", "")
+                   and not any(isinstance(g, dict) and g.get("stage") == "holdout_joint_gate" for g in rep_pw["gates"]))
+
+                # 27) strict_holdout 拦截同一候选重复刷同一 holdout（rc=8，不跑模型）
+                cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                promote(A(), offline_runner=runner_base)
+                rc_hr, rep_hr = promote(A(strict_holdout=True), offline_runner=runner_base)
+                ck("strict_holdout_blocks_same_candidate_resubmit",
+                   rc_hr == 8 and "REUSE" in rep_hr.get("decision", ""))
+
+                # 28) 多重比较校正：Holm + Bonferroni 参数生效
+                holm_res = holm_reject([0.01, 0.04, 0.5], 0.05)
+                cmp_multi = compare_runs(
+                    {"model": "m", "split": "holdout", "pass_rate": 0.5, "results": [{"id": f"c{i}", "pass": i < 3} for i in range(6)]},
+                    {"model": "m", "split": "holdout", "pass_rate": 1.0, "results": [{"id": f"c{i}", "pass": True} for i in range(6)]},
+                    num_comparisons=10)
+                ck("multi_comparison_holm_and_bonferroni",
+                   holm_res == [True, False, False] and cmp_multi["adjusted_alpha"] == 0.005 and not cmp_multi["pass"]
+                   and "confidence_interval" in cmp_multi)
+
+                # 29) 样本量规划与 V2 毕业里程碑（3 个独立 holdout 才毕业，重复同一 holdout 不计）
+                mw = min_discordant_wins_for_alpha(0.05)
+                mstatus1 = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "1"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "2"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "3"},
+                ])
+                mstatus2 = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": x, "ts": str(i)}
+                    for i, x in enumerate(("A", "B", "C"))
+                ])
+                ck("sample_size_and_v2_milestone_independence",
+                   mw == 6 and min_holdout_for_power(6, 0.4) >= 19 and not mstatus1["graduated"] and mstatus1["consecutive_independent_passes"] == 2 and mstatus2["graduated"])
+
+                # 30) V2 默认 min_holdout=12（args.min_holdout=None 时生效）+ 早期失败（功效/val）真实写入账本并打断连续毕业链
+                exp_fp30 = LEDGER_DIR / "experiments.jsonl"
+                if exp_fp30.exists():
+                    exp_fp30.unlink()
+                rc30, rep30 = promote(A(suite=str(tiny_suite), mutation_level="V2", min_holdout=None), offline_runner=runner_base)
+                logged30 = [json.loads(x) for x in exp_fp30.read_text(encoding="utf-8").splitlines() if x.strip()]
+                mstatus3 = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "1"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "2"},
+                    {"mutation_operator": "V2", "decision": "REJECTED_VAL_NO_WORSE: val dropped", "holdout_sha256": "X", "ts": "3"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "4"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "C", "ts": "5"},
+                ])
+                mstatus4 = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "1"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "2"},
+                    {"mutation_operator": "V2", "decision": "REJECTED_VAL_NO_WORSE: val dropped", "holdout_sha256": "X", "ts": "3"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "4"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "5"},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "C", "ts": "6"},
+                ])
+                ck("v2_default_power_precheck_and_early_failure_resets_streak",
+                   rc30 == 7 and len(logged30) == 1 and logged30[0]["mutation_operator"] == "V2"
+                   and "STOP_UNDERPOWERED_HOLDOUT" in logged30[0]["decision"]
+                   and not mstatus3["graduated"] and mstatus3["consecutive_independent_passes"] == 2
+                   and mstatus4["graduated"] and mstatus4["consecutive_independent_passes"] == 3,
+                   json.dumps({"rc": rc30, "logged": logged30, "ms3": mstatus3, "ms4": mstatus4}, ensure_ascii=False)[:600])
             finally:
                 globals()["call_llm"] = orig_call_llm
         finally:
@@ -1521,6 +1956,7 @@ def main() -> int:
     p_cm.add_argument("--alpha", type=float, default=0.05)
     p_cm.add_argument("--max-lost", type=int, default=0)
     p_cm.add_argument("--min-net-gain", type=int, default=1)
+    p_cm.add_argument("--num-comparisons", type=int, default=1)
     p_pr = sub.add_parser("promote", help="隔离评测 + 门禁判决（默认 dry-run）")
     p_pr.add_argument("--skill-dir", required=True)
     p_pr.add_argument("--candidate", required=True)
@@ -1540,6 +1976,9 @@ def main() -> int:
     p_pr.add_argument("--answer-model-label", help="外部 AI 作答的模型标识（若 JSONL 内带 model 字段则以文件内为准并校验一致性）")
     p_pr.add_argument("--baseline-answers", help="外部 AI 作答 JSONL 路径模板（支持 {split} 占位），与 --candidate-answers 成对使用，免 HTTP API")
     p_pr.add_argument("--candidate-answers", help="同上")
+    p_pr.add_argument("--strict-holdout", action="store_true", help="禁止同一候选重复评测同一 holdout（rc=8 拦截）")
+    p_pr.add_argument("--min-holdout", type=int, default=None, help="跑 holdout 前最低题量功效预检（默认 V2=12、V1=0；显式传 0 关闭；不足 rc=7 不耗模型）")
+    p_pr.add_argument("--num-comparisons", type=int, default=1, help="同族候选比较数（Bonferroni 调整 alpha，默认 1 保持原行为）")
     p_ex = sub.add_parser("export-prompts", help="导出干净上下文评测 prompt（绝不输出 expected 答案），供任意 AI 离线作答")
     p_ex.add_argument("suite")
     p_ex.add_argument("--skill-md", required=True)
@@ -1562,6 +2001,8 @@ def main() -> int:
     p_mu.add_argument("--workers", type=int, default=4)
     p_mu.add_argument("--max-attempts", type=int, default=3)
     p_mu.add_argument("--max-edits", type=int, default=2)
+    p_mu.add_argument("--mutation-level", choices=["V1", "V2"], default="V1")
+    p_mu.add_argument("--mutate-max-tokens", type=int, default=8000)
     p_ev = sub.add_parser("evolve", help="可改层闭环：自动改稿 → 静态闸 → val 不劣化 → holdout 判决（默认 dry-run）")
     p_ev.add_argument("--skill-dir", required=True)
     p_ev.add_argument("--suite", required=True)
@@ -1583,6 +2024,12 @@ def main() -> int:
     p_ev.add_argument("--answer-model-label")
     p_ev.add_argument("--baseline-answers")
     p_ev.add_argument("--candidate-answers")
+    p_ev.add_argument("--mutation-level", choices=["V1", "V2"], default="V1")
+    p_ev.add_argument("--mutate-max-tokens", type=int, default=8000)
+    p_ev.add_argument("--strict-holdout", action="store_true")
+    p_ev.add_argument("--min-holdout", type=int, default=None, help="默认 V2=12、V1=0；显式传 0 关闭")
+    p_ev.add_argument("--num-comparisons", type=int, default=1)
+    p_ev.add_argument("--hypothesis", default=None)
     args = ap.parse_args()
 
     if args.cmd == "self-test":
@@ -1601,7 +2048,7 @@ def main() -> int:
     if args.cmd == "compare":
         b = load_json(Path(args.baseline_run))
         c = load_json(Path(args.candidate_run))
-        r = compare_runs(b, c, args.alpha, args.max_lost, args.min_net_gain)
+        r = compare_runs(b, c, args.alpha, args.max_lost, args.min_net_gain, num_comparisons=getattr(args, "num_comparisons", 1))
         print(json.dumps(r, ensure_ascii=False, indent=2))
         return 0 if r["pass"] else 3
     if args.cmd == "export-prompts":
@@ -1635,7 +2082,9 @@ def main() -> int:
         return 0
     if args.cmd == "mutate":
         rep = auto_mutate(Path(args.skill_dir), Path(args.suite), args.model, args.proposer_model,
-                          args.workers, args.max_attempts, args.max_edits)
+                          args.workers, args.max_attempts, args.max_edits,
+                          mutation_level=getattr(args, "mutation_level", "V1"),
+                          mutate_max_tokens=getattr(args, "mutate_max_tokens", 8000))
         print(json.dumps(rep, ensure_ascii=False, indent=2))
         return 0 if rep.get("candidate_path") else 3
     if args.cmd == "evolve":

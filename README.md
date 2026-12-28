@@ -33,25 +33,26 @@ WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（
 | `system/` | 系统 / GitHub / 浏览器自动化 / 安全 / MCP | si-safety-governance · si-safety · mcp-builder · github · browser-automation · windows-agent-workstation · … |
 | `meta/` | 元技能 / 决策 / 复盘 / 记忆 / 进化 | mi-memory · personal-ai-os · di-decision-tradeoff · thinking-model-router · ri-retrospective · agent-evolution · pdi-forecasting · … |
 
-## 二、十三模块逻辑分类（跨 8 类的能力视图 · 142/142 全标）
+## 二、十三模块逻辑分类（跨 8 类的能力视图 · 126/126 全标）
 
 | 码 | 模块 | 主技能数 |
-| --- | --- | --- |
-| TI | 思考 | 7 |
-| DI | 决策 | 1 |
-| EI | 执行 | 18 |
-| VI | 验证 | 10 |
-| RI | 复盘 | 3 |
-| MI | 记忆 | 3 |
-| KI | 知识 | 43 |
-| CI | 上下文 | 5 |
-| OI | 编排 | 23 |
-| PI | 感知 | 14 |
-| SI | 安全 | 13 |
-| AI | 自适应 | 1 |
-| PDI | 预测 | 1 |
+| --- | --- | ---: |
+| `TI` | 思考 | 7 |
+| `DI` | 决策 | 1 |
+| `EI` | 执行 | 18 |
+| `VI` | 验证 | 10 |
+| `RI` | 复盘 | 3 |
+| `MI` | 记忆 | 3 |
+| `KI` | 知识 | 31 |
+| `CI` | 上下文 | 5 |
+| `OI` | 编排 | 22 |
+| `PI` | 感知 | 12 |
+| `SI` | 安全 | 12 |
+| `AI` | 自适应 | 1 |
+| `PDI` | 预测 | 1 |
 
-- 口径：`module:` 首字段 = 主模块；`modules:` = 全部标签（含主模块）。逐技能清单见 [`module-memory/00_技能分类总表.md`](module-memory/00_技能分类总表.md)；索引与读取路由见 [`module-memory/README.md`](module-memory/README.md)；计数实测见 `00_总目录_所有AI入口.md` §3.6。
+- 辨读与口径说明：`OI` = 编排模块（Orchestration），截图或 OCR 把 `OI` 识别成「喂」不是源文件写错（源码给模块码加反引号也是为了减少字体粘连误读）。`module:` 首字段 = 主模块；`modules:` = 全部标签（含主模块）。逐技能清单见 [`module-memory/00_技能分类总表.md`](module-memory/00_技能分类总表.md)；索引与读取路由见 [`module-memory/README.md`](module-memory/README.md)；实时计数由 `python _tools/module_classify.py --check` 对账（本表 2026-12-28 按实测 126 修正，旧表 142 为过期值）。旧文所称 `00_总目录 §3.6` 已迁至 `module-memory/00_总索引.md`。
+- **主技能数≠学习优先级**：`DI/AI/PDI` 主技能数虽只有 1，但模块记忆已 95–153KB；每日学习按 `python _tools/learning_loop.py weakness` 的真实薄弱点梯队选题（见 §0.23 与 `00_DeepLearningAI每日学习规则.md`）。
 - 物理 8 类归档不变，十三模块只做逻辑分类 / 触发路由 / 缺口识别。
 
 ## 三、门禁与常用命令（仓库根目录运行）

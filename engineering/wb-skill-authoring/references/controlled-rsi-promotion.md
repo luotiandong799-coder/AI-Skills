@@ -20,7 +20,10 @@
 | 验证器外置 | 判分用确定性字段比对，不用「模型自己评自己」；契约字段严格匹配 | `score_case` |
 | 物理隔离 | `train.json`（可看失败改稿）、`val.json`（不劣化闸）、`holdout.json`（一次性判决）；跨 split 4-gram Jaccard ≥0.78 判泄漏 FAIL | `audit_suite` |
 | 改稿禁看 holdout | `feedback` 子命令拒绝导出 holdout 失败详情；改写只允许参考 train/val 诊断 | `feedback` |
-| 统计显著 | holdout 精确双侧配对置换检验 `p < 0.05`（默认 alpha=0.05），净增 ≥1；基线 pass 丢失 `lost ≤ 0` | `compare_runs` |
+| 统计显著 | holdout **精确双侧 McNemar/符号检验** `p < 0.05`（在 `m=wins+losses` 不一致对上做精确双侧二项检验，二元配对下与精确双侧配对置换数值等价；默认 alpha=0.05），净增 ≥1；基线 pass 丢失 `lost ≤ 0`；输出绝对/相对效应量 `effect_size` 与 Wilson 95% CI `confidence_interval` | `compare_runs` |
+| 多重比较校正 | 一次假设族比多个候选时用 `--num-comparisons N`（Bonferroni 校正后阈值 `adjusted_alpha = alpha / N`）或用 `holm_reject(p_values, alpha)`（Holm 步降法） | `compare_runs(num_comparisons=...)` / `holm_reject` |
+| 功效预检与防刷卷 | 跑 holdout 前若 `min_holdout > 0` 且题量不足 → **rc=7**（不调模型不耗 holdout；V2 缺省 `min_holdout=12`，显式 `0` 关闭）；开 `--strict-holdout` 后同一 `candidate_sha256` 重复刷同一 holdout → **rc=8**（不调模型）；访问记 `holdout_access.jsonl` | `promote` |
+| 实验全量留痕 | 每次实验（含静态/val 失败、功效拦截、刷卷拦截、holdout 拒判、dry-run 通过、应用与回滚）均写 `ledger/experiments.jsonl`，带 `mutation_operator`、`holdout_sha256`、`gate_relaxed`、`regression_count` | `_log_early_exp` / `_log_exp` / `v2_milestone_status` |
 | 不完整拒判胜 | 任一侧 run 存在 error（网络/HTTP/超时/`finish_reason=length` 截断/空响应）→ 直接拒判胜；外部作答 `null`/`error` 计入 `errors`、缺 id/多未知 id/重复 id/非字符串 `response`/`split_sha256` 不符直接拒收；`compare_runs` 校验 `split_sha256` 与 `max_tokens` 一致 | `call_llm` / `run_from_answers` / `compare_runs` |
 | 同作答模型对照 | 基线与候选必须由同一模型作答；JSONL 逐行必填 `"model"`（禁部分行缺失），不一致直接拒比并在账本标 `provenance: self_reported` | `responder_model` 校验 |
 | 静态+合规闸 | SKILL.md ≤500 行、行数与字节增幅均 ≤20%（字节 +128B buffer）、CRLF=0、U+FFFD=0、semver 递增、name/module/modules 不变、代码/路径 token 或纯文字核心行保留率 ≥80%；description ≤320 字（AFSS 硬顶，>260 软告警）、无尖括号/营销禁用词、含中文与明确触发/负向边界（无单字「非/仅」误放行，对齐 `skill_gap_audit.py`）；包内 `.py` 在隔离临时副本编译通过 | `static_check` |
@@ -65,7 +68,12 @@ python _tools/eval/rsi_eval.py promote --skill-dir <技能目录> --candidate <�
 python _tools/eval/rsi_eval.py mutate --skill-dir <技能目录> --suite _tools/eval/suites/<suite> --model deepseek-v4.1-flash-1214
 # 自动闭环：mutate → promote（同一条门禁；默认仍 dry-run，--apply 仍需 --approve-by）
 python _tools/eval/rsi_eval.py evolve --skill-dir <技能目录> --suite _tools/eval/suites/<suite> --model deepseek-v4.1-flash-1214
+# 带 V2 与统计/防刷卷参数的完整示例（V2 只准用于非 routing 卷）：
+python _tools/eval/rsi_eval.py evolve --skill-dir <技能目录> --suite _tools/eval/suites/<body-suite> \
+  --mutation-level V2 --mutate-max-tokens 8000 --min-holdout 12 --strict-holdout --num-comparisons 1 --model deepseek-v4.1-flash-1214
 ```
+- 新增/调整参数（2026-12-28）：`--mutation-level {V1,V2}`（默认 V1 兼容旧行为）、`--mutate-max-tokens`（默认 **8000**，修旧写死 1600 导致推理模型 `finish_reason=length` 截断假失败）、`--min-holdout`（默认 `None`：V2 自动取 12、V1 取 0；显式传 `0` 关闭）、`--strict-holdout`、`--num-comparisons`（默认 1）、`--hypothesis`。
+- 自测基线：`python _tools/eval/rsi_eval.py self-test` 现为 **40/40 passed**（原 32 项全保留 + 新增 8 项覆盖 V2 routing 零 LLM 拒、偷改 description 拦截、V2 闭环写账本、功效预检 rc=7、刷卷 rc=8、Holm/Bonferroni/CI、样本量与独立性、V2 缺省功效预检与早期失败打断连续链）。
 
 - 可改对象**只有技能文本**（`description` / 正文）；判分器、门禁阈值、holdout 一律不在可改范围（验证器外置红线）。
 - `mutate` 的输入只有 train/val 失败诊断（绝不读 holdout）；train/val 无失败 → 直接返回 `saturated_no_visible_failure`，不为凑改而改。
@@ -82,7 +90,7 @@ python _tools/eval/rsi_eval.py evolve --skill-dir <技能目录> --suite _tools/
 | ① 失败分类 | `_tools/eval/failure_miner.py` | 只读 train/val 的失败；TRUNCATED / JSON_PARSE_FAIL / HTTP 错误零 API 确定性分类；路由错选交独立 judge **多数票**（`--judge-votes` 默认 3，平票按 ambiguous）分 model_error / label_ambiguity / expected_wrong | 只读 train/val，绝不碰 holdout；只有 `actionable_model_failures` 可当种子 |
 | ② 造题 | `_tools/eval/test_miner.py` | 取 target + 近邻小目录（`--catalog-k`，默认 4；给 125 = 全量 126 目录，与 route126 同口径），分批（chunk=5）让 LLM 出候选题；`--seed-failures` 把已知 model_error 当种子写同机理变体 | **只出候选题，绝不自己判合格**；出题 4-gram 0.78 预去重；deepseek/qwen4 都是 reasoning 型，miner 预算 ≥12000、judge 预算 ≥2000，否则 `finish_reason=length` 截断 |
 | ② 验题 | `_tools/eval/test_validator.py` | 独立 judge 判唯一性（ok/ambiguous/wrong）→ schema + 毒题/注入过滤 → 与既有 12 套 + 已接受题 4-gram 0.78 去重 → 真跑基线定难度（pass_rate ≥0.8 判 too_easy 弃）→ 按 sha256 确定性切 train/val/holdout 组装挑战集 + `audit_suite` | 出题模型不能当裁判；难度闸不放松；`too_easy` 不得回收 |
-| ⑤ 主循环 | `_tools/eval/rsi_loop.py` | `FM.mine → TM.mine → TV.validate → TV.assemble_challenge_suite → R.auto_mutate → R.promote`；停止条件：`max_rounds` / `stop_mine_empty` / `stop_too_few_accepted` / `stop_suite_audit_failed` / `stop_mutate_*` / 连续被拒 `max_rejects` / `proposed_pass` / `promoted` | 全走既有门禁（holdout 零退化 + p<0.05 + `--approve-by` 人审 + CAS 回滚）；账本 `ledger/loop_runs.jsonl`；候选与验题报告 `ledger/loop_artifacts/<ts>/` |
+| ⑤ 主循环 | `_tools/eval/rsi_loop.py` | 默认链：`FM.mine → TM.mine → TV.validate → TV.assemble_challenge_suite → R.auto_mutate → R.promote`；**传 `--challenge-suite <dir>` 时跳过 routing 专用造题链，直接审计预设挑战集并进入 `auto_mutate`（供 V2 正文卷使用）**；停止条件：`max_rounds` / `stop_mine_empty` / `stop_too_few_accepted` / `stop_suite_audit_failed` / `stop_mutate_*` / `stop_v2_routing_body_invisible` / `stop_holdout_guard_rc7|rc8` / 连续被拒 `max_rejects` / `proposed_pass` / `promoted` | 全走既有门禁（holdout 零退化 + p<0.05 + `--approve-by` 人审 + CAS 回滚）；账本 `ledger/loop_runs.jsonl`；候选与验题报告 `ledger/loop_artifacts/<ts>/`；返回 JSON 带 `milestone` |
 
 ```bash
 python _tools/eval/failure_miner.py  --suite _tools/eval/suites/<suite> --skill-dir <dir> --judge-model qwen4-max --out triage.json
@@ -95,6 +103,70 @@ python _tools/eval/rsi_loop.py       --skill-dir <dir> --suite _tools/eval/suite
 - n=24 → accepted 4 → 挑战集 train1/val1/**holdout2** → auto_mutate 2 条 description 收窄 → promote：val 并列过，holdout 1/2→2/2（wins1/losses0/net+1，**p=1.0**）→ rc3 拒判——holdout 只 2 题，最小 p=0.5，统计上过不了。
 - accepted 13 → 挑战集 train5/val2/**holdout6** → auto_mutate 2 条 description 改稿（v1.0.2）→ promote：**基线 0/13、候选 0/13**（p=1.0，net 0）→ rc3 `REJECTED_HOLDOUT`，四象限 `both_fail_suspect_assertion=6/6`。
 **结论**：门禁没坏，0 次误晋升。当前瓶颈不是 holdout 功效，而是**可学性**：accepted（基线错的题）全是「description 边界过宽、但改 description 也救不动」的题——基线 0/13、改稿后仍 0/13，说明这类 routing 错不在 description 文本、在模型对边界语义的判定（或断言本身可疑）。不放松 too_easy 闸，不回收被拒题。
+
+### 3.5 V2 正文流程改进（2026-12-28 新增：解决「V2 改正文在 routing 卷物理无效」）
+
+**根因实证**：routing 卷的 `build_messages` 只把各技能的 `description` 给模型选技能（模型看不到 SKILL.md 正文），旧 `build_mutation_messages` 对 routing 硬编码「只改 description，禁止改正文」。因此「改执行流程」的 V2 在 routing 卷上**无论怎么改都无法影响输出**，跑了也是白耗 token。
+
+引擎新增硬约束：
+- `spec.json` 含 `"mode": "routing"` 且 `mutation_level == "V2"`：
+  - `auto_mutate` → 零 LLM 调用立即返回 `status="rejected_v2_on_routing_suite"`；
+  - `evolve` → 返回 **rc=9**；
+  - `rsi_loop.py`（`run_loop` 预检）→ 零 LLM 返回 `{"rounds_run": 0, "stop_reason": "stop_v2_routing_body_invisible", ...}`（2026-12-28 已冒烟实测通过）。
+- 正文可见卷判定：`spec.json` 写 `{"context_mode": "body_only", "max_tokens": 1800}`（或 `"full_skill"`），**不要写 `"mode": "routing"`**。
+- V2 改稿内容边界：`MUTATION_SYS_V2` 只改**执行步骤/顺序、分支判据、前置参数校验、异常恢复、结果校验与退出条件**；代码强校验 `description` 逐字未变、正文非空白有真实差异且含流程关键词，否则 `v2_constraint_failed` 带拒因重试；输出带 `hypothesis`、`modified_sections`、`modified_files`（`mutate` 已支持 `hypothesis` 字段透传，`promote` 记录进实验账本）。
+- `static_check` 所有旧闸**原样生效、不放松**：`max_growth=0.2`（行数/字节增幅 ≤20%）、`retention_min=0.8`（核心行保留率 ≥80%）、行数 ≤500 等。正文减法/去冗只能在不跌破保留率下限且 holdout 零回归的前提下做（对应 SkillProx 近端收缩思想的安全边界）。
+
+**标准 V2 闭环命令（预设已校准挑战集，跳过 routing 造题链）**：
+```bash
+# 默认 dry-run（只出 PROPOSED_PASS 与实验账本，绝不写 live）；--apply 仅限用户当场明确人审维护时另加 --approve-by：
+python _tools/eval/rsi_loop.py \
+  --skill-dir <8类目录>/<技能名> \
+  --suite <挑战集目录> --challenge-suite <挑战集目录> \
+  --mutation-level V2 --min-holdout 12 --strict-holdout --num-comparisons 1 \
+  --mutate-max-tokens 8000 --model deepseek-v4.1-flash-1214 --rounds 1
+```
+（`--challenge-suite` 会先跑 `R.audit_suite` 查格式/泄漏，`audit_pass=False` 立即 `stop_suite_audit_failed`，不烧后续模型调用。）
+
+**如何从零建一套「有 headroom」的 V2 正文挑战集（重要前置）**：
+- **现有 12 套正式 suite 的真实状态（2026-12-28 代码与台账核实）**：9 套是 routing 卷；3 套是 `body_only` 正文卷（`wb-artifact-verification`、`wb-execute-discipline`【豆包自留地勿动】、`wb-skill-authoring`），**3 套正文卷基线 `pass_rate` 全为 `1.0`（满分饱和，零 headroom）**。因此**不能拿现有卷硬跑 V2 宣称改进**，必须先建新正文行为卷：
+  1. 从 `python _tools/learning_loop.py weakness` 的真实薄弱点（执行失败/边界误判/异常恢复缺失）出发，写出 `spec.json`（`context_mode: "body_only"`，字段化可确定性判分的 `fields`）与候选题池（每题 `id/prompt/fields/expected`，`fields == expected.keys()`）。
+  2. **先在 clean 基线技能上实跑测难度**：用 `rsi_eval.py run --split train` 或小批量试跑统计基线正确率，**筛基线 `pass=false` 的真实易错场景**（整体 pass_rate 目标 <0.8，避免全是模型本来就会的题）。
+  3. **独立判歧与查重**：用与出题模型分离的 judge 复核 `expected` 是否唯一正确（防 `both_fail_suspect_assertion` 标签可疑题），按 4-gram Jaccard 0.78 去重、过 `audit_suite`（跨 split 泄漏闸）。
+  4. **确定性切分与功效设计**：按题目 `id` 的 `sha256` 确定性切 train/val/holdout（holdout 封存、不进任何改稿 prompt）；**holdout ≥12 题**只是入场券，统计上 `lost=0` 且 `alpha=0.05` 至少需要 **6 个净胜不一致对**（`2×0.5^6=0.03125`）——若预期只提升 1–2 题，把 holdout 扩到 24–40 题才 realistic 能过显著性。预算有限时不要伪造 holdout，宁可先记 `STOP_UNDERPOWERED_HOLDOUT` 攒题。
+
+### 3.6 `promote` / `evolve` 返回码对照与 V2 毕业里程碑（2026-12-28 审计口径）
+
+| rc | 含义与 `decision` 前缀 | 是否调用 holdout 模型 | 是否写 `experiments.jsonl` |
+|---:|---|---|---|
+| 0 | `PROPOSED_PASS ...`（dry-run 通过）或 `APPLIED ...`（`--apply --approve-by` 通过并已发布精确测试字节） | 是 | 是（计入里程碑链） |
+| 2 | `STATIC_OR_SUITE_AUDIT_REJECTED` / `STATIC_SCRIPT_COMPILE_REJECTED`（静态 AFSS/增幅/保留率/审计或脚本编译失败） | 否 | 是（非通过，打断连续链） |
+| 3 | `REJECTED_VAL_NO_WORSE: ...`（val 不劣化闸失败）或 `REJECTED_HOLDOUT: ...`（holdout 显著性/净增/lost/overfit 闸失败；`evolve` mutate 失败无候选亦 rc=3） | val 失败否；holdout 失败是 | 是（非通过，打断连续链） |
+| 4 | `BLOCKED: --apply requires explicit --approve-by ...`（dry-run 已过 holdout，但 apply 缺人审署名） | 是 | 是（非 APPLIED，不计入通过链） |
+| 5 | `ABORT: candidate bytes mutated after test` / `CAS_CONFLICT: ...`（测后字节变动或并发 CAS 冲突，未写 live） | 是（已过 holdout） | 否（未发布，不冒称 APPLIED，也不误判为实验负结果） |
+| 6 | `ROLLED_BACK after write error: ...`（写后 sha 校验失败，已用 preimage 自动回滚） | 是 | 是（`rollback_status=ROLLED_BACK`，打断连续链） |
+| 7 | `STOP_UNDERPOWERED_HOLDOUT: ...`（holdout 题量 `< min_holdout` 功效预检拦截） | 否（省预算） | 是（非通过，打断连续链） |
+| 8 | `BLOCKED_HOLDOUT_CANDIDATE_REUSE: ...`（`strict_holdout` 拦截同 `candidate_sha256` 重复刷卷） | 否（防刷卷） | 是（非通过，打断连续链） |
+| 9 | （仅 `evolve`）V2 用于 routing 卷被 `rejected_v2_on_routing_suite` 预检拒绝 | 否（零 LLM） | 否（未进入实验，零成本预检） |
+
+**V2 毕业硬里程碑（锐评原话落地）**：**「V2 连续完成至少 3 个相互独立的有效改进实验，每次都通过预先设计的独立评估，且不依靠更换题目或放宽门禁获得成功」**。
+- 计算入口：`python -c "import sys; sys.path.insert(0,'_tools/eval'); import rsi_eval as R, json; print(json.dumps(R.v2_milestone_status(), ensure_ascii=False, indent=2))"`（`learning_loop.py report` 也已内嵌）。
+- 判定规则（读 `ledger/experiments.jsonl` 中 `mutation_operator == "V2"` 的记录按 `ts` 排序）：
+  - 只有通过项 `decision` 以 `PROPOSED_PASS` 或 `APPLIED` 开头、无 `rollback_status`、`regression_count == 0`、`gate_relaxed == False` 且 `holdout_sha256` 未在当前连续链出现过，才使 `streak + 1`；
+  - **同一 `holdout_sha256` 重复通过**：忽略该条，不增加计数也**不清零**（防重复刷同一题集刷满 3 次）；
+  - **其余一切记录**（早期失败、拒判、回滚、`gate_relaxed=True`、同 holdout 重复未过）：`streak = 0`、清空当前链 `chain` 与 `seen_holdouts` 重新起算；`best_consecutive` 记录历史最高连续数供审计。
+- **诚实现状（2026-12-28 实测）**：`consecutive_independent_passes = 0`，`graduated = false`。此前第 6 轮 holdout 1/2→2/2 但 `p=1.0` 拒判、第 7 轮基线 0/13→候选 0/13 拒判；**「裁判强、选手弱」尚未被 V2 扭转**，本批交付的是让 V2 能被正确验证的机制与不被刷出来的毕业门禁，**不虚报增益**。
+- **外部机制参考（2026-12-28 `gh api` 实拉 README 核实）**：
+  - CoEvoSkills（COLM 2026，arXiv:2604.01687，`https://github.com/Zhang-Henry/CoEvoSkills`）：Generator 与 Surrogate Verifier 分离、验证器不见 protected answers；最终技能由 fresh Agent 在 **Skill-only 模式**做独立迁移测试——与本库「独立子进程验收 + `body_only` 正文卷 + 干净临时 worktree」同构。
+  - SkillProx（arXiv:2608.07449，`https://github.com/Steven011018/SkillProx`）：Forward 补丁须在训练批硬精度严格增益且不回归才保留；Backward leave-one-out 效用审计后收缩低效单元，要求**结构合法、正文更短、过验证门**——支持本库「薄弱点优先改正文/做去冗而非堆理论」，但收缩幅度仍受本库 `retention_min`（≥0.8）约束。
+
+### 3.7 与每日学习闭环（`learning_loop.py`）的分工（防两套机制互相绕过）
+
+| 问题 | 由谁管 | 怎么衔接 |
+|---|---|---|
+| 统计上这次改动有没有真实增益？ | `rsi_eval.py promote`（**默认 dry-run**）/ `rsi_loop.py` | `learning_loop.py` 的 `validate` 对 `behavior_rule` 且声明 `eval_suite` 的候选，会在临时 worktree 调 `rsi_eval.py promote`（dry-run）作 L4/L5 判据；候选也可提供 `test_command` 做确定性行为测试 |
+| 这个候选能不能写进 `main`？ | **只能由 `learning_loop.py integrate`（授权 Windows 本机）** | 学习轮**禁止**用 `rsi_eval.py promote --apply` 直接改主 checkout 的 live SKILL.md；`promote --apply` 只保留给用户当场点名维护的独立单点场景。学习候选的写入一律走「DRAFTED → 独立 validate → APPROVED_TO_MERGE → integrate → DEPLOYED」 |
+
 
 ## 4. 新建评测集规范
 
