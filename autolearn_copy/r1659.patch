@@ -1,0 +1,167 @@
+From 6534c86c187ba0bec66a069887f1d6519a4db34c Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 21:12:31 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1659):=20=E5=B9=B3=E5=8F=B0=E4=BA=92?=
+ =?UTF-8?q?=E6=96=A5=E8=B7=AF=E7=94=B1=C2=B7=E5=BD=B1=E5=88=86=E8=BA=AB?=
+ =?UTF-8?q?=E5=8D=81=E4=BF=9D=E4=B8=80=C2=B7430=E6=A0=B7=E6=9C=AC=E8=83=9C?=
+ =?UTF-8?q?=E7=8E=87=E6=A6=9C=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../2026-12_p5.md"                            |   8 ++
+ ...54\350\203\234\347\216\207\346\246\234.md" | 112 ++++++++++++++++++
+ module-memory/KI/MEMORY.md                    |   3 +
+ 3 files changed, 123 insertions(+)
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_r1659_\346\212\226\351\237\263\345\233\276\346\226\207AIGCkiller_\345\271\263\345\217\260\344\272\222\346\226\245\350\267\257\347\224\261\344\270\216\345\275\261\345\210\206\350\272\253\345\215\201\344\277\235\344\270\200\344\270\216430\346\240\267\346\234\254\350\203\234\347\216\207\346\246\234.md"
+
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 8cf5fd4..1503d66 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -175,3 +175,11 @@
+ - 3 个新真独点（双键全库 0 命中）：①（PDI）Reliability Horizon（trend/equivalence/benefit 三命题、Polymarket 633 平衡面板、9 模型×3 档、Holm 全 p=.1494→SKIP；Kalshi 正例→RECALIBRATE；111 后事件 Δlog −.093；Platt/Beta 救不了；大缺陷检出 91.7% vs 小效应 23.4%）；②（TI）CertID（ID sound-complete 证书+SCM 数值判分，1,200 实例/600 平衡；Acc .983–.998 而 false-claim 差 17 倍，GPT-5.5 3/300，裸 verdict 25 字、问理由 883/883 点名阻断，68% 假声明删双向边后变对）；③（DI）LLM 决策分析边界（Oil Wildcatter；`reasoning: str` 首字段修 schema；κ=1.26×10⁴ 病态反演只能移出模型；程序 82% vs 直接 39%；vibecoding 71%；代码仍双扣 $7k/PPV 当 sensitivity/沉没成本当相关；模型定规范+代码算+独立检查）。
+ - 落盘：`meta/pdi-forecasting` 1.83.0→1.84.0、`meta/ti-critical-reasoning` 2.30.0→2.31.0、`meta/di-decision-tradeoff` 1.61.0→1.62.0；3 refs + 3 KB + 3 模块记忆各3条 + 三根表 + 留痕。
+ - 判重：`Reliability Horizon`/`2612.37000`/`CertID`/`2610.03519`/`Oil Wildcatter`/`2612.06327` 均 0；相邻分工=r1563C 滚动原点、r1653A Balke–Pearl、r1647B Pandora/r1653B Prophet。
++
++## 2026-12-27 r1659 抖音图文→AIGCkiller：双平台互斥规则隔离路由 / 影分身十保一收割 / 430 样本胜率榜与风险乘数（豆包）
++
++- 轮转：r1658 已由自动轮提交（`8eccb33`）；本轮为抖音投喂增量轮（非 13 模块轮转）；写前 HEAD `8eccb33`，工作区干净。
++- 题源：抖音图文短链 https://v.douyin.com/dkKc7KwX8hY/（【轻松河马】《为饱受AI率折磨的大学生做一个工具》）→ note 7723188480994840698，正文点名 Skill 链接 https://github.com/FuChuanPro/AIGCkiller （42★，MIT，HEAD `836cdc0e`，2026-12-25）；GitHub 同类 6 查询 30 仓去重，库内仅 2 仓已提。
++- 3 个新真独点（全库 0 命中）：①（KI）互斥规则隔离路由：总控路由 + 平台分支 SUBSKILL 按需加载 + 总控写冲突对（维普禁设问 11.6% vs 知网规则 19 用问题式拆解），严禁混用；②（KI）影分身十保一：10 变体一次送检 <0.78 两两相似度硬门 → 报告色块 ≥95% 全黑才 PASS_FULL 收割 → 清标黄批注出终稿 + style_winrates；③（KI）430 样本胜率榜（V03 60.5% 主力 / V09·V10·V08 <15% 淘汰）+ 修辞角色风险乘数（×0.64–0.89）+ 6 项量化特征 + 跨段合窗 315 字。
++- 判非：harnesses 客户端适配 5 份 / 写回与解析脚本实现 / 知网 25 条规则与 24 组例句逐条内容 不取；逐句教学与持续学习模式、24 项清单细阈值 列备选；API/商业类同类仓判非。
++- 落盘：`module-memory/KI/MEMORY.md` 3 条（r1659A/B/C）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1659_抖音图文AIGCkiller_平台互斥路由与影分身十保一与430样本胜率榜.md`；证据 `r1659_sources/`。
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1659_\346\212\226\351\237\263\345\233\276\346\226\207AIGCkiller_\345\271\263\345\217\260\344\272\222\346\226\245\350\267\257\347\224\261\344\270\216\345\275\261\345\210\206\350\272\253\345\215\201\344\277\235\344\270\200\344\270\216430\346\240\267\346\234\254\350\203\234\347\216\207\346\246\234.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1659_\346\212\226\351\237\263\345\233\276\346\226\207AIGCkiller_\345\271\263\345\217\260\344\272\222\346\226\245\350\267\257\347\224\261\344\270\216\345\275\261\345\210\206\350\272\253\345\215\201\344\277\235\344\270\200\344\270\216430\346\240\267\346\234\254\350\203\234\347\216\207\346\246\234.md"
+new file mode 100644
+index 0000000..55263ef
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1659_\346\212\226\351\237\263\345\233\276\346\226\207AIGCkiller_\345\271\263\345\217\260\344\272\222\346\226\245\350\267\257\347\224\261\344\270\216\345\275\261\345\210\206\350\272\253\345\215\201\344\277\235\344\270\200\344\270\216430\346\240\267\346\234\254\350\203\234\347\216\207\346\246\234.md"
+@@ -0,0 +1,112 @@
++# r1659 学习留痕：抖音图文（轻松河马）→ GitHub `FuChuanPro/AIGCkiller`（42★，MIT，2026-12-25）—— 双平台互斥规则隔离路由 / 影分身十保一收割 / 430 样本胜率榜与风险乘数
++
++- 时间：2026-12-27（Asia/Shanghai），轮次 **r1659**（用户投喂抖音图文短链；按「老规矩」＋「只要 skill，不要客户端那些」执行）
++- 题源：抖音图文短链 `https://v.douyin.com/dkKc7KwX8hY/` → note `7723188480994840698`（【轻松河马】《为饱受AI率折磨的大学生做一个工具。这个Skill转为知网维普AIGC检测而生…》），正文点名 Skill 链接 `https://github.com/FuChuanPro/AIGCkiller`，推荐「影分身方案」并致谢 @厄加特特（其指令库内 `writing/aigc-reduce/README.md` L236、`writing/supply-chain-thesis-master/SKILL.md` L101 已提）
++- 判重前置：`AIGCkiller` / `FuChuanPro` / `影分身` / `十保一` / `极致单项` 全库 0；库内已有 `writing/academic-deai-polish`（2.3.0，知网/维普/万方降 AI 主入口）、`writing/aigc-reduce`、`writing/academic-humanizer-zh` 等中文降 AI 技能 → 本轮只取「skill 写法 / 质量门禁 / 工作法」侧增量
++- 实拉（2026-12-27）：`curl` 解短链 → `web_fetch` iesdouyin 分享页 & douyin note 页得图文正文；GitHub 搜索 6 查询（知网 AIGC 降重 / 维普 AIGC 降重 / 影分身 降重 / 论文 AIGC 降重 skill / AIGC 检测 论文 skill / 论文 降AI率）→ 30 仓去重，库内命中 2（`zczjyq/de-AIGC-skill` 6 处、`houlaisan/deai-academic-zh` 1 处）；仓库页内嵌 JSON 取元数据；`git clone --depth 1` → `/tmp/aigck`（19 文件 / 12 md，单提交 `836cdc0e`）
++- 批前基线：`HEAD=8eccb33`（learn(r1658)，自动轮已提交），工作区干净；下一轮号 **r1659**
++
++## 一、实拉证据（2026-12-27，git clone + 仓库页内嵌 JSON + GitHub 搜索 HTML）
++
++| # | 仓库 | 星级 | forks | created | 许可 | HEAD | 处置 |
++|---|---|---:|---:|---|---|---|---|---|
++| 01 | `FuChuanPro/AIGCkiller` | 42 | 7 | 2026-12-25 | MIT | `836cdc0e` · 2026-12-25 | 取 3 独点 → r1659A/B/C |
++| 02 | `BigDan947/aigcdrop-rewrite` | 308 | — | — | — | 未克隆 | 同类备选（未入仓） |
++| 03 | `Stars-OC/thesis-creator` | 253 | — | — | — | 未克隆 | 论文写作全流程，非专攻 → 备选 |
++| 04 | `free-revalution/AIGC-Detector-Pro` | 179 | — | — | — | 未克隆 | 同类备选 |
++| 05 | `yiqixinxi/aigc-api` | 139 | — | — | — | 未克隆 | API 服务 → 判非 |
++| 06 | `86maid/fuck-aigc` | 96 | — | — | — | 未克隆 | 同类备选 |
++| 07 | `qingshanliuci/cnki-aigc---skill` | 80 | — | — | — | 未克隆 | 同类 Claude Skill → 备选 |
++| 08 | `houlaisan/deai-academic-zh` | 77 | — | — | — | 未克隆 | 库内已提 1 处 → 不重学 |
++| 09 | `damai88/xiaonuli` | 34 | — | — | — | 未克隆 | 商业授权版系统 → 判非 |
++| 10 | `khusdasz-cmd/aigc-dedup-tool` | 24 | — | — | — | 未克隆 | 同类备选 |
++
++**关键文件（均在本轮副本 `r1659_sources/`，sha256 前 12 位）**
++
++| 文件 | 字节 | sha256→12 | 用于 |
++|---|---:|---|---|
++| `aigck_SKILL.md`（`SKILL.md`） | 7,849 | `c9354846430a` | r1659A L17–30 / r1659B L38–42 / L76–79 / L54 / L63 / L84 |
++| `aigck_platforms_cqvip_SUBSKILL.md`（`platforms/cqvip/SUBSKILL.md`） | 4,639 | `12f0b73fdec8` | r1659C L9–11 / L14–18 / L21–29 / L31–43；r1659A L1–3 |
++| `aigck_platforms_cnki_SUBSKILL.md`（`platforms/cnki/SUBSKILL.md`） | 14,355 | `51d8a702212f` | r1659A L14 / L68–69；L73 24 项清单 |
++| `aigck_platforms_cnki_clone_matrix.md`（`platforms/cnki/clone_matrix.md`） | 6,461 | `a1b2abbe6851` | r1659B L20（10 变体与 <0.78） |
++| `aigck_platforms_cqvip_clone_matrix.md`（`platforms/cqvip/clone_matrix.md`） | 3,707 | `e6c2bfbd4ed2` | r1659B L12（C01–C10 与 <0.78） |
++| `aigck_validate_rewrites.py`（`scripts/validate_rewrites.py`） | 8,502 | `70918be938bd` | r1659B L121 / L140 / L155；r1659C 佐证 L20–46 |
++| `aigck_harvest_winners.py`（`scripts/harvest_winners.py`） | 11,132 | `78dc35a6ce78` | r1659B L223–250 |
++| `aigck_README.md`（`README.md`） | 20,532 | `dfb2ac8dabb8` | r1659B L40–51 / L81 |
++| `repo_meta_aigckiller.json` | 1,414 | `2037845b83b3` | 元数据 + 同类搜索汇总 |
++| `sources_sha256.txt` | 467 | `847ebbc3452e` | 校验清单 |
++
++**实跑说明**：纯文档证据；未运行仓库任何脚本（`validate_rewrites.py` / `harvest_winners.py` 只读源码判阈值）→ 不虚报实跑结果；行号均对 `r1659_sources/` 内副本。
++
++## 二、三个新真独点
++
++### r1659A（KI）互斥规则隔离路由：同一任务两套规则互相打架 → 不折中，拆平台分支子技能 + 总控路由表 + 冲突清单写进总控
++
++- **来源**：`aigck_SKILL.md` L17–30；`aigck_platforms_cqvip_SUBSKILL.md` L1–3；`aigck_platforms_cnki_SUBSKILL.md` L3。
++- **① 架构**：L17「本技能采用……**“总控路由 + 检测平台分支子技能按需加载 + 公共 Word/报告引擎 + 多平台 Harness 适配”渐进式披露架构**」。总控 SKILL.md（7.8KB）只放路由表、双模式、4 步 SOP 与红线；平台规则在 `platforms/cqvip/SUBSKILL.md`（4.6KB）与 `platforms/cnki/SUBSKILL.md`（14.4KB）按需加载，公共引擎脚本共用。
++- **② 强制先路由、严禁混用**：L19「收到用户的论文与检测报告后，**首先判定目标检测平台并读取对应分支的 SUBSKILL.md**」；路由表每行给「平台标识（`--platform`）/ 适用检测系统 / 核心规则与实证底座 / 分支入口」；L21–22「不同检测平台的底层算法差异极大，**严禁混用平台规则**——必须先路由到对应平台分支，再按所选模式执行」。
++- **③ 冲突清单写进总控（关键防踩坑提醒，L30）**：「维普分支与知网分支有**实质性规则冲突**（例如：维普 430 样本实测表明设问句仅 11.6% 通关故**严禁使用**，而知网分支规则 19 将“制度条款问题式连问拆解”列为核心利器；维普偏好极简短陈述句，知网规则 3 要求正文完整句子原则上由 2–3 个关联短分句构成并**严禁落单句**）。因此**务必按目标平台严格隔离执行**。」——把互斥示例直接摆出来，防后来者「取折中」合成一份。
++- **④ 总控只留共用件**：双模式（极致单项 / 极致影分身）与 Harvest 全平台通用（L34–42）；未指明模式时「简洁询问或依上下文推荐」（L36）；SOP 四步：解析报告锁标红 → 加载分支规则与矩阵 → 改写并强校验 → 收割（L48–80）。知网分支另有模式 B/C（L44）。
++- **判重**：`SUBSKILL` 0 / `平台分支` 0 / `严禁混用` 1（非此语境）；`渐进式披露` 41、`子技能` 31、`路由表` 66 均为通用词。独有 = 「同一任务存在**已实测互斥**的两套规则时：拆兄弟子技能、总控只做路由、把冲突对与证据写进总控提醒、执行层严禁混用」的完整写法示范（带两个具体互斥样例）。
++- **提升层**：可复用 Skill（技能架构写法）　**触发词**：Platform Branch Router、严禁混用平台规则、冲突隔离、总控路由、SUBSKILL 按需加载
++
++### r1659B（KI）影分身十保一（10 变体一次送检 → 报告色块收割）：0.78 两两相似度硬门 + 黑占比 ≥0.95 才算全黑通关 + 原生批注不计正文字数
++
++- **来源**：`aigck_SKILL.md` L38–42 / L76–79；`aigck_README.md` L40–51；`aigck_platforms_cqvip_clone_matrix.md` L12；`aigck_platforms_cnki_clone_matrix.md` L20；`aigck_validate_rewrites.py` L121 / L140 / L155；`aigck_harvest_winners.py` L223–250；`aigck_platforms_cqvip_SUBSKILL.md` L11。
++- **① Mode 2 极致影分身**：在「极致单项」合规底座上，为每处标红段落一次生成 **10 个句法/视角截然不同的候选**（知网 `K01–K10`、维普 `C01–C10`，各带风格标签与适用章节），原位插入测试稿：**统一标黄 + 原生 OOXML Word 批注编号与风格标签**；整份文档**只送检一次**；「同时原生 Word 批注**不计入正文字数**，兼容 Microsoft Word、WPS 与 LibreOffice」（README L51）。超字数上限自动拆卷 `--split-max-chars 95000`（README L81）。
++- **② 0.78 两两相似度硬门**：clone_matrix L12「全部 10 版共享极致单项底座……**两两相似度严格 `< 0.78`**」；`validate_rewrites.py` L121 `--max-pair-sim` 默认 0.78，L155 用 `difflib.SequenceMatcher(None, texts[i], texts[j]).ratio()` 遍历所有 pair，`sim >= 0.78` 直接报 error；L140 要求每段恰好 10 版且每版含 `style`/`text`；校验退出码必须为 0 才写入 Word（SKILL L63）。
++- **③ 收割判定与自适应**：`harvest_winners.py` L223 `verdict = "PASS_FULL" if b_pct >= 0.95 else ("PASS_PARTIAL" if b_pct >= 0.5 else ("MEDIUM" if m_pct >= 0.5 else "RED"))`；L227–230 有 `PASS_FULL` 按 `prio` 取首个 → `CLEARED`；没有就取得分最高者 → `STUBBORN` 并记 `best_clone`；L239 记 `full_pass_clones`；L250 汇总 `style_winrates`（每风格 FULL_BLACK 次数）供下轮调权重。`cqvip/SUBSKILL.md` L11「只认定**整段黑色占比 ≥ 95%** 的『全黑通关版』；若标红落在两个相邻候选版本交界处，需谨慎排除」。收割后一键清除所有标黄与批注 → 干净终稿 `.docx` + 残余顽固段清单（SKILL L42）。
++- **④ 模式收口**：SKILL L38–42 把「Mode 1 极致单项 / Mode 2 极致影分身 / Harvest 十保一自动收割」列成表，给适用场景与交付形态；并明示「若选模式二且标红多，插入 10 倍候选段后总字数可能超平台单次上限」→ 拆卷。
++- **判重**：`影分身` / `十保一` / `标黄` 全库 0；`全黑` 4（非此语境）；`两两相似度` 2（`aigc-reduce` 的批量同质化自检，无 0.78 硬阈值、无送检收割）；`0.78` 25 文件为其他阈值语境。独有 = 「**一变十、单次送检、按官方报告色块逐段选赢家**」的完整闭环 + 0.78 相似度硬门 + ≥0.95 全黑判定 + 批注/标黄不占字数 + 收割出风格胜率。
++- **提升层**：工作流（候选并行 × 单次权威检测择优）／质量门禁　**触发词**：影分身、十保一、极致单项、全黑通关、max-pair-sim、0.78、PASS_FULL、STUBBORN、Harvest、style_winrates
++
++### r1659C（KI）430 样本胜率榜 + 修辞角色风险乘数 + 6 项量化特征 + 跨段合窗：用真实检测样本给「风格」排胜率并淘汰掉末三名
++
++- **来源**：`aigck_platforms_cqvip_SUBSKILL.md` L9–11 / L14–18 / L21–29 / L31–43。
++- **① 跨段合窗**：L10「维普并非按自然段独立打分，而是按 **约 300–550 字（中位数 315 字）** 把相邻较短段落打包进同一检测窗口统一定性（66 个窗口中有 15 个包含 2 个自然段）」→ L11 由此得出收割只认「整段黑色 ≥ 95%」且「标红落在两个相邻候选版本交界处要谨慎排除」。
++- **② 修辞角色风险乘数**（`final_risk / ai_prob`）：L14–18 —— 因果推断/解释判断 **×0.89**（问题及原因分析、结论，最难降）、建议 **×0.80**、结果描述 **×0.71**、背景陈述 **×0.64**（摘要、理论概述易降）→ 按章节角色分配攻坚预算。
++- **③ 通过段 vs 标红段 6 项量化特征**（`prob<0.46` vs `prob>0.80`，L21–29）：破折号 **0.00 vs 0.21**（全量严禁 `——`/`—`）；冒号 **0.14 vs 0.45（3.2×）**（拆「总起：分述」骨架）；咨询黑话与修辞词 **1.00 vs 3.14（3.1×）**；双引号自造概念词 **0.68 vs 1.55（2.3×）**（专名除外）；分号并列 **0.29 vs 0.62（2.1×）**；平均句长 **50.6 vs 66.7** / 逗号数 **1.55 vs 2.19** → 硬规范「单句 20–48 字、每句 1–2 个逗号」。
++- **④ 430 样本影分身胜率排行榜（淘汰与升级依据，L31–43）**：🥇 V03 本科生朴素直叙 **60.5%（26/43）** 绝对主力；🥈 V04 现场现象倒推 **46.5%（20/43）**；🥉 V01 / V02 / V07 **34.9%（15/43）**；6 V05 25.6%；7 V06 20.9%；❌ V09 电报体 **14.0%**、V10 设问/反问 **11.6%**、V08 条件-操作公文腔 **9.3%** → **彻底淘汰**。淘汰结果同步成 validator 禁用规则：`BANNED_CQVIP` 列 `首先/其次/再次/再者/值得一提的是/其一/其二/一方面/另一方面/研究者/——`（validate L20–30），`？` 与咨询黑话（JARGON_CQVIP）硬拦（L36–41 / L98–107）。
++- **判重**：`跨段合窗` 0 / `风险乘数` 0 / `修辞角色` 0 / `胜率排行` 0；相邻 `writing/academic-deai-polish/SKILL.md` L26「200—500 字段落窗口」+ 句长/逗句比等通用特征（重叠 ~30%），但无「按修辞角色乘数」「按 430 样本胜率淘汰风格」的定量表。独有 = 把检测平台的语言偏好转成**可淘汰的胜率榜**（低胜率直接变禁用清单）+ 修辞角色风险乘数 + 6 项量化对照 + 跨段合窗对收割判定的影响。
++- **提升层**：领域规则证据（KI）／质量门禁　**触发词**：跨段合窗、风险乘数、final_risk、430 样本、胜率排行榜、V03 朴素直叙、V10 设问 11.6%、全黑通关率
++
++## 三、判非与不落
++
++| 对象 | 判非理由 | 处置 |
++|---|---|---|
++| `harnesses/` 5 份适配（antigravity_setup / dsh_setup / chatgpt_setup / doubao_cnki / doubao_cqvip） | 客户端/平台适配说明，按「**只要 skill，不要客户端那些**」 | 不取 |
++| `scripts/apply_to_docx.py` / `extract_report_red.py` 实现细节（OOXML 写回、报告解析） | 工程实现；只引用 validate/harvest 的判定阈值作质量门禁证据 | 不取实现 |
++| 知网 25 条核心规则、24 组作业成本法对比例句（`samples_abc_costing.md` 16.7KB）、24 项交付前清单的逐条内容 | 领域脚本内容；库内 `writing/academic-deai-polish` / `aigc-reduce` 已覆盖同类方法论 | 不逐条落；仅取结构与门禁（A/B/C） |
++| `逐句教学模式 B` / `对比例句库持续学习模式 C`（cnki SUBKILL L68–69、`学习边界` L14） | 小众人机共写规则法，价值中等；同源仅 2 段 | 备选（下轮候选） |
++| `24 项交付前强制检查清单` + `validate_rewrites.py` 其余硬门（<18 字无分句落单句、≥6 逗号或 >165 字长句、其/它/该 ≥5 次、长度 <35、引文 `[n]` 多重集合完全一致、关键数字集合） | 与库内 `academic-deai-polish` 的 `--diff-check` 保真/语体门禁重叠 ~50%，细分阈值穿插在 B/C | 备选 |
++| 同类搜索里 28 个未入仓仓库（`aigcdrop-rewrite` 308★ / `thesis-creator` 253★ / `AIGC-Detector-Pro` 179★ 等）与 2 个 API/商业系统（`aigc-api` 139★ / `xiaonuli` 34★） | 仅据搜索摘要，未克隆；本轮只取一源 | API/商业判非，其余备选 |
++| 抖音图文宣传语（"多查一次容错多十倍"、43.58%→17.34% 前后报告截图） | 用户自述/自报，无第三方可核证据 | 只作题源，不作证据 |
++
++## 四、落地建议（四列）
++
++| 轮 | 文件（建议落点） | 版本（建议） | 独有点 |
++|---|---|---|---|
++| r1659 | `engineering/wb-skill-authoring`（KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1659A 互斥规则隔离路由（冲突子技能化 + 总控冲突清单） |
++| r1659 | `writing/academic-deai-polish`（KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1659B 影分身十保一（0.78 相似度门 + 0.95 全黑收割 + 批注不计字数） |
++| r1659 | `writing/academic-deai-polish`（KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1659C 430 样本胜率榜 + 修辞角色风险乘数 + 6 项量化特征 |
++
++## 五、本轮落地（已执行）
++
++| 动作 | 落点 | 结果 |
++|---|---|---|
++| KI 模块记忆 3 条 | `module-memory/KI/MEMORY.md` | 追加 r1659A、r1659B、r1659C（云主机仅仓库镜像，D 盘真身待本地同步） |
++| 留痕 | 本文件 | 新建 |
++| 变更记录 | `_toc/变更记录/2026-12_p5.md` | 追加 r1659 条目 |
++| 证据副本 | `~/Doubao/chats/auto-learn/r1659_sources/` | 8 文档 + repo_meta + `sources_sha256.txt` |
++| 不落地 | 未装任何工具，未改任何 SKILL.md 正文（只写 module-memory + 留痕 + 变更记录） | 按 §十 第 7 条 |
++
++## 六、收尾合规校验（实跑输出）
++
++| 机检 | 结果 |
++|---|---|
++| `python3 _tools/skill_gap_audit.py` | 通过：126 个 SKILL.md，硬缺口 0 · 软告警 0（frontmatter / name / description / 本地引用 / 重复标题 / KB 同步） |
++| `python3 _tools/module_classify.py --check` | `[OK]` 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md |
++| `python3 _tools/verify_skill_index.py` | 全部通过：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径 |
++| `python3 _tools/two_layer_audit.py` | 两层索引机检（全量）：扫描 7185 个 md · 已拆自洽 53 · HARD 0 · WARN 0 |
++
++连带改动声明：仅改 `module-memory/KI/MEMORY.md`、`_toc/变更记录/2026-12_p5.md`（仅本轮 hunk）+ 新建本留痕，共 3 文件；未改任何技能正文；云主机只 commit，push 由本地 Windows 端处理。
+\ No newline at end of file
+diff --git a/module-memory/KI/MEMORY.md b/module-memory/KI/MEMORY.md
+index 91029d1..e2c17cd 100644
+--- a/module-memory/KI/MEMORY.md
++++ b/module-memory/KI/MEMORY.md
+@@ -181,3 +181,6 @@
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1652A）｜证据优先调查六条（craft_skill.md sha 759241fc4341 L56–70）：claim 三档 observed（字节/抓包直出）/derived（算出来：CFG、call graph）/inferred（判断：命名、意图）须标档；每条 claim 挂 evidence id（ev_…）——没 id 只能当 hypothesis；absence is not proof（没搜到只覆盖搜过的范围，要报搜索边界+工具报的 coverage，未决记 unknown）；predict then verify（先写预期，不符就改假设，不许事后圆）；summary first then page（大结果=summary+evidence id，按 offset/limit 要，已成功/被拒的同一调用不重复）；format-aware not filename-aware（让 parser 认文件）；有源码就别逆向先读源码；用户说「我的 app」没点名就问、不拿示例文件猜｜与 r1276A（事实图+探索图）重叠约 20%、r1454C（预测-结果记录）约 10%｜证据：craft_skill.md L10–13/L56–70/L84；落 §r1652 独点1
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1654A）｜CLI 型技能正文「失败面五件」（obsidian-skills 4 个工具型 SKILL.md：obs_defuddle 03f6b519e691 L10 / obs_knap 3245ee279c79 L10–22 / obs_obsidian-cli d7220e973427 L12–20 / obs_obsidian-headless 4d940d53788b L10·L16）：①前置探活 Check availability with X --help，缺→说明依赖+安装办法；②缺依赖话术=依赖名+最低版本+安装命令（+npx 备用）：Node.js 20+→npm i -g knap 或 npx knap；Node.js 22+→npm i -g obsidian-headless；③防同名错包：obsidian 命令随 Obsidian 安装器，别装无关 npm 包 obsidian-cli；④退出码 0 也会失败：CLI exits with status 0 even when a command fails→read its output before reporting success，失败以 Error: 开头、&& 不停；WSL 用 Obsidian.com 非 .exe；文本当字面参数不拼 shell；⑤能力边界→兄弟技能路由：ob 只 sync/publish，读写笔记直接改文件走 obsidian-markdown，控桌面 app 走 obsidian-cli；4 技能同句「工具不可用或报错时不得宣称成功」｜与 r1092C「没跑完不得写通过」约 25%、「退出码 0」51 文件约 20%；exits with status 0 / Obsidian.com / npx 回落全库 0｜证据：obs_*_SKILL.md 见 r1654 留痕 §一；落 §r1654 独点1
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1657A）｜知识镜像逆过滤 Inverse Knowledge Filter（mwg_project-discipline-guides_SKILL.md sha 2d1cfa6dc38d L16–20/L35/L40–46/L49/L56–59/L61–65）：①先让 Gemini/Claude/Codex 三模型各出一份常识 mirror，取 exact mathematical intersection 成统一 Redundancy Mirror（L35）；②严格 A−B 仅当被 mirror 完整覆盖才删 + No Subjective Self-Attestation「不许凭自己『我知道』删，不在 mirror 里就留在 Target」（L40–41）；③一条 bullet 含多规则须 split/dissect 只删冗余，显式保留 differential knowledge 三类：反 AI 偏见规则 / 多个有效选项里选定的约定 / 模型知道但默认不写的进阶性能·安全启发（L42–46）；④范围锁死只减不增，不许加新规则（L49）；⑤双检：Contrast Check（新 guide 的规则不得出现在 mirror 里）+ Preservation Check（项目特有规则、行为导向、Object.groupBy 这类高级 API 没被误删，L56–59）；原则 Delete Redundancies / Preserve Signal / Context Efficiency（L63–65）｜判重：Knowledge Mirror / Redundancy Mirror / Inverse Knowledge / Differential Knowledge / common knowledge 全库 0；相邻 r1065A「模型默认会做的别写进 skill」重叠 ~25–30%｜证据：mwg_project-discipline-guides_SKILL.md sha 2d1cfa6dc38d L16–65；落 §r1657 独点A
++- ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1659A）｜互斥规则隔离路由（aigck_SKILL.md sha c9354846430a L17–30）：同一任务存在两套已实测互斥的规则时不折中、不合并 → ①「总控路由 + 平台分支子技能按需加载 + 公共引擎」：总控 SKILL.md 7.8KB 只放路由表/模式/SOP/红线，平台规则放 platforms/<p>/SUBSKILL.md（4.6 / 14.4KB）按需加载（L17–19）；②路由表每行=平台标识 --platform / 适用检测系统 / 核心规则与实证底座 / 分支入口；「严禁混用平台规则——必须先路由到对应平台分支再按所选模式执行」（L21–22）；③把冲突对写进总控「关键防踩坑提醒」：维普 430 样本设问句 11.6% 通关→严禁使用 vs 知网规则 19 把问题式连问拆解列核心利器；维普偏好极简短陈述句 vs 知网规则 3 要 2–3 关联短分句严禁落单句（L30）；④总控只留共用件（双模式 + Harvest），未指明模式时简洁询问或依上下文推荐（L34–42）｜判重：SUBSKILL / 平台分支 0，严禁混用 1 非此语境；渐进式披露 41 / 子技能 31 / 路由表 66 均通用词｜证据：aigck_SKILL.md sha c9354846430a L17–30、aigck_platforms_cqvip_SUBSKILL.md sha 12f0b73fdec8 L1–3；落 §r1659 独点A
++- ｜2026-12-27｜writing/academic-deai-polish v2.3.0（r1659B）｜影分身十保一（aigck_SKILL.md sha c9354846430a L38–42/L76–79、aigck_README.md sha dfb2ac8dabb8 L40–51、aigck_validate_rewrites.py sha 70918be938bd L121/L140/L155、aigck_harvest_winners.py sha 78dc35a6ce78 L223–250）：①Mode 2 为每处标红一次生成 10 个句法/视角不同的候选（知网 K01–K10 / 维普 C01–C10，各带风格标签），全部立在极致单项合规底座上，原位插 Word 统一标黄 + 原生 OOXML 批注编号；整份只送检一次；原生批注不计入正文字数；超字数 --split-max-chars 95000 自动拆卷；②0.78 两两相似度硬门：--max-pair-sim 默认 0.78，difflib.SequenceMatcher 全 pair 遍历，>=0.78 报错；每段必须恰好 10 版且含 style/text；校验退出码 0 才写 Word；③收割：harvest_winners.py 按 b_pct>=0.95→PASS_FULL / >=0.5→PASS_PARTIAL / m_pct>=0.5→MEDIUM / else RED；有 PASS_FULL 按 prio 取首→CLEARED，否则最高分→STUBBORN 并记 best_clone；汇总 style_winrates（每风格 FULL_BLACK 次数）；维普口径「只认整段黑色占比≥95% 全黑通关版；标红落在两相邻候选交界处谨慎排除」（cqvip SUBSKILL L11）；清标黄批注 → 干净终稿 + 残余顽固段清单｜判重：影分身/十保一/标黄 全库 0；全黑 4 非此语境；两两相似度 2 是 aigc-reduce 同质化自检（无 0.78 硬阈值/无收割）｜证据：aigck_SKILL.md sha c9354846430a L38–42、aigck_harvest_winners.py sha 78dc35a6ce78 L223–250；落 §r1659 独点B
++- ｜2026-12-27｜writing/academic-deai-polish v2.3.0（r1659C）｜430 样本胜率榜 + 修辞角色风险乘数 + 6 项量化特征 + 跨段合窗（aigck_platforms_cqvip_SUBSKILL.md sha 12f0b73fdec8 L9–11/L14–18/L21–29/L31–43）：①跨段合窗：维普按约 300–550 字（中位数 315）打包相邻短段进同一检测窗口（66 窗中 15 含 2 自然段）→ 收割只认整段黑色≥95%，候选交界处标红谨慎排除；②修辞角色风险乘数 final_risk/ai_prob：因果推断/解释判断 ×0.89、建议 ×0.80、结果描述 ×0.71、背景陈述 ×0.64 → 按章节角色分配攻坚预算；③通过段 prob<0.46 vs 标红段 prob>0.80 六项：破折号 0.00 vs 0.21（全量严禁）、冒号 0.14 vs 0.45（3.2×）、咨询黑话 1.00 vs 3.14（3.1×）、双引号自造概念 0.68 vs 1.55（2.3×）、分号 0.29 vs 0.62（2.1×）、平均句长 50.6 vs 66.7 / 逗号 1.55 vs 2.19 → 单句 20–48 字、每句 1–2 逗号；④430 样本胜率榜：V03 朴素直叙 60.5%（26/43）主力、V04 现象倒推 46.5%、V01/V02/V07 34.9%、V05 25.6%、V06 20.9%；V09 电报体 14.0% / V10 设问 11.6% / V08 公文腔 9.3% 彻底淘汰并落入 validator 禁用规则（BANNED_CQVIP 含 首先/其次/值得一提的是/研究者/—— 等，JARGON_CQVIP，`？` 硬拦）｜判重：跨段合窗 / 风险乘数 / 修辞角色 / 胜率排行 全库 0；相邻 academic-deai-polish L26「200—500 字段落窗口」+句长/逗句比（重叠 ~30%），无乘数与胜率淘汰表｜证据：aigck_platforms_cqvip_SUBSKILL.md sha 12f0b73fdec8 L9–43、aigck_validate_rewrites.py sha 70918be938bd L20–46；落 §r1659 独点C
+-- 
+2.34.1
+

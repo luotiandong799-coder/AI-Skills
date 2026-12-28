@@ -1,0 +1,570 @@
+From f189b5f63cbb36016a737047826cd2015cc00033 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 06:54:51 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1637):=20Lord=E6=82=96=E8=AE=BA=E3=80=81?=
+ =?UTF-8?q?z-curve=E4=B8=8E=E6=83=85=E7=BB=AA=E6=B6=88=E9=80=80=E5=81=8F?=
+ =?UTF-8?q?=E5=B7=AE=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  10 +-
+ engineering/vi-fact-verification/SKILL.md     |  14 +--
+ .../references/knowledge-base.md              |   1 +
+ ...57\351\207\215\345\244\215\347\216\207.md" |  46 ++++++++
+ ...10\351\200\200\345\201\217\345\267\256.md" | 100 ++++++++++++++++++
+ meta/mi-memory/SKILL.md                       |  14 +--
+ meta/mi-memory/references/knowledge-base.md   |   1 +
+ ...45\201\217\345\267\256FadingAffectBias.md" |  41 +++++++
+ meta/ti-critical-reasoning/SKILL.md           |  14 +--
+ .../references/knowledge-base.md              |   1 +
+ ...\210\206\346\225\260\344\270\216ANCOVA.md" |  47 ++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/MI/MEMORY.md                    |   3 +
+ module-memory/TI/MEMORY.md                    |   3 +
+ module-memory/VI/MEMORY.md                    |   3 +
+ 16 files changed, 281 insertions(+), 29 deletions(-)
+ create mode 100644 "engineering/vi-fact-verification/references/r1637B_zcurve\346\234\237\346\234\233\345\217\221\347\216\260\347\216\207\344\270\216\345\217\257\351\207\215\345\244\215\347\216\207.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1637_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_Lord\346\202\226\350\256\272\344\270\216zcurve\344\270\216\346\203\205\347\273\252\346\266\210\351\200\200\345\201\217\345\267\256.md"
+ create mode 100644 "meta/mi-memory/references/r1637C_\346\203\205\347\273\252\346\266\210\351\200\200\345\201\217\345\267\256FadingAffectBias.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1637A_Lord\346\202\226\350\256\272\345\217\230\345\214\226\345\210\206\346\225\260\344\270\216ANCOVA.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 13a4dbb..98ea2d6 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -135,7 +135,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.85.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.86.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -162,7 +162,7 @@
+ | 1.55.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.15.0 | `meta/mi-memory/SKILL.md` |
++| 1.16.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+@@ -170,7 +170,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.23.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.24.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 01a34e9..c4e923c 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.94.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.85.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.94.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.86.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.55.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.15.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.68.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.23.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.55.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.16.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.68.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.24.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -95,7 +95,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.85.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.86.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -122,7 +122,7 @@
+ | 1.55.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.15.0 | `meta/mi-memory/SKILL.md` |
++| 1.16.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+@@ -130,7 +130,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.23.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.24.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git a/engineering/vi-fact-verification/SKILL.md b/engineering/vi-fact-verification/SKILL.md
+index 365d6e8..45557f5 100644
+--- a/engineering/vi-fact-verification/SKILL.md
++++ b/engineering/vi-fact-verification/SKILL.md
+@@ -3,7 +3,7 @@ name: vi-fact-verification
+ description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
+ module: VI
+ modules: VI,EI
+-version: 1.85.0
++version: 1.86.0
+ ---
+ 
+ # VI · 事实与结果验证（Verification Intelligence）
+@@ -470,11 +470,7 @@ version: 1.85.0
+ 
+ ## r1622A · HTMT 与 Fornell–Larcker（正文见 `kb/003.md`；零丢失，保留路由不掉链）
+ 
+-## r1624A · 本福特定律 Benford's Law：首位数字分布筛异常须三统计量并用，且只在自然生成、跨数量级数据上成立（VI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1624A_Benford定律.md`）
+-- 独点1：`P(d)=log10(1+1/d)`（1 占 30.1%→9 占 4.6%），尺度不变 + 多分布混合是来源（Hill 1995）；指派编号（电话/邮编/证件）、受限量表分、统一定价与审批限额附近不适用，硬测必误报；它只能筛「该查哪」，不能证造假
+-- 独点2：三统计量并用——卡方（df=8 / 首位两位 df=89）大 n 下超额功效；MAD（首位 <0.006 接近 / 0.006–0.012 可接受 / 0.012–0.015 临界 / >0.015 不符合；首位两位 0.0012/0.0018/0.0022）阈值系经验非推导，n<1000 完美样本也常被判不符合（<246 必判不符合）；逐位 Z 定位异常数字，n 不足时 MAD 阈值不可用（首位两位宜 ≥3000）
+-- 独点3：落地四步：先核适用前提与 n → 报卡方+MAD+逐位 Z → 按尖峰数字反查具体记录/做限额窗口检验 → 交实质核查；只看总 MAD 会漏局部造假（实测首位 MAD 可接受而首位两位 47 现尖峰），只看卡方会把正常大表判异常。与 §r1486A 数值闸门（存在性核验）分工：本条筛分布异常
+-- 来源标注（2026-12-26）：https://www.bls.gov/osmr/research-papers/2003/pdf/st030020.pdf；https://digitalcommons.calpoly.edu/cgi/viewcontent.cgi?article=1048&context=rgp_rsr；https://metricgate.com/docs/benfords-law；https://pmc.ncbi.nlm.nih.gov/articles/PMC8720889/；https://decodethefuture.org/en/benford-law-fraud-detection/；https://artwaste.land/strata/conformity-is-a-choice ｜ 判重五重锁全库 `Benford`/`本福德`/`本福特` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
++## r1624A · 本福特定律 Benford's Law（正文见 `references/r1624A_Benford定律.md`；零丢失，保留路由不掉链）
+ 
+ ## r1626A · 设定曲线与多元宇宙分析：结论稳健性要枚举全部合理设定并做曲线级联合推断，不是挑一个最有利模型（VI · 2026-12-26 实拉，≥5 独立域一手；全文 `references/r1626A_设定曲线与多元宇宙分析.md`）
+ - 独点1：Simonsohn–Simmons–Nelson (2020, Nat Hum Behav 4:1208–1214) 三步：①枚举理论上合理、统计有效、非冗余的设定（控制变量/样本/编码/模型族/子组）②按核心效应排序画设定曲线，下附码谱标出每个设定用的选择 ③对整条曲线做联合检验（sharp null=所有设定下 x 对 y 无效应）；Steegen 等 (2016) 多元宇宙分析专盯数据加工选择（剔除/变换/编码/组合/分箱）→ 数据宇宙→结果宇宙，标出最影响结论的选择
+@@ -493,3 +489,9 @@ version: 1.85.0
+ - 独点2：无统一 cutoff；FI 只测统计显著性稳定度，不是效应量/质量/临床重要性；Fisher 口径可使 FI=0，仅适合两臂 RCT+二分类结局（连续/校正需专门扩展）；低 FI≠应盲目加样本；FI≤失访只是启发性比较；后续 643 项 meta-research 中位 FI=12（IQR 3–28，FQ=0.015）
+ - 独点3：落地=先判适用性→重建 2×2→固定方向/双侧 Fisher/α=.05→FI 与 FQ 并同原始 p/效应量/95%CI/失访/偏倚风险一起报；结论只写“翻转 X 例会使 p 跨 .05”，不写试验无效/造假；agent 抽取字段缺失标 null，禁由 p 猜 FI
+ - 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC10263243/；https://clincalc.com/Stats/FragilityIndex.aspx；https://pure.uva.nl/ws/files/228262437/Chapter_3.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC11323352/；https://www.cambridge.org/core/journals/journal-of-laryngology-and-otology/article/fragility-index-how-robust-are-the-outcomes-of-head-and-neck-cancer-randomised-controlled-trials/24B604AE3EC52ED413960892403AF9AD ｜ 判重五重锁全库 `fragility index`/`脆性指数` 0 命中、GitHub 同类 94 仓、豆包自留地 0 落地
++
++## r1637B · z-curve：用显著 z 值分布估计期望发现率 EDR 与可重复率 ERR（VI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1637B_zcurve期望发现率与可重复率.md`）
++- 独点1：z-curve 对一组显著 z 值拟合“零效应+多功效”混合模型，估计 EDR（选择前所有检验平均功效）、ERR（选择后显著结果平均功效），并与 ODR（报告集合显著比例）对照；ODR≫EDR＝选择性报告/低功效信号；`zcurve()` 默认 EM，支持 KD2 密度/censored EM，相关结果用 `zcurve_clustered()`
++- 独点2：社会心理两样本 k=678/2,208：ODR=90%/89% 而 EDR=16%[5,32]%/14%[7,23]%；ERR=44%[35,52]%/51%[45,56]%，高于 OSC 实际复现 25%[13,37]%；EDR 低≠造假，不能给单篇下真假判决；不区分方向、假定统一 α、小集合不稳、模拟误差可达约 4 个百分点
++- 独点3：落地=先划集合与纳入排除→核足够多可转 z 显著结果（仅 1–2 篇不跑）→`zcurve(z, method="EM", bootstrap=1000)` 或聚类版→报 k/显著 n/ODR/EDR/ERR/Soric FDR/File Drawer R/95%CI/模型→结论只写集合层面，行动走预注册/全量报告/复现；与 §r1633B statcheck、§r1635B 脆性指数分工
++- 来源标注（2026-12-27）：https://fbartos.github.io/zcurve/；https://pure.uva.nl/ws/files/260102122/Galley_MP_2021_2720_Bartos-1.pdf；https://cran.r-project.org/web/packages/zcurve/zcurve.pdf；https://replicationindex.com/2020/01/10/z-curve-2-0/；https://raw.githubusercontent.com/FBartos/zcurve/master/README.md ｜ 判重双键全库 `z-curve`/`expected discovery rate` 0 命中；GitHub `FBartos/zcurve` 14★；豆包自留地 0 落地
+diff --git a/engineering/vi-fact-verification/references/knowledge-base.md b/engineering/vi-fact-verification/references/knowledge-base.md
+index 36d42c3..0a63deb 100644
+--- a/engineering/vi-fact-verification/references/knowledge-base.md
++++ b/engineering/vi-fact-verification/references/knowledge-base.md
+@@ -18,3 +18,4 @@
+ ## r1626A · 设定曲线与多元宇宙分析：结论稳健性要枚举全部合理设定并做曲线级联合推断（正文见 `references/r1626A_设定曲线与多元宇宙分析.md`；零丢失，保留路由不掉链）
+ ## r1633B · statcheck：APA 统计量—自由度—p 值复算成一致性筛查（正文见 `references/r1633B_statcheck统计报告一致性.md`；零丢失，保留路由不掉链）
+ ## r1635B · 脆性指数 Fragility Index：用事件翻转次数检验二分类 RCT 显著结果的稳健性（正文见 `references/r1635B_脆性指数FragilityIndex.md`；零丢失，保留路由不掉链）
++## r1637B · z-curve：用显著 z 值分布估计期望发现率 EDR 与可重复率 ERR（正文见 `references/r1637B_zcurve期望发现率与可重复率.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/vi-fact-verification/references/r1637B_zcurve\346\234\237\346\234\233\345\217\221\347\216\260\347\216\207\344\270\216\345\217\257\351\207\215\345\244\215\347\216\207.md" "b/engineering/vi-fact-verification/references/r1637B_zcurve\346\234\237\346\234\233\345\217\221\347\216\260\347\216\207\344\270\216\345\217\257\351\207\215\345\244\215\347\216\207.md"
+new file mode 100644
+index 0000000..78fa837
+--- /dev/null
++++ "b/engineering/vi-fact-verification/references/r1637B_zcurve\346\234\237\346\234\233\345\217\221\347\216\260\347\216\207\344\270\216\345\217\257\351\207\215\345\244\215\347\216\207.md"
+@@ -0,0 +1,46 @@
++# r1637B · z-curve：用显著 z 值分布估计期望发现率 EDR 与可重复率 ERR（VI · 2026-12-27 实拉）
++
++> 定位：一组论文/报告中大量 p<.05，不能只看显著比例；z-curve 把“显著 z 值”的分布拆成零效应与不同功效成分，估计所有做过的检验里预期显著比例 EDR、显著结果的平均功效 ERR，并与观察到的显著比例 ODR 对照，用来筛查选择性报告/低功效。
++> 相邻分工：r1633B statcheck 复算单篇统计量—自由度—p 一致性；r1635B 脆性指数测单个二分类 RCT 显著性稳健度；r1626A 设定曲线测分析选择敏感度；本条是文献集合层面的选择偏倚/可重复性估计。
++
++## 一、怎么算
++
++- **输入**：一组经显著性筛选后的 z 分数（`z=estimate/se`，或双侧 p 转 z），通常只纳入 p<.05（双侧 |z|>1.96）；不能把单个 p 值或单个研究当总体样本。
++- **模型**：把显著 z 值分布视为有限混合：零效应成分（标准正态在显著性阈值以上截断）+ 若干不同均值/功效成分；用 EM 或核密度拟合估计成分权重（Bartoš & Schimmack 2022；Brunner & Schimmack 2020）。
++- **三个核心量**：
++  - **ODR（Observed Discovery Rate）**：报告集合中显著结果占比，直接计数。
++  - **EDR（Expected Discovery Rate）**：选择显著性之前所有已做检验的平均功效——预期有多少比例会显著；它把没被报告的检验也纳入推断。
++  - **ERR（Expected Replication Rate）**：选择显著性之后显著结果的平均功效——预测“显著结果在同等样本/设计精确复现时再次显著”的比例。
++- **读法**：ODR 远高于 EDR ⇒ 报告集合被显著结果筛选过（文件抽屉/选择性报告/低功效）；`summary(... all=TRUE)` 还输出 Soric FDR、File Drawer R、Expected N、Missing N 与 95% CI。
++- **版本/实现**：`zcurve` R 包默认 `method="EM"`（z-curve 2.0）；`method="density"` 为 KD2 密度版；给 `z.lb/z.ub` 或 `p.lb/p.ub` 可拟合 censored EM（Schimmack & Bartoš 2023）；同研究/相关结果用 `zcurve_clustered()`（权重 `w` 会估“典型簇”的 ERR/EDR，聚类自助 `b` 保留簇内全部检验），不要当独立样本。
++- **参数**：`zcurve(z, method="EM", bootstrap=1000)`；`summary()` 默认 `ERR.adj=.03`、`EDR.adj=.05` 是按 95% CI 校准的，不要套到其他置信水平。
++
++## 二、实证数字与读法
++
++- Z-curve 2.0 论文的两个社会心理样本：Motyl 等（2017）编码 `k=678`；高 H-index 社会心理学家高被引文章 `k=2,208`（Bartoš & Schimmack 2022）。
++- 两样本 **ODR＝90% / 89%**，但 **EDR 仅 16% [5,32]% / 14% [7,23]%**；显著比例很高而选择前平均功效很低 ⇒ 大量不显著/低功效检验很可能没被报告，不能把“90% 都显著”当证据强。
++- 同一批样本 **ERR＝44% [35,52]% / 51% [45,56]%**，而 OSC 复制项目原结果实际显著复现率 **25% [13,37]%**；ERR 可偏乐观（复现研究质量、异质性、现象不稳定等均有争议），所以 ERR 只是预期，不是保证。
++- **EDR 低 ≠ 造假，也不等于每个显著结果都假**：它可能反映低功效、文件抽屉、现象异质/效应不稳定；必须与设计、偏倚风险评估和原始数据核查合用。
++- **论文自述边界**：模型不区分显著结果方向；假定统一 α=.05（可用 .01 做敏感性）；EM 可能停在局部解；低异质性/小样本/效应量接近成分间时模拟误差约可达 4 个百分点；小集合、<几十个 z 值、非显著性筛选样本不宜硬跑；不能对单篇/单个结果下“真/假”判决。
++
++## 三、可用判据（agent 审查“某领域/多篇论文都说显著”时）
++
++1. **划范围**：同一问题/同一文献集合，收集全部报告了检验统计量或可转 z 的显著结果；把可得的不显著结果也纳入 ODR 分母；记录纳入/排除流程与 k。
++2. **准入**：至少有几十个可转 z 的显著结果、设计足够异质、有明确 p<.05 筛选规则；只有 1–2 篇或几个 p 值时直接写“证据不足，不跑 z-curve”。
++3. **运行与报告**：`zcurve(z, method="EM", bootstrap=1000)`；多结果/嵌套实验用 `zcurve_clustered()`；报告 `k_included`、显著 n、ODR、EDR、ERR、Soric FDR、File Drawer R、95% CI、模型与参数。
++4. **解读三句**：ODR−EDR 差距提示选择报告/低功效；ERR 远高于已知复现率提示模型偏乐观或现象不稳；结论只写“该集合整体呈现…”，不写“某作者造假/某结论为假”。
++5. **行动**：EDR 低→要求预注册、报告全部检验、扩大样本或直接复现；用于元分析时把 z-curve 当敏感性分析，与漏斗图、p-curve 等并列而非替代。
++
++## 四、来源（2026-12-27 实拉均 HTTP 200；另有 2 站失败）
++
++- V1 包文档：`https://fbartos.github.io/zcurve/`，23,998B，`8c489e50eebb`
++- V2 Bartoš & Schimmack 2022 论文 PDF：`https://pure.uva.nl/ws/files/260102122/Galley_MP_2021_2720_Bartos-1.pdf`，6,382,511B，`849ae39b3586`
++- V3 CRAN zcurve 手册：`https://cran.r-project.org/web/packages/zcurve/zcurve.pdf`，137,599B，`bba8ccdfc218`
++- V4 Schimmack 2020 博客：`https://replicationindex.com/2020/01/10/z-curve-2-0/`，240,444B，`6cec4850cbb8`
++- V7 GitHub API `FBartos/zcurve`：200，5,505B，`48259178cf2c`；V8 README：`https://raw.githubusercontent.com/FBartos/zcurve/master/README.md`，8,418B，`ef7e2a625d86`；V9 仓库页：200，279,544B，`003a7b52cfa8`（GitHub 外部同类：14★，GPL-3.0）
++- 失败：r-universe manual 403（5,282B/`244c1f8d8a2e`）、distantreader 503（98B/`9d435e55b549`）；未采信。
++
++## 五、判重与落地
++
++- 写前全库扫描：`z-curve`＝0、`zcurve`＝0、`expected discovery rate`＝0、`期望发现率`＝0；四态=增（加厚现有统计核查）；豆包自留地 0 落地。
++- **提升层**：工具（R `zcurve`）+ 工作流（集合层面元核查）+ 可复用 Skill（meta 核查报告单）。**触发词**：z-curve、zcurve、EDR、ERR、expected discovery rate、expected replication rate、Soric FDR、file drawer、publication bias、发表偏倚、可重复率、选择性报告。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1637_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_Lord\346\202\226\350\256\272\344\270\216zcurve\344\270\216\346\203\205\347\273\252\346\266\210\351\200\200\345\201\217\345\267\256.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1637_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_Lord\346\202\226\350\256\272\344\270\216zcurve\344\270\216\346\203\205\347\273\252\346\266\210\351\200\200\345\201\217\345\267\256.md"
+new file mode 100644
+index 0000000..f8d8a1b
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1637_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_Lord\346\202\226\350\256\272\344\270\216zcurve\344\270\216\346\203\205\347\273\252\346\266\210\351\200\200\345\201\217\345\267\256.md"
+@@ -0,0 +1,100 @@
++# 2026-12-27 学习轮 r1637｜三轮实拉：TI / VI / MI｜Lord 悖论、z-curve、情绪消退偏差 Fading Affect Bias
++
++- 轮号：**r1637**（r1636 后下一轮；r1636 使用 DI/EI/RI ⇒ 固定顺序跳过上一轮已用，取 **TI / VI / MI**）
++- 日期：2026-12-27｜执行：豆包（云端 vm）｜仓库：`/home/user/Doubao/chats/auto-learn/AI-Skills`
++- 结论：**3 个新独点全部落盘**；三项收尾机检全通过；留痕与源码待 commit + push（云端无写凭证时转 patch）。
++
++## 一、同步与预读
++
++- 仓库状态：已执行 `git pull --ff-only`（同目录已有仓库；本地保留 r1632–r1636 五个未推送提交）；最新留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_学习轮r1636_三轮实拉_DI_EI_RI_GaleShapley延迟接受与FailSlowAtScale与热冷复盘.md`，最新轮号 r1636 → 本轮 r1637。
++- 必读四件套已读：仓库根 `00_做前预读_共学三方纪律.md`、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`；WB 近 3 日无新增判非清单。
++- 十三模块固定轮转：TI→DI→EI→VI→RI→MI→KI（论文域排除）→CI→OI→PI→SI→AI→PDI；r1636 用 DI/EI/RI，本轮取 **TI / VI / MI**；下一轮按规则预测 **DI / EI / RI**（以届时最新留痕为准）。
++
++## 二、判重基线（写前）
++
++- 扫描范围：全库 `.md/.txt/.py/.json/.yaml/.yml/.sh/.csv`（排除 `.git`）+ 近 3 日豆包/WB 留痕 118 份；写前全库 7,962 文件，写后 7,966（含 3 新 reference 与 1 留痕）。
++- 双键全库 grep **均 0 命中**：
++  - TI：`Lord's paradox`＝0、`变化分数`＝0；旁查 `Lord悖论`、`Lord’s paradox`、`增益分数`＝0。
++  - VI：`z-curve`＝0、`expected discovery rate`＝0；旁查 `zcurve`、`期望发现率`＝0（`ERR` 通用缩写 329 命中，不作判重键，改用全称）。
++  - MI：`fading affect bias`＝0、`情绪消退偏差`＝0；旁查 `情感消退偏差`、`负性情绪消退`＝0。
++- 近 3 日 r1636/r1635/r1634 豆包留痕与 WB 留痕：以上主题 0 命中；未发现已落地/已判非的前置条目。
++
++## 三、信源实拉表（HTTP 200 共 19 URL，核心依据 16 URL；存 `r1637_sources/`）
++
++| 编号 | 模块 | URL | HTTP | 字节 | SHA1 前 12 | 用途 |
++|---|---|---|---:|---:|---|---|
++| D1 | TI | https://ftp.cs.ucla.edu/pub/stat_ser/r436.pdf | 200 | 797035 | 02952c897293 | Pearl 2016 R-436 |
++| D2 | TI | https://arxiv.org/pdf/2302.01822v2 | 200 | 1674066 | 2fee18ba72b6 | Tennant 等 2026 |
++| D5 | TI | https://cosx.org/2013/09/causality7-lord-paradox | 200 | 17044 | 9068c52988d3 | 中文图解 |
++| D6 | TI | https://solomonkurz.netlify.app/blog/2023-06-19-causal-inference-with-change-scores/ | 200 | 151979 | 5ecafc8db358 | change score 教程 |
++| D7 | TI | https://hausetutorials.netlify.app/posts/2020-04-11-causal-inference-and-lords-paradox-change-score-or-covariate/ | 200 | 58007 | 71eb10958a82 | Lord 悖论教程 |
++| V1 | VI | https://fbartos.github.io/zcurve/ | 200 | 23998 | 8c489e50eebb | 包文档 |
++| V2 | VI | https://pure.uva.nl/ws/files/260102122/Galley_MP_2021_2720_Bartos-1.pdf | 200 | 6382511 | 849ae39b3586 | Bartoš & Schimmack 2022 |
++| V3 | VI | https://cran.r-project.org/web/packages/zcurve/zcurve.pdf | 200 | 137599 | bba8ccdfc218 | CRAN 手册 |
++| V4 | VI | https://replicationindex.com/2020/01/10/z-curve-2-0/ | 200 | 240444 | 6cec4850cbb8 | Schimmack 2020 |
++| V7 | VI | https://api.github.com/repos/FBartos/zcurve | 200 | 5505 | 48259178cf2c | GitHub 仓库元数据（补充） |
++| V8 | VI | https://raw.githubusercontent.com/FBartos/zcurve/master/README.md | 200 | 8418 | ef7e2a625d86 | 仓库 README |
++| V9 | VI | https://github.com/FBartos/zcurve | 200 | 279544 | 003a7b52cfa8 | GitHub 仓库页（补充） |
++| M1 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC12336169/ | 200 | 263052 | 18faa1fd3a40 | Hoehne & Zimprich 2025 PMC |
++| M2 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC6347156/ | 200 | 202850 | 71713d7b6128 | 抑郁与 FAB，N=296 |
++| M4 | MI | https://www.southampton.ac.uk/~crsi/Sedikides%20%20Skowronski%202020%20CDir.pdf | 200 | 130462 | 430e726207a8 | Sedikides & Skowronski 2020 |
++| M5 | MI | https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1608751/pdf | 200 | 1148473 | d78cf35a4536 | 同 M1 同文 OA PDF |
++| M9 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC10927754/ | 200 | 204695 | b9be1204e28c | 补充，未作核心依据 |
++| M10 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC4197641/ | 200 | 171688 | 7e973996441c | 特质焦虑 3 研究 |
++| M11 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC6274618/ | 200 | 238165 | c6eb3c70e0a9 | 反事实模拟 2 研究 |
++
++- 核心依据 16 URL：TI 5（D1/D2/D5/D6/D7）、VI 5（V1/V2/V3/V4/V8）、MI 6（M1/M5/M2/M4/M10/M11；M1 与 M5 为同一论文两个 OA 镜像）。
++- 失败/非正文 8 条：D3 403/5889B/`25417d498527`；D4 403/5232B/`e134985c523f`；V5 403/5282B/`244c1f8d8a2e`；V6 503/98B/`9d435e55b549`；M3 200 但仅 1817B 错误页/`6f21b94e4913`；M6 202/0B/`da39a3ee5e6b`；M7 403/5313B/`9bd267760b61`；M8 503/91B/`24b9a495b95c`。
++
++## 四、GitHub 外部同类检索（2026-12-27，API `search/repositories`，6 组）
++
++| 模块 | 查询 | total_count | 头部样本（stars） |
++|---|---|---:|---|
++| TI | `Lord's paradox` | 3 | pwgtennant/lords-paradox（4★，论文作者仓库）、m-clark/lords-paradox（2★）、sayarghoshroy/relevance-paradox（0★，噪声） |
++| TI | `change score ANCOVA causal` | 0 | — |
++| VI | `z-curve replicability` | 5 | FBartos/zcurve（14★）、AK4032/Z-CURVE-ALGORITHM（1★，噪声）、necoli1822/oricle（1★，DNA 噪声） |
++| VI | `zcurve meta-analysis` | 0 | — |
++| MI | `fading affect bias` | 0 | — |
++| MI | `autobiographical memory emotion` | 3 | VicBa2000/pathos-engine（3★，LLM 情感架构）、atasevac/Event-Cognition-and-Emotional-Arousal-in-Autobiographical-Memory（0★）、Claire-Landon/Emotion-and-Prediction-Errors-Shape-Autobiographical-Memory-Sentiment（0★） |
++
++- 本地仓对照：三个主题在本地技能库此前 0 专节；TI/VI 有精确对应仓库（Lord's paradox 论文代码、`FBartos/zcurve` 官方 R 包），MI 精确词 0 仓、宽词仅零散研究仓库，符合“可实拉、非复述”的冷门操作点要求。
++
++## 五、本轮独点（3 个，每模块 1 个）
++
++### r1637A（TI）Lord 悖论：变化分数 vs 基线校正 ANCOVA
++- **核心**：Lord 1967 原例：同一份体重前后测数据，统计员1比较初末均值称无差异；统计员2做 ANCOVA（随访体重~暴露+基线）称截距差显著；Tennant 2026：变化分数 `E[ΔY|X]` 与随访条件基线 `E[Y1|X,Y0]` 是不同 estimand，观察数据里偏倚可反号。
++- **因果重释**：Pearl 2016：基线在暴露前且影响两者＝混杂（Wainer–Brown 餐厅选择例，初始体重先测且影响饮食选择与最终体重，应调整基线）；Lord 原例性别→初始体重，基线是中介一部分，ANCOVA 给控制直接效应而非总效应。Tennant：观察数据 X 影响 Y0 时两法都不能可靠估外生变化因果效应；变化分数宜留给暴露可信外生的自然实验，基线测量误差用多次基线测量降低、时变混杂用 g-methods。
++- **可用判据**：① 先写 estimand（总效应/控制直接效应/仅描述变化分数）；② 画时间序/DAG 判断基线是混杂、中介还是事后变量；③ 核查随机化/平行趋势/基线测量误差/时变混杂；④ 变化分数与基线校正双报告；⑤ 报 N、基线差、模型公式、效应量与 CI；不按 p 值选模型，不把条件效应当总效应。
++- **一手来源**：https://ftp.cs.ucla.edu/pub/stat_ser/r436.pdf ；https://arxiv.org/pdf/2302.01822v2 ；https://cosx.org/2013/09/causality7-lord-paradox ；https://solomonkurz.netlify.app/blog/2023-06-19-causal-inference-with-change-scores/ ；https://hausetutorials.netlify.app/posts/2020-04-11-causal-inference-and-lords-paradox-change-score-or-covariate/
++- **提升层**：工作流 / 可复用 Skill｜**触发词**：Lord's paradox、Lord悖论、变化分数、gain score、difference score、ANCOVA、基线校正、前后测、pre-post、estimand。
++
++### r1637B（VI）z-curve：用显著 z 值分布估计 EDR 与 ERR
++- **核心**：对一组经显著性筛选的 z 值拟合“零效应（截断标准正态）+ 多功效成分”混合模型，估计 **EDR**（选择前所有已做检验平均功效）与 **ERR**（选择后显著结果平均功效），并与 **ODR**（报告集合显著比例）对照；ODR≫EDR＝选择性报告/低功效信号；Soric FDR、File Drawer R、Expected/Missing N 一并输出。R `zcurve()` 默认 EM（z-curve 2.0），`method="density"` 为 KD2，`z.lb/z.ub` 支持 censored EM，同研究多结果用 `zcurve_clustered()`。
++- **实证与边界**：社会心理两样本 k=678/2,208：ODR=90%/89%，EDR=16%[5,32]%/14%[7,23]%，ERR=44%[35,52]%/51%[45,56]%，OSC 实际复现 25%[13,37]%——ERR 可偏乐观；EDR 低≠造假，不能给单篇下真假判决；模型不区分方向、假定统一 α=.05、小集合/低异质不稳、模拟误差可达约 4 个百分点。
++- **可用判据**：① 先划文献集合与纳入排除；② 核够几十个可转 z 的显著结果（仅 1–2 篇不跑）；③ `zcurve(z, method="EM", bootstrap=1000)` 或聚类版；④ 报 k/显著 n/ODR/EDR/ERR/Soric FDR/File Drawer R/95%CI/模型；⑤ 结论只写集合层面，行动走预注册/全量报告/复现；与 statcheck、脆性指数分工。
++- **一手来源**：https://fbartos.github.io/zcurve/ ；https://pure.uva.nl/ws/files/260102122/Galley_MP_2021_2720_Bartos-1.pdf ；https://cran.r-project.org/web/packages/zcurve/zcurve.pdf ；https://replicationindex.com/2020/01/10/z-curve-2-0/ ；https://raw.githubusercontent.com/FBartos/zcurve/master/README.md
++- **提升层**：工具 / 工作流 / 可复用 Skill｜**触发词**：z-curve、zcurve、EDR、ERR、expected discovery rate、expected replication rate、Soric FDR、file drawer、publication bias、发表偏倚、可重复率、选择性报告。
++
++### r1637C（MI）情绪消退偏差 Fading Affect Bias
++- **核心**：FAB＝负性自传体记忆的情绪强度平均比正性褪得更快/更多（Walker, Vogl & Thompson 1997 命名）；四种变化 fading/flourishing/fixed/flexible 共同造成，不是所有负性都消退；calculated 与 subjective 两口径均见但四类频率/初强度效应不同；Hoehne & Zimprich 2025 大样本 N=2,163、12,314 条 AM（18–98 岁）。
++- **实证与调节**：Sedikides & Skowronski 2020 称实验/日记/回溯、成人与儿童、多文化样本整体稳健；抑郁症状更高→正负情绪消退都更低（PMC6347156 N=296，负性经反复思考中介）；特质焦虑在 3 项研究中伴更低 FAB/整体更少消退（PMC4197641；与 PMC6347156 焦虑无关联结果有分歧）；情绪失调/自恋/进食障碍症状亦扰乱；专注回想降负性情绪并保正性（PMC6274618 两项初步研究）。
++- **可用判据**：① 事件事实/当时情绪/现在情绪分账，不互相覆盖；② 复盘负性事件调当时工单/日志/原评分，不用当前感受重定严重度；③ 不对用户承诺“时间会冲淡”（个体差/临床边界）；④ 正性经验主动专注回忆可减缓消退，反事实重写未必有用；⑤ AI 记忆保留事实与来源，情绪标签仅当时主观值，不设自动衰减。
++- **一手来源**：https://pmc.ncbi.nlm.nih.gov/articles/PMC12336169/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC6347156/ ；https://www.southampton.ac.uk/~crsi/Sedikides%20%20Skowronski%202020%20CDir.pdf ；https://pmc.ncbi.nlm.nih.gov/articles/PMC4197641/ ；https://pmc.ncbi.nlm.nih.gov/articles/PMC6274618/ ；https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1608751/pdf
++- **提升层**：工作流 / 可复用 Skill｜**触发词**：fading affect bias、FAB、情绪消退偏差、负性情绪消退、autobiographical memory、rosy past、情绪记忆消退。
++
++## 六、落盘清单
++
++- 新建 references：
++  - `meta/ti-critical-reasoning/references/r1637A_Lord悖论变化分数与ANCOVA.md`（46 行）
++  - `engineering/vi-fact-verification/references/r1637B_zcurve期望发现率与可重复率.md`（45 行）
++  - `meta/mi-memory/references/r1637C_情绪消退偏差FadingAffectBias.md`（40 行）
++- 版本升级与路由：`meta/ti-critical-reasoning/SKILL.md` 2.23.0→**2.24.0**（496 行）；`engineering/vi-fact-verification/SKILL.md` 1.85.0→**1.86.0**（497 行）；`meta/mi-memory/SKILL.md` 1.15.0→**1.16.0**（498 行）。
++- 行数控制：TI 将 r1577B 五行块压为单行路由（全文在 `references/r1577B_解释水平理论.md`）；VI 将 r1624A 五行块压为单行（全文在 `references/r1624A_Benford定律.md`）；MI 将 r1633C 五行块压为单行（全文在 `references/r1633C_回忆高峰ReminiscenceBump.md`）；零丢失。
++- `references/knowledge-base.md`（TI/VI/MI）各追加 1 条 r1637 路由；`module-memory/TI|VI|MI/MEMORY.md` 各追加 3 条；脚本同步 `module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 三表。
++
++## 七、收尾机检
++
++- `python3 _tools/skill_gap_audit.py`：**通过**（126 个 SKILL.md；硬缺口 0 · 软告警 0；frontmatter/name/description/本地引用/重复标题/KB 同步）。
++- `python3 _tools/module_classify.py --check`：**通过**（十三模块分类一致，13 模块主标签 126 个 / 全库 126 个 SKILL.md）。
++- `python3 _tools/verify_skill_index.py`：**通过**（三表实时同步、版本准确、8 类归档、description 非空、无旧路径）。
++- 附加：staged 后跑 `two_layer_audit.py --staged` 与 `git diff --cached --check`；commit / push 结果见交付回复与 `r1637.patch`。
+\ No newline at end of file
+diff --git a/meta/mi-memory/SKILL.md b/meta/mi-memory/SKILL.md
+index df1e5a9..f609370 100644
+--- a/meta/mi-memory/SKILL.md
++++ b/meta/mi-memory/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: mi-memory
+ description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+-version: 1.15.0
++version: 1.16.0
+ module: MI
+ modules: MI,AI
+ ---
+@@ -483,14 +483,16 @@ modules: MI,AI
+ - 独点3：边界与落地：须给反馈且能认出「我错了」；旧错不会自动消失——正确答案被遗忘时高置信错误更易再冒出来（不能只覆盖、要留「旧判→更正」对照）；熟悉度/实用价值调节。agent 记忆：对高置信条目被验证器/用户纠正记为高优先纠错事件，留原值+错因+新值三件套并以 checked/corrected 标记防回弹；与 §r897C 真相错觉、§r835C 元记忆监控分工
+ - 来源标注（2026-12-26）：https://doi.org/10.1037/0278-7393.27.6.1491；https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4036076/pdf/nihms581277.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC3970786/pdf/nihms561984.pdf；https://www.sciencedirect.com/science/article/pii/S0278262617303524；https://www.hanspub.org/journal/PaperInformation?paperID=14658 ｜ 判重五重锁全库 `hypercorrection`/`过度矫正`/`超矫正` 0 命中（`矫枉过正`1 处为 RI §r907B 振荡词面）；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
+-## r1633C · 回忆高峰 Reminiscence Bump：青春—成年早期记忆的过量提取，cue 类型决定峰位（MI · 2026-12-27 实拉，4 篇一手·3 独立域；全文 `references/r1633C_回忆高峰ReminiscenceBump.md`）
+-- 独点1：40+ 成年人自传体记忆在青春—成年早期隆起；68 项系统综述汇总：重要事件约 10–30 岁、词线索约 5–30 岁、生命脚本 6–39 岁；峰位是群体提取分布，不证明青春记忆更准
+-- 独点2：峰位随 cue 移动——元分析词线索 8.7–22.5 岁（中点 15.5）vs 重要记忆 15.1–27.9 岁（中点 21.5，t(51)=4.84, d=1.37）；气味更早；5 年箱峰在 6–10 岁、10 年箱在 11–20 岁；报告必写 cue/分箱/区间
+-- 独点3：机制并存——身份形成/认知编码/文化生命脚本，系统综述最支持叙事身份与生命脚本；想象记忆实验显示「假想 70 岁」的分布与实际老人高度相似，提示检索图式建构可单独产生 bump；不能把「10–30 岁」当固定定律或个体诊断
+-- 来源标注（2026-12-27）：https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0208595；https://pure.port.ac.uk/ws/files/5875979/The_Peaks_of_Life.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4850910/；https://pure.port.ac.uk/ws/portalfiles/portal/5876053/The_Reminiscence_Bump_Without_Memories.pdf ｜ 判重五重锁全库 `reminiscence bump`/`回忆高峰` 0 命中、GitHub 同类 2 仓、豆包自留地 0 落地
++## r1633C · 回忆高峰 Reminiscence Bump（正文见 `references/r1633C_回忆高峰ReminiscenceBump.md`；零丢失，保留路由不掉链）
+ 
+ ## r1635C · 目的地记忆 Destination Memory：记住“这话我跟谁说过”比记住“谁告诉过我”更易错（MI · 2026-12-27 实拉，5 篇一手·多独立域；全文 `references/r1635C_目的地记忆DestinationMemory.md`）
+ - 独点1：Gopie & MacLeod 2009：destination memory=记住把信息告诉了谁（输出绑定），source memory=谁告诉我（输入绑定）；N=60 脸—事实配对再认：目的地 .44 vs 来源 .60（F(1,58)=9.14），item 记忆无差；输出事件与收件人绑定更弱
+ - 独点2：机制=自我聚焦占注意（N=40 高聚焦 .21 vs 低聚焦 .45，F(1,39)=20.43）；先大声说收件人名字可改善（N=48 重聚焦 .50 vs 控制 .36，F(1,47)=6.99）；老化（Gopie 2010）：老人目的地记忆更差且更自信地“没说过”（miss）→重复，来源方向年龄差异消失；收件人熟悉度/情绪/自我效价会调节
+ - 独点3：落地=source 与 destination 分账（from / to 不同字段）、发送时立即写 outbound[recipient,content,time,channel,message_id]、发前查外发账本、一次只对一收件人并点名、账本无记录报 unknown 不报“没说过”、关键委托要回执；不把 LLM 通用召回当目的地记忆
+ - 来源标注（2026-12-27）：https://uwaterloo.ca/memory-attention-cognition-lab/sites/default/files/uploads/files/psysci09.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC3404123/；https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2022.1061275/full；https://public-pages-files-2025.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1558110/pdf；https://ac-psych.org/index.php/en/download-pdf/page/78/volume/18/issue/1/id/348 ｜ 判重五重锁全库 `destination memory`/`目的地记忆` 0 命中、GitHub 同类噪声 319/25 仓、豆包自留地 0 落地
++
++## r1637C · 情绪消退偏差 Fading Affect Bias：负性自传体记忆的情绪平均褪得更快（MI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1637C_情绪消退偏差FadingAffectBias.md`）
++- 独点1：FAB＝负性自传体记忆的情绪强度平均比正性褪得更快/更多（Walker 1997 命名）；fading/flourishing/fixed/flexible 四类变化共同造成，不是所有负性都消退；calculated 与 subjective 两口径均见，但四类频率与初强度效应不同（Hoehne 2025 N=2,163、12,314 条 AM）
++- 独点2：群体平均且调节明显：抑郁症状更高→正负情绪消退都更低（N=296，负性经反复思考中介）；特质焦虑在 3 项研究中伴更低 FAB/整体更少消退（另一 N=296 样本焦虑无关联，存在分歧）；情绪失调/自恋/进食障碍症状亦扰乱；专注回想降负性情绪并保正性（2 项初步研究）
++- 独点3：判据=事件事实/当时情绪/现在情绪分账；复盘负性事件调当时工单日志原评分，不用当前感受重定严重度；不承诺“时间会冲淡”（个体差/临床边界）；AI 记忆保留事实与来源，情绪标签仅当时主观值，不设自动衰减
++- 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC12336169/；https://pmc.ncbi.nlm.nih.gov/articles/PMC6347156/；https://www.southampton.ac.uk/~crsi/Sedikides%20%20Skowronski%202020%20CDir.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4197641/；https://pmc.ncbi.nlm.nih.gov/articles/PMC6274618/ ｜ 判重双键全库 `fading affect bias`/`情绪消退偏差` 0 命中；GitHub 精确词 0 仓；豆包自留地 0 落地
+diff --git a/meta/mi-memory/references/knowledge-base.md b/meta/mi-memory/references/knowledge-base.md
+index 0b6eb55..d5e758e 100644
+--- a/meta/mi-memory/references/knowledge-base.md
++++ b/meta/mi-memory/references/knowledge-base.md
+@@ -26,3 +26,4 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1626C · 过度矫正效应 Hypercorrection：高置信错误经反馈后反而更易被改正，元记忆冲突捕获注意（正文见 `references/r1626C_过度矫正效应.md`；零丢失，保留路由不掉链）
+ ## r1633C · 回忆高峰 Reminiscence Bump：青春—成年早期记忆过量提取，cue 决定峰位（正文见 `references/r1633C_回忆高峰ReminiscenceBump.md`；零丢失，保留路由不掉链）
+ ## r1635C · 目的地记忆 Destination Memory：记住“这话我跟谁说过”比记住“谁告诉过我”更易错（正文见 `references/r1635C_目的地记忆DestinationMemory.md`；零丢失，保留路由不掉链）
++## r1637C · 情绪消退偏差 Fading Affect Bias：负性自传体记忆的情绪平均褪得更快（正文见 `references/r1637C_情绪消退偏差FadingAffectBias.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/mi-memory/references/r1637C_\346\203\205\347\273\252\346\266\210\351\200\200\345\201\217\345\267\256FadingAffectBias.md" "b/meta/mi-memory/references/r1637C_\346\203\205\347\273\252\346\266\210\351\200\200\345\201\217\345\267\256FadingAffectBias.md"
+new file mode 100644
+index 0000000..39201ce
+--- /dev/null
++++ "b/meta/mi-memory/references/r1637C_\346\203\205\347\273\252\346\266\210\351\200\200\345\201\217\345\267\256FadingAffectBias.md"
+@@ -0,0 +1,41 @@
++# r1637C · 情绪消退偏差 Fading Affect Bias：负性自传体记忆的情绪平均褪得更快（MI · 2026-12-27 实拉）
++
++> 定位：人回忆同一件事时，“还记得事件”与“现在还有多强情绪”会分离：平均而言，负性事件的负性情绪随时间消退得比正性事件的正性情绪更快，甚至有时正性情绪还会增强。它描述人类自传体记忆的群体平均偏差，不是 AI 记忆衰减规则。
++> 相邻分工：r1633C 回忆高峰讲“哪些年龄的记忆被更多提取”；r1635C 目的地记忆讲“这句话跟谁说过”；r1626C 过度矫正讲“高置信错误如何被改正”；本条讲情绪效价随时间的不对称变化。
++
++## 一、定义与测量
++
++- **FAB（Walker, Vogl & Thompson 1997 命名）**：负性自传体记忆的平均情绪强度随时间下降快于/大于正性记忆；结果让人回望过去更“玫瑰色”（rosy view），被视为服务自我/情绪调节的机制（Hoehne & Zimprich 2025；Sedikides & Skowronski 2020）。
++- **四种情绪变化**：fading（强度下降）、flourishing（强度上升）、fixed（不变）、flexible（效价改变，如负→正）；FAB 不是“所有负性都消退”，而是四类变化概率偏向共同造成（Hoehne & Zimprich 2025；Skowronski 等 2014）。
++- **两种口径**：calculated change＝回忆时评“当时多强”与“现在多强”的差；subjective change＝直接问“相比当时，现在情绪变弱/变强/转价了吗”。两者都能观察到 FAB，但四类变化的相对频率与初强度效应大小不同（Hoehne & Zimprich 2025）。
++
++## 二、实证与调节
++
++- **经典证据**：Walker 等（1997）用日记法，事件发生时记录并评愉悦度、之后重评；负性情绪下降大于正性。Sedikides & Skowronski（2020）综述：实验、日记、回溯研究均见，跨成人/儿童与多文化样本（亦见 PMC6347156 引述），整体稳健。
++- **大样本**：Hoehne & Zimprich（2025）N=2,163（18–98 岁，12,314 条自传体记忆）；subjective 与 calculated 口径均见 FAB；神经质/生活满意度效应相近，初强度效应在 subjective 口径明显更弱。
++- **抑郁**：PMC6347156（N=296）发现更高抑郁症状与正/负性记忆的情绪消退都更低相关；对负性记忆的间接路径＝更多反复思考负性事件（该样本焦虑与情绪消退无直接/间接关联）。
++- **焦虑**：PMC4197641 三项研究（DASS/BAI，回溯+日记）显示更高特质焦虑伴随更低 FAB 与正负情绪整体更少消退；Sedikides & Skowronski（2020）还列情绪失调/自恋/进食障碍症状会扰乱 FAB。两处焦虑结果不完全一致，报告时保留分歧。
++- **主动回忆**：PMC6274618 两项研究：专注回想（attentive remembering）比反事实模拟更能降低负性记忆负性情绪并保留正性情绪；反事实/不回忆会加速正性情绪衰减（作为初步应用线索，非临床建议）。
++
++## 三、可用判据（agent 处理“过去那件事现在感觉没那么糟/好像也没那么重要”）
++
++1. **分账**：分开记“事件事实”“当时情绪/严重度评分”“现在回忆时情绪评分”，三者不可互相覆盖；判断重要性用客观后果/决策影响，不用当前情绪强度单独定权重。
++2. **复盘取数**：汇总历史项目时，对负性事件（事故/投诉/失败）主动调取当时记录（工单、日志、原始评分），防止“现在想起来没那么严重”把风险项淡化；正性事件也别因“当时很开心”放大事实。
++3. **对用户表述**：别承诺“时间会冲淡”；FAB 是群体平均，抑郁/焦虑/高反刍者可能负性情绪持续更久（分层证据见上），不作临床判断。
++4. **记忆维护**：对正性经验做主动专注回忆可减缓正性情绪消退；对负性经验，反事实重写未必有用，可能加速正性消退/维持负性（两项研究，标为初步线索）。
++5. **AI 边界**：不能直接套成“AI 负面记忆应自动删除/衰减”；AI 记忆应保留事实与来源，情绪标签只是当时主观值。
++
++## 四、来源（2026-12-27 实拉均 HTTP 200；另有 4 站失败/非正文）
++
++- M1 Hoehne & Zimprich 2025（PMC）：`https://pmc.ncbi.nlm.nih.gov/articles/PMC12336169/`，263,052B，`18faa1fd3a40`
++- M5 同文 Frontiers PDF：`https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1608751/pdf`，1,148,473B，`d78cf35a4536`
++- M2 抑郁/FAB（PMC）：`https://pmc.ncbi.nlm.nih.gov/articles/PMC6347156/`，202,850B，`71713d7b6128`
++- M4 Sedikides & Skowronski 2020：`https://www.southampton.ac.uk/~crsi/Sedikides%20%20Skowronski%202020%20CDir.pdf`，130,462B，`430e726207a8`
++- M10 特质焦虑（PMC）：`https://pmc.ncbi.nlm.nih.gov/articles/PMC4197641/`，171,688B，`7e973996441c`
++- M11 反事实模拟（PMC）：`https://pmc.ncbi.nlm.nih.gov/articles/PMC6274618/`，238,165B，`c6eb3c70e0a9`
++- 补充 200 未作核心依据：M9 写给过去自己（PMC10927754）204,695B/`b9be1204e28c`；失败/非正文：M3 1,817B 错误页、M6 202/0B、M7 403、M8 503。
++
++## 五、判重与落地
++
++- 写前全库扫描：`fading affect bias`＝0、`情绪消退偏差`＝0、`情感消退偏差`＝0、`负性情绪消退`＝0；四态=增（加厚现有记忆偏差）；豆包自留地 0 落地。
++- **提升层**：工作流（事实/当时情绪/当前情绪分账）+ 可复用 Skill（回忆材料的时间与情绪标注单）。**触发词**：fading affect bias、FAB、情绪消退偏差、负性情绪消退、autobiographical memory、rosy past、情绪记忆消退。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index ceb3bbd..9af2e3f 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.23.0
++version: 2.24.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -469,11 +469,7 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点3：判据失误来源：把「典型样本」当「充要条件」，遇非典型成员即误判为不属于；分类争议先查是边界定义冲突还是梯度典型性差异
+ - 来源标注（2026-12-23）：https://cloud.kepuchina.cn/newSearch/imgText?id=6969148040614944768；https://www.kepuchina.cn/article/articleinfo?business_type=100&ar_id=249445；https://baike.baidu.com/item/原型理论/1787706 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
+-## r1577B · 解释水平理论 Construal Level：心理距离越远越用抽象高位解释，越近越依赖具体低位细节，二者错配导致判断偏差（TI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1577B_解释水平理论.md`）
+-- 独点1：Trope & Liberman 解释水平理论：时间、空间、社会、假设四类心理距离共同抬高解释水平——远距看「为什么」与核心目标，近距看「怎么做」与可行细节
+-- 独点2：时间解释水平理论预测：远期计划按价值和理想性评估，临近执行按成本和可行性评估；同一选项在两档下的偏好可反转
+-- 独点3：落地判据：评估长期方案先看高位价值一致性，落地排期再切低位约束；跨距离沟通须显式对齐抽象层，否则出现「战略正确、执行不可行」或「只看细节丢目标」
+-- 来源标注（2026-12-23）：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2979；http://wikipedia.com/wiki/Construal_level_theory；https://snl.no/.versionview/819807 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++## r1577B · 解释水平理论 Construal Level（正文见 `references/r1577B_解释水平理论.md`；零丢失，保留路由不掉链）
+ 
+ ## r1590C · 心理理论 ToM：推断他人信念、意图与知识并据此预测行为；错误信念任务检验的是「他人所知≠我知」（TI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1590C_心理理论.md`）
+ - 独点1：Premack & Woodruff (1978) 提出 ToM，Wimmer & Perner (1983) / Baron-Cohen (1985) 以错误信念任务为范式：Sally-Anne 中答「篮子」才说明能表征 Sally 的错误信念，4 岁左右为关键转折
+@@ -492,3 +488,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：主暴露无混杂≠协变量无混杂：U→吸烟+卒中且不碰 HIV 时模型仍可无偏估 HIV 总效应，但吸烟系数仍被 U 混杂；暴露效应随协变量变化（效应异质性/效应测量修饰）时不能把单个协变量系数当干预效应；Bandoli 2018（2,963,888 例）中既往早产效应改为总效应后变 10%、酒精滥用调整后减 23%
+ - 独点3：判据=逐行标效应类型（主暴露/协变量、总/控制直接）、用 DAG 定调整集、协变量本身有因果意义就另建模型；禁止把同一模型协变量行都当 total effect；OR 非可折叠与直接效应干预可行性须声明
+ - 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC3626058/；https://escholarship.org/content/qt5450f301/qt5450f301_noSplash_4a8be822304b4f83c0b3c1587ec98ab8.pdf；https://clio.uchile.cl/index.php/int/article/download/11767/11795/27398；https://www.vicbiostat.org.au/files/event/document/johncarlin_iscb43_final_vicbiostat.pdf ｜ 判重五重锁全库 `table 2 fallacy`/`表2谬误` 0 命中、GitHub 同类 1 仓、豆包自留地 0 落地
++
++## r1637A · Lord 悖论：同一份前后测数据，变化分数与 ANCOVA 可给出相反结论（TI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1637A_Lord悖论变化分数与ANCOVA.md`）
++- 独点1：Lord 1967 原例：两位统计员用同一份体重前后测数据——统计员1比较初末均值称无差异；统计员2做 ANCOVA（随访体重~暴露+基线）称截距差显著；Tennant 2026 所示变化分数 `E[ΔY|X]` 与随访条件基线 `E[Y1|X,Y0]` 对应不同 estimand，观察数据偏倚可反号
++- 独点2：Pearl 2016 因果重释：基线若在暴露前且影响两者＝混杂（餐厅选择例，应调整基线）；若暴露影响基线（Lord 原例性别→初始体重），基线是中介一部分，ANCOVA 给控制直接效应而非总效应；Tennant 等：观察数据里 X 影响 Y0 时两法都不能可靠估外生变化因果效应，变化分数宜留给可信自然实验
++- 独点3：判据=先写 estimand→画时间序/DAG（基线混杂 vs 中介 vs 事后变量）→核查随机化/平行趋势/测量误差/时变混杂→变化分数与基线校正双报告→报 N/基线差/模型/效应量与 CI；不按 p 值选模型、不把条件效应当总效应
++- 来源标注（2026-12-27）：https://ftp.cs.ucla.edu/pub/stat_ser/r436.pdf；https://arxiv.org/pdf/2302.01822v2；https://cosx.org/2013/09/causality7-lord-paradox；https://solomonkurz.netlify.app/blog/2023-06-19-causal-inference-with-change-scores/；https://hausetutorials.netlify.app/posts/2020-04-11-causal-inference-and-lords-paradox-change-score-or-covariate/ ｜ 判重双键全库 `Lord's paradox`/`变化分数` 0 命中；GitHub 同类 `pwgtennant/lords-paradox`、`m-clark/lords-paradox`；豆包自留地 0 落地
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index 41e547d..54d05ec 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -151,3 +151,4 @@
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ ## r1633A · James–Stein 悖论：p≥3 时样本均值可被联合收缩一致支配（正文见 `references/r1633A_JamesStein悖论.md`；零丢失，保留路由不掉链）
+ ## r1635A · 表2谬误 Table 2 Fallacy：同一多变量模型的协变量系数不是同一型因果效应（正文见 `references/r1635A_表2谬误Table2Fallacy.md`；零丢失，保留路由不掉链）
++## r1637A · Lord 悖论：同一份前后测数据，变化分数与 ANCOVA 可给出相反结论（正文见 `references/r1637A_Lord悖论变化分数与ANCOVA.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ti-critical-reasoning/references/r1637A_Lord\346\202\226\350\256\272\345\217\230\345\214\226\345\210\206\346\225\260\344\270\216ANCOVA.md" "b/meta/ti-critical-reasoning/references/r1637A_Lord\346\202\226\350\256\272\345\217\230\345\214\226\345\210\206\346\225\260\344\270\216ANCOVA.md"
+new file mode 100644
+index 0000000..94b99dd
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1637A_Lord\346\202\226\350\256\272\345\217\230\345\214\226\345\210\206\346\225\260\344\270\216ANCOVA.md"
+@@ -0,0 +1,47 @@
++# r1637A · Lord 悖论：同一份前后测数据，变化分数与 ANCOVA 给出相反结论（TI · 2026-12-27 实拉）
++
++> 定位：前后测/随访数据里“谁变了”的争论：同一份数据，比较变化分数（change/gain/difference score）与把随访值对基线做 ANCOVA，常得到相反结论；根因是估计目标（estimand）与基线和暴露的因果顺序没先说清，不是哪个软件算错。
++> 相邻分工：r1633A James–Stein 讲多指标联合收缩；r1635A 表2谬误讲同一多变量模型的协变量系数不是同型效应；r1626A 设定曲线讲分析选择敏感度；本条专讲“变化分数 vs 基线校正”这一经典因果/统计解释冲突。
++
++## 一、原始悖论（Lord 1967；Tennant 等 2026 重述）
++
++- 大学调查食堂饮食与性别对体重变化的影响：记录 9 月入学与次年 6 月体重，两位统计员独立分析同一数据。
++- 统计员 1：比较各组初末均值——男生/女生各自初末均值相同，结论“无证据显示饮食或性别影响体重变化”。
++- 统计员 2：做 ANCOVA，以随访体重为结局、基线体重为协变量、性别/饮食为暴露；回归斜率近似平行，截距差显著，结论“扣除初始体重差异后，男生增重显著更多”。
++- Tennant 等（2026）把两种方法写成：变化分数 `E[ΔY|X]=E[Y1−Y0|X]` vs 随访条件基线 `E[Y1|X,Y0]`。两者都“按流程算对”并不保证回答同一问题，观察数据里偏倚还可方向相反。
++
++## 二、因果重释（Pearl 2016；Tennant 等 2026）
++
++- Pearl 复述 Wainer & Brown 的餐厅场景：若初始体重在暴露（餐厅选择）之前且同时影响暴露与随访体重，基线是混杂（confounder），调整基线的 ANCOVA 才回答“餐厅对最终体重的效应”；不调整的变化分数把基线差异混进“变化”。
++- Lord 原例的性别从出生即存在并影响初始体重：性别→初始体重→最终体重，初始体重是中间变量（mediator）的一部分；此时把基线固定住的效应是控制直接效应（controlled direct effect），不是性别对体重的总效应。问不同因果问题，就可能得到两个各自成立的答案；不能只按 p 值选。
++- Tennant 等（2026）分两类：① X 不能影响 Y0（随机试验，或 Y0 先于 X 的观察研究）→ 变化分数可估计 X 对 Y1 的平均因果效应（需无混杂/平行趋势等假设）；② X 影响 Y0（Lord 原例与多数观察数据）→ 变化分数与基线校正都不能可靠估计“外生变化”的因果效应：变化分数在暴露导致或被基线导致时会稀释或反号；基线校正会被基线测量误差与时变混杂（基线是中介时）偏倚。变化分数最好留给暴露可信外生的自然实验；基线测量误差可用多次基线测量降低，时变混杂可用 g-methods 等处理。
++- Pearl 与 Tennant 的分歧点：Pearl 用 DAG 把“餐厅选择”设成基线后暴露，因而得出调整基线的明确建议；Tennant 等指出 Lord 原例的暴露（性别）在基线前，所以原例不能被简化成“ANCOVA 永远正确”。落地时必须看时间顺序。
++
++## 三、可用判据（agent 审查 pre/post 或“变化率”结论时）
++
++1. **先写 estimand**：要总效应、控制直接效应，还是仅描述“谁的变化分数大”？别把条件效应写成总效应。
++2. **画时间顺序/DAG**：基线在暴露前（可能混杂）、在暴露后（可能中介/碰撞）还是暴露的后果；X 是否可能影响 Y0？
++3. **因果声明三问**：随机化或可信自然实验？平行趋势/混杂假设是否可信？基线测量误差与时变混杂是否处理？否则只报“条件关联”，不下因果结论。
++4. **双报告**：变化分数与基线校正模型都算并写出差异；不要把“换模型后显著”当发现，也不要只挑支持假设的那种。
++5. **报告六件**：N、基线差异、模型公式、协变量/交互项、效应量与置信区间、是否处理基线测量误差；ANCOVA 还要说明斜率平行性检查是否通过。
++
++## 四、边界
++
++- Lord 1967 原文只有两页且写得含混；后续文献对“哪边对”曾持相反立场，不能把“ANCOVA 永远对/变化分数永远错”当结论。
++- 本条针对组间对比与因果解释；单个个体前后测量不能机械套用；统计显著 ≠ 因果。
++- 与“回归到均值/均值回归”等统计现象相关但不同：Lord 悖论的核心是两种合法分析方法对应不同 estimand，不是极端值抽样波动。
++
++## 五、来源（2026-12-27 实拉均 HTTP 200；另有 2 站 403 未采信）
++
++- D1 Pearl 2016, *Lord's Paradox Revisited*（UCLA R-436）：`https://ftp.cs.ucla.edu/pub/stat_ser/r436.pdf`，797,035B，`02952c897293`
++- D2 Tennant et al. 2026, *Lord's 'paradox' explained*（arXiv:2302.01822v2）：`https://arxiv.org/pdf/2302.01822v2`，1,674,066B，`2fee18ba72b6`
++- D5 cosx《因果推断七讲·Lord 悖论》：`https://cosx.org/2013/09/causality7-lord-paradox`，17,044B，`9068c52988d3`
++- D6 Solomon Kurz 教程：`https://solomonkurz.netlify.app/blog/2023-06-19-causal-inference-with-change-scores/`，151,979B，`5ecafc8db358`
++- D7 HaTse tutorials：`https://hausetutorials.netlify.app/posts/2020-04-11-causal-inference-and-lords-paradox-change-score-or-covariate/`，58,007B，`71eb10958a82`
++- GitHub 外部同类：`pwgtennant/lords-paradox`（4★，论文作者仓库）、`m-clark/lords-paradox`（2★）；另一组 `change score ANCOVA causal` 0 仓。
++- 失败：Cambridge Core PDF 403（5,889B/`25417d498527`）、BMJ Mental Health 403（5,232B/`e134985c523f`）；未采信。
++
++## 六、判重与落地
++
++- 写前全库扫描：`Lord's paradox`＝0、`Lord悖论`＝0、`变化分数`＝0、`增益分数`＝0；四态=增（加厚现有 Ti 因果推理）；豆包自留地 0 落地。
++- **提升层**：工作流（estimand 先声明、双模型对照）+ 可复用 Skill（前后测结论审查单）。**触发词**：Lord's paradox、Lord悖论、变化分数、gain score、difference score、ANCOVA、基线校正、前后测、pre-post、estimand。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 04e4af2..c6d303e 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,7 +15,7 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.23.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.24.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+@@ -44,7 +44,7 @@
+ 
+ ### VI 验证｜事实/正确性/完成度（10 个主模块技能）
+ 
+-- `engineering/vi-fact-verification` · 1.85.0 · 标签 VI,EI
++- `engineering/vi-fact-verification` · 1.86.0 · 标签 VI,EI
+ - `engineering/wb-agent-evaluation` · 1.287.11 · 标签 VI
+ - `engineering/wb-artifact-verification` · 2.607.4 · 标签 VI
+ - `engineering/wb-code-review` · 1.17.8 · 标签 VI,EI
+@@ -64,7 +64,7 @@
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+ 
+ - `meta/knowledge-governance` · 1.22.13 · 标签 MI,KI
+-- `meta/mi-memory` · 1.15.0 · 标签 MI,AI
++- `meta/mi-memory` · 1.16.0 · 标签 MI,AI
+ - `meta/personal-ai-os` · 3.5.2 · 标签 MI,AI
+ 
+ ### KI 知识｜知识组织/检索/写作产出（31 个主模块技能）
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index 6571373..60842f7 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -296,3 +296,6 @@
+ - ｜2026-12-27｜meta/mi-memory v1.15.0（r1635C）｜目的地记忆=记住把信息告诉了谁（输出绑定），与来源记忆（谁告诉我）方向相反；Gopie & MacLeod 2009 N=60：脸—事实配对目的地 .44 vs 来源 .60（F(1,58)=9.14），单个事实记忆无差｜证据：UWaterloo PDF + El Haj 2023 综述；落 references/r1635C_目的地记忆DestinationMemory.md §一 → SKILL §r1635C
+ - ｜2026-12-27｜meta/mi-memory v1.15.0（r1635C）｜机制=自我聚焦占注意（N=40 高 .21 vs 低 .45，F(1,39)=20.43）；说收件人名字改善（N=48 .50 vs .36，F(1,47)=6.99）；老化下老人目的地记忆更差且更自信“没说过”→重复，来源方向年龄差异消失；收件人熟悉度/情绪/自我效价调节｜证据：Gopie 2009 + PMC3404123 + Frontiers 2023 + Adv Cogn Psychol 2022；落 references/r1635C_目的地记忆DestinationMemory.md §二
+ - ｜2026-12-27｜meta/mi-memory v1.15.0（r1635C）｜落地：source/destination 分账（from 与 to 不同字段）、发送时立即写 outbound[recipient,content,time,channel,message_id]、发前查外发账本、一次只对一收件人并点名、账本无记录报 unknown 不报“没说过”、关键委托要回执；不把 LLM 通用召回当目的地记忆｜证据：Gopie 2009 + Frontiers 2023 + Adv Cogn Psychol 2022；落 references/r1635C_目的地记忆DestinationMemory.md §三
++- ｜2026-12-27｜meta/mi-memory v1.16.0（r1637C）｜FAB=负性自传体记忆的情绪强度平均比正性褪得更快/更多（Walker 1997 命名）；fading/flourishing/fixed/flexible 四类变化共同造成，不是所有负性都消退；calculated 与 subjective 两口径均见，但四类频率与初强度效应不同（Hoehne 2025 N=2,163、12,314 条 AM）｜证据：PMC12336169 + Frontiers PDF + Sedikides & Skowronski 2020；落 references/r1637C_情绪消退偏差FadingAffectBias.md §一 → SKILL §r1637C
++- ｜2026-12-27｜meta/mi-memory v1.16.0（r1637C）｜群体平均且调节明显：抑郁症状更高→正负情绪消退都更低（N=296，负性经反复思考中介）；特质焦虑在 3 项研究中伴更低 FAB/整体更少消退（另一 N=296 样本焦虑无关联，存在分歧）；情绪失调/自恋/进食障碍症状亦扰乱；专注回想降负性情绪并保正性（2 项初步研究）｜证据：PMC6347156 + PMC4197641 + PMC6274618 + Sedikides 2020；落 §二
++- ｜2026-12-27｜meta/mi-memory v1.16.0（r1637C）｜判据：事件事实/当时情绪/现在情绪分账；复盘负性事件调当时工单日志原评分，不用当前感受重定严重度；不承诺“时间会冲淡”（个体差/临床边界）；AI 记忆保留事实与来源，情绪标签仅当时主观值，不设自动衰减｜证据：PMC12336169 + PMC6347156 + PMC4197641；落 references/r1637C_情绪消退偏差FadingAffectBias.md §三
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index 250beaf..e0c3704 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -159,3 +159,6 @@
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.23.0（r1635A）｜Westreich & Greenland 2013：同一多变量模型的 Table 2 并排放主暴露与协变量调整效应；若 DAG 为吸烟/年龄→HIV→卒中，β₁ 是条件总效应，β₂/β₃ 只是阻断其经暴露路径后的控制直接效应｜证据：PMC3626058 原文 + Bandoli 2018 eScholarship；落 references/r1635A_表2谬误Table2Fallacy.md §一/§二 → SKILL §r1635A
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.23.0（r1635A）｜主暴露无混杂≠协变量无混杂：U→吸烟+卒中且不碰 HIV 时 HIV 总效应仍可识别，吸烟系数仍被混杂；效应异质性/效应测量修饰时单个协变量系数不是干预效应；Bandoli 2018（2,963,888 例）中既往早产效应变 10%、酒精滥用调整后减 23%｜证据：PMC3626058 + Bandoli 2018 + Chile 综述；落 references/r1635A_表2谬误Table2Fallacy.md §二/§三
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.23.0（r1635A）｜判据：逐行标效应类型（主暴露/协变量、总/控制直接）、先画 DAG 定调整集、协变量本身有因果意义就另建模型；不把同模型协变量行当 total effect，OR 非可折叠与直接效应干预可行性须声明｜证据：PMC3626058 + Carlin 2022 slides；落 references/r1635A_表2谬误Table2Fallacy.md §四/§五
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.24.0（r1637A）｜Lord 1967 原例：同一份体重前后测数据，统计员1比较初末均值称无差异，统计员2做 ANCOVA（随访体重~暴露+基线）称截距差显著；Tennant 2026：变化分数 E[ΔY|X] 与随访条件基线 E[Y1|X,Y0] 是不同 estimand，观察数据偏倚可反号｜证据：UCLA r436 + arXiv 2302.01822v2 + cosx；落 references/r1637A_Lord悖论变化分数与ANCOVA.md §一/§二 → SKILL §r1637A
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.24.0（r1637A）｜Pearl 2016：基线在暴露前且影响两者=混杂（餐厅选择例应调整基线）；暴露影响基线（Lord 原例性别→初始体重）时基线是中介一部分，ANCOVA 给控制直接效应而非总效应；Tennant：观察数据 X 影响 Y0 时两法都不能可靠估外生变化因果效应，变化分数宜留给可信自然实验｜证据：UCLA r436 + arXiv 2302.01822v2；落 references/r1637A_Lord悖论变化分数与ANCOVA.md §二
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.24.0（r1637A）｜判据：先写 estimand→画时间序/DAG 区分混杂/中介→核查随机化/平行趋势/测量误差/时变混杂→变化分数与基线校正双报告→报 N/基线差/模型/效应量与 CI；不按 p 值选模型、不把条件效应当总效应｜证据：同上 + HaTse tutorials；落 references/r1637A_Lord悖论变化分数与ANCOVA.md §三
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index e1e59fd..823bf7b 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -300,3 +300,6 @@
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.85.0（r1635B）｜Fragility Index（Walsh 2014）：在事件较少组逐例把非事件改事件（N 不变）并重算双侧 Fisher，首次 p≥.05 的翻转数；FI=0 指 Fisher 复算本已不显著；399 项高影响期刊 RCT 中位 FI=8（IQR 3–18）、25%≤3、10% FI=0、53% FI<失访｜证据：PMC10263243 + ClinCalc + UvA Chapter3；落 references/r1635B_脆性指数FragilityIndex.md §一/§二 → SKILL §r1635B
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.85.0（r1635B）｜无统一 cutoff；低 FI 只说明显著性脆，不等于效应量小/质量差/造假；Fisher 口径可致 FI=0，仅适两臂 RCT+二分类（连续/校正需扩展）；FI≤失访只是启发；643 项 meta-research 中位 FI=12（IQR 3–28，FQ=0.015）｜证据：PMC10263243 + PMC11323352 + Head&Neck 2023 + UvA Chapter3；落 references/r1635B_脆性指数FragilityIndex.md §二/§三
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.85.0（r1635B）｜落地：先判适用性→重建 2×2→固定方向/双侧 Fisher/α=.05→FI+FQ 并报原 p/效应量/95%CI/失访/偏倚风险；结论只写“翻转 X 例会使 p 跨 .05”；agent 字段含 fragility_index/fragility_quotient/original_p/event_arm/loss_to_follow_up，缺失标 null，禁由 p 猜 FI｜证据：ClinCalc + PMC10263243；落 references/r1635B_脆性指数FragilityIndex.md §四
++- ｜2026-12-27｜engineering/vi-fact-verification v1.86.0（r1637B）｜z-curve 对一组显著 z 值拟合“零效应+多功效”混合模型，估 EDR（选择前所有检验平均功效）、ERR（选择后显著结果平均功效），并与 ODR（报告集合显著比例）对照；ODR≫EDR=选择性报告/低功效信号；zcurve() 默认 EM，支持 KD2 密度/censored EM，相关结果用 zcurve_clustered()｜证据：Bartoš & Schimmack 2022 PDF + CRAN 手册 + 包文档；落 references/r1637B_zcurve期望发现率与可重复率.md §一 → SKILL §r1637B
++- ｜2026-12-27｜engineering/vi-fact-verification v1.86.0（r1637B）｜社会心理两样本 k=678/2,208：ODR=90%/89% 而 EDR=16%[5,32]%/14%[7,23]%；ERR=44%[35,52]%/51%[45,56]%，高于 OSC 实际复现 25%[13,37]%；EDR 低≠造假，不能给单篇下真假判决；不区分方向、假定统一 α、小集合不稳、模拟误差可达约4个百分点｜证据：Bartoš & Schimmack 2022 PDF；落 §二
++- ｜2026-12-27｜engineering/vi-fact-verification v1.86.0（r1637B）｜落地：先划集合与纳入排除→核足够多可转 z 显著结果（仅1–2篇不跑）→zcurve(z, method="EM", bootstrap=1000) 或聚类版→报 k/显著 n/ODR/EDR/ERR/Soric FDR/File Drawer R/95%CI/模型→结论只写集合层面，行动走预注册/全量报告/复现；与 §r1633B statcheck、§r1635B 脆性指数分工｜证据：CRAN 手册 + 包文档 + GitHub README；落 §三
+-- 
+2.34.1
+

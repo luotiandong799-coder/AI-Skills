@@ -1,0 +1,747 @@
+From fb76d14e50d4b3eadf2aa886e70e58bfb936a478 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 18:50:19 +0800
+Subject: [PATCH 24/46] =?UTF-8?q?learn(r1653):=20BalkePearl=E4=B8=8E?=
+ =?UTF-8?q?=E5=85=88=E7=9F=A5=E4=B8=8D=E7=AD=89=E5=BC=8F=E4=B8=8E=E7=A1=AE?=
+ =?UTF-8?q?=E5=AE=9A=E6=80=A7=E4=BB=BF=E7=9C=9F=E6=B5=8B=E8=AF=95=203?=
+ =?UTF-8?q?=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  10 +-
+ .../2026-12_p5.md"                            |   8 +
+ engineering/ei-reliability/SKILL.md           |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...\257\225DeterministicSimulationTesting.md" |  66 ++++++
+ ...77\347\234\237\346\265\213\350\257\225.md" | 200 ++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |   7 +-
+ .../references/knowledge-base.md              |   2 +
+ ...7\255\211\345\274\217ProphetInequality.md" |  65 ++++++
+ meta/ti-critical-reasoning/SKILL.md           |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...06\345\210\253\350\276\271\347\225\214.md" |  59 ++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/DI/MEMORY.md                    |   3 +
+ module-memory/EI/MEMORY.md                    |   3 +
+ module-memory/TI/MEMORY.md                    |   3 +
+ 17 files changed, 442 insertions(+), 24 deletions(-)
+ create mode 100644 "engineering/ei-reliability/references/r1653C_\347\241\256\345\256\232\346\200\247\344\273\277\347\234\237\346\265\213\350\257\225DeterministicSimulationTesting.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1653_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_BalkePearl\344\270\216\345\205\210\347\237\245\344\270\215\347\255\211\345\274\217\344\270\216\347\241\256\345\256\232\346\200\247\344\273\277\347\234\237\346\265\213\350\257\225.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1653B_\345\205\210\347\237\245\344\270\215\347\255\211\345\274\217ProphetInequality.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1653A_BalkePearl\351\203\250\345\210\206\350\257\206\345\210\253\350\276\271\347\225\214.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 51e12fd..b201e1a 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -129,7 +129,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.99.0 | `engineering/ei-reliability/SKILL.md` |
++| 4.0.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -159,7 +159,7 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.60.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.61.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.21.0 | `meta/mi-memory/SKILL.md` |
+@@ -170,7 +170,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.29.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.30.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index f08ba45..bb1edfa 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.99.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.91.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.0.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.91.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.60.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.21.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.73.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.29.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.61.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.21.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.73.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.30.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -89,7 +89,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.99.0 | `engineering/ei-reliability/SKILL.md` |
++| 4.0.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -119,7 +119,7 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.60.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.61.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.21.0 | `meta/mi-memory/SKILL.md` |
+@@ -130,7 +130,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.29.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.30.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 9bc97ec..780ae41 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -127,3 +127,11 @@
+ - 3 个新真独点：①（KI）证据优先调查六条（claim 三档 observed/derived/inferred + evidence id + absence is not proof + predict-then-verify + summary-first-then-page + format-aware）；②（MI）跨窗口工作记忆五件套（brief / plan / hypotheses 带预测 / findings ≥1 证据 id / 每轮写 handoff）；③（SI）权限与失败边界（live tool list 优先、clean room 默认不绕、consent_required 问用户、错误码处置表、收尾四查）。
+ - 判非：客户端/产品（314 工具 Rust 引擎、桌面 app、各 coding-agent 集成、安装器 skill 状态机）按「只要skill」不取；AGENTS.md 仓规、clean-room 条款留备选；docs/pitfalls.md 不取。
+ - 落盘：`module-memory/KI/MEMORY.md` 1 条 + `module-memory/MI/MEMORY.md` 1 条 + `module-memory/SI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1652_GitHub仓库craft-anything_证据优先调查六条与工作记忆五件套与权限失败边界.md`。
++
++## 2026-12-27 r1653 TI/DI/EI 三轮实拉：Balke–Pearl 部分识别边界 / Prophet Inequality 先知不等式 / Deterministic Simulation Testing（豆包）
++
++- 轮号：r1653（开工时 r1651，研究期间并发提交 r1652，顺延；写前 HEAD `3a98617`）
++- 实拉：网页/PDF/API 68 次（200×55、403×5、404×4、503×3、000×1）；GitHub Search 13 查询/14 次（GD1 首次 403 重试 200）；GitHub 同类仓库页/README 26 条（25×200+1×404）；证据 `r1653_sources/`
++- 3 个新真独点（双键全库 0 命中）：①（TI）Balke–Pearl 部分识别边界（非依从随机实验 16 响应类型 LP、8 仿射式 max/min 尖锐 ACE 界、界宽≤非依从率、维生素 A/LRC-CPPT 实证、concATE 有限样本修正）；②（DI）Prophet Inequality 先知不等式（T=½E[max]/中位阈值 1/2 且紧、i.i.d. 0.745、prophet secretary sharp 0.722635、matroid O(p)、mean-only 0.7419/0.6902、保守预测 1/2→3/4）；③（EI）Deterministic Simulation Testing（FDB 单线程模拟/真实:模拟≈10:1/BUGGIFY 25%、TigerBeetle VOPR、Antithesis 单核 hypervisor、madsim/turmoil/shuttle、Stripe Testing 2.0 五步）
++- 落盘：`meta/ti-critical-reasoning` 2.29.0→2.30.0、`meta/di-decision-tradeoff` 1.60.0→1.61.0、`engineering/ei-reliability` 3.99.0→4.0.0；3 refs + 3 KB + 3 模块记忆各 3 条 + 三根表 + 留痕
++- 判重：`Balke-Pearl`/`partial identification`/`prophet inequality`/`deterministic simulation testing`/`FoundationDB`/`TigerBeetle`/`VOPR` 均 0；邻接 `Manski` 仅 r758A 提及、秘书问题 §r1537A、Pandora §r1647B、CrashMonkey §r1648A 分工不混算
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index 06007ec..9f06a6f 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 3.99.0
++version: 4.0.0
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -359,29 +359,24 @@ version: 3.99.0
+ - **提升层**：工作流（审计台账设计）／工具（executionId/contextId 取证据、state-dir 保留）／可复用 Skill（台账字段清单：身份·顺序·来源·动作·状态·结果码，无正文）。触发词：metadata-only ledger、keyed pseudonyms、executionIdentity、no backfill、ambiguous candidates、state-dir、executionId vs runId。
+ 
+ ## r1291B-3 · 大响应改走"引用"：队列只传指针、正文落存储、投递完即删（来源：n8n `changelog/readme.md` §Return webhook responses of any size from your workers（2.34，2026-08-04 发布），88,820 字符，2026-12-13 r1291B 重拉；逐串命中 `Redis holds the whole response while that message is in flight` / `carries only a reference` / `Redis memory stays flat` / `ships turned off`；全库 `carries only a reference` 0 / `Redis memory stays flat` 0）
+-
+ - **★消息总线不该扛正文**：队列模式里 worker 跑执行、客户端仍连着主实例，响应必须经队列回流，所以 `Redis holds the whole response while that message is in flight, which is why n8n caps it at 64 MiB by default`。→ 判据：**任何"把大对象塞进队列"的设计迟早撞上限**；上限不是调大就好——调大只是把"被拒"换成"内存被打爆"。
+ - **★超限转引用，投递完就删**：`The queue message then carries only a reference, the main instance streams the body from storage to the client, and n8n deletes the stored copy once it delivers the response, so nothing accumulates. Redis memory stays flat no matter how large the response gets.` → 判据：大载荷的正确姿势是**指针 + 一次性流式读取 + 投递后清理**；只做"传引用"不做"投递后删"，存储会慢慢变成垃圾场。
+ - **★引用方案有前置条件，缺一条就是空转**：需要"真会存数据的二进制模式"（`any mode except default`）与**所有实例都能读的存储**（推荐 s3/azure，能分块流式）。→ 判据：上"指针化"前先验三件事：存得住、都读得到、删得掉。
+ - **★跨版本能力有升级顺序，开关默认关**：`Only a main instance running n8n 2.34.0 or later can read an offloaded body, so the variable ships turned off: upgrade your main and webhook instances first, then enable it on your workers.` → 判据：**"读的一方先升级"是跨版本协议的铁律**；先开写方＝生产一堆没人能读的对象。
+ - **与 `ei-reliability` 既有 relay 条（保活/幂等/重试）分工**：那些条管"消息会不会丢、会不会重"；本条管**载荷大小与传递形态**，重叠约 20%、独有增量 >70%。
+ - **提升层**：工具（引用式传参、二进制存储模式）／工作流（升级顺序与开关灰度）／可复用 Skill（大载荷三问：存得住 / 都读得到 / 删得掉）。触发词：response relay、64 MiB、carries only a reference、Redis memory stays flat、binary data offload、upgrade main first。
+-
+ ## r1308C-2 · 证据会过期：改过/重基即失效，失败与中断永远不算通过，没跑的要写明原因（来源：同上 `AGENTS.md`；逐串命中 `Evidence expires` / `After edits or a rebase, rerun affected checks and invalidate evidence whose inputs or required coverage changed` / `Failed or interrupted attempts are never passes` / `If anything cannot be run, explicitly report what was not run and why` / `CI covers the final revision`）
+ - **★证据绑定输入**：改代码、改配置、rebase 之后，凡输入或所需覆盖面变了的证据一律作废重跑；“上次绿过”不转移。
+ - **★失败与中断不算通过**：超时、被半途杀掉、跳过的用例，只能记“未验证”，不能记 pass。
+ - **★以最终修订为准**：本地选跑通过 ≠ CI 通过；交付口径锚定最终修订的 CI，跑不了的写明“没跑什么、为什么”。
+ - **判据**：**“我本地跑过了”是最常见的假证据**——先问“跑的是哪一版、覆盖到哪一层”。
+ - **与既有条分工**：既有条管轮次预算与门禁状态；本条管**证据的有效期与作废规则**。重叠约 30%。→ **提升层**：工作流（证据台账）／可复用 Skill（证据四字段：范围/修订/环境/结果链接）。
+-
+ ## r1309A-1 · 重试是两个正交选项，而且必须与"重跑落在哪一版流程"绑定（来源：Activepieces《Debugging Runs》`www.activepieces.com/docs/flows/debugging-runs.md`，2026-12-14 r1309A 实拉；逐串命中 `The same run continues from the step that failed` / `The steps before it keep their output and do not run again` / `It runs on the flow version that the run started on, so a change to the flow does not apply` / `A new run starts on the latest published version of the flow, with the same trigger data` / `Every step runs again` / `The cause was outside the flow` / `You fixed the flow itself`）
+-
+ - **★续跑固定"run 启动时的版本"**：从失败步续跑时前序输出保留、前序不重跑，但**流程改动不生效**（`a change to the flow does not apply`）。→ 判据：只有**外部原因**（凭据过期、服务宕、数据已修）才用续跑。
+ - **★流程本身修好了，必须"发布 + 从最新版本全量重跑"**：`A new run starts on the latest published version ... Every step runs again`。→ 判据：在旧版本上续跑新逻辑，等于用旧代码验证新假设。
+ - **★两个选项互斥、别混搭**：续跑 vs 重跑、旧版 vs 最新版是两组独立旋钮；混用会出现"跑绿的是旧版、上线的是新版"——证据与交付物错位。
+ - **与既有条分工**：`ei-reliability` r1003A 管扇出重试的爆炸半径、r240A 管三重重试层级；本条管**重跑落在哪一版、谁有资格续跑**，重叠约 30%。
+ - **提升层**：工作流（重试决策与版本绑定）／可复用 Skill（重试前两问：是外部原因吗 / 这一版就是要上线的版吗）。触发词：From failed step、On latest version、runs on the flow version that the run started on、change to the flow does not apply、Every step runs again。
+-
+ ## r1309B-2 · 策略时效校验要放进门控的执行体里：审批只证明"审的那一刻"合规（来源：同上 n8n《Human-in-the-loop for tools》页，2026-12-14 r1309B 实拉；逐串命中 `To check the policy version automatically when the tool runs, put the check inside the gated tool` / `use a Call n8n Workflow Tool whose sub-workflow checks the version before it performs the action` / `the reviewer should check that the parameters are consistent with the current policy version` / `If the policy has changed or a required review condition isn't met, the reviewer should deny the request` / `When an AI agent acts on its interpretation of a rule or document`）
+ 
+ - **★人工审批是"有时间差的时点判定"**：审批人看到的策略版本是提交时的那份；审批与执行之间策略可能已变，卡上不会自己刷新。→ 判据：**审批 = 一次快照判定，不是持续保证**；把"已批准"当成"当前仍然合规"是结构性误读。
+@@ -498,3 +493,8 @@ version: 3.99.0
+ - 独点2：5 年 26 个 Linux 崩溃 bug 中 24 个可用 ≤3 操作复现（xfstests 482 项仅 26 项=5% 崩溃一致性）；复现 24/26、跨 7 内核版本；新发现 10 个 bug（btrfs 8/F2FS 2，7 个自 2014，4 个补丁）+ FSCQ 1 个；3.37M 负载/2 天/65 机/2866 机分钟；4.6s 出报告。
+ - 独点3：判据=列持久化点→逐点注入崩溃→oracle 对照文件内容与元数据→保留小型确定性回归；边界=sound but incomplete、不崩系统调用中途、不重排 IO、假设 journal/COW 核心正确、不测未显式持久化的迟到丢失、黑盒不定位代码行；反模式=拿 fsync 成功/xfstests 全绿/fsck 通过当崩溃一致性证明。
+ - 来源标注（2026-12-27）：https://www.usenix.org/system/files/osdi18-mohan.pdf；https://www.usenix.org/conference/osdi18/presentation/mohan；https://utsaslab.github.io/crashmonkey/；https://raw.githubusercontent.com/utsaslab/crashmonkey/master/README.md；https://github.com/utsaslab/crashmonkey；https://www.usenix.org/sites/default/files/conference/protected-files/vault19_slides_mohan.pdf ｜ 判重双键 `CrashMonkey`/`bounded black-box crash testing` 0 命中；提升层：工具/工作流/可复用 Skill；触发词：CrashMonkey、B³、bounded black-box crash testing、crash consistency、崩溃一致性、fsync crash point、AutoChecker、ACE、rename atomicity、xfstests、FSCQ。
++## r1653C · Deterministic Simulation Testing 确定性仿真测试：单线程确定全系统+seed 复现+高危故障注入（EI · 2026-12-27 实拉，13 站一手含 GitHub 同类；全文 `references/r1653C_确定性仿真测试DeterministicSimulationTesting.md`）
++- 独点1：DST 把时钟/调度/网络/磁盘/RNG 收编进单线程种子化模拟器，同 seed 同 trace 可重放；FoundationDB 从首日按单线程确定性写库，单进程模拟整集群，真实:模拟时间≈10:1，夜间数万次、累计约 1 万亿 CPU 时；BUGGIFY 每使用点整轮一次决定、默认 25%、仅 simulation 生效且编译进生产二进制。
++- 独点2：TigerBeetle VOPR 单进程 mock 网络/磁盘+验线性一致性，3.3s≈39min、1h≈1月、1d≈2年、10 实例 24/7；Antithesis 用单核确定性 hypervisor 虚拟时间/网络/磁盘并 100% 重放，但非 sound 且受外部依赖限制；turmoil/madsim 为局部确定性模拟，shuttle 是随机并发调度（pass≠证明）。
++- 独点3：判据=列全非确定性源与 seam→选自研 runtime 或确定性 hypervisor→CI 记录 seed+commit+workload/故障配置→至少底层+高层两层故障注入→oracle（不变量/线性一致性/恢复）→失败 seed 进回归；边界=非 sound、模拟保真度/第三方/性能盲区；反模式=把百万次通过当证明、漏 mock 真实时钟/线程、只注入底层随机故障、seed 不落盘、拿 DST 替代真实压测；触发词：deterministic simulation testing、DST、确定性仿真测试、FoundationDB、BUGGIFY、TigerBeetle、VOPR、Antithesis、deterministic hypervisor、madsim、turmoil、shuttle、seed replay。
++- 来源标注（2026-12-27）：https://apple.github.io/foundationdb/testing.html；https://www.foundationdb.org/files/fdb-paper.pdf；https://transactional.blog/simulation/buggify；https://tigerbeetle.com/blog/2023-07-11-we-put-a-distributed-database-in-the-browser/；https://antithesis.com/docs/resources/deterministic_simulation_testing/；https://www.antithesis.com/blog/deterministic_hypervisor/；https://raw.githubusercontent.com/madsim-rs/madsim/main/README.md；https://raw.githubusercontent.com/tokio-rs/turmoil/main/README.md；https://raw.githubusercontent.com/awslabs/shuttle/main/README.md ｜ 判重双键 全库 `deterministic simulation testing`/`FoundationDB` 0 命中；提升层：工作流 + 可复用 Skill；豆包自留地 0 落地
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index 57e5e8a..526b95e 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -39,3 +39,5 @@
+ ## r1646A · Microreboot 与恢复导向计算 ROC（正文见 `references/r1646A_微重启与恢复导向计算ROC.md`；零丢失，保留路由不掉链）
+ 
+ ## r1648A · CrashMonkey 与 B³ 有界黑盒崩溃一致性测试（正文见 `references/r1648A_CrashMonkey有界黑盒崩溃测试.md`；零丢失，保留路由不掉链）
++
++## r1653C · Deterministic Simulation Testing 确定性仿真测试：单线程确定全系统+seed 复现+高危故障注入（正文见 `references/r1653C_确定性仿真测试DeterministicSimulationTesting.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/ei-reliability/references/r1653C_\347\241\256\345\256\232\346\200\247\344\273\277\347\234\237\346\265\213\350\257\225DeterministicSimulationTesting.md" "b/engineering/ei-reliability/references/r1653C_\347\241\256\345\256\232\346\200\247\344\273\277\347\234\237\346\265\213\350\257\225DeterministicSimulationTesting.md"
+new file mode 100644
+index 0000000..1f24b5c
+--- /dev/null
++++ "b/engineering/ei-reliability/references/r1653C_\347\241\256\345\256\232\346\200\247\344\273\277\347\234\237\346\265\213\350\257\225DeterministicSimulationTesting.md"
+@@ -0,0 +1,66 @@
++# r1653C · Deterministic Simulation Testing 确定性仿真测试：单线程确定全系统 + 种子复现 + 高危故障注入（EI · 2026-12-27 实拉）
++
++> 定位：Deterministic Simulation Testing（DST，确定性仿真测试）把整个分布式/有状态系统的时钟、调度、网络、磁盘、随机数等非确定性源收编到一个**单线程、种子化、可完全重放**的模拟器中；同一 seed 与代码版本重复运行得到同一执行轨迹，失败可反复回放定位，同时注入高层故障与业务不变量 oracle，把「偶发并发/故障 bug」变成可复现测试用例（E3；E6；E25）。
++> 相邻分工：§r1648A CrashMonkey/B³ 管**持久化点**上的崩溃一致性；§r1646A Microreboot/ROC 管故障后恢复；§r1644A Kingman/VUT 管队列容量；§r1642A fsyncgate 管 fsync 失败语义。本条补**整系统全栈确定性仿真 + 系统化故障注入 + seed 复现**。
++
++## 一、DST 的核心机制（不是什么）
++
++- **不是「慢速集成测试」或「多跑几次 fuzz」**：DST 把「时间、调度、网络、磁盘、RNG」都变成模拟器可控制对象；所有组件跑在**一个确定性执行器**里（单线程/单核虚拟时间），每个事件由种子决定先后；因此同一 seed 下的执行完全一致，任何失败都可用 seed+commit 重放（E6；E7；E25）。
++- **确定性（deterministic）**：无真实并发竞态、无墙钟等待、无系统随机源；相同输入与种子→相同输出/事件序列（E6；E12）。
++- **仿真（simulation）**：用模型替代真实网络、磁盘、时钟、节点故障，而非真实机器集群；节点和网络延迟/分区/丢包/磁盘损坏均可编排（E25；E3）。
++- **测试（testing）**：生成大量随机工作负载/fault schedule，检查断言、不变量、线性一致性/恢复性 oracle；失败的 seed 落库进回归（E3；E25；E2）。
++- **关键前提**：被测代码的每个非确定性来源都必须有 seam（抽象层）接到模拟器；只要漏一个真实线程/时钟/外部依赖，确定性即破（E25 §4；E6 限制）。
++
++## 二、FoundationDB 一手实践（DST 的样板）
++
++- **架构（E25 §4；E3）**：从 DB 第一个 commit 前就写模拟器；生产代码全部通过 Flow 协程/actor 写成单线程确定性执行，单进程即可模拟整个集群；网络、磁盘、时间、PRNG 均抽象为模拟对象；生产部署只是把这些对象换成真实系统调用 shim。E3 文档称单进程模拟器按单线程确定方式步进时间，保证每个事件严格同步。
++- **故障与工作负载注入（E25 §4）**：随机改变机器/机架/数据中心：fail-stop、重启、网络分区、随机延迟、未 sync 写入的磁盘损坏；`BUGGIFY` 在代码内埋随机危险行为（如选择危险路径/加大延迟），并由 swarm testing 随机选择集群规模、配置、工作负载、故障与调优参数；目标是让系统进入真实里罕见的危险状态。
++- **BUGGIFY 的工程细节（E5）**：`BUGGIFY` 只在模拟模式为真；首次求值时为该使用点一次性掷骰决定整轮开/关（**不是每调用一次重掷**），默认启用概率 **25%**，可用 `BUGGIFY_WITH_PROB` 调；它被编译进正式发布二进制，但非 simulation 下永远为假；这一设计让测试代码与生产代码同构，避免两套实现漂移。
++- **规模与效率（E3；E25）**：官方文档称真实:模拟时间通常约 **10:1**（模拟 1 单位时间代表真实约 10 单位）；夜间跑数万次模拟、累计模拟约 **1 万亿 CPU 时**；失败运行打印 seed，可复现。
++- **可复现开关（E3）**：`UNIT_TEST_SEED` 默认 `1`、设为 `0` 则随机；`--seed`/`--simulation` 指定种子与模拟模式；复现时把 seed 写进失败报告，而不是只说「偶发」。
++- **一手边界（E25 §4 末）**：性能问题不能靠模拟器可靠发现；不走 Flow 的第三方/外部代码不受控；OS/文件系统接口语义仍可能和模拟不同；这些要靠真实压测/混沌/形式化补。
++
++## 三、TigerBeetle VOPR 与其他一手实现
++
++- **TigerBeetle VOPR（E2）**：灵感取自 Dropbox Nucleus 与 FoundationDB 的 DST；把多个 TigerBeetle 副本与客户端放进**单进程**里跑，全部 I/O mock：网络模拟器（分区/延迟/丢包/重放）+ 内存存储模拟器（掉电/损坏/慢盘）；可按 seed 控制故障的种类/程度、随机生成场景，并检查**线性一致性**；失败可重现。
++- **可操作时间换算（E2）**：3.3 秒 VOPR 模拟≈39 分钟真实运行；1 小时模拟≈1 个月；1 天模拟≈2 年；团队同时跑 **10 个 VOPR 模拟器 24/7**；这让「高频故障场景」在开发机上可行。
++- **Antithesis 的 hypervisor 级 DST（E6；E7）**：不需要改被测代码——把未修改的 Linux 系统跑在确定性 hypervisor 上，整个 hypervisor 只用**一个物理 CPU 核**；把时钟虚拟化（读取 TSC/HPET 等返回由确定性状态计算的虚拟时间）、网络/磁盘由模拟环境提供并注入故障；所有事件可记录下来并完全重放。E7 还提醒硬件层仍有非确定性：例如 PMC「退休指令数」约每 `10^12` 条会误计 1 条，故虚拟时间不能简单依赖硬件计数器。限制：从空系统启动、不保证覆盖所有状态；对内核模块/外部依赖/裸机/特殊硬件兼容有限；是**测试**不是形式化验证（E6 §limitations）。
++- **Rust 生态同类（E10/E12/E14）**：`madsim` 用确定性 runtime 在单机模拟网络/时间/IO，同 seed 同执行；`turmoil` 面向 Tokio 的单线程离散事件模拟器（mock 网络延迟/分区、模拟时间）；`shuttle` 是**随机化并发调度器**，非确定性全系统模拟，优势是可规模化搜索线程交错，但通过测试不证明无 bug（不是 sound 模型检验）。三者代表「自研 DST runtime / 局部模拟 / 随机并发探索」三条路线。
++- **产业采用（E20；E21）**：Cockroach Labs 借助 Antithesis 找到并近乎确定地复现一个极低概率的 CockroachDB 分布式 bug，核心论点=**不能复现的分布式 bug 调试像碰运气**；Stripe Sessions 2025 将全系统仿真测试称为 Testing 2.0，给出五步：确定性执行→机器生成测试→持续故障注入（网络/节点/资源/文件系统）→性质断言→100% 重放，且强调测试环境要「比生产更快、更敌对」。二者都把**可复现性**置于「多跑量」之前。
++
++## 四、边界与反模式（DST 不是银弹）
++
++- **非 sound / 非完备（E6）**：通过再多 seed 也只说明在这些生成的执行里没违反不变量；测试不能证明正确性，不能替代形式化验证/类型/模型检查；要监控覆盖率/新颖 trace 比例，否则容易在低价值状态打转。
++- **保真度差距（E25；E6）**：模拟器不是真实内核/真实网络；OS/FS 语义、真实硬件故障、第三方库、外部服务可能偏离；生产中性能/GC/内存压力等也不在模型里；需要真实混沌测试/压测互补。
++- **非确定性泄漏（最高频失败）**：真实墙钟、全局线程池、无 seed 随机、哈希表随机迭代序、外部时间/网络调用、多进程端口、DNS、UUID、日志时间戳、GPU/异步回调等只要漏一个，同一 seed 就不能复现；要把每次失败都当「找到泄漏点」修，而不是重跑碰运气。
++- **测试代码侵入与条件分支（E5）**：`BUGGIFY` 这类「只在模拟跑」的分支必须严格在编译/运行期隔离，避免生产走「测试专用捷径」；生产二进制包含代码可以，但开关必须不可在真实部署打开。
++- **故障模型偏差**：只注入底层随机丢包/延迟，可能永远触发不了高层危险状态；需要按业务语义注入（查询热点、慢盘、长 GC、重试风暴、元数据损坏、脑裂、时钟跳跃），并用 swarm/覆盖率引导调整参数。
++- **反模式**：用大量「重试到运气好」掩盖 flaky；只比较最终输出、不看中间不变量（线性一致性/持久化/恢复）；失败只记「随机失败」不记 seed/commit/配置；让模拟器依赖真实 sleep 或真实网络；把模拟通过率当生产可靠性百分比；把 DST 与随机并发调度器（Shuttle）或崩溃一致性测试（CrashMonkey）混为一谈。
++
++## 五、可用判据（可靠性/平台工程落地单）
++
++1. **列非确定性源**：时钟、定时器、线程/协程调度、RNG、哈希迭代顺序、网络、DNS、磁盘、进程/节点、外部 API、硬件；逐项标 seam 与替代实现，列出「尚未 mock」名单（这是暂停发布前必须清零的清单）。
++2. **选执行模型**：自研确定性 runtime（如 FDB/TigerBeetle/madsim 路线）或 hypervisor（Antithesis 路线）；先量化保真度与改造成本，要求「同一份业务代码可在模拟器里运行」。
++3. **建种子与复现管道**：CI 每个 job 记录 `seed + commit + workload/config + 故障参数`；失败自动保存完整 trace、立即回放，最小化到 1 个可重复脚本。
++4. **故障模型至少两层**：底层（延迟/丢包/分区/掉电/坏盘）＋高层（重试风暴、慢节点、热点、元数据损坏、脑裂、超时预算耗尽）；用随机/swarm 生成而不是手写少数场景。
++5. **oracle 先行**：断言、业务不变量、线性一致性/可串行化、崩溃恢复、状态机模型对照；没有 oracle 的高吞吐仿真只会生成「不报错的垃圾」。
++6. **限制声明**：把 DST 当「高密度可复现的 bug 发现器」，不承诺 sound/完备；发布前同时保留真实环境混沌演练、性能压测、OS/FS 语义测试；对 agent 系统可模拟工具超时/滚动返回/记忆落盘失败等。
++7. **成本核算**：用「1 秒模拟≈N 秒真实」规划每夜 seed 预算与 CI 时长；优先把最大风险组件接入，再扩展覆盖面。
++
++## 六、来源（2026-12-27 实拉；采用 E2/E3/E5/E6/E7/E10/E12/E14/E19/E20/E21/E25 + GitHub 同类）
++
++- **FoundationDB 测试官方文档（E3）**：https://apple.github.io/foundationdb/testing.html （200，16,884B，`8db3e3ec0d32`）；说明 simulation 单进程/整集群、deterministic、BUGGIFY、seed 开关与参数。
++- **FoundationDB SIGMOD 2023 论文（E25）**：Zhou et al., *FoundationDB: A Distributed Unbundled Transactional Key Value Store*（PDF，200，1,053,117B，`2e2a31b0bb5c`）：https://www.foundationdb.org/files/fdb-paper.pdf （§4 仿真框架、BUGGIFY、故障注入、真实:模拟约 10:1、局限）。
++- **FoundationDB BUGGIFY 机制专文（E5）**：https://transactional.blog/simulation/buggify （200，24,566B，`dcc307aff6c4`；默认 25%、每使用点一次决定、生产二进制、simulation-only）。
++- **TigerBeetle 博客（E2）**：*We Put a Distributed Database In the Browser – And Made a Game of It!*（200，21,480B，`816151fcef82`）：https://tigerbeetle.com/blog/2023-07-11-we-put-a-distributed-database-in-the-browser/ （VOPR、单进程 mock IO、线性一致性、时间换算 3.3s≈39min/1h≈1month/1d≈2years、10 simulators 24/7）。
++- **Antithesis DST 文档与原理（E6/E7）**：https://antithesis.com/docs/resources/deterministic_simulation_testing/ （200，146,755B，`c2e369074643`）；https://www.antithesis.com/blog/deterministic_hypervisor/ （200，123,281B，`ed20c768c0b4`；单核 hypervisor、虚拟时间、PMC 约万亿分之一误差、可重放、限制）。
++- **Rust 同类仓库（E10/E12/E14）**：`madsim-rs/madsim` README https://raw.githubusercontent.com/madsim-rs/madsim/main/README.md （200，3,768B，`12ba311cd234`）；`tokio-rs/turmoil` README https://raw.githubusercontent.com/tokio-rs/turmoil/main/README.md （200，3,396B，`88388094bdd2`）；`awslabs/shuttle` README https://raw.githubusercontent.com/awslabs/shuttle/main/README.md （200，3,534B，`3affae384e94`；随机调度、非 sound）。对应仓库页 E9（261,002B，`c4a4c8d67770`）、E11（240,174B，`23dc3ad7872d`）、E13（273,708B，`b7bbd0bed537`）与 FDB 仓库页 E19（370,402B，`aea2af2711d5`）。
++- **产业实践（E20/E21）**：Cockroach Labs, *Antithesis of a One-in-a-Million Bug: Taming Demonic Nondeterminism* https://cockroachlabs.com/blog/demonic-nondeterminism/ （200，322,092B，`3660fd262b96`）；Stripe Sessions 2025, *Testing 2.0: The paradigm shift to full-system simulations* https://stripe.com/cn/sessions/2025/testing-the-paradigm-shift-to-full-system-simulations （200，454,202B，`d55b7278a370`）。
++- **GitHub 同类补充**：`ivanyu/awesome-deterministic-simulation-testing`（列表，汇总 DST 实现）、`parag-labs/deterministic-sim-testing`、`s2-streamstore/mad-turmoil`、`anomalyco/tear`、`madsim-rs/MadRaft`；仓库页与 README 的 HTTP/字节/SHA1 见留痕表，内容仅作同类清点，不把客户端工具链写入本卡。
++- **失败/弃用**：E1 `docs.tigerbeetle.com/about/vopr/` 返回 200 的 410B 跳转页（`986ee5d0f2c3`，跳到 `/concepts/safety/`，该页 E22 503）；E4 CACM 403（45,066B，`a41be887671e`）；E17 503；E23 与 E2 同 SHA1（重复，未重复计）；E8/E15/E16/E18/E24 为 Antithesis 产品页 / FDB TestHarness 代码 / 论坛 / 第三方介绍 / FDB 首页（200，背景未核心引用）；所有失败未硬重试。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27T18:34:58+08:00，HEAD `3a98617`）：`deterministic simulation testing` 0、`FoundationDB` 0、`TigerBeetle` 0、`VOPR` 0；旁查 `deterministic` 有命中但非 DST 专节；`crash consistency` 仅 §r1648A CrashMonkey（持久化点崩溃，非全系统）和本条分工明确。
++- **提升层**：工作流（可靠性测试设计/CI seed 管道）＋可复用 Skill（非确定性源清单与 DST 落地单）。
++- **触发词**：deterministic simulation testing、DST、确定性仿真测试、确定性模拟、FoundationDB simulation、BUGGIFY、TigerBeetle VOPR、VOPR、Antithesis、deterministic hypervisor、madsim、turmoil、shuttle、seed replay、可复现失败、非确定性源、单线程仿真、虚拟时间。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1653_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_BalkePearl\344\270\216\345\205\210\347\237\245\344\270\215\347\255\211\345\274\217\344\270\216\347\241\256\345\256\232\346\200\247\344\273\277\347\234\237\346\265\213\350\257\225.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1653_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_BalkePearl\344\270\216\345\205\210\347\237\245\344\270\215\347\255\211\345\274\217\344\270\216\347\241\256\345\256\232\346\200\247\344\273\277\347\234\237\346\265\213\350\257\225.md"
+new file mode 100644
+index 0000000..e79912d
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1653_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_BalkePearl\344\270\216\345\205\210\347\237\245\344\270\215\347\255\211\345\274\217\344\270\216\347\241\256\345\256\232\346\200\247\344\273\277\347\234\237\346\265\213\350\257\225.md"
+@@ -0,0 +1,200 @@
++# 豆包学习轮 r1653 留痕（2026-12-27）· TI / DI / EI · 三轮实拉
++
++- 轮号：**r1653**（写前 r1652；并发说明：开工时 HEAD 为 `c69421e` r1651，研究期间另一任务提交 r1652 `3a98617`，故顺延为 r1653，未改 r1652 产物）
++- 日期目录：`memory/co-learn/doubao/2026-12-27/`
++- 触发：TaskID `19235033904642`（定时任务；用户原话「现在试试 然后把自动学习任务启动」——换号继承后恢复豆包侧自动学习）
++- 仓库/HEAD：`/home/user/Doubao/chats/auto-learn/AI-Skills`，写前 `3a98617`（`main`，r1652；本地领先 `origin/main` 24 个提交）
++- 模块轮转：固定顺序 `TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI`（KI 论文域排除）；r1652 为特殊轮 KI/MI/SI，本轮从顺序头跳过已用项，取 **TI / DI / EI**
++- 预读：`00_做前预读_共学三方纪律.md`（本体）、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`、r1648 留痕（格式模板）、r1652 留痕（避让）
++- 证据目录：`/home/user/Doubao/chats/auto-learn/r1653_sources/`（脚本、原始响应、提取文本、TSV 与判重基线；未入仓）
++
++## 一、判重基线（写前）
++
++- 扫描时点：`2026-12-27T18:34:58+08:00`；写前 HEAD `3a98617`。
++- 全库受控文本文件：**1,239** 个（md/txt/json/py/yml/yaml/toml，首 4KB 无 NUL）。
++- 近 3 日留痕扫描：豆包 `2026-12-25: 73 / 2026-12-26: 29 / 2026-12-27: 22`；workbuddy `0 / 10 / 0`。
++- 写前双键全库 `git grep -I -i -w -l -F`：
++
++| 模块 | 独点双键 A | 命中 | 独点双键 B | 命中 |
++|---|---|---:|---|---:|
++| TI | `Balke-Pearl` / `Balke–Pearl` | 0 / 0 | `partial identification` / `部分识别` | 0 / 0 |
++| DI | `prophet inequality` | 0 | `先知不等式` | 0 |
++| EI | `deterministic simulation testing` | 0 | `FoundationDB` / `TigerBeetle` / `VOPR` | 0 / 0 / 0 |
++
++- 邻近/旁查边界：`Manski` 9 处仅作 §r758A 外部有效性提及/材料名，无专节；`prophet secretary` 0、`secretary problem`/秘书问题已有 §r1537A、`Pandora` 已有 §r1647B（相邻分工）；`crash consistency` 3 处为 §r1648A CrashMonkey（持久化点崩溃，与全系统 DST 分工）；`deterministic` 有命中但非 DST 专节。
++
++## 二、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12）
++
++### 2.1 网页/PDF/API 实拉（68 次；200×55、403×5、404×4、503×3、000×1）
++
++| ID | URL | HTTP | Bytes | SHA1 前12 | 判定/用途 |
++|---|---|---:|---:|---|---|
++| T1 | https://ftp.cs.ucla.edu/pub/stat_ser/r199-jasa.pdf | 200 | 999259 | `c3e4a17d2644` | 200 扫描版无文本层（同文T2） |
++| T2 | https://escholarship.org/uc/item/3jq067x8.pdf | 200 | 217510 | `b64ab1083cde` | **核心** Balke–Pearl 1997 全文 PDF |
++| T3 | https://pmc.ncbi.nlm.nih.gov/articles/PMC6752717/ | 200 | 341029 | `8808978ee25e` | **核心** Swanson 综述/Medicaid 例 |
++| T4 | https://academic.oup.com/jrsssb/advance-article/doi/10.1093/jrsssb/qkaf028/8151397 | 403 | 5380 | `b5cc201420e1` | 失败 403 |
++| T5 | https://vyasenov.github.io/blog/treatment-effects-bounds.html | 200 | 50390 | `eb18b85204a1` | **核心** 方法博客（二手核对） |
++| T6 | https://www.nber.org/papers/t0263.pdf | 403 | 424 | `5a6ed5d60b58` | 失败 403 |
++| T7 | https://www.nber.org/system/files/working_papers/t0259/t0259.pdf | 403 | 425 | `fb41bc03f4a3` | 失败 403 |
++| T8 | https://arxiv.org/pdf/2509.01622v1 | 200 | 2040423 | `44b38f45ef46` | **核心** concATE 有限样本修正 |
++| T9 | https://arxiv.org/pdf/1301.7400.pdf | 200 | 334500 | `57d1dc52edae` | Manski 相关非 1990 原文（未核心） |
++| T10 | https://eml.berkeley.edu/symposia/nsf99/papers/horowitz.pdf | 200 | 104115 | `948ad7ff478d` | Manski 相关非 1990 原文（未核心） |
++| T11 | https://api.openalex.org/works/https://doi.org/10.1080/01621459.1997.10473615 | 200 | 22322 | `175a2911ba59` | 误 DOI 他文（弃用） |
++| T12 | https://api.crossref.org/works/10.1080/01621459.1997.10473615 | 200 | 10962 | `d791d961f401` | 误 DOI 他文（弃用） |
++| T13 | https://api.semanticscholar.org/graph/v1/paper/DOI:10.1080/01621459.1997.10473615?fields=title,abstract,year,authors,venue,externalIds,openAccessPdf | 200 | 960 | `bdcf17b52499` | 误 DOI 他文（弃用） |
++| T14 | https://api.openalex.org/works/https://doi.org/10.2307/2006600 | 404 | 83 | `ea42712bd77f` | 失败 404 |
++| T15 | https://api.crossref.org/works/10.2307/2006600 | 404 | 19 | `6f076ba65fe5` | 失败 404 |
++| D1 | https://www.kiragoldner.com/teaching/DS574/fall26/L11.pdf | 200 | 190295 | `855ab7441a78` | **核心** Goldner L11 讲义 |
++| D2 | https://arxiv.org/pdf/1201.04764 | 200 | 428024 | `465d6b5979fe` | **核心** Kleinberg–Weinberg 原论文 |
++| D3 | https://projecteuclid.org/journals/annals-of-probability/volume-12/issue-4/Comparison-of-Threshold-Stop-Rules-and-Maximum-for-Independent-Nonnegative/10.1214/aop/1176992251.pdf | 200 | 1159 | `e7968efcf7ed` | 反爬页（弃用） |
++| D4 | https://arxiv.org/pdf/1702.03985 | 200 | 175842 | `36bda703ddfb` | 误配数学分析论文（弃用） |
++| D5 | https://arxiv.org/pdf/2602.17358v1 | 200 | 701657 | `d019780b6e29` | **核心** 保守预测论文 |
++| D6 | https://arxiv.org/html/2612.26657v1 | 200 | 4318828 | `6fc47a85bc98` | **核心** sharp prophet secretary |
++| D7 | https://arxiv.org/pdf/2610.24711 | 200 | 656646 | `ff75e3ac917e` | **核心** mean-only 论文 |
++| D8 | https://arxiv.org/html/2409.07719v1/ | 200 | 509310 | `6a37f0df022e` | 相邻背景未采用 |
++| D9 | https://api.openalex.org/works/https://doi.org/10.1214/aop/1176992251 | 404 | 90 | `d882ff7d682b` | 失败 404 |
++| D10 | https://api.crossref.org/works/10.1214/aop/1176992251 | 404 | 19 | `6f076ba65fe5` | 失败 404 |
++| D11 | https://api.openalex.org/works/https://doi.org/10.1145/2229012.2229065 | 200 | 16051 | `737a507aa540` | 误 DOI 他文（弃用） |
++| D12 | https://api.crossref.org/works/10.1145/2229012.2229065 | 200 | 9777 | `47e137f09b7b` | 误 DOI 他文（弃用） |
++| D13 | https://arxiv.org/abs/1702.03985 | 200 | 39741 | `fb692d9a218b` | D4 摘要页（误配） |
++| E1 | https://docs.tigerbeetle.com/about/vopr/ | 200 | 410 | `986ee5d0f2c3` | 410B 跳转页（弃用） |
++| E2 | https://tigerbeetle.com/blog/2023-07-11-we-put-a-distributed-database-in-the-browser/ | 200 | 21480 | `816151fcef82` | **核心** TigerBeetle VOPR 博客 |
++| E3 | https://apple.github.io/foundationdb/testing.html | 200 | 16884 | `8db3e3ec0d32` | **核心** FDB 测试官方文档 |
++| E4 | https://cacm.acm.org/magazines/2023/6/273229-foundationdb-a-distributed-key-value-store/fulltext | 403 | 45066 | `a41be887671e` | 失败 403 |
++| E5 | https://transactional.blog/simulation/buggify | 200 | 24566 | `dcc307aff6c4` | **核心** BUGGIFY 机制专文 |
++| E6 | https://antithesis.com/docs/resources/deterministic_simulation_testing/ | 200 | 146755 | `c2e369074643` | **核心** Antithesis DST 文档 |
++| E7 | https://www.antithesis.com/blog/deterministic_hypervisor/ | 200 | 123281 | `ed20c768c0b4` | **核心** 确定性 hypervisor 原理 |
++| E8 | https://www.antithesis.com/product/what_is_antithesis/ | 200 | 470966 | `d1baf1787c7a` | Antithesis 产品页（背景） |
++| E9 | https://github.com/madsim-rs/madsim | 200 | 261002 | `c4a4c8d67770` | madsim 仓库页（配 E10） |
++| E10 | https://raw.githubusercontent.com/madsim-rs/madsim/main/README.md | 200 | 3768 | `12ba311cd234` | **核心** madsim README |
++| E11 | https://github.com/tokio-rs/turmoil | 200 | 240174 | `23dc3ad7872d` | turmoil 仓库页（配 E12） |
++| E12 | https://raw.githubusercontent.com/tokio-rs/turmoil/main/README.md | 200 | 3396 | `88388094bdd2` | **核心** turmoil README |
++| E13 | https://github.com/awslabs/shuttle | 200 | 273708 | `b7bbd0bed537` | shuttle 仓库页（配 E14） |
++| E14 | https://raw.githubusercontent.com/awslabs/shuttle/main/README.md | 200 | 3534 | `3affae384e94` | **核心** shuttle README |
++| E15 | https://raw.githubusercontent.com/apple/foundationdb/main/contrib/TestHarness2/test_harness/run.py | 200 | 50405 | `451897583cdb` | FDB TestHarness 代码（背景） |
++| E16 | https://forums.foundationdb.org/t/how-are-you-testing-your-layers/3324/7 | 200 | 216814 | `949f810dc371` | FDB 论坛（背景） |
++| E17 | https://lucioduran.com/blog/deterministic-simulation-testing-tigerbeetle | 503 | 91 | `24b9a495b95c` | 失败 503 |
++| E18 | https://kindatechnical.com/testing-non-deterministic-systems/testing-non-deterministic-distributed-systems.html | 200 | 123766 | `1ab7bedd3b08` | 第三方介绍（背景） |
++| E19 | https://github.com/apple/foundationdb | 200 | 370402 | `aea2af2711d5` | FDB 仓库页 |
++| E20 | https://cockroachlabs.com/blog/demonic-nondeterminism/ | 200 | 322092 | `3660fd262b96` | **核心** Cockroach 复现案例 |
++| E21 | https://stripe.com/cn/sessions/2025/testing-the-paradigm-shift-to-full-system-simulations | 200 | 454202 | `d55b7278a370` | **核心** Stripe Testing 2.0 五步 |
++| D14 | https://cs.brown.edu/courses/cs1951k/lectures/2020/prophet_inequality.pdf | 503 | 98 | `9d435e55b549` | 失败 503 |
++| D15 | http://paulduetting.com/slides/prophets-summer-school-pt1.pdf | 200 | 862417 | `877e0c686896` | **核心** 暑期学校讲义/常数表 |
++| D16 | https://dl.acm.org/doi/pdf/10.1145/3331033.3331039 | 403 | 5292 | `415c963d441a` | 失败 403 |
++| D17 | https://www.math.mcgill.ca/gsams/drp/papers/papers2024/A-Prophet-Inequality.pdf | 000 | 0 | `-` | 失败 000 DNS |
++| D18 | https://arxiv.org/abs/1201.04764 | 200 | 42475 | `3b438c91df0e` | D2 摘要页 |
++| E22 | https://docs.tigerbeetle.com/concepts/safety/ | 503 | 91 | `24b9a495b95c` | 失败 503 |
++| E23 | https://tigerbeetle.com/blog/2023-07-11-we-put-a-distributed-database-in-the-browser/ | 200 | 21480 | `816151fcef82` | 与 E2 同 SHA1（重复） |
++| E24 | https://apple.github.io/foundationdb/ | 200 | 9379 | `f17af6f8730e` | FDB 首页（背景） |
++| E25 | https://www.foundationdb.org/files/fdb-paper.pdf | 200 | 1053117 | `2e2a31b0bb5c` | **核心** FDB SIGMOD 2023 论文 |
++| T11b | https://api.openalex.org/works/https://doi.org/10.1080/01621459.1997.10474074 | 200 | 18695 | `1bc3d31813f9` | 元数据核验 |
++| T12b | https://api.crossref.org/works/10.1080/01621459.1997.10474074 | 200 | 4966 | `7e2d76969beb` | 元数据核验 |
++| T13b | https://api.semanticscholar.org/graph/v1/paper/DOI:10.1080/01621459.1997.10474074?fields=title,abstract,year,authors,venue,externalIds,openAccessPdf | 200 | 958 | `9b2993f23baf` | 元数据核验 |
++| T16 | https://api.crossref.org/works?query.bibliographic=Nonparametric%20Bounds%20on%20Treatment%20Effects%20Manski%201990&rows=3 | 200 | 10224 | `41b730ba802c` | 检索未命中（未用） |
++| D11b | https://api.openalex.org/works/https://doi.org/10.1145/2213977.2213991 | 200 | 14502 | `6e147b3701c3` | D2 元数据核验 |
++| D12b | https://api.crossref.org/works/10.1145/2213977.2213991 | 200 | 5372 | `4a2a08eae9ba` | D2 元数据核验 |
++| D10b | https://api.crossref.org/works?query.bibliographic=Comparison+of+Threshold+Stop+Rules+and+Maximum+for+Independent+Nonnegative+Random+Variables+Samuel-Cahn&rows=3 | 200 | 16262 | `4010152ec778` | Samuel–Cahn 元数据 |
++| D9b | https://api.openalex.org/works?search=Comparison+of+Threshold+Stop+Rules+and+Maximum+for+Independent+Nonnegative+Random+Variables&per-page=3 | 200 | 58764 | `fa80fe61e2cf` | Samuel–Cahn 检索元数据 |
++| D19 | https://projecteuclid.org/journals/annals-of-probability/volume-12/issue-4/Comparison-of-Threshold-Stop-Rules-and-Maximum-for-Independent-Nonnegative/10.1214/aop/1176993150.pdf | 200 | 1157 | `78d55f94ea1c` | 反爬页（弃用） |
++| T17 | https://api.crossref.org/works/10.4135/9781529693140 | 200 | 1334 | `5ce5fac31f3b` | 元数据核对（未核心） |
++
++### 2.2 GitHub Search 实拉（13 查询 / 14 次，GD1 首次 403 重试 200；13 个查询全部 200 成功）
++
++| ID | 查询 | HTTP | Bytes | SHA1 前12 | 总数 | Top 代表仓 |
++|---|---|---:|---:|---|---:|---|
++| GT1 | Balke Pearl bounds | 200 | 38771 | `1bab40aeebaa` | 7 | remlapmot/bpbounds-stata ★1 Balke-Pearl nonparametric bounds for the average causal effect impl |
++| GT2 | partial identification treatment effects | 200 | 17105 | `aa34eb023a7e` | 3 | rgklab/partial_identification ★6 Partial Identification of Treatment Effects with Implicit Gene |
++| GT3 | Manski bounds | 200 | 53146 | `44903af0d452` | 9 | vyasenov/manski-nonparametric-bounds ★0 Estimate various non-parametric bounds for treatment ef |
++| GT4 | causal bounds instrumental variable | 200 | 19235 | `af64247b41c3` | 3 | bhanupriyamaddali/causal-inference-engine ★1 Causal effect estimation library implementing DiD, |
++| GD1 | prophet inequality | 403 | 280 | `82b7f9c2f629` |  |  |
++| GD2 | prophet secretary | 200 | 58619 | `cde8fcc9e06e` | 17 | lemmarc/prophet-secretary ★1 Computer-assisted proofs of upper and lower bounds for the single- |
++| GD3 | online selection prophet | 200 | 5900 | `49b4418de31c` | 1 | ahqspxy/order-selection-green-kernel ★0 Online supplement to "Order-selection Prophet Inequalit |
++| GD4 | prophet inequality algorithm | 200 | 10623 | `e0bb4c8f214e` | 2 | Luca-vdB/prophet-inequality-jax ★0 This repository contains jax implementations of algorithms t |
++| GE1 | deterministic simulation testing | 200 | 91479 | `cf79fed439bf` | 561 | anomalyco/tear ★2311 Deterministic simulation and model-based testing. Verify your code.; duane |
++| GE2 | FoundationDB simulation | 200 | 51505 | `4e4c6d48bc89` | 9 | thoughtpolice/foundationdb-k8s ★5 Experiments with FoundationDB Simulation on Kubernetes; arniw |
++| GE3 | madsim | 200 | 53631 | `fe4d23b37730` | 33 | madsim-rs/madsim ★1204 Magical Deterministic Simulator for distributed systems in Rust.; madsim |
++| GE4 | turmoil simulation | 200 | 37384 | `4bddbba194f4` | 6 | s2-streamstore/mad-turmoil ★57 madsim-inspired determinism for turmoil-based simulation tests;  |
++| GE5 | VOPR TigerBeetle | 200 | 17347 | `84a944eb0f11` | 3 | xiaoyyy5221319135/tigerbeetle-vopr-io-14625 ★0 ; Campbelljennifer769/tigerbeetle-vopr-sim-check |
++
++- GD1 首次 403（280B，`82b7f9c2f629`）；重试 JSON `gh_GD1_retry.json` 200、total_count=28、Top 含 `MehranTaghian/prophet-inequlity-implementation` / `shea256/matroid-prophet-inequality` / `Koooki3/oblivious-ocrs`；不重复计入 13 条查询。
++
++### 2.3 GitHub 同类仓库页/README 实拉（26 条；25×200 + 1×404）
++
++| ID | 类型 | 仓库 | URL | HTTP | Bytes | SHA1 前12 |
++|---|---|---|---|---:|---:|---|
++| REP_T1_repo | repo | remlapmot/bpbounds | https://github.com/remlapmot/bpbounds | 200 | 271547 | `3cd0a7c3ee33` |
++| REP_T1_readme | readme | remlapmot/bpbounds | https://raw.githubusercontent.com/remlapmot/bpbounds/master/README.md | 200 | 2222 | `46708fa7dafd` |
++| REP_T2_repo | repo | remlapmot/bpbounds-stata | https://github.com/remlapmot/bpbounds-stata | 200 | 220853 | `c6a74f6b0185` |
++| REP_T2_readme | readme | remlapmot/bpbounds-stata | https://raw.githubusercontent.com/remlapmot/bpbounds-stata/master/README.md | 200 | 1662 | `39e3bd75f8fd` |
++| REP_T3_repo | repo | rgklab/partial_identification | https://github.com/rgklab/partial_identification | 200 | 202332 | `f2e495a99ad8` |
++| REP_T3_readme | readme | rgklab/partial_identification | https://raw.githubusercontent.com/rgklab/partial_identification/main/README.md | 200 | 101 | `28853f13dfc8` |
++| REP_T4_repo | repo | vyasenov/manski-nonparametric-bounds | https://github.com/vyasenov/manski-nonparametric-bounds | 200 | 230874 | `1f4d4ed06d1a` |
++| REP_T4_readme | readme | vyasenov/manski-nonparametric-bounds | https://raw.githubusercontent.com/vyasenov/manski-nonparametric-bounds/main/README.md | 200 | 730 | `4ed70312543f` |
++| REP_D1_repo | repo | MehranTaghian/prophet-inequlity-implementation | https://github.com/MehranTaghian/prophet-inequlity-implementation | 200 | 214311 | `837e29bfa2a7` |
++| REP_D1_readme | readme | MehranTaghian/prophet-inequlity-implementation | https://raw.githubusercontent.com/MehranTaghian/prophet-inequlity-implementation/master/README.md | 404 | 14 | `78fb38f212fa` |
++| REP_D2_repo | repo | shea256/matroid-prophet-inequality | https://github.com/shea256/matroid-prophet-inequality | 200 | 276031 | `7fd64d92fac4` |
++| REP_D2_readme | readme | shea256/matroid-prophet-inequality | https://raw.githubusercontent.com/shea256/matroid-prophet-inequality/master/README.md | 200 | 5785 | `1357e3cf90d0` |
++| REP_D3_repo | repo | Luca-vdB/prophet-inequality-jax | https://github.com/Luca-vdB/prophet-inequality-jax | 200 | 234733 | `2f5030501b99` |
++| REP_D3_readme | readme | Luca-vdB/prophet-inequality-jax | https://raw.githubusercontent.com/Luca-vdB/prophet-inequality-jax/main/README.md | 200 | 5430 | `da17e49d8bea` |
++| REP_D4_repo | repo | lemmarc/prophet-secretary | https://github.com/lemmarc/prophet-secretary | 200 | 259329 | `1b502971b750` |
++| REP_D4_readme | readme | lemmarc/prophet-secretary | https://raw.githubusercontent.com/lemmarc/prophet-secretary/main/README.md | 200 | 4033 | `30a9fbb87c49` |
++| REP_E1_repo | repo | ivanyu/awesome-deterministic-simulation-testing | https://github.com/ivanyu/awesome-deterministic-simulation-testing | 200 | 258574 | `86a2f3a70d9c` |
++| REP_E1_readme | readme | ivanyu/awesome-deterministic-simulation-testing | https://raw.githubusercontent.com/ivanyu/awesome-deterministic-simulation-testing/main/README.md | 200 | 5572 | `e9ca78977085` |
++| REP_E2_repo | repo | parag-labs/deterministic-sim-testing | https://github.com/parag-labs/deterministic-sim-testing | 200 | 287080 | `3d0c5bd03184` |
++| REP_E2_readme | readme | parag-labs/deterministic-sim-testing | https://raw.githubusercontent.com/parag-labs/deterministic-sim-testing/main/README.md | 200 | 6264 | `e638819fb005` |
++| REP_E3_repo | repo | s2-streamstore/mad-turmoil | https://github.com/s2-streamstore/mad-turmoil | 200 | 234048 | `3a002d4ee813` |
++| REP_E3_readme | readme | s2-streamstore/mad-turmoil | https://raw.githubusercontent.com/s2-streamstore/mad-turmoil/main/README.md | 200 | 1760 | `7f0d29b4b628` |
++| REP_E4_repo | repo | anomalyco/tear | https://github.com/anomalyco/tear | 200 | 316245 | `4ea4521a4d6c` |
++| REP_E4_readme | readme | anomalyco/tear | https://raw.githubusercontent.com/anomalyco/tear/dev/README.md | 200 | 10358 | `a3ea399dff7f` |
++| REP_E5_repo | repo | madsim-rs/MadRaft | https://github.com/madsim-rs/MadRaft | 200 | 227750 | `2211e79b9294` |
++| REP_E5_readme | readme | madsim-rs/MadRaft | https://raw.githubusercontent.com/madsim-rs/MadRaft/main/README.md | 200 | 2803 | `10487c4c5201` |
++
++## 三、深挖来源与证据
++
++### TI · Balke–Pearl 部分识别边界
++
++- **T2（Balke & Pearl 1997, JASA 92(439):1171–1176，DOI `10.1080/01621459.1997.10474074`）**：随机分配 Z + 排他限制、不要求单调性；16 个响应类型写成线性规划，ACE 界为 8 个仿射式 max（下界）/min（上界）的闭式解；界宽不超过非依从率 `P(D=1|Z=0)+P(D=0|Z=1)`，即使多达 50% 换组也可缩为点；精确识别条件=两臂依从率相同且至少一个治疗臂中 (Y,Z) 完全相关；instrumental inequality 只用观测分布检验（式 6，单调性下式 7）；§5 指出 ITT 与 IV 都可能落在理论界之外，complier 依从依赖激励不可外推。
++- **T2 实证**：北苏门答腊维生素 A 试验（450 村，221 对照/229 治疗）：ITT `+0.0026`、IV `0.0035`，ACE 识别界 `[−0.1946, 0.0054]`（最多增死亡风险 19.46%、最多少 0.54%）；LRC-CPPT 337 例、治疗组 60.6% 未按方案达剂量，ITT `0.408`、ACE 界 `[0.262, 0.868]`（至少 +26.2%）。
++- **T3（Swanson 综述，PMC6752717）**：Oregon Medicaid ED 任一就诊，无约束 Manski 界为单位全长；加 IV 后 natural 与 Balke–Pearl 界相同 `[−0.287, 0.452]`（该数据还发现 ≥1.3% defiers 时效应方向不再识别）。
++- **T8（Lordan & Nobari 2025，arXiv:2509.01622v1）**：经典 Manski 界依赖样本极值，重尾企业数据下覆盖不足/界无界；`concATE` 用 DKW 尾界+delta-method 方差+Bonferroni（群序贯版控 FWER）；945 家上市公司 2015Q2–2022Q1，增长行业≈30%/周期行业≈65% 高管性别多样性门槛。
++
++### DI · Prophet Inequality 先知不等式
++
++- **D1（Kira Goldner DS 574 L11）**：标准模型、两条 1/2 阈值规则（`T=½E[max]` 与中位阈值 `P(max≤T)=½`）、证明直觉与紧例（X1≡1、X2=1/ε 以 ε 概率→在线≤1 先知→2）。
++- **D15（Paul Dütting 暑期学校 Part 1）**：i.i.d. 0.745（Hill–Kertz 1982 / Correa et al. 2017 最优）；Prophet Secretary 的 OPT/ALG 表：算法下界 1/1.495≈0.669，不可能性上界 1.366→1.3785（竞争比上界 0.732→0.7254）；单样本单物品紧 2-近似；i.i.d. o(n) 样本下界 1/e。
++- **D2（Kleinberg & Weinberg STOC 2012，arXiv:1201.04764）**：单 matroid 1/2 竞争；p 个 matroid 交时 OPT/ALG ≤ O(p)，且该量级紧。
++- **D5（Brüstle–Cohen–Leonardi，arXiv:2602.17358v1）**：保守预测 `M(X)≥ṽ≥αM(X)`；α-oblivious 策略 α=0 保 1/2、α=1 达 3/4；同时 α=1>3/4 且 α=0=1/2 不可能；α 已知时最优 `1/(2−α)`。
++- **D7（Feng–Jin–Wu–Xiang，arXiv:2610.24711v1）**：仅知 n 与 `E[max]`；固定顺序 1/2 最优、i.i.d. 0.7419、prophet secretary 0.6902。
++- **D6（Navneel Singhal，arXiv:2612.26657v1，*The sharp prophet secretary inequality*）**：给出 `c=0.7226353826795860626343151148`（28 位）并与 companion paper 合成 sharp 常数。
++
++### EI · Deterministic Simulation Testing 确定性仿真测试
++
++- **E3（FDB Testing 官方文档）**：整集群模拟在单线程进程；确定性=完全可重复；真实:模拟时间通常约 10:1；夜间数万次模拟、累计约 1 万亿 CPU 时等效；BUGGIFY；`UNIT_TEST_SEED` 默认 1、0=随机、失败打印 seed；swizzle-clogging 故障模式。
++- **E25（FDB SIGMOD 2023 论文 §4）**：Flow 单线程确定性执行；fail-stop/重启/网络分区/延迟/未 sync 写入损坏；swarm testing；条件覆盖宏；局限=性能不可靠、第三方/非 Flow 代码不可测、OS/FS 语义差异。
++- **E5（BUGGIFY 专文）**：编译进生产二进制但仅 simulation 为真；每使用点首次求值整轮一次掷骰（非每次调用重掷）；默认 25%，`BUGGIFY_WITH_PROB` 可调。
++- **E2（TigerBeetle VOPR 博客）**：受 Dropbox Nucleus/DST 启发；单进程跑副本+客户端、全部 I/O mock（网络模拟器+内存存储模拟器）；按 seed 控故障种类/程度；验线性一致性；3.3s≈39min、1h≈1month、1d≈2years、10 模拟器 24/7。
++- **E6/E7（Antithesis）**：单核确定性 hypervisor，虚拟时间/网络/磁盘+故障注入，可 100% 重放；E7 PMC `instructions retired` 约每 `10^12` 条误计 1 条；E6 限制：空状态启动、非 sound/不完备、内核模块/外部依赖/裸机受限、是测试非形式化验证。
++- **E10/E12/E14（Rust 生态）**：madsim 确定性 runtime 单机模拟网络/时间/IO；turmoil 是 Tokio 单线程离散事件模拟器；shuttle 是随机并发调度器（pass≠证明）。
++- **E20/E21（产业实践）**：Cockroach Labs 借助 Antithesis 找到并近乎确定复现“百万分之一” CockroachDB bug；Stripe Testing 2.0 五步=确定性执行→自动生成测试→敌对故障注入→系统/代码性质断言→100% 重放。
++
++## 四、本轮独点（3 模块 × 各 1 条，双键均 0 命中）
++
++1. **TI · r1653A · Balke–Pearl 部分识别边界**：随机分配 Z+非依从下，ITT 与 IV/LATE 均不是全体 ACE；只靠随机化+排他限制，把 16 响应类型写成 LP，得 ACE 的 8 仿射式 max/min 闭式尖锐界（不必单调性），界宽 ≤ 非依从率且最多 50% 换组也可缩为点；T2 实证维生素 A `[−0.1946,0.0054]` 与 LRC-CPPT `[0.262,0.868]`；T8 指有限样本需 concATE 修正。判据=先定 estimand→验随机化/排他限制/单调性→算非依从率与 p(y,d|z)→同报 Manski 基线+Balke–Pearl 界→按最坏端解释并另报抽样 CI；反模式=把 ITT/LATE 当全体 ACE、把界中点当点估计、隐界宽、默认单调性。提升层=可复用 Skill+工作流；触发词=Balke–Pearl bounds、partial identification、部分识别、sharp bounds、noncompliance、ACE bounds、instrumental inequality、Manski bounds、exclusion restriction。落地 `meta/ti-critical-reasoning` v2.30.0（`references/r1653A_BalkePearl部分识别边界.md`）。
++2. **DI · r1653B · Prophet Inequality 先知不等式**：独立非负 Xi、分布已知、固定顺序、单次不可回退，基准 OPT=E[max]；阈值 `T=½OPT` 或中位阈值达 1/2 且紧（X1≡1、X2=1/ε）；i.i.d. 0.745、prophet secretary sharp 0.722635（Singhal 2026）、matroid 1/2 且 p 交 OPT/ALG≤O(p)、mean-only 0.7419/0.6902、保守预测 1/2→3/4。判据=判单次/不可回退/分布/顺序→写 OPT→无预测用 T=½OPT 或中位阈值→i.i.d./随机顺序/预测/均值-only 换对应常数→报 E[ALG]/OPT 与最坏例；反模式=把期望 1/2 当每次保证、按 E[Xi] 排序、1/2 套相关/多选、与 §r1537A 秘书问题/§r1647B Pandora 混用。提升层=可复用 Skill+工作流；触发词=prophet inequality、先知不等式、prophet secretary、threshold algorithm、1/2 competitive、E[max]、matroid prophet、mean-only prophet。落地 `meta/di-decision-tradeoff` v1.61.0（`references/r1653B_先知不等式ProphetInequality.md`）。
++3. **EI · r1653C · Deterministic Simulation Testing**：单线程种子化模拟器收编时钟/调度/网络/磁盘/RNG，同 seed 同 trace 可重放；FDB 从首版前按确定性写库，单进程整集群，真实:模拟≈10:1、夜间数万次/约 1 万亿 CPU 时、BUGGIFY 每使用点整轮一次/默认 25%/生产二进制恒假；VOPR 单进程 mock IO+线性一致性（3.3s≈39min、1h≈1月、1d≈2年、10 实例 24/7）；Antithesis 单核 hypervisor 虚拟时间+100% 重放但非 sound；madsim/turmoil 局部确定、shuttle 随机调度。判据=列全非确定性源与 seam→选自研 runtime 或超管理程序→CI 记 seed+commit+workload/故障配置→底层+高层故障注入→oracle→失败 seed 进回归；反模式=把百万次通过当证明、漏 mock 真实时钟/线程、seed 不落盘、以 DST 替代真实压测。提升层=工作流+可复用 Skill；触发词=deterministic simulation testing、DST、确定性仿真测试、FoundationDB、BUGGIFY、TigerBeetle、VOPR、Antithesis、madsim、turmoil、shuttle、seed replay。落地 `engineering/ei-reliability` v4.0.0（`references/r1653C_确定性仿真测试DeterministicSimulationTesting.md`）。
++
++## 五、收尾机检（commit 前）
++
++| 检查 | 命令 | 退出码 | 结果 |
++|---|---|---:|---|
++| 技能缺口审计 | `python3 _tools/skill_gap_audit.py` | 0 | 126 个 SKILL.md；硬缺口 0 / 软告警 0；frontmatter/name/description/本地引用/重复标题/KB 同步通过 |
++| 十三模块分类 | `python3 _tools/module_classify.py --check` | 0 | 十三模块主标签 126 个 / 全库 126 个 SKILL.md |
++| 技能索引 | `python3 _tools/verify_skill_index.py` | 0 | 126 技能；§3/§4/附录C 三表 missing=0 phantom=0 版本不符=0；8 类归档/description/旧路径全通过 |
++| 两层索引审计（staged） | `python3 _tools/two_layer_audit.py --staged` | 0 | 扫描 7170 个 md · 已拆自洽 2 个 · HARD 0 · WARN 0 |
++| 空白错误检查 | `git diff --cached --check` | 0 | 通过 |
++
++- 新条目版本：`meta/ti-critical-reasoning` 2.29.0→**2.30.0**；`meta/di-decision-tradeoff` 1.60.0→**1.61.0**；`engineering/ei-reliability` 3.99.0→**4.0.0**。
++- SKILL.md 行数：TI **500**（加 5 行路由、删 5 空行）；DI **372**（加 5 行路由）；EI **500**（加 5 行路由、删 5 空行）。
++- 写前双键均 0 命中（见 §一）；写后仅本轮新增内容含这些键。
++- 精确暂存：仅 `git add` 本轮文件；commit 使用 `user.name=doubao`、`user.email=doubao@local`，message `learn(r1653): BalkePearl与先知不等式与确定性仿真测试 3独点`。
++- 推送：`GIT_TERMINAL_PROMPT=0 git push origin main` 只试 1 次；失败即停、不重试、不强推，`r1653.patch` 与 `r1653_record.md` 待本机实例/WB 并入。
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index 2a5e65a..977ef79 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.60.0
++version: 1.61.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -365,3 +365,8 @@ version: 1.60.0
+ - 独点2：不是按期望值排序：必得 6 的盒 S 与 50/50 得 10/0 的盒 R 在 c=1 时 r_S=5、r_R=8→先开 R，净期望 6.5>先开 S 的 6.0；span/option value 让高风险高波动先查。
+ - 独点3：判据＝先判独立/可召回/单奖品/风险中性→逐项解保留价排序→当前最佳≥剩余最高保留价即停→报总成本与净收益；组合/相关/多奖品收益不硬套（D4/D7 限制）；触发词=Pandora's rule、Weitzman rule、reservation price、保留价、序贯搜索。
+ - 来源标注（2026-12-27）：https://faculty.wcas.northwestern.edu/wol737/Stat.pdf；https://www.dpmms.cam.ac.uk/~rrw1/talks/LSEseminar13113.pdf；https://arxiv.org/pdf/2612.02097v1
++## r1653B · Prophet Inequality 先知不等式：未知分布在线选择，阈值策略 ≥1/2 先知期望值且紧（DI · 2026-12-27 实拉，8 站一手含 GitHub 同类；全文 `references/r1653B_先知不等式ProphetInequality.md`）
++- 独点1：n 个独立非负 Xi（分布已知、固定顺序、见值即取/弃且不可回退、只取 1 个）对比先知 E[max Xi]；阈值 T=½E[max] 或中位阈值 P(max≤T)=½ 的「接受首个≥T」达到 1/2；1/2 紧（X1≡1、X2=1/ε 以 ε 概率出现，在线≤1 而先知→2）。
++- 独点2：换假设必须换常数：i.i.d. 0.745（最优）；随机顺序 prophet secretary sharp 0.722635（Singhal 2026；OPT/ALG 上界 1.3785→竞争比上界 0.7254）；matroid 单约束 1/2，p 个 matroid 交 OPT/ALG≤O(p)；仅知 n 与 E[max]：固定顺序 1/2、i.i.d. 0.7419、随机顺序 0.6902；保守预测 M(X)≥ṽ≥αM(X) 从 1/2 平滑到 3/4（α已知 1/(2−α)）。
++- 独点3：判据=判单次/不可回退/分布已知/独立非负/顺序模型→写 OPT=E[max]→无预测用 T=½OPT 或中位阈值→有 i.i.d./随机顺序/预测/均值-only 用对应阈值并声明假设→报 E[ALG]/OPT 与最坏例；反模式=把期望 1/2 当每次保证、按 E[Xi] 排序、把 1/2 套相关/多选、与秘书问题（§r1537A）/Pandora（§r1647B）混用；触发词：prophet inequality、先知不等式、prophet secretary、threshold algorithm、1/2 competitive、E[max]、matroid prophet、mean-only prophet。
++- 来源标注（2026-12-27）：https://www.kiragoldner.com/teaching/DS574/fall26/L11.pdf；http://paulduetting.com/slides/prophets-summer-school-pt1.pdf；https://arxiv.org/pdf/1201.04764；https://arxiv.org/pdf/2602.17358v1；https://arxiv.org/pdf/2610.24711；https://arxiv.org/html/2612.26657v1；https://api.crossref.org/works/10.1214/aop/1176993150；https://github.com/Luca-vdB/prophet-inequality-jax ｜ 判重双键 全库 `prophet inequality`/`先知不等式` 0 命中；提升层：可复用 Skill + 工作流；豆包自留地 0 落地
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index f2586fa..ff6965e 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -33,3 +33,5 @@
+ ## r1645B · 选择型联合分析 Choice-Based Conjoint：用被迫取舍反推 part-worth 与属性权重（正文见 `references/r1645B_选择型联合分析ChoiceBasedConjoint.md`；零丢失，保留路由不掉链）
+ 
+ ## r1647B · Weitzman 潘多拉规则 Pandora's Rule：按保留价排序搜索，当前最佳≥剩余最高保留价即停（正文见 `references/r1647B_Weitzman潘多拉规则PandoraRule.md`；零丢失，保留路由不掉链）
++
++## r1653B · Prophet Inequality 先知不等式：未知分布在线选择，阈值策略 ≥1/2 先知期望值且紧（正文见 `references/r1653B_先知不等式ProphetInequality.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1653B_\345\205\210\347\237\245\344\270\215\347\255\211\345\274\217ProphetInequality.md" "b/meta/di-decision-tradeoff/references/r1653B_\345\205\210\347\237\245\344\270\215\347\255\211\345\274\217ProphetInequality.md"
+new file mode 100644
+index 0000000..4f89b67
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1653B_\345\205\210\347\237\245\344\270\215\347\255\211\345\274\217ProphetInequality.md"
+@@ -0,0 +1,65 @@
++# r1653B · Prophet Inequality 先知不等式：未知分布在线选择，阈值规则达到 1/2 先知值且紧（DI · 2026-12-27 实拉）
++
++> 定位：n 个独立非负随机变量按已知分布、未知实现依次到达；在线决策者只能看当前值并「取或永久放弃」至多一个，先知（prophet）看完所有实现后取最大值。Prophet inequality 给出在线策略期望收益与先知期望 `E[max X_i]` 的竞争比；最坏顺序下最优保证是 **1/2**，且只用一个阈值就能达到（D1；D15；D2）。
++> 相邻分工：§r1647B Weitzman Pandora 规则管有搜索成本、可召回、序贯开盒；§r1537A 最优停止/秘书问题管不知道分布、只按相对排名或固定样本量停止；本条管**分布已知、一次选择、不可回退**的 prophet 基准，以及 i.i.d./随机顺序/有无预测的扩展边界。
++
++## 一、模型与基准（先判是不是同一问题）
++
++- **标准设定（D1；D5 §1）**：`X_1,…,X_n` 独立、非负、分布 `F_i` 已知；到达顺序由对手预先固定（在该轮中不看实现），实现逐个揭示；看到 `X_i` 时必须立即决定接受（过程结束）或拒绝（永远失去）；最多选一个。目标最大化 `E[ALG]` 相对 `OPT = E[max_i X_i]`。
++- **先知是谁**：不是「知道未来后还按在线规则选」，而是事后看过全部 `X_i` 再取最大，是离线上界基准；不是可实现策略，也不是每次都压在线策略 ≥1/2（那是期望意义，D1）。
++- **不要混淆三题**：secretary problem 不知道分布、只看到相对排名；Pandora's rule 有开盒成本、可召回、要决定搜索顺序；prophet inequality 分布已知、只看一次、不可回退、只选一个（D15；§r1647B）。
++- **同等重要前提**：顺序独立于实现（oblivious adversary）；变量非负且独立；只选一个。相关性、顺序能看到前面实现再改、可回退、可多选都会改问题与常数（D1；D15）。
++
++## 二、两条 1/2 阈值规则与证明直觉
++
++- **Kleinberg–Weinberg 阈值（D1；D7 引 KW19）**：令 `T = (1/2)·E[max_i X_i]`；接受第一个 `X_i ≥ T` 的元素（都不超过则空手）；对任意固定顺序独立非负变量，`E[ALG] ≥ (1/2)·E[max]`。
++- **Samuel–Cahn 中位数阈值（D1；D15；D5）**：取 `T` 使 `P(max_i X_i ≤ T)=1/2`（连续分布即最大值分布的中位数）；接受第一个 `≥ T` 的；同样达到 1/2；离散有原子时按 `P(max≥T)`/`P(max>T)` 之一取阈值，需另核等式，但中位数规则的精神不变。
++- **证明直觉（D1 课堂讲义）**：阈值策略把问题拆成「保底 T」与「超过 T 的剩余」；对事件 `max<T` 与 `max≥T` 分别计收益，用 `T=E[max]/2` 或中位数使两段各占一半，即得常数 1/2。该证明只用期望线性与独立性，不需知道到达顺序的具体分布。
++- **紧性（为什么不能超过 1/2；D1；D15）**：`X_1≡1` 确定；`X_2=1/ε` 以概率 ε、否则 0（ε→0）。任何在线算法：接受 X1 得 1；拒绝 X1 则期望最多 ε·(1/ε)=1；所以在线 ≤1。先知 `E[max]= (1−ε)·1 + ε·(1/ε)=2−ε → 2`，竞争比只能趋近 **1/2**；n=2 已紧。
++- **最优性边界（D1；D15）**：即使知道所有分布、无限算力，任何确定/随机在线算法的保证也不能高于 1/2（对最坏固定顺序）；1/2 不是算法弱，而是信息结构上限。
++
++## 三、扩展：更丰富的假设能超过 1/2，但不能混用常数
++
++- **i.i.d. 情形（D15）**：同分布抽样时最优保证可拉到 **0.745**（Hill–Kertz 1982；Correa 等 2017 的 threshold algorithm 达到该常数，并证明最优）；阈值是随位置递减的分位数序列 `q_1≤…≤q_n`，不是固定 `E[max]/2`。
++- **随机顺序 Prophet Secretary（D15；D7；D6）**：到达顺序由均匀随机决定，可超过 1/2。D15 表以 OPT/ALG 记：已证不可能性下界（即竞争比上界）从 1.366 收紧到 1.3785（竞争比上界 0.732→0.725），算法下界由 1/1.495≈0.669 提升；2026-12 Singhal 的 sharp 预印本给出常数 `c=0.7226353826795860626343151148`（28 位）并称与 companion paper 合起来确定该值（D6）。仅用均值的阈值算法给 0.6902（D7）。
++- **Matroid 选择（D2）**：可选集合受单个 matroid 独立集约束时，仍存在 1/2 竞争算法（阈值推广）；对 **P 个 matroid 的交**，先知期望收益与在线收益之比至多 O(P)（即竞争比 1/O(P)）；Matroid Prophet Inequalities 原文还给出若干特例的紧界。
++- **只有均值、没有完整分布（D7）**：已知变量个数 n 与 `E[max]`（不知各 F_i），固定顺序下接受首个超过 `0.5·E[max]` 的仍最优 1/2；i.i.d. 0.7419；prophet secretary 0.6902（均只用一条依赖 E[max] 的递减阈值函数）。
++- **有外部预测（D5，2026 预印本）**：若 ML/启发式给一个保守预测 `M(X) ≥ ṽ ≥ α·M(X)`（`α∈[0,1]` 准确度、`M(X)=max X`）：不依赖 α 的阈值策略从 α=0 的 1/2 平滑升到 α=1 的 **3/4**；同时想 α=1 超过 3/4 且 α=0 保 1/2 不可能；若 α 已知，最优竞争比 `1/(2−α)`。
++- **样本受限（D15）**：只有分布样本时，单物品单样本 prophet inequality 可到 2-近似（Rubinstein–Wang–Weinberg 2020）；i.i.d. 仅 `o(n)` 样本时下界为 `1/e`（D15 表）；样本有限时不要直接假定知道完整 `F_i` 和 `E[max]`。
++
++## 四、反模式与常见误用
++
++- **把期望保证说成逐次保证**：1/2 只在 `E[ALG]` 与 `E[max]` 之间；单次实现可能远低于、也可能高于 1/2；不能向用户承诺「每次都拿到最好的一半个」。
++- **把 1/2 当所有版本的万能常数**：i.i.d. 可到 0.745；matroid/多选/随机顺序/有预测各有常数；换假设必须换定理与阈值，不能拿 1/2 的证明套相关变量或多选。
++- **按均值排序/取早期最大**：`E[X_i]` 或先到先得不是 prophet 规则；应使用基于 `E[max]` 的阈值；只有没有 `E[max]` 时，才用 D7 的均值-only 变体并声明结果更弱。
++- **忽略顺序模型**：固定顺序由对手预定（不看实现）才能保证 1/2；若顺序由对手看过后再排、或变量相关、或分布仅「大致知道」，阈值计算与保证均失效。
++- **把 prophet 基准当可实现目标**：`E[max]` 是无法达到的先知基准，不是 KPI；报告应写实际比值与假设，而不是把 1/2 保证写成实际收益。
++- **与秘书问题/潘多拉混用**：secretary 不知道分布且只知相对排名；Pandora 有开盒成本可召回；把它们的阈值/保留价搬来会错（D15；§r1647B）。
++- **无界变量/负值**：非负性用于阈值证明；带负值或无限均值需重做存在性与常数。
++
++## 五、可用判据（在线选择设计单）
++
++1. **先判模型**：是否单次选择、不可回退、分布已知、独立、非负、顺序是否固定；若随机顺序 / i.i.d. / 可多选 / 有约束，换对应定理。
++2. **写基准与比值**：定义 `OPT=E[max X_i]`；报告 `E[ALG]/OPT` 的假设、估计方式与最坏顺序压力测试；不要只报绝对收益。
++3. **没有预测时**：用阈值 `T=½·E[max]` 或中位阈值；离散原子核对 `≥/>`；先跑数值最坏例（两变量长尾）确认阈值不退化。
++4. **有预测时**：只接受**保守下界** `ṽ≥α·M(X)` 并记录 α 估计方法；用 D5 阈值获得 1/2→3/4 平滑收益；不要把未经验证的上估当保守下界。
++5. **只有均值时**：用 D7 的均值阈值并标注 1/2（固定顺序）/0.7419（i.i.d.）/0.6902（随机顺序）均为该论文条件；别把 i.i.d. 数搬到非 i.i.d.。
++6. **Agent 落地**：在线选供应商/候选答案/工具调用/一次性报价可套；先记录到达顺序、是否可回退、分布估计来源；用期望比值而非单次输赢评价；与 §r1647B 的搜索类问题分流。
++
++## 六、来源（2026-12-27 实拉；采用 D1/D2/D5/D6/D7/D15/D11b/D12b/D9b/D10b + GitHub 同类）
++
++- **D1（入门证明与新扩展一览）**：Kira Goldner, *DS 574 Algorithmic Game Theory — L11 Prophet Inequalities*（PDF，200，190,295B，`855ab7441a78`）：https://www.kiragoldner.com/teaching/DS574/fall26/L11.pdf
++- **D15（暑期学校讲义，经典/扩展常数表）**：Paul Dütting, *Prophet Inequalities — Part 1*（Summer School slides，PDF，200，862,417B，`877e0c686896`）：http://paulduetting.com/slides/prophets-summer-school-pt1.pdf
++- **D2（Matroid Prophet Inequalities 原文）**：Kleinberg & Weinberg (2012), *Matroid Prophet Inequalities*, STOC 2012, arXiv:1201.04764（PDF，200，428,024B，`465d6b5979fe`）：https://arxiv.org/pdf/1201.04764 ；摘要页 D18（42,475B，`3b438c91df0e`）：https://arxiv.org/abs/1201.04764 ；DOI `10.1145/2213977.2213991`；OpenAlex（14,502B，`6e147b3701c3`）D11b 与 Crossref（5,372B，`4a2a08eae9ba`）D12b 已核对。
++- **D5（保守预测，2026-02 预印本）**：Brüstle, Cohen & Leonardi (2026), *Prophet Inequality with Conservative Prediction*, arXiv:2602.17358v1（PDF，200，701,657B，`d019780b6e29`）：https://arxiv.org/pdf/2602.17358v1
++- **D7（仅均值，2026-10 预印本）**：Feng, Jin, Wu & Xiang (2026), *Mean-only Prophet Inequalities*, arXiv:2610.24711v1（PDF，200，656,646B，`ff75e3ac917e`）：https://arxiv.org/pdf/2610.24711
++- **D6（Prophet Secretary 2026-12 预印本）**：Navneel Singhal, *The sharp prophet secretary inequality*, arXiv:2612.26657v1（HTML，200，4,318,828B，`6fc47a85bc98`）：https://arxiv.org/html/2612.26657v1 （抽象给出 `c=0.7226353826795860626343151148`；仅作随机顺序界，不与 1/2 混用）。
++- **D10b/D9b（Samuel–Cahn 与搜索元数据）**：Samuel-Cahn (1984), *Comparison of Threshold Stop Rules and Maximum for Independent Nonnegative Random Variables*, Ann. Probab. 12(4):1213–1216, DOI `10.1214/aop/1176993150`（Crossref 200，16,262B，`4010152ec778`）：https://api.crossref.org/works/10.1214/aop/1176993150 ；OpenAlex 检索（D9b，200，58,764B，`fa80fe61e2cf`）：https://api.openalex.org/works?search=Comparison%20of%20Threshold%20Stop%20Rules%20and%20Maximum%20for%20Independent%20Nonnegative%20Random%20Variables&per-page=3
++- **GitHub 同类**：`Luca-vdB/prophet-inequality-jax`（用 JAX 计算 prophet 场景/竞争比，README 200）https://github.com/Luca-vdB/prophet-inequality-jax ；`lemmarc/prophet-secretary`（Prophet Secretary 上下界与验证文件，README 200）https://github.com/lemmarc/prophet-secretary ；`MehranTaghian/prophet-inequlity-implementation`（仓库页 200；README 路径 404，未引内容）https://github.com/MehranTaghian/prophet-inequlity-implementation 。GitHub Search：`prophet inequality` 28 仓（重试 200）；`prophet secretary` 17 仓；`online selection prophet` 1 仓；`prophet inequality algorithm` 2 仓。
++- **失败/弃用**：D3 Project Euclid 旧 DOI PDF 200 但返回反爬页（1,159B，`e7968efcf7ed`）；D4/D13 arXiv:1702.03985 是数学分析论文（误配，弃用）；D8 *Static Pricing for Single Sample Multi-unit Prophet Inequalities*（HTML，200，509,310B，`6a37f0df022e`，相邻背景未采用）；D11/D12 旧 DOI `10.1145/2229012.2229065` 指向他文（200，弃用）；D19 正确 DOI PDF 200 但反爬页（1,157B，`78d55f94ea1c`）；D14 Brown 讲义 503；D16 ACM PDF 403（5,292B，`415c963d441a`）；D17 McGill PDF 000（DNS 失败）。未硬重试；D1/D2 等一手 PDF 已覆盖核心定理。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27T18:34:58+08:00，HEAD `3a98617`）：`prophet inequality` 0、`先知不等式` 0、`prophet secretary` 0；`prophet` 67 处主要是 Prophet 时间序列预测/其他词，非本主题；旁查 `secretary problem`/秘书问题已有 §r1537A、`Pandora` 已有 §r1647B，均为相邻问题已作分工不混算。
++- **提升层**：可复用 Skill（在线单次选择阈值卡）＋工作流（先判顺序/分布/回退，再算 opt 与阈值）。
++- **触发词**：prophet inequality、先知不等式、prophet secretary、secretary problem 分流、online selection、online stopping、threshold algorithm、1/2 competitive、E[max]、matroid prophet、prophet inequality with predictions、mean-only prophet、On-line selection、不可回退选择、一次选择阈值。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index f3be016..3b63ac7 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.29.0
++version: 2.30.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -378,18 +378,13 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - **38.2 奥卡姆 razor 的精确化与硬边界**：SEP OR1「other things being equal, if T1 is more ontologically parsimonious than T2 then it is rational to prefer T1 to T2」——只在其他条件相同时生效；elegance（句法/假设数）与 parsimony（本体/实体种类）常**反向**（Neptune 例：增设行星反而简化定律）；简约的合法性依赖具体研究背景（Sober），「probable truth」与「predictive accuracy」是两个目标；「Always picking the simplest model, regardless of its fit to the data, cuts the model free from any link to observation or experiment.」⇒ 禁把「简单」当真或当充分证据，须与拟合一并报。
+ - **38.3 报告五件事与三类坑**：报「按 MDL 选模」写候选模型族 / 编码方案（two-part 或 NML）/ 参数精度与通用码或先验 / 数据编码（负对数似然）/ 三者合计码长及差值。坑：① 码长项因量化与组合不可微，需专门优化；② 编码设计不当（naive/incomplete）会毁掉校准偏差；③ 不可知（agnostic）设置下经典两部码渐进次优，惩罚须随样本缩放。语言相对性只被信息论**渐近部分**消解，不是完全免疫。
+ - 来源与诚信（r828A · 2026-11-29）：SEP《Simplicity》WebFetch200 全文逐字（OR1/elegance vs parsimony/Sober 局部背景/Forster 两目标/MDL 作为准则/语言相对性渐近）+ EmergentMind 聚合页 2026-01-23 WebFetch200 全文逐字（目标式/两部码与 NML/不可微与编码设计/不可知设置缩放；页内明列 Lan2024·Abudy2025·Blier2018·Galbrun2020 等一手，**按二手登记不冒充原文**）；Grünwald MDL 教程 PDF WebFetch 本地回退禁用未取全文，仅 WebSearch 摘要命中方向，未作全文引用。全库 0 专节、豆包自留地 0 落地。
+-
+ ## r839A · 溯因推理（Abduction / IBE）：结论不是前提的逻辑后承，而是"最佳解释"
+-
+ > 正文已下沉 `references/r839A_溯因推理IBE.md`（Peirce 溯因图式 CP5.189 / Harman IBE 三例 / Frankfurt 采纳反驳 / 来源逐字，零丢失）；与 §r883A 锚定效应分工：那条管假说生成与采纳，本条管数值估计被首个数字牵引。
+-
+ ## r852B · 认知负荷理论：内在不可改、外在须消除、生成要最大化
+-
+ **独点1** Sweller 三类负荷：内在(intrinsic, 由材料要素交互性+先备知识决定, 教学设计不可改、只能分段/排序)、外在(extraneous, 由呈现方式引起, 应消除)、生成(germane, 用于图式建构, 应最大化)。工作记忆容量有限(约4-7 chunks)、长时记忆无限制；最优学习=降外在+调内在+增生成, 总负荷不超容量。
+ **独点2** 工作范例效应(worked example effect)：Cooper & Sweller 1987 代数方程实验中, 学范例+配对解题比全靠解题迁移更快；机制=把注意力导向正确解题程序、省去在长时记忆中搜索解法(外在↓), 释放资源做图式自动化。自解释(self-explanation, Chi 1989)与错误范例(erroneous examples)进一步逼出生成加工——释放的容量不会自动变成生成, 须显式提示。
+ **独点3** 边界：专长反转效应(expertise reversal)——范例对新手优、对熟练者反劣(已有图式, 冗余范例反成外在负荷)；分散注意(split-attention)与通道效应(modality: 视觉+听觉优于双视觉)是降外在的具体设计。测量用 Paas & Van Merriënboer 相对条件效率=(标准化绩效−标准化努力)/√2。与 §r844A 测试效应分工：CLT 管负荷预算与呈现设计, 测试效应管提取动作。
+ **来源与判非**：CMU McLaren 错误范例论文 PDF(CHB2014, 三类负荷定义原文) + ERIC EJ1330395 工作范例大学代数 + 台师大课程论文 PDF(工作范例/形式效应) + Wikipedia Cognitive load + evomap.ai 教学应用（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+-
+ ## r865C · 非单调推理：结论会被新证据推翻（正文下沉 `references/r865C_非单调推理缺省逻辑.md`）
+ > 3 独点路由：①单调性定义与四类天然非单调任务（缺省/溯因/知识推理/信念修正）；②两条路径（新语义机制 vs CWA·限定推理·假设推理）；③结论可推翻但不被当前知识证伪、多扩展须 truth maintenance 维护证明链。与 §r839A 溯因（生成最佳解释）异命题。
+ 
+@@ -498,3 +493,8 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：证据：肺癌迁移例 42 人中 25 人迁移→I–II 84% vs 原 76%、III 42% vs 原 36%；前列腺癌盲法重读 Gleason 5.95→6.8、标准化死亡率 1.50 vs 2.08/100 人年（表面低 28%）而总体结局未变。
+ - 独点3：判据＝跨时间/中心比较组内率先查分类标准与迁移矩阵→用固定标准重分期/总体率/不变终点核对→把 stage migration 与真实疗效、lead-time/length-time 并列竞争解释；触发词=Will Rogers phenomenon、stage migration、分期迁移、分级迁移。
+ - 来源标注（2026-12-27）：https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=4000199&retmode=xml；https://pubmed.ncbi.nlm.nih.gov/16145045/；https://pmc.ncbi.nlm.nih.gov/articles/PMC2376108/
++## r1653A · Balke–Pearl 部分识别边界：非依从随机实验的 ACE 尖锐无参数界（TI · 2026-12-27 实拉，10 站一手含 GitHub 同类；全文 `references/r1653A_BalkePearl部分识别边界.md`）
++- 独点1：随机分配 Z 但有非依从时，ITT 与 IV/LATE 都不是全体 ACE；Balke–Pearl 1997 只用随机分配+排他限制，把 16 个响应类型写成线性规划，ACE 界为 8 个仿射式 max/min 闭式尖锐界；界宽 ≤ 非依从率 P(D=1|Z=0)+P(D=0|Z=1)，最多 50% 换组也可缩为点估计。
++- 独点2：北苏门答腊维生素 A 试验 ITT +0.0026、IV 0.0035，但 ACE 识别界 [−0.1946, 0.0054] 不能排除死亡风险 +19.46%；LRC 冠心平 337 例 60.6% 未依从，ACE 界 [0.262, 0.868] 仍保证至少 +26.2%；有限样本/重尾下 Manski 界依赖极值，需 concATE 类集中修正。
++- 独点3：判据=先定 estimand（ITT/LATE/全体 ACE）→验随机化、排他限制、是否加单调性→算非依从率与四格 p(y,d|z)→同报 Manski 基线+Balke–Pearl 界→按最坏端解释并另报抽样 CI；反模式=把 ITT/LATE 当全体 ACE、把界中点当点估计、隐藏界宽、把单调性默认成立；触发词：Balke–Pearl bounds、partial identification、部分识别、sharp bounds、noncompliance、非依从、ACE bounds、LATE、complier、instrumental inequality、Manski bounds、exclusion restriction。
++- 来源标注（2026-12-27）：https://ftp.cs.ucla.edu/pub/stat_ser/r199-jasa.pdf；https://escholarship.org/uc/item/3jq067x8.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC6752717/；https://vyasenov.github.io/blog/treatment-effects-bounds.html；https://arxiv.org/pdf/2509.01622v1；https://api.crossref.org/works/10.1080/01621459.1997.10474074；https://github.com/remlapmot/bpbounds；https://github.com/remlapmot/bpbounds-stata ｜ 判重双键 全库 `Balke-Pearl`/`partial identification` 0 命中；提升层：可复用 Skill + 工作流；豆包自留地 0 落地
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index 9bcde30..6314523 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -162,3 +162,5 @@
+ ## r1645A · 非折叠性 Noncollapsibility：OR/HR 条件与边际估计不是同一把尺，变化不等于混杂（正文见 `references/r1645A_OR非折叠性Noncollapsibility.md`；零丢失，保留路由不掉链）
+ 
+ ## r1647A · Will Rogers 现象 stage migration：重分类能让相邻两组同时“变好”，整体却不变（正文见 `references/r1647A_WillRogers现象StageMigration.md`；零丢失，保留路由不掉链）
++
++## r1653A · Balke–Pearl 部分识别边界：非依从随机实验的 ACE 尖锐无参数界（正文见 `references/r1653A_BalkePearl部分识别边界.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ti-critical-reasoning/references/r1653A_BalkePearl\351\203\250\345\210\206\350\257\206\345\210\253\350\276\271\347\225\214.md" "b/meta/ti-critical-reasoning/references/r1653A_BalkePearl\351\203\250\345\210\206\350\257\206\345\210\253\350\276\271\347\225\214.md"
+new file mode 100644
+index 0000000..f293fec
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1653A_BalkePearl\351\203\250\345\210\206\350\257\206\345\210\253\350\276\271\347\225\214.md"
+@@ -0,0 +1,59 @@
++# r1653A · Balke–Pearl 部分识别边界：非依从随机实验的 ATE 尖锐无参数界（TI · 2026-12-27 实拉）
++
++> 定位：在随机分配 Z、实际接受治疗 D 不完美依从的二元实验里，Balke & Pearl（1997）只用「随机分配 + 排他限制」两条结构假设，把平均因果效应 ACE(D→Y) 化成可观测四格条件概率的线性规划，得到**尖锐（sharp）的无参数识别界**；它不是点估计，而是数据与假设下「所有可能 ACE」的完整区间（T1；T2；T11b；T12b）。
++> 相邻分工：§r1643A sensemakr 管未观测混杂的敏感性；§r1645A 非折叠性管条件/边际 OR 不可比；Manski 最坏情况界是最粗的无假设基线（T3/T5）；Angrist–Imbens–Rubin 的 IV/LATE 是「依从者子群」估计，不是全体 ACE；本条补**非依从下的部分识别与最坏情况界**。
++
++## 一、问题与识别目标
++
++- **基本变量（T1/T2）**：Z∈{0,1} 为随机分配，D∈{0,1} 为实际接受，Y∈{0,1} 为结局；潜在结果 `Y(z,d)`、`D(z)`。随机分配与排他限制（Z 只通过 D 影响 Y）下，`Y(z,d)=Y(d)`，因此 ACE(D→Y)=P(Y(1)=1)−P(Y(0)=1)。
++- **四类依从者**：always-taker（D(1)=D(0)=1）、never-taker（0,0）、complier（0,1）、defier（1,0）；各配 4 种 `(Y(0),Y(1))` 反应，共 **16 个响应类型**（T2 §2）。Balke–Pearl 不要求单调性（无 defier），允许所有类型，靠线性规划枚举顶点求界；若额外加单调性 `D(1)≥D(0)`，界进一步收窄。
++- **观测输入**：4 格 `(Y,D)|Z` 条件概率 `p_yd|z`；ITT=`P(Y=1|Z=1)−P(Y=1|Z=0)`；在单调性+排他限制下，LATE=ITT/依从率=complier 的 ACE，但 complier 定义依从于所用激励，换场景后不保证同一批人（T2 §5）。
++- **为什么要边界而不是点估计**：非依从把「随机化」变成「随机激励」；ITT 干净但只对应当前激励条件；LATE 只对 complier；二者都可能落在 ACE 的理论界之外，且不能直接外推到全人群（T2 §5）。
++
++## 二、Balke–Pearl 界怎么来、怎么读
++
++- **线性规划（T2 §3）**：把 16 个响应类型的比例作非负变量，以 8 个观测格概率（`Y,D|Z` 的 8 个组合）作等式约束，对 ACE 做线性规划；最优值在约束多面体顶点取得，得到 8 个仿射式的 `max`（下界）与 8 个仿射式的 `min`（上界）闭式解（式 4/5）。
++- **核心结论（T2）**：界宽 **不会超过非依从率 `P(D=1|Z=0)+P(D=0|Z=1)`**；即使多达 50% 受试者换组，也可能收缩为点估计；在「两组依从率相同 + 至少一个治疗臂里 (Y,Z) 完全相关」时可精确识别。
++- **与 Manski 基线**：Manski 1990 仅用随机化与结局有界，给的是无 IV/排他限制结构信息的最坏情况界（T3/T5 对照）；Balke–Pearl 引入排他限制后可用完整四格分布求更紧界（T2 将其界与 Robins/Manski 对照）。T5 将边界目录分成无假设 Manski、MTR/MTS/MIV、Balke–Pearl 与 Lee 选择边界，便于按假设层级选工具。
++- **可检验的模型约束（T2 式 6）**：Balke–Pearl 还给出仅由观测分布检验的 **instrumental inequality**；若某个不等式被违反，不是数据噪声问题，而是提示「随机分配被破坏、排他限制不成立或存在 defier」。加入单调性后得到更强可检验约束（式 7）；但这些约束通过不等于假设已证成。
++- **有限样本警告（T8）**：经典 Manski 界默认未识别的潜在条件均值落在样本极值或「已知的总体极值」；在重尾企业数据中这些假设常不成立，样本极值会被少数尾部点推走，覆盖不足或区间无界（T8 摘要）。作者提出 `concATE` 有限样本置信带：用 Dvoretzky–Kiefer–Wolfowitz 尾界替代极值假设、并入 delta-method 方差、Bonferroni 分配，另有群序贯版本控制数据选阈值带来的 FWER；在 945 家上市公司 2015Q2–2022Q1 数据上报告增长行业约 30%、周期行业约 65% 高管性别多样性门槛。要点不是那些业务门槛，而是「样本代入的 Manski 界不等于可靠置信区间」。
++
++## 三、一手实证锚点（数字均来自 T2 原文）
++
++- **北苏门答腊维生素 A 试验（T2 §4.1，Sommer 等）**：450 个村随机 221 对照 / 229 治疗（政府政策下对照未用安慰剂）；终点为死亡率。只看分配（ITT）得 **+0.0026**（看似降低死亡率 0.26%），Angrist 等 IV 得 **0.0035**；但 Balke–Pearl ACE 的识别区间（样本频率代入、未加抽样 CI）为 **`[−0.1946, 0.0054]`**——维生素 A 可能把死亡风险提高最多 **19.46%**，也可能降低不超过 **0.54%**。ITT/IV 都在该界内，不能排除有害可能。
++- **脂质研究诊所冠心平试验（T2 §4.2，LRC-CPPT，337 例）**：把连续胆固醇变化按 38 点阈值二值化；治疗组 **60.6%** 未按方案达到剂量。ITT 为 **0.408**；Balke–Pearl ACE 界为 **`[0.262, 0.868]`**——即使 60.6% 不依从，仍可明确说全体用足剂量时「胆固醇降低 ≥38 点的概率至少提高 26.2%」；ITT 的 0.408 反而无法给出这种「全体干预」保证。
++- **对照解释（T2 §5）**：同一数据里 ITT、IV/LATE、ACE 界回答不同又问法不同（当前激励下的总效应 / complier 子群 / 改政策后全体统一给药）；不能把 LATE 或 ITT 当 ACE，也不能因为 ACE 界宽就否认数据信息。
++
++## 四、边界、反模式与失效条件
++
++- **只识别二元变量**：Z/D/Y 为多值或连续时要离散化并说明阈值；D 的类别数增加会使响应类型指数增长、线性规划计算变贵；对连续 D 只能在邻域「局部同质」假设下近似（T2 §4）。
++- **假设不可直接证明**：排他限制要求 Z 没有直接作用于 Y 的通路（试验中的分配方式/提示、双盲、政策都可能破坏）；单调性排除 defier，但个体层不可验，只能靠设计保证或作为敏感性假设；instrumental inequality 是必要条件，不是充分条件。
++- **不是总体外部有效性的保证**：界只对研究人群/给定激励和给药条件成立；换人群、换激励、换临床管理方式后 ACE 可完全改变。
++- **样本不确定性不等于识别不确定性**：上述实证是样本频率代入的识别区间；真实报告需要同时报抽样 CI 与识别界（T2 结论把置信区间列为未来工作；T8 给出有限样本更稳的修正方向）。
++- **反模式**：把 ITT 说成「干预对全体的效果」；把 LATE 说成「所有患者都会受益」；把 ACE 界中点当点估计；只报统计显著性不报最坏情况界；把界宽藏起来只报符号；把「单调性/排他限制」默认成立却不写明；把样本界当成概率的 95% 置信区间。
++- **Agent 迁移边界**：只适用于有随机分配、可观测 D/Y、可陈述排他限制的试验或 A/B 测试；对纯观察性数据、无随机激励或 D 与 Y 间有反向因果时不适用。
++
++## 五、可用判据（论文/试验评审清单）
++
++1. **先定 estimand**：要的是「当前激励下总效应 ITT」「依从者 LATE」「全体统一接受 ACE」还是「政策变更后的新概率」；先写清哪一个，再选量。
++2. **写假设并逐项验**：随机分配是否完整（分配隐藏/污染）；排他限制是否有直接通路；是否愿意接受单调性（若有 defier 会怎样）；变量是否二元、连续如何离散化。
++3. **算非依从率**：`P(D=1|Z=0)+P(D=0|Z=1)`；若很高，先预期界会宽，不要先看显著 p 值。
++4. **报三行，不只报一行**：ITT（含 CI）、LATE/IV（若假设成立）、ACE 的 **Manski 基线与 Balke–Pearl 界**同表列；注明界是否由单调性/排他限制收紧、界宽是否 ≤ 非依从率。
++5. **解释按最坏端**：若界下界>0（或上界<0）才可断言方向；跨 0 就写「数据不能确定方向」；用最坏端做风险说明而不是用点估计讲故事。
++6. **有限样本做稳健性**：重尾/小样本报稳健界或 bootstrap/集中界；做「多 5% 非依从/一组违反排他限制」敏感性分析；将置信区间与识别界分开画。
++
++## 六、来源（2026-12-27 实拉；采用 T1/T2/T3/T5/T8/T11b/T12b/T13b + GitHub 同类）
++
++- **T1/T2（一手论文 PDF）**：Balke & Pearl (1997), *Bounds on Treatment Effects from Studies with Imperfect Compliance*, JASA 92(439):1171–1176, DOI `10.1080/01621459.1997.10474074`。T1 UCLA R-199 PDF（999,259B，`c3e4a17d2644`）：https://ftp.cs.ucla.edu/pub/stat_ser/r199-jasa.pdf （扫描版无文本层）；T2 eScholarship 同文全文 PDF（217,510B，`b64ab1083cde`）：https://escholarship.org/uc/item/3jq067x8.pdf （eScholarship 著录日期为 2011 存取版；原刊 1997）。
++- **T3（综述）**：Swanson et al., *Partial Identification of the Average Treatment Effect Using Instrumental Variables: Review of Methods for Binary Instruments, Treatments, and Outcomes*, PMC6752717（341,029B，`8808978ee25e`）：https://pmc.ncbi.nlm.nih.gov/articles/PMC6752717/ ；给出 Medicaid 例子：无约束 Manski 界覆盖整个单位区间，加 IV 后收窄，该数据中 natural 与 Balke–Pearl 界均为 `[−0.287, 0.452]`。
++- **T5（方法博客，二手核对）**：Vasco Yasenov, *Brief Overview of Treatment Effect Bounds*（50,390B，`eb18b85204a1`）：https://vyasenov.github.io/blog/treatment-effects-bounds.html ；把 Manski bounds、MTR/MTS/MIV、Balke–Pearl bounds、Lee bounds 分栏对比。
++- **T8（有限样本修正，2025 预印本）**：Grace Lordan & Kaveh S. Nobari (2025), *Finite-Sample Non-Parametric Bounds with an Application to the Causal Effect of Workforce Gender Diversity on Firm Performance*, arXiv:2509.01622v1（2,040,423B，`44b38f45ef46`）：https://arxiv.org/pdf/2509.01622v1 ；指出经典 Manski 界在重尾数据下依赖样本极值，给出有限样本集中带 `concATE`（DKW 尾界 + delta-method 方差 + Bonferroni；群序贯版本）。
++- **T11b/T12b/T13b（元数据）**：OpenAlex（18,695B，`1bc3d31813f9`）https://api.openalex.org/works/https://doi.org/10.1080/01621459.1997.10474074 ；Crossref（4,966B，`7e2d76969beb`）https://api.crossref.org/works/10.1080/01621459.1997.10474074 ；Semantic Scholar（958B，`9b2993f23baf`）https://api.semanticscholar.org/graph/v1/paper/DOI:10.1080/01621459.1997.10474074?fields=title,abstract,year,authors,venue,externalIds,openAccessPdf。
++- **GitHub 同类**：`remlapmot/bpbounds`（R 包：单样本二元与双样本三元数据的 Balke–Pearl 界）https://github.com/remlapmot/bpbounds ；`remlapmot/bpbounds-stata`（Stata `bpbounds`/`bpboundsi`，并实现 Ramsahai 2007/2008 的扩展）https://github.com/remlapmot/bpbounds-stata ；`rgklab/partial_identification`（隐式生成模型做部分识别）https://github.com/rgklab/partial_identification ；`vyasenov/manski-nonparametric-bounds`（Manski ETS/MIV/MTR/MTS 界）https://github.com/vyasenov/manski-nonparametric-bounds 。GitHub Search：`Balke Pearl bounds` 200/7 仓；`partial identification treatment effects` 200/3 仓；`Manski bounds` 200/9 仓；`causal bounds instrumental variable` 200/3 仓。
++- **失败/弃用**：T4 Oxford JRSSB 2025 403（5,380B，`b5cc201420e1`）；T6 NBER 403（424B，`5a6ed5d60b58`）；T7 NBER 403（425B，`fb41bc03f4a3`）；T11/T12/T13 误把 DOI 指向他文 `10.1080/01621459.1997.10473615`（200 但作废，不采信）；T14/T15 旧 Manski DOI `10.2307/2006600` 404（弃用）；T16 Crossref 检索未命中 Manski 1990（200，10,224B，`41b730ba802c`，未用）；T9/T10 为 Manski 处理选择/缺失数据相关论文（200，非 1990 基线原文，未作核心）。所有失败只记一次，未绕过访问控制。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27T18:34:58+08:00，HEAD `3a98617`）：`Balke-Pearl` 0、`Balke–Pearl` 0、`partial identification` 0、`部分识别` 0；旁查 `Manski` 9 处仅作 §r758A 外部有效性提及/材料名，不是本主题专节；`sensemakr`/`noncollapsibility` 为相邻分工。
++- **提升层**：可复用 Skill（部分识别/最坏情况界评审卡）＋工作流（试验评审时 ITT/LATE/ACE 三行同报）。
++- **触发词**：Balke–Pearl bounds、Balke-Pearl、partial identification、部分识别、sharp bounds、noncompliance、非依从、noncompliance rate、ACE bounds、intent-to-treat、LATE、complier、always-taker、never-taker、defier、instrumental inequality、Manski bounds、最坏情况界、排他限制、exclusion restriction。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 1ebefc2..5bf25f9 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,16 +15,16 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.29.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.30.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.60.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.61.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 3.99.0 · 标签 EI,VI
++- `engineering/ei-reliability` · 4.0.0 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index 43aa24d..fcb5a9e 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -217,3 +217,6 @@
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.60.0（r1647B）｜Weitzman Pandora rule：独立盒 i 奖品 X_i~F_i、打开成本 c_i；保留价 r_i 解 c_i=E[(X_i−r_i)^+]；先开 r_i 最高且 r_i>当前最佳 τ 的盒，τ≥全部剩余 r_i 即停，取已见最佳（可召回、无折现）｜证据：Olszewski & Weber 2015（D4）+ Weber & Olszewski 2013（D5）+ Choi 2026 arXiv:2612.02097（D7）；落 references/r1647B_Weitzman潘多拉规则PandoraRule.md §一
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.60.0（r1647B）｜不是按期望值排序：S 必得 6、R 50/50 得 10/0、c=1→r_S=5,r_R=8→先开 R，净期望 6.5>先开 S 的 6.0（option value）；D4 证明一般效用依赖所有奖品时，若统一 Pandora 规则对所有参数最优则必可化归 Weitzman；D7 bundle search 中 gross substitutes 必要非充分｜证据：D3 第3节 + D4 + D7；落 §二
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.60.0（r1647B）｜判据=先判独立/可召回/单奖品/风险中性/成本已知→逐盒解 r_i→按 r_i 降序开盒→τ≥max剩余 r_i 停→报总成本与净收益，与均值排序基线比；组合/相关/多奖品/风险厌恶不硬套；触发词=Pandora's rule、Weitzman rule、reservation price、reservation value、保留价、序贯搜索｜证据：D4 式1 + D7 定理 + D3；落 §三/四
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.61.0（r1653B）｜先知不等式模型：n 个独立非负 Xi，分布已知、固定顺序、见值即取/弃不可回退、只选 1 个，基准 OPT=E[max Xi]；阈值 T=½E[max] 或中位阈值 P(max≤T)=½，接受首个≥T 达 E[ALG]≥½OPT 且紧（X1≡1、X2=1/ε 以 ε 概率，在线≤1 先知→2）｜证据：D1 Goldner L11 + D15 Dütting slides + D10b Samuel-Cahn 1984；落 references/r1653B_先知不等式ProphetInequality.md §一–二
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.61.0（r1653B）｜扩展常数：i.i.d. 最优 0.745（Hill–Kertz/Correa）；prophet secretary sharp 常数 c=0.722635（Singhal 2026；OPT/ALG 不可能性下界 1.366→1.3785 即竞争比上界 0.732→0.725）；matroid 单约束 1/2，p 个 matroid 交 OPT/ALG≤O(p)；仅知 n 与 E[max]：固定顺序 1/2、i.i.d. 0.7419、随机顺序 0.6902；保守预测 M(X)≥ṽ≥αM(X) 未知 α 时 1/2→3/4（α=1），已知 α 为 1/(2−α)｜证据：D2 STOC 2012 + D5 arXiv:2602.17358 + D6 arXiv:2612.26657 + D7 arXiv:2610.24711 + D15；落 §三
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.61.0（r1653B）｜判据=判单次/不可回退/分布已知/独立非负/顺序模型→写 OPT=E[max]→无预测用 T=½OPT 或中位阈值→i.i.d./随机顺序/预测/仅均值分别换常数→报 E[ALG]/OPT 与最坏例；反模式=把期望 1/2 当每次保证、按 E[Xi] 排序、把 1/2 套相关/多选、与秘书问题（§r1537A）/Pandora（§r1647B）混用；触发词=prophet inequality、先知不等式、prophet secretary、threshold algorithm、1/2 competitive、E[max]、matroid prophet、mean-only prophet｜证据：D1/D2/D15；落 §四–五
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index 8450eea..38b88fd 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -195,3 +195,6 @@
+ ｜2026-12-27｜engineering/ei-reliability v3.99.0（r1648A）｜B³ bounded black-box crash testing 不改文件系统代码，在有限空间穷举 1–3 个核心操作负载，只在 fsync/fdatasync/sync 持久化点后崩；CrashMonkey 记录块 IO+checkpoint→COW 块设备做崩溃快照与 oracle→AutoChecker 对照已持久化文件/元数据；ACE 自动生成负载并补参数依赖｜证据：OSDI 2018 Mohan et al. + CrashMonkey README/项目页 + USENIX slides；落 §r1648A 独点1
+ ｜2026-12-27｜engineering/ei-reliability v3.99.0（r1648A）｜5 年 26 个 Linux 崩溃一致性 bug 中 24 个可用 ≤3 个核心操作复现，xfstests 482 项仅 26 项（5%）为崩溃一致性测试；B³ 复现 24/26、跨 7 内核版本；新发现 10 个 bug（btrfs 8/F2FS 2，7 个自 2014，4 个补丁）+ FSCQ 1 个；3.37M 负载在 65 机两天跑完（2866 机分钟），平均 4.6s 出 bug 报告｜证据：OSDI 2018 Table 4/5 + Vault slides + README；落 §r1648A 独点2
+ ｜2026-12-27｜engineering/ei-reliability v3.99.0（r1648A）｜判据=列所有持久化点→逐点注入崩溃→oracle 对照“已承诺持久化”的文件内容与元数据→保留 1–3 步确定性回归；边界=sound but incomplete、不崩系统调用中途/不重排 IO、假设 journal/COW 核心正确、不测未显式持久化的迟到丢失、黑盒不定位代码行；反模式=拿 fsync 成功/xfstests 全绿/fsck 通过当崩溃一致性已证｜证据：E1 §4.4 + E4/E6；落 §r1648A 独点3
++- ｜2026-12-27｜engineering/ei-reliability v4.0.0（r1653C）｜DST=把时钟/调度/网络/磁盘/RNG 收编进单线程种子化模拟器，同 seed 同 trace 可重放；FoundationDB 从首版前按单线程确定性写库，单进程模拟整集群，真实:模拟≈10:1，夜间数万次、累计约 1 万亿 CPU 时；BUGGIFY 每使用点首次求值整轮一次决定、默认 25%、仅 simulation 生效但编译进生产二进制｜证据：E3 FDB testing + E25 SIGMOD 2023 §4 + E5 BUGGIFY；落 references/r1653C_确定性仿真测试DeterministicSimulationTesting.md §一–二
++- ｜2026-12-27｜engineering/ei-reliability v4.0.0（r1653C）｜TigerBeetle VOPR 单进程 mock 网络/存储+验线性一致性，3.3s≈39min、1h≈1月、1d≈2年、10 实例 24/7；Antithesis 单核确定性 hypervisor 虚拟时间/IO 可 100% 重放（PMC 约 10^12 条指令误计 1 条），非 sound 且有外部依赖限制；madsim/turmoil 为局部确定性模拟，shuttle 是随机并发调度（pass≠证明）；Stripe Testing 2.0 五步=确定性→机器生成测试→敌对故障注入→性质断言→重放｜证据：E2 + E6/E7 + E10/E12/E14 + E20/E21；落 §三
++- ｜2026-12-27｜engineering/ei-reliability v4.0.0（r1653C）｜判据=列全非确定性源与 seam→选自研运行时或确定性 hypervisor→CI 记 seed+commit+workload/故障配置→至少底层+高层两层故障注入→oracle（不变量/线性一致性/恢复）→失败 seed 进回归；边界=非 sound、OS/FS 与第三方/性能盲区；反模式=把百万次通过当证明、漏 mock 真实时钟/线程、只注入底层随机故障、seed 不落盘、拿 DST 替代真实压测；触发词=deterministic simulation testing、DST、确定性仿真测试、FoundationDB、BUGGIFY、TigerBeetle、VOPR、Antithesis、deterministic hypervisor、madsim、turmoil、shuttle、seed replay｜证据：同上 + E19；落 §四–五
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index bcfca14..a0e0f57 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -177,3 +177,6 @@
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.29.0（r1647A）｜Will Rogers 现象/stage migration=分类标准（新影像、病理/分级重读）把预后介于两组之间的中间者从好组迁入差组，使两组组内率同时上升而总体不变；Feinstein 1985 肺队列 TNM 各期 + 总 6 月生存均升，但症状分期生存相近｜证据：Feinstein NEJM 1985（PubMed 4000199）+ ORA Significance PDF + PMC4841163；落 references/r1647A_WillRogers现象StageMigration.md §一
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.29.0（r1647A）｜量级：肺癌迁移例 42 人中 25 人迁至 III 期→I–II 84% vs 76%、III 42% vs 36%；前列腺癌 1,858 人盲法重读 Gleason 5.95→6.8（+0.85），标准化死亡率 1.50 vs 2.08/100 人年（表面低 28%）但总体结局未变；胃癌旧 TNM 迁移 39.1%（90/230），膀胱癌高淋巴结检出 vs 低死亡 HR 低 34%｜证据：JNCI 2005（PMID 16145045）+ PMC2376108 + PMC9789385 + T12；落 §二
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.29.0（r1647A）｜判据=跨时间/中心比较组内率先查诊断/分级/分期标准变没变→看迁移矩阵/固定标准重分期/总体率与不变终点→把 stage migration 与真实疗效、lead-time/length-time 并列→反模式=跨版本比 stage-specific 生存率不查分期；触发词=Will Rogers phenomenon、stage migration、分期迁移、分级迁移｜证据：同上 + T5；落 §三/四
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.30.0（r1653A）｜Balke–Pearl 部分识别：随机分配 Z+非依从下，ITT 与 IV/LATE 均非全体 ACE；只用随机化+排他限制，把 16 响应类型写成线性规划，ACE 界为 8 个仿射式 max/min 闭式尖锐界；不必单调性；界宽≤P(D=1|Z=0)+P(D=0|Z=1)，最多 50% 换组可缩为点｜证据：Balke & Pearl 1997 JASA 92(439):1171–1176（T2 eScholarship 全文）+ T5；落 references/r1653A_BalkePearl部分识别边界.md §一–二
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.30.0（r1653A）｜实证：北苏门答腊维生素 A 试验 ITT +0.0026、IV 0.0035，但 ACE 识别界 [−0.1946,0.0054]（不能排除死亡风险 +19.46%，最多少 0.54%）；LRC-CPPT 337 例、治疗组 60.6% 不依从，ITT 0.408、ACE 界 [0.262,0.868]（至少 +26.2%）；Oregon Medicaid ED 任一就诊 ACE 界 [−0.287,0.452]，无假设 Manski 界为单位全长；T8 concATE 指出有限样本极值需 DKW+delta+Bonferroni 修正｜证据：T2 原文 §3–§5 + T3 + T8；落 §三
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.30.0（r1653A）｜判据=先写 estimand（ITT/LATE/全体 ACE）→验随机化+排他限制+是否加单调性→算非依从率与 p(y,d|z)→同报 Manski 基线+Balke–Pearl 界→按最坏端解释并另报抽样 CI；反模式=把 ITT/LATE 当全体 ACE、把界中点当点估计、隐界宽、默认单调性、把维生素 A ITT 点估计当已证实安全/有效；触发词=Balke–Pearl bounds、partial identification、部分识别、sharp bounds、noncompliance、非依从、ACE bounds、instrumental inequality、Manski bounds、exclusion restriction｜证据：同上 + T11b Crossref；落 §四–五
+-- 
+2.34.1
+

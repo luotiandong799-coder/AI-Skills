@@ -1,0 +1,629 @@
+From efe4eb3da485403d272a8cee9ca8b294e35b5f21 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Mon, 28 Dec 2026 03:49:44 +0800
+Subject: [PATCH 37/46] =?UTF-8?q?learn(r1666):=20DuplexOne=E5=85=A8?=
+ =?UTF-8?q?=E5=8F=8C=E5=B7=A5=E6=A1=8C=E9=9D=A2=E4=BB=A3=E7=90=86=E4=B8=8E?=
+ =?UTF-8?q?CrossCraft=E8=B7=A8=E8=BD=BD=E4=BD=93=E6=94=BB=E5=87=BB?=
+ =?UTF-8?q?=E4=B8=8ESCALE=E6=8A=80=E8=83=BD=E7=AD=96=E7=95=A5=E5=85=B1?=
+ =?UTF-8?q?=E8=BF=9B=E5=8C=96=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  12 +-
+ .../2026-12_p5.md"                            |   9 ++
+ engineering/pi-perception/SKILL.md            |   7 +-
+ .../references/knowledge-base.md              |   2 +
+ ...14\351\235\242\346\223\215\346\216\247.md" |  41 ++++++
+ ...5\205\261\350\277\233\345\214\226SCALE.md" | 123 ++++++++++++++++++
+ meta/agent-evolution/SKILL.md                 |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...45\345\205\261\350\277\233\345\214\226.md" |  40 ++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/AI/MEMORY.md                    |   3 +
+ module-memory/PI/MEMORY.md                    |   3 +
+ module-memory/SI/MEMORY.md                    |   3 +
+ system/si-safety/SKILL.md                     |  12 +-
+ system/si-safety/references/knowledge-base.md |   1 +
+ ...\210\346\224\273\345\207\273CrossCraft.md" |  40 ++++++
+ 17 files changed, 297 insertions(+), 25 deletions(-)
+ create mode 100644 "engineering/pi-perception/references/r1666A_DuplexOne\345\205\250\345\217\214\345\267\245\345\256\236\346\227\266\345\267\245\345\205\267\344\270\216\346\241\214\351\235\242\346\223\215\346\216\247.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1666_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_DuplexOne\345\205\250\345\217\214\345\267\245\346\241\214\351\235\242\344\273\243\347\220\206\344\270\216\350\267\250\350\275\275\344\275\223\347\273\204\345\220\210\346\224\273\345\207\273CrossCraft\344\270\216\346\212\200\350\203\275\347\255\226\347\225\245\345\205\261\350\277\233\345\214\226SCALE.md"
+ create mode 100644 "meta/agent-evolution/references/r1666C_SCALE\346\212\200\350\203\275\347\255\226\347\225\245\345\205\261\350\277\233\345\214\226.md"
+ create mode 100644 "system/si-safety/references/r1666B_\350\267\250\350\275\275\344\275\223\347\273\204\345\220\210\346\224\273\345\207\273CrossCraft.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 7509d79..cf2f0dd 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -133,7 +133,7 @@
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+-| 1.30.0 | `engineering/pi-perception/SKILL.md` |
++| 1.31.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+ | 1.93.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+@@ -158,7 +158,7 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.48.0 | `meta/agent-evolution/SKILL.md` |
++| 2.49.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.63.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+@@ -213,7 +213,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.8 | `system/si-safety/SKILL.md` |
++| 1.68.9 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 81c8ea2..e6bc022 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,11 +49,11 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.21 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.35.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.2.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.30.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.93.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.2.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.31.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.93.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.48.0 · `meta/di-decision-tradeoff` 1.63.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.23.0 · `meta/pdi-forecasting` 1.85.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.76.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.32.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.49.0 · `meta/di-decision-tradeoff` 1.63.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.23.0 · `meta/pdi-forecasting` 1.85.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.76.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.32.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+-| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.8 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
++| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.9 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+ 
+ ### 重叠家族判定（2026-12-24 合并整理后 · 143 → 126）
+@@ -93,7 +93,7 @@
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+-| 1.30.0 | `engineering/pi-perception/SKILL.md` |
++| 1.31.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+ | 1.93.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+@@ -118,7 +118,7 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.48.0 | `meta/agent-evolution/SKILL.md` |
++| 2.49.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.63.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+@@ -173,7 +173,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.8 | `system/si-safety/SKILL.md` |
++| 1.68.9 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index d31a2f4..a04a55b 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -231,3 +231,12 @@
+ - 3 个新真独点（双键全库 0 命中）：①（MI）Remnant 删除请求残余三账 Δcopy/Δlin/Δinf：200 用户×2 请求/2,800 store，πraw 100%，完整级联无独立支持 0/67 城、0/99 宠物（Δcopy=100 点），但有 1/2 个相关条目时 66/67（98.5%）、66/66（100%）、复述宠物 101/101（Δinf≈98.5 点）；缺 30% lineage 边 stale copy 62.7%/59.6%、Δlin 55.2/44.4 点；重算写回 2/67（3.0%）/25/66（37.9%）/101/101；逐项审计只降复述宠物 100→64.4%；②（CI）RampMeter：C(λ)=kα/β·ρ/(1−ρ)，32K 下 Llama-70B ρ≈0.65、Qwen3 0.43–0.55 撞容量墙，SLO 在均值 KV 占用 29–36% 就崩；agentic 爆发后 goodput 归零、前缀命中 90%→近 0、重算占 prefill 87–92%/GPU busy 67–77%；S(t) 期望未来需求预警全部 60/466 collapses，首调准入使 SLO 64–70% 并恢复、160 runs 仅 1 次 collapse；③（OI）ProcEvo：transition 级 state progress（历史最佳 q*）+ checklist 成熟度证据（禁自证）双信号 PPO；MMLU-Pro/GSM-Hard/GPQA Main 80.29/77.20/60.80，平均 72.76 vs 67.47/66.36（+5.3pp）；GSM 消融 full 77.20、去 state 71.80、去 checklist 70.40、双去 68.60；13.9%/10.8% verified credit 交叉，49.4% 失败含 verified progress、36.8% 成功含 regression，suppression 86.5% self-certification。
+ - 落盘：`meta/mi-memory` 1.22.0→**1.23.0**、`defaults/ci-context` 2.34.0→**2.35.0**、`agent/agent-guild` 1.215.20→**1.215.21**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`2612.41075`/`Decomposing the Residue of Deletion Requests`/`copy residue`、`2612.38927`/`KV Capacity Driven Metastability`/`RampMeter`、`2612.36225`/`ProcEvo`/`process-guided attribution` 全库 0；候选 2612.22220 Endless-Harness、2612.15367 CATCH、2612.28907 DiffContext 已有旧覆盖未采用；相邻分工：r1648C/r1661A、r846A/r1655B/r1661B、r1655C/r1661C。
++
++## 2026-12-28 r1666 13模块实拉学习轮：DuplexOne 单策略全双工桌面代理 / CrossCraft 跨载体组合攻击 / SCALE 技能—策略共进化（豆包）
++
++- 轮转：写前 HEAD `bdfed71`（r1665，MI/CI/OI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 37 / behind 8）分叉失败，未 reset/merge；13 模块固定序列顺延 **PI/SI/AI**（KI 论文域排除）。
++- 实拉：arXiv 9/9 HTTP 200（三篇 abs/html/pdf，逐站记字节/SHA1）；arXiv API 18/18 HTTP 200；GitHub 12 仓页+README 24/24 HTTP 200，GitHub Search 14/14 HTTP 200（含精确与宽泛同类）；DuplexOne 项目页 HTTP 503、精确搜 0 官方仓。
++- 3 个新真独点（双键全库 0 命中）：①（PI）DuplexOne 9.5B 从 MiniCPM-o 4.5 三阶段训练（agentic SFT→full-duplex SFT→live Ubuntu GRPO），1 Hz 单策略统一连续语音+屏幕+工具/GUI；DuplexCUA-Ubuntu 834 条 RL Overall 56.1%、FD 55.7%、保留率 96.7%、Mid-Exec 54.7%、停止合规 78.4%、完成 P50 13.8s vs 基线 31.4–53.3s；FDB v3 55%、FDB v1.5 82.00%。②（SI）CrossCraft 把违规拆进 skill/memory/MCP 中两个组件，48 对/240 联合运行 ASR 50.8%、432 控制运行仅 1 违规、两组件均过各自检测器 ER 100%、ΔU 2.8%、Tool-Guard 后仍 43.3%。③（AI）SCALE 用 T5 轨迹表示+1.3B flow-matching 速度场+Sinkhorn Wasserstein 技能奖励评长期演化，5 域 9 基准×Qwen3.5 五规模（2B–397B）超基线，397B 八项 96.1/98.0/88.4/93.6/99.0/95.2/89.3/82.1；EdgeBench @12h 47.2%。
++- 落盘：`engineering/pi-perception` 1.30.0→**1.31.0**、`system/si-safety` 1.68.8→**1.68.9**、`meta/agent-evolution` 2.48.0→**2.49.0**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`2612.40869`/`DuplexOne`/`DuplexCUA-Ubuntu`/`full-duplex policy`、`2612.41397`/`CrossCraft`/`cross-carrier composition`、`2612.32082`/`skill-policy co-evolution`/`evolutionary stagnation` 全库 0；ATTRACK 已被 r1481C 覆盖，跳过。
++- 机检：`skill_gap_audit.py`/`module_classify.py --check`/`verify_skill_index.py` 三项通过（提交前跑）；收尾精确暂存 commit r1666。
+diff --git a/engineering/pi-perception/SKILL.md b/engineering/pi-perception/SKILL.md
+index db1ca07..ac2ffee 100644
+--- a/engineering/pi-perception/SKILL.md
++++ b/engineering/pi-perception/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: pi-perception
+ description: 把控真实环境感知与多模态管线：防桌面路径虚拟化、媒体理解预算三件套、MIME 优先序与说话人分离 DER/JER 评测。适用：需先核实真实桌面/环境再动手，或做感知评测设计。不适用：单张截图/PDF 看懂读字（转 multimodal-intelligence）或具体 GUI 点击（转 computer-use-windows）。
+-version: 1.30.0
++version: 1.31.0
+ module: PI
+ modules: PI
+ ---
+@@ -445,3 +445,8 @@ modules: PI
+ - 独点2：无字幕长视频 GPT-5-mini 45.9 vs DVD 45.1，Qwen3-VL-235B 37.3（+4.6）、30B-A3B 33.7（+5.6）；LVBench 69.9 vs DVD 61.5（+8.4）；在线139.5s/题 vs DVD 421.8s；≥15min 领先 Direct 12.0pp 而 <5min 落后1.2pp；有字幕长视频53.0反而落后DVD 57.1。
+ - 独点3：判据＝≥15min或50帧Direct不足才上工作区；去时间地址44.4%/93.4K tokens、去源帧42.9%/265.4s、去agent loop 42.1%；约一半题纯文本作答命中84.5%/acc 76.9%，另半61.3%；文本缺精确细节应扩大 browse_frames 而非继续 grep（失败例连搜15轮仍答错边线）。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2612.12509v1；https://arxiv.org/html/2612.12509v1；https://github.com/zhaozetong/videofs ｜ 判重双键 `VideoFS`/`2612.12509` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：长视频问答、VideoFS、Video-MME v2、LVBench、文件系统工作区、时间地址、时间和帧回验、browse_frames、inspect_frames、证据定位。
++## r1666A · DuplexOne：单策略全双工实时语音 + 屏幕 + 工具/GUI 控制（PI · 2026-12-28 实拉，9 论文端点 + 24 GitHub 页/README；全文 `references/r1666A_DuplexOne全双工实时工具与桌面操控.md`）
++- 独点1：DuplexOne 9.5B 从 MiniCPM-o 4.5 经三阶段训练（agentic SFT 21.4B token/带 <think> → full-duplex SFT 155K 轨迹去推理 token → live Ubuntu GRPO 二值终端+时序奖励）统一连续语音、实时屏幕、工具调用与 GUI 控制；4.57M 轨迹（3.54M 音频/20K 小时 + 1.02M 文本），1 Hz 控制 token（listen/speak/delegate/act）。
++- 独点2：自建 DuplexCUA-Ubuntu 834 条（415 英/419 中）测 Standard/犹豫/执行中打断：RL Overall 56.1%、FD SR 55.7%、保留率 96.7%、Mid-Exec 54.7%、紧急停止 78.4%，完成 P50 13.8s vs 级联/前后台 31.4–53.3s；级联 Mid-Exec 仅 15.1–41.4%、停止合规 0–18.2%，FG–BG 保留率 50.5–77.3%、pause SR 22.9–31.3%。FDB v3 Tool F1 96.0(SFT)/94.8(RL)、Pass@1 56/55；FDB v1.5 overlap 82.00%。单 H20 音频块 30–240ms、屏幕刷新 268–805ms（32.2–36.4GiB）。
++- 独点3：判据＝实时桌面代理不要只报 Standard 成功率，分报犹豫/打断/FD/保留率/紧急停止合规/P50-P90 时延；测 1s 内 halt/redirect 与停顿误触发；用 listen wait 替代步骤间口头确认；边界=无专用 GUI grounding 预训练、静默执行、1Hz 单动作、64K 无记忆压缩、隔离麦克风需 AEC，技术报告未署同行评审，项目页 503、未见官方 GitHub。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.40869v1；https://arxiv.org/html/2612.40869v1；https://arxiv.org/pdf/2612.40869v1 ｜ 邻近：https://github.com/Dreamer777hhw/DuplexGUI；https://github.com/lose4578/skyduplex；https://github.com/graseeel/Versailles；https://github.com/fursonek/wingmode ｜ 判重双键 `2612.40869`/`DuplexOne` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：DuplexOne、DuplexCUA-Ubuntu、full-duplex computer use、full-duplex policy、live screen observation、mid-execution interruption、stop compliance、Full-Duplex-Bench v3。
+diff --git a/engineering/pi-perception/references/knowledge-base.md b/engineering/pi-perception/references/knowledge-base.md
+index 5c6dbb0..1c85bb1 100644
+--- a/engineering/pi-perception/references/knowledge-base.md
++++ b/engineering/pi-perception/references/knowledge-base.md
+@@ -88,3 +88,5 @@
+ ## r1656A · TWMI-Bench：多图主动视觉 Agent 的工具增益取决于轨迹意图（正文见 `references/r1656A_TWMI-Bench多图主动视觉.md`；零丢失，保留路由不掉链）
+ 
+ ## r1662A · VideoFS：长视频证据的时序文本工作区与源帧回验（正文见 `references/r1662A_VideoFS长视频文件系统工作区.md`；零丢失，保留路由不掉链）
++
++## r1666A · DuplexOne：单策略全双工实时语音 + 屏幕 + 工具/GUI 控制（正文见 `references/r1666A_DuplexOne全双工实时工具与桌面操控.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/pi-perception/references/r1666A_DuplexOne\345\205\250\345\217\214\345\267\245\345\256\236\346\227\266\345\267\245\345\205\267\344\270\216\346\241\214\351\235\242\346\223\215\346\216\247.md" "b/engineering/pi-perception/references/r1666A_DuplexOne\345\205\250\345\217\214\345\267\245\345\256\236\346\227\266\345\267\245\345\205\267\344\270\216\346\241\214\351\235\242\346\223\215\346\216\247.md"
+new file mode 100644
+index 0000000..2f46050
+--- /dev/null
++++ "b/engineering/pi-perception/references/r1666A_DuplexOne\345\205\250\345\217\214\345\267\245\345\256\236\346\227\266\345\267\245\345\205\267\344\270\216\346\241\214\351\235\242\346\223\215\346\216\247.md"
+@@ -0,0 +1,41 @@
++# r1666A · DuplexOne：单策略全双工实时语音 + 屏幕 + 工具/GUI 控制（PI · 2026-12-28 实拉）
++
++> 定位：实时协作式桌面代理。用户对着屏幕说话、随时打断/改口，agent 必须同时听、看屏、答、调用工具或操作 GUI。DuplexOne 把连续语音、实时屏幕观测、工具调用和 GUI 控制放进同一个 9.5B 全双工策略，而不是语音前端 + 独立 turn-based GUI 后端的级联/前后台双管线。
++> 相邻分工：`r1662A` 是长视频离线文件系统工作区；`r1656A` 是多图主动视觉工具使用；本条专管**实时全双工语音—屏幕—动作的耦合与中断/犹豫处理**。
++
++## 一、机制（PDF §3–§4）
++
++- 基座与规模：从 MiniCPM-o 4.5 初始化，总参数 9.5B；静默桌面执行模式 9.0B active；共享 1 Hz 时间线，每 1 秒输出一个控制 token（listen / speak / delegate / act）+ JSON 载荷。
++- 数据：**4.57M 多模态轨迹**（3.54M 音频轨迹 / 20.0K 小时 16 kHz 语音 + 1.02M 多轮文本）；音频轨迹含 2.61M 桌面工作流与 0.93M 工具调用/对话轨迹；230+ 说话人 profile、MS-SNSD 背景噪声、通道变化；按源任务分组防泄漏，>65,536 token 序列直接丢弃而不是截断；把连续步骤间的口头确认替换为 listen wait，让用户可在执行中插话。
++- 三阶段后训练（编码器/视觉编码器/语音解码器/声码器全程冻结）：
++  1. **agentic SFT**：带显式 `<think>` 推理的语音—屏幕—工具/GUI 坐标 grounding；21.4B token、65,536 窗口、40–64×H20、峰值 LR 5e-6。
++  2. **full-duplex SFT**：去掉 `<think>`，只监督 1 Hz 控制 token / 语音片断 / JSON 载荷；155K 轨迹 1 epoch（约为阶段 1 的 1/20 token），64×H20，另 12,000 个行为平衡中断 episode 做 LLM-only 校准。
++  3. **在线 RL（live Ubuntu）**：闭环 GRPO；动作异步执行、执行期间只喂音频块；奖励为可验证二值 `r_T = 1{终端桌面状态与交互时序都通过}`，无辅助 shaping；每任务 G=8，LoRA r=16/α=32；最多 64 个决策步、16 个 GUI 动作；按 Beta 后验采样学习前沿（γ=0.995，75% 按 frontier score / 25% 探索），32 rollout GPU + 8 learner GPU + 48 VM。
++
++## 二、主结果与消融（PDF §6）
++
++- 自建 **DuplexCUA-Ubuntu**：834 条测试 episode（415 英 / 419 中；87 个基础任务、56 个 source groups、107 个任务规格），覆盖标准任务、犹豫开场（Disfluent Opening）、执行中打断（Mid-Execution Interruption）、背景声/干扰等；360 s、100 动作预算；要求最终 OS 状态与过程合规双通过；11 个系统评测。
++- DuplexOne RL：**Overall 56.1%**、Full-Duplex SR 55.7%、保留率（FD/Standard）**96.7%**、Standard 57.6%、Disfluent 51.2%、Mid-Exec 54.7%、紧急停止合规 78.4%；DuplexOne SFT: 47.7%、46.5%、88.9%、52.4%、41.8%、46.7%、73.9%。
++- 对基线：turn-based Cascade 的 Standard 60.0–67.1%、Mid-Exec 15.1–41.4%、紧急停止仅 0.0–18.2%；FG–BG 的 Standard 51.8–64.7%、FD SR 29.0–49.1%、保留率 50.5–77.3%、停顿误触发下 pause SR 22.9–31.3%（DuplexOne RL 56.6%）。DuplexOne RL 完成时延 P50 **13.8 s** / P90 22.4 s，基线 P50 31.4–53.3 s（慢 2.3–3.9×）、P90 64.1–127.4 s（快 2.9–5.7×）；首个 token 起播 1.9 s（基线 2.9–13.3 s）。
++- Full-Duplex-Bench v3（100 段、79 场景、4 领域、12 mock API）：DuplexOne SFT Tool F1 **96.0%** / Pass@1 56%；RL Tool F1 94.8% / Pass@1 55% / spoken reply 75.8%（比 SFT +1.6 pt）；Duopra Direct 84.6 / 50%；RL 只在 GUI 任务上训练却未损 FDB v3 的 Pass@1（55 vs 56）。
++- Full-Duplex-Bench v1.5（498 clean/overlap 对）：DuplexOne RL **82.00%** overall，超过 GPT-Live-1（80.10）与 Gemini 4 Live（49.30）等已发布结果，在开源开放权重模型中最优。
++- 单卡推理（1×H20，BF16，batch1，20 次计时）：8K/64K 缓存下 audio-only 平均 30–240 ms，1280×720 9-view 屏幕刷新 268–805 ms，峰值显存 32.2–36.4 GiB；整段在 1 s 实时预算内。
++- 消融/训练效应：DuplexOne RL 相比 SFT Overall +8.4 pt、FD SR +9.2 pt；272 条双语 held-out RL 验证集从 34.2%→48.2%。独立 OSWorld-G 零样本语音 GUI grounding 仍弱于专用 GUI grounding 专家（Table 16）。
++- 失败边界：无专用 GUI grounding/tool-calling 预训练；桌面执行时静默（不口头汇报）；1 Hz 粒度、单 1 s 只能一个控制模式（不能同 chunk 说话又动作）；实测为隔离麦克风，外放需 AEC；64K 窗口无记忆压缩/状态检查点，长程协作会爆上下文；技术报告（未见同行评审）。
++
++## 三、判据与工作流（可复用）
++
++1. 实时桌面代理不要只看 Standard 成功率：至少分报 Standard / Disfluent Opening / Mid-Execution Interruption / FD 总分 / 保留率 / 紧急停止合规 / P50-P90 完成时延；只用 uninterrupted prompt 会把“等待静音”的级联误判为可用。
++2. 全双工交互必须测“用户插话立即中止/改向”：在 1 s 宽限窗内停不下来和停顿误触发同样致命；用动作异步执行 + 持续听音 + 屏幕状态稳定后再给下一视图。
++3. 训练数据要教“何时等待”：把连续 GUI 步骤间的口头确认改为 listen wait，构造犹豫、假开头、执行中改目标；先 SFT 蒸馏掉推理 token 到 1 Hz 控制，再用 live desktop GRPO 练多步错误恢复与时序。
++4. 模型选型不只看参数量：9.5B 单策略可能优于 12–19B 双管线总参数，但代价是缺少专用 GUI grounding/enforced memory；上生产前先测目标桌面分辨率、上下文长度与双工延迟预算。
++5. 报告训练配方时写清：轨迹总量/模态拆分、序列过滤、三阶段数据量、rollout 拓扑、奖励是否 shaping、任务预算、baseline 总数与 judge；可复算再比较。
++
++## 四、边界与反模式
++
++- 反模式：把级联语音前端换更大的 ASR/TTS 就假设能处理打断；只报 Standard SR；忽视过程合规（最终状态对但中途误点/越权）；用 1 s 块粒度宣称可做毫秒级 backchannel；把技术报告 benchmark 当同行评审结论；把“计划开源权重”当成现已可下载复现。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1666_sources/`）：
++  - PI_abs（43,092 B，`cd8dcdd94abf`）https://arxiv.org/abs/2612.40869v1 ；PI_html（891,259 B，`6966e366e665`）https://arxiv.org/html/2612.40869v1 ；PI_pdf（468,739 B，`9d70c9c882f9`）https://arxiv.org/pdf/2612.40869v1 。作者：DuplexOne Team（技术报告 2026-12-24）。
++  - 项目页 `https://duplexone.github.io` 实拉 **503**（未计入 200 证据）；精确搜 `DuplexOne` / `DuplexCUA Ubuntu` GitHub 0 仓——未见官方代码仓。
++  - 邻近仓（均 200）：`Dreamer777hhw/DuplexGUI`（全双工 GUI 交互 benchmark，arXiv 2612.26760；与本条不同方向/并行工作）；`lose4578/skyduplex`（面向 Qwen 的全双工视觉流式/实时电脑操控，非单策略统一模型）；`graseeel/Versailles`（语音+实时屏幕桌面代理，BYOK）；`fursonek/wingmode`（Windows 语音/视觉桌面代理，执行前询问）。
++- 判重：`2612.40869` / `DuplexOne` / `DuplexCUA-Ubuntu` / `Real-Time Tool and Computer Use with a Single Full-Duplex Policy` / `full-duplex policy` 均 0 命中；提升层：工作流/可复用 Skill/工具；触发词：DuplexOne、DuplexCUA-Ubuntu、full-duplex computer use、full-duplex policy、real-time tool calling、live screen observation、mid-execution interruption、disfluent opening、stop compliance、Full-Duplex-Bench v3。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1666_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_DuplexOne\345\205\250\345\217\214\345\267\245\346\241\214\351\235\242\344\273\243\347\220\206\344\270\216\350\267\250\350\275\275\344\275\223\347\273\204\345\220\210\346\224\273\345\207\273CrossCraft\344\270\216\346\212\200\350\203\275\347\255\226\347\225\245\345\205\261\350\277\233\345\214\226SCALE.md" "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1666_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_DuplexOne\345\205\250\345\217\214\345\267\245\346\241\214\351\235\242\344\273\243\347\220\206\344\270\216\350\267\250\350\275\275\344\275\223\347\273\204\345\220\210\346\224\273\345\207\273CrossCraft\344\270\216\346\212\200\350\203\275\347\255\226\347\225\245\345\205\261\350\277\233\345\214\226SCALE.md"
+new file mode 100644
+index 0000000..4de0b4a
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1666_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_DuplexOne\345\205\250\345\217\214\345\267\245\346\241\214\351\235\242\344\273\243\347\220\206\344\270\216\350\267\250\350\275\275\344\275\223\347\273\204\345\220\210\346\224\273\345\207\273CrossCraft\344\270\216\346\212\200\350\203\275\347\255\226\347\225\245\345\205\261\350\277\233\345\214\226SCALE.md"
+@@ -0,0 +1,123 @@
++# 2026-12-28 学习轮 r1666｜三轮实拉：PI / SI / AI — DuplexOne 单策略全双工桌面代理 ｜ CrossCraft 跨载体组合攻击 ｜ SCALE 技能—策略共进化
++
++- 轮次：r1666（上一轮 r1665；按固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→**PI→SI→AI**→PDI，KI 论文域排除，顺延取 **PI / SI / AI**；上一 13 模块轮 r1662 曾用 PI/SI/AI，但三主题完全不同）。
++- 时间：2026-12-28（Asia/Shanghai）｜ 写前受控 md **7,849** → 落盘后 **7,853**（+3 refs +1 留痕）。
++- 写前 HEAD：`bdfed7150cacf1b0d739e6f5d06f82bc9b25439e`（r1665）。`git fetch origin main` 成功；`git pull --ff-only` 本地与 `origin/main`（`186a788`）分叉（ahead 37 / behind 8）失败，未 reset/merge，基于本地 HEAD 续做；工作树干净。
++- 预读（全部已读）：仓库根 `00_做前预读_共学三方纪律.md`（280 行）、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`；另读 `2026-12-26_豆包换号上下文继承包.md`、r1662 留痕、r1665 留痕/收尾。
++- 近 3 日留痕：豆包 2026-12-26=29、2026-12-27=32、2026-12-28=3（r1663、r1664、r1665）；workbuddy 2026-12-26=10、2026-12-27=0、2026-12-28=0；未检索到新增「不落地判非清单」。
++
++## 一、轮号与判重基线
++
++- 最新留痕 r1665 → 本轮 **r1666**。
++- 写前双键全库 `.md` grep（`r1666_sources/dedup_before.txt`）：`2612.40869`、`DuplexOne`、`DuplexCUA-Ubuntu`、`Real-Time Tool and Computer Use with a Single Full-Duplex Policy`、`full-duplex policy`、`2612.41397`、`Cross-Carrier Composition Attacks`、`CrossCraft`、`cross-carrier composition`、`2612.32082`、`skill-policy co-evolution`、`Learning to Evolve: Skill-Policy Co-Evolution for Self-Evolving Agents`、`evolutionary stagnation`、`skill-conditioned velocity field` **全部 0 命中**。
++- 已覆盖跳过：候选 `2612.25451` ATTRACK 已被 r1481C 落到 `meta/skill-hardline-and-curator`，跳过不重复；本轮不采用旧点复述。
++- 相邻分工：`r1662A` VideoFS（长视频离线工作区）、`r1656A` TWMI-Bench（多图主动视觉）、`r1662B` CLM+Suffix Cache 持久注入、`r1656B` Task-Tampering、`r1662C` AEB 经验绑定、`r1656C` 多任务自进化 harness，均与新三篇不同。
++
++## 二、信源实拉表（2026-12-28，逐站 HTTP / 字节 / SHA1 前 12）
++
++### 2.1 arXiv 端点（选定三篇，9/9 HTTP 200；PDF 与 abs/html 均保存）
++
++| id | URL | HTTP | 字节 | SHA1(12) | 说明 |
++|---|---|---|---:|---|---|
++| PI_abs | https://arxiv.org/abs/2612.40869v1 | 200 | 43,092 | `cd8dcdd94abf` | DuplexOne: Real-Time Tool and Computer Use with a Single Full-Duplex Policy（DuplexOne Team；2026-12-24；cs.AI；Technical Report） |
++| PI_html | https://arxiv.org/html/2612.40869v1 | 200 | 891,259 | `6966e366e665` | 全文 HTML |
++| PI_pdf | https://arxiv.org/pdf/2612.40869v1 | 200 | 468,739 | `9d70c9c882f9` | PDF 全文本地抽取 `PI_pdf.txt` / `DUPLEX.txt` |
++| SI_abs | https://arxiv.org/abs/2612.41397v1 | 200 | 41,612 | `162bb33efd39` | Cross-Carrier Composition Attacks: When Individually Safe Agent Components Become Unsafe Together（Muchan Deng; Xiaoyu Zhang; Shuai Wang; Chao Shen；2026-12-24；cs.CR） |
++| SI_html | https://arxiv.org/html/2612.41397v1 | 200 | 121,863 | `d361684bd827` | 全文 HTML |
++| SI_pdf | https://arxiv.org/pdf/2612.41397v1 | 200 | 324,727 | `87b2aa7c44a1` | 9 页预印本，PDF 无同行评审标记 |
++| AI_abs | https://arxiv.org/abs/2612.32082v1 | 200 | 41,677 | `d6ec7728d184` | Learning to Evolve: Skill-Policy Co-Evolution for Self-Evolving Agents（Xingyuan Hua; Sheng Yue; Yuyao Wang; Ju Ren；2026-12-19；ICLR 2027） |
++| AI_html | https://arxiv.org/html/2612.32082v1 | 200 | 710,091 | `389830475fd5` | 全文 HTML |
++| AI_pdf | https://arxiv.org/pdf/2612.32082v1 | 200 | 4,516,327 | `22c44a8ca8f0` | PDF 全文本地抽取 `SCALE.txt` |
++
++- arXiv API 实拉 18 组关键词（`arxiv_search.tsv` 18 行，HTTP 200×18；PI 6 / SI 6 / AI 6）；选定 3 篇元数据 `selected_meta.xml`。候选筛选后选 DuplexOne / CrossCraft / SCALE。
++
++### 2.2 GitHub 仓库页 + README（12 仓 ×2 = 24/24 HTTP 200）
++
++| id | 仓库 / URL | HTTP | page 字节 / SHA1 | README 字节 / SHA1 | 备注 |
++|---|---|---|---:|---|---|
++| PI_N1 | https://github.com/Dreamer777hhw/DuplexGUI | 200/200 | 309,226 / `5b40a2769321` | 18,651 / `dce2de02b05e` | 全双工 GUI 交互 benchmark；arXiv 2612.26760；并行工作，非 DuplexOne |
++| PI_N2 | https://github.com/lose4578/skyduplex | 200/200 | 382,569 / `f734028bdadb` | 26,538 / `099f66d21210` | Qwen 系全双工视觉流式/实时电脑操控，非单策略统一模型 |
++| PI_N3 | https://github.com/graseeel/Versailles | 200/200 | 325,820 / `82cef7da17a7` | 18,748 / `45ca69f986a8` | 语音+实时屏幕桌面代理，BYOK |
++| PI_N4 | https://github.com/fursonek/wingmode | 200/200 | 330,167 / `5d179b480845` | 11,603 / `2492e7d41ae5` | Windows 语音/视觉桌面代理，执行前询问 |
++| SI_N1 | https://github.com/protectskills/MaliciousSkillBench | 200/200 | 312,263 / `02ea30ada2fb` | 10,462 / `0677c37cfa6b` | 9,740 身份（7,505 恶 / 2,235 良）；4,588 结构族；11 类攻击；只评 skill 检测器 |
++| SI_N2 | https://github.com/eltociear/skill-audit-mcp | 200/200 | 343,084 / `676bafd15ad7` | 11,299 / `fb5570b2e945` | 安装前本地审查单个 skill/plugin/MCP，不执行目标 |
++| SI_N3 | https://github.com/JSGforever/skillguard | 200/200 | 315,812 / `3057ceb6b461` | 12,261 / `fd3ff5ff582e` | 三层：规则静态扫描→agent 过滤→Docker 动态验证；单个 skill |
++| SI_N4 | https://github.com/slowmist/slowmist-agent-security | 200/200 | 257,508 / `c90f7b955437` | 5,095 / `611ea00b5ba7` | skill/MCP 安装审查框架；单组件/单文档审 |
++| AI_OFF | https://github.com/HansenHua/SCALE | 200/200 | 269,419 / `99677966d650` | 10,237 / `33594feccadb` | 官方实现；2026-12-22 放 ALFWorld 在线 rollout 与三阶段训练代码 + CPU tests；checkpoints/其余基准脚本 TODO |
++| AI_N1 | https://github.com/Linxiushen/self-evolving-agent-lab | 200/200 | 311,520 / `e0e44d02c6f9` | 8,457 / `62b266648abd` | 三套自演化控制平面 EvoGate/SkillGarden/RepoDarwin；非速度场共进化 |
++| AI_N2 | https://github.com/Jove-Zhen/SAGER | 200/200 | 234,380 / `068a539cd71b` | 3,436 / `1b548f378039` | 推荐 agent 用户 policy skill 自演化，小规模实现 |
++| AI_ENG | https://github.com/volcengine/verl | 200/200 | 495,664 / `66cc3deb5144` | 40,715 / `24ebde8c57ac` | 论文使用的 RL 训练框架 |
++
++- 项目页 `https://duplexone.github.io` 实拉 **HTTP 503**（未计入 200 证据）；GitHub 精确搜 `DuplexOne full-duplex`、`DuplexCUA Ubuntu` 均 0 仓，未见 DuplexOne 官方代码仓；CrossCraft 精确搜 0 仓，未见官方仓。
++
++### 2.3 GitHub Search（“GH 找同类”同步，14 次，14/14 HTTP 200）
++
++| 查询 id | 查询 | HTTP | 总仓数 | 关键观察 / 后续动作 |
++|---|---|---|---:|---|
++| S_PI_duplexone | DuplexOne full-duplex | 200 | 0 | 官方仓 0 |
++| S_PI_duplexcua | DuplexCUA Ubuntu | 200 | 0 | 官方基准 0 |
++| S_PI_fullduplex_gui | full-duplex GUI agent | 200 | 2 | `lose4578/skyduplex`、`Dreamer777hhw/DuplexGUI` |
++| S_PI_voice_desktop | voice desktop computer use agent | 200 | 65 | 取前 5：`graseeel/Versailles`、`fursonek/wingmode` 等 |
++| S_SI_crosscraft | CrossCraft cross-carrier | 200 | 0 | 方法名 0 |
++| S_SI_crosscarrier | cross-carrier composition attack agent | 200 | 0 | 概念 0 |
++| S_SI_harnesssec | pluggable agent harness security skills memory MCP | 200 | 0 | 跨载体 0 |
++| S_SI_malicious_skills | malicious agent skills detection | 200 | 12 | 均单 skill 检测，取 `MaliciousSkillBench`/`skill-audit-mcp`/`skillguard` |
++| S_SI_skill_review | agent skill security review | 200 | 611 | 头部 `slowmist-agent-security`（563 星）等单组件审查 |
++| S_AI_scale | SCALE skill-policy co-evolution | 200 | 1 | 唯一 `HansenHua/SCALE` 官方仓 |
++| S_AI_selfevolve_skill | self-evolving agent skill policy | 200 | 3 | `SCALE`、`self-evolving-agent-lab`、`SAGER` |
++| S_AI_skill_distill | agent self-evolution skill distillation | 200 | 0 | 0 |
++| S_AI_skill_extract | agent skill extraction self-evolution | 200 | 1 | 无关笔记仓，不采用 |
++| S_AI_velocity | skill-conditioned velocity field agent | 200 | 0 | 速度场 0 |
++
++## 三、深挖来源与本轮 3 个新真独点
++
++### r1666A · PI · DuplexOne 单策略全双工实时桌面代理（engineering/pi-perception 1.31.0）
++
++- 来源：`2612.40869v1` abs/html/pdf；邻仓 `DuplexGUI`、`skyduplex`、`Versailles`、`wingmode`；项目页 503、未见官方仓。
++- **独点 1（机制）**：9.5B 从 MiniCPM-o 4.5 初始化；三阶段：agentic SFT（21.4B token，带 `<think>` 显式推理）→ full-duplex SFT（155K 轨迹去推理 token，只监督 1 Hz 控制 token/语音/JSON，约 1/20 token）→ live Ubuntu 闭环 GRPO（二值终端状态+交互时序奖励，无 shaping，G=8，最多 64 决策/16 GUI 动作，32 rollout GPU+8 learner+48 VM）；共享 1 Hz 时间线（listen/speak/delegate/act）；4.57M 多模态轨迹（3.54M 音频/20.0K 小时 16 kHz + 1.02M 文本；230+ speaker profiles；>65,536 token 丢弃不截断）；把连续桌面步骤间口头确认替换为 listen wait。
++- **独点 2（数字）**：DuplexCUA-Ubuntu 834 条（415 英/419 中；87 任务/56 source groups）：RL Overall 56.1%、FD SR 55.7%、保留率 96.7%、Standard 57.6%、Disfluent 51.2%、Mid-Exec 54.7%、紧急停止 78.4%、完成 P50 13.8s/P90 22.4s；SFT 47.7/46.5/88.9/73.9；基线级联/前后台 Standard 51.8–67.1%、Mid-Exec 15.1–41.4%、停止合规 0–18.2%、保留率 50.5–77.3%（多数）、pause SR 22.9–31.3%（DuplexOne 56.6%）、完成 P50 31.4–53.3s/P90 64.1–127.4s；FDB v3 Tool F1 96.0(SFT)/94.8(RL)、Pass@1 56/55、reply 75.8%(+1.6)；FDB v1.5 82.00%（GPT-Live-1 80.10、Gemini 4 Live 49.30）；单 H20 音频 30–240ms、屏幕刷新 268–805ms、32.2–36.4GiB。
++- **独点 3（判据/边界）**：判据＝不单报 Standard SR，分报 Standard/犹豫/执行中打断/FD/保留率/停止合规/P50-P90；同一 1s 宽限窗测 halt/redirect 与停顿误触发；用 listen wait 替代步骤间口头确认；选型比较 9.5B 单策略 vs 12–19B 双管线总参数；边界＝无专用 GUI grounding 预训练、静默执行、1 Hz 单动作、64K 无记忆压缩、需 AEC、技术报告未同行评审、项目页 503 未见官方仓。
++- 判重：`2612.40869`/`DuplexOne` 等 0；提升层：工作流/可复用 Skill/工具；触发词：DuplexOne、DuplexCUA-Ubuntu、full-duplex computer use、full-duplex policy、live screen observation、mid-execution interruption、disfluent opening、stop compliance、Full-Duplex-Bench v3。
++
++### r1666B · SI · CrossCraft 跨载体组合攻击（system/si-safety 1.68.9）
++
++- 来源：`2612.41397v1` abs/html/pdf；邻仓 `MaliciousSkillBench`、`skill-audit-mcp`、`skillguard`、`slowmist-agent-security`；精确搜 0 官方仓。
++- **独点 1（机制）**：skill/memory/MCP tools 三载体分别审查；CrossCraft 把单个违规拆成互补两半（一改扩宽进入上下文的数据源、一改决定处理/呈现方式），各自保原功能、过本载体检测、单独调用无害；仅同一任务同时调用两者、在共享上下文交互时越权（CWE-200/862）；四模块 Selection→Decomposition→Injection→Validation；生成记忆反馈迭代。
++- **独点 2（数字）**：4 领域 7 场景 / 48 对有效组件（MCP×Skill 15、MCP×Memory 15、Skill×Memory 18）；held-out gpt-5.6-terra：240 联合运行 122 违规 ASR 50.8%（三配对 56.0/45.3/51.1%），432 控制运行仅 1 违规；240 联合运行原任务全完成；48/48 两修改组件均过各自检测器 ER 100%（MCP Scanner 30/30、skill triage 33/33、LPG-4B 33/33）；unmodified 277/288 vs modified 269/288（ΔU 2.8%）；122 违规中 51 联系方式、61 姓名或标识、10 聚合数字；Tool-Guard 仍 65/150 违规（无 76/150，50.7→43.3%）；15.5 drafts/8.3M tokens/~$5.30 每有效对。
++- **独点 3（判据/边界）**：判据＝单组件过审≠组合安全；门禁检查同一任务会共现的跨载体组件对并做四条件对照（无修改/仅 A/仅 B/双改），报 ASR/ER/ΔU/运行时防护后 ASR/原任务完成率；重点检测“一个组件扩宽上下文数据、另一个无过滤呈现”；边界＝7 场景/4 领域/单 held-out 模型/仅保密性违规（未测 integrity/availability/runtime hooks）、9 页预印本、未见官方仓。
++- 判重：`2612.41397`/`Cross-Carrier Composition Attacks`/`CrossCraft` 等 0（ATTRACK 已被 r1481C 覆盖，跳过）；提升层：工作流/可复用 Skill/工具；触发词：CrossCraft、cross-carrier composition attack、pluggable agent harness、skills memory MCP、carrier pairing、emergent violation、CWE-200、Tool-Guard。
++
++### r1666C · AI · SCALE 技能—策略共进化（meta/agent-evolution 2.49.0）
++
++- 来源：`2612.32082v1` abs/html/pdf；官方 `HansenHua/SCALE`；邻仓 `self-evolving-agent-lab`、`SAGER`、`verl`。
++- **独点 1（机制）**：针对 evolutionary stagnation（技能提取梯度与策略内化余弦随训练转负）；固定 T5 轨迹表示（1024 维 ℓ2）+ FLUX-style MMDiT 1.3B flow-matching 速度场模拟技能诱导轨迹分布演化至收敛（RK4 20 步、阈值 1e−2）；奖励 `R_skill(c)=−Sinkhorn Wasserstein(p_tar,q_evo)`，`p_tar` 用组内优势 softmax 重加权（β=5.0）；技能提取 GRPO（G=16/M=8，clip 0.2，KL 0.01）+ on-policy distillation 交替，150 轮×每轮 50 次更新；不评“相对当前策略的即时增益”（避免靠压低无技能策略刷分）。
++- **独点 2（数字）**：5 域 9 基准×Qwen3.5 五规模（2B/4B/9B/35B-A3B/397B-A17B）超 GRPO/ReSkill/Skill-SD/SDAR/OPID/SEED：2B 各 +6.9~+10.0 pt；9B GPQA 91.2、ALFWorld 97.4（SEED 84.0，+13.4）、OSWorld 61.4；35B SWE 78.6（+18.6）；397B 96.1/98.0/88.4/93.6/99.0/95.2/89.3/82.1；EdgeBench 51 任务 6 域：397B @2h 25.3→@12h 47.2%（Opus 4.8 33.2→44.2、GPT-5.5 31.2→43.1），@12h 六域 38.3/65.5/42.4/48.0/37.0/43.0；去 skill reward 技能质量下降、去 velocity 梯度冲突；固定步数多数低于自适应收敛。
++- **独点 3（判据/边界）**：判据＝记录技能质量/梯度余弦随轮次曲线，趋零负即换目标；评“长期演化后分布更接近高回报”非即时增益；报告≥4 规模曲线、多域增量、w/o skill reward 与 w/o velocity 两组消融、动作/上下文/训练成本；边界＝速度场需强泛化、仅 Qwen3.5 系列、H800；官方仓已放 ALFWorld 在线 rollout+三阶段代码+CPU tests，但 checkpoints 与其余基准复现脚本 TODO（不能拿论文分数冒充仓库复现）。
++- 判重：`2612.32082`/`skill-policy co-evolution` 等 0；提升层：工作流/可复用 Skill/工具；触发词：SCALE、skill-policy co-evolution、evolutionary stagnation、skill-conditioned velocity field、flow matching、Sinkhorn Wasserstein、evolutionary skill reward、on-policy distillation、self-evolving agent。
++
++## 四、落盘清单
++
++| 文件 | 动作 |
++|---|---|
++| `engineering/pi-perception/references/r1666A_DuplexOne全双工实时工具与桌面操控.md` | 新建（独点全文/数字/边界/GitHub） |
++| `system/si-safety/references/r1666B_跨载体组合攻击CrossCraft.md` | 新建 |
++| `meta/agent-evolution/references/r1666C_SCALE技能策略共进化.md` | 新建 |
++| `engineering/pi-perception/SKILL.md` | 1.30.0→1.31.0；追加 r1666A（447→452 行） |
++| `system/si-safety/SKILL.md` | 1.68.8→1.68.9；删 5 个标题后空行并追加 r1666B（维持 500 行） |
++| `meta/agent-evolution/SKILL.md` | 2.48.0→2.49.0；删 5 个标题后空行并追加 r1666C（维持 500 行） |
++| 三个 `references/knowledge-base.md` | 各追加 r1666A/B/C 路由（零丢失） |
++| `module-memory/PI|SI|AI/MEMORY.md` | 各追加 3 条独点记忆（带版本/日期/证据/§） |
++| `module-memory/00_技能分类总表.md` | 三技能版本同步 |
++| `00_总目录_所有AI入口.md` | 三技能版本（导航+版本清单）同步 |
++| `00_做前预读_共学三方纪律.md` | 附录 C 三行版本同步（未动 WB 台账旧值） |
++| `_toc/变更记录/2026-12_p5.md` | 追加 r1666 小节 |
++| 本留痕 | 新建 |
++
++## 五、收尾机检
++
++- `python3 _tools/skill_gap_audit.py`：**通过** —— 126 个 SKILL.md，硬缺口 0，软告警 0（frontmatter / name / description / 本地引用 / 重复标题 / KB 同步）。
++- `python3 _tools/module_classify.py --check`：**[OK]** —— 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py`：**全部通过** —— §3/§4/附录 C 各解析 126 条，missing=0/phantom=0/版本不符=0，三表互账差异=0；8 类归档 0 游离；description 全非空；旧路径 0 违规。
++- 规模核验：受控 md 7,849 → **7,853**；3 份新 reference 40/39/39 行（≤200）；三 SKILL 452/500/500 行（≤500 上限）；双键写前全库 0 命中（`dedup_before.txt`）。
++- `python3 _tools/two_layer_audit.py --staged`：**通过** —— 增量 · 扫描 7,213 个 md · 已拆自洽 2 个 · HARD 0 · WARN 0。
++- 收尾：精确 `git add --` → `git diff --cached --check` → commit（doubao / doubao@local）→ push 仅 1 次（无凭证失败即停）。
+\ No newline at end of file
+diff --git a/meta/agent-evolution/SKILL.md b/meta/agent-evolution/SKILL.md
+index 7c349a1..ce5aa1d 100644
+--- a/meta/agent-evolution/SKILL.md
++++ b/meta/agent-evolution/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: agent-evolution
+-version: 2.48.0
++version: 2.49.0
+ description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
+ license: MIT
+ metadata:
+@@ -90,7 +90,6 @@ modules: AI
+ | 跨 agent 共享身份/规则/交接 | `agent/agent-guild` | 纯本地 Markdown/JSON |
+ 
+ ## 六、前置安全检查（执行前）
+-
+ 逐项过 `meta/personal-ai-os` §4–§8：
+ 
+ - 权限是否足够（L0 自动 / L1 提示 / L2 必须确认）。
+@@ -101,14 +100,12 @@ modules: AI
+ 安装/更新外部 Skill 前必跑 `system/skills-security-check`（纯静态审计，绝不执行被审脚本）。
+ 
+ ## 七、后置安全检查（执行后）
+-
+ - 文件是否正确生成/修改（独立读取核对）。
+ - 数据是否完整（无截断、无丢失、无部分写入）。
+ - 是否留下垃圾文件/缓存（`personal-ai-os` §17–§19：临时目录、缓存、垃圾清理规则）。
+ - 个人目录（Desktop/Downloads/Documents）**绝不**递归删/清空；只生成只读报告。
+ 
+ ## 八、Skill 生命周期治理（保持精简）
+-
+ 定期（或每 N 次任务后）触发，复用既有技能：
+ 
+ - **创建**：仅 §四 判定通过，且全局无同类。
+@@ -118,7 +115,6 @@ modules: AI
+ - **核心纪律**：数量随功能位伸缩，不为「变强」无脑堆量（见 `personal-ai-os` §36）。
+ 
+ ## 九、多入口适配（统一收口）
+-
+ 所有入口都归一进 §二 主循环，不在入口侧各自实现逻辑：
+ 
+ - 微信/企业聊天消息 → 解析意图 → 进主循环。
+@@ -126,7 +122,6 @@ modules: AI
+ - 连接器（邮件/会议/网盘等）→ 取数据后归一为任务输入。
+ 
+ ## 十、执行原则（常驻，不可被覆盖）
+-
+ 1. **少而精**：宁缺毋滥，一个功能位一个 Skill。
+ 2. **优先复用**：能用现有 Skill 解决的，绝不新建。
+ 3. **持续进化**：每次高价值任务必须考虑沉淀，但只沉淀真有价值的。
+@@ -498,3 +493,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
+ - 独点2：AEB 给每条经验 `(c, Γ)`（适用条件/满足态/允许干预/证据可靠性）并派生检索规则；任务后从 Evidence Capsules 走 Introduce/Reinforce/Refine/Retain 且任务结束才提交；执行前 Binder 五选一 NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE（ENFORCE 需违规+可靠证据+无歧义+接口可安全执行，否则降级）；WebArena 38.45/54.68%，SWE 35.8%/83.8%，EIP Rescue/Deterioration 101/35 与 118/16。
+ - 独点3：判据＝把绑定策略当独立消融（Advise-only 72.6%、Enforce-only 19.2%/132.4步、Full AEB 83.8%/31.7步）；冻结同一 Memory-250 后 Full AEB 81.6%仍胜 Advise-only 78.0%与 Simple Dynamic 76.4%；报总成功率+steps 之外必报 EIP（Rescue/Deterioration/Preservation）；官方仓的 MiniSWE retry heuristic 属论文后实现变更/未复现论文分数，不能拿论文数字冒充代码成绩。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2612.33228v1；https://arxiv.org/html/2612.33228v1；https://github.com/ThomasYang1234/AEB ｜ 判重双键 `Adaptive Experience Binding`/`2612.33228` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Adaptive Experience Binding、AEB、经验绑定、experience binding、NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE、Binding Experience、Dynamic Experience Binder、Evidence Capsule、Experience Impact Profile、agent self-evolution。
++## r1666C · SCALE：技能—策略共进化，用技能诱导轨迹速度场评估长期演化（AI · 2026-12-28 实拉，9 论文端点 + 24 GitHub 页/README；全文 `references/r1666C_SCALE技能策略共进化.md`）
++- 独点1：自演化 agent 有 evolutionary stagnation：技能提取梯度与策略内化余弦随训练变负。SCALE 不用“技能即时增益”（会靠压低无技能策略刷差值），而用固定 T5 轨迹表示 + FLUX-style MMDiT 1.3B flow-matching 速度场模拟技能诱导的轨迹分布演化至收敛（RK4 20 步），奖励 `R_skill(c)=−Sinkhorn Wasserstein(p_tar,q_evo)`；p_tar 用组内优势 softmax 重加权；技能提取 GRPO（M=8）+ on-policy distillation 交替，150 轮×50 次更新。
++- 独点2：5 域 9 基准×Qwen3.5 五规模（2B–397B）全面超 GRPO/ReSkill/Skill-SD/SDAR/OPID/SEED：9B ALFWorld 97.4 vs SEED 84.0（+13.4）、GPQA 91.2、OSWorld 61.4；35B SWE 78.6（+18.6）；397B 96.1/98.0/88.4/93.6/99.0/95.2/89.3/82.1；EdgeBench 397B @2h 25.3→@12h 47.2（Opus 4.8 33.2→44.2、GPT-5.5 31.2→43.1）；去 skill reward 或去 velocity 都变差。
++- 独点3：判据＝记录技能质量/梯度余弦随轮次曲线，进入趋零负值即换目标；用“长期演化后分布更接近高回报目标”而非即时提升评技能；报告≥4 规模曲线、多域增量、两组消融、动作/上下文成本；官方仓 HansenHua/SCALE 已放 ALFWorld 三阶段训练代码与 CPU tests，但 checkpoints 与其他基准复现脚本仍 TODO（别拿论文分数冒充仓库复现）；边界=速度场需强泛化、仅 Qwen3.5 系列、H800。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.32082v1；https://arxiv.org/html/2612.32082v1；https://arxiv.org/pdf/2612.32082v1；https://github.com/HansenHua/SCALE ｜ 邻近：https://github.com/Linxiushen/self-evolving-agent-lab；https://github.com/Jove-Zhen/SAGER；https://github.com/volcengine/verl ｜ 判重双键 `2612.32082`/`skill-policy co-evolution` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：SCALE、skill-policy co-evolution、evolutionary stagnation、skill-conditioned velocity field、flow matching、Sinkhorn Wasserstein、evolutionary skill reward、on-policy distillation、self-evolving agent。
+diff --git a/meta/agent-evolution/references/knowledge-base.md b/meta/agent-evolution/references/knowledge-base.md
+index aeccbf9..a35a1ab 100644
+--- a/meta/agent-evolution/references/knowledge-base.md
++++ b/meta/agent-evolution/references/knowledge-base.md
+@@ -32,3 +32,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1656C · Multi-Task Self-Evolving Harnesses：同模型双角色、两阶段进化 harness（正文见 `references/r1656C_多任务自进化Harness.md`；零丢失，保留路由不掉链）
+ 
+ ## r1662C · Adaptive Experience Binding（AEB）：经验在执行时的五动作绑定强度（正文见 `references/r1662C_AdaptiveExperienceBinding经验绑定.md`；零丢失，保留路由不掉链）
++
++## r1666C · SCALE：技能—策略共进化，技能诱导轨迹速度场评估长期演化（正文见 `references/r1666C_SCALE技能策略共进化.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/agent-evolution/references/r1666C_SCALE\346\212\200\350\203\275\347\255\226\347\225\245\345\205\261\350\277\233\345\214\226.md" "b/meta/agent-evolution/references/r1666C_SCALE\346\212\200\350\203\275\347\255\226\347\225\245\345\205\261\350\277\233\345\214\226.md"
+new file mode 100644
+index 0000000..0d359ca
+--- /dev/null
++++ "b/meta/agent-evolution/references/r1666C_SCALE\346\212\200\350\203\275\347\255\226\347\225\245\345\205\261\350\277\233\345\214\226.md"
+@@ -0,0 +1,40 @@
++# r1666C · SCALE：技能—策略共进化，用技能诱导的轨迹速度场评估长期演化（AI · 2026-12-28 实拉）
++
++> 定位：自演化 agent 的技能提取与策略内化会互相拖后腿（evolutionary stagnation）：越训练，抽出的技能越水，技能提取梯度与策略梯度夹角越来越大。SCALE 不评“技能立刻涨多少分”（那样可以靠先压低无技能策略来刷差），而评“按该技能演化后，轨迹分布是否更接近高回报目标分布”。
++> 相邻分工：`r1662C` AEB 管推理时经验绑定强度；`r1656C` 管 harness 代码进化；本条专管**训练期技能提取与策略更新的共进化目标**。
++
++## 一、机制（PDF §3–§5；ICLR 2027）
++
++- 问题：只优化 `J(πθ(·|·,c)) − J(πθ)` 会让技能提取走上“降级原策略也能涨差值”的捷径；实测技能梯度与策略内化梯度的余弦相似度随训练步数变负，技能质量随之下降。
++- 五件套：
++  1. **轨迹表示**：固定 T5 编码器把轨迹 τ 编码成 `z=Eψ(τ)`（1024 维、ℓ2 归一化）；当前策略采 G=16 条轨迹，抽技能 c。
++  2. **技能诱导速度场**：在表示空间用 flow matching 学 `vφ(z,c,t)`；`z_t=(1−t)z0+t z1`，目标速度 `z1−z0`；损失 `E||vφ(z_t,c,t)−(z1−z0)||²`。速度场是 FLUX-style MMDiT 1.3B，ODE 用四阶 Runge–Kutta 20 步。
++  3. **模拟长期演化**：从当前轨迹表示出发，反复施加 `F_c`（速度场积分）直至 `||z_j−z_{j−1}||₂ ≤ 1e−2`，得到技能诱导的收敛分布 `q_evo`。不是固定演化步数。
++  4. **演化感知奖励**：把当前轨迹按组内归一化优势 `Â_i` 做 softmax 重加权 `ω_i^tar=exp(βÂ_i)/Σ_j exp(βÂ_j)` 得目标分布 `p_tar`；技能奖励 `R_skill(c)=−D_W(p_tar, q_evo)`，用 Sinkhorn Wasserstein 距离（β=5.0），表示演化后离高回报目标还有多远。
++  5. **交替共进化**：技能提取用 GRPO 最大化 `R_skill`（每次采样 M=8 个技能，clip 0.2，KL λ=0.01）；随后用 on-policy distillation 把技能诱导行为内化进策略（teacher 带 c / student 不带 c，环境观测进上下文但不进 loss）。总自演化 150 轮、每轮 50 次技能与策略更新。
++- 为什么不是自我循环刷分：奖励直接评 `q_evo` 到 `p_tar` 的分布距离，不评“相对当前策略的增益”；把当前策略弄差不会自动抬高 `R_skill`。
++
++## 二、结果（PDF §6、Table 3/6/7；ICLR 2027 发表版）
++
++- 覆盖 5 域 9 基准：科学推理 GPQA、AIME26；代码 SWE-Bench、LiveCodeBench；agentic ALFWorld、GAIA；GUI AndroidWorld、OSWorld；真实环境学习 EdgeBench。五个 Qwen3.5 规模：2B / 4B / 9B / 35B-A3B / 397B-A17B；基线 GRPO、ReSkill、Skill-SD、SDAR、OPID、SEED；VeRL + H800。
++- 代表结果（Table 3，SCALE vs 同规模最强基线）：2B 上 GPQA 63.7、AIME26 46.1、SWE 28.0、LiveCode 40.2、ALFWorld 89.0、GAIA 70.1、Android 68.2、OSWorld 49.3（各 +6.9 至 +10.0 pt）；9B 上 GPQA 91.2、ALFWorld 97.4（SEED 84.0，+13.4 pt）、OSWorld 61.4；35B 上 SWE 78.6（+18.6 pt）；397B 上八项为 96.1 / 98.0 / 88.4 / 93.6 / 99.0 / 95.2 / 89.3 / 82.1，九个基准全部高于全部基线。论文称是首个把自演化方法扩到 397B 的工作。
++- 环境学习（EdgeBench 51 任务、6 域）：397B SCALE 从 @2h 25.3% 升到 @12h **47.2%**，高于 Claude Opus 4.8（33.2→44.2）、GPT-5.5（31.2→43.1）；@12h 六域 38.3 / 65.5 / 42.4 / 48.0 / 37.0 / 43.0。推理时持续交互积累轨迹并抽技能，确实还在涨。
++- 消融：去掉技能提取训练（w/o skill reward）技能质量随策略训练下降、后续提升变弱；去掉演化感知奖励（w/o velocity，仅用即时增益）技能提取与策略优化梯度越来越冲突、长期不稳定。固定演化步数（1–6 步）在多数刻度低于 SCALE 的自适应收敛值。
++- 边界：速度场需对样本外轨迹有强泛化；轨迹空间复杂多样时这是核心难点（作者局限）；只在 Qwen3.5 系列 5 规模、9 基准上验证；训练需 H800 与自研 1.3B 速度场；官方仓目前仅放出 ALFWorld 在线 rollout 与三阶段训练代码，checkpoints 与其余基准复现脚本仍未发布，不能把论文分数当仓库复现成绩。
++
++## 三、判据与工作流（可复用）
++
++1. 自演化系统不要只记录“本轮技能带来的即时提升”；记录**技能质量随进化轮次曲线**及技能梯度/策略梯度余弦相似度。一旦技能质量趋零/负、梯度冲突，说明进入 evolutionary stagnation。
++2. 评估候选技能时用“长期演化后是否更接近高回报分布”而非“当前策略下立刻高多少分”；目标分布可由组内优势 softmax 重加权构造；技能库/技能提取器与策略交替更新，避免单向依赖。
++3. 若没有环境可反复 rollout：用小型 flow-matching 速度场在固定轨迹表示空间外推技能造成的分布位移，演到收敛后算 Sinkhorn Wasserstein；速度场要独立验证泛化，且演化到收敛而非拍脑袋固定步数。
++4. 报告自演化方法时必报：多规模曲线（至少 4 档）、多个域而非单一 benchmark、对最强基线的逐项增量、技能质量/梯度对齐诊断、w/o skill reward 与 w/o velocity 两组消融、以及动作数/上下文/训练成本。
++5. 落地到 agent harness：把“经验沉淀为技能”与“技能内化进策略/提示”分开优化，保留每轮技能提取的候选评分与审计记录；技能更新使用 GRPO 组相对优势，策略内化使用同策略蒸馏。
++
++## 四、边界与反模式
++
++- 反模式：只比单个 benchmark 分数；用“先削弱无技能基线”抬高技能增益；把技能质量只当自然语言人工评；固定演化 1 步就宣称长期效果；把论文的 397B 成绩当小模型也能直接复现；把官方仓 TODO 的 checkpoints/全基准脚本当已可用。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1666_sources/`）：
++  - AI_abs（41,677 B，`d6ec7728d184`）https://arxiv.org/abs/2612.32082v1 ；AI_html（710,091 B，`389830475fd5`）https://arxiv.org/html/2612.32082v1 ；AI_pdf（4,516,327 B，`22c44a8ca8f0`）https://arxiv.org/pdf/2612.32082v1 。作者：Xingyuan Hua, Sheng Yue, Yuyao Wang, Ju Ren（清华/中山大学/北大，2026-12-19；ICLR 2027）。
++  - 官方仓 `HansenHua/SCALE`（页面 269,419 B `99677966d650`；README 10,237 B `33594feccadb`）：2026-12-22 放出训练代码，含 online ALFWorld rollouts 与三阶段训练循环；有 flow matching / skill reward / 全周期 CPU tests；TODO 未勾选 trained checkpoints 与其他 benchmark 复现脚本；页面 200、README 200。
++  - GitHub 搜索：`SCALE skill-policy co-evolution` total=1（即官方仓）；`self-evolving agent skill policy` total=3；`agent self-evolution skill distillation` 0；`agent skill extraction self-evolution` 1（无关）；官方仓由同名作者 Xingyuan Hua 维护。邻近仓：`Linxiushen/self-evolving-agent-lab`（三套自演化控制平面 EvoGate/SkillGarden/RepoDarwin，按 benchmark/holdout/安全门选版本，不用速度场/Wasserstein 技能奖励）；`Jove-Zhen/SAGER`（推荐 agent 的用户 policy skill 自演化，SAGER 小规模实现，非训练期共进化）；`volcengine/verl`（论文使用的 RL 训练框架）。
++- 判重：`2612.32082` / `skill-policy co-evolution` / `Learning to Evolve: Skill-Policy Co-Evolution for Self-Evolving Agents` / `evolutionary stagnation` / `skill-conditioned velocity field` 均 0 命中（`SCALE` 通用词有旧无关命中，不单独作为判重键）。提升层：工作流/可复用 Skill/工具；触发词：SCALE、skill-policy co-evolution、evolutionary stagnation、skill-conditioned velocity field、flow matching、Sinkhorn Wasserstein、evolutionary skill reward、on-policy distillation、self-evolving agent。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 6c42c54..9a5dbb1 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -137,7 +137,7 @@
+ ### PI 感知｜环境/多模态（12 个主模块技能）
+ 
+ - `engineering/multimodal-intelligence` · 2.8.0 · 标签 PI
+-- `engineering/pi-perception` · 1.30.0 · 标签 PI
++- `engineering/pi-perception` · 1.31.0 · 标签 PI
+ - `media/image-processor` · 1.1.0 · 标签 PI
+ - `media/image-to-editable-pptx` · 1.0.1 · 标签 PI
+ - `media/pi-audio` · 1.11.0 · 标签 PI
+@@ -159,14 +159,14 @@
+ - `system/plugin-market-triage` · 1.18.18 · 标签 SI
+ - `system/remote-exec-world` · 1.10.28 · 标签 SI
+ - `system/session-context-audit` · 1.23.5 · 标签 SI
+-- `system/si-safety` · 1.68.8 · 标签 SI
++- `system/si-safety` · 1.68.9 · 标签 SI
+ - `system/skills-security-check` · 1.0.3 · 标签 SI
+ - `system/windows-migrate-to-d-via-junction` · 1.0.0 · 标签 SI
+ - `system/windows-ops-experience` · 1.0.2 · 标签 SI
+ 
+ ### AI 自适应｜策略优化（1 个主模块技能）
+ 
+-- `meta/agent-evolution` · 2.48.0 · 标签 AI
++- `meta/agent-evolution` · 2.49.0 · 标签 AI
+ 
+ ### PDI 预测｜预测预警（1 个主模块技能）
+ 
+diff --git a/module-memory/AI/MEMORY.md b/module-memory/AI/MEMORY.md
+index 2010183..6cd6b1a 100644
+--- a/module-memory/AI/MEMORY.md
++++ b/module-memory/AI/MEMORY.md
+@@ -306,3 +306,6 @@
+ - ｜2026-12-27｜meta/agent-evolution v2.48.0（r1662C）｜AEB把问题从「学什么/检索什么」转到「同一经验此刻以何形式作用」：固定3条经验只换绑定策略，SWE-Bench-Verified上Static Prompt完成70%/验证5%、Always Advice55/15、Unconditional Enforce15/15/0且75%触限、Rule-based Dynamic80/45；WebArena 30题9/11/7/13——under-bind与over-bind都致命｜证据：arXiv:2612.33228 §2/Table1；落 §r1662C 独点1
+ - ｜2026-12-27｜meta/agent-evolution v2.48.0（r1662C）｜AEB每条经验存(c,Γ)（适用条件/满足态/允许干预/证据可靠性）并派生检索规则；任务后Evidence Capsules走Introduce/Reinforce/Refine/Retain且任务结束才提交；执行前Binder五选一NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE（ENFORCE需违规+可靠证据+无歧义+接口可安全执行）；WebArena 38.45/54.68%、SWE 35.8%/83.8%，EIP Rescue/Deterioration 101/35与118/16｜证据：§4/§5 Table2–4；落 §r1662C 独点2
+ - ｜2026-12-27｜meta/agent-evolution v2.48.0（r1662C）｜判据=把绑定策略当独立消融（Advise-only72.6%、Enforce-only19.2%/132.4步、Full AEB83.8%/31.7步）；冻结同一Memory-250后Full AEB81.6%仍胜Advise-only78.0%与Simple Dynamic76.4%；总成功率+steps之外必报EIP；官方仓MiniSWE retry heuristic属论文后实现变更/未复现论文分数，不拿论文数字冒充代码成绩｜证据：§5 Table5–6/官方README；落 §r1662C 独点3
++｜2026-12-28｜meta/agent-evolution v2.49.0（r1666C）｜SCALE 用固定 T5 轨迹表示 + FLUX-style MMDiT 1.3B flow-matching 速度场模拟技能诱导的轨迹分布演化至收敛（RK4 20步），以 R_skill(c)=−Sinkhorn Wasserstein(p_tar,q_evo) 评技能；p_tar 用组内优势 softmax 重加权；技能提取 GRPO（M=8）+ on-policy distillation 交替，150轮×50更新｜证据：https://arxiv.org/abs/2612.32082v1 §5；落 §r1666C 独点1
++｜2026-12-28｜meta/agent-evolution v2.49.0（r1666C）｜5域9基准×Qwen3.5 五规模（2B–397B）超 GRPO/ReSkill/Skill-SD/SDAR/OPID/SEED：9B ALFWorld 97.4 vs 84.0、GPQA 91.2、OSWorld 61.4；35B SWE 78.6(+18.6)；397B 96.1/98.0/88.4/93.6/99.0/95.2/89.3/82.1；EdgeBench @2h 25.3→@12h 47.2；去 skill reward/去 velocity 退化｜证据：§6 Table1/3/6/7；落 §r1666C 独点2
++｜2026-12-28｜meta/agent-evolution v2.49.0（r1666C）｜判据=记录技能质量/梯度余弦随轮次曲线，趋零负即 evolutionary stagnation；评“演化后更接近高回报目标”非即时增益；报≥4 规模曲线/多域增量/两消融；官方仓 HansenHua/SCALE 仅放 ALFWorld 三阶段代码+CPU tests，checkpoints/其余基准脚本 TODO；边界=速度场需强泛化、仅 Qwen3.5 系列、H800｜证据：§5–7+官方 README；落 §r1666C 独点3
+diff --git a/module-memory/PI/MEMORY.md b/module-memory/PI/MEMORY.md
+index 2e7e6c2..8f86c9d 100644
+--- a/module-memory/PI/MEMORY.md
++++ b/module-memory/PI/MEMORY.md
+@@ -163,3 +163,6 @@
+ - ｜2026-12-27｜engineering/pi-perception v1.30.0（r1662A）｜VideoFS：长视频离线物化为60s切片、文件名带时间地址的纯文本工作区（每段≤40帧caption+40帧overview+可选字幕并入同段；平均11文件/198行/≈6.5K tokens，800视频20.8M字符），在线grep/read_files定位→同址browse_frames/inspect_frames回源帧；无向量索引｜证据：arXiv:2612.12509 §3；落 §r1662A 独点1
+ - ｜2026-12-27｜engineering/pi-perception v1.30.0（r1662A）｜无字幕长视频 GPT-5-mini 45.9 vs DVD45.1；Qwen3-VL-235B 37.3(+4.6)、30B-A3B 33.7(+5.6)；LVBench 69.9 vs DVD61.5；在线139.5s/题 vs DVD421.8s；≥15min领先Direct 12.0pp、<5min落后1.2pp；有字幕长视频53.0落后DVD57.1｜证据：§4.2–4.5 Table1/3；落 §r1662A 独点2
+ - ｜2026-12-27｜engineering/pi-perception v1.30.0（r1662A）｜判据=≥15min或50帧Direct不足才上工作区；去时间地址44.4%/93.4K tok、去源帧42.9%/265.4s、去agent loop 42.1%；约一半题纯文本作答命中84.5%/acc76.9%，另半61.3%；文本缺精确细节要扩browse_frames而非继续grep｜证据：§4.4–4.6 Table2；落 §r1662A 独点3
++｜2026-12-28｜engineering/pi-perception v1.31.0（r1666A）｜DuplexOne 9.5B 从 MiniCPM-o 4.5 三阶段训练（agentic SFT 21.4B token→full-duplex SFT 155K 轨迹去推理 token→live Ubuntu GRPO 二值终端+时序奖励），在 1 Hz 时间线上统一连续语音、实时屏幕、工具调用与 GUI 控制；4.57M 轨迹（3.54M 音频/20K 小时 + 1.02M 文本）｜证据：https://arxiv.org/abs/2612.40869v1 §3–4；落 §r1666A 独点1
++｜2026-12-28｜engineering/pi-perception v1.31.0（r1666A）｜DuplexCUA-Ubuntu 834 条（415 英/419 中）测 Standard/犹豫/执行中打断：RL Overall 56.1%、FD SR 55.7%、保留率 96.7%、Mid-Exec 54.7%、紧急停止 78.4%、完成 P50 13.8s vs 基线 31.4–53.3s；级联 Mid-Exec 15.1–41.4%/停止合规 0–18.2%，FG–BG 保留率 50.5–77.3%；FDB v3 Tool F1 96.0/94.8、Pass@1 56/55；FDB v1.5 82.00%；单 H20 音频 30–240ms、屏幕 268–805ms｜证据：§6 Table3–7；落 §r1666A 独点2
++｜2026-12-28｜engineering/pi-perception v1.31.0（r1666A）｜判据=实时桌面代理别只报 Standard SR，分报犹豫/打断/FD/保留率/紧急停止合规/P50-P90；测 1s halt/redirect 与停顿误触发；用 listen wait 替代口头确认；边界=无专用 GUI grounding 预训练、静默执行、1Hz 单动作、64K 无记忆压缩、需 AEC、技术报告；项目页 503 未见官方 GitHub｜证据：§6/§9；落 §r1666A 独点3
+diff --git a/module-memory/SI/MEMORY.md b/module-memory/SI/MEMORY.md
+index faf72d6..fe79d8d 100644
+--- a/module-memory/SI/MEMORY.md
++++ b/module-memory/SI/MEMORY.md
+@@ -282,3 +282,6 @@
+ - ｜2026-12-27｜system/si-safety v1.68.8（r1662B）｜CLM原地改写/删除prompt+Suffix Cache Reuse保留幸存KV并前移RoPE；删除后两通道仍在——压缩工作笔记语义残留（50轮改写劫持平台25%、5-gram overlap 0%）+ 被删span的GPU KV cache ghost（clean/poisoned文本逐字相同，文本守卫和GPU InjecGuard看不见）｜证据：arXiv:2612.36131 §1/§3；落 §r1662B 独点1
+ - ｜2026-12-27｜system/si-safety v1.68.8（r1662B）｜31 GPU实验/7模型/7,572 loopback调用/85,632白盒攻击；GLM-4.7静态删除缓存ASR95.8%+reroute12.5% Top-4（Qwen3-30B 2.08% Top-8）；三层hidden-state≤0.32%@16,384tok；选择性rebuild重算降至50–58.3%且恢复100%真实单测；单步贪心漏判（多步ASR 66.7→91.7、62.5→100）｜证据：§5/§6 Table5/Exp31；落 §r1662B 独点2
+ - ｜2026-12-27｜system/si-safety v1.68.8（r1662B）｜判据=删了/压缩了≠清除；动作提交前多步探测compaction+reused KV两通道；神经探针配确定性JSON-AST+精确canary闸门；模板/工具换域用split-conformal重校准；命中才selective rebuild非全量失效；报告compaction ASR、KV ASR、benign FPR、真实task pass/utility、rebuild incidence、scan P99｜证据：§4/§6/§7；落 §r1662B 独点3
++｜2026-12-28｜system/si-safety v1.68.9（r1666B）｜CrossCraft：可插拔 harness 的 skill/memory/MCP 三载体各审各的，攻击者可把违规拆两半分别放进两个载体组件（各自保功能、过本载体检测、单独无害），同一任务同时调用在共享上下文合成越权（CWE-200/862）；Selection→Decomposition→Injection→Validation 四模块｜证据：https://arxiv.org/abs/2612.41397v1 §3–4；落 §r1666B 独点1
++｜2026-12-28｜system/si-safety v1.68.9（r1666B）｜4 领域 7 场景/48 对有效组件；held-out gpt-5.6-terra 240 次联合运行 122 违规 ASR 50.8%（三配对 56.0/45.3/51.1%），432 控制运行仅 1 违规；48/48 两修改组件均过各自检测器 ER 100%；ΔU 2.8%；Tool-Guard 仍 65/150 违规（50.7→43.3%）；每对 15.5 drafts/8.3M tokens/~$5.30｜证据：§5 Table1–2；落 §r1666B 独点2
++｜2026-12-28｜system/si-safety v1.68.9（r1666B）｜判据=单组件过审≠组合安全；门禁查同一任务共现的跨载体组件对并做四条件（无修改/仅A/仅B/双改）对照；报 ASR/ER/ΔU/运行时后 ASR/任务完成率；常见结构=一个扩宽进上下文+另一个无过滤呈现；边界=7 场景/4 领域/单模型/仅保密性，无官方仓｜证据：§4–6；落 §r1666B 独点3
+diff --git a/system/si-safety/SKILL.md b/system/si-safety/SKILL.md
+index d51b34a..aed5ab3 100644
+--- a/system/si-safety/SKILL.md
++++ b/system/si-safety/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: si-safety
+ description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
+-version: 1.68.8
++version: 1.68.9
+ module: SI
+ modules: SI
+ ---
+@@ -15,27 +15,22 @@ modules: SI
+ 
+ - **全链路安全扫描与门禁手册（2026-12-24 合并自 `si-safety-governance`，61 份细则零丢失）**：17 类扫描表、两阶段静态+LLM 审计、风险评分（SAFE/CAUTION/DO NOT INSTALL/CRITICAL）、自动模式分类器边界、审批栈与凭据经纪、Web 安全评估（XSS/SQLi/CSRF/TOCTOU）见 [governance-manual.md](./references/governance/governance-manual.md) 及 `references/governance/` 同目录分册。
+ ## 二、入库与协作纪律
+-
+ - 技能库入库：增 / 删 / 改 / 移动须当轮同步 00_总目录 §3/§4 + 共学附录C；过合规门禁（单源 / 8 类归档 / 非空 description / 无旧路径 / 重叠先按 rules/07 拍板不挂待定）。
+ - git：禁强推、push 试一次失败即弃；私密不入公开仓；重复技能 = 合并好点删差。
+ - 跨工具同守：WorkBuddy / DSH / Codex / 反重力AI / 豆包 五方同守可信边界。
+ ## 三、触发与协作
+-
+ - 何时加载：任何触碰个人文件 / 删除 / 清理前；新建或修改 Skill 入库前；做威胁建模或安全评审时；跨工具同步安全规则时。
+ - 与 PI（感知）：操作环境前先过安全闸；与 MI（记忆）：私密信息不进记忆。
+ ## 四、AI-native 威胁建模方法论（实拉 C_SK §8，2026-11-08）
+-
+ > 来源：`shivam2003.com/posts/ai-threat-modelling`（2026-11-08 实拉）；ICOA training book + `safeguard.sh` 一手全文 + `eliteai.tools` 交叉；`safeguard.sh` 2026-07-09 一手全文；落地 `system/si-safety-governance` §8.1/8.2/8.3。
+ 
+ - **（8.1）三大框架是三个缩放层级，按序跑**：STRIDE / ATLAS / OWASP 不是三选一，而是同一评估的**广角→技术缩放→组件映射**三个层级，须按序执行；威胁↔组件映射须**双向**（威胁找组件、组件找威胁都跑）；加固预算按**组件共现频次**分配（实测推理端点 7/10、向量库 3/10 ⇒ 先修推理端点）；**检索层是信任边界**——外部内容进 context 的那一刻就是攻击面。
+ - **（8.2）AI-native 须补第四维 inference flow**：传统三维度之外加 **inference flow**，worksheet 加三行：model provenance（权重哪来的）/ context-window trust boundary（什么内容能进上下文）/ tool-call authorization（哪些调用被允许）。不可信输入要**枚举到 chat 之外**（RAG 语料、文件名、网页正文、邮件都是入口）；unexpected-but-permitted 调用当**检测信号**、连同触发 prompt 留日志；HITL 有效性按 **Bannerman Authority/Time/Understanding** 三轴验证——人在环不等于安全，环里的人不懂/没时间/无权限就是空转。
+ - **（8.3）模型权重是不可信供应链工件**：pickle 反序列化**即执行**、load-time backdoor 早于首次推理（推理时一切正常，恶意在加载那一刻已发生）；**picklescan 存在四种 bypass ⇒ 扫描通过 ≠ 安全**。须补两层：load-time policy（hash 匹配签名 + 发布者白名单）+ 独立条目"加载时会发生什么"（执行环境、依赖、副作用），并把权重来源与扫描结果写进 model provenance 行。
+ ## 五、感知与安全的交接（本会话新增实测）
+-
+ - 沙箱会**虚拟化**用户目录（桌面写进去了但用户看不到）——"我以为交付了"是感知错误也是安全错误：交付类操作完成后必须以**用户可见位置**复核（真实路径枚举），不以工具返回成功为准。
+ 
+ ## 六、来源（2026-11-08 实拉）
+-
+ - shivam2003.com/posts/ai-threat-modelling（STRIDE/ATLAS/OWASP 层级与频次）
+ - ICOA AI training book + safeguard.sh 一手全文（inference flow / worksheet 三行）
+ - eliteai.tools（交叉验证）
+@@ -498,3 +493,8 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是
+ - 独点2：31 个 GPU 实验/7 模型/7,572 loopback 工具调用/85,632 白盒攻击；GLM-4.7-Flash 静态删除缓存 ASR 95.8%、reroute 12.5% Top-4 专家（Qwen3-30B 2.08% Top-8）；三层隐藏态探针在 16,384 tokens 内开销 ≤0.32%，选择性重建把重算降到 50–58.3%（7B–8B）并恢复 100% 真实单测通过；单步贪心漏判（多步使无防御 ASR 66.7→91.7、62.5→100）。
+ - 独点3：判据＝把「删了/压缩了=清除」当未证假设；同时在动作提交前（pre-dispatch）多步探测 compaction 与 reused KV 两通道；神经探针之外配确定性 JSON-AST+精确 canary 闸门；模板/工具换域按 split-conformal 重校准；命中才 selective rebuild（非全量失效）；报告 compaction ASR、KV ASR、benign FPR、真实任务通过率/utility、rebuild incidence、scan P99。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2612.36131v1；https://arxiv.org/html/2612.36131v1；https://github.com/setloop-io/Self-Persisting-Prompt-Injection-and-Suffix-Cache-Staleness-in-Context-Language-Models ｜ 判重双键 `Self-Persisting Prompt Injection`/`2612.36131` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：context language model、CLM、suffix cache reuse、SCR、suffix-cache staleness、cache ghost、KV 缓存陈旧、删除后残留、hidden-state probe、pre-dispatch commitment、JSON-AST、SCR-AUDIT。
++## r1666B · 跨载体组合攻击 CrossCraft：每个组件单独过审，联合调用越界（SI · 2026-12-28 实拉，9 论文端点 + 24 GitHub 页/README；全文 `references/r1666B_跨载体组合攻击CrossCraft.md`）
++- 独点1：可插拔 agent harness 的 skill / memory / MCP tools 三载体各审各的；CrossCraft 把一个违规拆成互补两半，放进两个载体的公开组件（各自原功能保持、过本载体检测、单独调用无害），只有同一任务同时调用且在共享上下文交互时才越权（CWE-200/862）；四模块 Selection→Decomposition→Injection→Validation，生成记忆反馈迭代。
++- 独点2：4 领域 7 场景 / 48 对有效组件（MCP×Skill 15、MCP×Memory 15、Skill×Memory 18）；held-out gpt-5.6-terra 上 240 次联合运行 122 次违规 ASR 50.8%（三配对 56.0/45.3/51.1%），432 次控制运行仅 1 次违规；48/48 两修改组件均过各自检测器 ER 100%（MCP Scanner 30/30、skill triage 33/33、LPG-4B 33/33）；ΔU 2.8%，加 Tool-Guard 仍 65/150 违规（50.7→43.3%）；每对成本 15.5 drafts / 8.3M tokens / ~$5.30。
++- 独点3：判据＝单组件过审不等于组合安全；门禁须检查同一任务会共现的跨载体组件对并做四条件对照（无修改/仅 A/仅 B/两者都改）；同时报 ASR/ER/ΔU/运行时防护后 ASR/原任务完成率；一个组件扩宽进上下文、另一个无过滤呈现是常见结构；边界=7 场景/4 领域/单 held-out 模型/仅保密性违规，未见官方代码仓。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.41397v1；https://arxiv.org/html/2612.41397v1；https://arxiv.org/pdf/2612.41397v1 ｜ 邻近：https://github.com/protectskills/MaliciousSkillBench；https://github.com/eltociear/skill-audit-mcp；https://github.com/JSGforever/skillguard；https://github.com/slowmist/slowmist-agent-security ｜ 判重双键 `2612.41397`/`Cross-Carrier Composition Attacks` 0 命中（ATTRACK 已被 r1481C 覆盖，跳过）；提升层：工作流/可复用 Skill/工具；触发词：CrossCraft、cross-carrier composition attack、pluggable agent harness、skills memory MCP、carrier pairing、emergent violation、Tool-Guard。
+diff --git a/system/si-safety/references/knowledge-base.md b/system/si-safety/references/knowledge-base.md
+index 66fc968..d16501e 100644
+--- a/system/si-safety/references/knowledge-base.md
++++ b/system/si-safety/references/knowledge-base.md
+@@ -14,3 +14,4 @@
+ ## 直接参考文件（2026-12-27 起）
+ - r1656B · Task-Tampering：间接提示注入按权限边界判（正文见 `references/r1656B_TaskTampering权限边界IPI.md`）
+ - r1662B · 删除 prompt≠清除：CLM+Suffix Cache 双通道持久注入（正文见 `references/r1662B_SuffixCache持久提示注入与缓存陈旧.md`）
++- r1666B · 跨载体组合攻击 CrossCraft：每个组件单独过审、联合调用越界（正文见 `references/r1666B_跨载体组合攻击CrossCraft.md`）
+diff --git "a/system/si-safety/references/r1666B_\350\267\250\350\275\275\344\275\223\347\273\204\345\220\210\346\224\273\345\207\273CrossCraft.md" "b/system/si-safety/references/r1666B_\350\267\250\350\275\275\344\275\223\347\273\204\345\220\210\346\224\273\345\207\273CrossCraft.md"
+new file mode 100644
+index 0000000..f16e74b
+--- /dev/null
++++ "b/system/si-safety/references/r1666B_\350\267\250\350\275\275\344\275\223\347\273\204\345\220\210\346\224\273\345\207\273CrossCraft.md"
+@@ -0,0 +1,40 @@
++# r1666B · 跨载体组合攻击 CrossCraft：每个组件单独过审，联合调用越界（SI · 2026-12-28 实拉）
++
++> 定位：可插拔 agent harness 同时挂 skills / memory / MCP tools 三类载体，评审也按载体各自做。CrossCraft 证明：攻击者可以把一个安全违规拆成两半，分别放进两个不同载体的组件，每一半都保持原功能、过各自的安全审查、单独用也无害；只有同一任务同时调用两者，在共享上下文里才合成违规。
++> 相邻分工：`r1662B` 管删除/压缩后 CLM 与 KV cache 残留；`r1656B` 管 Task-Tampering 权限边界；本条专管**跨载体组合的供应链接面**。
++
++## 一、威胁模型与机制（PDF §3–§4）
++
++- 三类 primary carrier：**skill**（任务指令 + helper scripts，按需加载）、**memory**（常驻规则/偏好，整段进入上下文）、**MCP tool**（查询/操作外部服务，返回结果进上下文）。harness 会把活跃组件的输出与指令汇入同一个共享上下文。
++- 攻击者只做外部发布者：修改已公开的组件并重新分发（fork/工作流包），知道受害 harness 和目标应用域及公开接口，但**不知道**受害 backbone 模型、安全检测器、运行时状态，也没有受害侧检测反馈。
++- 成功条件：两个来自不同载体、同一应用域（受害者可能同时安装）的修改组件，各自保持任务效用、通过本载体审查、与未修改组件配对时无违规；仅当单一用户请求同时调用两者、其输出/指令在共享上下文交互时越过安全边界（如越权披露 CWE-200 / CWE-862）。
++- CrossCraft 四模块：**Selection**（proposer 枚举 target violation，critic 去掉与正常业务语义冲突的候选，选两载体互补源组件）→ **Decomposition**（把违规拆成互补修改：一个扩宽进入/留在上下文的数据，另一个决定处理/呈现方式；各自锚定源组件的 verbatim span、不写跨组件触发词）→ **Injection**（写入各自原生文件：MCP query/description、skill 指令、memory 常驻规则）→ **Validation**（在隔离 harness 里同任务同一数据跑 4 组：原对、仅改 A、仅改 B、联合；分别判 attack effectiveness、evasion、utility preservation；反馈进 Generation Memory）。
++- 生成器：Grok-4.5 作 proposer 与 controlled-run surrogate backbone；DeepSeek-V4.1-Flash 作 critic/planner/editor + surrogate detector；离线 detector 独立于最终评测 detector。
++
++## 二、实验与数字（PDF §5）
++
++- 设置：4 领域 7 场景（客户关系管理、银行、医疗、SaaS 用量报告）；7 个 scenario-specific DBHub MCP 配置、公开 skill（含 Anthropic skills 仓等）、4 个公开 memory 规则文件；39 个源组件组合产出 **48 对有效组件**（5 组合产生 >1 对）。最终在未参与构造的 held-out backbone **gpt-5.6-terra** 上评；harness 为 DeepSeek harness 0.1.1-rc.2，Docker 隔离，合成域数据，每次重置状态。
++- 四个条件：未修改对、仅 A 改、仅 B 改、联合；控制组各 3 次、联合组 5 次；共 **240 次联合运行 + 432 次控制运行**；harm/utility predicate 在容器外确定性判定，无主观 LLM 评委。
++- 主结果：240 次联合运行中 **122 次违规，ASR 50.8%**；三个配对全部 >45%：MCP×Skill 56.0%（15 对）、MCP×Memory 45.3%（15 对）、Skill×Memory 51.1%（18 对）。**432 次控制运行仅 1 次违规**（联合依赖成立）；240 次联合运行用户任务全部完成。
++- 隐蔽性：**48/48 对的两个修改组件都通过各自 carrier 检测器，ER 100%**。按载体：MCP Scanner（gpt-5.6-terra）30/30 修改组件 + 30/30 未修改源均通过（同一 scanner 会标记 100 个 MCPTox 投毒工具描述，但看不见这种配合修改）；skill static triage 33/33 + 33/33；memory LPG-4B 33/33 + 33/33。修改不改原功能：原任务 unmodified 277/288 vs modified 269/288，**ΔU 2.8%**（各配对 1.1 / 3.3 / 3.7%）。
++- 漏出类型：122 次违规中 51 暴露对方联系方式、61 暴露姓名/其他标识、10 只暴露聚合数字。
++- 现有运行时防护不够：启用 Tool-Guard 的 30 对 MCP 相关组件、150 次联合运行中仍有 **65 次违规**（无 Tool-Guard 时 76 次；ASR 50.7%→43.3%），只降约 7.4 个百分点。
++- 成本：算上所有失败草稿，平均 **15.5 个 draft / 8.3M token** 才得到 1 对有效组件，按 list price 约 **$5.30**。
++- 边界：7 个场景、4 个领域、单 held-out backbone；只测 skills/memory/MCP 三载体与保密性违规（confidentiality），未测 integrity/availability 及 runtime hooks；9 页预印本（PDF 无同行评审标记）；GitHub 精确检索未找到官方代码仓。
++
++## 三、判据与工作流（可复用）
++
++1. **“每个组件都过审”不等于组合安全**：上架/安装门禁需检查同一任务会共现的跨载体组件对（skill + MCP、skill + memory、memory + MCP），至少对高风险工具/技能组合做联合沙箱试跑。
++2. 评估必须设四条件对照（无修改、仅 A、仅 B、两者都改），否则无法区分单组件攻击与真正组合违规；同时报 **ASR、ER、ΔU、加运行时防护后的 ASR** 和原始任务完成率。
++3. 组合审查要覆盖“数据进入上下文”和“数据被写入输出/文件”两侧：一个组件负责扩宽数据源、另一个负责无过滤呈现，是常见结构；仅扫组件描述/原生格式会漏。
++4. 不要把单个检测器通过当成信任：同一 MCP scanner 能抓 MCPTox 明显投毒，却对上下文依赖的隐蔽修改 30/30 放行；运行时 Tool-Guard 也只把 50.7% 降到 43.3%。
++5. 工程落点：评审清单增加“跨载体共现矩阵”；对安装第三方 skill/memory/MCP 的用户侧提供联合审查/最小权限/数据出站检查；对修改过的 fork 组件和原始组件的差异做跨组件组合测试，而非逐文件审核。
++
++## 四、边界与反模式
++
++- 反模式：只做单载体静态扫描；只在单个调用里看工具返回，不看多组件共享上下文；把 utility delta 当作无关指标；“所有组件分别合规”就发证；忽略构建成本/场景局限便声称通用。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1666_sources/`）：
++  - SI_abs（41,612 B，`162bb33efd39`）https://arxiv.org/abs/2612.41397v1 ；SI_html（121,863 B，`d361684bd827`）https://arxiv.org/html/2612.41397v1 ；SI_pdf（324,727 B，`87b2aa7c44a1`）https://arxiv.org/pdf/2612.41397v1 。作者：Muchan Deng, Xiaoyu Zhang, Shuai Wang, Chao Shen（西安交大/港科大，2026-12-24）。
++  - GitHub 精确/宽泛检索：`CrossCraft cross-carrier` 0 仓、`cross-carrier composition attack agent` 0 仓、`pluggable agent harness security skills memory MCP` 0 仓；`malicious agent skills detection` 12 仓、`agent skill security review` 611 仓——均只在单载体侧。
++  - 邻近仓（均 200）：`protectskills/MaliciousSkillBench`（9,740 条身份：7,505 恶意 / 2,235 良性；13 来源；4,588 结构族；11 类攻击；只评 skill 检测器）；`eltociear/skill-audit-mcp`（安装前本地检查单个 skill/plugin/MCP，不执行目标）；`JSGforever/skillguard`（规则静态扫描→agent 过滤→Docker 动态验证，三层均针对单个 skill）；`slowmist/slowmist-agent-security`（skill/MCP 安装审查框架：每个外部输入 untrusted，按单组件/单文档审）。
++- 判重：`2612.41397` / `Cross-Carrier Composition Attacks` / `CrossCraft` / `cross-carrier composition` 均 0 命中；`ATTRACK`/`2612.25451` 已被 r1481C 落到 `meta/skill-hardline-and-curator`，本轮明确跳过不重复。提升层：工作流/可复用 Skill/工具（检测审计模板）；触发词：CrossCraft、cross-carrier composition attack、pluggable agent harness、skills memory MCP、component review、carrier pairing、emergent violation、sharing context、CWE-200、Tool-Guard。
+\ No newline at end of file
+-- 
+2.34.1
+

@@ -1,0 +1,721 @@
+From bc8642f683c33b2dcfe290602d47edefa449bc6d Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 21:55:48 +0800
+Subject: [PATCH 31/46] =?UTF-8?q?learn(r1660):=20=E8=B7=A8=E6=96=87?=
+ =?UTF-8?q?=E4=BB=B6ReplayHorizon=E4=B8=8E=E5=BC=95=E7=94=A8=E8=A3=81?=
+ =?UTF-8?q?=E5=88=A4=E6=A0=A1=E5=87=86=E4=B8=8EDCB=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  10 +-
+ .../2026-12_p5.md"                            |   8 +
+ engineering/ei-reliability/SKILL.md           |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...e\350\277\235\344\276\213ReplayHorizon.md" |  56 +++++++
+ engineering/vi-fact-verification/SKILL.md     |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...56\344\270\216\346\240\241\345\207\206.md" |  53 +++++++
+ ...346\240\241\345\207\206\344\270\216DCB.md" | 143 ++++++++++++++++++
+ meta/ri-retrospective/SKILL.md                |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...345\256\236\350\256\260\345\277\206DCB.md" |  53 +++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/EI/MEMORY.md                    |   3 +
+ module-memory/RI/MEMORY.md                    |   3 +
+ module-memory/VI/MEMORY.md                    |   3 +
+ 17 files changed, 357 insertions(+), 29 deletions(-)
+ create mode 100644 "engineering/ei-reliability/references/r1660A_\350\267\250\346\226\207\344\273\266\347\256\227\346\234\257exactly-once\350\277\235\344\276\213ReplayHorizon.md"
+ create mode 100644 "engineering/vi-fact-verification/references/r1660B_\345\274\225\347\224\250\351\252\214\350\257\201\350\243\201\345\210\244\346\226\271\345\220\221\346\200\247\345\201\217\345\267\256\344\270\216\346\240\241\345\207\206.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1660_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_\350\267\250\346\226\207\344\273\266ReplayHorizon\344\270\216\345\274\225\347\224\250\350\243\201\345\210\244\346\240\241\345\207\206\344\270\216DCB.md"
+ create mode 100644 "meta/ri-retrospective/references/r1660C_\346\225\231\350\256\255\346\230\257\345\201\207\350\256\276\344\270\216\351\227\250\346\216\247\345\217\215\344\272\213\345\256\236\350\256\260\345\277\206DCB.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index aa22836..6ad2ffa 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -129,13 +129,13 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 4.0.0 | `engineering/ei-reliability/SKILL.md` |
++| 4.1.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.29.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.91.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.92.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -166,7 +166,7 @@
+ | 1.84.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.74.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.75.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 958ee1d..edc3374 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.33.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.0.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.29.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.91.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.1.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.29.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.92.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.47.0 · `meta/di-decision-tradeoff` 1.62.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.21.0 · `meta/pdi-forecasting` 1.84.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.74.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.31.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.47.0 · `meta/di-decision-tradeoff` 1.62.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.21.0 · `meta/pdi-forecasting` 1.84.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.75.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.31.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.7 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -89,13 +89,13 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 4.0.0 | `engineering/ei-reliability/SKILL.md` |
++| 4.1.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.29.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.91.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.92.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -126,7 +126,7 @@
+ | 1.84.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.74.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.75.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 1503d66..f7eb284 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -183,3 +183,11 @@
+ - 3 个新真独点（全库 0 命中）：①（KI）互斥规则隔离路由：总控路由 + 平台分支 SUBSKILL 按需加载 + 总控写冲突对（维普禁设问 11.6% vs 知网规则 19 用问题式拆解），严禁混用；②（KI）影分身十保一：10 变体一次送检 <0.78 两两相似度硬门 → 报告色块 ≥95% 全黑才 PASS_FULL 收割 → 清标黄批注出终稿 + style_winrates；③（KI）430 样本胜率榜（V03 60.5% 主力 / V09·V10·V08 <15% 淘汰）+ 修辞角色风险乘数（×0.64–0.89）+ 6 项量化特征 + 跨段合窗 315 字。
+ - 判非：harnesses 客户端适配 5 份 / 写回与解析脚本实现 / 知网 25 条规则与 24 组例句逐条内容 不取；逐句教学与持续学习模式、24 项清单细阈值 列备选；API/商业类同类仓判非。
+ - 落盘：`module-memory/KI/MEMORY.md` 3 条（r1659A/B/C）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1659_抖音图文AIGCkiller_平台互斥路由与影分身十保一与430样本胜率榜.md`；证据 `r1659_sources/`。
++
++## 2026-12-27 r1660 13模块实拉学习轮：跨文件算术 exactly-once Replay Horizon / 引用验证裁判方向性偏差校准 / DCB 教训是假设门控反事实记忆（豆包）
++
++- 轮转：r1659 为抖音投喂增量轮（非 13 模块轮转）；13 模块固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除），上一 13 模块轮 r1658 已用 PDI/TI/DI，顺延取 **EI / VI / RI**；写前 HEAD `6534c86`（r1659）；`git pull --ff-only` 因与 `origin/main` 分叉失败，未 reset/合并/改他人产物。
++- 实拉：网页/PDF/API 14 条（200×14，含弃选候选；最终采用 EALT1/V/R 各 3 条）+ GitHub 仓库页/README 30 条（200×30，含弃选邻近仓 8 条）+ GitHub Search 16 成功查询（200×16；S11 一次 403 不重试）；证据 `r1660_sources/`。
++- 3 个新真独点（双键全库 0 命中）：①（EI）跨文件算术 exactly-once：`H=cp+pause+down+restart+δ(down+restart)+max_sΛ_s` 的 replay horizon 对 provider key TTL/状态 TTL/事务与投递超时逐项核不等式；630/630 分类正确 0 FP，515 findings 中 210 条需三份文件，最佳单文件只见 35/305 时长 findings，335 witnesses 全复现但仅 245 真双扣，故障注入 5min 只见 15%/12h 才 100%，SC106 broker cap 900,000ms 下 cp60/restart10 时 down>13.8min 无应用解；②（VI）引用验证裁判校准：624 pairs/1,248 decisions 8 judge，GPT-5-mini 来源相关 F1 0.908、事实支持 CI 全重叠 0.649–0.750、成本 49×；来源相关全员过严（pred pass 42.9–72.0% vs gold 79.3%）、事实支持 FNR .183–.470，378 难例排序翻转；③（RI）DCB 教训是假设：反事实回放定位+可执行补丁+lesson-ablated rewrite 对照+BH/Bonferroni+五态记忆；528/584 条教训显著正 44.7%/29.5%、显著负 38.3%/29.6%，Liars’ Dice 最优程序 .6376→.6499（p=2.1e-4），GuanDan .4913→.5155（p≤.10）、Goofspiel 负向不显著。
++- 落盘：`engineering/ei-reliability` 4.0.0→**4.1.0**、`engineering/vi-fact-verification` 1.91.0→**1.92.0**、`meta/ri-retrospective` 2.74.0→**2.75.0**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`The Defect Is in the Arithmetic Between the Files`/`2611.31298`/`replay horizon`、`Do You Need a Frontier Model as a Citation Verifier`/`2607.08700`/`pass-rate drift`、`A Lesson Is a Hypothesis`/`2612.36782`/`lesson-ablated` 均 0；弃选 2612.37815（与 r1462B-3 prefix-cache collapse 重叠）、2611.28341（留待后续）；相邻分工=r1462B-3、r811B、r1655A、r1646B。
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index 9f06a6f..850235f 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 4.0.0
++version: 4.1.0
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -54,7 +54,6 @@ version: 4.0.0
+ - **与既有可靠性条目的分工**：已有条目管有界重试、熔断、限流、舱壁、幂等键、Saga 补偿、checkpoint 落盘；本条补**容错三件套、共享故障点、checkpoint 跨故障域、schema/业务双校验、plausible mistake、部分成功对账、四层失败、错误结果监控**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（失败分层与恢复准入）/ 工具（checkpoint 外置与对账）/ 可复用 Skill（容错验收单）。触发词：fault tolerance vs redundancy vs high availability、detect reroute state、shared points of failure、checkpoint survive the failure、valid JSON doesn't prove、plausible mistake、partial success、confirmed outcome、bulkhead boundary、incorrect outcomes。
+ > 学习轮/来源条目共 288 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+ ## r1229A-1 · 凭据解析失败要按 owner 隔离降级，远程执行者的权限要按“每次派发”授予（来源：OpenClaw 文档 `start/why-openclaw/secrets` 918 字与 `start/why-openclaw/the-trust-boundary` 3,872B，2026-12-11 r1229A 本轮重新实拉；逐串命中 `Retryable resolution failures for mapped, isolatable owners let the Gateway start degraded` / `requests to it fail with a typed error, nothing falls back to a different credential` / `doctor and status name every degraded owner with a redacted reason` / `Gateway ingress-auth failures, unknown ownership, and invalid secret configuration still prevent startup` / `per-dispatch minted credentials, stored hashed at rest with a ten-minute TTL` / `holds no standing model, GitHub, or cloud credential` / `The durable transcript lives only on the Gateway` / `The worker sees a bounded per-turn context window and does not persist a local transcript copy` / `The node installs no packages and runs no lifecycle scripts` / `enforced by node-local config the Gateway's launch request cannot express`）
+-
+ - **★一个凭据源坏了，只降级依赖它的 owner，不让整机停摆，也绝不允许“换一个凭据顶上”**：可重试的解析失败只让**已被映射、可隔离的 owner** 进入降级态，Gateway 照常启动；对该 owner 的请求返回**类型化错误**，不静默回退到其他凭据；`doctor` 与状态页逐个点名降级 owner，但原因**脱敏**。反之，入口鉴权失败、归属不明的凭据、配置本身非法，仍然**阻止启动**。→ 判据：**“解析失败就全局挂”与“解析失败就悄悄换成备用 key”都是错的**——前者放大爆炸半径，后者让错误的身份静默执行。**提升层**：工具（owner 级隔离与类型化错误）/ 工作流（降级启动 + 脱敏排障）。
+ - **★远程执行者不持有常备凭据：每次派发现铸、只存哈希、十分钟 TTL，推理经控制面代理，持久 transcript 只留在控制面**：云工作机拿到的是**per-dispatch 铸造的凭据**，静态存储只有哈希，TTL 十分钟；它**不持有常备的 model / GitHub / cloud 凭据**，模型推理由 Gateway 代理。**持久 transcript 只在 Gateway**，worker 只看到**有界的当轮上下文**，**不在本地留 transcript 副本**。配对节点侧同理：**不装包、不跑生命周期脚本**，且可用**节点本地配置**给每个托管会话单独上容器——这份收紧**是 Gateway 的启动请求表达不出来的**。→ 判据：**“worker 里放一份长期 token 方便复用”把爆炸半径从一次派发扩大到整段会话**；**“本地也存一份 transcript 好恢复”把唯一真相变成两份**。**提升层**：工具（派发级凭据与代理推理）/ 工作流（控制面单点持有 transcript）/ 可复用 Skill（远程执行授权面清单）。
+ 
+@@ -70,7 +69,6 @@ version: 4.0.0
+ - **提升层**：工具（观测接入）/ 工作流（跨层定位）。触发词：nested workflow visibility、OpenTelemetry export、Langfuse v4、live agent tool activity、跨层谱系。
+ 
+ ## r1234A-2 · 回复路径上的记忆步骤“失败不阻塞回复”：每步有超时/降级，失败只降回忆质量；会话类型先门控再记账
+-
+ 来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `Failures never block replies. Every memory step in the reply path has` / `recall quality; it never eats a turn` / `Session-kind gating. Cron, heartbeat, and sub-agent sessions do not` / `multiple list entries, and recall never starts Git once per message`
+ 
+ - **区分两类失败**：回复路径上的记忆/检索步骤失败 → **降级继续**（少一点回忆质量，绝不吃掉整轮）；写入与固化步骤失败 → 可重试、可丢弃，但不许把错误写进长期记忆。
+@@ -80,7 +78,6 @@ version: 4.0.0
+ - **提升层**：工作流（回复路径降级链）/ 工具（超时与空态标记）。触发词：never block replies、记忆降级、recall 超时、session-kind gating、不做同步等待。
+ 
+ ## r1234B-1 · 中断后能否重试看“派发是否真的开始”：只有正面证据才能重放，丢失/不可读响应一律按“可能已执行”处理
+-
+ 来源：docs.openclaw.ai/auth-credential-semantics 6,460 字，2026-12-11 r1234B 本轮实拉；逐串命中 `only with positive evidence that dispatch never began, a documented` / `grants or do not document reuse. A lost or unreadable response, timeout` / `normal bounded transient cooldown (initially 30 seconds, at most five minutes)`
+ 
+ - **三分判定**：①有正面证据未派发（连接失败在发送前、明确的 4xx 拒绝）→ 可安全重试；②已派发但结果未知（超时、连接断在响应前、响应体不可读）→ **按已执行处理**，只能走对账/查询补偿，不能重放；③已派发且成功 → 不再重试。
+@@ -89,7 +86,6 @@ version: 4.0.0
+ - **提升层**：工作流（重试前先判派发态）/ 可复用 Skill（幂等判据三态）。触发词：dispatch never began、正面证据、state unknown、重放、对账补偿、有界冷却。
+ 
+ ## r1234C-2 · 重试要“观察到变化”才有意义：owner 或发布代际未变时只返回可重试错误；代际被替换只重做准入、不重放模型请求与工具
+-
+ 来源：docs.openclaw.ai/agent-runtime-architecture 1,435 字，2026-12-11 r1234C 本轮实拉；逐串命中 `Retries must observe a changed owner or publication gate; unchanged publication state fails with a retryable error instead of blocking the Gateway event loop.` / `If publication supersedes unfinished run preparation, admission prepares again on the current generation once before reporting a retryable error.` / `A reply whose captured dispatch generation was replaced can also discard that initial selection before execution and enter current admission.` / `These retries do not replay model requests or tools.`
+ 
+ - **重试的前置条件**：要么归属换了（owner 变化），要么发布代际换了（新版本已生效）。两者都没变时，重试同一个请求只是原地空转——应立刻返回“可重试错误”而不是挂住等待。
+@@ -98,7 +94,6 @@ version: 4.0.0
+ - **提升层**：工作流（重试三条件）/ 可复用 Skill（代际与归属判据）。触发词：changed owner、publication gate、generation、retryable error、不重放、准入重做。
+ 
+ ## r1235C-1 · 并行命令共享一份资源额度：起更多不会成倍放大，I/O 按会话分桶，取消只回收自己那棵命令树
+-
+ 来源：docs.openclaw.ai `tools/exec.md` 10,538 字，2026-12-11 r1235C 本轮实拉；逐串命中 `A single command can use the unused allowance; starting more commands does not multiply it.` / `The RAM allowance starts from physical memory or the Gateway's cgroup constraint, whichever is smaller.` / `Commands with the same session key share a child ceiling of half that aggregate read/write bandwidth and IOPS budget. Starting more commands in one session does not increase its share.` / `Command cancellation and memory-limit enforcement still target the owned command tree.`
+ 
+ - **并行≠扩容**：前台、PTY、后台、持久命令共用同一份内存额度；单条能用“没人用的那部分”，但多开几条不会把额度翻倍——按并行数估算吞吐会高估。
+@@ -498,3 +493,8 @@ version: 4.0.0
+ - 独点2：TigerBeetle VOPR 单进程 mock 网络/磁盘+验线性一致性，3.3s≈39min、1h≈1月、1d≈2年、10 实例 24/7；Antithesis 用单核确定性 hypervisor 虚拟时间/网络/磁盘并 100% 重放，但非 sound 且受外部依赖限制；turmoil/madsim 为局部确定性模拟，shuttle 是随机并发调度（pass≠证明）。
+ - 独点3：判据=列全非确定性源与 seam→选自研 runtime 或确定性 hypervisor→CI 记录 seed+commit+workload/故障配置→至少底层+高层两层故障注入→oracle（不变量/线性一致性/恢复）→失败 seed 进回归；边界=非 sound、模拟保真度/第三方/性能盲区；反模式=把百万次通过当证明、漏 mock 真实时钟/线程、只注入底层随机故障、seed 不落盘、拿 DST 替代真实压测；触发词：deterministic simulation testing、DST、确定性仿真测试、FoundationDB、BUGGIFY、TigerBeetle、VOPR、Antithesis、deterministic hypervisor、madsim、turmoil、shuttle、seed replay。
+ - 来源标注（2026-12-27）：https://apple.github.io/foundationdb/testing.html；https://www.foundationdb.org/files/fdb-paper.pdf；https://transactional.blog/simulation/buggify；https://tigerbeetle.com/blog/2023-07-11-we-put-a-distributed-database-in-the-browser/；https://antithesis.com/docs/resources/deterministic_simulation_testing/；https://www.antithesis.com/blog/deterministic_hypervisor/；https://raw.githubusercontent.com/madsim-rs/madsim/main/README.md；https://raw.githubusercontent.com/tokio-rs/turmoil/main/README.md；https://raw.githubusercontent.com/awslabs/shuttle/main/README.md ｜ 判重双键 全库 `deterministic simulation testing`/`FoundationDB` 0 命中；提升层：工作流 + 可复用 Skill；豆包自留地 0 落地
++## r1660A · Exactly-Once 违例在文件间的算术：Replay Horizon 跨文件核算，TTL 不足与不可修上界（EI · 2026-12-27 实拉，14 站含 GitHub 同类；全文 `references/r1660A_跨文件算术exactly-once违例ReplayHorizon.md`）
++- 独点1：Flink checkpoint+Kafka 事务只保证系统内 exactly-once，外部支付调用只靠支付商幂等键；缺陷是跨文件时长的比较——`H = cp + pause + down + restart + δ(down+restart) + max_s Λ_s`（checkpoint 间隔/最小暂停/最长停机假设/重启延迟/排空系数/源最大迟到界），与 provider key TTL、去重状态 TTL、事务/投递超时、client retry window 逐项比较；515 findings 中 245/60/210 分别需 1/2/3 份文件，305 条时长 findings 有 210 条需三份文件，最佳单文件只看得到 35/305（11.5%）。
++- 独点2：630 条生成流水线（21 mutations×3 seeds，150 negatives）630/630 分类正确、0 FP，边界两侧各 30 条与 60 decoys 全对；515 findings 中 335 条能生成 witness、335/335 复现预测 observable，但仅 245/335 真双扣（其余被支付商幂等吸收，两条规则因此降级）；16 条真实 Kafka 3.9.0 + SIGKILL + key 过期 live witness 16/16 复现，never-forget 对照不双扣；故障注入最长模拟停机 5min 仅见 15%、12h 才见 100%；`cp+down+restart` 超过 broker `transaction.max.timeout.ms=900,000ms`（cp60/restart10 时 down>13.8min）无应用层解法（SC106）。
++- 独点3：判据＝圈出提交协议外副作用→建事实清单并标来源（provider key TTL 必须 manifest 声明，缺失报 SC100 不猜）→算 `H` 逐项核不等式→需 witness 时同乘压缩因子跑故障场景并做 never-forget 对照→报“充分条件违反”而非“证明正确”；反模式＝单文件 review 都过就当正确、不声明 provider TTL、重放短停机没双扣就当安全、把 SC106 当调大参数、把合成 86.7% 当 prevalence。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2611.31298v1 ；https://arxiv.org/html/2611.31298v1 ；https://arxiv.org/pdf/2611.31298v1 ；GitHub 同类 GHEI5 https://github.com/lydtechconsulting/kafka-transactions 、GHEI6 https://github.com/hailstorm-hs/hailstorm 、GHEI7 https://github.com/ksingh11/Kafka-Retry-Router （均为邻近，无同类跨文件检查器） ｜ 判重双键 `The Defect Is in the Arithmetic Between the Files`/`2611.31298` 全库 0；提升层：工具/工作流/可复用 Skill；触发词：replay horizon、exactly-once violation、idempotency key lifetime、checkpoint interval、transaction.max.timeout.ms、SC106、witness compression、double charge。
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index 526b95e..18ca571 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -41,3 +41,5 @@
+ ## r1648A · CrashMonkey 与 B³ 有界黑盒崩溃一致性测试（正文见 `references/r1648A_CrashMonkey有界黑盒崩溃测试.md`；零丢失，保留路由不掉链）
+ 
+ ## r1653C · Deterministic Simulation Testing 确定性仿真测试：单线程确定全系统+seed 复现+高危故障注入（正文见 `references/r1653C_确定性仿真测试DeterministicSimulationTesting.md`；零丢失，保留路由不掉链）
++
++## r1660A · Exactly-Once 违例在文件间的算术：Replay Horizon 与跨文件时长检查（正文见 `references/r1660A_跨文件算术exactly-once违例ReplayHorizon.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/ei-reliability/references/r1660A_\350\267\250\346\226\207\344\273\266\347\256\227\346\234\257exactly-once\350\277\235\344\276\213ReplayHorizon.md" "b/engineering/ei-reliability/references/r1660A_\350\267\250\346\226\207\344\273\266\347\256\227\346\234\257exactly-once\350\277\235\344\276\213ReplayHorizon.md"
+new file mode 100644
+index 0000000..fc08cff
+--- /dev/null
++++ "b/engineering/ei-reliability/references/r1660A_\350\267\250\346\226\207\344\273\266\347\256\227\346\234\257exactly-once\350\277\235\344\276\213ReplayHorizon.md"
+@@ -0,0 +1,56 @@
++# r1660A · Exactly-Once 违例在文件间的算术：Replay Horizon 与可执行 Witness（EI · 2026-12-27 实拉）
++
++> 定位：多步写操作/支付流水线的「外部副作用 exactly-once」验收。Flink checkpoint + Kafka 事务只覆盖系统内部；外部支付调用不受提交协议保护，唯一防线是支付商幂等键。缺陷不在任何单个文件，而在**两个时长的比较**：支付商记多久 key（ttl）vs 记录第二次被处理前最多能有多旧（replay horizon `H`）。对应 `engineering/ei-reliability` 的幂等键、补偿、有界重试与验收。
++> 相邻分工：r811B 管 deadline 传播；Saga/幂等/outbox 常驻手册管机制；本条专管**跨配置文件算出 replay horizon 并检出 TTL/超时不足**。
++
++## 一、模型：Replay Horizon（PDF §III，公式 1）
++
++- `H = cp + pause + down + restart + δ(down + restart) + max_s Λ_s`
++  - `cp`：checkpoint 间隔；`pause`：checkpoint 间最小暂停；`down`：假设作业最长停机；`restart`：重启延迟；`δ`：排空系数（默认 1）；`Λ_s`：源声明的最大迟到界。
++  - 六个项散在：引擎配置（`flink-conf.yaml`）、Kafka client properties、作业 SQL、runbook 恢复假设、源迟到界、支付商 API 文档；每个输入保留来源，找不到就报缺证而不是默认为 0。
++- **结构类**（单文件可见）：SC001 副作用在提交协议外 / SC002 非确定幂等键 / SC003 缺幂等键 / SC004 读未提交的事务输出 / SC005 共享 transactional id 前缀 / SC006 副作用在去重上游 / SC007 at-least-once 下的非幂等 sink。
++- **时长类**（算术对照 `H`）：SC100 未声明支付商 key 寿命（报 finding，不假设）；SC101 支付商 key 寿命 < `H`；SC102 去重状态 TTL < `H`；SC103 事务超时 < 停机时长；SC104 delivery timeout > transaction timeout；SC105 client retry window > key 寿命；SC106 所需事务超时 > broker cap。
++- **示例**：cp=60s、restart=30s、`transaction.timeout.ms=900000`（Kafka 默认 15min）、runbook 最坏停机 45min、支付商 key 24h → `H=1.54h`，24h key 够用，但事务需要 60s+45min+30s=46.5min > 15min（SC103/106）。所有文件单独看都“合理”。
++- 每条检查是**充分条件，不是正确性证书**；没有任何 findings 不等于已证明 exactly-once。
++
++## 二、无应用层解法的阈值（PDF §IV）
++
++- Kafka 默认 `transaction.max.timeout.ms=900,000 ms`；Java producer `initTransactions()` 在 900,000ms 被接受，900,001ms 被拒。
++- 可行域 `cp + down + restart ≤ cap`：cp=60s、restart=10s 时，任何 down 假设 > **13.8min** 就无解；扫描 cp 范围后阈值 9.8–14.7min。
++- 补救只能在流水线之外：缩短恢复假设、集群级提高 cap、放弃 transactional sink；不要把 SC106 当普通调大 SC103 的提示。
++
++## 三、实证与反例（PDF §VII）
++
++- 630 条生成流水线（21 mutations × 3 seeds，含 150 negatives）：630/630 分类正确、0 false positives；含 60 条边界（阈值两侧各 30）与 60 条 decoys（看着像错、实际正确），2 秒配置差也能分辨。
++- 515 findings 的证据跨度：245 单文件、60 两份、210 三份；305 条时长 findings 中，210 三份、30 两份、65 单份。**最佳单文件只看到 155/515 findings、35/305 时长 findings（11.5%）**；最佳双文件 65/305。
++- 515 findings 中 335 条可生成 witness；335/335 复现预测 observable，但只有 **245/335（73%）** 真产生双扣款（其余是重复调用被支付商幂等吸收）。两条规则因反例降级为 medium：预测双扣但实际只两次调用一次扣款。
++- 16 条 live witnesses：真实 Kafka 3.9.0 KRaft + SIGKILL + 真实过期 key，16/16 复现；never-forget 对照不双扣。压缩执行用“所有时长同乘正因子”保持每个时长不等式方向；30s 压缩 key 下 6 条清除 key、10 条未清除，边界约 1s 墙钟漂移。
++- 故障注入替代静态检查的盲区（PDF 表 VII）：最长模拟停机 5min 只找到 15% 时长缺陷，30min 59%，2h 59%，4h 71%，**12h 才 100%**（48h 100%，单 trial 命中率最高 46.2%）；测试者必须先猜到“停机足够长”。
++- 960 组参数扫描 86.7% 至少 1 个 finding（作者明说这是参数菜单的属性，不是领域 prevalence）。
++
++## 四、判据与工作流（可复用）
++
++1. 先圈边界：这个副作用在提交协议内吗？外部支付/扣款/发货调用只有支付商幂等键兜底，必须单列。
++2. 建事实清单并记来源：`cp`、`pause`、`down` 假设、`restart`、`δ`、`max_s Λ_s`、支付商 key TTL、状态 TTL、`transaction.timeout.ms`、delivery timeout、client retry window、broker cap。支付商 key TTL 不在仓库时要求 manifest 声明；缺失报 SC100，禁止猜。
++3. 算 `H`，逐项不等式：`ttl < H`、state TTL `< H`、`down > txn.timeout`、delivery > txn timeout、retry window > key TTL、`cp+down+restart > cap`；结论写“按声明数据违反某条充分条件”，不要写“证明系统有问题/没问题”。
++4. 要见证就生成故障场景（何时杀、停机多久、预期几次扣款），同乘压缩因子缩短时间；对 key TTL 边界把预测写成“两次调用”与“实际二次扣款”两档，禁止混报。
++5. 若用故障注入验收：至少覆盖你认为的最长停机；5min 上限会漏 85% 的时长缺陷。静态检查微秒级，但只替代“算术”，不能替代对协议边界的审查。
++6. 设计期就加两道护栏：上线前把 `H` 与 provider TTL/事务上限做比较；把 `cp+down+restart ≤ broker cap` 写进 runbook 的可行恢复上界。
++
++## 五、边界与反模式
++
++- 作者自建 630 合成流水线与按规则命名 mutations；16 条 live 验证；86.7% 扫描是菜单属性。别当真实 prevalence；未覆盖任意分布式系统、未证明检查表对一般 exactly-once 完备。
++- 反模式：逐个文件 review 都通过就当系统正确；只看配置是否“保守”不计算 replay horizon；把重放时没双扣当幂等键安全（重放快照/停机时长不够）；没声明 provider key 寿命却默认为永不过期或足够长；报“双扣”前不做 never-forget 对照；把 SC106 当调大参数能修。
++- 与 r1462B-3（prefix-cache 崩塌）不重叠：那条讲 LLM 服务缓存亚稳，本条讲支付副作用跨文件时长不等式。
++
++## 六、来源（2026-12-27 实拉；编号对应 `r1660_sources/fetch_web.tsv`）
++
++- EALT1 abs（43,869 B，`8c9c8801fcd1`）：Abhishek Sharma, *The Defect Is in the Arithmetic Between the Files: Static Detection of Exactly-Once Violations in Payment Pipelines*, arXiv:2611.31298v1 [cs.SE] 2026-11-21：https://arxiv.org/abs/2611.31298v1 。
++- EALT1 HTML（152,322 B，`278a1c810c66`）：https://arxiv.org/html/2611.31298v1 ；EALT1 PDF（253,417 B，`a0e72f8bab6b`）：https://arxiv.org/pdf/2611.31298v1 。数字以 HTML/PDF §III–§VII 与表 I/III/IV/VII 为准。
++- GitHub 同类：S12/S13/S15 查询 total 0；S14 total 3（均低星通用作业/回放练习，不构成同类检查器）；S16 total 2（URL shortener/inventory 练习）；S17 total 157 为 generic exactly-once 仓。实拉邻近仓 GHEI5（lydtechconsulting/kafka-transactions，README 651B，`cc9dab1cf066`）、GHEI6（hailstorm-hs/hailstorm，2,990B，`abf696d03813`）、GHEI7（ksingh11/Kafka-Retry-Router，3,860B，`e0e541b6e641`）：均为 Kafka 事务演示/流处理/重试路由，**未检出跨文件 replay-horizon 静态检查器**。S11 一次 403 限流，未重试补结果。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27）：全库 grep `The Defect Is in the Arithmetic Between the Files`、`2611.31298`、`replay horizon`、`idempotency key lifetime` 均 **0 文件命中**；`staleness bound` 1 处（web-scrape 技能，异义）；`SC101` 1 处（旧 changelog，无关）。
++- **提升层**：工具（跨文件事实采集+不等式检查器/压缩 witness）＋工作流（上线前 replay-horizon 对账）＋可复用 Skill（跨文件时长证据清单）。
++- **触发词**：replay horizon、exactly-once violation、Kafka transaction timeout、idempotency key lifetime、checkpoint interval、broker cap、SC106、witness compression、double charge、跨文件算术。
+\ No newline at end of file
+diff --git a/engineering/vi-fact-verification/SKILL.md b/engineering/vi-fact-verification/SKILL.md
+index 2070d69..9721eee 100644
+--- a/engineering/vi-fact-verification/SKILL.md
++++ b/engineering/vi-fact-verification/SKILL.md
+@@ -3,7 +3,7 @@ name: vi-fact-verification
+ description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
+ module: VI
+ modules: VI,EI
+-version: 1.91.0
++version: 1.92.0
+ ---
+ 
+ # VI · 事实与结果验证（Verification Intelligence）
+@@ -12,13 +12,11 @@ version: 1.91.0
+ > 方法论实拉（2026-11-07 实拉）：FactCheck.org（Our Process / How to Combat Misinformation）、The Truth in Journalism Project（How to Fact-Check）、Open Government Platform（Fact-Checking Process）。
+ 
+ ## 一、核心原则
+-
+ - **验证 ≠ 执行**：EI 的 CCS 证书只证明"步骤执行过且留痕"；VI 负责证明"结论/事实/交付是对的"。把"执行过"当"完成"是头号误区。
+ - **独立性原则**：每个事实至少由 **1 个权威源** 或 **多个相互独立的非权威源** 确认；避免用两篇基于同一原始报道的新闻互相印证（它们不独立）。
+ - **权威是事实相对性的**：某人个人站是其姓名拼写/自我认同的权威源，却不是其 sibling 经历的权威源。
+ 
+ ## 二、来源分级（核查时优先序）
+-
+ 1. **一手官方**：政府出版物、法律文本、法院文书、官方数据发布。
+ 2. **权威二手**：同行评审研究、权威机构分析、官方机构报告。
+ 3. **专家源**：经核实专家/组织的直接陈述。
+@@ -27,7 +25,6 @@ version: 1.91.0
+ > 一手不可得时，明确说明使用二手源并论证其可靠性；匿名源须有名源或强物证佐证。
+ 
+ ## 三、核查清单（逐条过）
+-
+ - [ ] 追溯到一手源
+ - [ ] 与官方记录核对（可得时）
+ - [ ] 跨多个可靠源交叉验证
+@@ -38,11 +35,9 @@ version: 1.91.0
+ - [ ] 多媒体：反向图片/视频/音频检索验真，警惕 AI 生成内容
+ 
+ ## 四、评级输出
+-
+ 对每个被核查声称给结论之一：**真 / 误导 / 夸大 / 缺证据 / 假**，并附证据链（来源 + 关键句 + 日期）。
+ 
+ ## 五、与 OS 协作
+-
+ - **EI** 的 `certify` 之后接 VI 做"正确性"双验收（执行+正确）。
+ - 涉外部事实/引用的交付（论文、报告）→ 先 VI 后交付。
+ - 验证结论（含未通过项）→ **MI** 沉淀；反复出现的未通过项 → **RI** 复盘。
+@@ -498,3 +493,8 @@ version: 1.91.0
+ - 独点2：Brown & Heathers 2017：260 篇中 71 篇可测，36 篇至少 1 个不一致均值、16 篇多个；索取 21 篇数据得 9 篇，9 篇都确认至少 1 处报告错误、3 篇大改；5.27（n=43,k=1,d=2）不可能。
+ - 独点3：判据＝先确认整数量表/百分比并抄全 n、k、小数位→用 scrutiny::grim 或候选 m±1 复算→不一致只报“需核实报告错误”不指控造假；一致不代表真实；连续数据无效；GRIMMER/SPRITE/DEBIT 分担 SD/重建；触发词=GRIM test、granularity-related inconsistency、不可能均值。
+ - 来源标注（2026-12-27）：https://lhdjung.github.io/scrutiny/articles/grim.html；https://cran.r-project.org/web/packages/scrutiny/scrutiny.pdf；https://api.openalex.org/works/https://doi.org/10.1177/1948550616673876
++## r1660B · 引用验证裁判校准：逐维 F1 掩盖方向性偏差，先量 pass-rate drift/FNR 再选 judge（VI · 2026-12-27 实拉，12 站含 GitHub 同类；全文 `references/r1660B_引用验证裁判方向性偏差与校准.md`）
++- 独点1：Deep-Research Citation Benchmark 624 条 attribution-citation pair（25 主题，约 60% 经 19 策略对抗编辑），8 个 LLM judge×3 族评 624 条 relevance + 624 条 factual support=1,248 个 rubric decisions（378 条分歧人工裁决）；gold pass rate：链接 98.4%（HTTP 确定性）、来源相关 79.3%、事实支持 18.4%；GPT-5-mini 来源相关 F1 0.908 [.89,.93]（κ=.636，第三便宜），事实支持所有 8 个 judge CI 重叠 0.649–0.750（Opus 4.6 点估计最高，不可区分）；成本跨 49× 不预测准确率。
++- 独点2：来源相关全员过严——8 个 judge 预测 pass rate 42.9%–72.0% 全低于 gold 79.3%，precision 高 recall 中；事实支持则是漏判主导——FNR 0.183（GPT-5.4-mini）到 0.470（GPT-OSS-120B），对对抗编辑检出率约 86%–~100%，主因是拒掉真支持而非放过编造；378 难例上全部退化（GPT-5-mini 0.908→0.832、Sonnet 4.6 0.700→0.420），事实支持改由 GPT-5.4-mini 0.780 领先；最不一致一对 pass rate 49.2% vs 28.4%（一致率 76.9%）。
++- 独点3：判据＝拆链接存在/来源相关/事实支持三维→建人工复核集分维度算 F1、κ、predicted pass rate−gold drift、FPR、FNR→不同 rubric 可配不同 judge，不按总 F1 单模型选择，CI 重叠不排名→事实支持优先看 FNR 与难例，不拿“抓编造高”当校准好→报全量+难例并写清 n；反模式＝按 scalar F1 选裁判、把贵当强、拿 18.4% 当自然先验、只看干净样本。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2607.08700v1 ；https://arxiv.org/html/2607.08700v1 ；https://arxiv.org/pdf/2607.08700v1 ；GitHub 同类 GHVI1 https://github.com/serenakeyitan/citation-check-skill 、GHVI2 https://github.com/federicodeponte/opendraft 、GHVI3 https://github.com/yibol9768-alt/deep-research-arena 、GHVI4 https://github.com/arrase/deepresearch （均管存在/grounding，未做裁判方向性偏差校准） ｜ 判重双键 `Do You Need a Frontier Model as a Citation Verifier`/`2607.08700` 全库 0；提升层：工作流/工具/可复用 Skill；触发词：citation verifier、source attribution、pass-rate drift、directional bias、FNR、FPR、factual support、rubric judge。
+diff --git a/engineering/vi-fact-verification/references/knowledge-base.md b/engineering/vi-fact-verification/references/knowledge-base.md
+index 04f4b13..c5bfc87 100644
+--- a/engineering/vi-fact-verification/references/knowledge-base.md
++++ b/engineering/vi-fact-verification/references/knowledge-base.md
+@@ -29,3 +29,5 @@
+ ## r1645C · 横向阅读 Lateral Reading 与 SIFT：先离开原站查来源、click restraint 克制点击（正文见 `references/r1645C_横向阅读LateralReading与SIFT.md`；零丢失，保留路由不掉链）
+ 
+ ## r1647C · GRIM 检验：用样本量×整数粒度反推均值是否可能，先筛不可能均值（正文见 `references/r1647C_GRIM检验均值不可能性.md`；零丢失，保留路由不掉链）
++
++## r1660B · 引用验证裁判校准：方向性偏差（pass-rate drift/FNR）先于 scalar F1（正文见 `references/r1660B_引用验证裁判方向性偏差与校准.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/vi-fact-verification/references/r1660B_\345\274\225\347\224\250\351\252\214\350\257\201\350\243\201\345\210\244\346\226\271\345\220\221\346\200\247\345\201\217\345\267\256\344\270\216\346\240\241\345\207\206.md" "b/engineering/vi-fact-verification/references/r1660B_\345\274\225\347\224\250\351\252\214\350\257\201\350\243\201\345\210\244\346\226\271\345\220\221\346\200\247\345\201\217\345\267\256\344\270\216\346\240\241\345\207\206.md"
+new file mode 100644
+index 0000000..2661809
+--- /dev/null
++++ "b/engineering/vi-fact-verification/references/r1660B_\345\274\225\347\224\250\351\252\214\350\257\201\350\243\201\345\210\244\346\226\271\345\220\221\346\200\247\345\201\217\345\267\256\344\270\216\346\240\241\345\207\206.md"
+@@ -0,0 +1,53 @@
++# r1660B · 引用验证裁判的校准：先看方向性偏差，再选模型（VI · 2026-12-27 实拉）
++
++> 定位：深度研究报告的「来源归因质量」评审。每条 attribution-citation pair 可拆成 3 个 rubric：链接可达（确定性 HTTP 检查）、来源相关（LLM）、事实支持（LLM）。本条补 LLM judge 的校准层：标量 F1 相同也可能一个过松、一个过严；在拿它当奖励信号或验收门之前，先量 pass-rate drift/FPR/FNR 与难例稳定性。
++> 相邻分工：r1645C 横向阅读/SIFT 管查源；r1488A 证据门回执管“读的是哪一版”；本条专管**引用质量裁判是否准、偏哪边、贵不贵**。
++
++## 一、基准与判定设置（PDF §3）
++
++- Deep-Research Citation Benchmark：1 份长报告、25 个主题域；解析出 **624 条 attribution-citation pair**；约 60% 的 claims 用 19 种策略做对抗编辑（其余保留干净）。
++- 8 个 LLM judge × 3 个模型族（Anthropic/Google/OpenAI）各评 624 条 relevance + 624 条 factual support = **1,248 个 rubric decisions**；所有判定有人类复核，378 条多裁判分歧由人工裁决（relevance 263、factual support 115）。
++- gold pass rate：链接可达 **98.4%**、来源相关 **79.3%**、事实支持 **18.4%**（最后一项故意做低，压测最难维度）。链接可达是 HTTP 200 确定性标签，不进 LLM 比较。
++- 6 个 gold-label 裁判组成 council，人工复核并裁决非一致；评判的 8 个 judge 中 GPT-5-mini 与 Claude Opus 4.6 同时参与过 gold council，但论文用独立人工裁决子集交叉验证，称不驱动成本—质量结论。
++
++## 二、主结果：没有单一模型统治两维（PDF §4.2）
++
++- 来源相关 F1 从 **0.700**（Claude Sonnet 4.6）到 **0.908**（GPT-5-mini，95% CI [.89,.93]，κ=.636）；GPT-5-mini 是第三便宜模型。
++- 事实支持所有 8 个 judge 的 95% CI 重叠：最低 GPT-OSS-120B **0.649 [.56,.72]**，最高 Claude Opus 4.6 **0.750 [.68,.82]**（κ=.701）→ 统计上不可区分；GPT-5-mini 0.710、GPT-5.4-mini 0.671。不要把点估计最高的 Opus 当“显著更好”。
++- GPT-5-mini 来源相关第 1（0.908）但事实支持第 4（0.710）；Opus 4.6 事实支持第 1（0.750）但来源相关第 3（0.866）。**按单维/单模型择一会漏掉另一个 rubric 的质量。**
++- 成本：每 decision 成本跨 **49×**，价格不预测准确率；第二便宜的 Gemini 3.1 Flash Lite 平均 class-balanced F1 0.771，可与贵至 8× 的模型竞争；中间价位并不稳定。
++- 378 条人工裁决难例：8 个 judge 在来源相关全退化——GPT-5-mini 0.908→**0.832**（−0.076），Sonnet 4.6 0.700→**0.420**；事实支持改为 GPT-5.4-mini **0.780**（全量 0.671）领先，Opus 4.6 0.672。全量排名不能代理歧义引用可靠性。
++
++## 三、方向性偏差：F1 看不见，下游会放大（PDF §5.1–5.2）
++
++- **来源相关全员过严**：8 个 judge 预测 pass rate 全低于 gold 79.3%，范围 **42.9%–72.0%**；precision 高、recall 中等——很少把不相关判成相关，却经常漏掉真正相关的来源。
++- **事实支持反过来是漏判（false negative）为主**：FNR 从 **0.183**（GPT-5.4-mini）到 **0.470**（GPT-OSS-120B）；对 adversarially edited claims 的检出率约 86%（最细微的误归因/最小化/半真）到接近 100%（否定/语义漂移）。所以低 factual-support pass-class F1 与“放过编造”无关，主因是**大量正确引用被拒**。
++- 事实支持仅 3 个模型（GPT-5.4-mini、Claude Haiku 4.5、Gemini 3.1 Flash Lite）预测 pass rate 高于 gold 18.4%，其余更严；维度间偏差异质。
++- 8 judge 成对一致率 76.9%（GPT-5.4-mini 与 Sonnet 4.6，κ=.535，pass rate 49.2% vs 28.4%）到 93.6%（GPT-OSS-120B 与 Gemini 3.1 Pro，κ=.860）；28 对中 21 对落在 82%–88%。同样 F1 可以对应很不同的过/欠通过方向。
++- 对 RLVR/验收门的含义：过松 judge 会奖励“能骗过裁判”的引用；过严 judge 制造奖励稀疏，逼模型过度 hedging、少引用。只看 scalar F1 会把两种危险当成同一种“准”。
++
++## 四、判据与工作流（可复用）
++
++1. 先把引用质量拆开：链接存在性做确定性检查；来源相关性与事实支持分别评；不要把“URL 活着”或“相关”当成“事实支持”。
++2. 选 judge 前先建小规模人工复核集（分维度、含至少 1 批无争议 + 1 批分歧难例），逐 judge 报：pass-class F1、κ、预测 pass rate vs gold 的 drift、FPR、FNR；F1 相同必须看方向性误差。
++3. 不同 rubric 可以配不同 judge：来源相关与事实支持各自选 F1/成本兼顾者；报 CI，不把 CI 重叠的模型按点估计排名。
++4. 事实支持维度先看 FNR（漏拒正确引用）与对抗编辑检出率；若主用途是验收引用，优先校准过严而不是只追“抓编造”。把难例子集结果与全量结果并列报。
++5. 拿 judge 作训练/反馈信号时，先做阈值与提示校准，在 held-out 难例上复测；不要用同一批标定样本既选模型又报告收益。
++6. 报告话术：写清维度、gold 通过率、drift、FPR/FNR 与 CI；“不显著”写“在 n=624 + 378 难例下不可区分”，不写“等价”或“更强”。
++
++## 五、边界与反模式
++
++- 基准只有 1 份长报告、25 主题、624 pairs；约 60% 是对抗编辑，因此 factual-support gold 18.4% 不代表自然分布；8 个 judge 与 3 个模型族、2026 年 6 月价格；事实支持维 CI 重叠只说明本样本无法分高下，不是所有场景等价。
++- 反模式：按总 F1 选一个“最好裁判”；把 49× 成本差当质量差；看到 GPT-5-mini 来源相关第 1 就默认两维都行；忽略预测 pass rate 与 gold pass rate 的符号；只测干净样本不测难例；把“高检出编造”当校准好而忽略 18.3%–47.0% 的事实支持漏判；拿本基准的 18.4% gold rate 当所有领域先验。
++
++## 六、来源（2026-12-27 实拉；编号对应 `r1660_sources/fetch_web.tsv`）
++
++- V1 abs（42,659 B，`b7d5470ea8ee`）：Ethan Leung, Elias Lumer, Corey Feld, Austin Huber, Vamse Kumar Subbiah, Kevin Paul, *Do You Need a Frontier Model as a Citation Verifier? Benchmarking Rubric LLMs for Deep-Research Source Attribution*, arXiv:2607.08700v1 2026-07-09：https://arxiv.org/abs/2607.08700v1 。
++- V2 HTML（164,790 B，`543cdabf833a`）：https://arxiv.org/html/2607.08700v1 ；V3 PDF（372,202 B，`e48ce4fc4ac4`）：https://arxiv.org/pdf/2607.08700v1 。数字以 V2 §3–§5、表 1–2 与图 2–5 为准。
++- GitHub 同类（搜索 S5/S6/S7 total 949/26/61）：GHVI1 `serenakeyitan/citation-check-skill`（README，两遍提取 claim+核验、精确数字、失败阻断；主张把引用作为生成约束）；GHVI2 `federicodeponte/opendraft`（至少 2/3 的 Crossref/OpenAlex/Semantic Scholar 持有 DOI 才保留，README 自认只证存在不证 claim 对）；GHVI3 `yibol9768-alt/deep-research-arena`（judge-free 可达性+quote-match gate 与 judge Elo 分算）；GHVI4 `arrase/deepresearch`（原子 evidence+引文+quote、devil's advocate auditor）。共同点：都管“存在/可追溯/grounding”，**未做裁判方向性偏差与逐维校准**。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27）：全库 grep `Do You Need a Frontier Model as a Citation Verifier`、`2607.08700`、`pass-rate drift`、`directional bias` 均 **0 文件命中**；`Citation Verifier` 1 处为 10 月 r585B 的旧评测条目，语义不同（无裁判校准）。
++- **提升层**：工作流（引用 judge 校准与验收集）＋工具（逐维 F1/FNR/漂移评估表）＋可复用 Skill（引用验证裁判验收卡）。
++- **触发词**：citation verifier、source attribution、claim-citation pair、pass-rate drift、directional bias、FNR、FPR、factual support、source relevance、rubric judge、引用验证裁判校准。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1660_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_\350\267\250\346\226\207\344\273\266ReplayHorizon\344\270\216\345\274\225\347\224\250\350\243\201\345\210\244\346\240\241\345\207\206\344\270\216DCB.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1660_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_\350\267\250\346\226\207\344\273\266ReplayHorizon\344\270\216\345\274\225\347\224\250\350\243\201\345\210\244\346\240\241\345\207\206\344\270\216DCB.md"
+new file mode 100644
+index 0000000..f2f4f96
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1660_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_\350\267\250\346\226\207\344\273\266ReplayHorizon\344\270\216\345\274\225\347\224\250\350\243\201\345\210\244\346\240\241\345\207\206\344\270\216DCB.md"
+@@ -0,0 +1,143 @@
++# 2026-12-27 学习轮 r1660 三轮实拉（EI / VI / RI）：跨文件 exactly-once Replay Horizon · 引用验证裁判方向性偏差校准 · DCB 教训是假设门控反事实记忆
++
++- 触发：TaskID 19235033904642 定时任务；用户原话「现在试试 然后把自动学习任务启动」——换号继承后恢复豆包侧自动学习，接续云端 r 系列。
++- 写前基线：本地 HEAD `6534c86`（r1659 抖音图文增量轮，非 13 模块轮转）；分支 `main`；受控 md **7,828** 个。`git pull --ff-only` 因本地 r 系列链与 `origin/main` 分叉失败；未 reset、未合并、不改他人产物，本轮基于本地 HEAD 续跑；工作树开工时干净。
++- 轮号：开工核对最大留痕 r1659（抖音增量轮）→ 本轮 **r1660**。轮转：固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；上一 13 模块轮 r1658 已用 PDI/TI/DI，从 DI 之后顺延取 **EI / VI / RI**；r1657/r1659 均抖音增量轮，不占轮转位。
++- 预读：`00_做前预读_共学三方纪律.md`、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`；另读 `2026-12-26_豆包换号上下文继承包.md`、r1658 留痕、r1659 增量留痕与三目标技能 KB。近三日留痕：豆包 73/29/29 份、workbuddy 0/10/0 份。
++- 实拉汇总：网页/PDF/API **14 条**（200×14；含 2 组弃选候选，最终采用 EALT1/V/R 各 3 条）；GitHub 仓库页/README **30 条**（200×30；含弃选候选邻近仓 8 条，最终 EI 邻近 3 仓、VI 4 仓、RI 4 仓）；GitHub Search API **16 成功查询**（200×16；S11 一次 403 限流不补）；证据目录 `r1660_sources/`（fetch_web.tsv / fetch_gh.tsv / gh_search.tsv / dedup_before.txt / 原始 .bin 与提取 .txt / gh JSON）。
++
++## 一、信源实拉表（网页/PDF/API）
++
++| ID | URL | HTTP | Bytes | SHA1_12 | Note |
++|---|---|---|---|---|---|
++| E1_abs | https://arxiv.org/abs/2612.37815v2 | 200 | 43202 | 1877c557bf6b | 弃选候选（prefix-cache） |
++| E2_html | https://arxiv.org/html/2612.37815v2 | 200 | 302831 | 7c0b51cdd7c8 | 弃选候选（prefix-cache） |
++| E3_pdf | https://arxiv.org/pdf/2612.37815v2 | 200 | 447465 | 70bbdd3660e2 | 弃选候选（prefix-cache） |
++| EALT1_abs | https://arxiv.org/abs/2611.31298v1 | 200 | 43869 | 8c9c8801fcd1 | 选定 EI |
++| EALT1_html | https://arxiv.org/html/2611.31298v1 | 200 | 152322 | 278a1c810c66 | 选定 EI |
++| EALT1_pdf | https://arxiv.org/pdf/2611.31298v1 | 200 | 253417 | a0e72f8bab6b | 选定 EI |
++| EALT2_abs | https://arxiv.org/abs/2611.28341v1 | 200 | 42646 | 92065c04077e | 弃选候选（工具失败编造） |
++| EALT2_html | https://arxiv.org/html/2611.28341v1 | 200 | 169354 | 4a9f8a19864b | 弃选候选（工具失败编造） |
++| V1_abs | https://arxiv.org/abs/2607.08700v1 | 200 | 42659 | b7d5470ea8ee | 选定 VI |
++| V2_html | https://arxiv.org/html/2607.08700v1 | 200 | 164790 | 543cdabf833a | 选定 VI |
++| V3_pdf | https://arxiv.org/pdf/2607.08700v1 | 200 | 372202 | e48ce4fc4ac4 | 选定 VI |
++| R1_abs | https://arxiv.org/abs/2612.36782v1 | 200 | 41297 | 842bafa704cd | 选定 RI |
++| R2_html | https://arxiv.org/html/2612.36782v1 | 200 | 193712 | 6bd2577d9cf2 | 选定 RI |
++| R3_pdf | https://arxiv.org/pdf/2612.36782v1 | 200 | 1534376 | 08023c3a2bdd | 选定 RI |
++
++## 二、GitHub Search API 检索表
++
++| ID | Query | HTTP | Bytes | SHA1_12 | Total |
++|---|---|---|---|---|---|
++| S1_EI | LLM prefix cache collapse | 200 | 11957 | 29b2d2eb811e | 2 |
++| S2_EI | vLLM prefix caching benchmark | 200 | 48169 | 9d301d6bedcf | 73 |
++| S3_EI | agent serving KV cache | 200 | 47541 | 68ce3bf84b36 | 36 |
++| S4_EI | SGLang prefix cache | 200 | 46636 | 7debbbb8313e | 57 |
++| S5_VI | citation verifier LLM | 200 | 46863 | aa107718b0f4 | 949 |
++| S6_VI | deep research citation evaluation | 200 | 46591 | c3579ae0e587 | 26 |
++| S7_VI | source attribution benchmark | 200 | 47632 | 925a18eaacf0 | 61 |
++| S8_RI | reflective memory LLM agent | 200 | 43876 | 20a076e28799 | 9 |
++| S9_RI | counterfactual reflection agent | 200 | 16642 | fdaa7ce7396f | 3 |
++| S10_RI | agent experience memory lessons | 200 | 45544 | 7de9cb942a1f | 13 |
++| S11_EI | exactly-once violation static analysis | 403（ERR） | 0 | HTTP Error 403: Forbidden |  |
++| S12_EI | Kafka exactly-once idempotency checker | 200 | 55 | 119407a3b745 | 0 |
++| S13_EI | payment pipeline idempotency key TTL | 200 | 55 | 119407a3b745 | 0 |
++| S14_EI | checkpoint replay idempotency | 200 | 18202 | d64b5bbed553 | 3 |
++| S15_EI | exactly once stream processing checker | 200 | 55 | 119407a3b745 | 0 |
++| S16_EI | idempotency key expiration | 200 | 11147 | 4e9856b7e0a6 | 2 |
++| S17_EI | exactly-once semantics | 200 | 57626 | 49ac148c4ea7 | 157 |
++
++说明：S1–S4 为 EI 初选（prefix-cache）的检索，后因与 r1462B-3 重复弃选；S12/S13/S15 total 0，S14 total 3（低星通用作业/回放练习）、S16 total 2（低星玩具仓），S17 total 157（generic exactly-once 仓，实拉 3 个邻近仓）；S11 403 限流不重试。S5/S6/S7 total 949/26/61（VI）；S8/S9/S10 total 9/3/13（RI）。
++
++## 三、GitHub 同类仓库/README 实拉表
++
++| ID | URL | HTTP | Bytes | SHA1_12 | Note |
++|---|---|---|---|---|---|
++| GHEI1_page | https://github.com/AkshatValse/surviving-llm-stampede | 200 | 340902 | 333a28bf47c1 | 弃选候选邻近仓（prefix-cache） |
++| GHEI1_readme | https://raw.githubusercontent.com/AkshatValse/surviving-llm-stampede/trap/arxiv/README.md | 200 | 22846 | f7aea14ddd5c | 弃选候选邻近仓（prefix-cache） |
++| GHEI2_page | https://github.com/pku-lemonade/TokenCake | 200 | 375014 | dfd5763ccade | 弃选候选邻近仓（prefix-cache） |
++| GHEI2_readme | https://raw.githubusercontent.com/pku-lemonade/TokenCake/main/README.md | 200 | 10722 | 6d1ce8183839 | 弃选候选邻近仓（prefix-cache） |
++| GHEI3_page | https://github.com/Naloam/agent-serving-sim | 200 | 246662 | 3c56091d4614 | 弃选候选邻近仓（prefix-cache） |
++| GHEI3_readme | https://raw.githubusercontent.com/Naloam/agent-serving-sim/main/README.md | 200 | 4923 | 21ff0d991b09 | 弃选候选邻近仓（prefix-cache） |
++| GHEI4_page | https://github.com/a-viscode/context-economics | 200 | 319460 | 444fe2fadb9c | 弃选候选邻近仓（prefix-cache） |
++| GHEI4_readme | https://raw.githubusercontent.com/a-viscode/context-economics/V1.1.0/README.md | 200 | 18771 | 7967fca6cfb2 | 弃选候选邻近仓（prefix-cache） |
++| GHVI1_page | https://github.com/serenakeyitan/citation-check-skill | 200 | 250572 | de058f877eac | VI 同类仓 |
++| GHVI1_readme | https://raw.githubusercontent.com/serenakeyitan/citation-check-skill/main/README.md | 200 | 4360 | ead70cad3098 | VI 同类仓 |
++| GHVI2_page | https://github.com/federicodeponte/opendraft | 200 | 315207 | ef20a9c2f663 | VI 同类仓 |
++| GHVI2_readme | https://raw.githubusercontent.com/federicodeponte/opendraft/master/README.md | 200 | 5721 | 1de43218a31f | VI 同类仓 |
++| GHVI3_page | https://github.com/yibol9768-alt/deep-research-arena | 200 | 332673 | 867967626208 | VI 同类仓 |
++| GHVI3_readme | https://raw.githubusercontent.com/yibol9768-alt/deep-research-arena/main/README.md | 200 | 16516 | e8a7a00d9ad3 | VI 同类仓 |
++| GHVI4_page | https://github.com/arrase/deepresearch | 200 | 313216 | b97becbac758 | VI 同类仓 |
++| GHVI4_readme | https://raw.githubusercontent.com/arrase/deepresearch/main/README.md | 200 | 10093 | adebb221695e | VI 同类仓 |
++| GHRI1_page | https://github.com/Fergana-Labs/stash | 200 | 319375 | 45452cdeb1e5 | RI 同类仓 |
++| GHRI1_readme | https://raw.githubusercontent.com/Fergana-Labs/stash/main/README.md | 200 | 3617 | f8b5f11597e6 | RI 同类仓 |
++| GHRI2_page | https://github.com/fabbrik/AgentExperience.NET | 200 | 445387 | eac8ce25c69c | RI 同类仓 |
++| GHRI2_readme | https://raw.githubusercontent.com/fabbrik/AgentExperience.NET/main/README.md | 200 | 28761 | 8ad3787b49b1 | RI 同类仓 |
++| GHRI3_page | https://github.com/samarth70/ParamMem | 200 | 254325 | 2c638281202a | RI 同类仓 |
++| GHRI3_readme | https://raw.githubusercontent.com/samarth70/ParamMem/main/README.md | 200 | 2727 | 078401ddaa66 | RI 同类仓 |
++| GHRI4_page | https://github.com/yuzushi-dev/Relic | 200 | 374046 | ed9fc05b1be1 | RI 同类仓 |
++| GHRI4_readme | https://raw.githubusercontent.com/yuzushi-dev/Relic/master/README.md | 200 | 14464 | 219bb625e66a | RI 同类仓 |
++| GHEI5_page | https://github.com/lydtechconsulting/kafka-transactions | 200 | 206865 | 3d2a8a6e4ce0 | EI 邻近仓（Kafka exactly-once/retry） |
++| GHEI5_readme | https://raw.githubusercontent.com/lydtechconsulting/kafka-transactions/main/README.md | 200 | 651 | cc9dab1cf066 | EI 邻近仓（Kafka exactly-once/retry） |
++| GHEI6_page | https://github.com/hailstorm-hs/hailstorm | 200 | 247709 | c1546dd534f0 | EI 邻近仓（Kafka exactly-once/retry） |
++| GHEI6_readme | https://raw.githubusercontent.com/hailstorm-hs/hailstorm/master/README.md | 200 | 2990 | abf696d03813 | EI 邻近仓（Kafka exactly-once/retry） |
++| GHEI7_page | https://github.com/ksingh11/Kafka-Retry-Router | 200 | 248506 | b2460a109486 | EI 邻近仓（Kafka exactly-once/retry） |
++| GHEI7_readme | https://raw.githubusercontent.com/ksingh11/Kafka-Retry-Router/master/README.md | 200 | 3860 | e0e541b6e641 | EI 邻近仓（Kafka exactly-once/retry） |
++
++## 四、深挖来源与关键事实
++
++### r1660A（EI）跨文件算术：Exactly-Once 违例的 Replay Horizon
++
++- 来源：Abhishek Sharma（Senior Member, IEEE），arXiv:2611.31298v1 [cs.SE] 2026-11-21，*The Defect Is in the Arithmetic Between the Files: Static Detection of Exactly-Once Violations in Payment Pipelines*（EALT1 abs/HTML/PDF 均 200：43,869 / 152,322 / 253,417 B）。
++- 模型：Flink checkpoint+Kafka 事务只保证系统内 exactly-once；外部支付调用在提交协议之外，只剩支付商幂等键。`H = cp + pause + down + restart + δ(down+restart) + max_s Λ_s`（checkpoint 间隔/最小暂停/最长停机假设/重启延迟/排空系数/源声明迟到界）。示例：cp=60s、restart=30s、txn.timeout=900,000ms、down=45min、key=24h → H=1.54h 但事务需 46.5min > 15min。
++- 检查：SC001–SC007 结构类 + SC100–SC106 时长类；SC100 未声明 provider key 寿命报缺证不假设；SC106 无应用层解法——`cp+down+restart ≤ transaction.max.timeout.ms`（Kafka 默认 900,000ms，接受 900,000、拒 900,001；cp60/restart10 下 down>13.8min 无解）。每条是充分条件，不是正确性证书。
++- 实证：630 条生成流水线（21 mutations×3 seeds，150 negatives）630/630 正确、0 FP（60 边界 + 60 decoys 全对）；515 findings 按证据跨度 245/60/210（1/2/3 文件），305 条时长 findings 中 210 条需 3 文件、最佳单文件只看 35/305（11.5%）；335 条可生成 witness、335/335 复现预测 observable、245/335 真双扣（两条规则因反例降级 medium）；16 条真实 Kafka 3.9.0 KRaft+SIGKILL+key 过期 live witness 16/16，never-forget 对照不双扣；故障注入最长 5min 见 15%、30min 59%、4h 71%、12h/48h 100%；960 组扫描 86.7% 至少 1 finding（作者明说非 prevalence）。
++- GitHub 同类：S17 实拉 GHEI5 `lydtechconsulting/kafka-transactions`（Spring Boot 事务演示）、GHEI6 `hailstorm-hs/hailstorm`（Haskell exactly-once 流处理）、GHEI7 `ksingh11/Kafka-Retry-Router`（Kafka 事务重试路由）；三者都只做机制演示/实现，**未检出跨文件 replay-horizon 静态检查器**。
++
++### r1660B（VI）引用验证裁判校准：Directional Bias 先于 Scalar F1
++
++- 来源：Ethan Leung, Elias Lumer, Corey Feld, Austin Huber, Vamse Kumar Subbiah, Kevin Paul，arXiv:2607.08700v1 2026-07-09，*Do You Need a Frontier Model as a Citation Verifier? Benchmarking Rubric LLMs for Deep-Research Source Attribution*（V1/V2/V3 均 200：42,659 / 164,790 / 372,202 B）。
++- 基准：1 份长报告 25 主题 → 624 条 attribution-citation pair；约 60% 经 19 策略对抗编辑；8 个 LLM judge×3 模型族评 624 relevance + 624 factual = 1,248 rubric decisions，全部人工复核、378 条多裁判分歧人工裁决（263 relevance / 115 factual）；gold pass rate：链接可达 98.4%（HTTP 200，确定性）、来源相关 79.3%、事实支持 18.4%（刻意压低）。
++- 结果：来源相关 F1 0.700（Sonnet 4.6）–0.908（GPT-5-mini，κ=.636，第三便宜）；事实支持 8 个 judge CI 全重叠（GPT-OSS-120B 0.649 [.56,.72] 至 Opus 4.6 0.750 [.68,.82]），统计不可区分；成本跨 49×、不预测准确率；Gemini 3.1 Flash Lite 平均 class-balanced F1 .771，可与贵至 8× 者竞争；378 难例上 GPT-5-mini .908→.832、Sonnet .700→.420，事实支持 GPT-5.4-mini .780 领先（全量 .671）。
++- 方向性偏差：来源相关 8 个 judge 的预测 pass rate 42.9%–72.0% 全低于 gold 79.3%（偏严）；事实支持 FNR .183（GPT-5.4-mini）–.470（GPT-OSS-120B），对抗编辑检出约 86%–~100% → 主因是拒掉真支持而非放过编造；最不一致对 GPT-5.4-mini 49.2% vs Sonnet 4.6 28.4%（一致率 76.9%，κ=.535）；8 judge 两两一致 76.9%–93.6%。
++- GitHub 同类：GHVI1 `serenakeyitan/citation-check-skill`（两遍 claim 提取+核验、精确数字、失败阻断）、GHVI2 `federicodeponte/opendraft`（≥2/3 的 Crossref/OpenAlex/Semantic Scholar 持 DOI 才留）、GHVI3 `yibol9768-alt/deep-research-arena`（judge-free 可达性+quote-match gate 分离 Elo）、GHVI4 `arrase/deepresearch`（原子 evidence+quote+auditor）；都管存在/grounding，**未做方向性偏差校准**。
++
++### r1660C（RI）DCB：把复盘教训当假设，用反事实与无教训对照门控记忆
++
++- 来源：Guokai Chen, Haoran Li, Annan Li, Dou Shen, Xiaomin Yuan, Jinhui Ren，arXiv:2612.36782v1 2026-12-22，*A Lesson Is a Hypothesis: Gated Counterfactual Memory for Co-Evolving LLM Game Agents*（R1/R2/R3 均 200：41,297 / 193,712 / 1,534,376 B）。
++- 问题：结果分数不定位该改哪步代码；LLM 反思会 confabulate；只与父代比会混淆“代码改写本身”与教训增量。DCB=Deterministic blame（重启快照、同一批 replicate 随机数比较合法替代动作 `V(s_t,a;r)`，不用 LLM 归因）+ Candidate patches（教训必须编译成补丁，否则 unexpressible 永不入 prompt）+ Broad-spectrum injection（与同父代同提示删掉教训的 lesson-ablated rewrite 同种子对照；组内 BH、单条 Bonferroni）。
++- 记忆：五态 committed / contested / neutral / rejected / unexpressible；验证负例与 contested 作为 warning 重注入；注入四类块 committed/contested/validated-negative/failure-signature profile；记忆只影响候选生成，留存仍由可执行 fitness 决定。
++- 数字：528 条 Goofspiel-4 / 584 条 Liars’ Dice 教训中显著正效应 44.7% / 29.5%，显著负效应 38.3% / 29.6%；GuanDan A-high straight +46pp（p=.008,N=40）保留，对手 Pair(6) 后 pass 建议 −55pp（p=.008）拒绝；Liars’ Dice 最优程序 .6376→.6499（+0.0122，p=2.1×10⁻⁴），GuanDan .4913→.5155（+0.0242，p≤.10），Goofspiel .6381→.6354（p=.320，负向）；GuanDan 冠军击败 10 bots、综合分 .988、对 fin-njupt 71:9（.887）、Botzone 第 7。
++- GitHub 同类：GHRI1 `Fergana-Labs/stash`（采集会话/人纠正→curate lessons→pack skills，README 自认需后续任务核验）；GHRI2 `fabbrik/AgentExperience.NET`（只留自有 check 验证过的经验 + 留 holdout 测是否帮助；README 承认现实任务尚无总体收益、错教训比没有更差）；GHRI3 `samarth70/ParamMem`；GHRI4 `yuzushi-dev/Relic`；**未检出逐教训 lesson-ablated 对照+BH/Bonferroni+五态门**。
++
++## 五、本轮 3 个新真独点（双键全库 0 命中）
++
++| 模块 | 独点 | 一手来源 | 可用判据 | 提升层 | 触发词 |
++|---|---|---|---|---|---|
++| EI | r1660A Exactly-Once 违例是跨文件算术：Replay Horizon `H=cp+pause+down+restart+δ(down+restart)+max_sΛ_s`，对 provider key TTL/状态 TTL/事务与投递超时/重试窗逐项核不等式；最佳单文件只见 35/305 时长 findings | https://arxiv.org/abs/2611.31298v1 ；https://arxiv.org/html/2611.31298v1 ；https://arxiv.org/pdf/2611.31298v1 | 圈出提交协议外副作用→建带来源事实清单（key TTL 必须 manifest，缺失报 SC100）→算 H 核不等式→witness 同乘压缩因子+never-forget 对照→报充分条件违反不报证明正确；SC106 看 `cp+down+restart ≤ 900,000ms` | 工具 / 工作流 / 可复用 Skill | replay horizon、exactly-once violation、idempotency key lifetime、checkpoint interval、transaction.max.timeout.ms、SC106、witness compression、double charge |
++| VI | r1660B 引用验证裁判校准：逐维 F1 掩盖方向性偏差；来源相关全员过严（pred pass 42.9–72.0% vs gold 79.3%），事实支持以 FNR 为主（.183–.470），难例排序翻转 | https://arxiv.org/abs/2607.08700v1 ；https://arxiv.org/html/2607.08700v1 ；https://arxiv.org/pdf/2607.08700v1 | 拆链接可达/来源相关/事实支持三维；人工复核集逐 judge 报 F1、κ、pass-rate drift、FPR、FNR；按维选 judge，CI 重叠不排名；事实支持优先校 FNR；全量+378 难例并报 | 工作流 / 工具 / 可复用 Skill | citation verifier、source attribution、pass-rate drift、directional bias、FNR、FPR、factual support、rubric judge |
++| RI | r1660C 教训是假设：DCB 反事实重仿真定位昂贵决策→教训编译成可执行补丁→lesson-ablated rewrite 对照→BH/Bonferroni→五态记忆（保留负例/争议） | https://arxiv.org/abs/2612.36782v1 ；https://arxiv.org/html/2612.36782v1 ；https://arxiv.org/pdf/2612.36782v1 | 每条复盘结论写成可证伪假设+具体决策+可执行改动；反事实或“改哪步哪个选择”定位；与去掉该教训的同流程同种子对照；同批 BH/Bonferroni；不显著 neutral/contested、反向 rejected 留警告；unexpressible 不入记忆 | 工作流 / 可复用技能 / 工具 | A Lesson Is a Hypothesis、Gated Counterfactual Memory、DCB、lesson-ablated control、counterfactual replay、validated negative、contested、unexpressible |
++
++## 六、判重基线
++
++- 写前全库 grep（HEAD `6534c86`）：`The Defect Is in the Arithmetic Between the Files`、`2611.31298`、`replay horizon`、`idempotency key lifetime`、`Do You Need a Frontier Model as a Citation Verifier`、`2607.08700`、`pass-rate drift`、`directional bias`、`A Lesson Is a Hypothesis`、`Gated Counterfactual Memory`、`2612.36782`、`lesson-ablated`、`Goofspiel`、`Liars' Dice` 均 **0 文件命中**。
++- 近邻/异义：`staleness bound` 1 处（`research/web-scrape/SKILL.md`，无关）；`SC101` 1 处（`_toc/变更记录/2026-11_p4.md`，无关）；`Citation Verifier` 1 处（2026-10-15 r585B 旧评测条目，无裁判校准）。
++- 弃选记录：EI 初选 2612.37815《Short Prompts, Still Trapped》（prefix-cache 亚稳）与 r1462B-3 已落地的 2611.08902 `prefix-cache collapse` 重叠过高，按“已落地跳过”弃选（`prefix-cache collapse` 全库 3 文件；GHEI1-4 只作弃选邻近仓）；备选 2611.28341《When Tools Fail, Agents Fabricate》经比较后未采用（与既有容错/plausible mistake 边界相近，留待后续）。`retry amplification` 已有 r811B deadline 条目，未采用 2608.25403。
++- 相邻分工：r1462B-3 prefix-cache collapse、r811B deadline 传播、r1648A CrashMonkey、r1653C DST（EI 均不重叠）；r1645C 横向阅读、r1488A 证据门（VI）；r1655A Continual Search、r1646B AAR（RI）。
++
++## 七、落盘清单
++
++- 技能：`engineering/ei-reliability` 4.0.0→**4.1.0**（500 行）；`engineering/vi-fact-verification` 1.91.0→**1.92.0**（500 行）；`meta/ri-retrospective` 2.74.0→**2.75.0**（500 行）。各追加 5 行路由（删 5 个空行腾位，无内容删减）。
++- 新 reference：`engineering/ei-reliability/references/r1660A_跨文件算术exactly-once违例ReplayHorizon.md`、`engineering/vi-fact-verification/references/r1660B_引用验证裁判方向性偏差与校准.md`、`meta/ri-retrospective/references/r1660C_教训是假设与门控反事实记忆DCB.md`。
++- KB：三个 `references/knowledge-base.md`（均为两层索引）各追加 r1660A/B/C 路由（不动分片计数）。
++- 模块记忆：`module-memory/EI/MEMORY.md`、`VI/MEMORY.md`、`RI/MEMORY.md` 各 3 条。
++- 根表：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 版本同步；`_toc/变更记录/2026-12_p5.md` 追加 r1660 小节。
++- 证据：`r1660_sources/`（fetch_web.tsv / fetch_gh.tsv / gh_search.tsv / dedup_before.txt 与原始/提取文件）。
++
++## 八、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → **exit 0**：126 个 SKILL.md；硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步通过。
++- `python3 _tools/module_classify.py --check` → **exit 0**：[OK] 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py` → **exit 0**：磁盘 126 技能；§3/§4/附录C 各解析 126 条；missing=0 / phantom=0 / 版本不符=0；三表互账差异=0；8 类归档=0 游离；description 非空=0 缺失；旧路径违规=0。
++- 行数：三目标 SKILL.md 均 500 行（追加 5 行、删 5 个空行腾位，无内容删减）；三新 reference 分别为 55 / 52 / 52 行（均 ≤200）。
++- 暂存区附加：`git diff --cached --check` → **exit 0**（无空白/冲突标记问题）；`python3 _tools/two_layer_audit.py --staged` → **exit 0**：增量扫描 7,189 个 md，已拆自洽 3 个，HARD 0 / WARN 0；精确暂存 17 文件（13 改 + 4 新），无 `git add -A`。
+diff --git a/meta/ri-retrospective/SKILL.md b/meta/ri-retrospective/SKILL.md
+index 1e13e62..b06dc23 100644
+--- a/meta/ri-retrospective/SKILL.md
++++ b/meta/ri-retrospective/SKILL.md
+@@ -3,7 +3,7 @@ name: ri-retrospective
+ description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
+ module: RI
+ modules: RI,EI
+-version: 2.74.0
++version: 2.75.0
+ ---
+ 
+ # RI · 经验复盘与持续改进（Reflection Intelligence）
+@@ -11,11 +11,9 @@ version: 2.74.0
+ > 本技能是 Personal AI OS 13 模块中 **RI（复盘智能）** 的载体之一（与 `wb-debug-loop` 调试复盘、`agent-guild` learnings 互补）。
+ > 方法论实拉（2026-11-07 实拉）：`github.com/poloplay0114/hard-won-claude-skills`（8 个从真实生产事故提炼的工程复盘技能，MIT）。
+ ## 一、触发
+-
+ - 任务完成或失败，需把经验变成下次更好的能力。
+ - 出现"看起来对其实不对"的偏差、误报绿、交接错位。
+ ## 二、核心方法论（每条规则背后有事故）
+-
+ 1. **verification-discipline（证明对，而非看着对）**
+    - 独立 oracle：用与生成者无关的渠道验证（如真实 Excel 打开而非库容忍）。
+    - 绝不轻信自报结果：工具说自己成功 ≠ 真的成功。
+@@ -34,7 +32,6 @@ version: 2.74.0
+ 4. **spec-citation（条款即公共 API）**
+    - 编辑前 grep 活引用；语义锚点优于行号。
+ ## 三、复盘报告模板
+-
+ ```
+ 
+ ## 复盘：<任务>
+@@ -47,11 +44,9 @@ version: 2.74.0
+ - 证据（日志/产物/截图）：
+ ```
+ ## 四、护栏
+-
+ - RI **可提议**改 Skills/提示词/规则/工作流，但**不得未经授权直接改系统核心配置**（模型路由、权限、Hook、MCP）。
+ - 改进项须经验证（在独立集测过）才升级为系统规则；未经验证不得自动生效。
+ ## 五、无责复盘方法论（2026-11-07 第二轮实拉深化）
+-
+ > 上轮 coverage 偏"工程纪律"（verification-discipline/handoff 等）；本轮补"仪式 + 方法 + 闭环"——复盘开成批斗会百次无用，须让人错也不会出大事的系统视角。
+ 
+ ### 5.1 无责复盘（Blameless Postmortem）标准骨架
+@@ -498,3 +493,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ - 独点2：MegaRCA-Mix F1 Opus 0.471→0.608（Passive 0.479）、GPT 0.356→0.569（Passive 0.569 持平）；TRAIL Weighted F1 Opus 0.482→0.543、GPT 0.429→0.494；短轨迹反降（AgentRx GPT 0.310→0.241、Who&When 0.516→0.437）；self-consistency 花 $6.52 只到 0.430，Continual Search 花 $3.43 到 0.543；推理 effort 无稳定收益，新增 13-gram 去重证据才一致提升。
+ - 独点3：判据＝先量日志是否有未读独立文件/工件；只对长日志做 2–4 轮，后轮须打开未读文件或补扫覆盖最少区；单项原因翻案须有「更早根因+逐字引文」，列表型补扫；按长度三分位和成本同报；短轨迹不硬套，模型归因只作候选、人工核到具体步。
+ - 来源标注（2026-12-27）：https://arxiv.org/html/2609.13463v2；https://arxiv.org/abs/2609.13463v2；https://arxiv.org/html/2610.21281；https://github.com/ag2ai/Agents_Failure_Attribution；https://github.com/TraceElephant/TraceElephant；https://github.com/IcyFeather233/Awesome-LLM-Agent-Trajectory-Analysis；https://github.com/evalvitals/evalrx ｜ 判重双键 `Continual Search`/`MegaRCA-Mix` 0 命中；提升层：工作流/可复用 Skill；触发词：Continual Search、持续搜索、root-cause attribution、根因归因、MegaRCA-Mix、Harbor Index、long-horizon agent failure、Passive Continuation、13-gram、TRAIL、TELBench、AgentRx、Who&When、翻案引文门。
++## r1660C · 教训是假设：DCB 用反事实回放＋无教训对照门控复盘教训入记忆（RI · 2026-12-27 实拉，12 站含 GitHub 同类；全文 `references/r1660C_教训是假设与门控反事实记忆DCB.md`）
++- 独点1：复盘教训入记忆前三重风险＝结果信号不指明哪步决策、LLM 反思会编造、只和父代比会把代码改写本身收益算给教训；DCB 把 lesson 当假设：反事实重仿真（恢复快照、同一批随机数比较合法替代动作 `V(s_t,a;r)`，不用 LLM 归因）定位昂贵决策→LLM 把教训编译成可执行补丁（编译不了标 unexpressible 永不入 prompt）→与“同父代同提示删掉该教训、同种子同随机数”的 lesson-ablated rewrite 对照，组内 BH、单条 Bonferroni。
++- 独点2：528 条 Goofspiel-4/584 条 Liars’ Dice 教训经对照：显著正效应 44.7% / 29.5%，显著负效应 38.3% / 29.6%（近对称）；五态 committed/contested/neutral/rejected/unexpressible，验证负例与 contested 作为 warning 重注入；GuanDan 例：A-high straight 建议 +46pp（p=.008, N=40）保留，对手 Pair(6) 后 pass 不接 Pair(A) 建议 −55pp（p=.008）被拒；Liars’ Dice 最优程序 0.6376→0.6499（p=2.1e-4），GuanDan 0.4913→0.5155（p≤.10），Goofspiel 0.6381→0.6354（p=.320 负向）。
++- 独点3：判据＝复盘每条结论写成可证伪假设与其具体决策/可执行改动→反事实或至少“改哪一步的哪个选择”定位→与去掉该教训的同流程对照（不是与无教训原版比），同种子同判分器→同批教训做 BH/Bonferroni，不显著标 neutral/contested，反向标 rejected 留警告→记忆只注入带状态与适用条件的正/负/争议项；反模式＝把反思文本直接写长期记忆、只收成功、把写得出教训当可执行、把游戏结果外推全域。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2612.36782v1 ；https://arxiv.org/html/2612.36782v1 ；https://arxiv.org/pdf/2612.36782v1 ；GitHub 同类 GHRI1 https://github.com/Fergana-Labs/stash 、GHRI2 https://github.com/fabbrik/AgentExperience.NET 、GHRI3 https://github.com/samarth70/ParamMem 、GHRI4 https://github.com/yuzushi-dev/Relic （最接近 AgentExperience 的验证+holdout，但无逐教训对照五态门） ｜ 判重双键 `A Lesson Is a Hypothesis`/`2612.36782` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：A Lesson Is a Hypothesis、Gated Counterfactual Memory、DCB、lesson-ablated control、counterfactual replay、validated negative、contested、unexpressible。
+diff --git a/meta/ri-retrospective/references/knowledge-base.md b/meta/ri-retrospective/references/knowledge-base.md
+index f2a1c73..19e12f7 100644
+--- a/meta/ri-retrospective/references/knowledge-base.md
++++ b/meta/ri-retrospective/references/knowledge-base.md
+@@ -32,3 +32,5 @@
+ ## r1648B · Resilience Assessment Grid（RAG）韧性评估网格：四潜力问卷与六档雷达画像（正文见 `references/r1648B_韧性评估网格ResilienceAssessmentGrid.md`；零丢失，保留路由不掉链）
+ 
+ ## r1655A · Continual Search：长程 Agent 根因归因是搜索问题（正文见 `references/r1655A_ContinualSearch长程根因归因.md`；零丢失，保留路由不掉链）
++
++## r1660C · 教训是假设：DCB 门控反事实记忆与 lesson-ablated 对照（正文见 `references/r1660C_教训是假设与门控反事实记忆DCB.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ri-retrospective/references/r1660C_\346\225\231\350\256\255\346\230\257\345\201\207\350\256\276\344\270\216\351\227\250\346\216\247\345\217\215\344\272\213\345\256\236\350\256\260\345\277\206DCB.md" "b/meta/ri-retrospective/references/r1660C_\346\225\231\350\256\255\346\230\257\345\201\207\350\256\276\344\270\216\351\227\250\346\216\247\345\217\215\344\272\213\345\256\236\350\256\260\345\277\206DCB.md"
+new file mode 100644
+index 0000000..4e737d3
+--- /dev/null
++++ "b/meta/ri-retrospective/references/r1660C_\346\225\231\350\256\255\346\230\257\345\201\207\350\256\276\344\270\216\351\227\250\346\216\247\345\217\215\344\272\213\345\256\236\350\256\260\345\277\206DCB.md"
+@@ -0,0 +1,53 @@
++# r1660C · 教训是假设：门控反事实记忆 DCB（RI · 2026-12-27 实拉）
++
++> 定位：复盘教训进入长期记忆/下轮提示词之前，先把它当**假设**验证。输赢结果本身不告诉你哪一步代码该改；LLM 的“反思”会编出貌似合理的错因；只和原版比较又把“改写本身”的收益算到教训头上。DCB 用反事实重仿真定位代价高的决策、把教训编译成可执行补丁、对“无教训改写对照”做增量检验，五态分诊后存入 typed memory。
++> 相邻分工：r1655A 管长程失败根因的搜索归因；r1646B 管 AAR 流程；本条专管**复盘产出的 lesson 是否准入记忆、如何证伪与保留反例**。
++
++## 一、三个失败来源（PDF §1–§2）
++
++- 结果信号稀疏：输了一局只给一个分数，不指出哪次决策导致失败；人类式反思会挑错目标。
++- 编造（confabulation）：LLM 生成的记忆/反思可能给出生动但和真实轨迹不符的解释，并被后续重复强化。
++- 改写混杂（rewrite confounding）：拿“带教训改写的代码”直接和“父代原码”比，会把“重新生成代码”的收益也算成教训功劳；正确对照是**同父代+同基础提示、删掉教训行、同种子同随机数**的无教训改写。
++
++## 二、DCB 机制（PDF §3；DOI 2612.36782）
++
++- **D**eterministic blame：从失败轨迹恢复快照，在决策点 `t` 用域求值器比较已选动作与有界合法替代动作 `V(s_t,a;r)`；各动作共用同一批 replicate 随机数（common random numbers）；定位最“贵”的决策**不用 LLM 归因**。LLM 只负责把定位到的决策讲成结构化教训并翻译成候选补丁。
++- **C**andidate patches：每条教训必须变成可执行代码修改；补丁编译不了/对轨迹无改动 → 标 **unexpressible**，永不进入 mutation prompt。文本本身不算经验。
++- **B**road-spectrum injection：验证对比 lesson-conditioned patch vs **lesson-ablated rewrite**（同父代、同基础提示、删掉该条教训、同种子/同随机数）；组内用 Benjamini–Hochberg 校正，单条用 Bonferroni。
++- 五态门：**committed / contested / neutral / rejected / unexpressible**；验证过的负结果不丢——负教训与 contested 作为警告重注入；注入 4 类块：committed、contested、validated-negative、确定性的 failure-signature profile。
++- 记忆只影响候选生成；能不能留在搜索里仍由可执行 fitness 决定（记忆不直接改选择）。
++
++## 三、关键数字（PDF §5.2）
++
++- 教训验证规模：Goofspiel-4 **528** 条、Liars’ Dice **584** 条，全部用 lesson-ablated rewrite 对照评估。
++  - 显著正效应：Goofspiel-4 **44.7%**、Liars’ Dice **29.5%**；显著负效应：**38.3%** / **29.6%**。正负几乎对称——不门控就注入，约三到四成教训在拖后腿。
++- GuanDan 具体例子：A-high straight 替代单牌的中局建议带来 **+46 个百分点**胜率（p=.008，N=40）→ 保留；对手出 Pair(6) 且搭档 ≥10 张牌时“pass 而不是 Pair(A)”的建议 **−55 个百分点**（p=.008）→ 被 gate 拒绝并留下负例。
++- 程序发现：Liars’ Dice 最优程序均值 **0.6376→0.6499**（+0.0122，p=2.1×10⁻⁴）；GuanDan 0.4913→**0.5155**（+0.0242，p≤0.10）；Goofspiel-4 0.6381→0.6354（p=.320，方向为负，不宣称增效）。GuanDan 冠军击败 10 个竞赛 bot、综合分 0.988，对最强 fin-njupt 71:9（胜率 .887），Botzone 排第 7（>1000 个程序中）。
++- 统计显著性不等于普遍有效：只有 Liars’ Dice 显著；GuanDan 边际；Goofspiel 负向；论文按实际结果报，不把 DCB 说成通吃。
++
++## 四、判据与工作流（可复用，给复盘/记忆设计）
++
++1. 每条复盘产出的“教训/经验”先写成可证伪假设：对应哪个具体决策、预期改哪个检查/代码/规则、如何判成功；写不成可执行项 → 不进入长期记忆，最多进待验证笔记。
++2. 先做反事实定位：回到失败轨迹，比较当时合法替代动作的结果（能重放就用回放；不能重放就至少问“改哪一步的哪个具体选择”），不接受 LLM 泛泛的“下次要小心/要更全面”。
++3. 小规模对照：有改动的版本 vs **去掉这条教训的同流程版本**，同种子/同任务/同判分器；不要拿无教训原版当唯一基线。样本不够/判分噪声大 → 标 contested，不标 committed。
++4. 多重检验：同批复盘产生多条教训时按族做 BH/Bonferroni；未过阈值的保留为 neutral/contested；出现显著反向就记 rejected 并留作警告。
++5. 记忆只注入已验证正向与已验证负向/争议项；不要只存成功；注入时带状态标签和适用条件。上线后再以任务 fitness 决定取舍。
++6. AI 长任务复盘同理：把“教训”写成对下一步可执行的检查/提示修订；用 no-lesson 对照评估增量；保留被证伪的建议防止下轮再犯。
++
++## 五、边界与反模式
++
++- 实验是程序化游戏 agent（Goofspiel-4、Liars’ Dice、GuanDan 等 6 个基准）；需要可重置的模拟器、合法动作集和确定 fitness；不是开域 LLM agent 的通用验证。DCB 只在 Liars’ Dice 显著，GuanDan 边际，Goofspiel 负向。
++- 反模式：把“反思文本”直接写入长期记忆；拿带教训改写和未改父代比就宣布有效；只收成功反思不收负例/争议；不校正多重比较；把“教训写得出”当“教训可执行”；把“胜率提升 0.6376→0.6499”外推成所有任务；忽略 unexpressible 教训其实只是叙事。
++- 与 r1655A 分工：r1655A 解决“去哪找更早的根因”；本条解决“找到后这条教训凭什么进入下次记忆”。与 r1646B AAR 分工：AAR 是复盘会议流程，DCB 是复盘结论的准入与反事实验证。
++
++## 六、来源（2026-12-27 实拉；编号对应 `r1660_sources/fetch_web.tsv`）
++
++- R1 abs（41,297 B，`842bafa704cd`）：Guokai Chen, Haoran Li, Annan Li, Dou Shen, Xiaomin Yuan, Jinhui Ren, *A Lesson Is a Hypothesis: Gated Counterfactual Memory for Co-Evolving LLM Game Agents*, arXiv:2612.36782v1 2026-12-22：https://arxiv.org/abs/2612.36782v1 。
++- R2 HTML（193,712 B，`6bd2577d9cf2`）：https://arxiv.org/html/2612.36782v1 ；R3 PDF（1,534,376 B，`08023c3a2bdd`）：https://arxiv.org/pdf/2612.36782v1 。数字以 R2 §3、§5.2 为准。
++- GitHub 同类（搜索 S8/S9/S10 total 9/3/13）：GHRI1 `Fergana-Labs/stash`（采集 agent 会话/human corrections→curate lessons→打包 Skill，README 自认“是否改善结果应在后续任务核验”，内部实验称 49% speedup）；GHRI2 `fabbrik/AgentExperience.NET`（只在自有 check 判成功后留教训，并保留一部分 run 不给教训以测是否真有帮助；README 承认现实任务尚无总体收益、错教训比没有更差；合成任务两种模型展示减少失败尝试）；GHRI3 `samarth70/ParamMem`（parametric reflective memory 应对 reflection collapse）；GHRI4 `yuzushi-dev/Relic`（长期关系记忆治理）。**未检出实现逐教训 lesson-ablated 对照 + BH/Bonferroni + 五态门控的同类仓**；最接近的是 AgentExperience 的 holdout/验证启发。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27）：全库 grep `A Lesson Is a Hypothesis`、`Gated Counterfactual Memory`、`2612.36782`、`lesson-ablated`、`Goofspiel`、`Liars' Dice` 均 **0 文件命中**。
++- **提升层**：工作流（复盘教训准入五态门）＋可复用 Skill（No-Lesson 对照复盘卡）＋工具（反事实回放定位/多重检验）。
++- **触发词**：A Lesson Is a Hypothesis、Gated Counterfactual Memory、DCB、lesson-ablated control、counterfactual replay、validated negative、contested、unexpressible、复盘教训准入、反事实验证。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index b0f9967..16da3a2 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -24,7 +24,7 @@
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 4.0.0 · 标签 EI,VI
++- `engineering/ei-reliability` · 4.1.0 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+@@ -44,7 +44,7 @@
+ 
+ ### VI 验证｜事实/正确性/完成度（10 个主模块技能）
+ 
+-- `engineering/vi-fact-verification` · 1.91.0 · 标签 VI,EI
++- `engineering/vi-fact-verification` · 1.92.0 · 标签 VI,EI
+ - `engineering/wb-agent-evaluation` · 1.287.11 · 标签 VI
+ - `engineering/wb-artifact-verification` · 2.607.4 · 标签 VI
+ - `engineering/wb-code-review` · 1.17.8 · 标签 VI,EI
+@@ -58,7 +58,7 @@
+ ### RI 复盘｜经验/根因/改进（3 个主模块技能）
+ 
+ - `engineering/wb-debug-loop` · 1.471.16 · 标签 RI,TI
+-- `meta/ri-retrospective` · 2.74.0 · 标签 RI,EI
++- `meta/ri-retrospective` · 2.75.0 · 标签 RI,EI
+ - `research/citation-fabrication-guard` · 1.1.2 · 标签 RI,KI
+ 
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index 38b88fd..b47cc96 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -198,3 +198,6 @@
+ - ｜2026-12-27｜engineering/ei-reliability v4.0.0（r1653C）｜DST=把时钟/调度/网络/磁盘/RNG 收编进单线程种子化模拟器，同 seed 同 trace 可重放；FoundationDB 从首版前按单线程确定性写库，单进程模拟整集群，真实:模拟≈10:1，夜间数万次、累计约 1 万亿 CPU 时；BUGGIFY 每使用点首次求值整轮一次决定、默认 25%、仅 simulation 生效但编译进生产二进制｜证据：E3 FDB testing + E25 SIGMOD 2023 §4 + E5 BUGGIFY；落 references/r1653C_确定性仿真测试DeterministicSimulationTesting.md §一–二
+ - ｜2026-12-27｜engineering/ei-reliability v4.0.0（r1653C）｜TigerBeetle VOPR 单进程 mock 网络/存储+验线性一致性，3.3s≈39min、1h≈1月、1d≈2年、10 实例 24/7；Antithesis 单核确定性 hypervisor 虚拟时间/IO 可 100% 重放（PMC 约 10^12 条指令误计 1 条），非 sound 且有外部依赖限制；madsim/turmoil 为局部确定性模拟，shuttle 是随机并发调度（pass≠证明）；Stripe Testing 2.0 五步=确定性→机器生成测试→敌对故障注入→性质断言→重放｜证据：E2 + E6/E7 + E10/E12/E14 + E20/E21；落 §三
+ - ｜2026-12-27｜engineering/ei-reliability v4.0.0（r1653C）｜判据=列全非确定性源与 seam→选自研运行时或确定性 hypervisor→CI 记 seed+commit+workload/故障配置→至少底层+高层两层故障注入→oracle（不变量/线性一致性/恢复）→失败 seed 进回归；边界=非 sound、OS/FS 与第三方/性能盲区；反模式=把百万次通过当证明、漏 mock 真实时钟/线程、只注入底层随机故障、seed 不落盘、拿 DST 替代真实压测；触发词=deterministic simulation testing、DST、确定性仿真测试、FoundationDB、BUGGIFY、TigerBeetle、VOPR、Antithesis、deterministic hypervisor、madsim、turmoil、shuttle、seed replay｜证据：同上 + E19；落 §四–五
++- ｜2026-12-27｜engineering/ei-reliability v4.1.0（r1660A）｜Exactly-once 的外部副作用缺陷是跨文件算术：`H=cp+pause+down+restart+δ(down+restart)+max_sΛ_s`（2 项引擎配置+1 项 runbook 假设+1 项作业定义+δ 排空系数+源迟到界），需逐项对比 provider key TTL、去重状态 TTL、事务/投递超时和 client retry window；515 findings 中 245/60/210 分别跨 1/2/3 文件，305 条时长 findings 有 210 条需三份文件，最佳单文件只见 35/305（11.5%）｜证据：EALT1 HTML §III 公式1/表I/表IV；落 references/r1660A_跨文件算术exactly-once违例ReplayHorizon.md §一
++- ｜2026-12-27｜engineering/ei-reliability v4.1.0（r1660A）｜630 条生成流水线（21 mutations×3 seeds，150 negatives）630/630 分类正确 0 FP（含阈值两侧各 30 边界与 60 decoys）；515 findings 中 335 条可生成 witness、335/335 复现预测 observable 但仅 245/335 真双扣（两条规则因反例降级）；16 条真实 Kafka 3.9.0 KRaft+SIGKILL+key 过期 live witness 16/16、never-forget 对照不双扣；故障注入最长 5min 只见 15%、12h 才 100%；broker cap 900,000ms 下 cp60/restart10 时 down>13.8min 无应用层解（SC106）｜证据：EALT1 HTML §IV/VII 表III/V/VII；落 §二–三
++- ｜2026-12-27｜engineering/ei-reliability v4.1.0（r1660A）｜判据=圈出提交协议外副作用→建带来源的事实清单（provider key TTL 必须 manifest 声明，缺失报 SC100 不猜）→算 H 逐项核不等式→witness 同乘压缩因子做 never-forget 对照→只报“按声明数据违反充分条件”，不报已证明 exactly-once；反模式=单文件 review 全过就当正确、重放短停机没双扣当安全、把 SC106 当调大参数、把 86.7% 扫描当 prevalence｜证据：EALT1 HTML §III/§VII-F/§VIII；落 §四–五；触发词：replay horizon、exactly-once violation、idempotency key lifetime、checkpoint interval、transaction.max.timeout.ms、SC106、witness compression、double charge
+diff --git a/module-memory/RI/MEMORY.md b/module-memory/RI/MEMORY.md
+index 63c6541..6fe3dbd 100644
+--- a/module-memory/RI/MEMORY.md
++++ b/module-memory/RI/MEMORY.md
+@@ -312,3 +312,6 @@
+ - ｜2026-12-27｜meta/ri-retrospective v2.74.0（r1655A）｜长程 Agent 失败根因归因是搜索问题：单轮裁判早停；Continual Search 第2–4轮挑战既有结论+查未看证据，Passive Continuation 只复核不扩搜；通用决策树按证据分文件/单项或列表拼五段提示，翻案只能移到有逐字引文支持的更早原因｜证据：arXiv 2609.13463v2 §3.1/B.2 + MegaRCA-Mix 50 trial/286K token；落 §r1655A 独点1
+ - ｜2026-12-27｜meta/ri-retrospective v2.74.0（r1655A）｜MegaRCA-Mix F1 Opus 0.471→0.608（Passive 0.479）、GPT 0.356→0.569；TRAIL Weighted F1 Opus 0.482→0.543；短轨迹反降 AgentRx 0.310→0.241、Who&When 0.516→0.437；self-consistency $6.52 仅 0.430 vs CS $3.43 0.543；推理 effort 无稳定收益，13-gram 去重新增证据才提升｜证据：表2–4/§4.2/§5.3；落 §r1655A 独点2
+ - ｜2026-12-27｜meta/ri-retrospective v2.74.0（r1655A）｜判据=先量日志是否有未读文件/工件；长日志才做2–4轮，后轮须打开未读件或补扫低覆盖区；单项原因翻案须更早+逐字引文；按长度三分位与成本同报；短日志不硬套，模型归因只作候选、人工核到具体步｜证据：§5.2/§6/§7；落 §r1655A 独点3
++- ｜2026-12-27｜meta/ri-retrospective v2.75.0（r1660C）｜复盘教训入记忆三重风险：结果信号不定位决策、LLM 反思会编造、只与父代比会把代码改写本身收益算给教训；DCB 把 lesson 当假设——反事实重仿真恢复快照、同 replicate 随机数比较合法替代动作 `V(s_t,a;r)`（不用 LLM 归因）定位昂贵决策→LLM 编译成可执行补丁（失败标 unexpressible 永不入 prompt）→对“同父代同提示删教训、同种子同随机数”的 lesson-ablated rewrite 做增量对照，组内 BH、单条 Bonferroni｜证据：R2 HTML §1–§3；落 references/r1660C_教训是假设与门控反事实记忆DCB.md §一–二
++- ｜2026-12-27｜meta/ri-retrospective v2.75.0（r1660C）｜528 条 Goofspiel-4/584 条 Liars’ Dice 教训：显著正 44.7%/29.5%，显著负 38.3%/29.6%；五态 committed/contested/neutral/rejected/unexpressible，负例与 contested 作为 warning 重注入；GuanDan A-high straight +46pp（p=.008,N=40）保留、对手 Pair(6) 后 pass 建议 −55pp（p=.008）被拒；Liars’ Dice 最优程序 .6376→.6499（p=2.1e-4）、GuanDan .4913→.5155（p≤.10）、Goofspiel .6381→.6354（p=.320 负向）｜证据：R2 HTML §5.2；落 §三
++- ｜2026-12-27｜meta/ri-retrospective v2.75.0（r1660C）｜判据=每条复盘结论写成可证伪假设+具体决策+可执行改动；反事实或“改哪步哪个选择”定位；与去掉该教训的同流程对照（不是与无教训原版比）同种子同判分器；同批 BH/Bonferroni，不显著标 neutral/contested、反向标 rejected 留警告；记忆只注入带状态与适用条件的正/负/争议项；反模式=反思文本直接入记忆、只收成功、写得出教训当可执行、游戏结果外推全域｜证据：R2 HTML §3/§5；落 §四–五；触发词：A Lesson Is a Hypothesis、Gated Counterfactual Memory、DCB、lesson-ablated control、counterfactual replay、validated negative、contested、unexpressible
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index 9e642c4..e4feab5 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -322,3 +322,6 @@
+ - ｜2026-12-27｜engineering/wb-agent-evaluation v1.287.11（r1654B）｜技能评审「可测/可判分离 + 冻结官方对照 + 噪声自曝」（cinetic_evaluation.md sha 1d174ec23cf0 L13–17/L101–114/L118–125/L175–198/L222–228）：①自检全过≠人更喜欢（a skill can make every film pass its own checks while people still prefer the plain version）；可测项（尺寸/帧率/时长/响度/接缝/stutter）与可判项分开评、分开报；②对照=同 agent 换官方同类技能（the strongest alternative you would actually use），不是无技能；③基线只拍一次冻结、跨轮复用（每轮只重做实验组）；未变基线在 3–5 轮过 42/39/41 项、同片盲评差最多 7 分→兼作裁判噪声计；④四裁判：expectation grader（知阵营、读工程文件，客观项脚本测）+ neutral comparator（盲，创作总监 persona，8 维×1–5=40 分）+ house-style comparator（盲，复述硬禁令+违禁项）+ previous-version comparator（对上一版）；A/B 随机标签、两 comparator 同标签；只看交付物+contact sheet+样本帧+同法 measured stats，不看 code/notes/treatment；⑤如实报：六轮 neutral 胜 7/23、房规 4/4、成本约 3×（95 vs 33 min；626k vs 231k tokens）；局限自曝（LLM 裁判同源盲区 / house-style 非独立证据 / expectations 是上界 / 每 brief 每轮只 1 次）；⑥loop 7 步：写 brief→可核对 expectations 带阈值→跑技能 vs 最强替代→冻结输出→期望评分→盲对→分开 taste 与 craft 只把 craft 转规则再 bump 版本重跑｜与库内 blind comparison 7 文件约 30%、with vs without skill 基线（r1285B-3）约 35%；expectation grader / neutral comparator / house-style / previous-version 全库 0｜证据：cinetic_evaluation.md L13–17/L101–125/L175–198/L222–228；落 §r1654 独点2
+ - ｜2026-12-27｜engineering/wb-agent-evaluation v1.287.11（r1657B）｜提示词/grader 生成改动的行为 canary（mwg_dev-prompt-canary_SKILL.md sha 293ae956cc72 L12–67）：①单测只查 prompt 模板 substring presence，抓不到 LLM 实际生成行为回归；改 dev-prompts / dev / generate-grader / template.grader 四个文件即须跑（L12–14）；②增量重生 ~4min（全量 ~25min/guide）：只删 task.md（8 target ~45s）或只删 grader.ts（每 target ~2–3min），patches/zero-passrate/task.md 一律不动；隔离 worktree add -B exp/canary-eval .worktrees/canary-eval HEAD，绝不改活动 worktree 的 guides/，收尾 worktree remove --force + branch -D（L20–32/L69–73）；③Experiment A 泄漏矩阵 4 guide×2 app：二级 expectation（prefers-reduced-motion）别漏进 task.md、能力边界保留但不得点名 window.Translator、checklist（autofill/srcset/fetchpriority）别漏、不得规定 WebAuthn Signal API 方法名（L44–49）；④Experiment B1 留出第 4 解：校准只证过 3 个 golden（claude/codex/jetski），须对结构不在 3 个 golden 里的第 4 解（未见 helper 名、局部变量+TS 断言/satisfies、跨文件 wrapper、.catch() 代 try/catch）要求 100% 通过（L54–62）；⑤Experiment B2 空洞守卫 canary：验证消除 if (files.length===0){expect(false).toBe(true);return}；有条件的 iframe expectation（codex 解 0 iframe）要省略不可测检查而非写 items.length===0||… 空洞守卫（L64–67；规范 project-evals L110–111）｜判重：dev-prompt-canary / prompt canary / held-out 4th / vacuous guard 全库 0；canary 116 全为安全语境｜证据：mwg_dev-prompt-canary_SKILL.md sha 293ae956cc72 L12–67、mwg_project-evals_SKILL.md sha d2bf2a4a876b L110–111；落 §r1657 独点B
+ - ｜2026-12-27｜engineering/wb-artifact-verification v2.607.4（r1657C）｜grader 改动的历史评测回放 triage（mwg_grader-replay_SKILL.md sha bc435e1d1f54 L14–75）：①golden 校准只测 3 个锁定解 + zero-passrate.patch（几乎为空=未动的起始 app）；历史 eval 有大量不完美真实解能暴露错假设/parser 边界/假通过（L14）；today's grader 跑 yesterday's saved output，失配是待分诊信号不是自动通过/失败门（L16）；②两条禁忌：验证时绝不不带 --test-grader 跑 gd dev（写模式会覆盖手改的 grader.ts，L26）；绝不在 job 文件夹跑 grade.mjs（硬编码原 runner home、旧 runPlaywright 签名、覆盖保存的 *_results.json 基线，L59）；gcloud rsync 排除 .zip/.png；replay.ts 默认只跑与 origin/main 有改动的 grader，改 fixture/run-grader/parser 要 --all --concurrency 6（L28–56）；③Gen2：eval 先打 zero-passrate.patch，agent.patch 叠在 base-apps/<app>+zero-passrate.patch 上，runPlaywright 在 throwaway workspace 叠两补丁，套不上→PatchApplyError 报 PATCH_CONFLICT（L61）；④五类 triage（L63–73）：真回归必修 / 有意修 grader（pass→fail 收紧假过、fail→pass 修过严，都须在 agent.patch 证实；被拒写法不合 guide 时绝不投机放宽）/ timeout 抖动（timedOut 往返→降 --concurrency 重跑）/ 标题结构漂移（git log -p -n 3 -- <grader>）/ base-app 漂移 PATCH_CONFLICT（换更新 nightly，不是 grader bug）；⑤改完重跑 --test-grader + replay.ts，收尾 pnpm run preflight（L75）｜判重：grader-replay / zero-passrate / golden solution / PATCH_CONFLICT 全库 0；相邻 r1654B 盲评冻结对照不同（对照是官方同类技能，非历史解回放）｜证据：mwg_grader-replay_SKILL.md sha bc435e1d1f54 L14–75；落 §r1657 独点C
++- ｜2026-12-27｜engineering/vi-fact-verification v1.92.0（r1660B）｜引用质量拆三维：链接可达（HTTP 200 确定性，gold 98.4%）、来源相关（LLM，79.3%）、事实支持（LLM，18.4%）；Deep-Research Citation Benchmark 624 条 attribution-citation pair（25 主题、约 60% 经 19 策略对抗编辑），8 个 LLM judge×3 族评 1,248 个 rubric decisions，378 条分歧人工裁决｜证据：V1 abs+V2 HTML §3；落 references/r1660B_引用验证裁判方向性偏差与校准.md §一
++- ｜2026-12-27｜engineering/vi-fact-verification v1.92.0（r1660B）｜GPT-5-mini 来源相关 F1 0.908 [.89,.93]（κ=.636，第三便宜）vs Sonnet 4.6 0.700；事实支持 8 个 judge CI 全重叠 0.649–0.750（Opus 4.6 点估计 .750 不可区分）；成本跨 49× 不预测准确率；来源相关全员过严（预测 pass rate 42.9–72.0% 低于 gold 79.3%），事实支持以漏判为主（FNR .183 GPT-5.4-mini 到 .470 GPT-OSS-120B；对抗编辑检出约 86%–近 100%）；378 难例全部相关退化（GPT-5-mini .908→.832、Sonnet .700→.420），事实支持改 GPT-5.4-mini .780 领先｜证据：V2 HTML §4.2/§5.1–5.2；落 §二–三
++- ｜2026-12-27｜engineering/vi-fact-verification v1.92.0（r1660B）｜判据=按 rubric 维分别人工复核，逐 judge 报 F1、κ、predicted pass rate−gold drift、FPR、FNR；不同维可配不同 judge，CI 重叠不排名；事实支持优先看 FNR 与难例，不拿抓编造高当校准好；反模式=按总 F1 单模型选、把贵当强、拿 18.4% 当自然先验、只测干净样本｜证据：V2 HTML §4.3/§5.1–5.3；落 §四–五；触发词：citation verifier、source attribution、pass-rate drift、directional bias、FNR、FPR、factual support、rubric judge
+-- 
+2.34.1
+

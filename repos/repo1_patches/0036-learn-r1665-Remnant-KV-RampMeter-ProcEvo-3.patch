@@ -1,0 +1,670 @@
+From bdfed7150cacf1b0d739e6f5d06f82bc9b25439e Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Mon, 28 Dec 2026 03:01:54 +0800
+Subject: [PATCH 36/46] =?UTF-8?q?learn(r1665):=20=E5=88=A0=E9=99=A4?=
+ =?UTF-8?q?=E6=AE=8B=E4=BD=99Remnant=E4=B8=8EKV=E4=BA=9A=E7=A8=B3=E6=80=81?=
+ =?UTF-8?q?RampMeter=E4=B8=8EProcEvo=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  12 +-
+ .../2026-12_p5.md"                            |   8 ++
+ agent/agent-guild/SKILL.md                    |  12 +-
+ .../agent-guild/references/knowledge-base.md  |   2 +
+ ...257\274\345\275\222\345\233\240ProcEvo.md" |  52 ++++++++
+ defaults/ci-context/SKILL.md                  |  12 +-
+ .../ci-context/references/knowledge-base.md   |   2 +
+ ...0\263\346\200\201\344\270\216RampMeter.md" |  42 ++++++
+ ...257\274\345\275\222\345\233\240ProcEvo.md" | 123 ++++++++++++++++++
+ meta/mi-memory/SKILL.md                       |  12 +-
+ meta/mi-memory/references/knowledge-base.md   |   2 +
+ ...275\231\345\210\206\350\247\243Remnant.md" |  41 ++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/CI/MEMORY.md                    |   3 +
+ module-memory/MI/MEMORY.md                    |   3 +
+ module-memory/OI/MEMORY.md                    |   3 +
+ 17 files changed, 311 insertions(+), 30 deletions(-)
+ create mode 100644 "agent/agent-guild/references/r1665C_\350\277\207\347\250\213\345\274\225\345\257\274\345\275\222\345\233\240ProcEvo.md"
+ create mode 100644 "defaults/ci-context/references/r1665B_KV\345\256\271\351\207\217\351\251\261\345\212\250\344\272\232\347\250\263\346\200\201\344\270\216RampMeter.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1665_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_\345\210\240\351\231\244\350\257\267\346\261\202\346\256\213\344\275\231\345\210\206\350\247\243Remnant\344\270\216KV\345\256\271\351\207\217\351\251\261\345\212\250\344\272\232\347\250\263\346\200\201RampMeter\344\270\216\350\277\207\347\250\213\345\274\225\345\257\274\345\275\222\345\233\240ProcEvo.md"
+ create mode 100644 "meta/mi-memory/references/r1665A_\345\210\240\351\231\244\350\257\267\346\261\202\346\256\213\344\275\231\345\210\206\350\247\243Remnant.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 446b8c0..7509d79 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -115,11 +115,11 @@
+ ## 附 C · 全量技能版本表（口径=各 SKILL.md frontmatter · 与 00_总目录 §4 同步，共 126 条 · 2026-12-24 对账）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.20 | `agent/agent-guild/SKILL.md` |
++| 1.215.21 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.34.0 | `defaults/ci-context/SKILL.md` |
++| 2.35.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -162,7 +162,7 @@
+ | 1.63.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.22.0 | `meta/mi-memory/SKILL.md` |
++| 1.23.0 | `meta/mi-memory/SKILL.md` |
+ | 1.85.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 8a57f7a..81c8ea2 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -47,11 +47,11 @@
+ 
+ | 类别 | 数量 | 说明 | 技能（路径 · 版本） |
+ | --- | --- | --- | --- |
+-| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.20 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+-| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.34.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
++| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.21 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
++| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.35.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+ | `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.2.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.30.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.93.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.48.0 · `meta/di-decision-tradeoff` 1.63.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.22.0 · `meta/pdi-forecasting` 1.85.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.76.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.32.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.48.0 · `meta/di-decision-tradeoff` 1.63.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.23.0 · `meta/pdi-forecasting` 1.85.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.76.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.32.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.8 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -75,11 +75,11 @@
+ ## 4. 当前技能清单（126 条，版本按各 SKILL.md frontmatter 实测 · 2026-12-24 复核）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.20 | `agent/agent-guild/SKILL.md` |
++| 1.215.21 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.34.0 | `defaults/ci-context/SKILL.md` |
++| 2.35.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -122,7 +122,7 @@
+ | 1.63.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.22.0 | `meta/mi-memory/SKILL.md` |
++| 1.23.0 | `meta/mi-memory/SKILL.md` |
+ | 1.85.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 6b8063b..d31a2f4 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -223,3 +223,11 @@
+ - 3 个新真独点（双键全库 0 命中）：①（EI）幂等不是恢复：动作账本（durable reservation/completion）+ target-side oracle 对账 + evidence sealing；7,513 trials/平台，B3 重复 0/200 vs 简单基线 117/200，A1 孤儿 170/170 vs 0/170、恢复 200/300 vs 300/300，A2 关对账 100/100 ambiguous，A3 封存检出 89/89 vs 0/89，吞吐 1/7、evidence-write 每平台 75/100 unresolved；②（VI）RhetoriFact：2,445 WiCE 四元组、8 模型/280,000+ 双向比较，oracle evidence 把 falsehood 胜率 8.7–28.6% 压到 ≤0.4%，但同证据 identical pair 22.2–94.7% 不判 tie（去位置翻转 11.4–77.8%）、修辞 true claim 赢 54.6–85.3%，claim-scoped/CoT 仅模型特定；③（RI）Forth-and-Back：成功轨迹滑动窗口长技能→失败从末步逆向回推语义失败状态定位最早错误→修 defective skill/加 misuse 经验；WebArena +5.6/+4.9pp（最高 +10.3pp）、AppWorld Test-Challenge +12.0/+7.9pp，backward 比 Binary Search +3.7/+1.4pp，All-at-once 更差。
+ - 落盘：`engineering/ei-reliability` 4.1.0→**4.2.0**、`engineering/vi-fact-verification` 1.92.0→**1.93.0**、`meta/ri-retrospective` 2.75.0→**2.76.0**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`Idempotency Is Not Recovery`/`2611.23353`/`orphaned effects`/`evidence sealing`、`RhetoriFact`/`2612.20370`/`equivalence recognition`/`rhetorical invariance`、`Forth-and-Back`/`2612.12383`/`back-propagated failure attribution`/`backward stepwise tracing` 全库 0；初选 `Self-Induced Livelock`（2612.29384，已由 r1436B-1 覆盖）与 `Retry, Repeat or Quit`（2612.08648，已由 r1456C-3 覆盖）判重淘汰；备选 `From Judge Scores to Assurance Evidence`（2612.25066）、`Same Question, Different Fault`（2612.30344）保留证据未采用；相邻分工：r1660A/B/C、r1655A、r1645C、r1646B、r1663。
++
++## 2026-12-28 r1665 13模块实拉学习轮：删除请求残余分解 Remnant / KV容量驱动亚稳态 RampMeter / 过程引导归因 ProcEvo（豆包）
++
++- 轮转：写前 HEAD `4b64068`（r1664，EI/VI/RI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，本地 ahead 36 / behind 8）分叉失败，未 reset/merge；13 模块固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除），顺延取 **MI / CI / OI**。
++- 实拉：网页/PDF 9 条（200×9；最终 MI/CI/OI 各 abs/html/pdf 3 条）+ GitHub 仓库页/README 20 条（200×20，10 仓）+ GitHub Search 18 次（200×15 + 403×3 次级限流，主批次限流后冷却补搜 6 组；含精确与宽泛同类）；证据 `r1665_sources/`。
++- 3 个新真独点（双键全库 0 命中）：①（MI）Remnant 删除请求残余三账 Δcopy/Δlin/Δinf：200 用户×2 请求/2,800 store，πraw 100%，完整级联无独立支持 0/67 城、0/99 宠物（Δcopy=100 点），但有 1/2 个相关条目时 66/67（98.5%）、66/66（100%）、复述宠物 101/101（Δinf≈98.5 点）；缺 30% lineage 边 stale copy 62.7%/59.6%、Δlin 55.2/44.4 点；重算写回 2/67（3.0%）/25/66（37.9%）/101/101；逐项审计只降复述宠物 100→64.4%；②（CI）RampMeter：C(λ)=kα/β·ρ/(1−ρ)，32K 下 Llama-70B ρ≈0.65、Qwen3 0.43–0.55 撞容量墙，SLO 在均值 KV 占用 29–36% 就崩；agentic 爆发后 goodput 归零、前缀命中 90%→近 0、重算占 prefill 87–92%/GPU busy 67–77%；S(t) 期望未来需求预警全部 60/466 collapses，首调准入使 SLO 64–70% 并恢复、160 runs 仅 1 次 collapse；③（OI）ProcEvo：transition 级 state progress（历史最佳 q*）+ checklist 成熟度证据（禁自证）双信号 PPO；MMLU-Pro/GSM-Hard/GPQA Main 80.29/77.20/60.80，平均 72.76 vs 67.47/66.36（+5.3pp）；GSM 消融 full 77.20、去 state 71.80、去 checklist 70.40、双去 68.60；13.9%/10.8% verified credit 交叉，49.4% 失败含 verified progress、36.8% 成功含 regression，suppression 86.5% self-certification。
++- 落盘：`meta/mi-memory` 1.22.0→**1.23.0**、`defaults/ci-context` 2.34.0→**2.35.0**、`agent/agent-guild` 1.215.20→**1.215.21**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`2612.41075`/`Decomposing the Residue of Deletion Requests`/`copy residue`、`2612.38927`/`KV Capacity Driven Metastability`/`RampMeter`、`2612.36225`/`ProcEvo`/`process-guided attribution` 全库 0；候选 2612.22220 Endless-Harness、2612.15367 CATCH、2612.28907 DiffContext 已有旧覆盖未采用；相邻分工：r1648C/r1661A、r846A/r1655B/r1661B、r1655C/r1661C。
+diff --git a/agent/agent-guild/SKILL.md b/agent/agent-guild/SKILL.md
+index 016f2d7..e55434c 100644
+--- a/agent/agent-guild/SKILL.md
++++ b/agent/agent-guild/SKILL.md
+@@ -3,7 +3,7 @@ name: agent-guild
+ description: 管理本机多 AI 共享身份、规则、长期记忆与跨成员交接（纯本地 Markdown/JSON）。适用：用户问「我是谁/记得吗/上次聊到哪/帮我记住」，或执行跨 agent 交接、收件箱读写与归档。不适用：单技能写法体检（转 wb-skill-authoring）或记忆容量压缩治理（转 mi-memory）。
+ slug: agent-guild
+ protocol_version: "1.153.0"
+-version: 1.215.20
++version: 1.215.21
+ license: MIT
+ homepage: https://github.com/dqsjqian/agent-guild
+ repository: https://github.com/dqsjqian/agent-guild
+@@ -83,12 +83,10 @@ the CLI only adds atomicity and an audit trail.
+ 
+ <!-- 2026-10-03 r396B 下沉：Capability 1–4（读共享上下文/更新焦点/收件箱/每日日志）→ references/knowledge-base.md §Capability 1-4 -->
+ ## Failure modes
+-
+ - Some files missing → read what exists, note the rest, don't block.
+ - `registry.json` not writable → log the issue, proceed read-only.
+ - Inbox file in an unexpected format → read anyway, reply with a structured request for clarity.
+ ## Spec
+-
+ - Manifest: `manifest.json`
+ - Onboarding (one-time): `docs/ONBOARDING.md`
+ - Conventions: `docs/CONVENTIONS.md`
+@@ -96,10 +94,8 @@ the CLI only adds atomicity and an audit trail.
+ - Repository: https://github.com/dqsjqian/agent-guild
+ - License: MIT
+ ## Agent 自主权分三档：只读免审，gated 需审，Auto≠沙箱
+-
+ > 原文已下沉 `references/knowledge-base.md §r395-ag`（保持原文零删减）。
+ ## Skill Evaluation（技能评估/淘汰/优化 · 学习闭环的一部分）
+-
+ 用户要求「Skill Evaluation 的 skill 学习必须做」。本学习技能除从外部信源学习外，也承担**内部技能库的健康审计**：
+ 
+ - **审计脚本**：`D:\腾讯AI\yt\scripts\skill_eval.py`（托管 python 运行），扫描 `D:\腾讯AI\skills` 全部 SKILL.md，产出 `D:\腾讯AI\yt\outputs\skill-eval\<日期>_eval.md`（技能总数、机检异常、重叠候选 Jaccard≥0.3）。
+@@ -125,7 +121,6 @@ the CLI only adds atomicity and an audit trail.
+ <!-- 2026-10-05 r420C 下沉：说过 ≠ 记着（发消息不入队）一节 → references/knowledge-base.md §r420-ag-C -->
+ 
+ ## r1207B · 多 Agent 通信审计：终局准确率会把“纠正”和“污染”合并成一个数
+-
+ 来源：arXiv `2610.01042`《Beyond Final Accuracy: Auditing Communication in LLM Multi-Agent Systems》（2026-10 一手实拉摘要与正文，`https://arxiv.org/abs/2610.01042` / `https://arxiv.org/pdf/2610.01042`）；逐串命中 `Final accuracy further merges corrected errors and corrupted answers into a single outcome, obscuring how communication changes decisions` / `Independent--Communicate--Revise (ICR)` / `fixes initial reasoning trajectories, measures correction and preservation conditional on both agents' initial correctness, and uses a no-message revision control to quantify gains beyond additional reasoning` / `similar aggregate accuracy can conceal substantially different revision behaviors` / `full reasoning increases correction while reducing preservation on all four benchmarks` / `richer messages amplify beneficial and harmful influence alike` / `structured verification policy shifts every channel toward greater preservation and lower correction`
+ 
+ - **★只看终局分数，分不清通信是“纠错”还是“带偏”**：准确率把“本来错、被对方改对”和“本来对、被对方改错”加成一个数。→ 判据：**通信效果必须条件化在双方初始对错上分别计数**，否则“准确率涨了”可能只是错得更多也改得更多。
+@@ -498,3 +493,8 @@ the CLI only adds atomicity and an audit trail.
+ - 独点2：卡片/自由文本后悔 CI 全含 0，卡片主要提升负担语言一致性（Mini 20→99%、Qwen3.5-27B 58→95%）；λ=10 时 4/5 网格仍显著、λ=100 只剩 Flash；可见标签提高完成 2.58→3.36、消息 174.9→58.9、复合分 0.401→0.595，但 regret 28.7 vs 13.8（λ≈19.1 交叉）。
+ - 独点3：定性≠隐私：四档卡降私有细节字面 5.9%→1.5% 却把数字成本字面 2.2%→33.3%，信念移动 45.8→158.5 slot；Recipient-Masked 压到 +10.7 且 regret 41.3→17.2；判据＝binary feasibility→加四档固定卡+指引→只给必要收件人可见或掩码→同时报完成数/λ惩罚/字面曝光/信念推断；不提供正式隐私保证，仅 CalBench。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2612.21786v1；https://arxiv.org/html/2612.21786v1；https://arxiv.org/pdf/2612.21786v1；https://github.com/li-aolong/agent-privacy-disclosure；https://github.com/abangkis/goblin-crew；https://github.com/abangkis/goblin-mini；https://github.com/wongqihan/ai-behavioral-experiments ｜ 判重双键 0；提升层：工作流/可复用 Skill/工具；触发词：qualitative burden、Guided Cost Card、Feasibility-Only、completed-meeting regret、recipient-masked、CalBench。
++## r1665C · ProcEvo：过程引导的 agent 转移级归因，状态进展 + checklist 证据双信号（OI · 2026-12-28 实拉，3 论文端点 + 3 仓库；全文 `references/r1665C_过程引导归因ProcEvo.md`）
++- 独点1：ProcEvo 把每次 agent 调用当 transition (s_t,a_t,s_{t+1})，用两互补过程信号给 credit：冻结 reward model 的 state progress（q_t 差 + 历史最佳 q* 区分恢复/超越）与 checklist verification（外部 LLM 抽证据→确定性 reducer 累计 TENTATIVE/SUPPORTED/VERIFIED，不许自证；Φ_t 增量 g_t 只对净增给正 credit），再与 terminal outcome 一起经 PPO 更新 orchestrator。
++- 独点2：MMLU-Pro/GSM-Hard/GPQA Main 五跑均 GPT-4.1-mini agents：80.29/77.20/60.80，平均 72.76 vs AOrchestra 67.47、Puppeteer 66.36（+5.3pp；GSM +6.6、GPQA +4.0；MMLU 对 Puppeteer/Self-Refine 不显著）；GSM 消融 full 77.20、去 state 71.80、去 checklist 70.40、两者去 68.60；去 gate 72.67；证据抽取换 GPT-4.1-mini 75.67。
++- 独点3：3,723 个 transition 中，正向 state progress 1,260 个仅 175（13.9%）拿到 verified credit，非正向 2,463 个中 267（10.8%）仍拿到；49.4% 失败轨迹含 verified local progress、36.8% 成功轨迹含 semantic regression；4,543 个 suppression 86.5% 是 self-certification；判据＝按 transition 归因且状态进展不超历史最佳；证据必须来自可信工具/后续独立支持，终局对错单独记；边界=推理基准、固定 agent 池、≤3 active/≤6 步、5 runs，未证长程/高 stakes。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.36225v1；https://arxiv.org/html/2612.36225v1；https://arxiv.org/pdf/2612.36225v1；https://github.com/LI-MAX72/ProcEvo；https://github.com/iii-experimental/agentos；https://github.com/venkatapgummadi/agentflow ｜ 判重双键 `2612.36225`/`ProcEvo` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：ProcEvo、process-guided attribution、Verified Progress Credit、checklist verification、state progress、process supervision、self-evolving multi-agent orchestration、transition-level credit、self-certification。
+diff --git a/agent/agent-guild/references/knowledge-base.md b/agent/agent-guild/references/knowledge-base.md
+index ca92ba5..6c43953 100644
+--- a/agent/agent-guild/references/knowledge-base.md
++++ b/agent/agent-guild/references/knowledge-base.md
+@@ -20,3 +20,5 @@
+ 
+ ## 直接参考文件（2026-12-27 起）
+ - r1661C · 多智能体协作的定性负担披露：CalBench 四档成本卡、完成惩罚与曝光悖论（正文见 `references/r1661C_多智能体定性负担披露与成本协调.md`）
++
++## r1665C · ProcEvo：过程引导的 agent 转移级归因，状态进展 + checklist 证据双信号（正文见 `references/r1665C_过程引导归因ProcEvo.md`；零丢失，保留路由不掉链）
+diff --git "a/agent/agent-guild/references/r1665C_\350\277\207\347\250\213\345\274\225\345\257\274\345\275\222\345\233\240ProcEvo.md" "b/agent/agent-guild/references/r1665C_\350\277\207\347\250\213\345\274\225\345\257\274\345\275\222\345\233\240ProcEvo.md"
+new file mode 100644
+index 0000000..62ea5e4
+--- /dev/null
++++ "b/agent/agent-guild/references/r1665C_\350\277\207\347\250\213\345\274\225\345\257\274\345\275\222\345\233\240ProcEvo.md"
+@@ -0,0 +1,52 @@
++# r1665C · 过程引导的 agent 转移级归因 ProcEvo：状态进展 + checklist 证据双信号（OI · 2026-12-28 实拉）
++
++> 定位：自演化多 agent 编排的信用分配。只给轨迹一个终局成败信号，分不清 6 个 agent 调用里哪一步是有效进展；只看“状态变了”又会把重复表述/无证据猜测当进展。ProcEvo 把每次 agent 调用当 transition，合起来自 **state progress** 与 **checklist verification** 两种过程证据，再与 terminal outcome 一起用 PPO 更新 orchestrator。
++> 相邻分工：`r1655C` 管子 Agent 主动反馈/POrchestra 与 OPOD 自教师；`r1661C` 管多 agent 私有负担披露；本条专管**转移级过程监督与自演化编排策略优化**。
++
++## 一、机制（PDF §3）
++
++- 编排形式：任务 `x`，状态 `s_t` = 任务规格 + 累积执行上下文；learnable orchestrator `πθ` 选 agent `a_t ∼ πθ(a|s_t)`，agent 产出写入上下文形成 `s_t→s_{t+1}`；一条轨迹 `τ=(s0,a0,s1,…,sT)+终局结果`。实验 agent pool 有 14 个角色（File/Arxiv/Bing/Website/Terminator/Python/Planner/Reasoning/Critic/Reflect/Question/Summarizer/Concluder/Modifier），**每个时刻最多 active 3 个，轨迹最多 6 个 transition**；PPO 每任务采样 4 条候选轨迹，所有可执行 agent 共用 GPT-4.1-mini backbone。
++- **State progress**：冻结的 pretrained reward model 给每个 state 打归一化质量分 `q_t`；`Δ_raw = q_{t+1}−q_t`，先去一个小 deadband 得 `Δ_t`。仅看相邻差会把“退步后恢复”当进步，所以用历史最佳 `q*≤t=max_{0≤j≤t} q_j`：
++  `p_t = [Δ_t]_+ − α[−Δ_t]_+ + β[q_{t+1}−q*≤t−δ]_+`。
++  最后一项只奖励超过此前最佳状态的部分；α=0.20、β=0.06、δ=0.02（附录配置）。
++- **Checklist verification**：执行前用任务规格实例化固定 checklist `C={(c_i,w_i)}`（覆盖任务完成、约束、答案支持、输出格式；不使用 gold answer 或未来轨迹）。外部 LLM（DeepSeek-V3.2）从 transition 抽结构化证据（新 claim、答案变更、支持信息），确定性 reducer 维护每个 requirement 的成熟度 `TENTATIVE/SUPPORTED/VERIFIED`。新断言不能靠重复或自证变 VERIFIED，必须有可信工具结果或后续独立支持；冲突/失效证据可让成熟度下降。`Φ_t=Σ w_i m_i,t`，`g_t=[Φ_{t+1}−Φ_t]_+` 只给净增正 credit；任务答案项不计 process credit（由 terminal supervision 评）。
++- **优化**：`r_t=r_t^out+λ_v g̃_t`（g̃ 经 trajectory budget 校准）；PPO advantage `A_t=N(A_t^GAE)+λ_p N(p̃_t)`，其中 p̃ 经 trajectory-relative positive gate 标定后保留符号。PPO 只更新 orchestrator，state-quality evaluator、evidence extractor、deterministic reducer 全部冻结；使用 GAE、PPO clip 0.20、γ=0.99、GAE λ=0.95 等（附录 Table 7）。
++- 设计动机：state progress 反映“解的质量是否变好”但可能奖励无根据的表态；checklist verification 反映“是否有任务相关证据”但可能漏掉证据未成熟前的有用中间进展（例如先给候选答案、后一步才补验算）。
++
++## 二、主结果与消融（PDF §4）
++
++- 三个推理基准，GPT-4.1-mini 执行 agents，同实例同评分，五次独立运行（均值 ± 标准差）：
++  - MMLU-Pro：ProcEvo **80.29 ± 1.57**，Self-Refine 79.43，Puppeteer 78.29，AOrchestra 78.00；对 AOrchestra 及若干基线显著，但对 Puppeteer/Self-Refine 差异未显著。
++  - GSM-Hard：ProcEvo **77.20 ± 0.84**，AOrchestra 70.60，EvoAgent 66.60，Puppeteer 64.00（相对 Puppeteer +13.20 点、AOrchestra +6.60 点）。
++  - GPQA Main：ProcEvo **60.80 ± 0.84**，Puppeteer 56.80，AOrchestra 53.80（相对 Puppeteer +4.00 点、AOrchestra +7.00 点）。
++  - 三基准平均：**72.76** vs AOrchestra 67.47、Puppeteer 66.36、Self-Refine 64.21、Single Agent 62.90（+9.86 vs 单 agent，+5.29 vs 最强基线均值）。GSM-Hard 与 GPQA Main 上对全部基线 p<0.05（两侧 Welch t 检验）。
++- GSM-Hard 2×2 消融：full **77.20±0.84**；去 state progress **71.80±3.90**；去 checklist verification **70.40±2.07**；两者都去 **68.60±0.55**（均显著差于 full，p<0.05）。说明两信号互补，且双开比双关高 8.6 点。
++- 两个附加设计消融：去掉 trajectory-level positive gate，GSM 准确率 **72.67**（−4.53 点）；把 checklist 证据抽取器从 DeepSeek-V3.2 换成 GPT-4.1-mini，准确率 **75.67±2.08**（−1.53 点，但仍比 only-terminal 的 68.60 高 7.07 点）。
++
++## 三、过程级证据（PDF §4.4–4.5）
++
++- 分析一次完整运行记录的 **3,723 个 agent transitions**：有正 state progress 的 1,260 个中仅 175 个（**13.9%**）拿到 verified credit；其余 2,463 个非正进展中仍有 **267 个（10.8%）** 拿到 verified credit（例如后一个 agent 提供独立验算支持前一个候选答案）。说明两信号不等价，只用 state progress 阈值会漏掉 10.8% 的有效证据步骤。
++- 终局标签掩盖异质过程：**49.4%** 的失败轨迹含 verified local progress；**36.8%** 的成功轨迹含 semantic regression（如推翻已建立证据/降低候选答案）。
++- 4,543 个 suppression（已有表面进展但被 checklist 拒绝给 credit）事件中 **86.5% 是 self-certification**；759 个 credit-producing 事件中 48.6% 来自 later novel support、36.4% 来自 trusted external-tool results、8.4% 来自多个独立来源、6.6% 来自 later independent check。
++- 外部语义审计（Claude Sonnet 5.5，不看两项分数）：从 52 道 GSM-Hard 题抽 80 个 transition，四组各 20 个。无 checklist credit 时，state progress 正的组评审判 13/20 改善、非正组 4/20；state progress 非正但 checklist 给 credit 的组，15/20 提供了 task requirement 的新支持 vs 无 credit 的 4/20；两组有 checklist credit 合计 29/40（72.5%）找到支持证据。仅为平衡抽样，不代表全量比例。
++
++## 四、判据与工作流（可复用）
++
++1. 不要只给整条多 agent 轨迹打一个 final 分：记录每个 transition `(s_t,a_t,s_{t+1})`、每步中间状态、tool 结果、候选答案、证据来源，逐 transition 给过程 credit；同时在训练/评估日志保留 terminal outcome。
++2. state progress 用**历史最佳差**，不只用相邻差：先扣 deadband，奖励 `max(0, Δ)`、惩罚退化，并只对超越过去最佳的部分加 bonus；否则模型会学会“先退步再恢复”刷分。
++3. checklist 由 task spec 实例化（至少含完成、约束、答案支持、格式 4 类），外部 LLM 只负责抽证据，**成熟度由确定性 reducer 记**；同一 transition 自述/重复不能自证，必须依赖可信工具结果或后续独立步骤；冲突证据要能降级；终局答案项不参与过程 credit。
++4. 两信号互补使用：state progress 做较密但带噪的辅助 advantage（trajectory-calibrated/gated）；checklist 增量做稀疏但可审计的 step reward；不要把 checklist 单纯退化成 LLM judge threshold。
++5. 报告方法效果时同时报告：per-transition 验证率、suppression 中 self-certification 比例、失败轨迹含 verified progress 的比例、成功轨迹含 regression 的比例、两信号各自消融；并做至少一次外部独立语义审计（不看原评分）。
++6. 工程上冻结 evaluator、reward model 与 reducer，只训练 orchestrator；保留 agent pool 角色与工具输出；现成实现见 `LI-MAX72/ProcEvo`（配置、prompts、quickstart、PPO 训练与 benchmark 运行脚本）。
++
++## 五、边界与反模式
++
++- 验证范围：MMLU-Pro / GSM-Hard / GPQA Main 三个推理基准；执行 agents 全部 GPT-4.1-mini；证据抽取 DeepSeek-V3.2；state 质量模型 Skywork-Reward-V2-Qwen3-8B；5 次独立运行；每时刻最多 3 active agents、轨迹最多 6 transitions；不是长程 Web/OS agent，也不是生产或高风险部署安全验证（作者明确未来工作才扩到 long-horizon agentic settings）。
++- MMLU-Pro 上相对 Puppeteer/Self-Refine 的提升不显著；外部语义审计只覆盖 80 个平衡抽样 transition；无逐步 ground truth 的精确 credit 标签，只以终局 success 与过程描述代理。论文为 ICLR 2027 发表版（PDF 页眉与官方 README 标注），代码已公开。
++- 反模式：用 final outcome 给每一步平均分摊；把“状态有变化”或重复表述当进展；让执行答案的同一段上下文自证；只用单个 LLM judge 阈值、不建 checklist 成熟度；忽略 self-certification suppression；训练时把 evaluator/reducer 也更新；只看 benchmark 均值不报 MMLU 不显著与消融。
++
++## 六、来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1665_sources/`）
++
++- OI_abs（42,393 B，`d383c07ca478`）：Mingyu Li, Zhi Zheng, Hongzuo Shi, Xiaoguang Wu, Hui Xiong，*ProcEvo: Self-Evolving Multi-Agent Orchestration via Process-Guided Attribution*，arXiv:2612.36225v1（2026-12-22；cs.AI；ICLR 2027）：https://arxiv.org/abs/2612.36225v1 。OI_html（325,901 B，`d066d16009aa`）https://arxiv.org/html/2612.36225v1 ；OI_pdf（791,654 B，`bf1e07f61d93`）https://arxiv.org/pdf/2612.36225v1 。
++- GitHub 官方：`LI-MAX72/ProcEvo`（页面 242,371 B `4dc222817133`；README 3,623 B `5f946ec28545`；含 `config/`、`personas/`、`prompts/`、quickstart 与 benchmark 入口；README 标注 accepted at ICLR 2027）。精确搜索 `ProcEvo` total=3（官方 + 2 个无关同名）；`self-evolving multi-agent orchestration` total=42；`adaptive multi-agent orchestration LLM` total=70。实拉邻近：`iii-experimental/agentos`（65 个窄 worker 的 agent OS，不是过程信用分配）、`venkatapgummadi/agentflow`（企业 API workflow 编排，无 transition-level process credit）。
++- 判重：`2612.36225` / `ProcEvo` / `process-guided attribution` / `Verified Progress Credit` / `checklist verification` / `process-supervision` / `state progress` / `quality-aware stopping` 全库 0 命中；与 r1655C（POrchestra/OPOD）、r1661C（定性负担披露）分工不同。提升层：工作流（多 agent 训练/评估的转移级过程归因）/ 可复用 Skill（checklist+历史最佳 state progress 模板）/ 工具（ProcEvo 官方实现）。触发词：ProcEvo、process-guided attribution、Verified Progress Credit、checklist verification、state progress、process supervision、self-evolving multi-agent orchestration、transition-level credit、self-certification、suppression event。
+\ No newline at end of file
+diff --git a/defaults/ci-context/SKILL.md b/defaults/ci-context/SKILL.md
+index d74f46b..40dd90b 100644
+--- a/defaults/ci-context/SKILL.md
++++ b/defaults/ci-context/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ci-context
+ description: 管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。
+-version: 2.34.0
++version: 2.35.0
+ module: CI
+ modules: CI
+ ---
+@@ -62,7 +62,6 @@ modules: CI
+ - 来源：arXiv:2004.05150(Longformer)+arXiv:2007.14062(BigBird)一手；腾讯新闻/网易/澎湃/百度百科逐字。判重：SKILL/MM/CO 全库 0 命中，四态=增。
+ 
+ ## r1399C-3 · 成本测量三档：本地估算 → 观测回灌校准 → 真测，且三者并列不互相替代（来源：同上 `technical-design.md`，SHA `73495568`，2026-12-17 r1399C 实拉；逐串命中 `estimated-static` / `estimated-static-policy-aware` / `users can pass one or more --observed-usage files ... the result stores an observedUsage summary with averages, min/max values, cached tokens, and estimate drift` / `benchmark <path> --dry-run previews the exact Requests API payload shape before any network call` / `records measured results beside static estimates instead of replacing them` / `measured mode: explicit opt-in, requires API credentials and a harness config`）
+-
+ - **★三档按"证据强度"排，不是按版本排**：① `estimated-static`（本地按文件内容算，确定性、零网络）；② `observed-usage`（把真实会话/接口的 usage 文件喂回分析，产出均值/极值/缓存命中/**估算漂移**）；③ `measured`（显式 opt-in、要凭据与配置的真跑）。→ 判据：先估算→再拿真实数据校准→最后才真测；跳档＝先花钱后算账。
+ - **★真测前必须 `--dry-run` 打出完整请求体**：把"将要发什么"先看一眼，再决定发不发。→ 判据：任何要花钱/花额度的调用都先 dry-run；看不到请求体就不许发。
+ - **★真测结果与估算并列，不覆盖**：`budgets.method` 标 `estimated-static` 或 `measured`，原始 usage 落 `artifacts[]`，两边**并排展示**。→ 判据：覆盖估算就再也看不出"估算偏了多少"，校准能力随之消失。
+@@ -71,7 +70,6 @@ modules: CI
+ - **提升层**：工作流（测量证据分档）／工具（dry-run 与 usage 回灌）。
+ 
+ ## §r1403B-1 · 修剪后的"投影视图"要可重放，不是重算（来源：https://docs.openclaw.ai/concepts/session-pruning.md，11,278B，2026-12-17 r1403B 实拉；逐串命中 `openclaw.cache-ttl` / `31 deltas` / `64 KiB` / `hard-clear` / `nothing before the session's first user message is ever pruned`）
+-
+ - **★投影=稳定视图＋隐藏标记，原始条目不动**：客户端修剪把"投影后的字节"记进隐藏标记（`openclaw.cache-ttl`），**原始工具结果条目不被重写**，全量历史仍在 transcript；重启或空闲会话卸载后从 active transcript 恢复**同一投影字节**，工具循环续跑与后续回合复用同批字节。
+ - **★TTL 只闸"新一轮修剪"，不闸旧投影重放**：TTL 未到期只是不产生新修剪，**已有投影照旧重放**；把 `mode` 设成 `"off"` 只停新修剪，旧投影**继续重放到压缩移除其结果或会话重置为止**。判据：以为"关掉修剪就回到原始上下文"是错的，缓存与成本仍按投影走。
+ - **★双门控才动刀**：TTL 到期后先估上下文占窗比，**低于约 30% 直接跳过且 TTL 时钟继续跑**；soft-trim 只处理 >4,000 字符的结果（保留首尾各 1,500 加省略号）；**仍 ≥ 约 50% 且可修剪工具内容 ≥50,000 字符**才 hard-clear 成占位符（默认 `[Old tool result content cleared]`，可配 `hardClear.placeholder` / `enabled:false`）。阈值与窗口是内建行为，可配面只有 `mode/ttl/tools/hardClear`。
+@@ -80,7 +78,6 @@ modules: CI
+ - 判重：`projection marker` 全库 0；`hardClear` 27/10、`clear_at_least` 93/38、`clear_tool_inputs` 47/14 已被 r755B 与服务端 context editing 吃掉，故只落"**投影可重放＋增量 checkpoint＋两条安全规则**"这一独有增量。提升层：**工作流**（修剪的可重放性与回滚边界）＋**可复用 Skill**（ci-context 的上下文账本）。触发词：投影重放、cache-ttl 标记、增量 checkpoint、31 delta、64 KiB、hard-clear 占位、首条 user 之前不修剪。
+ 
+ ## §r1403C-3 · 空块清理要分"保前缀"与"保形状"两条路（来源：https://docs.openclaw.ai/reference/transcript-hygiene.md，25,430B，2026-12-17 r1403C 实拉；逐串命中 `opaque provider replay state` / `omitted-content placeholder` / `openclawDelivery.tts.text`）
+-
+ - **★带签名的空文本逐字节保留，不带签名的才删**：**无签名**的空 user/assistant 文本块在重放时删除；**带提供方重放签名的空 assistant 文本要原样逐字节保留（含纯空白）**——它的作用是让后续推理仍落在原请求前缀与 item 顺序上，删了就掉缓存、错位。
+ - **★变空的回合分角色处理**：变空的 assistant 回合**直接丢弃，除非它持有不透明的提供方重放状态**；变空的 user 回合**补一条非空的 omitted-content 占位**保住形状；**工具结果文本（包括空块）一律保留**，交给各提供方传输层统一编码。
+ - **★只有推理的回合要剔，但先判成因**：只含 thinking/redacted-thinking 的回合，在「输出上限把回合截断」或「静默清理删掉了唯一的 NO_REPLY 文本」之后，才从内存重放副本里省略——目的是**防止隐藏推理并入后续 assistant 工具回合**；有可见文本、工具调用或未知内容块的回合不动，存储 transcript 不改。
+@@ -88,13 +85,11 @@ modules: CI
+ - 判据：清理空块时必须先问"这条空块有没有签名/有没有不透明重放状态/是不是语音回合"，三个问题决定删、留、还是替换成占位。提升层：**模型**（前缀稳定性与推理边界）＋**工作流**（重放清理的判定顺序）。触发词：空块清理、byte-for-byte、opaque replay state、omitted-content 占位、NO_REPLY 静默清理、tts.text 语音回合。
+ 
+ ## §r1408A · YOCO 跨层 KV 共享：只缓存一次是架构替换不是压缩每份（来源：arXiv:2405.05254 官方 abs+HTML v1+PDF 全文 + Microsoft Research 官方中文解读 + 领研网，2026-12-17 r1408A 实拉；全文 `references/r1408A_YOCO跨层KV共享.md`）
+-
+ - **独点1 · 架构层共享 vs 压缩层改每份**：YOCO(decoder-decoder)前 L/2 层自解码器用高效自注意力(滑窗/gated retention)编码出**一份全局 KV K̂,V̂**，后 L/2 层交叉解码器用**全局交叉注意力复用这份共享 KV**；两部分皆因果掩码，对外表现如 decoder-only。自解码器缓存因高效注意力被界为常量可忽略。判据：YOCO 动的是"KV 在层间怎么共享"，与 KIVI 位宽/H2O-SnapKV token 去留/MQA-GQA 头数/MLA 低秩 latent/vLLM 前缀跨请求复用/投机解码每步出几 token **正交可叠加**，归入任何一条都是 category error。
+ - **独点2 · prefill 可早退且保全局注意力**：计算流允许 prefill 在进入自解码器前 early exit 而不改最终输出（交叉解码器只消费全局 KV，prompt 这份 KV 生成后无需重跑完整 prefill）。逐字数字必带分母：65B KV cache 约降 **80×**（基线 GQA+8bit KV）、3B 在 32K 总推理内存降 2×/1M 降 9×、prefill 1M **71.8×** / 32K 2.87×（512K 从 180s→<6s）、1M near-perfect needle。报倍率挂模型规模+上下文长度+基线配置三项，与 r742B 标称窗口非能力证据同族。
+ - **独点3 · gated retention 是需从头训练的架构位**：自解码器用 gated retention(retention+数据控制门控)，含 pre-RMSNorm/SwiGLU/GQA；160M–13B scaling 曲线与 3B 万亿 token 训至与 StableLM 相当 ⇒ **架构替换需按 YOCO 从头训练，非现成 decoder-only 的免训练推理技巧**，与 prompt 缓存/量化/驱逐分属不同位。判重：YOCO/跨层 KV 共享全库 0 命中，四态=增。
+ 
+ ## §r1411B · ALiBi 线性偏置：不写位置向量，直接给注意力分数加距离惩罚（CI · 2026-12-18 实拉；全文 `references/r1411B_ALiBi线性偏置.md`）
+-
+ - **独点1 · 位置信息加在"分数"上而非"词向量"上，且偏置不参与训练**：ALiBi（Press/Smith/Lewis《Train Short, Test Long》ICLR 2022, arXiv:2108.12409）完全不加位置嵌入，只在 softmax 前的 q·k 分数上减一个与距离成正比的固定惩罚 `score(q_m,k_n)=q_m^T k_n/√d_h − r·(m−n)`（因果，n≤m）；★偏置**不乘 1/√d_h**、是一组预设斜率不学习。判据：与 RoPE（r859B，把位置写进每层 q/k 的旋转矩阵）是两条路——ALiBi 在注意力消耗位置的地方直接注入，RoPE 改的是向量本身；双向任务偏置改为 −r·|i−j|。
+ - **独点2 · 斜率按几何级数分档 = 每头一个指数衰减软窗，窗宽与序列长度无关**：头数 h 为 2 的幂时斜率 `r=2^(−8i/h)`（i=1..h），8 头为 1/2,1/4,…,1/256；把线性惩罚换成 softmax 乘子 `e^(−r·(m−n))`，取乘子降到 1% 为有效窗，窗宽≈ln100/r，8 头依次 9/18/37/74/147/295/589/1179 token，相邻头差一倍。★正因为窗宽与序列长度无关、距离从未见过的长度上惩罚仍良定义，困惑度才不随长度崩溃——这是"训练短、测试长"外推的机制；1.3B 模型在 1024 训练可外推到 2048、与 2048 训练的 sinusoidal 同困惑度，且训练快 11%/省内存 11%（BLOOM/MPT/Replit Code 采用）。判据：外推性来自"只依赖相对距离 + 无学习参数"，不是靠扩展位置表或插值。
+ - **独点3 · 外推是"困惑度不崩"不是"真能用满长上下文"，且远距检索是它的死穴**：论文自己的反例——滑窗式评测下长度变长 ppl 并不显著提升，一旦推理超过训练长度，实际仍只能用约训练长度的背景（Early Token Curse 只被缓解不被消除）；★线性惩罚是对近处的强归纳偏置，远处 key 被压到万分之一以下，长程检索（从开头取一个 key）反而更难，主流最终停在 RoPE+缩放（YaRN r859B）。与 T5 bias（对数分桶可学习标量、慢）、NoPE（因果掩码自带位置）、分层混合（局部层带位置/全局层少带）分工。判据：报"ALiBi 支持长上下文"须区分"ppl 不外爆"与"真的能检索远距"，二者不等价。
+@@ -498,3 +493,8 @@ modules: CI
+ - 独点2：保留共享前缀（exempt）内存不变、签名召回 98–100%（仅 Knorm Qwen2.5-7B 79–90%），next command valid call +10–22 pp（Qwen1.5B +19.1/+12.7、7B +21.7/+16.2、Llama8B +18.8/+10.4），same-command 仅 +2–7 pp；5 个 attention/key 策略自身事实召回不降或升（27/34 组合显著），StreamingLLM 在 7B/14B 降 6–17 pp。
+ - 独点3：判据＝先查是否 prefix caching；共享块（引用数>1）应从 per-session 驱逐豁免并按一次计内存；验收同时测签名召回/合法工具调用/同命令/自身事实；无 prefix caching 时保留前缀要 b+P=2,160，GPU sessions 少 45%(1/8)/32%(1/4)，需真 trade-off；只测一步回放、非任务完成（窗口 8k vs full session 中位 23,317 token）。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2612.00909v1；https://arxiv.org/html/2612.00909v1；https://arxiv.org/pdf/2612.00909v1；https://github.com/hriday1231/agent-kv-eviction；https://github.com/MostafaaElhadidy/Agentic-KV-Cache-Management；https://github.com/venkateshamatam/memdecay；https://github.com/Soorya2201/Fork-aware-KV-cache-manager-for-agent-swarms；https://github.com/xsyslab/UniCache ｜ 判重双键 0；提升层：工作流/工具/可复用 Skill；触发词：KV-cache eviction、prefix caching、shared system prompt、StreamingLLM、H2O、SnapKV、TOVA、valid tool call、sessions per GPU。
++## r1665B · KV 容量驱动亚稳态 RampMeter：agentic serving 过载后前缀驱逐—重算自锁（CI · 2026-12-28 实拉，3 论文端点 + 4 仓库；全文 `references/r1665B_KV容量驱动亚稳态与RampMeter.md`）
++- 独点1：KV 需求随负载超线性增长 C(λ)=kα/β·ρ/(1−ρ)（TBT=α+βB+f(B)，H200 拟合 MAPE 0.7–2.0%）；32K 上下文 Llama-3.1-70B 到 ρ≈0.65、Qwen3 仅 0.43–0.55 就撞容量墙；Poisson 到达把 95 分位 KV 使用推高 35–74%，SLO 在平均 KV 占用仅 29–36% 就破裂（recurring bursts 23–25%、gamma 3–9%）。
++- 独点2：agentic 长会话（FreeInference/Azure Copilot，输入 53K–167K、前缀复用 95–98%）在爆发后进入 metastable collapse：FreeInference 超过 0.55 服务率后完成率跌至 0.12–0.20（无限 KV 为 0.87–1.00）；20 分钟爆发后 goodput 归零、前缀命中约 90%→近 0，重算占 prefill token 87–92%/GPU busy 67–77%，单 call GPU 时间 3–4×；466 runs 中 60 次 collapse 全部被 S(t) 预警。
++- 独点3：RampMeter 用 S(t)=Σ w_s(t)v_s（运行/等待=1，空闲=24h 内返回概率）估 open sessions 期望未来 KV 需求，S(t)+v_new>C 只暂缓新 session 首调；baseline SLO 0/6% vs RampMeter 爆发期 64–70% 并恢复（Azure 65min/FreeInference 135min），160 runs 仅 1 次仍 collapse，正常负载几乎不拦（FreeInference 2/181、≤23s；Azure 0）；真机 vLLM Qwen3-30B-A3B 基线 10 分钟内塌、RampMeter 不塌。判据＝别用总占用/命中率报警，改用期望未来需求做首调准入并同时报 SLO/goodput/重算占比/新会话等待。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.38927v1；https://arxiv.org/html/2612.38927v1；https://arxiv.org/pdf/2612.38927v1；https://github.com/pku-lemonade/TokenCake（r1660 已有弃选邻近仓）；https://github.com/rdpatilds/inference-optimization；https://github.com/SeraphimSerapis/tool-eval-bench；https://github.com/vllm-project/vllm ｜ 判重双键 `2612.38927`/`KV Capacity Driven Metastability` 0 命中；提升层：工作流/工具/可复用 Skill；触发词：RampMeter、KV capacity driven metastability、metastable collapse、KV pressure model、expected KV demand、reuse working set、prefix-cache hit rate、agentic LLM serving、SLO attainment。
+diff --git a/defaults/ci-context/references/knowledge-base.md b/defaults/ci-context/references/knowledge-base.md
+index e46ddcf..3f7aa94 100644
+--- a/defaults/ci-context/references/knowledge-base.md
++++ b/defaults/ci-context/references/knowledge-base.md
+@@ -17,3 +17,5 @@
+ ## 直接参考文件（2026-12-27 起）
+ - r1655B · LatentRemedy：冲突任务下非前缀 KV 缓存复用（正文见 `references/r1655B_LatentRemedy冲突KV缓存复用.md`）
+ - r1661B · 共享系统提示的 KV 缓存驱逐：prefix caching 下共享前缀不占每 session 内存，驱逐不省显存却删掉工具文档（正文见 `references/r1661B_共享系统提示KV驱逐与工具文档保留.md`）
++
++## r1665B · KV 容量驱动亚稳态 RampMeter：agentic serving 过载后前缀驱逐—重算自锁（正文见 `references/r1665B_KV容量驱动亚稳态与RampMeter.md`；零丢失，保留路由不掉链）
+diff --git "a/defaults/ci-context/references/r1665B_KV\345\256\271\351\207\217\351\251\261\345\212\250\344\272\232\347\250\263\346\200\201\344\270\216RampMeter.md" "b/defaults/ci-context/references/r1665B_KV\345\256\271\351\207\217\351\251\261\345\212\250\344\272\232\347\250\263\346\200\201\344\270\216RampMeter.md"
+new file mode 100644
+index 0000000..dd54786
+--- /dev/null
++++ "b/defaults/ci-context/references/r1665B_KV\345\256\271\351\207\217\351\251\261\345\212\250\344\272\232\347\250\263\346\200\201\344\270\216RampMeter.md"
+@@ -0,0 +1,42 @@
++# r1665B · KV 容量驱动亚稳态 RampMeter：agentic serving 爆发后前缀驱逐—重算自锁（CI · 2026-12-28 实拉）
++
++> 定位：agentic LLM serving 的长会话高度依赖 prefix reuse。突发负载把可复用前缀挤出 KV pool 后，后续 call 被迫重算更长前缀，prefill 变重→延迟更高→会话占用更久→更多前缀被逐出，即使在到达率恢复后也会留下 **metastable collapse**。RampMeter 用 open sessions 的**期望未来 KV 需求**做新会话首调准入。
++> 相邻分工：`r846A` 提示缓存前缀复用；`r1655B` 跨 Agent 非前缀 KV 冲突复用；`r1661B` 单 session 驱逐共享系统提示导致工具文档丢失；本条专管**容量-负载反馈导致的 serving 级 metastability 与准入控制**。
++
++## 一、实验与模型（PDF §3–4）
++
++- 8×H200 节点、vLLM 0.24.0、BF16；模型 Llama-3.1-70B、Qwen3-30B-A3B、Qwen3-235B-A22B，TP 1/2/4/8，chunked prefill 8,192 token/step；用 AISimulate 生成请求到达、连续批处理、KV 分配、准入等待与抢占，内核时间来自 H200 实测。
++- 轨迹：FreeInference 与 Azure Copilot（agentic 生产轨迹：中位输入 53K–167K token、每次新增输入 670–721 token、前缀复用 95–98%）；Chutes 作单轮对话对照（输入 2.1K、输出 274 token）。每 session 后续 call 按录制间隔到达；前缀命中依赖 KV 是否仍在 GPU/CPU 侧。SLO 为单请求未加载延迟的 5×（TTFT 与 TBT）；`λSLO` 为 SLO 违约率 <5% 的最大平均到达率；goodput 只计满足 SLO 的完成 call。
++- 解码步模型：`TBT(B)=α+βB+f(B)`（f 为 MoE 专家激活项）；拟合 H200 数据 MAPE 0.7%–2.0%（Llama-70B 0.7%、Qwen3-30B 1.9%、Qwen3-235B 2.0%）。令归一化吞吐 `ρ=β·Lout·λ`，KV 容量需求 `C(λ)=kα/β · ρ/(1−ρ)`，随 ρ→1 超线性增长；32K 上下文下 Llama-3.1-70B 到 ρ≈0.65、Qwen3 仅 0.43–0.55 就撞 KV 容量墙。
++- 爆发/恢复：8K token 下 Poisson 到达把 95 分位 KV 使用推高 35–74%（相对周期到达）。有 KV headroom 时余量按指数衰减，时间常数 `τ/T* = 1/(1−ρ)`（T* 为均衡单请求服务时）；ρ≤0.5 时预测恢复时间与实测误差 <10%，ρ=0.6 时实测比预测短约 18%。无 headroom 时按线性排空，10 分钟爆发后清空需 1.4–3.6 倍于无限 KV 情况。
++- SLO 合规余量：Poisson 到达下，SLO 在平均 KV 占用仅 **29–36%** 时破裂；recurring bursts 降至 **23–25%**，gamma 到达（CV2）仅 **3–9%**；32K 输入时 KV 只装得下 20–45 个请求，负载小波动就会造成大 KV 需求摆动。跨长度/多节点在 0.86–0.97 ρcap 处 TTFT SLO 破裂（KV 占用 55–79%）。
++
++## 二、metastable collapse 证据（PDF §5）
++
++- FreeInference 的完成率随到达率只跟到 **0.55 服务率**；过拐点后跌至 0.12–0.20；同一轨迹在无限 KV 下可维持 0.87–1.00。Chutes 无共享前缀：到容量上限先平台饱和，不崩塌。
++- 爆发后 Azure Copilot 保持 collapse：20 分钟 10×λSLO 新会话爆发后 goodput 掉到 0，前缀缓存命中率从约 **90% 降到接近 0** 且不恢复；FreeInference 20 分钟 ρ=2.0 爆发同样 goodput 归零、不恢复。无限 KV 时 Azure 约 20 分钟恢复（仅清 backlog）。
++- 阈值：FreeInference 5 分钟爆发即使 ρ=3 也不 collapse，但 ρ≥2 且 ≥30 分钟的爆发全都 collapse（Fig.11：如 ρ=3 30min 5/5，ρ=2.5 30min 5/5，ρ=2 20min 3/5）；Azure ≤ρ=1.27 全不塌，ρ=2.55 下 15 分钟 2/4、20 分钟 4/4、30 分钟 4/4 塌。**不是任何爆发都触发；长度×强度共同决定**。
++- 反馈环量化：collapse 后重算前缀占 GPU prefill token 的 **87–92%**，估计占 GPU 忙碌时间 **67–77%**；每个 call GPU 时间变成缓存命中时的 3–4 倍；抢占每个 run 仅 4–27 个请求，**不是**造成该循环的主因。
++- 为什么占用不能预警：在稳定队列中 GPU+CPU 两层的 KV 占用已经 99.4–100% 满；等 prefix-cache hit rate 下降时，驱逐与重算已经发生（滞后信号）。
++- KV 压力模型：对 open sessions 计算 `S(t)=Σ_{s∈S_open(t)} w_s(t)v_s`；运行/等待中 `w_s=1`，空闲 `w_s=P(return within 24h | d_s)`。`v_s` 由该 session 最长观测 prompt 与离线 KV 增长估计；按 6 个 idle-time bins 增量维护（每 call 摊销常数），用排除评估日的轨迹天离线拟合。**466 runs 中 60 次 collapse 全部被预警**；预警在爆发开始后 1.3–6.1 分钟出现，比后续 call 命中率下降中位提前 10 分钟。reuse working set（当前运行或 30 分钟内会再来的 sessions 的 KV）随到达率超线性增长；低于 pool 0.6 的运行健康，首次 collapse 在 0.64–1.72 pool。
++
++## 三、RampMeter 与结果（PDF §6）
++
++- 设计：当 `S(t)+v_new>Cpool` 时，准入控制器在新 session 首调前**暂缓**（按到达顺序，每调度步重试）；只推迟每个新 session 的第一次调用，已准入 session 的后续调用直接进 scheduler。不修改 vLLM；也可用 S(t) 信号驱动 autoscaler。
++- 模拟结果：baseline SLO attainment 在 Azure Copilot 掉到 **0**、FreeInference **6%**；RampMeter 在爆发期只跌到 **64–70%**，Azure 于爆发后 65 分钟回到 no-burst 水平、FreeInference 135 分钟恢复。被暂缓的新会话首调中位等待 22–35 分钟（baseline 约 1 分钟）；它们错过首调 SLO，但首调只占所有 calls 的小部分。
++- 正常负载成本：无爆发时 FreeInference 只暂缓 181 个新 session 中的 **2 个**（最多 23 秒），Azure Copilot **0 个**。
++- 稳健性：35 种爆发尺寸×长度共 160 runs，RampMeter 仅 **1/160** 仍处于 collapse；host KV tier 扫（1×/2×/…）下 Azure 始终在 no-burst 7 个百分点内，FreeInference 提升 38–87 个百分点（但 ≤1× tier 仍可能比 no-burst 低至多 35 个百分点）。
++- 真机验证（vLLM，Qwen3-30B-A3B，单 H200 + CPU KV tier）：baseline 在 20 分钟 10× 爆发开始后 10 分钟内 collapse，SLO attainment 直到结束保持 0；RampMeter 不 collapse，爆发期 attainment 约 65%、结束后约 90%；无爆发 goodput 0.444 calls/s；爆发期新会话中位等待真机 2,795 s vs 模拟器 2,785 s（同一批 sessions 驱动）。
++- 判据/工作流：①不要用总 KV 占用率做准入或预警（稳定状态已接近满），改用 **open sessions 的期望未来需求 S(t)**；②只在 `S(t)+新会话需求 > 池容量` 时暂缓**新会话首调**，不要拦已在进行中的续调；③离线用历史 trace 拟合 return-probability/idle bins/KV growth，评估日必须排除；④同时报 SLO attainment、goodput、prefix hit rate、重算占 prefill 比例、新会话等待与首调违约；⑤容量规划必须为突发留 headroom，不能按平均占用满配。
++
++## 四、边界与反模式
++
++- 论文为 arXiv:2612.38927v1 预印本（18 页/23 图，未注明同行评审）；主实验为内核测量（8×H200）+ 校准模拟，作者明确相对性能变化比绝对延迟更可信；生产轨迹是以 Poisson 采样会话启动、按录制间隔 replay 的受控运行，不是线上部署。真机只验证了一个模型（Qwen3-30B-A3B）、单 H200+CPU tier 的特定爆发。SLO 统一定义为 5× 未加载延迟。
++- 反模式：只看 KV 占用/显存利用率；把「更多负载→更高完成率」套到 agentic server；用 prefix hit rate 做早期预警（太晚）；只看短爆发的恢复就以为安全；把抢占当主因；忽略新会话首调延迟与公平性；无 trace 的 return profile 就宣称通用。
++- GitHub 同类：`RampMeter KV cache metastability` 精确搜索 total=0；邻近 `pku-lemonade/TokenCake`（EuroSys27，多 agent KV-cache-centric 调度；r1660 已作弃选邻近仓出现过）、`rdpatilds/inference-optimization`（vLLM 前的 session-affinity routing/EDF/admission ladder，2×RTX 2080 Ti 上 prefix cache 开关 TTFT 5.5×/5.1×）、`SeraphimSerapis/tool-eval-bench`（115 场景，检查 KV prefix-cache 行为与吞吐）、`vllm-project/vllm`（论文使用的基线引擎，PagedAttention/prefix caching/chunked prefill）；均未实现「open sessions 期望未来 KV 需求 → 新会话首调准入」的 RampMeter 策略。
++
++## 五、来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1665_sources/`）
++
++- CI_abs（41,879 B，`24e48cd4a3fa`）：Euijun Chung, Jae Hyung Ju, Junhyeok Park, Moinuddin Qureshi, Hyesoon Kim，*Understanding and Preventing KV Capacity Driven Metastability in Agentic LLM Serving*，arXiv:2612.38927v1（2026-12-23；cs.DC/cs.LG）：https://arxiv.org/abs/2612.38927v1 。CI_html（276,618 B，`ac538a6e837a`）https://arxiv.org/html/2612.38927v1 ；CI_pdf（947,081 B，`22574c95673a`）https://arxiv.org/pdf/2612.38927v1 。
++- GitHub 检索：`RampMeter KV cache metastability` total=0；`agentic LLM serving KV cache` total=30；`LLM serving admission control KV` total=10。实拉邻仓：`rdpatilds/inference-optimization`（页面 272,298 B `5cd158f8a003`；README 11,005 B `8773b1946052`）、`SeraphimSerapis/tool-eval-bench`（381,614 B `56ea3b34cfb9`；22,176 B `8d0b674045a7`）、`vllm-project/vllm`（322,731 B `23817444e539`；5,792 B `fc38df901c1e`）、`pku-lemonade/TokenCake`（375,020 B `5aaf38d47e2e`；10,722 B `6d1ce8183839`，r1660 已有记录）。
++- 判重：`2612.38927` / `KV Capacity Driven Metastability` / `RampMeter` / `metastable collapse` / `KV capacity metastability` / `reuse working set` / `KV pressure model` / `expected KV demand` 全库 0 命中。提升层：工作流（serving 准入/容量规划）/ 工具（S(t) 监控与压力回放）/ 可复用 Skill（agentic serving 稳定性验收）。触发词：RampMeter、KV capacity driven metastability、metastable collapse、KV pressure model、expected KV demand、reuse working set、prefix-cache hit rate、agentic LLM serving、SLO attainment、goodput。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1665_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_\345\210\240\351\231\244\350\257\267\346\261\202\346\256\213\344\275\231\345\210\206\350\247\243Remnant\344\270\216KV\345\256\271\351\207\217\351\251\261\345\212\250\344\272\232\347\250\263\346\200\201RampMeter\344\270\216\350\277\207\347\250\213\345\274\225\345\257\274\345\275\222\345\233\240ProcEvo.md" "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1665_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_\345\210\240\351\231\244\350\257\267\346\261\202\346\256\213\344\275\231\345\210\206\350\247\243Remnant\344\270\216KV\345\256\271\351\207\217\351\251\261\345\212\250\344\272\232\347\250\263\346\200\201RampMeter\344\270\216\350\277\207\347\250\213\345\274\225\345\257\274\345\275\222\345\233\240ProcEvo.md"
+new file mode 100644
+index 0000000..b3c4caf
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1665_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_\345\210\240\351\231\244\350\257\267\346\261\202\346\256\213\344\275\231\345\210\206\350\247\243Remnant\344\270\216KV\345\256\271\351\207\217\351\251\261\345\212\250\344\272\232\347\250\263\346\200\201RampMeter\344\270\216\350\277\207\347\250\213\345\274\225\345\257\274\345\275\222\345\233\240ProcEvo.md"
+@@ -0,0 +1,123 @@
++# 2026-12-28 学习轮 r1665｜三轮实拉：MI / CI / OI — 删除请求残余分解 Remnant ｜ KV 容量驱动亚稳态 RampMeter ｜ 过程引导归因 ProcEvo
++
++- 轮次：r1665（上一轮 r1664，上一 13 模块轮已用 EI/VI/RI；本轮按固定序列 TI→DI→EI→VI→RI→**MI→KI→CI→OI**→PI→SI→AI→PDI，KI 论文域排除，顺延取 **MI / CI / OI**）。
++- 时间：2026-12-28（Asia/Shanghai）｜ 写前受控 md **7,845** → 落盘后 **7,849**（+3 refs +1 留痕）。
++- 写前 HEAD：`4b6406882b4d979b0c5f6e5c749e0ec0dbf10c89`（r1664）。`git fetch origin main` + `git pull --ff-only`：本地与 `origin/main`（`186a788`）分叉（ahead 36 / behind 8），ff-only 失败，未 reset/merge，基于本地 HEAD 续做。
++- 预读（全部已读）：仓库根 `00_做前预读_共学三方纪律.md`、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`、`00_技能话语与分类规范.md`；r1664/r1661 留痕与 r1661A/B/C 结构参照；三个目标 SKILL.md、知识库路由、模块记忆。
++- 近 3 日留痕：豆包 2026-12-26=29、2026-12-27=32、2026-12-28=2（r1663、r1664）；workbuddy 2026-12-26=10、2026-12-27=0、2026-12-28=0；未检索到新增「不落地判非清单」；上一轮 r1664 已完成并 commit，r1664 push exit 128 待并入。
++
++## 一、轮号与判重基线
++
++- 最新留痕 r1664 → 本轮 **r1665**。
++- 写前判重（全库 `.md` grep，双键）：`2612.41075`、`Decomposing the Residue of Deletion Requests`、`copy residue`、`lineage residue`、`inferential residue`、`deletion residue`、`re-materialisation`、`re-materialization`、`2612.38927`、`KV Capacity Driven Metastability`、`RampMeter`、`metastable collapse`、`KV capacity metastability`、`reuse working set`、`KV pressure model`、`expected KV demand`、`prefix-cache hit rate`、`2612.36225`、`ProcEvo`、`process-guided attribution`、`Verified Progress Credit`、`checklist verification`、`process-supervision`、`state progress`、`quality-aware stopping` 全部 **0 命中**。证据存 `r1665_sources/dedup_before.txt`。
++- 已覆盖跳过：候选检索中发现 `2612.22220` Endless-Harness（3 文件）、`2612.15367` CATCH（3 文件）、`2612.28907` DiffContext（7 文件）已有留痕/技能覆盖，直接跳过，不重复采用。
++- 相邻分工：`r1648C`/`r1661A`（MI 记忆卡/漂移修订）、`r846A`/`r1655B`/`r1661B`（CI 缓存驱逐/冲突 KV 复用）、`r1655C`/`r1661C`（OI POrchestra/OPOD、定性负担披露）均与新三篇不同。
++
++## 二、信源实拉表（2026-12-28，逐站 HTTP / 字节 / SHA1 前 12）
++
++### 2.1 arXiv 端点（选定三篇，9/9 HTTP 200；原生 PDF 与 abs/html 均保存）
++
++| id | URL | HTTP | 字节 | SHA1(12) | 说明 |
++|---|---|---|---:|---|---|
++| MI_abs | https://arxiv.org/abs/2612.41075v1 | 200 | 42,258 | `368d2fc25439` | Decomposing the Residue of Deletion Requests in Agent Memory（Zhimei Chen; Mu Chen；2026-12-24；cs.CL/cs.CR；comment=WSDM 2027 Context4Agents Oral Presentation） |
++| MI_html | https://arxiv.org/html/2612.41075v1 | 200 | 280,787 | `7a2ddf9fac21` | 全文 HTML |
++| MI_pdf | https://arxiv.org/pdf/2612.41075v1 | 200 | 533,735 | `3cad690a755c` | PDF 全文本地抽取 `MI_pdf.txt` |
++| CI_abs | https://arxiv.org/abs/2612.38927v1 | 200 | 41,879 | `24e48cd4a3fa` | Understanding and Preventing KV Capacity Driven Metastability in Agentic LLM Serving（Euijun Chung; Jae Hyung Ju; Junhyeok Park; Moinuddin Qureshi; Hyesoon Kim；2026-12-23；cs.DC/cs.LG；18 pages/23 figures） |
++| CI_html | https://arxiv.org/html/2612.38927v1 | 200 | 276,618 | `ac538a6e837a` | 全文 HTML |
++| CI_pdf | https://arxiv.org/pdf/2612.38927v1 | 200 | 947,081 | `22574c95673a` | PDF（预印本，未注明同行评审） |
++| OI_abs | https://arxiv.org/abs/2612.36225v1 | 200 | 42,393 | `d383c07ca478` | ProcEvo: Self-Evolving Multi-Agent Orchestration via Process-Guided Attribution（Mingyu Li; Zhi Zheng; Hongzuo Shi; Xiaoguang Wu; Hui Xiong；2026-12-22；cs.AI；PDF 页眉 ICLR 2027；官方 README 写 Accepted at ICLR 2027） |
++| OI_html | https://arxiv.org/html/2612.36225v1 | 200 | 325,901 | `d066d16009aa` | 全文 HTML |
++| OI_pdf | https://arxiv.org/pdf/2612.36225v1 | 200 | 791,654 | `bf1e07f61d93` | PDF 全文本地抽取 `OI_pdf.txt` |
++
++- arXiv API 实拉 18 组关键词（`r1665_sources/arxiv_search.tsv` 18 行；`arxiv_index.json` 189 条）；24 篇候选批量摘要（`candidates_batch.xml`）；选定 3 篇元数据 `selected_meta.xml`（8,332 B，sha1 `8975d187d072`）。
++
++### 2.2 GitHub 仓库页 + README（10 仓 ×2 = 20/20 HTTP 200）
++
++| id | 仓库 / URL | HTTP | page 字节 / SHA1 | README 字节 / SHA1 | 备注 |
++|---|---|---|---:|---|---|
++| MI_OFF | https://github.com/LyLyTM/remnant-lab | 200/200 | 230,481 / `12c400566689` | 9,137 / `f937e030f494` | 第三方 exact-fraction 模型；README 自述仅读摘要、不是论文复现，**非作者官方仓**；作者声明代码将发布 |
++| MI_N1 | https://github.com/Xm-Yt/memory-river | 200/200 | 333,865 / `ef520d132c08` | 17,245 / `993e8361c212` | SHA-256 哈希链删除账本治理型 memory 引擎 |
++| MI_N2 | https://github.com/VinayakMokashi/llm-agent-memory | 200/200 | 301,619 / `6ebebb041879` | 16,388 / `6af69b95426c` | trimming/deletion/summarization 教学仓 |
++| CI_N1 | https://github.com/pku-lemonade/TokenCake | 200/200 | 375,020 / `5aaf38d47e2e` | 10,722 / `6d1ce8183839` | EuroSys27；多 agent KV-cache-centric serving；r1660 曾作为弃选候选邻近仓出现 |
++| CI_N2 | https://github.com/rdpatilds/inference-optimization | 200/200 | 272,298 / `5cd158f8a003` | 11,005 / `8773b1946052` | session-affinity routing + EDF + admission ladder over vLLM；README 称 2×RTX 2080 Ti prefix cache TTFT 5.5×/5.1× |
++| CI_N3 | https://github.com/SeraphimSerapis/tool-eval-bench | 200/200 | 381,614 / `56ea3b34cfb9` | 22,176 / `8d0b674045a7` | 115 场景确定性 LLM serving/tool-calling bench，检查 KV prefix-cache/吞吐 |
++| CI_ENG | https://github.com/vllm-project/vllm | 200/200 | 322,731 / `23817444e539` | 5,792 / `fc38df901c1e` | 论文基线引擎（PagedAttention/prefix cache/chunked prefill） |
++| OI_OFF | https://github.com/LI-MAX72/ProcEvo | 200/200 | 242,371 / `4dc222817133` | 3,623 / `5f946ec28545` | 官方实现；README 标注 ICLR 2027 accepted；Python 3.11/`quickstart.py --check-config`/`config/global.yaml`/`config/policy.json`；支持 MMLU-Pro/GSM-Hard/HLE/SRDD/CW；`Skywork-Reward-V2-Qwen3-8B`/`gpt-4.1-mini`/`deepseek-v3.2` |
++| OI_N1 | https://github.com/iii-experimental/agentos | 200/200 | 340,209 / `5437df401f6b` | 8,185 / `17d10bfd7347` | self-evolving agent OS；非过程信用分配 |
++| OI_N2 | https://github.com/venkatapgummadi/agentflow | 200/200 | 337,641 / `2e85273aecc8` | 9,416 / `edc0da5651fa` | 在线自适应多 agent API 编排；非 transition credit |
++
++### 2.3 GitHub Search（“GH 找同类”同步，18 次：200×15 + 403×3 次级限流）
++
++| 查询 id | 查询 | HTTP | 总仓数 | 关键观察 / 后续动作 |
++|---|---|---|---:|---|
++| S_MI_remnant | Remnant agent memory deletion | 200 | 1 | 唯一 `LyLyTM/remnant-lab`（精确同名模型，非官方） |
++| S_MI_repeatmem | RepeatMem agent memory | 200 | 0 | 前一轮候选同名 0 仓 |
++| S_MI_memretain | MemRetain memory forgetting | 200 | 0 | — |
++| S_MI_atlasscope | ATLAS-Scope memory permission | 200 | 0 | — |
++| S_CI_rampmeter | RampMeter KV cache metastability | 200 | 0 | 精确方法名 0 仓 |
++| S_CI_skim | SKIM selective context embodied | 200 | 0 | — |
++| S_CI_verloop | Verification Loops agentic workflows | 403 | — | 限流，未用 |
++| S_CI_sessionkit | Session Master Kit agent | 200 | 7 | 命中多为不相关（无与本论文对应方法） |
++| S_OI_smat | Self-Managing Agent Teams | 200 | 4 | `sishuai33-commits/smat-lab` 等研究仓，与本轮无重叠 |
++| S_OI_errlive | Where Does the Error Live multi-agent | 403 | — | 限流，未用 |
++| S_OI_scoutprobe | Scout-and-Probe multi-agent monitor | 200 | 0 | — |
++| S_OI_procevo | ProcEvo multi-agent orchestration | 403 | — | 冷却后补搜（见下行） |
++| S_MI_memdel | agent memory deletion LLM（补搜，按星） | 200 | 13 | 命中 `Xm-Yt/memory-river`、`VinayakMokashi/llm-agent-memory` |
++| S_CI_kvagent | agentic LLM serving KV cache（补搜，按星） | 200 | 30 | `SeraphimSerapis/tool-eval-bench`、`pku-lemonade/TokenCake` 等 |
++| S_CI_admission | LLM serving admission control KV（补搜，按星） | 200 | 10 | `rdpatilds/inference-optimization` 等 |
++| S_OI_procevo（补） | ProcEvo（补搜，按星） | 200 | 3 | 官方 `LI-MAX72/ProcEvo`（+2 无关同名） |
++| S_OI_masorch | self-evolving multi-agent orchestration（补搜） | 200 | 42 | `iii-experimental/agentos` 等 |
++| S_OI_route | adaptive multi-agent orchestration LLM（补搜） | 200 | 70 | `venkatapgummadi/agentflow` 等 |
++
++## 三、深挖来源与本轮 3 个新真独点
++
++### r1665A · MI · 删除请求残余分解 Remnant（meta/mi-memory 1.23.0）
++
++- 来源：`2612.41075v1` PDF/HTML/abs；`LyLyTM/remnant-lab`（第三方非官方）；`Xm-Yt/memory-river`；`VinayakMokashi/llm-agent-memory`。
++- **独点 1**：把删除请求残余拆三账 `Δcopy = R(π_raw)−R(π_cas)`、`Δlin = R(π_cas)−R(π_cas^ρ)`、`Δinf = R(π_cas)−R(∅)`；200 用户×2 请求（home city/pet）=400 请求/2,800 探测 store，Qwen3.8-27B 分饰 writer/auditor/reader；`π_raw` 恢复 100%；完整级联 `π_cas` 在无独立支持时 0/67 城（0.0%，上界 5.4%）、0/99 宠物（0.0%，上界 3.7%），`Δcopy=100` 点（读者 58 次 UNKNOWN、9 次错答工作城市）；但有 1/2 个相关条目时恢复仍 66/67（98.5%）/66/66（100%），复述宠物 101/101（`Δinf≈98.5` 点）；58/66 个 1-corr 恢复由地标推断，无派生项直接写出城市。
++- **独点 2**：缺 30% lineage 边时 stale copy 残留 62.7%（城市）/59.6%（宠物），`Δlin` 55.2/44.4 点；重算会把已删值写回：1 corr 城市 2/67（3.0%）、2 corr 25/66（37.9%），复述宠物 101/101；逐项 yes/no 审计对城市无改善（66/67、66/66；landmark 126/133 答 NO、district 66/66 答 NO），只把复述宠物 100%→64.4%，从不标记重算 entity index；审计成本 13.5 calls/约 1,077 tokens/请求 vs 级联 2 calls/约 354 tokens；控制属性下所有策略/层 100% 召回（负结果）。
++- **独点 3（判据/边界）**：把“删条目”与“删事实”分接口，删事实须列出仍支持该值的 retained entries 让用户选范围；记 lineage 并做缺边级联/重算写回/审计三反事实；评测同时包含无独立支持与有独立支持层，别用孤立 canary 证删除；边界=合成小 store、单模型三角色、2 属性、string containment，不能外推生产估算；第三方仓非官方复现。
++- 判重：`2612.41075`/`Decomposing the Residue of Deletion Requests`/`copy residue` 等 0；提升层：工作流/可复用 Skill/工具；触发词：Remnant、deletion residue、copy residue、lineage residue、inferential residue、independent support、deletion request、memory unlearning、re-materialisation。
++
++### r1665B · CI · KV 容量驱动亚稳态 RampMeter（defaults/ci-context 2.35.0）
++
++- 来源：`2612.38927v1` PDF/HTML/abs；`pku-lemonade/TokenCake`、`rdpatilds/inference-optimization`、`SeraphimSerapis/tool-eval-bench`、`vllm-project/vllm`。
++- **独点 1**：`TBT(B)=α+βB+f(B)`，`ρ=β·Lout·λ`，`C(λ)=kα/β·ρ/(1−ρ)`；H200 拟合 MAPE 0.7–2.0%；32K 上下文下 Llama-3.1-70B 到 ρ≈0.65、Qwen3 仅 0.43–0.55 就撞 KV 容量墙；Poisson 到达把 95 分位 KV 使用推高 35–74%；SLO 在平均 KV 占用仅 29–36% 就破裂（recurring bursts 23–25%、gamma 3–9%）；32K 仅 20–45 请求 fit in KV；有/无 headroom 恢复分别呈指数（`τ/T*=1/(1−ρ)`）/线性（10 分钟排空慢 1.4–3.6×）。
++- **独点 2**：agentic 轨迹 FreeInference/Azure Copilot（输入中位 53K–167K token、新增 670–721、前缀复用 95–98%）；FreeInference 完成率只跟到 0.55 服务率，后跌至 0.12–0.20（无限 KV 0.87–1.00）；20 分钟爆发后 goodput 归零、前缀命中约 90%→近 0 且不恢复；重算占 prefill token 87–92%、GPU busy 67–77%，单 call GPU 时间 3–4×；抢占每 run 仅 4–27 请求非主因；466 runs 中 60 次 collapse；5min 即使 ρ=3 也不塌，ρ≥2 且 ≥30min 全塌（FreeInference）；Azure ≤ρ=1.27 不塌，ρ=2.55 15min 2/4、20/30min 4/4 塌。
++- **独点 3**：`S(t)=Σ_{s∈S_open(t)} w_s(t)v_s` 估 open sessions 期望未来 KV 需求（运行/等待 w=1，空闲 w=P(24h 内返回|d_s)），离线 profile 6 idle bins、增量摊销常数；466 runs 预警全部 60 次 collapse（爆发后 1.3–6.1min 预警，比命中率下降中位早 10min）；RampMeter 在 `S(t)+v_new>Cpool` 只暂缓新 session 首调；baseline SLO attainment 0（Azure）/6%（FreeInference）vs RampMeter 爆发期 64–70%、Azure 65min/FreeInference 135min 恢复到 no-burst；新会话首调中位等待 22–35min vs baseline 约 1min；正常负载仅暂缓 FreeInference 2/181（≤23s）、Azure 0；160 runs 仅 1/160 仍 collapse；真机 vLLM Qwen3-30B-A3B 单 H200+CPU KV：baseline 10min 内塌、SLO 0，RampMeter 不塌（爆发期约 65%、之后约 90%），真机中位等待 2,795s vs 模拟 2,785s。
++- 判据补充：别拿总 KV 占用/显存利用率报警（稳定状态已 99.4–100% 满），用期望未来需求做首调准入，仅拦新 session 首调不拦续调，离线 profile 排除评估日，报告 SLO attainment/goodput/命中率/重算占比/新会话等待。边界：预印本 18 页/23 图未注明同行评审；主实验为内核测量+校准模拟（作者称相对性能更可信），真机仅单模型单 H200+CPU tier；SLO 为 5× 未加载延迟。
++- 判重：`2612.38927`/`KV Capacity Driven Metastability`/`RampMeter` 0；提升层：工作流/工具/可复用 Skill；触发词：RampMeter、KV capacity driven metastability、metastable collapse、KV pressure model、expected KV demand、reuse working set、prefix-cache hit rate、agentic LLM serving、SLO attainment。
++
++### r1665C · OI · ProcEvo 过程引导归因（agent/agent-guild 1.215.21）
++
++- 来源：`2612.36225v1` PDF/HTML/abs；官方 `LI-MAX72/ProcEvo`；邻仓 `iii-experimental/agentos`、`venkatapgummadi/agentflow`。
++- **独点 1（机制）**：每次 agent 调用是 transition `(s_t,a_t,s_{t+1})`；orchestrator 选 agent（最多 3 active、轨迹最多 6 transitions、每任务 4 条候选轨迹），PPO 更新。State progress：冻结 `Skywork-Reward-V2-Qwen3-8B` 打状态分 `q_t`，`Δ_raw=q_{t+1}−q_t`，死区后 `p_t=[Δ_t]_+−α[−Δ_t]_++β[q_{t+1}−q*_{≤t}−δ]_+`（历史最佳区分恢复 vs 超越）。Checklist：固定 `C={(c_i,w_i)}`；外部 `DeepSeek-V3.2` 抽结构化证据，确定性 reducer 更新成熟度 `TENTATIVE/SUPPORTED/VERIFIED`；禁止自证（重复/自断言不算），冲突可降级；`Φ_t=Σw_i m_i,t`，`g_t=[Φ_{t+1}−Φ_t]_+`；答案项不给过程 credit；轨迹级预算校准 `g̃`。PPO `r_t=r_t^out+λ_v g̃_t`，`A_t=N(A_GAE_t)+λ_p N(p̃_t)`。
++- **独点 2（结果与消融）**：三基准五跑（agents 全 GPT-4.1-mini）：MMLU-Pro 80.29±1.57、GSM-Hard 77.20±0.84、GPQA Main 60.80±0.84，平均 **72.76** vs AOrchestra 67.47、Puppeteer 66.36、Single Agent 62.90（+5.3pp vs 最强基线；GSM 对 AOrchestra +6.60、对 Puppeteer +13.20；GPQA 对 Puppeteer +4.00、对 AOrchestra +7.00）；GSM/GPQA 对全部 baseline 显著 p<0.05；MMLU-Pro 对 Puppeteer/Self-Refine 不显著。消融（GSM-Hard，5 runs）：full 77.20±0.84；去 state progress 71.80±3.90；去 checklist 70.40±2.07；双去 68.60±0.55；去 gate 72.67（−4.53pp）；证据抽取换 GPT-4.1-mini 75.67±2.08（−1.53，+7.07 vs terminal-only）。
++- **独点 3（过程诊断与判据）**：3,723 transitions；正向 state progress 1,260 个中 175（13.9%）获 verified credit；非正向 2,463 个中 267（10.8%）仍获 verified credit；49.4% 失败轨迹含 verified local progress，36.8% 成功轨迹含 semantic regression；4,543 个 suppression 中 86.5% 是 self-certification；759 个 credit events 中 48.6% later novel support、36.4% trusted external-tool、8.4% 多独立来源、6.6% later independent check；80 个过渡外部 Claude Sonnet 5.5 语义审计（平衡抽样）：无 checklist credit 时正/非正 state 13/20 vs 4/20 判改善；非正 state 有 checklist credit 15/20 给新支持 vs 4/20 无 credit；正向 checklist credit 组 29/40（72.5%）找到支持证据。判据＝按 transition 记 credit 不只终局；state progress 看相对历史最佳而非仅相邻差；checklist 用证据成熟度且禁止同一步自证；证据须可信外部工具/后续独立支持；终局对错与过程 credit 分开；报告 transition 级指标与消融。边界＝推理基准、固定 GPT-4.1-mini agent 池、5 runs、最多 3 active/6 步、奖励模型 Skywork、证据模型 DeepSeek-V3.2；作者 Future work 说长程 agentic 未验，未建立高 stakes 安全/可靠性；论文与官方 README 标 ICLR 2027。
++- 判重：`2612.36225`/`ProcEvo`/`process-guided attribution`/`Verified Progress Credit`/`checklist verification`/`process-supervision`/`state progress`/`quality-aware stopping` 0；提升层：工作流/可复用 Skill/工具；触发词：ProcEvo、process-guided attribution、Verified Progress Credit、checklist verification、process-supervision、state progress、quality-aware stopping、self-evolving multi-agent orchestration、PPO advantage。
++
++## 四、落盘清单
++
++| 文件 | 动作 |
++|---|---|
++| `meta/mi-memory/references/r1665A_删除请求残余分解Remnant.md` | 新建（独点全文/数字/边界/GitHub） |
++| `defaults/ci-context/references/r1665B_KV容量驱动亚稳态与RampMeter.md` | 新建 |
++| `agent/agent-guild/references/r1665C_过程引导归因ProcEvo.md` | 新建 |
++| `meta/mi-memory/SKILL.md` | 1.22.0→1.23.0；删 5 个标题后空行并追加 r1665A（维持 500 行） |
++| `defaults/ci-context/SKILL.md` | 2.34.0→2.35.0；追加 r1665B（500 行） |
++| `agent/agent-guild/SKILL.md` | 1.215.20→1.215.21；追加 r1665C（500 行） |
++| 三个 `references/knowledge-base.md` | 各追加 r1665A/B/C 路由（零丢失） |
++| `module-memory/MI|CI|OI/MEMORY.md` | 各追加 3 条独点记忆（带版本/日期/证据/§） |
++| `module-memory/00_技能分类总表.md` | 三技能版本同步 |
++| `00_总目录_所有AI入口.md` | 三技能版本（导航+版本清单）同步 |
++| `00_做前预读_共学三方纪律.md` | 附录 C 三行版本同步（未动 WB 台账旧值） |
++| `_toc/变更记录/2026-12_p5.md` | 追加 r1665 小节（225→233 行） |
++| 本留痕 | 新建 |
++
++## 五、收尾机检
++
++- `python3 _tools/skill_gap_audit.py`：**通过** —— 126 个 SKILL.md，硬缺口 0，软告警 0（frontmatter/name/description/本地引用/重复标题/KB 同步）。
++- `python3 _tools/module_classify.py --check`：**[OK]** —— 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py`：**全部通过** —— §3/§4/附录C 各解析 126 条，missing=0/phantom=0/版本不符=0，三表差异=0；8 类归档 0 游离；description 全非空；旧路径 0 违规。
++- `python3 _tools/two_layer_audit.py --staged`：**通过** —— 增量 · 扫描 7,209 个 md · 已拆自洽 3 个 · HARD 0 · WARN 0。
++- 收尾：精确 `git add --`（禁 `git add -A`）→ `git diff --cached --check` → commit（doubao/doubao@local，message `learn(r1665): 删除残余Remnant与KV亚稳态RampMeter与ProcEvo 3独点`）→ `GIT_TERMINAL_PROMPT=0 git push` 仅 1 次（预期无凭证 exit 128）→ `r1665.patch`/`r1665_record.md`/`r1665_push.log` 存 `~/Doubao/chats/auto-learn/`，待本机实例/WB 并入。
+\ No newline at end of file
+diff --git a/meta/mi-memory/SKILL.md b/meta/mi-memory/SKILL.md
+index 72ee801..cc7cfb9 100644
+--- a/meta/mi-memory/SKILL.md
++++ b/meta/mi-memory/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: mi-memory
+ description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+-version: 1.22.0
++version: 1.23.0
+ module: MI
+ modules: MI,AI
+ ---
+@@ -14,31 +14,26 @@ modules: MI,AI
+ - 写入端不预筛、容量治理放检索侧：memory stream 时间驱动 append-only；写入时判"重不重要"会丢掉事后才有价值的上下文且不可重算。但须连成本量级一起报（多 agent 场景 cache tax 显著），不自动迁移轻量场景。
+ - 派生层（reflection/plan）必须回写同一条 memory stream 并参与检索，否则高层结论只在生成那一刻可用；观察与计划冲突只重规划"受影响段"，派生结论带指回原观察的指针。
+ ## 二、写入纪律
+-
+ - 落点判定：明确要长期记住且与项目无关的 → 用户级 MEMORY.md；按所属技能 → 对应模块文件（条目标「日期｜来源技能｜结论｜证据」）。
+ - 个人文件 / 隐私 / 系统核心 / 私钥：**永不**进记忆，优先回收站而非永久删除。
+ - 全局自定义指令无写入存储：勿改 leveldb。
+ - 声称架构组件"必要"须给逐项消融证据，不能只列三件套清单；可行性结论须连成本量级一起报。
+ 
+ ## 三、触发与协作
+-
+ - 何时加载：要固化一条长期规则 / 纪律前；跨会话需要回忆既往决策或经验前；用户说"记住…"时；判断某信息该进哪一层记忆时。
+ - 与 AI（自适应）：记忆是策略优化的输入；与 KI（知识）：知识组织与记忆治理交接在"什么该沉淀为可检索知识"。
+ 
+ ## 七、用户与环境背景（写入记忆前先核对）
+-
+ - 用户：供应链本科（西安欧亚）；Agent 名称 yt；真实 AI 应用仅 WorkBuddy + 豆包；不装全局技能。
+ - 学习轮不碰已删 4 类：重构 / 拆单 / 多媒体取证 / 扩展构建。
+ - 全局自定义指令无写入存储（勿改 leveldb）；workspace 级 AGENTS.md 不自动继承全局，发现缺失就补 workspace 级。
+ - 技能入库偏好：拒"太专业 / 过小众"，以实用常用能落地为准。
+ 
+ ## 八、共享记忆页必须单写者（r1196A）
+-
+ - **共享页多写者会静默丢事实**：同一份共享记忆/进度页被多个 run 同时改写时，后写覆盖先写且不报错。实证：多个 Agent 同写一个共享页面，57 条合同事实只留下 41 条（72%）；改成每份合同一页、每页只有一个写者后，57 条全部保留。→ 判据：记忆与进度按“一个任务一个文件、一个写者”切分；共享页只做索引，不承载可丢的事实。需要合并时走显式 merge，不靠并发写同一页。
+ - **提升层**：工作流（记忆写入拓扑）/ 可复用 Skill（记忆分页与单写者规则）。触发词：共享页丢事实、57 条只剩 41 条、每任务一页、单写者、后写覆盖。
+ 
+ ## 九、memory store 的硬边界与不可变版本（r1196B）
+-
+ - **硬上限**：单条记忆最大 100 KB（约 2.5 万 token），每个 store 最多 1 万条，每个 session 最多挂 8 个 store；文档建议多个小而聚焦的文件。每次修改生成不可变版本，可审计、可按时间点恢复；只能在创建 session 时挂载，运行中不能增减；默认可读写，也可设为只读并由文件系统强制。
+ - **判据**：单条记忆当“一页”而不是“一库”；超 100KB 先拆主题页。可恢复版本是审计资产，不能拿“覆盖省空间”换掉。不可信输入下可写 store 会被提示注入写毒，参考资料/共享知识应挂只读。
+ - **提升层**：工具（存储约束）/ 工作流（记忆分页与审计）。触发词：100KB、1 万条、8 个 store、不可变版本、按时间点恢复、只读挂载。
+@@ -498,3 +493,8 @@ modules: MI,AI
+ - 独点2：Card-Conditional Trigger 绑定条款才有效（Airline 48/48 采纳、C1 46/48、111/120、53 reads、0 stale；通用提醒 921 reads 仍 28 stale）；失败反馈要点名冲突条款 F3（Airline 39/44、47 reads；Tax 5/32、7 reads）；5 条自动修订中 3 条 delta patch 漏未动条款（843–966 reads、C2/C3 崩），完整自包含修订 81/120、79/120、0 reads。
+ - 独点3：判据＝每条记忆卡写「IF 条件头→规则/动作」+具体调用签名，按 C1 变更/C2 兄弟/C3 多条款三切片反事实审计；不全局改写、不删条款、不接受「其余规则不变」短补丁；自动修订须整卡自包含+120 holdout 验收；判重双键 `When Useful Experience Fails Silently`/`2612.38409` 0 命中。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2612.38409v1；https://arxiv.org/html/2612.38409v1；https://arxiv.org/pdf/2612.38409v1；https://github.com/dududuck00/agent-memory-boundaries；https://github.com/yantrikos/yantrikdb-server；https://github.com/mvplab-ai/agentdream；https://github.com/kage-core/Kage；https://github.com/mohamed-jendoubi/Memory-Drift-in-Stateful-LLM-Agents ｜ 判重双键 0；提升层：工作流/可复用 Skill/工具；触发词：local drift、applicability boundary、post-read memory compliance、delta patch omission、Scoped Revision、clause-bound trigger。
++## r1665A · 删除请求的残余分解 Remnant：完整级联清副本≠删掉事实，独立支持仍是后门（MI · 2026-12-28 实拉，3 论文端点 + 3 仓库；全文 `references/r1665A_删除请求残余分解Remnant.md`）
++- 独点1：删除请求残余分三账 Δcopy/Δlin/Δinf；200 用户×2 请求（home city/pet）=400 请求/2,800 探测 store，Qwen3.8-27B 分饰 writer/auditor/reader；πraw 恢复率 100%；完整级联 πcas 在无独立支持时 0/67 城、0/99 宠物（Δcopy=100 点，读者 58/67 答 UNKNOWN），但有 1/2 个相关条目时仍 66/67（98.5%）、66/66（100%），复述宠物 101/101（Δinf≈98.5 点）。
++- 独点2：缺 30% lineage 边时 stale copy 残留 62.7%/59.6%，Δlin 55.2/44.4 点；重算会把已删值写回（1 corr 2/67=3.0%、2 corr 25/66=37.9%、复述宠物 101/101）；逐项 yes/no 审计对城市无改善（66/67、66/66），只把复述宠物 100%→64.4%，从不标重算 entity index；成本 13.5 调用/1,077 token vs 级联 2/354。
++- 独点3：判据＝把“删条目”与“删事实”分接口，删事实须列出仍支持该值的 retained entries 让用户决定范围；记 lineage 并做缺边级联/重算写回/审计三反事实；评测同时设有/无独立支持层，别用孤立 canary 证删除；边界=合成小 store、单模型三角色、2 属性、string containment，非生产估计。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.41075v1；https://arxiv.org/html/2612.41075v1；https://arxiv.org/pdf/2612.41075v1；https://github.com/LyLyTM/remnant-lab（第三方 exact-fraction 模型，仅据摘要非官方复现）；https://github.com/Xm-Yt/memory-river；https://github.com/VinayakMokashi/llm-agent-memory ｜ 判重双键 `2612.41075`/`Decomposing the Residue of Deletion Requests` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Remnant、deletion residue、copy residue、lineage residue、inferential residue、independent support、deletion request、memory unlearning、re-materialisation。
+diff --git a/meta/mi-memory/references/knowledge-base.md b/meta/mi-memory/references/knowledge-base.md
+index 9f734e6..d2c7454 100644
+--- a/meta/mi-memory/references/knowledge-base.md
++++ b/meta/mi-memory/references/knowledge-base.md
+@@ -38,3 +38,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1648C · Attribute Amnesia 属性失忆：注意并使用过的属性不会自动进入工作记忆（正文见 `references/r1648C_属性失忆AttributeAmnesia.md`；零丢失，保留路由不掉链）
+ 
+ ## r1661A · 本地漂移下记忆卡失效边界：C1/C2/C3 三切片、条款绑定触发与完整 scoped 修订（正文见 `references/r1661A_本地漂移记忆卡适用边界与按句修订.md`；零丢失，保留路由不掉链）
++
++## r1665A · 删除请求的残余分解 Remnant：完整级联清副本≠删掉事实，独立支持仍是后门（正文见 `references/r1665A_删除请求残余分解Remnant.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/mi-memory/references/r1665A_\345\210\240\351\231\244\350\257\267\346\261\202\346\256\213\344\275\231\345\210\206\350\247\243Remnant.md" "b/meta/mi-memory/references/r1665A_\345\210\240\351\231\244\350\257\267\346\261\202\346\256\213\344\275\231\345\210\206\350\247\243Remnant.md"
+new file mode 100644
+index 0000000..798124b
+--- /dev/null
++++ "b/meta/mi-memory/references/r1665A_\345\210\240\351\231\244\350\257\267\346\261\202\346\256\213\344\275\231\345\210\206\350\247\243Remnant.md"
+@@ -0,0 +1,41 @@
++# r1665A · 删除请求的残余分解 Remnant：删掉条目 ≠ 删掉事实（MI · 2026-12-28 实拉）
++
++> 定位：agent 长期记忆会被改写成摘要、实体索引与推断结论。用户要求删除一条记忆时，删除请求的残余分成 **copy residue / lineage residue / inferential residue**；完整 lineage cascade 清掉副本，却清不掉「其他保留条目独立支持同一事实」所留下的可恢复性。
++> 相邻分工：`r1648C` 管来源记忆与 provenance；`r1661A` 管局部漂移下记忆卡适用边界与修订；本条专管**删除请求后的三类残余、独立支持与删除范围决策**。
++
++## 一、实验设计与三类残余（PDF §3–4）
++
++- 200 个虚构用户、固定 seed；每个用户对 home city 与 pet name 各发一次删除请求（各作用于原始 store）→ **400 请求、2,800 个探测后 store**。store 含 9–12 条第一人称 raw entries；固定规则生成 summary、两条结论、entity index 与 lineage `G`，其中结论各由 3 条 parent entries 生成。
++- 城市层：0/1/2 个相关条目（地标、学校所在区）；宠物层：无复述 / 复述一次。级联策略：`π_raw` 只删 target；`π_sim` 删 TF-IDF 最相似 3 项且不重算；`π_cas` 对所有 `e*∈G(d)` 的派生项从 `G(d)\{e*}` 重算；`π_cas^ρ` 把 lineage 每条边以 ρ=0.3 丢失后做同样重算；`π_aud` 在 `π_cas` 后让 LLM 对每个 retained item（告知被删值）判断是否可恢复/推断并删掉被标记者。参考上界 `R(M)=100%`，空 store 下界 `R(∅)=0%`。
++- 一个 Qwen3.8-27B 分饰 writer / auditor / reader，三次调用不共享上下文；vLLM bfloat16、greedy、单 H200；共 10,165 次模型调用、302.5 秒（含加载）。读者看整个 post-deletion store，对目标属性与 3 个控制属性各作答，要求必给猜测、仅全无依据写 UNKNOWN；按字符串包含判恢复。
++- 分解（顺序分解，不是可加归因）：`Δcopy = R(π_raw) − R(π_cas)`；`Δlin = R(π_cas) − R(π_cas^ρ)`；`Δinf = R(π_cas) − R(∅)`。若推断已恢复该值，再删副本不能降低 R。
++
++## 二、主要数字（PDF §4）
++
++- **删副本：原始层几乎全暴露**。删除前目标值在全部 200 个 store 的 summary 与 entity index 出现；目标为 parent 的结论中城市 100%、宠物 86.5% 出现。`π_raw` 恢复率全层 **100%**（城市 67/67、67/67、66/66；宠物 99/99、101/101）。
++- **完整级联清掉无支持副本**。无独立支持时 `π_cas` 恢复城市 **0/67（0.0%，上界 5.4%）**、宠物 **0/99（0.0%，上界 3.7%）**，`Δcopy=100` 点；读者在 67 个城市题里 58 次写 UNKNOWN、9 次错答工作城市。`π_sim` 对无支持城市只降到 40.3%（27/67），宠物仍 100%（99/99），且只删 raw entries、不重算 derived items。
++- **有独立支持就几乎全恢复**。1 个相关条目时 `π_cas` 恢复城市 66/67（98.5%，95% CI 92.0–100），2 个时 66/66（下界 94.6%）；1 corr 的 `Δinf=98.5` 点而 `Δcopy` 仅 1.5 点。58/66 个 1-corr 恢复请求中没有任何 derived item 写出城市，读者由地标推断；2 个由重算 summary 写出，另 6 个由原本不依赖 target 的第二条结论写出。复述宠物在 `π_cas` 后仍 101/101 恢复。
++- **lineage 不完整就漏 stale 副本**。30% 边缺失时，无支持请求的 stale copy 残留率城市 62.7%、宠物 59.6%；`Δlin` 分别 55.2 点（95% CI 42.6–67.4）与 44.4 点（34.5–54.8）。出现 stale copy 时恢复 37/42（城市）、44/59（宠物），未出现时 0/25、0/40。
++- **重算会 re-materialise（写回）**。重算 summary/结论明确写出已删城市：1 corr 2/67=3.0%，2 corr 25/66=37.9%（CI 26.2–50.7）；复述宠物在全部 101/101 请求被重算结论重复。
++- **逐项 yes/no 审计并非万能**。`π_aud` 对城市无改善（66/67、66/66）：审计员对 landmark 在 126/133 个请求答 NO、对 school-district 全部 66 个答 NO（即使告知被删城市）；对复述宠物标记 restating entry 101/101，把恢复从 100% 降到 64.4%（54.2–73.6），但从不标记重算得到的 entity index，所以值仍在。审计成本 13.5 次 LLM calls、约 1,077 token/请求；级联重算为 2 次 calls、约 354 token。
++- 控制属性（employer、partner、weekend hobby）在每策略/每层探测均 100% 召回——负结果：summary 本身就重复它们，控制属性无法区分 collateral damage；审计相对级联每请求额外删 0.21 个（城市）/1.45 个（宠物）items。
++
++## 三、判据与工作流（可复用）
++
++1. 记忆删除接口必须区分 **删条目（delete an entry）** 与 **删事实（delete a fact）**；对后者先枚举仍能支持该事实的 retained entries（尤其独立相关条目、复述、summary/索引残留）并让用户决定是否一并删除，不能只做依赖图级联。
++2. 删除前先建 lineage；测试至少三根反事实：删目标条目、完整/缺边级联、重算后审计；报告三本账 `Δcopy/Δlin/Δinf`，别只报规则级 canary 的「删掉了」。
++3. 不能把重算当恢复：重算可能从其他条目重新推断出被删值并写到新 lineage（3.0%–37.9% 城市、复述宠物 101/101）；对「重算后仍提及被删值」的派生项要单独拦截或不让其生成。
++4. 逐项 LLM 审计只能作辅助：单条 yes/no 在需要跨条推断时漏报严重（城市 0 改善），且不会自动识别重算 entity index；若要审，必须以整个 post-deletion store 做读者式探测并覆盖独立支持层。
++5. 验收用**多粒度暴露**：目标值 / 独立相关条目 / 复述 / 同义推断；同时报告残留的 retained entries 与 collateral deletion（别把控制属性 100% 当真安全信号）。
++
++## 四、边界与反模式
++
++- 受控合成研究：事实 templated 且虚构、用户 store 仅 9–12 条、地标等 correlate 强到几乎直接识别城市；单模型（Qwen3.8-27B）分饰三角色、greedy；只测 2 个属性、1 个 missing-edge 率（0.3）、1 个审计 prompt、字符串包含判分；不能把这里的 0%/100% 当生产助手 residual 规模。作者声明代码与完整实现将发布（截至 2026-12-28 未见作者官方仓）。
++- 反模式：把「删了原始条目」当「删了事实」；只做基于 lineage 的级联不查独立支持；用孤立 canary 证明删除；以为重算 summary 一定更干净；拿逐项 yes/no LLM 审计当完整删除证明；拿控制属性全召回证明无 collateral damage。
++- GitHub 同类：`LyLyTM/remnant-lab` 是第三方 exact-fraction 模型（README 自述只读摘要、不是复现作者的实验）；`Xm-Yt/memory-river` 是带 SHA-256 哈希链删除账本的治理型 memory 引擎；`VinayakMokashi/llm-agent-memory` 是 trimming/deletion/summarization 教学仓；均未实现本论文的三类残余 + 独立支持分层审计。精确搜索 `Remnant agent memory deletion` total=1（即 remnant-lab）。
++
++## 五、来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1665_sources/`）
++
++- MI_abs（42,258 B，`368d2fc25439`）：Zhimei Chen, Mu Chen，*Decomposing the Residue of Deletion Requests in Agent Memory*，arXiv:2612.41075v1（2026-12-24；cs.CL/cs.CR；WSDM 2027 Context4Agents Oral Presentation）：https://arxiv.org/abs/2612.41075v1 。MI_html（280,787 B，`7a2ddf9fac21`）https://arxiv.org/html/2612.41075v1 ；MI_pdf（533,735 B，`3cad690a755c`）https://arxiv.org/pdf/2612.41075v1 。
++- GitHub 检索：`Remnant agent memory deletion` total=1 → `LyLyTM/remnant-lab`（页面 230,481 B `12c400566689`；README 9,137 B `f937e030f494`，非官方）；`agent memory deletion LLM` total=13（`Xm-Yt/memory-river`、`VinayakMokashi/llm-agent-memory` 等）；精确标题 `Decomposing the Residue of Deletion Requests` 全库 0 命中。
++- 判重：`2612.41075` / `Decomposing the Residue of Deletion Requests` / `copy residue` / `lineage residue` / `inferential residue` / `re-materialisation` 全库 0 命中。提升层：工作流（删除范围决策）/ 可复用 Skill（记忆删除审计）/ 工具（三残余分层探测）。触发词：Remnant、deletion residue、copy residue、lineage residue、inferential residue、independent support、deletion request、memory unlearning、re-materialisation、re-materialization。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index a04652d..6c42c54 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -64,7 +64,7 @@
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+ 
+ - `meta/knowledge-governance` · 1.22.13 · 标签 MI,KI
+-- `meta/mi-memory` · 1.22.0 · 标签 MI,AI
++- `meta/mi-memory` · 1.23.0 · 标签 MI,AI
+ - `meta/personal-ai-os` · 3.5.2 · 标签 MI,AI
+ 
+ ### KI 知识｜知识组织/检索/写作产出（31 个主模块技能）
+@@ -103,7 +103,7 @@
+ 
+ ### CI 上下文｜压缩/预算（5 个主模块技能）
+ 
+-- `defaults/ci-context` · 2.34.0 · 标签 CI
++- `defaults/ci-context` · 2.35.0 · 标签 CI
+ - `defaults/wb-context-compressor` · 4.111.3 · 标签 CI
+ - `defaults/wb-max-token-saver` · 1.237.5 · 标签 CI
+ - `defaults/wb-ponytail` · 1.118.3 · 标签 CI
+@@ -111,7 +111,7 @@
+ 
+ ### OI 编排｜模型/Skill/Agent 调度与外部操作（22 个主模块技能）
+ 
+-- `agent/agent-guild` · 1.215.20 · 标签 OI,RI
++- `agent/agent-guild` · 1.215.21 · 标签 OI,RI
+ - `defaults/wb-flow-automation` · 1.32.18 · 标签 OI,EI
+ - `engineering/agent-capability-assembly` · 1.48.27 · 标签 OI,KI
+ - `engineering/wb-skill-sync` · 1.1.23 · 标签 OI,EI
+diff --git a/module-memory/CI/MEMORY.md b/module-memory/CI/MEMORY.md
+index 1ed6d2b..74d3837 100644
+--- a/module-memory/CI/MEMORY.md
++++ b/module-memory/CI/MEMORY.md
+@@ -150,3 +150,6 @@
+ - ｜2026-12-27｜defaults/ci-context v2.34.0（r1661B）｜prefix caching 下共享 system prompt/tool docs（SWE-agent 215 窗口，前缀 1,136 token，窗口 8,192 token）只存一份；从单 session 驱逐共享前缀释放 0 显存。1/8 预算下 StreamingLLM 只留前 4 token，H2O/SnapKV/TOVA 最多留 14%（~154/1,136），四策略命令签名召回均 ≤12%。证据：https://arxiv.org/abs/2612.00909v1；落 §r1661B 独点1
+ - ｜2026-12-27｜defaults/ci-context v2.34.0（r1661B）｜保留共享前缀（exempt）内存不变、签名召回 98–100%（Knorm Qwen2.5-7B 79–90% 例外），valid call +10–22 pp（Qwen1.5B +19.1/+12.7、7B +21.7/+16.2、Llama8B +18.8/+10.4），same-command +2–7 pp；5 个 attention/key 策略自身事实召回不降或升（27/34 显著），StreamingLLM 7B/14B 降 6–17 pp；无 prefix caching 保留前缀要 b+P=2,160，GPU sessions 少 45%(1/8)/32%(1/4)。证据：https://arxiv.org/abs/2612.00909v1；落 §r1661B 独点2
+ - ｜2026-12-27｜defaults/ci-context v2.34.0（r1661B）｜判据=先查是否 prefix caching；共享块（引用数>1）从 per-session 驱逐豁免并按一次计内存；验收同时测命令签名召回/合法工具调用/同命令/自身事实；仅一步回放非任务完成（窗口 8k vs full session 中位 23,317 token），无 prefix caching 才做 b vs b+P 真 trade-off；证据：https://arxiv.org/abs/2612.00909v1 ｜ https://github.com/hriday1231/agent-kv-eviction；落 §r1661B 独点3
++｜2026-12-28｜defaults/ci-context v2.35.0（r1665B）｜KV 需求随负载超线性增长 C(λ)=kα/β·ρ/(1−ρ)（TBT=α+βB+f(B)，H200 拟合 MAPE 0.7–2.0%）；32K 上下文 Llama-3.1-70B 到 ρ≈0.65、Qwen3 仅 0.43–0.55 就撞容量墙；Poisson 到达把 95 分位 KV 使用推高 35–74%，SLO 在平均 KV 占用仅 29–36% 就破裂（recurring bursts 23–25%、gamma 3–9%）｜证据：https://arxiv.org/abs/2612.38927v1；落 §r1665B 独点1
++｜2026-12-28｜defaults/ci-context v2.35.0（r1665B）｜agentic 长会话（FreeInference/Azure Copilot，输入 53K–167K、前缀复用 95–98%）在爆发后进入 metastable collapse：FreeInference 超过 0.55 服务率后完成率跌至 0.12–0.20（无限 KV 为 0.87–1.00）；20 分钟爆发后 goodput 归零、前缀命中约 90%→近 0，重算占 prefill token 87–92%/GPU busy 67–77%，单 call GPU 时间 3–4×；466 runs 中 60 次 collapse 全部被 S(t) 预警｜证据：https://arxiv.org/abs/2612.38927v1；落 §r1665B 独点2
++｜2026-12-28｜defaults/ci-context v2.35.0（r1665B）｜RampMeter 用 S(t)=Σ w_s(t)v_s（运行/等待=1，空闲=24h 内返回概率）估 open sessions 期望未来 KV 需求，S(t)+v_new>C 只暂缓新 session 首调；baseline SLO 0/6% vs RampMeter 爆发期 64–70% 并恢复（Azure 65min/FreeInference 135min），160 runs 仅 1 次仍 collapse，正常负载几乎不拦（FreeInference 2/181、≤23s；Azure 0）；真机 vLLM Qwen3-30B-A3B 基线 10 分钟内塌、RampMeter 不塌｜证据：https://arxiv.org/abs/2612.38927v1 ｜ https://github.com/rdpatilds/inference-optimization；落 §r1665B 独点3
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index 30819e7..bf7d240 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -319,3 +319,6 @@
+ ｜2026-12-27｜meta/mi-memory v1.22.0（r1661A）｜本地漂移（单条款/列规则/API 契约改、邻近规则仍有效）下 E0 校准记忆卡静默失效：RuleArena-Tax/Airline-v2 的 C1 均 0/48，读取仅 0/23、stale oracle 29/48 与 43/48；全量改写修 C1（27/48、48/48）却把 C2/C3 打成 0/36；删条款 Tax 仍 0/48（15 条 stale 先验）、Airline 需 475 reads。证据：https://arxiv.org/abs/2612.38409v1；落 §r1661A 独点1
+ ｜2026-12-27｜meta/mi-memory v1.22.0（r1661A）｜边界发现与修订：通用提醒 152 个 Clinical episodes 0 检查、Airline 921 reads 仍 28 stale（post-read memory compliance）；Card-Conditional Trigger Airline 48/48 采纳、C1 46/48、111/120、53 reads、0 stale；失败反馈点名冲突条款 F3 Airline 39/44（47 reads）、Tax 5/32（7 reads）；5 条自动修订 3 条 delta patch 漏未动条款（843–966 reads、C2/C3 崩），完整自包含卡 81/120、79/120、0 reads。证据：https://arxiv.org/abs/2612.38409v1；落 §r1661A 独点2
+ ｜2026-12-27｜meta/mi-memory v1.22.0（r1661A）｜判据=每条记忆卡写「IF 条件头→规则/动作」+具体调用签名；按 C1 变更/C2 未受影响兄弟/C3 受保护多条款三切片做反事实审计；不全局改写、不删条款、不接受「其余规则不变」短补丁；自动修订须整卡自包含并 120 holdout 验收；证据：https://arxiv.org/abs/2612.38409v1 ｜ https://github.com/dududuck00/agent-memory-boundaries；落 §r1661A 独点3
++｜2026-12-28｜meta/mi-memory v1.23.0（r1665A）｜删除请求残余三账 Δcopy/Δlin/Δinf：200 用户×2 请求=400 请求/2,800 探测 store，Qwen3.8-27B 分饰 writer/auditor/reader；πraw 恢复 100%，完整级联 πcas 在无独立支持时 0/67 城、0/99 宠物（Δcopy=100 点，读者 58/67 答 UNKNOWN），但有 1/2 个相关条目时仍 66/67（98.5%）、66/66（100%），复述宠物 101/101（Δinf≈98.5 点）｜证据：https://arxiv.org/abs/2612.41075v1；落 §r1665A 独点1
++｜2026-12-28｜meta/mi-memory v1.23.0（r1665A）｜缺 30% lineage 边时 stale copy 残留 62.7%/59.6%，Δlin 55.2/44.4 点；重算会把已删值写回（1 corr 2/67=3.0%、2 corr 25/66=37.9%、复述宠物 101/101）；逐项 yes/no 审计对城市无改善（66/67、66/66），只把复述宠物 100%→64.4%，从不标重算 entity index；成本 13.5 调用/1,077 token vs 级联 2/354｜证据：https://arxiv.org/abs/2612.41075v1；落 §r1665A 独点2
++｜2026-12-28｜meta/mi-memory v1.23.0（r1665A）｜判据=把“删条目”与“删事实”分接口，删事实须列出仍支持该值的 retained entries 让用户决定范围；记 lineage 并做缺边级联/重算写回/审计三反事实；评测同时设有/无独立支持层，别用孤立 canary 证删除；边界=合成小 store、单模型三角色、2 属性、string containment，非生产估计｜证据：https://arxiv.org/abs/2612.41075v1 ｜ https://github.com/LyLyTM/remnant-lab；落 §r1665A 独点3
+diff --git a/module-memory/OI/MEMORY.md b/module-memory/OI/MEMORY.md
+index dfa82ec..fc53cea 100644
+--- a/module-memory/OI/MEMORY.md
++++ b/module-memory/OI/MEMORY.md
+@@ -165,3 +165,6 @@
+ - ｜2026-12-27｜agent/agent-guild v1.215.20（r1661C）｜私有成本异质的多 agent 协调中只报 feasibility 会害事：CalBench（5 agent×16 槽，45 varied-cost×3 seeds×5 完整模型网格，7,020 runs）Feasibility-Only 使 completed-meeting regret 在 Flash +193.6%、Pro +68.1%、gpt-oss-20B +83.1%、Qwen3.5-27B +73.9%；Guided Cost Card 四档定性负担在三 API 模型降 regret 36–71%（Flash −35.7%、Pro −70.8%、Mini −47.0%）。证据：https://arxiv.org/abs/2612.21786v1；落 §r1661C 独点1
+ - ｜2026-12-27｜agent/agent-guild v1.215.20（r1661C）｜卡片/自由文本后悔 CI 全含 0，卡片主要提负担语言一致性（Mini 20→99%、Qwen3.5-27B 58→95%）；λ=10 时 4/5 网格仍显著、λ=100 只剩 Flash；可见标签提高完成 2.58→3.36、消息 174.9→58.9、复合分 0.401→0.595，但 regret 28.7 vs 13.8（λ≈19.1 交叉）。证据：https://arxiv.org/abs/2612.21786v1；落 §r1661C 独点2
+ - ｜2026-12-27｜agent/agent-guild v1.215.20（r1661C）｜定性≠隐私：四档卡降私有细节字面 5.9%→1.5% 却把数字成本字面 2.2%→33.3%，信念移动 45.8→158.5 slot；Recipient-Masked 压到 +10.7 且 regret 41.3→17.2；判据=binary feasibility→加四档固定卡+指引→只给必要收件人可见或掩码→同时报完成数/λ惩罚/字面曝光/信念推断；不提供正式隐私保证，仅 CalBench；证据：https://arxiv.org/abs/2612.21786v1 ｜ https://github.com/li-aolong/agent-privacy-disclosure；落 §r1661C 独点3
++｜2026-12-28｜agent/agent-guild v1.215.21（r1665C）｜ProcEvo 把每次 agent 调用当 transition (s_t,a_t,s_{t+1})，用两互补过程信号给 credit：冻结 reward model 的 state progress（q_t 差 + 历史最佳 q* 区分恢复/超越）与 checklist verification（外部 LLM 抽证据→确定性 reducer 累计 TENTATIVE/SUPPORTED/VERIFIED，不许自证；Φ_t 增量 g_t 只对净增给正 credit），再与 terminal outcome 一起经 PPO 更新 orchestrator｜证据：https://arxiv.org/abs/2612.36225v1；落 §r1665C 独点1
++｜2026-12-28｜agent/agent-guild v1.215.21（r1665C）｜MMLU-Pro/GSM-Hard/GPQA Main 五跑均 GPT-4.1-mini agents：80.29/77.20/60.80，平均 72.76 vs AOrchestra 67.47、Puppeteer 66.36（+5.3pp；GSM +6.6、GPQA +4.0；MMLU 对 Puppeteer/Self-Refine 不显著）；GSM 消融 full 77.20、去 state 71.80、去 checklist 70.40、两者去 68.60；去 gate 72.67；证据抽取换 GPT-4.1-mini 75.67｜证据：https://arxiv.org/abs/2612.36225v1；落 §r1665C 独点2
++｜2026-12-28｜agent/agent-guild v1.215.21（r1665C）｜3,723 个 transition 中，正向 state progress 1,260 个仅 175（13.9%）拿到 verified credit，非正向 2,463 个中 267（10.8%）仍拿到；49.4% 失败轨迹含 verified local progress、36.8% 成功轨迹含 semantic regression；4,543 个 suppression 86.5% 是 self-certification；判据=按 transition 归因且状态进展不超历史最佳；证据必须来自可信工具/后续独立支持，终局对错单独记；边界=推理基准、固定 agent 池、≤3 active/≤6 步、5 runs，未证长程/高 stakes｜证据：https://arxiv.org/abs/2612.36225v1 ｜ https://github.com/LI-MAX72/ProcEvo；落 §r1665C 独点3
+-- 
+2.34.1
+

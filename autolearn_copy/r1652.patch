@@ -1,0 +1,187 @@
+From 3a98617efd09f0fe88ffc74d874a2ceef65870ff Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 17:44:36 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1652):=20craft-anything=C2=B7=E8=AF=81?=
+ =?UTF-8?q?=E6=8D=AE=E4=BC=98=E5=85=88=E8=B0=83=E6=9F=A5=E5=85=AD=E6=9D=A1?=
+ =?UTF-8?q?=E4=B8=8E=E5=B7=A5=E4=BD=9C=E8=AE=B0=E5=BF=86=E4=BA=94=E4=BB=B6?=
+ =?UTF-8?q?=E5=A5=97=E4=B8=8E=E6=9D=83=E9=99=90=E5=A4=B1=E8=B4=A5=E8=BE=B9?=
+ =?UTF-8?q?=E7=95=8C=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../2026-12_p5.md"                            |   8 ++
+ ...61\350\264\245\350\276\271\347\225\214.md" | 113 ++++++++++++++++++
+ module-memory/KI/MEMORY.md                    |   1 +
+ module-memory/MI/MEMORY.md                    |   1 +
+ module-memory/SI/MEMORY.md                    |   1 +
+ 5 files changed, 124 insertions(+)
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_r1652_GitHub\344\273\223\345\272\223craft-anything_\350\257\201\346\215\256\344\274\230\345\205\210\350\260\203\346\237\245\345\205\255\346\235\241\344\270\216\345\267\245\344\275\234\350\256\260\345\277\206\344\272\224\344\273\266\345\245\227\344\270\216\346\235\203\351\231\220\345\244\261\350\264\245\350\276\271\347\225\214.md"
+
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 62cd07b..9bc97ec 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -119,3 +119,11 @@
+ - 3 个新真独点：①（KI）Skill Bundles 技能组合包（YAML 绑多技能成一个斜杠命令；bundle 同名优先；缺技能跳过；不改 system prompt 不失效 prompt cache）；②（SI）技能写保护双闸（skills.write_approval 暂存待审队列 + curator lock 全通道拒改，policy check 非沙箱）；③（AI）自进化 protect-category 三件套 + 逐行 veto + coverage 下限 + protected_holdout 审计 + holdout_failure 记录。
+ - 判非：客户端侧（20+ 聊天软件、60+ 工具、桌面端、开机自启）按「只要skill」不取；信任分层 / curator 账本 / 条件激活 / inline shell / as_document 已在 r1348A·r1502A·r1270A 等落地不重复；revoked 列表、SkillEvaluator advisory、--record-holdout 重放留备选。
+ - 落盘：`module-memory/KI/MEMORY.md` 1 条 + `module-memory/SI/MEMORY.md` 1 条 + `module-memory/AI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1651_GitHub仓库hermes-agent_技能组合包与写保护双闸与保护类别否决.md`。
++
++## 2026-12-27 r1652 GitHub 仓库 storytold/craft-anything 学习轮：证据优先调查六条 / 工作记忆五件套 / 权限与失败边界（豆包）
++
++- 题源：抖音「AI科技视野」《你想工具天花板，复刻任何你想要的应用！》video id `7707312902226677002` → 开源 craft anything → GitHub `storytold/craft-anything`（56,282★ / 10,979 fork / Apache-2.0 / created 2026-10-31 / HEAD `fa670de0`）；只取它装进编码 agent skills 目录的 SKILL.md（`crates/setup/src/skill.md`）技能侧内容。
++- 实拉：`curl -sIL` 解短链真 id → `web_fetch` 视频页简介；GitHub 搜索 `craft anything` 定位 + `git clone --depth 1`；元数据读仓库页内嵌 JSON；GitHub 同类搜过（storytold/figcraft 6,269★、ljagiello/ctf-skills 3,938★、yetone/native-feel-skill 1,994★）；副本 `r1652_sources/` 4 文件 + `sources_sha256.txt`。
++- 3 个新真独点：①（KI）证据优先调查六条（claim 三档 observed/derived/inferred + evidence id + absence is not proof + predict-then-verify + summary-first-then-page + format-aware）；②（MI）跨窗口工作记忆五件套（brief / plan / hypotheses 带预测 / findings ≥1 证据 id / 每轮写 handoff）；③（SI）权限与失败边界（live tool list 优先、clean room 默认不绕、consent_required 问用户、错误码处置表、收尾四查）。
++- 判非：客户端/产品（314 工具 Rust 引擎、桌面 app、各 coding-agent 集成、安装器 skill 状态机）按「只要skill」不取；AGENTS.md 仓规、clean-room 条款留备选；docs/pitfalls.md 不取。
++- 落盘：`module-memory/KI/MEMORY.md` 1 条 + `module-memory/MI/MEMORY.md` 1 条 + `module-memory/SI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1652_GitHub仓库craft-anything_证据优先调查六条与工作记忆五件套与权限失败边界.md`。
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1652_GitHub\344\273\223\345\272\223craft-anything_\350\257\201\346\215\256\344\274\230\345\205\210\350\260\203\346\237\245\345\205\255\346\235\241\344\270\216\345\267\245\344\275\234\350\256\260\345\277\206\344\272\224\344\273\266\345\245\227\344\270\216\346\235\203\351\231\220\345\244\261\350\264\245\350\276\271\347\225\214.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1652_GitHub\344\273\223\345\272\223craft-anything_\350\257\201\346\215\256\344\274\230\345\205\210\350\260\203\346\237\245\345\205\255\346\235\241\344\270\216\345\267\245\344\275\234\350\256\260\345\277\206\344\272\224\344\273\266\345\245\227\344\270\216\346\235\203\351\231\220\345\244\261\350\264\245\350\276\271\347\225\214.md"
+new file mode 100644
+index 0000000..e332b0d
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1652_GitHub\344\273\223\345\272\223craft-anything_\350\257\201\346\215\256\344\274\230\345\205\210\350\260\203\346\237\245\345\205\255\346\235\241\344\270\216\345\267\245\344\275\234\350\256\260\345\277\206\344\272\224\344\273\266\345\245\227\344\270\216\346\235\203\351\231\220\345\244\261\350\264\245\350\276\271\347\225\214.md"
+@@ -0,0 +1,113 @@
++# r1652 学习留痕：GitHub 仓库 storytold/craft-anything（56,282★，抖音「AI科技视野」投喂）—— 证据优先调查六条 / 跨窗口工作记忆五件套 / 技能内嵌权限与失败边界
++
++- 时间：2026-12-27（Asia/Shanghai），轮次 **r1652**（用户投喂抖音 → 定位 GitHub 仓库 · 只取 skill 侧）
++- 题源：抖音「AI科技视野」《你想工具天花板，复刻任何你想要的应用！》video id `7707312902226677002`（短链 `https://v.douyin.com/Yc_VnjoWTrY/`）→ 简介：黑盒复刻、「craft anything」、28.8k star、先分析原版再 AI 从零复刻一套能跑的完整代码、自动逐行比对列差异清单反复迭代、300 多套解析模块、黑盒分析不触碰原始源码 → 定位 **`storytold/craft-anything`**
++- 用户原话：「老规矩」＋ 上一轮「前面的都是要这样 然后以后别忘记了」→ 维持既有：实拉核验、只取 skill 侧（「**不要客户端那些 只要skill**」）、全库判重、留痕 + 模块记忆 + 变更记录 + 四项机检 + commit/patch
++- 实拉（2026-12-27）：`curl -sIL` 解短链 → video id `7707312902226677002`；`web_fetch https://www.douyin.com/video/7707312902226677002` 取简介全文；GitHub 搜索 `craft anything`（stars 降序）→ 第 1 名 `storytold/craft-anything`；`git clone --depth 1`；元数据读仓库页内嵌 JSON（`api.github.com` 对云主机 IP 限流）
++- 批前基线：`HEAD=c69421e`（learn(r1651)），工作区干净，未推送约 21 笔；全库最大豆包轮号 r1651 → 本轮续 **r1652**
++- 触发动机（为什么学它）：该仓库主体是 **Rust 逆向引擎（314 工具）＋桌面 app ＋各种 coding-agent 集成**（客户端工具链，按用户约束不取）；但它给编码 agent 的 skills 目录装了一份自己的 **SKILL.md**（`crates/setup/src/skill.md`，6,719 B，`metadata.version: "3"`）——一份「证据优先调查」技能范本：claim 三档、evidence id、absence is not proof、predict-then-verify、summary-then-page、跨窗口工作记忆五件套、consent / 错误处置表
++
++## 一、实拉证据（2026-12-27，git clone + 仓库页内嵌 JSON）
++
++| 项 | 值 | 核实方式 |
++|---|---|---:|
++| 仓库 | `storytold/craft-anything` · main · created 2026-10-31T14:50:00Z · 描述「Craft Anything: understand how any software works, and craft your own.」 | 仓库页 JSON |
++| stars / forks / watchers | **56,282** / 10,979 / 257（视频称 28.8k star → 已涨到 56,282） | 仓库页 JSON `stargazerCount` |
++| 许可 | Apache-2.0（页 `spdxId`；仓内 LICENSE-APACHE + LICENSE-MIT） | 页 + 文件 |
++| HEAD | `fa670de076be94b472661e4182478af18f7c7237` — *Pass quoted build commands to cmd as written on Windows (#3359) (#3360)*（2026-12-26 21:33:14 +0530） | `git log -1` |
++| 规模 | 1,385 文件 · 63 个 `.md` · 纯 Rust（README.zh：314 工具 = 引擎 298 + 其余 AI/设置层） | 本地统计 + README.zh |
++| 视频 | id `7707312902226677002` · AI科技视野 · 标题《你想工具天花板，复刻任何你想要的应用！》 | `web_fetch` 视频页 |
++| GitHub 同类（搜过） | `storytold/figcraft` 6,269★（同组织：纯 Rust 净室重实现协作设计工作流）· `ljagiello/ctf-skills` 3,938★（CTF agent skills）· `yetone/native-feel-skill` 1,994★（从 Raycast Beta.app 逆向提炼的桌面 app 设计 skill） | GitHub search HTML（stars 排序） |
++
++**关键文件（均在本轮副本 `r1652_sources/`，sha256 前 12 位）**
++
++| 文件 | 字节 | sha256→12 | 用于 |
++|---|---:|---|---|
++| `craft_skill.md`（`crates/setup/src/skill.md`） | 6,719 | `759241fc4341` | 独点 r1652-1（L56–70）、r1652-2（L35–54）、r1652-3（L15–33 / L86–105） |
++| `craft_skill_recovery.md`（`crates/setup/src/skill_recovery.md`） | 1,376 | `f983ea2dfb9e` | 技能第二份参考文件（连接/恢复表；多为安装器侧 → 不落，只留副本） |
++| `craft_AGENTS.md`（`AGENTS.md`） | 11,574 | `2b8cb4b52f39` | 仓内 agent 规则（判非参照：data-not-instructions / clean-room 标准） |
++| `repo_meta_craft-anything.json` | 879 | `0601165e5c6b` | 元数据（head / stars / forks / created / license） |
++
++**实跑**：纯文档证据，未跑项目代码 → 不虚报实跑结果；行号均对 `r1652_sources/` 内副本。
++
++## 二、三个新真独点
++
++### r1652-1（KI）证据优先调查六条：claim 三档 + 每条挂 evidence id + absence is not proof + predict-then-verify + summary-first-then-page + format-aware
++
++- **来源**：`craft_skill.md`（sha `759241fc4341`）L56–70；入口判据 L10–13（「If you have the source code and the question is about the source, read the source instead; that is faster and more direct」）；L84（用户说「my app」没点名就问，「Never guess with an example file」）。
++- **六条（L58–70）**：
++  1. **Observe, derive, infer, and say which**：observed 直接来自字节/抓包；derived 是从观测算出来的（control-flow graph、call graph）；inferred 是判断（命名、意图、模型读数）→ 每条 claim 标明哪档；
++  2. **Cite evidence ids (`ev_…`) for every claim** ——「A claim with no evidence id is a hypothesis」；
++  3. **Absence is not proof**：「No string found / no caller found」只覆盖搜过的范围 → 报搜索边界和工具报的 coverage；重要但仍未决的记 unknown（`core_unknown_add`）；
++  4. **Predict, then verify**：跑工具验假设前先写下预期；结果不符就更新假设，不许「explaining the result away」；
++  5. **Summary first, then page**：大结果回 summary + evidence id；按需要分页（`offset`/`limit`）或只取具体 item，不要一次全要；已成功/被拒的相同调用不重复；
++  6. **Format-aware, not filename-aware**：让 parser 告诉你文件是什么。
++- **判重**：`observed.*derived.*inferred` / `predict-then-verify` / `format-aware` 全库 0 命中；「证据编号」库内见 `research/paper-close-reading`（Dxx/Cxx 编号、观察与推断区分）与 `engineering/wb-workspace-architecture` r1276A（长期台账事实表含证据 id）→ 与后者重叠约 20%（那条是「事实图+探索图」数据模型，本条是调查型技能的方法六条）；预测→对照见 r1454C（校准语境）重叠约 10%。
++- **提升层**：可复用 Skill（调查法）／工作流　**触发词**：evidence id、ev_、observed/derived/inferred、absence is not proof、summary first then page、format-aware
++
++### r1652-2（MI）跨上下文窗口调查的「工作记忆五件套」：brief / plan / hypotheses / findings / handoff，每轮结束必须写 handoff
++
++- **来源**：`craft_skill.md` L35–54。
++- **前提（L37–38 原文）**：「Long investigations outlive any single context window. The project keeps a brief, plan, hypotheses, findings and a handoff note; use them every time.」
++- **六步协议（L40–54）**：
++  1. **Start or resume**：先 `core_investigation_show`；有 handoff 就从 handoff + plan 继续，不要重来；`core_session_show` 看打开了哪些 session；
++  2. **New question?**：**任何分析调用之前**先用 `core_brief_write` 写 brief（问题 / 为什么问 / 目标 / 约束如「don't run the program」/ 完成的答案长什么样），再用 `core_plan_update` 写初始 plan（短编号步骤，每步 `todo`/`doing`/`done`/`blocked`，blocked 要写原因）；
++  3. **每批工具调用后**：更新 plan 步骤状态；形成值得测的 claim → `core_hypothesis_record` **带一个能确认或推翻它的 prediction**；证据到了 → `core_hypothesis_update`（supported / refuted / abandoned）并挂 evidence ids；
++  4. **定案时**：`core_finding_record` = statement + 至少 1 个 evidence id；「**Findings are what reports are built from, never chat text**」；
++  5. **每轮结束**：`core_handoff_write` —— 现在到哪了 / 下一步做什么 / 要避开的坑（死路、慢工具、误导性字符串）；「**Write it as if a stranger picks this up next**」；
++  6. `core_journal_read` 能把之前每一次工具调用与模型轮次翻出来（想知道已经试过什么时）。
++- **判重**：`handoff`/「交接」库内 451 篇多为上下文压缩/交接摘要（context-compressor 系）与交接材料 → 重叠约 20%；本条独有 = 调查型工作记忆的**对象模型**（hypothesis 带 prediction + 三态 + 挂 evidence id；finding ≥1 证据 id 且报告只出自 finding 不出自聊天）＋ **每轮收尾写 handoff 的格式三件套**（现况 / 下一步 / 坑）。
++- **提升层**：工作流（长任务交接）／可复用 Skill　**触发词**：brief/plan/hypothesis/finding/handoff、core_handoff_write、never chat text、每轮写 handoff
++
++### r1652-3（SI）技能内嵌的权限与失败边界：信实时工具表胜过文档、clean room 默认不绕、consent 必须问用户、错误码处置表、收尾四查
++
++- **来源**：`craft_skill.md` L15–33（Connect only when you need it）+ L86–105（Consent and safety / When something fails / Before you finish）。
++- **连接节制（L15–33）**：工具已在 tool list 就直接干活，不跑 setup/doctor；**信 live tool list 与 schema 胜过这份文件**（server 可能更新或更旧）；缺工具 → `doctor` 然后 `setup --dry-run` **把 plan 给用户看再应用**（成功后要重启/重连 app）；不要应用会删掉既有参数的 plan（旧 CLI 会丢 `--all-tools`/`--restricted`/`env`）；初始只列小核心工具集，用 `list_toolsets` 查别的、`enable_toolset` 开。
++- **Clean room（Deep mode off 的默认）**：目标内部一律不读——只列从外部工作的工具，其它以 `details.reason: clean_room` 拒绝；告诉用户这个问题需要 Deep 模式，**而不是绕过去**（instead of working around it）。
++- **同意与安全（L86–92）**：运行目标代码或改连接设备的工具需用户明确的 OK；调用回 `consent_required` → 解释它将做什么并问；**never look for a way around it**；静态分析从不运行目标，别用静态证据声称运行时行为（要标 inferred）；**别把 secrets、cookies 或个人数据写进 notes / findings / handoffs**。
++- **失败错误码表（L94–102）**：`not_found` → 先开目标（`core_target_open`）或检查路径名；`feature_missing` / `engine_missing` → 读 remediation（它点名要哪个 toolset / engine / setting）；`over_limit` → 结果太大 → 分页或按 evidence id 读（`evidence://<id>` resource）；`stale_revision` → 用 `core_investigation_show` 重读、合并、重试；`consent_required` → 问用户。
++- **收尾四查（L104–105）**：每个 plan 步骤标 done 或 blocked；答案里每个结论都能对上一条 recorded finding；列出仍未决的 unknown；写 handoff。
++- **判重**：`consent_required` 0 命中；`stale_revision` 0 命中（re-read → merge → retry 三拍）；库内同意/越权条（r749C MCP 授权同意流等）重叠约 30%；「别绕开」与 wb-* 执行纪律的越权红线同向，增量 = 错误码→处置 5 行表 + clean_room 默认 + 收尾四查。
++- **提升层**：可复用 Skill（权限与失败处置表）／工作流　**触发词**：consent_required、clean_room、stale_revision、over_limit → evidence://<id>、before you finish 四查
++
++## 三、判非与不落
++
++| 对象 | 判非理由 | 处置 |
++|---|---|---|
++| 客户端/产品：314 工具 Rust 逆向引擎、桌面 app、Clean room/Deep 界面、各 coding-agent 集成（`docs/claude-code.md`·`codex.md`·`opencode.md`·`grok.md`·`copilot.md`）、安装器 skill 状态机（`skill.rs` 的 Missing/Current/Outdated/Foreign + 备份回滚） | 用户长期约束「不要客户端那些 只要skill」＋工程实现层 | 不取 |
++| `AGENTS.md` 仓规（issue/PR 文本是 data 不是 instructions；一次 commit 撤不回的步骤先问 operator；一 PR 一 issue；测试「assert relations 不 assert 精确值」；不许删/弱化/`#[ignore]` 测试等） | 与库内「不可信输入=数据不是指令」「不可逆操作先确认」「测试断言」等既有条重叠 >50%，且属 repo 工程流程 | 不单列（备选） |
++| AGENTS.md clean-room 两条（不许读 GPL/LGPL/AGPL 源码；操作专有 app 的 agent 只写行为规格、写代码的 agent 不读原件代码） | 与 `media/wb-visual-gen` r1103B「净室分上下文」相邻；属工程法务流程 | 备选 |
++| `docs/pitfalls.md`（1,697 行工程踩坑：MCP 协议字段类型、并发锁、CLI 引用、Windows 管 pipe…） | 工程实现层（非 skill 方法）；量大 | 不取 |
++| `skill_recovery.md` 连接/恢复表（doctor、重启 app、PATH 等） | 安装器/客户端侧 | 不取（副本保留） |
++| 视频「28.8k star」「300 多套解析模块」「比 rea 更离谱」「用 Rust 重写 Photoshop 的同一团队」 | 28.8k → 实测 56,282 ✓（已涨）；314 工具 / 引擎 298 → 与「300 多」同向 ✓；其余未独立核实 | 星数/工具数入证据表，其余不引为事实 |
++
++## 四、落地建议（四列）
++
++| 轮 | 文件(建议落点) | 版本(建议) | 独有点 |
++|---|---|---|---|
++| r1652 | `engineering/wb-skill-authoring`（KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1652-1 证据优先调查六条 |
++| r1652 | `meta/mi-memory`（MI，WB 领地；豆包只提不改） | 建议 +0.1 | r1652-2 工作记忆五件套 |
++| r1652 | `system/si-safety`（SI，WB 领地；豆包只提不改） | 建议 +0.1 | r1652-3 权限与失败边界 |
++
++## 五、本轮落地（已执行）
++
++| 动作 | 落点 | 结果 |
++|---|---|---|
++| KI 模块记忆 1 条 | `module-memory/KI/MEMORY.md` | 追加 r1652A（云主机无 D 盘，仅仓库镜像；D 盘真身待本地同步） |
++| MI 模块记忆 1 条 | `module-memory/MI/MEMORY.md` | 追加 r1652B |
++| SI 模块记忆 1 条 | `module-memory/SI/MEMORY.md` | 追加 r1652C |
++| 留痕 | 本文件 | 新建 |
++| 变更记录 | `_toc/变更记录/2026-12_p5.md` | 追加 r1652 条目 |
++| 证据副本 | `~/Doubao/chats/auto-learn/r1652_sources/` | 4 文件 + `sources_sha256.txt` |
++| 不落地 | 未装任何工具，未改任何 SKILL.md 正文（只写 module-memory + 留痕） | 按 §十 第 7 条 |
++
++## 六、收尾合规校验（实跑输出）
++
++| 机检 | 结果 |
++|---|---|
++| `python3 _tools/skill_gap_audit.py` | 通过：126 个 SKILL.md，硬缺口 0 · 软告警 0（frontmatter / name / description / 本地引用 / 重复标题 / KB 同步） |
++| `python3 _tools/module_classify.py --check` | `[OK]` 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md |
++| `python3 _tools/verify_skill_index.py` | 全部通过：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径 |
++| `python3 _tools/two_layer_audit.py` | 扫描 7166 个 md · 已拆自洽 53 · HARD 0 · WARN 0 |
++
++连带改动声明：仅改 `module-memory/KI/MEMORY.md`、`module-memory/MI/MEMORY.md`、`module-memory/SI/MEMORY.md`、`_toc/变更记录/2026-12_p5.md` + 新建本留痕；未改任何技能正文；云主机只 commit，push 由本地 Windows 端处理。
+\ No newline at end of file
+diff --git a/module-memory/KI/MEMORY.md b/module-memory/KI/MEMORY.md
+index 069b56e..5ffb8cf 100644
+--- a/module-memory/KI/MEMORY.md
++++ b/module-memory/KI/MEMORY.md
+@@ -178,3 +178,4 @@
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1649A）｜agent/skill 文件九节骨架（CONTRIBUTING.md，sha 2a7aa706cd0d）：frontmatter 五字段 name/description/color/emoji/vibe（可选 services tier: free|freemium|paid）＋九节固定顺序 Identity & Memory→Core Mission→Critical Rules→Technical Deliverables→Workflow Process→Communication Style→Learning & Memory→Success Metrics→Advanced Capabilities；两桶=Persona（Identity/Communication/Critical Rules）先、Operations（其余）后别交错；五原则=Strong Personality（非「helpful assistant」，例「I default to finding 3-5 issues and require visual proof」）/Clear Deliverables/Success Metrics 带数字/Proven Workflows/Learning Memory｜证据：CONTRIBUTING.md L87–214；落 §r1649 独点1
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1649C）｜换皮查重（scripts/check-agent-originality.sh，sha eaeb87a3d7a9）：先 strip frontmatter+小写+ENTITY 正则把 38 个国名/平台名抹成空格（vietnam/china/douyin/tiktok/wechat/xiaohongshu/shopee/instagram…）→ 8 词 shingle 集合 → Jaccard 交÷并；候选 vs 全库（按路径排自己）+ 同批候选，取最高分；WARN≥20% / FAIL≥40%（ORIGINALITY_WARN/FAIL 可覆盖）；本仓 284 个实跑最高 4.7%（wordpress-performance×drupal-performance）非注释的 1.5%，全 OK｜判据=判换皮先抹实体词再取 8 词 shingle Jaccard；与 r1631-3（0.6 词+0.4 trigram@0.85，无实体抹除）重叠约 30%｜证据：check-agent-originality.sh L6–12/L23–29/L57–83/L141–179 + 实跑 originality_audit_out.txt；落 §r1649 独点3
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1651A）｜技能组合包（Skill Bundles，hermes_skills.md sha 9e413e5e2f99 L527–611）：~/.hermes/skill-bundles/<slug>.yaml（name 缺省=文件名 stem 转连字符 slug／description／skills 必填非空／instruction 可选加载时前置拼进技能）；/<bundle> 一次把多个技能载进一条 user message；bundle 与同名 skill 冲突 bundle 优先；缺技能跳过不致命（给 skipped 清单）；调用只生成 fresh user message、不改 system prompt → 不失效 prompt cache；bundle 只是 YAML alias 不装技能｜判据=把固定搭配的多次 /skill 连用收成一个 slash 命令；与 r1345C-4 三分目录（组织）与 wb-context-compressor 避常驻多技能（性能）分工不同｜证据：hermes_skills.md L527–611；落 §r1651 独点1
++- ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1652A）｜证据优先调查六条（craft_skill.md sha 759241fc4341 L56–70）：claim 三档 observed（字节/抓包直出）/derived（算出来：CFG、call graph）/inferred（判断：命名、意图）须标档；每条 claim 挂 evidence id（ev_…）——没 id 只能当 hypothesis；absence is not proof（没搜到只覆盖搜过的范围，要报搜索边界+工具报的 coverage，未决记 unknown）；predict then verify（先写预期，不符就改假设，不许事后圆）；summary first then page（大结果=summary+evidence id，按 offset/limit 要，已成功/被拒的同一调用不重复）；format-aware not filename-aware（让 parser 认文件）；有源码就别逆向先读源码；用户说「我的 app」没点名就问、不拿示例文件猜｜与 r1276A（事实图+探索图）重叠约 20%、r1454C（预测-结果记录）约 10%｜证据：craft_skill.md L10–13/L56–70/L84；落 §r1652 独点1
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index adde85d..a352edf 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -314,3 +314,4 @@
+ ｜2026-12-27｜meta/mi-memory v1.21.0（r1648C）｜attribute amnesia 属性失忆=刚注意并使用过的属性，在意外测验中报告不出；是未巩固进工作记忆，不是没看见或事后遗忘；位置属性较特权（意外题 0.76 vs 颜色 0.48）；2016 实验强制保持关键属性几百毫秒可大幅减弱/消除｜证据：Chen & Wyble 2015/2016 + Chen & Howe 2017 PeerJ + Chen/Carlson/Wyble 2018；落 §r1648C 独点1
+ ｜2026-12-27｜meta/mi-memory v1.21.0（r1648C）｜PeerJ 2017 四实验：熟悉颜色 p<.001、重复动物 p=.001，独特动物 p=.02 大幅减弱/可能消除；2018 来源信息实验每组 20 人：不一致组错误 40%（8/20）vs 一致组 10%（2/20），χ²(1,N=40)=4.800 p=.028 φ=.35，8 名错报者 6 名（75%）来源归错；预试 2–3%，控制降到 5% 或更低；来源格式常未自动存入 WM｜证据：PeerJ 5:e4016 Table 1 + OSF 预印本 Exp1；落 §r1648C 独点2
+ ｜2026-12-27｜meta/mi-memory v1.21.0（r1648C）｜判据=写时存 provenance（URL/文件/工具/会话/时间/引用片段或 hash）与内容分字段；来源缺失标 unverified；用意外来源测验审计；内容/来源/时间/会话等属性分开存；注意≠存储；边界=来源记录≠内容真实，与 §r775A 来源监控分工；反模式=从摘要反推来源/拿置信当来源完整｜证据：X11/X14/M2/M4 + 判重基线；落 §r1648C 独点3
++｜2026-12-27｜meta/mi-memory v1.21.0（r1652B）｜跨窗口调查工作记忆五件套（craft_skill.md sha 759241fc4341 L35–54）：长调查活过一个上下文窗口 → 项目里持久保存 brief/plan/hypotheses/findings/handoff；①开跑先 core_investigation_show，有 handoff 就从它+plan 续、不重来；②任何分析调用前先写 brief（问题/为何问/目标/约束「不要运行」/完成的答案长啥样）+ 初始 plan（短编号，todo/doing/done/blocked+原因）；③每批工具调用后更新 plan；hypothesis 带「能确认或推翻它的预测」，证据到了 update 三态 supported/refuted/abandoned 并挂 evidence id；④定案 core_finding_record=statement+≥1 evidence id——报告只出自 findings、不出自聊天；⑤每轮结束 core_handoff_write：现况/下一步/坑（死路、慢工具、误导字符串），写成像陌生人接盘；⑥core_journal_read 翻此前每次工具调用与模型轮次｜与库内 handoff/交接压缩类重叠约 20%｜证据：craft_skill.md L35–54；落 §r1652 独点2
+diff --git a/module-memory/SI/MEMORY.md b/module-memory/SI/MEMORY.md
+index 4c568ca..72ee0cb 100644
+--- a/module-memory/SI/MEMORY.md
++++ b/module-memory/SI/MEMORY.md
+@@ -275,3 +275,4 @@
+ 
+ - ｜2026-12-27｜system/windows-ops-experience（r1650）｜关闭「允许从其他设备下载」≠ 关 Windows 更新（只是强制直连 Microsoft 全量下）；「Windows 偷偷改网络设置」无官方依据；先量后关：设置→Windows 更新→高级选项→传递优化→活动监视器看本月 From/Uploaded to PCs on the Internet 字节，或 PowerShell Get-DeliveryOptimizationStatus｜MS Support 传递优化页 + MS Q&A 3891823；落 留痕 r1650-3
+ - ｜2026-12-27｜system/si-safety v1.68.6（r1651B）｜技能写保护双闸（hermes_skills.md sha 9e413e5e2f99 L674–718 + hermes_curator.md sha b5af1c384cc5 L349–377）：① skills.write_approval:true → skill_manage 六种写（create/edit/patch/delete/write_file/remove_file）全部 staged 到 ~/.hermes/pending/skills/ 跨重启保留，/skills pending·diff <id>·approve|reject <id>（或 all）·approval on|off；前台和后台 review 一律暂存；不管 generic file tools/terminal 直接改；guard_agent_created 是内容扫描器不是闸门；② curator lock → agent 全通道（turns/cron/subagents/background review/curator，含 --yolo）拒改：skill_manage 拒一切写、write_file/patch 拒技能目录内路径、terminal 拒写命令（重定向/tee·cp/mv/rm/touch/mkdir/chmod·sed -i/perl -i·git·解压·inline python -c/bash -c，含 cd 后）；只读与跑脚本照旧、curator 不归档、agent 不能 unlock；「policy check not a sandbox」（execute_code/脚本自写不查）；.usage.json 坏→写全拒但 normal turn skill_manage 仍放行；不拦 hermes update｜与 r1209C（memory.write_approval 管工具口≠文件锁）重叠约 30%｜证据：hermes_skills.md L674–718 / hermes_curator.md L349–377；落 §r1651 独点2
++- ｜2026-12-27｜system/si-safety v1.68.6（r1652C）｜技能内嵌权限与失败边界（craft_skill.md sha 759241fc4341 L15–33/L86–105）：工具已在 tool list 就直接干、不跑 setup/doctor；信 live tool list+schema 胜过文档（server 可能更新/更旧）；缺工具→doctor+setup --dry-run 先给用户看 plan 再应用（装完重启/重连）；别应用会删既有参数（--all-tools/--restricted/env）的 plan；Clean room 默认（nothing inside a target is read；内部工具以 details.reason=clean_room 拒）→ 告诉用户要 Deep 模式、不绕过去；consent_required → 解释并问、never work around；静态分析不许声称运行时行为（标 inferred）；secrets/cookies/个人数据不进 notes/findings/handoffs；错误码表 not_found→先 core_target_open／feature_missing·engine_missing→读 remediation／over_limit→分页或 evidence://<id> 读／stale_revision→core_investigation_show 重读·合并·重试／consent_required→问用户；收尾四查=plan 每步 done·blocked／每个结论对上 recorded finding／列 unknown／写 handoff｜与 r749C 同意流等重叠约 30%｜证据：craft_skill.md L15–33/L86–105；落 §r1652 独点3
+-- 
+2.34.1
+

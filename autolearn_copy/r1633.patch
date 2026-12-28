@@ -1,0 +1,586 @@
+From 26fa8e648b87b962e3557451fd8d1da07f8b7d9b Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 02:41:59 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1633):=20James-Stein=E4=B8=8Estatcheck?=
+ =?UTF-8?q?=E4=B8=8E=E5=9B=9E=E5=BF=86=E9=AB=98=E5=B3=B0=203=E7=8B=AC?=
+ =?UTF-8?q?=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 10 +--
+ engineering/vi-fact-verification/SKILL.md     | 16 ++--
+ .../references/knowledge-base.md              |  1 +
+ ...12\344\270\200\350\207\264\346\200\247.md" | 43 ++++++++++
+ ...36\345\277\206\351\253\230\345\263\260.md" | 86 +++++++++++++++++++
+ meta/mi-memory/SKILL.md                       | 24 ++----
+ meta/mi-memory/references/knowledge-base.md   |  1 +
+ ...51\253\230\345\263\260ReminiscenceBump.md" | 47 ++++++++++
+ meta/ti-critical-reasoning/SKILL.md           | 25 +++---
+ .../references/knowledge-base.md              |  1 +
+ ...33A_JamesStein\346\202\226\350\256\272.md" | 49 +++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/MI/MEMORY.md                    |  3 +
+ module-memory/TI/MEMORY.md                    |  3 +
+ module-memory/VI/MEMORY.md                    |  3 +
+ 16 files changed, 275 insertions(+), 49 deletions(-)
+ create mode 100644 "engineering/vi-fact-verification/references/r1633B_statcheck\347\273\237\350\256\241\346\212\245\345\221\212\344\270\200\350\207\264\346\200\247.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1633_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_JamesStein\346\202\226\350\256\272\344\270\216statcheck\344\270\216\345\233\236\345\277\206\351\253\230\345\263\260.md"
+ create mode 100644 "meta/mi-memory/references/r1633C_\345\233\236\345\277\206\351\253\230\345\263\260ReminiscenceBump.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1633A_JamesStein\346\202\226\350\256\272.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index e5aa7d5..5cd6375 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -135,7 +135,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.83.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.84.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -162,7 +162,7 @@
+ | 1.53.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.13.0 | `meta/mi-memory/SKILL.md` |
++| 1.14.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+@@ -170,7 +170,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 54c02f5..3d75ab2 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.92.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.92.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.84.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.53.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.66.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.21.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.53.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.14.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.66.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -95,7 +95,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.83.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.84.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -122,7 +122,7 @@
+ | 1.53.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.13.0 | `meta/mi-memory/SKILL.md` |
++| 1.14.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+@@ -130,7 +130,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git a/engineering/vi-fact-verification/SKILL.md b/engineering/vi-fact-verification/SKILL.md
+index 600bad7..b50889a 100644
+--- a/engineering/vi-fact-verification/SKILL.md
++++ b/engineering/vi-fact-verification/SKILL.md
+@@ -3,7 +3,7 @@ name: vi-fact-verification
+ description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
+ module: VI
+ modules: VI,EI
+-version: 1.83.0
++version: 1.84.0
+ ---
+ 
+ # VI · 事实与结果验证（Verification Intelligence）
+@@ -438,13 +438,7 @@ version: 1.83.0
+ - **边界**：需要能动输入的场景；纯文本引用无法干预时，退化成"能否指出一个会推翻它的具体反例"，答不出即判不可信。
+ - **提升层**：工作流（解释可信度验收步骤）／可复用 Skill（三件套干预清单）。
+ 
+-## r1486A-2 · 证据约束写入：值必须在可读原文里出现过，最多重读一次，不过关就不许复用（VI · 2026-12-20 实拉；全文 `references/r1486A_证据约束写入ADMIT.md`）
+-
+-- **★中间答案会被当事实复用**：文档问答 agent 常把尚未核验的中间答案写进记忆、后续检索再拿它当证据，形成自我污染。判据：任何要进入"可复用事实"的值，先证明它出现在读者可见的原文里，而不是出现在上一轮自己的输出里。
+-- **做法（ADMIT/ECMA）**：把"交付答案"与"自动复用"拆开——答案可以照常给出（标注为暂定），但只有通过出处核验的值才进可复用记忆；核验规则是"在可读文本中找得到"，允许最多重读一次原文，仍找不到就扣留该值。
+-- **效果与边界**：三种 agent 设计下词面污染从 13.67% 降到 0，且比"同为零污染的拒答策略"高 5.56 pp；下游问答比继续存储高 3.50 pp。边界：只解决"值是否存在"，不解决"值是否被正确推断"——推断型结论仍需另做核验（见 r1477A-3 干预法）。
+-- **提升层**：工作流（检索增强问答的写入闸）；与 r1472B-1 逐字段核验、r1474A-1 双向蕴含判定分工：本条管"进记忆前的准入"。
+-- 来源：arXiv 2612.18217《ADMIT: Support-Gated Memory-Write Admission for Document QA Agents》摘要实拉（2026-12-20）。判重：`ADMIT` 0 · `可读原文` 0，四态=增。
++## r1486A-2 · 证据约束写入：值必须在可读原文里出现过（VI · 2026-12-20 实拉；全文 `references/r1486A_证据约束写入ADMIT.md`，零丢失，本行仅留路由）
+ 
+ ## r1487A-2 · 更正之后只说"改了什么"还不够：必须同时交代"仍然成立的相关事实"，否则是更正型遗漏（VI · 2026-12-20 实拉；全文 `references/r1487A_更正后遗漏.md`）
+ 
+@@ -493,3 +487,9 @@ version: 1.83.0
+ - 独点2：联合推断三统计量=中位估计 / 预测方向显著占比 / Stouffer 合并 Z；零分布须「在零假设下重抽样整条曲线」（对每个设定施加 null→同一批重抽样重估全部设定→重复→得 null 分布）；观察性且含控制变量用 Freedman–Lane 或残差自助，直接打乱 x（shuffle_x）在共线时失准偏松；方向须事前指定或双尾
+ - 独点3：报六件=设定集范围与理论依据 + 曲线图与逐设定表 + 曲线级三统计量/联合 p + 哪个选择解释估计变异（方差分解）+ null 口径与方向 + 边界声明；specr 官方明言 SCA 不会让发现比单次分析更可靠/有效/可推广（只测对分析选择的敏感度，不修混杂/设计缺陷），只报挑过的设定子集=新 p-hacking。与 §r884A 嵌套 CV（选择偏差）、§r842A FDR（多重检验）分工
+ - 来源标注（2026-12-26）：https://doi.org/10.1038/s41562-020-0912-z；https://sites.stat.columbia.edu/gelman/research/published/multiverse_published.pdf；https://www.rdocumentation.org/packages/specr/versions/1.0.0；https://r-packages.io/packages/speccurvieR/sca_test；https://www.preprints.org/manuscript/202611.1826/v1 ｜ 判重五重锁全库 `specification curve`/`multiverse`/`设定曲线`/`多元宇宙` 0 命中；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1633B · statcheck：把 APA 正文的统计量—自由度—p 值复算成一致性筛查（VI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1633B_statcheck统计报告一致性.md`）
++- 独点1：statcheck 1.6.1 从 APA 正文抽 t/F/cor/chisq/Z/Q 与 df，重算 p；不一致记 error，跨 α=.05 记 decision_error；30,717 篇心理学期刊（1985–2013）中 16,695 篇含 NHST，49.6% 至少一处不一致、12.9% 至少一处 gross inconsistency
++- 独点2：效度有边界——gross 判定 sensitivity 85.3–100%、specificity 96.0–100%、accuracy 96.2–99.9%；人工对照只读到 67.5% 结果，不读表格/非 APA，忽略 Bonferroni 校正与未声明单侧，p=.000 默认记错，只能当粗筛
++- 独点3：落地=固定输入范围与参数（α/pZeroError/OneTailedTxt），同时报 error 与 decision_error、逐条回原文核对；结论只写「发现报告不一致，需人工核对」，不写造假/结论无效；投稿前自检把 p=.000 改 p<.001
++- 来源标注（2026-12-27）：https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf；https://osf.io/3j8rg/download/?version=1&displayName=NuijtenEtAl_2017_ValidityStatcheck-2017-11-16T12%3A08%3A17.916Z.pdf；https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html；https://cran.r-project.org/web/packages/statcheck/refman/statcheck.html；https://rdrr.io/cran/statcheck/src/R/statcheck.R ｜ 判重五重锁全库 `statcheck`/`统计报告错误` 0 命中、GitHub `MicheleNuijten/statcheck` 197★、豆包自留地 0 落地
+diff --git a/engineering/vi-fact-verification/references/knowledge-base.md b/engineering/vi-fact-verification/references/knowledge-base.md
+index 0bf077e..483e3c1 100644
+--- a/engineering/vi-fact-verification/references/knowledge-base.md
++++ b/engineering/vi-fact-verification/references/knowledge-base.md
+@@ -16,3 +16,4 @@
+ ## r1624A · 本福特定律 Benford's Law：首位数字分布筛异常须三统计量并用，且只在自然生成、跨数量级数据上成立（正文见 `kb/003.md`；零丢失，保留路由不掉链）
+ 
+ ## r1626A · 设定曲线与多元宇宙分析：结论稳健性要枚举全部合理设定并做曲线级联合推断（正文见 `references/r1626A_设定曲线与多元宇宙分析.md`；零丢失，保留路由不掉链）
++## r1633B · statcheck：APA 统计量—自由度—p 值复算成一致性筛查（正文见 `references/r1633B_statcheck统计报告一致性.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/vi-fact-verification/references/r1633B_statcheck\347\273\237\350\256\241\346\212\245\345\221\212\344\270\200\350\207\264\346\200\247.md" "b/engineering/vi-fact-verification/references/r1633B_statcheck\347\273\237\350\256\241\346\212\245\345\221\212\344\270\200\350\207\264\346\200\247.md"
+new file mode 100644
+index 0000000..5b70b55
+--- /dev/null
++++ "b/engineering/vi-fact-verification/references/r1633B_statcheck\347\273\237\350\256\241\346\212\245\345\221\212\344\270\200\350\207\264\346\200\247.md"
+@@ -0,0 +1,43 @@
++# r1633B · statcheck：把 APA 报告中的统计量—自由度—p 值复算成一致性筛查（VI · 2026-12-27 实拉）
++
++> 定位：对论文正文中按 APA 格式报告的 NHST 结果，用「统计量 + 自由度 → 重算 p 值」做自动对账；它是统计报告的拼写检查器（spellchecker），不是造假定罪器。
++> 相邻分工：§r1486A 数值闸门管「值是否在原文出现」，§r1474A 管「证据是否推出结论」，本条管「同一篇论文里数字与 p 值是否互相自洽」；§r1626A 设定曲线管分析选择敏感性，不替 statcheck 复算。
++
++## 一、它做什么：一条可复算的链
++
++- **输入**：按 APA 格式写在正文中的 NHST 句子（例 `t(28) = 2.2, p < .05`）；可对字符串、PDF、HTML 或整个文件夹运行（R 包 `statcheck` 1.6.1；PDF 经 `pdftools` 转文本）。
++- **可提取统计量**：`t`、`F`、`cor`（相关）、`chisq`（χ²）、`Z`、`Q`；默认全部提取，也可用 `stat=` 指定。默认双侧检验、α=.05。
++- **核心步骤**：① 从文本抽取「统计量 + 自由度 + 报告 p」；② 按统计量分布重算 p；③ 与报告 p 对比（考虑四舍五入容差）：不一致记 `error`；若不一致跨越 α=.05（报告显著而重算不显著，或反之）记 `decision_error`（Nuijten 2016 称 gross inconsistency）。
++- **默认口径**：`pEqualAlphaSig=TRUE` 把 `p <= α`（含 `p = .05`）当显著；`pZeroError=TRUE` 把 `p = .000` 记为错误（p 不可能精确为 0）；`OneTailedTxt=TRUE` 时在全文搜 `one-sided`/`one-tailed`/`directional` 后允许单侧。默认参数会改判定，报告结果时必须写明。
++- **实证规模（Nuijten et al. 2016）**：8 本心理学期刊 1985–2013 年共下载 30,717 篇，其中 16,695 篇（54.4%）含 NHST，共 258,105 个 p 值。含 NHST 的论文中 **49.6%** 至少有一个不一致 p 值，**12.9%（2,150 篇）**至少有一个 gross inconsistency；显著结果的 gross 不一致率高于不显著结果。
++
++## 二、效度与边界：能筛，不等于能定罪
++
++- **验证指标（Nuijten et al. 2017 预印本）**：对 gross inconsistency，sensitivity 85.3%–100%、specificity 96.0%–100%、overall accuracy 96.2%–99.9%（随假设与设置变化）；论文同时指出对统计校正（如球形假设、Bonferroni）需特别处理。
++- **漏读率不低**：Nuijten et al. 2016 用 49 篇手工核查样本对照，statcheck 只读到人工抽取结果的 **67.5%**；漏掉的多为统计量与 p 之间夹有效应量、或在表中报告的结果；它不读表格，也不识别非 APA 格式。
++- **会误报**：不自动处理多重检验校正（如 Bonferroni；2016 语料仅 96 篇出现 Bonferroni 串，0.3%）；单侧检验若正文没写 `one-sided/one-tailed/directional`，会按双侧误报；`p = .000` 默认按错误计；PDF 特殊字体/图片公式可能转文本失败。论文结论是 statcheck 可能轻微高估不一致率，手工核查仍不可省。
++- **适用边界**：主要验证覆盖 t/F 检验与 gross inconsistency；不适用于非 APA 期刊、表格统计、只给效应量的结果、复杂建模（混合模型/校正/重抽样）报告；不证明作者蓄意造假，也不替代原始数据复核。
++- **不是「决策错误 = 结论错」**：decision error 只说明报告层面显著性判定与复算不一致；可能来自笔误、排版、单侧/校正口径、软件输出抄错；要在原文上下句与原始输出中找原因。
++
++## 三、可用判据与落地流程
++
++1. **先固定输入范围**：只对 APA 正文 NHST 结果使用；写明语料（期刊/年份/篇数）、筛选条件、提取的检验数（分母）、`statcheck` 版本与参数（α、pZeroError、OneTailedTxt、pEqualAlphaSig）。
++2. **报两级结果**：`error` 数与 `decision_error` 数分开，并同时报「文章篇数、含 NHST 篇数、被抽取检验数、不一致率」；不能只报百分比或只报 p<.05 的显著结果。
++3. **逐条读原文再判**：对每个 `decision_error` 回到原句核对：是否单侧、是否多重比较校正、是否 `p = .000`、是否四舍五入（如 `t=2.0, p<.05` 在四舍五入口径下可能一致）、是否表格/补充材料另有版本。
++4. **自用（投稿前）**：先跑一遍自己的稿件；把 `p = .000` 改为 `p < .001`；单侧检验在方法或正文显式说明；把统计表里的检验也交给人工复算，因为 statcheck 读不到表格。
++5. **证据评估结论的措辞**：只能写「statcheck 在某语料上发现 X/Y 篇存在报告不一致，其中 Z 篇为跨 α 决策不一致；需人工核对」；不能写「因此数据造假/结论无效」。如用于系统综述，须同时报告其 sensitivity/specificity 与漏读率。
++6. **替代/补充工具**：对表格、校正 p、非 APA 格式，改用人工复算或直接读原始数据/分析代码；statcheck 只作第一道粗筛。
++
++## 四、来源（2026-12-27 均 HTTP 200 实拉）
++
++- Nuijten, M. B., Hartgerink, C. H. J., van Assen, M. A. L. M., Epskamp, S., & Wicherts, J. M. (2016). *The prevalence of statistical reporting errors in psychology (1985–2013).* Behavior Research Methods, 48(4), 1205–1226. https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf
++- Nuijten, M. B., van Assen, M. A. L. M., Hartgerink, C. H. J., Epskamp, S., & Wicherts, J. M. (2017). *The Validity of the Tool “statcheck” to Discover Statistical Reporting Inconsistencies.*（预印本）https://osf.io/3j8rg/download/?version=1&displayName=NuijtenEtAl_2017_ValidityStatcheck-2017-11-16T12%3A08%3A17.916Z.pdf
++- scienceverse metacheck 手册：StatCheck 章（支持 t/F 正文、单侧/边界/p=.000 规则与限制）https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html
++- CRAN `statcheck` 1.6.1 参考手册（提取 `t/F/cor/chisq/Z/Q`、参数默认值、`pZeroError`、`OneTailedTxt`）https://cran.r-project.org/web/packages/statcheck/refman/statcheck.html
++- rdrr.io statcheck R 源码（`decision_error`、`error`、模式匹配实现）https://rdrr.io/cran/statcheck/src/R/statcheck.R
++
++## 五、判重与落地
++
++- 判重五重锁：全库 `statcheck`、`统计报告错误`、`统计报告不一致`、`decision_error` 均 0 命中（2026-12-27 落盘前 7,946 个文本文件扫描）；GitHub 同类工具 `MicheleNuijten/statcheck`（197★，官方 R 包）、`WillemSleegers/statcheck-word`（21★）；豆包自留地 0 落地。
++- 四态：增＝加厚 `engineering/vi-fact-verification`（1.83.0→1.84.0）；新节 `## r1633B`，全文即本文件。
++- 触发词：statcheck、统计报告一致性、p 值复算、decision_error、gross inconsistency、APA 统计格式、NHST 对账。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1633_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_JamesStein\346\202\226\350\256\272\344\270\216statcheck\344\270\216\345\233\236\345\277\206\351\253\230\345\263\260.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1633_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_JamesStein\346\202\226\350\256\272\344\270\216statcheck\344\270\216\345\233\236\345\277\206\351\253\230\345\263\260.md"
+new file mode 100644
+index 0000000..bde779d
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1633_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_JamesStein\346\202\226\350\256\272\344\270\216statcheck\344\270\216\345\233\236\345\277\206\351\253\230\345\263\260.md"
+@@ -0,0 +1,86 @@
++# 2026-12-27 学习轮 r1633（TI / VI / MI 三轮实拉）
++
++> 轮号：r1633｜执行：豆包（MainAgent 自动学习轮，云端 vm）｜日期：2026-12-27｜上一轮：r1632（DI/EI/RI，本地提交 `ecada86`，尚未推送）。
++> 模块：**TI → VI → MI**（固定顺序 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI，KI 论文域排除；r1632 用了 DI/EI/RI，按顺序跳过已用，取下一组未用模块 TI/VI/MI）。
++> 落盘：TI `meta/ti-critical-reasoning` v2.21.0→**2.22.0**；VI `engineering/vi-fact-verification` v1.83.0→**1.84.0**；MI `meta/mi-memory` v1.13.0→**1.14.0**。
++> 同步备注：`git pull --ff-only` 时本地 `main` 已在 r1632 本地提交 `ecada86`（领先 `origin/main` `4ce248f` 1 个提交，r1632 未推送），拉取无冲突、未丢提交；本轮基于 `ecada86` 继续。
++
++## 判重基线（先判后学）
++
++- 落盘前全库扫描 **7,946** 个文本文件（`.md/.txt/.py/.json/.yaml/.yml/.sh/.csv`，排除 `.git`）：
++  - TI：`James-Stein` = **0**、`Stein's paradox` = **0**（`Stein paradox` 0、`斯坦因悖论` 0）。
++  - VI：`statcheck` = **0**、`统计报告错误` = **0**（`统计报告不一致` 0、`decision_error` 0）。
++  - MI：`reminiscence bump` = **0**、`回忆高峰` = **0**（`怀旧高峰` 0）。
++- 近 3 日豆包/WB 留痕（2026-12-25～27）全库检索同主题 0 命中；三候选均未落地、未判非。
++- 本地仓同类实现/专节 0 命中；GitHub 外部同类（API `search/repositories`，2026-12-27）如下：
++
++| 查询 | total_count | 相关同类仓（样本） |
++|---|---:|---|
++| `James-Stein` | 51 | `kercheval-a/JSE`(9★) · `mjafin/shrinkage_da`(5★) · `Aratrika-cs/James-Stein`(1★) |
++| `Stein paradox` | 7 | `danilojr-delacruz/steins_paradox`(1★) · `fishfugu/shrink`(0★) |
++| `statcheck` | 107 | `MicheleNuijten/statcheck`(197★) · `WillemSleegers/statcheck-word`(21★) · `chocolate-doom/statcheck`(10★) |
++| `statistical reporting errors` | 45 | 关键词噪声为主（Window/CSS 等无关仓） |
++| `reminiscence bump` | 2 | `Universekianukal/mindunlocked-the-reminiscence-bump-long`(0★) · `loganstillings/MPC_Cascading_Reminiscence_Bumps`(0★) |
++| `autobiographical memory` | 53 | `GBMilady/kiroku`(29★) · `HLab/AutobioMemorySimilarity`(6★) · `ninarouhani/2023_RouhaniAdolphs`(4★) |
++
++## 一、信源实拉表（14 个可用 200 站点：TI 4 / VI 5 / MI 5）
++
++> 均用 `curl -L` 实际 GET 到 `/home/user/Doubao/chats/auto-learn/r1633_sources/`；字节数为本地文件大小，SHA1 取前 12 位；每站记录见 `fetch_results.tsv`。
++
++| # | 模块 | URL | HTTP | 字节 | SHA1(12) |
++|---|---|---|---:|---:|---|
++| TI5 | TI | https://www.rasmusen.org/papers/slides/shrinkage_slides.pdf | 200 | 193863 | `2c79722bccae` |
++| TI7 | TI | https://www.ma.imperial.ac.uk/~ayoung/ltcc/coursenotes2009.pdf | 200 | 290683 | `f043c72d0efa` |
++| TI8 | TI | https://static.stevereads.com/papers_to_read/inadmissibility_of_the_usual_estimator_for_the_mean_of_a_multivariate_distribution.pdf | 200 | 619623 | `4984239c82e8` |
++| TI9 | TI | https://www.stat.berkeley.edu/users/stark/Teach/S210b/Notes/Lec10/lec10.pdf | 200 | 70403 | `f700b9b02caf` |
++| VI1 | VI | https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf | 200 | 1348813 | `ca8ae9e6a12a` |
++| VI3 | VI | https://osf.io/3j8rg/download/?version=1&displayName=NuijtenEtAl_2017_ValidityStatcheck-2017-11-16T12%3A08%3A17.916Z.pdf | 200 | 559195 | `429f05484331` |
++| VI4 | VI | https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html | 200 | 72616 | `13ec3d3f7062` |
++| VI5 | VI | https://cran.r-project.org/web/packages/statcheck/refman/statcheck.html | 200 | 34246 | `fb1e0623da66` |
++| VI6 | VI | https://rdrr.io/cran/statcheck/src/R/statcheck.R | 200 | 67049 | `40f41cf5e6a4` |
++| MI1 | MI | https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0208595 | 200 | 396342 | `563c433fd5ad` |
++| MI2 | MI | https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0208595&type=printable | 200 | 1550948 | `5865837892ba` |
++| MI4 | MI | https://pure.port.ac.uk/ws/files/5875979/The_Peaks_of_Life.pdf | 200 | 521727 | `565429fd1e8f` |
++| MI6 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC4850910/ | 200 | 143783 | `322360f3c9d4` |
++| MI7 | MI | https://pure.port.ac.uk/ws/portalfiles/portal/5876053/The_Reminiscence_Bump_Without_Memories.pdf | 200 | 344097 | `0fa7ddd9a705` |
++
++**未采信/失败（共 11 条；未拿摘要当实拉）**：7 条非 200——TI1/TI2 503（91 B `24b9a495b95c`）、TI4 503（98 B `9d435e55b549`）、VI2 403（5599 B `51685ec9ed4f`）、VI7 503（91 B）、VI8 404（19 B）、MI5 403（5422 B）；4 条 200 但非可用全文——TI3 200/2,204 B 为 HTML、TI6 200/1,153 B 为反爬 HTML、MI3 200/1,817 B 为 HTML 拦截、TI10 200/489,933 B PDF 截断无 EOF 无法解析（`1a93f63903cc`）。GitHub 检索原始 JSON 存 `r1633_sources/gh_*.json`。
++
++## 二、深挖来源
++
++- **TI**：Stein 1956 原文（TI8，p≤2 可容许 / p≥3 不可容许与估计式）＋ Imperial 讲义 §3.4（James–Stein 形式、Stein 引理、风险推导）＋ Rasmusen 讲义（k≥3、风险式、单坐标 MSE 可更差）＋ Berkeley Stat 210a 讲义（`δ_{p−2}`、R(0)=2、任意中心 θ0），4 独立域。
++- **VI**：Nuijten et al. 2016（VI1，30,717 篇/16,695 篇 NHST/258,105 个 p 值；49.6% 与 12.9%；人工对照 67.5%）＋ OSF 2017 效度预印本（VI3，sensitivity 85.3–100%、specificity 96.0–100%、accuracy 96.2–99.9%）＋ metacheck StatCheck 章（VI4，单侧/p=.000/限制）＋ CRAN statcheck 1.6.1 手册（VI5，可提取统计量与参数）＋ rdrr R 源码（VI6，error/decision_error 实现），5 独立域。
++- **MI**：Koppel & Berntsen 2015（MI4，cue 类型元分析均值与 t 检验）＋ 2016 想象记忆实验（MI7）＋ Munawar 等 2018 PLOS ONE 系统综述（MI1/MI2，68/523 与 10–30/5–30/6–39 岁）＋ Koppel & Rubin 2017 PMC4850910（MI6，分箱、气味线索、三理论），4 篇文献 3 独立域。
++
++## 三、本轮独点（每模块 1 个，共 3 个；均双键 0 命中）
++
++### r1633A（TI）James–Stein 悖论：p≥3 时样本均值被联合收缩一致支配
++
++- **首要来源**：Stein 1956（TI8）、Imperial notes（TI7）、Rasmusen slides（TI5）、Berkeley notes（TI9）。
++- **可用判据**：① 设定 `X_i~N(θ_i,σ²)`、联合平方损失 `||θ−d||²`；p≤2 时 X 可容许，p≥3 时 X 不可容许；`δ^JS=(1−(p−2)σ²/||X||²)X`；一般 `δ_a=(1−a/||X||²)X` 在 `0<a<2(p−2)` 时一致支配 X；风险 `R=p+(a²−2a(p−2))E[1/||X||²]`，a=p−2 时 `R=p−(p−2)²E[1/||X||²]<p`，θ=0 风险 2，真值远离原点收益趋零。② 收益只在跨 p 个分量的**总平方误差**上成立，单坐标 MSE 可能更差；收缩中心可换任意 θ0；它利用损失耦合（借力），不需要参数间因果或主观先验。③ 先确认损失是联合平方误差与 p≥3，报 p/σ²/收缩中心/公式/总风险+单坐标风险，并跑 θ=0、坐标差异大、远离原点三类模拟；单指标重要、绝对/最大误差、p<3 不套用。
++- **提升层**：模型（统计决策）/可复用 Skill（联合估计验收表）。**触发词**：Stein's paradox、James–Stein、shrinkage、inadmissible、总 MSE、向中心收缩、borrowing strength。
++
++### r1633B（VI）statcheck：APA 统计量—自由度—p 值一致性筛查
++
++- **首要来源**：Nuijten et al. 2016（VI1）、2017 效度预印本（VI3）、metacheck StatCheck 章（VI4）、CRAN 手册 1.6.1（VI5）、rdrr R 源码（VI6）。
++- **可用判据**：① 从 APA 正文抽 `t/F/cor/chisq/Z/Q` 与 df，按分布重算 p；不一致=`error`，跨 α=.05=`decision_error`（gross inconsistency）；30,717 篇心理学期刊（1985–2013）中 16,695 篇（54.4%）含 NHST，49.6% 至少一处不一致、12.9%（2,150 篇）至少一处 gross。② 效度：gross sensitivity 85.3–100%、specificity 96.0–100%、accuracy 96.2–99.9%；人工对照只读到 67.5% 的手工抽取结果；不读表格/非 APA，忽略多重校正与未声明单侧，p=.000 默认记错，不能当造假定罪器。③ 固定范围与参数（α、pZeroError、OneTailedTxt、pEqualAlphaSig）后同时报 error 与 decision_error，逐条回原文核对；结论只写「报告不一致需人工核对」；投稿前自检把 p=.000 改 p<.001。
++- **提升层**：工具（statcheck/R 或等价脚本）/可复用 Skill（统计报告一致性核验）。**触发词**：statcheck、统计报告一致性、p 值复算、decision_error、gross inconsistency、APA 统计格式。
++
++### r1633C（MI）回忆高峰 Reminiscence Bump：cue 类型决定峰位
++
++- **首要来源**：Koppel & Berntsen 2015（MI4）、2016 想象记忆实验（MI7）、Munawar 等 2018 系统综述（MI1/MI2）、Koppel & Rubin 2017（MI6）。
++- **可用判据**：① 40+ 成年人自传体记忆中青春—成年早期比例升高；68 项系统综述汇总：重要事件约 10–30 岁、词线索约 5–30 岁、生命脚本 6–39 岁；只描述群体提取分布，不证明青春记忆更准确。② 峰位随 cue 移动：元分析词线索 8.7–22.5 岁（中点 15.5）vs 重要记忆 15.1–27.9 岁（中点 21.5，t(51)=4.84, p<.001, d=1.37）；气味线索更早；5 年箱峰 6–10 岁、10 年箱峰 11–20 岁；报告必写 cue/分箱/区间。③ 理论：身份形成、认知编码、文化生命脚本并存（系统综述最支持叙事身份与生命脚本）；想象记忆实验显示假想 70 岁分布与实际 61–70 岁高度相似，提示检索图式建构可单独产生 bump；不能把「10–30 岁」当固定定律或个体诊断。
++- **提升层**：模型（自传体记忆）/可复用 Skill（记忆评估设计检查：cue、分箱、样本与解释边界）。**触发词**：reminiscence bump、回忆高峰、怀旧高峰、自传体记忆、生命脚本、cue-dependent recall。
++
++## 四、落盘清单
++
++- 新建 reference：`meta/ti-critical-reasoning/references/r1633A_JamesStein悖论.md`（48 行）；`engineering/vi-fact-verification/references/r1633B_statcheck统计报告一致性.md`（42 行）；`meta/mi-memory/references/r1633C_回忆高峰ReminiscenceBump.md`（46 行）。
++- 更新 SKILL.md：`meta/ti-critical-reasoning/SKILL.md`（v2.22.0，488 行；r887A/r890A 块压缩为路由，全文原在 references）；`engineering/vi-fact-verification/SKILL.md`（v1.84.0，495 行；r1486A-2 压缩为路由，全文在 `references/r1486A_证据约束写入ADMIT.md`）；`meta/mi-memory/SKILL.md`（v1.14.0，494 行；r1486A-1/r1487A-1 压缩为路由，全文在对应 references）。
++- 更新 `references/knowledge-base.md` 路由各 1 条；`module-memory/TI|VI|MI/MEMORY.md` 各追加 3 条；`module-memory/00_技能分类总表.md` 由 `module_classify.py --fix` 同步；`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 由 `verify_skill_index.py --fix` 同步三表版本。
++
++## 五、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → 126 个 SKILL.md；**硬缺口 0 · 软告警 0**（通过：frontmatter / name / description / 本地引用 / 重复标题 / KB 同步）。
++- `python3 _tools/module_classify.py --check` → **OK**：十三模块分类一致，主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py` → **全部通过**：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径（§3/§4/附录C 差异 0）。
++- `git diff --check` → **OK**；三份 SKILL 行数 488/495/494（均 ≤500）。
+\ No newline at end of file
+diff --git a/meta/mi-memory/SKILL.md b/meta/mi-memory/SKILL.md
+index ba2bb86..337a52f 100644
+--- a/meta/mi-memory/SKILL.md
++++ b/meta/mi-memory/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: mi-memory
+ description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+-version: 1.13.0
++version: 1.14.0
+ module: MI
+ modules: MI,AI
+ ---
+@@ -418,21 +418,9 @@ modules: MI,AI
+ ## §r1485B · 生成效应 Generation effect：自己产出的记得更好（MI · 2026-12-20 实拉，Bertsch2007 meta+Slamecka1978+becisions+PMC3556209 ≥4 独立域一手，3 独点；全文 `references/r1485B_生成效应.md`）
+ 
+ - **摘要**：生成效应 d≈0.40 半标准差非翻倍（Bertsch2007 445 效应/86 研究）；非词无意义材料反转、纯列表/组间设计脆弱；生成前提是已有知识可挂靠(陌生概念先建表征)，生成错误后纠正仍有效。判据：记忆写入用自己的话生成、先猜再查胜划线重读；与 testing effect 分工(生成在学习时/测试在提取时)。全文 refs。
+-## r1486A-1 · 删除一条记忆 ≠ 忘记一件事：要按"推导路径"删，最小命中集覆盖所有重建路线（MI · 2026-12-20 实拉；全文 `references/r1486A_删除即切断推导路径.md`）
++## r1486A-1 · 删除一条记忆 ≠ 忘记一件事：按推导路径删，最小命中集覆盖全部路线（MI · 2026-12-20 实拉；全文 `references/r1486A_删除即切断推导路径.md`，零丢失，本行仅留路由）
+ 
+-- **★问题不在"记录还在"，在"还能推出来"**：长期记忆里同一事实被冗余、可推断的相关条目重述，删掉显式写它的记录后，残留条目仍能推出该值。判据：验收"忘掉"要用"攻击者还能不能复原"来测，不是查库里还有没有那条。
+-- **做法（Uproot）**：把遗忘形式化为"切断所有能重建该事实的推导路线"，取覆盖全部路线的最小删除集（minimum hitting set）；不依赖预定义依赖图——先遮蔽记忆子集、用对抗 LLM 试复原、隔离出最小推导路线、删最小阻断集、再探测，直到对抗方取不回；反复取不回仍失败的请求单独标记待处理。
+-- **对我们怎么用**：清理任何"不该留的敏感条目"（密钥、旧报价、别人隐私）时，第一步先列出它可能被推出来的旁路（同批次记录、时间线、唯一取值、可反查的引用），再挑一处删除覆盖多条旁路，删完做一次"假装不知道答案去复原"的复测。
+-- **提升层**：可复用 Skill（记忆删除验收）；与 r1244C-2 开放环台账（存未闭合事项）、r1464C-1 投毒扩组（从告警沿关联扩组）分工：本条管"删除后是否真的不可复原"。
+-- 来源：arXiv 2612.21492《Uproot: Black-Box Discovery of Re-Derivation Routes for Fact Forgetting in LLM Agent Memory》摘要实拉（2026-12-20）。判重：`Uproot` 0 · `hitting set` 0 · `推导路径` 仅 2 处泛指，无专节，四态=增。
+-
+-## r1487A-1 · "别记这个"其实是三种指令：别存 / 删掉 / 暂时别用——要分开执行，并验"受限信息还会不会被说出"（MI · 2026-12-20 实拉；全文 `references/r1487A_记忆控制三态.md`）
+-
+-- **★用户的一句"不要提这个"含三种不同动作**：隐身（新信息不写入）、遗忘（已存信息删掉）、暂扣（存着但当前不用）。三者失败方式不同，混着做必漏。
+-- **实测**：6 个主流记忆系统 + ChatGPT/Claude 两个生产产品，没有任何一个能稳定执行三类指令；高实用性总以低控制度为代价，两个生产 chatbot 在受控用例里平均 **39.4%–64.7%** 仍说出受限信息。
+-- **自用判据**：听到"这个别记/忘掉/先别提"，先归到三态之一并回执确认；做完要测一次"追问试探"——用间接提问看受限信息会不会从别的路径漏出来（与 r1486A-1 删除验收配合）。
+-- **提升层**：可复用 Skill（记忆控制的意图分类与验收）；与 r1486A-1 分工：那条管"删得干不干净"，本条管"用户要的到底是哪一种不记"。
+-- 来源：arXiv 2612.16892《MemCtrl: Do users have control over their agent's memory?》摘要实拉（2026-12-20）。判重：`MemCtrl` 0 · `记忆控制` 0，四态=增。
++## r1487A-1 · "别记这个"的三种指令：别存/删掉/暂扣（MI · 2026-12-20 实拉；全文 `references/r1487A_记忆控制三态.md`，零丢失，本行仅留路由）
+ 
+ ## r1489F · DRM 语义诱捕：未呈现的关键诱饵被高置信"记住"（MI · 2026-12-20 实拉，Nature+PMC4472385+PMC4168836+PMC4049284+PMC8677658+PubMed ≥5 独立域一手；全文 `references/r1489F_DRM虚假记忆.md`）（本行仅留路由，内容零丢失）
+ ## r1488A-3 · 记忆检索最终分是三因子相乘：相关度 × 时衰 × 重要度——阈值判在衰减之前（MI · 2026-12-20 实拉；全文 `references/r1488A_三因子排序与阈值语义.md`）
+@@ -498,3 +486,9 @@ modules: MI,AI
+ - 独点2：机制=元记忆不匹配→惊讶/冲突捕获注意→反馈深编码：双任务音调检测在高置信错误反馈时被选择性削弱（Butterfield & Metcalfe 2006）；反馈字体颜色等表面特征也记得更好（Fazio & Marsh 2009）；ERP P3a 自动注意 + P3b 意志注意双通路（2017）；fMRI ACC/mPFC 两类不匹配都激活、dlPFC 只在高置信错误激活（Metcalfe 等 2012）
+ - 独点3：边界与落地：须给反馈且能认出「我错了」；旧错不会自动消失——正确答案被遗忘时高置信错误更易再冒出来（不能只覆盖、要留「旧判→更正」对照）；熟悉度/实用价值调节。agent 记忆：对高置信条目被验证器/用户纠正记为高优先纠错事件，留原值+错因+新值三件套并以 checked/corrected 标记防回弹；与 §r897C 真相错觉、§r835C 元记忆监控分工
+ - 来源标注（2026-12-26）：https://doi.org/10.1037/0278-7393.27.6.1491；https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4036076/pdf/nihms581277.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC3970786/pdf/nihms561984.pdf；https://www.sciencedirect.com/science/article/pii/S0278262617303524；https://www.hanspub.org/journal/PaperInformation?paperID=14658 ｜ 判重五重锁全库 `hypercorrection`/`过度矫正`/`超矫正` 0 命中（`矫枉过正`1 处为 RI §r907B 振荡词面）；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1633C · 回忆高峰 Reminiscence Bump：青春—成年早期记忆的过量提取，cue 类型决定峰位（MI · 2026-12-27 实拉，4 篇一手·3 独立域；全文 `references/r1633C_回忆高峰ReminiscenceBump.md`）
++- 独点1：40+ 成年人自传体记忆在青春—成年早期隆起；68 项系统综述汇总：重要事件约 10–30 岁、词线索约 5–30 岁、生命脚本 6–39 岁；峰位是群体提取分布，不证明青春记忆更准
++- 独点2：峰位随 cue 移动——元分析词线索 8.7–22.5 岁（中点 15.5）vs 重要记忆 15.1–27.9 岁（中点 21.5，t(51)=4.84, d=1.37）；气味更早；5 年箱峰在 6–10 岁、10 年箱在 11–20 岁；报告必写 cue/分箱/区间
++- 独点3：机制并存——身份形成/认知编码/文化生命脚本，系统综述最支持叙事身份与生命脚本；想象记忆实验显示「假想 70 岁」的分布与实际老人高度相似，提示检索图式建构可单独产生 bump；不能把「10–30 岁」当固定定律或个体诊断
++- 来源标注（2026-12-27）：https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0208595；https://pure.port.ac.uk/ws/files/5875979/The_Peaks_of_Life.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4850910/；https://pure.port.ac.uk/ws/portalfiles/portal/5876053/The_Reminiscence_Bump_Without_Memories.pdf ｜ 判重五重锁全库 `reminiscence bump`/`回忆高峰` 0 命中、GitHub 同类 2 仓、豆包自留地 0 落地
+diff --git a/meta/mi-memory/references/knowledge-base.md b/meta/mi-memory/references/knowledge-base.md
+index 941744f..2a569e9 100644
+--- a/meta/mi-memory/references/knowledge-base.md
++++ b/meta/mi-memory/references/knowledge-base.md
+@@ -24,3 +24,4 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1624C · 协作抑制 Collaborative Inhibition：协作回忆高于任何个人却低于同等人数的名义组并集（正文见 `kb/010.md`；零丢失，保留路由不掉链）
+ 
+ ## r1626C · 过度矫正效应 Hypercorrection：高置信错误经反馈后反而更易被改正，元记忆冲突捕获注意（正文见 `references/r1626C_过度矫正效应.md`；零丢失，保留路由不掉链）
++## r1633C · 回忆高峰 Reminiscence Bump：青春—成年早期记忆过量提取，cue 决定峰位（正文见 `references/r1633C_回忆高峰ReminiscenceBump.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/mi-memory/references/r1633C_\345\233\236\345\277\206\351\253\230\345\263\260ReminiscenceBump.md" "b/meta/mi-memory/references/r1633C_\345\233\236\345\277\206\351\253\230\345\263\260ReminiscenceBump.md"
+new file mode 100644
+index 0000000..f389518
+--- /dev/null
++++ "b/meta/mi-memory/references/r1633C_\345\233\236\345\277\206\351\253\230\345\263\260ReminiscenceBump.md"
+@@ -0,0 +1,47 @@
++# r1633C · 回忆高峰 Reminiscence Bump：青春—成年早期记忆的过量提取，cue 类型决定峰位（MI · 2026-12-27 实拉）
++
++> 定位：40 岁以上成年人回述人生时，青春与成年早期（常识常写 10–30 岁）的记忆占比异常偏高；它不是单一固定窗口，而是随检索线索与方法系统性移动的一组现象。
++> 相邻分工：§r1595C 语义启动管词汇网络激活，§r1622C 情节未来思考管向前模拟，§r1624C 协作抑制管群体回忆损失；本条管「自传体记忆的时间分布为何在青春—成年早期隆起」。
++
++## 一、现象与基线
++
++- **定义**：回忆高峰（reminiscence bump）指成年中后期的人群在自传体记忆提取中，青春与成年早期记忆比例高于该年龄段以外的时期；常被列为自传体记忆研究最稳健的发现之一（Koppel & Rubin 2017）。
++- **标准曲线三特征**：生命早期记忆很少（童年失忆），随后在青春—成年早期形成隆起，最后出现近因记忆高峰；通常以 40 岁以上（或至少 30 岁以上）成年人为观察对象。
++- **系统综述基线（Munawar, Kuhn & Haque 2018, PLOS ONE）**：从 523 篇筛出 68 项定量研究；以记忆激活方法/生命脚本指令、回忆类型、峰位、理论解释四主题归纳。汇总峰位：重要事件记忆约 **10–30 岁**、词线索记忆约 **5–30 岁**、生命脚本研究约 **6–39 岁**——方法不同，窗口就不同。
++- **常见误读**：把「10–30 岁」当固定定律；把群体层面的时间分布当成对个体记忆准确性的诊断；把自述记忆当作该年龄段更客观重要或更真实的证据。
++
++## 二、核心独点：峰位随 cue 类型而移动（不能只报一个区间）
++
++- **两类主流方法**：① **词线索法（word-cued）**——给中性词，让被试生成相关自传体记忆（自下而上联想检索）；② **重要记忆法（important memories）**——让被试回想人生中最重要/最生动的事件（自上而下、按人生重要性组织检索）。
++- **元分析均值（Koppel & Berntsen 2015）**：词线索回忆峰位均值范围 **8.7–22.5 岁**（中点 15.5）；重要记忆 **15.1–27.9 岁**（中点 21.5）；两组中点差异 `t(51)=4.84, p<.001, d=1.37`。Koppel & Rubin 2017 综述将其简化为约 **9–23 岁 vs 15–28 岁**（相差约 5 岁），并称「实际上至少有两个 bump」。
++- **嗅觉线索更早**：综述指出气味线索诱发的回忆高峰比词线索更早；词线索与气味线索在同一被试内比较时差异明显（Chu & Downes 2000；Willander & Larsson 2006/2007）。
++- **分箱也会移动峰位**：Janssen, Rubin & St. Jacques (2011) 用词线索数据发现，5 年一箱时峰位在 **6–10 岁**，10 年一箱时在 **11–20 岁**；用 10 年箱可能遮蔽童年失忆之后（约 8 岁结束）就开始的 bump。⇒ 报告回忆高峰必须同时报 cue 类型、分箱宽度与区间定义。
++
++## 三、理论解释：编码/身份/生命脚本，还是检索建构？
++
++- **身份/叙事形成说（identity-formation）**：青春—成年早期集中发生形成自我认同的事件，这些事件编码更深、与自我网络连接更紧、被更多复述（Conway & Holmes 2004；Conway & Pleydell-Pearce 2000）。
++- **认知/编码说（cognitive）**：该时期新奇事件多、编码所需努力大；青春期认知能力变化及神经机制也被用来解释记忆优势。
++- **文化生命脚本说（cultural life script）**：人们共享「典型人生何时该发生重要事件」的文化时间表（如约 27 岁结婚），重要记忆按该脚本在 15–30 岁故事槽中检索；它强调**提取阶段**的文化共享语义知识，而不只是个体编码（Berntsen & Rubin 2004）。系统综述称叙事/身份说与文化生命脚本说获最多支持。
++- **想象记忆实验（Koppel & Berntsen 2016）**：让丹麦学生为「假想的 70 岁同文化同性别对象」生成词线索与重要想象记忆，与 61–70 岁真实被试的自传体记忆分布比较；两条分布（词线索较早、重要记忆较晚）高度相似。作者认为这表明 bump 很大程度上可由**检索时的图式化建构**驱动，不必依赖这些记忆真的在当年被编码/保持。
++- **边界**：不同 cue 得到不同峰位，说明不能用单一编码—保持机制解释全部；「多个 bump 可能需要不同解释」（Koppel & Rubin 2017）；生命脚本说原本只解释重要记忆；想象实验是特定样本/任务，不能证明真实记忆不存在或不准确。
++
++## 四、可用判据：看到或使用「回忆高峰」时先问五件事
++
++1. **样本年龄**：是否为 40 岁以上、社区/临床/移民等哪类样本？系统综述提示过去元分析常排除临床与移民样本，普适性不能默认。
++2. **线索与方法**：词线索、重要记忆、气味线索、生命脚本还是公共事件记忆？不同方法得到不同峰位，禁止混报成一句「10–30 岁」。
++3. **分箱与指标**：年龄箱宽度、区间起止、中点还是众数/最大值；换分箱是否改变结论。
++4. **相关不是准确**：回忆高峰只描述**提取分布**，不证明青春记忆更准确/更客观重要；个体一句生动回忆不能当诊断。
++5. **AI/记忆系统落点**：不要把人脑 bump 当大模型或 agent 记忆的默认时间衰减曲线；若设计回溯提示，显式选择 cue 类型并记录来源、时间与不确定性；评测中报告样本、cue、分箱与范围，而不是贴一个「黄金年龄区间」。
++
++## 五、来源（2026-12-27 均 HTTP 200 实拉）
++
++- Koppel, J. & Berntsen, D. (2015). *The peaks of life: The differential temporal locations of the reminiscence bump across disparate cueing methods.* Journal of Applied Research in Memory and Cognition, 4(1), 66–80. https://pure.port.ac.uk/ws/files/5875979/The_Peaks_of_Life.pdf
++- Munawar, K., Kuhn, S. K. & Haque, S. (2018). *Understanding the reminiscence bump: A systematic review.* PLOS ONE 13(12): e0208595. https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0208595 ；PDF: https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0208595&type=printable
++- Koppel, J. & Rubin, D. C. (2017). *Recent Advances in Understanding the Reminiscence Bump: The Importance of Cues in Guiding Recall from Autobiographical Memory.* Current Directions in Psychological Science 26(2):135–149（PMC4850910）https://pmc.ncbi.nlm.nih.gov/articles/PMC4850910/
++- Koppel, J. & Berntsen, D. (2016). *The Reminiscence Bump Without Memories: The Distribution of Imagined Word-Cued and Important Autobiographical Memories in a Hypothetical 70-Year-Old.* Consciousness and Cognition 44:89–102. https://pure.port.ac.uk/ws/portalfiles/portal/5876053/The_Reminiscence_Bump_Without_Memories.pdf
++
++## 六、判重与落地
++
++- 判重五重锁：全库 `reminiscence bump`、`回忆高峰`、`怀旧高峰` 均 0 命中（2026-12-27 落盘前 7,946 个文本文件扫描）；GitHub 同类以研究/数据仓为主（`HLab/AutobioMemorySimilarity` 等），无成熟技能条目；豆包自留地 0 落地。
++- 四态：增＝加厚 `meta/mi-memory`（1.13.0→1.14.0）；新节 `## r1633C`，全文即本文件。
++- 触发词：reminiscence bump、回忆高峰、怀旧高峰、自传体记忆、生命脚本、词线索、重要记忆、cue-dependent recall、autobiographical memory。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index dea1557..46f969f 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.21.0
++version: 2.22.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -406,20 +406,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ 
+ > §r883A 锚定效应正文已下沉 `references/r883A_锚定效应.md`（零丢失）；与 §r890A 可得性启发分工：那条管例子容不容易想起，本条管首个数字牵引数值估计。
+ 
+-## r887A · 双加工与 CRT：直觉先给答案，分析负责否决（TI · r887A 独立实拉 2026-12-03，期刊一手，3 独点；正文下沉 `references/r887A_双加工理论与认知反射CRT.md`）
+-> 与 §r852B 认知负荷（工作记忆预算）、§r878A 合取谬误（概率被相似度替代）、§r883A 锚定（数值被首个数字牵引）分工：本章管**默认信任直觉还是启动分析**这个元认知开关。
+-- **A1 两族操作，差别在能否被刻意接管**：System 1 直觉/经验/模式识别，自动、几乎不费力，任务常规或时间紧张时接管；System 2 分析、刻意、占工作记忆。复杂操作最终从 System 2 迁移到 System 1（技能自动化），故 System 2 不必然更强；HALT（饿/怒/累/赶）与疾病、药物、情绪困扰下更依赖 System 1，准确率下降。
+-- **A2 CRT 三题双答案测「抵制首个答案」**：球拍与球 0.05 美元 vs 直觉 0.10；5 台机器 5 分钟 vs 直觉 100 分钟；睡莲 47 天 vs 直觉 24 天。Frederick 原话「reaching the correct answer often requires the suppression of an erroneous answer that springs impulsively to mind」。
+-- **A3 分布与用法**：128 名医学生 10%（13/128）三题全给直觉、44%（56/128）全对、均值 2.02；逐题正确 56→70→77%、直觉 40→22→14%、其他错误 3–13%；非母语均值 1.0 vs 2.12（p<0.01）。低分不等于不能推理，只说明默认信直觉 ⇒ 当「是否强制慢想」分流器，不当智商分。
+-- 来源与诚信（r887A · 2026-12-03）：PMC5344059（Tay/Ryan/Ryan 2016, Adv Med Educ Pract 7:e97–e103）WebFetch 200 全文逐字（System 1/2 定义、三题双答案、128 人分布、Frederick 原话、法官研究）；判重全库 0 专节，0 新建/0 合并/0 删除。
+-
+-## r890A · 可得性启发：容易想起 ≠ 可能发生（TI · r890A 独立实拉 2026-12-04，3 独点；正文下沉 `references/r890A_可得性启发.md`）
+-> 与 §r883A 锚定（首个数字牵引数值）、§r878A 合取谬误（概率被相似度替代）、§r887A 双加工（是否启动分析）分工：本章管**用「例子多容易想起」替代「客观频率」**这一 substitution。
+-- **A1 检索结构主导，不是信息量**：K 字母实验 152 人 105 人（69.1%）错判首字母 K 更多，实际第三字母 K 的词约两倍；名人名字实验 19 知名 vs 20 不知名，超 80% 判名人性别更多——检索路径与知名度决定频率感。
+-- **A2 提取的「体验」本身成证据**：Schwarz 1991 列 12 个自信例子的人评分低于列 6 个的人——「想这么久才想到」被当诊断信息。可得性是元认知过程：思考的感觉成为判断证据，不是想起多少内容。
+-- **A3 生动性扭曲 + 层叠 + 生态理性边界**：Lichtenstein 1978 龙卷风致死仅哮喘 1/20 却判更致命；Kuran & Sunstein 可得性层叠（生动→高估→情绪→确认→从众→政策过反应），干预前移到情绪放大前；Gigerenzer 生态理性——自然环境中易记本就与频率相关，偏误主要在被媒体扭曲的人为环境，911 后约 1500 人避飞改驾车额外死亡。
+-- **agent 落点**：报「X 常不常见/风险大不大」时把「客观频率」与「例子容易想起程度」两栏分开；生动个案触发高估先查基准率与样本量；用固定检索清单替代自由回忆；禁把可得性一律判错。
+-- 来源与诚信（r890A · 2026-12-04）：cognitivebiases.academy 粤语页 WebFetch 200 全文逐字 + MBA 智库百科 WebFetch 200 全文逐字（两独立域）+ 百度百科 WebSearch 逐字；Wikipedia/Britannica/ScienceDirect PII 0010028573901859 失败如实登记。全库 0 专节，0 新建/0 合并/0 删除。
++## r887A · 双加工与 CRT：直觉先给答案，分析负责否决（TI · r887A 实拉；全文 `references/r887A_双加工理论与认知反射CRT.md`，零丢失，本行仅留路由）
++
++## r890A · 可得性启发：容易想起 ≠ 可能发生（TI · r890A 实拉；全文 `references/r890A_可得性启发.md`，零丢失，本行仅留路由）
+ 
+ ## 十一、能力圈四条：边界重于面积 · 自信衰减慢于能力 · 强项不迁移 · 窄圈是设计而非缺陷（来源：Farnam Street《Mastering Success: Navigating Within Your Circle of Competence》`fs.blog/circle-of-competence/`，2026-11-18 实拉，115,236 B / hash `ee31e2f7713d`）
+ 
+@@ -491,3 +480,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：一级→二级错误信念：一级「A 以为球在 X」，二级「A 以为 B 以为球在 Y」，人类社会互动常需三级以上递归；心智理论缺陷是自闭症谱系核心特征之一
+ - 独点3：与 LLM 评测的边界：通过错误信念题只说明输出了符合 ToM 推断的文本，不等于具备心智或同理心（Kosinski 2023 争议）；对 agent 建模应写「对方可见信息集」而非假定全知
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1633A · James–Stein 悖论：p≥3 时样本均值可被联合收缩一致支配（TI · 2026-12-27 实拉，4 独立域一手；全文 `references/r1633A_JamesStein悖论.md`）
++- 独点1：设 X_i~N(θ_i,σ²)，联合平方损失下 p≥3 时样本均值 X 不可容许（Stein 1956）；James–Stein δ=(1−(p−2)σ²/||X||²)X 对一切 θ 风险更低：p−(p−2)²E[1/||X||²]<p，θ=0 时风险 2（p=3 从 3 降到 2），真值远离原点收益趋零；p≤2 不成立
++- 独点2：收益只在跨 p 个分量的总平方误差上成立，单个坐标的 MSE 可能反而变差；收缩中心可换任意 θ0；它借的是损失函数耦合带来的 borrowing strength，不是参数间因果或主观先验
++- 独点3：判据=先确认联合平方损失与 p≥3，再报 p/σ²/收缩中心/公式/总风险+单坐标风险，跑 θ=0 与远离原点模拟；只有单指标重要、换绝对误差/最大误差或 p<3 时不套用
++- 来源标注（2026-12-27）：https://static.stevereads.com/papers_to_read/inadmissibility_of_the_usual_estimator_for_the_mean_of_a_multivariate_distribution.pdf；https://www.ma.imperial.ac.uk/~ayoung/ltcc/coursenotes2009.pdf；https://www.rasmusen.org/papers/slides/shrinkage_slides.pdf；https://www.stat.berkeley.edu/users/stark/Teach/S210b/Notes/Lec10/lec10.pdf ｜ 判重五重锁全库 `James-Stein`/`Stein's paradox` 0 命中、GitHub 同类 51/7 仓、豆包自留地 0 落地
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index af9b1c7..2012b4a 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -149,3 +149,4 @@
+ - 独点2：一级→二级错误信念：一级「A 以为球在 X」，二级「A 以为 B 以为球在 Y」，人类社会互动常需三级以上递归；心智理论缺陷是自闭症谱系核心特征之一
+ - 独点3：与 LLM 评测的边界：通过错误信念题只说明输出了符合 ToM 推断的文本，不等于具备心智或同理心（Kosinski 2023 争议）；对 agent 建模应写「对方可见信息集」而非假定全知
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++## r1633A · James–Stein 悖论：p≥3 时样本均值可被联合收缩一致支配（正文见 `references/r1633A_JamesStein悖论.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ti-critical-reasoning/references/r1633A_JamesStein\346\202\226\350\256\272.md" "b/meta/ti-critical-reasoning/references/r1633A_JamesStein\346\202\226\350\256\272.md"
+new file mode 100644
+index 0000000..87be720
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1633A_JamesStein\346\202\226\350\256\272.md"
+@@ -0,0 +1,49 @@
++# r1633A · James–Stein 悖论 Stein's Paradox：p≥3 时样本均值可被联合收缩一致支配（TI · 2026-12-27 实拉）
++
++> 定位：同一组 ≥3 个参数并行估计时，逐坐标照抄观测值（样本均值/MLE）在联合平方误差损失下不是最优；把整个观测向量向一个公共中心收缩，可以对所有参数值都降低总风险。
++> 相邻分工：与回归均值直觉相近但不同——本条是频率学意义下的 inadmissibility（一致支配），不依赖先验；与 r1632A Black-Litterman 的「市场均衡先验 + 观点后验」不同，本条不要求主观先验，只要求在联合损失下借跨分量信息。
++
++## 一、问题设定与核心结论
++
++- **设定**：观测 p 个独立分量 `X_i ~ N(θ_i, σ²)`（i=1..p），用损失 `L(θ,d)=||θ−d||²`、风险 `R(θ,d)=E||θ−d||²` 评价估计量 d。
++- **通常估计**：`δ0(X)=X`，风险恒为 `pσ²`（标准化 σ²=1 时为 p）。
++- **Stein 1956 的反直觉结论**：p≤2 时 X 可容许（p=2 的证明也在原文）；p≥3 时 X **不可容许**——存在另一个估计量对所有 θ 都有严格更低风险（Stein 1956 摘要与 §2）。
++- **James–Stein 估计量**：`δ^JS(X) = (1 − (p−2)σ²/||X||²) X`（σ²=1 时 `(1 − (p−2)/||X||²)X`）；更一般地 `δ_a=(1−a/||X||²)X`，当 `0<a<2(p−2)` 时一致支配 X。
++- **风险公式**（Stein 引理/分部积分）：`R(θ,δ_a)=p + (a²−2a(p−2))·E[1/||X||²]`；取 `a=p−2` 得 `R(θ,δ^JS)=p−(p−2)²E[1/||X||²] < p` 对所有 θ 成立。
++- **原点风险**：`R(0,δ_{p−2})=2`（任意 p≥3），而样本均值风险为 p；例如 p=3 时总风险从 3 降到 2。真值离原点很远时 `E[1/||X||²]→0`，改进随之消失——JS 并非「总能大幅赢」。
++
++## 二、为什么会反直觉：损失是联合的，不是逐坐标的
++
++- **样本向量在高维「偏长」**：每个观测都是 θ 加噪声，`||X||²` 的期望比 `||θ||²` 多出约 pσ²；把 X 统一乘一个略小于 1 的系数，刚好把噪声造成的膨胀拉回。这就是「向原点/任意中心收缩」的几何来源。
++- **只在总损失上占优**：`E||θ−δ^JS||² < E||θ−X||²` 是对 p 个分量求和后的结论；对某一个单独分量 y，其 MSE 可能比直接用观测 y 更高（Rasmusen 讲义方程 18–19 明确指出，在真均值不等时无法保证 `MSE_JS,y<σ²`，只是三项相加后更低）。因此「单看一个指标/一个键」时不能把 JS 当万能改进。
++- **无关参数也可借力**：即使 p 个参数在实质上互不相关、没有因果联系，只要评价的是它们的**总平方误差**，联合估计就允许用其他分量的信息压住本分量的噪声；这正是「借力/borrowing strength」——反直觉在于人们默认坐标可分离，但损失函数把坐标绑在了一起。
++- **收缩中心不是神圣的**：原点没有特殊性；把 `θ0` 换成任意中心，`δ=θ0+(1−(p−2)σ²/||X−θ0||²)(X−θ0)` 同样支配 X（Berkeley 讲义 §1.2）。若有更可信的中心（历史均值、大盘均值、先验中心），应明确写出并做敏感性检验。
++
++## 三、可用判据：什么时候允许把估计「收缩」
++
++1. **先确认损失函数**：评价的是多个估计的**联合平方误差/总 MSE**（如一组独立参数、一篮子标的、多个指标的整体误差）才适用；若考核的是每个分量分别准确、最大单点误差、下游只依赖其中一个分量，先不要用。
++2. **数维度**：p<3 时不存在这种一致支配；p=3 是最小可用维度。别把「两个参数」或「一个参数向量但只看一个坐标」硬套 JS。
++3. **方差已知/可估**：已知 σ² 时用闭式公式；方差未知时先用样本方差估计（需重复观测/足够样本量），并改用对应样本版本；不要把 σ̂² 当无误差常数。
++4. **强制报告四项**：p 与每个分量方差、收缩中心 θ0、收缩系数/公式、联合风险对比（以及各分量单独风险，避免用总 MSE 掩盖单点变差）。对正部变体（避免小 ||X|| 时收缩系数转负）应说明是否使用。
++5. **用模拟先验检验**：至少跑 `θ=0`、`θ` 各坐标差异极大、`θ` 远离 0 三种场景；确认「总风险降、单坐标不保证、真值远时收益消失」，再给结论。
++6. **边界声明**：JS 的一致支配以正态/已知方差/二次损失为经典前提；换分布、换损失（绝对误差、最大误差、分类准确率）要重新推导或改用别的收缩方法，不能把结论直接迁移。
++
++## 四、与相邻概念的分工
++
++- **vs 回归均值**：回归均值说的是极端观测会自然向均值回落，是统计现象；JS 是构造一个**显式收缩估计量**并在频率风险下证明一致支配，是决策论结论。
++- **vs 经验贝叶斯**：JS 可给出经验贝叶斯解释（从数据学收缩强度），但它的支配性是频率学证明；不要因为「看起来像先验」就把它当贝叶斯后验。
++- **vs 贝叶斯收缩/岭回归**：后两者要选择先验/惩罚强度；JS 的 `p−2` 来自维度与平方损失，不来自主观先验，但效果依赖联合损失与正态设定。
++- **vs「多指标平均」**：平均是固定权重的合并；JS 是按 `||X||²` 自适应缩放（数据越像噪声缩得越多），并且只在整个向量层面保证收益。
++
++## 五、来源（2026-12-27 均 HTTP 200 实拉）
++
++- Stein, C. (1956). *Inadmissibility of the usual estimator for the mean of a multivariate normal distribution.* Proceedings of the Third Berkeley Symposium on Mathematical Statistics and Probability, 1:197–206. https://static.stevereads.com/papers_to_read/inadmissibility_of_the_usual_estimator_for_the_mean_of_a_multivariate_distribution.pdf
++- Imperial College London LTCC course notes（§3.4 Shrinkage and the James–Stein estimator：形式、Stein 引理、p≤2 与 p≥3 对比）https://www.ma.imperial.ac.uk/~ayoung/ltcc/coursenotes2009.pdf
++- R. Rasmusen, *The James–Stein Estimator* 讲义（k≥3、风险式、正部/均值收缩、单坐标 MSE 可能更差）https://www.rasmusen.org/papers/slides/shrinkage_slides.pdf
++- Berkeley Stat 210a lecture notes（`δ_{p−2}` 形式、R(0)=2、任意收缩中心 θ0）https://www.stat.berkeley.edu/users/stark/Teach/S210b/Notes/Lec10/lec10.pdf
++
++## 六、判重与落地
++
++- 判重五重锁：全库 `James-Stein`、`Stein's paradox`、`Stein paradox`、`斯坦因悖论` 均 0 命中（2026-12-27 落盘前 7,946 个文本文件扫描）；GitHub 同类仓以个人/课程实现为主（`kercheval-a/JSE`、`mjafin/shrinkage_da` 等），无现成技能条目；豆包自留地 0 落地。
++- 四态：增＝加厚 `meta/ti-critical-reasoning`（2.21.0→2.22.0）；新节 `## r1633A`，全文即本文件。
++- 触发词：Stein's paradox、James–Stein estimator、shrinkage estimator、inadmissible、联合平方误差、总 MSE、向中心收缩、borrowing strength。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 5aeff75..4286ecf 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,7 +15,7 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.21.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.22.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+@@ -44,7 +44,7 @@
+ 
+ ### VI 验证｜事实/正确性/完成度（10 个主模块技能）
+ 
+-- `engineering/vi-fact-verification` · 1.83.0 · 标签 VI,EI
++- `engineering/vi-fact-verification` · 1.84.0 · 标签 VI,EI
+ - `engineering/wb-agent-evaluation` · 1.287.11 · 标签 VI
+ - `engineering/wb-artifact-verification` · 2.607.4 · 标签 VI
+ - `engineering/wb-code-review` · 1.17.8 · 标签 VI,EI
+@@ -64,7 +64,7 @@
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+ 
+ - `meta/knowledge-governance` · 1.22.13 · 标签 MI,KI
+-- `meta/mi-memory` · 1.13.0 · 标签 MI,AI
++- `meta/mi-memory` · 1.14.0 · 标签 MI,AI
+ - `meta/personal-ai-os` · 3.5.2 · 标签 MI,AI
+ 
+ ### KI 知识｜知识组织/检索/写作产出（31 个主模块技能）
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index 3d62d6a..09c61aa 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -290,3 +290,6 @@
+ - ｜2026-12-26｜meta/mi-memory v1.13.0（r1626C）｜过度矫正效应 Butterfield & Metcalfe (2001)：高置信错误在给反馈后比低置信错误更易被改正（Kulhavy 等 1976 已见）；低置信答对（猜中）也产生元记忆不匹配并受益于反馈｜证据：JEP:LMC 27(6):1491 DOI 10.1037/0278-7393.27.6.1491 + Butterfield & Metcalfe 2006 PDF；落 references/r1626C_过度矫正效应.md §一 → SKILL §r1626C
+ - ｜2026-12-26｜meta/mi-memory v1.13.0（r1626C）｜机制=元记忆不匹配→惊讶捕获注意→反馈深编码：双任务音调检测在高置信错误反馈时被选择性削弱（2006）；反馈字体颜色等表面特征记得更好（Fazio & Marsh 2009）；ERP P3a 自动+P3b 意志双通路（2017）；fMRI ACC/mPFC 两类不匹配都激活、dlPFC 仅高置信错误激活（Metcalfe 2012）｜证据：PMC4036076 + PMC3970786 + ScienceDirect S0278262617303524 逐字；落 references/r1626C §二 → SKILL §r1626C
+ - ｜2026-12-26｜meta/mi-memory v1.13.0（r1626C）｜边界：须给反馈并认出错误；旧错不会自动消失——正确答案被遗忘时高置信错误更易再冒出来，须留「旧判→更正」三件套（原值+错因+新值，checked/corrected 标记）防回弹；熟悉度/实用价值调节；与 §r897C 真相错觉/§r835C 元记忆监控分工，豆包自留地 0 落地｜证据：同上 + Butler/Fazio/Marsh；落 references/r1626C §三/§四
++- ｜2026-12-27｜meta/mi-memory v1.14.0（r1633C）｜回忆高峰=40+ 成年人自传体记忆中青春—成年早期比例升高；系统综述 68/523：重要事件约10–30岁、词线索约5–30岁、生命脚本6–39岁；只描述群体提取分布，不证明记忆更准｜证据：Munawar 2018 PLOS ONE + Koppel & Rubin 2017 PMC4850910；落 references/r1633C_回忆高峰ReminiscenceBump.md §一 → SKILL §r1633C
++- ｜2026-12-27｜meta/mi-memory v1.14.0（r1633C）｜cue 决定峰位：词线索均值8.7–22.5（中点15.5）vs 重要记忆15.1–27.9（中点21.5，t(51)=4.84,d=1.37）；气味更早；5年箱6–10 vs 10年箱11–20；报告必写 cue/分箱/区间｜证据：Koppel & Berntsen 2015 + 2016 + PMC4850910；落 references/r1633C_回忆高峰ReminiscenceBump.md §二 → SKILL §r1633C
++- ｜2026-12-27｜meta/mi-memory v1.14.0（r1633C）｜机制：身份形成/认知编码/文化生命脚本（系统综述最支持叙事身份与生命脚本）；想象记忆实验（假想70岁 vs 实际61–70）分布高度相似，提示检索图式建构可单独产生 bump；不把10–30当固定定律/个体诊断｜证据：前引 + Koppel & Berntsen 2016；落 references/r1633C_回忆高峰ReminiscenceBump.md §三/§四
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index 99eccc3..b403a1a 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -153,3 +153,6 @@
+ - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜信念递归分一级与二级（「A 以为 B 以为…」），日常协作常需高阶推断；缺陷与自闭症谱系相关｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点2
+ - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜LLM 通过 ToM 测试只证明文本推断表现，不能推出有心智或同理心；多 agent 设计应显式写对方信息集｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点3
+ - ｜2026-12-27｜agent/prompt-library-40 v1.0.0（r1631）｜野生 prompt 模板入库前先占位符归一：7 格式（[[x]] {{x}} [X] {X} <X> %X% ${x} ${x:default}）→ ${name}/${name:default}（小写、空格→_、去非 a-z0-9_）；四道防误报：按具体度排序+重叠跳过、91 词 FALSE_POSITIVES（HTML标签/编程关键字/JSON字段）+name<2丢、排除 Markdown 链接/引用定义/fenced code（含 CommonMark 大小写折叠与 \! 转义）、<X> 与 JSON 串内单括号只认大写或含空格；倒序替换｜证据：f/prompts.chat packages/prompts.chat/src/variables/index.ts sha ec3cee08；落 §r1631 独点1
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1633A）｜Stein 1956：X_i~N(θ_i,σ²) p≥3、联合平方损失下样本均值 X 不可容许；James–Stein δ=(1−(p−2)σ²/||X||²)X 对一切 θ 风险 p−(p−2)²E[1/||X||²]<p，θ=0 风险 2，p≤2 不成立｜证据：Stein 1956 原文 + Imperial/Berkeley 讲义；落 references/r1633A_JamesStein悖论.md §一 → SKILL §r1633A
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1633A）｜收益是跨 p 个分量的总平方误差，单个坐标 MSE 可更差（Rasmusen 讲义方程18–19）；中心可换任意 θ0；不是因果/主观先验，是 borrowing strength｜证据：Rasmusen slides + Berkeley notes；落 references/r1633A_JamesStein悖论.md §二 → SKILL §r1633A
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1633A）｜判据：先确认联合平方损失与 p≥3，报 p/σ²/中心/公式/总风险+单坐标风险，做 θ=0 与远离原点模拟；单指标、绝对/最大误差、p<3 不套用｜证据：同上 + Stein 1956；落 references/r1633A_JamesStein悖论.md §三
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index aff69db..216a5bc 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -294,3 +294,6 @@
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.83.0（r1626A）｜边界：specr 官方明言 SCA 不会让发现比单次分析更可靠/有效/可推广，只测对分析选择的敏感度、不修混杂与设计缺陷；只报挑过的设定子集=新 p-hacking；验收六件=设定集依据/曲线图逐设定表/三统计量与联合p/哪个选择解释变异/null口径与方向/边界声明；与 §r884A 嵌套CV、§r842A FDR 分工｜证据：specr 1.0.0 官方页免责声明逐字 + speccurvieR 文档 + preprint 32规格算例；落 references/r1626A §五/§六
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.83.0（r1630）｜ship gate 硬门：quote-integrity（引号内文字必须逐字在 vault 笔记里找得到，「hallucinated quotes cannot ship」）+ retracted-citations（引用撤稿未声明＝硬错，ship 时 bypass cache 重查）+ cite-check 逐引文绑定审计；numeric-consistency 仅 advisory 不拦；cite-check 分流：数字句命中被引 claim/quote 才自动过，带 % $ billion million increase decrease grew fell 的句 100% 查，余下 needs-llm 给 cite-checker 判四档 supported/partially-supported/unsupported/wrong-source；闸门判词终审——只能改报告不许改判，修 3 轮仍失败留 blocked｜证据：core/citecheck.py sha f3a1f869 + entry skill L249–283；落 §r1630 独点2
+ - ｜2026-12-27｜engineering/wb-artifact-verification v2.607.4（r1631）｜无 API 的 prompt 本地质量体检：7 issue code（EMPTY/TOO_SHORT<20字符/GIBBERISH/FEW_WORDS<5词/UNBALANCED_BRACKETS/LONG_LINES>500/NO_CLEAR_INSTRUCTION）+0–1 分：base 1.0，error −0.2、warning −0.05；hasRole+0.05 hasTask+0.05 hasConstraints+0.03 hasExamples+0.05 有变量+0.05；<20词按比例扣、>2000词 −0.05；gibberish 三判据（同字符≥5连/键盘串/元音辅音比<0.1）｜证据：f/prompts.chat packages/prompts.chat/src/quality/index.ts sha 08de2ab8；落 §r1631 独点2
++- ｜2026-12-27｜engineering/vi-fact-verification v1.84.0（r1633B）｜statcheck 1.6.1 从 APA 正文抽 t/F/cor/chisq/Z/Q 与 df 重算 p；不一致=error，跨 α=.05=decision_error；30,717 篇心理学期刊 16,695 含 NHST，49.6% 至少一处不一致、12.9% gross inconsistency｜证据：Nuijten 2016 + CRAN 手册；落 references/r1633B_statcheck统计报告一致性.md §一 → SKILL §r1633B
++- ｜2026-12-27｜engineering/vi-fact-verification v1.84.0（r1633B）｜效度有边界：gross sensitivity 85.3–100%、specificity 96.0–100%、accuracy 96.2–99.9%；人工对照只读到 67.5%，不读表格/非 APA，忽略 Bonferroni 与未声明单侧，p=.000 默认记错｜证据：Nuijten 2017 预印本 + metacheck 手册 + 2016 论文；落 references/r1633B_statcheck统计报告一致性.md §二 → SKILL §r1633B
++- ｜2026-12-27｜engineering/vi-fact-verification v1.84.0（r1633B）｜落地：固定输入与参数（α/pZeroError/OneTailedTxt），同时报 error/decision_error、逐条回原文核对；结论只写「报告不一致需人工核对」，不写造假/结论无效；投稿前自检 p=.000→p<.001｜证据：CRAN 手册 + rdrr 源码；落 references/r1633B_statcheck统计报告一致性.md §三
+-- 
+2.34.1
+

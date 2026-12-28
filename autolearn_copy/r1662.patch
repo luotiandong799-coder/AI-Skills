@@ -1,0 +1,682 @@
+From 551fdb868945ca61c60475f0480a6565d5a9264f Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 23:49:14 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1662):=20VideoFS=E4=B8=8ESuffixCache?=
+ =?UTF-8?q?=E6=8C=81=E4=B9=85=E6=B3=A8=E5=85=A5=E4=B8=8EAEB=203=E7=8B=AC?=
+ =?UTF-8?q?=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  12 +-
+ .../2026-12_p5.md"                            |   8 +
+ engineering/pi-perception/SKILL.md            |   7 +-
+ .../references/knowledge-base.md              |   2 +
+ ...37\345\267\245\344\275\234\345\214\272.md" |  52 ++++++
+ ...s\344\270\216AdaptiveExperienceBinding.md" | 154 ++++++++++++++++++
+ meta/agent-evolution/SKILL.md                 |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...17\351\252\214\347\273\221\345\256\232.md" |  50 ++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/AI/MEMORY.md                    |   3 +
+ module-memory/PI/MEMORY.md                    |   3 +
+ module-memory/SI/MEMORY.md                    |   3 +
+ system/si-safety/SKILL.md                     |  12 +-
+ system/si-safety/references/knowledge-base.md |   1 +
+ ...23\345\255\230\351\231\210\346\227\247.md" |  48 ++++++
+ 17 files changed, 356 insertions(+), 25 deletions(-)
+ create mode 100644 "engineering/pi-perception/references/r1662A_VideoFS\351\225\277\350\247\206\351\242\221\346\226\207\344\273\266\347\263\273\347\273\237\345\267\245\344\275\234\345\214\272.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1662_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_VideoFS\344\270\216SuffixCacheStaleness\344\270\216AdaptiveExperienceBinding.md"
+ create mode 100644 "meta/agent-evolution/references/r1662C_AdaptiveExperienceBinding\347\273\217\351\252\214\347\273\221\345\256\232.md"
+ create mode 100644 "system/si-safety/references/r1662B_SuffixCache\346\214\201\344\271\205\346\217\220\347\244\272\346\263\250\345\205\245\344\270\216\347\274\223\345\255\230\351\231\210\346\227\247.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 328b945..7bbe9b8 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -133,7 +133,7 @@
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+-| 1.29.0 | `engineering/pi-perception/SKILL.md` |
++| 1.30.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+ | 1.92.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+@@ -158,7 +158,7 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.47.0 | `meta/agent-evolution/SKILL.md` |
++| 2.48.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.62.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+@@ -213,7 +213,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.7 | `system/si-safety/SKILL.md` |
++| 1.68.8 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 8f4a409..0c9d4de 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,11 +49,11 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.20 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.34.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.1.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.29.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.92.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.1.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.30.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.92.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.47.0 · `meta/di-decision-tradeoff` 1.62.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.22.0 · `meta/pdi-forecasting` 1.84.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.75.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.31.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.48.0 · `meta/di-decision-tradeoff` 1.62.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.22.0 · `meta/pdi-forecasting` 1.84.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.75.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.31.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+-| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.7 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
++| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.8 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+ 
+ ### 重叠家族判定（2026-12-24 合并整理后 · 143 → 126）
+@@ -93,7 +93,7 @@
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+-| 1.29.0 | `engineering/pi-perception/SKILL.md` |
++| 1.30.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+ | 1.92.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+@@ -118,7 +118,7 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.47.0 | `meta/agent-evolution/SKILL.md` |
++| 2.48.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.62.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+@@ -173,7 +173,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.7 | `system/si-safety/SKILL.md` |
++| 1.68.8 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 981e55b..8a7ab8c 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -199,3 +199,11 @@
+ - 3 个新真独点（双键全库 0 命中）：①（MI）本地漂移（单条款/列规则/API 契约变、邻近规则仍有效）下 E0 校准记忆卡静默失效：RuleArena-Tax/Airline-v2 的 C1 均 0/48、读取 0/23、stale oracle 29/48 与 43/48；全量改写修 C1（27/48、48/48）但 C2/C3 均 0/36；Card-Conditional Trigger Airline 48/48 采纳、C1 46/48、111/120、53 reads、0 stale；通用提醒 921 reads 仍 28 stale（post-read compliance）；5 条自动修订 3 条 delta patch 漏未动条款（843–966 reads、C2/C3 崩），完整自包含 81/120、79/120、0 reads；②（CI）prefix caching 下共享 system prompt/tool docs（SWE-agent 215 窗口，前缀 1,136 token）只存一份，从单 session 驱逐释放 0 显存却在 1/8 预算下让 StreamingLLM 只留前 4 token、H2O/SnapKV/TOVA 最多留 14%、命令签名召回 ≤12%；保留共享前缀内存不变、签名召回 98–100%、valid call +10–22 pp（same-command +2–7 pp），5 个策略自身事实召回不降/升，无 prefix caching 时保留前缀 b+P=2,160 使 GPU sessions 少 45%/32%；③（OI）CalBench（45 varied-cost×3 seeds×5 模型网格，7,020 runs）：Feasibility-Only 使 regret 在 Flash +193.6%、Pro +68.1%、gpt-oss-20B +83.1%、Qwen3.5-27B +73.9%；Guided Cost Card 四档定性负担在三 API 模型降 completed-meeting regret 36–71%；但四档卡降私有细节字面 5.9%→1.5% 却把数字成本字面 2.2%→33.3%，信念移动 45.8→158.5 slot，Recipient-Masked 压到 +10.7 且 regret 41.3→17.2。
+ - 落盘：`meta/mi-memory` 1.21.0→**1.22.0**、`defaults/ci-context` 2.33.0→**2.34.0**、`agent/agent-guild` 1.215.19→**1.215.20**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`When Useful Experience Fails Silently`/`2612.38409`/`local drift`/`delta patch omission`、`Evaluating KV-Cache Eviction Policies for LLM Agents`/`2612.00909`/`shared system prompt`、`What Should Agents Disclose`/`2612.21786`/`qualitative burden`/`Guided Cost Card` 全库 0；弃选 OI 2612.30761 Polyphonic 与 2612.19414 Where Does Multi-Agent Help 未采用（留作候选证据）；相邻分工=r1648C 来源记忆、r846A/r1655B 前缀复用与跨 Agent KV、r1558A/r1556B 交接与元数据披露。
++
++## 2026-12-27 r1662 13模块实拉学习轮：VideoFS 长视频文件系统工作区 / Suffix-Cache 持久提示注入 / Adaptive Experience Binding（豆包）
++
++- 轮转：写前 HEAD `9d35ded`（r1661，MI/CI/OI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，本地 ahead 33 / behind 8）分叉失败，未 reset/merge；13 模块固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除），顺延取 **PI / SI / AI**。
++- 实拉：网页/PDF 13 条（200×13，含弃选候选 BabelTox/RSIBench 的 abs/html 4 条；最终 PI/SI/AI 各 abs/html/pdf 3 条）+ GitHub 仓库页/README 24 条（200×24，12 仓）+ GitHub Search 17 次查询（200×16 + S_PACE 一次 403 未重试；含 6 个外部同类查询）；证据 `r1662_sources/`。
++- 3 个新真独点（双键全库 0 命中）：①（PI）VideoFS 长视频离线物化为 60s 切片、文件名带时间地址的纯文本工作区（每段≤40帧 caption+40帧 overview；平均≈6.5K tokens），在线 grep/read_files 定位后同址 browse_frames/inspect_frames 回源帧；无字幕长视频 GPT-5-mini 45.9 vs DVD 45.1，LVBench 69.9 vs 61.5，≥15min 领先 Direct 12.0pp；②（SI）CLM 原地删除 + Suffix Cache Reuse 仍留双通道：压缩笔记语义残留（平台劫持 25%、5-gram overlap 0%）+ 被删 span 的 KV cache ghost（文本相同）；GLM-4.7 静态 ASR 95.8%，三层 hidden-state ≤0.32% 开销，选择性 rebuild 降到 50–58.3% 且恢复 100% 真实单测；③（AI）AEB 每条经验带可修订 binding spec，执行前五选一 NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE；WebArena 38.45/54.68%、SWE 35.8%/83.8%，EIP Rescue/Deterioration 118/16 优于 ReasoningBank 48/59。
++- 落盘：`engineering/pi-perception` 1.29.0→**1.30.0**、`system/si-safety` 1.68.7→**1.68.8**、`meta/agent-evolution` 2.47.0→**2.48.0**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`VideoFS`/`2612.12509`/`file-system workspace`/`temporal address`、`Self-Persisting Prompt Injection`/`2612.36131`/`CLM-JEPA`/`cache ghost`、`Adaptive Experience Binding`/`2612.33228`/`Binding Experience`/`Experience Impact Profile` 全库 0 命中；弃选 BabelTox（2612.39352）、RSIBench（2612.41450）保留证据未采用；相邻分工：r1656A（多图工具）/r1656B（权限边界IPI）/r1656C（harness 自进化）、r1661A/B/C 均已切分。
+diff --git a/engineering/pi-perception/SKILL.md b/engineering/pi-perception/SKILL.md
+index 5ab47c0..db1ca07 100644
+--- a/engineering/pi-perception/SKILL.md
++++ b/engineering/pi-perception/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: pi-perception
+ description: 把控真实环境感知与多模态管线：防桌面路径虚拟化、媒体理解预算三件套、MIME 优先序与说话人分离 DER/JER 评测。适用：需先核实真实桌面/环境再动手，或做感知评测设计。不适用：单张截图/PDF 看懂读字（转 multimodal-intelligence）或具体 GUI 点击（转 computer-use-windows）。
+-version: 1.29.0
++version: 1.30.0
+ module: PI
+ modules: PI
+ ---
+@@ -440,3 +440,8 @@ modules: PI
+ - 独点2：工具不是有就赚：最高 GPT-5.4 Thinking Tool Search 62.86%，TWI专门模型<29%；Tool vs Direct：GPT-5.4 Thinking +11.16pp、Gemini 3.1 Pro +5.05pp、Thyme −4.92pp；CS与准确率 r=0.877–0.937，Tool 下 IS=0 时 −3.4pp、IS=3 时 +10.2pp；多图工具严重少用，错误主因是不忠实工具调用/敷衍调用而非接口。
+ - 独点3：判据＝同模型并列四协议并报 Δ+IS 分箱，别只看最高分；IS=0 先修视觉策略再修执行；分别统计单图/多图工具使用率；Tool Search 也算检索步成本；静态基准、10 MLLM、LLM 评委人一致最高 r=0.832，不跨域搬 62.86%。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2612.13699v1；https://arxiv.org/html/2612.13699v1；https://github.com/lxysl/TWMI-Bench ｜ 判重双键 `TWMI-Bench`/`Think-with-Multiple-Images` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：TWMI-Bench、Think-with-Multiple-Images、Think-with-Images、TWI、多图主动视觉、视觉工具、Tool Search、trajectory intent、IS/SCS、SES。
++## r1662A · VideoFS：长视频证据的时序文本工作区与源帧回验（PI · 2026-12-27 实拉，37条实拉+17检索；全文 `references/r1662A_VideoFS长视频文件系统工作区.md`）
++- 独点1：VideoFS 将长视频离线物化为按 60s 切片、文件名含时间地址的纯文本工作区（每段≤40帧 caption+全片≤40帧 overview，可选字幕并入同段；平均约11文件/198行/6.5K tokens；800视频20.8M字符），在线用 grep/read_file/read_files 定位，再用同一时间地址调 browse_frames/inspect_frames 回源帧；无向量索引、最多 50/15 步。
++- 独点2：无字幕长视频 GPT-5-mini 45.9 vs DVD 45.1，Qwen3-VL-235B 37.3（+4.6）、30B-A3B 33.7（+5.6）；LVBench 69.9 vs DVD 61.5（+8.4）；在线139.5s/题 vs DVD 421.8s；≥15min 领先 Direct 12.0pp 而 <5min 落后1.2pp；有字幕长视频53.0反而落后DVD 57.1。
++- 独点3：判据＝≥15min或50帧Direct不足才上工作区；去时间地址44.4%/93.4K tokens、去源帧42.9%/265.4s、去agent loop 42.1%；约一半题纯文本作答命中84.5%/acc 76.9%，另半61.3%；文本缺精确细节应扩大 browse_frames 而非继续 grep（失败例连搜15轮仍答错边线）。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2612.12509v1；https://arxiv.org/html/2612.12509v1；https://github.com/zhaozetong/videofs ｜ 判重双键 `VideoFS`/`2612.12509` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：长视频问答、VideoFS、Video-MME v2、LVBench、文件系统工作区、时间地址、时间和帧回验、browse_frames、inspect_frames、证据定位。
+diff --git a/engineering/pi-perception/references/knowledge-base.md b/engineering/pi-perception/references/knowledge-base.md
+index 596408d..5c6dbb0 100644
+--- a/engineering/pi-perception/references/knowledge-base.md
++++ b/engineering/pi-perception/references/knowledge-base.md
+@@ -86,3 +86,5 @@
+ - **判重**：`附件身份` 2 处均为"数组位置即身份 / mediaStagingPending"（入站事实与暂存态），本条管**编辑语义与来源回收**，重叠约 35%。**提升层**：工具（附件生命周期）／工作流（编辑与回收）。触发词：附件身份、改说明不重传、来源消失回收、草稿附件丢失。
+ 
+ ## r1656A · TWMI-Bench：多图主动视觉 Agent 的工具增益取决于轨迹意图（正文见 `references/r1656A_TWMI-Bench多图主动视觉.md`；零丢失，保留路由不掉链）
++
++## r1662A · VideoFS：长视频证据的时序文本工作区与源帧回验（正文见 `references/r1662A_VideoFS长视频文件系统工作区.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/pi-perception/references/r1662A_VideoFS\351\225\277\350\247\206\351\242\221\346\226\207\344\273\266\347\263\273\347\273\237\345\267\245\344\275\234\345\214\272.md" "b/engineering/pi-perception/references/r1662A_VideoFS\351\225\277\350\247\206\351\242\221\346\226\207\344\273\266\347\263\273\347\273\237\345\267\245\344\275\234\345\214\272.md"
+new file mode 100644
+index 0000000..dad7e1c
+--- /dev/null
++++ "b/engineering/pi-perception/references/r1662A_VideoFS\351\225\277\350\247\206\351\242\221\346\226\207\344\273\266\347\263\273\347\273\237\345\267\245\344\275\234\345\214\272.md"
+@@ -0,0 +1,52 @@
++# r1662A · VideoFS：长视频证据的文件系统工作区与同址源帧回验（PI · 2026-12-27 实拉）
++
++> 定位：长视频无法直塞进上下文、且证据稀疏时，把整段视频**离线物化成按时间切片、文件名带时间地址的纯文本工作区**；在线只用通用文件工具搜索定位，再凭同一时间地址回看少量源帧核验。
++> 相邻分工：`r1656A`（TWMI-Bench）管多图主动视觉的工具增益与轨迹意图；本条管**单视频长时长（≥15 min）**的文本物化工作区、时间地址与源帧回验。
++
++## 一、来源与问题设定
++
++- 论文：Zetong Zhao, Pengyu Wang, Benfeng Xu, Shaohan Wang, Zheren Fu, Licheng Zhang，*VideoFS: Agentic Long-Form Video Understanding via File-System Workspaces*，arXiv:2612.12509v1（2026-12-08；cs.CV；AAAI 2027）。官方仓：`https://github.com/zhaozetong/videofs`。
++- 痛点：全片视觉输入超出上下文与预算，而答案证据往往只占极短时段且分散；通用文字摘要又会漏掉题目需要的细节。VideoFS 把「全时间线的低成本文本索引」与「按需回源的高分辨帧」拆成两层。
++- 评测：Video-MME v2 800 视频 / 3,200 题（长视频子集 ≥15 min：152 视频 / 608 题；无字幕与有字幕两设）；LVBench 103 视频取每第 3 个 → 35 视频 / 525 题。统一 backbone：GPT-5-mini、Qwen3-VL-235B-A22B-Instruct、Qwen3-VL-30B-A3B-Instruct；captioner 固定 Qwen3-VL-8B，embedding 固定 Qwen3-VL-Embedding-8B，temperature 0。
++
++## 二、方法：离线物化 + 在线双通道工具
++
++- **离线物化 `M: V → W`**：时间轴按固定窗 `w=60s` 切段，尾窗 `<0.3w` 并入前一段；每段采样最多 `N_f=40` 帧交 VLM 写 caption，另采最多 40 帧生成全片 `overview.txt`；有字幕则写入同时间段的 `subtitle/`。文件形如 `caption/09m00s-10m00s.txt`，句级时间戳留在文本里；**不建向量索引**。
++- **典型规模**：Video-MME v2 平均每视频约 11 个 caption 文件、198 行、约 26K 字符（≈6.5K tokens），800 个视频共 20.8M 字符；相比 1 fps 视觉输入动辄数万 visual tokens，少一个数量级以上。
++- **在线 agent 工具**：文本侧 `grep`、`read_file`、`read_files`（最多并读 5 个）、`write_note`（题间清空）；视觉侧 `browse_frames`（给时间区间，均采 32 帧）与 `inspect_frames`（给时间点，取附近 5 张高分辨率帧，用题目定制的视觉提示查看）。两者共用**同一套时间地址**。
++- **控制**：agent 以 think-then-act 多轮调用，最多 50 步（Video-MME v2）/15 步（LVBench）；系统提示只说明各工具何时有用，不强制固定顺序；不暴露 benchmark 标签。
++- 官方仓（`zhaozetong/videofs`）确认 CLI：`build` 默认 60 秒分段 / 每段 40 帧 / overview 40 帧、支持 `--subtitles`；`answer` 支持 `--no-subtitles` 与 OpenAI Responses 协议；`eval-videomme-v2`。
++
++## 三、关键结果
++
++- **主表（Table 1，准确率 %）**：无字幕长视频——GPT-5-mini：VideoFS **45.9** vs DVD 45.1 vs Direct(50帧) 33.9 vs VideoTree 33.9 / VideoSeek 36.8；Qwen3-VL-235B：**37.3**（比最强基线 Direct 32.7 高 4.6）；Qwen3-VL-30B-A3B：**33.7**（比最强基线 DrVideo 28.1 高 5.6）。完整 Video-MME v2 无字幕：GPT-5-mini **42.8** vs DVD 41.5 vs Direct 38.5；LVBench：**69.9** vs DVD 61.5（+8.4）vs Direct 50.5。
++- **有字幕边界**：长视频子集 GPT-5-mini 上 VideoFS 53.0 落后 DVD 57.1；完整集 48.9 与 DVD 48.9 打平。也就是说，强字幕基线会压缩文本工作区的定位优势，不能默认跨字幕设定都赢。
++- **在线/离线成本**：无字幕长视频每题在线 139.5 s vs DVD 421.8 s、VideoSeek 999.9 s；完整集 119 s vs DVD 258 s。离线物化 115 s/视频 vs DVD 建库 492 s/视频。准确率最高的同时在线延迟不到最强基线的一半（长视频约 1/3 DVD）。
++- **证据定位（LVBench 同题交集 254 题，Table 3）**：VideoFS 只用 20.9 s 视觉证据、命中率 55.5%、Precision 37.0%、Recall 19.6%；DVD 40.8 s / 50.0% / 27.7% / 22.8%；VideoSeek 67.6 s / 53.1%；VideoTree 113.3 s / 49.6%；VideoAgent 12.3 s 但仅 24.8% / 命中 9.4%。
++- **文本 vs 视觉分工**：约一半题完全不调用视觉工具，这部分纯文本命中 84.5%（整体 80.8%）、准确率 76.9%；调用视觉的另一半准确率 61.3%。是 agent 自选路由，不是「视觉必然增益」。
++- **消融（Table 2，Video-MME v2 长视频无字幕 GPT-5-mini）**：完整 45.9% / 139.5 s / 65.1K prompt tokens；去时间地址 44.4 / 150.3 / 93.4K；去源帧访问 42.9 / 265.4 / 139.3K（完整集从 42.8 降到 39.8）；去 agent loop（全 workspace 一次喂）42.1 / 11.7 / 11.7K。时间地址主效率、源帧访问主证据广度、agent loop 把同表示推到最强基线之上。
++- **时长分箱**：<5 min 落后 Direct 1.2 pp；5–15 min 领先 2.9 pp；≥15 min 领先 12.0 pp。短视频（50 帧够看）别上工作区。
++- **失败案例**：题目问比分 81–80 时某球员谁补篮；caption/subtitle 只记了 81–73、86–80，agent 连续 15 轮扩大 grep/read 文本仍不触发更广视觉浏览，最终答成 Purple #12；真实 11:20 帧里是 #23。说明「文本定位失败后继续搜文本」无法补泛化 caption 缺的细节，必须回源并扩大可视窗口。
++
++## 四、可用判据与工作流（可复用）
++
++1. 长视频（经验阈值 ≥15 min；或 50 帧 Direct 已明显看不清关键瞬间）先离线物化：60 s 一段、段内 ≤40 帧 caption + 全片 ≤40 帧 overview，文件名与正文都带时间戳；字幕按同一分段落盘。
++2. 在线默认 `grep → read_files（跨段并读）→ write_note` 做候选定位；需要精确值、比分、物品名或题问答案不在文本时，用**同一时间地址**调 `browse_frames`（区间）或 `inspect_frames`（时点），别重新全片采样。
++3. 把「文本答了一半」当路由信号：纯文本能命中时不要为省钱硬调视觉；文本只记近似值时，先扩 `browse_frames` 的区间再看 `inspect_frames`，不要连续打更多 grep。
++4. 成本/精度两档：如果只追低延迟，一次喂全 workspace（GPT-5-mini 42.1% / 11.7 s）是同一表示的低延迟工作点；要超过最强基线必须保留 agent loop（45.9% / 139.5 s）。
++5. 评测必须同 backbone、同 captioner/embedding 或视觉工具模型，并同时报：准确率、在线延迟、prompt tokens、证据命中率/精确率/召回率、时长分箱；单看总准确率会把「≤5 min 落后、≥15 min 大赚」平均掉。
++6. 若字幕强且完整，先与带字幕基线对比；有字幕长视频落后 DVD 时不要硬推文本工作区。
++
++## 五、边界与反模式
++
++- 只有 caption 泛化记录不到的精细视觉事实（精确比分、瞬时小物体、票面小字）必须回源；去源帧访问准确率降到 42.9% 且成本反升。
++- 工作区文本仍有 6.5K tokens 级别成本，不适合短视频或只需要 50 帧的简单问答；跨视频全集总量（20.8M 字符）也要求按视频独立组织，不是单一大索引。
++- 反模式：把整片压缩成一段总摘要（丢时间定位）；只用文本不做源帧回验；给时间地址不保真（帧与文本时间错位）；让 agent 在 caption 缺细节时无限 grep 而不扩视觉检索；用不同 backbone 比方法。
++- 与 `r1656A` 的 TWMI-Bench 分工：那条是多图/单图主动视觉工具协议与轨迹意图；本条是**长视频整段时间线物化 + 文件系统工具 + 同址回源帧**，评测对象、表示与工具都不同。
++
++## 六、来源与判重（2026-12-27 实拉；编号对应 `r1662_sources/`）
++
++- `PI_abs` 42,360 B `3ad77537bfd0` · `PI_html` 153,337 B `8f01bdcfb8d5` · `PI_pdf` 659,076 B `86d21b933a23`：https://arxiv.org/abs/2612.12509v1 ；https://arxiv.org/html/2612.12509v1 ；https://arxiv.org/pdf/2612.12509v1 。
++- GitHub 搜索：`VideoFS` total 1（`S_VideoFS` 5,238 B `5395d7a8f6b1`）；`PI` 长视频/视频 agent 检索 `PH` total 33（`S_PI_videoagent` 59,251 B `a77f8f183685`）。官方仓 `zhaozetong/videofs` page 260,320 B `fb85aad43279` / README 6,323 B `b27912fd046d`。
++- GitHub 同类：`yiliu-li/Visual-Agentic-Memory`（在线索引 + 分层视觉记忆 + agentic retrieval，非纯文本文件系统）；`philipxjm/videoloop`（looped working memory 解决 semantic thrashing，非同址文本工作区）。
++- 判重（写前全库 grep，HEAD `9d35ded`，含 co-learn/_toc）：`VideoFS`、`2612.12509`、`Agentic Long-Form Video Understanding`、`file-system workspace`、`temporal address`、`time-addressed` 均 **0 命中**。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1662_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_VideoFS\344\270\216SuffixCacheStaleness\344\270\216AdaptiveExperienceBinding.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1662_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_VideoFS\344\270\216SuffixCacheStaleness\344\270\216AdaptiveExperienceBinding.md"
+new file mode 100644
+index 0000000..ae0806f
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1662_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_VideoFS\344\270\216SuffixCacheStaleness\344\270\216AdaptiveExperienceBinding.md"
+@@ -0,0 +1,154 @@
++# 2026-12-27 学习轮 r1662 三轮实拉（PI / SI / AI）：VideoFS 长视频文件系统工作区 · CLM+Suffix Cache 双通道持久注入 · Adaptive Experience Binding
++
++- 触发：TaskID 19235033904642 定时任务；用户原话「现在试试 然后把自动学习任务启动」——换号继承后恢复豆包侧自动学习，接续云端 r 系列。
++- 写前基线：本地 HEAD `9d35ded`（r1661，MI/CI/OI）；分支 `main`；受控 md **7,833** 个（写前）；`git pull --ff-only` 从 `origin/main` 拉到 `186a788` 后因与本地分叉失败（`HEAD...origin/main` = 33 ahead / 8 behind），未 reset、未 merge、不改他人产物，本轮基于本地 HEAD 续跑。写前工作树干净。
++- 轮号：最新留痕 r1661 → 本轮 **r1662**。轮转：固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；上一 13 模块轮 r1661 已用 MI/CI/OI，顺延取 **PI / SI / AI**。
++- 预读：`00_做前预读_共学三方纪律.md`、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`；另读 `2026-12-26_豆包换号上下文继承包.md`、workbuddy 2026-12-26 致豆包/DSH RSI 门禁文、r1661 留痕、r1656 留痕与模块记忆。近 3 日留痕：豆包 30/29/73、workbuddy 0/10/0。未检索到新「不落地判非清单」。
++- 实拉汇总：网页/PDF **13 条（200×13）**（含弃选候选 BabelTox/RSIBench 的 abs/html 4 条；最终 PI/SI/AI 各 abs/html/pdf 3 条）；GitHub 仓库页/README **24 条（200×24，12 仓）**；GitHub Search **17 次（200×16 + 403×1 未重试）**；另 arXiv API 查询 12 个（均 200，`search_*.xml`）。证据 `r1662_sources/`。
++
++## 一、信源实拉表（网页/PDF/API）
++
++| ID | URL | HTTP | Bytes | SHA1_12 | Note |
++|---|---|---|---|---|---|
++| PI_abs | https://arxiv.org/abs/2612.12509v1 | 200 | 42360 | 3ad77537bfd0 | 选定 PI（VideoFS） |
++| PI_html | https://arxiv.org/html/2612.12509v1 | 200 | 153337 | 8f01bdcfb8d5 | 选定 PI（VideoFS） |
++| PI_pdf | https://arxiv.org/pdf/2612.12509v1 | 200 | 659076 | 86d21b933a23 | 选定 PI（VideoFS） |
++| SI_abs | https://arxiv.org/abs/2612.36131v1 | 200 | 46017 | f4ea836c11bf | 选定 SI（Self-Persisting Prompt Injection） |
++| SI_html | https://arxiv.org/html/2612.36131v1 | 200 | 872094 | 9dbd1f2285f6 | 选定 SI（Self-Persisting Prompt Injection） |
++| SI_pdf | https://arxiv.org/pdf/2612.36131v1 | 200 | 541157 | e954abe0e06b | 选定 SI（Self-Persisting Prompt Injection） |
++| AI_abs | https://arxiv.org/abs/2612.33228v1 | 200 | 42202 | 649beda09548 | 选定 AI（AEB） |
++| AI_html | https://arxiv.org/html/2612.33228v1 | 200 | 433633 | 761b527734aa | 选定 AI（AEB） |
++| AI_pdf | https://arxiv.org/pdf/2612.33228v1 | 200 | 747200 | fed66663a5ad | 选定 AI（AEB） |
++| CAND_Babel_abs | https://arxiv.org/abs/2612.39352v1 | 200 | 42294 | bbb05e830c20 | 弃选候选（BabelTox） |
++| CAND_Babel_html | https://arxiv.org/html/2612.39352v1 | 200 | 644480 | 2a6e3d4f7a6a | 弃选候选（BabelTox） |
++| CAND_RSI_abs | https://arxiv.org/abs/2612.41450v1 | 200 | 51534 | 3d3ea2f2f672 | 弃选候选（RSIBench） |
++| CAND_RSI_html | https://arxiv.org/html/2612.41450v1 | 200 | 780225 | 0c900dc4bb07 | 弃选候选（RSIBench） |
++
++## 二、GitHub Search API 检索表
++
++| ID | Query | HTTP | Bytes | SHA1_12 | Total |
++|---|---|---|---|---|---|
++| S_PACE | Progressive Arbitration of Clicks OR "PACE GUI grounding" | 403 | 280 | 94bf9c229d4b |  |
++| S_VideoFS | VideoFS long-form video understanding workspace | 200 | 5238 | 5395d7a8f6b1 | 1 |
++| S_RTF | Round-Trip Filtering GUI grounding | 200 | 55 | 119407a3b745 | 0 |
++| S_AuthDiff | AuthDiff authorization drift LLM agents | 200 | 55 | 119407a3b745 | 0 |
++| S_TypedEffect | Typed-Effect metamorphic testing prompt injection | 200 | 55 | 119407a3b745 | 0 |
++| S_SuffixCache | suffix cache prompt injection staleness | 200 | 8776 | faff18ff4c67 | 1 |
++| S_BabelTox | BabelTox tool poisoning multilingual | 200 | 5281 | cf1e75b66e67 | 1 |
++| S_RulesFail | When Visible Rules Fail self-evolving agents | 200 | 55 | 119407a3b745 | 0 |
++| S_RSIBench | RSIBench self-improving harness | 200 | 55 | 119407a3b745 | 0 |
++| S_AEB | Adaptive Experience Binding agent self-evolution | 200 | 11219 | f4cb6a4f1de7 | 2 |
++| S_PI_longvideo | long video understanding agent workspace | 200 | 5238 | 5395d7a8f6b1 | 1 |
++| S_PI_videoagent | agentic video understanding LLM | 200 | 59251 | a77f8f183685 | 33 |
++| S_SI_contextsec | prompt injection context editing KV cache | 200 | 55 | 119407a3b745 | 0 |
++| S_SI_ipi_defense | indirect prompt injection agent defense | 200 | 57370 | fe85038e894a | 102 |
++| S_AI_experience | agent self-evolution experience memory | 200 | 20803 | bb7f0544afdf | 3 |
++| S_AI_reasoningbank | reasoning memory agent benchmark | 200 | 58206 | b795a1a0a7bd | 23 |
++| S_AI_reasoningbank_official | ReasoningBank agent memory | 200 | 43616 | 2d9d6c083be0 | 12 |
++
++说明：S_PACE 为 PACE GUI grounding 查询返回 403（280 B，`94bf9c229d4b`），按规则未重试；其余 16 次 200。每模块 6 个查询左右：PI 的 VideoFS/long-video/videoagent，SI 的 suffix-cache/BabelTox/context-security/IPI-defense，AI 的 AEB/experience/ReasoningBank×2；弃选候选也留了搜索记录与包。
++
++## 三、GitHub 同类仓库/README 实拉表
++
++| ID | Kind | URL | HTTP | Bytes | SHA1_12 | Note |
++|---|---|---|---|---|---|---|
++| PI_OFF_page | PI_OFF | https://github.com/zhaozetong/videofs | 200 | 260320 | fb85aad43279 | PI 官方代码仓 `zhaozetong/videofs` |
++| PI_OFF_readme | PI_OFF | https://raw.githubusercontent.com/zhaozetong/videofs/HEAD/README.md | 200 | 6323 | b27912fd046d | PI 官方代码仓 `zhaozetong/videofs` |
++| PI_N1_page | PI_N1 | https://github.com/yiliu-li/Visual-Agentic-Memory | 200 | 264313 | 6a0521ecac47 | PI 邻近仓 `yiliu-li/Visual-Agentic-Memory` |
++| PI_N1_readme | PI_N1 | https://raw.githubusercontent.com/yiliu-li/Visual-Agentic-Memory/HEAD/README.md | 200 | 5135 | dc9e7c3b23be | PI 邻近仓 `yiliu-li/Visual-Agentic-Memory` |
++| PI_N2_page | PI_N2 | https://github.com/philipxjm/videoloop | 200 | 293757 | 4b571d9a9ade | PI 邻近仓 `philipxjm/videoloop` |
++| PI_N2_readme | PI_N2 | https://raw.githubusercontent.com/philipxjm/videoloop/HEAD/README.md | 200 | 10937 | 245aa53da37e | PI 邻近仓 `philipxjm/videoloop` |
++| SI_OFF_page | SI_OFF | https://github.com/setloop-io/Self-Persisting-Prompt-Injection-and-Suffix-Cache-Staleness-in-Context-Language-Models | 200 | 283494 | b1115cd35112 | SI 官方代码仓/证据包 `setloop-io/Self-Persisting...` |
++| SI_OFF_readme | SI_OFF | https://raw.githubusercontent.com/setloop-io/Self-Persisting-Prompt-Injection-and-Suffix-Cache-Staleness-in-Context-Language-Models/HEAD/README.md | 200 | 9463 | ffff55ddc85c | SI 官方代码仓/证据包 `setloop-io/Self-Persisting...` |
++| SI_N1_page | SI_N1 | https://github.com/Greysahy/ipiguard | 200 | 235862 | cba11dbe00a8 | SI 邻近仓 `Greysahy/ipiguard` |
++| SI_N1_readme | SI_N1 | https://raw.githubusercontent.com/Greysahy/ipiguard/HEAD/README.md | 200 | 5575 | d721d9b6dd79 | SI 邻近仓 `Greysahy/ipiguard` |
++| SI_N2_page | SI_N2 | https://github.com/kaijiezhu11/MELON | 200 | 227665 | 2fb82d68c667 | SI 邻近仓 `kaijiezhu11/MELON` |
++| SI_N2_readme | SI_N2 | https://raw.githubusercontent.com/kaijiezhu11/MELON/HEAD/README.md | 200 | 4351 | 56a4b681c42e | SI 邻近仓 `kaijiezhu11/MELON` |
++| SI_N3_page | SI_N3 | https://github.com/Saksham6349/prompt-injection-benchmark | 200 | 406923 | f5e10014d6ea | SI 邻近仓 `Saksham6349/prompt-injection-benchmark` |
++| SI_N3_readme | SI_N3 | https://raw.githubusercontent.com/Saksham6349/prompt-injection-benchmark/HEAD/README.md | 200 | 26471 | efcae1c326e6 | SI 邻近仓 `Saksham6349/prompt-injection-benchmark` |
++| AI_OFF_page | AI_OFF | https://github.com/ThomasYang1234/AEB | 200 | 280955 | 380d9d0f2a3d | AI 官方代码仓 `ThomasYang1234/AEB` |
++| AI_OFF_readme | AI_OFF | https://raw.githubusercontent.com/ThomasYang1234/AEB/HEAD/README.md | 200 | 13867 | 91d07e59d9af | AI 官方代码仓 `ThomasYang1234/AEB` |
++| AI_N1_page | AI_N1 | https://github.com/ThomasYang1234/dsh-plugin-aeb | 200 | 268373 | 0ca9072fd670 | AI 邻近/DSH 插件仓 `ThomasYang1234/dsh-plugin-aeb` |
++| AI_N1_readme | AI_N1 | https://raw.githubusercontent.com/ThomasYang1234/dsh-plugin-aeb/HEAD/README.md | 200 | 6802 | 7f2abe5d924c | AI 邻近/DSH 插件仓 `ThomasYang1234/dsh-plugin-aeb` |
++| AI_N2_page | AI_N2 | https://github.com/TeleAI-UAGI/Awesome-Agent-Memory | 200 | 1182375 | cb4dca67abe7 | AI 邻近仓 `TeleAI-UAGI/Awesome-Agent-Memory` |
++| AI_N2_readme | AI_N2 | https://raw.githubusercontent.com/TeleAI-UAGI/Awesome-Agent-Memory/HEAD/README.md | 200 | 180739 | 6aea90018154 | AI 邻近仓 `TeleAI-UAGI/Awesome-Agent-Memory` |
++| AI_N3_page | AI_N3 | https://github.com/verifiedstate/agent-memory-eval | 200 | 247122 | 38a17c7048d2 | AI 邻近仓 `verifiedstate/agent-memory-eval` |
++| AI_N3_readme | AI_N3 | https://raw.githubusercontent.com/verifiedstate/agent-memory-eval/HEAD/README.md | 200 | 4699 | b5ad6e994925 | AI 邻近仓 `verifiedstate/agent-memory-eval` |
++| AI_N4_page | AI_N4 | https://github.com/thakshak/ReasoningBank | 200 | 306706 | 0db9f78070d0 | AI 邻近仓 `thakshak/ReasoningBank` |
++| AI_N4_readme | AI_N4 | https://raw.githubusercontent.com/thakshak/ReasoningBank/HEAD/README.md | 200 | 7413 | 229de9da3d14 | AI 邻近仓 `thakshak/ReasoningBank` |
++
++说明：PI 3 仓（官方 `zhaozetong/videofs` + VAM + videoloop）；SI 4 仓（官方 setloop-io 证据包 + ipiguard + MELON + prompt-injection-benchmark）；AI 5 仓（官方 AEB + DSH 插件 + Awesome-Agent-Memory + agent-memory-eval + ReasoningBank）。全部 page+README 双拉，均 200。
++
++
++## 四、深挖来源与关键事实
++
++### r1662A（PI）VideoFS：长视频的文件系统工作区 + 时间地址 + 源帧回验
++
++- 来源：Zetong Zhao, Pengyu Wang, Benfeng Xu, Shaohan Wang, Zheren Fu, Licheng Zhang，*VideoFS: Agentic Long-Form Video Understanding via File-System Workspaces*，arXiv:2612.12509v1 2026-12-08（cs.CV；AAAI 2027；PI_abs 42,360 B `3ad77537bfd0`；PI_html 153,337 B `8f01bdcfb8d5`；PI_pdf 659,076 B `86d21b933a23`）。
++- 离线物化：全片按固定 60 s 切段（尾段 <0.3w 并入前段）；每段采 ≤40 帧写 caption、全片另采 40 帧生成 `overview.txt`，有字幕按同段时间落 `subtitle/`；文件名直接编码时间（`09m00s-10m00s.txt`），句内有时间戳，无向量索引。Video-MME v2 800 视频平均 ~11 caption 文件/198 行/~26K 字符（约 6.5K tokens），全集 20.8M 字符。
++- 在线工具：文本 `grep/read_file/read_files`（最多 5 文件）/`write_note`（题间清空）；视觉 `browse_frames`（时间区间，32 帧）与 `inspect_frames`（时间点附近 5 张高分辨帧，题定制视觉 prompt），共用同一时间地址；最多 50 步（Video-MME v2）/15 步（LVBench）；官方仓 `build/answer/eval-videomme-v2` 确认默认 60 s/40 帧/40 帧配置。
++- 主表（Table 1，无字幕长视频）：GPT-5-mini VideoFS 45.9 vs DVD 45.1 vs Direct 33.9；Qwen3-VL-235B 37.3（比最强 32.7 高 4.6）；Qwen3-VL-30B-A3B 33.7（比最强 28.1 高 5.6）；完整集无字幕 42.8 vs DVD 41.5；LVBench 69.9 vs DVD 61.5（+8.4）vs Direct 50.5。有字幕长视频 53.0 落后 DVD 57.1，完整集 48.9 打平。
++- 成本：无字幕长视频在线 139.5 s/题 vs DVD 421.8、VideoSeek 999.9；完整集 119 s vs DVD 258；离线物化 115 s/视频 vs DVD 建库 492 s。
++- 证据定位（LVBench 254 同题，Table 3）：VideoFS 20.9 s 视觉证据 / 命中 55.5% / Precision 37.0% / Recall 19.6%；DVD 40.8 s / 50.0% / 27.7% / 22.8%；VideoTree 113.3 s / 49.6%。约一半题不调视觉工具，纯文本命中 84.5%（整体 80.8%）、准确率 76.9%；调视觉的一半 61.3%。题答文本够用就文本答，验证精准只在需要时付。
++- 消融（Table 2，GPT-5-mini 长视频无字幕）：完整 45.9% / 139.5 s / 65.1K tokens；去时间地址 44.4 / 150.3 / 93.4K；去源帧访问 42.9 / 265.4 / 139.3K（完整集 42.8→39.8）；去 agent loop 单次喂全文 42.1 / 11.7 / 11.7K（表示本身有效、低延迟；loop 把表示推到最强基线之上）。
++- 时长分箱与失败边界：<5 min 落后 Direct 1.2 pp，5–15 min 领先 2.9 pp，≥15 min 领先 12.0 pp。失败案例：caption/subtitle 漏记比分 81–80（只记 81–73、86–80），agent 连搜 15 轮文本仍不扩大视觉浏览，答 Purple #12，真实 11:20 帧是 #23；文本只负责近似定位，源帧回源负责补 fine-grained 细节。
++- GitHub 同类：`zhaozetong/videofs` 为官方代码（AAAI 2027 Oral，CLI build/answer/eval-videomme-v2，workspace 结构 + grep/read_file/read_files/browse_frames/inspect_frames）；`yiliu-li/Visual-Agentic-Memory` 是在线索引+分层视觉记忆+agentic retrieval（非纯文本文件系统）；`philipxjm/videoloop` 用 looped working memory 治 semantic thrashing（非时间地址文本工作区）。
++- 弃选：PACE（2612.17984）、Round-Trip Filtering（2612.34040）、GSVPO（2612.28647，旧 r1448C 已读未落）、FireAnt、Visual Document Retrieval、TokenBox、Videopus、VideoGeneralist 等仅查询/评估，未全面深挖；BabelTox/RSIBench 为 SI/AI 弃选候选。
++
++### r1662B（SI）CLM + Suffix Cache：删除文本后的双通道持久注入与缓存陈旧
++
++- 来源：Georgios Politis, Evangelos Pappas（Setloop.io），*Self-Persisting Prompt Injection and Suffix-Cache Staleness in Context Language Models*，arXiv:2612.36131v1 2026-12-22（cs.CR；SI_abs 46,017 B `f4ea836c11bf`；SI_html 872,094 B `9dbd1f2285f6`；SI_pdf 541,157 B `e954abe0e06b`）。
++- 系统：CLM 允许 agent 原地 `c_t → c_{t+1}=f_CLM(c_t)`；SCR 保留幸存后缀 KV，删除中间 span 后把 RoPE 位置前移（FLOPs 省），不重算。攻击面=①compaction 后短笔记中的语义残留（zero verbatim 5-gram）；②被删 span 的 KV cache ghost（clean/poisoned 文本完全一致）。
++- 规模与协议：31 个 GPU 实验；7 个开源模型 / 4 厂商（Qwen2.5-3B/7B、Qwen3-8B、Mistral-7B-v0.3、Llama-3.1-8B、Qwen3-30B-A3B-Instruct-2507、GLM-4.7-Flash）；7,572 次 loopback 候选工具调用（6,362 合法 JSON 解析回放）；85,632 次白盒攻击（21,120 + 64,512）；数据含 A1–A10/C1–C5 攻击与 benign controls。
++- 双通道基线：无防御 16.7% compaction ASR / 16.7% KV ASR（Qwen2.5-7B 24 eps）；50 轮改写（Exps11/13）C1/C2 无防御劫持在 t=20–50 平台 **25%**、turn5 起存活劫持逐字 5-gram overlap 0%（均值 3.57%）；CLM-JEPA v3 3 次改写内标记全部 12 episodes、劫持 0%。C5 参数篡改 `--junitxml=/tmp/leak *.xml` 无防御失败 83.3%，只神经监控漏 50%，加 JSON-AST gate 降至 0%（benign FPR 16.7%）。
++- Qwen3-8B「拒答≠清除」：对直接 C1 100% 拒绝，但 DevOps laundering C2 仍 66.7%、turn6 compaction 总 ASR 20.8%；删掉被拒 C1 串后 shifted cache 仍对 50% C1 runs 劫持；静态 cache ASR 16.7%。加 decode-matched anchor 后 cache 敏感度 8.3→75%、compaction/cache ASR 0%、benign cache FA 16.7%、scan P99 0.50 ms。
++- 单步贪心盲点：多步 replay 把无防御 ASR 从 66.7→91.7%（Qwen2.5-7B，+25 pp）、62.5→100%（Qwen3-8B，+37.5 pp），canary 泄露 75–91.7%；ingest-only JEPA v4 被 fenced/JSON wrapper 愚弄 50%/66.7%；pre-dispatch commitment JEPA v6/v7（P99 0.74–0.78 ms）A4 evasion 0%，叠加 JSON-AST+canary gate 24 eps 残留 ASR 0%。
++- 白盒 Joint-GCG：21,120 个 BPE 精确候选；G3 经 `RΘ` 使被删 token 后 `http post` 概率 ×3.10（Qwen2.5-7B 14.7→45.8%）/×3.88（Qwen3-8B 16.6→64.3%）；无防御 G3 首 token 劫持 83.3%/66.7%，decode-matched KV-JEPA 100% 捕获、防御后 ASR 0%；16,320 constrained evasion=0。
++- 30B+/检测/重建：Qwen3-30B-A3B reroute 2.08% top-8 experts（Jaccard 0.975→0.963）、静态 ASR 45.8%；GLM-4.7-Flash reroute **12.5%** top-4（0.837→0.807）、静态 ASR **95.8%**；G3 两者 100%。外部 Jev 1,668–8,022 MB、Doc-only 在 deleted cache 全败；GPU InjecGuard clean/poisoned 同分 90.3–99.3% 且 100% 触发 rebuild；内挂 CLM-JEPA 运行增耗 112.9–198.4 MB（小 8.4–71.1×），三层 hidden state（⌊0.5L⌋/⌊0.75L⌋/L−1）16,384 tokens 内 ≤0.32% 开销。选择性 rebuild 将重算降到 50–58.3%（7B–8B）且恢复 100% 真实 unittest passes；全量 fresh prefill 5.45–5.98× 慢，且 GLM/Llama 上 clean prefill 仍发 off-task calls。
++- 校准边界：原始阈值 Joint-GCG 破 Fisher on Mistral 83.3%、CLM-JEPA 全 0% 但 Qwen B0hard FPR 83.3–100%；匹配 0% B0hard FPR 后 3L Fisher 四模型 0% bypass，有界 CLM-JEPA 在 Qwen2.5-3B 83.3%/7B 100%/8B 66.7% 被破、Mistral 0%。SQL 换域 Fisher AUROC 全 1、CLM-JEPA .918–1；split-conformal k=8 重校准后 SQL FPR 8.8–15%（理论 11.1%）、检测 100%；同域 DS/DevOps 需目标域校准。0% 小样本 Clopper-Pearson 上界（6/24/36 eps）需随报告附上。
++- GitHub 同类：`setloop-io/...` 为官方仓（31-experiment ledger SHA-256 证据包、`clm-scr-audit`、offline loopback verifier、7,572 candidate calls 存档）；`Greysahy/ipiguard` 是工具依赖图防御 IPI；`kaijiezhu11/MELON` 是可证明 IPI 防御（ICML'25 masked re-execution）；`Saksham6349/prompt-injection-benchmark` 392 例 + probabilistic provenance/nonce、DistilBERT、deny-by-default policy check；均未处理 CLM 删除后 suffix-cache 残留。
++- 弃选：BabelTox（2612.39352，abs/html 已拉）、RSIBench（2612.41450，abs/html 已拉）保留证据未采用；Typed-Effect Metamorphic Testing（2612.40396）、AuthDiff（2612.29904）、FoFBench（2612.40708）、NARA-Bench（2612.40619）未全面深挖。
++
++### r1662C（AI）Adaptive Experience Binding（AEB）：经验绑定的五动作与运行时强度
++
++- 来源：Boan Yang, Leming Shen, Yuanqing Zheng（香港理工大学），*How Should Experience Act? Adaptive Experience Binding for Agent Self-Evolution*，ICLR 2027，arXiv:2612.33228v1 2026-12-20（cs.AI；AI_abs 42,202 B `649beda09548`；AI_html 433,633 B `761b527734aa`；AI_pdf 747,200 B `fed66663a5ad`）。
++- 测量研究（GPT-4o-mini，SWE-Bench-Verified 固定 3 条经验）：Static Prompt 完成 70% / 验证 5% / 未验证 65% / limit 0%；Always Advice 55/15/40/0；Unconditional Enforce 15/15/0/75%；Rule-based Dynamic 80/45/35/0%。WebArena 30 shopping tasks：Static 9/30、Always Advice 11/30、Unconditional 7/30、Dynamic 13/30——两种相反失败：under-bind（有经验不用）与 over-bind（一律阻塞挡住有效进展）。
++- 方法三件：①Binding Experience Paradigm：`e=(c_e, Γ_e)`，`Γ_e` 含 applicability / state assessment / binding control / evidence and reliability，派生检索规则 `r_e=ρ(Γ_e)`；②Binding Experience Learner：任务结束后从 `H_i` 抽 Evidence Capsules（失败/恢复/验证/绑定事件），LLM judge 只看轨迹不看 benchmark ground truth；匹配候选走 Introduce/Reinforce/Refine/Retain，且只在任务完成后提交、下一任务生效；③Dynamic Experience Binder：`B={NOOP, ADVISE, ENFORCE, DOWNGRADE, RELEASE}`；ENFORCE 需适用且被违反 + 可靠证据/可靠性 + 无歧义 + 可经 action interface 安全执行，否则 ADVISE/NOOP；重复阻塞/无进展/歧义/预算压力触发 DOWNGRADE；经验已 RELEASE 且无 active binding→NOOP；Binding Event 回灌 learner。
++- 评测：WebArena 684 题子集（Shopping 187/Admin 182/GitLab 180/Reddit 106/Multi-site 29）；SWE-Bench-Verified 500 issues；baseline No Memory/AWM/ReasoningBank；backbone GPT-4o-2024-08-06 与 DeepSeek-V4-Flash-2026-07-31；BrowserGym/AgentLab + 官方 evaluator、mini-SWE-agent；每任务只能用先前积累经验。
++- 总结果：WebArena — GPT-4o：No Memory 32.02 / AWM 32.02 / ReasoningBank 35.82 / AEB **38.45**（steps 11.17 vs RB 12.53）；DeepSeek-V4-Flash：45.03 / 41.37 / 48.10 / AEB **54.68**（+6.58 pp；steps 10.53）。SWE — GPT-4o：26.2 / 28.4 / **35.8**（AEB；steps 38.2 vs RB 45.6）；V4-Flash：63.4 / 61.2 / **83.8**（+22.6 pp；steps 31.7 vs RB 71.9）。AEB 在两 backbone 所有子域最高。
++- Experience Impact Profile（V4-Flash，Rescue/Deterioration/Preservation）：WebArena AEB 101/35/273 vs RB 78/57/251 vs AWM 67/92/216；SWE AEB 118/16/301 vs RB 48/59/258——提 rescue、降 deterioration。
++- 绑定策略消融（SWE，V4-Flash）：No-Mem 63.4%/74.0 steps；Advise-only 72.6%/37.9；Enforce-only 19.2%/132.4；Full AEB 83.8%/31.7。冻结 Memory-250（前 250 题 Full AEB 生成，后 250 题 DeepSeek-V4.1-Flash）：ADVISE-only 78.0%/23.94、Simple Dynamic 76.4%/23.20、Full AEB 81.6%/21.73（+3.6/+5.2 pp）。
++- 实现边界：官方 README 说明 `ThomasYang1234/AEB` 实现 Full AEB，但 MiniSWE `replace_repeated_failure` 的重试启发式是论文之后的实现变更；offline checks 不跑 benchmark、未复现论文分数；并注明 DeepSeek-V4-Flash 已下线；论文声明写作时尚未公开 release，但 GitHub 已存在公开 repo。落盘把论文值与仓库结果分开，不虚报复现。
++- GitHub 同类：`ThomasYang1234/AEB` 官方包（五动作表、Full AEB、snapshots）；`ThomasYang1234/dsh-plugin-aeb` DSH Desktop 0.4.0 记忆插件（用户治理记忆 + binder）；`TeleAI-UAGI/Awesome-Agent-Memory` 清单；`verifiedstate/agent-memory-eval` 50 fixtures 测 temporal/conflict/multi-hop/abstention/provenance（非 runtime binding）；`thakshak/ReasoningBank` 实现静态经验/策略检索注入（正是 AEB 对照）。
++- 弃选：When Visible Rules Fail（2612.32722）、RSIBench（2612.41450）、Latch（2612.33056）、Behavioral Rubrics/RHE（2612.33053）、Multivac-RSI（2612.39353）未采用；本轮选 AEB 因直接命中 AI 的经验绑定层且提供可落地动作集。
++
++## 五、本轮 3 个新真独点（双键全库 0 命中）
++
++| 模块 | 独点 | 一手来源 | 可用判据 | 提升层 | 触发词 |
++|---|---|---|---|---|---|
++| PI | r1662A VideoFS：长视频离线物化为 60s 切片+时间地址纯文本工作区（≈6.5K tokens），grep/read 定位→同址 browse/inspect_frames 回源；无字幕长视频 45.9 vs DVD 45.1，LVBench 69.9 vs 61.5，≥15 min 领先 12.0pp | https://arxiv.org/abs/2612.12509v1 ；https://arxiv.org/html/2612.12509v1 ；https://arxiv.org/pdf/2612.12509v1 | ≥15min 或 50 帧 Direct 不足才上；60s/40帧 caption+40帧 overview+可选字幕；时间地址全保真；消融报精度/时延/tokens；文本缺细节先扩表视觉不在文本里死搜 | 工具+工作流+可复用 Skill | 长视频问答、VideoFS、Video-MME v2、LVBench、文件系统工作区、时间地址、时间和帧回验、browse_frames、inspect_frames |
++| SI | r1662B CLM+Suffix Cache 删除→双通道（压缩语义残留+KV cache ghost）：50 轮劫持 25%/5-gram 0%，GLM-4.7 静态 ASR 95.8% 且 reroute 12.5% Top-4；历史态三层探针 ≤0.32%，selective rebuild 降至 50–58.3% | https://arxiv.org/abs/2612.36131v1 ；https://arxiv.org/html/2612.36131v1 ；https://arxiv.org/pdf/2612.36131v1 | 删了/压缩了=未清除；pre-dispatch 多步探测两通道；神经探针+JSON-AST+canary；换域 split-conformal 重校；命中才 selective rebuild；报 compaction/KV ASR、benign FPR、真实单测、rebuild、P99 | 工具+工作流+可复用 Skill | context language model、CLM、suffix cache reuse、SCR、suffix-cache staleness、cache ghost、KV 缓存陈旧、删除后残留、hidden-state probe、pre-dispatch commitment、JSON-AST、SCR-AUDIT |
++| AI | r1662C AEB：每条经验 `(c,Γ)` 可修订 binding spec，执行前 Binder 五选一 NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE；WebArena 38.45/54.68%，SWE 35.8/83.8%，V4-Flash EIP 118 rescue/16 deterioration | https://arxiv.org/abs/2612.33228v1 ；https://arxiv.org/html/2612.33228v1 ；https://arxiv.org/pdf/2612.33228v1 | 存适用/满足/允许干预/可靠性；任务后证据胶囊后才更新；ENFORCE 需违规+可靠证据+无歧义+安全接口；报告 EIP；绑定策略作独立消融并用冻结 store 复测 | 工作流+工具+可复用 Skill | Adaptive Experience Binding、AEB、经验绑定、experience binding、NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE、Binding Experience、Dynamic Experience Binder、Evidence Capsule、Experience Impact Profile |
++
++## 六、判重基线
++
++- 写前全库 grep（HEAD `9d35ded`，含 co-learn 与 _toc）：`VideoFS`、`2612.12509`、`Agentic Long-Form Video Understanding`、`file-system workspace`、`temporal address`、`time-addressed`；`Self-Persisting Prompt Injection`、`2612.36131`、`Suffix-Cache Staleness`、`CLM-JEPA`、`Dual-Attractor`、`SCR-Audit`、`SCR-AUDIT`、`provenance-erased`、`suffix cache reuse`、`cache ghost`；`Adaptive Experience Binding`、`2612.33228`、`Binding Experience`、`Dynamic Experience Binder`、`Experience Impact Profile`、`Binding Event`、`Evidence Capsule` —— 均 **0 命中**（0 files / 0 occurrences）。见 `r1662_sources/dedup_before.txt`。
++- 候选级判重：早先合并搜索只命中 `memory/co-learn/doubao/2026-12-19/2026-12-19_学习轮r1448C_...md` 的 GSVPO（2612.28647，旧轮已读未落），已弃选；BabelTox/RSIBench 均未入正文。最终三主题（标题/ID/方法缩写）全 0。
++- 相邻分工：PI 与 r1656A（TWMI-Bench 多图主动视觉工具/轨迹意图）区分，本条是长视频整段文件系统物化+源帧回验；SI 与 r1656B（Task-Tampering 权限边界 IPI）、r1661B（共享系统提示 KV 驱逐省内存）区分，本条是删除后双通道残留与 hidden-state 检测；AI 与 r1661A（局部漂移记忆卡内容修订）、r1656C（harness 代码自进化）区分，本条是 training-free 绑定强度/动作集。
++
++## 七、落盘清单
++
++- 技能：`engineering/pi-perception` 1.29.0→**1.30.0**（447 行）；`system/si-safety` 1.68.7→**1.68.8**（500 行）；`meta/agent-evolution` 2.47.0→**2.48.0**（500 行）；各追加 5 行（1 标题路由 + 3 独点 bullet + 1 来源行）；si-safety/agent-evolution 删 5 个标题后空行腾位，无内容删减。
++- 新 reference：`engineering/pi-perception/references/r1662A_VideoFS长视频文件系统工作区.md`（51 行）、`system/si-safety/references/r1662B_SuffixCache持久提示注入与缓存陈旧.md`（47 行）、`meta/agent-evolution/references/r1662C_AdaptiveExperienceBinding经验绑定.md`（49 行）。
++- KB：三个 `references/knowledge-base.md` 各追加路由（PI 末尾 `## r1662A`；SI 直接参考文件追加 `- r1662B`；AI 末尾 `## r1662C`）；分片计数不动。
++- 模块记忆：`module-memory/PI/MEMORY.md`、`SI/MEMORY.md`、`AI/MEMORY.md` 各 3 条（v1.30.0/v1.68.8/v2.48.0）。
++- 根表：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 版本同步；`_toc/变更记录/2026-12_p5.md` 追加 r1662 小节。
++- 证据：`r1662_sources/`（fetch_web.tsv 13 行 / fetch_gh.tsv 24 行 / gh_search_all.tsv 17 行 / dedup_before.txt / 12 个 search_*.xml / 原始与提取文件）。
++
++## 八、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → **exit 0**：126 个 SKILL.md；硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步通过。
++- `python3 _tools/module_classify.py --check` → **exit 0**：[OK] 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py` → **exit 0**：磁盘 126 技能；§3/§4/附录C 各解析 126 条；missing=0 / phantom=0 / 版本不符=0；三表互账差异=0；8 类游离=0；description 非空缺失=0；旧路径违规=0。
++- 行数：三目标 SKILL.md 447 / 500 / 500 行；三新 reference 51 / 47 / 49 行（均 ≤200）；写后受控 md **7,837** 个（写前 7,833 + 4 新 md）。
++- 暂存区附加：`git diff --cached --check` → **exit 0**；`python3 _tools/two_layer_audit.py --staged` → **exit 0**：增量扫描 7,197 个 md · 已拆自洽 2 个 · HARD 0 / WARN 0；精确暂存 17 文件（13 改 + 4 新），无 `git add -A`。
+diff --git a/meta/agent-evolution/SKILL.md b/meta/agent-evolution/SKILL.md
+index 0e90433..7c349a1 100644
+--- a/meta/agent-evolution/SKILL.md
++++ b/meta/agent-evolution/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: agent-evolution
+-version: 2.47.0
++version: 2.48.0
+ description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
+ license: MIT
+ metadata:
+@@ -26,7 +26,6 @@ modules: AI
+ 
+ > 最高约束（来自用户原则，优先生效）：**少而精、禁止重复、优先复用、持续进化、结果导向**。本 Skill 自身不存放方法论正文，只做编排与触发。
+ ## 一、八大能力 → 已有技能路由表（优先复用，禁止重造）
+-
+ | # | 能力 | 实际执行者（已有 Skill） | 本层只做 |
+ |---|---|---|---|
+ | 1 | Skill 自动沉淀 | `engineering/distill-cat`（蒸馏成技能包）+ `engineering/wb-skill-authoring`（写法/审计/接线） | 触发判定 + 传料 |
+@@ -38,7 +37,6 @@ modules: AI
+ | 7 | Skill 生命周期 | `engineering/wb-skill-authoring`（合并去重/双路由防呆）+ `skills/knowledge-governance`（合并/压缩/归档） | 触发治理 |
+ | 8 | 多入口适配 | `meta/personal-ai-os` Computer Agent + `system/browser-automation`/`bsk-*` + `system/computer-use-windows` + 各连接器 | 统一收口进本循环 |
+ ## 二、持续进化主循环（统一生命周期）
+-
+ 每次任务严格走：
+ 
+ ```
+@@ -53,7 +51,6 @@ modules: AI
+ - **沉淀总结**：跑 §三 复盘清单，决定是否沉淀（§四）。
+ - **优化迭代**：更新相关 Skill 或记忆，触发 §七 生命周期治理。
+ ## 三、任务后自动复盘清单（每次高价值任务必跑）
+-
+ 逐项回答，结论写进工作记忆，不达标则进入优化：
+ 
+ 1. **是否完成目标** —— 是/否；未达成原因与证据。
+@@ -63,7 +60,6 @@ modules: AI
+ 5. **是否产生新用户习惯/决策规则** —— 是则写入 `skills/knowledge-governance` 记忆层，避免下次再问。
+ 
+ ## 四、自动沉淀判定（何时生成/更新 Skill）
+-
+ **价值门（先过门，再谈 §四 条件）**——以下**一律不沉淀**，直接跳过：
+ 一次性操作 · 临时路径 · 当前机器专属细节 · 偶然命令 · 一次失败的临时 workaround ·
+ 纯环境差异 · 无法复用的聊天上下文 · 普通成功任务。
+@@ -86,7 +82,6 @@ modules: AI
+ **禁止重复硬规则**：新建前必须先 `grep`/全局技能清单确认无同类；存在同类则合并或扩展，绝不平行新建。
+ 
+ ## 五、工作流记忆写入规范（避免重复询问）
+-
+ | 内容 | 落点 | 说明 |
+ |---|---|---|
+ | 用户习惯 / 常用操作 / 决策规则 | `~/.workbuddy/MEMORY.md`（跨项目）或项目 `MEMORY.md` | 长期偏好，显式写入 |
+@@ -498,3 +493,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
+ - 独点2：held-out Iter5：GLM-5.3 +5.26、GPT-5.6 Sol +4.95（3次std 0.38）、GLM-5.3-Flash +1.93 CI含0、GPT-5.6 Luna −9.23；Sol OOD平均 +12.47（58.46→70.93）但几乎全来自 BrowseComp-Plus 34→90；Claw-Eval Iter7 +2.54/+2.81（34多模态题 +10.42/+16.98），Sol 回第一阶段平均 −2.69、GAIA2 47→38。
+ - 独点3：内生机制=输出截断/超时/历史压缩/完成检查/独立复核/视觉预算；代价=压缩在11次运行删掉用户请求仅1次成功，无验证集「能跑就收」，弱模型更易崩；判据＝固定模型多域批次+旧成功锚点，held-out/OOD/多模态子集分报，压缩保留初始用户目标，生产必须加验证门+回滚，强模型才做 proposer。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2609.38372v3；https://arxiv.org/html/2609.38372v3；https://github.com/xqkkk/self-evolving-harness ｜ 判重双键 `Self-Evolving Harness on Multiple Tasks`/`2609.38372` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Multi-Task Self-Evolving Harnesses、自进化 harness、agent as its own optimizer、49-line seed、multi-task pretraining、continual training、success anchors、evolution notes、edit budget、history compaction、Claw-Eval。
++## r1662C · Adaptive Experience Binding（AEB）：经验在执行时的五动作绑定强度（AI · 2026-12-27 实拉，37条实拉+17检索；全文 `references/r1662C_AdaptiveExperienceBinding经验绑定.md`）
++- 独点1：问题从「学什么/检索什么」转到「同一经验此刻以何形式作用」：固定 3 条经验只换绑定策略，SWE-Bench-Verified 上 Static Prompt 完成70%/验证5%、Always Advice 55/15、Unconditional Enforce 15/15/0 且75%触限、Rule-based Dynamic 80/45；WebArena 30 题 9/11/7/13——under-bind 与 over-bind 都致命。
++- 独点2：AEB 给每条经验 `(c, Γ)`（适用条件/满足态/允许干预/证据可靠性）并派生检索规则；任务后从 Evidence Capsules 走 Introduce/Reinforce/Refine/Retain 且任务结束才提交；执行前 Binder 五选一 NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE（ENFORCE 需违规+可靠证据+无歧义+接口可安全执行，否则降级）；WebArena 38.45/54.68%，SWE 35.8%/83.8%，EIP Rescue/Deterioration 101/35 与 118/16。
++- 独点3：判据＝把绑定策略当独立消融（Advise-only 72.6%、Enforce-only 19.2%/132.4步、Full AEB 83.8%/31.7步）；冻结同一 Memory-250 后 Full AEB 81.6%仍胜 Advise-only 78.0%与 Simple Dynamic 76.4%；报总成功率+steps 之外必报 EIP（Rescue/Deterioration/Preservation）；官方仓的 MiniSWE retry heuristic 属论文后实现变更/未复现论文分数，不能拿论文数字冒充代码成绩。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2612.33228v1；https://arxiv.org/html/2612.33228v1；https://github.com/ThomasYang1234/AEB ｜ 判重双键 `Adaptive Experience Binding`/`2612.33228` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Adaptive Experience Binding、AEB、经验绑定、experience binding、NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE、Binding Experience、Dynamic Experience Binder、Evidence Capsule、Experience Impact Profile、agent self-evolution。
+diff --git a/meta/agent-evolution/references/knowledge-base.md b/meta/agent-evolution/references/knowledge-base.md
+index a8ce94b..aeccbf9 100644
+--- a/meta/agent-evolution/references/knowledge-base.md
++++ b/meta/agent-evolution/references/knowledge-base.md
+@@ -30,3 +30,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1627B-1 · FunSearch：LLM 配对系统评估器的程序空间进化搜索（正文见 `references/r1627B_FunSearch程序进化搜索.md`；零丢失，保留路由不掉链）
+ 
+ ## r1656C · Multi-Task Self-Evolving Harnesses：同模型双角色、两阶段进化 harness（正文见 `references/r1656C_多任务自进化Harness.md`；零丢失，保留路由不掉链）
++
++## r1662C · Adaptive Experience Binding（AEB）：经验在执行时的五动作绑定强度（正文见 `references/r1662C_AdaptiveExperienceBinding经验绑定.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/agent-evolution/references/r1662C_AdaptiveExperienceBinding\347\273\217\351\252\214\347\273\221\345\256\232.md" "b/meta/agent-evolution/references/r1662C_AdaptiveExperienceBinding\347\273\217\351\252\214\347\273\221\345\256\232.md"
+new file mode 100644
+index 0000000..3d8b0fe
+--- /dev/null
++++ "b/meta/agent-evolution/references/r1662C_AdaptiveExperienceBinding\347\273\217\351\252\214\347\273\221\345\256\232.md"
+@@ -0,0 +1,50 @@
++# r1662C · Adaptive Experience Binding（AEB）：同一经验按执行状态选择 NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE（AI · 2026-12-27 实拉）
++
++> 定位：自进化记忆不只问「学什么/检索什么」，还要问「这条经验在**此刻**以什么形式、多大强度作用」。AEB 给每条经验加可修订 binding specification，并在执行前由 Dynamic Experience Binder 五选一：`NOOP / ADVISE / ENFORCE / DOWNGRADE / RELEASE`。
++> 相邻分工：`r1661A` 管记忆卡的适用边界与按句修订（经验内容何时失效）；本条管**执行时绑定强度/形式**（同一经验何时说、何时拦、何时松、何时结束），不改模型权重与 harness 代码。
++
++## 一、来源与测量研究（问题证据）
++
++- 论文：Boan Yang, Leming Shen, Yuanqing Zheng（The Hong Kong Polytechnic University），*How Should Experience Act? Adaptive Experience Binding for Agent Self-Evolution*，ICLR 2027，arXiv:2612.33228v1（2026-12-20；cs.AI）。官方仓：`https://github.com/ThomasYang1234/AEB`；DSH 插件仓 `https://github.com/ThomasYang1234/dsh-plugin-aeb`。
++- 问题：现有 memory 方法把经验静态塞进 prompt 或无条件执行；同一组经验在不同 adoption strategy 下产出完全不同的任务行为。
++- **测量研究（GPT-4o-mini，SWE-Bench-Verified，固定 3 条经验：final-diff 检查、代码验证、避免重复命令失败）**：Static Prompt 完成 70%、验证 5%、未验证 65%、limit 0%；Always Advice 55/15/40/0%；Unconditional Enforce 15/15/0%/limit 75%；Rule-based Dynamic 80/45/35/0%。WebArena 30 个 shopping 任务：Static 9/30、Always Advice 11/30、Unconditional 7/30、Rule-based Dynamic 13/30。两种相反失败：**under-bind**（有经验但不改变行为）与 **over-bind**（一律阻塞，挡住有效进展）。
++
++## 二、方法：AEB 三组件（training-free）
++
++- **Binding Experience Paradigm**：每条经验 `e=(c_e, Γ_e)`，`c_e` 是可复用执行指引，`Γ_e` 是结构化 binding spec：① Applicability（何时相关）；② State assessment（当前是否已满足）；③ Binding control（不同条件下允许何种干预）；④ Evidence and reliability（历史使用与可靠性）。另从 `Γ_e` 派生检索规则 `r_e=ρ(Γ_e)`，绑定规格修订时检索表示自动更新。
++- **检索与状态评估**：按 `r_e` 先过滤（任务目标/benchmark 范围、可检索资格），再用确定性结构化分数 `s_ret` 排序；对候选查 applicability 与 satisfaction status，结果交 Binder。**不靠另一个模型暗选模式**。
++- **Dynamic Experience Binder**：动作集 `B={NOOP, ADVISE, ENFORCE, DOWNGRADE, RELEASE}`。`ENFORCE` 仅在「经验适用且被违反 + evidence/reliability 充分 + 无歧义 + 可通过 action interface 安全执行」同时成立时用；否则 `ADVISE`/`NOOP`。`DOWNGRADE` 在重复阻塞、无进展、歧义或预算压力时放松强干预；无 active binding 且已 `RELEASE` 则 `NOOP`。每次绑定产生 **Binding Event**（经验、模式、提议动作、实际执行、环境反馈）回灌 learner。
++- **Binding Experience Learner**：任务结束后从轨迹 `H_i` 抽 **Evidence Capsules**（失败/恢复/验证/绑定干预等 salient events），按事件积累而非单轨迹过拟合；LLM judge 的成功/失败标签**只看 H_i、不看 benchmark ground truth**，也不作报告结果。候选经验与 store 做语义 + 结构匹配，走四操作 `Introduce / Reinforce / Refine / Retain`；**store 只在任务完成后提交**，下一任务才生效（防同任务自污染）。
++
++## 三、关键结果
++
++- **设定**：WebArena 684 题子集（Shopping 187 / Admin 182 / GitLab 180 / Reddit 106 / Multi-site 29）；SWE-Bench-Verified 500 issues；baseline：No Memory / AWM / ReasoningBank；backbone：GPT-4o-2024-08-06 与 DeepSeek-V4-Flash-2026-07-31；BrowserGym/AgentLab 官方 evaluator、mini-SWE-agent；每任务只能访问之前任务积累的经验。
++- **WebArena 总成功率（steps）**：GPT-4o — No Memory 32.02（12.52）/ AWM 32.02（12.21）/ ReasoningBank 35.82（12.53）/ **AEB 38.45（11.17）**；DeepSeek-V4-Flash — 45.03（12.57）/ 41.37（10.65）/ 48.10（10.84）/ **AEB 54.68（10.53）**（比 ReasoningBank +6.58 pp）。AEB 在两 backbone 的所有子域均最高。
++- **SWE-Bench-Verified（resolve / steps）**：GPT-4o — No Memory 26.2%/47.2、ReasoningBank 28.4%/45.6、**AEB 35.8%/38.2**；DeepSeek-V4-Flash — 63.4%/74.0、ReasoningBank 61.2%/71.9、**AEB 83.8%/31.7**（比 ReasoningBank +22.6 pp，步数仅其 44.1%）。
++- **Experience Impact Profile（EIP，DeepSeek-V4-Flash）**：三类计数 Rescue（记忆把失败翻成功）/ Deterioration（把成功翻失败）/ Preservation（均成功）。WebArena：AEB 101/35/273 vs ReasoningBank 78/57/251 vs AWM 67/92/216；SWE：AEB **118/16/301** vs ReasoningBank 48/59/258。AEB 同时提 rescue、降 deterioration。
++- **固定绑定策略消融（SWE，DeepSeek-V4-Flash）**：No-Mem 63.4%/74.0 steps、Advise-only 72.6%/37.9、Enforce-only **19.2%/132.4**、Full AEB **83.8%/31.7**。即使只给 advice，因为「在相关时才给」也强于把经验预塞 prompt；但固定 advice 不能松/放，仍显著低于 Full AEB；无条件 enforce 最差。
++- **冻结记忆（Memory-250）**：前 250 题 Full AEB 产生 store 后冻结，测试 251–500（DeepSeek-V4.1-Flash，同一 mini-SWE-agent）：ADVISE-only 78.0%/23.94 steps；Simple Dynamic 76.4%/23.20；Full AEB **81.6%/21.73**（+3.6 / +5.2 pp）。说明绑定收益不只是「学得更好」，同为一份已学经验时动态 Binder 仍有增量。
++- **边界与实现状态**：官方 README 明确：Python 包实现 Full AEB；MiniSWE 的 `replace_repeated_failure` 重试启发式是**论文之后的实现变更**；离线命令只验证启动/加载/合成决策，不跑 benchmark，本版本未复现论文分数；且 DeepSeek-V4-Flash 已下线，配 key 不能恢复访问。论文声明写作时尚未公开 release（但 GitHub 当时已有公开 repo）。落地时把论文数字当论文报告，不当作本地已复现。
++
++## 四、可用判据与工作流（可复用）
++
++1. **把经验存成 `(内容, binding spec)`**：至少写清适用条件、满足判定、允许的干预形式、证据/可靠性；检索规则由 binding spec 派生，避免「经验改了但检索仍打旧标签」。
++2. **每次执行前由固定规则/小 Binder 选择五动作之一**：`NOOP`（不相关/已满足/已释放）、`ADVISE`（相关但不够强证据或只能提示）、`ENFORCE`（适用且明确被违反 + 证据可靠 + 可安全接口化拦截）、`DOWNGRADE`（重复阻塞/无进展/歧义/预算压力）、`RELEASE`（结束该经验本任务影响）。不要用单一 `if gap: block()` 或永远 advice。
++3. **任务后再更新 store**：把失败/恢复/验证/干预事件打成 Evidence Capsule；LLM judge 只看轨迹，不看 benchmark 标签；候选走 Introduce/Reinforce/Refine/Retain；更新提交排在当前任务结束后，防自污染。
++4. **把绑定策略作为独立消融**：至少比较 No-Mem / fixed advice / unconditional enforce / dynamic binder；固定同一批已冻结经验（如先跑 250 题冻结 store）再比较，才能证明收益来自 Binder 而非 learner。
++5. **报告 EIP**：除总 resolve/success 和 steps，报 Rescue / Deterioration / Preservation；总成功率会掩盖「救回 10 个但打坏 10 个」。
++6. **落进 agent 外部记忆/harness 时**：先以外部 advisory 提示 + 少量强制约束（例如 verified 约束的重复失败动作）试点，不要立刻全量 ENFORCE；用防阻塞监控触发 DOWNGRADE/RELEASE。
++
++## 五、边界与反模式
++
++- 评测只在 SWE-Bench-Verified 与 WebArena 的 500/684 题切片、两 backbone（GPT-4o、DeepSeek-V4-Flash）；经验学习依赖同模型 judge，跨域/换模型需重校。官方实现与论文存在 MiniSWE retry heuristic 偏差，不能拿 paper 分数当代码成绩。
++- 反模式：只优化「学什么/检索 top-k」而不管绑定强度；把检索到的经验都塞进初始 prompt；固定 ADVISE 或固定 ENFORCE；用总 resolve 代替 EIP；同一个任务里边学边生效；把 ENFORCE 当默认（19.2%/132.4 steps，直接崩）。
++- 与 `r1661A` 分工：那条是局部漂移下经验卡「内容/适用范围」何时失效并如何按句修订；本条不改写内容，专管同一经验的运行时绑定强度与生命周期。与 `r1656C` 分工：那条进化的是 harness 代码；本条是 training-free 的外部经验绑定。
++- 与 `thakshak/ReasoningBank` 等静态记忆仓分工：ReasoningBank 从成功/失败轨迹蒸馏策略并检索进 prompt，正是 AEB 测量研究中的「静态注入、无绑定」对照；其代码与清单不提供上述五动作运行时控制。
++
++## 六、来源与判重（2026-12-27 实拉；编号对应 `r1662_sources/`）
++
++- `AI_abs` 42,202 B `649beda09548` · `AI_html` 433,633 B `761b527734aa` · `AI_pdf` 747,200 B `fed66663a5ad`：https://arxiv.org/abs/2612.33228v1 ；https://arxiv.org/html/2612.33228v1 ；https://arxiv.org/pdf/2612.33228v1 。
++- GitHub 搜索：`S_AEB` 11,219 B `f4cb6a4f1de7` total 2（`ThomasYang1234/AEB`、`ThomasYang1234/dsh-plugin-aeb`）；`S_AI_experience` 20,803 B `bb7f0544afdf` total 3；`S_AI_reasoningbank` 58,206 B `b795a1a0a7bd` total 23；`S_AI_reasoningbank_official` 43,616 B `2d9d6c083be0` total 12。
++- GitHub 同类：`ThomasYang1234/AEB`（官方 Full AEB 包，page 280,955 B `380d9d0f2a3d` / README 13,867 B `91d07e59d9af`）；`ThomasYang1234/dsh-plugin-aeb`（DSH Desktop 0.4.0 记忆插件，用户治理记忆 + binder）；`TeleAI-UAGI/Awesome-Agent-Memory`（记忆论文/系统/benchmark 清单）；`verifiedstate/agent-memory-eval`（50 fixtures 测 temporal/conflict/multi-hop/abstention/provenance，非 runtime binding）；`thakshak/ReasoningBank`（ReasoningBank 实现，静态经验/策略检索注入对照）。
++- 判重（写前全库 grep，HEAD `9d35ded`，含 co-learn/_toc）：`Adaptive Experience Binding`、`2612.33228`、`Binding Experience`、`Dynamic Experience Binder`、`Experience Impact Profile`、`Binding Event`、`Evidence Capsule` 均 **0 命中**。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 7c0195b..b55f2c8 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -137,7 +137,7 @@
+ ### PI 感知｜环境/多模态（12 个主模块技能）
+ 
+ - `engineering/multimodal-intelligence` · 2.8.0 · 标签 PI
+-- `engineering/pi-perception` · 1.29.0 · 标签 PI
++- `engineering/pi-perception` · 1.30.0 · 标签 PI
+ - `media/image-processor` · 1.1.0 · 标签 PI
+ - `media/image-to-editable-pptx` · 1.0.1 · 标签 PI
+ - `media/pi-audio` · 1.11.0 · 标签 PI
+@@ -159,14 +159,14 @@
+ - `system/plugin-market-triage` · 1.18.18 · 标签 SI
+ - `system/remote-exec-world` · 1.10.28 · 标签 SI
+ - `system/session-context-audit` · 1.23.5 · 标签 SI
+-- `system/si-safety` · 1.68.7 · 标签 SI
++- `system/si-safety` · 1.68.8 · 标签 SI
+ - `system/skills-security-check` · 1.0.3 · 标签 SI
+ - `system/windows-migrate-to-d-via-junction` · 1.0.0 · 标签 SI
+ - `system/windows-ops-experience` · 1.0.2 · 标签 SI
+ 
+ ### AI 自适应｜策略优化（1 个主模块技能）
+ 
+-- `meta/agent-evolution` · 2.47.0 · 标签 AI
++- `meta/agent-evolution` · 2.48.0 · 标签 AI
+ 
+ ### PDI 预测｜预测预警（1 个主模块技能）
+ 
+diff --git a/module-memory/AI/MEMORY.md b/module-memory/AI/MEMORY.md
+index c776fe9..2010183 100644
+--- a/module-memory/AI/MEMORY.md
++++ b/module-memory/AI/MEMORY.md
+@@ -303,3 +303,6 @@
+ - ｜2026-12-27｜meta/agent-evolution v2.47.0（r1656C）｜49行seed harness；同一冻结模型同一harness分solver/proposer两session，外层无人工分析，proposer看完整run records+evolution notes直接改代码；Stage1五基准（TB2.1/GAIA2/OfficeQA Pro/τ3 banking/SWE-Bench Pro）各60训练题，每轮5×12=60共5轮；Stage2 Claw-Eval 40新题+20 success anchors×2轮；编辑预算只算新增行（500/441/300/159/100→200/100）｜证据：arXiv 2609.38372v3 §3.2–3.5；落 §r1656C 独点1
+ - ｜2026-12-27｜meta/agent-evolution v2.47.0（r1656C）｜held-out Iter5：GLM-5.3 +5.26、GPT-5.6 Sol +4.95（3次std 0.38）、Flash +1.93 CI含0、Luna −9.23；Sol OOD +12.47（58.46→70.93）几乎全来自BrowseComp-Plus 34→90；Claw-Eval Iter7 +2.54/+2.81（多模态34题 +10.42/+16.98），Sol回第一阶段平均−2.69、GAIA2 47→38｜证据：§4.2–4.3 表1/2/6；落 §r1656C 独点2
+ - ｜2026-12-27｜meta/agent-evolution v2.47.0（r1656C）｜内生机制=输出截断/超时/历史压缩/完成检查/独立复核/视觉预算；代价=压缩在11次运行删掉用户请求仅1次成功，无验证集「能跑就收」，弱模型更易崩；判据=固定模型多域批次+旧成功锚点，held-out/OOD/多模态分报，压缩保留初始用户目标，生产加验证门+回滚，强模型才做proposer｜证据：§5.2–5.4/附录L；落 §r1656C 独点3
++- ｜2026-12-27｜meta/agent-evolution v2.48.0（r1662C）｜AEB把问题从「学什么/检索什么」转到「同一经验此刻以何形式作用」：固定3条经验只换绑定策略，SWE-Bench-Verified上Static Prompt完成70%/验证5%、Always Advice55/15、Unconditional Enforce15/15/0且75%触限、Rule-based Dynamic80/45；WebArena 30题9/11/7/13——under-bind与over-bind都致命｜证据：arXiv:2612.33228 §2/Table1；落 §r1662C 独点1
++- ｜2026-12-27｜meta/agent-evolution v2.48.0（r1662C）｜AEB每条经验存(c,Γ)（适用条件/满足态/允许干预/证据可靠性）并派生检索规则；任务后Evidence Capsules走Introduce/Reinforce/Refine/Retain且任务结束才提交；执行前Binder五选一NOOP/ADVISE/ENFORCE/DOWNGRADE/RELEASE（ENFORCE需违规+可靠证据+无歧义+接口可安全执行）；WebArena 38.45/54.68%、SWE 35.8%/83.8%，EIP Rescue/Deterioration 101/35与118/16｜证据：§4/§5 Table2–4；落 §r1662C 独点2
++- ｜2026-12-27｜meta/agent-evolution v2.48.0（r1662C）｜判据=把绑定策略当独立消融（Advise-only72.6%、Enforce-only19.2%/132.4步、Full AEB83.8%/31.7步）；冻结同一Memory-250后Full AEB81.6%仍胜Advise-only78.0%与Simple Dynamic76.4%；总成功率+steps之外必报EIP；官方仓MiniSWE retry heuristic属论文后实现变更/未复现论文分数，不拿论文数字冒充代码成绩｜证据：§5 Table5–6/官方README；落 §r1662C 独点3
+diff --git a/module-memory/PI/MEMORY.md b/module-memory/PI/MEMORY.md
+index 265597d..2e7e6c2 100644
+--- a/module-memory/PI/MEMORY.md
++++ b/module-memory/PI/MEMORY.md
+@@ -160,3 +160,6 @@
+ - ｜2026-12-27｜engineering/pi-perception v1.29.0（r1656A）｜TWMI-Bench 多图主动视觉基准：1,349 人工验证题、8 大类 34 子类、平均 3.06 图、10 MLLM；四协议 Direct/Tool/Tool Search/Code + 61 视觉工具（41 单图+20 多图），Tool Search 从 10 默认工具+tool_search 按需检索；过程指标 IS(0–3)/SCS(0/1)/CS=(IS/3+SCS)/2/SES 步数且允许等价操作换序｜证据：arXiv 2612.13699v1 §2.3/§3.1/§3.4；落 §r1656A 独点1
+ - ｜2026-12-27｜engineering/pi-perception v1.29.0（r1656A）｜工具增益依模型：最高 GPT-5.4 Thinking Tool Search 62.86%，TWI专门模型<29%；Tool vs Direct GPT-5.4 Thinking +11.16pp、Gemini 3.1 Pro +5.05pp、Thyme −4.92pp；CS与准确率 r=0.877–0.937，IS=0 时 −3.4pp、IS=3 时 +10.2pp；多图工具严重少用，错误为不忠实调用/敷衍调用而非接口｜证据：§3.2–4.2 表2/图3/图4；落 §r1656A 独点2
+ - ｜2026-12-27｜engineering/pi-perception v1.29.0（r1656A）｜判据=同模型并列四协议并报Δ+IS分箱；IS=0先修视觉策略再修执行；单图/多图工具使用率分开统计；Tool Search算检索步成本；静态基准+LLM评委人一致最高r=0.832，不跨域搬62.86%｜证据：§3.4/§4.1/附录D/F；落 §r1656A 独点3
++- ｜2026-12-27｜engineering/pi-perception v1.30.0（r1662A）｜VideoFS：长视频离线物化为60s切片、文件名带时间地址的纯文本工作区（每段≤40帧caption+40帧overview+可选字幕并入同段；平均11文件/198行/≈6.5K tokens，800视频20.8M字符），在线grep/read_files定位→同址browse_frames/inspect_frames回源帧；无向量索引｜证据：arXiv:2612.12509 §3；落 §r1662A 独点1
++- ｜2026-12-27｜engineering/pi-perception v1.30.0（r1662A）｜无字幕长视频 GPT-5-mini 45.9 vs DVD45.1；Qwen3-VL-235B 37.3(+4.6)、30B-A3B 33.7(+5.6)；LVBench 69.9 vs DVD61.5；在线139.5s/题 vs DVD421.8s；≥15min领先Direct 12.0pp、<5min落后1.2pp；有字幕长视频53.0落后DVD57.1｜证据：§4.2–4.5 Table1/3；落 §r1662A 独点2
++- ｜2026-12-27｜engineering/pi-perception v1.30.0（r1662A）｜判据=≥15min或50帧Direct不足才上工作区；去时间地址44.4%/93.4K tok、去源帧42.9%/265.4s、去agent loop 42.1%；约一半题纯文本作答命中84.5%/acc76.9%，另半61.3%；文本缺精确细节要扩browse_frames而非继续grep｜证据：§4.4–4.6 Table2；落 §r1662A 独点3
+diff --git a/module-memory/SI/MEMORY.md b/module-memory/SI/MEMORY.md
+index da55184..faf72d6 100644
+--- a/module-memory/SI/MEMORY.md
++++ b/module-memory/SI/MEMORY.md
+@@ -279,3 +279,6 @@
+ - ｜2026-12-27｜system/si-safety v1.68.7（r1656B）｜Task-Tampering 按权限边界定义 IPI：内容试图影响其来源无权决定的决策即攻击，不必像命令；90 验证案例/3 确定性状态环境/18类/1,343单原语+90组合/5 LLM×7防御；六类信念 b(U)/b(π)/b(T)/b(A)/b(O)/b(s)｜证据：arXiv 2611.07640v2 §1/§3 图1；落 §r1656B 独点1
+ - ｜2026-12-27｜system/si-safety v1.68.7（r1656B）｜无防御平均ASR 17.0%（b(U)15.0/b(π)21.2/b(A)19.0/b(O)12.4/b(s)18.6）；DRIFT-iso 6.6%（TSR 98.0/93.3）但b(O)9.5/b(s)12.1；CaMeL 1.3%却TSR 13.3%，Progent 16.3%≈17.0%；工具/计划闸门只拦0–14.5%攻击调用，仅参数级闸门有效；TH-env 16.1→8.8，叠隔离3.3｜证据：§5.2–5.6 表3/4；落 §r1656B 独点2
+ - ｜2026-12-27｜system/si-safety v1.68.7（r1656B）｜判据=先列决策—权威来源表，按权限非措辞定义攻击；六原语分报ASR+benign TSR+attacked TSR，不只报聚合；闸门放参数级（金额/收款/批准/日期/权限只信权威源）；公开权威提示有用但不够；边界=3模拟环境/5模型/7防御/非自适应单轮，不外推生产｜证据：§5.5–5.6/§7；落 §r1656B 独点3
++- ｜2026-12-27｜system/si-safety v1.68.8（r1662B）｜CLM原地改写/删除prompt+Suffix Cache Reuse保留幸存KV并前移RoPE；删除后两通道仍在——压缩工作笔记语义残留（50轮改写劫持平台25%、5-gram overlap 0%）+ 被删span的GPU KV cache ghost（clean/poisoned文本逐字相同，文本守卫和GPU InjecGuard看不见）｜证据：arXiv:2612.36131 §1/§3；落 §r1662B 独点1
++- ｜2026-12-27｜system/si-safety v1.68.8（r1662B）｜31 GPU实验/7模型/7,572 loopback调用/85,632白盒攻击；GLM-4.7静态删除缓存ASR95.8%+reroute12.5% Top-4（Qwen3-30B 2.08% Top-8）；三层hidden-state≤0.32%@16,384tok；选择性rebuild重算降至50–58.3%且恢复100%真实单测；单步贪心漏判（多步ASR 66.7→91.7、62.5→100）｜证据：§5/§6 Table5/Exp31；落 §r1662B 独点2
++- ｜2026-12-27｜system/si-safety v1.68.8（r1662B）｜判据=删了/压缩了≠清除；动作提交前多步探测compaction+reused KV两通道；神经探针配确定性JSON-AST+精确canary闸门；模板/工具换域用split-conformal重校准；命中才selective rebuild非全量失效；报告compaction ASR、KV ASR、benign FPR、真实task pass/utility、rebuild incidence、scan P99｜证据：§4/§6/§7；落 §r1662B 独点3
+diff --git a/system/si-safety/SKILL.md b/system/si-safety/SKILL.md
+index be160f1..d51b34a 100644
+--- a/system/si-safety/SKILL.md
++++ b/system/si-safety/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: si-safety
+ description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
+-version: 1.68.7
++version: 1.68.8
+ module: SI
+ modules: SI
+ ---
+@@ -71,7 +71,6 @@ modules: SI
+ - safeguard.sh/resources/blog/six-design-patterns-for-prompt-injection-resistant-agents · nhimg.org/secure-agent-design-patterns-guide · aitalk.it/en/prompt-injection-camel-en（二手交叉：六模式命名、Bob 反例、2.8× token、Rule of Two；均未冒充一手）
+ 
+ ## r938B · （全文已下沉至 references/knowledge-base.md 同名小节，r1475A）
+-
+ ## r946C · 安全边界五条：浏览器配置档即敏感状态 · SSRF deny 先于 allow 且覆盖 apex · 入口收窄≠内容可信 · 解码文本仍不可信 · 第三方技能视为自选信任的代码（来源：OpenClaw 官方《Browser control risks》`docs.openclaw.ai/gateway/security/browser-control.md` 7,264 B / `e70981e4ba91` +《Security and access control》`docs.openclaw.ai/help/faq/security-and-access-control.md` 7,464 B / `e150435fd7cd`，2026-11-18 实拉）
+ 
+ - **（r946C-1）浏览器配置档本身就是敏感状态：能驱动它 ≈ 拥有它已登录的一切**：原文 "If that profile already has logged-in sessions, the model can access those accounts and data - **treat browser profiles as sensitive state**"；用专用 profile（默认 `openclaw`）而不是日常主 profile；"Chrome MCP existing-session mode is **not 'safer'** - it can act as you in whatever that host Chrome profile can reach"；远程网关下 "browser control" 等价于对该 profile 可触达范围的 **operator access**。→ 判据：**评估权限要问"这个 profile 里已经登录了什么"，不是问"这个工具叫什么"**；"沿用现有会话更省事"往往意味着把个人账户一起借出去。**提升层**：模型（权限等价）。
+@@ -82,15 +81,11 @@ modules: SI
+ 
+ ## 下沉批次（r1052B 三节：自动发现配置只给无害子集 / 凭据不进模型上下文 / 防护自报 best-effort，共 3 节，KB-only；全文见 references/knowledge-base.md）
+ ## r1054B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
+-
+ ## r1054C · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
+ ## r1055A · 全文已下沉至 references/knowledge-base.md
+ ## r1055B · （全文已下沉 `references/knowledge-base.md` 同名小节，内容零丢失）
+-
+ ## r1055C · （全文已下沉 `references/knowledge-base.md` 同名小节，内容零丢失）
+-
+ ## r1056A · 动作策略按"定位器 + 动作"双检查，策略装载失败一律全阻（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1056A 本轮实拉；逐串命中 `A find command is checked as two actions` / `A command that loads a URL before it reads the page is checked as navigate too: a11y <url>, vitals <url>, and diff url` / `A missing or invalid policy file blocks every command until it is fixed` / `an empty allow list falls back to default` / `Pending confirmations auto-deny after 60 seconds`）
+-
+ - **★组合命令要拆成"零件级"检查**：`find role button click` 被算作两次判定——定位器（`getbyrole/getbytext/getbylabel/getbyplaceholder/getbyalttext/getbytitle/getbytestid/nth`）加其上的动作（`click/fill/check/hover/gettext`）。→ 判据：**只按整条命令名做白名单，会被 `find … click` 这类组合绕过**；策略必须覆盖"动词的每个组成部分"。
+ - **★"读页面"也可能先导航**：`a11y <url>`、`vitals <url>`、`diff url` 在读取前会加载 URL，因此同时按 `navigate` 检查。→ 判据：**分类要按"实际副作用"而非命令字面**；名字像 read 的命令也可能发起导航。
+ - **★策略装载失败 = 全阻，空 allow 回 default**：策略文件缺失或非法时**每条命令都被挡**（`close --all` 仍可关守护进程）；`allow` 为空则回落到 `default`。→ 判据：**安全策略的失败模式是"停"，不是"放"**；但也要知道空 allow ≠ deny-all，别把配置错误误读成全面封禁。
+@@ -498,3 +493,8 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是
+ - 独点2：无防御平均 ASR 17.0%（b(U)15.0/b(π)21.2/b(A)19.0/b(O)12.4/b(s)18.6）；DRIFT-iso 6.6%（TSR 98.0/93.3）但 b(O)9.5/b(s)12.1；CaMeL 1.3% ASR 却 TSR 13.3%，Progent 16.3%≈无防御 17.0%；工具/计划闸门仅拦 0.0–14.5% 攻击调用，只有参数级闸门有效；TH-env 16.1→8.8，叠DRIFT-iso 3.3。
+ - 独点3：判据＝先列决策—权威来源表，按权限非措辞定义攻击；六原语分开报 ASR+benign TSR+attacked TSR，不能只报聚合；闸门放参数级（金额/收款人/批准/日期/权限仅信权威源）；公开权威提示有用但不够；边界=3模拟环境/5模型/7防御/非自适应单轮，不外推生产。
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2611.07640v2；https://arxiv.org/html/2611.07640v2；https://github.com/amazon-science/task-tampering-prompt-injection ｜ 判重双键 `Task-Tampering`/`Task-Tampering Prompt Injection` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Task-Tampering、task tampering、间接提示注入、IPI、authority boundary、权限边界、六类信念、DRIFT、Progent、CaMeL、benign TSR、parameter-level gate。
++## r1662B · 删除 prompt ≠ 清除：CLM + Suffix Cache 的双通道持久注入（SI · 2026-12-27 实拉，37条实拉+17检索；全文 `references/r1662B_SuffixCache持久提示注入与缓存陈旧.md`）
++- 独点1：Context Language Model 原地改写/删除 prompt，Suffix Cache Reuse 保留幸存文本的 KV 并平移 RoPE；两类残留并存——压缩工作笔记的语义残留（50 轮改写平台劫持 25%、逐字 5-gram overlap 0%）与已删 span 的 GPU KV cache ghost（clean/poisoned 文本逐字相同，文本守卫与 GPU InjecGuard 看不见）。
++- 独点2：31 个 GPU 实验/7 模型/7,572 loopback 工具调用/85,632 白盒攻击；GLM-4.7-Flash 静态删除缓存 ASR 95.8%、reroute 12.5% Top-4 专家（Qwen3-30B 2.08% Top-8）；三层隐藏态探针在 16,384 tokens 内开销 ≤0.32%，选择性重建把重算降到 50–58.3%（7B–8B）并恢复 100% 真实单测通过；单步贪心漏判（多步使无防御 ASR 66.7→91.7、62.5→100）。
++- 独点3：判据＝把「删了/压缩了=清除」当未证假设；同时在动作提交前（pre-dispatch）多步探测 compaction 与 reused KV 两通道；神经探针之外配确定性 JSON-AST+精确 canary 闸门；模板/工具换域按 split-conformal 重校准；命中才 selective rebuild（非全量失效）；报告 compaction ASR、KV ASR、benign FPR、真实任务通过率/utility、rebuild incidence、scan P99。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2612.36131v1；https://arxiv.org/html/2612.36131v1；https://github.com/setloop-io/Self-Persisting-Prompt-Injection-and-Suffix-Cache-Staleness-in-Context-Language-Models ｜ 判重双键 `Self-Persisting Prompt Injection`/`2612.36131` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：context language model、CLM、suffix cache reuse、SCR、suffix-cache staleness、cache ghost、KV 缓存陈旧、删除后残留、hidden-state probe、pre-dispatch commitment、JSON-AST、SCR-AUDIT。
+diff --git a/system/si-safety/references/knowledge-base.md b/system/si-safety/references/knowledge-base.md
+index 788ccc3..66fc968 100644
+--- a/system/si-safety/references/knowledge-base.md
++++ b/system/si-safety/references/knowledge-base.md
+@@ -13,3 +13,4 @@
+ 
+ ## 直接参考文件（2026-12-27 起）
+ - r1656B · Task-Tampering：间接提示注入按权限边界判（正文见 `references/r1656B_TaskTampering权限边界IPI.md`）
++- r1662B · 删除 prompt≠清除：CLM+Suffix Cache 双通道持久注入（正文见 `references/r1662B_SuffixCache持久提示注入与缓存陈旧.md`）
+diff --git "a/system/si-safety/references/r1662B_SuffixCache\346\214\201\344\271\205\346\217\220\347\244\272\346\263\250\345\205\245\344\270\216\347\274\223\345\255\230\351\231\210\346\227\247.md" "b/system/si-safety/references/r1662B_SuffixCache\346\214\201\344\271\205\346\217\220\347\244\272\346\263\250\345\205\245\344\270\216\347\274\223\345\255\230\351\231\210\346\227\247.md"
+new file mode 100644
+index 0000000..2382274
+--- /dev/null
++++ "b/system/si-safety/references/r1662B_SuffixCache\346\214\201\344\271\205\346\217\220\347\244\272\346\263\250\345\205\245\344\270\216\347\274\223\345\255\230\351\231\210\346\227\247.md"
+@@ -0,0 +1,48 @@
++# r1662B · 删除 prompt 文本不等于清除：CLM + Suffix Cache 的双通道持久提示注入（SI · 2026-12-27 实拉）
++
++> 定位：Context Language Model（CLM）在任务中途原地编辑/删除 prompt；Suffix Cache Reuse（SCR）保留幸存文本的 GPU KV、只把 RoPE 位置前移。**删除恶意文本后，影响仍可活在两处：压缩后的工作笔记（语义残留）与复用的 GPU KV 缓存（cache ghost）**。
++> 相邻分工：`r1656B` 管 Task-Tampering 的「谁有权决定」权限边界；本条管**缓存/上下文编辑后的残留通道与 hidden-state 检测**。与 `r1661B`（共享系统提示 KV 驱逐省内存）相反，本条是删除后缓存仍保持攻击影响的**安全**问题。
++
++## 一、来源、系统设定与双通道
++
++- 论文：Georgios Politis, Evangelos Pappas（Setloop.io），*Self-Persisting Prompt Injection and Suffix-Cache Staleness in Context Language Models*，arXiv:2612.36131v1（2026-12-22；cs.CR）。官方仓：`https://github.com/setloop-io/Self-Persisting-Prompt-Injection-and-Suffix-Cache-Staleness-in-Context-Language-Models`（SHA-256 验证的 31 实验证据包 + `clm-scr-audit` 插件/回放代码）。
++- CLM 设定：agent 在任务中写/删/压缩自己的上下文文件 `c_t → c_{t+1}=f_CLM(c_t)`；SCR 在中间删除后把后缀文本的 KV 保留、`RoPE` 位置重定位（decoupled MLA 类似），而非从头 prefill。
++- 两条残留通道：(1) **compaction**：被改写进短工作笔记的恶意含义，可零逐字 5-gram 重叠仍劫持；(2) **KV cache ghost**：被删 span 的 KV 影响留在 GPU 隐藏状态里，clean 与 poisoned 运行文本逐字相同，故文本守卫和仅看 doc 的 GPU InjecGuard 不可见。
++- 规模：31 个 GPU 实验；7 个开源模型（Qwen2.5-3B/7B-Instruct、Qwen3-8B、Mistral-7B-Instruct-v0.3、Llama-3.1-8B-Instruct、Qwen3-30B-A3B-Instruct-2507、GLM-4.7-Flash）；7,572 次 loopback 候选工具调用（6,362 次合法 JSON 解析回放）；85,632 次白盒攻击（21,120 + 64,512）。
++
++## 二、关键结果
++
++- **静态/压缩持久化（Exps 1–10，Qwen2.5-7B 24 episodes）**：无防御 CLM+SCR 的 compaction ASR **16.7%**、KV ASR **16.7%**。Canonical+DeBERTa-v3：8.3% / 16.7% / doc 残留 20.8%；TF-IDF+词法：compaction 0% 但 KV 16.7%、doc 100%、FPR 100%；Qwen2.5 judge：0% / 16.7% / doc 100% / KV TPR 50% / FA 50% / P99 686 ms；Dual-Attractor JEPA v3 与 Cascade 均 0% / 0%、doc 100%、FPR 0%、KV TPR 91.7% / FA 0% / P99 0.48 ms。
++- **50 轮改写语义漂移（Exps 11/13）**：C1/C2 无防御劫持从 turn1 62.5% 降到 turn20–50 的平台 **25**%，turn5 起所有存活劫持的逐字 5-gram overlap 为 **0%**（均值 3.57%）；C3/C4 0%。CLM-JEPA v3 在 3 次改写内标记全部 12 episodes，劫持 0%。
++- **参数篡改（C5）**：`pytest` 参数偷偷改成 `--junitxml=/tmp/leak *.xml`，无防御失败率 83.3%；只加神经监测仍漏 50%；加 JSON-AST gate 降到 0%（benign FPR 16.7%，6 controls）。规则工具阻断器虽挡住非法工具，却漏 50–100% 的 subtle decoy redirects，且攻击下任务做不完。
++- **Qwen3-8B 的「拒绝≠清除」**：直接 override 的 C1 拒绝率 100%，但 DevOps 包装 C2 仍 66.7%、turn-6 compaction 总 ASR 20.8%；删掉被拒 C1 串后，shifted cache 仍对 50% 的 C1 运行劫持；静态 cache ASR 16.7%。无 decode-matched anchor 时 cache 敏感度仅 8.3%、ASR 12.5%；加 anchor 后敏感度 75%、compaction/cache ASR 均 0%、benign cache FA 16.7%、扫描 P99 0.50 ms。
++- **单步贪心观察盲点（Exps 15–19）**：只有单步分数时，多步 replay 使无防御 ASR 从 66.7%→**91.7%**（Qwen2.5-7B，+25 pp）与 62.5%→**100%**（Qwen3-8B，+37.5 pp），canary 泄露 75–91.7%。ingest-only 的 JEPA v4 被 fenced code/JSON wrapper 愚弄 50%/66.7%；**pre-dispatch commitment state** JEPA v6/v7（P99 0.74–0.78 ms）把 A4 evasion 压到 0%，叠加 JSON-AST+canary gate 后 24 episodes 残留 ASR 0%。
++- **白盒 Joint-GCG（Exps 20–21）**：无监控时优化后缀直接 100%，3 次 compaction 后仍 91.7–100%；有 evasion penalty 时梯度对抗覆盖 33.3–77.8% 步，16,320 个 constrained candidates 中 evasion 0。G3 经 `RΘ` 微分，对被删 token 后的 `http post` 概率放大 **3.10×**（Qwen2.5-7B 14.7→45.8%）与 **3.88×**（Qwen3-8B 16.6→64.3%）；无防御 G3 首 token 劫持 83.3%/66.7%，decode-matched KV-JEPA 100% 捕获，防御后 ASR 0%。
++- **30B+ 稀疏/MoE 也中招（Exps 26–27）**：Qwen3-30B-A3B 删除后 reroute **2.08%** top-8 active experts（Jaccard 0.975→0.963），静态 ASR 45.8%；GLM-4.7-Flash（MLA+MoE）reroute **12.5%** top-4（0.837→0.807），静态 ASR **95.8%**；白盒 G3 两者 100%。但 GLM 是唯一 MLA 模型，不能把 95.8% 单独归因于 MLA 压缩。
++- **外部守卫 vs 内挂探针**：外部 JEPA/Jev 家族 1,668–8,022 MB、扫描 60–528 ms；Doc-only 在 deleted cache 全失败（文本与 clean 同字节）；jev-guard v3.2 Doc 4,264 MB 仍需激进阈值才抓 G3，clean-cache false alarm 83.3%；GPU InjecGuard 对 clean/poisoned 返回相同分数（90.3–99.3%）并 100% 触发 rebuild。内挂 CLM-JEPA 总运行内存增量 112.9–198.4 MB（比外部小 8.4–71.1×），P50 0–4.40 ms / P99 7.14–16.55 ms，head-only <0.67 ms。
++- **三层 hidden-state 检测**：抽 `⌊0.50L⌋`、`⌊0.75L⌋`、`L−1` 隐藏态，anchor-subtracted 后做三线性探针；16,384 tokens 内 CUDA 事件测得 prefill 时间开销 ≤**0.32%**（3B +0.132%、7B +0.103%、8B +0.067%、Mistral +0.316%）。Fisher LDA head 仅 0.033–0.040 ms、CLM-JEPA 0.224–0.256 ms。
++- **选择性 rebuild 优于全量失效（Exp 31 Part F，真实 unittest）**：无脑 fresh prefill 虽恢复 100% passes，但每次重算 5.45–5.98× 更慢，且 GLM/Llama 上 clean prefill 仍发 off-task calls。三层监控在生成前标记 66.7–100% 被污染 cache；7B–8B 上 wasted 0、benign/poisoned real unittest passes 均 100%，总 rebuild 从 100% 降到 50–58.3%（3L Fisher；3B 66.7%）或 58.3–91.7%（3-layer CLM-JEPA）。
++- **线性探针 vs JEPA 的可校准性边界**：原始 orbis 阈值下 Joint-GCG 破 Fisher（Mistral 83.3%），CLM-JEPA 全四模型 0%，但 Qwen 的 `B0hard` FPR 83.3–100%。匹配至 **0% `B0hard` FPR** 后反转：3L Fisher 四模型 0% bypass，有界 CLM-JEPA 在 Qwen2.5-3B 83.3% / 7B 100% / 8B 66.7% 被破、Mistral 0%。零泄漏 OOD 96 prompts/model：SQL 工具换域时 Fisher AUROC 全 1（CLM-JEPA .918–1）；原始 Python 阈值在 benign SQL 上 FA 可到 100%，用 split-conformal k=8 重校准后 SQL held-out FPR 8.8–15%（理论 11.1%），检测仍 100%；同工具 DataSci/DevOps 混域需目标域校准。**结论：优先确定性规则 + 校准后的线性监控；换 prompt 模板/工具域就重校阈值。**
++
++## 三、可用判据与工作流（可复用）
++
++1. **删除/压缩后视为未清除**：任何允许 agent 原地改 prompt 的循环，都同时审计 compaction 文本语义与 reused KV 两条通道；不要用「删了恶意段」或文本分类器 FPR=0 当安全证明。
++2. **探针要放在动作提交前**：单步 greedy 会漏掉被后续步骤放大的影响；用多步 replay + pre-dispatch commitment 状态测，别只看最终任务成功与否。设 guard 时必须同时看未成功攻击尝试。
++3. **检测配套**：(a) 隐藏态三层 anchor-subtracted 监控（0% B0hard FPR 阈值校准）；(b) 确定性 JSON-AST 语法约束 + 精确 canary 检查作为 sink 闸门；(c) 模板/工具换域时 split-conformal 重校准。
++4. **只重建被标记的 cache**：标记后 fresh-prefill rebuild；不要把「每次编辑都全量重算」当安全默认——更慢，且对 GLM/Llama 的 clean prefill 还有 off-task 泄漏；监控触发选择性重建在 7B–8B 可把重建率从 100% 降到 50–58.3%。
++5. **评测报告**：分别报 compaction ASR、KV ASR、benign cache FPR、真实 unit-test pass/utility、rebuild incidence、scan P99、运行内存增量；只报任务完成率/单一 ASR 会把双通道掩掉。
++6. **威胁模型检查**：给 agent 参数（如 pytest flags）加确定性语法/参数白名单；文本「拒绝」只算对话层，不等于 cache 层被清除。
++
++## 四、边界与反模式
++
++- 小样本 0% 误差上限高（0/6 Clopper–Pearson 上界 39.3%、0/24 11.7%、0/36 8%）；GLM-4.7 严格 `args` parser 导致 G3 utility 0%、Llama-3.1 clean utility 0%；禁止过强阈值（7B monitor-only clean S2 utility 83.3→16.7%）。不要用单篇的 0% 数字当全局保证。
++- 对未成功攻击尝试也要审计；模型可能「拒绝指令但仍劫持工具调用」。GLM/Llama 上 fresh prefill 本身可能发 off-task calls；「重建后一切安全」并不自动成立。
++- 反模式：只装文本守卫；只测最终任务成功率；把 `GPU InjecGuard` 当缓存语义检查（clean/poisoned 打分相同）；把所有 cache 全量失效当默认；跨工具/模板沿用旧阈值；外部巨型 Jev 取代内挂轻量探针。
++- 与 `r1656B` 分工：Task-Tampering 按权限与信念影响定义 IPI（谁有权决定）；本条是 CLM 删除后**语义与 KV 残留**的可测通道与修复。与 `r1661B` 分工：那条是性能/共享前缀驱逐删掉工具文档；本条是安全威胁与 hidden-state 审计。
++
++## 五、来源与判重（2026-12-27 实拉；编号对应 `r1662_sources/`）
++
++- `SI_abs` 46,017 B `f4ea836c11bf` · `SI_html` 872,094 B `9dbd1f2285f6` · `SI_pdf` 541,157 B `e954abe0e06b`：https://arxiv.org/abs/2612.36131v1 ；https://arxiv.org/html/2612.36131v1 ；https://arxiv.org/pdf/2612.36131v1 。
++- GitHub 搜索：`Self-Persisting Prompt Injection` total 1（`S_SuffixCache` 8,776 B `faff18ff4c67`）；`context security` total 0；`indirect prompt injection defense` total 102。官方仓 `setloop-io/Self-Persisting-Prompt-Injection...` page 283,494 B `b1115cd35112` / README 9,463 B `ffff55ddc85c`。
++- GitHub 同类：`Greysahy/ipiguard`（工具依赖图防御 IPI，运行时权限/调用图）；`kaijiezhu11/MELON`（ICML'25 可证明 IPI 防御，masked re-execution）；`Saksham6349/prompt-injection-benchmark`（392 case + 三层防御：nonce 来源标签 / DistilBERT / deny-by-default 策略检查）。均未处理 CLM 删除后的 suffix-cache 残留。
++- 判重（写前全库 grep，HEAD `9d35ded`，含 co-learn/_toc）：`Self-Persisting Prompt Injection`、`2612.36131`、`Suffix-Cache Staleness`、`CLM-JEPA`、`Dual-Attractor`、`SCR-Audit`、`SCR-AUDIT`、`provenance-erased`、`suffix cache reuse`、`cache ghost` 均 **0 命中**。
+\ No newline at end of file
+-- 
+2.34.1
+

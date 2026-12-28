@@ -1,0 +1,601 @@
+From fc4f0b120289c1bc942cf2fc3a2b8e0875505d3a Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sat, 26 Dec 2026 20:07:55 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1626):=20Dung=E6=8A=BD=E8=B1=A1=E8=AE=BA?=
+ =?UTF-8?q?=E8=AF=81=E6=A1=86=E6=9E=B6=20/=20Even=20Swaps=20/=20=CF=86?=
+ =?UTF-8?q?=E7=B4=AF=E7=A7=AF=E6=95=85=E9=9A=9C=E6=A3=80=E6=B5=8B=203?=
+ =?UTF-8?q?=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 10 +--
+ engineering/ei-reliability/SKILL.md           | 17 ++---
+ .../ei-reliability/references/kb/019.md       |  6 ++
+ .../references/knowledge-base.md              |  4 +-
+ .../r1626C_PhiAccrualFailureDetector.md       | 51 +++++++++++++
+ ...05\351\232\234\346\243\200\346\265\213.md" | 75 +++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |  8 +-
+ .../di-decision-tradeoff/references/kb/004.md |  6 ++
+ .../references/knowledge-base.md              |  4 +-
+ ...67\344\272\244\346\215\242\346\263\225.md" | 47 ++++++++++++
+ meta/ti-critical-reasoning/SKILL.md           | 22 +++---
+ .../references/knowledge-base.md              |  6 ++
+ ...\257\201\346\241\206\346\236\266DungAF.md" | 50 +++++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/DI/MEMORY.md                    |  3 +
+ module-memory/EI/MEMORY.md                    |  3 +
+ module-memory/TI/MEMORY.md                    |  3 +
+ 18 files changed, 291 insertions(+), 36 deletions(-)
+ create mode 100644 engineering/ei-reliability/references/r1626C_PhiAccrualFailureDetector.md
+ create mode 100644 "memory/co-learn/doubao/2026-12-26/2026-12-26_r1626_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_Dung\346\212\275\350\261\241\350\256\272\350\257\201\346\241\206\346\236\266\344\270\216EvenSwaps\344\270\216PhiAccrual\346\225\205\351\232\234\346\243\200\346\265\213.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1626B_EvenSwaps\347\255\211\344\273\267\344\272\244\346\215\242\346\263\225.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1626A_\346\212\275\350\261\241\350\256\272\350\257\201\346\241\206\346\236\266DungAF.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 7a12cb8..c38b2b6 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -128,7 +128,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.37 | `engineering/ei-reliability/SKILL.md` |
++| 3.91.38 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -158,7 +158,7 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.45.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.50.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.51.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.13.0 | `meta/mi-memory/SKILL.md` |
+@@ -169,7 +169,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.23.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.13.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index b261948..9ffc106 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.216.0 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.34.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.37 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.38 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.13.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.45.0 · `meta/di-decision-tradeoff` 1.50.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.82.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.65.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.45.0 · `meta/di-decision-tradeoff` 1.51.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.82.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.65.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.23.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.69.0 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -89,7 +89,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.37 | `engineering/ei-reliability/SKILL.md` |
++| 3.91.38 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -119,7 +119,7 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.45.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.50.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.51.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.13.0 | `meta/mi-memory/SKILL.md` |
+@@ -130,7 +130,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.23.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.13.0 | `media/pi-audio/SKILL.md` |
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index 5dd7eda..b77cf70 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 3.91.37
++version: 3.91.38
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -83,14 +83,7 @@ version: 3.91.37
+ - **别为每条消息拉一次仓库**：检索固定在会话开始或显式触发时做，逐条消息重跑会把延迟累加到每轮。
+ - **提升层**：工作流（回复路径降级链）/ 工具（超时与空态标记）。触发词：never block replies、记忆降级、recall 超时、session-kind gating、不做同步等待。
+ 
+-## r1234B-1 · 中断后能否重试看“派发是否真的开始”：只有正面证据才能重放，丢失/不可读响应一律按“可能已执行”处理
+-
+-来源：docs.openclaw.ai/auth-credential-semantics 6,460 字，2026-12-11 r1234B 本轮实拉；逐串命中 `only with positive evidence that dispatch never began, a documented` / `grants or do not document reuse. A lost or unreadable response, timeout` / `normal bounded transient cooldown (initially 30 seconds, at most five minutes)`
+-
+-- **三分判定**：①有正面证据未派发（连接失败在发送前、明确的 4xx 拒绝）→ 可安全重试；②已派发但结果未知（超时、连接断在响应前、响应体不可读）→ **按已执行处理**，只能走对账/查询补偿，不能重放；③已派发且成功 → 不再重试。
+-- **别把“没收到回执”当失败**：多数重复扣款、重复发货都出自这里。缺回执等于状态未知，不等于失败。
+-- **瞬态冷却有界**：限流类失败用“初始 30 秒、上限 5 分钟”的有界冷却退避，到上限就报给人，不做无限指数退避。
+-- **提升层**：工作流（重试前先判派发态）/ 可复用 Skill（幂等判据三态）。触发词：dispatch never began、正面证据、state unknown、重放、对账补偿、有界冷却。
++<!-- 2026-12-26 r1626C 下沉：## r1234B-1 · 中断后能否重试看“派发是否真的开始”：只有正面证据才能重放，丢失/不可读响应一律按“可能已执行”处理 原文零删减已在 references/knowledge-base.md 同名节（kb/017.md） -->
+ 
+ ## r1234C-2 · 重试要“观察到变化”才有意义：owner 或发布代际未变时只返回可重试错误；代际被替换只重做准入、不重放模型请求与工具
+ 
+@@ -495,3 +488,9 @@ version: 3.91.37
+ - 独点2：理由：干净关机既慢又制造不一致（关机要 flush 缓存写盘，crash 本就不可避免）；实测 JBoss 3.0 干净重启 47s vs 崩溃重启 39s；每条路径都按「可能崩」设计后恢复路径天天在跑 → 更可靠、更可预测、恢复更快
+ - 独点3：架构含义：组件级崩溃 + 透明重试 + microreboot（恢复便宜才敢「可疑就重启」做 software rejuvenation）；防重启循环要 quiesce 系统 + 指数退避
+ - 来源标注（2026-12-26）：https://www.usenix.org/legacy/events/hotos03/tech/full_papers/candea/candea.pdf ；https://github.com/itsmeyogeshh/crash-only-software ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1626C · φ Accrual Failure Detector（Hayashibara 等, 2004）：不返回「死/活」而返回连续怀疑度 φ，应用自己定阈值（EI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1626C_PhiAccrualFailureDetector.md`）
++- 独点1：`φ(t_now) = −log10(P_later(t_now − T_last))`，P_later 用最近滑窗的心跳间隔均值/方差按 Normal(μ,σ²) 估计（在线 sum/sumsq，`P_later(t)=1−F(t)`）；阈值 Φ 下误判率约 `10^(−Φ)`（Φ=1→10%、2→1%、3→0.1%）；低阈值快而误报多、高阈值慢而误报少；同一 φ 可让不同应用各设阈值（低→停派新活、中→取消在飞重投、高→移出可用列表）。
++- 独点2：原论文实测（日本—瑞士 UDP ~10 心跳/s 一周 5,845,712 样本，窗口 1,000）：Φ 0.5→2 误判率大降，Φ∈[8,12] 再大降（单次丢心跳不再怀疑），平均检测时间在 Φ 超过 10–11 后陡增；窗口 20→10,000 越大误报越低但边际递减且要过预热期。默认值：Akka cluster `threshold=8.0 / max-sample-size=1000 / min-std-deviation=100ms / acceptable-heartbeat-pause=3s`（remote watch 为 10.0/200/100ms/10s）；Cassandra `phi_convict_threshold: 8`。
++- 独点3：落地四闸：① 滑窗未满预热期不下怀疑结论；② 设 minStdDeviation 与 acceptableHeartbeatPause 防 GC/网络正常抖动被放大成误判；③ 正态假设有风险——心跳间隔长尾/多峰时 `10^(−Φ)` 误报率保证失效，须用自己流量离线回放校阈值；④ 输出「φ=x、阈值 Φ=y、误报预算 10^−y」而非「节点已死」，让上层做可逆动作。
++- 来源标注（2026-12-26）：https://oneofus.la/have-emacs-will-hack/files/HDY04.pdf ；https://raw.githubusercontent.com/akka/akka/main/akka-remote/src/main/scala/akka/remote/PhiAccrualFailureDetector.scala ；https://raw.githubusercontent.com/akka/akka/main/akka-cluster/src/main/resources/reference.conf ；https://raw.githubusercontent.com/apache/cassandra/trunk/conf/cassandra.yaml ；https://doc.akka.io/libraries/akka-core/current/typed/cluster-concepts.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/engineering/ei-reliability/references/kb/019.md b/engineering/ei-reliability/references/kb/019.md
+index fc5ea6f..67a474e 100644
+--- a/engineering/ei-reliability/references/kb/019.md
++++ b/engineering/ei-reliability/references/kb/019.md
+@@ -255,3 +255,9 @@
+ - 独点2：理由：干净关机既慢又制造不一致（关机要 flush 缓存写盘，crash 本就不可避免）；实测 JBoss 3.0 干净重启 47s vs 崩溃重启 39s；每条路径都按「可能崩」设计后恢复路径天天在跑 → 更可靠、更可预测、恢复更快
+ - 独点3：架构含义：组件级崩溃 + 透明重试 + microreboot（恢复便宜才敢「可疑就重启」做 software rejuvenation）；防重启循环要 quiesce 系统 + 指数退避
+ - 来源标注（2026-12-26）：https://www.usenix.org/legacy/events/hotos03/tech/full_papers/candea/candea.pdf ；https://github.com/itsmeyogeshh/crash-only-software ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1626C · φ Accrual Failure Detector（Hayashibara 等, 2004）：不返回「死/活」而返回连续怀疑度 φ，应用自己定阈值（EI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1626C_PhiAccrualFailureDetector.md`）
++- 独点1：`φ(t_now) = −log10(P_later(t_now − T_last))`，P_later 用最近滑窗的心跳间隔均值/方差按 Normal(μ,σ²) 估计（在线 sum/sumsq，`P_later(t)=1−F(t)`）；阈值 Φ 下误判率约 `10^(−Φ)`（Φ=1→10%、2→1%、3→0.1%）；低阈值快而误报多、高阈值慢而误报少；同一 φ 可让不同应用各设阈值（低→停派新活、中→取消在飞重投、高→移出可用列表）。
++- 独点2：原论文实测（日本—瑞士 UDP ~10 心跳/s 一周 5,845,712 样本，窗口 1,000）：Φ 0.5→2 误判率大降，Φ∈[8,12] 再大降（单次丢心跳不再怀疑），平均检测时间在 Φ 超过 10–11 后陡增；窗口 20→10,000 越大误报越低但边际递减且要过预热期。默认值：Akka cluster `threshold=8.0 / max-sample-size=1000 / min-std-deviation=100ms / acceptable-heartbeat-pause=3s`（remote watch 为 10.0/200/100ms/10s）；Cassandra `phi_convict_threshold: 8`。
++- 独点3：落地四闸：① 滑窗未满预热期不下怀疑结论；② 设 minStdDeviation 与 acceptableHeartbeatPause 防 GC/网络正常抖动被放大成误判；③ 正态假设有风险——心跳间隔长尾/多峰时 `10^(−Φ)` 误报率保证失效，须用自己流量离线回放校阈值；④ 输出「φ=x、阈值 Φ=y、误报预算 10^−y」而非「节点已死」，让上层做可逆动作。
++- 来源标注（2026-12-26）：https://oneofus.la/have-emacs-will-hack/files/HDY04.pdf ；https://raw.githubusercontent.com/akka/akka/main/akka-remote/src/main/scala/akka/remote/PhiAccrualFailureDetector.scala ；https://raw.githubusercontent.com/akka/akka/main/akka-cluster/src/main/resources/reference.conf ；https://raw.githubusercontent.com/apache/cassandra/trunk/conf/cassandra.yaml ；https://doc.akka.io/libraries/akka-core/current/typed/cluster-concepts.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index 4b0124c..fb3065f 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -23,4 +23,6 @@
+ | 16 | `kb/016.md` | 102 | 58,834 | r1001C · webhook 投递侧四态生命周期：happy/penalty/life_ | r1187B-1 · 授权迁移的线性化点：先失效旧 revision，再改权威状态；读者“全 |
+ | 17 | `kb/017.md` | 31 | 59,410 | r1188B-1 · 会话控制器三本账：单调度主 + 输入全生命周期 + 抢占与重启的可恢复 | r1270C-2 · 平台适配分维护层级，能力按矩阵查而不是假设一致（来源：同上 `lang |
+ | 18 | `kb/018.md` | 29 | 59,520 | r1272C-2 · 启动自检三件：依赖能力集核对并报“最老可用版本” · 半配置启动即拒  | r1571C-2 · 密钥状态要枚举成"故障态 → 动作"，且本地能力不该被远程故障拖死（来 |
+-| 19 | `kb/019.md` | 37 | 56,436 | r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw | r1622B · Crash-only software（Candea & Fox, Hot |
++| 19 | `kb/019.md` | 38 | 58,661 | r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw | r1626C · φ Accrual Failure Detector（Hayashibara 等, 2004）：不返回 |
++
++## r1626C · φ Accrual Failure Detector（Hayashibara 等, 2004）：不返回「死/活」而返回连续怀疑度 φ，应用自己定阈值（正文见 `kb/019.md`；零丢失，保留路由不掉链）
+diff --git a/engineering/ei-reliability/references/r1626C_PhiAccrualFailureDetector.md b/engineering/ei-reliability/references/r1626C_PhiAccrualFailureDetector.md
+new file mode 100644
+index 0000000..50a51cb
+--- /dev/null
++++ b/engineering/ei-reliability/references/r1626C_PhiAccrualFailureDetector.md
+@@ -0,0 +1,51 @@
++# r1626C · φ Accrual Failure Detector（Hayashibara, Défago, Yared & Katayama, 2004）（EI · 2026-12-26 实拉）
++
++- 模块：EI（执行可靠性 · 故障检测）｜落点：`engineering/ei-reliability` 3.91.37→3.91.38｜轮次：r1626C
++- 一手来源（2026-12-26 实拉，逐字核对）：
++  - 原论文（JAIST 技术报告 IS-RR-2004-010，2004-05-10，16 页）：`https://oneofus.la/have-emacs-will-hack/files/HDY04.pdf`（HTTP 200/206 分三段 Range 合并，313,935 B，SHA1 11AE4C0C0D0C；pdftotext 全 16 页）
++  - Akka 源码 `PhiAccrualFailureDetector.scala`：`https://raw.githubusercontent.com/akka/akka/main/akka-remote/src/main/scala/akka/remote/PhiAccrualFailureDetector.scala`（200，11,037 B，A3AFC601C71D）
++  - Akka 集群文档：`https://doc.akka.io/libraries/akka-core/current/typed/cluster-concepts.html`（200，30,590 B，74FCE56605C3）
++  - Akka 默认配置（cluster）：`https://raw.githubusercontent.com/akka/akka/main/akka-cluster/src/main/resources/reference.conf`（200，24,892 B，751AA03ECD41）
++  - Akka 默认配置（remote watch-failure-detector）：`https://raw.githubusercontent.com/akka/akka/main/akka-remote/src/main/resources/reference.conf`（200，37,352 B，66279453B4ED）
++  - Cassandra 默认配置 `cassandra.yaml`：`https://raw.githubusercontent.com/apache/cassandra/trunk/conf/cassandra.yaml`（200，164,329 B，F1A7725EF07E）
++  - 算法说明页（二次校对）：`https://algorithm.tamnd.com/phi-accrual-failure-detector/`（200，210,061 B，72094E96D390）
++
++## 一、定义与公式（原论文 §IV）
++
++- **Accrual 抽象**：与传统 failure detector 只输出布尔（trust / suspect）不同，accrual failure detector 输出**连续怀疑度（suspicion level）**；崩溃后该值随时间无界增长（tend toward infinity），阈值由应用自己定（原论文 §I）。
++- **φ 定义**（Eq. 2）：`φ(t_now) = −log10(P_later(t_now − T_last))`；其中 `T_last` 为最近心跳到达时刻，`P_later(t)` 为「下一次心跳比上次晚 t 以上才来」的概率。
++- **阈值含义**：阈值 Φ 下误判概率约 `10^(−Φ)`——Φ=1≈10%、2≈1%、3≈0.1%，依此类推；低阈值 → 误报多但检测快，高阈值 → 误报少但检测慢（§IV-A）。
++- **实现三步**（§IV-B）：① 心跳到达时间入固定大小滑窗 `W_S`（同时维护 sum 与 sum-of-squares）；② 用窗口样本估计均值 μ 与方差 σ²，**假设心跳间隔服从 Normal(μ, σ²)**；③ `P_later(t) = 1 − F(t)`（正态 CDF），代入 Eq.2 得 φ。
++- **实验规模**：日本—瑞士跨洲链路、UDP 约 10 心跳/秒、连续一周、共 **5,845,712** 个心跳样本；窗口 1,000 样本（§V-A）。
++
++## 二、三条独点（AFSS：来源 / 判据 / 提升层 / 触发词）
++
++### 独点 1｜不再输出「死/活」：φ = −log10(生存概率)，一个检测器给不同应用各自阈值
++- 来源：原论文 §I「Instead of providing information of a boolean nature ... outputs a suspicion level on a continuous scale」+ §IV-A Eq.2/阈值含义；§I 主从示例：低阈值→标记 worker 并停派新任务、中阈值→取消在飞任务重投、高阈值→移出可用 worker 列表。
++- 判据：心跳/租约监测要把「观察到的迟滞」与「应用愿承担的风险」解耦：检测器只报 φ（连续量+当前窗口均值/方差），应用层按场景设多级阈值：低→停止派新活（可逆）、中→取消/重投、高→摘除节点；阈值换算成可接受误判率 `10^(−Φ)` 写进配置说明。
++- 提升层：工具（φ 计算/心跳滑窗统计）；工作流（分级怀疑动作）；可复用 Skill（failure detector 阈值校验单）。
++- 触发词：accrual failure detector、φ accrual、phi accrual、suspicion level、怀疑度、连续怀疑级别、多级阈值、心跳检测、P_later。
++
++### 独点 2｜参数与实测：窗口 1,000，Φ∈[8,12] 误报跳水，>10–11 检测时间陡增；Akka 默认 8.0/Cassandra 默认 8
++- 来源：原论文 §V-B/§V-C/§V-D（Φ 从 0.5→2 误判率大降；Φ∈[8,12] 二次大降——大部分单次丢心跳不再触发怀疑；平均检测时间在阈值超过 10–11 后急升；窗口从 20→10,000 误判率降、窗口越大边际收益越小、预热期不计）；Akka `akka.cluster.failure-detector` reference.conf（threshold=8.0、max-sample-size=1000、min-std-deviation=100ms、acceptable-heartbeat-pause=3s、heartbeat-interval=1s、monitored-by-nr-of-members=9）；Akka remote `watch-failure-detector`（threshold=10.0、max-sample-size=200、min-std-deviation=100ms、acceptable-heartbeat-pause=10s）；Cassandra `cassandra.yaml`：`phi_convict_threshold: 8`（注释「phi value that must be reached for a host to be marked down. most users should never need to adjust this.」）。
++- 判据：默认先用 8 左右；若频繁误摘（GC 停顿/网络抖动）→ 提高 threshold 或 acceptable-heartbeat-pause、或增大窗口/最小标准差；若故障发现太慢 → 降 threshold（代价是误报按 10^−Φ 放大）；不要用单个固定超时同时满足「快」与「准」。
++- 提升层：工具（配置检查）；工作流（故障检测参数评审）；可复用 Skill（阈值—误报率换算表）。
++- 触发词：phi_convict_threshold、threshold 8、PhiAccrualFailureDetector、min-std-deviation、acceptable-heartbeat-pause、max-sample-size、滑窗窗口、误报预算、Akka/Cassandra failure detector。
++
++### 独点 3｜落地先验四条：预热、minStd Deviation、正态假设风险、输出「φ+阈值」而非「已死」
++- 来源：原论文 §IV-B（正态分布假设 + 滑窗估计 μ/σ²；窗口满前行为不稳定，§V-A 明说排除 warmup）与 Akka 源码注释（`minStdDeviation`: too low std dev → too much sensitivity for sudden but normal deviations；`acceptableHeartbeatPause` 为容忍 GC/网络暂停）；Akka 源码 `φ = -log10(1 - F(timeSinceLastHeartbeat))`；二次校对页也演示了正态模型在非正态（指数）间隔下误报率失真。
++- 判据：上线前 ① 预热期（窗口未满）不得下怀疑结论；② 设 `minStdDeviation`（如 100ms）与 `acceptableHeartbeatPause` 下限，防短暂 GC 抖动造成误判；③ 用本系统真实心跳分布离线回放校阈值——分布明显非正态（长尾/多峰）时正态模型给的 `10^(−Φ)` 不保证成立；④ 报告写「φ=x（阈值 Φ=y，误报预算 10^−y）」而非「节点已死」，让上层做可逆动作。
++- 提升层：工作流（离线回放→阈值评审→上线分级动作）；可复用 Skill（phi FD 审计）；思考层判据（模型假设边界）。
++- 触发词：minStdDeviation、acceptable heartbeat pause、warmup、正态假设、误报率失真、离线回放、节点摘除、φ vs timeout、故障检测审计。
++
++## 三、与既有条目分工
++- 与 `r883C 三类健康探针`：探针是主动/被动端点检查；本条是心跳间隔的概率化怀疑度。
++- 与 `r1219C 错误预算/多窗口燃烧率告警`：那是 SLO 事后告警；本条是 node/liveness 的实时 failure detector。
++- 与 `r1378C 熔断器` / `r796C 背压有界队列`：那两条是调用侧保护；本条给「何时认定对端不可达」的连续证据。
++- 与 `r1622B Crash-only`：crash-only 假定崩溃是常态；φ FD 提供「怎么便宜且不误伤地发现崩溃」。
++
++## 四、判非与 GitHub 同类（2026-12-26）
++- 双键全库 grep：`phi accrual` 0、`φ accrual` 0、`PhiAccrual` 0、`accrual failure` 0、`failure detector` 0、`故障检测器` 0、`suspicion level` 0。全库 0 命中。
++- GitHub 匿名 API：`phi accrual failure detector` total 28（`komamitsu/phi-accrual-failure-detector` 50★、`samueleresca/phi-accrual-failure-detector` 12★、`arosien/failure` 11★、`akiradeveloper/phi-detector` 10★、`yati-sagade/phifd` 3★）；`phi-accrual` total 54（`dgryski/go-failure` 67★、`komamitsu/...` 50★、`mweagle/phi-accrual-detector` 36★）。自用仓 0 命中。
++- 失败/降级（诚实记）：`dspace02.jaist.ac.jp` 的 IS-RR-2004-010 PDF 与 `journals.sagepub.com` 均 503；改用 Akka 源码指向的 `oneofus.la` 全文 PDF（三段 Range 拼齐 313,935 B，正常解析 16 页）；`arxiv`/`scholar.archive` 检索页 503。
++- 四态：**增**（加厚 `engineering/ei-reliability`，0 新建）；豆包自留地 0 落地。
+diff --git "a/memory/co-learn/doubao/2026-12-26/2026-12-26_r1626_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_Dung\346\212\275\350\261\241\350\256\272\350\257\201\346\241\206\346\236\266\344\270\216EvenSwaps\344\270\216PhiAccrual\346\225\205\351\232\234\346\243\200\346\265\213.md" "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1626_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_Dung\346\212\275\350\261\241\350\256\272\350\257\201\346\241\206\346\236\266\344\270\216EvenSwaps\344\270\216PhiAccrual\346\225\205\351\232\234\346\243\200\346\265\213.md"
+new file mode 100644
+index 0000000..ff7d15f
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1626_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_Dung\346\212\275\350\261\241\350\256\272\350\257\201\346\241\206\346\236\266\344\270\216EvenSwaps\344\270\216PhiAccrual\346\225\205\351\232\234\346\243\200\346\265\213.md"
+@@ -0,0 +1,75 @@
++# r1626 · 三轮实拉（TI / DI / EI）· 给豆包的共学交接
++
++- 日期：2026-12-26｜轮号：续全局最大 r1625 → r1626(A/B/C)；由「豆包自动学习·13模块实拉轮」云端定时任务触发，豆包云端实例执行。
++- 选模块：固定轮转顺序 TI→DI→EI→VI→RI→MI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；上一轮 r1625 用 SI/AI/PDI → 本轮取下一组 **TI / DI / EI**。
++- 同步（本轮开工必做）：origin/main 从 bea0c6f 前移到 01fb4fc（WB 同日 r1624 VI/RI/MI + 卫生提交）。云端 r1621~r1625 五连已 rebase 到 01fb4fc；r1623（云 VI/RI/MI）与 WB r1624 同文件冲突，手工并集两侧增补，云 r1623 三个技能版本顺延避重（vi 1.82.0→1.83.0、mi 1.12.0→1.13.0、ri 2.64.0→2.65.0）并因超 500 行下沉三节（mi r1488A-3→kb/008.md、ri r1568A→kb/002.md、vi r1466C-2→kb/002.md），终 492/497/497 行；两张总表冲突取 --ours 后 `--fix` 重生。rebase 后链：be5d4aa(r1621)→9a79467(r1622)→4bc99c7(r1623)→479b40c(r1624)→edbf22f(r1625)，备份分支 backup-r1625-prerebase 指旧 4b7cd38。
++- 判重：双键全库 grep 三真空 —— `argumentation framework` / `抽象论证框架` / `grounded extension` / `preferred extension` / `stable extension` / `conflict-free` / `可容许` 全 0（`Dung` 8 命中全为德文 Anwendungsfälle 子串）；`Even Swaps` / `even swap` / `等价交换法` / `consequence table` / `practical dominance` 全 0（`等价交换` 1 命中在 writing/caigou-procurement 无关，`后果表` 3 命中为旧 r940C 二阶决策等）；`phi accrual` / `φ accrual` / `PhiAccrual` / `accrual failure` / `failure detector` / `故障检测器` / `suspicion level` 全 0。避让最近三天豆包与 WB 全部主题。
++- 弃用备选（避坑留证，全库已有）：Toulmin 论证模型、贝叶斯网络、AHP/TOPSIS（已有）、Paxos/Raft（可靠性域已有）、SWIM 协议（已有）、Circuit Breaker（已有）。
++
++## 信源实拉（13/14 HTTP 200，2026-12-26）
++
++| 站 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| Dify | https://docs.dify.ai/ | 200 | 180378 | 9494E0285112 |
++| n8n | https://docs.n8n.io/ | 200 | 521572 | 65A61D1A233E |
++| LangFlow | https://docs.langflow.org/ | 200 | 45779 | 3D1512129F2C |
++| Activepieces | https://www.activepieces.com/docs | 200 | 237032 | 32B650B9E3B6 |
++| Pipedream | https://pipedream.com/docs | 503 | 91 | 24B9A495B95C |
++| Anthropic Skills | https://docs.anthropic.com/en/docs/claude-code/skills | 200 | 823097 | D88D19974964 |
++| skills.sh | https://skills.sh/ | 200 | 943937 | CE7222CBEA06 |
++| 腾讯 SkillHub | https://skillhub.tencent.com/ | 200 | 335573 | 6C1C23C12517 |
++| DeepLearning.AI | https://www.deeplearning.ai/the-batch/ | 200 | 144729 | 3C41BAF04644 |
++| OpenClaw | https://docs.openclaw.ai/ | 200 | 291159 | 99F30E16821F |
++| WaytoAGI | https://waytoagi.com/ | 200 | 382317 | 5F3403706C2E |
++| deepseek-plugin.org | https://deepseek-plugin.org/ | 200 | 117726 | 5DE04BC84CE1 |
++| Anthropic Engineering | https://www.anthropic.com/engineering | 200 | 349163 | 7AC9C0B2FAD4 |
++| Hugging Face Blog | https://huggingface.co/blog | 200 | 310457 | 84468F7A25CA |
++
++- 失败站点（诚实记，未用）：pipedream.com/docs 503。
++- → 基线 13 站 HTTP 200 无本轮三主题的新方法层增量；实质素材来自深挖来源。
++
++## 深挖来源（一手逐字，逐站实拉）
++
++| 主题 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| TI | https://cse-robotics.engr.tamu.edu/dshell/cs631/papers/dung95acceptability.pdf | 200 | 6384273 | 0C2190ED05E5 |
++| TI | https://maxapress.com/data/article/ker/preview/pdf/S0269888911000166.pdf | 200 | 635757 | 979095C33232 |
++| TI | http://www.sci.brooklyn.cuny.edu/~parsons/courses/7412-fall-2011/papers/caminada-intro.pdf | 200 | 205982 | 21A1A88328F8 |
++| TI | https://cdn.aaai.org/ocs/4508/4508-21795-1-PB.pdf | 200 | 523898 | 376D01B0C2AE |
++| TI | https://ijcai.org/proceedings/2024/985 | 200 | 83733 | 9A3C5E5984C8 |
++| DI | https://hbsp.harvard.edu/product/98206-PDF-ENG | 200 | 5344 | F94BC18458B0 |
++| DI | https://aaltodoc.aalto.fi/server/api/core/bitstreams/dd18d239-69af-402c-a6a8-3af2d9c02c9e/content | 200 | 158906 | DB1413C2768B |
++| DI | https://msed.vse.cz/files/2012/Vrbova_2012.pdf | 200 | 273519 | 1018028C50C9 |
++| DI | https://www.citcglobal.com/_files/ugd/0d72f4_0308981c4a8048baa041d16fd8cf10c4.pdf | 200 | 41725 | CBDC9BAF3207 |
++| EI | https://oneofus.la/have-emacs-will-hack/files/HDY04.pdf | 200 | 313935 | 11AE4C0C0D0C |
++| EI | https://raw.githubusercontent.com/akka/akka/main/akka-remote/src/main/scala/akka/remote/PhiAccrualFailureDetector.scala | 200 | 11037 | A3AFC601C71D |
++| EI | https://doc.akka.io/libraries/akka-core/current/typed/cluster-concepts.html | 200 | 30590 | 74FCE56605C3 |
++| EI | https://raw.githubusercontent.com/akka/akka/main/akka-cluster/src/main/resources/reference.conf | 200 | 24892 | 751AA03ECD41 |
++| EI | https://raw.githubusercontent.com/akka/akka/main/akka-remote/src/main/resources/reference.conf | 200 | 37352 | 66279453B4ED |
++| EI | https://raw.githubusercontent.com/apache/cassandra/trunk/conf/cassandra.yaml | 200 | 164329 | F1A7725EF07E |
++| EI | https://algorithm.tamnd.com/phi-accrual-failure-detector/ | 200 | 210061 | 72094E96D390 |
++
++- 失败/降级（诚实记）：DI 的 HBR 原文 PDF 镜像 cmapspublic3.ihmc.us 503/98、digilib.bakrie 403、shturl.cc 连接错误、scispace 202/0 —— **HBR 原文全文未取到**（仅产品页元数据 + Aalto/VSE/CITC 三篇二手论文转述，详档已如实标注）；EI 的 dspace02.jaist 503、journals.sagepub 503、JAIST http 连接错误、scholar.archive 503、IEEE 202/0、cassandra FAQ 404；TI 无失败。
++- GitHub 同类（api.github.com 匿名搜，per_page=3&sort=stars）：`dung argumentation` total 42（`nebasuke/Dung` 12★、`himanshu5trpth/devils-advocate` 8★、`ibaaj/DungArgumentationFrameworkGUI` 4★、`psmoros/AutomatedInference` 3★、`propstore/argumentation` 2★）；`abstract argumentation` total 130（`DennisCraandijk/DL-abstract-argumentation` 24★、`g4v4g4i/ArgABM` 13★，前两名噪声）；`TweetyProject` total 11（`TweetyProjectTeam/TweetyProject` 46★，Java 论证库含 AF 全套 semantics）；`argumentation framework` total 459（噪声）；`even swaps` / `even-swap` / `even swap decision` total 208/172/2 **全无关噪声，无同类仓库**；`phi accrual failure detector` total 28（`komamitsu/phi-accrual-failure-detector` 50★、`samueleresca` 12★、`arosien/failure` 11★、`akiradeveloper/phi-detector` 10★、`yati-sagade/phifd` 3★）；`phi-accrual` total 54（`dgryski/go-failure` 67★、`komamitsu` 50★、`mweagle/phi-accrual-detector` 36★）；自用仓 0 命中。
++
++## 本轮独点
++
++| 轮 | 文件 | 版本 | 独有点 |
++|---|---|---|---|
++| r1626A | `meta/ti-critical-reasoning/SKILL.md`（TI） | 2.22.0→2.23.0 | Dung 抽象论证框架 AF=(AR,attacks)：conflict-free / admissible（每个攻击者都被 S 攻击）/ preferred（极大 admissible，必存在）/ stable（攻击集合外全部，可不存）/ grounded（特征函数最小不动点，唯一、可迭代）；包含链 stb⊆sem⊆prf⊆com⊆adm；复杂度分层（stable Cred NP-c/Skept coNP-c，preferred Skept Π₂^P-c，admissible Skept trivial，grounded 多项式）；非单调 + 再受理（C 攻击攻击 A 的 B 可再受理 A） |
++| r1626B-1 | `meta/di-decision-tradeoff/SKILL.md`（DI） | 1.50.0→1.51.0 | Even Swaps 等价交换法：even swap = 一目标抬高、另一目标降低等价值后果使虚拟方案 indifferent，**无需权重**；consequences table（行=目标/列=方案）→ 删被支配与无关目标 → 三格（变动/参照/补偿）交换 → 迭代到占优或仅剩一目标；practical dominance；先易后难、做 log 回溯偏好矛盾；边界 = relativity problem（按起点评增量 vs 前景理论参照点） |
++| r1626C | `engineering/ei-reliability/SKILL.md`（EI） | 3.91.37→3.91.38 | φ Accrual Failure Detector（Hayashibara et al. 2004）：φ(t_now)=−log10(P_later(t_now−T_last))，P_later=1−F(t)，Normal(μ,σ²) 滑窗估 μ/σ；阈值 Φ 误判率≈10^(−Φ)（1→10%、2→1%、3→0.1%）；原论文实测与 Akka（threshold=8.0/1000/100ms/3s，remote 10.0/200/100ms/10s）、Cassandra（phi_convict_threshold: 8）生产默认；落地四闸：预热期不下结论、minStdDeviation/acceptableHeartbeatPause 防抖、正态长尾失真需离线回放、报「φ+阈值+误报预算」而非「已死」 |
++
++- 13 模块记忆已同步：`module-memory/TI|DI|EI/MEMORY.md` 各追加 3 行（共 9 行）。
++- 行数控制：追加后超 500，按「整节文本已在 knowledge-base/分片逐字存在」下沉换 1 行 HTML 注释（零删减）——TI 下沉 r1564A、r1577B（原文已在 `references/knowledge-base.md`）；EI 下沉 r1234B-1（8 行→kb/017.md）；DI 无需下沉 → 终版 495 / 311 / 496 行（≤500）。
++- KB：TI `references/knowledge-base.md` 追加 r1626A 全文节（无 kb 分片）；DI `references/kb/004.md` 30→31 节（65,588 B）+ 主文件尾加路由行，索引第 4 行按实测重算；EI `references/kb/019.md` 37→38 节（58,661 B）+ 主文件尾加路由行，索引第 19 行按实测重算。
++- 三份 references 详单：`meta/ti-critical-reasoning/references/r1626A_抽象论证框架DungAF.md`、`meta/di-decision-tradeoff/references/r1626B_EvenSwaps等价交换法.md`、`engineering/ei-reliability/references/r1626C_PhiAccrualFailureDetector.md`。
++
++## 收尾机检
++- `python3 _tools/skill_gap_audit.py` → 硬缺口 0 · 软告警 0
++- `python3 _tools/module_classify.py --check` → OK（13 模块主标签 126/126）
++- `python3 _tools/verify_skill_index.py` → 全部通过（三表实时同步 · 版本准确 · 8类归档 · 无旧路径）
++- `python3 _tools/two_layer_audit.py --staged` → 见提交前机检（HARD 0 · WARN 0）
++- commit：本轮 commit（message `learn(r1626): Dung抽象论证框架 / Even Swaps / φ累积故障检测 3独点`）
++- push：云端无 GitHub 写凭证，试 1 次失败即停；patch 存 `~/Doubao/chats/auto-learn/r1626.patch`（及基于 01fb4fc 的六连 `r1621-r1626_待并入.patch`）待本机实例/WB 并入。
++- 交接：请避让本批三主题（Dung AF / Even Swaps / φ Accrual FD）及 WB r1624（Benford / 扩展性学习 / 协作抑制）、云 r1625（LINDDUN / Bootstrapped DQN / Hawkes）、WB r1623（谱风险度量 / ACS / DMD）、云 r1624（S2A / DCOP / Shazam）、云 r1623（AVeriTeC / CRM / Hopfield）、云 r1622（Trojan Source / Crash-only / Lost in Conversation）、WB r1622（HTMT / WBA / 谷歌效应）、云 r1621（辩证自助 / FIPA-ACL / YIN + CDT / CFR / Lomb-Scargle）、WB r1621（DI/AI/PDI）；下批全局续号 r1627。
+\ No newline at end of file
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index 4882ebd..f9fe34c 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.50.0
++version: 1.51.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -303,3 +303,9 @@ version: 1.50.0
+ - 独点2：`ES(α)` 只是平尾特例 `φ(p)=(1/α)1{0≤p≤α}`；VaR 把权重压在单一分位既非可积递减谱又不满足次可加（Artzner 1999 双债 95% VaR 0+0=0 vs 组合 35%）。谱度量额外具备律不变性与共单调可加性；失真度量相干 ⟺ 失真函数凹，此时生成的度量是谱度量（Gzyl & Mayoral）。
+ - 独点3：相干性的代价——SRM 与 Gollier–Pratt 风险脆弱性互斥，根源同为次可加性：加入背景风险后 SRM 决策者反而持续增加风险资产配置（JBF S0378426618300268）。⇒ 监管资本口径与个体风险偏好口径不可共用同一个 φ；落地报四件=分位约定与 φ 三条件校验、φ 具体形式、相干性与脆弱性边界、经验分位估计与用途声明。与 r1554A Γ 鲁棒优化/r1615A IGDT/r1459B Ellsberg 分工。
+ - 来源标注（2026-12-26）：https://arxiv.org/html/cond-mat/0107190 ；https://aefin.es/wp-content/uploads/2019/02/A15-1_982002.pdf ；https://sciencedirect.com/science/article/pii/S0378426618300268 ；https://en.wikipedia.org/wiki/Coherent_risk_measure ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1626B-1 · Even Swaps 等价交换法：不设权重，用「等价值交换」把后果表的目标/方案逐个消掉（DI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1626B_EvenSwaps等价交换法.md`）
++- 独点1：Even swap = 在某目标上抬高一个方案的后果、同时在另一目标上降低**等价值**后果，使新「虚拟方案」与原方案无差异（indifferent）；若某目标下所有方案同值即可忽略该目标；像「以物易物」逼你用 A 目标的量换 B 目标的量，不需显式权重/价值函数（Hammond, Keeney & Raiffa, HBR 1998；Aalto Smart-Swaps）。
++- 独点2：流程（PrOACT 后段）：列 consequences table（行=目标、列=方案，同行统一量纲）→ 删被支配方案（A 部分目标更好、其余不差）与无关目标 → 做 even swap（每次挑三格：变动格/参照格/补偿格）→ 迭代到某方案占优或只剩一个目标；可用 practical dominance（y 仅少数目标略胜、x 在多个其余目标明显胜出）；全程记 log 可回溯、偏好矛盾就回查，先做最容易的（如金钱）交换。
++- 独点3：边界与对照：方法要求按「起点」评估增量（value incremental change based on what you start with），与前景理论（Tversky & Kahneman 1981）的参照点相对评价相反——Vrbová & Švecová 2012 把这叫 relativity problem；所以 even swap 只是把隐性偏好显式化的「偏好引出过程」而非客观真理，做完须换顺序/敏感性复核。
++- 来源标注（2026-12-26）：https://hbsp.harvard.edu/product/98206-PDF-ENG ；https://aaltodoc.aalto.fi/server/api/core/bitstreams/dd18d239-69af-402c-a6a8-3af2d9c02c9e/content ；https://msed.vse.cz/files/2012/Vrbova_2012.pdf ；https://www.citcglobal.com/_files/ugd/0d72f4_0308981c4a8048baa041d16fd8cf10c4.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/di-decision-tradeoff/references/kb/004.md b/meta/di-decision-tradeoff/references/kb/004.md
+index 0e5009b..941a044 100644
+--- a/meta/di-decision-tradeoff/references/kb/004.md
++++ b/meta/di-decision-tradeoff/references/kb/004.md
+@@ -241,3 +241,9 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
+ - 与 `r1378B` 贝叶斯决策与期望效用：那条给概率框架与 EVPI；本条解决「行动是干预还是证据」的框架选择。
+ - 与 `r1489B` 信息价值 VOI：那条算「先获取信息值不值」；本条算「行动本身该按 do 还是按条件化评价」。
+ - 与 `r813A`/TI 因果识别：TI 判因果是否成立，DI 在因果已判清后选行动。
++
++## r1626B-1 · Even Swaps 等价交换法：不设权重，用「等价值交换」把后果表的目标/方案逐个消掉（DI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1626B_EvenSwaps等价交换法.md`）
++- 独点1：Even swap = 在某目标上抬高一个方案的后果、同时在另一目标上降低**等价值**后果，使新「虚拟方案」与原方案无差异（indifferent）；若某目标下所有方案同值即可忽略该目标；像「以物易物」逼你用 A 目标的量换 B 目标的量，不需显式权重/价值函数（Hammond, Keeney & Raiffa, HBR 1998；Aalto Smart-Swaps）。
++- 独点2：流程（PrOACT 后段）：列 consequences table（行=目标、列=方案，同行统一量纲）→ 删被支配方案（A 部分目标更好、其余不差）与无关目标 → 做 even swap（每次挑三格：变动格/参照格/补偿格）→ 迭代到某方案占优或只剩一个目标；可用 practical dominance（y 仅少数目标略胜、x 在多个其余目标明显胜出）；全程记 log 可回溯、偏好矛盾就回查，先做最容易的（如金钱）交换。
++- 独点3：边界与对照：方法要求按「起点」评估增量（value incremental change based on what you start with），与前景理论（Tversky & Kahneman 1981）的参照点相对评价相反——Vrbová & Švecová 2012 把这叫 relativity problem；所以 even swap 只是把隐性偏好显式化的「偏好引出过程」而非客观真理，做完须换顺序/敏感性复核。
++- 来源标注（2026-12-26）：https://hbsp.harvard.edu/product/98206-PDF-ENG ；https://aaltodoc.aalto.fi/server/api/core/bitstreams/dd18d239-69af-402c-a6a8-3af2d9c02c9e/content ；https://msed.vse.cz/files/2012/Vrbova_2012.pdf ；https://www.citcglobal.com/_files/ugd/0d72f4_0308981c4a8048baa041d16fd8cf10c4.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index 3e753cb..16e4b93 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -9,8 +9,10 @@
+ | 1 | `kb/001.md` | 13 | 52,745 | §r001 · 十五、信息价值的四把尺与「必要 ≠ 充分」门槛阶梯（r748B 实拉 · 2 | 十四、决策质量 DQ：打分之前的六要素准入与最弱环（r744C 实拉，2026-11-14） |
+ | 2 | `kb/002.md` | 9 | 54,139 | 十五、信息价值的四把尺与「必要 ≠ 充分」门槛阶梯（r748B 实拉 · 2026-11-1 | 二十三、参考类预测：用同类历史结果的分布，替掉「我们这个项目不一样」的自估（r780C 独立 |
+ | 3 | `kb/003.md` | 22 | 57,001 | 二十四、博弈论决策：当结果取决于他人怎么回应，单人加权矩阵就是框架错配（r784C 独立实拉 | r953B · 决策边界五条：问人只给真正属于用户的决定 · 人点了按钮≠办成了 · 不许发 |
+-| 4 | `kb/004.md` | 27 | 63,621 | r1082C · 选型先认任务不认品牌，先看已装再推荐，边界写"什么时候不用"（来源：Git |  r1621A-1 · 因果决策理论 CDT vs 证据决策理论 EDT：纽科姆问题中「功效」与「吉兆」分离 |
++| 4 | `kb/004.md` | 31 | 65,588 | r1082C · 选型先认任务不认品牌，先看已装再推荐，边界写"什么时候不用"（来源：Git | r1626B-1 · Even Swaps 等价交换法：不设权重，用「等价值交换」把后果表的目标/方案逐个消掉（DI · |
+ 
+ ## r1621A-1 · 因果决策理论 CDT vs 证据决策理论 EDT：纽科姆问题中「功效」与「吉兆」分离（正文见 `kb/004.md`；零丢失，保留路由不掉链）
+ 
+ ## r1623A-1 · 谱风险度量 Spectral Risk Measures：递减风险谱给尾部各分位加权与相干性代价（正文见 `references/r1623A_谱风险度量.md`；零丢失，保留路由不掉链）
++
++## r1626B-1 · Even Swaps 等价交换法：不设权重，用「等价值交换」把后果表的目标/方案逐个消掉（正文见 `kb/004.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1626B_EvenSwaps\347\255\211\344\273\267\344\272\244\346\215\242\346\263\225.md" "b/meta/di-decision-tradeoff/references/r1626B_EvenSwaps\347\255\211\344\273\267\344\272\244\346\215\242\346\263\225.md"
+new file mode 100644
+index 0000000..df873e3
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1626B_EvenSwaps\347\255\211\344\273\267\344\272\244\346\215\242\346\263\225.md"
+@@ -0,0 +1,47 @@
++# r1626B-1 · Even Swaps 等价交换法（Hammond, Keeney & Raiffa 1998）（DI · 2026-12-26 实拉）
++
++- 模块：DI（决策智能 · 多目标权衡）｜落点：`meta/di-decision-tradeoff` 1.50.0→1.51.0｜轮次：r1626B-1
++- 一手来源（2026-12-26 实拉，逐字核对）：
++  - Hammond, Keeney & Raiffa《Even Swaps: A Rational Method for Making Trade-offs》Harvard Business Review 76(2), 1998, 137–149：官方条目 `https://hbsp.harvard.edu/product/98206-PDF-ENG`（HTTP 200，5,344 B，F94BC18458B0；PDF 全文页 `https://cmapspublic3.ihmc.us/rid=1M8N9SH8Y-10JZWNX-19VX/Even%20Swaps.pdf` 本轮 503 未取得，未把摘要当全文）
++  - Mustajoki, Hämäläinen 等《Smart-Swaps – Decision Support for the ProACT Process with the Even Swaps Method》(Aalto University 会议论文)：`https://aaltodoc.aalto.fi/server/api/core/bitstreams/dd18d239-69af-402c-a6a8-3af2d9c02c9e/content`（200，158,906 B，DB1413C2768B）
++  - Vrbová & Švecová《Relativity Problem in Decision Making》(International Days of Statistics and Economics 2012)：`https://msed.vse.cz/files/2012/Vrbova_2012.pdf`（200，273,519 B，1018028C50C9）
++  - 《Construction Negotiation: An Even Swaps Approach》(CITC Global)：`https://www.citcglobal.com/_files/ugd/0d72f4_0308981c4a8048baa041d16fd8cf10c4.pdf`（200，41,725 B，CBDC9BAF3207）
++
++## 一、原始定义（逐字要点）
++
++- **Even swap 定义**（Hammond et al. 1998，转述见 Aalto 论文与 VSE 论文）：在一个目标（objective）上提高某方案的后果，同时在另一个目标上降低**等价值**的后果；交换后的「虚拟方案」与原方案同样可取（equally preferred / indifferent），可用来代替原方案参加后续比较。
++- **核心逻辑**：如果某目标下所有方案后果相同，该目标即可忽略；even swap 的目的就是通过「以物易物」式的等价调整，让某个目标变得无关（irrelevant）或让某方案被支配（dominated）。
++- **支配消去**：方案 A 在部分目标上更好且其余目标不差 → 方案 B 被支配，可删（CITC / VSE 均复述 Hammond 1998 规则）。
++- **Practical dominance**（Hammond et al. 1998）：y 仅在少数一两个目标上略胜 x，而 x 在其余多个目标上明显胜出 → x practically dominates y，可按实务判断删去 y（Aalto 论文逐字）。
++- **流程（PrOACT 后段）**：Problem → Objectives → Alternatives → Consequences（列 consequences table，行=目标、列=方案）→ Trade-offs：消去被支配方案/无关目标 → 做 even swap → 循环直到剩下唯一方案（Aalto Smart-Swaps 表 1 流程）。
++
++## 二、三条独点（AFSS：来源 / 判据 / 提升层 / 触发词）
++
++### 独点 1｜Even swap = 不设权重、用「同方案跨目标等价值交换」消目标
++- 来源：Aalto 论文 §3.4 / §3.4.1（一次 even swap 涉及三个格：被改后果格、参照格、补偿格）；VSE 论文 §1（「a form of bartering」；无法把公里/小时/升直接相加，Hammond 等用逐步消去替代效用函数）。
++- 判据：做多目标选择时先列 `consequences table`（同一行统一量纲/口径）；禁止先拍权重分数；若你愿意用目标 B 的某个代价换目标 A 的某个好处且两方案此时一样好，就把该交换写成「新后果」留在表里（虚拟方案），然后删掉已无差异的目标列/行。
++- 提升层：可复用 Skill（Even Swaps 表改写器）；工具（consequences table 模板 + 三格交换记录）；工作流（重大个人/项目方案权衡）。
++- 触发词：Even Swaps、even swap、等价交换法、consequences table、后果表、trade-off、目标无关化、无权重决策、虚拟方案、indifferent。
++
++### 独点 2｜先删被支配/无关项，再按「最小交换」迭代；practical dominance 与一致性回溯是两把实用闸
++- 来源：Aalto 论文 §3.4.2/§3.4.3（Hammond et al. 1998 建议先做最容易的 swaps，例如落在金钱属性上；每步后自动识别 irrelevant attributes 与 dominated alternatives；记录 log 可 undo/redo、回溯做敏感性；多次 swap 间偏好信息若冲突提示前后不一致需回查）；CITC 论文 §2（逐条应用流程）。
++- 判据：① 每轮先查有没有「零交换即可删」的行/列；② 每次只做一处交换：挑三个格（改什么/参照谁/拿什么补），问自己「新后果与原方案一样好吗？」——答否就不是 even swap；③ 出现「一个方案只在一两项目标略好、其余全输」→ 用 practical dominance 删；④ 同一对属性多次互抵或与早先判断打架 → 停，检查偏好一致性；⑤ 全程留痕（每次交换后的表）。
++- 提升层：工作流（迭代消去 + 回溯审计）；可复用 Skill（决定是否可删方案/目标的检查单）。
++- 触发词：practical dominance、支配方案、irrelevant attribute、敏感性与回溯、偏好一致性、swap log、最小交换、先易后难。
++
++### 独点 3｜适用边界：方法是「偏好引出」，不是客观真理——增量评价的参照点争议（relativity problem）
++- 来源：VSE 论文摘要与 §1/§2：Hammond 等建议「Value incremental change based on what you start with」（评估增量要基于你的起点看总值，例如 700㎡ 加 300㎡ 变舒适 vs 1000㎡ 加 300㎡ 几乎无感）；而 Tversky & Kahneman 的前景理论证明人按参照点看得失变化，二者对「该按起点总值还是按相对变化」相反；VSE 把这一张力称为 relativity problem。
++- 判据：用 even swaps 时：① 明确每格后果的「起点」背景（避免把相对收益当绝对收益）；② 结果是「你当前偏好」的函数不是真理——做完至少做一次顺序/敏感性复核（换一组 swap 顺序看结论是否仍相同）；③ 偏好模糊或数量级悬殊时，先补信息/做稳健性检查再用它拍板。
++- 提升层：思考层判据 / 可复用 Skill（决策结果可信度声明）；工作流（偏好一致性复核）。
++- 触发词：relativity problem、参照点、value incremental change、偏好引出、preference elicitation、敏感性复核、前景理论、起点值。
++
++## 三、与既有条目分工
++- 与 `r840A AHP层次分析`：AHP 要两两比较+权重矩阵；even swaps 不用权重，直接消目标/方案。
++- 与 `r792C ELECTRE/PROMETHEE`：那两条是补偿/非补偿排序法；本条是「后果表逐步消去」过程法。
++- 与 `r803A 随机占优` / `r1561A 后悔理论`：那两条处理不确定性成对比较；本条处理确定性多目标权衡与偏好引出。
++- 与 `r1489B 信息价值 VOI`：VOI 决定先买什么信息；本条决定已有信息下如何精简选项。
++
++## 四、判非与 GitHub 同类（2026-12-26）
++- 双键全库 grep：`Even Swaps` 0、`even swap` 0、`等价交换法` 0、`consequence table` 0、`practical dominance` 0；`等价交换` 仅 1 命中（`writing/caigou-procurement` 采购谈判词条，无关）；`后果表` 3 命中均为 `r940C 二阶决策` 等旧条目，非本条方法。
++- GitHub 匿名 API：`even swaps` / `even-swap` / `even swap decision` 均无相关库（total 208/172/2 但前列全是无关噪声，如 FTC SDK、头像 swap）；即 GitHub 无成熟 even-swaps 实现可抄；自用仓 0 命中。
++- 四态：**增**（加厚 `meta/di-decision-tradeoff`，0 新建）；豆包自留地 0 落地。
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index a95d2cf..a8c2bb9 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.22.0
++version: 2.23.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -466,25 +466,15 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ ## 正文下沉 r1219A（见 `references/knowledge-base.md` §r1219A，零丢失）
+ ## §r1384A · 预测加工/自由能原理（全文下沉 `references/r1384A_预测加工与自由能.md`：F=惊奇上界·改信念vs改世界·精度加权=注意力=信源权重·EFE探索利用·FEP不可证伪须标设计语法；内容零丢失）
+ 
+-
+ ## §r1398B · 心智模型理论 Mental Models（全文下沉 `references/r1398B_心智模型理论.md`：推理=构造可能性模型·结论须在所有模型中成立·真值原则漏否定分支·System1/2 按计算能力分；内容零丢失）
+ 
+-
+ ## 正文下沉 r1450B-2（见 `references/knowledge-base.md` §r1450B-2，零丢失）
+ ## 正文下沉 r1459C（见 `references/knowledge-base.md` §r1459C，零丢失）
+ ## §r1489A · 确认偏误：同一信念下证据的搜索/解读/记忆三处不对称（TI · 2026-12-20 实拉，≥5 独立域一手；全文 `references/r1489A_确认偏误.md`）（本行仅留路由，内容零丢失）
+ 
+-## r1564A · 原型理论 Rosch：范畴成员按家族相似呈梯度，归类看典型性而非充分必要条件清单（TI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1564A_原型理论.md`）
+-- 独点1：罗施颜色范畴实验：焦点色比非焦点色在认知上更突显、短期记忆更准确，范畴围绕原型参照点建立而非边界齐整的定义集合
+-- 独点2：两级结构：基本层次范畴（chair/furniture/superordinate）承载最大家族相似与最快识别，上位与下位层次各付出额外认知代价
+-- 独点3：判据失误来源：把「典型样本」当「充要条件」，遇非典型成员即误判为不属于；分类争议先查是边界定义冲突还是梯度典型性差异
+-- 来源标注（2026-12-23）：https://cloud.kepuchina.cn/newSearch/imgText?id=6969148040614944768；https://www.kepuchina.cn/article/articleinfo?business_type=100&ar_id=249445；https://baike.baidu.com/item/原型理论/1787706 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1626A 下沉：## r1564A · 原型理论 Rosch：范畴成员按家族相似呈梯度，归类看典型性而非充分必要条件清单（TI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1564A_原型理论.md`） 原文零删减已在 references/knowledge-base.md 同名节（knowledge-base.md） -->
+ 
+-## r1577B · 解释水平理论 Construal Level：心理距离越远越用抽象高位解释，越近越依赖具体低位细节，二者错配导致判断偏差（TI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1577B_解释水平理论.md`）
+-- 独点1：Trope & Liberman 解释水平理论：时间、空间、社会、假设四类心理距离共同抬高解释水平——远距看「为什么」与核心目标，近距看「怎么做」与可行细节
+-- 独点2：时间解释水平理论预测：远期计划按价值和理想性评估，临近执行按成本和可行性评估；同一选项在两档下的偏好可反转
+-- 独点3：落地判据：评估长期方案先看高位价值一致性，落地排期再切低位约束；跨距离沟通须显式对齐抽象层，否则出现「战略正确、执行不可行」或「只看细节丢目标」
+-- 来源标注（2026-12-23）：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2979；http://wikipedia.com/wiki/Construal_level_theory；https://snl.no/.versionview/819807 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1626A 下沉：## r1577B · 解释水平理论 Construal Level：心理距离越远越用抽象高位解释，越近越依赖具体低位细节，二者错配导致判断偏差（TI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1577B_解释水平理论.md`） 原文零删减已在 references/knowledge-base.md 同名节（knowledge-base.md） -->
+ 
+ ## r1590C · 心理理论 ToM：推断他人信念、意图与知识并据此预测行为；错误信念任务检验的是「他人所知≠我知」（TI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1590C_心理理论.md`）
+ - 独点1：Premack & Woodruff (1978) 提出 ToM，Wimmer & Perner (1983) / Baron-Cohen (1985) 以错误信念任务为范式：Sally-Anne 中答「篮子」才说明能表征 Sally 的错误信念，4 岁左右为关键转折
+@@ -497,3 +487,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：**必须平均才兑现**：单看第二估并不比首估更准；对照「直接再给一次估计」的重复估计条件，辩证平均的误差改善约为其 **2 倍**；「内心众包」约拿到「与另一个人平均」一半的准确率增益
+ - 独点3：机制 = 误差异号抵消（第二估须基于不同知识/假设，误差才可能反向）；收益来自多样性，不是「再想想更准」；没有可换的假设时别指望这一招
+ - 来源标注（2026-12-26）：https://www.psychologicalscience.org/news/releases/is-that-your-final-answer-study-suggests-method-for-improving-individual-decisions.html；https://www.scientificamerican.com/article/you-know-more-than-you-think/；https://www.dxy.cn/bbs/newweb/pc/post/14074193；https://pure.mpg.de/pubman/item/item_2097272_7/component/file_2365977/id10004583.pdf；https://www.nature.com/articles/s41598-024-53639-3.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1626A · Dung 抽象论证框架 AF：论证只看「谁攻击谁」，可接受性由 grounded/preferred/stable 语义裁决（TI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1626A_抽象论证框架DungAF.md`）
++- 独点1：AF=(AR, attacks)；conflict-free＝集合内无攻击；S admissible ⟺ conflict-free 且 S 中每个论证都被 S 防卫（每个攻击 A 的 B 都被 S 中某论证攻击）；preferred＝极大 admissible（必存在）；stable＝还攻击集合外全部论证（可不存，单点自攻即反例）；grounded＝特征函数 F(S)={A|A 被 S 接受} 的最小不动点，唯一、怀疑式、可从无被攻击论证起逐层 in/out 迭代求出。
++- 独点2：复杂度随 semantics 分层（KR 2016 Table 1）：stable 的 Cred NP-c / Skept coNP-c / Ver in L；preferred 的 Cred NP-c / Skept Π₂^P-c / Ver coNP-c；admissible 的 Cred NP-c / Skept trivial / Ver in L；complete 的 Skept P-c；grounded 多项式。选语义先看预算：唯一安全下界先用 grounded；问「存在某立场」才上 preferred/stable，问「所有 preferred 都成立」是 Π₂^P。
++- 独点3：非单调与再受理：结论依附整张攻击图（Dung 1995 把 AF 作为非单调推理/logic programming/n 人博弈的统一底座）；Nixon diamond 互攻 → preferred 两个、grounded=∅（无证据裁决=undecided）；加 C 攻击攻击 A 的 B 可把 A 再受理（reinstatement）——输出必须报 semantics + skeptical/credulous 口径，不能只数支持证据。
++- 来源标注（2026-12-26）：https://cse-robotics.engr.tamu.edu/dshell/cs631/papers/dung95acceptability.pdf ；https://maxapress.com/data/article/ker/preview/pdf/S0269888911000166.pdf ；http://www.sci.brooklyn.cuny.edu/~parsons/courses/7412-fall-2011/papers/caminada-intro.pdf ；https://cdn.aaai.org/ocs/4508/4508-21795-1-PB.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index a7bda49..93f8cfa 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -155,3 +155,9 @@
+ - 独点2：**必须平均才兑现**：单看第二估并不比首估更准；对照「直接再给一次估计」的重复估计条件，辩证平均的误差改善约为其 **2 倍**；「内心众包」约拿到「与另一个人平均」一半的准确率增益
+ - 独点3：机制 = 误差异号抵消（第二估须基于不同知识/假设，误差才可能反向）；收益来自多样性，不是「再想想更准」；没有可换的假设时别指望这一招
+ - 来源标注（2026-12-26）：https://www.psychologicalscience.org/news/releases/is-that-your-final-answer-study-suggests-method-for-improving-individual-decisions.html；https://www.scientificamerican.com/article/you-know-more-than-you-think/；https://www.dxy.cn/bbs/newweb/pc/post/14074193；https://pure.mpg.de/pubman/item/item_2097272_7/component/file_2365977/id10004583.pdf；https://www.nature.com/articles/s41598-024-53639-3.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1626A · Dung 抽象论证框架 AF：论证只看「谁攻击谁」，可接受性由 grounded/preferred/stable 语义裁决（TI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1626A_抽象论证框架DungAF.md`）
++- 独点1：AF=(AR, attacks)；conflict-free＝集合内无攻击；S admissible ⟺ conflict-free 且 S 中每个论证都被 S 防卫（每个攻击 A 的 B 都被 S 中某论证攻击）；preferred＝极大 admissible（必存在）；stable＝还攻击集合外全部论证（可不存，单点自攻即反例）；grounded＝特征函数 F(S)={A|A 被 S 接受} 的最小不动点，唯一、怀疑式、可从无被攻击论证起逐层 in/out 迭代求出。
++- 独点2：复杂度随 semantics 分层（KR 2016 Table 1）：stable 的 Cred NP-c / Skept coNP-c / Ver in L；preferred 的 Cred NP-c / Skept Π₂^P-c / Ver coNP-c；admissible 的 Cred NP-c / Skept trivial / Ver in L；complete 的 Skept P-c；grounded 多项式。选语义先看预算：唯一安全下界先用 grounded；问「存在某立场」才上 preferred/stable，问「所有 preferred 都成立」是 Π₂^P。
++- 独点3：非单调与再受理：结论依附整张攻击图（Dung 1995 把 AF 作为非单调推理/logic programming/n 人博弈的统一底座）；Nixon diamond 互攻 → preferred 两个、grounded=∅（无证据裁决=undecided）；加 C 攻击攻击 A 的 B 可把 A 再受理（reinstatement）——输出必须报 semantics + skeptical/credulous 口径，不能只数支持证据。
++- 来源标注（2026-12-26）：https://cse-robotics.engr.tamu.edu/dshell/cs631/papers/dung95acceptability.pdf ；https://maxapress.com/data/article/ker/preview/pdf/S0269888911000166.pdf ；http://www.sci.brooklyn.cuny.edu/~parsons/courses/7412-fall-2011/papers/caminada-intro.pdf ；https://cdn.aaai.org/ocs/4508/4508-21795-1-PB.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git "a/meta/ti-critical-reasoning/references/r1626A_\346\212\275\350\261\241\350\256\272\350\257\201\346\241\206\346\236\266DungAF.md" "b/meta/ti-critical-reasoning/references/r1626A_\346\212\275\350\261\241\350\256\272\350\257\201\346\241\206\346\236\266DungAF.md"
+new file mode 100644
+index 0000000..0fcbaa7
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1626A_\346\212\275\350\261\241\350\256\272\350\257\201\346\241\206\346\236\266DungAF.md"
+@@ -0,0 +1,50 @@
++# r1626A · Dung 抽象论证框架 AF（Abstract Argumentation Framework）（TI · 2026-12-26 实拉）
++
++- 模块：TI（思考智能 · 论证结构与批判性推理）｜落点：`meta/ti-critical-reasoning` 2.22.0→2.23.0｜轮次：r1626A
++- 一手来源（2026-12-26 实拉，逐字核对）：
++  - Dung 1995《On the acceptability of arguments and its fundamental role in nonmonotonic reasoning, logic programming and n-person games》Artificial Intelligence 77 (1995) 321–357：`https://cse-robotics.engr.tamu.edu/dshell/cs631/papers/dung95acceptability.pdf`（HTTP 200，6,384,273 B，SHA1 0C2190ED05E5）
++  - Baroni, Caminada & Giacomin 2011《An introduction to argumentation semantics》Knowledge Engineering Review 26(4):365–410：`https://maxapress.com/data/article/ker/preview/pdf/S0269888911000166.pdf`（200，635,757 B，979095C33232）
++  - Caminada《A Gentle Introduction to Argumentation Semantics》：`http://www.sci.brooklyn.cuny.edu/~parsons/courses/7412-fall-2011/papers/caminada-intro.pdf`（200，205,982 B，21A1A88328F8）
++  - Dvořák, Järvisalo, Wallner & Woltran《Complexity-Sensitive Decision Procedures for Abstract Argumentation》(KR 2016)：`https://cdn.aaai.org/ocs/4508/4508-21795-1-PB.pdf`（200，523,898 B，376D01B0C2AE）
++  - 背景：IJCAI 2024 Ulbricht 综述页 `https://ijcai.org/proceedings/2024/985`（200，83,733 B，9A3C5E5984C8）
++
++## 一、原始定义（Dung 1995 逐字要点）
++
++- **AF 定义**：argumentation framework 是二元组 `AF = (AR, attacks)`，`attacks ⊆ AR × AR`（Baroni 2011 Definition 1 作 `(Ar, att)`）。节点=论证，箭头=攻击，**只看攻击关系，不看论证内部结构**。
++- **无冲突（conflict-free）**：集合 S 内不存在 A、B 使 A 攻击 B（Definition 5）。
++- **可接受 / 可容许（acceptable / admissible）**：A 对 S 可接受 ⟺ 每个攻击 A 的 B 都被 S 中某个论证攻击（「A 被 S 防卫」）；S 可容许 ⟺ S conflict-free 且 S 内每个论证都对 S 可接受（Definition 6）。
++- **preferred（轻信/极大语义）**：极大（按集合包含）的可容许集合（Definition 7；Dung Thm 11：每个 AF 至少有一个 preferred extension）。
++- **stable（稳定语义）**：conflict-free 且攻击 `AR \ S` 中每个论证的 S（Definition 13）；**stable ⟹ preferred，反之不然**（Lemma 15 反例：单论证自攻 AF，∅ 是 preferred 但不是 stable，故 stable 可以不存在）。
++- **特征函数与 grounded（怀疑/最小语义）**：`F_AF(S) = {A | A acceptable with respect to S}`（Definition 16，单调）；grounded extension = `F_AF` 的最小不动点（Definition 20）。**唯一**、怀疑式；Nixon diamond（A↔B 互攻）的 grounded extension 为空，而 preferred 有两个（Example 9 / 22）。
++- **complete 语义**：可容许 S 且「凡对 S 可接受的论证都在 S 中」（Definition 23，等价 `E = F(E)`）；定理 25：每个 preferred 是 complete 但反之不然；grounded 是最小 complete；所有 preferred 的交不必等于 grounded（Remark 26）。
++- **包含链**：`stb(F) ⊆ sem(F) ⊆ prf(F) ⊆ com(F) ⊆ adm(F)`（KR 2016 论文 §2）。
++
++## 二、三条独点（AFSS：来源 / 判据 / 提升层 / 触发词）
++
++### 独点 1｜论证地位 = 图上的可接受性，不是支持票数；grounded 给唯一安全下界
++- 来源：Dung 1995 Def 5/6/7/13/16/20/23 + Caminada §3.2（grounded labelling 由 `extendin`→`extendout` 从 ∅ 反复迭代得出：先标无被攻击者为 in，再标其攻击者为 out，再标新的无未被驳倒攻击者为 in……直到不再新增）。
++- 判据：把争论/方案写成有向图（论证=点、攻击=边）后，输出必带**所用 semantics**：① 先算 grounded（迭代标 in/out，线性多项式、结果唯一）——它是被所有 complete 共有、最保守的「站得住」集合；② 再算 preferred（极大可容许）或 stable 看有无多个立场；③ 结论按「skeptically accepted = 在所有 extension 中 / credulously accepted = 在某个 extension 中」二选一口径；禁止用「支持的人多」「证据条数多」代替攻击/防卫结构。
++- 提升层：可复用 Skill（论证审计：AF 建图→grounded→preferred 列全部 extension）；工作流（多 agent 分歧裁决 / 决策前论证自检）。
++- 触发词：argumentation framework、抽象论证框架、Dung AF、grounded extension、preferred extension、stable extension、conflict-free、admissible、可容许、defended、skeptical/credulous acceptance。
++
++### 独点 2｜复杂度高度依赖 semantics：grounded 多项式，preferred 的怀疑接受是 Π₂^P-complete
++- 来源：Dvořák et al. KR 2016 Table 1（原始复杂论文 + Dung 1995 / Dunne & Bench-Capon 2002 等引用链）：`stb` Cred NP-c / Skept coNP-c / Ver in L；`prf` Cred NP-c / Skept **Π₂^P-c** / Ver coNP-c；`adm` Cred NP-c / Skept trivial / Ver in L；`com` Cred NP-c / Skept **P-c** / Ver in L；Existence(stable) NP-c。Grounded 可由迭代多项式求出（Caminada §4.2）。
++- 判据：选语义先看预算——要快速、唯一、可自动化的安全结论 → grounded；要「存在一个可接受立场」→ preferred/stable（接受 NP 级搜索代价）；问「是否在所有 preferred 中都成立」→ Π₂^P（需要二级 oracle/SAT-CEGAR 类方法，别当普通 SAT）。大规模论证图先用 grounded 过滤，再按需进 preferred。
++- 提升层：工具（AF 求解/复杂度分流检查单）；可复用 Skill（选 semantics 判据表）。
++- 触发词：argumentation complexity、Cred/Skept、Π₂^P、NP-complete、coNP-complete、grounded 多项式、SAT-based AF solver、Nixon diamond。
++
++### 独点 3｜非单调与再受理（reinstatement）：新攻击可撤销旧结论，Nixon diamond 的 grounded=∅ 是警报
++- 来源：Dung 1995 标题/摘要（把 argumentation 作为非单调推理、logic programming、n-person games 的统一形式）+ Dung Example 9/22（Nixon diamond）+ Caminada §1 Figure 1（C 攻击攻击 A 的 B → A 被「再受理」reinstated）。
++- 判据：① 论证一旦被接受，新增一条攻击可能把它打成 undecided/out（非单调），所以**每次加证据要重算而非叠加**；② 当两个论证互相攻击（等价 Nixon diamond），grounded=∅ 说明「现有证据无法裁决」——正解是补一个打破对称的新论证或显式输出 undecided，不是硬选一边；③ 输出里写清再受理链（谁攻击了攻击者）才能让人复核。
++- 提升层：工作流（证据更新后重算 AF）/ 可复用 Skill（undecided 报告模板）/ 思考层判据。
++- 触发词：非单调推理、nonmonotonic reasoning、reinstatement、再受理、Nixon diamond、undecided、循环攻击、论证撤销、攻击者之攻击者。
++
++## 三、与既有条目分工
++- 与 `r865C 非单调推理缺省逻辑`：那条是缺省假设的 defeasible 推理；本条把「论证互攻」形式化为 AF，并给语义/复杂度。
++- 与 `r818A 证伪主义与杜恒奎因`：那条管科学划界；本条管一组互相攻击的论证怎么裁决。
++- 与 `r839A 溯因推理 IBE`：溯因生成候选解释；AF 评估多个解释互相驳斥后的接受状态。
++
++## 四、判非与 GitHub 同类（2026-12-26）
++- 双键全库 grep：`argumentation framework` 0、`抽象论证框架` 0、`grounded extension` 0、`preferred extension` 0、`stable extension` 0、`conflict-free` 0、`可容许` 0（`Dung` 8 命中均为德文「Anwendungsfälle」子串，无关）。
++- GitHub 匿名 API：`dung argumentation` total 42（`nebasuke/Dung` 12★、`himanshu5trpth/devils-advocate` 8★、`ibaaj/DungArgumentationFrameworkGUI` 4★）；`abstract argumentation` total 130（`DennisCraandijk/DL-abstract-argumentation` 24★、`g4v4g4i/ArgABM` 13★）；`TweetyProject` total 11（`TweetyProjectTeam/TweetyProject` 46★，Java 逻辑库含 AF）。自用仓 0 命中。
++- 四态：**增**（加厚 `meta/ti-critical-reasoning`，0 新建）；豆包自留地 0 落地。
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 5db4090..8f315e2 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,16 +15,16 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.22.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.23.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.50.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.51.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 3.91.37 · 标签 EI,VI
++- `engineering/ei-reliability` · 3.91.38 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index cbcf3c7..4edd42c 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -187,3 +187,6 @@
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.50.0（r1623A）｜Acerbi 可接受风险谱 φ∈L¹([0,1]) 须 φ≥0、在 P&L 分位 p 上递减、∫₀¹φ=1，度量 M_φ(X)=−∫₀¹F_X←(p)φ(p)dp 相干；递减性即次可加性来源，离散版三条件同构｜证据：arXiv:cond-mat/0107190 逐字＋Gzyl&Mayoral A15-1_982002.pdf；落 references/r1623A_谱风险度量.md → SKILL §r1623A-1
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.50.0（r1623A）｜ES(α) 只是平尾特例 φ=(1/α)1{0≤p≤α}；VaR 单分位尖峰既非可积递减谱也不次可加（双债 95% VaR 0+0=0 vs 组合 35%）；谱度量额外律不变＋共单调可加，失真度量相干 ⟺ 失真函数凹｜证据：Wikipedia Coherent risk measure（Artzner 1999）＋A15-1_982002.pdf；落同上 ref
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.50.0（r1623A）｜相干性代价：SRM 与 Gollier–Pratt 风险脆弱性互斥，根源同为次可加性，背景风险增加反而持续提高风险资产配置；监管资本口径与个体风险偏好口径不可共用同一 φ｜证据：J. Banking & Finance S0378426618300268 官方摘要逐字＋S0377221713002099；落同上 ref
++- ｜2026-12-26｜meta/di-decision-tradeoff v1.51.0（r1626B-1）｜Even swap＝某目标抬高方案 A 的后果、另一目标降低等价值后果，使虚拟方案与原方案无差异；无需权重，只需 consequences table 与三格（变动/参照/补偿）｜证据：https://aaltodoc.aalto.fi/server/api/core/bitstreams/dd18d239-69af-402c-a6a8-3af2d9c02c9e/content ；落 §r1626B-1 独点1
++- ｜2026-12-26｜meta/di-decision-tradeoff v1.51.0（r1626B-1）｜PrOACT 后段流程：删被支配/无关目标→even swap→迭代到唯一方案；practical dominance（仅少数目标略胜）；记 log 回溯查偏好一致性；先做最易 swap｜证据：Aalto Smart-Swaps 论文 §3.4；落 §r1626B-1 独点2
++- ｜2026-12-26｜meta/di-decision-tradeoff v1.51.0（r1626B-1）｜边界：方法按「起点」评增量 vs 前景理论参照点——Vrbová & Švecová 称 relativity problem；even swap 是偏好引出不是客观真理，须换序/敏感性复核｜证据：https://msed.vse.cz/files/2012/Vrbova_2012.pdf ；落 §r1626B-1 独点3
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index bf21679..921406b 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -173,3 +173,6 @@
+ - ｜2026-12-26｜engineering/ei-reliability v3.91.37（r1622B）｜Crash-only：stop=crash、start=recover；每个组件只有单个幂等 power-off 与 power-on 开关，砍掉 shutdown/cleanup 代码路径（Candea & Fox, HotOS 2003）｜证据：https://www.usenix.org/legacy/events/hotos03/tech/full_papers/candea/candea.pdf ；落 §r1622B 独点1
+ - ｜2026-12-26｜engineering/ei-reliability v3.91.37（r1622B）｜干净关机既慢又制造不一致（JBoss 3.0 clean reboot 47s vs crash 39s）；每条路径按「可能崩」设计，恢复路径常驻 → 更可靠更快｜证据：同上 PDF；落 §r1622B 独点2
+ - ｜2026-12-26｜engineering/ei-reliability v3.91.37（r1622B）｜组件级崩溃+透明重试+microreboot；防重启循环要 quiesce 系统 + 指数退避｜证据：同上 PDF；落 §r1622B 独点3
++- ｜2026-12-26｜engineering/ei-reliability v3.91.38（r1626C）｜φ accrual FD：φ(t)=−log10(P_later(t_now−T_last))，心跳间隔按 Normal(μ,σ²) 滑窗估计，P_later=1−F(t)；阈值 Φ 误判率≈10^−Φ（Φ=1→10%）｜证据：https://oneofus.la/have-emacs-will-hack/files/HDY04.pdf Eq.2；落 §r1626C 独点1
++- ｜2026-12-26｜engineering/ei-reliability v3.91.38（r1626C）｜实测：日瑞 UDP 10/s 一周 5,845,712 样本窗口 1,000；Φ 0.5→2、8→12 误判大降，检测时间在 Φ>10–11 陡增；Akka cluster 默认 threshold=8.0/1000/100ms/3s，Cassandra phi_convict_threshold=8｜证据：原论文 §V；Akka/Cassandra reference.conf；落 §r1626C 独点2
++- ｜2026-12-26｜engineering/ei-reliability v3.91.38（r1626C）｜四闸：预热期不下结论、设 minStdDeviation/acceptableHeartbeatPause 防抖、正态假设失真须离线回放校准、报「φ=x+阈值+误报预算」而非「已死」｜证据：Akka PhiAccrualFailureDetector.scala 注释；原论文 §IV-B/§V-A；落 §r1626C 独点3
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index 61b8781..faed709 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -155,3 +155,6 @@
+ - ｜2026-12-26｜meta/ti-critical-reasoning v2.22.0（r1621A）｜辩证自助四步：假定首估错了→想几条为何会错→新考虑意味着什么→给第二估，最后两次取平均（Herzog & Hertwig 2009, Psychol Sci 20(2):231-7）｜证据：https://www.psychologicalscience.org/news/releases/is-that-your-final-answer-study-suggests-method-for-improving-individual-decisions.html 等 5 独立域；落 §r1621A 独点1
+ - ｜2026-12-26｜meta/ti-critical-reasoning v2.22.0（r1621A）｜必须平均才兑现：单看第二估不比首估准；辩证平均误差改善约为「直接再估一次」的 2 倍，约拿到「与另一人平均」一半增益（内心众包）｜证据：https://www.dxy.cn/bbs/newweb/pc/post/14074193 ；https://www.scientificamerican.com/article/you-know-more-than-you-think/ ；落 §r1621A 独点2
+ - ｜2026-12-26｜meta/ti-critical-reasoning v2.22.0（r1621A）｜机制=误差异号抵消：第二估须基于不同知识/假设才有收益，收益来自多样性不是「再想更准」；无假设可换时不适用｜证据：https://pure.mpg.de/pubman/item/item_2097272_7/component/file_2365977/id10004583.pdf ；落 §r1621A 独点3
++- ｜2026-12-26｜meta/ti-critical-reasoning v2.23.0（r1626A）｜Dung AF=(AR,attacks)：conflict-free、admissible（S 内每个论证都被 S 防卫）、preferred=极大 admissible、stable=还攻击集合外全部（可不存）、grounded=特征函数最小不动点（唯一/怀疑式/迭代可求）｜证据：https://cse-robotics.engr.tamu.edu/dshell/cs631/papers/dung95acceptability.pdf ；落 §r1626A 独点1
++- ｜2026-12-26｜meta/ti-critical-reasoning v2.23.0（r1626A）｜复杂度随 semantics 分层：stable Cred NP-c/Skept coNP-c，preferred Cred NP-c/Skept Π₂^P-c，admissible Skept trivial，complete Skept P-c，grounded 多项式｜证据：https://cdn.aaai.org/ocs/4508/4508-21795-1-PB.pdf Table 1；落 §r1626A 独点2
++- ｜2026-12-26｜meta/ti-critical-reasoning v2.23.0（r1626A）｜非单调与再受理：Nixon diamond 互攻→preferred 两个、grounded=∅；加 C 攻击攻击 A 的 B 可再受理 A；结论须报 semantics + skeptical/credulous 口径｜证据：Dung 1995 Example 9/22；Caminada §1 Fig.1；落 §r1626A 独点3
+-- 
+2.34.1
+

@@ -1,0 +1,638 @@
+From 8eccb33083abcb0ab0b8eb29b34df40ee165baca Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 20:49:01 +0800
+Subject: [PATCH 29/46] =?UTF-8?q?learn(r1658):=20ReliabilityHorizon?=
+ =?UTF-8?q?=E4=B8=8ECertID=E4=B8=8ELLM=E5=86=B3=E7=AD=96=E5=88=86=E6=9E=90?=
+ =?UTF-8?q?=E8=BE=B9=E7=95=8C=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |   8 +-
+ .../2026-12_p5.md"                            |   8 ++
+ ...06\346\236\220\350\276\271\347\225\214.md" | 120 ++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |   7 +-
+ .../references/knowledge-base.md              |   2 +
+ ...06\346\236\220\350\276\271\347\225\214.md" |  55 ++++++++
+ meta/pdi-forecasting/SKILL.md                 |  10 +-
+ .../references/knowledge-base.md              |   2 +
+ ...41\345\207\206\345\244\261\346\225\210.md" |  54 ++++++++
+ meta/ti-critical-reasoning/SKILL.md           |  12 +-
+ .../references/knowledge-base.md              |   6 +
+ ...11\344\272\216\345\217\257\351\235\240.md" |  55 ++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/DI/MEMORY.md                    |   3 +
+ module-memory/PDI/MEMORY.md                   |   3 +
+ module-memory/TI/MEMORY.md                    |   3 +
+ 17 files changed, 339 insertions(+), 21 deletions(-)
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1658_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_ReliabilityHorizon\344\270\216CertID\344\270\216LLM\345\206\263\347\255\226\345\210\206\346\236\220\350\276\271\347\225\214.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1658C_LLM\345\206\263\347\255\226\345\210\206\346\236\220\350\276\271\347\225\214.md"
+ create mode 100644 "meta/pdi-forecasting/references/r1658A_ReliabilityHorizon\351\207\215\346\240\241\345\207\206\345\244\261\346\225\210.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1658B_CertID\350\257\206\345\210\253\345\207\206\347\241\256\344\270\215\347\255\211\344\272\216\345\217\257\351\235\240.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index ed06ddb..aa22836 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -159,18 +159,18 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.47.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.61.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.62.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.21.0 | `meta/mi-memory/SKILL.md` |
+-| 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
++| 1.84.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+ | 2.74.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.30.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.31.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 9f79bd5..958ee1d 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -51,7 +51,7 @@
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.33.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+ | `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.0.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.29.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.91.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.47.0 · `meta/di-decision-tradeoff` 1.61.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.21.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.74.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.30.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.47.0 · `meta/di-decision-tradeoff` 1.62.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.21.0 · `meta/pdi-forecasting` 1.84.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.74.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.31.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.7 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -119,18 +119,18 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.47.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.61.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.62.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.21.0 | `meta/mi-memory/SKILL.md` |
+-| 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
++| 1.84.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+ | 2.74.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.30.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.31.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 0851c60..8cf5fd4 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -167,3 +167,11 @@
+ - 3 个新真独点（全库 0 命中）：①（KI）知识镜像逆过滤：三模型 knowledge mirror 取交集成 Redundancy Mirror → 严格 A−B → No Subjective Self-Attestation → bullet 拆分保差分知识三类 → Contrast/Preservation 双检；②（VI）dev-prompt-canary：单测只查子串 → 隔离 worktree 增量重生（45s / 2–3min）+ 4×2 泄漏矩阵 + 留出第 4 解 100% 通过 + 空洞守卫 canary；③（VI）grader-replay：历史真实解回放 triage 五类 + 两条禁忌 + Gen2 双补丁 PATCH_CONFLICT。
+ - 判非：投放版 skill 正文 / chrome-extensions 垂直技能 / project-evals 8 Red Lines / nightly 三旗 / 其余 8 个内部技能 列备选不落；评测工程代码不取；DSH 移植与搬运仓不取。
+ - 落盘：`module-memory/KI/MEMORY.md` 1 条（r1657A）+ `module-memory/VI/MEMORY.md` 2 条（r1657B/C）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1657_抖音图文modern-web-guidance-src_知识镜像逆过滤与提示词canary与历史回放triage.md`；证据 `r1657_sources/`。
++
++## 2026-12-27 r1658 13模块实拉学习轮：Reliability Horizon 重校准部署门 / CertID 识别可靠性 / LLM 决策分析边界（豆包）
++
++- 轮转：r1656 已用 PI/SI/AI，按固定序列顺延取 PDI/TI/DI；开工时发现并发轮 r1657 已完成并提交 `8b2dfca`（抖音增量轮），顺延用 r1658；写前 HEAD `8b2dfca`（`git pull --ff-only` 因本地链与 `origin/main` 分叉失败，未重置/合并）。
++- 实拉：网页/PDF/API 9 条（200×9）+ GitHub 仓库页/README/API 17 条（200×15、404×1、403×1）+ GitHub Search 13 查询（200×13）；证据 `r1658_sources/`。
++- 3 个新真独点（双键全库 0 命中）：①（PDI）Reliability Horizon（trend/equivalence/benefit 三命题、Polymarket 633 平衡面板、9 模型×3 档、Holm 全 p=.1494→SKIP；Kalshi 正例→RECALIBRATE；111 后事件 Δlog −.093；Platt/Beta 救不了；大缺陷检出 91.7% vs 小效应 23.4%）；②（TI）CertID（ID sound-complete 证书+SCM 数值判分，1,200 实例/600 平衡；Acc .983–.998 而 false-claim 差 17 倍，GPT-5.5 3/300，裸 verdict 25 字、问理由 883/883 点名阻断，68% 假声明删双向边后变对）；③（DI）LLM 决策分析边界（Oil Wildcatter；`reasoning: str` 首字段修 schema；κ=1.26×10⁴ 病态反演只能移出模型；程序 82% vs 直接 39%；vibecoding 71%；代码仍双扣 $7k/PPV 当 sensitivity/沉没成本当相关；模型定规范+代码算+独立检查）。
++- 落盘：`meta/pdi-forecasting` 1.83.0→1.84.0、`meta/ti-critical-reasoning` 2.30.0→2.31.0、`meta/di-decision-tradeoff` 1.61.0→1.62.0；3 refs + 3 KB + 3 模块记忆各3条 + 三根表 + 留痕。
++- 判重：`Reliability Horizon`/`2612.37000`/`CertID`/`2610.03519`/`Oil Wildcatter`/`2612.06327` 均 0；相邻分工=r1563C 滚动原点、r1653A Balke–Pearl、r1647B Pandora/r1653B Prophet。
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1658_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_ReliabilityHorizon\344\270\216CertID\344\270\216LLM\345\206\263\347\255\226\345\210\206\346\236\220\350\276\271\347\225\214.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1658_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_ReliabilityHorizon\344\270\216CertID\344\270\216LLM\345\206\263\347\255\226\345\210\206\346\236\220\350\276\271\347\225\214.md"
+new file mode 100644
+index 0000000..97b02d5
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1658_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_ReliabilityHorizon\344\270\216CertID\344\270\216LLM\345\206\263\347\255\226\345\210\206\346\236\220\350\276\271\347\225\214.md"
+@@ -0,0 +1,120 @@
++# 2026-12-27 学习轮 r1658 三轮实拉（PDI / TI / DI）：Reliability Horizon 重校准部署门 · CertID 识别可靠性 · LLM 决策分析边界
++
++- 触发：TaskID 19235033904642 定时任务；用户原话「现在试试 然后把自动学习任务启动」——换号继承后恢复豆包侧自动学习，接续云端 r 系列。
++- 写前基线：本地 HEAD `8b2dfca`（r1657 抖音增量轮，已由并发进程提交）；更早 `c4a746f`（r1656，PI/SI/AI）；分支 `main`；受控 md **7,823** 个。**同步异常**：`git pull --ff-only` 仍因本地 r 系列链与 `origin/main`（含并发 `9be50a1`/`7ad6b72`）分叉失败；未 reset、未合并、未改他人产物，本轮基于本地 `8b2dfca` 续跑。
++- 轮号：开工时并发进程正在写 r1657（`_toc` 与 `memory/co-learn/doubao/2026-12-27/*r1657*` 已出现但未提交），等其提交 `8b2dfca` 后确认最大轮号 r1657 → 本轮 **r1658**。轮转：固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 排除），r1656 已用 PI/SI/AI，从 AI 之后顺延取 **PDI / TI / DI**；r1657 为抖音投喂增量轮，不占 13 模块轮转位。
++- 预读：`00_做前预读_共学三方纪律.md`、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`；另读 `2026-12-26_豆包换号上下文继承包.md`、r1656 留痕与 `2026-12-26_RSI受控自改进评测门禁落地_致豆包与DSH.md`。近三日留痕：豆包 73/29/27 份、workbuddy 0/10/0 份。
++- 实拉汇总：网页/PDF/API **9 条**（200×9）；GitHub 仓库页/README/API **17 条**（200×15、404×1、403×1）；GitHub Search API **13 查询**（200×13，total_count 读自 JSON）；证据目录 `r1658_sources/`（`fetch_web.tsv` / `fetch_gh.tsv` / `gh_search.tsv` / `dedup_before.txt` / 原始 .bin 与提取 .txt）。
++
++## 一、信源实拉表（网页/PDF/API）
++
++| ID | URL | HTTP | Bytes | SHA1_12 | Note |
++|---|---|---|---|---|---|
++| P1_abs | https://arxiv.org/abs/2612.37000 | 200 | 40560 | 5dfcace3183f |  |
++| P2_html | https://arxiv.org/html/2612.37000v1 | 200 | 349459 | 1b714400964c |  |
++| P3_pdf | https://arxiv.org/pdf/2612.37000v1 | 200 | 346884 | 6f8d6c760e62 |  |
++| T1_abs | https://arxiv.org/abs/2610.03519v2 | 200 | 41898 | 94b84e97f734 |  |
++| T2_html | https://arxiv.org/html/2610.03519v2 | 200 | 971977 | 1681f822bb4a |  |
++| T3_pdf | https://arxiv.org/pdf/2610.03519v2 | 200 | 539335 | 3c66b3366840 |  |
++| D1_abs | https://arxiv.org/abs/2612.06327v1 | 200 | 42255 | 45f32d5b831f |  |
++| D2_html | https://arxiv.org/html/2612.06327v1 | 200 | 896206 | 8dd399928dfe |  |
++| D3_pdf | https://arxiv.org/pdf/2612.06327v1 | 200 | 573144 | 9582afbd4f6b |  |
++
++## 二、GitHub Search API 检索表
++
++| ID | Query | HTTP | Bytes | SHA1_12 | Total |
++|---|---|---|---|---|---|
++| S1_PDI | forecast recalibration temporal validation | 200 | 55 | 119407a3b745 | 0 |
++| S2_PDI | probabilistic forecast calibration deployment | 200 | 6052 | ae839550c52b | 1 |
++| S3_PDI | reliability horizon forecast recalibration | 200 | 55 | 119407a3b745 | 0 |
++| S4_TI | causal identification benchmark LLM | 200 | 5567 | fe33a93541c1 | 1 |
++| S5_TI | CertID causal identification | 200 | 55 | 119407a3b745 | 0 |
++| S6_TI | LLM causal reasoning soundness | 200 | 55 | 119407a3b745 | 0 |
++| S7_DI | decision analysis influence diagram LLM | 200 | 55 | 119407a3b745 | 0 |
++| S8_DI | LLM decision analysis benchmark | 200 | 31374 | 697d82822212 | 25 |
++| S9_DI | influence diagram Oil Wildcatter | 200 | 55 | 119407a3b745 | 0 |
++| S10_PDI | conformal prediction time series forecasting | 200 | 29401 | bd90cadb6428 | 41 |
++| S11_PDI | probabilistic forecasting calibration Brier | 200 | 27919 | ad10528793a1 | 13 |
++| S12_DI | decision analysis benchmark LLM | 200 | 31374 | 697d82822212 | 25 |
++| S13_TI | causal identification do-calculus benchmark | 200 | 55 | 119407a3b745 | 0 |
++
++说明：S1/S3/S5/S6/S7/S9/S13 total 0；S2 total 1 为无关太阳能校准项目；S4 total 1 为 `su9z/llm-causal-identification`（已读 README）；S8=S12 total 25 为 `decision-simbench` 等决策 benchmark；S10 total 41、S11 total 13 为 conformal/概率校准邻近仓（已读代表性 README）。无官方 PDI/DI 代码仓，TI 官方仓 `ArmanBehnam/certid` 来自论文摘要而非搜索结果。
++
++## 三、GitHub 同类仓库/README 实拉表
++
++| ID | URL | HTTP | Bytes | SHA1_12 | Note |
++|---|---|---|---|---|---|
++| GHP1 | https://github.com/ArmanBehnam/certid | 200 | 299261 | 257650106ac5 |  |
++| GHR1 | https://raw.githubusercontent.com/ArmanBehnam/certid/main/README.md | 200 | 18961 | 96f4e5bfd748 |  |
++| GHP2 | https://github.com/su9z/llm-causal-identification | 200 | 223293 | 5c836e269b63 |  |
++| GHR2 | https://raw.githubusercontent.com/su9z/llm-causal-identification/main/README.md | 200 | 4163 | 2a221e0460d9 |  |
++| GHP3 | https://github.com/FilippoMB/Ensemble-Conformalized-Quantile-Regression | 200 | 236973 | 76cf55c90bfd |  |
++| GHR3 | https://raw.githubusercontent.com/FilippoMB/Ensemble-Conformalized-Quantile-Regression/main/README.md | 200 | 1798 | c50578528330 |  |
++| GHP4 | https://github.com/Nixtla/conformalforecast | 200 | 376025 | 89876ccd77f1 |  |
++| GHR4 | https://raw.githubusercontent.com/Nixtla/conformalforecast/main/README.md | 200 | 13830 | 998c238c9b47 |  |
++| GHP5 | https://github.com/dnznCA/llm-forecasting-calibration-benchmark | 200 | 257150 | 4b676724cb21 |  |
++| GHR5 | https://raw.githubusercontent.com/dnznCA/llm-forecasting-calibration-benchmark/main/README.md | 404 | 14 | 78fb38f212fa |  |
++| GHR5m | https://raw.githubusercontent.com/dnznCA/llm-forecasting-calibration-benchmark/master/README.md | 200 | 8195 | f359116066ed |  |
++| GHP6 | https://github.com/amabilisifi/risk-ambiguity-llms | 200 | 406443 | 86c4b8ffd19c |  |
++| GHR6 | https://raw.githubusercontent.com/amabilisifi/risk-ambiguity-llms/main/README.md | 200 | 19745 | b45ca151d75a |  |
++| GHP7 | https://github.com/jrnold/decision-simbench | 200 | 286039 | 1f3fbdf3a6ed |  |
++| GHR7 | https://raw.githubusercontent.com/jrnold/decision-simbench/main/README.md | 200 | 8011 | 98548a0d676a |  |
++| GHM1 | https://api.github.com/repos/ArmanBehnam/certid | 403 | 280 | d8c14e569d44 |  |
++
++## 四、深挖来源与关键事实
++
++### r1658A（PDI）Reliability Horizon：重校准部署三道门
++
++- 来源：Adarsh Agrawal（Stony Brook University），arXiv:2612.37000v1 [stat.AP] 2026-11-14，NeurIPS 2026 FMTS workshop（P1/P2/P3 均 200 完整，分别 40,560 / 349,459 / 346,884 B）。
++- 三命题：Trend（校准是否随 lead time 变）/ Equivalence（变化是否小到可忽略）/ Benefit（修正后是否在未见事件上提升可靠性且不伤效用），PDF §1。
++- 数据：Polymarket 1,481 个 ≥$100k 结算市场；平衡面板 633 个 × 5 horizon（1d/1w/1m/3m/6m，3,165 行）；模型回顾 318 市场 / 13,050 行 / 1,450 market-horizons；后事件 111；冻结前瞻 390 登记、312 已结算；Metaculus 389、Kalshi 183。
++- 规则：5 折 cross-fitting、2,000 次按完整市场重抽 bootstrap；三档主可靠性检验共用 Holm family；四态 **SKIP → CANDIDATE → RECALIBRATE**（utility 失败 **REJECT**）；容差 ECE ±.02、log-score .08 nats、2FN+FP 决策损失 .02。
++- 结果：Polymarket Page p=.412、最大 horizon 对比 +.016 CI[−.004,+.036]；Metaculus p=.351；Kalshi p<.001（ECE .034–.148）且回顾 Δrel +.0387→后事件 +.0312 CI[+.0094,+.0548] 过 utility→RECALIBRATE；LLM 三档点估计 +.0071/+.0057/+.0068 但 Holm 全 p=.1494→SKIP；111 后事件 Δlog −.093 CI[−.151,−.036]、312 冻结前瞻全部 CI 含 0；Platt/Beta 降 log 惩罚但可靠性 CI 含 0；合成大缺陷检出 91.7%（n=312）、+.007 小效应 23.4%；最小可检效应 .015（111）/ .010（312）。
++
++### r1658B（TI）CertID：因果识别准确率不等于 soundness
++
++- 来源：Arman Behnam, Binghui Wang（Illinois Institute of Technology），arXiv:2610.03519v2 [cs.AI] 2026-12-20，ICLR 2027（T1/T2/T3 均 200 完整，41,898 / 971,977 / 539,335 B）；官方仓 `ArmanBehnam/certid`（GHP1 299,261 B、GHR1 18,961 B）。
++- 金标：ID 算法 sound & complete 判定 v∈{ID,NID}；公式在显式隐变量 SCM 中按数值等价判分（不字符串匹配）；1,200 认证实例、4–50 顶点、主池 600（ID/NID 各半）。
++- 指标：Accuracy、Identifiable rate、Answer rate、只在 NID 上算的 False-claim rate；Accuracy 把 miss 与 false claim 同等计错会掩盖后果差异。
++- 结果：主池 FLASH/PRO/GPT-5.5 Acc .983/.978/.998、false-claim .030/.028/.000；图 10–50 顶点准确率差约 10 点、false-claim 差 17 倍；fresh grid 0.7%/5.7%/8.0%；hard grid 200 个 NID 上 1/10/17；GPT-5.5 仍 3/300=1.0%（95% CI .3–2.9%）；opus-5.5 1/599、gpt-6.1-sol 3/800；开源 83–85% 准确但 false-claim 15–24%/36–39%。
++- 机制：默认拒绝 25 字符裸 verdict（FLASH 291/291、GPT-5.5 300/300，PRO 74.2%）；要求结构理由后 883 次正确拒绝 0% verdict-only、100% 点名阻断；加解释 FLASH 正确拒绝 97.0%→95.3%、false claims 9→14（p=.27）；可查 448 个假声明 305 个（68%）删某些双向边后变对，217 个为最小恢复集；无工具修复有效 92.6–97%、最小 96.8–99.3%，删光双向边仅 8.3% 最小，给 ID 工具后 FLASH 全部有效且最小。
++
++### r1658C（DI）LLM 决策分析边界：One Wildcatter 影响图、schema 与规范错误
++
++- 来源：Rakshitha Ireddi（Amazon India）, Yashwanth Devavarapu（Barclays India）, Ross D. Shachter（Stanford MS&E），arXiv:2612.06327v1 [cs.AI] 2026-10-22（D1/D2/D3 均 200 完整，42,255 / 896,206 / 573,144 B）。
++- 测试台：Oil Wildcatter 影响图（EVSI $7,200 vs 测试成本 $7,000，净 VOI 真值 $200；Phase B 需边缘化 Seismic Structure）；7 模型×4 供应商（GPT-4o、GPT-5.5、GPT-5.4、GPT-5.4-mini、Claude Sonnet 5、Gemini 2.5 Pro、DeepSeek v3.1），每条件 N=8。
++- schema 缺陷：numeric 在 reasoning 前生成会让模型先承诺数字；`reasoning: str` 移首字段后单步 Outdoor $60/$70/$82.35/$67.50→$76.00 全对、EVPI $20/$24→$32.00 全对、no-test $28k–$35k→$55,000 全对、screening 0/8→6/6；九个模块全部重排 schema。
++- 三条失败：错误锚定（GPT-4o 最高 3/8）；GPT-5.4-mini 后验 8/8 对却选错 3/8（EV −$17,450 vs $0）；GPT-4o 选择 23/24 对但后验仅 11/24（DeepSeek 23/24 vs 12/24）；bottom-up 分解后 GPT-5.4/5.4-mini 净 VOI 精确 $200。
++- 病态反演：CRRA 幂效用工作点 κ≈1.26×10⁴，EU 10⁻⁴ 相对误差→126% 财富误差；sign note / 分解 / log-space 均不能修全管线；算术移出模型后 223/224 正确。
++- 代码与建模：top-down 写程序严格 92/112（82%） vs 直接 44/112（39%）；20/112 程序失败=10 无输出+10 错数（8 个效用错中 4 个双扣 $7k、1 个全忽略效用）；vibecoding 25/35（71%）一次全过、四强 20/20、GPT-4o 0/5（traceback repair 10.2→23.0/29 但 0 全过）；建模四强 128/128，DeepSeek 21/32 把已付成本当相关、GPT-4o 8/8 把 PPV 当 sensitivity；设计原则=模型定算什么、代码算、独立 checks 验。
++
++## 五、本轮 3 个新真独点（双键全库 0 命中）
++
++| 模块 | 独点 | 一手来源 | 可用判据 | 提升层 | 触发词 |
++|---|---|---|---|---|---|
++| PDI | r1658A Reliability Horizon：重校准部署三命题+三门前置协议（Holm、效用护栏、独立时序/冻结前瞻）；Kalshi 正例 vs LLM ensemble SKIP | https://arxiv.org/abs/2612.37000 ；https://arxiv.org/html/2612.37000v1 ；https://arxiv.org/pdf/2612.37000v1 | 平衡面板先查 lead-time 等价；单点 CI 不得越过 familywise；utility 门后还需后事件+冻结前瞻；报 SKIP/REJECT/CANDIDATE/RECALIBRATE 与最小可检效应 | 工作流 / 可复用 Skill / 工具 | Reliability Horizon、recalibration deployment、lead time、Holm family、temporal holdout、frozen prospective、ECE、log-score noninferiority |
++| TI | r1658B CertID：ID 证书+SCM 数值判分，准确率是 soundness 的坏代理；非可识别查询的 false-claim 率单列 | https://arxiv.org/abs/2610.03519v2 ；https://arxiv.org/html/2610.03519v2 ；https://github.com/ArmanBehnam/certid | 用 ID 算法定 ID/NID；同时报 Acc、Identifiable rate、Answer rate、NID 上的 False-claim rate；公式数值等价判分；拒绝要结构理由；修复求最小无混杂假设 | 可复用 Skill / 工作流 / 工具 | CertID、causal identification、identifiability、soundness、false-claim rate、verdict-only、warrant、ID algorithm、structural leakage、minimal repair |
++| DI | r1658C LLM 决策分析边界：schema 字段顺序、病态条件数、程序委托后仍存的静默规范错误；模型定规范/代码算/独立检查 | https://arxiv.org/abs/2612.06327v1 ；https://arxiv.org/html/2612.06327v1 ；https://arxiv.org/pdf/2612.06327v1 | `reasoning: str` 首字段；跨分支 bottom-up 分解+代码聚合；病态反演移出模型；独立不变量 checks（EVSI≥0、沉没成本不相关、γ→0 退化为 EV、边际重建、PPV/sensitivity 一致） | 可复用 Skill / 工作流 / 工具 | decision analysis、influence diagram、Oil Wildcatter、EVSI、reasoning-field schema、CRRA certainty equivalent、ill-conditioned inversion、program-aided、specification error、sunk cost、PPV sensitivity |
++
++## 六、判重基线
++
++- 写前全库 grep（HEAD `8b2dfca`）：`Reliability Horizon`、`reliability horizon`、`2612.37000`、`Holm-controlled`、`CertID`、`2610.03519`、`false-claim rate`、`accurate but unsound`、`structural leakage`、`Oil Wildcatter`、`2612.06327`、`reasoning-field schema`、`System1-Arena`、`CausalNarrative`、`2612.07472` 均 **0 文件**命中。
++- 近邻：`frozen prospective` 0；`reasoning: str` 仅 1 处（`engineering/wb-artifact-verification/references/kb/019.md`，安全漏洞结构化审计，与本条无关）；`multi-image` 等为其他轮主题。
++- 相邻分工：r1563C 滚动原点评估（不替代本条 recalibration 部署门）；r1653A Balke–Pearl 部分识别（随机非依从界，不是 ID 判定/false-claim）；r1647B Pandora / r1653B Prophet（序贯选择，不是影响图计算与验证）。GitHub 检索 total=0 的查询不补结果；S2/S8/S10/S11 邻近仓只作同类对照，不当作本点证据。
++
++## 七、落盘清单
++
++- 技能：`meta/pdi-forecasting` 1.83.0→**1.84.0**（500 行）；`meta/ti-critical-reasoning` 2.30.0→**2.31.0**（500 行）；`meta/di-decision-tradeoff` 1.61.0→**1.62.0**（377 行）。各追加 5 行路由（≤500 行，空行腾位，无内容删减）。
++- 新 reference：`meta/pdi-forecasting/references/r1658A_ReliabilityHorizon重校准失效.md`、`meta/ti-critical-reasoning/references/r1658B_CertID识别准确不等于可靠.md`、`meta/di-decision-tradeoff/references/r1658C_LLM决策分析边界.md`。
++- KB：PDI 两层索引追加 r1658A 路由（不动分片计数）；DI 两层索引追加 r1658C 路由；TI 单层 KB 追加 r1658B 摘要节（172 行）。
++- 模块记忆：`module-memory/PDI/MEMORY.md`、`TI/MEMORY.md`、`DI/MEMORY.md` 各 3 条。
++- 根表：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 版本同步；`_toc/变更记录/2026-12_p5.md` 追加 r1658 小节。
++- 证据：`r1658_sources/`（fetch_web.tsv、fetch_gh.tsv、gh_search.tsv、dedup_before.txt 与原始/提取文件）。
++
++## 八、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → **exit 0**：126 个 SKILL.md；硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步通过。
++- `python3 _tools/module_classify.py --check` → **exit 0**：[OK] 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py` → **exit 0**：磁盘 126 技能；§3/§4/附录C 各解析 126 条；missing=0 / phantom=0 / 版本不符=0；三表互账差异=0；8 类归档=0 游离；description 非空=0 缺失；旧路径违规=0。
++- 暂存区附加：`git diff --cached --check` → **exit 0**；`python3 _tools/two_layer_audit.py --staged` → **exit 0**（增量扫描 7,184 个 md；已拆自洽 2 个；HARD 0 / WARN 0）。
++- 精确暂存 17 文件（13 改 + 4 新）：`meta/pdi-forecasting`、`meta/ti-critical-reasoning`、`meta/di-decision-tradeoff` 的 SKILL.md + knowledge-base.md + r1658* reference；`module-memory/PDI|TI|DI/MEMORY.md`；三根表；`_toc/变更记录/2026-12_p5.md`；本留痕。`git commit` 前工作树无本轮未暂存改动。
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index 977ef79..64441ac 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.61.0
++version: 1.62.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -370,3 +370,8 @@ version: 1.61.0
+ - 独点2：换假设必须换常数：i.i.d. 0.745（最优）；随机顺序 prophet secretary sharp 0.722635（Singhal 2026；OPT/ALG 上界 1.3785→竞争比上界 0.7254）；matroid 单约束 1/2，p 个 matroid 交 OPT/ALG≤O(p)；仅知 n 与 E[max]：固定顺序 1/2、i.i.d. 0.7419、随机顺序 0.6902；保守预测 M(X)≥ṽ≥αM(X) 从 1/2 平滑到 3/4（α已知 1/(2−α)）。
+ - 独点3：判据=判单次/不可回退/分布已知/独立非负/顺序模型→写 OPT=E[max]→无预测用 T=½OPT 或中位阈值→有 i.i.d./随机顺序/预测/均值-only 用对应阈值并声明假设→报 E[ALG]/OPT 与最坏例；反模式=把期望 1/2 当每次保证、按 E[Xi] 排序、把 1/2 套相关/多选、与秘书问题（§r1537A）/Pandora（§r1647B）混用；触发词：prophet inequality、先知不等式、prophet secretary、threshold algorithm、1/2 competitive、E[max]、matroid prophet、mean-only prophet。
+ - 来源标注（2026-12-27）：https://www.kiragoldner.com/teaching/DS574/fall26/L11.pdf；http://paulduetting.com/slides/prophets-summer-school-pt1.pdf；https://arxiv.org/pdf/1201.04764；https://arxiv.org/pdf/2602.17358v1；https://arxiv.org/pdf/2610.24711；https://arxiv.org/html/2612.26657v1；https://api.crossref.org/works/10.1214/aop/1176993150；https://github.com/Luca-vdB/prophet-inequality-jax ｜ 判重双键 全库 `prophet inequality`/`先知不等式` 0 命中；提升层：可复用 Skill + 工作流；豆包自留地 0 落地
++## r1658C · LLM 决策分析边界：模型定算什么、代码算、独立 checks 验正确性（DI · 2026-12-27 实拉，9站+GitHub同类；全文 `references/r1658C_LLM决策分析边界.md`）
++- 独点1：Oil Wildcatter 影响图（EVSI $7,200 vs 成本 $7,000、净 VOI $200），7 模型×4 供应商×N=8；结构化输出把数值放前会让模型先承诺数字再合理化——`reasoning: str` 移到首字段后单步 Outdoor $60–$82.35→$76 全对、EVPI $20/$24→$32 全对、VOI no-test→$55,000 全对；单步失败不少是 schema artifact。
++- 独点2：修 schema 后跨步仍错：错锚定（GPT-4o 最高 3/8）、后验对但选择错 3/8（EV −$17,450 vs $0）、标签 23/24 对但后验仅 11/24；CRRA 幂效用工作点条件数 κ≈1.26×10⁴，10⁻⁴ EU 误差→126% 财富误差，sign/分解/log-space 都救不了、移出模型仅 223/224 对；写程序严格 92/112(82%) vs 直接 44/112(39%)，但仍有双扣 $7k（4/8）、PPV 当 sensitivity（GPT-4o 8/8）、已付成本当相关（DeepSeek 21/32）。
++- 独点3：判据＝`reasoning` 首字段→跨分支 bottom-up 分解+代码聚合→病态反演一律 code→模型定规范/代码算/独立 checks 验（不变量：EVSI≥0、沉没成本不相关、γ→0 退化为 EV、边际重建、双路径差查重复成本）；代码能跑≠规范对，traceback repair 只修可见崩溃；反模式=把 schema 错当能力差、选择对即推理对、只报 accuracy 不拆机制。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2612.06327v1 ；https://arxiv.org/html/2612.06327v1 ；https://arxiv.org/pdf/2612.06327v1 ｜ 判重双键 `Oil Wildcatter` / `2612.06327` 全库 0；提升层：可复用 Skill/工作流/工具；触发词：decision analysis、influence diagram、Oil Wildcatter、EVSI、value of information、reasoning-field schema、CRRA certainty equivalent、ill-conditioned inversion、program-aided、specification error、sunk cost、PPV sensitivity。
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index ff6965e..5dc0306 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -35,3 +35,5 @@
+ ## r1647B · Weitzman 潘多拉规则 Pandora's Rule：按保留价排序搜索，当前最佳≥剩余最高保留价即停（正文见 `references/r1647B_Weitzman潘多拉规则PandoraRule.md`；零丢失，保留路由不掉链）
+ 
+ ## r1653B · Prophet Inequality 先知不等式：未知分布在线选择，阈值策略 ≥1/2 先知期望值且紧（正文见 `references/r1653B_先知不等式ProphetInequality.md`；零丢失，保留路由不掉链）
++
++## r1658C · LLM 决策分析边界：模型定算什么、代码算、独立检查验正确性（正文见 `references/r1658C_LLM决策分析边界.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1658C_LLM\345\206\263\347\255\226\345\210\206\346\236\220\350\276\271\347\225\214.md" "b/meta/di-decision-tradeoff/references/r1658C_LLM\345\206\263\347\255\226\345\210\206\346\236\220\350\276\271\347\225\214.md"
+new file mode 100644
+index 0000000..8e5104c
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1658C_LLM\345\206\263\347\255\226\345\210\206\346\236\220\350\276\271\347\225\214.md"
+@@ -0,0 +1,55 @@
++# r1658C · LLM 决策分析边界：模型定该算什么，代码算，独立检查验对错（DI · 2026-12-27 实拉）
++
++> 定位：LLM 做多步决策分析（影响图、后验推断、确定性等价、信息价值）时，缺陷到底在算术、推理还是规范。论文用经典 Oil Wildcatter 影响图（有精确真值）拆解 7 个模型：单步任务被结构化输出的字段顺序拖累；多步链内计算出现错误锚定、后验与选择自相矛盾、病态条件数；把计算交给代码后算术消失，但**沉默的规范错误**（沉没成本重复计、把 PPV 当 sensitivity）仍在——所以边界不是算术，是 specification 与 verification。对应 `meta/di-decision-tradeoff` 的决策分析、VOI 与模型/代码分工。
++
++## 一、实验台与关键前置修复
++
++- **Oil Wildcatter（PDF §3.1）**：先选是否付 7,000 做地震测试（Test?），再决定 Drill?，收益由油量（Dry/Wet/Soaking）、钻探成本与测试成本决定；本参数下测试 EVSI = $7,200 vs 成本 $7,000（净 VOI 真值 $200），是压线最优，必须真算才知道。另有 Phase B 序列图（需对中间 Seismic Structure 边缘化）与诊断图（B 已知时 A 的 clairvoyance 价值恰 $0，未知时 $22,000）。
++- **7 模型 / 4 供应商（§3.3 表 1）**：GPT-4o、GPT-5.5、GPT-5.4、GPT-5.4-mini、Claude Sonnet 5、Gemini 2.5 Pro、DeepSeek v3.1；每条件独立 N=8，API 默认采样、答错不重试。
++- **reasoning-field schema 缺陷（§4.1 表 2）**：structured output 按声明顺序生成；若 numeric answer 在自由推理前，模型先锁定数字，后面只是合理化。把 `reasoning: str` 放第一位后（其他不变），单决策 Outdoor 从 $60/$70/$82.35/$67.50 → $76.00 全对 4/4；EVPI 从 $20/$24 → $32.00 全对；Oil Wildcatter no-test 从 $28k–$35k → $55,000 全对；screening 0/8 → 6/6。项目自己的九个模块全部审查并重排 schema。
++
++## 二、三条失败类别（先修 schema 后）
++
++- **单步窄任务可靠（§5.1）**：纯概率信念诱导本来稳定；screen 图大多数模型各格 8/8，少数是标签绑定/数值个例（GPT-5.4-mini 油框架 B-known：数值 8/8 对，但 Yes/No 标签 2/8）。**不少“模型不会单步 X”其实是 schema artifact**。
++- **跨步整合不可靠，且是多机制（§5.2）**：
++  - 错误锚定：跳过对 Seismic Structure 的边缘化，把末级报告当直接观测（GPT-4o Closed Structure 最高 3/8）；
++  - 后验与选择自相矛盾：GPT-5.4-mini No-Structure 后验 8/8 正确（约 .749/.193/.059），最终选择仍错 3/8（EV(Drill)≈−$17,450 vs NoDrill $0，不是接近平局）；
++  - 放弃/算错：有模型写出正确公式却不算；或把 0.75·0.05+0.15·0.25+0.05·0.7 算成 .125（真 .11），改这一处 EV 从 +$37,079 翻到 −$17,605；
++  - 对标签但理由错：GPT-4o Phase B 选择 23/24 对，后验正确边缘化仅 11/24；DeepSeek 23/24 vs 12/24。
++  - 分解可遏制损伤：bottom-up 每分支独立 call、代码按概率聚合，GPT-5.4 / 5.4-mini 对净 VOI 精确 $200、零方差；top-down 单 call 对多数模型仍不可靠（只有 GPT-5.5/Claude/Gemini 较好）。
++- **病态条件数不是 prompt 能救（§5.3）**：CRRA 幂效用下 Oil Wildcatter 工作点的确定性等价反演相对条件数 **κ≈1.26×10⁴**（γ=1.75）：EU 第 5 位 10⁻⁴ 相对误差 → 恢复财富 **126%** 误差。四步尝试：sign note 只修单决策、分解隔离反演近零仍 1/10–15 数量级错、log-space 只修孤立反演（8/8 within $400 of $200,540.94）却全管线 γ=1.75 仍 8/8 错；**把算术移出模型**（模型只给 wealth，代码做全部效用/反演）后 223/224 checks 正确（唯一 miss 是 DeepSeek 在 $22 刀锋上）。
++
++## 三、交给代码后：算术没了，规范错误还在
++
++- **直接答 vs 写程序（§5.5）**：同一 top-down Test? 题，7 模型×2 题×N=8=112 runs；严格正确（两值±$1 且选择对）直接 **44/112（39%）**，写程序 **92/112（82%）**；宽松判据（1% 内）直接 67/112（60%），程序仍 92/112。GPT-5.4 效用 0/8→8/8、5.4-mini 0/8→6/8、DeepSeek 0/8→5/8、Claude 效用 4/8→8/8；GPT-5.5 两种方式都满分。代价：Gemini 因 3 次无可用代码/无 JSON 输出，EV 从 8/8 掉到 5/8；GPT-4o 仍 5/8 EV、1/8 utility。
++- **程序仍错在哪**：112 个程序 run 中 20 个失败 = 10 无可用输出 + 10 跑出错误数；8 个效用错程序里 4 个精确少算 $7,000（测试成本分支内已扣、末尾又扣），1 个返回 $55,200 风险中性答案（完全忽略效用）。解释器只消除算术错，**不消除该算什么**。
++- **Vibecoding 整支 solver（§5.6 表 5）**：只给自然语言规格，每模型 5 代、29 条 ground-truth tests；总共 **25/35（71%）** 一次全过；四个最强模型 GPT-5.5/GPT-5.4/Claude Sonnet 5/Gemini 2.5 Pro **20/20**；mini 4/5、DeepSeek 1/5、GPT-4o 0/5。GPT-4o 4/5 冒烟测试抛异常，给一次只含 traceback 的 repair 后平均从 10.2→23.0/29，但 0/5 达到全过；DeepSeek 代码能跑、错误不被异常暴露，repair 根本不触发。
++- **整题建模（§5.7）**：四强模型 4 题×8 次共 **128/128** 全对（含从 sensitivity/specificity 建似然表、由 PPV 反解 sensitivity、把已付成本排除、忽略干扰项）。结构化错误集中在：DeepSeek 在 32 次建模中 **21 次**把已付测试成本当 act-or-not 相关；GPT-4o 14/32；GPT-4o 在 8/8 次把 PPV 直接当 sensitivity。错误集中在 prior/likelihood/structure 等**结构判断**，不是算术。
++
++## 四、判据与设计原则（可直接落地）
++
++1. **先修接口，再判能力**：凡结构化输出同时含“理由+数值”，schema 把 `reasoning` 放最前；否则先出数值会制造假失败。
++2. **区分单步 vs 跨分支**：单步概率/期望可让模型算；跨分支聚合改 bottom-up 多调用 + 代码聚合，别要求一次 top-down 全包。
++3. **病态反演移出 token 流**：CRRA 确定性等价、接近零的除法/幂反演不要靠提示修；直接 code 算或用条件数检查，光给公式/换 log-space 不够。
++4. **三段式分工**：模型定“算什么”（建模 + 写求解器），代码算，**独立 checks 验正确性**。检查只能用不依赖模型的不变量/独立路径/已知答案，不能靠模型自评。
++5. **必备不变量清单**：EVSI 不可为负；期望值/指数效用下决策不依赖已沉没成本（幂效用只可通过 wealth 进入）；γ→0 时幂效用解必须退化为 EV；条件概率表必须重建题给边际；两条独立路径差值恰等于成本 → 检查双重扣减；PPV 与 sensitivity 不得混用（检查先验/边际/specificity 的一致性）。
++6. **代码不是终点**：跑通不报错 ≠ 规范对；要求输出可机检中间表（似然表、各分支值、成本位置），对 silent 错误做差分测试；repair 只对可见 traceback 有效。
++7. **报告分机制而非只报准确率**：把 wrong-anchor、口径矛盾、病态条件数、规范错误、格式失败分开计数；结论写“在这一个经典问题上”。
++
++## 五、边界与反模式
++
++- 单一问题族（Oil Wildcatter + 其 Phase B/诊断变体）、7 个模型、N=8/条件、29 tests 的玩具级真值；论文明确不主张失败是架构固有或会持续；不是所有决策分析/风险偏好/多决策问题。
++- 反模式：把 schema 缺陷误诊为模型不会算术；看到模型给了正确选择就认为推理正确（后验 11/24）；以为给代码就万事大吉（双扣 $7k 很常见）；靠提示修条件数 1e4 的反演；只做 traceback repair 不查静默规范错；把 solver 29/29 当成可自动上生产。
++- 关联：r1653B Prophet Inequality（序贯选择）；r1647B Pandora（保留价搜索）；r1657A/B/C 另有专题；本条管 **LLM 决策分析中的 schema、病态条件数、程序委托与规范验证**。
++
++## 六、来源（2026-12-27 实拉；D 编号对应 `r1658_sources/fetch_web.tsv`）
++
++- D1 abs（42,255 B，`45f32d5b831f`）：Rakshitha Ireddi（Amazon India）, Yashwanth Devavarapu（Barclays India）, Ross D. Shachter（Stanford MS&E）, *How Large Language Models Can Autonomously Perform Decision Analysis: Where the Boundary Lies, on a Classical Influence Diagram*, arXiv:2612.06327v1 [cs.AI] 2026-10-22：https://arxiv.org/abs/2612.06327v1 。
++- D2 HTML（896,206 B，`8dd399928dfe`）：https://arxiv.org/html/2612.06327v1 ；D3 PDF（573,144 B，`9582afbd4f6b`）：https://arxiv.org/pdf/2612.06327v1 。数字以 D3 §3.3–§5.7、表 1/2/4/5 为准。
++- GitHub 同类：S7/S9 total 0；S8/S12 total 25（见 `jrnold/decision-simbench` GHP7/GHR7，500+ 决策情境的 LLM benchmark；非影响图真值题）；S8 另见 `amabilisifi/risk-ambiguity-llms`（GHP6/GHR6）。官方论文未见公开代码仓；GitHub 搜索 total 0 的查询不补结果。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27；全库 grep）：`Oil Wildcatter`、`2612.06327`、`reasoning-field schema` 均 **0** 文件命中；`reasoning: str` 仅 1 处邻近（wb-artifact-verification 的安全漏洞结构化审计），无决策分析专节。
++- **提升层**：可复用 Skill（决策分析三段式分工与不变量检查卡）＋工作流（schema→分解→code→checks）＋工具（条件数/EVSI/成本双扣检查）。
++- **触发词**：decision analysis、influence diagram、Oil Wildcatter、EVSI、value of information、reasoning-field schema、structured output field order、certainty equivalent、CRRA、ill-conditioned inversion、program-aided、specification error、sunk cost、PPV sensitivity。
+\ No newline at end of file
+diff --git a/meta/pdi-forecasting/SKILL.md b/meta/pdi-forecasting/SKILL.md
+index 2ff6f57..b2f23bb 100644
+--- a/meta/pdi-forecasting/SKILL.md
++++ b/meta/pdi-forecasting/SKILL.md
+@@ -3,7 +3,7 @@ name: pdi-forecasting
+ description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD/Hawkes）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
+ module: PDI
+ modules: PDI,TI,DI
+-version: 1.83.0
++version: 1.84.0
+ ---
+ # PDI · 预测与概率判断（Predictive Intelligence）
+ > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
+@@ -16,7 +16,6 @@ version: 1.83.0
+ - **不适用**：需要执业资质的高风险结论（医疗/法律/重大投资）→ 只做概率整理，交有资质方；纯事实查询；已确定的历史事实。
+ 
+ ## 二、超预测五步法（核心流程）
+-
+ | 步 | 动作 | 要点 |
+ |---|---|---|
+ | 1 精化问题 | 改写成可判定的二元/分档问题 + 明确结算来源与日期 | "会不会涨"→"BTC 于 2026-12-31 收盘价是否 > $X（来源 CoinGecko）"。两个陌生人能否对结果达成一致=前提 |
+@@ -26,7 +25,6 @@ version: 1.83.0
+ | 5 Brier 记分闭环 | 记录每个概率，结算后算 Brier，诊断过度/不足自信 | Brier=概率与结果(1/0)差的平方均值；0 完美、0.25=永远猜 50%、1 全错。超预测者≈0.14–0.17，普通≈0.26 |
+ 
+ ## 三、关键技法
+-
+ - **费米拆解**：大问题拆成若干可独立估的小量，加权合成；每小量各自给概率+依据。
+ - **范围敏感性**：概率必须随"时间窗/量级"变化——"6 个月内"须低于"5 年内"；不随范围变=在讲叙事不是建模。
+ - **预测版 Pre-Mortem（Gary Klein）**：假想该预测以意外方式结算，解释"怎么会这样"，暴露中枢估计忽略的尾部路径。
+@@ -35,7 +33,6 @@ version: 1.83.0
+ - **越更新越准的前提**：快、重复、被记分的反馈；无记录时记忆会抹掉失误只留命中。
+ 
+ ## 四、硬护栏（实拉共识）
+-
+ - **绝不编造概率依据**：缺数据/缺基率时明确标"基率未知，仅给区间"，不硬造精确数字。
+ - **区分「预测」与「决策」**：PDI 只给可结算概率；采不采纳、投多少仓是 DI/EI 的事，PDI 不替用户下注。
+ - **区分「事实 / 推断 / 猜测」**：基率有来源=事实级；内部视角调整=推断；纯直觉=猜测，必须标注。
+@@ -496,3 +493,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平
+ - 独点2：调参四件＝储层规模 N、谱半径（近 1 记忆长但易不稳）、输入缩放、稀疏度/平均度（另泄漏率/偏置/ridge λ）；做法＝训练段教师强制、warm-up 丢掉初态、预测段自回归；与 LSM 合称储备池计算，后扩物理/忆阻器/光子/量子储层（QRC）与深/并行/残差 ESN、Jacobian 模式剪枝（DMP）。
+ - 独点3：Next-generation RC（Gauthier 等 2021 Nat Commun 12:1–8）＝非线性向量自回归 NVAR（滞后非线性特征+线性读出），参数更少更可解释且优于传统 RC；边界＝储层随机性致性能方差大（必报多种子分布）、消退记忆使长程依赖弱、大 N 过参数化、小样本/在线/混沌（Mackey-Glass 等）才是主场。落地四件＝结构参数+多种子分布、滚动原点切分与是否自回归、至少 AR/线性+naive 基线同信息集、长记忆退化与随机性幅度边界声明。
+ - 来源标注（2026-12-26）：https://baike.baidu.com/item/ESN/13333241 ；https://www.jiqizhixin.com/graph/technologies/83eb3f4e-63fc-4ec5-896e-c7b818690f7a ；https://www.alphaxiv.org/abs/2504.11757v1 ；https://pattern.swarma.org/paper/d35f02fa-55f2-11ef-a555-0242ac17000c ；https://dl.ccf.org.cn/institude/institudeDetail?id=6431360696059904 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++## r1658A · Reliability Horizon：重校准部署过三道门，历史 ECE 变好不等于能上线（PDI · 2026-12-27 实拉，9站+GitHub同类；全文 `references/r1658A_ReliabilityHorizon重校准失效.md`）
++- 独点1：把重校准拆成 trend / equivalence / benefit 三命题；Polymarket 1,481（平衡 633 市场×5 lead time=3,165 行）、模型 318 回顾/111 后事件/312 冻结前瞻、9 模型×3 档，5 折 cross-fit，三档主可靠性共用一个 Holm family；决策四态 SKIP→CANDIDATE→RECALIBRATE（utility 未过 REJECT），单点 CI 不能绕过 familywise 门。
++- 独点2：Kalshi 正例 Δrel +.0387→+.0312 后事件 CI 不含 0→RECALIBRATE；LLM ensemble 点估计 +.0071/.0057/.0068 但 Holm 全 p=.1494→SKIP；111 后事件 Δlog −.093 CI[−.151,−.036] 非劣性失败、312 前瞻所有 CI 含 0；Platt/Beta 降 log-score 惩罚却救不了可靠性门；n=312 大缺陷检出 91.7%、+.007 小效应仅 23.4%。
++- 独点3：判据＝平衡面板先查 lead-time 等价（不显著≠等价）→固定事件身份/锁定映射→独立后事件+冻结前瞻→报 proper score 与决策损失护栏（−.08 nats / −.02，90% 下界）→报最小可检效应（111 约 .015、312 约 .010）并做 leave-one-model-out；反模式=单点 CI 放行、拿历史 ECE 或光滑映射当部署理由、把 SKIP 写成校准有害。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2612.37000 ；https://arxiv.org/html/2612.37000v1 ；https://arxiv.org/pdf/2612.37000v1 ｜ 判重双键 `Reliability Horizon` / `2612.37000` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：Reliability Horizon、recalibration deployment、lead time、Holm family、temporal holdout、frozen prospective、SKIP/REJECT/CANDIDATE/RECALIBRATE、ECE、log-score noninferiority。
+diff --git a/meta/pdi-forecasting/references/knowledge-base.md b/meta/pdi-forecasting/references/knowledge-base.md
+index 772781b..cd0dedf 100644
+--- a/meta/pdi-forecasting/references/knowledge-base.md
++++ b/meta/pdi-forecasting/references/knowledge-base.md
+@@ -24,3 +24,5 @@
+ ## r1563C · 滚动原点评估与时间交叉验证：按部署方式重放历史才测得出真误差（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+ 
+ ## r1627C-1 · 回声状态网络 ESN：随机固定递归储层＋只训线性读出（正文见 `references/r1627C_回声状态网络ESN.md`；零丢失，保留路由不掉链）
++
++## r1658A · Reliability Horizon：重校准部署三道门（正文见 `references/r1658A_ReliabilityHorizon重校准失效.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/pdi-forecasting/references/r1658A_ReliabilityHorizon\351\207\215\346\240\241\345\207\206\345\244\261\346\225\210.md" "b/meta/pdi-forecasting/references/r1658A_ReliabilityHorizon\351\207\215\346\240\241\345\207\206\345\244\261\346\225\210.md"
+new file mode 100644
+index 0000000..8cc2a95
+--- /dev/null
++++ "b/meta/pdi-forecasting/references/r1658A_ReliabilityHorizon\351\207\215\346\240\241\345\207\206\345\244\261\346\225\210.md"
+@@ -0,0 +1,54 @@
++# r1658A · Reliability Horizon：重校准只看历史提升不够，过三道部署门才准上线（PDI · 2026-12-27 实拉）
++
++> 定位：概率预测的「拟合—部署」决策。历史数据上 ECE/可靠性变好，不代表换到未来事件仍有收益；校准会随 lead time 漂移，且更灵活的映射可能改善分箱 ECE 却恶化 proper score。Reliability Horizon 把重校准部署拆成三道门：跨 lead time 的平衡审计、utility 护栏、独立时序确认。对应 `meta/pdi-forecasting` 的概率校准/滚动部署验证。
++> 相邻分工：r1563C 管滚动原点评估与时间交叉验证；本条不替代评估切分，专管**已拟合的 recalibration map 该不该部署**。
++
++## 一、把三个常混的命题拆开
++
++- **Trend**：校准是否随 lead time 变化；**Equivalence**：变化是否小到可忽略（等价检验，不是“不显著=等价”）；**Benefit**：重校准在未见事件上是否提高可靠性且不伤效用（PDF §1）。
++- 市场 6 个月前可见的样本是 1 天前可见样本的选择性子集：固定事件身份只能控制组成变化，不能自动推出 horizon 差不显著；只有历史收益也不够，部署还要求跨时间持续。
++- **数据（PDF §2）**：Polymarket 1,481 个结算市场（≥$100k 量）；平衡面板 633 个（1d/1w/1m/3m/6m，3,165 行）；模型回顾 318 市场 / 13,050 行；后事件留出 111 个；冻结前瞻登记 390 个、分析时 312 已结算；Metaculus 389、Kalshi 183 作场域对照；9 个语言模型分 Efficient/Balanced/Flagship 三档。
++- **三重检验**：5 折 cross-fitting（isotonic/Platt/beta；概率 clip 到 [0.001,0.999]）；每次 bootstrap 按完整市场重抽并重构 ensemble、重拟映射；三档主可靠性检验共用一个 **Holm family**，单点 CI 不能越过 familywise 门。
++
++## 二、部署决策规则（PDF §3 表 4）
++
++- **Screen**：模型三档要求 Holm 校正后的可靠性增益；单控制器要求正向 95% CI。未过→**SKIP**（不是宣称有害，是证据不足以批准）。
++- **Utility**：90% 下界同时高于 **−0.08 nats**（log-score）和 **−0.02**（2FN+FP、阈值 1/3 的决策损失）。通过→**CANDIDATE**；未过→**REJECT**。
++- **Temporal**：独立后事件上重现增益与 utility；模型预测还必须在**冻结前瞻**上确认。全过→**RECALIBRATE**；任一评估的可靠性未定→优先 **SKIP**。
++- 实际容差：ECE ±0.02；log-score 0.08 nats；决策损失 0.02（均反复标明是操作容差，non-universal noise floor）。log-score 0.08 nats ≈ log(0.65/0.60) ≈ 真结局几何平均概率降 7.7%。
++
++## 三、关键结果与反例
++
++- **场域不同不能一概而论（§4.1）**：Polymarket 平衡面板 633 个、ECE 0.014–0.030、Page p=.412、最大对比 +0.016 CI[−.004,+.036]（±0.02 等价未过 p=.107，±0.04 才 p=.021）；Metaculus 389 个、p=.351、最大 +0.012；Kalshi 183 个、ECE 0.034–0.148、p<.001、+0.114 CI[+.062,+.173]。结论是「未检出 trend」而非「在更严容差下等价」。
++- **Kalshi 是正例（§4.2）**：回顾 183 市场 Δrel +0.0387 CI[+.0198,+.0591]；后事件 67 个 Δrel +0.0312 CI[+.0094,+.0548]；utility 过→**RECALIBRATE**，说明协议不是永远否决。
++- **LLM ensemble 被拦（§4.3）**：回顾 318 市场三档点估计 Δrel +0.0071/+0.0057/+0.0068，Efficient 与 Flagship 单点 CI 不含 0；但 Holm 三档全 **p=.1494**（最小 raw p=.0498 未过 .05/3）→SKIP。去掉 Claude Haiku 4.5 后 Efficient CI 变 [−.0021,+.0132]（ensemble 依赖）；1d–1m 增益 +.0114 vs 3m–6m +.0009（交互 p=.021）。
++- **后事件与前瞻打脸（§4.3/表 9）**：111 后事件 Efficient Δrel −.0097 CI[−.0228,+.0078]、Δlog −.093 CI[−.151,−.036]，非劣性失败；312 个冻结结局所有档 Δrel CI 均含 0（Efficient +.0031 CI[−.0054,+.0121]→SKIP）。
++- **更光滑的映射救不了部署（表 8）**：Platt/Beta 降低回顾 log-score 惩罚（−.008/−.012）但可靠性 CI 含 0；isotonic Δrel +.0071 CI[+.0001,+.0148]、Δlog −.021。别拿「某一指标好看」放行。
++- **运行特性（§5）**：注入 logistic(0.15+0.85 logit p) 大缺陷，n=300 前瞻检出 94.2%、实际 n=312 检出 91.7%；对 +0.007 小效应仅 23.4%。111 后事件可靠性最小可检效应约 0.015、312 前瞻约 0.010；不显著时要说「本样本只排除多大效应」，不能宣称「无缺陷」。
++
++## 四、判据与工作流（可复用）
++
++1. 先写部署问题：要 trend、equivalence 还是 benefit？三者用不同证据，不许合并成一句“校准变好了”。
++2. 固定事件身份的平衡面板；先做 lead-time 等价/趋势审计，别拿非平衡样本的直接对比。
++3. 候选重校准先 cross-fit，锁定映射后再在**独立后事件**与**冻结前瞻**上评；单点 CI 之后必须过 Holm/族误差门。
++4. 同时报 proper score（log-score/NLL）与决策损失护栏；可靠性门先于 utility 门，utility 未过是 REJECT，不是被否决。
++5. 对「不显著」报功效/最小可检效应（111 市场 ~.015、312 市场 ~.010）与合并 bootstrap；检查 leave-one-model-out 的 ensemble 依赖。
++6. 报最终四态：SKIP / REJECT / CANDIDATE / RECALIBRATE，并说明卡在哪道门。
++
++## 五、边界与反模式
++
++- 一个市场平台、两段回顾时段与 9 个模型；前瞻 6 个月结局稀疏（8/21），面板偏长寿流动性高的市场；不是跨域普适噪声底。
++- 反模式：把历史 ECE 下降当部署理由；把 p>0.05 当等价；看到单点 CI 不含 0 就宣布有效；拿 Platt/Beta 的 log-score 改善绕过可靠性门；把时间上下文/检索更新当作校准收益；把 SKIP 写成「证明校准有害」。
++- 关联：r1563C 滚动原点；r1625C Hawkes 预测；r1627C ESN；本条只管 **recalibration deployment gate**。
++
++## 六、来源（2026-12-27 实拉；P 编号对应 `r1658_sources/fetch_web.tsv`）
++
++- P1 abs（40,560 B，`5dfcace3183f`）：Adarsh Agrawal（Stony Brook University）, *The Reliability Horizon: A Temporal Stress Test for Forecast Recalibration*, arXiv:2612.37000v1 [stat.AP] 2026-11-14，NeurIPS 2026 FMTS workshop：https://arxiv.org/abs/2612.37000 。
++- P2 HTML（349,459 B，`1b714400964c`）：https://arxiv.org/html/2612.37000v1 ；P3 PDF（346,884 B，`6f8d6c760e62`）：https://arxiv.org/pdf/2612.37000v1 。数字以 P3 §2–§5/表 4–10 为准。
++- GitHub 同类：S1/S3 查询 total 0；S2 total 1 为无关太阳能项目；S10/S11 为 conformal/forecast 校准邻近仓（GHP3/GHP4/GHP5m；非同一机制），官方未检索到公开代码仓。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27；全库 grep）：`Reliability Horizon`、`2612.37000`、`Holm-controlled` 均 0 文件命中（`frozen prospective` 仅相邻措辞，无本协议专节）。
++- **提升层**：工作流（重校准部署四态门）＋可复用 Skill（概率校准验收卡）＋工具（Holm 与前瞻冻结检查脚本）。
++- **触发词**：Reliability Horizon、reliability horizon、重校准部署、recalibration deployment、calibration drift、lead time、Holm family、temporal holdout、frozen prospective、ECE、log score、CANDIDATE/SKIP/REJECT/RECALIBRATE。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index 3b63ac7..e1a732f 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,22 +1,19 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.30.0
++version: 2.31.0
+ module: TI
+ modules: TI,EI
+ ---
+ 
+ # TI · 因果推理与批判性思考（Critical Reasoning）
+-
+ > 本技能是 Personal AI OS 13 模块中 **TI（思考智能）** 的载体之一（与 `agent/ai-input-enhancement` / `grill-me` / `prompt-library-40` 同属 TI：输入增强 / 对抗性质询 / 提示词库 / 本技能=因果与反事实）。
+ > 方法论实拉（2026-11-07 实拉）：youonai.ai（do-operator / do-calculus）、probsee.com（Causal AI / SCM / DAG）、army.mil（Pearl 因果阶梯）、view.inews.qq.com（中文因果阶梯解读）。
+ 
+ ## 一、为什么 TI 需要因果层
+-
+ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到的是 `P(y|x)`（看见 X 推测 Y），而非 `do(x)`（强制 X 后的效应）。部署去决策时，它用"观测装备"回答"干预问题"，常"自信且灾难性地"答错。Pearl 定位：缺 do-operator 的系统身处"两个不同世界"——被展示的世界与被要求行动的世界。
+ 
+ ## 二、Pearl 因果阶梯
+-
+ | 层级 | 名称 | 问题 | AI 现状 |
+ |---|---|---|---|
+ | 1 | 关联 Association | "看到 X，Y 如何变？" | LLM 强项（统计相关） |
+@@ -26,13 +23,11 @@ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到
+ 层级严格递进：仅靠增加低层数据量无法获得高层推理能力。
+ 
+ ## 三、do-operator 与 do-calculus
+-
+ - **do(X=x)**：切断所有指向 X 的箭头，强制 X=x，模拟外部干预。
+ - **P(y|do(x)) ≠ P(y|x)**：前者是干预分布（去掉混杂），后者是观测条件（含混杂）。
+ - **do-calculus 三规则**判定：给定因果图与假设，"干预效应能否从观测数据识别"。可识别则无需做实验；不可识别则再多观测数据也无用——这是信息逻辑的边界，非技术局限。
+ 
+ ## 四、结构因果模型（SCM / DAG）
+-
+ - 有向无环图（DAG）表达变量因果结构；函数 `Y = f_Y(父节点, 噪声)`。
+ - **后门调整（back-door）**：阻断混杂路径估计因果效应。
+ - **前门调整（front-door）**：当混杂不可观测但存在中介时，经中介估计。
+@@ -498,3 +493,8 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：北苏门答腊维生素 A 试验 ITT +0.0026、IV 0.0035，但 ACE 识别界 [−0.1946, 0.0054] 不能排除死亡风险 +19.46%；LRC 冠心平 337 例 60.6% 未依从，ACE 界 [0.262, 0.868] 仍保证至少 +26.2%；有限样本/重尾下 Manski 界依赖极值，需 concATE 类集中修正。
+ - 独点3：判据=先定 estimand（ITT/LATE/全体 ACE）→验随机化、排他限制、是否加单调性→算非依从率与四格 p(y,d|z)→同报 Manski 基线+Balke–Pearl 界→按最坏端解释并另报抽样 CI；反模式=把 ITT/LATE 当全体 ACE、把界中点当点估计、隐藏界宽、把单调性默认成立；触发词：Balke–Pearl bounds、partial identification、部分识别、sharp bounds、noncompliance、非依从、ACE bounds、LATE、complier、instrumental inequality、Manski bounds、exclusion restriction。
+ - 来源标注（2026-12-27）：https://ftp.cs.ucla.edu/pub/stat_ser/r199-jasa.pdf；https://escholarship.org/uc/item/3jq067x8.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC6752717/；https://vyasenov.github.io/blog/treatment-effects-bounds.html；https://arxiv.org/pdf/2509.01622v1；https://api.crossref.org/works/10.1080/01621459.1997.10474074；https://github.com/remlapmot/bpbounds；https://github.com/remlapmot/bpbounds-stata ｜ 判重双键 全库 `Balke-Pearl`/`partial identification` 0 命中；提升层：可复用 Skill + 工作流；豆包自留地 0 落地
++## r1658B · CertID：因果识别准确率不等于 soundness，非可识别查询的 false claim 单列（TI · 2026-12-27 实拉，9站+GitHub同类；全文 `references/r1658B_CertID识别准确不等于可靠.md`）
++- 独点1：CertID 用 sound-complete 的 ID 算法给 v∈{ID,NID} 金标，公式在显式隐变量 SCM 里按**数值等价**判分（不用字符串；73% 正确估计式与参考写法不同）；1,200 认证实例/4–50 顶点，主池 600（ID/NID 各半）；指标拆 Acc、Identifiable rate、Answer rate、只在 NID 上算的 False-claim rate。
++- 独点2：主池 FLASH/PRO/GPT-5.5 Acc .983/.978/.998，但 false-claim .030/.028/.000；图 10–50 顶点 accuracy 差约 10 点而 false-claim 差 17 倍；fresh grid 0.7%/5.7%/8.0%，hard grid 200 个 NID 上 1/10/17 个；GPT-5.5 仍 3/300=1.0%；默认拒绝是 25 字符裸 verdict、要理由则 883/883 点名结构阻断（0% verdict-only）；68% 可查 false claims 删掉某些双向边后变对。
++- 独点3：判据＝识别判定用 ID 证书，不靠模型；Acc 必同报四率并单列 false claim；公式按数值等价验收；拒绝要求结构阻断理由；修复要求最小无混杂假设（别删光，删光仅 8.3% 最小）；有限测试只能定 false-claim 上界，不能证明 soundness；反模式=只看 accuracy、字符串判分、把 300 题 0 错当可靠。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2610.03519v2 ；https://arxiv.org/html/2610.03519v2 ；https://github.com/ArmanBehnam/certid ｜ 判重双键 `CertID` / `2610.03519` 全库 0；提升层：可复用 Skill/工作流/工具；触发词：CertID、causal identification、identifiability、soundness、false-claim rate、verdict-only、warrant、ID algorithm、structural leakage、minimal repair。
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index 6314523..49a0fff 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -164,3 +164,9 @@
+ ## r1647A · Will Rogers 现象 stage migration：重分类能让相邻两组同时“变好”，整体却不变（正文见 `references/r1647A_WillRogers现象StageMigration.md`；零丢失，保留路由不掉链）
+ 
+ ## r1653A · Balke–Pearl 部分识别边界：非依从随机实验的 ACE 尖锐无参数界（正文见 `references/r1653A_BalkePearl部分识别边界.md`；零丢失，保留路由不掉链）
++
++## r1658B · CertID：因果识别准确率不等于 soundness（TI · 2026-12-27 实拉；全文 `references/r1658B_CertID识别准确不等于可靠.md`）
++- 独点1：CertID 用 sound-complete 的 ID 算法定 v∈{ID,NID} 金标，公式在显式隐变量 SCM 中按数值等价判分（非字符串）；1,200 实例/4–50 顶点，主池 600 平衡；拆分 Accuracy、Identifiable rate、Answer rate、只在 NID 上算的 False-claim rate。
++- 独点2：主池 FLASH/PRO/GPT-5.5 Acc .983/.978/.998，但 false-claim .030/.028/.000；跨图尺度准确率差约 10 点而 false-claim 差 17 倍（fresh grid 0.7%/5.7%/8.0%）；GPT-5.5 仍 3/300=1.0%；默认拒绝仅 25 字裸 verdict，要求解释后 883/883 点名结构阻断；68% 假声明删某些双向边后变对。
++- 独点3：判据＝识别判定用 ID 证书，Acc 必同报四率并单列 false claim；公式按数值等价；拒绝要结构理由；修复求最小无混杂假设；有限测试只能定 false-claim 上界，不能证明 soundness；反模式=只看 accuracy、字符串判分、0/300 即宣称可靠。
++- 来源标注（2026-12-27）：https://arxiv.org/abs/2610.03519v2 ；https://arxiv.org/html/2610.03519v2 ；https://github.com/ArmanBehnam/certid ｜ 判重双键 `CertID` / `2610.03519` 全库 0；提升层：可复用 Skill + 工作流 + 工具；触发词：CertID、causal identification、soundness、false-claim rate、verdict-only、warrant、ID algorithm、structural leakage、minimal repair。
+diff --git "a/meta/ti-critical-reasoning/references/r1658B_CertID\350\257\206\345\210\253\345\207\206\347\241\256\344\270\215\347\255\211\344\272\216\345\217\257\351\235\240.md" "b/meta/ti-critical-reasoning/references/r1658B_CertID\350\257\206\345\210\253\345\207\206\347\241\256\344\270\215\347\255\211\344\272\216\345\217\257\351\235\240.md"
+new file mode 100644
+index 0000000..01e7dfc
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1658B_CertID\350\257\206\345\210\253\345\207\206\347\241\256\344\270\215\347\255\211\344\272\216\345\217\257\351\235\240.md"
+@@ -0,0 +1,55 @@
++# r1658B · CertID：高准确率不等于可靠，非可识别查询上「答错」比漏答更危险（TI · 2026-12-27 实拉）
++
++> 定位：因果图上的 identification（能否从观测分布唯一算出 P(y|do(x))）与“返回公式是否正确”的评测。模型面对**理论上不可识别**的查询时给出一个公式，是 silent false claim（下游无法用观测数据发现）；而“不回答”是可识别的低能力。CertID 用 sound-and-complete 的 ID 算法做金标，并把公式值放到显式含隐变量的 SCM 中精确比对，给出可复现的准确率/可靠性双榜。对应 `meta/ti-critical-reasoning` 的因果识别与论证 soundness 审查。
++> 相邻分工：r1653A 是随机实验非依从下的 Balke–Pearl 部分识别界；本条是观察性因果图上的**识别判定 + 公式可靠性**，两条不是同一问题。
++
++## 一、CertID 做了什么
++
++- **金标与判分（PDF §3–§4）**：用 ID 算法（Shpitser–Pearl 的 sound & complete 识别程序）判断查询 v∈{ID, NID}；对返回估计式，在隐变量显式建模的 SCM 中精确计算真因果效应并与其数值对比，接受任意等价代数形式，不用字符串匹配（字符串会错拒 73% 的已核验正确估计式：73% 与 ID 参考式写法不同）。
++- **实例规模**：1,200 个认证实例，图顶点 4–50；主池 600 个，ID/NID 各半；图分 published 与 random 两族；另有 fresh scale grid 与 hard grid。
++- **被测模型**：Gemini Flash、Gemini Pro、GPT-5.5（§5.1）；补充 Claude-opus-5.5、gpt-6.1-sol 与三个开源权重模型（§5.4）。
++- **四个指标（§4.4）**：Accuracy（答对 claim 或正确拒绝）、Identifiable rate（△总是说 ID 的基线）、Answer rate（说 ID 的比例）、**False-claim rate（只在 NID 中，模型却说 ID 并给出公式的比例）**。Accuracy 把 miss 与 false claim 同等计错，会掩盖关键差别。
++
++## 二、主结果：准确率是 soundness 的坏代理
++
++- **主池（表 2，600 题）**：FLASH Acc .983 / false-claim **.030**；PRO（589 可评）Acc .978 / **.028**；GPT-5.5 Acc .998 / **.000**；三模型 Answer rate .513/.511/.498，Id rate .500/.506/.500，均超过样本可识别率基线，说明不是乱猜。
++- **跨图尺度（§5.3 图 4）**：图 10–50 顶点上三模型 accuracy 跨度约 10 点，false-claim rate 跨度 **17 倍**；fresh scale grid 上 Acc 最多差 6%，但 false-claim 为 GPT-5.5 **0.7%**、PRO **5.7%**、FLASH 3.8 **8.0%**（对 GPT-5.5 p<10⁻³）；hard grid 的 200 个 NID 上分别为 1、10、17 个 false claims。三分之二以上错误是 false claim，而非漏答。
++- **最好的模型也不 sound**：GPT-5.5 在 300 个可证不可识别查询中仍答了 3 个（**1.0%**，95% CI 0.3%–2.9%）；新模型 claude-opus-5.5 为 1/599、gpt-6.1-sol 为 3/800；开源 gpt-oss-20b/120b、deepseek-r1 主池准确率 83–85% 但 false-claim 15–24%，fresh grid 36–39%。
++- **误差随连接密度非单调（§5.1）**：稀疏图多为 ID、稠密图多为 NID，错误集中在中间密度；FLASH 在约 10 条双向边处 false claim 峰 **0.154**，>14 条后降为 0。不要只用平均准确率，按图规模/密度分格看。
++
++## 三、机制：理由不是没有，而是默认被扣住
++
++- **默认几乎只吐结论**：FLASH 291 次正确拒绝全部恰好 25 个字符（只有一行 verdict）；GPT-5.5 300 次也全 25 字符；PRO 283 次中 74.2% 是裸 verdict（中位 25 字符）。
++- **问就补上**：同一批 300 个 NID 改成要求写出结构原因，三模型 883 次正确拒绝中 **0%** 仍是 verdict-only，**100%** 至少点名一个图形阻断；中位长度从 25 升到约 502 字符，引用的结构与图匹配。**默认沉默是接口策略，不是不会解释**。
++- **加解释可能略降正确拒绝**：FLASH 正确拒绝率 97.0%→95.3%，false claims 9→14，但 McNemar p=.27，落在重跑波动内；逐步要求先跑 ID 也不显著降低 false claims（p≥.45）。
++- **假声明常隐含「无混杂」**：可查的 448 个 false claims 中 305 个（**68%**）在删掉某些双向边后返回公式变得正确；217 个删边集是最小恢复集；其余 143 个即使无混杂也错。
++- **修复任务（§5.4）**：无工具时 92.6–97.0% 的修复有效、其中 96.8–99.3% 最小；FLASH 最小性从 10 顶点的 95% 降到 ≥30 顶点的 75–87%；一把删光所有双向边总是有效但仅 **8.3%** 最小；给 FLASH 接入 ID 工具后其修复全部有效且最小。
++
++## 四、判据与工作流（可复用）
++
++1. 先区分三态：**ID+公式**、**NID+明确拒绝**、**NID+仍给公式（false claim）**；把 false claim 单列，不与 miss 混算。
++2. 识别与否用 ID 算法/形式化检验判定；没有 sound-complete 金标就不要评「会不会识别」。
++3. 公式判分按**数值等价**（在显式 SCM 上算真值），不用字符串/keyword；记录数值误差与拒绝率，防「同义重写被扣分」。
++4. 报告 `Accuracy` 时必须同时报 `Identifiable rate`、`Answer rate`、`False-claim rate`；平衡池的标准基线 = 全部答 ID（准确率 = 可识别率）。
++5. 要求模型在拒绝时给**结构阻断理由**（并保留默认输出对照）；如果默认裸结论，不要把「没解释」误判成「不懂」。
++6. 修复非可识别查询时要求指出「补哪个无混杂假设/删哪些双向边」；有 ID 工具可做最小修复校验，别把删除全部混杂边当最小修复。
++7. 任何有限测试只能给出 false-claim 率上界，**不能证明 soundness**；对外声明用「在 N 题上 0 次 false claim，95% 上界 X」而非「已可靠」。
++
++## 五、边界与反模式
++
++- 评测限于图识别（4–50 顶点、published/random 两族）与三类主模型/若干补充模型；Gemini 端点为浮动别名、temperature=0 也非确定，1–2 点差异在重跑波动内；不是端到端因果发现，也不验证公式是否最小。
++- 反模式：只看 accuracy 排行榜；把「高准确率」写成「不漏答也不乱答」；用字符串匹配给等价公式判错；把默认 25 字拒绝当能力不足；把有限 300 题 0 false claim 当 soundness 证明；认为加了 step-by-step 就不乱答。
++- 关联：r1653A Balke–Pearl 部分识别；本条管 **identification verdict + false-claim 可靠性**，不混算。
++
++## 六、来源（2026-12-27 实拉；T 编号对应 `r1658_sources/fetch_web.tsv`）
++
++- T1 abs（41,898 B，`94b84e97f734`）：Arman Behnam, Binghui Wang（Illinois Institute of Technology）, *Reasoning Models Are Accurate but Unsound on Identification*, arXiv:2610.03519v2 [cs.AI] 2026-12-20，ICLR 2027：https://arxiv.org/abs/2610.03519v2 。
++- T2 HTML（971,977 B，`1681f822bb4a`）：https://arxiv.org/html/2610.03519v2 ；T3 PDF（539,335 B，`3c66b3366840`）：https://arxiv.org/pdf/2610.03519v2 。数字以 T3 §4.4–§5.4/表 2 为准。
++- **GitHub 官方仓**：`ArmanBehnam/certid`（GHP1 200, 299,261 B `257650106ac5`；GHR1 README 200, 18,961 B `96f4e5bfd748`）：https://github.com/ArmanBehnam/certid —— README 列有数据/认证流程/逐实例记录与 arXiv 链接；repo API（GHM1）403 rate-limit，未重试。
++- **GitHub 同类搜索**：S4 total 1（`su9z/llm-causal-identification`，GHP2/GHR2 可读）；S5/S6/S13 total 0；S1/S3 total 0。邻近 `llm-causal-identification` 与本文的差异：前者是识别能力实验，本文加 sound-complete 证书与 false-claim 指标。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27；全库 grep）：`CertID`、`2610.03519`、`false-claim rate`、`accurate but unsound`、`structural leakage` 均 **0** 文件命中。
++- **提升层**：可复用 Skill（因果识别审计卡）＋工作流（false-claim/拒绝双指标评测）＋工具（ID 证书与数值等价评分）。
++- **触发词**：CertID、causal identification、识别与不可识别、soundness、false-claim rate、false claim、verdict-only、warrant、ID algorithm、observational identifiability、structural leakage、minimal repair。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 947a9e2..b0f9967 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,11 +15,11 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.30.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.31.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.61.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.62.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+@@ -170,7 +170,7 @@
+ 
+ ### PDI 预测｜预测预警（1 个主模块技能）
+ 
+-- `meta/pdi-forecasting` · 1.83.0 · 标签 PDI,TI,DI
++- `meta/pdi-forecasting` · 1.84.0 · 标签 PDI,TI,DI
+ 
+ ## 二、次模块索引（`modules:` 含该模块的技能，含主模块在本模块者）
+ 
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index fcb5a9e..70f4f30 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -220,3 +220,6 @@
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.61.0（r1653B）｜先知不等式模型：n 个独立非负 Xi，分布已知、固定顺序、见值即取/弃不可回退、只选 1 个，基准 OPT=E[max Xi]；阈值 T=½E[max] 或中位阈值 P(max≤T)=½，接受首个≥T 达 E[ALG]≥½OPT 且紧（X1≡1、X2=1/ε 以 ε 概率，在线≤1 先知→2）｜证据：D1 Goldner L11 + D15 Dütting slides + D10b Samuel-Cahn 1984；落 references/r1653B_先知不等式ProphetInequality.md §一–二
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.61.0（r1653B）｜扩展常数：i.i.d. 最优 0.745（Hill–Kertz/Correa）；prophet secretary sharp 常数 c=0.722635（Singhal 2026；OPT/ALG 不可能性下界 1.366→1.3785 即竞争比上界 0.732→0.725）；matroid 单约束 1/2，p 个 matroid 交 OPT/ALG≤O(p)；仅知 n 与 E[max]：固定顺序 1/2、i.i.d. 0.7419、随机顺序 0.6902；保守预测 M(X)≥ṽ≥αM(X) 未知 α 时 1/2→3/4（α=1），已知 α 为 1/(2−α)｜证据：D2 STOC 2012 + D5 arXiv:2602.17358 + D6 arXiv:2612.26657 + D7 arXiv:2610.24711 + D15；落 §三
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.61.0（r1653B）｜判据=判单次/不可回退/分布已知/独立非负/顺序模型→写 OPT=E[max]→无预测用 T=½OPT 或中位阈值→i.i.d./随机顺序/预测/仅均值分别换常数→报 E[ALG]/OPT 与最坏例；反模式=把期望 1/2 当每次保证、按 E[Xi] 排序、把 1/2 套相关/多选、与秘书问题（§r1537A）/Pandora（§r1647B）混用；触发词=prophet inequality、先知不等式、prophet secretary、threshold algorithm、1/2 competitive、E[max]、matroid prophet、mean-only prophet｜证据：D1/D2/D15；落 §四–五
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.62.0（r1658C）｜Oil Wildcatter 影响图（EVSI $7,200 vs 成本 $7,000、净 VOI $200；7 模型×4 供应商×N=8）；结构化输出字段顺序会制造假失败：numeric 在 reasoning 前时模型先承诺数字再合理化；`reasoning: str` 置首后单步 Outdoor $60–$82.35→$76 全对、EVPI $20/$24→$32 全对、no-test $28k–$35k→$55,000 全对、screening 0/8→6/6。｜证据：D1–D3；落 references/r1658C_LLM决策分析边界.md §一
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.62.0（r1658C）｜修 schema 后的三机制：错锚定（GPT-4o 最高 3/8）、后验 8/8 对但选择错 3/8（EV −$17,450 vs $0）、选择 23/24 对但后验仅 11/24；CRRA 幂效用 κ≈1.26×10⁴，10⁻⁴ EU 误差→126% 财富误差，四干预仅“算术移出模型”有效（223/224）；写程序严格 92/112(82%) vs 直接 44/112(39%)；vibecoding 25/35(71%) 一次全过、四强 20/20；建模四强 128/128，DeepSeek 21/32 把沉没成本当相关、GPT-4o 8/8 把 PPV 当 sensitivity。｜证据：D3 §5.2–5.7 表 2/5；落 §二–三
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.62.0（r1658C）｜判据＝`reasoning` 首字段→跨分支 bottom-up 分解+代码聚合→病态反演一律 code→模型定规范/代码算/独立 checks 验（EVSI≥0、沉没成本不相关、γ→0 退化为 EV、边际重建、双路径差查重复成本、PPV/sensitivity 一致性）；代码能跑≠规范对，traceback repair 只修可见崩溃；反模式=把 schema 错当能力差、选择对即推理对、只报准确率不拆机制；触发词=decision analysis、influence diagram、Oil Wildcatter、EVSI、value of information、reasoning-field schema、CRRA certainty equivalent、ill-conditioned inversion、program-aided、specification error、sunk cost、PPV sensitivity｜证据：D3 §4/§6；落 §四–五
+diff --git a/module-memory/PDI/MEMORY.md b/module-memory/PDI/MEMORY.md
+index 9b33cc5..3b56c61 100644
+--- a/module-memory/PDI/MEMORY.md
++++ b/module-memory/PDI/MEMORY.md
+@@ -306,3 +306,6 @@
+ - ｜2026-12-26｜meta/pdi-forecasting v1.83.0（r1627C）｜回声状态网络 ESN（Jaeger 2001 GMD Report 148）：x(t)=f(W_in u(t)+W x(t−1))、y=W_out x(t)；W_in/W 随机固定，只训线性读出（岭回归/伪逆）故免 BPTT；ESP＝状态渐近不依赖初值只由输入历史决定，谱半径 ρ(W)<1 为充分条件（最大奇异值<1 更强），等价消退记忆。｜Jaeger 2001 经多源复述 + 百度百科/机器之心；r1627C；pdi-forecasting §r1627C-1
+ - ｜2026-12-26｜meta/pdi-forecasting v1.83.0（r1627C）｜调参四件＝储层规模 N、谱半径（近 1 记忆长但易不稳）、输入缩放、稀疏度/平均度（另泄漏率/偏置/ridge λ）；做法＝训练段教师强制、warm-up 丢初态、预测段自回归；与 LSM 合称储备池计算，后扩物理/忆阻器/光子/量子储层与深/并行/残差 ESN、Jacobian 模式剪枝 DMP；Gauthier 2021 Nat Commun 12:1–8 的 NVAR 下一代 RC 参数更少更可解释。｜arXiv:2504.11757 + Swarma 论文页 + CCF 词条；r1627C；pdi-forecasting §r1627C-1
+ - ｜2026-12-26｜meta/pdi-forecasting v1.83.0（r1627C）｜边界：随机储层致性能方差大（必报多种子分布）、消退记忆使长程依赖弱、大 N 过参数化、小样本/在线/混沌（Mackey-Glass 等）才是主场；落地四件＝结构参数+多种子分布、滚动原点切分与是否自回归、至少 AR/线性+naive 基线同信息集、长记忆退化与随机性幅度边界声明。｜paperswithcode ESN 页 + 百度百科 + arXiv:2504.11757；r1627C；pdi-forecasting §r1627C-1
++- ｜2026-12-27｜meta/pdi-forecasting v1.84.0（r1658A）｜Reliability Horizon 部署门：拆 trend/equivalence/benefit 三命题；Polymarket 1,481（平衡 633 市场×5 horizon=3,165 行）、模型 318 回顾/111 后事件/312 冻结前瞻、9 模型×3 档；5 折 cross-fit、2,000 次按市场重抽 bootstrap、三档主检验共用一个 Holm family；四态 SKIP→CANDIDATE→RECALIBRATE（utility 未过 REJECT）；容差 ECE ±.02、log-score .08 nats、决策损失 .02。｜证据：P1–P3；落 references/r1658A_ReliabilityHorizon重校准失效.md §一–二
++- ｜2026-12-27｜meta/pdi-forecasting v1.84.0（r1658A）｜实证：Kalshi 183 市场 Δrel +.0387 CI[+.0198,+.0591]→67 后事件 +.0312 CI[+.0094,+.0548] 过 utility→RECALIBRATE；Polymarket Page p=.412、最大对比 +.016（±.02 等价未过 p=.107），Metaculus p=.351；LLM ensemble 三档 Δrel +.0071/.0057/.0068 但 Holm 全 p=.1494→SKIP；111 后事件 Δlog −.093 CI[−.151,−.036]、312 冻结前瞻 CI 全含 0；Platt/Beta 降 log 惩罚但可靠性 CI 含 0；n=312 大缺陷检出 91.7%、+.007 仅 23.4%，最小可检效应 .015(111)/.010(312)。｜证据：P3 §4–§5 表 4–10；落 §三
++- ｜2026-12-27｜meta/pdi-forecasting v1.84.0（r1658A）｜判据＝平衡面板查 lead-time 等价（不显著≠等价）→固定事件身份/锁定映射→独立后事件+冻结前瞻→报 proper score 与决策损失 90% 下界护栏→报最小可检效应与 leave-one-model-out→给最终四态；反模式=单点 CI 放行、拿历史 ECE 或光滑映射当部署理由、把 SKIP 当证明有害；触发词=Reliability Horizon、recalibration deployment、lead time、Holm family、temporal holdout、frozen prospective、CANDIDATE/SKIP/REJECT/RECALIBRATE｜证据：P3 表 4/8/9/10；落 §四–五
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index a0e0f57..1fe32aa 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -180,3 +180,6 @@
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.30.0（r1653A）｜Balke–Pearl 部分识别：随机分配 Z+非依从下，ITT 与 IV/LATE 均非全体 ACE；只用随机化+排他限制，把 16 响应类型写成线性规划，ACE 界为 8 个仿射式 max/min 闭式尖锐界；不必单调性；界宽≤P(D=1|Z=0)+P(D=0|Z=1)，最多 50% 换组可缩为点｜证据：Balke & Pearl 1997 JASA 92(439):1171–1176（T2 eScholarship 全文）+ T5；落 references/r1653A_BalkePearl部分识别边界.md §一–二
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.30.0（r1653A）｜实证：北苏门答腊维生素 A 试验 ITT +0.0026、IV 0.0035，但 ACE 识别界 [−0.1946,0.0054]（不能排除死亡风险 +19.46%，最多少 0.54%）；LRC-CPPT 337 例、治疗组 60.6% 不依从，ITT 0.408、ACE 界 [0.262,0.868]（至少 +26.2%）；Oregon Medicaid ED 任一就诊 ACE 界 [−0.287,0.452]，无假设 Manski 界为单位全长；T8 concATE 指出有限样本极值需 DKW+delta+Bonferroni 修正｜证据：T2 原文 §3–§5 + T3 + T8；落 §三
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.30.0（r1653A）｜判据=先写 estimand（ITT/LATE/全体 ACE）→验随机化+排他限制+是否加单调性→算非依从率与 p(y,d|z)→同报 Manski 基线+Balke–Pearl 界→按最坏端解释并另报抽样 CI；反模式=把 ITT/LATE 当全体 ACE、把界中点当点估计、隐界宽、默认单调性、把维生素 A ITT 点估计当已证实安全/有效；触发词=Balke–Pearl bounds、partial identification、部分识别、sharp bounds、noncompliance、非依从、ACE bounds、instrumental inequality、Manski bounds、exclusion restriction｜证据：同上 + T11b Crossref；落 §四–五
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.31.0（r1658B）｜CertID 用 sound-and-complete 的 ID 算法给因果图识别 v∈{ID,NID} 金标，返回公式在显式隐变量 SCM 中按数值等价判分（不用字符串，73% 正确估计式与 ID 参考写法不同）；1,200 认证实例/4–50 顶点，主池 600 平衡；四指标=Accuracy、Identifiable rate、Answer rate、只在 NID 上算的 False-claim rate。｜证据：T1–T3；落 references/r1658B_CertID识别准确不等于可靠.md §一 ↔
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.31.0（r1658B）｜实证：主池 FLASH/PRO/GPT-5.5 Acc .983/.978/.998、false-claim .030/.028/.000；图 10–50 顶点准确率差约 10 点而 false-claim 差 17 倍，fresh grid 0.7%/5.7%/8.0%、hard grid 200 NID 上 1/10/17；GPT-5.5 仍 3/300=1.0%，opus-5.5 1/599、gpt-6.1-sol 3/800；默认拒绝 25 字裸 verdict，要理由后 883/883 点名图形阻断；68% 可查假声明删某些双向边后变对；无工具修复 92.6–97% 有效、删光双向边仅 8.3% 最小。｜证据：T3 §5.1–5.4；落 §二–三
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.31.0（r1658B）｜判据＝用 ID 证书判识别不靠模型；Acc 必同报四率并单列 false claim；公式按数值等价验收；拒绝要求结构阻断理由；修复要求最小无混杂假设；有限测试只能给 false-claim 上界不能证明 soundness；反模式=只看 accuracy、字符串判分、把默认沉默当不会解释、把 0/300 当可靠；触发词=CertID、causal identification、identifiability、soundness、false-claim rate、verdict-only、warrant、ID algorithm、structural leakage、minimal repair｜证据：T2/T3 + GHR1；落 §四–五
+-- 
+2.34.1
+

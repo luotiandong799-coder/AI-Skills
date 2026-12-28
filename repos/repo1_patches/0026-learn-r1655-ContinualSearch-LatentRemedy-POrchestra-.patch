@@ -1,0 +1,713 @@
+From c35c7affbd52b73775c112f4cbd48332fa379424 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 19:19:13 +0800
+Subject: [PATCH 26/46] =?UTF-8?q?learn(r1655):=20ContinualSearch=E4=B8=8EL?=
+ =?UTF-8?q?atentRemedy=E4=B8=8EPOrchestra=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  12 +-
+ .../2026-12_p5.md"                            |   8 ++
+ defaults/ci-context/SKILL.md                  |  11 +-
+ .../ci-context/references/knowledge-base.md   |   3 +
+ ...23\345\255\230\345\244\215\347\224\250.md" |  56 ++++++++
+ .../agent-capability-assembly/SKILL.md        |  10 +-
+ .../references/knowledge-base.md              |   3 +
+ ...73\345\212\250\347\274\226\346\216\222.md" |  63 ++++++++
+ ...\216LatentRemedy\344\270\216POrchestra.md" | 134 ++++++++++++++++++
+ meta/ri-retrospective/SKILL.md                |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...71\345\233\240\345\275\222\345\233\240.md" |  64 +++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/CI/MEMORY.md                    |   3 +
+ module-memory/OI/MEMORY.md                    |   3 +
+ module-memory/RI/MEMORY.md                    |   3 +
+ 17 files changed, 372 insertions(+), 27 deletions(-)
+ create mode 100644 "defaults/ci-context/references/r1655B_LatentRemedy\345\206\262\347\252\201KV\347\274\223\345\255\230\345\244\215\347\224\250.md"
+ create mode 100644 "engineering/agent-capability-assembly/references/r1655C_POrchestra\344\270\273\345\212\250\347\274\226\346\216\222.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1655_\344\270\211\350\275\256\345\256\236\346\213\211_RI_CI_OI_ContinualSearch\344\270\216LatentRemedy\344\270\216POrchestra.md"
+ create mode 100644 "meta/ri-retrospective/references/r1655A_ContinualSearch\351\225\277\347\250\213\346\240\271\345\233\240\345\275\222\345\233\240.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index b201e1a..84b6fcf 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -119,13 +119,13 @@
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.32.0 | `defaults/ci-context/SKILL.md` |
++| 2.33.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+ | 1.118.3 | `defaults/wb-ponytail/SKILL.md` |
+ | 1.17.44 | `defaults/wb-storage-audit/SKILL.md` |
+-| 1.48.26 | `engineering/agent-capability-assembly/SKILL.md` |
++| 1.48.27 | `engineering/agent-capability-assembly/SKILL.md` |
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+@@ -166,7 +166,7 @@
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.73.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.74.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index bb1edfa..5b5a726 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -48,10 +48,10 @@
+ | 类别 | 数量 | 说明 | 技能（路径 · 版本） |
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+-| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.0.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.91.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.33.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.0.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.91.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.61.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.21.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.73.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.30.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.61.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.21.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.74.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.30.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -79,13 +79,13 @@
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.32.0 | `defaults/ci-context/SKILL.md` |
++| 2.33.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+ | 1.118.3 | `defaults/wb-ponytail/SKILL.md` |
+ | 1.17.44 | `defaults/wb-storage-audit/SKILL.md` |
+-| 1.48.26 | `engineering/agent-capability-assembly/SKILL.md` |
++| 1.48.27 | `engineering/agent-capability-assembly/SKILL.md` |
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+@@ -126,7 +126,7 @@
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.73.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.74.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 0849c40..6522e91 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -143,3 +143,11 @@
+ - 3 个新真独点：①（KI）CLI 型技能失败面五件（`--help` 探活 / 缺依赖给版本+npx / 防同名错包 / 退出码 0 也会失败读 `Error:` 前缀且 `&&` 不停 / 不可用或报错不得宣称成功 + 兄弟技能路由）；②（VI）技能评审可测/可判分离 + 冻结官方同类技能基线（兼噪声计：同基线 42/39/41 项、盲评差 7 分）+ 四裁判盲评 + 如实报 7/23 胜与 3× 成本 + 局限自曝；③（MI）计数门禁零值不可证伪→声明 0 必须带日期 `sourceFigureAudit`（假 0 事件 2026-07-27）+ 正文计数带快照限定词 + 豁免 marker 按检查项粒度。
+ - 判非：gemini-cli / OpenLogi / veriDSH 客户端或 harness 实现不取；cinetic 影片工具链、obsidian 7 技能本体、harness-engineering 85 篇文章不取。
+ - 落盘：`module-memory/KI/MEMORY.md` 1 条 + `module-memory/VI/MEMORY.md` 1 条 + `module-memory/MI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1654_GitHub仓库obsidian-skills与cinetic与harness-engineering_CLI失败面与盲评冻结基线及零值溯源.md`。
++
++## 2026-12-27 r1655 13模块实拉学习轮：Continual Search 长程根因归因 / LatentRemedy 冲突 KV 复用 / POrchestra 主动编排（豆包）
++
++- 轮转：r1654 已用 VI/MI/KI，按固定序列顺延取 RI/CI/OI；写前 HEAD `8559b14`。
++- 实拉：网页/PDF/API 23 次（200×22、429×1）+ GitHub 仓库页/README 20 次（200×20）+ GitHub Search 10 查询（200×9、403×1）；证据 `r1655_sources/`。
++- 3 个新真独点（双键全库 0 命中）：①（RI）Continual Search 长程根因归因（MegaRCA-Mix 50 trial/286K token；第2–4轮挑战结论+查未读证据，翻案须更早+逐字引文；Opus F1 0.471→0.608；短轨迹反降；self-consistency 更贵更差）；②（CI）LatentRemedy 冲突任务非前缀 KV 复用（无推理可掉 >90%，现有 repair 最多恢复 13.50%；目标前缀→16 latent tokens 接在复用块后+full-prefill KL 蒸馏，+6.00/+20.83/+21.14pp，TTFT 55.24 vs 227.24ms）；③（OI）POrchestra 主动式编排（子 Agent 三信号三动作主动请求改 harness 四元组，修订写回历史保连续；OPOD=FLAG 归因+自教师 reverse KL+RWR；GAIA2 55.5 vs ReAct 44.5，成本低36%）。
++- 落盘：`meta/ri-retrospective` 2.73.0→2.74.0、`defaults/ci-context` 2.32.0→2.33.0、`engineering/agent-capability-assembly` 1.48.26→1.48.27；3 refs + 3 KB + 3 模块记忆各3条 + 三根表 + 留痕。
++- 判重：`Continual Search`/`MegaRCA-Mix`/`LatentRemedy`/`ConflictInstruct`/`POrchestra`/`OPOD`/`harness mismatch` 均 0；相邻分工=MAST/Who&When、CacheBlend/前缀缓存、AOrchestra/MAS²。
+diff --git a/defaults/ci-context/SKILL.md b/defaults/ci-context/SKILL.md
+index d654e29..5456d8e 100644
+--- a/defaults/ci-context/SKILL.md
++++ b/defaults/ci-context/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ci-context
+ description: 管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。
+-version: 2.32.0
++version: 2.33.0
+ module: CI
+ modules: CI
+ ---
+@@ -11,11 +11,9 @@ modules: CI
+ ## 一、核心认知
+ - 有效上下文窗口是任务复杂度的函数，非标称容量：检索类可扛几千 token，排序 / 摘要类 400–1200 即崩；退化静默无报错（实测 ~40% fill 开始跳过旧规则）⇒ 预算须显式告警、按最重操作测窗口。
+ - 规则上限按条数不按行数：~200 条 ceiling（system prompt 已占 ~50），超出后遵守率约 70% 且与文件长度无关；**必须每次成立的约束放确定性 hook 而非 advisory context file**；规则增退役成对。
+-
+ ## 二、触发与协作
+ - 何时加载：长上下文任务开工前估预算；调 prompt caching 命中率异常时；要不要把某规则改成 hook 时；多 agent 并发设计缓存策略时。
+ - 与 EI（执行）：预算约束影响计划拆解粒度；与 OI（编排）：缓存税是 agent 调度成本项。
+-
+ ## r1219G · 上下文蒸馏：把长上下文压进参数，但要管住「压进去以后怎么选、怎么停」（CI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219G_上下文蒸馏.md`）
+ - **★目标函数与谱系**：arXiv:2605.28889 逐字，context distillation 最小化 `D_KL(π_θ(·|q,c) ‖ π_{θ+Δθ}(·|q))`，把上下文内化进参数；Snell 2022 首提，后续 prompt baking、Charakorn 超网络、OPCD/OPSDL on-policy 蒸馏。→ 判据：蒸馏是「把 c 的效果搬进权重」，与上下文分页（MemGPT）、draft 投机解码、KV 淘汰是不同位——别混称。
+ - **★累积蒸馏的遗忘与误激活坑**：逐字「newly distilled contexts can overwrite earlier ones ... leading to severe forgetting」「lacks an explicit mechanism to select among memories or to deactivate them when a query does not require contextual knowledge」。改进=每段上下文蒸成独立 LoRA adapter 组成 memory bank + 两阶段检索 + Self-Gating 决定是否激活 + cache-sharing 摊薄编码。→ 判据：多段知识入参不能只往一个状态里叠；要有「取哪段/是否取」的显式门，否则无关查询也会被旧上下文带偏。
+@@ -23,14 +21,12 @@ modules: CI
+ - 来源：arXiv:2605.28889《Context Distillation as Latent Memory Management》PDF 全文（公式1-3/累积遗忘/LoRA bank/Self-Gating/cache-sharing）；arXiv:2604.17535《OPSDL》PDF 全文（RULER/LongBench V2 128K 提升/Qwen2.5 7-32B）；GitHub llm-self-improvement-papers 镜像 OPSDL 方法段（reverse KL/短_context 教师）；memorypapers.org《KV-Distill》（25% KV retention 86.6%/混合 KL）。PDF 直链本地回退禁用如实登记。均 2026-12-10。
+ 
+ > 学习轮/来源条目共 47 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+-
+ ## r1348B-1 · 提示分三个分区的唯一理由是"最长前缀复用"：与目录绑定的块必须压到分区末尾（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/prompt-assembly.md`，SHA `f51608d4bbb2a8a1c4693788bc52cc84df879c76`，2026-12-15 r1348B 经 GitHub MCP 实拉全文；逐串命中 `The cached system prompt is assembled as three ordered tiers` / `stable` / `context` / `volatile` / `Inside the context tier the shared project files come before anything naming the current worktree` / `Sessions of one project running in different git worktrees then share a prompt prefix covering the whole context block, instead of stopping at the first cwd-dependent line` / `the runtime environment block always ends the volatile tier`；全库 `volatile` 10 处均为日志/状态形容词，`worktree 相关` 0）
+ - **★三层有明确职责**：stable（身份、工具/模型指导、编码作业简令）→ context（调用方 system message、项目指令文件、git 工作副本快照、操作者指令与平台提示）→ volatile（技能索引、记忆快照、用户档案快照、外部记忆块、时间/会话/模型行、运行环境）。
+ - **★共享块必须排在"指名当前目录"的行之前**：否则同一项目的两个工作副本从第一行路径起就分叉，缓存只能复用那一小截；**工作副本快照是全篇唯一真与目录绑定的块**，压到最后。
+ - **★两个收尾规则**：无工作副本快照时会话把尾部指导留在 stable；运行环境块**永远收尾** volatile。
+ - **★改排序=破坏缓存**：只要有一行提前暴露路径/主机，缓存就停在那一行——排序不是审美问题。
+ - **判据**：多副本/多分支并行的场景下"缓存命中率莫名低" ⇒ 先看提示里第一处随目录变化的行在第几段。**提升层**：工具（缓存前缀）/工作流（提示分区排序）。触发词：three ordered tiers、stable/context/volatile、worktree-dependent line、shared prefix、runtime block ends volatile。
+-
+ ## r1349A-5 · 逐轮增量压缩用「频率旋钮」付缓存账：默认关、按轮计费、按前缀折扣自己量（来源：同上 `micro-compaction.md` 实拉；逐串命中 `off by default` / `compression.micro_compact: true` / `rewrites already-sent history, which breaks the provider prompt-cache prefix every turn` / `micro_compact_every_n_turns` / `Values below 1 are clamped to 1 rather than silently disabling the feature` / `The counter advances per turn, not per committed pass` / `one big episodic break instead of a tiny break every tool iteration` / `there is no equivalent reclaim-size gate` / `that cost is real, it is not universally worth paying`）
+ - **★每趟改写已发送历史 = 从改写点起前缀缓存作废**：开启后是**每轮破一次缓存**，而批量压缩是**每次压缩才破一次**。这与"每 5–10 轮批量更新一次摘要"的老经验正好相反，两者不是替代关系而是**账单分布不同**。
+ - **★它没有"回收量门槛"，只有"频率旋钮"**：`micro_compact_every_n_turns`（1=每轮；5=五轮一破、回收率也降到五分之一），语义上等价于把破缓存变稀；**n<1 夹到 1**，不许用 0 静默关闭。
+@@ -497,3 +493,8 @@ modules: CI
+ 
+ - 见 references/knowledge-base.md §r1580C-4（短词独立召回；无整句匹配时多短词命中可高于单稀有词）。
+ - **r1594B-3** 嵌套 AGENTS.md 字符数单列；/context 标出确认的 override、未证实与 overridden（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222417 / #219476）；逐串命中 `nested `AGENTS.md` files supplied by bootstrap hooks / list their character counts separately from the root file / leaves uncertain character counts unverified / marks the skipped file as `overridden``）→ 全文见 `references/knowledge-base.md` §r1594B-3；本行仅留路由。
++## r1655B · LatentRemedy：冲突任务下跨 Agent 非前缀 KV 缓存复用，要恢复目标任务条件（CI · 2026-12-27 实拉，10 站一手 + GitHub 同类；全文 `references/r1655B_LatentRemedy冲突KV缓存复用.md`）
++- 独点1：不同目标 Agent 共享同一 context block 时，直接复用对方按另一指令算出的非前缀 KV 会发生任务身份混淆：无推理 ArgKP Full 85.91%→Reuse 2.27%，现有 repair 最多恢复损失性能 13.50%；有推理虽可回到约 80%（Deal 79.09% vs 100%）仍不足；复用块后重复目标指令（Repeat）可缓解但 Restate 不稳定。
++- 独点2：LatentRemedy 用轻量 MLP 把目标前缀最后隐藏状态映射成 n 个 task-conditioned latent tokens，追加在复用 KV 块之后，不改 KV、不重算；以 full-prefill 输出做 KL 蒸馏，n=16，每任务 3–5 对样本起效；ConflictInstruct 上 Qwen3-1.7B/4B/8B 相对最强复用 +6.00/+20.83/+21.14 pp，共享 4,096 token 时 TTFT 55.24ms vs 直接复用 52.50ms / Full 227.24ms，额外开销约 0.2ms。
++- 独点3：判据＝先判两 Agent 目标是否相同/冲突，冲突不能只按共享块哈希复用；先试 Repeat 作为便宜诊断；专项验收须分「无推理/有推理」报 ArgKP/Deal/Job 或 ConflictInstruct 并同报 TTFT 与共享长度；latent 1–16 试起、不是越多越好；只对已训练 adapter 的模型族承诺，>4k/并发未测。
++- 来源标注（2026-12-27）：https://arxiv.org/html/2610.18014；https://arxiv.org/abs/2610.18014；https://github.com/chenzhwsysu57/kvreuse；https://arxiv.org/html/2612.37607v1；https://github.com/XingjianZhang-dev/safe-kv；https://github.com/dbsxfz/kv_reuse_fails；https://github.com/Guts1005/AgentKV ｜ 判重双键 `LatentRemedy`/`ConflictInstruct` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：LatentRemedy、non-prefix KV cache reuse、跨 Agent KV 缓存复用、conflicting tasks、冲突任务、ConflictInstruct、task-conditioned latent tokens、full-prefill distillation、KVCOMM、CacheBlend、RelayCaching、EPIC、TTFT、共享 context block。
+diff --git a/defaults/ci-context/references/knowledge-base.md b/defaults/ci-context/references/knowledge-base.md
+index f3e4b24..9fd105b 100644
+--- a/defaults/ci-context/references/knowledge-base.md
++++ b/defaults/ci-context/references/knowledge-base.md
+@@ -13,3 +13,6 @@
+ | 5 | `kb/005.md` | 24 | 59,132 | r1183C-2 · 会话裁剪的分层合同：Anthropic 走服务端清旧工具结果，其他路由 | r1527A-2 · 用量报表的会计口径：provider 端点直读不估算、超时即 part |
+ | 6 | `kb/006.md` | 23 | 57,346 | r1527B-2 · 上下文上限是"压缩预算"不是发送上限：有效值取 min(模型窗, 会话 | r1548C-3 · doctor 是"会改东西"的自检：先只读 lint，再谈修复；它的迁 |
+ | 7 | `kb/007.md` | 10 | 16,119 | r1548C-2 · 重启后"续跑"是一次盲续：只发一条"查现状再继续"的消息，不重放步骤， | r1594B-3 · 嵌套 AGENTS.md 字符数单列；/context 标出确认的 o |
++
++## 直接参考文件（2026-12-27 起）
++- r1655B · LatentRemedy：冲突任务下非前缀 KV 缓存复用（正文见 `references/r1655B_LatentRemedy冲突KV缓存复用.md`）
+diff --git "a/defaults/ci-context/references/r1655B_LatentRemedy\345\206\262\347\252\201KV\347\274\223\345\255\230\345\244\215\347\224\250.md" "b/defaults/ci-context/references/r1655B_LatentRemedy\345\206\262\347\252\201KV\347\274\223\345\255\230\345\244\215\347\224\250.md"
+new file mode 100644
+index 0000000..0ca9921
+--- /dev/null
++++ "b/defaults/ci-context/references/r1655B_LatentRemedy\345\206\262\347\252\201KV\347\274\223\345\255\230\345\244\215\347\224\250.md"
+@@ -0,0 +1,56 @@
++# r1655B · LatentRemedy：冲突任务下非前缀 KV 缓存复用要先恢复「目标任务条件」（CI · 2026-12-27 实拉）
++
++> 定位：多 Agent 共享同一段上下文时，非前缀 KV 缓存复用可省去重复 prefill；但当两个 Agent 的任务目标不同甚至冲突，复用对方按另一指令算出的 KV 会造成任务身份混淆，性能可掉 90%。LatentRemedy 不改共享块的 KV、不重算，只用目标前缀生成的少量 **task-conditioned latent tokens** 放在复用块之后，并用 **full-prefill distillation** 训练。对应 `defaults/ci-context` 的**跨 Agent 缓存复用/上下文条件**。
++> 相邻分工：r751B 前缀缓存（块级链式哈希）、CacheBlend 系列选择性重算属于**同目标/前缀**复用；本条补**冲突任务（conflicting tasks）**下的失效机制与补救。
++
++## 一、问题：非前缀缓存复用并非任务无关
++
++- **输入结构与复用方式（C2 §3.1）**：每个 Agent 的输入是 `task-specific prefix; shared context block; output-requirement suffix`。先用 Agent A 做 full prefill，再把共享 context block 的 KV 直接拼给 Agent B；比较 Full、直接 Reuse、Repeat（重复目标指令）、KVCOMM、CacheBlend、RelayCaching、EPIC-16。
++- **冲突任务为什么会坏**：共享块的 KV 是在 Agent A 的指令下算出的，带有 A 的任务解释；Agent B 用它时，模型会把 B 的目标/变量和 A 的混在一起，或沿用 A 的视角。不是「KV 表示被污染」这么单一——**目标条件本身缺失**。
++- **无推理时几乎不可用（C2 §3.1/表 1）**：ArgKP 上 Full 85.91%，直接 Reuse 只有 2.27%，最强缓存修复 CacheBlend/EPIC 也只有 6.82%（相对下降 >90%）；Deal or No Deal 上 Full 20.00%、Reuse 3.18%、Repeat 9.09%；Job Interview 上 Full 69.09%、Reuse 7.27%、Repeat 11.36%。三类任务中现有 repair 最多恢复损失性能的 **13.50%**。
++- **有推理预算也不解决（C2 §3.1 图 2）**：推理可让直接复用恢复到 Full 的约 **80%**（Deal：79.09% vs 100%），但仍有差距；ArgKP 上 Full 90.00%，RelayCaching/CacheBlend/EPIC 平均约 70.00%，KVCOMM 仅 28.64。
++- **便宜诊断（C2 §3.2 表 1）**：在复用 KV 后**重复目标指令**（Repeat）能缓解任务混淆：有推理 Deal 79.09→99.09%，ArgKP 70.91→74.09%，Job 86.82→92.27%；只做「重述但不重复细节」的 Restate 不稳定（Deal 57.73%，低于直接复用）。
++
++## 二、LatentRemedy 机制与训练
++
++- **目标 token 生成（C2 §4）**：取目标 Agent 前缀的最后隐藏状态 `H_prefix_i`，用轻量 MLP 映射成 n 个 latent tokens（`latent_n=MLP(H_prefix_i) ∈ R^{n×d}`）；放在**已复用 KV 块之后**，让它们通过因果注意力同时读目标前缀与共享块，复用 KV 本身不改。
++- **为什么放在块后**：前面的 KV 已按源任务固定；新 token 提供一个「目标指令与共享上下文的交互位」，后续生成能关注它，从而把输出拉回 B 的任务。
++- **蒸馏训练（C2 §4）**：以 Agent B 的正常 full prefill 预测 `q_full` 为教师，最小化 `KL(q_full || q_remedy)`；教师续写最多 64 token；主实验 Qwen3-4B、`n=16`、30 epochs、batch 8、AdamW、lr 1e-3；每个训练任务族使用少量样本（见消融）。
++- **数据（C2 §5.1）**：用 Evol-Instruct 构建 **ConflictInstruct**，最多 240 个冲突场景（A/B 在同一 context block 上做不同/冲突任务），75:25 划分训练/评测；另用 ArgKP、Deal or No Deal、Job Interview 做真实冲突任务泛化测试。
++
++## 三、实验结果与成本
++
++- **精度（C2 §5.2 表 2/3）**：ConflictInstruct 上 Latent-16 相对最强复用基线在 Qwen3-1.7B / 4B / 8B 分别高 **+6.00 / +20.83 / +21.14 个百分点**；Job Interview 上最高高出 **53.64 个百分点**。Qwen3-8B 推理设置下 Latent-16 66.58% 略高于 Full 65.93%，无推理 44.47% 略高于 Full 43.78%；其余多为第二好、接近 Full。
++- **TTFT（C2 表 4）**：用单张 RTX 5090、Qwen3-4B、10 次均值；共享 KV 长 4,096 时总 TTFT：LatentRemedy **55.24 ms**、直接复用 52.50 ms（只高 5.2%）、Full prefill 227.24 ms（节省 75.7%）；LatentRemedy 方法自身约 **0.2 ms**，EPIC-16 约 18–20 ms，KVCOMM/CacheBlend/RelayCaching 随共享长度增长成本陡升。
++- **latent token 数消融（C2 表 5）**：1 个 latent token 已明显超过直接复用（无推理 40.56% vs 16.00%）；Latent-8 43.61%、Latent-16 41.64%；无推理 Full 为 40.44%。不是越多越好：Latent-64 推理下反而 58.89%（低于 Latent-16 的 62.42%）。
++- **训练样本消融（C2 表 6）**：每任务 1 pair 就从 16.00% 提到 34.83%（无推理），3 pairs 42.36%（无推理）/ 61.61%（推理），5 pairs 41.64%/62.42%；15 pairs 无推理 46.08%，说明少量数据即可起效。
++
++## 四、边界、失效与反模式
++
++- **模型/硬件范围（C2 Limitations）**：只测 Qwen3-1.7B/4B/8B；只测单张 RTX 5090 与最高 4,096 token 共享块；其他模型家族、更大 corpus 训练、更多共享长度未知。
++- **任务边界**：针对「同一 context block、不同甚至冲突目标」的跨 Agent 非前缀复用；同目标/合作型前缀复用仍可走 CacheBlend/前缀缓存，不能把 LatentRemedy 当通用缓存加速器。
++- **不是零训练方案**：虽只需少量样本、推理成本近直接复用，但需要为目标前缀训练 MLP adapter；不能只靠 prompt 或选择性重算天然解决冲突任务。
++- **反模式**：把共享块 KV 当任务无关缓存直接跨 Agent 复用一个 key；只做 token top-k 选择性重算或 offset 校准就宣称跨 Agent 安全；用带推理的单一任务成绩掩盖无推理时 >90% 的下降；只看精度不看 TTFT/共享长度；在共享块短或同目标场景过度复杂化。
++
++## 五、可用判据（多 Agent KV/上下文复用评审）
++
++1. **先判是否同目标**：两个 Agent 共享 context block 时，问「任务指令是否相同/不冲突？」同目标走前缀/非前缀缓存；不同目标按冲突任务处理，不能只按共享块哈希复用。
++2. **先跑便宜基线**：在复用块后重复目标指令（Repeat），看任务混淆是否缓解；若仍差，再上 LatentRemedy 或改 full prefill，不先加复杂 repair。
++3. **做冲突场景专项验收**：至少报「无推理/有推理」两组的 ArgKP、Deal、Job 或自建 ConflictInstruct 任务；与 Full、直接 Reuse、Repeat 同表对比；同时报 TTFT 与共享块长度。
++4. **看 latent 预算拐点**：从 1–16 个 token 小预算试起，不默认越多越好；报每任务训练 pair 数（3–5 对就应可复现）。
++5. **写明适用边界**：只对已训练 adapter 的模型/任务族承诺；其他模型家族、>4k 共享块、并发多 Agent 场景需补测。
++
++## 六、来源（2026-12-27 实拉；C 编号对应 `r1655_sources/fetch_web.tsv`）
++
++- **C2（一手全文 HTML）**：Zhiwei Chen et al., *LatentRemedy: Efficient Remedy For Non-Prefix KV Cache Reuse in Multi-Agent Systems*, arXiv:2610.18014v1（2026-10-13；268,914 B，`62586599ea2c`）：https://arxiv.org/html/2610.18014 。
++- **C1（abs，42,026 B，`7b37b5b61842`）**：https://arxiv.org/abs/2610.18014 ；**C3（PDF，1,143,370 B，`69379625a692`）**：https://arxiv.org/pdf/2610.18014 ；**C4（arXiv API，3,150 B，`53e0fdf35f0a`）**：http://export.arxiv.org/api/query?id_list=2610.18014 。
++- **GitHub 官方仓库（C5/C6）**：`chenzhwsysu57/kvreuse`（仓库页 295,798 B `caafbf61281c`；README 9,541 B `05c00f80e5cd`）https://github.com/chenzhwsysu57/kvreuse ，含训练/评测脚本、ConflictInstruct 说明与 baseline 入口；HF 数据集链接 `chenzhwsysu57/ConflictInstruct`（README 中给出，未单独抓取）。
++- **相邻一手（C7，436,461 B，`9cdc43433ad2`）**：*AttuneKV: Receiver-Aware KV-Cache Handoff for Efficient Multi-Agent Inference*, arXiv:2612.37607v1：https://arxiv.org/html/2612.37607v1 （多 Agent KV handoff 的接收端重算/保留排序，作相邻对照，不作本点数字来源）。
++- **GitHub 同类（实拉仓库页/README）**：`XingjianZhang-dev/safe-kv`（非前缀 KV 因果闭包重编码，RAG；README 25,405 B `f248bb14ad02`）https://github.com/XingjianZhang-dev/safe-kv ；`dbsxfz/kv_reuse_fails`（多 Agent judge 场景 KV 复用失效；README 5,692 B `438fcd37e74a`）https://github.com/dbsxfz/kv_reuse_fails ；`Guts1005/AgentKV`（Delta-RoPE 任意位置复用；README 7,960 B `86af6ba166c4`）https://github.com/Guts1005/AgentKV ；`harshitha-8/kv-agent-memory`（KV 记忆跨会话；README 2,351 B `507524df2d31`）https://github.com/harshitha-8/kv-agent-memory 。
++- **失败/弃用**：C8 `Request Order Matters` HTML 503（91 B，`24b9a495b95c`），不重试；GitHub Search `LatentRemedy` total 1（仅官方仓）、`non-prefix KV cache` total 6、`KV cache reuse multi agent` total 9。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27T19:11:44+08:00，HEAD `8559b14`）：`LatentRemedy`、`2610.18014`、`ConflictInstruct`、`task-conditioned latent tokens`、`cross-agent KV-cache reuse` 全库 md 均 **0**；`KV cache reuse` 近邻 1 处为通用提及，无本机制/无冲突任务专节。
++- **提升层**：工作流（跨 Agent 缓存复用前先判目标冲突）＋可复用 Skill（冲突 KV 复用验收清单）＋工具（latent adapter 概念）。
++- **触发词**：LatentRemedy、non-prefix KV cache reuse、跨 Agent KV 缓存复用、conflicting tasks、冲突任务、ConflictInstruct、task-conditioned latent tokens、full-prefill distillation、KVCOMM、CacheBlend、RelayCaching、EPIC、TTFT、共享 context block。
+\ No newline at end of file
+diff --git a/engineering/agent-capability-assembly/SKILL.md b/engineering/agent-capability-assembly/SKILL.md
+index f3f6d00..349a3f9 100644
+--- a/engineering/agent-capability-assembly/SKILL.md
++++ b/engineering/agent-capability-assembly/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: agent-capability-assembly
+ display_name: Agent 能力装配
+-version: 1.48.26
++version: 1.48.27
+ modules: OI,KI
+ agent_created: true
+ module: OI
+@@ -34,21 +34,18 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
+ - **★三条漂移**：① 抽取后输入/输出**默认接受任意类型**，原流程里的隐式类型约定消失，必须在新单元入口/出口手动声明；② `first()/last()/all()` 靠加 `_firstItem`/`_lastItem`/`_allItems` 后缀"保意"，不保证语义等价，需实测；③ `itemMatching` 的索引**必须是固定数字**，不能写表达式；④ 新单元执行序回到默认 v1，与父流程设置无关。
+ - **判据**：抽完必须做三件复核——声明输入/输出类型、逐个验位置型表达式（第几条/最后一条）在新上下文的结果、确认执行序。**"搬过去能跑"不等于"搬过去同义"**。
+ - **提升层**：工作流（抽取后的契约复核）+ 工具（参数类型声明）。
+-
+ ## r1391A-3 · 失败载荷有两种形状，且字段会按条件缺失——错误入口不能假定 execution 一定在
+ - **来源**：n8n《Handle errors gracefully》（docs.n8n.io/build/flow-logic/handle-errors-gracefully.md，5,551 B，同轮实拉；逐串命中 `execution.id: requires the execution to be saved in the database. Not present if the error is in the trigger node of the main workflow, as the workflow doesn't execute` / `execution.retryOf: only present when the execution is a retry of a failed execution` / `If the error is caused by the trigger node of the main workflow … the data sent to the error workflow is different. There's less information in execution{} and more in trigger{}` / `WorkflowActivationError` / `You can use the same error workflow for multiple workflows` / `Stop And Error`）。
+ - **★A 形（执行期失败）**：`execution{ id, url, retryOf?, error{message,stack}, lastNodeExecuted, mode }` + `workflow{id,name}`；`id`/`url` 仅当执行已落库才有，`retryOf` 仅重试时有。
+ - **★B 形（触发期失败）**：主流程根本没跑，`execution{}` 信息更少、`trigger{ error{ name: WorkflowActivationError, node, timestamp } }` 承担主要信息。
+ - **判据**：告警/自愈脚本必须先判"有没有 execution.id"再取字段，缺字段时降级用 `trigger.error.name` + `lastNodeExecuted`；按"必须有 execution ID 才算失败"写条件会漏掉整类触发期故障。一个处理器可供多条流程共用；需要演练时用 `Stop and Error` 节点主动制造失败。
+ - **提升层**：工具（失败信号解析）+ 工作流（告警去重与演练）。
+-
+ ## r1392C-1 · 护栏要挂在四个检查点上，只管"用户说的话"等于把工具返回值这一路放空
+ - **来源**：n8n《Guardrails and approvals》（docs.n8n.io/build/build-and-manage-agents/guardrails-and-approvals.md，10,148 B，2026-12-17 r1392C 实拉；逐串命中 `Where it runs … User messages agent / Agent responds to user / Agent calls a tool / Tool responds to agent` / `n8n selects all four by default, and you must keep at least one` / `Use Run on all tools … This applies to the two tool events` / `If human review is off on the instance, the agent's guardrails don't run`）。
+ - **★四检查点**：① 用户消息进 agent；② agent 回用户；③ agent 调工具（出方向）；④ 工具回 agent（入方向）。默认全开、至少留一个。
+ - **★`Run on all tools` 只管③④两个工具事件**，改这个开关不影响①②。
+ - **判据**：只配"用户输入检查"的 agent，被网页/文件/RAG 里的指令带跑时一路无阻——间接注入走的是④；要给"读外部内容"的 agent 加护栏，④必须开。
+ - **提升层**：工作流（检查点清单）+ 工具（护栏挂载位置）。
+-
+ ## r1392C-2 · 三档响应不是都能用：模式类可"涂掉继续"，模型类与自定义只能"拦"或"送审"
+ - **来源**：同上（逐串命中 `Block execution` / `Redact the match` / `Send to review` / `Pattern-based types (keywords, PII, secret keys, URLs) support all three` / `Model-based types (jailbreak, NSFW, topical alignment) and custom workflow guardrails support Block execution or Send to review`）。
+ - **★能力矩阵**：模式匹配类（关键词、PII、密钥、URL）三档全支持；模型判定类（越狱、NSFW、话题漂移）与自定义工作流只有 Block / Review，**没有"只抹掉命中片段就继续"**。
+@@ -496,3 +493,8 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
+ - **★冲突是替代方案不是覆盖**：每次消耗的操作返回 `applied`（版本前进）/ `unchanged`（值已是当前值，即使 caller 版本较旧，版本不动）/ `conflict`（当前值继续生效，提交的操作成为 conflicts 里的 durable alternative）；独立 key 各比自己的 version。解决冲突要读最新快照，用当前 version、选中的值和冲突 operation ID 列表 `resolves` 提新操作，只移除点名的 alternative；stale resolution 再产生冲突并保留原项。missing/wrong-key conflict ID、future version、限额耗尽均 409 且不消耗操作；foreign identity 403，malformed 422。
+ - **★有界记录与不可逆堵死**：整条存储记录 >16,000 bytes 返回 400 `invalid_input`（即使 value 单看够小），不提交但 operation_id 可用更小请求重试。v1 每 user/workspace 限 512 个 distinct keys（含删除）、128 个未解冲突、10,000 个 consumed operations；每个 `{"value":...}` JSON 编码 ≤8,192 UTF-8 bytes，名称 ≤128 字符。receipts 与 deletions **不过期**；到 10,000 次后所有新 ID 永久被拒（连 unchanged edit、冲突解决都拒），读与相同重试仍可用、open conflicts 可见但无法解——没有 retention/compaction 与有界账号删除前，这不是可扩展的长期配置协议。
+ - **判重与提升层**：`shared_preferences_authority_id` / `expected_version` / `10,000 consumed operations` / `conflict operation IDs` / `resolves` 组合全库 0；与 r1593A-2（乐观保存三态）互补：那条管 UI 回滚，本条管持久层的版本/冲突/回执。**提升层**：工具（preferences 协议）／工作流（多端编辑不覆盖）／可复用 Skill（乐观并发检查表）。触发词：shared preferences、shared_preferences_authority_id、expected_version、operation_id、next_cursor、conflict alternatives、resolves、10,000 consumed operations、installation_id。
++## r1655C · POrchestra 主动式编排：子 Agent 随时结构化请求改 harness，OPOD 把反馈归因成过程监督（OI · 2026-12-27 实拉，10 站一手 + GitHub 同类；全文 `references/r1655C_POrchestra主动编排.md`）
++- 独点1：子 Agent 在执行中可主动暂停并发 Status（进度/不确定/阻塞）+Request（调整目标与操作）+Evidence（工具输出）三信号，提 submit/revise/stop；协调者用 Delegate/Revise/Stop/Finish 就地修订 harness 四元组（子目标 g、上下文 C、工具 Ω、预算 B），修订记录追加到子 Agent 本地历史后继续，不丢执行状态；主设计一次只跑一个 active subagent。
++- 独点2：OPOD 先用同 backbone 判 FLAG（反馈能否归因到此前编排决策，用户改需求等不计），再把 harness 改进提示 H 追加到原上下文当自教师做全词表 reverse KL，叠加 RWR 结果监督；Qwen3.5-9B SFT 72.4/43.8 → OPOD 77.9/49.2（GAIA/GAIA2），去 OPD 的 Adaptability/Time 降 7.8/7.9 pp；GAIA2 DeepSeek-V4-Flash 55.5 vs ReAct 44.5 且成本低 36%，主动恢复率 92%/1.67 步，高于 Polling(5) 86%/2.11 步且端到端 55.5 vs 45.3。
++- 独点3：判据＝只在任务有工具失效/目标漂移等 harness mismatch 风险时启用主动反馈；反馈必须结构化带证据，先归因 FLAG 再修订，修订写回本地历史；不要高频轮询打断执行连续性；评总成功率/恢复延迟/成本而非只看 Adaptability；部署要设权限边界与人工监督，单 active/子 Agent 固定是现状边界。
++- 来源标注（2026-12-27）：https://arxiv.org/html/2610.13485；https://arxiv.org/abs/2610.13485；https://github.com/XueyangFeng/POrchestra；https://arxiv.org/html/2612.03504v1；https://arxiv.org/html/2608.01652；https://github.com/FoundationAgents/AOrchestra；https://github.com/cft0808/edict ｜ 判重双键 `POrchestra`/`OPOD` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：POrchestra、proactive agentic orchestration、主动式编排、OPOD、On-Policy Orchestration Distillation、harness mismatch、harness 修订、sub-agent 主动反馈、status/request/evidence、Revise、Delegate、GAIA2、AOrchestra、Orchestration policy。
+diff --git a/engineering/agent-capability-assembly/references/knowledge-base.md b/engineering/agent-capability-assembly/references/knowledge-base.md
+index e70a781..98e46c8 100644
+--- a/engineering/agent-capability-assembly/references/knowledge-base.md
++++ b/engineering/agent-capability-assembly/references/knowledge-base.md
+@@ -11,3 +11,6 @@
+ | 1 | `kb/001.md` | 35 | 59,298 | r1390A-1 · 指令管行为、知识管事实：知识按需检索，常变数据进活表，检索触发句必须写 | r1434B-3 · 归档这类高风险操作按"无其他运行者"fail-closed：枚举出错、 |
+ | 2 | `kb/002.md` | 36 | 57,392 | r1434B-4 · 绑定漂移要阻断而不是回退：禁用或连接/生命周期变化时，不悄悄换到默认  | r1570B-2 · 能力可见性不是执行守卫：`isAvailable` 读的是启动配置快照 |
+ | 3 | `kb/003.md` | 23 | 47,449 | r1571A-4 · 不可信邮件只交给"受限读者"：权限写在执行体上，并用一封自寄攻击邮件来 | r1617C-1 · 共享偏好不是覆盖写：每页 cursor 绑定 revision，冲突留 |
++
++## 直接参考文件（2026-12-27 起）
++- r1655C · POrchestra：子 Agent 主动请求改 harness 与 OPOD（正文见 `references/r1655C_POrchestra主动编排.md`）
+diff --git "a/engineering/agent-capability-assembly/references/r1655C_POrchestra\344\270\273\345\212\250\347\274\226\346\216\222.md" "b/engineering/agent-capability-assembly/references/r1655C_POrchestra\344\270\273\345\212\250\347\274\226\346\216\222.md"
+new file mode 100644
+index 0000000..5eb4a2e
+--- /dev/null
++++ "b/engineering/agent-capability-assembly/references/r1655C_POrchestra\344\270\273\345\212\250\347\274\226\346\216\222.md"
+@@ -0,0 +1,63 @@
++# r1655C · POrchestra：子 Agent 主动请求改 harness，OPOD 把反馈变成过程监督（OI · 2026-12-27 实拉）
++
++> 定位：现有 agentic orchestration 把子 Agent 的 goal/harness 在创建时固定，遇到 tool failure、目标漂移或 harness mismatch 时要等子 Agent 返回或预设触发条件才重编排，既延迟又丢执行连续性；POrchestra 允许子 Agent 在执行中**主动暂停并结构化请求修改 harness**，协调者就地 `revise`，修订记录写回子 Agent 本地历史后继续跑。OPOD 再把这类反馈归因到先前编排决策，转成过程级自蒸馏监督。
++> 相邻分工：AOrchestra（子 Agent 四元组）与 MAS²（错误触发重编排）是静态/延迟重编排基线；本条补**运行中主动协商修订 + 反馈归因训练**。
++
++## 一、问题与形式化
++
++- **harness 四元组（O2 §3.1）**：一次 delegation 的 harness `Φ_t=(g_t,C_t,Ω_t,B_t)`，分别是子目标、编排者整理的上下文、工具集、执行预算；子 Agent 动作空间 `Ω_t∪{Submit}`。协调者动作 `{Delegate, Finish}` 扩展为 `{Delegate, Revise, Stop, Finish}`。
++- **两类瓶颈（O2 §1/§3.1）**：
++  1. **执行延迟**：harness mismatch 在子 Agent 执行中才出现，旧方法要等 `Submit`/超时/预设错误条件才调整；子 Agent 继续用错 harness，浪费步数、传播局部错误、丢掉当前执行状态。
++  2. **监督稀疏**：任务级 reward 要等多轮编排与子 Agent 执行结束才到，难以归因到单次编排决策；中途反馈只在子 Agent 生命周期结束才回传。
++- **命题 1（O2 §3.2）**：若子 Agent 至少需要 `H_min` 步维持连贯执行、只允许生命周期结束后重编排，mismatch 在 `H` 步内均匀出现时，恢复窗口 `δ` 内可干预概率上界 `min{1, δ/H_min}`——连贯执行越长，及时干预概率越低。
++
++## 二、POrchestra 协议（执行与修订交错）
++
++- **子 Agent 主动通信（O2 §3.2）**：子 Agent 可在任意逻辑点选择 communication action，暂停本地执行并把结构化消息交给协调者；消息三信号：
++  - **Status**：当前进度、不确定性、阻塞（为什么发起通信）；
++  - **Request**：要调整的目标与操作；
++  - **Evidence**：支撑请求的关键工具输出。
++- **三类控制动作**：`submit`（完成本地任务并返回）、`revise`（请求改配置）、`stop`（终止执行路径）。`revise` 可改两维：
++  - **Task Scope**：调整子目标 `g_i`（拆分/更新任务）；
++  - **Resource**：调整工作上下文 `C_i`、工具集 `Ω_i` 或执行预算 `B_i`。
++- **协调者与连续性（O2 §3.2）**：协调者收到反馈后选择 `Delegate` 新子 Agent、`Revise` 当前子 Agent、`Stop` 或 `Finish`；若 revise，更新为 `Φ_i^{ℓ+1}`，并把更新记录作为 communication observation 追加到子 Agent 内部记忆——子 Agent 带着此前执行历史继续，不丢状态。
++- **一次只跑一个 active subagent**：作者观察到在复杂交互任务中非并发基线优于并发，故主设计保持单 active 子 Agent；并发反馈协调留作未来工作（O2 Limitations）。
++
++## 三、OPOD：把主动反馈变成编排策略的过程监督
++
++- **反馈归因（O2 §3.3）**：对每次结构化反馈，以同一 backbone 模型按固定 instruction 判断 `{FLAG_t, H_t}`：`FLAG_t=true` 表示反馈证据足以归因到之前的编排决策；若如用户中途改需求等不能归因，`FLAG=false`，该单元不进入蒸馏。`H_t` 是把 harness mismatch 与修改建议写成的自然语言改进提示（natural-language gradient）。
++- **反馈增强自教师（O2 §3.3）**：把 `H_t` 追加到原编排上下文 `I_orch(s_t)⊕H_t`，同一模型冻结参数作 teacher `π_θ+`；对 student `π_θ` 采样的动作做全词表 reverse KL：
++  `ℓ_OPD = Σ_t 1[FLAG_t=true] D_KL(π_θ(·|s_t) || sg[π_θ+(·|s_t,H_t)])`。
++- **保留结果监督（O2 §3.3）**：用 reward-weighted regression（RWR）`ℓ_RWR=-R_τ Σ log π_θ(a_t|s_t)`，总损失 `L_OPOD=ℓ_RWR+λℓ_OPD`；默认 λ=1（README）；先 SFT 初始化，再在 on-policy rollouts 上 OPOD。无外部 teacher 模型，teacher 与 student 同 backbone、只差反馈上下文。
++- **命题 2（O2 §3.3）**：在归因噪声有界时，终局 reward 要经 `O(H_orch)` 倍长的因果链传播，噪声累积更长；存在 `λ>0` 使 OPOD 期望误差低于仅 RWR。
++
++## 四、实验数字（均来自 O2 表 1–2、图 3–4）
++
++- **总览**：相对最强基线平均 task success **+9.1%**；结合 OPOD 后小 orchestrator 相对已有训练基线平均 **+10.0%**（摘要）。
++- **推理时（表 1）**：以最强单 Agent ReAct 为参照，GAIA2 上 DeepSeek-V4-Flash **55.5% vs ReAct 44.5%**（相对 +24.6%）；Gemini-3-Flash GAIA2 53.9% vs ReAct 46.9%；平均 GAIA/GAIA2/SWE-Bench：POrchestra 分别约 71.5→78.2 / 47.7→55.5 / 71.0→79.0（随三个 backbone），在长/动态任务（≥2 个未来外部事件）优势最大。
++- **OPOD 训练小 orchestrator（表 2，Qwen3.5-9B）**：POrchestra 零样本 GAIA 67.5 / GAIA2 29.7；SFT 72.4 / 43.8；OPOD **77.9 / 49.2**（比 SFT +5.5 / +5.4 pp）。去 OPD 的 GAIA2 Adaptability / Time 降 7.8 / 7.9 pp；去 RWR 平均 GAIA/GAIA2 降 2.1 / 3.1 pp——过程反馈与结果监督互补。
++- **成本（§4.4）**：GAIA2 DeepSeek-V4-Flash 比 ReAct 高 11.0 pp 且每任务 API 成本低 **36%**；比 Orchestra-o1 高 11.7 pp 且成本低 **31%**。
++- **主动 vs 轮询 vs 触发（图 3d）**：随机撤销工具访问的受控干预下，Proactive 恢复率 **92%**、平均延迟 **1.67 步**、成本 0.09 CA；Polling(5) 86.0%/2.11 步/0.23；Polling(10) 70.0%/5.81/0.11；Polling(20) 28.0%/12.86/0.03；端到端 GAIA2：Proactive 55.5，Polling(5) 45.3、Polling(10) 43.8、Polling(20) 46.9，Trigger(end) 42.6、Trigger(error) 43.0。高频轮询可提高 Adaptability 但打断执行连续性，整体反而差。
++- **反馈 vs 预设触发**：Trigger(error) 只在显式错误时才发现需要调整；Proactive 能在子 Agent 表达工具不可用/任务模糊等局部障碍时即时修订。
++
++## 五、边界、失效与反模式
++
++- **优化范围（Limitations）**：只优化 orchestrator，子 Agent 模型参数与通信规则固定；强模型较能识别何时需要调整，能否学成跨模型/任务的通用主动沟通能力未解决。
++- **单 active 子 Agent**：并发执行对独立子任务可能更高效，但并发反馈/修订的全局一致性未测，不能默认可并发扩展。
++- **权限与安全风险**：子 Agent 可请求改目标、工具、上下文、预算；部署到外部系统时需显式授权边界、人工监督敏感操作，防越权/隐私/误用。
++- **反模式**：把「子 Agent 报困难」直接当事实加权限/换工具——必须先做归因 `FLAG`，排除用户改需求等非编排错误；只加轮询高频触发；只评 Adaptability 子集不报总体成功率；把修订记录丢掉导致重跑；将单 Agent 基线当作不可超越上限。
++
++## 六、来源（2026-12-27 实拉；O 编号对应 `r1655_sources/fetch_web.tsv`）
++
++- **O2（一手全文 HTML）**：Xueyang Feng et al., *Proactive Agentic Orchestration*, arXiv:2610.13485v1（2026-10-09；766,424 B，`fb6fbd1a924c`）：https://arxiv.org/html/2610.13485 。
++- **O1（abs，42,493 B，`876f3d3ac513`）**：https://arxiv.org/abs/2610.13485 ；**O3（PDF，1,115,584 B，`3228d3efb560`）**：https://arxiv.org/pdf/2610.13485 ；**O4（arXiv API，3,483 B，`8cc0f7f77873`）**：http://export.arxiv.org/api/query?id_list=2610.13485 。
++- **GitHub 官方仓库（O5/O6）**：`XueyangFeng/POrchestra`（仓库页 299,390 B `6ac1e29b3583`；README 8,193 B `ab0284c3cb6d`）https://github.com/XueyangFeng/POrchestra ；README 给出推理代码、三基准配置、单 active subagent 与 λ=1 默认，并注明 OPOD 训练代码/checkpoint 后续发布。
++- **相邻一手（O8/O9）**：*Code as Orchestration: Self-Evolving Multi-Agent Collaboration through Executable Scripts*, arXiv:2612.03504v1（986,571 B `5884c4d862f6`）https://arxiv.org/html/2612.03504v1 ；*SyncPlan: Long-Horizon LLM Coordination with Explicit Synchronization and Adaptive Correction*, arXiv:2608.01652（394,121 B `d8d25db6d4c6`）https://arxiv.org/html/2608.01652 （作对照，不作为本点数字来源）。
++- **GitHub 同类/基线（实拉仓库页/README）**：`FoundationAgents/AOrchestra`（子 Agent 四元组与运行时配置，README 5,774 B `a5839eeb47a2`）https://github.com/FoundationAgents/AOrchestra ；`cft0808/edict`（多 Agent 制度化审核编排，README 33,135 B `d94d0115b620`）https://github.com/cft0808/edict 。GitHub Search：`POrchestra` total 6（仅官方仓相关）、`multi-agent orchestration LLM` 4,307 仓、`code as orchestration agent` 654 仓；`proactive agentic orchestration` 查询 403（未重试）。
++- **失败/弃用**：无失败页面影响本点；Search API 一次 403 按纪律停止，不绕过。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27T19:11:44+08:00，HEAD `8559b14`）：`POrchestra`、`On-Policy Orchestration Distillation`、`OPOD`、`2610.13485`、`proactive agentic orchestration`、`harness mismatch` 全库 md 均 **0**；`orchestration policy` 0；`proactive` 64 处均为通用词，无本机制专节。
++- **提升层**：工作流（子 Agent 主动修订协议与修订前归因）＋可复用 Skill（harness 修订单/OPOD 反馈归因）＋工具（POrchestra 代码入口）。
++- **触发词**：POrchestra、proactive agentic orchestration、主动式编排、OPOD、On-Policy Orchestration Distillation、harness mismatch、harness 修订、sub-agent 主动反馈、status/request/evidence、Revise、Delegate、GAIA2、AOrchestra、MAS²、Orchestra-o1、Orchestration policy。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1655_\344\270\211\350\275\256\345\256\236\346\213\211_RI_CI_OI_ContinualSearch\344\270\216LatentRemedy\344\270\216POrchestra.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1655_\344\270\211\350\275\256\345\256\236\346\213\211_RI_CI_OI_ContinualSearch\344\270\216LatentRemedy\344\270\216POrchestra.md"
+new file mode 100644
+index 0000000..e10681d
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1655_\344\270\211\350\275\256\345\256\236\346\213\211_RI_CI_OI_ContinualSearch\344\270\216LatentRemedy\344\270\216POrchestra.md"
+@@ -0,0 +1,134 @@
++# 2026-12-27 学习轮 r1655 三轮实拉（RI / CI / OI）：Continual Search 长程根因归因 · LatentRemedy 冲突 KV 复用 · POrchestra 主动编排
++
++- 触发：TaskID 19235033904642 定时任务；用户原话「现在试试 然后把自动学习任务启动」——换号继承后恢复豆包侧自动学习，接续云端 r 系列。
++- 写前基线：HEAD `8559b14`（r1654，VI/MI/KI 特殊 GitHub 轮已提交）；仓库 `/home/user/Doubao/chats/auto-learn/AI-Skills`，分支 `main`；受控 md 7,811 个。
++- 轮号：r1654 之后最大轮号 r1654 → 本轮 **r1655**。轮转：固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 排除），r1654 已用 VI/MI/KI，从 r1653 之后顺延并跳过已用，取 **RI / CI / OI**。
++- 预读：`00_做前预读_共学三方纪律.md`、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`；近三日留痕豆包 73/29/22 份、workbuddy 0/10/0 份（沿用基线并核对 r1654 留痕）。
++- 实拉汇总：网页/PDF/API **23 次**（200×21、429×1、503×1）；GitHub 仓库页/README **20 条**（200×20）；GitHub Search API **10 查询**（200×9、403×1，total_count 读自 JSON）；证据目录 `r1655_sources/`（`fetch_web.tsv` / `fetch_gh.tsv` / `gh_search.tsv` / `dedup_before.txt` / 原始 .bin 与提取 .txt）。
++
++## 一、信源实拉表（网页/PDF/API）
++
++| ID | URL | HTTP | Bytes | SHA1_12 |
++|---|---|---:|---:|---|
++| R1 | https://arxiv.org/abs/2609.13463v2 | 200 | 44315 | fe08bb218f39 |
++| R2 | https://arxiv.org/html/2609.13463v2 | 200 | 637828 | 9c6f360c5679 |
++| R3 | https://arxiv.org/pdf/2609.13463v2 | 200 | 624917 | b7722cda0b67 |
++| R4 | http://export.arxiv.org/api/query?id_list=2609.13463 | 429 | 14 | 39ce487272af |
++| R5 | https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2609.13463 | 200 | 17776 | 60476f090965 |
++| R6 | https://arxiv.org/html/2610.21281 | 200 | 309593 | 196fb6af4d39 |
++| C1 | https://arxiv.org/abs/2610.18014 | 200 | 42026 | 7b37b5b61842 |
++| C2 | https://arxiv.org/html/2610.18014 | 200 | 268914 | 62586599ea2c |
++| C3 | https://arxiv.org/pdf/2610.18014 | 200 | 1143370 | 69379625a692 |
++| C4 | http://export.arxiv.org/api/query?id_list=2610.18014 | 200 | 3150 | 53e0fdf35f0a |
++| C5 | https://github.com/chenzhwsysu57/kvreuse | 200 | 295798 | caafbf61281c |
++| C6 | https://raw.githubusercontent.com/chenzhwsysu57/kvreuse/main/README.md | 200 | 9541 | 05c00f80e5cd |
++| C7 | https://arxiv.org/html/2612.37607v1 | 200 | 436461 | 9cdc43433ad2 |
++| C8 | https://arxiv.org/html/2610.05833 | 503 | 91 | 24b9a495b95c |
++| O1 | https://arxiv.org/abs/2610.13485 | 200 | 42493 | 876f3d3ac513 |
++| O2 | https://arxiv.org/html/2610.13485 | 200 | 766424 | fb6fbd1a924c |
++| O3 | https://arxiv.org/pdf/2610.13485 | 200 | 1115584 | 3228d3efb560 |
++| O4 | http://export.arxiv.org/api/query?id_list=2610.13485 | 200 | 3483 | 8cc0f7f77873 |
++| O5 | https://github.com/XueyangFeng/POrchestra | 200 | 299390 | 6ac1e29b3583 |
++| O6 | https://raw.githubusercontent.com/XueyangFeng/POrchestra/main/README.md | 200 | 8193 | ab0284c3cb6d |
++| O7 | https://arxiv.org/abs/2612.03504v1 | 200 | 41765 | 43fb8f38885d |
++| O8 | https://arxiv.org/html/2612.03504v1 | 200 | 986571 | 5884c4d862f6 |
++| O9 | https://arxiv.org/html/2608.01652 | 200 | 394121 | d8d25db6d4c6 |
++
++## 二、GitHub Search API 检索表
++
++| ID | Query | HTTP | Bytes | SHA1_12 | Total |
++|---|---|---|---:|---|---:|
++| S1_RI | root cause analysis LLM agent | 200 | 42859 | 85f786645781 | 238 |
++| S2_RI | agent failure attribution | 200 | 47324 | ad95030615e3 | 148 |
++| S3_RI | MegaRCA | 200 | 55 | 119407a3b745 | 0 |
++| S4_CI | non-prefix KV cache | 200 | 33288 | 52e9ccf95b1c | 6 |
++| S5_CI | KV cache reuse multi agent | 200 | 44637 | 4370135628b1 | 9 |
++| S6_CI | LatentRemedy | 200 | 5449 | 4a5a7bc150ab | 1 |
++| S7_OI | proactive agentic orchestration | 403 | 280 | 76042c1809b0 | - |
++| S8_OI | POrchestra | 200 | 35180 | fc58ae911bfc | 6 |
++| S9_OI | multi-agent orchestration LLM | 200 | 45655 | 4fcbc6ca6f45 | 4307 |
++| S10_OI | code as orchestration agent | 200 | 46775 | cc6ce97a5a8d | 654 |
++
++## 三、GitHub 同类仓库/README 实拉表
++
++| ID | URL | HTTP | Bytes | SHA1_12 |
++|---|---|---:|---:|---|
++| GHR1_page | https://github.com/ag2ai/Agents_Failure_Attribution | 200 | 258796 | f14faf30118b |
++| GHR1_readme | https://raw.githubusercontent.com/ag2ai/Agents_Failure_Attribution/main/README.md | 200 | 6135 | d5506bd329ac |
++| GHR2_page | https://github.com/TraceElephant/TraceElephant | 200 | 249298 | 6ae44c85db2f |
++| GHR2_readme | https://raw.githubusercontent.com/TraceElephant/TraceElephant/main/README.md | 200 | 6275 | 492bd4c31f38 |
++| GHR3_page | https://github.com/IcyFeather233/Awesome-LLM-Agent-Trajectory-Analysis | 200 | 418718 | c80b7358845c |
++| GHR3_readme | https://raw.githubusercontent.com/IcyFeather233/Awesome-LLM-Agent-Trajectory-Analysis/main/README.md | 200 | 34097 | 8ff607c2f7d0 |
++| GHR4_page | https://github.com/evalvitals/evalrx | 200 | 287311 | ddd399101d5e |
++| GHR4_readme | https://raw.githubusercontent.com/evalvitals/evalrx/main/README.md | 200 | 5381 | 0d92366e6520 |
++| GHC1_page | https://github.com/XingjianZhang-dev/safe-kv | 200 | 378878 | ccfa786990ac |
++| GHC1_readme | https://raw.githubusercontent.com/XingjianZhang-dev/safe-kv/main/README.md | 200 | 25405 | f248bb14ad02 |
++| GHC2_page | https://github.com/dbsxfz/kv_reuse_fails | 200 | 243447 | e947ae067c3a |
++| GHC2_readme | https://raw.githubusercontent.com/dbsxfz/kv_reuse_fails/main/README.md | 200 | 5692 | 438fcd37e74a |
++| GHC3_page | https://github.com/Guts1005/AgentKV | 200 | 279495 | b74c5331da5f |
++| GHC3_readme | https://raw.githubusercontent.com/Guts1005/AgentKV/main/README.md | 200 | 7960 | 86af6ba166c4 |
++| GHC4_page | https://github.com/harshitha-8/kv-agent-memory | 200 | 231401 | 6d6a517660a0 |
++| GHC4_readme | https://raw.githubusercontent.com/harshitha-8/kv-agent-memory/main/README.md | 200 | 2351 | 507524df2d31 |
++| GHO1_page | https://github.com/FoundationAgents/AOrchestra | 200 | 273653 | 74ed3232ea6c |
++| GHO1_readme | https://raw.githubusercontent.com/FoundationAgents/AOrchestra/main/README.md | 200 | 5774 | a5839eeb47a2 |
++| GHO2_page | https://github.com/cft0808/edict | 200 | 547836 | 41158ee09ee45 |
++| GHO2_readme | https://raw.githubusercontent.com/cft0808/edict/main/README.md | 200 | 33135 | d94d0115b620 |
++
++## 四、深挖来源与关键事实
++
++### r1655A（RI）Continual Search：长程 Agent 根因归因是搜索问题
++
++- 一手：Harsh Raj et al. (Scale AI), arXiv:2609.13463v2，2026-09-11 投 / 2026-09-28 修订；R1/R2/R3/R5 均 200；R4 arXiv API 429 不重试。R2 全文 HTML 637,828B `9c6f360c5679`。
++- 评测规模：新提 **MegaRCA-Mix** 50 条人工标注失败 trial（Harbor Index 29 基准/7 域），中位 **286K token / 1.05 MiB**；TRAIL 148 条 100K/430KiB；TELBench 33 条 39K/144KiB；AgentRx 29 条 7.2K/23.9KiB；Who&When 算法生成 126 条 2.4K/8.9KiB。
++- 方法：第 1 轮原生 rubric 单轮；第 2–4 轮分叉，**唯一差异**是 Continual Search 要求挑战现有结论+查未解决/未看证据，Passive Continuation 只复核不扩搜。通用提示决策树拼五部分（opening/trust/search/change/answer），仅按「证据是否分文件」「答案单项/列表」选句；翻案规则=只能移到**更早且逐字引文支持**的原因；单项型补扫候选并保留最早从未修复者。
++- 结果：MegaRCA-Mix F1 Opus 0.471→0.608（Passive 0.479）、GPT 0.356→0.569（Passive 0.569）；TRAIL W-F1 Opus 0.482→0.543、GPT 0.429→0.494（Passive 0.488/0.459）；TELBench GPT 0.182→0.242、Opus 0.091→0.152。短轨迹反降：AgentRx GPT 0.310→0.241、Who&When GPT 0.516→0.437；Opus AgentRx 0.414→0.379、Who&When 0.373→0.349。
++- 预算/证据：TRAIL 上 self-consistency 4 样本 Opus 0.430、成本 $6.52，vs 单轮 0.482/$1.59、CS 0.543/$3.43；Opus 去重 13-gram observation token 20K→24K（CS）/21K（Passive）；推理 effort low→max 无一致收益；长度最高三分位 CS 不再超 Passive（MegaRCA-Mix/TELBench 持平）；短日志无新证据可读。
++- 审计：基准缺陷分类器单轮 F1 0.10→CS 0.67（precision 1.00、recall 0.05→0.50），需打开非轨迹工件（系统日志/配置/原始会话）；§7 限制=专有模型 thinking token 不可见、只做可观测记录归因、taxonomy 重叠/标注噪声。
++- GitHub 同类：`ag2ai/Agents_Failure_Attribution`（ICML 2025 Who&When，184 条失败，README 6,135B `d5506bd329ac`）、`TraceElephant/TraceElephant`（ACL 2026 全可观测执行轨迹失败归因，README 6,275B `492bd4c31f38`）、`IcyFeather233/Awesome-LLM-Agent-Trajectory-Analysis`（综述清单，README 34,097B `8ff607c2f7d0`）、`evalvitals/evalrx`（失败诊断→验证修复，README 5,381B `0d92366e6520`）；GitHub Search S3 `MegaRCA` total 0。
++
++### r1655B（CI）LatentRemedy：冲突任务下非前缀 KV 缓存复用
++
++- 一手：Zhiwei Chen et al., arXiv:2610.18014v1，2026-10-13；C1/C2/C3/C4 均 200；C2 全文 268,914B `62586599ea2c`；GitHub 官方 `chenzhwsysu57/kvreuse`（C5 295,798B `caafbf61281c`、C6 README 9,541B `05c00f80e5cd`），含训练/评测脚本与 ConflictInstruct 说明。
++- 问题：Agent 输入=`task-specific prefix; shared context block; output-requirement suffix`；用 Agent A full prefill 的共享块 KV 直接给 B 用。无推理 ArgKP Full 85.91%→Reuse 2.27%（CacheBlend/EPIC 6.82%）；Deal Full 20.00%、Reuse 3.18%、Repeat 9.09%；Job Full 69.09%、Reuse 7.27%、Repeat 11.36%；现有 repair 最多恢复损失性能 13.50%。有推理：Deal 79.09 vs 100；ArgKP Full 90.00、Relay/CacheBlend/EPIC ~70、KVCOMM 28.64；Repeat 目标指令有推理 Deal 79.09→99.09、ArgKP 70.91→74.09、Job 86.82→92.27，Restate 不稳定（Deal 57.73）。
++- 机制：轻量 MLP 把目标前缀最后隐藏状态映射成 n 个 latent tokens，加在复用 KV 块之后（因果注意力同时读目标前缀与共享块），不改 KV/不重算；训练用 full-prefill 输出 `q_full` 对 remedy 的 KL 蒸馏，教师最多续写 64 token；主设置 n=16、30 epochs、batch 8、AdamW、lr 1e-3。ConflictInstruct 由 Evol-Instruct 构建最多 240 个冲突场景（75:25 划分）。
++- 数字：ConflictInstruct 上 Qwen3-1.7B/4B/8B 相对最强复用 +6.00/+20.83/+21.14pp；Job 最高 +53.64pp；Qwen3-8B 推理 66.58 vs Full 65.93、无推理 44.47 vs 43.78。TTFT（RTX 5090/Qwen3-4B，共享 4,096）：LatentRemedy 55.24ms、直接复用 52.50ms、Full 227.24ms（-75.7%）；方法自身约 0.2ms，EPIC 18–20ms。消融：1 latent token 已超直接复用（40.56 vs 16.00%），Latent-8 43.61、Latent-16 41.64，Latent-64 推理反而 58.89（Latent-16 62.42）；训练 1/3/5/15 pair 无推理 34.83/42.36/41.64/46.08%。
++- 限制：只测 Qwen3-1.7B/4B/8B、单 RTX 5090、≤4,096 token 共享块；其他模型族/大 corpus/多 Agent 并发未知；非零训练 adapter。
++- 相邻/GitHub：C7 AttuneKV（arXiv:2612.37607v1）为多 Agent KV handoff 接收端重算/保留排序（436,461B `9cdc43433ad2`）；C8 Request Order Matters HTML 503（91B）弃用不重试；同类 `XingjianZhang-dev/safe-kv`（RAG 非前缀 KV 因果闭包重编码，README 25,405B `f248bb14ad02`）、`dbsxfz/kv_reuse_fails`（多 Agent judge KV 复用失效，README 5,692B `438fcd37e74a`）、`Guts1005/AgentKV`（Delta-RoPE 任意位置复用，README 7,960B `86af6ba166c4`）、`harshitha-8/kv-agent-memory`（KV 记忆，README 2,351B `507524df2d31`）；Search S6 `LatentRemedy` total 1（官方仓）。
++
++### r1655C（OI）POrchestra：主动式编排与 OPOD
++
++- 一手：Xueyang Feng et al., arXiv:2610.13485v1，2026-10-09；O1/O2/O3/O4 均 200；O2 全文 766,424B `fb6fbd1a924c`；GitHub 官方 `XueyangFeng/POrchestra`（O5 299,390B `6ac1e29b3583`、O6 README 8,193B `ab0284c3cb6d`，README 说明单 active subagent、λ=1、OPOD 训练代码/checkpoint 后续发布）。
++- 形式化：harness Φ_t=(g_t,C_t,Ω_t,B_t) 子目标/上下文/工具/预算；协调者动作 Delegate/Revise/Stop/Finish；一次只跑一个 active subagent。子 Agent 可主动暂停发三信号 Status（进度/不确定/阻塞）+Request（目标+操作）+Evidence（工具输出），三动作 submit/revise/stop；Revise 改 Task Scope 或 Resource，修订记录追加到本地历史后继续不丢状态。命题 1：只允许结束后重编排时，恢复窗口内可干预概率 ≤min{1,δ/H_min}。
++- OPOD：同 backbone 冻结教师 `π_θ+` 读原上下文+H（harness mismatch 与改进建议的自然语言梯度），student `π_θ` 做全词表 reverse KL，仅 `FLAG_t=true`（能归因到此前编排决策，用户中途改需求等排除）；总损失 `L_OPOD=ℓ_RWR+λℓ_OPD`，λ=1；先 SFT 再 on-policy rollouts；命题 2：归因噪声有界时 λ>0 使误差低于仅 RWR。
++- 数字：总览平均 task success +9.1% 相对最强基线，OPOD 后小 orchestrator 相对已有训练基线平均 +10.0%（摘要）。表1：GAIA2 DeepSeek-V4-Flash 55.5 vs ReAct 44.5（+24.6% 相对），Gemini-3-Flash 53.9 vs 46.9；Table2 Qwen3.5-9B 零样本 67.5/29.7、SFT 72.4/43.8、OPOD 77.9/49.2（GAIA/GAIA2，比 SFT +5.5/+5.4pp）；去 OPD 的 Adaptability/Time 降 7.8/7.9pp；去 RWR 平均降 2.1/3.1pp。成本 GAIA2 DeepSeek-V4-Flash 比 ReAct 高 11.0pp 且每任务 API 成本低 36%；比 Orchestra-o1 高 11.7pp 且成本低 31%。
++- 主动 vs 轮询/触发（图3d）：随机撤工具干预下 Proactive 恢复率 92%/均延迟 1.67 步/成本 0.09 CA，Polling(5) 86.0%/2.11/0.23，Polling(10) 70.0%/5.81/0.11，Polling(20) 28.0%/12.86/0.03；端到端 GAIA2 Proactive 55.5 vs Polling(5) 45.3 / Polling(10) 43.8 / Polling(20) 46.9 / Trigger(end) 42.6 / Trigger(error) 43.0。
++- 限制：只优化 orchestrator、子 Agent 固定；单 active 并发反馈全局一致性未测；可请求改目标/工具/上下文/预算，部署需权限边界与人工监督；强模型更能识别何时请求调整。
++- 相邻/GitHub：O8 Code as Orchestration（arXiv:2612.03504v1，986,571B `5884c4d862f6`）与 O9 SyncPlan（arXiv:2608.01652，394,121B `d8d25db6d4c6`）；同类 `FoundationAgents/AOrchestra`（子 Agent 四元组 I/C/T/M，README 5,774B `a5839eeb47a2`）、`cft0808/edict`（三省六部多 Agent 制度化审核，README 33,135B `d94d0115b620`）；Search S8 `POrchestra` total 6、S7 403 不重试。
++
++## 五、本轮 3 个新真独点（双键全库 0 命中）
++
++1. **r1655A · RI · Continual Search 长程根因归因**：长程 Agent 失败归因是搜索问题，不是一次判定；第 2–4 轮只改继续指令（CS 挑战结论+搜未读证据 vs Passive 只复核），通用决策树拼提示，翻案须「更早根因+逐字引文」。一手 https://arxiv.org/html/2609.13463v2 ；判据：日志有未读独立文件/工件才做多轮、短轨迹不硬套、按长度三分位/成本同报、13-gram 去重新增证据；提升层：工作流+可复用 Skill；触发词：Continual Search、MegaRCA-Mix、root-cause attribution、根因归因、Passive Continuation、Harbor Index、TRAIL、TELBench、AgentRx、Who&When。
++2. **r1655B · CI · LatentRemedy 冲突任务非前缀 KV 复用**：不同目标 Agent 共享 context block 直接复用 KV 会任务身份混淆（无推理可掉 >90%，现有 repair 最多恢复 13.50%）；目标前缀→n 个 task-conditioned latent tokens 接在复用块后+full-prefill KL 蒸馏（n=16，3–5 对样本，+6.00/+20.83/+21.14pp，TTFT 55.24 vs 227.24ms）。一手 https://arxiv.org/html/2610.18014 ；判据：先判目标冲突、先试 Repeat、分无/有推理报 ArgKP/Deal/Job+TTFT、latent 1–16 试起、限定已教模型族/≤4k；提升层：工作流+可复用 Skill+工具；触发词：LatentRemedy、non-prefix KV cache reuse、冲突任务、ConflictInstruct、task-conditioned latent tokens、full-prefill distillation、CacheBlend、KVCOMM、RelayCaching、EPIC。
++3. **r1655C · OI · POrchestra 主动式编排与 OPOD**：子 Agent 执行中随时发 Status+Request+Evidence 三信号，用 submit/revise/stop 请求改 harness 四元组；协调者就地 Revise 并把修订写回本地历史保连续；OPOD 用 FLAG 归因+同 backbone 自教师 reverse KL+RWR 做过程监督（Qwen3.5-9B 77.9/49.2；GAIA2 55.5 vs ReAct 44.5、成本 -36%；主动恢复 92%/1.67 步）。一手 https://arxiv.org/html/2610.13485 ；判据：只在易发 harness mismatch 启用、先归因再修订、不高频轮询、评总成功率/延迟/成本、设权限边界与人工监督；提升层：工作流+可复用 Skill+工具；触发词：POrchestra、proactive agentic orchestration、OPOD、On-Policy Orchestration Distillation、harness mismatch、Revise、Delegate、GAIA2、AOrchestra、MAS²。
++
++## 六、判重基线
++
++- 写前判重（2026-12-27T19:11:44+08:00，HEAD `8559b14`）：`Continual Search` 0、`MegaRCA-Mix` 0、`Root-Cause Attribution Is a Search Problem` 0、`2609.13463` 0；`LatentRemedy` 0、`2610.18014` 0、`ConflictInstruct` 0、`task-conditioned latent tokens` 0、`cross-agent KV-cache reuse` 0；`POrchestra` 0、`On-Policy Orchestration Distillation` 0、`OPOD` 0、`2610.13485` 0、`proactive agentic orchestration` 0、`harness mismatch` 0。
++- 近邻分工：`root-cause attribution` 0、`failure attribution` 1（Who&When 对照名）；`KV cache reuse` 1（通用提及）；`proactive` 64（通用词）；`postmortem quality` 0；`orchestration policy` 0。均无本机制专节，不混算。
++- 证据：完整输出见 `r1655_sources/dedup_before.txt`（tracked_md=7811）。
++
++## 七、落盘清单
++
++- 技能本体：`meta/ri-retrospective` 2.73.0→**2.74.0**（500 行）；`defaults/ci-context` 2.32.0→**2.33.0**（500 行）；`engineering/agent-capability-assembly` 1.48.26→**1.48.27**（500 行；OI 主标签，保留 OI,KI）。
++- 新增 reference（均 ≤200 行）：`meta/ri-retrospective/references/r1655A_ContinualSearch长程根因归因.md`（63 行）、`defaults/ci-context/references/r1655B_LatentRemedy冲突KV缓存复用.md`（55 行）、`engineering/agent-capability-assembly/references/r1655C_POrchestra主动编排.md`（62 行）；三技能 `references/knowledge-base.md` 各加路由（后两者为两层索引，仅加直接参考节不动分片字节计数）。
++- 模块记忆：`module-memory/RI/MEMORY.md`、`CI/MEMORY.md`、`OI/MEMORY.md` 各追加 3 条 `- ｜2026-12-27｜...（r1655X）` 经验。
++- 根表与变更记录：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 同步三技能版本；`_toc/变更记录/2026-12_p5.md` 追加 r1655 小节。
++- 证据目录 `r1655_sources/`（未入仓，含原始 .bin/.txt/TSV/JSON/脚本）；本轮无 GitHub 写凭证，push 只试 1 次，失败即停并生成 `r1655.patch` 与交接记录，注明待本机实例/WB 并入。
++
++## 八、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → exit 0：126 个 SKILL.md，硬缺口 0 · 软告警 0（frontmatter/name/description/本地引用/重复标题/KB 同步全通过）。
++- `python3 _tools/module_classify.py --check` → exit 0：13 模块主标签 126/126，全库 126 个 SKILL.md 一致。
++- `python3 _tools/verify_skill_index.py` → exit 0：126 技能；§3/§4/附录C missing=0 phantom=0 版本不符=0；§3 vs §4 差异=0；§4 vs 附录C 差异=0；8 类归档平铺=0；description 缺=0；旧路径违规=0。
++- 提交：`git add` 本轮 17 个文件（13 改 + 4 新）→ `git diff --cached --check` exit 0；`two_layer_audit.py --staged` exit 0（扫描全库 md；HARD 0/WARN 0）；`git -c user.name=doubao -c user.email=doubao@local commit -m "learn(r1655): ContinualSearch与LatentRemedy与POrchestra 3独点"`。
++- 推送：`GIT_TERMINAL_PROMPT=0 timeout 120 git push origin main` 只试 1 次，exit 128（无 GitHub 写凭证，terminal prompts disabled）；不重试、不强推；生成 `~/Doubao/chats/auto-learn/r1655.patch` 与 `r1655_record.md`，注明**待本机实例/WB 并入**。
+\ No newline at end of file
+diff --git a/meta/ri-retrospective/SKILL.md b/meta/ri-retrospective/SKILL.md
+index 8e767f9..1e13e62 100644
+--- a/meta/ri-retrospective/SKILL.md
++++ b/meta/ri-retrospective/SKILL.md
+@@ -3,19 +3,17 @@ name: ri-retrospective
+ description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
+ module: RI
+ modules: RI,EI
+-version: 2.73.0
++version: 2.74.0
+ ---
+ 
+ # RI · 经验复盘与持续改进（Reflection Intelligence）
+ 
+ > 本技能是 Personal AI OS 13 模块中 **RI（复盘智能）** 的载体之一（与 `wb-debug-loop` 调试复盘、`agent-guild` learnings 互补）。
+ > 方法论实拉（2026-11-07 实拉）：`github.com/poloplay0114/hard-won-claude-skills`（8 个从真实生产事故提炼的工程复盘技能，MIT）。
+-
+ ## 一、触发
+ 
+ - 任务完成或失败，需把经验变成下次更好的能力。
+ - 出现"看起来对其实不对"的偏差、误报绿、交接错位。
+-
+ ## 二、核心方法论（每条规则背后有事故）
+ 
+ 1. **verification-discipline（证明对，而非看着对）**
+@@ -35,7 +33,6 @@ version: 2.73.0
+    - 性能由基线断言守住。
+ 4. **spec-citation（条款即公共 API）**
+    - 编辑前 grep 活引用；语义锚点优于行号。
+-
+ ## 三、复盘报告模板
+ 
+ ```
+@@ -49,12 +46,10 @@ version: 2.73.0
+ - 改进建议（含是否需调 EI Guard / 提示词 / 工作流）：
+ - 证据（日志/产物/截图）：
+ ```
+-
+ ## 四、护栏
+ 
+ - RI **可提议**改 Skills/提示词/规则/工作流，但**不得未经授权直接改系统核心配置**（模型路由、权限、Hook、MCP）。
+ - 改进项须经验证（在独立集测过）才升级为系统规则；未经验证不得自动生效。
+-
+ ## 五、无责复盘方法论（2026-11-07 第二轮实拉深化）
+ 
+ > 上轮 coverage 偏"工程纪律"（verification-discipline/handoff 等）；本轮补"仪式 + 方法 + 闭环"——复盘开成批斗会百次无用，须让人错也不会出大事的系统视角。
+@@ -498,3 +493,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ - 独点2：证据边界=医疗 scoping review 仅 4 项定量问卷（3 项加访谈）；题目数失衡例 23/6/5/3；无明确评分法、无权重、求平均聚合有问题；ED-RAG 五档约 2h/份；雷达顺序影响面积；无标准阈值；RAG 非绝对评级、仅相对轮廓快照需重复。
+ - 独点3：判据=四潜力分开出题+访谈定题；同批子集纵向；报原始分布/缺失率；用雷达轮廓不压单一总分；若加权须先声明并做敏感性；结果带回参与者讨论转 2–3 行动；反模式=单次快照/压总分/换样本/照搬题目/文档代理/合规审计。
+ - 来源标注（2026-12-27）：https://www.mdpi.com/2313-576X/6/4/51/htm；https://www.mdpi.com/2313-576X/6/4/51/pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC7505428/；https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0277289；https://pmc.ncbi.nlm.nih.gov/articles/PMC9635744/；https://resilienceroundup.com/issues/measuring-system-resilience-with-the-resilience-analysis-grid/ ｜ 判重双键 `Resilience Assessment Grid`/`韧性评估网格` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Resilience Assessment Grid、Resilience Analysis Grid、RAG、韧性评估网格、四潜力、respond/monitor/learn/anticipate、Safety-II、Hollnagel、radar profile。
++## r1655A · Continual Search 长程根因归因：失败归因是搜索问题，翻案只能移到「更早+有引文」的原因（RI · 2026-12-27 实拉，10 站一手 + GitHub 同类；全文 `references/r1655A_ContinualSearch长程根因归因.md`）
++- 独点1：长程 Agent 日志（MegaRCA-Mix 50 条失败 trial、中位 286K token/1.05 MiB）的证据稀疏且分散，单轮 LLM 裁判早停；第 2–4 轮只改一句继续指令——Continual Search 要求挑战既有结论并查未看证据，Passive Continuation 只复核不扩搜；提示由通用决策树按「证据是否分文件」「答案是单项/列表」拼 opening/trust/search/change/answer 五段，无基准专用提示。
++- 独点2：MegaRCA-Mix F1 Opus 0.471→0.608（Passive 0.479）、GPT 0.356→0.569（Passive 0.569 持平）；TRAIL Weighted F1 Opus 0.482→0.543、GPT 0.429→0.494；短轨迹反降（AgentRx GPT 0.310→0.241、Who&When 0.516→0.437）；self-consistency 花 $6.52 只到 0.430，Continual Search 花 $3.43 到 0.543；推理 effort 无稳定收益，新增 13-gram 去重证据才一致提升。
++- 独点3：判据＝先量日志是否有未读独立文件/工件；只对长日志做 2–4 轮，后轮须打开未读文件或补扫覆盖最少区；单项原因翻案须有「更早根因+逐字引文」，列表型补扫；按长度三分位和成本同报；短轨迹不硬套，模型归因只作候选、人工核到具体步。
++- 来源标注（2026-12-27）：https://arxiv.org/html/2609.13463v2；https://arxiv.org/abs/2609.13463v2；https://arxiv.org/html/2610.21281；https://github.com/ag2ai/Agents_Failure_Attribution；https://github.com/TraceElephant/TraceElephant；https://github.com/IcyFeather233/Awesome-LLM-Agent-Trajectory-Analysis；https://github.com/evalvitals/evalrx ｜ 判重双键 `Continual Search`/`MegaRCA-Mix` 0 命中；提升层：工作流/可复用 Skill；触发词：Continual Search、持续搜索、root-cause attribution、根因归因、MegaRCA-Mix、Harbor Index、long-horizon agent failure、Passive Continuation、13-gram、TRAIL、TELBench、AgentRx、Who&When、翻案引文门。
+diff --git a/meta/ri-retrospective/references/knowledge-base.md b/meta/ri-retrospective/references/knowledge-base.md
+index 3e9bc44..f2a1c73 100644
+--- a/meta/ri-retrospective/references/knowledge-base.md
++++ b/meta/ri-retrospective/references/knowledge-base.md
+@@ -30,3 +30,5 @@
+ ## r1646B · 行动后复盘 AAR：四问、25/25/50 时间分配与绩效边界（正文见 `references/r1646B_行动后复盘AAR.md`；零丢失，保留路由不掉链）
+ 
+ ## r1648B · Resilience Assessment Grid（RAG）韧性评估网格：四潜力问卷与六档雷达画像（正文见 `references/r1648B_韧性评估网格ResilienceAssessmentGrid.md`；零丢失，保留路由不掉链）
++
++## r1655A · Continual Search：长程 Agent 根因归因是搜索问题（正文见 `references/r1655A_ContinualSearch长程根因归因.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ri-retrospective/references/r1655A_ContinualSearch\351\225\277\347\250\213\346\240\271\345\233\240\345\275\222\345\233\240.md" "b/meta/ri-retrospective/references/r1655A_ContinualSearch\351\225\277\347\250\213\346\240\271\345\233\240\345\275\222\345\233\240.md"
+new file mode 100644
+index 0000000..cabe7ff
+--- /dev/null
++++ "b/meta/ri-retrospective/references/r1655A_ContinualSearch\351\225\277\347\250\213\346\240\271\345\233\240\345\275\222\345\233\240.md"
+@@ -0,0 +1,64 @@
++# r1655A · Continual Search：长程 Agent 根因归因是搜索问题，不是一次判定（RI · 2026-12-27 实拉）
++
++> 定位：把长程 Agent 失败的根因归因（RCA）视为对海量执行记录的证据搜索。单次 LLM 判定常在找到「看起来合理」的诊断后就停；Continual Search 在第 2–4 轮要求裁判持续挑战当前结论、检索未读证据，并以「只允许移到有原文引证支持的更早原因」约束翻案。对应 `meta/ri-retrospective` 的**失败复盘/根因定位**环节。
++> 相邻分工：§r1122C MAST 管多 Agent 失败分类框架；Who&When/TRAIL 是既有归因基准（短轨迹）；本条补**长程日志（几十万 token）里迭代搜索的流程、预算与边界**。
++
++## 一、问题与评测规模
++
++- **根因定义（R2 §1）**：找「第一次偏离正确执行」的 consequential error，并把 fault 归到模型、harness、环境或 grader 中的责任组件；归因是 outcome signal 到可行动干预之间的反馈层。
++- **为什么是搜索问题**：相关证据稀疏、出现在最终失败之前很远、分散在远距离动作/工具调用/多 Agent 中；长程日志可达数十万 token。单次裁判倾向早停，留下关键证据未读。
++- **基准规模（R2 表 1，中位 token / 原始文件大小）**：
++  - 新提 **MegaRCA-Mix**：50 条人工标注失败 trial（Harbor Index，跨 29 个基准/7 个域，含 GAIA/SWE-Bench/HLE/OpenRCA 等），**286K token / 1.05 MiB**；每条含轨迹、trial 配置、agent 日志、verifier 输出、sandbox 工件。
++  - TRAIL：148 条，100K token / 430 KiB；TELBench：33 条，39K token / 144 KiB；AgentRx：29 条，7.2K token / 23.9 KiB；Who&When（算法生成子集）：126 条，2.4K token / 8.9 KiB。
++
++## 二、方法：Continual Search 与 Passive Continuation 只差一句后续指令
++
++- **共同起点（R2 §3.1）**：第 1 轮用各基准原生 rubric prompt 做单轮归因；同一会话分叉为两个条件，模型配置、证据记录、任务说明、第 1 轮预测都相同，**唯一变量是第 2–4 轮的继续指令**。
++- **Passive Continuation（对照）**：只要求裁判「重新考虑并复核」当前结论，不要求检查额外证据。**Continual Search**：要求裁判挑战既有结论、寻找未解决或尚未查看的证据（R2 §3.1）。
++- **通用提示决策树（R2 §3.1 + B.2，不写基准专用提示）**：每轮提示由固定通用句拼出五部分——opening line、trust line、search action、change rule、answer format；决策树只问两个基准属性：
++  1. 证据是否可分成未打开的独立件（MegaRCA-Mix 每次运行分文件、TELBench 分 span）：第 2 轮要求从零重新推导，第 3–4 轮要求打开尚未打开的文件；
++  2. 答案是单项还是列表（TRAIL 是错误列表，AgentRx/Who&When 是单项）：列表型要求补扫覆盖最少区域；单项型要求逐个检验候选并保留「最早、从未被修复、仍导致失败」的原因；第 3–4 轮**翻案规则**=只能改成**更早**且**有逐字引文支持**的原因。
++- **可审计实现（R2 §3.2）**：裁判用 Claude Agent SDK，只读访问完整评测记录，通过显式工具调用按需取证据，不把海量轨迹整体内联（避免 context saturation）。
++- **证据获取度量（R2 §5.3）**：对裁判 `read` 工具返回内容去掉重复 **13-gram** 后统计累计去重 observation token；重复读同一段不计新增。
++
++## 三、实验数字（均来自 R2 表 2–4、图 3–8）
++
++- **MegaRCA-Mix F1（4 轮后）**：Opus-4.8 **0.471→0.608**（Continual Search）vs 0.479（Passive）；GPT-5.5 0.356→0.569，与 Passive 0.569 持平。
++- **TRAIL**：Weighted F1——Opus 0.482→0.543（Passive 0.488），GPT-5.5 0.429→0.494（Passive 0.459）；Joint Accuracy——GPT 0.143→0.207（Passive 0.170），Opus 0.133→0.152（Passive 0.135）。
++- **TELBench**：GPT 0.182→0.242（Passive 0.212）；Opus 0.091→0.152（Passive 0.091）。
++- **短轨迹会退化（表 3）**：AgentRx GPT 0.310→0.241、Who&When GPT 0.516→0.437；Opus AgentRx 0.414→0.379、Who&When 0.373→0.349。初始单轮已覆盖几乎全部证据时，后续轮只剩「对话压力」，容易把正确判断翻错。
++- **不是靠加采样（表 4，TRAIL）**：Opus 单轮 0.482、self-consistency（4 次采样投票）0.430、异构裁判组 0.431、Continual Search 0.543；成本 $1.59 / $6.52 / $4.73 / $3.43。GPT-5.5：0.429 / 0.383 / 0.431 / 0.494。self-consistency 花更多钱仍低于单轮。
++- **模型档位与推理预算（§4.2）**：TRAIL 上 Sonnet-5 第 4 轮 0.505 ≈ Fable-5 0.498，成本约 64%；推理 effort 从 low 到 max 无一致收益，跨轮增加证据搜索才在所有模型/预算档位一致提升。
++- **长度分档（§5.2）**：MegaRCA-Mix/TRAIL/TELBench 上单轮与 CS 都随日志增大而降；CS 在每个三分位高于初始（MegaRCA-Mix、TELBench 最高三分位持平），最高三分位中位日志 MegaRCA-Mix 3.40 MB、TRAIL 2.60 MB。
++- **新增证据（§5.3）**：TRAIL 上 Opus 累计去重 observation token 在 4 轮内 20K→24K（CS）vs 21K（Passive）；MegaRCA-Mix 差距最大。
++- **基准缺陷审计（§6）**：分类器单轮 F1 0.10，加入一輪 Continual Search 后 0.67（precision 1.00、recall 0.05→0.50），高于专用 ABA 的 0.63；提升来自打开非轨迹工件（系统日志、环境配置、原始会话记录）而非只看主轨迹。
++
++## 四、边界、失效与反模式
++
++- **只在有未读证据时有效**：轨迹短/单轮已看完（AgentRx、Who&When）会退化；不能把「多轮追问」当万能增益。
++- **可观测记录边界（§7）**：部分专有模型不暴露 thinking token，真实因果可能发生在不可见步；结论只能称「可观测记录上的根因归因」。低绝对分也受 taxonomy 类别重叠与人工标注噪声限制。
++- **不是只换提示词**：必须有只读工具检索、按需打开文件/工件、去重新增证据与「更早原因+逐字引文」的翻案约束；否则只是更长的对话压力。
++- **反模式**：对短轨迹硬套 4 轮；只报总分不看去重证据增量；把模型归因当已证事实（仍须人工复核步级证据）；只看主轨迹不看非轨迹工件；把 self-consistency/多模型投票当同一机制。
++
++## 五、可用判据（Agent 失败复盘清单）
++
++1. **先量证据空间**：日志中位 token/文件大小是否远大于单轮可细读范围？是否还有未打开的文件、verifier 输出、环境工件？短日志直接单轮，不加重试轮。
++2. **首轮只做原生单轮归因，后轮显式分叉**：若要验证「搜索」效果，保留同一初始结论与配置，只改后续指令（对照=复核不扩搜；处理=挑战结论+找未读证据）。
++3. **每轮必须产出新证据**：按 13-gram 去重统计新读 token；连续不在新证据上的翻案视为对话压力，回退到原文引证。
++4. **单项原因使用「更早+逐字引文」翻案门**：只能把结论移到更早且能引用原文的根因；列表型答案补扫覆盖最少区域。日志长时优先打开未打开的独立文件。
++5. **分档报告**：按日志大小三分位报成绩；若短/长轨迹结果相反，明写适用区间；同时报成本与翻案前后差异，不只报最高 F1。
++6. **人工复核**：模型给「候选根因 + 证据引文 + 未读/未决问题」；最终归因需要人核到具体步，不能把 LLM 判断当事实。
++
++## 六、来源（2026-12-27 实拉；R 编号对应 `r1655_sources/fetch_web.tsv`）
++
++- **R2（一手全文 HTML）**：Harsh Raj et al. (Scale AI), *Root-Cause Attribution Is a Search Problem: Continual Search for Long-Horizon Agent Failures*, arXiv:2609.13463v2（2026-09-11 投，2026-09-28 修订；637,828 B，`9c6f360c5679`）：https://arxiv.org/html/2609.13463v2 。
++- **R1（arXiv abs 元数据，44,315 B，`fe08bb218f39`）**：https://arxiv.org/abs/2609.13463v2 ；**R3（PDF，624,917 B，`b7722cda0b67`）**：https://arxiv.org/pdf/2609.13463v2 ；**R5（OpenAlex，17,776 B，`60476f090965`）**：https://api.openalex.org/works/https://doi.org/10.48550/arXiv.2609.13463 （确认 DOI、作者、日期）。
++- **R6（相邻一手：Diviner agentic RCA，309,593 B，`196fb6af4d39`）**：https://arxiv.org/html/2610.21281 （Human-Governed Adaptation、grounding/control/action boundary，用于定位相邻但不作为本点数字来源）。
++- **GitHub 同类（实拉仓库页/README，200 均入表）**：`ag2ai/Agents_Failure_Attribution`（Who&When，ICML 2025；README 6,135 B `d5506bd329ac`）https://github.com/ag2ai/Agents_Failure_Attribution ；`TraceElephant/TraceElephant`（ACL 2026 全可观测轨迹失败归因基准；README 6,275 B `492bd4c31f38`）https://github.com/TraceElephant/TraceElephant ；`IcyFeather233/Awesome-LLM-Agent-Trajectory-Analysis`（综述/清单；README 34,097 B `8ff607c2f7d0`）https://github.com/IcyFeather233/Awesome-LLM-Agent-Trajectory-Analysis ；`evalvitals/evalrx`（失败诊断→验证修复；README 5,381 B `0d92366e6520`）https://github.com/evalvitals/evalrx 。
++- **失败/弃用**：R4 arXiv API 同批请求 429（14 B），不重试；GitHub Search `MegaRCA` total 0（确认非现成仓库）；`root cause analysis LLM agent` 238 仓、`agent failure attribution` 148 仓为近邻检索面。
++
++## 七、判重与落地
++
++- 写前判重（2026-12-27T19:11:44+08:00，HEAD `8559b14`）：`Continual Search`、`MegaRCA-Mix`、`Root-Cause Attribution Is a Search Problem`、`2609.13463` 全库 md 均 **0**；近邻 `root-cause attribution` 0、`failure attribution` 1（仅 Who&When 对照名，无本机制）。
++- **提升层**：工作流（长程失败复盘分叉、轮次预算）＋可复用 Skill（13-gram 新证据计量、翻案引文门、长短轨迹分档）。
++- **触发词**：Continual Search、持续搜索、root-cause attribution、根因归因、MegaRCA-Mix、Harbor Index、long-horizon agent failure、Passive Continuation、13-gram deduplicated observation、TRAIL、TELBench、AgentRx、Who&When、翻案引文门、未读证据。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 5bf25f9..fc123bc 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -58,7 +58,7 @@
+ ### RI 复盘｜经验/根因/改进（3 个主模块技能）
+ 
+ - `engineering/wb-debug-loop` · 1.471.16 · 标签 RI,TI
+-- `meta/ri-retrospective` · 2.73.0 · 标签 RI,EI
++- `meta/ri-retrospective` · 2.74.0 · 标签 RI,EI
+ - `research/citation-fabrication-guard` · 1.1.2 · 标签 RI,KI
+ 
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+@@ -103,7 +103,7 @@
+ 
+ ### CI 上下文｜压缩/预算（5 个主模块技能）
+ 
+-- `defaults/ci-context` · 2.32.0 · 标签 CI
++- `defaults/ci-context` · 2.33.0 · 标签 CI
+ - `defaults/wb-context-compressor` · 4.111.3 · 标签 CI
+ - `defaults/wb-max-token-saver` · 1.237.5 · 标签 CI
+ - `defaults/wb-ponytail` · 1.118.3 · 标签 CI
+@@ -113,7 +113,7 @@
+ 
+ - `agent/agent-guild` · 1.215.19 · 标签 OI,RI
+ - `defaults/wb-flow-automation` · 1.32.18 · 标签 OI,EI
+-- `engineering/agent-capability-assembly` · 1.48.26 · 标签 OI,KI
++- `engineering/agent-capability-assembly` · 1.48.27 · 标签 OI,KI
+ - `engineering/wb-skill-sync` · 1.1.23 · 标签 OI,EI
+ - `engineering/wb-subagent-delegation` · 2.85.9 · 标签 OI
+ - `meta/personal-ai-employees` · 1.21.8 · 标签 OI,MI
+diff --git a/module-memory/CI/MEMORY.md b/module-memory/CI/MEMORY.md
+index 2df3ee9..5a1c0c6 100644
+--- a/module-memory/CI/MEMORY.md
++++ b/module-memory/CI/MEMORY.md
+@@ -144,3 +144,6 @@
+ - ｜2026-12-26｜defaults/ci-context v2.32.0（r1630）｜长流程 skill 被上下文压缩蒸掉：V7 把 1200 行单文件 skill 一次载入，到第 4 层已被 compaction 吃掉 → orchestrator 静默丢掉 corpus critic、三稿改单稿（100% 复现）；V8 拆「entry router + 16 个 step skill」随用随载（Skill 调用/读 step 文件时才载入该步 procedure）＋ run manifest（run.json，run step 记步）当 durable memory：run resume 返回 exactly next step，兜底=扫盘「编号最大的已存在 step 产物」续跑；run init --budget 超预算即 block｜证据：github.com/jordan-gibbs/hyperresearch src/hyperresearch/skills/hyperresearch.md sha 424be1e6「Why V8」段（Q57 55.9 vs Q9 52.6，作者自报）；落 §r1630 独点1
+ - ｜2026-12-27｜defaults/ci-context v2.32.0（r1640）｜多轮迷失（LLMs Get Lost In Multi-Turn Conversation，arXiv 2505.06120，ICLR 2026 杰出论文）：15 LLM×6 任务×20万+模拟对话，同量信息分多轮（Sharded）比单轮（Full）平均掉 39%（90%→65%）；主因不是变笨是变不稳：aptitude −16%（不显著）vs unreliability +112%（最好-最差差 50 点），大小模型一样；机制=早轮假设→过早生成 final→过度依赖→走错回不来；同信息合成一条（CONCAT）= FULL 的 95.1% ⇒ 是「分多轮」本身不是信息丢失；两轮就开始掉｜证据：arXiv 2505.06120 §6.1–6.2 + ICLR 2026 公告；落 §r1640 独点1
+ - ｜2026-12-27｜defaults/ci-context v2.32.0（r1640）｜论文 7.4 两条用户建议：① If time allows, try again（重开新对话重复同样信息 > 在旧对话继续；persisting is ineffective；Cursor 用户「whenever they can」重开）② Consolidate before retrying（先合并成一条再重试；可直接说「Please consolidate everything I've told you so far」再把回答带到新对话）；限制：测的是旧模型（评委会 dated models），作者自称 patched solutions；与「上下文腐烂」（输入变长）互补｜证据：2505.06120 §7.4；落 §r1640 独点3
++- ｜2026-12-27｜defaults/ci-context v2.33.0（r1655B）｜不同目标 Agent 共享 context block 时，直接复用对方非前缀 KV 会任务身份混淆：无推理 ArgKP Full 85.91%→Reuse 2.27%，现有 repair 最多恢复损失性能 13.50%；有推理回到约80%（Deal 79.09% vs 100%）仍不足；Repeat 目标指令可缓解、Restate 不稳定｜证据：arXiv 2610.18014v1 §3.1/表1/图2；落 §r1655B 独点1
++- ｜2026-12-27｜defaults/ci-context v2.33.0（r1655B）｜LatentRemedy：MLP 把目标前缀最后隐藏状态映射成 n 个 task-conditioned latent tokens，追加在复用 KV 块后，不改 KV 不重算；full-prefill KL 蒸馏，n=16，3–5 对样本起效；ConflictInstruct 上 Qwen3-1.7B/4B/8B 相对最强复用 +6.00/+20.83/+21.14pp；4096 共享 token TTFT 55.24ms vs 直接复用 52.50/Full 227.24ms｜证据：§4/§5.2 表2–4；落 §r1655B 独点2
++- ｜2026-12-27｜defaults/ci-context v2.33.0（r1655B）｜判据=先判两 Agent 目标是否冲突，冲突不能只按共享块哈希复用；先试 Repeat 便宜诊断；验收分无推理/有推理报 ArgKP/Deal/Job 或 ConflictInstruct 并同报 TTFT 与共享长度；latent 1–16 试起非越多越好；只对已训 adapter 模型族承诺，>4k/并发未测｜证据：§4 Limitations/表5–6；落 §r1655B 独点3
+diff --git a/module-memory/OI/MEMORY.md b/module-memory/OI/MEMORY.md
+index 94d291b..c115e79 100644
+--- a/module-memory/OI/MEMORY.md
++++ b/module-memory/OI/MEMORY.md
+@@ -159,3 +159,6 @@
+ - ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜迟到事件须走 allowed lateness 与侧输出更新机制，并设定状态清理期限，避免无限期保留窗口状态｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点3
+ - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜技能合并判据不看名字像不像：先查 usage-log 实调与本机依赖，通道不同/在用技能保留并写清互转负边界；合并走整包迁移+子目录防撞名+他方自留地正文不动｜证据：反重力 143→126 全轨迹复盘；落 references/skill-merge-and-batch-audit-sop.md §二/§三/§四
+ - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜百级 description 重构用 3 批紧凑摘要集中审病灶+显式字典重写（可 diff 可定点修），比逐文件 Read 省上下文、比黑盒正则稳｜证据：反重力 STEP117-131 批次审读法；落 SOP §五
++- ｜2026-12-27｜engineering/agent-capability-assembly v1.48.27（r1655C）｜POrchestra：子 Agent 可随时主动暂停发 Status（进度/不确定/阻塞）+Request（调整目标与操作）+Evidence（工具输出），提 submit/revise/stop；协调者用 Delegate/Revise/Stop/Finish 就地修订 harness 四元组（g/C/Ω/B），修订记录追加到子 Agent 本地历史后继续不丢状态；主设计一次只跑一个 active subagent｜证据：arXiv 2610.13485v1 §3.1–3.2；落 §r1655C 独点1
++- ｜2026-12-27｜engineering/agent-capability-assembly v1.48.27（r1655C）｜OPOD：同 backbone 判 FLAG（反馈能否归因到此前编排决策，用户改需求不计），把改进提示 H 追加到原上下文当自教师做全词表 reverse KL + RWR；Qwen3.5-9B SFT 72.4/43.8→OPOD 77.9/49.2（GAIA/GAIA2）；去 OPD 的 Adaptability/Time 降 7.8/7.9pp；GAIA2 DeepSeek-V4-Flash 55.5 vs ReAct 44.5 且成本低36%；主动恢复率92%/1.67步 vs Polling(5) 86%/2.11步｜证据：§3.3/§4.3–4.4/表2/图3d；落 §r1655C 独点2
++- ｜2026-12-27｜engineering/agent-capability-assembly v1.48.27（r1655C）｜判据=只在易发 harness mismatch 时启用主动反馈；反馈须结构化带证据，先归因 FLAG 再修订并写回本地历史；不要高频轮询打断连续性；评总成功率/恢复延迟/成本不只看 Adaptability；部署设权限边界与人工监督；子 Agent 固定、单 active 是边界｜证据：§4 Limitations/图3d；落 §r1655C 独点3
+diff --git a/module-memory/RI/MEMORY.md b/module-memory/RI/MEMORY.md
+index 27c02c4..63c6541 100644
+--- a/module-memory/RI/MEMORY.md
++++ b/module-memory/RI/MEMORY.md
+@@ -309,3 +309,6 @@
+ ｜2026-12-27｜meta/ri-retrospective v2.73.0（r1648B）｜RAG=Hollnagel Safety-II 四潜力问卷（Respond/Monitor/Learn/Anticipate），旧名 Resilience Analysis Grid；通用版 39 focus/64 题；六档 Excellent/Satisfactory/Acceptable/Unacceptable/Deficient/Missing；五步法=形成性问题→功能映射→子集测试→同批人复测→纵向；试点 29 题、26 发 15 回（57.7%）｜证据：Safety 2020 6(4):51 Klockner & Meredith + PMC7505428 + Resilience Roundup；落 §r1648B 独点1
+ ｜2026-12-27｜meta/ri-retrospective v2.73.0（r1648B）｜证据边界：医疗 scoping review 仅 4 项用定量问卷（3 项加访谈），多数定性/文献综述；题目数失衡例 23/6/5/3；无明确评分法、无权重、求平均聚合有问题；ED-RAG 五档约 2h/份；雷达顺序影响面积；无标准阈值；RAG 不提供绝对评级，只是相对轮廓快照需重复｜证据：PLOS ONE 2022/PMC9635744 + PMC7505428 + R9；落 §r1648B 独点2
+ ｜2026-12-27｜meta/ri-retrospective v2.73.0（r1648B）｜判据=四潜力分开出题并用访谈定题；同批子集纵向复测；报原始分布与缺失率；用雷达轮廓不压单一总分；若加权须先声明并做敏感性分析；结果带回参与者讨论转 2–3 个行动；反模式=单次快照当结论/压总分排名/换样本/照搬题目/文档检查代理/合规审计；与 §r897B 四潜力概念分工｜证据：R4 五步法 + R8 + R6 + R9；落 §r1648B 独点3
++- ｜2026-12-27｜meta/ri-retrospective v2.74.0（r1655A）｜长程 Agent 失败根因归因是搜索问题：单轮裁判早停；Continual Search 第2–4轮挑战既有结论+查未看证据，Passive Continuation 只复核不扩搜；通用决策树按证据分文件/单项或列表拼五段提示，翻案只能移到有逐字引文支持的更早原因｜证据：arXiv 2609.13463v2 §3.1/B.2 + MegaRCA-Mix 50 trial/286K token；落 §r1655A 独点1
++- ｜2026-12-27｜meta/ri-retrospective v2.74.0（r1655A）｜MegaRCA-Mix F1 Opus 0.471→0.608（Passive 0.479）、GPT 0.356→0.569；TRAIL Weighted F1 Opus 0.482→0.543；短轨迹反降 AgentRx 0.310→0.241、Who&When 0.516→0.437；self-consistency $6.52 仅 0.430 vs CS $3.43 0.543；推理 effort 无稳定收益，13-gram 去重新增证据才提升｜证据：表2–4/§4.2/§5.3；落 §r1655A 独点2
++- ｜2026-12-27｜meta/ri-retrospective v2.74.0（r1655A）｜判据=先量日志是否有未读文件/工件；长日志才做2–4轮，后轮须打开未读件或补扫低覆盖区；单项原因翻案须更早+逐字引文；按长度三分位与成本同报；短日志不硬套，模型归因只作候选、人工核到具体步｜证据：§5.2/§6/§7；落 §r1655A 独点3
+-- 
+2.34.1
+

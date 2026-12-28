@@ -1,0 +1,174 @@
+From 8b2dfcaa1806cdd4e148a2970bdc08cedbf417b1 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 20:43:04 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1657):=20=E7=9F=A5=E8=AF=86=E9=95=9C?=
+ =?UTF-8?q?=E5=83=8F=E9=80=86=E8=BF=87=E6=BB=A4=C2=B7prompt=20canary=C2=B7?=
+ =?UTF-8?q?grader=20=E5=8E=86=E5=8F=B2=E5=9B=9E=E6=94=BE=203=E7=8B=AC?=
+ =?UTF-8?q?=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../2026-12_p5.md"                            |   8 ++
+ ...\217\262\345\233\236\346\224\276triage.md" | 110 ++++++++++++++++++
+ module-memory/KI/MEMORY.md                    |   1 +
+ module-memory/VI/MEMORY.md                    |   2 +
+ 4 files changed, 121 insertions(+)
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_r1657_\346\212\226\351\237\263\345\233\276\346\226\207modern-web-guidance-src_\347\237\245\350\257\206\351\225\234\345\203\217\351\200\206\350\277\207\346\273\244\344\270\216\346\217\220\347\244\272\350\257\215canary\344\270\216\345\216\206\345\217\262\345\233\236\346\224\276triage.md"
+
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 360b076..0851c60 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -159,3 +159,11 @@
+ - 3 个新真独点（双键全库 0 命中）：①（PI）TWMI-Bench 多图主动视觉（1,349 题×8 类×34 子类、10 MLLM×4 协议、61 工具；最高 62.86%，工具增益依模型 +11.16/+5.05/−4.92pp，CS 与准确率 r=0.877–0.937，IS=0 时 −3.4pp）；②（SI）Task-Tampering 权限边界 IPI（90 案例/3 环境/6 类信念/1,343 单原语，无防御 ASR 17.0%；DRIFT-iso 6.6% 但 b(O)9.5/b(s)12.1；CaMeL 1.3% ASR+TSR13.3；参数级闸门才有效）；③（AI）Multi-Task Self-Evolving Harnesses（49 行 seed、同模型双角色、5 域 5 轮+Claw-Eval 2 轮、GLM-5.3 +5.26/GPT-5.6 Sol +4.95/Luna −9.23；Sol OOD +12.47 主靠 BrowseComp-Plus；压缩删用户请求、无验证验收）。
+ - 落盘：`engineering/pi-perception` 1.28.0→1.29.0、`system/si-safety` 1.68.6→1.68.7、`meta/agent-evolution` 2.46.0→2.47.0；3 refs + 3 KB + 3 模块记忆各3条 + 三根表 + 留痕。
+ - 判重：`TWMI-Bench`/`Think-with-Multiple-Images`/`Task-Tampering`/`Task-Tampering Prompt Injection`/`Self-Evolving Harness on Multiple Tasks`/`2609.38372` 均 0；相邻分工=FLUX2 多图（生成）、r1475B-3/CaMeL（IPI 防御）、r1268C-1 harness2/r1455A/Self-Harness 2606.09498（自进化）。
++
++## 2026-12-27 r1657 抖音图文→modern-web-guidance-src 仓库内 .agents/skills：知识镜像逆过滤 / prompt canary 行为验证 / grader 历史回放 triage（豆包）
++
++- 轮转：r1656 已用 PI/SI/AI；本轮为抖音投喂增量轮（非 13 模块轮转）；写前 HEAD `c4a746f`（learn(r1656)），工作区干净。
++- 题源：抖音图文短链 https://v.douyin.com/RItrzVIBXw0/（【程序猿老朱】2026-12-25《给AI装知识包/补课/外挂》）→ note 7723113071146171386 → 评论作者口径「Claude 是大脑，modern-web-guidance 是教材/外挂」→ `GoogleChrome/modern-web-guidance-src` 13,119★，HEAD `c51a67c7`（2026-12-22）；库内 r1057A/B·r1059B·r1071C 已学过 README，本轮只取 12-04 后新增的 `.agents/skills/`（51 笔提交）。
++- 3 个新真独点（全库 0 命中）：①（KI）知识镜像逆过滤：三模型 knowledge mirror 取交集成 Redundancy Mirror → 严格 A−B → No Subjective Self-Attestation → bullet 拆分保差分知识三类 → Contrast/Preservation 双检；②（VI）dev-prompt-canary：单测只查子串 → 隔离 worktree 增量重生（45s / 2–3min）+ 4×2 泄漏矩阵 + 留出第 4 解 100% 通过 + 空洞守卫 canary；③（VI）grader-replay：历史真实解回放 triage 五类 + 两条禁忌 + Gen2 双补丁 PATCH_CONFLICT。
++- 判非：投放版 skill 正文 / chrome-extensions 垂直技能 / project-evals 8 Red Lines / nightly 三旗 / 其余 8 个内部技能 列备选不落；评测工程代码不取；DSH 移植与搬运仓不取。
++- 落盘：`module-memory/KI/MEMORY.md` 1 条（r1657A）+ `module-memory/VI/MEMORY.md` 2 条（r1657B/C）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1657_抖音图文modern-web-guidance-src_知识镜像逆过滤与提示词canary与历史回放triage.md`；证据 `r1657_sources/`。
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1657_\346\212\226\351\237\263\345\233\276\346\226\207modern-web-guidance-src_\347\237\245\350\257\206\351\225\234\345\203\217\351\200\206\350\277\207\346\273\244\344\270\216\346\217\220\347\244\272\350\257\215canary\344\270\216\345\216\206\345\217\262\345\233\236\346\224\276triage.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1657_\346\212\226\351\237\263\345\233\276\346\226\207modern-web-guidance-src_\347\237\245\350\257\206\351\225\234\345\203\217\351\200\206\350\277\207\346\273\244\344\270\216\346\217\220\347\244\272\350\257\215canary\344\270\216\345\216\206\345\217\262\345\233\236\346\224\276triage.md"
+new file mode 100644
+index 0000000..44d78f6
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1657_\346\212\226\351\237\263\345\233\276\346\226\207modern-web-guidance-src_\347\237\245\350\257\206\351\225\234\345\203\217\351\200\206\350\277\207\346\273\244\344\270\216\346\217\220\347\244\272\350\257\215canary\344\270\216\345\216\206\345\217\262\345\233\236\346\224\276triage.md"
+@@ -0,0 +1,110 @@
++# r1657 学习留痕：抖音图文（程序猿老朱）→ `GoogleChrome/modern-web-guidance-src` 仓库内 `.agents/skills` —— 知识镜像逆过滤 / 提示词 canary 行为验证 / grader 历史回放 triage
++
++- 时间：2026-12-27（Asia/Shanghai），轮次 **r1657**（用户投喂抖音图文短链，说「老规矩」；「只要 skill，不要客户端那些」）
++- 题源：抖音图文短链 `https://v.douyin.com/RItrzVIBXw0/`（【程序猿老朱】2026-12-25 13:43:12《给AI装知识包/补课/外挂。#谷歌 #GitHub #Claude #前端开发 #程序员》）→ 解短链得 note `7723113071146171386` → 评论区作者口径「**Claude 是"大脑"，modern-web-guidance 是"教材/外挂"**」→ 定位 `GoogleChrome/modern-web-guidance-src`
++- 判重前置：库内已 4 次学过该仓库 —— r1057A（对话框验收）、r1057B（性能测量/减少动效）、r1059B（规范与验证分工）、r1071C（search/retrieve 按 ID 取、原生优先；当时只读 README）→ **本轮增量只看 2026-12-04 之后新增的 `.agents/skills/`（14 个仓库内部技能）** 与 `skills-src/chrome-extensions/SKILL.md`（#1539 新增）
++- 实拉（2026-12-27）：`web_fetch` note 页与 iesdouyin 分享页取标题/时间/评论；GitHub 搜索 `modern-web-guidance` 得 6 仓；`git clone --depth 1` → `/tmp/mwg`（2,475 文件 / 845 md / 15 个 SKILL.md）；`git clone --filter=blob:none --no-checkout` → 12-04 起 **51 笔提交**；元数据读仓库页内嵌 JSON（`api.github.com` 对云主机 IP 限流）
++- 批前基线：`HEAD=c4a746f`（learn(r1656)），工作区干净；下一轮号 **r1657**
++
++## 一、实拉证据（2026-12-27，git clone + 仓库页内嵌 JSON）
++
++| # | 仓库 | 星级 | forks | created | 许可 | HEAD | 处置 |
++|---|---|---:|---:|---|---|---|---|---|
++| 01 | `GoogleChrome/modern-web-guidance-src` | 13,119 | 712 | 2026-01-27 | Apache-2.0 | `c51a67c7` · 2026-12-22（#1539 chrome-extensions skill） | 取 `.agents/skills` 三个 → r1657A/B/C |
++| 02 | `GoogleChromeLabs/modern-web-guidance-demos` | 20 | — | — | — | 未克隆 | 演示站 → 不取 |
++| 03 | `harryheman/Modern-Web-Guidance` | 15 | — | — | — | 未克隆 | 搬运仓 → 不取 |
++| 04 | `metapeka/dsh-modern-web-guidance` | 7 | — | — | — | 未克隆 | DSH 移植封装 → 不取 |
++| 05 | `korosu/dsh-plugin-modern-web-guidance` | 1 | — | — | — | 未克隆 | 插件封装 → 不取 |
++| 06 | `chrischjh/dsh-google-modern-web-guide` | 1 | — | — | — | 未克隆 | 插件封装 → 不取 |
++
++**关键文件（均在本轮副本 `r1657_sources/`，sha256 前 12 位）**
++
++| 文件 | 字节 | sha256→12 | 用于 |
++|---|---:|---|---|
++| `mwg_project-discipline-guides_SKILL.md`（`.agents/skills/project-discipline-guides/SKILL.md`） | 5,288 | `2d1cfa6dc38d` | r1657A L16–20 / L35 / L40–46 / L49 / L56–59 / L61–65 |
++| `mwg_dev-prompt-canary_SKILL.md`（`.agents/skills/dev-prompt-canary/SKILL.md`） | 5,781 | `293ae956cc72` | r1657B L12–14 / L20–24 / L30–32 / L44–49 / L54–62 / L64–67 |
++| `mwg_grader-replay_SKILL.md`（`.agents/skills/grader-replay/SKILL.md`） | 5,300 | `bc435e1d1f54` | r1657C L14–16 / L26 / L28–56 / L59–61 / L63–73 / L75 |
++| `mwg_project-evals_SKILL.md`（`.agents/skills/project-evals/SKILL.md`） | 18,630 | `d2bf2a4a876b` | r1657B 旁证 L110–111；r1657C 旁证 L84 |
++| `mwg_nightly-eval-investigation_SKILL.md`（`.agents/skills/nightly-eval-investigation/SKILL.md`） | 16,206 | `1016adb7149d` | 备选（三旗 L53–70） |
++| `mwg_guides-modern-web-guidance_SKILL.md`（`guides/modern-web-guidance/SKILL.md`） | 8,950 | `e47c452dc73c` | 投放版 skill 正文（消费端，不落） |
++| `repo_meta_modern-web-guidance.json` | 966 | `f87642ae1f67` | 元数据 |
++| `sources_sha256.txt` | 1,017 | `ca58d31eca08` | 校验清单 |
++
++**实跑说明**：纯文档证据，未运行仓库任何脚本/构建 → 不虚报实跑结果；行号均对 `r1657_sources/` 内副本。
++
++## 二、三个新真独点
++
++### r1657A（KI）知识镜像逆过滤（Inverse Knowledge Filter）：三模型冗余镜像取交集 → 严格 A−B → 禁止主观自证 → 差分知识三类保留 → 对照+保全双检
++
++- **来源**：`mwg_project-discipline-guides_SKILL.md` L16–20 / L35 / L40–46 / L49 / L56–59 / L61–65。
++- **① 先造「冗余镜像」再删**：L20–30 用脚本 `node .agents/skills/project-discipline-guides/scripts/generate_mirrors.ts <discipline>` 分别向 **Gemini / Claude / Codex** 三模型要「什么是 Common Knowledge」，各自成 `gemini_mirror.md` / `claude_mirror.md` / `codex_mirror.md`，再取 **exact mathematical intersection** 合成统一 `Redundancy Mirror`：L35「This mirror represents the **exact mathematical intersection of all three source models**, preventing pruning errors and reducing context window overhead.」
++- **② 严格 A−B + 禁止主观自证**：L40「**Strict A - B Comparison** … You should ONLY remove a rule or pattern from the Target guide if it is **fully and clearly covered** in the Redundancy Mirror.」；L41「**No Subjective Self-Attestation**: Rely exclusively on the literal content present in the Redundancy Mirror. Do not prune rules based on your own subjective self-attestation of what you "know" or would do by default. If a concept is not in the Redundancy Mirror, it remains in the Target guide.」
++- **③ 不许整条删 bullet，差分知识三类必留**：L42 一条 bullet 含多个 guideline/API 时「do **not** delete the entire bullet point … Carefully split or dissect the rule, pruning only the redundant parts and explicitly retaining any differential knowledge」；L43–46「**Preserve Differential Knowledge**」三类：Rules that counter common AI biases / Conventions chosen among valid alternatives / Advanced performance patterns, security constraints, or heuristics that models know but often omit in default outputs。
++- **④ 范围锁死只减不增**：L49「**Keep the Refactor Scoped** … primary and sole goal … reduction of redundant common knowledge. Do **not** add new rules, modify logic, or introduce unrelated guidelines」；核心三句 L63–65「**Delete Redundancies**: If a model natively "knows" a rule, it does not belong in the skill.」「**Preserve Signal**」「**Context Efficiency**: A lean skill is a fast and cheap skill.」
++- **⑤ 自检双检**（L56–59）：**Contrast Check**「Verify that none of the rules in the new guide are present in the Redundancy Mirror.」+ **Preservation Check**「critical project-specific rules, behavioral steering, and any specific advanced APIs (such as `Object.groupBy()`) were not accidentally removed.」
++- **判重**：`Knowledge Mirror` / `Redundancy Mirror` / `Inverse Knowledge` / `Differential Knowledge` / `common knowledge` 全库 0；相邻 = r1065A「no-op 按是否改变默认行为判，模型相对」wb-skill-authoring 剪枝四件套（重叠约 25–30%，都主张「模型默认就会的别写进 skill」）。独有 = 把「模型默认会」外化成 **三模型各自 mirror 取交集** 的冗余镜像（不许凭主观感觉删）+ 严格 A−B 覆盖才删 + bullet 拆分保留差分知识三类 + Contrast/Preservation 双检 + 只减不增范围锁。
++- **提升层**：可复用 Skill（技能精简/剪枝）／知识治理　**触发词**：Knowledge Mirror、Redundancy Mirror、Inverse Knowledge Filter、Differential Knowledge Refactor、No Subjective Self-Attestation、Contrast Check、Preservation Check、common knowledge
++
++### r1657B（VI）提示词/grader 生成改动的「行为 canary」：单测只能查子串 → 实测 LLM 实际生成；校准只证 3 个已知 golden → 须过留出第 4 解 + 空洞守卫 canary
++
++- **来源**：`mwg_dev-prompt-canary_SKILL.md` L12–14 / L20–24 / L30–32 / L44–49 / L54–62 / L64–67 / L69–73；旁证 `mwg_project-evals_SKILL.md` L110–111。
++- **① 单测查不到行为回归**：L12「Unit tests in `src/authoring/dev-prompts.test.ts` only verify **substring presence** in prompt templates—they **cannot catch behavioral regressions** in what the LLM actually generates.」改 `dev-prompts.ts` / `dev.ts` / `generate-grader.ts` / `template.grader.ts` 四个文件任一个即须跑本 canary（L14）。
++- **② 增量重生 ~4 min（全量 ~25 min/guide）+ 隔离 worktree**：L20–24 只删 `targets/<app>/task.md` 重生成（8 target ~45s），或只删 `targets/<app>/grader.ts`（每 target ~2–3 min），**patches、zero-passrate.patch、task.md 一律不动**；L32「**Never mutate `guides/` inside your active feature worktree**」→ `git worktree add -B exp/canary-eval .worktrees/canary-eval HEAD` + 软链 node_modules/.env，收尾 `git worktree remove --force` + `git branch -D`（L69–73）；3 个并行子代理，Model "flash"（L42）。
++- **③ Experiment A 泄漏矩阵（4 guide × 2 app，L44–49）**：`directional-navigation-transitions` 看二级 expectations（`prefers-reduced-motion`）别漏进 task.md；`translator` 看 on-device 能力边界保留但**不得点名 `window.Translator`**；`html` 看 discipline guide 的 expectations 清单项（`autofill` / `srcset` / `fetchpriority`）别漏；`passkey-management` 看不得规定 WebAuthn Signal API 方法名（`signalAllAcceptedCredentials` / `signalUnknownCredential`）。
++- **④ Experiment B1 留出第 4 解压测（L54–62）**：L54「Passing calibration only proves `grader.ts` passes the **3 golden patches**（`claude`, `codex`, `jetski`/`antigravity`）that the grader agent had open on disk while authoring the test.」→ 删 grader 重生成并确认校准（3 golden 100% / zero-passrate 0% / grader-lint 0 违规）后，用新 grader 跑一份**结构不在 3 个 golden 里**的 held-out 第 4 解：未见过的 helper/handler 名（`reconcilePasskeyVault`, `revokePasskeyItem`）、局部变量 + TS 类型断言（`payload as any`, `satisfies`）、跨文件 wrapper（`Component.tsx -> passkey-client.ts -> webauthn-signals.ts`）、`.catch()` 代替 `try/catch`；**要求 100% 通过**（L62）。
++- **⑤ Experiment B2 空洞守卫 canary（L64–67）**：`translator` 验证消除 `if (files.length === 0) { expect(false).toBe(true); return; }`；`local-network-access` 的 `<iframe>` 条件 expectation 在 codex 解里 0 个 iframe（`totalIframes === 0`）→ 验证 grader **省略不可测的条件检查**而不是写 `items.length === 0 || ...` 空洞守卫；规范原文见 project-evals L110–111「No vacuous guards」「Pair `MUST NOT` checks with a positive presence check」。
++- **判重**：`dev-prompt-canary` / `prompt canary` / `held-out 4th` / `vacuous guard` 全库 0；`canary` 116 文件全是安全/水印语境（非评测）；`子串` 28、`行为回归` 17 均非此语境。独有 = 把 prompt 改动验到「LLM 实际产出的 task.md / grader.ts 行为」+ 只删单文件增量重生（45s / 2–3min）+ 隔离 worktree + 4×2 泄漏矩阵 + 留出第 4 解 100% 通过硬门槛 + 空洞守卫与不可测条件直接省略。
++- **提升层**：可复用 Skill（评测基建验证）／质量门禁　**触发词**：dev-prompt-canary、substring presence、behavioral regression、held-out 4th solution、structural variations、vacuous guard、incremental regeneration、leak canary
++
++### r1657C（VI）grader 改动的历史评测回放 triage：校准只覆盖 3 个锁定解 + 空 zero-passrate → 昨天的真实解回放今天的 grader，失配是待分诊信号不是自动门
++
++- **来源**：`mwg_grader-replay_SKILL.md` L14–16 / L26 / L28–56 / L59–61 / L63–73 / L75；旁证 `mwg_project-evals_SKILL.md` L84。
++- **① 为什么回放**：L14「Golden calibration (`gd dev <guide> --test-grader`) only tests **three locked solution patches** and `zero-passrate.patch`（which is empty on almost every guide, i.e., the untouched starting app）. Historical eval runs contain **diverse, imperfect agent implementations** that expose broken assumptions, parser edge cases, and false positives.」→ L16「Because replay applies **today's graders against yesterday's saved outputs**, before/after mismatches are expected — treat them as **signals to triage, not an automatic pass/fail gate**.」
++- **② 两条硬禁忌 + 拉取范围**：L26「**Never run `gd dev` without `--test-grader`** during validation, or write mode may overwrite manual `grader.ts` edits.」；L59「**Why never run `grade.mjs` inside a job folder?** Saved `grade.mjs` files hardcode the original runner's home directory, use an older `runPlaywright` signature, and overwrite the saved `*_results.json` baseline you are comparing against.」；L33–38 `gcloud storage rsync gs://guidance-evals/<suite_id> ~/guidance-evals/<suite_id> --recursive --exclude ".*\.zip$|.*\.png$"`；`scripts/replay.ts` 默认只回放「against origin/main 有改动的 grader」，改了 `test-fixture.ts` / `run-grader.ts` / parser 依赖必须 `--all --concurrency 6`（L44–49）。
++- **③ Gen 2 双补丁叠加**：L61「Eval runs apply `zero-passrate.patch` **before** invoking the agent, so `agent.patch` is diffed on top of `base-apps/<app> + zero-passrate.patch`. `runPlaywright` stacks both patches in a throwaway workspace and throws `PatchApplyError`（reported as `PATCH_CONFLICT`）if either fails to apply, while passing each task's `baselineTarget`（`widely`, `newly`, or `limited`）.」
++- **④ 五类 triage（L63–73）**：**Real regression**（保存解确实满足 guide/expectations 却 pass→fail，或重构后不再匹配合法语法 → 必修）；**Intentional grader fix**（pass→fail 是收紧了原本假通过的检查、fail→pass 是修了过严检查，两者都须在 `agent.patch` 里证实；被拒写法不合 guide 时「**never loosen a check speculatively**」）；**Timeout flakiness**（`timedOut` 往返 → 降 `--concurrency` 重跑，非 grader 问题）；**Title or structure drift**（test 改名/合并 → `git log -p -n 3 -- <grader>` 对照 pass/fail 总数）；**Base-app drift `PATCH_CONFLICT`**（旧 `agent.patch` 套不上当前 base-app / zero-passrate → 不是 grader bug，换更新 nightly）。
++- **⑤ 收尾（L75）**：改完 `gd dev <guide> --test-grader` + `scripts/replay.ts` 重跑 → `pnpm run preflight`。
++- **判重**：`grader-replay` / `zero-passrate` / `golden solution` / `PATCH_CONFLICT` 全库 0；`回放` 283 / `replay` 378 多为日志/轨迹/视频回放；相邻 = r1654B 盲评冻结对照（都是「固定对照」，但其对照是官方同类技能，无历史解回放 triage）。独有 = 把昨天真实 agent 解当 grader 的回归语料 + 失配五类分诊 + 两条运行禁忌 + Gen2 双补丁叠加与 `PATCH_CONFLICT` 归因。
++- **提升层**：验证方法（VI）／质量门禁　**触发词**：grader-replay、historical eval replay、zero-passrate、PATCH_CONFLICT、agent.patch、triage、timeout flakiness、base-app drift
++
++## 三、判非与不落
++
++| 对象 | 判非理由 | 处置 |
++|---|---|---|
++| `guides/modern-web-guidance/SKILL.md`（投放版 skill 正文 8,950B） | 消费端用法（npx search/retrieve、legacy-scan），r1071C 已学过同一协议 | 不落（备选） |
++| `skills-src/chrome-extensions/SKILL.md` 28,303B（#1539 新增） | Chrome 扩展垂直领域技能正文（CDP screenshot / automation pitfalls），非 skill 写法 | 不落（备选） |
++| `.agents/skills/project-evals` 8 Red Lines（L31–50）＋「Never change a guide to fit its grader」 | 评测评审红线（判错/泄题/不可测/冲突…）价值高但与本轮 B/C 同源；本轮只取 3 点 | 备选 |
++| `.agents/skills/nightly-eval-investigation` 三旗（L53–70：`MISSING_EXPECTED_GUIDE` 3 跑 2 缺、`TOO_MANY_GUIDES_CONSUMED` ≥3 个 3 跑 2 中、`HIGH_UNGUIDED_PASS_RATE` ≥80% 3 跑全中；「there is no target guided pass rate，low guided pass rates are never flagged automatically」） | 评测监控阈值；同源，列下轮候选（证据副本已存） | 备选 |
++| `.agents/skills/{coherence-auditor, web-baseline, project-guides, project-use-cases, project-features, project-coding-standards, project-maintenance, project-guide-validation}` | 项目内部流程/内容生产工作流，未细读 | 不落 |
++| 评测工程代码（`src/grading`、`scripts/replay.ts`、eval harness 等） | 工程实现，按「**只要 skill，不要客户端那些**」 | 不取 |
++| 抖音评论提到的反重力内置同类、DSH 移植/插件仓 3 个（7★/1★/1★）、搬运/演示仓 2 个（20★/15★） | 封装/搬运，非新 skill 写法源 | 不取 |
++
++## 四、落地建议（四列）
++
++| 轮 | 文件（建议落点） | 版本（建议） | 独有点 |
++|---|---|---|---|
++| r1657 | `engineering/wb-skill-authoring`（KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1657A 知识镜像逆过滤 |
++| r1657 | `engineering/wb-agent-evaluation`（VI，WB 领地；豆包只提不改） | 建议 +0.1 | r1657B 提示词 canary 行为验证 |
++| r1657 | `engineering/wb-artifact-verification`（VI，WB 领地；豆包只提不改） | 建议 +0.1 | r1657C grader 历史回放 triage |
++
++## 五、本轮落地（已执行）
++
++| 动作 | 落点 | 结果 |
++|---|---|---|
++| KI 模块记忆 1 条 | `module-memory/KI/MEMORY.md` | 追加 r1657A（云主机仅仓库镜像，D 盘真身待本地同步） |
++| VI 模块记忆 2 条 | `module-memory/VI/MEMORY.md` | 追加 r1657B、r1657C |
++| 留痕 | 本文件 | 新建 |
++| 变更记录 | `_toc/变更记录/2026-12_p5.md` | 追加 r1657 条目 |
++| 证据副本 | `~/Doubao/chats/auto-learn/r1657_sources/` | 6 文档 + repo_meta + `sources_sha256.txt` |
++| 不落地 | 未装任何工具，未改任何 SKILL.md 正文（只写 module-memory + 留痕 + 变更记录） | 按 §十 第 7 条 |
++
++## 六、收尾合规校验（实跑输出）
++
++| 机检 | 结果 |
++|---|---|
++| `python3 _tools/skill_gap_audit.py` | 通过：126 个 SKILL.md，硬缺口 0 · 软告警 0（frontmatter / name / description / 本地引用 / 重复标题 / KB 同步） |
++| `python3 _tools/module_classify.py --check` | `[OK]` 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md |
++| `python3 _tools/verify_skill_index.py` | 全部通过：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径 |
++| `python3 _tools/two_layer_audit.py` | 两层索引机检（全量）：扫描 7180 个 md · 已拆自洽 53 · HARD 0 · WARN 0 |
++
++连带改动声明：仅改 `module-memory/KI/MEMORY.md`、`module-memory/VI/MEMORY.md`、`_toc/变更记录/2026-12_p5.md`（仅本轮 hunk）+ 新建本留痕，共 4 文件；未改任何技能正文；云主机只 commit，push 由本地 Windows 端处理。
+\ No newline at end of file
+diff --git a/module-memory/KI/MEMORY.md b/module-memory/KI/MEMORY.md
+index 249c6ab..91029d1 100644
+--- a/module-memory/KI/MEMORY.md
++++ b/module-memory/KI/MEMORY.md
+@@ -180,3 +180,4 @@
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1651A）｜技能组合包（Skill Bundles，hermes_skills.md sha 9e413e5e2f99 L527–611）：~/.hermes/skill-bundles/<slug>.yaml（name 缺省=文件名 stem 转连字符 slug／description／skills 必填非空／instruction 可选加载时前置拼进技能）；/<bundle> 一次把多个技能载进一条 user message；bundle 与同名 skill 冲突 bundle 优先；缺技能跳过不致命（给 skipped 清单）；调用只生成 fresh user message、不改 system prompt → 不失效 prompt cache；bundle 只是 YAML alias 不装技能｜判据=把固定搭配的多次 /skill 连用收成一个 slash 命令；与 r1345C-4 三分目录（组织）与 wb-context-compressor 避常驻多技能（性能）分工不同｜证据：hermes_skills.md L527–611；落 §r1651 独点1
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1652A）｜证据优先调查六条（craft_skill.md sha 759241fc4341 L56–70）：claim 三档 observed（字节/抓包直出）/derived（算出来：CFG、call graph）/inferred（判断：命名、意图）须标档；每条 claim 挂 evidence id（ev_…）——没 id 只能当 hypothesis；absence is not proof（没搜到只覆盖搜过的范围，要报搜索边界+工具报的 coverage，未决记 unknown）；predict then verify（先写预期，不符就改假设，不许事后圆）；summary first then page（大结果=summary+evidence id，按 offset/limit 要，已成功/被拒的同一调用不重复）；format-aware not filename-aware（让 parser 认文件）；有源码就别逆向先读源码；用户说「我的 app」没点名就问、不拿示例文件猜｜与 r1276A（事实图+探索图）重叠约 20%、r1454C（预测-结果记录）约 10%｜证据：craft_skill.md L10–13/L56–70/L84；落 §r1652 独点1
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1654A）｜CLI 型技能正文「失败面五件」（obsidian-skills 4 个工具型 SKILL.md：obs_defuddle 03f6b519e691 L10 / obs_knap 3245ee279c79 L10–22 / obs_obsidian-cli d7220e973427 L12–20 / obs_obsidian-headless 4d940d53788b L10·L16）：①前置探活 Check availability with X --help，缺→说明依赖+安装办法；②缺依赖话术=依赖名+最低版本+安装命令（+npx 备用）：Node.js 20+→npm i -g knap 或 npx knap；Node.js 22+→npm i -g obsidian-headless；③防同名错包：obsidian 命令随 Obsidian 安装器，别装无关 npm 包 obsidian-cli；④退出码 0 也会失败：CLI exits with status 0 even when a command fails→read its output before reporting success，失败以 Error: 开头、&& 不停；WSL 用 Obsidian.com 非 .exe；文本当字面参数不拼 shell；⑤能力边界→兄弟技能路由：ob 只 sync/publish，读写笔记直接改文件走 obsidian-markdown，控桌面 app 走 obsidian-cli；4 技能同句「工具不可用或报错时不得宣称成功」｜与 r1092C「没跑完不得写通过」约 25%、「退出码 0」51 文件约 20%；exits with status 0 / Obsidian.com / npx 回落全库 0｜证据：obs_*_SKILL.md 见 r1654 留痕 §一；落 §r1654 独点1
++- ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1657A）｜知识镜像逆过滤 Inverse Knowledge Filter（mwg_project-discipline-guides_SKILL.md sha 2d1cfa6dc38d L16–20/L35/L40–46/L49/L56–59/L61–65）：①先让 Gemini/Claude/Codex 三模型各出一份常识 mirror，取 exact mathematical intersection 成统一 Redundancy Mirror（L35）；②严格 A−B 仅当被 mirror 完整覆盖才删 + No Subjective Self-Attestation「不许凭自己『我知道』删，不在 mirror 里就留在 Target」（L40–41）；③一条 bullet 含多规则须 split/dissect 只删冗余，显式保留 differential knowledge 三类：反 AI 偏见规则 / 多个有效选项里选定的约定 / 模型知道但默认不写的进阶性能·安全启发（L42–46）；④范围锁死只减不增，不许加新规则（L49）；⑤双检：Contrast Check（新 guide 的规则不得出现在 mirror 里）+ Preservation Check（项目特有规则、行为导向、Object.groupBy 这类高级 API 没被误删，L56–59）；原则 Delete Redundancies / Preserve Signal / Context Efficiency（L63–65）｜判重：Knowledge Mirror / Redundancy Mirror / Inverse Knowledge / Differential Knowledge / common knowledge 全库 0；相邻 r1065A「模型默认会做的别写进 skill」重叠 ~25–30%｜证据：mwg_project-discipline-guides_SKILL.md sha 2d1cfa6dc38d L16–65；落 §r1657 独点A
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index 69f5673..9e642c4 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -320,3 +320,5 @@
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1647C）｜判据=先验是整数量表/百分比→抄全 x、n、k、digits_x（保留尾随0）→scrutiny::grim 或 m±1 复算→输出 consistent/inconsistent/undetermined+原文位置；inconsistent 仅提示核实报告错误、不指控造假；反模式=把一致当真实、把不一致当造假、连续数据硬套；触发词=GRIM test、granularity-related inconsistency、不可能均值｜证据：G2/G7/G16/G17/G12；落 §三/四
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1649B）｜skill/agent 文件 lint 硬规则（scripts/lint-agents.sh，sha 91616abf22e1，287 行）：ERROR 9 条=CRLF 行尾/缺 frontmatter 开合或空/拒 folded YAML（key: > 块标量）/必填 name·description·color 非空/color 须 #RRGGBB 或色名表（表用 awk 从 convert.sh resolve_opencode_color() 抠出不手抄；未知色静默变灰 #6B7280）/Qwen 保留占位符 ${task_prompt}·${hook_context}·${external_inputs_override}/fence 嵌套（```bash 嵌在 ```markdown 里→外层被同长裸 ``` 提前关）/未闭合 code block（报开块行号）；WARN=推荐节 Identity·Core Mission·Critical Rules 缺、正文<50 词、soul/agents 两类 ## 标题某类为 0；fenced block 内 ## 不算节标题；grep -q 用 here-string 防 SIGPIPE 141 误判｜证据：lint-agents.sh L39–53/L82–147/L172–249 + lib.sh L70–109；落 §r1649 独点2
+ - ｜2026-12-27｜engineering/wb-agent-evaluation v1.287.11（r1654B）｜技能评审「可测/可判分离 + 冻结官方对照 + 噪声自曝」（cinetic_evaluation.md sha 1d174ec23cf0 L13–17/L101–114/L118–125/L175–198/L222–228）：①自检全过≠人更喜欢（a skill can make every film pass its own checks while people still prefer the plain version）；可测项（尺寸/帧率/时长/响度/接缝/stutter）与可判项分开评、分开报；②对照=同 agent 换官方同类技能（the strongest alternative you would actually use），不是无技能；③基线只拍一次冻结、跨轮复用（每轮只重做实验组）；未变基线在 3–5 轮过 42/39/41 项、同片盲评差最多 7 分→兼作裁判噪声计；④四裁判：expectation grader（知阵营、读工程文件，客观项脚本测）+ neutral comparator（盲，创作总监 persona，8 维×1–5=40 分）+ house-style comparator（盲，复述硬禁令+违禁项）+ previous-version comparator（对上一版）；A/B 随机标签、两 comparator 同标签；只看交付物+contact sheet+样本帧+同法 measured stats，不看 code/notes/treatment；⑤如实报：六轮 neutral 胜 7/23、房规 4/4、成本约 3×（95 vs 33 min；626k vs 231k tokens）；局限自曝（LLM 裁判同源盲区 / house-style 非独立证据 / expectations 是上界 / 每 brief 每轮只 1 次）；⑥loop 7 步：写 brief→可核对 expectations 带阈值→跑技能 vs 最强替代→冻结输出→期望评分→盲对→分开 taste 与 craft 只把 craft 转规则再 bump 版本重跑｜与库内 blind comparison 7 文件约 30%、with vs without skill 基线（r1285B-3）约 35%；expectation grader / neutral comparator / house-style / previous-version 全库 0｜证据：cinetic_evaluation.md L13–17/L101–125/L175–198/L222–228；落 §r1654 独点2
++- ｜2026-12-27｜engineering/wb-agent-evaluation v1.287.11（r1657B）｜提示词/grader 生成改动的行为 canary（mwg_dev-prompt-canary_SKILL.md sha 293ae956cc72 L12–67）：①单测只查 prompt 模板 substring presence，抓不到 LLM 实际生成行为回归；改 dev-prompts / dev / generate-grader / template.grader 四个文件即须跑（L12–14）；②增量重生 ~4min（全量 ~25min/guide）：只删 task.md（8 target ~45s）或只删 grader.ts（每 target ~2–3min），patches/zero-passrate/task.md 一律不动；隔离 worktree add -B exp/canary-eval .worktrees/canary-eval HEAD，绝不改活动 worktree 的 guides/，收尾 worktree remove --force + branch -D（L20–32/L69–73）；③Experiment A 泄漏矩阵 4 guide×2 app：二级 expectation（prefers-reduced-motion）别漏进 task.md、能力边界保留但不得点名 window.Translator、checklist（autofill/srcset/fetchpriority）别漏、不得规定 WebAuthn Signal API 方法名（L44–49）；④Experiment B1 留出第 4 解：校准只证过 3 个 golden（claude/codex/jetski），须对结构不在 3 个 golden 里的第 4 解（未见 helper 名、局部变量+TS 断言/satisfies、跨文件 wrapper、.catch() 代 try/catch）要求 100% 通过（L54–62）；⑤Experiment B2 空洞守卫 canary：验证消除 if (files.length===0){expect(false).toBe(true);return}；有条件的 iframe expectation（codex 解 0 iframe）要省略不可测检查而非写 items.length===0||… 空洞守卫（L64–67；规范 project-evals L110–111）｜判重：dev-prompt-canary / prompt canary / held-out 4th / vacuous guard 全库 0；canary 116 全为安全语境｜证据：mwg_dev-prompt-canary_SKILL.md sha 293ae956cc72 L12–67、mwg_project-evals_SKILL.md sha d2bf2a4a876b L110–111；落 §r1657 独点B
++- ｜2026-12-27｜engineering/wb-artifact-verification v2.607.4（r1657C）｜grader 改动的历史评测回放 triage（mwg_grader-replay_SKILL.md sha bc435e1d1f54 L14–75）：①golden 校准只测 3 个锁定解 + zero-passrate.patch（几乎为空=未动的起始 app）；历史 eval 有大量不完美真实解能暴露错假设/parser 边界/假通过（L14）；today's grader 跑 yesterday's saved output，失配是待分诊信号不是自动通过/失败门（L16）；②两条禁忌：验证时绝不不带 --test-grader 跑 gd dev（写模式会覆盖手改的 grader.ts，L26）；绝不在 job 文件夹跑 grade.mjs（硬编码原 runner home、旧 runPlaywright 签名、覆盖保存的 *_results.json 基线，L59）；gcloud rsync 排除 .zip/.png；replay.ts 默认只跑与 origin/main 有改动的 grader，改 fixture/run-grader/parser 要 --all --concurrency 6（L28–56）；③Gen2：eval 先打 zero-passrate.patch，agent.patch 叠在 base-apps/<app>+zero-passrate.patch 上，runPlaywright 在 throwaway workspace 叠两补丁，套不上→PatchApplyError 报 PATCH_CONFLICT（L61）；④五类 triage（L63–73）：真回归必修 / 有意修 grader（pass→fail 收紧假过、fail→pass 修过严，都须在 agent.patch 证实；被拒写法不合 guide 时绝不投机放宽）/ timeout 抖动（timedOut 往返→降 --concurrency 重跑）/ 标题结构漂移（git log -p -n 3 -- <grader>）/ base-app 漂移 PATCH_CONFLICT（换更新 nightly，不是 grader bug）；⑤改完重跑 --test-grader + replay.ts，收尾 pnpm run preflight（L75）｜判重：grader-replay / zero-passrate / golden solution / PATCH_CONFLICT 全库 0；相邻 r1654B 盲评冻结对照不同（对照是官方同类技能，非历史解回放）｜证据：mwg_grader-replay_SKILL.md sha bc435e1d1f54 L14–75；落 §r1657 独点C
+-- 
+2.34.1
+

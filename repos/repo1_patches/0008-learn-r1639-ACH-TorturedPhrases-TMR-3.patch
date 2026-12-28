@@ -1,0 +1,581 @@
+From 1f01be3b8008fbbcb9760ecb1e80e000f5f455aa Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 08:40:07 +0800
+Subject: [PATCH 08/46] =?UTF-8?q?learn(r1639):=20ACH=E3=80=81TorturedPhras?=
+ =?UTF-8?q?es=E4=B8=8ETMR=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  10 +-
+ engineering/vi-fact-verification/SKILL.md     |  15 +--
+ .../references/knowledge-base.md              |   2 +
+ ...72\346\226\207\346\214\207\347\272\271.md" |  42 +++++++
+ ...\270\216TorturedPhrases\344\270\216TMR.md" | 112 ++++++++++++++++++
+ meta/mi-memory/SKILL.md                       |  15 +--
+ meta/mi-memory/references/knowledge-base.md   |   2 +
+ ...345\206\215\346\277\200\346\264\273TMR.md" |  44 +++++++
+ meta/ti-critical-reasoning/SKILL.md           |  15 +--
+ .../references/knowledge-base.md              |   2 +
+ ...07\350\256\276\345\210\206\346\236\220.md" |  42 +++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/MI/MEMORY.md                    |   3 +
+ module-memory/TI/MEMORY.md                    |   3 +
+ module-memory/VI/MEMORY.md                    |   3 +
+ 16 files changed, 290 insertions(+), 32 deletions(-)
+ create mode 100644 "engineering/vi-fact-verification/references/r1639B_TorturedPhrases\351\227\256\351\242\230\350\256\272\346\226\207\346\214\207\347\272\271.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1639_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_ACH\344\270\216TorturedPhrases\344\270\216TMR.md"
+ create mode 100644 "meta/mi-memory/references/r1639C_\351\235\266\345\220\221\350\256\260\345\277\206\345\206\215\346\277\200\346\264\273TMR.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1639A_ACH\347\253\236\344\272\211\345\201\207\350\256\276\345\210\206\346\236\220.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index d9dbf02..fff9fc2 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -135,7 +135,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.86.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.87.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -162,7 +162,7 @@
+ | 1.56.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.16.0 | `meta/mi-memory/SKILL.md` |
++| 1.17.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+@@ -170,7 +170,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.24.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.25.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 316bb50..50ba4d5 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.95.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.86.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.95.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.87.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.56.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.16.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.69.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.24.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.56.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.17.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.69.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.25.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -95,7 +95,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.86.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.87.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -122,7 +122,7 @@
+ | 1.56.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.16.0 | `meta/mi-memory/SKILL.md` |
++| 1.17.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+@@ -130,7 +130,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.24.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.25.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git a/engineering/vi-fact-verification/SKILL.md b/engineering/vi-fact-verification/SKILL.md
+index 45557f5..e7ac8ab 100644
+--- a/engineering/vi-fact-verification/SKILL.md
++++ b/engineering/vi-fact-verification/SKILL.md
+@@ -3,7 +3,7 @@ name: vi-fact-verification
+ description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
+ module: VI
+ modules: VI,EI
+-version: 1.86.0
++version: 1.87.0
+ ---
+ 
+ # VI · 事实与结果验证（Verification Intelligence）
+@@ -478,12 +478,7 @@ version: 1.86.0
+ - 独点3：报六件=设定集范围与理论依据 + 曲线图与逐设定表 + 曲线级三统计量/联合 p + 哪个选择解释估计变异（方差分解）+ null 口径与方向 + 边界声明；specr 官方明言 SCA 不会让发现比单次分析更可靠/有效/可推广（只测对分析选择的敏感度，不修混杂/设计缺陷），只报挑过的设定子集=新 p-hacking。与 §r884A 嵌套 CV（选择偏差）、§r842A FDR（多重检验）分工
+ - 来源标注（2026-12-26）：https://doi.org/10.1038/s41562-020-0912-z；https://sites.stat.columbia.edu/gelman/research/published/multiverse_published.pdf；https://www.rdocumentation.org/packages/specr/versions/1.0.0；https://r-packages.io/packages/speccurvieR/sca_test；https://www.preprints.org/manuscript/202611.1826/v1 ｜ 判重五重锁全库 `specification curve`/`multiverse`/`设定曲线`/`多元宇宙` 0 命中；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
+-## r1633B · statcheck：把 APA 正文的统计量—自由度—p 值复算成一致性筛查（VI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1633B_statcheck统计报告一致性.md`）
+-- 独点1：statcheck 1.6.1 从 APA 正文抽 t/F/cor/chisq/Z/Q 与 df，重算 p；不一致记 error，跨 α=.05 记 decision_error；30,717 篇心理学期刊（1985–2013）中 16,695 篇含 NHST，49.6% 至少一处不一致、12.9% 至少一处 gross inconsistency
+-- 独点2：效度有边界——gross 判定 sensitivity 85.3–100%、specificity 96.0–100%、accuracy 96.2–99.9%；人工对照只读到 67.5% 结果，不读表格/非 APA，忽略 Bonferroni 校正与未声明单侧，p=.000 默认记错，只能当粗筛
+-- 独点3：落地=固定输入范围与参数（α/pZeroError/OneTailedTxt），同时报 error 与 decision_error、逐条回原文核对；结论只写「发现报告不一致，需人工核对」，不写造假/结论无效；投稿前自检把 p=.000 改 p<.001
+-- 来源标注（2026-12-27）：https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf；https://osf.io/3j8rg/download/?version=1&displayName=NuijtenEtAl_2017_ValidityStatcheck-2017-11-16T12%3A08%3A17.916Z.pdf；https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html；https://cran.r-project.org/web/packages/statcheck/refman/statcheck.html；https://rdrr.io/cran/statcheck/src/R/statcheck.R ｜ 判重五重锁全库 `statcheck`/`统计报告错误` 0 命中、GitHub `MicheleNuijten/statcheck` 197★、豆包自留地 0 落地
+-
++## r1633B · statcheck：APA 统计量—自由度—p 值复算成一致性筛查（正文见 `references/r1633B_statcheck统计报告一致性.md`；零丢失，保留路由不掉链）
+ ## r1635B · 脆性指数 Fragility Index：用事件翻转次数检验二分类 RCT 显著结果的稳健性（VI · 2026-12-27 实拉，6 独立域一手；全文 `references/r1635B_脆性指数FragilityIndex.md`）
+ - 独点1：Walsh 2014 算法=取原分析 2×2 表→在事件较少组逐例把非事件改事件（总 N 不变）→每步重算双侧 Fisher 精确检验→首次 p≥.05 的翻转数即 FI；FI=0 表示 Fisher 复算本已不显著；399 项高影响期刊 RCT 中位 FI=8（IQR 3–18）、25%≤3、10% FI=0、53% FI<失访
+ - 独点2：无统一 cutoff；FI 只测统计显著性稳定度，不是效应量/质量/临床重要性；Fisher 口径可使 FI=0，仅适合两臂 RCT+二分类结局（连续/校正需专门扩展）；低 FI≠应盲目加样本；FI≤失访只是启发性比较；后续 643 项 meta-research 中位 FI=12（IQR 3–28，FQ=0.015）
+@@ -495,3 +490,9 @@ version: 1.86.0
+ - 独点2：社会心理两样本 k=678/2,208：ODR=90%/89% 而 EDR=16%[5,32]%/14%[7,23]%；ERR=44%[35,52]%/51%[45,56]%，高于 OSC 实际复现 25%[13,37]%；EDR 低≠造假，不能给单篇下真假判决；不区分方向、假定统一 α、小集合不稳、模拟误差可达约 4 个百分点
+ - 独点3：落地=先划集合与纳入排除→核足够多可转 z 显著结果（仅 1–2 篇不跑）→`zcurve(z, method="EM", bootstrap=1000)` 或聚类版→报 k/显著 n/ODR/EDR/ERR/Soric FDR/File Drawer R/95%CI/模型→结论只写集合层面，行动走预注册/全量报告/复现；与 §r1633B statcheck、§r1635B 脆性指数分工
+ - 来源标注（2026-12-27）：https://fbartos.github.io/zcurve/；https://pure.uva.nl/ws/files/260102122/Galley_MP_2021_2720_Bartos-1.pdf；https://cran.r-project.org/web/packages/zcurve/zcurve.pdf；https://replicationindex.com/2020/01/10/z-curve-2-0/；https://raw.githubusercontent.com/FBartos/zcurve/master/README.md ｜ 判重双键全库 `z-curve`/`expected discovery rate` 0 命中；GitHub `FBartos/zcurve` 14★；豆包自留地 0 落地
++
++## r1639B · Tortured phrases 问题论文指纹：同义替换固定术语的语言层初筛（VI · 2026-12-27 实拉，4 独立域一手；全文 `references/r1639B_TorturedPhrases问题论文指纹.md`）
++- 独点1：tortured phrases＝成熟术语被逐词同义替换成怪异搭配（counterfeit consciousness→artificial intelligence，profound neural organization→deep neural network）；Cabanac 2021 查 Microprocessors and Microsystems 1,078 篇，伴引用不存在文献/图片复用/异常编辑周期，2021-06-17 前 0 篇 PubPeer 评论
++- 独点2：PPS 用 276 条指纹（2022）识别 1,694 篇；公开列表 2,088 疑似、744 已标；2023-10 已标记 11,945 篇；2025 正则复核 2,455 篇与 PPS 重叠 1,948（58%），top200 人工复核 48 误报/52 漏报——只作线索不作判决
++- 独点3：判据=同一段≥2 条怪搭配才提高警觉；反推标准术语+PPS/指纹表核对；结合引用/图像/编辑周期/PubPeer 多信号；只写“命中可疑短语建议人工核查”，不写造假；可用 scienceverse 备份表离线扫
++- 来源标注（2026-12-27）：https://arxiv.org/pdf/2107.06751；https://arxiv.org/pdf/2210.04895；https://arxiv.org/html/2402.03370v1；https://peerreviewcongress.org/abstract/screening-articles-for-tortured-phrases-with-a-regular-expressions-based-detector；https://github.com/scienceverse/problematic-paper-screener-backup；https://github.com/giladfeldman/torturedcheck ｜ 判重双键全库 `tortured phrases`/`论文工厂` 0 命中；GitHub 同类 5/2 仓；豆包自留地 0 落地
+diff --git a/engineering/vi-fact-verification/references/knowledge-base.md b/engineering/vi-fact-verification/references/knowledge-base.md
+index 0a63deb..0464239 100644
+--- a/engineering/vi-fact-verification/references/knowledge-base.md
++++ b/engineering/vi-fact-verification/references/knowledge-base.md
+@@ -19,3 +19,5 @@
+ ## r1633B · statcheck：APA 统计量—自由度—p 值复算成一致性筛查（正文见 `references/r1633B_statcheck统计报告一致性.md`；零丢失，保留路由不掉链）
+ ## r1635B · 脆性指数 Fragility Index：用事件翻转次数检验二分类 RCT 显著结果的稳健性（正文见 `references/r1635B_脆性指数FragilityIndex.md`；零丢失，保留路由不掉链）
+ ## r1637B · z-curve：用显著 z 值分布估计期望发现率 EDR 与可重复率 ERR（正文见 `references/r1637B_zcurve期望发现率与可重复率.md`；零丢失，保留路由不掉链）
++
++## r1639B · Tortured phrases 问题论文指纹：同义替换固定术语的语言层初筛（正文见 `references/r1639B_TorturedPhrases问题论文指纹.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/vi-fact-verification/references/r1639B_TorturedPhrases\351\227\256\351\242\230\350\256\272\346\226\207\346\214\207\347\272\271.md" "b/engineering/vi-fact-verification/references/r1639B_TorturedPhrases\351\227\256\351\242\230\350\256\272\346\226\207\346\214\207\347\272\271.md"
+new file mode 100644
+index 0000000..c5c85f2
+--- /dev/null
++++ "b/engineering/vi-fact-verification/references/r1639B_TorturedPhrases\351\227\256\351\242\230\350\256\272\346\226\207\346\214\207\347\272\271.md"
+@@ -0,0 +1,42 @@
++# r1639B · Tortured phrases 问题论文指纹：用被同义替换扭曲的固定术语做科研诚信初筛（VI · 2026-12-27 实拉）
++
++> 定位：tortured phrases 指把成熟技术术语按词逐一同义替换后产生的怪异搭配（如 counterfeit consciousness 代替 artificial intelligence、profound neural organization 代替 deep neural network）；它是论文工厂/降重工具留下的语言指纹，可用于“问题论文”初筛，但单条短语不是学术不端的单独证据。
++> 相邻分工：r1633B statcheck 查统计量—p 一致性；r1635B 脆性指数查 RCT 显著结果稳健度；r1637B z-curve 查文献集合选择偏倚；本条查语言层同义词替换/翻译改写指纹，需与图像、引文、原始数据核验合用。
++
++## 一、定义与产生机制（Cabanac, Labbé & Magazinov 2021）
++
++- **定义**：不是正常改写或润色，而是对多词固定术语逐词做同义词替换；词仍“像英文”，但领域内不成立。原文示例：profound neural organization → deep neural network；fake/counterfeit neural organization → artificial neural network；enormous/huge/immense/colossal information → big data；counterfeit/human-made consciousness → artificial intelligence。
++- **机制**：用 Spinbot 等改写器/自动同义替换/回译绕过查重；同一原句多次运行会产出不同变体（原文用“道路”句演示）。改写器并不懂领域搭配，因此会留下可检索的“怪词指纹”。
++- **伴生信号**：V1 在《Microprocessors and Microsystems》1,078 篇文章中发现 tortured phrases、引用不存在文献、图片重复使用与异常编辑周期；截至 2021-06-17 这 1,078 篇均未见 PubPeer 评论，说明当时问题尚未被系统发现。该研究是 arXiv 预印本（非同行评议），结论应作为调查线索而非最终裁决。
++
++## 二、问题论文筛选器（Problematic Paper Screener, PPS）与统计
++
++- PPS 用人工收集的 tortured phrases 作为 fingerprint-queries，定期查询 Dimensions：2022 年论文报告 276 条指纹、识别 1,694 篇问题论文；公开列表 2,088 篇疑似、其中 744 篇被用户标为有问题、1,344 篇待人工评估（V3）。
++- 截至 2023-10-13，PPS 已标出 11,945 篇含 tortured phrases 的文章，其中 1,278 篇发表于 2023 年（V4）；说明问题论文不是历史遗留，仍在持续产生。
++- V5（2025 摘要）：tortured phrases 检测器使用 **>7,000** 条可疑表达，查询约 1.3 亿篇的 Dimensions 库；另一套基于正则的算法在 2020–2022 年 Hindawi 语料中标记 2,455 篇，其中 1,948 篇与 PPS 重叠（摘要称 58% overlap）。人工核对 top 200 发现 48 例误报、52 例漏报、100 例双方均命中——说明自动筛查是高召回线索工具，不是自动判决。
++
++## 三、可用判据（agent 审查论文/报告诚信风险时）
++
++1. **先看领域术语**：同一段落出现 ≥2 条怪搭配（尤其本领域核心术语被换成奇怪同义词）才提高警觉；单独一条可能是正常修辞/翻译/OCR 错字。
++2. **逐条反推原词**：问“作者想表达的 standard term 是什么？这条短语是否只在同义词替换器里出现？”用 PPS 指纹表/检索核对，并在全文、图注、参考文献中交叉看。
++3. **看伴生证据**：引用了查不到的文献、图表重复/图像复用、编辑周期异常短、作者/期刊主题不匹配、PubPeer 有讨论——多项独立信号同时出现才形成较强判断。
++4. **误报管理**：V5 的 48/200 误报多来自索引特殊字符、图表与查询问题；报告结论写“命中若干可疑短语，建议人工核查”，不写“论文造假”或“结论无效”。
++5. **工具链**：可用 PPS 公共服务或每周备份指纹表（`scienceverse/problematic-paper-screener-backup`，metacheck 从 v0.6.0.39 读 `tortured.csv`）；自建正则时保留命中位置、上下文、指纹版本与人工复核记录。
++6. **AI 输出**：引用核查要区分“引文不存在/幻觉”与“真实论文含 tortured phrases”；两者都需回溯原文，但不互相替代。
++
++## 四、来源（2026-12-27 实拉均 HTTP 200；失败站未采信）
++
++- V1 Cabanac, Labbé & Magazinov 2021, *Tortured phrases*（arXiv:2107.06751）：`https://arxiv.org/pdf/2107.06751`，2,178,070B，`101bd9c3515c`
++- V3 Cabanac et al. 2022, *Problematic Paper Screener*（arXiv:2210.04895）：`https://arxiv.org/pdf/2210.04895`，111,852B，`415a92c89126`
++- V4 2024, *Detection of tortured phrases in scientific literature*（arXiv:2402.03370）：`https://arxiv.org/html/2402.03370v1`，79,198B，`3d1aa0775694`
++- V5 Peer Review Congress 2025 摘要：`https://peerreviewcongress.org/abstract/screening-articles-for-tortured-phrases-with-a-regular-expressions-based-detector`，18,597B，`3a4a0b77945a`
++- G3 GitHub `gcabanac/editorial-assessment`（2★）：`https://github.com/gcabanac/editorial-assessment`，215,027B，`897a2e604b81`
++- G4 GitHub `scienceverse/problematic-paper-screener-backup`：`https://github.com/scienceverse/problematic-paper-screener-backup`，212,835B，`ce1974a12810`
++- G5 GitHub `giladfeldman/torturedcheck`：`https://github.com/giladfeldman/torturedcheck`，329,553B，`f46245c3b6b4`
++- 失败/非正文：HAL 两站返回 Cloudflare 200 非正文；Springer Nature 503、Nature News 503、PPS 站点 520B 跳转页；未作核心依据。
++
++## 五、判重与落地
++
++- 写前全库扫描：`tortured phrases`＝0、`tortured phrase`＝0、`论文工厂`＝0、`Problematic Paper Screener`＝0、`问题论文筛选`＝0；本地仓无专节。
++- GitHub 外部同类：`tortured phrases` 5 仓、`problematic paper screener` 2 仓（另有 `hahuyhoang411/tortured-phrase`、`maymy832410/paperguard-curated-tortured-phrases`、`giladfeldman/torturedcheck`）。
++- **提升层**：工具（PPS/指纹表/正则筛查）+ 工作流（多信号人工复核）+ 可复用 Skill（论文诚信初筛单）。**触发词**：tortured phrases、问题论文指纹、论文工厂、paper mill、Problematic Paper Screener、PPS、同义词替换、降重痕迹、翻译改写、问题论文筛查。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1639_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_ACH\344\270\216TorturedPhrases\344\270\216TMR.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1639_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_ACH\344\270\216TorturedPhrases\344\270\216TMR.md"
+new file mode 100644
+index 0000000..169b0dc
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1639_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_ACH\344\270\216TorturedPhrases\344\270\216TMR.md"
+@@ -0,0 +1,112 @@
++# 2026-12-27 学习轮 r1639｜TI / VI / MI｜ACH 竞争假设分析 · Tortured phrases 问题论文指纹 · TMR 靶向记忆再激活
++
++- 轮号：r1639（最新留痕 r1638 ⇒ +1）；今日目录 `memory/co-learn/doubao/2026-12-27/`。
++- 模块：TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 排除）；上一轮 r1638 用 DI/EI/RI，从顺序头扫得未被上一轮用的 **TI / VI / MI**。
++- 四件套预读：`00_做前预读_共学三方纪律.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_做前预读_指针.md`、`memory/co-learn/doubao/00_换号继承_先读我.md` 已逐份读；WB 近 3 日无新增“不落地判非清单”。
++
++## 判重基线
++
++- 写前全库（`.md/.txt/.py/.json/.yaml/.yml/.sh/.csv`，排除 `.git`）**7,970 文件**；近 3 日豆包/WB 留痕 133 份。双键 grep 全库均 **0 命中**：
++  - TI：`analysis of competing hypotheses` / `竞争假设分析`＝0；旁查 `competing hypotheses` 8 命中均为普通语境，无 ACH 专节；`structured analytic`＝0。
++  - VI：`tortured phrases` / `论文工厂`＝0；旁查 `Problematic Paper Screener` / `问题论文筛选` / `tortured phrase`＝0。
++  - MI：`targeted memory reactivation` / `靶向记忆再激活`＝0；旁查 `targeted reactivation` / `记忆再激活` / `睡眠线索`＝0。
++- 本地仓同主题无专节；外部 GitHub 已同步搜同类（见下表）。
++
++## 信源实拉表（2026-12-27，python urllib 原始响应存 `~/Doubao/chats/auto-learn/r1639_sources/`）
++
++| ID | 模块 | URL | HTTP | 字节 | SHA1前12 | 结果 |
++|---|---|---|---:|---:|---:|---|
++| T1 | TI | https://www.govinfo.gov/content/pkg/GOVPUB-PREX3-PURL-gpo587/pdf/GOVPUB-PREX3-PURL-gpo587.pdf | 200 | 538,038 | f8d37083d1ee | 核心：CIA Tradecraft Primer PDF（ACH 八步） |
++| T2 | TI | https://uk.sagepub.com/sites/default/files/upm-binaries/72259_Heuer_Chapter_7.pdf | 403 | 0 | - | 失败：403 |
++| T3 | TI | https://pureportal.strath.ac.uk/files/89148466/Dhami_etal_ACP_2019_The_analysis_of_competing_hypotheses_in_intelligence.pdf | 403 | 0 | - | 失败：403 |
++| T4 | TI | https://onlinelibrary.wiley.com/doi/10.1002/acp.3550 | 403 | 0 | - | 失败：403 |
++| T5 | TI | https://www.cambridge.org/core/journals/judgment-and-decision-making/article/boosting-intelligence-analysts-judgment-accuracy-what-works-what-fails/1530E9DAE8F42B2E8FC2B5FE374DB50F | 200 | 1,573,536 | 34fdbb1d9ecf | 核心：Mandel 2018 JDM（50 名分析员 RCT） |
++| T6 | TI | https://www.tandfonline.com/doi/full/10.1080/02684527.2024.2304934 | 403 | 0 | - | 失败：403 |
++| T7 | TI | https://scispace.com/pdf/effects-of-task-structure-and-confirmation-bias-in-3c71gyrxd3.pdf | 202 | 0 | da39a3ee5e6b | 非正文：202/0B |
++| T8 | TI | http://all.net/journal/deception/ciabook2/www.cia.gov/csi/books/19104/art11.html | 200 | 33,988 | cd92e7f5d96e | 核心：Heuer Ch.7（all.net 镜像） |
++| V1 | VI | https://arxiv.org/pdf/2107.06751 | 200 | 2,178,070 | 101bd9c3515c | 核心：Tortured phrases 原始预印本 |
++| V2 | VI | https://hal.science/hal-03596867v1/file/2107.06751.pdf | 200 | 12,589 | 39128f100865 | 200 非正文：Cloudflare 壳 |
++| V3 | VI | https://arxiv.org/pdf/2210.04895 | 200 | 111,852 | 415a92c89126 | 核心：PPS 2022 |
++| V4 | VI | https://arxiv.org/html/2402.03370v1 | 200 | 79,198 | 3d1aa0775694 | 核心：2024 检测论文 |
++| V5 | VI | https://peerreviewcongress.org/abstract/screening-articles-for-tortured-phrases-with-a-regular-expressions-based-detector | 200 | 18,597 | 3a4a0b77945a | 核心：2025 正则评估摘要 |
++| V6 | VI | https://ut3-toulouseinp.hal.science/hal-03835147/document | 200 | 12,589 | 59f587202364 | 200 非正文：Cloudflare 壳 |
++| V7 | VI | https://www.springernature.com/us/advancing-discovery/springboard/blog/blogposts-trust-integrity/harnessing-technology-to-strengthen-research-integrity/27802690 | 503 | 0 | - | 失败：503 |
++| V8 | VI | https://www.nature.com/articles/d41586-021-02134-0 | 503 | 0 | - | 失败：503 |
++| V9 | VI | https://www.irit.fr/~Guillaume.Cabanac/problematic-paper-screener | 200 | 520 | f9feadae2f58 | 200 跳转空壳（520B） |
++| M1 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC7144680/ | 200 | 545,004 | a1a9c5a9193e | 核心：Hu 2020 元分析 |
++| M2 | MI | https://www.nature.com/articles/s41539-024-00244-8 | 503 | 0 | - | 失败：503 |
++| M3 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC10429120/ | 200 | 297,107 | 9e3aec83bcfa | 核心：复杂记忆 TMR 综述 |
++| M4 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC7983127/pdf/nihms-1680049.pdf | 200 | 1,817 | c54e4a65a077 | 200 错误页（1,817B） |
++| M5 | MI | https://academic.oup.com/sleep/advance-article-pdf/doi/10.1093/sleep/zsae163/58723680/zsae163.pdf | 403 | 0 | - | 失败：403 |
++| M6 | MI | https://learnmem.cshlp.org/content/30/9/192.full.pdf | 403 | 0 | - | 失败：403 |
++| M7 | MI | https://journals.physiology.org/doi/full/10.1152/physrev.00054.2024 | 403 | 0 | - | 失败：403 |
++| M8 | MI | https://www.research.unipd.it/bitstream/11577/3298269/1/Cellini%20&%20Capuozzo%20-%20Shaping%20memory%20consolidation%20via%20sensory%20stimulation%20during%20sleep%20pre-print.pdf | 403 | 0 | - | 失败：403 |
++| G1 | TI | https://github.com/Burton/Analysis-of-Competing-Hypotheses | 200 | 353,484 | 217f5ede560e | 核心：Burton ACH 仓库（112★） |
++| G2 | TI | https://github.com/danielneustadter/ach-workbench | 200 | 267,341 | 1b20c7a3f04b | 核心：ach-workbench 仓库（2★） |
++| G3 | VI | https://github.com/gcabanac/editorial-assessment | 200 | 215,027 | 897a2e604b81 | 核心：editorial-assessment 仓库 |
++| G4 | VI | https://github.com/scienceverse/problematic-paper-screener-backup | 200 | 212,835 | ce1974a12810 | 核心：PPS 指纹周备仓 |
++| G5 | VI | https://github.com/giladfeldman/torturedcheck | 200 | 329,553 | f46245c3b6b4 | 核心：torturedcheck 仓库 |
++| G6 | MI | https://github.com/nathanww/home-tmr | 200 | 258,281 | 1e56b758ffa1 | 核心：home-tmr 仓库（24★） |
++| G7 | MI | https://github.com/Frederik-D-Weber/cosleep | 200 | 242,676 | 0af770197567 | 核心：cosleep 仓库（41★） |
++| G8 | MI | https://github.com/MahmoudAbdellahi/Targeted-memory-reactivation-elicits-temporally-compressed-reactivation-linked-to-spindles | 200 | 312,352 | 05905ada4bc1 | 核心：TMR 论文代码仓库 |
++| M9 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC11018807/ | 200 | 237,398 | 2ce773fa9d4d | 核心：npj 2024 更新 |
++| M10 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC10547374/ | 200 | 196,483 | 7d71822a6b4c | 核心：Wick & Rasch 2023 负结果 |
++| M11 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC7983127/ | 200 | 352,895 | d4df3c7ac81d | 核心：Memory and Sleep 2021 综述 |
++| V10 | VI | https://ar5iv.labs.arxiv.org/html/2107.06751 | 200 | 304,768 | 91af29da3cb6 | 补充：ar5iv 2107.06751 镜像 |
++| V11 | VI | https://ar5iv.labs.arxiv.org/html/2210.04895 | 200 | 38,871 | 5470ab3c25b7 | 补充：arxiv 2210.04895 摘要页 |
++
++- 合计 **38 URL 尝试**：HTTP 200 **26 站**（第一批 13 + 第二批 13）；失败：403×8、503×3、202×1。重复/非正文 200 共 6 站（V2/V6 Cloudflare 壳、V9 跳转空壳、M4 错误页、V10/V11 补充镜像/摘要）；**核心依据 20 个 HTTP 200**（TI T1/T5/T8/G1/G2；VI V1/V3/V4/V5/G3/G4/G5；MI M1/M3/G6/G7/G8/M9/M10/M11）。
++- 失败不掩盖：T2/T3/T4/T6、V7/V8/M2、M5-M8 未作核心依据；T5 作为 ACH 实证评估的核心来源，T1/T8 为方法来源；MI 的负结果与 PSG 边界由 M10/M9/M11/M3 交叉核对。
++
++### GitHub 外部同类检索（api.github.com/search/repositories，2026-12-27，均 HTTP 200）
++
++| 模块 | query | total_count | 前 3 结果（stars） |
++|---|---|---:|---|
++| TI | `analysis of competing hypotheses` | 22 | Burton/Analysis-of-Competing-Hypotheses(112★); annatchijova/vigia-intent-analysis(18★); suprathermal/ACH-Grounding(2★) |
++| TI | `structured analytic techniques` | 280 | assafkip/investigators-copilot(84★); docxology/CogSecSkills(10★); aarora79/my-ai-assets(24★) |
++| VI | `tortured phrases` | 5 | hahuyhoang411/tortured-phrase(0★); maymy832410/paperguard-curated-tortured-phrases(0★); giladfeldman/torturedcheck(0★) |
++| VI | `problematic paper screener` | 2 | scienceverse/problematic-paper-screener-backup(0★); giladfeldman/torturedcheck(0★) |
++| MI | `targeted memory reactivation` | 20 | nathanww/home-tmr(24★); Frederik-D-Weber/cosleep(41★); nathanww/android-TMR(1★) |
++| MI | `retrieval enhanced suggestibility` | 0 | — |
++
++## 深挖来源
++
++- **TI（ACH）**：T1 提取 Tradecraft Primer 的 ACH 目的、诊断性证据与“不是自动答案”；T8 Heuer Ch.7 提取 8 步、C/I/N 矩阵、弱假设保留与“最可能＝最少反证”；T5 提取 50 名英国情报分析员随机对照、ACH 未提升准确率、coherentization+等权聚合 MAE .23→.09（−61%）；G1/G2 确认外部开源实现（Burton 112★；ach-workbench 离线、诊断性/敏感性、ICD 203）。
++- **VI（Tortured phrases）**：V1 提取定义、Spinbot 机制、profound neural organization/counterfeit consciousness 等例、1,078 篇期刊材料与编辑周期/图片复用伴生信号；V3 提取 PPS 276 指纹/1,694 篇/2,088 疑似/744 已标；V4 提取截至 2023-10-13 已标 11,945 篇、1,278 篇为 2023 年；V5 提取 7,000+ 指纹/2,455 篇/1,948 重叠（58%）/top200 人工 48 误报与 52 漏报；G3/G4/G5 确认 PPS 周备份与 torturedcheck 离线实现。
++- **MI（TMR）**：M1 提取 91 实验/212 效应量/N=2,004、g=.29、N2 .32/SWS .27、REM/清醒无效、I²=71%、Egger 显著、trim-fill .18、三参数选择 .13；M9 提取 2024 更新、复现/时序/纺锤波不应期与局限；M10 提取 34 人词汇任务阴性结果（F(1.95,70.35)=.83，p=.437，组合功效约 55%）；M3 提取复杂关联/竞争可反受损害；M11 提取 PSG 必要性与 TMR 机制；G6/G7/G8 确认手机 TMR、OpenBCI 开闭环与论文代码。
++
++## 本轮独点（每模块 1 个，共 3 个）
++
++### r1639A（TI）ACH 竞争假设分析：假设×证据矩阵、诊断性证据与“反驳优先”
++- 一手来源：T1 https://www.govinfo.gov/content/pkg/GOVPUB-PREX3-PURL-gpo587/pdf/GOVPUB-PREX3-PURL-gpo587.pdf ；T8 http://all.net/journal/deception/ciabook2/www.cia.gov/csi/books/19104/art11.html ；T5 https://www.cambridge.org/core/journals/judgment-and-decision-making/article/boosting-intelligence-analysts-judgment-accuracy-what-works-what-fails/1530E9DAE8F42B2E8FC2B5FE374DB50F
++- 可用判据：≥2 个合理互斥解释才用；列假设含“其他/未知”→证据×假设矩阵记 C/I/N 与诊断性→移出对所有假设都一致的证据→按最少反证（而非最多支持）排序并保留弱假设→关键证据敏感性+未来观察触发器；与校准/独立聚合合用；不得宣称 ACH 已被实验证明能提高准确率。
++- 提升层：工作流 / 可复用 Skill。
++- 触发词：ACH、Analysis of Competing Hypotheses、竞争假设分析、竞争性假设、假设矩阵、诊断性证据、diagnosticity、反驳优先、structured analytic techniques。
++- 写法：reference 41 行；SKILL 版本 2.24.0→**2.25.0**（497 行）；压缩 r1633A 为单行路由（全文 `references/r1633A_JamesStein悖论.md` 已验证存在）。
++
++### r1639B（VI）Tortured phrases 问题论文指纹：同义替换固定术语的语言层初筛
++- 一手来源：V1 https://arxiv.org/pdf/2107.06751 ；V3 https://arxiv.org/pdf/2210.04895 ；V4 https://arxiv.org/html/2402.03370v1 ；V5 https://peerreviewcongress.org/abstract/screening-articles-for-tortured-phrases-with-a-regular-expressions-based-detector
++- 可用判据：同一段出现 ≥2 条领域术语怪搭配才提高警觉；反推标准术语并对照 PPS/指纹表；结合引用不存在文献、图像复用、异常编辑周期、PubPeer 多信号；只写“命中可疑短语，建议人工核查”，不写造假；可用 `scienceverse/problematic-paper-screener-backup` 离线扫；单条、正常翻译、OCR 错字可误报。
++- 提升层：工具 / 工作流 / 可复用 Skill。
++- 触发词：tortured phrases、问题论文指纹、论文工厂、paper mill、Problematic Paper Screener、PPS、同义词替换、降重痕迹、翻译改写、问题论文筛查。
++- 写法：reference 41 行；SKILL 版本 1.86.0→**1.87.0**（498 行）；压缩 r1633B 为单行路由（全文 `references/r1633B_statcheck统计报告一致性.md` 已验证存在）。
++
++### r1639C（MI）靶向记忆再激活 TMR：睡眠中重放线索以选择性巩固记忆
++- 一手来源：M1 https://pmc.ncbi.nlm.nih.gov/articles/PMC7144680/ ；M9 https://pmc.ncbi.nlm.nih.gov/articles/PMC11018807/ ；M10 https://pmc.ncbi.nlm.nih.gov/articles/PMC10547374/ ；M11 https://pmc.ncbi.nlm.nih.gov/articles/PMC7983127/ ；M3 https://pmc.ncbi.nlm.nih.gov/articles/PMC10429120/
++- 可用判据：核学习阶段线索配对、仅重放部分线索、PSG/EEG 确认 NREM 阶段、延迟后测；报效应量/95%CI/异质性/发表偏倚校正/负结果/预注册；结论只写“NREM 简单关联平均小到中等（校正后更小）、复现不稳”，不作睡眠学习/提分承诺；复杂竞争项目可反受损害；AI 记忆借鉴“带线索的离线选择性重放+延迟测验”，不把“AI 睡眠”类比当证据。
++- 提升层：工作流 / 可复用 Skill。
++- 触发词：targeted memory reactivation、TMR、靶向记忆再激活、睡眠线索、sleep cueing、NREM N2、slow-wave sleep、memory consolidation、记忆巩固、离线重放。
++- 写法：reference 43 行；SKILL 版本 1.16.0→**1.17.0**（499 行）；压缩 r1626C 为单行路由（全文 `references/r1626C_过度矫正效应.md` 已验证存在）。
++
++## 落盘清单
++
++- 新增：`meta/ti-critical-reasoning/references/r1639A_ACH竞争假设分析.md`（41 行）；`engineering/vi-fact-verification/references/r1639B_TorturedPhrases问题论文指纹.md`（41 行）；`meta/mi-memory/references/r1639C_靶向记忆再激活TMR.md`（43 行）。
++- 改动：三 SKILL 升版并追加路由（TI 2.25.0/497 行、VI 1.87.0/498 行、MI 1.17.0/499 行）；三 `references/knowledge-base.md` 各追加 1 条路由；`module-memory/TI|VI|MI/MEMORY.md` 各追加 3 条；`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 已由脚本同步。
++- 写前/写后全库文件数：7,970 → 7,974（含本留痕）。
++
++## 收尾机检
++
++- `python3 _tools/skill_gap_audit.py`：126 SKILL，硬缺口 **0** · 软告警 **0**，通过。
++- `python3 _tools/module_classify.py --check`：13 模块主标签 **126** / 全库 **126** SKILL，OK（已先 `--fix` 同步 `00_技能分类总表.md`）。
++- `python3 _tools/verify_skill_index.py`：三表同步 / 版本准确 / 8 类归档 / description 非空 / 无旧路径，全部通过（已先 `--fix`）。
++- 附加：提交前再跑 `two_layer_audit.py --staged` 与 `git diff --cached --check`；本轮精确暂存仅本轮 16 个文件，commit 后生成 `r1639.patch`。
+diff --git a/meta/mi-memory/SKILL.md b/meta/mi-memory/SKILL.md
+index f609370..f244ae1 100644
+--- a/meta/mi-memory/SKILL.md
++++ b/meta/mi-memory/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: mi-memory
+ description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+-version: 1.16.0
++version: 1.17.0
+ module: MI
+ modules: MI,AI
+ ---
+@@ -477,12 +477,7 @@ modules: MI,AI
+ 
+ ## r1624C · 协作抑制 Collaborative Inhibition：协作回忆高于任何个人却低于同等人数的名义组并集（正文见 `references/r1624C_协作抑制.md`；零丢失，保留路由不掉链）
+ 
+-## r1626C · 过度矫正效应 Hypercorrection：高置信错误经反馈后反而更易被改正，元记忆冲突捕获注意（MI · 2026-12-26 实拉，≥6 独立域一手；全文 `references/r1626C_过度矫正效应.md`）
+-- 独点1：Butterfield & Metcalfe (2001, JEP:LMC 27(6):1491) 命名——答错且高置信的题，给正确答案反馈后再测比低置信错误更易改正（Kulhavy 等 1976 已见）；推翻「越自信越难改」直觉；低置信答对（猜中）同样元记忆不匹配并受益于反馈
+-- 独点2：机制=元记忆不匹配→惊讶/冲突捕获注意→反馈深编码：双任务音调检测在高置信错误反馈时被选择性削弱（Butterfield & Metcalfe 2006）；反馈字体颜色等表面特征也记得更好（Fazio & Marsh 2009）；ERP P3a 自动注意 + P3b 意志注意双通路（2017）；fMRI ACC/mPFC 两类不匹配都激活、dlPFC 只在高置信错误激活（Metcalfe 等 2012）
+-- 独点3：边界与落地：须给反馈且能认出「我错了」；旧错不会自动消失——正确答案被遗忘时高置信错误更易再冒出来（不能只覆盖、要留「旧判→更正」对照）；熟悉度/实用价值调节。agent 记忆：对高置信条目被验证器/用户纠正记为高优先纠错事件，留原值+错因+新值三件套并以 checked/corrected 标记防回弹；与 §r897C 真相错觉、§r835C 元记忆监控分工
+-- 来源标注（2026-12-26）：https://doi.org/10.1037/0278-7393.27.6.1491；https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4036076/pdf/nihms581277.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC3970786/pdf/nihms561984.pdf；https://www.sciencedirect.com/science/article/pii/S0278262617303524；https://www.hanspub.org/journal/PaperInformation?paperID=14658 ｜ 判重五重锁全库 `hypercorrection`/`过度矫正`/`超矫正` 0 命中（`矫枉过正`1 处为 RI §r907B 振荡词面）；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+-
++## r1626C · 过度矫正效应 Hypercorrection：高置信错误经反馈后反而更易被改正（正文见 `references/r1626C_过度矫正效应.md`；零丢失，保留路由不掉链）
+ ## r1633C · 回忆高峰 Reminiscence Bump（正文见 `references/r1633C_回忆高峰ReminiscenceBump.md`；零丢失，保留路由不掉链）
+ 
+ ## r1635C · 目的地记忆 Destination Memory：记住“这话我跟谁说过”比记住“谁告诉过我”更易错（MI · 2026-12-27 实拉，5 篇一手·多独立域；全文 `references/r1635C_目的地记忆DestinationMemory.md`）
+@@ -496,3 +491,9 @@ modules: MI,AI
+ - 独点2：群体平均且调节明显：抑郁症状更高→正负情绪消退都更低（N=296，负性经反复思考中介）；特质焦虑在 3 项研究中伴更低 FAB/整体更少消退（另一 N=296 样本焦虑无关联，存在分歧）；情绪失调/自恋/进食障碍症状亦扰乱；专注回想降负性情绪并保正性（2 项初步研究）
+ - 独点3：判据=事件事实/当时情绪/现在情绪分账；复盘负性事件调当时工单日志原评分，不用当前感受重定严重度；不承诺“时间会冲淡”（个体差/临床边界）；AI 记忆保留事实与来源，情绪标签仅当时主观值，不设自动衰减
+ - 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC12336169/；https://pmc.ncbi.nlm.nih.gov/articles/PMC6347156/；https://www.southampton.ac.uk/~crsi/Sedikides%20%20Skowronski%202020%20CDir.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4197641/；https://pmc.ncbi.nlm.nih.gov/articles/PMC6274618/ ｜ 判重双键全库 `fading affect bias`/`情绪消退偏差` 0 命中；GitHub 精确词 0 仓；豆包自留地 0 落地
++
++## r1639C · 靶向记忆再激活 TMR：睡眠中重放线索以选择性巩固记忆（MI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1639C_靶向记忆再激活TMR.md`）
++- 独点1：TMR 范式=学习时记忆项配声音/气味线索，NREM（N2/SWS）中只重放部分线索，比较 cued vs uncued 延迟后测；需 PSG/EEG 确认睡眠阶段；机制假说为睡眠慢振荡/纺锤波/涟漪协调下的线索触发再激活
++- 独点2：Hu 2020 元分析 91 实验/212 效应量/N=2,004：整体 g=0.29，N2 .32/SWS .27，REM/清醒无效；I²=71%，发表偏倚校正后 g=.18/.13；Wick & Rasch 2023 34 人词汇任务无显著差异；SO up-state/纺锤波不应期时序未定论；复杂竞争项目可反受损害
++- 独点3：判据=核线索配对+仅重放部分线索+PSG/EEG+延迟后测；报效应量/CI/异质性/偏倚校正/负结果；结论只说小到中等且复现不稳，不支持自行睡眠播音频；AI 记忆借鉴=有线索的离线选择性重放+延迟测验，不用“AI 睡眠”类比当证据
++- 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC7144680/；https://pmc.ncbi.nlm.nih.gov/articles/PMC11018807/；https://pmc.ncbi.nlm.nih.gov/articles/PMC10547374/；https://pmc.ncbi.nlm.nih.gov/articles/PMC7983127/；https://pmc.ncbi.nlm.nih.gov/articles/PMC10429120/；https://github.com/nathanww/home-tmr；https://github.com/Frederik-D-Weber/cosleep ｜ 判重双键全库 `targeted memory reactivation`/`靶向记忆再激活` 0 命中；GitHub 同类 20 仓；豆包自留地 0 落地
+diff --git a/meta/mi-memory/references/knowledge-base.md b/meta/mi-memory/references/knowledge-base.md
+index d5e758e..067706e 100644
+--- a/meta/mi-memory/references/knowledge-base.md
++++ b/meta/mi-memory/references/knowledge-base.md
+@@ -27,3 +27,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1633C · 回忆高峰 Reminiscence Bump：青春—成年早期记忆过量提取，cue 决定峰位（正文见 `references/r1633C_回忆高峰ReminiscenceBump.md`；零丢失，保留路由不掉链）
+ ## r1635C · 目的地记忆 Destination Memory：记住“这话我跟谁说过”比记住“谁告诉过我”更易错（正文见 `references/r1635C_目的地记忆DestinationMemory.md`；零丢失，保留路由不掉链）
+ ## r1637C · 情绪消退偏差 Fading Affect Bias：负性自传体记忆的情绪平均褪得更快（正文见 `references/r1637C_情绪消退偏差FadingAffectBias.md`；零丢失，保留路由不掉链）
++
++## r1639C · 靶向记忆再激活 TMR：睡眠中重放线索以选择性巩固记忆（正文见 `references/r1639C_靶向记忆再激活TMR.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/mi-memory/references/r1639C_\351\235\266\345\220\221\350\256\260\345\277\206\345\206\215\346\277\200\346\264\273TMR.md" "b/meta/mi-memory/references/r1639C_\351\235\266\345\220\221\350\256\260\345\277\206\345\206\215\346\277\200\346\264\273TMR.md"
+new file mode 100644
+index 0000000..d6167a6
+--- /dev/null
++++ "b/meta/mi-memory/references/r1639C_\351\235\266\345\220\221\350\256\260\345\277\206\345\206\215\346\277\200\346\264\273TMR.md"
+@@ -0,0 +1,44 @@
++# r1639C · 靶向记忆再激活 TMR：睡眠中重放线索以选择性巩固记忆（MI · 2026-12-27 实拉）
++
++> 定位：TMR（targeted memory reactivation）是在学习时把记忆项与声音/气味线索配对，随后在睡眠（主要是 NREM N2/SWS）中只重放其中一部分线索，比较被线索重放项与未重放项的后续记忆；它是研究睡眠记忆巩固的实验工具，不是已成熟的“睡眠学习”产品。
++> 相邻分工：r1633C 回忆高峰讲哪些年龄记忆更易提取；r1635C 目的地记忆讲“跟谁说过”；r1637C 情绪消退偏差讲情绪随时间变化；本条讲睡眠中线索触发的选择性记忆巩固及其效应量/边界。
++
++## 一、范式与机制
++
++- **基本范式**：学习阶段给每个记忆项配一个独特的感觉线索（声音、气味等）；睡眠中只重放一部分线索（cued）而另一些不重放（uncued）；醒后测两类项目的保持/再认/技能表现。需用 PSG/EEG（EOG、EMG、EEG）确认睡眠阶段——缺 PSG 的 TMR 研究“让人怀疑刺激时到底发生了什么”（M11）。
++- **机制假说**：睡眠中的线索使对应记忆痕迹被再激活，进而与慢波睡眠（SWS/N3）的慢振荡（SO）、丘脑—皮层纺锤波和海马涟漪的时间协调耦合，促进记忆从短期/海马依赖向长期/皮层网络巩固（M1/M9/M11）。
++- **不是泛泛“睡觉就记牢”**：TMR 的核心是**选择性**——同一晚、同一人，cued 项与 uncued 项对比；它检验的是线索触发的再激活效应，而不是睡眠总时长效应。
++
++## 二、效应量与边界（先看数字，再看宣传）
++
++- **元分析（Hu et al. 2020，PMC7144680）**：91 个实验、212 个效应量、N=2,004；整体 Hedges' **g=0.29**（95% CI 0.21–0.38）；NREM N2 g=0.32（0.04–0.60）、SWS g=0.27（0.20–0.35）；在本分析中 REM 睡眠与清醒期线索无效；异质性高（I²=71%），Egger 检验显示发表偏倚（p<.001），trim-and-fill 后 g≈0.18、三参数选择模型后 g≈0.13。作者写“highly effective”，但点估计只属**小到中等**，稳健调整后更小。
++- **负结果与复现（Wick & Rasch 2023，PMC10547374）**：34 名年轻人（21 主样本+13 预试）学 120 对 Dutch–German 词，SWS TMR、N2 TMR 与无 TMR 对照无显著差异（F(1.95,70.35)=0.83，p=.437）；作者明确指样本量/任务边界与发表负结果的必要，要求多做复现。M9（2024 更新）也承认多项研究未发现显著差异、领域面临复现挑战。
++- **时序边界**：闭环节点研究提示 SO up-state/下行到上行转换、纺锤波不应期（约 3–6 s）之外可能是较优线索窗口；但不同研究结果不一致（部分 up-state vs down-state 无差异），仍属探索性、不是可照抄的操作配方（M9）。
++- **复杂记忆的边界**：真实记忆常是一个线索对应多个关联项（M3 综述）；当项目在编码时互相竞争/冲突，线索重放可能带来**损害**而不只是增强；效果取决于编码时项目如何互动与整合，不能假定“多放线索总更好”。
++- **应用位置**：目前证据支持实验室/临床早期探索；不应建议普通人自行购买设备或睡眠播音频做自我实验（睡眠片段化、耳膜/设备与焦虑风险另论）。
++
++## 三、可用判据（评估 TMR 主张或设计“离线重放”记忆机制时）
++
++1. **先看设计**：是否有学习阶段线索配对、睡眠中只重放部分线索、cued vs uncued 对比、PSG/EEG 确认 N2/SWS、延迟后测（不是刚学完立刻测）？缺任一项就别称“TMR 证明”。
++2. **报告六件**：样本量/功效、睡眠阶段与确认方式、线索通道与时间、效应量（Hedges' g 或 d）+95% CI、异质性/发表偏倚校正、负结果与预注册；单篇/小样本别外推。
++3. **解释口径**：可说“TMR 在 NREM 睡眠中对部分简单关联记忆有小到中等平均效应，但异质性大、复现不稳”；不能说“睡眠播录音能保证学习/提分/治创伤”。
++4. **AI 记忆借鉴（类比非事实）**：把记忆项在写入时挂上可检索线索（来源、主题、任务、时间）；离线整理只重放“高价值、不互相竞争、待巩固”的条目，避免全量重复导致干扰；延迟后测验证，不把离线重放叫“AI 睡眠”。
++5. **审计留痕**：记录记忆项/线索映射、重放时机与频次、延迟测试结果、对照组、失败与回滚；与普通复习/间隔重复策略分开评估。
++
++## 四、来源（2026-12-27 实拉均 HTTP 200；失败站未采信）
++
++- M1 Hu, Cheng, Chiu & Paller 2020 元分析：`https://pmc.ncbi.nlm.nih.gov/articles/PMC7144680/`，545,004B，`a1a9c5a9193e`
++- M9 Carbone et al. 2024 *npj Science of Learning* 更新：`https://pmc.ncbi.nlm.nih.gov/articles/PMC11018807/`，237,398B，`2ce773fa9d4d`
++- M10 Wick & Rasch 2023 *Learning & Memory*：`https://pmc.ncbi.nlm.nih.gov/articles/PMC10547374/`，196,483B，`7d71822a6b4c`
++- M11 Paller et al. 2021 *Annu Rev Psychol*（PMC）：`https://pmc.ncbi.nlm.nih.gov/articles/PMC7983127/`，352,895B，`d4df3c7ac81d`
++- M3 *Reap while you sleep* 2023 *Hippocampus*（PMC）：`https://pmc.ncbi.nlm.nih.gov/articles/PMC10429120/`，297,107B，`9e3aec83bcfa`
++- G6 GitHub `nathanww/home-tmr`（24★，MIT，手机/手表 TMR）：`https://github.com/nathanww/home-tmr`，258,281B，`1e56b758ffa1`
++- G7 GitHub `Frederik-D-Weber/cosleep`（41★，OpenBCI 开/闭环睡眠刺激）：`https://github.com/Frederik-D-Weber/cosleep`，242,676B，`0af770197567`
++- G8 GitHub TMR 论文代码仓库（2024 论文配套）：`https://github.com/MahmoudAbdellahi/Targeted-memory-reactivation-elicits-temporally-compressed-reactivation-linked-to-spindles`，312,352B，`05905ada4bc1`
++- 失败：npj 原文页 503、PMC PDF 200 但为 1,817B 错误页、OUP/CSH/Physiology/UniPD 403；未作核心依据。
++
++## 五、判重与落地
++
++- 写前全库扫描：`targeted memory reactivation`＝0、`targeted reactivation`＝0、`靶向记忆再激活`＝0、`记忆再激活`＝0、`睡眠线索`＝0；本地仓无专节。
++- GitHub 外部同类：`targeted memory reactivation` 20 仓（home-tmr 24★、cosleep 41★）；`retrieval enhanced suggestibility` 0 仓。
++- **提升层**：工作流（离线重放/延迟后测实验设计）+ 可复用 Skill（TMR 主张审查单与认知边界）。**触发词**：targeted memory reactivation、TMR、靶向记忆再激活、睡眠线索、sleep cueing、NREM N2、slow-wave sleep、memory consolidation、记忆巩固、离线重放。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index 9af2e3f..275e7ea 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.24.0
++version: 2.25.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -477,12 +477,7 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点3：与 LLM 评测的边界：通过错误信念题只说明输出了符合 ToM 推断的文本，不等于具备心智或同理心（Kosinski 2023 争议）；对 agent 建模应写「对方可见信息集」而非假定全知
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
+-## r1633A · James–Stein 悖论：p≥3 时样本均值可被联合收缩一致支配（TI · 2026-12-27 实拉，4 独立域一手；全文 `references/r1633A_JamesStein悖论.md`）
+-- 独点1：设 X_i~N(θ_i,σ²)，联合平方损失下 p≥3 时样本均值 X 不可容许（Stein 1956）；James–Stein δ=(1−(p−2)σ²/||X||²)X 对一切 θ 风险更低：p−(p−2)²E[1/||X||²]<p，θ=0 时风险 2（p=3 从 3 降到 2），真值远离原点收益趋零；p≤2 不成立
+-- 独点2：收益只在跨 p 个分量的总平方误差上成立，单个坐标的 MSE 可能反而变差；收缩中心可换任意 θ0；它借的是损失函数耦合带来的 borrowing strength，不是参数间因果或主观先验
+-- 独点3：判据=先确认联合平方损失与 p≥3，再报 p/σ²/收缩中心/公式/总风险+单坐标风险，跑 θ=0 与远离原点模拟；只有单指标重要、换绝对误差/最大误差或 p<3 时不套用
+-- 来源标注（2026-12-27）：https://static.stevereads.com/papers_to_read/inadmissibility_of_the_usual_estimator_for_the_mean_of_a_multivariate_distribution.pdf；https://www.ma.imperial.ac.uk/~ayoung/ltcc/coursenotes2009.pdf；https://www.rasmusen.org/papers/slides/shrinkage_slides.pdf；https://www.stat.berkeley.edu/users/stark/Teach/S210b/Notes/Lec10/lec10.pdf ｜ 判重五重锁全库 `James-Stein`/`Stein's paradox` 0 命中、GitHub 同类 51/7 仓、豆包自留地 0 落地
+-
++## r1633A · James–Stein 悖论：p≥3 时样本均值可被联合收缩一致支配（正文见 `references/r1633A_JamesStein悖论.md`；零丢失，保留路由不掉链）
+ ## r1635A · 表2谬误 Table 2 Fallacy：同一多变量模型的协变量系数不是同一型因果效应（TI · 2026-12-27 实拉，4 独立域一手；全文 `references/r1635A_表2谬误Table2Fallacy.md`）
+ - 独点1：Westreich & Greenland 2013 命名——同一个多变量模型把主暴露与协变量（混杂/修饰变量）的调整效应并排放进 Table 2，读者易把每行都当总效应；若 DAG 为吸烟/年龄→HIV→卒中，β₁ 是条件总效应，β₂/β₃ 是控制直接效应（阻断其经暴露的路径）
+ - 独点2：主暴露无混杂≠协变量无混杂：U→吸烟+卒中且不碰 HIV 时模型仍可无偏估 HIV 总效应，但吸烟系数仍被 U 混杂；暴露效应随协变量变化（效应异质性/效应测量修饰）时不能把单个协变量系数当干预效应；Bandoli 2018（2,963,888 例）中既往早产效应改为总效应后变 10%、酒精滥用调整后减 23%
+@@ -494,3 +489,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：Pearl 2016 因果重释：基线若在暴露前且影响两者＝混杂（餐厅选择例，应调整基线）；若暴露影响基线（Lord 原例性别→初始体重），基线是中介一部分，ANCOVA 给控制直接效应而非总效应；Tennant 等：观察数据里 X 影响 Y0 时两法都不能可靠估外生变化因果效应，变化分数宜留给可信自然实验
+ - 独点3：判据=先写 estimand→画时间序/DAG（基线混杂 vs 中介 vs 事后变量）→核查随机化/平行趋势/测量误差/时变混杂→变化分数与基线校正双报告→报 N/基线差/模型/效应量与 CI；不按 p 值选模型、不把条件效应当总效应
+ - 来源标注（2026-12-27）：https://ftp.cs.ucla.edu/pub/stat_ser/r436.pdf；https://arxiv.org/pdf/2302.01822v2；https://cosx.org/2013/09/causality7-lord-paradox；https://solomonkurz.netlify.app/blog/2023-06-19-causal-inference-with-change-scores/；https://hausetutorials.netlify.app/posts/2020-04-11-causal-inference-and-lords-paradox-change-score-or-covariate/ ｜ 判重双键全库 `Lord's paradox`/`变化分数` 0 命中；GitHub 同类 `pwgtennant/lords-paradox`、`m-clark/lords-paradox`；豆包自留地 0 落地
++
++## r1639A · ACH 竞争假设分析：假设×证据矩阵、诊断性证据与“反驳优先”（TI · 2026-12-27 实拉，3 独立域一手；全文 `references/r1639A_ACH竞争假设分析.md`）
++- 独点1：Heuer 1999 八步——列互斥假设→假设×证据矩阵记 C/I/N→删无诊断性证据→先看最少反证而非最多支持→写缺失证据/欺骗可能→设未来观察；对所有假设都一致者无诊断价值
++- 独点2：Mandel 2018 随机对照 50 名英国情报分析员：ACH 未提高准确率（方向偏对照 d=.45、p=.13），但校准+等权聚合把 MAE .23→.09（−61%，单校准 −35%）；边界=假设漏项/粗格并列/耗时
++- 独点3：判据=≥2 个互斥解释才用；矩阵含缺失证据与来源可靠性；按反证最少排序并保留弱假设；关键证据敏感性+未来触发；与校准/独立聚合合用；不得宣称 ACH 已被证实有效
++- 来源标注（2026-12-27）：https://www.govinfo.gov/content/pkg/GOVPUB-PREX3-PURL-gpo587/pdf/GOVPUB-PREX3-PURL-gpo587.pdf；http://all.net/journal/deception/ciabook2/www.cia.gov/csi/books/19104/art11.html；https://www.cambridge.org/core/journals/judgment-and-decision-making/article/boosting-intelligence-analysts-judgment-accuracy-what-works-what-fails/1530E9DAE8F42B2E8FC2B5FE374DB50F；https://github.com/Burton/Analysis-of-Competing-Hypotheses；https://github.com/danielneustadter/ach-workbench ｜ 判重双键全库 `analysis of competing hypotheses`/`竞争假设分析` 0 命中；GitHub 同类 22/280 仓；豆包自留地 0 落地
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index 54d05ec..8c9659d 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -152,3 +152,5 @@
+ ## r1633A · James–Stein 悖论：p≥3 时样本均值可被联合收缩一致支配（正文见 `references/r1633A_JamesStein悖论.md`；零丢失，保留路由不掉链）
+ ## r1635A · 表2谬误 Table 2 Fallacy：同一多变量模型的协变量系数不是同一型因果效应（正文见 `references/r1635A_表2谬误Table2Fallacy.md`；零丢失，保留路由不掉链）
+ ## r1637A · Lord 悖论：同一份前后测数据，变化分数与 ANCOVA 可给出相反结论（正文见 `references/r1637A_Lord悖论变化分数与ANCOVA.md`；零丢失，保留路由不掉链）
++
++## r1639A · ACH 竞争假设分析：假设×证据矩阵、诊断性证据与“反驳优先”（正文见 `references/r1639A_ACH竞争假设分析.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ti-critical-reasoning/references/r1639A_ACH\347\253\236\344\272\211\345\201\207\350\256\276\345\210\206\346\236\220.md" "b/meta/ti-critical-reasoning/references/r1639A_ACH\347\253\236\344\272\211\345\201\207\350\256\276\345\210\206\346\236\220.md"
+new file mode 100644
+index 0000000..88215aa
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1639A_ACH\347\253\236\344\272\211\345\201\207\350\256\276\345\210\206\346\236\220.md"
+@@ -0,0 +1,42 @@
++# r1639A · ACH 竞争假设分析：假设×证据矩阵、诊断性证据与“反驳优先”（TI · 2026-12-27 实拉）
++
++> 定位：ACH（Analysis of Competing Hypotheses）不是“多写几个备选”，而是一套可审计的竞争假设流程：列出互斥假设、逐条证据判一致/不一致/不适用、先剔除无诊断性的证据、再按“最少反证”而非“最多支持”排序；同时要记住实证边界——受控实验里 ACH 并未提高判断准确率，不能把它当准确率保证。
++> 相邻分工：r1489A 确认偏误讲证据搜索/解读/记忆三处不对称；r818A 证伪主义讲可证伪性哲学；r747A 图尔敏讲论证结构；本条是情报分析中的结构化竞争假设矩阵与实证评估。
++
++## 一、原始方法（Heuer 1999；CIA Tradecraft Primer 2009）
++
++- **八步主干**：①列全部合理假设（尽量互斥、避免漏掉“其他/未知”）；②列显著证据与论证（含缺失证据、欺骗可能）；③做矩阵：假设×证据，每格记一致 C / 不一致 I / 不适用 N，并标该证据的诊断价值；④精炼矩阵：删去对所有假设都一致的证据、补齐遗漏假设/证据；⑤写“若该假设为真，还应观察到什么”，并考虑对手否认与欺骗（denial/deception）；⑥结论取反证最少的假设，同时保留弱假设；⑦做敏感性分析，问关键证据若错会怎样；⑧设未来观察指标与“什么会改变判断”。
++- **诊断性**：一条证据若与几乎所有假设都一致，对区分假设没有价值；真正有用的是只在少数假设下预期出现（或不出现）的 evidence，即能改变相对可能性的证据。
++- **缺失证据**：没搜到证据不等于证伪——要分别记“不存在”“未收集到”“被隐藏”三种解释，并写验证计划。
++- **核心格言（Heuer）**：最可能的假设通常是“遭到反对证据最少”的那个，而不是“支持证据最多”的那个。T1 明确提醒：ACH 帮助组织/审查判断，但不保证得到正确结论。
++
++## 二、实证评估与边界（Mandel, Karvetski & Dhami 2018, JDM 13(6):607–621）
++
++- **实验**：50 名英国情报分析员随机分到 ACH 组与 no-ACH 对照组；同一虚构案例有 4 个互斥且穷尽的部落假设、12 条带条件概率的证据线索；比较概率判断准确率（MAE）与连贯性（unitarity/additivity）。
++- **主结果**：ACH **未提高**判断准确率，论文标题直写 “What works, what fails?”；ACH 组在部分连贯性/准确率指标上反而略差（方向偏对照组，d=0.45，p=.13，不显著；不能宣称已证有害，但足以否定“用了就准”）。
++- **什么有效**：先对分析员的概率做 coherentization（使其满足概率公理）再等权聚合，MAE 从 .23 降到 .09（**−61%**；单做 coherentization 降 **35%**）。说明结构化判断的收益更可能来自校准与独立聚合，不是矩阵形式本身。
++- **方法边界**：假设未列全则 ACH 无法救；粗粒度 C/I/N 易制造并列；耗时、依赖主持人；不能替代基准率、原始证据核查与概率校准；高风险结论应把 ACH 当反确认检查单，而非唯一决策器。
++
++## 三、可用判据（agent 审查争议归因/故障根因/意图判断时）
++
++1. **适用**：至少两个合理互斥解释、证据多而杂、容易确认偏误；先写全部假设（含“其他/未知”），不允许只列两个自己喜欢的。
++2. **矩阵**：逐条证据记来源、可靠性、对每个假设是 C/I/N；把对所有假设都一致的证据移出排序区，避免“支持一堆”的假证据量感。
++3. **排序**：优先看每条假设的**不一致证据**与诊断性证据；结论写“反证最少的假设 + 仍存弱假设”，不把 ACH 分数伪装成精确后验概率。
++4. **敏感性与监测**：标关键证据、反证、若为假会怎样的翻转；为每个假设写未来观察指标、谁负责、何时复评。
++5. **补强**：用校准（coherentization）+ 独立判断等权/分层聚合补准确率；证据不足就输出“未定 + 收集计划”，不要硬选一个。
++6. **审计留痕**：保存假设列表、证据矩阵、评分规则、关键反证、排除理由与复评触发器，方便别人复核。
++
++## 四、来源（2026-12-27 实拉均 HTTP 200；失败站未采信）
++
++- T1 CIA Tradecraft Primer PDF：`https://www.govinfo.gov/content/pkg/GOVPUB-PREX3-PURL-gpo587/pdf/GOVPUB-PREX3-PURL-gpo587.pdf`，538,038B，`f8d37083d1ee`
++- T8 Heuer《Psychology of Intelligence Analysis》Ch.7 ACH（all.net 镜像）：`http://all.net/journal/deception/ciabook2/www.cia.gov/csi/books/19104/art11.html`，33,988B，`cd92e7f5d96e`
++- T5 Mandel, Karvetski & Dhami 2018 JDM：`https://www.cambridge.org/core/journals/judgment-and-decision-making/article/boosting-intelligence-analysts-judgment-accuracy-what-works-what-fails/1530E9DAE8F42B2E8FC2B5FE374DB50F`，1,573,536B，`34fdbb1d9ecf`
++- G1 GitHub `Burton/Analysis-of-Competing-Hypotheses`（112★，GPL-3.0）：`https://github.com/Burton/Analysis-of-Competing-Hypotheses`，353,484B，`217f5ede560e`
++- G2 GitHub `danielneustadter/ach-workbench`（2★，MIT，离线、诊断性/敏感性/ICD 203 估计语言）：`https://github.com/danielneustadter/ach-workbench`，267,341B，`1b20c7a3f04b`
++- 失败/非正文：Dhami 2019 Strathclyde PDF 403、Wiley 403、Taylor & Francis 403、Scispace 202+0B；未采信。
++
++## 五、判重与落地
++
++- 写前全库扫描：`analysis of competing hypotheses`＝0、`竞争假设分析`＝0、`竞争性假设`＝0、`structured analytic`＝0；泛词 `competing hypotheses` 的 8 处均为普通语境，非 ACH 专节。
++- GitHub 外部同类：`analysis of competing hypotheses` 22 仓（Burton 112★、vigia 18★、ACH-Grounding 2★）；`structured analytic techniques` 280 仓；本地仓 0 命中。
++- **提升层**：工作流（假设×证据矩阵 + 敏感性/监测触发器）+ 可复用 Skill（竞争假设审查单/反证优先模板）。**触发词**：ACH、Analysis of Competing Hypotheses、竞争假设分析、竞争性假设、假设矩阵、诊断性证据、diagnosticity、反驳优先、ICD 203、structured analytic techniques。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 7226fb5..cad0dc8 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,7 +15,7 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.24.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.25.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+@@ -44,7 +44,7 @@
+ 
+ ### VI 验证｜事实/正确性/完成度（10 个主模块技能）
+ 
+-- `engineering/vi-fact-verification` · 1.86.0 · 标签 VI,EI
++- `engineering/vi-fact-verification` · 1.87.0 · 标签 VI,EI
+ - `engineering/wb-agent-evaluation` · 1.287.11 · 标签 VI
+ - `engineering/wb-artifact-verification` · 2.607.4 · 标签 VI
+ - `engineering/wb-code-review` · 1.17.8 · 标签 VI,EI
+@@ -64,7 +64,7 @@
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+ 
+ - `meta/knowledge-governance` · 1.22.13 · 标签 MI,KI
+-- `meta/mi-memory` · 1.16.0 · 标签 MI,AI
++- `meta/mi-memory` · 1.17.0 · 标签 MI,AI
+ - `meta/personal-ai-os` · 3.5.2 · 标签 MI,AI
+ 
+ ### KI 知识｜知识组织/检索/写作产出（31 个主模块技能）
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index 60842f7..27ee27e 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -299,3 +299,6 @@
+ - ｜2026-12-27｜meta/mi-memory v1.16.0（r1637C）｜FAB=负性自传体记忆的情绪强度平均比正性褪得更快/更多（Walker 1997 命名）；fading/flourishing/fixed/flexible 四类变化共同造成，不是所有负性都消退；calculated 与 subjective 两口径均见，但四类频率与初强度效应不同（Hoehne 2025 N=2,163、12,314 条 AM）｜证据：PMC12336169 + Frontiers PDF + Sedikides & Skowronski 2020；落 references/r1637C_情绪消退偏差FadingAffectBias.md §一 → SKILL §r1637C
+ - ｜2026-12-27｜meta/mi-memory v1.16.0（r1637C）｜群体平均且调节明显：抑郁症状更高→正负情绪消退都更低（N=296，负性经反复思考中介）；特质焦虑在 3 项研究中伴更低 FAB/整体更少消退（另一 N=296 样本焦虑无关联，存在分歧）；情绪失调/自恋/进食障碍症状亦扰乱；专注回想降负性情绪并保正性（2 项初步研究）｜证据：PMC6347156 + PMC4197641 + PMC6274618 + Sedikides 2020；落 §二
+ - ｜2026-12-27｜meta/mi-memory v1.16.0（r1637C）｜判据：事件事实/当时情绪/现在情绪分账；复盘负性事件调当时工单日志原评分，不用当前感受重定严重度；不承诺“时间会冲淡”（个体差/临床边界）；AI 记忆保留事实与来源，情绪标签仅当时主观值，不设自动衰减｜证据：PMC12336169 + PMC6347156 + PMC4197641；落 references/r1637C_情绪消退偏差FadingAffectBias.md §三
++- ｜2026-12-27｜meta/mi-memory v1.17.0（r1639C）｜TMR 范式=学习时记忆项配声音/气味线索，NREM（N2/SWS）中只重放部分线索，比较 cued vs uncued 延迟后测；需 PSG/EEG 确认睡眠阶段；机制假说为慢振荡/纺锤波/涟漪协调下的线索触发再激活｜证据：PMC7144680 + PMC11018807 + PMC7983127；落 references/r1639C_靶向记忆再激活TMR.md §一 → SKILL §r1639C
++- ｜2026-12-27｜meta/mi-memory v1.17.0（r1639C）｜Hu 2020 元分析 91 实验/212 效应量/N=2,004：整体 g=0.29，N2 .32/SWS .27，REM/清醒无效；I²=71%，发表偏倚校正后 g=.18/.13；Wick & Rasch 2023 34 人词汇任务无显著差异；SO up-state/纺锤波不应期时序未定论；复杂竞争项目可反受损害｜证据：PMC7144680 + PMC11018807 + PMC10547374 + PMC10429120；落 §二
++- ｜2026-12-27｜meta/mi-memory v1.17.0（r1639C）｜判据：核线索配对+仅重放部分线索+PSG/EEG+延迟后测；报效应量/CI/异质性/偏倚校正/负结果；结论只说小到中等且复现不稳，不支持自行睡眠播音频；AI 记忆借鉴=有线索的离线选择性重放+延迟测验，不用“AI 睡眠”类比当证据｜证据：同上 + github home-tmr/cosleep；落 §三
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index e0c3704..a031d09 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -162,3 +162,6 @@
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.24.0（r1637A）｜Lord 1967 原例：同一份体重前后测数据，统计员1比较初末均值称无差异，统计员2做 ANCOVA（随访体重~暴露+基线）称截距差显著；Tennant 2026：变化分数 E[ΔY|X] 与随访条件基线 E[Y1|X,Y0] 是不同 estimand，观察数据偏倚可反号｜证据：UCLA r436 + arXiv 2302.01822v2 + cosx；落 references/r1637A_Lord悖论变化分数与ANCOVA.md §一/§二 → SKILL §r1637A
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.24.0（r1637A）｜Pearl 2016：基线在暴露前且影响两者=混杂（餐厅选择例应调整基线）；暴露影响基线（Lord 原例性别→初始体重）时基线是中介一部分，ANCOVA 给控制直接效应而非总效应；Tennant：观察数据 X 影响 Y0 时两法都不能可靠估外生变化因果效应，变化分数宜留给可信自然实验｜证据：UCLA r436 + arXiv 2302.01822v2；落 references/r1637A_Lord悖论变化分数与ANCOVA.md §二
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.24.0（r1637A）｜判据：先写 estimand→画时间序/DAG 区分混杂/中介→核查随机化/平行趋势/测量误差/时变混杂→变化分数与基线校正双报告→报 N/基线差/模型/效应量与 CI；不按 p 值选模型、不把条件效应当总效应｜证据：同上 + HaTse tutorials；落 references/r1637A_Lord悖论变化分数与ANCOVA.md §三
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.25.0（r1639A）｜Heuer 1999 八步：列互斥假设→假设×证据矩阵记 C/I/N→删无诊断性证据→先看最少反证而非最多支持→写缺失证据/欺骗可能→设未来观察；对所有假设都一致者无诊断价值｜证据：CIA Tradecraft Primer PDF + Heuer Ch7；落 references/r1639A_ACH竞争假设分析.md §一 → SKILL §r1639A
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.25.0（r1639A）｜Mandel 2018 随机对照 50 名英国情报分析员：ACH 未提高准确率（方向偏对照 d=.45、p=.13），校准+等权聚合把 MAE .23→.09（−61%，单校准 −35%）；边界=假设漏项/粗格并列/耗时｜证据：JDM 13(6):607–621 原文；落 references/r1639A_ACH竞争假设分析.md §二
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.25.0（r1639A）｜判据：≥2 互斥解释才用；矩阵含缺失证据与来源可靠性；按反证最少排序并保留弱假设；关键证据敏感性+未来触发；与校准/独立聚合合用；不宣称 ACH 已被证实有效｜证据：同上 + CIA Primer + GitHub ACH/workbench；落 references/r1639A_ACH竞争假设分析.md §三
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index 823bf7b..b0af57d 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -303,3 +303,6 @@
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.86.0（r1637B）｜z-curve 对一组显著 z 值拟合“零效应+多功效”混合模型，估 EDR（选择前所有检验平均功效）、ERR（选择后显著结果平均功效），并与 ODR（报告集合显著比例）对照；ODR≫EDR=选择性报告/低功效信号；zcurve() 默认 EM，支持 KD2 密度/censored EM，相关结果用 zcurve_clustered()｜证据：Bartoš & Schimmack 2022 PDF + CRAN 手册 + 包文档；落 references/r1637B_zcurve期望发现率与可重复率.md §一 → SKILL §r1637B
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.86.0（r1637B）｜社会心理两样本 k=678/2,208：ODR=90%/89% 而 EDR=16%[5,32]%/14%[7,23]%；ERR=44%[35,52]%/51%[45,56]%，高于 OSC 实际复现 25%[13,37]%；EDR 低≠造假，不能给单篇下真假判决；不区分方向、假定统一 α、小集合不稳、模拟误差可达约4个百分点｜证据：Bartoš & Schimmack 2022 PDF；落 §二
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.86.0（r1637B）｜落地：先划集合与纳入排除→核足够多可转 z 显著结果（仅1–2篇不跑）→zcurve(z, method="EM", bootstrap=1000) 或聚类版→报 k/显著 n/ODR/EDR/ERR/Soric FDR/File Drawer R/95%CI/模型→结论只写集合层面，行动走预注册/全量报告/复现；与 §r1633B statcheck、§r1635B 脆性指数分工｜证据：CRAN 手册 + 包文档 + GitHub README；落 §三
++- ｜2026-12-27｜engineering/vi-fact-verification v1.87.0（r1639B）｜tortured phrases＝成熟术语被逐词同义替换成怪异搭配（counterfeit consciousness→artificial intelligence，profound neural organization→deep neural network）；Cabanac 2021 查 Microprocessors and Microsystems 1,078 篇，伴引用不存在文献/图片复用/异常编辑周期，2021-06-17 前 0 篇 PubPeer 评论｜证据：arXiv 2107.06751 + 2210.04895；落 references/r1639B_TorturedPhrases问题论文指纹.md §一 → SKILL §r1639B
++- ｜2026-12-27｜engineering/vi-fact-verification v1.87.0（r1639B）｜PPS 用 276 条指纹（2022）识别 1,694 篇；公开列表 2,088 疑似、744 已标；2023-10 已标记 11,945 篇；2025 正则复核 2,455 篇与 PPS 重叠 1,948（58%），top200 人工复核 48 误报/52 漏报——只作线索｜证据：arXiv 2210.04895 + 2402.03370 + PRC 2025 摘要；落 §二
++- ｜2026-12-27｜engineering/vi-fact-verification v1.87.0（r1639B）｜判据：同段≥2 条怪搭配才提高警觉；反推标准术语+PPS/指纹表核对；结合引用/图像/编辑周期/PubPeer 多信号；只写“命中可疑短语建议人工核查”，不写造假；可用 scienceverse 备份表离线扫｜证据：PRC 2025 + arXiv 2107.06751 + GitHub backup；落 §三
+-- 
+2.34.1
+

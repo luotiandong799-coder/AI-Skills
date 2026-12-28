@@ -1,0 +1,555 @@
+From 710c95164c79efae17974904a9cd31661449bb72 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 03:39:57 +0800
+Subject: [PATCH 03/46] =?UTF-8?q?learn(r1634):=20=E6=9C=80=E4=BD=B3?=
+ =?UTF-8?q?=E6=9C=80=E5=B7=AE=E6=B3=95=E4=B8=8E=E7=81=B0=E6=95=85=E9=9A=9C?=
+ =?UTF-8?q?=E4=B8=8EMM=E8=AE=A8=E8=AE=BA=E4=BC=9A=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 10 +-
+ engineering/ei-reliability/SKILL.md           | 14 +--
+ .../references/knowledge-base.md              |  2 +
+ ...260\346\225\205\351\232\234GrayFailure.md" | 42 +++++++++
+ ...MM\350\256\250\350\256\272\344\274\232.md" | 92 +++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |  8 +-
+ .../references/knowledge-base.md              |  2 +
+ ...346\234\200\345\267\256\346\263\225BWM.md" | 45 +++++++++
+ meta/ri-retrospective/SKILL.md                | 16 ++--
+ .../references/knowledge-base.md              |  2 +
+ ...\350\256\250\350\256\272\344\274\232MM.md" | 44 +++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/DI/MEMORY.md                    |  3 +
+ module-memory/EI/MEMORY.md                    |  3 +
+ module-memory/RI/MEMORY.md                    |  3 +
+ 16 files changed, 270 insertions(+), 28 deletions(-)
+ create mode 100644 "engineering/ei-reliability/references/r1634B_\347\201\260\346\225\205\351\232\234GrayFailure.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1634_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_\346\234\200\344\275\263\346\234\200\345\267\256\346\263\225\344\270\216\347\201\260\346\225\205\351\232\234\344\270\216MM\350\256\250\350\256\272\344\274\232.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1634A_\346\234\200\344\275\263\346\234\200\345\267\256\346\263\225BWM.md"
+ create mode 100644 "meta/ri-retrospective/references/r1634C_\347\227\205\346\255\273\347\216\207\344\270\216\346\255\273\344\272\241\347\216\207\350\256\250\350\256\272\344\274\232MM.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 5cd6375..7df88e4 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -129,7 +129,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.92.0 | `engineering/ei-reliability/SKILL.md` |
++| 3.93.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -159,14 +159,14 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.53.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.54.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.14.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.66.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.67.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 3d75ab2..9e2ddd5 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.92.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.84.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.93.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.84.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.53.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.14.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.66.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.54.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.14.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.67.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -89,7 +89,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.92.0 | `engineering/ei-reliability/SKILL.md` |
++| 3.93.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -119,14 +119,14 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.53.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.54.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.14.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.66.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.67.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index 481ced1..f0e28a7 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 3.92.0
++version: 3.93.0
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -444,11 +444,6 @@ version: 3.92.0
+ ## §r1401A-3 · 模型日间波动：方差下限、污染第一因、事故窗口恢复（2026-12-17 实拉，Anthropic 复盘 + Scale AI 一手，3 独点；全文见 `references/r1401A-3_模型日间波动.md`）（本行仅留路由，内容零丢失）
+ ## §r1413B · 负载卸载 Load Shedding（EI · 2026-12-18 实拉，≥5 独立域一手，4 独点；全文见 `references/r1413B_负载卸载.md`）（本行仅留路由，内容零丢失）
+ ## §r1457C · 公平队列调度：WFQ/GPS 虚拟完成时刻 vs DRR 赤字轮询（EI · 2026-12-19 实拉，≥6 独立域一手，4 独点；全文见 `references/r1457C_公平队列调度WFQ与DRR.md`）
+-- **★GPS 是理想参考、WFQ/PGPS 是逐包近似**：GPS 流体模型按权重连续共享、完美公平但要求无限小包不可实现；WFQ 并行模拟参考 GPS 给每包算虚拟完成时刻 `virFinish=virStart+size/R_i`（R_i=w_i/Σw·R），选最小者发送，保证每包相对 GPS 至多晚一个最大包发送时间、leaky-bucket 流有端到端延迟界。★WF²Q 加虚拟开始时刻修 WFQ"可超前 GPS"的不公平，代价是维护参考服务器 O(N)。
+-- **★DRR 用赤字计数器压到 O(1)、代价是短期粗粒度**：每队列量子 Qi+赤字 DCi，轮询 `DCi+=Qi`，只要 DCi≥队头包长就发并减，队空 DCi=0。长期最小速率 `Qi/ΣQ·R`；按**字节**公平不受包长差异影响（WRR 按包个数，包长可变时拿不到配置比例带宽）。若 Qi≥最大包 M 则每轮至少发一包→每包 O(1)；延迟随"流数×量子"增长比 WFQ 差、空队清零不攒信用、须 PQ+DRR 补时延敏感业务短板。
+-- **★选型：紧延迟界上 WFQ/WF²Q(O(log n))，线速简单上 DRR/FQ-CoDel(O(1))**：FQ-CoDel(RFC8290)=hash 流队列上 DRR+新流优先+每队列 CoDel，是 Linux 默认队列规则；SIGCOMM2003 下界=复杂度低于 O(log N) 必有 ∝N 的 GPS 相对延迟，"简单"与"紧延迟界"不可兼得。
+-- **分工**：§r841A 限流定单客户端合同速率、§r1413B 负载卸载定过载丢谁、本条定多流之间怎么分带宽，三者正交；r769B 舱壁切资源池后按本条规则分份额；与 OI 竞争消费者/加权分流/工作窃取异命题（那些是分发拓扑，本条是队列调度算法）。
+-- 来源：Wikipedia WFQ/DRR + 华为拥塞管理 + Emory CS + 波士顿大学 + algorithm.tamnd + SIGCOMM2003。EI 本体 0 专节，四态=增。
+ 
+ ## r1489C · 死信队列 DLQ：毒消息隔离、诊断与重放（EI · 2026-12-20 实拉，AWS SQS/Azure+Redisson+Vetora+AWSLabs+MichaelSam ≥5 独立域一手；全文 `references/r1489C_死信队列DLQ.md`）（本行仅留路由，内容零丢失）
+ ## r1505A-2 · 状态库升级四不：不降级、不自作主张重放、迁移单一所有者带回执、恢复不在原地（来源：docs.openclaw.ai `/start/why-openclaw/versioned-state-guarded-upgrades`（2,534 字符，2026-12-21 r1505A 实拉）；逐串命中 `Schema carry a two-place version contract; a build refuses to open a database newer than itself`（原文 `Schemas carry a two-place version contract; a build refuses to open a database newer than itself`） / `openclaw update refuses targets whose declared schema support is older than your on-disk databases` / `openclaw doctor --fix is the single owner of file-to-SQLite migrations and records a receipt for each one` / `Whole-archive verification does not bind ordinary file payloads to content hashes; restore never happens in place` / `Restart recovery sends one ordinary resume input per running root session after graceful shutdown; crashes deliberately resume nothing, and a crash-loop breaker keeps the control plane reachable while suppressing channel autostart` / `missing or inconsistent registry data is an error, never a fallback to latest`）（全文见 references/knowledge-base.md §r1505A-2，本行仅留路由）
+@@ -457,7 +452,6 @@ version: 3.92.0
+ ## r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw.ai `releases/2026.8.1/automations-and-scheduling`，4,525 词，2026-12-24 r1572C 一手实拉）→ 全文见 `references/knowledge-base.md` §r1572C-3。要点：运行历史分**跑了没/送达没/完成没**三态；catch-up **只回捞无终态**的（真错过的时间点、排队项、改期提醒、中断的一次性任务），有持久终态不重放、退役任务不复活；时区三规则（永不发生→跳过、重复→取第一次、显式 offset 重启后仍守）；循环/一次性/手动/补跑/退出任务/脚本**共用一个容量池**，强制运行不把循环任务拽离自然日程；连接工具权限＝创建时快照＋每次运行按当前策略复核。**提升层**：工作流（调度与补跑）／可复用 Skill（无终态才回捞）。触发词：三态历史、catch-up 准入、DST 三规则、容量共池、权限快照复核。
+ ## r1573C-3 · 策略变更与在飞工作冲突要"明确拒绝"，不要挂住（全文见 `references/knowledge-base.md` §r1573C-3，本行仅留路径）
+ ## §r1574C-4 · 停机"失败"多半是宽限算错：按剩余清理预算结算，进程身份按 PID+归属核对（来源：docs.openclaw.ai `releases/2026.11.8`，7,687 词，2026-12-24 r1574C 一手实拉；逐串命中 `letting shutdown settlement use the remaining process cleanup budget` / `subagents take longer than one second to stop` / `a sidecar takes longer than five seconds to stop but finishes cleanly during final shutdown` / `refusing to scrub live workers owned by another process` / `a stale PID is reused during scrubbing`；全文见 `references/knowledge-base.md` §r1574C-4，本行仅留路由）
+-- 要点：① 子进程/边车停止慢不等于重启失败，**结算要看剩余清理预算**，超过某个写死的秒数就判失败是错判源；② "最终干净退出"应算恢复成功，别把慢当死；③ 清理按身份核对——**PID 会被复用**，必须同时确认归属（owner/启动指纹），否则会清掉别人的活 worker，反过来又要能容忍"目标已退出"；④ 判据："这是超时还是没结算"。**提升层**：工作流（停机结算判据）／工具（进程身份核对）。触发词：清理预算、宽限期、sidecar 慢停、PID 复用、不杀他人 worker。
+ 
+ ## r1579A-2 · 在线备份报错先分"文件在变"与"库已坏"：抖动等安静再试，上限三次
+ （全文见 `references/knowledge-base.md` §r1579A-2，本行仅留路由）
+@@ -497,3 +491,9 @@ version: 3.92.0
+ - 独点2：令牌环第一解 n 个状态 `k≥n`、机器 1 规则 `L=S→S:=S⊕1`、其余 `L≠S→S:=L`，合法态=恰有一个特权；三态解用 bottom/normal/top 本地规则；daemon 的公平性与 rounds/moves 复杂度口径必须随结论一起报。
+ - 独点3：判据＝先写合法状态谓词并分别证 closure 与 convergence；声明 daemon 假设（unfair 最一般、弱公平可能任意长收敛）；故障模型只含瞬时状态破坏，永久拜占庭/代码篡改/无法保证公平调度时不适用；与 r1631C Crash-Only 分工：本条管运行时内生收敛，crash-only 管外部重启恢复。
+ - 来源标注（2026-12-27）：https://arxiv.org/pdf/1901.04709；https://arxiv.org/html/1901.03587v4；https://arxiv.org/html/2210.06116；https://disco.ethz.ch/courses/ss06/distcomp/lecture/self_stabilization.pdf ｜ 判重双键 `self-stabiliz`/`自稳定性` 0 命中；提升层：工作流/可复用 Skill；触发词：self-stabilization、自稳定、Dijkstra token ring、legitimate state、closure、convergence、daemon fairness、transient fault。
++
++## r1634B · 灰故障 Gray Failure：差分可观测性、观测四象限与主动验证（EI · 2026-12-27 实拉，6 独立域一手；全文 `references/r1634B_灰故障GrayFailure.md`）
++- 独点1：定义＝app 观察到 system unhealthy、observer 仍观察到 healthy（观测四象限 ➋）；➊双好无故障、➌app好/observer坏是“好的差分观测”、➍双坏=crash/fail-stop；时间演化 ➊潜在→➋灰故障→➍完全故障，间歇故障可反复。
++- 独点2：案例＝核心交换机随机丢包邻居不重路由、容量压力下 VM 报 remote I/O exception 而 storage manager 不知、VM 迁移后 compute manager 仍全绿；冗余越多命中降级组件概率越高（反直觉）；单节点问题可拖垮 100+ 节点 AI 训练。
++- 独点3：处置＝从心跳/up-down 转多维健康（in-VM 计数器、端到端延迟/错误率、server-to-server 探针）＋跨组件聚合；SuperBench 在 Azure 数十万 GPU 上筛出 10.36% 缺陷节点，模拟 MTBI 提升 22.61×；主动探针需设预算，不替代隔离/重试/恢复。
++- 来源标注（2026-12-27）：https://pages.cs.wisc.edu/~ra/Classes/739-sp20/papers/grayfailure-hotos17.pdf；https://www.microsoft.com/en-us/research/project/cloudbrain/publications/；https://www.usenix.org/system/files/atc24-xiong.pdf；https://www.usenix.org/system/files/atc24_slides-xiong.pdf；https://www.microsoft.com/en-us/research/articles/usenix-atc-2024-best-paper-how-microsoft-is-improving-cloud-ai-infrastructure-reliability/；https://arxiv.org/abs/2402.06194v2 ｜ 判重双键 `gray failure`/`灰故障` 0 命中；提升层：工作流/可复用 Skill；触发词：gray failure、灰故障、differential observability、观测四象限、SuperBench、proactive validation。
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index 0dad580..5c9f31b 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -26,3 +26,5 @@
+ | 19 | `kb/019.md` | 36 | 55,153 | r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw | r1618B-1 · Runner 流恢复测量：connected/ready/recove |
+ 
+ ## r1632B · 自稳定 Self-Stabilization（正文见 `references/r1632B_自稳定SelfStabilization.md`；零丢失，保留路由不掉链）
++
++## r1634B · 灰故障 Gray Failure（正文见 `references/r1634B_灰故障GrayFailure.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/ei-reliability/references/r1634B_\347\201\260\346\225\205\351\232\234GrayFailure.md" "b/engineering/ei-reliability/references/r1634B_\347\201\260\346\225\205\351\232\234GrayFailure.md"
+new file mode 100644
+index 0000000..d0cb1a8
+--- /dev/null
++++ "b/engineering/ei-reliability/references/r1634B_\347\201\260\346\225\205\351\232\234GrayFailure.md"
+@@ -0,0 +1,42 @@
++# r1634B · 灰故障 Gray Failure：差分可观测性、观测四象限与主动验证（EI · 2026-12-27 实拉）
++
++> 定位：云/分布式系统里，组件已经降级但系统级监控仍报健康，只有应用侧感到变慢、报错或 I/O 失败。Gray failure 用“观察者视角 vs 应用视角”的差分定义，专门补上心跳/上下线监控看不到的退化带。
++> 相邻分工：r1378C 熔断器、r1413B 负载卸载管过载处置；r1631C Crash-Only、r1632B 自稳定管崩溃恢复与运行时收敛；本条管“故障已发生但观察者没看见”的检测盲区与主动验证。
++
++## 一、定义：差分可观测性（differential observability）
++
++- 模型有两个角色：**system/observer**（系统自身监控、探针、控制器）与 **app**（使用该系统的应用、用户或上层服务）；两者各有观测。
++- **Gray failure 定义**（Huang et al., HotOS 2017）：至少一个 app 观察到 system unhealthy，但 observer 仍观察到 system healthy。即故障落在“app 坏、observer 好”的象限。
++- **观测四象限**（原文 Table 1）：➊ app 好 / observer 好＝无故障；➋ app 坏 / observer 好＝gray failure；➌ app 好 / observer 坏＝好的差分观测（系统可提前修复，但有误报风险）；➍ app 坏 / observer 坏＝crash / fail-stop，控制器会被触发。Gray failure 不是按“性能降级/间歇错误/fail-slow”某单一症状定义，而是按观测差异定义。
++- **时间演化**：➊ 潜在轻微故障被系统掩蔽 → ➋ 进入 gray failure（外部可见、observer 仍看不见）→ ➍ 退化为完全故障后 observer 才看见；间歇性故障可反复走 ➊→➋→➍。
++- **与 fail-stop/Byzantine 区别**：fail-stop 是 observer 与 app 都能看见（➍）；持续恶意/任意伪造属于 Byzantine，需要另一套容错假设；gray failure 既可能是系统内在（每个组件只看到部分视图），也可能是 observer 设计不佳导致的外在盲区。
++
++## 二、典型案例与反直觉
++
++- **网络灰故障**：核心交换机随机丢包时，邻居交换机/路由协议不判其失效、不重路由；高扇出应用却因请求大概率经过该交换机而整体变慢。原文指出核心交换机越多，请求命中至少一个故障交换机的概率越高——增加冗余反而可能降低可用性。
++- **存储灰故障**：多台 data server 处于容量压力时，storage manager 不知道问题，部分 VM 却收到 remote I/O exception；data server 崩溃后 observer 才发现并按常规 crash 重启，形成“重启—再灰故障”的循环。
++- **虚拟机迁移**：VM 迁移后网络计数器骤降、应用网络异常，但 compute manager 仍持续显示绿色健康点，直到用户重启/投诉才暴露。
++- **AI 基础设施放大**：SuperBench 论文指出硬件冗余会制造隐藏降级（GPU 冗余计算单元、显存 row remapping、超配 InfiniBand 链路等）；AI 训练任务长跑数周且对单节点故障不 resilient，单节点问题可拖垮 100+ 节点训练任务；Azure A100 集群平均故障间隔（MTBI）约 17.5 小时，38.1% 事故处理超过 1 天、10.3% 超过 2 周。
++
++## 三、处置方向：主动验证 + 逼近应用视图
++
++- **关闭观测差**：从二元 up/down 心跳转向多维健康监测；例如网络灰故障用 in-VM 网络计数器、端到端时延/错误率、server-to-server 探针（如 Pingmesh 思路）逼近 app 的观测。
++- **逼近应用视图的代价**：多租户系统无法真正复制每个 app 的视角；过度主动探针会给已经降级的系统再添负担；若在贴近 app 处收集，系统内建容错可能把故障掩蔽得更久。原文建议独立观测平面 + 跨组件聚合。
++- **利用规模聚合**：单组件只有局部视图，许多灰故障只能靠多个互补组件分布式聚合才能提前发现；聚合点不能太靠近 core（看得太少）也不能全被内置容错掩盖。
++- **主动验证（SuperBench, USENIX ATC 2024）**：以全量 benchmark suite 覆盖单组件，Validator 学习判定阈值指出缺陷组件，Selector 在验证时间与惩罚之间选最优 benchmark 子集；在 Azure 生产环境验证数十万 GPU、两年内把 10.36% 节点判为缺陷；模拟显示相比不验证可将 MTBI 提升 22.61×，相比全量验证提升 1.11×，用户 GPU 时长提升 4.81×、验证时间成本降低 92.07%。
++- **可查异常例**：热带数据中心 >10⁻¹² 误码率 InfiniBand 链路检出率比高纬度数据中心高 35×；同机架不同位置 GPU 因冷却/散热相同但温度不同而热降频。
++
++## 四、判据与边界
++
++- **判据**：① 报“谁观察到坏、谁观察到好”的观测量与时间窗，而不是只报 up/down；② 同时查 observer 指标（心跳/容量/资源）与 app 指标（延迟、错误率、I/O exception、训练 loss/step time）；③ 对“app 坏 observer 好”的告警做跨组件关联，避免把单组件误报当根因；④ 加硬件冗余前先做灰故障验证，不把冗余当可用性充分条件；⑤ 主动探针要设预算，避免把降级系统推过载。
++- **边界**：Gray failure 是观测模型定义，不等于某个具体 bug 分类；原始论文是定性模型 + 案例，SuperBench 的 22.61× 来自模拟与生产部署组合，不能当成所有系统必然收益；主动验证只能降低隐藏退化概率，不替代故障隔离、重试与恢复机制。
++- **反模式**：只用心跳/端口探活判定健康；把“监控全绿”当“用户无感”；看到间歇失败就归因于单节点；无限加探针不加预算；把 fail-stop 方案直接套到 gray failure。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Huang, Q. et al. (2017). *Gray Failure: The Achilles' Heel of Cloud-Scale Systems.* HotOS 2017. PDF: https://pages.cs.wisc.edu/~ra/Classes/739-sp20/papers/grayfailure-hotos17.pdf
++- Microsoft Research CloudBrain 项目出版物页：https://www.microsoft.com/en-us/research/project/cloudbrain/publications/
++- Xiong, Y. et al. (2024). *SuperBench: Improving Cloud AI Infrastructure Reliability with Proactive Validation.* USENIX ATC 2024. PDF: https://www.usenix.org/system/files/atc24-xiong.pdf
++- SuperBench ATC 2024 讲稿 PDF：https://www.usenix.org/system/files/atc24_slides-xiong.pdf
++- Microsoft Research 文章（SuperBench ATC 2024 best paper）：https://www.microsoft.com/en-us/research/articles/usenix-atc-2024-best-paper-how-microsoft-is-improving-cloud-ai-infrastructure-reliability/
++- SuperBench arXiv 摘要：https://arxiv.org/abs/2402.06194v2
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1634_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_\346\234\200\344\275\263\346\234\200\345\267\256\346\263\225\344\270\216\347\201\260\346\225\205\351\232\234\344\270\216MM\350\256\250\350\256\272\344\274\232.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1634_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_\346\234\200\344\275\263\346\234\200\345\267\256\346\263\225\344\270\216\347\201\260\346\225\205\351\232\234\344\270\216MM\350\256\250\350\256\272\344\274\232.md"
+new file mode 100644
+index 0000000..c318840
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1634_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_\346\234\200\344\275\263\346\234\200\345\267\256\346\263\225\344\270\216\347\201\260\346\225\205\351\232\234\344\270\216MM\350\256\250\350\256\272\344\274\232.md"
+@@ -0,0 +1,92 @@
++# 2026-12-27 学习轮 r1634（DI / EI / RI 三轮实拉）
++
++> 轮号：r1634｜执行：豆包（MainAgent 自动学习轮，云端 vm）｜日期：2026-12-27｜上一轮：r1633（TI/VI/MI，James–Stein 悖论 / statcheck / 回忆高峰）。
++> 模块：**DI → EI → RI**（固定顺序 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI，KI 论文域排除；r1633 用了 TI/VI/MI，扫序跳过已用，取下一组未用模块 DI/EI/RI）。
++> 落盘：DI `meta/di-decision-tradeoff` v1.53.0→**1.54.0**；EI `engineering/ei-reliability` v3.92.0→**3.93.0**；RI `meta/ri-retrospective` v2.66.0→**2.67.0**。
++> 同步备注：`origin/main` 仍为 r1631 的 `4ce248f`；本地领先 2 个提交（r1632 `ecada86`、r1633 `26fa8e6`）；`git pull --ff-only` 无远端更新，本轮在本地 r1633 上续跑，未覆盖远端、未强推。
++
++## 判重基线（先判后学）
++
++- 落盘前全库扫描 7,950 个文本文件（`.md/.txt/.py/.json/.yaml/.yml/.sh/.csv`，排除 `.git`）：
++  - DI 双键 `best-worst method` = **0**、`最优最劣` = **0**；旁查 `best worst method`、`best-worst`、`BWM`（仅 3 处 `bwMode` 英文子串，与 BWM 无关）均无命中。
++  - EI 双键 `gray failure` = **0**、`灰故障` = **0**；旁查 `grey failure`、`differential observability`、`superbench` 均 0。
++  - RI 双键 `morbidity and mortality conference` = **0**、`M&M conference` = **0**；旁查 `morbidity and mortality`、`m&m 会议`、`病死率与死亡率`、`发病率和死亡率` 均 0。
++- 近 3 日豆包/WB 留痕（2026-12-25～27）同主题关键词 0 命中；三候选均未落地、未判非。
++- 本地仓同类检索（全库 grep）0 命中；GitHub 外部同类（API `search/repositories`，2026-12-27）如下：
++
++| 查询 | total_count | 相关同类仓（样本） |
++|---|---:|---|
++| `best worst method BWM` | 12 | `jakub-tomczak/BWM`(1★) · `hntruong-dev/BWM_solver`(0★) · `AnniceNajafi/RMCDA`(12★，另查询命中) |
++| `BWM MCDM` | 14 | `AnniceNajafi/RMCDA`(12★) · `fatihaydost/MCDM-Workbench`(1★) |
++| `gray failure` | 35 | 关键词噪声（redesigned-pancake 291★ 等）；未发现直接实现 Gray Failure 的仓 |
++| `differential observability` | 21 | 关键词噪声（Puzzle-Encryption 等）；无可采信同类仓 |
++| `SuperBench` | 53 | `microsoft/superbenchmark`(401★) · `aliostad/SuperBenchmarker`(582★) |
++| `morbidity and mortality conference` | 0 | 无 GitHub 仓命中；改由 RCS/RACS 与学术一手 PDF 实拉 |
++
++## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12）
++
++> 共 19 站成功（DI 6、EI 6、RI 7），均以 `curl -L` 实际 GET 到本地后 `wc -c` 与 `sha1sum | cut -c1-12` 计算；失败 5 条另列，未把摘要当实拉。
++
++| # | 模块 | URL | HTTP | 字节 | SHA1(12) |
++|---|---|---|---:|---:|---|
++| DI1 | DI | https://expertchoice.ir/wp-content/uploads/2017/11/Best-worst-multi-criteria-decision-making-method-1.pdf | 200 | 1319794 | `2677db7f636c` |
++| DI2 | DI | https://www.expertchoice.ir/wp-content/uploads/2017/11/Best-worst-multi-criteria-decision-making-method-2.pdf | 200 | 339290 | `47180ab410ca` |
++| DI3 | DI | https://bestworstmethod.com/wp-content/uploads/2020/01/Best-Worst-Method-BWM-2019.pdf | 200 | 1753119 | `b592e554a26c` |
++| DI4 | DI | https://bestworstmethod.com/papers-and-slides/ | 200 | 33297 | `925b794a8408` |
++| DI5 | DI | https://bestworstmethod.com/software/ | 200 | 18728 | `10d1511c3087` |
++| DI6 | DI | https://www.mdpi.com/1996-1073/10/11/1707 | 200 | 665328 | `fb984128bb43` |
++| EI1 | EI | https://pages.cs.wisc.edu/~ra/Classes/739-sp20/papers/grayfailure-hotos17.pdf | 200 | 574003 | `abd33f22de41` |
++| EI3 | EI | https://www.microsoft.com/en-us/research/project/cloudbrain/publications/ | 200 | 195916 | `bc0e58ed7959` |
++| EI4 | EI | https://www.usenix.org/system/files/atc24-xiong.pdf | 200 | 1104349 | `92e356955b65` |
++| EI5 | EI | https://www.usenix.org/system/files/atc24_slides-xiong.pdf | 200 | 944985 | `fa82a563b19d` |
++| EI6 | EI | https://www.microsoft.com/en-us/research/articles/usenix-atc-2024-best-paper-how-microsoft-is-improving-cloud-ai-infrastructure-reliability/ | 200 | 201347 | `11155ae9060b` |
++| EI7 | EI | https://arxiv.org/abs/2402.06194v2 | 200 | 43875 | `b366a9352a7e` |
++| RI1 | RI | https://cutover.rcseng.ac.uk/-/media/Files/RCS/Library-and-publications/Non-journal-publications/Morbidity-and-mortality--a-guide-to-good-practice.pdf | 200 | 1354989 | `b6e36c4226f3` |
++| RI2 | RI | https://www.surgeons.org/-/media/Project/RACS/surgeons-org/files/position-papers/2017-04-12_gdl_conducting_effective_morbidity_and_mortality_meetings_for_improved_patient_care.pdf?rev=fd66a4b343c64039ae0cb33b897aeaa7 | 200 | 267800 | `ca88613fae5e` |
++| RI3 | RI | https://medschool.cuanschutz.edu/docs/librariesprovider31/patient-care/ihqse/qsa-materials/applied-patient-safety/leveraging-a-redesigned-morbidity-and-mortality-conference-that-incorporates-the-clinical-and-educational-missions-of-improving-quality-and-patient-safety.pdf?sfvrsn=212bddb4_0 | 200 | 270469 | `c7f52f874ecc` |
++| RI5 | RI | https://escholarship.org/content/qt9hw2f76h/qt9hw2f76h.pdf?v=lg | 200 | 678104 | `e774aae918aa` |
++| RI6 | RI | https://pmc.ncbi.nlm.nih.gov/articles/PMC7828998/ | 200 | 248646 | `13a8e426731e` |
++| RI7 | RI | https://pmc.ncbi.nlm.nih.gov/articles/PMC9593980/ | 200 | 201989 | `69de9cd7473e` |
++| RI8 | RI | http://assets.cureus.com/uploads/review_article/pdf/44506/1608309364-20201218-21026-dzira2.pdf | 200 | 116457 | `59a4ccd5c902` |
++
++**失败/未采信（未作为依据）**：EI2 ACM 403/5288B、EI8 ACM PDF 403/5257B；RI4 AAFP 503/98B、RI9 TMC 403/5457B、RI10 JACC 403/5330B。
++
++## 二、深挖来源
++
++- **DI**：Rezaei 2015（DI1）取五步流程、2n−3 次比较、CR 公式与 CI 表、46 人 BWM vs AHP 实验；Rezaei 2016（DI2）取 n>3 且 CR>0 时非线性模型多解/区间分析、线性 BWM 唯一解与 ξ_L* 不除 CI；DI3 官方 2019 讲义交叉核对步骤/CR/线性 BWM；DI4/DI5 官方页面确认论文与线性/贝叶斯求解器；DI6 用线性 BWM 做技术路线权重的应用样本。
++- **EI**：Huang et al. HotOS 2017（EI1）取 gray failure 定义、四象限、时间演化、案例与三条缓解方向；EI3 CloudBrain 出版物页确认项目脉络；Xiong et al. USENIX ATC 2024（EI4/EI5/EI6/EI7）取 SuperBench 的 Validator/Selector、生产部署与 10.36% 缺陷节点、22.61× MTBI 等量化结果。
++- **RI**：RCS England 指南（RI1）取独立报告人、SBAR、human/system/patient 三栏、NCEPOD 分级、行动/记录规范；RACS 指南（RI2）取会前议程、无责系统导向、near-miss、timeline/owner/follow-up；Colorado 重设计（RI3）取 27 例/63 行动/33 推进/11 完成；CORD 最佳实践（RI5）取标准化会议结构与 moderator 建议；PMC7828998（RI6）取传统 MMC 与 NSQIP 的漏报对比（0.9%/6.4% vs 1.9%/28.9%）与 21 篇综述；PMC9593980（RI7）取 PDCA 37/39=94.8% 与五因素；Cureus（RI8）取三主题与行动项 follow-up 建议。
++
++## 三、本轮独点（每模块 1 个，共 3 个；均双键 0 命中）
++
++### r1634A（DI）最佳—最差法 Best-Worst Method（BWM）：2n−3 次参照比较 + best/worst 双向量 + CR
++
++- **首要来源**：Rezaei 2015（DI1）、Rezaei 2016（DI2）、BWM 官方 2019 讲义（DI3）、DI6 应用论文。
++- **可用判据**：① 五步：定准则→选 best/worst→BO 向量 a_Bj→OW 向量 a_jW→解 min ξ（|w_B/w_j−a_Bj|≤ξ、|w_j/w_W−a_jW|≤ξ、Σw=1）；仅 2n−3 次 1–9 整数比较，vs AHP 全矩阵 n(n−1)/2。② CR=ξ*/CI，CI 按 a_BW=1..9 为 0.00/0.44/1.00/1.63/2.30/3.00/3.73/4.47/5.23，CR∈[0,1] 越低越一致；n>3 且 CR>0 时非线性模型可多解，需报区间/偏好矩阵或上下界；线性 BWM（Rezaei 2016）min max|w_B−a_Bj w_j|/|w_j−a_jW w_W| 有唯一解，ξ_L* 不除 CI。③ 判据：best/worst 可明确指认、只需权重；反模式：把权重当客观真值、ξ_L* 除 CI、不报 CR 就排序、混用 AHP 口径；46 人实验只支持该样本上的 MV/TD/conformity 优势，不承诺所有场景更优。
++- **提升层**：工作流（专家权重 elicitation）／可复用 Skill（BWM 输入与一致性检查表）。**触发词**：BWM、Best-Worst Method、最佳最差法、best-to-others、others-to-worst、consistency ratio、linear BWM。
++
++### r1634B（EI）灰故障 Gray Failure：差分可观测性、观测四象限与主动验证
++
++- **首要来源**：Huang et al. HotOS 2017（EI1）、CloudBrain（EI3）、SuperBench USENIX ATC 2024（EI4/EI5）、Microsoft Research 文章（EI6）、arXiv 摘要（EI7）。
++- **可用判据**：① 定义＝app 观察到 system unhealthy、observer 仍观察到 healthy（四象限➋）；➊双好无故障、➌ app 好/observer 坏为“好的差分观测”、➍双坏=crash/fail-stop；时间演化➊潜在→➋灰故障→➍完全故障。② 案例＝核心交换机随机丢包邻居不重路由、存储容量压力下 VM 报 remote I/O exception 而 storage manager 不知、VM 迁移后 compute manager 仍全绿；冗余越多命中降级组件概率越高（反直觉）；单节点问题可拖垮 100+ 节点 AI 训练。③ 处置＝从心跳/up-down 转多维健康（in-VM 计数器、端到端延迟/错误率、server-to-server 探针）＋跨组件聚合；SuperBench 在 Azure 数十万 GPU 上筛出 10.36% 缺陷节点，模拟 MTBI 提升 22.61×；主动探针需设预算，不替代隔离/重试/恢复。
++- **提升层**：工作流（可靠性评审/监控设计）／可复用 Skill（gray failure 观测差检查表）。**触发词**：gray failure、灰故障、differential observability、观测四象限、SuperBench、proactive validation。
++
++### r1634C（RI）病死率与死亡率讨论会 M&M Conference：病例选择偏差、系统归因与行动项闭环
++
++- **首要来源**：RCS England（RI1）、RACS（RI2）、Colorado 重设计（RI3）、CORD（RI5）、PMC7828998（RI6）、PMC9593980（RI7）、Cureus（RI8）。
++- **可用判据**：① RCS/RACS 规范：病例报告者与负责治疗的顾问分离、主席尽量不报告；SBAR（Situation/Background/Events/Assessment/Key learning points）；按 human/system/patient 三栏列 contributing factors；NCEPOD 分级（good practice / room for improvement / less than satisfactory / insufficient data）；无责、系统而非个人、纳入 near-miss；每例行动须有 owner+timeline+follow-up。② 病例选择偏差：传统 MMC 报告死亡率 0.9%/并发症率 6.4%，同院 NSQIP 为 1.9%/28.9%；需用注册表/前瞻 proforma 补病例，否则会议只见“被选中的样本”。③ 行动闭环：Colorado 27 例→63 行动→33 推进→11 完成（33%）；荷兰 PDCA+患者参与+2 周/1 月/3 月提醒+末 15 分钟回看前次任务：37/39（94.8%）完成全部 PDCA，关键因素组织文化>动机>动员沟通>承诺>技能；验收报“识别→推进→完成”与病例捕获率，不只报会议次数/满意度。
++- **提升层**：工作流（高风险组织复盘会设计）／可复用 Skill（M&M 选例-报告-行动清单）。**触发词**：M&M conference、morbidity and mortality、病死率与死亡率讨论会、SBAR、NCEPOD、action plan follow-up、PDCA。
++
++## 四、落盘清单
++
++- 新建：`meta/di-decision-tradeoff/references/r1634A_最佳最差法BWM.md`（44 行）；`engineering/ei-reliability/references/r1634B_灰故障GrayFailure.md`（41 行）；`meta/ri-retrospective/references/r1634C_病死率与死亡率讨论会MM.md`（43 行）。
++- 更新 SKILL.md（bump 版本 + 路由块）：`meta/di-decision-tradeoff/SKILL.md`（1.54.0，331 行）；`engineering/ei-reliability/SKILL.md`（3.93.0，499 行；压缩 §r1457C 的 5 条要点与 §r1574C-4 的 1 条要点，全文已在 `references/r1457C_公平队列调度WFQ与DRR.md` 与 `references/kb/019.md`）；`meta/ri-retrospective/SKILL.md`（2.67.0，495 行；压缩 r1624B/r1626B 为路由，全文在 `references/r1624B_扩展性学习.md`、`references/r1626B_错误管理培训EMT.md`）。
++- 更新 `references/knowledge-base.md` 路由各 1 条；`module-memory/DI|EI|RI/MEMORY.md` 各追加 3 条；`module-memory/00_技能分类总表.md` 由 `module_classify.py --fix` 同步；`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 由 `verify_skill_index.py --fix` 同步三表版本。
++
++## 五、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → 126 个 SKILL.md；**硬缺口 0 · 软告警 0**（通过：frontmatter / name / description / 本地引用 / 重复标题 / KB 同步）。
++- `python3 _tools/module_classify.py --check` → **OK**：十三模块分类一致，主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py` → **全部通过**：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径（§3/§4/附录C missing=0 phantom=0 版本不符=0）。
++- `python3 _tools/two_layer_audit.py --staged` → **HARD 0 · WARN 0**（暂存全量 md 两层索引检查通过）。
++- `git diff --check` → OK；双键复核（落盘前）DI `best-worst method` 0/`最优最劣` 0；EI `gray failure` 0/`灰故障` 0；RI `morbidity and mortality conference` 0/`M&M conference` 0。
+\ No newline at end of file
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index 903c1ef..18ecbc3 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.53.0
++version: 1.54.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -323,3 +323,9 @@ version: 1.53.0
+ - 独点2：Idzorek 0–100% 置信度：先算 100% 条件后验 `E[R_100%]=Π+τΣP'(PτΣP')^−1(Q−PΠ)`，取 `Tilt_k=C_k(w_k,100%−w_mkt)`，再解 `min_{ω_k>0}Σ(w_k,%−w_k)^2` 反推 Ω 对角元；He–Litterman 标定 `ω/τ=p_kΣp_k'`、τ 常取 0.01–0.05。
+ - 独点3：边界＝正态/均值—方差/无交易成本假设；置信度—权重关系可非线性（Lund 2021 九国 60 个月），贝叶斯扩展在 S&P 500 不能稳定跑赢简单基准（Schepel 2019）；判据＝先查无观点退化、做 C_k 0→100% 敏感性、报 Ω/τ 口径，不把模型输出当收益预测。
+ - 来源标注（2026-12-27）：https://people.duke.edu/~charvey/Teaching/BA453_2006/Idzorek_onBL.pdf；https://people.duke.edu/~charvey/Teaching/BA453_2004/GS_The_intuition_behind.pdf；https://cdn.interactiveadvisors.com/documents/third-party/ssrn-id1117574.pdf?v=365130f4；https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=9061456&fileOId=9061457；https://thesis.eur.nl/pub/49562/20190827-Final-thesis-J.F.-Schepel-483851js-.pdf ｜ 判重双键 `Black-Litterman`/`Litterman` 0 命中；提升层：工作流/可复用 Skill；触发词：Black-Litterman、reverse optimization、implied equilibrium returns、观点置信度、Omega、Idzorek。
++
++## r1634A · 最佳—最差法 Best-Worst Method（BWM）：2n−3 次参照比较 + best/worst 双向量 + CR（DI · 2026-12-27 实拉，6 独立域一手；全文 `references/r1634A_最佳最差法BWM.md`）
++- 独点1：五步=定准则→选 best/worst→BO 向量 a_Bj→OW 向量 a_jW→解 min ξ（|w_B/w_j−a_Bj|≤ξ、|w_j/w_W−a_jW|≤ξ、Σw=1）；全过程仅 2n−3 次 1–9 整数比较，vs AHP 全矩阵 n(n−1)/2。
++- 独点2：CR=ξ*/CI（CI 按 a_BW=1..9 查 0.00/0.44/1.00/1.63/2.30/3.00/3.73/4.47/5.23，CR∈[0,1]，越低越一致）；n>3 且 CR>0 时非线性模型可多解，需报区间/偏好矩阵或上下界；线性 BWM（2016）min max|w_B−a_Bj w_j|/|w_j−a_jW w_W| 有唯一解，ξ_L* 不除 CI。
++- 独点3：判据=best/worst 可明确指认、只需权重不需全矩阵；反模式=把权重当客观真值、把 ξ_L* 除 CI、不报 CR 就排序、把 BWM 与 AHP 一致性口径混用；Rezaei 2015 的 46 人实验只支持该样本上的 MV/TD/conformity 优势，不承诺所有场景更优。
++- 来源标注（2026-12-27）：https://expertchoice.ir/wp-content/uploads/2017/11/Best-worst-multi-criteria-decision-making-method-1.pdf；https://www.expertchoice.ir/wp-content/uploads/2017/11/Best-worst-multi-criteria-decision-making-method-2.pdf；https://bestworstmethod.com/wp-content/uploads/2020/01/Best-Worst-Method-BWM-2019.pdf；https://bestworstmethod.com/papers-and-slides/；https://bestworstmethod.com/software/；https://www.mdpi.com/1996-1073/10/11/1707 ｜ 判重双键 `best-worst method`/`最优最劣` 0 命中；提升层：工作流/可复用 Skill；触发词：BWM、Best-Worst Method、最佳最差法、best-to-others、others-to-worst、consistency ratio、linear BWM。
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index 4134db9..74c5758 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -19,3 +19,5 @@
+ 
+ ## r1627A-1 · 价值导向思维 Value-Focused Thinking（正文见 `references/r1627A_价值导向思维VFT.md`；零丢失，保留路由不掉链）
+ ## r1632A · Black-Litterman 模型（正文见 `references/r1632A_BlackLitterman模型.md`；零丢失，保留路由不掉链）
++
++## r1634A · 最佳—最差法 Best-Worst Method（BWM）（正文见 `references/r1634A_最佳最差法BWM.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1634A_\346\234\200\344\275\263\346\234\200\345\267\256\346\263\225BWM.md" "b/meta/di-decision-tradeoff/references/r1634A_\346\234\200\344\275\263\346\234\200\345\267\256\346\263\225BWM.md"
+new file mode 100644
+index 0000000..763323e
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1634A_\346\234\200\344\275\263\346\234\200\345\267\256\346\263\225BWM.md"
+@@ -0,0 +1,45 @@
++# r1634A · 最佳—最差法 Best-Worst Method（BWM）：只做 2n−3 次参照比较，用 best/worst 双向量求权并用 CR 验一致性（DI · 2026-12-27 实拉）
++
++> 定位：多准则决策（MCDM）给权重阶段，用“最好—最差”两个极端准则作为参照，只做 2n−3 次 1–9 整数比较，再由 min-max 模型求权重；比全矩阵 AHP 少了大量两两比较，适合专家访谈 / 供应商 / 技术路线权重。
++> 相邻分工：r1625A Even Swaps 不先定权、靠等价交换消方案；r1627A VFT 负责先造目标与方案；本条负责“已有 n 个准则、需要可解释权重”的赋值；得到权重后可交给加权矩阵、TOPSIS 或 even swaps 使用。
++
++## 一、五步流程
++
++1. **定准则集**：确定 n 个决策准则 `c1,…,cn`。
++2. **选最好与最差**：选定最重要（best, B）与最不重要（worst, W）准则；此步不做两两比较。
++3. **Best-to-Others（BO）向量**：把最好准则 B 相对每个准则 j 的重要性打成 1–9 整数，得 `A_B=(a_B1,…,a_Bn)`，其中 `a_BB=1`（1=同等重要，9=极端重要）。
++4. **Others-to-Worst（OW）向量**：把每个准则 j 相对最差准则 W 的重要性打成 1–9 整数，得 `A_W=(a_1W,…,a_nW)^T`，其中 `a_WW=1`。
++5. **求权重**：解 min-max 模型
++   `min ξ`，约束 `|w_B/w_j − a_Bj| ≤ ξ`（∀j）、`|w_j/w_W − a_jW| ≤ ξ`（∀j）、`Σw_j=1, w_j≥0`。
++   共 `2n−3` 个参照比较（BO 的 n−1 个 + OW 的 n−1 个；a_BW 共用），而全矩阵 AHP 需 `n(n−1)/2` 个。（Rezaei 2015, Omega 53:49–57）
++
++## 二、一致性比率（CR）与解的多重性
++
++- **CR 定义**：`CR = ξ*/CI`；CI 为按 `a_BW` 查表的“最大 ξ”参考值：`a_BW=1→0.00, 2→0.44, 3→1.00, 4→1.63, 5→2.30, 6→3.00, 7→3.73, 8→4.47, 9→5.23`。CR∈[0,1]，越接近 0 越一致、结果越可靠。
++- **完全一致判据**：`a_Bj × a_jW = a_BW` 对所有 j 成立时完全一致（ξ*=0）。
++- **非线性模型（原版）**：当 `n>3` 且 `CR>0` 时，模型可能有多个最优解；Rezaei (2016) 给出上下界区间模型与“偏好度/偏好矩阵”排序法，也可报区间权重而非单点。
++- **线性 BWM（Rezaei 2016, Omega 64:126–130）**：改最小化 `max_j{|w_B − a_Bj w_j|, |w_j − a_jW w_W|}`，线性规划有唯一最优解 `w*`；`ξ_L*` 直接作一致性指标，不再除以 CI（CI 表只属于非线性模型）。
++- **示例**：5 准则买车例（质量/价格/舒适/安全/风格），B=价格、W=风格；BWM 给出权重后可按权重排序；线性模型例 2 得 `w=(0.2295,0.4481,0.1148,0.1530,0.0546)`、`ξ_L*=0.0109`（Rezaei 2016）。
++
++## 三、可用判据与反模式
++
++- **何时用**：① 准则数中等、专家能明确指认 best/worst；② 比较预算有限、希望减少两两比较疲劳；③ 只需整数 1–9 判断、不想处理 AHP 的 1/9…9 分数；④ 需要把权重来源写成可复核的 BO/OW 两列向量。
++- **反模式**：把 BWM 当“自动客观权重”；不给 best/worst 定义；把 `ξ_L*` 错除以 CI；不检查 CR 就报排序；用 BWM 直接替代方案评价而不说权重；把 BWM 与 AHP 混着报成同一套一致性口径。
++- **与 AHP 的分工**：AHP 用全矩阵、可输出每对比较一致性，但比较量 O(n²)；BWM 只取 best/worst 参照，比较量 2n−3，且以整数为主；二者都依赖专家判断，不产生“客观真值”。（Rezaei 2015 摘要与结论）
++- **经验证据**：Rezaei 2015 在 46 名受试者、6 准则×4 手机的实际任务中做 BWM vs AHP 对比（322 对向量/矩阵），BWM 在 minimum violation、total deviation、conformity 等指标上显著优于 AHP，填表时间也更短；但论文也明确指出是单一样本实验，不应外推为所有决策场景都更优。
++
++## 四、落地输出四件
++
++1. **准则与极值**：n 个准则、best B、worst W 及选择理由。
++2. **BO / OW 向量**：逐项 1–9 判断、评审人/日期、a_BW 与 CI。
++3. **权重与一致性**：模型类型（非线性/线性）、`w*`、`ξ*` 或 `ξ_L*`、CR（仅非线性）；多解时给区间或说明选点规则。
++4. **边界声明**：专家判断主观性、未纳入准则不参与求权、权重对 BO/OW 的敏感性；不把权重当客观测量。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Rezaei, J. (2015). *Best-worst multi-criteria decision-making method.* Omega 53:49–57. PDF: https://expertchoice.ir/wp-content/uploads/2017/11/Best-worst-multi-criteria-decision-making-method-1.pdf
++- Rezaei, J. (2016). *Best-worst multi-criteria decision-making method: Some properties and a linear model.* Omega 64:126–130. PDF: https://www.expertchoice.ir/wp-content/uploads/2017/11/Best-worst-multi-criteria-decision-making-method-2.pdf
++- Best Worst Method 官方讲义（2019）：步骤、CR、线性 BWM：https://bestworstmethod.com/wp-content/uploads/2020/01/Best-Worst-Method-BWM-2019.pdf
++- BWM 官方 Papers and Slides 页：https://bestworstmethod.com/papers-and-slides/
++- BWM 官方 Solvers 页（线性/贝叶斯求解器）：https://bestworstmethod.com/software/
++- van de Kaa et al. (2017). *The Battle between Battery and Fuel Cell Powered Electric Vehicles: A BWM Approach.* Energies 10(11):1707. https://www.mdpi.com/1996-1073/10/11/1707
+\ No newline at end of file
+diff --git a/meta/ri-retrospective/SKILL.md b/meta/ri-retrospective/SKILL.md
+index 5985d4b..75fad99 100644
+--- a/meta/ri-retrospective/SKILL.md
++++ b/meta/ri-retrospective/SKILL.md
+@@ -3,7 +3,7 @@ name: ri-retrospective
+ description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
+ module: RI
+ modules: RI,EI
+-version: 2.66.0
++version: 2.67.0
+ ---
+ 
+ # RI · 经验复盘与持续改进（Reflection Intelligence）
+@@ -479,19 +479,17 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ ## r1622B · Why-Because Analysis (WBA)（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+ 
+ ## r1624B · 扩展性学习 Expansive Learning：分析单元是活动系统不是个人错误，动力源是结构性矛盾而非疏忽（RI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1624B_扩展性学习.md`）
+-- 独点1：Engeström（1987）文化—历史活动理论：分析单元从个人动作换成活动系统（主体—工具—规则—共同体—分工—客体）；矛盾分四类话语表现——dilemma / conflict / critical conflict / double bind，只有 double bind 级（不做不行、做又无解）迫使系统级重构，普通改进停在单环
+-- 独点2：七学习行动=质疑→分析（历史发生学追溯起源+现实经验分析当下张力，问「为什么」）→建模→检验→实施→反思→巩固/推广；有序理想型非流程卡点，实践来回跳转、完整周期不常见（实证中「反思」出现最多）
+-- 独点3：变革实验室=形成性介入：15–20 名实践者每周 2h、约 6–12 次工作坊+数月后跟进；双重刺激（镜像材料=第一刺激，理论模型/图表=第二刺激）让实践者自建模，研究者不作答案供给者；有效证据是干预后新实践稳定并持续演进（非报告写完），结果可为 expansive / 潜在 / 非 expansive。与 §r1489E 双环、§r1568A 行动研究、§r1619B 团队反思分工
+-- 来源标注（2026-12-26）：https://lchc.ucsd.edu/mca/Mail/xmcamail.2010_09.dir/pdfWZHulQZqPm.pdf；https://www.redalyc.org/pdf/7617/761779975030.pdf；https://epc.swu.edu.cn/info/1193/4504.htm；https://www.informahealthcare.com/doi/full/10.1080/10508406.2026.2717546；https://www.edgepedia.org/expansive-learning；https://journals.sagepub.com/doi/10.1177/20965311221109278 ｜ 判重五重锁全库 `活动理论`/`Activity Theory`/`扩展性学习`/`Expansive Learning` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
+ ## r1626B · 错误管理培训 EMT：主动探索＋明确错误鼓励＋元认知反思，把犯错变成可迁移经验（RI · 2026-12-26 实拉，≥5 独立域一手；全文 `references/r1626B_错误管理培训EMT.md`）
+-- 独点1：Keith & Frese (2008, JAP 93:59–69) 元分析 24 研究 N=2,183：EMT 总体 d=0.44，迁移大于训练中表现（posttraining transfer d=0.56），结构性不同任务的适应性迁移 d=0.80 高于类比迁移；主动探索与错误鼓励两者都有效；EMT 优于程序化避错培训，更适合陌生任务迁移
+-- 独点2：机制=情绪控制 + 元认知活动（Keith & Frese 2005, n=55：EMT 对避错培训转移 d=0.75）；错误管理指导三句=错误有积极功能/错得越多学到越多/提醒反思但不直接给纠正方案；积极框定促情绪重评而非压抑（负性情绪耗认知资源），错误触发「停下来想原因→试策略→查效果」，前提是任务给出可检测反馈
+-- 独点3：边界与验收：任务复杂度适中（太易无错、太难过载）、需心理安全氛围；不可逆/安全关键错误仍走避错与联锁；训练期表现可能更差（错多）→ 验收看训后迁移。复盘/演练设计固定四栏=可检测反馈 + 错误框定语句 + 元认知反思提示 + 迁移测评；与 §r1581B 无责复盘、§r1619B 团队反思、§r1624B 扩展性学习分工：本条管练习与反馈设计
+-- 来源标注（2026-12-26）：https://doi.org/10.1037/0021-9010.93.1.59；https://doi.org/10.1037/0021-9010.90.4.677；https://m.renrendoc.com/free-down/8016115074000026.pdf；https://medschool.cuanschutz.edu/docs/librariesprovider31/ofe/ofd/theory-corner/theory-corner-24-10-error-management-training.pdf；https://aver.nwnu.edu.cn/upload/formalarticle/202602/2026022419-%E9%87%8D%E6%9E%84%E6%8A%80%E6%9C%AF%E6%94%AF%E6%8C%81%E7%9A%84%E7%BA%A0%E9%94%99%E6%95%99%E5%AD%A6%EF%BC%9A%E5%A6%82%E4%BD%95%E4%BB%8E%E9%94%99%E8%AF%AF%E4%B8%AD%E5%AD%A6%E4%B9%A0.pdf ｜ 判重五重锁全库 `error management training`/`错误管理培训`/`错误管理训练` 0 命中；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
+ ## r1632C · 最显著变化 Most Significant Change（MSC）：用故事收集变化，把「为什么选它」当数据（RI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1632C_最显著变化MSC.md`）
+ - 独点1：Davies & Dart (2005) 十步中只有 Step 4 收集 SC 故事、Step 5 至少一个利益相关者小组选出最显著故事、Step 6 反馈「选了哪些+为什么选」是方法内核；核心提问为「过去 [周期] 在 [领域] 发生了什么最显著变化」，每条故事记谁/何时、发生了什么、对讲述者为何重要。
+ - 独点2：selection 用 summary by selection 逐级筛选；方法含多数投票/迭代投票/评分/预先评分再投票/无记名投票；用于组织学习时选择标准应在读完后涌现而非预设；每次必须用完整句子记录理由；核实聚焦各级最终选中故事而非随机抽查，查事实与解释、防编造/误解/夸大。
+ - 独点3：判据＝复杂/涌现结果、参与式、常规指标不足时用；预期变化、平均体验、已完成项目的事后评估、公关或快速问责报告不适用；效度靠 thick description/系统选择/透明/核实/参与/member checking，无统计代表性；偏差含故事能力、多数压制、在场者偏向、80–90% 正面故事；须与问卷/访谈合用。
+ - 来源标注（2026-12-27）：https://www.mande.co.uk/wp-content/uploads/2005/MSCGuide.pdf；https://mande.co.uk/wp-content/uploads/2005/MSCGuide.htm；https://taso.org.uk/libraryitem/most-significant-change/；https://blogs.brighton.ac.uk/meicommunity/files/2016/04/Most-Significant-Change-Summary-MD-18.05.16-2fqmq7o.pdf；https://netzerocities.app/resource-978 ｜ 判重双键 `Most Significant Change`/`最显著变化` 0 命中；提升层：工作流/可复用 Skill；触发词：Most Significant Change、MSC、最显著变化、SC stories、story-based evaluation、participatory monitoring、selection criteria。
++
++## r1634C · 病死率与死亡率讨论会 M&M Conference：独立报告、系统归因、病例选择偏差与行动项闭环（RI · 2026-12-27 实拉，7 独立域一手；全文 `references/r1634C_病死率与死亡率讨论会MM.md`）
++- 独点1：RCS/RACS 规范：病例报告者与负责治疗的顾问分离、主席尽量不报告；SBAR（Situation/Background/Events/Assessment/Key learning points）；按 human/system/patient 三栏列 contributing factors；NCEPOD 分级（good practice / room for improvement / less than satisfactory / insufficient data）；无责、系统而非个人、纳入 near-miss；每例行动须有 owner+timeline+follow-up。
++- 独点2：病例选择偏差可量化——传统 MMC 报告死亡率 0.9%、并发症率 6.4%，同院 NSQIP 为 1.9%/28.9%；用注册表/前瞻 proforma 补病例，否则会议只见“被选中的样本”。
++- 独点3：行动闭环决定成效——Colorado 27 例→63 行动→33 推进→11 完成（33%）；荷兰 PDCA+患者参与+2周/1月/3月提醒+末 15 分钟回看前次任务：37/39（94.8%）完成全部 PDCA，关键因素组织文化>动机>动员沟通>承诺>技能；判据=报“识别→推进→完成”与病例捕获率，不能只报会议次数/满意度。
++- 来源标注（2026-12-27）：https://cutover.rcseng.ac.uk/-/media/Files/RCS/Library-and-publications/Non-journal-publications/Morbidity-and-mortality--a-guide-to-good-practice.pdf；https://www.surgeons.org/-/media/Project/RACS/surgeons-org/files/position-papers/2017-04-12_gdl_conducting_effective_morbidity_and_mortality_meetings_for_improved_patient_care.pdf?rev=fd66a4b343c64039ae0cb33b897aeaa7；https://medschool.cuanschutz.edu/docs/librariesprovider31/patient-care/ihqse/qsa-materials/applied-patient-safety/leveraging-a-redesigned-morbidity-and-mortality-conference-that-incorporates-the-clinical-and-educational-missions-of-improving-quality-and-patient-safety.pdf?sfvrsn=212bddb4_0；https://escholarship.org/content/qt9hw2f76h/qt9hw2f76h.pdf?v=lg；https://pmc.ncbi.nlm.nih.gov/articles/PMC7828998/；https://pmc.ncbi.nlm.nih.gov/articles/PMC9593980/；http://assets.cureus.com/uploads/review_article/pdf/44506/1608309364-20201218-21026-dzira2.pdf ｜ 判重双键 `morbidity and mortality conference`/`M&M conference` 0 命中；提升层：工作流/可复用 Skill；触发词：M&M conference、morbidity and mortality、病死率与死亡率讨论会、SBAR、NCEPOD、action plan follow-up、PDCA。
+diff --git a/meta/ri-retrospective/references/knowledge-base.md b/meta/ri-retrospective/references/knowledge-base.md
+index 0a7575f..8f0a70c 100644
+--- a/meta/ri-retrospective/references/knowledge-base.md
++++ b/meta/ri-retrospective/references/knowledge-base.md
+@@ -17,3 +17,5 @@
+ ## r1626B · 错误管理培训 EMT：主动探索＋明确错误鼓励＋元认知反思，把犯错变成可迁移经验（正文见 `references/r1626B_错误管理培训EMT.md`；零丢失，保留路由不掉链）
+ 
+ ## r1632C · 最显著变化 Most Significant Change（正文见 `references/r1632C_最显著变化MSC.md`；零丢失，保留路由不掉链）
++
++## r1634C · 病死率与死亡率讨论会 M&M Conference（正文见 `references/r1634C_病死率与死亡率讨论会MM.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ri-retrospective/references/r1634C_\347\227\205\346\255\273\347\216\207\344\270\216\346\255\273\344\272\241\347\216\207\350\256\250\350\256\272\344\274\232MM.md" "b/meta/ri-retrospective/references/r1634C_\347\227\205\346\255\273\347\216\207\344\270\216\346\255\273\344\272\241\347\216\207\350\256\250\350\256\272\344\274\232MM.md"
+new file mode 100644
+index 0000000..889ac24
+--- /dev/null
++++ "b/meta/ri-retrospective/references/r1634C_\347\227\205\346\255\273\347\216\207\344\270\216\346\255\273\344\272\241\347\216\207\350\256\250\350\256\272\344\274\232MM.md"
+@@ -0,0 +1,44 @@
++# r1634C · 病死率与死亡率讨论会 M&M Conference：病例选择偏差、系统归因与行动项闭环（RI · 2026-12-27 实拉）
++
++> 定位：医疗安全/高风险组织里的结构化复盘会（Morbidity and Mortality Conference/Meeting）：围绕不良事件病例做独立呈现、系统归因、可追责行动项与随访。核心不是“把病例讲一遍”，而是把病例选择、讨论格式与改进闭环三件事制度化。
++> 相邻分工：r1581B 无责复盘、r1485B 未遂事件、r1410B NGT 管复盘态度/事件范围/讨论收敛；本条补 M&M 的医疗场景硬规则：独立报告人、SBAR、NCEPOD 分级、行动项 owner/timeline、病例漏报与 PDCA 随访。
++
++## 一、标准流程（RCS / RACS 指南）
++
++- **会前**：提前发议程与病例；按事先约定的选择标准筛病例并排序，避免重要学习点被时间挤掉；确认多学科与患者诊疗相关成员到场。
++- **独立呈现**：RCS 建议由顾问医师（consultant）负责准备和报告病例，但**报告病例者不应是负责该患者治疗的同一顾问**（最好同专科/同亚专科）；大科室建议主席不参与病例报告，专注主持；负责治疗的顾问尽量不在讨论前发言，讨论后再答疑，避免把焦点拉到个人。
++- **SBAR 标准呈现**：Situation / Background / Events / Assessment / Key learning points；分析必须按 **Human factors / System factors / Patient factors** 三类列 contributing factors，并写明文献与学习点。
++- **讨论与分级**：主席组织讨论，鼓励补充报告人未提到的因素；按 NCEPOD 分级记录——Good practice / Room for improvement（clinical 或 organizational）/ Less than satisfactory / Insufficient data；最后回答“是否存在可预防伤害、是否需进一步调查、是否触发 duty of candour”。
++- **正式记录**：记录讨论摘要与共识而非逐人发言归因；每次会议第一项确认上次记录；记录系统/实践变更，以便监测效果；病例讨论记录归入患者病历且设只读共享。
++- **会后行动**：RCS 要求每例在讨论结束前明确行动、责任人和完成时限，行动须与问题相关且与照护分级相称；RACS 补充：安全无责环境、系统而非个人、复盘 near-misses/close-calls、每个病例给改进建议、timeline + 指定个人/小组 + follow-up + 详细记录。
++
++## 二、失败模式一：病例选择偏差（MMC 会系统性漏报）
++
++- 传统 MMC 常由个人兴趣选病例、无标准定义、无统一并发症定义，存在回忆偏倚与“怕惩罚不报”；PMC7828998 综述指出传统 MMC 系统性低估 morbidity 与 mortality。
++- **Massachusetts General Hospital 对照**：传统 MMC 报告死亡率 0.9%、并发症率 6.4%；NSQIP 30 天前瞻数据报告 1.9% 死亡率、28.9% 并发症率。即 MMC 不是“事件全集”，只是可被会议看见的样本。
++- **改进**：用电子临床注册/前瞻定义（NSQIP、HEMR、纸质 proforma）补病例来源，同时注意 NSQIP 不覆盖未手术住院患者、成本与本地推行阻力；把 near-miss/close-call 纳入选择。
++
++## 三、失败模式二：行动项“会上有、会后无”
++
++- **Colorado 系统化 MMC 重设计**（University of Colorado, 2012–2013）：两年 27 例不良事件，50–60 人/次，采用系统归因、fishbone、just culture、30 分钟会后 debrief；共识别 63 个行动项，33 个被推动，其中 11 个完成（33%）、11 个进行中、11 个待办。
++- **荷兰妇科肿瘤 M&M + PDCA 闭环**（2019–2020，10 次会议、39 个任务）：患者/家属参与，行动清单含责任人、截止期、检查日期/方式；研究者在 2 周/1 月/3 月提醒，每次会议最后 15 分钟回顾上次任务；37/39（94.8%）完整走完 PDCA 并落地。关键因素按重要性：组织文化 > 动机 > 动员沟通 > 承诺 > 技能；外部部门任务更易失败（2 个未完成均为外部门）。
++- **系统性综述**（21 篇）：有效干预集中在教育价值、错误分析、病例选择、出勤、传播；常见做法是 SBAR/模板、15–20 分钟限时、专职主持、电子注册选例、PDCA 嵌入、MMC newsletter、surgeon report cards；大多数研究只测满意度/自评学习，少数量化患者结局。
++
++## 四、把 M&M 设计成学习系统（落地清单）
++
++1. **选例**：先定标准化选择规则（常见/可预防/近失事件/高危流程），用注册表或前瞻 proforma 补全，不靠“谁想到谁报”。
++2. **呈现**：独立报告人 + 固定椅子 + SBAR + 只展示当时可得数据；关键决策点可做 audience poll，再揭晓结局；错误按标准 taxonomy 分类。
++3. **归因**：human / system / patient 三栏；系统因素列到可行动层面（排班、交接、设备、路径、人员配置），不把系统问题个人化。
++4. **行动单**：每条写“具体动作 + 责任人 + 截止日 + 验证方式”；本部门接住跨部门任务，外部门任务必须留在议程上；下次会议固定 5–15 分钟回顾上次行动。
++5. **指标**：不要只统计开会次数/满意度；至少报 `已识别行动数 → 已推进数 → 已完成数`、病例捕获率（对比 registry）、复发率/流程审计，不达标就调整选例与行动机制。
++6. **边界**：多数证据为单中心前后对照或描述性研究，不能把会议本身当“降低死亡率”的因果证明；严重事件仍需正式 RCA/重大事件调查；注意隐私、法务与 duty of candour 流程；M&M 适合筛查与系统学习，不替代个案问责或司法程序。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Royal College of Surgeons of England. *Morbidity and mortality meetings: A guide to good practice.* PDF: https://cutover.rcseng.ac.uk/-/media/Files/RCS/Library-and-publications/Non-journal-publications/Morbidity-and-mortality--a-guide-to-good-practice.pdf
++- Royal Australasian College of Surgeons. *Guideline reference document for conducting effective Morbidity and Mortality meetings for Improved Patient Care.* PDF: https://www.surgeons.org/-/media/Project/RACS/surgeons-org/files/position-papers/2017-04-12_gdl_conducting_effective_morbidity_and_mortality_meetings_for_improved_patient_care.pdf?rev=fd66a4b343c64039ae0cb33b897aeaa7
++- Pierce, R. G. et al. *Leveraging a Redesigned Morbidity and Mortality Conference That Incorporates the Clinical and Educational Missions of Improving Quality and Patient Safety.* University of Colorado PDF: https://medschool.cuanschutz.edu/docs/librariesprovider31/patient-care/ihqse/qsa-materials/applied-patient-safety/leveraging-a-redesigned-morbidity-and-mortality-conference-that-incorporates-the-clinical-and-educational-missions-of-improving-quality-and-patient-safety.pdf?sfvrsn=212bddb4_0
++- Chathampally, Y. et al. (2020). *Evidence-Based Guide to Best Practices from the Council of Emergency Medicine Residency Directors (CORD).* WestJEM 21(6). PDF: https://escholarship.org/content/qt9hw2f76h/qt9hw2f76h.pdf?v=lg
++- *Morbidity and mortality conferences: a narrative systematic review of format changes in surgery.* PMC7828998: https://pmc.ncbi.nlm.nih.gov/articles/PMC7828998/
++- *A cyclic workflow to implement areas for improvement from morbidity and mortality meetings: a participatory action research.* PMC9593980: https://pmc.ncbi.nlm.nih.gov/articles/PMC9593980/
++- Churchill, K. et al. (2020). *Restructuring Morbidity and Mortality Conferences to Reflect Quality Improvement and Patient Safety.* Cureus 12(12):e12146. PDF: http://assets.cureus.com/uploads/review_article/pdf/44506/1608309364-20201218-21026-dzira2.pdf
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 4286ecf..0f6709b 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -19,12 +19,12 @@
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.53.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.54.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 3.92.0 · 标签 EI,VI
++- `engineering/ei-reliability` · 3.93.0 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+@@ -58,7 +58,7 @@
+ ### RI 复盘｜经验/根因/改进（3 个主模块技能）
+ 
+ - `engineering/wb-debug-loop` · 1.471.16 · 标签 RI,TI
+-- `meta/ri-retrospective` · 2.66.0 · 标签 RI,EI
++- `meta/ri-retrospective` · 2.67.0 · 标签 RI,EI
+ - `research/citation-fabrication-guard` · 1.1.2 · 标签 RI,KI
+ 
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index a62b93a..c7f7073 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -196,3 +196,6 @@
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1632A）｜Black-Litterman 三件套：反向优化 Π=λΣw_mkt、先验 R~N(Π,τΣ)、观点 PR=Q+ε (ε~N(0,Ω))；后验 E[R]=[(τΣ)^−1+P'Ω^−1P]^−1[(τΣ)^−1Π+P'Ω^−1Q]，w=(λΣ)^−1E[R]；无观点回市值组合｜证据：Idzorek 2004 + He & Litterman 1999；落 §r1632A 独点1
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1632A）｜Idzorek C_k 校准：E[R_100%]=Π+τΣP'(PτΣP')^−1(Q−PΠ)，Tilt=C_k(w_100%−w_mkt)，解 min_{ω_k>0}Σ(w_k,%−w_k)^2；He–Litterman 标定 ω/τ=p_kΣp_k'，τ 常取 0.01–0.05｜证据：Idzorek 2004 公式12–19 + Meucci 2010；落 §r1632A 独点2
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1632A）｜边界：正态/均值-方差/无交易成本；C_k-权重可非线性（Lund 2021 九国60月），贝叶斯扩展不能稳定跑赢简单基准（Schepel 2019）；判据=检查无观点退化+C_k 敏感性+报Ω/τ，不把模型当预测｜证据：Malm 2021 + Schepel 2019；落 §r1632A 独点3
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.54.0（r1634A）｜BWM 五步：定准则→选 best/worst→BO 向量 a_Bj→OW 向量 a_jW→min ξ（|w_B/w_j−a_Bj|≤ξ、|w_j/w_W−a_jW|≤ξ、Σw=1）；全程 2n−3 次 1–9 整数比较，vs AHP 全矩阵 n(n−1)/2｜证据：Rezaei 2015 Omega 53；落 §r1634A 独点1
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.54.0（r1634A）｜CR=ξ*/CI（a_BW 1..9 的 CI=0.00/0.44/1.00/1.63/2.30/3.00/3.73/4.47/5.23，CR∈[0,1]）；n>3 且 CR>0 非线性模型可多解→报区间/偏好矩阵；线性 BWM 有唯一解，ξ_L* 不除 CI｜证据：Rezaei 2016 Omega 64 + 官方 2019 讲义；落 §r1634A 独点2
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.54.0（r1634A）｜判据=best/worst 可明确指认、需可解释权重；反模式=权重当客观真值、ξ_L* 除 CI、不报 CR 就排序、混用 AHP 一致性口径；Rezaei 2015 的 46 人实验只支持该样本 MV/TD/conformity 优势｜证据：Rezaei 2015 Table7-8；落 §r1634A 独点3
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index 9da8fc4..15bbd37 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -173,3 +173,6 @@
+ - ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1632B）｜自稳定定义：Dijkstra 1974 从任意全局状态经公平调度有限步到合法配置（convergence）并保持（closure）；容忍改写状态的瞬时故障，代码不变，不覆盖持续拜占庭｜证据：arXiv:1901.04709 + arXiv:1901.03587v4；落 §r1632B 独点1
+ - ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1632B）｜Dijkstra 令牌环第一解：n 个状态 k≥n，机器1 L=S→S:=S⊕1，其余 L≠S→S:=L，合法态=恰一个特权；三态解用 bottom/normal/top；daemon 公平性与 rounds/moves 复杂度必须同报｜证据：arXiv:1901.04709 + ETH 讲义；落 §r1632B 独点2
+ - ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1632B）｜判据：先写合法状态谓词，分别证 closure/convergence 并声明 daemon 假设（unfair 最一般；弱公平可任意长收敛）；永久拜占庭/代码篡改/无公平调度不适用；与 r1631C Crash-Only 分工=运行时内生收敛 vs 外部重启恢复｜证据：arXiv:2210.06116 + arXiv:1901.03587v4；落 §r1632B 独点3
++- ｜2026-12-27｜engineering/ei-reliability v3.93.0（r1634B）｜Gray Failure=app 观察到 system unhealthy 而 observer 仍 healthy（差分可观测性）；四象限➊双好/➋app坏observer好/➌好差分/➍双坏=crash；时间演化➊潜在→➋灰故障→➍完全故障｜证据：Huang et al. HotOS 2017 Fig2/Table1；落 §r1634B 独点1
++- ｜2026-12-27｜engineering/ei-reliability v3.93.0（r1634B）｜案例=核心交换机随机丢包/存储容量压力下 VM 报 remote I/O exception/VM 迁移后 compute manager 仍全绿；冗余越多命中降级概率越高；SuperBench 在 Azure 数十万 GPU 筛出 10.36% 缺陷节点、模拟 MTBI 提升 22.61×｜证据：HotOS 2017 + USENIX ATC 2024；落 §r1634B 独点2
++- ｜2026-12-27｜engineering/ei-reliability v3.93.0（r1634B）｜判据=同时报 observer 与 app 观测量、多维健康+跨组件聚合+主动验证；主动探针需预算，不替代隔离/重试/恢复；不止靠心跳/端口探活，不把监控全绿当用户无感｜证据：HotOS 2017 §4 + SuperBench §5；落 §r1634B 独点3
+diff --git a/module-memory/RI/MEMORY.md b/module-memory/RI/MEMORY.md
+index cd7ed82..02e3eaa 100644
+--- a/module-memory/RI/MEMORY.md
++++ b/module-memory/RI/MEMORY.md
+@@ -288,3 +288,6 @@
+ - ｜2026-12-27｜meta/ri-retrospective v2.66.0（r1632C）｜MSC（Davies & Dart 2005）十步内核＝Step4 收集 SC 故事、Step5 至少一个利益相关者小组选出最显著故事、Step6 反馈「选了哪些+为什么选」；核心提问含周期/领域/对象，每条记谁何时、发生了什么、对讲述者为何重要｜证据：MSC Guide 2005 §2；落 §r1632C 独点1
+ - ｜2026-12-27｜meta/ri-retrospective v2.66.0（r1632C）｜summary by selection 逐级筛选；五法（多数/迭代投票/评分/预先评分再投票/无记名）；组织学习用途下标准读完再涌现；必须完整句记理由；核实聚焦各级最终选中故事而非随机抽查，防编造/误解/夸大｜证据：MSC Guide 2005 Step5/Step7；落 §r1632C 独点2
+ - ｜2026-12-27｜meta/ri-retrospective v2.66.0（r1632C）｜判据：复杂/涌现、参与式、常规指标不足时用；预期变化/平均体验/已完成事后评估/公关/快速问责不适用；效度=thick description+系统选择+透明+核实+参与+member checking；偏差=故事能力/多数压制/在场偏向/80–90%正面；须配问卷访谈｜证据：MSC Guide 2005 §1/§6；落 §r1632C 独点3
++- ｜2026-12-27｜meta/ri-retrospective v2.67.0（r1634C）｜RCS/RACS 规范：报告者与负责治疗顾问分离、主席尽量不报告；SBAR；按 human/system/patient 三类列 contributing factors；NCEPOD 分级；无责+系统归因+纳入 near-miss；每例行动有 owner+timeline+follow-up｜证据：RCS/RACS 指南；落 §r1634C 独点1
++- ｜2026-12-27｜meta/ri-retrospective v2.67.0（r1634C）｜病例选择偏差：传统 MMC 报告死亡率0.9%/并发症6.4%，同院 NSQIP 为1.9%/28.9%；需用注册表/前瞻 proforma 补病例，否则会议只见被选中的样本｜证据：PMC7828998 §Case selection；落 §r1634C 独点2
++- ｜2026-12-27｜meta/ri-retrospective v2.67.0（r1634C）｜行动闭环：Colorado 27例→63行动→33推进→11完成(33%)；荷兰 PDCA+患者参与+定期提醒+末15分钟回看：37/39(94.8%)完成；关键=组织文化>动机>沟通>承诺>技能；验收报识别→推进→完成+病例捕获率，不只报开会次数｜证据：Colorado PDF + PMC9593980；落 §r1634C 独点3
+-- 
+2.34.1
+

@@ -1,0 +1,383 @@
+From 2bb30afe71db0295ae23349d76d982f0e204ef9d Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sat, 26 Dec 2026 15:36:46 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1621):=20=E8=BE=A9=E8=AF=81=E8=87=AA?=
+ =?UTF-8?q?=E5=8A=A9=20/=20FIPA-ACL=20/=20YIN=E5=9F=BA=E9=A2=91=203?=
+ =?UTF-8?q?=E7=8B=AC=E7=82=B9=EF=BC=88TI/OI/PI=20=E4=B8=89=E8=BD=AE?=
+ =?UTF-8?q?=E5=AE=9E=E6=8B=89=EF=BC=8C12=E7=AB=99=20HTTP=20200=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +++---
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 12 ++++++------
+ agent/agent-guild/SKILL.md                    | 16 ++++++++--------
+ .../agent-guild/references/knowledge-base.md  |  6 ++++++
+ .../agent-guild/references/r1621B_FIPA-ACL.md | 17 +++++++++++++++++
+ media/pi-audio/SKILL.md                       |  8 +++++++-
+ media/pi-audio/references/knowledge-base.md   |  6 ++++++
+ .../r1621C_YIN\345\237\272\351\242\221.md"    | 18 ++++++++++++++++++
+ ...344\270\216YIN\345\237\272\351\242\221.md" | 19 +++++++++++++++++++
+ meta/ti-critical-reasoning/SKILL.md           |  8 +++++++-
+ .../references/knowledge-base.md              |  6 ++++++
+ ...51\350\257\201\350\207\252\345\212\251.md" | 18 ++++++++++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +++---
+ module-memory/OI/MEMORY.md                    |  3 +++
+ module-memory/PI/MEMORY.md                    |  3 +++
+ module-memory/TI/MEMORY.md                    |  3 +++
+ 16 files changed, 133 insertions(+), 22 deletions(-)
+ create mode 100644 agent/agent-guild/references/r1621B_FIPA-ACL.md
+ create mode 100644 "media/pi-audio/references/r1621C_YIN\345\237\272\351\242\221.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-26/2026-12-26_r1621_\344\270\211\350\275\256\345\256\236\346\213\211_TI_OI_PI_\350\276\251\350\257\201\350\207\252\345\212\251\344\270\216FIPA-ACL\344\270\216YIN\345\237\272\351\242\221.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1621A_\350\276\251\350\257\201\350\207\252\345\212\251.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index a3e90c1..15bea17 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -114,7 +114,7 @@
+ ## 附 C · 全量技能版本表（口径=各 SKILL.md frontmatter · 与 00_总目录 §4 同步，共 126 条 · 2026-12-24 对账）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.19 | `agent/agent-guild/SKILL.md` |
++| 1.215.20 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+@@ -169,10 +169,10 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+-| 1.11.0 | `media/pi-audio/SKILL.md` |
++| 1.12.0 | `media/pi-audio/SKILL.md` |
+ | 1.9.1 | `media/rg-ffmpeg-tools/SKILL.md` |
+ | 1.2.0 | `media/scientific-figure-plotting/SKILL.md` |
+ | 1.2.0 | `media/visio-image-rebuilder/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 48ceddb..04932d7 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -47,11 +47,11 @@
+ 
+ | 类别 | 数量 | 说明 | 技能（路径 · 版本） |
+ | --- | --- | --- | --- |
+-| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
++| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.20 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+ | `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.36 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.80.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+-| `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.42.0 · `meta/di-decision-tradeoff` 1.48.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.10.0 · `meta/pdi-forecasting` 1.79.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.62.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.21.0 |
++| `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.12.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.42.0 · `meta/di-decision-tradeoff` 1.48.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.10.0 · `meta/pdi-forecasting` 1.79.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.62.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -75,7 +75,7 @@
+ ## 4. 当前技能清单（126 条，版本按各 SKILL.md frontmatter 实测 · 2026-12-24 复核）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.19 | `agent/agent-guild/SKILL.md` |
++| 1.215.20 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+@@ -130,10 +130,10 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+-| 1.11.0 | `media/pi-audio/SKILL.md` |
++| 1.12.0 | `media/pi-audio/SKILL.md` |
+ | 1.9.1 | `media/rg-ffmpeg-tools/SKILL.md` |
+ | 1.2.0 | `media/scientific-figure-plotting/SKILL.md` |
+ | 1.2.0 | `media/visio-image-rebuilder/SKILL.md` |
+diff --git a/agent/agent-guild/SKILL.md b/agent/agent-guild/SKILL.md
+index 6b32ece..ab8f0ca 100644
+--- a/agent/agent-guild/SKILL.md
++++ b/agent/agent-guild/SKILL.md
+@@ -3,7 +3,7 @@ name: agent-guild
+ description: 管理本机多 AI 共享身份、规则、长期记忆与跨成员交接（纯本地 Markdown/JSON）。适用：用户问「我是谁/记得吗/上次聊到哪/帮我记住」，或执行跨 agent 交接、收件箱读写与归档。不适用：单技能写法体检（转 wb-skill-authoring）或记忆容量压缩治理（转 mi-memory）。
+ slug: agent-guild
+ protocol_version: "1.153.0"
+-version: 1.215.19
++version: 1.215.20
+ license: MIT
+ homepage: https://github.com/dqsjqian/agent-guild
+ repository: https://github.com/dqsjqian/agent-guild
+@@ -491,10 +491,10 @@ the CLI only adds atomicity and an audit trail.
+ - **★启动先吃"已给的上下文"，再谈重读；记忆只存决策与已验证结论**：`Use supplied startup context before rereading files`、先读旧笔记再改、只留简洁决策/已验证发现/产物引用/未完成项，事实与不确定分开，**永不存密钥**。→ 判据：**开局先花 token 重扫文件是浪费**；记忆里出现"密钥/凭据"就是写错层了。
+ - **提升层／判重**：工作流（回流线 + draft 标记 + 最小决策升级）／可复用 Skill（角色手册四段：范围与触发 / 任务中动作 / 交接契约 / 升级与批准门）；与"委派三不"（管上级派活）分工，本条管**下级交付与改派通道**，`smallest required decision` 0 命中，重叠约 40%。
+ 
+-## r1558A-3 · agent 描述是"跨 agent 可见"的公开元数据：发布前先脱敏，且描述本身不授予任何权限（来源：docs.openclaw.ai `releases/2026.12.18`（正文 296,580 B / sha256 9e6c5f50b5035188，2026-12-23 r1558A 一手实拉）；逐串命中 `Remove sensitive information from agent descriptions before upgrading. Other agents that can list them can now share those descriptions with their models` / `This includes descriptions you saved before upgrading and does not grant permission to start those agents`）
+-- **★描述跨 agent 可见，历史保存的描述一并生效；描述 ≠ 授权**：能列出该 agent 的调用方会把 description 交给自己的模型 → 描述里不写主机名/账号/密钥线索/未公开项目名；能否委派只看权限与白名单，描述写了什么不等于开放了什么。判据：把 description 当"公开名片"审（谁看到／有什么／授予了什么）。
+-- **判重／提升层**：与 §r1556B-3 交接契约分工（那条管交付回流，本条管**元数据最小披露**），重叠约 20%；提升层：安全（最小披露）／可复用 Skill（描述发布前三问）。触发词：agent description、description visible、描述脱敏。
+-
+-## §r1574B-3 · 电脑操作 agent 分三角色：规划者提步骤、执行者动手、评估者判达标；评估者跟规划者同配置、不与执行者同源（全文见 `references/knowledge-base.md` §r1574B-3，本行仅留路由）
+-- 要点（来源：GitHub `NVIDIA/NOCA` README（SHA `f6356a4eb498487c78a91bd8b96bd8d78aa1f36a`，Apache-2.0，2026-12-24 r1574B 经 GitHub 工具实拉；逐串命中 `a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements` / `The assessor uses the planner model configuration` / `planning and execution roles can use different OpenAI-compatible endpoints` / `saves the edited photo and checks the file`）：**评估者必须与执行者分离**（执行者自己判自己＝没判），且评估者沿用**规划者**那套配置而不是执行者那套；规划与执行可换不同端点；**每个动作后读回产物自验**——示例轨迹是"保存后立刻 `ls`＋读图看尺寸/格式"，不只信工具返回码；`Lite` 模式（无模型直控）留作基线，用来判断"分数是模型挣的还是流程给的"。提升层：工作流（角色分工）／可复用 Skill（自验清单）。
+-- **r1597B-6** 父 agent 来不及读，子 agent 的中断状态会随再次重启丢失：状态要落盘先于重启（来源：openclaw releases 2026.12.17 §Messaging（PR #217128）；逐串命中 `Fixes parent agents missing an interrupted subagent’s status when the Gateway restarts again before the parent can read it.`）→ 全文见 `references/knowledge-base.md` §r1597B-6；本行仅留路由。
++<!-- 2026-12-26 r1621B 下沉：r1558A-3（agent 描述公开元数据脱敏）原文零删减已在 references/knowledge-base.md 同名节 L2368 -->
++<!-- 2026-12-26 r1621B 下沉：§r1574B-3（NOCA 三角色规划/执行/评估）原文零删减已在 references/knowledge-base.md 同名节 L2372 -->
++## r1621B · FIPA ACL：performative + FP/RE 语义 + 会话协议——agent 消息按「能不能发、期待什么效果」写规范（OI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1621B_FIPA-ACL.md`）
++- 独点1：ACL 消息 = 一个 performative（inform / request / cfp / propose / accept-proposal / reject-proposal / agree / refuse / cancel / failure / not-understood / query-if / query-ref / subscribe …），每条配 **FP（可行性前提：什么时候能发）+ RE（合理结果：发了期待什么）**；例 inform：FP `B_iφ ∧ ¬B_i(B_iφ∨U_iφ)` → RE `B_jφ`
++- 独点2：语义交给协议状态机：FIPA-request / query / contract-net / iterated-contract-net / auction（English/Dutch）；contract-net 即 cfp（招标）→ propose → accept-proposal 或 reject-proposal（可 cancel）；协议定义每条消息的合法应答表（reply function）
++- 独点3：边界：FP/RE 拿「信念/愿望」等心智态度做语义，工程上难验证 → 有 social-attitude、protocol-based 语义替代；落地（JADE 做法）把语义缩成「performative + 协议回复表」状态机，别用自然语言兜语义
++- 来源标注（2026-12-26）：https://www.jsjkx.com/CN/article/openArticlePDF.jsp?id=10196；http://home.iscte-iul.pt/~luis/aulas/tsi/apontamentos/Plataforma_FIPA-ACL_Protocolos.pdf；http://www.shturl.cc/21bb90697b39188cfa58216f57637a2c；https://hal.science/hal-03537159/document；http://www.shturl.cc/3ce1ec7f37bb84b0f322ca59798106e8 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/agent/agent-guild/references/knowledge-base.md b/agent/agent-guild/references/knowledge-base.md
+index 6334adb..0f7c540 100644
+--- a/agent/agent-guild/references/knowledge-base.md
++++ b/agent/agent-guild/references/knowledge-base.md
+@@ -2377,3 +2377,9 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
+ - **事实**（#217128）：子 agent 被中断后的状态，如果**父 agent 还没读到 Gateway 就又重启一次**，父 agent 就**收不到这份状态**了。
+ - **★判据：中断状态先落盘再等人读**——① 子 agent 中断时把「做到哪、为什么停、剩什么」**写进持久文件/交接消息**，别只留在内存事件里；② 父 agent **重启后先查持久状态**再决定续/重派；③ 交接只写状态不算完，**要有读取确认/可查回执**。
+ - **提升层**：工作流（中断交接持久化）/ 可复用 Skill（子代理纪律）。触发词：missing an interrupted subagent’s status、Gateway restarts again before the parent can read it。
++
++## r1621B · FIPA ACL：performative + FP/RE 语义 + 会话协议——agent 消息按「能不能发、期待什么效果」写规范（OI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1621B_FIPA-ACL.md`）
++- 独点1：ACL 消息 = 一个 performative（inform / request / cfp / propose / accept-proposal / reject-proposal / agree / refuse / cancel / failure / not-understood / query-if / query-ref / subscribe …），每条配 **FP（可行性前提：什么时候能发）+ RE（合理结果：发了期待什么）**；例 inform：FP `B_iφ ∧ ¬B_i(B_iφ∨U_iφ)` → RE `B_jφ`
++- 独点2：语义交给协议状态机：FIPA-request / query / contract-net / iterated-contract-net / auction（English/Dutch）；contract-net 即 cfp（招标）→ propose → accept-proposal 或 reject-proposal（可 cancel）；协议定义每条消息的合法应答表（reply function）
++- 独点3：边界：FP/RE 拿「信念/愿望」等心智态度做语义，工程上难验证 → 有 social-attitude、protocol-based 语义替代；落地（JADE 做法）把语义缩成「performative + 协议回复表」状态机，别用自然语言兜语义
++- 来源标注（2026-12-26）：https://www.jsjkx.com/CN/article/openArticlePDF.jsp?id=10196；http://home.iscte-iul.pt/~luis/aulas/tsi/apontamentos/Plataforma_FIPA-ACL_Protocolos.pdf；http://www.shturl.cc/21bb90697b39188cfa58216f57637a2c；https://hal.science/hal-03537159/document；http://www.shturl.cc/3ce1ec7f37bb84b0f322ca59798106e8 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/agent/agent-guild/references/r1621B_FIPA-ACL.md b/agent/agent-guild/references/r1621B_FIPA-ACL.md
+new file mode 100644
+index 0000000..fcc1264
+--- /dev/null
++++ b/agent/agent-guild/references/r1621B_FIPA-ACL.md
+@@ -0,0 +1,17 @@
++# r1621B · FIPA ACL 智能体通信语言（OI · 2026-12-26 实拉）
++
++## 来源（5 独立域一手逐字，2026-12-26 实拉）
++- `https://www.jsjkx.com/CN/article/openArticlePDF.jsp?id=10196` — 《计算机科学》FIPA Agent 通讯规范分析逐字：`inform 发送 agent 利用 inform 告诉接收 agent 某个命题是真的`；给出 inform 的 `FP`（可行性前提）与 `RE`（合理结果）形式化 `(i, inform (j, φ))`，并逐条讲 `Call for Proposal`、`Propose`。
++- `http://home.iscte-iul.pt/~luis/aulas/tsi/apontamentos/Plataforma_FIPA-ACL_Protocolos.pdf` — 课程讲义（葡语）逐字：`accept-proposal / agree / cancel / cfp / confirm / disconfirm / failure / inform / not-understood` 等 performative 定义；`A FIPA define também as pré-condições para que as mensagens possam ser enviadas (FP, "feasibility preconditions"), e os efeitos ... (RE, "Rational Effects")`。
++- `http://www.shturl.cc/21bb90697b39188cfa58216f57637a2c` — 《A Protocol-Based Semantics for FIPA'97 ACL and its Implementation in JADE》逐字：performative 列表含 `accept_proposal, agree, cancel, cfp, confirm, disconfirm, failure, inform, inform_if, inform_ref, not_understood, propose, query_if, query_ref, refuse, reject_proposal, request, request_when, request_whenever, subscribe, null`；协议列表 `FIPA_request, FIPA_query, FIPA_request_when, FIPA_contract_net, FIPA_iterated_contract_net, FIPA_Auction_English, FIPA_Auction_Dutch, no_protocol`；`The reply function can be determined by turning the FIPA protocol description notation into a Finite State Diagram`。
++- `https://hal.science/hal-03537159/document` — HAL 论文逐字给出 `Request` 的 FIPA 语义（`FP(α)[i\j] ∧ Bel i Agent(j, α) ∧ Bel i ¬PGjDone(α)` / `RE: Done(α)`）并批评：这些规格 `require strong assumptions about mental properties`，提出 social-attitude 语义。
++- `http://www.shturl.cc/3ce1ec7f37bb84b0f322ca59798106e8` — 《Performative Patterns for Designing Verifiable ACLs》逐字：把 KQML/FIPA performative 归为 `Assert / Do Action / Request / Request stream-all / Request to ask-everybody` 等 pattern。
++
++## 三独点
++1. **消息 = performative + FP/RE**：一条 ACL 消息声明一个言语行为（inform/request/cfp/propose/accept-proposal/…），每条配 FP（可行性前提：发送者处在什么状态才能发）与 RE（合理结果：期望对方发生什么）。例：inform 的 FP 要求发送者相信 φ 且不知对方已知道 φ，RE 是接收者相信 φ。
++2. **语义落在协议状态机**：FIPA 标准协议（request / query / request_when / contract-net / iterated-contract-net / auction-English / auction-Dutch）；contract-net：cfp → propose → accept-proposal 或 reject-proposal（manager 可 cancel）→ 履行；把协议描述转成有限状态图即得每条消息的合法 reply function（JADE 实现）。
++3. **边界与批评**：FP/RE 用信念、愿望等心智态度做语义，工程上不可验证 → 业界提出 social-attitude / protocol-based 语义；落地时把语义缩成「performative + 协议回复表」的状态机即可用（JADE 做法），多 agent 通信别用自然语言兜语义。
++
++## 判非与去重
++- 五重锁：全库 `FIPA`（不区分大小写）仅 1 处误命中（IETF-FiPA OAuth 草案，异义），`speech act` / `言语行为` / `performative` 0 专节；四态=增（加厚 `agent/agent-guild`，1.215.19→1.215.20），0 新建；GitHub 搜索 `fipa+acl` total_count=37（头部 sarl/sarl-acl、rock-multiagent/multiagent-fipa_acl）；豆包自留地 0 落地。
++- 触发词：FIPA ACL、performative、FP/RE、feasibility precondition、rational effect、contract-net、cfp、propose、interaction protocol、agent communication language。
+diff --git a/media/pi-audio/SKILL.md b/media/pi-audio/SKILL.md
+index 8dde175..06461cd 100644
+--- a/media/pi-audio/SKILL.md
++++ b/media/pi-audio/SKILL.md
+@@ -3,7 +3,7 @@ name: pi-audio
+ description: 处理音频/语音感知：ASR 选型转写、长音频分段、VAD 防幻觉、说话人分离、时间戳对齐与 SRT/VTT 字幕及波束成形。适用：录音/会议/播客转文字、分人标注、TTS 或音频事件识别。不适用：纯音视频转码剪辑/抽帧（转 rg-ffmpeg-tools）。
+ module: PI
+ modules: PI
+-version: 1.11.0
++version: 1.12.0
+ ---
+ 
+ # PI · 音频感知（Audio / Speech Perception）
+@@ -321,3 +321,9 @@ SoXR 官方 FAQ 逐字：「A resampler **holds a few samples in memory** to mee
+ - **★定位(DOA)与增强分开看**：定位扫 SRP 图（DAS=相位对齐特例、MVDR=SRP-MVDR 谱核，混响房间默认仍是 SRP-PHAT）；增强用 mask-based MVDR（神经估协方差/RTF）为主流，DAS 作稳健兜底。SRP-MVDR 随麦克风数指数增长，Kronecker 分解(ICASSP2025)拆大求逆为两次小的；单快照宽带实时成像因攒不够快照只能用 DAS/DMAS。
+ - **分工**：与 r1219I GCC-PHAT（只给 TDOA）、r848A 卡尔曼、r882C 光流、r1378I SIFT/r1381I 霍夫/r1382B RANSAC（视觉几何）正交，本条是声学阵列空间滤波。
+ - 来源：ScienceDirect 相控阵综述(2024) + Chalmers 硕士论文(2025) + Applied Acoustics 稳健MVDR + 武汉大学 ICASSP2025 两篇。EI 判重全库 0 专节，四态=增。
++
++## r1621C · YIN 基频估计：差分函数 → 累积均值归一化 → 阈值取首个谷 → 抛物线插值（PI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1621C_YIN基频.md`）
++- 独点1：不用自相关峰，改**差分函数** `d(τ)=Σ(x_j−x_{j+τ})²`（抗幅度变化）；再除以短 lag 均值得 **CMND** `d'(τ)=d(τ)/[(1/τ)Σ_{j≤τ}d(j)]`（τ=0 记 1）——「过高」误差 1.95%→1.69%，且免去搜索上界
++- 独点2：选**第一个低于绝对阈值的局部最小**（不是全局最深谷）挡八度/次谐波错误；对 d' 的局部最小做**抛物线插值**拿亚样本周期（周期取原始 d 的极小横坐标避偏）；帧内多个分析点取 d' 最小者
++- 独点3：代价 O(WT)，FFT 版 O((W+T)log(W+T))；只抄 CMND 公式不够——窗口、阈值、候选规则配错照样翻车（librosa.yin 实现可对照）
++- 来源标注（2026-12-26）：https://audiolabs-erlangen.de/content/05_fau/professor/00_mueller/02_teaching/2024s-sarntal/01_group_F0/2002_CheveigneK_YIN_JASA.pdf；https://jas1238smith.github.io/cs352-public/eecs352stuff/CS352-Single-Pitch-Detection.pdf；https://algorithm.tamnd.com/yin-algorithm/；https://pitchdetector.com/autocorrelation-vs-yin-algorithm-for-pitch-detection/；https://librosa.org/doc/dev/_modules/librosa/core/pitch.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/media/pi-audio/references/knowledge-base.md b/media/pi-audio/references/knowledge-base.md
+index e511ebf..7f4acd5 100644
+--- a/media/pi-audio/references/knowledge-base.md
++++ b/media/pi-audio/references/knowledge-base.md
+@@ -79,3 +79,9 @@
+ - **★定位(DOA)与增强分开看**：定位扫 SRP 图（DAS=相位对齐特例、MVDR=SRP-MVDR 谱核，混响房间默认仍是 SRP-PHAT）；增强用 mask-based MVDR（神经估协方差/RTF）为主流，DAS 作稳健兜底。SRP-MVDR 随麦克风数指数增长，Kronecker 分解(ICASSP2025)拆大求逆为两次小的；单快照宽带实时成像因攒不够快照只能用 DAS/DMAS。
+ - **分工**：与 r1219I GCC-PHAT（只给 TDOA）、r848A 卡尔曼、r882C 光流、r1378I SIFT/r1381I 霍夫/r1382B RANSAC（视觉几何）正交，本条是声学阵列空间滤波。
+ - 来源：ScienceDirect 相控阵综述(2024) + Chalmers 硕士论文(2025) + Applied Acoustics 稳健MVDR + 武汉大学 ICASSP2025 两篇。EI 判重全库 0 专节，四态=增。
++
++## r1621C · YIN 基频估计：差分函数 → 累积均值归一化 → 阈值取首个谷 → 抛物线插值（PI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1621C_YIN基频.md`）
++- 独点1：不用自相关峰，改**差分函数** `d(τ)=Σ(x_j−x_{j+τ})²`（抗幅度变化）；再除以短 lag 均值得 **CMND** `d'(τ)=d(τ)/[(1/τ)Σ_{j≤τ}d(j)]`（τ=0 记 1）——「过高」误差 1.95%→1.69%，且免去搜索上界
++- 独点2：选**第一个低于绝对阈值的局部最小**（不是全局最深谷）挡八度/次谐波错误；对 d' 的局部最小做**抛物线插值**拿亚样本周期（周期取原始 d 的极小横坐标避偏）；帧内多个分析点取 d' 最小者
++- 独点3：代价 O(WT)，FFT 版 O((W+T)log(W+T))；只抄 CMND 公式不够——窗口、阈值、候选规则配错照样翻车（librosa.yin 实现可对照）
++- 来源标注（2026-12-26）：https://audiolabs-erlangen.de/content/05_fau/professor/00_mueller/02_teaching/2024s-sarntal/01_group_F0/2002_CheveigneK_YIN_JASA.pdf；https://jas1238smith.github.io/cs352-public/eecs352stuff/CS352-Single-Pitch-Detection.pdf；https://algorithm.tamnd.com/yin-algorithm/；https://pitchdetector.com/autocorrelation-vs-yin-algorithm-for-pitch-detection/；https://librosa.org/doc/dev/_modules/librosa/core/pitch.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git "a/media/pi-audio/references/r1621C_YIN\345\237\272\351\242\221.md" "b/media/pi-audio/references/r1621C_YIN\345\237\272\351\242\221.md"
+new file mode 100644
+index 0000000..0913ec1
+--- /dev/null
++++ "b/media/pi-audio/references/r1621C_YIN\345\237\272\351\242\221.md"
+@@ -0,0 +1,18 @@
++# r1621C · YIN 基频估计（PI · 2026-12-26 实拉）
++
++## 来源（5 独立域一手逐字，2026-12-26 实拉）
++- `https://audiolabs-erlangen.de/content/05_fau/professor/00_mueller/02_teaching/2024s-sarntal/01_group_F0/2002_CheveigneK_YIN_JASA.pdf` — 原论文《YIN, a fundamental frequency estimator for speech and music》(JASA 111(4), 2002) 逐字：CMND 公式 `d_t'(τ)=d_t(τ)/[(1/τ)Σ_{j=1}^{τ}d_t(j)]`（τ=0 时取 1）；`reduces "too high" errors, as reflected by an error rate of 1.69% (instead of 1.95%)`；`do away with the upper frequency limit of the search range`；抛物线插值取 `the abscissa of the corresponding minimum of the raw difference function d(τ)`。
++- `https://jas1238smith.github.io/cs352-public/eecs352stuff/CS352-Single-Pitch-Detection.pdf` — 课程讲义逐字：差分函数 `d_t(τ)=Σ_{j=1}^{W}(x_j−x_{j+τ})^2`；`Some dips close to 0 lag might be deeper due to imperfect periodicity`；`May choose longer lag dips → lower octave error (or sub-harmonic error)`；`use the pitch estimate from the best analysis point within the frame`。
++- `https://algorithm.tamnd.com/yin-algorithm/` — 逐字：`It then takes the first lag at which d' dips below an absolute threshold, instead of the deepest dip, which removes most octave errors, and refines that lag by parabolic interpolation. The direct cost is O(WT)... O((W+T)log(W+T)) with the FFT.`
++- `https://pitchdetector.com/autocorrelation-vs-yin-algorithm-for-pitch-detection/` — 逐字：阈值 + 候选选择而非取最深谷；`copying the equation alone does not reproduce a fully configured implementation`。
++- `https://librosa.org/doc/dev/_modules/librosa/core/pitch.html` — librosa `yin` 实现源码逐字：先 autocorrelate 再换算 difference function，`cumulative_mean = np.cumsum(yin_frames[..., k, :], axis=-2) / k_range`。
++
++## 三独点
++1. **差分函数 + 累积均值归一化（CMND）**：不用自相关峰，改 d(τ)=Σ(x_j−x_{j+τ})²（对幅度变化不敏感）；再除以短 lag 均值 d'(τ)=d(τ)/[(1/τ)Σ_{j≤τ}d(j)]（τ=0 记 1）——把「过高」误差从 1.95% 降到 1.69%，并免去搜索上界（不再要防 τ=0 谷）。
++2. **绝对阈值取第一个谷 + 抛物线插值**：先找第一个 d' 低于绝对阈值的局部最小（不是全局最深谷），挡掉低八度/次谐波错误；对 d' 的局部最小做抛物线插值求亚样本周期（周期取原始 d 的极小横坐标避免偏差）；一帧内多个分析点取 d' 最小（最可信）者。
++3. **代价与落地陷阱**：朴素 O(WT)，FFT 版 O((W+T) log(W+T))；只抄 CMND 公式不够，窗口长度、阈值、候选规则配错照样翻车（可对照 librosa.yin 实现）。
++
++## 判非与去重
++- 五重锁：全库 `\bYIN\b` / `cumulative mean` / `基频` 0 专节；四态=增（加厚 `media/pi-audio`，1.11.0→1.12.0），0 新建；GitHub 搜索 `yin+pitch` total_count=207（头部 sevagh/pitch-detection 662★、brentspell/torch-yin 120★、ABSounds/YIN-Pitch 23★）；豆包自留地 0 落地。
++- 与既有分工：`media/pi-audio` 既有 ASR/VAD/说话人分离/波束成形条目（r1219I GCC-PHAT、MVDR 等）属空间/语音转写侧；本条补「单声道 F0 基频估计」。
++- 触发词：YIN、pitch detection、F0 estimation、fundamental frequency、cumulative mean normalized difference、CMND、parabolic interpolation、octave error。
+diff --git "a/memory/co-learn/doubao/2026-12-26/2026-12-26_r1621_\344\270\211\350\275\256\345\256\236\346\213\211_TI_OI_PI_\350\276\251\350\257\201\350\207\252\345\212\251\344\270\216FIPA-ACL\344\270\216YIN\345\237\272\351\242\221.md" "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1621_\344\270\211\350\275\256\345\256\236\346\213\211_TI_OI_PI_\350\276\251\350\257\201\350\207\252\345\212\251\344\270\216FIPA-ACL\344\270\216YIN\345\237\272\351\242\221.md"
+new file mode 100644
+index 0000000..6d0a92e
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1621_\344\270\211\350\275\256\345\256\236\346\213\211_TI_OI_PI_\350\276\251\350\257\201\350\207\252\345\212\251\344\270\216FIPA-ACL\344\270\216YIN\345\237\272\351\242\221.md"
+@@ -0,0 +1,19 @@
++# r1621 · 三轮实拉（TI / OI / PI）· 给豆包的共学交接
++
++- 日期：2026-12-26｜轮号：续全局最大豆包 r1620A → r1621(A/B/C)；本次由豆包云端实例按用户「现在做」手动先跑一轮（自动学习 cron 15:28 首轮之前），仅 WB/豆包两写。
++- 选模块：r1619 取 VI/RI/MI、r1615 取 DI/AI/PDI；本轮按轮转取 TI/OI/PI；判重五重锁三真空（`dialectical bootstrapping` / `FIPA ACL` / `YIN` 全库 0 专节）；GH 自用仓 `luotiandong799-coder/AI-Skills` 三主题 0 命中；四态全加厚 0 新建；豆包自留地 0 落地；三轮各 ≥4 独立域一手逐字。
++
++## 本轮已落地清单（防重复）
++
++| 轮 | 文件 | 版本 | 独有点 |
++|---|---|---|---|
++| r1621-A | `meta/ti-critical-reasoning/SKILL.md`（TI） | 2.21.0→2.22.0 | 辩证自助：四步规程+取平均、必须平均才兑现（约 repeat 的 2 倍）、误差异号抵消机制（Herzog & Hertwig 2009） |
++| r1621-B | `agent/agent-guild/SKILL.md`（OI） | 1.215.19→1.215.20 | FIPA ACL：performative + FP/RE、协议状态机（contract-net：cfp→propose→accept/reject）、心智语义难验证→protocol-based 语义 |
++| r1621-C | `media/pi-audio/SKILL.md`（PI） | 1.11.0→1.12.0 | YIN：差分函数 + CMND、绝对阈值取首个谷（挡八度错）+ 抛物线插值、O(WT)/FFT 与配置陷阱 |
++
++- 13 模块记忆已同步：`module-memory/TI|OI|PI/MEMORY.md` 各追加 3 行（`- ｜2026-12-26｜<技能> v<ver>（r1621X）｜结论｜证据：<url>；落 §r1621X 独点N`）。
++- 一手来源（2026-12-26 实拉逐字）：A：https://www.psychologicalscience.org/news/releases/is-that-your-final-answer-study-suggests-method-for-improving-individual-decisions.html ；https://www.scientificamerican.com/article/you-know-more-than-you-think/ ；https://www.dxy.cn/bbs/newweb/pc/post/14074193 ；https://pure.mpg.de/pubman/item/item_2097272_7/component/file_2365977/id10004583.pdf ；https://www.nature.com/articles/s41598-024-53639-3.pdf ｜ B：https://www.jsjkx.com/CN/article/openArticlePDF.jsp?id=10196 ；http://home.iscte-iul.pt/~luis/aulas/tsi/apontamentos/Plataforma_FIPA-ACL_Protocolos.pdf ；http://www.shturl.cc/21bb90697b39188cfa58216f57637a2c ；https://hal.science/hal-03537159/document ｜ C：https://audiolabs-erlangen.de/content/05_fau/professor/00_mueller/02_teaching/2024s-sarntal/01_group_F0/2002_CheveigneK_YIN_JASA.pdf ；https://jas1238smith.github.io/cs352-public/eecs352stuff/CS352-Single-Pitch-Detection.pdf ；https://algorithm.tamnd.com/yin-algorithm/ ；https://pitchdetector.com/autocorrelation-vs-yin-algorithm-for-pitch-detection/ ；https://librosa.org/doc/dev/_modules/librosa/core/pitch.html
++- GitHub 同类检索（api.github.com 2026-12-26 匿名 200）：`dialectical+bootstrapping` total 0；`fipa+acl` total 37（sarl/sarl-acl 10★、rock-multiagent/multiagent-fipa_acl 5★）；`yin+pitch` total 207（sevagh/pitch-detection 662★、brentspell/torch-yin 120★、ABSounds/YIN-Pitch 23★）；`yin+algorithm+pitch` total 44（amackillop/pyYIN 14★）。
++- 12 站实拉（curl -sL -m 20，HTTP 200/12）：Dify docs.dify.ai 180378B `9494E0285112`；n8n docs.n8n.io 521572B `65A61D1A233E`；LangFlow docs.langflow.org 45779B `3D1512129F2C`；Activepieces 237032B `04A00B4D15E0`；Pipedream 178008B `EE47486AD99D`（UA 重试）；Anthropic Skills 823097B `D88D19974964`；skills.sh 943937B `6B2F265154B4`（UA 重试）；腾讯 SkillHub 335572B `17A54C23E669`；deeplearning.ai the-batch 144728B `64335C754232`；docs.openclaw.ai 291159B `99F30E16821F`；WaytoAGI 382317B `5F3403706C2E`；deepseek-plugin.org 117726B `93F402E18309` → 结论：这些站首页/docs 无本轮三主题的新方法层增量。
++- 收尾：`skill_gap_audit.py` / `module_classify.py --check` / `verify_skill_index.py` 三机检通过；云端无 GitHub 写凭证 → 本地 commit（doubao@local），patch 存 `~/Doubao/chats/auto-learn/r1621.patch` 待本地/WB 并入。
++- 交接：请避让本批三主题（辩证自助 / FIPA ACL / YIN）及 r1619（概化理论/团队反思/既视感）、r1620A（amp 活体记忆）；下批全局续号 r1622。
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index dea1557..a95d2cf 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.21.0
++version: 2.22.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -491,3 +491,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：一级→二级错误信念：一级「A 以为球在 X」，二级「A 以为 B 以为球在 Y」，人类社会互动常需三级以上递归；心智理论缺陷是自闭症谱系核心特征之一
+ - 独点3：与 LLM 评测的边界：通过错误信念题只说明输出了符合 ToM 推断的文本，不等于具备心智或同理心（Kosinski 2023 争议）；对 agent 建模应写「对方可见信息集」而非假定全知
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1621A · 辩证自助（dialectical bootstrapping）：先假定首估错了、换假设再估一次，再与首估取平均（TI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1621A_辩证自助.md`）
++- 独点1：四步指令 = 假定第一估错了 → 想几条可能错在哪（哪些假设/考虑站不住）→ 这些新考虑意味着什么 → 据此给第二估；然后**把两次估计取平均**（Herzog & Hertwig 2009, Psychological Science 20(2):231-7；「考虑相反面 consider-the-opposite」取自 Lord/Lepper/Preston 1984）
++- 独点2：**必须平均才兑现**：单看第二估并不比首估更准；对照「直接再给一次估计」的重复估计条件，辩证平均的误差改善约为其 **2 倍**；「内心众包」约拿到「与另一个人平均」一半的准确率增益
++- 独点3：机制 = 误差异号抵消（第二估须基于不同知识/假设，误差才可能反向）；收益来自多样性，不是「再想想更准」；没有可换的假设时别指望这一招
++- 来源标注（2026-12-26）：https://www.psychologicalscience.org/news/releases/is-that-your-final-answer-study-suggests-method-for-improving-individual-decisions.html；https://www.scientificamerican.com/article/you-know-more-than-you-think/；https://www.dxy.cn/bbs/newweb/pc/post/14074193；https://pure.mpg.de/pubman/item/item_2097272_7/component/file_2365977/id10004583.pdf；https://www.nature.com/articles/s41598-024-53639-3.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index af9b1c7..a7bda49 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -149,3 +149,9 @@
+ - 独点2：一级→二级错误信念：一级「A 以为球在 X」，二级「A 以为 B 以为球在 Y」，人类社会互动常需三级以上递归；心智理论缺陷是自闭症谱系核心特征之一
+ - 独点3：与 LLM 评测的边界：通过错误信念题只说明输出了符合 ToM 推断的文本，不等于具备心智或同理心（Kosinski 2023 争议）；对 agent 建模应写「对方可见信息集」而非假定全知
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1621A · 辩证自助（dialectical bootstrapping）：先假定首估错了、换假设再估一次，再与首估取平均（TI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1621A_辩证自助.md`）
++- 独点1：四步指令 = 假定第一估错了 → 想几条可能错在哪（哪些假设/考虑站不住）→ 这些新考虑意味着什么 → 据此给第二估；然后**把两次估计取平均**（Herzog & Hertwig 2009, Psychological Science 20(2):231-7；「考虑相反面 consider-the-opposite」取自 Lord/Lepper/Preston 1984）
++- 独点2：**必须平均才兑现**：单看第二估并不比首估更准；对照「直接再给一次估计」的重复估计条件，辩证平均的误差改善约为其 **2 倍**；「内心众包」约拿到「与另一个人平均」一半的准确率增益
++- 独点3：机制 = 误差异号抵消（第二估须基于不同知识/假设，误差才可能反向）；收益来自多样性，不是「再想想更准」；没有可换的假设时别指望这一招
++- 来源标注（2026-12-26）：https://www.psychologicalscience.org/news/releases/is-that-your-final-answer-study-suggests-method-for-improving-individual-decisions.html；https://www.scientificamerican.com/article/you-know-more-than-you-think/；https://www.dxy.cn/bbs/newweb/pc/post/14074193；https://pure.mpg.de/pubman/item/item_2097272_7/component/file_2365977/id10004583.pdf；https://www.nature.com/articles/s41598-024-53639-3.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git "a/meta/ti-critical-reasoning/references/r1621A_\350\276\251\350\257\201\350\207\252\345\212\251.md" "b/meta/ti-critical-reasoning/references/r1621A_\350\276\251\350\257\201\350\207\252\345\212\251.md"
+new file mode 100644
+index 0000000..f6620bc
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1621A_\350\276\251\350\257\201\350\207\252\345\212\251.md"
+@@ -0,0 +1,18 @@
++# r1621A · 辩证自助 Dialectical Bootstrapping（TI · 2026-12-26 实拉）
++
++## 来源（5 独立域一手逐字，2026-12-26 实拉）
++- `https://www.psychologicalscience.org/news/releases/is-that-your-final-answer-study-suggests-method-for-improving-individual-decisions.html` — APS 新闻稿逐字：`participants were asked to think of reasons why the answer may be wrong and were then asked to come up with an alternative second (dialectical) answer`；`the average of the participants' first answer with the second answer was much closer to the correct answer, compared to the original answers on their own`。
++- `https://www.scientificamerican.com/article/you-know-more-than-you-think/` — 科学美国人（Soll & Larrick，2009-06-02）逐字：`First, assume that your first estimate is off the mark. Second, think about a few reasons why that could be... Fourth, based on this new perspective, make a second, alternative estimate`；`The "crowd within" achieved about half the accuracy gains that would have been achieved by averaging with a second person`；`bootstrapping did not lead to second estimates that were more accurate than the first`。
++- `https://www.dxy.cn/bbs/newweb/pc/post/14074193` — 丁香园《三思而行》+ 原文摘要逐字：`the improvement in accuracy (in years) over the first estimate was twice as large for the dialectical average than for the repeat average`；`Herzog SM, Hertwig R. The wisdom of many in one mind... Psychol Sci. 2009 Feb;20(2):231-7`。
++- `https://pure.mpg.de/pubman/item/item_2097272_7/component/file_2365977/id10004583.pdf` — MPG.PuRe 回应文逐字：`averaging a person's first estimate with his or her second, "dialectical" estimate, derived from knowledge and assumptions different from those motivating the first estimate`；`consider-the-opposite strategy (Lord, Lepper, & Preston, 1984)`。
++- `https://www.nature.com/articles/s41598-024-53639-3.pdf` — Scientific Reports 2024 逐字复述 H&H 程序：`assume that their first estimate was off the mark, think of reasons why it might have been wrong, and ultimately provide a second — alternative — estimate`；`dialectical-bootstrapping / consider-the-opposite`。
++
++## 三独点
++1. **四步规程 + 取平均**：① 假定第一估 off the mark；② 想几条为何会错（哪些假设/考虑站不住）；③ 这些新考虑意味着什么；④ 据此给出第二估；最后把第一次与第二次**取平均**。来源：Herzog & Hertwig 2009（Psychological Science 20(2):231-7）；consider-the-opposite 策略出自 Lord, Lepper & Preston (1984)。
++2. **必须平均才兑现，单看第二估没用；相对重复估计约 2 倍增益**：实验显示「辩证平均」比「直接再给一次估计（repeat）」的误差改善大 2 倍，但仍不及「与另一人平均」——只拿到约一半增益（Scientific American 复述）。
++3. **机制 = 误差异号抵消（多样性）**：dialectical estimate 要依赖与首估不同的知识/假设，让两次误差符号不同才可能抵消；因此关键不是「再想想更准」，而是换假设；没有可换假设的场景不适用于此法。
++
++## 判非与去重
++- 五重锁：全库 `dialectical bootstrapping` / `辩证自助` / `consider-the-opposite` 0 命中；四态=增（加厚 `meta/ti-critical-reasoning`，2.21.0→2.22.0），0 新建；GitHub 搜索 `dialectical+bootstrapping` total_count=0；豆包自留地 0 落地。
++- 与既有条目分工：`§r887A 双加工与 CRT`、`§r1590C 心理理论` 属他题；本条补「单人估测纠偏 / 内心众包」。
++- 触发词：dialectical bootstrapping、辩证自助、consider-the-opposite、内心众包、wisdom of the inner crowd、second estimate、estimate averaging。
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 4ab70bd..329441e 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,7 +15,7 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.21.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.22.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+@@ -111,7 +111,7 @@
+ 
+ ### OI 编排｜模型/Skill/Agent 调度与外部操作（22 个主模块技能）
+ 
+-- `agent/agent-guild` · 1.215.19 · 标签 OI,RI
++- `agent/agent-guild` · 1.215.20 · 标签 OI,RI
+ - `defaults/wb-flow-automation` · 1.32.18 · 标签 OI,EI
+ - `engineering/agent-capability-assembly` · 1.48.26 · 标签 OI,KI
+ - `engineering/wb-skill-sync` · 1.1.23 · 标签 OI,EI
+@@ -140,7 +140,7 @@
+ - `engineering/pi-perception` · 1.28.0 · 标签 PI
+ - `media/image-processor` · 1.1.0 · 标签 PI
+ - `media/image-to-editable-pptx` · 1.0.1 · 标签 PI
+-- `media/pi-audio` · 1.11.0 · 标签 PI
++- `media/pi-audio` · 1.12.0 · 标签 PI
+ - `media/rg-ffmpeg-tools` · 1.9.1 · 标签 PI
+ - `media/scientific-figure-plotting` · 1.2.0 · 标签 PI,KI
+ - `media/visio-image-rebuilder` · 1.2.0 · 标签 PI
+diff --git a/module-memory/OI/MEMORY.md b/module-memory/OI/MEMORY.md
+index 94d291b..b393cdf 100644
+--- a/module-memory/OI/MEMORY.md
++++ b/module-memory/OI/MEMORY.md
+@@ -159,3 +159,6 @@
+ - ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜迟到事件须走 allowed lateness 与侧输出更新机制，并设定状态清理期限，避免无限期保留窗口状态｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点3
+ - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜技能合并判据不看名字像不像：先查 usage-log 实调与本机依赖，通道不同/在用技能保留并写清互转负边界；合并走整包迁移+子目录防撞名+他方自留地正文不动｜证据：反重力 143→126 全轨迹复盘；落 references/skill-merge-and-batch-audit-sop.md §二/§三/§四
+ - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜百级 description 重构用 3 批紧凑摘要集中审病灶+显式字典重写（可 diff 可定点修），比逐文件 Read 省上下文、比黑盒正则稳｜证据：反重力 STEP117-131 批次审读法；落 SOP §五
++- ｜2026-12-26｜agent/agent-guild v1.215.20（r1621B）｜FIPA ACL 消息=一个 performative（inform/request/cfp/propose/accept-proposal/…），每条配 FP（可行性前提）+ RE（合理结果）；例 inform：FP B_iφ∧¬B_i(B_iφ∨U_iφ) → RE B_jφ｜证据：https://www.jsjkx.com/CN/article/openArticlePDF.jsp?id=10196 等 5 独立域；落 §r1621B 独点1
++- ｜2026-12-26｜agent/agent-guild v1.215.20（r1621B）｜语义落在协议状态机：FIPA-request/query/contract-net/iterated-contract-net/auction；contract-net=cfp→propose→accept-proposal|reject-proposal（可 cancel）；协议描述转 FSM 得 reply function（JADE）｜证据：http://www.shturl.cc/21bb90697b39188cfa58216f57637a2c ；落 §r1621B 独点2
++- ｜2026-12-26｜agent/agent-guild v1.215.20（r1621B）｜FP/RE 用心智态度（信念/愿望）做语义、工程难验证→有 social-attitude / protocol-based 语义替代；落地缩成「performative+协议回复表」状态机，别用自然语言兜语义｜证据：https://hal.science/hal-03537159/document ；落 §r1621B 独点3
+diff --git a/module-memory/PI/MEMORY.md b/module-memory/PI/MEMORY.md
+index cb35606..ad29c39 100644
+--- a/module-memory/PI/MEMORY.md
++++ b/module-memory/PI/MEMORY.md
+@@ -157,3 +157,6 @@
+ - ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜Harris 以高斯加权结构矩阵 M 的特征值判定局部结构：λ1、λ2 均大才是角点，R=detM−k(traceM)² 免求特征值｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点1
+ - ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜Shi–Tomasi 用 min(λ1,λ2) 作响应，在仿射形变下选点更利于跟踪，是 goodFeaturesToTrack 的基础｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点2
+ - ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜窗大小与阈值须按场景自适应；SLAM 前端宜网格均匀采样＋亚像素细化，避免纹理密集区聚集与运动物体误选｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点3
++- ｜2026-12-26｜media/pi-audio v1.12.0（r1621C）｜YIN 不用自相关峰而用差分函数 d(τ)=Σ(x_j−x_{j+τ})²，再除以短 lag 均值做 CMND d'=d/[(1/τ)Σd]（τ=0 记 1）；过高误差 1.95%→1.69%，免去搜索上界｜证据：https://audiolabs-erlangen.de/content/05_fau/professor/00_mueller/02_teaching/2024s-sarntal/01_group_F0/2002_CheveigneK_YIN_JASA.pdf 等 5 独立域；落 §r1621C 独点1
++- ｜2026-12-26｜media/pi-audio v1.12.0（r1621C）｜取第一个低于绝对阈值的局部最小（非全局最深谷）挡八度/次谐波错；对 d' 谷做抛物线插值求亚样本周期（周期取原始 d 极小横坐标），帧内多点取 d' 最小者｜证据：https://jas1238smith.github.io/cs352-public/eecs352stuff/CS352-Single-Pitch-Detection.pdf ；落 §r1621C 独点2
++- ｜2026-12-26｜media/pi-audio v1.12.0（r1621C）｜代价 O(WT)、FFT 版 O((W+T)log(W+T))；只抄 CMND 公式不够——窗口/阈值/候选规则配错照样翻车（可对照 librosa.yin 源码）｜证据：https://algorithm.tamnd.com/yin-algorithm/ ；https://librosa.org/doc/dev/_modules/librosa/core/pitch.html ；落 §r1621C 独点3
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index 1deff46..61b8781 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -152,3 +152,6 @@
+ - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜心理理论指表征自己与他人信念/意图并预测行为的能力，错误信念任务是其核心范式，4 岁左右通过一级任务｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点1
+ - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜信念递归分一级与二级（「A 以为 B 以为…」），日常协作常需高阶推断；缺陷与自闭症谱系相关｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点2
+ - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜LLM 通过 ToM 测试只证明文本推断表现，不能推出有心智或同理心；多 agent 设计应显式写对方信息集｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点3
++- ｜2026-12-26｜meta/ti-critical-reasoning v2.22.0（r1621A）｜辩证自助四步：假定首估错了→想几条为何会错→新考虑意味着什么→给第二估，最后两次取平均（Herzog & Hertwig 2009, Psychol Sci 20(2):231-7）｜证据：https://www.psychologicalscience.org/news/releases/is-that-your-final-answer-study-suggests-method-for-improving-individual-decisions.html 等 5 独立域；落 §r1621A 独点1
++- ｜2026-12-26｜meta/ti-critical-reasoning v2.22.0（r1621A）｜必须平均才兑现：单看第二估不比首估准；辩证平均误差改善约为「直接再估一次」的 2 倍，约拿到「与另一人平均」一半增益（内心众包）｜证据：https://www.dxy.cn/bbs/newweb/pc/post/14074193 ；https://www.scientificamerican.com/article/you-know-more-than-you-think/ ；落 §r1621A 独点2
++- ｜2026-12-26｜meta/ti-critical-reasoning v2.22.0（r1621A）｜机制=误差异号抵消：第二估须基于不同知识/假设才有收益，收益来自多样性不是「再想更准」；无假设可换时不适用｜证据：https://pure.mpg.de/pubman/item/item_2097272_7/component/file_2365977/id10004583.pdf ；落 §r1621A 独点3
+-- 
+2.34.1
+

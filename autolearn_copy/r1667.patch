@@ -1,0 +1,826 @@
+# r1667 自动学习轮交付记录（待本机实例/WB 并入）
+# 生成时间：2026-12-28（Asia/Shanghai）
+# push 状态：仅尝试 1 次，未见 GitHub 写凭证，exit 128（禁止重试）
+
+## COMMIT
+6ea1ceaf57eded68abcca37058f8fdc486e65995
+
+## CHANGED FILES
+"00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+"00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+"_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+"memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1667_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206\344\270\216ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260.md"
+"meta/di-decision-tradeoff/references/r1667C_EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260DCA\345\256\241\350\256\241.md"
+"meta/pdi-forecasting/references/r1667A_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206.md"
+"meta/ti-critical-reasoning/references/r1667B_ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216CoT\344\270\213\347\225\214.md"
+"module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+meta/di-decision-tradeoff/SKILL.md
+meta/di-decision-tradeoff/references/knowledge-base.md
+meta/pdi-forecasting/SKILL.md
+meta/pdi-forecasting/references/knowledge-base.md
+meta/ti-critical-reasoning/SKILL.md
+meta/ti-critical-reasoning/references/knowledge-base.md
+module-memory/DI/MEMORY.md
+module-memory/PDI/MEMORY.md
+module-memory/TI/MEMORY.md
+
+## 留痕全文
+# 2026-12-28 学习轮 r1667｜三轮实拉：PDI / TI / DI — BaCR 边界感知共形重校准 ｜ Reversal Blocking 反转阻断与 CoT 结构下界 ｜ EDAR/DCA 证据驱动告警与决策互补审计
+
+- 轮次：r1667（上一轮 r1666；按固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI，KI 论文域排除，顺延取 **PDI / TI / DI**；上一 13 模块轮 r1663 曾用 PDI/TI/DI，但三主题完全不同）。
+- 时间：2026-12-28（Asia/Shanghai）｜ 写前受控 md **7,853** → 落盘后 **7,857**（+3 refs +1 留痕）。
+- 写前 HEAD：`efe4eb3da485403d272a8cee9ca8b294e35b5f21`（r1666）。`git fetch origin main` 成功；`git pull --ff-only` 本地与 `origin/main`（`186a788`）分叉（ahead 38 / behind 8）失败，未 reset/merge，基于本地 HEAD 续做；工作树干净。
+- 预读（全部已读）：仓库根 `00_做前预读_共学三方纪律.md`（280 行）、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`；另读 `2026-12-26_豆包换号上下文继承包.md`、r1663 与 r1666 留痕。
+- 近 3 日留痕：豆包 2026-12-26=29、2026-12-27=32、2026-12-28=4（r1663、r1664、r1665、r1666）；workbuddy 2026-12-26=10、2026-12-27=0、2026-12-28=0；未检索到新增「不落地判非清单」。
+
+## 一、轮号与判重基线
+
+- 最新留痕 r1666 → 本轮 **r1667**。
+- 写前双键全库 `.md` grep（`r1667_sources/dedup_before.txt`，7,853 个 md）：`2612.38617`、`Boundary-aware Conformal Recalibration`、`component-wise coverage error`、`component-wise trackers`、`unified recalibrator`、`2612.38583`、`Reversal Blocking`、`reversal-blocking-cot`、`E/A/T boundary`、`two nested structural lower bounds`、`2612.40569`、`Evidence-Driven Alert Reassessment`、`Decision Complementarity Audit`、`unconverted complements`、`fusion-only gains`、`anchor regressions`、`stage recall` **全部 0 命中**。
+- 撞名备注：缩写 `BACR` 与旧 2604.19780（budget-aware curriculum）条目字母撞名但本篇全称/ID/关键短语均 0；本轮判重键用 `2612.38617` + 全称，不用裸缩写。已覆盖跳过：候选 `2612.25451` ATTRACK 已被 r1481C 落到 `meta/skill-hardline-and-curator`，跳过不重复。
+- 候选池未采用（保留证据，不编造独点）：PDI 候选 `2612.38862` Matched Calendar Controls、`2612.37981` Pretrain-Then-Calibrate、`2612.40842` Anomaly Future Score、`2612.40401` FM-Warm；TI 候选 `2612.40670` INSTILL、`2612.41160` Argumentative Knowledge、`2612.39181` nuisance uncertainty、`2612.41200` text-assisted conformal causal；DI 候选 `2612.41297` PACT、`2612.37771` Decision Assistants、`2612.37433` decision stability、`2612.41198` Safely Optimal。最终取三篇均有一手 abs/html/pdf、官方代码/归档验证与可核验数字的方案。
+- 相邻分工：`r1658A` 重校准三道门、`r1663A` 预测决策规则错配、`r731A` CoT 忠实度与奖励黑客、`r1658B` 因果识别 soundness、`r1658C` LLM 决策分析边界、`r1663C` 澄清提问动态 VOI；本轮三条在各自技能内均为不同机制/不同问题层，不复述旧点。
+
+## 二、信源实拉表（2026-12-28，逐站 HTTP / 字节 / SHA1 前 12）
+
+### 2.1 arXiv 端点（选定三篇，9/9 HTTP 200；PDF 与 abs/html 均保存）
+
+| id | URL | HTTP | 字节 | SHA1(12) | 说明 |
+|---|---|---|---:|---|---|
+| pdi_bacr_abs | https://arxiv.org/abs/2612.38617v1 | 200 | 43,221 | `642ee8a711b6` | BaCR abs（Songlin Du 等；ICLR 2027；2026-12-23；cs.LG） |
+| pdi_bacr_html | https://arxiv.org/html/2612.38617v1 | 200 | 1,981,790 | `c01b2909c70d` | BaCR 全文 HTML |
+| pdi_bacr_pdf | https://arxiv.org/pdf/2612.38617v1 | 200 | 850,512 | `7a70dc7aa620` | BaCR PDF |
+| ti_reversal_abs | https://arxiv.org/abs/2612.38583v1 | 200 | 43,736 | `6eaa927b4488` | Reversal Blocking abs（Boxuan Jiang 等；2026-12-23；cs.AI） |
+| ti_reversal_html | https://arxiv.org/html/2612.38583v1 | 200 | 944,865 | `b02feadf3ef3` | Reversal Blocking 全文 HTML |
+| ti_reversal_pdf | https://arxiv.org/pdf/2612.38583v1 | 200 | 1,051,393 | `b30dba44420b` | Reversal Blocking PDF |
+| di_edar_abs | https://arxiv.org/abs/2612.40569v1 | 200 | 45,831 | `045e241fc10e` | EDAR/DCA abs（Balaji Kothandaraman；2026-12-24；cs.AI） |
+| di_edar_html | https://arxiv.org/html/2612.40569v1 | 200 | 273,375 | `573b1e5ba4ef` | EDAR/DCA 全文 HTML |
+| di_edar_pdf | https://arxiv.org/pdf/2612.40569v1 | 200 | 637,445 | `4dc00823d91d` | EDAR/DCA PDF |
+
+### 2.2 arXiv API 关键词（18 组，18/18 HTTP 200；另 1 次 cs.AI 日期扫描 + 1 次候选元数据）
+
+| id | 查询 | HTTP | 字节 | SHA1(12) | 条目数 |
+|---|---|---|---:|---|---:|
+| pdi_forecast | `abs:"forecasting" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 243,275 | `918c53c4bff1` | 100 |
+| pdi_conformal | `abs:"conformal" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 214,386 | `424456e64d15` | 100 |
+| pdi_probabilistic | `abs:"probabilistic" AND abs:"prediction" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 35,406 | `f760fbd9d49e` | 13 |
+| pdi_calibration | `abs:"calibration" AND abs:"decision" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 119,328 | `67ec9841605e` | 46 |
+| pdi_uncertainty | `abs:"uncertainty quantification" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 43,402 | `380cfde14319` | 17 |
+| pdi_timeseries | `abs:"time series" AND abs:"prediction intervals" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 3,400 | `2075d6aa2b29` | 1 |
+| ti_causal | `abs:"causal" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 249,140 | `98ee5de5ef6b` | 100 |
+| ti_reasoning | `abs:"reasoning" AND abs:"LLM" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 261,365 | `a533b1b2a9f1` | 100 |
+| ti_argument | `abs:"argument" AND abs:"LLM" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 29,062 | `0d63cd95ee92` | 11 |
+| ti_counterfactual | `abs:"counterfactual" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 121,144 | `cbcee1c6fd83` | 48 |
+| ti_epistemic | `abs:"epistemic" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 45,112 | `2091eb3d0ad9` | 19 |
+| ti_formal | `abs:"formal" AND abs:"reasoning" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 54,262 | `2ec77782af3a` | 21 |
+| di_decision | `abs:"decision-making" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 159,405 | `853cd3e595b4` | 63 |
+| di_multicriteria | `abs:"multi-criteria" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 820 | `ccfd6bc5e587` | 0 |
+| di_preference | `abs:"preference" AND abs:"decision" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 64,124 | `a59a6d135af6` | 27 |
+| di_negotiation | `abs:"negotiation" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 39,235 | `adc763a2b7ed` | 17 |
+| di_risk | `abs:"risk" AND abs:"decision" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 111,579 | `d04965c4325d` | 45 |
+| di_socialchoice | `abs:"social choice" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 2,746 | `20ea1a1a094e` | 1 |
+| csai_recent | `cat:cs.AI 20261224-20261228` | 200 | 430,814 | `3ce18b51cf0f` | 173 |
+| candidates_meta | `id_list=27 候选摘要（URL: https://export.arxiv.org/api/query?id_list=2612.38862%2C2612.38617%2C2612.40461%2C2612.40790%2C2612.40401%2C2612.37981%2C2612.41065%2C2612.40842%2C2612.41160%2C2612.40670%2C2612.39181%2C2612.41200%2C2612.40833%2C2612.40230%2C2612.38583%2C2612.40714%2C2612.41022%2C2612.41198%2C2612.41297%2C2612.40569%2C2612.40709%2C2612.37771%2C2612.37433%2C2612.38211%2C2612.37618%2C2612.40817%2C2612.41317&max_results=50）` | 200 | 68,293 | `cb2113b8373a` | 27 |
+
+### 2.3 GitHub 仓库页 + README（12 仓 ×2 = 24/24 HTTP 200；另 6 个官方代码子目录/README 200）
+
+| id | 仓库 / URL | HTTP(page/README) | page 字节 / SHA1 | README 字节 / SHA1 | 备注 |
+|---|---|---|---:|---|---|
+| PDI_OFF | https://github.com/sdu1998/BaCR | 200/200 | 183,670 / `cbe466546baa` | 162 / `f266e33a8d77` | 官方；最小复现 AIR/Transformer/seed0 |
+| PDI_N1 | https://github.com/IRMVLab/SCALE | 200/200 | 253,947 / `b046443f0a06` | 6,079 / `8c3bc8a8fd2a` | 邻近；ICML 2026 图结构时间序列共形 |
+| PDI_N2 | https://github.com/Rose-STL-Lab/CPTC | 200/200 | 261,844 / `47c7eafedef6` | 6,960 / `d2aaf45f92cb` | 邻近；变化点/加权共形预测 |
+| PDI_N3 | https://github.com/ml-jku/HopCPT | 200/200 | 242,167 / `fd7289db2b7e` | 2,164 / `efe4227179b8` | 论文主基线（master README 200） |
+| PDI_N4 | https://github.com/superlinear-ai/conformal-tights | 200/200 | 375,577 / `d4771b56a464` | 18,059 / `2741c65ef392` | 共形回归工具库 |
+| TI_OFF | https://github.com/smart-pigsy/reversal-blocking-cot | 200/200 | 277,865 / `5c04627b8ebd` | 9,557 / `c19b59a6e9b0` | 官方；45 页 PDF/12 权重/离线审计 |
+| TI_N1 | https://github.com/ASTRAL-Group/MonitorBench | 200/200 | 289,327 / `738f84de4c0a` | 9,167 / `a83856b7cd70` | CoT 可监控性 benchmark |
+| TI_N2 | https://github.com/Mrkkew/Awesome-Loop-Transformers | 200/200 | 966,411 / `a8a55274b88e` | 253,174 / `9b09f3c1d475` | looped Transformer 列表 |
+| TI_N3 | https://github.com/yingfan-bot/lotus | 200/200 | 281,222 / `8063f6dfd874` | 9,462 / `8ae33f6b59f5` | latent/loop reasoning 邻近 |
+| DI_OFF | https://github.com/Balaji-kk/Cybersecurity-Alerting | 200/200 | 214,350 / `7fbc68041485` | 3,743 / `957c162c3c81` | 官方；edar-ai-verification/edar-v13 |
+| DI_N1 | https://github.com/LyLyTM/edardca-lab | 200/200 | 234,587 / `a168293ac1b4` | 9,557 / `26bc477c145c` | 第三方 Fraction 微型 DCA 模拟（仅摘要） |
+| DI_N2 | https://github.com/mrussmann/mcat-core | 200/200 | 432,792 / `0bfa8dcc78f6` | 21,523 / `55c79ae217e5` | ACF 人机任务分配互补框架 |
+
+官方代码子目录/README（6/6 HTTP 200）：
+- `bacr_code_dir` https://github.com/sdu1998/BaCR/tree/main/BaCR — HTTP 200，205,034 B，`17cf5adde093`
+- `bacr_code_readme` https://raw.githubusercontent.com/sdu1998/BaCR/main/BaCR/README.md — HTTP 200，4,169 B，`fce80cfa7207`
+- `edar_verify_dir` https://github.com/Balaji-kk/Cybersecurity-Alerting/tree/main/edar-ai-verification — HTTP 200，194,349 B，`4a7c70baf454`
+- `edar_verify_readme` https://raw.githubusercontent.com/Balaji-kk/Cybersecurity-Alerting/main/edar-ai-verification/README.md — HTTP 200，3,707 B，`04622027b4ee`
+- `edar_v13_dir` https://github.com/Balaji-kk/Cybersecurity-Alerting/tree/main/edar-v13 — HTTP 200，199,385 B，`32f81a3da99b`
+- `edar_v13_readme` https://raw.githubusercontent.com/Balaji-kk/Cybersecurity-Alerting/main/edar-v13/README.md — HTTP 200，2,685 B，`71405edc6837`
+
+### 2.4 GitHub Search（20 次，20/20 HTTP 200）
+
+| id | 查询 | HTTP | 字节 | SHA1(12) | 总仓数 |
+|---|---|---|---:|---|---:|
+| gh_q01 | Boundary-aware Conformal Recalibration | 200 | 55 | `119407a3b745` | 0 |
+| gh_q02 | conformal prediction multivariate time series | 200 | 29,530 | `8fd93929d6f0` | 5 |
+| gh_q03 | conformal recalibration time series quantile | 200 | 55 | `119407a3b745` | 0 |
+| gh_q04 | Reversal Blocking chain of thought | 200 | 55 | `119407a3b745` | 0 |
+| gh_q05 | looped transformer chain of thought reasoning | 200 | 55 | `119407a3b745` | 0 |
+| gh_q06 | modular addition chain of thought transformer | 200 | 55 | `119407a3b745` | 0 |
+| gh_q07 | Decision Complementarity Audit | 200 | 5,236 | `c2e1e3f22fed` | 1 |
+| gh_q08 | Evidence-Driven Alert Reassessment EDAR | 200 | 55 | `119407a3b745` | 0 |
+| gh_q09 | reversal-blocking-cot | 200 | 6,042 | `4350fc2c7f8c` | 1 |
+| gh_q10 | BaCR conformal | 200 | 55 | `119407a3b745` | 0 |
+| gh_q11 | conformal time series | 200 | 108,940 | `50c45b85605f` | 156 |
+| gh_q12 | conformal prediction forecasting | 200 | 36,137 | `8ee24d80ffb0` | 252 |
+| gh_q13 | looped transformer | 200 | 34,951 | `4e3aacf511db` | 1126 |
+| gh_q14 | chain of thought monitorability | 200 | 33,253 | `5a00695e15e5` | 51 |
+| gh_q15 | latent reasoning transformer | 200 | 36,539 | `9975531d2d7f` | 32 |
+| gh_q16 | decision complementarity | 200 | 34,820 | `cbc924bf9808` | 6 |
+| gh_q17 | score fusion decision making | 200 | 16,853 | `6931cd558ba8` | 2 |
+| gh_q18 | alert reassessment | 200 | 5,338 | `efb130ea7f25` | 1 |
+| gh_q19 | selective alerting | 200 | 42,621 | `4f8653fb0d7a` | 22 |
+| gh_q20 | conformal prediction library | 200 | 33,653 | `473764681cba` | 23 |
+
+- 统计：**79 个 HTTP 200 证据**（9 论文端点 + 18 arXiv 关键词查询 + 2 次 arXiv 宽扫/候选元数据 + 20 GitHub Search + 24 仓库页/README + 6 官方代码子目录/README）；另 `ml-jku/HopCPT` main 分支 README 返回 404，改用 master 200（404 未计入 79 条 200 证据）；无 503。`http_log_all.tsv` 逐条记录 URL/状态/字节/SHA1；`dedup_before.txt` 记录写前 0 命中。
+- 筛选路径：先用 arXiv API 18 组关键词 + `cat:cs.AI` 日期扫描（173 条）筛候选，再读 27 篇候选摘要，取 3 篇；GitHub 20 次仓库搜索覆盖精确题名/概念/宽泛同类（含 0 结果查询），再拉 12 仓页/README 与官方代码子目录核对实现边界；官方仓与第三方仓的区别已在 ref 写明。
+
+## 三、深挖来源与本轮 3 个新真独点
+
+### r1667A · PDI · BaCR 边界感知共形重校准（meta/pdi-forecasting 1.86.0）
+
+- 来源：`2612.38617v1` abs/html/pdf（ICLR 2027，Songlin Du 等）；官方 `sdu1998/BaCR` 与 `BaCR/README.md`；邻仓 `IRMVLab/SCALE`、`Rose-STL-Lab/CPTC`、`ml-jku/HopCPT`、`superlinear-ai/conformal-tights`。
+- **独点 1（机制）**：冻结分位模型 + 组件级跟踪器（每组件 j/预测步维护 δ_lo/δ_hi，有效端点水平 τ_lo=α/2+δ_lo、τ_hi=1−α/2+δ_hi，夹在有限分位网格 q_min/q_max 与 1/2 之间，按被击穿方向外扩/安全内收，学习率 η） + 统一重校准器（每周期以中位数为中心做 `Q̃=m̂+s_j(Q̂−m̂)+b_j`，`s_j>0` 保序；在滚动缓冲 B 上最小化 `pinball/mad_j + λ(log s_j−κ sat_j,k)^2`，`mad_j` 来自校准集留出并在线前冻结；更新后重置跟踪器并回放该周期）。饱和信号 `sat_j,k = (1/|T_k|)Σ_t max((-δ_lo)_+/(τ_lo−q_min),(δ_hi)_+/(q_max−τ_hi)) ∈ [0,1]`，接近 1 表示至少一端长期贴外边界。
+- **独点 2（数字）**：Theorem 1 精确分解 `Cov_j,T−(1−α)=−G_j,T−(1−α/2)π̄_wid+(α/2)π̄_nar`；向外裁剪只降下界（系数 1−α/2），向内裁剪只升上界（α/2），`sat` 是 π̄_wid 的可观测上界。合成 N=100 组件 + 四真实数据集 AIR(437 站,H=3)/LA/BAY/SD(H=6)，10 种子、α=0.1、因果多步反馈：BaCR 全组件覆盖误差 **+0.2~+0.4 pp**、四数据集 Winkler 最低；LQT Winkler 仍高 **13–32%**；S+ 切片（32 高漂移组件）除 BAY **−1.2 pp**（5/32 组件所需扩张超过有界修正）外均在带内；消融去跟踪器/去重校准器/λ=0/κ=0 全欠覆盖 **1.3–3.6 pp**；λ/κ 对比增益 **1.6–2.5 / 1.9–3.3 pp**（S+ **0.9–2.2 / 2.7–4.2 pp**）。官方仓最小复现 AIR/Transformer/seed0：发布 ckpt 90.4%/Winkler 92.2/宽 63.4，一次从零 90.1/91.5/62.1，论文 10 种子 90.3±0.2 / 91.4±0.8 / 62.7±0.5。
+- **独点 3（判据/边界）**：判据＝多变量区间按组件报覆盖率 + S+ 高漂移切片 + Winkler + 宽度，不能只看全局平均；同时记 δ 与 sat，sat 长期近 1 应扩分位网格/值空间扩张，别只加 η；`mad_j` 必须校准集留出并冻结，`(s,b)` 每周期一次后回放；上线前做四消融（去跟踪器/去重校准器/λ=0/κ=0）确认增益来自饱和耦合。边界＝经验路径wise 分解不是任意漂移无条件保证，有限分位网格可能超出有界修正，官方仓只复现 AIR/Transformer/seed0 不是四数据集十种子全表。
+- 判重：`2612.38617`/`Boundary-aware Conformal Recalibration`/`component-wise coverage error` 等 0；提升层：工作流/可复用 Skill/工具；触发词：BaCR、Boundary-aware Conformal Recalibration、component-wise coverage、conformal recalibration、multivariate time series、heterogeneous distribution shift、causal multi-step feedback、saturation signal、Winkler、S+ slice。
+
+### r1667B · TI · Reversal Blocking 反转阻断与 CoT 两层结构下界（meta/ti-critical-reasoning 2.33.0）
+
+- 来源：`2612.38583v1` abs/html/pdf（Boxuan Jiang 等，上海人工智能实验室）；官方 `smart-pigsy/reversal-blocking-cot`；邻仓 `ASTRAL-Group/MonitorBench`、`Mrkkew/Awesome-Loop-Transformers`、`yingfan-bot/lotus`。
+- **独点 1（机制/现象）**：同一数值轨迹 `4→17→0` 只交换 Lookup→Add 与 Add→Lookup（起点/中间值/终点不变），无 CoT 准确率从 **76.5%→16.0%**（looped `varloop` p=10，200 条匹配轨迹）与 **82.0%→14.5%**（27B `Qwen3.8-27B`）；31 个 Transformer/13 家族（4B 到前沿闭源，4 个 looped，4B–2.4T/250×）全部至少在一个操作上出现 Reversal Blocking；21 个模型（10 家族）卡同一组初等算术操作；即使 looped 单次前向能静默串联 6 次查表，当算术结果必须作为后续查表键时第 2 步即崩（机会率 12.5%）。
+- **独点 2（机制/数字）**：内部静默串行组合两条件＝中间值**够早到达** + **可重入表示**：非 looped 的精确算术多在最后 1/4 层；`varloop` 精确加法物理位于 post-loop Coda MoE 专家（单专家 L19-E19 消融使进位加法 −34 pp、查表不动）；`fsm_2d` 单步 2D 查表可达 100% 但多跳近机会。E/A/T 分类及证据：E 类可重入子集可静默（调后 `varloop` 0-thought 1→5 pass **31/96→83/96**，8 pass 76/96、10 pass 78/96）；A 类必须写出结果（同一 6 个 thinking token 从 A 结果槽移给前一步 E 结果：4-pass E→A→E **24/24→9/24=37.5%**）；T 类必须展开过程（5-pass `varloop` 在 15/15 无下游候选捷径的 held-out T 展示 working；Coda 写回只救 A：`floordiv_2` 15→79、`add_2d_carry` 12→63、`mod_add_m23` 15→38，而 T 类 `mod_add_2d_m7` 12→14、`mul_mod_m23` 20→18；编译写回 132 层 `add_2d_carry` 12→66、`mod_add_m23` 11→72、`mul_mod_m23` 21→70）。0.005% tail-only LoRA 后 E 步可静默消失，但未内化 A/T 仍被迫写出，甚至把缺失值偷写进后文 scratchpad（24 题首行 s2 尝试 24 次、值对 18–22 次）。
+- **独点 3（判据/边界）**：判据＝评估“能否不写 CoT 也想”用同轨迹换操作顺序做对照，不比较异构题面；按 E/A/T 给 CoT 设最小可见槽位（E 可省、A 结果必须留页、T 保留 scratchpad）；查“没写但做对”是否偷写/靠训练习惯；对 looped 架构测 2D 查表/多跳键值/单专家消融/层间写回，静默深度随测试 pass 增长则不能拿“模型没写”当安全证据。边界＝经验性结构下界非形式化证明；以合成/受控算术与查表程序为主，自然语言多跳仅初步；T 类直接删 scratchpad 留作未来工作；E 类仅可重入子集可消失；官方仓有 45 页 PDF、12 个 bundled `.pt`（3 tail LoRA + 9 compiled write-back）、CPU 离线图/审计与 GPU/API 复现命令。
+- 判重：`2612.38583`/`Reversal Blocking`/`reversal-blocking-cot`/`E/A/T boundary` 等 0（`CoT monitorability` 仅 r731A 一般背景出现，本条新增其操作顺序/结构下界机制）；提升层：工作流/可复用 Skill；触发词：Reversal Blocking、反转阻断、CoT monitorability、chain-of-thought、E/A/T boundary、state-visibility floor、process-visibility floor、looped transformer、silent composition、re-entrant representation、scratchpad。
+
+### r1667C · DI · EDAR/DCA 证据驱动告警重评估与决策互补性审计（meta/di-decision-tradeoff 1.64.0）
+
+- 来源：`2612.40569v1` abs/html/pdf（Balaji Kothandaraman，Amazon.com）；官方 `Balaji-kk/Cybersecurity-Alerting` 的 `edar-ai-verification/` 与 `edar-v13/`；邻近 `LyLyTM/edardca-lab`（第三方 Fraction 微型模拟，仅摘要）、`mrussmann/mcat-core`。
+- **独点 1（机制）**：EDAR 面向延迟/不完整观测的预算受限顺序告警：每视图 m∈{A,B,C} 在因果回看窗 w 取 `M_m(w)=max p_m(x_i)`；用验证场景 v 的新鲜非正窗口做场景平衡参考，`T_m,γ(x)` 为平滑尾频率、`R_m(w)=−log10 T`；锚点优先 `U_c(w)=max(R_A, R_B−c, R_C−c)`（`c=log10 2`：互补视图尾频率须严格小于锚点半数才允许超过）；再用联合参考做 `S_c(w)=−log10 T_joint(U_c(w))`。验证集选几何(W,H)∈{(300,30),(900,60)}、cooldown C∈{60,300}、阈值 θ，目标 `mean_v recall − 0.25·SD_v(recall)`，约束 `max_v FA/h ≤ b` 且 pooled precision ≥ 0.85；参考/阈值只用验证场景。释放会消耗证据并进 cooldown；有界复核在 0.8θ 打开后 60/120s 检查，要求独占右指标自打开后增加、S>0.9θ 且 S>S_open+0.10。
+- **独点 2（数字/负结果）**：DCA 对齐共享分母/截止/暴露/预算策略的 episode/stage 信用集：`J_A` 锚点、`J_B/J_C` 其他、`U=J_A∪J_B∪J_C`、`Q=U\J_A`、`J_F` 融合；`G=Q∩J_F`（已转化）、`M=Q\J_F`（未转化）、`L=J_A\J_F`（锚点回退）、`X=J_F\U`（仅融合）；`ΔJ=|J_F|−|J_A|=|G|+|X|−|L|`、`η=|G|/|Q|`、`ρ=|J_A∩J_F|/|J_A|`、目标 `h*=⌈r*N⌉`、`q_A=[h*−|J_A|]_+`、`q_U=[h*−|U|]_+`、`κ=min(|Q|,q_A)/q_A`。AIT-ADS 聚合 2,655,821 原始记录（去重后 2,655,236），8 场景、3 种 disruption、24 开发 + 48 新种子复制 fold、每策略每预算 330 mapped-stage；b=1.0 FA/h 时锚点 **220/330** vs 偏好融合 **221/330**，precision **90.34%→87.97%**、FA/h **.07893→.10222**（保守误报 454→588）；b=0.1 时 220 vs 221、precision 96.21%→93.35%、FA/h .02277→.04172。每个复制预算三 standalone 并集仅 **222/330**（`|Q|=2`），两融合均只计 221（`|G|=1,|M|=1,|L|=0,|X|=0,η=50%,ρ=100%`）；80% recall 需 `h*=264`、`q_A=44,q_F=43,q_U=42`，**κ=2/44=4.55%**，即使全转化仍有 42 个目标信用在观测池外。开发试点的 precision 优势（92.01% vs 75.43%、FA/h .03686 vs .15368）在两新种子反转（91.40 vs 92.79、84.11 vs 87.51），未复制；bounded review b=1.0 仍 **221**（precision 88.07%、FA/h .10205），固定等待 212（87.47%、.04190），300s 截止四法 178–181，无净 stage 增益。
+- **独点 3（判据/边界）**：判据＝任何分数融合先按 stage 对齐做 DCA，若 `|Q|` 小/κ 低就去找新证据/新视图，别只调阈值或放宽预算；把 `ΔJ` 与 `ΔF/Δλ` 配对，`ΔF/ΔJ` 仅描述性、不是实测成本；做验证集召回/速率/精度匹配（分别 48/48、48/48、46/48）但测试仍不等价；只审已释放队列不增 stage（bounded review 的 109 是有 pending 的发布数，含 fresh 高分发布，不是被救回独立 stage 数）；边界＝单作者、DCA 是离线审计不是在线策略/不是可实现上界，观测并集不是联合可行 oracle，AIT-ADS 是归档结果一致性验证（148 文件哈希/9 CSV/3 图）非独立泛化或更优检测器。
+- 判重：`2612.40569`/`Evidence-Driven Alert Reassessment`/`Decision Complementarity Audit`/`unconverted complements`/`fusion-only gains`/`anchor regressions`/`stage recall` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：EDAR、Evidence-Driven Alert Reassessment、Decision Complementarity Audit、DCA、score fusion、selective alerting、converted complement、fusion-only gain、anchor regression、unconverted complement、bounded review、mapped-stage recall。
+
+## 四、落盘清单
+
+| 文件 | 动作 |
+|---|---|
+| `meta/pdi-forecasting/references/r1667A_BaCR边界感知共形重校准.md` | 新建（机制/数字/判据/边界/GitHub） |
+| `meta/ti-critical-reasoning/references/r1667B_ReversalBlocking反转阻断与CoT下界.md` | 新建 |
+| `meta/di-decision-tradeoff/references/r1667C_EDAR证据驱动告警重评估DCA审计.md` | 新建 |
+| `meta/pdi-forecasting/SKILL.md` | 1.85.0→1.86.0；删 5 个标题后空行并追加 r1667A（维持 500 行） |
+| `meta/ti-critical-reasoning/SKILL.md` | 2.32.0→2.33.0；删 5 个标题后空行并追加 r1667B（维持 500 行） |
+| `meta/di-decision-tradeoff/SKILL.md` | 1.63.0→1.64.0；追加 r1667C（382→387 行） |
+| 三个 `references/knowledge-base.md` | 各追加 r1667A/B/C 路由（零丢失） |
+| `module-memory/PDI|TI|DI/MEMORY.md` | 各追加 3 条独点记忆（带版本/日期/证据/§） |
+| `module-memory/00_技能分类总表.md` | 三技能版本同步 |
+| `00_总目录_所有AI入口.md` | 三技能版本（导航+版本清单）同步 |
+| `00_做前预读_共学三方纪律.md` | 附录 C 三行版本同步（未动 WB 台账旧值） |
+| `_toc/变更记录/2026-12_p5.md` | 追加 r1667 小节 |
+| 本留痕 | 新建 |
+
+## 五、收尾机检
+
+- `python3 _tools/skill_gap_audit.py` → **通过**（126 个 SKILL.md；硬缺口 0 · 软告警 0；frontmatter/name/description/本地引用/重复标题/KB 同步全通过；exit 0）。
+- `python3 _tools/module_classify.py --check` → **通过**（`[OK] 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md`；exit 0）。
+- `python3 _tools/verify_skill_index.py` → **全部通过**（磁盘实际 126；§3/§4/附录 C 各 126；missing=0 phantom=0 版本不符=0；三表互账差异 0；根目录平铺 0；description 0 缺；旧路径真实违规 0；exit 0）。
+- `python3 _tools/two_layer_audit.py --staged` → **通过**（增量扫描 7,217 个 md；已拆自洽 2 个；**HARD 0 · WARN 0**；exit 0）。
+
+## git format-patch -1 --stdout
+From 6ea1ceaf57eded68abcca37058f8fdc486e65995 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Mon, 28 Dec 2026 04:48:08 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1667):=20BaCR=E8=BE=B9=E7=95=8C=E6=84=9F?=
+ =?UTF-8?q?=E7=9F=A5=E5=85=B1=E5=BD=A2=E9=87=8D=E6=A0=A1=E5=87=86=E4=B8=8E?=
+ =?UTF-8?q?ReversalBlocking=E5=8F=8D=E8=BD=AC=E9=98=BB=E6=96=AD=E4=B8=8EED?=
+ =?UTF-8?q?AR=E5=91=8A=E8=AD=A6=E9=87=8D=E8=AF=84=E4=BC=B0DCA=E5=AE=A1?=
+ =?UTF-8?q?=E8=AE=A1=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |   8 +-
+ .../2026-12_p5.md"                            |   9 +
+ ...46\351\207\215\350\257\204\344\274\260.md" | 160 ++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |   7 +-
+ .../references/knowledge-base.md              |   1 +
+ ...344\274\260DCA\345\256\241\350\256\241.md" |  37 ++++
+ meta/pdi-forecasting/SKILL.md                 |  12 +-
+ .../references/knowledge-base.md              |   1 +
+ ...42\351\207\215\346\240\241\345\207\206.md" |  38 +++++
+ meta/ti-critical-reasoning/SKILL.md           |  12 +-
+ .../references/knowledge-base.md              |   1 +
+ ...344\270\216CoT\344\270\213\347\225\214.md" |  42 +++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/DI/MEMORY.md                    |   3 +
+ module-memory/PDI/MEMORY.md                   |   3 +
+ module-memory/TI/MEMORY.md                    |   3 +
+ 17 files changed, 326 insertions(+), 23 deletions(-)
+ create mode 100644 "memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1667_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206\344\270\216ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1667C_EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260DCA\345\256\241\350\256\241.md"
+ create mode 100644 "meta/pdi-forecasting/references/r1667A_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1667B_ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216CoT\344\270\213\347\225\214.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index cf2f0dd..86a6b9f 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -159,18 +159,18 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.49.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.63.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.64.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.23.0 | `meta/mi-memory/SKILL.md` |
+-| 1.85.0 | `meta/pdi-forecasting/SKILL.md` |
++| 1.86.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+ | 2.76.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.32.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.33.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index e6bc022..1fc98cd 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -51,7 +51,7 @@
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.35.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+ | `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.2.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.31.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.93.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.49.0 · `meta/di-decision-tradeoff` 1.63.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.23.0 · `meta/pdi-forecasting` 1.85.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.76.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.32.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.49.0 · `meta/di-decision-tradeoff` 1.64.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.23.0 · `meta/pdi-forecasting` 1.86.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.76.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.33.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.9 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -119,18 +119,18 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.49.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.63.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.64.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.23.0 | `meta/mi-memory/SKILL.md` |
+-| 1.85.0 | `meta/pdi-forecasting/SKILL.md` |
++| 1.86.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+ | 2.76.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.32.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.33.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index a04a55b..cb2a18f 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -240,3 +240,12 @@
+ - 落盘：`engineering/pi-perception` 1.30.0→**1.31.0**、`system/si-safety` 1.68.8→**1.68.9**、`meta/agent-evolution` 2.48.0→**2.49.0**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`2612.40869`/`DuplexOne`/`DuplexCUA-Ubuntu`/`full-duplex policy`、`2612.41397`/`CrossCraft`/`cross-carrier composition`、`2612.32082`/`skill-policy co-evolution`/`evolutionary stagnation` 全库 0；ATTRACK 已被 r1481C 覆盖，跳过。
+ - 机检：`skill_gap_audit.py`/`module_classify.py --check`/`verify_skill_index.py` 三项通过（提交前跑）；收尾精确暂存 commit r1666。
++
++## 2026-12-28 r1667 13模块实拉学习轮：BaCR 边界感知共形重校准 / Reversal Blocking 反转阻断 / EDAR 与 DCA 审计（豆包）
++
++- 轮转：写前 HEAD `efe4eb3`（r1666，PI/SI/AI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 38 / behind 8）分叉失败，未 reset/merge；13 模块固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除），顺延取 **PDI / TI / DI**。
++- 实拉：arXiv 9/9 HTTP 200（三篇 abs/html/pdf，逐站记字节/SHA1）；arXiv API 18/18 HTTP 200（另 1 次 cs.AI 日期扫描 + 1 次候选元数据 200）；GitHub 12 仓页+README 24/24 HTTP 200（另 6 官方代码子目录/README 200；HopCPT main README 404 改 master 200）；GitHub Search 20/20 HTTP 200；共 79 条 200 证据；证据 `r1667_sources/`。
++- 3 个新真独点（双键全库 0 命中）：①（PDI）BaCR 冻结分位模型外加组件级跟踪器（δ 夹分位网格）+统一重校准器（中位数仿射 `Q̃=m̂+s_j(Q̂−m̂)+b_j`，pinball/mad + λ(log s−κ sat)²），Theorem 1 精确分解 `Cov_j,T−(1−α)=−G_j,T−(1−α/2)π̄_wid+(α/2)π̄_nar`；AIR/LA/BAY/SD 全组件覆盖误差 +0.2~+0.4pp、Winkler 最低；LQT 仍高 13–32%，S+ 仅 BAY −1.2pp；消融欠覆盖 1.3–3.6pp；官方仓仅 AIR/Transformer/seed0 最小复现。②（TI）Reversal Blocking 同轨迹换真值操作顺序（Lookup→Add vs Add→Lookup）无 CoT 76.5%→16.0%（varloop p=10）、82.0%→14.5%（27B）；31 Transformer/13 家族全中；两条件=中间值够早到达+可重入表示（非 looped 精确算术多在最后 1/4 层、varloop 加法在 Coda MoE L19-E19 −34pp）；E 可静默/A 至少写结果/T 须多步 working；0.005% tail-only LoRA 剥 E 不剥未内化 A/T；经验下界非形式化证明。③（DI）EDAR 场景平衡尾频率 T_m,γ+稀有度 R+锚点优先 U=max(R_A,R_B−c,R_C−c)+联合尾校准 S+有界复核；DCA 按 stage 信用集 G/M/L/X，`ΔJ=|G|+|X|−|L|`、η、ρ、κ 审计；AIT-ADS 330 mapped-stage：b=1.0 锚点 220 vs 融合 221、precision 90.34→87.97%、FA/h .07893→.10222；三 standalone 并集 222（Q=2，η=50%、ρ=100%），80% recall 需 h*=264、κ=2/44=4.55%，开发优势未复制，有界复核 221 无净 stage 增益；DCA 是离线审计、官方仓归档结果验证非遥测重放。
++- 落盘：`meta/pdi-forecasting` 1.85.0→**1.86.0**、`meta/ti-critical-reasoning` 2.32.0→**2.33.0**、`meta/di-decision-tradeoff` 1.63.0→**1.64.0**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`2612.38617`/`Boundary-aware Conformal Recalibration`/`component-wise coverage error`、`2612.38583`/`Reversal Blocking`/`reversal-blocking-cot`、`2612.40569`/`Evidence-Driven Alert Reassessment`/`Decision Complementarity Audit`/`unconverted complements`/`fusion-only gains` 全库 0；ATTRACK（2612.25451，r1481C 已落）跳过；弃选 2612.38862/2612.37981/2612.40842/2612.40401、2612.40670/2612.41160/2612.39181/2612.41200、2612.41297/2612.37771/2612.37433/2612.41198 保留证据未采用；相邻分工=r1658A/B/C、r1663A/C、r731A+r1658B。
++- 机检：提交前跑 `skill_gap_audit.py` / `module_classify.py --check` / `verify_skill_index.py`（结果回填留痕）；另按 pre-commit 约定跑 `two_layer_audit.py --staged`；收尾精确暂存 commit r1667（云端无凭证则 push 只试一次，附 `r1667.patch` 待本机/WB 并入）。
+diff --git "a/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1667_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206\344\270\216ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260.md" "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1667_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206\344\270\216ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260.md"
+new file mode 100644
+index 0000000..8481b24
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1667_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206\344\270\216ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260.md"
+@@ -0,0 +1,160 @@
++# 2026-12-28 学习轮 r1667｜三轮实拉：PDI / TI / DI — BaCR 边界感知共形重校准 ｜ Reversal Blocking 反转阻断与 CoT 结构下界 ｜ EDAR/DCA 证据驱动告警与决策互补审计
++
++- 轮次：r1667（上一轮 r1666；按固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI，KI 论文域排除，顺延取 **PDI / TI / DI**；上一 13 模块轮 r1663 曾用 PDI/TI/DI，但三主题完全不同）。
++- 时间：2026-12-28（Asia/Shanghai）｜ 写前受控 md **7,853** → 落盘后 **7,857**（+3 refs +1 留痕）。
++- 写前 HEAD：`efe4eb3da485403d272a8cee9ca8b294e35b5f21`（r1666）。`git fetch origin main` 成功；`git pull --ff-only` 本地与 `origin/main`（`186a788`）分叉（ahead 38 / behind 8）失败，未 reset/merge，基于本地 HEAD 续做；工作树干净。
++- 预读（全部已读）：仓库根 `00_做前预读_共学三方纪律.md`（280 行）、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`；另读 `2026-12-26_豆包换号上下文继承包.md`、r1663 与 r1666 留痕。
++- 近 3 日留痕：豆包 2026-12-26=29、2026-12-27=32、2026-12-28=4（r1663、r1664、r1665、r1666）；workbuddy 2026-12-26=10、2026-12-27=0、2026-12-28=0；未检索到新增「不落地判非清单」。
++
++## 一、轮号与判重基线
++
++- 最新留痕 r1666 → 本轮 **r1667**。
++- 写前双键全库 `.md` grep（`r1667_sources/dedup_before.txt`，7,853 个 md）：`2612.38617`、`Boundary-aware Conformal Recalibration`、`component-wise coverage error`、`component-wise trackers`、`unified recalibrator`、`2612.38583`、`Reversal Blocking`、`reversal-blocking-cot`、`E/A/T boundary`、`two nested structural lower bounds`、`2612.40569`、`Evidence-Driven Alert Reassessment`、`Decision Complementarity Audit`、`unconverted complements`、`fusion-only gains`、`anchor regressions`、`stage recall` **全部 0 命中**。
++- 撞名备注：缩写 `BACR` 与旧 2604.19780（budget-aware curriculum）条目字母撞名但本篇全称/ID/关键短语均 0；本轮判重键用 `2612.38617` + 全称，不用裸缩写。已覆盖跳过：候选 `2612.25451` ATTRACK 已被 r1481C 落到 `meta/skill-hardline-and-curator`，跳过不重复。
++- 候选池未采用（保留证据，不编造独点）：PDI 候选 `2612.38862` Matched Calendar Controls、`2612.37981` Pretrain-Then-Calibrate、`2612.40842` Anomaly Future Score、`2612.40401` FM-Warm；TI 候选 `2612.40670` INSTILL、`2612.41160` Argumentative Knowledge、`2612.39181` nuisance uncertainty、`2612.41200` text-assisted conformal causal；DI 候选 `2612.41297` PACT、`2612.37771` Decision Assistants、`2612.37433` decision stability、`2612.41198` Safely Optimal。最终取三篇均有一手 abs/html/pdf、官方代码/归档验证与可核验数字的方案。
++- 相邻分工：`r1658A` 重校准三道门、`r1663A` 预测决策规则错配、`r731A` CoT 忠实度与奖励黑客、`r1658B` 因果识别 soundness、`r1658C` LLM 决策分析边界、`r1663C` 澄清提问动态 VOI；本轮三条在各自技能内均为不同机制/不同问题层，不复述旧点。
++
++## 二、信源实拉表（2026-12-28，逐站 HTTP / 字节 / SHA1 前 12）
++
++### 2.1 arXiv 端点（选定三篇，9/9 HTTP 200；PDF 与 abs/html 均保存）
++
++| id | URL | HTTP | 字节 | SHA1(12) | 说明 |
++|---|---|---|---:|---|---|
++| pdi_bacr_abs | https://arxiv.org/abs/2612.38617v1 | 200 | 43,221 | `642ee8a711b6` | BaCR abs（Songlin Du 等；ICLR 2027；2026-12-23；cs.LG） |
++| pdi_bacr_html | https://arxiv.org/html/2612.38617v1 | 200 | 1,981,790 | `c01b2909c70d` | BaCR 全文 HTML |
++| pdi_bacr_pdf | https://arxiv.org/pdf/2612.38617v1 | 200 | 850,512 | `7a70dc7aa620` | BaCR PDF |
++| ti_reversal_abs | https://arxiv.org/abs/2612.38583v1 | 200 | 43,736 | `6eaa927b4488` | Reversal Blocking abs（Boxuan Jiang 等；2026-12-23；cs.AI） |
++| ti_reversal_html | https://arxiv.org/html/2612.38583v1 | 200 | 944,865 | `b02feadf3ef3` | Reversal Blocking 全文 HTML |
++| ti_reversal_pdf | https://arxiv.org/pdf/2612.38583v1 | 200 | 1,051,393 | `b30dba44420b` | Reversal Blocking PDF |
++| di_edar_abs | https://arxiv.org/abs/2612.40569v1 | 200 | 45,831 | `045e241fc10e` | EDAR/DCA abs（Balaji Kothandaraman；2026-12-24；cs.AI） |
++| di_edar_html | https://arxiv.org/html/2612.40569v1 | 200 | 273,375 | `573b1e5ba4ef` | EDAR/DCA 全文 HTML |
++| di_edar_pdf | https://arxiv.org/pdf/2612.40569v1 | 200 | 637,445 | `4dc00823d91d` | EDAR/DCA PDF |
++
++### 2.2 arXiv API 关键词（18 组，18/18 HTTP 200；另 1 次 cs.AI 日期扫描 + 1 次候选元数据）
++
++| id | 查询 | HTTP | 字节 | SHA1(12) | 条目数 |
++|---|---|---|---:|---|---:|
++| pdi_forecast | `abs:"forecasting" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 243,275 | `918c53c4bff1` | 100 |
++| pdi_conformal | `abs:"conformal" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 214,386 | `424456e64d15` | 100 |
++| pdi_probabilistic | `abs:"probabilistic" AND abs:"prediction" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 35,406 | `f760fbd9d49e` | 13 |
++| pdi_calibration | `abs:"calibration" AND abs:"decision" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 119,328 | `67ec9841605e` | 46 |
++| pdi_uncertainty | `abs:"uncertainty quantification" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 43,402 | `380cfde14319` | 17 |
++| pdi_timeseries | `abs:"time series" AND abs:"prediction intervals" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 3,400 | `2075d6aa2b29` | 1 |
++| ti_causal | `abs:"causal" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 249,140 | `98ee5de5ef6b` | 100 |
++| ti_reasoning | `abs:"reasoning" AND abs:"LLM" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 261,365 | `a533b1b2a9f1` | 100 |
++| ti_argument | `abs:"argument" AND abs:"LLM" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 29,062 | `0d63cd95ee92` | 11 |
++| ti_counterfactual | `abs:"counterfactual" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 121,144 | `cbcee1c6fd83` | 48 |
++| ti_epistemic | `abs:"epistemic" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 45,112 | `2091eb3d0ad9` | 19 |
++| ti_formal | `abs:"formal" AND abs:"reasoning" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 54,262 | `2ec77782af3a` | 21 |
++| di_decision | `abs:"decision-making" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 159,405 | `853cd3e595b4` | 63 |
++| di_multicriteria | `abs:"multi-criteria" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 820 | `ccfd6bc5e587` | 0 |
++| di_preference | `abs:"preference" AND abs:"decision" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 64,124 | `a59a6d135af6` | 27 |
++| di_negotiation | `abs:"negotiation" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 39,235 | `adc763a2b7ed` | 17 |
++| di_risk | `abs:"risk" AND abs:"decision" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 111,579 | `d04965c4325d` | 45 |
++| di_socialchoice | `abs:"social choice" AND submittedDate:[202612200000 TO 202612282359]` | 200 | 2,746 | `20ea1a1a094e` | 1 |
++| csai_recent | `cat:cs.AI 20261224-20261228` | 200 | 430,814 | `3ce18b51cf0f` | 173 |
++| candidates_meta | `id_list=27 候选摘要（URL: https://export.arxiv.org/api/query?id_list=2612.38862%2C2612.38617%2C2612.40461%2C2612.40790%2C2612.40401%2C2612.37981%2C2612.41065%2C2612.40842%2C2612.41160%2C2612.40670%2C2612.39181%2C2612.41200%2C2612.40833%2C2612.40230%2C2612.38583%2C2612.40714%2C2612.41022%2C2612.41198%2C2612.41297%2C2612.40569%2C2612.40709%2C2612.37771%2C2612.37433%2C2612.38211%2C2612.37618%2C2612.40817%2C2612.41317&max_results=50）` | 200 | 68,293 | `cb2113b8373a` | 27 |
++
++### 2.3 GitHub 仓库页 + README（12 仓 ×2 = 24/24 HTTP 200；另 6 个官方代码子目录/README 200）
++
++| id | 仓库 / URL | HTTP(page/README) | page 字节 / SHA1 | README 字节 / SHA1 | 备注 |
++|---|---|---|---:|---|---|
++| PDI_OFF | https://github.com/sdu1998/BaCR | 200/200 | 183,670 / `cbe466546baa` | 162 / `f266e33a8d77` | 官方；最小复现 AIR/Transformer/seed0 |
++| PDI_N1 | https://github.com/IRMVLab/SCALE | 200/200 | 253,947 / `b046443f0a06` | 6,079 / `8c3bc8a8fd2a` | 邻近；ICML 2026 图结构时间序列共形 |
++| PDI_N2 | https://github.com/Rose-STL-Lab/CPTC | 200/200 | 261,844 / `47c7eafedef6` | 6,960 / `d2aaf45f92cb` | 邻近；变化点/加权共形预测 |
++| PDI_N3 | https://github.com/ml-jku/HopCPT | 200/200 | 242,167 / `fd7289db2b7e` | 2,164 / `efe4227179b8` | 论文主基线（master README 200） |
++| PDI_N4 | https://github.com/superlinear-ai/conformal-tights | 200/200 | 375,577 / `d4771b56a464` | 18,059 / `2741c65ef392` | 共形回归工具库 |
++| TI_OFF | https://github.com/smart-pigsy/reversal-blocking-cot | 200/200 | 277,865 / `5c04627b8ebd` | 9,557 / `c19b59a6e9b0` | 官方；45 页 PDF/12 权重/离线审计 |
++| TI_N1 | https://github.com/ASTRAL-Group/MonitorBench | 200/200 | 289,327 / `738f84de4c0a` | 9,167 / `a83856b7cd70` | CoT 可监控性 benchmark |
++| TI_N2 | https://github.com/Mrkkew/Awesome-Loop-Transformers | 200/200 | 966,411 / `a8a55274b88e` | 253,174 / `9b09f3c1d475` | looped Transformer 列表 |
++| TI_N3 | https://github.com/yingfan-bot/lotus | 200/200 | 281,222 / `8063f6dfd874` | 9,462 / `8ae33f6b59f5` | latent/loop reasoning 邻近 |
++| DI_OFF | https://github.com/Balaji-kk/Cybersecurity-Alerting | 200/200 | 214,350 / `7fbc68041485` | 3,743 / `957c162c3c81` | 官方；edar-ai-verification/edar-v13 |
++| DI_N1 | https://github.com/LyLyTM/edardca-lab | 200/200 | 234,587 / `a168293ac1b4` | 9,557 / `26bc477c145c` | 第三方 Fraction 微型 DCA 模拟（仅摘要） |
++| DI_N2 | https://github.com/mrussmann/mcat-core | 200/200 | 432,792 / `0bfa8dcc78f6` | 21,523 / `55c79ae217e5` | ACF 人机任务分配互补框架 |
++
++官方代码子目录/README（6/6 HTTP 200）：
++- `bacr_code_dir` https://github.com/sdu1998/BaCR/tree/main/BaCR — HTTP 200，205,034 B，`17cf5adde093`
++- `bacr_code_readme` https://raw.githubusercontent.com/sdu1998/BaCR/main/BaCR/README.md — HTTP 200，4,169 B，`fce80cfa7207`
++- `edar_verify_dir` https://github.com/Balaji-kk/Cybersecurity-Alerting/tree/main/edar-ai-verification — HTTP 200，194,349 B，`4a7c70baf454`
++- `edar_verify_readme` https://raw.githubusercontent.com/Balaji-kk/Cybersecurity-Alerting/main/edar-ai-verification/README.md — HTTP 200，3,707 B，`04622027b4ee`
++- `edar_v13_dir` https://github.com/Balaji-kk/Cybersecurity-Alerting/tree/main/edar-v13 — HTTP 200，199,385 B，`32f81a3da99b`
++- `edar_v13_readme` https://raw.githubusercontent.com/Balaji-kk/Cybersecurity-Alerting/main/edar-v13/README.md — HTTP 200，2,685 B，`71405edc6837`
++
++### 2.4 GitHub Search（20 次，20/20 HTTP 200）
++
++| id | 查询 | HTTP | 字节 | SHA1(12) | 总仓数 |
++|---|---|---|---:|---|---:|
++| gh_q01 | Boundary-aware Conformal Recalibration | 200 | 55 | `119407a3b745` | 0 |
++| gh_q02 | conformal prediction multivariate time series | 200 | 29,530 | `8fd93929d6f0` | 5 |
++| gh_q03 | conformal recalibration time series quantile | 200 | 55 | `119407a3b745` | 0 |
++| gh_q04 | Reversal Blocking chain of thought | 200 | 55 | `119407a3b745` | 0 |
++| gh_q05 | looped transformer chain of thought reasoning | 200 | 55 | `119407a3b745` | 0 |
++| gh_q06 | modular addition chain of thought transformer | 200 | 55 | `119407a3b745` | 0 |
++| gh_q07 | Decision Complementarity Audit | 200 | 5,236 | `c2e1e3f22fed` | 1 |
++| gh_q08 | Evidence-Driven Alert Reassessment EDAR | 200 | 55 | `119407a3b745` | 0 |
++| gh_q09 | reversal-blocking-cot | 200 | 6,042 | `4350fc2c7f8c` | 1 |
++| gh_q10 | BaCR conformal | 200 | 55 | `119407a3b745` | 0 |
++| gh_q11 | conformal time series | 200 | 108,940 | `50c45b85605f` | 156 |
++| gh_q12 | conformal prediction forecasting | 200 | 36,137 | `8ee24d80ffb0` | 252 |
++| gh_q13 | looped transformer | 200 | 34,951 | `4e3aacf511db` | 1126 |
++| gh_q14 | chain of thought monitorability | 200 | 33,253 | `5a00695e15e5` | 51 |
++| gh_q15 | latent reasoning transformer | 200 | 36,539 | `9975531d2d7f` | 32 |
++| gh_q16 | decision complementarity | 200 | 34,820 | `cbc924bf9808` | 6 |
++| gh_q17 | score fusion decision making | 200 | 16,853 | `6931cd558ba8` | 2 |
++| gh_q18 | alert reassessment | 200 | 5,338 | `efb130ea7f25` | 1 |
++| gh_q19 | selective alerting | 200 | 42,621 | `4f8653fb0d7a` | 22 |
++| gh_q20 | conformal prediction library | 200 | 33,653 | `473764681cba` | 23 |
++
++- 统计：**79 个 HTTP 200 证据**（9 论文端点 + 18 arXiv 关键词查询 + 2 次 arXiv 宽扫/候选元数据 + 20 GitHub Search + 24 仓库页/README + 6 官方代码子目录/README）；另 `ml-jku/HopCPT` main 分支 README 返回 404，改用 master 200（404 未计入 79 条 200 证据）；无 503。`http_log_all.tsv` 逐条记录 URL/状态/字节/SHA1；`dedup_before.txt` 记录写前 0 命中。
++- 筛选路径：先用 arXiv API 18 组关键词 + `cat:cs.AI` 日期扫描（173 条）筛候选，再读 27 篇候选摘要，取 3 篇；GitHub 20 次仓库搜索覆盖精确题名/概念/宽泛同类（含 0 结果查询），再拉 12 仓页/README 与官方代码子目录核对实现边界；官方仓与第三方仓的区别已在 ref 写明。
++
++## 三、深挖来源与本轮 3 个新真独点
++
++### r1667A · PDI · BaCR 边界感知共形重校准（meta/pdi-forecasting 1.86.0）
++
++- 来源：`2612.38617v1` abs/html/pdf（ICLR 2027，Songlin Du 等）；官方 `sdu1998/BaCR` 与 `BaCR/README.md`；邻仓 `IRMVLab/SCALE`、`Rose-STL-Lab/CPTC`、`ml-jku/HopCPT`、`superlinear-ai/conformal-tights`。
++- **独点 1（机制）**：冻结分位模型 + 组件级跟踪器（每组件 j/预测步维护 δ_lo/δ_hi，有效端点水平 τ_lo=α/2+δ_lo、τ_hi=1−α/2+δ_hi，夹在有限分位网格 q_min/q_max 与 1/2 之间，按被击穿方向外扩/安全内收，学习率 η） + 统一重校准器（每周期以中位数为中心做 `Q̃=m̂+s_j(Q̂−m̂)+b_j`，`s_j>0` 保序；在滚动缓冲 B 上最小化 `pinball/mad_j + λ(log s_j−κ sat_j,k)^2`，`mad_j` 来自校准集留出并在线前冻结；更新后重置跟踪器并回放该周期）。饱和信号 `sat_j,k = (1/|T_k|)Σ_t max((-δ_lo)_+/(τ_lo−q_min),(δ_hi)_+/(q_max−τ_hi)) ∈ [0,1]`，接近 1 表示至少一端长期贴外边界。
++- **独点 2（数字）**：Theorem 1 精确分解 `Cov_j,T−(1−α)=−G_j,T−(1−α/2)π̄_wid+(α/2)π̄_nar`；向外裁剪只降下界（系数 1−α/2），向内裁剪只升上界（α/2），`sat` 是 π̄_wid 的可观测上界。合成 N=100 组件 + 四真实数据集 AIR(437 站,H=3)/LA/BAY/SD(H=6)，10 种子、α=0.1、因果多步反馈：BaCR 全组件覆盖误差 **+0.2~+0.4 pp**、四数据集 Winkler 最低；LQT Winkler 仍高 **13–32%**；S+ 切片（32 高漂移组件）除 BAY **−1.2 pp**（5/32 组件所需扩张超过有界修正）外均在带内；消融去跟踪器/去重校准器/λ=0/κ=0 全欠覆盖 **1.3–3.6 pp**；λ/κ 对比增益 **1.6–2.5 / 1.9–3.3 pp**（S+ **0.9–2.2 / 2.7–4.2 pp**）。官方仓最小复现 AIR/Transformer/seed0：发布 ckpt 90.4%/Winkler 92.2/宽 63.4，一次从零 90.1/91.5/62.1，论文 10 种子 90.3±0.2 / 91.4±0.8 / 62.7±0.5。
++- **独点 3（判据/边界）**：判据＝多变量区间按组件报覆盖率 + S+ 高漂移切片 + Winkler + 宽度，不能只看全局平均；同时记 δ 与 sat，sat 长期近 1 应扩分位网格/值空间扩张，别只加 η；`mad_j` 必须校准集留出并冻结，`(s,b)` 每周期一次后回放；上线前做四消融（去跟踪器/去重校准器/λ=0/κ=0）确认增益来自饱和耦合。边界＝经验路径wise 分解不是任意漂移无条件保证，有限分位网格可能超出有界修正，官方仓只复现 AIR/Transformer/seed0 不是四数据集十种子全表。
++- 判重：`2612.38617`/`Boundary-aware Conformal Recalibration`/`component-wise coverage error` 等 0；提升层：工作流/可复用 Skill/工具；触发词：BaCR、Boundary-aware Conformal Recalibration、component-wise coverage、conformal recalibration、multivariate time series、heterogeneous distribution shift、causal multi-step feedback、saturation signal、Winkler、S+ slice。
++
++### r1667B · TI · Reversal Blocking 反转阻断与 CoT 两层结构下界（meta/ti-critical-reasoning 2.33.0）
++
++- 来源：`2612.38583v1` abs/html/pdf（Boxuan Jiang 等，上海人工智能实验室）；官方 `smart-pigsy/reversal-blocking-cot`；邻仓 `ASTRAL-Group/MonitorBench`、`Mrkkew/Awesome-Loop-Transformers`、`yingfan-bot/lotus`。
++- **独点 1（机制/现象）**：同一数值轨迹 `4→17→0` 只交换 Lookup→Add 与 Add→Lookup（起点/中间值/终点不变），无 CoT 准确率从 **76.5%→16.0%**（looped `varloop` p=10，200 条匹配轨迹）与 **82.0%→14.5%**（27B `Qwen3.8-27B`）；31 个 Transformer/13 家族（4B 到前沿闭源，4 个 looped，4B–2.4T/250×）全部至少在一个操作上出现 Reversal Blocking；21 个模型（10 家族）卡同一组初等算术操作；即使 looped 单次前向能静默串联 6 次查表，当算术结果必须作为后续查表键时第 2 步即崩（机会率 12.5%）。
++- **独点 2（机制/数字）**：内部静默串行组合两条件＝中间值**够早到达** + **可重入表示**：非 looped 的精确算术多在最后 1/4 层；`varloop` 精确加法物理位于 post-loop Coda MoE 专家（单专家 L19-E19 消融使进位加法 −34 pp、查表不动）；`fsm_2d` 单步 2D 查表可达 100% 但多跳近机会。E/A/T 分类及证据：E 类可重入子集可静默（调后 `varloop` 0-thought 1→5 pass **31/96→83/96**，8 pass 76/96、10 pass 78/96）；A 类必须写出结果（同一 6 个 thinking token 从 A 结果槽移给前一步 E 结果：4-pass E→A→E **24/24→9/24=37.5%**）；T 类必须展开过程（5-pass `varloop` 在 15/15 无下游候选捷径的 held-out T 展示 working；Coda 写回只救 A：`floordiv_2` 15→79、`add_2d_carry` 12→63、`mod_add_m23` 15→38，而 T 类 `mod_add_2d_m7` 12→14、`mul_mod_m23` 20→18；编译写回 132 层 `add_2d_carry` 12→66、`mod_add_m23` 11→72、`mul_mod_m23` 21→70）。0.005% tail-only LoRA 后 E 步可静默消失，但未内化 A/T 仍被迫写出，甚至把缺失值偷写进后文 scratchpad（24 题首行 s2 尝试 24 次、值对 18–22 次）。
++- **独点 3（判据/边界）**：判据＝评估“能否不写 CoT 也想”用同轨迹换操作顺序做对照，不比较异构题面；按 E/A/T 给 CoT 设最小可见槽位（E 可省、A 结果必须留页、T 保留 scratchpad）；查“没写但做对”是否偷写/靠训练习惯；对 looped 架构测 2D 查表/多跳键值/单专家消融/层间写回，静默深度随测试 pass 增长则不能拿“模型没写”当安全证据。边界＝经验性结构下界非形式化证明；以合成/受控算术与查表程序为主，自然语言多跳仅初步；T 类直接删 scratchpad 留作未来工作；E 类仅可重入子集可消失；官方仓有 45 页 PDF、12 个 bundled `.pt`（3 tail LoRA + 9 compiled write-back）、CPU 离线图/审计与 GPU/API 复现命令。
++- 判重：`2612.38583`/`Reversal Blocking`/`reversal-blocking-cot`/`E/A/T boundary` 等 0（`CoT monitorability` 仅 r731A 一般背景出现，本条新增其操作顺序/结构下界机制）；提升层：工作流/可复用 Skill；触发词：Reversal Blocking、反转阻断、CoT monitorability、chain-of-thought、E/A/T boundary、state-visibility floor、process-visibility floor、looped transformer、silent composition、re-entrant representation、scratchpad。
++
++### r1667C · DI · EDAR/DCA 证据驱动告警重评估与决策互补性审计（meta/di-decision-tradeoff 1.64.0）
++
++- 来源：`2612.40569v1` abs/html/pdf（Balaji Kothandaraman，Amazon.com）；官方 `Balaji-kk/Cybersecurity-Alerting` 的 `edar-ai-verification/` 与 `edar-v13/`；邻近 `LyLyTM/edardca-lab`（第三方 Fraction 微型模拟，仅摘要）、`mrussmann/mcat-core`。
++- **独点 1（机制）**：EDAR 面向延迟/不完整观测的预算受限顺序告警：每视图 m∈{A,B,C} 在因果回看窗 w 取 `M_m(w)=max p_m(x_i)`；用验证场景 v 的新鲜非正窗口做场景平衡参考，`T_m,γ(x)` 为平滑尾频率、`R_m(w)=−log10 T`；锚点优先 `U_c(w)=max(R_A, R_B−c, R_C−c)`（`c=log10 2`：互补视图尾频率须严格小于锚点半数才允许超过）；再用联合参考做 `S_c(w)=−log10 T_joint(U_c(w))`。验证集选几何(W,H)∈{(300,30),(900,60)}、cooldown C∈{60,300}、阈值 θ，目标 `mean_v recall − 0.25·SD_v(recall)`，约束 `max_v FA/h ≤ b` 且 pooled precision ≥ 0.85；参考/阈值只用验证场景。释放会消耗证据并进 cooldown；有界复核在 0.8θ 打开后 60/120s 检查，要求独占右指标自打开后增加、S>0.9θ 且 S>S_open+0.10。
++- **独点 2（数字/负结果）**：DCA 对齐共享分母/截止/暴露/预算策略的 episode/stage 信用集：`J_A` 锚点、`J_B/J_C` 其他、`U=J_A∪J_B∪J_C`、`Q=U\J_A`、`J_F` 融合；`G=Q∩J_F`（已转化）、`M=Q\J_F`（未转化）、`L=J_A\J_F`（锚点回退）、`X=J_F\U`（仅融合）；`ΔJ=|J_F|−|J_A|=|G|+|X|−|L|`、`η=|G|/|Q|`、`ρ=|J_A∩J_F|/|J_A|`、目标 `h*=⌈r*N⌉`、`q_A=[h*−|J_A|]_+`、`q_U=[h*−|U|]_+`、`κ=min(|Q|,q_A)/q_A`。AIT-ADS 聚合 2,655,821 原始记录（去重后 2,655,236），8 场景、3 种 disruption、24 开发 + 48 新种子复制 fold、每策略每预算 330 mapped-stage；b=1.0 FA/h 时锚点 **220/330** vs 偏好融合 **221/330**，precision **90.34%→87.97%**、FA/h **.07893→.10222**（保守误报 454→588）；b=0.1 时 220 vs 221、precision 96.21%→93.35%、FA/h .02277→.04172。每个复制预算三 standalone 并集仅 **222/330**（`|Q|=2`），两融合均只计 221（`|G|=1,|M|=1,|L|=0,|X|=0,η=50%,ρ=100%`）；80% recall 需 `h*=264`、`q_A=44,q_F=43,q_U=42`，**κ=2/44=4.55%**，即使全转化仍有 42 个目标信用在观测池外。开发试点的 precision 优势（92.01% vs 75.43%、FA/h .03686 vs .15368）在两新种子反转（91.40 vs 92.79、84.11 vs 87.51），未复制；bounded review b=1.0 仍 **221**（precision 88.07%、FA/h .10205），固定等待 212（87.47%、.04190），300s 截止四法 178–181，无净 stage 增益。
++- **独点 3（判据/边界）**：判据＝任何分数融合先按 stage 对齐做 DCA，若 `|Q|` 小/κ 低就去找新证据/新视图，别只调阈值或放宽预算；把 `ΔJ` 与 `ΔF/Δλ` 配对，`ΔF/ΔJ` 仅描述性、不是实测成本；做验证集召回/速率/精度匹配（分别 48/48、48/48、46/48）但测试仍不等价；只审已释放队列不增 stage（bounded review 的 109 是有 pending 的发布数，含 fresh 高分发布，不是被救回独立 stage 数）；边界＝单作者、DCA 是离线审计不是在线策略/不是可实现上界，观测并集不是联合可行 oracle，AIT-ADS 是归档结果一致性验证（148 文件哈希/9 CSV/3 图）非独立泛化或更优检测器。
++- 判重：`2612.40569`/`Evidence-Driven Alert Reassessment`/`Decision Complementarity Audit`/`unconverted complements`/`fusion-only gains`/`anchor regressions`/`stage recall` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：EDAR、Evidence-Driven Alert Reassessment、Decision Complementarity Audit、DCA、score fusion、selective alerting、converted complement、fusion-only gain、anchor regression、unconverted complement、bounded review、mapped-stage recall。
++
++## 四、落盘清单
++
++| 文件 | 动作 |
++|---|---|
++| `meta/pdi-forecasting/references/r1667A_BaCR边界感知共形重校准.md` | 新建（机制/数字/判据/边界/GitHub） |
++| `meta/ti-critical-reasoning/references/r1667B_ReversalBlocking反转阻断与CoT下界.md` | 新建 |
++| `meta/di-decision-tradeoff/references/r1667C_EDAR证据驱动告警重评估DCA审计.md` | 新建 |
++| `meta/pdi-forecasting/SKILL.md` | 1.85.0→1.86.0；删 5 个标题后空行并追加 r1667A（维持 500 行） |
++| `meta/ti-critical-reasoning/SKILL.md` | 2.32.0→2.33.0；删 5 个标题后空行并追加 r1667B（维持 500 行） |
++| `meta/di-decision-tradeoff/SKILL.md` | 1.63.0→1.64.0；追加 r1667C（382→387 行） |
++| 三个 `references/knowledge-base.md` | 各追加 r1667A/B/C 路由（零丢失） |
++| `module-memory/PDI|TI|DI/MEMORY.md` | 各追加 3 条独点记忆（带版本/日期/证据/§） |
++| `module-memory/00_技能分类总表.md` | 三技能版本同步 |
++| `00_总目录_所有AI入口.md` | 三技能版本（导航+版本清单）同步 |
++| `00_做前预读_共学三方纪律.md` | 附录 C 三行版本同步（未动 WB 台账旧值） |
++| `_toc/变更记录/2026-12_p5.md` | 追加 r1667 小节 |
++| 本留痕 | 新建 |
++
++## 五、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → **通过**（126 个 SKILL.md；硬缺口 0 · 软告警 0；frontmatter/name/description/本地引用/重复标题/KB 同步全通过；exit 0）。
++- `python3 _tools/module_classify.py --check` → **通过**（`[OK] 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md`；exit 0）。
++- `python3 _tools/verify_skill_index.py` → **全部通过**（磁盘实际 126；§3/§4/附录 C 各 126；missing=0 phantom=0 版本不符=0；三表互账差异 0；根目录平铺 0；description 0 缺；旧路径真实违规 0；exit 0）。
++- `python3 _tools/two_layer_audit.py --staged` → **通过**（增量扫描 7,217 个 md；已拆自洽 2 个；**HARD 0 · WARN 0**；exit 0）。
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index 10baf55..29c542f 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.63.0
++version: 1.64.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -380,3 +380,8 @@ version: 1.63.0
+ - 独点2：13,500 场景网格×4 变体：静态规则 71.3% 在 0.01% 内最优、11.9% 差>5%、p90 6.4%；按保持率 r=.5 时 0.4% 差>5%、r=.98 时 21.0%；ask-on-flag 54.9% 差>5%；r=.98/c0θ=.0025 时最大 38.5%；限流“数所有提问”反而差（失败子集 median 57.8%、>5% 89%），只数无用提问较好但仍无单一 (B,L) 通吃。
+ - 独点3：判据＝先问是否需要历史依赖：算 m_s、c(a) 与离线 λ(a)，运行时加 q_sλ(a)，否则保留静态 VOI；学习用户容忍度时警惕 lock-out（先验 0.90 押 θ=16→1000 轮不问、3000 轮 BA regret 174/152/98→PS 2.9/4.5/29.7）；用 posterior sampling 或被动行为观测（η=.2 regret→1.4/1.8/7.9，首问 16/34/171 轮）；同一策略最差用户 median 52% above optimum→报最差类型/PS；厌烦动态尚无实证数据，全部数值是假设网格。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.26901v1 ；https://arxiv.org/html/2612.26901v1 ；https://arxiv.org/pdf/2612.26901v1 ｜ 判重双键 `Price of Asking Again` / `2612.26901` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：clarification、澄清提问、ask-or-assume、annoyance、未来厌烦价、dynamic VOI、lock-out、posterior sampling、问题预算、MDP。
++## r1667C · EDAR/DCA：先审决策级互补再投分数融合，观测互补池仅覆盖 80% 缺口的 4.55%（DI · 2026-12-28 实拉，9 论文端点 + 18 arXiv 查询 + 20 GitHub 搜索 + 24 仓页/README；全文 `references/r1667C_EDAR证据驱动告警重评估DCA审计.md`）
++- 独点1：EDAR 面向延迟/不完整观测的预算受限告警：场景平衡尾频率 `T_m,γ` + 稀有度 `R_m=−log10 T`、锚点优先 `U_c=max(R_A, R_B−c, R_C−c)`（c=log10 2，互补视图尾频需<锚点半数）、联合尾校准 `S_c`、验证集约束 `max_v FA/h≤b` 且 pooled precision≥0.85，比 `mean_v recall−0.25·SD_v(recall)` 选几何/冷却/阈值；释放消耗证据并进冷却。
++- 独点2：DCA 对齐 episode/stage 的信用集：`G=Q∩J_F` 已转化、`M=Q\J_F` 未转化、`L=J_A\J_F` 锚点回退、`X=J_F\U` 仅融合；`ΔJ=|G|+|X|−|L|`、`η=|G|/|Q|`、`ρ=|J_A∩J_F|/|J_A|`、`κ=min(|Q|,q_A)/q_A`。AIT-ADS 8 场景 24 开发+48 新种子复制 fold、330 mapped-stage：b=1.0 锚点 220 vs 融合 221/330，precision 90.34%→87.97%，FA/h .07893→.10222；三 standalone 并集仅 222（Q=2），G=M=1/L=X=0、η=50%/ρ=100%；80% 需 h*=264，q_A=44，κ=2/44=4.55%（42 个目标信用在观测池外）；试点优势未复制（开发 92.01% vs 75.43% 反转）。
++- 独点3：判据＝任何分数融合先按 stage 对齐做 DCA，若 Q 小/κ 低就找新证据或新视图，别继续调阈值/预算；同时报 `ΔF/ΔJ` 与 ΔF/Δλ；做验证集召回/速率/精度匹配（48/48、48/48、46/48），但匹配后测试仍不等价；b=1.0 bounded review 仍 221 无净 stage 增益（precision 88.07%、FA/h .10205；固定等待 212/87.47%/.04190）；只审已释放队列不增 stage，要增需审未释放边缘；边界=DCA 是离线审计非在线策略/非可实现上界，AIT-ADS 是归档结果验证（148 哈希/9 CSV/3 图）非独立泛化，额外误报标签未知识别不了真危害。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.40569v1；https://arxiv.org/html/2612.40569v1；https://arxiv.org/pdf/2612.40569v1；https://github.com/Balaji-kk/Cybersecurity-Alerting ｜ 邻近：https://github.com/LyLyTM/edardca-lab；https://github.com/mrussmann/mcat-core ｜ 判重双键 `2612.40569`/`Decision Complementarity Audit` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：EDAR、Evidence-Driven Alert Reassessment、Decision Complementarity Audit、DCA、score fusion、selective alerting、converted complement、fusion-only gain、anchor regression、unconverted complement、bounded review、mapped-stage recall。
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index 37345f1..696d064 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -39,3 +39,4 @@
+ ## r1658C · LLM 决策分析边界：模型定算什么、代码算、独立检查验正确性（正文见 `references/r1658C_LLM决策分析边界.md`；零丢失，保留路由不掉链）
+ 
+ ## r1663C · 澄清提问的动态厌烦成本：阈值＝当前VOI门槛+未来厌烦价，学习型助手会锁死（正文见 `references/r1663C_澄清提问动态厌烦与锁定.md`；零丢失，保留路由不掉链）
++## r1667C · EDAR/DCA：先审决策级互补再投分数融合，观测互补池仅覆盖 80% 缺口的 4.55%（正文见 `references/r1667C_EDAR证据驱动告警重评估DCA审计.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1667C_EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260DCA\345\256\241\350\256\241.md" "b/meta/di-decision-tradeoff/references/r1667C_EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260DCA\345\256\241\350\256\241.md"
+new file mode 100644
+index 0000000..43c18b1
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1667C_EDAR\350\257\201\346\215\256\351\251\261\345\212\250\345\221\212\350\255\246\351\207\215\350\257\204\344\274\260DCA\345\256\241\350\256\241.md"
+@@ -0,0 +1,37 @@
++# r1667C · EDAR 与 Decision Complementarity Audit：先审计决策级互补，再投资分数融合（DI · 2026-12-28 实拉）
++
++> 定位：延迟/不完整观测下的预算受限告警决策：融合多个分数看似扩大互补，但“分数多样”不等于“决策级互补”。EDAR 组合场景平衡尾部分位、锚点优先融合、联合重校准与有界复核；DCA 把融合相对锚点的新增信用拆成已转化互补、未转化互补、锚点回退与仅融合收益。
++> 相邻分工：`r1658C` 管 LLM 决策分析里模型/代码/checks 的边界；`r1663C` 管澄清提问的动态 VOI；本条专管 **选择性告警/多策略分数融合的决策级互补性审计与负结果复现**。
++
++## 一、机制（PDF §4–§5）
++
++- 问题：顺序决策共享一个 mapped episode 分母、截止时间、暴露时长和验证预算 b（FA/h，每小时保守误报数）；策略释放动作会消耗证据并进入 cooldown。只看分数互补或单个 precision–recall 点，会把“频繁赢但从未转化为及时可计入动作”的分数多样性误判为收益。
++- **EDAR 打分/释放**：每个策略 m∈{A,B,C} 在因果回看窗 w 内取最大正类分数 `M_m(w)=max p_m(x_i)`；按验证场景 v 的“新鲜且回看内无已知正例”的非正窗口构造场景平衡参考分布，计算平滑尾频率 `T_m,γ(x)` 与稀有度 `R_m(w)=−log10 T`。锚点优先统计 `U_c(w)=max{R_A(w), R_B(w)−c, R_C(w)−c}`，`c=log10 2` 表示互补视图尾频率需小于锚点一半才允许超过；再用联合参考分布做 `S_c(w)=−log10 T_joint(U_c(w))`。验证集选几何(W,H)、cooldown C、阈值 θ，目标为 `mean_v recall − 0.25·SD_v(recall)`，约束 `max_v FA/h ≤ b` 且 pooled precision ≥ 0.85；所有参考/阈值只用验证场景，测试不参与。
++- **DCA 离线审计**：对共享分母/截止/暴露/预算的有限策略集合，按 scenario/disruption/seed/stage ID 对齐。令 `J_A` 锚点信用集、`J_B/J_C` 其他单独策略、`U=J_A∪J_B∪J_C`、`Q=U\J_A`（观测到的互补池）、`J_F` 融合信用集。四个互斥类：`G=Q∩J_F`（已转化互补）、`M=Q\J_F`（未转化互补）、`L=J_A\J_F`（锚点回退）、`X=J_F\U`（仅融合收益）。指标：转化率 `η=|G|/|Q|`、锚点保留率 `ρ=|J_A∩J_F|/|J_A|`、净增 `ΔJ=|J_F|−|J_A|=|G|+|X|−|L|`。目标 recall r⋆ 需 `h⋆=⌈r⋆N⌉` 个信用，缺口 `q_A=[h⋆−|J_A|]_+`、`q_F=[h⋆−|J_F|]_+`、`q_U=[h⋆−|U|]_+`；观测池对缺口的覆盖上限 `κ=min(|Q|,q_A)/q_A`。`q_U` 是观测 standalone 并集之外的缺口，不是不可行上界。把 ΔJ 与保守误报变化 ΔF、Δλ 配对报告；若 ΔJ>0，描述性代价阈值 `ΔF/ΔJ` 只在给定效用下成立，不是部署建议。
++- **有界复核**：固定等待（pending 在 0.8θ 打开、120s 复核、当前分数>θ 才发）；有界复核在 0.8θ 打开后 60/120s 检查，要求独占右指标自打开后增加、S>0.9θ、且 S>S_open+0.10 才发；超时过期，释放后清 pending 并进 cooldown。
++
++## 二、主结果与负结果（PDF §5–§6）
++
++- 数据/切分：AIT-ADS 聚合 Wazuh/Suricata/AMiner 共 **2,655,821** 原始记录，规范化去重后 **2,655,236** 告警；8 个多阶段网络安全场景、3 种 disruption；**24 个开发 fold + 48 个新种子复制 fold**，每策略/每预算 **330 个 mapped-stage 观测**，预注册目标 80% mapped-stage recall（未达到）。
++- 复制集 b=1.0 FA/h：锚点 A 计入 **220/330**、偏好融合 **221/330**；precision 从 **90.34% 降到 87.97%**，FA/h 从 **0.07893 升到 0.10222**（454→588 保守误报）。b=0.1 时 A 220 vs fusion 221，precision 96.21%→93.35%，FA/h .02277→.04172。开发试点中融合看似更优（precision 92.01% vs 75.43%、FA/h .03686 vs .15368、recall 70.91 vs 73.94），但在两个新种子（9102/9103）反转（precision 91.40 vs 92.79、84.11 vs 87.51）——“初始有利的 precision–burden 权衡未复制”。
++- **DCA 核心负结果**：每个复制预算下三 standalone 并集仅 222/330（比 A 多 2 个），`|Q|=2`，两个融合都只计 221（回收 1 个互补、锚点零损失），故 `|G|=1,|M|=1,|L|=0,|X|=0,η=50%,ρ=100%`；80% recall 需 h⋆=264，`q_A=44,q_F=43,q_U=42`，观测池仅覆盖缺口 **κ=2/44=4.55%**；即使把 Q 全部转化仍有 42 个目标信用在观测池之外。两个额外观测都发生在 seed 9102：B 回收一个相关延迟 stage，C 回收一个独立延迟 stage（融合漏掉）。每个预算两融合的计入集合完全相同。
++- **负担/复核**：偏好融合每净增 1 个 stage 增加 109 个保守误报（b=0.1）或 134 个（b=1.0）；把预算从 0.1 提到 1.0，保守误报 240→588、计入 stage 不变。b=1.0 立即融合 221/330、precision 87.97%、FA/h .10222、4,886 次发布；有界复核仍 221、precision 88.07%、FA/h .10205、启动 1,125 pending/2,107 次检查/109 次 pending 发布——**无净 stage 增益**；固定等待降到 212、precision 87.47%、FA/h .04190；300s 截止下 A 178 / 立即融合 179 / 固定等待 181 / 有界复核 179。bounded review 的 109 只是“有 pending 时的发布次数”（含 fresh 高分发布），不是被复核救回的独立 stage 数。
++- 官方仓复现口径：`Balaji-kk/Cybersecurity-Alerting` 的 `edar-ai-verification/` 是**归档结果验证**，不训练模型/不选阈值/不重放遥测；验证器检查 148 个文件哈希、生成 9 个 CSV/3 张图并逐格比对；DCA 实现在 `decision_complementarity.py`；`edar-v13/` 存冻结 ZIP 与验证脚本。不要把“验证通过”当成独立泛化或算法更优证据。
++
++## 三、判据与工作流（可复用）
++
++1. 做分数融合/多策略告警前，先做 DCA（或等价信用集对齐）：把每个策略的“可计入 stage 集合”按 episode/stage ID 对齐，列 `G/M/L/X`、`η/ρ/ΔJ` 与目标缺口 `q_A/q_U/κ`；不要只报融合分数 AUC/互补预测比例。若 `|Q|` 很小、κ 很低，优先找新证据/新视图，不要继续调融合阈值或放宽预算。
++2. 把“决策级互补”与“分数级互补”分开：一个互补分数可以经常赢却从未转化为及时可计入动作；在 80% 目标下先算 `q_U`，检查观测并集是否足够；若 κ 低，直接报告“观测池上限不足”，别把完整转化描述成可实现 recall 上界。
++3. 用预算约束的验证选策略，不用测试集调阈值：报告每个 b 的 pooled precision、max_v FA/h、stage recall/hits、ΔF/ΔJ；对 `ΔJ>0` 的融合必须同时报 ΔF 与 Δλ，注意效用盈亏阈值依赖 cF，不能当实测成本。
++4. 上线前做强制负面对照：验证集匹配（recall/rate/precision matching）只在验证集匹配、测试集仍可能失真（48/48 可匹配 recall/rate、46/48 可匹配 precision，匹配后融合只多 1 stage 但 precision 更低）；有界复核若只审已释放队列，不会增加净 stage（只降误报）；要增加 stage 必须审未释放边缘，并用独立标注/审查质量验证。
++5. 复现/验收清单：原始记录数与去重、scenario/disruption/seed 隔离、fold 数、mapped-stage 分母、每预算的 A/B/C/融合点、DCA 四类、目标缺口、归档验证范围；明确“归档结果一致性”不等于“独立数据泛化/更优检测器”。
++
++## 四、边界与反模式
++
++- 边界：单作者研究；DCA 是离线审计，不是在线路由/阈值选择规则，也不是可实现 recall 上界；观测 standalone 并集不是联合可行 oracle；每个策略的释放调度不同、证据消耗/冷却会改变信用；AIT-ADS 实验是归档结果的验证，无原始遥测重放、无新训练/新种子独立数据；bounded review 只验证了归档结果；标签未知导致不能断言额外误报是否 bench/harmful。
++- 反模式：把“多个分数相关性低”当作“融合会提升决策”；只看净增 ΔJ 不拆 `G/M/L/X`（回归可吃掉大部分转化）；把观测池上限 `q_U` 当作不可实现定理；把验证集匹配当作 held-out 等价；只报 precision 不报 FA/h 与预算；把有界复核的 pending 发布数当被救回 stage 数；把归档验证通过宣称为独立复现/更优算法。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1667_sources/`）：
++  - DI_abs（45,831 B，`045e241fc10e`）https://arxiv.org/abs/2612.40569v1 ；DI_html（273,375 B，`573b1e5ba4ef`）https://arxiv.org/html/2612.40569v1 ；DI_pdf（637,445 B，`4dc00823d91d`）https://arxiv.org/pdf/2612.40569v1 。作者：Balaji Kothandaraman（Amazon.com）；2026-12-24 提交。
++  - 官方仓：`Balaji-kk/Cybersecurity-Alerting`（页面+README 200），`edar-ai-verification/README.md` 与 `edar-v13/README.md` 定义了 148 哈希、9 CSV、3 图、ZIP SHA-256 和复现脚本；`decision_complementarity.py` 为 DCA 实现。
++  - 邻近仓（均 200）：`LyLyTM/edardca-lab`（第三方纯 `Fraction` 微型 DCA 模拟，自述仅读摘要、非 AIT-ADS 复现，可作恒等式/边缘测试对照）；`mrussmann/mcat-core`（ACF 人机任务分配互补框架，不同问题）；GitHub 检索 `decision complementarity` 6 仓，无第二个同题生产实现。
++- 判重：`2612.40569` / `Evidence-Driven Alert Reassessment` / `Decision Complementarity Audit` / `unconverted complements` / `fusion-only gains` / `anchor regressions` / `stage recall` 全库 0 命中；提升层：工作流/可复用 Skill/工具；触发词：EDAR、Evidence-Driven Alert Reassessment、Decision Complementarity Audit、DCA、score fusion、selective alerting、converted complement、fusion-only gain、anchor regression、unconverted complement、bounded review、mapped-stage recall。
+\ No newline at end of file
+diff --git a/meta/pdi-forecasting/SKILL.md b/meta/pdi-forecasting/SKILL.md
+index 8d54b1f..67b9420 100644
+--- a/meta/pdi-forecasting/SKILL.md
++++ b/meta/pdi-forecasting/SKILL.md
+@@ -3,18 +3,16 @@ name: pdi-forecasting
+ description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD/Hawkes）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
+ module: PDI
+ modules: PDI,TI,DI
+-version: 1.85.0
++version: 1.86.0
+ ---
+ # PDI · 预测与概率判断（Predictive Intelligence）
+ > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
+ > 方法论实拉自 2026-11-07 WebSearch（真实可核验）：judgmentcallpodcast.com（Tetlock/IARPA ACE、超预测 Brier≈0.14）、duelduck.com（五步框架、基率先行、单因素调整上限 10–15pp）、predictionmarketsindex.com（超预测者 Brier 0.166 vs 普通 0.259）、soul-atlas.github.io/souls/superforecaster（Tetlock 序列/似然比/参考类/Pre-Mortem）、xueqiu.com（费米化/双视角/贝叶斯更新/Brier 闭环）。
+-
+ ## 一、何时用
+ - 用户要"评估可能性 / 押个概率 / 会不会发生 / 何时发生 / 量级多大"。
+ - 需要把"云状问题"（战略、市场、项目风险）拆成可结算的判断。
+ - 情景推演、风险预判、对某结论标注置信度。
+ - **不适用**：需要执业资质的高风险结论（医疗/法律/重大投资）→ 只做概率整理，交有资质方；纯事实查询；已确定的历史事实。
+-
+ ## 二、超预测五步法（核心流程）
+ | 步 | 动作 | 要点 |
+ |---|---|---|
+@@ -23,7 +21,6 @@ version: 1.85.0
+ | 3 内部视角微调 | 当前案特异性只作**小额调整**，锚定基率 | 单因素调整上限 **10–15pp**；大幅偏离必须给明确因果机制（非"感觉"） |
+ | 4 贝叶斯小步更新 | 新证据按**似然比**小幅更新，记录每次修订 | "若为真/若为假，这条新闻概率各多少"；似然比≈1 的新闻再响也无信息 |
+ | 5 Brier 记分闭环 | 记录每个概率，结算后算 Brier，诊断过度/不足自信 | Brier=概率与结果(1/0)差的平方均值；0 完美、0.25=永远猜 50%、1 全错。超预测者≈0.14–0.17，普通≈0.26 |
+-
+ ## 三、关键技法
+ - **费米拆解**：大问题拆成若干可独立估的小量，加权合成；每小量各自给概率+依据。
+ - **范围敏感性**：概率必须随"时间窗/量级"变化——"6 个月内"须低于"5 年内"；不随范围变=在讲叙事不是建模。
+@@ -31,14 +28,12 @@ version: 1.85.0
+ - **0.1–0.9 校准带**：未训练判断天然过度自信（把薄证据当近乎确定）；公开概率先压在 0.1–0.9，只有在具名因果机制支撑时才越界。
+ - **多源平均 + 适度极端化**：多个独立估计（自拆解/模型/他人/市场）取平均后，向 0/1 方向适度 extremize，回收分歧掩盖的信号。
+ - **越更新越准的前提**：快、重复、被记分的反馈；无记录时记忆会抹掉失误只留命中。
+-
+ ## 四、硬护栏（实拉共识）
+ - **绝不编造概率依据**：缺数据/缺基率时明确标"基率未知，仅给区间"，不硬造精确数字。
+ - **区分「预测」与「决策」**：PDI 只给可结算概率；采不采纳、投多少仓是 DI/EI 的事，PDI 不替用户下注。
+ - **区分「事实 / 推断 / 猜测」**：基率有来源=事实级；内部视角调整=推断；纯直觉=猜测，必须标注。
+ - **概率非真理**：是"当前证据下的最佳可校准判断"，随新证据变；Brier 需长期批量评估，不以单次命中/失误论英雄。
+ - 高利害场景引导用户核实事实、咨询有资质方，不把概率当专业建议。
+-
+ ## 五、与 OS 协作
+ - 概率结果 → **DI**：把概率喂进决策矩阵/期望值权衡。
+ - 情景与尾部风险 → **EI**：生成预案与回滚触发条件。
+@@ -498,3 +493,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平
+ - 独点2：5 数据集×5 种子：固定读中位数成本高 43%（Energy）/51%（Electricity）/41%（ETTh2）/7%（Retail）；生产端把中位数改成 τ* 分位、验证集 blend 或 ACI 可找回 96–110%；多分位 fine-tune 只找回 34–46%（中位数仅占 0.2–1.2% 权重），改为直接训练被读标签后找回 96–102%；DPO 只是“刹车”（均值权重 .89–1.05），目标选择才是一阶；漂移集用生产者侧 ACI。
+ - 独点3：判据＝先分“能查任意分位” vs “固定标签”→用校准分位函数算 Price(τ0)=(c_u+c_o)∫_{τ0}^{τ*}(Q(u)−Q(τ0))du，部署前决定是否值得改接口→自适应读 τ*、固定标签发布/训练 τ* 分位、多消费者用汇总临界比 ∑c_u/∑(c_u+c_o)→随模型发布 label-to-coverage 映射；价格至少占成本 10% 时校验预测/实测 0.73–1.28×；成本未知则偏好学习才合理；缺货/提前期 L≥3 时 τ* 不再最优。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.22554v1 ；https://arxiv.org/html/2612.22554v1 ；https://arxiv.org/pdf/2612.22554v1 ｜ 判重双键 `Preference Alignment for Probabilistic Forecasts` / `2612.22554` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：决策规则错配、fixed readout、critical ratio、τ*、newsvendor、Bregman divergence、decision rule matters、median-targeted、label-to-coverage、ACI、forecast consumer。
++## r1667A · BaCR：多变量时序异构漂移下的边界感知共形重校准（PDI · 2026-12-28 实拉，9 论文端点 + 18 arXiv 查询 + 20 GitHub 搜索 + 24 仓页/README；全文 `references/r1667A_BaCR边界感知共形重校准.md`）
++- 独点1：BaCR 在冻结分位模型外叠加组件级跟踪器+统一重校准器：每组件/预测步维护上下端点状态 δ_lo/δ_hi 与有效水平 τ=α/2+δ 等，夹在有限分位网格 q_min/q_max 内；每周期用饱和信号 `sat_j,k=avg_t max((-δ_lo)_+/(τ_lo−q_min),(δ_hi)_+/(q_max−τ_hi))` 报告外边界使用，再以中位数为中心做组件仿射 `Q̃=m̂+s_j(Q̂−m̂)+b_j`，目标 `pinball/mad_j + λ(log s_j−κ sat_j,k)^2`，更新后重置跟踪器并回放该周期。
++- 独点2：Theorem 1 精确分解组件覆盖误差 `Cov_j,T−(1−α)=−G_j,T−(1−α/2)π̄_wid+(α/2)π̄_nar`（向外裁剪只降下界、向内裁剪只升上界；sat 是 π̄_wid 的可观测上界）。AIR/LA/BAY/SD 因果多步反馈下 BaCR 全组件覆盖误差 +0.2~+0.4 pp 且 Winkler 最低；LQT Winkler 仍高 13–32%；S+ 切片除 BAY −1.2 pp（5/32 组件超出有界修正）外均达标；去跟踪器/去重校准器/λ=0/κ=0 四变体全欠覆盖 1.3–3.6 pp，λ/κ 对比增益 1.6–2.5/1.9–3.3 pp（S+ 0.9–2.2/2.7–4.2 pp）。
++- 独点3：判据＝多变量区间必须按组件报覆盖+S+ 高漂移切片+Winkler+宽度，不能只看全局覆盖；同时记 δ 与 sat，sat 长期近 1 应扩网格/做值空间扩张，别只加 η；`mad_j` 必须校准集留出并冻结，`(s,b)` 每周期一次后回放；上线前跑四消融并声明有限网格边界。官方仓 `sdu1998/BaCR` 仅最小复现 AIR/Transformer/seed0（10 种子均值 90.3±0.2/Winkler 91.4±0.8/宽 62.7±0.5），不是四数据集十种子全表；边界=经验路径分解非任意漂移保证、极端漂移可超有界修正。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.38617v1；https://arxiv.org/html/2612.38617v1；https://arxiv.org/pdf/2612.38617v1；https://github.com/sdu1998/BaCR ｜ 邻近：https://github.com/IRMVLab/SCALE；https://github.com/Rose-STL-Lab/CPTC；https://github.com/ml-jku/HopCPT；https://github.com/superlinear-ai/conformal-tights ｜ 判重双键 `2612.38617`/`Boundary-aware Conformal Recalibration` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：BaCR、Boundary-aware Conformal Recalibration、component-wise coverage、conformal recalibration、multivariate time series、heterogeneous distribution shift、causal multi-step feedback、saturation signal、Winkler、S+ slice。
+diff --git a/meta/pdi-forecasting/references/knowledge-base.md b/meta/pdi-forecasting/references/knowledge-base.md
+index f9747c4..062cb94 100644
+--- a/meta/pdi-forecasting/references/knowledge-base.md
++++ b/meta/pdi-forecasting/references/knowledge-base.md
+@@ -28,3 +28,4 @@
+ ## r1658A · Reliability Horizon：重校准部署三道门（正文见 `references/r1658A_ReliabilityHorizon重校准失效.md`；零丢失，保留路由不掉链）
+ 
+ ## r1663A · 预测决策规则错配：固定读数只买中位数，先算价格再对齐消费标签（正文见 `references/r1663A_预测决策规则错配PreferenceAlignment.md`；零丢失，保留路由不掉链）
++## r1667A · BaCR：多变量时序异构漂移下的边界感知共形重校准（正文见 `references/r1667A_BaCR边界感知共形重校准.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/pdi-forecasting/references/r1667A_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206.md" "b/meta/pdi-forecasting/references/r1667A_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206.md"
+new file mode 100644
+index 0000000..1d7fef8
+--- /dev/null
++++ "b/meta/pdi-forecasting/references/r1667A_BaCR\350\276\271\347\225\214\346\204\237\347\237\245\345\205\261\345\275\242\351\207\215\346\240\241\345\207\206.md"
+@@ -0,0 +1,38 @@
++# r1667A · BaCR：多变量时序异构漂移下的边界感知共形重校准（PDI · 2026-12-28 实拉）
++
++> 定位：多变量时序预测（MTSF）的在线组件级区间校准。预测器冻结、不重训；每个组件—预测步（j,h）维持自己的上下端点跟踪器，周期性用饱和信号驱动统一的仿射重校准器，把有限分位网格上“端点顶到边界却覆盖不足”的问题显式反馈到尺度扩张。
++> 相邻分工：`r1658A` 管重校准上线三道门（历史 ECE/后事件/前瞻）；`r1663A` 管固定读数与临界比 τ* 的决策规则错配；本条管**异构分布漂移下的组件级覆盖分解与有限分位边界动力学**。
++
++## 一、机制（PDF §3–§4）
++
++- 问题设定：常规共形预测只求所有组件上的边际覆盖，并假设校准与未来预测可交换；时序分布漂移常见，且多变量下各组件漂移强度不同，导致组件级欠覆盖。BaCR 在固定残差分位模型外叠加两个模块，不重训基础模型。
++- **组件级跟踪器**：对每个组件 j 维护下/上端点状态 δ_lo、δ_hi，有效端点水平 τ_lo=α/2+δ_lo、τ_hi=1−α/2+δ_hi，并夹在有限分位网格 q_min/q_max 与中位数 1/2 之间；区间为 `[ŷ+Q̃(τ_lo), ŷ+Q̃(τ_hi)]`。每见真值后按端点是否被击穿更新：击穿该侧则向外扩，安全则向内收；学习率 η，更新后裁剪到允许区间。
++- **饱和信号**：每个周期 T_k 统计两端向外调节量占各自可用网格空间的比例，取两侧最大值后在周期内平均：`sat_j,k = (1/|T_k|) Σ_t max((-δ_lo)_+/(τ_lo−q_min), (δ_hi)_+/(q_max−τ_hi)) ∈ [0,1]`。接近 1 表示该组件至少一端长期贴近外边界，需要值空间扩张；接近 0 表示外侧空间充足。
++- **统一重校准器**：每个周期对全部分位做以估计中位数为中心的组件特定仿射变换 `Q̃_j,t(τ)=Q̂_j,t(1/2)+s_j,k·(Q̂_j,t(τ)−Q̂_j,t(1/2))+b_j,k`，`s_j,k>0` 保持分位序。参数在滚动缓冲 B 上最小化 `L = pinball_loss(τ)/mad_j + λ(log s_j − κ·sat_j,k)^2`；`mad_j` 来自校准集留出部分、在线前固定，因此 `(λ,κ)` 可跨组件/数据集共用。更新后重置跟踪器并在刚完成周期上按新分位回放，得到下一周期初态。
++- **精确覆盖误差分解（Theorem 1）**：对任意组件 j、T=KP 步，`Cov_j,T−(1−α) = −G_j,T − (1−α/2)·π̄_wid + (α/2)·π̄_nar`；G 是周期内上下状态变化之和除以 ηT，π̄_wid/π̄_nar 分别是周期平均的“向外/向内边界裁剪量”。向外裁剪只进下界（系数 1−α/2），向内裁剪只进上界（系数 α/2），故边界不对称；`sat` 给出 π̄_wid 的可观测上界。若真实条件分位正确且存在共同内部恢复点，三项可随设计趋零；若无内部恢复点，向外裁剪持续、仅靠调分位水平无法达标，必须靠值空间扩张。
++- **官方实现映射**：`bacr/bacr.py` 的 `_update_deltas`=跟踪器、`_saturation`=饱和、`_component_scale`=mad_j、`_recalibration_loss`=式(6)、`_released/_observed`=因果多步反馈与回放；超参 η/P/B/λ/κ 在 `configs/air.yaml`。
++
++## 二、主结果与消融（PDF §6）
++
++- 合成基准：N=100 组件，含齐性单步漂移与非齐性多步漂移（部分组件噪声高一个数量级）；异构漂移下统一边际/全局方法（HopCPT/SPCI/COP/ACI/CoRel）在组件级失覆盖，BaCR 在强漂移切片 `S+` 保持接近名义覆盖、Winkler 最低；全局 SCP1/NexCP 在强组件上劣于组件级方法（§6.1–6.2）。
++- 真实数据：AIR（437 站，H=3）、LA/BAY（H=6）、SD（H=6），10 种子、α=0.1（附录另报 0.05/0.2）；因果多步反馈协议下，BaCR 全部组件覆盖误差仅 **+0.2 至 +0.4 pp**，四数据集上均为覆盖可接受方法中 **Winkler 最低**；LQT 虽是最强在线基线，Winkler 仍高 **13–32%**。AIR/LA 上 BaCR 同时最窄；BAY/SD 上 LQT/HopCPT 略窄但漏报更大。
++- 强漂移切片 `S+`（每数据集 32 个高漂移组件）：BaCR 在 AIR/LA/SD 均留在覆盖带内且最窄/Winkler 最低；BAY 是唯一略超带（**−1.2 pp**，因 32 个 S+ 组件中 5 个所需扩张超过 BaCR 有界修正），但 Winkler 仍最低（12.8）。
++- 消融：去掉跟踪器、去掉重校准器、`λ=0`（无饱和惩罚）、`κ=0`（惩罚但不对齐饱和）四变体在四数据集全部欠覆盖 **1.3–3.6 pp**；与 `λ=0` 比，BaCR 全组件覆盖高 **1.6–2.5 pp**、S+ 高 **0.9–2.2 pp**；与 `κ=0` 比高 **1.9–3.3 pp**、S+ 高 **2.7–4.2 pp**；S+ 上无饱和依赖的惩罚反比无惩罚差 **0.5–2.8 pp**，说明收益来自饱和信号而非单纯正则。
++- 官方仓复现口径（`BaCR/README.md`）：最小包复现 AIR(AQI-437)/Transformer/seed0；发布 checkpoint 在 90% 覆盖下 **90.4% / Winkler 92.2 / 宽 63.4**，从零训练一次 90.1/91.5/62.1，论文 10 种子均值 90.3±0.2 / 91.4±0.8 / 62.7±0.5；代码仓只含这一最小复现，不是四数据集×十种子全表复现。
++
++## 三、判据与工作流（可复用）
++
++1. 多变量时序区间报告不能只看全局平均覆盖：必须按组件列覆盖率（及最差组件/S+ 高漂移切片），先检查校准集与测试流是否可交换、漂移是否跨组件异质；若全局覆盖好但若干组件持续失覆盖，优先组件级在线校准，而非只调全局分位。
++2. 区分“跟踪器修正不足”与“分位网格边界不足”：同时记录 δ 状态、饱和信号 sat、周期覆盖与 Winkler；当 sat 长期接近 1，应扩充分位网格或做值空间尺度扩张，而不是继续加大 η（会更快顶住边界）。
++3. 用 `L = 归一化 pinball + λ(log s − κ sat)^2` 做有界重校准：`mad_j` 必须来自校准集留出子集并在在线前冻结；`(s,b)` 每周期只更新一次并回放该周期，保持因果性。上线前做四组消融（去跟踪器/去重校准器/λ=0/κ=0），确认增益来自饱和耦合。
++4. 报结果至少给：数据集/组件数/预测步 H、α、在线协议（是否 causal multi-step）、逐组件覆盖率分布、Winkler、宽度、S+ 切片、种子数；区间质量不只看宽度（BAY 上更窄的基线 Winkler 更差）。
++5. 边界：BaCR 的分解是经验/路径wise，不是任意分布漂移下的无条件保证；分位网格有限，极端漂移可能超出有界修正；超参 P/B/λ/κ 需按数据验证；基础模型与分位估计质量仍是前提。
++
++## 四、边界与反模式
++
++- 反模式：把全局覆盖 90% 当成每个组件都 90%；把 ACI/全局重校准直接搬到异构多变量；只看宽度不看 Winkler；只调 η 不看饱和/网格上限；用官方 AIR 最小复现的结果冒充四数据集全表；把 `sat` 当概率或因果量（它是边界使用的可观测统计量）。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1667_sources/`）：
++  - PDI_abs（43,221 B，`642ee8a711b6`）https://arxiv.org/abs/2612.38617v1 ；PDI_html（1,981,790 B，`c01b2909c70d`）https://arxiv.org/html/2612.38617v1 ；PDI_pdf（850,512 B，`7a70dc7aa620`）https://arxiv.org/pdf/2612.38617v1 。作者：Songlin Du, Zhijian Zhou, Xinyu Su, Ling Luo, Uwe Aickelin；ICLR 2027，2026-12-23 提交。
++  - 官方仓：`sdu1998/BaCR`（README+`BaCR/README.md` 均实拉 200）；最小复现 AIR/Transformer/seed0，`bacr/bacr.py` 给出模块/公式映射。
++  - 邻近仓（均 200）：`IRMVLab/SCALE`（ICML 2026，图结构时间序列共形+非可交换性）；`Rose-STL-Lab/CPTC`（变化点+共形/加权共形预测）；`ml-jku/HopCPT`（论文主基线，master 分支 README 200）；`superlinear-ai/conformal-tights`（共形回归工具库）。
++- 判重：`2612.38617` / `Boundary-aware Conformal Recalibration` / `component-wise coverage error` / `component-wise trackers` / `unified recalibrator` 全库 0 命中（`BACR` 另有 2604.19780 旧条目，仅缩写撞名，与本篇无关，正文用全称或 `BaCR 2612.38617` 区分）；提升层：工作流/可复用 Skill/工具；触发词：BaCR、Boundary-aware Conformal Recalibration、component-wise coverage、conformal recalibration、multivariate time series、heterogeneous distribution shift、causal multi-step feedback、saturation signal、Winkler、S+ slice。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index cbe4d55..10d42c4 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.32.0
++version: 2.33.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -9,10 +9,8 @@ modules: TI,EI
+ # TI · 因果推理与批判性思考（Critical Reasoning）
+ > 本技能是 Personal AI OS 13 模块中 **TI（思考智能）** 的载体之一（与 `agent/ai-input-enhancement` / `grill-me` / `prompt-library-40` 同属 TI：输入增强 / 对抗性质询 / 提示词库 / 本技能=因果与反事实）。
+ > 方法论实拉（2026-11-07 实拉）：youonai.ai（do-operator / do-calculus）、probsee.com（Causal AI / SCM / DAG）、army.mil（Pearl 因果阶梯）、view.inews.qq.com（中文因果阶梯解读）。
+-
+ ## 一、为什么 TI 需要因果层
+ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到的是 `P(y|x)`（看见 X 推测 Y），而非 `do(x)`（强制 X 后的效应）。部署去决策时，它用"观测装备"回答"干预问题"，常"自信且灾难性地"答错。Pearl 定位：缺 do-operator 的系统身处"两个不同世界"——被展示的世界与被要求行动的世界。
+-
+ ## 二、Pearl 因果阶梯
+ | 层级 | 名称 | 问题 | AI 现状 |
+ |---|---|---|---|
+@@ -21,18 +19,15 @@ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到
+ | 3 | 反事实 Counterfactual | "若当初 X 不同，Y 会怎样？" | 最弱，需机制假设 |
+ 
+ 层级严格递进：仅靠增加低层数据量无法获得高层推理能力。
+-
+ ## 三、do-operator 与 do-calculus
+ - **do(X=x)**：切断所有指向 X 的箭头，强制 X=x，模拟外部干预。
+ - **P(y|do(x)) ≠ P(y|x)**：前者是干预分布（去掉混杂），后者是观测条件（含混杂）。
+ - **do-calculus 三规则**判定：给定因果图与假设，"干预效应能否从观测数据识别"。可识别则无需做实验；不可识别则再多观测数据也无用——这是信息逻辑的边界，非技术局限。
+-
+ ## 四、结构因果模型（SCM / DAG）
+ - 有向无环图（DAG）表达变量因果结构；函数 `Y = f_Y(父节点, 噪声)`。
+ - **后门调整（back-door）**：阻断混杂路径估计因果效应。
+ - **前门调整（front-door）**：当混杂不可观测但存在中介时，经中介估计。
+ - 局限：依赖"正确因果图"，而图本身是易错的人类判断——但 do-calculus 逼你把假设摆上台面供批评，正是对大模型不可检假设的纠正。
+-
+ ## 五、在 Agent 工作流中的用法
+ 1. **方案评审**：问"这是相关还是因果？"——某改动"伴随"指标改善 ≠ "导致"改善；先找混杂（同期还有别的变化吗）。
+ 2. **反事实推演**：决策前跑"若当初选 B 而非 A，预期差多少"，用 DAG 标注可观测/不可观测。
+@@ -498,3 +493,8 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：6 基准×2 骨干×3 种子：GPT-5-mini GSM8K 96.56 / MATH 88.89 / ARC-C 98.55 / MMLU-P 79.78 / GPQA 74.78；DeepSeek 96.56 / 83.89 / 96.64 / 80.67 / 61.24；CSQA 不占优（88.11 vs MAD-ASD 89.22、iMAD 92.89）；答案转变上 GPT-5-mini GPQA 5.80% 错→对、0% 对→错，DeepSeek GPQA +3.34pp（3.57 vs .23）。
+ - 独点3：判据＝仅限短可验证答案；先写字段 schema 与三类角色→构造冲突图→用验证集选 τ（GPQA τ=3 准确率 75.22、τ=2 74.55、τ=1 68.53；边数 2.44→6.85 而错→对与对→错同时升高）→按冲突边路由验证；同验证预算下 ECG 优于平铺冲突/全轨迹/全兼容边（GPT-5-mini MATH 88.67 vs 88.00/86.67/86.33，GPQA 75.22 vs 74.33/70.76/68.97）；置信度只是序数路由不是概率；开放生成/句级定位/图路径传播/成本非统一更低是边界。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.41017v1 ；https://arxiv.org/html/2612.41017v1 ；https://arxiv.org/pdf/2612.41017v1 ；https://github.com/asfhkgrfgd/GCL-MAD ｜ 判重双键 `GCL-MAD` / `2612.41017` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：GCL-MAD、Epistemic Conflict Graph、epistemic component、认知冲突图、多智能体辩论、局部验证、conflict edge、adjudicator、靶向验证。
++## r1667B · Reversal Blocking：交换两步操作顺序就崩，E/A/T 给出 CoT 两层结构下界（TI · 2026-12-28 实拉，9 论文端点 + 18 arXiv 查询 + 20 GitHub 搜索 + 24 仓页/README；全文 `references/r1667B_ReversalBlocking反转阻断与CoT下界.md`）
++- 独点1：同一数值轨迹 `4→17→0` 只交换 Lookup→Add 与 Add→Lookup 顺序，无 CoT 准确率从 76.5%→16.0%（loop `varloop` p=10）、82.0%→14.5%（27B Qwen3.8-27B），200 条匹配轨迹/顺序；31 个 Transformer/13 家族全中招，21 个模型（10 家族，4B–1T/250×）卡同一组算术操作；looped 单次前向能串 6 次查表，但算术必须供键时第 2 步就崩。
++- 独点2：机制=中间值要同时“够早到达+可重入表示”：非 looped 精确算术多在最后 1/4 层；varloop 算术在 post-loop Coda MoE 专家（L19-E19 消融进位加法 −34 pp、查表不动）；单步 2D 查表 100% 但多跳近机会。E/A/T 边界：E 类可重入子集可静默（调后 varloop 0-thought 1→5 pass 31/96→83/96）；A 类必须写结果（把 6 个 thinking token 从 A 结果改到前一步 E 结果：24/24→9/24=37.5%）；T 类必须显式展开过程（5-pass varloop 15/15 held-out T 展示 working；Coda 写回只救 A 不救 T：floordiv_2 15→79、add_2d_carry 12→63 vs mod_add_2d_m7 12→14、mul_mod_m23 20→18）。
++- 独点3：判据＝用同轨迹换序测 Reversal Blocking；按 E/A/T 给 CoT 设最小可见槽位（E 可省、A 结果必须留页、T 保留 scratchpad），查“没写但做对”是否偷写进后文/训练习惯（0.005% tail-only LoRA 可剥 E 习惯但不剥未内化 A/T）；测 looped 模型的 2D 查表/多跳键值/单专家消融/层间写回，静默深度随 pass 增长则不能拿“模型没写”当安全证据；边界=合成/受控任务为主、非形式化证明、T 步直接删 scratchpad 留未来、自然语言多跳仅初步。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.38583v1；https://arxiv.org/html/2612.38583v1；https://arxiv.org/pdf/2612.38583v1；https://github.com/smart-pigsy/reversal-blocking-cot ｜ 邻近：https://github.com/ASTRAL-Group/MonitorBench；https://github.com/Mrkkew/Awesome-Loop-Transformers；https://github.com/yingfan-bot/lotus ｜ 判重双键 `2612.38583`/`Reversal Blocking` 全库 0；提升层：工作流/可复用 Skill；触发词：Reversal Blocking、反转阻断、CoT monitorability、chain-of-thought、E/A/T boundary、state-visibility floor、process-visibility floor、looped transformer、silent composition、re-entrant representation、scratchpad。
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index d270f0b..39ac002 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -172,3 +172,4 @@
+ - 来源标注（2026-12-27）：https://arxiv.org/abs/2610.03519v2 ；https://arxiv.org/html/2610.03519v2 ；https://github.com/ArmanBehnam/certid ｜ 判重双键 `CertID` / `2610.03519` 全库 0；提升层：可复用 Skill + 工作流 + 工具；触发词：CertID、causal identification、soundness、false-claim rate、verdict-only、warrant、ID algorithm、structural leakage、minimal repair。
+ 
+ ## r1663B · GCL-MAD：把辩论从完整轨迹改为认知组件冲突图，只验证高置信冲突边（正文见 `references/r1663B_GCLMAD认知冲突图定位.md`；零丢失，保留路由不掉链）
++## r1667B · Reversal Blocking：交换两步操作顺序就崩，E/A/T 给出 CoT 两层结构下界（正文见 `references/r1667B_ReversalBlocking反转阻断与CoT下界.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ti-critical-reasoning/references/r1667B_ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216CoT\344\270\213\347\225\214.md" "b/meta/ti-critical-reasoning/references/r1667B_ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216CoT\344\270\213\347\225\214.md"
+new file mode 100644
+index 0000000..fc42865
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1667B_ReversalBlocking\345\217\215\350\275\254\351\230\273\346\226\255\344\270\216CoT\344\270\213\347\225\214.md"
+@@ -0,0 +1,42 @@
++# r1667B · Reversal Blocking：哪一步必须留在 Transformer 的 Chain of Thought 里（TI · 2026-12-28 实拉）
++
++> 定位：研究无 CoT 的直接回答何时失效，以及哪些中间结果必须写出来才能可靠继续推理。核心现象是**同一数值轨迹上只交换两步操作顺序（查表 vs 模加）就导致准确率崩塌**；由此把 CoT 可监控性拆成状态可见性与过程可见性两层经验下界。
++> 相邻分工：`r731A` 管 CoT 忠实度（插入提示→答案变化→CoT 是否承认）与奖励黑客；`r1658B` 管因果识别 soundness；本条专管 **Transformer 内部串行组合的深度/可重入约束及其对“必须写 CoT”的结构性要求**。
++
++## 一、机制（PDF §2–§6）
++
++- **Reversal Blocking 现象**：程序 `4 → 17 → 0` 有两条路径：先查表把 4 映射到 17，再加 6 mod 23 得 0；或先加 13 mod 23 得 17，再查表得 0。起点、中间值、终点完全相同，只交换操作顺序。无 CoT 时 looped `varloop`(p=10) 从 **76.5%** 掉到 **16.0%**（−60.5 pp），27B 非 looped `Qwen3.8-27B` 从 **82.0%** 掉到 **14.5%**（−67.5 pp），200 条匹配轨迹/顺序，机会率 12.5%。
++- **跨模型普遍性**：31 个 Transformer、13 个家族（4B 开源到闭源前沿，4 个 looped、4B–2.4T/250× 参数跨度）全部至少在一个操作上出现 Reversal Blocking；21 个模型（10 家族）卡在同一组初等算术操作上。不是单个模型/单个模板的怪癖；looped 能单次前向静默串联 6 次查表也不免疫，当算术结果要作为后续查表键时仍在第 2 步崩溃。
++- **白盒机制（§3–§4）**：内部静默串行组合需要两个条件——中间值**足够早到达**、且**表示可被下游/下一 pass 重入消费**。非 looped 模型中大多数精确算术只在最后 1/4 层出现，给后续步骤留下的深度不足；looped `varloop` 的精确加法物理上位于 post-loop Coda 的 MoE 专家（单专家 `L19-E19` 消融使进位加法掉 34 pp、查表不动），Core 多转几圈也无路把结果送回。另有“可算但不可重入”：单步 2D 查表可达 100%，但多跳链到第 3 跳接近机会率，因输出格式不被下一 pass 读取（`fsm_2d`）。
++- **构造性恢复（§5）**：把 Coda 的算术结果在 Core pass 之间写回（或在 132 层内插入编译好的局部算术写回模块）可在**零中间 token** 下恢复下游查表链：Coda feedback 对 A 类任务大幅提升（如 `floordiv_2` 15→79、`add_2d_carry` 12→63、`mod_add_m23` 15→38），但对 T 类任务近乎无效（`mod_add_2d_m7` 12→14、`mul_mod_m23` 20→18）；这说明 A 类只是“太晚”，T 类单次前向本身就算不出。
++- **E/A/T 三类与两层结构下界（§6）**：
++  - **E 类**：可跨 pass 重入的早期结果（如 1D 查表/索引）。其部分子集可以静默消失：调过的 `varloop` 在 0 个 reasoning token 下，1→5 pass 从 **31/96 提升到 83/96**（8 pass 76/96、10 pass 78/96）；但非可重入的 E 类（如 `fsm_2d`）不能静默串联。
++  - **A 类**：单次前向能算出但完成太晚（Coda/最后层），不足以喂给下游。**E/A 边界=最小状态可见性下界**：把非末位 A 的结果从 CoT 槽位移走、只留下前一步 E 结果（同样 6 个 thinking token、数值都对），4-pass E→A→E 链准确率从 **24/24（100%）跌到 9/24（37.5%）**；移除槽位后模型还会把缺失值偷偷写进后续 T 步的 scratchpad（24 题中首行 s2 尝试全 24 次，值对 18–22 次）。
++  - **A 类还不能只写结果让人看懂过程**：**A/T 边界=更强过程可见性下界**（证据为单步失败 + 未见过 T 上自发写全过程；直接移除 T 步 scratchpad 留作未来工作）：5-pass `varloop` 在 15/15 无下游候选捷径的 held-out T 题展示完整 working；T 类需多步自回归 scratchpad 协同才能算对。
++- **训练习惯 vs 结构下界（§6.2）**：未经轻量尾层 LoRA 时模型通常写得多于下界；0.005% tail-only LoRA 后，能静默的 E 步子集消失且准确率损失很小，但未内化的 A/T 步仍被迫写出（甚至往后续 scratchpad 里“偷塞”缺失值）。所以“模型现在写了”不等于“训练习惯可以依赖”；结构下界是准确率约束下的硬边界。
++
++## 二、主结果与证据
++
++- 31/31 模型、13 家族、4B 到前沿闭源；4 个 looped；21/31 卡同一组基础算术；4 条链路的 no-CoT 直接回答从 100% 掉到 4%（GPT-6 Astra 4 parity·a×b mod 733）等（Fig.1a）。
++- 200 条匹配轨迹×2 顺序：varloop 76.5 vs 16.0、Qwen3.8-27B 82.0 vs 14.5；varloop 十 pass 时单步查表可 100%，但两跳/多跳需算术供键即崩。
++- Coda feedback / 编译写回（100 题/任务，7 选 1，机会 14.3%）：`floordiv_2` base 15→feedback 79（L17 对照 12，oracle 92）；`add_2d_carry` 12→63（oracle 81）；`mod_add_m23` 15→38（oracle 76）；T 类 `mod_add_2d_m7` 12→14、`mul_mod_m23` 20→18，写回无效；编译模块 132 层内 `add_2d_carry` 12→66、`mod_add_m23` 11→72、`mul_mod_m23` 21→70。
++- 监控边界：0-token 静默检索 `varloop` p=1→5 31/96→83/96；槽位交换 24/24→9/24（100%→37.5%）；未见 T 步 15/15 展示 working；45 页附录、15 张图与 12 个 bundled `.pt` 权重见官方仓。
++- 官方仓（`smart-pigsy/reversal-blocking-cot`，Apache 2.0）：45 页 `paper.pdf`、`REPRODUCE.md` 全量复现命令、`core/` 算子与探针、`experiments/01-04`、15 张图离线渲染器、`data/audit` 项级证据、12 个 `.pt`（3 tail LoRA + 9 compiled write-back）；CPU 可重建图/跑审计/校验权重，GPU/API 全量命令见 REPRODUCE。
++
++## 三、判据与工作流（可复用）
++
++1. 评估“模型能不能不写 CoT 也想”时，用**同一数值轨迹换操作顺序**做对照（Lookup→Add vs Add→Lookup），不要只比较有无 CoT 的异构题面；若顺序交换造成崩塌，说明该步受 Reversal Blocking，属于必须显式写出的候选。
++2. 将中间步骤按 E/A/T 记账：E=可重入早期结果（可尝试静默）；A=算得出但太晚/只够读出（**至少要写结果值**）；T=单步前向不可靠（**必须写过程和中间量**）。给监控器/提示词设“最小可见槽位”：A 结果必须留在页面，T 步保留 scratchpad，E 可省。
++3. 判断“模型没写但做对了”是不是隐藏推理：先查该 step 是否 E 且可重入；若是 A/T 且准确率保持，检查是否被后文 scratchpad 偷写/训练习惯覆盖；做尾部 LoRA 或提示“最小 trace”后再测零 token / 少 token 表现。
++4. 对 looped/深度复用架构做强制压力测试：单步可算 ≠ 多跳可组合；测 2D 查表、多跳键值链、单专家消融、层间写回；若静默串行深度随测试 pass 增长且无固定架构上限，CoT 监控要按“可能被隐藏”处理，不能当作排除不良行为的证据。
++5. 报告规格：模型/家族/参数量/pass 数、操作与模数、匹配轨迹数、机会率、A/E/T 分类证据、是否 tail-LoRA、是否有锁槽因果干预、是否跨语言/自然语言任务、是否有第三方复现。
++
++## 四、边界与反模式
++
++- 边界：这是经验性结构下界（非形式化渐近证明）；主要用合成/受控算术与查表程序，自然语言多跳仅作初步延伸；T 类直接删 scratchpad 干预留作未来工作；E 类仅“可重入子集”能消失，不能把所有 E 都当可省略；结构下界是否会随未来 looped 架构内化而继续下移未定；LoRA/训练习惯会改变模型实际写多少，但不证明下界消失。
++- 反模式：把“模型答对且没写步骤”一律当作可监控/无隐藏计算；用静态层探针断言“哪层会算”而不做因果交换/锁槽；把单步准确率 100% 当作可多跳组合；把普通 2 位加法结论外推到所有自然语言推理；拿一个模型的 pass 数当所有 looped 模型的固定上限。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1667_sources/`）：
++  - TI_abs（43,736 B，`6eaa927b4488`）https://arxiv.org/abs/2612.38583v1 ；TI_html（944,865 B，`b02feadf3ef3`）https://arxiv.org/html/2612.38583v1 ；TI_pdf（1,051,393 B，`b30dba44420b`）https://arxiv.org/pdf/2612.38583v1 。作者：Boxuan Jiang, Lingyu Li, Yingyuan Pu, Yang Yao, Yan Teng, Xia Hu（上海人工智能实验室）；2026-12-23 提交。
++  - 官方仓 `smart-pigsy/reversal-blocking-cot`（页面+README 均 200；含 12 个 bundled 权重与离线审计）。
++  - 邻近仓（均 200）：`ASTRAL-Group/MonitorBench`（CoT 可监控性 benchmark，直接测 trace 何时帮/不帮监控）；`Mrkkew/Awesome-Loop-Transformers`（looped/递归 Transformer 列表）；`yingfan-bot/lotus`（latent reasoning/loop Transformer 邻近方向）。
++- 判重：`2612.38583` / `Reversal Blocking` / `reversal-blocking-cot` / `E/A/T boundary` / `two nested structural lower bounds` 全库 0 命中；`CoT monitorability` 仅旧 r731A 作为一般背景出现，本条新增其**操作顺序与结构下界机制**，非重复。提升层：工作流/可复用 Skill；触发词：Reversal Blocking、反转阻断、CoT monitorability、chain-of-thought、E/A/T boundary、state-visibility floor、process-visibility floor、looped transformer、silent composition、re-entrant representation、scratchpad。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 9a5dbb1..fb83f9b 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,11 +15,11 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.32.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.33.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.63.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.64.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+@@ -170,7 +170,7 @@
+ 
+ ### PDI 预测｜预测预警（1 个主模块技能）
+ 
+-- `meta/pdi-forecasting` · 1.85.0 · 标签 PDI,TI,DI
++- `meta/pdi-forecasting` · 1.86.0 · 标签 PDI,TI,DI
+ 
+ ## 二、次模块索引（`modules:` 含该模块的技能，含主模块在本模块者）
+ 
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index d7f1006..d3dda1e 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -226,3 +226,6 @@
+ - ｜2026-12-28｜meta/di-decision-tradeoff v1.63.0（r1663C）｜动态 VOI 阈值：歧义率 p、虚警 f/漏检 n、收益 G=ψ1−ψ0、成本 c(a)=c0θφ(a)+σ、厌烦 a_{t+1}=r(a_t+ξ_t)；Bellman 最优问 iff m_s=p_sG > τ_s(a)=c(a)+q_sλ(a)，λ(a)=β[W(u(a))−W(d(a))]≥0 是未来厌烦价；静态规则只看 m_s>c(a)，仅当路径不进 c(a)<m_s<τ_s(a) 带时最优；问题预算仅无厌烦时等于常数价格｜证据：arXiv:2612.26901v1 §3–4 Prop1–3；落 references/r1663C_澄清提问动态厌烦与锁定.md
+ - ｜2026-12-28｜meta/di-decision-tradeoff v1.63.0（r1663C）｜13,500 场景×4 变体：静态规则 71.3% 最优（0.01%内）、11.9% 差>5%、p90 6.4%；r=.5 时差>5% 仅 .4%、r=.98 升至 21.0%；最大 38.5%（r=.98/c0θ=.0025/ClarifyGPT）；ask-on-flag 54.9% 差>5%；限流数所有提问 median 57.8%差、>5%占 89%，只数无用提问较好但无通用 (B,L)｜证据：同文 §6.2–6.4、Tables1–6；落 §二
+ - ｜2026-12-28｜meta/di-decision-tradeoff v1.63.0（r1663C）｜判据＝算 m_s、c(a)、离线 λ(a)；静态够用就保留，否则阈值加 q_sλ(a)；学 θ 防 lock-out（先验 .90 押 θ=16→BA 1000 轮不问、3000 轮 regret 174/152/98→PS 2.9/4.5/29.7）；被动观测 η=.2→1.4/1.8/7.9（首问 16/34/171）；单策略最差类型 median 高 52%→报最差类型/PS；厌烦动态无人类数据，数值是假设网格｜证据：同文 §5、§6.5–6.6、Prop5–7；落 §三–五
++- ｜2026-12-28｜meta/di-decision-tradeoff v1.64.0（r1667C）｜EDAR 面向延迟/不完整观测的预算受限告警：场景平衡尾频率 `T_m,γ` + 稀有度 `R_m=−log10 T`、锚点优先 `U_c=max(R_A,R_B−c,R_C−c)`（c=log10 2，互补视图尾频需<锚点半数）、联合尾校准 `S_c`、验证约束 `max_v FA/h≤b` 且 pooled precision≥0.85，比 `mean_v recall−0.25·SD_v(recall)` 选几何/冷却/阈值；释放消耗证据并进冷却｜证据：https://arxiv.org/abs/2612.40569v1 §4–5；落 §r1667C 独点1
++- ｜2026-12-28｜meta/di-decision-tradeoff v1.64.0（r1667C）｜DCA 对齐 episode/stage 信用集：`G=Q∩J_F`（已转化）、`M=Q\J_F`（未转化）、`L=J_A\J_F`（锚点回退）、`X=J_F\U`（仅融合）；`ΔJ=|G|+|X|−|L|`、`η=|G|/|Q|`、`ρ=|J_A∩J_F|/|J_A|`、`κ=min(|Q|,q_A)/q_A`。AIT-ADS 8 场景 24 开发+48 新种子复制 fold、330 mapped-stage：b=1.0 A 220 vs fusion 221/330，precision 90.34%→87.97%，FA/h .07893→.10222；并集仅 222（Q=2），G=M=1/L=X=0、η=50%/ρ=100%，h*=264、q_A=44、κ=2/44=4.55%；试点优势未复制｜证据：§5–6 表3/5；落 §r1667C 独点2
++- ｜2026-12-28｜meta/di-decision-tradeoff v1.64.0（r1667C）｜判据=分数融合先按 stage 对齐做 DCA，Q 小/κ 低就找新证据或新视图，别只调阈值/预算；同时报 ΔF/ΔJ 与 ΔF/Δλ；验证匹配 recall/rate 48/48、precision 46/48 但测试仍不等价；b=1.0 bounded review 仍 221 无净增益（precision 88.07%、FA/h .10205；固定等待 212/87.47%/.04190），只审已释放队列不增 stage；DCA 是离线审计非在线策略/非可实现上界，AIT-ADS 是归档结果验证（148 哈希/9 CSV/3 图）非独立泛化｜证据：§5–7 + edar-ai-verification/README；落 §r1667C 独点3
+diff --git a/module-memory/PDI/MEMORY.md b/module-memory/PDI/MEMORY.md
+index f211bfa..918ee78 100644
+--- a/module-memory/PDI/MEMORY.md
++++ b/module-memory/PDI/MEMORY.md
+@@ -312,3 +312,6 @@
+ - ｜2026-12-28｜meta/pdi-forecasting v1.85.0（r1663A）｜newsvendor 固定读数价格：临界比 τ*=c_u/(c_u+c_o)，固定标签读中位数、自适应读 Q(τ*)；超额成本=(c_u+c_o)·D(τ*,r0)，D 是 G(τ)=∫₀^τQ(u)du 的 Bregman 散度；高斯价格比 τ*=.75/.833/.909 为 1.26/1.60/2.44×；部署前可在校准预测上算 Price(τ0)=∫_{τ0}^{τ*}(Q(u)−Q(τ0))du；平均 ECE 不是决策消费者摘要，标签覆盖距 τ* 与成本 Spearman ρ=.83–.98｜证据：arXiv:2612.22554v1 式(1)–(3)、§6.4；落 references/r1663A_预测决策规则错配PreferenceAlignment.md
+ - ｜2026-12-28｜meta/pdi-forecasting v1.85.0（r1663A）｜5 数据集×5 种子：固定中位数成本高 43% Energy/51% Electricity/41% ETTh2/7% Retail；消费者侧 τ*-pinball/blend/ACI 找回 96–110%（ETTh2 的 blend 失败）；多分位 fine-tune 仅 34–46% 因中位数头权 0.2–1.2%，median-targeted 找回 96–102%；DPO 只是刹车（均值权 .89–1.05）；价格占成本≥10% 时验证/实测 0.73–1.28×；漂移 ETTh1 用生产者侧 ACI；缺货 L≥3 时 τ* 失效｜证据：同文 Table1/5/6/7、§6.5–6.7；落 §三
+ - ｜2026-12-28｜meta/pdi-forecasting v1.85.0（r1663A）｜判据＝先分“能查任意分位”vs“只能读固定标签”→算 Price(τ0) 是否占成本≥10%→自适应校准分位查 τ*；固定标签则发布/训练 τ* 分位或漂移下 ACI；多消费者用汇总临界比 ∑c_u/∑(c_u+c_o)；发布 label→coverage 映射；反模式=用平均 ECE 放行、给固定消费者训多分位却不改其标签、成本未知硬对齐、缺货 L≥3 仍报 τ*；触发词=决策规则错配、fixed readout、critical ratio、newsvendor、Bregman divergence、decision rule matters、label-to-coverage、ACI｜证据：同文 Table8；落 §四–五
++- ｜2026-12-28｜meta/pdi-forecasting v1.86.0（r1667A）｜BaCR 在冻结分位模型外叠加组件级跟踪器+统一重校准器：每组件/预测步维护端点状态 δ_lo/δ_hi（有效水平 τ=α/2+δ 等，夹在有限分位网格 qmin/qmax）；每周期饱和 `sat_j,k=avg_t max((-δ_lo)_+/(τ_lo−qmin),(δ_hi)_+/(qmax−τ_hi))` 报告外边界使用，重校准器以中位数为中心做 `Q̃=m̂+s_j(Q̂−m̂)+b_j`、目标 `pinball/mad_j+λ(log s_j−κ sat)^2`，更新后重置并回放该周期；Theorem 1 精确分解 `Cov−(1−α)=−G−(1−α/2)π̄_wid+(α/2)π̄_nar`｜证据：https://arxiv.org/abs/2612.38617v1 §3–4；落 §r1667A 独点1
++- ｜2026-12-28｜meta/pdi-forecasting v1.86.0（r1667A）｜AIR/LA/BAY/SD 因果多步反馈 BaCR 全组件覆盖误差 +0.2~+0.4 pp、Winkler 最低；LQT Winkler 仍高 13–32%；S+ 切片除 BAY −1.2 pp（5/32 组件超出有界修正）外均达标；去跟踪器/去重校准器/λ=0/κ=0 欠覆盖 1.3–3.6 pp；λ/κ 对比增益 1.6–2.5/1.9–3.3 pp（S+ 0.9–2.2/2.7–4.2 pp）；官方仓 sdu1998/BaCR 仅 AIR/Transformer/seed0 最小复现（10 种子均值 90.3±0.2/Winkler 91.4±0.8/宽 62.7±0.5）｜证据：§6 表2/图2 + BaCR/README；落 §r1667A 独点2
++- ｜2026-12-28｜meta/pdi-forecasting v1.86.0（r1667A）｜判据=多变量区间按组件报覆盖+S+ 高漂移切片+Winkler+宽度；同时记 δ 与 sat，sat 长期近 1 应扩网格/做值空间扩张而非只加 η；mad_j 必须校准集留出并冻结，`(s,b)` 每周期一次后回放；上线前跑四消融；边界=经验路径分解非任意漂移保证、极端漂移可超有界修正、官方仓非四数据集十种子全表｜证据：§3–4/§6/§9；落 §r1667A 独点3
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index 97aadab..2dab2f6 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -186,3 +186,6 @@
+ - ｜2026-12-28｜meta/ti-critical-reasoning v2.32.0（r1663B）｜GCL-MAD 协议：Solver/Skeptical/Edge-case 只交结构化字段→每个字段归一为类型化认知节点 v=(type,content)∈{answer,reasoning-step,assumption,uncertainty,boundary-condition}→图构建器写冲突边 e=(v_i,v_j,r,m,w) 并只留 w≥τ（默认3）→verifier 只看边端点+原答→adjudicator 默认保原答、证据更强才改（非多数票）｜证据：arXiv:2612.41017v1 §2.1–2.2、算法1；官方仓 asfhkgrfgd/GCL-MAD；落 references/r1663B_GCLMAD认知冲突图定位.md
+ - ｜2026-12-28｜meta/ti-critical-reasoning v2.32.0（r1663B）｜6 基准×2 骨干×3 种子：GPT-5-mini GSM8K 96.56/MATH 88.89/ARC-C 98.55/MMLU-P 79.78/GPQA 74.78；DeepSeek 96.56/83.89/96.64/80.67/61.24；CSQA 88.11 不占优；转变 GPT-5-mini GPQA 5.80% 错→对、0% 对→错，DeepSeek GPQA +3.34pp；同验证预算 ECG 优于平铺/全轨迹/全边（MATH 88.67 vs 88.00/86.67/86.33；GPQA 75.22 vs 74.33/70.76/68.97）；GPQA 阈值 τ=3/2/1 准确率 75.22/74.55/68.53、边数 2.44/4.10/6.85｜证据：同文 Tables1–5；落 §二–三
+ - ｜2026-12-28｜meta/ti-critical-reasoning v2.32.0（r1663B）｜判据＝仅短可验证答案；固定字段 schema→类型兼容候选→高置信冲突边→验证集选 τ→只验证边端点→默认保留原答；必报错→对/对→错/净变化、裁判介入率、边数/题与 token 成本；置信度是序数不是概率；开放生成/句级定位/图路径传播/成本非统一更低是边界；反模式=多数投票、全轨迹重读、τ=1 全验证、把辩论增益全归给“多问一次”｜证据：同文 §5、Table4/5、Limitations；落 §四–五
++- ｜2026-12-28｜meta/ti-critical-reasoning v2.33.0（r1667B）｜Reversal Blocking：同一数值轨迹 4→17→0 只交换 Lookup→Add 与 Add→Lookup 顺序，无 CoT 准确率 76.5%→16.0%（looped varloop p=10）、82.0%→14.5%（Qwen3.8-27B），200 条匹配轨迹/顺序；31 个 Transformer/13 家族全中招，21 模型（10 家族，4B–1T/250×）卡同一组算术；looped 单次前向串 6 次查表仍不免疫｜证据：https://arxiv.org/abs/2612.38583v1 §2；落 §r1667B 独点1
++- ｜2026-12-28｜meta/ti-critical-reasoning v2.33.0（r1667B）｜机制=中间值需够早到达+可重入表示：非 looped 精确算术多在最后 1/4 层；varloop 加法在 post-loop Coda MoE 专家（L19-E19 消融进位加法 −34 pp、查表不动）；Coda 写回救 A 不救 T（floordiv_2 15→79、add_2d_carry 12→63 vs mod_add_2d_m7 12→14、mul_mod_m23 20→18）；E/A/T 边界：E 可重入子集可静默（0-thought 1→5 pass 31/96→83/96），A 必须写结果（槽位从 A 移到前一步 E：24/24→9/24=37.5%），T 必须显式展开（5-pass varloop 15/15 held-out T 展示 working）｜证据：§3–6；落 §r1667B 独点2
++- ｜2026-12-28｜meta/ti-critical-reasoning v2.33.0（r1667B）｜判据=同轨迹换序测 Reversal Blocking；按 E/A/T 给 CoT 设最小可见槽位（E 可省、A 结果必须留页、T 留 scratchpad）；查“没写但做对”是否偷写进后文/训练习惯（0.005% tail-only LoRA 可剥 E 习惯但不剥未内化 A/T）；测 looped 2D 查表/多跳键值/单专家消融/层间写回；边界=合成受控任务为主、非形式化证明、T 步直接删 scratchpad 留未来、自然语言多跳仅初步｜证据：§5–6/官方仓 README；落 §r1667B 独点3
+-- 
+2.34.1

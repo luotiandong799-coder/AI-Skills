@@ -1,0 +1,185 @@
+From 3cd158e67191991295c2a7efe23ec5b869ad3015 Mon Sep 17 00:00:00 2001
+From: luotiandong799-coder <luotiandong799@gmail.com>
+Date: Sun, 27 Dec 2026 12:03:57 +0800
+Subject: [PATCH 14/46] =?UTF-8?q?revert(r1632):=20=E6=8C=89=E7=94=A8?=
+ =?UTF-8?q?=E6=88=B7=E8=A6=81=E6=B1=82=E6=92=A4=E9=94=80=20r1632=20?=
+ =?UTF-8?q?=E5=AD=A6=E4=B9=A0=E8=BD=AE=E5=85=A8=E9=83=A8=E8=90=BD=E7=9B=98?=
+ =?UTF-8?q?=EF=BC=88=E6=92=A4=E9=94=80=2044f792219=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../2026-12_p5.md"                            |   8 --
+ ...32\345\205\255\346\256\265\345\274\217.md" | 122 ------------------
+ module-memory/KI/MEMORY.md                    |   2 -
+ module-memory/VI/MEMORY.md                    |   1 -
+ 4 files changed, 133 deletions(-)
+ delete mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_r1632_awesome-remote-job\344\270\216ai-money-maker-handbook_\346\255\273\351\223\276\345\267\241\346\243\200\344\270\216\346\224\266\345\275\225\345\210\244\346\215\256\344\270\216\345\211\257\344\270\232\345\205\255\346\256\265\345\274\217.md"
+
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index a80cdab..8adf436 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -88,11 +88,3 @@
+ - 判非：34 章书 / prompt→skill→agent→bot→team 阶梯 / CC0+MIT 双许可 / MCP 与 Claude Code 插件接线 / Builder 槽位 / 用户旧数字 → 不列独点、不装工具。
+ - 落盘：`module-memory/{TI,VI,KI}/MEMORY.md` + D 盘真身各 1 条（双副本 MD5 同验；顺手把 KI 的 D 盘旧副本同步成 repo `e11b668c5` 版）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1631_prompts.chat全球最大提示词库_占位符归一与本地质量体检与相似度去重.md`。
+ 
+-## 2026-12-27 r1632 GitHub 双仓库 awesome-remote-job + ai-money-maker-handbook 学习轮：死链巡检 / 收录判据 / 副业六段式（豆包）
+-
+-- 题源：用户投喂 GitHub `lukasz-madon/awesome-remote-job`（56,706★ / 5,438 fork / 无许可 / 纯 Markdown / HEAD `d7c1d77384`）＋ `XiaomingX/ai-money-maker-handbook`（14,046★ / 1,251 fork / Apache-2.0 / HEAD `00dd4f3898`）→ 按 `00_DeepLearningAI每日学习规则.md` §十 GitHub 仓库类走完一轮。
+-- 实拉：GitHub API repo + commits + git/trees（11 / 530 条，truncated=false）+ contents 8 文件 + codeload tar.gz 全量（1,002,256 B）→ 442 章统计；README 633 行 / 535 链接全唯一 / 约 517 条条目。
+-- 3 个新真独点：①（VI）awesome_bot 链接巡检配方：默认非 200 或重复即失败 → `--allow-ssl -a 301,302,307,308,429,502,403 -w xbmc/xbmc,swiftui/fruta,shift.infinite.red,skipthedrive.com`（7 码 + 4 白名单，不开 --allow-dupe；死链即删可重加）；②（KI）awesome 清单收录四判据：remote DNA / 描述可 grep 化（写栈+UTC 时区窗）/ ≤100 字符 / ≥6 个月内容；③（KI）副业选题六段骨架（需求验证→MVP→财务测算→北极星/KPI/OKR→避坑→模拟实战，近 49 章 49/49）＋ 五条数字硬约束（CLAUDE.md）。
+-- 实拉纠偏：CLAUDE.md 的 `.prompt/` 目录 404 无历史；CLAUDE.md 章数 425/39 vs 实测 442/70；README 只列 4 章 vs 448 章；缺号 12/13/44/135 + 2 个 -f 文件；r1251A 曾判「数量堆积」→ 本轮改判「可提 1 条模板类独点」。
+-- 落盘：`module-memory/{VI,KI}/MEMORY.md` ＋ D 盘真身 1 / 2 条（VI 双副本 MD5 同；KI D 盘副本原有 1 条旧条目缺失，本轮前既有，未动）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1632_awesome-remote-job与ai-money-maker-handbook_死链巡检与收录判据与副业六段式.md`。
+-
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1632_awesome-remote-job\344\270\216ai-money-maker-handbook_\346\255\273\351\223\276\345\267\241\346\243\200\344\270\216\346\224\266\345\275\225\345\210\244\346\215\256\344\270\216\345\211\257\344\270\232\345\205\255\346\256\265\345\274\217.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1632_awesome-remote-job\344\270\216ai-money-maker-handbook_\346\255\273\351\223\276\345\267\241\346\243\200\344\270\216\346\224\266\345\275\225\345\210\244\346\215\256\344\270\216\345\211\257\344\270\232\345\205\255\346\256\265\345\274\217.md"
+deleted file mode 100644
+index 569b1c1..0000000
+--- "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1632_awesome-remote-job\344\270\216ai-money-maker-handbook_\346\255\273\351\223\276\345\267\241\346\243\200\344\270\216\346\224\266\345\275\225\345\210\244\346\215\256\344\270\216\345\211\257\344\270\232\345\205\255\346\256\265\345\274\217.md"
++++ /dev/null
+@@ -1,122 +0,0 @@
+-# r1632 学习留痕：双仓库 awesome-remote-job（远程工作清单）＋ ai-money-maker-handbook（AI 副业手册）—— 死链巡检配方 / 清单收录判据 / 副业六段式
+-
+-- 时间：2026-12-27（Asia/Shanghai），轮次 **r1632**（用户投喂 GitHub 仓库 · 双仓库合 1 轮）
+-- 题源：GitHub **`lukasz-madon/awesome-remote-job`**（`https://github.com/lukasz-madon/awesome-remote-job`）＋ **`XiaomingX/ai-money-maker-handbook`**（`https://github.com/XiaomingX/ai-money-maker-handbook`）
+-- 用户原话：「1、awesome-remote-job … 2、ai-money-maker-handbook … 学习 然后1给我按规则完了后打开」
+-- 实拉（2026-12-27，GitHub API `api.github.com`）：两 repo 元数据 + commits + `git/trees/<HEAD>?recursive=1`（两仓均 truncated=false）+ contents base64 8 文件 + codeload tar.gz 全量（ai-money-maker-handbook 1,002,256 B，本地 442 章统计）
+-- 批前基线：`HEAD=4ce248f0c`（r1631 的提交），未推送 0，工作区干净；全库最大豆包轮号 r1631 → 本轮续 **r1632**
+-
+-## 一、实拉证据（2026-12-27）
+-
+-### 1) lukasz-madon/awesome-remote-job
+-
+-| 项 | 值 | 核实方式 |
+-|---|---|---:|
+-| 仓库 | `lukasz-madon/awesome-remote-job`，默认分支 master，无语言（纯 Markdown） | repo API |
+-| description | 「A curated list of awesome remote jobs and resources. Inspired by https://github.com/vinta/awesome-python」 | repo API |
+-| stars / forks | **56,706** / 5,438 | repo API |
+-| created / pushed | 2015-01-02 00:31:34Z / 2026-09-21 15:00:51Z | repo API |
+-| 许可 | **无**（API license=null；tree 里无 LICENSE 文件） | repo API + tree |
+-| size / topics | 1,205 KB；topics = awesome, awesome-list, list | repo API |
+-| HEAD | `d7c1d773841358f72212c4c1a123adff6af56c78` — Merge pull request #1095 from marcosp711/patch-1（2026-09-21） | commits API |
+-| 树规模 | **11 条**（不截断）：`.github/PULL_REQUEST_TEMPLATE.md` 290 B `92f75b3a` · `.github/workflows/check.yml` 471 B `77c091c6` · `.gitignore` 24 B · `CONTRIBUTING.md` 2,619 B `5a6394bc` · `README.md` 67,391 B `8c9c6dae` · `README.es.md` 66,901 · `README.fr.md` 68,325 · `README.ja.md` 76,179 · `README.zh.md` 60,830 | git tree API |
+-| README 结构 | 633 行；22 个 H2（其中 19 个内容分区 + Languages/TOC/License）；约 517 条条目：Job boards 74 · Companies with "remote DNA" 232 · Articles & Posts 65 · Tools 51 · Job boards aggregators 15 · Housing 14 · Interviewing 14 · Others 9 · Newsletters 7 · Relocation Incentives 6 · Communities 6 · Books 5 · Podcasts 5 · Law & Finance 5 · Videos 3 · Events 3 · Conferences 2 · Humor 1 · Q&A（Quora / StackExchange 子列表） | README 本地解析（Python） |
+-| 链接体检 | 535 个 http(s) 链接，去重后仍 535（0 重复）；515 行 `1.` 编号 + 2 行 `*` 项；`<!-- MarkdownTOC depth=4 -->`；5 语种 README 互链 | README 本地解析 |
+-
+-### 2) XiaomingX/ai-money-maker-handbook
+-
+-| 项 | 值 | 核实方式 |
+-|---|---|---:|
+-| 仓库 | `XiaomingX/ai-money-maker-handbook`，默认分支 main，language CSS，homepage `https://mp.jobleap4u.com/` | repo API |
+-| description | 「ai副业赚钱大集合，教你如何利用ai做一些副业项目，赚取更多额外收益。…」 | repo API |
+-| stars / forks | **14,046** / 1,251 | repo API |
+-| created / pushed | 2024-11-12 09:39:58Z / 2026-12-27 02:42:02Z | repo API |
+-| 许可 / size / topics | Apache-2.0（LICENSE 11,357 B）· 4,303 KB · awesome, jobleap | repo API |
+-| HEAD | `00dd4f38981bc327f939735f873291f72efa43f1` — 「Update DATA_UPDATE.md with timestamp 2026-12-27 02:42:01」 | commits API |
+-| 树规模 | **530 条 / 526 blobs / 2,505,201 B**（不截断）· `.github/workflows/task.yml` 923 B `9cfddc0d` · `README.md` 9,581 B `b3aed9ee` · `README_en/jp/kr` 6,344/7,916/7,638 · `CLAUDE.md` 4,568 B `ccdab631` · `DATA_UPDATE.md` 38 B `9ad7ed17` · `.gitignore` 3,180 B | git tree API |
+-| 内容一 `程序员的副业赚钱宝典/` | 446 files / 2,332,987 B：**442 章** `ch0001–ch0448`（缺号 **12、13、44、135**；另有 `ch0062-f.md` 11,307 B、`ch0140-f.md` 2,844 B 两个 `-f` 版）+ `LICENSE` + `mystyle.css` 150 B；章均 2,232 字符（min 1,102 / max 7,577） | codeload tar.gz 全量统计 |
+-| 内容二 `创业者早期的烦恼树洞/` | 71 files / 120,669 B：`README.md`（awesome-startup 书单）+ 70 章 `ch0001–ch0070` | 同上 |
+-| 章模板覆盖 | `ch0400–ch0448` 49 章：需求验证 49/49 · 程序员 MVP 模式 48/49 · 财务测算 49/49 · 关键指标 49/49 · 避坑指南 49/49 · `模拟实战：` 每章 1 个具名案例；早期章节模板不稳定（ch0250–ch0299 五段命中均值 0.02） | 同上（正则统计） |
+-| 自动化 | `.github/workflows/task.yml`：`on: schedule: cron "30 23 * * *"`（UTC）→ `echo "Last update time: $timestamp" > DATA_UPDATE.md` → `git diff --cached --quiet` 守卫 → `git push origin main`；commit 史 2026-11-28 起每日 1 条「Update DATA_UPDATE.md…」，实际落地 UTC 时刻散在 02:xx–16:xx（schedule 延迟） | workflow 原文 + commits API |
+-
+-**CLAUDE.md 载的「内容工厂」合同（原文要点）**：
+-- `.prompt/agent.md` = 「Side Hustle Architect」persona（技术创业者 10 年经验、「技术思维→商业思维」、直给+数据驱动+结构化）；`.prompt/skill.md` 五技能 = `generate_business_ledger` / `define_mvp_strategy` / `china_local_traffic_hacking` / `risk_assessment` / `case_study_simulation`。
+-- Content Requirements 五条：① Financial Specificity（¥ 定价/成本/利润率/回本周期、算 CAC/LTV/ROI、个人+团队两套月收入估算）② Chinese Market Focus（微信/抖音/快手/小红书/闲鱼/淘宝/1688/知识星球 + 中国监管合规）③ Actionable SOP Format（像代码文档一样分步；禁「提升自己」空话）④ Business Metrics（定价/投入成本/回本周期/利润率/毛利率/北极星指标/KPI/OKR）⑤ Compliance（只写合法副业，灰区标注）。
+-
+-**实拉纠偏（对照文档 vs 盘面）**：
+-- `.prompt/` 目录 **不存在**：contents API 404，commits?path=.prompt 无历史 → CLAUDE.md 里的 `.prompt/agent.md`、`.prompt/skill.md` 是已删/未入库的引用。
+-- CLAUDE.md 写「425 chapters (ch0001–ch0425)」「39 chapters」→ 实测 **442** 章 / **70** 章。
+-- README「程序员的副业赚钱宝典 系列文章汇总」只列 4 章（443–446）→ 实测到 **448** 章。
+-- 历史判决更正：r1251A 曾把本仓按四象限判「数量堆积」淘汰（当时未深读）；本轮用户点名投喂 → 按 §十 实拉，改判「可提 1 条模板类独点（r1632-3），正文不逐章列点」。
+-
+-## 二、三个新真独点
+-
+-### r1632-1（VI）awesome 清单的链接巡检配方：awesome_bot 默认「非 200 或重复即失败」→ `--allow-ssl -a 7码 -w 4条` 压噪，死链即删不保活
+-
+-- **CI 原文**（`.github/workflows/check.yml`，sha `77c091c6`，push/pull_request 全分支触发，ruby 2.6）：`gem install awesome_bot` → `awesome_bot README.md --allow-ssl -a 301,302,307,308,429,502,403 -w xbmc/xbmc,swiftui/fruta,shift.infinite.red,skipthedrive.com`。
+-- **工具默认口径**（dkhamsing/awesome_bot README，sha `a82ee6fc`）：「By default, duplicate URLs or any status code other than 200 are flagged as failures」；`-a, --allow [errors]` = 允许的状态码；`-w, --white-list [urls]` = 逗号分隔白名单（例 `domain2.com` 命中该域全部链接）；`--allow-ssl` 放 SSL 错；另可选 `--allow-dupe` / `--allow-redirect` / `--allow-timeout`（默认 30s）。
+-- **本仓的取舍（可复用）**：放行**重定向族 301/302/307/308** + **429 限流** + **502 网关** + **403 反爬** 共 7 码；`--allow-ssl` 放 SSL；**不开 `--allow-dupe`** → 重复链接仍算失败；白名单仅 4 条 = 2 个 GitHub repo 路径（`xbmc/xbmc`、`swiftui/fruta`）+ 2 个域名（`shift.infinite.red`、`skipthedrive.com`）；只巡检 `README.md` 主文件（4 个语种 README 不跑）。
+-- **死链政策**（CONTRIBUTING.md sha `5a6394bc` 末段「Dead Link Policy」原文：「We check all links are valid with awesome_bot. If links die, we remove them … We'd be happy to accept PRs to re-add new links.」）→ 死链直接删，不保活、接受重加 PR。
+-- **判据**：给文档/技能库配链接巡检时，先接受 7 个「噪声码」+ 少量名称白名单（不是全关检查），重复链接仍判失败；死链处理走「删掉可回补」而不是长期挂死链。
+-- 提升层：工具（CI 链接巡检）/ 工作流（死链处置）　来源：`.github/workflows/check.yml`（sha `77c091c6`）＋ `CONTRIBUTING.md`（sha `5a6394bc`）＋ dkhamsing/awesome_bot README（sha `a82ee6fc`）
+-
+-### r1632-2（KI）awesome 清单的四道收录硬判据：remote DNA / 描述可 grep 化（写栈+UTC 时区窗）/ ≤100 字符 / ≥6 个月内容
+-
+-- `CONTRIBUTING.md`（sha `5a6394bc`，编号 1–15 后直接 17）里可直接复用的四条：
+-  1. **remote DNA**（rule 14）：「not only remote friendly, but dedicated to remote work as a core of their business」。
+-  2. **可 grep 化描述**（rule 12）：「Don't use any vague marketing language. Instead, use objective wording aiming to optimize word greppability.」原文例：`[Foo](foo.io) - We are building new certificate provider based on crypocurrencies. Python, Scala, JS, Full Time`／`[Bar](bar.io) - Uber for fruit baskets. Node, grunt, JS, workday overlaps New York afternoons (1700 - 2200 UTC)` → 把**技术栈 + 时区重叠 UTC 窗**写进描述，让读者 Ctrl+F 按栈/时区筛。
+-  3. **长度上限**（rule 11）：`[Name](link) - Description.`，name + description **< 100 字符**。
+-  4. **成熟度与链法**（rule 13 / 15）：至少约 **6 个月**有内容；**链到 career/job 页而不是单个职位帖**。
+-- 另：rule 1 无 paywall/login、新招聘板须「significantly different」并在 PR 里说明；rule 5 每条建议单独一个 PR；rule 4 字母序；rule 17 no agencies。
+-- **判据**：清单类条目能不能收，先过四问——是不是核心定位（不是顺带）、描述能不能被 grep、超没超 100 字符、是不是只有 6 个月热度。
+-- 提升层：可复用 Skill（目录/清单收录规范）　来源：`CONTRIBUTING.md`（sha `5a6394bc`）L7–26
+-
+-### r1632-3（KI）AI 副业选题的六段骨架 + 五条数字硬约束（内容工厂合同）
+-
+-- **六段骨架**（`程序员的副业赚钱宝典/` 近 49 章实测 49/49）：`### 1. 需求验证 (Validation)`（痛点 / 目标人群 / 验证手段）→ `### 2. 程序员的 MVP 模式`（技术方案 + 技术栈）→ `### 💰 财务测算（预估模型）`（启动成本 · 收益模型/定价 · 成本压缩方法 · 回本周期）→ `### 📈 关键指标 (Metrics)`（**北极星指标 + KPI + OKR 三件套**）→ `### ⚠️ 避坑指南`（合规红线等）→ `### 模拟实战：<人名>的"<项目名>"`（逐章换人名，给一个带数字的 0→1 案例）。
+-- **五条数字硬约束**（`CLAUDE.md` sha `ccdab631`「Content Requirements」）：① 财务具体性——¥ 定价、成本、利润率、回本周期、CAC/LTV/ROI、个人与团队两套月收入估算；② 中国市场点名（微信/抖音/快手/小红书/闲鱼/淘宝/1688/知识星球）+ 监管合规；③ 可执行 SOP 格式；④ 商业指标（定价/投入成本/回本周期/利润率/毛利率/北极星指标/KPI/OKR）；⑤ 只写合法副业，灰区要标红线。
+-- **判据**：一篇「副业/项目可行性」文档，若没有 **¥ 定价 / 启动成本 / 回本周期 / 1 个北极星指标** 任一数字，就不算通过「验证」段。
+-- 提升层：可复用 Skill / 工作流　来源：`CLAUDE.md`（sha `ccdab631`）＋ `程序员的副业赚钱宝典/ch0430.md` / `ch0440.md` / `ch0448.md`（实读）
+-
+-## 三、判非与不落
+-
+-| 对象 | 判非理由 | 处置 |
+-|---|---|---|
+-| awesome-remote-job 的 517 条链接/20 分区本体 | 是资源清单不是方法；链接时效需另验 | 不列独点，只记结构 |
+-| 5 语种 README 镜像（es/fr/zh/ja） | 翻译镜像无机制 | 不列 |
+-| 「Track Awesome List」badge、`MarkdownTOC depth=4` | 通用工具用法 | 不列 |
+-| ai-money-maker-handbook 442 章正文 | 通用商业模板 + AI 批量生产（r1251A 已判「数量堆积」淘汰） | 只抽象模板与约束（r1632-3），不逐章列点 |
+-| 四条建议/一条策略（做内容搞流量、卖铲子…） | 通用商业常识，无独有阈值 | 不列 |
+-| GitHub Actions 每日 23:30 UTC 写 DATA_UPDATE.md 保活 | 常见「每日自动提交」手法；实际 UTC 02–16 漂移（schedule 非准时） | 只作证据，不列独点 |
+-| CLAUDE.md 写的 `.prompt/*.md` | 404 无历史 → 文档在目录没了；425/39 vs 442/70、README 只列 4 章 vs 448 章（三处文档漂移） | 记事实，不引为方法 |
+-| 缺号 12/13/44/135 + 两个 `-f` 文件 | 仓库自身断号，记数据质量即可 | 不列 |
+-| 不装：两仓均无 CLI/插件/依赖要装 | 每日学习 §十 第 7 条 | 不落地 |
+-
+-## 四、落地建议（四列）
+-
+-| 轮 | 文件(建议落点) | 版本(建议) | 独有点 |
+-|---|---|---|---|
+-| r1632 | `engineering/wb-artifact-verification`（VI，现 2.607.4） | 建议 +0.1（补「awesome_bot 巡检配方：-a 7码 / -w 4条 / --allow-ssl / 死链即删」） | r1632-1 |
+-| r1632 | `meta/doc-for-agents`（KI，现 1.0.9） | 建议 +0.1（补「清单收录四判据：remote DNA / 可 grep 化 / ≤100 字符 / ≥6 个月」） | r1632-2 |
+-| r1632 | `writing/wb-content-origin`（KI，现 1.1.0） | 建议 +0.1（补「副业可行性六段骨架 + 五条数字硬约束」） | r1632-3 |
+-
+-## 五、本轮落地（已执行）
+-
+-| 动作 | 落点 | 结果 |
+-|---|---|---|
+-| 模块记忆 3 条 | `module-memory/VI|KI/MEMORY.md` ＋ D 盘真身 | VI 1 条（r1632-1）· KI 2 条（r1632-2 / 3），双副本同改 |
+-| 留痕 | 本文件 | r1632 |
+-| 变更记录 | `_toc/变更记录/2026-12_p5.md` | 追加 r1632 条目 |
+-| 不落地 | 未改任何技能正文；未装任何 CLI/插件 | 按 §十 第 7 条 |
+-
+-## 六、收尾合规校验（实跑输出）
+-
+-| 机检 | 结果 |
+-|---|---|
+-| `python _tools\skill_gap_audit.py` | 通过：126 个 SKILL.md，硬缺口 0 · 软告警 0 |
+-| `python _tools\module_classify.py --check` | OK：十三模块分类一致 126 / 126 |
+-| `python _tools\verify_skill_index.py` | 全部通过：三表实时同步 · 版本准确 · 8类归档 · description 非空 · 无旧路径 |
+-| `python _tools\two_layer_audit.py` | 扫描 7098 个 md · 已拆自洽 53 · HARD 0 · WARN 0 |
+-| 模块记忆双副本 MD5 | VI `F25DFA0A079948B29D25741B92930E58`（repo = D 盘）· KI repo `D8D56EEEFC4DFB3E37C1D6EDC2FD2564` / D 盘 `90A8ED83BBD39633CD494E84D6CC502A`（D 盘缺 1 条 2026-11-09 旧条目，本轮前既有非本轮改动；本轮 KI 2 条已双写） |
+-
+-连带改动声明：仅改 2 个 module-memory（VI / KI，各自 repo 镜像 + D 盘真身）+ 1 个变更记录 + 1 个新留痕；未代推任何他人改动，未强推。
+diff --git a/module-memory/KI/MEMORY.md b/module-memory/KI/MEMORY.md
+index f2fbb9c..7509887 100644
+--- a/module-memory/KI/MEMORY.md
++++ b/module-memory/KI/MEMORY.md
+@@ -175,5 +175,3 @@
+ - ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜收益依赖同构、扁平、字段多且行数多的结构；深嵌套、稀疏或异构数组下压缩优势消失｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点2
+ - ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜采用前须同题对照解析准确率与下游结果，并保留 JSON 回退，禁止只看 token 节省率｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点3
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1631）｜prompt 去重：先 normalizeContent（去 ${} 变量、[] <> 占位符、标点，小写，压空白）→ 0.6×词级 Jaccard + 0.4×字符 trigram Jaccard，默认阈值 0.85；指纹=归一后前 500 字符；不先归一换变量名就判不重｜证据：f/prompts.chat packages/prompts.chat/src/similarity/index.ts sha 505e44f0；落 §r1631 独点3
+-- ｜2026-12-27｜meta/doc-for-agents v1.0.9（r1632）｜awesome 清单收录四判据（CONTRIBUTING 原文）：remote DNA＝远程是核心业务不是「remote friendly」；描述可 grep 化＝禁营销话术，写技术栈＋时区重叠窗口（例：Node, grunt, JS, workday overlaps New York afternoons (1700 - 2200 UTC)）；name+description <100 字符；≥6 个月内容＋链 career/job 页不链单条职位帖｜证据：lukasz-madon/awesome-remote-job CONTRIBUTING.md sha 5a6394bc（rule 11/12/13/14/15）；落 §r1632 独点2
+-- ｜2026-12-27｜writing/wb-content-origin v1.1.0（r1632）｜副业选题内容六段骨架（近 49 章 49/49）：1 需求验证(Validation) → 2 程序员的 MVP 模式 → 💰 财务测算（启动成本·收益模型/定价·成本压缩·回本周期）→ 📈 关键指标（北极星+KPI+OKR）→ ⚠️ 避坑指南 → 模拟实战：<人名>的"<项目名>"；五条数字硬约束＝¥定价/成本/利润率/回本周期/CAC/LTV/ROI、中国市场点名、SOP 格式、商业指标、合规｜证据：XiaomingX/ai-money-maker-handbook CLAUDE.md sha ccdab631 + ch0430/ch0440/ch0448；落 §r1632 独点3
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index e1de191..aff69db 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -294,4 +294,3 @@
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.83.0（r1626A）｜边界：specr 官方明言 SCA 不会让发现比单次分析更可靠/有效/可推广，只测对分析选择的敏感度、不修混杂与设计缺陷；只报挑过的设定子集=新 p-hacking；验收六件=设定集依据/曲线图逐设定表/三统计量与联合p/哪个选择解释变异/null口径与方向/边界声明；与 §r884A 嵌套CV、§r842A FDR 分工｜证据：specr 1.0.0 官方页免责声明逐字 + speccurvieR 文档 + preprint 32规格算例；落 references/r1626A §五/§六
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.83.0（r1630）｜ship gate 硬门：quote-integrity（引号内文字必须逐字在 vault 笔记里找得到，「hallucinated quotes cannot ship」）+ retracted-citations（引用撤稿未声明＝硬错，ship 时 bypass cache 重查）+ cite-check 逐引文绑定审计；numeric-consistency 仅 advisory 不拦；cite-check 分流：数字句命中被引 claim/quote 才自动过，带 % $ billion million increase decrease grew fell 的句 100% 查，余下 needs-llm 给 cite-checker 判四档 supported/partially-supported/unsupported/wrong-source；闸门判词终审——只能改报告不许改判，修 3 轮仍失败留 blocked｜证据：core/citecheck.py sha f3a1f869 + entry skill L249–283；落 §r1630 独点2
+ - ｜2026-12-27｜engineering/wb-artifact-verification v2.607.4（r1631）｜无 API 的 prompt 本地质量体检：7 issue code（EMPTY/TOO_SHORT<20字符/GIBBERISH/FEW_WORDS<5词/UNBALANCED_BRACKETS/LONG_LINES>500/NO_CLEAR_INSTRUCTION）+0–1 分：base 1.0，error −0.2、warning −0.05；hasRole+0.05 hasTask+0.05 hasConstraints+0.03 hasExamples+0.05 有变量+0.05；<20词按比例扣、>2000词 −0.05；gibberish 三判据（同字符≥5连/键盘串/元音辅音比<0.1）｜证据：f/prompts.chat packages/prompts.chat/src/quality/index.ts sha 08de2ab8；落 §r1631 独点2
+-- ｜2026-12-27｜engineering/wb-artifact-verification v2.607.4（r1632）｜awesome 清单链接巡检配方：awesome_bot 默认「非 200 或重复 URL 即失败」→ CI 用 --allow-ssl + -a 301,302,307,308,429,502,403（重定向族+429限流+502网关+403反爬 共7码）+ -w 4 条白名单（2 个 repo 路径 xbmc/xbmc,swiftui/fruta + 2 域名 shift.infinite.red,skipthedrive.com），不开 --allow-dupe（重复仍判错），只查 README.md 主文件；死链政策＝死链即删、欢迎 PR 重加（不保活）｜证据：lukasz-madon/awesome-remote-job .github/workflows/check.yml sha 77c091c6 + CONTRIBUTING.md sha 5a6394bc + dkhamsing/awesome_bot README sha a82ee6fc；落 §r1632 独点1
+-- 
+2.34.1
+

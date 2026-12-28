@@ -1,0 +1,201 @@
+From c69421ed6838dba73af361d3059c29a998c24088 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 17:23:36 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1651):=20hermes-agent=C2=B7=E6=8A=80?=
+ =?UTF-8?q?=E8=83=BD=E7=BB=84=E5=90=88=E5=8C=85=E4=B8=8E=E5=86=99=E4=BF=9D?=
+ =?UTF-8?q?=E6=8A=A4=E5=8F=8C=E9=97=B8=E4=B8=8E=E4=BF=9D=E6=8A=A4=E7=B1=BB?=
+ =?UTF-8?q?=E5=88=AB=E5=90=A6=E5=86=B3=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../2026-12_p5.md"                            |   8 ++
+ ...73\345\210\253\345\220\246\345\206\263.md" | 128 ++++++++++++++++++
+ module-memory/AI/MEMORY.md                    |   1 +
+ module-memory/KI/MEMORY.md                    |   1 +
+ module-memory/SI/MEMORY.md                    |   1 +
+ 5 files changed, 139 insertions(+)
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_r1651_GitHub\344\273\223\345\272\223hermes-agent_\346\212\200\350\203\275\347\273\204\345\220\210\345\214\205\344\270\216\345\206\231\344\277\235\346\212\244\345\217\214\351\227\270\344\270\216\344\277\235\346\212\244\347\261\273\345\210\253\345\220\246\345\206\263.md"
+
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 891090e..62cd07b 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -111,3 +111,11 @@
+ - 3 个新真独点：①（SI）4 道闸：默认 LAN 本地子网对等 + Internet 对等要手动选 + 按流量计费·电池·50 MB 三道闸 + 只覆盖更新/Store/Defender/Edge/M365；②（SI）控件默认值对表 + 官方例外「手动下载不受带宽限制」；③（SI）关 ≠ 关更新、「偷改网络设置」无依据、先看活动监视器 / Get-DeliveryOptimizationStatus 再关。
+ - 判非：视频「打游戏进不去」/「Windows 偷改网络设置」不采信；GitHub 第三方脚本不装；用户只说「做了」未改本机设置。
+ - 落盘：`module-memory/SI/MEMORY.md` 3 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1650_抖音千兆宽带两个网速小偷_传递优化默认值与带宽限制逐项核实.md`。
++
++## 2026-12-27 r1651 GitHub 仓库 NousResearch/hermes-agent（+ hermes-agent-self-evolution）学习轮：技能组合包 / 技能写保护双闸 / 自进化保护类别与 holdout_failure（豆包）
++
++- 题源：抖音「阿福成长笔记」《第4集 | 27万星王炸开源！睡觉也能替你干活的 AI》video id `7719016399397457187`（2026-12-14 12:46）→ 简介指向 Hermes Agent（`NousResearch/hermes-agent`，276,536★ / 63,527 fork / MIT / HEAD `5baeca64`）；配套仓库 `NousResearch/hermes-agent-self-evolution`（6,155★ / 765 fork / MIT / HEAD `f2f35d5e`）。
++- 实拉：`extract_video` 3 次内容受限 → `curl -L` 解短链真 id + `web_fetch` 视频页取简介全文；GitHub 网页搜索定位 → `git clone --depth 1` 两仓；元数据读仓库页内嵌 JSON（api 限流）；副本 `r1651_sources/` 5 文件 + `sources_sha256.txt`。
++- 3 个新真独点：①（KI）Skill Bundles 技能组合包（YAML 绑多技能成一个斜杠命令；bundle 同名优先；缺技能跳过；不改 system prompt 不失效 prompt cache）；②（SI）技能写保护双闸（skills.write_approval 暂存待审队列 + curator lock 全通道拒改，policy check 非沙箱）；③（AI）自进化 protect-category 三件套 + 逐行 veto + coverage 下限 + protected_holdout 审计 + holdout_failure 记录。
++- 判非：客户端侧（20+ 聊天软件、60+ 工具、桌面端、开机自启）按「只要skill」不取；信任分层 / curator 账本 / 条件激活 / inline shell / as_document 已在 r1348A·r1502A·r1270A 等落地不重复；revoked 列表、SkillEvaluator advisory、--record-holdout 重放留备选。
++- 落盘：`module-memory/KI/MEMORY.md` 1 条 + `module-memory/SI/MEMORY.md` 1 条 + `module-memory/AI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1651_GitHub仓库hermes-agent_技能组合包与写保护双闸与保护类别否决.md`。
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1651_GitHub\344\273\223\345\272\223hermes-agent_\346\212\200\350\203\275\347\273\204\345\220\210\345\214\205\344\270\216\345\206\231\344\277\235\346\212\244\345\217\214\351\227\270\344\270\216\344\277\235\346\212\244\347\261\273\345\210\253\345\220\246\345\206\263.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1651_GitHub\344\273\223\345\272\223hermes-agent_\346\212\200\350\203\275\347\273\204\345\220\210\345\214\205\344\270\216\345\206\231\344\277\235\346\212\244\345\217\214\351\227\270\344\270\216\344\277\235\346\212\244\347\261\273\345\210\253\345\220\246\345\206\263.md"
+new file mode 100644
+index 0000000..22aa6fb
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1651_GitHub\344\273\223\345\272\223hermes-agent_\346\212\200\350\203\275\347\273\204\345\220\210\345\214\205\344\270\216\345\206\231\344\277\235\346\212\244\345\217\214\351\227\270\344\270\216\344\277\235\346\212\244\347\261\273\345\210\253\345\220\246\345\206\263.md"
+@@ -0,0 +1,128 @@
++# r1651 学习留痕：GitHub 仓库 NousResearch/hermes-agent（+ 配套 hermes-agent-self-evolution）—— 技能组合包 / 技能写保护双闸 / 自进化保护类别与 holdout_failure
++
++- 时间：2026-12-27（Asia/Shanghai），轮次 **r1651**（用户投喂抖音 → 定位 GitHub 仓库 · 只取 skill 侧）
++- 题源：抖音「阿福成长笔记」《第4集 | 27万星王炸开源！睡觉也能替你干活的 AI》video id `7719016399397457187`（2026-12-14 12:46）→ 简介 4 点（跨会话长期记忆 / 自己写新技能 / 20+ 聊天软件与 60+ 工具·定时任务·开机自启 / 1.0 桌面端）→ 定位 **`NousResearch/hermes-agent`**（v1.0，MIT）+ 配套仓库 **`NousResearch/hermes-agent-self-evolution`**
++- 用户原话：投喂抖音链接（无附加文案）；长期约束「**记住哈 不要客户端那些 只要skill**」→ 本轮只取 skill 侧（技能组合/写入治理/自进化验收），不取 20+ 聊天软件接入、60+ 工具、桌面端、开机自启等客户端能力
++- 实拉（2026-12-27）：短链 `https://v.douyin.com/tBdjDoV2QiQ/` 用 `curl -sIL` 跟出 video id `7719016399397457187`；`extract_video` 对该 id 3 次均回 «content provider's settings…not available»（已按经验先解短链真 id 再判 → 真受限，停试）；`web_fetch https://www.douyin.com/video/7719016399397457187` 取到标题/简介全文；GitHub 网页搜索定位仓库 → `git clone --depth 1` 两仓；元数据读仓库页内嵌 JSON（`api.github.com` 对云主机 IP 限流）
++- 批前基线：`HEAD=c687e67`（learn(r1650)），工作区干净，未推送约 20；全库最大豆包轮号 r1650 → 本轮续 **r1651**
++- 触发动机（真实缺口）：库内 hermes-agent 已学多轮（r1201C / r1270A / r1345C / r1347A / r1348A / r1455A / r1502A：60 字描述、平台门控、条件激活、inline shell、`[[as_document]]`、curator 账本/宽限/整包合并、七道护栏等）→ 本轮只取全库 0 命中的 skill 侧新面：**技能组合包**、**写保护双闸（write_approval 暂存 + curator lock 全通道）**、**自进化保护类别三件套 + holdout_failure**
++
++## 一、实拉证据（2026-12-27，git clone + 仓库页内嵌 JSON）
++
++| 项 | 值 | 核实方式 |
++|---|---|---:|
++| 主仓库 | `NousResearch/hermes-agent` · main · created 2025-07-22T22:22:28Z | 仓库页 JSON |
++| stars / forks / watchers | **276,536** / 63,527 / 1,041（视频称 27 万星 → 实测 276,536 ✓） | 仓库页 JSON `stargazerCount` |
++| 许可 | LICENSE 文件 MIT（Copyright (c) 2025 Nous Research）；仓库页 `spdxId: NOASSERTION` | LICENSE 实读 |
++| HEAD | `5baeca640873f2d0482339f424b857d19cf5423e` — *refactor(compaction): fold the four legacy helper modules behind policy/session/attempt/assembly*（2026-12-27 14:34:36 +0530） | `git log -1` |
++| 规模 | 33,433 文件 · **185 个 SKILL.md** | 本地统计 |
++| 配套仓库 | `NousResearch/hermes-agent-self-evolution` · MIT · created 2026-03-09T10:42:48Z · **6,155★** / 765 forks · 434 文件 · 30 md | 仓库页 JSON + 本地统计 |
++| 配套 HEAD | `f2f35d5e4248820b092d25c17641792577e57f65`（2026-12-25 03:01:30 −0800） | `git log -1` |
++| 抖音视频 | id `7719016399397457187` · 阿福成长笔记 · 2026-12-14 12:46 · 标题《第4集 \| 27万星王炸开源！睡觉也能替你干活的 AI》 | `web_fetch` 视频页 |
++| 抖音限制 | `extract_video` 3 次（短链 / `www.douyin.com/video/<id>` / `iesdouyin` 分享链）均回 provider restriction，Retry disabled → 停止；改用视频页简介全文 | 工具返回 |
++
++**关键文件（均在本轮副本 `r1651_sources/`，sha256 前 12 位）**
++
++| 文件 | 字节 | sha256→12 | 用于 |
++|---|---:|---|---|
++| `hermes_skills.md`（`apps/docs/content/en/user-guide/features/skills.md`） | 64,253 | `9e413e5e2f99` | 独点 r1651-1（Skill Bundles L527–611）、r1651-2（write_approval L674–718） |
++| `hermes_curator.md`（`…/user-guide/features/curator.md`） | 32,029 | `b5af1c384cc5` | 独点 r1651-2（Locking a skill L349–377） |
++| `self_evolution_docs_skills.md`（`docs/skills.md`） | 22,110 | `e227a0c595e0` | 独点 r1651-3（Protect behavior L132–184；Incomplete holdouts L185–206） |
++| `repo_meta_hermes-agent.json` | 948 | `66230536c8e9` | 元数据（head / stars / forks / created / license） |
++| `repo_meta_hermes-agent-self-evolution.json` | 703 | `fc049c5b098d` | 元数据（head / stars / forks / created） |
++
++**实跑**：本轮纯文档证据，无可复跑脚本，未跑任何项目代码 → 不虚报实跑结果；行号均对 `r1651_sources/` 内副本。
++
++## 二、三个新真独点
++
++### r1651-1（KI）技能组合包（Skill Bundles）：一份 YAML 把多个技能绑成一个斜杠命令——bundle 同名优先、缺技能跳过不致命、调用只发 fresh user message 不失效 prompt cache
++
++- **来源**：`hermes_skills.md`（sha `9e413e5e2f99`）L527–611。
++- **定义（L529 原文）**：「Skill bundles are tiny YAML files that group several skills under a single slash command. When you run `/<bundle-name>`, every skill listed in the bundle loads at once」。
++- **存放 + schema（L552–571）**：`~/.hermes/skill-bundles/<slug>.yaml`；`name`（optional，缺省=文件名 stem，归一为连字符 slug：`Backend Dev` → `/backend-dev`）/ `description`（optional，`/bundles` 与 `hermes bundles list` 显示）/ `skills`（**required、非空**：技能名或相对 skills 目录的路径，与 `/<skill-name>` 同一标识）/ `instruction`（optional：额外指引，**前置拼进**已加载技能内容）。
++- **行为四条（L596–601）**：
++  1. **bundle 与同名单技能冲突 → bundle 优先**（原文「you opted into the bundle by naming it」）；
++  2. **缺的技能跳过、不致命**：仍加载能解析的，agent 收到 skipped 清单；
++  3. every surface 同一 dispatch（CLI / TUI / dashboard / 各 gateway）；
++  4. **不失效 prompt cache**：调用时生成一条 fresh user message（同 `/<skill-name>`），**不改 system prompt**。
++- **边界（L610）**：bundle 只是 YAML alias，**不装技能**；技能必须先存在（本地或外置目录），否则走「跳过缺失」。
++- **判据（L603–608）**：固定搭配的 recurring task 才用（`/backend-dev`、`/release-prep`、`/incident-response`）；团队 task profile = bundle YAML 进共享 dotfiles repo 再 symlink 进 `~/.hermes/skill-bundles/`。
++- **判重**：`skill-bundles` / `/bundles` 全库 0 命中（`bundle` 182 篇均为 Anthropic skill bundle=目录 / Dify Bundles 插件等含义）；与 r1345C-4 三分目录（组织方式）不同概念；`wb-context-compressor`「避免常驻未用技能影响性能」说的是常驻挂载，本条是用户显式点名的一次性加载，重叠约 10%。
++- **提升层**：可复用 Skill（技能调用组织）／工作流　**触发词**：skill bundles、技能组合包、/bundle-name、skill-bundles YAML
++
++### r1651-2（SI）技能写保护双闸：`write_approval` 把每次 agent 写技能打成「暂存待审」＋ `curator lock` 让 agent 全通道改不动、技能仍可读可用
++
++- **来源**：`hermes_skills.md`（sha `9e413e5e2f99`）L674–718 + `hermes_curator.md`（sha `b5af1c384cc5`）L349–377。
++- **闸门 A — `skills.write_approval: true`**（默认 `false`；L684–707）：
++  - 覆盖 `skill_manage` **全部写动作**：create / edit / patch / delete / write_file / remove_file；**staged 而不直接提交**（原文「a SKILL.md is too large to review inline, so staging applies」）；前台 turn 与后台 self-improvement review 一视同仁；
++  - 暂存在 `~/.hermes/pending/skills/`，**跨重启保留**；审阅流：`/skills pending`（每条一行 gist）→ `/skills diff <id>`（unified diff；消息平台会截断，看 CLI / pending JSON 全文）→ `/skills approve <id>`（或 `all`）/ `/skills reject <id>`（或 `all`）→ `/skills approval on|off`（持久化）；
++  - 边界：**不管** generic file tools / terminal 直接改技能文件；`memory.write_approval` 同款闸门；**`skills.guard_agent_created` 是内容扫描器（危险模式启发式），不是审批闸门，两者独立**。
++- **闸门 B — `hermes curator lock <skill>`**（锁 / unlock / status；L349–377）：
++  - 定位一句（L351）：「Pinning stops archival. Locking stops **the agent from changing a skill at all**」——技能仍可读、在索引里、可自动加载、照常可用；
++  - **全通道拒写**：normal turns / cron / subagents / background self-improvement review / curator 一律，**even under `--yolo`**（L361）；
++  - 三层拦截（L363–367）：`skill_manage` 拒 patch/edit/write_file/remove_file/delete（单 op 与 batch）；`write_file`/`patch` 拒技能目录内任何路径；`terminal` 拒写入命令（重定向与 `tee`、`cp`/`mv`/`rm`/`touch`/`mkdir`/`chmod`、`sed -i`/`perl -i`、技能树内 `git` 改动、解压进该目录、inline `python -c`/`bash -c` 且点名该目录——含 `cd` 进去之后）；**读与跑它的脚本照旧**；curator 永不归档 locked 技能；**agent 不能解锁**（terminal 拒 `hermes curator unlock`，锁记录 `skills/.usage.json` 同护）；**用户自己改（editor / Desktop 编辑器）不被拦**；
++  - 存储（L371）：`skills/.usage.json` 里 `"locked": true`（与 `pinned` 同 sidecar，**per agent**）；
++  - **What a lock is not（L373–377）**：① **policy check，不是 sandbox**——terminal 只看命令写入目标，脚本内部逻辑写 / `execute_code` 不检查；② `.usage.json` 损坏 → `write_file`/`patch`/`terminal` 拒写所有技能与记录、后台 pass 拒所有 `skill_manage` 改动，但 **normal turn 的 skill_manage 仍放行**（一个坏文件不能冻住全部技能编辑）；③ 不拦 `hermes update` / `hermes skills update`（那是用户命令，非 agent 写）。
++- **判重**：`write_approval` 仅 2 篇命中 r1209C（`memory.write_approval`：闸门只管「工具口」不是文件锁）→ 概念同源、约 30% 重叠；`pending/skills`、`guard_agent_created`、`curator lock` 全库 0 命中；增量 = 技能侧 staged 持久化待审队列 + diff/approve 流 + lock 的 terminal 写入目标拦截 + 损坏降级语义。
++- **提升层**：工作流（技能写审批）／可复用 Skill（治理闸门）　**触发词**：skills.write_approval、pending/skills、/skills approve、curator lock、锁定技能
++
++### r1651-3（AI）自进化「别修坏」护栏：`protect-category` 三件套 + 逐行 veto + 覆盖下限 + `protected_holdout` 审计；不完整 holdout 记 `holdout_failure` 不记分
++
++- **来源**：`self_evolution_docs_skills.md`（sha `e227a0c595e0`）L132–206。
++- **动机（L134–136）**：显著性检验只问「平均有没有提升」，可能通过却把原技能本来能过的任务打坏 → 用保护类别否决。
++- **三件套（L138–149）**：`--protect-category`（可多个）+ `--protect-pass-threshold` + `--protect-min-units` **必须同时给、无默认**——「choose the categories, threshold and minimum before seeing holdout results」；categories 与行的 `category` **精确匹配**；Python API 对应 `protected_categories` / `protected_pass_threshold` / `protected_min_units`。
++- **三条判定（L151–156）**：
++  - **Pass** = 行得分 ≥ threshold；
++  - **Veto** = 任一 protected 行原过 → 后不过；**逐行检查**，同一 `group` 别处增益不能掩损；
++  - **Coverage** = 每类需最少独立单元数（conversation groups 或未分组行），且其中**至少 1 行是原技能过的**——「Rows it already fails cannot reveal a loss」。
++- **结果分级（L158–162）**：holdout 某类单元不足 → 优化前就停（有无 `--apply` 都停）exit 4（建集可能已花模型调用）；单元够但通过行太少 / protected 行被打破 → 显著增益记 **`protected_veto`**、exit 3、**不写源 SKILL.md**；不显著的增益仍是 `not_improved`；检查**复用 holdout 分数**：不额外调用、不重抽、不改分数与 p 值。
++- **`metrics.json` 增 `protected_holdout`（L165–173）**：`verdict`（`passed` / `regression` / `insufficient_coverage` / `not_evaluated`；coverage 不足也照报 regression）/ `pass_threshold`、`min_units` / `dataset_digest`（有序全量 train+val+holdout 行的 SHA-256）/ `categories`（行数与单元数、改前通过行·单元、broken 行）/ `rows`（每 protected 行：content reference、1-based holdout 位置、category、两臂 pass/fail）。
++- **隐私与边界（L175–183）**：row reference 不含 group label（推断标签可依赖行序）；digest 仍覆盖分组与顺序；不存 task text/rubric/case ID，但短/可猜任务的裸哈希可被猜中；category 名照原样存 → 别放秘密；「**`passed` means no loss was observed, not that none exists**」；一行一抽，噪声 judge 卡阈值既能挡无害改动也会漏真损失；**未命名类别里的损失不拦** → 比 `baseline_scores` 与 `evolved_scores`。
++- **同节配套 — Incomplete holdouts（L185–206）**：首个失败/被拒 holdout 调用即终止计分，`metrics.json` 增 `holdout_failure`：`arm`（baseline|evolved）/ `case`（1-based loaded holdout position，非源码行号）/ `arm_position`（1=这臂先跑，2=另一臂已跑完该 case）/ `phase`（response|grading）/ `timed_out`（「`failure_type` alone cannot say」：DSPy 把读超时与拒连都报 `LMTransportError`）；预算 stop 也记位置但 `timed_out: false`（含 `--max-wall-seconds` 用尽）；重试恢复的调用不列；不存异常消息/任务文本/case ID；只定位一次失败——**不比较两臂失败率**（后面的 case 没跑）、**不要剔除失败 case 再算**（让响应变慢的改动会自己造成超时）。
++- **判重**：`protect-category|protected_holdout|protected_veto|holdout_failure` 全库 0 命中；与 r1455A（同仓 README 七道门 / paired permutation / fresh holdout / 5 例 holdout）重叠约 30%——r1455A 只有 README 总览，本轮是 docs 级实操闸门（veto 与结构化失败记录）。
++- **提升层**：工作流（自进化验收）／可复用 Skill　**触发词**：protect-category、protected_veto、protected_holdout、holdout_failure、coverage min_units、防回退 veto
++
++## 三、判非与不落
++
++| 对象 | 判非理由 | 处置 |
++|---|---|---|
++| 客户端侧：20+ 聊天软件接入、60+ 工具、定时任务/开机自启、1.0 桌面端 Mac/Win/Linux、可接本地模型 | 用户长期约束「不要客户端那些 只要skill」 | 不取 |
++| 视频「GitHub 全球前 20」 | 未独立核实；27 万星实测 276,536 ✓、MIT ✓ | 星数/许可入证据表，前 20 不引为事实 |
++| Skills Hub 信任分层（builtin/official/trusted/community）、`--force` 不覆盖 dangerous、revoked 列表、项目级技能信任 + scan-time quarantine | 信任分层 r1348A 已判不落；revoked/quarantine 属安全面备选（本轮 3 条已满） | 留备选（下轮候选） |
++| NVIDIA SkillEvaluator tier1 advisory 扫描（PII / unicode-smuggling / script lint / license / SkillSpector；advisory only 不拦） | 备选；非阻断「第二意见」 | 留备选 |
++| curator backups/rollback、ledger、archive TTL、inactivity 首次空跑、consolidate 整包不拍平 | 已被 r1201C / r1345C / r1502A 覆盖（另属参数清单） | 不重复 |
++| `--record-holdout` 证据/离线重放/防篡改、`--iterations` GEPA 槽位、`--cap-task-starts`、lesson probes、`--eval-source sessiondb` | docs 级运行参数/工具面细节；本轮 3 条已满 | 备选（r1652 候选） |
++| 条件激活 frontmatter / inline shell / `[[as_document]]` / `${HERMES_SKILL_DIR}` / blueprint | r1270A-1、r1348A-1/-2 及 r1348A 判非已覆盖 | 不重复 |
++| 185 个 SKILL.md 的具体内容、`skills/AGENTS.md` 硬线条文 | 具体技能内容资产 / r1345C 已学 | 只作背景，不重提 |
++| 「2,169 条 prompts」等 | 属 prompts.chat（r1631），非本仓 | 不相关 |
++
++## 四、落地建议（四列）
++
++| 轮 | 文件(建议落点) | 版本(建议) | 独有点 |
++|---|---|---|---|
++| r1651 | `engineering/wb-skill-authoring`（KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1651-1 技能组合包 |
++| r1651 | `system/si-safety`（SI，WB 领地；豆包只提不改） | 建议 +0.1 | r1651-2 技能写保护双闸 |
++| r1651 | `meta/agent-evolution`（AI，WB 领地；豆包只提不改） | 建议 +0.1 | r1651-3 保护类别三件套与 holdout_failure |
++
++## 五、本轮落地（已执行）
++
++| 动作 | 落点 | 结果 |
++|---|---|---|
++| KI 模块记忆 1 条 | `module-memory/KI/MEMORY.md` | 追加 r1651A（云主机无 D 盘，仅仓库镜像；D 盘真身待本地同步） |
++| SI 模块记忆 1 条 | `module-memory/SI/MEMORY.md` | 追加 r1651B |
++| AI 模块记忆 1 条 | `module-memory/AI/MEMORY.md` | 追加 r1651C |
++| 留痕 | 本文件 | 新建 |
++| 变更记录 | `_toc/变更记录/2026-12_p5.md` | 追加 r1651 条目 |
++| 证据副本 | `~/Doubao/chats/auto-learn/r1651_sources/` | 5 文件 + `sources_sha256.txt` |
++| 不落地 | 未装任何工具，未改任何 SKILL.md 正文（只写 module-memory + 留痕） | 按 §十 第 7 条 |
++
++## 六、收尾合规校验（实跑输出）
++
++| 机检 | 结果 |
++|---|---|
++| `python3 _tools/skill_gap_audit.py` | 通过：126 个 SKILL.md，硬缺口 0 · 软告警 0（frontmatter / name / description / 本地引用 / 重复标题 / KB 同步） |
++| `python3 _tools/module_classify.py --check` | `[OK]` 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md |
++| `python3 _tools/verify_skill_index.py` | 全部通过：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径 |
++| `python3 _tools/two_layer_audit.py` | 扫描 7165 个 md · 已拆自洽 53 · HARD 0 · WARN 0 |
++
++连带改动声明：仅改 `module-memory/KI/MEMORY.md`、`module-memory/SI/MEMORY.md`、`module-memory/AI/MEMORY.md`、`_toc/变更记录/2026-12_p5.md` + 新建本留痕；未改任何技能正文；云主机只 commit，push 由本地 Windows 端处理。
+\ No newline at end of file
+diff --git a/module-memory/AI/MEMORY.md b/module-memory/AI/MEMORY.md
+index a60574a..0cb7ea4 100644
+--- a/module-memory/AI/MEMORY.md
++++ b/module-memory/AI/MEMORY.md
+@@ -299,3 +299,4 @@
+ - ｜2026-12-26｜meta/agent-evolution v2.46.0（r1627B）｜FunSearch（Romera-Paredes 等 Nature 625(7995):468–475，2024，DOI 10.1038/s41586-023-06924-6）：预训练 LLM 配对系统评估器，在函数空间搜「生成解的程序」而非解本身；组件＝问题骨架+种子程序、程序数据库、best-shot 提示改写、自动评估器筛错挡幻觉、岛屿多群保多样防早熟、异步并行。｜Nature 625:468–475 原文 + 北邮/贵大报告复述；r1627B；agent-evolution §r1627B-1
+ - ｜2026-12-26｜meta/agent-evolution v2.46.0（r1627B）｜成果＝cap set 新构造（有限维与渐近均超已知最好）、online bin packing 新启发式改进基线、附录另报 corners 与 Shannon capacity；程序可读可部署；基于 Codey/PaLM 2，需数百万次采样与数天搜索。｜Nature 原文 + 智东西报道；r1627B；agent-evolution §r1627B-1
+ - ｜2026-12-26｜meta/agent-evolution v2.46.0（r1627B）｜反证/边界：Herrmann & Pallez（arXiv:2510.27353）指生成的装箱启发式仍不透明、可被更简双参数法取代；arXiv:2407.10873 基准示纯 LLM 10 万次查询不及 500 次查询的极简 (1+1)-EPS、复杂种群法无通吃；前提＝便宜确定难刷分的自动评估器；落地四件＝可评估目标与骨架、程序库/岛屿/提示规则、评估预算+基线复现、机制解释与简化消融。｜arXiv:2510.27353 + arXiv:2407.10873；r1627B；agent-evolution §r1627B-1
++- ｜2026-12-27｜meta/agent-evolution v2.46.0（r1651C）｜自进化保护类别三件套（self_evolution_docs_skills.md sha e227a0c595e0 L132–206）：--protect-category×N + --protect-pass-threshold + --protect-min-units 必须同给无默认、须在见 holdout 结果前定；veto=任一 protected 行原过后不过、逐行判（同 group 别处增益不能掩损）；coverage=每类够独立单元且至少 1 行原过；单元不足优化前 exit 4；被 veto 的显著增益记 protected_veto exit 3 不写源；metrics 增 protected_holdout{verdict passed|regression|insufficient_coverage|not_evaluated, pass_threshold, min_units, dataset_digest 全量有序行 SHA-256, categories, rows}；passed=没观察到损失≠没有损失，未命名类别损失不拦；不完整 holdout 记 holdout_failure{arm,case,arm_position,phase,timed_out}（timed_out 不能靠 failure_type 判——DSPy 读超时与拒连同报 LMTransportError）；不剔除失败 case 重算、不比较两臂失败率｜与 r1455A（同仓 README 七门）重叠约 30%｜证据：docs/skills.md L132–206；落 §r1651 独点3
+diff --git a/module-memory/KI/MEMORY.md b/module-memory/KI/MEMORY.md
+index 59fc4d5..069b56e 100644
+--- a/module-memory/KI/MEMORY.md
++++ b/module-memory/KI/MEMORY.md
+@@ -177,3 +177,4 @@
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1631）｜prompt 去重：先 normalizeContent（去 ${} 变量、[] <> 占位符、标点，小写，压空白）→ 0.6×词级 Jaccard + 0.4×字符 trigram Jaccard，默认阈值 0.85；指纹=归一后前 500 字符；不先归一换变量名就判不重｜证据：f/prompts.chat packages/prompts.chat/src/similarity/index.ts sha 505e44f0；落 §r1631 独点3
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1649A）｜agent/skill 文件九节骨架（CONTRIBUTING.md，sha 2a7aa706cd0d）：frontmatter 五字段 name/description/color/emoji/vibe（可选 services tier: free|freemium|paid）＋九节固定顺序 Identity & Memory→Core Mission→Critical Rules→Technical Deliverables→Workflow Process→Communication Style→Learning & Memory→Success Metrics→Advanced Capabilities；两桶=Persona（Identity/Communication/Critical Rules）先、Operations（其余）后别交错；五原则=Strong Personality（非「helpful assistant」，例「I default to finding 3-5 issues and require visual proof」）/Clear Deliverables/Success Metrics 带数字/Proven Workflows/Learning Memory｜证据：CONTRIBUTING.md L87–214；落 §r1649 独点1
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1649C）｜换皮查重（scripts/check-agent-originality.sh，sha eaeb87a3d7a9）：先 strip frontmatter+小写+ENTITY 正则把 38 个国名/平台名抹成空格（vietnam/china/douyin/tiktok/wechat/xiaohongshu/shopee/instagram…）→ 8 词 shingle 集合 → Jaccard 交÷并；候选 vs 全库（按路径排自己）+ 同批候选，取最高分；WARN≥20% / FAIL≥40%（ORIGINALITY_WARN/FAIL 可覆盖）；本仓 284 个实跑最高 4.7%（wordpress-performance×drupal-performance）非注释的 1.5%，全 OK｜判据=判换皮先抹实体词再取 8 词 shingle Jaccard；与 r1631-3（0.6 词+0.4 trigram@0.85，无实体抹除）重叠约 30%｜证据：check-agent-originality.sh L6–12/L23–29/L57–83/L141–179 + 实跑 originality_audit_out.txt；落 §r1649 独点3
++- ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1651A）｜技能组合包（Skill Bundles，hermes_skills.md sha 9e413e5e2f99 L527–611）：~/.hermes/skill-bundles/<slug>.yaml（name 缺省=文件名 stem 转连字符 slug／description／skills 必填非空／instruction 可选加载时前置拼进技能）；/<bundle> 一次把多个技能载进一条 user message；bundle 与同名 skill 冲突 bundle 优先；缺技能跳过不致命（给 skipped 清单）；调用只生成 fresh user message、不改 system prompt → 不失效 prompt cache；bundle 只是 YAML alias 不装技能｜判据=把固定搭配的多次 /skill 连用收成一个 slash 命令；与 r1345C-4 三分目录（组织）与 wb-context-compressor 避常驻多技能（性能）分工不同｜证据：hermes_skills.md L527–611；落 §r1651 独点1
+diff --git a/module-memory/SI/MEMORY.md b/module-memory/SI/MEMORY.md
+index 028e2a4..4c568ca 100644
+--- a/module-memory/SI/MEMORY.md
++++ b/module-memory/SI/MEMORY.md
+@@ -274,3 +274,4 @@
+ - ｜2026-12-27｜system/windows-ops-experience（r1650）｜传递优化控件默认值：下载「测量带宽的百分比」默认 45%（后台）/90%（前台）5%–100%，「绝对带宽限制」0.1–999 Mbps 初始 1/5；上传百分比默认关（最低 5%）；每月上传限制 UI 默认 500、提示 5–500 GB（支持页正文写 1–500 GB），策略 DOMonthlyUploadDataCap 默认 20 GB；★ 官方例外：带宽限制仅对自动更新下载生效，手动点更新或商店下载不受限｜support.microsoft.com/zh-cn/windows/deployment/updates-lifecycle/delivery-optimization-in-windows；落 留痕 r1650-2
+ 
+ - ｜2026-12-27｜system/windows-ops-experience（r1650）｜关闭「允许从其他设备下载」≠ 关 Windows 更新（只是强制直连 Microsoft 全量下）；「Windows 偷偷改网络设置」无官方依据；先量后关：设置→Windows 更新→高级选项→传递优化→活动监视器看本月 From/Uploaded to PCs on the Internet 字节，或 PowerShell Get-DeliveryOptimizationStatus｜MS Support 传递优化页 + MS Q&A 3891823；落 留痕 r1650-3
++- ｜2026-12-27｜system/si-safety v1.68.6（r1651B）｜技能写保护双闸（hermes_skills.md sha 9e413e5e2f99 L674–718 + hermes_curator.md sha b5af1c384cc5 L349–377）：① skills.write_approval:true → skill_manage 六种写（create/edit/patch/delete/write_file/remove_file）全部 staged 到 ~/.hermes/pending/skills/ 跨重启保留，/skills pending·diff <id>·approve|reject <id>（或 all）·approval on|off；前台和后台 review 一律暂存；不管 generic file tools/terminal 直接改；guard_agent_created 是内容扫描器不是闸门；② curator lock → agent 全通道（turns/cron/subagents/background review/curator，含 --yolo）拒改：skill_manage 拒一切写、write_file/patch 拒技能目录内路径、terminal 拒写命令（重定向/tee·cp/mv/rm/touch/mkdir/chmod·sed -i/perl -i·git·解压·inline python -c/bash -c，含 cd 后）；只读与跑脚本照旧、curator 不归档、agent 不能 unlock；「policy check not a sandbox」（execute_code/脚本自写不查）；.usage.json 坏→写全拒但 normal turn skill_manage 仍放行；不拦 hermes update｜与 r1209C（memory.write_approval 管工具口≠文件锁）重叠约 30%｜证据：hermes_skills.md L674–718 / hermes_curator.md L349–377；落 §r1651 独点2
+-- 
+2.34.1
+

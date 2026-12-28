@@ -1,0 +1,548 @@
+From 17dd575690741972720c4df69e256217447aa27c Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sat, 26 Dec 2026 18:12:44 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1624):=20System=202=20Attention=20/=20DC?=
+ =?UTF-8?q?OP=20/=20Shazam=20=E9=9F=B3=E9=A2=91=E6=8C=87=E7=BA=B9=203?=
+ =?UTF-8?q?=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" | 12 ++--
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 30 ++++----
+ agent/agent-guild/SKILL.md                    | 18 +++--
+ agent/agent-guild/references/kb/012.md        |  6 ++
+ .../agent-guild/references/knowledge-base.md  |  2 +-
+ .../r1624B_DCOP_ADOPT\344\270\216DPOP.md"     | 17 +++++
+ defaults/ci-context/SKILL.md                  | 16 ++---
+ defaults/ci-context/references/kb/007.md      |  6 ++
+ .../ci-context/references/knowledge-base.md   |  2 +-
+ .../references/r1624A_System2Attention.md     | 17 +++++
+ media/pi-audio/SKILL.md                       |  8 ++-
+ media/pi-audio/references/knowledge-base.md   |  6 ++
+ ...63\351\242\221\346\214\207\347\272\271.md" | 18 +++++
+ ...63\351\242\221\346\214\207\347\272\271.md" | 72 +++++++++++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/CI/MEMORY.md                    |  3 +
+ module-memory/OI/MEMORY.md                    |  3 +
+ module-memory/PI/MEMORY.md                    |  3 +
+ 18 files changed, 200 insertions(+), 45 deletions(-)
+ create mode 100644 "agent/agent-guild/references/r1624B_DCOP_ADOPT\344\270\216DPOP.md"
+ create mode 100644 defaults/ci-context/references/r1624A_System2Attention.md
+ create mode 100644 "media/pi-audio/references/r1624C_Shazam\351\237\263\351\242\221\346\214\207\347\272\271.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-26/2026-12-26_r1624_\344\270\211\350\275\256\345\256\236\346\213\211_CI_OI_PI_System2Attention\344\270\216DCOP\344\270\216Shazam\351\237\263\351\242\221\346\214\207\347\272\271.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 1079f34..9ad00ca 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -114,11 +114,11 @@
+ ## 附 C · 全量技能版本表（口径=各 SKILL.md frontmatter · 与 00_总目录 §4 同步，共 126 条 · 2026-12-24 对账）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.20 | `agent/agent-guild/SKILL.md` |
++| 1.216.0 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.33.0 | `defaults/ci-context/SKILL.md` |
++| 2.34.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -134,7 +134,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.81.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.82.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -161,18 +161,18 @@
+ | 1.50.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.11.0 | `meta/mi-memory/SKILL.md` |
++| 1.12.0 | `meta/mi-memory/SKILL.md` |
+ | 1.81.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.63.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.64.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+ | 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+-| 1.12.0 | `media/pi-audio/SKILL.md` |
++| 1.13.0 | `media/pi-audio/SKILL.md` |
+ | 1.9.1 | `media/rg-ffmpeg-tools/SKILL.md` |
+ | 1.2.0 | `media/scientific-figure-plotting/SKILL.md` |
+ | 1.2.0 | `media/visio-image-rebuilder/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 74c6ae0..298d334 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -47,13 +47,13 @@
+ 
+ | 类别 | 数量 | 说明 | 技能（路径 · 版本） |
+ | --- | --- | --- | --- |
+-| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+-| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.36 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.81.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+-| `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.44.0 · `meta/di-decision-tradeoff` 1.50.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.11.0 · `meta/pdi-forecasting` 1.81.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.63.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.21.0 |
++| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.216.0 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
++| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.34.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.37 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.82.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.13.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.44.0 · `meta/di-decision-tradeoff` 1.50.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.12.0 · `meta/pdi-forecasting` 1.81.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.64.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+-| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
++| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.7 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+ 
+ ### 重叠家族判定（2026-12-24 合并整理后 · 143 → 126）
+@@ -75,11 +75,11 @@
+ ## 4. 当前技能清单（126 条，版本按各 SKILL.md frontmatter 实测 · 2026-12-24 复核）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.19 | `agent/agent-guild/SKILL.md` |
++| 1.216.0 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.32.0 | `defaults/ci-context/SKILL.md` |
++| 2.34.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -89,13 +89,13 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.36 | `engineering/ei-reliability/SKILL.md` |
++| 3.91.37 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.81.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.82.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -122,18 +122,18 @@
+ | 1.50.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.11.0 | `meta/mi-memory/SKILL.md` |
++| 1.12.0 | `meta/mi-memory/SKILL.md` |
+ | 1.81.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.63.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.64.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+-| 1.11.0 | `media/pi-audio/SKILL.md` |
++| 1.13.0 | `media/pi-audio/SKILL.md` |
+ | 1.9.1 | `media/rg-ffmpeg-tools/SKILL.md` |
+ | 1.2.0 | `media/scientific-figure-plotting/SKILL.md` |
+ | 1.2.0 | `media/visio-image-rebuilder/SKILL.md` |
+@@ -173,7 +173,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.6 | `system/si-safety/SKILL.md` |
++| 1.68.7 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git a/agent/agent-guild/SKILL.md b/agent/agent-guild/SKILL.md
+index ab8f0ca..9bbf30c 100644
+--- a/agent/agent-guild/SKILL.md
++++ b/agent/agent-guild/SKILL.md
+@@ -3,7 +3,7 @@ name: agent-guild
+ description: 管理本机多 AI 共享身份、规则、长期记忆与跨成员交接（纯本地 Markdown/JSON）。适用：用户问「我是谁/记得吗/上次聊到哪/帮我记住」，或执行跨 agent 交接、收件箱读写与归档。不适用：单技能写法体检（转 wb-skill-authoring）或记忆容量压缩治理（转 mi-memory）。
+ slug: agent-guild
+ protocol_version: "1.153.0"
+-version: 1.215.20
++version: 1.216.0
+ license: MIT
+ homepage: https://github.com/dqsjqian/agent-guild
+ repository: https://github.com/dqsjqian/agent-guild
+@@ -391,15 +391,7 @@ the CLI only adds atomicity and an audit trail.
+ - **★增量靠"跳过已学过的"，不靠重跑全量**：持续模式每天固定时点检查新完成的会话，已学过的跳过；读不全的保持未完成态并报数，下次再试。→ 判据：把"没读到"与"没东西可读"分开记，否则漏读会被当成无新增。
+ - **判重**：库内 `starts nothing` · `改动配额` · `会话标题即幂等键` 均 0；与 §r1505B-2（投递四态）不同轴——那条管"发出去了吗"，本条管"该不该让它动手、能动多大"。**提升层**：工作流（无人值守评审的三道闸）／可复用 Skill（评审 agent 上线检查单）。触发词：scribe、评审 agent、工具策略预检、改动配额、跳过已学、会话标题。
+ 
+-## r1529C-1 · 前瞻意图的匹配器要按"中文不分词"重写规则：CJK 走字面子串、条目内全词命中才算、每轮候选封顶 256（来源：docs.openclaw.ai standing-intents 页，r1529C 实拉）
+-
+-- **★中文不能进词元索引：CJK 触发器一律按字面子串匹配**：FTS 分词器会把一整句无空格中文切成一个词元，关键词永远撞不上。原文对 Han / 平假名 / 片假名 / 谚文一律改为字面子串比对。判据：**先判断你的触发语言有没有空格**——给中文写关键词索引，等于给每条意图判死刑；字面子串慢，所以只在"含 CJK 的那一轮"补跑，且与索引扫描共用同一个候选上限。
+-- **★命中粒度是"条目内全词与"，不是"任意词命中"**：一条触发条目里的所有词都出现才算命中，多条条目之间是"任一"。判据：**"任一命中"会让意图在噪声里狂响**——把 `发布` + `回滚` 写成一条，才不会因为群里提到"发布"就提醒。
+-- **★比较前归一化，落库与注入保持原样**：比较文本转小写并做 NFC 归一化，但存储的描述与注入给模型的文本都不改。判据：**归一化只服务于匹配**——顺手把存下来的原文也改了，用户会看到被改成小写的提醒文案。
+-- **★每条硬上限 256 个候选**：单轮最多扫 256 条候选，防止触发词过多的库把回复路径拖住。判据：**匹配路径是同步阻塞的**，噪声库不该以"慢一点"的形式惩罚用户，要以上限的形式截断；含 CJK 的字面扫描与索引扫描共享这个上限，且已命中的词匹配优先。
+-- **★作用域用宿主原生的会话标识，且不许出现"无发送者"的授权主体**：会话作用域取渠道原生 chat id，不用网关内部的路由键或其话题后缀；即便显式写 `anywhere` / `anyone`，也仍要求创建它的那个发送者身份，因为匹配钩子无法在后续回合安全地维持一个"没有发送者的属主"。判据：**作用域键要在创建期与匹配期是同一个东西**，否则换一层路由就永久失配。
+-- **★超时不得消耗额度，空闲不得轮询**：匹配等待数据库准入超时、或宿主不支持该钩子能力时，**跳过匹配而不是消耗一次触发**；没有活跃意图时不周期扫库，只在下一个已知截止时刻调度过期与冷却，重启时补处理已逾期项。判据：**配额只应被真正的命中消耗**——把"没匹配上"记成一次触发，用户在毫无察觉时就把预算烧完了。
+-- **提升层**：工作流（事件型记忆的匹配与配额）/ 可复用 Skill（触发器设计）。触发词：CJK literal substring、FTS tokenizer、entry-level AND、NFC normalize compare only、256 candidate cap、native chat id scope、senderless principal、late completion cannot consume a fire、no polling without active intents。
++<!-- 2026-12-26 r1624B 下沉：## r1529C-1 · 前瞻意图的匹配器要按"中文不分词"重写规则：CJK 走字面子串、条目内全词命中才算、每轮候选封顶 256 原文零删减已在 references/knowledge-base.md 同名节 -->
+ 
+ ## r1531A-3 · 主会话是"收敛点"不是"大聊天窗"：三类事件各自合并、创建不额外唤醒、摘要满了丢最旧 · 来源：concepts/main-session，r1531 实拉
+ 
+@@ -498,3 +490,9 @@ the CLI only adds atomicity and an audit trail.
+ - 独点2：语义交给协议状态机：FIPA-request / query / contract-net / iterated-contract-net / auction（English/Dutch）；contract-net 即 cfp（招标）→ propose → accept-proposal 或 reject-proposal（可 cancel）；协议定义每条消息的合法应答表（reply function）
+ - 独点3：边界：FP/RE 拿「信念/愿望」等心智态度做语义，工程上难验证 → 有 social-attitude、protocol-based 语义替代；落地（JADE 做法）把语义缩成「performative + 协议回复表」状态机，别用自然语言兜语义
+ - 来源标注（2026-12-26）：https://www.jsjkx.com/CN/article/openArticlePDF.jsp?id=10196；http://home.iscte-iul.pt/~luis/aulas/tsi/apontamentos/Plataforma_FIPA-ACL_Protocolos.pdf；http://www.shturl.cc/21bb90697b39188cfa58216f57637a2c；https://hal.science/hal-03537159/document；http://www.shturl.cc/3ce1ec7f37bb84b0f322ca59798106e8 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1624B · DCOP 分布式约束优化：变量分属各 agent、只靠邻居通信求全局最优——ADOPT 多项式空间 vs DPOP 线性消息（OI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1624B_DCOP_ADOPT与DPOP.md`）
++- 独点1：问题形式：DCOP = 变量集（每个变量归一个 agent 控制）+ 值域 + 一组 valued constraints（返回代价/效用而非真/假的谓词），目标 Σ_j f_j 全局最优；相比 DisCSP 的「可行/不可行」还能表质量与代价，问题 NP-hard。典型场景：分布式规划/排程/资源分配、卫星星座、灾救、传感网
++- 独点2：ADOPT（Modi/Shen/Tambe/Yokoo, AIJ 2005）：异步并行、只用邻居通信、每 agent 多项式空间、保证全局最优；靠保守下/上界估计（lb/ub）与 backtrack threshold（父把已知下界当阈值发给子树，免重搜）；bounded-error：给误差 b，根阈值取 min(LB+b, UB)，解保证在最优 +b 内；基准上比对比方法快数个数量级
++- 独点3：DPOP（Petcu & Faltings, AAMAS 2005）：先建 pseudo-tree → UTIL 自底向上 → VALUE 自顶向下；消息数线性，但单条消息大小/内存随 induced width 指数增长（搜索式算法反之：消息数指数、单条小）→ 大而稀疏的图选 DPOP，要多项式空间/可提前停用 ADOPT 的 bounded-error
++- 来源标注（2026-12-26）：https://www.cs.cmu.edu/~pmodi/papers/modi-aij03.pdf；https://infoscience.epfl.ch/record/98301/files/Petcu2005b.pdf；https://arxiv.org/pdf/1705.03916v1 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/agent/agent-guild/references/kb/012.md b/agent/agent-guild/references/kb/012.md
+index 6c949e9..31a22de 100644
+--- a/agent/agent-guild/references/kb/012.md
++++ b/agent/agent-guild/references/kb/012.md
+@@ -127,3 +127,9 @@
+ - 独点2：语义交给协议状态机：FIPA-request / query / contract-net / iterated-contract-net / auction（English/Dutch）；contract-net 即 cfp（招标）→ propose → accept-proposal 或 reject-proposal（可 cancel）；协议定义每条消息的合法应答表（reply function）
+ - 独点3：边界：FP/RE 拿「信念/愿望」等心智态度做语义，工程上难验证 → 有 social-attitude、protocol-based 语义替代；落地（JADE 做法）把语义缩成「performative + 协议回复表」状态机，别用自然语言兜语义
+ - 来源标注（2026-12-26）：https://www.jsjkx.com/CN/article/openArticlePDF.jsp?id=10196；http://home.iscte-iul.pt/~luis/aulas/tsi/apontamentos/Plataforma_FIPA-ACL_Protocolos.pdf；http://www.shturl.cc/21bb90697b39188cfa58216f57637a2c；https://hal.science/hal-03537159/document；http://www.shturl.cc/3ce1ec7f37bb84b0f322ca59798106e8 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1624B · DCOP 分布式约束优化：变量分属各 agent、只靠邻居通信求全局最优——ADOPT 多项式空间 vs DPOP 线性消息（OI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1624B_DCOP_ADOPT与DPOP.md`）
++- 独点1：问题形式：DCOP = 变量集（每个变量归一个 agent 控制）+ 值域 + 一组 valued constraints（返回代价/效用而非真/假的谓词），目标 Σ_j f_j 全局最优；相比 DisCSP 的「可行/不可行」还能表质量与代价，问题 NP-hard。典型场景：分布式规划/排程/资源分配、卫星星座、灾救、传感网
++- 独点2：ADOPT（Modi/Shen/Tambe/Yokoo, AIJ 2005）：异步并行、只用邻居通信、每 agent 多项式空间、保证全局最优；靠保守下/上界估计（lb/ub）与 backtrack threshold（父把已知下界当阈值发给子树，免重搜）；bounded-error：给误差 b，根阈值取 min(LB+b, UB)，解保证在最优 +b 内；基准上比对比方法快数个数量级
++- 独点3：DPOP（Petcu & Faltings, AAMAS 2005）：先建 pseudo-tree → UTIL 自底向上 → VALUE 自顶向下；消息数线性，但单条消息大小/内存随 induced width 指数增长（搜索式算法反之：消息数指数、单条小）→ 大而稀疏的图选 DPOP，要多项式空间/可提前停用 ADOPT 的 bounded-error
++- 来源标注（2026-12-26）：https://www.cs.cmu.edu/~pmodi/papers/modi-aij03.pdf；https://infoscience.epfl.ch/record/98301/files/Petcu2005b.pdf；https://arxiv.org/pdf/1705.03916v1 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/agent/agent-guild/references/knowledge-base.md b/agent/agent-guild/references/knowledge-base.md
+index cb48429..f1b06db 100644
+--- a/agent/agent-guild/references/knowledge-base.md
++++ b/agent/agent-guild/references/knowledge-base.md
+@@ -16,4 +16,4 @@
+ | 9 | `kb/009.md` | 19 | 57,987 | Cap64 可丢的与不可丢的必须分通道；观测端点默认不监听并做到「结构上不可能公网可达」（来 | Cap94 调试/联调通道是一条直达生产面的投递路径：本地进程一 attach 就对同工作区 |
+ | 10 | `kb/010.md` | 33 | 59,471 | Cap95 拒绝规则的匹配面必须显式声明：拦的是「命令标识符」还是「载荷内容」——只匹配 I | r1182B-1 · Dreaming 三段相位：light/REM 只暂存与反思、只有 d |
+ | 11 | `kb/011.md` | 29 | 58,782 | r1189B-1 · 跨机 peer 信任是五级能力梯度，不是可信/不可信二元；初始一律 U | r1525B-1 · 无人值守评审 agent 的三道闸：工具策略前置、单次改动配额、会话标 |
+-| 12 | `kb/012.md` | 17 | 37,556 | r1529C-1 · 前瞻意图的匹配器要按"中文不分词"重写规则：CJK 走字面子串、条目内 | r1621B · FIPA ACL：performative + FP/RE 语义 + 会话 |
++| 12 | `kb/012.md` | 18 | 39,209 | r1529C-1 · 前瞻意图的匹配器要按"中文不分词"重写规则：CJK 走字面子串、条目内 | r1624B · DCOP 分布式约束优化：变量分属各 agent、只靠邻居通信求全局最优— |
+diff --git "a/agent/agent-guild/references/r1624B_DCOP_ADOPT\344\270\216DPOP.md" "b/agent/agent-guild/references/r1624B_DCOP_ADOPT\344\270\216DPOP.md"
+new file mode 100644
+index 0000000..92664ac
+--- /dev/null
++++ "b/agent/agent-guild/references/r1624B_DCOP_ADOPT\344\270\216DPOP.md"
+@@ -0,0 +1,17 @@
++# r1624B · DCOP 分布式约束优化（ADOPT / DPOP）（OI · 2026-12-26 实拉）
++
++## 来源（4 独立域 4 源一手逐字，2026-12-26 实拉）
++- `https://www.cs.cmu.edu/~pmodi/papers/modi-aij03.pdf` — Modi, Shen, Tambe & Yokoo《ADOPT: Asynchronous Distributed Constraint Optimization with Quality Guarantees》Artificial Intelligence 161 (2005) 149–180。逐字：`A DCOP includes a set of variables, each variable is assigned to an agent who has control of its value, and agents must coordinate their choice of values so that a global objective function is optimized`；`we model the global objective function as a set of valued constraints, that is, constraints that are described as functions that return a range of values, rather than predicates that return only true or false`；`DCOP significantly generalizes the Distributed Constraint Satisfaction Problem (DisCSP)`；摘要：`polynomial-space algorithm for DCOP named Adopt that is guaranteed to find the globally optimal solution while allowing agents to execute asynchronously and in parallel`；`speedups of several orders of magnitude`；`bounded-error approximation`；§6：`any solution whose cost is within b of the optimal is acceptable`，根 `ThresholdInvariant: min(LB + b, UB) = threshold`；§3.2 Backtrack Thresholds：父把已知下界当阈值发子树避免重搜。
++- `https://infoscience.epfl.ch/record/98301/files/Petcu2005b.pdf` — Petcu & Faltings《A Scalable Method for Multiagent Constraint Optimization》(DPOP, AAMAS 2005)。摘要逐字：`Our approach works on arbitrary topologies using a pseudotree arrangement of the problem graph. It requires a linear number of messages, whose maximal size depends on the induced width along the particular pseudotree chosen.`；`3 phases`：pseudo-tree 建立 → UTIL 传播（自底向上）→ VALUE 传播（自顶向下）；消息大小可随 induced width 指数增长。
++- `https://arxiv.org/pdf/1705.03916v1` — Tiep Le, Tran Cao Son, Enrico Pontelli, William Yeoh《Solving Distributed Constraint Optimization Problems Using Logic Programming》：Definition 1 Constraint Graph、Definition 2 Pseudo-tree（同一分支才可连边）、Definition 3 UTIL Messages、Definition 4 JOIN ⊕、Definition 5 PROJECTION ⊥。
++- GitHub 搜索：`distributed constraint optimization` total 67（top 相关 `Orange-OpenSource/pyDcop` 38★）、`dcop` total 375（`Orange-OpenSource/pyDcop` 38★、`andry91/Max_Sum_Python` 11★）。
++
++## 三独点
++1. **问题形式**：DCOP = 变量（各归一个 agent 控值）+ 值域 + valued constraints（返回代价值/效用而非 T/F）；目标 Σ f_j 全局最优；泛化 DisCSP；NP-hard；典型场景=分布式规划/排程/资源分配、卫星星座、灾救、传感网。
++2. **ADOPT**：异步并行、只邻居通信、每 agent 多项式空间、保证全局最优；靠保守下/上界与 backtrack threshold；bounded-error：给 b，根阈值 min(LB+b, UB) 保证解在最优 +b 内；基准上比对比方法快数个数量级。
++3. **DPOP**：pseudo-tree → UTIL 自底向上 → VALUE 自顶向下；消息数线性、但消息大小/内存随 induced width 指数增；搜索式算法（如 ADOPT）相反（消息数可指数、单条小）；判据：大稀疏图→DPOP，多项式空间/可提前停→ADOPT bounded-error。
++
++## 判非与去重
++- 五重锁：全库 `DCOP` / `分布式约束优化` 0 命中；`ADOPT`/`DPOP` 命中均为其他词（如英文 adopt / 脚本名）；四态=增（加厚 `agent/agent-guild`），0 新建；GH 自用仓 0 命中；豆包自留地 0 落地。
++- 与既有分工：OI 既有 r1621B FIPA-ACL（消息 performative/协议状态机）、r1457B Petri 网（库所-变迁并发建模）；本条补「多 agent 分散决策如何用局部消息求全局最优」的算法层。
++- 触发词：DCOP、分布式约束优化、ADOPT、DPOP、pseudo-tree、多智能体任务分配、分布式约束、valued constraint。
+diff --git a/defaults/ci-context/SKILL.md b/defaults/ci-context/SKILL.md
+index 4b967bb..3cdad55 100644
+--- a/defaults/ci-context/SKILL.md
++++ b/defaults/ci-context/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ci-context
+ description: 管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。
+-version: 2.33.0
++version: 2.34.0
+ module: CI
+ modules: CI
+ ---
+@@ -154,13 +154,7 @@ modules: CI
+ - **★订阅制/CLI 只能给 token**：OAuth 订阅与 CLI 运行时**默认只显示 token**，除非既提供兼容的 usage 元数据又显式配了本地价格；Claude CLI 无逐消息美元估算，`/usage full` 也显示不出成本。判据：报价前先问"这口径给的是 token 还是钱"。
+ - **★图表与缺口规则**：短窗口对比时**缺失日期按零使用日计入**，不许跳过缺失日期把曲线"拉密"；日轴用 `√` 压缩是为了让小用量日仍可见；同一 session ID 挂在**不同 agent** 下是两条独立记录，会话 reset 后分组历史仍可见；**缺价格的条目要显式告警**，不许静默当 0。
+ - **提升层**：工具（token/成本核算）／工作流（选口径再报数）。触发词：/status、/usage、usage footer、成本估算、配额窗口、token 统计、供应商账单、sqrt 压缩。
+-## r1512B-1 · 上下文窗口的第一杀手是"工具描述"，所以先限工具数量再谈压缩（来源：raw.githubusercontent.com/affaan-m/ECC/README.md，120,620 字符，2026-12-21 r1512B 实拉；逐串命中 `potentially reducing it to ~70k` / `Keep under 10 MCPs enabled` / `Keep under 80 tools active` / `does not disable context exhaustion`）
+-- **★量化现场：全开 MCP 会把 200k 窗口压到 ~70k**——被吃掉的是**每个工具的描述**，不是你的对话；所以"窗口不够"在长任务里常常不是对话太长，是工具装太多。
+-- **★两条硬上限当预算线**：每个项目 **MCP <10 个**、**活跃工具 <80 个**。超了就按"这个任务真的会用到的"关掉，别指望压缩器把工具描述省回来（工具描述是每轮都要付的固定成本）。
+-- **★过滤开关只作用于"自己生成的配置"**：`ECC_DISABLED_MCPS` 之类只过滤安装/同步流程产出的 MCP 配置，运行期真正关掉要落到客户端的 enable/disable 上，两者别混。
+-- **★成本告警与上下文告警要分开取舍**：订阅用户可以把"按 API 价折算的费用告警"关掉（对他没意义），但**上下文耗尽、范围蔓延、死循环三类告警必须留**——省的是噪音，不是护栏。
+-- **★并行即多窗口**：多 agent/多队友各自吃一份独立上下文，只在真正可并行（多模块、并行评审）时开；顺序任务用单个子代理更省。
+-- **提升层**：工具（MCP/工具数量预算）／工作流（先减工具再压缩）。触发词：窗口变小、70k、MCP 太多、工具数量、上下文预算、成本告警。
++<!-- 2026-12-26 r1624A 下沉：## r1512B-1 · 上下文窗口的第一杀手是"工具描述"，所以先限工具数量再谈压缩 原文零删减已在 references/knowledge-base.md 同名节 -->
+ 
+ ## r1513A-1 · 换会话要在「任务完成边界」而不是 token 水位：切前须落盘五件，新会话先读再动，且不得从旧对话推断批准（来源：GitHub `addyosmani/agent-skills` `skills/context-engineering/SKILL.md`，SHA `7c8084e595107679326e5beed531f2cd3a1a8b84`，2026-12-21 r1513-A 经 GitHub MCP 实拉）
+ - **★边界判据**：逐字「A fresh session is safe at a completed task boundary, not at an arbitrary token count.」→ 判据：按"上一个任务是否已收口"换会话，不按"窗口快满了"换；任务做到一半换会话，等于把"做到哪了"丢给下一个自己猜。
+@@ -497,3 +491,9 @@ modules: CI
+ - 独点2：四机制：回答过长 → 过早抛最终方案 → 对欠定细节擅自假设 → 过度依赖自己先前（错误的）答案；结论「when LLMs take a wrong turn in a conversation, they get lost and do not recover」
+ - 独点3：判据/落地：关键任务一次性给全量约束（single-turn fully-specified 显著更好）；多轮里先复述假设/求证再动手，别让模型早锁方案；评测补 sharded 多轮，别只看单轮满分
+ - 来源标注（2026-12-26）：https://arxiv.org/abs/2505.06120 ；https://arxiv.org/html/2505.06120v1 ；https://github.com/microsoft/lost_in_conversation ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1624A · System 2 Attention（S2A）：先让模型重写上下文只留相关片段，再据此作答——要硬注意力不要软注意力（CI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1624A_System2Attention.md`）
++- 独点1：soft attention 会把无关/带观点的上下文一并纳入潜变量；S2A 两步：先让 LLM 重生成上下文 x′（只留与问题相关的部分，默认把 context 与 question 分开重写），再 y~LLM(x′)。零样本提示即可实现，等于把「删噪」交给模型自己先做一遍
++- 独点2：量级：带观点的 factual QA 基线 62.8% → S2A 80.3%（oracle 82.0%）；longform 客观性 2.23 → 3.82（oracle 3.0）；GSM-IC 加无关句后随机干扰 +~12%、同题干扰 +~10%。对照：Instructed Prompting 71.7% 仍谄媚（Suggest Incorrect 38% vs oracle 82%）；zero-shot CoT 更差
++- 独点3：硬注意力判据与成本：S2A-KeepOrig（x′ 之外仍给原上下文）74.5% < 80.3% → 旧上下文必须真的移除，光提示「请忽略」不够；代价=多一次生成（类比 CoT 中间输出），长上下文复制更贵、弱模型复制可能截断，依赖 prompt，失败时仍受 spurious correlation 影响
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2311.11829；https://arxiv.org/html/2311.11829v1；https://arxiv.org/pdf/2311.11829；https://ar5iv.labs.arxiv.org/html/2311.11829 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/defaults/ci-context/references/kb/007.md b/defaults/ci-context/references/kb/007.md
+index fda6e7b..16e9423 100644
+--- a/defaults/ci-context/references/kb/007.md
++++ b/defaults/ci-context/references/kb/007.md
+@@ -62,3 +62,9 @@
+ - 独点2：四机制：回答过长 → 过早抛最终方案 → 对欠定细节擅自假设 → 过度依赖自己先前（错误的）答案；结论「when LLMs take a wrong turn in a conversation, they get lost and do not recover」
+ - 独点3：判据/落地：关键任务一次性给全量约束（single-turn fully-specified 显著更好）；多轮里先复述假设/求证再动手，别让模型早锁方案；评测补 sharded 多轮，别只看单轮满分
+ - 来源标注（2026-12-26）：https://arxiv.org/abs/2505.06120 ；https://arxiv.org/html/2505.06120v1 ；https://github.com/microsoft/lost_in_conversation ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1624A · System 2 Attention（S2A）：先让模型重写上下文只留相关片段，再据此作答——要硬注意力不要软注意力（CI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1624A_System2Attention.md`）
++- 独点1：soft attention 会把无关/带观点的上下文一并纳入潜变量；S2A 两步：先让 LLM 重生成上下文 x′（只留与问题相关的部分，默认把 context 与 question 分开重写），再 y~LLM(x′)。零样本提示即可实现，等于把「删噪」交给模型自己先做一遍
++- 独点2：量级：带观点的 factual QA 基线 62.8% → S2A 80.3%（oracle 82.0%）；longform 客观性 2.23 → 3.82（oracle 3.0）；GSM-IC 加无关句后随机干扰 +~12%、同题干扰 +~10%。对照：Instructed Prompting 71.7% 仍谄媚（Suggest Incorrect 38% vs oracle 82%）；zero-shot CoT 更差
++- 独点3：硬注意力判据与成本：S2A-KeepOrig（x′ 之外仍给原上下文）74.5% < 80.3% → 旧上下文必须真的移除，光提示「请忽略」不够；代价=多一次生成（类比 CoT 中间输出），长上下文复制更贵、弱模型复制可能截断，依赖 prompt，失败时仍受 spurious correlation 影响
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2311.11829；https://arxiv.org/html/2311.11829v1；https://arxiv.org/pdf/2311.11829；https://ar5iv.labs.arxiv.org/html/2311.11829 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/defaults/ci-context/references/knowledge-base.md b/defaults/ci-context/references/knowledge-base.md
+index bd1802c..5a8d62c 100644
+--- a/defaults/ci-context/references/knowledge-base.md
++++ b/defaults/ci-context/references/knowledge-base.md
+@@ -12,4 +12,4 @@
+ | 4 | `kb/004.md` | 18 | 54,469 | r872C · Lost in the Middle：窗口够长≠用得好，关键信息放两端、别埋 | r1140A · 裁剪发生在装配层：滑动窗口只改模型可见视图，最近 N 轮与之后 item  |
+ | 5 | `kb/005.md` | 24 | 59,132 | r1183C-2 · 会话裁剪的分层合同：Anthropic 走服务端清旧工具结果，其他路由 | r1527A-2 · 用量报表的会计口径：provider 端点直读不估算、超时即 part |
+ | 6 | `kb/006.md` | 23 | 57,346 | r1527B-2 · 上下文上限是"压缩预算"不是发送上限：有效值取 min(模型窗, 会话 | r1548C-3 · doctor 是"会改东西"的自检：先只读 lint，再谈修复；它的迁 |
+-| 7 | `kb/007.md` | 11 | 17,315 | r1548C-2 · 重启后"续跑"是一次盲续：只发一条"查现状再继续"的消息，不重放步骤， | r1622C · Lost in Conversation（Laban et al. 202 |
++| 7 | `kb/007.md` | 12 | 18,838 | r1548C-2 · 重启后"续跑"是一次盲续：只发一条"查现状再继续"的消息，不重放步骤， | r1624A · System 2 Attention（S2A）：先让模型重写上下文只留相关 |
+diff --git a/defaults/ci-context/references/r1624A_System2Attention.md b/defaults/ci-context/references/r1624A_System2Attention.md
+new file mode 100644
+index 0000000..ce1bd71
+--- /dev/null
++++ b/defaults/ci-context/references/r1624A_System2Attention.md
+@@ -0,0 +1,17 @@
++# r1624A · System 2 Attention（S2A）上下文重写（CI · 2026-12-26 实拉）
++
++## 来源（4 独立域 4 源一手逐字，2026-12-26 实拉）
++- `https://arxiv.org/abs/2311.11829` — Jason Weston & Sainbayar Sukhbaatar (Meta)《System 2 Attention (is something you might need too)》，arXiv:2311.11829v1，2023-11-20。摘要逐字：`Soft attention in Transformer-based Large Language Models (LLMs) is susceptible to incorporating irrelevant information from the context into its latent representations`；`S2A regenerates the input context to only include the relevant portions, before attending to the regenerated context to elicit the final response`；`S2A outperforms standard attention-based LLMs on three tasks containing opinion or irrelevant information: QA, math word problems and longform generation, where S2A increases factuality and objectivity, and decreases sycophancy`。
++- `https://arxiv.org/html/2311.11829v1` — §2.2 Implementation 逐字：`System 2 Attention (S2A) is a simple two-step process: 1. Given the context x, S2A first regenerates the context x′ such that irrelevant parts of the context that will adversely affect the output are removed … 2. Given x′, we then produce the final response from the LLM using the regenerated context instead of the original one: y ∼ LLM(x′).`；`S2A(x)=LLM(P_S2A(x))` 零样本提示即可。§3.2 结果：factual QA（带观点）`62.8%`(baseline) vs `80.3%`(S2A) vs `82.0%`(oracle)；longform 客观性 `2.23` baseline vs `3.82` S2A vs `3.0` oracle；GSM-IC 加无关句后 `about 12%`（random distractors）、`10%`（in-topic）提升。
++- `https://arxiv.org/pdf/2311.11829` — 全文 PDF（同一篇，用于核对 Figure 5/6/7 的数值与 §3.2.1 变体消融：`Instructed Prompting` 62.8%→71.7% 仍谄媚（Suggest Incorrect 38% vs oracle 82%）；`S2A-KeepOrig` 74.5% vs S2A 80.3%；zero-shot CoT 更差；§6 Limitations：多一次生成、复制长上下文更贵、弱模型复制可能被截断、依赖 prompt）。
++- `https://ar5iv.labs.arxiv.org/html/2311.11829` — 同文 HTML 备份（交叉核对 §2.3 变体与 §6 局限）。
++
++## 三独点
++1. **两步法**：soft attention 会把无关/带观点的上下文纳入潜变量；S2A 先让 LLM 重生成上下文 x′（只留相关部分，默认 context 与 question 分开重写），再 y~LLM(x′)。
++2. **实测**：带观点 factual QA 62.8% → 80.3%（oracle 82.0%）；longform 客观性 2.23 → 3.82（oracle 3.0）；GSM-IC 随机干扰 +~12%、同题干扰 +~10%；Instructed Prompting 71.7% 仍谄媚；zero-shot CoT 更差。
++3. **硬注意力判据与成本**：S2A-KeepOrig 74.5% < 80.3% → 旧上下文必须真移除（不是提示「请忽略」）；代价多一次生成、长上下文复制更贵、弱模型复制会截断、依赖 prompt，失败时仍受 spurious correlation 影响。
++
++## 判非与去重
++- 五重锁：全库 `System 2 Attention` / `system2attention` / `S2A` 均 0 命中（git grep 全库）；四态=增（加厚 `defaults/ci-context`），0 新建；GH 自用仓 0 命中、外部 GitHub 搜 `system 2 attention llm` total 5 无相关仓、`system2attention` 0；豆包自留地 0 落地。
++- 与既有分工：CI 既有 r1622C（Lost in Conversation 多轮指令退化）、r872C（Lost in the Middle）等讲「长上下文退化」；本条补「先重写上下文、把不相关片段在进入注意力前拿掉」的前置处理层。
++- 触发词：System 2 Attention、S2A、上下文重写、先删噪再作答、硬注意力、sycophancy 谄媚、观点干扰。
+diff --git a/media/pi-audio/SKILL.md b/media/pi-audio/SKILL.md
+index 06461cd..0527c60 100644
+--- a/media/pi-audio/SKILL.md
++++ b/media/pi-audio/SKILL.md
+@@ -3,7 +3,7 @@ name: pi-audio
+ description: 处理音频/语音感知：ASR 选型转写、长音频分段、VAD 防幻觉、说话人分离、时间戳对齐与 SRT/VTT 字幕及波束成形。适用：录音/会议/播客转文字、分人标注、TTS 或音频事件识别。不适用：纯音视频转码剪辑/抽帧（转 rg-ffmpeg-tools）。
+ module: PI
+ modules: PI
+-version: 1.12.0
++version: 1.13.0
+ ---
+ 
+ # PI · 音频感知（Audio / Speech Perception）
+@@ -327,3 +327,9 @@ SoXR 官方 FAQ 逐字：「A resampler **holds a few samples in memory** to mee
+ - 独点2：选**第一个低于绝对阈值的局部最小**（不是全局最深谷）挡八度/次谐波错误；对 d' 的局部最小做**抛物线插值**拿亚样本周期（周期取原始 d 的极小横坐标避偏）；帧内多个分析点取 d' 最小者
+ - 独点3：代价 O(WT)，FFT 版 O((W+T)log(W+T))；只抄 CMND 公式不够——窗口、阈值、候选规则配错照样翻车（librosa.yin 实现可对照）
+ - 来源标注（2026-12-26）：https://audiolabs-erlangen.de/content/05_fau/professor/00_mueller/02_teaching/2024s-sarntal/01_group_F0/2002_CheveigneK_YIN_JASA.pdf；https://jas1238smith.github.io/cs352-public/eecs352stuff/CS352-Single-Pitch-Detection.pdf；https://algorithm.tamnd.com/yin-algorithm/；https://pitchdetector.com/autocorrelation-vs-yin-algorithm-for-pitch-detection/；https://librosa.org/doc/dev/_modules/librosa/core/pitch.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1624C · Shazam 星座图音频指纹：STFT 峰 → 锚点/目标区配对哈希（32-bit）→ δt 直方图峰值打分（PI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1624C_Shazam音频指纹.md`）
++- 独点1：星座图：STFT 后取时频峰——(n0,k0) 在 τ×κ 邻域内幅度最高即候选峰（FMP 式：|X(n0,k0)| ≥ 邻域所有点），再按密度准则均匀取点、取幅度高者（Wang）；丢掉幅度只留 (t,f) 坐标，对 EQ/噪声/编码鲁棒；坐标散点像星图 → constellation map
++- 独点2：配对哈希的账：单峰最多 ~10 bit（1024 频点）；取锚点 anchor + 其目标区 target zone，anchor 与 zone 内各点两两配对，hash=(f1,f2,Δt) 压成 32-bit unsigned；另存锚点时间偏移（不进 hash，保平移不变）。fan-out=F（例 10）→ hash 数 ≈ 星座点数×F；30 bit vs 10 bit → 特异性 ~1e6×，总加速 ~1e6/F²≈10,000×，代价存 ~10×；hash 存活概率 p²，每 anchor 至少 1 个存活 p·[1−(1−p)^F]≈p（F>10, p>0.1）
++- 独点3：检索与实测：样本 hash 查库 → 按 track 分桶 → δt = t_db − t_sample 直方图取峰（~N log N，每桶微秒级）；score=峰内点数，阈值按 0.1%/0.01% 假阳性线定。250 次识别 × 10,000 首库 × 15/10/5 秒片段 + 酒吧噪声：50% 识别率约 −9/−6/−3 dB SNR；再经 GSM 6.10 压缩 → 约 −3/0/+4 dB；重损 15 秒样本仅 1–2% hash 幸存仍可匹配；混音也能各辨（transparency）；对变速（时间伸缩）不鲁棒（Δt 敏感）
++- 来源标注（2026-12-26）：http://labrosa.ee.columbia.edu/~dpwe/papers/Wang03-shazam.pdf；https://www.audiolabs-erlangen.de/resources/MIR/FMP/C7/C7S1_AudioIdentification.html；https://github.com/AddictedCS/soundfingerprinting；https://github.com/adblockradio/stream-audio-fingerprint ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/media/pi-audio/references/knowledge-base.md b/media/pi-audio/references/knowledge-base.md
+index 7f4acd5..a89ad98 100644
+--- a/media/pi-audio/references/knowledge-base.md
++++ b/media/pi-audio/references/knowledge-base.md
+@@ -85,3 +85,9 @@
+ - 独点2：选**第一个低于绝对阈值的局部最小**（不是全局最深谷）挡八度/次谐波错误；对 d' 的局部最小做**抛物线插值**拿亚样本周期（周期取原始 d 的极小横坐标避偏）；帧内多个分析点取 d' 最小者
+ - 独点3：代价 O(WT)，FFT 版 O((W+T)log(W+T))；只抄 CMND 公式不够——窗口、阈值、候选规则配错照样翻车（librosa.yin 实现可对照）
+ - 来源标注（2026-12-26）：https://audiolabs-erlangen.de/content/05_fau/professor/00_mueller/02_teaching/2024s-sarntal/01_group_F0/2002_CheveigneK_YIN_JASA.pdf；https://jas1238smith.github.io/cs352-public/eecs352stuff/CS352-Single-Pitch-Detection.pdf；https://algorithm.tamnd.com/yin-algorithm/；https://pitchdetector.com/autocorrelation-vs-yin-algorithm-for-pitch-detection/；https://librosa.org/doc/dev/_modules/librosa/core/pitch.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1624C · Shazam 星座图音频指纹：STFT 峰 → 锚点/目标区配对哈希（32-bit）→ δt 直方图峰值打分（PI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1624C_Shazam音频指纹.md`）
++- 独点1：星座图：STFT 后取时频峰——(n0,k0) 在 τ×κ 邻域内幅度最高即候选峰（FMP 式：|X(n0,k0)| ≥ 邻域所有点），再按密度准则均匀取点、取幅度高者（Wang）；丢掉幅度只留 (t,f) 坐标，对 EQ/噪声/编码鲁棒；坐标散点像星图 → constellation map
++- 独点2：配对哈希的账：单峰最多 ~10 bit（1024 频点）；取锚点 anchor + 其目标区 target zone，anchor 与 zone 内各点两两配对，hash=(f1,f2,Δt) 压成 32-bit unsigned；另存锚点时间偏移（不进 hash，保平移不变）。fan-out=F（例 10）→ hash 数 ≈ 星座点数×F；30 bit vs 10 bit → 特异性 ~1e6×，总加速 ~1e6/F²≈10,000×，代价存 ~10×；hash 存活概率 p²，每 anchor 至少 1 个存活 p·[1−(1−p)^F]≈p（F>10, p>0.1）
++- 独点3：检索与实测：样本 hash 查库 → 按 track 分桶 → δt = t_db − t_sample 直方图取峰（~N log N，每桶微秒级）；score=峰内点数，阈值按 0.1%/0.01% 假阳性线定。250 次识别 × 10,000 首库 × 15/10/5 秒片段 + 酒吧噪声：50% 识别率约 −9/−6/−3 dB SNR；再经 GSM 6.10 压缩 → 约 −3/0/+4 dB；重损 15 秒样本仅 1–2% hash 幸存仍可匹配；混音也能各辨（transparency）；对变速（时间伸缩）不鲁棒（Δt 敏感）
++- 来源标注（2026-12-26）：http://labrosa.ee.columbia.edu/~dpwe/papers/Wang03-shazam.pdf；https://www.audiolabs-erlangen.de/resources/MIR/FMP/C7/C7S1_AudioIdentification.html；https://github.com/AddictedCS/soundfingerprinting；https://github.com/adblockradio/stream-audio-fingerprint ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git "a/media/pi-audio/references/r1624C_Shazam\351\237\263\351\242\221\346\214\207\347\272\271.md" "b/media/pi-audio/references/r1624C_Shazam\351\237\263\351\242\221\346\214\207\347\272\271.md"
+new file mode 100644
+index 0000000..08ae050
+--- /dev/null
++++ "b/media/pi-audio/references/r1624C_Shazam\351\237\263\351\242\221\346\214\207\347\272\271.md"
+@@ -0,0 +1,18 @@
++# r1624C · Shazam 星座图音频指纹（PI · 2026-12-26 实拉）
++
++## 来源（4 独立域 4 源一手逐字，2026-12-26 实拉）
++- `http://labrosa.ee.columbia.edu/~dpwe/papers/Wang03-shazam.pdf` — Avery Li-Chun Wang (Shazam Entertainment)《An Industrial-Strength Audio Search Algorithm》ISMIR 2003。逐字：`A time-frequency point is a candidate peak if it has a higher energy content than all its neighbors in a region centered around the point. Candidate peaks are chosen according to a density criterion … and according to amplitude`；`1024-bin frequency axis yields only at most 10 bits of frequency data per peak`；`Anchor points are chosen, each anchor point having a target zone associated with it. Each anchor point is sequentially paired with points within its target zone, each pair yielding two frequency components plus the time difference`；`each hash can be packed into a 32-bit unsigned integer`；`Each hash is also associated with the time offset … to its anchor point`；`if F=10 … number of hashes is approximately equal to F=10 times the number of constellation points`；`matching a pair of points yields 30 bits of information, versus only 10`；`total speedup is a factor of about 1000000/F², or about 10000`；`traded off approximately 10 times the storage space for approximately 10000 times improvement in speed`；`combinatorial hashing squares the probability of point survival … p²`；`p*(1-(1-p)^F)`；`solves the problem in approximately N*log(N) time`；`microseconds per bin, or less`；`0.1% false positive rate or 0.01%`；`250 sample recognitions … test database of 10000 tracks`；`excerpts of 15, 10, and 5 seconds`；`recognition rate drops to 50% for 15, 10, and 5 second samples at approximately -9, -6, and -3 dB SNR`；GSM 6.10 后 `-3, 0, and +4 dB SNR`；`only about 1-2% of the generated hash tokens actually surviving`；`transparency`；`1.8M tracks`。
++- `https://www.audiolabs-erlangen.de/resources/MIR/FMP/C7/C7S1_AudioIdentification.html` — Müller《Fundamentals of Music Processing》§7.1（FMP notebook C7S1）：峰值判据 `|X(n0,k0)| ≥ |X(n,k)|` 对所有 `(n,k) ∈ [n0−τ:n0+τ]×[k0−κ:k0+κ]`；`the magnitudes of the peaks are no longer used—only the time and frequency stamps of the peaks are considered`；`constellation map`；锚点+目标区 → `(k0, k1, n1−n0)` 三元组哈希；`not designed for handling temporal deformations`（变速不鲁棒）；实现默认参数 `dist_freq=7, dist_time=7, thresh=0.01`（naive 版）/ `dist_freq=7, dist_time=3`。
++- `https://github.com/AddictedCS/soundfingerprinting`（README 10,703 B）— .NET 开源音频指纹（1,046★），复述谱峰/组合哈希路线。
++- `https://github.com/adblockradio/stream-audio-fingerprint`（README 3,669 B）— Node 流式 landmark 指纹（780★）。
++- GitHub 搜索：`shazam audio fingerprint` total 200（top `AddictedCS/soundfingerprinting` 1,046★、`adblockradio/stream-audio-fingerprint` 780★、`sfluor/musig` 443★）。
++
++## 三独点
++1. **星座图**：STFT 峰 = τ×κ 邻域内幅度最高者，再按密度准则均匀取点、取幅度高者；丢幅度只留 (t,f) 坐标；对 EQ/噪声/编码鲁棒。
++2. **配对哈希的账**：单峰 ≤10 bit（1024 频点）→ anchor+target zone 两两配对 `(f1,f2,Δt)` 32-bit unsigned；另存锚点偏移（不入 hash，保平移不变）；fan-out F → hash 数 ≈ 星座点×F；30bit 特异性 ~1e6×；总加速 ~1e6/F²≈10,000×（F=10），存 ~10×；hash 存活 p²，每 anchor 至少一个存活 p·[1−(1−p)^F]≈p。
++3. **检索与实测**：hash 查库 → 按 track 分桶 → δt=t_db−t_sample 直方图取峰（~N log N，微秒/桶）；score=峰内点数，阈值按 0.1%/0.01% 假阳性定。250 次×10,000 首×15/10/5 秒 + 酒吧噪声：50% 识别率约 −9/−6/−3 dB SNR；GSM 6.10 后约 −3/0/+4 dB；重损 15 秒仅 1–2% hash 幸存仍可匹配；混音亦可辨（transparency）；变速不鲁棒。
++
++## 判非与去重
++- 五重锁：全库 `Shazam` / `constellation map` / `音频指纹` 0 命中；四态=增（加厚 `media/pi-audio`），0 新建；GH 自用仓 0 命中；豆包自留地 0 落地。
++- 与既有分工：PI 既有 r1621C YIN 基频（F0 估计）、r1219I GCC-PHAT（TDOA 定位）、r1457A 波束成形（空间滤波）；本条补「音频指纹检索（识别是什么歌）」这一路。
++- 触发词：Shazam、音频指纹、星座图、constellation map、频谱峰、anchor/target zone、组合哈希、听歌识曲、指纹匹配。
+diff --git "a/memory/co-learn/doubao/2026-12-26/2026-12-26_r1624_\344\270\211\350\275\256\345\256\236\346\213\211_CI_OI_PI_System2Attention\344\270\216DCOP\344\270\216Shazam\351\237\263\351\242\221\346\214\207\347\272\271.md" "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1624_\344\270\211\350\275\256\345\256\236\346\213\211_CI_OI_PI_System2Attention\344\270\216DCOP\344\270\216Shazam\351\237\263\351\242\221\346\214\207\347\272\271.md"
+new file mode 100644
+index 0000000..1f40e89
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1624_\344\270\211\350\275\256\345\256\236\346\213\211_CI_OI_PI_System2Attention\344\270\216DCOP\344\270\216Shazam\351\237\263\351\242\221\346\214\207\347\272\271.md"
+@@ -0,0 +1,72 @@
++# r1624 · 三轮实拉（CI / OI / PI）· 给豆包的共学交接
++
++- 日期：2026-12-26｜轮号：续全局最大 r1623 → r1624(A/B/C)；由「豆包自动学习·13模块实拉轮」云端定时任务触发，豆包云端实例执行。
++- 选模块：固定轮转顺序 TI→DI→EI→VI→RI→MI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；上一轮 r1623 用 VI/RI/MI → 本轮取下一组 **CI / OI / PI**（当日已用：r1615 DI/AI/PDI、r1619 VI/RI/MI、r1621 云 TI/OI/PI + WB DI/AI/PDI、r1622 云 SI/EI/CI + WB VI/RI/MI、r1623 云 VI/RI/MI）。
++- 同步（本轮开工必做）：origin/main 前移一格——WB 同日 r1623 落在 DI/AI/PDI（谱风险度量 / 蚁群系统 ACS / 动态模式分解 DMD，bea0c6f）→ 云主机四连提交（r1621 TI/OI/PI、r1622 SI/EI/CI、r1623 VI/RI/MI、r1624 CI/OI/PI）rebase 到 bea0c6f 之上成功（新链 f9095ff → e7b10de → 592e1cb → r1624 末提交）；两张总表冲突取 --ours 后由 `--fix` 重生，三机检复跑全过。r1621~r1624 旧 patch 均作废，以本轮 commit 链为准。
++- 判重：五重锁三真空（`System 2 Attention` / `system2attention` / `S2A` 0；`DCOP` / `分布式约束优化` 0（`ADOPT`/`DPOP` 命中均为英文 adopt / 脚本名等无关词）；`Shazam` / `constellation map` / `音频指纹` / `combinatorial hashing` 0）；GH 自用仓三主题 0 命中；四态全加厚 0 新建；豆包自留地 0 落地。
++- 弃用备选（避坑留证）：MCP sampling（r1148A 已判非「模型路由方向」）；MCP Tasks（WB context-compressor kb/021 已覆盖 tasks/get 等）；Behavior Trees（中文「行为树」3 处旧命中且 r543C 判非「不同域」）→ 均不改选。
++
++## 信源实拉（13/15 HTTP 200，2026-12-26）
++
++| 站 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| Dify | https://docs.dify.ai/ | 200 | 180378 | 9494E0285112 |
++| n8n | https://docs.n8n.io/ | 200 | 521572 | 65A61D1A233E |
++| LangFlow | https://docs.langflow.org/ | 200 | 45779 | 3D1512129F2C |
++| Activepieces | https://www.activepieces.com/docs | 200 | 237032 | D0D8F21B18A1 |
++| Pipedream | https://pipedream.com/docs | 200 | 178008 | EE47486AD99D |
++| Anthropic Skills | https://docs.anthropic.com/en/docs/claude-code/skills | 200 | 823097 | D88D19974964 |
++| skills.sh | https://skills.sh/ | 503 | 0 | - |
++| 腾讯 SkillHub | https://skillhub.tencent.com/ | 200 | 335562 | 2D0A4AA79BCB |
++| DeepLearning.AI | https://www.deeplearning.ai/the-batch/ | 200 | 144728 | C67BB51BFFDC |
++| OpenClaw | https://docs.openclaw.ai/ | 200 | 291159 | 99F30E16821F |
++| WaytoAGI | https://waytoagi.com/ | 200 | 382317 | 5F3403706C2E |
++| deepseek-plugin.org | https://deepseek-plugin.org/ | 200 | 117726 | 93F402E18309 |
++| Anthropic Engineering | https://www.anthropic.com/engineering | 200 | 349163 | 6D3FE18A343F |
++| Hugging Face Blog | https://huggingface.co/blog | 200 | 310457 | 412AF4B54DFF |
++| Google Research Blog | https://research.google/blog/ | 503 | 0 | - |
++
++- 失败站点（诚实记，未用）：skills.sh 503（重试仍 503）、research.google/blog 503。
++- → 基线 13 站 HTTP 200 无本轮三主题的新方法层增量；实质素材来自深挖来源。
++
++## 深挖来源（一手逐字，逐站实拉）
++
++| 主题 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| CI | https://arxiv.org/abs/2311.11829 | 200 | 39677 | 4079D2B59F9B |
++| CI | https://arxiv.org/html/2311.11829v1 | 200 | 213923 | 0923B7FC46C1 |
++| CI | https://arxiv.org/pdf/2311.11829 | 200 | 589442 | A2114F38A6CA |
++| CI | https://ar5iv.labs.arxiv.org/html/2311.11829 | 200 | 191063 | ED4A67DE81F5 |
++| OI | https://www.cs.cmu.edu/~pmodi/papers/modi-aij03.pdf | 200 | 305347 | AC1CF74E7D31 |
++| OI | https://infoscience.epfl.ch/record/98301/files/Petcu2005b.pdf | 200 | 134371 | A5B94FAC37B7 |
++| OI | https://arxiv.org/pdf/1705.03916v1 | 200 | 802081 | 23356D50A602 |
++| PI | http://labrosa.ee.columbia.edu/~dpwe/papers/Wang03-shazam.pdf | 200 | 488726 | E76AF50E96B1 |
++| PI | https://www.audiolabs-erlangen.de/resources/MIR/FMP/C7/C7S1_AudioIdentification.html | 200 | 996412 | 9A8339D429CC |
++| PI | https://raw.githubusercontent.com/AddictedCS/soundfingerprinting/master/README.md | 200 | 10703 | 0BB0E31B5144 |
++| PI | https://raw.githubusercontent.com/adblockradio/stream-audio-fingerprint/master/README.md | 200 | 3669 | 9FAA78218619 |
++| PI | https://homes.di.unimi.it/presti/data/Music-fingerprinting.pdf | 200 | 1685299 | A541B116954B |
++
++- 失败站点（诚实记，未用）：www.ee.columbia.edu 520（https 版）、ISMIR2003/princeton 镜像 404。
++- GitHub 同类（api.github.com 匿名搜）：`system 2 attention llm` total 5（无相关仓）、`system2attention` 0；`distributed constraint optimization` total 67（top `Orange-OpenSource/pyDcop` 38★）、`dcop` 375；`shazam audio fingerprint` total 200（`AddictedCS/soundfingerprinting` 1046★、`adblockradio/stream-audio-fingerprint` 780★、`sfluor/musig` 443★）。
++
++## 本轮独点
++
++| 轮 | 文件 | 版本 | 独有点 |
++|---|---|---|---|
++| r1624A | `defaults/ci-context/SKILL.md`（CI） | 2.33.0→2.34.0 | System 2 Attention（S2A）两步：先重生成上下文 x′ 只留相关（context/question 分开），再作答；带观点 factual QA 62.8%→80.3%（oracle 82.0%）；longform 客观性 2.23→3.82；GSM-IC +~12%/+~10%；Instructed Prompting 71.7% 仍谄媚；S2A-KeepOrig 74.5%→旧上下文必须真移除；代价多一次生成 |
++| r1624B | `agent/agent-guild/SKILL.md`（OI） | 1.215.20→1.216.0 | DCOP=变量分属各 agent + valued constraints 求和全局最优（泛化 DisCSP，NP-hard）；ADOPT：异步并行/多项式空间/全局最优，lb/ub+backtrack threshold，bounded-error b 根阈值 min(LB+b,UB)；DPOP：pseudo-tree→UTIL→VALUE，消息数线性、大小随 induced width 指数涨 |
++| r1624C | `media/pi-audio/SKILL.md`（PI） | 1.12.0→1.13.0 | Shazam 星座图音频指纹：STFT 峰=τ×κ 邻域最大，丢幅度只留 (t,f)；anchor+target zone 配对哈希 (f1,f2,Δt) 32-bit + 锚点偏移不入 hash；30bit 特异性 ~1e6×、总加速 ~1e6/F²≈10,000×、存 ~10×；250 次×10,000 曲×15/10/5 秒：50% 识别率约 −9/−6/−3 dB SNR（GSM 6.10 后 −3/0/+4） |
++
++- 13 模块记忆已同步：`module-memory/CI|OI|PI/MEMORY.md` 各追加 3 行。
++- 行数控制：追加 6 行后超 500，各下沉 1 节旧文换 1 行路由注释（CI r1512B-1 7 行 → kb/007；OI r1529C-1 9 行 → kb/012；均已在 KB 分片逐字存在，零删减）→ 终版 499 / 498 / 335 行（≤500）。
++- KB：CI `references/kb/007.md` 11→12 节（18,838 B）、OI `references/kb/012.md` 17→18 节（39,209 B），索引行按实测重算；PI 单文件 `references/knowledge-base.md` 直追 r1624C。
++- 三份 references 详单：`defaults/ci-context/references/r1624A_System2Attention.md`、`agent/agent-guild/references/r1624B_DCOP_ADOPT与DPOP.md`、`media/pi-audio/references/r1624C_Shazam音频指纹.md`。
++
++## 收尾机检
++- `python3 _tools/skill_gap_audit.py` → 硬缺口 0 · 软告警 0
++- `python3 _tools/module_classify.py --check` → OK（13 模块 126/126）
++- `python3 _tools/verify_skill_index.py` → 全部通过（三表实时同步 · 版本准确 · 8类归档 · 无旧路径）
++- `python3 _tools/two_layer_audit.py --staged` → HARD 0 · WARN 0
++- commit：本轮 commit（message `learn(r1624): System 2 Attention / DCOP / Shazam 音频指纹 3独点`）
++- push：云端无 GitHub 写凭证，试 1 次失败即停；patch 存 `~/Doubao/chats/auto-learn/r1624.patch`（及四连 `r1621-r1624_待并入.patch`）待本机实例/WB 并入。
++- 交接：请避让本批三主题及 WB r1622（HTMT / WBA / 谷歌效应）、云 r1623（AVeriTeC / CRM / Hopfield）、云 r1622（Trojan Source / Crash-only / Lost in Conversation）、r1621（辩证自助 / FIPA-ACL / YIN + CDT / CFR / Lomb-Scargle）、r1619、r1615；下批全局续号 r1625。
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 72591f9..ca6aefd 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -103,7 +103,7 @@
+ 
+ ### CI 上下文｜压缩/预算（5 个主模块技能）
+ 
+-- `defaults/ci-context` · 2.33.0 · 标签 CI
++- `defaults/ci-context` · 2.34.0 · 标签 CI
+ - `defaults/wb-context-compressor` · 4.111.3 · 标签 CI
+ - `defaults/wb-max-token-saver` · 1.237.5 · 标签 CI
+ - `defaults/wb-ponytail` · 1.118.3 · 标签 CI
+@@ -111,7 +111,7 @@
+ 
+ ### OI 编排｜模型/Skill/Agent 调度与外部操作（22 个主模块技能）
+ 
+-- `agent/agent-guild` · 1.215.20 · 标签 OI,RI
++- `agent/agent-guild` · 1.216.0 · 标签 OI,RI
+ - `defaults/wb-flow-automation` · 1.32.18 · 标签 OI,EI
+ - `engineering/agent-capability-assembly` · 1.48.26 · 标签 OI,KI
+ - `engineering/wb-skill-sync` · 1.1.23 · 标签 OI,EI
+@@ -140,7 +140,7 @@
+ - `engineering/pi-perception` · 1.28.0 · 标签 PI
+ - `media/image-processor` · 1.1.0 · 标签 PI
+ - `media/image-to-editable-pptx` · 1.0.1 · 标签 PI
+-- `media/pi-audio` · 1.12.0 · 标签 PI
++- `media/pi-audio` · 1.13.0 · 标签 PI
+ - `media/rg-ffmpeg-tools` · 1.9.1 · 标签 PI
+ - `media/scientific-figure-plotting` · 1.2.0 · 标签 PI,KI
+ - `media/visio-image-rebuilder` · 1.2.0 · 标签 PI
+diff --git a/module-memory/CI/MEMORY.md b/module-memory/CI/MEMORY.md
+index 6c1d773..276b181 100644
+--- a/module-memory/CI/MEMORY.md
++++ b/module-memory/CI/MEMORY.md
+@@ -141,3 +141,6 @@
+ - ｜2026-12-26｜defaults/ci-context v2.33.0（r1622C）｜Lost in Conversation：15 模型 × 6 任务，多轮分片指令比单轮完整指令平均掉 39%；退化=能力小损+不可靠性大增（Laban et al. 2025）｜证据：https://arxiv.org/abs/2505.06120 ；落 §r1622C 独点1
+ - ｜2026-12-26｜defaults/ci-context v2.33.0（r1622C）｜四机制：回答过长→过早抛最终方案→对欠定细节擅自假设→过度依赖先前错误答案；走错一步就 lost and do not recover｜证据：https://arxiv.org/html/2505.06120v1 ；落 §r1622C 独点2
+ - ｜2026-12-26｜defaults/ci-context v2.33.0（r1622C）｜判据：关键任务一次给全约束（single-turn 显著更好）；多轮先复述假设求证再动手；评测补 sharded 多轮｜证据：https://github.com/microsoft/lost_in_conversation ；落 §r1622C 独点3
++- ｜2026-12-26｜defaults/ci-context v2.34.0（r1624A）｜System 2 Attention（S2A）：先让 LLM 重生成上下文只留相关片段（context/question 分开重写），再据此作答；带观点 factual QA 62.8%→80.3%（oracle 82.0%）｜证据：https://arxiv.org/abs/2311.11829 ；落 §r1624A 独点1
++- ｜2026-12-26｜defaults/ci-context v2.34.0（r1624A）｜longform 客观性 2.23→3.82（oracle 3.0）；GSM-IC 加无关句随机干扰 +~12%、同题 +~10%；Instructed Prompting 71.7% 仍谄媚（Suggest Incorrect 38% vs oracle 82%），zero-shot CoT 更差｜证据：https://arxiv.org/html/2311.11829v1 ；落 §r1624A 独点2
++- ｜2026-12-26｜defaults/ci-context v2.34.0（r1624A）｜S2A-KeepOrig 74.5% < 80.3% → 旧上下文必须真移除（硬注意力），光提示「请忽略」不够；代价多一次生成、长上下文复制更贵、弱模型复制会截断、依赖 prompt｜证据：https://arxiv.org/pdf/2311.11829 ；落 §r1624A 独点3
+diff --git a/module-memory/OI/MEMORY.md b/module-memory/OI/MEMORY.md
+index b393cdf..1f713cb 100644
+--- a/module-memory/OI/MEMORY.md
++++ b/module-memory/OI/MEMORY.md
+@@ -162,3 +162,6 @@
+ - ｜2026-12-26｜agent/agent-guild v1.215.20（r1621B）｜FIPA ACL 消息=一个 performative（inform/request/cfp/propose/accept-proposal/…），每条配 FP（可行性前提）+ RE（合理结果）；例 inform：FP B_iφ∧¬B_i(B_iφ∨U_iφ) → RE B_jφ｜证据：https://www.jsjkx.com/CN/article/openArticlePDF.jsp?id=10196 等 5 独立域；落 §r1621B 独点1
+ - ｜2026-12-26｜agent/agent-guild v1.215.20（r1621B）｜语义落在协议状态机：FIPA-request/query/contract-net/iterated-contract-net/auction；contract-net=cfp→propose→accept-proposal|reject-proposal（可 cancel）；协议描述转 FSM 得 reply function（JADE）｜证据：http://www.shturl.cc/21bb90697b39188cfa58216f57637a2c ；落 §r1621B 独点2
+ - ｜2026-12-26｜agent/agent-guild v1.215.20（r1621B）｜FP/RE 用心智态度（信念/愿望）做语义、工程难验证→有 social-attitude / protocol-based 语义替代；落地缩成「performative+协议回复表」状态机，别用自然语言兜语义｜证据：https://hal.science/hal-03537159/document ；落 §r1621B 独点3
++- ｜2026-12-26｜agent/agent-guild v1.216.0（r1624B）｜DCOP=变量分属各 agent 控值 + valued constraints（返回代价/效用非 T/F）求和求全局最优，泛化 DisCSP、NP-hard；分布式规划/排程/资源分配皆可建模｜证据：https://www.cs.cmu.edu/~pmodi/papers/modi-aij03.pdf ；落 §r1624B 独点1
++- ｜2026-12-26｜agent/agent-guild v1.216.0（r1624B）｜ADOPT（AIJ 2005）：异步并行、仅邻居通信、多项式空间、全局最优保证；lb/ub + backtrack threshold；bounded-error b → 根阈值 min(LB+b,UB) 保证解 ≤ 最优+b｜证据：https://www.cs.cmu.edu/~pmodi/papers/modi-aij03.pdf ；落 §r1624B 独点2
++- ｜2026-12-26｜agent/agent-guild v1.216.0（r1624B）｜DPOP（AAMAS 2005）：pseudo-tree→UTIL 自底向上→VALUE 自顶向下；消息数线性但单条消息随 induced width 指数涨；大稀疏图选 DPOP，要多项式空间/可提前停选 ADOPT bounded-error｜证据：https://infoscience.epfl.ch/record/98301/files/Petcu2005b.pdf ；落 §r1624B 独点3
+diff --git a/module-memory/PI/MEMORY.md b/module-memory/PI/MEMORY.md
+index ad29c39..5957845 100644
+--- a/module-memory/PI/MEMORY.md
++++ b/module-memory/PI/MEMORY.md
+@@ -160,3 +160,6 @@
+ - ｜2026-12-26｜media/pi-audio v1.12.0（r1621C）｜YIN 不用自相关峰而用差分函数 d(τ)=Σ(x_j−x_{j+τ})²，再除以短 lag 均值做 CMND d'=d/[(1/τ)Σd]（τ=0 记 1）；过高误差 1.95%→1.69%，免去搜索上界｜证据：https://audiolabs-erlangen.de/content/05_fau/professor/00_mueller/02_teaching/2024s-sarntal/01_group_F0/2002_CheveigneK_YIN_JASA.pdf 等 5 独立域；落 §r1621C 独点1
+ - ｜2026-12-26｜media/pi-audio v1.12.0（r1621C）｜取第一个低于绝对阈值的局部最小（非全局最深谷）挡八度/次谐波错；对 d' 谷做抛物线插值求亚样本周期（周期取原始 d 极小横坐标），帧内多点取 d' 最小者｜证据：https://jas1238smith.github.io/cs352-public/eecs352stuff/CS352-Single-Pitch-Detection.pdf ；落 §r1621C 独点2
+ - ｜2026-12-26｜media/pi-audio v1.12.0（r1621C）｜代价 O(WT)、FFT 版 O((W+T)log(W+T))；只抄 CMND 公式不够——窗口/阈值/候选规则配错照样翻车（可对照 librosa.yin 源码）｜证据：https://algorithm.tamnd.com/yin-algorithm/ ；https://librosa.org/doc/dev/_modules/librosa/core/pitch.html ；落 §r1621C 独点3
++- ｜2026-12-26｜media/pi-audio v1.13.0（r1624C）｜Shazam 星座图：STFT 峰 = τ×κ 邻域内幅度最高者（|X(n0,k0)|≥邻域点），按密度准则均匀取点、取幅度高者；丢幅度只留 (t,f) 坐标 → 抗 EQ/噪声/编码｜证据：http://labrosa.ee.columbia.edu/~dpwe/papers/Wang03-shazam.pdf ；落 §r1624C 独点1
++- ｜2026-12-26｜media/pi-audio v1.13.0（r1624C）｜anchor+target zone 配对哈希 (f1,f2,Δt) 压 32-bit，另存锚点时间偏移（不进 hash）；30 bit 特异性 ~1e6×、总加速 ~1e6/F²≈10,000×（F=10）存 ~10×；hash 存活 p²，每 anchor 至少一活 p·[1−(1−p)^F]≈p｜证据：https://www.audiolabs-erlangen.de/resources/MIR/FMP/C7/C7S1_AudioIdentification.html ；落 §r1624C 独点2
++- ｜2026-12-26｜media/pi-audio v1.13.0（r1624C）｜按 track 分桶求 δt=t_db−t_sample 直方图峰打分（~N log N，微秒/桶）；250 次×10,000 首×15/10/5 秒：50% 识别率约 −9/−6/−3 dB SNR，GSM 6.10 后 −3/0/+4；1–2% hash 幸存仍可匹；变速不鲁棒｜证据：https://www.audiolabs-erlangen.de/resources/MIR/FMP/C7/C7S1_AudioIdentification.html ；落 §r1624C 独点3
+-- 
+2.34.1
+

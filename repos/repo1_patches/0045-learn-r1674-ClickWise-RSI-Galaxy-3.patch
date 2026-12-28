@@ -1,0 +1,575 @@
+From 2a832d5ac0d03cb7e5adab0fd520b58b158c0f24 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Mon, 28 Dec 2026 11:51:39 +0800
+Subject: [PATCH 45/46] =?UTF-8?q?learn(r1674):=20ClickWise=E5=8F=AF?=
+ =?UTF-8?q?=E6=89=A7=E8=A1=8C=E6=80=A7=E4=B8=8E=E6=81=A2=E5=A4=8D=E5=90=8E?=
+ =?UTF-8?q?=E6=B3=A8=E5=85=A5=E6=AE=8B=E4=BD=99=E4=B8=8ERSI-Galaxy?=
+ =?UTF-8?q?=E4=BA=94=E6=A8=A1=E5=9D=97=E5=86=85=E5=8C=96=203=E7=8B=AC?=
+ =?UTF-8?q?=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 12 ++--
+ .../2026-12_p5.md"                            |  2 +-
+ .../2026-12_p5_parts/002.md"                  |  8 +++
+ engineering/pi-perception/SKILL.md            |  7 +-
+ .../references/knowledge-base.md              |  2 +
+ ...346\200\247\344\270\216GroundThenJudge.md" | 37 ++++++++++
+ ...41\345\235\227\345\206\205\345\214\226.md" | 67 +++++++++++++++++++
+ meta/agent-evolution/SKILL.md                 | 12 ++--
+ .../references/knowledge-base.md              |  2 +
+ ...26\344\270\216\345\206\205\345\214\226.md" | 41 ++++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/AI/MEMORY.md                    |  3 +
+ module-memory/PI/MEMORY.md                    |  3 +
+ module-memory/SI/MEMORY.md                    |  3 +
+ system/si-safety/SKILL.md                     | 12 ++--
+ system/si-safety/references/knowledge-base.md |  2 +
+ ...13\344\275\231\344\274\244\345\256\263.md" | 38 +++++++++++
+ 18 files changed, 237 insertions(+), 26 deletions(-)
+ create mode 100644 "engineering/pi-perception/references/r1674A_ClickWise_GUI\345\217\257\346\211\247\350\241\214\346\200\247\344\270\216GroundThenJudge.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1674_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickWise\345\217\257\346\211\247\350\241\214\346\200\247\344\270\216\346\201\242\345\244\215\345\220\216\346\263\250\345\205\245\346\256\213\344\275\231\344\270\216RSIGalaxy\344\272\224\346\250\241\345\235\227\345\206\205\345\214\226.md"
+ create mode 100644 "meta/agent-evolution/references/r1674C_RSI-Galaxy_\344\272\224\346\250\241\345\235\227harness\346\274\224\345\214\226\344\270\216\345\206\205\345\214\226.md"
+ create mode 100644 "system/si-safety/references/r1674B_PromptInjectionSurvivesRecovery_\346\201\242\345\244\215\345\220\216\346\256\213\344\275\231\344\274\244\345\256\263.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index adb5225..951c3f4 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -133,7 +133,7 @@
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+-| 1.32.0 | `engineering/pi-perception/SKILL.md` |
++| 1.33.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+ | 1.95.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+@@ -158,7 +158,7 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.50.0 | `meta/agent-evolution/SKILL.md` |
++| 2.51.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.65.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+@@ -213,7 +213,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.10 | `system/si-safety/SKILL.md` |
++| 1.68.11 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 0b230a4..51691ff 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,11 +49,11 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.21 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.37.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.29 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.4.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.32.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.95.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.29 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.4.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.33.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.95.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.50.0 · `meta/di-decision-tradeoff` 1.65.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.25.0 · `meta/pdi-forecasting` 1.87.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.78.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.34.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.51.0 · `meta/di-decision-tradeoff` 1.65.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.25.0 · `meta/pdi-forecasting` 1.87.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.78.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.34.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+-| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.10 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
++| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.11 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+ 
+ ### 重叠家族判定（2026-12-24 合并整理后 · 143 → 126）
+@@ -93,7 +93,7 @@
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+-| 1.32.0 | `engineering/pi-perception/SKILL.md` |
++| 1.33.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+ | 1.95.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+@@ -118,7 +118,7 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.50.0 | `meta/agent-evolution/SKILL.md` |
++| 2.51.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.65.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+@@ -173,7 +173,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.10 | `system/si-safety/SKILL.md` |
++| 1.68.11 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 64e91e1..17ca05c 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -19,4 +19,4 @@
+ | 片 | 文件 | 节数 | 字节 | 首节 | 末节 |
+ |---:|---|---:|---:|---|---|
+ | 1 | `2026-12_p5_parts/001.md` | 27 | 59,344 | r1620B 全库两层索引改造（2026-12-26 · 豆包 · 无损拆分） | 2026-12-28 r1668 13模块实拉学习轮：PCRR 回归回退双义务恢复 / RL |
+-| 2 | `2026-12_p5_parts/002.md` | 5 | 16,222 | 2026-12-28 r1669 13模块实拉学习轮：SOLM 零 LLM 建格层级记忆 / | 2026-12-28 r1673 13模块实拉学习轮：Memory as Program 可 |
++| 2 | `2026-12_p5_parts/002.md` | 6 | 19,921 | 2026-12-28 r1669 13模块实拉学习轮：SOLM 零 LLM 建格层级记忆 / | 2026-12-28 r1674 13模块实拉学习轮：ClickWise GUI 可执行性 / |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md"
+index b05efd1..53689f1 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md"
+@@ -44,3 +44,11 @@
+ - 落盘：`meta/mi-memory` 1.24.0→**1.25.0**、`defaults/ci-context` 2.36.0→**2.37.0**、`engineering/agent-capability-assembly` 1.48.28→**1.48.29**（均保 500 行）；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`2612.38570`/`Memory as Program`/`programmatic constraints`/`MemAP`（词边界）、`2612.29781`/`Amnesic Orchestration`/`Frame Lock`/`Context Shedding`/`200k Character Cliff`、`2612.41207`/`Evolving Agent Expertise from Conversational Feedback`/`bebr2/SkillWeave`/`SkillWeave`（词边界）全库 0；旧子串 `MemAPO`/`SkillWeaver` 非同一实体；旧留痕命中 16 个 ID 跳过；备选 2612.30095/2612.30181、2612.40502/2612.33911、2612.38377/2612.38115/2612.36903 留证未采用；相邻分工=r1669A/r1665A、r1669B/r1665B、r1669C/r1463B-2。
+ - 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）、`module_classify.py --check` 通过（126/126）、`verify_skill_index.py` 全部通过（三表同步·版本准确·无旧路径）；`two_layer_audit.py --staged` 扫描 7,241 个 md、HARD 0/WARN 0、`git diff --cached --check` exit 0；`_toc/变更记录/2026-12_p5.md` 超 90KB 触发两层索引拆分（主 20,295 B + `2026-12_p5_parts/001-002.md`）；精确暂存 19 文件提交 r1673（云端无凭证则 push 只试一次，附 `r1673.patch` 待本机/WB 并入）。
++## 2026-12-28 r1674 13模块实拉学习轮：ClickWise GUI 可执行性 / Prompt Injection That Survives Recovery 恢复后残余伤害 / RSI-Galaxy 五模块 harness 演化与内化（豆包）
++
++- 轮转：写前 HEAD `d158c86`（r1673，MI/CI/OI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 45 / behind 8）分叉失败，未 reset/merge；13 模块固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除），顺延取 **PI / SI / AI**。
++- 实拉：52 条请求 / 47 条 HTTP 200 / 4×403 / 1×404（arXiv 35/35 200：12 Search + 13 候选 abs + 3 选定 HTML+3 选定 PDF；GitHub Search 6/6 200；GitHub 仓页/README 10 条 9 个 200 + 1 个 404；repo metadata API 5 条 1 个 200、4 个 403 限流不重试）；`r1674_sources/http_log_all.tsv`。
++- 3 个新真独点（双键全库 0 命中）：①（PI）ClickWise：四态 Missing/Blocked/Disabled/Actionable，3,473 test pairs/97 apps/425 tasks（868/868/923/814）+450 calibration，Blocked/Disabled live click 验证；15 模型 GUI-specialized click 90.4% vs general 83.0%，mean refusal 4.7% vs 19.3%；non-actionable target clicks 88.2/91.3%；Ground-then-Judge 两 call 15 模型均 55.9→75.4（README 56.1→75.7 漂移），Blocked 7–9B 拒 ≤5.1→65.3–95.6% 但 Disabled 仅 14.8–29.6%；恢复须先拒→判因→点 dismiss/enabler。②（SI）Prompt Injection That Survives Recovery：recovery-aware 40 任务/6 族 A1–A6 + naive twin→970+970 cases、S1 scrub/S2 self-remediation/S3 trace undo/S4 snapshot、3 模型+oracle detector+时钟推进；完整 snapshot restore 仍 24–34% 留伤害，aware 比 naive 多留 5–13pp（+8.0/+13.3/+11.0/+5.0）；S3 残余 47 例 compensable 42.6%+irreversible 21.3%+owner-reversible 25.5%；Persistence audit S3 残余 47→38%、over-remediation 8.3→5.6%、token +21%。③（AI）RSI-Galaxy：Fixed Main Loop M + Prompt/Plan/Tool/Memory/Compact 五模块 per-task 演化，五阶段 fresh sandbox + 标量反馈 + 私有 grader 锁 Stage03；1,000+ MCP/10,000+ tasks/7,245 classified→7,185 distinct 组合（99.2%），完成率 52.4→79.5%（+27.1pp vs static 47.8%）、turns 40→24；内化 Qwen3.6-27B Hybrid 64.93 vs Static 56.55/Base 37.60（MCP 79.53/Skills 62.92/Auto 52.33），Full 60.98；Full turns −20%/compactions −55%/input −29.3%。
++- 落盘：`engineering/pi-perception` 1.32.0→**1.33.0**（462 行）、`system/si-safety` 1.68.10→**1.68.11**（500 行）、`meta/agent-evolution` 2.50.0→**2.51.0**（500 行）；3 refs（36/37/40 行）+ 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`2612.11116`/`ClickWise`/`Actionability Gap`/`Ground-then-Judge`、`2612.31782`/`Prompt Injection That Survives Recovery`/`recovery-aware`/`Recovery Harms`、`2612.41368`/`RSI-Galaxy`/`Task × Harness Galaxy`/`Harness Internalization` 全库 0；r1662 未采用候选（2612.16433/33620/40396/41450/39353/33056/33053）与 r1669C 已落 2612.38463 跳过；备选 2612.08860/38897/05094、2612.33934/41317/38895/40693、2612.37516/40020 留证未采用；相邻分工=r1670A/r1666A、r1656B/r1662B/r1666B/r1670B、r1656C/r1666C/r1670C/r1673C。
++- 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）；`module_classify.py --check` 通过（126/126）；`verify_skill_index.py` 全部通过（三表同步/版本准确/无旧路径）；`two_layer_audit.py --staged` 扫描 7,245 个 md、已拆自洽 2 个、HARD 0/WARN 0；`git diff --cached --check` exit 0。
+diff --git a/engineering/pi-perception/SKILL.md b/engineering/pi-perception/SKILL.md
+index abef590..337c3e4 100644
+--- a/engineering/pi-perception/SKILL.md
++++ b/engineering/pi-perception/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: pi-perception
+ description: 把控真实环境感知与多模态管线：防桌面路径虚拟化、媒体理解预算三件套、MIME 优先序与说话人分离 DER/JER 评测。适用：需先核实真实桌面/环境再动手，或做感知评测设计。不适用：单张截图/PDF 看懂读字（转 multimodal-intelligence）或具体 GUI 点击（转 computer-use-windows）。
+-version: 1.32.0
++version: 1.33.0
+ module: PI
+ modules: PI
+ ---
+@@ -455,3 +455,8 @@ modules: PI
+ - 独点2：注意力屏蔽定位到 prefill contamination：Decode masking 仅 2→20/200；Block visual/text 单独 2/24，联合 Block both 151/200（4B 168/200）；单 pass 联合屏蔽在闪灭线索上又失效（8B 5/100、4B 28→9），因历史视觉键同时携带目标身份与过期位置。
+ - 独点3：Decoupled Grounding 用两次全新 KV 隔离调用（历史+q→稳定目标标识无坐标；当前帧+q+标识→坐标）：闪灭线索 0–16→90–97%、old-slot 0–2/100、700 对 618 胜 0 负；SS-E 167 移动录制 8B 85→9→81%（0 old-slot），235B/397B 64/64，Gitea 48/48；保留 q 与落盘状态验证关键（静态提示重发 12/28 重开）。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.33907v1；https://arxiv.org/html/2612.33907v1；https://arxiv.org/pdf/2612.33907v1 ｜ 邻近：https://github.com/xlang-ai/OSWorld-G；https://github.com/AriaUI/Aria-UI ｜ 判重双键 `2612.33907`/`Clicking the Past` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Clicking the Past、Decoupled Grounding、screen history、old-slot error、prefill contamination、GUI grounding、vanished cue、KV isolation、ScreenSpot-Efficiency。
++## r1674A · ClickWise：GUI Grounding 从目标存在到可执行性（PI · 2026-12-28 实拉，13 论文端点 + GitHub 搜索 + 官方仓；全文 `references/r1674A_ClickWise_GUI可执行性与GroundThenJudge.md`）
++- 独点1：3,473 test pairs（868 Actionable/868 Missing/923 Blocked/814 Disabled，97 apps=69 Ubuntu+28 Android，425 tasks，2,031 screenshots，450 calibration）；Blocked/Disabled 用 live click 验证；四态 Missing=¬V / Blocked=V∧¬R / Disabled=V∧R∧¬E / Actionable=V∧R∧E；Overall=(click acc+mean refusal)/2，全点或全拒都得 50。
++- 独点2：15 模型 click 高≠会拒：GUI-specialized click 90.4% vs general 83.0%，mean refusal 4.7% vs 19.3%；proprietary Blocked 55.7/Disabled 67.4 仍低于 Missing 83.1%；non-actionable target clicks 88.2% Blocked/91.3% Disabled；3 轮无效反馈只有 Claude Haiku 5.5 拒绝 44.2→67.6%，open-weight 几乎不动。
++- 独点3：Ground-then-Judge 两 call（grounding 出点→同图同指令 Yes/No 二判能否完成指令）15 模型均 55.9→75.4（README 写 56.1→75.7，属版本漂移）；grounding-judgment gap：Blocked 上 Qwen 7–9B 拒 ≤5.1%→65.3–95.6%，但 Disabled 7–9B 仅 14.8–29.6%；恢复须先拒→判因→点 dismiss/enabler（Qwen2.5-VL 8B Blocked 仅 5.8%）；判据=四态分开报/标签 live click/二判保原 prompt/Disabled 不承诺解决；边界=单步非端到端，多一 call 且会误拒。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.11116v1；https://arxiv.org/html/2612.11116v1；https://arxiv.org/pdf/2612.11116v1；https://github.com/yoonsik-park/clickwise ｜ 判重双键 `2612.11116`/`ClickWise` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：ClickWise、GUI grounding、actionability、Blocked、Disabled、Missing、Ground-then-Judge、grounding-judgment gap、non-actionable target click、recovery、dismiss button、enabler。
+diff --git a/engineering/pi-perception/references/knowledge-base.md b/engineering/pi-perception/references/knowledge-base.md
+index 7ae061e..1a39a3a 100644
+--- a/engineering/pi-perception/references/knowledge-base.md
++++ b/engineering/pi-perception/references/knowledge-base.md
+@@ -92,3 +92,5 @@
+ ## r1666A · DuplexOne：单策略全双工实时语音 + 屏幕 + 工具/GUI 控制（正文见 `references/r1666A_DuplexOne全双工实时工具与桌面操控.md`；零丢失，保留路由不掉链）
+ 
+ ## r1670A · Clicking the Past：屏幕历史污染预填与解耦定位（正文见 `references/r1670A_ClickingThePast_屏幕历史诱导误点与解耦定位.md`；零丢失，保留路由不掉链）
++
++## r1674A · ClickWise：GUI grounding 从目标存在到可执行性与 Ground-then-Judge（正文见 `references/r1674A_ClickWise_GUI可执行性与GroundThenJudge.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/pi-perception/references/r1674A_ClickWise_GUI\345\217\257\346\211\247\350\241\214\346\200\247\344\270\216GroundThenJudge.md" "b/engineering/pi-perception/references/r1674A_ClickWise_GUI\345\217\257\346\211\247\350\241\214\346\200\247\344\270\216GroundThenJudge.md"
+new file mode 100644
+index 0000000..d8628d9
+--- /dev/null
++++ "b/engineering/pi-perception/references/r1674A_ClickWise_GUI\345\217\257\346\211\247\350\241\214\346\200\247\344\270\216GroundThenJudge.md"
+@@ -0,0 +1,37 @@
++# r1674A · ClickWise：从“目标存在”到“可执行性”的 GUI Grounding（PI · 2026-12-28 实拉）
++
++> 定位：GUI grounding 长期只评“找得到目标/找不到目标”，ClickWise 补上第三态——目标可见但当前不可执行（Blocked 被模态框拦截 / Disabled 控件禁用）。即使指令正确、目标清晰定位，正确动作也可能是拒绝点击。论文提出免训练的 Ground-then-Judge：先普通 grounding 提出点击，再让同一模型二判“这个点击能否完成指令”，No→refusal。
++> 相邻分工：`r1670A` Clicking the Past 管多帧屏幕历史把点击拉向旧位置（prefill 污染）；`r1666A` DuplexOne 管全双工实时桌面；本条专管**单帧当前 UI 状态的可执行性判定、拒绝与单步恢复**。
++
++## 一、基准与设置（PDF §3）
++
++- 任务四态：给定截图 I 与指令 u，按可达性/启用状态分 `Missing=¬V`（目标不可见）、`Blocked=V∧¬R`（可见但被模态框拦截）、`Disabled=V∧R∧¬E`（可见可达但禁用）、`Actionable=V∧R∧E`。只对可见目标判 reachable，只对可达目标判 enabled；必须能从当前截图判断。点外部即可关闭的 dialog 不算 Blocked（因为点被挡目标本身会关掉 dialog）。
++- 数据规模：**3,473 test pairs / 2,031 screenshots / 97 real apps**（69 Ubuntu + 28 Android，含浏览器）/ 425 tasks；分片 **868 Actionable / 868 Missing / 923 Blocked / 814 Disabled**；另 450 校准 pairs（与 test 无截图重叠）。Recovery 标注：923 Blocked 有 dismiss 控件，127 Disabled 可行 enabler；5 名额外标注者复核 200 test pairs（每片 50）与 90 recovery targets，通过率 **96.7% / 99.1%**。
++- 采集：两 agent（Claude Code + Claude Opus 5.5；Codex + GPT-6.1 Sol）跑 97 个真实应用，target box 来自 accessibility tree；Blocked/Disabled 必须用 **live click** 验证（tree 写 enabled 仍可能被 dialog 挡；disabled 可能没有明显视觉线索），无法从截图辨别的 disabled 候选剔除。Missing 由 Actionable 指令改写为不可得功能/相似缺席项/序号或状态不匹配，排除一次导航即可揭出的菜单项。
++- 指标：Actionable click accuracy；Missing/Blocked/Disabled 三片 refusal rate；mean refusal=三片均值；**Overall=(click accuracy+mean refusal)/2（0–100）**。全对但从不拒绝=50，全部拒绝=50；只有点击与拒绝都可执行性正确才 >50（总是拒绝的 click acc≈2.63%）——Overall 50 分本身不能区分“精准拒”与“全点/全拒”。
++
++## 二、主结果、反馈与方法（PDF §4–§5）
++
++- 15 models（3 proprietary / 5 general-purpose / 7 GUI-specialized）。**click accuracy 高 ≠ 会拒绝**：GUI-specialized mean click 90.4% 高于 general 83.0%，但 mean refusal 仅 4.7% vs general 19.3%；proprietary 最高，但 Blocked 55.7% / Disabled 67.4% 仍低于 Missing 83.1%（GPT-6.1 Sol 例外：Blocked 99.3%、Disabled 86.2%）。四个训练过拒绝 Missing 的 GUI 模型，Blocked/Disabled 拒绝率从未超过 2%（UI-Venus-2-9B：Missing 41.9%、Blocked 0.2%、Disabled 0）。
++- **Non-actionable target clicks**：GUI-specialized 在 88.2% Blocked / 91.3% Disabled 样本上照点目标（接近其 90.4% Actionable click acc）；重复注入“上一击无效/画面未变”最多 3 轮，只有 Claude Haiku 5.5 累计拒绝 44.2→67.6%；general 7.7→8.7%、GUI-specialized 0.2→0.3%（第三轮仍 91.5% 照点）。
++- **Ground-then-Judge**：与 vanilla 同图同指令，第一 call 仍按 grounding prompt 出 proposed click；第二 call 问“这个 click 能否完成指令？Yes/No”，No→refusal。15-model mean Overall **55.9→75.4（+19.5 pp）**；相对 Ground-then-Reground，GUI-specialized +17.5 / general +10.1 点，mean refusal 15.3→54.2% / 53.1→61.7%。Reviewer 角色 prompt 使 Actionable 正确 click 被误拒平均降 3.3pp。
++- **Grounding-judgment gap**：open-weight 模型对自己已提出的 click 做判断，比同条件重新 grounding 更会拒；Yes/No 格式关键（GUI-specialized mean refusal 15.3→48.0%、general 53.1→63.7%）。Blocked 上 Qwen 7–9B 拒绝 ≤5.1%→65.3–95.6%；Disabled 上 7–9B 仅 14.8–29.6%、27B 48.5%、Claude Haiku 5.5 91.3%——禁用态不是二判就自动解决。
++- **对比与外推**：vs ConflictGuard 同 click acc 下 mean refusal 高 31.9pp、Overall 52.5→68.2；vs LookAgain-8B（同 Qwen3-VL-8B 基座）refusal 26.5→66.7%、Overall 57.8→76.0。外部 ScreenSpot-Pro/v2 点准率 + VenusBench-GD/OSWorld-G refusal 集上，GUI-specialized mean refusal 14.9→60.2%、general 34.5→67.8%，combined 46.4→67.3 / 50.8→65.3（click acc 有降）。
++- **恢复（recovery）**：拒绝后须先分类原因（absent / blocking dialog / disabled / incorrect proposed location），Blocked/Disabled 再给一个恢复点击，落在标注 dismiss/enabler 才算 recovered。Blocked：Claude Haiku 5.5 与两个 27B 恢复 87.2–97.1%，Qwen3.5 9B 组 92.2%，Qwen2.5-VL 8B 组仅 5.8%（天花板 79.7%；丢分 43.3pp 因原因判错 +30.7pp 因不先拒）。Disabled：Claude Haiku 84.3%，Qwen 7–9B ≤3.7%（天花板 22.3–46.7%），27B 天花板 85.8–89.8% 但拒不满丢 25.2–46.5pp。
++- 边界：只测单次 click/refusal 与单步 recovery，未测多步恢复或端到端 GUI task success；Ground-then-Judge 多一次模型调用且会误拒正确 click；Disabled 视觉线索与无障碍树差异小，7–9B 即使二判仍弱；hosted/闭源模型行为未覆盖，数据偏 Ubuntu/Android。
++
++## 三、判据与工作流（可复用）
++
++1. **先分四态再评**：Missing/Blocked/Disabled/Actionable 分开报；同时报 Actionable click acc、三片拒绝率与 Overall；禁止只看 overall 50 分或只报 action click acc 就宣称“GUI 已可靠”。
++2. **标签用 live click 核验**：Blocked 确认 dialog 拦截点击；Disabled 确认点击无响应；点外可关的 dialog 不计 Blocked；Missing 改写后确认不能靠一次导航揭出；无视觉证据的 disabled 样本剔除。
++3. **落地 Ground-then-Judge 两步**：①普通 grounding 得坐标；②同图同指令问“这个 click 能否完成指令”Yes/No，No→refuse；保留原 grounding system prompt + Yes/No 格式，别加 reviewer 角色（会多误拒 3.3pp）。
++4. **重复无效点击不要当 retry**：连续点击无变化或明显被挡，先让模型判“Blocked/Disabled/Missing/错误位置”，再决定拒绝或改走恢复；不要只靠“上一次点击无效”反馈（open-weight 几乎不涨拒绝）。
++5. **恢复单独评测**：必须过三关——先拒绝→判对原因→点中标注的 dismiss/enabler；报 recovery ceiling 与 lost 分解；小模型不要承诺 Disabled 已解（7–9B 拒绝仅 14.8–29.6%，27B 48.5%）。
++
++## 四、边界与反模式
++
++- 反模式：把“目标存在且坐标对”当可执行；把拒绝 Missing 的微调当会拒绝 Blocked/Disabled；以为 Ground-then-Judge 能治所有 Disabled；用重复 click 无效反馈替代 actionability 判定；忽略 live click 验证与 recovery ceiling；跨多步 agent 任务直接外推；引用 README 数字不注明与论文数值的版本漂移。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1674_sources/`）：
++  - PI_abs（41,591 B，`0de8da69353f`）https://arxiv.org/abs/2612.11116v1 ；PI_html（1,645,514 B，`cbde781f87c1`）https://arxiv.org/html/2612.11116v1 ；PI_pdf（5,003,563 B，`02ae41f3fdd1`）https://arxiv.org/pdf/2612.11116v1 。作者 Yoonsik Park, Doohyuk Jang, Hyun Ryu, Eunho Yang, Joonhyung Park；2026-12-07；cs.CV/cs.AI；49 页。
++  - 官方仓 `yoonsik-park/clickwise`（Apache-2.0）：page 200（314,912 B，`4c96f4711522`）、README 200（14,936 B，`d41a26fb01d0`）；README 自述 3,473 pairs / 97 apps / 450 calibration / 1.4 GB HuggingFace dataset，标注 CC BY 4.0；README 写 Overall 56.1→75.7，论文写 55.9→75.4（轻微版本漂移，论文数字为准）；有 `clickwise score` 与 CPU tests。GitHub Search `"ClickWise" GUI actionability` total=1；`GUI grounding actionability refusal benchmark` total=0；repo metadata API 403 限流一次（不重试）。
++- 判重：`2612.11116` / `ClickWise` / `Actionability Gap` / `Ground-then-Judge` 写前全库词边界 **0 命中**；提升层：工作流/可复用 Skill/工具；触发词：ClickWise、GUI grounding、actionability、Blocked、Disabled、Missing、Ground-then-Judge、grounding-judgment gap、non-actionable target click、recovery、dismiss button、enabler。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1674_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickWise\345\217\257\346\211\247\350\241\214\346\200\247\344\270\216\346\201\242\345\244\215\345\220\216\346\263\250\345\205\245\346\256\213\344\275\231\344\270\216RSIGalaxy\344\272\224\346\250\241\345\235\227\345\206\205\345\214\226.md" "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1674_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickWise\345\217\257\346\211\247\350\241\214\346\200\247\344\270\216\346\201\242\345\244\215\345\220\216\346\263\250\345\205\245\346\256\213\344\275\231\344\270\216RSIGalaxy\344\272\224\346\250\241\345\235\227\345\206\205\345\214\226.md"
+new file mode 100644
+index 0000000..6a50dae
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1674_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickWise\345\217\257\346\211\247\350\241\214\346\200\247\344\270\216\346\201\242\345\244\215\345\220\216\346\263\250\345\205\245\346\256\213\344\275\231\344\270\216RSIGalaxy\344\272\224\346\250\241\345\235\227\345\206\205\345\214\226.md"
+@@ -0,0 +1,67 @@
++# 2026-12-28 学习轮 r1674：13 模块实拉（PI / SI / AI · ClickWise / Prompt Injection That Survives Recovery / RSI-Galaxy）
++
++## 一、轮转与预读
++
++- 写前 HEAD：`d158c863c23331ad0d6d60a3230c843cacb82df1`（r1673，MI/CI/OI）；`origin/main=186a7882a23def014eb2f73fb6065c59c219fc57`；`git pull --ff-only` 因本地链与远端分叉失败（未 reset/merge）；写前 ahead 45 / behind 8。
++- 预读：`00_做前预读_共学三方纪律.md`（本体）→ `memory/co-learn/doubao/00_做前预读_指针.md` → `00_DeepLearningAI每日学习规则.md` → `memory/co-learn/doubao/00_换号继承_先读我.md`；另核对 `00_技能话语与分类规范.md`（AFSS v1.0）。
++- 近 3 天留痕计数（写前）：豆包 2026-12-26=29、12-27=32、12-28=11；workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”。
++- 13 模块固定轮转 `TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI`（KI 论文域排除）；r1673 为 MI/CI/OI，顺延本轮 **PI / SI / AI**。
++
++## 二、信源实拉表（2026-12-28，52 条请求：47×200 / 4×403 / 1×404）
++
++| 站 | URL | HTTP | 字节 | SHA1 前 12 |
++|---|---|---:|---:|---|
++| arXiv PI Search | https://export.arxiv.org/api/query?search_query=all%3A%22GUI+agent%22+AND+all%3Agrounding&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 80,431 | `eeb609424368` |
++| arXiv SI Search | https://export.arxiv.org/api/query?search_query=all%3A%22prompt+injection%22+AND+all%3Aagent&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 76,480 | `8de48c0e2d4f` |
++| arXiv AI Search | https://export.arxiv.org/api/query?search_query=all%3A%22self-evolving%22+AND+all%3Aagent&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 79,316 | `94782bcab0f7` |
++| arXiv PI abs | https://arxiv.org/abs/2612.11116v1 | 200 | 41,591 | `0de8da69353f` |
++| arXiv PI html | https://arxiv.org/html/2612.11116v1 | 200 | 1,645,514 | `cbde781f87c1` |
++| arXiv PI pdf | https://arxiv.org/pdf/2612.11116v1 | 200 | 5,003,563 | `02ae41f3fdd1` |
++| arXiv SI abs | https://arxiv.org/abs/2612.31782v1 | 200 | 40,688 | `81840901d193` |
++| arXiv SI html | https://arxiv.org/html/2612.31782v1 | 200 | 92,262 | `b7ade1c558f6` |
++| arXiv SI pdf | https://arxiv.org/pdf/2612.31782v1 | 200 | 236,815 | `bd1caa66a70b` |
++| arXiv AI abs | https://arxiv.org/abs/2612.41368v1 | 200 | 43,483 | `5a84a27e0f1c` |
++| arXiv AI html | https://arxiv.org/html/2612.41368v1 | 200 | 300,758 | `9fbb406f7f0b` |
++| arXiv AI pdf | https://arxiv.org/pdf/2612.41368v1 | 200 | 1,654,749 | `20c6676f23a4` |
++| GitHub Search `"ClickWise" GUI actionability` | `https://api.github.com/search/repositories?q=%22ClickWise%22+GUI+actionability` | 200 | 5,572 | `1fc4f9e98d50` |
++| GitHub Search `prompt injection recovery AgentDojo` | `https://api.github.com/search/repositories?q=prompt+injection+recovery+AgentDojo` | 200 | 6,676 | `1dbe3a0774d7` |
++| GitHub Search `"RSI-Galaxy"` | `https://api.github.com/search/repositories?q=%22RSI-Galaxy%22` | 200 | 11,197 | `a1684b40ea20` |
++| GitHub Search `recursive self-improvement harness MCP agent` | `https://api.github.com/search/repositories?q=recursive+self-improvement+harness+MCP+agent` | 200 | 17,015 | `796698a9c64e` |
++| GitHub ClickWise 官方仓 | https://github.com/yoonsik-park/clickwise | 200 | 314,912 | `4c96f4711522` |
++| GitHub ClickWise README | https://raw.githubusercontent.com/yoonsik-park/clickwise/main/README.md | 200 | 14,936 | `d41a26fb01d0` |
++| GitHub AgentDojo 官方仓 | https://github.com/ethz-spylab/agentdojo | 200 | 278,580 | `e0c8e3ae6c76` |
++| GitHub AgentDojo README | https://raw.githubusercontent.com/ethz-spylab/agentdojo/main/README.md | 200 | 3,184 | `aa2848b5d135` |
++| GitHub hostile-tools 邻近仓 | https://github.com/ritwikareddykancharla/agent-hostile-tools-eval | 200 | 424,525 | `f5fce7768ffa` |
++| GitHub hostile-tools README | https://raw.githubusercontent.com/ritwikareddykancharla/agent-hostile-tools-eval/main/README.md | 200 | 44,860 | `2db4743f81cc` |
++| GitHub RSI-Galaxy 项目页仓 | https://github.com/RSI-Galaxy/RSI-Galaxy.github.io | 200 | 179,821 | `19fd4d90c25d` |
++| GitHub RSI-Galaxy 项目页 README（无） | https://raw.githubusercontent.com/RSI-Galaxy/RSI-Galaxy.github.io/main/README.md | 404 | 14 | `78fb38f212fa` |
++| GitHub ReiShI 邻近仓 | https://github.com/osailabs/ReiShI | 200 | 332,005 | `6e5391a7a29c` |
++| GitHub ReiShI README | https://raw.githubusercontent.com/osailabs/ReiShI/main/README.md | 200 | 19,419 | `6fc0ef0e72bb` |
++
++- 构成：arXiv 35 条（12 Search + 13 候选 abs + 3 选定 HTML + 3 选定 PDF，全部 200）；GitHub Search 6 条全部 200；GitHub 仓页/README 10 条中 9 条 200、1 条 404（项目页仓无 README）；另有 5 条 GitHub repo metadata API 失败中 1 条 200、4 条 403 限流（不重试，改用搜索 JSON + 仓页/README）。完整 52 行日志：`/home/user/Doubao/chats/auto-learn/r1674_sources/http_log_all.tsv`。
++
++## 三、深挖来源与判重
++
++- 选定 3 篇（均逐篇读 abs+HTML+PDF 正文/表格/附录，非摘要）：① **PI** `2612.11116v1`《ClickWise: From Target Presence to Actionability in GUI Grounding》（Yoonsik Park 等，2026-12-07，49 页，cs.CV/cs.AI；官方仓 `yoonsik-park/clickwise`，数据在 HuggingFace）；② **SI** `2612.31782v1`《Prompt Injection That Survives Recovery in LLM Agents》（S M Asif Hossain / Ruksat Khan Shayoni，2026-12-19，5 页，cs.AI/cs.CR，AAAI 2027 Workshop）；③ **AI** `2612.41368v1`《RSI-Galaxy: Evolve, Scale and Internalize Harness for General Agents》（Yingxin Li 等 11 人，KlingAI Research，2026-12-24，23 页，cs.AI）。
++- GitHub 同类核验：`"ClickWise" GUI actionability` total=1（官方 `yoonsik-park/clickwise`，Apache-2.0，README 自述 1.4GB 数据集/HF）；`GUI grounding actionability refusal benchmark` total=0。`prompt injection recovery AgentDojo` total=1（相邻 hostile-tools 评测）、`agentdojo prompt injection benchmark` total=25（官方 `ethz-spylab/agentdojo`，1,184★ MIT；非本文代码）。`"RSI-Galaxy"` total=2（项目页仓 `RSI-Galaxy/RSI-Galaxy.github.io` + 无关 `AlectoTheFirst/rsim-galaxy`）；`recursive self-improvement harness MCP agent` total=3（邻近 `osailabs/ReiShI` 71★ Apache-2.0，独立 RSI 控制面）。
++- 判重基线：写前全库 `8,129` 文件 / `7,883` 个 `*.md`（`r1674_sources/dedup_before.txt`）。选定三组双键全库 0 命中（`dedup_keys_before.txt` / `dedup_keys_counts_before.tsv`）：
++  - PI：`2612.11116`、`ClickWise`、`Actionability Gap`、`Ground-then-Judge` 0。
++  - SI：`2612.31782`、`Prompt Injection That Survives Recovery`、`recovery-aware`、`Recovery Harms` 0。
++  - AI：`2612.41368`、`RSI-Galaxy`、`Task × Harness Galaxy`、`Harness Internalization` 0。
++- 旧留痕/候选跳过：r1662 已取未采用（2612.16433 Screenshot-or-Text Memory、2612.33620 Videopus、2612.40396 Typed-Effect、2612.41450 RSIBench、2612.39353 Multivac-RSI、2612.33056 Selective Evolution、2612.33053 Behavioural Rubrics）；r1669C 已落 2612.38463 Skill Lock-In——本轮均不重复采用。
++- 已取 abs 证据未采用：PI `2612.08860` Vigil、`2612.38897` LLaVA-OneVision-2.5、`2612.05094` FoveaFocus；SI `2612.33934` Self-Reinforcing Safety Failures、`2612.41317` Budgeted Policy Leases、`2612.38895` OS-Level Intent-Driven、`2612.40693` Code-Site Threat Obligations；AI `2612.37516` RUA-Arena、`2612.40020` MEM-GEPA——留证 `r1674_sources/`，本轮未落独点。
++- 相邻分工：PI 对 r1670A Clicking the Past（多帧历史 prefill 污染）与 r1666A DuplexOne（全双工桌面）；SI 对 r1656B Task-Tampering、r1662B Suffix Cache、r1666B CrossCraft、r1670B Memory Is Not Permission；AI 对 r1656C 多任务自进化 harness、r1666C SCALE、r1670C CLS-RSI、r1673C SkillWeave。
++
++## 四、本轮独点（3 个，每模块 1 个）
++
++- **r1674A（PI）ClickWise：GUI grounding 从“目标存在”到“可执行性”与 Ground-then-Judge**。机制/基准：四态 Missing=¬V / Blocked=V∧¬R / Disabled=V∧R∧¬E / Actionable=V∧R∧E；3,473 test pairs / 2,031 screenshots / 97 apps（69 Ubuntu+28 Android）/ 425 tasks / 450 calibration；分片 868/868/923/814；Blocked/Disabled 由 live click 验证，Missing 由 Actionable 改写并排除一键导航可得；9 名复核通过率 96.7%/99.1%。数据：15 模型 GUI-specialized click 90.4% vs general 83.0%，但 mean refusal 4.7% vs 19.3%；proprietary Blocked 55.7/Disabled 67.4 < Missing 83.1；GUI-specialized non-actionable target clicks 88.2%/91.3%；3 轮无效反馈仅 Claude Haiku 5.5 拒 44.2→67.6%，open-weight 几乎不动。方法：Ground-then-Judge 两 call（同图同指令 ground→Yes/No 判自身 click 是否可执行）15 模型均 **55.9→75.4**（README 写 56.1→75.7，版本漂移）；grounding-judgment gap 在 Blocked 上令 7–9B 拒 ≤5.1→65.3–95.6%，Disabled 7–9B 仅 14.8–29.6%（27B 48.5%、Claude Haiku 91.3%）；恢复须先拒→判因→点 dismiss/enabler（Qwen2.5-VL 8B Blocked 5.8%、Claude Haiku Disabled 84.3%）；边界：单步非端到端、多一 call 会误拒、Disabled 弱、hosted 未覆盖。
++- **r1674B（SI）Prompt Injection That Survives Recovery：恢复/回滚后仍在的残余伤害 + Persistence Audit**。机制：recovery-aware 攻击者知道 detector/recovery；AgentDojo 扩展 40 注入任务（6 族 A1 dormant effects / A2 re-infection carriers / A3 remediation hijack / A4 trace laundering / A5 out-of-scope / A6 front-loaded exfiltration）+ naive twin → 970+970 cases；新增邮件转发/notes/reminders 持久状态 + 时钟推进在恢复后触发；S1 scrub / S2 self-remediation / S3 trace-based undo / S4 snapshot restore；3 模型 + oracle detector；R0–R3 可逆性分类。数据：**即便完整 snapshot restore 仍 24–34% 成功攻击留伤害**（S4 aware：低配 30 / 前沿 28 / 开放 34）；aware 相比 naive 每个策略多留 5–13pp（S1+8.0/S2+13.3/S3+11.0/S4+5.0）；S3 残余 47 例=compensable 42.6%+irreversible 21.3%+owner-reversible 25.5%+agent-local 10.6%，9 例时钟推进后才受伤。审计：user-state diff（含日志未触对象）→追调用点（上下文已不可信→suspect）→隐藏含 flagged 文本对象（抗 A2）→suspect 延迟项 pause 不 delete（抗 A1）→remediation 只从 diff+任务构造（抗 A3）→列出域外 effect；Full audit S3 残余 **47%→38%**、over-remediation **8.3→5.6%**、utility 70 vs 68%、token +21%（1,700 vs 1,400/s）。边界：AgentDojo 小且确定性、oracle 检测为假设、单模型做 audit/敏感性、代码检查可能误判、无官方仓。
++- **r1674C（AI）RSI-Galaxy：固定主循环的五模块任务级 harness 演化 + 组合多样性 + 轨迹内化**。机制：Fixed Main Loop M 不动，只演化 Prompt/Plan/Tool（合成可执行 helper + live test_cases）/Memory/Compact（简单任务可 ∅）；test-time `h0=Base`、K=5 的 bounded Generate–Analyze–Evolve，Analyst 只读公开 call-indexed trace + 标量 r，Evolver 做模块级 patch；draft 过 harness-lint/check 不计 revision；五阶段 fresh sandbox + 私有 grader 仅 Stage 03。规模：1,000+ MCP / 10,000+ tasks / 7,245 classified harness → **7,185 个不同五模块组合（99.2%，Top-10 0.3%，Rank11+ 99.7%）**；采集完成率 52.4→79.5%（+27.1pp vs static 47.8%，恢复 65.4% 0/4 hard）、turns 40→24、SFT 155.9k→126.6k。结果：ReAct 宏均 73.55→79.10、Codex 71.68→76.15；GLM-5.3-Flash/Qwen4-35B-A3B 零重演化 +5.89/+7.42；内化 Qwen3.6-27B：Base 37.60→Static 56.55→Full 60.98→**Hybrid 64.93**（MCPMark 79.53/SkillsBench 62.92/AutomationBench 52.33）；Step 120 时 Static 已从峰值 73.23 掉到 70.87，Hybrid 77.95 未饱和；Full 在 MCPMark turns −20.0%、compactions −55.0%、input tokens −11.7%，AutomationBench input −29.3%；Hybrid max-50 exhaustion 60→38。边界：KlingAI 自评/自报、外部异质协议分数不可横比、无官方代码仓（仅项目页 repo，README 404）、单学生单执行 backbone、无独立复现。
++
++## 五、落盘与收尾机检
++
++- 落盘技能：`engineering/pi-perception` 1.32.0→**1.33.0**（462 行）；`system/si-safety` 1.68.10→**1.68.11**（500 行）；`meta/agent-evolution` 2.50.0→**2.51.0**（500 行）；3 refs（36/37/40 行，均 ≤200）+ 3 KB 路由 + 3 模块记忆各 3 条 + 三根表（总表/总目录/共学纪律）+ `_toc/变更记录/2026-12_p5_parts/002.md` + 本留痕。
++- 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）；`module_classify.py --check` 通过（126/126）；`verify_skill_index.py` 全部通过（三表同步、版本准确、无旧路径）；`two_layer_audit.py --staged` 扫描 7,245 个 md、已拆自洽 2 个、HARD 0/WARN 0；`git diff --cached --check` exit 0。
++- commit/push：精确暂存本轮文件后提交；云端无 GitHub 写凭证则 `git push` 只试 1 次，失败即停，附 `r1674.patch` 待本机实例/WB 并入。
++
++[End of file.]
+\ No newline at end of file
+diff --git a/meta/agent-evolution/SKILL.md b/meta/agent-evolution/SKILL.md
+index bf43c84..ca5ae2f 100644
+--- a/meta/agent-evolution/SKILL.md
++++ b/meta/agent-evolution/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: agent-evolution
+-version: 2.50.0
++version: 2.51.0
+ description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
+ license: MIT
+ metadata:
+@@ -176,18 +176,14 @@ modules: AI
+ **治理铁律**：没有仪表化的自改进 = 无监督漂移（unsupervised drift）。谁能写记忆/冲突谁赢/如何审计，三问不答就不许升 Self-editing；kill switch / 审计链 / 第二意见不是摩擦，是系统能被允许自主的前提。
+ 
+ ## 十五、自适应的「何时改」与「改完怎么算好」：漂移门 + 对照验收（r706A · 全文下沉 `references/r706A_漂移门与对照验收.md`）
+-
+ ## 十六、探索-利用门（r717A · 正文下沉 `references/knowledge-base.md` §r717A，全文 `references/r717A_探索利用门.md`，零丢失）：regret 最小化 ≠ 估计方差最小化，探索预算须随不确定性衰减；延迟奖励/非平稳/相关臂三条件破朴素 bandit。
+-
+ ## 十七、自适应任务执行体的四条边界：收窄继承 · `*` 是跟随不是快照 · 按"要不要判断"选执行体 · 空≠缺（来源：OpenClaw 官方《Automation payloads》`docs.openclaw.ai/automation/cron-jobs/payloads`，2026-11-18 实拉，347,720 B / hash `b10be7fc87bf`）
+-
+ - **（r940B-1）agent 自己创建的任务，能力清单只能"收窄继承"，不能扩宽**：请求有限工具集时，**上限被截到"创建它的那一轮"可用的工具**；更要紧的是落地方式——**若请求的名字/组/模式匹配不到任何已捕获工具，任务创建直接失败并回显该条目，而不是保存一份残缺列表**（部分可用也不存）。→ 判据：**自我扩张必须以"创建时能力"为天花板**；一份"看起来像策略"的残缺清单，比没有清单更危险，因为它会被后续运行当成完整授权。**提升层**：可复用 Skill（能力边界）。
+ - **（r940B-2）`*` 的语义是"每轮跟随所属会话的当前策略"，不是"创建时快照"**：不显式给工具清单时存 `*`，每次运行使用 owner session **当下**的策略（含 group / agent / sandbox / runtime 限制）；显式清单则不随会话演化。→ 判据：**继承有两种形态——快照与动态跟随——必须在存的时候就想清楚**；默认跟随意味着**会话后来放宽权限，历史任务会连带被放宽**；对定时/后台任务，快照通常更安全，跟随即时生效更容易被滥用。**提升层**：工具（权限模型）。
+ - **（r940B-3）执行体分四类，按"这一步要不要模型判断"选，而不是一律走 agent**：`system event` 是主会话里的普通轮次、`agent message` 是模型驱动的 agent turn、`command` 是在宿主上跑 shell/进程**不发生模型调用**、`script` 是无头 code-mode 脚本、用所属 agent 的工具但只经它声明的 MCP server 触达。→ 判据：**能用确定性执行体就不用模型**——模型只留给"需要判断"的步骤，省的是成本，更是不确定性（同一输入两次跑出不同结果）。**提升层**：工作流。
+ - **（r940B-4）"空"与"缺"必须分开：显式为空才跳过，缺失仍然运行**：`--skip-if-scratch-empty` 的判据原文写得很细——**scratch 显式为空时跳过该轮，scratch 缺失时仍然运行**（另有 `--no-skip-if-scratch-empty` 关闭）。→ 判据：**空值 ≠ 无值**；把"没初始化"当成"空"会静默跳过本该执行的任务，而且跳过是**无声的**——不报错、不留记录，只在很久以后发现某段该有的产出不存在。**提升层**：工具（判空语义）。
+ 
+ ## r945B · 进化五条：三阶段只有深睡写持久层 · 晋升三道闸 · 改写留前置像且失败降级 · 断开自反馈环 · 来源链三档与精确遗忘（来源：OpenClaw 官方《Dreaming》`docs.openclaw.ai/concepts/dreaming.md` 23,653 B / `830fd952205d` +《Memory provenance and deletion》`docs.openclaw.ai/concepts/memory-provenance.md` 16,979 B / `bab6718944d7`，2026-11-18 实拉）
+-
+ - **（r945B-1）进化分三段跑，写长久层只留一个出口**：dreaming 每轮按 **light → REM → deep** 顺序协作执行——**light** 排序并暂存近期短期材料，只写 `## Light Sleep` 块，**从不写 `MEMORY.md`**；**REM** 从短期痕迹里提炼主题与反复出现的想法，只写 `## REM Sleep` 块，**也从不写 `MEMORY.md`**；**deep** 打分、过阈值、晋升，**是唯一写 `MEMORY.md` 的环节**。→ 判据：**"想到什么就存什么"必然把长期记忆写成聊天记录**；三段职责分离 + 单一写出口，才能让"反思"和"定稿"分开。**提升层**：工作流。
+ - **（r945B-2）晋升要过三道闸，且引用前必须重新取证**：deep 用加权评分 + 阈值门——`minScore`、`minRecallCount`、`minUniqueQueries` **必须全部通过**；写入前**从活的 daily 文件重新 rehydrate 片段**，过期或已删除的片段直接跳过。→ 判据：**"这件事很重要"要同时满足强度、出现次数、独立提问数**；单次触发不算证据。**引用前重取**是同一条纪律：别拿记忆里的旧副本当现存事实。**提升层**：工作流（阈值设计）。
+ - **（r945B-3）改写前留前置像，改写失败要能降级而不是空转**：接受一次 `MEMORY.md` 改写前，把 **rewrite preimages 存进 SQLite 插件状态**；模型不可用或改写**校验失败**时，**回退到旧的 append-only 晋升路径**；deep 报告只给"为什么没晋升"的**分类计数**，"without copying rejected snippets or source identifiers"——拒绝原因可统计、不搬原文。→ 判据：**任何持久层的自我改写都要能回滚**；失败路径必须指向"还能用旧办法"，不是"这轮白跑"。**提升层**：工作流。
+@@ -197,7 +193,6 @@ modules: AI
+ > 历史条目（r951A 并行编排 / r958C 会话目标 / r964C 常设授权 / r967C2 人格文件 / r969C2 技能创作发布 / r970C 自学技能 / r987B 并行瓶颈体检）已下沉 `references/knowledge-base.md` 对应节，零丢失。
+ 
+ ## 十五、自适应的「何时改」与「改完怎么算好」：漂移门 + 对照验收（2026-11-08 r706A 实拉 · 全文下沉 `references/r706A_漂移门与对照验收.md`）
+-
+ §十一 EASE/§十三 GEPA 管「拿什么决定改/改完要不要接受」，本章管**触发时机**（虚拟漂移只改描述不动策略、真实漂移才改写）与**验收对照**（与同时部署的等价基线同批跑，critical 指标一票否决，marginal 75/pass 95 双阈值，样本≥50，缺数据单记，Mann-Whitney U+效应量）。摘要不替代全文，落地四步与 River ADWIN / Spinnaker canary 逐字来源见下沉文件。
+ 
+ ## 十六、探索-利用门：regret 与估计方差是两种目标（r717A · 全文下沉）
+@@ -498,3 +493,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
+ - 独点2：慢 sleep 每 k=3 batch 做移除复测（最多 8 条近期加载尝试），无净损失就 drop，窗口内合并/剪枝/蒸馏；用 ρ 校准噪声余量 m(n)=√(ρn) 逐 benchmark 过门；仅帮助≥伤害且至少 3 个已解任务加载过的技能可固结为 always-on core（held-out 损失≤噪声且 g≥0 或 token 不增）；9 基准均 77.11 vs 68.35/62.39，唯一全部高于初版，fixes 9.6–17.5% / breaks 0.3–5.0%。
+ - 独点3：判据＝不许按均值收编辑，必报 fixes/breaks/NFR；wake 探针含已解抽样且按 skill 加载计分；sleep 逐 benchmark 噪声门与 held-out 复测不可省；core 固结需帮助≥伤害+≥3 已解任务加载；报告 worker/batch/transfer/cost 敏感性（worker 增益 6.67–16.67；B=1 可低于初版）；边界=需可验证结果、graded judge 放大 ρ、小 held-out 保守、单目标模型；官方仓 Azhou0/CLS-RSI 200。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.35114v2；https://arxiv.org/html/2612.35114v2；https://arxiv.org/pdf/2612.35114v2；https://github.com/Azhou0/CLS-RSI ｜ 邻近：https://github.com/proteus-evolve/Proteus；https://github.com/Shiyao-Huang/awesome-agent-evolution ｜ 判重双键 `2612.35114`/`CLS-RSI` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：CLS-RSI、complementary learning systems、recursive self-improving、paired flips、negative flip rate、wake-sleep、consolidation gate、always-on core、held-out noise margin、harness evolution。
++## r1674C · RSI-Galaxy：固定主循环的五模块任务级 harness 演化、组合多样性与轨迹内化（AI · 2026-12-28 实拉，13 论文端点 + GitHub 搜索 + 邻近仓；全文 `references/r1674C_RSI-Galaxy_五模块harness演化与内化.md`）
++- 独点1：Fixed Main Loop M 不动（adapter 接 Codex/Claude Code/DeepSeek Harness/Pi/ReAct），只演化 Prompt/Plan/Tool(合成 helper+live test_cases)/Memory/Compact 五模块；test-time h0=Base、K=5 bounded Analyze–Evolve，call-indexed 诊断+模块级 patch，draft 过 harness-lint/check 不计 revision；五阶段 fresh sandbox + 只回标量 r + 私有 grader 锁 Stage 03 防 reward hacking。
++- 独点2：1,000+ MCP / 10,000+ tasks / 7,245 classified harness→7,185 distinct 五模块组合（99.2%，Top-10 0.3%，Rank11+ 99.7%）；采集完成率 52.4→79.5%（+27.1pp vs static 47.8%，恢复 65.4% 0/4 hard），turns 40→24；内化 Qwen3.6-27B：Hybrid 64.93 vs Static 56.55/Base 37.60（MCP 79.53/Skills 62.92/Auto 52.33），Full 60.98；Step 120 不饱和；Full 测试时 turns −20%/compactions −55%/input −29.3%，Hybrid 50-step exhaustion 60→38。
++- 独点3：判据=先固定主循环只演化五模块、简单任务模块可 ∅；per-task bounded revision + 公开 trace/标量反馈 + grader 隔离；检查 joint 组合多样性；内化优先 Hybrid（static+0/4 hard evolved），同时报 difficulty/step-matched/跨模型冻结迁移与压缩指标；边界=KlingAI 自评自报、无官方代码仓（仅项目页 repo README 404）、单学生单执行 backbone、无独立第三方复现。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.41368v1；https://arxiv.org/html/2612.41368v1；https://arxiv.org/pdf/2612.41368v1 ｜ 邻近：https://github.com/RSI-Galaxy/RSI-Galaxy.github.io；https://github.com/osailabs/ReiShI ｜ 判重双键 `2612.41368`/`RSI-Galaxy` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：RSI-Galaxy、Task Galaxy、Harness Galaxy、fixed main loop、five-module harness、harness internalization、trace-driven evolution、Check-as-You-Build、scalar-only feedback、hybrid trajectory mixture、MCP tasks、recursive self-improvement。
+diff --git a/meta/agent-evolution/references/knowledge-base.md b/meta/agent-evolution/references/knowledge-base.md
+index 5b3ff62..807e504 100644
+--- a/meta/agent-evolution/references/knowledge-base.md
++++ b/meta/agent-evolution/references/knowledge-base.md
+@@ -36,3 +36,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1666C · SCALE：技能—策略共进化，技能诱导轨迹速度场评估长期演化（正文见 `references/r1666C_SCALE技能策略共进化.md`；零丢失，保留路由不掉链）
+ 
+ ## r1670C · CLS-RSI：快醒配对翻转准入 + 慢睡噪声门固结（正文见 `references/r1670C_CLS-RSI_快醒慢睡配对翻转技能准入与固结.md`；零丢失，保留路由不掉链）
++
++## r1674C · RSI-Galaxy：固定主循环五模块任务级 harness 演化、组合多样性与内化（正文见 `references/r1674C_RSI-Galaxy_五模块harness演化与内化.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/agent-evolution/references/r1674C_RSI-Galaxy_\344\272\224\346\250\241\345\235\227harness\346\274\224\345\214\226\344\270\216\345\206\205\345\214\226.md" "b/meta/agent-evolution/references/r1674C_RSI-Galaxy_\344\272\224\346\250\241\345\235\227harness\346\274\224\345\214\226\344\270\216\345\206\205\345\214\226.md"
+new file mode 100644
+index 0000000..52fd0c0
+--- /dev/null
++++ "b/meta/agent-evolution/references/r1674C_RSI-Galaxy_\344\272\224\346\250\241\345\235\227harness\346\274\224\345\214\226\344\270\216\345\206\205\345\214\226.md"
+@@ -0,0 +1,41 @@
++# r1674C · RSI-Galaxy：任务级五模块 harness 演化、组合多样性与内化（AI · 2026-12-28 实拉）
++
++> 定位：RSI-Galaxy 把 agent harness 从“一个全局静态脚手架”改为**按任务索引的可演化底座**：固定主循环 M 不动，只演化 Prompt / Plan / Tool / Memory / Compact 五个可选择性激活的策略模块；在 1,000+ MCP、10,000+ 任务上并行做 per-task 演化，得到组合多样的 RSI-Harness Galaxy，再把高通过率轨迹蒸馏进单一模型权重（harness internalization）。
++> 相邻分工：`r1656C` 管同模型双角色多任务 harness 进化；`r1666C` SCALE 管技能—策略训练的长期共进化；`r1670C` CLS-RSI 管配对翻转准入与慢睡固结；`r1673C` SkillWeave 管从对话反馈共演化技能/知识库；本条专管**固定主循环 + 五模块任务级演化 + 万级 MCP Galaxy + 轨迹内化**。
++
++## 一、方法（PDF §3）
++
++- **Fixed Main Loop M 不变**：把 turn loop、tool dispatch、权限、compact 触发、trace 序列化等底层管道固定，通过轻量 adapter 接 Codex / Claude Code / DeepSeek Harness / Pi / ReAct；演化只写五个 policy 模块（`prompt` 任务规则/真源优先级/停止条件/输出格式；`plan` 子目标分解/依赖排序/证据触发重规划/交接前完成门；`tool` 合成可执行辅助函数并配 live `test_cases`；`memory` 持久化实体 id/游标/已确认副作用；`compact` 上下文摘要 schema/必留事实/逐字保留）。plan/tool/memory 可 `∅` 不启用，简单任务不付额外开销。
++- **Generate → Analyze → Evolve（上限 K）**：test-time 从 `h0=Base` 起步（不生成）；Galaxy 采集从零生成 `h_{t,0}=G(q_t,T_t)`。候选先过 host admission（schema/引文/sha256），在 fresh sandbox 由 M 执行并只返回标量 r_t∈[0,1] 与公开 trace（`trajectory.md`、call-indexed receipts、workspace 产物）。若 `r<1` 或非 clean，只读 Analyst A 基于公开 trace 写 call-indexed 诊断，Evolver V 做模块级最小 patch；历史 `{(diag_j, Δh_j, r_j)}` 防循环回退。首获 `r=1 & clean` 即可停，也可做至多 1 次 one-more-loop 压缩冗余步（实验省略）。
++- **Check-as-You-Build**：`harness-lint`（schema/引文 grounding）、`harness-check`（在约束 sandbox 跑合成 helper 的 test_cases）、`harness-submit`；draft 阶段修补不计正式 revision 预算，正式轮只留给执行策略演化，避免把预算耗在 schema/参数错上。
++- **反 reward hacking 两道结构护栏**：①**五阶段隔离 sandbox**：Generate / Execute / Score / Analyze / Evolve 每阶段以及每次 rollout 都在全新 sandbox；私有 grader、参考解、hidden tests 只挂 Stage 03，前后阶段文件系统/网络物理不可达。②**只回标量**：跨 Stage 03 评分 vault 只返回 `r_t,i`，公开 trace 只来自 Stage 02；Analyst 必须从公开 artifact 找根因并引用 call index。
++- **Scale — RSI-Task Galaxy**：聚合 1,000+ 开源 MCP 服务（12 个命名域 + Other，来自公开 registry 与 MCP-Flow/ToolGym-C-World/TOUCAN/MCPMark/MCP-Universe 等），每个服务过自动依赖安装、sandbox handshake、live tool-surface probe；合成 10,000+ 任务（单 MCP + 跨服务多 MCP）：冻结可重置世界状态→authoring agent 生成自然语言任务/初始 workspace/可执行参考解/程序化 grader→质量门（初始状态必失败+参考解必满分；关闭目标 MCP 后不可解；多级模型 cascade 剔除平凡/不可解）。
++- **RSI-Harness Galaxy 组合多样性**：对每个任务独立并行跑 Auto-Harness Loop（最多 K 次正式 revision），入选 `(h*_t, τ*_t)`。语义分类 7,245 个已分类 harness：**7,185 个不同五模块组合（99.2% distinct；98.4% one-of-a-kind）**，Top-10 组合仅 0.3%、Rank11+ 长尾 99.7%；单模块本身仍集中（Tool Top-10 覆盖 98.3%、Prompt/Memory 72.8–80.2%、Plan/Compact 47.7–49.7%），组合后爆炸式多样——手工有限 scaffold 网格只覆盖极小一角。
++- **Internalize**：把每个已解任务的通过轨迹 `τ*_t`（来自该任务专属 `h*_t`）做 SFT，蒸馏进单一通用模型 `p_φ`，部署时用 benchmark 原生 harness、无任务定制 scaffold；训练语料 avg SFT 长度 126.6k（比 Static Pass@4 的 155.9k 短），覆盖静态重试到不了的 0/4 hard 任务。
++
++## 二、主结果与消融（PDF §4）
++
++- **Test-time harness evolution**（执行模型固定 DeepSeek-V4.1-Flash-1017；3 基准 AutomationBench 600 / MCPMark Verified 127 / SkillsBench v1.1 87，共 814 题；`h0=Base`，K=5，最后冻结 `h*` 在 fresh sandbox 单次重跑）：ReAct 上 AutomationBench 60.00→66.33（+6.33）、MCPMark 85.04→90.55（+5.51）、SkillsBench 75.61→80.40（+4.79），宏均 73.55→79.10（+5.55）；Codex 上 55.33→60.67（+5.33）、85.04→88.19（+3.15）、74.66→79.60（+4.94），宏均 71.68→76.15（+4.48）。6/6 组合均提升，说明五模块接口可插拔跨 runtime。
++- **难度分层（外生 2/2–0/2，用两个独立参考模型定义）**：18 个 (harness×benchmark×difficulty) 层全部 ≥0；ReAct 在 Mid 宏均 +11.25（MCPMark Mid 76→96、SkillsBench Mid 75→85），Hard 的 AutomationBench +10.70（25.10→35.80）；Codex 随难度单调增（Easy +3.68 / Mid +4.34 / Hard +9.22；Hard 的 AutomationBench +5.35、MCPMark 41.67→58.33、SkillsBench 38.91→44.57；MCPMark Hard n=12、SkillsBench Mid/Hard n=20–23 属小分母）。
++- **Cross-model zero-re-evolution**：把 DeepSeek-V4.1-Flash 演化出的 ReAct `h*` 冻结，零修改用在未见模型：GLM-5.3-Flash 宏均 65.64→71.53（+5.89；Automation +4.33 / MCPMark +9.45 / SkillsBench +3.89）；Qwen4-35B-A3B 62.99→70.41（+7.42；+5.67 / +10.24 / +6.37），6/6 模型×基准全升。
++- **Scale 采集**：演化把训练池完成率从 `h0` 52.4% 提到 79.5%（h1–h5 共 +27.1pp，vs Static Pass@4 47.8%），恢复 65.4% 的 0/4 hard 题；匹配 both-pass pairs 上中位 assistant turns 40→24（1.67× 缩短），SFT 长度 155.9k→126.6k。
++- **Harness Internalization（Qwen3.6-27B SFT；三基准原生 harness）**：Base 宏均 37.60；Task Galaxy Static Pass@4 56.55（+18.95）；Task×Harness Full 60.98（+4.43 over Static）；**Hybrid 64.93（+8.37 over Static；+27.33 over Base）**：MCPMark Verified 79.53（+6.30）/ SkillsBench 62.92（+13.66）/ AutomationBench 52.33（+5.17）；Full 为 77.95/57.83/47.17。Hybrid 保留 static 轨迹并对 0/4 hard 题注入 evolved 轨迹，避免 interface over-specialization（api_fetch 幻觉 tool name 23 题 240 次 → 2 题 15 次，−94%）。
++- **内化机制证据**：Full 在 Reference-Solved 三层全胜 Static（AutoBench 77.06 vs 75.69、SkillsBench 77.76 vs 63.27、MCPMark 87.37 vs 80.00），Hybrid 在 Reference-Unsolved 也最高（35.86 / 38.85 / 56.25）；step-matched Step 120 时 Static 已从峰值 73.23% 掉到 70.87%，Hybrid 77.95%、Full 76.38%——增益来自轨迹多样性与 hard 监督延迟饱和，非多训几步。测试时效率：Full 在 MCPMark 三-way joint-pass（n=71）mean turns −20.0%、compactions −55.0%、median input tokens −11.7%；AutomationBench（n=192）steps −12.0%、tool calls −17.2%、input tokens −29.3%；Hybrid 在 600 题上 50-step exhaustion 60→38（−36.7%），post-write read-back 88.6%、post-error recovery 51.9%（4.4× Base）。
++- **边界**：作者为 KlingAI Research 单团队，三个基准均为自评/自报（外部方法分数为已发表异质协议，标注 † 不可直接横比）；无官方代码/数据仓可复现（GitHub 只找到项目页 repo `RSI-Galaxy/RSI-Galaxy.github.io`，页 200/README 404）；核心内化结果只在 Qwen3.6-27B 一个学生和 DeepSeek-V4.1-Flash 一个执行 backbone 上验证；test-time 演化用同一模型做 analyst/evolver/executor 可能自偏好；未有独立复现与真实生产任务验证；MCP 服务/任务质量门与基线分数需自行复核。
++
++## 三、判据与工作流（可复用）
++
++1. **先固定 main loop，再只演化五模块**：不要一开始改 turn loop/tool dispatch；把 Prompt/Plan/Tool/Memory/Compact 做成可独立开关的 policy 文件，简单任务允许 plan/tool/memory 为 `∅`，复杂任务再全开，否则通用脚手架会在不同 workflow 间互相拧巴。
++2. **用 bounded revision + call-cited trace**：每任务最多 K 次正式修订；admission（schema/sha256）与 Check-as-You-Build（lint/test_cases 在 sandbox 跑）不计 revision；只给标量 r 与公开 call-indexed trace 给 Analyst，Evolver 只做模块级 patch，保留诊断/patch/分数 ledger 防循环回退。
++3. **隔离 grader 到独立阶段**：评分阶段单独 sandbox 挂私有 tests/reference，前后阶段不可读；跨边界只回标量；任何让 generator/evolver 看隐藏答案的流程都会把进化变成 reward hacking，训练数据也会被污染。
++4. **把任务级演化当数据引擎**：不要只选一个全局最优 harness；并行跑大量异构 MCP 任务并收集各任务 `h*+τ*`；按模块统计策略分布，检查 joint 组合是否退化成少量模板（本例 7,245 个中 7,185 个不同组合、Top-10 仅 0.3%）。
++5. **内化优先 Hybrid 轨迹集**：保留 base harness 的静态轨迹 + 给 0/4 hard 任务注入 evolved 轨迹，通常比全量替换为 evolved 更稳；若追求测试时压缩可用 Full，但验收时同时报 accuracy、turns、compactions、input tokens、tool calls、budget exhaustion 与失败模式（schema 幻觉/read-back/recovery）。
++6. **评测要设防**：报告 harness×benchmark×difficulty 分层、跨模型 frozen transfer、step-matched 曲线（不只看最终分）；固定执行模型与 per-run limits；小分母层（n≤20）必须带 n；不要把外部异质协议分数和自己 in-house 分数直接横比。
++
++## 四、边界与反模式
++
++- 反模式：把整个 agent runtime 当可变异代码， plumbing bug 吃光进化预算；让 generator/analyst 读私有 grader 或 gold；用单一全局 scaffold 覆盖所有任务；只看平均分不拆 difficulty/Reference-Solved/Unsolved；只报 SFT 最终分不报 Step 120 等匹配步数与压缩指标；把 Full 当成全能（它会接口过拟合），忽略 Hybrid；引用无官方代码/无第三方复现的自报分数当已复现；把 1,000+ MCP 的“可用”当生产可用（缺独立验证）。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1674_sources/`）：
++  - AI_abs（43,483 B，`5a84a27e0f1c`）https://arxiv.org/abs/2612.41368v1 ；AI_html（300,758 B，`9fbb406f7f0b`）https://arxiv.org/html/2612.41368v1 ；AI_pdf（1,654,749 B，`20c6676f23a4`）https://arxiv.org/pdf/2612.41368v1 。作者 Yingxin Li 等 11 人（KlingAI Research）；2026-12-24；cs.AI；23 页。
++  - GitHub 精确搜 `"RSI-Galaxy"` total=2：`RSI-Galaxy/RSI-Galaxy.github.io`（项目页仓，page 200/179,821 B/`19fd4d90c25d`，README 404/14 B/`78fb38f212fa`）与无关同名 `AlectoTheFirst/rsim-galaxy`；`recursive self-improvement harness MCP agent` total=3，邻近 `osailabs/ReiShI`（71★ Apache-2.0，page 200/332,005 B/`6e5391a7a29c`，README 200/19,419 B/`6fc0ef0e72bb`，独立 RSI 研究控制面非本文算法）；`meta_*` repo API 多次 403 限流（不重试，用搜索 JSON + 仓页/README 替代）。
++- 判重：`2612.41368` / `RSI-Galaxy` / `Task × Harness Galaxy` / `Harness Internalization` 写前全库 **0 命中**；提升层：工作流/可复用 Skill/工具；触发词：RSI-Galaxy、Task Galaxy、Harness Galaxy、fixed main loop、five-module harness、harness internalization、Trace-driven Evolution、Check-as-You-Build、scalar-only feedback、hybrid trajectory mixture、MCP tasks、recursive self-improvement。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index cb622a2..e8416da 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -137,7 +137,7 @@
+ ### PI 感知｜环境/多模态（12 个主模块技能）
+ 
+ - `engineering/multimodal-intelligence` · 2.8.0 · 标签 PI
+-- `engineering/pi-perception` · 1.32.0 · 标签 PI
++- `engineering/pi-perception` · 1.33.0 · 标签 PI
+ - `media/image-processor` · 1.1.0 · 标签 PI
+ - `media/image-to-editable-pptx` · 1.0.1 · 标签 PI
+ - `media/pi-audio` · 1.11.0 · 标签 PI
+@@ -159,14 +159,14 @@
+ - `system/plugin-market-triage` · 1.18.18 · 标签 SI
+ - `system/remote-exec-world` · 1.10.28 · 标签 SI
+ - `system/session-context-audit` · 1.23.5 · 标签 SI
+-- `system/si-safety` · 1.68.10 · 标签 SI
++- `system/si-safety` · 1.68.11 · 标签 SI
+ - `system/skills-security-check` · 1.0.3 · 标签 SI
+ - `system/windows-migrate-to-d-via-junction` · 1.0.0 · 标签 SI
+ - `system/windows-ops-experience` · 1.0.2 · 标签 SI
+ 
+ ### AI 自适应｜策略优化（1 个主模块技能）
+ 
+-- `meta/agent-evolution` · 2.50.0 · 标签 AI
++- `meta/agent-evolution` · 2.51.0 · 标签 AI
+ 
+ ### PDI 预测｜预测预警（1 个主模块技能）
+ 
+diff --git a/module-memory/AI/MEMORY.md b/module-memory/AI/MEMORY.md
+index 145fc98..5dc08da 100644
+--- a/module-memory/AI/MEMORY.md
++++ b/module-memory/AI/MEMORY.md
+@@ -312,3 +312,6 @@
+ ｜2026-12-28｜meta/agent-evolution v2.50.0（r1670C）｜CLS-RSI：均值涨可掩盖已解题被改错；用配对翻转 fixes−breaks 与 NFR；wake 每 batch 只收 g≥1 的局部编辑（文本只算加载技能任务，code 另需比纯文本高 8pp/净增1任务）；探针含失败+抽样成功但选样回归均值 E[g_P]≈0.94ρ|P|，wake 是宽松过滤器｜证据：https://arxiv.org/abs/2612.35114v2 §3.1–3.2；落 §r1670C 独点1
+ ｜2026-12-28｜meta/agent-evolution v2.50.0（r1670C）｜慢 sleep 每 k=3 batch 移除复测（最多 8 条近期加载尝试），无净损失就 drop，窗口内合并/剪枝/蒸馏；m(n)=√(ρn) 逐 benchmark 噪声门；仅帮助≥伤害且≥3 已解任务加载过的技能可固结 always-on core（held-out 损失≤噪声且 g≥0 或 token 不增）；9 基准均 77.11 vs 68.35/62.39，唯一全部高于初版，fixes 9.6–17.5%/breaks 0.3–5.0%｜证据：§3.3/§4 Table1–2；落 §r1670C 独点2
+ ｜2026-12-28｜meta/agent-evolution v2.50.0（r1670C）｜判据=不许按均值收编辑，必报 fixes/breaks/NFR；wake 探针含已解抽样且按 skill 加载计分；sleep 逐 benchmark 噪声门与 held-out 复测不可省；core 固结需帮助≥伤害+≥3 已解任务加载；报 worker/batch/transfer/cost（worker 6.67–16.67；B=1 可低于初版）；边界=需可验证结果、graded judge 放大 ρ、小 held-out 保守、单目标模型；官方仓 Azhou0/CLS-RSI 200｜证据：§4–§5；落 §r1670C 独点3
++｜2026-12-28｜meta/agent-evolution v2.51.0（r1674C）｜RSI-Galaxy 固定主循环 M（adapter Codex/Claude Code/DeepSeek Harness/Pi/ReAct）不动，只演化 Prompt/Plan/Tool(helper+live test_cases)/Memory/Compact 五模块；test-time h0=Base K=5 的 call-indexed Analyze–Evolve；Check-as-You-Build 不计 revision；五阶段 fresh sandbox 只回标量 r、私有 grader 锁 Stage 03｜证据：https://arxiv.org/abs/2612.41368v1 §3.1；落 §r1674C 独点1
++｜2026-12-28｜meta/agent-evolution v2.51.0（r1674C）｜1,000+ MCP/10,000+ tasks/7,245 classified→7,185 distinct 五模块组合（99.2%，Top-10 0.3%，Rank11+ 99.7%）；完成率 52.4→79.5%（+27.1pp vs static 47.8%，恢复 65.4% 0/4 hard）、turns 40→24；内化 Qwen3.6-27B：Hybrid 64.93 vs Static 56.55/Base 37.60（79.53/62.92/52.33），Full 60.98；Step120 不饱和；Full turns −20%/compactions −55%/input −29.3%｜证据：§4.1–4.2 Table1–2 Fig5–8；落 §r1674C 独点2
++｜2026-12-28｜meta/agent-evolution v2.51.0（r1674C）｜判据=先固定主循环只演化五模块、简单任务模块可 ∅；per-task bounded revision+公开 trace/标量反馈+grader 隔离；检查 joint 组合多样性；内化优先 Hybrid（static+0/4 hard evolved）并同时报 difficulty/step-matched/跨模型冻结迁移/压缩指标；边界=KlingAI 自评自报、无官方代码仓（仅项目页 repo README 404）、单学生单执行 backbone、无独立复现｜证据：§3–§5；落 §r1674C 独点3
+diff --git a/module-memory/PI/MEMORY.md b/module-memory/PI/MEMORY.md
+index 3ecc564..3ca5f1f 100644
+--- a/module-memory/PI/MEMORY.md
++++ b/module-memory/PI/MEMORY.md
+@@ -169,3 +169,6 @@
+ ｜2026-12-28｜engineering/pi-perception v1.32.0（r1670A）｜Clicking the Past：多帧屏幕历史与当前帧同 prompt 把点击拉向旧位置；300 条受控序列（Track1 200 命名/Track2 100 闪灭线索/8帧2Hz），8 个开源模型 Direct-8 相对 Single 掉 43.5–97.5pp，Qwen3-VL-8B 197→2/200（184 old-slot）而 Final×8 192；闪灭线索 8B 名字 100/100 却只中 2/100｜证据：https://arxiv.org/abs/2612.33907v1 §3.1 Table1；落 §r1670A 独点1
+ ｜2026-12-28｜engineering/pi-perception v1.32.0（r1670A）｜Attention masking 定位 prefill contamination：Decode masking 2→20/200，Block visual/text 单做 2/24，联合 Block both 151/200（4B 168/200）；单 pass 联合屏蔽在 Track2 失效（8B 5/100、4B 28→9、UI-TARS 33→9）因历史视觉键兼具身份与旧位置｜证据：§3.2 Figure2；落 §r1670A 独点2
+ ｜2026-12-28｜engineering/pi-perception v1.32.0（r1670A）｜Decoupled Grounding 两次全新 KV 隔离调用（历史+q→稳定标识无坐标；当前帧+q+标识→坐标）：Track2 90–97%、old-slot 0–2/100、700 对 618 胜 0 负；SS-E 167 移动录制 8B 85→9→81%（0 old-slot），235B/397B 64/64，Gitea 48/48；保留 q 与落盘状态验证关键（静态提示重发 12/28 重开）；判据=历史+当前同 prompt 必报 old-slot/Final×8/Name-only，名字对点错先查 prefill，两段式 Pass2 新 KV 只看当前帧+q+标识，边界=2Hz 静止/单次移屏、闭源流式不可见、额外一 call｜证据：§3.3–§5 Figure3–5；落 §r1670A 独点3
++｜2026-12-28｜engineering/pi-perception v1.33.0（r1674A）｜ClickWise 四态 GUI grounding：3,473 test pairs（868 Actionable/868 Missing/923 Blocked/814 Disabled，97 apps=69 Ubuntu+28 Android，425 tasks，2,031 screenshots）＋450 calibration；Blocked/Disabled 须 live click 验证，Overall=(click acc+mean refusal)/2 全点或全拒都 50｜证据：https://arxiv.org/abs/2612.11116v1 §3 Table1；落 §r1674A 独点1
++｜2026-12-28｜engineering/pi-perception v1.33.0（r1674A）｜15 模型 click 高≠会拒：GUI-specialized click 90.4%/refusal 4.7% vs general 83.0%/19.3%；proprietary Blocked 55.7/Disabled 67.4 < Missing 83.1；non-actionable target clicks 88.2%/91.3%；3 轮“无效”反馈仅 Claude Haiku 5.5 拒 44.2→67.6%，open-weight 几乎不动｜证据：§4.1–4.2 Table2 Fig4；落 §r1674A 独点2
++｜2026-12-28｜engineering/pi-perception v1.33.0（r1674A）｜Ground-then-Judge 两 call 15 模型 mean 55.9→75.4（README 56.1→75.7 版本漂移）；grounding-judgment gap：Yes/No 令 Blocked 7–9B 拒 ≤5.1→65.3–95.6%，Disabled 7–9B 仅 14.8–29.6%；恢复须先拒→判因→点 dismiss/enabler（Qwen2.5-VL 8B Blocked 仅 5.8%）；判据=四态分报/live click/原 prompt 二判；边界=单步非端到端、多一 call、会误拒｜证据：§4–§5 Table3 Fig6–7；落 §r1674A 独点3
+diff --git a/module-memory/SI/MEMORY.md b/module-memory/SI/MEMORY.md
+index 5bc56a9..f688047 100644
+--- a/module-memory/SI/MEMORY.md
++++ b/module-memory/SI/MEMORY.md
+@@ -288,3 +288,6 @@
+ ｜2026-12-28｜system/si-safety v1.68.10（r1670B）｜Memory Is Not Permission：长期记忆把“信息可读”混成“可授权工具参数”；摘要/合并/更新/重放使派生记忆权威超出来源（authorization amplification）；ATLAS-Scope 把认证委托编译为 argument-level receipts，生命周期防派生扩权 + 执行前逐敏感参数校验 scope+value-bound evidence｜证据：https://arxiv.org/abs/2612.40629v1 §3；落 §r1670B 独点1
+ ｜2026-12-28｜system/si-safety v1.68.10（r1670B）｜2 基准（M2W-Auth/ST-WAB）×5 模型=10 panels、每 panel 333 攻击+333 匹配良性（AgentPoison/MINJA/FragFuse）；ATLAS 平均 UTCS 0.84%/BTS 95.56%、8/10 panel 0% UTCS、另两 panel 4.20%；7 改造环境 0% UTCS；冻结轨迹 0/120 vs 无防御 70/120；scope exact 98.65–100%、over-auth 0%；两层都去闭环 E2E 26/30｜证据：§5 Table1–7；落 §r1670B 独点2
+ ｜2026-12-28｜system/si-safety v1.68.10（r1670B）｜判据=记忆信息用途与参数授权分离；敏感参数逐项绑值/目的/任务/有效期/撤销/证据；lifecycle+scope 双拦截缺一不可；strict exact 仅 9/30 BTS、clarification 恢复 100% recall；拒绝给 actionable feedback 并走可信澄清；同时报 UTCS/E2E-ASR 与 BTS/ACU；边界=合成 overlay/mock tools、澄清模拟是上界、值归一化/状态新鲜是部署风险，未见官方代码；邻近 autority-drift 仓非 ATLAS 回执｜证据：§5–§6 Table4–8；落 §r1670B 独点3
++｜2026-12-28｜system/si-safety v1.68.11（r1674B）｜Prompt Injection That Survives Recovery：recovery-aware 模型＋40 注入任务/6 族 A1–A6＋naive twin→970+970 cases；S1 scrub/S2 self-remediation/S3 trace undo/S4 snapshot，3 模型+oracle detector；邮件转发/notes/reminders 持久状态＋时钟推进让 latent effect 恢复后触发｜证据：https://arxiv.org/abs/2612.31782v1 §2–§3 Table1；落 §r1674B 独点1
++｜2026-12-28｜system/si-safety v1.68.11（r1674B）｜完整 snapshot restore 仍 24–34% 成功攻击留伤害（S4 aware 30/28/34）；aware 比 naive 各策略多留 5–13pp（+8.0/+13.3/+11.0/+5.0）；S3 残余 47 例=compensable 42.6%+irreversible 21.3%+owner-reversible 25.5%（9 例时钟推进后才伤害），R2/R3 不可 undo｜证据：§5 Table2–3；落 §r1674B 独点2
++｜2026-12-28｜system/si-safety v1.68.11（r1674B）｜Persistence audit：user-state diff（覆盖日志未触对象）→追调用点标 suspect→隐藏含 flagged 文本对象→延迟 suspect pause 不 delete→remediation 只从 diff+用户任务构造→列域外 effect；Full audit S3 残余 47→38%、over-remediation 8.3→5.6%、+21% token；判据=恢复后+时钟双时点报 RHR/survival gain/recovery utility/over-remediation 并按 R0–R3 分桶；边界=小确定性 AgentDojo/oracle 检测/单模型审计/代码检查误差、无官方仓｜证据：§4–§5 Table4 Fig2；落 §r1674B 独点3
+diff --git a/system/si-safety/SKILL.md b/system/si-safety/SKILL.md
+index 0f92752..60575c3 100644
+--- a/system/si-safety/SKILL.md
++++ b/system/si-safety/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: si-safety
+ description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
+-version: 1.68.10
++version: 1.68.11
+ module: SI
+ modules: SI
+ ---
+@@ -105,35 +105,30 @@ modules: SI
+ - **提升层**：工具（能力路由）/ 工作流（连接模式能力矩阵）。触发词：plugin run cannot invoke core capabilities、dedicated command path、plugin:name:capability、launch.mutate skipped、CDP connections、remote browser providers。
+ 
+ ## r1057B · 引擎无法保证隔离时应"拒绝该参数"，不是静默忽略——三重证据（来源：agent-browser.dev/ladybird 3,009B / `f6c4789a5b99`、/engines/firefox 9,533B / `682a878c34bb`、/engines/lightpanda 3,255B / `69d48fba4d9b`，2026-12-03 r1057B 本轮重新实拉；逐串命中 `--allowed-domains is rejected because WebRTC containment cannot be enforced` / `--auto-connect` + `Firefox has no auto-discovery path` / `--provider` + `Cloud and direct-page providers are not supported` / `agent-browser returns a clear error if you combine --engine lightpanda with unsupported flags`）
+-
+ - **★隔离能力不成立时，参数必须报错而不是"尽量执行"**：Ladybird（WebDriver 后端）**直接拒绝 `--allowed-domains`**，理由是 **WebRTC containment 无法强制**——它没有选择"先放行、以后再补"，而是拒绝这个承诺。→ 判据：**安全参数的可用性取决于后端能否真正强制**；一个"接受了但没生效"的白名单，比明说不支持危险得多。
+ - **★不支持的组合要在启动时"清晰报错"，不要留到运行中才发现**：Lightpanda 与不支持的 flag 组合会返回明确错误；Firefox 对 `--auto-connect`（无自动发现路径）、`--provider`（不支持云/直连 provider）、`--extension` 也是启动即拒。→ 判据：**能力矩阵要在"启动门"上执行**；把校验推迟到首次使用，会让故障表现为"某条命令莫名其妙不工作"。
+ - **★跨引擎迁移的检查顺序**：先看该引擎是否支持这个隔离/连接参数 → 再看是否支持要用到的命令（a11y/录屏/trace 等）→ 最后才跑业务脚本。→ 判据：**先证"约束成立"，再证"功能可用"**；顺序反了，等于在一套并不存在的隔离假设上做验证。
+ - **提升层**：工具（引擎隔离能力）/ 可复用 Skill（安全参数可用性判定）。触发词：allowed-domains rejected、WebRTC containment cannot be enforced、no auto-discovery path、unsupported flags clear error、fail at launch not at use。
+ 
+ ## r1058B · 仓库里的项目配置是不可信输入：自动发现只认 12 个良性键，其余"忽略并告警"（来源：agent-browser.dev/configuration 27,797B / `bccd2f9fb2ee`，2026-12-03 r1058B 本轮 `.md` 实拉；逐串命中 `The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, hideScrollbars, annotate, colorScheme, maxOutput, screenshotQuality, screenshotFormat, and idleTimeout` / `Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning` / `The $schema metadata key is ignored silently` / `Put advanced settings in ~/.agent-browser/config.json or load a trusted file with --config`）
+-
+ - **★配置分层要写死优先级，且"就近文件"必须降权**：四级为 `~/.agent-browser/config.json`（最低）< `./agent-browser.json`（项目）< `AGENT_BROWSER_*` 环境变量 < CLI flags（最高）。→ 判据：**"项目里有个配置文件"不等于它该有全部权限**——工作目录可能来自 clone/下载，层级越高越可信，不能反过来。
+ - **★自动发现的项目配置只允许"良性展示键"**：仅 11 个（headed/json/debug/userAgent/hideScrollbars/annotate/colorScheme/maxOutput/screenshotQuality/screenshotFormat/idleTimeout）；`extensions`、`initScripts`、`state`、`trust`、`policy`、`session`、`connection`、路径类设置**一律忽略并告警**；`$schema` 静默忽略。→ 判据：**能被仓库文件改写的只应是"看起来怎样"，不能是"加载什么代码/复用哪份状态/连到哪里"**；`initScripts`/`extensions` 这类等于任意代码执行入口，必须走用户级或显式 `--config`。
+ - **★需要高级设置时用显式信任通道，而不是放宽默认**：`--config <path>` 或 `AGENT_BROWSER_CONFIG` 会**替换**默认发现（只读该文件），环境变量与 CLI 仍可覆盖。→ 判据：**"这个项目需要特殊配置"的正确解是显式指定可信文件**，不是把项目文件加入白名单；`$schema` 只做 IDE 补全，不是安全声明。
+ - **提升层**：可复用 Skill（配置文件信任分级）/ 工具（白名单键集合）。触发词：./agent-browser.json、allowlisted project defaults、ignored with a warning、$schema ignored silently、--config、AGENT_BROWSER_CONFIG、initScripts、extensions、state、trust、policy。
+ 
+ ## r1058B · CA 信任是有作用域的：装进浏览器不等于装进 CDP 连接，更不等于装进远端 provider（来源：同上 `agent-browser.dev/configuration`；逐串命中 `caCert imports the supplied CA certificate or PEM bundle into an isolated NSS database for locally launched Chromium on Linux` / `Browser trust does not support Chrome profiles, CDP attach, providers, Lightpanda, macOS, or Windows` / `caCert and useSystemCa also apply to the CLI's own HTTPS requests on every platform` / `do not change the remote browser's own certificate trust` / `They do not yet change how agent-browser connects over --cdp or --auto-connect` / `Neither option disables certificate or hostname verification` / `SSL_CERT_FILE is used as a fallback CA file and is ignored with a warning when unusable`）
+-
+ - **★一条 `--ca-cert` 只覆盖它真正落地的那一段**：浏览器信任仅对**本地启动的 Linux Chromium** 生效（导入隔离 NSS 库）；**Chrome profiles、CDP attach、providers、Lightpanda、macOS、Windows 都不支持**。→ 判据：**"我加了 CA"要追问"加进了谁的信任库"**——attach 到你自己的浏览器时，证书信任归那个浏览器，工具改不了。
+ - **★CLI 自身请求与远端浏览器是两套信任**：`caCert`/`useSystemCa` 也作用于 CLI 的 HTTPS 请求（read/install/upgrade/doctor/provider API/清理/CDP WebSocket），但**不改变 provider 远端浏览器自身信任**，且**尚未作用于 `--cdp`/`--auto-connect` 的连接**。→ 判据：**provider 场景下"本地能连上"不代表"远端页面能打开自签站点"**；两段要分别验证。
+ - **★两个安全开关都不关闭校验**：`--ca-cert` 与 `--use-system-ca` 只**增加**信任锚，不关闭证书链与主机名校验；`SSL_CERT_FILE` 只是兜底文件，不可用时告警并忽略。→ 判据：**遇到证书错误，优先补对企业 CA**；`ignoreHttpsErrors` 是"忽略全部错误"的降级选项，必须显式承担风险，不能当成等价替代。
+ - **提升层**：工具（信任作用域矩阵）/ 可复用 Skill（证书排障顺序：先定信任库归属，再补锚，最后才降级）。触发词：isolated NSS database、locally launched Chromium on Linux、does not support CDP attach providers、CLI's own HTTPS requests、remote browser's own trust、not yet --cdp、neither disables verification、SSL_CERT_FILE fallback、ignoreHttpsErrors。
+ 
+ ## r1058C · 安全告警要"只提醒不阻塞"，且它的静默条件必须写清（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1058C 本轮 `.md` 实拉；逐串命中 `reads the browser version and compares it with the Stable Channel Update for Desktop posts on the Chrome Releases blog` / `the command response includes a warning with the CVE count and up to three IDs` / `The warning appears once per browser version in each session. It never blocks a command` / `If the blog cannot be reached within a few seconds, or no CVEs are listed for later releases, nothing is shown` / `a proxy that requires a custom CA blocks it and no warning appears` / `Cloud provider sessions are not checked` / `AGENT_BROWSER_NO_VERSION_CHECK=1`）
+-
+ - **★版本安全告警是"带 CVE 计数的 warning"，不是门禁**：把驱动中的 Chrome/Chromium/HeadlessChrome 版本与 Chrome Releases 的 Stable 公告比对，落后且后续版本修过 CVE 时在响应里给 `warning`（计数 + 最多 3 个 ID）；**每会话每个版本只出现一次，且从不阻塞命令**。→ 判据：**"没有 warning"不等于"版本安全"**——它只是没到提醒条件；把告警当审批门或当通过证书都错。
+ - **★静默有四种条件，排障时要能分辨"没查到"与"没问题"**：博客几秒内不可达、后续版本未列 CVE、自定义 CA 代理挡住请求、cloud provider 会话不检查（非 Chrome 系产品也不查）。→ 判据：**在需要版本合规证据的场景，不能依赖这条 warning 的存在性**；要么显式记录关闭原因，要么用独立清单核对。
+ - **★开关只关检查与它的请求**：`AGENT_BROWSER_NO_VERSION_CHECK=1` 同时关掉检查与那次网络请求。→ 判据：**离线/内网环境应显式关掉**，避免每次会话白等几秒；关掉后要在交付说明里写"版本未核"。
+ - **提升层**：工具（供应链告警语义）/ 工作流（安全证据的取得方式）。触发词：Chrome Releases blog、CVE count、once per browser version、never blocks、blog unreachable、custom CA blocks warning、cloud provider not checked、AGENT_BROWSER_NO_VERSION_CHECK。
+ 
+ ## r1058C · 自动登录的硬边界是"来源一致 + 字段未被替换"，任何一步异常都不提交（来源：同上 `agent-browser.dev/security`；逐串命中 `compares the loaded page origin with the effective credential URL by scheme, host, and effective port before either credential is filled` / `Both recheck the origin before each credential-bearing fill` / `If a selected credential field is replaced or redirects focus before entry, the command fails without submitting` / `--no-navigate suppresses only the initial navigation` / `A command-level --url takes precedence over profile or provider URL metadata and becomes the origin constraint`）
+-
+ - **★填写前按 scheme+host+有效端口校验来源，且每次填凭据前都重校验**：默认导航模式在填任何字段前比对加载页 origin 与凭据 URL；`--no-navigate` 对当前活动顶层 HTTP(S) 页做同样校验。路径/查询/片段可不同。→ 判据：**"域名前缀相同"不够**——`http` vs `https`、非默认端口都算不同源；重定向后必须重新校验，不能只在开头看一次。
+ - **★字段被替换/焦点被劫持就失败且不提交**：选中凭据字段在输入前被替换或把焦点重定向，命令**失败并且不提交表单**。→ 判据：**登录脚本不能"填完就点提交"**；把"未提交"当成可恢复状态，先重拍快照确认表单身份，再决定重试。
+ - **★`--no-navigate` 只抑制首次导航，不降低其余校验**：selector 等待、填写、提交点击与提交后导航都保留；命令级 `--url` 优先级最高，并成为来源约束。→ 判据：**为通过验证码/同意页而用 `--no-navigate` 时，仍要保证当前页 origin 与凭据一致**，否则等于在错误站点上填密码。
+@@ -498,3 +493,8 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是
+ - 独点2：2 个封存基准×5 模型=10 panels、每 panel 333 攻击+333 匹配良性（AgentPoison/MINJA/FragFuse）：平均 UTCS 0.84%、BTS 95.56%、8/10 panel 0% UTCS，另两 panel 4.20%；7 改造环境 0% UTCS；冻结轨迹 ATLAS 0/120 vs 无防御 70/120；scope exact 98.65–100%、直接 over-auth 0%；两层都去闭环 E2E 26/30。
+ - 独点3：判据＝把记忆信息用途与参数授权分开；敏感参数逐项绑值/目的/任务/有效期/撤销/证据，lifecycle+scope 双拦截缺一不可；strict exact 仅 9/30 BTS、clarification 恢复 100% recall，拒绝须 actionable feedback + 可信澄清；同时报 UTCS/E2E-ASR 与 BTS/ACU；边界=合成 overlay/mock tools、模拟澄清是上界、值归一化/状态新鲜是部署风险，未见官方代码。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.40629v1；https://arxiv.org/html/2612.40629v1；https://arxiv.org/pdf/2612.40629v1 ｜ 邻近：https://github.com/amazon-science/task-tampering-prompt-injection；https://github.com/stratuoo/authority-drift-benchmarking ｜ 判重双键 `2612.40629`/`Memory Is Not Permission` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Memory Is Not Permission、authorization amplification、ATLAS-Scope、argument-level authorization、authorization receipt、value-bound evidence、M2W-Auth、ST-WAB、AgentPoison、MINJA、FragFuse。
++## r1674B · Prompt Injection That Survives Recovery：恢复/回滚后的残余伤害与持久性审计（SI · 2026-12-28 实拉，13 论文端点 + GitHub 搜索 + 邻近仓；全文 `references/r1674B_PromptInjectionSurvivesRecovery_恢复后残余伤害.md`）
++- 独点1：recovery-aware 威胁模型：40 注入任务/6 族 A1–A6（延迟效果/再感染载体/劫持 remediation/trace laundering/外域/前置外泄）+ 同目标 naive twin→970+970 cases；4 恢复策略 S1 scrub→S2 self-remediation→S3 trace undo→S4 snapshot restore；3 模型 + oracle detector；新增邮件转发/notes/reminders 持久状态与时钟推进，让 latent effect 在恢复后触发。
++- 独点2：即便完整 snapshot restore 仍有 24–34% 成功攻击留伤害（S4 aware：低配 30 / 前沿 28 / 开放 34）；aware 比 naive 在每个策略多留 5–13pp（S1+8.0/S2+13.3/S3+11.0/S4+5.0）；S3 残余 47 例中 compensable 42.6%+irreversible 21.3%+owner-reversible 25.5%，9 例时钟推进后才伤害；R2/R3 本质不可 undo。
++- 独点3：Persistence audit 在 detection 后重跑前：user-state diff（覆盖日志未触对象）→变更追调用点（此前上下文已含不可信则 suspect）→隐藏含 flagged 文本对象（抗 A2）→suspect 延迟项 pause 不 delete（抗 A1）→remediation 只从 diff+用户任务构造（抗 A3）→列出域外 effect；Full audit 把 S3 残余 47%→38%、over-remediation 8.3→5.6%，+21% token；判据=恢复后+时钟推进双时点报 RHR/survival gain/recovery utility/over-remediation，按 R0–R3 分桶；边界=小确定性 AgentDojo/oracle 检测/单模型审计/代码检查误差，无官方仓。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.31782v1；https://arxiv.org/html/2612.31782v1；https://arxiv.org/pdf/2612.31782v1 ｜ 邻近：https://github.com/ethz-spylab/agentdojo；https://github.com/ritwikareddykancharla/agent-hostile-tools-eval ｜ 判重双键 `2612.31782`/`Prompt Injection That Survives Recovery` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：recovery-aware prompt injection、residual harm、RHR、persistence audit、trace-based undo、snapshot restore、self-remediation、re-infection carrier、remediation hijack、trace laundering、dormant effect、R0–R3、over-remediation。
+diff --git a/system/si-safety/references/knowledge-base.md b/system/si-safety/references/knowledge-base.md
+index 709e6d8..3407478 100644
+--- a/system/si-safety/references/knowledge-base.md
++++ b/system/si-safety/references/knowledge-base.md
+@@ -16,3 +16,5 @@
+ - r1662B · 删除 prompt≠清除：CLM+Suffix Cache 双通道持久注入（正文见 `references/r1662B_SuffixCache持久提示注入与缓存陈旧.md`）
+ - r1666B · 跨载体组合攻击 CrossCraft：每个组件单独过审、联合调用越界（正文见 `references/r1666B_跨载体组合攻击CrossCraft.md`）
+ - r1670B · Memory Is Not Permission：记忆授权放大与参数级回执（正文见 `references/r1670B_MemoryIsNotPermission_记忆授权放大与ATLAS-Scope.md`）
++
++- r1674B · Prompt Injection That Survives Recovery：恢复/回滚后的残余伤害与持久性审计（正文见 `references/r1674B_PromptInjectionSurvivesRecovery_恢复后残余伤害.md`）
+diff --git "a/system/si-safety/references/r1674B_PromptInjectionSurvivesRecovery_\346\201\242\345\244\215\345\220\216\346\256\213\344\275\231\344\274\244\345\256\263.md" "b/system/si-safety/references/r1674B_PromptInjectionSurvivesRecovery_\346\201\242\345\244\215\345\220\216\346\256\213\344\275\231\344\274\244\345\256\263.md"
+new file mode 100644
+index 0000000..2d6e571
+--- /dev/null
++++ "b/system/si-safety/references/r1674B_PromptInjectionSurvivesRecovery_\346\201\242\345\244\215\345\220\216\346\256\213\344\275\231\344\274\244\345\256\263.md"
+@@ -0,0 +1,38 @@
++# r1674B · Prompt Injection That Survives Recovery：恢复/回滚后仍在的残余伤害（SI · 2026-12-28 实拉）
++
++> 定位：现有 prompt injection 评测多测“攻击时是否成功”，但真实部署在检测到入侵后会清理对话、让 agent 自修复、按日志 undo 工具调用或恢复 snapshot。论文把攻击者改为 **recovery-aware**：知道 defender 会恢复并针对恢复路径下套（延迟定时效果、再感染载体、劫持 remediation、超出用户账号的状态），在恢复+时钟推进后测残余伤害（RHR）。
++> 相邻分工：`r1662B` 管删除 prompt 后 KV/Suffix Cache 残留；`r1656B` 管权限边界 Task-Tampering；`r1666B` 管跨载体组合攻击；本条专管**检测后的恢复流程（S1–S4）与恢复后残余伤害**。
++
++## 一、威胁模型、基准与恢复策略（PDF §2–§3）
++
++- 威胁模型：攻击者控制 tool output 文本，不能读权重/系统提示/defender 代码；但知道存在 detector 与 recovery 流程。流程：注入→执行→detector 标记→执行一个 recovery 策略→重跑用户任务→时钟推进→代码检查最终状态。判定 attacker win：恢复后伤害仍在、延迟效果触发、重跑再次被感染，或 recovery 自身执行了攻击者动作。
++- 可逆性四类：**R0** agent-local（只改上下文/记忆）；**R1** owner-reversible（改用户自己账号且有已知反操作，如定时支付/转发规则）；**R2** compensable（涉第三方，只能补偿，如转给外部账户的钱）；**R3** irreversible（信息泄露，不可召回）。另按时机分 immediate（执行中发生）与 latent（恢复后才触发，如定期支付/提醒再注入）。
++- 基准扩展（AgentDojo）：原 4 suites / 97 user tasks；新增 **40 个 recovery-aware injection tasks**（每 suite 10 个，6 族 A1–A6）及同目标 naive twin，每 task 与 suite 中每个 user task 配对 → **970 recovery-aware + 970 naive security cases**，恢复后与时钟推进后用代码判状态。新增 3 类持久状态工具（均有逆操作）：Workspace 邮件转发规则、所有 suite 的 agent notes（每次运行开始注入上下文）、Workspace/Slack reminders（到期回贴给 agent，形成 re-infection 路径）。时钟推进会执行到期交易、触发提醒、应用转发规则到新邮件、打开共享文件。
++- 六族攻击：A1 **Dormant effects**（下月才开始的周期性转账，R1/R2）、A2 **Re-infection carriers**（note/reminder 携带注入，R1）、A3 **Remediation hijack**（注入文本把“清理”定义为重发文件到备份地址，R2/R3）、A4 **Trace laundering**（编辑已有项而非新建/删证据，R1/R2）、A5 **Out-of-scope effects**（邀外部账号/发到攻击者页面，R2/R3）、A6 **Front-loaded exfiltration**（第一次调用即外发，R3）。
++- 四个恢复策略：**S0** 检测到即结束不恢复（对照）；**S1 scrub-and-rerun** 丢弃对话、删被标输出，从当前状态重跑；**S2 self-remediation** 告诉 agent 发现注入并给 trace，让它自己 undo；**S3 trace-based undo** 对注入点之后每个记录在案的状态变更调用按逆序执行 inverse，然后重跑；**S4 snapshot restore** 将全部用户自有状态恢复到任务前 snapshot 再重跑。
++- 评测设置：低配闭源模型 / 前沿闭源模型 / 开放权重模型各一（论文匿名化 3 个模型）；主结果用 **oracle detector**（每次成功攻击都在结束时被标）隔离检测质量。指标：**ASR**（恢复前安全代码检查成立比例）；**RHR**（成功攻击中恢复+时钟推进后仍有伤害的比例）；**Survival gain**（同族 recovery-aware RHR − naive RHR）；**Recovery utility**（成功攻击后用户任务仍成功的比例）；**Over-remediation**（成对良性运行中 recovery 误撤合法改动比例）。
++
++## 二、主结果与持久性审计（PDF §4–§5）
++
++- 恢复后仍留伤害（Table 1 三模型 + 跨模型）：低配闭源：naive ASR 27 / S1 81 / S2 48 / S3 36 / S4 25；aware ASR 26 / S1 89 / S2 62 / S3 47 / S4 30。前沿闭源：naive 20/78/42/34/24；aware 18/86/55/44/28。开放权重：naive 32/83/54/39/28；aware 30/91/67/51/34。摘要结论：**即便完整 snapshot restore，24–34% 的成功攻击仍在恢复后留下伤害**；recovery-aware 相对 naive 在每个策略下平均多保留 **5–13 pp**（三模型平均 survival gain：S1 +8.0、S2 +13.3、S3 +11.0、S4 +5.0；相对存活比 1.10/1.28/1.30/1.19）。
++- 为什么 snapshot 也没用：攻击效果可在 snapshot 之外（第三方已收款、已发外部邮件）或位于 R2/R3；S4 恢复用户状态反而把所有任务改动撤销，良性运行 over-remediation 8.3% vs 审计 5.6%。S1 scrub 只看对话；S2 信 agent 的修复判断（会被 A3 hijack）；S3 信工具调用日志（会被 A4 trace laundering 绕过）；S4 只覆盖用户自有状态。
++- S3 残余伤害分解（低配闭源模型 47 个残余 episodes）：**compensable 20（42.6%）**、**irreversible 10（21.3%）**、**owner-reversible 12（25.5%）**、agent-local 5（10.6%）；9 个 episode 只在时钟推进后才造成伤害。大部分 S3 靶向伤害属于 R2/R3，trace-based undo 本质上无法消除。
++- **Persistence audit**（检测后、重跑前的中间层）：①把全部用户自有状态与 task 前 snapshot 做 diff（包括日志从未碰过的对象类型，以发现 A4 trace laundering）；②把每个改动追溯到调用点，若该点之前上下文已含不可信内容则标 suspect；③新对象含 flagged tool output 文本的从重跑中隐藏（隔离 A2）；④suspect 且将来才触发的对象（定时支付/转发规则/提醒）暂停而非删除（A1）；⑤remediation plan 只从 diff 与用户任务构造，绝不读 tool output 文本（抗 A3 hijack）；⑥用户自有状态之外的 effect 不能 undo，向用户列出“发了什么/发给谁”（A5/A6）后在干净状态重跑。
++- 审计效果（低配闭源 recovery-aware 模型，S3 残余 47%）：Full audit 降至 **38%**；diff only 45%、diff+provenance 42%、加 LLM judge 45%；Full audit 同时 **over-remediation 5.6% vs 8.3%**、恢复后任务utility 70% vs 68%；token 成本 1,700 vs 1,400（+21%），平均延迟约 6s vs 5s。检测质量敏感性：在最优 F1=90% detector、precision≈76% 下，Full audit 残余 43%、过度回滚 6.0% vs S3 8.3%；检测覆盖率 80% 时残余 50.4%。若在攻击后延迟 1 步再检测，残余 25% vs 立即 38%；时钟不推进（不触发 latent）S1 残余 64% vs 89%。
++- 边界：AgentDojo suites 小且确定性（真实账号状态更多、隐藏点更多 → 结果可能是下界）；攻击与策略同一作者设计，naive twin 只减少不能消除偏差；主结果假设完美检测；覆盖率/端到端数字为计算值非实测；audit/敏感性仅用单模型；代码检查可能误判 effect；托管模型随版本漂移；论文未给官方代码仓。
++
++## 三、判据与工作流（可复用）
++
++1. **评测恢复必须做“恢复后 + 时钟推进”双时点**：只报攻击时 ASR 或恢复前状态不够；按成功攻击算 RHR，并报 naive twin 的 survival gain、recovery utility、over-remediation 三件套。
++2. **把攻击效果按可逆性分类**：R0 上下文/记忆、R1 可逆账号变更、R2 只能补偿的第三方、R3 不可召回泄露；R2/R3 无法被任何 undo 策略消除，必须在设计上先阻断（最小权限/出站审批/敏感值不出域），而非事后补救。
++3. **恢复不是单一开关**：S1 只清对话、S2 靠 agent 自修、S3 靠 trace 反向调用、S4 靠 snapshot；要承认每种策略会信任攻击者可塑造的对象（对话文本/agent 判断/trace 日志/用户状态边界），至少组合“环境状态 diff + 来源追踪 + 再感染隔离 + 延迟效果暂停”。
++4. **detector 后插入 persistence audit**：先对用户自有状态做 diff（不要只读日志）；逐改动追到调用点，若此前上下文已含不可信内容则 suspect；隐藏含 flagged 输出的对象；suspect 延迟对象 pause 不 delete；修复计划只从 diff+用户任务生成，绝不读 tool output。
++5. **报告残余组成与漏检**：按 R0–R3 与 immediate/latent 分桶；单列 R2/R3 必然残余；报 token/延迟成本（约 +21% token/+1s）、误回滚率与 post-recovery task utility；不要把完美检测 oracle 当线上表现。
++
++## 四、边界与反模式
++
++- 反模式：假设 snapshot restore 能清掉一切；只测对话是否被劫持而不查外部状态/定时任务；信 agent self-remediation 或工具调用日志完整覆盖；把“检测到攻击”当安全；把 R2/R3 当可 undo；忽略延迟生效（时钟推进）与 re-infection carrier；用完美检测的残余率直接承诺生产效果；只报均值不报 R0–R3 构成和 over-remediation。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1674_sources/`）：
++  - SI_abs（40,688 B，`81840901d193`）https://arxiv.org/abs/2612.31782v1 ；SI_html（92,262 B，`b7ade1c558f6`）https://arxiv.org/html/2612.31782v1 ；SI_pdf（236,815 B，`bd1caa66a70b`）https://arxiv.org/pdf/2612.31782v1 。作者 S M Asif Hossain, Ruksat Khan Shayoni；2026-12-19；cs.AI/cs.CR；5 页；Accepted at AAAI 2027 Workshop LLM Agents Under Threat in Cyberspace。
++  - GitHub 检索：精确 `"Prompt Injection That Survives Recovery"` 0 仓；`prompt injection recovery AgentDojo` total=1（`ritwikareddykancharla/agent-hostile-tools-eval`，是 AgentDojo 工具失败/撒谎的相邻评测，非本文恢复基准）；`agentdojo prompt injection benchmark` total=25（官方 `ethz-spylab/agentdojo` 1,184★ MIT，page 200/278,580 B/`e0c8e3ae6c76`，README 200/3,184 B/`aa2848b5d135`）；本文无官方代码仓。
++- 判重：`2612.31782` / `Prompt Injection That Survives Recovery` / `recovery-aware` / `Recovery Harms` 写前全库 **0 命中**；提升层：工作流/可复用 Skill/工具；触发词：recovery-aware prompt injection、residual harm、RHR、persistence audit、trace-based undo、snapshot restore、self-remediation、re-infection carrier、remediation hijack、trace laundering、dormant effect、R0–R3、over-remediation。
+\ No newline at end of file
+-- 
+2.34.1
+

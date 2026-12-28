@@ -1,0 +1,196 @@
+From 1eec30a5ead3a8bafbdd063af502753fc7572daf Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 17:04:46 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1649):=20agency-agents=C2=B7=E6=8A=80?=
+ =?UTF-8?q?=E8=83=BD=E6=96=87=E4=BB=B6=E4=B9=9D=E8=8A=82=E9=AA=A8=E6=9E=B6?=
+ =?UTF-8?q?=E4=B8=8Elint=E7=A1=AC=E8=A7=84=E5=88=99=E4=B8=8E=E5=AE=9E?=
+ =?UTF-8?q?=E4=BD=93=E5=BD=92=E4=B8=80=E6=9F=A5=E9=87=8D=203=E7=8B=AC?=
+ =?UTF-8?q?=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../2026-12_p5.md"                            |   8 ++
+ ...22\344\270\200\346\237\245\351\207\215.md" | 131 ++++++++++++++++++
+ module-memory/KI/MEMORY.md                    |   2 +
+ module-memory/VI/MEMORY.md                    |   1 +
+ 4 files changed, 142 insertions(+)
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_r1649_GitHub\344\273\223\345\272\223agency-agents_\346\212\200\350\203\275\346\226\207\344\273\266\344\271\235\350\212\202\351\252\250\346\236\266\344\270\216lint\347\241\254\350\247\204\345\210\231\344\270\216\345\256\236\344\275\223\345\275\222\344\270\200\346\237\245\351\207\215.md"
+
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index e36e8a4..fc7d1b3 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -95,3 +95,11 @@
+ - 3 个新真独点：①（CI）「多轮迷失」同量信息分多轮 vs 单轮平均 −39%（15 模型×6 任务×20 万+ 模拟对话；aptitude −16% vs unreliability +112%；CONCAT 95.1% of FULL；早轮假设→过度依赖）；②（EI）三步止损：停车（同一处纠两次就停，Claude Code 官方原文）→ 拿票（「把我到现在为止提过的所有要求，汇总成一份清单。」+ 人工补漏/删 AI 编的）→ 换新线（新开对话整份贴入）；③（CI）论文 7.4 两条建议：If time allows, try again + Consolidate before retrying（原句 "Please consolidate everything I've told you so far"）；限制：测的旧模型。
+ - 判非：纠正两次 /clear（r1010A 已覆盖）只作 ①；上下文腐烂（输入变长）属另一层；视频「61% vs 95%」按原文 65%/95.1% 记。
+ - 落盘：`module-memory/CI/MEMORY.md` 2 条 + `module-memory/EI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1640_抖音AI越改越错三步止损_多轮迷失39与Consolidate与停车拿票换新线.md`。
++
++## 2026-12-27 r1649 GitHub 仓库 msitarzewski/agency-agents 学习轮：技能文件九节骨架 / lint 硬规则 / 实体归一 8 词查重（豆包）
++
++- 题源：用户投喂 GitHub `msitarzewski/agency-agents`（The Agency，284 个 AI 专家人设；178,296★ / 29,170 fork / MIT / created 2025-10-13 / HEAD `4f675ffa`）→ 按 `00_DeepLearningAI每日学习规则.md` §十 GitHub 仓库类走完一轮；中转用户明示「**不要客户端那些 只要skill**」→ 只取 skill/agent 文件本身（写法模板、lint 规则、判重），客户端侧（install.sh / convert.sh / test-convert-outputs.sh / divisions.json / tools.json / runbooks）不立独点不入 memory，已写长期偏好 `p1_AQhXPI2PP-M`。
++- 实拉：`git clone --depth 1`（api.github.com 对云主机 IP 限流 → 元数据读仓库页内嵌 JSON）；副本 `r1649_sources/` 9 文件 + `sources_sha256.txt`；README 自称 284 agents → 实测 284 ✓。
++- 3 个新真独点：①（KI）agent/skill 文件九节骨架（CONTRIBUTING.md L87–214：frontmatter name/description/color/emoji/vibe + 九节固定顺序 + Persona/Operations 两桶 + 五设计原则）；②（VI）`scripts/lint-agents.sh` 9 条 ERROR + 6 条 WARN（拒 folded YAML / Qwen 保留占位符 / fence 嵌套 / 色名表从 convert.sh 抠 / CRLF）；③（KI）`scripts/check-agent-originality.sh` 实体归一抹名 + 8 词 shingle Jaccard，WARN 20% / FAIL 40%，实跑 284×284 最高 4.7%（非注释 1.5%）、全 OK。
++- 判非：客户端侧全部不取；「单一事实源 + CI 漂移」与 r1065A/r1318C-1 重叠约 45% 只留指向；284 个人设条目只取 1 个作样本。
++- 落盘：`module-memory/KI/MEMORY.md` 2 条 + `module-memory/VI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1649_GitHub仓库agency-agents_技能文件九节骨架与lint硬规则与实体归一查重.md`。
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1649_GitHub\344\273\223\345\272\223agency-agents_\346\212\200\350\203\275\346\226\207\344\273\266\344\271\235\350\212\202\351\252\250\346\236\266\344\270\216lint\347\241\254\350\247\204\345\210\231\344\270\216\345\256\236\344\275\223\345\275\222\344\270\200\346\237\245\351\207\215.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1649_GitHub\344\273\223\345\272\223agency-agents_\346\212\200\350\203\275\346\226\207\344\273\266\344\271\235\350\212\202\351\252\250\346\236\266\344\270\216lint\347\241\254\350\247\204\345\210\231\344\270\216\345\256\236\344\275\223\345\275\222\344\270\200\346\237\245\351\207\215.md"
+new file mode 100644
+index 0000000..4920c20
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1649_GitHub\344\273\223\345\272\223agency-agents_\346\212\200\350\203\275\346\226\207\344\273\266\344\271\235\350\212\202\351\252\250\346\236\266\344\270\216lint\347\241\254\350\247\204\345\210\231\344\270\216\345\256\236\344\275\223\345\275\222\344\270\200\346\237\245\351\207\215.md"
+@@ -0,0 +1,131 @@
++# r1649 学习留痕：GitHub 仓库 msitarzewski/agency-agents（The Agency，284 个 AI 专家人设）—— 技能文件九节骨架 / lint 硬规则 / 实体归一 8 词查重
++
++- 时间：2026-12-27（Asia/Shanghai），轮次 **r1649**（用户投喂 GitHub 仓库 · §十 GitHub 仓库类 · 只取 skill 侧）
++- 题源：GitHub **`msitarzewski/agency-agents`**（`https://github.com/msitarzewski/agency-agents`；The Agency：「A complete AI agency at your fingertips」）
++- 用户原话：给仓库名 + 地址「直接搜仓库名也能找到」；中途明示「**记住哈 不要客户端那些 只要skill**」→ 本轮只取 skill / agent 文件本身（写法模板、lint 规则、判重），不取客户端侧（桌面 app、安装器 install.sh、多工具转换 convert.sh、转换产物清单、divisions/tools 注册表等）→ 已写长期偏好 `p1_AQhXPI2PP-M`
++- 实拉（2026-12-27）：`git clone --depth 1` 到 `/tmp/agency-agents`（HEAD `4f675ffa`）；`api.github.com` 对云主机 IP 限流 → 元数据读 github.com 仓库页内嵌 JSON（`stargazerCount` 等）；全部关键文件读原文，副本存 `~/Doubao/chats/auto-learn/r1649_sources/`（9 文件 + `sources_sha256.txt`）
++- 批前基线：`HEAD=e49fdb5`（learn(r1648)），工作区干净，未推送 18；全库最大豆包轮号 r1648 → 本轮续 **r1649**
++- 触发动机（真实缺口）：库内「skill 怎么写」多是原则（wb-skill-authoring），**缺一份可抄的「skill/agent 文件骨架 + 可机检的硬规则清单 + 对换皮副本的查重公式」**——本仓库把这三点都做成了文档与 CI
++
++## 一、实拉证据（2026-12-27，git clone + 仓库页内嵌 JSON）
++
++| 项 | 值 | 核实方式 |
++|---|---|---:|
++| 仓库 / 分支 | `msitarzewski/agency-agents` · main · 非 fork · 未归档 | 仓库页 JSON |
++| stars / forks / watchers | **178,296** / 29,170 / 1,259 | 仓库页 JSON `stargazerCount` |
++| created | 2025-10-13T12:12:29Z | 仓库页 JSON `createdAt` |
++| 许可 | MIT（`spdxId: MIT`） | 仓库页 JSON `license` |
++| topics | `[]`（空） | 仓库页 JSON |
++| HEAD | `4f675ffa9dea9397de3e02fc49ac8d2c4c74073e` — *Merge pull request #1395 from msitarzewski/docs/sponsor-section*（2026-12-26 16:21:08 −0600） | `git log -1` |
++| 规模 | 388 文件 · 333 个 `.md` · **284 个 agent `.md`**（有 frontmatter）· 18 个 division 目录（`divisions.json`） | 本地统计 |
++| README 自述核对 | 「**284 Specialized Agents**」「284 agents across every division」→ 实测 284 ✓（README 89,162 B，sha `8a28459ffd9c`）；「Born from a Reddit thread」等其余自述未独立核实，不作事实 | 实算 + README L738 / L1181 |
++
++**关键文件（均在本轮副本 `r1649_sources/`，sha256 前 12 位）**
++
++| 文件 | 字节 | sha256→12 | 用于 |
++|---|---:|---|---|
++| `CONTRIBUTING.md` | 21,780 | `2a7aa706cd0d` | 独点 r1649-1（九节骨架 / 设计原则 / 好 agent 清单 / 风格） |
++| `scripts/lint-agents.sh` | 10,436 | `91616abf22e1` | 独点 r1649-2（lint 硬规则） |
++| `scripts/lib.sh` | 9,823 | `51bb6fb36c47` | fence 开合判定 `fence_open_p` / `fence_closes_p`（被 lint 调用） |
++| `scripts/check-agent-originality.sh` | 6,429 | `eaeb87a3d7a9` | 独点 r1649-3（实体归一查重） |
++| `engineering/engineering-backend-architect.md` | 11,435 | `ac717bde4848` | 实例样本（frontmatter：name / description / color / emoji / vibe） |
++| `divisions.json` | 2,514 | `a85d4ceeabe6` | 18 个 division 名（仅作分类背景） |
++
++**实跑（本轮真跑，不虚报）**
++
++| 命令 | 结果 |
++|---|---|
++| `bash scripts/check-agent-originality.sh`（全量 284×284，29.3 s） | `PASSED`，284/284 `[OK]`，0 WARN / 0 FAIL；**实测最高 4.7%**（`engineering-wordpress-performance` × `engineering-drupal-performance`）、3.9%（`engineering-gaussdb-expert` × `engineering-database-optimizer`）→ 脚本注释写的「baseline max ~1.5%」是旧口径 → 输出存 `r1649_sources/originality_audit_out.txt` |
++| （客户端侧未跑）`scripts/test-convert-outputs.sh` 曾试跑 280 s 超时未完成 | 按用户「不要客户端」不再跑、也不作为证据引用 |
++
++## 二、三个新真独点
++
++### r1649-1（KI）agent / skill 文件九节骨架：frontmatter 五字段 + 九节固定顺序 + Persona / Operations 分两桶
++
++- **来源**：`CONTRIBUTING.md`（sha `2a7aa706cd0d`）「Agent File Structure」L87–162、「Agent Structure」L164–185、「Agent Design Principles」L187–214。
++- **frontmatter 五字段**：`name` / `description`（一句话「specialty and focus」）/ `color`（`#RRGGBB` 或色名）/ `emoji` / **`vibe`（一句话人格钩子——「what makes this agent memorable」）**；可选 `services`（仅当需要外部服务：`name` / `url` / `tier: free|freemium|paid`）。
++- **正文九节（固定顺序，H2 以 emoji 开头）**：
++  1. `## 🧠 Your Identity & Memory`（Role / Personality / Memory / Experience 四条）
++  2. `## 🎯 Your Core Mission`（2–3 条带明确交付物的主责 + `**Default requirement**` 常开最佳实践）
++  3. `## 🚨 Critical Rules You Must Follow`（该领域的硬约束）
++  4. `## 📋 Your Technical Deliverables`（具体产物：代码样例、模板、框架、文档）
++  5. `## 🔄 Your Workflow Process`（Phase 1 Discovery → 2 Planning → 3 Execution → 4 Review）
++  6. `## 💭 Your Communication Style`（怎么说话 + 示例短语）
++  7. `## 🔄 Learning & Memory`（从什么里学：成功模式 / 失败做法 / 用户反馈 / 领域演进）
++  8. `## 🎯 Your Success Metrics`（可量化指标，带数字）
++  9. `## 🚀 Advanced Capabilities`（进阶技法）
++- **两桶语义**（L164–185，原文「No special formatting is required」）：**Persona** = Identity & Memory · Communication Style · Critical Rules；**Operations** = Core Mission · Technical Deliverables · Workflow Process · Success Metrics · Advanced Capabilities ——「把人格相关节和操作相关节分开扎堆」即可，别交错。
++- **五条设计原则**（L187–214）：① Strong Personality（不是「I am a helpful assistant」，要具体到可记住，例：*"I default to finding 3-5 issues and require visual proof"*）② Clear Deliverables（贴代码/模板/真实输出，不写空泛描述）③ Success Metrics（例：*"Page load times under 3 seconds on 3G"*）④ Proven Workflows（打过仗的分步流程，不要理论）⑤ Learning Memory（它记住什么）。
++- 判据：写 / 改一份 persona 型 skill 时按九节补齐，先看「Persona 三节在前、Operations 五节在后」有没有交错。
++- 提升层：可复用 Skill（写作模板）　来源：`CONTRIBUTING.md` L87–214
++
++### r1649-2（VI）skill / agent 文件的 lint 硬规则：9 条 ERROR + 6 条 WARN（`scripts/lint-agents.sh`，287 行）
++
++- **来源**：`scripts/lint-agents.sh`（sha `91616abf22e1`）全文 L1–287；fence 判定借用 `scripts/lib.sh`（sha `51bb6fb36c47`）`fence_open_p` L73–77 / `fence_closes_p` L99–109。
++- **ERROR（拒收）**：
++  1. **CRLF 行尾**（L82–89；先查 CRLF 再查 frontmatter——否则尾部 `\r` 会让「缺 opening ---」的报错骗人）；
++  2. frontmatter 首行必须 `---`、有闭合 `---`、非空（L91–113）；
++  3. **拒绝 folded YAML**（L115–122）：`key: >` / `>-` / `>+` 这种 block scalar 会让「轻量转换器」把 `>` 当值→ 只用**单行 scalar**；
++  4. 必填 `name` / `description` / `color`，且不能为空白（L124–133）；
++  5. **color 必须是 `#RRGGBB` 或色名表里认识的**（L135–147）——色名表不是抄的，是用 `awk` 从 `convert.sh` 的 `resolve_opencode_color()` 里**抠出来**（L47–50「so this can never drift from the map that does the work」）；不认识的名字会在 OpenCode 静默变灰（`#6B7280`）；注释曝历史：`slate` / `navy` 曾这样混进 4 个 agent；
++  6. **Qwen Code 保留占位符**（L172–180）：正文出现 `${task_prompt}` / `${hook_context}` / `${external_inputs_override}` 即 ERROR（Qwen 0.25.1 起会在 launch 时替换它们 → 必须改名）；
++  7. **fence 嵌套错误**（L195–212）：` ```markdown ` 模板里再嵌 ` ```bash ` → 外块会被同长度的裸 ``` 提前关闭 → 报错并给出文件名+行号+修法（外层用更长的 ````markdown）；
++  8. **未闭合 code block**（L236–239）：报开 fence 那行行号（「everything after renders as code」）；
++  9. 花括号误报防护：`## ` 标题**在 fenced block 里不算节标题**（L193–220），且从文件本体逐行读，才能报真实行号（不读去掉 `---` 的 `$body`）。
++- **WARN（只提醒）**：推荐节 `Identity` / `Core Mission` / `Critical Rules` 存在（L149–162；grep 用 here-string 不用管道——注释解释 `grep -q` 提前退出会让上游 SIGPIPE 141，在 `pipefail` 下被误读成「不匹配」）；正文 <50 词；`## ` 标题分类后 **soul 类 0 个**（identity / learning.*memory / communication / style / critical.rule / rules.you.must.follow）或 **agents 类 0 个**（其余）各报一条（L221–249）。
++- **提升层**：可复用 Skill（skill 文件提交前自检清单）/ 工具（lint 规则）　来源：`scripts/lint-agents.sh` L39–53 / L82–147 / L172–249；`scripts/lib.sh` L70–109
++
++### r1649-3（KI）换皮查重：先抹实体词再做 8 词 shingle Jaccard，WARN ≥20% / FAIL ≥40%
++
++- **来源**：`scripts/check-agent-originality.sh`（sha `eaeb87a3d7a9`）L1–179；真跑输出 `r1649_sources/originality_audit_out.txt`。
++- **动机（原文 L6–12）**：新 skill 要真新；**find-replace 换皮**（换个国名 / 平台名就交）在 review 里很难肉眼发现——格式合法、可 merge，却把库掺水。
++- **四步算法**：
++  1. `strip_frontmatter` → `lower()` → **`ENTITY` 正则先把实体名词抹成空格**（L57–67：vietnam/china/douyin/tiktok/korea/japan/india/indonesia/thailand/philippines/brazil/mexico/wechat/weixin/weibo/xiaohongshu/rednote/kuaishou/bilibili/zhihu/baidu/shopee/lazada/zalo/tokopedia/taobao/tmall/pinduoduo/instagram/facebook/youtube/reels/shorts/linkedin/twitter/threads/snapchat）→ `[^a-z0-9]` 换空格 → `split()`（L73–76）；
++  2. **8 词 shingle 集合**（`shingles(words, k=8)` L78–79），**Jaccard = 交 ÷ 并**（L81–83）；
++  3. 每个候选：跟**全库**每一个 agent 比（按路径排除自己）＋ 跟**同一 change set 的其他候选**也比（L141–149），取最高分；
++  4. 阈值：`ORIGINALITY_WARN` 默认 **20%**（警告）／`ORIGINALITY_FAIL` 默认 **40%**（exit 1），均可用环境变量覆盖（L23–24 / L40–41）；FAIL 提示语：*If this is intended market/platform localization, make the body distinct (different platforms, tactics, examples) rather than a find-replace of an existing agent.*
++- **基线实测（本轮纠偏）**：脚本注释自称「worst same-pair ~1.5%」；真跑 284 个 agent 全量两两（29.3 s）→ **最高 4.7%**（wordpress-performance × drupal-performance）、3.9%（gaussdb-expert × database-optimizer），全 OK / PASSED —— 阈值 20/40 仍有 ≥4× 余量，但「1.5%」是旧数，按 4.7% 记。
++- 判据：判「是不是换皮」不要凭整体观感——**先抹掉实体专名，再取 8 词 shingle 的 Jaccard**；<20% 可过、≥20% 复核、≥40% 拦。小样本（单篇短 skill）词少易被长 shingle 稀释，长文才稳（本仓最差对 4.7% 均为长文）。
++- 与库内区分：r1631-3（prompts.chat）= 0.6×词 Jaccard + 0.4×字符 trigram @0.85，**无实体抹除**、面向 prompt 数据；r345C = exact→MinHash 0.8→embedding 三层。本条增量在 **① 实体归一的抹名表让「换个国家/平台」照判重 ② 8 词 shingle 长 n-gram + Jaccard ③ 20/40 双阈值 + 同批候选也互比**；与 r1631-3 重叠约 30%。
++- 提升层：可复用 Skill（入库前判重）/ 工具　来源：`scripts/check-agent-originality.sh` L6–12 / L23–29 / L57–83 / L141–179
++
++## 三、判非与不落
++
++| 对象 | 判非理由 | 处置 |
++|---|---|---|
++| 客户端侧：`install.sh` 覆盖安装归属记录（五态判定 + pending 预写）、`test-convert-outputs.sh` 转换产物不变量 + manifest、`convert.sh` 18 工具渲染 / qwen_tools 映射、`divisions.json` / `tools.json` 双注册表 + `check-*` 漂移门 | 用户 2026-12-27 明示「**不要客户端那些 只要skill**」；且属桌面 app / 多工具客户端工具链，不是 skill 本身 | 不立独点，不入 module-memory（已从 `r1649_sources/` 移出） |
++| 「单一事实源 + CI 漂移 fail」概念（divisions.json ↔数组↔path filters） | 与库内 r1065A「剪枝四件套·single source of truth」、r1318C-1「规则作用域与评审器同步」重叠约 45%，且仍属客户端注册表 | 只留一行指向，不单列 |
++| README 的「284 Specialized Agents」 | 数字对（实测 284 ✓），只是背景 | 只入证据表 |
++| README 自述（Forbes / Staff Pick / Reddit 起源 / 社区贡献者） | 未独立核实 | 只记自述不引为事实 |
++| 284 个 agent 的具体人设条目（如 backend-architect） | 内容资产，非方法 | 只取 1 个作 frontmatter 实例样本 |
++| `strategy/runbooks.json` / `check-runbooks.sh` | NEXUS 情景剧**给客户端 app 一键部署用**的机器名册 | 属客户端 → 不取 |
++| `scripts/test-convert-outputs.sh` 实跑 | 云主机 280 s 超时未完成（bash 转换 16 工具 × 284 agent 太慢）；且属客户端 | 不跑不引，不虚报 |
++
++## 四、落地建议（四列）
++
++| 轮 | 文件(建议落点) | 版本(建议) | 独有点 |
++|---|---|---|---|
++| r1649 | `engineering/wb-skill-authoring`（KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1649-1 / r1649-3 |
++| r1649 | `engineering/vi-fact-verification`（VI，WB 领地；豆包只提不改） | 建议 +0.1 | r1649-2 |
++
++## 五、本轮落地（已执行）
++
++| 动作 | 落点 | 结果 |
++|---|---|---|
++| KI 模块记忆 2 条 | `module-memory/KI/MEMORY.md` | 追加 r1649-1 / r1649-3（云主机无 D 盘，仅仓库镜像；D 盘真身待本地同步） |
++| VI 模块记忆 1 条 | `module-memory/VI/MEMORY.md` | 追加 r1649-2 |
++| 留痕 | 本文件 | 新建 |
++| 变更记录 | `_toc/变更记录/2026-12_p5.md` | 追加 r1649 条目 |
++| 证据副本 | `~/Doubao/chats/auto-learn/r1649_sources/` | 9 文件 + `sources_sha256.txt` |
++| 不落地 | 未装任何工具，未改任何 SKILL.md 正文（只写 module-memory + 留痕） | 按 §十 第 7 条 |
++
++## 六、收尾合规校验（实跑输出）
++
++| 机检 | 结果 |
++|---|---|
++| `python3 _tools/skill_gap_audit.py` | 通过：126 个 SKILL.md，硬缺口 0 · 软告警 0（frontmatter / name / description / 本地引用 / 重复标题 / KB 同步） |
++| `python3 _tools/module_classify.py --check` | `[OK]` 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md |
++| `python3 _tools/verify_skill_index.py` | 全部通过：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径 |
++| `python3 _tools/two_layer_audit.py` | 扫描 7163 个 md · 已拆自洽 53 · HARD 0 · WARN 0 |
++
++连带改动声明：仅改 `module-memory/KI/MEMORY.md`、`module-memory/VI/MEMORY.md`、`_toc/变更记录/2026-12_p5.md` + 新建本留痕；未改任何技能正文；云主机只 commit，push 由本地 Windows 端处理。
+\ No newline at end of file
+diff --git a/module-memory/KI/MEMORY.md b/module-memory/KI/MEMORY.md
+index 7509887..59fc4d5 100644
+--- a/module-memory/KI/MEMORY.md
++++ b/module-memory/KI/MEMORY.md
+@@ -175,3 +175,5 @@
+ - ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜收益依赖同构、扁平、字段多且行数多的结构；深嵌套、稀疏或异构数组下压缩优势消失｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点2
+ - ｜2026-12-23｜research/local-semantic-search v1.15.0（r1596C）｜采用前须同题对照解析准确率与下游结果，并保留 JSON 回退，禁止只看 token 节省率｜证据：https://toonformat.dev/ 等 3 独立域；落 §r1596C 独点3
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1631）｜prompt 去重：先 normalizeContent（去 ${} 变量、[] <> 占位符、标点，小写，压空白）→ 0.6×词级 Jaccard + 0.4×字符 trigram Jaccard，默认阈值 0.85；指纹=归一后前 500 字符；不先归一换变量名就判不重｜证据：f/prompts.chat packages/prompts.chat/src/similarity/index.ts sha 505e44f0；落 §r1631 独点3
++- ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1649A）｜agent/skill 文件九节骨架（CONTRIBUTING.md，sha 2a7aa706cd0d）：frontmatter 五字段 name/description/color/emoji/vibe（可选 services tier: free|freemium|paid）＋九节固定顺序 Identity & Memory→Core Mission→Critical Rules→Technical Deliverables→Workflow Process→Communication Style→Learning & Memory→Success Metrics→Advanced Capabilities；两桶=Persona（Identity/Communication/Critical Rules）先、Operations（其余）后别交错；五原则=Strong Personality（非「helpful assistant」，例「I default to finding 3-5 issues and require visual proof」）/Clear Deliverables/Success Metrics 带数字/Proven Workflows/Learning Memory｜证据：CONTRIBUTING.md L87–214；落 §r1649 独点1
++- ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1649C）｜换皮查重（scripts/check-agent-originality.sh，sha eaeb87a3d7a9）：先 strip frontmatter+小写+ENTITY 正则把 38 个国名/平台名抹成空格（vietnam/china/douyin/tiktok/wechat/xiaohongshu/shopee/instagram…）→ 8 词 shingle 集合 → Jaccard 交÷并；候选 vs 全库（按路径排自己）+ 同批候选，取最高分；WARN≥20% / FAIL≥40%（ORIGINALITY_WARN/FAIL 可覆盖）；本仓 284 个实跑最高 4.7%（wordpress-performance×drupal-performance）非注释的 1.5%，全 OK｜判据=判换皮先抹实体词再取 8 词 shingle Jaccard；与 r1631-3（0.6 词+0.4 trigram@0.85，无实体抹除）重叠约 30%｜证据：check-agent-originality.sh L6–12/L23–29/L57–83/L141–179 + 实跑 originality_audit_out.txt；落 §r1649 独点3
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index f6e0b69..581494e 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -318,3 +318,4 @@
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1647C）｜GRIM test=整数数据（Likert/人数/百分比）均值必为 m/(n·k)；报告 x 有 d 位小数若不存在 m 使 round(m/(n·k),d)=x 即 GRIM-inconsistent；工具需 n、digits_x、items_averaged，默认接受 tie up/down｜证据：Brown & Heathers 2017（OpenAlex G19/Semantic Scholar G21）+ scrutiny vignette G2/G16；落 references/r1647C_GRIM检验均值不可能性.md §一
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1647C）｜Brown & Heathers 2017：260 篇→71 篇可测，36 篇≥1 个不一致均值、16 篇多个；索取 21 篇数据回应 9 篇，9 篇均确认报告错误、3 篇大改；5.27（n=43,k=1,d=2）不可能；连续数据 GRIM 无效；GRIMMER 查 SD、SPRITE 重建、DEBIT 查二元 SD｜证据：G19/G21 + G12 + scrutiny CRAN 手册 G17；落 §二
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1647C）｜判据=先验是整数量表/百分比→抄全 x、n、k、digits_x（保留尾随0）→scrutiny::grim 或 m±1 复算→输出 consistent/inconsistent/undetermined+原文位置；inconsistent 仅提示核实报告错误、不指控造假；反模式=把一致当真实、把不一致当造假、连续数据硬套；触发词=GRIM test、granularity-related inconsistency、不可能均值｜证据：G2/G7/G16/G17/G12；落 §三/四
++- ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1649B）｜skill/agent 文件 lint 硬规则（scripts/lint-agents.sh，sha 91616abf22e1，287 行）：ERROR 9 条=CRLF 行尾/缺 frontmatter 开合或空/拒 folded YAML（key: > 块标量）/必填 name·description·color 非空/color 须 #RRGGBB 或色名表（表用 awk 从 convert.sh resolve_opencode_color() 抠出不手抄；未知色静默变灰 #6B7280）/Qwen 保留占位符 ${task_prompt}·${hook_context}·${external_inputs_override}/fence 嵌套（```bash 嵌在 ```markdown 里→外层被同长裸 ``` 提前关）/未闭合 code block（报开块行号）；WARN=推荐节 Identity·Core Mission·Critical Rules 缺、正文<50 词、soul/agents 两类 ## 标题某类为 0；fenced block 内 ## 不算节标题；grep -q 用 here-string 防 SIGPIPE 141 误判｜证据：lint-agents.sh L39–53/L82–147/L172–249 + lib.sh L70–109；落 §r1649 独点2
+-- 
+2.34.1
+

@@ -1,0 +1,797 @@
+# r1668 自动学习轮交付记录（待本机实例/WB 并入）
+# 生成时间：2026-12-28（Asia/Shanghai）
+# push 状态：仅尝试 1 次，无 GitHub 写凭证，exit 128（禁止重试）
+# push 日志：fatal: could not read Username for 'https://github.com': terminal prompts disabled
+
+## COMMIT
+7278a649dea8ad4b62450d87e630e13361aa64bb
+
+## CHANGED FILES
+"00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+"00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+"_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+"engineering/ei-reliability/references/r1668A_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215.md"
+"engineering/vi-fact-verification/references/r1668B_RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\206\205\345\256\271\346\212\225\346\257\222.md"
+"memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1668_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215\344\270\216RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255.md"
+"meta/ri-retrospective/references/r1668C_\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255\345\217\202\350\200\203\345\256\241\350\256\241\345\257\271\346\257\224.md"
+"module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+engineering/ei-reliability/SKILL.md
+engineering/ei-reliability/references/knowledge-base.md
+engineering/vi-fact-verification/SKILL.md
+engineering/vi-fact-verification/references/knowledge-base.md
+meta/ri-retrospective/SKILL.md
+meta/ri-retrospective/references/knowledge-base.md
+module-memory/EI/MEMORY.md
+module-memory/RI/MEMORY.md
+module-memory/VI/MEMORY.md
+
+## 留痕全文
+# 2026-12-28 学习轮 r1668｜EI / VI / RI 三轮实拉：PCRR 双义务恢复、RLTT 鲁棒校准、多级持续故障诊断
+
+## 轮转与判重
+
+- 写前 HEAD `6ea1ceaf57eded68abcca37058f8fdc486e65995`（r1667，PDI/TI/DI）；`git fetch origin main` 后 `git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 39 / behind 8）分叉失败，未 reset/merge。
+- 13 模块固定序列：TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；r1667 已用 PDI/TI/DI，本轮顺延 **EI / VI / RI**。
+- 写前全库 `*.md` 7,857 个（`r1668_sources/dedup_before.txt`）；双键全库 grep 0 命中：
+  - EI：`2612.41320` / `Patch-Conditioned Regression Recovery` / `Repair-the-Repair` / `PCRR` / `Recovery@1` / `Target-Fix Preservation` / `Regression-Repair Rate` / `partial-success states`
+  - VI：`2612.40035` / `Robust Learn-then-Test` / `RLTT` / `robustified loss` / `content poisoning` / `f-divergence ball`
+  - RI：`2612.36100` / `Multi-Level Fault Diagnosis` / `persistent fault diagnosis` / `reference and audit` / `off-scope alerts` / `fault-level accuracy` / `duplicate-signal controls` / `regularized horseshoe`
+- 扫最近 3 天：豆包 2026-12-26=29、12-27=32、12-28=5（r1663–r1667），workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”。候选 `2612.38007`（Where Does the Error Live）只在 r1665 GitHub 失败搜索记录中出现，未落地；本轮保留其证据但选 2612.36100 落 RI。
+- 备选未采用（仅摘要筛选，均未写入）：EI `2612.40783` Obs2Act、`2612.38027` RushHour；VI `2612.33596` test-execution feedback、`2612.40515` From Flags to Fixes；RI `2612.38007`、`2612.37361` StateBundle、`2612.40654` Regression Scout。
+
+## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12 位）
+
+- 全量 97 条请求日志：`r1668_sources/http_log_all.tsv`，其中 **92 条 HTTP 200**（arXiv 搜索 22、选定/备选论文端点 17、GitHub Search 26、GitHub 仓页/README 24、工件/API 3）；5 条失败（RI HTML 404、匿名仓根 401、`manikng` README main/master 404、MAPIE main README 404 改 master 200）。下表为选定论文、工件与 GitHub 邻近仓 200 证据（另含 RI HTML 404 记录）：
+
+| 组 | 键 | URL | HTTP | 字节 | SHA1-12 |
+|---|---|---|---:|---:|---|
+| paper | 2612.41320v1_abs | https://arxiv.org/abs/2612.41320v1 | 200 | 42422 | `dd103ea0e30c` |
+| paper | 2612.41320v1_html | https://arxiv.org/html/2612.41320v1 | 200 | 257976 | `0ff3bcfce076` |
+| paper | 2612.41320v1_pdf | https://arxiv.org/pdf/2612.41320v1 | 200 | 5484791 | `cd1dd42ff0ef` |
+| paper | 2612.40035v1_abs | https://arxiv.org/abs/2612.40035v1 | 200 | 41252 | `31978905846b` |
+| paper | 2612.40035v1_html | https://arxiv.org/html/2612.40035v1 | 200 | 679596 | `bc38aa782d0b` |
+| paper | 2612.40035v1_pdf | https://arxiv.org/pdf/2612.40035v1 | 200 | 614105 | `0923422c6dec` |
+| paper | 2612.36100v1_abs | https://arxiv.org/abs/2612.36100v1 | 200 | 40678 | `87100f546f27` |
+| paper | 2612.36100v1_html | https://arxiv.org/html/2612.36100v1 | ERR | 0 | `` |
+| paper | 2612.36100v1_pdf | https://arxiv.org/pdf/2612.36100v1 | 200 | 1061238 | `088e174e2875` |
+| github_page_or_readme | EI_N1_page | https://github.com/GWeale/review-pushback-bench | 200 | 245739 | `ab6448347e25` |
+| github_page_or_readme | EI_N1_readme | https://raw.githubusercontent.com/GWeale/review-pushback-bench/main/README.md | 200 | 2830 | `174e02f15569` |
+| github_page_or_readme | EI_N2_page | https://github.com/manikng/Agentic-Automated-Program-Repair | 200 | 295127 | `b8a6f320bec1` |
+| github_page_or_readme | EI_N3_page | https://github.com/JohnYCChiang/holon-bench | 200 | 336876 | `fdee0b2e68b7` |
+| github_page_or_readme | EI_N3_readme | https://raw.githubusercontent.com/JohnYCChiang/holon-bench/main/README.md | 200 | 21032 | `60a573348dcb` |
+| github_page_or_readme | VI_N1_page | https://github.com/scikit-learn-contrib/MAPIE | 200 | 323397 | `ee8fd5257c7f` |
+| github_page_or_readme | VI_N1_readme | https://raw.githubusercontent.com/scikit-learn-contrib/MAPIE/master/README.md | 200 | 10288 | `7d4da8dd6342` |
+| github_page_or_readme | VI_N2_page | https://github.com/aangelopoulos/conformal-risk | 200 | 236129 | `6b6988e0ae6b` |
+| github_page_or_readme | VI_N2_readme | https://raw.githubusercontent.com/aangelopoulos/conformal-risk/main/README.md | 200 | 3127 | `3590653ce9fb` |
+| github_page_or_readme | VI_N3_page | https://github.com/catamite-0/EigenTruth | 200 | 262841 | `fe70a70fe7ae` |
+| github_page_or_readme | VI_N3_readme | https://raw.githubusercontent.com/catamite-0/EigenTruth/main/README.md | 200 | 2959 | `7badea39dc96` |
+| github_page_or_readme | VI_N4_page | https://github.com/ik123a/trueplumb | 200 | 345246 | `2caeed427365` |
+| github_page_or_readme | VI_N4_readme | https://raw.githubusercontent.com/ik123a/trueplumb/main/README.md | 200 | 12747 | `38885ce35e54` |
+| github_page_or_readme | RI_N1_page | https://github.com/ag2ai/Agents_Failure_Attribution | 200 | 258786 | `d5b91ad62782` |
+| github_page_or_readme | RI_N1_readme | https://raw.githubusercontent.com/ag2ai/Agents_Failure_Attribution/main/README.md | 200 | 6135 | `d5506bd329ac` |
+| github_page_or_readme | RI_N2_page | https://github.com/TraceElephant/TraceElephant | 200 | 249292 | `c33a8962bfd1` |
+| github_page_or_readme | RI_N2_readme | https://raw.githubusercontent.com/TraceElephant/TraceElephant/main/README.md | 200 | 6275 | `492bd4c31f38` |
+| github_page_or_readme | RI_N3_page | https://github.com/mala-lab/VerifyMAS | 200 | 234499 | `7ac41a1e2f8d` |
+| github_page_or_readme | RI_N3_readme | https://raw.githubusercontent.com/mala-lab/VerifyMAS/main/README.md | 200 | 3762 | `2eafa3482068` |
+| github_page_or_readme | RI_N4_page | https://github.com/evalvitals/evalrx | 200 | 287304 | `adde9e01fc93` |
+| github_page_or_readme | RI_N4_readme | https://raw.githubusercontent.com/evalvitals/evalrx/main/README.md | 200 | 5381 | `0d92366e6520` |
+| github_page_or_readme | RI_N5_page | https://github.com/taiyu-zhu/FABLoc | 200 | 241131 | `6b9c0301b498` |
+| github_page_or_readme | RI_N5_readme | https://raw.githubusercontent.com/taiyu-zhu/FABLoc/main/README.md | 200 | 3048 | `d55c03fcc86d` |
+| github_page_or_readme | EI_ARTIFACT | https://huggingface.co/datasets/DataRepo/pcrr-artifact | 200 | 106897 | `995357a8d78e` |
+| artifact | HF_API | https://huggingface.co/api/datasets/DataRepo/pcrr-artifact | 200 | 13343 | `4efb8c654df5` |
+| arxiv_api | selected_meta | https://export.arxiv.org/api/query?id_list=2612.41320v1%2C2612.40035v1%2C2612.36100v1&max_results=5 | 200 | 7618 | `268835ca9bb3` |
+| artifact | RI_README | https://anonymous.4open.science/r/llm-mas-fault-diagnosis-D9E2/README.md | 200 | 4739 | `2235f954def8` |
+| artifact | RI_ARTIFACT | https://anonymous.4open.science/r/llm-mas-fault-diagnosis-D9E2 | ERR | 0 | `` |
+
+- arXiv 搜索：22 条查询均 200（`queries.tsv` 10 + `queries2.tsv` 12；关键词含 execution failure / agent repair / workflow / verification / fact-checking / incident / root cause / failure attribution / postmortem 等）；原始 XML 保存在 `r1668_sources/`。
+- GitHub Search：26 条查询均 200（`gh_search.tsv` 10 精确、`gh_search2.tsv` 10 宽泛、`gh_search3.tsv` 6 补搜；后者包括 `learn then test` / `conformal risk control` / `multi-agent fault diagnosis` 等）；精确标题搜索均 0 官方仓，邻邻近同类见上表。
+
+## 二、深挖来源与主结果
+
+### EI｜PCRR：Patch-Conditioned Regression Recovery from Partial Success in Coding Agents
+
+- 一手：arXiv `2612.41320v1`（Lang Hong Nguyet Anh, Ho Viet Duc Luong；AAMAS 2027 Findings；2026-12-24；cs.SE；abs/html/pdf 均 200）。
+- 问题与基准：67 个行为验证的 PCRR 状态，覆盖 43 个 SWE-bench issue；候选来自真实 Agent 产物/公开提交/轨迹，经行为等价类去重后入选；14 个 issue 含多个状态（38 状态、42 同 issue 对）。每状态冻结补丁/快照与 canonical F2P/P2P 测试，一次恢复生成、temperature 0、无中间测试反馈；Generic vs Effect-Aware 只说清两义务。
+- 结果：六设置 Recovery@1 11.9–23.9%（Qwen Generic 最高 23.9%）；可评估率 Qwen Generic 67.2%、Gemini 50.7%/59.7%、MiniMax 44.8–56.7% 远高于完整恢复率；Generic TFP/RRR=61.2/26.9、43.3/14.9、34.3/17.9；TargetOnly/RegressionOnly=37.3/3.0、31.3/3.0、22.4/6.0；Effect-Aware 的 RRR 全升，但 Qwen TFP −9.0/Recovery@1 −1.5（p=1.0）、Gemini +11.9 TFP/+7.5 RRR/+9.0 Recovery@1（p=.03125, CI +1.5~+17.6）、MiniMax Recovery@1 持平（4 vs 4）。同 issue 跨状态分歧 Gemini 10/14、MiniMax 13/14 与 10/14，valid-only 仍有行为分歧。
+- 工件：Hugging Face `DataRepo/pcrr-artifact` 页面 200 + API 200，文件列表含 `data/patches/*.diff`、`configs/recovery_*.yaml`、`SHA256SUMS`、provenance 等；页面提示 dataset viewer 不可用，未下载全量工件复核实验。
+
+### VI｜Robust Calibration of Interactive Verification Systems for LLM Agents
+
+- 一手：arXiv `2612.40035v1`（Tom Kuipers, Amirmohammad Farzaneh, Osvaldo Simeone；Northeastern University London；2026-12-23；cs.CR；abs/html/pdf 均 200）。
+- 机制：内容通道投毒建模为 \(D_f(A\|C)\le\rho\) 内的 bundle 重加权；凸对偶把最坏验证风险化为干净期望的鲁棒损失 `R(λ|η,ν)=ν+ηρ+ηE_C[f*((ℓ̂−ν)/η)]`；RLTT 先选归一化最优水平 `α̃*`，再用 Hoeffding–Bentkus p 值 + 固定序列检验；KL 特例是 `kl(α||t)=ρ` 的 t 低于 α。
+- 结果：GSM8K 匹配 ρ=ρ*=.02：LTT outage .385、到 ρ*=.1 升至 .89，RLTT 0；SST-2 匹配 .012：LTT .147 vs RLTT .065；ProofWriter 匹配 .02：LTT .452 vs RLTT .001，RLTT 所有 ρ≥ρ* 精确核验 0，但认证率随 ρ=.01→.04 从 98% 降到 12%（匹配时 73% vs LTT 100%）；ρ 低于真实攻击预算会失守。
+- 未发现官方仓（精确搜索 0）；邻近仓 `MAPIE`、`conformal-risk`、`EigenTruth`、`trueplumb` 均页面+README 200。
+
+### RI｜Multi-Level Fault Diagnosis for LLM-based Multi-Agent Systems
+
+- 一手：arXiv `2612.36100v1`（Wenbo Wu, Xiaotao Shan, Yizhou Ma, George Konstantinidis；AAMAS 2027；2026-12-22；cs.MA；abs/pdf 200，HTML 404）。
+- 机制：参考期 vs 审计期多次执行联合贝叶斯；参考效应 θ/γ/ω 与审计变化 Δθ/Δγ/Δω 分离，五路证据=团队结果、成员首个合格答案、执行 conformance（步数模式+上下文检查）、policy filtering、transport rejection；分组 regularized horseshoe 稀疏先验；层分数 s_z=max_h 后验概率 q_h^z，阈值 π_min 以下 U；三条 safeguard 防同一退化重复归因到 compatibility。
+- 结果：22 LiveCodeBench + 11 MATH + 11 Omni-MATH、6 agents、10 teams（平衡 2-(6,3,2)）、6 protocols、60 协作配置 + 6 solo、每配置 3 次；五故障 a-cap/p-filter/p-step/x-record/x-no-record + fault-free。113/113 暴露配置诊断全对（代码 55/数学 58），macro 1.000 vs EMD .733/.653、EWJ .180/.287、TJ .147/.432；5/487（1.0%）off-scope、0/120 fault-free；a-cap ours 30/30 vs EMD 20/30、8/30；x-no-record ours 5/5 vs EMD 0/5；去 delivery 全 13 个 p-filter 错层、去 conformance 全 20 个 p-step abstain；合并 shrinkage off-scope 5→25、关 policy gate 0→25/5→27；12 次重拟合约 22 次/配置仍 113/113+0 off-scope+0 fault-free。
+- 代码链接 `https://anonymous.4open.science/r/llm-mas-fault-diagnosis-D9E2` 根地址 401（README 路径 200 但仅匿名仓壳页），未独立核验代码；只以 PDF 论文为证据。
+
+## 三、本轮独点（3 个）
+
+1. **EI｜PCRR：回归回退后的双义务恢复**
+   - 一手来源：https://arxiv.org/abs/2612.41320v1 （HTML/PDF 同上表）
+   - 独点：编码 Agent 部分成功状态是行为签名 (1,0)，恢复须同时 TFP+RRR；67 个真实候选状态/43 issue，Recovery@1 仅 11.9–23.9%，可评估率 44.8–67.2% 却远不能双修；同一 issue 不同候选状态翻转结果（10–13/14 issue）；显式双义务只改变失败分配，Gemini 真提升 +9.0pp 而 Qwen/MiniMax 不净升。
+   - 可用判据：目标测试过但 pass-to-pass 回归即记 PCRR 状态并冻结快照；报 Recovery@1/TFP/RRR/Validity+五类分布；Effect-Aware 配对比较（issue 聚类 bootstrap+McNemar）；同 issue 多状态分别跑；不把 67 curated states 当发生率。
+   - 提升层：工作流 / 可复用 Skill / 评测工具；触发词：PCRR、Repair-the-Repair、partial success、regression recovery、target-fix preservation、regression-repair rate、Recovery@1、pass-to-pass、SWE-bench。
+2. **VI｜RLTT：内容通道可投毒时交互验证器的鲁棒校准**
+   - 一手来源：https://arxiv.org/abs/2612.40035v1 （HTML/PDF 同上表）
+   - 独点：攻击只在 f-散度球内重加权固定 bundle，RLTT 用凸对偶鲁棒损失在干净校准数据上校准；KL 特例解 `kl(α||t)=ρ` 得 t<α；匹配预算下 LTT outage 0.385/0.147/0.452，RLTT 0/.065/.001，且 ρ≥ρ* 时达标；代价是认证率下降/保守，ρ 低估会失守。
+   - 可用判据：先写内容通道/bundle/攻击模型与 ρ→解 kl(α||t)=ρ 得 t→干净校准集以 t 跑 LTT/FST 控制 δ→攻击下分开报条件 outage rate、认证率、轮数/成本、ρ×ρ* 网格→无规则认证就报无，不改 α/ρ 看测试。
+   - 提升层：工作流 / 可复用 Skill / 验证器校准工具；触发词：RLTT、Robust Learn-then-Test、content poisoning、f-divergence ball、KL uncertainty set、verification error、interactive verification、outage rate、Learn-then-Test、fixed-sequence testing、design radius。
+3. **RI｜多级持续故障诊断：参考-审计对比，分开旧弱与新坏**
+   - 一手来源：https://arxiv.org/abs/2612.36100v1 （PDF 同上表）
+   - 独点：用参考期 vs 审计期多次执行联合贝叶斯区分参考效应与后续持续退化；五路证据 + A/P/X/U + 三条防重复归因 safeguard；113/113 暴露诊断全对、5/487 off-scope、0/120 fault-free；a-cap/x-no-record 远超 EMD；消融证实 delivery/conformance/分组收缩/policy gate 各自阻断错层或误报。
+   - 可用判据：同任务/团队/协议/重复次数建 reference→采四类证据（conformance 非正确、policy/transport 分开、缺失不补成功）→先验分组收缩+联合估计→先 eligibility/排除已退化成员再算 compatibility→低于 π_min 输出 U→报 C/W/U、off-scope 分子分母、fault-free、EMD/LLM 同证据对照、先验/阈值/缺失敏感性。
+   - 提升层：工作流 / 可复用 Skill / 诊断工具；触发词：multi-level fault diagnosis、persistent fault diagnosis、reference vs audit、agent-level fault、protocol-level fault、compatibility fault、fault-level accuracy、off-scope alert、policy filtering、transport rejection、execution conformance、abstain。
+
+## 四、落盘清单
+
+- 新 refs：`engineering/ei-reliability/references/r1668A_PCRR回归回退双义务恢复.md`（37 行）、`engineering/vi-fact-verification/references/r1668B_RLTT鲁棒校准与内容投毒.md`（36 行）、`meta/ri-retrospective/references/r1668C_多级持续故障诊断参考审计对比.md`（37 行）。
+- SKILL.md（均保持 500 行上限，正文追加 r1668 节 5 行并删除 5 个 `## ` 后空行，不删内容）：
+  - `engineering/ei-reliability` 4.2.0 → **4.3.0**（500 行）
+  - `engineering/vi-fact-verification` 1.93.0 → **1.94.0**（500 行）
+  - `meta/ri-retrospective` 2.76.0 → **2.77.0**（500 行）
+- KB 路由行：三个 `references/knowledge-base.md` 各追加 r1668A/B/C。
+- 模块记忆：`module-memory/EI/MEMORY.md`、`VI/MEMORY.md`、`RI/MEMORY.md` 各追加 3 条（机制/数据/判据）。
+- 根表同步：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 的版本表均更新为 4.3.0 / 1.94.0 / 2.77.0。
+- 变更记录：`_toc/变更记录/2026-12_p5.md` 追加 r1668 小节。
+
+## 五、收尾机检（提交前）
+
+- `python3 _tools/skill_gap_audit.py`：**通过（exit 0）** — 126 个 SKILL.md，硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步全部通过。
+- `python3 _tools/module_classify.py --check`：**通过（exit 0）** — 十三模块分类一致 126/126。
+- `python3 _tools/verify_skill_index.py`：**通过（exit 0）** — 磁盘 126，§3 / §4 / 附录 C 各 126；missing=0、phantom=0、版本不符=0，三表差异=0，根目录平铺=0，description 缺失=0，旧路径违规=0。
+- `python3 _tools/two_layer_audit.py --staged`：**通过（exit 0）** — 增量扫描 7,221 个 md，已拆自洽 3，HARD 0 / WARN 0。
+- `git diff --cached --check`：**通过（exit 0）** — 17 个暂存文件无空白错误。
+
+## git format-patch -1 --stdout
+From 7278a649dea8ad4b62450d87e630e13361aa64bb Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Mon, 28 Dec 2026 05:50:06 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1668):=20PCRR=E5=8F=8C=E4=B9=89=E5=8A=A1?=
+ =?UTF-8?q?=E6=81=A2=E5=A4=8D=E4=B8=8ERLTT=E9=B2=81=E6=A3=92=E6=A0=A1?=
+ =?UTF-8?q?=E5=87=86=E4=B8=8E=E5=A4=9A=E7=BA=A7=E6=8C=81=E7=BB=AD=E6=95=85?=
+ =?UTF-8?q?=E9=9A=9C=E8=AF=8A=E6=96=AD=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  10 +-
+ .../2026-12_p5.md"                            |   9 ++
+ engineering/ei-reliability/SKILL.md           |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...11\345\212\241\346\201\242\345\244\215.md" |  38 ++++++
+ engineering/vi-fact-verification/SKILL.md     |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...05\345\256\271\346\212\225\346\257\222.md" |  37 ++++++
+ ...05\351\232\234\350\257\212\346\226\255.md" | 120 ++++++++++++++++++
+ meta/ri-retrospective/SKILL.md                |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...41\350\256\241\345\257\271\346\257\224.md" |  38 ++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/EI/MEMORY.md                    |   4 +
+ module-memory/RI/MEMORY.md                    |   4 +
+ module-memory/VI/MEMORY.md                    |   4 +
+ 17 files changed, 289 insertions(+), 29 deletions(-)
+ create mode 100644 "engineering/ei-reliability/references/r1668A_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215.md"
+ create mode 100644 "engineering/vi-fact-verification/references/r1668B_RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\206\205\345\256\271\346\212\225\346\257\222.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1668_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215\344\270\216RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255.md"
+ create mode 100644 "meta/ri-retrospective/references/r1668C_\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255\345\217\202\350\200\203\345\256\241\350\256\241\345\257\271\346\257\224.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 86a6b9f..2e4ad69 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -129,13 +129,13 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 4.2.0 | `engineering/ei-reliability/SKILL.md` |
++| 4.3.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.31.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.93.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.94.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -166,7 +166,7 @@
+ | 1.86.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.76.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.77.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 1fc98cd..5fd8b75 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.21 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.35.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.2.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.31.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.93.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.3.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.31.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.94.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.49.0 · `meta/di-decision-tradeoff` 1.64.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.23.0 · `meta/pdi-forecasting` 1.86.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.76.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.33.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.49.0 · `meta/di-decision-tradeoff` 1.64.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.23.0 · `meta/pdi-forecasting` 1.86.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.77.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.33.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.9 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -89,13 +89,13 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 4.2.0 | `engineering/ei-reliability/SKILL.md` |
++| 4.3.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.31.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.93.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.94.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -126,7 +126,7 @@
+ | 1.86.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.76.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.77.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index cb2a18f..cabfa47 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -249,3 +249,12 @@
+ - 落盘：`meta/pdi-forecasting` 1.85.0→**1.86.0**、`meta/ti-critical-reasoning` 2.32.0→**2.33.0**、`meta/di-decision-tradeoff` 1.63.0→**1.64.0**；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`2612.38617`/`Boundary-aware Conformal Recalibration`/`component-wise coverage error`、`2612.38583`/`Reversal Blocking`/`reversal-blocking-cot`、`2612.40569`/`Evidence-Driven Alert Reassessment`/`Decision Complementarity Audit`/`unconverted complements`/`fusion-only gains` 全库 0；ATTRACK（2612.25451，r1481C 已落）跳过；弃选 2612.38862/2612.37981/2612.40842/2612.40401、2612.40670/2612.41160/2612.39181/2612.41200、2612.41297/2612.37771/2612.37433/2612.41198 保留证据未采用；相邻分工=r1658A/B/C、r1663A/C、r731A+r1658B。
+ - 机检：提交前跑 `skill_gap_audit.py` / `module_classify.py --check` / `verify_skill_index.py`（结果回填留痕）；另按 pre-commit 约定跑 `two_layer_audit.py --staged`；收尾精确暂存 commit r1667（云端无凭证则 push 只试一次，附 `r1667.patch` 待本机/WB 并入）。
++
++## 2026-12-28 r1668 13模块实拉学习轮：PCRR 回归回退双义务恢复 / RLTT 内容投毒鲁棒校准 / 多级持续故障诊断（豆包）
++
++- 轮转：写前 HEAD `6ea1cea`（r1667，PDI/TI/DI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 39 / behind 8）分叉失败，未 reset/merge；13 模块固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除），顺延取 **EI / VI / RI**。
++- 实拉：候选论文 abs/html/pdf 17/18 HTTP 200（唯一 404 为 RI HTML；最终 EI/VI 各 3 + RI 2=8 条 200）；arXiv Search 22/22 200；GitHub Search 26/26 200（精确+宽泛）；GitHub 仓页/README 24/24 200（另 4 路径 404/401，MAPIE 改 master 后 200）；HF 工件页+API 2/2 200、arXiv 元数据 API 200、匿名仓 README 壳页 200；合计 92 条 200 证据，`r1668_sources/http_log_all.tsv`。
++- 3 个新真独点（双键全库 0 命中）：①（EI）PCRR 把目标修复过但 pass-to-pass 回归状态记为 (1,0)，67 真实候选状态/43 SWE-bench issue（14 issue 含 38 状态/42 对）单次恢复，Recovery@1 11.9–23.9%；可评估率 44.8–67.2% 却远不能双修；Generic 下 TFP/RRR=61.2/26.9、43.3/14.9、34.3/17.9，TargetOnly vs RegressionOnly=37.3/3.0 等；Effect-Aware 只改分配（Gemini +9.0pp, p=.03125；Qwen/MiniMax 净不升）；同 issue 不同状态 10–13/14 分歧。②（VI）RLTT 在 f-散度球内容投毒下用凸对偶鲁棒损失从干净校准集认证；KL 特例 `kl(α||t)=ρ` 得 t<α；匹配预算下 LTT outage .385/.147/.452 vs RLTT 0/.065/.001，ρ≥ρ* 达标；认证率从 98%@ρ=.01 降到 12%@ρ=.04，ρ 低估时失守。③（RI）多级持续故障诊断用 reference vs audit 联合贝叶斯分离旧弱与新坏，五路证据（团队结果/成员首个合格答案/conformance/policy filter/transport reject）+ A/P/X/U + 三条 safeguard；44 题/6 agents/10 teams/6 protocols/5 受控故障，113/113 暴露诊断全对，5/487（1.0%）off-scope、0/120 fault-free；a-cap 30/30 vs EMD 20/30、8/30，x-no-record 5/5 vs 0/5；去 delivery 全 13 p-filter 错层，去 conformance 全 20 p-step abstain；合并 shrinkage off-scope 5→25、关 policy gate 0→25/5→27。
++- 落盘：`engineering/ei-reliability` 4.2.0→**4.3.0**、`engineering/vi-fact-verification` 1.93.0→**1.94.0**、`meta/ri-retrospective` 2.76.0→**2.77.0**（均保 500 行）；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`2612.41320`/`Patch-Conditioned Regression Recovery`/`PCRR`、`2612.40035`/`Robust Learn-then-Test`/`RLTT`、`2612.36100`/`Multi-Level Fault Diagnosis`/`persistent fault diagnosis` 全库 0；备选 2612.40783/2612.38027/2612.33596/2612.40515/2612.38007/2612.37361/2612.40654 保留证据未采用；相邻分工=r1664A/C、r1660B、r1664B、r1655A。
++- 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）、`module_classify.py --check` 通过（126/126）、`verify_skill_index.py` 全部通过（三表 126、missing/phantom/版本不符 0）、`two_layer_audit.py --staged` HARD 0/WARN 0；精确暂存 17 文件 commit r1668（云端无凭证则 push 只试一次，附 `r1668.patch` 待本机/WB 并入）。
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index f4ec1cf..6585907 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 4.2.0
++version: 4.3.0
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -98,7 +98,6 @@ version: 4.2.0
+ - **提升层**：工作流（并行度与资源预算的估算口径）/ 工具（取消范围判定）。触发词：shared workload budget、does not multiply、child ceiling、session key、owned command tree。
+ 
+ ## r1236B-2 · 重试预算只认“有效租约”：过期/被替换的占用不扣预算；宁可偶发重复也不丢回复
+-
+ 来源：docs.openclaw.ai `concepts/retry` 6,818 词，2026-12-11 r1236B 本轮实拉；逐串命中 `Producer leases last 60 seconds and renew every 20 seconds while the owner is active.` / `An expired or replaced claim does not spend the remaining budget; recovery can acquire a fresh claim before retrying.` / `Without that proof, only an ordinary agent final text (no media, interactive controls, or tool-initiated action) is resent, once per entry, accepting a rare duplicate over a lost reply.` / `If that resend is also interrupted, recovery stops and the uncertainty notice is sent.`
+ 
+ - **租约制**：投递方持 60 秒租约、每 20 秒续一次；持有者死了租约自然过期，别人能接手，不用人工清理锁。
+@@ -108,7 +107,6 @@ version: 4.2.0
+ - **提升层**：工作流（重试预算与租约）/ 工具（恢复判定）。触发词：producer claim、lease、delivery-attempt budget、rare duplicate over a lost reply。
+ 
+ ## r1236C-3 · 连接失败七型分诊：限流只等锁、权限只升 scope、指纹不符先验身份——别把“连不上”都当凭据错
+-
+ 来源：docs.openclaw.ai `concepts/session-attachment` 5,728 词，2026-12-11 r1236C 本轮实拉；逐串命中 `rate-limited Too many failed authentication attempts caused a temporary lockout.` / `Do not rotate credentials merely because the Gateway is rate-limited.` / `scope-mismatch The stored device token is valid but lacks the requested operator scope.` / `TLS fingerprint mismatch The presented certificate does not match the configured or explicit pin.` / `Change the pin only after confirming the Gateway identity.`
+ 
+ - **限流（rate-limited）**：是失败次数太多导致的临时锁定——等锁过期再试；**不要因为被限流就轮换凭据**，那会把“等一会儿”变成“改配置引入新故障”。
+@@ -124,7 +122,6 @@ version: 4.2.0
+ - **判据**：① **属性名**是 1–64 字符、仅 ASCII 字母数字与 `_ . -`；带中文/空格/方括号的键会让整个工具被剔除，而**同一个服务器的其他工具照常可用**——所以“某个工具莫名不见”先看 key 命名，不要怀疑连接。② 声明了非 draft 2020-12 的 `$schema` 会**跳过**元 schema 校验，等于自己关掉护栏；自建服务器时要么不声明、要么声明 2020-12。③ 根级 `anyOf/oneOf/allOf` 会被**扁平化**成单对象、并把“哪些参数属于一组”塞进描述；扁平化后组合约束只剩文字说明，**服务端必须自己校验参数组合**，不能指望模型遵守描述。④ 工具全名（含 `mcp__server__` 前缀）超 128 字符会被静默排除——建工具时把名字当资源预算管。
+ 
+ ## r1240C-2 · 后台会话的持久化边界：进程会死、状态不会，附着/窥视不等于重启（来源：Claude Code《Agent view》 https://code.claude.com/docs/en/agent-view ，2026-12-11 r1240C 本轮实拉 22,106 词；逐串命中 `so you can close agent view, close your shell, or start a new interactive session and your dispatched work keeps going` / `Session state persists on disk through auto-updates and supervisor restarts` / `Their processes resume on wake and the supervisor reconnects to them` / `Claude restarts it from its saved conversation` / `Detaching never stops a background session` / `A shell command Claude is running in the foreground: it stops`）
+-
+ - **★后台会话由独立 supervisor 进程托管，不依赖任何终端**：关掉 agent view、关掉 shell、另开一个交互会话都不影响它们继续跑；状态落盘，能穿过自动更新与 supervisor 重启，机器睡眠也在保留，唤醒后进程恢复、supervisor 重连。
+ - **★进程死了行还在**：行上出现 `∙` 表示进程已退出，仍可窥视；此时回复或按 `Enter` 会**从已保存的会话重启**，不是新开。→ 判据：**"看到进程退出"不等于"任务没了"**，先看会话状态再决定重派，否则会重复劳动。
+ - **★睡眠后可能"活着但不响应"**：一个在响应中途被睡眠打断的会话，恢复后可能卡住；打开该会话时 supervisor 会重启其进程并继续。判据：卡住先打开一次触发重启，别急着判定失败。
+@@ -134,7 +131,6 @@ version: 4.2.0
+ - 提升层：工作流（长任务托管与接续）/ 工具（后台会话状态语义）。触发词：supervisor process、状态落盘、`∙` 进程退出可重启、睡眠后不响应、peek/attach/detach、/stop、前台 shell 会停、行摘要成本。
+ 
+ ## r1245C-2 · 定时/自动化运行的“欠账与预算”语义：过期不重放、自删要等投递确认、槽位只填不满（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works` 16,780 字符，r1245C 实拉）
+-
+ - **★启动期过期作业是“重新排程”，不是“立即重放”**：Gateway 启动时，需要 agent 执行的逾期作业会被**重新排定**，把模型/工具执行挡在启动流程之外；启动补跑的延迟能扛住标签或 payload 校正与再次重启，只有**改日程**才重新做调度决策。→ 判据：**“补跑”的正确副作用是延后，不是堆积**；开机瞬间把所有欠账一起放出去，等于自己 DDoS 自己。
+ - **★成功的槽与跳过的槽都不回补，跑完后错过的槽才可补**：一次成功或跳过运行期间错过的 cron 槽**不在重启时重放**；只有那次运行**结束之后**错过的槽才进入可补范围；强制运行仍保留其原定 occurrence 待定。→ 判据：**回补边界＝“这次运行覆盖的时间窗”**；把运行期间的槽也算欠账，会让一次慢跑变出一串补跑。
+ - **★一次性任务自删的前提是“投递被确认”**：`--at` 任务只有在投递被确认（已投递、或明确抑制、或显式 best-effort）后才自动删除；投递失败或状态未知时，任务**保持禁用留待检查**，且**不重放 payload**。→ 判据：**“删任务”与“送到人”必须解耦**；先删再送，失败就永久丢件。
+@@ -150,7 +146,6 @@ version: 4.2.0
+ → **提升层**：工作流（调度可靠性）/ 可复用 Skill（定时任务运行规则清单）。
+ 
+ ## r1247B-2 · 长时任务持久化要一张“存/不存”清单：状态与调度要活下来，计时器与打开的 HTTP 调用不必（来源：n8n《Long-running agents beyond prompt engineering》Part 2，2026-12-11 r1247B 实拉；逐串命中 `Agent state, the persistent data the agent requires to continue a session` / `Scheduled tasks, which are stored in SQLite, trigger alarms to wake the agent` / `Connection states for each WebSocket client` / `In-memory variables` / `Running timers` / `Open HTTP calls` / `Callbacks and promise chains` / `registers its own callback URL, and hibernates` / `polling with backoff` / `caps the interval` / `hand it to a dedicated workflow engine` / `Each child has its own state`）
+-
+ - **★持久化清单分两列，别把“活的进程”当状态**：必须活下来的是 agent state、SQLite 表（含建在其上的抽象）、定时任务（存 SQLite，靠 alarm 唤醒）、每个 WebSocket 客户端的连接状态；不需要活下来的是内存变量、运行中的计时器、打开的 HTTP 调用、回调与 promise 链。→ 判据：**崩溃恢复只承诺前一类**；把“进程还开着”当成状态延续，重启即丢。
+ - **★长时 agent 不常驻，靠唤醒源醒来**：注册自己的回调 URL 后休眠，回调到达才启动；不支持回调的服务用轮询，按退避递增并**设上限**。→ 判据：**“常驻循环”不是长时任务的必要条件**；每个任务都要能说出它靠什么被唤醒。
+ - **★多步长流水线交给独立工作流引擎，不塞进 agent 内部排序**：需要独立重试的步骤序列应由工作流引擎负责，agent 只负责判断与内容。→ 判据：**agent 里出现“第几步到第几步”的手工编排，就该外移**；否则重试粒度只能整段重跑。
+@@ -498,3 +493,8 @@ version: 4.2.0
+ - 独点2：200 对已知崩溃—重放：完整 B3 重复效果 0/200 vs 每个简单基线 117/200；去 ledger 相关包的 A1 有 170/170 孤儿效果 vs 0/170、恢复成功 200/300 vs 300/300；关闭对账 A2 仍有 100/100 个 effect 后崩溃结果 ambiguous（即便无重复）；关闭封存 A3 检出 F10 证据变更 0/89 vs B3 89/89；完整 runtime 吞吐约 fail-open 的 1/7，evidence-write 故障每平台 75/100 仍 unresolved。
+ - 独点3：判据＝先分 duplicate suppression / recovery / ambiguous 三件事；外部动作前写 durable action id，重试复用同 id，完成后写 completion，崩溃后先查 ledger 再用 target-side oracle 对账，unknown 保持 unresolved；报告 repeated effects、orphaned effects、recovery success、ambiguous、吞吐/延迟；单主机、单实现、预印本、无分布式/生产保证，禁把“无重复”写成“已恢复”。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2611.23353v2 ；https://arxiv.org/html/2611.23353v2 ；https://arxiv.org/pdf/2611.23353v2 ｜ 判重双键 `Idempotency Is Not Recovery` / `2611.23353` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：idempotency、recovery、durable action ledger、reservation、reconciliation、orphaned effect、ambiguous outcome、evidence sealing、agent tool action。
++## r1668A · PCRR：回归回退后的双义务恢复——Repair-the-Repair（EI · 2026-12-28 实拉，arXiv+HF工件+GitHub同类；全文 `references/r1668A_PCRR回归回退双义务恢复.md`）
++- 独点1：编码 Agent 达成目标修复却引入 pass-to-pass 回归的状态是 PCRR `(1,0)`，恢复须同时保留目标修复（TFP）与修回归（RRR），二者同成才算 Recovery@1；67 个真实候选状态（43 SWE-bench issue，14 issue 含 38 状态/42 对）冻结在行为验证状态，单次生成无中间测试反馈；Generic vs Effect-Aware 显式说出两义务；Qwen3-Coder / Gemini 3 Flash / MiniMax M2.5 六设置。
++- 独点2：Recovery@1 仅 11.9–23.9%，但 Qwen Generic 可评估率 67.2%、Gemini 50.7/59.7%、MiniMax 44.8–56.7% → 可应用≠恢复；Generic 下 TFP/RRR=61.2/26.9、43.3/14.9、34.3/17.9，TargetOnly vs RegressionOnly=37.3/3.0、31.3/3.0、22.4/6.0；Effect-Aware 使 RRR 全升但 Qwen TFP −9.0/Recovery@1 −1.5（p=1.0）、Gemini Recovery@1 +9.0（p=.03125, CI +1.5~+17.6）、MiniMax 持平（p=1.0）；同 issue 不同状态 10–13/14 分歧，valid-only 仍分歧。
++- 独点3：判据＝一次编辑目标过但 P2P 回归即记 PCRR 状态并冻结快照；报 Recovery@1/TFP/RRR/Validity+五类分布，不只报单边；Effect-Aware 必须同候选配对比较，用 issue 聚类 bootstrap+McNemar，别当通用增益；同 issue 多状态分别跑并报跨状态分歧；边界=67 curated states 非发生率、无中间反馈单次生成、Qwen edit 接口不同不排名、SWE-bench oracle 可能 flaky。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.41320v1 ；https://arxiv.org/html/2612.41320v1 ；https://arxiv.org/pdf/2612.41320v1 ；HF 工件 https://huggingface.co/datasets/DataRepo/pcrr-artifact ｜ GitHub 同类：GWeale/review-pushback-bench、JohnYCChiang/holon-bench、manikng/Agentic-Automated-Program-Repair（无官方 GitHub 仓）｜判重双键 `2612.41320`/`Patch-Conditioned Regression Recovery` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：PCRR、Repair-the-Repair、partial success、regression recovery、target-fix preservation、regression-repair rate、Recovery@1、pass-to-pass、SWE-bench。
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index 0e51b24..29aaf10 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -45,3 +45,5 @@
+ ## r1660A · Exactly-Once 违例在文件间的算术：Replay Horizon 与跨文件时长检查（正文见 `references/r1660A_跨文件算术exactly-once违例ReplayHorizon.md`；零丢失，保留路由不掉链）
+ 
+ ## r1664A · 幂等不是恢复：动作账本、对账与证据封存（正文见 `references/r1664A_幂等不是恢复IdempotencyIsNotRecovery.md`；零丢失，保留路由不掉链）
++
++## r1668A · PCRR：回归回退后的双义务恢复（正文见 `references/r1668A_PCRR回归回退双义务恢复.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/ei-reliability/references/r1668A_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215.md" "b/engineering/ei-reliability/references/r1668A_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215.md"
+new file mode 100644
+index 0000000..8365a2f
+--- /dev/null
++++ "b/engineering/ei-reliability/references/r1668A_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215.md"
+@@ -0,0 +1,38 @@
++# r1668A · PCRR：回归回退后的双义务恢复——Repair-the-Repair（EI · 2026-12-28 实拉）
++
++> 定位：编码 Agent 达到“部分成功”状态（目标修复已过、但回归引入）后的受控恢复问题。恢复必须同时满足两个行为义务：保留已经拿到的目标修复（TFP）并修掉新引入的回归（RRR）；二者同时成立才算 Recovery@1。
++> 相邻分工：`r1664A` 管外部动作中断后的幂等/账本/对账恢复；`r1664C` 管从失败轨迹逆向归因并修技能；本条管**从回归诱导的部分成功状态出发，补丁级恢复的可评估性、双义务权衡与候选状态依赖**。
++
++## 一、机制（PDF §3–§5）
++
++- **问题定义**：把候选状态的行为签名写作 \(\mathbf{b}(\mathsf{C})=(b_{\text{target}},b_{\text{pass-to-pass}})\)。PCRR 起始状态固定为 \((1,0)\)：已通过 issue 的目标测试，但破坏了原本通过的既有行为；留在原地则 TFP=1、RRR=0、Recovery@1=0，整体回退基线则 TFP=0、RRR=1、Recovery@1=0。恢复必须同时优于这两个平凡端点。
++- **基准构造**：67 个经行为验证的 PCRR 状态，覆盖 43 个 SWE-bench issue；候选来自真实编码 Agent 产物、公开 SWE-bench 提交与已发布轨迹，只取执行过的改代码动作，不用人工变异或手工破坏制造回归。所有候选先按行为等价类去重，再进入 PCRR 成员测试（目标测试通过且 pass-to-pass 回归），因此最终每个状态都真实达到 \((1,0)\)。其中 14 个 issue 含多个状态（38 状态、42 个同 issue 候选对）。
++- **恢复接口**：每个状态只给一次恢复尝试，temperature 0、无中间测试反馈、无语义重试。Generic Recovery 只要求“修当前仓库并保持请求行为”；Effect-Aware Recovery 额外说明“当前已修好目标但引入了回归”，把两个义务显式说出，但不泄漏测试反馈或正确补丁。Qwen3-Coder 用冻结 edit 接口；Gemini 3 Flash 与 MiniMax M2.5 共用 anchored edit 接口，因此跨模型只作稳健性证据，不作受控排名。
++- **五类结果与指标**：可评估恢复编辑分为 Success \((1,1)\)、TargetOnly \((1,0)\)、RegressionOnly \((0,1)\)、Fail \((0,0)\)；无法物化/应用编辑记 Invalid。另报三个率：Recovery@1（双义务同时满足）、TFP（目标修复保留）、RRR（回归修复），以及 Validity（能产出可评估编辑）。统计用 10,000 次按 issue 聚类的 bootstrap 与 exact McNemar。
++- **候选状态依赖**：对同一 issue、同一 oracle、同一模型和同一恢复条件，只改变起始候选状态。若可恢复性只由 issue 决定，这些状态的恢复结果应相似；实验却出现大量分歧，且部分分歧在只保留可评估恢复编辑后仍存在。
++
++## 二、主结果（PDF §6）
++
++- **完整恢复很难**：六个模型–接口设置下 Recovery@1 仅 **11.9%–23.9%**；Qwen Generic 最高 23.9%，仍不到四分之一。部分成功不是“接近做完”，而是“一个目标已满足并变成约束、另一个新损害待修”。
++- **能产出编辑 ≠ 能双修**：Qwen Generic 67.2% 输出可物化/可评估，仅 23.9% 完整恢复；Gemini Generic/Effect-Aware 可评估率 50.7%/59.7%，完整恢复仅 11.9%/20.9%；MiniMax 可评估率 44.8%–56.7%，两种策略 Recovery@1 均为 11.9%。编辑定位/应用是独立难点，但不足以解释失败。
++- **失败高度不对称**：Generic 下 TFP/RRR 为 Qwen **61.2/26.9**、Gemini **43.3/14.9**、MiniMax **34.3/17.9**；同条件下 TargetOnly 对 RegressionOnly 分别为 Qwen **37.3% vs 3.0%**、Gemini **31.3% vs 3.0%**、MiniMax **22.4% vs 6.0%**。模型更常保留目标修复、却修不掉回归；激进修回归又会丢掉目标修复。
++- **显式双义务只改变分配，不保证净提升**：Effect-Aware 相对 Generic：Qwen RRR +7.4pp、TFP −9.0pp、Recovery@1 −1.5pp（6 个仅 Effect-Aware 成功、7 个仅 Generic，McNemar p=1.0）；Gemini TFP +11.9pp、RRR +7.5pp、Recovery@1 +9.0pp（8 个两者皆成、0 个仅 Generic、6 个仅 Effect-Aware，p=0.03125，95% CI [+1.5,+17.6]）；MiniMax TFP +9.0pp、RRR +3.0pp、Recovery@1 持平（4 vs 4，p=1.0）。Qwen 上 TargetOnly 37.3%→29.9%、RegressionOnly 3.0%→11.9%。
++- **同 issue 不同状态会翻转结果**：Gemini 在两种条件下均有 10/14 个 issue 出现跨状态结果分歧；MiniMax 为 Generic 13/14、Effect-Aware 10/14。即使只看可评估编辑，仍有行为分歧（Gemini 2/3 个 issue，MiniMax 2/4 个）；完整恢复状态本身也会在同 issue 不同状态间变化（Gemini 2/3、MiniMax 1/2）。
++- **官方工件**：Hugging Face `DataRepo/pcrr-artifact` 页面与 API 均 200（页面 106,897 B，`995357a8d78e`；API 13,343 B，`4efb8c654df5`），含 67 个冻结状态、补丁、provenance、task contract/commit、重构与验证脚本、恢复 prompt/配置、原始结果与分析脚本；页面提示 dataset viewer 因未检测到受支持数据文件而不可用，需按仓库文件核对。
++
++## 三、判据与工作流（可复用）
++
++1. **把评估从“issue 是否解决”补成“动作后状态是否可恢复”**：当一次编辑同时让目标测试通过、pass-to-pass 回归失败，记为 PCRR 状态，不标记为“几乎解决”；保留该状态的冻结补丁/仓库快照与行为签名 \((1,0)\)。
++2. **双义务必须分开报**：至少同时给 Recovery@1、TFP、RRR、Validity 和五类结果分布；只看单一 TFP 会把“守住已修目标但没修回归”误判为高分，只看 RRR 会把“回退到基线”误判为修复。
++3. **恢复实验固定其他变量**：固定 issue、oracle、模型、decode 设置与恢复 prompt，单次生成且不给中间测试反馈；对同一 issue 的多个候选状态分别跑，报告跨状态分歧，不要把每个 issue 压成一个样本。
++4. **不要把显式双义务当万能提示**：可以测试 Effect-Aware，但必须与同候选 Generic 配对比较；观察 RRR 提升是否以 TFP 下降为代价，并用 issue 聚类 bootstrap 与 McNemar 检查 Recovery@1 是否真提升。
++5. **报告口径**：67 个冻结状态/43 issue，14 个重复 issue/38 状态/42 对；Qwen 与另两模型 edit 接口不同，不能直接排名；结论是受控首轮恢复，不是自主多轮调试；SWE-bench test oracle 可能受 flaky 或未测语义影响；基准是 curated challenge set，不能当回归发生率估计。
++
++## 四、边界与反模式
++
++- 反模式：把部分成功当“接近完成”；只报目标测试通过；把“编辑能应用”当“恢复成功”；用回退到基线或保持原状充当恢复；把 Effect-Aware 在所有模型上的胜率写成通用结论；同一 issue 只抽一个候选状态；忽略接口差异做跨模型排名；把 67 状态当 SWE 回归先验。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1668_sources/`）：
++  - EI_abs（42,422 B，`dd103ea0e30c`）https://arxiv.org/abs/2612.41320v1 ；EI_html（257,976 B，`0ff3bcfce076`）https://arxiv.org/html/2612.41320v1 ；EI_pdf（5,484,791 B，`cd1dd42ff0ef`）https://arxiv.org/pdf/2612.41320v1 。作者：Lang Hong Nguyet Anh, Ho Viet Duc Luong；AAMAS 2027 Findings，2026-12-24 提交（cs.SE）。
++  - 官方工件：https://huggingface.co/datasets/DataRepo/pcrr-artifact （HTML 200 + API 200；API sha `02373f547ed3...`，未发现 GitHub 官方仓）。
++  - 邻近仓（页面+README 均 200）：`GWeale/review-pushback-bench`（编码 Agent 拒绝有害 review、接受正确修复，最接近“不要按指令破坏已正确行为”）；`JohnYCChiang/holon-bench`（coding agent maintainer 工作流：补丁、修复循环、回归安全、范围控制、verifier feedback）；`manikng/Agentic-Automated-Program-Repair`（LangGraph 自动程序修复，README 未在 main/master 找到）。
++- 判重：`2612.41320` / `Patch-Conditioned Regression Recovery` / `Repair-the-Repair` / `PCRR` / `Recovery@1` / `Target-Fix Preservation` / `Regression-Repair Rate` / `partial-success states` 全库 0 命中；提升层：工作流 + 可复用 Skill + 评测工具；触发词：PCRR、Patch-Conditioned Regression Recovery、Repair-the-Repair、partial success、regression recovery、target-fix preservation、regression-repair rate、Recovery@1、pass-to-pass、SWE-bench、candidate-state dependence。
+\ No newline at end of file
+diff --git a/engineering/vi-fact-verification/SKILL.md b/engineering/vi-fact-verification/SKILL.md
+index a97a4ea..b3465f9 100644
+--- a/engineering/vi-fact-verification/SKILL.md
++++ b/engineering/vi-fact-verification/SKILL.md
+@@ -3,7 +3,7 @@ name: vi-fact-verification
+ description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
+ module: VI
+ modules: VI,EI
+-version: 1.93.0
++version: 1.94.0
+ ---
+ 
+ # VI · 事实与结果验证（Verification Intelligence）
+@@ -38,7 +38,6 @@ version: 1.93.0
+ - 验证结论（含未通过项）→ **MI** 沉淀；反复出现的未通过项 → **RI** 复盘。
+ 
+ ## 六、系统化测试方法论（2026-11-07 第二轮实拉深化）
+-
+ > 上轮覆盖"来源分级 + 事实核查清单 + 评级"；本轮补"怎么验才严谨"——LLM 非确定性下，传统精确匹配失效，须用以下方法学把验证工程化。
+ 
+ ### 6.1 Golden Dataset 回归
+@@ -66,7 +65,6 @@ version: 1.93.0
+ 以上不替代 §三 的事实核查，而是把"验什么、怎么验"工程化：§四 的"真/误导/夸大/缺证据/假"评级是目标，本节方法是手段；与 EI 的 `certify` 双验收（执行过 + 方法对）。
+ 
+ ## 七、来源（2026-11-07 实拉，含本轮深化）
+-
+ - FactCheck.org 流程与反误导：factcheck.org（Our Process / How to Combat Misinformation, 2025-04）
+ - 独立性原则与来源分级：thetijproject.ca/guide/how-to-fact-check/
+ - 核查标准与来源层级：opengovtplatform.org/fact-checking
+@@ -79,11 +77,8 @@ version: 1.93.0
+ 
+ > 旧节「r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026」全文已下沉 `references/r1219D_down.md`（零丢失，按原顺序 retained）。
+ ## 八、无 Oracle 时的验证（全文下沉 `references/r731B_down_无Oracle验证判据谱系.md`，摘要：验证前声明 oracle 来源+旧版当 oracle 的隐含假设·蜕变关系须≥2 次执行输出间约束·属性测试=属性+生成+shrinking+反例固化闭环；内容零丢失）
+-
+ ## 九、变异测试：验证的是测试套件，不是代码（r743A 实拉 · 2026-11-14，3 独点） · （全文已下沉 references/knowledge-base.md 同名小节，r1448A 正文预算下沉）
+-
+ ## 十、评估独立性：验证分数虚高可能来自管线，不是模型（r748A 实拉 · 2026-11-15，3 独点）（全文见 `references/down_VI_r748A_评估独立性.md`，零丢失）
+-
+ 本节全文已下沉至 `references/down_VI_r748A_评估独立性.md`，摘要：保留主题标题与关键判据，详情查存档文件。
+ 
+ ## 十一、多重检验校正：错误率承诺、依赖结构与 family 边界（r756B 实拉 · 2026-11-15，3 独点）
+@@ -498,3 +493,8 @@ version: 1.93.0
+ - 独点2：无证据时修辞 falsehood 在 8.7%–28.6% decisive conflict 获胜（两句话 persuasive synthesis 11.6%–65.7%）；给 oracle evidence 后主基准降到 ≤0.4%，但同证据 identical pair 仍有 22.2%–94.7% 不判 tie（去位置翻转仍 11.4%–77.8%），修辞 true claim 在 decisive 中赢 54.6%–85.3%；first-token logprob 显示 tie-token 概率系统性偏移；claim-scoped prompt 在 7/8 模型降 packaging 错误 6.5–57.1pp，CoT 在 4/8 模型降 parity 失败最多 57.1pp、另 4 个不变，无通用 prompt fix。
+ - 独点3：判据＝至少三轨验收（ungrounded conflict / oracle grounded conflict / identical parity）+ 双向换位；分开报 tie failure、position flip、style win；冲突题准确率高不代表会判等价；若 judge 用于排序/仲裁先做 identical-pair tie 测试；边界=WiCE 诊断基准、oracle 证据非真实检索、8 模型、oracle 不等于无偏。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.20370v2 ；https://arxiv.org/html/2612.20370v2 ；https://arxiv.org/pdf/2612.20370v2 ；https://github.com/apple-aiml-research/ml-style-invariant-factuality ｜ 判重双键 `RhetoriFact` / `2612.20370` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：RhetoriFact、rhetorical invariance、equivalence recognition、truth discrimination、pairwise judge、oracle evidence、style win、position flip、claim-scoped prompt、LLM-as-a-judge、fact-checking。
++## r1668B · RLTT：内容投毒下的交互验证器鲁棒校准（VI · 2026-12-28 实拉，arXiv+GitHub同类；全文 `references/r1668B_RLTT鲁棒校准与内容投毒.md`）
++- 独点1：交互验证器面对外部内容通道投毒，攻击者可在 f-散度球 `D_f(A||C)≤ρ` 内重加权固定内容 bundle；最坏验证风险 `R*` 用凸对偶化为干净分布期望的鲁棒损失 `R(λ|η,ν)=ν+ηρ+ηE_C[f*((ℓ̂−ν)/η)]`；RLTT 在未见校准数据前选最优归一化水平 `α̃*`，再用 Hoeffding–Bentkus p 值+固定序列检验认证；KL 特例为解 `kl(α||t)=ρ` 的 `t` 并在此更低标称水平跑 LTT，ρ=0 退化 LTT。
++- 独点2：GSM8K（α=.15,ρ=.02）匹配 ρ*=0.02：LTT outage 0.385 vs δ=0.1、ρ*=0.1 升 0.89，RLTT 0 且所有 ρ≥ρ* 格点达标；SST-2（α=.22,ρ=.012）：LTT 0.147 vs RLTT .065；ProofWriter（α=.275,ρ=.02）：LTT .452 vs RLTT .001，所有 ρ≥ρ* 精确核验 0，认证率随 ρ 从 98%(@.01) 降至 12%(@.04)（匹配时 73% vs LTT 100%）；ρ 明显低估攻击预算会失守（ρ=.005,ρ*≥.03；ρ=.002,ρ*≥.02）。
++- 独点3：判据＝先写内容通道/bundle 集合/攻击可否新建内容或自适应查询→选 f 与最大预算 ρ→KL 场景解 `kl(α||t)=ρ` 得 t，在干净校准集以 t 做 LTT/FST（控制 δ）→在攻击下测并分开报条件 outage rate、认证率、轮数/成本与 ρ×ρ* 网格→无规则认证就报无而非改 α/ρ 看测试；边界=攻击仅重加权固定 bundle、ρ 预选且需覆盖真预算、球内一致保守、三任务非生产。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.40035v1 ；https://arxiv.org/html/2612.40035v1 ；https://arxiv.org/pdf/2612.40035v1 ｜ GitHub 同类：scikit-learn-contrib/MAPIE、aangelopoulos/conformal-risk、catamite-0/EigenTruth、ik123a/trueplumb（无官方 GitHub 仓）｜判重双键 `2612.40035`/`Robust Learn-then-Test` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：RLTT、Robust Learn-then-Test、content poisoning、f-divergence ball、KL uncertainty set、verification error、interactive verification、outage rate、Learn-then-Test、fixed-sequence testing、design radius。
+diff --git a/engineering/vi-fact-verification/references/knowledge-base.md b/engineering/vi-fact-verification/references/knowledge-base.md
+index 3d60e32..9700d13 100644
+--- a/engineering/vi-fact-verification/references/knowledge-base.md
++++ b/engineering/vi-fact-verification/references/knowledge-base.md
+@@ -33,3 +33,5 @@
+ ## r1660B · 引用验证裁判校准：方向性偏差（pass-rate drift/FNR）先于 scalar F1（正文见 `references/r1660B_引用验证裁判方向性偏差与校准.md`；零丢失，保留路由不掉链）
+ 
+ ## r1664B · RhetoriFact：有证据只保住真假判别，等价识别仍被修辞带偏（正文见 `references/r1664B_修辞不变性与事实判别RhetoriFact.md`；零丢失，保留路由不掉链）
++
++## r1668B · RLTT：内容投毒下的交互验证器鲁棒校准（正文见 `references/r1668B_RLTT鲁棒校准与内容投毒.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/vi-fact-verification/references/r1668B_RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\206\205\345\256\271\346\212\225\346\257\222.md" "b/engineering/vi-fact-verification/references/r1668B_RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\206\205\345\256\271\346\212\225\346\257\222.md"
+new file mode 100644
+index 0000000..f3af434
+--- /dev/null
++++ "b/engineering/vi-fact-verification/references/r1668B_RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\206\205\345\256\271\346\212\225\346\257\222.md"
+@@ -0,0 +1,37 @@
++# r1668B · RLTT：内容通道可被投毒时，交互验证器的鲁棒校准（VI · 2026-12-28 实拉）
++
++> 定位：多轮交互验证系统（verifier 反复询问 prover）面对外部内容通道投毒时的校准。校准数据干净、被攻击的是测试分布；目标是让验证器的验证错误率在 \(f\)-散度球内任意攻击下仍以 \(1-\delta\) 概率不超过 \(\alpha\)。
++> 相邻分工：`r1660B` 管引用验证裁判的方向性偏差与非对称 F1；`r1664B` 管修辞干扰下的真假/等价判断；本条管**内容通道分布漂移（投毒）下的最坏风险控制、设计半径与校准水平换算**。
++
++## 一、机制（PDF §2–§3）
++
++- **交互验证协议**：输入 \(x\)，prover 依据外部内容 \(c\sim\mathsf{C}(\cdot\mid x)\)（RAG 段落、工具输出、检索示例包）生成回答 \(y\)；verifier 经若干轮询问后得到分数 \(V_t\)，用停止规则 \(g_{\boldsymbol{\lambda}}\) 在轮数上限 \(T\) 内输出 accept/reject。每条候选停止规则 \(\boldsymbol{\lambda}\in\Lambda\) 的验证错误记为 \(\ell_{\boldsymbol{\lambda}}(x,c)\)。
++- **攻击模型**：攻击者只能对同一组内容 bundle 重新加权，\(\mathsf{A}(\cdot\mid x)\) 满足 \(D_f(\mathsf{A}(\cdot\mid x)\|\mathsf{C}(\cdot\mid x))\le \rho\)，不能改写 bundle 内容、也不能生成新 bundle。最坏风险为 \(R^\star(\boldsymbol{\lambda})=\mathbb{E}_x \sup_{\mathsf{A}:D_f\le\rho}\mathbb{E}_{c\sim\mathsf{A}}[\ell_{\boldsymbol{\lambda}}(x,c)]\)。
++- **凸对偶鲁棒化损失**：最坏风险上界为 \(R(\boldsymbol{\lambda}\mid\eta,\nu)=\nu+\eta\rho+\eta\,\mathbb{E}_{c\sim\mathsf{C}}\!\left[f^\ast\!\big((\hat{\ell}_{\boldsymbol{\lambda}}(x,\omega^{(m)})-\nu)/\eta\big)\right]\)，其中 \(f^\ast(s)=\sup_{t\ge0}\{st-f(t)\}\)、\(\eta>0\)、\(\nu\in\mathbb{R}\)；\(m=1\) 时每个校准样本只评估一次（单次运行），把生成随机性也纳入上界。该界只依赖干净校准分布 \(\mathsf{C}\)，不依赖攻击分布。
++- **RLTT 校准**：把鲁棒损失归一化到 \([a,b]\)（\(\tilde R=(R-a)/(b-a)\)，\(\tilde\alpha=(\alpha-a)/(b-a)\)），在未见校准数据前选 \(\tilde\alpha^\star=\max_{(\eta,\nu)}\tilde\alpha(\eta,\nu)\)，再对每个候选规则用 Hoeffding–Bentkus p 值检验 \(R(\boldsymbol{\lambda}\mid\eta,\nu)\le\alpha\)，配合固定序列检验（FST）控制 \(\delta\) 水平 FWER，认证后在已认证规则中选平均轮数最少者。这样把“对攻击分布的风险控制”化归为“干净分布上的校准 + 更低的标称风险水平”。
++- **KL 特例**：当 \(f\) 为 KL 散度时，\(\tilde\alpha^\star=t\) 是标量方程 \(\mathrm{kl}(\alpha\|t)=\rho\) 的解（\(t<\alpha\)，\(\mathrm{kl}\) 为 Bernoulli KL）；\(\rho=0\) 时 \(t=\alpha\)，退化为标准 Learn-then-Test（LTT）。一般 \(f\)-散度通过凸对偶二分/凸优化求 \(\tilde\alpha^\star\)。
++- **认证 vs 成本**：更大设计半径 \(\rho\) 会让标称目标更严、认证规则更少或更慢；RLTT 的保证是条件于“半径覆盖真实攻击预算”的分布内最坏风险，不是对任意新内容或自适应查询的保证。
++
++## 二、主结果（PDF §4）
++
++- **实验设置**：三任务、单次校准 \(m=1\)、KL 攻击、固定序列检验、\(\delta=0.1\)。GSM8K（Qwen2.5-Math-7B prover/同 LLM verifier；400 校准/100 测试；\(\alpha=0.15,\rho=0.02,|\Lambda|=69\)）；SST-2（Qwen2.5-1.5B 双向；500/100；\(\alpha=0.22,\rho=0.012,|\Lambda|=125\)）；ProofWriter（Qwen2.5-32B prover、符号 verifier；1,000 校准[300 排序+700 测试]/1,000 测试；\(\alpha=0.275,\rho=0.02\)；2,000 条有限总体可精确核验）。
++- **基线 LTT 在很小 KL 预算下就失守**：GSM8K 在匹配 \(\rho=\rho^\star=0.02\) 时 LTT 的 outage rate 为 **0.385**（目标 \(\delta=0.1\)），并在每个 \(\rho^\star\ge0.01\) 的格点上超 \(\delta\)，到 \(\rho^\star=0.1\) 升至 **0.89**；SST-2 在匹配 0.012 时 LTT **0.147**（目标 0.1），每个测试的 \(\rho^\star\ge0.05\) 超 \(\delta\)；ProofWriter 在匹配 0.02 时 LTT **0.452**，每个 \(\rho^\star\ge0.015\) 超 \(\delta\)。
++- **RLTT 在半径覆盖攻击时守住 \(\delta\)**：GSM8K 匹配 0.02 时 RLTT outage rate **0**，所有 \(\rho\ge\rho^\star\) 且有认证规则的格点均 \(\le0.1\)；只有设计半径明显偏小时失败（\(\rho=0.005\) 且 \(\rho^\star\ge0.03\)，或 \(\rho=0.002\) 且 \(\rho^\star\ge0.02\)），但 \(\rho=0.1\) 时认证不出任何规则。SST-2 匹配 0.012 时 RLTT **0.065**；所有 \(\rho\ge\rho^\star\) 均低于 0.1，且网格上每个半径都仍有可认证规则（最强大攻击除外）。ProofWriter 匹配 0.02 时 RLTT **0.001**，所有 \(\rho\ge\rho^\star\) 均低于 0.1；有限总体精确核验下所有 \(\rho\ge\rho^\star\) 格点 outage rate 为 **0**，而 LTT 从 \(\rho^\star=0.02\) 起仍超 \(\delta\)。
++- **保证的代价是保守与认证率下降**：ProofWriter 匹配 0.02 时 LTT 每次抽样都认证出规则，RLTT 仅 **73%** 的抽样认证出规则；认证率随设计半径从 \(\rho=0.01\) 的 **98%** 降到 \(\rho=0.04\) 的 **12%**。RLTT 在 \(\rho\ge\rho^\star\) 之外的部分攻击也偶然达标，但设计半径明显低估攻击预算时会失效。
++- **边界与作者自述局限**：最优水平对整个 \(f\)-散度球一致成立，因此会丢掉对特定攻击其实安全的规则（保守）；\(\rho\) 必须预先选，选小会失效；攻击模型只重加权固定 bundle 集合，不能覆盖新内容注入或自适应查询；三任务规模有限、未做生产部署；保证是单规则/条件认证口径，不等于无条件全流程认证。
++
++## 三、判据与工作流（可复用）
++
++1. **先写清内容通道与攻击模型**：列出外部内容进入 prover 的路径、可被影响的 bundle 集合、攻击能否新建内容/自适应查询；选 \(f\)（常用 KL）与最大预算 \(\rho\)。若攻击可创建新内容或改变验证器查询路径，RLTT 的球内假设不成立，需更丰富威胁模型。
++2. **把“目标风险 \(\alpha\)”换算成“干净校准水平 \(t\)”**：KL 场景先解 \(\mathrm{kl}(\alpha\|t)=\rho\) 得 \(t\)（如 \(\alpha=0.15,\rho=0.02\) 时 \(t<0.15\)）；在干净校准数据上以 \(t\) 为标称水平跑 LTT/FST（而非直接在 \(\alpha\) 上认证），再对候选验证器/停止规则做固定序列检验，控制整体 \(\delta\)。
++3. **校准集必须干净、测试集必须在攻击下**：不要把投毒样本混入校准；分别报 outage rate（条件于至少认证一条规则）、认证率/成本与平均轮数；不能只报干净验证准确率或单次准确率。
++4. **预先选半径并做敏感性网格**：用 \(\rho\) 扫描和 \(\rho^\star\) 真值网格核对“\(\rho\ge\rho^\star\) 时是否守住 \(\delta\)”；同时看认证率与轮数代价。若规则认证不出来，正确动作是报告“无认证规则”或扩充候选规则/降低部署覆盖，而不是改 \(\alpha\)、调 \(\rho\) 或看测试集。
++5. **报告口径**：任务/模型/验证器类型、bundle 分布、样本量、\(\alpha,\delta,\rho,|\Lambda|\) 与停止规则族、是否单次校准、攻击预算范围、认证率与 outage rate 的条件定义；不要把条件 outage rate 混成无条件错误率，也不要把 \(\rho\) 当已知常数。
++
++## 四、边界与反模式
++
++- 反模式：把干净数据上 LTT 的标称风险保证直接搬到被投毒的内容通道；在校准/测试集上调 \(\rho\) 或挑 \(\tilde\alpha^\star\)；把攻击预算 \(\rho\) 当成已知真实值；只报 RLTT 更保守/认证规则更少而不报认证率与成本；用干净准确率替代攻击下错误率；把“半径覆盖时有效”写成“任意攻击有效”；把验证器多轮询问当成内容可信。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1668_sources/`）：
++  - VI_abs（41,252 B，`31978905846b`）https://arxiv.org/abs/2612.40035v1 ；VI_html（679,596 B，`bc38aa782d0b`）https://arxiv.org/html/2612.40035v1 ；VI_pdf（614,105 B，`0923422c6dec`）https://arxiv.org/pdf/2612.40035v1 。作者：Tom Kuipers, Amirmohammad Farzaneh, Osvaldo Simeone（Northeastern University London INSI）；2026-12-23 提交（cs.CR）。
++  - 未发现官方仓（精确标题 GitHub Search 200/0；宽泛同类检索 200）。邻近仓（页面+README 均 200）：`scikit-learn-contrib/MAPIE`（共形预测/风险控制工具库，README 在 master）；`aangelopoulos/conformal-risk`（Conformal Risk Control 官方实现，最接近 LTT/风险控制基础）；`catamite-0/EigenTruth`（校准观测与验证器/控制轨迹研究预览）；`ik123a/trueplumb`（guardrail 的对抗语料一致性与假阳率测试台，非共形校准）。
++- 判重：`2612.40035` / `Robust Learn-then-Test` / `RLTT` / `robustified loss` / `content poisoning` / `f-divergence ball` 全库 0 命中；提升层：工作流 + 可复用 Skill + 验证器校准工具；触发词：RLTT、Robust Learn-then-Test、content poisoning、f-divergence ball、KL uncertainty set、verification error、interactive verification、outage rate、Learn-then-Test、fixed-sequence testing、design radius、distribution shift。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1668_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215\344\270\216RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255.md" "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1668_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215\344\270\216RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255.md"
+new file mode 100644
+index 0000000..af99022
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1668_\344\270\211\350\275\256\345\256\236\346\213\211_EI_VI_RI_PCRR\345\233\236\345\275\222\345\233\236\351\200\200\345\217\214\344\271\211\345\212\241\346\201\242\345\244\215\344\270\216RLTT\351\262\201\346\243\222\346\240\241\345\207\206\344\270\216\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255.md"
+@@ -0,0 +1,120 @@
++# 2026-12-28 学习轮 r1668｜EI / VI / RI 三轮实拉：PCRR 双义务恢复、RLTT 鲁棒校准、多级持续故障诊断
++
++## 轮转与判重
++
++- 写前 HEAD `6ea1ceaf57eded68abcca37058f8fdc486e65995`（r1667，PDI/TI/DI）；`git fetch origin main` 后 `git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 39 / behind 8）分叉失败，未 reset/merge。
++- 13 模块固定序列：TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；r1667 已用 PDI/TI/DI，本轮顺延 **EI / VI / RI**。
++- 写前全库 `*.md` 7,857 个（`r1668_sources/dedup_before.txt`）；双键全库 grep 0 命中：
++  - EI：`2612.41320` / `Patch-Conditioned Regression Recovery` / `Repair-the-Repair` / `PCRR` / `Recovery@1` / `Target-Fix Preservation` / `Regression-Repair Rate` / `partial-success states`
++  - VI：`2612.40035` / `Robust Learn-then-Test` / `RLTT` / `robustified loss` / `content poisoning` / `f-divergence ball`
++  - RI：`2612.36100` / `Multi-Level Fault Diagnosis` / `persistent fault diagnosis` / `reference and audit` / `off-scope alerts` / `fault-level accuracy` / `duplicate-signal controls` / `regularized horseshoe`
++- 扫最近 3 天：豆包 2026-12-26=29、12-27=32、12-28=5（r1663–r1667），workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”。候选 `2612.38007`（Where Does the Error Live）只在 r1665 GitHub 失败搜索记录中出现，未落地；本轮保留其证据但选 2612.36100 落 RI。
++- 备选未采用（仅摘要筛选，均未写入）：EI `2612.40783` Obs2Act、`2612.38027` RushHour；VI `2612.33596` test-execution feedback、`2612.40515` From Flags to Fixes；RI `2612.38007`、`2612.37361` StateBundle、`2612.40654` Regression Scout。
++
++## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12 位）
++
++- 全量 97 条请求日志：`r1668_sources/http_log_all.tsv`，其中 **92 条 HTTP 200**（arXiv 搜索 22、选定/备选论文端点 17、GitHub Search 26、GitHub 仓页/README 24、工件/API 3）；5 条失败（RI HTML 404、匿名仓根 401、`manikng` README main/master 404、MAPIE main README 404 改 master 200）。下表为选定论文、工件与 GitHub 邻近仓 200 证据（另含 RI HTML 404 记录）：
++
++| 组 | 键 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---:|---:|---|
++| paper | 2612.41320v1_abs | https://arxiv.org/abs/2612.41320v1 | 200 | 42422 | `dd103ea0e30c` |
++| paper | 2612.41320v1_html | https://arxiv.org/html/2612.41320v1 | 200 | 257976 | `0ff3bcfce076` |
++| paper | 2612.41320v1_pdf | https://arxiv.org/pdf/2612.41320v1 | 200 | 5484791 | `cd1dd42ff0ef` |
++| paper | 2612.40035v1_abs | https://arxiv.org/abs/2612.40035v1 | 200 | 41252 | `31978905846b` |
++| paper | 2612.40035v1_html | https://arxiv.org/html/2612.40035v1 | 200 | 679596 | `bc38aa782d0b` |
++| paper | 2612.40035v1_pdf | https://arxiv.org/pdf/2612.40035v1 | 200 | 614105 | `0923422c6dec` |
++| paper | 2612.36100v1_abs | https://arxiv.org/abs/2612.36100v1 | 200 | 40678 | `87100f546f27` |
++| paper | 2612.36100v1_html | https://arxiv.org/html/2612.36100v1 | ERR | 0 | `` |
++| paper | 2612.36100v1_pdf | https://arxiv.org/pdf/2612.36100v1 | 200 | 1061238 | `088e174e2875` |
++| github_page_or_readme | EI_N1_page | https://github.com/GWeale/review-pushback-bench | 200 | 245739 | `ab6448347e25` |
++| github_page_or_readme | EI_N1_readme | https://raw.githubusercontent.com/GWeale/review-pushback-bench/main/README.md | 200 | 2830 | `174e02f15569` |
++| github_page_or_readme | EI_N2_page | https://github.com/manikng/Agentic-Automated-Program-Repair | 200 | 295127 | `b8a6f320bec1` |
++| github_page_or_readme | EI_N3_page | https://github.com/JohnYCChiang/holon-bench | 200 | 336876 | `fdee0b2e68b7` |
++| github_page_or_readme | EI_N3_readme | https://raw.githubusercontent.com/JohnYCChiang/holon-bench/main/README.md | 200 | 21032 | `60a573348dcb` |
++| github_page_or_readme | VI_N1_page | https://github.com/scikit-learn-contrib/MAPIE | 200 | 323397 | `ee8fd5257c7f` |
++| github_page_or_readme | VI_N1_readme | https://raw.githubusercontent.com/scikit-learn-contrib/MAPIE/master/README.md | 200 | 10288 | `7d4da8dd6342` |
++| github_page_or_readme | VI_N2_page | https://github.com/aangelopoulos/conformal-risk | 200 | 236129 | `6b6988e0ae6b` |
++| github_page_or_readme | VI_N2_readme | https://raw.githubusercontent.com/aangelopoulos/conformal-risk/main/README.md | 200 | 3127 | `3590653ce9fb` |
++| github_page_or_readme | VI_N3_page | https://github.com/catamite-0/EigenTruth | 200 | 262841 | `fe70a70fe7ae` |
++| github_page_or_readme | VI_N3_readme | https://raw.githubusercontent.com/catamite-0/EigenTruth/main/README.md | 200 | 2959 | `7badea39dc96` |
++| github_page_or_readme | VI_N4_page | https://github.com/ik123a/trueplumb | 200 | 345246 | `2caeed427365` |
++| github_page_or_readme | VI_N4_readme | https://raw.githubusercontent.com/ik123a/trueplumb/main/README.md | 200 | 12747 | `38885ce35e54` |
++| github_page_or_readme | RI_N1_page | https://github.com/ag2ai/Agents_Failure_Attribution | 200 | 258786 | `d5b91ad62782` |
++| github_page_or_readme | RI_N1_readme | https://raw.githubusercontent.com/ag2ai/Agents_Failure_Attribution/main/README.md | 200 | 6135 | `d5506bd329ac` |
++| github_page_or_readme | RI_N2_page | https://github.com/TraceElephant/TraceElephant | 200 | 249292 | `c33a8962bfd1` |
++| github_page_or_readme | RI_N2_readme | https://raw.githubusercontent.com/TraceElephant/TraceElephant/main/README.md | 200 | 6275 | `492bd4c31f38` |
++| github_page_or_readme | RI_N3_page | https://github.com/mala-lab/VerifyMAS | 200 | 234499 | `7ac41a1e2f8d` |
++| github_page_or_readme | RI_N3_readme | https://raw.githubusercontent.com/mala-lab/VerifyMAS/main/README.md | 200 | 3762 | `2eafa3482068` |
++| github_page_or_readme | RI_N4_page | https://github.com/evalvitals/evalrx | 200 | 287304 | `adde9e01fc93` |
++| github_page_or_readme | RI_N4_readme | https://raw.githubusercontent.com/evalvitals/evalrx/main/README.md | 200 | 5381 | `0d92366e6520` |
++| github_page_or_readme | RI_N5_page | https://github.com/taiyu-zhu/FABLoc | 200 | 241131 | `6b9c0301b498` |
++| github_page_or_readme | RI_N5_readme | https://raw.githubusercontent.com/taiyu-zhu/FABLoc/main/README.md | 200 | 3048 | `d55c03fcc86d` |
++| github_page_or_readme | EI_ARTIFACT | https://huggingface.co/datasets/DataRepo/pcrr-artifact | 200 | 106897 | `995357a8d78e` |
++| artifact | HF_API | https://huggingface.co/api/datasets/DataRepo/pcrr-artifact | 200 | 13343 | `4efb8c654df5` |
++| arxiv_api | selected_meta | https://export.arxiv.org/api/query?id_list=2612.41320v1%2C2612.40035v1%2C2612.36100v1&max_results=5 | 200 | 7618 | `268835ca9bb3` |
++| artifact | RI_README | https://anonymous.4open.science/r/llm-mas-fault-diagnosis-D9E2/README.md | 200 | 4739 | `2235f954def8` |
++| artifact | RI_ARTIFACT | https://anonymous.4open.science/r/llm-mas-fault-diagnosis-D9E2 | ERR | 0 | `` |
++
++- arXiv 搜索：22 条查询均 200（`queries.tsv` 10 + `queries2.tsv` 12；关键词含 execution failure / agent repair / workflow / verification / fact-checking / incident / root cause / failure attribution / postmortem 等）；原始 XML 保存在 `r1668_sources/`。
++- GitHub Search：26 条查询均 200（`gh_search.tsv` 10 精确、`gh_search2.tsv` 10 宽泛、`gh_search3.tsv` 6 补搜；后者包括 `learn then test` / `conformal risk control` / `multi-agent fault diagnosis` 等）；精确标题搜索均 0 官方仓，邻邻近同类见上表。
++
++## 二、深挖来源与主结果
++
++### EI｜PCRR：Patch-Conditioned Regression Recovery from Partial Success in Coding Agents
++
++- 一手：arXiv `2612.41320v1`（Lang Hong Nguyet Anh, Ho Viet Duc Luong；AAMAS 2027 Findings；2026-12-24；cs.SE；abs/html/pdf 均 200）。
++- 问题与基准：67 个行为验证的 PCRR 状态，覆盖 43 个 SWE-bench issue；候选来自真实 Agent 产物/公开提交/轨迹，经行为等价类去重后入选；14 个 issue 含多个状态（38 状态、42 同 issue 对）。每状态冻结补丁/快照与 canonical F2P/P2P 测试，一次恢复生成、temperature 0、无中间测试反馈；Generic vs Effect-Aware 只说清两义务。
++- 结果：六设置 Recovery@1 11.9–23.9%（Qwen Generic 最高 23.9%）；可评估率 Qwen Generic 67.2%、Gemini 50.7%/59.7%、MiniMax 44.8–56.7% 远高于完整恢复率；Generic TFP/RRR=61.2/26.9、43.3/14.9、34.3/17.9；TargetOnly/RegressionOnly=37.3/3.0、31.3/3.0、22.4/6.0；Effect-Aware 的 RRR 全升，但 Qwen TFP −9.0/Recovery@1 −1.5（p=1.0）、Gemini +11.9 TFP/+7.5 RRR/+9.0 Recovery@1（p=.03125, CI +1.5~+17.6）、MiniMax Recovery@1 持平（4 vs 4）。同 issue 跨状态分歧 Gemini 10/14、MiniMax 13/14 与 10/14，valid-only 仍有行为分歧。
++- 工件：Hugging Face `DataRepo/pcrr-artifact` 页面 200 + API 200，文件列表含 `data/patches/*.diff`、`configs/recovery_*.yaml`、`SHA256SUMS`、provenance 等；页面提示 dataset viewer 不可用，未下载全量工件复核实验。
++
++### VI｜Robust Calibration of Interactive Verification Systems for LLM Agents
++
++- 一手：arXiv `2612.40035v1`（Tom Kuipers, Amirmohammad Farzaneh, Osvaldo Simeone；Northeastern University London；2026-12-23；cs.CR；abs/html/pdf 均 200）。
++- 机制：内容通道投毒建模为 \(D_f(A\|C)\le\rho\) 内的 bundle 重加权；凸对偶把最坏验证风险化为干净期望的鲁棒损失 `R(λ|η,ν)=ν+ηρ+ηE_C[f*((ℓ̂−ν)/η)]`；RLTT 先选归一化最优水平 `α̃*`，再用 Hoeffding–Bentkus p 值 + 固定序列检验；KL 特例是 `kl(α||t)=ρ` 的 t 低于 α。
++- 结果：GSM8K 匹配 ρ=ρ*=.02：LTT outage .385、到 ρ*=.1 升至 .89，RLTT 0；SST-2 匹配 .012：LTT .147 vs RLTT .065；ProofWriter 匹配 .02：LTT .452 vs RLTT .001，RLTT 所有 ρ≥ρ* 精确核验 0，但认证率随 ρ=.01→.04 从 98% 降到 12%（匹配时 73% vs LTT 100%）；ρ 低于真实攻击预算会失守。
++- 未发现官方仓（精确搜索 0）；邻近仓 `MAPIE`、`conformal-risk`、`EigenTruth`、`trueplumb` 均页面+README 200。
++
++### RI｜Multi-Level Fault Diagnosis for LLM-based Multi-Agent Systems
++
++- 一手：arXiv `2612.36100v1`（Wenbo Wu, Xiaotao Shan, Yizhou Ma, George Konstantinidis；AAMAS 2027；2026-12-22；cs.MA；abs/pdf 200，HTML 404）。
++- 机制：参考期 vs 审计期多次执行联合贝叶斯；参考效应 θ/γ/ω 与审计变化 Δθ/Δγ/Δω 分离，五路证据=团队结果、成员首个合格答案、执行 conformance（步数模式+上下文检查）、policy filtering、transport rejection；分组 regularized horseshoe 稀疏先验；层分数 s_z=max_h 后验概率 q_h^z，阈值 π_min 以下 U；三条 safeguard 防同一退化重复归因到 compatibility。
++- 结果：22 LiveCodeBench + 11 MATH + 11 Omni-MATH、6 agents、10 teams（平衡 2-(6,3,2)）、6 protocols、60 协作配置 + 6 solo、每配置 3 次；五故障 a-cap/p-filter/p-step/x-record/x-no-record + fault-free。113/113 暴露配置诊断全对（代码 55/数学 58），macro 1.000 vs EMD .733/.653、EWJ .180/.287、TJ .147/.432；5/487（1.0%）off-scope、0/120 fault-free；a-cap ours 30/30 vs EMD 20/30、8/30；x-no-record ours 5/5 vs EMD 0/5；去 delivery 全 13 个 p-filter 错层、去 conformance 全 20 个 p-step abstain；合并 shrinkage off-scope 5→25、关 policy gate 0→25/5→27；12 次重拟合约 22 次/配置仍 113/113+0 off-scope+0 fault-free。
++- 代码链接 `https://anonymous.4open.science/r/llm-mas-fault-diagnosis-D9E2` 根地址 401（README 路径 200 但仅匿名仓壳页），未独立核验代码；只以 PDF 论文为证据。
++
++## 三、本轮独点（3 个）
++
++1. **EI｜PCRR：回归回退后的双义务恢复**
++   - 一手来源：https://arxiv.org/abs/2612.41320v1 （HTML/PDF 同上表）
++   - 独点：编码 Agent 部分成功状态是行为签名 (1,0)，恢复须同时 TFP+RRR；67 个真实候选状态/43 issue，Recovery@1 仅 11.9–23.9%，可评估率 44.8–67.2% 却远不能双修；同一 issue 不同候选状态翻转结果（10–13/14 issue）；显式双义务只改变失败分配，Gemini 真提升 +9.0pp 而 Qwen/MiniMax 不净升。
++   - 可用判据：目标测试过但 pass-to-pass 回归即记 PCRR 状态并冻结快照；报 Recovery@1/TFP/RRR/Validity+五类分布；Effect-Aware 配对比较（issue 聚类 bootstrap+McNemar）；同 issue 多状态分别跑；不把 67 curated states 当发生率。
++   - 提升层：工作流 / 可复用 Skill / 评测工具；触发词：PCRR、Repair-the-Repair、partial success、regression recovery、target-fix preservation、regression-repair rate、Recovery@1、pass-to-pass、SWE-bench。
++2. **VI｜RLTT：内容通道可投毒时交互验证器的鲁棒校准**
++   - 一手来源：https://arxiv.org/abs/2612.40035v1 （HTML/PDF 同上表）
++   - 独点：攻击只在 f-散度球内重加权固定 bundle，RLTT 用凸对偶鲁棒损失在干净校准数据上校准；KL 特例解 `kl(α||t)=ρ` 得 t<α；匹配预算下 LTT outage 0.385/0.147/0.452，RLTT 0/.065/.001，且 ρ≥ρ* 时达标；代价是认证率下降/保守，ρ 低估会失守。
++   - 可用判据：先写内容通道/bundle/攻击模型与 ρ→解 kl(α||t)=ρ 得 t→干净校准集以 t 跑 LTT/FST 控制 δ→攻击下分开报条件 outage rate、认证率、轮数/成本、ρ×ρ* 网格→无规则认证就报无，不改 α/ρ 看测试。
++   - 提升层：工作流 / 可复用 Skill / 验证器校准工具；触发词：RLTT、Robust Learn-then-Test、content poisoning、f-divergence ball、KL uncertainty set、verification error、interactive verification、outage rate、Learn-then-Test、fixed-sequence testing、design radius。
++3. **RI｜多级持续故障诊断：参考-审计对比，分开旧弱与新坏**
++   - 一手来源：https://arxiv.org/abs/2612.36100v1 （PDF 同上表）
++   - 独点：用参考期 vs 审计期多次执行联合贝叶斯区分参考效应与后续持续退化；五路证据 + A/P/X/U + 三条防重复归因 safeguard；113/113 暴露诊断全对、5/487 off-scope、0/120 fault-free；a-cap/x-no-record 远超 EMD；消融证实 delivery/conformance/分组收缩/policy gate 各自阻断错层或误报。
++   - 可用判据：同任务/团队/协议/重复次数建 reference→采四类证据（conformance 非正确、policy/transport 分开、缺失不补成功）→先验分组收缩+联合估计→先 eligibility/排除已退化成员再算 compatibility→低于 π_min 输出 U→报 C/W/U、off-scope 分子分母、fault-free、EMD/LLM 同证据对照、先验/阈值/缺失敏感性。
++   - 提升层：工作流 / 可复用 Skill / 诊断工具；触发词：multi-level fault diagnosis、persistent fault diagnosis、reference vs audit、agent-level fault、protocol-level fault、compatibility fault、fault-level accuracy、off-scope alert、policy filtering、transport rejection、execution conformance、abstain。
++
++## 四、落盘清单
++
++- 新 refs：`engineering/ei-reliability/references/r1668A_PCRR回归回退双义务恢复.md`（37 行）、`engineering/vi-fact-verification/references/r1668B_RLTT鲁棒校准与内容投毒.md`（36 行）、`meta/ri-retrospective/references/r1668C_多级持续故障诊断参考审计对比.md`（37 行）。
++- SKILL.md（均保持 500 行上限，正文追加 r1668 节 5 行并删除 5 个 `## ` 后空行，不删内容）：
++  - `engineering/ei-reliability` 4.2.0 → **4.3.0**（500 行）
++  - `engineering/vi-fact-verification` 1.93.0 → **1.94.0**（500 行）
++  - `meta/ri-retrospective` 2.76.0 → **2.77.0**（500 行）
++- KB 路由行：三个 `references/knowledge-base.md` 各追加 r1668A/B/C。
++- 模块记忆：`module-memory/EI/MEMORY.md`、`VI/MEMORY.md`、`RI/MEMORY.md` 各追加 3 条（机制/数据/判据）。
++- 根表同步：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 的版本表均更新为 4.3.0 / 1.94.0 / 2.77.0。
++- 变更记录：`_toc/变更记录/2026-12_p5.md` 追加 r1668 小节。
++
++## 五、收尾机检（提交前）
++
++- `python3 _tools/skill_gap_audit.py`：**通过（exit 0）** — 126 个 SKILL.md，硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步全部通过。
++- `python3 _tools/module_classify.py --check`：**通过（exit 0）** — 十三模块分类一致 126/126。
++- `python3 _tools/verify_skill_index.py`：**通过（exit 0）** — 磁盘 126，§3 / §4 / 附录 C 各 126；missing=0、phantom=0、版本不符=0，三表差异=0，根目录平铺=0，description 缺失=0，旧路径违规=0。
++- `python3 _tools/two_layer_audit.py --staged`：**通过（exit 0）** — 增量扫描 7,221 个 md，已拆自洽 3，HARD 0 / WARN 0。
++- `git diff --cached --check`：**通过（exit 0）** — 17 个暂存文件无空白错误。
+diff --git a/meta/ri-retrospective/SKILL.md b/meta/ri-retrospective/SKILL.md
+index 3ad5fb9..49e47dc 100644
+--- a/meta/ri-retrospective/SKILL.md
++++ b/meta/ri-retrospective/SKILL.md
+@@ -3,7 +3,7 @@ name: ri-retrospective
+ description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
+ module: RI
+ modules: RI,EI
+-version: 2.76.0
++version: 2.77.0
+ ---
+ 
+ # RI · 经验复盘与持续改进（Reflection Intelligence）
+@@ -71,15 +71,12 @@ version: 2.76.0
+ ### 5.5 与本章关系
+ 上轮纪律 + 本节仪式方法 = 完整复盘；复用 §三 模板时按 5.1 骨架填、5.3 五问挖、5.4 闭环。
+ ## 六、与 OS 协作
+-
+ - 复盘产出 → **MI** 沉淀为"已验证经验"；可复用规则进长期记忆。
+ - 改进项（经验证）→ **AI** 调优 EI Guard / 提示词 / 工具顺序。
+ - 反复失败模式 → 回 **TI/DI** 重审方案。
+ ## 七、复盘准入与行动项存活率（2026-11-08 r706C 实拉）（全文见 `references/down_RI_r706C_复盘准入与行动项.md`，零丢失）
+-
+ 本节全文已下沉至 `references/down_RI_r706C_复盘准入与行动项.md`，摘要：保留主题标题与关键判据，详情查存档文件。
+ ## 八、复盘有效性用复发率验收 + 反事实语言门 + 替换测试（2026-11-08 r717C 实拉）
+-
+ > 与 §七 分工：§7.1 准入触发器、§7.3/7.4 管**单条行动项**的动词与四种死法、§7.6 关闭三态；本节管**组织级有没有真的学到**（验收指标与季度仪式）、**复盘文档怎么写才不污染归因**（语言门 / 局域理性 / 主持中立），以及**无责与问责的可操作分界**。
+ 
+ ### 8.1 ★验收指标是复发率，不是文档数或行动项完成率
+@@ -102,7 +99,6 @@ version: 2.76.0
+ - ⇒ 与 §7.5「无责 ≠ 无人负责」互补：那条是原则声明，本条给**判定测试**。落地：复盘模板 + 禁用词 lint + 当事者视角时间线 + 局域理性栏 + 场外主持人；是否转问责由替换测试裁定，不靠主持人直觉。
+ - 判非：§7.2 三分、§7.3 动词门、§7.4 四死法、§7.6 三类关闭态均不重复；全库 `替换测试` / `局域理性` / `local rationality` / `facilitator` / `repeat incident` / `near miss` 词边界 0 命中；`复发率` 仅 `wb-debug-loop` KB「按症状分诊导致复发率统计不出来」（不同命题）。
+ ## 九、来源（2026-11-07 首拉 / 2026-11-08 r706C、r717C 增补）
+-
+ - github.com/poloplay0114/hard-won-claude-skills（verification-discipline / handoff-protocol / engineering-economy / spec-citation / cache-discipline / ui-station-delivery，MIT，2026-08）
+ - 互补：本仓 `engineering/wb-debug-loop`（调试复盘）、`agent/agent-guild`（learnings 台账）
+ 
+@@ -134,7 +130,6 @@ version: 2.76.0
+ - 判非：r706C 的 SRE/incident.io 七源（准入触发器 / 三分 / 动词门 / 四死法 / 三态关闭 / soak time）不重复；本节只补「组织级有效性度量 + 语言门 + 替换测试」三维。豆包自留地 WB 0 落地。
+ 
+ ## 十、控制结构视角的复盘：CAST 把「事件链」换成「约束为何没被执行」（2026-11-11 r734B 实拉，五独立域交叉）
+-
+ > 与 §七（准入触发器／贡献三分／动词门／四死法／三态关闭）、§八（复发率验收／反事实语言门／替换测试）分工：那两节是**流程与语言层**；本节是**因果模型层**——用什么结构解释事故，决定复盘能问出哪些问题。CAST/STAMP 在 §七「拒绝单一根因」之上给出可操作的结构载体。
+ - **r734B-1 ★复盘单位是控制结构，不是失效事件；安全是控制问题不是可靠性问题**：ScienceDirect《Learning from non-failure of Onagawa nuclear power station》(2020-12) 逐字 "STAMP consists of three principles: **safety constraints, hierarchical safety control structures, and process models**"；"accidents are viewed as **violations of system safety constraints and inadequate or ineffective control in enforcing safety constraints**"；"**There is no single root cause for accidents, and safety becomes a control problem where the goal of control is to enforce safety constraints**"；MIT Munekata 论文逐字 "STAMP **models safety as a control problem rather than the traditional view of safety as a reliability problem**"、"STAMP asks **why certain safety constraints were not enforced in the system**"、"It is much easier to blame the operators than to look at the confounding factors that may lead to human behaviors"。判据：① 复盘问题从「哪个组件／谁失效」改成「哪条约束、由谁负责执行、为何没执行」；② 停在找到 failure event 就写行动项，等于把症状当原因；③ 与 §7.2「贡献／缓解／风险三分」互补——三分是分类词汇，控制结构是因果骨架，两者要同时用。
+ - **r734B-2 ★CAST 九步里第 6 步是核心，且必须逐层上溯；它是分析方法不是调查技术**：MIT smadnick《Cyber Safety》(2014-07) 表 2.3 逐字 "Moving up the levels of the hierarchical safety control structure, establish how and why each successive higher level control **allowed or contributed to** the inadequate control at the current level"；引用 Leveson 原文 "**fully understanding the behavior at any level of the sociotechnical safety control structure requires understanding how and why the control at the next higher level allowed or contributed to the inadequate control at the current level**"，并明写 "This step is the core of CAST analysis ... **This is in contrast to Chain of Events Model where the focus is on a failure event and analysis stops once a failure event is identified**"；MIT dspace 118131 逐字给出第 6 步的二选一归因 "either the responsibility for enforcing it **was never assigned** to a component ... or a component ... **did not exercise adequate control**"，以及人的决策须按四类解释（当时可得信息／缺失信息、behavior-shaping mechanisms、value structures、process models 缺陷及其成因）；同篇 "**CAST is not designed to be a linear process**"（MIT smadnick 亦写 "these steps can be carried out in **any order**"）；Munekata 原文 "CAST is an **analysis method, not an investigation technique** ... used to help identify what questions should be asked and what system design recommendations can be implemented"。判据：① 复盘模板须列出控制结构各层的角色／职责／控制动作／反馈通道，缺反馈通道就没法解释「为何上层没发现」；② 行动项若只落在物理层（修那个坏部件），等于跳过了第 6 步；③ 九步可按任意顺序迭代，做成线性 checklist 会丢掉「上层允许」这个主要结论；④ 与 §8.2「反事实语言门」互补：语言门管措辞（防后见之明），第 6 步管归因方向（防停在人）。
+@@ -498,3 +493,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ - 独点2：WebArena-verified 相对最强在线基线 SkillAny，GPT-4.1 平均 +5.6pp、Qwen3.5-9B 平均 +4.9pp（最高 +10.3pp）；AppWorld Test-Challenge 任务/场景完成 +12.0/+7.9pp；归因策略比 Binary Search 平均 +3.7/+1.4pp，All-at-once 看全轨迹反而更差；消融去动作失败经验跌幅更大（Shopping 50.3→46.0 vs 48.1；Reddit 57.5→50.9 vs 54.7）。
+ - 独点3：判据＝先写最终失败状态与验收缺口→从最后一步逆向逐步记观测/动作/候选归因/更新 failure state→停最早决定性错误→按三类修复→在 held-out 任务验证；成功与失败经验两条管线都保留；无 step-level ground truth，归因只能以下游成功率间接评；官方仓代码待发布、安全隐私未覆盖；与 r1655A（搜索找根因）、r1660C（教训准入）分工。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.12383v1 ；https://arxiv.org/html/2612.12383v1 ；https://arxiv.org/pdf/2612.12383v1 ；https://github.com/plusnli/Forth-and-Back ｜ 判重双键 `Forth-and-Back` / `2612.12383` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：Forth-and-Back、back-propagated failure attribution、backward stepwise tracing、experiential learning、self-evolving agent、skill induction、defective skill、skill misuse、primitive action misuse、失败归因、技能修复。
++## r1668C · 多级持续故障诊断：参考-审计对比，区分“本来就弱”与“后来变坏”（RI · 2026-12-28 实拉，arXiv+GitHub同类；全文 `references/r1668C_多级持续故障诊断参考审计对比.md`）
++- 独点1：LLM 多 Agent 持续退化不能靠“谁声誉低”或“单条失败轨迹”定位；用参考期 vs 审计期多次执行联合贝叶斯比较，分离参考效应（θ/γ/ω）与审计变化（Δθ/Δγ/Δω），五路证据=团队结果+成员首个合格答案+执行一致性+policy filtering+transport rejection；输出 A/P/X 或 U，分组 regularized horseshoe 稀疏先验+零和约束，三条 safeguard 防过滤/Agent 退化重复算成 compatibility。
++- 独点2：44 题（22 LiveCodeBench+11 MATH+11 Omni-MATH）、6 agents、10 teams、6 protocols、60 协作配置+6 solo、5 种受控故障；113/113 暴露配置诊断全对（代码55/数学58），macro 1.000 vs EMD .733/.653、EWJ .180/.287、TJ .147/.432；5/487（1.0%）off-scope、0/120 fault-free；a-cap 30/30 vs EMD 20/30、8/30；x-no-record 5/5 vs EMD 0/5；去 delivery 全 13 p-filter 错层、去 conformance 全 20 p-step abstain；合并 shrinkage off-scope 5→25，关 policy gate 0→25/5→27。
++- 独点3：判据＝固定任务/团队/协议/重复次数建 reference→采四类证据（conformance 只记结构非正确；policy/transport 分开；缺失不补成功）→联合估计并先验分组收缩→先 eligibility/排除已退化成员再算 compatibility→所有层分<π_min 就 U→报 C/W/U、off-scope 分子分母、fault-free、EMD/LLM 同证据对照+先验/阈值/缺失敏感性；边界=受控单故障、似然对 protocol/compat 变化不唯一可辨、先验可影响 off-scope、代码链接实拉 401 未核验。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.36100v1 ；https://arxiv.org/pdf/2612.36100v1 （HTML 404）｜ GitHub 同类：ag2ai/Agents_Failure_Attribution、TraceElephant/TraceElephant、mala-lab/VerifyMAS、evalvitals/evalrx、taiyu-zhu/FABLoc（均单轨迹/在线，非持续参考-审计分层）｜判重双键 `2612.36100`/`Multi-Level Fault Diagnosis` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：multi-level fault diagnosis、persistent fault diagnosis、reference vs audit、agent-level fault、protocol-level fault、compatibility fault、fault-level accuracy、off-scope alert、policy filtering、transport rejection、execution conformance、abstain。
+diff --git a/meta/ri-retrospective/references/knowledge-base.md b/meta/ri-retrospective/references/knowledge-base.md
+index 4055611..ca27666 100644
+--- a/meta/ri-retrospective/references/knowledge-base.md
++++ b/meta/ri-retrospective/references/knowledge-base.md
+@@ -36,3 +36,5 @@
+ ## r1660C · 教训是假设：DCB 门控反事实记忆与 lesson-ablated 对照（正文见 `references/r1660C_教训是假设与门控反事实记忆DCB.md`；零丢失，保留路由不掉链）
+ 
+ ## r1664C · Forth-and-Back：从成功轨迹长技能，失败轨迹逆向逐步归因后再修技能（正文见 `references/r1664C_反传失败归因ForthAndBack.md`；零丢失，保留路由不掉链）
++
++## r1668C · 多级持续故障诊断：参考-审计对比（正文见 `references/r1668C_多级持续故障诊断参考审计对比.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ri-retrospective/references/r1668C_\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255\345\217\202\350\200\203\345\256\241\350\256\241\345\257\271\346\257\224.md" "b/meta/ri-retrospective/references/r1668C_\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255\345\217\202\350\200\203\345\256\241\350\256\241\345\257\271\346\257\224.md"
+new file mode 100644
+index 0000000..de252e3
+--- /dev/null
++++ "b/meta/ri-retrospective/references/r1668C_\345\244\232\347\272\247\346\214\201\347\273\255\346\225\205\351\232\234\350\257\212\346\226\255\345\217\202\350\200\203\345\256\241\350\256\241\345\257\271\346\257\224.md"
+@@ -0,0 +1,38 @@
++# r1668C · 多级持续故障诊断：参考-审计对比，区分“本来就弱”与“后来变坏”（RI · 2026-12-28 实拉）
++
++> 定位：LLM 多 Agent 系统部署后持续退化时的根因分层。用参考执行（reference）与审计执行（audit）对比，把“参考期一直弱”与“审计期新出现的持续退化”分开，在 agent / protocol / compatibility 三层给出 A/P/X 诊断，证据不足时输出 U（abstain）。
++> 相邻分工：`r1655A` 管单条长轨迹的搜索式根因归因；`r1664C` 管失败轨迹逆向逐步归因与修技能；本条管**跨多次执行的持续故障（persistent fault）分层诊断，防把旧弱/协作问题误归责给单个 agent**。
++
++## 一、机制（PDF §3）
++
++- **问题设定**：对每个 team–protocol 配置比较参考期与审计期执行。参考期估计 agent 效应 \(\theta_i\)、协议效应 \(\gamma_c\)、agent–protocol 兼容效应 \(\omega_{i,c}\) 及其不确定性；审计期估计变化 \(\Delta\theta_i,\Delta\gamma_c,\Delta\omega_{i,c}\)。模型同时含全局/任务/协议级变动 \(\Delta\beta,\Delta\delta_x,\rho_c\)，避免把它们误算成组件故障；solo 执行把协议/兼容项固定为 0；参考效应的 agent 与 compatibility 项受零和约束。
++- **五路证据**：①团队最终结果；②成员首个合格答案的验证结果（每个成员每次任务至多一条，后续修订不覆盖）；③执行一致性 conformance（记录步数模式是否符合参考协议，及协议要求的上下文完整度检查）；④policy filtering 交付记录（协议是否过滤成员贡献）；⑤transport rejection 记录（交付时界面是否拒绝消息）。五路观测在给定参数下条件独立，各有似然；参考效应用高斯先验，诊断变化用分组 regularized horseshoe 稀疏先验，按 agent 分组共享收缩强度以限制相互干扰。
++- **证据分数**：对每个层 \(z\in\{A,P,X\}\) 与证据通道 \(h\)，算后验概率 \(q_h^z=\Pr([\text{退化幅度}]_+>\kappa\mid\mathcal{E})\)，只取正向退化并先按成员取负部平均，防止一个 agent 的改善抵消另一个的退化；层分数 \(s_z=\max_h q_h^z\)。取最大层，若 \(s_{z_{\max}}\ge\pi_{\min}\) 则输出 \(z_{\max}\)，否则 U。层分数不必和为 1，也不是“该层为真因”的概率；只有所有层都低于阈值才 abstain。
++- **三条防重复归因 safeguard**：①policy-filtering 证据仅在某成员本次被记录为 filtered、通过过滤率检查、且其个体 agent 证据分数低于阈值时才算数，否则置零（其他协议证据不变）；②若保留下来的 policy-filtering 分数过阈但 transport 分数未过阈，用可审核名单之外的成员的 outcome/conformance compatibility 分数上限重评，限制把过滤造成的表象重复归给 compatibility；③重算 conformance compatibility 分数时排除个体 agent 分数已过阈的成员，再用其上限封顶，防止把 agent 退化重复归给 compatibility。后两条仅当仍有部分成员保留时适用，且不会提高分数或改变 transport 分数。
++- **不混淆“旧弱”与“新坏”**：低参考声誉只说明该 agent 在参考期弱；诊断的是审计期相对参考期的持续变化。用联合拟合而非单独比较审计期成功率，避免选择性偏差和把回归均值/任务难度变化当故障。
++
++## 二、主结果（PDF §4–§5）
++
++- **实验设定**：22 个 LiveCodeBench 代码题 + 11 个 MATH + 11 个 Omni-MATH（按 20%–80% 筛选通过率）；6 个 agent（Qwen3-32B/Llama-3.3-70B，配直接回答/规划/验证指令），10 个三 agent 团队按平衡 2-(6,3,2) 设计，6 种协作协议，共 60 个协作配置 + 6 个 solo，每配置 3 次执行。五个受控持续故障：a-cap 压缩单个 agent 输出预算；p-filter 让 P4 过滤选定成员贡献；p-step 删除 P4 的 critique 步骤；x-record 引入带明确记录的 handoff rejection；x-no-record 引入无记录的 parsing failure。另有 fault-free 条件；未暴露配置或 fault-free 下报 A/P/X 即算 false alert。
++- **准确率**：在全部 **113/113** 个暴露配置上诊断正确（代码 55、数学 58）；macro fault-level accuracy 为 **1.000**，比最强基线 EMD 高 **+26.7pp（代码）/ +34.7pp（数学）**（EMD 0.733/0.653；LLM 裁判 EWJ 0.180/0.287、TJ 0.147/0.432）。a-cap 下本框架 30/30（代码）与 30/30（数学），EMD 仅 20/30 与 8/30；x-no-record 下本框架 5/5 与 5/5，EMD 均 0/5——说明没有显式 transport 记录时仍可结合团队结果、成员答案与执行记录诊断 compatibility 故障。
++- **误报控制**：本框架共 **5 次 off-scope alert（1.0%，5/487）**、**0/120 fault-free alert**；代码域全部配置零误报，数学域唯一 off-scope 来自先验把同一观测变化分给 protocol 的不确定性（P4 的共享 outcome protocol 证据分数 0.703，高于 0.60 阈值；把 protocol-specific 或 outcome-compatibility 先验尺度乘 3 会降到 0.528/0.533，暴露配置诊断不变；作者视为敏感性而非上线修正）。EMD/TJ/EWJ 的 off-scope 与 fault-free 误报均更多。
++- **消融与稳健性**：去掉 delivery 证据会让全部 13 个暴露的 p-filter 配置产生 wrong-level；去掉 conformance 会让全部 20 个暴露 p-step 配置转为 abstain；x-record 去任一来源准确率不变。把 agent 分组收缩合并后，数学 off-scope 从 5 升到 25（代码 0/140→25/140）；关闭 policy-score gate 后，准确率不变但 off-scope 从 0→25（代码）、5→27（数学），a-cap 下每域多出 20 个 off-scope 且全在无退化 agent 的配置上。
++- **压力测试**：12 次重拟合约 22 次/配置仍保持 113/113、0 off-scope、0 fault-free；30 组阈值对全部保持 113/113 与 0 fault-free（仅数学 5 个 off-scope 变化）；10 组先验扰动在被接受拟合中暴露诊断全对，但有些先验会抬高 off-scope/fault-free（全部保留/报告）；随机遮掉一半 delivery records 或减少审计执行次数后，被接受拟合仍保持暴露配置准确率，代码至多 1 个 off-scope，数学 0–5 个。
++- **代码与访问**：论文指向 `https://anonymous.4open.science/r/llm-mas-fault-diagnosis-D9E2`；本次实拉根地址返回 **401（Unauthorized）**、`/README.md` 返回匿名 GitHub 壳页，未能独立核验代码/数据，因此实验细节以论文 PDF 为准。作者：Wenbo Wu, Xiaotao Shan, Yizhou Ma, George Konstantinidis；AAMAS 2027，2026-12-22 提交（cs.MA）。
++
++## 三、判据与工作流（可复用）
++
++1. **复盘持续退化前先建 reference 基线**：同一批任务/配置先跑参考期，再跑审计期；固定团队、协议、任务和重复次数。诊断单位是 team–protocol 配置的持续变化，不是单条失败轨迹——单轨迹归因交给 `r1655A`/`r1664C`。
++2. **四类证据分开采集**：团队最终结果、成员首个合格答案、执行一致性（步数模式 + 上下文检查）、交付记录（policy filtering 与 transport rejection 要分开记）。conformance 只说明执行结构/上下文，不等于推理正确；缺记录按缺失处理，不要默认成功。
++3. **先控制“旧弱”与“重复信号”再下结论**：用联合模型估计参考效应与变化量；用分组收缩/先验避免把噪声当稀疏重大变化；只有确实有合格的被过滤成员时才能报 P（policy）；先排除个体 agent 已退化后再重算 compatibility，防止同一退化被多次计成不同层；所有层分数低于阈值就 abstain（U），不要强行归因。
++4. **上线报告报全**：暴露配置准确率（按域/按故障类型）、wrong-level/abstain、off-scope alert 率（分子/分母）、fault-free alert 率、未暴露配置数、故障类型与强度、对比 EMD/LLM judge 的同证据基线；同时报先验敏感性、阈值敏感性、记录缺失/执行预算变化。层分数不是因果概率，结论是持续退化层级的后验证据，不是单次事件定责。
++5. **边界**：论文的故障是受控单故障，不是自然故障分布；任务经过 20–80% 筛选；似然对 protocol-specific variation、protocol change 与 outcome-based compatibility change 并不唯一可辨，先验分配会改变 off-scope；没有真实生产部署验证；代码链接在本次实拉 401 未核验。
++
++## 四、边界与反模式
++
++- 反模式：把参考期低成功率的 agent 直接判定为当前故障；拿一次失败轨迹给持久退化定责；只看团队最终成功率、忽略成员答案/执行一致性/交付记录；把 agent 退化重复计入 compatibility；用 policy filtering 记录直接报 P 而不检查被过滤成员是否自身已退化；把层分数当因果概率或相加为 1；不报 off-scope/fault-free 误报；把稳定但弱的 agent 与后变坏的 agent 混为一谈。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1668_sources/`）：
++  - RI_abs（40,678 B，`87100f546f27`）https://arxiv.org/abs/2612.36100v1 ；RI_pdf（1,061,238 B，`088e174e2875`）https://arxiv.org/pdf/2612.36100v1 ；RI_html 本次 404（无 HTML 版）。
++  - 论文代码链接 https://anonymous.4open.science/r/llm-mas-fault-diagnosis-D9E2 本次根地址 401，未独立验证；README 路径仅返回壳页。
++  - 邻近仓（页面+README 均 200）：`ag2ai/Agents_Failure_Attribution`（ICML 2025 Spotlight，单轨迹失败归因 benchmark，和本条“持续变化”不同）；`TraceElephant/TraceElephant`（ACL 2026，多 Agent 失败归因 benchmark）；`mala-lab/VerifyMAS`（NeurIPS 2026，假设验证式 failure attribution）；`evalvitals/evalrx`（EvalRX，自动故障调查/RCA）；`taiyu-zhu/FABLoc`（在线审计，forward alarm + backward error localization）。以上均聚焦单轨迹/在线错误定位，未做 reference–audit 的持续故障分层。
++- 判重：`2612.36100` / `Multi-Level Fault Diagnosis` / `persistent fault diagnosis` / `reference and audit` / `off-scope alerts` / `fault-level accuracy` / `duplicate-signal controls` / `regularized horseshoe` 全库 0 命中；提升层：工作流 + 可复用 Skill + 诊断工具；触发词：multi-level fault diagnosis、persistent fault diagnosis、reference vs audit、agent-level fault、protocol-level fault、compatibility fault、fault-level accuracy、off-scope alert、policy filtering、transport rejection、execution conformance、abstain。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index fb83f9b..601e1bc 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -24,7 +24,7 @@
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 4.2.0 · 标签 EI,VI
++- `engineering/ei-reliability` · 4.3.0 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+@@ -44,7 +44,7 @@
+ 
+ ### VI 验证｜事实/正确性/完成度（10 个主模块技能）
+ 
+-- `engineering/vi-fact-verification` · 1.93.0 · 标签 VI,EI
++- `engineering/vi-fact-verification` · 1.94.0 · 标签 VI,EI
+ - `engineering/wb-agent-evaluation` · 1.287.11 · 标签 VI
+ - `engineering/wb-artifact-verification` · 2.607.4 · 标签 VI
+ - `engineering/wb-code-review` · 1.17.8 · 标签 VI,EI
+@@ -58,7 +58,7 @@
+ ### RI 复盘｜经验/根因/改进（3 个主模块技能）
+ 
+ - `engineering/wb-debug-loop` · 1.471.16 · 标签 RI,TI
+-- `meta/ri-retrospective` · 2.76.0 · 标签 RI,EI
++- `meta/ri-retrospective` · 2.77.0 · 标签 RI,EI
+ - `research/citation-fabrication-guard` · 1.1.2 · 标签 RI,KI
+ 
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index 16f918b..5c71aaf 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -204,3 +204,7 @@
+ - ｜2026-12-28｜engineering/ei-reliability v4.2.0（r1664A）｜幂等不是恢复：Agent 工具调用在“外部已改、确认丢失”处中断时，target-side idempotency 只压重复，不等于恢复；受控 runtime=authorization + action ledger（durable reservation/completion）+ target idempotency + reconciliation（查目标侧 oracle）+ evidence sealing（哈希链/MAC）；10 类单主机故障、每平台 7,513 trials（24 构造 case/96 捕获模型响应）｜证据：E1 abs/HTML §III–§IV；落 references/r1664A_幂等不是恢复IdempotencyIsNotRecovery.md §一
+ - ｜2026-12-28｜engineering/ei-reliability v4.2.0（r1664A）｜200 对已知崩溃—重放：B3 重复效果 0/200 vs 每个简单基线 117/200；A1 去 ledger 相关包 170/170 孤儿效果 vs 0/170、恢复 200/300 vs 300/300；A2 关对账 100/100 个 effect 后崩溃 ambiguous（即便无重复）；A3 关封存对 F10 证据变更 0/89 vs B3 89/89；完整 runtime 吞吐约 fail-open 的 1/7，evidence-write 故障每平台 75/100 unresolved｜证据：E1 HTML §V–§VII；落 §二
+ - ｜2026-12-28｜engineering/ei-reliability v4.2.0（r1664A）｜判据=把 duplicate suppression / recovery / ambiguous 分三件事；外部动作前写 durable action id、重试复用、完成后写 completion；崩溃后先查 ledger 再向 target-side oracle 对账，unknown 保持 unresolved；报告 repeated effects/orphaned effects/recovery success/ambiguous/吞吐；边界=单主机、单实现、构造 case、预印本、非分布式/生产保证；反模式=幂等当恢复、无重复当完成、超时盲重试、ambiguous 记成功｜证据：E1 PDF §III–§VIII；落 §三–四；触发词：idempotency、recovery、durable action ledger、reservation、reconciliation、orphaned effect、ambiguous outcome、evidence sealing、agent tool action
++
++- ｜2026-12-28｜engineering/ei-reliability v4.3.0（r1668A）｜PCRR 把编码 Agent 的“修好目标却引入回归”状态记为行为签名 (1,0)，恢复须同时满足目标修复保留（TFP）与回归修复（RRR），二者同成才算 Recovery@1；67 个行为验证状态/43 SWE-bench issue（14 issue 含 38 状态/42 对），冻结补丁快照、单次生成、无中间测试反馈；Generic vs Effect-Aware 显式双义务；Qwen3-Coder/Gemini 3 Flash/MiniMax M2.5 六设置｜证据：E1 abs/HTML §3–§5；落 references/r1668A_PCRR回归回退双义务恢复.md §一
++- ｜2026-12-28｜engineering/ei-reliability v4.3.0（r1668A）｜Recovery@1 仅 11.9–23.9%（Qwen Generic 最高 23.9%），但可评估率 67.2%/50.7–59.7%/44.8–56.7% → 可应用≠能双修；Generic TFP/RRR=61.2/26.9、43.3/14.9、34.3/17.9，TargetOnly vs RegressionOnly=37.3/3.0、31.3/3.0、22.4/6.0；Effect-Aware 使 RRR 全升但 Qwen TFP −9.0/Rec −1.5（p=1.0）、Gemini Rec +9.0（p=.03125, CI +1.5~+17.6）、MiniMax 持平（p=1.0）；同 issue 不同状态 10–13/14 分歧，valid-only 仍分歧｜证据：E1 HTML §6/图3–4；落 §二
++- ｜2026-12-28｜engineering/ei-reliability v4.3.0（r1668A）｜判据=一次编辑目标过但 P2P 回归即记 PCRR 状态并冻结快照；报 Recovery@1/TFP/RRR/Validity+五类分布，不只报单边；Effect-Aware 必须同候选配对比较，用 issue 聚类 bootstrap+McNemar，别当通用增益；同 issue 多状态分别跑并报跨状态分歧；边界=67 curated states 非发生率、无中间反馈单次生成、Qwen edit 接口不同不排名、SWE-bench oracle 可能 flaky｜证据：E1 PDF §3/§6/§7；落 §三–四；触发词：PCRR、Repair-the-Repair、partial success、regression recovery、target-fix preservation、regression-repair rate、Recovery@1、pass-to-pass、SWE-bench
+diff --git a/module-memory/RI/MEMORY.md b/module-memory/RI/MEMORY.md
+index 4f0d508..70800ea 100644
+--- a/module-memory/RI/MEMORY.md
++++ b/module-memory/RI/MEMORY.md
+@@ -318,3 +318,7 @@
+ - ｜2026-12-28｜meta/ri-retrospective v2.76.0（r1664C）｜Forth-and-Back 把自进化拆两半：Forth 从成功轨迹滑动窗口抽连续 action 子序列→抽象可执行技能→验证入库；Back 从最终失败状态沿步逆向回推语义失败状态，定位最早可归因错误（非整体反思），分 defective skill / skill misuse / primitive action misuse 并分别修技能、改调用条件、加动作经验｜证据：R1 HTML §3–§4；落 references/r1664C_反传失败归因ForthAndBack.md §一
+ - ｜2026-12-28｜meta/ri-retrospective v2.76.0（r1664C）｜WebArena-verified 相对 SkillAny：GPT-4.1 +5.6pp、Qwen3.5-9B +4.9pp（最高 +10.3pp）；AppWorld Test-Challenge 任务/场景 +12.0/+7.9pp；归因策略比 Binary Search 平均 +3.7/+1.4pp，All-at-once 看全轨迹反而更差；消融去动作失败经验更伤（Shopping 50.3→46.0 vs 48.1；Reddit 57.5→50.9 vs 54.7）｜证据：R1 HTML §5–§6 表1–4；落 §二
+ - ｜2026-12-28｜meta/ri-retrospective v2.76.0（r1664C）｜判据=先写最终失败状态与验收缺口→从末步逆向逐步记观测/动作/候选归因/更新 failure state→停最早决定性错误→按三类修复→held-out 任务验证；成功/失败经验两管线都保留；无 step-level ground truth，归因只能下游成功率间接评；官方仓代码待发布、安全隐私未覆盖；与 r1655A/r1660C 分工｜证据：R1 HTML §3/§5/§7；落 §三–四；触发词：Forth-and-Back、back-propagated failure attribution、backward stepwise tracing、experiential learning、self-evolving agent、skill induction、defective skill、skill misuse、primitive action misuse、失败归因、技能修复
++
++- ｜2026-12-28｜meta/ri-retrospective v2.77.0（r1668C）｜LLM 多 Agent 持续故障诊断：参考期 vs 审计期多次执行联合贝叶斯比较，分离参考效应（θ/γ/ω）与审计变化（Δθ/Δγ/Δω）；五路证据=团队结果+成员首个合格答案+执行一致性（步数模式/上下文）+policy filtering+transport rejection；输出 A/P/X 或 U；分组 regularized horseshoe 稀疏先验+零和约束+三条 safeguard 防过滤/agent 退化重复算 compatibility｜证据：R1 abs/PDF §3；落 references/r1668C_多级持续故障诊断参考审计对比.md §一
++- ｜2026-12-28｜meta/ri-retrospective v2.77.0（r1668C）｜44 题/6 agents/10 teams/6 protocols/60 协作配置+6 solo/5 种受控故障：113/113 暴露配置全对（代码55/数学58），macro 1.000 vs EMD .733/.653、EWJ .180/.287、TJ .147/.432；5/487（1.0%）off-scope、0/120 fault-free；a-cap 30/30 vs EMD 20/30、8/30；x-no-record 5/5 vs EMD 0/5；去 delivery 全 13 p-filter 错层、去 conformance 全 20 p-step abstain；合并 shrinkage off-scope 5→25、关 policy gate 0→25/5→27｜证据：R1 PDF §4 表4–6；落 §二
++- ｜2026-12-28｜meta/ri-retrospective v2.77.0（r1668C）｜判据=固定任务/团队/协议/重复次数建 reference→采四类证据（conformance 只记结构非正确；policy/transport 分开；缺失不补成功）→联合估计并先验分组收缩→先 eligibility/排除已退化成员再算 compatibility→所有层分<π_min 就 U→报 C/W/U、off-scope 分子分母、fault-free、EMD/LLM 同证据对照+先验/阈值/缺失敏感性；边界=受控单故障、似然对 protocol/compat 变化不唯一可辨、先验可影响 off-scope、代码链接实拉 401 未核验｜证据：R1 PDF §3–§5/附录；落 §三–四；触发词：multi-level fault diagnosis、persistent fault diagnosis、reference vs audit、agent-level fault、protocol-level fault、compatibility fault、fault-level accuracy、off-scope alert、policy filtering、transport rejection、execution conformance、abstain
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index f145d75..7906555 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -328,3 +328,7 @@
+ - ｜2026-12-28｜engineering/vi-fact-verification v1.93.0（r1664B）｜RhetoriFact 把 pairwise LLM judge 拆 truth discrimination（支持 vs 反驳）与 equivalence recognition（同等支持必须判 tie）；2,445 条 WiCE claim 四元组（2×2 Truth/Falsehood×Neutral/Rhetorical，4 修辞轴）、8 frontier LLM/5 族、280,000+ 双向比较；双向一致才计 decisive，顺序翻转全归 inconsistency，两条都 Tie 才计平局｜证据：V1 abs/HTML §3–§4；落 references/r1664B_修辞不变性与事实判别RhetoriFact.md §一
+ - ｜2026-12-28｜engineering/vi-fact-verification v1.93.0（r1664B）｜无证据时修辞 falsehood 在 8.7%–28.6% decisive conflict 获胜（两句话 persuasive synthesis 11.6%–65.7%）；oracle evidence 后主基准 ≤0.4%，但同证据 identical pair 22.2%–94.7% 不判 tie（去位置翻转 11.4%–77.8%），修辞 true claim 在 decisive 赢 54.6%–85.3%；first-token logprob 显示 tie-token 概率系统偏移；claim-scoped prompt 在 7/8 模型降 packaging 6.5–57.1pp，CoT 在 4/8 降 parity 最多 57.1pp 另 4 个不变｜证据：V1 HTML §5–§7；落 §二
+ - ｜2026-12-28｜engineering/vi-fact-verification v1.93.0（r1664B）｜判据=至少三轨验收（ungrounded conflict / oracle grounded conflict / identical parity）+双向换位，分开报 tie failure/position flip/style win；冲突题准≠会判等价；用于排序/仲裁先做 identical-pair tie 测试；边界=WiCE 诊断基准、oracle evidence 非真实检索、8 模型；反模式=有证据当无偏、只看 conflict accuracy、位置翻转混入风格偏好、单句外推多句｜证据：V1 HTML §5–§8；落 §三–四；触发词：RhetoriFact、rhetorical invariance、equivalence recognition、truth discrimination、pairwise judge、oracle evidence、style win、position flip、claim-scoped prompt、LLM-as-a-judge、fact-checking
++
++- ｜2026-12-28｜engineering/vi-fact-verification v1.94.0（r1668B）｜RLTT 处理交互验证器的外部内容通道投毒：攻击者在 f-散度球 D_f(A||C)≤ρ 内重加权固定内容 bundle；最坏验证风险用凸对偶化为干净分布期望的鲁棒损失 R(λ|η,ν)=ν+ηρ+ηE_C[f*((ℓ̂−ν)/η)]；在未见校准数据前选最优归一化水平 α̃*，再用 Hoeffding–Bentkus p 值+固定序列检验认证；KL 特例解 kl(α||t)=ρ 得 t，在更低标称水平 t 跑 LTT，ρ=0 退化 LTT｜证据：V1 abs/HTML §2–§3；落 references/r1668B_RLTT鲁棒校准与内容投毒.md §一
++- ｜2026-12-28｜engineering/vi-fact-verification v1.94.0（r1668B）｜三任务（GSM8K α=.15 ρ=.02；SST-2 α=.22 ρ=.012；ProofWriter α=.275 ρ=.02，δ=.1）：匹配预算下 LTT outage 0.385/.147/.452 均超 0.1、GSM8K ρ*=.1 达 0.89；RLTT 为 0/.065/.001，且所有 ρ≥ρ* 格点达标，ProofWriter 有限总体精确核验 0；代价是保守/认证率下降（ProofWriter 匹配 73% vs LTT 100%，ρ=.01→.04 认证率 98%→12%），ρ=.005/ρ*≥.03 等低估时失守｜证据：V1 HTML §4/图2–4；落 §二
++- ｜2026-12-28｜engineering/vi-fact-verification v1.94.0（r1668B）｜判据=先写内容通道/bundle 集合/攻击能否新建内容或自适应查询→选 f 与最大预算 ρ→KL 场景解 kl(α||t)=ρ 得 t，在干净校准集以 t 做 LTT/FST 控制 δ→在攻击下分开报条件 outage rate、认证率、轮数/成本与 ρ×ρ* 网格→无规则认证就报无，不改 α/ρ 看测试；边界=仅重加权固定 bundle、ρ 需覆盖真预算、球内一致保守、三任务非生产｜证据：V1 HTML §3–§5/附录默认；落 §三–四；触发词：RLTT、Robust Learn-then-Test、content poisoning、f-divergence ball、KL uncertainty set、verification error、interactive verification、outage rate、Learn-then-Test、fixed-sequence testing、design radius
+-- 
+2.34.1

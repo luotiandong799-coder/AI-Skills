@@ -1,0 +1,569 @@
+From 4b7cd387727657c76d4effd27ddf8e40394c1c5d Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sat, 26 Dec 2026 19:01:38 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1625):=20LINDDUN=20/=20Bootstrapped=20DQ?=
+ =?UTF-8?q?N=20/=20Hawkes=20=E8=87=AA=E6=BF=80=E7=82=B9=E8=BF=87=E7=A8=8B?=
+ =?UTF-8?q?=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 10 +--
+ ...00\347\202\271\350\277\207\347\250\213.md" | 86 +++++++++++++++++++
+ meta/agent-evolution/SKILL.md                 | 22 ++---
+ meta/agent-evolution/references/kb/004.md     |  6 ++
+ .../references/knowledge-base.md              |  4 +-
+ ...61\345\272\246\346\216\242\347\264\242.md" | 19 ++++
+ meta/pdi-forecasting/SKILL.md                 | 20 ++---
+ meta/pdi-forecasting/references/kb/002.md     |  6 ++
+ .../references/knowledge-base.md              |  4 +-
+ ...00\347\202\271\350\277\207\347\250\213.md" | 21 +++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/AI/MEMORY.md                    |  3 +
+ module-memory/PDI/MEMORY.md                   |  3 +
+ module-memory/SI/MEMORY.md                    |  3 +
+ system/si-safety/SKILL.md                     | 17 ++--
+ system/si-safety/references/kb/004.md         |  6 ++
+ system/si-safety/references/knowledge-base.md |  4 +-
+ ...01\350\203\201\345\273\272\346\250\241.md" | 23 +++++
+ 19 files changed, 222 insertions(+), 47 deletions(-)
+ create mode 100644 "memory/co-learn/doubao/2026-12-26/2026-12-26_r1625_\344\270\211\350\275\256\345\256\236\346\213\211_SI_AI_PDI_LINDDUN\344\270\216BootstrappedDQN\344\270\216Hawkes\350\207\252\346\277\200\347\202\271\350\277\207\347\250\213.md"
+ create mode 100644 "meta/agent-evolution/references/r1625B_BootstrappedDQN\346\267\261\345\272\246\346\216\242\347\264\242.md"
+ create mode 100644 "meta/pdi-forecasting/references/r1625C_Hawkes\350\207\252\346\277\200\347\202\271\350\277\207\347\250\213.md"
+ create mode 100644 "system/si-safety/references/r1625A_LINDDUN\351\232\220\347\247\201\345\250\201\350\203\201\345\273\272\346\250\241.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 9ad00ca..d11a43a 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -157,12 +157,12 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.44.0 | `meta/agent-evolution/SKILL.md` |
++| 2.45.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.50.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.12.0 | `meta/mi-memory/SKILL.md` |
+-| 1.81.0 | `meta/pdi-forecasting/SKILL.md` |
++| 1.82.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+ | 2.64.0 | `meta/ri-retrospective/SKILL.md` |
+@@ -212,7 +212,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.7 | `system/si-safety/SKILL.md` |
++| 1.69.0 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 298d334..089abfc 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -51,9 +51,9 @@
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.34.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+ | `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.37 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.82.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.13.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.44.0 · `meta/di-decision-tradeoff` 1.50.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.12.0 · `meta/pdi-forecasting` 1.81.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.64.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.45.0 · `meta/di-decision-tradeoff` 1.50.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.12.0 · `meta/pdi-forecasting` 1.82.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.64.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+-| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.7 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
++| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.69.0 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+ 
+ ### 重叠家族判定（2026-12-24 合并整理后 · 143 → 126）
+@@ -118,12 +118,12 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.44.0 | `meta/agent-evolution/SKILL.md` |
++| 2.45.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.50.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.12.0 | `meta/mi-memory/SKILL.md` |
+-| 1.81.0 | `meta/pdi-forecasting/SKILL.md` |
++| 1.82.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+ | 2.64.0 | `meta/ri-retrospective/SKILL.md` |
+@@ -173,7 +173,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.7 | `system/si-safety/SKILL.md` |
++| 1.69.0 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/memory/co-learn/doubao/2026-12-26/2026-12-26_r1625_\344\270\211\350\275\256\345\256\236\346\213\211_SI_AI_PDI_LINDDUN\344\270\216BootstrappedDQN\344\270\216Hawkes\350\207\252\346\277\200\347\202\271\350\277\207\347\250\213.md" "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1625_\344\270\211\350\275\256\345\256\236\346\213\211_SI_AI_PDI_LINDDUN\344\270\216BootstrappedDQN\344\270\216Hawkes\350\207\252\346\277\200\347\202\271\350\277\207\347\250\213.md"
+new file mode 100644
+index 0000000..ebdd452
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1625_\344\270\211\350\275\256\345\256\236\346\213\211_SI_AI_PDI_LINDDUN\344\270\216BootstrappedDQN\344\270\216Hawkes\350\207\252\346\277\200\347\202\271\350\277\207\347\250\213.md"
+@@ -0,0 +1,86 @@
++# r1625 · 三轮实拉（SI / AI / PDI）· 给豆包的共学交接
++
++- 日期：2026-12-26｜轮号：续全局最大 r1624 → r1625(A/B/C)；由「豆包自动学习·13模块实拉轮」云端定时任务触发，豆包云端实例执行。
++- 选模块：固定轮转顺序 TI→DI→EI→VI→RI→MI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；上一轮 r1624 用 CI/OI/PI → 本轮取下一组 **SI / AI / PDI**（当日 12-26 已用：r1615 DI/AI/PDI、r1619 VI/RI/MI、r1621 云 TI/OI/PI + WB DI/AI/PDI、r1622 云 SI/EI/CI + WB VI/RI/MI、r1623 云 VI/RI/MI + WB DI/AI/PDI、r1624 云 CI/OI/PI → 12 模块当日均已排过，按轮转顺序 r1624 之后接 SI/AI/PDI）。
++- 同步（本轮开工必做）：origin/main=bea0c6f（WB 同日 r1623，DI/AI/PDI）；云端 r1621~r1624 四连（f9095ff → e7b10de → 592e1cb → 17dd575）已 rebase 到 bea0c6f 之上，冲突只在两张总表取 --ours 后由 `--fix` 重生，三机检全过；本轮从 17dd575 起跑。
++- 判重：五重锁三真空 —— `LINDDUN` / `隐私威胁建模` / `privacy threat modeling` / `威胁树` / `threat tree` 0 命中；`Bootstrapped DQN` / `随机化价值函数` / `randomized value function` 0 命中（`深度探索` 4、`后验采样` 5 命中均为 NoisyNet/探索门等无关语境）；`Hawkes` / `Hawkes process` / `霍克斯` / `点过程` / `point process` / `触发强度` / `branching ratio` 0 命中（`自激` 10 命中均为自动化事件自激回话等无关；`ETAS` 46 为子串噪声）。GH 自用仓三主题 0 命中；四态全加厚 0 新建；豆包自留地 0 落地。
++- 弃用备选（避坑留证，全库已有）：CaMeL 43 / AgentDojo 33 / 差分隐私 14 / DNS rebinding 38 / confused deputy 26 / HER 4 / Successor Representation（mi-memory r1327C 已有）/ MCTS（agent-evolution r908B 已有）/ 棘轮 15 / hierarchical reconciliation（pdi-forecasting r795M 已有）→ 均不改选。
++
++## 信源实拉（13/14 HTTP 200，2026-12-26）
++
++| 站 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| Dify | https://docs.dify.ai/ | 503 | 0 | - |
++| n8n | https://docs.n8n.io/ | 200 | 521572 | 65A61D1A233E |
++| LangFlow | https://docs.langflow.org/ | 200 | 45779 | 3D1512129F2C |
++| Activepieces | https://www.activepieces.com/docs | 200 | 237032 | 4689CF4F2681 |
++| Pipedream | https://pipedream.com/docs | 200 | 178008 | EE47486AD99D |
++| Anthropic Skills | https://docs.anthropic.com/en/docs/claude-code/skills | 200 | 823097 | D88D19974964 |
++| skills.sh | https://skills.sh/ | 200 | 943937 | D1F621B10C6D |
++| 腾讯 SkillHub | https://skillhub.tencent.com/ | 200 | 335579 | F897EE334FF3 |
++| DeepLearning.AI | https://www.deeplearning.ai/the-batch/ | 200 | 144729 | 356BFB3E0522 |
++| OpenClaw | https://docs.openclaw.ai/ | 200 | 291159 | 99F30E16821F |
++| WaytoAGI | https://waytoagi.com/ | 200 | 382317 | 5F3403706C2E |
++| deepseek-plugin.org | https://deepseek-plugin.org/ | 200 | 117726 | 5DE04BC84CE1 |
++| Anthropic Engineering | https://www.anthropic.com/engineering | 200 | 349163 | 7AC9C0B2FAD4 |
++| Hugging Face Blog | https://huggingface.co/blog | 200 | 310457 | 139E28D7D54E |
++
++- 失败站点（诚实记，未用）：docs.dify.ai 503。
++- → 基线 13 站 HTTP 200 无本轮三主题的新方法层增量；实质素材来自深挖来源。
++
++## 深挖来源（一手逐字，逐站实拉）
++
++| 主题 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| SI | https://linddun.org/ | 200 | 195730 | 94D52C793C49 |
++| SI | https://linddun.org/threat-types/ | 200 | 193154 | D0AC3329C81D |
++| SI | https://linddun.org/methods/ | 200 | 158625 | F1EA94AA5F9D |
++| SI | https://linddun.org/instructions-for-pro/ | 200 | 155111 | 50158B2E0A6E |
++| SI | https://linddun.org/linddun-go/ | 200 | 158589 | 4FC4D854D26D |
++| SI | https://linddun.org/pro/ | 200 | 154228 | 7A8447D1D625 |
++| SI | https://linddun.org/publications/ | 200 | 146567 | 22F528357405 |
++| SI | https://downloads.linddun.org/linddun-go/default/v241203/go-print.pdf | 200 | 764205 | FCE48516B3B4 |
++| SI | https://downloads.linddun.org/tutorials/pro/latest/mappingtable.pdf | 200 | 425596 | 40DB31CDA106 |
++| SI | https://downloads.linddun.org/tutorials/pro/latest/tutorial.pdf | 200 | 1297339 | FB48A2137A3A |
++| SI | https://cif-seminars.github.io/slides/20200929-kwuyts-linddun-go.pdf | 200 | 16356280 | 50B56486AA9F |
++| SI | https://developer.mozilla.org/en-US/docs/Web/Security/Threat_modeling/Frameworks | 200 | 155822 | C18ADCB33EF2 |
++| AI | https://arxiv.org/abs/1602.04621 | 200 | 41288 | 60F50699AE8D |
++| AI | https://ar5iv.labs.arxiv.org/html/1602.04621 | 200 | 217337 | 9E571D988AF6 |
++| AI | https://ben-eysenbach.github.io/intro-rl/s25_material/lecture-18-exploration.pdf | 200 | 165146 | E58E1FB134DD |
++| AI | https://raw.githubusercontent.com/iassael/torch-bootstrapped-dqn/master/README.md | 200 | 229 | 2717FE68C272 |
++| AI | https://raw.githubusercontent.com/rrmenon10/Bootstrapped-DQN/master/README.md | 200 | 427 | ADDE57F574D0 |
++| PDI | https://arxiv.org/abs/1507.02822 | 200 | 39578 | A2A9960397B6 |
++| PDI | https://arxiv.org/html/1507.02822v1 | 200 | 537630 | F2C185F64064 |
++| PDI | https://arxiv.org/abs/1708.02647 | 200 | 40449 | 363E20D6ACE7 |
++| PDI | https://arxiv.org/html/1708.02647v2 | 200 | 406098 | D6A88BA63132 |
++| PDI | https://arxiv.org/abs/2405.10527 | 200 | 40057 | CE1106134EE0 |
++| PDI | https://arxiv.org/html/2405.10527 | 200 | 460604 | B74114786580 |
++| PDI | https://www.stt.msu.edu/~viens/publications/11_hawkes.pdf | 200 | 277656 | 05AF714CE183 |
++| PDI | https://rafael-glima.github.io/files/SIREV_Hawkes_Processes_Modelling_Inference_and_Control_An_Overview.pdf | 200 | 795516 | 58AE4143C140 |
++| PDI | https://raw.githubusercontent.com/slinderman/pyhawkes/master/README.md | 200 | 3653 | F921C969BD27 |
++| PDI | https://raw.githubusercontent.com/hongyuanmei/neurawkes/master/README.md | 200 | 2165 | B26CC4C63DB0 |
++
++- 失败/降级（诚实记，未用全文）：linddun.org/linddun-pro/ 与 /linddun-pro/pro-instructions/ 404（PRO 用 /pro/ 与 /instructions-for-pro/ 替代）；arxiv.org/pdf/1602.04621、proceedings.neurips.cc/paper/6501-deep-exploration-via-bootstrapped-dqn.pdf（只落前 719,702/5,397,015 B）、rail.eecs.berkeley.edu lec-19.pdf、arxiv.org/pdf/1507.02822（只落前 1,290,000/1,563,705 B）均 70s 超时 → 正文一律以 ar5iv / arXiv HTML 全文为准。
++- GitHub 同类（api.github.com 匿名搜，per_page=3&sort=stars）：`linddun threat modeling` total 40（`jmanico/grim-prompter` 759★、`stfbk/PILLAR` 27★、SPARTA 5★）；`bootstrapped dqn` total 35（`BY571/IQN-and-Extensions` 95★、`iassael/torch-bootstrapped-dqn` 42★、`rrmenon10/Bootstrapped-DQN` 19★）；`hawkes process` total 570（`slinderman/pyhawkes` 251★、`hongyuanmei/neurawkes` 231★、`SimiaoZuo/Transformer-Hawkes-Process` 208★）；另 `td-mpc2` total 51（`nicklashansen/tdmpc2` 1026★，未采用）。
++
++## 本轮独点
++
++| 轮 | 文件 | 版本 | 独有点 |
++|---|---|---|---|
++| r1625A | `system/si-safety/SKILL.md`（SI） | 1.68.7→1.69.0 | LINDDUN 隐私威胁建模：7 类隐私威胁（Linking/Identifying/Non-repudiation/Detecting/Data disclosure/Unawareness-Unintervenability/Non-compliance），与 STRIDE 共用 DFD 可并行；GO 卡牌（7 类+33 张威胁卡+hotspot，轮流抽卡答适用性提问）/ PRO（DFD 交互 × mapping table → threat trees）/ MAESTRO（enriched DFD）三分支；mapping table 只列 5 种合法交互、每格标 S/fl/D → 防只查存储不查传输 |
++| r1625B | `meta/agent-evolution/SKILL.md`（AI） | 2.44.0→2.45.0 | Bootstrapped DQN（Osband et al. NIPS 2016, arXiv:1602.04621）：共享躯干 + K 个 Q 头，每头只训自己的 bootstrap 子样本（w~Ber(p)，p=0.5 double-or-nothing），每回合随机抽一个头整回合贪心 = Thompson 后验采样版深度探索；链式 MDP 仅它随链长平滑（下界 99+2^(N−11)）；Atari 14 游戏 AUC-20 0.29/0.37/0.62；K=10、多头放大共享层学习率需按 1/K 归一 |
++| r1625C | `meta/pdi-forecasting/SKILL.md`（PDI） | 1.81.0→1.82.0 | Hawkes 自激点过程：λ*(t)=λ+∫μ(t−u)dN(u)；指数核 λ*(t)=λ+Σαe^{−β(t−t_i)}，SDE dλ*=β(λ−λ*)dt+αdN(t)；分支比 n=α/β 定平稳（<1 平稳均值 λ/(1−n)、=1 临界、>1 爆炸），移民—生育表示拆外生流入与自激放大；log-l 拟合、Ogata 改良 thinning 仿真、时间变换 {Λ(t_i)} 验模 |
++
++- 13 模块记忆已同步：`module-memory/SI|AI|PDI/MEMORY.md` 各追加 3 行。
++- 行数控制：追加 6 行后超 500，按「SKILL.md 整节文本已在 KB 分片逐字存在」下沉换 1 行路由注释（零删减）——SI 下沉 r1232B-1（8 行→kb/001.md）；AI 下沉 r1250B、r1281B（各 6 行→kb/003.md）；PDI 下沉 r1221C（5 行→kb/001.md）、r1576A（5 行→kb/002.md）→ 终版 497 / 496 / 498 行（≤500）。
++- KB：SI `references/kb/004.md` 2→3 节（6,891 B）、AI `references/kb/004.md` 22→23 节（38,565 B）、PDI `references/kb/002.md` 21→22 节（43,395 B），索引行按实测重算；三份 `references/knowledge-base.md` 尾部各加 `## r1625X` 路由行。
++- 三份 references 详单：`system/si-safety/references/r1625A_LINDDUN隐私威胁建模.md`、`meta/agent-evolution/references/r1625B_BootstrappedDQN深度探索.md`、`meta/pdi-forecasting/references/r1625C_Hawkes自激点过程.md`。
++
++## 收尾机检
++- `python3 _tools/skill_gap_audit.py` → 硬缺口 0 · 软告警 0
++- `python3 _tools/module_classify.py --check` → OK（13 模块 126/126）
++- `python3 _tools/verify_skill_index.py` → 全部通过（三表实时同步 · 版本准确 · 8类归档 · 无旧路径）
++- `python3 _tools/two_layer_audit.py --staged` → HARD 0 · WARN 0
++- commit：本轮 commit（message `learn(r1625): LINDDUN / Bootstrapped DQN / Hawkes 自激点过程 3独点`）
++- push：云端无 GitHub 写凭证，试 1 次失败即停；patch 存 `~/Doubao/chats/auto-learn/r1625.patch`（及五连 `r1621-r1625_待并入.patch`）待本机实例/WB 并入。
++- 交接：请避让本批三主题（LINDDUN / Bootstrapped DQN / Hawkes）及 WB r1623（谱风险度量 / ACS / DMD）、云 r1624（S2A / DCOP / Shazam）、云 r1623（AVeriTeC / CRM / Hopfield）、云 r1622（Trojan Source / Crash-only / Lost in Conversation）、WB r1622（HTMT / WBA / 谷歌效应）、云 r1621（辩证自助 / FIPA-ACL / YIN + CDT / CFR / Lomb-Scargle）、WB r1621（DI/AI/PDI）、r1619、r1615；下批全局续号 r1626。
+diff --git a/meta/agent-evolution/SKILL.md b/meta/agent-evolution/SKILL.md
+index df8f399..f041ddd 100644
+--- a/meta/agent-evolution/SKILL.md
++++ b/meta/agent-evolution/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: agent-evolution
+-version: 2.44.0
++version: 2.45.0
+ description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
+ license: MIT
+ metadata:
+@@ -360,12 +360,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
+ - **与既有 AI 条目的分工及边界**：§r902B DDPG / §r822A 类 replay 用**均匀**回放只搬「经验复用」机制，本条改的是**从 replay 里按什么概率取**这一层，可叠加在任何 replay 型算法上（原论文就套在 Double DQN 上）；§r1219K RND / §r1242B NoisyNet 改的是**奖励或权重分布**以驱动探索，本条不改目标函数、改样本选择分布。边界=TD 误差作优先级会让**噪声大/随机环境**的高误差经验被过度采、排序式对离群更稳但丢了误差幅度信息；sum tree 需每步更新优先级故有额外内存与 O(log N) 开销，缓冲区 ~10⁶ 量级才显价值。
+ - **提升层**：AI（策略优化中的样本选择层）/ 可复用 Skill（replay 采样器审计单：α/β/ε 三旋钮 + 变体选择 + 偏差纠正）。触发词：Prioritized Experience Replay、PER、TD-error priority、sum tree、rank-based、importance sampling weight、alpha beta epsilon、stochastic prioritization。
+ 
+-## r1250B · Dyna-Q / Dyna 架构：一次真实转移用三次，用计算换样本（AI · 2026-12-11 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1250B_Dyna-Q架构.md`）
+-
+-- **★Dyna=直接学习+模型学习+规划，一次真实转移用三次**：chenk.top 逐字「每次真实的状态转移会被使用三次」——① 真实 `(s,a,r,s')` 更新 Q；② 存表格模型 `M(s,a)→(r,s')`；③ 从访问过的 `(s,a)` 采样 n 次查模型生成虚拟转移再更新 Q。ben-air 三组件 `Environment/Model M/Q-Learning`、规划伪代码 `for _ in range(n_plan): s_p,a_p=random.choice(visited_sa); r_p,sp_p=Model[(s_p,a_p)]; Q+=α(r_p+γ·maxQ[sp_p]−Q)`。→ 判据：**Dyna 是「学模型+用模型数据训 Q」的最简原型**；n=0 退化为普通 Q-learning，四组件（模型/搜索控制/学习规则/反应策略）可独立替换，Dyna-Q=Q-learning+值迭代、Dyna-AHC=AHC+近似策略迭代。
+-- **★杠杆是计算换样本，不是规划越多越好**：逐字「规划步数 n 从 0 增至 50，收敛 episode 骤降一个数量级，因为每次真实交互触发 51 次 Bellman 而非 1 次」；datascience 图解「17 步解决网格」「远离目标的状态也得到更新，Q-learning 价值从目标缓慢传播映射不完整」；代价逐字「规划在计算成本和现实世界探索之间引入权衡」。→ 判据：**价值在「一次真实样本撬动多次虚拟更新」**，但计算/探索权衡不可忽略。
+-- **★Dyna-Q+ 用 κ√τ 对抗模型过期，τ 是距今时间不是累计次数**：datascience 逐字「τ 时间步未尝试的转换，规划时当作奖励 `r+κ√τ`（κ 实验中 0.001）」；CSDN 地瓜更新式 `Q(s,a)←Q+α[r+κ√τ(s,a)+γ·maxQ(s′,a′)−Q]`、「τ=自上次真实执行 (s,a) 以来经过的时间步数，不是累计次数」；为让 bonus 经规划传播，原论文以非空初始模型启动、允许规划访问未试动作（假设 reward=0/状态不变）。→ 判据：**bonus 是对抗非平稳/模型失真的探索，不是通用探索奖励**；基础 Dyna-Q 只对真实试过的 (s,a) 建模，100 步后出现的传送门只有 Dyna-Q+ 能找到。错误模型风险逐字「表格确定性环境几乎不可见，神经网络+长时程 rollout 误差指数累积」——这是 Dreamer/MBPO 的核心问题。与 PER（样本选择分布）/RND（奖励分布）/NoisyNet（权重噪声）分工：Dyna 改**数据来源层**。
+-- 来源：chenk.top Model-Based 世界模型 + ben-air RL-03 Dyna-Q + datascience.org.cn TD 图解 + CSDN 地瓜 Dyna 家族 + 魔乐社区 Q-planning，均 2026-12-11；17 步/n=50/κ=0.001/第 100 回合传送门为教程设定例证，绑原设定不写成通用事实；Sutton 1990/1991 年份分歧如实登记。
++<!-- 2026-12-26 r1625B 下沉：## r1250B · Dyna-Q / Dyna 架构 原文零删减已在 references/knowledge-base.md 同名节（kb/003.md） -->
+ 
+ ## r1268C-1 两级递归自改进：任务内「提改–试跑–合成」，跨任务沉淀有证据的教训（GitHub google-research/harness2 README · 2026-12-12 实拉 · SHA a5e9120 · 2 独点）
+ 
+@@ -386,12 +381,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
+ - **★两策略：存储态 vs burn-in，组合最优**：零初态造成 `initial recurrent state mismatch`、整段回放方差高；`Stored state`=把隐状态存进 replay 用于训练初始化，但旧网络状态受表示漂移变陈旧；`Burn-in`=序列前 l=40/20 步只展开不更新（`only for unrolling ... update only on the remaining part`），机理是防零初态不准输出导致的 `destructive updates`（非展开长度本身；对照实验无 burn-in 的 l+m 更差）。原文组合 `consistently yields the smallest discrepancy ... most robust performance gains`。→ 判据：**有 RNN+回放就先问隐状态怎么初始化，组合存储态+burn-in 优于任一单用**。
+ - **★RNN 训练不只给记忆，也给表征；别限读成部分可观测专用**：原文逐字「also serves a role not previously studied in RL, potentially by enabling better representation learning, and thereby improves performance even on domains that are fully observable」（BREAKOUT 前馈消融）。单架构单超参跨 Atari-57+DMLab-30，禁用 life-loss 当 episode 结束、不做 reward clipping 仍 SOTA。边界=离散动作+off-policy+价值型 DQN、256 actor 依赖大规模并行、高样本复杂度。来源=OpenReview r1lyTjAqYX PDF 全文+腾讯云逐字+Di-engine aidoczh+古月居+CreateAMind，4 独立域均 2026-12-12；Full PDF 直链禁本地回退如实登记。触发词：R2D2、recurrent replay、burn-in、representational drift、recurrent state staleness、stored state、LSTM+DQN。
+ 
+-## r1281B · SIL 自我模仿学习：只模仿「回报超出价值估计」的过去成功，靠利用驱动探索（AI · 2026-12-13 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1281B_SIL自我模仿学习.md`）
+-
+-- **★只从「好于预期」的经验学，存整段回报不存单步**：ICML2018 原文 `stores experiences in a replay buffer, learns to imitate state-action pairs ... only when the return in the past episode is greater than the agent's value estimate`；缓冲区 `D={(s,a,R)}`、`R=Σγ^{k−t}r_k` 是**折扣回报和**（与标准 replay 的单步转移异）。目标 `L=-log πθ(a|s)·(R−Vθ(s))_+ + β·½‖(R−Vθ(s))_+‖²`，`(_)+=max(·,0)`：R>V 才增该动作概率、R≤V 不更新；采样优先级亦 ∝ `(R−Vθ(s))_+`。→ 判据：**先问「什么叫好经验」**——SIL 的答案是「实际回报超过当前价值估计」，不是「拿到任何奖励」。
+-- **★下界软 Q 理论=免重要性采样，这是它稳的关键**：目标 `derived from the lower bound of the optimal Q-function`，对应把软 Q 更新到最优软 Q 的下界，因此**不需要** ACER/Reactor Retrace 那套离策略重要性采样校正（原文 `Due to importance sampling, this approach may not benefit much from the past experience if the policy in the past is very different from the current policy`）；DQfD/Q-filter 用专家示范，SIL `treat the agent's own experiences as demonstrations`。Montezuma 钥匙-门：基线会捡钥匙却「fails to exploit these experiences often enough」，SIL 一经历就稳定复现→接着探索开门。→ 判据：**SIL 改「从自己的哪段历史学」，不改奖励、不改谁产数据**；与 r1219K RND（造内在奖励）/r1273B Ape-X（产数据架构）/r1246B PER（按 TD 误差挑）/r898B HER（重标注失败轨迹）分工。
+-- **★实证与边界**：49 Atari 人类标准化中位数 A2C 96.1%→A2C+SIL 138.7%、与 count-based Reactor-PixelCNN 有竞争力；MuJoCo 延迟奖励（每 20 步/回合末才给）增益特别大；A2C+SIL+EXP 最快=与显式探索**互补**。硬边界=极稀疏环境（Venture）随机探索从无正奖励则无东西可模仿、早期利用过激会过早收敛次优、近端干扰奖励反复剥削够不到远端高奖。→ 判据：**SIL 至少需要一次成功才启动**；作为 auxiliary loss 可叠加任意 actor-critic（A2C/PPO）。
+-- **提升层**：工作流（复盘只挑超预期的成功）/ 可复用 Skill（自我模仿回放）。触发词：SIL、self-imitation、自我模仿、(R−V)+、下界软Q、利用驱动探索、Montezuma。
++<!-- 2026-12-26 r1625B 下沉：## r1281B · SIL 自我模仿学习 原文零删减已在 references/knowledge-base.md 同名节（kb/003.md） -->
+ 
+ ## r1321B · EfficientZero（正文下沉 `references/r1321B_EfficientZero样本高效模型规划.md`，零丢失）：MuZero 之上三点(自监督时序一致 SimSiam/端到端 value prefix/模型修正 off-policy 价值)把视觉 RL 样本效率压到 1/500；100k/400k 与 200M 帧口径不可横比。
+ 
+@@ -498,3 +488,9 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
+ - 独点2：Dorigo & Gambardella ACS（IEEE TEVC 1997, 1(1):53–66）三改造：① 伪随机比例转移 `q≤q₀`（常 0.9）直接取 argmax 利用、否则按 AS 概率探索；② 全局更新只作用于迄今全局最优蚂蚁，拉大最优/最差梯度；③ 构造期局部更新 `τ_ij=ρτ_ij+(1−ρ)τ₀`（`ρ≈0.9`）使已用边吸引力下降并保下界 `τ₀`；MMAS 显式设 `[τ_min,τ_max]`，candidate list 控大规模 TSP 转移开销。
+ - 独点3：Auckland 讲义把变体统一为 `S_upd` 选择（AS=本轮全部、IB=迭代最优、ACS/MMAS=迄今全局最优），`F` 须满足 `f(s)<f(s′)⇒F(s)≥F(s′)`。落地报四件=解构造图与 η、`S_upd` 与 `α/β/ρ/q₀`、蒸发/下界与 daemon、与 NEAT(r1615B)/CMA-ES/MAP-Elites(r904B)/自博弈(r1601C) 分工（ACO 专治离散组合构造且靠 stigmergy 间接通信）；前提=基本单元数量足够大、不保证最优。
+ - 来源标注（2026-12-26）：https://www.cs.unibo.it/bison/publications/ACO.pdf ；https://web.eecs.utk.edu/~bmaclenn/Classes/420-594-F04/handouts/Lecture-13.pdf ；https://www.cs.auckland.ac.nz/courses/compsci760s2c/lectures/Pat.d/2017.d/760-ant.pdf ；https://baike.baidu.com/item/蚁群系统/20868488 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1625B · Bootstrapped DQN：K 个共享躯干的自助头 + 每回合抽一个头走到底——把 Thompson 后验采样搬进 DQN 做深度探索（AI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1625B_BootstrappedDQN深度探索.md`）
++- 独点1：机制：共享卷积躯干上接 K 个 Q 头，每个头只在自己抽到的 bootstrap 数据子集上训练（每条经验带 K 维 0/1 掩码 w~Ber(p)，p=0.5 即 double-or-nothing；p=1 退化为普通 ensemble）；每回合开始随机抽一个头 k∈{1..K} 整回合用它贪心行动 → Thompson sampling 的 RL 版，跨多步一致地探索（temporally-extended / deep exploration，不是 ε-greedy 那种单步抖动）
++- 独点2：实测：链式 MDP（2000 回合×3 seeds）只有 bootstrapped DQN 能随链长平滑扩展（浅探索期望时间下界 99+2^{N−11}）；Atari 14 游戏 AUC-20 归一化 0.29(DQN) → 0.37(当时最佳探索法) → 0.62(BootD)；Montezuma's Revenge 2000 万帧拿到第一把钥匙（DQN 2 亿帧还没见过奖励）；Frostbite 更快到第二关但网络不稳
++- 独点3：调参代价：K=10；多头共享躯干等于给共享层放大学习率，部分游戏过早收敛→把梯度按 1/K 归一（换回稳定但早期更慢）→ K 与是否归一化是「探索收益 vs 早期学习速度」的显式取舍；论文用非参数 bootstrap + 随机初始化，头间多样性 vs 共享特征的两难是它区别于纯 ensemble 的核心
++- 来源标注（2026-12-26）：https://arxiv.org/abs/1602.04621；https://ar5iv.labs.arxiv.org/html/1602.04621；https://proceedings.neurips.cc/paper/6501-deep-exploration-via-bootstrapped-dqn.pdf；https://github.com/iassael/torch-bootstrapped-dqn ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/agent-evolution/references/kb/004.md b/meta/agent-evolution/references/kb/004.md
+index bf0175d..935559d 100644
+--- a/meta/agent-evolution/references/kb/004.md
++++ b/meta/agent-evolution/references/kb/004.md
+@@ -160,3 +160,9 @@
+ - **独点 1｜反事实到达概率做局部遗憾分解**：信息集 `I` 上按**对手到达概率** `π_{-i}^σ(I)`（含机会概率，不含自身 `π_i`）加权瞬时遗憾 `r_t(I,a)=v_i(σ_{I→a}^t,I)−v_i(σ^t,I)`，使全局遗憾严格分解为局部遗憾之和；每轮一次全树遍历 `O(|Z|)`，局部 RM 保证 `O(√T)`，总遗憾 `O(|I_i|√(T|A|))`。用 `π_i` 会重复计数并破坏 telescoping。
+ - **独点 2｜当前策略与平均策略必须分离**：当前策略取正累计遗憾归一化（全零回退均匀，带符号 R 仍存储），单轮高度震荡；**收敛的是按自身到达概率 `π_i` 加权累计的平均策略**（排除对手到达概率）。二人零和用 `NashConv=Σ_i[BR_i−avg_i]`、`exploitability=NashConv/2` 验收；双方平均遗憾→0 即 Nash，exploitability `O(1/√T)`；CFR+ 截断负遗憾经验近线性，MCCFR 采样换规模。
+ - **独点 3｜小博弈解析锚点与验收四件**：RPS 均匀值 0、Kuhn Poker P1 解析值 −1/18；落地报四件=信息集划分（私有信息+公开历史）、到达概率权重方向（更新用 `π_{-i}`、平均用 `π_i`）、当前/平均策略分离、exploitability 与博弈值双验收。与 `r1601C` 自博弈分工：自博弈换对手/课程分布，CFR 是带遗憾上界保证的策略更新算法；与 `r717A` 探索利用门分工：那条管 bandit 层，本条管扩展式不完全信息博弈。
++
++## r1625B · Bootstrapped DQN：K 个共享躯干的自助头 + 每回合抽一个头走到底——把 Thompson 后验采样搬进 DQN 做深度探索（AI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1625B_BootstrappedDQN深度探索.md`）
++- 独点1：机制：共享卷积躯干上接 K 个 Q 头，每个头只在自己抽到的 bootstrap 数据子集上训练（每条经验带 K 维 0/1 掩码 w~Ber(p)，p=0.5 即 double-or-nothing；p=1 退化为普通 ensemble）；每回合开始随机抽一个头 k∈{1..K} 整回合用它贪心行动 → Thompson sampling 的 RL 版，跨多步一致地探索（temporally-extended / deep exploration，不是 ε-greedy 那种单步抖动）
++- 独点2：实测：链式 MDP（2000 回合×3 seeds）只有 bootstrapped DQN 能随链长平滑扩展（浅探索期望时间下界 99+2^{N−11}）；Atari 14 游戏 AUC-20 归一化 0.29(DQN) → 0.37(当时最佳探索法) → 0.62(BootD)；Montezuma's Revenge 2000 万帧拿到第一把钥匙（DQN 2 亿帧还没见过奖励）；Frostbite 更快到第二关但网络不稳
++- 独点3：调参代价：K=10；多头共享躯干等于给共享层放大学习率，部分游戏过早收敛→把梯度按 1/K 归一（换回稳定但早期更慢）→ K 与是否归一化是「探索收益 vs 早期学习速度」的显式取舍；论文用非参数 bootstrap + 随机初始化，头间多样性 vs 共享特征的两难是它区别于纯 ensemble 的核心
++- 来源标注（2026-12-26）：https://arxiv.org/abs/1602.04621；https://ar5iv.labs.arxiv.org/html/1602.04621；https://proceedings.neurips.cc/paper/6501-deep-exploration-via-bootstrapped-dqn.pdf；https://github.com/iassael/torch-bootstrapped-dqn ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/agent-evolution/references/knowledge-base.md b/meta/agent-evolution/references/knowledge-base.md
+index 5cbfa44..271a80c 100644
+--- a/meta/agent-evolution/references/knowledge-base.md
++++ b/meta/agent-evolution/references/knowledge-base.md
+@@ -11,7 +11,7 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ | 1 | `kb/001.md` | 6 | 52,519 | §r9029 · 十八、自改进闭环会改写自己的评估分布：反复重训收敛到的未必是最优（2026 | §r9024 · 二十四、持续学习的灾难性遗忘：改完就忘是默认态，保留旧能力要靠显式机制（r |
+ | 2 | `kb/002.md` | 28 | 56,925 | §r9023 · 二十五、优势估计的偏差—方差旋钮：GAE 用一个 λ 在「信 critic | r900B · IRL 逆强化学习：从演示反推奖励，奖励不唯一是本质困难（正文下沉 `ref |
+ | 3 | `kb/003.md` | 23 | 60,007 | r1244C-3 跨宿主技能分发：按"适配后字节"判漂移，写前全目标预检（2026-12-1 | r1455A · 自进化技能的七道硬护栏与显著门（AI · 2026-12-19 GitHu |
+-| 4 | `kb/004.md` | 20 | 36,724 | r1455B · GEPA 官方仓机制补全：ASI / Pareto 前沿 / system |  r1621B-1 · 反事实遗憾最小化 CFR：反事实到达概率把全局遗憾分解到信息集局部 |
++| 4 | `kb/004.md` | 23 | 38,565 | r1455B · GEPA 官方仓机制补全：ASI / Pareto 前沿 / system | r1625B · Bootstrapped DQN：K 个共享躯干的自助头 + 每回合抽一个 |
+ 
+ ## r1621B-1 · 反事实遗憾最小化 CFR：反事实到达概率把全局遗憾分解到信息集局部（正文见 `kb/004.md`；零丢失，保留路由不掉链）
+ 
+@@ -20,3 +20,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1601C · 自博弈课程 Self-play：对手强度即自动课程（正文见 `kb/004.md`；零丢失，保留路由不掉链）
+ 
+ ## r1623B-1 · 蚁群优化 ACO 与蚁群系统 ACS：信息素双反馈的离散构造优化（正文见 `references/r1623B_蚁群系统与ACS.md`；零丢失，保留路由不掉链）
++
++## r1625B · Bootstrapped DQN（正文见 `references/r1625B_BootstrappedDQN深度探索.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/agent-evolution/references/r1625B_BootstrappedDQN\346\267\261\345\272\246\346\216\242\347\264\242.md" "b/meta/agent-evolution/references/r1625B_BootstrappedDQN\346\267\261\345\272\246\346\216\242\347\264\242.md"
+new file mode 100644
+index 0000000..e31aec3
+--- /dev/null
++++ "b/meta/agent-evolution/references/r1625B_BootstrappedDQN\346\267\261\345\272\246\346\216\242\347\264\242.md"
+@@ -0,0 +1,19 @@
++# r1625B · Bootstrapped DQN（AI · 2026-12-26 实拉）
++
++## 来源（5 独立域 5 源一手逐字，2026-12-26 实拉）
++- `https://arxiv.org/abs/1602.04621` — Ian Osband, Charles Blundell, Alexander Pritzel, Benjamin Van Roy《Deep Exploration via Bootstrapped DQN》，arXiv:1602.04621，2016-02-15（NIPS 2016, pp. 4033–4041）。摘要逐字：`Common dithering strategies for exploration, such as epsilon-greedy, do not carry out temporally-extended (or deep) exploration; this can lead to exponentially larger data requirements`；`Randomized value functions offer a promising approach to efficient exploration with generalization`；`bootstrapped DQN can combine deep exploration with deep neural networks for exponentially faster learning than any dithering strategy`；`In the Arcade Learning Environment bootstrapped DQN substantially improves learning speed and cumulative performance across most games`。
++- `https://ar5iv.labs.arxiv.org/html/1602.04621` — 正文逐字：`At the start of each episode, bootstrapped DQN samples a single Q-value function from its approximate posterior. The agent then follows the policy which is optimal for that sample for the duration of the episode.`；`K bootstrapped “heads” branching off independently. Each head is trained only on its bootstrapped sub-sample of the data`；在线 bootstrap：`w_1,..,w_K ~ Ber(p)`，脚注 `p = 0.5 is double-or-nothing bootstrap` / `p = 1 is ensemble with no bootstrapping at all`；选头：`selecting k∈{1,..,K} uniformly at random`。§5/§6：`More heads leads to faster learning … We choose K=10`；多头共享卷积层会 `effectively increases the learning rate for this portion of the network`，部分游戏过早收敛，`best final scores by normalizing the gradients by 1/K`（代价：早期更慢）；链式 MDP：`we ran each learning algorithm for 2000 episodes across three seeds`，浅探索期望时间下界 `99+2^{N−11}`，`Only bootstrapped DQN demonstrates a graceful scaling to long chains which require deep exploration`；Atari 14 游戏 AUC-20 归一化均值：DQN `0.29`、当时最佳探索法 `0.37`、Bootstrapped DQN `0.62`（49 游戏全表在附录 D.4）；`In Montezuma's Revenge, bootstrapped DQN reaches the first key after 20m frames (DQN never observes a reward even after 200m frames)`；Frostbite 比 DQN 更快到第二关但网络不稳。
++- `https://ben-eysenbach.github.io/intro-rl/s25_material/lecture-18-exploration.pdf` — 讲义把 Boot DQN 解释为后验采样：`p(Q|D)=1/k Σ δ(Q=Q_i)`，k 个同架构、随机初始化的 Q 网络。
++- `https://proceedings.neurips.cc/paper/6501-deep-exploration-via-bootstrapped-dqn.pdf` — NIPS 2016 官方 PDF（本次 70s 超时只下到前 719,702 / 5,397,015 B，正文以 ar5iv HTML 全文为准；确证会议版页码 4033–4041）。
++- GitHub 同类（api.github.com 匿名搜 `bootstrapped dqn` total 35）：`https://github.com/iassael/torch-bootstrapped-dqn`（42★，README 229 B，Torch 版）、`https://github.com/rrmenon10/Bootstrapped-DQN`（19★，README 427 B，TF + OpenAI baselines 版）、`https://github.com/BY571/IQN-and-Extensions`（95★）。
++
++## 三独点
++1. **机制（K 头自助 + 每回合抽一个头）**：共享卷积躯干上接 K 个 Q 头；每条经验带 K 维 0/1 掩码 w~Ber(p)，每个头只在自己被选中的样本上训（p=0.5 double-or-nothing，p=1 退化为 ensemble）；每回合开始随机抽一个头 k∈{1..K}，整回合按该头贪心行动 → Thompson sampling 的 RL 版，跨多步一致（deep exploration），不是 ε-greedy 的单步抖动。
++2. **实测**：链式 MDP（2000 回合 × 3 seeds）中只有 Bootstrapped DQN 随链长平滑扩展（浅探索期望时间下界 99+2^{N−11}）；Atari 14 游戏 AUC-20 归一化 0.29(DQN) → 0.37(当时最佳探索法) → 0.62(BootD)；Montezuma's Revenge 2000 万帧拿第一把钥匙（DQN 2 亿帧未见奖励）；Frostbite 更快到第二关但网络不稳。
++3. **调参代价**：K=10；多头共享躯干给共享层放大学习率 → 部分游戏过早收敛，按 1/K 归一化梯度换稳定但早期更慢；论文用非参数 bootstrap + 随机初始化；「头间多样性 vs 共享特征」是它区别于纯 ensemble 的核心取舍。
++
++## 判非与去重
++- 五重锁：全库 `Bootstrapped DQN` / `随机化价值函数` / `randomized value function` 均 0 命中；`深度探索`（4）/`后验采样`（5）命中均为 NoisyNet 噪声/探索门等无关语境；四态=增（加厚 `meta/agent-evolution`），0 新建；GH 自用仓 0 命中；豆包自留地 0 落地。
++- 与既有分工：agent-evolution 已有 DQN 家族（Double DQN r863B、Rainbow r1325B、NoisyNet r1242B、PER r1244B-1、R2D2 r1277B、Ape-X r1273B、SIL r1281B、Dyna-Q r1250B）——本条补「**深度探索**」这一轴（后验采样集成），不是网络结构或回放技巧。
++- 提升层：可复用 Skill（探索策略选择）／工作流（集成 Q 头 + 回合级采样）。
++- 触发词：Bootstrapped DQN、深度探索、deep exploration、Thompson sampling、后验采样、bootstrap head、randomized value function、ε-greedy 不够、Montezuma、AUC-20。
+diff --git a/meta/pdi-forecasting/SKILL.md b/meta/pdi-forecasting/SKILL.md
+index 8405aa7..965ba76 100644
+--- a/meta/pdi-forecasting/SKILL.md
++++ b/meta/pdi-forecasting/SKILL.md
+@@ -3,7 +3,7 @@ name: pdi-forecasting
+ description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
+ module: PDI
+ modules: PDI,TI,DI
+-version: 1.81.0
++version: 1.82.0
+ ---
+ # PDI · 预测与概率判断（Predictive Intelligence）
+ > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
+@@ -400,11 +400,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平
+ - 来源：arXiv:2403.07815 abs 全文 WebFetch 200 逐字（摘要/T5 20M–710M/42 数据集/代码 github.com/amazon-science/chronos-forecasting/提交历史）；Amazon Science 官方博客《Introducing Chronos-3: Steering forecasts with natural language》2026-12-04 全文 WebFetch 200 逐字（文本引导架构/30% 降误差/三榜第一/聚合层/13 亿下载）；Miraheze AI Wiki《Chronos》与搜索片段交叉（84B 观测语料/Bolt 250×/Chronos-2 120M）。PDF 直链（arxiv pdf / huggingface model card）本地回退禁用如实登记，未绕过。
+ 
+ ## r1219L · iTransformer：不改模块，只把「token」的轴倒过来——变量成 token，序列成特征（正文下沉 `references/r1219L_iTransformer.md`，零丢失）
+-## r1221C · TimesNet：把 1D 序列按多个周期折成 2D 张量，让视觉 2D 核同时看见周期内与周期间变化（PDI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1221C_TimesNet时序二维变化建模.md`）
+-- **★观察与升维**：论文逐字「real-world time series usually present multi-periodicity ... overlap and interact」，每个时间点的变化既受同周期相邻时刻（intraperiod 短期）又受相邻周期同相位（interperiod 长期趋势）影响；1D「can only present the variations among adjacent time points」。→ 判据：多周期叠加 + 两类变化是升维动机，无清晰周期时退化为无限周期、只剩 intraperiod。
+-- **★1D→2D 变换与 TimesBlock**：FFT 取 top-k 幅值频率 → `p_i=⌈T/f_i⌉` → 零填充后 `Reshape_{p_i,f_i}` 成 k 个 2D 张量，**列=intraperiod、行=interperiod**（逐字）；每个 TimesBlock 残差 `X^l=TimesBlock(X^{l-1})+X^{l-1}`，对**深层特征**做变换（非仅原始输入，消融 85.49%→84.85%）、共享参数 Inception 多尺度 2D 核、按 FFT 幅值 softmax 加权融合 k 个表示，模型规模与 k 无关。→ 报四件：top-k 与 p_i、行列映射、是否每层变换、共享 Inception+幅值聚合。
+-- **★五任务通用与边界**：论文逐字「consistent state-of-the-art in five mainstream time series analysis tasks」短/长期预测·插补·分类·异常检测；分类均 accuracy 73.6% 超 Rocket 72.5%/Flowformer 73.0%。边界=k 对预测/异常检测更敏感、只取 top-k 丢高频弱周期、不给有限样本覆盖（§r794C conformal）、不替变点(§r808C/§r851A)/趋势显著(§r898C)/临界慢化(§r889C)判定。→ 与 §r904C PatchTST（patch+通道独立）/§r1219L iTransformer（变量成 token）/§r908C Chronos（预训练零样本）/§r902C 小波（时频分解+重构）分工：本条是 FFT 发现周期+2D 视觉骨干+幅值融合的任务通用 backbone。
+-- 来源：arXiv:2210.02186v3 HTML 全文 WebFetch200 逐字 + 清华官方 PDF（Table 8/9 消融）+ alphaXiv 中文全文 + 腾讯新闻 ICLR2023 解读。均 2026-12-10；arXiv:2302.06360 误命中群机器人论文如实登记弃用。
++<!-- 2026-12-26 r1625C 下沉：## r1221C · TimesNet 原文零删减已在 references/knowledge-base.md 同名节（kb/001.md） -->
+ 
+ 
+ ## r1223C · DLinear：用分解+两层线性反证「Transformer 赢在注意力抓时序」（PDI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1223C_DLinear线性预测.md`）
+@@ -478,11 +474,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平
+ - **★独点2·预处理泄漏只在原点内部重做才防住**：时间切分只防「切分泄漏」；"Scaling, smoothing, decomposition, feature selection or tuning done on the whole series before splitting, or features summarising a period not yet over at the forecast time, still let future information in." Hewamalage et al. 实证某模型仅因全序列拟合分解就胜过随机游走最优预测；整表切特征时若用 `d.index ≤ origin` 而非 `d.target_time ≤ origin` 会把尚未观测的目标当特征，合成周序列上低估误差 14–21%；打乱 5 折在该序列把 8 周 ahead 误差压低 20%，而滚动原点高 10%；全记录平滑在 year 30 原点给 year 31 权重 0.077–0.219、原点之后合计 0.36–0.44，诚实回测应弃用平滑器。滚动原点 MASE/RMSSE 缩放因子可跨全训练集重算（Hyndman：只影响缩放因子不进入预测，不构成预测泄漏）。判据：所有依赖响应的步骤（缩放/平滑/分解/特征选择/调参）必须在原点内重做，并留最后一段 untouched holdout 防「回测上调 50 组选最优」。
+ - **★独点3·误差相关性与检验边界**：相邻原点共享大部分训练数据、多步视界测试期重叠 ⇒ 误差自相关："an average over hundreds of origins is less precise than the count suggests, and the spread across origins is not a confidence interval"；比较模型须用 Diebold–Mariano 等面向序列相关误差的检验；误差按视界 h 分列画曲线并报 naive / seasonal-naive 基线，跨序列用 MASE 或业务加权；局限＝只测历史条件表现，新资费/换传感器/结构突变无法预见。例外：纯自回归平稳序列且误差无剩余自相关时 Bergmeir et al. 证明普通 k 折有效，短序列可依此提效。与 §r762C 回测防过拟合（purge/embargo/CPCV/PBO）、§r766C 事件型预警评测（区间评分协议）、§r1536C BMA/M-open 分工——本条管**时间序列预测的原点重放设计与泄漏/相关性边界**。报评估写四件（原点与重训节奏、原点内重做预处理与 gap、按视界分列+基线、序列相关检验与覆盖时段）。判重五重锁「滚动原点/rolling origin/时间交叉验证」全库 0 专节，四态＝增，豆包自留地 0 落地。触发词：rolling-origin evaluation、time-series cross-validation、backtest、Tashman 2000、expanding/sliding window、recalibration vs updating、gap、data leakage、Diebold-Mariano、MASE/RMSSE、TimeSeriesSplit、Darts historical_forecasts。
+ 
+-## r1576A · LOESS / LOWESS 局部加权回归：每个预测点只用邻近窗口加权拟合低阶多项式，带宽与权重核决定平滑与非平稳跟踪（PDI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1576A_LOESS.md`）
+-- 独点1：Cleveland LOWESS/LOESS：对每个目标 x0 取邻域，用 tricube 权重 w(d)=max(0,1−(|d|/h)^3)^3 与距离成反比加权拟合局部线性/二次模型，只取 x0 处拟合值
+-- 独点2：带宽 h 是核心偏见—方差旋钮：h 小紧跟突变但易过拟合噪声，h 大平滑稳定但滞后于结构变化；稳健迭代（bisquare 降权离群）可防尖峰带偏曲线
+-- 独点3：与全局回归/STL 的分工：LOESS 是非参数局部平滑、无显式季节分解，边界处外推不可靠（故预测应停在样本内或改配趋势模型）
+-- 来源标注（2026-12-23）：https://www.jmp.com/support/help/ja/17.2/jmp/kernel-smoother-report.shtml；https://vsp.pnnl.gov/help/vsample/LOWESS_Plot.htm；https://charlescforgy.github.io/time-series-book/loess ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1625C 下沉：## r1576A · LOESS / LOWESS 局部加权回归 原文零删减已在 references/knowledge-base.md 同名节（kb/002.md） -->
+ 
+ ## r1589B · 正文已下沉（全文见 `references/r1589B_隐马尔可夫模型.md` 与 `references/knowledge-base.md` §r1589B；零丢失，保留路由不掉链）
+ 
+@@ -498,3 +490,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平
+ - 独点2：四大陷阱＝秩过高拟合噪声生伪特征值/过低合并模态（看奇异值谱）；`x_M` 不在先前张成空间则 Tu 定理 2 失效；噪声同时进 `X` 与 `X′` 属 errors-in-variables，普通最小二乘主要偏在衰减率（须 TDMD/forward-backward/SPDMD，DMD 非后向稳定、误差依赖 `κ₂(X)`）；常值分量是 `λ=1` 模态须显式去均值，未激发模态找不到。
+ - 独点3：外推与插值不是一回事——Lu & Tartakovsky（DOI 10.1137/19M1259948）显示 DMD 无迭代高效但部分场景 POD 更准，非线性占优时**可观测量选择**决定 Koopman 近似质量。预测变体：Hankel 嵌入＋TDMD＋SPDMD 生成时间协变量（arXiv:2506.01212）、HW-DMD 高阶 VAR＋遗忘因子＋在线日更（广州地铁 159 站 arXiv:2101.00466）。报四件=快照排列与去均值、秩 `r` 截点、噪声变体、滚动原点外推误差与 POD/ARIMA 基线；与 r1621C-1 Lomb–Scargle（单序列非均匀周期检测与虚警）分工。
+ - 来源标注（2026-12-26）：https://arxiv.org/abs/1312.0041 ；https://algorithm.tamnd.com/dynamic-mode-decomposition ；https://www.arxiv.org/pdf/2506.01212 ；https://www.arxiv.org/pdf/2101.00466 ；http://maeresearch.ucsd.edu/tartakovsky/Papers/lu-2020-prediction.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1625C · Hawkes 自激点过程：条件强度 λ*(t)=λ+Σαe^{−β(t−t_i)}，分支比 α/β 定平稳；指数核可 MLE 拟合并用 Ogata thinning 仿真（PDI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1625C_Hawkes自激点过程.md`）
++- 独点1：定义：Hawkes（1971）自激点过程 λ*(t)=λ+∫_0^t μ(t−u)dN(u)；指数核 μ(t)=αe^{−βt} 时 λ*(t)=λ+Σ_{t_i<t}αe^{−β(t−t_i)}（等价 SDE dλ*=β(λ−λ*)dt+αdN(t)：来一个事件强度 +α，无事件按 β 衰减回 λ）→ 到达越密越易再来，天然描述聚类/爆发
++- 独点2：平稳性=分支比 n=∫₀^∞ αe^{−βs}ds=α/β：n<1 平稳且长期均值 λ/(1−n)；n=1 临界；n>1 爆炸；可读成移民—生育（Poisson 簇）：移民率 λ、每个事件平均生 n 个子事件（第一代 Z₁~Poisson(n)）→ 用 n 把「外生流入」与「自激放大」拆开
++- 独点3：拟合/仿真/验模：对数似然 l=Σ_{i=1}^k log λ*(t_i)−∫_0^{t_k}λ*(u)du（指数核可化简递推）；仿真用 Ogata 改良 thinning（强度上界 M 抽齐次 Poisson，再按 λ*(t)/M 概率接受）；拟合优度=时间变换 {Λ(t_i)} 应为单位率 Poisson（随机时间变换定理）；落地场景：交易/违约传染、神经脉冲序列、地震、转发扩散
++- 来源标注（2026-12-26）：https://arxiv.org/html/1507.02822v1；https://arxiv.org/html/1708.02647v2；https://arxiv.org/html/2405.10527；https://www.stt.msu.edu/~viens/publications/11_hawkes.pdf；https://github.com/slinderman/pyhawkes ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/pdi-forecasting/references/kb/002.md b/meta/pdi-forecasting/references/kb/002.md
+index a53f610..5ec8656 100644
+--- a/meta/pdi-forecasting/references/kb/002.md
++++ b/meta/pdi-forecasting/references/kb/002.md
+@@ -148,3 +148,9 @@
+ - **独点 1｜不等间距观测的最小二乘谱估计与实现精度分叉**：在每个频率独立拟合 `y(ω)=a cos(ωx)+b sin(ωx)+c`（Zechmeister–Kürster 广义形式含权重与 floating mean），得到 Fourier-like 功率谱。Astropy 默认 Ruiz-Antolin & Townsend 高精度；Press & Rybicki `fast` 用 extirpolation+FFT 达 O[N log M] 但牺牲精度（可出现负功率）。注意单位：Astropy 是 cycles/unit time，SciPy 是角频率 rad/s，且 SciPy 须显式 `floating_mean=True` 才估偏移。
+ - **独点 2｜频率网格与「平均 Nyquist」陷阱**：基线 B 定峰宽 `df=1/(B·samples_per_peak)`（默认 5），默认最高频 `nyquist_factor×(N/2B)`（默认 5×）；不规则采样下 Nyquist 概念不直接适用，真实周期可远高于平均 Nyquist（RR Lyrae 例 0.41 天），网格过粗会整峰漏检。振幅归一化在 `ω<2π/(x_max−x_min)` 下发散。
+ - **独点 3｜最高峰虚警概率是近似/模拟，且不等于「峰正确」**：无最高峰闭式解析式；`bootstrap` 最准但需约 `10/Pfalse` 次周期图，`baluev` 为默认极值统计上界，`davies` 大虚警率失准，`naive` 不可用。三条硬边界=虚警绑定观测时刻与网格、只检「无周期」零假设、不回答最高峰是否真峰（强混叠尤甚）；相关噪声下统计保证失效须改最小二乘/更谨慎。报四件=观测时刻与频率网格、floating mean/权重、虚警方法与 nboot、混叠与峰显著性分离。与 `r902C` 小波多分辨率、`r892C` STL、`r1615C` AR-sieve 分工：本条专治不均匀采样下的**周期检测与显著性**，不是均匀序列趋势/季节分解或预测分布构造。
++
++## r1625C · Hawkes 自激点过程：条件强度 λ*(t)=λ+Σαe^{−β(t−t_i)}，分支比 α/β 定平稳；指数核可 MLE 拟合并用 Ogata thinning 仿真（PDI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1625C_Hawkes自激点过程.md`）
++- 独点1：定义：Hawkes（1971）自激点过程 λ*(t)=λ+∫_0^t μ(t−u)dN(u)；指数核 μ(t)=αe^{−βt} 时 λ*(t)=λ+Σ_{t_i<t}αe^{−β(t−t_i)}（等价 SDE dλ*=β(λ−λ*)dt+αdN(t)：来一个事件强度 +α，无事件按 β 衰减回 λ）→ 到达越密越易再来，天然描述聚类/爆发
++- 独点2：平稳性=分支比 n=∫₀^∞ αe^{−βs}ds=α/β：n<1 平稳且长期均值 λ/(1−n)；n=1 临界；n>1 爆炸；可读成移民—生育（Poisson 簇）：移民率 λ、每个事件平均生 n 个子事件（第一代 Z₁~Poisson(n)）→ 用 n 把「外生流入」与「自激放大」拆开
++- 独点3：拟合/仿真/验模：对数似然 l=Σ_{i=1}^k log λ*(t_i)−∫_0^{t_k}λ*(u)du（指数核可化简递推）；仿真用 Ogata 改良 thinning（强度上界 M 抽齐次 Poisson，再按 λ*(t)/M 概率接受）；拟合优度=时间变换 {Λ(t_i)} 应为单位率 Poisson（随机时间变换定理）；落地场景：交易/违约传染、神经脉冲序列、地震、转发扩散
++- 来源标注（2026-12-26）：https://arxiv.org/html/1507.02822v1；https://arxiv.org/html/1708.02647v2；https://arxiv.org/html/2405.10527；https://www.stt.msu.edu/~viens/publications/11_hawkes.pdf；https://github.com/slinderman/pyhawkes ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/pdi-forecasting/references/knowledge-base.md b/meta/pdi-forecasting/references/knowledge-base.md
+index 2d85532..edc8c80 100644
+--- a/meta/pdi-forecasting/references/knowledge-base.md
++++ b/meta/pdi-forecasting/references/knowledge-base.md
+@@ -7,7 +7,7 @@
+ | 片 | 文件 | 节数 | 字节 | 首节 | 末节 |
+ |---:|---|---:|---:|---|---|
+ | 1 | `kb/001.md` | 29 | 58,862 | §r001 · 九、来源 | §r1378L · LSTNet 长短期时序预测（PDI · 2026-12-16 实拉，≥ |
+-| 2 | `kb/002.md` | 19 | 41,724 | r902C · 小波多分辨率分析预测：把序列拆成近似与细节，各级独立预测再重构（PDI ·  |  r1621C-1 · Lomb–Scargle 周期图：非均匀采样下的周期检测与虚警门槛 |
++| 2 | `kb/002.md` | 22 | 43,395 | r902C · 小波多分辨率分析预测：把序列拆成近似与细节，各级独立预测再重构（PDI ·  | r1625C · Hawkes 自激点过程：条件强度 λ*(t)=λ+Σαe^{−β(t−t |
+ 
+ ## r1621C-1 · Lomb–Scargle 周期图：非均匀采样下的周期检测与虚警门槛（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+ 
+@@ -16,3 +16,5 @@
+ ## r1602C · 组合预测 Forecast combination：多模型加权与等权基准（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+ 
+ ## r1623C-1 · 动态模式分解 DMD 与精确 DMD：Koopman 谱近似与外推边界（正文见 `references/r1623C_动态模式分解DMD.md`；零丢失，保留路由不掉链）
++
++## r1625C · Hawkes 自激点过程（正文见 `references/r1625C_Hawkes自激点过程.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/pdi-forecasting/references/r1625C_Hawkes\350\207\252\346\277\200\347\202\271\350\277\207\347\250\213.md" "b/meta/pdi-forecasting/references/r1625C_Hawkes\350\207\252\346\277\200\347\202\271\350\277\207\347\250\213.md"
+new file mode 100644
+index 0000000..4f01469
+--- /dev/null
++++ "b/meta/pdi-forecasting/references/r1625C_Hawkes\350\207\252\346\277\200\347\202\271\350\277\207\347\250\213.md"
+@@ -0,0 +1,21 @@
++# r1625C · Hawkes 自激点过程（PDI · 2026-12-26 实拉）
++
++## 来源（4 独立域 8 源一手逐字，2026-12-26 实拉）
++- `https://arxiv.org/html/1507.02822v1` — Peter J. Laub, Thomas Taimre, Philip K. Pollett《Hawkes Processes》综述（arXiv:1507.02822v1，2015-07-10）。Def 5 条件强度 `λ*(t)=λ+∫_0^t μ(t−u)dN(u)`（λ=background intensity，μ=excitation function）；指数核 `μ(t)=α e^{−βt}`（Hawkes 原始用此式）→ `λ*(t)=λ+∫_{−∞}^{t} α e^{−β(t−s)} dN(s)=λ+Σ_{t_i<t} α e^{−β(t−t_i)}`；等价 SDE `dλ*(t)=β(λ−λ*(t))dt+α dN(t)`；分支比（式 5）`n=∫_0^∞ α e^{−βs} ds=α/β`，第一代子代 `Z_1~Poi(n)`；Asmussen 三分：`n<1` defective（平稳，`E[λ*(t)]→λ/(1−n)`）、`n=1` proper、`n>1` excessive；对数似然 `l=Σ_{i=1}^k log λ*(t_i)−∫_0^{t_k} λ*(u)du`（§4.2 指数核可化简）；§5.1 随机时间变换：`{Λ(t_1),Λ(t_2),…}` 是 unit rate Poisson 当且仅当原序列来自该点过程；§6.2 `Ogata's modified thinning algorithm`；§3.3 移民—生育表示（移民率 λ 的 Poisson 过程，每个个体生 Poisson 均值 n 的子代）。
++- `https://arxiv.org/html/1708.02647v2` — Alex Reinhart《A Review of Self-Exciting Spatio-Temporal Point Processes and Their Applications》（arXiv:1708.02647v2）：条件强度定义 `λ(t|H_t)=lim_{Δt→0} E[N([t,t+Δt))|H_t]/Δt`；自激=当前强度由历史 H_t 决定；触发函数 `g(u)≥0 for u≥0`、`g(u)=0 for u<0`；应用：金融交易、神经活动、地震、恐怖袭击等。
++- `https://arxiv.org/html/2405.10527` — 《Hawkes Models And Their Applications》Def 2.6（指数衰减 Hawkes）：`λ*_t=λ+(λ_0−λ)e^{−βt}+Σ_{T_i<t} α e^{−β(t−T_i)}`，补偿器 `Λ_t=λt+(λ_0−λ)/β(1−e^{−βt})+Σ_{T_i<t} α/β(1−e^{−β(t−T_i)})`。
++- `https://www.stt.msu.edu/~viens/publications/11_hawkes.pdf` — Viens 讲义：Hawkes 的随机强度具自回归形式；非线性/多元标记 Hawkes `λ_i(t)=Φ_i(Σ_j ∫ γ_ij(t−s,y)N_j(ds×dy), t)`。
++- `https://rafael-glima.github.io/files/SIREV_Hawkes_Processes_Modelling_Inference_and_Control_An_Overview.pdf` — Lima 等 SIREV 综述：参数化触发核（单/多指数、Gaussian、Rayleigh、Mittag–Leffler、幂律）与非参数核；推断走 MLE、贝叶斯、对抗损失等路线；高维多元 HP 的可扩展性问题。
++- GitHub 同类（api.github.com 匿名搜 `hawkes process` total 570）：`https://github.com/slinderman/pyhawkes`（251★，README 3,653 B：Hawkes + 随机网络模型，从时间戳反推潜在网络、Gibbs/变分推断）、`https://github.com/hongyuanmei/neurawkes`（231★，README 2,165 B，Neural Hawkes, NIPS 2017）、`https://github.com/SimiaoZuo/Transformer-Hawkes-Process`（208★，ICML 2020）。
++- `https://arxiv.org/abs/1507.02822`（39,578 B）/ `abs/1708.02647`（40,449 B）/ `abs/2405.10527`（40,057 B）三摘要页已实拉；PDF 直链本次 70s 超时只拿到 1.29M/1.56M 与 1.29M/6.87M 字节，正文以 arXiv HTML 全文为准。
++
++## 三独点
++1. **定义与指数核**：Hawkes（1971）自激点过程 `λ*(t)=λ+∫_0^t μ(t−u)dN(u)`；指数核 `μ(t)=αe^{−βt}` → `λ*(t)=λ+Σ_{t_i<t}αe^{−β(t−t_i)}`，等价 SDE `dλ*=β(λ−λ*)dt+αdN(t)`（一个事件 +α，无事件按 β 衰减回 λ）→ 到达越密越易再来，天然刻画聚类/爆发。
++2. **分支比判平稳**：`n=∫_0^∞ αe^{−βs}ds=α/β`；n<1 平稳、长期均值 `λ/(1−n)`；n=1 临界；n>1 爆炸；读作移民—生育（Poisson 簇）：移民率 λ，每个事件平均生 n 个子事件（第一代 `Z_1~Poisson(n)`）→ 用 n 把外生流入与自激放大拆开。
++3. **拟合 / 仿真 / 验模**：对数似然 `l=Σ log λ*(t_i)−∫_0^{t_k}λ*(u)du`；仿真用 Ogata 改良 thinning（强度上界 M 抽齐次 Poisson，再按 `λ*(t)/M` 概率接受）；拟合优度=随机时间变换 `{Λ(t_i)}` 应成单位率 Poisson；落地：交易/违约传染、神经脉冲、地震、转发扩散。
++
++## 判非与去重
++- 五重锁：全库 `Hawkes` / `Hawkes process` / `霍克斯` / `霍克斯过程` / `点过程` / `point process` / `触发强度` / `branching ratio` 均 0 命中；`自激`（10）命中均为「自动化事件自激/反馈」与无关领域；四态=增（加厚 `meta/pdi-forecasting`），0 新建；GH 自用仓 0 命中；豆包自留地 0 落地。
++- 与既有分工：PDI 已有 r1621C-1 Lomb–Scargle（非均匀采样周期检测）、r1537C BOCPD（变点）、r1455C Markov 区制转换、r864B Conformal；本条补「**事件到达自身的自激/聚类**建模」——输出条件强度而不是点值/区间。
++- 提升层：可复用 Skill（事件流预测）／工具（MLE 拟合 + Ogata thinning 仿真）。
++- 触发词：Hawkes、自激点过程、霍克斯过程、条件强度、分支比、α/β、Ogata thinning、Ogata thinning、事件流预测、到达聚类、点过程、Poisson 簇。
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index ca6aefd..06ccad3 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -159,18 +159,18 @@
+ - `system/plugin-market-triage` · 1.18.18 · 标签 SI
+ - `system/remote-exec-world` · 1.10.28 · 标签 SI
+ - `system/session-context-audit` · 1.23.5 · 标签 SI
+-- `system/si-safety` · 1.68.7 · 标签 SI
++- `system/si-safety` · 1.69.0 · 标签 SI
+ - `system/skills-security-check` · 1.0.3 · 标签 SI
+ - `system/windows-migrate-to-d-via-junction` · 1.0.0 · 标签 SI
+ - `system/windows-ops-experience` · 1.0.2 · 标签 SI
+ 
+ ### AI 自适应｜策略优化（1 个主模块技能）
+ 
+-- `meta/agent-evolution` · 2.44.0 · 标签 AI
++- `meta/agent-evolution` · 2.45.0 · 标签 AI
+ 
+ ### PDI 预测｜预测预警（1 个主模块技能）
+ 
+-- `meta/pdi-forecasting` · 1.81.0 · 标签 PDI,TI,DI
++- `meta/pdi-forecasting` · 1.82.0 · 标签 PDI,TI,DI
+ 
+ ## 二、次模块索引（`modules:` 含该模块的技能，含主模块在本模块者）
+ 
+diff --git a/module-memory/AI/MEMORY.md b/module-memory/AI/MEMORY.md
+index b357bbb..e039dff 100644
+--- a/module-memory/AI/MEMORY.md
++++ b/module-memory/AI/MEMORY.md
+@@ -293,3 +293,6 @@
+ - ｜2026-12-26｜meta/agent-evolution v2.44.0（r1623B）｜ACO 先验启发 η 与后验信息素 τ 双信息构造：`p_ij^k=[τ_ij]^α[η_ij]^β/Σ[τ_il]^α[η_il]^β`；正反馈累积强化好解、负反馈蒸发 `τ(t+1)=(1−ρ)τ(t)+Δτ(t)` 防停滞，daemon actions 承担局部搜索等集中动作；蚂蚁数经验 m=n｜证据：cs.unibo.it ACO.pdf＋UT Knoxville Lecture-13.pdf 逐字；落 references/r1623B_蚁群系统与ACS.md → SKILL §r1623B-1
+ - ｜2026-12-26｜meta/agent-evolution v2.44.0（r1623B）｜ACS 三改造：伪随机比例转移 q≤q₀（常 0.9）利用/探索、全局更新只作用于迄今全局最优蚂蚁、构造期局部更新 `τ=ρτ+(1−ρ)τ₀`（ρ≈0.9）保下界逼探索；MMAS 显式设 [τ_min,τ_max]，candidate list 控转移开销｜证据：IEEE TEVC 1997 1(1):53-66＋科普中国审核蚁群系统页逐字；落同上 ref
+ - ｜2026-12-26｜meta/agent-evolution v2.44.0（r1623B）｜各 ACO 变体统一为更新解集合 S_upd 选择（AS=本轮全部、IB=迭代最优、ACS/MMAS=迄今全局最优）；落地报四件=构造图与 η、S_upd 与 α/β/ρ/q₀、蒸发/下界与 daemon、与 NEAT/CMA-ES/MAP-Elites/自博弈分工；前提=单元数足够大、不保证最优｜证据：Univ. Auckland CompSci760 ACO 讲义逐字；落同上 ref
++- ｜2026-12-26｜meta/agent-evolution v2.45.0（r1625B）｜Bootstrapped DQN（Osband et al. NIPS 2016, arXiv:1602.04621）：共享躯干 + K 个 Q 头，每头只训自己的 bootstrap 子样本（掩码 w~Ber(p)，p=0.5 double-or-nothing）；每回合随机抽一个头 k 整回合贪心 → Thompson sampling 版 deep exploration｜证据：https://arxiv.org/abs/1602.04621 ；落 §r1625B 独点1
++- ｜2026-12-26｜meta/agent-evolution v2.45.0（r1625B）｜实测：链式 MDP 仅 BootD 随链长平滑（浅探索下界 99+2^(N−11)）；Atari 14 游戏 AUC-20 归一化 0.29(DQN)/0.37(最佳探索法)/0.62(BootD)；Montezuma 2000 万帧拿到第一把钥匙（DQN 2 亿帧未见奖励）｜证据：https://ar5iv.labs.arxiv.org/html/1602.04621 ；落 §r1625B 独点2
++- ｜2026-12-26｜meta/agent-evolution v2.45.0（r1625B）｜代价：K=10，多头共享躯干放大共享层学习率→部分游戏过早收敛，按 1/K 归一化梯度换稳定但早期更慢；头间多样性 vs 共享特征是它区别于纯 ensemble 的核心｜证据：https://ar5iv.labs.arxiv.org/html/1602.04621 ；落 §r1625B 独点3
+diff --git a/module-memory/PDI/MEMORY.md b/module-memory/PDI/MEMORY.md
+index 4917de4..769e122 100644
+--- a/module-memory/PDI/MEMORY.md
++++ b/module-memory/PDI/MEMORY.md
+@@ -300,3 +300,6 @@
+ - ｜2026-12-26｜meta/pdi-forecasting v1.81.0（r1623C）｜Koopman 算子 Kg(u)=g(N(u)) 对非线性流在可观测量上线性；Tu et al. 2014 精确 DMD 把 DMD 重定义为最小二乘最小范数算子 A=X′X⁺ 的特征分解，四步=截断 SVD→Ã=U_rᵀX′V_rΣ_r⁻¹→特征分解→Φ=X′V_rΣ_r⁻¹W；λ 给频率 arg(λ)/Δt 与增长/衰减率 ln|λ|/Δt｜证据：arXiv:1312.0041＋algorithm.tamnd.com 逐字；落 references/r1623C_动态模式分解DMD.md → SKILL §r1623C-1
+ - ｜2026-12-26｜meta/pdi-forecasting v1.81.0（r1623C）｜四大陷阱=秩高拟合噪声生伪特征值/低合并模态、`x_M` 不在先前张成空间则 Tu 定理 2 失效、噪声同时进 X 与 X′ 属 errors-in-variables 主要偏衰减率（须 TDMD/SPDMD，非后向稳定误差依赖 κ₂(X)）、常值分量为 λ=1 模态须显式去均值且未激发模态找不到｜证据：algorithm.tamnd.com＋J. Comput. Phys. S0021999118308088 逐字；落同上 ref
+ - ｜2026-12-26｜meta/pdi-forecasting v1.81.0（r1623C）｜插值≠外推：Lu & Tartakovsky 显示 DMD 无迭代高效但部分场景 POD 更准，非线性占优时可观测量选择决定 Koopman 近似质量；预测变体 Hankel+TDMD+SPDMD 时间嵌入、HW-DMD 高阶 VAR+遗忘因子在线日更；报四件=快照排列/去均值·秩截点·噪声变体·滚动原点外推对基线；与 r1621C-1 Lomb–Scargle 分工｜证据：DOI 10.1137/19M1259948＋arXiv:2506.01212＋arXiv:2101.00466 逐字；落同上 ref
++- ｜2026-12-26｜meta/pdi-forecasting v1.82.0（r1625C）｜Hawkes 自激点过程（1971）条件强度 λ*(t)=λ+∫μ(t−u)dN(u)；指数核 μ(t)=αe^{−βt} → λ*(t)=λ+Σαe^{−β(t−t_i)}，等价 SDE dλ*=β(λ−λ*)dt+αdN(t)（事件 +α、无事件按 β 衰减）｜证据：https://arxiv.org/html/1507.02822v1 ；落 §r1625C 独点1
++- ｜2026-12-26｜meta/pdi-forecasting v1.82.0（r1625C）｜分支比 n=α/β 判平稳：n<1 平稳均值 λ/(1−n)、n=1 临界、n>1 爆炸；移民—生育表示（移民率 λ，每个事件平均生 n 个子事件，Z₁~Poisson(n)）拆外生流入与自激放大｜证据：https://arxiv.org/html/1507.02822v1 ；落 §r1625C 独点2
++- ｜2026-12-26｜meta/pdi-forecasting v1.82.0（r1625C）｜拟合/仿真/验模：log-l=Σlog λ*(t_i)−∫λ*(u)du（指数核可化简）；Ogata 改良 thinning 仿真（上界 M 抽齐次 Poisson 按 λ*/M 接受）；拟合优度=时间变换 {Λ(t_i)} 应成单位率 Poisson｜证据：https://arxiv.org/html/1507.02822v1 ；https://arxiv.org/html/2405.10527 ；落 §r1625C 独点3
+diff --git a/module-memory/SI/MEMORY.md b/module-memory/SI/MEMORY.md
+index b6479fd..ceadd85 100644
+--- a/module-memory/SI/MEMORY.md
++++ b/module-memory/SI/MEMORY.md
+@@ -265,3 +265,6 @@
+ - ｜2026-12-26｜system/si-safety v1.68.7（r1622A）｜Trojan Source：在注释/字符串里嵌 Unicode 双向控制字符（bidi）重排 token 显示顺序，编译器按逻辑顺序解析 → 人看与执行不一致（CVE-2021-42574）；三手法 Early Returns / Commenting-Out / Stretched Strings，同形字变体 CVE-2021-42694｜证据：https://arxiv.org/abs/2111.00169 ；https://trojansource.codes/ ；落 §r1622A 独点1
+ - ｜2026-12-26｜system/si-safety v1.68.7（r1622A）｜防御四层：编译器/解释器/构建管线对注释或字符串里未终止 bidi 控制字符、混写同形字符标识符报错或告警；语言规范明令禁止；编辑器/仓库前端可视化告警（Boucher & Anderson，USENIX Security 2023）｜证据：https://trojansource.codes/ ；落 §r1622A 独点2
+ - ｜2026-12-26｜system/si-safety v1.68.7（r1622A）｜判据：「看着对」≠ 源码字节对；收外部/LLM 生成代码先扫非 ASCII 控制字符（U+202A–202E、U+2066–2069 等）并转义显示，再做逻辑审查｜证据：https://trojansource.codes/ ；落 §r1622A 独点3
++- ｜2026-12-26｜system/si-safety v1.69.0（r1625A）｜LINDDUN（KU Leuven 2010）7 类隐私威胁首字母：Linking 关联、Identifying 识别、Non-repudiation 不可否认、Detecting 可检测、Data disclosure 数据泄露、Unawareness/Unintervenability 不知情·不可干预、Non-compliance 不合规；与 STRIDE 共用同一份 DFD、可并行做｜证据：https://linddun.org/threat-types/ ；落 §r1625A 独点1
++- ｜2026-12-26｜system/si-safety v1.69.0（r1625A）｜GO/PRO/MAESTRO 三分支：GO=卡牌（7 类威胁卡 + 33 张威胁卡 + hotspot，轮流抽卡答适用性提问、成立即记录），PRO=DFD 每个交互按 source/flow/destination × mapping table → threat trees，MAESTRO=模型驱动 enriched DFD；先 GO 破冰、要可追溯全量才上 PRO｜证据：https://linddun.org/methods/ ；https://downloads.linddun.org/linddun-go/default/v241203/go-print.pdf ；落 §r1625A 独点2
++- ｜2026-12-26｜system/si-safety v1.69.0（r1625A）｜PRO mapping table 只列 5 种合法 DFD 交互（P→P、P→DS、P→EE、DS→P、EE→P），每格标 S/fl/D（source/flow/destination）哪端受威胁 → 防只查存储不查传输/元数据｜证据：https://downloads.linddun.org/tutorials/pro/latest/mappingtable.pdf ；落 §r1625A 独点3
+diff --git a/system/si-safety/SKILL.md b/system/si-safety/SKILL.md
+index 515c801..ed34f48 100644
+--- a/system/si-safety/SKILL.md
++++ b/system/si-safety/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: si-safety
+ description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
+-version: 1.68.7
++version: 1.69.0
+ module: SI
+ modules: SI
+ ---
+@@ -329,14 +329,7 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是
+ 
+ > 历史条目（r1134B 沙箱边界 / r1134C 技能加载即执行 / r1135C 代码节点能力收缩 / r1151B-r1155A-3 权限预检·沙箱免确认·规则顺序·拦截反馈·规则缺失失败·规则版本单向·API key·审批门位置）已下沉 `references/knowledge-base.md` 对应节，零丢失。
+ ## r1231C-3 · （全文已在 references/knowledge-base.md 同名小节，r1477C-2 去重留指针）
+-## r1232B-1 · 策略即代码的四层分治：只读=工具不存在、deny 按名不按副作用、审批绑定命令/cwd/环境哈希/文件哈希且漂移即拒（来源：docs.openclaw.ai《Policy as code》`https://docs.openclaw.ai/start/why-openclaw/policy-as-code.md` 447 词，2026-12-11 r1232B 本轮实拉；逐串命中 `a `read-only` session omits `edit`, `write`, and `apply_patch` / its exec tool resolves to a deny policy at the call boundary` / `Tool policy decides which tools exist; deny always wins` / `Tool policy filters by name, not side effects: allowing `exec` while denying `write` does not make shell commands read-only` / `bind an approved run to its exact command, cwd, environment hash, and content-hashed file operands, and deny on any drift after approval` / `When no approval UI is reachable, the answer is deny by default` / `strict cases (inline eval, heredocs) cannot be softened by any fallback setting` / `tools.elevated` is an exec-only escape hatch that cannot override a deny`）
+-
+-- **★三个控制各自管一件事，不能合并成一个“权限开关”**：沙箱决定“在哪跑”，工具策略决定“有哪些工具”，exec 审批决定“这一次能不能跑”；`tools.elevated` 只是 exec 专属逃生门，**压不过 deny**。判据：配置任何 agent 前先分别回答“在哪/有什么/这次准不准”，三项都答不出来就等于没有策略。
+-- **★只读要靠“工具不存在”，不是靠运行时拒绝**：`read-only` 会话直接把 `edit`/`write`/`apply_patch` 从工具面拿掉，exec 在调用边界解析为 deny。判据：**能力缺失比拒绝更可靠**——拒绝逻辑可能被绕过或软化，工具根本不在列表里则无从调用。
+-- **★deny 按工具名生效，不按副作用**：允许 `exec` 同时禁 `write`，并不能让 shell 变成只读；限制副作用是沙箱的责任。判据：**“我禁了写工具”不等于“它不能写”**——验收要拿一条经 shell 落盘的动作去撞。
+-- **★审批要把批准钉死在四要素上，任何漂移即拒**：批准绑定到确切命令、cwd、环境哈希、按内容哈希的文件操作数；批准后这四项任一变化就拒绝执行。判据：**“批准过一次”不等于“批准这一类”**——审批 UI 不在可达范围时默认拒，strict 形态（inline eval、heredoc）任何 fallback 设置都不能软化。
+-- **与既有审批条目的分工**：既有条目管“审批门放哪决定控制流形状”与执行身份；本条补**四要素绑定、漂移即拒、工具缺失式只读、deny 名称语义**，重叠约 40%，独有增量 >55%。
+-- **提升层**：工具（权限模式与审批绑定）/ 可复用 Skill（“在哪/有什么/这次准不准”三问检查单）。触发词：policy as code、read-only omits tools、deny wins、name not side effects、approval binding、cwd/env hash、drift deny、deny by default、inline eval heredoc。
++<!-- 2026-12-26 r1625A 下沉：## r1232B-1 · 策略即代码的四层分治 原文零删减已在 references/knowledge-base.md 同名节（kb/001.md） -->
+ 
+ ## r1237B-2 · 权限规则的通配是“前缀锚定 + 尾部通配”，写宽一格就等于放行整段子命令
+ - **原文事实**（Claude Code《Configure permissions》`https://code.claude.com/docs/en/permissions.md`，2026-12-11 r1237B 本轮实拉 12,223 词；逐串命中 `Claude Code matches everything before the first `*` as written` / `Bash(git log * main)` / `Bash(git * main)` / `A `*` at the end, with a space before it, also matches the bare command` / `That holds only when the trailing `*` is the rule's only wildcard` / `The `:*` suffix is an equivalent way to write a trailing wildcard` / `Without `*` the match is exact`）
+@@ -496,3 +489,9 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是
+ - 独点2：防御四层：编译器/解释器/构建管线对注释或字符串里未终止的 bidi 控制字符、混写同形字符的标识符报错或告警，语言规范应明令禁止；编辑器与仓库前端把 bidi/同形字符做成可见符号或告警（Boucher & Anderson，USENIX Security 2023）
+ - 独点3：判据：「看着对」≠ 源码字节对；收外部/LLM 生成代码先扫非 ASCII 控制字符（U+202A–202E、U+2066–2069 等）并转义显示，再做逻辑审查；供应链上游投毒靠的就是 review 不可见
+ - 来源标注（2026-12-26）：https://arxiv.org/abs/2111.00169；https://trojansource.codes/；https://github.com/nickboucher/trojan-source ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1625A · LINDDUN 隐私威胁建模：7 类隐私威胁 × DFD 交互 send–transfer–receive 映射；GO 卡牌 / PRO 威胁树从轻到深（SI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1625A_LINDDUN隐私威胁建模.md`）
++- 独点1：隐私与安全分轴：LINDDUN（KU Leuven DistriNet，2010 发布、Deng et al. 2011 论文）用 7 类威胁首字母拼成——Linking 关联、Identifying 识别、Non-repudiation 不可否认、Detecting 可检测、Data disclosure 数据泄露、Unawareness/Unintervenability 不知情/不可干预、Non-compliance 不合规；与 STRIDE 共用同一份 DFD、可并行做（官网逐字：same system model as a starting point / perform both in parallel）
++- 独点2：三分支：GO=卡牌式轻量梳理（7 类威胁卡 + 33 张威胁卡 + hotspot；轮流抽卡→对每个 hotspot 答卡上的适用性提问→成立即记录→下一人抽卡，全部卡讨论完结束；变体 Quick/Time-boxed/Fun/Solitary/Freestyle）；PRO=系统化：DFD 每个交互按 source/flow/destination × mapping table 定威胁类型 → 威胁树展开；MAESTRO=模型驱动（enriched DFD）。判据：先用 GO 破冰，要可追溯/可自动化全量分析才上 PRO
++- 独点3：mapping table 的结构：只列 5 种合法 DFD 交互（Process→Process、Process→DataStore、Process→ExternalEntity、DataStore→Process、ExternalEntity→Process；DataStore→DataStore、ExternalEntity→ExternalEntity 等非法组合不列），每格标 7 类威胁各落在 S/fl/D（source / flow / destination）哪一端 → 防「只查存储不查传输/元数据」的漏报
++- 来源标注（2026-12-26）：https://linddun.org/threat-types/；https://linddun.org/methods/；https://linddun.org/instructions-for-pro/；https://downloads.linddun.org/linddun-go/default/v241203/go-print.pdf；https://downloads.linddun.org/tutorials/pro/latest/mappingtable.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/system/si-safety/references/kb/004.md b/system/si-safety/references/kb/004.md
+index 59a22d8..85ffb44 100644
+--- a/system/si-safety/references/kb/004.md
++++ b/system/si-safety/references/kb/004.md
+@@ -15,3 +15,9 @@
+ - 独点2：防御四层：编译器/解释器/构建管线对注释或字符串里未终止的 bidi 控制字符、混写同形字符的标识符报错或告警，语言规范应明令禁止；编辑器与仓库前端把 bidi/同形字符做成可见符号或告警（Boucher & Anderson，USENIX Security 2023）
+ - 独点3：判据：「看着对」≠ 源码字节对；收外部/LLM 生成代码先扫非 ASCII 控制字符（U+202A–202E、U+2066–2069 等）并转义显示，再做逻辑审查；供应链上游投毒靠的就是 review 不可见
+ - 来源标注（2026-12-26）：https://arxiv.org/abs/2111.00169；https://trojansource.codes/；https://github.com/nickboucher/trojan-source ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1625A · LINDDUN 隐私威胁建模：7 类隐私威胁 × DFD 交互 send–transfer–receive 映射；GO 卡牌 / PRO 威胁树从轻到深（SI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1625A_LINDDUN隐私威胁建模.md`）
++- 独点1：隐私与安全分轴：LINDDUN（KU Leuven DistriNet，2010 发布、Deng et al. 2011 论文）用 7 类威胁首字母拼成——Linking 关联、Identifying 识别、Non-repudiation 不可否认、Detecting 可检测、Data disclosure 数据泄露、Unawareness/Unintervenability 不知情/不可干预、Non-compliance 不合规；与 STRIDE 共用同一份 DFD、可并行做（官网逐字：same system model as a starting point / perform both in parallel）
++- 独点2：三分支：GO=卡牌式轻量梳理（7 类威胁卡 + 33 张威胁卡 + hotspot；轮流抽卡→对每个 hotspot 答卡上的适用性提问→成立即记录→下一人抽卡，全部卡讨论完结束；变体 Quick/Time-boxed/Fun/Solitary/Freestyle）；PRO=系统化：DFD 每个交互按 source/flow/destination × mapping table 定威胁类型 → 威胁树展开；MAESTRO=模型驱动（enriched DFD）。判据：先用 GO 破冰，要可追溯/可自动化全量分析才上 PRO
++- 独点3：mapping table 的结构：只列 5 种合法 DFD 交互（Process→Process、Process→DataStore、Process→ExternalEntity、DataStore→Process、ExternalEntity→Process；DataStore→DataStore、ExternalEntity→ExternalEntity 等非法组合不列），每格标 7 类威胁各落在 S/fl/D（source / flow / destination）哪一端 → 防「只查存储不查传输/元数据」的漏报
++- 来源标注（2026-12-26）：https://linddun.org/threat-types/；https://linddun.org/methods/；https://linddun.org/instructions-for-pro/；https://downloads.linddun.org/linddun-go/default/v241203/go-print.pdf；https://downloads.linddun.org/tutorials/pro/latest/mappingtable.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/system/si-safety/references/knowledge-base.md b/system/si-safety/references/knowledge-base.md
+index 87f9caf..359089b 100644
+--- a/system/si-safety/references/knowledge-base.md
++++ b/system/si-safety/references/knowledge-base.md
+@@ -9,4 +9,6 @@
+ | 1 | `kb/001.md` | 23 | 37,638 | r1151B · 注入命令的权限预检例外（来源：`code.claude.com/docs/ | r1154C · API key 是「一个人的身份拷贝」不是「一份权限范围」：key 继承创 |
+ | 2 | `kb/002.md` | 14 | 58,973 | r1155A-3 · 审批门放哪决定控制流形状：流程级 gate 会分叉，工具级 gate  | r1423A-2 · 公开分享是"白名单投影"而不是原页复制：工具结果不公开、附件降为文件名 |
+ | 3 | `kb/003.md` | 25 | 59,861 | r1436B-3 · 护栏不该手写策略清单：安全条件自动生成 + 证据复用 + 前后台分离（ | r1617C-2 · 不可信候选代码绝不碰凭据：先无密构建出惰性物，再由受保护控制器部署；每 |
+-| 4 | `kb/004.md` | 2 | 4,845 | r1618C-3 · 预览部署安全契约：不隔离的 DB、公开的 preview URL、不可 | r1622A · Trojan Source（CVE-2021-42574）：Unicode |
++| 4 | `kb/004.md` | 3 | 6,891 | r1618C-3 · 预览部署安全契约：不隔离的 DB、公开的 preview URL、不可 | r1625A · LINDDUN 隐私威胁建模：7 类隐私威胁 × DFD 交互 send– |
++
++## r1625A · LINDDUN 隐私威胁建模（正文见 `references/r1625A_LINDDUN隐私威胁建模.md`；零丢失，保留路由不掉链）
+diff --git "a/system/si-safety/references/r1625A_LINDDUN\351\232\220\347\247\201\345\250\201\350\203\201\345\273\272\346\250\241.md" "b/system/si-safety/references/r1625A_LINDDUN\351\232\220\347\247\201\345\250\201\350\203\201\345\273\272\346\250\241.md"
+new file mode 100644
+index 0000000..1de9213
+--- /dev/null
++++ "b/system/si-safety/references/r1625A_LINDDUN\351\232\220\347\247\201\345\250\201\350\203\201\345\273\272\346\250\241.md"
+@@ -0,0 +1,23 @@
++# r1625A · LINDDUN 隐私威胁建模（SI · 2026-12-26 实拉）
++
++## 来源（4 独立域 8 源一手逐字，2026-12-26 实拉）
++- `https://linddun.org/` — 首页逐字：`LINDDUN is a recognized privacy threat modeling framework, developed by privacy experts at KU Leuven`；`first published by KU Leuven in 2010`；`Together, the types Linking, Identifying, Non-repudiation, Detecting, Data Disclosure, Unawareness, and Non-compliance, form the acronym LINDDUN.`；`compatible with STRIDE … possible to perform both in parallel`（同一份系统模型起步）。
++- `https://linddun.org/threat-types/` — 7 类威胁逐字：Linking=`Associating data items or user actions to learn more about an individual or group`；Identifying=`Learning the identity of an individual, through leaks, deduction, or inference`；Non-repudiation=`Being able to attribute a claim to an individual`；Detecting=`Deducing the involvement of an individual through observation`；Data disclosure=`Excessively collecting, storing, processing or sharing personal data`；Unawareness/Unintervenability=`Insufficiently informing, involving or empowering individuals in the processing of their personal data`；Non-compliance=`Deviating from security and data management best practices, standards and legislation`。
++- `https://linddun.org/methods/` — GO=`lean, cross-team approach`（卡牌、`structured brainstorm setting`）；PRO=`systematic and exhaustive`（起点 DFD，`iterate over all interactions between DFD elements`，可用工具自动化）；MAESTRO=`model-driven`（enriched system description / enriched DFD）。
++- `https://linddun.org/instructions-for-pro/` — DFD 4 类元素（external entities、data stores、processes、data flows）+ 可选 trust boundaries；对每个交互考虑 `sending, transfer, and receiving of data`，分别看 source（发送方）/ data flow（传输中，如元数据）/ destination（接收方存放与二次处理）；`The LINDDUN mapping table will indicate which LINDDUN threat types need to be considered for each combination`，再用 threat trees 细化。
++- `https://downloads.linddun.org/linddun-go/default/v241203/go-print.pdf`（v241203，764,205 B）— 2024 版 GO 卡牌：`7 key LINDDUN threat types` + `With 33 threat cards highlighting the most common privacy threats and system hotspots`；流程逐字：第一人随机抽一张威胁卡 → 对系统每个 hotspot 看卡上 elicitation questions → 若是可能的威胁就记录 → 其他人补漏 → 没人能发现新威胁时下一人抽卡 → 所有卡讨论完结束。卡面字段：标题/Hotspot（威胁在系统何处）/Threat source（组织内、外部、接收方）/描述/适用性提问/后果/示例/卡号/LINDDUN 类别。
++- `https://downloads.linddun.org/tutorials/pro/latest/mappingtable.pdf`（425,596 B）— PRO 映射表：合法 DFD 交互 5 种：Process→Process、Process→DataStore、Process→ExternalEntity、DataStore→Process、ExternalEntity→Process（DataStore-flow-DataStore、ExternalEntity-flow-ExternalEntity 等非法组合不列）；每格标 `S - fl - D`，即该威胁类型在 source / flow / destination 哪一端检查。
++- `https://cif-seminars.github.io/slides/20200929-kwuyts-linddun-go.pdf`（KU Leuven 讲稿）— GO 卡由 100 个 LINDDUN 叶子节点归并（旧版 35 张卡：combine related threat types / discard low priority）；5 种变体：Quick / Time-boxed / Fun / Solitary / Freestyle；GO 的目标是 `lean` 跨团队协作、比 threat trees 更易上手。
++- `https://linddun.org/publications/` — 原始论文：Deng, Wuyts, Scandariato, Preneel, Joosen《A privacy threat analysis framework: supporting the elicitation and fulfillment of privacy requirements》Requirements Engineering 16(1):3–32, 2011；实证评估：Wuyts et al.《Empirical evaluation of a privacy-focused threat modeling methodology》JSS 96:122–138, 2014；威胁树目录 CW675 (2014)。
++- `https://developer.mozilla.org/en-US/docs/Web/Security/Threat_modeling/Frameworks`（155,822 B）— MDN 同行评审的威胁建模框架页复述 LINDDUN 7 类：Linking / Identifying / Non-repudiation / Detecting / Data disclosure / Unawareness / Non-compliance（给每类配了自查问句）。
++
++## 三独点
++1. **隐私与安全分轴（7 类威胁）**：LINDDUN 是 KU Leuven DistriNet 的隐私威胁建模框架（2010 发布，Deng et al. 2011 论文）；7 类威胁首字母拼成 L-I-N-D-D-U-N。与 STRIDE 共用同一份 DFD，可并行做安全 + 隐私两场分析（官网逐字 same system model as a starting point）。
++2. **GO / PRO / MAESTRO 从轻到深三分支**：GO=卡牌轻量梳理（7 类威胁卡 + 33 张威胁卡 + hotspot；轮流抽卡、对 hotspot 答适用性提问、成立即记录；变体 Quick/Time-boxed/Fun/Solitary/Freestyle）；PRO=系统化可追溯（DFD 每个交互按 source/flow/destination 与 mapping table 定威胁类型 → threat trees 展开）；MAESTRO=模型驱动（enriched DFD）。判据：先 GO 破冰找明显问题，需要可追溯、可自动化、完整覆盖才上 PRO。
++3. **mapping table 的结构**：只列 5 种合法 DFD 交互（Process→Process、Process→DataStore、Process→ExternalEntity、DataStore→Process、ExternalEntity→Process）；非法组合（DataStore-flow-DataStore、ExternalEntity-flow-ExternalEntity 等）不列；每格标注 7 类威胁分别落在 S/fl/D（source / flow / destination）哪一端 → 强制检查传输中与接收方，防「只查存储不查传输/元数据」的漏报。
++
++## 判非与去重
++- 五重锁：全库 `LINDDUN` / `隐私威胁建模` / `privacy threat modeling` / `威胁树` / `threat tree` 均 0 命中；四态=增（加厚 `system/si-safety`），0 新建；GH 自用仓 0 命中；外部 GitHub 搜 `linddun threat modeling` total 40（top `jmanico/grim-prompter` 759★ 是 AI code agent 威胁建模提示词，`stfbk/PILLAR` 27★ 是基于 LINDDUN 的隐私威胁建模工具）；豆包自留地 0 落地。
++- 与既有分工：SI 既有「AI-native 威胁建模方法论」（STRIDE / ATLAS / OWASP 属**安全**威胁 + inference flow），本条补**隐私**威胁轴；同源 DFD 并行两场，不替代。既有 r1622A（Trojan Source）也是安全面（源码编码层）。
++- 提升层：工作流（隐私威胁建模：DFD → GO 卡牌或 PRO mapping table → threat trees）／可复用 Skill（隐私清单与问句模板）。
++- 触发词：LINDDUN、隐私威胁建模、privacy threat modeling、GO 卡牌、PRO、MAESTRO、Linking、Identifying、不可否认、Data disclosure、Unawareness、Non-compliance、hotspot、threat tree、GDPR 隐私设计。
+-- 
+2.34.1
+

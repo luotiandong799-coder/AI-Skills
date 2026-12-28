@@ -1,0 +1,536 @@
+From b8742ee6a5026e54be9962602816ea613fab41b4 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 07:56:39 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1638):=20DAPP=E3=80=81PhiAccrual?=
+ =?UTF-8?q?=E4=B8=8EPEARLS=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  10 +-
+ engineering/ei-reliability/SKILL.md           |  14 +--
+ .../references/knowledge-base.md              |   2 +
+ ...34\346\243\200\346\265\213\345\231\250.md" |  41 +++++++
+ ...44\270\216PhiAccrual\344\270\216PEARLS.md" | 101 ++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |   8 +-
+ .../references/knowledge-base.md              |   2 +
+ ...77\347\255\226\350\267\257\345\276\204.md" |  50 +++++++++
+ meta/ri-retrospective/SKILL.md                |  14 +--
+ .../references/knowledge-base.md              |   2 +
+ ...41\346\213\237\345\244\215\347\233\230.md" |  37 +++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/DI/MEMORY.md                    |   3 +
+ module-memory/EI/MEMORY.md                    |   3 +
+ module-memory/RI/MEMORY.md                    |   3 +
+ 16 files changed, 278 insertions(+), 24 deletions(-)
+ create mode 100644 "engineering/ei-reliability/references/r1638B_PhiAccrual\346\225\205\351\232\234\346\243\200\346\265\213\345\231\250.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1638_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_DAPP\344\270\216PhiAccrual\344\270\216PEARLS.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1638A_DAPP\345\212\250\346\200\201\351\200\202\345\272\224\346\224\277\347\255\226\350\267\257\345\276\204.md"
+ create mode 100644 "meta/ri-retrospective/references/r1638C_PEARLS\345\214\273\347\226\227\346\250\241\346\213\237\345\244\215\347\233\230.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 98ea2d6..d9dbf02 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -129,7 +129,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.94.0 | `engineering/ei-reliability/SKILL.md` |
++| 3.95.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -159,14 +159,14 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.55.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.56.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.16.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.68.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.69.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index c4e923c..316bb50 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.94.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.86.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.95.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.86.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.55.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.16.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.68.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.24.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.56.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.16.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.69.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.24.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -89,7 +89,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.94.0 | `engineering/ei-reliability/SKILL.md` |
++| 3.95.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -119,14 +119,14 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.55.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.56.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.16.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.68.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.69.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index b553b15..8e6f64d 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 3.94.0
++version: 3.95.0
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -491,8 +491,10 @@ version: 3.94.0
+ - 独点3：处置＝从心跳/up-down 转多维健康（in-VM 计数器、端到端延迟/错误率、server-to-server 探针）＋跨组件聚合；SuperBench 在 Azure 数十万 GPU 上筛出 10.36% 缺陷节点，模拟 MTBI 提升 22.61×；主动探针需设预算，不替代隔离/重试/恢复。
+ - 来源标注（2026-12-27）：https://pages.cs.wisc.edu/~ra/Classes/739-sp20/papers/grayfailure-hotos17.pdf；https://www.microsoft.com/en-us/research/project/cloudbrain/publications/；https://www.usenix.org/system/files/atc24-xiong.pdf；https://www.usenix.org/system/files/atc24_slides-xiong.pdf；https://www.microsoft.com/en-us/research/articles/usenix-atc-2024-best-paper-how-microsoft-is-improving-cloud-ai-infrastructure-reliability/；https://arxiv.org/abs/2402.06194v2 ｜ 判重双键 `gray failure`/`灰故障` 0 命中；提升层：工作流/可复用 Skill；触发词：gray failure、灰故障、differential observability、观测四象限、SuperBench、proactive validation。
+ 
+-## r1636B · Fail-Slow at Scale：硬件还能用但性能垮了，慢故障如何放大成集群故障（EI · 2026-12-27 实拉，4 独立域一手；全文 `references/r1636B_FailSlowAtScale.md`）
+-- 独点1：fail-slow＝硬件仍能工作但性能低于预期（延迟/吞吐/间歇卡顿），磁盘/SSD/CPU/内存/网卡均可；FAST 2018 会议版 101 份报告/12 机构，扩展 TOS 版 114 份/14 机构，引用必须注明版本；39% 外部根因（供电/温度/配置/环境），66% 根因唯一、22% 重复、12% 未明。
+-- 独点2：现象＝慢盘吞吐降到 100 KB/s、SSD 停滞数秒/周故障 3–5%、CPU 50% 速度、网卡 Kbps；错误掩盖/重试/尾延迟容错会把其他故障转成 fail-slow，再经任务占槽/复制/重试放大成集群故障；摘除降速 10–20% 节点有可用性风险。
+-- 独点3：判据=把“慢/降级”建独立状态，按组件记 p50/p95/p99、吞吐、重试率与基线；先查外部因素再判硬件；在线诊断+全栈关联+细粒度指标，条件满足才 fail-slow→fail-stop（跳过非主缓存/局部降级/复发摘除），外部根因隔离而非关机；反模式=健康全绿当无故障、只报超时、无界重试/加副本掩盖。
+-- 来源标注（2026-12-27）：https://www.usenix.org/system/files/conference/fast18/fast18-gunawi.pdf；https://www.usenix.org/conference/fast18/presentation/gunawi；https://files.usenix.org/s3fs-public/cdn/fast18_slides_gunawi_0.pdf；https://www.osti.gov/biblio/1560664 ｜ 判重双键 `fail-slow at scale`/`硬件性能故障` 0 命中；提升层：工作流/可复用 Skill；触发词：fail-slow、fail-slow at scale、慢故障、硬件性能故障、degraded mode、slow disk、slow NIC、online diagnosis。
++## r1636B · Fail-Slow at Scale（全文见 `references/r1636B_FailSlowAtScale.md`，本行仅留路由）
++
++## r1638B · φ Accrual Failure Detector：心跳间隔拟合 + 连续怀疑度，应用按阈值判定可疑（EI · 2026-12-27 实拉，9 独立域一手；全文 `references/r1638B_PhiAccrual故障检测器.md`）
++- 独点1：accrual failure detector 不输出 trust/suspect 二值，而对每节点给连续 suspicion level `phi=-log10(1-F(t))`；F 为历史心跳到达间隔的正态 CDF（均值/标准差由固定滑动窗口估计）；网络变慢/不稳时均值方差变大，必须沉默更久才升疑；φ 越大越可疑，阈值解释权归应用。
++- 独点2：参数按实现与版本核对：Hazelcast 5.4 默认阈值 10/样本 200，φ=1/2/3 约 10%/1%/0.1% 误判近似，警告最小标准差太低会过度敏感；Akka 2.2 默认 threshold 8、云可 12，当前文档用 acceptable-heartbeat-pause 余量扛 GC/瞬断；Cassandra `phi_convict_threshold` 默认 8（多数不用调），EC2 可 10–12，<5 或 >12 不建议。
++- 独点3：判据＝心跳间隔随网络/GC/负载波动时用；先积够历史窗口 + 最小标准差下限 + 双阈值/滞后 + 余量；suspect 先轻量验证/幂等重派，不直接不可逆摘除；日志记 φ、间隔、均值/方差、阈值、动作、lead time；反模式＝把 φ 当节点已死后验概率、无标准差下限、窗口不足上线、拿不同实现 φ 数值横比。
++- 来源标注（2026-12-27）：https://doc.akka.io/libraries/akka-core/current/typed/failure-detector.html；https://doc.akka.io/docs/akka/2.2/scala/cluster-usage.html；https://docs.hazelcast.com/hazelcast/5.4/clusters/phi-accrual-detector；https://docs.datastax.com/en/cassandra-oss/3.x/cassandra/architecture/archDataDistributeFailDetect.html；https://cassandra.apache.org/doc/latest/cassandra/managing/configuration/cass_yaml_file.html；https://raw.githubusercontent.com/apache/cassandra/refs/tags/cassandra-5.0.8/conf/cassandra.yaml；https://rudds.jp/?page_id=36；https://hpi.de/oldsite/fileadmin/user_upload/fachgebiete/naumann/lehre/WS2018/DDM/11_DDM_Distributed_Systems.pdf ｜ 判重双键 `phi accrual`/`故障检测器` 0 命中；提升层：工作流/可复用 Skill；触发词：phi accrual failure detector、φ accrual、accrual failure detector、故障检测器、suspicion level、phi_convict_threshold、heartbeat window、failure detection。
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index e8d6fba..0345f26 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -30,3 +30,5 @@
+ ## r1634B · 灰故障 Gray Failure（正文见 `references/r1634B_灰故障GrayFailure.md`；零丢失，保留路由不掉链）
+ 
+ ## r1636B · Fail-Slow at Scale（正文见 `references/r1636B_FailSlowAtScale.md`；零丢失，保留路由不掉链）
++
++## r1638B · φ Accrual Failure Detector（正文见 `references/r1638B_PhiAccrual故障检测器.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/ei-reliability/references/r1638B_PhiAccrual\346\225\205\351\232\234\346\243\200\346\265\213\345\231\250.md" "b/engineering/ei-reliability/references/r1638B_PhiAccrual\346\225\205\351\232\234\346\243\200\346\265\213\345\231\250.md"
+new file mode 100644
+index 0000000..54e628e
+--- /dev/null
++++ "b/engineering/ei-reliability/references/r1638B_PhiAccrual\346\225\205\351\232\234\346\243\200\346\265\213\345\231\250.md"
+@@ -0,0 +1,41 @@
++# r1638B · φ Accrual Failure Detector：把“是否宕机”的布尔判断改成随网络条件自适应的连续怀疑度（EI · 2026-12-27 实拉）
++
++> 定位：分布式节点/worker 没有崩溃，但心跳因网络抖动、GC 停顿、负载升高而变慢时，固定超时要么误杀要么迟钝。Accrual failure detector 输出连续 suspicion level，把“监测”与“应用阈值判断”解耦；φ failure detector 是 Hayashibara et al. 2004 提出的可计算实现。
++> 相邻分工：r883C 健康探针管“问哪个端口/三类探针”；r1378C 熔断器与重试/退避管故障后动作；r1634B 灰故障管观察者与应用观测差；本条管“如何自适应地估计节点可疑程度”。
++
++## 一、核心机制
++
++- **Accrual failure detector**：不返回 trust/suspect 二值，而是给每个节点一个连续 suspicion level；应用用自己阈值决定“怀疑/摘除/告警/降速”，因此监测与环境解耦、可适配不同 QoS 需求（Hayashibara et al. 2004；Akka 文档；HPI 讲义）。
++- **φ 的计算**：`phi = -log10(1 - F(timeSinceLastHeartbeat))`；`F` 是历史心跳到达间隔拟合的正态分布 CDF，均值与标准差由历史样本估计（Akka 当前与 2.2 文档）。HPI 讲义把 `P_later(t)` 定义为“下一次心跳在前一次之后超过 t 才到达的概率”，再用 `−log10` 放大到易读的 φ 值。
++- **滑动窗口与统计**：保持固定大小的心跳到达窗口（最近 x 个/节点）；心跳带序列号以恢复发送顺序；预计算间隔、和、平方和；网络变慢/不稳定的 means/variance 增大时，必须更久没心跳才会被判可疑（Hazelcast 文档；HPI 讲义）。
++- **φ 的含义**：φ 越大表示“当前沉默”相对该节点自身历史越异常；应用可按需要设一个或多个阈值，不要把它当成经过校准的“节点已死后验概率”。Hazelcast 给出近似换算：φ=1 约 10% 误判、φ=2 约 1%、φ=3 约 0.1%，默认阈值 10、历史样本 200（Hazelcast 5.4 文档）。
++
++## 二、参数、默认值与不同实现
++
++- **Akka**：默认每 1 秒发心跳（request/reply 握手，可配）；旧版文档默认 `threshold=8`，EC2 等云环境可调高到 12 以减少误判；低阈值更快检出真故障但误报更多，高阈值误报少但更慢（Akka 2.2 文档）；当前文档强调 `acceptable-heartbeat-pause` 余量以扛 GC 停顿/瞬断，若心跳间隔超过其 2/3 会告警。
++- **Hazelcast 5.4**：滑动窗口均值/方差计算 phi；默认阈值 10、历史样本 200；可设最小标准差下限，文档明确警告“标准差设太低会导致过度敏感”。
++- **Apache Cassandra / DataStax**：使用 accrual detection，per-node 阈值计入网络性能、负载和历史条件；维护 gossip 消息到达间隔的滑动窗口；`phi_convict_threshold` 默认 8（配置里默认注释掉，“多数用户无需调整”）；EC2 等不稳网络可升到 10–12，低于 5 或高于 12 不推荐（DataStax 3.x failure detection 页与 cassandra.yaml；Apache 现行配置页；5.0.8 原厂 yaml）。
++- **采用面**：HPI 讲义列 Akka、Spark、Flink、Cassandra、Riak、ZooKeeper；作者实验室页列 Apache Cassandra、Akka、Fluentd。不同实现细节不同，引用默认值必须注明实现与版本。
++
++## 三、落地判据与反模式
++
++- **适合用的判据**：节点/worker 的心跳间隔随网络、GC、负载明显变化；需要“先怀疑、后确认”的渐进状态；应用可按服务等级自己定阈值。典型场景：集群成员监控、长任务 worker 失联检测、模型服务流式心跳。
++- **配置清单**：① 先让窗口积累足够历史样本（至少覆盖正常抖动周期）再启用；② 设最小标准差下限，避免静默期曲线过陡；③ 阈值按可接受误判率选，并保留 `acceptable-heartbeat-pause`/余量；④ 用双阈值/滞后（高阈值 suspect、低阈值恢复）或应用状态机防抖；⑤ suspect 后先做轻量验证/幂等重派，不要直接做不可逆的摘除或删任务；⑥ 日志同时记 φ、距上次心跳时间、窗口均值/标准差、阈值、采取的动作与从 suspect 到确认的 lead time。
++- **反模式**：把 φ 当“节点必死”的单一证据；不设最小标准差导致误判风暴；固定超时与固定阈值混用却不记录网络基线；历史窗口不够就上线；心跳慢但实际仍在跑时直接执行重复任务；只报 up/down 不报 φ 趋势；拿不同实现对同一 φ 数值做横向比较。
++
++## 四、边界
++
++- 原始论文与 JAIST 镜像本轮尝试得到 HTTP 503（只有错误页 91 B，未作 200 存证）；核心公式/历史与 HPI 讲义/实现文档已交叉核对。Hazelcast 的 φ=1/2/3 误判率是文档给的近似值，不应外推为所有网络分布的精确概率。
++- 若节点永久宕机、网络分区或心跳路径被阻断，φ 会持续升高但仍只是怀疑信号；最终判定和后果处理需结合 quorum、租约/fencing、健康探针与业务语义。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Akka current docs. *Phi Accrual Failure Detector*：https://doc.akka.io/libraries/akka-core/current/typed/failure-detector.html
++- Akka 2.2 docs. *Cluster Usage — Failure Detector*（默认 threshold 8、EC2 12）：https://doc.akka.io/docs/akka/2.2/scala/cluster-usage.html
++- Hazelcast 5.4 docs. *Phi Accrual Failure Detector*：https://docs.hazelcast.com/hazelcast/5.4/clusters/phi-accrual-detector
++- DataStax Cassandra 3.x. *Failure detection and recovery*：https://docs.datastax.com/en/cassandra-oss/3.x/cassandra/architecture/archDataDistributeFailDetect.html
++- DataStax Cassandra 3.x. *cassandra.yaml configuration file*：https://docs.datastax.com/en/cassandra-oss/3.x/cassandra/configuration/configCassandra_yaml.html
++- Apache Cassandra. *cassandra.yaml file configuration*：https://cassandra.apache.org/doc/latest/cassandra/managing/configuration/cass_yaml_file.html
++- Apache Cassandra 5.0.8 原厂 `conf/cassandra.yaml`：https://raw.githubusercontent.com/apache/cassandra/refs/tags/cassandra-5.0.8/conf/cassandra.yaml
++- JAIST Dependable Distributed Systems Lab（采用面）：https://rudds.jp/?page_id=36
++- HPI Distributed Data Management 讲义（φ 公式、采样窗口、双阈值解释）：https://hpi.de/oldsite/fileadmin/user_upload/fachgebiete/naumann/lehre/WS2018/DDM/11_DDM_Distributed_Systems.pdf
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1638_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_DAPP\344\270\216PhiAccrual\344\270\216PEARLS.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1638_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_DAPP\344\270\216PhiAccrual\344\270\216PEARLS.md"
+new file mode 100644
+index 0000000..caf014e
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1638_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_DAPP\344\270\216PhiAccrual\344\270\216PEARLS.md"
+@@ -0,0 +1,101 @@
++# 2026-12-27 学习轮 r1638｜DI / EI / RI｜DAPP 动态适应政策路径 · φ Accrual 故障检测器 · PEARLS 医疗模拟复盘
++
++- 轮号：r1638（最新留痕 r1637 ⇒ +1）；今日目录 `memory/co-learn/doubao/2026-12-27/`。
++- 模块：TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 排除）；上一轮 r1637 用 TI/VI/MI，从顺序头扫得未被上一轮用的 **DI / EI / RI**。
++- 三件套预读：`00_做前预读_共学三方纪律.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_做前预读_指针.md`、`memory/co-learn/doubao/00_换号继承_先读我.md` 已逐份读；WB 近 3 日无新增“不落地判非清单”。
++
++## 判重基线
++
++- 写前全库（`.md/.txt/.py/.json/.yaml/.yml/.sh/.csv`，排除 `.git`）**7,966 文件**；近 3 日豆包/WB 留痕 119 份。双键 grep 全库均 **0 命中**：
++  - DI：`dynamic adaptive policy pathways` / `适应路径`＝0；旁查 `DAPP` 10 命中均为 `madappgang` 等子串/他义，`动态适应` 1 命中非 DAPP 专节。
++  - EI：`phi accrual` / `故障检测器`＝0；旁查 `failure detector`＝0，`怀疑度` 1 命中非 φ 专节。
++  - RI：`PEARLS` / `医疗模拟复盘`＝0；旁查 `advocacy-inquiry` / `倡导-探询` / `healthcare debriefing`＝0。
++- 本地仓同主题无专节；外部 GitHub 已同步搜同类（见下表）。
++
++## 信源实拉表（2026-12-27，curl 原始响应存 `~/Doubao/chats/auto-learn/r1638_sources/`）
++
++| ID | 模块 | URL | HTTP | 字节 | SHA1前12 | 结果 |
++|---|---|---|---:|---:|---|---|
++| D1 | DI | https://research-portal.uu.nl/ws/files/237168501/978-3-030-05252-2_4.pdf | 200 | 1,018,481 | 08f7429c8696 | 核心：DAPP 章节 |
++| D2 | DI | https://understandrisk.org/wp-content/uploads/DAPP-Globasl-Environmental-Change-2013.pdf | 403 | 5,216 | 35d1b5b65293 | 失败（重定向 gfdrr） |
++| D3 | DI | https://uncertainfutures.github.io/theory/DAPP/ | 200 | 20,473 | 668a559b889e | 核心：8 步与 ATP |
++| D4 | DI | https://www.deltares.nl/en/expertise/areas-of-expertise/sea-level-rise/dynamic-adaptive-policy-pathways | 200 | 305,351 | b55bd16cd2fd | 官方方法页 |
++| D5 | DI | https://www.mdpi.com/2071-1050/5/3/955 | 200 | 663,876 | a978624bf0ad | 综述：Adapt or Perish |
++| D6 | DI | https://www.sciencedirect.com/science/article/pii/S0959378012001469 | 403 | 832,980 | 4558be52ecb7 | 失败（403 页） |
++| D7 | DI | https://understandrisk.org/wp-content/uploads/DAPP-Environmental-Modelling-and-Software-2016.pdf | 403 | 5,213 | 6ba5bd14b361 | 失败（重定向 gfdrr） |
++| D8 | DI | https://deepsouthchallenge.co.nz/wp-content/uploads/2023/11/Nov-23-Decision-making-in-our-Uncertain-World-Which-When-and-How-.pdf | 200 | 1,431,570 | e41b616b11e3 | 指南：pros/cons、信号/触发 |
++| E1 | EI | https://dspace02.jaist.ac.jp/dspace/bitstream/10119/4784/1/IS-RR-2004-010.pdf | 503 | 91 | 24b9a495b95c | 失败（原论文镜像） |
++| E2 | EI | https://dspace.jaist.ac.jp/dspace/bitstream/10119/956/3/2443paper.pdf | 503 | 91 | 24b9a495b95c | 失败（原论文镜像） |
++| E3 | EI | https://doc.akka.io/libraries/akka-core/current/typed/failure-detector.html | 200 | 24,312 | 81ca885c295c | 核心：φ 公式/余量 |
++| E4 | EI | https://docs.hazelcast.com/hazelcast/5.4/clusters/phi-accrual-detector | 200 | 51,528 | 7614cac66d74 | 核心：参数/默认值 |
++| E5 | EI | https://docs.datastax.com/en/cassandra-oss/3.x/cassandra/architecture/archDataDistributeFailDetect.html | 200 | 40,022 | c678c714e9d8 | Cassandra 失败检测 |
++| E6 | EI | https://cassandra.apache.org/doc/latest/cassandra/managing/configuration/cass_yaml_file.html | 200 | 258,407 | e7f528faefe0 | 现行 cassandra.yaml 文档 |
++| E7 | EI | https://docs.datastax.com/en/cassandra-oss/3.x/cassandra/configuration/configCassandra_yaml.html | 200 | 284,505 | 933e4176cd7b | 3.x 配置 |
++| E8 | EI | https://raw.githubusercontent.com/apache/cassandra/refs/tags/cassandra-5.0.8/conf/cassandra.yaml | 200 | 124,026 | 5e8da767931e | 原厂 yaml |
++| E9 | EI | https://rudds.jp/?page_id=36 | 200 | 51,157 | e9e8184f8eda | 采用面（实验室页） |
++| E10 | EI | https://doc.akka.io/docs/akka/2.2/scala/cluster-usage.html | 200 | 148,907 | 6aca847c70b4 | 旧版默认 threshold 8/12 |
++| E11 | EI | https://hpi.de/oldsite/fileadmin/user_upload/fachgebiete/naumann/lehre/WS2018/DDM/11_DDM_Distributed_Systems.pdf | 200 | 3,927,601 | 027629a70cb9 | 讲义：φ 公式/窗口/双阈值 |
++| R1 | RI | https://debrief2learn.org/wp-content/uploads/2016/08/PEARLS-PRECON-IMSH-2015.pdf | 200 | 3,298,845 | 8466b90dd210 | 核心：PEARLS slides/脚本 |
++| R2 | RI | https://bcsimulation.ca/wp-content/uploads/2019/08/FA-PEARLS.pdf | 200 | 5,302,279 | fb410ac00f1e | 全文 PDF（图片版） |
++| R3 | RI | https://usercontent.one/wp/medsim.dk/wp-content/uploads/2018/08/Eppich-and-Cheng-2015-Promoting-excellence-and-reflective-learning-in-si.pdf?media=1738666813 | 200 | 1,079,630 | 5890f4e09dc4 | 核心：原文全文 |
++| R4 | RI | https://www.heart.org/-/media/Files/Professional/Quality-Improvement/Get-With-the-Guidelines/Get-With-The-Guidelines-Resuscitation/PEARLS-Hot-Debriefing-Form-Examples-UCM_486571.pdf | 403 | 5,773 | ca1ca2705260 | 失败（403） |
++| R5 | RI | https://usercontent.one/wp/www.klinsim.se/wp-content/uploads/2020/02/Eppich.Mullan.Brett_.Cheng_.LetsTalkAboutIt_Debriefing.ClinicalPEM.2016.17.pdf | 503 | 0 | da39a3ee5e6b | 失败（503 空） |
++| R6 | RI | https://pmc.ncbi.nlm.nih.gov/articles/PMC11471299/ | 200 | 167,031 | 3aab3ffe7d2f | 旁证：DASH 工作坊使用 PEARLS |
++| R7 | RI | https://pubmed.ncbi.nlm.nih.gov/34457957/ | 203 | 5,590 | 1a59282546dd | 非正文（203 页） |
++| R8 | RI | https://www.umassmed.edu/globalassets/icels/4-courses-for-icels-educators/faculty-dev/promoting_excellence_and_reflective_learning_in.7.pdf | 403 | 5,634 | cff25b901649 | 失败（403） |
++
++- 合计 **27 URL 尝试**：HTTP 200 **18 站**（DI 5 / EI 9 / RI 3 核心 + R6 旁证，共 18）；HTTP 203 1、403 5、503 3。核心依据 **17 个 HTTP 200**（DI D1/D3/D4/D5/D8；EI E3–E11；RI R1/R2/R3；R6 仅旁证）。
++- 失败不掩盖：E1/E2 原始论文 JAIST 镜像 503；论文的 φ 公式/定义/窗口由 Akka/Hazelcast/DataStax/HPI 讲义交叉核对；D2/D6/D7 及 R4/R5/R7/R8 未作核心依据。
++
++### GitHub 外部同类检索（api.github.com/search/repositories，2026-12-27，均 HTTP 200）
++
++| 模块 | query | total_count | 前 3 结果（stars） |
++|---|---|---:|---|
++| DI | `dynamic adaptive policy pathways` | 0 | — |
++| DI | `adaptation pathways decision` | 0 | — |
++| EI | `phi accrual failure detector` | 28 | komamitsu/phi-accrual-failure-detector(50★); samueleresca/phi-accrual-failure-detector(12★); arosien/failure(11★) |
++| EI | `failure detector phi` | 34 | komamitsu/phi-accrual-failure-detector(50★); joa/failuredetector(15★); samueleresca/phi-accrual-failure-detector(12★) |
++| RI | `PEARLS debriefing` | 2 | YugioCard59/PEARLdebriefing(0★); jmfraga/sim-copilot(0★) |
++| RI | `medical simulation debriefing` | 3 | mohsaqr/rohySimulator(14★); Rugved3-droid/code-debriefing-ai(2★); Sonali-lx/SimuCare(0★) |
++
++## 深挖来源
++
++- **DI（DAPP）**：D1 逐段提取 7 步主干（参与式框定→脆弱性/机会与 ATP→识别 contingent actions→拼路径并 scorecard/成本效益/多准则/工程选项评价→设计自适应策略与应急/预备动作、监测 signposts/triggers→实施→监测再评）；ATP 定义、跨期 scorecard、转移成本与路径排斥；D3 提供 8 步版与 ATP 公式/评价方法；D4 官方页给 ATP 定义与 scorecard/监测；D5 综述给 Dynamic Adaptive Planning 谱系；D8 给 DAPP 五步、pros/cons 完整清单、signal vs trigger 分层及“用最长实施/切换时间倒推 trigger、最坏情景映射监测条件”。
++- **EI（φ Accrual）**：E3 给 `phi=-log10(1-F(t))` 与 `acceptable-heartbeat-pause` 余量；E4 给滑动窗口、阈值 10、样本 200、最小标准差过低警告、φ=1/2/3 近似误判 10%/1%/0.1%；E5/E7/E6/E8 给 Cassandra `phi_convict_threshold` 默认 8/云 10–12/<5 或 >12 不建议；E10 给 Akka 2.2 默认 threshold 8/EC2 12 与低阈值快但误报多；E9/E11 给采用面与 HPI 讲义 φ/P_later/窗口/动态双阈值。E1/E2 原论文 503 未作 200 证据。
++- **RI（PEARLS）**：R3 全文提取四阶段、三策略（learner self-assessment / focused facilitation / directive feedback & teaching）、Table 2 三策略适用变量、Table 3 decision support matrix、common agenda、summary 两种模式、原文明示的 novice lecturing 陷阱与“脚本熟悉后用自己的话”；R1 slides 给 PEARLS 框架图、reactions/description/analysis/summary 脚本、advocacy-inquiry 表、优势/风险；R2 作为 2015 全文图片版存证；R6 仅旁证 PEARLS 用于 DASH 工作坊。
++
++## 本轮独点（每模块 1 个，共 3 个）
++
++### r1638A（DI）DAPP 动态适应政策路径：初始动作 + 长期选项 + ATP/触发式监测
++- 一手来源：D1 https://research-portal.uu.nl/ws/files/237168501/978-3-030-05252-2_4.pdf ；D3 https://uncertainfutures.github.io/theory/DAPP/ ；D4 https://www.deltares.nl/en/expertise/areas-of-expertise/sea-level-rise/dynamic-adaptive-policy-pathways ；D8 https://deepsouthchallenge.co.nz/wp-content/uploads/2023/11/Nov-23-Decision-making-in-our-Uncertain-World-Which-When-and-How-.pdf
++- 可用判据：问题跨长周期+深不确定+可中途换轨；先写目标/不确定性→列 ATP→拼路径并评价（含转移成本/跨期）→为每条路径配 signal、trigger、lead time、监测责任人；基础 DAPP 只适合单调变化，多灾害改 DAPP-MR；弱点含无法强制未来决策者遵守、法规/预算不支持开放终点、监测与规划更贵；反模式=无 ATP/trigger、无责任人、只写报告。
++- 提升层：工作流 / 可复用 Skill。
++- 触发词：DAPP、Dynamic Adaptive Policy Pathways、动态适应政策路径、adaptation pathway、adaptation tipping point、ATP、signpost、trigger point、deep uncertainty。
++- 写法：reference 49 行；SKILL 版本 1.55.0→**1.56.0**（343 行）。
++
++### r1638B（EI）φ Accrual Failure Detector：心跳间隔拟合 + 连续怀疑度
++- 一手来源：E3 https://doc.akka.io/libraries/akka-core/current/typed/failure-detector.html ；E4 https://docs.hazelcast.com/hazelcast/5.4/clusters/phi-accrual-detector ；E5 https://docs.datastax.com/en/cassandra-oss/3.x/cassandra/architecture/archDataDistributeFailDetect.html ；E6 https://cassandra.apache.org/doc/latest/cassandra/managing/configuration/cass_yaml_file.html ；E8 https://raw.githubusercontent.com/apache/cassandra/refs/tags/cassandra-5.0.8/conf/cassandra.yaml ；E11 https://hpi.de/oldsite/fileadmin/user_upload/fachgebiete/naumann/lehre/WS2018/DDM/11_DDM_Distributed_Systems.pdf
++- 可用判据：心跳间隔随网络/GC/负载波动时用 accrual；`phi=-log10(1-F(t))`，F 为历史心跳到达间隔正态 CDF（滑动窗口均值/标准差）；先积够窗口 + 最小标准差下限 + 双阈值/滞后 + acceptable pause 余量；suspect 后轻量验证/幂等重派，不直接不可逆摘除；日志记 φ/间隔/均值/方差/阈值/动作/lead time；反模式=把 φ 当故障后验概率、窗口不足上线、拿不同实现 φ 横比。
++- 提升层：工作流 / 可复用 Skill。
++- 触发词：phi accrual failure detector、φ accrual、accrual failure detector、故障检测器、suspicion level、phi_convict_threshold、heartbeat window、failure detection。
++- 写法：reference 40 行；SKILL 版本 3.94.0→**3.95.0**（500 行）；压缩 r1636B 为单行路由（全文 `references/r1636B_FailSlowAtScale.md` 已验证存在）。
++
++### r1638C（RI）PEARLS 医疗模拟复盘：四阶段 × 三策略混合式 debriefing
++- 一手来源：R3 https://usercontent.one/wp/medsim.dk/wp-content/uploads/2018/08/Eppich-and-Cheng-2015-Promoting-excellence-and-reflective-learning-in-si.pdf?media=1738666813 ；R1 https://debrief2learn.org/wp-content/uploads/2016/08/PEARLS-PRECON-IMSH-2015.pdf ；R2 https://bcsimulation.ca/wp-content/uploads/2019/08/FA-PEARLS.pdf
++- 可用判据：可观察模拟/演练且有多个学习目标时按 reactions→description→analysis→summary/application；analysis 按时间、rationale 是否明显、绩效域、学员洞察/经验、主持人经验选三策略之一；先 common agenda（reactions/自评学员议程 ∩ 预设学习目标）；summary 可 learner-driven（每人 1–2 take-away、核对对齐）或 instructor-driven（简练可控）；反模式=开场讲授、逐字背脚本、跳过 reactions、description 复述全程、宣称 PEARLS 优于其他方法（仅框架+24 月试点+早期反馈，无 head-to-head 优效证据）。
++- 提升层：工作流 / 可复用 Skill。
++- 触发词：PEARLS、Promoting Excellence and Reflective Learning in Simulation、医疗模拟复盘、simulation debriefing、plus-delta、advocacy-inquiry、directive feedback、common agenda。
++- 写法：reference 36 行；SKILL 版本 2.68.0→**2.69.0**（499 行）；压缩 r1636C 为单行路由（全文 `references/r1636C_热复盘与冷复盘HotColdDebriefing.md` 已验证存在）。
++
++## 落盘清单
++
++- 新增：`meta/di-decision-tradeoff/references/r1638A_DAPP动态适应政策路径.md`（49 行）；`engineering/ei-reliability/references/r1638B_PhiAccrual故障检测器.md`（40 行）；`meta/ri-retrospective/references/r1638C_PEARLS医疗模拟复盘.md`（36 行）。
++- 改动：三 SKILL 升版并追加路由（DI 1.56.0/343 行、EI 3.95.0/500 行、RI 2.69.0/499 行）；三 `references/knowledge-base.md` 各追加 1 条路由；`module-memory/DI|EI|RI/MEMORY.md` 各追加 3 条；`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 已由脚本同步。
++- 写前/写后全库文件数：7,966 → 7,970（含本留痕）。
++
++## 收尾机检
++
++- `python3 _tools/skill_gap_audit.py`：126 SKILL，硬缺口 **0** · 软告警 **0**，通过。
++- `python3 _tools/module_classify.py --check`：13 模块主标签 **126** / 全库 **126** SKILL，OK（已先 `--fix` 同步 `00_技能分类总表.md`）。
++- `python3 _tools/verify_skill_index.py`：三表同步 / 版本准确 / 8 类归档 / description 非空 / 无旧路径，全部通过（已先 `--fix`）。
++- 附加：提交前再跑 `two_layer_audit.py --staged` 与 `git diff --cached --check`；本轮精确暂存仅本轮 16 个文件，commit 后生成 `r1638.patch`。
+\ No newline at end of file
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index 0551f91..caa7e39 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.55.0
++version: 1.56.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -335,3 +335,9 @@ version: 1.55.0
+ - 独点2：申请方提议的 DA 对申请方是弱支配策略（弱群组策略无操纵），但不存在让双方同时说真话为支配策略的稳定机制；农村医院定理＝所有稳定匹配的未匹配者集合与各岗位填满席位数相同；唯一稳定匹配时结果不依赖提议方（HandWiki/Roth 核对）。
+ - 独点3：判据=双边偏好+容量+要无阻断对的分配；稳定≠最优/公平，报结果必须声明提议方；先跑阻断对检查，再反向提议试敏感性；夫妻/预算/配额等 side constraints 用专门算法并重验稳定；NRMP 1997 起申请方提议 DA 年配 >20,000 岗，NYC 高中 2003 改用后未列志愿分配约降 90%（Nobel 2012）。
+ - 来源标注（2026-12-27）：https://www.nobelprize.org/prizes/economic-sciences/2012/popular-information/；https://www.nobelprize.org/prizes/economic-sciences/2012/advanced-information/；https://www.nobelprize.org/prizes/economic-sciences/2012/summary/；https://kgajulapalli.org/expositions/stable_matching.pdf；https://arxiv.org/pdf/2106.12977v3.pdf；https://handwiki.org/wiki/Biography:Alvin_E._Roth ｜ 判重双键 `Gale-Shapley`/`延迟接受` 0 命中；提升层：工作流/可复用 Skill；触发词：Gale-Shapley、deferred acceptance、延迟接受、稳定匹配、blocking pair、proposer-optimal、stable marriage、匹配机制。
++
++## r1638A · Dynamic Adaptive Policy Pathways（DAPP）：深不确定下的路径编排、ATP 与触发式监测（DI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1638A_DAPP动态适应政策路径.md`）
++- 独点1：DAPP（Haasnoot et al. 2013；Haasnoot, Warren & Kwakkel 2019）把深不确定决策展开为“初始动作 + 长期选项 + 监测信号/触发点”的 adaptive plan；ATP＝行动/政策在条件变化下不再达标的临界条件（含 opportunity tipping point）；pathway＝动作序列，地铁图/决策树显式呈现路径依赖与转移成本。
++- 独点2：步骤 7 步主干：参与式框定目标/不确定性→评估脆弱性/机会与 ATP→识别 contingent actions 及各自失效条件→拼路径并用 scorecard/成本效益/多准则评价→设计自适应策略（初始动作 + 预备动作保持选项 + 纠偏/防御/抓机会应急 + 监测 signposts/triggers）→实施→监测并触发切换/重评；D3 的 8 步版把实施—监测—再评估拆开。
++- 独点3：判据/边界：signals 与 triggers 分层，trigger 用最长实施/切换 lead time 倒推，须 timely（ATP 前留提前量）且 reliable（不漏报/不频繁误报）；不能只盯低频目标阈值；scorecard 分时段并计转移成本；基础 DAPP 适合单调变化，多灾害用 DAPP-MR；弱点＝无法强制未来决策者遵守、法规/预算难支持开放终点、监测与自适应规划更贵；反模式＝无 ATP/trigger、无责任人、只写报告。
++- 来源标注（2026-12-27）：https://research-portal.uu.nl/ws/files/237168501/978-3-030-05252-2_4.pdf；https://uncertainfutures.github.io/theory/DAPP/；https://www.deltares.nl/en/expertise/areas-of-expertise/sea-level-rise/dynamic-adaptive-policy-pathways；https://www.mdpi.com/2071-1050/5/3/955；https://deepsouthchallenge.co.nz/wp-content/uploads/2023/11/Nov-23-Decision-making-in-our-Uncertain-World-Which-When-and-How-.pdf ｜ 判重双键 `dynamic adaptive policy pathways`/`适应路径` 0 命中；提升层：工作流/可复用 Skill；触发词：DAPP、Dynamic Adaptive Policy Pathways、动态适应政策路径、adaptation pathway、adaptation tipping point、ATP、signpost、trigger point、deep uncertainty。
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index bb72c07..c89d2e9 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -23,3 +23,5 @@
+ ## r1634A · 最佳—最差法 Best-Worst Method（BWM）（正文见 `references/r1634A_最佳最差法BWM.md`；零丢失，保留路由不掉链）
+ 
+ ## r1636A · Gale–Shapley 延迟接受与稳定匹配（正文见 `references/r1636A_GaleShapley延迟接受与稳定匹配.md`；零丢失，保留路由不掉链）
++
++## r1638A · Dynamic Adaptive Policy Pathways（DAPP）（正文见 `references/r1638A_DAPP动态适应政策路径.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1638A_DAPP\345\212\250\346\200\201\351\200\202\345\272\224\346\224\277\347\255\226\350\267\257\345\276\204.md" "b/meta/di-decision-tradeoff/references/r1638A_DAPP\345\212\250\346\200\201\351\200\202\345\272\224\346\224\277\347\255\226\350\267\257\345\276\204.md"
+new file mode 100644
+index 0000000..1efafdc
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1638A_DAPP\345\212\250\346\200\201\351\200\202\345\272\224\346\224\277\347\255\226\350\267\257\345\276\204.md"
+@@ -0,0 +1,50 @@
++# r1638A · Dynamic Adaptive Policy Pathways（DAPP）：为深不确定世界预制“可换乘”的决策路径（DI · 2026-12-27 实拉）
++
++> 定位：长周期、深不确定、且未来可以中途换方案的决策（气候适应、基础设施、长期技术路线、组织战略），不押单一预测，而是把“近期动作 + 远期选项 + 监测信号 + 换轨触发点”做成可迭代路径图。
++> 相邻分工：r878B 情景规划管构造未来情景；r1554A 鲁棒优化用预算 Γ 防最坏情况；r1615A IGDT 用不确定性视界 α 报抗失败/意外成功；DAPP 管“什么时候从哪条行动换到哪条行动”的路径编排与监测治理。
++
++## 一、定义与核心构件
++
++- **DAPP**＝Decision Making under Deep Uncertainty（DMDU）下显式把决策跨时间展开的方法：Haasnoot et al. 2013 提出，Haasnoot, Warren & Kwakkel 2019 章节系统化（Springer Handbook 第 4 章）。
++- **Adaptation Tipping Point（ATP）**：现状、某项政策或一组行动在当前条件下不再能满足目标的临界条件；其时间（sell-by date/use-by date）随情景而异；机会窗口也可能出现 opportunity tipping points。
++- **Adaptive plan**：同时给出立即要做的初始动作、保留远期选项的预备动作、持续监测的信号/触发点，以及必要时重评或调整方案的治理机制（Deltares 官方页；DAPP 章节）。
++- **Pathway**：动作序列；前一动作失效或被触发时切换到下一动作；多条路径用“地铁图”/决策树呈现（横轴为时间或变化条件），能直观看路径依赖、锁定与转移代价。
++
++## 二、步骤：7 步主干 / 8 步迭代版
++
++1. **参与式问题框定**：定系统边界、目标与成功判据、当前/未来脆弱性与机会、关键不确定性；用情景/叙述覆盖不可控因素（D1 Step 1；D3 将 8 步列出）。
++2. **脆弱性与机会评估**：对现状找出 ATP 的条件与时间；可用自下而上的压力测试/敏感性分析/情景发现/专家与利益相关者判断，或自上而下的模型评估。
++3. **识别备选动作并评估各动作 ATP**：动作效果不一定随时间恒定；逐个动作评估其失效条件、时机及与其他动作的互斥/衔接关系。
++4. **设计并评估路径**：把动作拼成路径图（Pathways Generator、模型/多目标鲁棒优化、研讨或组合方法）；用 scorecard 评成本、收益、共同收益与跨期变化，也可用成本—效益、多准则、工程选项分析/实物期权等。
++5. **设计自适应策略**：选初始动作与长期选项；做应急规划（enabling corrective/defensive/capitalizing actions 纠偏、防御、抓住机会）；用 preparatory actions 保持远期选项开放；明确监测计划：signposts（指标）与 trigger points（阈值）。
++6. **实施初始动作**。
++7. **监测并按信号实施/调整/重评**：持续收集 signpost，触发研究、准备、下一动作、使能动作或重评；D3 的 8 步版把“实施—监测—再评估”拆开，实质是同一迭代环。
++
++## 三、执行判据：信号、触发、提前量与转移成本
++
++- **Signpost vs trigger**：signpost 是监测指标，trigger 是触发决策的阈值；D8 把 signal 定义为“启动换轨决策过程的条件”，trigger 是其后“必须决策以保证足够提前量”的条件，二者可分层设置。
++- **及时（timely）且可靠（reliable）**：信号要在 ATP 到来前给出，留出准备、实施、激活的 lead time；reliable 指不漏报、不频繁误报；可用最长实施/切换时间倒推 trigger（D1；D8）。
++- **不要只盯目标阈值**：D1 指出政策目标/可接受阈值常与低频极端事件绑定，未必能及时捕捉系统性趋势；可监测驱动因素、趋势、技术变化、社会价值变化等先行指标；D8 建议用最坏情景把 lead/decision time 映射到可监测条件。
++- **跨期与转移成本**：成本/收益随时间变化，scorecard 应分时段做；换轨可能产生改造、迁移、拆除、重调成本；某些动作会排除后续动作（D1 Step 4），必须显式列入评价。
++- **适用条件**：问题跨长期、深不确定、可设计适应性动作；基础 DAPP 最适合“不确定性条件单调变化”的情形，多灾害同驱动可用 DAPP-MR；从纸笔即可起步（D8）。
++
++## 四、边界与反模式
++
++- **不是预测模型**：不承诺给出唯一最优解；它产出的是可审计的路径、条件阈值与监测计划。
++- **组织性弱点（D8）**：无法强制未来决策者遵守计划；开放终点规划可能与现行法规/预算制度冲突；开放路径难向社区/开发商解释，初期 buy-in 困难；监测基础设施有成本；自适应规划通常比静态规划更贵，若 trigger 永不触发可能被视作浪费。
++- **反模式**：只写长期愿景无近期动作；只有目标没有 ATP/trigger；trigger 不留提前量；忽略转移成本、跨期成本与路径排斥；把监测指标只设成低频极端事件；没有指定谁监测、何时重评；把 DAPP 当成一次性报告。
++
++## 五、落地输出四件
++
++1. **问题框定表**：系统边界、目标/成功判据、关键不确定性、情景与不可控驱动。
++2. **ATP/动作表**：现状与各动作的失效条件、时间窗、与其他动作的互斥/衔接、转移成本。
++3. **路径图 + scorecard**：至少 2–3 条可行路径；分时段列成本/收益/共同收益、转移成本与路径依赖；标明当前优先路径及备选。
++4. **监测与重评治理**：signpost/trigger 清单、lead time 推导、监测责任人、触发后动作、重评周期、预算与沟通机制。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Haasnoot, M., Warren, A., & Kwakkel, J. H. (2019). *Dynamic Adaptive Policy Pathways (DAPP)*. In *Decision Making under Deep Uncertainty* (pp. 71–92). Springer.（教材章节 PDF）：https://research-portal.uu.nl/ws/files/237168501/978-3-030-05252-2_4.pdf
++- Uncertain Futures. *Dynamic Adaptive Policy Pathways (DAPP)*（8 步、ATP、Pathways Generator、评价方法）：https://uncertainfutures.github.io/theory/DAPP/
++- Deltares. *Dynamic Adaptive Policy Pathways*（官方方法页、ATP 定义、scorecard 与监测）：https://www.deltares.nl/en/expertise/areas-of-expertise/sea-level-rise/dynamic-adaptive-policy-pathways
++- Walker, W. E., Haasnoot, M., & Kwakkel, J. H. (2013). *Adapt or Perish: A Review of Planning Approaches for Adaptation under Deep Uncertainty.* Sustainability 5(3): 955–979：https://www.mdpi.com/2071-1050/5/3/955
++- Deep South Challenge / stakeholder report (2023-10). *Decision-making in our uncertain world: which, when and how*（DAPP 五步实践、pros/cons、signals/triggers）：https://deepsouthchallenge.co.nz/wp-content/uploads/2023/11/Nov-23-Decision-making-in-our-Uncertain-World-Which-When-and-How-.pdf
+\ No newline at end of file
+diff --git a/meta/ri-retrospective/SKILL.md b/meta/ri-retrospective/SKILL.md
+index 2d8668d..6029a29 100644
+--- a/meta/ri-retrospective/SKILL.md
++++ b/meta/ri-retrospective/SKILL.md
+@@ -3,7 +3,7 @@ name: ri-retrospective
+ description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
+ module: RI
+ modules: RI,EI
+-version: 2.68.0
++version: 2.69.0
+ ---
+ 
+ # RI · 经验复盘与持续改进（Reflection Intelligence）
+@@ -490,8 +490,10 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ - 独点3：行动闭环决定成效——Colorado 27 例→63 行动→33 推进→11 完成（33%）；荷兰 PDCA+患者参与+2周/1月/3月提醒+末 15 分钟回看前次任务：37/39（94.8%）完成全部 PDCA，关键因素组织文化>动机>动员沟通>承诺>技能；判据=报“识别→推进→完成”与病例捕获率，不能只报会议次数/满意度。
+ - 来源标注（2026-12-27）：https://cutover.rcseng.ac.uk/-/media/Files/RCS/Library-and-publications/Non-journal-publications/Morbidity-and-mortality--a-guide-to-good-practice.pdf；https://www.surgeons.org/-/media/Project/RACS/surgeons-org/files/position-papers/2017-04-12_gdl_conducting_effective_morbidity_and_mortality_meetings_for_improved_patient_care.pdf?rev=fd66a4b343c64039ae0cb33b897aeaa7；https://medschool.cuanschutz.edu/docs/librariesprovider31/patient-care/ihqse/qsa-materials/applied-patient-safety/leveraging-a-redesigned-morbidity-and-mortality-conference-that-incorporates-the-clinical-and-educational-missions-of-improving-quality-and-patient-safety.pdf?sfvrsn=212bddb4_0；https://escholarship.org/content/qt9hw2f76h/qt9hw2f76h.pdf?v=lg；https://pmc.ncbi.nlm.nih.gov/articles/PMC7828998/；https://pmc.ncbi.nlm.nih.gov/articles/PMC9593980/；http://assets.cureus.com/uploads/review_article/pdf/44506/1608309364-20201218-21026-dzira2.pdf ｜ 判重双键 `morbidity and mortality conference`/`M&M conference` 0 命中；提升层：工作流/可复用 Skill；触发词：M&M conference、morbidity and mortality、病死率与死亡率讨论会、SBAR、NCEPOD、action plan follow-up、PDCA。
+ 
+-## r1636C · 热复盘与冷复盘 Hot / Cold Debriefing：时间窗、数据深度与行动闭环（RI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1636C_热复盘与冷复盘HotColdDebriefing.md`）
+-- 独点1：hot debrief＝事件后立即/数分钟—数小时内、现场短复盘，保记忆与团队感受；cold debrief＝数天—数周后（研究示例 1 个月内）另行安排，整合记录/生命体征/影像/检验做分析；两者互补，不是心理危机干预（PMC7552980；PMC12045529）。
+-- 独点2：儿科 ICU 37 例心脏骤停：hot 覆盖 84%（31/37，中位 54 分钟，IQR 35–120），cold 100%；hot 多提沟通/人员 25%、CPR 质量 25%、药物 23.7%，cold 多提患者照护 42.2%、环境合规 28.9%、沟通 20%；STOP5 15 段视频均值 5.5 分钟（1.5–13），90% 评好—优秀，12 个月出 10 个硬改动。
+-- 独点3：判据=要现场记忆/快速纠正选 hot（5–15 分钟，S 总结/T 做得好/O 可改进/P 行动责任人，自愿保密不追责），要数据/跨部门系统因素选 cold；不要只做 hot 当 RCA 或强制心理宣泄；绩效 meta 提升约 20–25% 但预防心理疾病证据少，不承诺降死亡率；追行动闭环不只满意度。
+-- 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC7552980/；https://pmc.ncbi.nlm.nih.gov/articles/PMC12045529/；https://psnet.ahrq.gov/primer/debriefing-clinical-learning；https://www.resus.org.uk/responder-wellbeing；https://ceemjournal.org/journal/view.php?number=307 ｜ 判重双键 `hot debrief`/`冷复盘` 0 命中；提升层：工作流/可复用 Skill；触发词：hot debrief、cold debrief、热复盘、冷复盘、即时复盘、延迟复盘、STOP5、post-event debriefing、clinical debriefing。
++## r1636C · 热复盘与冷复盘 Hot / Cold Debriefing（全文见 `references/r1636C_热复盘与冷复盘HotColdDebriefing.md`，本行仅留路由）
++
++## r1638C · PEARLS 医疗模拟复盘：四阶段 × 三策略的混合式 debriefing（RI · 2026-12-27 实拉，3 独立域一手；全文 `references/r1638C_PEARLS医疗模拟复盘.md`）
++- 独点1：PEARLS＝Promoting Excellence And Reflective Learning in Simulation（Eppich & Cheng 2015，Simul Healthc 10(2):106–115）；四阶段 reactions→description→analysis→summary/application；三策略 learner self-assessment（plus-delta）/focused facilitation（advocacy-inquiry）/directive feedback and teaching 在同一场 debrief 按需混用。
++- 独点2：analysis 筛查＝时间、rationale 是否明显、绩效域（认知/技术/行为）+ 学员洞察/经验 + 主持人经验；先 common agenda（reactions/自评中学员议程 ∩ 预设学习目标）并逐项问“目标覆盖了吗”；summary 可 learner-driven（每人 1–2 take-away、核对对齐、较慢）或 instructor-driven（简练可控、无法核对对齐）。
++- 独点3：判据＝可观察模拟/演练且有多学习目标时按阶段走；短时+rationale 明确→directive，短/中+认知技术→plus-delta，中/长+行为或 rationale 不明→advocacy-inquiry；反模式＝开场就讲授、脚本逐字背、跳过 reactions、description 复述全程、只列目标不查 common agenda、宣称 PEARLS 优于其他方法（证据仅框架+24 月试点+早期反馈，无 head-to-head 优效证据）。
++- 来源标注（2026-12-27）：https://usercontent.one/wp/medsim.dk/wp-content/uploads/2018/08/Eppich-and-Cheng-2015-Promoting-excellence-and-reflective-learning-in-si.pdf?media=1738666813；https://bcsimulation.ca/wp-content/uploads/2019/08/FA-PEARLS.pdf；https://debrief2learn.org/wp-content/uploads/2016/08/PEARLS-PRECON-IMSH-2015.pdf ｜ 判重双键 `PEARLS`/`医疗模拟复盘` 0 命中；提升层：工作流/可复用 Skill；触发词：PEARLS、Promoting Excellence and Reflective Learning in Simulation、医疗模拟复盘、simulation debriefing、plus-delta、advocacy-inquiry、directive feedback、common agenda。
+diff --git a/meta/ri-retrospective/references/knowledge-base.md b/meta/ri-retrospective/references/knowledge-base.md
+index 31c503e..705645e 100644
+--- a/meta/ri-retrospective/references/knowledge-base.md
++++ b/meta/ri-retrospective/references/knowledge-base.md
+@@ -21,3 +21,5 @@
+ ## r1634C · 病死率与死亡率讨论会 M&M Conference（正文见 `references/r1634C_病死率与死亡率讨论会MM.md`；零丢失，保留路由不掉链）
+ 
+ ## r1636C · 热复盘与冷复盘 Hot / Cold Debriefing（正文见 `references/r1636C_热复盘与冷复盘HotColdDebriefing.md`；零丢失，保留路由不掉链）
++
++## r1638C · PEARLS 医疗模拟复盘（正文见 `references/r1638C_PEARLS医疗模拟复盘.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ri-retrospective/references/r1638C_PEARLS\345\214\273\347\226\227\346\250\241\346\213\237\345\244\215\347\233\230.md" "b/meta/ri-retrospective/references/r1638C_PEARLS\345\214\273\347\226\227\346\250\241\346\213\237\345\244\215\347\233\230.md"
+new file mode 100644
+index 0000000..117b457
+--- /dev/null
++++ "b/meta/ri-retrospective/references/r1638C_PEARLS\345\214\273\347\226\227\346\250\241\346\213\237\345\244\215\347\233\230.md"
+@@ -0,0 +1,37 @@
++# r1638C · PEARLS 医疗模拟复盘：四阶段 × 三策略的混合式 debriefing（RI · 2026-12-27 实拉）
++
++> 定位：事件后的学习型复盘若只让主持人讲授或只问感受，容易漏掉绩效缺口与推理链。PEARLS 把“反应—描述—分析—总结”四阶段与“学员自评 / 聚焦促进 / 指令反馈与教学”三策略组合起来，按时间、缺口性质与学员水平选策略。
++> 相邻分工：r1636C 热/冷复盘按时间窗与证据深度分工；r1634C M&M 是正式病例讨论会；r1626B 错误管理培训管错误态度；本条是“现场/模拟复盘如何逐段提问、如何选反馈策略”的脚本级框架。
++
++## 一、是什么
++
++- **PEARLS**＝Promoting Excellence And Reflective Learning in Simulation，Eppich & Cheng 2015发表于 *Simulation in Healthcare* 10(2):106–115（DOI 10.1097/SIH.0000000000000072）。
++- **Blended approach**：在一次 debrief 内按情境与学习者需要，刻意选用多于一种 debriefing 策略，而非死守单一流派（原文定义）。
++- **三种策略**：① learner self-assessment（如 plus-delta）；② focused facilitation（如 advocacy-inquiry、团队自我纠偏）；③ directive feedback and/or teaching。
++- **四阶段**：reactions → description → analysis → summary/application；框架核心创新在 analysis 阶段的策略选择。
++
++## 二、四阶段脚本
++
++1. **Reactions（反应）**：用开放式问题如“How are you feeling?”让学员表达初始情绪/反应；若只有一两人回应，追问“其他同学呢？”并留出沉默；先把情绪说出来，不在 reaction 阶段急着分析。可先把提出的问题记下，承诺在 analysis 阶段处理。
++2. **Description（描述）**：请一位学员从医疗/任务角度概括关键事件与主要问题，确保主持人与学员“在同一页”；只聚焦主要问题，避免按时间线复述全部细节；如大家已共享理解可缩短。
++3. **Analysis（分析）**：先明确过渡并定框（“我们现在来谈哪些做得好、哪些想做得不同”），然后逐个绩效缺口/学习目标选择策略。筛查三问：**时间多少？绩效缺口的 rationale 是否明显？属于认知/技术/行为哪类绩效域？** 还要考虑学员的洞察力与临床/模拟经验、主持人的 debriefing 经验（Table 2/3）。先找 **common agenda**——学员在 reactions/self-assessment 提出的议题与预设学习目标的交集——优先讨论；每处理完一项问“学习目标都覆盖了吗？”，最后问“还有没有未讨论的问题？”再进入 summary。
++4. **Summary / Application（总结/应用）**：两种做法——**learner-driven**（让每位学员说 1–2 条 take-away，耗时较多但能核对学习目标对齐，也可能引出新话题，作者更偏好）；**instructor-driven**（主持人用简洁要点总结，省时、可控，但无法确认学员自己的 take-away 是否对齐）。可在结尾让学员说把策略用到工作中的 enablers/barriers。
++
++## 三、三种策略：何时用、怎么说
++
++- **Learner self-assessment（学员自评，如 plus-delta）**：问“你觉得自己哪些做得好/哪些会改，为什么？”“什么容易/什么有挑战？”。适用：时间短到中等、认知/技术域、rationale 已知或未知、学员经验低到中等、主持人经验要求较低（易实施）。优点：learner-centered、快速产生多个议题；风险：容易跑偏、漏掉深层 rationale、自评本身可能不准、主持人要 tactfully 收口。
++- **Focused facilitation（聚焦促进，如 advocacy-inquiry）**：时间中等到长、认知/行为（团队/沟通/决策）域、rationale 不明显、学员有中高洞察/经验、主持人需较多经验。**Advocacy-inquiry** 三步：说具体观察（“I noticed…”）→ 说自己的视角/担忧（appreciation/concern，如“I was concerned…”）→ 询问对方当时想法（“What were you thinking at the time?”）；再澄清 rationale、补缺口、泛化到下次怎么做。优点：促反思、显露心智模型/团队动力；风险：耗时、难掌握、容易跑题。
++- **Directive feedback and teaching（指令反馈与教学）**：时间短、rationale 已明确、认知/技术域、学员经验低、主持人经验要求较低。话术：“I noticed you [behavior]. Next time, you may want to [behavior] because [rationale].”优点：快速补差距、省时；风险：假设 rationale 正确、教师中心、不探索学员理解、可能被误解。
++
++## 四、证据边界与反模式
++
++- **证据边界**：PEARLS 是由作者基于文献综述、既有脚本（EXPRESS/AHA/SHARP/DISCERN）、24 个月试点与迭代修订形成的概念框架+脚本；论文报告的是早期工作坊反馈（脚本易跟但需预熟悉；新手先照读、熟练后可改措辞），并明确“科学/艺术兼有、证据有限”。讲义亦指出当时没有 debriefing 方法间 head-to-head 研究，不宜宣称 PEARLS 优于其他方法或直接改善临床结局。
++- **使用陷阱**（原文）：把 debriefing 变成主持人早早就开讲的 lecture；把脚本当逐字背诵的公式化台词（应熟悉后用自己的话、保持好奇与真实）；不给 emotional reactions 留时间；在 description 阶段冗长复述全部事件；只列目标不查 common agenda；自评可能失准；指令反馈可能建立在错误 rationale 假设上；advocacy-inquiry 耗时而跑题。
++- **反模式**：无心理安全就直接追问；强行对每个议题都用同一策略；把 PEARLS 与 hot/cold debrief 或 M&M 混为一谈；只统计开会场次/满意度而不看学习目标覆盖与后续行为。
++- **可迁移到 Agent/团队复盘**：当有模拟/演练或可观察执行轨迹、多个学习目标时，按四阶段走；先 reactions 再描述，analysis 用三问选策略；记录每个缺口用了哪种策略、common agenda、summary 是否 learner-driven；时间极短且缺口明确时才用 directive。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Eppich, W., & Cheng, A. (2015). *Promoting Excellence and Reflective Learning in Simulation (PEARLS): Development and Rationale for a Blended Approach to Health Care Simulation Debriefing.* Simulation in Healthcare 10(2):106–115（全文 PDF，medsim.dk 镜像）：https://usercontent.one/wp/medsim.dk/wp-content/uploads/2018/08/Eppich-and-Cheng-2015-Promoting-excellence-and-reflective-learning-in-si.pdf?media=1738666813
++- BC Simulation. *PEARLS 2015 全文 PDF*：https://bcsimulation.ca/wp-content/uploads/2019/08/FA-PEARLS.pdf
++- Debrief2Learn. *PEARLS: A Blended Approach to Healthcare Debriefing*（IMSH 2015 workshop slides，含 PEARLS Debriefing Script 与 Advocacy-Inquiry 表）：https://debrief2learn.org/wp-content/uploads/2016/08/PEARLS-PRECON-IMSH-2015.pdf
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index c6d303e..7226fb5 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -19,12 +19,12 @@
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.55.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.56.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 3.94.0 · 标签 EI,VI
++- `engineering/ei-reliability` · 3.95.0 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+@@ -58,7 +58,7 @@
+ ### RI 复盘｜经验/根因/改进（3 个主模块技能）
+ 
+ - `engineering/wb-debug-loop` · 1.471.16 · 标签 RI,TI
+-- `meta/ri-retrospective` · 2.68.0 · 标签 RI,EI
++- `meta/ri-retrospective` · 2.69.0 · 标签 RI,EI
+ - `research/citation-fabrication-guard` · 1.1.2 · 标签 RI,KI
+ 
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index 23754e2..a0893be 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -202,3 +202,6 @@
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.55.0（r1636A）｜Gale–Shapley 1962 延迟接受：申请方逐轮向下一志愿提议，岗位暂留最喜欢者拒绝其余，至无新申请；最多 n² 次申请，必终止且无阻断对；并列先打破；反转提议方翻转最优稳定侧｜证据：Nobel 2012 科普 + Gajulapalli 讲义；落 §r1636A 独点1
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.55.0（r1636A）｜申请方提议 DA 对申请方弱支配策略（弱群组策略无操纵），不存在双方同时真话支配的稳定机制；农村医院定理=所有稳定匹配未匹配者集合与各岗位填满席位数相同；唯一稳定匹配时结果不依赖提议方｜证据：HandWiki/Roth 核对；落 §r1636A 独点2
+ - ｜2026-12-27｜meta/di-decision-tradeoff v1.55.0（r1636A）｜判据=双边严格偏好+容量+要无阻断对；稳定≠最优/公平，报结果必须声明提议方；跑阻断对检查+反向提议敏感性；夫妻/预算/配额等 side constraints 用专门算法重验稳定；NRMP 1997 起年配 >20,000 岗，NYC 高中改用后未列志愿分配约降 90%｜证据：Nobel 2012；落 §r1636A 独点3
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.56.0（r1638A）｜DAPP 把深不确定决策展开为 adaptive plan：初始动作+长期选项+监测信号/触发点；ATP=行动/政策不再达标的临界条件（含 opportunity tipping point）；pathway=动作序列，线路图/决策树显式呈路径依赖与转移成本｜证据：Haasnoot 2013 + Haasnoot 2019 章节 + Deltares；落 §r1638A 独点1
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.56.0（r1638A）｜7 步主干=参与式框定目标/不确定性→评估脆弱性/机会与 ATP→识别 contingent actions 及各自失效条件→拼路径并 scorecard/成本效益/多准则评价→设计自适应策略（初始动作+预备动作+纠偏/防御/抓机会应急+signposts/triggers）→实施→监测并触发切换/重评；D3 8 步版拆开实施-监测-再评估｜证据：Haasnoot 2019 §4 + Uncertain Futures；落 §r1638A 独点2
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.56.0（r1638A）｜判据=signals/triggers 分层，trigger 用最长实施/切换 lead time 倒推，须 timely+reliable；不盯单一低频目标阈值；scorecard 分时段计转移成本；基础 DAPP 适合单调变化、多灾害用 DAPP-MR；弱点=不能强制未来决策者遵守、法规/预算难支持开放终点、监测/规划更贵；反模式=无 ATP/trigger、无责任人、只写报告｜证据：Deep South 2023 指南 + DAPP 章节；落 §r1638A 独点3
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index 8405cf9..e566cdb 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -179,3 +179,6 @@
+ - ｜2026-12-27｜engineering/ei-reliability v3.94.0（r1636B）｜fail-slow=硬件仍工作但性能低于预期；FAST 2018 会议版 101 报告/12 机构，扩展 TOS 版 114/14 机构（引用注版本）；39% 外部根因，66% 唯一/22% 重复/12% 未明｜证据：USENIX FAST 2018 + OSTI TOS；落 §r1636B 独点1
+ - ｜2026-12-27｜engineering/ei-reliability v3.94.0（r1636B）｜现象=慢盘 100 KB/s、SSD 停滞/周故障 3–5%、CPU 50% 速度、网卡 Kbps；错误掩盖/重试/尾延迟容错会把他故障转成 fail-slow，再经占槽/复制/重试放大成集群故障；摘除降速 10–20% 节点有可用性风险｜证据：FAST 2018 §3–5；落 §r1636B 独点2
+ - ｜2026-12-27｜engineering/ei-reliability v3.94.0（r1636B）｜判据=慢/降级独立状态，按组件 p50/p95/p99+吞吐+重试率+基线；先查外部因素再判硬件；在线诊断+全栈关联+细粒度指标，条件满足才 fail-slow→fail-stop；外部根因隔离而非关机；反模式=健康全绿当无故障/只报超时/无界重试加副本掩盖｜证据：FAST 2018 §6；落 §r1636B 独点3
++- ｜2026-12-27｜engineering/ei-reliability v3.95.0（r1638B）｜accrual failure detector 输出连续 suspicion level：phi=-log10(1-F(t))，F 为历史心跳到达间隔正态 CDF（均值/标准差由固定滑动窗口估计）；网络慢/不稳时均值方差变大，须沉默更久才升疑；φ 越大越可疑，阈值归应用｜证据：Akka docs + Hazelcast 5.4 + HPI 讲义；落 §r1638B 独点1
++- ｜2026-12-27｜engineering/ei-reliability v3.95.0（r1638B）｜参数按实现/版本：Hazelcast 默认阈值10/样本200，φ=1/2/3 约10%/1%/0.1%误判近似，最小标准差太低会过度敏感；Akka 2.2 默认 threshold 8、云可12，当前文档用 acceptable-heartbeat-pause 余量扛 GC/瞬断；Cassandra phi_convict_threshold 默认8（多数不用调），EC2 可10–12，<5或>12不建议｜证据：Hazelcast 5.4 + Akka 2.2/current + DataStax 3.x + Cassandra yaml；落 §r1638B 独点2
++- ｜2026-12-27｜engineering/ei-reliability v3.95.0（r1638B）｜判据=心跳间隔随网络/GC/负载波动时用；先积够历史窗口+最小标准差下限+双阈值/滞后+余量；suspect 先轻量验证/幂等重派，不直接不可逆摘除；日志记 φ/间隔/均值/方差/阈值/动作/lead time；反模式=把 φ 当节点已死后验概率、无标准差下限、窗口不足上线、拿不同实现 φ 数值横比｜证据：HPI 讲义 + 实现文档；落 §r1638B 独点3
+diff --git a/module-memory/RI/MEMORY.md b/module-memory/RI/MEMORY.md
+index 0212b2b..e065f5f 100644
+--- a/module-memory/RI/MEMORY.md
++++ b/module-memory/RI/MEMORY.md
+@@ -294,3 +294,6 @@
+ - ｜2026-12-27｜meta/ri-retrospective v2.68.0（r1636C）｜hot debrief=事件后立即/数分钟—数小时现场短复盘（保记忆与团队感受）；cold=数天—数周后（研究 1 个月内）携记录/生命体征/影像/检验；两者互补，不是心理危机干预｜证据：PMC7552980 + PMC12045529；落 §r1636C 独点1
+ - ｜2026-12-27｜meta/ri-retrospective v2.68.0（r1636C）｜PICU 37 例心脏骤停：hot 覆盖 84%(31/37，中位54min，IQR35–120)，cold 100%；hot 多提沟通/人员25%、CPR25%、药物23.7%；cold 多提患者照护42.2%、环境合规28.9%、沟通20%；STOP5 视频均值5.5min(1.5–13)，90%好评，12月10硬改动｜证据：PMC12045529 + CEEM STOP5；落 §r1636C 独点2
+ - ｜2026-12-27｜meta/ri-retrospective v2.68.0（r1636C）｜判据=现场记忆/快速纠正选 hot（5–15min，S/T/O/P，自愿保密不追责）；数据/跨部门系统因素选 cold；不把 hot 当 RCA、不强制心理宣泄；绩效 meta +20–25% 但预防心理疾病证据少，不承诺降死亡率；追行动闭环不只满意度｜证据：PSNet + RCUK + PMC7552980；落 §r1636C 独点3
++- ｜2026-12-27｜meta/ri-retrospective v2.69.0（r1638C）｜PEARLS=Promoting Excellence And Reflective Learning in Simulation（Eppich & Cheng 2015，Simul Healthc 10(2):106–115）；四阶段 reactions→description→analysis→summary/application；三策略 learner self-assessment（plus-delta）/focused facilitation（advocacy-inquiry）/directive feedback and teaching 按需混用｜证据：Eppich & Cheng 2015 全文 + Debrief2Learn slides；落 §r1638C 独点1
++- ｜2026-12-27｜meta/ri-retrospective v2.69.0（r1638C）｜analysis 筛查=时间/rationale 是否明显/绩效域（认知/技术/行为）+学员洞察/经验+主持人经验；先 common agenda（reactions/自评学员议程∩预设学习目标），逐项问目标覆盖；summary 可 learner-driven（每人1–2 take-away、核对对齐、较慢）或 instructor-driven（简练可控、无法核对对齐）｜证据：Eppich & Cheng 2015 Table2/3 + 脚本；落 §r1638C 独点2
++- ｜2026-12-27｜meta/ri-retrospective v2.69.0（r1638C）｜判据=可观察模拟/演练且有多学习目标时按阶段走；短时+rationale 明确→directive，短/中+认知技术→plus-delta，中/长+行为或 rationale 不明→advocacy-inquiry；反模式=开场就讲授、脚本逐字背、跳过 reactions、description 复述全程、只列目标不查 common agenda、宣称 PEARLS 优于其他方法（仅框架+24月试点+早期反馈，无 head-to-head 优效证据）｜证据：原文 Discussion + slides；落 §r1638C 独点3
+-- 
+2.34.1
+

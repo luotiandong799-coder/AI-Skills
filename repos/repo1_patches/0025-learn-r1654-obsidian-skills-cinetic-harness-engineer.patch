@@ -1,0 +1,195 @@
+From 8559b14a9181be41bdf42250a1a9a16f11c2ee03 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 18:53:56 +0800
+Subject: [PATCH 25/46] =?UTF-8?q?learn(r1654):=20obsidian-skills=C2=B7cine?=
+ =?UTF-8?q?tic=C2=B7harness-engineering=C2=B7CLI=E5=A4=B1=E8=B4=A5?=
+ =?UTF-8?q?=E9=9D=A2=E4=B8=8E=E5=86=BB=E7=BB=93=E5=AF=B9=E7=85=A7=E4=B8=8E?=
+ =?UTF-8?q?=E9=9B=B6=E5=80=BC=E6=BA=AF=E6=BA=90=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../2026-12_p5.md"                            |   8 ++
+ ...66\345\200\274\346\272\257\346\272\220.md" | 122 ++++++++++++++++++
+ module-memory/KI/MEMORY.md                    |   1 +
+ module-memory/MI/MEMORY.md                    |   1 +
+ module-memory/VI/MEMORY.md                    |   1 +
+ 5 files changed, 133 insertions(+)
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_r1654_GitHub\344\273\223\345\272\223obsidian-skills\344\270\216cinetic\344\270\216harness-engineering_CLI\345\244\261\350\264\245\351\235\242\344\270\216\347\233\262\350\257\204\345\206\273\347\273\223\345\237\272\347\272\277\345\217\212\351\233\266\345\200\274\346\272\257\346\272\220.md"
+
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 780ae41..0849c40 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -135,3 +135,11 @@
+ - 3 个新真独点（双键全库 0 命中）：①（TI）Balke–Pearl 部分识别边界（非依从随机实验 16 响应类型 LP、8 仿射式 max/min 尖锐 ACE 界、界宽≤非依从率、维生素 A/LRC-CPPT 实证、concATE 有限样本修正）；②（DI）Prophet Inequality 先知不等式（T=½E[max]/中位阈值 1/2 且紧、i.i.d. 0.745、prophet secretary sharp 0.722635、matroid O(p)、mean-only 0.7419/0.6902、保守预测 1/2→3/4）；③（EI）Deterministic Simulation Testing（FDB 单线程模拟/真实:模拟≈10:1/BUGGIFY 25%、TigerBeetle VOPR、Antithesis 单核 hypervisor、madsim/turmoil/shuttle、Stripe Testing 2.0 五步）
+ - 落盘：`meta/ti-critical-reasoning` 2.29.0→2.30.0、`meta/di-decision-tradeoff` 1.60.0→1.61.0、`engineering/ei-reliability` 3.99.0→4.0.0；3 refs + 3 KB + 3 模块记忆各 3 条 + 三根表 + 留痕
+ - 判重：`Balke-Pearl`/`partial identification`/`prophet inequality`/`deterministic simulation testing`/`FoundationDB`/`TigerBeetle`/`VOPR` 均 0；邻接 `Manski` 仅 r758A 提及、秘书问题 §r1537A、Pandora §r1647B、CrashMonkey §r1648A 分工不混算
++
++## 2026-12-27 r1654 GitHub 仓库 obsidian-skills / cinetic / harness-engineering 学习轮（+ gh 前1000 筛查）：CLI 失败面五件 / 评测冻结对照与噪声自曝 / 计数门禁零值溯源（豆包）
++
++- 题源：用户贴榜单 6 项（obsidian-skills 59k★ / gemini-cli 110k★ / cinetic 10k★ / Harness Engineering 6.4k★ / OpenLogi 27.6k★ / veriDSH 0.41k★）＋「gh前1000都看看哈」；按「不要客户端那些 只要skill」取 skill 侧，客户端 3 项判非。
++- 实拉：仓库页内嵌 JSON 取 6 仓元数据；`clone --depth 1` obsidian-skills（`43d0e1fa`）/ cinetic（`07e41b24`）/ harness-engineering（`bd7840b8`）；GitHub Search API 拉 stars 前 1000（最低 35,550★）→ 关键词 289 条、`skill` 词 75 条、库内提及 49 / 未提及 26；副本 `r1654_sources/` 11 文件 + `sources_sha256.txt`。
++- 3 个新真独点：①（KI）CLI 型技能失败面五件（`--help` 探活 / 缺依赖给版本+npx / 防同名错包 / 退出码 0 也会失败读 `Error:` 前缀且 `&&` 不停 / 不可用或报错不得宣称成功 + 兄弟技能路由）；②（VI）技能评审可测/可判分离 + 冻结官方同类技能基线（兼噪声计：同基线 42/39/41 项、盲评差 7 分）+ 四裁判盲评 + 如实报 7/23 胜与 3× 成本 + 局限自曝；③（MI）计数门禁零值不可证伪→声明 0 必须带日期 `sourceFigureAudit`（假 0 事件 2026-07-27）+ 正文计数带快照限定词 + 豁免 marker 按检查项粒度。
++- 判非：gemini-cli / OpenLogi / veriDSH 客户端或 harness 实现不取；cinetic 影片工具链、obsidian 7 技能本体、harness-engineering 85 篇文章不取。
++- 落盘：`module-memory/KI/MEMORY.md` 1 条 + `module-memory/VI/MEMORY.md` 1 条 + `module-memory/MI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1654_GitHub仓库obsidian-skills与cinetic与harness-engineering_CLI失败面与盲评冻结基线及零值溯源.md`。
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1654_GitHub\344\273\223\345\272\223obsidian-skills\344\270\216cinetic\344\270\216harness-engineering_CLI\345\244\261\350\264\245\351\235\242\344\270\216\347\233\262\350\257\204\345\206\273\347\273\223\345\237\272\347\272\277\345\217\212\351\233\266\345\200\274\346\272\257\346\272\220.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1654_GitHub\344\273\223\345\272\223obsidian-skills\344\270\216cinetic\344\270\216harness-engineering_CLI\345\244\261\350\264\245\351\235\242\344\270\216\347\233\262\350\257\204\345\206\273\347\273\223\345\237\272\347\272\277\345\217\212\351\233\266\345\200\274\346\272\257\346\272\220.md"
+new file mode 100644
+index 0000000..3319cb9
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1654_GitHub\344\273\223\345\272\223obsidian-skills\344\270\216cinetic\344\270\216harness-engineering_CLI\345\244\261\350\264\245\351\235\242\344\270\216\347\233\262\350\257\204\345\206\273\347\273\223\345\237\272\347\272\277\345\217\212\351\233\266\345\200\274\346\272\257\346\272\220.md"
+@@ -0,0 +1,122 @@
++# r1654 学习留痕：GitHub `obsidianmd/obsidian-skills` + `Leonxlnx/cinetic` + `deusyu/harness-engineering`（榜单 6 仓库 +「gh前1000都看看哈」）—— CLI 型技能失败面五件 / 技能评审冻结对照与噪声自曝 / 计数门禁零值溯源
++
++- 时间：2026-12-27（Asia/Shanghai），轮次 **r1654**（用户投喂 6 仓库榜单 → 追加「gh前1000都看看哈」；只取 skill 侧）
++- 题源：用户贴榜单 6 项（01 obsidian-skills 59k★ / 02 gemini-cli 110k★ / 03 cinetic 10k★ / 04 Harness Engineering 6.4k★ / 05 OpenLogi 27.6k★ / 06 veriDSH 0.41k★）＋「gh前1000都看看哈」；既有约束「**不要客户端那些 只要skill**」「前面的都是要这样 然后以后别忘记了」→ 维持老规矩：实拉 → GitHub 找同类 → 判重 → 3 独点 → 模块记忆 + 留痕 + 变更记录 + 四项机检 + 精确暂存 commit + patch
++- 实拉（2026-12-27）：6 仓库元数据读 GitHub 仓库页内嵌 JSON（`api.github.com` 对云主机 IP 限流）；`git clone --depth 1` obsidian-skills / cinetic / harness-engineering 三仓（gemini-cli、OpenLogi、veriDSH 按「只要 skill」判非，未克隆，veriDSH 仅读 README）；GitHub Search API `q=stars:>10000&sort=stars&per_page=100&page=1..10` 拉 stars 前 1000 → 筛选见文末附录
++- 批前基线：`HEAD=3a98617`（learn(r1652)）；开工时工作区有自动轮 r1653（TI/DI/EI）未 commit 的 WIP → **轮号顺延 r1654**；轮中该轮提交为 `fb76d14`（learn(r1653)）→ 本轮提交基线 `fb76d14`；只暂存本轮 5 个文件
++- 触发动机：6 项里 3 个是纯客户端（gemini-cli 终端 CLI / OpenLogi 外设替代 / veriDSH harness 实现）→ 判非；其余三项的 skill 侧：obsidian-skills 的 7 个 SKILL.md（写法）、cinetic 的 `docs/evaluation.md`（评测法）、harness-engineering 的 `scripts/check-consistency.sh` C1–C15 + `curate-research` SKILL.md（门禁）
++
++## 一、实拉证据（2026-12-27，git clone + 仓库页内嵌 JSON）
++
++| # | 仓库 | 星级 | forks | created | 许可 | HEAD | 处置 |
++|---|---|---:|---:|---|---|---|---|---|
++| 01 | `obsidianmd/obsidian-skills`（榜 #425） | 60,043 | 4,164 | 2026-01-02 | MIT | `43d0e1fa` · 2026-12-14 | 取 skill 写法 → r1654A |
++| 02 | `google-gemini/gemini-cli`（榜 #131） | 110,302 | 15,229 | 2025-04-17 | Apache-2.0 | 未克隆 | 客户端 CLI → 判非 |
++| 03 | `Leonxlnx/cinetic` | 13,981 | 880 | 2026-09-28 | MIT | `07e41b24` · 2026-12-26 | 取评测法 → r1654B（r1490B、r1529C 已学过它的 skill 本体） |
++| 04 | `deusyu/harness-engineering` | 6,373 | 556 | 2026-03-23 | MIT | `bd7840b8` · 2026-12-26 | 取 C1–C15 门禁 → r1654C |
++| 05 | `AprilNEA/OpenLogi` | 27,758 | 1,144 | 2026-05-24 | Apache-2.0 | 未克隆 | 客户端外设工具 → 判非 |
++| 06 | `vharness/veriDSH` | 485 | 12 | 2026-12-17 | MIT | 未克隆（仅 README） | DSH 形式化验证 fork / harness 实现 → 判非 |
++
++**关键文件（均在本轮副本 `r1654_sources/`，sha256 前 12 位）**
++
++| 文件 | 字节 | sha256→12 | 用于 |
++|---|---:|---|---|
++| `obs_defuddle_SKILL.md`（`plugins/obsidian/skills/defuddle/SKILL.md`） | 1,103 | `03f6b519e691` | r1654A L10 |
++| `obs_knap_SKILL.md`（`…/knap/SKILL.md`） | 4,152 | `3245ee279c79` | r1654A L10–22 |
++| `obs_obsidian-cli_SKILL.md`（`…/obsidian-cli/SKILL.md`） | 7,045 | `d7220e973427` | r1654A L12–20 |
++| `obs_obsidian-headless_SKILL.md`（`…/obsidian-headless/SKILL.md`） | 5,287 | `4d940d53788b` | r1654A L10 / L16 |
++| `cinetic_evaluation.md`（`docs/evaluation.md`） | 26,232 | `1d174ec23cf0` | r1654B L13–17 / L101–125 / L175–198 / L222–228 |
++| `harness_check-consistency.sh`（`scripts/check-consistency.sh`） | 32,964 | `5cbdc151a981` | r1654C L6–9 / L21–26 / L36–47 / L504–537 |
++| `harness_curate-research_SKILL.md`（`.claude/skills/curate-research/SKILL.md`） | 8,019 | `f098d6151ae8` | r1654C L10 / L52–53 / L61–67 / L80–96 |
++| `gh1000_screen_summary.json` | 2,639 | `9bfd0101e569` | 附录（gh 前 1000 筛查汇总） |
++| `repo_meta_{obsidian-skills,cinetic,harness-engineering}.json` | — | 见 sources_sha256.txt | 元数据 |
++
++**实跑**：纯文档证据；未运行三仓任何代码 → 不虚报实跑结果；行号均对 `r1654_sources/` 内副本。
++
++## 二、三个新真独点
++
++### r1654A（KI）CLI 型技能正文的「失败面五件」：`--help` 探活 → 缺依赖给版本+安装/npx → 防同名错包 → 退出码 0 也会失败 → 不可用/报错不得宣称成功
++
++- **来源**：`obs_defuddle_SKILL.md` L10；`obs_knap_SKILL.md` L10–22；`obs_obsidian-cli_SKILL.md` L12–20；`obs_obsidian-headless_SKILL.md` L10 / L16（同仓 7 个技能里 4 个工具型技能同款前置段，不是孤例）。
++- **① 探活前置（四个技能首段都做）**：`Check availability with \`defuddle --help\`. If it is missing, explain the dependency and offer installation with \`npm install -g defuddle\`. **Do not claim extraction succeeded if the tool is unavailable or returns an error.**`（defuddle L10）；knap L10 同句（`Do not claim a template was rendered if the tool is unavailable or returns an error`）；obsidian-headless L16 `Check availability with \`ob --help\``。
++- **② 缺依赖话术 = 依赖名 + 最低 Node 版本 + 安装命令（+ npx 备用）**：knap L10「requires **Node.js 20 or later** and offer installation with `npm install -g knap` **or execution with `npx knap`**」；obsidian-headless L16「**Node.js 22 or later** … `npm install -g obsidian-headless`」；obsidian-cli L12 缺命令 → 指向文档 `https://help.obsidian.md/cli`。
++- **③ 防同名错包**：obsidian-cli L12「The `obsidian` command **ships with the Obsidian installer; don't install the unrelated npm package `obsidian-cli`**」。
++- **④ 退出码 0 也会失败**：obsidian-cli L16「**The CLI exits with status 0 even when a command fails**, so **read its output before reporting that a command succeeded**. Failures start with `Error:` … and **`&&` doesn't stop after one**」；L14 WSL「run `Obsidian.com` … not `Obsidian.exe`（.exe 不打印输出直接退）」；L20「pass note text as **literal argument data, never as executable shell syntax**」。
++- **⑤ 能力边界 → 兄弟技能路由**：obsidian-headless L10「`ob` only syncs and publishes files. To read or change notes without the app, **edit the files directly and follow the obsidian-markdown skill**. To control a running desktop app, **use the obsidian-cli skill**」；knap L12–22「Run `knap --help` … **Discover the language through the CLI's offline reference**」（`knap help syntax/filters/tags…` 列表找名字，再逐个 `help` 取参数与例）。
++- **判重**：`Do not claim` 库内 5 文件（wb-skill-authoring kb/029·037 r1092C「没跑完的检查不得写成通过」重叠 ~25%）；`退出码 0` 51 文件（多为「退出码 0 只证可执行」）重叠 ~20%；`视为数据` 5 文件；`exit code 0` 7 文件；`exits with status 0` / `Obsidian.com` / `npx 回落` 全库 0。独有 = 把五件套写成 **CLI 型 skill 的固定前置段**（Before using the CLI）+ 缺依赖消息的「版本 + npx + 同名错包」三件 + 退出码 0 假成功（读 `Error:` 前缀、`&&` 不停）+ 兄弟技能路由句。
++- **提升层**：可复用 Skill（CLI 技能正文写法）／质量门禁　**触发词**：availability precheck、`--help` first、Do not claim、exits with status 0、`Error:` prefix、unrelated npm package、npx fallback、sibling skill routing
++
++### r1654B（VI）技能评审的「可测/可判分离 + 冻结官方对照 + 噪声自曝」：自检全过 ≠ 人更喜欢；冻结基线兼当噪声计
++
++- **来源**：`cinetic_evaluation.md` L13–17（为什么评）、L101–114（对照与裁判）、L118–125（结果表）、L175–180（成本）、L186–198（局限）、L222–228（评测 loop）。
++- **① 自检全过 ≠ 有人更喜欢**：L13「**A rule that removes the generated look can also remove something viewers like. And a skill can make every film pass its own checks while people still prefer the plain version.**」；L15「Part of the question can be measured … The rest is judgement, which needs a comparison against a real alternative, made by judges who do not know which film came from which process. **The evaluation does both and reports them separately.**」
++- **② 对照 = 同一 agent 换「官方同类技能」，不是不用技能**：L103「**baseline**: the same agent without cinetic, **but with the official Remotion agent skills**（`remotion-best-practices` and its companions）」；L224「Run each brief with the skill and with **the strongest alternative you would actually use**, with the same agent and the same brief text. Run each brief more than once if you can afford it.」
++- **③ 基线一拍冻结、跨轮复用**：L105「The baseline films **were made once** … **kept unchanged, and re-compared in every later round** … rounds 6 and 7 reuse round 5's grades for them. **Only the cinetic films were made again each round.**」→ 结果反成**噪声计**：L187 同一批未变基线影片在 3–5 轮分别过 42 / 39 / 41 项（共 56），同一份基线片被同一盲评打出的分差最多 **7 分**（Ledgerly baseline 24→31）。
++- **④ 四类裁判 + 盲法**：L109–112 `Expectation grader`（**知**阵营，读工程文件/笔记；客观项 size/fps/duration/BT.709/stutter/loop seam/loudness/true peak/audio tail/文件存在 → 脚本测，其余判）、`Neutral comparator`（**盲**，senior creative director 人格，8 维 ×1–5 = 40 分，静音片 35）、`House-style comparator`（**盲**，同一 rubric + 复述硬禁令，另报 hard-ban violations）、`Previous-version comparator`（round 6 起，对上一版 0.5.0 自己的片）。L114 A/B **随机标签**，两个 comparator 看同一标签；**只看交付物 + contact sheet + 样本帧 + measured stats（双方同法生成）**，**不看 code / agent 的 notes / treatment**。
++- **⑤ 如实报负与成本**：L118–125 六轮表（expectations met：97.7→100→98→96→95→96% vs 基线 80.3→74.8→70→73→73→73%；neutral 盲评胜 **7/23**（0/4→2/4→0/4→2/4→1/4→2/4）；house-style 4/4）；L175–180 成本 **~3×**（95 min vs 33 min；626k vs 231k tokens）。L186–198 局限自曝：LLM 裁判与作者可能共享品味/盲区；house-style 裁判用自家规则 → **不是独立证据**；expectations 与技能同写 → 差距是**上界**；每 brief 每轮只跑 1 次；round 2 作废；上版对比 reused 一片。
++- **⑥ 评测 loop 7 步**：L222–228 写真实口吻 brief（含带自家品牌的，测 override 路径）→ 可核对的 expectations（尽量可测 + 给阈值）→ 同 agent 同 brief 跑技能 vs 最强替代 → **judging 前冻结所有输出** → 期望评分（客观项脚本测）→ 盲对、随机标签、固定 rubric（neutral + house style）→ **读裁判理由，分开 taste 与 craft，只把 craft 发现转成规则，bump 版本再跑**。
++- **判重**：`blind comparison` 7 文件、`恒过/恒败`、`vacuously correct` 已有（都停在「两版输出交盲评 comparator / with vs without skill」）；`expectation grader` / `neutral comparator` / `house-style` / `judged round` / `previous-version` 全库 0。独有 = **官方同类技能**基线（不是 no-skill）+ 基线冻结只拍一次跨轮复用 + 用未变基线测出**裁判噪声**（42/39/41；7 分）+ house-style & 上版两个 comparator + 3× 成本与 7/23 胜负如实报 + 局限自曝（同源盲区 / 不是独立证据 / 上界）。
++- **提升层**：评估方法（VI）／技能评测　**触发词**：judged round、neutral comparator、house-style comparator、previous-version comparator、frozen baseline、judge noise、report them separately、strongest alternative
++
++### r1654C（MI）计数门禁的「零值不可证伪」：声明 0 必须带日期的核对留痕；正文计数带快照限定词；豁免标记按检查项粒度
++
++- **来源**：`harness_check-consistency.sh` L6–9（C2 豁免）、L21–26（C9）、L36–47（C13 头注）、L504–537（C13 实现）；`harness_curate-research_SKILL.md` L10 / L52–53（人类闸门）、L61–67（入库 checklist）、L80–96（计数同步 + C13 说明）。
++- **① C13 零值不可证伪 → 要溯源**：L36–47 原文「C10 can only falsify OVER-claiming … **A declared 0 is therefore unfalsifiable locally, because 'embedded >= 0' always holds** — so `sourceFigureCount: 0` goes green whether the translator actually checked the source or just wanted a passing build. **That hole shipped a false 0 on 2026-07-27** (the source had 4 body figures; C10 said PASS). … this guard **demands provenance instead**: any translation claiming 0 must also carry a `sourceFigureAudit` field **containing a YYYY-MM-DD date**, recording **when and how** the 『no figures』 claim was verified. **`null` keeps SKIPping — it already self-declares as unaudited.**」；实现 L526–531：缺字段 → FAIL（fix 提示要「YYYY-MM-DD 你怎么核对的 + 结论」）；**缺日期也 FAIL**（「否则无法判断它是否已经过期」）；L504–506「Requiring a dated sourceFigureAudit turns an unfalsifiable machine claim into a **human-auditable** one: a reviewer can re-run the stated method against the stated date」。
++- **② C9 正文计数是「会静默腐烂的活事实」**：L21–26「authored prose in concepts/ thinking/ feedback/ **must not restate library counts**（N 篇文章 / N 篇翻译 / N 大概念）**as live facts**. **Such counts rot silently**（C2/C7 only watch declared claim sites）. A count mention is only allowed when the line carries a **dated-snapshot qualifier**（写作时点 / 当时 / 此前 / 首批 / 首轮 / 截至 / 快照）；否则 drop the number and link to references/articles.md」；实现 L334 `C9_QUALIFIER='写作时点|当时|此前|首批|首轮|截至|快照'`。
++- **③ 豁免标记按检查项粒度**：L8–9「Files containing a standalone `<!-- check-consistency: skip-count -->` line are exempted（**C2 only — C4/C7 ignore the marker**）」（L91 常量、L125 打 SKIP 日志）——不做全文件全局豁免。
++- **④ 教训落地到 checklist**：`harness_curate-research_SKILL.md` L63「**数图要抓原文 HTML 数，不能只看渲染出来的正文。** 2026-07-27 的教训：一篇 claude.com 译文声明 `sourceFigureCount: 0`，而原文 HTML 里有 4 个 `<figure>`——抓取工具吐出的 markdown 把它们丢了」；L64 判定范围（只算正文配图：logo/作者头像/页脚图标/推荐位缩略图/社交卡片不计）。
++- **⑤ 配套：人类闸门 + 减熵分流**：L10「**评审全自动；收录是人类闸门**，必须停下来和用户来回讨论后才动 `works/` 与 `articles.md`」；L52–53「🚧 人类闸门（不可跳过）……未经用户确认，不得进入 ④」；L56–59 边角材料 →「观察项」表一行（**不计入 N、无 `### N.` 编号、不触发计数同步**）；L82 `references/articles.md` 是**唯一权威源**，改一处要同次更新 8 处下游缓存。
++- **判重**：`假绿` 31 / `恒真` 36 / `零值` 28（一般原则已在库）；`无法证伪` 4（非计数语境）；`sourceFigureAudit` / `写作时点` / `skip-count` / `豁免标记` / `按检查项` 全库 0。独有 = 把「**声明 0 在本地恒真**」这个洞（带 **2026-07-27 假 0** 实例）落成可机检的 provenance 字段（必填 + 必须含 YYYY-MM-DD + null 仍 SKIP 自报未审计）+ 正文计数只能带快照限定词否则删数字改链接 + 豁免 marker 只豁免一个检查项三件。
++- **提升层**：知识治理／质量门禁　**触发词**：declared 0 unfalsifiable、sourceFigureCount、sourceFigureAudit、dated snapshot qualifier、count rot、skip-count marker scoped、provenance
++
++## 三、判非与不落
++
++| 对象 | 判非理由 | 处置 |
++|---|---|---|
++| `google-gemini/gemini-cli`（110,302★，Apache-2.0，终端 agent CLI） | 客户端/CLI harness，按「**不要客户端那些 只要skill**」 | 不取（未克隆） |
++| `AprilNEA/OpenLogi`（27,758★，Logitech Options+ 本地 Rust 替代） | 客户端外设工具 | 不取（未克隆） |
++| `vharness/veriDSH`（485★，DSH 形式化验证 fork：WASM 微内核 / Desktop / 安装器 / Web UI，arXiv 2612.20556） | harness 内核实现；README 三规则（reject late approval / single-use permission / reload generations）库内 `single-use` 15·`一次性授权` 10·`迟到批准` 5 已覆盖 | 不取；`.agents/skills/` 39 个 DSH 内部工程技能**未逐读**，留备选 |
++| cinetic 的影片工具链（Remotion kit、`evals/studio.py`、`render.sh --blur`、`lint-film.mjs`、`film-grammar` 等 30+ references） | 工程实现 / 垂直创作技能正文（r1490B / r1529C 已取 skill 本体） | 只取 `docs/evaluation.md` 评测法，其余不取 |
++| obsidian-skills 7 个技能的本体（`json-canvas` 8.7KB / `obsidian-bases` 18.3KB / `obsidian-markdown` 7.7KB 等 Obsidian 语法参考；json-canvas 的 CJK 1.5× 尺寸表） | 领域垂直技能（Obsidian 语法），不属「skill 写法 / 质量门禁 / 判重 / 模板 / 工作法」 | 不取本体，只取写法模式（r1654A） |
++| harness-engineering 的 85 篇文章 / 42 翻译 / 驭缰工程概念（地图而非手册、仓库即事实源、机械强制…） | 公开概念；库内 harness-engineering 已 9 处提及、harness 概念已覆盖 | 不单列；只取 C1–C15 里新机制（r1654C） |
++| 三仓的安装器/CLI 发布脚本（`scripts/bump.sh`、`package-gemini.sh`、`release-notes.sh`、`npx skills add …`） | 客户端工具链 | 不取 |
++
++## 四、落地建议（四列）
++
++| 轮 | 文件（建议落点） | 版本（建议） | 独有点 |
++|---|---|---|---|
++| r1654 | `engineering/wb-skill-authoring`（KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1654A CLI 型技能失败面五件 |
++| r1654 | `engineering/wb-agent-evaluation`（VI，WB 领地；豆包只提不改） | 建议 +0.1 | r1654B 可测/可判分离 + 冻结官方对照 + 噪声自曝 |
++| r1654 | `meta/knowledge-governance`（MI/KI，WB 领地；豆包只提不改） | 建议 +0.1 | r1654C 零值溯源 + 快照限定词 + 豁免按检查项 |
++
++## 五、本轮落地（已执行）
++
++| 动作 | 落点 | 结果 |
++|---|---|---|
++| KI 模块记忆 1 条 | `module-memory/KI/MEMORY.md` | 追加 r1654A（云主机仅仓库镜像，D 盘真身待本地同步） |
++| VI 模块记忆 1 条 | `module-memory/VI/MEMORY.md` | 追加 r1654B |
++| MI 模块记忆 1 条 | `module-memory/MI/MEMORY.md` | 追加 r1654C |
++| 留痕 | 本文件 | 新建 |
++| 变更记录 | `_toc/变更记录/2026-12_p5.md` | 追加 r1654 条目（8 行 hunk；r1653 块已由自动轮提交 `fb76d14` 带入） |
++| 证据副本 | `~/Doubao/chats/auto-learn/r1654_sources/` | 7 文档 + 3 repo_meta + gh1000 汇总 + `sources_sha256.txt` |
++| 不落地 | 未装任何工具，未改任何 SKILL.md 正文（只写 module-memory + 留痕 + 变更记录） | 按 §十 第 7 条 |
++
++## 六、收尾合规校验（实跑输出）
++
++| 机检 | 结果 |
++|---|---|
++| `python3 _tools/skill_gap_audit.py` | 通过：126 个 SKILL.md，硬缺口 0 · 软告警 0（frontmatter / name / description / 本地引用 / 重复标题 / KB 同步） |
++| `python3 _tools/module_classify.py --check` | `[OK]` 十三模块分类一致：13 模块主标签 126 个 / 全库 126 个 SKILL.md |
++| `python3 _tools/verify_skill_index.py` | 全部通过：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径 |
++| `python3 _tools/two_layer_audit.py` | 扫描 7171 个 md · 已拆自洽 53 · HARD 0 · WARN 0 |
++
++连带改动声明：仅改 `module-memory/KI/MEMORY.md`、`module-memory/VI/MEMORY.md`、`module-memory/MI/MEMORY.md`、`_toc/变更记录/2026-12_p5.md`（仅本轮 hunk）+ 新建本留痕，共 5 文件；自动轮 r1653 已自行提交 `fb76d14`，不在本轮暂存；未改任何技能正文；云主机只 commit，push 由本地 Windows 端处理。
++
++## 附：gh 前1000 筛查（用户「gh前1000都看看哈」，2026-12-27 实跑）
++
++- **名单**：GitHub Search API `q=stars:>10000&sort=stars&per_page=100&page=1..10` → 1,000 条，最低 **35,550★**；第 1 `codecrafters-io/build-your-own-x` 571,337★（`/tmp/top1000.json` 在全量分析后被系统清理，汇总数字与未提及清单已存 `gh1000_screen_summary.json`）
++- **关键词筛**（skill|agent|prompt|claude|codex|mcp|context|instructions|copilot|cursor|llm）→ **289 条命中**；描述/主题里含 `skill` 一词 → **75 条**
++- **库内提及**：75 条中 **49 条已提及**（`mattpocock/skills` 272 文件 / `anthropics/skills` 412 / `obra/superpowers` 167），**26 条未提及**；未提及前 14 名多为客户端或清单：cc-switch 164,346★、JavaGuide 159,994★、awesome-llm-apps 149,561★、open-design 113,680★、Understand-Anything 97,848★、lobehub 86,959★、oh-my-openagent 71,650★、awesome-openclaw-skills 54,484★、reverse-skill 46,913★、Claude-Code-Game-Studios 44,657★、claude-code-skills 38,629★、Anthropic-Cybersecurity-Skills 38,240★、claude-seo 37,025★
++- **后续可深挖（未提及且非客户端）**：`imbad0202/academic-research-skills` 61,931★（库内 0 提及）、`VoltAgent/awesome-openclaw-skills`、`zhaoxuya520/reverse-skill`、`Donchitos/Claude-Code-Game-Studios`、`VoltAgent/claude-code-skills`、`mukul975/Anthropic-Cybersecurity-Skills`、`AgriciDaniel/claude-seo`
++- **已覆盖大仓（不重学）**：mattpocock/skills 358,276 / obra/superpowers 344,278 / affaan-m/ECC 330,000 / DietrichGebert/ponytail 220,251 / anthropics/skills 212,655 / f/prompts.chat 181,648 / msitarzewski/agency-agents 178,304 / nextlevelbuilder/ui-ux-pro-max-skill 173,489 / garrytan/gstack 145,993 / Leonxlnx/taste-skill 134,028 / pbakaus/impeccable 131,441 / addyosmani/agent-skills 126,933 / cloudflare/security-audit-skill 90,466 / mvanhorn/last30days-skill 87,953
++- **本轮 6 仓库在榜内的**：obsidian-skills #425、gemini-cli #131；cinetic / harness-engineering / OpenLogi / veriDSH 不在前 1000
+\ No newline at end of file
+diff --git a/module-memory/KI/MEMORY.md b/module-memory/KI/MEMORY.md
+index 5ffb8cf..249c6ab 100644
+--- a/module-memory/KI/MEMORY.md
++++ b/module-memory/KI/MEMORY.md
+@@ -179,3 +179,4 @@
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1649C）｜换皮查重（scripts/check-agent-originality.sh，sha eaeb87a3d7a9）：先 strip frontmatter+小写+ENTITY 正则把 38 个国名/平台名抹成空格（vietnam/china/douyin/tiktok/wechat/xiaohongshu/shopee/instagram…）→ 8 词 shingle 集合 → Jaccard 交÷并；候选 vs 全库（按路径排自己）+ 同批候选，取最高分；WARN≥20% / FAIL≥40%（ORIGINALITY_WARN/FAIL 可覆盖）；本仓 284 个实跑最高 4.7%（wordpress-performance×drupal-performance）非注释的 1.5%，全 OK｜判据=判换皮先抹实体词再取 8 词 shingle Jaccard；与 r1631-3（0.6 词+0.4 trigram@0.85，无实体抹除）重叠约 30%｜证据：check-agent-originality.sh L6–12/L23–29/L57–83/L141–179 + 实跑 originality_audit_out.txt；落 §r1649 独点3
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1651A）｜技能组合包（Skill Bundles，hermes_skills.md sha 9e413e5e2f99 L527–611）：~/.hermes/skill-bundles/<slug>.yaml（name 缺省=文件名 stem 转连字符 slug／description／skills 必填非空／instruction 可选加载时前置拼进技能）；/<bundle> 一次把多个技能载进一条 user message；bundle 与同名 skill 冲突 bundle 优先；缺技能跳过不致命（给 skipped 清单）；调用只生成 fresh user message、不改 system prompt → 不失效 prompt cache；bundle 只是 YAML alias 不装技能｜判据=把固定搭配的多次 /skill 连用收成一个 slash 命令；与 r1345C-4 三分目录（组织）与 wb-context-compressor 避常驻多技能（性能）分工不同｜证据：hermes_skills.md L527–611；落 §r1651 独点1
+ - ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1652A）｜证据优先调查六条（craft_skill.md sha 759241fc4341 L56–70）：claim 三档 observed（字节/抓包直出）/derived（算出来：CFG、call graph）/inferred（判断：命名、意图）须标档；每条 claim 挂 evidence id（ev_…）——没 id 只能当 hypothesis；absence is not proof（没搜到只覆盖搜过的范围，要报搜索边界+工具报的 coverage，未决记 unknown）；predict then verify（先写预期，不符就改假设，不许事后圆）；summary first then page（大结果=summary+evidence id，按 offset/limit 要，已成功/被拒的同一调用不重复）；format-aware not filename-aware（让 parser 认文件）；有源码就别逆向先读源码；用户说「我的 app」没点名就问、不拿示例文件猜｜与 r1276A（事实图+探索图）重叠约 20%、r1454C（预测-结果记录）约 10%｜证据：craft_skill.md L10–13/L56–70/L84；落 §r1652 独点1
++- ｜2026-12-27｜engineering/wb-skill-authoring v1.544.1（r1654A）｜CLI 型技能正文「失败面五件」（obsidian-skills 4 个工具型 SKILL.md：obs_defuddle 03f6b519e691 L10 / obs_knap 3245ee279c79 L10–22 / obs_obsidian-cli d7220e973427 L12–20 / obs_obsidian-headless 4d940d53788b L10·L16）：①前置探活 Check availability with X --help，缺→说明依赖+安装办法；②缺依赖话术=依赖名+最低版本+安装命令（+npx 备用）：Node.js 20+→npm i -g knap 或 npx knap；Node.js 22+→npm i -g obsidian-headless；③防同名错包：obsidian 命令随 Obsidian 安装器，别装无关 npm 包 obsidian-cli；④退出码 0 也会失败：CLI exits with status 0 even when a command fails→read its output before reporting success，失败以 Error: 开头、&& 不停；WSL 用 Obsidian.com 非 .exe；文本当字面参数不拼 shell；⑤能力边界→兄弟技能路由：ob 只 sync/publish，读写笔记直接改文件走 obsidian-markdown，控桌面 app 走 obsidian-cli；4 技能同句「工具不可用或报错时不得宣称成功」｜与 r1092C「没跑完不得写通过」约 25%、「退出码 0」51 文件约 20%；exits with status 0 / Obsidian.com / npx 回落全库 0｜证据：obs_*_SKILL.md 见 r1654 留痕 §一；落 §r1654 独点1
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index a352edf..8fc326e 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -315,3 +315,4 @@
+ ｜2026-12-27｜meta/mi-memory v1.21.0（r1648C）｜PeerJ 2017 四实验：熟悉颜色 p<.001、重复动物 p=.001，独特动物 p=.02 大幅减弱/可能消除；2018 来源信息实验每组 20 人：不一致组错误 40%（8/20）vs 一致组 10%（2/20），χ²(1,N=40)=4.800 p=.028 φ=.35，8 名错报者 6 名（75%）来源归错；预试 2–3%，控制降到 5% 或更低；来源格式常未自动存入 WM｜证据：PeerJ 5:e4016 Table 1 + OSF 预印本 Exp1；落 §r1648C 独点2
+ ｜2026-12-27｜meta/mi-memory v1.21.0（r1648C）｜判据=写时存 provenance（URL/文件/工具/会话/时间/引用片段或 hash）与内容分字段；来源缺失标 unverified；用意外来源测验审计；内容/来源/时间/会话等属性分开存；注意≠存储；边界=来源记录≠内容真实，与 §r775A 来源监控分工；反模式=从摘要反推来源/拿置信当来源完整｜证据：X11/X14/M2/M4 + 判重基线；落 §r1648C 独点3
+ ｜2026-12-27｜meta/mi-memory v1.21.0（r1652B）｜跨窗口调查工作记忆五件套（craft_skill.md sha 759241fc4341 L35–54）：长调查活过一个上下文窗口 → 项目里持久保存 brief/plan/hypotheses/findings/handoff；①开跑先 core_investigation_show，有 handoff 就从它+plan 续、不重来；②任何分析调用前先写 brief（问题/为何问/目标/约束「不要运行」/完成的答案长啥样）+ 初始 plan（短编号，todo/doing/done/blocked+原因）；③每批工具调用后更新 plan；hypothesis 带「能确认或推翻它的预测」，证据到了 update 三态 supported/refuted/abandoned 并挂 evidence id；④定案 core_finding_record=statement+≥1 evidence id——报告只出自 findings、不出自聊天；⑤每轮结束 core_handoff_write：现况/下一步/坑（死路、慢工具、误导字符串），写成像陌生人接盘；⑥core_journal_read 翻此前每次工具调用与模型轮次｜与库内 handoff/交接压缩类重叠约 20%｜证据：craft_skill.md L35–54；落 §r1652 独点2
++｜2026-12-27｜meta/knowledge-governance v1.22.13（r1654C）｜计数门禁「零值不可证伪」三件（harness_check-consistency.sh sha 5cbdc151a981 L6–9/L21–26/L36–47/L504–537；harness_curate-research_SKILL.md sha f098d6151ae8 L52–53/L61–67/L80–96）：①声明 0 的计数在本地恒真（C10 只证伪 over-claim：嵌图数<声明数才 FAIL → declared 0 unfalsifiable，embedded>=0 always holds）；2026-07-27 因此放行一个假 0（原文 HTML 有 4 个 figure，抓取 markdown 丢了；C10 仍 PASS）→ 修法=声明 0 必须带 sourceFigureAudit（含 YYYY-MM-DD + 何时/如何核对；缺字段 FAIL、缺日期也 FAIL；null 自报未审计仍 SKIP）；②正文（concepts/thinking/feedback）不得把库内计数当活事实（counts rot silently）——只能带 dated-snapshot 限定词（写作时点/当时/此前/首批/首轮/截至/快照），否则删数字改链到权威 articles.md（C9）；③豁免 marker <!-- check-consistency: skip-count --> 独立行只豁免 C2（C4/C7 忽略该 marker）→ 按检查项粒度；配套：数图要抓原文 HTML 而非渲染 markdown；评审全自动、收录是人类闸门不可跳过；边角材料进「观察项」一行不计数→不触发 8 处计数同步｜与库内「假绿/恒真/vacuous」（31/36 文件）约 25%；sourceFigureAudit / 写作时点 / skip-count / 豁免标记 全库 0｜证据：harness_check-consistency.sh L6–9/L21–26/L36–47/L504–537；harness_curate-research_SKILL.md L52–53/L61–67/L80–96；落 §r1654 独点3
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index 581494e..69f5673 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -319,3 +319,4 @@
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1647C）｜Brown & Heathers 2017：260 篇→71 篇可测，36 篇≥1 个不一致均值、16 篇多个；索取 21 篇数据回应 9 篇，9 篇均确认报告错误、3 篇大改；5.27（n=43,k=1,d=2）不可能；连续数据 GRIM 无效；GRIMMER 查 SD、SPRITE 重建、DEBIT 查二元 SD｜证据：G19/G21 + G12 + scrutiny CRAN 手册 G17；落 §二
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1647C）｜判据=先验是整数量表/百分比→抄全 x、n、k、digits_x（保留尾随0）→scrutiny::grim 或 m±1 复算→输出 consistent/inconsistent/undetermined+原文位置；inconsistent 仅提示核实报告错误、不指控造假；反模式=把一致当真实、把不一致当造假、连续数据硬套；触发词=GRIM test、granularity-related inconsistency、不可能均值｜证据：G2/G7/G16/G17/G12；落 §三/四
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.91.0（r1649B）｜skill/agent 文件 lint 硬规则（scripts/lint-agents.sh，sha 91616abf22e1，287 行）：ERROR 9 条=CRLF 行尾/缺 frontmatter 开合或空/拒 folded YAML（key: > 块标量）/必填 name·description·color 非空/color 须 #RRGGBB 或色名表（表用 awk 从 convert.sh resolve_opencode_color() 抠出不手抄；未知色静默变灰 #6B7280）/Qwen 保留占位符 ${task_prompt}·${hook_context}·${external_inputs_override}/fence 嵌套（```bash 嵌在 ```markdown 里→外层被同长裸 ``` 提前关）/未闭合 code block（报开块行号）；WARN=推荐节 Identity·Core Mission·Critical Rules 缺、正文<50 词、soul/agents 两类 ## 标题某类为 0；fenced block 内 ## 不算节标题；grep -q 用 here-string 防 SIGPIPE 141 误判｜证据：lint-agents.sh L39–53/L82–147/L172–249 + lib.sh L70–109；落 §r1649 独点2
++- ｜2026-12-27｜engineering/wb-agent-evaluation v1.287.11（r1654B）｜技能评审「可测/可判分离 + 冻结官方对照 + 噪声自曝」（cinetic_evaluation.md sha 1d174ec23cf0 L13–17/L101–114/L118–125/L175–198/L222–228）：①自检全过≠人更喜欢（a skill can make every film pass its own checks while people still prefer the plain version）；可测项（尺寸/帧率/时长/响度/接缝/stutter）与可判项分开评、分开报；②对照=同 agent 换官方同类技能（the strongest alternative you would actually use），不是无技能；③基线只拍一次冻结、跨轮复用（每轮只重做实验组）；未变基线在 3–5 轮过 42/39/41 项、同片盲评差最多 7 分→兼作裁判噪声计；④四裁判：expectation grader（知阵营、读工程文件，客观项脚本测）+ neutral comparator（盲，创作总监 persona，8 维×1–5=40 分）+ house-style comparator（盲，复述硬禁令+违禁项）+ previous-version comparator（对上一版）；A/B 随机标签、两 comparator 同标签；只看交付物+contact sheet+样本帧+同法 measured stats，不看 code/notes/treatment；⑤如实报：六轮 neutral 胜 7/23、房规 4/4、成本约 3×（95 vs 33 min；626k vs 231k tokens）；局限自曝（LLM 裁判同源盲区 / house-style 非独立证据 / expectations 是上界 / 每 brief 每轮只 1 次）；⑥loop 7 步：写 brief→可核对 expectations 带阈值→跑技能 vs 最强替代→冻结输出→期望评分→盲对→分开 taste 与 craft 只把 craft 转规则再 bump 版本重跑｜与库内 blind comparison 7 文件约 30%、with vs without skill 基线（r1285B-3）约 35%；expectation grader / neutral comparator / house-style / previous-version 全库 0｜证据：cinetic_evaluation.md L13–17/L101–125/L175–198/L222–228；落 §r1654 独点2
+-- 
+2.34.1
+

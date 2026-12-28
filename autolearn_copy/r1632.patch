@@ -1,0 +1,557 @@
+From ecada86cc77a577ebf282469e9235a08c6e0d3ed Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 01:55:58 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1632):=20Black-Litterman=E4=B8=8E?=
+ =?UTF-8?q?=E8=87=AA=E7=A8=B3=E5=AE=9A=E4=B8=8E=E6=9C=80=E6=98=BE=E8=91=97?=
+ =?UTF-8?q?=E5=8F=98=E5=8C=96=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 10 +--
+ engineering/ei-reliability/SKILL.md           | 17 ++--
+ .../references/knowledge-base.md              |  2 +
+ ...7\250\263\345\256\232SelfStabilization.md" | 42 +++++++++
+ ...76\350\221\227\345\217\230\345\214\226.md" | 89 +++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |  8 +-
+ .../references/knowledge-base.md              |  1 +
+ ...BlackLitterman\346\250\241\345\236\213.md" | 47 ++++++++++
+ meta/ri-retrospective/SKILL.md                | 18 ++--
+ .../references/knowledge-base.md              |  2 +
+ ...350\221\227\345\217\230\345\214\226MSC.md" | 49 ++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/DI/MEMORY.md                    |  3 +
+ module-memory/EI/MEMORY.md                    |  3 +
+ module-memory/RI/MEMORY.md                    |  3 +
+ 16 files changed, 276 insertions(+), 30 deletions(-)
+ create mode 100644 "engineering/ei-reliability/references/r1632B_\350\207\252\347\250\263\345\256\232SelfStabilization.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1632_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_BlackLitterman\344\270\216\350\207\252\347\250\263\345\256\232\344\270\216\346\234\200\346\230\276\350\221\227\345\217\230\345\214\226.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1632A_BlackLitterman\346\250\241\345\236\213.md"
+ create mode 100644 "meta/ri-retrospective/references/r1632C_\346\234\200\346\230\276\350\221\227\345\217\230\345\214\226MSC.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index c1ff183..e5aa7d5 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -129,7 +129,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.36 | `engineering/ei-reliability/SKILL.md` |
++| 3.92.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -159,14 +159,14 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.52.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.53.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.13.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.65.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.66.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 3ae1b68..54c02f5 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.36 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.92.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.52.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.65.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.21.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.53.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.66.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.21.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -89,7 +89,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.36 | `engineering/ei-reliability/SKILL.md` |
++| 3.92.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -119,14 +119,14 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.52.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.53.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.13.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.65.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.66.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index 8f3c138..481ced1 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 3.91.36
++version: 3.92.0
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -488,13 +488,12 @@ version: 3.91.36
+ - **r1600C-5** 知识库请求到限流后 agent「带空结果继续」而不是失败：这是静默降级为无检索作答（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Each search counts toward it, and once it's reached, the agent carries on without the results instead of failing`）→ 全文见 `references/knowledge-base.md` §r1600C-5；本行仅留路由。
+ - **r1602C-5** 校正 Code 节点输出上限：现行官方表为 String 400,000 字符、数字 ±9,223,372,036,854,775,807、小数 20 位、`object` 内嵌套对象 3 层（数组不计）、三类数组各 500 项；旧 r1025B 的 5 层/30/30/1,000 已过时并同步改正；沙箱阻止文件系统访问与系统命令，仅预装包可 import（集外运行时失败）（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/code.md；逐串命中 `3 levels (arrays don't count)` / `500` / `blocks file system access and system commands` / `Imports outside that set will fail at execution time`）→ 全文见 `references/knowledge-base.md` §r1602C-5；本行仅留路由。
+ ## r1616B-2 · 长流程日志契约：`needs_input` 要证据、无人值守禁问、进度绑 `graph_revision`（全文见 `references/knowledge-base.md` §r1616B-2，本行仅留路由）
+-## r1617B-1 · 异步写入先落服务端意图与回执：pending≠失败、取消轮询≠取消写入；首 accept 冻结元数据，恢复只走只读 resume，终止回执无墓碑不 TTL（来源：BuilderIO/agent-native `docs/provider-write-queue.md`，SHA `d390a7faae4f40e4e166a3a3b33573b61317b81b`）
+-- **★持久意图与幂等身份**：共享队列持久化 caller-scoped intent + receipt，重试沿用同一幂等身份；`enqueueProviderWrite` 的 `metadata` 仅收非秘密、服务器自有数据，随首个接受意图保存并传给执行/对账 handler，重复 enqueue 即使重试上下文变了也保留原 metadata，且 metadata 不进输入幂等；省略传 `undefined`、显式 JSON `null` 仍是 `null`；handler 校验其形状并单独检查当前授权，绝不持久化 provider token 或已解析凭据。结构化幂等比 JSON 对象时忽略属性插入顺序、保留数组顺序。
+-- **★轮询与恢复边界**：`waitForProviderWriteResult` 用显式 `_providerWrite` 标记识别排队结果（普通 action 结果自带 `progress` 不受影响）；marked 写入开始轮询后，resume 回调可返回 `{progress, result?}`，只有带 result 的 completed receipt 才解析成原 action 结果；永久 access/contract 拒绝仍抛原错。pending progress 可继续给调用方看但不发共享失败通知；一旦 pending error 结束该 waiter，不后台轮询、不自动重放；显式恢复需把先前 progress 经 `_providerWrite` 传入并给只读且有授权的 resume 回调。只有已验证 completed receipt 才刷新已挂载 `useActionMutation` owner 注册的 query；owner 卸载、QueryClient 替换或 session-scope 变更即丢弃注册；owner 销毁/刷新页面后按常规加载 query，未观察到回执的远端完成客户端不知道。
+-- **★回执保留与完成通知**：终态回执身份、已接受输入与结果当前永久保留，不自动过期/修剪；pending/不确定意图也不自动剪。想加 TTL/压缩必须先有持久 tombstone 同时保住 caller-scoped 去重与显式结果过期语义——删幂等身份会让旧重试重发写，只删结果会让已完成重试读不到。完成效果保留持久通知义务直到 user-scoped action-change marker 保存；bounded worker 重试 marker 投递时不调用 provider handler、不占 provider 容量；发布 `${appId}:provider-write-completed`（source `provider-write-worker`），回执暴露 `notification: "pending"|"published"`；marker 失败保留完成结果、报 typed notification error 并保持 scope 排期，重试可重复 refresh 事件但绝不重放已完成 mutation。
+-- **判重与提升层**：`enqueueProviderWrite` / `waitForProviderWriteResult` / `_providerWrite` / `provider-write-completed` / `registerProviderWriteAuthorizer` 全库 0；与 r1596A-4（回执 ID 重试）互补（那条是模型工具层，本条是应用写入队列协议）。**提升层**：工具（写入队列/回执）／工作流（恢复不重放）／可复用 Skill（pending 与失败分流）。触发词：provider write queue、enqueueProviderWrite、waitForProviderWriteResult、_providerWrite、completed receipt、terminal receipts、notification pending、provider-write-completed、action-change marker。
++## r1617B-1 · 异步写入先落服务端意图与回执：pending≠失败、取消轮询≠取消写入（全文见 `references/knowledge-base.md` 与 `references/kb/019.md` §r1617B-1，本行仅留路由）
++## r1618B-1 · Runner 恢复测量：connected≠ready≠recovered；按 outage_id 精确链键，缺行不是成功，recovered 与 give-up 并存记 conflict（全文见 `references/knowledge-base.md` 与 `references/kb/019.md` §r1618B-1，本行仅留路由）
+ - **r1586A-4 / r1587B-6 / r1587C-5 / r1589A-1 / r1589B-1** 旧 worker 失效、follow-up 补齐、长会话摘要归因、重启等待与备份续跑（历史路由合并）→ 全文见 `references/knowledge-base.md`。
+ 
+-## r1618B-1 · Runner 恢复测量：connected≠ready≠recovered；按 outage_id 精确链键，缺行不是成功，recovered 与 give-up 并存记 conflict（来源：omnigent-ai/omnigent `docs/runner-recovery-measurement.md` SHA `4c6187cd7faa1b6676a630e57615b9ad3f7441cf`，2026-12-26 r1618-B 经 GitHub MCP 实拉；逐串命中 `runner_stream_transport_lost` / `runner_stream_recovered` / `runner_stream_recovery.v1` 全库 0）
+-- **★事件语义**：`runner_stream_connected` 只是 HTTP stream 被接受（非 readiness）；`runner_stream_ready` 是首次消费到 `session.heartbeat`（初始 ready 不算恢复）；`runner_stream_transport_lost` 开一次 outage（带 `outage_id/runner_id/stream_ready/intentional_stop/grace_s`）；`runner_stream_recovered` 每个 outage 最多一行，仅重试消费到首个 heartbeat 后写（`recovery_evidence='stream_heartbeat'/outage_s/recovery_attempt`）；`runner_stream_disconnected` 是 give-up。
+-- **★测量规则**：join 键固定 `workspace_id+source+session_id+runner_id+outage_id`，不能用 turn/hostname/app_version 或最近时间；缺事件不算成功，recovery 与 give-up 同时出现记 conflict；outcome 分 `recovered_stream` / `terminal_no_recovery` / `unresolved_observed_loss` / conflict。lower bound 只计 clean recovered，upper 含 conflict/unresolved；`outage_s` 是 transport 恢复延迟不是 turn 延迟。`host_frame_handler_failed` 按 `frame_kind` 分组，host-wide 可无 session/turn，用 `request_id/frame_kind/host_id/error_type/elapsed_ms`。提升层：工具（恢复率口径）／工作流（故障测量）／可复用 Skill（事件链对账）。触发词：runner_stream_transport_lost、runner_stream_recovered、recovery_evidence、outage_id、terminal_no_recovery、unresolved_observed_loss。全文见 `references/knowledge-base.md` §r1618B-1。
++## r1632B · 自稳定 Self-Stabilization：任意初始状态下有限步收敛到合法状态，不依赖外部重启（EI · 2026-12-27 实拉，4 独立域一手；全文 `references/r1632B_自稳定SelfStabilization.md`）
++- 独点1：Dijkstra 1974 定义：从任意全局状态出发，在公平调度下有限步到达合法配置（convergence）并保持（closure）；只容忍改写状态的瞬时故障，程序代码不变，不覆盖持续拜占庭节点。
++- 独点2：令牌环第一解 n 个状态 `k≥n`、机器 1 规则 `L=S→S:=S⊕1`、其余 `L≠S→S:=L`，合法态=恰有一个特权；三态解用 bottom/normal/top 本地规则；daemon 的公平性与 rounds/moves 复杂度口径必须随结论一起报。
++- 独点3：判据＝先写合法状态谓词并分别证 closure 与 convergence；声明 daemon 假设（unfair 最一般、弱公平可能任意长收敛）；故障模型只含瞬时状态破坏，永久拜占庭/代码篡改/无法保证公平调度时不适用；与 r1631C Crash-Only 分工：本条管运行时内生收敛，crash-only 管外部重启恢复。
++- 来源标注（2026-12-27）：https://arxiv.org/pdf/1901.04709；https://arxiv.org/html/1901.03587v4；https://arxiv.org/html/2210.06116；https://disco.ethz.ch/courses/ss06/distcomp/lecture/self_stabilization.pdf ｜ 判重双键 `self-stabiliz`/`自稳定性` 0 命中；提升层：工作流/可复用 Skill；触发词：self-stabilization、自稳定、Dijkstra token ring、legitimate state、closure、convergence、daemon fairness、transient fault。
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index 706a00c..0dad580 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -24,3 +24,5 @@
+ | 17 | `kb/017.md` | 31 | 59,410 | r1188B-1 · 会话控制器三本账：单调度主 + 输入全生命周期 + 抢占与重启的可恢复 | r1270C-2 · 平台适配分维护层级，能力按矩阵查而不是假设一致（来源：同上 `lang |
+ | 18 | `kb/018.md` | 29 | 59,520 | r1272C-2 · 启动自检三件：依赖能力集核对并报“最老可用版本” · 半配置启动即拒  | r1571C-2 · 密钥状态要枚举成"故障态 → 动作"，且本地能力不该被远程故障拖死（来 |
+ | 19 | `kb/019.md` | 36 | 55,153 | r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw | r1618B-1 · Runner 流恢复测量：connected/ready/recove |
++
++## r1632B · 自稳定 Self-Stabilization（正文见 `references/r1632B_自稳定SelfStabilization.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/ei-reliability/references/r1632B_\350\207\252\347\250\263\345\256\232SelfStabilization.md" "b/engineering/ei-reliability/references/r1632B_\350\207\252\347\250\263\345\256\232SelfStabilization.md"
+new file mode 100644
+index 0000000..781c4b4
+--- /dev/null
++++ "b/engineering/ei-reliability/references/r1632B_\350\207\252\347\250\263\345\256\232SelfStabilization.md"
+@@ -0,0 +1,42 @@
++# r1632B · 自稳定 Self-Stabilization：任意初始状态下有限步收敛到合法状态（EI · 2026-12-27 实拉）
++
++> 定位：分布式系统遇到瞬时故障、内存损坏或任意初始状态后，不靠外部人工重启，而靠每个节点同一套本地规则，在有限步内回到合法配置并保持不变。
++> 相邻分工：r1631C Crash-Only / 微重启管组件崩溃后的外部恢复；本条管「节点继续运行、不重启也能从任意全局状态收敛」的内生恢复性质。
++
++## 一、定义与两条件
++
++- Dijkstra (1974, CACM 17(11):643–644) 提出：系统从任意全局状态出发，在任何（公平）执行下都能在有限步到达合法状态（legitimate configuration），并此后保持合法。
++- 两个条件（EI17 的 correctness / convergence；EI12 的 stability / closure 对应同一结构）：
++  - **收敛 / convergence**：从任意配置、在给定 daemon 调度假设下，有限步到达合法配置。
++  - **闭包 / closure**：从合法配置出发的每一步执行仍落在合法配置集合内。
++- 故障模型：瞬时故障（transient faults）可影响所有节点、任意篡改本地状态，但会停止；程序代码不被改写。它不是拜占庭容错：持续作恶节点可随时改值，需额外机制。
++- 与 crash-only 的分工：crash-only 的恢复由外部重启最小失效单元、每次启动重跑恢复代码；自稳定是在运行中的分布式网络内，用本地规则使全局状态收敛，典型用于令牌环、生成树、路由、时钟同步、极大独立集等。
++
++## 二、Dijkstra 令牌环：经典机制与判据
++
++- **第一解（n 个状态）**：有向环 n 台机器，局部变量在 `{0,…,k−1}`、`k≥n`；机器 1 规则 `L=S → S:=S⊕1`，其余机器 `L≠S → S:=L`；合法状态 = 恰有一台机器有特权（privilege 为真）。被选中且特权为真才执行一步。
++- **三态解（n 台机器均可，变量 {0,1,2}）**：无向环含 bottom / normal / top 三类机器；规则分别使用左邻 L、右邻 R 与模 3 加法，并证明自稳定（EI12 第 4 节）。
++- **调度假设（daemon）**：执行由 daemon 决定哪些已使能节点在原子步中移动；最一般是 distributed unfair daemon。能在 unfair daemon 下稳定的算法自动适用于更弱的调度假设；若算法必须依赖弱公平才有界收敛，可构造收敛步数任意长的执行（有节点反复做无效移动）。EI17 指出：没有公平性时，对手可以永远只激活同一拜占庭节点，任何算法都无法保证收敛。
++- **复杂度口径**：stabilization time 常按 rounds（最慢进程速度）计；moves（本地状态更新次数）衡量实际计算/能耗成本。看到「自稳定」必须连同调度假设与复杂度口径一起读。
++
++## 三、工程落地判据（何时用 / 何时别用）
++
++- **先写合法状态谓词**：能明确判定「合法配置集合 L」是什么，以及一条本地规则是否只在使能时改变状态。
++- **两项证明缺一不可**：closure：L 内任意允许步骤后仍在 L；convergence：任意初始配置在声明的 daemon 假设下最终进入 L（若算法随机化，则要求概率 1）。
++- **先声明故障模型与调度公平性**：瞬时状态破坏（可恢复）才适合自稳定；代码被换、节点永久拜占庭、永久网络分区，或调度器不保证公平，不能只靠自稳定承诺「一定会好」。
++- **验收不要只报「最终正确」**：同时报稳定时间上界（rounds/moves）、对 daemon 的假设、闭包检查与合法状态判定；涉及随机算法时说明概率收敛口径。
++- **与外部恢复组合**：自稳定负责运行时局部纠偏；crash-only / 重启负责进程或机器级故障；两者可以叠加，但不要用「重启后重跑」替代运行中收敛，也不要把自稳定当崩溃恢复的替代品。
++
++## 四、边界与常见误读
++
++- 「自稳定」不等于「无状态」：它允许状态被任意破坏，但要求状态空间与本地规则足以把系统拉回 L；若合法状态不可判定或故障持续注入，保证不成立。
++- 不是「故障后恢复到上次快照」：自稳定不保留历史正确状态，只保证从当前任意状态收敛到某个合法状态（可能不是故障前那个）。
++- 不覆盖持久性故障：EI17 将 transient faults 与 permanent Byzantine faults 明确区分；混入持续作恶节点后需额外容错层。
++- 不要求零额外动作：Dijkstra 的合法状态常是「恰有一个特权」，并非「无人可动」；若要求达到后无人再动，需要 silent self-stabilization 这一更强变体（EI12 末尾特别区分）。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Dijkstra 1974 原始论文重述与三态/四态解、博弈化证明：*Dijkstra's Self-stabilizing Systems in Game-theoretic Terms* (arXiv:1901.04709). https://arxiv.org/pdf/1901.04709
++- 自稳定分布式协作 reset（定义、瞬时故障、unfair daemon 与复杂度）：arXiv:1901.03587v4. https://arxiv.org/html/1901.03587v4
++- 自稳定 + 拜占庭容错（transient vs Byzantine、公平 daemon 必要性）：arXiv:2210.06116. https://arxiv.org/html/2210.06116
++- ETH 分布式计算课程讲义《Self-Stabilization》（Dijkstra 算法与课堂表述）：https://disco.ethz.ch/courses/ss06/distcomp/lecture/self_stabilization.pdf
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1632_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_BlackLitterman\344\270\216\350\207\252\347\250\263\345\256\232\344\270\216\346\234\200\346\230\276\350\221\227\345\217\230\345\214\226.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1632_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_BlackLitterman\344\270\216\350\207\252\347\250\263\345\256\232\344\270\216\346\234\200\346\230\276\350\221\227\345\217\230\345\214\226.md"
+new file mode 100644
+index 0000000..c99afab
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1632_\344\270\211\350\275\256\345\256\236\346\213\211_DI_EI_RI_BlackLitterman\344\270\216\350\207\252\347\250\263\345\256\232\344\270\216\346\234\200\346\230\276\350\221\227\345\217\230\345\214\226.md"
+@@ -0,0 +1,89 @@
++# 2026-12-27 学习轮 r1632（DI / EI / RI 三轮实拉）
++
++> 轮号：r1632｜执行：豆包（MainAgent 自动学习轮，云端 vm）｜日期：2026-12-27｜上一轮（origin/main）：r1631（prompts.chat 单主题，TI/VI/KI）。
++> 模块：**DI → EI → RI**（固定顺序 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI，KI 论文域排除；r1631 用了 TI/VI/KI，扫序跳过已用，取下一组未用模块 DI/EI/RI）。
++> 落盘：DI `meta/di-decision-tradeoff` v1.52.0→**1.53.0**；EI `engineering/ei-reliability` v3.91.36→**3.92.0**；RI `meta/ri-retrospective` v2.65.0→**2.66.0**。
++> 同步备注：`git fetch origin main` 发现远端已前进到 `4ce248f`（r1631 prompts.chat）；本地未推送的旧 r1631（`225b5ec`，TI/DI/EI）先备份到分支 `backup/local-r1631-ach-pandora-crashonly-225b5ec`，再 `git reset --hard origin/main`，本轮基于远端最新主线起算；未覆盖远端、未强推。
++
++## 判重基线（先判后学）
++
++- 落盘前全库扫描 7,936 个文本文件（`.md/.py/.json/.yaml/.yml/.txt`，排除 `.git`）：
++  - DI 双键 `Black-Litterman` = **0**、`Litterman` = **0**。
++  - EI 双键 `self-stabiliz` = **0**、`自稳定性` = **0**（`自稳定` 仅 1 处为「来自稳定基线」子串误命中）。
++  - RI 双键 `Most Significant Change` = **0**、`最显著变化` = **0**。
++- 近 3 日豆包/WB 留痕（2026-12-25～27）同主题关键词 0 命中；三候选未落地、未判非。
++- 本地仓同类检索（全库 grep）0 命中；GitHub 外部同类（API `search/repositories`，2026-12-27）如下：
++
++| 查询 | total_count | 相关同类仓（样本） |
++|---|---:|---|
++| `Black-Litterman` | 898 | `PyPortfolio/PyPortfolioOpt`(6270★) · `jrothschild33/Black-Litterman-Model`(156★) |
++| `black litterman portfolio optimization` | 319 | `PyPortfolio/PyPortfolioOpt` · `thk3421-models/cardiel`(83★) |
++| `black-litterman in:name` | 408 | `jrothschild33/Black-Litterman-Model` · `omartinsky/BlackLitterman`(42★) |
++| `self-stabilizing distributed` | 6 | `Shojiyao12/Basic_Chord_Implementation`(1★) · `ihabZhaika/SST`(0★) |
++| `self-stabilization algorithm` | 22 | `thebasedcapital/neural-decompile`(3★) · `moduIo/SelfStabilization`(1★) |
++| `self-stabilization in:name,description` | 271 | 关键词噪声（video stabilization / self-stabilizing dollar 混入），无可采信同类库 |
++| `"most-significant-change"` | 5 | `goyder/MostSignificantChange`(0★) · `goyder/MostSignificantChangeNotes`(0★) |
++| `msc most significant change evaluation` | 1 | 无关仓；`"most significant change" in:readme` 1148 命中均为词面碰撞 |
++
++## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12）
++
++> 共 15 站成功（DI 6、EI 4、RI 5），均以 `curl -L` 实际 GET 到本地后 `wc -c` 与 `sha1sum | cut -c1-12` 计算；失败/未采信 25 条另列，未拿摘要当实拉。
++
++| # | 模块 | URL | HTTP | 字节 | SHA1(12) |
++|---|---|---|---:|---:|---|
++| DI1 | DI | https://people.duke.edu/~charvey/Teaching/BA453_2006/Idzorek_onBL.pdf | 200 | 289944 | `bb58308d3fd7` |
++| DI2 | DI | https://people.duke.edu/~charvey/Teaching/BA453_2004/GS_The_intuition_behind.pdf | 200 | 205769 | `482fee009867` |
++| DI3 | DI | https://globalriskguard.com/resources/assetman/assetall_0004.pdf | 200 | 178123 | `bdc84d9ea12f` |
++| DI4 | DI | https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=9061456&fileOId=9061457 | 200 | 608483 | `a66c9f7c5658` |
++| DI9 | DI | https://cdn.interactiveadvisors.com/documents/third-party/ssrn-id1117574.pdf?v=365130f4 | 200 | 231231 | `2c73bb3ba5c5` |
++| DI10 | DI | https://thesis.eur.nl/pub/49562/20190827-Final-thesis-J.F.-Schepel-483851js-.pdf | 200 | 974473 | `e73684eed118` |
++| EI7 | EI | https://disco.ethz.ch/courses/ss06/distcomp/lecture/self_stabilization.pdf | 200 | 1831505 | `f8fcef4b243e` |
++| EI12 | EI | https://arxiv.org/pdf/1901.04709 | 200 | 198604 | `eafd3f2dc0b7` |
++| EI16 | EI | https://arxiv.org/html/1901.03587v4 | 200 | 1238512 | `6f8e41d57c5c` |
++| EI17 | EI | https://arxiv.org/html/2210.06116 | 200 | 537900 | `9ee50d17caa5` |
++| RI1 | RI | https://www.mande.co.uk/wp-content/uploads/2005/MSCGuide.pdf | 200 | 1256491 | `f26bf64a1b79` |
++| RI3 | RI | https://taso.org.uk/libraryitem/most-significant-change/ | 200 | 356099 | `000b5d0a70d0` |
++| RI4 | RI | https://blogs.brighton.ac.uk/meicommunity/files/2016/04/Most-Significant-Change-Summary-MD-18.05.16-2fqmq7o.pdf | 200 | 140394 | `f4d199dbcd74` |
++| RI5 | RI | https://mande.co.uk/wp-content/uploads/2005/MSCGuide.htm | 200 | 12215 | `e046a3552672` |
++| RI6 | RI | https://netzerocities.app/resource-978 | 200 | 193231 | `24ec81ba0e20` |
++
++**失败/未采信（未作为依据）**：DI5 Wikipedia 503/91B、DI6 INFORMS 403、DI7 SSRN 403、DI8 SCIRP 503、DI11 Aalto 200 但为反爬 HTML（7,502 B，非 PDF，剔除）；EI1/EI2/EI3/EI4/EI5/EI6/EI11/EI13/EI14/EI18/EI19 均 503，EI8/EI9/EI15 均 403，EI10 202/0B，EI20 DNS ERR；RI2/RI7/RI8 均 403，RI9 DNS ERR。
++
++## 二、深挖来源
++
++- **DI**：Idzorek 2004（DI1，公式 1/3/8/10–19 与 0–100% 置信度流程）为主线；He & Litterman 1999（DI2）取三条直觉性质；Meucci 2010（DI9）取「原始模型不是标准决策论贝叶斯」与扩展；Malm 2021（DI4）取 9 国 60 个月置信度敏感性；Schepel 2019（DI10）取 S&P 500 贝叶斯扩展不能稳定跑赢基准；DI3 为 Idzorek 早期版本交叉核对。
++- **EI**：arXiv:1901.04709（EI12）取 Dijkstra 第一解/三态解/调度公平性与合法态定义；arXiv:1901.03587v4（EI16）取瞬时故障、unfair daemon 与 rounds/moves 口径；arXiv:2210.06116（EI17）取 transient vs Byzantine、公平 daemon 必要性；ETH 课程讲义（EI7）作课堂表述交叉核对。
++- **RI**：MSC Guide 2005（RI1）取十步、三步内核、选择方法、核实与效度/话语权限制；MandE 书目页（RI5）与 TASO（RI3）、Brighton 摘要（RI4）、NetZeroCities（RI6）作版本与实施摘要交叉核对。
++
++## 三、本轮独点（每模块 1 个，共 3 个；均双键 0 命中）
++
++### r1632A（DI）Black-Litterman 模型：市场均衡先验 + 观点的贝叶斯更新，Ω 校准观点置信度
++
++- **首要来源**：Idzorek 2004（DI1）、He & Litterman 1999（DI2）、Meucci 2010（DI9）、Malm 2021（DI4）、Schepel 2019（DI10）。
++- **可用判据**：① 反向优化先验 `Π=λΣw_mkt`，先验 `R~N(Π,τΣ)`，观点 `PR=Q+ε`、`ε~N(0,Ω)`，后验 `E[R]=[(τΣ)^−1+P'Ω^−1P]^−1[(τΣ)^−1Π+P'Ω^−1Q]`，`w=(λΣ)^−1E[R]`；无观点时回到市值组合。② Idzorek 0–100%：`E[R_100%]=Π+τΣP'(PτΣP')^−1(Q−PΠ)`，`Tilt_k=C_k(w_k,100%−w_mkt)`，解 `min_{ω_k>0}Σ(w_k,%−w_k)^2` 得 Ω 对角元；He–Litterman 标定 `ω/τ=p_kΣp_k'`，τ 常取 0.01–0.05。③ 边界：正态/均值—方差/无交易成本；Malm 2021 发现置信度—权重关系可非线性（9 国、60 个月），Schepel 2019 发现贝叶斯扩展不能稳定跑赢简单基准；先查无观点退化、做 C_k 0→100% 敏感性、报 Ω/τ 口径，不把模型输出当收益预测。
++- **提升层**：工作流（资产配置观点合成）／可复用 Skill（BL 输入与置信度检查表）。**触发词**：Black-Litterman、reverse optimization、implied equilibrium returns、观点置信度、Omega、Idzorek。
++
++### r1632B（EI）自稳定 Self-Stabilization：任意初始状态下有限步收敛到合法状态，不依赖外部重启
++
++- **首要来源**：Dijkstra 1974 重述与博弈化证明（EI12）、自稳定 reset（EI16）、自稳定+拜占庭（EI17）、ETH 讲义（EI7）。
++- **可用判据**：① 定义：从任意全局状态出发，在公平调度下有限步到达合法配置（convergence）并保持（closure）；只容忍改写状态的瞬时故障，代码不变，不覆盖持续拜占庭节点。② Dijkstra 令牌环第一解：n 个状态 `k≥n`，机器 1 `L=S→S:=S⊕1`、其余 `L≠S→S:=L`，合法态=恰有一个特权；三态解用 bottom/normal/top 本地规则；daemon 的公平性与 rounds/moves 复杂度口径必须随结论一起报。③ 判据：先写合法状态谓词并分别证 closure 与 convergence；声明 daemon 假设（unfair 最一般；弱公平可能任意长收敛）；永久拜占庭/代码篡改/无法保证公平调度时不适用；与 r1631C Crash-Only 分工：本条管运行时内生收敛，crash-only 管外部重启恢复。
++- **提升层**：工作流（分布式系统恢复设计评审）／可复用 Skill（自稳定验收清单）。**触发词**：self-stabilization、自稳定、Dijkstra token ring、legitimate state、closure、convergence、daemon fairness、transient fault。
++
++### r1632C（RI）最显著变化 Most Significant Change（MSC）：用故事收集变化，把「为什么选它」当数据
++
++- **首要来源**：Davies & Dart 2005 MSC Guide（RI1）、MandE（RI5）、TASO（RI3）、Brighton 摘要（RI4）、NetZeroCities（RI6）。
++- **可用判据**：① 十步中只有 Step 4 收集 SC 故事、Step 5 至少一个利益相关者小组选出最显著故事、Step 6 反馈「选了哪些+为什么选」为方法内核；提问如「过去 [周期] 在 [领域] 发生了什么最显著变化」，每条记谁/何时、发生了什么、对讲述者为何重要。② summary by selection 逐级筛选；方法含多数投票/迭代投票/评分/预先评分再投票/无记名投票；组织学习用途下标准读完再涌现；必须完整句记录理由；核实聚焦各级最终选中故事而非随机抽查，防编造/误解/夸大。③ 判据：复杂/涌现结果、参与式、常规指标不足时用；预期变化、平均体验、已完成项目事后评估、公关或快速问责报告不适用；效度靠 thick description/系统选择/透明/核实/参与/member checking，无统计代表性；偏差含故事能力、多数压制、在场者偏向、80–90% 正面故事；须与问卷/访谈合用。
++- **提升层**：工作流（参与式复盘/评估）／可复用 Skill（MSC 故事表与选择理由记录）。**触发词**：Most Significant Change、MSC、最显著变化、SC stories、story-based evaluation、participatory monitoring、selection criteria。
++
++## 四、落盘清单
++
++- 新建：`meta/di-decision-tradeoff/references/r1632A_BlackLitterman模型.md`（46 行）；`engineering/ei-reliability/references/r1632B_自稳定SelfStabilization.md`（41 行）；`meta/ri-retrospective/references/r1632C_最显著变化MSC.md`（48 行）。
++- 更新 SKILL.md（bump 版本 + 路由块）：`meta/di-decision-tradeoff/SKILL.md`（1.53.0，325 行）；`engineering/ei-reliability/SKILL.md`（3.92.0，499 行；压缩 r1617B-1/r1618B-1 为路由，全文在 `references/kb/019.md`）；`meta/ri-retrospective/SKILL.md`（2.66.0，497 行；压缩 r1485B/r1568A 为路由，全文在对应 reference）。
++- 更新 `references/knowledge-base.md` 路由各 1 条；`module-memory/DI|EI|RI/MEMORY.md` 各追加 3 条；`module-memory/00_技能分类总表.md` 由 `module_classify.py --fix` 同步；`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 由 `verify_skill_index.py --fix` 同步三表版本。
++
++## 五、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → 126 个 SKILL.md；**硬缺口 0 · 软告警 0**（通过：frontmatter / name / description / 本地引用 / 重复标题 / KB 同步）。
++- `python3 _tools/module_classify.py --check` → **OK**：十三模块分类一致，主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py` → **全部通过**：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径（§3/§4/附录C missing=0 phantom=0 版本不符=0）。
++- 双键复核（落盘前）：DI `Black-Litterman` 0 / `Litterman` 0；EI `self-stabiliz` 0 / `自稳定性` 0；RI `Most Significant Change` 0 / `最显著变化` 0。
+\ No newline at end of file
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index b624f16..903c1ef 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.52.0
++version: 1.53.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -317,3 +317,9 @@ version: 1.52.0
+ - 独点2：操作＝列初始目标（愿望清单/问题与不足/方案反推/后果）→ **WITI 检验**（问「这为什么重要」：答案指向另一条目标即手段目标，答「它本身就是我们要的」即到顶）→ 建 means-ends objective network（向上问 why、向下问 how）→ 逐条根本目标单独问「只满足它能造出什么方案」；VFT 只产 objectives→alternatives 表、不评分选优（评分交给 even swaps / 加权矩阵 / AHP 等）。
+ - 独点3：证据边界——目标清单天然不全（「完整性挑战」可追回，有重复研究支持）、目标提示能扩展方案数量但存相反结果、means-ends 区分仅规范性无单独实证、「决策更优」无强证据、agent 直接执行仅 1 项研究提示谨慎；故只承诺「目标更全、标准先于方案、来源可追溯」，不承诺决策更优。落地四件＝三要素目标清单＋完整性挑战、WITI 判定与目标网络、目标→方案表（标注来源、声明不评分）、缺口与边界声明。
+ - 来源标注（2026-12-26）：https://aisel.aisnet.org/cgi/viewcontent.cgi?article=1816&context=amcis2006 ；https://aisel.aisnet.org/cgi/viewcontent.cgi?article=1009&context=sighci2004 ；https://thinking-framework-skills.productonpurpose.com/library/objectives-first-alternative-generation ；https://bizomat.ai/reados/publications/outcome-first-projects-by-the-numbers/ends-means-and-the-value-at-stake ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1632A · Black-Litterman 模型：市场均衡先验 + 主观观点的贝叶斯更新（DI · 2026-12-27 实拉，6 独立域一手；全文 `references/r1632A_BlackLitterman模型.md`）
++- 独点1：反向优化先验 `Π=λΣw_mkt`，先验 `R~N(Π,τΣ)`，观点 `PR=Q+ε`、`ε~N(0,Ω)`，后验 `E[R]=[(τΣ)^−1+P'Ω^−1P]^−1[(τΣ)^−1Π+P'Ω^−1Q]`，权重 `w=(λΣ)^−1E[R]`；无观点时回到市值组合，只有观点涉及资产偏离基准。
++- 独点2：Idzorek 0–100% 置信度：先算 100% 条件后验 `E[R_100%]=Π+τΣP'(PτΣP')^−1(Q−PΠ)`，取 `Tilt_k=C_k(w_k,100%−w_mkt)`，再解 `min_{ω_k>0}Σ(w_k,%−w_k)^2` 反推 Ω 对角元；He–Litterman 标定 `ω/τ=p_kΣp_k'`、τ 常取 0.01–0.05。
++- 独点3：边界＝正态/均值—方差/无交易成本假设；置信度—权重关系可非线性（Lund 2021 九国 60 个月），贝叶斯扩展在 S&P 500 不能稳定跑赢简单基准（Schepel 2019）；判据＝先查无观点退化、做 C_k 0→100% 敏感性、报 Ω/τ 口径，不把模型输出当收益预测。
++- 来源标注（2026-12-27）：https://people.duke.edu/~charvey/Teaching/BA453_2006/Idzorek_onBL.pdf；https://people.duke.edu/~charvey/Teaching/BA453_2004/GS_The_intuition_behind.pdf；https://cdn.interactiveadvisors.com/documents/third-party/ssrn-id1117574.pdf?v=365130f4；https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=9061456&fileOId=9061457；https://thesis.eur.nl/pub/49562/20190827-Final-thesis-J.F.-Schepel-483851js-.pdf ｜ 判重双键 `Black-Litterman`/`Litterman` 0 命中；提升层：工作流/可复用 Skill；触发词：Black-Litterman、reverse optimization、implied equilibrium returns、观点置信度、Omega、Idzorek。
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index 13972f4..4134db9 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -18,3 +18,4 @@
+ ## r1625A-1 · 等值互换 Even Swaps（正文见 `references/r1625A_等值互换.md`；零丢失，保留路由不掉链）
+ 
+ ## r1627A-1 · 价值导向思维 Value-Focused Thinking（正文见 `references/r1627A_价值导向思维VFT.md`；零丢失，保留路由不掉链）
++## r1632A · Black-Litterman 模型（正文见 `references/r1632A_BlackLitterman模型.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1632A_BlackLitterman\346\250\241\345\236\213.md" "b/meta/di-decision-tradeoff/references/r1632A_BlackLitterman\346\250\241\345\236\213.md"
+new file mode 100644
+index 0000000..b319010
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1632A_BlackLitterman\346\250\241\345\236\213.md"
+@@ -0,0 +1,47 @@
++# r1632A · Black-Litterman 模型：市场均衡先验 + 主观观点的贝叶斯更新（DI · 2026-12-27 实拉）
++
++> 定位：多资产配置 / 资金分配时，把「市场隐含均衡收益」当先验、把投研观点当带不确定性的观测，得到后验预期收益后再交给均值—方差优化。
++> 相邻分工：r1623A 谱风险度量管尾部风险泛函；r1625A 等值互换、r1627A VFT 管无概率多准则；本条管「有市场均衡与概率观点时如何合成预期收益」。
++
++## 一、三块拼图：反向优化 → 观点 → 贝叶斯后验
++
++- **市场均衡先验**：`Π = λ Σ w_mkt`（反向优化：把市值权重反解为隐含超额收益；λ 为风险厌恶系数，Σ 为超额收益协方差，w_mkt 为市值权重）。
++- **先验与观点**：先验 `R ~ N(Π, τΣ)`；观点 `P R = Q + ε`，`ε ~ N(0, Ω)`。P（K×N）标识观点涉及资产，Q（K×1）为观点收益，Ω（K×K 对角）为各观点误差方差。
++- **后验预期收益**：`E[R] = [(τΣ)^−1 + P'Ω^−1P]^−1 [(τΣ)^−1Π + P'Ω^−1Q]`；无约束权重 `w = (λΣ)^−1 E[R]`。
++- **退化与直觉**：无观点时 `E[R]=Π`、权重回市值组合；只有观点涉及的资产会偏离市值权重。He & Litterman (1999) 的直觉性质：无约束最优组合 = 市场均衡组合 + 观点组合的加权和；观点比均衡更看多则该组合权重为正；观点越强、越有信心，权重越大（加风险约束后缩放会破坏严格加权和形式）。
++
++## 二、Idzorek 0–100% 置信度校准（可操作流程）
++
++- **100% 置信度条件后验**：`E[R_100%] = Π + τΣP'(PτΣP')^−1(Q−PΠ)`；对应权重 `w_100% = (λΣ)^−1 E[R_100%]`。
++- **逐条观点定 Ω**：对第 k 条观点单独算 `w_{k,100%}`，取 `D_k = w_{k,100%} − w_mkt`；目标倾斜 `Tilt_k = C_k · D_k`（C_k 为用户填的 0–100% 置信度；非观点资产分量置 0），目标权重 `w_{k,%} = w_mkt + Tilt_k`。
++- **反解 ω_k**：解 `min_{ω_k>0} Σ (w_{k,%} − w_k)^2` 得第 k 条观点的误差方差 ω_k；逐条观点重复，组装对角 Ω，再用完整后验公式求 E[R]（Idzorek 2004，公式 12–19）。
++- **两种常见标定**：He–Litterman 令 `ω/τ = p_kΣp_k'`（该标定下 τ 在 E[R] 中抵消）；Lee 的 τ 常取 0.01–0.05；Blamont–Firoozye 把 τΣ 解释为 Π 的估计标准误，τ 约为 1/观测数。Idzorek 综述也指出 τ 与 Ω 的文献口径不统一。
++
++## 三、可用判据与反模式
++
++- **判据（何时用）**：① 能写出市场基准权重 w_mkt、协方差 Σ 与风险厌恶 λ；② 观点能落成 P/Q/Ω 或可操作的 0–100% 置信度；③ 先检查「无观点=市场组合」的退化行为，再做 C_k 从 0 到 100% 的敏感性；④ 输出是「观点相对市场基准的偏离按置信度定价」，不是收益预测。
++- **反模式**：把观点当确定事实（Ω≈0）、把模型输出当预测准确率保证、忽略 Σ/λ 与约束、只报最终权重不报 Ω 与 τ 口径。
++- **与相邻方法分工**：r1615A IGDT 在无法定概率分布时最大化不确定视界；BL 要求能写先验分布、协方差与观点不确定性，属于概率可建模场景。r1625A Even Swaps 不产生汇总分数，BL 产生后验期望收益供均值—方差优化。
++
++## 四、边界与实证
++
++- **模型假设**：贝叶斯均值—方差框架：正态先验/观点、二次效用、基准市场组合、无交易成本与约束；Meucci (2010) 指出原始 BL 不是标准决策论贝叶斯（对均值参数的更新与参数不确定性处理有简化），并给出未知 Σ/τ、非正态等扩展方向。
++- **置信度不是线性的**：Malm（Lund University 2021）用 9 国股票、2016-05–2021-04 共 60 个月数据、对 0–100% 置信度做敏感性：权重—置信度关系在同一组合内可线性也可非线性，边际效应随置信水平变化；Canonical 模型权重在该样本约相当于 Idzorek 方法 ~50% 置信度。⇒ 报结论前做置信度扫描，不要假设「多 10% 置信度就多 10% 倾斜」。
++- **不能消除估计误差**：Schepel（Erasmus 2019）在 S&P 500 上比较贝叶斯扩展（未知 Σ/τ、非正态）：在部分挑战环境可优于基准，但不能稳定跑赢更简单基准。⇒ 需配稳健性检验与约束，不承诺「更复杂的 BL 一定更好」。
++- **数据与参数风险**：Σ、w_mkt、λ、观点本身都可能是输入误差来源；基准权重与协方差估计口径必须披露。
++
++## 五、落地输出四件
++
++1. **市场先验**：w_mkt、Σ、λ 与 Π=λΣw_mkt。
++2. **观点表**：P、Q、Ω/C_k 口径与出处（谁的观点、何时）。
++3. **后验与权重**：E[R]、w、无观点退化检查、C_k 0/25/50/75/100% 敏感性。
++4. **边界声明**：正态/均值-方差/无约束假设、交易成本未含、非投资建议。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Idzorek, T. M. (2004). *A Step-by-Step Guide to the Black-Litterman Model: Incorporating User-Specified Confidence Levels.* https://people.duke.edu/~charvey/Teaching/BA453_2006/Idzorek_onBL.pdf
++- He, G. & Litterman, R. (1999). *The Intuition Behind Black-Litterman Model Portfolios.* https://people.duke.edu/~charvey/Teaching/BA453_2004/GS_The_intuition_behind.pdf
++- Meucci, A. (2010). *The Black-Litterman Approach: Original Model and Extensions.* https://cdn.interactiveadvisors.com/documents/third-party/ssrn-id1117574.pdf?v=365130f4
++- Malm, P. (2021). *The Black-Litterman Model: An Investigation of Confidence.* https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=9061456&fileOId=9061457
++- Schepel, J. F. (2019). *Bayesian Extensions of the Black-Litterman Model.* https://thesis.eur.nl/pub/49562/20190827-Final-thesis-J.F.-Schepel-483851js-.pdf
++- Idzorek earlier working version (globalriskguard mirror): https://globalriskguard.com/resources/assetman/assetall_0004.pdf
+\ No newline at end of file
+diff --git a/meta/ri-retrospective/SKILL.md b/meta/ri-retrospective/SKILL.md
+index b3d20e4..5985d4b 100644
+--- a/meta/ri-retrospective/SKILL.md
++++ b/meta/ri-retrospective/SKILL.md
+@@ -3,7 +3,7 @@ name: ri-retrospective
+ description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
+ module: RI
+ modules: RI,EI
+-version: 2.65.0
++version: 2.66.0
+ ---
+ 
+ # RI · 经验复盘与持续改进（Reflection Intelligence）
+@@ -460,9 +460,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ ## §r1410B · 名义群体技术 NGT：结构化收敛，把"谁嗓门大"从决策里拿掉（RI · 2026-12-17 实拉，≥4 独立域一手，3 独点；全文见 `references/r1410B_名义群体技术NGT.md`）（**正文已下沉** `r1535B_down_r1410B.md`，零丢失）
+ ## 正文下沉 r1453B-2（见 `references/knowledge-base.md` §r1453B-2，零丢失）
+ ## 正文下沉 r1455A（见 `references/knowledge-base.md` §r1455A，零丢失）
+-## §r1485B · 未遂事件 Near miss：报告是学习系统不是计数（RI · 2026-12-20 实拉，DEKRA+SSRN deaf profession+TNO2013+HBS Edmondson ≥4 独立域一手，3 独点；全文 `references/r1485B_未遂事件.md`）
+-
+-- **摘要**：未遂报告是学习系统非计数指标（惩罚致崩塌、奖励致稀释）；三条件=后果计算/系统摩擦/弱闭环致信息不上行，「聋职业」=强责任与弱倾听并存；越接近伤害的未遂越依赖心理安全上报。判据：KPI 从「报告数」改「学习转化数」，每条指派 owner+缩闭环。全文 refs。
++## §r1485B · 未遂事件 Near miss（全文见 `references/r1485B_未遂事件.md`；零丢失，保留路由不掉链）
+ 
+ ## 正文下沉 r1489E（见 `references/knowledge-base.md` §r1489E，零丢失）
+ ## 正文下沉 r1535B（见 `references/knowledge-base.md` §r1535B，零丢失）
+@@ -470,11 +468,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ ## 正文下沉 r1560B（见 `references/knowledge-base.md` §r1560B，零丢失）
+ ## 正文下沉 r1562B（见 `references/knowledge-base.md` §r1562B，零丢失）
+ 
+-## r1568A · 行动研究 Lewin：复盘要进入「计划→行动→观察→反思」的螺旋，而非一次性事后报告（RI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1568A_行动研究.md`）
+-- 独点1：Lewin 行动研究循环：plan→act→observe→reflect，下一轮计划由上一轮反思改写；知识在实践中生成并当场回灌
+-- 独点2：参与者即研究者：现场人员参与问题界定与观察设计，避免外部复盘把情境约束当成「人不努力」
+-- 独点3：判据：有可被下一轮验证的具体改动与观察指标才算闭环；只产出「经验教训文本」而无再行动，等于停在观察阶段
+-- 来源标注（2026-12-23）：https://aral.alarassociation.org/areol/areol-session06.html；https://aral.alarassociation.org/resources/guide.html；https://aral.alarassociation.org/areol/areol-session02.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++## r1568A · 行动研究 Lewin（全文见 `references/r1568A_行动研究.md`；零丢失，保留路由不掉链）
+ 
+ ## 正文下沉 r1581B（见 `references/r1581B_无责复盘.md` 与 `references/kb/002.md`，零丢失）
+ 
+@@ -495,3 +489,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ - 独点2：机制=情绪控制 + 元认知活动（Keith & Frese 2005, n=55：EMT 对避错培训转移 d=0.75）；错误管理指导三句=错误有积极功能/错得越多学到越多/提醒反思但不直接给纠正方案；积极框定促情绪重评而非压抑（负性情绪耗认知资源），错误触发「停下来想原因→试策略→查效果」，前提是任务给出可检测反馈
+ - 独点3：边界与验收：任务复杂度适中（太易无错、太难过载）、需心理安全氛围；不可逆/安全关键错误仍走避错与联锁；训练期表现可能更差（错多）→ 验收看训后迁移。复盘/演练设计固定四栏=可检测反馈 + 错误框定语句 + 元认知反思提示 + 迁移测评；与 §r1581B 无责复盘、§r1619B 团队反思、§r1624B 扩展性学习分工：本条管练习与反馈设计
+ - 来源标注（2026-12-26）：https://doi.org/10.1037/0021-9010.93.1.59；https://doi.org/10.1037/0021-9010.90.4.677；https://m.renrendoc.com/free-down/8016115074000026.pdf；https://medschool.cuanschutz.edu/docs/librariesprovider31/ofe/ofd/theory-corner/theory-corner-24-10-error-management-training.pdf；https://aver.nwnu.edu.cn/upload/formalarticle/202602/2026022419-%E9%87%8D%E6%9E%84%E6%8A%80%E6%9C%AF%E6%94%AF%E6%8C%81%E7%9A%84%E7%BA%A0%E9%94%99%E6%95%99%E5%AD%A6%EF%BC%9A%E5%A6%82%E4%BD%95%E4%BB%8E%E9%94%99%E8%AF%AF%E4%B8%AD%E5%AD%A6%E4%B9%A0.pdf ｜ 判重五重锁全库 `error management training`/`错误管理培训`/`错误管理训练` 0 命中；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1632C · 最显著变化 Most Significant Change（MSC）：用故事收集变化，把「为什么选它」当数据（RI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1632C_最显著变化MSC.md`）
++- 独点1：Davies & Dart (2005) 十步中只有 Step 4 收集 SC 故事、Step 5 至少一个利益相关者小组选出最显著故事、Step 6 反馈「选了哪些+为什么选」是方法内核；核心提问为「过去 [周期] 在 [领域] 发生了什么最显著变化」，每条故事记谁/何时、发生了什么、对讲述者为何重要。
++- 独点2：selection 用 summary by selection 逐级筛选；方法含多数投票/迭代投票/评分/预先评分再投票/无记名投票；用于组织学习时选择标准应在读完后涌现而非预设；每次必须用完整句子记录理由；核实聚焦各级最终选中故事而非随机抽查，查事实与解释、防编造/误解/夸大。
++- 独点3：判据＝复杂/涌现结果、参与式、常规指标不足时用；预期变化、平均体验、已完成项目的事后评估、公关或快速问责报告不适用；效度靠 thick description/系统选择/透明/核实/参与/member checking，无统计代表性；偏差含故事能力、多数压制、在场者偏向、80–90% 正面故事；须与问卷/访谈合用。
++- 来源标注（2026-12-27）：https://www.mande.co.uk/wp-content/uploads/2005/MSCGuide.pdf；https://mande.co.uk/wp-content/uploads/2005/MSCGuide.htm；https://taso.org.uk/libraryitem/most-significant-change/；https://blogs.brighton.ac.uk/meicommunity/files/2016/04/Most-Significant-Change-Summary-MD-18.05.16-2fqmq7o.pdf；https://netzerocities.app/resource-978 ｜ 判重双键 `Most Significant Change`/`最显著变化` 0 命中；提升层：工作流/可复用 Skill；触发词：Most Significant Change、MSC、最显著变化、SC stories、story-based evaluation、participatory monitoring、selection criteria。
+diff --git a/meta/ri-retrospective/references/knowledge-base.md b/meta/ri-retrospective/references/knowledge-base.md
+index c603ea7..0a7575f 100644
+--- a/meta/ri-retrospective/references/knowledge-base.md
++++ b/meta/ri-retrospective/references/knowledge-base.md
+@@ -15,3 +15,5 @@
+ ## r1624B · 扩展性学习 Expansive Learning：分析单元是活动系统不是个人错误，动力源是结构性矛盾而非疏忽（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+ 
+ ## r1626B · 错误管理培训 EMT：主动探索＋明确错误鼓励＋元认知反思，把犯错变成可迁移经验（正文见 `references/r1626B_错误管理培训EMT.md`；零丢失，保留路由不掉链）
++
++## r1632C · 最显著变化 Most Significant Change（正文见 `references/r1632C_最显著变化MSC.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ri-retrospective/references/r1632C_\346\234\200\346\230\276\350\221\227\345\217\230\345\214\226MSC.md" "b/meta/ri-retrospective/references/r1632C_\346\234\200\346\230\276\350\221\227\345\217\230\345\214\226MSC.md"
+new file mode 100644
+index 0000000..4a97fee
+--- /dev/null
++++ "b/meta/ri-retrospective/references/r1632C_\346\234\200\346\230\276\350\221\227\345\217\230\345\214\226MSC.md"
+@@ -0,0 +1,49 @@
++# r1632C · 最显著变化 Most Significant Change（MSC）：用故事收集变化，把「为什么选它」当数据（RI · 2026-12-27 实拉）
++
++> 定位：复盘 / 项目学习中，不预设指标，向前线收集「最显著变化故事（SC stories）」，由利益相关者小组阅读、比较、选出最显著者，并记录选择理由与反馈；选择标准本身也是组织价值的数据。
++> 相邻分工：r767C AAR、r1275B GRAI 偏目标—结果结构化复盘；本条是参与式、故事驱动的监测评估与复盘方法，适合复杂/涌现型结果。
++
++## 一、十步框架与不可省的三步
++
++Davies & Dart (2005) 的 MSC Guide 列出十步：① 启动并提高兴趣；② 定义变化领域（domains）；③ 定义报告周期；④ 收集 SC 故事；⑤ 选出最显著故事；⑥ 向利益相关者反馈结果；⑦ 核实故事（按需）；⑧ 量化；⑨ 二次分析与元监测；⑩ 修订 MSC 系统。
++
++其中**只有三步为方法内核**：Step 4 收集 SC 故事、Step 5 至少一个利益相关者小组完成选择、Step 6 回到提供故事的人反馈「选了哪些、为什么选」。其余步骤按组织情境裁剪。
++
++- **提问**：核心问题如「回顾过去 [月份]，你认为在 [领域] 发生了什么最显著的变化？」（按领域/地点/时间窗填槽）。
++- **领域**：是宽泛、可模糊的变化类别，用于把大量故事分组；可在收集前定，也可收集后把故事聚类成领域；可设「其他变化 / 负面变化」领域，避免只收好消息。
++- **每条故事记三件**：谁收集、何时发生；发生了什么（描述）；对讲述者而言为什么重要（significance）。可加标题；故事通常一页以内，但需细节足够供核实。
++- **收集方式**：前线人员记录日常听到的故事；访谈并回读确认；小组讨论记录；参与者自己写。主动定向访谈产生「预期变化」的风险更高。
++
++## 二、选择与反馈：记录理由比选出冠军更重要
++
++- **summary by selection**：不是一次投票定全部；按组织层级逐级选，下一层只读上一层送上来的故事与理由，逐级缩小到少数故事；既减负，也让不同层级都暴露于变化样本。
++- **五种选择方式**（可组合）：多数举手；迭代投票（投后讨论、再投，保留异议附注）；评分汇总；预先评分再会上投票（省会议时间）；无记名投票后公开讨论理由（缓解权力不对等）。
++- **选择标准要不要预设**：MSC Guide 认为，若用于组织学习，标准不应在阅读前定死，而应在读完故事后讨论涌现——否则只是确认组织已知；但无论采用何种方式，必须把「为什么选」写成完整句子附在故事后，而非几个关键词。
++- **反馈**：把选择结果和理由回馈给提供故事者与下一层，这是 Step 6；理由与故事分离会失去可读性，也会让参与者看不到自己的输入如何被使用。
++
++## 三、核实、效度与边界
++
++- **核实不是抽查**：不推荐随机抽查；最值得核实的是各级最终选出的最显著故事；核实时机包括故事首次进入组织、对外传播、作为政策/程序变更依据时。要查事实描述与解释两方面，并区分故意编造、误解、夸大。可用「探访/进一步了解」措辞，避免让人觉得不被信任。
++- **效度机制**（作者主张）：thick description（厚描述）、systematic process of selection、transparency、verification、participation、member checking；不靠统计显著性检验。
++- **偏差与话语权**：① 故事讲述能力强的参与者更占优；② 多数投票可能压住不受欢迎观点；③ 选故事的面谈会偏向在场者，未参加者无声音；④ 正面故事可能占 80–90%（可设负面领域）；⑤ 选择者的主观性不是可消除的噪音，而是「组织价值」的一类数据，因此理由必须公开记录。
++- **适用 / 不适用判据**：
++  - 适合：复杂且结果多样/涌现；组织层级多；社会变化；参与式理念；前线与参与者有反复接触；常规指标解释力不足；小规模高度定制服务。
++  - 不适合硬用：容易用常规指标测的简单项目（如疫苗接种）；预期内的变化；只想做 PR 好消息；项目已完成的事后一次性评估；想知道参与者平均体验；只交一份问责报告；要快速便宜评估。
++  - 前提：允许讨论失败与成功的组织文化、有促进者、愿意多轮运行、有反馈基础设施、高层承诺。
++- **与量化结合**：量化可为「故事内计数 / 后续一次性追问 / 全文内容分析」三类，用于补充而非取代故事；MSC 不作统计代表样本，应与问卷、访谈等合用。
++
++## 四、复盘 / 评估落地五件
++
++1. **问题与领域**：写清时间窗、对象、领域列表与「其他/负面」领域；先定或后聚类都要说明。
++2. **故事记录表**：故事正文、讲述者、时间地点、收集人、为何重要、同意/匿名状态。
++3. **选择记录**：选择层级、参与者、方法、每条中选故事的理由（完整句）、异议备注。
++4. **核实与反馈**：核实了哪些故事、核实方式、结果；向谁反馈、如何反馈。
++5. **边界声明**：非概率样本、不可算总体比例；列出偏差与补充证据（问卷/访谈/运营数据）。
++
++## 来源（2026-12-27 实拉，均 HTTP 200 存证）
++
++- Davies, R. & Dart, J. (2005). *The Most Significant Change (MSC) Technique: A Guide to Its Use.* https://www.mande.co.uk/wp-content/uploads/2005/MSCGuide.pdf
++- MandE 书目页（指南版本与用途说明）：https://mande.co.uk/wp-content/uploads/2005/MSCGuide.htm
++- TASO《Most significant change (Transformative evaluation)》：https://taso.org.uk/libraryitem/most-significant-change/
++- University of Brighton MSC Summary（Darking, 2016，十步摘要）：https://blogs.brighton.ac.uk/meicommunity/files/2016/04/Most-Significant-Change-Summary-MD-18.05.16-2fqmq7o.pdf
++- NetZeroCities MSC 资源页：https://netzerocities.app/resource-978
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 33fb6c7..5aeff75 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -19,12 +19,12 @@
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.52.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.53.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 3.91.36 · 标签 EI,VI
++- `engineering/ei-reliability` · 3.92.0 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+@@ -58,7 +58,7 @@
+ ### RI 复盘｜经验/根因/改进（3 个主模块技能）
+ 
+ - `engineering/wb-debug-loop` · 1.471.16 · 标签 RI,TI
+-- `meta/ri-retrospective` · 2.65.0 · 标签 RI,EI
++- `meta/ri-retrospective` · 2.66.0 · 标签 RI,EI
+ - `research/citation-fabrication-guard` · 1.1.2 · 标签 RI,KI
+ 
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index 14b3e05..a62b93a 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -193,3 +193,6 @@
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.52.0（r1627A）｜价值导向思维 VFT（Keeney 1992）：反转 alternative-focused thinking，先列价值→目标→再由目标生成方案；目标须写成「决策情境＋对象＋偏好方向」；WITI 问「为什么重要」区分根本目标（为其本身被看重）与手段目标（指向另一目标）。｜Keeney 1992 + AMCIS2006/SIGHCI2004 复述；r1627A；di-decision-tradeoff §r1627A-1
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.52.0（r1627A）｜VFT 操作＝列初始目标（愿望清单/问题与不足/方案反推/后果）→WITI 判定→建 means-ends objective network（向上问 why、向下问 how）→逐条根本目标单独问「只满足它能造什么方案」；VFT 只产 objectives→alternatives 表，不评分选优（评分交 even swaps/加权矩阵）。｜AMCIS2006 + SIGHCI2004 + productonpurpose 证据页；r1627A；di-decision-tradeoff §r1627A-1
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.52.0（r1627A）｜证据边界：完整性挑战可追回漏目标（Bond et al 2008/2010 等）、目标提示可扩方案但数量效应存相反结果、means-ends 仅规范无单独实证、「决策更优」无强证据、agent 直接执行仅 1 项研究提示谨慎；落地四件＝三要素目标清单+完整性挑战、WITI 判定+目标网络、目标→方案表（声明不评分）、缺口与边界声明；反模式＝拿手段目标当终点直接打分。｜objectonpurpose 证据审计 + bizomat 实例；r1627A；di-decision-tradeoff §r1627A-1
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1632A）｜Black-Litterman 三件套：反向优化 Π=λΣw_mkt、先验 R~N(Π,τΣ)、观点 PR=Q+ε (ε~N(0,Ω))；后验 E[R]=[(τΣ)^−1+P'Ω^−1P]^−1[(τΣ)^−1Π+P'Ω^−1Q]，w=(λΣ)^−1E[R]；无观点回市值组合｜证据：Idzorek 2004 + He & Litterman 1999；落 §r1632A 独点1
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1632A）｜Idzorek C_k 校准：E[R_100%]=Π+τΣP'(PτΣP')^−1(Q−PΠ)，Tilt=C_k(w_100%−w_mkt)，解 min_{ω_k>0}Σ(w_k,%−w_k)^2；He–Litterman 标定 ω/τ=p_kΣp_k'，τ 常取 0.01–0.05｜证据：Idzorek 2004 公式12–19 + Meucci 2010；落 §r1632A 独点2
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1632A）｜边界：正态/均值-方差/无交易成本；C_k-权重可非线性（Lund 2021 九国60月），贝叶斯扩展不能稳定跑赢简单基准（Schepel 2019）；判据=检查无观点退化+C_k 敏感性+报Ω/τ，不把模型当预测｜证据：Malm 2021 + Schepel 2019；落 §r1632A 独点3
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index 1633104..9da8fc4 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -170,3 +170,6 @@
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜2PC 以 prepare 投票＋commit/abort 两阶段换跨资源原子提交，参与者须持久化 undo/redo 并持锁至决议｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点1
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜阻塞性源于 prepared(in-doubt) 状态不可自决；协调者失联时简单超时选新主会与旧主复苏产生提交/中止分裂｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点2
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜仅适合同域少参与者强一致场景；跨服务通常改 Outbox/Saga 换可用性，并与记忆层两阶段提交明确区分｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点3
++- ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1632B）｜自稳定定义：Dijkstra 1974 从任意全局状态经公平调度有限步到合法配置（convergence）并保持（closure）；容忍改写状态的瞬时故障，代码不变，不覆盖持续拜占庭｜证据：arXiv:1901.04709 + arXiv:1901.03587v4；落 §r1632B 独点1
++- ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1632B）｜Dijkstra 令牌环第一解：n 个状态 k≥n，机器1 L=S→S:=S⊕1，其余 L≠S→S:=L，合法态=恰一个特权；三态解用 bottom/normal/top；daemon 公平性与 rounds/moves 复杂度必须同报｜证据：arXiv:1901.04709 + ETH 讲义；落 §r1632B 独点2
++- ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1632B）｜判据：先写合法状态谓词，分别证 closure/convergence 并声明 daemon 假设（unfair 最一般；弱公平可任意长收敛）；永久拜占庭/代码篡改/无公平调度不适用；与 r1631C Crash-Only 分工=运行时内生收敛 vs 外部重启恢复｜证据：arXiv:2210.06116 + arXiv:1901.03587v4；落 §r1632B 独点3
+diff --git a/module-memory/RI/MEMORY.md b/module-memory/RI/MEMORY.md
+index dfd3397..cd7ed82 100644
+--- a/module-memory/RI/MEMORY.md
++++ b/module-memory/RI/MEMORY.md
+@@ -285,3 +285,6 @@
+ - ｜2026-12-26｜meta/ri-retrospective v2.65.0（r1626B）｜错误管理培训 EMT=主动探索+明确鼓励犯错并从中学习（Keith & Frese 2008）；元分析 24 研究 N=2,183：总体 d=0.44、posttraining transfer d=0.56、结构性不同任务的 adaptive transfer d=0.80、高于类比迁移；主动探索与错误鼓励均为有效成分｜证据：JAP 93(1):59–69 DOI 10.1037/0021-9010.93.1.59 + 原文 PDF；落 references/r1626B_错误管理培训EMT.md §一/§二 → SKILL §r1626B
+ - ｜2026-12-26｜meta/ri-retrospective v2.65.0（r1626B）｜机制=情绪控制+元认知活动（Keith & Frese 2005 n=55，EMT vs 避错 d=0.75）；错误管理指导三句=错误有积极功能/错得越多学到越多/提醒反思但不直接给纠正步骤；积极框定促重评而非压抑负性情绪；前提是任务给出可检测反馈｜证据：JAP 90(4):677–691 + 杨建锋《错误管理培训的原理与实施》+ CU Anschutz Theory Corner PDF；落 references/r1626B §一/§三 → SKILL §r1626B
+ - ｜2026-12-26｜meta/ri-retrospective v2.65.0（r1626B）｜边界：任务复杂度适中、需心理安全感、不可逆/安全关键错误仍须避错与联锁；训练期表现可能更差→验收看训后迁移；复盘演练设计四栏=可检测反馈+错误框定+元认知提示+迁移测评；与 §r1581B 无责复盘、§r1619B 团队反思、§r1624B 扩展性学习分工｜证据：同上 + 西北师大 2026 纠错教学综述；落 references/r1626B §四/§五
++- ｜2026-12-27｜meta/ri-retrospective v2.66.0（r1632C）｜MSC（Davies & Dart 2005）十步内核＝Step4 收集 SC 故事、Step5 至少一个利益相关者小组选出最显著故事、Step6 反馈「选了哪些+为什么选」；核心提问含周期/领域/对象，每条记谁何时、发生了什么、对讲述者为何重要｜证据：MSC Guide 2005 §2；落 §r1632C 独点1
++- ｜2026-12-27｜meta/ri-retrospective v2.66.0（r1632C）｜summary by selection 逐级筛选；五法（多数/迭代投票/评分/预先评分再投票/无记名）；组织学习用途下标准读完再涌现；必须完整句记理由；核实聚焦各级最终选中故事而非随机抽查，防编造/误解/夸大｜证据：MSC Guide 2005 Step5/Step7；落 §r1632C 独点2
++- ｜2026-12-27｜meta/ri-retrospective v2.66.0（r1632C）｜判据：复杂/涌现、参与式、常规指标不足时用；预期变化/平均体验/已完成事后评估/公关/快速问责不适用；效度=thick description+系统选择+透明+核实+参与+member checking；偏差=故事能力/多数压制/在场偏向/80–90%正面；须配问卷访谈｜证据：MSC Guide 2005 §1/§6；落 §r1632C 独点3
+-- 
+2.34.1
+

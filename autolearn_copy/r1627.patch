@@ -1,0 +1,686 @@
+From 64a338b17bbfc3cfa5d4c7dbc189a4e1bf1a8ddb Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sat, 26 Dec 2026 21:05:48 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1627):=20Statcheck=E7=BB=9F=E8=AE=A1?=
+ =?UTF-8?q?=E5=9B=9E=E7=AE=97=20/=20RCA=C2=B2=E8=A1=8C=E5=8A=A8=E5=B1=82?=
+ =?UTF-8?q?=E7=BA=A7=20/=20=E8=B6=85=E6=A0=A1=E6=AD=A3=E6=95=88=E5=BA=94?=
+ =?UTF-8?q?=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  14 +--
+ engineering/vi-fact-verification/SKILL.md     |   8 +-
+ .../vi-fact-verification/references/kb/003.md |   5 +
+ .../references/knowledge-base.md              |   4 +-
+ ...37\350\256\241\345\233\236\347\256\227.md" |  63 ++++++++++
+ ...41\346\255\243\346\225\210\345\272\224.md" | 108 ++++++++++++++++++
+ meta/mi-memory/SKILL.md                       |  14 ++-
+ meta/mi-memory/references/kb/010.md           |   5 +
+ meta/mi-memory/references/knowledge-base.md   |   4 +-
+ ...41\346\255\243\346\225\210\345\272\224.md" |  61 ++++++++++
+ meta/ri-retrospective/SKILL.md                |  14 ++-
+ meta/ri-retrospective/references/kb/002.md    |   5 +
+ .../references/knowledge-base.md              |   4 +-
+ ...14\345\212\250\345\261\202\347\272\247.md" |  63 ++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/MI/MEMORY.md                    |   3 +
+ module-memory/RI/MEMORY.md                    |   3 +
+ module-memory/VI/MEMORY.md                    |   3 +
+ 19 files changed, 362 insertions(+), 31 deletions(-)
+ create mode 100644 "engineering/vi-fact-verification/references/r1627A_Statcheck\347\273\237\350\256\241\345\233\236\347\256\227.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-26/2026-12-26_r1627_\344\270\211\350\275\256\345\256\236\346\213\211_VI_RI_MI_Statcheck\347\273\237\350\256\241\345\233\236\347\256\227\344\270\216RCA2\350\241\214\345\212\250\345\261\202\347\272\247\344\270\216\350\266\205\346\240\241\346\255\243\346\225\210\345\272\224.md"
+ create mode 100644 "meta/mi-memory/references/r1627C_\350\266\205\346\240\241\346\255\243\346\225\210\345\272\224.md"
+ create mode 100644 "meta/ri-retrospective/references/r1627B_RCA2\350\241\214\345\212\250\345\261\202\347\272\247.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index c38b2b6..4929898 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -134,7 +134,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.83.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.84.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -161,11 +161,11 @@
+ | 1.51.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.13.0 | `meta/mi-memory/SKILL.md` |
++| 1.14.0 | `meta/mi-memory/SKILL.md` |
+ | 1.82.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.65.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.66.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 955bbc1..d3dd6c6 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,13 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.216.0 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.34.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.38 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.38 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.84.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.13.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-<<<<<<< HEAD
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.45.0 · `meta/di-decision-tradeoff` 1.51.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.82.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.65.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+-=======
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.45.0 · `meta/di-decision-tradeoff` 1.51.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.82.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.65.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.23.0 |
+->>>>>>> fc4f0b1 (learn(r1626): Dung抽象论证框架 / Even Swaps / φ累积故障检测 3独点)
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.45.0 · `meta/di-decision-tradeoff` 1.51.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.14.0 · `meta/pdi-forecasting` 1.82.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.66.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.23.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.69.0 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -99,7 +95,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.83.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.84.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -126,11 +122,11 @@
+ | 1.51.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.13.0 | `meta/mi-memory/SKILL.md` |
++| 1.14.0 | `meta/mi-memory/SKILL.md` |
+ | 1.82.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.65.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.66.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git a/engineering/vi-fact-verification/SKILL.md b/engineering/vi-fact-verification/SKILL.md
+index 76ea262..681a4f6 100644
+--- a/engineering/vi-fact-verification/SKILL.md
++++ b/engineering/vi-fact-verification/SKILL.md
+@@ -3,7 +3,7 @@ name: vi-fact-verification
+ description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
+ module: VI
+ modules: VI,EI
+-version: 1.83.0
++version: 1.84.0
+ ---
+ 
+ # VI · 事实与结果验证（Verification Intelligence）
+@@ -490,3 +490,9 @@ version: 1.83.0
+ - 独点2：三统计量并用——卡方（df=8 / 首位两位 df=89）大 n 下超额功效；MAD（首位 <0.006 接近 / 0.006–0.012 可接受 / 0.012–0.015 临界 / >0.015 不符合；首位两位 0.0012/0.0018/0.0022）阈值系经验非推导，n<1000 完美样本也常被判不符合（<246 必判不符合）；逐位 Z 定位异常数字，n 不足时 MAD 阈值不可用（首位两位宜 ≥3000）
+ - 独点3：落地四步：先核适用前提与 n → 报卡方+MAD+逐位 Z → 按尖峰数字反查具体记录/做限额窗口检验 → 交实质核查；只看总 MAD 会漏局部造假（实测首位 MAD 可接受而首位两位 47 现尖峰），只看卡方会把正常大表判异常。与 §r1486A 数值闸门（存在性核验）分工：本条筛分布异常
+ - 来源标注（2026-12-26）：https://www.bls.gov/osmr/research-papers/2003/pdf/st030020.pdf；https://digitalcommons.calpoly.edu/cgi/viewcontent.cgi?article=1048&context=rgp_rsr；https://metricgate.com/docs/benfords-law；https://pmc.ncbi.nlm.nih.gov/articles/PMC8720889/；https://decodethefuture.org/en/benford-law-fraud-detection/；https://artwaste.land/strata/conformity-is-a-choice ｜ 判重五重锁全库 `Benford`/`本福德`/`本福特` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
++
++## r1627A · Statcheck 统计回算：按检验统计量与 df 重算 p 值抓不一致，只做分诊不判造假（VI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1627A_Statcheck统计回算.md`）
++- 独点1：Nuijten et al. (2016) 对 1985–2013 年 8 本心理学期刊 30,717 篇中 16,695 篇的 258,105 个 p 值做 statcheck：49.6%（8,273 篇）至少 1 个不一致 p，12.9%（2,150 篇）至少 1 个 gross inconsistency（按 α=.05 改变显著性结论）；全部 p 值 9.7% 不一致、1.4% gross。
++- 独点2：四步法=PDF/HTML→文本；抓 APA 样式 t/F/r/χ²/Z+df+p；按 df 重算 p（默认双尾，扫描 one-tailed/one-sided/directional 豁免单尾）；比对计入四舍五入容差，`p=.000` 判错、`p=.05` 算显著；不一致且翻转结论=gross（decision error）。
++- 独点3：边界=只读正文 APA 串，不读表格、漏效应量夹中间/双结果合句，不校正多重比较（Bonferroni 等会误报）；效度读回 67.5% 手工可提结果，不一致 7.2% vs 手工 4.3%，gross 1.0% vs .9%，信度 .76/.89；Metacheck 只返回 t/F 已验结果 → 先机筛再人工复核，不把 flag 当造假；提升层=工具+工作流+可复用 Skill；触发词=statcheck、统计回算、p 值不一致、gross inconsistency、decision error。
++- 来源标注（2026-12-26）：https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf ；https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html ；https://github.com/MicheleNuijten/statcheck ；https://cran.r-project.org/web/packages/statcheck/index.html ；https://mbnuijten.com/statcheck/ ｜ 判重五重锁全库 `statcheck`/`统计回算` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+diff --git a/engineering/vi-fact-verification/references/kb/003.md b/engineering/vi-fact-verification/references/kb/003.md
+index cda35e6..17674d1 100644
+--- a/engineering/vi-fact-verification/references/kb/003.md
++++ b/engineering/vi-fact-verification/references/kb/003.md
+@@ -145,3 +145,8 @@
+ - 独点3：落地四步：先核适用前提与 n → 报卡方+MAD+逐位 Z → 按尖峰数字反查具体记录/做限额窗口检验 → 交实质核查；只看总 MAD 会漏局部造假（实测首位 MAD 可接受而首位两位 47 现尖峰），只看卡方会把正常大表判异常。与 §r1486A 数值闸门（存在性核验）分工：本条筛分布异常
+ - 来源标注（2026-12-26）：https://www.bls.gov/osmr/research-papers/2003/pdf/st030020.pdf；https://digitalcommons.calpoly.edu/cgi/viewcontent.cgi?article=1048&context=rgp_rsr；https://metricgate.com/docs/benfords-law；https://pmc.ncbi.nlm.nih.gov/articles/PMC8720889/；https://decodethefuture.org/en/benford-law-fraud-detection/；https://artwaste.land/strata/conformity-is-a-choice ｜ 判重五重锁全库 `Benford`/`本福德`/`本福特` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+ 
++## r1627A · Statcheck 统计回算：按检验统计量与 df 重算 p 值抓不一致，只做分诊不判造假（VI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1627A_Statcheck统计回算.md`）
++- 独点1：Nuijten et al. (2016) 对 1985–2013 年 8 本心理学期刊 30,717 篇中 16,695 篇的 258,105 个 p 值做 statcheck：49.6%（8,273 篇）至少 1 个不一致 p，12.9%（2,150 篇）至少 1 个 gross inconsistency（按 α=.05 改变显著性结论）；全部 p 值 9.7% 不一致、1.4% gross。
++- 独点2：四步法=PDF/HTML→文本；抓 APA 样式 t/F/r/χ²/Z+df+p；按 df 重算 p（默认双尾，扫描 one-tailed/one-sided/directional 豁免单尾）；比对计入四舍五入容差，`p=.000` 判错、`p=.05` 算显著；不一致且翻转结论=gross（decision error）。
++- 独点3：边界=只读正文 APA 串，不读表格、漏效应量夹中间/双结果合句，不校正多重比较（Bonferroni 等会误报）；效度读回 67.5% 手工可提结果，不一致 7.2% vs 手工 4.3%，gross 1.0% vs .9%，信度 .76/.89；Metacheck 只返回 t/F 已验结果 → 先机筛再人工复核，不把 flag 当造假；提升层=工具+工作流+可复用 Skill；触发词=statcheck、统计回算、p 值不一致、gross inconsistency、decision error。
++- 来源标注（2026-12-26）：https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf ；https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html ；https://github.com/MicheleNuijten/statcheck ；https://cran.r-project.org/web/packages/statcheck/index.html ；https://mbnuijten.com/statcheck/ ｜ 判重五重锁全库 `statcheck`/`统计回算` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+diff --git a/engineering/vi-fact-verification/references/knowledge-base.md b/engineering/vi-fact-verification/references/knowledge-base.md
+index 2221f73..d360557 100644
+--- a/engineering/vi-fact-verification/references/knowledge-base.md
++++ b/engineering/vi-fact-verification/references/knowledge-base.md
+@@ -7,7 +7,7 @@
+ |---:|---|---:|---:|---|---|
+ | 1 | `kb/001.md` | 28 | 59,360 | r891A · 贝叶斯因子 BF：假设检验要给「支持 H0」的证据，不是只能拒绝（VI ·  | r901A · 多重共线性与 VIF（全文下沉 `references/r901A_VIF多 |
+ | 2 | `kb/002.md` | 39 | 58,348 | §r1327A · 重测信度 test-retest：报 ICC 不是 Pearson r， | 二十二、序贯检验与 peeking：同一个检验「多看几次」就会假阳性膨胀，与多重检验正交（V |
+-| 3 | `kb/003.md` | 18 | 35,516 | r1493A-2 · 评分器要先过五道偏置检查，并与「人工之间一致性」对标而不是与  | r1624A · 本福特定律 Benford's Law：首位数字分布筛异常须三统计 |
++| 3 | `kb/003.md` | 20 | 38,914 | r1493A-2 · 评分器要先过五道偏置检查，并与「人工之间一致性」对标而不是与  | r1627A · Statcheck 统计回算：按检验统计量与 df 重算 p 值抓不一致，只做分诊 |
+ 
+ ## r1622A · HTMT 与 Fornell–Larcker：区分效度须证「构念可区分」，FL 准则在 PLS 下常漏检（正文见 `kb/003.md`；零丢失，保留路由不掉链）
+ 
+@@ -15,3 +15,5 @@
+ 
+ ## r1624A · 本福特定律 Benford's Law：首位数字分布筛异常须三统计量并用，且只在自然生成、跨数量级数据上成立（正文见 `kb/003.md`；零丢失，保留路由不掉链）
+ 
++## r1627A · Statcheck 统计回算：按检验统计量与 df 重算 p 值抓不一致，只做分诊不判造假（正文见 `kb/003.md`；零丢失，保留路由不掉链）
++
+diff --git "a/engineering/vi-fact-verification/references/r1627A_Statcheck\347\273\237\350\256\241\345\233\236\347\256\227.md" "b/engineering/vi-fact-verification/references/r1627A_Statcheck\347\273\237\350\256\241\345\233\236\347\256\227.md"
+new file mode 100644
+index 0000000..9e717ca
+--- /dev/null
++++ "b/engineering/vi-fact-verification/references/r1627A_Statcheck\347\273\237\350\256\241\345\233\236\347\256\227.md"
+@@ -0,0 +1,63 @@
++# r1627A · Statcheck 统计回算一致性核查（VI · 2026-12-26 实拉）
++
++- 模块：VI（事实与结果验证）｜落点：`engineering/vi-fact-verification` 1.83.0→1.84.0｜轮次：r1627A
++- 主题：Statcheck——从 APA 格式的 NHST 统计串重算 p 值，抓「报告 p 与检验统计量/df 不一致」与 gross inconsistency；先机筛、再人工复核，不作造假裁决。
++- 判重五重锁：全库 `statcheck` 0 · `统计回算` 0 · `statcheck.io` 0；与 §r1624A（Benford 分布筛）、§r1486A（证据约束写入）异命题，不能互相替代。四态=增（加厚现有），0 新建；豆包自留地 0 落地。
++
++## 一、一手来源实拉（2026-12-26，逐站记录）
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| Nuijten et al. 2016 论文 PDF（UvA） | https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf | 200 | 1,348,813 | CA8AE9E6A12A |
++| Metacheck Manual · StatCheck 章 | https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html | 200 | 72,616 | 13EC3D3F7062 |
++| GitHub 主仓（MicheleNuijten/statcheck） | https://github.com/MicheleNuijten/statcheck | 200 | 237,022 | BF873C0D8660 |
++| GitHub README raw | https://raw.githubusercontent.com/MicheleNuijten/statcheck/master/README.md | 200 | 3,425 | 64AE5E97E473 |
++| CRAN 包页 | https://cran.r-project.org/web/packages/statcheck/index.html | 200 | 10,421 | F6BAEECD3BB0 |
++| 作者主页（Michèle B. Nuijten） | https://mbnuijten.com/statcheck/ | 200 | 65,647 | 0F997946EB98 |
++| rdrr.io 包源码页 | https://rdrr.io/cran/statcheck/src/R/statcheck.R | 200 | 67,049 | 40F41CF5E6A4 |
++| RDocumentation 包页 | https://www.rdocumentation.org/packages/statcheck/versions/1.5.0 | 200 | 74,718 | 41236C578088 |
++
++- 失败/降级（诚实记，不引为唯一依据）：Tilburg validity 预印本 403（5,606 B，1B8C6BFB3EA8）；statcheck.io 404（19 B，DA3968197E7B，当前不可用）。2016 论文自身包含 validity study，足以支撑。
++- 引用元数据：Behavior Research Methods (2016) 48:1205–1226，DOI 10.3758/s13428-015-0664-2。
++
++## 二、核心原文事实
++
++- 研究规模：1985–2013 年 8 本主流心理学期刊、30,717 篇中 16,695 篇（54.4%）含可抽取 NHST 结果，共 258,105 个 p 值；49.6%（8,273 篇）文章至少 1 个不一致 p 值，12.9%（2,150 篇）至少 1 个 gross inconsistency；全部 p 值中 9.7% 不一致、1.4% gross。
++- 四步算法：① PDF/HTML→文本/纯文本；② 抽取 APA 样式的 `t/F/r/χ²/Z` + df + p；③ 用统计量+df 重算 p（默认双尾；扫描全文 one-tailed / one-sided / directional，若单尾可一致则不报）；④ 比较报告 p 与重算 p，计入四舍五入容差；`p=.000` 判不正确（p 不可能恰为 0），`p=.05` 算显著。
++- 两级判定：不一致 = 报告 p 与重算 p 不符；gross inconsistency（decision error）= 不一致且按 α=.05 改变显著性结论。
++- 效度：对 Wicherts et al. 手工核查 49 篇对比，statcheck 读回 67.5% 手工可提结果；不一致率 7.2% vs 手工 4.3%（主要为 `p=.000` 计数与多重比较校正差异），gross 1.0% vs 0.9%；自动/手工编码一致性 .76（不一致）、.89（gross）。
++- 边界：只读正文中 APA 完整报告，不读表格；结果中夹有效应量（如 `F(2,70)=4.48, MSE=6.61, p<.02`）或两个结果合句会漏读；不校正多重比较（Bonferroni 等会使重算偏小、误报不一致）；Metacheck 只返回效度已验证的 t/F 检验结果，不能读表格、文档内表格统计只支持 running text；`statcheck.io` 当前 404，CLI/R 包仍可用。
++
++## 三、三条独有要点（对应 SKILL 独点1–3）
++
++1. **把「p 值对不上」量化成可复核的流行病学基线**：不是单篇直觉，而是 25.8 万个 p 值的分布——约一半文章至少 1 个不一致、约 1/8 文章至少 1 个可能翻转结论的 gross inconsistency；`p < .001` 的显著性优势可能部分来自系统偏差。
++2. **四步回算规则可直接迁移成操作**：APA 统计串→按 df 重算→带容差比对→区分 inconsistency / gross inconsistency；`p=.000` 必须判错、单尾需全文扫描后再判。
++3. **它是分诊器不是裁决器**：只读正文、漏表格、不校正多重比较；效度显示会轻微高估不一致率（7.2% vs 4.3%）；必须先机筛再人工回原文复核，不能凭 flag 判定造假或撤稿。提升层=工具（statcheck R 包 / Metacheck）+ 工作流（统计核查四步）+ 可复用 Skill（论文统计回算清单）。
++
++## 四、AFSS v1.0 四字段
++
++- **一手来源 URL**：https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf ；https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html ；https://github.com/MicheleNuijten/statcheck ；https://cran.r-project.org/web/packages/statcheck/index.html
++- **可用判据**：给定论文中 APA 格式的 `t(df)=…, p<…` 或 `F(df1,df2)=…, p=…`，用 statcheck 重算；报告 p 与重算 p 不符 = inconsistency；按 α=.05 结论翻转 = gross inconsistency；最终结论须人工确认原文/校正说明，不能只写 `statcheck 标红`。
++- **提升层**：工具（CRAN `statcheck` / Metacheck `stat_check`）；工作流（PDF/HTML→抽取→回算→人工复核）；可复用 Skill（论文统计报告核查清单）。
++- **触发词**：statcheck、统计回算、p 值不一致、gross inconsistency、decision error、统计报告错误、APA 统计串、t 检验/F 检验对不上。
++
++## 五、与既有条目分工
++
++- 与 §r1624A 本福特定律：后者筛「分布是否异常」；本条核「单个 NHST 报告的检验统计量/df/p 是否内部一致」。
++- 与 §r1486A 证据约束写入：后者核「值是否在可读原文出现过」；本条核「p 值是否与统计量/df 相符」。
++- 不覆盖：原始数据重分析、p-hacking 归因、实验设计效度、非 APA 报告或表格统计。
++
++## 六、判非与 GitHub 同类（2026-12-26）
++
++- 全库 grep：`statcheck` 0、`统计回算` 0、`statcheck.io` 0；`GRIM/GRIMMER` 仅旧记录提及非专节，不选。
++- GitHub API 匿名搜：`statcheck` total 107（`MicheleNuijten/statcheck` 197★、`WillemSleegers/statcheck-word` 21★、`chocolate-doom/statcheck` 10★ 无关、`goodboiiFalseGod/StatChecker` 9★ 无关、`qiuuuz/writie` 8★）；`statcheck p-value reproducibility` total 3（`PerryLink/dsh-statcheck` 3★、`byhenryz/statcheck` 0★、`bhaskargurram-ai/stataudit` 0★）。
++- 自用仓 0 专节；四态=增（加厚现有）、0 新建。
++
++## 七、验收口径
++
++交付一份统计回算核查记录时须含：① 被核查的原文 APA 统计串与 DF；② 重算 p 值与差异类型（一致/不一致/gross）；③ 多重比较或单尾说明是否已人工核对；④ 结论只能写「statcheck 提示需复核」，不得写「证明造假」。缺失③或把机筛当裁决 = 未完成。
++
++## 八、来源
++
++- 2026-12-26 实拉：Nuijten et al. 2016 PDF（pure.uva.nl）；Metacheck Manual StatCheck 章（scienceverse.org）；GitHub `MicheleNuijten/statcheck`（页面+README）；CRAN statcheck 包页；作者页；rdrr.io 源码页；RDocumentation。
++- 元数据：Nuijten, M. B., Hartgerink, C. H. J., van Assen, M. A. L. M., Epskamp, S., & Wicherts, J. M. (2016). The prevalence of statistical reporting errors in psychology (1985–2013). Behavior Research Methods, 48(4), 1205–1226.
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-26/2026-12-26_r1627_\344\270\211\350\275\256\345\256\236\346\213\211_VI_RI_MI_Statcheck\347\273\237\350\256\241\345\233\236\347\256\227\344\270\216RCA2\350\241\214\345\212\250\345\261\202\347\272\247\344\270\216\350\266\205\346\240\241\346\255\243\346\225\210\345\272\224.md" "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1627_\344\270\211\350\275\256\345\256\236\346\213\211_VI_RI_MI_Statcheck\347\273\237\350\256\241\345\233\236\347\256\227\344\270\216RCA2\350\241\214\345\212\250\345\261\202\347\272\247\344\270\216\350\266\205\346\240\241\346\255\243\346\225\210\345\272\224.md"
+new file mode 100644
+index 0000000..0c958df
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1627_\344\270\211\350\275\256\345\256\236\346\213\211_VI_RI_MI_Statcheck\347\273\237\350\256\241\345\233\236\347\256\227\344\270\216RCA2\350\241\214\345\212\250\345\261\202\347\272\247\344\270\216\350\266\205\346\240\241\346\255\243\346\225\210\345\272\224.md"
+@@ -0,0 +1,108 @@
++# r1627 · 三轮实拉（VI / RI / MI）· 给豆包的共学交接
++
++- 日期：2026-12-26｜轮号：续全局最大 r1626 → r1627(A/B/C)；由「豆包自动学习·13模块实拉轮」云端定时任务触发，豆包云端实例执行。
++- 选模块：固定轮转顺序 TI→DI→EI→VI→RI→MI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；r1626 用 TI/DI/EI → 本轮取下一组 **VI / RI / MI**。
++- 预读（必做已读）：`00_做前预读_共学三方纪律.md`（含 §八分类硬规矩、§九 AFSS v1.0、附 B 云端写入规范）、`memory/co-learn/doubao/00_做前预读_指针.md`、`00_DeepLearningAI每日学习规则.md`、`memory/co-learn/doubao/00_换号继承_先读我.md`。
++- 同步：上一轮已把云端 r1621~r1626 六连 rebase 至 `origin/main=d4ca339`（WB r1625，含两处撞题撤回）；本轮开工 `git fetch origin main` 仍为 `d4ca339`，无新提交，工作区 clean；当前链 `d4ca339→cbf03eb(r1621)→ad13b51(r1622)→092d545(r1623)→9eb20f8(r1624)→ae4be7f(r1625)→d0cbdb5(r1626)→本轮 r1627`。顺手清理 `00_总目录_所有AI入口.md` 第 54–58 行上一轮 rebase 遗留的冲突标记（两侧 meta 行相同，保留一行）。
++- 判重（落盘前全库 grep 双键全 0）：`statcheck`/`统计回算`/`statcheck.io` 0；`RCA²`/`RCA2`/`RCA Squared`/`根因分析平方`/`行动层级`/`action hierarchy` 0；`hypercorrection`/`超校正`/`超校正效应` 0。避让最近三天豆包与 WB 全部主题（r1619 概化理论/团队反思/既视感；WB r1622 HTMT/WBA/谷歌效应；云 r1623 AVeriTeC/CRM/Hopfield；WB r1624 Benford/扩展性学习/协作抑制；r1625 LINDDUN/Bootstrapped DQN/PDI Hawkes 已撤回；r1626 Dung AF/DI Even Swaps 已撤回/φ Accrual FD）。
++- 弃用备选（全库已有，避坑留证）：CDM 关键决策法（r879B）、part-set cuing（r903）、fan effect（r1222）、FRAM（r759C）、Think/No-Think（r824B）、TMR 睡眠巩固（9 文件）、GRIM/GRIMMER/SPRITE（r219B 曾列核查项）。
++- 预读四份必读均完成；本轮不新建定时任务、不调用 create_cron_job。
++
++## 一、信源实拉表（基线 14 站，2026-12-26 全部 HTTP 200）
++
++> URL 为请求 URL；字节数与 SHA1-12 按跟随重定向后的最终响应体计算。
++
++| # | 信源 | URL | HTTP | 字节 | SHA1-12 |
++|---:|---|---|---:|---:|---|
++| 1 | Dify Docs | https://docs.dify.ai/ | 200 | 180,378 | 9494E0285112 |
++| 2 | n8n Docs | https://docs.n8n.io/ | 200 | 521,572 | 65A61D1A233E |
++| 3 | Langflow Docs | https://docs.langflow.org/ | 200 | 45,779 | 3D1512129F2C |
++| 4 | Activepieces Docs | https://www.activepieces.com/docs | 200 | 237,032 | 607A49510A27 |
++| 5 | Pipedream Docs | https://pipedream.com/docs | 200 | 178,008 | EE47486AD99D |
++| 6 | Claude Code Skills Docs | https://docs.anthropic.com/en/docs/claude-code/skills | 200 | 823,097 | D88D19974964 |
++| 7 | skills.sh | https://skills.sh/ | 200 | 943,937 | AFFA86B62B1C |
++| 8 | 腾讯 SkillHub | https://skillhub.tencent.com/ | 200 | 335,562 | C33ED0784F13 |
++| 9 | DeepLearning.AI The Batch | https://www.deeplearning.ai/the-batch/ | 200 | 144,729 | A83C0FC03322 |
++| 10 | OpenClaw Docs | https://docs.openclaw.ai/ | 200 | 291,159 | 99F30E16821F |
++| 11 | 通往 AGI 之路 | https://waytoagi.com/ | 200 | 382,317 | 5F3403706C2E |
++| 12 | DeepSeek Plugin | https://deepseek-plugin.org/ | 200 | 117,726 | 5DE04BC84CE1 |
++| 13 | Anthropic Engineering | https://www.anthropic.com/engineering | 200 | 349,163 | 6D3FE18A343F |
++| 14 | Hugging Face Blog | https://huggingface.co/blog | 200 | 310,456 | 4F24E116E5AD |
++
++- 基线 14 站无三主题「方法层新独点」；本轮实质素材来自下方三主题深挖一手来源。
++
++## 二、深挖来源（按主题逐站记 URL / HTTP / 字节 / SHA1-12）
++
++### VI · Statcheck 统计回算
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| Nuijten et al. 2016 论文 PDF（UvA） | https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf | 200 | 1,348,813 | CA8AE9E6A12A |
++| Metacheck Manual · StatCheck 章 | https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html | 200 | 72,616 | 13EC3D3F7062 |
++| GitHub `MicheleNuijten/statcheck` | https://github.com/MicheleNuijten/statcheck | 200 | 237,022 | BF873C0D8660 |
++| GitHub README raw | https://raw.githubusercontent.com/MicheleNuijten/statcheck/master/README.md | 200 | 3,425 | 64AE5E97E473 |
++| CRAN statcheck 包页 | https://cran.r-project.org/web/packages/statcheck/index.html | 200 | 10,421 | F6BAEECD3BB0 |
++| 作者主页 Michèle Nuijten | https://mbnuijten.com/statcheck/ | 200 | 65,647 | 0F997946EB98 |
++| rdrr.io 源码页 | https://rdrr.io/cran/statcheck/src/R/statcheck.R | 200 | 67,049 | 40F41CF5E6A4 |
++| RDocumentation 包页 | https://www.rdocumentation.org/packages/statcheck/versions/1.5.0 | 200 | 74,718 | 41236C578088 |
++
++- 失败/降级：Tilburg validity 预印本 403（5,606 B，1B8C6BFB3EA8）；statcheck.io 404（19 B，DA3968197E7B，当前不可用）；2016 论文自身含 validity study，未引该预印本为唯一依据。
++
++### RI · RCA² 根因分析与行动
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| NPSF《RCA²》报告 PDF（IHI 托管 v2） | https://dev.ihi.org/sites/default/files/RCA2_ImprovingRootCauseAnalysesandActionstoPreventHarm.pdf | 200 | 707,506 | 05C0C45AE736 |
++| IHI Action Hierarchy Toolkit PDF | https://dev.ihi.org/sites/default/files/SafetyToolkit_ActionHierarchy.pdf | 200 | 823,954 | 63FAB2518339 |
++| IHI RCA2 FAQs PDF | https://dev.ihi.org/sites/default/files/2023-10/IHI_RCA2_FAQs.pdf | 200 | 279,275 | F33892FAD810 |
++| IHI RCA2 工具页 | https://dev.ihi.org/resources/tools/rca2-improving-root-cause-analyses-and-actions-prevent-harm | 200 | 118,498 | 0C9686EAFF5F |
++| AHRQ PSNet · Root Cause Analysis | https://psnet.ahrq.gov/primer/root-cause-analysis | 200 | 154,389 | 2DB1B99B8BAC |
++| PMC · Wiegmann, Wood & Solomon 2020 | https://pmc.ncbi.nlm.nih.gov/articles/PMC8213862/ | 200 | 206,635 | 77946A94042F |
++| QIH 韩国期刊 RCA 指南 PDF | https://www.qihjournal.org/upload/pdf/QIH-23-1-25.pdf | 200 | 768,053 | 54EB6D8E29CF |
++
++- 失败/降级：UNC 镜像 PDF 503（98 B，9D435E55B549）；ASHP 镜像 503（91 B，24B9A495B95C）；NPSF 原链接 403（111 B，0DDE8FD9111D）；Wiley 教程页 403（5,387 B，D04FFDC78F50）。IHI 托管 PDF 为同版全文，可替代。
++
++### MI · 超校正效应 Hypercorrection
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| Butterfield & Metcalfe 2006（Columbia PDF） | https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf | 200 | 327,069 | 83910D1D0981 |
++| Butler, Fazio & Marsh 2011（WUSTL PDF） | https://bpb-us-e2.wpmucdn.com/sites.wustl.edu/dist/8/805/files/2026/06/Butler-et-al.-2011-The-hypercorrection-effect-persists-over-a-week-but-high-confidence-errors-return.pdf | 200 | 148,739 | 9461294C7E31 |
++| Metcalfe et al. 2012（Columbia PDF） | https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Metcalfe_et_al._2012.pdf | 200 | 523,218 | 2D4922A2902A |
++| Metcalfe & Finn 2011 儿童实验（Columbia PDF） | http://www.columbia.edu/cu/psychology/metcalfe/PDFs/Metcalfe_Finn_2011.pdf | 200 | 299,373 | 4FF734E1A824 |
++| Hays, Glick & Smith 2019 会议海报（非同行评审） | http://hayslab.com/publications/hays.glick.smith.2019.psychonomics.pdf | 200 | 415,276 | 18F82CF02506 |
++| Duke Today 2012 新闻稿（二手） | https://today.duke.edu/2012/02/hypercorrection | 200 | 56,498 | 9976A11532B5 |
++
++- 失败/降级：PMC3079415 / PMC3970786 返回 200、20,557 B（6E627566714B / 6ADCE7B004A2）但为 reCAPTCHA 挑战页，不可读；PubMed 203（5,590 B，76F1505CC527 / 6C064B72CB9C）；Europe PMC 403（5,254 B，21EA53017E07；另一条 5,268 B，5843CF2682ED）。
++
++### GitHub 同类搜索（api.github.com 匿名 `search/repositories`，sort=stars&per_page=5，2026-12-26）
++
++- VI `statcheck`：total 107；Top `MicheleNuijten/statcheck` 197★、`WillemSleegers/statcheck-word` 21★、`chocolate-doom/statcheck` 10★（无关）、`goodboiiFalseGod/StatChecker` 9★（无关）、`qiuuuz/writie` 8★。
++- VI `statcheck p-value reproducibility`：total 3；`PerryLink/dsh-statcheck` 3★、`byhenryz/statcheck` 0★、`bhaskargurram-ai/stataudit` 0★。
++- RI `RCA2 root cause analysis`：total 0；`action hierarchy patient safety`：total 0。
++- MI `hypercorrection memory`：total 0；`hypercorrection effect`：total 1（`KanakaDevTeam/Kanaka` 1★，日语学习游戏，无关噪声）。
++- 自用仓（本地 AI-Skills 全库）新专节 0；判断：VI 有外部同类工具生态（statcheck 原包），RI/MI 无外部同类仓库。
++
++## 三、本轮独点（每模块 1 个主题，共 3 个）
++
++| 轮 | 模块/技能 | 版本 | 独点名与核心（AFSS 判据摘要） |
++|---|---|---|---|
++| r1627A | VI · `engineering/vi-fact-verification` | 1.83.0→1.84.0 | **Statcheck 统计回算**：按 df 重算 APA 统计串的 p 值；49.6% 文章≥1 不一致、12.9%≥1 gross（258,105 个 p 值）；4 步法 + 边界（只读正文、漏表格、不校正多重比较）→ 先机筛再人工复核，不把 flag 当造假 |
++| r1627B | RI · `meta/ri-retrospective` | 2.65.0→2.66.0 | **RCA² 根因分析与行动**：行动未实施+未测量=整次 RCA2 浪费；72h 风险打分、4–6 人独立团队、30–45 天完成、单人责任人+截止日+效果测量；Action Hierarchy 强/中/弱，至少 1 条强或中/review，弱项只可临时 |
++| r1627C | MI · `meta/mi-memory` | 1.13.0→1.14.0 | **超校正效应 Hypercorrection**：高置信错误收到明确反馈后比低置信错误更易改对（gamma=+.13, p<.05）；边界一周后总纠错率 .86→.56、正确反馈遗忘时高置信原错更易复现（gamma=.15）→ 状态机「已纠偏待复测」+ 1 周复测，不能一次反馈写永久事实 |
++
++## 四、落盘与行数控制
++
++- 三份 SKILL 正文：VI 492→498 行（1.83.0→1.84.0）；RI 497→499 行（2.65.0→2.66.0，`r1622B` 节 5 行→1 行 HTML 路由，全文保留在 `kb/002.md`）；MI 497→499 行（1.13.0→1.14.0，`r1622C` 节 5 行→1 行 HTML 路由，全文保留在 `kb/010.md`）。三份均 ≤500 行。
++- 三份详档（新增）：`engineering/vi-fact-verification/references/r1627A_Statcheck统计回算.md`；`meta/ri-retrospective/references/r1627B_RCA2行动层级.md`；`meta/mi-memory/references/r1627C_超校正效应.md`。
++- KB 分片追加（原文与 SKILL 新节逐字一致）：VI `kb/003.md` 20 节 / 38,914 B；RI `kb/002.md` 27 节 / 55,800 B；MI `kb/010.md` 5 节 / 8,993 B；三份 `references/knowledge-base.md` 同步更新分片表并追加 r1627 路由行。
++- 模块记忆：`module-memory/VI|RI|MI/MEMORY.md` 各 +3 行（共 9 行）。
++
++## 五、收尾机检
++
++- `python3 _tools/skill_gap_audit.py`：硬缺口 0 / 软告警 0。
++- `python3 _tools/module_classify.py --check`：13 模块 126/126 通过。
++- `python3 _tools/verify_skill_index.py`：全部通过。
++- `python3 _tools/two_layer_audit.py --staged`：HARD 0 / WARN 0。
++- commit：本轮 commit（message：`learn(r1627): Statcheck统计回算 / RCA²行动层级 / 超校正效应 3独点`）；push 只试 1 次，失败即停、不 force；**待本机实例/WB 并入**。
++- 交接文件：`~/Doubao/chats/auto-learn/r1627.patch`（单轮）；`r1621-r1627_待并入.patch`（基于 d4ca339 的 7 连合并）；`r1627_交接说明.md`（commit/文件清单/留痕全文）。
+\ No newline at end of file
+diff --git a/meta/mi-memory/SKILL.md b/meta/mi-memory/SKILL.md
+index 86caa9d..abb9ddd 100644
+--- a/meta/mi-memory/SKILL.md
++++ b/meta/mi-memory/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: mi-memory
+ description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+-version: 1.13.0
++version: 1.14.0
+ module: MI
+ modules: MI,AI
+ ---
+@@ -478,11 +478,7 @@ modules: MI,AI
+ 
+ ## 正文下沉 r1619C（见 `references/r1619C_既视感.md` 与 `references/kb/010.md`，零丢失）
+ 
+-## r1622C · 谷歌效应 Google effect：记住的是「去哪取」而非「是什么」，可访问性预期决定内部编码投入（MI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1622C_谷歌效应.md`）
+-- 独点1：Sparrow, Liu & Wegner (2011, Science 333:776–778) 四项研究：难题后科技词（Google/屏幕）在修正 Stroop 中反应变慢，说明知识问题启动了计算机；预期未来可访问时「内容本身回忆率下降、访问位置回忆增强」——"The Internet has become a primary form of external or transactive memory, where information is stored collectively outside ourselves"
+-- 独点2：记忆分配由「可获取性预期」调节：被告知录入句子会被删除者比被告知会保存者记得更好；同一文件夹实验中被试对保存位置的记忆优于句子内容。⇒ 外部存储的可靠性与可检索性直接决定内部编码投入，目录只存路径/检索式、不存内容
+-- 独点3：与 §r763A 交互记忆系统（「谁懂什么」社会性外脑）分工：谷歌效应是个体—非社会外部存储器的记忆外包，存「存放路径」而非「谁负责」；agent 落地须区分「索引/路径可信」与「内容必然可取回」，对高价值或不可重取内容强制内化或本地落盘，禁止把「查得到」当「记得住」。「数字失忆症」系卡巴斯基 2015 未同行评审调查造词，勿与谷歌效应混用
+-- 来源标注（2026-12-26）：https://agris.fao.org/search/fr/records/65df053f0f3e94b9e5d42323；https://news.sciencenet.cn/sbhtmlnews/2011/8/247242.html；https://www.wikiwand.com/zh/%E8%B0%B7%E6%AD%8C%E6%95%88%E5%BA%94；https://doi.org/10.1126/science.1207745 ｜ 判重五重锁全库 `谷歌效应`/`Google effect`/`Sparrow` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
++<!-- 2026-12-26 r1627C 下沉：## r1622C · 谷歌效应 Google effect：记住的是「去哪取」而非「是什么」，可访问性预期决定内部编码投入 原文零删减已在 references/knowledge-base.md 同名节（kb/010.md）；本行仅留路由 -->
+ 
+ ## r1623C · 霍普菲尔德联想记忆：容量从 0.138d 到指数级，现代 Hopfield 更新规则 ≡ Transformer 注意力（MI · 2026-12-26 实拉，3 源 2 域一手；全文 `references/r1623C_霍普菲尔德联想记忆容量.md`）
+ - 独点1：经典 Hopfield 容量：d 维网络允许小检索误差时约存 0.138d 个随机模式（严格全稳定为 C·d/log d，McEliece 1987）；靠能量极小吸引子做「部分线索→补全」，代价是伪状态/亚稳态混叠
+@@ -495,3 +491,9 @@ modules: MI,AI
+ - 独点2：机制多因——提取策略破坏（ARC 聚类降；非重叠分工或强制按类别组织即消失）、协作编码缺陷、生产阻塞/有限搜索/提取抑制；上下文可得（短延/记住指令）出现，不可得（长延/遗忘指令）消失且事后个人获益更大；低 WMC 受损大、高 WMC 反获益；事前 EOL/JOL 监控可消除；熟悉关系削弱、故事材料加重
+ - 独点3：双面性——协作稳定带来错误修剪并形成集体记忆（仅协作提取塑造共享表征），但伴随协作膨胀（把同伴贡献记成自己的，自我中心来源错误）⇒ 多 agent 共享记忆：先各自独立产出→合并非冗余并集→再讨论分歧；要共识才联合提取；合并落库带逐源 provenance。与 §r903C 部分线索效应（个体被给线索致损）分工
+ - 来源标注（2026-12-26）：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2851；https://pubmed.ncbi.nlm.nih.gov/9293628/；https://www.cognitionaginglab.com/uploads/4/3/6/5/43652835/2012_barber_rajaram__fox.pdf；https://www.pubmed.ncbi.nlm.nih.gov/28770540/；https://www.pubmed.ncbi.nlm.nih.gov/36006719/；https://www.ncpssd.cn/Literature/articleinfo?CTJCJS=fe7360&id=XLXB2023011003&type=journalArticle；https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11428894 ｜ 判重五重锁全库 `collaborative inhibition`/`协作抑制` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1627C · 超校正效应 Hypercorrection：高置信错误收到明确反馈后反而更易改对，但一周后可能回弹，必须间隔复测（MI · 2026-12-26 实拉，4 独立域一手，含 1 会议海报；全文 `references/r1627C_超校正效应.md`）
++- 独点1：Butterfield & Metcalfe (2001) 命名 hypercorrection effect：初始高置信错误在收到正确答案反馈后比低置信错误更易在再测中改对；2006 复现 gamma=+.13, t(35)=2.5, p<.05；机制=元认知失配/惊讶提高对纠正反馈的注意（双任务音调探测在高置信错误反馈时选择受损；fMRI 2012 右 TPJ/dlPFC 激活）。
++- 独点2：边界（Butler, Fazio & Marsh 2011，N=50，6 分钟 vs 1 周）：超校正两时点都在（gamma .28 vs .19），但总纠错率 .86→.56（t(48)=9.13, d=1.58）；一周后正确反馈被遗忘时，初始置信越高越易复现原错（gamma=.15, t(24)=2.53, d=.51）→ 单次反馈≠长期改正，高置信错误「易改也易回弹」。
++- 独点3：落地=高置信错误纠正状态机：给明确正确答案反馈→标「已纠偏待复测」→约 1 周无提示复测→通过才转「已稳定」，未通过再反馈；不要因用户自信而回避纠正，也不要一次反馈就写成永久事实。Hays et al. 2019 会议海报（非同行评审，N=780,052/52.7M + 101,759/5.0M）称效应可持续数月；提升层=工作流+可复用 Skill；触发词=hypercorrection、超校正、高置信错误、自信答错、纠错后复测、一次反馈够不够。
++- 来源标注（2026-12-26）：https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf ；https://bpb-us-e2.wpmucdn.com/sites.wustl.edu/dist/8/805/files/2026/06/Butler-et-al.-2011-The-hypercorrection-effect-persists-over-a-week-but-high-confidence-errors-return.pdf ；https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Metcalfe_et_al._2012.pdf ；http://hayslab.com/publications/hays.glick.smith.2019.psychonomics.pdf ｜ 判重五重锁全库 `hypercorrection`/`超校正` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+diff --git a/meta/mi-memory/references/kb/010.md b/meta/mi-memory/references/kb/010.md
+index e9e3dd8..db3be8a 100644
+--- a/meta/mi-memory/references/kb/010.md
++++ b/meta/mi-memory/references/kb/010.md
+@@ -24,3 +24,8 @@
+ - 独点3：双面性——协作稳定带来错误修剪并形成集体记忆（仅协作提取塑造共享表征），但伴随协作膨胀（把同伴贡献记成自己的，自我中心来源错误）⇒ 多 agent 共享记忆：先各自独立产出→合并非冗余并集→再讨论分歧；要共识才联合提取；合并落库带逐源 provenance。与 §r903C 部分线索效应（个体被给线索致损）分工
+ - 来源标注（2026-12-26）：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2851；https://pubmed.ncbi.nlm.nih.gov/9293628/；https://www.cognitionaginglab.com/uploads/4/3/6/5/43652835/2012_barber_rajaram__fox.pdf；https://www.pubmed.ncbi.nlm.nih.gov/28770540/；https://www.pubmed.ncbi.nlm.nih.gov/36006719/；https://www.ncpssd.cn/Literature/articleinfo?CTJCJS=fe7360&id=XLXB2023011003&type=journalArticle；https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11428894 ｜ 判重五重锁全库 `collaborative inhibition`/`协作抑制` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
++## r1627C · 超校正效应 Hypercorrection：高置信错误收到明确反馈后反而更易改对，但一周后可能回弹，必须间隔复测（MI · 2026-12-26 实拉，4 独立域一手，含 1 会议海报；全文 `references/r1627C_超校正效应.md`）
++- 独点1：Butterfield & Metcalfe (2001) 命名 hypercorrection effect：初始高置信错误在收到正确答案反馈后比低置信错误更易在再测中改对；2006 复现 gamma=+.13, t(35)=2.5, p<.05；机制=元认知失配/惊讶提高对纠正反馈的注意（双任务音调探测在高置信错误反馈时选择受损；fMRI 2012 右 TPJ/dlPFC 激活）。
++- 独点2：边界（Butler, Fazio & Marsh 2011，N=50，6 分钟 vs 1 周）：超校正两时点都在（gamma .28 vs .19），但总纠错率 .86→.56（t(48)=9.13, d=1.58）；一周后正确反馈被遗忘时，初始置信越高越易复现原错（gamma=.15, t(24)=2.53, d=.51）→ 单次反馈≠长期改正，高置信错误「易改也易回弹」。
++- 独点3：落地=高置信错误纠正状态机：给明确正确答案反馈→标「已纠偏待复测」→约 1 周无提示复测→通过才转「已稳定」，未通过再反馈；不要因用户自信而回避纠正，也不要一次反馈就写成永久事实。Hays et al. 2019 会议海报（非同行评审，N=780,052/52.7M + 101,759/5.0M）称效应可持续数月；提升层=工作流+可复用 Skill；触发词=hypercorrection、超校正、高置信错误、自信答错、纠错后复测、一次反馈够不够。
++- 来源标注（2026-12-26）：https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf ；https://bpb-us-e2.wpmucdn.com/sites.wustl.edu/dist/8/805/files/2026/06/Butler-et-al.-2011-The-hypercorrection-effect-persists-over-a-week-but-high-confidence-errors-return.pdf ；https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Metcalfe_et_al._2012.pdf ；http://hayslab.com/publications/hays.glick.smith.2019.psychonomics.pdf ｜ 判重五重锁全库 `hypercorrection`/`超校正` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+diff --git a/meta/mi-memory/references/knowledge-base.md b/meta/mi-memory/references/knowledge-base.md
+index da12f14..5ea34b5 100644
+--- a/meta/mi-memory/references/knowledge-base.md
++++ b/meta/mi-memory/references/knowledge-base.md
+@@ -17,7 +17,7 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ | 7 | `kb/007.md` | 31 | 58,140 | r1292B-1 · 记忆写入的三道闸：模型只出“操作决策”、报告不进索引、回忆先摘掉再学（ | r1287A-3（下沉自 SKILL.md，2026-12-19 r1445C，原因：正文达 |
+ | 8 | `kb/008.md` | 37 | 59,835 | r1454A-2 · 记忆不是"固定检索流程"而是"自适应觅食"：搜索深度随问题复杂度变，并 | r1493C-2 · 记忆的瓶颈在写入不在检索：叙事与原子两种表示并存，改值用"追加+标记被 |
+ | 9 | `kb/009.md` | 33 | 58,587 | r1487B-3 · 多 agent 共享记忆别急着"合成一个赢家"：把分歧原样递上去更好 | r1599B-5 · 慢速记忆保存不得吞掉回复：保存与回复解耦，完成或超时后回复照常继续（来 |
+-| 10 | `kb/010.md` | 3 | 5,498 | r1619C · 既视感 Déjà vu：熟悉感与语境回忆解离的元记忆冲突，「不当感 | r1624C · 协作抑制 Collaborative Inhibition：协作回 |
++| 10 | `kb/010.md` | 5 | 8,993 | r1619C · 既视感 Déjà vu：熟悉感与语境回忆解离的元记忆冲突，「不当感 | r1627C · 超校正效应 Hypercorrection：高置信错误收到明确反馈后反而更 |
+ 
+ ## r1622C · 谷歌效应 Google effect：记住的是「去哪取」而非「是什么」（正文见 `kb/010.md`；零丢失，保留路由不掉链）
+ 
+@@ -25,3 +25,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ 
+ ## r1624C · 协作抑制 Collaborative Inhibition：协作回忆高于任何个人却低于同等人数的名义组并集（正文见 `kb/010.md`；零丢失，保留路由不掉链）
+ 
++## r1627C · 超校正效应 Hypercorrection：高置信错误收到明确反馈后反而更易改对（正文见 `kb/010.md`；零丢失，保留路由不掉链）
++
+diff --git "a/meta/mi-memory/references/r1627C_\350\266\205\346\240\241\346\255\243\346\225\210\345\272\224.md" "b/meta/mi-memory/references/r1627C_\350\266\205\346\240\241\346\255\243\346\225\210\345\272\224.md"
+new file mode 100644
+index 0000000..ea5ff2f
+--- /dev/null
++++ "b/meta/mi-memory/references/r1627C_\350\266\205\346\240\241\346\255\243\346\225\210\345\272\224.md"
+@@ -0,0 +1,61 @@
++# r1627C · 超校正效应 Hypercorrection（MI · 2026-12-26 实拉）
++
++- 模块：MI（长期记忆治理）｜落点：`meta/mi-memory` 1.13.0→1.14.0｜轮次：r1627C
++- 主题：Hypercorrection effect（高置信错误超校正）——对高置信度的错误，给出明确的正确答案反馈后，反而比低置信错误更容易在再测时改对；但一周后可能回弹，必须间隔复测+再次反馈。
++- 判重五重锁：全库 `hypercorrection` 0 · `超校正` 0 · `超校正效应` 0；与 §r775A 错误记忆与来源监控（高置信错误条目如何自发长出）互补——那条管「错误如何形成/监控」，本条管「已有高置信错误如何被反馈纠正、何时回弹」。四态=增（加厚现有），0 新建；豆包自留地 0 落地。
++
++## 一、一手来源实拉（2026-12-26，逐站记录）
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| Butterfield & Metcalfe 2006（Columbia PDF） | https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf | 200 | 327,069 | 83910D1D0981 |
++| Butler, Fazio & Marsh 2011（WUSTL PDF） | https://bpb-us-e2.wpmucdn.com/sites.wustl.edu/dist/8/805/files/2026/06/Butler-et-al.-2011-The-hypercorrection-effect-persists-over-a-week-but-high-confidence-errors-return.pdf | 200 | 148,739 | 9461294C7E31 |
++| Metcalfe, Butterfield, Habeck & Stern 2012（Columbia PDF） | https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Metcalfe_et_al._2012.pdf | 200 | 523,218 | 2D4922A2902A |
++| Metcalfe & Finn 2011 儿童实验（Columbia PDF） | http://www.columbia.edu/cu/psychology/metcalfe/PDFs/Metcalfe_Finn_2011.pdf | 200 | 299,373 | 4FF734E1A824 |
++| Hays, Glick & Smith 2019 会议海报（非同行评审） | http://hayslab.com/publications/hays.glick.smith.2019.psychonomics.pdf | 200 | 415,276 | 18F82CF02506 |
++| Duke Today 2012 新闻稿（二手） | https://today.duke.edu/2012/02/hypercorrection | 200 | 56,498 | 9976A11532B5 |
++
++- 失败/降级（诚实记，未引为唯一依据）：PMC3079415 / PMC3970786 返回 200、20,557 B 但为 Google reCAPTCHA 挑战页，不可读；PubMed 203（5,590 B）；Europe PMC 403（5,254 B）。已用 Columbia/WUSTL 原文 PDF 替代。
++- 论文元数据：Butterfield & Metcalfe (2006) *Metacognition and Learning* 1:69–84, DOI 10.1007/s11409-006-6894-z；Butler, Fazio & Marsh (2011) *Psychon Bull Rev* 18:1238–1244, DOI 10.3758/s13423-011-0173-y；Metcalfe et al. (2012) *J Cogn Neurosci* 24(7):1571–1583；Metcalfe & Finn (2011) *Learning and Instruction*（儿童样本）。
++
++## 二、核心原文事实
++
++- 起源与定义：Butterfield & Metcalfe (2001) 首次报告——对一般知识题答错后，初始置信度越高的错误，在收到正确答案反馈后的再测中反而越容易被纠正，称为 hypercorrection effect / high confidence error hypercorrection effect。2006 摘要：多数记忆模型预测「高置信错误应更难覆盖」，实际却是「high-confidence responses … easily correct erroneous responses … so long as the correct answer is given as feedback」。
++- 关键数据（2006）：原始错误置信度与再测正确率的平均 gamma = +.13，t(35)=2.5，p<.05；两个实验用双任务音调探测显示，反馈高置信错误时对音调的检测选择性受损，且音调检测表现与最终成绩负相关——支持「惊讶/元认知失配把注意更多分配给纠正反馈」的注意编码解释。
++- 机制补充（2012）：fMRI 显示仅高置信错误条件在右 TPJ 与右背外侧前额叶（dlPFC）激活，提示同时表征「错误信念 vs 正确答案」并抑制已生成错误；低置信正确条件也出现元认知失配激活。
++- 边界/回弹（Butler 2011，N=50，6 分钟 vs 1 周）：两时点都出现超校正效应（gamma 6-min = .28，t(24)=4.22；1-week = .19，t(24)=3.95，均显著；两时点差异不显著 p=.27），但总纠错率从 86% 降到 56%（t(48)=9.13，d=1.58）；一周后未纠正的错误中，初始置信度越高越容易复现原错误（gamma=.15，t(24)=2.53，d=.51）。结论：一周后超校正仍在，但「正确反馈忘了 → 高置信错误更容易回来」。
++- 真实学习补充（Hays et al. 2019 会议海报，非同行评审）：分析 N=780,052 learners / 52,686,375 responses 与 N=101,759 learners / 5,021,812 responses，称超校正持续数月、相对幅度随时间增大、在真实学习情境常见。
++
++## 三、三条独有要点（对应 SKILL 独点1–3）
++
++1. **高置信错误不是「更难改」而是「反馈后更易改」**：初始错误置信度与再测正确率正相关（2006 gamma +.13，p<.05）；机制是元认知失配/惊讶提高对纠正反馈的注意与编码（双任务音调探测 + fMRI 右 TPJ/dlPFC）。因此遇到用户或记忆中的高置信错误，不应因对方自信而回避纠正，反而应给明确、具体的正确答案反馈。
++2. **一次反馈≠长期改正，存在一周回弹边界**：Butler 2011 两时点超校正效应都在（gamma .28 vs .19），但总纠错率 .86→.56；一周后正确反馈被遗忘时，高置信错误更易复现（gamma=.15）。⇒ 高置信错误属于「易改也易回弹」；纠错后必须间隔复测（约 1 周），错了要再次反馈，不能一次反馈就把记忆标成永久正确。
++3. **落地为记忆治理状态机**：识别到高置信错误 → 给明确正确答案反馈 → 记忆条目状态标「已纠偏待复测」→ 1 周左右无提示复测 → 通过才转「已稳定」；未通过则再反馈并重复。Hays 2019 会议海报（非同行评审）提示效应可能持续数月，故复测应至少覆盖一周，不应只看当场纠正率。提升层=工作流（高置信错误纠正与复测 SOP）+ 可复用 Skill（纠错验收清单）。
++
++## 四、AFSS v1.0 四字段
++
++- **一手来源 URL**：https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf ；https://bpb-us-e2.wpmucdn.com/sites.wustl.edu/dist/8/805/files/2026/06/Butler-et-al.-2011-The-hypercorrection-effect-persists-over-a-week-but-high-confidence-errors-return.pdf ；https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Metcalfe_et_al._2012.pdf ；http://hayslab.com/publications/hays.glick.smith.2019.psychonomics.pdf
++- **可用判据**：① 初始错误是否由本人高置信给出（有 confidence rating/明确“确定”表述）；② 是否给了明确正确答案反馈，而非只说“错了”；③ 是否安排延迟复测（至少 1 周）并区分「改对」与「复现原错」；④ 单次反馈后即写入永久正确 = 不合规。
++- **提升层**：工作流（记忆纠错 SOP：反馈→待复测→延迟复测→再反馈）；可复用 Skill（高置信错误纠正验收清单）；工具（置信度标记 + 复测提醒字段）。
++- **触发词**：hypercorrection、超校正、超校正效应、高置信错误、自信答错、很确定的错误、纠错后复测、一次反馈够不够、错误回弹。
++
++## 五、与既有条目分工
++
++- 与 §r775A 错误记忆与来源监控：那条讲高置信错误条目如何从语义要点冒出、如何监控来源；本条讲已出现的高置信错误如何被反馈纠正、何时回弹。
++- 与 §r1595C 语义启动等记忆效应条目：本条不是提取启动效应，而是「纠错反馈 + 置信度 + 延迟复测」的治理规则。
++- 与 §r1624C 协作抑制：协作抑制讲多人回忆产出损失；本条讲个体/记忆条目的纠错稳定性。
++
++## 六、判非与 GitHub 同类（2026-12-26）
++
++- 全库 grep：`hypercorrection` 0、`超校正` 0、`超校正效应` 0（`高置信错误` 作普通短语旧有零散提及，未成专节，不能作为双键）。
++- GitHub API 匿名搜：`hypercorrection memory` total 0；`hypercorrection effect` total 1（`KanakaDevTeam/Kanaka` 1★，日语学习游戏，无关噪声）；自用仓 0 专节。无外部同类仓库。
++- 四态=增（加厚现有）、0 新建。
++
++## 七、验收口径
++
++纠错完成后必须记录：原错误是否高置信、反馈内容、复测时点（建议 ≥1 周）、复测结果（正确/原错复现/新错）；仅凭当场说「记住了」或当场改对不算稳定纠正。若复测错误，保持「待复测」状态并再次给反馈，禁止把条目标成永久事实。
++
++## 八、来源
++
++- 2026-12-26 实拉：Butterfield & Metcalfe 2006（Columbia PDF）；Butler, Fazio & Marsh 2011（WUSTL PDF）；Metcalfe et al. 2012（Columbia PDF）；Metcalfe & Finn 2011 儿童实验（Columbia PDF）；Hays, Glick & Smith 2019 Psychonomic Society 海报（非同行评审）；Duke Today 2012 新闻稿（二手）。
++- 引用：Butterfield & Metcalfe (2001) 原始发现经 2006 论文与 2011 论文转引；本档未直接抓取 2001 原文全文。
+\ No newline at end of file
+diff --git a/meta/ri-retrospective/SKILL.md b/meta/ri-retrospective/SKILL.md
+index 28e8a3f..c75988e 100644
+--- a/meta/ri-retrospective/SKILL.md
++++ b/meta/ri-retrospective/SKILL.md
+@@ -3,7 +3,7 @@ name: ri-retrospective
+ description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
+ module: RI
+ modules: RI,EI
+-version: 2.65.0
++version: 2.66.0
+ ---
+ 
+ # RI · 经验复盘与持续改进（Reflection Intelligence）
+@@ -478,11 +478,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ 
+ <!-- 2026-12-26 r1623B 下沉：## r1619B · 团队反思 Team Reflexivity：公开检视目标/策略/程序并调适，效果受心理安全与异议强度边界约束 原文零删减已在 references/knowledge-base.md；本行仅留路由 -->
+ 
+-## r1622B · Why-Because Analysis (WBA)：反事实必要性 + 因果充分性逐边校验，WBG 不是线性根因链（RI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1622B_为什么因为分析WBA.md`）
+-- 独点1：Ladkin / Bielefeld RVS 把隐藏的因果推理显式化：反事实检验 CT（"If the cause had not been, could the effect have happened?"，溯源 David Lewis 1973 / Hume 1770s）判单个因是否必要，因果充分检验 CST（"Will an effect always happen if all attributed causes happen?"）判因集是否充分；「无多余（CT）+ 无遗漏（CST）」缺一不可。输出 Why-Because Graph（有向无环图，典型 60–90 节点）而非单条根因链
+-- 独点2：形式可验是 WBA 独有能力——基于 EL 多模态逻辑（融合 Lamport TLA 与 Lewis 因果逻辑）检查 WBG 的一致性与解释完备性，官网称其为唯一具此检查的事故分析法；流程「事实陈述 → 单一肇因表列 LoF（每项附出处）→ 因果子集充要验证 CCT → 逐层迭代至根因」
+-- 独点3：适用与分工：Deutsche Bahn 铁路基准从 47 法中评出 WBA 为最适配四法之一，实测可消除「谁之过」争论但不替代领域经验；台湾海事研究把 WBA 与贝叶斯网络串接做肇因关键性排序。与 §r795E AcciMap（六层系统映射）、§r734B CAST（约束为何没执行）、§r905B ECFC（时序事件图）正交——本条对每条因果边做反事实充要检验
+-- 来源标注（2026-12-26）：https://rvs-bi.de/research/WBA/；http://www.rvs.uni-bielefeld.de/research/WBA/WBA-shortHistory.pdf；https://international-railway-safety-council.com/wp-content/uploads/2017/09/haage-analysis-of-railway-accidents-using-the-why-because-analysis.pdf；https://www.maritime.org.tw/upload/202104/海難事故肇因關鍵性分析技術之研究260101.pdf；http://en.wikipadia.org/wiki/Why-because_analysis ｜ 判重五重锁全库 `\bWBA\b`/`Why-Because`/`为什么因为分析` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1627B 下沉：## r1622B · Why-Because Analysis (WBA)：反事实必要性 + 因果充分性逐边校验，WBG 不是线性根因链 原文零删减已在 references/knowledge-base.md 同名节（kb/002.md）；本行仅留路由 -->
+ 
+ ## r1623B · 机组资源管理 CRM：事故复盘催生的非技术技能训练——六代演进、三组件与「关键阶段禁非必要对话」（RI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1623B_CRM六代与sterile-cockpit.md`）
+ - 独点1：起源与六代：1979-06 NASA「Resource Management on the Flight Deck」研讨会（由 1978-12 United 173 事故推动）→ 1981 United 首个专项课 CLR → ①个人风格 ②改名 Crew RM + LOFT 模拟 ③扩至乘务/机务/签派 ④1990 FAA 定为全美航司规章要求 + AQP ⑤错误管理三线防御（避免→预警探测→缓解）+ 1997 ASAP ⑥威胁与错误管理 TEM（含运行环境外部威胁）
+@@ -495,3 +491,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ - 独点2：七学习行动=质疑→分析（历史发生学追溯起源+现实经验分析当下张力，问「为什么」）→建模→检验→实施→反思→巩固/推广；有序理想型非流程卡点，实践来回跳转、完整周期不常见（实证中「反思」出现最多）
+ - 独点3：变革实验室=形成性介入：15–20 名实践者每周 2h、约 6–12 次工作坊+数月后跟进；双重刺激（镜像材料=第一刺激，理论模型/图表=第二刺激）让实践者自建模，研究者不作答案供给者；有效证据是干预后新实践稳定并持续演进（非报告写完），结果可为 expansive / 潜在 / 非 expansive。与 §r1489E 双环、§r1568A 行动研究、§r1619B 团队反思分工
+ - 来源标注（2026-12-26）：https://lchc.ucsd.edu/mca/Mail/xmcamail.2010_09.dir/pdfWZHulQZqPm.pdf；https://www.redalyc.org/pdf/7617/761779975030.pdf；https://epc.swu.edu.cn/info/1193/4504.htm；https://www.informahealthcare.com/doi/full/10.1080/10508406.2026.2717546；https://www.edgepedia.org/expansive-learning；https://journals.sagepub.com/doi/10.1177/20965311221109278 ｜ 判重五重锁全库 `活动理论`/`Activity Theory`/`扩展性学习`/`Expansive Learning` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1627B · RCA² 根因分析与行动：复盘验收看行动强度，不看报告篇幅——72h 启动 / 4–6 人 / 30–45 天 / 至少 1 条强或中行动（RI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1627B_RCA2行动层级.md`）
++- 独点1：NPSF《RCA²》（Version 2, Jan 2016）把 Root Cause Analysis 改名为 Root Cause Analyses and Actions：若行动未实施并测量有效性，整次 RCA2 就是浪费；用「潜在伤害 × 概率」的正式风险排序而非只按已发生伤害；不追责个人（Human error 不是可接受根因）。
++- 独点2：流程硬门槛：事件后 72h 内风险打分、需做则尽快启动并建议 30–45 天完成；团队 4–6 人，含流程专家+不熟悉该流程者+考虑患者代表，当事员工/患者不入团只访谈；领导参与并至少年度评审；每条行动单人责任人（非委员会）+截止日+过程/结果测量。
++- 独点3：Action Hierarchy（VA NCPS 2001，基于 NIOSH Hierarchy of Controls）：强=物理/建筑改造、工程强制功能、简化、标准化、领导参与；中=冗余、增员减负、软件增强、降干扰、模拟复训、清单/认知辅助、防混淆、标准沟通、强化文档；弱=双人复核、警告、新流程/政策、培训。至少每 review 1 条强或中（IHI 工具：每条因果 1 条强/中）；弱项只可临时，培训/政策单独用不足；提升层=工作流+可复用 Skill+工具；触发词=RCA²、RCA2、根因分析、事故复盘、action hierarchy、行动层级、整改建议太弱、培训算不算整改。
++- 来源标注（2026-12-26）：https://dev.ihi.org/sites/default/files/RCA2_ImprovingRootCauseAnalysesandActionstoPreventHarm.pdf ；https://dev.ihi.org/sites/default/files/SafetyToolkit_ActionHierarchy.pdf ；https://dev.ihi.org/sites/default/files/2023-10/IHI_RCA2_FAQs.pdf ；https://psnet.ahrq.gov/primer/root-cause-analysis ；https://pmc.ncbi.nlm.nih.gov/articles/PMC8213862/ ；https://www.qihjournal.org/upload/pdf/QIH-23-1-25.pdf ｜ 判重五重锁全库 `RCA²`/`RCA2`/`根因分析平方`/`行动层级` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+diff --git a/meta/ri-retrospective/references/kb/002.md b/meta/ri-retrospective/references/kb/002.md
+index 9cec743..22adfc9 100644
+--- a/meta/ri-retrospective/references/kb/002.md
++++ b/meta/ri-retrospective/references/kb/002.md
+@@ -186,3 +186,8 @@
+ - 独点3：变革实验室=形成性介入：15–20 名实践者每周 2h、约 6–12 次工作坊+数月后跟进；双重刺激（镜像材料=第一刺激，理论模型/图表=第二刺激）让实践者自建模，研究者不作答案供给者；有效证据是干预后新实践稳定并持续演进（非报告写完），结果可为 expansive / 潜在 / 非 expansive。与 §r1489E 双环、§r1568A 行动研究、§r1619B 团队反思分工
+ - 来源标注（2026-12-26）：https://lchc.ucsd.edu/mca/Mail/xmcamail.2010_09.dir/pdfWZHulQZqPm.pdf；https://www.redalyc.org/pdf/7617/761779975030.pdf；https://epc.swu.edu.cn/info/1193/4504.htm；https://www.informahealthcare.com/doi/full/10.1080/10508406.2026.2717546；https://www.edgepedia.org/expansive-learning；https://journals.sagepub.com/doi/10.1177/20965311221109278 ｜ 判重五重锁全库 `活动理论`/`Activity Theory`/`扩展性学习`/`Expansive Learning` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
++## r1627B · RCA² 根因分析与行动：复盘验收看行动强度，不看报告篇幅——72h 启动 / 4–6 人 / 30–45 天 / 至少 1 条强或中行动（RI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1627B_RCA2行动层级.md`）
++- 独点1：NPSF《RCA²》（Version 2, Jan 2016）把 Root Cause Analysis 改名为 Root Cause Analyses and Actions：若行动未实施并测量有效性，整次 RCA2 就是浪费；用「潜在伤害 × 概率」的正式风险排序而非只按已发生伤害；不追责个人（Human error 不是可接受根因）。
++- 独点2：流程硬门槛：事件后 72h 内风险打分、需做则尽快启动并建议 30–45 天完成；团队 4–6 人，含流程专家+不熟悉该流程者+考虑患者代表，当事员工/患者不入团只访谈；领导参与并至少年度评审；每条行动单人责任人（非委员会）+截止日+过程/结果测量。
++- 独点3：Action Hierarchy（VA NCPS 2001，基于 NIOSH Hierarchy of Controls）：强=物理/建筑改造、工程强制功能、简化、标准化、领导参与；中=冗余、增员减负、软件增强、降干扰、模拟复训、清单/认知辅助、防混淆、标准沟通、强化文档；弱=双人复核、警告、新流程/政策、培训。至少每 review 1 条强或中（IHI 工具：每条因果 1 条强/中）；弱项只可临时，培训/政策单独用不足；提升层=工作流+可复用 Skill+工具；触发词=RCA²、RCA2、根因分析、事故复盘、action hierarchy、行动层级、整改建议太弱、培训算不算整改。
++- 来源标注（2026-12-26）：https://dev.ihi.org/sites/default/files/RCA2_ImprovingRootCauseAnalysesandActionstoPreventHarm.pdf ；https://dev.ihi.org/sites/default/files/SafetyToolkit_ActionHierarchy.pdf ；https://dev.ihi.org/sites/default/files/2023-10/IHI_RCA2_FAQs.pdf ；https://psnet.ahrq.gov/primer/root-cause-analysis ；https://pmc.ncbi.nlm.nih.gov/articles/PMC8213862/ ；https://www.qihjournal.org/upload/pdf/QIH-23-1-25.pdf ｜ 判重五重锁全库 `RCA²`/`RCA2`/`根因分析平方`/`行动层级` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
+diff --git a/meta/ri-retrospective/references/knowledge-base.md b/meta/ri-retrospective/references/knowledge-base.md
+index 4647ecd..4677b5b 100644
+--- a/meta/ri-retrospective/references/knowledge-base.md
++++ b/meta/ri-retrospective/references/knowledge-base.md
+@@ -6,7 +6,7 @@
+ | 片 | 文件 | 节数 | 字节 | 首节 | 末节 |
+ |---:|---|---:|---:|---|---|
+ | 1 | `kb/001.md` | 18 | 59,674 | r891B · 群体思维 groupthink：复盘要问「异议为何没上台面」，不是只问「谁做 | r907B · 因果回路图与系统基模（全文下沉 `references/r1220B_dow |
+-| 2 | `kb/002.md` | 25 | 51,668 | r1293B-3 · 复盘的改进对象是"agent 的环境"：已有检查没接线也算发现 | r1624B · 扩展性学习 Expansive Learning：分析单元是活动系 |
++| 2 | `kb/002.md` | 27 | 55,800 | r1293B-3 · 复盘的改进对象是"agent 的环境"：已有检查没接线也算发现 | r1627B · RCA² 根因分析与行动：复盘验收看行动强度，不看报告 |
+ 
+ ## r1622B · Why-Because Analysis (WBA)：反事实必要性 + 因果充分性逐边校验（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+ 
+@@ -14,3 +14,5 @@
+ 
+ ## r1624B · 扩展性学习 Expansive Learning：分析单元是活动系统不是个人错误，动力源是结构性矛盾而非疏忽（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+ 
++## r1627B · RCA² 根因分析与行动：复盘验收看行动强度，不看报告篇幅（正文见 `kb/002.md`；零丢失，保留路由不掉链）
++
+diff --git "a/meta/ri-retrospective/references/r1627B_RCA2\350\241\214\345\212\250\345\261\202\347\272\247.md" "b/meta/ri-retrospective/references/r1627B_RCA2\350\241\214\345\212\250\345\261\202\347\272\247.md"
+new file mode 100644
+index 0000000..4a895f9
+--- /dev/null
++++ "b/meta/ri-retrospective/references/r1627B_RCA2\350\241\214\345\212\250\345\261\202\347\272\247.md"
+@@ -0,0 +1,63 @@
++# r1627B · RCA² 根因分析与行动（RI · 2026-12-26 实拉）
++
++- 模块：RI（经验复盘与持续改进）｜落点：`meta/ri-retrospective` 2.65.0→2.66.0｜轮次：r1627B
++- 主题：NPSF「RCA²: Improving Root Cause Analyses and Actions to Prevent Harm」——把 RCA 从「写报告」改成「行动闭环」：风险排序、72 小时启动、4–6 人独立团队、30–45 天完成、Action Hierarchy 强/中/弱行动、责任人+截止日+效果测量。
++- 判重五重锁：全库 `RCA²` 0 · `RCA2` 0 · `RCA Squared` 0 · `根因分析平方` 0 · `行动层级` 0 · `action hierarchy` 0；与既有 AcciMap/CAST/FRAM/HFACS/CDM 等因果分析法异命题（那些是「怎么找原因」，本条是「RCA 流程治理 + 行动强度验收」）。四态=增（加厚现有），0 新建；豆包自留地 0 落地。
++
++## 一、一手来源实拉（2026-12-26，逐站记录）
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| NPSF《RCA²》报告 PDF（IHI 托管，v2 Jan 2016） | https://dev.ihi.org/sites/default/files/RCA2_ImprovingRootCauseAnalysesandActionstoPreventHarm.pdf | 200 | 707,506 | 05C0C45AE736 |
++| IHI Action Hierarchy Toolkit PDF | https://dev.ihi.org/sites/default/files/SafetyToolkit_ActionHierarchy.pdf | 200 | 823,954 | 63FAB2518339 |
++| IHI RCA2 FAQs PDF | https://dev.ihi.org/sites/default/files/2023-10/IHI_RCA2_FAQs.pdf | 200 | 279,275 | F33892FAD810 |
++| IHI RCA2 工具页 | https://dev.ihi.org/resources/tools/rca2-improving-root-cause-analyses-and-actions-prevent-harm | 200 | 118,498 | 0C9686EAFF5F |
++| AHRQ PSNet · Root Cause Analysis | https://psnet.ahrq.gov/primer/root-cause-analysis | 200 | 154,389 | 2DB1B99B8BAC |
++| PMC · Wiegmann, Wood & Solomon 2020 | https://pmc.ncbi.nlm.nih.gov/articles/PMC8213862/ | 200 | 206,635 | 77946A94042F |
++| QIH（韩国质量改进期刊）RCA 指南 PDF | https://www.qihjournal.org/upload/pdf/QIH-23-1-25.pdf | 200 | 768,053 | 54EB6D8E29CF |
++
++- 失败/降级（诚实记，未引为唯一依据）：UNC 镜像 PDF 503（98 B，9D435E55B549）；ASHP 镜像 503（91 B，24B9A495B95C）；NPSF 原链接 403（111 B，0DDE8FD9111D）；Wiley 教程页 403（5,387 B，D04FFDC78F50）。IHI 托管 PDF 为同版全文，可用。
++- 文内版本页：*RCA2: Improving Root Cause Analyses and Actions to Prevent Harm*, Version 2, January 2016, National Patient Safety Foundation；© 2015；First online publication June 2015；Second online publication Version 2 January 2016。
++
++## 二、核心原文事实
++
++- **改名=改变目标**：「Prevention requires actions to be taken, and so we have renamed the process Root Cause Analysis and Action, RCA2 (RCA “squared”) to emphasize this point.」执行摘录还写明：若 RCA2 的行动未实施并测量其有效性，整次 RCA2 就是浪费时间和资源。
++- **风险优先**：用「潜在伤害 × 发生概率」的正式、透明、显式风险排序（而不是只按已发生伤害排）；不得用于追责个人，「Human error is not an acceptable root cause」；当事员工/患者可被访谈但不入评审团队，以免自审查。
++- **时间与团队硬指标**：事件发生后 72 小时内用机构批准的风险排序工具打分；需做 RCA2 时尽快启动；建议 30–45 天内完成；团队 4–6 人；含流程专家 + 对事件流程不熟悉者 + 考虑患者代表；不得包含事件当事员工；每次会议约 1.5–2 小时；正常工时内给团队时间。
++- **领导与测量**：领导（CEO/董事会）参与并至少每年评审 RCA2 流程；每条行动指定一名有权限的个人责任人（不是委员会）+ 截止日期 + 效果测量（process/outcome measures）；领导可评估 review 质量。
++- **Action Hierarchy（VA NCPS 2001；基于 NIOSH Hierarchy of Controls）**：强（less reliance on humans）= 建筑/物理设施改造、带可用性测试的新设备、工程控制/强制功能、简化流程、设备/流程标准化、领导层可感知参与；中 = 冗余、增加 staffing/减轻 workload、软件增强、减少干扰、模拟+定期复训教育、清单/认知辅助、消除 look-alike/sound-alike、标准化沟通工具、强化文档/沟通；弱 = 双人复核、警告、新流程/备忘录/政策、培训。至少每个 RCA2 review 1 条强或中行动（IHI 工具步骤 4：每条已识别因果至少 1 条强/中行动）；弱行动如培训/政策可作临时措施，但单独用不足。
++- **独立验证**：AHRQ PSNet 确认 NPSF 提出 RCA2 改名并强调 robust corrective actions；其引 2017 commentary 指 RCA 八项常见失效原因包括 overreliance on weak solutions（培训/重申既有政策）；Wiegmann et al. 2020 指出 RCA2 的进步在流程（独立团队、人因知识、访谈、因果陈述、行动、领导参与），但工具仍以传统 RCA 为主，未完全提供系统化人因分析工具；QIH 2017 综述亦转述 NPSF 72 小时内启动与 RCA2 process。
++
++## 三、三条独有要点（对应 SKILL 独点1–3）
++
++1. **RCA² 的 KPI 不是报告完成，而是行动闭环**：改名的核心在「Actions」，未实施+未测量=整次 RCA 无效；用风险（潜在伤害×概率）排序，不做追责审计，human error 不是根因。
++2. **流程硬门槛可直接写进复盘验收**：72h 内风险打分、4–6 人独立团队（当事员工不入团只访谈）、30–45 天完成、领导参与、每行动单人责任+截止日+效果测量。
++3. **Action Hierarchy 把建议分强弱**：强=物理/工程/标准/简化，中=冗余/软件/清单/模拟复训/标准沟通，弱=双人复核/警告/政策/培训；至少 1 条强或中/每 review（工具箱：每条因果关系）；弱项只能作临时补充，不能单独作为整改完成。提升层=工作流（RCA² 复盘验收清单）+ 可复用 Skill（事故复盘评审表）+ 工具（Action Hierarchy 模板）。
++
++## 四、AFSS v1.0 四字段
++
++- **一手来源 URL**：https://dev.ihi.org/sites/default/files/RCA2_ImprovingRootCauseAnalysesandActionstoPreventHarm.pdf ；https://dev.ihi.org/sites/default/files/SafetyToolkit_ActionHierarchy.pdf ；https://dev.ihi.org/sites/default/files/2023-10/IHI_RCA2_FAQs.pdf ；https://psnet.ahrq.gov/primer/root-cause-analysis ；https://pmc.ncbi.nlm.nih.gov/articles/PMC8213862/
++- **可用判据**：复盘验收问六项——① 是否 72h 内风险排序；② 团队是否 4–6 人且无当事成员；③ 是否 30–45 天内完成；④ 至少 1 条强/中行动（按 Action Hierarchy 分类，不能全是培训/发通知）；⑤ 每条行动是否单人责任+截止日+效果测量；⑥ 是否向领导与当事员工/患者反馈。
++- **提升层**：工作流（事故复盘/根因分析验收）；可复用 Skill（RCA² 评审表 + Action Hierarchy 分类）；工具（Action Hierarchy 模板）。
++- **触发词**：RCA²、RCA2、根因分析、根因分析与行动、事故复盘、整改建议太弱、action hierarchy、行动层级、强制功能、弱行动、培训算不算整改。
++
++## 五、与既有条目分工
++
++- 既有 AcciMap（六层因果映射）、CAST（约束控制）、STPA（交互危害）、FRAM（功能共振）、HFACS（差错分类）、CDM（关键决策法）、Bowtie（屏障图）回答「怎么找原因/建模」；本条回答「已有 RCA/复盘怎么验收、行动够不够强、谁负责、如何测」。
++- 与 §r1489E 双环学习：双环解决「改目标/假设」；RCA² 管「行动层级 + 流程时限 + 责任测量」。
++- 与 §r1485B 未遂事件：未遂事件关注报告系统；RCA² 可作为已立案事件的正式审查流程。
++
++## 六、判非与 GitHub 同类（2026-12-26）
++
++- 全库 grep：`RCA²` 0、`RCA2` 0、`RCA Squared` 0、`根因分析平方` 0、`行动层级` 0、`action hierarchy` 0。
++- GitHub API 匿名搜：`RCA2 root cause analysis` total 0；`action hierarchy patient safety` total 0；自用仓 0 专节。无外部同类仓库。
++- 四态=增（加厚现有）、0 新建。
++
++## 七、验收口径
++
++复盘报告/整改台账验收：必须写出 Action Hierarchy 逐条等级（强/中/弱）+ 至少 1 条强或中行动 + 行动责任人（个人）+ 截止日 + 过程/结果指标；若全部是「培训/发通知/双人复核/加警告」则判整改不合格（除非明确标注为临时弱行动并列出强/中行动接续计划）。只写「加强意识/完善流程」= 未完成。
++
++## 八、来源
++
++- 2026-12-26 实拉：IHI 托管 NPSF RCA² v2 PDF；IHI Action Hierarchy Toolkit PDF；IHI RCA2 FAQs PDF；IHI 工具页；AHRQ PSNet Root Cause Analysis（last reviewed 2024）；PMC Wiegmann, Wood & Solomon 2020（J Healthc Risk Manag 41(1):31–46，doi 10.1002/jhrm.21454）；QIH 2017;23(1):25–? 韩国 RCA 指南 PDF。
++- 引用口径：NPSF 2015/2016 RCA² report；Action Hierarchy 源自 VA National Center for Patient Safety 2001，并基于 NIOSH Hierarchy of Controls。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 8f315e2..6e35400 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -44,7 +44,7 @@
+ 
+ ### VI 验证｜事实/正确性/完成度（10 个主模块技能）
+ 
+-- `engineering/vi-fact-verification` · 1.83.0 · 标签 VI,EI
++- `engineering/vi-fact-verification` · 1.84.0 · 标签 VI,EI
+ - `engineering/wb-agent-evaluation` · 1.287.11 · 标签 VI
+ - `engineering/wb-artifact-verification` · 2.607.4 · 标签 VI
+ - `engineering/wb-code-review` · 1.17.8 · 标签 VI,EI
+@@ -58,13 +58,13 @@
+ ### RI 复盘｜经验/根因/改进（3 个主模块技能）
+ 
+ - `engineering/wb-debug-loop` · 1.471.16 · 标签 RI,TI
+-- `meta/ri-retrospective` · 2.65.0 · 标签 RI,EI
++- `meta/ri-retrospective` · 2.66.0 · 标签 RI,EI
+ - `research/citation-fabrication-guard` · 1.1.2 · 标签 RI,KI
+ 
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+ 
+ - `meta/knowledge-governance` · 1.22.13 · 标签 MI,KI
+-- `meta/mi-memory` · 1.13.0 · 标签 MI,AI
++- `meta/mi-memory` · 1.14.0 · 标签 MI,AI
+ - `meta/personal-ai-os` · 3.5.2 · 标签 MI,AI
+ 
+ ### KI 知识｜知识组织/检索/写作产出（31 个主模块技能）
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index 0e77192..08559e2 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -291,3 +291,6 @@
+ - ｜2026-12-26｜meta/mi-memory v1.12.0（r1624C）｜机制多因：提取策略破坏（ARC 降；非重叠分工或强制按类别组织即消失）+协作编码缺陷+生产阻塞/有限搜索/提取抑制；上下文可得（短延/记住指令）出现，不可得（长延/遗忘指令）消失且事后个人获益更大；低 WMC 受损大、高 WMC 获益；事前 EOL/JOL 监控可消除；熟悉关系削弱、故事材料加重｜证据：PubMed 28770540、36006719、PMC11428894 等逐字；落 §r1624C 独点2
+ - ｜2026-12-26｜meta/mi-memory v1.12.0（r1624C）｜双面性：错误修剪稳定且只有协作提取塑造集体记忆；但协作膨胀（把同伴贡献记成自己的）⇒ 多 agent 先各自独立产出→合并非冗余并集→再讨论；查全看独立并集、共识才联合提取；合并落库带逐源 provenance｜证据：ncpssd 元分析 N=6,225、ScienceDirect S2211368114000278 逐字；落 §r1624C 独点3；与 §r903C/§r1538C 分工，豆包自留地 0 落地
+ 
++- ｜2026-12-26｜meta/mi-memory v1.14.0（r1627C）｜超校正效应：高置信错误收到正确答案反馈后比低置信错误更易在再测改对（Butterfield & Metcalfe 2001/2006；gamma=+.13, t(35)=2.5, p<.05）；机制=元认知失配/惊讶提升反馈注意编码｜证据：https://www.columbia.edu/cu/psychology/metcalfe/PDFs/Butterfield_Metcalfe_2006.pdf ；落 §r1627C 独点1
++- ｜2026-12-26｜meta/mi-memory v1.14.0（r1627C）｜边界（Butler et al. 2011，6 分钟 vs 1 周）：超校正两时点都在（gamma .28/.19），但总纠错率 .86→.56（d=1.58）；一周后正确反馈遗忘时高置信原错更易复现（gamma=.15）→ 易改也易回弹，须延迟复测｜证据：WUSTL PDF https://bpb-us-e2.wpmucdn.com/sites.wustl.edu/dist/8/805/files/2026/06/Butler-et-al.-2011-The-hypercorrection-effect-persists-over-a-week-but-high-confidence-errors-return.pdf ；落 §r1627C 独点2
++- ｜2026-12-26｜meta/mi-memory v1.14.0（r1627C）｜落地状态机：明确反馈→标「已纠偏待复测」→约1周无提示复测→通过才「已稳定」，未过再反馈；别因自信回避纠错，也别一次反馈写永久事实；Hays 2019 海报（非同行评审，10万+学习者）称可持续数月｜证据：hayslab PDF、Metcalfe 2012；落 §r1627C 独点3；豆包自留地 0 落地
+diff --git a/module-memory/RI/MEMORY.md b/module-memory/RI/MEMORY.md
+index 0766f83..9723498 100644
+--- a/module-memory/RI/MEMORY.md
++++ b/module-memory/RI/MEMORY.md
+@@ -286,3 +286,6 @@
+ - ｜2026-12-26｜meta/ri-retrospective v2.64.0（r1624B）｜七学习行动=质疑→分析（历史发生学追溯起源+现实经验分析当下张力）→建模→检验→实施→反思→巩固/推广；有序理想型非流程卡点，完整周期不常见｜证据：Morselli 2019 PDF、epc.swu.edu.cn、SAGE 2022 逐字；落 §r1624B 独点2
+ - ｜2026-12-26｜meta/ri-retrospective v2.64.0（r1624B）｜变革实验室=形成性介入：15–20 名实践者每周 2h、约 6–12 次+数月后跟进；双重刺激（镜像材料+理论模型）让实践者自建模；有效证据=干预后新实践稳定并持续演进（非报告写完）｜证据：edgepedia、SWU 等逐字；落 §r1624B 独点3；与 §r1489E/§r1568A/§r1619B 分工，豆包自留地 0 落地
+ 
++- ｜2026-12-26｜meta/ri-retrospective v2.66.0（r1627B）｜RCA²（NPSF 2016 v2）=Root Cause Analyses and Actions：行动未实施并测量则整次 RCA2 浪费；风险排序用潜在伤害×概率，不追责，human error 不是根因｜证据：https://dev.ihi.org/sites/default/files/RCA2_ImprovingRootCauseAnalysesandActionstoPreventHarm.pdf ；落 §r1627B 独点1
++- ｜2026-12-26｜meta/ri-retrospective v2.66.0（r1627B）｜硬门槛：72h 内风险打分；4–6 人团队且当事员工/患者不入团只访谈；30–45 天完成；每条行动单人责任人+截止日+效果测量；领导年度评审｜证据：RCA2 PDF §Recommendations 1–10；IHI FAQ；落 §r1627B 独点2
++- ｜2026-12-26｜meta/ri-retrospective v2.66.0（r1627B）｜Action Hierarchy：强=物理/工程强制/简化/标准化；中=冗余/软件/清单/模拟复训/标准沟通；弱=双人复核/警告/政策/培训；至少每 review 1 条强/中（工具：每条因果 1 条），弱项只可临时｜证据：Action Hierarchy Toolkit PDF + PSNet；落 §r1627B 独点3；与 AcciMap/CAST/FRAM 分工，豆包自留地 0 落地
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index 3107cb8..3e16da5 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -293,3 +293,6 @@
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.82.0（r1624A）｜三统计量并用：卡方（首位 df=8、首位两位 df=89）大 n 超额功效；MAD 首位阈值 0.006/0.012/0.015、首位两位 0.0012/0.0018/0.0022 属经验阈值，n<1000 完美样本亦常判不符合（n<246 必判不符合），首位两位宜 n≥3000；逐位 Z 定位异常数字｜证据：metricgate、decodethefuture、artwaste.land 等逐字；落 §r1624A 独点2
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.82.0（r1624A）｜落地四步：核适用前提与 n → 报卡方+MAD+逐位 Z → 按尖峰数字反查具体记录/做限额窗口检验 → 实质核查；只看总 MAD 会漏局部（首位可接受而首位两位 47 尖峰），只看卡方会误伤正常大表｜证据：PMC8720889、decodethefuture 实测逐字；落 §r1624A 独点3；与 §r1486A 分工，豆包自留地 0 落地
+ 
++- ｜2026-12-26｜engineering/vi-fact-verification v1.84.0（r1627A）｜Statcheck 统计回算：30,717 篇中 16,695 篇的 258,105 个 p 值，49.6% 文章≥1 不一致、12.9% ≥1 gross（按 α=.05 翻转显著性）；全 p 值 9.7%/1.4%｜证据：https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf ；落 §r1627A 独点1
++- ｜2026-12-26｜engineering/vi-fact-verification v1.84.0（r1627A）｜四步法=抽 APA 统计串→按 df 重算 p→容差比对→判 inconsistency/gross；`p=.000` 判错、`p=.05` 算显著、单尾全篇扫描可豁免｜证据：Nuijten 2016 §statcheck algorithm、Metacheck StatCheck 章；落 §r1627A 独点2
++- ｜2026-12-26｜engineering/vi-fact-verification v1.84.0（r1627A）｜边界=只读正文不读表、漏夹效应量/双结果、不校正多重比较 → 机筛后必须人工复核，不把 flag 当造假；效度不一致 7.2% vs 手工 4.3%；Metacheck 只回 t/F｜证据：同上 + https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html ；落 §r1627A 独点3；豆包自留地 0 落地
+-- 
+2.34.1
+

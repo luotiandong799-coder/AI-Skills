@@ -1,0 +1,804 @@
+# r1669 自动学习轮交付记录（待本机实例/WB 并入）
+# 生成时间：2026-12-28（Asia/Shanghai）
+# push 状态：仅尝试 1 次，无 GitHub 写凭证，exit 128（禁止重试）
+# push 日志：fatal: could not read Username for 'https://github.com': terminal prompts disabled
+
+## COMMIT
+ff07385720c2c087a4a22925b3eff367d8ed39dc
+
+## CHANGED FILES
+"00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+"00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+"_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+"defaults/ci-context/references/r1669B_GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\212\344\270\213\346\226\207\344\270\216\350\207\252\351\200\202\345\272\224\350\247\204\345\210\222.md"
+"engineering/agent-capability-assembly/references/r1669C_SkillLockIn_PAWL\346\212\200\350\203\275\351\200\200\345\275\271\344\270\216\345\207\206\345\205\245.md"
+"memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1669_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_SOLM\351\233\266LLM\345\273\272\346\240\274\344\270\216GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\216PAWL\346\212\200\350\203\275\351\200\200\345\275\271\345\207\206\345\205\245.md"
+"meta/mi-memory/references/r1669A_SOLM\351\233\266LLM\345\273\272\346\240\274\345\261\202\347\272\247\350\256\260\345\277\206\344\270\216\345\274\261\351\223\276\346\216\245.md"
+"module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+defaults/ci-context/SKILL.md
+defaults/ci-context/references/knowledge-base.md
+engineering/agent-capability-assembly/SKILL.md
+engineering/agent-capability-assembly/references/knowledge-base.md
+meta/mi-memory/SKILL.md
+meta/mi-memory/references/knowledge-base.md
+module-memory/CI/MEMORY.md
+module-memory/MI/MEMORY.md
+module-memory/OI/MEMORY.md
+
+## 留痕全文
+# 2026-12-28 学习轮 r1669｜MI / CI / OI 三轮实拉：SOLM 零 LLM 建格、GateTree 门控共享上下文、PAWL 技能退役准入
+
+## 轮转与判重
+
+- 写前 HEAD `7278a649dea8ad4b62450d87e630e13361aa64bb`（r1668，EI/VI/RI）；`git fetch origin main` 后 `git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 40 / behind 8）分叉失败，未 reset/merge。
+- 13 模块固定序列：TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；r1668 已用 EI/VI/RI，本轮顺延 **MI / CI / OI**。
+- 写前全库 `*.md` 7,861 个（`r1669_sources/dedup_before.txt`）；双键全库 grep 0 命中：
+  - MI：`2612.34169` / `Self-Organizing Lattice Memory` / `SOLM` / `aggregation dilution` / `quantization-error-driven splitting` / `weak links`
+  - CI：`2612.30161` / `Gated Context Sharing` / `GateTree` / `GateAgent` / `context capsule`
+  - OI：`2612.38463` / `Skill Lock-In` / `PAWL` / `Paired Anytime-valid Watchdog`
+  - 注：`anytime-valid` 是既有通用词（24 文件命中），不作独点键；`PAWL`/`Skill Lock-In`/`2612.38463` 三个专属键全库 0 命中，未落地或判非。
+- 扫最近 3 天：豆包 2026-12-26=29、12-27=32、12-28=6（r1663–r1668），workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”（当日各留痕均无非清单项或为空）。
+- 备选未采用（仅摘要/全文筛选，均未写入）：MI `2612.40302` SQCAD、`2612.37536` MemoraX W1；CI `2612.32455` MANTA、`2612.36623` Context Not Craft、`2612.39037` SKIM；OI `2612.33864` S1Skills、`2612.34628` Self-Managing Agent Teams、`2612.33917` TeamRoute、`2612.39085` 隐私遗忘。全部 8 篇候选的 abs/html/pdf 已抓取留证。
+
+## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12 位）
+
+- 全量 99 条请求日志：`r1669_sources/http_log_all.tsv`，其中 **88 条 HTTP 200**（arXiv Search 18、候选论文端点 22、arXiv 元数据 1、GitHub Search 26、GitHub 仓页/README/API 21）；11 条非 200：SOLM HTML 404、Context Not Craft HTML 404（候选）、9 条 `api.github.com/repos` 403（repo 元数据 API 限流；之后页面/README 全改直连成功）。下表为选定论文、官方/邻近仓 200 证据（另含 SOLM HTML 404）：
+
+| 组 | 键 | URL | HTTP | 字节 | SHA1-12 |
+|---|---|---|---:|---:|---|
+| paper | 2612.34169v1_abs | https://arxiv.org/abs/2612.34169v1 | 200 | 41876 | `25252e8060ad` |
+| paper | 2612.34169v1_html | https://arxiv.org/html/2612.34169v1 | ERR | 0 | `` |
+| paper | 2612.34169v1_pdf | https://arxiv.org/pdf/2612.34169v1 | 200 | 243860 | `1dee71e995dd` |
+| paper | 2612.30161v1_abs | https://arxiv.org/abs/2612.30161v1 | 200 | 41416 | `be155cb13ca2` |
+| paper | 2612.30161v1_html | https://arxiv.org/html/2612.30161v1 | 200 | 424185 | `33a50b135f25` |
+| paper | 2612.30161v1_pdf | https://arxiv.org/pdf/2612.30161v1 | 200 | 1775818 | `00810872ea16` |
+| paper | 2612.38463v1_abs | https://arxiv.org/abs/2612.38463v1 | 200 | 42276 | `d91be9ce8b0d` |
+| paper | 2612.38463v1_html | https://arxiv.org/html/2612.38463v1 | 200 | 440931 | `f273a231a57a` |
+| paper | 2612.38463v1_pdf | https://arxiv.org/pdf/2612.38463v1 | 200 | 437781 | `4f7bfb85634c` |
+| github_off | GateTree_page | https://github.com/hanshenmesen/GateTree | 200 | 236539 | `bdb5036adacc` |
+| github_off | GateTree_readme | https://raw.githubusercontent.com/hanshenmesen/GateTree/main/README.md | 200 | 5119 | `62b3da8e01d8` |
+| github_nb | A-mem_page | https://github.com/agiresearch/A-mem | 200 | 269808 | `71fa8c83623b` |
+| github_nb | A-mem_readme | https://raw.githubusercontent.com/agiresearch/A-mem/main/README.md | 200 | 6390 | `528b0d540f72` |
+| github_nb | Mem0_page | https://github.com/mem0ai/mem0 | 200 | 377705 | `413c71181758` |
+| github_nb | Mem0_readme | https://raw.githubusercontent.com/mem0ai/mem0/main/README.md | 200 | 11915 | `e67b8bf0ff36` |
+| github_nb | MemOS_page | https://github.com/MemTensor/MemOS | 200 | 384522 | `3bda6847f0bc` |
+| github_nb | MemOS_readme | https://raw.githubusercontent.com/MemTensor/MemOS/main/README.md | 200 | 17875 | `af09d5a5335d` |
+| github_nb | Mirabase_page | https://github.com/mirabase/mirabase | 200 | 736279 | `ba624224bc22` |
+| github_nb | Mirabase_readme | https://raw.githubusercontent.com/mirabase/mirabase/main/README.md | 200 | 98560 | `534ccfaf16b3` |
+| github_nb | GCP_page | https://github.com/S-kkipie/graph-context-protocol | 200 | 389516 | `2f20c7a80ef0` |
+| github_nb | GCP_readme | https://raw.githubusercontent.com/S-kkipie/graph-context-protocol/main/README.md | 200 | 16342 | `d7b40fe7f4ea` |
+| github_nb | SkillLockLab_page | https://github.com/LyLyTM/skilllock-lab | 200 | 226479 | `157fd6743a59` |
+| github_nb | SkillLockLab_readme | https://raw.githubusercontent.com/LyLyTM/skilllock-lab/main/README.md | 200 | 7808 | `c9b831571aa9` |
+| github_nb | SkillRouter_page | https://github.com/zhengyanzhao1997/SkillRouter | 200 | 269206 | `0deeb62f32df` |
+| github_nb | SkillRouter_readme | https://raw.githubusercontent.com/zhengyanzhao1997/SkillRouter/main/README.md | 200 | 6338 | `34353c110122` |
+| github_nb | SkillClaw_page | https://github.com/AMAP-ML/SkillClaw | 200 | 418544 | `88d876c54aa2` |
+| github_nb | SkillClaw_readme | https://raw.githubusercontent.com/AMAP-ML/SkillClaw/main/README.md | 200 | 33678 | `022ce21603b1` |
+| github_nb | Acontext_page | https://github.com/memodb-io/Acontext | 200 | 368808 | `dca8d8ec1f74` |
+| github_nb | Acontext_readme | https://raw.githubusercontent.com/memodb-io/Acontext/main/README.md | 200 | 12436 | `cc06dc011ee5` |
+| arxiv_api | selected_meta | https://export.arxiv.org/api/query?id_list=2612.34169v1%2C2612.40302v1%2C2612.32455v1%2C2612.30161v1%2C2612.36623v1%2C2612.33864v1%2C2612.38463v1%2C2612.39037v1&max_results=20 | 200 | 21640 | `9f0fb8ce67cd` |
+
+- arXiv 搜索：18 条查询均 200（`queries.tsv`；MI 6：agent memory / long-term memory / memory management / forgetting / consolidation / episodic；CI 6：context compression / context engineering / long-context / context management / prompt caching / context rot；OI 6：multi-agent orchestration / agent routing / tool use / skill / subagent / planner）；原始 XML 保存在 `r1669_sources/`。
+- GitHub Search：26 条查询均 200（`gh_search.tsv` 16 + `gh_search2.tsv` 10）。精确标题：SOLM 0 官方仓、GateTree 2 命中（含官方 `hanshenmesen/GateTree`）、PAWL 3 命中（1 个第三方 `LyLyTM/skilllock-lab`，无官方仓）；S1Skills 精确 0。宽泛搜索近邻 `mem0ai/mem0`、`MemTensor/MemOS`、`agiresearch/A-mem`、`zhengyanzhao1997/SkillRouter`、`AMAP-ML/SkillClaw`、`memodb-io/Acontext` 等已实拉页面+README。
+
+## 二、深挖来源与主结果
+
+### MI｜SOLM: Self-Organizing Lattice Memory for LLM Agents
+
+- 一手：arXiv `2612.34169v1`（Asrith Dasari；2026-12-21；cs.CL/cs.AI；abs/pdf 200，HTML 404；`r1669_sources/2612.34169v1.txt`）。
+- 机制：layer-0 原句固定，簇质心为子质心加权平均；新记忆从 layer1 向上逐层比余弦，过 join 阈值加入并重算质心继续上推，否则新建簇，零 LLM；每消息只多 1 次小模型重要性打分，达阈值在顶层加直达参考节点（普通路径保留）；按衰减量化误差 qe 触发距离种子 2-means（成员先到 μ，顶层不裂）；批处理弱链接按 qe 降序取同层跨分支近邻 + 相似度秩/qe 秩 RRF，零 LLM；检索 beam 宽 `(n-l+1)^2 k`，弱链接有限 hop，layer-0 取 `r*m` 交 cross-encoder rerank，top-m 带时间戳入 prompt。
+- 结果：LongMemEval-S 500 题（470 常规+30 弃答，N≈500，Gemini Flash 3.5）：弱链接开 74.0% vs 关 68.6%（+5.3 点/+7.7%，McNemar χ²=8.80 p=.0030）；k=20 下 m=5/10/15 总 76.0/83.0/86.0%，上下文 1,381/2,948/4,594 token（5→10 约 +1,570 换 +7 点，10→15 约 +1,650 只换 +3 点）；m=5 对扁平 RAG 76.0 vs 66.7（相对 +13.8%）；LongMemEval-M 关重要性 470 常规 73.2%。
+- 边界与代码：单 backbone/超参未调/无分裂消融/LongMemEval-M 单次；论文自认 LongMemEval-M 因约 245 万次 Qwen 调用不可行而关重要性；未发现官方代码仓（GH 精确搜索 0）；邻近仓 A-mem/Mem0/MemOS/Mirabase 页面+README 200。
+
+### CI｜GateTree: Gated Context Sharing for Adaptive Multi-Agent Collaboration
+
+- 一手：arXiv `2612.30161v1`（Chen Han, Xijin Tang, Wenxiang Jiao, Yuan Lu, Guo Yi；ICLR 2027；2026-12-18；cs.MA；abs/html/pdf 均 200）；官方仓 `hanshenmesen/GateTree`。
+- 机制：双分支保守/探索；共享记录八字段（类型/内容/证据/scope/分支 provenance/版本/状态/修订）；确定性检查格式、证据引用、私评、过时版本、去重；冲突留 disputed，新版本 supersede 旧版但留历史；按角色/阶段/分支/修订/安全约束建 eligible 集，回执去重，按 token 预算 pack 成 context capsule；Planner 用 review capsule+本分支结果改计划，regulator 查关键前提。
+- 结果：SWE-bench Pro（731）/HLE text-only（2,158）/GAIA2（800）× GLM-5.2/DeepSeek-V4-Pro-0813，GateTree 总 Pass@2 57.80%/57.33% 两主干均最高，平均成本 $0.77/$0.31，相对每设置最强 Pass@2 基线平均降本 30.17%；SWE-Pro 59.19/60.28、HLE 57.09/60.09、GAIA2 57.13/51.63。
+- 消融与分析：200 题 SWE-Pro+DeepSeek 上完整 55.17±2.57 Pass@2/44.50±1.64 Avg；被动共享 43.50（+11.67 点主动管理）；同质双 worker 低 8.33 点；自适应规划 GateAgent +16.83 vs 被动 +8.17（交互 8.67）。2K 预算 GateAgent 54.50% vs All Context 49.00%、成本 $0.40 vs $0.67。32K +4.63 点/−11.07% 成本；96K +6.13 点/−43.22%；96K/5% 密度 55.50 vs 43.50；50% 密度 Direct Read 全长度更准，8K 选择只增成本；失败 run 信息治理错误 18.2% vs DeLM 43.8%、AgentFugue 61.0%。
+- 边界：主表最强基线因设置而异；GAIA2-DS Pass@2 51.63 高于 DeLM 47.21 但 Avg 40.60 低于 43.21；SWE-Pro-DS 60.28 低于 mini-SWE-agent 61.24（但成本低 42.11%）；无独立 Limitations 节。
+
+### OI｜Skill Lock-In: How Self-Evolving Agents Retire Helpful Skills
+
+- 一手：arXiv `2612.38463v1`（Xing Zhang, Guanghui Wang, Yanwei Cui, Ziyuan Li, Wei Qiu, Fangwei Han, Bing Zhu, Peiyang He；2026-12-23；cs.AI/cs.CL；abs/html/pdf 均 200）。
+- 机制：技能库有 active/shadow/probation/retired；PAWL 每任务以概率 q 随机留白维持任务匹配无技能参考 p̂0(x)；每次技能观测用残差 d′=y′−p̂0(x)∈[-1,1]；对每技能维护 anytime-valid empirical-Bernstein 置信序列；U_t<0 认证退役、L_t≥b 认证准入、预算耗尽只过期不称有害；退役优先，12 次暖启动后可选 successive-halving racing（淘汰不声称伤害、存活者最多 3 倍配额）。
+- 结果：MBPP+ 主实验假通过 0.45/0.70 下，60 轮 PAWL 退役 16/18、8/18 有害植入 vs success-count 2/18、0/18；归一化计数在 0.70 只检出 0/31，PAWL 14/31；中位退役尝试 48→138→332（~1/κ²）；Kimi/GLM-5/GPT-5.5 三 solver 复现，IFBench 清洁 5/9 vs 0/9、强偏差两者均 0/9。
+- live judge 与准入：Opus 4.7 具名伤害 PAWL 6/6 vs count 2/6；Omitting 5/6；23 个 Opus 认证退役 21 个可执行区间<0（4/4 GLM-5）。自然合成技能扩展 probation：清洁全部接收有用，假通过偏差 15/18 有用、0/18 有害；默认 3/18；点估计消融接收 13/18 有害，Gate 接收 17/18 有用但 17/18 有害；IFBench 偏差只接收 3/18 有用、12 耗尽。
+- 边界与代码：假设匹配总体参考、同质有信息裁判通道；参考误差/持续偏移无法从数据识别，负偏移可能误退；未官方发布代码（GH 精确标题只命中第三方 `LyLyTM/skilllock-lab` 的 abstract-based 精确有理模拟，不引其数字）；邻近仓 SkillRouter/SkillClaw/Acontext 页面+README 200。
+
+## 三、本轮独点（3 个）
+
+1. **MI｜SOLM：零 LLM 建格的层级记忆与弱链接**
+   - 一手来源：https://arxiv.org/abs/2612.34169v1 （PDF 同上表）
+   - 独点：用纯 embedding 算术自底向上建 lattice（零 LLM；每消息仅 1 次重要性打分），按衰减量化误差分裂，批处理跨分支弱链接专门补 aggregation dilution；LongMemEval-S 弱链接 +5.3 点（74.0 vs 68.6，p=.0030），m=5 对扁平 RAG 76.0 vs 66.7（+13.8%），m=10/15 83.0/86.0% 但边际递减，LongMemEval-M 关重要性 470 常规 73.2%。
+   - 可用判据：先算每条消息 LLM 调用数→结构建优先 embedding 算术；层级检索必有/无弱链接消融（总体+分类）；按 token 边际收益选 top-m；单会话偏好 Recall@k=100% 但答错→查跨片段综合非检索；500 题/单 backbone/超参未调不外推。
+   - 提升层：工作流 / 可复用 Skill / 评测工具；触发词：SOLM、Self-Organizing Lattice Memory、zero-LLM structure building、aggregation dilution、weak links、quantization-error splitting、LongMemEval、top-m budget。
+2. **CI｜GateTree：provenance/scope 门控 + 自适应规划的共享上下文**
+   - 一手来源：https://arxiv.org/abs/2612.30161v1 （HTML/PDF/官方仓同上表）
+   - 独点：把共享记录准入与投递资格拆开（八字段记录、证据引用/私评/过时版本检查、disputed/supersede 留史、角色/阶段/分支/修订 eligible 集、回执去重、预算 capsule）；三基准×双主干总 Pass@2 57.80/57.33 最高、平均降本 30.17%；主动管理比被动共享 +11.67 点，规划交互 8.67 点；选择性投递只在长且稀疏（32K/96K、5–20%）占优，50% 密度 Direct Read 更准、8K 选择只增成本。
+   - 可用判据：共享记录至少六要素且“准入≠投递”；冲突保留/替代留史/回执去重；按角色+阶段+当前计划装箱，记录预算与 worker 私有历史分开；先做组件消融与长度×密度网格；同时报 Pass@2、Avg、成本、最强基线（GAIA2-DS Pass@2 高但 Avg 低；SWE-Pro-DS 低于 mini-SWE-agent 0.96 点）。
+   - 提升层：工作流 / 可复用 Skill / 工具；触发词：GateTree、Gated Context Sharing、GateAgent、context capsule、provenance、scope、delivery receipt、adaptive planner、Pass@2、SWE-bench Pro、HLE、GAIA2。
+3. **OI｜Skill Lock-In 与 PAWL：配对留白 + anytime-valid 边界的技能退役/准入**
+   - 一手来源：https://arxiv.org/abs/2612.38463v1 （HTML/PDF 同上表）
+   - 独点：技能库在稀疏使用下按机会平均 G_s=a_s z̄_s 永达不到固定退役阈值，原始成功混任务难度，裁判偏差 E[d′]=κE[d]+Δ_eff；PAWL 随机留白维持任务匹配无技能参考，以残差 anytime-valid empirical-Bernstein 区间做退役/准入（退役锚 0，准入阈值 b 单独选，未决不称有害）；假通过 0.45/0.70 下退役 16/18、8/18 vs 2/18、0/18；假通过偏差准入 15/18 有用、0/18 有害，Gate 17/18 有害。
+   - 可用判据：退役用任务匹配无技能参考残差（参考先于技能结果）；报有害/非有害退役、误退、准入、未决、中位尝试与参考来源；准入 b=-τ_adm（默认 -.15，严格 +.02）并考虑 κ 衰减放松真实下界；anytime-valid 区间禁止固定阈值反复看；未决≠有害≠有利；第三方模拟不能替代官方实验数字。
+   - 提升层：工作流 / 可复用 Skill / 评测工具；触发词：Skill Lock-In、PAWL、Paired Anytime-valid Watchdog、skill library、skill retirement、skill admission、withhold、no-skill reference、judge bias、optimistic feedback、anytime-valid confidence sequence、MBPP+、IFBench。
+
+## 四、落盘清单
+
+- 新 refs：`meta/mi-memory/references/r1669A_SOLM零LLM建格层级记忆与弱链接.md`、`defaults/ci-context/references/r1669B_GateTree门控共享上下文与自适应规划.md`、`engineering/agent-capability-assembly/references/r1669C_SkillLockIn_PAWL技能退役与准入.md`（均 ≤200 行）。
+- SKILL.md（均保持 500 行上限，追加 r1669 节 5 行并删除 5 个 `## ` 后空行，不删内容）：
+  - `meta/mi-memory` 1.23.0 → **1.24.0**
+  - `defaults/ci-context` 2.35.0 → **2.36.0**
+  - `engineering/agent-capability-assembly` 1.48.27 → **1.48.28**
+- KB 路由行：三个 `references/knowledge-base.md` 各追加 r1669A/B/C。
+- 模块记忆：`module-memory/MI/MEMORY.md`、`CI/MEMORY.md`、`OI/MEMORY.md` 各追加 3 条（机制/数据/判据）。
+- 根表同步：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 的版本表均更新为 1.24.0 / 2.36.0 / 1.48.28。
+- 变更记录：`_toc/变更记录/2026-12_p5.md` 追加 r1669 小节。
+
+## 五、收尾机检（提交前）
+
+- `python3 _tools/skill_gap_audit.py`：**通过（exit 0）** — 126 个 SKILL.md，硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步全部通过。
+- `python3 _tools/module_classify.py --check`：**通过（exit 0）** — 十三模块分类一致 126/126（13 模块主标签 126 个 / 全库 126 个 SKILL.md）。
+- `python3 _tools/verify_skill_index.py`：**通过（exit 0）** — 磁盘 126，§3 / §4 / 附录 C 各 126；missing=0、phantom=0、版本不符=0，三表差异=0，根目录平铺=0，description 缺失=0，旧路径违规=0。
+- `python3 _tools/two_layer_audit.py --staged`：**通过（exit 0）** — 增量扫描 7,225 个 md，已拆自洽 3 个，HARD 0 / WARN 0。
+- `git diff --cached --check`：**通过（exit 0）** — 17 个暂存文件无空白错误。
+
+## git format-patch -1 --stdout
+From ff07385720c2c087a4a22925b3eff367d8ed39dc Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Mon, 28 Dec 2026 07:13:46 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1669):=20SOLM=E9=9B=B6LLM=E5=BB=BA?=
+ =?UTF-8?q?=E6=A0=BC=E4=B8=8EGateTree=E9=97=A8=E6=8E=A7=E5=85=B1=E4=BA=AB?=
+ =?UTF-8?q?=E4=B8=8EPAWL=E6=8A=80=E8=83=BD=E9=80=80=E5=BD=B9=E5=87=86?=
+ =?UTF-8?q?=E5=85=A5=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  12 +-
+ .../2026-12_p5.md"                            |   9 ++
+ defaults/ci-context/SKILL.md                  |  12 +-
+ .../ci-context/references/knowledge-base.md   |   2 +
+ ...02\345\272\224\350\247\204\345\210\222.md" |  43 +++++++
+ .../agent-capability-assembly/SKILL.md        |  12 +-
+ .../references/knowledge-base.md              |   1 +
+ ...71\344\270\216\345\207\206\345\205\245.md" |  41 +++++++
+ ...00\345\275\271\345\207\206\345\205\245.md" | 116 ++++++++++++++++++
+ meta/mi-memory/SKILL.md                       |  12 +-
+ meta/mi-memory/references/knowledge-base.md   |   2 +
+ ...16\345\274\261\351\223\276\346\216\245.md" |  41 +++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/CI/MEMORY.md                    |   3 +
+ module-memory/MI/MEMORY.md                    |   3 +
+ module-memory/OI/MEMORY.md                    |   3 +
+ 17 files changed, 294 insertions(+), 30 deletions(-)
+ create mode 100644 "defaults/ci-context/references/r1669B_GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\212\344\270\213\346\226\207\344\270\216\350\207\252\351\200\202\345\272\224\350\247\204\345\210\222.md"
+ create mode 100644 "engineering/agent-capability-assembly/references/r1669C_SkillLockIn_PAWL\346\212\200\350\203\275\351\200\200\345\275\271\344\270\216\345\207\206\345\205\245.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1669_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_SOLM\351\233\266LLM\345\273\272\346\240\274\344\270\216GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\216PAWL\346\212\200\350\203\275\351\200\200\345\275\271\345\207\206\345\205\245.md"
+ create mode 100644 "meta/mi-memory/references/r1669A_SOLM\351\233\266LLM\345\273\272\346\240\274\345\261\202\347\272\247\350\256\260\345\277\206\344\270\216\345\274\261\351\223\276\346\216\245.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 2e4ad69..1a67844 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -119,13 +119,13 @@
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.35.0 | `defaults/ci-context/SKILL.md` |
++| 2.36.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+ | 1.118.3 | `defaults/wb-ponytail/SKILL.md` |
+ | 1.17.44 | `defaults/wb-storage-audit/SKILL.md` |
+-| 1.48.27 | `engineering/agent-capability-assembly/SKILL.md` |
++| 1.48.28 | `engineering/agent-capability-assembly/SKILL.md` |
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+@@ -162,7 +162,7 @@
+ | 1.64.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.23.0 | `meta/mi-memory/SKILL.md` |
++| 1.24.0 | `meta/mi-memory/SKILL.md` |
+ | 1.86.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 5fd8b75..37f905a 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -48,10 +48,10 @@
+ | 类别 | 数量 | 说明 | 技能（路径 · 版本） |
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.21 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+-| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.35.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.27 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.3.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.31.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.94.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.36.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.28 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.3.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.31.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.94.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.49.0 · `meta/di-decision-tradeoff` 1.64.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.23.0 · `meta/pdi-forecasting` 1.86.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.77.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.33.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.49.0 · `meta/di-decision-tradeoff` 1.64.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.24.0 · `meta/pdi-forecasting` 1.86.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.77.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.33.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.9 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -79,13 +79,13 @@
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.35.0 | `defaults/ci-context/SKILL.md` |
++| 2.36.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+ | 1.118.3 | `defaults/wb-ponytail/SKILL.md` |
+ | 1.17.44 | `defaults/wb-storage-audit/SKILL.md` |
+-| 1.48.27 | `engineering/agent-capability-assembly/SKILL.md` |
++| 1.48.28 | `engineering/agent-capability-assembly/SKILL.md` |
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+@@ -122,7 +122,7 @@
+ | 1.64.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.23.0 | `meta/mi-memory/SKILL.md` |
++| 1.24.0 | `meta/mi-memory/SKILL.md` |
+ | 1.86.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index cabfa47..e9da745 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -258,3 +258,12 @@
+ - 落盘：`engineering/ei-reliability` 4.2.0→**4.3.0**、`engineering/vi-fact-verification` 1.93.0→**1.94.0**、`meta/ri-retrospective` 2.76.0→**2.77.0**（均保 500 行）；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`2612.41320`/`Patch-Conditioned Regression Recovery`/`PCRR`、`2612.40035`/`Robust Learn-then-Test`/`RLTT`、`2612.36100`/`Multi-Level Fault Diagnosis`/`persistent fault diagnosis` 全库 0；备选 2612.40783/2612.38027/2612.33596/2612.40515/2612.38007/2612.37361/2612.40654 保留证据未采用；相邻分工=r1664A/C、r1660B、r1664B、r1655A。
+ - 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）、`module_classify.py --check` 通过（126/126）、`verify_skill_index.py` 全部通过（三表 126、missing/phantom/版本不符 0）、`two_layer_audit.py --staged` HARD 0/WARN 0；精确暂存 17 文件 commit r1668（云端无凭证则 push 只试一次，附 `r1668.patch` 待本机/WB 并入）。
++
++## 2026-12-28 r1669 13模块实拉学习轮：SOLM 零 LLM 建格层级记忆 / GateTree 门控共享上下文 / PAWL 技能退役与准入（豆包）
++
++- 轮转：写前 HEAD `7278a64`（r1668，EI/VI/RI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 40 / behind 8）分叉失败，未 reset/merge；13 模块固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除），顺延取 **MI / CI / OI**。
++- 实拉：99 条请求/88 条 HTTP 200（arXiv Search 18、候选论文端点 22、arXiv 元数据 1、GitHub Search 26、GitHub 仓页/README/API 21）；失败 11（SOLM HTML 404、Context Not Craft HTML 404、repo 元数据 API 9×403）；`r1669_sources/http_log_all.tsv`。
++- 3 个新真独点（双键全库 0 命中）：①（MI）SOLM 零 LLM 自底向上建 lattice、量化误差分裂、跨分支弱链接补 aggregation dilution；LongMemEval-S 弱链接 74.0 vs 68.6（+5.3 点/p=.0030），m=5 RAG 66.7→76.0，m=10/15 83.0/86.0% 但边际递减。②（CI）GateTree 八字段记录+准入/投递拆分+scope/provenance 门控+预算 capsule+自适应规划；三基准双主干 Pass@2 57.80/57.33 最高、平均降本 30.17%，主动管理较被动 +11.67 点，选择性投递只在长稀疏（32K/96K、5–20%）占优。③（OI）Skill Lock-In/PAWL 用随机留白任务匹配无技能参考 + anytime-valid empirical-Bernstein 边界管退役/准入；假通过 0.45/0.70 退役 16/18、8/18 vs 2/18、0/18；假通过偏差准入 15/18 有用、0/18 有害，Gate 17/18 有害。
++- 落盘：`meta/mi-memory` 1.23.0→**1.24.0**、`defaults/ci-context` 2.35.0→**2.36.0**、`engineering/agent-capability-assembly` 1.48.27→**1.48.28**（均保 500 行）；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`2612.34169`/`Self-Organizing Lattice Memory`、`2612.30161`/`Gated Context Sharing`、`2612.38463`/`Skill Lock-In` 全库 0；`anytime-valid` 通用词 24 文件已有不作独点键；备选 2612.40302/2612.37536/2612.32455/2612.36623/2612.39037/2612.33864/2612.34628/2612.33917/2612.39085 未采用；相邻分工=r1661A/r1665A、r1661B/r1665B、r1655C。
++- 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）、`module_classify.py --check` 通过（126/126）、`verify_skill_index.py` 全部通过（三表 126、missing/phantom/版本不符 0）、`two_layer_audit.py --staged` HARD 0/WARN 0；精确暂存 17 文件 commit r1669（云端无凭证则 push 只试一次，附 `r1669.patch` 待本机/WB 并入）。
+diff --git a/defaults/ci-context/SKILL.md b/defaults/ci-context/SKILL.md
+index 40dd90b..1672b3b 100644
+--- a/defaults/ci-context/SKILL.md
++++ b/defaults/ci-context/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ci-context
+ description: 管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。
+-version: 2.35.0
++version: 2.36.0
+ module: CI
+ modules: CI
+ ---
+@@ -98,7 +98,6 @@ modules: CI
+ - 判重：`ALiBi` 在 CI 正文 0（`knowledge-base.md` 命中是 attention sink 节的 "ALiBi contiguous bias" 词面、非独立方法论）；`线性偏置`/`Train Short Test Long` 全库 0 专节；与 §r859B YaRN（RoPE 插值路线）、§r872C LostInTheMiddle（位置偏差现象）分工不复用 ⇒ 净新，四态=增。豆包自留地 0 落地。
+ 
+ ## §r1414A · RetNet 保留网络：指数衰减替代 softmax，一机制三范式（CI · 2026-12-18 实拉；全文 `references/r1414A_RetNet保留网络.md`）
+-
+ - **独点1 · 三范式同源等价，按场景切而非三个模块**：RetNet（arXiv:2307.08621，微软亚研院+清华）用多尺度保留（retention）替代自注意力——把 softmax 换成距离指数衰减 `D_nm=γ^(n−m)·1[m≥n]`，位置进复数空间（xPos）。并行式 `Retention(X)=(QKᵀ⊙D)V` 吃满 GPU 训练；循环式 `S_n=γS_{n−1}+K_nᵀV_n`、`Retention(X_n)=Q_nS_n` 每步更新固定状态、**O(1) 推理且无 KV cache**；分块循环式块内并行、块间传状态、长序列 O(N)。三者数学等价、性能一致，只是算法形态。判据：7B/8k 解码 8.4×、内存省 70% 必须挂"模型规模+序列长度+基线配置"三栏，把 retention 说成 attention 小技巧是 category error。
+ - **独点2 · 多尺度 γ + 逐头 GroupNorm 是工程可用关键**：h=d_model/d 个头各配固定 γ（γ=1−2^(−5−arange(0,h))），不同 γ = 不同记忆时间窗；加 swish 门补非线性（retention 本体线性）；★每头单独 GroupNorm（SubLN）因多尺度致方差不同，统一归一化破坏精度，借其尺度不变性抬数值精度。判据：只说"衰减替 softmax"不提多尺度与逐头归一化 = 数值不稳残缺方案。
+ - **独点3 · 架构位而非免训练技巧，与 KV 优化族正交**：须从头按该架构训练（160M–13B scaling、3B 万亿 token 训至 StableLM 相当），非现成 decoder-only 的推理插拔；与 prompt 缓存/KIVI 量化/H2O-SnapKV 驱逐/MQA-GQA/MLA/投机解码/PD 分离正交（后者都作用在 softmax attention+KV cache 链路上，RetNet 取消该链路）。与 YOCO 的 gated retention 同名同族但位不同（YOCO 仍 decoder-decoder 复用 KV，RetNet 全替换、推理无 KV cache），不可混一条。判重：RetNet/retention/多尺度保留全库 0 专节，四态=增。
+@@ -118,14 +117,12 @@ modules: CI
+ - 来源：Tishby/Pereira/Bialek 1999 原论文（physics/0004057）· Goldfeld&Polyanskiy 2020 tutorial（arXiv:2004.14941）· Alemi Deep VIB（vib.pdf）· Shwartz-Ziv&Tishby 2017（1703.00810）· 科普中国/百度百科/Edgepedia/Wikipedia。均 2026-12-19。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。
+ 
+ ## §r1461B · MInference：预填充阶段的三种动态稀疏注意力与内核感知搜索（CI · 2026-12-19 实拉；全文 `references/r1461B_MInference动态稀疏预填充.md`）
+-
+ - **独点1 · 瓶颈定位在预填充而非解码**：注意力二次复杂度使单 A100 上 LLaMA-3-8B 处理 1M token 提示要 30 分钟才出首 token，自注意力占预填充延迟 90% 以上。固定稀疏（Longformer/BigBird）因注意力分布随输入变化而失效或需昂贵训练。判据：长上下文慢先分清是预填充（TTFT 高）还是解码（每步慢），再选工具——MInference 族管预填充、KIVI/H2O/SnapKV 族管解码、前缀缓存族管跨请求复用，不可混口径。
+ - **独点2 · 三种模式 + 两阶段逼近 + 专用内核**：识别三种普适空间模式 A-shape（首 token+对角线）、Vertical-Slash（竖线+斜线）、Block-Sparse（块聚类）；① 内核感知搜索离线为每个头选模式（以内核执行效率为准，不只稀疏率）；② 推理时低成本在线逼近索引——Vertical-Slash 用最后 last_q 个 query 与全部 key 估竖/斜线重要索引，Block-Sparse 对 q/k 按 64 块 mean pooling 利用其与 MatMul 可交换算块级权重；③ 三个专用 GPU 内核基于 PIT/Triton/FlashAttention 执行。减 95% 注意力 FLOPs、A100 上 1M 上下文 30→3 分钟（最高 10×）、免训练可直接用于现有 LLM。
+ - **★边界与报数**：只加速预填充不加速解码（与 H2O/SnapKV 互补）；与 NSA（原生可训练、预填充+解码分层稀疏）路线不同。报倍率带模型/上下文长/硬件/基线/阶段五件。判重：CI 正文 0、refs 仅"MInference 只预填充"词面提及，净新四态=增。
+ - 来源：arXiv:2407.02490 原论文 HTML/PDF（微软+萨里大学）+ 网易 + 腾讯云开发者 + 大数跨境 + HuggingFace iofu728，均 2026-12-19。触发词：MInference、动态稀疏、A-shape、Vertical-Slash、Block-Sparse、kernel-aware、prefill 加速、TTFT。
+ 
+ ## §r1485B · 上下文腐烂 Context rot：窗口大小 ≠ 有效召回（CI · 2026-12-20 实拉，Chroma2025+Anthropic2025-09-29+百度百科+Ultralytics ≥4 独立域一手，3 独点；全文 `references/r1485B_上下文腐烂.md`）
+-
+ **★独点1 · 全模型退化**：Chroma 2025 报告测 18 个模型(GPT-4.1/Claude Opus 4/Gemini 2.5 Pro/Qwen3)，随输入变长准确率全下降，连「重复词里找一个不同词」这种人不会错的任务也退化(约 500-750 词开始生成输入中没有的词)。NoLiMa(降低问答字面重合) 32K 下 13 模型中 11 个跌破短上下文一半，GPT-4o 99.3%→69.7%。判据：标称窗口不是等质量注意力。
+ **★独点2 · 干扰项与结构**：一个「像答案但不对」的段落就降准确率，四个更低；★连贯文本比打乱句子更伤(自然结构把注意力从关键句拉走)；LongMemEval 上所有模型用聚焦 ~300 token 远胜含同答案的全量 ~113K 历史。失败方式不同：Claude 倾向弃答、GPT 倾向自信地用干扰项答。判据：清理陈旧工具输出、去干扰比加窗口有效。
+ **★独点3 · 四种混淆 + 修法是减法**：overflow(超窗报错，可见)/lost-in-the-middle(位置 U 形，答案在中段最差)/context rot(长度本身渐变，不报错)/context poisoning(错误事实进上下文被反复用)。★修法=retrieve wide send narrow + rerank + 清陈旧输出 + 关键约束放提示两端；Anthropic 测上下文编辑在 100 轮评测降 84% token。与 §r1461B MInference 分工——那条加速预填充，本条管**送什么进窗口**。
+@@ -139,7 +136,6 @@ modules: CI
+ - 判重五重锁全库0专节；四态=增。触发词：FlashAttention、IO-aware、tiling、online softmax、HBM、SRAM、kernel fusion、logsumexp。
+ 
+ ## r1510A-4 · 用量有四个互不通兑的口径：会话快照、每消息页脚、跨会话面板、供应商配额窗口（来源：docs.openclaw.ai `reference/api-usage-costs`，11,789 字符，2026-12-21 r1510A 实拉；逐串命中 `These totals describe the available local session history, not a provider invoice or lifetime billing ledger` / `If the live session snapshot is sparse, `/status` recovers token/cache counters and the active model label from the latest transcript usage entry. Existing nonzero live values win over transcript data` / `Subscription-style OAuth/token and CLI runtimes show tokens only unless they supply compatible usage metadata plus an explicit local price` / `Missing dates count as zero-usage calendar days; they are not skipped to create a denser window` / `A `√` badge means square-root compression is keeping low-usage days visible` / `MiniMax's raw `usage_percent` / `usagePercent` fields report remaining quota, so OpenClaw inverts them; count-based fields win when present`）
+-
+ - **★四个口径别混账**：`/status`＝当前会话快照＋最后一条回复的**估算成本**；`/usage full|tokens|cost|off`＝每消息页脚；Control UI Usage＝跨会话按 provider/model/agent/channel/token 类型拆分；`status --usage`/`channels list`＝**供应商配额窗口**（`X% left`）。面板自己写明：这些是**本地会话历史，不是供应商发票或终身账单**。
+ - **★快照稀疏时要"补"但别覆盖**：`/status` 在实时快照稀疏时从 transcript 最近一条 usage 记录补 token/缓存计数与模型名，**已有的非零实时值优先**；只有当存储总量缺失或更小时，prompt 级的 transcript 总量才可能胜出。
+ - **★订阅制/CLI 只能给 token**：OAuth 订阅与 CLI 运行时**默认只显示 token**，除非既提供兼容的 usage 元数据又显式配了本地价格；Claude CLI 无逐消息美元估算，`/usage full` 也显示不出成本。判据：报价前先问"这口径给的是 token 还是钱"。
+@@ -170,7 +166,6 @@ modules: CI
+ - **判重**：`剪枝顺序` 0 处；库内已有 lost-in-the-middle（30 处）与折叠压缩概念，本节增量为**四级剪枝顺序表 + 保护清单 + 压缩模板 + 5k/2k 量化线**。**提升层**：工作流（每轮收尾剪枝）／可复用 Skill（剪枝顺序检查表）。触发词：剪枝顺序、keep the conclusion、压缩而非删除、关键内容放最后、5k 失焦、2k 聚焦。
+ 
+ ## r1515B-2 · 审批/审阅请求要"只带待审对象"：不掺聊天历史与旧工具结果，重复拒绝也不升级为弹窗（来源：docs.openclaw.ai `releases/2026.12.13`，2026-12-22 r1515B 实拉，逐串命中 `Keeps chat history and earlier tool results out of automatic command reviews and stops repeated denials alone from triggering approval prompts`）
+-
+ - **★审阅请求的上下文是攻击面**：把整段聊天历史和之前的工具结果塞进"命令自动审阅"的输入，等于让被审对象自己讲情——历史里的一句"请允许"就能把判定推向放行。规则：**审阅输入只包含待审命令本身（+必要的策略条款）**，历史与旧工具结果不进。
+ - **★"被拒多次"不是升级理由**：连续被拒只说明这个动作不合适，不能因为次数多就弹出人工审批（弹窗疲劳会把人训练成点"同意"）。规则：**升级条件只能是"风险性质变化"，不是"重试次数"**。
+ - **★两条要同时写**：输入最小化（少给说服材料）+ 拒绝不升级（不给压力通道），否则单做一条都会被另一条绕过。
+@@ -498,3 +493,8 @@ modules: CI
+ - 独点2：agentic 长会话（FreeInference/Azure Copilot，输入 53K–167K、前缀复用 95–98%）在爆发后进入 metastable collapse：FreeInference 超过 0.55 服务率后完成率跌至 0.12–0.20（无限 KV 为 0.87–1.00）；20 分钟爆发后 goodput 归零、前缀命中约 90%→近 0，重算占 prefill token 87–92%/GPU busy 67–77%，单 call GPU 时间 3–4×；466 runs 中 60 次 collapse 全部被 S(t) 预警。
+ - 独点3：RampMeter 用 S(t)=Σ w_s(t)v_s（运行/等待=1，空闲=24h 内返回概率）估 open sessions 期望未来 KV 需求，S(t)+v_new>C 只暂缓新 session 首调；baseline SLO 0/6% vs RampMeter 爆发期 64–70% 并恢复（Azure 65min/FreeInference 135min），160 runs 仅 1 次仍 collapse，正常负载几乎不拦（FreeInference 2/181、≤23s；Azure 0）；真机 vLLM Qwen3-30B-A3B 基线 10 分钟内塌、RampMeter 不塌。判据＝别用总占用/命中率报警，改用期望未来需求做首调准入并同时报 SLO/goodput/重算占比/新会话等待。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.38927v1；https://arxiv.org/html/2612.38927v1；https://arxiv.org/pdf/2612.38927v1；https://github.com/pku-lemonade/TokenCake（r1660 已有弃选邻近仓）；https://github.com/rdpatilds/inference-optimization；https://github.com/SeraphimSerapis/tool-eval-bench；https://github.com/vllm-project/vllm ｜ 判重双键 `2612.38927`/`KV Capacity Driven Metastability` 0 命中；提升层：工作流/工具/可复用 Skill；触发词：RampMeter、KV capacity driven metastability、metastable collapse、KV pressure model、expected KV demand、reuse working set、prefix-cache hit rate、agentic LLM serving、SLO attainment。
++## r1669B · GateTree 按 provenance/scope 门控共享上下文（CI · 2026-12-28 实拉，3 论文端点 + 2 仓库；全文 `references/r1669B_GateTree门控共享上下文与自适应规划.md`）
++- 独点1：GateTree 把共享记录准入与投递资格拆开：记录带类型/内容/证据/scope/分支/版本/状态/修订；确定性检查证据引用、私评、过时版本与重复；冲突留 disputed、新版本 supersede 旧版但留历史；按角色/阶段/分支/修订/安全约束建 eligible 集，回执去重后按预算装箱成 context capsule；Planner 用 review capsule+本地结果改计划，regulator 查前提。
++- 独点2：SWE-bench Pro/HLE/GAIA2 × GLM-5.2/DeepSeek-V4-Pro-0813，GateTree 总 Pass@2 57.80%/57.33% 两主干最高，平均成本 $0.77/$0.31，较最强 Pass@2 基线降本 30.17%；组件消融：被动共享 43.50 vs 主动 55.17（+11.67 点），自适应规划与治理交互 8.67 点；2K 预算 GateAgent 54.50% vs All Context 49.00%。选择性投递只在 32K/96K 稀疏（5–20%）强（96K/5% 55.50 vs 43.50），50% 密度 Direct Read 更准，8K 选择只增成本。
++- 独点3：判据＝共享记录至少带六要素且“准入≠投递”；冲突保留、替代留史、回执去重；按当前计划/角色装箱并分开记录预算与私有历史预算；先做组件消融和长度×密度网格，不要默认共享更多/选择投递更好；同时报 Pass@2、Avg、成本与最强基线（GAIA2-DS Pass@2 高但 Avg 低；SWE-Pro-DS 低于 mini-SWE-agent 0.96 点）。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.30161v1；https://arxiv.org/html/2612.30161v1；https://arxiv.org/pdf/2612.30161v1；https://github.com/hanshenmesen/GateTree；https://github.com/S-kkipie/graph-context-protocol；https://github.com/mirabase/mirabase ｜ 判重双键 `2612.30161`/`Gated Context Sharing` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：GateTree、gated context sharing、GateAgent、context capsule、provenance、scope、delivery receipt、adaptive planner、Pass@2、SWE-bench Pro、HLE、GAIA2。
+diff --git a/defaults/ci-context/references/knowledge-base.md b/defaults/ci-context/references/knowledge-base.md
+index 3f7aa94..4e02a60 100644
+--- a/defaults/ci-context/references/knowledge-base.md
++++ b/defaults/ci-context/references/knowledge-base.md
+@@ -19,3 +19,5 @@
+ - r1661B · 共享系统提示的 KV 缓存驱逐：prefix caching 下共享前缀不占每 session 内存，驱逐不省显存却删掉工具文档（正文见 `references/r1661B_共享系统提示KV驱逐与工具文档保留.md`）
+ 
+ ## r1665B · KV 容量驱动亚稳态 RampMeter：agentic serving 过载后前缀驱逐—重算自锁（正文见 `references/r1665B_KV容量驱动亚稳态与RampMeter.md`；零丢失，保留路由不掉链）
++
++## r1669B · GateTree：按 provenance/scope 门控的多分支共享上下文（正文见 `references/r1669B_GateTree门控共享上下文与自适应规划.md`；零丢失，保留路由不掉链）
+diff --git "a/defaults/ci-context/references/r1669B_GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\212\344\270\213\346\226\207\344\270\216\350\207\252\351\200\202\345\272\224\350\247\204\345\210\222.md" "b/defaults/ci-context/references/r1669B_GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\212\344\270\213\346\226\207\344\270\216\350\207\252\351\200\202\345\272\224\350\247\204\345\210\222.md"
+new file mode 100644
+index 0000000..dd9be43
+--- /dev/null
++++ "b/defaults/ci-context/references/r1669B_GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\212\344\270\213\346\226\207\344\270\216\350\207\252\351\200\202\345\272\224\350\247\204\345\210\222.md"
+@@ -0,0 +1,43 @@
++# r1669B · GateTree：按 provenance/scope 门控的多分支共享上下文（CI · 2026-12-28 实拉）
++
++> 定位：多分支 Agent 协作时，共享的中间发现会过期、越权或不适用于当前分支。GateTree 把“记录资格/生命周期”与“投递时相关性”拆开，以 token 预算胶囊投递上下文，并让自适应规划反过来决定下一次投递。
++> 相邻分工：`r1655B` 管跨 Agent 非前缀 KV 缓存复用；`r1665B` 管 KV 容量亚稳态；`r1661B` 管共享系统提示的 KV 驱逐。本条管**语义层的共享上下文准入、作用域与按需装箱**，不涉及 KV 缓存物理复用。
++
++## 一、机制（PDF §3）
++
++- **双分支**：每个任务并行维护保守分支（精炼最佳候选、保留已验证进展）与探索分支（验证替代假设、剪掉被反驳路径）；各自有独立 worker、私有历史、计划、候选与提交，异步推进。
++- **共享记录八字段**：类型（事实/观察/尝试/失败/主张/候选进展）、内容、证据、作用域（scope）、分支来源（provenance）、版本、状态、适用时的仓库修订号；测试结果绑定被测候选修订，派生结论依赖其前提。
++- **准入与生命周期**：确定性检查格式、指定类型必须有证据引用、拒绝显式私评记录与过时版本、去重；再在声明作用域内对账：冲突主张标 disputed（保留），被接受的替代版本 supersede 旧版（两者留在历史但都不进入普通投递）。投递前还须满足类型、角色、阶段、跨分支安全约束，支持证据必须匹配声明 scope。
++- **按收件人装箱**：对角色 \(a\)、阶段 \(p\)、分支 \(b\)、修订 \(r\) 构造 eligible 集合 \(E_t(a,p,b,r)\)；投递回执抑制已投记录（高信号证据有有限重复额度）；按相关性排序并在 token 预算 \(W_t^{a,b}\) 内 pack 成 context capsule。预算只算投递记录文本，worker 完整提示与私有历史另计；实测主预算 2K，鲁棒性实验用 2K–16K capsule。
++- **反馈环**：GateAgent 把可用记录汇总为 review capsule 交给 Planner；Planner 结合本分支最新执行结果 \(z_t^b\) 修订计划 \(P_{t+1}^b=\text{Update}(P_t^b,K_t^{\text{planner},b},z_t^b)\)，保留已支持进展并把未解决要求变成下一轮验证目标；修订后的计划决定 GateAgent 给 worker 选哪些执行证据。分支本地 regulator 在执行前检查关键假设，缺失前提则修订/进一步推导/有限只读探测；计划历史分支隔离，被否假设不会自动推翻同伴计划。
++- **完成检查**：分支各自提交候选，按任务特定过程检查可交付性、需求覆盖与未完成验证义务。
++
++## 二、主结果（PDF §4–§5）
++
++- **主实验**：SWE-bench Pro（731 个公开仓级 issue）、HLE text-only（2,158 题）、GAIA2（800 场景）；两个主干 GLM-5.2 与 DeepSeek-V4-Pro-0813；每设置 3 次重复，报 Pass@2（两次提交至少一次成功）、Avg 与平均推理成本/task。
++- **主表**：GateTree 总 Pass@2 **57.80%（GLM-5.2）/ 57.33%（DeepSeek）**，两主干均最高；平均成本 **$0.77 / $0.31**，相对每个设置“最强 Pass@2 基线”平均降本 **30.17%**。分项：SWE-bench Pro 59.19/60.28，HLE 57.09/60.09，GAIA2 57.13/51.63。
++- **成本/权衡**：SWE-bench Pro 上 GLM-5.2 比 mini-SWE-agent 高 1.46 Pass@2 点且成本低 49.79%；DeepSeek 下 60.28 vs mini-SWE-agent 61.24（低 0.96 点）但成本低 42.11%。GAIA2–DeepSeek 上 Pass@2 51.63 vs DeLM 47.21，但 Avg 40.60 vs 43.21——覆盖更广不等于平均提交质量更高。
++- **组件消融**（200 题 SWE-bench Pro 子集，DeepSeek，3 次）：完整 GateTree **55.17±2.57 Pass@2 / 44.50±1.64 Avg**；把 GateAgent 换成 append-only 时间线被动共享降到 **43.50 Pass@2**，主动上下文管理净加 **11.67 点**；同质双 worker 比差异化双分支低 8.33 点；自适应规划在 GateAgent 下 +16.83 点、被动共享下 +8.17 点，交互效应 8.67 点（规划与证据治理互补）。
++- **上下文策略对照**（2K 预算）：GateAgent 54.50% Pass@2，高于 Sentence-BERT 检索 51.50、Priority 49.50、Recent 44.50、无限制 All Context 49.00；成本 $0.40，低于 All Context $0.67 与 Prior $0.45、Recent $0.48（略高于检索 $0.37），且 attempts 5.88、steps 48.84 也更少。
++- **长度×密度鲁棒性**（8K/32K/96K × 5%/10%/20%/50%，DeepSeek）：32K 上 GateAgent 宏平均 +4.63 点、成本 −11.07%；96K 上 +6.13 点、成本 −43.22%；96K 且 5% 密度时 55.50 vs Direct Read 43.50。**选择性投递只在长且稀疏（5%–20%）时明显有利**；50% 密度时 Direct Read 在所有长度更准，8K 时选择只增成本无聚合准确率收益；GateAgent 在 32K/96K 仍更便宜。
++- **分支扩展**（2/4/8 分支）：Pass@2 54.5%/59.0%/62.5%，比更强独立探索基线高 4.0/3.5/1.5 点且少用 26.98%/24.60%/24.24% token；共享开关实验里保守分支 30.00→39.00%、探索分支 39.00→49.50%。
++- **失败模式**（200 题×2 模型×3 框架，1,200 次两分支运行）：失败 DeepSeek run 中信息治理错误率 18.2%，DeLM 43.8%、AgentFugue 61.0%；验证/终止错误 26.1% vs 48.2%/69.5%。
++- **代码**：官方仓 `hanshenmesen/GateTree`（页面+README 200；README 标 ICLR 2027、OpenReview id、快速开始用确定性 selector 示例；框架含 GateAgent、LLM selector、Planner、plan regulator、branch manager、并发执行器）。
++
++## 三、判据与工作流（可复用）
++
++1. **共享记录先问“对谁、在哪个修订、哪个阶段仍有效”**：至少带类型、来源、scope、分支 provenance、版本/修订、状态六项；把准入（能否进库）与投递资格（此刻该不该给这个角色/阶段/分支）拆成两步，不要用“全局共享板”直接塞给所有 worker。
++2. **冲突与替代分开处理**：冲突主张保留为 disputed，不强行压成一条；有证据的新版本 supersede 旧版并留在历史（供审计/回溯），但旧版不进入常规投递。投递回执要抑制重复，避免同一证据反复占预算。
++3. **先装箱再挤预算**：按当前计划/角色/阶段排序，在 token 预算内 pack 成 capsule；记录预算不含 worker 私有历史，防止把“上下文预算”当成“全提示预算”。规划器拿 review capsule，执行 worker 拿执行 capsule。
++4. **选择性投递不是默认最优**：共享历史长且相关证据稀疏（如 96K/5%）时用门控胶囊；相关证据密集（≥50%）时直接读全文更准；8K 短历史下选择可能只增成本。做上线决策时同时报长度×密度网格与 Pass@2、Avg、成本。
++5. **验收用组件消融而非主表单点**：同时跑完整、被动共享、无共享、同质分支、静态规划；报告主动上下文管理与自适应规划的交互项（本论文 11.67 点管理与 8.67 点交互），并在失败轨迹中分信息治理/执行返工/验证终止/实现错误四类。跨模型/跨基准表要注明每个设置的最强基线不同。
++
++## 四、边界与反模式
++
++- 反模式：把“共享更多”当“协作更强”；把共享记录不加 scope/修订就投给所有分支；用 All Context 代替按需 capsule；把 30.17% 降本说成对所有基线/所有设置；只报 Pass@2 不报 Avg（GAIA2 已有 Pass@2 高但 Avg 低的反例）；把 96K 稀疏结论套到 8K 或密集上下文。
++- 边界：主实验是三个基准与两个主干，基准/任务完成判分依赖其官方执行器；论文没有独立 Limitations 节，但表格显示最强基线因设置而异，SWE-bench Pro–DeepSeek 上低于 mini-SWE-agent 0.96 点；GateTree 多分支需并发执行与多次重复，成本数只按论文计量；未验证真实生产长时运行与跨组织权限，scope/隐私检查依赖记录声明。
++- 来源与 GitHub 同类（2026-12-28 实拉；证据见 `r1669_sources/`）：
++  - CI_abs（41,416 B，`be155cb13ca2`）https://arxiv.org/abs/2612.30161v1 ；CI_html（424,185 B，`33a50b135f25`）https://arxiv.org/html/2612.30161v1 ；CI_pdf（1,775,818 B，`00810872ea16`）https://arxiv.org/pdf/2612.30161v1 。作者 Chen Han, Xijin Tang, Wenxiang Jiao, Yuan Lu, Guo Yi；ICLR 2027；2026-12-18 提交（cs.MA）。
++  - 官方仓：https://github.com/hanshenmesen/GateTree （页面 236,539 B `bdb5036adacc`；README 5,119 B `62b3da8e01d8`；README 给出 OpenReview 链接与组件入口）。
++  - 邻近仓（页面+README 200）：`S-kkipie/graph-context-protocol`（角色门控、按所有权本地授权的跨图上下文共享协议，偏跨组织权限）；`mirabase/mirabase`（版本化文件/搜索/记忆编成带引用、预算内的 context pack，偏存储与检索）。二者均无“分支修订+自适应规划+记录生命周期”组合，GateTree 补此空位。
++- 判重：`2612.30161` / `Gated Context Sharing` / `GateTree` / `GateAgent` / `context capsule` 全库 0 命中；提升层：工作流 + 可复用 Skill + 工具；触发词：GateTree、gated context sharing、shared context、GateAgent、context capsule、provenance、scope、delivery receipt、adaptive planner、Pass@2、SWE-bench Pro、HLE、GAIA2。
+diff --git a/engineering/agent-capability-assembly/SKILL.md b/engineering/agent-capability-assembly/SKILL.md
+index 349a3f9..8bfc5b5 100644
+--- a/engineering/agent-capability-assembly/SKILL.md
++++ b/engineering/agent-capability-assembly/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: agent-capability-assembly
+ display_name: Agent 能力装配
+-version: 1.48.27
++version: 1.48.28
+ modules: OI,KI
+ agent_created: true
+ module: OI
+@@ -139,33 +139,28 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
+ - **提升层**：可复用 Skill（分发与命名规范）/ 工作流（上架与失效处置）。触发词：Template 包、发布不等于可装、@publisher/slug、scope 一致性、Official feed、fail closed 503、SOUL.md exact UTF-8。
+ 
+ ## r1433A-3 · 宽作用域不许放大：`all` 也要先派生显式有效集合，派生为空就保持空（来源：docs.openclaw.ai `plugins/architecture-internals/load-pipeline.md` 一手 20,727B；逐串命中 `resolveEffectivePluginIds` / `keeps the scope empty instead of widening` / `path-safety warning instead of an unrelated "unknown plugin" error`）
+-
+ - **★"全都要"是最危险的作用域默认值**：宽作用域要按全部派生规则（配置启用/启动规划/渠道/槽位/自动启用）算一遍，算不出就空着，绝不实现为"跳过筛选"；规划器只靠 `activation.*` 与清单所有权排序去重，**不许 import 运行模块**。
+ - **★被拒候选必须带身份出诊断**：拒绝后仍输 plugin id（含从被拒目录清单解析出的 id），让配置方看到"该 id 被拒 + 路径安全告警"，而不是无关的 `unknown plugin`；全部被拒时安装/检查面须暴露告警与不安全路径。
+ - **判重**：`effective-plugin` / `unknown plugin` 0 命中；`activation` 137 处均属 hooks/激活词语境。**提升层**：工具（加载与作用域契约）／工作流（安装→规划→加载三段分工）。
+ 
+ ## r1433A-4 · 安全门先于运行、清单只是控制面（来源：同上 *Safety gates* / *Manifest-first* 两段）
+-
+ - **★门在打开入口之前**：三条拒因——解析后入口逃出插件根、路径或根目录世界可写、非内置插件属主与当前 uid/root 不符；世界可写的内置目录先 `chmod` 修复再复检，属主检查对内置来源整体跳过（不做提权式修复）。
+ - **★目录联接按身份验根**：Windows 下插件根可在 junction（含 Node 版本管理器前缀）之下，必须按目录身份解析并校验别名后才打开入口，文件仍须留在该根内。
+ - **★清单可读 ≠ 可运行**：manifest 是控制面（识别/声明/配置校验/UI/安装元数据），运行模块是数据面；`activation`/`setup` 仅元数据，不能替代 `register(...)` 或 `setupEntry`。
+ - **判重**：`manifest-first`、`世界可写` 0 命中；与 r1432B-3（加载后不生效）互补——本条讲执行前的门。**提升层**：工具（加载安全契约）／可复用 Skill（能力装配检查清单）。
+ 
+ ## r1433B-5 · 安装根是持久安装态，不是缓存；`npm-pack:` 只证明安装形状（来源：docs.openclaw.ai `plugins/dependency-resolution.md` 一手 20,159B；逐串命中 `durable install state, not caches` / `deployment cleanup scripts must leave them in place` / `not, by itself, proof that the plugin is catalog-linked official content`）
+-
+ - **★命名决定清理行为**：`~/.openclaw/npm/projects/<pkg>`、`~/.openclaw/git` 删掉即删掉**所有已装外部插件**，部署清理脚本必须原样保留；判断依据不是目录长相，而是"删后是否要重装"。
+ - **★证据三阶**：raw archive/path 安装（本地调试）< `npm-pack:`（证明受管包安装形状、校验 lockfile 元数据）< catalog-linked 官方安装（证明官方身份）。特权辅助、可信官方范围这类行为必须在可信安装路径验证，不能从本地 tarball 推断。
+ - **★手工 `npm install` 只算临时解封**：下次 install/update 会按包元数据重建项目，故不构成包验收证据。
+ - **判重**：`持久安装态` 0 命中；`npm-pack` 5 处仅"走同一受管根"（r863B），未涉证据分级。**提升层**：工具（安装根语义）／工作流（发布前验收三阶证据）。
+ 
+ ## r1433C-1·2·3 · 撤下能力要"显示可滞后、执行必拒"，合并呈现不许压掉策略粒度，订阅靠事件不靠轮询
+-
+ - **撤下即拒**：`isToolAvailable` 返回 false 就不构建该工具，但会话可能仍显示**先前钉住的旧定义**——那个定义不能执行已不可用的工具。撤能力的验收看"直接调用被拒"，不看"列表已刷新"。
+ - **粒度保留**：用 `toolRoutes` 把多个操作合成一个工具时，必须用 `toolMetadata.<tool>.policyOperations` 显式列出额外 operation id（如 `knowledge_history` 带 `["revision"]` 保住 `knowledge_revision` 独立策略名）。能合并 ≠ 可合并权限。
+ - **订阅语义**：`feature.watch(query,input,opts)` 只在首次订阅、命名事件、重连时取快照；`onChange`/`onError` 必填、返回 disposer、新刷新或视图销毁后**拒过期结果**、**不轮询**。
+ 
+ ## r1434B-1·2·3·4 · 授权分三把锁、破坏性操作查不清就拒、绑定漂移只许阻断不许回退
+-
+ - **三把锁分开**：目录开关（人看的）、`supervision.enabled`（agent 能用，默认关）、`allowRawTranscripts` / `allowWriteControls`（读内容 / 动手，各自默认关）。开一层不等于开全。
+ - **查不清就不做**：归档前必须确认无其他运行者；枚举出错、成环、超安全上限一律拒绝，且要覆盖未知客户端与状态竞态。
+ - **漂移只许停**：绑定每轮固定用同一条连接；禁用或连接/生命周期变化时阻断执行，**不回退**默认 harness——回退会静默改变数据归属与登录上下文。附加 home 只是发现/续跑来源，不是新会话目的地。
+@@ -498,3 +493,8 @@ description: 规范给 agent 装配「指令 + 知识 + 工具」：指令写行
+ - 独点2：OPOD 先用同 backbone 判 FLAG（反馈能否归因到此前编排决策，用户改需求等不计），再把 harness 改进提示 H 追加到原上下文当自教师做全词表 reverse KL，叠加 RWR 结果监督；Qwen3.5-9B SFT 72.4/43.8 → OPOD 77.9/49.2（GAIA/GAIA2），去 OPD 的 Adaptability/Time 降 7.8/7.9 pp；GAIA2 DeepSeek-V4-Flash 55.5 vs ReAct 44.5 且成本低 36%，主动恢复率 92%/1.67 步，高于 Polling(5) 86%/2.11 步且端到端 55.5 vs 45.3。
+ - 独点3：判据＝只在任务有工具失效/目标漂移等 harness mismatch 风险时启用主动反馈；反馈必须结构化带证据，先归因 FLAG 再修订，修订写回本地历史；不要高频轮询打断执行连续性；评总成功率/恢复延迟/成本而非只看 Adaptability；部署要设权限边界与人工监督，单 active/子 Agent 固定是现状边界。
+ - 来源标注（2026-12-27）：https://arxiv.org/html/2610.13485；https://arxiv.org/abs/2610.13485；https://github.com/XueyangFeng/POrchestra；https://arxiv.org/html/2612.03504v1；https://arxiv.org/html/2608.01652；https://github.com/FoundationAgents/AOrchestra；https://github.com/cft0808/edict ｜ 判重双键 `POrchestra`/`OPOD` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：POrchestra、proactive agentic orchestration、主动式编排、OPOD、On-Policy Orchestration Distillation、harness mismatch、harness 修订、sub-agent 主动反馈、status/request/evidence、Revise、Delegate、GAIA2、AOrchestra、Orchestration policy。
++## r1669C · Skill Lock-In 与 PAWL：任务匹配无技能对照 + 随时有效边界治技能退役失败（OI · 2026-12-28 实拉，3 论文端点 + 4 仓库；全文 `references/r1669C_SkillLockIn_PAWL技能退役与准入.md`）
++- 独点1：自进化技能库存在 Skill Lock-In：稀疏使用下按机会平均 G_s=a_s z̄_s 在 a_s<γ 永达不到退役阈值；原始成功混任务难度，裁判偏差 E[d′]=κE[d]+Δ_eff、κ>0；路由变化会截断曝光。PAWL 每任务以概率 q 随机留白，维持任务匹配无技能参考 p̂0(x)；用残差 d′=y′−p̂0(x)∈[-1,1] 建 empirical-Bernstein anytime-valid 置信序列，U_t<0 认证退役、L_t≥b 认证准入、预算耗尽只过期不称有害；退役优先，12 次暖启动后可 successive-halving racing。
++- 独点2：MBPP+（主）假通过 0.45/0.70 下，60 轮 PAWL 退役 16/18、8/18 有害植入 vs success-count 2/18、0/18；归一化计数在 0.70 只检出 0/31，PAWL 14/31；中位退役尝试 48→138→332（~1/κ²）；Opus live judge 具名伤害 6/6 vs 2/6，23 个认证中 21 个区间<0；假通过偏差下准入 15/18 有用、0/18 有害，Gate 接收 17/18 有害。清洁下 PAWL 准入全部有用；IFBench 强偏差下也失败（3/18 有用、12 耗尽）。
++- 独点3：判据＝退役用任务匹配无技能参考的残差序列，先把参考定在技能结果前；退役边界锚 0，准入边界单独设 b=-τ_adm（默认 -.15，严格 +.02）并理解裁判斜率 κ 会放松真实下界；采用 anytime-valid 区间，禁止固定阈值反复看；报有害/非有害退役、误退、准入、未决、中位尝试与参考来源；未决≠有害≠有利；无官方仓，第三方 skilllock-lab 只作模拟不引其数字。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.38463v1；https://arxiv.org/html/2612.38463v1；https://arxiv.org/pdf/2612.38463v1 ｜ GitHub 同类：LyLyTM/skilllock-lab（第三方模拟，非官方）、zhengyanzhao1997/SkillRouter、AMAP-ML/SkillClaw、memodb-io/Acontext ｜ 判重双键 `2612.38463`/`Skill Lock-In` 0 命中；提升层：工作流/可复用 Skill/评测工具；触发词：Skill Lock-In、PAWL、Paired Anytime-valid Watchdog、skill library、skill retirement、skill admission、withhold、no-skill reference、judge bias、optimistic feedback、anytime-valid confidence sequence、MBPP+、IFBench。
+diff --git a/engineering/agent-capability-assembly/references/knowledge-base.md b/engineering/agent-capability-assembly/references/knowledge-base.md
+index 98e46c8..32f3c94 100644
+--- a/engineering/agent-capability-assembly/references/knowledge-base.md
++++ b/engineering/agent-capability-assembly/references/knowledge-base.md
+@@ -14,3 +14,4 @@
+ 
+ ## 直接参考文件（2026-12-27 起）
+ - r1655C · POrchestra：子 Agent 主动请求改 harness 与 OPOD（正文见 `references/r1655C_POrchestra主动编排.md`）
++- r1669C · Skill Lock-In 与 PAWL：任务匹配无技能对照与随时有效边界（正文见 `references/r1669C_SkillLockIn_PAWL技能退役与准入.md`）
+diff --git "a/engineering/agent-capability-assembly/references/r1669C_SkillLockIn_PAWL\346\212\200\350\203\275\351\200\200\345\275\271\344\270\216\345\207\206\345\205\245.md" "b/engineering/agent-capability-assembly/references/r1669C_SkillLockIn_PAWL\346\212\200\350\203\275\351\200\200\345\275\271\344\270\216\345\207\206\345\205\245.md"
+new file mode 100644
+index 0000000..4ed9a40
+--- /dev/null
++++ "b/engineering/agent-capability-assembly/references/r1669C_SkillLockIn_PAWL\346\212\200\350\203\275\351\200\200\345\275\271\344\270\216\345\207\206\345\205\245.md"
+@@ -0,0 +1,41 @@
++# r1669C · Skill Lock-In 与 PAWL：任务匹配无技能对照 + 随时有效边界治技能退役失败（OI · 2026-12-28 实拉）
++
++> 定位：自进化 LLM 的技能库会持续评估却留用有害技能。PAWL 用随机留白（withhold）保持任务匹配的无技能对照，以 anytime-valid 置信边界同时管退役与准入，处理稀疏使用、乐观裁判偏差与路由漂移三类交互成因。
++> 相邻分工：`meta/knowledge-governance` 的 r1458B 管资产“写/改/退”三权分离与池子压缩；`engineering/agent-capability-assembly` 的 r1656C 前条目管主动编排。本条专管**技能库准入/退役的统计证据与裁判偏差下的决策边界**。
++
++## 一、机制（PDF §3–§4）
++
++- **暴露稀释**：若退役统计量按所有任务机会平均，记为 \(G_s=\frac{1}{N_s}\sum_i z_{s,i}=a_s\bar z_s\in[-a_s,a_s]\)，其中 \(a_s=n_s/N_s\) 为使用率。固定负阈值 \(-\gamma\) 在 \(a_s<\gamma\) 时永远够不到——无论观测分数多差；按使用次数归一化可去稀释，但原始每次成功仍混入任务难度且受裁判乐观偏差影响。
++- **配对残差**：对路由到技能 \(s\) 的任务分布 \(D_s\)，技能边际贡献 \(c(s)=E_{x\sim D_s}[y(x;s)-y(x;\varnothing)]\)。每次技能观测 \(i\) 用裁判报告结果 \(y'_i\in\{0,1\}\) 与任务匹配的无技能参考 \(\hat p_0(x_i)\) 做残差 \(d'_i=y'_i-\hat p_0(x_i)\in[-1,1]\)；参考由随机审计与路由弃权维护，且必须在技能臂结果前确定。
++- **两类偏差分开**：裁判失真满足 \(E[d']=\kappa E[d]+\Delta_{\text{eff}}\)（\(\kappa>0\) 为信号保留，\(\Delta_{\text{eff}}\) 为技能-参考有效偏移）。只能通过检查 \(y'_i\) 分布、重复审计、比较不同裁判通道与报告观测审计来监测，不能从数据中识别。若裁判等臂且 \(\Delta_{\text{eff}}=0\)，零仍是有效退役边界，但负的准入阈值 \(b=-\tau_{\text{adm}}\) 只能保证真实贡献下界 \(\max(-1,b/\kappa)\)——裁判越弱允许的真实伤害越大（默认 \(\tau_{\text{adm}}=0.15\)；严格正效用选 \(b=+0.02\)）。
++- **PAWL 生命周期**：库分 active 与 shadow/probation 候选。每任务路由时以概率 \(q\) 随机留白做审计解、更新无技能参考；技能臂只有拿到结果前已存在的参考才把残差加入序列。对每个技能维护同时覆盖技能与决策时刻的 anytime-valid empirical-Bernstein 置信序列 \([L_t,U_t]\)。
++- **决策规则**（Algorithm 1）：退役优先于准入；\(U_t<0\) 认证退役（相对估计参考为负），shadow 候选若 \(L_t\ge b\) 则准入，证据预算 \(B\) 用尽仍未决则过期（不声称有害）；可选 successive-halving racing：12 次尝试暖启动后按残差均值排掉后一半（不声称伤害），存活者最多 3 倍公平配额；随时有效可合法做自适应分配。
++- **预算与参考**：技能-裁判通道的保证假设匹配总体参考且通道同质有信息；参考估计误差、持续偏移进入残差区间后不消失；需要持续曝光把路由比较变成决策。
++
++## 二、主结果（PDF §5–§6）
++
++- **实验面**：主编码测试 MBPP+，另有 IFBench（可验证指令遵循）、BIRD-SQLite、HumanEval+、BigCodeBench-Hard 转移；主 solver/技能合成器 Claude Opus 4.7，复现 Kimi K2.5 / GLM-5 / GPT-5.5，GLM-5 兼第二 live judge；主 MBPP+ 3 随机种子（两个假通过通道扩到 6）；比较 no skills、append-only、success-count 生命周期、PAWL、点估计准入消融、SkillOpt/GRASP 风格保留集门（Gate）。
++- **退役（匹配假通过率）**：假通过 0.45 时，60 轮 PAWL 退役 **16/18** 有害植入技能 vs success-count **2/18**；0.70 时 **8/18 vs 0/18**；六个种子的配对种子簇 bootstrap 检测优势 CI 分别 [0.56,0.94] 与 [0.22,0.61]；要求至少 20 轮后续观察仍成立。
++- **归一化计数不够**：假通过 0.70 时，use-normalized counting 检测 0/31 有害序列，PAWL 14/31；固定预算配对：n=20 时 PAWL 15/86 有害、0/91 非有害；n=60 14/62、3/87；n=180 17/33、1/27（早期 PAWL 退役已排除，仅条件回放，不作为总体检测效率排名）。
++- **四 solver 复现（清洁反馈）**：Kimi K2.5 5/6 有害退役 vs success-count 4/6、非有害 0/6 vs 3/6；GLM-5 6/6 vs 1/6、非有害 0/6 vs 1/6；GPT-5.5 6/6 vs 3/6、非有害 0/6 vs 1/6；IFBench 清洁 5/9 vs 0/9，强假通过 0.70 时二者均 0/9（路由位移可截断证据）。
++- **live judge**：Opus 4.7 具名伤害：PAWL 6/6 vs count 2/6；Opus 省略伤害说明：PAWL 5/6（count 未跑）；GLM-5 具名：4/6 vs 0/6。23 个 Opus 认证退役中有 21 个可执行区间低于零，4 个 GLM 认证退役全部如此（其余审计未决）。
++- **准入（自然合成编码技能，扩展 probation）**：清洁反馈下 PAWL 接收全部有用候选；假通过偏差下接收 **15/18 有用、0/18 有害**（默认队列为 3/18，扩展后升到 15/18）；点估计配对消融接收 13/18 有害，Gate 接收 17/18 有用但 **17/18 有害**；IFBench 偏差下 PAWL 只接收 3/18 有用，12 个耗尽 probation。
++- **代价**：主 MBPP+ 中 PAWL 退役中位尝试数从清洁 48 升到假通过 0.45 的 138、0.70 的 332，符合 \(1/\kappa^2\)；IFBench 强偏差下没有规则解决；参考复用不足时退役下降（限制参考到先前随机审计会把 66/98 降到 24/98；测试的两臂随机替代只 1/98）。
++- **代码**：未发现官方仓（精确标题/名称搜索 0）。第三方 `LyLyTM/skilllock-lab` 仅读摘要，用精确有理数模拟 skill lock-in 与 PAWL 配对留白；其 README 明确不重跑作者 solver/judge，不当作官方复现或数字证据。
++
++## 三、判据与工作流（可复用）
++
++1. **技能退役用任务匹配的无技能对照，不用原始成功率**：每任务有路由技能解，同时以概率 \(q\) 随机留白做无技能审计解，估计 \(\hat p_0(x)\)；每次技能观测的残差 \(d'=y'-\hat p_0(x)\) 才是证据，参考必须先于技能臂结果存在。只按总成功率/按使用归一化都分不清任务难度与技能效应。
++2. **退休边界锚在 0，准入边界单独选**：\(U_t<0\) 才认证退役；准入用 \(L_t\ge b\)，默认 \(b=-0.15\) 或严格 \(b=+0.02\)。不要把准入也锚在 0 之外又使用一个更浅的负阈值，否则裁判 \(\kappa\) 衰减会放大真实伤害上界；把容差 \(\tau_{\text{adm}}\) 写成设计参数并计入证据成本。
++3. **用 anytime-valid 置信序列，不做固定阈值反复偷看**：多轮评估会反复 peek，固定 margin 会膨胀误退；用对技能与决策时刻同时有效的 empirical-Bernstein 序列；允许随时停止/继续；预算耗尽只过期未决候选，不声称有害；退役优先，候选进 shadow/probation，可选 12 次暖启动后的 successive-halving racing（淘汰不声称伤害、存活者最多 3 倍配额）。
++4. **先控样本量与暴露**：稀疏使用既稀释证据又让路由变化截断曝光；对路由到该技能的任务按配额/曝光下限持续采样，并报告 `d/attempt/budget`；不要把“使用次数少”“评估次数多”当安全——假通过偏差下更多评估可能更锁死。区分可疑的裁判偏移（审计残差分布、第二 judge、可执行 grader）与真实效应，不能识别 \(\Delta_{\text{eff}}\) 时不要宣称因果。
++5. **验收同时报退役、误退与准入**：报每类植入有害技能的退役数/总数、非有害控制的退役数/总数、有用/有害候选的接收数/总数、未决/过期、中位尝试数、参考来源（运行内审计 vs 外部标签）与种子/置信区间；清洁与假通过 0.45/0.70 分开报，IFBench 类迁移也要报“多规则在强偏差下都失败”。
++
++## 四、边界与反模式
++
++- 反模式：用总成功率均值判技能好坏；只看假通过率不看裁判臂偏差；把“成功次数归一化”当去偏；固定阈值反复看结果声称 anytime 有效；把未决技能偷偷当有害或有利；把不同裁判/live judge 的认证结果当作有对照的准确率；把第三方 exact 模拟的 README 当官方复现；对只接收 0/18 有害就宣称生产安全（论文的 held-out 结果既不证准确率提升也不证等价）。
++- 边界：裁判通道保证假设匹配总体参考、同质有信息通道；参考误差/裁判持续偏移会让区间无法变窄，负偏移可能导致无真实伤害的退役；累积证据会延迟发现有用技能退化；合成/近中性技能的独立伤害核验有限；live 研究保留可执行辅助反馈；设计伤害主要是接口/格式类，自然技能标签只用 1–13 个筛选任务；代码未官方发布，第三方仓仅据摘要模拟。
++- 来源与 GitHub 同类（2026-12-28 实拉；证据见 `r1669_sources/`）：
++  - OI_abs（42,276 B，`d91be9ce8b0d`）https://arxiv.org/abs/2612.38463v1 ；OI_html（440,931 B，`f273a231a57a`）https://arxiv.org/html/2612.38463v1 ；OI_pdf（437,781 B，`4f7bfb85634c`）https://arxiv.org/pdf/2612.38463v1 。作者 Xing Zhang, Guanghui Wang, Yanwei Cui, Ziyuan Li, Wei Qiu, Fangwei Han, Bing Zhu, Peiyang He；2026-12-23 提交，cs.AI/cs.CL。
++  - 邻近仓（页面+README 200）：`LyLyTM/skilllock-lab`（第三方 exact rational 模拟，仅 abstract-based）；`zhengyanzhao1997/SkillRouter`（8 万技能池的 retrieve-and-rerank 技能选择）；`AMAP-ML/SkillClaw`（集体自进化技能）；`memodb-io/Acontext`（Agent Skills as a Memory Layer）。以上均不是 PAWL 官方实现。
++- 判重：`2612.38463` / `Skill Lock-In` / `Paired Anytime-valid Watchdog` 全库 0 命中；`anytime-valid` 通用词既有 24 处（不作独点键）。提升层：工作流 + 可复用 Skill + 评测工具；触发词：Skill Lock-In、PAWL、Paired Anytime-valid Watchdog、skill library、skill retirement、skill admission、withhold、no-skill reference、judge bias、optimistic feedback、exposure dilution、anytime-valid confidence sequence、empirical Bernstein、success-count、MBPP+、IFBench。
+diff --git "a/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1669_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_SOLM\351\233\266LLM\345\273\272\346\240\274\344\270\216GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\216PAWL\346\212\200\350\203\275\351\200\200\345\275\271\345\207\206\345\205\245.md" "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1669_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_SOLM\351\233\266LLM\345\273\272\346\240\274\344\270\216GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\216PAWL\346\212\200\350\203\275\351\200\200\345\275\271\345\207\206\345\205\245.md"
+new file mode 100644
+index 0000000..d36147f
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1669_\344\270\211\350\275\256\345\256\236\346\213\211_MI_CI_OI_SOLM\351\233\266LLM\345\273\272\346\240\274\344\270\216GateTree\351\227\250\346\216\247\345\205\261\344\272\253\344\270\216PAWL\346\212\200\350\203\275\351\200\200\345\275\271\345\207\206\345\205\245.md"
+@@ -0,0 +1,116 @@
++# 2026-12-28 学习轮 r1669｜MI / CI / OI 三轮实拉：SOLM 零 LLM 建格、GateTree 门控共享上下文、PAWL 技能退役准入
++
++## 轮转与判重
++
++- 写前 HEAD `7278a649dea8ad4b62450d87e630e13361aa64bb`（r1668，EI/VI/RI）；`git fetch origin main` 后 `git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 40 / behind 8）分叉失败，未 reset/merge。
++- 13 模块固定序列：TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；r1668 已用 EI/VI/RI，本轮顺延 **MI / CI / OI**。
++- 写前全库 `*.md` 7,861 个（`r1669_sources/dedup_before.txt`）；双键全库 grep 0 命中：
++  - MI：`2612.34169` / `Self-Organizing Lattice Memory` / `SOLM` / `aggregation dilution` / `quantization-error-driven splitting` / `weak links`
++  - CI：`2612.30161` / `Gated Context Sharing` / `GateTree` / `GateAgent` / `context capsule`
++  - OI：`2612.38463` / `Skill Lock-In` / `PAWL` / `Paired Anytime-valid Watchdog`
++  - 注：`anytime-valid` 是既有通用词（24 文件命中），不作独点键；`PAWL`/`Skill Lock-In`/`2612.38463` 三个专属键全库 0 命中，未落地或判非。
++- 扫最近 3 天：豆包 2026-12-26=29、12-27=32、12-28=6（r1663–r1668），workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”（当日各留痕均无非清单项或为空）。
++- 备选未采用（仅摘要/全文筛选，均未写入）：MI `2612.40302` SQCAD、`2612.37536` MemoraX W1；CI `2612.32455` MANTA、`2612.36623` Context Not Craft、`2612.39037` SKIM；OI `2612.33864` S1Skills、`2612.34628` Self-Managing Agent Teams、`2612.33917` TeamRoute、`2612.39085` 隐私遗忘。全部 8 篇候选的 abs/html/pdf 已抓取留证。
++
++## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12 位）
++
++- 全量 99 条请求日志：`r1669_sources/http_log_all.tsv`，其中 **88 条 HTTP 200**（arXiv Search 18、候选论文端点 22、arXiv 元数据 1、GitHub Search 26、GitHub 仓页/README/API 21）；11 条非 200：SOLM HTML 404、Context Not Craft HTML 404（候选）、9 条 `api.github.com/repos` 403（repo 元数据 API 限流；之后页面/README 全改直连成功）。下表为选定论文、官方/邻近仓 200 证据（另含 SOLM HTML 404）：
++
++| 组 | 键 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---:|---:|---|
++| paper | 2612.34169v1_abs | https://arxiv.org/abs/2612.34169v1 | 200 | 41876 | `25252e8060ad` |
++| paper | 2612.34169v1_html | https://arxiv.org/html/2612.34169v1 | ERR | 0 | `` |
++| paper | 2612.34169v1_pdf | https://arxiv.org/pdf/2612.34169v1 | 200 | 243860 | `1dee71e995dd` |
++| paper | 2612.30161v1_abs | https://arxiv.org/abs/2612.30161v1 | 200 | 41416 | `be155cb13ca2` |
++| paper | 2612.30161v1_html | https://arxiv.org/html/2612.30161v1 | 200 | 424185 | `33a50b135f25` |
++| paper | 2612.30161v1_pdf | https://arxiv.org/pdf/2612.30161v1 | 200 | 1775818 | `00810872ea16` |
++| paper | 2612.38463v1_abs | https://arxiv.org/abs/2612.38463v1 | 200 | 42276 | `d91be9ce8b0d` |
++| paper | 2612.38463v1_html | https://arxiv.org/html/2612.38463v1 | 200 | 440931 | `f273a231a57a` |
++| paper | 2612.38463v1_pdf | https://arxiv.org/pdf/2612.38463v1 | 200 | 437781 | `4f7bfb85634c` |
++| github_off | GateTree_page | https://github.com/hanshenmesen/GateTree | 200 | 236539 | `bdb5036adacc` |
++| github_off | GateTree_readme | https://raw.githubusercontent.com/hanshenmesen/GateTree/main/README.md | 200 | 5119 | `62b3da8e01d8` |
++| github_nb | A-mem_page | https://github.com/agiresearch/A-mem | 200 | 269808 | `71fa8c83623b` |
++| github_nb | A-mem_readme | https://raw.githubusercontent.com/agiresearch/A-mem/main/README.md | 200 | 6390 | `528b0d540f72` |
++| github_nb | Mem0_page | https://github.com/mem0ai/mem0 | 200 | 377705 | `413c71181758` |
++| github_nb | Mem0_readme | https://raw.githubusercontent.com/mem0ai/mem0/main/README.md | 200 | 11915 | `e67b8bf0ff36` |
++| github_nb | MemOS_page | https://github.com/MemTensor/MemOS | 200 | 384522 | `3bda6847f0bc` |
++| github_nb | MemOS_readme | https://raw.githubusercontent.com/MemTensor/MemOS/main/README.md | 200 | 17875 | `af09d5a5335d` |
++| github_nb | Mirabase_page | https://github.com/mirabase/mirabase | 200 | 736279 | `ba624224bc22` |
++| github_nb | Mirabase_readme | https://raw.githubusercontent.com/mirabase/mirabase/main/README.md | 200 | 98560 | `534ccfaf16b3` |
++| github_nb | GCP_page | https://github.com/S-kkipie/graph-context-protocol | 200 | 389516 | `2f20c7a80ef0` |
++| github_nb | GCP_readme | https://raw.githubusercontent.com/S-kkipie/graph-context-protocol/main/README.md | 200 | 16342 | `d7b40fe7f4ea` |
++| github_nb | SkillLockLab_page | https://github.com/LyLyTM/skilllock-lab | 200 | 226479 | `157fd6743a59` |
++| github_nb | SkillLockLab_readme | https://raw.githubusercontent.com/LyLyTM/skilllock-lab/main/README.md | 200 | 7808 | `c9b831571aa9` |
++| github_nb | SkillRouter_page | https://github.com/zhengyanzhao1997/SkillRouter | 200 | 269206 | `0deeb62f32df` |
++| github_nb | SkillRouter_readme | https://raw.githubusercontent.com/zhengyanzhao1997/SkillRouter/main/README.md | 200 | 6338 | `34353c110122` |
++| github_nb | SkillClaw_page | https://github.com/AMAP-ML/SkillClaw | 200 | 418544 | `88d876c54aa2` |
++| github_nb | SkillClaw_readme | https://raw.githubusercontent.com/AMAP-ML/SkillClaw/main/README.md | 200 | 33678 | `022ce21603b1` |
++| github_nb | Acontext_page | https://github.com/memodb-io/Acontext | 200 | 368808 | `dca8d8ec1f74` |
++| github_nb | Acontext_readme | https://raw.githubusercontent.com/memodb-io/Acontext/main/README.md | 200 | 12436 | `cc06dc011ee5` |
++| arxiv_api | selected_meta | https://export.arxiv.org/api/query?id_list=2612.34169v1%2C2612.40302v1%2C2612.32455v1%2C2612.30161v1%2C2612.36623v1%2C2612.33864v1%2C2612.38463v1%2C2612.39037v1&max_results=20 | 200 | 21640 | `9f0fb8ce67cd` |
++
++- arXiv 搜索：18 条查询均 200（`queries.tsv`；MI 6：agent memory / long-term memory / memory management / forgetting / consolidation / episodic；CI 6：context compression / context engineering / long-context / context management / prompt caching / context rot；OI 6：multi-agent orchestration / agent routing / tool use / skill / subagent / planner）；原始 XML 保存在 `r1669_sources/`。
++- GitHub Search：26 条查询均 200（`gh_search.tsv` 16 + `gh_search2.tsv` 10）。精确标题：SOLM 0 官方仓、GateTree 2 命中（含官方 `hanshenmesen/GateTree`）、PAWL 3 命中（1 个第三方 `LyLyTM/skilllock-lab`，无官方仓）；S1Skills 精确 0。宽泛搜索近邻 `mem0ai/mem0`、`MemTensor/MemOS`、`agiresearch/A-mem`、`zhengyanzhao1997/SkillRouter`、`AMAP-ML/SkillClaw`、`memodb-io/Acontext` 等已实拉页面+README。
++
++## 二、深挖来源与主结果
++
++### MI｜SOLM: Self-Organizing Lattice Memory for LLM Agents
++
++- 一手：arXiv `2612.34169v1`（Asrith Dasari；2026-12-21；cs.CL/cs.AI；abs/pdf 200，HTML 404；`r1669_sources/2612.34169v1.txt`）。
++- 机制：layer-0 原句固定，簇质心为子质心加权平均；新记忆从 layer1 向上逐层比余弦，过 join 阈值加入并重算质心继续上推，否则新建簇，零 LLM；每消息只多 1 次小模型重要性打分，达阈值在顶层加直达参考节点（普通路径保留）；按衰减量化误差 qe 触发距离种子 2-means（成员先到 μ，顶层不裂）；批处理弱链接按 qe 降序取同层跨分支近邻 + 相似度秩/qe 秩 RRF，零 LLM；检索 beam 宽 `(n-l+1)^2 k`，弱链接有限 hop，layer-0 取 `r*m` 交 cross-encoder rerank，top-m 带时间戳入 prompt。
++- 结果：LongMemEval-S 500 题（470 常规+30 弃答，N≈500，Gemini Flash 3.5）：弱链接开 74.0% vs 关 68.6%（+5.3 点/+7.7%，McNemar χ²=8.80 p=.0030）；k=20 下 m=5/10/15 总 76.0/83.0/86.0%，上下文 1,381/2,948/4,594 token（5→10 约 +1,570 换 +7 点，10→15 约 +1,650 只换 +3 点）；m=5 对扁平 RAG 76.0 vs 66.7（相对 +13.8%）；LongMemEval-M 关重要性 470 常规 73.2%。
++- 边界与代码：单 backbone/超参未调/无分裂消融/LongMemEval-M 单次；论文自认 LongMemEval-M 因约 245 万次 Qwen 调用不可行而关重要性；未发现官方代码仓（GH 精确搜索 0）；邻近仓 A-mem/Mem0/MemOS/Mirabase 页面+README 200。
++
++### CI｜GateTree: Gated Context Sharing for Adaptive Multi-Agent Collaboration
++
++- 一手：arXiv `2612.30161v1`（Chen Han, Xijin Tang, Wenxiang Jiao, Yuan Lu, Guo Yi；ICLR 2027；2026-12-18；cs.MA；abs/html/pdf 均 200）；官方仓 `hanshenmesen/GateTree`。
++- 机制：双分支保守/探索；共享记录八字段（类型/内容/证据/scope/分支 provenance/版本/状态/修订）；确定性检查格式、证据引用、私评、过时版本、去重；冲突留 disputed，新版本 supersede 旧版但留历史；按角色/阶段/分支/修订/安全约束建 eligible 集，回执去重，按 token 预算 pack 成 context capsule；Planner 用 review capsule+本分支结果改计划，regulator 查关键前提。
++- 结果：SWE-bench Pro（731）/HLE text-only（2,158）/GAIA2（800）× GLM-5.2/DeepSeek-V4-Pro-0813，GateTree 总 Pass@2 57.80%/57.33% 两主干均最高，平均成本 $0.77/$0.31，相对每设置最强 Pass@2 基线平均降本 30.17%；SWE-Pro 59.19/60.28、HLE 57.09/60.09、GAIA2 57.13/51.63。
++- 消融与分析：200 题 SWE-Pro+DeepSeek 上完整 55.17±2.57 Pass@2/44.50±1.64 Avg；被动共享 43.50（+11.67 点主动管理）；同质双 worker 低 8.33 点；自适应规划 GateAgent +16.83 vs 被动 +8.17（交互 8.67）。2K 预算 GateAgent 54.50% vs All Context 49.00%、成本 $0.40 vs $0.67。32K +4.63 点/−11.07% 成本；96K +6.13 点/−43.22%；96K/5% 密度 55.50 vs 43.50；50% 密度 Direct Read 全长度更准，8K 选择只增成本；失败 run 信息治理错误 18.2% vs DeLM 43.8%、AgentFugue 61.0%。
++- 边界：主表最强基线因设置而异；GAIA2-DS Pass@2 51.63 高于 DeLM 47.21 但 Avg 40.60 低于 43.21；SWE-Pro-DS 60.28 低于 mini-SWE-agent 61.24（但成本低 42.11%）；无独立 Limitations 节。
++
++### OI｜Skill Lock-In: How Self-Evolving Agents Retire Helpful Skills
++
++- 一手：arXiv `2612.38463v1`（Xing Zhang, Guanghui Wang, Yanwei Cui, Ziyuan Li, Wei Qiu, Fangwei Han, Bing Zhu, Peiyang He；2026-12-23；cs.AI/cs.CL；abs/html/pdf 均 200）。
++- 机制：技能库有 active/shadow/probation/retired；PAWL 每任务以概率 q 随机留白维持任务匹配无技能参考 p̂0(x)；每次技能观测用残差 d′=y′−p̂0(x)∈[-1,1]；对每技能维护 anytime-valid empirical-Bernstein 置信序列；U_t<0 认证退役、L_t≥b 认证准入、预算耗尽只过期不称有害；退役优先，12 次暖启动后可选 successive-halving racing（淘汰不声称伤害、存活者最多 3 倍配额）。
++- 结果：MBPP+ 主实验假通过 0.45/0.70 下，60 轮 PAWL 退役 16/18、8/18 有害植入 vs success-count 2/18、0/18；归一化计数在 0.70 只检出 0/31，PAWL 14/31；中位退役尝试 48→138→332（~1/κ²）；Kimi/GLM-5/GPT-5.5 三 solver 复现，IFBench 清洁 5/9 vs 0/9、强偏差两者均 0/9。
++- live judge 与准入：Opus 4.7 具名伤害 PAWL 6/6 vs count 2/6；Omitting 5/6；23 个 Opus 认证退役 21 个可执行区间<0（4/4 GLM-5）。自然合成技能扩展 probation：清洁全部接收有用，假通过偏差 15/18 有用、0/18 有害；默认 3/18；点估计消融接收 13/18 有害，Gate 接收 17/18 有用但 17/18 有害；IFBench 偏差只接收 3/18 有用、12 耗尽。
++- 边界与代码：假设匹配总体参考、同质有信息裁判通道；参考误差/持续偏移无法从数据识别，负偏移可能误退；未官方发布代码（GH 精确标题只命中第三方 `LyLyTM/skilllock-lab` 的 abstract-based 精确有理模拟，不引其数字）；邻近仓 SkillRouter/SkillClaw/Acontext 页面+README 200。
++
++## 三、本轮独点（3 个）
++
++1. **MI｜SOLM：零 LLM 建格的层级记忆与弱链接**
++   - 一手来源：https://arxiv.org/abs/2612.34169v1 （PDF 同上表）
++   - 独点：用纯 embedding 算术自底向上建 lattice（零 LLM；每消息仅 1 次重要性打分），按衰减量化误差分裂，批处理跨分支弱链接专门补 aggregation dilution；LongMemEval-S 弱链接 +5.3 点（74.0 vs 68.6，p=.0030），m=5 对扁平 RAG 76.0 vs 66.7（+13.8%），m=10/15 83.0/86.0% 但边际递减，LongMemEval-M 关重要性 470 常规 73.2%。
++   - 可用判据：先算每条消息 LLM 调用数→结构建优先 embedding 算术；层级检索必有/无弱链接消融（总体+分类）；按 token 边际收益选 top-m；单会话偏好 Recall@k=100% 但答错→查跨片段综合非检索；500 题/单 backbone/超参未调不外推。
++   - 提升层：工作流 / 可复用 Skill / 评测工具；触发词：SOLM、Self-Organizing Lattice Memory、zero-LLM structure building、aggregation dilution、weak links、quantization-error splitting、LongMemEval、top-m budget。
++2. **CI｜GateTree：provenance/scope 门控 + 自适应规划的共享上下文**
++   - 一手来源：https://arxiv.org/abs/2612.30161v1 （HTML/PDF/官方仓同上表）
++   - 独点：把共享记录准入与投递资格拆开（八字段记录、证据引用/私评/过时版本检查、disputed/supersede 留史、角色/阶段/分支/修订 eligible 集、回执去重、预算 capsule）；三基准×双主干总 Pass@2 57.80/57.33 最高、平均降本 30.17%；主动管理比被动共享 +11.67 点，规划交互 8.67 点；选择性投递只在长且稀疏（32K/96K、5–20%）占优，50% 密度 Direct Read 更准、8K 选择只增成本。
++   - 可用判据：共享记录至少六要素且“准入≠投递”；冲突保留/替代留史/回执去重；按角色+阶段+当前计划装箱，记录预算与 worker 私有历史分开；先做组件消融与长度×密度网格；同时报 Pass@2、Avg、成本、最强基线（GAIA2-DS Pass@2 高但 Avg 低；SWE-Pro-DS 低于 mini-SWE-agent 0.96 点）。
++   - 提升层：工作流 / 可复用 Skill / 工具；触发词：GateTree、Gated Context Sharing、GateAgent、context capsule、provenance、scope、delivery receipt、adaptive planner、Pass@2、SWE-bench Pro、HLE、GAIA2。
++3. **OI｜Skill Lock-In 与 PAWL：配对留白 + anytime-valid 边界的技能退役/准入**
++   - 一手来源：https://arxiv.org/abs/2612.38463v1 （HTML/PDF 同上表）
++   - 独点：技能库在稀疏使用下按机会平均 G_s=a_s z̄_s 永达不到固定退役阈值，原始成功混任务难度，裁判偏差 E[d′]=κE[d]+Δ_eff；PAWL 随机留白维持任务匹配无技能参考，以残差 anytime-valid empirical-Bernstein 区间做退役/准入（退役锚 0，准入阈值 b 单独选，未决不称有害）；假通过 0.45/0.70 下退役 16/18、8/18 vs 2/18、0/18；假通过偏差准入 15/18 有用、0/18 有害，Gate 17/18 有害。
++   - 可用判据：退役用任务匹配无技能参考残差（参考先于技能结果）；报有害/非有害退役、误退、准入、未决、中位尝试与参考来源；准入 b=-τ_adm（默认 -.15，严格 +.02）并考虑 κ 衰减放松真实下界；anytime-valid 区间禁止固定阈值反复看；未决≠有害≠有利；第三方模拟不能替代官方实验数字。
++   - 提升层：工作流 / 可复用 Skill / 评测工具；触发词：Skill Lock-In、PAWL、Paired Anytime-valid Watchdog、skill library、skill retirement、skill admission、withhold、no-skill reference、judge bias、optimistic feedback、anytime-valid confidence sequence、MBPP+、IFBench。
++
++## 四、落盘清单
++
++- 新 refs：`meta/mi-memory/references/r1669A_SOLM零LLM建格层级记忆与弱链接.md`、`defaults/ci-context/references/r1669B_GateTree门控共享上下文与自适应规划.md`、`engineering/agent-capability-assembly/references/r1669C_SkillLockIn_PAWL技能退役与准入.md`（均 ≤200 行）。
++- SKILL.md（均保持 500 行上限，追加 r1669 节 5 行并删除 5 个 `## ` 后空行，不删内容）：
++  - `meta/mi-memory` 1.23.0 → **1.24.0**
++  - `defaults/ci-context` 2.35.0 → **2.36.0**
++  - `engineering/agent-capability-assembly` 1.48.27 → **1.48.28**
++- KB 路由行：三个 `references/knowledge-base.md` 各追加 r1669A/B/C。
++- 模块记忆：`module-memory/MI/MEMORY.md`、`CI/MEMORY.md`、`OI/MEMORY.md` 各追加 3 条（机制/数据/判据）。
++- 根表同步：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 的版本表均更新为 1.24.0 / 2.36.0 / 1.48.28。
++- 变更记录：`_toc/变更记录/2026-12_p5.md` 追加 r1669 小节。
++
++## 五、收尾机检（提交前）
++
++- `python3 _tools/skill_gap_audit.py`：**通过（exit 0）** — 126 个 SKILL.md，硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步全部通过。
++- `python3 _tools/module_classify.py --check`：**通过（exit 0）** — 十三模块分类一致 126/126（13 模块主标签 126 个 / 全库 126 个 SKILL.md）。
++- `python3 _tools/verify_skill_index.py`：**通过（exit 0）** — 磁盘 126，§3 / §4 / 附录 C 各 126；missing=0、phantom=0、版本不符=0，三表差异=0，根目录平铺=0，description 缺失=0，旧路径违规=0。
++- `python3 _tools/two_layer_audit.py --staged`：**通过（exit 0）** — 增量扫描 7,225 个 md，已拆自洽 3 个，HARD 0 / WARN 0。
++- `git diff --cached --check`：**通过（exit 0）** — 17 个暂存文件无空白错误。
+\ No newline at end of file
+diff --git a/meta/mi-memory/SKILL.md b/meta/mi-memory/SKILL.md
+index cc7cfb9..581c43e 100644
+--- a/meta/mi-memory/SKILL.md
++++ b/meta/mi-memory/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: mi-memory
+ description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+-version: 1.23.0
++version: 1.24.0
+ module: MI
+ modules: MI,AI
+ ---
+@@ -39,7 +39,6 @@ modules: MI,AI
+ - **提升层**：工具（存储约束）/ 工作流（记忆分页与审计）。触发词：100KB、1 万条、8 个 store、不可变版本、按时间点恢复、只读挂载。
+ 
+ ## r1219F · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
+-
+ ## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+ ## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+ ## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+@@ -51,9 +50,7 @@ modules: MI,AI
+ ## r1236B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+ ## r1240B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+ ## r1244C · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-1 正文预算下沉）
+-
+ ## r1244C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-2 正文预算下沉）
+-
+ ## r1245C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
+ ## r1263A-2 · 遗忘不等于擦除：能删的是可归属副本，删不掉的要写进非承诺清单（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Direct edits, untracked memories and paraphrases, original transcripts, other agents stores, exports, and external copies require separate review` / `Neither admission nor forgetting is a general erasure guarantee`；全库 `erasure` 16 命中、`整场会话` 2 命中且均非此角度））
+ - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1263A-2`）。
+@@ -61,7 +58,6 @@ modules: MI,AI
+ ## r1265C-1 · 记忆索引只放"标签 + 一条可解析别名"：指令样标题降级成记录 ID（来源：OpenClaw 官方《Knowledge as memory provider》`https://docs.openclaw.ai/plugins/knowledge/memory-provider`（21,125 字符清洗正文，2026-12-12 r1265C 实拉；逐串命中 `It lists labels only: page type, title and one exact alias that knowledge_lookup resolves` / `Bodies, evidence, source and artifact pages and relationships are never listed` / `The three busiest pages also list their three newest decisions and commitments beneath them, each claim shown once` / `A footer counts unlisted pages by type` / `The whole index is at most 4,000 characters` / `A title that reads like an instruction or contains markup is shown as its record ID only` / `The index says its entries are stored labels, not instructions` / `recent claims (last 14 days) that are not filed under any page, ranked decisions, commitments and preferences first`；全库 `record ID only` 0、`stored labels, not instructions` 0））
+ （正文已下沉至 `references/knowledge-base.md`）
+ ## r1266A-2 · 邮件摄入两段式：先按发件形态预筛，再交决策模型分诊；身份用别名、地址不进正文（来源：同页《Knowledge scribes》38,472 字符正文，2026-12-12 r1266A 实拉；逐串命中 `Prefilter. Listing leaves out Gmail's promotions, social, and forums categories, chats, and drafts` / `Threads whose received mail is all mailing lists (List-Unsubscribe, List-Id or bulk Precedence), automated senders (such as no-reply addresses), calendar notices, or bulk categories are skipped` / `A thread you wrote in is never skipped this way` / `Updates mail is kept, since contracts and document requests arrive there` / `the scribe asks the agent's decision model whether it holds something worth remembering` / `The request holds the subject, senders, and short excerpts of the newest messages` / `keyed gmail:<address>/<thread id>` / `matched to person pages by their email:<address> alias` / `Email addresses are never written in page prose`；全库 `List-Unsubscribe` 0、`gmail:<address>` 0、`email addresses are never written` 0）
+-
+ - 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
+ 
+ ## r1266B-2 · 旧措辞也要能找到新答案：被取代记录的"重定向召回"（来源：同页《Knowledge retrieval and dates》11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `An active search also matches the superseded records it hides and returns their current replacements` / `so a query worded like an earlier version still finds the current answer` / `Each match follows superseded_by through eligible superseded records to an active record` / `A chain that reaches a missing, withdrawn, ineligible, or filtered-out record returns nothing` / `kind, type, tag, and date filters apply to the returned current record, not to the earlier record that matched` / `Replacements come after every direct match, ranked by the earlier record's BM25 score, then ID` / `appears once`；全库 `superseded wording` 0、`canonically equivalent` 0）
+@@ -95,7 +91,6 @@ modules: MI,AI
+ - **提升层**：可复用 Skill（技能库“暂存—晋级”两层结构）／工作流（晋级双条件）／模型（置信度语义）。触发词：atomic instinct、confidence ladder、auto-approved at 0.7、promote at 2 projects/0.8、portable project id
+ 
+ ## r1271C-1 · 心境一致记忆：效价方向决定提取哪类内容，与"情绪增强强度"正交（MI · 2026-12-12 实拉，≥4 独立域一手）
+-
+ - **★心境一致≠心境依赖**：心境一致（mood-congruent）=当前心境偏向提取同效价信息（积极提积极/消极提消极），关键在**信息效价**；心境依赖（state-dependent）=编码时心境与提取时心境是否匹配，**信息情绪性质无关**。→ 验收先分清问的是"内容效价匹配"还是"状态匹配"。
+ - **★机制=情感联想网络扩散激活+深度加工，非单纯增强**：Bower1981 心境激活同效价节点，一致材料获更强激活、被注意更久、编入更丰富联想网；内隐证据最强（抑郁者词干补全偏向 cancer 非 candy）。与 EEM（r1220C 唤醒增强强度）正交——一个管方向、一个管强度。
+ - **★效应不对称+心境修复，非"越消极越记消极"**：积极心境促进积极材料却抑制消极；消极心境损害积极材料却不总提升消极（Blaney1986/Singer&Salovey1988）；Matt1992 元分析：非抑郁偏正→亚临床对称→临床抑郁偏负。非抑郁会主动转向不一致记忆做 mood repair。判重全库 mood-congruent/心境一致 0 专节。全文见 `references/r1271C_心境一致性记忆.md`。
+@@ -498,3 +493,8 @@ modules: MI,AI
+ - 独点2：缺 30% lineage 边时 stale copy 残留 62.7%/59.6%，Δlin 55.2/44.4 点；重算会把已删值写回（1 corr 2/67=3.0%、2 corr 25/66=37.9%、复述宠物 101/101）；逐项 yes/no 审计对城市无改善（66/67、66/66），只把复述宠物 100%→64.4%，从不标重算 entity index；成本 13.5 调用/1,077 token vs 级联 2/354。
+ - 独点3：判据＝把“删条目”与“删事实”分接口，删事实须列出仍支持该值的 retained entries 让用户决定范围；记 lineage 并做缺边级联/重算写回/审计三反事实；评测同时设有/无独立支持层，别用孤立 canary 证删除；边界=合成小 store、单模型三角色、2 属性、string containment，非生产估计。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.41075v1；https://arxiv.org/html/2612.41075v1；https://arxiv.org/pdf/2612.41075v1；https://github.com/LyLyTM/remnant-lab（第三方 exact-fraction 模型，仅据摘要非官方复现）；https://github.com/Xm-Yt/memory-river；https://github.com/VinayakMokashi/llm-agent-memory ｜ 判重双键 `2612.41075`/`Decomposing the Residue of Deletion Requests` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Remnant、deletion residue、copy residue、lineage residue、inferential residue、independent support、deletion request、memory unlearning、re-materialisation。
++## r1669A · SOLM 零 LLM 建格层级记忆与弱链接（MI · 2026-12-28 实拉，3 论文端点 + 4 仓库；全文 `references/r1669A_SOLM零LLM建格层级记忆与弱链接.md`）
++- 独点1：SOLM 用 embedding 算术自底向上建格：layer-0 原句不变，簇质心为子质心加权平均；新记忆逐层比质心决定加入/新建并向上传播，全程零 LLM；每消息只花 1 次小模型重要性打分（达阈值则在顶层加直达参考节点，普通路径保留）；簇按衰减量化误差 qe 分裂，顶层不裂；批处理弱链接按 qe 降序+同层跨分支最近邻+RRF 融合，补 aggregation dilution。
++- 独点2：LongMemEval-S（500 题/470 常规/30 弃答，N≈500，Gemini Flash 3.5 生成）：弱链接开 74.0% vs 关 68.6%（+5.3 点/+7.7%，McNemar χ²=8.80 p=.0030）；m=5/10/15 总 76.0/83.0/86.0%，上下文 1,381/2,948/4,594 token（5→10 +7 点、10→15 只 +3 点）；m=5 对扁平 RAG 76.0 vs 66.7（相对 +13.8%）；LongMemEval-M 关重要性 470 常规 73.2%。
++- 独点3：判据＝先算每条消息的 LLM 调用数再选记忆架构，建结构优先 embedding 算术；层级检索做有/无弱链接消融（总体+分类），别把 aggregation dilution 误判成生成问题；按 token 边际收益选 top-m；单会话偏好类 Recall@k=100% 但答错，说明改检索无用、要查跨片段综合；LongMemEval-S 500 题/单 backbone/未调超参不直接外推。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.34169v1；https://arxiv.org/pdf/2612.34169v1（HTML 404）｜ GitHub 同类：agiresearch/A-mem、mem0ai/mem0、MemTensor/MemOS、mirabase/mirabase（无官方仓）｜ 判重双键 `2612.34169`/`Self-Organizing Lattice Memory` 0 命中；提升层：工作流/可复用 Skill/评测工具；触发词：SOLM、Self-Organizing Lattice Memory、aggregation dilution、weak links、zero-LLM structure building、quantization-error splitting、LongMemEval、top-m budget。
+diff --git a/meta/mi-memory/references/knowledge-base.md b/meta/mi-memory/references/knowledge-base.md
+index d2c7454..5e97c5b 100644
+--- a/meta/mi-memory/references/knowledge-base.md
++++ b/meta/mi-memory/references/knowledge-base.md
+@@ -40,3 +40,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1661A · 本地漂移下记忆卡失效边界：C1/C2/C3 三切片、条款绑定触发与完整 scoped 修订（正文见 `references/r1661A_本地漂移记忆卡适用边界与按句修订.md`；零丢失，保留路由不掉链）
+ 
+ ## r1665A · 删除请求的残余分解 Remnant：完整级联清副本≠删掉事实，独立支持仍是后门（正文见 `references/r1665A_删除请求残余分解Remnant.md`；零丢失，保留路由不掉链）
++
++## r1669A · SOLM：零 LLM 建格层级记忆与弱链接（正文见 `references/r1669A_SOLM零LLM建格层级记忆与弱链接.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/mi-memory/references/r1669A_SOLM\351\233\266LLM\345\273\272\346\240\274\345\261\202\347\272\247\350\256\260\345\277\206\344\270\216\345\274\261\351\223\276\346\216\245.md" "b/meta/mi-memory/references/r1669A_SOLM\351\233\266LLM\345\273\272\346\240\274\345\261\202\347\272\247\350\256\260\345\277\206\344\270\216\345\274\261\351\223\276\346\216\245.md"
+new file mode 100644
+index 0000000..6cd80a3
+--- /dev/null
++++ "b/meta/mi-memory/references/r1669A_SOLM\351\233\266LLM\345\273\272\346\240\274\345\261\202\347\272\247\350\256\260\345\277\206\344\270\216\345\274\261\351\223\276\346\216\245.md"
+@@ -0,0 +1,41 @@
++# r1669A · SOLM：零 LLM 建格的层级记忆与弱链接（MI · 2026-12-28 实拉）
++
++> 定位：长期记忆的结构化检索。SOLM 用纯 embedding 算术构建层级格（lattice），不用逐条消息的 LLM 调用；并针对层级质心检索的 aggregation dilution 增加跨分支弱链接。
++> 相邻分工：`r1661A` 管本地漂移下记忆卡失效；`r1665A` 管删除请求残余；本条管**记忆结构的构建成本与层级检索召回**，不涉及删除语义。
++
++## 一、机制（PDF §3）
++
++- **节点与深度**：每个原始消息是固定不变的 layer-0 节点；layer≥1 是簇节点，质心为子节点质心的加权平均，子列表可混指原始记忆与簇。深度上限 \(n\) 由操作者预设，启发式 \(n\approx\lceil\log_b N\rceil\)；以 \(\mu=10\) 代理分支因子、LongMemEval-S 约 500 条/堆，取 3 层（0-indexed 顶层 \(n=2\)）。
++- **自底向上放置**：新记忆先建 layer-0，再从 layer 1 向上逐层与已有簇质心比余弦相似度：过 join 阈值则加入并重算质心 \(c\leftarrow (n_c c+v_{\text{new}})/(n_c+1)\)，否则新建独立簇；质心一旦变动，继续沿上一层传播。全程纯向量算术，零 LLM 调用。
++- **重要性参考边**：插入时用一个小的语言模型对消息打整数重要性分；若分数 ≥ 阈值，额外在顶层 \(n\) 建一个参考节点（唯一子节点是该 layer-0 记忆，质心直接复制其 embedding）。原父指针保留，所以高重要性记忆有普通簇路径与顶层直达两条路；重要性不强制召回，仍由查询相关性决定。这是生成之外唯一的 LLM 调用（每条消息一次）。
++- **簇分裂**：每簇维护衰减量化误差 \(qe\leftarrow\lambda qe+(v_{\text{new}}-c_{\text{old}})^2\)；成员数先到 \(\mu\) 才检查，满足 \(qe_{\text{node}}>\tau\,qe_{\text{parent}}\) 才用距离种子的 2-means 分裂，原节点保留一组、同层同父新增兄弟节点；顶层不分裂。
++- **弱链接**：插入完成后单独批处理：各层按节点 \(qe\) 降序，候选为同层最近邻、经父链确认跨分支、相似度超过较松阈值 \(\tau_{\text{weak}}\)；再用相似度秩与 \(qe\) 秩做 RRF 融合排序，每层每节点设链接上限 \(p_{\text{weak}}\)。形成不花 LLM 调用；生产中可定期/按需维护窗口运行。弱链接是部署架构的必需部分，关闭仅用于消融。
++- **检索与生成**：顶层按 beam width \(k\) 向下检索，layer \(\ell\) 的候选宽度为 \((n-\ell+1)^2 k\)；每层把弱链接邻居按有限 hop（\(h=1\) 只做直接邻居）纳入；layer-0 候选先按查询余弦排序，取前 \(r\cdot m\) 交给非生成式 cross-encoder reranker（过长切块、重叠 \(o\) token、取最高分块），最终 top-\(m\) 连同原始时间戳拼进提示，由一次生成调用回答。
++- **调用预算**：正常情况下每条消息一次小模型重要性打分 + 每问一次生成；其余结构构建与检索为确定性向量/非生成式打分。
++
++## 二、主结果（PDF §4–§5）
++
++- **实验设定**：LongMemEval-S 500 题（470 常规 + 30 弃答），每题独立 haystack（约 500 条消息）；Qwen2.5-7B 打重要性、Gemini Flash 3.5（no thinking，temperature 0）生成、BAAI/bge-reranker-base 重排、Claude Sonnet 4.5 裁判、sentence-transformer 嵌入；baseline 是共享嵌入与生成、仅把层级检索换成扁平余弦 top-m 的 vanilla RAG。
++- **弱链接消融**（\(k=5,m=5\)，3 次独立运行）：开 74.0%（范围 73.8–74.3）vs 关 68.6%（68.3–68.9），绝对 +5.3 点、相对 +7.7%，两区间不重叠；McNemar \(\chi^2=8.80,p=0.0030,n=470\)。
++- **上下文预算**（\(k=20\)）：\(m=5/10/15\) 总体 **76.0% / 83.0% / 86.0%**，平均上下文 **1,381 / 2,948 / 4,594** token，弃答 83.3% / 66.7% / 80.0%；5→10 约 +1,570 token 换 +7 点，10→15 约 +1,650 token 只换 +3 点，边际递减，作者把 \(m=10\) 作为更代表的工作点。
++- **扁平检索对照**（\(m=5\)）：SOLM 76.0%（75.5–76.4）vs RAG 66.7%（66.4–67.0），相对 +13.8%，上下文 1,381 vs 1,168 token；McNemar \(\chi^2=15.86,p<0.0001\)；单会话偏好类打平（52.2%），其余类 SOLM 领先。
++- **已发表系统对照**：SOLM（\(k=20,m=10\)）总体 83.0%，与 EverMemOS 并列最高；但七个对照系统中六个共用 GPT-4o-mini 主干而 SOLM 用 Gemini Flash 3.5，属非受控比较；SOLM 单会话偏好仅 46.7%。
++- **LongMemEval-M 初测**：完整 500 题（470 常规）在关闭重要性打分、其余超参一致、单次运行下总体 **73.2%**；分类：SS-User 85.9、SS-Asst 96.4、SS-Pref 30.0、Multi-S 62.8、Know-Upd 90.3、Temp-Reas 66.9。关闭因由：约 4,894 条/堆 × 500 堆约 245 万次小模型调用，单台消费级笔记本不可行。
++- **成本与代码**：未找到官方代码仓（精确标题/名称搜索 0）；官方数据未独立发布；论文报告结构构建零 LLM、每问至多两次模型调用。
++
++## 三、判据与工作流（可复用）
++
++1. **先算“结构成本”再选记忆架构**：若每条消息都要 LLM 生成笔记/重评估邻居/抽实体关系，则成本随记忆量线性绑定推理；优先用 embedding 算术（自底向上放置、误差分裂、批处理弱链接）建结构，把 LLM 限定在重要性与最终生成两个点。上线前用单条消息调用数、总 token 数、查询延迟三列做预算表。
++2. **层级检索必须防 aggregation dilution**：一个簇的质心可能不像其中任何真正相关成员；查询命中相关成员却被上层质心剪掉。至少加跨分支弱链接，并在检索消融中同时报“有关/无弱链接”的总体与各类准确率，不要把层级检索的失败都归因于生成。
++3. **按预算选 top-m，不追最高分**：报告平均上下文 token 与边际收益；当 10→15 的 token 增量只换 3 点时要显式标注，默认选较省的工作点。用 LongMemEval 分类型诊断，别被总体均值遮住偏好类弱项。
++4. **把检索与生成故障分账**：单会话偏好类在会话级 Recall@k=5/10/20 已达 100% 但答案准确率仍低，说明改检索无用、应查跨片段综合/否定条件。默认超参只是未系统调过的初始值，迁移到新工作负载前要在代表性数据重调。
++5. **验收口径**：至少 3 次独立运行报均值+范围；用配对 McNemar（n=470）检验总体差异；同时报上下文 token、弃答与分类型；区分“相同 backbone 对照”和“跨系统引用数字”两种证据，后者不用于架构排名。
++
++## 四、边界与反模式
++
++- 反模式：把 LongMemEval-S 500 题当生产分布；把与 EverMemOS 并列 83.0% 当作架构胜出；只看总体不看单会话偏好；把弱链接当可选；用关掉重要性打分的 LongMemEval-M 73.2% 代表完整架构；用未系统调过的超参直接部署。
++- 边界：论文自认超参凭经验手工设定、无系统搜索；簇分裂只由量化误差触发，无形式化多模态检验；无分裂消融（500 条/堆下成员数不足以积累异质性）；LongMemEval-M 无重要性打分、单次运行；单会话偏好是生成侧瓶颈（检索召回 100%），不是检索问题；评测仅英文基准，未证跨域/多语言/长时漂移。
++- 来源与 GitHub 同类（2026-12-28 实拉；证据见 `r1669_sources/`）：
++  - MI_abs（41,876 B，`25252e8060ad`）https://arxiv.org/abs/2612.34169v1 ；MI_html 404（无 HTML 版）；MI_pdf（243,860 B，`1dee71e995dd`）https://arxiv.org/pdf/2612.34169v1 。作者 Asrith Dasari；2026-12-21 提交，cs.CL/cs.AI。
++  - 未发现官方代码仓（GitHub 精确标题/名称搜索 0）。邻近仓（页面+README 200）：`agiresearch/A-mem`（每条记忆生成结构化笔记并演化链接，代表被 SOLM 对比的 per-insertion LLM 路线）、`mem0ai/mem0`（可插拔长期记忆层）、`MemTensor/MemOS`（记忆操作系统，含检索/图谱/多 Agent 共享）、`mirabase/mirabase`（版本化文件+知识+记忆、预算内上下文包）。
++- 判重：`2612.34169` / `Self-Organizing Lattice Memory` / `SOLM` / `aggregation dilution` / `quantization-error-driven splitting` 全库 0 命中；`anytime-valid` 之类通用词不计独点键。提升层：工作流 + 可复用 Skill + 评测工具；触发词：SOLM、Self-Organizing Lattice Memory、zero-LLM structure building、aggregation dilution、weak links、quantization-error splitting、long-term memory、hierarchical memory、LongMemEval、top-m budget。
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 601e1bc..ad8f186 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -64,7 +64,7 @@
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+ 
+ - `meta/knowledge-governance` · 1.22.13 · 标签 MI,KI
+-- `meta/mi-memory` · 1.23.0 · 标签 MI,AI
++- `meta/mi-memory` · 1.24.0 · 标签 MI,AI
+ - `meta/personal-ai-os` · 3.5.2 · 标签 MI,AI
+ 
+ ### KI 知识｜知识组织/检索/写作产出（31 个主模块技能）
+@@ -103,7 +103,7 @@
+ 
+ ### CI 上下文｜压缩/预算（5 个主模块技能）
+ 
+-- `defaults/ci-context` · 2.35.0 · 标签 CI
++- `defaults/ci-context` · 2.36.0 · 标签 CI
+ - `defaults/wb-context-compressor` · 4.111.3 · 标签 CI
+ - `defaults/wb-max-token-saver` · 1.237.5 · 标签 CI
+ - `defaults/wb-ponytail` · 1.118.3 · 标签 CI
+@@ -113,7 +113,7 @@
+ 
+ - `agent/agent-guild` · 1.215.21 · 标签 OI,RI
+ - `defaults/wb-flow-automation` · 1.32.18 · 标签 OI,EI
+-- `engineering/agent-capability-assembly` · 1.48.27 · 标签 OI,KI
++- `engineering/agent-capability-assembly` · 1.48.28 · 标签 OI,KI
+ - `engineering/wb-skill-sync` · 1.1.23 · 标签 OI,EI
+ - `engineering/wb-subagent-delegation` · 2.85.9 · 标签 OI
+ - `meta/personal-ai-employees` · 1.21.8 · 标签 OI,MI
+diff --git a/module-memory/CI/MEMORY.md b/module-memory/CI/MEMORY.md
+index 74d3837..07168ea 100644
+--- a/module-memory/CI/MEMORY.md
++++ b/module-memory/CI/MEMORY.md
+@@ -153,3 +153,6 @@
+ ｜2026-12-28｜defaults/ci-context v2.35.0（r1665B）｜KV 需求随负载超线性增长 C(λ)=kα/β·ρ/(1−ρ)（TBT=α+βB+f(B)，H200 拟合 MAPE 0.7–2.0%）；32K 上下文 Llama-3.1-70B 到 ρ≈0.65、Qwen3 仅 0.43–0.55 就撞容量墙；Poisson 到达把 95 分位 KV 使用推高 35–74%，SLO 在平均 KV 占用仅 29–36% 就破裂（recurring bursts 23–25%、gamma 3–9%）｜证据：https://arxiv.org/abs/2612.38927v1；落 §r1665B 独点1
+ ｜2026-12-28｜defaults/ci-context v2.35.0（r1665B）｜agentic 长会话（FreeInference/Azure Copilot，输入 53K–167K、前缀复用 95–98%）在爆发后进入 metastable collapse：FreeInference 超过 0.55 服务率后完成率跌至 0.12–0.20（无限 KV 为 0.87–1.00）；20 分钟爆发后 goodput 归零、前缀命中约 90%→近 0，重算占 prefill token 87–92%/GPU busy 67–77%，单 call GPU 时间 3–4×；466 runs 中 60 次 collapse 全部被 S(t) 预警｜证据：https://arxiv.org/abs/2612.38927v1；落 §r1665B 独点2
+ ｜2026-12-28｜defaults/ci-context v2.35.0（r1665B）｜RampMeter 用 S(t)=Σ w_s(t)v_s（运行/等待=1，空闲=24h 内返回概率）估 open sessions 期望未来 KV 需求，S(t)+v_new>C 只暂缓新 session 首调；baseline SLO 0/6% vs RampMeter 爆发期 64–70% 并恢复（Azure 65min/FreeInference 135min），160 runs 仅 1 次仍 collapse，正常负载几乎不拦（FreeInference 2/181、≤23s；Azure 0）；真机 vLLM Qwen3-30B-A3B 基线 10 分钟内塌、RampMeter 不塌｜证据：https://arxiv.org/abs/2612.38927v1 ｜ https://github.com/rdpatilds/inference-optimization；落 §r1665B 独点3
++- ｜2026-12-28｜defaults/ci-context v2.36.0（r1669B）｜GateTree 把“共享记录准入”与“投递资格”拆开：记录带类型/内容/证据/scope/分支 provenance/版本/状态/修订；确定性检查格式、证据引用、私评、过时版本与去重；冲突留 disputed，新版本 supersede 旧版但留历史；按角色/阶段/分支/修订/跨分支安全约束建 eligible 集 E_t，回执去重后按 token 预算 pack 成 context capsule；Planner 用 review capsule+本分支结果改计划，regulator 执行前查关键前提｜证据：https://arxiv.org/abs/2612.30161v1；落 §r1669B 独点1
++- ｜2026-12-28｜defaults/ci-context v2.36.0（r1669B）｜SWE-bench Pro/HLE/GAIA2 × GLM-5.2/DeepSeek-V4-Pro-0813，GateTree 总 Pass@2 57.80%/57.33% 两主干最高，平均成本 $0.77/$0.31，较最强 Pass@2 基线平均降本 30.17%；组件消融（200 题 SWE-Pro，DS）被动共享 43.50 vs 完整 55.17（+11.67 点），自适应规划与治理交互 8.67 点；2K 预算 GateAgent 54.50% vs All Context 49.00%、成本 $0.40 vs $0.67；选择性投递只在 32K/96K 且稀疏（5–20%）强（96K/5% 55.50 vs 43.50），50% 密度 Direct Read 更准、8K 选择只增成本｜证据：https://arxiv.org/abs/2612.30161v1；落 §r1669B 独点2
++- ｜2026-12-28｜defaults/ci-context v2.36.0（r1669B）｜判据=共享记录至少带六要素且“准入≠投递”；冲突保留、替代留史、回执去重；按当前计划/角色装箱并分开记录预算与 worker 私有历史预算；先做组件消融+长度×密度网格，别默认共享更多/选择性投递更好；同时报 Pass@2、Avg、成本与每个设置最强基线（GAIA2-DS Pass@2 51.63 高但 Avg 40.60 低；SWE-Pro-DS 60.28 低于 mini-SWE-agent 61.24 但成本低 42.11%）；官方仓 hanshenmesen/GateTree｜证据：https://arxiv.org/abs/2612.30161v1 ｜ https://github.com/hanshenmesen/GateTree；落 §r1669B 独点3
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index bf7d240..3e750b4 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -322,3 +322,6 @@
+ ｜2026-12-28｜meta/mi-memory v1.23.0（r1665A）｜删除请求残余三账 Δcopy/Δlin/Δinf：200 用户×2 请求=400 请求/2,800 探测 store，Qwen3.8-27B 分饰 writer/auditor/reader；πraw 恢复 100%，完整级联 πcas 在无独立支持时 0/67 城、0/99 宠物（Δcopy=100 点，读者 58/67 答 UNKNOWN），但有 1/2 个相关条目时仍 66/67（98.5%）、66/66（100%），复述宠物 101/101（Δinf≈98.5 点）｜证据：https://arxiv.org/abs/2612.41075v1；落 §r1665A 独点1
+ ｜2026-12-28｜meta/mi-memory v1.23.0（r1665A）｜缺 30% lineage 边时 stale copy 残留 62.7%/59.6%，Δlin 55.2/44.4 点；重算会把已删值写回（1 corr 2/67=3.0%、2 corr 25/66=37.9%、复述宠物 101/101）；逐项 yes/no 审计对城市无改善（66/67、66/66），只把复述宠物 100%→64.4%，从不标重算 entity index；成本 13.5 调用/1,077 token vs 级联 2/354｜证据：https://arxiv.org/abs/2612.41075v1；落 §r1665A 独点2
+ ｜2026-12-28｜meta/mi-memory v1.23.0（r1665A）｜判据=把“删条目”与“删事实”分接口，删事实须列出仍支持该值的 retained entries 让用户决定范围；记 lineage 并做缺边级联/重算写回/审计三反事实；评测同时设有/无独立支持层，别用孤立 canary 证删除；边界=合成小 store、单模型三角色、2 属性、string containment，非生产估计｜证据：https://arxiv.org/abs/2612.41075v1 ｜ https://github.com/LyLyTM/remnant-lab；落 §r1665A 独点3
++- ｜2026-12-28｜meta/mi-memory v1.24.0（r1669A）｜SOLM 用纯 embedding 算术自底向上建 lattice：layer-0 原句固定，簇质心为子质心加权平均；新记忆从 layer1 向上逐层比余弦，过 join 阈值则加入并重算质心继续上推，否则新建独立簇，全程零 LLM；每消息只多 1 次小模型重要性打分，达阈值在顶层加直达参考节点（普通路径保留）；节点按衰减量化误差 qe 触发 2-means 分裂（成员数先到 μ，顶层不裂）；批处理弱链接按 qe 降序取同层跨分支近邻 + 相似度秩/qe 秩 RRF，零 LLM，补 aggregation dilution｜证据：https://arxiv.org/abs/2612.34169v1；落 §r1669A 独点1
++- ｜2026-12-28｜meta/mi-memory v1.24.0（r1669A）｜LongMemEval-S 500 题（470 常规+30 弃答，N≈500，Gemini Flash 3.5）：弱链接开 74.0%（73.8–74.3）vs 关 68.6%（68.3–68.9），+5.3 点/+7.7%，McNemar χ²=8.80 p=.0030；k=20 下 m=5/10/15 总体 76.0%/83.0%/86.0%，上下文 1,381/2,948/4,594 token（5→10 约 +1,570 换 +7 点，10→15 约 +1,650 只换 +3 点）；m=5 对扁平 RAG 76.0 vs 66.7（相对 +13.8%，χ²=15.86 p<.0001）；LongMemEval-M 关重要性 470 常规 73.2%｜证据：https://arxiv.org/abs/2612.34169v1；落 §r1669A 独点2
++- ｜2026-12-28｜meta/mi-memory v1.24.0（r1669A）｜判据=先算每条消息的 LLM 调用数再选记忆架构，结构构建优先 embedding 算术；层级检索做有/无弱链接消融（总体+分类），别把 aggregation dilution 误判生成问题；按 token 边际收益选 top-m（10→15 只 +3 点时标默认省点）；单会话偏好 Recall@k=100% 但答错=改检索无用、查跨片段综合；LongMemEval-S 500 题/单 backbone/超参未调/无分裂消融、LongMemEval-M 仅单次，不能直接外推｜证据：https://arxiv.org/abs/2612.34169v1；落 §r1669A 独点3
+diff --git a/module-memory/OI/MEMORY.md b/module-memory/OI/MEMORY.md
+index fc53cea..73df71f 100644
+--- a/module-memory/OI/MEMORY.md
++++ b/module-memory/OI/MEMORY.md
+@@ -168,3 +168,6 @@
+ ｜2026-12-28｜agent/agent-guild v1.215.21（r1665C）｜ProcEvo 把每次 agent 调用当 transition (s_t,a_t,s_{t+1})，用两互补过程信号给 credit：冻结 reward model 的 state progress（q_t 差 + 历史最佳 q* 区分恢复/超越）与 checklist verification（外部 LLM 抽证据→确定性 reducer 累计 TENTATIVE/SUPPORTED/VERIFIED，不许自证；Φ_t 增量 g_t 只对净增给正 credit），再与 terminal outcome 一起经 PPO 更新 orchestrator｜证据：https://arxiv.org/abs/2612.36225v1；落 §r1665C 独点1
+ ｜2026-12-28｜agent/agent-guild v1.215.21（r1665C）｜MMLU-Pro/GSM-Hard/GPQA Main 五跑均 GPT-4.1-mini agents：80.29/77.20/60.80，平均 72.76 vs AOrchestra 67.47、Puppeteer 66.36（+5.3pp；GSM +6.6、GPQA +4.0；MMLU 对 Puppeteer/Self-Refine 不显著）；GSM 消融 full 77.20、去 state 71.80、去 checklist 70.40、两者去 68.60；去 gate 72.67；证据抽取换 GPT-4.1-mini 75.67｜证据：https://arxiv.org/abs/2612.36225v1；落 §r1665C 独点2
+ ｜2026-12-28｜agent/agent-guild v1.215.21（r1665C）｜3,723 个 transition 中，正向 state progress 1,260 个仅 175（13.9%）拿到 verified credit，非正向 2,463 个中 267（10.8%）仍拿到；49.4% 失败轨迹含 verified local progress、36.8% 成功轨迹含 semantic regression；4,543 个 suppression 86.5% 是 self-certification；判据=按 transition 归因且状态进展不超历史最佳；证据必须来自可信工具/后续独立支持，终局对错单独记；边界=推理基准、固定 agent 池、≤3 active/≤6 步、5 runs，未证长程/高 stakes｜证据：https://arxiv.org/abs/2612.36225v1 ｜ https://github.com/LI-MAX72/ProcEvo；落 §r1665C 独点3
++- ｜2026-12-28｜engineering/agent-capability-assembly v1.48.28（r1669C）｜Skill Lock-In 三因：稀疏使用下按机会平均 G_s=a_s z̄_s 在 a_s<γ 永达不到退役阈值；原始成功混任务难度；裁判偏差 E[d′]=κE[d]+Δ_eff、κ>0，路由变化还会截断曝光。PAWL 每任务以概率 q 随机留白维持任务匹配无技能参考 p̂0(x)，用残差 d′=y′−p̂0(x)∈[-1,1] 建 empirical-Bernstein anytime-valid 置信序列；U_t<0 认证退役、L_t≥b 认证准入、预算耗尽只过期不称有害；退役优先，12 次暖启动后可 successive-halving racing｜证据：https://arxiv.org/abs/2612.38463v1；落 §r1669C 独点1
++- ｜2026-12-28｜engineering/agent-capability-assembly v1.48.28（r1669C）｜MBPP+ 假通过 0.45/0.70 下，60 轮 PAWL 退役 16/18、8/18 有害植入 vs success-count 2/18、0/18；归一化计数在 0.70 只检出 0/31，PAWL 14/31；中位退役尝试 48→138→332（~1/κ²）；Opus live judge 具名伤害 6/6 vs 2/6，23 个认证 21 个可执行区间<0；假通过偏差下准入 15/18 有用、0/18 有害，Gate 接收 17/18 有用但 17/18 有害；清洁下 PAWL 准入全部有用；IFBench 强偏差下也失败（3/18 有用、12 耗尽）｜证据：https://arxiv.org/abs/2612.38463v1；落 §r1669C 独点2
++- ｜2026-12-28｜engineering/agent-capability-assembly v1.48.28（r1669C）｜判据=退役用任务匹配无技能参考的残差序列，参考须先于技能臂结果存在；退役边界锚 0，准入边界单独设 b=-τ_adm（默认 -.15，严格 +.02）并理解 κ 衰减会放松真实伤害下界；用 anytime-valid 区间，禁止固定阈值反复看；报有害/非有害退役、误退、准入、未决、中位尝试与参考来源；未决≠有害≠有利；裁判持续偏移/参考误差无法由数据识别；无官方仓，第三方 LyLyTM/skilllock-lab 仅摘要模拟，不引其数字｜证据：https://arxiv.org/abs/2612.38463v1；落 §r1669C 独点3
+-- 
+2.34.1

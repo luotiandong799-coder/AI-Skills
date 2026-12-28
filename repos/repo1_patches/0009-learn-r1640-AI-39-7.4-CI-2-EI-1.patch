@@ -1,0 +1,177 @@
+From 82aaac285e6ee51a70e19ada6e49d120e9da8312 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 09:45:44 +0800
+Subject: [PATCH 09/46] =?UTF-8?q?learn(r1640):=20=E6=8A=96=E9=9F=B3AI?=
+ =?UTF-8?q?=E8=B6=8A=E6=94=B9=E8=B6=8A=E9=94=99=E4=B8=89=E6=AD=A5=E6=AD=A2?=
+ =?UTF-8?q?=E6=8D=9F=E2=80=94=E2=80=94=E5=A4=9A=E8=BD=AE=E8=BF=B7=E5=A4=B1?=
+ =?UTF-8?q?-39%=20/=20=E8=AE=BA=E6=96=877.4=E4=B8=A4=E6=9D=A1=E5=BB=BA?=
+ =?UTF-8?q?=E8=AE=AE=20/=20=E5=81=9C=E8=BD=A6=E6=8B=BF=E7=A5=A8=E6=8D=A2?=
+ =?UTF-8?q?=E6=96=B0=E7=BA=BF=EF=BC=88CI=C3=972+EI=C3=971=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../2026-12_p5.md"                            |   7 ++
+ ...50\346\215\242\346\226\260\347\272\277.md" | 113 ++++++++++++++++++
+ module-memory/CI/MEMORY.md                    |   2 +
+ module-memory/EI/MEMORY.md                    |   1 +
+ 4 files changed, 123 insertions(+)
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_r1640_\346\212\226\351\237\263AI\350\266\212\346\224\271\350\266\212\351\224\231\344\270\211\346\255\245\346\255\242\346\215\237_\345\244\232\350\275\256\350\277\267\345\244\26139\344\270\216Consolidate\344\270\216\345\201\234\350\275\246\346\213\277\347\245\250\346\215\242\346\226\260\347\272\277.md"
+
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 8adf436..e36e8a4 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -88,3 +88,10 @@
+ - 判非：34 章书 / prompt→skill→agent→bot→team 阶梯 / CC0+MIT 双许可 / MCP 与 Claude Code 插件接线 / Builder 槽位 / 用户旧数字 → 不列独点、不装工具。
+ - 落盘：`module-memory/{TI,VI,KI}/MEMORY.md` + D 盘真身各 1 条（双副本 MD5 同验；顺手把 KI 的 D 盘旧副本同步成 repo `e11b668c5` 版）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1631_prompts.chat全球最大提示词库_占位符归一与本地质量体检与相似度去重.md`。
+ 
++
++## 2026-12-27 r1640 抖音「AI 越改越错？别再回『不对』了，三步救回来」学习轮（豆包）
++
++- 题源：抖音 苦呱鲨鱼AI《AI越改越错？别再回「不对」了，三步救回来》 video id `7723682267838582057`（141.206 s，640×360）；`extract_video` ASR 摘要 + 抽帧 30 帧（fps 0.5）实拉；外部核实 arXiv 2505.06120 全文 + ICLR 2026 杰出论文公告 + MSR 页（存 `auto-learn/r1640_sources/`）。
++- 3 个新真独点：①（CI）「多轮迷失」同量信息分多轮 vs 单轮平均 −39%（15 模型×6 任务×20 万+ 模拟对话；aptitude −16% vs unreliability +112%；CONCAT 95.1% of FULL；早轮假设→过度依赖）；②（EI）三步止损：停车（同一处纠两次就停，Claude Code 官方原文）→ 拿票（「把我到现在为止提过的所有要求，汇总成一份清单。」+ 人工补漏/删 AI 编的）→ 换新线（新开对话整份贴入）；③（CI）论文 7.4 两条建议：If time allows, try again + Consolidate before retrying（原句 "Please consolidate everything I've told you so far"）；限制：测的旧模型。
++- 判非：纠正两次 /clear（r1010A 已覆盖）只作 ①；上下文腐烂（输入变长）属另一层；视频「61% vs 95%」按原文 65%/95.1% 记。
++- 落盘：`module-memory/CI/MEMORY.md` 2 条 + `module-memory/EI/MEMORY.md` 1 条（云主机仅仓库镜像，D 盘真身待本地同步）；留痕 `memory/co-learn/doubao/2026-12-27/2026-12-27_r1640_抖音AI越改越错三步止损_多轮迷失39与Consolidate与停车拿票换新线.md`。
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_r1640_\346\212\226\351\237\263AI\350\266\212\346\224\271\350\266\212\351\224\231\344\270\211\346\255\245\346\255\242\346\215\237_\345\244\232\350\275\256\350\277\267\345\244\26139\344\270\216Consolidate\344\270\216\345\201\234\350\275\246\346\213\277\347\245\250\346\215\242\346\226\260\347\272\277.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1640_\346\212\226\351\237\263AI\350\266\212\346\224\271\350\266\212\351\224\231\344\270\211\346\255\245\346\255\242\346\215\237_\345\244\232\350\275\256\350\277\267\345\244\26139\344\270\216Consolidate\344\270\216\345\201\234\350\275\246\346\213\277\347\245\250\346\215\242\346\226\260\347\272\277.md"
+new file mode 100644
+index 0000000..1f5ec13
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_r1640_\346\212\226\351\237\263AI\350\266\212\346\224\271\350\266\212\351\224\231\344\270\211\346\255\245\346\255\242\346\215\237_\345\244\232\350\275\256\350\277\267\345\244\26139\344\270\216Consolidate\344\270\216\345\201\234\350\275\246\346\213\277\347\245\250\346\215\242\346\226\260\347\272\277.md"
+@@ -0,0 +1,113 @@
++# r1640 学习留痕：抖音「AI 越改越错？别再回『不对』了，三步救回来」—— 多轮迷失 −39% / 论文 7.4 两条建议 / 停车·拿票·换新线
++
++- 时间：2026-12-27（Asia/Shanghai），轮次 **r1640**（用户投喂抖音视频 · 单主题）
++- 题源：抖音「苦呱鲨鱼AI」《AI越改越错？别再回「不对」了，三步救回来》 https://v.douyin.com/LprhCMa3zyY/ → video id `7723682267838582057`，141.206 s，640×360
++- 实拉：`extract_video`（2026-12-27）`need_asr=true` ×2 + 抽帧 1 批（fps 0.5 · 30 帧 · large，4.667→141.1 s）；**无第三方网页 URL，视频证据 = ASR 摘要 + 屏上抽帧**
++- 外部核实（2026-12-27）：arXiv `2505.06120` 摘要页 + HTML 全文、ICLR 官方博客 Outstanding Papers 公告、MSR 论文页 → 存 `~/Doubao/chats/auto-learn/r1640_sources/`
++- 批前基线：`HEAD=1f01be3b8`（learn(r1639)），未推送 8（r1632–r1639 云主机轮），工作区干净；全局最大轮号 r1639 → 本轮续 **r1640**
++- 触发动机（真实缺口）：CI 已收「上下文腐烂」（**输入变长**本身退化，Chroma 2025 18 模型）与 r1010A「同一件事纠正两次→/clear+重写 prompt」；**缺「信息量相同、只是分多轮给 vs 单轮一次给」的同量对照证据 + 可操作三步**——视频正好补这两块
++
++## 一、实拉证据（2026-12-27，extract_video → ASR + 抽帧）
++
++| 项 | 值 | 核实方式 |
++|---|---|---:|
++| 视频 id / 时长 / 尺寸 | `7723682267838582057` · 141.206 s · 640×360 | meta |
++| 作者 / 标题 | 苦呱鲨鱼AI /《AI越改越错？别再回「不对」了，三步救回来》 | 用户投喂分享文案 |
++| ASR（工具返回为摘要式，非逐字稿） | 「同一个地方改了两次还不对，就先停下来，让 AI 把你提过的所有要求汇总成一份清单，自己核对一遍，再带着清单新开一个对话。整个过程不用装任何软件。」 | need_asr=true |
++| 抽帧（fps 0.5 · 30 帧） | 第 1 帧 4.667 s 三步总览（停车/拿票/换新线）→ 第 30 帧 141.1 s 片尾 | fps 0.5 · large |
++
++**屏上原文/时间线（抽帧核实）**
++
++| 时间 | 屏上内容 | 归属 |
++|---:|---|---|
++| 4.67 s | 三步总览：① 停车：改两次不对就停 ② 拿票：让它汇总要求 ③ 换新线：带着清单新开对话 | 视频主线 |
++| 14.03 s | Claude Code 官方文档「Steer the session」原文：*Watch the first minute, press Esc the moment Claude drifts, and after two failed corrections run /clear and write a better prompt instead of a third.*（标注「Claude Code 官方文档 · 截取于 2026-12-26」） | 外部引文 |
++| 18.47 s | 「改错两次，就清空重来」「Claude 官方写的」＋ 循环图：第一句话 → AI 第1版 → 不对 ✗ → AI 第2版 → 还不对 ✗ | 视频主线 |
++| 32.73 s | 第二步提示词：**「把我到现在为止提过的所有要求，汇总成一份清单。」** | 视频给的原句 |
++| 37.67 s | 「我的全部要求」清单：要写什么 / 写多长 / 用什么语气 / 前面说过的时间（漏掉的，补上）/ 你没提过的内容 → 「清单出来以后，你一定要自己看一遍，漏掉的你补上」 | 视频主线 |
++| 42.1 s | 「你说没提过的内容」→ 划掉「我瞎编的 · 删除」→ 「第三步，新开一个对话，把这份清单整个贴进去」 | 视频主线 |
++| 56.4–65.73 s | 论文题页 *LLMs Get Lost In Multi-Turn Conversation*（Philippe Laban, Hiroaki Hayashi, Yingbo Zhou, Jennifer Neville；15 个 AI 模型）；摘要原文：*…an average drop of 39%…* / *200,000+ simulated conversations… minor loss in aptitude and a significant increase in unreliability…* | 论文引文 |
++| 70.67–75.1 s | 「你第一句话没有说全，它往往不会问你」→「自己猜的答案」→「再补一句，它还是抱着那个猜出来的答案在改」 | 视频转述机制 |
++| 89.4 s | 柱图：分好几次说 **61%** vs 合成一条一次说完 **95%**（「正常水平=一开始就把要求完整说清楚，数据来自论文 6.1 节，15 个模型平均」） | 视频转述（口径见 §三） |
++| 98.77–108.1 s | ICLR 2026 杰出论文公告（*Transformers are Inherently Succinct* / *LLMs Get Lost In Multi-Turn Conversation*）；「测的是去年的模型」「新模型：没找到测试」「评审团也讨论过这一点」 | 视频自述的限制 |
++| 113.03 s | 论文 7.4 节原文：*If time allows, try again…* / *Consolidate before retrying…* ＋ 脚注（Cursor 用户「whenever they can」重开新对话） | 论文引文 |
++| 117.47–122.4 s | 「改错别字，直接说」「重开也不保证一遍就对」「与其硬掰，不如重开」 | 视频边界 |
++| 126.8–136.2 s | 三步复述 + 提示词再放一遍 | 视频主线 |
++
++**外部一手核实（2026-12-27 实拉，存 `auto-learn/r1640_sources/`）**
++
++| 来源 | 文件 / 字节 / SHA1 前12 | 核实到的原文 |
++|---|---|---|
++| arXiv abs | `2505.06120_abs.html` · 40,690 B · `99867b12d612` | 标题、四位作者、Submitted 9 May 2025 |
++| arXiv HTML | `2505.06120_html.html` · 628,281 B · `0fd42347a1ec5` | 摘要「average drop of 39% across six generation tasks」「200,000+ simulated conversations」；6.1 节：Sharded 平均 65% vs Full 90%（−25 个百分点）、**CONCAT = 95.1% of FULL**；6.2 节：aptitude 平均 −16%（non-significant）、unreliability **+112%**、最好-最差平均差 50 个百分点；「even in two-turn conversations」；「when LLMs take a wrong turn … get lost and do not recover」；7.4 节两条建议原文＋**「Please consolidate everything I've told you so far」**原句 |
++| ICLR 官方博客 2026-04-23 | `iclr2026_outstanding.html` · 63,388 B · `2f14bb1306cbd` | Outstanding Papers 两篇；评委会「Although concerns were discussed around the use of dated models…」 |
++| MSR 论文页 | `msr_page.html` · 4,410 B · `fd4211a1b7b12` | ICLR 2026 Best Paper Award；作者四人 |
++
++## 二、三个新真独点
++
++### r1640-1（CI）「多轮迷失」：同量信息分多轮给 → 平均 −39%，主因是不可靠（aptitude −16% vs unreliability +112%）
++
++- **论文**：*LLMs Get Lost In Multi-Turn Conversation*（Laban / Hayashi / Zhou / Neville，Microsoft Research × Salesforce Research，arXiv `2505.06120`，2025-05-09，**ICLR 2026 Outstanding Paper**）。
++- **实验**：15 个 LLM × 6 个生成任务 × 20 万+ 模拟对话；三个设置 Full（单轮一次给全）/ Sharded（多轮慢慢给）/ Concat（同信息合成一条）→ **Sharded 平均掉 39%**（摘要/Table 1 聚合；正文另一口径 90%→65% = −25 个百分点）。哪怕**两轮**就开始掉。
++- **归因不是变笨，是不稳**：aptitude（最好一次表现）平均只 −16%（不显著）；**unreliability（最好-最差差距）平均 +112%**，最好与最差平均差 50 个百分点；**大小模型、是否推理、开源/闭源都一样高不可靠**（表现更好的模型也降 30–40%）。
++- **机制**（原文）：LLM 常在**早轮就把假设定下来**，**过早生成 final solution**，此后**过度依赖它**——「when LLMs take a wrong turn in a conversation, they get lost and do not recover」（走错一步就回不来）。
++- **同量对照**：**Concat（信息一样、只合成一条）= Full 的 95.1%** → 掉点不是信息丢失/改写造成，而是「**分成多轮**」这个形态本身。
++- 判据：质疑「多轮里补一补就行」——先看是不是**同量信息被切成多轮**；是，则按 r1640-3 合并成一条 / 重开新对话，而不是继续在原对话里解释。
++- 提升层：模型 / 可复用 Skill（认知类）　来源：`auto-learn/r1640_sources/2505.06120_html.html`（6.1 / 6.2 节）；`2505.06120_abs.html`；`iclr2026_outstanding.html`；视频 56.4–65.73 s 抽帧
++
++### r1640-2（EI）「三步止损」：停车 → 拿票 → 换新线（一分钟内可执行，不用装软件）
++
++- **① 停车**：**同一个地方纠正两次还不对 → 停**。Claude Code 官方文档原句：*after two failed corrections run /clear and write a better prompt instead of a third*（不要把第三次纠错继续摞在同一段对话里）。**与库内 r1010A（wb-execute-discipline kb145「同一件事纠正两次→/clear+带着学到的重写 prompt」）重叠 ~50% → 不另立，本条增量在 ②③**。
++- **② 拿票**：就在原对话里发一句：**「把我到现在为止提过的所有要求，汇总成一份清单。」**（= 论文 7.4 原句 *Please consolidate everything I've told you so far*）→ **清单出来必须人工过一遍**：① **漏的补上**（例：前面说过的时间）② **AI 自己编的删掉**（例：你没提过的内容 → 我瞎编的 删除）。
++- **③ 换新线**：**新开一个对话**，把整份清单**整个贴进去**——新对话里没有前面改错的版本，模型不必「往回绕」，直接从起点重新出发。
++- **边界**：只改错别字直接说（不用重开）；重开也不保证一遍就对；三步全程不用装软件。
++- 提升层：工作流　来源：视频 4.67 / 18.47 / 32.73 / 37.67 / 42.1 / 47–51 s 抽帧；Claude Code 文档引文（14.03 s）；论文 7.4 节原句（`2505.06120_html.html`）
++
++### r1640-3（CI）论文 7.4 给用户的两条建议：「If time allows, try again」＋「Consolidate before retrying」
++
++- **① If time allows, try again**（换新对话重复同样信息，优于在旧对话继续）：原文 *starting a new conversation that repeats the same information might yield significantly better outcomes than continuing an ongoing conversation*；理由＝LLM 会 lost in conversation，**persisting is ineffective**；且生成有随机性，新对话可能好转。脚注：Cursor 社区经验——**「whenever they can」重开新对话**是保质量的推荐做法（即使工具允许一直聊下去）。
++- **② Consolidate before retrying**（重试前先合并）：把分散多轮的要求**合并成一条 instruction**（CONCAT 实验：95.1% of FULL）→ 原文还给一句**可直接对模型说的话**：**"Please consolidate everything I've told you so far"**，把回答**带到新对话**（alleviating manual consolidation）。
++- 对应视频大白话：**「问题不是你要求太多，是你一点一点往外说」**；「与其硬掰，不如重开」。
++- **限制（如实记）**：论文测的是 2024–2025 的旧模型，评委会也写了 *concerns … dated models*；作者自己也说两条建议只是 **patched solutions**，「once future LLMs can handle multi-turn more reliably, the need should be alleviated」。
++- 与库内区分：CI 已有「上下文腐烂」（**输入变长**本身退化，Chroma 2025 18 模型）——本条是**同量信息按轮切分**（总长可能更短）也会掉 → 互补不重复。
++- 提升层：工作流 / 可复用 Skill　来源：`2505.06120_html.html` §7.4 原文；视频 89.4 s / 113.03–122.4 s 抽帧
++
++## 三、判非与不落
++
++| 对象 | 判非理由 | 处置 |
++|---|---|---|
++| 「同一处纠正两次→/clear 重写 prompt」 | 已被 r1010A（wb-execute-discipline references/kb/145「会话节奏纪律」）覆盖，重叠 ~50% | 只作 r1640-2 的 ①，不另立独点 |
++| /clear 命令用法本身 | Claude Code 工具操作，r1010A 已记 | 不单列 |
++| 上下文腐烂（CI 2026-12-20 条，Chroma 2025） | 不同层：那=输入变长退化；本条=同量信息分多轮 vs 单轮 | 互补，已点名区分 |
++| ICLR 2026 Outstanding Paper 头衔 / MSR 页标注 | 事实背景，无判据 | 只入证据表 |
++| 视频柱图的「61% vs 95%」 | 与论文原文口径有差：原文 Sharded 平均 **65%**、CONCAT = FULL 的 **95.1%** | 按原文 65%/95.1% 记，视频 61% 只作转述 |
++| 「GPT-4.1 96.6→72.6」等单模型数字 | 个案例子，非判据 | 不单列 |
++| 「不要装任何软件」/ 抖音账号口号 | 非知识 | 不落 |
++
++## 四、落地建议（四列）
++
++| 轮 | 文件(建议落点) | 版本(建议) | 独有点 |
++|---|---|---|---|
++| r1640 | `defaults/ci-context`（CI，WB 领地，豆包只提不改） | 建议 +0.1 | r1640-1 / r1640-3 |
++| r1640 | `engineering/wb-execute-discipline`（EI，WB 领地，豆包只提不改） | 建议 +0.1 | r1640-2 |
++
++## 五、本轮落地（已执行）
++
++| 动作 | 落点 | 结果 |
++|---|---|---|
++| CI 模块记忆 2 条 | `module-memory/CI/MEMORY.md` | 追加 r1640-1 / r1640-3（云主机无 D 盘，仓库镜像可写；D 盘真身待本地同步） |
++| EI 模块记忆 1 条 | `module-memory/EI/MEMORY.md` | 追加 r1640-2 |
++| 留痕 | 本文件 | 新建 |
++| 变更记录 | `_toc/变更记录/2026-12_p5.md` | 追加 r1640 条目 |
++| 不落地 | 未装任何工具，未改技能正文 | 按 §十 第 7 条 |
++
++## 六、收尾合规校验（实跑输出）
++
++| 机检 | 结果 |
++|---|---|
++| `python3 _tools/skill_gap_audit.py` | 通过：126 个 SKILL.md，硬缺口 0 · 软告警 0 |
++| `python3 _tools/module_classify.py --check` | OK：十三模块分类一致 126 / 126 |
++| `python3 _tools/verify_skill_index.py` | 全部通过：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径 |
++| `python3 _tools/two_layer_audit.py` | 扫描 7130 个 md · 已拆自洽 53 · HARD 0 · WARN 0 |
++
++连带改动声明：仅改 `module-memory/CI/MEMORY.md`、`module-memory/EI/MEMORY.md`、`_toc/变更记录/2026-12_p5.md` + 新建本留痕；未改任何技能正文；云主机只 commit（8 笔待推），push 由本地 Windows 端处理。
+diff --git a/module-memory/CI/MEMORY.md b/module-memory/CI/MEMORY.md
+index ffd5a38..2df3ee9 100644
+--- a/module-memory/CI/MEMORY.md
++++ b/module-memory/CI/MEMORY.md
+@@ -142,3 +142,5 @@
+ - ｜2026-12-26｜defaults/ci-context v2.32.0（r1628）｜四步规则体检与迁移：①盘点（只读；规则文件 AGENTS.md/AGENTS.override.md/CLAUDE.md/.cursorrules + Skills 的 SKILL.md 及子文档 + 写死的模型 ID/reasoning/mode/service_tier）②逐条诊断（前置必读→按需查；等审核→写清完成标准）③保留底线四类一个字不能删：安全权限/硬性要求/个人偏好/拿不准的 ④报告逐文件标「保留·精简·改写·删除」+理由对比，回「执行」才先备份（*.bak.6.3 或 _backup）再改；实测 68→28 行可回退｜证据：同视频 229.8–267.8s 抽帧；落 §r1628 独点2
+ - ｜2026-12-26｜defaults/ci-context v2.32.0（r1628）｜旧 Skill 三分处置：纯干活工具留（MarkItDown 转文档、Caveman 压日志）；限制型旧规则删；被新模型能力覆盖的旧习惯删（6.3 可直接听音频、看图片/网页视频→删「遇到音频必须先转文字」）；旧 Skill 触发描述改「什么时候该用」、太长拆目录｜证据：同视频 ASR；落 §r1628 独点3
+ - ｜2026-12-26｜defaults/ci-context v2.32.0（r1630）｜长流程 skill 被上下文压缩蒸掉：V7 把 1200 行单文件 skill 一次载入，到第 4 层已被 compaction 吃掉 → orchestrator 静默丢掉 corpus critic、三稿改单稿（100% 复现）；V8 拆「entry router + 16 个 step skill」随用随载（Skill 调用/读 step 文件时才载入该步 procedure）＋ run manifest（run.json，run step 记步）当 durable memory：run resume 返回 exactly next step，兜底=扫盘「编号最大的已存在 step 产物」续跑；run init --budget 超预算即 block｜证据：github.com/jordan-gibbs/hyperresearch src/hyperresearch/skills/hyperresearch.md sha 424be1e6「Why V8」段（Q57 55.9 vs Q9 52.6，作者自报）；落 §r1630 独点1
++- ｜2026-12-27｜defaults/ci-context v2.32.0（r1640）｜多轮迷失（LLMs Get Lost In Multi-Turn Conversation，arXiv 2505.06120，ICLR 2026 杰出论文）：15 LLM×6 任务×20万+模拟对话，同量信息分多轮（Sharded）比单轮（Full）平均掉 39%（90%→65%）；主因不是变笨是变不稳：aptitude −16%（不显著）vs unreliability +112%（最好-最差差 50 点），大小模型一样；机制=早轮假设→过早生成 final→过度依赖→走错回不来；同信息合成一条（CONCAT）= FULL 的 95.1% ⇒ 是「分多轮」本身不是信息丢失；两轮就开始掉｜证据：arXiv 2505.06120 §6.1–6.2 + ICLR 2026 公告；落 §r1640 独点1
++- ｜2026-12-27｜defaults/ci-context v2.32.0（r1640）｜论文 7.4 两条用户建议：① If time allows, try again（重开新对话重复同样信息 > 在旧对话继续；persisting is ineffective；Cursor 用户「whenever they can」重开）② Consolidate before retrying（先合并成一条再重试；可直接说「Please consolidate everything I've told you so far」再把回答带到新对话）；限制：测的是旧模型（评委会 dated models），作者自称 patched solutions；与「上下文腐烂」（输入变长）互补｜证据：2505.06120 §7.4；落 §r1640 独点3
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index e566cdb..9325653 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -182,3 +182,4 @@
+ - ｜2026-12-27｜engineering/ei-reliability v3.95.0（r1638B）｜accrual failure detector 输出连续 suspicion level：phi=-log10(1-F(t))，F 为历史心跳到达间隔正态 CDF（均值/标准差由固定滑动窗口估计）；网络慢/不稳时均值方差变大，须沉默更久才升疑；φ 越大越可疑，阈值归应用｜证据：Akka docs + Hazelcast 5.4 + HPI 讲义；落 §r1638B 独点1
+ - ｜2026-12-27｜engineering/ei-reliability v3.95.0（r1638B）｜参数按实现/版本：Hazelcast 默认阈值10/样本200，φ=1/2/3 约10%/1%/0.1%误判近似，最小标准差太低会过度敏感；Akka 2.2 默认 threshold 8、云可12，当前文档用 acceptable-heartbeat-pause 余量扛 GC/瞬断；Cassandra phi_convict_threshold 默认8（多数不用调），EC2 可10–12，<5或>12不建议｜证据：Hazelcast 5.4 + Akka 2.2/current + DataStax 3.x + Cassandra yaml；落 §r1638B 独点2
+ - ｜2026-12-27｜engineering/ei-reliability v3.95.0（r1638B）｜判据=心跳间隔随网络/GC/负载波动时用；先积够历史窗口+最小标准差下限+双阈值/滞后+余量；suspect 先轻量验证/幂等重派，不直接不可逆摘除；日志记 φ/间隔/均值/方差/阈值/动作/lead time；反模式=把 φ 当节点已死后验概率、无标准差下限、窗口不足上线、拿不同实现 φ 数值横比｜证据：HPI 讲义 + 实现文档；落 §r1638B 独点3
++- ｜2026-12-27｜engineering/wb-execute-discipline v1.562.16（r1640）｜三步止损（AI 越改越错）：① 停车：同一处纠两次还不对就停（Claude Code 官方 after two failed corrections run /clear and write a better prompt instead of a third；承 r1010A）② 拿票：原对话发「把我到现在为止提过的所有要求，汇总成一份清单。」，清单必须人工过一遍=补漏 + 删 AI 编的（「你没提过的内容→我瞎编的 删除」）③ 换新线：新开对话把清单整份贴进去；边界：只改错别字直接说，重开不保证一遍就对，不装软件｜证据：抖音 7723682267838582057 抽帧 4.67–51s + 论文 7.4「Please consolidate everything I've told you so far」；落 §r1640 独点2
+-- 
+2.34.1
+

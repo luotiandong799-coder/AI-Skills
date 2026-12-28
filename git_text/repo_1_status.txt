@@ -1,0 +1,74 @@
+# repo_1 /home/user/Doubao/chats/auto-learn/AI-Skills
+## realpath
+/home/user/Doubao/chats/38461461778072066
+## git status -sb
+## main...origin/main [ahead 47, behind 11]
+## HEAD
+468c6c22484a955c9d717ab7583c05bb16f680ac
+## branch -vv
+  backup-r1622                                        7ea823e learn(r1622): Trojan-Source / Crash-only / Lost-in-Conversation 3独点
+  backup-r1623                                        1830965 learn(r1623): AVeriTeC / CRM / Hopfield 联想记忆 3独点
+  backup-r1624                                        7ae4afd learn(r1624): System 2 Attention / DCOP / Shazam 音频指纹 3独点
+  backup-r1625-prerebase                              4b7cd38 learn(r1625): LINDDUN / Bootstrapped DQN / Hawkes 自激点过程 3独点
+  backup-r1626-prerebase                              fc4f0b1 learn(r1626): Dung抽象论证框架 / Even Swaps / φ累积故障检测 3独点
+  backup-r1626-rebased                                bb319a1 learn(r1626): Dung抽象论证框架 / Even Swaps / φ累积故障检测 3独点
+  backup/local-r1627                                  64a338b learn(r1627): Statcheck统计回算 / RCA²行动层级 / 超校正效应 3独点
+  backup/local-r1628-ci-oi-pi                         47a2654 learn(r1628): DuoAttention / AgentPrune / ImageBind 3独点
+  backup/local-r1629-r1630-si-ai-pdi-ti-di-ei-81aed74 81aed74 learn(r1630): Dung / Kaldor-Hicks / Shuffle Sharding 3独点
+  backup/local-r1629-si-ai-pdi-280e69c                280e69c learn(r1629): IsolateGPT / Absolute Zero Reasoner / GenCast 3独点
+  backup/local-r1631-ach-pandora-crashonly-225b5ec    225b5ec learn(r1631): ACH竞争性假设与Pandora保留价与CrashOnly软件 3独点
+* main                                                468c6c2 [origin/main: ahead 47, behind 11] learn(r1675): HCFM层次概率预测与自激发错误链与元认知重平衡 3独点
+## left-right origin/main...HEAD
+11	47
+## origin/main
+016003451889bad357ac0464a0dea508345f01c4
+## unpushed count
+47
+## unpushed log (oldest first)
+ecada86cc77a577ebf282469e9235a08c6e0d3ed 2026-12-27 01:55:58 +0800 learn(r1632): Black-Litterman与自稳定与最显著变化 3独点
+26fa8e648b87b962e3557451fd8d1da07f8b7d9b 2026-12-27 02:41:59 +0800 learn(r1633): James-Stein与statcheck与回忆高峰 3独点
+710c95164c79efae17974904a9cd31661449bb72 2026-12-27 03:39:57 +0800 learn(r1634): 最佳最差法与灰故障与MM讨论会 3独点
+82d609876601ae17ba2741c70602e7bdf3bd8379 2026-12-27 04:45:43 +0800 learn(r1635): 表2谬误、脆性指数与目的地记忆 3独点
+cb1c0d1c2f7e02a1c86bbf036d3b6b7095753ef4 2026-12-27 05:58:53 +0800 learn(r1636): Gale–Shapley、Fail-Slow与热冷复盘 3独点
+f189b5f63cbb36016a737047826cd2015cc00033 2026-12-27 06:54:51 +0800 learn(r1637): Lord悖论、z-curve与情绪消退偏差 3独点
+b8742ee6a5026e54be9962602816ea613fab41b4 2026-12-27 07:56:39 +0800 learn(r1638): DAPP、PhiAccrual与PEARLS 3独点
+1f01be3b8008fbbcb9760ecb1e80e000f5f455aa 2026-12-27 08:40:07 +0800 learn(r1639): ACH、TorturedPhrases与TMR 3独点
+82aaac285e6ee51a70e19ada6e49d120e9da8312 2026-12-27 09:45:44 +0800 learn(r1640): 抖音AI越改越错三步止损——多轮迷失-39% / 论文7.4两条建议 / 停车拿票换新线（CI×2+EI×1）
+0e35dbd27e9a254c1f41d3527c7096cb2aaac9bb 2026-12-27 10:19:29 +0800 learn(r1641): 检察官谬误、理性疏忽与PET-PEESE 3独点
+50442a3b087bfdac89a2b4cb8902fe40b9773742 2026-12-27 10:51:07 +0800 learn(r1642): fsyncgate、重大事件审核SEA与动作记忆效应 3独点
+c0cb9a1a9ff191c347b40633911aeef145ea2e55 2026-12-27 11:49:15 +0800 learn(r1643): sensemakr稳健性值RV、SMAA与HKSJ 3独点
+44f79221957bdd45381d3a850dadcf163a7d680c 2026-12-27 11:53:20 +0800 docs(r1632): awesome-remote-job + ai-money-maker-handbook 双仓库学习轮——awesome_bot链接巡检7码4白名单 / 清单收录4判据 / 副业六段式（VI/KI/KI 3独点）
+3cd158e67191991295c2a7efe23ec5b869ad3015 2026-12-27 12:03:57 +0800 revert(r1632): 按用户要求撤销 r1632 学习轮全部落盘（撤销 44f792219）
+88cf14f03740c3c27210bed5a846ddcb83ef5b08 2026-12-27 12:28:46 +0800 merge: 同步 origin/main（r1632 增删已回退，树零差异）
+f529242fe7f8141f2786080432ed6e37a972af1a 2026-12-27 12:51:07 +0800 learn(r1644): Kingman/VUT队列近似·Howie八步与Etsy引导式复盘·meta-d′元认知效率 3独点
+aa97dbb55b668a915e119cea22d8b29dae6e07aa 2026-12-27 14:02:05 +0800 learn(r1645): OR非折叠性与CBC联合分析及横向阅读SIFT 3独点
+eb2f8c73580c285f2984af9e1464138c062ec9ab 2026-12-27 14:57:03 +0800 learn(r1646): Microreboot与AAR与DrawingEffect 3独点
+3270e9c30cb77a21ff142d0367bfd3c28c37f656 2026-12-27 15:54:14 +0800 learn(r1647): WillRogers与PandoraRule与GRIM 3独点
+e49fdb5caa0a6a41d250c21666c9113f74617418 2026-12-27 16:47:59 +0800 learn(r1648): CrashMonkey与RAG与属性失忆 3独点
+1eec30a5ead3a8bafbdd063af502753fc7572daf 2026-12-27 17:04:46 +0800 learn(r1649): agency-agents·技能文件九节骨架与lint硬规则与实体归一查重 3独点
+c687e67434edb3adacdf4e77cf74c6a8832b4d4c 2026-12-27 17:08:22 +0800 learn(r1650): 抖音传递优化·网速小偷四道闸与带宽限制官方例外 3独点
+c69421ed6838dba73af361d3059c29a998c24088 2026-12-27 17:23:36 +0800 learn(r1651): hermes-agent·技能组合包与写保护双闸与保护类别否决 3独点
+3a98617efd09f0fe88ffc74d874a2ceef65870ff 2026-12-27 17:44:36 +0800 learn(r1652): craft-anything·证据优先调查六条与工作记忆五件套与权限失败边界 3独点
+fb76d14e50d4b3eadf2aa886e70e58bfb936a478 2026-12-27 18:50:19 +0800 learn(r1653): BalkePearl与先知不等式与确定性仿真测试 3独点
+8559b14a9181be41bdf42250a1a9a16f11c2ee03 2026-12-27 18:53:56 +0800 learn(r1654): obsidian-skills·cinetic·harness-engineering·CLI失败面与冻结对照与零值溯源 3独点
+c35c7affbd52b73775c112f4cbd48332fa379424 2026-12-27 19:19:13 +0800 learn(r1655): ContinualSearch与LatentRemedy与POrchestra 3独点
+c4a746fa730a45754aa73eba1dbd0577864aabc8 2026-12-27 20:05:05 +0800 learn(r1656): TWMI-Bench与Task-Tampering与自进化Harness 3独点
+8b2dfcaa1806cdd4e148a2970bdc08cedbf417b1 2026-12-27 20:43:04 +0800 learn(r1657): 知识镜像逆过滤·prompt canary·grader 历史回放 3独点
+8eccb33083abcb0ab0b8eb29b34df40ee165baca 2026-12-27 20:49:01 +0800 learn(r1658): ReliabilityHorizon与CertID与LLM决策分析边界 3独点
+6534c86c187ba0bec66a069887f1d6519a4db34c 2026-12-27 21:12:31 +0800 learn(r1659): 平台互斥路由·影分身十保一·430样本胜率榜 3独点
+bc8642f683c33b2dcfe290602d47edefa449bc6d 2026-12-27 21:55:48 +0800 learn(r1660): 跨文件ReplayHorizon与引用裁判校准与DCB 3独点
+9d35ded9590617f452dfc3b0e885593128c6b919 2026-12-27 22:59:02 +0800 learn(r1661): 本地漂移记忆卡与共享系统提示KV驱逐与定性负担披露 3独点
+551fdb868945ca61c60475f0480a6565d5a9264f 2026-12-27 23:49:14 +0800 learn(r1662): VideoFS与SuffixCache持久注入与AEB 3独点
+8f68cdc6829ba4ac25743b5a9e22b1c3f946364c 2026-12-28 00:55:04 +0800 learn(r1663): 预测决策规则错配与GCLMAD与澄清动态厌烦 3独点
+4b6406882b4d979b0c5f6e5c749e0ec0dbf10c89 2026-12-28 01:51:15 +0800 learn(r1664): 幂等不是恢复与RhetoriFact与ForthAndBack 3独点
+bdfed7150cacf1b0d739e6f5d06f82bc9b25439e 2026-12-28 03:01:54 +0800 learn(r1665): 删除残余Remnant与KV亚稳态RampMeter与ProcEvo 3独点
+efe4eb3da485403d272a8cee9ca8b294e35b5f21 2026-12-28 03:49:44 +0800 learn(r1666): DuplexOne全双工桌面代理与CrossCraft跨载体攻击与SCALE技能策略共进化 3独点
+6ea1ceaf57eded68abcca37058f8fdc486e65995 2026-12-28 04:48:08 +0800 learn(r1667): BaCR边界感知共形重校准与ReversalBlocking反转阻断与EDAR告警重评估DCA审计 3独点
+7278a649dea8ad4b62450d87e630e13361aa64bb 2026-12-28 05:50:06 +0800 learn(r1668): PCRR双义务恢复与RLTT鲁棒校准与多级持续故障诊断 3独点
+ff07385720c2c087a4a22925b3eff367d8ed39dc 2026-12-28 07:13:46 +0800 learn(r1669): SOLM零LLM建格与GateTree门控共享与PAWL技能退役准入 3独点
+964f4622a283245ed7c9eee0bea9da8ada4af5e4 2026-12-28 07:52:14 +0800 learn(r1670): Clicking the Past屏幕历史诱导误点与Memory Is Not Permission记忆授权放大与CLS-RSI快醒慢睡固结 3独点
+12e58647b3e5bf4c9f70ac2b5123cf260a281edb 2026-12-28 08:47:41 +0800 learn(r1671): Distance to Drift金融边界监控与PACE推理失败诊断与OPAL隐藏偏好对手规划 3独点
+c4ee8fd583cad6ef85380c9edc4c18d8e75146b9 2026-12-28 09:50:01 +0800 learn(r1672): 末位记忆与预付损失账户与事实核查分布敏感性与日志根因定位证据增量 3独点
+d158c863c23331ad0d6d60a3230c843cacb82df1 2026-12-28 10:53:14 +0800 learn(r1673): MemAP可执行经验约束与Amnesic失忆编排与SkillWeave适用条件共演化 3独点
+2a832d5ac0d03cb7e5adab0fd520b58b158c0f24 2026-12-28 11:51:39 +0800 learn(r1674): ClickWise可执行性与恢复后注入残余与RSI-Galaxy五模块内化 3独点
+468c6c22484a955c9d717ab7583c05bb16f680ac 2026-12-28 13:00:51 +0800 learn(r1675): HCFM层次概率预测与自激发错误链与元认知重平衡 3独点

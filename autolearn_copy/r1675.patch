@@ -1,0 +1,642 @@
+# r1675 自动学习轮交付记录（待本机实例/WB 并入）
+# 生成时间：2026-12-28（Asia/Shanghai）
+# push 状态：仅尝试 1 次，无 GitHub 写凭证，exit 128（禁止重试）
+# push 日志：fatal: could not read Username for 'https://github.com': terminal prompts disabled
+
+## COMMIT
+468c6c22484a955c9d717ab7583c05bb16f680ac
+## SHORT 468c6c2
+
+## CHANGED FILES
+"00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+"00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+"_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+"_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md"
+"memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1675_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276\344\270\216\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md"
+"meta/di-decision-tradeoff/references/r1675C_ThinkingWithMetacognition\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md"
+"meta/pdi-forecasting/references/r1675A_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\346\235\241\344\273\266\346\265\201\345\214\271\351\205\215.md"
+"meta/ti-critical-reasoning/references/r1675B_ErrorsCascade\344\275\206\347\255\224\346\241\210\345\271\270\345\255\230_\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276.md"
+"module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+meta/di-decision-tradeoff/SKILL.md
+meta/di-decision-tradeoff/references/knowledge-base.md
+meta/pdi-forecasting/SKILL.md
+meta/pdi-forecasting/references/knowledge-base.md
+meta/ti-critical-reasoning/SKILL.md
+meta/ti-critical-reasoning/references/knowledge-base.md
+module-memory/DI/MEMORY.md
+module-memory/PDI/MEMORY.md
+module-memory/TI/MEMORY.md
+
+## 留痕全文
+# 2026-12-28 学习轮 r1675：13 模块实拉（PDI / TI / DI · HCFM / Errors Cascade but Answers Survive / Thinking with Metacognition）
+
+## 一、轮转与预读
+
+- 写前 HEAD：`2a832d5ac0d03cb7e5adab0fd520b58b158c0f24`（r1674，PI/SI/AI）；`origin/main=93a3fd239ea3add2d8319b586f1c4d740f9c9bf2`；`git pull --ff-only` 因本地链与远端分叉失败（未 reset/merge）；写前 ahead 46 / behind 10。
+- 预读：`00_做前预读_共学三方纪律.md`（本体）→ `memory/co-learn/doubao/00_做前预读_指针.md` → `00_DeepLearningAI每日学习规则.md` → `memory/co-learn/doubao/00_换号继承_先读我.md`；另核对 `00_技能话语与分类规范.md`（AFSS v1.0）与 `00_做前预读_指针.md` 指向的 `2026-12-26_豆包换号继承总纲.md`。
+- 近 3 天留痕计数（写前）：豆包 2026-12-26=29、12-27=32、12-28=12；workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”。
+- 13 模块固定轮转 `TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI`（KI 论文域排除）；r1674 为 PI/SI/AI，顺延本轮 **PDI / TI / DI**。
+
+## 二、信源实拉表（2026-12-28，57 条请求：48×200 / 8×429 / 1×503）
+
+| 站 | URL | HTTP | 字节 | SHA1 前 12 |
+|---|---|---:|---:|---|
+| arXiv PDI Search（probabilistic forecasting） | https://export.arxiv.org/api/query?search_query=all%3A%22probabilistic+forecasting%22&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 73,904 | `a61bf7a2c5c7` |
+| arXiv PDI Search（forecasting + calibration） | https://export.arxiv.org/api/query?search_query=all%3A%22forecasting%22+AND+all%3A%22calibration%22&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 75,197 | `de21c2d12961` |
+| arXiv TI Search（critical thinking + LLM） | https://export.arxiv.org/api/query?search_query=all%3A%22critical+thinking%22+AND+all%3A%22LLM%22&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 75,245 | `71afb990ae8a` |
+| arXiv DI Search（decision-making + LLM） | https://export.arxiv.org/api/query?search_query=all%3A%22decision-making%22+AND+all%3A%22LLM%22&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 76,347 | `3b6cde564231` |
+| arXiv TI 搜索页 1（reasoning failure LLM） | https://arxiv.org/search/?query=%22reasoning%22+%22failure%22+LLM&searchtype=all&abstracts=show&order=-announced_date_first&size=50 | 200 | 268,096 | `693aa7cb7d8c` |
+| arXiv TI 搜索页 2（LLM metacognition reasoning） | https://arxiv.org/search/?query=LLM+metacognition+reasoning&searchtype=all&abstracts=show&order=-announced_date_first&size=50 | 200 | 255,220 | `bcbbd12a1518` |
+| arXiv TI 搜索页 3（LLM causal reasoning） | https://arxiv.org/search/?query=LLM+causal+reasoning&searchtype=all&abstracts=show&order=-announced_date_first&size=50 | 200 | 267,579 | `53ba1f8ee7b5` |
+| arXiv PDI 选定 abs | https://arxiv.org/abs/2612.35874v1 | 200 | 41,533 | `47eff7978eb9` |
+| arXiv PDI 选定 HTML | https://arxiv.org/html/2612.35874v1 | 200 | 1,508,531 | `a280632aa75f` |
+| arXiv PDI 选定 PDF | https://arxiv.org/pdf/2612.35874v1 | 200 | 8,585,799 | `c91a2fd85248` |
+| arXiv TI 选定 abs | https://arxiv.org/abs/2612.11852v1 | 200 | 42,994 | `bc8b0ac8b229` |
+| arXiv TI 选定 HTML | https://arxiv.org/html/2612.11852v1 | 200 | 394,828 | `cbd8dcf40271` |
+| arXiv TI 选定 PDF | https://arxiv.org/pdf/2612.11852v1 | 200 | 803,298 | `5684f7aefd39` |
+| arXiv DI 选定 abs | https://arxiv.org/abs/2612.40806v1 | 200 | 43,605 | `385373c30801` |
+| arXiv DI 选定 HTML | https://arxiv.org/html/2612.40806v1 | 200 | 1,187,043 | `ab2f1e931913` |
+| arXiv DI 选定 PDF | https://arxiv.org/pdf/2612.40806v1 | 200 | 3,030,645 | `08c56d56f00b` |
+| GitHub Search `self-exciting error chain-of-thought reasoning` | https://api.github.com/search/repositories?q=self-exciting+error+chain-of-thought+reasoning&per_page=5 | 200 | 5,700 | `d6e3a5771d12` |
+| GitHub Search `"Thinking with Metacognition" exploration exploitation LLM` | https://api.github.com/search/repositories?q=%22Thinking+with+Metacognition%22+exploration+exploitation+LLM&per_page=5 | 200 | 6,206 | `da04de74acc3` |
+| GitHub Search `hierarchical forecasting probabilistic` | https://api.github.com/search/repositories?q=hierarchical+forecasting+probabilistic&per_page=5 | 200 | 31,301 | `942bd5ab8f15` |
+| GitHub Search `flow matching time series forecasting` | https://api.github.com/search/repositories?q=flow+matching+time+series+forecasting&per_page=5 | 200 | 29,683 | `6de1e1d43568` |
+| GitHub TI 官方仓页 | https://github.com/rajfirke/cascading-cot-errors | 200 | 251,887 | `fbdf2c7f66cf` |
+| GitHub TI 官方 README | https://raw.githubusercontent.com/rajfirke/cascading-cot-errors/main/README.md | 200 | 4,600 | `12ec65287acf` |
+| GitHub DI 官方仓页 | https://github.com/liguilong3/thinking-with-metacognition | 200 | 275,473 | `ec02a1db4176` |
+| GitHub DI 官方 README | https://raw.githubusercontent.com/liguilong3/thinking-with-metacognition/main/README.md | 200 | 9,651 | `ae2b88d8deb7` |
+| GitHub PDI 邻近仓 Nixtla 页 | https://github.com/Nixtla/hierarchicalforecast | 200 | 344,427 | `84b9a4ca1eb0` |
+| GitHub PDI 邻近仓 Nixtla README | https://raw.githubusercontent.com/Nixtla/hierarchicalforecast/main/README.md | 200 | 9,510 | `c74346312c72` |
+| GitHub PDI 邻近仓 TSFlow 页 | https://github.com/marcelkollovieh/TSFlow | 200 | 221,642 | `597c90732cda` |
+| GitHub PDI 邻近仓 TSFlow README | https://raw.githubusercontent.com/marcelkollovieh/TSFlow/main/README.md | 200 | 1,281 | `55f044c78e15` |
+
+- 构成：57 条请求中 48 条 HTTP 200、8 条 429、1 条 503。arXiv 共 35 条（API 查询 12 条中 4 条 200、8 条 429、1 条 503；另有 3 条 arXiv 搜索页 200、候选 abs 9 条、选定 abs 3 条、HTML 5 条、PDF 3 条，均 200）；GitHub Search 9 条全部 200；GitHub 仓页/README 8 条全部 200。arXiv API 匿名限流后只对 `di_q1` 重试一次成功，`ti_q2` 重试仍 429 即停，TI 改用 arXiv 搜索页 3 条实拉替代，无继续重试。完整 57 行日志：`/home/user/Doubao/chats/auto-learn/r1675_sources/http_log_all.tsv`。
+
+## 三、深挖来源与判重
+
+- 选定 3 篇（均逐篇读 abs+HTML+PDF 正文/表格/附录，非摘要）：① **PDI** `2612.35874v1`《Probabilistic End-to-End Hierarchical Forecasting with Conditional Flow Matching》（Gabriel della Maggiora 等 6 人，2026-12-21，47 页，cs.LG/stat.ML；无官方代码仓）；② **TI** `2612.11852v1`《Errors Cascade but Answers Survive: Self-Exciting Error Dynamics in Mathematical Chain-of-Thought Reasoning》（Raj Firke / Dipesh Walte，2026-12-07，22 页，cs.CL；官方仓 `rajfirke/cascading-cot-errors`）；③ **DI** `2612.40806v1`《Thinking with Metacognition: Rebalanced Exploration-Exploitation in LLMs》（Guilong Li 等，2026-12-24，61 页，cs.AI/cs.CL；官方仓 `liguilong3/thinking-with-metacognition`）。
+- GitHub 同类核验：`"Hierarchical Conditional Flow Matching"` total=0、`hierarchical probabilistic forecasting flow matching` total=0；`hierarchical forecasting probabilistic` total=46（邻近 `Nixtla/hierarchicalforecast` 783★ Apache-2.0、`bsouhaib/prob-hts`、`kitteltom/probabilistic-energy-forecasting`）；`flow matching time series forecasting` total=5（邻近 `marcelkollovieh/TSFlow` 43★）；`CLOVER hierarchical forecasting` total=0。`self-exciting error chain-of-thought reasoning` total=1（官方 `rajfirke/cascading-cot-errors` 0★ MIT，含 AR(1)/Hawkes、置换检验、注入脚本）；`"Errors Cascade but Answers Survive"` total=0。`"Thinking with Metacognition" exploration exploitation LLM` total=1（官方 `liguilong3/thinking-with-metacognition` 3★ MIT，含 prompts/离线 quickstart）；其余两条探索-利用检索 total=0。
+- 判重基线：写前全库 `11,070` 文件 / `7,887` 个 `*.md`（`r1675_sources/dedup_before.txt`）；文本扫描 8,088 个 md/txt/py/json 做键检查。最终三组双键全库 0 命中（`dedup_final_keys.tsv`）：
+  - PDI：`2612.35874`、`Hierarchical Conditional Flow Matching`、`HCFM-UNet`、`soft-guided dynamics`、`projected-residual` 全 0。
+  - TI：`2612.11852`、`Errors Cascade but Answers Survive`、`self-exciting error`、`self-excitation ratio`、`unfaithful bridging` 全 0。
+  - DI：`2612.40806`、`Thinking with Metacognition`、`value-to-action shortcut`、`Meta-M+C`、`Rebalanced Exploration` 全 0。
+- 旧留痕/候选跳过：PDI 检索到的 `2612.22554`（r1663A 已落）、`2612.38617`（r1667A 已落）、`2612.38862`（r1667 检索留痕已出现）不重复；TI 候选中 `2612.38007`/`2612.07472`/`2612.06351` 留证未采用；DI 候选 `2612.38526` BayesReAct、`2612.35294` Many Model Thinkers、`2612.41022` Self Decision Distillation 已取 abs 留证未采用；`2612.37566` Possible or Permitted? 已取 abs 留证未采用。
+- 相邻分工：PDI 对 r1663A 决策规则错配（固定读数/临界比）、r1667A BaCR（多变量共形重校准）、r1671A Distance to Drift（金融边界）；TI 对 r1671B PACE（失败机制探针复发）、r1667B Reversal Blocking（结构下界）、r1658B CertID（因果识别 soundness）；DI 对 r887B 多臂老虎机探索利用、r1671C OPAL（隐藏偏好对手规划）、r1663C 动态提问厌烦成本。
+
+## 四、本轮独点（3 个，每模块 1 个）
+
+- **r1675A（PDI）HCFM：层次概率预测的条件流匹配 + 全过程相干与 13.4% sCRPS**。机制：全轨迹 `X=[Y_past,Y_future]∈R^{D×(T+H)}` 放进 ODE `dX/dτ=R_θ−w_past∇Φ_past−λ(τ)∇Φ_coh`（默认 Heun 20 步）；`projected-residual` 使预测期全过程样本级相干，`soft-guided` 用相干引导+切向正则并在末尾做 `exact endpoint reconciliation`；训练＝flow matching + 切向/过去保真正则 + 可选 adversarial 项（降 CCE/展宽区间于 4/5 数据）。数据：六公开层级集（Labour/Traffic/Tourism-S/Tourism-L/Wiki/Favorita，Favorita 4,036 层级）×3 滚动 chained CV；单配置 HCFM-UNet 在 4/6 集 sCRPS 最低，对 CLOVER 等权平均降 **13.4%**（Traffic overall 0.0245 vs 0.042），点预测 relSE 仅竞争性；soft 原始端点违规 `1.3e−3–1.24e−2`，projected≈0；20 步 MQCNN Traffic 延迟 Euler 204.88ms / Heun 502.92ms / RK4 1005.89ms / RK45 1514.65ms。边界：固定层级与序列顺序、仅线性聚合、ODE 成本随 NFE 增长、无官方代码仓、分布指标改善不等于点误差改善。
+- **r1675B（TI）Errors Cascade but Answers Survive：自激发错误链、错误注入与 self-excitation ratio**。定义：`e_t∈{0,1}`，`R=P(e_t=1|e_{t-1}=1)/P(e_t=1|e_{t-1}=0)`，AR(1) `logit P(e_t=1|e_{t-1})=μ+φe_{t-1}`，级联放大 `A(k)=R^{k−1}`；`R` 可从任意步级二元标签 O(n) 计算。观测：5 架构 3B–46B×3 数学/逻辑基准×2 解码，per-model `R=1.4–3.0×`（链内置换 p<2e−4），PRM800K 人工标注 `R=3.2×`（p<1e−249），T=.7 随机解码放大 2.1→3.4×。干预：499 对链×6 架构（含 Claude Sonnet 4 / Gemini 2.0 Flash）单算术错步注入使下游错误 1.4–2.5×（p<.01）但 **75–95% 最终答案仍正确**；人工审计 168 条：86% 真自纠、unfaithful bridging 总 5–53%（frontier 11–13%）；AIME 2026 幸存 80–92% vs MATH ~94%；PRM800K 局域“前一步错标记本步”精度 28.8% vs 基率 8.8%（3.3× lift），连续两步错后复核抓 ~48% 最终错误链/标 ~37% 链，但全局 R 阈值不能预测链级结果（r=.05,p=.84）。边界：仅兴奋 AR(1) 近似、多滞后仍显著、只测算术注入、168 条非盲审。
+- **r1675C（DI）Thinking with Metacognition：原生 Thinking 放大价值敏感度，Meta-M/Meta-M+C 重平衡探索-利用**。诊断：10 LLM×3 个两臂设置中 empirical-greedy 平均 98.9%；拟合显示 β_RU 与人类接近、β_VTU/β_V 明显过高，开启 Thinking 进一步放大价值敏感度→`value-to-action shortcut`，贪心主因是价值证据过敏感而非读不到不确定性。干预：Meta-M（选择前报告价值证据/相对不确定性/探索或利用/拟选动作评估）+ Meta-M+C（再用评估调节价值对最终选择的牵引），不教算法/不显式命令探索。结果：四臂 50 轮 10 LLM：覆盖率 79→87%、首次覆盖 10.6→6.9 轮、后段最优臂 37.7→59.2%（p=.004）、累计奖励 282.0→300.5（p=.010）；五臂 100 轮后段 53.2% vs Native 35.4%；Qwen3-32B Setting3 早段 non-greedy Native 1.54 / Meta-M 10.18 / Meta-M+C 29.89%，Choice Only 1.77/10.03%，Task Reports 0.04%；显式“多探索”提示不如早晚切换，且可能拖低最终收益。边界：多臂 bandit 证据、依赖可靠价值/不确定性估计、推理层监测不等于人类内省、复杂序贯场景待验。
+
+## 五、落盘与收尾机检
+
+- 落盘技能：`meta/pdi-forecasting` 1.87.0→**1.88.0**（500 行）；`meta/ti-critical-reasoning` 2.34.0→**2.35.0**（500 行）；`meta/di-decision-tradeoff` 1.65.0→**1.66.0**（398 行）；3 refs（35/37/35 行，均 ≤200）+ 3 KB 路由 + 3 模块记忆各 3 条 + 三根表（总表/总目录/共学纪律）+ `_toc/变更记录/2026-12_p5_parts/002.md` + 本留痕。
+- 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）；`module_classify.py --check` 通过（126/126）；`verify_skill_index.py` 全部通过（三表同步、版本准确、无旧路径）；`two_layer_audit.py --staged` 扫描 7,249 个 md、已拆自洽 2 个、HARD 0/WARN 0；`git diff --cached --check` exit 0。
+- commit/push：精确暂存本轮文件后提交；云端无 GitHub 写凭证则 `git push` 只试 1 次，失败即停，附 `r1675.patch` 待本机实例/WB 并入。
+
+## git format-patch -1 --stdout
+From 468c6c22484a955c9d717ab7583c05bb16f680ac Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Mon, 28 Dec 2026 13:00:51 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1675):=20HCFM=E5=B1=82=E6=AC=A1=E6=A6=82?=
+ =?UTF-8?q?=E7=8E=87=E9=A2=84=E6=B5=8B=E4=B8=8E=E8=87=AA=E6=BF=80=E5=8F=91?=
+ =?UTF-8?q?=E9=94=99=E8=AF=AF=E9=93=BE=E4=B8=8E=E5=85=83=E8=AE=A4=E7=9F=A5?=
+ =?UTF-8?q?=E9=87=8D=E5=B9=B3=E8=A1=A1=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  8 +--
+ .../2026-12_p5.md"                            |  2 +-
+ .../2026-12_p5_parts/002.md"                  |  9 +++
+ ...42\347\264\242\345\210\251\347\224\250.md" | 66 +++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |  7 +-
+ .../references/knowledge-base.md              |  1 +
+ ...42\347\264\242\345\210\251\347\224\250.md" | 36 ++++++++++
+ meta/pdi-forecasting/SKILL.md                 | 12 ++--
+ .../references/knowledge-base.md              |  2 +
+ ...66\346\265\201\345\214\271\351\205\215.md" | 36 ++++++++++
+ meta/ti-critical-reasoning/SKILL.md           | 12 ++--
+ .../references/knowledge-base.md              |  2 +
+ ...21\351\224\231\350\257\257\351\223\276.md" | 38 +++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/DI/MEMORY.md                    |  3 +
+ module-memory/PDI/MEMORY.md                   |  3 +
+ module-memory/TI/MEMORY.md                    |  3 +
+ 18 files changed, 228 insertions(+), 24 deletions(-)
+ create mode 100644 "memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1675_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276\344\270\216\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1675C_ThinkingWithMetacognition\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md"
+ create mode 100644 "meta/pdi-forecasting/references/r1675A_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\346\235\241\344\273\266\346\265\201\345\214\271\351\205\215.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1675B_ErrorsCascade\344\275\206\347\255\224\346\241\210\345\271\270\345\255\230_\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 951c3f4..fac60b9 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -159,18 +159,18 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.51.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.65.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.66.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.25.0 | `meta/mi-memory/SKILL.md` |
+-| 1.87.0 | `meta/pdi-forecasting/SKILL.md` |
++| 1.88.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+ | 2.78.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.34.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.35.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 51691ff..5183339 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -51,7 +51,7 @@
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.37.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+ | `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.29 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.4.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.33.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.95.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.51.0 · `meta/di-decision-tradeoff` 1.65.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.25.0 · `meta/pdi-forecasting` 1.87.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.78.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.34.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.51.0 · `meta/di-decision-tradeoff` 1.66.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.25.0 · `meta/pdi-forecasting` 1.88.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.78.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.35.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.11 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -119,18 +119,18 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.51.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.65.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.66.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.25.0 | `meta/mi-memory/SKILL.md` |
+-| 1.87.0 | `meta/pdi-forecasting/SKILL.md` |
++| 1.88.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+ | 2.78.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.34.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.35.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index 17ca05c..8d15dd8 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -19,4 +19,4 @@
+ | 片 | 文件 | 节数 | 字节 | 首节 | 末节 |
+ |---:|---|---:|---:|---|---|
+ | 1 | `2026-12_p5_parts/001.md` | 27 | 59,344 | r1620B 全库两层索引改造（2026-12-26 · 豆包 · 无损拆分） | 2026-12-28 r1668 13模块实拉学习轮：PCRR 回归回退双义务恢复 / RL |
+-| 2 | `2026-12_p5_parts/002.md` | 6 | 19,921 | 2026-12-28 r1669 13模块实拉学习轮：SOLM 零 LLM 建格层级记忆 / | 2026-12-28 r1674 13模块实拉学习轮：ClickWise GUI 可执行性 / |
++| 2 | `2026-12_p5_parts/002.md` | 7 | 23,864 | 2026-12-28 r1669 13模块实拉学习轮：SOLM 零 LLM 建格层级记忆 / | 2026-12-28 r1675 13模块实拉学习轮：HCFM 层次概率预测 / |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md"
+index 53689f1..f84a275 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5_parts/002.md"
+@@ -52,3 +52,12 @@
+ - 落盘：`engineering/pi-perception` 1.32.0→**1.33.0**（462 行）、`system/si-safety` 1.68.10→**1.68.11**（500 行）、`meta/agent-evolution` 2.50.0→**2.51.0**（500 行）；3 refs（36/37/40 行）+ 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`2612.11116`/`ClickWise`/`Actionability Gap`/`Ground-then-Judge`、`2612.31782`/`Prompt Injection That Survives Recovery`/`recovery-aware`/`Recovery Harms`、`2612.41368`/`RSI-Galaxy`/`Task × Harness Galaxy`/`Harness Internalization` 全库 0；r1662 未采用候选（2612.16433/33620/40396/41450/39353/33056/33053）与 r1669C 已落 2612.38463 跳过；备选 2612.08860/38897/05094、2612.33934/41317/38895/40693、2612.37516/40020 留证未采用；相邻分工=r1670A/r1666A、r1656B/r1662B/r1666B/r1670B、r1656C/r1666C/r1670C/r1673C。
+ - 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）；`module_classify.py --check` 通过（126/126）；`verify_skill_index.py` 全部通过（三表同步/版本准确/无旧路径）；`two_layer_audit.py --staged` 扫描 7,245 个 md、已拆自洽 2 个、HARD 0/WARN 0；`git diff --cached --check` exit 0。
++
++## 2026-12-28 r1675 13模块实拉学习轮：HCFM 层次概率预测 / Errors Cascade but Answers Survive 自激发错误链 / Thinking with Metacognition 元认知重平衡探索-利用（豆包）
++
++- 轮转：写前 HEAD `2a832d5`（r1674，PI/SI/AI）；`git pull --ff-only` 因本地链与 `origin/main`（`93a3fd2`，ahead 46 / behind 10）分叉失败，未 reset/merge；13 模块固定序列 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除），顺延取 **PDI / TI / DI**。
++- 实拉：57 条请求 / 48 条 HTTP 200 / 8×429 / 1×503（arXiv 35 条：API 查询 12 条中 4×200 + 8×429 + 1×503，arXiv 搜索页 3×200，候选 abs 9、选定 abs 3、HTML 5、PDF 3 全 200；GitHub Search 9/9 200；GitHub 仓页/README 8/8 200； arXiv API 限流只重试 `di_q1` 一次成功，`ti_q2` 重试仍 429 即停改走搜索页）；`r1675_sources/http_log_all.tsv`。
++- 3 个新真独点（双键全库 0 命中）：①（PDI）HCFM：全轨迹 `X=[Y_past,Y_future]` 进 ODE 条件流匹配（Heun 20 步），`projected-residual` 全过程样本相干、`soft-guided` 引导+切向正则+末尾 exact endpoint reconciliation；6 公开层级集×3 滚动 CV，HCFM-UNet 4/6 集 sCRPS 最低、对 CLOVER 等权平均降 **13.4%**（Traffic 0.0245 vs 0.042），点预测 relSE 仅竞争；soft 原始端点违规 1.3e−3–1.24e−2，projected≈0；20 步 Traffic 延迟 Euler 204.88/Heun 502.92ms；无官方代码仓。②（TI）Errors Cascade but Answers Survive：`R=P(e|e)/P(e|ē)`、AR(1) `logit P=μ+φe_{t−1}`、`A(k)=R^{k−1}`；5 架构×3 基准×2 解码 R=1.4–3.0×（链内置换 p<2e−4），PRM800K R=3.2×（p<1e−249），T=.7 放大 2.1→3.4×；499 对错误注入链×6 架构下游错误 1.4–2.5× 但 **75–95% 最终答案仍对**，人工审计 168 链 86% 真自纠、unfaithful bridging 5–53%（frontier 11–13%），AIME 2026 80–92% vs MATH ~94%，前一步错标记精度 28.8% vs 基率 8.8%，全局 R 阈值链级 r=.05；官方仓 rajfirke/cascading-cot-errors。③（DI）Thinking with Metacognition：10 LLM×3 两臂设置 empirical-greedy 98.9%，β_RU 近人类但 β_VTU/β_V 过高、Thinking 放大价值敏感度→value-to-action shortcut；Meta-M 报告证据/不确定性/探索或利用/动作评估，Meta-M+C 再调节价值牵引；四臂 50 轮：覆盖 79→87%、首次覆盖 10.6→6.9、后段最优臂 37.7→59.2%（p=.004）、累计奖励 282.0→300.5（p=.010），五臂后段 53.2% vs 35.4%；早段 non-greedy Native 1.54/Meta-M 10.18/Meta-M+C 29.89%，Choice Only 1.77/10.03%、Task Reports 0.04%；官方仓 liguilong3/thinking-with-metacognition。
++- 落盘：`meta/pdi-forecasting` 1.87.0→**1.88.0**（500 行）、`meta/ti-critical-reasoning` 2.34.0→**2.35.0**（500 行）、`meta/di-decision-tradeoff` 1.65.0→**1.66.0**（398 行）；3 refs（35/37/35 行）+ 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`2612.35874`/`Hierarchical Conditional Flow Matching`/`HCFM-UNet`/`soft-guided dynamics`、`2612.11852`/`Errors Cascade but Answers Survive`/`self-exciting error`/`self-excitation ratio`/`unfaithful bridging`、`2612.40806`/`Thinking with Metacognition`/`value-to-action shortcut`/`Meta-M+C`/`Rebalanced Exploration` 全库 0；旧留痕命中 2612.22554（r1663A）/2612.38617（r1667A）/2612.38862（r1667 检索）跳过；备选 2612.22939/28209/38007/07472/06351、2612.38526/35294/41022/37566、2612.38862 留证未采用；相邻分工=r1663A/r1667A/r1671A、r1671B/r1667B/r1658B、r887B/r1671C/r1663C。
++- 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）；`module_classify.py --check` 通过（126/126）；`verify_skill_index.py` 全部通过（三表同步/版本准确/无旧路径）；`two_layer_audit.py --staged` 扫描 7,249 个 md、已拆自洽 2 个、HARD 0/WARN 0；`git diff --cached --check` exit 0。
+diff --git "a/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1675_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276\344\270\216\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md" "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1675_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276\344\270\216\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md"
+new file mode 100644
+index 0000000..326c32f
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1675_\344\270\211\350\275\256\345\256\236\346\213\211_PDI_TI_DI_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276\344\270\216\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md"
+@@ -0,0 +1,66 @@
++# 2026-12-28 学习轮 r1675：13 模块实拉（PDI / TI / DI · HCFM / Errors Cascade but Answers Survive / Thinking with Metacognition）
++
++## 一、轮转与预读
++
++- 写前 HEAD：`2a832d5ac0d03cb7e5adab0fd520b58b158c0f24`（r1674，PI/SI/AI）；`origin/main=93a3fd239ea3add2d8319b586f1c4d740f9c9bf2`；`git pull --ff-only` 因本地链与远端分叉失败（未 reset/merge）；写前 ahead 46 / behind 10。
++- 预读：`00_做前预读_共学三方纪律.md`（本体）→ `memory/co-learn/doubao/00_做前预读_指针.md` → `00_DeepLearningAI每日学习规则.md` → `memory/co-learn/doubao/00_换号继承_先读我.md`；另核对 `00_技能话语与分类规范.md`（AFSS v1.0）与 `00_做前预读_指针.md` 指向的 `2026-12-26_豆包换号继承总纲.md`。
++- 近 3 天留痕计数（写前）：豆包 2026-12-26=29、12-27=32、12-28=12；workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”。
++- 13 模块固定轮转 `TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI`（KI 论文域排除）；r1674 为 PI/SI/AI，顺延本轮 **PDI / TI / DI**。
++
++## 二、信源实拉表（2026-12-28，57 条请求：48×200 / 8×429 / 1×503）
++
++| 站 | URL | HTTP | 字节 | SHA1 前 12 |
++|---|---|---:|---:|---|
++| arXiv PDI Search（probabilistic forecasting） | https://export.arxiv.org/api/query?search_query=all%3A%22probabilistic+forecasting%22&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 73,904 | `a61bf7a2c5c7` |
++| arXiv PDI Search（forecasting + calibration） | https://export.arxiv.org/api/query?search_query=all%3A%22forecasting%22+AND+all%3A%22calibration%22&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 75,197 | `de21c2d12961` |
++| arXiv TI Search（critical thinking + LLM） | https://export.arxiv.org/api/query?search_query=all%3A%22critical+thinking%22+AND+all%3A%22LLM%22&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 75,245 | `71afb990ae8a` |
++| arXiv DI Search（decision-making + LLM） | https://export.arxiv.org/api/query?search_query=all%3A%22decision-making%22+AND+all%3A%22LLM%22&start=0&max_results=30&sortBy=submittedDate&sortOrder=descending | 200 | 76,347 | `3b6cde564231` |
++| arXiv TI 搜索页 1（reasoning failure LLM） | https://arxiv.org/search/?query=%22reasoning%22+%22failure%22+LLM&searchtype=all&abstracts=show&order=-announced_date_first&size=50 | 200 | 268,096 | `693aa7cb7d8c` |
++| arXiv TI 搜索页 2（LLM metacognition reasoning） | https://arxiv.org/search/?query=LLM+metacognition+reasoning&searchtype=all&abstracts=show&order=-announced_date_first&size=50 | 200 | 255,220 | `bcbbd12a1518` |
++| arXiv TI 搜索页 3（LLM causal reasoning） | https://arxiv.org/search/?query=LLM+causal+reasoning&searchtype=all&abstracts=show&order=-announced_date_first&size=50 | 200 | 267,579 | `53ba1f8ee7b5` |
++| arXiv PDI 选定 abs | https://arxiv.org/abs/2612.35874v1 | 200 | 41,533 | `47eff7978eb9` |
++| arXiv PDI 选定 HTML | https://arxiv.org/html/2612.35874v1 | 200 | 1,508,531 | `a280632aa75f` |
++| arXiv PDI 选定 PDF | https://arxiv.org/pdf/2612.35874v1 | 200 | 8,585,799 | `c91a2fd85248` |
++| arXiv TI 选定 abs | https://arxiv.org/abs/2612.11852v1 | 200 | 42,994 | `bc8b0ac8b229` |
++| arXiv TI 选定 HTML | https://arxiv.org/html/2612.11852v1 | 200 | 394,828 | `cbd8dcf40271` |
++| arXiv TI 选定 PDF | https://arxiv.org/pdf/2612.11852v1 | 200 | 803,298 | `5684f7aefd39` |
++| arXiv DI 选定 abs | https://arxiv.org/abs/2612.40806v1 | 200 | 43,605 | `385373c30801` |
++| arXiv DI 选定 HTML | https://arxiv.org/html/2612.40806v1 | 200 | 1,187,043 | `ab2f1e931913` |
++| arXiv DI 选定 PDF | https://arxiv.org/pdf/2612.40806v1 | 200 | 3,030,645 | `08c56d56f00b` |
++| GitHub Search `self-exciting error chain-of-thought reasoning` | https://api.github.com/search/repositories?q=self-exciting+error+chain-of-thought+reasoning&per_page=5 | 200 | 5,700 | `d6e3a5771d12` |
++| GitHub Search `"Thinking with Metacognition" exploration exploitation LLM` | https://api.github.com/search/repositories?q=%22Thinking+with+Metacognition%22+exploration+exploitation+LLM&per_page=5 | 200 | 6,206 | `da04de74acc3` |
++| GitHub Search `hierarchical forecasting probabilistic` | https://api.github.com/search/repositories?q=hierarchical+forecasting+probabilistic&per_page=5 | 200 | 31,301 | `942bd5ab8f15` |
++| GitHub Search `flow matching time series forecasting` | https://api.github.com/search/repositories?q=flow+matching+time+series+forecasting&per_page=5 | 200 | 29,683 | `6de1e1d43568` |
++| GitHub TI 官方仓页 | https://github.com/rajfirke/cascading-cot-errors | 200 | 251,887 | `fbdf2c7f66cf` |
++| GitHub TI 官方 README | https://raw.githubusercontent.com/rajfirke/cascading-cot-errors/main/README.md | 200 | 4,600 | `12ec65287acf` |
++| GitHub DI 官方仓页 | https://github.com/liguilong3/thinking-with-metacognition | 200 | 275,473 | `ec02a1db4176` |
++| GitHub DI 官方 README | https://raw.githubusercontent.com/liguilong3/thinking-with-metacognition/main/README.md | 200 | 9,651 | `ae2b88d8deb7` |
++| GitHub PDI 邻近仓 Nixtla 页 | https://github.com/Nixtla/hierarchicalforecast | 200 | 344,427 | `84b9a4ca1eb0` |
++| GitHub PDI 邻近仓 Nixtla README | https://raw.githubusercontent.com/Nixtla/hierarchicalforecast/main/README.md | 200 | 9,510 | `c74346312c72` |
++| GitHub PDI 邻近仓 TSFlow 页 | https://github.com/marcelkollovieh/TSFlow | 200 | 221,642 | `597c90732cda` |
++| GitHub PDI 邻近仓 TSFlow README | https://raw.githubusercontent.com/marcelkollovieh/TSFlow/main/README.md | 200 | 1,281 | `55f044c78e15` |
++
++- 构成：57 条请求中 48 条 HTTP 200、8 条 429、1 条 503。arXiv 共 35 条（API 查询 12 条中 4 条 200、8 条 429、1 条 503；另有 3 条 arXiv 搜索页 200、候选 abs 9 条、选定 abs 3 条、HTML 5 条、PDF 3 条，均 200）；GitHub Search 9 条全部 200；GitHub 仓页/README 8 条全部 200。arXiv API 匿名限流后只对 `di_q1` 重试一次成功，`ti_q2` 重试仍 429 即停，TI 改用 arXiv 搜索页 3 条实拉替代，无继续重试。完整 57 行日志：`/home/user/Doubao/chats/auto-learn/r1675_sources/http_log_all.tsv`。
++
++## 三、深挖来源与判重
++
++- 选定 3 篇（均逐篇读 abs+HTML+PDF 正文/表格/附录，非摘要）：① **PDI** `2612.35874v1`《Probabilistic End-to-End Hierarchical Forecasting with Conditional Flow Matching》（Gabriel della Maggiora 等 6 人，2026-12-21，47 页，cs.LG/stat.ML；无官方代码仓）；② **TI** `2612.11852v1`《Errors Cascade but Answers Survive: Self-Exciting Error Dynamics in Mathematical Chain-of-Thought Reasoning》（Raj Firke / Dipesh Walte，2026-12-07，22 页，cs.CL；官方仓 `rajfirke/cascading-cot-errors`）；③ **DI** `2612.40806v1`《Thinking with Metacognition: Rebalanced Exploration-Exploitation in LLMs》（Guilong Li 等，2026-12-24，61 页，cs.AI/cs.CL；官方仓 `liguilong3/thinking-with-metacognition`）。
++- GitHub 同类核验：`"Hierarchical Conditional Flow Matching"` total=0、`hierarchical probabilistic forecasting flow matching` total=0；`hierarchical forecasting probabilistic` total=46（邻近 `Nixtla/hierarchicalforecast` 783★ Apache-2.0、`bsouhaib/prob-hts`、`kitteltom/probabilistic-energy-forecasting`）；`flow matching time series forecasting` total=5（邻近 `marcelkollovieh/TSFlow` 43★）；`CLOVER hierarchical forecasting` total=0。`self-exciting error chain-of-thought reasoning` total=1（官方 `rajfirke/cascading-cot-errors` 0★ MIT，含 AR(1)/Hawkes、置换检验、注入脚本）；`"Errors Cascade but Answers Survive"` total=0。`"Thinking with Metacognition" exploration exploitation LLM` total=1（官方 `liguilong3/thinking-with-metacognition` 3★ MIT，含 prompts/离线 quickstart）；其余两条探索-利用检索 total=0。
++- 判重基线：写前全库 `11,070` 文件 / `7,887` 个 `*.md`（`r1675_sources/dedup_before.txt`）；文本扫描 8,088 个 md/txt/py/json 做键检查。最终三组双键全库 0 命中（`dedup_final_keys.tsv`）：
++  - PDI：`2612.35874`、`Hierarchical Conditional Flow Matching`、`HCFM-UNet`、`soft-guided dynamics`、`projected-residual` 全 0。
++  - TI：`2612.11852`、`Errors Cascade but Answers Survive`、`self-exciting error`、`self-excitation ratio`、`unfaithful bridging` 全 0。
++  - DI：`2612.40806`、`Thinking with Metacognition`、`value-to-action shortcut`、`Meta-M+C`、`Rebalanced Exploration` 全 0。
++- 旧留痕/候选跳过：PDI 检索到的 `2612.22554`（r1663A 已落）、`2612.38617`（r1667A 已落）、`2612.38862`（r1667 检索留痕已出现）不重复；TI 候选中 `2612.38007`/`2612.07472`/`2612.06351` 留证未采用；DI 候选 `2612.38526` BayesReAct、`2612.35294` Many Model Thinkers、`2612.41022` Self Decision Distillation 已取 abs 留证未采用；`2612.37566` Possible or Permitted? 已取 abs 留证未采用。
++- 相邻分工：PDI 对 r1663A 决策规则错配（固定读数/临界比）、r1667A BaCR（多变量共形重校准）、r1671A Distance to Drift（金融边界）；TI 对 r1671B PACE（失败机制探针复发）、r1667B Reversal Blocking（结构下界）、r1658B CertID（因果识别 soundness）；DI 对 r887B 多臂老虎机探索利用、r1671C OPAL（隐藏偏好对手规划）、r1663C 动态提问厌烦成本。
++
++## 四、本轮独点（3 个，每模块 1 个）
++
++- **r1675A（PDI）HCFM：层次概率预测的条件流匹配 + 全过程相干与 13.4% sCRPS**。机制：全轨迹 `X=[Y_past,Y_future]∈R^{D×(T+H)}` 放进 ODE `dX/dτ=R_θ−w_past∇Φ_past−λ(τ)∇Φ_coh`（默认 Heun 20 步）；`projected-residual` 使预测期全过程样本级相干，`soft-guided` 用相干引导+切向正则并在末尾做 `exact endpoint reconciliation`；训练＝flow matching + 切向/过去保真正则 + 可选 adversarial 项（降 CCE/展宽区间于 4/5 数据）。数据：六公开层级集（Labour/Traffic/Tourism-S/Tourism-L/Wiki/Favorita，Favorita 4,036 层级）×3 滚动 chained CV；单配置 HCFM-UNet 在 4/6 集 sCRPS 最低，对 CLOVER 等权平均降 **13.4%**（Traffic overall 0.0245 vs 0.042），点预测 relSE 仅竞争性；soft 原始端点违规 `1.3e−3–1.24e−2`，projected≈0；20 步 MQCNN Traffic 延迟 Euler 204.88ms / Heun 502.92ms / RK4 1005.89ms / RK45 1514.65ms。边界：固定层级与序列顺序、仅线性聚合、ODE 成本随 NFE 增长、无官方代码仓、分布指标改善不等于点误差改善。
++- **r1675B（TI）Errors Cascade but Answers Survive：自激发错误链、错误注入与 self-excitation ratio**。定义：`e_t∈{0,1}`，`R=P(e_t=1|e_{t-1}=1)/P(e_t=1|e_{t-1}=0)`，AR(1) `logit P(e_t=1|e_{t-1})=μ+φe_{t-1}`，级联放大 `A(k)=R^{k−1}`；`R` 可从任意步级二元标签 O(n) 计算。观测：5 架构 3B–46B×3 数学/逻辑基准×2 解码，per-model `R=1.4–3.0×`（链内置换 p<2e−4），PRM800K 人工标注 `R=3.2×`（p<1e−249），T=.7 随机解码放大 2.1→3.4×。干预：499 对链×6 架构（含 Claude Sonnet 4 / Gemini 2.0 Flash）单算术错步注入使下游错误 1.4–2.5×（p<.01）但 **75–95% 最终答案仍正确**；人工审计 168 条：86% 真自纠、unfaithful bridging 总 5–53%（frontier 11–13%）；AIME 2026 幸存 80–92% vs MATH ~94%；PRM800K 局域“前一步错标记本步”精度 28.8% vs 基率 8.8%（3.3× lift），连续两步错后复核抓 ~48% 最终错误链/标 ~37% 链，但全局 R 阈值不能预测链级结果（r=.05,p=.84）。边界：仅兴奋 AR(1) 近似、多滞后仍显著、只测算术注入、168 条非盲审。
++- **r1675C（DI）Thinking with Metacognition：原生 Thinking 放大价值敏感度，Meta-M/Meta-M+C 重平衡探索-利用**。诊断：10 LLM×3 个两臂设置中 empirical-greedy 平均 98.9%；拟合显示 β_RU 与人类接近、β_VTU/β_V 明显过高，开启 Thinking 进一步放大价值敏感度→`value-to-action shortcut`，贪心主因是价值证据过敏感而非读不到不确定性。干预：Meta-M（选择前报告价值证据/相对不确定性/探索或利用/拟选动作评估）+ Meta-M+C（再用评估调节价值对最终选择的牵引），不教算法/不显式命令探索。结果：四臂 50 轮 10 LLM：覆盖率 79→87%、首次覆盖 10.6→6.9 轮、后段最优臂 37.7→59.2%（p=.004）、累计奖励 282.0→300.5（p=.010）；五臂 100 轮后段 53.2% vs Native 35.4%；Qwen3-32B Setting3 早段 non-greedy Native 1.54 / Meta-M 10.18 / Meta-M+C 29.89%，Choice Only 1.77/10.03%，Task Reports 0.04%；显式“多探索”提示不如早晚切换，且可能拖低最终收益。边界：多臂 bandit 证据、依赖可靠价值/不确定性估计、推理层监测不等于人类内省、复杂序贯场景待验。
++
++## 五、落盘与收尾机检
++
++- 落盘技能：`meta/pdi-forecasting` 1.87.0→**1.88.0**（500 行）；`meta/ti-critical-reasoning` 2.34.0→**2.35.0**（500 行）；`meta/di-decision-tradeoff` 1.65.0→**1.66.0**（398 行）；3 refs（35/37/35 行，均 ≤200）+ 3 KB 路由 + 3 模块记忆各 3 条 + 三根表（总表/总目录/共学纪律）+ `_toc/变更记录/2026-12_p5_parts/002.md` + 本留痕。
++- 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）；`module_classify.py --check` 通过（126/126）；`verify_skill_index.py` 全部通过（三表同步、版本准确、无旧路径）；`two_layer_audit.py --staged` 扫描 7,249 个 md、已拆自洽 2 个、HARD 0/WARN 0；`git diff --cached --check` exit 0。
++- commit/push：精确暂存本轮文件后提交；云端无 GitHub 写凭证则 `git push` 只试 1 次，失败即停，附 `r1675.patch` 待本机实例/WB 并入。
+\ No newline at end of file
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index d676564..c99c630 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.65.0
++version: 1.66.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -391,3 +391,8 @@ version: 1.65.0
+ - 独点3：GPT-5-mini / DeepSeek-V4-Flash、27/625 状态×Standard/Harmful 各 32 ep：Aggregate .2704/.2753（基线 .2185–.2415），CVaR .1071/.1565，Small/Large Harmful .2728/.2347 与 .2679/.2760；同信念对照 +.0383 overall/+.0712 Harmful（GPT）；Pairwise 信念 Brier .7658 vs Direct .8555、WDD .0497 vs 1.8614（但 NLL 未低于均匀先验）；MAP-only Harmful .2550→.2335；maximin 比期望 Harmful +.0263（GPT）。
+ - 判据：先判真隐藏类型→只问相邻比较→KL 预算更新→Top-C 保留集→逐状态分支+maximin→报 Aggregate/Harmful/CVaR/Agreement/Degradation+同信念/冻结先验/MAP-only/maximin-vs-期望四消融；官方仓 RicardoYLLL/OPAL 仅 README，代码待发布。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.36504v1 ；https://arxiv.org/html/2612.36504v1 ；https://arxiv.org/pdf/2612.36504v1 ；https://github.com/RicardoYLLL/OPAL ｜ 判重双键 `2612.36504`/`Opponent-Aware Planning` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：OPAL、Opponent-Aware Planning、hidden preferences、adjacent comparison、KL-bounded belief、Top-C、maximin、Harmful opponent。
++## r1675C · Thinking with Metacognition：LLM 价值敏感度过高致贪心，Meta-M/Meta-M+C 重平衡（DI · 2026-12-28 实拉，57请求/48条200；全文 `references/r1675C_ThinkingWithMetacognition元认知重平衡探索利用.md`）
++- 独点1：10 LLM×3 个两臂设置中 empirical-greedy 达 98.9%；行为拟合显示 β_RU 与人类接近但 β_VTU/β_V 过高，开启 Thinking 进一步放大价值敏感度→value-to-action shortcut，贪心主因不是不会读不确定性。
++- 独点2：Meta-M 要求选择前报告价值证据/相对不确定性/探索或利用/拟选动作评估，Meta-M+C 再用评估调节价值判断对动作的牵引；四臂 50 轮 10 LLM：覆盖率 79→87%、首次覆盖 10.6→6.9 轮、后段最优臂 37.7→59.2%（p=.004）、累计奖励 282.0→300.5（p=.010）；五臂 100 轮后段 53.2% vs Native 35.4%。
++- 独点3：判据＝重复选择先查是否每轮都选当前均值最高→让模型做“证据/剩余不确定性/探索或利用/动作评估”监控并加 control 调节，不要只写“多探索”；分阶段报覆盖率、首次覆盖轮、早段 non-greedy、后段最优臂率与累计奖励；消融显示去掉评估字段或 control 会退回贪心（Qwen3-32B 早段 29.89→10.03/1.77%，Task Reports 0.04%）；边界=多臂 bandit 证据、依赖可靠估计、非人类内省证明。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.40806v1 ；https://arxiv.org/html/2612.40806v1 ；https://arxiv.org/pdf/2612.40806v1 ；https://github.com/liguilong3/thinking-with-metacognition ｜ 判重双键 `Thinking with Metacognition` / `2612.40806` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：Thinking with Metacognition、Meta-M、Meta-M+C、metacognitive monitoring/control、exploration-exploitation、empirical greediness、value-to-action shortcut、premature lock-in。
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index a3e9fcd..c86898e 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -41,3 +41,4 @@
+ ## r1663C · 澄清提问的动态厌烦成本：阈值＝当前VOI门槛+未来厌烦价，学习型助手会锁死（正文见 `references/r1663C_澄清提问动态厌烦与锁定.md`；零丢失，保留路由不掉链）
+ ## r1667C · EDAR/DCA：先审决策级互补再投分数融合，观测互补池仅覆盖 80% 缺口的 4.55%（正文见 `references/r1667C_EDAR证据驱动告警重评估DCA审计.md`；零丢失，保留路由不掉链）
+ ## r1671C · OPAL：相邻比较信念、KL 有界更新与 Top-C maximin（正文见 `references/r1671C_OPAL隐藏偏好对手建模与TopC稳健规划.md`；零丢失，保留路由不掉链）
++## r1675C · Thinking with Metacognition：元认知重平衡探索-利用（正文见 `references/r1675C_ThinkingWithMetacognition元认知重平衡探索利用.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1675C_ThinkingWithMetacognition\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md" "b/meta/di-decision-tradeoff/references/r1675C_ThinkingWithMetacognition\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md"
+new file mode 100644
+index 0000000..501bb3a
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1675C_ThinkingWithMetacognition\345\205\203\350\256\244\347\237\245\351\207\215\345\271\263\350\241\241\346\216\242\347\264\242\345\210\251\347\224\250.md"
+@@ -0,0 +1,36 @@
++# r1675C · Thinking with Metacognition：原生思考放大价值敏感度，元认知重平衡探索-利用
++
++- 来源：arXiv:2612.40806v1，《Thinking with Metacognition: Rebalanced Exploration-Exploitation in LLMs》，Guilong Li 等，2026-12-24，61 页，cs.AI/cs.CL；https://arxiv.org/abs/2612.40806v1 ；https://arxiv.org/html/2612.40806v1 ；https://arxiv.org/pdf/2612.40806v1 ；官方代码/提示词仓 https://github.com/liguilong3/thinking-with-metacognition （MIT，含 `prompts/`、可离线 quickstart）。
++
++## 核心问题与机制
++
++- 场景：重复序贯选择（多臂老虎机式）中平衡“利用当前最高价值”与“探索以获取信息”。作者发现 LLM 在原生思考下高度贪心：定义 empirical-greedy＝只取历史样本均值更高的臂；10 个 LLM、3 个两臂设置中，原生思考的 empirical-greedy 平均 **98.9%**。
++- 行为建模：以价值证据（V）、价值×不确定性交互（VTU）、相对不确定性（RU）拟合选择敏感度。10 个 LLM 对相对不确定性的敏感度 β_RU 与人类接近，但对价值证据 β_VTU/β_V 明显**过度敏感**；开启 Thinking 会进一步放大价值敏感度，形成 **value-to-action shortcut**（把高价值估计直接短路成动作），是贪心主因，而不是不会读不确定性。
++- 干预（Meta-M / Meta-M+C）：不教算法、不直接命令“多探索”，只加两段轻量元认知脚手架：
++  1. `Meta-M`（monitoring）：在给出选择前逐项报告价值证据、相对不确定性、当前应探索还是利用、拟选动作评估，使判断外显；
++  2. `Meta-M+C`（monitoring + control）：再把上述评估用于**调节价值判断对最终选择的牵引强度**——早期不确定性高时增加信息收集，后期证据足够时恢复利用。提示词任务无关、不依赖外部 bandit 算法。
++
++## 关键结果（10 LLM；四臂 50 轮 / 五臂 100 轮）
++
++- 四臂 50 轮、10 LLM、10 blocks：Meta-M+C vs Native——两臂覆盖（block 覆盖率）**79%→87%**，首次覆盖试次 **10.6→6.9**，后段（T36–50）选中最优臂 **37.7%→59.2%**（p=0.004），累计奖励 **282.0→300.5**（p=0.010）；五臂 100 轮后段最优臂 53.2% vs Native 35.4%。
++- 机制拆解：Meta-M+C 提高 β_RU、降低 β_VTU/β_V；Meta-M 主要提升相对不确定性敏感度，加入 control 进一步压低价值敏感度；Meta-M+C 的 non-greedy 选择在 trials 3–4 高（Qwen3-32B Setting 3：29.89%，Native 1.54%，Meta-M 10.18%），到 T8–10 回落（1.15%），呈“先探索后收敛”轨迹。
++- 对照/消融：仅保留评估字段而不给 control（SO Only）早期 non-greedy 5.20% vs Task Reports 0.04% vs Meta-M+C 29.89%（trials 3–4）；删掉评估报告只留选择（Meta-M+C Choice Only）早段降至 10.03%；更简单的 Uncertainty Assessment 10.46%（但晚段持续 3.70%），VUC 全程 <0.5%；直接写“Please explore more”或 LLM-UCB 等显式探索指令不如 Meta-M+C 的早晚切换（后段 53.2% vs 35.4% Native；显式更多探索会拖低最终收益）。
++
++## 可用判据（工作流）
++
++1. 遇到重复决策（选渠道/选方案/多轮试错/资源分配）先判定是否属于探索-利用问题；不要因“模型会推理”而默认它会探索——若每轮都选当前均值最高者，说明已贪心锁定。
++2. 要求模型在决策前先做**元认知监控四报**：我掌握的价值证据、还未消除的不确定性、此刻该探索还是利用、拟选动作是否会被短期价值误导；再加控制句：把评估结果用于**调整价值对动作的权重**，不确定性大则先取信息，证据足则利用。
++3. 评估必须分阶段：报告覆盖率、首次覆盖时点、早段 non-greedy、后段最优臂率与累计奖励；只看最终答案或单次选择会漏掉“早期探索成本换后期收益”的机制。
++4. 若模型无法稳定给出价值/不确定性估计，先补估计再谈元认知提示；不要让模型机械照抄固定 ε 探索率。
++
++## 边界与局限
++
++- 证据限于多臂 bandit 类任务（两/四/五臂），更复杂序贯决策、真实高风险决策是否外推尚待验证；作者明确列为局限。
++- 元认知提示依赖模型自身能形成可靠价值估计并识别不确定性；不同模型/任务的收益幅度有差异，存在异质调整（有些模型需要压早段贪心，有些需要收敛晚段过度探索）。
++- 提示词只是追踪行为与自报判断，不能证明模型具有人类式内省；无外部算法保证、无遗憾上界。
++
++## 判重、提升层、触发词
++
++- 判重：`2612.40806`、`Thinking with Metacognition`、`value-to-action shortcut`、`Meta-M+C`、`Rebalanced Exploration` 全库 0；相邻分工：r887B 多臂老虎机 UCB/Thompson、r1671C OPAL 隐藏偏好对手规划、r1663C 动态提问厌烦成本。
++- 提升层：工作流 / 可复用 Skill / 工具。
++- 触发词：Thinking with Metacognition、metacognitive monitoring、metacognitive control、Meta-M、Meta-M+C、exploration-exploitation、empirical greediness、value-to-action shortcut、relative uncertainty、premature lock-in、early exploration。
+\ No newline at end of file
+diff --git a/meta/pdi-forecasting/SKILL.md b/meta/pdi-forecasting/SKILL.md
+index edc572d..c7da386 100644
+--- a/meta/pdi-forecasting/SKILL.md
++++ b/meta/pdi-forecasting/SKILL.md
+@@ -3,7 +3,7 @@ name: pdi-forecasting
+ description: 估计事件/量级并输出可结算校准概率：超预测五步法、费米拆解、Pre-Mortem、组合校准、防泄漏回测与时序变点（ARIMA/GARCH/Prophet/BOCPD/Hawkes）。适用：估概率、做预测或复盘预测准度。不适用：多方案排序决策（转 di-decision-tradeoff）或对照实验样本量（转 wb-experiment-design）。
+ module: PDI
+ modules: PDI,TI,DI
+-version: 1.87.0
++version: 1.88.0
+ ---
+ # PDI · 预测与概率判断（Predictive Intelligence）
+ > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
+@@ -83,7 +83,6 @@ Brier 分数只是一个数，分解才知道**错在哪**，避免修错方向
+ **判非（本轮独立机检，登记不落地）**：`CRPS`／`pinball`／`Winkler`／`interval score`／`PICP`／`energy score`／`variogram`／`Diebold-Mariano`／`Giacomini-White`／`model confidence set` 全库 SKILL.md **0 命中**；`PIT` 11 命中经查为 `pit`/`pivot` 等子串与其他命题，非 PIT 直方图；§7 的 Murphy 分解、§8 的 ECE 分箱均属点概率层，本节不重立论；MDPI 综述中 QRA／conformal／normalizing flows 等**建模方法**族不属 PDI 评分规则，不搬。arXiv PDF 与 MIT 系 PDF 的 WebFetch 二进制拒绝如实登记（见下来源），未冒充一手全文直读。
+ 
+ ### 2026-11-11 r734A 增补来源（逐字核验，四独立域交叉）
+-
+ - `www.mdpi.com/1996-1073/19/15/3552`（Energies 2026, 19(15), 3552, Dudek/Piotrowski/Kopyt/Baczyński；WebFetch 200 全文 87,081 字符，§6.1–6.7 逐字：pinball 式(1)、PICP 式(4)、PIAW 式(5)、Winkler IS 式(6)、CRPS 式(8)(9)(10)、energy/variogram 式(11)–(13)、PIT、DM 式(15)、GW 式(17)、§6.7 按形态选尺清单）
+ - `arxiv.org/pdf/2609.37273`《When Stress Tests Miss the Risk》EC.2.2（**WebFetch 返回 application/pdf 二进制被丢弃**；改由 WebSearch 快照 + `ar5iv.labs.arxiv.org/html/2609.37273` 交叉，逐串命中 strictly proper 定义、CRPS=阈值 Brier 积分、CRPS=全分位 pinball 平均、IS=两端点 pinball 之和；ar5iv 可见正文在 §5.2 处截断、EC.2.2 未取到，如实登记不冒充全文）
+ - `temporalcv.readthedocs.io/en/stable/api/metrics.html`（WebFetch 200 逐字：`L(y,q;τ)=τ·max(y−q,0)+(1−τ)·max(q−y,0)`、`CRPS=E|X−y|−0.5·E|X−X′|`、`IS=(u−l)+(2/α)(l−y)I(y<l)+(2/α)(y−u)I(y>u)`、"A well-calibrated narrow interval scores better than a wide one"、Gneiting & Raftery (2007, eq.43) / Winkler (1972) / Koenker & Bassett (1978)）
+@@ -92,20 +91,16 @@ Brier 分数只是一个数，分解才知道**错在哪**，避免修错方向
+ 
+ ## 十一、边际覆盖与条件覆盖不可兼得（2026-11-11 r737C 实拉，≥2 独立域一手交叉）
+ ### r737C-1 ★「90% 覆盖」默认是边际覆盖，不是「每个 x / 每个子群都 90%」
+-
+ conformal 只承诺 P(Y_{n+1}∈Ĉ(X_{n+1})) ≥ 1−α（对随机测试点平均）；条件覆盖 P(Y∈Ĉ(X)|X=x)=1−α 是更强要求，且 (2)⇒(1) 反之不成立。JRSSB 逐字：无分布假设 / 有限样本有效 / 条件覆盖三者「impossible to obtain all three … simultaneously (Barber et al., 2020; Vovk, 2012)」，conformal 是主动「relaxes the third criterion to the marginal coverage guarantee」。Springer Theorem 1 明写靠 **exchangeability** 证明，连续分数下还有上界 1−α+1/(n+1)。⇒ 结算栏必须写「保证类型 = 边际」，并声明 exchangeability 前提（时序/分布漂移下保证不自动成立）；禁止把平均有效讲成人人有效。
+ 
+ ### r737C-2 ★精确条件覆盖不可得，实务折中是「预先声明关心的有限维平移族」
+-
+ JRSSB 2025 把条件覆盖改写成「一族协变量 shift 上的覆盖」：目标类有限维时可「simultaneously obtain exact finite-sample coverage over all possible shifts」（例如每个**预指定**子群都精确覆盖），无限维类只能「quantifying the coverage errors」并用超参控制误差；ASA JSM 摘要同源佐证「impossible to form non-vacuous prediction intervals that give valid conditional coverage in finite samples」。⇒ 预测区间必须随附「保证的是哪一类覆盖、覆盖哪些预声明子群、gap 上界多少」；与 §十 r734A 的 PICP≈1−α 分工：那条讲覆盖率与宽度要联合约束（防无限宽刷分），本条讲这个覆盖率数字的作用域。
+ 
+ ### r737C-3 ★边际有效掩盖高风险子群，且往往不知道该查哪个子群
+-
+ JRSSB「Marginal validity does not preclude substantial variation in coverage among relevant subpopulations」；NeurIPS 2023 ImageNet 实例：名义 90% 下整体 89.8%，water jug 类仅 **50.8%**、flamingo **99.2%**；Springer 举末期患者被 undercover、少数族裔风险被误估，并逐字「oftentimes we do not have prior knowledge that what subpopulations may be at stake, or do not have access to the sensitive attribute information」（Fairness under unawareness）。⇒ 高风险预测必须分子群报覆盖 + 显式列出「未核验的子群」；仅报一个总覆盖率等于把最脆弱的那部分藏进平均数。
+ **提升层**：PI 输入保真 / AI 验收协议 / PDI 结算台账（按轮）。触发词：边际覆盖、条件覆盖、exchangeability、covariate shift、coverage gap、子群覆盖、PICP 作用域。
+ 
+ ### r737C 来源与判非（逐字核验）
+-
+ - `academic.oup.com/jrsssb/article-abstract/87/4/1100/8058684`（JRSSB 2025, 87(4) 1100–1126, Gibbs/Cherian/Candès《Conformal prediction with conditional guarantees》，WebFetch 200 摘要+引言逐字）：「Prior work has shown that it is impossible to provide exact conditional coverage universally in finite samples.」；三目标逐字「(1) make no assumptions on the underlying data-generating mechanism, (2) be valid in finite samples, and (3) satisfy the conditional coverage guarantee … Unfortunately, prior work has shown that is impossible to obtain all three of these conditions simultaneously (Barber et al., 2020; Vovk, 2012).」；「conformal prediction, which relaxes the third criterion to the marginal coverage guarantee」；「Marginal validity does not preclude substantial variation in coverage among relevant subpopulations.」；「When the target class of shifts is finite-dimensional, we show how to simultaneously obtain exact finite-sample coverage over all possible shifts. For example, given a collection of subgroups, our prediction sets guarantee coverage over each group.」；无限维类「quantifying the coverage errors」+ 可调超参。**一手期刊官方全文逐字**
+ - `link.springer.com/10.1007/s10994-024-06627-7`（Machine Learning《Adjusting regression models for conditional uncertainty calibration》，WebFetch 200 全文逐字）：「Conformal Prediction methods have finite-sample distributional-free marginal coverage guarantees. However, they generally do not offer conditional coverage guarantees, which can be important for high-stakes decisions.」；Theorem 1「We can prove that C(·) satisfies the marginal coverage guarantee by exchangability」，连续分数时「P(Y_{n+1}∈C(X_{n+1})) ≤ 1−α + 1/(n+1)」；「marginal coverage does not guarantee predictive sets with valid coverage for certain subgroups, especially for rare events or minorities」；「significantly undercover end-stage patients in survival year estimation, or misestimate the risk of minorities in tasks like recidivism prediction」；「oftentimes we do not have prior knowledge that what subpopulations may be at stake, or do not have access to the sensitive attribute information (Chen et al., 2019)」。**一手期刊官方全文逐字（第二独立域）**
+ - `papers.nips.cc/paper_files/paper/2023/file/cb931eddd563f8d473c355518ce8601c-Paper-Conference.pdf`（NeurIPS 2023《Class-Conditional Conformal Prediction with Many Classes》，WebSearch 快照逐字）：ImageNet 实例「Running STANDARD using a nominal coverage level of 90% on 50,000 examples … yields prediction sets that achieve very close to the correct marginal coverage (89.8%). However, this marginal coverage is achieved by substantially undercovering some classes and overcovering others. For example, water jug … only include it in 50.8% of the cases … flamingo … 99.2%」；形式化「class-conditional coverage: P(Y_test ∈ C(X_test) | Y_test = y) ≥ 1 − α, for all y」，且「(2) implies (1)」。**学术一手交叉（PDF 未全文直取，仅快照数值）**
+@@ -498,3 +493,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平
+ - 独点3：150 金融序列（87 股/18 汇率/37 加密/8 指标，~712k 日点，15,171 周期）：反馈边界越界率 0.85–1.19×目标 vs 正态边界可达 ~3×；首达概率 Brier skill 全 16 组合>0（股/汇/指标 .15–.28，加密 60 日 .03），P/O 汇率/指标~.6 低估、isotonic 后股/指标 .92–.99；DD 排序对 proximity 16/16 AUC 更高（增益 .009–.022@5 步、.025–.058@60 步，4 例显著）；官方仓 abdullahkarasan/distance-to-drift。
+ - 判据：先定周期/复核 horizon T/目标 α→EWMA 波动→历史分位边界或 Gaussian 回退→每期算 DD、双侧首达概率、time-to-crossing→报实际越界率/P/O/Brier skill/AUC（对 proximity）→概率偏差先做历史 isotonic 并声明跨样本迁移；边界=Brownian/Gaussian、厚尾跳跃、宽区间，不把排序好当概率准。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.39067v1 ；https://arxiv.org/html/2612.39067v1 ；https://arxiv.org/pdf/2612.39067v1 ；https://github.com/abdullahkarasan/distance-to-drift ｜ 判重双键 `2612.39067`/`Distance to Drift` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：Distance to Drift、financial boundary monitoring、first-passage、review boundary、EWMA、feedback boundary、Brier skill。
++## r1675A · HCFM：层次概率预测的条件流匹配，全过程相干采样与13.4% sCRPS（PDI · 2026-12-28 实拉，57请求/48条200；全文 `references/r1675A_HCFM层次概率预测与条件流匹配.md`）
++- 独点1：把整条层级轨迹 X=[Y_past,Y_future] 放入 ODE 条件流匹配：`dX/dτ=R_θ−w_past∇Φ_past−λ(τ)∇Φ_coh`，默认 Heun 20 步；两种相干实例＝projected-residual（积分全程样本相干）与 soft-guided（引导+切向正则+末尾 exact endpoint reconciliation），最终样本均严格满足线性聚合约束。
++- 独点2：6 个公开层级数据集×3 滚动 chained CV：单配置 HCFM-UNet 在 4/6 集 sCRPS 最低，对 CLOVER 等权平均降 **13.4%**（Traffic 0.0245 vs 0.042），但点预测 relSE 仅竞争性（CLOVER 3 集更优）；soft-guided 原始端点违规 1.3e−3–1.24e−2，projected≈0，故 soft 必须末尾对账。
++- 独点3：判据＝先确认已知线性层级/分组聚合+需联合分布样本→把约束放进生成动力学而非事后调和→优先 projected 或 soft+exact reconciliation→同报 overall/per-level sCRPS、relSE、CCE、宽度及原始/最终相干残差；20 Heun 步为默认，按 NFE 预算减步/蒸馏；边界=固定层级与顺序、仅线性聚合、ODE 成本随 NFE 增长、点预测不等于分布收益。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.35874v1 ；https://arxiv.org/html/2612.35874v1 ；https://arxiv.org/pdf/2612.35874v1 ｜ 邻近 GitHub：Nixtla/hierarchicalforecast（783★ Apache-2.0）、marcelkollovieh/TSFlow（43★）；判重双键 `Hierarchical Conditional Flow Matching` / `2612.35874` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：HCFM、Hierarchical Conditional Flow Matching、层次概率预测、sCRPS、projected residuals、soft-guided、endpoint reconciliation、Heun、CLOVER。
+diff --git a/meta/pdi-forecasting/references/knowledge-base.md b/meta/pdi-forecasting/references/knowledge-base.md
+index 7acbf22..dfec7ec 100644
+--- a/meta/pdi-forecasting/references/knowledge-base.md
++++ b/meta/pdi-forecasting/references/knowledge-base.md
+@@ -30,3 +30,5 @@
+ ## r1663A · 预测决策规则错配：固定读数只买中位数，先算价格再对齐消费标签（正文见 `references/r1663A_预测决策规则错配PreferenceAlignment.md`；零丢失，保留路由不掉链）
+ ## r1667A · BaCR：多变量时序异构漂移下的边界感知共形重校准（正文见 `references/r1667A_BaCR边界感知共形重校准.md`；零丢失，保留路由不掉链）
+ ## r1671A · Distance to Drift：波动率缩放距离→首达概率与复核边界排序（正文见 `references/r1671A_DistanceToDrift金融边界监控与首达概率.md`；零丢失，保留路由不掉链）
++
++## r1675A · HCFM：层次概率预测的条件流匹配，全过程相干采样（正文见 `references/r1675A_HCFM层次概率预测与条件流匹配.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/pdi-forecasting/references/r1675A_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\346\235\241\344\273\266\346\265\201\345\214\271\351\205\215.md" "b/meta/pdi-forecasting/references/r1675A_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\346\235\241\344\273\266\346\265\201\345\214\271\351\205\215.md"
+new file mode 100644
+index 0000000..6522963
+--- /dev/null
++++ "b/meta/pdi-forecasting/references/r1675A_HCFM\345\261\202\346\254\241\346\246\202\347\216\207\351\242\204\346\265\213\344\270\216\346\235\241\344\273\266\346\265\201\345\214\271\351\205\215.md"
+@@ -0,0 +1,36 @@
++# r1675A · HCFM：层次概率预测的条件流匹配（Hierarchical Conditional Flow Matching）
++
++- 来源：arXiv:2612.35874v1，《Probabilistic End-to-End Hierarchical Forecasting with Conditional Flow Matching》，Gabriel della Maggiora、Glenn Anta Bucagu、Filippo Fedeli、Nicholas Richardson、Deniz Gunduz、Iñaki Estella Aguerri（Imperial College London / Amazon），2026-12-21，47 页，cs.LG/stat.ML；https://arxiv.org/abs/2612.35874v1 ；https://arxiv.org/html/2612.35874v1 ；https://arxiv.org/pdf/2612.35874v1 。无官方代码仓；实验依赖 hierarchicalforecast 1.4.0 / datasetsforecast 1.0.1.dev0。
++- 问题：给定 D 条序列的固定层级/分组结构（线性聚合约束 A Y=0）、过去窗口 T 与预测期 H，输出既满足每一样本严格相干（coherent）又能表达复杂联合不确定性的概率预测；不把输出限制在高斯/混合等固定参数族。
++
++## 方法与机制
++
++1. 全轨迹状态 `X=[Y_past, Y_future]∈R^{D×(T+H)}`，过去观测固定，未来从噪声初始化；通过 ODE `dX/dτ = R_θ(X,τ) − w_past∇Φ_past − λ(τ)∇Φ_coh` 从 τ=0 积分到 1（默认 Heun 20 步），取未来块并反归一化。
++2. 两个互补实例：`projected-residual` 把残差投影到聚合约束零空间/切空间，使预测期全过程保持样本级相干；`soft-guided` 在动力学里加相干引导与切向正则，末尾做一次 `exact endpoint reconciliation`。两者最终样本均严格相干。
++3. 训练目标＝条件流匹配损失 + 切向/过去保真正则 (+ 可选 adversarial 项)；`L1` 回归损失提高 Wiki 等集 sCRPS/relSE，adversarial 项在 5 个数据集中的 4 个降低 CCE 并展宽区间（Labour 例外）。
++4. 软引导的原始 ODE 端点并非零违规（Table 6）：Labour `2.981×10^-3`、Traffic `1.291×10^-3`、Tourism-S `1.240×10^-2`、Tourism-L `1.109×10^-2`、Wiki `5.259×10^-3`，所以必须保留末尾 exact reconciliation；projected 变体原始端点≈0。
++
++## 关键结果
++
++- 六个公开基准（Labour / Traffic / Tourism-S / Tourism-L / Wiki / Favorita，Favorita 含 4,036 个层级实例），3 个滚动 chained CV 窗口、按验证 sCRPS 选检查点；单配置 `HCFM-UNet` 在 4/6 数据集取得最低 mean overall sCRPS，对最强基线 CLOVER 跨六集等权平均相对降低 **13.4%**，其余两集相当。
++- 例：Traffic overall mean sCRPS `0.0245` vs CLOVER `0.042`；增益最大在 Traffic / Wiki / Tourism-L，Labour 与 Favorita 与 CLOVER 相当；点预测只算有竞争力（CLOVER 在 Traffic/Tourism-S/Favorita 的 relSE 更低）——**分布校准收益与点误差收益要分开报**。
++- 计算开销：采样延迟随神经函数评估次数（NFE）增长；MQCNN 20 步示例 Traffic：Euler 204.88ms、Heun 502.92ms、RK4 1005.89ms、RK45 1514.65ms；20–50 步后精度多已接近饱和，可先试减步/蒸馏。
++
++## 可用判据（工作流）
++
++1. 先判是否真有已知线性层级/分组聚合关系、且业务需要联合分布样本（库存、负荷、区域汇总）；若只要点预测或层级可后验调和，先用更简单基线。
++2. 建模时把聚合约束放进生成动力学而非只在最后一层：优先 `projected-residual`（采样全过程相干）；若用 `soft-guided`，必须加对账投影后才交付。
++3. 评估至少同报：overall/per-level sCRPS、relSE、覆盖率/校准误差（CCE）、区间宽度；把原始端点相干残差与最终相干残差分开。
++4. 部署前按 NFE 预算选步数并测延迟；结构变更、非线性聚合（max/quantile）不在保证范围。
++
++## 边界与局限
++
++- 固定层级、固定序列顺序、线性聚合约束；非线性聚合需非线性投影，本文不保证。
++- ODE 采样成本随 NFE 增长，大规模高频场景受限；论文只测 6 个公开集/3 窗口，无官方代码仓。
++- 结论属于概率分布指标；若业务 KPI 是点预测 MAE/relSE，不能直接迁移 13.4% 这一数字。
++
++## 判重、提升层、触发词
++
++- 判重：`2612.35874`、`Hierarchical Conditional Flow Matching`、`HCFM-UNet`、`soft-guided dynamics` 全库 0。
++- 提升层：工作流 / 可复用 Skill / 工具。
++- 触发词：HCFM、Hierarchical Conditional Flow Matching、coherent probabilistic hierarchical forecasting、层次概率预测、sCRPS、projected residuals、soft-guided、endpoint reconciliation、Heun、CLOVER。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index edd3c4f..968814d 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.34.0
++version: 2.35.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -191,9 +191,7 @@ Purdue OWL 逐字「The **qualifier** shows that a claim **may not be true in al
+ 
+ ## r002 下沉条目（原文已下沉 references/knowledge-base.md §r002）
+ ## r003 下沉条目（原文已下沉 references/knowledge-base.md §r003）
+-
+ ## 十七、因果发现：从数据找回图，但观测数据只到等价类（r766A · 2026-11-19 实拉，≥2 独立域交叉）
+-
+ > 与 §十三（识别性/后门）/ §十五（跨域可迁移）分工：那两节假定**图已知**、在图上判识别或迁移；本节处理更前一步——**图未知时如何从观测数据把结构找回来**。因果发现的全部边界都挂在「观测只能看见条件独立关系」这一条上。
+ 
+ ### 17.1（r766A-1）观测数据只到马尔可夫等价类，PC 与 GES 两个算法族撞同一堵墙
+@@ -220,11 +218,9 @@ Purdue OWL 逐字「The **qualifier** shows that a claim **may not be true in al
+ - **未采纳**：PC 完整定向传播规则与 FCI 的 PAG 细节、LiNGAM 的 ICA 算法实现与 high-dimensional 扩展、PCMCI 时滞公式与具体检验统计量、Sachs 数据集逐蛋白真边清单 —— 属算法实现与专项数据集，不迁移为通用判据。
+ 
+ ## 十八、面板数据准实验：DiD 的平行趋势不可验证，SCM/SDID 用加权反事实补位（r770A · 2026-11-19 实拉，≥2 独立域交叉）（全文见 `references/down_TI_r770A_面板准实验.md`，零丢失）
+-
+ 本节全文已下沉至 `references/down_TI_r770A_面板准实验.md`，摘要：保留主题标题与关键判据，详情查存档文件。
+ 
+ ## 十九、工具变量与 LATE：IV 识别的是谁、排除限制凭什么、多工具为何失效
+-
+ > r774A（2026-11-19）实拉。§十三–§十八管「图已知/未知、跨场景、面板准实验」的识别；本节补一类正交缺口：当存在**未观测混杂**且后门调整不可用时，工具变量如何工作、它识别的到底是谁的效应、以及它的两个假设为何不能从数据里验出来。与 §十八 DiD/SCM/SDID 分工：那是「用时间/对照造反事实」，本节是「用外生工具隔离变异」。
+ 
+ ### 19.1（r774A-1）LATE 定理：IV 给的是 complier 的局部效应，不是全员 ATE
+@@ -251,7 +247,6 @@ Purdue OWL 逐字「The **qualifier** shows that a claim **may not be true in al
+ - **未采纳**：2SLS 两阶段具体估计步骤与 std errors、MTE 估计量构造与 control function 推导、弱工具的第一阶段 F 统计量阈值之争、LATE 与 ATE 的权重边界公式 —— 属计量实现细节，不迁移为通用判据。
+ 
+ ## 二十、断点回归设计（RDD）：效应只在阈值处，带宽与偏差修正才是成败手（TI · r778A 2026-11-20 实拉，≥2 独立域交叉）
+-
+ ### 20.1（r778A-1）★RDD 识别的是阈值处的局部效应，fuzzy RD 是换皮 IV，不是全员 ATE
+ Hahn/Todd/van der Klaau 连续性识别式 `t_SRD = lim_{x↓c} E[Y|X=x] - lim_{x↑c} E[Y|X=x]`：门槛两侧刚好相邻的个体「as-good-as-randomly assigned」，跳变即处理效应——但只对阈值处局部人群成立，外推到远离 c 的用量须额外参数假设。sharp RD（`D=1{X≥c}`）直接从结果跳变读效应；fuzzy RD（阈值只改变处理概率）把「超过阈值」当工具变量，效应 = Y 跳变 / D 跳变 = Wald ratio = 单调性下 complier 的 LATE（§19 的工具变量与弱工具教训全数迁移，第一阶段跳变越弱估计越不稳）。原文：「the jump in E[Y|X] at c is the causal effect — for the local population at the cutoff」。判据：报 RDD 结论必须写「这是 c 处的局部效应（fuzzy 则 complier）」，禁外推全员；识别家族写清是 sharp 还是 fuzzy、running variable / cutoff 是什么。
+ 
+@@ -498,3 +493,8 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点3：anchor vs strategy 严格复发 74.2 vs 72.3%（失败率 76.7 vs 59.2%），strategy vs composite TF-IDF 0.599/0.598 但复发 72.3 vs 61.1%；盲审 3 专家 76 条 κ=.850、与 PACE 81.6% 一致；官方 TLY2025/PACE 含 pace-skill/SKILL.md、545 probes、9 prompts、离线 replay（不重跑模型）。
+ - 判据：先审源失败（参考/判分/等价/缺条件）→写可追溯 Difficulty Card（首改步骤+触发条件+single/recurrent）→机制探针独立验证→固定设置重复 K=3 记 P/F/U→全 F 后判 Same/Partial/Different/Unclear→报失败率+严格/宽复发+类别对齐，不投票、不把 F 当机制。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.36769v1 ；https://arxiv.org/html/2612.36769v1 ；https://arxiv.org/pdf/2612.36769v1 ；https://github.com/TLY2025/PACE ｜ 判重双键 `2612.36769`/`Do LLMs Fail for the Same Reason` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：PACE、Difficulty Card、mechanism recurrence、probe-based diagnosis、source audit、PACE-Bench。
++## r1675B · Errors Cascade but Answers Survive：自激发错误链、错误注入与 self-excitation ratio（TI · 2026-12-28 实拉，57请求/48条200；全文 `references/r1675B_ErrorsCascade但答案幸存_自激发错误链.md`）
++- 独点1：定义 `R=P(e_t=1|e_{t-1}=1)/P(e_t=1|e_{t-1}=0)`，AR(1) `logit P=μ+φe_{t-1}`；5 架构 3B–46B×3 数学/逻辑基准×2 解码，per-model R=1.4–3.0×（链内置换 p<2e−4），PRM800K 人工标注 R=3.2×（p<1e−249），T=.7 随机解码放大 2.1→3.4×；R 可由任意步级二元标签 O(n) 计算。
++- 独点2：499 对链×6 架构（含 Claude Sonnet 4/Gemini 2.0 Flash）注入单个算术错步：下游错误 1.4–2.5×（p<.01）但 **75–95% 最终答案仍对**；人工审计 168 链显示幸存者 86% 真自纠、unfaithful bridging 总 5–53%（frontier 11–13%），AIME 2026 幸存 80–92% vs MATH ~94%。
++- 独点3：判据＝从步级二元标签算 P(e|e)/P(e|ē)/R/φ 并做链内置换；用单步错误注入+对照链验因果，人工/独立复核区分真自纠与不合法跳步；验收/奖励审计把结果正确率与 R、幸存率、unfaithful 率并列；运行用“连续两步错→复核”（PRM800K 局域标记精度 28.8% vs 基率 8.8%），别用全局 R 阈值（链级 r=.05）；边界=AR(1) 近似、仅算术注入、168 条非盲审。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.11852v1 ；https://arxiv.org/html/2612.11852v1 ；https://arxiv.org/pdf/2612.11852v1 ；https://github.com/rajfirke/cascading-cot-errors ｜ 判重双键 `Errors Cascade but Answers Survive` / `2612.11852` 全库 0；提升层：工作流/可复用 Skill/工具；触发词：self-exciting error、self-excitation ratio、Answers Survive、unfaithful bridging、error injection、AR(1)、PRM800K、CoT faithfulness。
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index b95479e..2320fc4 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -174,3 +174,5 @@
+ ## r1663B · GCL-MAD：把辩论从完整轨迹改为认知组件冲突图，只验证高置信冲突边（正文见 `references/r1663B_GCLMAD认知冲突图定位.md`；零丢失，保留路由不掉链）
+ ## r1667B · Reversal Blocking：交换两步操作顺序就崩，E/A/T 给出 CoT 两层结构下界（正文见 `references/r1667B_ReversalBlocking反转阻断与CoT下界.md`；零丢失，保留路由不掉链）
+ ## r1671B · PACE：源失败审计、Difficulty Card 与验证探针机制复发（正文见 `references/r1671B_PACE物理推理失败审计与机制探针.md`；零丢失，保留路由不掉链）
++
++## r1675B · Errors Cascade but Answers Survive：自激发错误链与 self-excitation ratio（正文见 `references/r1675B_ErrorsCascade但答案幸存_自激发错误链.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ti-critical-reasoning/references/r1675B_ErrorsCascade\344\275\206\347\255\224\346\241\210\345\271\270\345\255\230_\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276.md" "b/meta/ti-critical-reasoning/references/r1675B_ErrorsCascade\344\275\206\347\255\224\346\241\210\345\271\270\345\255\230_\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276.md"
+new file mode 100644
+index 0000000..ce331b5
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1675B_ErrorsCascade\344\275\206\347\255\224\346\241\210\345\271\270\345\255\230_\350\207\252\346\277\200\345\217\221\351\224\231\350\257\257\351\223\276.md"
+@@ -0,0 +1,38 @@
++# r1675B · Errors Cascade but Answers Survive：自激发错误动力学与 self-excitation ratio
++
++- 来源：arXiv:2612.11852v1，《Errors Cascade but Answers Survive: Self-Exciting Error Dynamics in Mathematical Chain-of-Thought Reasoning》，Raj Firke（Red Hat）、Dipesh Walte（Brainchain），2026-12-07，22 页，cs.CL；https://arxiv.org/abs/2612.11852v1 ；https://arxiv.org/html/2612.11852v1 ；https://arxiv.org/pdf/2612.11852v1 ；官方代码仓 https://github.com/rajfirke/cascading-cot-errors （MIT，含 AR(1)/Hawkes 估计、链内置换检验、错误注入脚本；仓内不含数据/人工标注）。
++
++## 核心问题与定义
++
++- CoT 常被当作“每步建立在上一步之上”的因果链；但步级错误若独立分布，链级失败率应为 `1−(1−ε)^n`。本文用步级二元纠错标签检验其时间依赖，发现错误会**自激发**且最终答案常掩盖不当推理。
++- 记 `e_t∈{0,1}`（第 t 步错=1），定义自激发比：
++
++  `R = P(e_t=1 | e_{t-1}=1) / P(e_t=1 | e_{t-1}=0)`
++
++  `R>1` 即前一步错误提升后一步错误概率；`AR(1)` 模型 `logit P(e_t=1|e_{t-1}) = μ + φ·e_{t-1}`（φ>0），对比独立 Bernoulli 与离散 Hawkes；`R` 可从任意步级二元标签在 `O(n)` 内计算，级联放大 `A(k)=R^{k-1}`。
++
++## 关键结果（观测 + 干预）
++
++1. 观测：5 个架构（3B–46B）、3 个数学/逻辑推理基准、2 种解码策略，per-model `R=1.4–3.0×`（链内置换检验控制题目难度，p<2×10^-4；AR(1) 优于独立与 Hawkes）；PRM800K 人工标注独立复核 `R=3.2×`（p<10^-249，无 LLM judge）；温度 T=0.7 随机解码把 R 从 2.1× 放大到 3.4×。
++2. 干预（错误注入）：499 对配对链、6 个架构（含 4 个开放权重与 Claude Sonnet 4 / Gemini 2.0 Flash）；向正确链注入一个算术错步，使下游错误率升到 **1.4–2.5×**（各模型 p<0.01，符号检验 p<10^-10）；但 **75–95% 注入链最终答案仍正确**（gemma2:9b 75%，frontier ~94%）。
++3. 人工审计 168 条注入链：答案幸存者中约 **86% 是真自纠**；**unfaithful bridging（不合法跳步/静默换回）总体 5–53%，frontier 11–13%**；AIME 2026 抗污染检查幸存率 80–92%（MATH ~94%）。
++4. 可用于审计/路由：在 PRM800K 留出转移上，“前一步错则标记本步”精度 28.8% vs 基率 8.8%（3.3× lift）；连续两步错后触发额外验证可抓到约 48% 最终错误 MATH 链而只标约 37% 所有链；但单一全局 `R` 阈值跨异构模型-数据组不能预测链级结果（r=0.05，p=0.84）——有效的是**局域步转移风险**而非统一阈值。
++
++## 可用判据（工作流）
++
++1. 想判断某批 CoT 是否有级联错误：先拿步级二元正确/错误标签（人工、PRM 或独立 verifier），按相邻对算 `P(e|e)`、`P(e|ē)`、`R` 与 φ；做链内置换检验排除“难题天然更长/更难”的解释。
++2. 声称因果（而非仅相关）时做错误注入：对正确链只改一个算术步，配对照链，看下游错误率 lift 与最终答案幸存率；人工/独立复核幸存链，区分真自纠 vs unfaithful bridging。
++3. 验收或奖励模型审计：结果正确率必须与步级 `R`、注入后幸存率、unfaithful 比例并列报告；outcome-only reward 会把 75–95% 被污染链打满分。
++4. 运行监控用“两步连续错→送复核”的局部规则；不要用单一全局 R 阈值做跨模型门禁。
++
++## 边界与局限
++
++- AR(1) 为仅兴奋（φ≥0）一阶近似，多滞后自相关仍显著；不建模抑制、异质步骤类型或共享潜因。
++- 干预只覆盖算术操作数污染，逻辑/前提/模型原生错误尚未验证。
++- 人工 faithfulness 标签由作者非盲标（N=168），各架构 unfaithful 率 Wilson CI 偏宽；论文 22 页，无完整自动验证器。
++
++## 判重、提升层、触发词
++
++- 判重：`2612.11852`、`Errors Cascade but Answers Survive`、`self-exciting error`、`self-excitation ratio`、`unfaithful bridging` 全库 0；相邻分工：r1671B PACE（故障机制探针复发）、r1667B Reversal Blocking（操作顺序/结构下界）。
++- 提升层：工作流 / 可复用 Skill / 工具。
++- 触发词：self-exciting error、self-excitation ratio、Errors Cascade、Answers Survive、unfaithful bridging、error injection、AR(1)、PRM800K、CoT faithfulness、error cascade amplification。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index e8416da..817944b 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,11 +15,11 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.34.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.35.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.65.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.66.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+@@ -170,7 +170,7 @@
+ 
+ ### PDI 预测｜预测预警（1 个主模块技能）
+ 
+-- `meta/pdi-forecasting` · 1.87.0 · 标签 PDI,TI,DI
++- `meta/pdi-forecasting` · 1.88.0 · 标签 PDI,TI,DI
+ 
+ ## 二、次模块索引（`modules:` 含该模块的技能，含主模块在本模块者）
+ 
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index e1a7523..0ae6d25 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -232,3 +232,6 @@
+ - ｜2026-12-28｜meta/di-decision-tradeoff v1.65.0（r1671C）｜OPAL 对手隐藏偏好按有序因子分解；LLM 只对新公开行为做相邻值比较 `ℓ∈[−2,2]`→正则 Bradley–Terry 得分 r_t,f→`L_t(θ)=Σ_f r_t,f(z_f)`；覆盖率 q_t×ρ.5×λ1 给 η_t，取最大 η*≤η_t 使 `D_KL(b̄||b_{t−1})≤.02`（指数重加权），既不丢历史又防单次误判打穿；保留集 `C_t=Top_C{θ: 每因子 top-2 且 b_t(θ)≥.30·b_t(θ̂)}`（C=3，非统计置信集）｜证据：https://arxiv.org/abs/2612.36504v1 §3–§5；落 §r1671C 独点1–2
+ - ｜2026-12-28｜meta/di-decision-tradeoff v1.65.0（r1671C）｜GPT-5-mini / DeepSeek-V4-Flash、27/625 状态×Standard/Harmful 各 32 ep：Aggregate .2704/.2753（基线 .2185–.2415），CVaR .1071/.1565，Small/Large Harmful .2728/.2347 与 .2679/.2760；同信念 ReAct+Pairwise 对照 +.0383 overall/+.0712 Harmful（GPT）；Pairwise 信念 Brier .7658 vs Direct .8555、WDD .0497 vs 1.8614，但 NLL 未低于均匀先验；冻结先验 +.0125（GPT）；MAP-only Harmful .2550→.2335（CVaR .0541→0）；maximin 比期望 Harmful +.0263（GPT）｜证据：同文 §6 表1–5、图3；落 §r1671C 独点3
+ - ｜2026-12-28｜meta/di-decision-tradeoff v1.65.0（r1671C）｜判据=先判真隐藏类型→只问相邻比较→KL 预算更新→Top-C 保留集→逐状态分支+`V_rob(a)=min_θ Q̂`→报 Aggregate/Harmful/CVaR/Agreement/Degradation+同信念/冻结先验/MAP-only/maximin-vs-期望四消融；官方仓 RicardoYLLL/OPAL 仅 README（代码待发布）；边界=27/625 状态谈判+SOTOPIA 初步、两骨干、LLM 自评回应/价值、无形式保证、每步多分支成本｜证据：§6–§7、官方 README；落 §r1671C 独点3
++- ｜2026-12-28｜meta/di-decision-tradeoff v1.66.0（r1675C）｜10 LLM×3 个两臂 bandit 设置中 empirical-greedy 平均 98.9%；行为拟合显示 β_RU 与人类接近但 β_VTU/β_V 过高，开启 Thinking 进一步放大价值敏感度→value-to-action shortcut；贪心主因是对价值证据过度敏感而非读不到不确定性｜证据：https://arxiv.org/abs/2612.40806v1 §3–§4、Fig.2；落 §r1675C 独点1
++- ｜2026-12-28｜meta/di-decision-tradeoff v1.66.0（r1675C）｜Meta-M 让模型选择前报告价值证据/相对不确定性/探索或利用/拟选动作评估；Meta-M+C 再用评估调节价值对选择的牵引；四臂 50 轮 10 LLM：覆盖率 79→87%、首次覆盖 10.6→6.9、后段最优臂 37.7→59.2%（p=.004）、累计奖励 282.0→300.5（p=.010）；五臂 100 轮后段 53.2% vs Native 35.4%；Qwen3-32B Setting3 早段 non-greedy Native 1.54/Meta-M 10.18/Meta-M+C 29.89%、Choice Only 1.77/10.03%、Task Reports 0.04%｜证据：同文 Tables1/E.5–E.6、Fig.4–8；落 §r1675C 独点2
++- ｜2026-12-28｜meta/di-decision-tradeoff v1.66.0（r1675C）｜判据＝重复选择先判是否每轮都选当前均值最高→做“证据/剩余不确定性/探索或利用/动作评估”元认知监控并加 control 调节，不要只写“多探索”（显式探索提示会拖低最终收益）；分阶段报覆盖率、首次覆盖轮、早段 non-greedy、后段最优臂率、累计奖励；边界=多臂 bandit 证据、依赖可靠价值/不确定性估计、非人类内省证明；触发词=Thinking with Metacognition、Meta-M、Meta-M+C、metacognitive monitoring/control、empirical greediness、value-to-action shortcut、premature lock-in｜证据：同文 §4–§6、Limitations、官方仓 prompts/；落 §r1675C 独点3
+diff --git a/module-memory/PDI/MEMORY.md b/module-memory/PDI/MEMORY.md
+index 1635ec7..8f6282a 100644
+--- a/module-memory/PDI/MEMORY.md
++++ b/module-memory/PDI/MEMORY.md
+@@ -318,3 +318,6 @@
+ - ｜2026-12-28｜meta/pdi-forecasting v1.87.0（r1671A）｜Distance to Drift：周期内边界 ±L_c 固定，Y_t=X_t−X_c；`DD_t(h)=(L_c−|Y_t|)/(σ√h)=min(D_t^+,D_t^-)`，`D_t^±=(L_c∓Y_t)/(σ√h)`；端点越界概率 `Φ(−D^+)+Φ(−D^-)`，周期内首达单边 `2Φ(−D^+)` 加离散 barrier 修正；DD 是标准化距离不是概率｜证据：https://arxiv.org/abs/2612.39067v1 §3.2–3.4；落 §r1671A 独点1
+ - ｜2026-12-28｜meta/pdi-forecasting v1.87.0（r1671A）｜反馈边界：EWMA σ̂_E（λ=.94）→ `M_{i,s}=max_{1≤j≤T}|X_{i,s+j}−X_{i,s}|/σ̂_E`；每周期取过去 5 年同组已完成周期 M 的经验 (1−α) 分位 k_c(α)，`L=σ̂_E k_c(α)`；不足 100 个完成值回退 Gaussian `L=σ[Φ^{-1}(1−α/4)√T−β]`；150 金融序列（87 股/18 汇率/37 加密/8 指标，~712k 日点，15,171 评估周期）：反馈边界越界率 0.85–1.19×目标 vs 正态边界可达 ~3×；首达概率 Brier skill 16/16 组合>0（股/汇/指标 .15–.28，加密 60 日 .03），P/O 汇率/指标~.6；DD 排序对 proximity 16/16 AUC 更高（增益 .009–.022@5 步、.025–.058@60 步，4 例显著）；官方仓 abdullahkarasan/distance-to-drift｜证据：同文 §4 表1–3、§5；落 §r1671A 独点2–3
+ - ｜2026-12-28｜meta/pdi-forecasting v1.87.0（r1671A）｜判据=先定周期/复核 horizon T/目标 α→EWMA 波动→历史分位边界或 Gaussian 回退→每期算 DD、双侧首达概率、time-to-crossing→报实际越界率/P/O/Brier skill/AUC（对 proximity）→概率偏差先做历史 isotonic（股/指标 P/O .92–.99，汇率 1.06–1.29，加密反而 1.22–1.42）并声明跨样本迁移；边界=Brownian/Gaussian、厚尾跳跃、宽区间，不把排序好当概率准｜证据：§4–§5、官方 README；落 §r1671A 独点3
++- ｜2026-12-28｜meta/pdi-forecasting v1.88.0（r1675A）｜HCFM 把整条层级轨迹 X=[Y_past,Y_future] 放入 ODE 条件流匹配：`dX/dτ=R_θ−w_past∇Φ_past−λ(τ)∇Φ_coh`，默认 Heun 20 步；projected-residual 在积分全程保持样本级线性聚合相干，soft-guided 引导+切向正则后必须做 exact endpoint reconciliation；soft 原始端点违规 Labour 2.981e−3/Traffic 1.291e−3/Tourism-S 1.240e−2/Tourism-L 1.109e−2/Wiki 5.259e−3，projected≈0｜证据：https://arxiv.org/abs/2612.35874v1 §4、Table 6；落 §r1675A 独点1
++- ｜2026-12-28｜meta/pdi-forecasting v1.88.0（r1675A）｜6 公开层级集×3 滚动 chained CV：单配置 HCFM-UNet 在 4/6 取得最低 mean overall sCRPS，对 CLOVER 等权平均降 13.4%（Traffic overall 0.0245 vs 0.042）；点预测只算有竞争力（CLOVER 在 Traffic/Tourism-S/Favorita relSE 更强）；20 步 MQCNN Traffic 延迟 Euler 204.88ms/Heun 502.92ms/RK4 1005.89ms/RK45 1514.65ms｜证据：同文 Table 2、§5.4、Table 9；落 §r1675A 独点2
++- ｜2026-12-28｜meta/pdi-forecasting v1.88.0（r1675A）｜判据＝先确认已知线性层级/分组聚合+需要联合分布样本→约束放进生成动力学而非仅末端调和→优先 projected 或 soft+exact reconciliation→同报 overall/per-level sCRPS、relSE、CCE、区间宽、原始/最终相干残差→按 NFE 预算选步数/蒸馏；边界=固定层级与序列顺序、仅线性聚合、非线性聚合需非线性投影、无官方代码仓；触发词=HCFM、Hierarchical Conditional Flow Matching、层次概率预测、sCRPS、projected residuals、soft-guided、endpoint reconciliation｜证据：同文 §3–§7、Limitations；落 §r1675A 独点3
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index e50aa75..81dfe2a 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -192,3 +192,6 @@
+ - ｜2026-12-28｜meta/ti-critical-reasoning v2.34.0（r1671B）｜PACE 三证据分离：behavioral persistence（同题重复失败）/failure occurrence（验证变式失败）/mechanism recurrence（同一“首个改变结果的步骤”重现）；Source Diagnosis 471 初始失败审计后仅 99（21.0%）确认真失败、94 张 Difficulty Card；81% 初始失败三次全失败、91.8% 初始正确控制保持；探针需独立求解+分层验证，PACE-Bench 545 条（6 collections）｜证据：https://arxiv.org/abs/2612.36769v1 §2–§4；落 §r1671B 独点1
+ - ｜2026-12-28｜meta/ti-critical-reasoning v2.34.0（r1671B）｜649 条失败 probe–target 观测：严格复发 56.4%、宽复发 71.6%，3/3 全失败也仅 58.9% 严格复发；GPT vs Kimi 失败率 63.8/63.9% 但严格复发 67.6/48.7%，Kimi 探针 Gemini vs Kimi 39.7/62.3% 失败但复发 64.6/52.6%，59 共败探针 42.4% 标签不同；公式适用+概念+隐含假设占 66.6–71.2%，计算仅 3.6–5.6%；107/451（23.7%）类别对齐仍非 Same；anchor vs strategy 复发 74.2 vs 72.3%，strategy vs composite TF-IDF .599/.598 但复发 72.3 vs 61.1%｜证据：同文 §4.2–4.5 表1–3；落 §r1671B 独点2–3
+ - ｜2026-12-28｜meta/ti-critical-reasoning v2.34.0（r1671B）｜判据=先审源失败（参考/判分/等价/缺条件）→写可追溯 Difficulty Card（首改步骤+触发条件+single/recurrent）→机制探针独立验证→固定设置重复 K=3 记 P/F/U→全 F 后判 Same/Partial/Different/Unclear→报失败率+严格/宽复发+类别对齐，不投票、不把 F 当机制；盲审 3 专家 76 条 κ=.850、与 PACE 81.6% 一致；官方 TLY2025/PACE 含 pace-skill/SKILL.md、545 probes、9 prompts、离线 replay（不重跑模型）；边界=物理/3 模型/K=3、成本高、专家粒度分歧｜证据：同文 §4.5–§6、官方 README；落 §r1671B 独点3
++- ｜2026-12-28｜meta/ti-critical-reasoning v2.35.0（r1675B）｜定义 `R=P(e_t=1|e_{t-1}=1)/P(e_t=1|e_{t-1}=0)`（R>1 自激发），AR(1) `logit P(e_t=1|e_{t-1})=μ+φe_{t-1}`，级联放大 A(k)=R^{k−1}；5 架构 3B–46B×3 数学/逻辑基准×2 解码 per-model R=1.4–3.0×（链内置换 p<2e−4），PRM800K 人工标注 R=3.2×（p<1e−249），T=.7 放大 2.1→3.4×；R 可由任意步级二元标签 O(n) 计算｜证据：https://arxiv.org/abs/2612.11852v1 §3、§5.1–5.3；落 §r1675B 独点1
++- ｜2026-12-28｜meta/ti-critical-reasoning v2.35.0（r1675B）｜499 对错误注入链×6 架构（含 Claude Sonnet 4/Gemini 2.0 Flash）：单算术错步使下游错误 1.4–2.5×（p<.01；符号检验 p<1e−10），但 75–95% 注入链最终答案仍正确；人工审计 168 链：86% 真自纠、unfaithful bridging 总 5–53%（frontier 11–13%）；AIME 2026 幸存 80–92% vs MATH ~94%；outcome-only ORM 会把 75–95% 污染链打满分｜证据：同文 §5.4、§6、Table 3；落 §r1675B 独点2
++- ｜2026-12-28｜meta/ti-critical-reasoning v2.35.0（r1675B）｜判据＝从步级二元标签算 P(e|e)/P(e|ē)/R/φ+链内置换检验→做单步算术注入+对照链验证因果→人工/独立复核幸存的真自纠 vs 不合法跳步；运行用“前一步错标记本步”（PRM800K 精度 28.8% vs 基率 8.8%）或“连续两步错→额外验证”（抓 ~48% 错误链/标 ~37% 链），不要用全局 R 阈值（链级 r=.05,p=.84）；边界=仅兴奋 AR(1)、仅算术注入、168 条非盲审、多滞后仍显著｜证据：同文 §7、官方仓 README；落 §r1675B 独点3
+-- 
+2.34.1

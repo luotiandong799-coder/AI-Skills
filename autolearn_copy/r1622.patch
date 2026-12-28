@@ -1,0 +1,465 @@
+From 7ea823e4f68327962f814f58b9221428ff177543 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sat, 26 Dec 2026 15:49:28 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1622):=20Trojan-Source=20/=20Crash-only?=
+ =?UTF-8?q?=20/=20Lost-in-Conversation=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +--
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 12 +++---
+ defaults/ci-context/SKILL.md                  | 14 +++---
+ .../ci-context/references/knowledge-base.md   | 16 +++++++
+ .../references/r1622C_Lost-in-Conversation.md | 16 +++++++
+ engineering/ei-reliability/SKILL.md           | 19 ++++----
+ .../references/knowledge-base.md              | 19 ++++++++
+ .../references/r1622B_Crash-only.md           | 15 +++++++
+ ...h-only\344\270\216Lost-in-Conversation.md" | 43 +++++++++++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +--
+ module-memory/CI/MEMORY.md                    |  3 ++
+ module-memory/EI/MEMORY.md                    |  3 ++
+ module-memory/SI/MEMORY.md                    |  3 ++
+ system/si-safety/SKILL.md                     | 18 ++++----
+ system/si-safety/references/knowledge-base.md | 18 ++++++++
+ .../references/r1622A_Trojan-Source.md        | 16 +++++++
+ 16 files changed, 187 insertions(+), 40 deletions(-)
+ create mode 100644 defaults/ci-context/references/r1622C_Lost-in-Conversation.md
+ create mode 100644 engineering/ei-reliability/references/r1622B_Crash-only.md
+ create mode 100644 "memory/co-learn/doubao/2026-12-26/2026-12-26_r1622_\344\270\211\350\275\256\345\256\236\346\213\211_SI_EI_CI_TrojanSource\344\270\216Crash-only\344\270\216Lost-in-Conversation.md"
+ create mode 100644 system/si-safety/references/r1622A_Trojan-Source.md
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 15bea17..d5ef3c3 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -118,7 +118,7 @@
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.32.0 | `defaults/ci-context/SKILL.md` |
++| 2.33.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -128,7 +128,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.36 | `engineering/ei-reliability/SKILL.md` |
++| 3.91.37 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -212,7 +212,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.6 | `system/si-safety/SKILL.md` |
++| 1.68.7 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 04932d7..fa21d51 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -48,12 +48,12 @@
+ | 类别 | 数量 | 说明 | 技能（路径 · 版本） |
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.20 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+-| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.36 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.80.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.33.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.37 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.80.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.12.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+ | `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.42.0 · `meta/di-decision-tradeoff` 1.48.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.10.0 · `meta/pdi-forecasting` 1.79.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.62.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+-| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
++| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.7 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+ 
+ ### 重叠家族判定（2026-12-24 合并整理后 · 143 → 126）
+@@ -79,7 +79,7 @@
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.32.0 | `defaults/ci-context/SKILL.md` |
++| 2.33.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -89,7 +89,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.36 | `engineering/ei-reliability/SKILL.md` |
++| 3.91.37 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -173,7 +173,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.6 | `system/si-safety/SKILL.md` |
++| 1.68.7 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git a/defaults/ci-context/SKILL.md b/defaults/ci-context/SKILL.md
+index d654e29..4b967bb 100644
+--- a/defaults/ci-context/SKILL.md
++++ b/defaults/ci-context/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ci-context
+ description: 管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。
+-version: 2.32.0
++version: 2.33.0
+ module: CI
+ modules: CI
+ ---
+@@ -490,10 +490,10 @@ modules: CI
+ ## §r1576C-1 · 旁路副本的截断点=最后一条完成的回复；"界面隐藏"不等于"模型没看见"（全文见 `references/knowledge-base.md` §r1576C-1，本行仅留路由）
+ - 要点（来源：docs.openclaw.ai `releases/2026.12.17`，10,396 词，2026-12-24 r1576C 一手实拉；逐串命中 `If your agent is busy, the copy ends at the last completed reply` / `Show context reveals earlier messages the agent can see even when hidden` / `Neither your question nor the answer goes back to the original chat automatically`）：旁路（side）对话拷贝主线上下文时，**边界取"最后一条已完成的回复"**——正在进行中的半成品不得被拷进去，否则旁路会基于未定稿状态作答；同时要区分**用户可见的历史**与**模型可见的上下文**，界面折叠/隐藏的消息仍可能进了模型视野，审查时须能"显示实际入模的那一份"。**提升层：工作流（上下文快照边界）／工具（可见性双视图）**。
+ 
+-## r1579C-2 · 压缩不能递归删证据：未引用的用户原话、引文空白、进行中的工具进度都要留（全文见 `references/knowledge-base.md` §r1579C-2，本行仅留路由）
+-- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `dropping earlier uncited user quotes or stripping significant whitespace from quoted text` / `preserves tool progress across mid-turn compaction`）：压缩会反复发生，第二次压缩会把第一次留下的细节再筛一遍——**递归删证据**。判据——**① 用户原话即使当前没被引用也是证据**，压缩后要留（或留可回溯指针），“没引用”不等于“不重要”；**② 引文里的空白/缩进是语义**（代码、表格、层级），去空白等于改内容；**③ 压缩发生在回合中途时，必须保留工具进度**（哪些已跑完、哪些待续），否则恢复后重跑或漏跑；**④ 压缩后自检三问**：原话还在吗？缩进还在吗？刚才那步算完成了吗？反例：为了压到预算，把用户三小时前那句约束删了。**提升层：模型（多轮压缩的证据守恒）／输出校验（压缩后自检清单）**。触发词：二次压缩、未引用原话、空白语义、工具进度、递归删证据。
++<!-- 2026-12-26 r1622C 下沉：## r1579C-2 · 压缩不能递归删证据：未引用的用户原话、引文空白、进行中的工具进度都要留（全文见 `references/know 原文零删减已在 references/knowledge-base.md 同名节 -->
+ 
+-## r1580C-4 短词会被长词挤掉：混合查询的召回与回退排序
+-
+-- 见 references/knowledge-base.md §r1580C-4（短词独立召回；无整句匹配时多短词命中可高于单稀有词）。
+-- **r1594B-3** 嵌套 AGENTS.md 字符数单列；/context 标出确认的 override、未证实与 overridden（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222417 / #219476）；逐串命中 `nested `AGENTS.md` files supplied by bootstrap hooks / list their character counts separately from the root file / leaves uncertain character counts unverified / marks the skipped file as `overridden``）→ 全文见 `references/knowledge-base.md` §r1594B-3；本行仅留路由。
++## r1622C · Lost in Conversation（Laban et al. 2025）：多轮分片下指令平均掉 39%——走错一步就回不来（CI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1622C_Lost-in-Conversation.md`）
++- 独点1：现象与量级：15 个模型 × 6 类生成任务，把单轮完整指令拆成多轮分片（sharded simulation）后平均掉 39%；退化 = 「能力小损 + 不可靠性大增」（best-worst 差距拉大）
++- 独点2：四机制：回答过长 → 过早抛最终方案 → 对欠定细节擅自假设 → 过度依赖自己先前（错误的）答案；结论「when LLMs take a wrong turn in a conversation, they get lost and do not recover」
++- 独点3：判据/落地：关键任务一次性给全量约束（single-turn fully-specified 显著更好）；多轮里先复述假设/求证再动手，别让模型早锁方案；评测补 sharded 多轮，别只看单轮满分
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2505.06120 ；https://arxiv.org/html/2505.06120v1 ；https://github.com/microsoft/lost_in_conversation ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/defaults/ci-context/references/knowledge-base.md b/defaults/ci-context/references/knowledge-base.md
+index 75fe482..51b5acf 100644
+--- a/defaults/ci-context/references/knowledge-base.md
++++ b/defaults/ci-context/references/knowledge-base.md
+@@ -1086,3 +1086,19 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
+ - **事实**（#222417/#219476）：Codex 会收到由 bootstrap hooks 提供的**嵌套 `AGENTS.md`**，上下文报告把它们与根文件的字符数**分开列**。`/context` 标出确认由 Codex 使用了 `AGENTS.override.md` 而未读同级 `AGENTS.md` 的情况；不确定的字符数保持 **unverified**；被跳过的文件在 `/context json` 里标 `overridden`（消费方需把 `overridden` 视作 `injectionStatus` 的可能值）。
+ - **★判据：指令文件的「生效账本」要能看出谁覆盖了谁**——① 嵌套文件与根文件分账，不合成一个数；② 确认的覆盖才报，猜不准就标未核实；③ 被 override 跳过的文件要显式留痕（`overridden`），下游程序读得到；④ 新增状态枚举值，调用方要当可能值处理。
+ - **提升层**：工具（上下文报告）/ 工作流（指令文件审计）。触发词：nested AGENTS.md、bootstrap hooks、character counts separately、AGENTS.override.md、injectionStatus overridden、unverified。
++
++## r1622C · Lost in Conversation（Laban et al. 2025）：多轮分片下指令平均掉 39%——走错一步就回不来（CI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1622C_Lost-in-Conversation.md`）
++- 独点1：现象与量级：15 个模型 × 6 类生成任务，把单轮完整指令拆成多轮分片（sharded simulation）后平均掉 39%；退化 = 「能力小损 + 不可靠性大增」（best-worst 差距拉大）
++- 独点2：四机制：回答过长 → 过早抛最终方案 → 对欠定细节擅自假设 → 过度依赖自己先前（错误的）答案；结论「when LLMs take a wrong turn in a conversation, they get lost and do not recover」
++- 独点3：判据/落地：关键任务一次性给全量约束（single-turn fully-specified 显著更好）；多轮里先复述假设/求证再动手，别让模型早锁方案；评测补 sharded 多轮，别只看单轮满分
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2505.06120 ；https://arxiv.org/html/2505.06120v1 ；https://github.com/microsoft/lost_in_conversation ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1580C-4 短词会被长词挤掉：混合查询的召回与回退排序
++
++- 见 references/knowledge-base.md §r1580C-4（短词独立召回；无整句匹配时多短词命中可高于单稀有词）。
++- **r1594B-3** 嵌套 AGENTS.md 字符数单列；/context 标出确认的 override、未证实与 overridden（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222417 / #219476）；逐串命中 `nested `AGENTS.md` files supplied by bootstrap hooks / list their character counts separately from the root file / leaves uncertain character counts unverified / marks the skipped file as `overridden``）→ 全文见 `references/knowledge-base.md` §r1594B-3；本行仅留路由。
++
++## r1579C-2 · 压缩不能递归删证据：未引用的用户原话、引文空白、进行中的工具进度都要留（全文见 `references/knowledge-base.md` §r1579C-2，本行仅留路由）
++- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `dropping earlier uncited user quotes or stripping significant whitespace from quoted text` / `preserves tool progress across mid-turn compaction`）：压缩会反复发生，第二次压缩会把第一次留下的细节再筛一遍——**递归删证据**。判据——**① 用户原话即使当前没被引用也是证据**，压缩后要留（或留可回溯指针），“没引用”不等于“不重要”；**② 引文里的空白/缩进是语义**（代码、表格、层级），去空白等于改内容；**③ 压缩发生在回合中途时，必须保留工具进度**（哪些已跑完、哪些待续），否则恢复后重跑或漏跑；**④ 压缩后自检三问**：原话还在吗？缩进还在吗？刚才那步算完成了吗？反例：为了压到预算，把用户三小时前那句约束删了。**提升层：模型（多轮压缩的证据守恒）／输出校验（压缩后自检清单）**。触发词：二次压缩、未引用原话、空白语义、工具进度、递归删证据。
++
++<!-- 2026-12-26 r1622C 下沉：## r1580C-4 短词会被长词挤掉：混合查询的召回与回退排序 原文零删减已在 references/knowledge-base.md 同名节 -->
+diff --git a/defaults/ci-context/references/r1622C_Lost-in-Conversation.md b/defaults/ci-context/references/r1622C_Lost-in-Conversation.md
+new file mode 100644
+index 0000000..d194b11
+--- /dev/null
++++ b/defaults/ci-context/references/r1622C_Lost-in-Conversation.md
+@@ -0,0 +1,16 @@
++# r1622C · Lost in Conversation（CI · 2026-12-26 实拉）
++
++## 来源（3 独立域一手逐字，2026-12-26 实拉）
++- `https://arxiv.org/abs/2505.06120` — Laban et al.《LLMs Get Lost In Multi-Turn Conversation》摘要逐字：`all the top open- and closed-weight LLMs we test exhibit significantly lower performance in multi-turn conversations than single-turn, with an average drop of 39% across six generation tasks`；`decomposes the performance degradation into two components: a minor loss in aptitude and a significant increase in unreliability`；`when LLMs take a wrong turn in a conversation, they get lost and do not recover`。
++- `https://arxiv.org/html/2505.06120v1` — 全文逐字：`The 15 LLMs we test`；`sharded simulation` / `sharded instructions`（把单轮完整指令拆成多轮小片，`each turn of conversation reveals at most...`）；四机制 `(1) generate overly verbose responses, leading them to (2) propose final solutions prematurely in conversation, (3) make incorrect assumptions about underspecified details, and (4) rely too heavily on previous (incorrect) answer attempts`。
++- `https://github.com/microsoft/lost_in_conversation` — 数据集仓库（311★；GitHub 搜索 `lost+in+conversation` total 42）。
++
++## 三独点
++1. **现象与量级**：15 个模型 × 6 类生成任务，把单轮完整指令拆成多轮分片（sharded simulation）后平均掉 39%；退化分解为「能力小损 + 不可靠性大增」（best-worst 差距拉大）。
++2. **四机制**：回答过长 → 过早抛最终方案 → 对欠定细节擅自假设 → 过度依赖自己先前（错误的）答案；结论一句话：LLM 在对话中走错一步就「lost and do not recover」。
++3. **判据/落地**：关键任务一次性给全量约束（single-turn fully-specified 显著更好）；多轮里先复述假设/求证再动手，别让模型过早锁定方案；评测要补 sharded 多轮，别只看单轮满分。
++
++## 判非与去重
++- 五重锁：全库 `lost in conversation` / `multi-turn degradation` / `sharded simulation` 0 专节（`lost in the middle` 属单轮 NIAH，已另立）；四态=增（加厚 `defaults/ci-context`，2.32.0→2.33.0），0 新建；GH 自用仓 0 命中（外部 42 仓）；豆包自留地 0 落地。
++- 与既有分工：`ci-context` 已有 lost in the middle / 上下文腐蚀 / 压缩；本条补「多轮欠定对话的退化机制」。
++- 触发词：lost in conversation、多轮退化、multi-turn、underspecified、sharded simulation、premature solution、假设漂移、LLMs Get Lost。
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index 8f3c138..5dd7eda 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 3.91.36
++version: 3.91.37
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -488,13 +488,10 @@ version: 3.91.36
+ - **r1600C-5** 知识库请求到限流后 agent「带空结果继续」而不是失败：这是静默降级为无检索作答（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Each search counts toward it, and once it's reached, the agent carries on without the results instead of failing`）→ 全文见 `references/knowledge-base.md` §r1600C-5；本行仅留路由。
+ - **r1602C-5** 校正 Code 节点输出上限：现行官方表为 String 400,000 字符、数字 ±9,223,372,036,854,775,807、小数 20 位、`object` 内嵌套对象 3 层（数组不计）、三类数组各 500 项；旧 r1025B 的 5 层/30/30/1,000 已过时并同步改正；沙箱阻止文件系统访问与系统命令，仅预装包可 import（集外运行时失败）（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/code.md；逐串命中 `3 levels (arrays don't count)` / `500` / `blocks file system access and system commands` / `Imports outside that set will fail at execution time`）→ 全文见 `references/knowledge-base.md` §r1602C-5；本行仅留路由。
+ ## r1616B-2 · 长流程日志契约：`needs_input` 要证据、无人值守禁问、进度绑 `graph_revision`（全文见 `references/knowledge-base.md` §r1616B-2，本行仅留路由）
+-## r1617B-1 · 异步写入先落服务端意图与回执：pending≠失败、取消轮询≠取消写入；首 accept 冻结元数据，恢复只走只读 resume，终止回执无墓碑不 TTL（来源：BuilderIO/agent-native `docs/provider-write-queue.md`，SHA `d390a7faae4f40e4e166a3a3b33573b61317b81b`）
+-- **★持久意图与幂等身份**：共享队列持久化 caller-scoped intent + receipt，重试沿用同一幂等身份；`enqueueProviderWrite` 的 `metadata` 仅收非秘密、服务器自有数据，随首个接受意图保存并传给执行/对账 handler，重复 enqueue 即使重试上下文变了也保留原 metadata，且 metadata 不进输入幂等；省略传 `undefined`、显式 JSON `null` 仍是 `null`；handler 校验其形状并单独检查当前授权，绝不持久化 provider token 或已解析凭据。结构化幂等比 JSON 对象时忽略属性插入顺序、保留数组顺序。
+-- **★轮询与恢复边界**：`waitForProviderWriteResult` 用显式 `_providerWrite` 标记识别排队结果（普通 action 结果自带 `progress` 不受影响）；marked 写入开始轮询后，resume 回调可返回 `{progress, result?}`，只有带 result 的 completed receipt 才解析成原 action 结果；永久 access/contract 拒绝仍抛原错。pending progress 可继续给调用方看但不发共享失败通知；一旦 pending error 结束该 waiter，不后台轮询、不自动重放；显式恢复需把先前 progress 经 `_providerWrite` 传入并给只读且有授权的 resume 回调。只有已验证 completed receipt 才刷新已挂载 `useActionMutation` owner 注册的 query；owner 卸载、QueryClient 替换或 session-scope 变更即丢弃注册；owner 销毁/刷新页面后按常规加载 query，未观察到回执的远端完成客户端不知道。
+-- **★回执保留与完成通知**：终态回执身份、已接受输入与结果当前永久保留，不自动过期/修剪；pending/不确定意图也不自动剪。想加 TTL/压缩必须先有持久 tombstone 同时保住 caller-scoped 去重与显式结果过期语义——删幂等身份会让旧重试重发写，只删结果会让已完成重试读不到。完成效果保留持久通知义务直到 user-scoped action-change marker 保存；bounded worker 重试 marker 投递时不调用 provider handler、不占 provider 容量；发布 `${appId}:provider-write-completed`（source `provider-write-worker`），回执暴露 `notification: "pending"|"published"`；marker 失败保留完成结果、报 typed notification error 并保持 scope 排期，重试可重复 refresh 事件但绝不重放已完成 mutation。
+-- **判重与提升层**：`enqueueProviderWrite` / `waitForProviderWriteResult` / `_providerWrite` / `provider-write-completed` / `registerProviderWriteAuthorizer` 全库 0；与 r1596A-4（回执 ID 重试）互补（那条是模型工具层，本条是应用写入队列协议）。**提升层**：工具（写入队列/回执）／工作流（恢复不重放）／可复用 Skill（pending 与失败分流）。触发词：provider write queue、enqueueProviderWrite、waitForProviderWriteResult、_providerWrite、completed receipt、terminal receipts、notification pending、provider-write-completed、action-change marker。
+-- **r1586A-4 / r1587B-6 / r1587C-5 / r1589A-1 / r1589B-1** 旧 worker 失效、follow-up 补齐、长会话摘要归因、重启等待与备份续跑（历史路由合并）→ 全文见 `references/knowledge-base.md`。
+-
+-## r1618B-1 · Runner 恢复测量：connected≠ready≠recovered；按 outage_id 精确链键，缺行不是成功，recovered 与 give-up 并存记 conflict（来源：omnigent-ai/omnigent `docs/runner-recovery-measurement.md` SHA `4c6187cd7faa1b6676a630e57615b9ad3f7441cf`，2026-12-26 r1618-B 经 GitHub MCP 实拉；逐串命中 `runner_stream_transport_lost` / `runner_stream_recovered` / `runner_stream_recovery.v1` 全库 0）
+-- **★事件语义**：`runner_stream_connected` 只是 HTTP stream 被接受（非 readiness）；`runner_stream_ready` 是首次消费到 `session.heartbeat`（初始 ready 不算恢复）；`runner_stream_transport_lost` 开一次 outage（带 `outage_id/runner_id/stream_ready/intentional_stop/grace_s`）；`runner_stream_recovered` 每个 outage 最多一行，仅重试消费到首个 heartbeat 后写（`recovery_evidence='stream_heartbeat'/outage_s/recovery_attempt`）；`runner_stream_disconnected` 是 give-up。
+-- **★测量规则**：join 键固定 `workspace_id+source+session_id+runner_id+outage_id`，不能用 turn/hostname/app_version 或最近时间；缺事件不算成功，recovery 与 give-up 同时出现记 conflict；outcome 分 `recovered_stream` / `terminal_no_recovery` / `unresolved_observed_loss` / conflict。lower bound 只计 clean recovered，upper 含 conflict/unresolved；`outage_s` 是 transport 恢复延迟不是 turn 延迟。`host_frame_handler_failed` 按 `frame_kind` 分组，host-wide 可无 session/turn，用 `request_id/frame_kind/host_id/error_type/elapsed_ms`。提升层：工具（恢复率口径）／工作流（故障测量）／可复用 Skill（事件链对账）。触发词：runner_stream_transport_lost、runner_stream_recovered、recovery_evidence、outage_id、terminal_no_recovery、unresolved_observed_loss。全文见 `references/knowledge-base.md` §r1618B-1。
++<!-- 2026-12-26 r1622B 下沉：## r1617B-1 · 异步写入先落服务端意图与回执：pending≠失败、取消轮询≠取消写入；首 accept 冻结元数据，恢复只走只 原文零删减已在 references/knowledge-base.md 同名节 -->
++
++## r1622B · Crash-only software（Candea & Fox, HotOS 2003）：stop=crash、start=recover——把「干净关机」这条最贵又最不可靠的路径删掉（EI · 2026-12-26 实拉，2 独立域一手；全文 `references/r1622B_Crash-only.md`）
++- 独点1：定义方程 `stop=crash`、`start=recover`：停机只有一种方式=崩溃，启动只有一种方式=恢复；每个 crash-only 组件只有一个幂等「断电开关」和一个幂等「上电开关」→ 砍掉成批 shutdown/cleanup 代码路径
++- 独点2：理由：干净关机既慢又制造不一致（关机要 flush 缓存写盘，crash 本就不可避免）；实测 JBoss 3.0 干净重启 47s vs 崩溃重启 39s；每条路径都按「可能崩」设计后恢复路径天天在跑 → 更可靠、更可预测、恢复更快
++- 独点3：架构含义：组件级崩溃 + 透明重试 + microreboot（恢复便宜才敢「可疑就重启」做 software rejuvenation）；防重启循环要 quiesce 系统 + 指数退避
++- 来源标注（2026-12-26）：https://www.usenix.org/legacy/events/hotos03/tech/full_papers/candea/candea.pdf ；https://github.com/itsmeyogeshh/crash-only-software ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index e398b32..b4c0a46 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -3113,3 +3113,22 @@
+ - **host frame 失败**：`host_frame_handler_failed` 按 `frame_kind` 分组统计，host-wide frame 可能没有 session/turn 上下文；字段用 `request_id`、`frame_kind`、`host_id`、`error_type`、`elapsed_ms`。不要把 host-wide 失败强行归到某 session/turn，也不要用 session/turn 计数当总量。
+ - **实践判据**：① 做恢复率看板先画状态机（connected → ready → transport_lost → recovered/ disconnected），不是数日志行；② 只对 `outage_id` 聚合，每条 outage 先判 conflict/unresolved 再算 recovered；③ 指标单位分开：transport 恢复用 `outage_s`，用户感知卡顿另看 turn 时间，别混；④ 缺字段/旧版本事件要标 unknown，不可默认成功。与既有 r1589A-1（重启等 in-flight 工具）及 r1617B-1（异步写队列回执）互补：本条专管 runner 流式传输的恢复证据与统计口径，重叠约 20%。
+ - **判重与提升层**：关键串全库 0。**提升层**：工具（事件语义与对账）／工作流（可靠性测量）／可复用 Skill（恢复率检查单）。触发词：runner_stream_connected、runner_stream_ready、runner_stream_transport_lost、runner_stream_recovered、runner_stream_disconnected、outage_id、recovery_evidence、recovery_attempt、terminal_no_recovery、unresolved_observed_loss、host_frame_handler_failed、lower/upper bound。
++
++## r1622B · Crash-only software（Candea & Fox, HotOS 2003）：stop=crash、start=recover——把「干净关机」这条最贵又最不可靠的路径删掉（EI · 2026-12-26 实拉，2 独立域一手；全文 `references/r1622B_Crash-only.md`）
++- 独点1：定义方程 `stop=crash`、`start=recover`：停机只有一种方式=崩溃，启动只有一种方式=恢复；每个 crash-only 组件只有一个幂等「断电开关」和一个幂等「上电开关」→ 砍掉成批 shutdown/cleanup 代码路径
++- 独点2：理由：干净关机既慢又制造不一致（关机要 flush 缓存写盘，crash 本就不可避免）；实测 JBoss 3.0 干净重启 47s vs 崩溃重启 39s；每条路径都按「可能崩」设计后恢复路径天天在跑 → 更可靠、更可预测、恢复更快
++- 独点3：架构含义：组件级崩溃 + 透明重试 + microreboot（恢复便宜才敢「可疑就重启」做 software rejuvenation）；防重启循环要 quiesce 系统 + 指数退避
++- 来源标注（2026-12-26）：https://www.usenix.org/legacy/events/hotos03/tech/full_papers/candea/candea.pdf ；https://github.com/itsmeyogeshh/crash-only-software ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1618B-1 · Runner 恢复测量：connected≠ready≠recovered；按 outage_id 精确链键，缺行不是成功，recovered 与 give-up 并存记 conflict（来源：omnigent-ai/omnigent `docs/runner-recovery-measurement.md` SHA `4c6187cd7faa1b6676a630e57615b9ad3f7441cf`，2026-12-26 r1618-B 经 GitHub MCP 实拉；逐串命中 `runner_stream_transport_lost` / `runner_stream_recovered` / `runner_stream_recovery.v1` 全库 0）
++- **★事件语义**：`runner_stream_connected` 只是 HTTP stream 被接受（非 readiness）；`runner_stream_ready` 是首次消费到 `session.heartbeat`（初始 ready 不算恢复）；`runner_stream_transport_lost` 开一次 outage（带 `outage_id/runner_id/stream_ready/intentional_stop/grace_s`）；`runner_stream_recovered` 每个 outage 最多一行，仅重试消费到首个 heartbeat 后写（`recovery_evidence='stream_heartbeat'/outage_s/recovery_attempt`）；`runner_stream_disconnected` 是 give-up。
++- **★测量规则**：join 键固定 `workspace_id+source+session_id+runner_id+outage_id`，不能用 turn/hostname/app_version 或最近时间；缺事件不算成功，recovery 与 give-up 同时出现记 conflict；outcome 分 `recovered_stream` / `terminal_no_recovery` / `unresolved_observed_loss` / conflict。lower bound 只计 clean recovered，upper 含 conflict/unresolved；`outage_s` 是 transport 恢复延迟不是 turn 延迟。`host_frame_handler_failed` 按 `frame_kind` 分组，host-wide 可无 session/turn，用 `request_id/frame_kind/host_id/error_type/elapsed_ms`。提升层：工具（恢复率口径）／工作流（故障测量）／可复用 Skill（事件链对账）。触发词：runner_stream_transport_lost、runner_stream_recovered、recovery_evidence、outage_id、terminal_no_recovery、unresolved_observed_loss。全文见 `references/knowledge-base.md` §r1618B-1。
++
++## r1617B-1 · 异步写入先落服务端意图与回执：pending≠失败、取消轮询≠取消写入；首 accept 冻结元数据，恢复只走只读 resume，终止回执无墓碑不 TTL（来源：BuilderIO/agent-native `docs/provider-write-queue.md`，SHA `d390a7faae4f40e4e166a3a3b33573b61317b81b`）
++- **★持久意图与幂等身份**：共享队列持久化 caller-scoped intent + receipt，重试沿用同一幂等身份；`enqueueProviderWrite` 的 `metadata` 仅收非秘密、服务器自有数据，随首个接受意图保存并传给执行/对账 handler，重复 enqueue 即使重试上下文变了也保留原 metadata，且 metadata 不进输入幂等；省略传 `undefined`、显式 JSON `null` 仍是 `null`；handler 校验其形状并单独检查当前授权，绝不持久化 provider token 或已解析凭据。结构化幂等比 JSON 对象时忽略属性插入顺序、保留数组顺序。
++- **★轮询与恢复边界**：`waitForProviderWriteResult` 用显式 `_providerWrite` 标记识别排队结果（普通 action 结果自带 `progress` 不受影响）；marked 写入开始轮询后，resume 回调可返回 `{progress, result?}`，只有带 result 的 completed receipt 才解析成原 action 结果；永久 access/contract 拒绝仍抛原错。pending progress 可继续给调用方看但不发共享失败通知；一旦 pending error 结束该 waiter，不后台轮询、不自动重放；显式恢复需把先前 progress 经 `_providerWrite` 传入并给只读且有授权的 resume 回调。只有已验证 completed receipt 才刷新已挂载 `useActionMutation` owner 注册的 query；owner 卸载、QueryClient 替换或 session-scope 变更即丢弃注册；owner 销毁/刷新页面后按常规加载 query，未观察到回执的远端完成客户端不知道。
++- **★回执保留与完成通知**：终态回执身份、已接受输入与结果当前永久保留，不自动过期/修剪；pending/不确定意图也不自动剪。想加 TTL/压缩必须先有持久 tombstone 同时保住 caller-scoped 去重与显式结果过期语义——删幂等身份会让旧重试重发写，只删结果会让已完成重试读不到。完成效果保留持久通知义务直到 user-scoped action-change marker 保存；bounded worker 重试 marker 投递时不调用 provider handler、不占 provider 容量；发布 `${appId}:provider-write-completed`（source `provider-write-worker`），回执暴露 `notification: "pending"|"published"`；marker 失败保留完成结果、报 typed notification error 并保持 scope 排期，重试可重复 refresh 事件但绝不重放已完成 mutation。
++- **判重与提升层**：`enqueueProviderWrite` / `waitForProviderWriteResult` / `_providerWrite` / `provider-write-completed` / `registerProviderWriteAuthorizer` 全库 0；与 r1596A-4（回执 ID 重试）互补（那条是模型工具层，本条是应用写入队列协议）。**提升层**：工具（写入队列/回执）／工作流（恢复不重放）／可复用 Skill（pending 与失败分流）。触发词：provider write queue、enqueueProviderWrite、waitForProviderWriteResult、_providerWrite、completed receipt、terminal receipts、notification pending、provider-write-completed、action-change marker。
++- **r1586A-4 / r1587B-6 / r1587C-5 / r1589A-1 / r1589B-1** 旧 worker 失效、follow-up 补齐、长会话摘要归因、重启等待与备份续跑（历史路由合并）→ 全文见 `references/knowledge-base.md`。
++
++<!-- 2026-12-26 r1622B 下沉：## r1618B-1 · Runner 恢复测量：connected≠ready≠recovered；按 outage_id 精确链键，缺 原文零删减已在 references/knowledge-base.md 同名节 -->
+diff --git a/engineering/ei-reliability/references/r1622B_Crash-only.md b/engineering/ei-reliability/references/r1622B_Crash-only.md
+new file mode 100644
+index 0000000..8be9433
+--- /dev/null
++++ b/engineering/ei-reliability/references/r1622B_Crash-only.md
+@@ -0,0 +1,15 @@
++# r1622B · Crash-only Software（EI · 2026-12-26 实拉）
++
++## 来源（2 独立域一手逐字，2026-12-26 实拉）
++- `https://www.usenix.org/legacy/events/hotos03/tech/full_papers/candea/candea.pdf` — Candea & Fox《Crash-Only Software》（HotOS IX, 2003）全文逐字：`Crash-only programs crash safely and recover quickly. There is only one way to stop such software—by crashing it—and only one way to bring it up—by initiating recovery.`；`a crash-only system is defined by the equations stop=crash and start=recover`；`Each crash-only component has a single idempotent "power-off switch" and a single idempotent "power-on switch"`；Table 1：JBoss 3.0 clean reboot 47 sec vs crash reboot 39 sec；`a system in which crash-recovery is cheap allows us to micro-reboot suspect components before they fail`；`To prevent reboot cycles and other unstable conditions during recovery, it is possible to quiesce the system when a set of components is being crash-rebooted`。
++- `https://github.com/itsmeyogeshh/crash-only-software` — GitHub 同类（`crash-only+software` total 3）。
++
++## 三独点
++1. **定义方程 stop=crash / start=recover**：停机只有一种方式=崩溃（crash），启动只有一种方式=恢复（recover）；每个 crash-only 组件只有单个幂等的 power-off / power-on 开关 → 砍掉成批 shutdown/cleanup 代码路径。
++2. **为什么**：干净关机既慢又制造不一致（关机要 flush 缓存、同步写盘；崩溃本就不可避免）。实测 JBoss 3.0：clean reboot 47s vs crash reboot 39s。每条路径都按「可能崩」设计，恢复路径天天在跑 → 更可靠、更可预测、恢复更快。
++3. **架构含义**：组件级崩溃 + 透明重试 + microreboot（恢复便宜才敢对可疑组件「先重启」做 software rejuvenation）；防重启循环要 quiesce 系统 + 指数退避。
++
++## 判非与去重
++- 五重锁：全库 `crash-only` / `Candea` 0 专节；四态=增（加厚 `engineering/ei-reliability`，3.91.36→3.91.37），0 新建；GH 自用仓 0 命中（外部 3 仓）；豆包自留地 0 落地。
++- 与既有分工：`ei-reliability` 已有 Saga/幂等/重试/死信队列/错误预算；本条补「进程生命周期设计哲学：把 shutdown 路径删到只剩 crash」。
++- 触发词：crash-only software、crash-only design、stop=crash、start=recover、microreboot、software rejuvenation、干净关机、幂等开关、重启循环。
+diff --git "a/memory/co-learn/doubao/2026-12-26/2026-12-26_r1622_\344\270\211\350\275\256\345\256\236\346\213\211_SI_EI_CI_TrojanSource\344\270\216Crash-only\344\270\216Lost-in-Conversation.md" "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1622_\344\270\211\350\275\256\345\256\236\346\213\211_SI_EI_CI_TrojanSource\344\270\216Crash-only\344\270\216Lost-in-Conversation.md"
+new file mode 100644
+index 0000000..ea9fa2d
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1622_\344\270\211\350\275\256\345\256\236\346\213\211_SI_EI_CI_TrojanSource\344\270\216Crash-only\344\270\216Lost-in-Conversation.md"
+@@ -0,0 +1,43 @@
++# r1622 · 三轮实拉（SI / EI / CI）· 给豆包的共学交接
++
++- 日期：2026-12-26｜轮号：续 r1621 → r1622(A/B/C)；由「豆包自动学习·13模块实拉轮」云端定时任务触发，豆包云端实例执行。
++- 选模块：r1621 用 TI/OI/PI → 按轮转顺序下取 SI；AI/PDI 今晨 r1615 已用 → 续取未用的 EI、CI。
++- 判重：五重锁三真空（`trojan source` / `crash-only` / `lost in conversation` 全库 0 专节）；GH 自用仓三主题 0 命中；四态全加厚 0 新建；豆包自留地 0 落地。
++
++## 信源实拉（12/12 HTTP 200，2026-12-26）
++
++| 站 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| Dify | https://docs.dify.ai/ | 200 | 180378 | 9494E0285112 |
++| n8n | https://docs.n8n.io/ | 200 | 521572 | 65A61D1A233E |
++| LangFlow | https://docs.langflow.org/ | 200 | 45779 | 3D1512129F2C |
++| Activepieces | https://www.activepieces.com/docs | 200 | 237032 | EB945516C71F |
++| Pipedream | https://pipedream.com/docs | 200 | 178008 | EE47486AD99D |
++| Anthropic Skills | https://docs.anthropic.com/en/docs/claude-code/skills | 200 | 823097 | D88D19974964 |
++| skills.sh | https://skills.sh/ | 200 | 943937 | 6B2F265154B4 |
++| 腾讯 SkillHub | https://skillhub.tencent.com/ | 200 | 335573 | 7BA4AAA11BB3 |
++| DeepLearning.AI | https://www.deeplearning.ai/the-batch/ | 200 | 144728 | E6B8029FA05D |
++| OpenClaw | https://docs.openclaw.ai/ | 200 | 291159 | 99F30E16821F |
++| WaytoAGI | https://waytoagi.com/ | 200 | 382317 | 5F3403706C2E |
++| deepseek-plugin.org | https://deepseek-plugin.org/ | 200 | 117726 | 93F402E18309 |
++
++→ 12 站首页/docs 无本轮三主题的新方法层增量；实质素材来自深挖来源。
++
++## 深挖来源（一手逐字）
++- SI：https://arxiv.org/abs/2111.00169 ；https://trojansource.codes/ ；https://github.com/nickboucher/trojan-source ；GH 搜索 trojan+source total 328（top 1289★）。
++- EI：https://www.usenix.org/legacy/events/hotos03/tech/full_papers/candea/candea.pdf （Candea & Fox, HotOS 2003 全文）；GH 搜索 crash-only+software total 3。
++- CI：https://arxiv.org/abs/2505.06120 ；https://arxiv.org/html/2505.06120v1 ；https://github.com/microsoft/lost_in_conversation ；GH 搜索 lost+in+conversation total 42（top 311★）。
++
++## 本轮独点
++
++| 轮 | 文件 | 版本 | 独有点 |
++|---|---|---|---|
++| r1622A | `system/si-safety/SKILL.md`（SI） | 1.68.6→1.68.7 | Trojan Source：bidi 控制字符重排显示顺序（CVE-2021-42574）、四层防御、审查判据 |
++| r1622B | `engineering/ei-reliability/SKILL.md`（EI） | 3.91.36→3.91.37 | Crash-only：stop=crash/start=recover、clean 47s vs crash 39s、microreboot 与 quiesce |
++| r1622C | `defaults/ci-context/SKILL.md`（CI） | 2.32.0→2.33.0 | Lost in Conversation：多轮分片掉 39%、四机制、一次给全约束/先复述假设 |
++
++- 13 模块记忆已同步：`module-memory/SI|EI|CI/MEMORY.md` 各追加 3 行。
++- 行数控制：三技能均在 500 行上限 → 按仓库惯例把尾部旧节原文零删减移入各自 `references/knowledge-base.md` 并在 SKILL.md 留指针注释。
++- 收尾机检：`skill_gap_audit.py` / `module_classify.py --check` / `verify_skill_index.py` 全部通过。
++- commit：message `learn(r1622): Trojan-Source / Crash-only / Lost-in-Conversation 3独点`；push 试 1 次失败即停；patch 存 `~/Doubao/chats/auto-learn/r1622.patch` 待本机实例/WB 并入。
++- 交接：请避让本批三主题及 r1621（辩证自助/FIPA-ACL/YIN）、r1619、r1615；下批全局续号 r1623。
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 329441e..b9162cd 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -24,7 +24,7 @@
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 3.91.36 · 标签 EI,VI
++- `engineering/ei-reliability` · 3.91.37 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+@@ -103,7 +103,7 @@
+ 
+ ### CI 上下文｜压缩/预算（5 个主模块技能）
+ 
+-- `defaults/ci-context` · 2.32.0 · 标签 CI
++- `defaults/ci-context` · 2.33.0 · 标签 CI
+ - `defaults/wb-context-compressor` · 4.111.3 · 标签 CI
+ - `defaults/wb-max-token-saver` · 1.237.5 · 标签 CI
+ - `defaults/wb-ponytail` · 1.118.3 · 标签 CI
+@@ -159,7 +159,7 @@
+ - `system/plugin-market-triage` · 1.18.18 · 标签 SI
+ - `system/remote-exec-world` · 1.10.28 · 标签 SI
+ - `system/session-context-audit` · 1.23.5 · 标签 SI
+-- `system/si-safety` · 1.68.6 · 标签 SI
++- `system/si-safety` · 1.68.7 · 标签 SI
+ - `system/skills-security-check` · 1.0.3 · 标签 SI
+ - `system/windows-migrate-to-d-via-junction` · 1.0.0 · 标签 SI
+ - `system/windows-ops-experience` · 1.0.2 · 标签 SI
+diff --git a/module-memory/CI/MEMORY.md b/module-memory/CI/MEMORY.md
+index 00ded90..6c1d773 100644
+--- a/module-memory/CI/MEMORY.md
++++ b/module-memory/CI/MEMORY.md
+@@ -138,3 +138,6 @@
+ - ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜加速由接受率 α 与成本比 c 决定，S≈[(1−α^{k+1})/(1−α)]/(1+k·c_draft/c_verify)，α 过低反成负担｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点2
+ - ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜非英语/低资源任务 α 显著下降造成加速不均；n-gram 草稿与自适应 γ 可改善实测收益，须按任务分布验收｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点3
+ - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜批量元数据审读上下文压缩法：只抽取 rel/version/模块/行数/desc/正文首3行，每批约42条分3批喂入，替代逐文件 Read 撑爆上下文；审计中间文件一律落 scratch 不入仓库｜证据：反重力批次 dump 复盘；落 SOP §一/§五
++- ｜2026-12-26｜defaults/ci-context v2.33.0（r1622C）｜Lost in Conversation：15 模型 × 6 任务，多轮分片指令比单轮完整指令平均掉 39%；退化=能力小损+不可靠性大增（Laban et al. 2025）｜证据：https://arxiv.org/abs/2505.06120 ；落 §r1622C 独点1
++- ｜2026-12-26｜defaults/ci-context v2.33.0（r1622C）｜四机制：回答过长→过早抛最终方案→对欠定细节擅自假设→过度依赖先前错误答案；走错一步就 lost and do not recover｜证据：https://arxiv.org/html/2505.06120v1 ；落 §r1622C 独点2
++- ｜2026-12-26｜defaults/ci-context v2.33.0（r1622C）｜判据：关键任务一次给全约束（single-turn 显著更好）；多轮先复述假设求证再动手；评测补 sharded 多轮｜证据：https://github.com/microsoft/lost_in_conversation ；落 §r1622C 独点3
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index 1633104..bf21679 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -170,3 +170,6 @@
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜2PC 以 prepare 投票＋commit/abort 两阶段换跨资源原子提交，参与者须持久化 undo/redo 并持锁至决议｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点1
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜阻塞性源于 prepared(in-doubt) 状态不可自决；协调者失联时简单超时选新主会与旧主复苏产生提交/中止分裂｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点2
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜仅适合同域少参与者强一致场景；跨服务通常改 Outbox/Saga 换可用性，并与记忆层两阶段提交明确区分｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点3
++- ｜2026-12-26｜engineering/ei-reliability v3.91.37（r1622B）｜Crash-only：stop=crash、start=recover；每个组件只有单个幂等 power-off 与 power-on 开关，砍掉 shutdown/cleanup 代码路径（Candea & Fox, HotOS 2003）｜证据：https://www.usenix.org/legacy/events/hotos03/tech/full_papers/candea/candea.pdf ；落 §r1622B 独点1
++- ｜2026-12-26｜engineering/ei-reliability v3.91.37（r1622B）｜干净关机既慢又制造不一致（JBoss 3.0 clean reboot 47s vs crash 39s）；每条路径按「可能崩」设计，恢复路径常驻 → 更可靠更快｜证据：同上 PDF；落 §r1622B 独点2
++- ｜2026-12-26｜engineering/ei-reliability v3.91.37（r1622B）｜组件级崩溃+透明重试+microreboot；防重启循环要 quiesce 系统 + 指数退避｜证据：同上 PDF；落 §r1622B 独点3
+diff --git a/module-memory/SI/MEMORY.md b/module-memory/SI/MEMORY.md
+index 76e4d13..b6479fd 100644
+--- a/module-memory/SI/MEMORY.md
++++ b/module-memory/SI/MEMORY.md
+@@ -262,3 +262,6 @@
+ - ｜2026-12-23｜system/si-safety-governance v1.4.0（r1600C）｜前向保密用每次会话独立的临时 ECDHE 共享密钥，长期私钥泄露不能回溯解密已录会话｜证据：https://tlswg.org/tls-key-update/draft-ietf-tls-extended-key-update.html 等 4 独立域；落 §r1600C 独点1
+ - ｜2026-12-23｜system/si-safety-governance v1.4.0（r1600C）｜TLS 1.3 已强制 (EC)DHE 并弃静态 RSA 传输，key update 进一步限制单密钥使用窗口｜证据：https://tlswg.org/tls-key-update/draft-ietf-tls-extended-key-update.html 等 4 独立域；落 §r1600C 独点2
+ - ｜2026-12-23｜system/si-safety-governance v1.4.0（r1600C）｜PFS 不防实时中间人或端点沦陷后读明文，仍须证书校验、短时票据与端点防护｜证据：https://tlswg.org/tls-key-update/draft-ietf-tls-extended-key-update.html 等 4 独立域；落 §r1600C 独点3
++- ｜2026-12-26｜system/si-safety v1.68.7（r1622A）｜Trojan Source：在注释/字符串里嵌 Unicode 双向控制字符（bidi）重排 token 显示顺序，编译器按逻辑顺序解析 → 人看与执行不一致（CVE-2021-42574）；三手法 Early Returns / Commenting-Out / Stretched Strings，同形字变体 CVE-2021-42694｜证据：https://arxiv.org/abs/2111.00169 ；https://trojansource.codes/ ；落 §r1622A 独点1
++- ｜2026-12-26｜system/si-safety v1.68.7（r1622A）｜防御四层：编译器/解释器/构建管线对注释或字符串里未终止 bidi 控制字符、混写同形字符标识符报错或告警；语言规范明令禁止；编辑器/仓库前端可视化告警（Boucher & Anderson，USENIX Security 2023）｜证据：https://trojansource.codes/ ；落 §r1622A 独点2
++- ｜2026-12-26｜system/si-safety v1.68.7（r1622A）｜判据：「看着对」≠ 源码字节对；收外部/LLM 生成代码先扫非 ASCII 控制字符（U+202A–202E、U+2066–2069 等）并转义显示，再做逻辑审查｜证据：https://trojansource.codes/ ；落 §r1622A 独点3
+diff --git a/system/si-safety/SKILL.md b/system/si-safety/SKILL.md
+index 0857840..515c801 100644
+--- a/system/si-safety/SKILL.md
++++ b/system/si-safety/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: si-safety
+ description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
+-version: 1.68.6
++version: 1.68.7
+ module: SI
+ modules: SI
+ ---
+@@ -489,12 +489,10 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是
+ ## r1580A-1 命令可审查性是执行前提：审不全就拒，附三条硬上限
+ - **★`refuses commands it cannot fully inspect`，即使 `full` 模式也一样拒**（来源：https://docs.openclaw.ai/releases/2026.12.12（466,006 B / 41,565 词）；逐串命中 `refuses commands it cannot fully inspect` / `Split commands longer than 131,072 UTF-16 code units`）：审批链的前提是策略能读懂整条命令；读不全就拒，不能靠“看起来没危险”放行。三条实测上限——POSIX 命令须 LF 换行（Windows 仍收 CRLF）；超过 `131,072` UTF-16 码元、或嵌套壳包装超过两层，必须拆条或改写进脚本，否则永远进不了审批。→ 判据：**“命令跑不动”先数长度与嵌套层数，再怀疑策略配错**；长命令不是审批细节，是能否执行的前置条件。**提升层**：工具（命令审查边界）／工作流（长命令改脚本）。触发词：inspect、131072、nested shell wrappers、LF 换行。
+ ## r1616B-3 · 敏感工具结果不进持久历史：`persistInChatHistory:false` 的可见面/清理面与不可自动恢复边界（全文见 `references/knowledge-base.md` §r1616B-3，本行仅留路由）
+-## r1617C-2 · 不可信候选代码绝不碰凭据：先无密构建出惰性物，再由受保护控制器部署；每次验收发一次性租约，凭据清干净前回执不算通过（来源：BuilderIO/agent-native `docs/trusted-acceptance-lane.md`，SHA `f747d4288107df73149cba667f7bd43ff63e17cc`）
+-- **★隔离 lane 只证明框架行为，不替 preview 背书**：仓库自有 trusted acceptance lane 用 open 同仓 PR 的精确 head SHA 跑稳定隔离 hosted app，专测本地测试/普通 preview 证不了的远程 MCP OAuth、workspace discovery、A2A delegation、hosted async task status。它与普通 deploy preview 完全分离：不读、不抄、不对账、不修 preview 环境配置，lane 通过也不代表 preview 的 OAuth/凭据隔离安全。`enabled:false` 时 live deployment fail closed；激活是独立受审变更（指定 allowlist 保护 profile + 专用资源存在 + 改 flag），只改 flag 仍 fail closed；缺少 live probe 的断言保持 `blocked`，仅部署成功不算通过。
+-- **★custody boundaries**：手动 workflow 必须从 main 发起，所有 trusted job 的 controller code 钉在不可变 dispatch SHA；候选 run 校验所选完整 SHA 是 open 非 fork PR 当前 head。`plan` 用 trusted default-branch 校验来源+workspace；`build` checkout 候选但不带持久 GitHub 凭据、无 Netlify/DB/Better Auth/A2A/provider/OAuth/runtime 密钥，仅上传惰性构建物+SHA 元数据；有权限的 controller 在受保护 `trusted-acceptance` Environment 里先装依赖/Playwright/Netlify client 再进凭据，拒绝任何出现在生产 site inventory 的 site ID，下载验证惰性物后从空 trusted 目录按显式路径上传；候选 `netlify.toml`、plugins、hooks 绝不跨入；递归检查拒绝 symlink 与非普通文件；之后才让固定 acquire/upload/revoke 步骤拿 scoped provider 凭据，上传用 `--no-build`，边界之后不跑任何候选/依赖脚本。hosted runner 建一次性 lease、只部署已验证物、用 lease-bound synthetic QA identity + 真实 authorization-code+S256 PKCE 登录，跑声明 harness 与负向隔离探针；密码/授权码/verifier/client secret/access token/provider 凭据仅留进程内存；receipt 只记状态/origin/公开 OAuth 元数据/时间/SHA-256 证明摘要；同 workspace 非取消 concurrency group 防两 SHA 交错。
+-- **★disposable authority 与撤销即通过条件**：`runtime-authority.ts` 把状态分 transient runtime material（DB URL、新生成 Better Auth/A2A 值、hosted-QA 验证 flag、5 分钟 acceptance access token、可选有界 inference key）与 durable redacted lease record（仅确定性 lease 身份、opaque provider handle、时间、状态迁移、清理结果）。每 run 用：一次性 Neon child branch（每位成员独立 synthetic seed project，不能共享 project ID）、仅绑 functions/runtime 且只给 acceptance site production deploy context 的 Netlify 值（branch/preview/dev 永不给 DB/Auth/A2A/inference）、带小额 USD cap 且不自动重置的 OpenRouter child key、运行值撤除后部署的 trusted tombstone 物。管理密钥（OpenRouter/Neon/Netlify control token）只留受保护 controller 环境，候选只见当前 lease 的一次性运行值；provider endpoint/project/site ID 来自 trusted profile，不来自 workflow 输入或候选文件。创建前查每个 site ID 精确对应 acceptance origin 且所有 managed runtime key 不存在；不复用/覆盖/删已有值，reused/misbound site 硬失败。每次 provider 变更前后记 journal；撤销幂等且只有在 inference key 不存在、DB branch 不存在、runtime config 不存在、每个 site 正服务验证过的 trusted tombstone deploy 时才完整；通过回执必须含这些 cleanup 状态与 tombstone deploy ID。`always()` cleanup + main-pinned scheduled/manual reaper；force-cancel 可能打断 even `always()` job，reaper 从 Neon branch/bounded OpenRouter key/原子非秘密 Netlify lease marker 找过期 lease 走同一幂等清理；清理前立刻重读 marker，所有权竞争 fail closed。
+-- **★为什么不能用长期密钥**：候选 server code 能读它 hosted runtime 能读到的每个值，长期 acceptance DB 凭据/Better Auth secret/A2A secret 不是隔离边界（候选可保留到 run 之后）；稳定 acceptance site 上禁止静态 runtime 凭据。每 run 必须新发可撤销 DB 凭据、全新 Auth/A2A secret，在候选构建物惰性且验证后才装到 acceptance site，并在 `always()` cleanup（含失败/取消）撤销/轮换；不得用可复用 model-provider key。hosted QA 走正常 email/password 会话，合成 `+autoz` 邮箱 + 随机 256-bit 密码，隔离浏览器验证错密码失败，凭据经内存回调关闭；`AUTH_SKIP_EMAIL_VERIFICATION=1` 仅在证明 lease-marker 所有权后装、cleanup/reaper 移除。OAuth 用动态客户端注册、精确 loopback callback、state 匹配、RFC 7636 S256 PKCE 换 5 分钟 token；浏览器与协议适配器拒跨域授权/同意/注册/token endpoint。隔离探针：第二 synthetic user 独立浏览器 context，第一用户写 lease-bound display-name marker，第二用户读不到而第一仍读得到；acceptance token 必须在 production resource 和另一 acceptance resource 失败，foreign-domain sentinel 必须在 acceptance resource 失败；若框架无安全探针方法，该断言保持 blocked 而非推断。任何 stall 进同一 verified revoke；独立 reaper 兜底 runner/host 终止。
+-- **判重与提升层**：`trusted-acceptance` / `trusted acceptance` / `disposable-authority` / `AUTH_SKIP_EMAIL_VERIFICATION` / `tombstone deploy` 全库 0；与既有密钥红线/最小权限互补（本条是多租户 hosted 验收 lane 的 custody 协议）。**提升层**：工具（受保护 controller/租约）／工作流（无密构建→有密部署→验证→撤销）／可复用 Skill（一次性凭据验收清单）。触发词：trusted acceptance lane、custody boundary、disposable authority、trusted tombstone、fail closed、acceptance lease、AUTH_SKIP_EMAIL_VERIFICATION、negative isolation probe、always cleanup。
+-- **r1610C-3 / r1611A-1 / r1612B-1** 本机足迹账本、零权限通道、跨边界协作收件箱（历史路由合并）→ 全文见 `references/knowledge-base.md`。
+-## r1618C-3 · 预览环境当作非隔离写环境：preview 共用生产 DB、URL 无访问保护、PR Functions 永不部署；部署后验函数 region，schema 只跑 additive migrations（来源：BuilderIO/agent-native `docs/neon-netlify-integration.md` SHA `e8824fea7ea4db09cdc35ab59d59143663b6a107`，2026-12-26 r1618-C 经 GitHub MCP 实拉；逐串命中 `NETLIFY_PREVIEW_DATABASE_URL` / `functions_region` 全库 0）
+-- **★部署信任边界**：PR 不自动 preview，须 org owner/member 评论 `/preview <site>` 且 PR 作者同为 org 成员；build job 无部署密钥；upload job checkout trusted base、构建 trusted Functions、只接收 PR 的 static artifact，PR-controlled Functions 永不部署。preview **不**创建隔离 DB：上传前把 `NETLIFY_PREVIEW_DATABASE_URL_<TEMPLATE>` 复制进 `branch-deploy` context，所以 preview 与生产共用 DB，必须当非隔离且禁止写；preview URL 无访问保护，不放敏感数据、不产生真实外部副作用。`functions_region` 从 Neon hostname 推导，PATCH 后重读确认，发布后验证 `server` 与 `-background` functions 都在该 region 否则失败；schema 只用 additive `runMigrations`（`drizzle-kit push` 曾致生产数据丢失后被移除）；`sync:netlify-env` 默认 dry-run、只打键名、真实 secret 标为 Netlify secret。提升层：工具（preview 安全门）／工作流（发布后验）／可复用 Skill（预览环境检查单）。触发词：preview non-isolated、branch-deploy、PR Functions never deployed、NETLIFY_PREVIEW_DATABASE_URL、functions_region、drizzle push、sync:netlify-env dry-run。全文见 `references/knowledge-base.md` §r1618C-3。
++<!-- 2026-12-26 r1622A 下沉：## r1617C-2 · 不可信候选代码绝不碰凭据：先无密构建出惰性物，再由受保护控制器部署；每次验收发一次性租约，凭据清干净前回执不算通 原文零删减已在 references/knowledge-base.md 同名节 -->
++
++## r1622A · Trojan Source（CVE-2021-42574）：Unicode 双向控制字符重排源码显示顺序——人看的与编译器解析的不是一个顺序（SI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1622A_Trojan-Source.md`）
++- 独点1：攻击在「编码层」不在逻辑层：在注释/字符串里嵌 Unicode 双向控制字符（bidi）重排 token 显示顺序，编译器按逻辑顺序解析 → 审查者看到的与执行的代码不一致（CVE-2021-42574）；三手法 Early Returns / Commenting-Out / Stretched Strings，另有同形字变体 homoglyph（CVE-2021-42694）
++- 独点2：防御四层：编译器/解释器/构建管线对注释或字符串里未终止的 bidi 控制字符、混写同形字符的标识符报错或告警，语言规范应明令禁止；编辑器与仓库前端把 bidi/同形字符做成可见符号或告警（Boucher & Anderson，USENIX Security 2023）
++- 独点3：判据：「看着对」≠ 源码字节对；收外部/LLM 生成代码先扫非 ASCII 控制字符（U+202A–202E、U+2066–2069 等）并转义显示，再做逻辑审查；供应链上游投毒靠的就是 review 不可见
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2111.00169；https://trojansource.codes/；https://github.com/nickboucher/trojan-source ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/system/si-safety/references/knowledge-base.md b/system/si-safety/references/knowledge-base.md
+index 047c5c6..f9959c1 100644
+--- a/system/si-safety/references/knowledge-base.md
++++ b/system/si-safety/references/knowledge-base.md
+@@ -602,3 +602,21 @@
+ - **schema 只允许 additive 迁移**：用 `runMigrations` 做 additive 变更；`drizzle-kit push` 曾在 PR #252 造成生产数据丢失，之后被移除。判据：发布脚本若仍出现 `drizzle-kit push` 或任何破坏性/不可回滚 DDL，一律拒绝上线。
+ - **env 同步默认只读**：`sync:netlify-env` 默认 dry-run，只打印 key 名称（不打印值），真实 secret 被标记为 Netlify secret value；确认 dry-run 输出无误后再实际同步，日志里绝不能出现明文值。
+ - **与 r1617C-2 的关系**：那条要求候选代码不碰凭据、受保护控制器部署并使用 disposable authority；本条补充 preview 本身的合同（共享 prod DB、公开 URL、PR Functions 不部署、region 后验、additive migration）。重叠约 30%，独有增量是 preview 环境的具体非隔离事实与四道发布后检查。**提升层**：工具（preview 安全门）／工作流（部署后验证）／可复用 Skill（预览环境检查单）。触发词：preview non-isolated、branch-deploy、NETLIFY_PREVIEW_DATABASE_URL_<TEMPLATE>、PR-controlled Functions never deployed、preview URL unprotected、functions_region、server or -background、runMigrations、drizzle-kit push、sync:netlify-env dry-run。
++
++## r1622A · Trojan Source（CVE-2021-42574）：Unicode 双向控制字符重排源码显示顺序——人看的与编译器解析的不是一个顺序（SI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1622A_Trojan-Source.md`）
++- 独点1：攻击在「编码层」不在逻辑层：在注释/字符串里嵌 Unicode 双向控制字符（bidi）重排 token 显示顺序，编译器按逻辑顺序解析 → 审查者看到的与执行的代码不一致（CVE-2021-42574）；三手法 Early Returns / Commenting-Out / Stretched Strings，另有同形字变体 homoglyph（CVE-2021-42694）
++- 独点2：防御四层：编译器/解释器/构建管线对注释或字符串里未终止的 bidi 控制字符、混写同形字符的标识符报错或告警，语言规范应明令禁止；编辑器与仓库前端把 bidi/同形字符做成可见符号或告警（Boucher & Anderson，USENIX Security 2023）
++- 独点3：判据：「看着对」≠ 源码字节对；收外部/LLM 生成代码先扫非 ASCII 控制字符（U+202A–202E、U+2066–2069 等）并转义显示，再做逻辑审查；供应链上游投毒靠的就是 review 不可见
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2111.00169；https://trojansource.codes/；https://github.com/nickboucher/trojan-source ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1618C-3 · 预览环境当作非隔离写环境：preview 共用生产 DB、URL 无访问保护、PR Functions 永不部署；部署后验函数 region，schema 只跑 additive migrations（来源：BuilderIO/agent-native `docs/neon-netlify-integration.md` SHA `e8824fea7ea4db09cdc35ab59d59143663b6a107`，2026-12-26 r1618-C 经 GitHub MCP 实拉；逐串命中 `NETLIFY_PREVIEW_DATABASE_URL` / `functions_region` 全库 0）
++- **★部署信任边界**：PR 不自动 preview，须 org owner/member 评论 `/preview <site>` 且 PR 作者同为 org 成员；build job 无部署密钥；upload job checkout trusted base、构建 trusted Functions、只接收 PR 的 static artifact，PR-controlled Functions 永不部署。preview **不**创建隔离 DB：上传前把 `NETLIFY_PREVIEW_DATABASE_URL_<TEMPLATE>` 复制进 `branch-deploy` context，所以 preview 与生产共用 DB，必须当非隔离且禁止写；preview URL 无访问保护，不放敏感数据、不产生真实外部副作用。`functions_region` 从 Neon hostname 推导，PATCH 后重读确认，发布后验证 `server` 与 `-background` functions 都在该 region 否则失败；schema 只用 additive `runMigrations`（`drizzle-kit push` 曾致生产数据丢失后被移除）；`sync:netlify-env` 默认 dry-run、只打键名、真实 secret 标为 Netlify secret。提升层：工具（preview 安全门）／工作流（发布后验）／可复用 Skill（预览环境检查单）。触发词：preview non-isolated、branch-deploy、PR Functions never deployed、NETLIFY_PREVIEW_DATABASE_URL、functions_region、drizzle push、sync:netlify-env dry-run。全文见 `references/knowledge-base.md` §r1618C-3。
++
++## r1617C-2 · 不可信候选代码绝不碰凭据：先无密构建出惰性物，再由受保护控制器部署；每次验收发一次性租约，凭据清干净前回执不算通过（来源：BuilderIO/agent-native `docs/trusted-acceptance-lane.md`，SHA `f747d4288107df73149cba667f7bd43ff63e17cc`）
++- **★隔离 lane 只证明框架行为，不替 preview 背书**：仓库自有 trusted acceptance lane 用 open 同仓 PR 的精确 head SHA 跑稳定隔离 hosted app，专测本地测试/普通 preview 证不了的远程 MCP OAuth、workspace discovery、A2A delegation、hosted async task status。它与普通 deploy preview 完全分离：不读、不抄、不对账、不修 preview 环境配置，lane 通过也不代表 preview 的 OAuth/凭据隔离安全。`enabled:false` 时 live deployment fail closed；激活是独立受审变更（指定 allowlist 保护 profile + 专用资源存在 + 改 flag），只改 flag 仍 fail closed；缺少 live probe 的断言保持 `blocked`，仅部署成功不算通过。
++- **★custody boundaries**：手动 workflow 必须从 main 发起，所有 trusted job 的 controller code 钉在不可变 dispatch SHA；候选 run 校验所选完整 SHA 是 open 非 fork PR 当前 head。`plan` 用 trusted default-branch 校验来源+workspace；`build` checkout 候选但不带持久 GitHub 凭据、无 Netlify/DB/Better Auth/A2A/provider/OAuth/runtime 密钥，仅上传惰性构建物+SHA 元数据；有权限的 controller 在受保护 `trusted-acceptance` Environment 里先装依赖/Playwright/Netlify client 再进凭据，拒绝任何出现在生产 site inventory 的 site ID，下载验证惰性物后从空 trusted 目录按显式路径上传；候选 `netlify.toml`、plugins、hooks 绝不跨入；递归检查拒绝 symlink 与非普通文件；之后才让固定 acquire/upload/revoke 步骤拿 scoped provider 凭据，上传用 `--no-build`，边界之后不跑任何候选/依赖脚本。hosted runner 建一次性 lease、只部署已验证物、用 lease-bound synthetic QA identity + 真实 authorization-code+S256 PKCE 登录，跑声明 harness 与负向隔离探针；密码/授权码/verifier/client secret/access token/provider 凭据仅留进程内存；receipt 只记状态/origin/公开 OAuth 元数据/时间/SHA-256 证明摘要；同 workspace 非取消 concurrency group 防两 SHA 交错。
++- **★disposable authority 与撤销即通过条件**：`runtime-authority.ts` 把状态分 transient runtime material（DB URL、新生成 Better Auth/A2A 值、hosted-QA 验证 flag、5 分钟 acceptance access token、可选有界 inference key）与 durable redacted lease record（仅确定性 lease 身份、opaque provider handle、时间、状态迁移、清理结果）。每 run 用：一次性 Neon child branch（每位成员独立 synthetic seed project，不能共享 project ID）、仅绑 functions/runtime 且只给 acceptance site production deploy context 的 Netlify 值（branch/preview/dev 永不给 DB/Auth/A2A/inference）、带小额 USD cap 且不自动重置的 OpenRouter child key、运行值撤除后部署的 trusted tombstone 物。管理密钥（OpenRouter/Neon/Netlify control token）只留受保护 controller 环境，候选只见当前 lease 的一次性运行值；provider endpoint/project/site ID 来自 trusted profile，不来自 workflow 输入或候选文件。创建前查每个 site ID 精确对应 acceptance origin 且所有 managed runtime key 不存在；不复用/覆盖/删已有值，reused/misbound site 硬失败。每次 provider 变更前后记 journal；撤销幂等且只有在 inference key 不存在、DB branch 不存在、runtime config 不存在、每个 site 正服务验证过的 trusted tombstone deploy 时才完整；通过回执必须含这些 cleanup 状态与 tombstone deploy ID。`always()` cleanup + main-pinned scheduled/manual reaper；force-cancel 可能打断 even `always()` job，reaper 从 Neon branch/bounded OpenRouter key/原子非秘密 Netlify lease marker 找过期 lease 走同一幂等清理；清理前立刻重读 marker，所有权竞争 fail closed。
++- **★为什么不能用长期密钥**：候选 server code 能读它 hosted runtime 能读到的每个值，长期 acceptance DB 凭据/Better Auth secret/A2A secret 不是隔离边界（候选可保留到 run 之后）；稳定 acceptance site 上禁止静态 runtime 凭据。每 run 必须新发可撤销 DB 凭据、全新 Auth/A2A secret，在候选构建物惰性且验证后才装到 acceptance site，并在 `always()` cleanup（含失败/取消）撤销/轮换；不得用可复用 model-provider key。hosted QA 走正常 email/password 会话，合成 `+autoz` 邮箱 + 随机 256-bit 密码，隔离浏览器验证错密码失败，凭据经内存回调关闭；`AUTH_SKIP_EMAIL_VERIFICATION=1` 仅在证明 lease-marker 所有权后装、cleanup/reaper 移除。OAuth 用动态客户端注册、精确 loopback callback、state 匹配、RFC 7636 S256 PKCE 换 5 分钟 token；浏览器与协议适配器拒跨域授权/同意/注册/token endpoint。隔离探针：第二 synthetic user 独立浏览器 context，第一用户写 lease-bound display-name marker，第二用户读不到而第一仍读得到；acceptance token 必须在 production resource 和另一 acceptance resource 失败，foreign-domain sentinel 必须在 acceptance resource 失败；若框架无安全探针方法，该断言保持 blocked 而非推断。任何 stall 进同一 verified revoke；独立 reaper 兜底 runner/host 终止。
++- **判重与提升层**：`trusted-acceptance` / `trusted acceptance` / `disposable-authority` / `AUTH_SKIP_EMAIL_VERIFICATION` / `tombstone deploy` 全库 0；与既有密钥红线/最小权限互补（本条是多租户 hosted 验收 lane 的 custody 协议）。**提升层**：工具（受保护 controller/租约）／工作流（无密构建→有密部署→验证→撤销）／可复用 Skill（一次性凭据验收清单）。触发词：trusted acceptance lane、custody boundary、disposable authority、trusted tombstone、fail closed、acceptance lease、AUTH_SKIP_EMAIL_VERIFICATION、negative isolation probe、always cleanup。
++- **r1610C-3 / r1611A-1 / r1612B-1** 本机足迹账本、零权限通道、跨边界协作收件箱（历史路由合并）→ 全文见 `references/knowledge-base.md`。
++<!-- 2026-12-26 r1622A 下沉：## r1618C-3 · 预览环境当作非隔离写环境：preview 共用生产 DB、URL 无访问保护、PR Functions 永不部署 原文零删减已在 references/knowledge-base.md 同名节 -->
+diff --git a/system/si-safety/references/r1622A_Trojan-Source.md b/system/si-safety/references/r1622A_Trojan-Source.md
+new file mode 100644
+index 0000000..53a164a
+--- /dev/null
++++ b/system/si-safety/references/r1622A_Trojan-Source.md
+@@ -0,0 +1,16 @@
++# r1622A · Trojan Source 源码隐藏攻击（SI · 2026-12-26 实拉）
++
++## 来源（3 独立域一手逐字，2026-12-26 实拉）
++- `https://arxiv.org/abs/2111.00169` — Boucher & Anderson《Trojan Source: Invisible Vulnerabilities》（USENIX Security 2023）摘要逐字：`source code is maliciously encoded so that it appears different to a compiler and to the human eye`；`tokens are logically encoded in a different order from the one in which they are displayed`；`We propose definitive compiler-level defenses`。
++- `https://trojansource.codes/` — 官方站逐字：`The trick is to use Unicode control characters to reorder tokens in source code at the encoding level.`；`Compilers and interpreters adhere to the logical ordering of source code, not the visual order.`；三手法 `Early Returns` / `Commenting-Out` / `Stretched Strings`；同形字变体 `CVE-2021-42694`；防御 `Compilers, interpreters, and build pipelines supporting Unicode should throw errors or warnings for unterminated bidirectional control characters in comments or string literals, and for identifiers with mixed-script confusable characters.`；`Language specifications should formally disallow unterminated bidirectional control characters in comments and string literals.`
++- `https://github.com/nickboucher/trojan-source` — 作者 PoC 仓库（1289★；GitHub 搜索 `trojan+source` total 328，另有 ariary/TrojanSourceFinder 47★）。
++
++## 三独点
++1. **编码层攻击**：在注释/字符串里嵌入 Unicode 双向控制字符（bidi），把 token 的**显示顺序**重排成与**逻辑顺序**不同；编译器按逻辑顺序解析 → 审查者看到的与执行的代码不是一回事（CVE-2021-42574）。三手法：Early Returns（return 藏在注释里）、Commenting-Out（注释显示成代码）、Stretched Strings（字符串被撑成代码样）；同形字变体 homoglyph（CVE-2021-42694）用近形字符定义同名函数。
++2. **四层防御**：编译器/解释器/构建管线对注释或字符串里未终止的 bidi 控制字符、混写同形字符的标识符报错或告警 → 语言规范明令禁止 → 编辑器/仓库前端把 bidi 和同形字符做成可见符号或告警 → 论文主张「definitive compiler-level defenses」。
++3. **落地判据**：「看着对」≠ 源码字节对；收外部/LLM 生成代码先扫非 ASCII 控制字符（U+202A–202E、U+2066–2069 等）并统一转义显示，再做逻辑审查；供应链上游投毒正是吃定 review 不可见。
++
++## 判非与去重
++- 五重锁：全库 `trojan source` / `CVE-2021-42574` / `bidi`（按词）0 专节；四态=增（加厚 `system/si-safety`，1.68.6→1.68.7），0 新建；GH 自用仓 0 命中（外部 328 仓）；豆包自留地 0 落地。
++- 与既有分工：`system/si-safety` 的提示注入 / 供应链 / 凭据条目属他题；本条补「源码编码层（Unicode bidi）隐藏」。
++- 触发词：Trojan Source、CVE-2021-42574、CVE-2021-42694、bidi override、Unicode bidi、homoglyph、同形字、源码隐藏、双向控制字符。
+-- 
+2.34.1
+

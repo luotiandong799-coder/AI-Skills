@@ -1,0 +1,581 @@
+From 225b5ec7ca4e06fa03ad1a9fa0168468241142dc Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 00:57:53 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1631):=20ACH=E7=AB=9E=E4=BA=89=E6=80=A7?=
+ =?UTF-8?q?=E5=81=87=E8=AE=BE=E4=B8=8EPandora=E4=BF=9D=E7=95=99=E4=BB=B7?=
+ =?UTF-8?q?=E4=B8=8ECrashOnly=E8=BD=AF=E4=BB=B6=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 10 +--
+ engineering/ei-reliability/SKILL.md           | 21 +++--
+ .../references/knowledge-base.md              |  1 +
+ ...16\345\276\256\351\207\215\345\220\257.md" | 68 +++++++++++++++
+ ...0\216CrashOnly\350\275\257\344\273\266.md" | 86 +++++++++++++++++++
+ meta/di-decision-tradeoff/SKILL.md            |  8 +-
+ .../references/knowledge-base.md              |  1 +
+ ...42\345\274\225\347\255\226\347\225\245.md" | 67 +++++++++++++++
+ meta/ti-critical-reasoning/SKILL.md           |  8 +-
+ .../references/knowledge-base.md              |  1 +
+ ...07\350\256\276\345\210\206\346\236\220.md" | 56 ++++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/DI/MEMORY.md                    |  3 +
+ module-memory/EI/MEMORY.md                    |  3 +
+ module-memory/TI/MEMORY.md                    |  3 +
+ 16 files changed, 324 insertions(+), 24 deletions(-)
+ create mode 100644 "engineering/ei-reliability/references/r1631C_CrashOnly\350\275\257\344\273\266\344\270\216\345\276\256\351\207\215\345\220\257.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1631_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_ACH\347\253\236\344\272\211\346\200\247\345\201\207\350\256\276\344\270\216Pandora\344\277\235\347\225\231\344\273\267\344\270\216CrashOnly\350\275\257\344\273\266.md"
+ create mode 100644 "meta/di-decision-tradeoff/references/r1631B_Pandora\344\277\235\347\225\231\344\273\267\347\264\242\345\274\225\347\255\226\347\225\245.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1631A_ACH\347\253\236\344\272\211\346\200\247\345\201\207\350\256\276\345\210\206\346\236\220.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index c1ff183..d3a0f89 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -129,7 +129,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.36 | `engineering/ei-reliability/SKILL.md` |
++| 3.92.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -159,7 +159,7 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.52.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.53.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.13.0 | `meta/mi-memory/SKILL.md` |
+@@ -170,7 +170,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 3ae1b68..0b97b7c 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.36 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.92.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.52.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.65.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.21.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.53.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.65.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -89,7 +89,7 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.36 | `engineering/ei-reliability/SKILL.md` |
++| 3.92.0 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+@@ -119,7 +119,7 @@
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+ | 2.46.0 | `meta/agent-evolution/SKILL.md` |
+-| 1.52.0 | `meta/di-decision-tradeoff/SKILL.md` |
++| 1.53.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+ | 1.13.0 | `meta/mi-memory/SKILL.md` |
+@@ -130,7 +130,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git a/engineering/ei-reliability/SKILL.md b/engineering/ei-reliability/SKILL.md
+index 8f3c138..3a8fc8a 100644
+--- a/engineering/ei-reliability/SKILL.md
++++ b/engineering/ei-reliability/SKILL.md
+@@ -3,7 +3,7 @@ name: ei-reliability
+ description: 设计可失败长流程的可靠性机制：Saga 补偿、幂等键、断点续跑、有界重试+抖动、死信队列与错误预算燃烧率告警。适用：多步写操作、跨系统调用、崩溃续跑或防雪崩。不适用：任务开跑前 EDG 规划与 CCS 证书（转 execution-intelligence）或单次 bug 排障（转 wb-debug-loop）。
+ module: EI
+ modules: EI,VI
+-version: 3.91.36
++version: 3.92.0
+ ---
+ # EI · 执行可靠性（Reliability Engineering）
+ > 本技能是 Personal AI OS 13 模块中 **EI（执行智能）** 的可靠性载体（与 `engineering/execution-intelligence` 互补：后者管 EDG 依赖图 / Guard 风险门禁 / GDR 复用判定 / CCS 证书；本技能管"失败后怎么不丢状态、能续、能回"）。
+@@ -488,13 +488,12 @@ version: 3.91.36
+ - **r1600C-5** 知识库请求到限流后 agent「带空结果继续」而不是失败：这是静默降级为无检索作答（来源：Dify docs 2026-12-25 r1600-C 实拉 https://docs.dify.ai/en/cloud/use-dify/build/new-agent/build.md；逐串命中 `Each search counts toward it, and once it's reached, the agent carries on without the results instead of failing`）→ 全文见 `references/knowledge-base.md` §r1600C-5；本行仅留路由。
+ - **r1602C-5** 校正 Code 节点输出上限：现行官方表为 String 400,000 字符、数字 ±9,223,372,036,854,775,807、小数 20 位、`object` 内嵌套对象 3 层（数组不计）、三类数组各 500 项；旧 r1025B 的 5 层/30/30/1,000 已过时并同步改正；沙箱阻止文件系统访问与系统命令，仅预装包可 import（集外运行时失败）（来源：Dify docs 2026-12-25 r1602-C 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/code.md；逐串命中 `3 levels (arrays don't count)` / `500` / `blocks file system access and system commands` / `Imports outside that set will fail at execution time`）→ 全文见 `references/knowledge-base.md` §r1602C-5；本行仅留路由。
+ ## r1616B-2 · 长流程日志契约：`needs_input` 要证据、无人值守禁问、进度绑 `graph_revision`（全文见 `references/knowledge-base.md` §r1616B-2，本行仅留路由）
+-## r1617B-1 · 异步写入先落服务端意图与回执：pending≠失败、取消轮询≠取消写入；首 accept 冻结元数据，恢复只走只读 resume，终止回执无墓碑不 TTL（来源：BuilderIO/agent-native `docs/provider-write-queue.md`，SHA `d390a7faae4f40e4e166a3a3b33573b61317b81b`）
+-- **★持久意图与幂等身份**：共享队列持久化 caller-scoped intent + receipt，重试沿用同一幂等身份；`enqueueProviderWrite` 的 `metadata` 仅收非秘密、服务器自有数据，随首个接受意图保存并传给执行/对账 handler，重复 enqueue 即使重试上下文变了也保留原 metadata，且 metadata 不进输入幂等；省略传 `undefined`、显式 JSON `null` 仍是 `null`；handler 校验其形状并单独检查当前授权，绝不持久化 provider token 或已解析凭据。结构化幂等比 JSON 对象时忽略属性插入顺序、保留数组顺序。
+-- **★轮询与恢复边界**：`waitForProviderWriteResult` 用显式 `_providerWrite` 标记识别排队结果（普通 action 结果自带 `progress` 不受影响）；marked 写入开始轮询后，resume 回调可返回 `{progress, result?}`，只有带 result 的 completed receipt 才解析成原 action 结果；永久 access/contract 拒绝仍抛原错。pending progress 可继续给调用方看但不发共享失败通知；一旦 pending error 结束该 waiter，不后台轮询、不自动重放；显式恢复需把先前 progress 经 `_providerWrite` 传入并给只读且有授权的 resume 回调。只有已验证 completed receipt 才刷新已挂载 `useActionMutation` owner 注册的 query；owner 卸载、QueryClient 替换或 session-scope 变更即丢弃注册；owner 销毁/刷新页面后按常规加载 query，未观察到回执的远端完成客户端不知道。
+-- **★回执保留与完成通知**：终态回执身份、已接受输入与结果当前永久保留，不自动过期/修剪；pending/不确定意图也不自动剪。想加 TTL/压缩必须先有持久 tombstone 同时保住 caller-scoped 去重与显式结果过期语义——删幂等身份会让旧重试重发写，只删结果会让已完成重试读不到。完成效果保留持久通知义务直到 user-scoped action-change marker 保存；bounded worker 重试 marker 投递时不调用 provider handler、不占 provider 容量；发布 `${appId}:provider-write-completed`（source `provider-write-worker`），回执暴露 `notification: "pending"|"published"`；marker 失败保留完成结果、报 typed notification error 并保持 scope 排期，重试可重复 refresh 事件但绝不重放已完成 mutation。
+-- **判重与提升层**：`enqueueProviderWrite` / `waitForProviderWriteResult` / `_providerWrite` / `provider-write-completed` / `registerProviderWriteAuthorizer` 全库 0；与 r1596A-4（回执 ID 重试）互补（那条是模型工具层，本条是应用写入队列协议）。**提升层**：工具（写入队列/回执）／工作流（恢复不重放）／可复用 Skill（pending 与失败分流）。触发词：provider write queue、enqueueProviderWrite、waitForProviderWriteResult、_providerWrite、completed receipt、terminal receipts、notification pending、provider-write-completed、action-change marker。
+-- **r1586A-4 / r1587B-6 / r1587C-5 / r1589A-1 / r1589B-1** 旧 worker 失效、follow-up 补齐、长会话摘要归因、重启等待与备份续跑（历史路由合并）→ 全文见 `references/knowledge-base.md`。
+-
+-## r1618B-1 · Runner 恢复测量：connected≠ready≠recovered；按 outage_id 精确链键，缺行不是成功，recovered 与 give-up 并存记 conflict（来源：omnigent-ai/omnigent `docs/runner-recovery-measurement.md` SHA `4c6187cd7faa1b6676a630e57615b9ad3f7441cf`，2026-12-26 r1618-B 经 GitHub MCP 实拉；逐串命中 `runner_stream_transport_lost` / `runner_stream_recovered` / `runner_stream_recovery.v1` 全库 0）
+-- **★事件语义**：`runner_stream_connected` 只是 HTTP stream 被接受（非 readiness）；`runner_stream_ready` 是首次消费到 `session.heartbeat`（初始 ready 不算恢复）；`runner_stream_transport_lost` 开一次 outage（带 `outage_id/runner_id/stream_ready/intentional_stop/grace_s`）；`runner_stream_recovered` 每个 outage 最多一行，仅重试消费到首个 heartbeat 后写（`recovery_evidence='stream_heartbeat'/outage_s/recovery_attempt`）；`runner_stream_disconnected` 是 give-up。
+-- **★测量规则**：join 键固定 `workspace_id+source+session_id+runner_id+outage_id`，不能用 turn/hostname/app_version 或最近时间；缺事件不算成功，recovery 与 give-up 同时出现记 conflict；outcome 分 `recovered_stream` / `terminal_no_recovery` / `unresolved_observed_loss` / conflict。lower bound 只计 clean recovered，upper 含 conflict/unresolved；`outage_s` 是 transport 恢复延迟不是 turn 延迟。`host_frame_handler_failed` 按 `frame_kind` 分组，host-wide 可无 session/turn，用 `request_id/frame_kind/host_id/error_type/elapsed_ms`。提升层：工具（恢复率口径）／工作流（故障测量）／可复用 Skill（事件链对账）。触发词：runner_stream_transport_lost、runner_stream_recovered、recovery_evidence、outage_id、terminal_no_recovery、unresolved_observed_loss。全文见 `references/knowledge-base.md` §r1618B-1。
++## r1617B-1 · 异步写入先落服务端意图与回执：pending≠失败、取消轮询≠取消写入；首 accept 冻结元数据，恢复只走只读 resume，终止回执无墓碑不 TTL（全文见 `references/kb/019.md` §r1617B-1，本行仅留路由）
++
++## r1618B-1 · Runner 恢复测量：connected≠ready≠recovered；按 outage_id 精确链键，缺行不是成功，recovered 与 give-up 并存记 conflict（全文见 `references/kb/019.md` §r1618B-1，本行仅留路由）
++
++## r1631C · Crash-Only Software：stop=crash、start=recover，外部幂等断电开关＋专用状态库＋组件级微重启（EI · 2026-12-27 实拉，6 独立域一手；全文 `references/r1631C_CrashOnly软件与微重启.md`）
++- 独点1：唯一停机方式=崩溃、唯一启动方式=恢复；断电开关必须在组件外部且幂等（kill -9/VM 断电）；七项属性=专用状态库/状态库自身 crash-only/抽象匹配/强隔离/超时通信/租约资源/自描述请求（幂等+TTL）；故障模型强制把检测到的失败转成组件级崩溃
++- 独点2：restart/retry 架构是 execute-at-least-once：恢复 agent 外部重启最小组件，RetryAfter/TTL 只让幂等请求重发，重试有上限+退避；微重启实测 411–601ms vs JVM 重启 19,083ms，失败请求 11,752→233（约 -98%）；非幂等副作用须补偿或禁重试
++- 独点3：ROC 把可用性口径转向 MTTR（unavailability≈MTTR/MTTF），运维错误是停机首因；前提=状态库真 crash-safe、非 Byzantine、可接受吞吐代价；与 r777B 外部摘流/排空和 r818C RTO/RPO/MTTR 指标互补
++- 来源标注（2026-12-27）：https://research.cs.wisc.edu/areas/os/ReadingGroup/os-old/Papers/HotOSIX/Candea-CrashOnlySoftware.pdf；https://www2.eecs.berkeley.edu/Pubs/TechRpts/2002/Archive/CSD-02-1175.pdf；https://www.usenix.org/event/osdi04/tech/full_papers/candea/candea.pdf；https://arxiv.org/html/cs/0406005v2 ｜ 判重双键 `crash-only`/`microreboot` 0 命中；提升层：工具/工作流/可复用 Skill；触发词：crash-only、microreboot、微重启、恢复即启动、幂等断电开关、MTTR
+diff --git a/engineering/ei-reliability/references/knowledge-base.md b/engineering/ei-reliability/references/knowledge-base.md
+index 706a00c..9183b44 100644
+--- a/engineering/ei-reliability/references/knowledge-base.md
++++ b/engineering/ei-reliability/references/knowledge-base.md
+@@ -24,3 +24,4 @@
+ | 17 | `kb/017.md` | 31 | 59,410 | r1188B-1 · 会话控制器三本账：单调度主 + 输入全生命周期 + 抢占与重启的可恢复 | r1270C-2 · 平台适配分维护层级，能力按矩阵查而不是假设一致（来源：同上 `lang |
+ | 18 | `kb/018.md` | 29 | 59,520 | r1272C-2 · 启动自检三件：依赖能力集核对并报“最老可用版本” · 半配置启动即拒  | r1571C-2 · 密钥状态要枚举成"故障态 → 动作"，且本地能力不该被远程故障拖死（来 |
+ | 19 | `kb/019.md` | 36 | 55,153 | r1572C-3 · 定时任务的三态历史与"只回捞真错过"（来源：docs.openclaw | r1618B-1 · Runner 流恢复测量：connected/ready/recove |
++## r1631C · Crash-Only Software / ROC / Microreboot（正文见 `references/r1631C_CrashOnly软件与微重启.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/ei-reliability/references/r1631C_CrashOnly\350\275\257\344\273\266\344\270\216\345\276\256\351\207\215\345\220\257.md" "b/engineering/ei-reliability/references/r1631C_CrashOnly\350\275\257\344\273\266\344\270\216\345\276\256\351\207\215\345\220\257.md"
+new file mode 100644
+index 0000000..67adf2f
+--- /dev/null
++++ "b/engineering/ei-reliability/references/r1631C_CrashOnly\350\275\257\344\273\266\344\270\216\345\276\256\351\207\215\345\220\257.md"
+@@ -0,0 +1,68 @@
++# r1631C · Crash-Only Software / Recovery-Oriented Computing / Microreboot（EI · 2026-12-27 实拉）
++
++> 判重：全库 7,935 文件扫描（排除 `.git`），`crash-only` 0 / `microreboot` 0（`微重启` 0）；近 3 日豆包/WB 留痕无同主题；GH 外部仅 `itsmeyogeshh/crash-only-software` 1★ 等零星仓，库内 0 专节。四态＝增（加厚 `engineering/ei-reliability`）。
++> 相邻分工：r777B 优雅关闭/连接排空（外部摘流与在途排空）、r818C RPO/RTO/MTTR（灾难恢复指标）、r1505A-2 状态库升级/重启规则、r854B 幂等键、r887C Saga。本条管**组件内部把 stop 与 start 收束成 crash/recover 一条路径的架构原则**。
++
++## 一、定义：stop = crash，start = recover（Candea & Fox, HotOS 2003）
++
++- 原文定义：「Crash-only programs crash safely and recover quickly. There is only one way to stop such software—by crashing it—and only one way to bring it up—by initiating recovery.」高层等式：**`stop = crash`，`start = recover`**。
++- 每个 crash-only 组件只有**一个幂等的 power-off 开关**和一个**幂等的 power-on 开关**；断电开关实现必须在组件**外部**（如 `kill -9`、虚拟机/物理机断电），不调用组件自身代码、不依赖组件内部正确性。
++- 为什么删掉「正常关闭」路径：非崩溃式关闭会给同一状态引入第二套操作路径（更多代码、更多 API、更多状态与 bug），而恢复代码平时很少被执行、最难可靠；crash-only 让**每次启动都走恢复路径**，反而把恢复代码变成热路径。崩溃不可避免，软件至少应像准备正常关闭一样准备崩溃。
++- **故障模型强制（fault model enforcement）**：把一切被检测到的失败强制转成组件级崩溃，组件只需面对一种故障模型（recover from crash），从而简化恢复、便于自动化重启与软件 rejuvenation。
++- crash-only 不是「所有系统一刀切」：原文把它定位为面向 Internet 服务（短任务为主、请求-响应协议、可隔离组件、持续演化）的设计风格，并明确分成 low/medium/high 等级（见下）。
++
++## 二、七项属性（三内四外）与 CO 等级
++
++| 类别 | 属性 | 判据 |
++|---|---|---|
++| 组件内 | 1. 持久状态放专用 state store | 应用尽量不做状态所有者，作为 state store 的客户端，恢复更快更简单 |
++| 组件内 | 2. state store 自身 crash-only | 否则只是把恢复问题下移一层；须「crash-safe + 快速恢复」 |
++| 组件内 | 3. 状态抽象与需求匹配 | 不过弱（如用文件接口存客户记录）也不过强（如为简单 KV 套全 ACID SQL） |
++| 组件间 | 4. 强模块化/隔离边界 | 组件可独立恢复；可用 VM、进程、隔离内核等强隔离；不允许裸指针跨边界 |
++| 组件间 | 5. 所有交互有超时 | 通信和 RPC 都必须 timeout；超时把非 Byzantine 失败转成 fail-stop 事件 |
++| 组件间 | 6. 资源用租约（lease）而非永久分配 | 无无限超时/无限租约；到期后资源状态可预期（有界） |
++| 组件间 | 7. 自描述请求（idempotent + TTL） | 请求携带是否幂等、time-to-live、响应发回何处；恢复时可安全重放或交上层处理 |
++
++- **CO 等级**：low＝只用专用 state store；medium＝加状态抽象匹配、强隔离；high＝再加状态库自身 crash-only、超时交互、租约、自描述请求。无需一开始全做到，按等级渐进。
++- **重启/重试架构**：组件通过异常或超时发现对端失败 → 恢复 agent 用外部开关 crash-restart（幂等）→ 对等待中请求返回 `RetryAfter(n)`（预计恢复时间，纯优化，超时仍兜底）；只有**幂等且 TTL 允许**的请求才重发，否则把失败沿请求链上抛或返回客户端 `HTTP Retry-After`。重试必须有全局上限、分散 `RetryAfter`/退避，防止重试压垮正在恢复的组件。
++- **语义后果**：该架构是 **execute-at-least-once**（至少执行一次），原文明确：要既高可用又正确，绝大多数请求必须幂等，或可回滚/补偿。对非幂等副作用，不能盲目自动重试。
++
++## 三、量化证据与 ROC 背景（按原文口径）
++
++- **Crash-only 原型结论**（Candea & Fox 2003）：在故障注入下，采用 microreboot 恢复的 crash-only 版本比「没有用 microreboot 恢复的非 crash-only 版本」**多完成 78% 的客户端请求**（原文 conclusion；作者原型自报，非第三方复现）。
++- **Microreboot**（Candea et al., OSDI 2004）：把进程恢复与数据恢复分离，只重启细粒度 EJB 组件，不动整个 JVM/应用；论文摘要：「recover most of the same failures as full reboots, but do so an order of magnitude faster and result in an order of magnitude savings in lost work」。其实验（500 并发客户端、注入故障）：
++  - 单个 EJB microreboot 恢复 411–601 ms；整个 eBid 应用重启 7,699 ms；JVM/JBoss 进程重启 19,083 ms；
++  - 进程重启恢复期间失败请求 11,752（3,101 actions），microreboot 为 233（34 actions），约 **98% 减少**；
++  - 单次事件平均失败请求 3,917 vs 78（约两个数量级下降）。
++- **Recovery-Oriented Computing（ROC）**（Patterson et al., UC Berkeley Tech Report CSD-02-1175, 2002）：把研究重心从 MTTF 转向 **MTTR**——原文「unavailability is approximately MTTR/MTTF」；其故障调查称**运维人员错误是停机首因**；fast reboot、partial restart、fine-grained restart、checkpoint/rollback 等 ROC 技术用于压低 MTTR。
++- 结论：crash-only 不是「不宕机」的保证，而是通过去掉多余停机路径、把恢复变成常走路径、把故障切小来缩小爆炸半径和恢复时间；应同时用故障注入测恢复路径，而非只测正常流程。
++
++## 四、边界、反模式与与既有条目的关系
++
++- **前提**：数据必须真正 crash-safe（持久状态在专用状态库）；请求可幂等或可补偿；系统以短任务/请求为单位；可承受吞吐/性能代价；不处理 Byzantine 故障和数据损坏（原文明确限制，需靠副本/校验等正交机制）。
++- **不适用**：长时内存计算且无持久 checkpoint、不可幂等的外部副作用、严格长事务/强一致内存状态、交互式桌面应用等——不能以 crash-only 为名kill掉未落盘工作。
++- **与优雅关闭/连接排空（r777B）**：外部仍需保留 LB/K8s 摘流与在途排空窗口（否则 crash 会把正在进行的连接直接砍掉）；crash-only 管的是**进程内部不维护第二套 clean-shutdown 状态机**、恢复路径即启动路径。二者互补，不冲突。
++- **与 RTO/RPO/MTTR（r818C）**：r818C 定义指标口径（RTO 目标、RPO 数据丢失窗、MTTR 实测）；本条提供降低 MTTR 的架构手段，不用改指标定义。
++- **与状态库升级/重启（r1505A-2）、幂等键（r854B）、Saga（r887C）**：那些管升级保护、请求去重、补偿事务；本条要求把它们组合成「崩溃安全状态 + 可重试幂等 + 有界重试 + 组件级重启」的整体设计。
++- **反模式**：把 `kill -9` 当作万能恢复而不保证状态持久化；在请求非幂等时自动重试；恢复 agent 重启整个大服务而不是最小故障组件；无限重试/不设 TTL；把 crash-only 当作「不需要优雅关闭外部连接/不需要备份」；不做故障注入只做正常路径测试。
++
++## 五、agent/长流程落地清单
++
++1. **状态外置**：列出所有需要跨越崩溃的状态（进度、游标、待发消息、结果）；放进有事务/日志的专用 store；明确哪些可丢（ephemeral/cache）与哪些不可丢。
++2. **删停机分支**：检查代码里是否有独立 `graceful_shutdown()` 清理状态机；让 `kill -9` 在任意时刻只留下「未完成」标记，启动时统一走恢复/校验路径。
++3. **幂等与 TTL**：每个可重试动作有幂等键/请求 ID；非幂等动作（发邮件、扣款）写补偿或 outbox；任务带 TTL/截止时间，过期不重放。
++4. **监督与隔离**：每步/每组件独立可重启；用外部 supervisor 重启最小失败单元；限制重启频率（restart intensity）并防重试风暴；恢复后从持久 checkpoint 续跑。
++5. **故障注入验收**：随机点 kill、超时、返回错误，验证恢复路径能跑、不会重复副作用、失败请求/恢复时间可接受；记录 MTTR 与失败请求数。
++6. **输出声明**：写清「哪些状态已持久化、哪些副作用幂等、哪些失败不自动重试、哪些场景不适用」；缺一项就标未验收。
++
++**提升层**：工具（外部 supervisor/watchdog、故障注入脚本）／工作流（恢复优先设计评审）／可复用 Skill（crash-only 验收清单）。
++**触发词**：crash-only、crash only software、stop=crash start=recover、幂等断电开关、恢复即启动、微重启、microreboot、组件级重启、恢复导向计算、ROC、MTTR、execute at least once、故障模型强制、fault model enforcement、无正常关闭路径。
++
++## 六、来源实拉（2026-12-27；逐站表见留痕）
++
++1. Candea, G., & Fox, A. (2003). *Crash-Only Software*. HotOS IX — https://research.cs.wisc.edu/areas/os/ReadingGroup/os-old/Papers/HotOSIX/Candea-CrashOnlySoftware.pdf （200，139,724 B，SHA1 `65524508b0bf`）。
++2. Patterson, D. et al. (2002). *Recovery Oriented Computing (ROC): Motivation, Definition, Techniques, and Case Studies*. UC Berkeley Tech Report CSD-02-1175 — https://www2.eecs.berkeley.edu/Pubs/TechRpts/2002/Archive/CSD-02-1175.pdf （200，226,050 B，`9c3a4c2d03e0`）。
++3. Candea, G. et al. (2004). *Microreboot – A Technique for Cheap Recovery*. OSDI 2004 — https://www.usenix.org/event/osdi04/tech/full_papers/candea/candea.pdf （200，764,854 B，`57698907adda`）；USENIX OSDI 2004 会议报告：https://www.usenix.org/legacy/publications/login/2005-04/openpdfs/osdi04.pdf （200，220,233 B，`6ef1372200d0`）。
++4. HotOS IX 会议报告：https://atc.usenix.org/legacy/publications/login/2003-08/openpdfs/HotOS-IX.pdf （200，170,079 B，`f8e5cab87427`）。
++5. *Microrebootable Systems*（arXiv:cs/0406005v2）：https://arxiv.org/html/cs/0406005v2 （200，276,965 B，`eca34044578e`）。
++6. 失败/未用：PSU 镜像 503、Pace 镜像 503（均为 91/98 B 错误页），未作依据；已用 USENIX 原文与 Wisconsin 镜像替代。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1631_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_ACH\347\253\236\344\272\211\346\200\247\345\201\207\350\256\276\344\270\216Pandora\344\277\235\347\225\231\344\273\267\344\270\216CrashOnly\350\275\257\344\273\266.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1631_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_ACH\347\253\236\344\272\211\346\200\247\345\201\207\350\256\276\344\270\216Pandora\344\277\235\347\225\231\344\273\267\344\270\216CrashOnly\350\275\257\344\273\266.md"
+new file mode 100644
+index 0000000..b6dc256
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1631_\344\270\211\350\275\256\345\256\236\346\213\211_TI_DI_EI_ACH\347\253\236\344\272\211\346\200\247\345\201\207\350\256\276\344\270\216Pandora\344\277\235\347\225\231\344\273\267\344\270\216CrashOnly\350\275\257\344\273\266.md"
+@@ -0,0 +1,86 @@
++# 2026-12-27 学习轮 r1631（TI / DI / EI 三轮实拉）
++
++> 轮号：r1631｜执行：豆包（MainAgent 自动学习轮，云端 vm）｜日期：2026-12-27｜上一轮（origin/main）：r1630（CI/VI/SI，hyperresearch 深研仓库）。
++> 模块：TI → DI → EI（按 13 模块固定轮转；r1630 用了 CI/VI/SI，取下一组未用模块 TI/DI/EI）。
++> 落盘：TI `meta/ti-critical-reasoning` v2.21.0→**2.22.0**；DI `meta/di-decision-tradeoff` v1.52.0→**1.53.0**；EI `engineering/ei-reliability` v3.91.36→**3.92.0**。
++> 同步备注：`git fetch origin main` 发现远端已重写为 `a01aced`（另含 r1629 WSAIFabricSvc、r1630 hyperresearch）；本地未推送的旧 r1629/r1630 已备份到分支 `backup/local-r1629-r1630-si-ai-pdi-ti-di-ei-81aed74`，再 `git reset --hard origin/main`；本轮在 `a01aced` 上新起 r1631，未覆盖远端、未强推。
++
++## 判重基线（先判后学）
++
++- 全库扫描 7,935 个文本文件（`.md/.py/.json/.yaml/.yml/.txt`，排除 `.git`）：
++  - TI 双键 `Analysis of Competing Hypotheses` = **0**、`竞争性假设` = **0**（`diagnosticity` = 0）。
++  - DI 双键 `Pandora` = **0**、`Weitzman` = **0**（`reservation price` = 0；仅 r1537A 有秘书问题，不同模型）。
++  - EI 双键 `crash-only` = **0**、`microreboot` = **0**（`微重启` = 0）。
++- 近 3 日豆包/WB 留痕（2026-12-24～27）同主题关键词 0 命中；本轮三候选均未落地、未判非。
++- 本地仓同类检索（全库 grep）0 命中；GitHub 外部同类（API `search/repositories`，2026-12-27）如下：
++
++| 查询 | total_count | 首个同类仓（样本） |
++|---|---:|---|
++| `"Analysis of Competing Hypotheses"` | 21 | `Burton/Analysis-of-Competing-Hypotheses` |
++| `competing hypotheses analysis` | 30 | `Burton/Analysis-of-Competing-Hypotheses` |
++| `ACH intelligence analysis` | 13 | `twschiller/open-synthesis` |
++| `Weitzman Pandora rule` | 0 | — |
++| `Pandora box optimal search` | 0 | — |
++| `optimal search best alternative` | 1 | `katrjnass/-search-for-a-set-of-best-and-optimal-alternatives` |
++| `pandora reservation price` | 1 | `david-engelmann/weitzman` |
++| `weitzman index strategy` | 0 | — |
++| `"crash-only software"` | 1 | `itsmeyogeshh/crash-only-software` |
++| `crash-only microreboot` | 0 | — |
++| `microreboot recovery` | 0 | — |
++| `microreboot` | 0 | — |
++
++## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12）
++
++> 共 17 站成功（TI 5、DI 6、EI 6），均以 `curl -L` 实际 GET 到本地后 `wc -c` 与 `sha1sum | cut -c1-12` 计算；失败尝试另列，未拿摘要当实拉。
++
++| # | 模块 | URL | HTTP | 字节 | SHA1(12) |
++|---|---|---|---:|---:|---|
++| TI1 | TI | https://www.govinfo.gov/content/pkg/GOVPUB-PREX3-PURL-gpo587/pdf/GOVPUB-PREX3-PURL-gpo587.pdf | 200 | 538038 | `f8d37083d1ee` |
++| TI2 | TI | https://jedi-sec.com/wp-content/uploads/agency-docs/2026/12/pyschology-of-intelligence-analysis.pdf | 200 | 1904188 | `ce89add0dc2a` |
++| TI3 | TI | http://all.net/journal/deception/ciabook2/www.cia.gov/csi/books/19104/art11.html | 200 | 33988 | `cd92e7f5d96e` |
++| TI4 | TI | https://jdinkla.github.io/psychology-of-intelligence-analysis/ach/ | 200 | 13489 | `fb399e2f58e2` |
++| TI6 | TI | https://www.psyarxiv.org/files/osf/an32t_v1/6/Wilcox_Mandel_INS2024.pdf | 200 | 304399 | `f541854ac812` |
++| DI12 | DI | https://dspace.mit.edu/server/api/core/bitstreams/53ba0aeb-c975-4919-a0d9-1b5a760c6919/content | 200 | 1116724 | `9a600cbe6d3b` |
++| DI3 | DI | https://people.ischool.berkeley.edu/~hal/Papers/sigir/sigir.pdf | 200 | 56285 | `47ee5488bf4e` |
++| DI7 | DI | https://arxiv.org/pdf/1509.09095v1.pdf | 200 | 188140 | `6573f53f5c9e` |
++| DI8 | DI | https://arxiv.org/pdf/2612.02097v1.pdf | 200 | 587422 | `e9133314f990` |
++| DI9 | DI | https://www.mdc.e.u-tokyo.ac.jp/wp/wp-content/uploads/2023/01/special-lecture-1.pdf | 200 | 597720 | `385d3ffb970f` |
++| DI11 | DI | https://faculty.wcas.northwestern.edu/wol737/Stat.pdf | 200 | 251228 | `688b5dba5938` |
++| EI1 | EI | https://research.cs.wisc.edu/areas/os/ReadingGroup/os-old/Papers/HotOSIX/Candea-CrashOnlySoftware.pdf | 200 | 139724 | `65524508b0bf` |
++| EI2 | EI | https://www2.eecs.berkeley.edu/Pubs/TechRpts/2002/Archive/CSD-02-1175.pdf | 200 | 226050 | `9c3a4c2d03e0` |
++| EI3 | EI | https://atc.usenix.org/legacy/publications/login/2003-08/openpdfs/HotOS-IX.pdf | 200 | 170079 | `f8e5cab87427` |
++| EI5 | EI | https://www.usenix.org/event/osdi04/tech/full_papers/candea/candea.pdf | 200 | 764854 | `57698907adda` |
++| EI6 | EI | https://arxiv.org/html/cs/0406005v2 | 200 | 276965 | `eca34044578e` |
++| EI8 | EI | https://www.usenix.org/legacy/publications/login/2005-04/openpdfs/osdi04.pdf | 200 | 220233 | `6ef1372200d0` |
++
++**失败尝试（未作为唯一依据）**：TI5 `https://au.sagepub.com/sites/default/files/upm-assets/107812_book_item_107812.pdf` → 403 / 564 B / `791ff927a99d`；TI7 `https://www.cia.gov/resources/csi/static/Tradecraft-Primer-apr09.pdf` → 503 / 91 B / `24b9a495b95c`；DI1 MIT 旧 handle → 405 / 2117 B / `8e0ade9bc223`（随后改 DSpace API 200，见 DI12）；DI2 首次 DNS 失败（000 / 0 B），重拉成功即 DI11；DI4 `https://khalfn.github.io/nawaazkhalfan.com/Khalfan_Vohra_optimalsearch_slides.pdf` → 503 / 91 B / `24b9a495b95c`；DI5 Harvard 作者页 → 403 / 442 B / `3d7206757976`；DI6 Semantic Scholar → 202 / 0 B / `da39a3ee5e6`；DI10 Cambridge 仓库 → 500 / 227 B / `7675a7f786e8`；EI4 PSU 镜像 → 503 / 91 B / `24b9a495b95c`；EI7 Pace 镜像 → 503 / 98 B / `9d435e55b549`。
++
++## 二、本轮独点（每模块 1 个，共 3 个；每条均双键 0 命中）
++
++### r1631A（TI）ACH 竞争性假设分析：按证据诊断性建矩阵、靠反驳而非支持比较假设
++- **首要来源**：Heuer 1999 Ch.8（TI2/TI3），*A Tradecraft Primer*（TI1），Wilcox & Mandel 实证批评（TI6）。
++- **可用判据**：1）八步法：列全合理假设→列证据→假设×证据矩阵→精炼删除无诊断性证据→逐列反驳→敏感性→报告全部假设→设观察里程碑。2）诊断性：与所有假设都一致的证据无诊断价值；最可能假设＝**反对证据最少**而非支持最多；区分 unproven 与 disproved，缺证据≠证伪。3）实证边界：7 篇文献/6 组实验显示 ACH 整包对判断质量几乎无增益甚至有害（可靠性下降、基率忽视、伪诊断性、相关证据重复计数），仅当审计/反驳流程使用，不当准确率保证。
++- **提升层**：工作流（多假设评审）／可复用 Skill（ACH 矩阵审计清单）。**触发词**：ACH、竞争性假设、假设矩阵、诊断性、反驳优先、unproven vs disproved。
++
++### r1631B（DI）Weitzman Pandora's Rule：保留价 z_i 排序检查，当前最佳 ≥ 剩余保留价即停
++- **首要来源**：Weitzman 1978 MIT 报告（DI12，1979 Econometrica 版）、Varian *Economics and Search*（DI3）、Olszewski–Weber（DI11/DI7）、Choi 2026（DI8）、UTokyo 讲义（DI9）。
++- **可用判据**：n 个独立盒 `X_i~F_i`、检查成本 `c_i`、可召回；保留价 `z_i` 解 `c_i=E[(X_i−z_i)^+]`；按 `z_i` 降序检查，当前最佳 ≥ 所有未开盒 `z_i` 即停；上尾越分散/风险越高 `z_i` 越高，下尾形状不影响；成本/时延/贴现率升高则 `z_i` 降低。例：alpha 期望 55.5 vs omega 19.7，仍先查 omega（最优 56.3>55.9）；Varian 两盒 `6d−c>2` 先开风险盒。边界：独立分布、可召回、看已见最大值；相关/不可召回/组合价值/只能查 m 个时不适用。与 r1537A 秘书问题分工：那条无成本、不可召回、只看相对排名。
++- **提升层**：工作流（有成本序贯试验排序）／可复用 Skill（保留价检查与停止规则）／工具（保留价求解/敏感性）。**触发词**：Pandora's rule、Weitzman 保留价、reservation price、有成本序贯搜索、何时停止搜索、option value。
++
++### r1631C（EI）Crash-Only Software：stop=crash、start=recover，外部幂等断电开关＋组件级微重启
++- **首要来源**：Candea & Fox HotOS 2003（EI1）、ROC CSD-02-1175（EI2）、Microreboot OSDI 2004（EI5/EI6/EI8）、HotOS IX report（EI3）。
++- **可用判据**：1）唯一停机方式=崩溃、唯一启动方式=恢复；断电开关在组件外部且幂等（kill -9/VM 断电），恢复代码每次启动都跑；七项属性=专用状态库/状态库自身 crash-only/抽象匹配/强隔离/超时通信/租约资源/自描述请求（幂等+TTL）。2）restart/retry 架构是 execute-at-least-once：恢复 agent 外部重启最小组件，RetryAfter/TTL 只让幂等请求重发，重试有上限+退避；微重启实测 411–601ms vs JVM 重启 19,083ms，失败请求 11,752→233（约 -98%），整应用重启 7,699ms。3）ROC：unavailability≈MTTR/MTTF，运维错误是停机首因；前提=状态库真 crash-safe、非 Byzantine、可接受吞吐代价；与 r777B 外部摘流/排空、r818C RTO/RPO/MTTR 指标互补。
++- **提升层**：工具（外部 supervisor/watchdog、故障注入）／工作流（恢复优先设计评审）／可复用 Skill（crash-only 验收清单）。**触发词**：crash-only、microreboot、微重启、恢复即启动、幂等断电开关、MTTR、execute at least once。
++
++## 三、落盘清单
++
++- 新建：`meta/ti-critical-reasoning/references/r1631A_ACH竞争性假设分析.md`；`meta/di-decision-tradeoff/references/r1631B_Pandora保留价索引策略.md`；`engineering/ei-reliability/references/r1631C_CrashOnly软件与微重启.md`。
++- 更新 SKILL.md（bump 版本 + 路由块）：`meta/ti-critical-reasoning/SKILL.md`（499 行）；`meta/di-decision-tradeoff/SKILL.md`（325 行）；`engineering/ei-reliability/SKILL.md`（499 行；压缩 r1617B-1/r1618B-1 旧块为路由，全文在 `references/kb/019.md`）。
++- 更新 `references/knowledge-base.md` 路由 3 处；`module-memory/TI|DI|EI/MEMORY.md` 各追加 3 条；`module-memory/00_技能分类总表.md` 由 `module_classify.py --fix` 同步；`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 由 `verify_skill_index.py --fix` 同步三表版本。
++
++## 四、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → 126 个 SKILL.md；**硬缺口 0 · 软告警 0**（通过：frontmatter / name / description / 本地引用 / 重复标题 / KB 同步）。
++- `python3 _tools/module_classify.py --check` → **OK**：13 模块主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py` → **全部通过**：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径（§3/§4/附录C 版本不符=0）。
++- 双键复核：TI `Analysis of Competing Hypotheses` 0 / `竞争性假设` 0；DI `Pandora` 0 / `Weitzman` 0；EI `crash-only` 0 / `microreboot` 0（落盘前 7,935 文件全库扫描）。
+\ No newline at end of file
+diff --git a/meta/di-decision-tradeoff/SKILL.md b/meta/di-decision-tradeoff/SKILL.md
+index b624f16..e511583 100644
+--- a/meta/di-decision-tradeoff/SKILL.md
++++ b/meta/di-decision-tradeoff/SKILL.md
+@@ -3,7 +3,7 @@ name: di-decision-tradeoff
+ description: 面向 ≥2 个可行方案做结构化权衡：加权矩阵、等值互换（Even Swaps）、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 与最优停止/37% 法则。适用：帮我选、对比方案、排优先级（不替用户拍需授权的重大决定）。不适用：单论断因果/真伪分析（转 ti-critical-reasoning）或概率预测（转 pdi-forecasting）。
+ module: DI
+ modules: DI,TI
+-version: 1.52.0
++version: 1.53.0
+ ---
+ 
+ # DI · 决策权衡分析（Decision Intelligence）
+@@ -317,3 +317,9 @@ version: 1.52.0
+ - 独点2：操作＝列初始目标（愿望清单/问题与不足/方案反推/后果）→ **WITI 检验**（问「这为什么重要」：答案指向另一条目标即手段目标，答「它本身就是我们要的」即到顶）→ 建 means-ends objective network（向上问 why、向下问 how）→ 逐条根本目标单独问「只满足它能造出什么方案」；VFT 只产 objectives→alternatives 表、不评分选优（评分交给 even swaps / 加权矩阵 / AHP 等）。
+ - 独点3：证据边界——目标清单天然不全（「完整性挑战」可追回，有重复研究支持）、目标提示能扩展方案数量但存相反结果、means-ends 区分仅规范性无单独实证、「决策更优」无强证据、agent 直接执行仅 1 项研究提示谨慎；故只承诺「目标更全、标准先于方案、来源可追溯」，不承诺决策更优。落地四件＝三要素目标清单＋完整性挑战、WITI 判定与目标网络、目标→方案表（标注来源、声明不评分）、缺口与边界声明。
+ - 来源标注（2026-12-26）：https://aisel.aisnet.org/cgi/viewcontent.cgi?article=1816&context=amcis2006 ；https://aisel.aisnet.org/cgi/viewcontent.cgi?article=1009&context=sighci2004 ；https://thinking-framework-skills.productonpurpose.com/library/objectives-first-alternative-generation ；https://bizomat.ai/reados/publications/outcome-first-projects-by-the-numbers/ends-means-and-the-value-at-stake ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1631B · Weitzman Pandora's Rule：按保留价 z_i 排序检查选项，当前最佳 ≥ 剩余保留价时停（DI · 2026-12-27 实拉，6 独立域一手；全文 `references/r1631B_Pandora保留价索引策略.md`）
++- 独点1：n 个独立盒 X_i~F_i、检查成本 c_i、可召回最好值；保留价 z_i 解 c_i=E[(X_i−z_i)^+]；按 z_i 降序检查，当前最佳 ≥ 所有未开盒 z_i 即停；z_i 只由单盒自身分布与成本决定
++- 独点2：反直觉判据=上尾越分散/风险越高 z_i 越高、下尾形状不影响；成本/时延/贴现率升高则 z_i 降低；Weitzman alpha/omega：alpha 期望 55.5 vs omega 19.7 却先查 omega（最优值 56.3>55.9）；Varian 两盒：6d−c>2 先开风险盒
++- 独点3：边界=独立分布、可召回、只看已见最大值；相关分布/不可召回/组合价值/只能查 m 个时不适用（Olszewski–Weber 2015；Choi 2026）；与 r1537A 秘书问题分工：那条无成本、不可召回、只看相对排名
++- 来源标注（2026-12-27）：https://dspace.mit.edu/server/api/core/bitstreams/53ba0aeb-c975-4919-a0d9-1b5a760c6919/content；https://people.ischool.berkeley.edu/~hal/Papers/sigir/sigir.pdf；https://faculty.wcas.northwestern.edu/wol737/Stat.pdf；https://arxiv.org/pdf/2612.02097v1.pdf；https://www.mdc.e.u-tokyo.ac.jp/wp/wp-content/uploads/2023/01/special-lecture-1.pdf ｜ 判重双键 `Pandora`/`Weitzman` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Pandora's rule、Weitzman 保留价、reservation price、有成本序贯搜索、何时停止搜索
+diff --git a/meta/di-decision-tradeoff/references/knowledge-base.md b/meta/di-decision-tradeoff/references/knowledge-base.md
+index 13972f4..a070ea8 100644
+--- a/meta/di-decision-tradeoff/references/knowledge-base.md
++++ b/meta/di-decision-tradeoff/references/knowledge-base.md
+@@ -18,3 +18,4 @@
+ ## r1625A-1 · 等值互换 Even Swaps（正文见 `references/r1625A_等值互换.md`；零丢失，保留路由不掉链）
+ 
+ ## r1627A-1 · 价值导向思维 Value-Focused Thinking（正文见 `references/r1627A_价值导向思维VFT.md`；零丢失，保留路由不掉链）
++## r1631B · Weitzman Pandora's Rule（正文见 `references/r1631B_Pandora保留价索引策略.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/di-decision-tradeoff/references/r1631B_Pandora\344\277\235\347\225\231\344\273\267\347\264\242\345\274\225\347\255\226\347\225\245.md" "b/meta/di-decision-tradeoff/references/r1631B_Pandora\344\277\235\347\225\231\344\273\267\347\264\242\345\274\225\347\255\226\347\225\245.md"
+new file mode 100644
+index 0000000..a7be8ec
+--- /dev/null
++++ "b/meta/di-decision-tradeoff/references/r1631B_Pandora\344\277\235\347\225\231\344\273\267\347\264\242\345\274\225\347\255\226\347\225\245.md"
+@@ -0,0 +1,67 @@
++# r1631B · Weitzman Pandora's Rule（潘多拉盒子 / 保留价索引策略）（DI · 2026-12-27 实拉）
++
++> 判重：全库 7,935 文件扫描（排除 `.git`），`Pandora` 0 / `Weitzman` 0（`reservation price` 0）；近 3 日豆包/WB 留痕无同主题；GH 外部仅零星实现（`david-engelmann/weitzman` 1★ 等），库内 0 专节。四态＝增（加厚 `meta/di-decision-tradeoff`）。
++> 相邻分工：r1537A 最优停止/秘书问题（随机顺序、只见相对排名、不可召回、无检查成本）；r1615A 信息缺口决策（概率分布都立不住）；r768C minimax regret（给定收益矩阵的抗最坏情况）。本条管**已知分布、检查有成本、可召回最好结果的序贯搜索**。
++
++## 一、问题模型与 Pandora's Rule（Weitzman 1978/1979）
++
++**模型**：有 n 个未开盒子（选项），盒 i 的奖励 `X_i ~ F_i` 独立，打开前未知；每次打开花成本 `c_i`、可能耗时 `t_i`；可以任意顺序逐个打开、可保留已见最好结果（recall）、可随时停止；目标是最大化「已见最大奖励 − 总检查成本」的期望贴现值。原始报告为 MIT Energy Laboratory Report MIT-EL-78-008（1978），期刊版为 *Econometrica* 47(3): 641–654（1979）。
++
++**保留价（reservation price / Weitzman index）**：
++
++- 无折现、无时延版本（现代常用写法）：`z_i` 解
++
++  \[
++  c_i = E[(X_i - z_i)^+] = \int_{z_i}^{\infty} (x_i - z_i)\,dF_i(x_i)
++  \]
++
++- 原始含时延 `t_i` 与贴现率 `r` 版本：令 `δ_i = e^{-r t_i}`，`z_i` 解
++
++  \[
++  c_i = \int_{z_i}^{\infty} (x_i - z_i)\,dF_i(x_i) - (1-\delta_i) z_i
++  \]
++
++  当 `t_i = 0` 时 `δ_i = 1`，退化为无折现公式。若 `z_i` 落在分布支撑外或成本为 0 等边界情形，按定义取相应端点/零成本全查。
++
++**Pandora's Rule**（原文 Selection Rule + Stopping Rule）：
++
++1. **选择规则**：若要打开盒子，打开剩余未开盒中 **`z_i` 最大**的那个。
++2. **停止规则**：当「已见最大奖励」**≥ 所有未开盒的保留价**时停止（严格大于即停；等于时无差异）。
++3. **性质**：`z_i` 只依赖该盒自身的 `F_i`、`c_i`（和 `t_i`），不依赖其他盒子；因此可先逐个算指数再排序，不必枚举全部检查次序。等成本、同分布时退化为「见到超过共同门槛就停」。
++
++**反直觉推论（核心判据）**：
++
++- 保留下尾（低于 `z_i`）的分布形状不影响 `z_i`；上尾越分散/越高，`z_i` 越高：「Other things being equal, it is optimal to sample first from distributions that are more spread out or riskier in hopes of striking it rich early and ending the search.」
++- 检查成本越高、耗时越长、贴现率越高，`z_i` 越低；随搜索推进，最优接受门槛递减（好机会先被查）。
++- **例子 1（Weitzman 原文 alpha/omega）**：alpha 成本 15、1 期、收益 100/55 各 50%，现值期望 55.5；omega 成本 20、2 期、收益 240（20%）或 0（80%），现值期望 19.7。按期望值 alpha 完胜；按 Pandora 规则先查 omega，最优策略价值 56.3 > 先查 alpha 的 55.9。
++- **例子 2（Varian 两盒）**：安全盒 S 确定得 6；风险盒 R 以 1/2 得 10、1/2 得 0（期望 5 < 6）。在贴现因子 d、检查成本 c 下，只要 `6d − c > 2`，就应先开 R；若得 10 就停，得 0 再开 S。期望更低的风险盒因「期权价值」先查。
++
++## 二、成立条件与边界（不要硬套）
++
++- **关键前提**：各盒奖励分布独立；检查结果可观察；可召回（保留已见最好值）；目标是已见最大值而非累加/捆绑价值；检查成本与分布已知（或至少可估计）；原版还假设可任意顺序检查任意数量。
++- Weitzman 原文明确警告：**「Pandora's rule does not readily generalize」**——当只能检查 n 个中的 m 个、分布相关、不可召回、检查过程有中断风险、对已检查但未选中的结果也有效用、风险厌恶、预算/时间窗口受限等，简单索引不再保证最优，需要动态规划/组合搜索/情景分析。
++- Olszewski & Weber（*A More General Pandora Rule?*，2015）：若对更一般效用 `u(x_S)` 要求某个广义 Pandora 规则对**所有**成本与分布都最优，则问题必可化归为 Weitzman 形式的效用；不是任意目标函数都有索引策略。
++- Choi（arXiv:2612.02097，2026-11 预印本）：在 bundle search 中，gross substitutes 是统一索引规则的必要条件，在附加条件下才充分；且不同选项的检查会改变后续机会成本，排序可在信念不变时反转。说明「单选项保留价排序」在组合/互补场景要重新验证。
++- **与秘书/37% 法则的分界**：r1537A 的秘书问题无检查成本、只看相对排名、不可召回、顺序随机、目标为选到唯一最佳；Pandora 有已知分布与检查成本、可召回、目标为已见最大值，规则是先算保留价再按指数排序。两者都叫搜索，但不是同一模型，不能互套公式。
++
++## 三、agent 落地协议（可验收）
++
++1. **准入检查**：候选选项逐个可「付费检查」并看到结果；检查后能保留当前最好选项（recall）；结果主要取「已见最好」；成本/时间可估。若选项高度相关、不可召回、组合价值或只能查固定 m 个，先声明 Pandora 不适用，转 DP/蒙特卡洛/情景比较。
++2. **逐项估参**：每个选项写下 `c_i`（钱/时间/注意力）与 `F_i`（最好给出分布或至少区间+概率）；不要只报均值。若 `F_i` 未知，用保守区间做敏感性分析，不假装算出了精确 `z_i`。
++3. **算保留价**：无折现时解 `c_i = E[(X_i − z_i)^+]`（Excel 单变量求解或蒙特卡洛）；有时延/贴现时用 `δ_i = e^{-r t_i}` 项；同成本同分布项目可共用门槛。
++4. **排序与停止**：按 `z_i` 从大到小检查；每次检查后比较当前最好值 `y` 与剩余最大 `z_j`：`y ≥ max z_j` 立即停；否则查下一个最高 `z` 的盒子。
++5. **敏感性**：改 `c_i`、时延、贴现率、上尾方差，看排序是否翻转；报告「若成本/方差估错，顺序会怎样变」。
++6. **输出模板**：选项表（`c_i`、`F_i`/区间、`z_i`）｜检查顺序｜当前最佳与停止判定｜敏感性（成本/方差/相关性）｜边界声明（不适用情形）｜若假设不成立建议的替代方法。
++7. **反模式**：按期望值降序检查（忽略检查成本与期权价值）；把均值当保留价；忽略召回/相关性/只能查 m 个的限制；用该公式给相关或捆绑选项强行排序；把 `z_i` 当真实价值而非排序指数。
++
++**提升层**：工作流（有成本序贯评估/试验排序）／可复用 Skill（保留价计算与停止规则检查表）／工具（保留价求解/蒙特卡洛敏感性）。
++**触发词**：Pandora's rule、潘多拉盒子、Weitzman 保留价、reservation price、Weitzman index、有成本序贯搜索、先试哪个、检查顺序、何时停止搜索、最优搜索、option value、期权价值、recall、有检查成本的选项排序。
++
++## 四、来源实拉（2026-12-27）
++
++1. Weitzman, M. L. (1978/1979). *Optimal Search for the Best Alternative* — MIT Energy Lab Report MIT-EL-78-008（1978，revised），原文 PDF：https://dspace.mit.edu/server/api/core/bitstreams/53ba0aeb-c975-4919-a0d9-1b5a760c6919/content （200，1,116,724 B，SHA1 `9a600cbe6d3b`）；期刊版 *Econometrica* 47(3), 1979（书目标识见下）。
++2. Varian, H. R. (1999). *Economics and Search*（机场书店与两盒例，完整推导）：https://people.ischool.berkeley.edu/~hal/Papers/sigir/sigir.pdf （200，56,285 B，`47ee5488bf4e`）。
++3. Olszewski, W., & Weber, R. (2015). *A More General Pandora Rule?* — https://faculty.wcas.northwestern.edu/wol737/Stat.pdf （200，251,228 B，`688b5dba5938`）。
++4. Choi, M. (2026). *Understanding Pandora's Rule: Why It Works and When It Works* — arXiv:2612.02097：https://arxiv.org/pdf/2612.02097v1.pdf （200，587,422 B，`e9133314f990`）；arXiv:1509.09095（Olszewski–Weber 2015 版）：https://arxiv.org/pdf/1509.09095v1.pdf （200，188,140 B，`6573f53f5c9e`）。
++5. 东京大学讲义（保留价方程与「按 index 降序、best prize > highest remaining index 停」）：https://www.mdc.e.u-tokyo.ac.jp/wp/wp-content/uploads/2023/01/special-lecture-1.pdf （200，597,720 B，`385d3ffb970f`）。
++6. 失败/未用：Harvard 作者页 403、MIT 旧 handle 405（已改走 DSpace API 200）、Northwestern 首次 DNS 失败后重拉 200、Semantic Scholar 202 空体、Cambridge 仓库 500；均未作为唯一依据。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index dea1557..17ae270 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.21.0
++version: 2.22.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -491,3 +491,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：一级→二级错误信念：一级「A 以为球在 X」，二级「A 以为 B 以为球在 Y」，人类社会互动常需三级以上递归；心智理论缺陷是自闭症谱系核心特征之一
+ - 独点3：与 LLM 评测的边界：通过错误信念题只说明输出了符合 ToM 推断的文本，不等于具备心智或同理心（Kosinski 2023 争议）；对 agent 建模应写「对方可见信息集」而非假定全知
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1631A · ACH 竞争性假设分析：按证据诊断性建矩阵，靠反驳而非支持比较假设（TI · 2026-12-27 实拉，5 独立域一手；全文 `references/r1631A_ACH竞争性假设分析.md`）
++- 独点1：Heuer 八步法：假设×证据矩阵；Step 3 横看证据行标 C/I/N/A 诊断性，Step 5 纵看假设列；删无诊断性证据；先反驳、做敏感性、报告全部假设与观察里程碑
++- 独点2：诊断性=证据能否改变假设相对可能性；与所有假设都一致的证据无诊断价值；最可能假设=反对证据最少者，不是支持最多者；区分 unproven 与 disproved，缺证据≠证伪
++- 独点3：实证边界——Wilcox & Mandel（7 篇文献/6 组实验）发现 ACH 整包对判断质量几无增益甚至有害（可靠性下降、基率忽视、伪诊断性、重复计数）；只当审计/反驳清单，不当准确率保证
++- 来源标注（2026-12-27）：https://www.govinfo.gov/content/pkg/GOVPUB-PREX3-PURL-gpo587/pdf/GOVPUB-PREX3-PURL-gpo587.pdf；https://jedi-sec.com/wp-content/uploads/agency-docs/2026/12/pyschology-of-intelligence-analysis.pdf；http://all.net/journal/deception/ciabook2/www.cia.gov/csi/books/19104/art11.html；https://www.psyarxiv.org/files/osf/an32t_v1/6/Wilcox_Mandel_INS2024.pdf ｜ 判重双键 `Analysis of Competing Hypotheses`/`竞争性假设` 0 命中；提升层：工作流/可复用 Skill；触发词：ACH、竞争性假设、诊断性、反驳优先
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index af9b1c7..ce27421 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -149,3 +149,4 @@
+ - 独点2：一级→二级错误信念：一级「A 以为球在 X」，二级「A 以为 B 以为球在 Y」，人类社会互动常需三级以上递归；心智理论缺陷是自闭症谱系核心特征之一
+ - 独点3：与 LLM 评测的边界：通过错误信念题只说明输出了符合 ToM 推断的文本，不等于具备心智或同理心（Kosinski 2023 争议）；对 agent 建模应写「对方可见信息集」而非假定全知
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++## r1631A · ACH 竞争性假设分析 Analysis of Competing Hypotheses（正文见 `references/r1631A_ACH竞争性假设分析.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ti-critical-reasoning/references/r1631A_ACH\347\253\236\344\272\211\346\200\247\345\201\207\350\256\276\345\210\206\346\236\220.md" "b/meta/ti-critical-reasoning/references/r1631A_ACH\347\253\236\344\272\211\346\200\247\345\201\207\350\256\276\345\210\206\346\236\220.md"
+new file mode 100644
+index 0000000..1c9ea9d
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1631A_ACH\347\253\236\344\272\211\346\200\247\345\201\207\350\256\276\345\210\206\346\236\220.md"
+@@ -0,0 +1,56 @@
++# r1631A · ACH 竞争性假设分析（Analysis of Competing Hypotheses）（TI · 2026-12-27 实拉）
++
++> 判重：全库 7,935 文件扫描（排除 `.git`），`Analysis of Competing Hypotheses` 0 / `竞争性假设` 0（`diagnosticity` 0）；近 3 日豆包/WB 留痕无同主题；GH 外部有 `Burton/Analysis-of-Competing-Hypotheses` 112★ 等同类实现，库内 0 专节。四态＝增（加厚 `meta/ti-critical-reasoning`）。
++> 相邻分工：r1489A 确认偏误（偏差机制与去偏）、r1459C Wason 四卡片（证伪测试）、r1398B 心智模型（可能性模型）；本条管**多假设竞争时的证据矩阵、诊断性筛选与反驳流程**。
++
++## 一、定义与八步流程（Heuer 1999）
++
++Heuer《Psychology of Intelligence Analysis》第 8 章把 ACH 定义为**八步程序**：显式列出所有合理备选假设，让它们彼此竞争分析者采信，而不是逐个评估其看似合理的程度。原文提醒：最常见的坏做法是挑出直觉上最可能的答案，再只看支持它的证据（satisfying strategy）。
++
++| 步 | 动作 | 关键要求 |
++|---:|---|---|
++| 1 | 识别所有可能假设 | 用不同背景的小组头脑风暴；先求全，后筛；不要过早排除「未被证明」的假设 |
++| 2 | 列支持与反对各假设的重要证据/论证 | 包括「预期应有却缺席」的证据（absence of evidence） |
++| 3 | 假设列×证据行做矩阵 | 逐条证据横看（work across rows）与所有假设的关系；标 `C`（一致）/ `I`（不一致）/ `N/A`（无关），或写 `P(E|H)` |
++| 4 | 精炼矩阵 | 合并/改写假设；删除或另存**无诊断价值**的证据（不能与任何假设区分开） |
++| 5 | 暂定各假设相对可能性 | 逐列纵看（work down columns）；**努力反驳假设而不是证明假设**；最可能者通常是「反对证据最少」而非「支持证据最多」 |
++| 6 | 敏感性分析 | 挑几条关键证据：若它们错了、误导了或被另有解释，结论如何变 |
++| 7 | 报告结论 | 报告**所有假设**的相对可能性，不只报最可能那个；说明关键不确定项 |
++| 8 | 设定观察里程碑 | 预先写清什么新观察会提示事件偏离预期、应触发改判 |
++
++## 二、核心判据：诊断性（diagnosticity）
++
++- **定义**：一条证据有诊断性，当且仅当它会改变你对各假设相对可能性的判断。若一条证据与所有假设都一致，它就没有诊断价值（Heuer 的高烧例子：发烧说明病了，但无助于区分哪种病）。
++- **行/列两个方向不能混**：Step 3 固定一条证据，横看它对每个假设是否一致；Step 5 固定一个假设，纵看它整体上还剩下多少反对证据。方向反了就会退化成「逐个假设找支持」。
++- **高诊断性证据优先**：真正有区分力的少数证据应驱动判断，同时要复核其准确性、是否可能被伪造/隐瞒、是否有别的解释；低诊断性但看似「支持我」的证据再多也不能加分。
++- **未证明 ≠ 已反驳**：没有证据说明某假设为真，不等于有证据说明它为假；对「没有证据」要追问「若该假设为真，我是否现实地期待看到证据？」。只有正面反证才可把假设标成 disproved。
++- **不是概率公式**：Heuer 允许在矩阵中填 `P(E|H)` 或数值，但 ACH 本身是**过程与审计工具**；原文承认结果仍依赖不完整、模糊信息上的可错判断，不保证答对。
++
++## 三、证据边界：把它当审计程序，不当准确率保证
++
++- Wilcox & Mandel（*Intelligence and National Security*，in press；PsyArXiv 预印本）系统检索后纳入 **7 篇文献 / 6 组实验**，结论：ACH **整包**对判断质量「little to no overall benefit」，甚至可能有害；因此不建议情报机构强制培训或强制使用 ACH。
++- 具体发现（按论文 Table 3 / Discussion）：部分研究见到非分析员的确认偏误下降、ACH 式矩阵本身可能自然有用；但多组实验在正确概率、确认偏误、序列位置效应、连贯性、保守性上**无显著差异**；有害迹象包括概率评分的**可靠性下降**、**更大不连贯**、**伪诊断性**、**完全相关证据被重复计数**、**基率忽视**；多项研究观察到参与者不按 ACH 指令执行（例如 25 名分析员中 20 人没有照「忽略确认性证据」做）。
++- 论文还指出「ACH 要求只看不一致证据」本身可能与规范判断冲突：基率等确认性证据在部分预测任务中有正当信息量。实操要把「确认性证据」与「反驳性证据」分栏保留，而不是物理删除。
++- 因此本技能落地的口径是：**用 ACH 矩阵留审计轨迹、逼出备选假设、筛出关键反证；不用它自动算概率，不宣称「用了 ACH 所以更准」**。若只有低风险、假设唯一或证据极少的日常问题，不跑全套八步。
++
++## 四、agent 落地协议（可验收）
++
++1. **触发准入**：出现 ≥2 个可信解释、结论影响较大或证据互相矛盾时用；单一事实查询/低风险可逆问题不启动。先声明对「使用 ACH 的准确率增益」持保留态度。
++2. **建矩阵**：列出所有合理假设（含「无异常/其他」假设）；列证据时同时列「若某假设成立本应出现但没有出现的证据」；每格标 `C/I/N/A` 或 `P(E|H)`，旁注来源与可靠性。
++3. **筛诊断性**：逐条证据横看；把与所有假设都一致的证据移到「非诊断背景」区，不用于排名；留下 2–5 条高诊断性证据，逐条写「它反驳哪些假设/它自身可能错在哪」。
++4. **反驳式比较**：按「强反对证据最少」排假设；明确列出每个假设是 **disproved（有反证）** 还是 **unproven（尚无证据）**；禁止把 `no evidence` 写成 `disproved`。
++5. **去重与基率**：把高度相关/同源证据合并成一条（避免双重计数）；把基率与确认性证据单列说明权重，不能假装它们不存在。
++6. **敏感性与触发器**：对 1–3 条关键证据写「若此证据为假/被误读，结论改为哪个假设」；为每个假设预设 1–2 个观察里程碑。
++7. **输出模板**：假设列表（相对可能性排序）｜关键诊断性证据表｜ disproved vs unproven 清单｜敏感性/改判条件｜未解问题与观察清单｜边界声明（不保证准确）。
++8. **反模式**：只列一个假设的「确认清单」；把矩阵当自动打分器；忽略同源相关证据重复计分；把缺失证据判成证伪；只报最可能假设不报其余；对低风险问题机械跑八步。
++
++**提升层**：工作流（多假设评审）／可复用 Skill（ACH 矩阵审计清单）／工具（矩阵生成与去重检查）。
++**触发词**：ACH、Analysis of Competing Hypotheses、竞争性假设、竞争性假设分析、假设矩阵、诊断性、diagnosticity、证据诊断力、反驳优先、证伪矩阵、多假设竞争、unproven vs disproved、什么会改变结论。
++
++## 五、来源实拉（2026-12-27，逐站记录见留痕）
++
++1. Heuer, R. J. (1999). *Psychology of Intelligence Analysis*, Ch. 8 “Analysis of Competing Hypotheses” — CIA 原书 PDF 镜像：https://jedi-sec.com/wp-content/uploads/agency-docs/2026/12/pyschology-of-intelligence-analysis.pdf （200，1,904,188 B，SHA1 `ce89add0dc2a`）；第 8 章 HTML 镜像：http://all.net/journal/deception/ciabook2/www.cia.gov/csi/books/19104/art11.html （200，33,988 B，`cd92e7f5d96e`）。
++2. *A Tradecraft Primer: Structured Analytic Techniques for Improving Intelligence Analysis* — GPO 镜像 PDF：https://www.govinfo.gov/content/pkg/GOVPUB-PREX3-PURL-gpo587/pdf/GOVPUB-PREX3-PURL-gpo587.pdf （200，538,038 B，`f8d37083d1ee`）；其中 ACH 八步表与「诊断性/敏感性」段与原著一致。
++3. `jdinkla.github.io` ACH 摘要页（八步与诊断性，二次整理）：https://jdinkla.github.io/psychology-of-intelligence-analysis/ach/ （200，13,489 B，`fb399e2f58e2`）。
++4. Wilcox, J., & Mandel, D. R. (in press). *Critical Review of the Analysis of Competing Hypotheses Technique: Lessons for the Intelligence Community* — PsyArXiv：https://www.psyarxiv.org/files/osf/an32t_v1/6/Wilcox_Mandel_INS2024.pdf （200，304,399 B，`f541854ac812`）；6 组实验、正负结果与作者建议均以该文为准。
++5. 失败/未用：CIA 官网 Tradecraft Primer 503（91 B，`24b9a495b95c`）、Sage 章节 403；均未作为唯一依据。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 33fb6c7..ba95f60 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,16 +15,16 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.21.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.22.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+-- `meta/di-decision-tradeoff` · 1.52.0 · 标签 DI,TI
++- `meta/di-decision-tradeoff` · 1.53.0 · 标签 DI,TI
+ 
+ ### EI 执行｜计划/约束/复用/验收（18 个主模块技能）
+ 
+ - `engineering/agent-event-wiring` · 1.18.37 · 标签 EI
+-- `engineering/ei-reliability` · 3.91.36 · 标签 EI,VI
++- `engineering/ei-reliability` · 3.92.0 · 标签 EI,VI
+ - `engineering/execution-intelligence` · 1.12.0 · 标签 EI
+ - `engineering/improve-codebase-architecture` · 1.12.2 · 标签 EI,TI
+ - `engineering/to-tickets` · 1.3.1 · 标签 EI
+diff --git a/module-memory/DI/MEMORY.md b/module-memory/DI/MEMORY.md
+index 14b3e05..7cc7e05 100644
+--- a/module-memory/DI/MEMORY.md
++++ b/module-memory/DI/MEMORY.md
+@@ -193,3 +193,6 @@
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.52.0（r1627A）｜价值导向思维 VFT（Keeney 1992）：反转 alternative-focused thinking，先列价值→目标→再由目标生成方案；目标须写成「决策情境＋对象＋偏好方向」；WITI 问「为什么重要」区分根本目标（为其本身被看重）与手段目标（指向另一目标）。｜Keeney 1992 + AMCIS2006/SIGHCI2004 复述；r1627A；di-decision-tradeoff §r1627A-1
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.52.0（r1627A）｜VFT 操作＝列初始目标（愿望清单/问题与不足/方案反推/后果）→WITI 判定→建 means-ends objective network（向上问 why、向下问 how）→逐条根本目标单独问「只满足它能造什么方案」；VFT 只产 objectives→alternatives 表，不评分选优（评分交 even swaps/加权矩阵）。｜AMCIS2006 + SIGHCI2004 + productonpurpose 证据页；r1627A；di-decision-tradeoff §r1627A-1
+ - ｜2026-12-26｜meta/di-decision-tradeoff v1.52.0（r1627A）｜证据边界：完整性挑战可追回漏目标（Bond et al 2008/2010 等）、目标提示可扩方案但数量效应存相反结果、means-ends 仅规范无单独实证、「决策更优」无强证据、agent 直接执行仅 1 项研究提示谨慎；落地四件＝三要素目标清单+完整性挑战、WITI 判定+目标网络、目标→方案表（声明不评分）、缺口与边界声明；反模式＝拿手段目标当终点直接打分。｜objectonpurpose 证据审计 + bizomat 实例；r1627A；di-decision-tradeoff §r1627A-1
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1631B）｜Weitzman Pandora 规则：n 个独立盒 X_i~F_i、检查成本 c_i、可召回；保留价 z_i 解 c_i=E[(X_i−z_i)^+]，按 z_i 降序检查，当前最佳≥剩余最高 z_i 时停；z_i 只由单盒自身分布/成本决定｜证据：MIT DSpace 原文 PDF＋UTokyo 讲义；落 §r1631B 独点1
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1631B）｜反直觉判据：上尾越分散/风险越高 z_i 越高、下尾形状不影响；成本/时延/贴现率升高则 z_i 降低；alpha 期望 55.5 vs omega 19.7 却先查 omega（56.3>55.9）；Varian 两盒 6d−c>2 先开风险盒｜证据：Weitzman 原文＋Varian Economics and Search；落 §r1631B 独点2
++- ｜2026-12-27｜meta/di-decision-tradeoff v1.53.0（r1631B）｜边界=独立分布、可召回、看已见最大值；相关分布/不可召回/组合价值/只能查 m 个不适用（Olszewski–Weber 2015；Choi 2026）；与 r1537A 秘书问题分工：那条无成本不可召回只看相对排名｜证据：Northwestern PDF＋arXiv:2612.02097；落 §r1631B 独点3
+diff --git a/module-memory/EI/MEMORY.md b/module-memory/EI/MEMORY.md
+index 1633104..3907480 100644
+--- a/module-memory/EI/MEMORY.md
++++ b/module-memory/EI/MEMORY.md
+@@ -170,3 +170,6 @@
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜2PC 以 prepare 投票＋commit/abort 两阶段换跨资源原子提交，参与者须持久化 undo/redo 并持锁至决议｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点1
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜阻塞性源于 prepared(in-doubt) 状态不可自决；协调者失联时简单超时选新主会与旧主复苏产生提交/中止分裂｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点2
+ - ｜2026-12-23｜engineering/execution-intelligence v1.12.0（r1592C）｜仅适合同域少参与者强一致场景；跨服务通常改 Outbox/Saga 换可用性，并与记忆层两阶段提交明确区分｜证据：https://stackoverflow.com/questions/44301852/why-is-two-phase-commit-2pc-blocking 等 4 独立域；落 §r1592C 独点3
++- ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1631C）｜Crash-only software：stop=crash、start=recover；断电开关在组件外部且幂等（kill -9/VM 断电），每次启动都走恢复路径；七项属性=专用状态库/状态库自身 crash-only/抽象匹配/强隔离/超时/租约/自描述请求（幂等+TTL）｜证据：Candea & Fox HotOS 2003；落 §r1631C 独点1
++- ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1631C）｜restart/retry=execute-at-least-once：恢复 agent 外部重启最小组件，RetryAfter/TTL 只让幂等请求重发，重试有上限+退避；微重启实测 411–601ms vs JVM 重启 19,083ms，失败请求 11,752→233（约-98%）｜证据：Microreboot OSDI 2004；落 §r1631C 独点2
++- ｜2026-12-27｜engineering/ei-reliability v3.92.0（r1631C）｜ROC 把可用性口径转向 MTTR（unavailability≈MTTR/MTTF），运维错误是停机首因；前提=状态库真 crash-safe、非 Byzantine、可接受吞吐代价；与 r777B 外部摘流/排空和 r818C RTO/RPO/MTTR 指标互补｜证据：UC Berkeley ROC CSD-02-1175；落 §r1631C 独点3
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index 1deff46..355cb4d 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -152,3 +152,6 @@
+ - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜心理理论指表征自己与他人信念/意图并预测行为的能力，错误信念任务是其核心范式，4 岁左右通过一级任务｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点1
+ - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜信念递归分一级与二级（「A 以为 B 以为…」），日常协作常需高阶推断；缺陷与自闭症谱系相关｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点2
+ - ｜2026-12-23｜meta/ti-critical-reasoning v2.21.0（r1590C）｜LLM 通过 ToM 测试只证明文本推断表现，不能推出有心智或同理心；多 agent 设计应显式写对方信息集｜证据：https://www.verywellmind.com/theory-of-mind-4176826 等 4 独立域；落 §r1590C 独点3
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1631A）｜ACH 八步法：显式列全假设×证据矩阵，Step 3 横看证据行标 C/I/N/A 诊断性，Step 5 纵看假设列、以反驳代替证明、做敏感性并报告全部假设与观察里程碑｜证据：Heuer 1999 Ch.8（jedi-sec PDF）＋GPO Tradecraft Primer；落 §r1631A 独点1
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1631A）｜诊断性判据：与所有假设都一致的证据无诊断价值；最可能假设=反对证据最少者，不是支持最多者；区分 unproven 与 disproved，缺证据≠证伪｜证据：Heuer Ch.8（all.net HTML）＋jdinkla 摘要；落 §r1631A 独点2
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1631A）｜实证边界：Wilcox & Mandel 综述 7 篇文献/6 组实验发现 ACH 整包对判断质量几无增益甚至有害（可靠性下降、基率忽视、伪诊断性、重复计数）；只当审计/反驳清单，不当准确率保证｜证据：PsyArXiv 预印本；落 §r1631A 独点3
+-- 
+2.34.1
+

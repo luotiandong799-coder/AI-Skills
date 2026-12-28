@@ -1,0 +1,568 @@
+From f5b39ce058499b53373111df2ad89f94bcef4334 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sat, 26 Dec 2026 16:56:28 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1623):=20AVeriTeC=20/=20CRM=20/=20Hopfie?=
+ =?UTF-8?q?ld=20=E8=81=94=E6=83=B3=E8=AE=B0=E5=BF=86=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 30 ++++-----
+ engineering/vi-fact-verification/SKILL.md     | 20 +++---
+ .../vi-fact-verification/references/kb/003.md |  7 ++
+ .../references/knowledge-base.md              |  4 +-
+ ...33\346\200\201\350\243\201\345\206\263.md" | 17 +++++
+ ...24\346\203\263\350\256\260\345\277\206.md" | 66 +++++++++++++++++++
+ meta/mi-memory/SKILL.md                       | 20 +++---
+ meta/mi-memory/references/kb/010.md           |  7 ++
+ meta/mi-memory/references/knowledge-base.md   |  4 +-
+ ...60\345\277\206\345\256\271\351\207\217.md" | 16 +++++
+ meta/ri-retrospective/SKILL.md                | 14 ++--
+ meta/ri-retrospective/references/kb/002.md    |  7 ++
+ .../references/knowledge-base.md              |  4 +-
+ ...344\273\243\344\270\216sterile-cockpit.md" | 16 +++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/MI/MEMORY.md                    |  3 +
+ module-memory/RI/MEMORY.md                    |  3 +
+ module-memory/VI/MEMORY.md                    |  3 +
+ 19 files changed, 201 insertions(+), 52 deletions(-)
+ create mode 100644 "engineering/vi-fact-verification/references/r1623A_AVeriTeC\345\233\233\346\200\201\350\243\201\345\206\263.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-26/2026-12-26_r1623_\344\270\211\350\275\256\345\256\236\346\213\211_VI_RI_MI_AVeriTeC\344\270\216CRM\344\270\216Hopfield\350\201\224\346\203\263\350\256\260\345\277\206.md"
+ create mode 100644 "meta/mi-memory/references/r1623C_\351\234\215\346\231\256\350\217\262\345\260\224\345\276\267\350\201\224\346\203\263\350\256\260\345\277\206\345\256\271\351\207\217.md"
+ create mode 100644 "meta/ri-retrospective/references/r1623B_CRM\345\205\255\344\273\243\344\270\216sterile-cockpit.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 5783e08..dfdacaa 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -134,7 +134,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.81.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.82.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -161,11 +161,11 @@
+ | 1.49.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.11.0 | `meta/mi-memory/SKILL.md` |
++| 1.12.0 | `meta/mi-memory/SKILL.md` |
+ | 1.80.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.63.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.64.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index b0334d8..cf42537 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -47,13 +47,13 @@
+ 
+ | 类别 | 数量 | 说明 | 技能（路径 · 版本） |
+ | --- | --- | --- | --- |
+-| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+-| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.36 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.81.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+-| `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.43.0 · `meta/di-decision-tradeoff` 1.49.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.11.0 · `meta/pdi-forecasting` 1.80.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.63.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.21.0 |
++| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.20 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
++| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.33.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.37 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.82.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.12.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.43.0 · `meta/di-decision-tradeoff` 1.49.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.12.0 · `meta/pdi-forecasting` 1.80.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.64.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+-| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
++| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.7 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+ 
+ ### 重叠家族判定（2026-12-24 合并整理后 · 143 → 126）
+@@ -75,11 +75,11 @@
+ ## 4. 当前技能清单（126 条，版本按各 SKILL.md frontmatter 实测 · 2026-12-24 复核）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.19 | `agent/agent-guild/SKILL.md` |
++| 1.215.20 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.32.0 | `defaults/ci-context/SKILL.md` |
++| 2.33.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -89,13 +89,13 @@
+ | 1.18.37 | `engineering/agent-event-wiring/SKILL.md` |
+ | 1.2.5 | `engineering/data-insight-analysis/SKILL.md` |
+ | 2.2.1 | `engineering/distill-cat/SKILL.md` |
+-| 3.91.36 | `engineering/ei-reliability/SKILL.md` |
++| 3.91.37 | `engineering/ei-reliability/SKILL.md` |
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.81.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.82.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -122,18 +122,18 @@
+ | 1.49.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.11.0 | `meta/mi-memory/SKILL.md` |
++| 1.12.0 | `meta/mi-memory/SKILL.md` |
+ | 1.80.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+-| 2.63.0 | `meta/ri-retrospective/SKILL.md` |
++| 2.64.0 | `meta/ri-retrospective/SKILL.md` |
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+-| 1.11.0 | `media/pi-audio/SKILL.md` |
++| 1.12.0 | `media/pi-audio/SKILL.md` |
+ | 1.9.1 | `media/rg-ffmpeg-tools/SKILL.md` |
+ | 1.2.0 | `media/scientific-figure-plotting/SKILL.md` |
+ | 1.2.0 | `media/visio-image-rebuilder/SKILL.md` |
+@@ -173,7 +173,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.6 | `system/si-safety/SKILL.md` |
++| 1.68.7 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git a/engineering/vi-fact-verification/SKILL.md b/engineering/vi-fact-verification/SKILL.md
+index 15812ec..b6a6a1c 100644
+--- a/engineering/vi-fact-verification/SKILL.md
++++ b/engineering/vi-fact-verification/SKILL.md
+@@ -3,7 +3,7 @@ name: vi-fact-verification
+ description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
+ module: VI
+ modules: VI,EI
+-version: 1.81.0
++version: 1.82.0
+ ---
+ 
+ # VI · 事实与结果验证（Verification Intelligence）
+@@ -473,11 +473,7 @@ version: 1.81.0
+ ## 正文下沉 r1560A（见 `references/knowledge-base.md` §r1560A，零丢失）
+ ## 正文下沉 r1562A（见 `references/knowledge-base.md` §r1562A，零丢失）
+ 
+-## r1567A · 构念效度 Messick：效度是证据支持interpretation的整体判断，威胁分构念无关与构念表征不足两类（VI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1567A_构念效度.md`）
+-- 独点1：Messick 统一效度观：效度不是「量表测到了什么」的单一系数，而是对测验分数解释正当性的累积证据论证
+-- 独点2：两大威胁：construct-irrelevant variance（无关方差混入，如社会赞许性）与 construct underrepresentation（构念表征不足，漏掉核心维度）
+-- 独点3：验收清单要先写构念定义与解释范围，再逐条列证据（内容/结构/效标/后果），并明确哪一类威胁被排除；仅报 α 或相关不构成效度证据
+-- 来源标注（2026-12-23）：https://fass.nus.edu.sg/cls/wp-content/uploads/sites/32/2020/10/mei_chunhua.pdf；https://cogn-iq.org/learn/history/samuel-messick/；https://files.eric.ed.gov/fulltext/ED395031.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1623A 下沉：## r1567A · 构念效度 Messick：效度是证据支持interpretation的整体判断，威胁分构念无关与构念表征不足两类 原文零删减已在 references/knowledge-base.md；本行仅留路由 -->
+ 
+ ## r1580B · 项目功能差异 DIF：控制潜在能力后仍存在的组间作答概率差异才是题目偏误，不是合法的能力差距（VI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1580B_项目功能差异.md`）
+ - 独点1：DIF 定义：给定同一能力 θ，参照组与焦点组答对概率不同 P(X=1|θ,G=ref)≠P(X=1|θ,G=focal)；均匀 DIF 曲线平行位移，非均匀 DIF 曲线相交
+@@ -487,14 +483,16 @@ version: 1.81.0
+ 
+ ## 正文下沉 r1593C（见 `references/r1593C_Cronbach.md` 与 `references/kb/003.md`，零丢失）
+ 
+-## r1619A · 概化理论 G 理论：误差按决策类型切分为相对/绝对两方差，G 研究估面、D 研究优化设计（VI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1619A_概化理论.md`）
+-- 独点1：以全域分数替代真分数，ANOVA 拆出对象主效应、侧面主效应（评分者严格度/题难度/场合）与对象×侧面交互；排序类相对决策只把含对象交互计入 σ²_rel，同向系统偏差不影响排名
+-- 独点2：达标类绝对决策须把侧面主效应一并计入 σ²_abs，故 Φ≤G；Eρ²=σ²_p/(σ²_p+σ²_rel) 用于排序、Φ=σ²_p/(σ²_p+σ²_abs) 用于及格/认证，绝对决策 SEM 更宽；ICC/α/Kappa 是 G 系数特例
+-- 独点3：G 研究估方差分量→D 研究改侧面水平数与固定/随机在纸上预测新设计信度，无需重收数据；人×案例交互占大头则扩案例优于加评分者，嵌套误当交叉会估错分量
+-- 来源标注（2026-12-26）：https://www.bohrium.com/sciencepedia/feynman/keyword/generalizability_theory；https://researchlife.vercel.app/generaliability%20theory；http://www.chxh.cn/OLDXH/822.html；https://baike.baidu.com/item/G%E7%90%86%E8%AE%BA；http://cgrs.szlib.com/Qk/Paper/214409 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1623A 下沉：## r1619A · 概化理论 G 理论：误差按决策类型切分为相对/绝对两方差，G 研究估面、D 研究优化设计 原文零删减已在 references/knowledge-base.md；本行仅留路由 -->
+ 
+ ## r1622A · HTMT 与 Fornell–Larcker：区分效度须证「构念可区分」，FL 准则在 PLS 下常漏检（VI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1622A_HTMT与区分效度.md`）
+ - 独点1：Fornell–Larcker（√AVE_i > r_ij）与交叉载荷在方差基 SEM（PLS/GSCA）下缺敏感性（Rönkkö & Evermann 2013），与一致估计并用时缺特异性（Voorhees et al. 2016）；Henseler, Ringle & Sarstedt (2015) 蒙特卡洛证二者常漏检区分效度缺失。HTMT 只需观测变量相关矩阵，不必先跑 EFA/CFA：`HTMT_ij = mean|r_heterotrait| / √(mean|r_monotrait,i| · mean|r_monotrait,j|)`，单指标构念的 monotrait 均值取 1
+ - 独点2：判定两路——阈值 HTMT 明显小于 1，0.85 为保守界（概念相近构念可放宽至 0.90）；推断用 bootstrap（常 5000 次）95% CI 上界 <1 或 <0.85/0.90，Franke & Sarstedt (2019) 支持单侧检验。仅报点估计、不报 CI 属不完整
+ - 独点3：HTMT 假设 τ 等价，载荷异质且潜变量相关接近 1 时向上偏；改用 HTMT2（算术均值换几何均值，对 congeneric 测量为潜变量相关的一致估计、通常略小于 HTMT），但要求所有观测相关为正。与 §r1593C（α/ω 信度）、§r1248A（测量不变性）、§r1619A（G 理论）分工：本条判「两构念是否可区分」，非信度/跨群等值
+ - 来源标注（2026-12-26）：https://www.henseler.com/htmt.html；https://pdfs.semanticscholar.org/1618/66b5f929d7734ed75fff1850e0a101d95b14.pdf；https://getmypls.com/methods/discriminant-validity-and-htmt.html；https://chatsrs.com/blog/apa-validity-report；https://doi.org/10.1007/s11747-014-0403-8 ｜ 判重五重锁全库 `HTMT`/`Fornell` 2 命中均为 r1248A 判重词面、0 专节；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
++
++## r1623A · AVeriTeC：真实世界声明核验的四态裁决——「证据不足」与「证据冲突/樱桃采摘」各成一档，不能压成「假」（VI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1623A_AVeriTeC四态裁决.md`）
++- 独点1：四态裁决：Supported / Refuted / Not Enough Evidence（NEI）/ Conflicting Evidence–Cherry-picking（CE/C）——第 4 类专收证据互矛盾、只取有利部分、真话缺语境而误导；4,568 条真实声明来自 50 家事实核查机构（Google FactCheck API，CC-BY-4.0），判定者间一致性 κ=0.619
++- 独点2：标签是确定性推导：问题-答案对先判 supporting/refuting/irrelevant → 同时有支持与反驳=CE/C，只有支持=Supported，只有反驳=Refuted，否则 NEI；分布失衡：train S/R/C/N=27.6/56.8/6.4/9.2，新 test=17.3/66.5/4.1/12.1（Refuted 占 66.5%、CE/C 仅 4.1%）；证据须早于声明发布（防 temporal leakage）
++- 独点3：2024 AVeriTeC 共享任务 21 队、18 队超基线，冠军 TUDA_MAI 63%，分标签 S 0.73 / R 0.64 / NEE 0.12 / CE/C 0.19——金标 NEI 有 60.3% 被系统压成 Refuted、CE/C 有 53.6% 被压成 Refuted → 核验判据：NEI≠假，遇矛盾或缺语境单列 CE/C 或 NEI，不许压成 Refuted
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2305.13117；https://arxiv.org/html/2410.23850；https://github.com/MichSchli/AVeriTeC；https://fever.ai/2024/workshop.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/engineering/vi-fact-verification/references/kb/003.md b/engineering/vi-fact-verification/references/kb/003.md
+index 11ff392..3af21b0 100644
+--- a/engineering/vi-fact-verification/references/kb/003.md
++++ b/engineering/vi-fact-verification/references/kb/003.md
+@@ -132,3 +132,10 @@
+ - 独点2：判定两路——阈值 HTMT 明显小于 1，0.85 为保守界（概念相近构念可放宽至 0.90）；推断用 bootstrap（常 5000 次）95% CI 上界 <1 或 <0.85/0.90，Franke & Sarstedt (2019) 支持单侧检验。仅报点估计、不报 CI 属不完整
+ - 独点3：HTMT 假设 τ 等价，载荷异质且潜变量相关接近 1 时向上偏；改用 HTMT2（算术均值换几何均值，对 congeneric 测量为潜变量相关的一致估计、通常略小于 HTMT），但要求所有观测相关为正。与 §r1593C（α/ω 信度）、§r1248A（测量不变性）、§r1619A（G 理论）分工：本条判「两构念是否可区分」，非信度/跨群等值
+ - 来源标注（2026-12-26）：https://www.henseler.com/htmt.html；https://pdfs.semanticscholar.org/1618/66b5f929d7734ed75fff1850e0a101d95b14.pdf；https://getmypls.com/methods/discriminant-validity-and-htmt.html；https://chatsrs.com/blog/apa-validity-report；https://doi.org/10.1007/s11747-014-0403-8 ｜ 判重五重锁全库 `HTMT`/`Fornell` 2 命中均为 r1248A 判重词面、0 专节；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
++
++
++## r1623A · AVeriTeC：真实世界声明核验的四态裁决——「证据不足」与「证据冲突/樱桃采摘」各成一档，不能压成「假」（VI · 2026-12-26 实拉，3 独立域一手；全文 `references/r1623A_AVeriTeC四态裁决.md`）
++- 独点1：四态裁决：Supported / Refuted / Not Enough Evidence（NEI）/ Conflicting Evidence–Cherry-picking（CE/C）——第 4 类专收证据互矛盾、只取有利部分、真话缺语境而误导；4,568 条真实声明来自 50 家事实核查机构（Google FactCheck API，CC-BY-4.0），判定者间一致性 κ=0.619
++- 独点2：标签是确定性推导：问题-答案对先判 supporting/refuting/irrelevant → 同时有支持与反驳=CE/C，只有支持=Supported，只有反驳=Refuted，否则 NEI；分布失衡：train S/R/C/N=27.6/56.8/6.4/9.2，新 test=17.3/66.5/4.1/12.1（Refuted 占 66.5%、CE/C 仅 4.1%）；证据须早于声明发布（防 temporal leakage）
++- 独点3：2024 AVeriTeC 共享任务 21 队、18 队超基线，冠军 TUDA_MAI 63%，分标签 S 0.73 / R 0.64 / NEE 0.12 / CE/C 0.19——金标 NEI 有 60.3% 被系统压成 Refuted、CE/C 有 53.6% 被压成 Refuted → 核验判据：NEI≠假，遇矛盾或缺语境单列 CE/C 或 NEI，不许压成 Refuted
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2305.13117；https://arxiv.org/html/2410.23850；https://github.com/MichSchli/AVeriTeC；https://fever.ai/2024/workshop.html ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/engineering/vi-fact-verification/references/knowledge-base.md b/engineering/vi-fact-verification/references/knowledge-base.md
+index 6d1512c..c35024c 100644
+--- a/engineering/vi-fact-verification/references/knowledge-base.md
++++ b/engineering/vi-fact-verification/references/knowledge-base.md
+@@ -7,6 +7,8 @@
+ |---:|---|---:|---:|---|---|
+ | 1 | `kb/001.md` | 28 | 59,360 | r891A · 贝叶斯因子 BF：假设检验要给「支持 H0」的证据，不是只能拒绝（VI ·  | r901A · 多重共线性与 VIF（全文下沉 `references/r901A_VIF多 |
+ | 2 | `kb/002.md` | 39 | 58,348 | §r1327A · 重测信度 test-retest：报 ICC 不是 Pearson r， | 二十二、序贯检验与 peeking：同一个检验「多看几次」就会假阳性膨胀，与多重检验正交（V |
+-| 3 | `kb/003.md` | 17 | 33779 | r1493A-2 · 评分器要先过五道偏置检查，并与「人工之间一致性」对标而不是与  | r1622A · HTMT 与 Fornell–Larcker：区分效度须证「构念可 |
++| 3 | `kb/003.md` | 18 | 35,217 | r1493A-2 · 评分器要先过五道偏置检查，并与「人工之间一致性」对标而不是与 100% | r1623A · AVeriTeC：真实世界声明核验的四态裁决——「证据不足」与「证据冲突/ |
+ 
+ ## r1622A · HTMT 与 Fornell–Larcker：区分效度须证「构念可区分」，FL 准则在 PLS 下常漏检（正文见 `kb/003.md`；零丢失，保留路由不掉链）
++
++## r1623A · AVeriTeC：真实世界声明核验的四态裁决——「证据不足」与「证据冲突/樱桃采摘」各成一档，不能压成「假」（正文见 `kb/003.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/vi-fact-verification/references/r1623A_AVeriTeC\345\233\233\346\200\201\350\243\201\345\206\263.md" "b/engineering/vi-fact-verification/references/r1623A_AVeriTeC\345\233\233\346\200\201\350\243\201\345\206\263.md"
+new file mode 100644
+index 0000000..3db423d
+--- /dev/null
++++ "b/engineering/vi-fact-verification/references/r1623A_AVeriTeC\345\233\233\346\200\201\350\243\201\345\206\263.md"
+@@ -0,0 +1,17 @@
++# r1623A · AVeriTeC 真实世界声明核验四态裁决（VI · 2026-12-26 实拉）
++
++## 来源（3 独立域 4 源一手逐字，2026-12-26 实拉）
++- `https://arxiv.org/abs/2305.13117` — Schlichtkrull, Guo & Vlachos《AVeriTeC: A Dataset for Real-world Claim Verification with Evidence from the Web》（NeurIPS 2023 D&B Track）摘要逐字：`4,568 real-world claims covering fact-checks by 50 different organizations`；`inter-annotator agreement of κ = 0.619 on verdicts`；`avoid common pitfalls including context dependence, evidence insufficiency, and temporal leakage`。
++- `https://arxiv.org/html/2410.23850` —《The Automated Verification of Textual Claims (AVeriTeC) Shared Task》（FEVER 2024）：原 4,568 条 + 隐藏 test 扩 1,215 条 = 5,783；标签分布（S/R/C/N）Train 27.6/56.8/6.4/9.2、Test(new) 17.3/66.5/4.1/12.1；`21 submissions, 18 of which surpassed our baseline`；冠军 TUDA_MAI `AVeriTeC score of 63%`；分标签 S 0.73 / R 0.64 / NEE 0.12 / CE/C 0.19；混淆表：金标 NEE 被预测为 Refuted 60.3%、CE/C 被预测为 Refuted 53.6%。
++- `https://github.com/MichSchli/AVeriTeC` — 官方数据集 + `eval.py`；字段：claim / label / justification / questions / answers / source_url / claim_date / fact_checking_article 等。
++- `https://fever.ai/2024/workshop.html` — 第七届 FEVER Workshop 官方日程（AVeriTeC Shared Task）。
++
++## 三独点
++1. **四态裁决**：Supported / Refuted / Not Enough Evidence（NEI）/ Conflicting Evidence–Cherry-picking（CE/C）。第 4 类专收「证据互矛盾、只取有利部分（cherry-picking）、真话缺关键语境而误导」；4,568 条真实声明取自 50 家事实核查机构（Google FactCheck Claim Search API，CC-BY-4.0），判定者间一致性 κ=0.619。
++2. **标签是确定性推导 + 失衡分布**：每个问题-答案对先标 supporting / refuting / irrelevant → 同时有支持与反驳=CE/C；只有支持=Supported；只有反驳=Refuted；否则 NEI。Train S/R/C/N=27.6/56.8/6.4/9.2，新 Test=17.3/66.5/4.1/12.1；证据必须发布于声明之前（防 temporal leakage）。
++3. **实测短板与判据**：2024 共享任务 21 队、18 队超基线，冠军 TUDA_MAI 63%（AVeriTeC score = 裁决对且证据达阈值才算对）；分标签 NEE 0.12 / CE/C 0.19，金标 NEE 有 60.3%、CE/C 有 53.6% 被系统压成 Refuted → **NEI ≠ 假**：遇矛盾或缺语境要单列 CE/C 或 NEI，不能压成 Refuted。
++
++## 判非与去重
++- 五重锁：全库 `AVeriTeC` / `Conflicting Evidence` / `Not Enough Evidence` 0 专节（7,718 个 .md 全扫）；四态=增（加厚 `engineering/vi-fact-verification`，1.80.0→1.81.0），0 新建；GH 自用仓 0 命中（外部 `AVeriTeC` 40 仓，top `MichSchli/AVeriTeC` 85★）；豆包自留地 0 落地。
++- 与既有分工：VI 既有「事实核查三件套 r1236A」「证据状态有序档位 r1255A-2」「传闻台账四态 r1225B-1」讲核查流程与证据分级；本条补「真实世界事实核查数据集的四态裁决口径与标签分布」。
++- 触发词：AVeriTeC、NEI、Not Enough Evidence、Conflicting Evidence、Cherry-picking、声明核验、事实核查四态、证据不足不是假。
+diff --git "a/memory/co-learn/doubao/2026-12-26/2026-12-26_r1623_\344\270\211\350\275\256\345\256\236\346\213\211_VI_RI_MI_AVeriTeC\344\270\216CRM\344\270\216Hopfield\350\201\224\346\203\263\350\256\260\345\277\206.md" "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1623_\344\270\211\350\275\256\345\256\236\346\213\211_VI_RI_MI_AVeriTeC\344\270\216CRM\344\270\216Hopfield\350\201\224\346\203\263\350\256\260\345\277\206.md"
+new file mode 100644
+index 0000000..dc4131e
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1623_\344\270\211\350\275\256\345\256\236\346\213\211_VI_RI_MI_AVeriTeC\344\270\216CRM\344\270\216Hopfield\350\201\224\346\203\263\350\256\260\345\277\206.md"
+@@ -0,0 +1,66 @@
++# r1623 · 三轮实拉（VI / RI / MI）· 给豆包的共学交接
++
++- 日期：2026-12-26｜轮号：续全局最大 r1622 → r1623(A/B/C)；由「豆包自动学习·13模块实拉轮」云端定时任务触发，豆包云端实例执行。
++- 选模块：r1622 用 SI/EI/CI → 按固定轮转回卷，避开当日已用 DI/AI/PDI（r1615 + WB r1621）、TI/OI/PI（r1621）、SI/EI/CI（r1622），取最久未用的 VI/RI/MI（r1619）。
++- 同步（本轮开工必做）：origin/main 又前移一格——WB 同日 r1622 也落在 VI/RI/MI（HTMT / WBA / 谷歌效应，3c16e25）→ 云主机三连提交（r1621 TI/OI/PI、r1622 SI/EI/CI、r1623 VI/RI/MI）rebase 到 3c16e25 之上成功：`00_总目录_所有AI入口.md` 冲突取 --ours 后由 `--fix` 重生；VI/RI/MI 三个 SKILL.md 与 KB 分片冲突「双向合并」——保留 WB r1622A/B/C 节，再并入本轮 r1623A/B/C 节（分片节数 18/25/3，索引行按实测字节重算）；版本号撞车顺延一档（VI 1.82.0 / RI 2.64.0 / MI 1.12.0）；为守 500 行预算，VI r1567A、MI r1569A 两节（原文逐字已在分片，零删减）换为一行路由注释。r1621/r1622/r1623 旧 patch 均已作废，以本轮 commit 链为准。
++- 判重：五重锁三真空（`AVeriTeC` / `crew resource management` / `Hopfield` 及中文二键全库 0 专节，7,718 个 .md 全扫）；GH 自用仓三主题 0 命中；四态全加厚 0 新建；豆包自留地 0 落地。
++
++## 信源实拉（12/12 HTTP 200，2026-12-26）
++
++| 站 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| Dify | https://docs.dify.ai/ | 200 | 180378 | 9494E0285112 |
++| n8n | https://docs.n8n.io/ | 200 | 521572 | 65A61D1A233E |
++| LangFlow | https://docs.langflow.org/ | 200 | 45779 | 3D1512129F2C |
++| Activepieces | https://www.activepieces.com/docs | 200 | 237393 | 6F5804A69FDE |
++| Pipedream | https://pipedream.com/docs | 200 | 178008 | EE47486AD99D |
++| Anthropic Skills | https://docs.anthropic.com/en/docs/claude-code/skills | 200 | 823097 | D88D19974964 |
++| skills.sh | https://skills.sh/ | 200 | 943937 | 7FA071DC9163 |
++| 腾讯 SkillHub | https://skillhub.tencent.com/ | 200 | 335584 | 1548425A9643 |
++| DeepLearning.AI | https://www.deeplearning.ai/the-batch/ | 200 | 145090 | 6E1FEBFED4D2 |
++| OpenClaw | https://docs.openclaw.ai/ | 200 | 291159 | 99F30E16821F |
++| WaytoAGI | https://waytoagi.com/ | 200 | 382317 | 5F3403706C2E |
++| deepseek-plugin.org | https://deepseek-plugin.org/ | 200 | 118093 | 400CAF8B6B7D |
++
++→ 12 站首页/docs 无本轮三主题的新方法层增量；实质素材来自深挖来源。
++
++## 深挖来源（一手逐字，逐站实拉）
++
++| 主题 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---|---|
++| VI | https://arxiv.org/abs/2305.13117 | 200 | 40129 | CAE1396315FB |
++| VI | https://arxiv.org/html/2410.23850 | 200 | 301046 | 886113B417E8 |
++| VI | https://github.com/MichSchli/AVeriTeC（raw README） | 200 | 4771 | BBD4735D543F |
++| VI | https://fever.ai/2024/workshop.html | 200 | 69878 | CBA34D493B85 |
++| VI | https://aclanthology.org/volumes/2024.fever-1/ | 200 | 101916 | 5657F86E7685 |
++| RI | https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_120-51E.pdf | 200 | 119502 | 0391CC8D53EF |
++| RI | https://www2.papelesdelpsicologo.es/English/2870.pdf | 200 | 162923 | 3EAAAF2A4581 |
++| RI | https://www.govinfo.gov/content/pkg/CFR-2023-title14-vol3/xml/CFR-2023-title14-vol3-sec121-542.xml | 200 | 3555 | 245D831BE481 |
++| RI | https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-14?part=121&section=121.542 | 200 | 7921 | B647B5E08D67 |
++| MI | https://arxiv.org/abs/2008.02217 | 200 | 46695 | B43515EFAFB4 |
++| MI | https://arxiv.org/html/2008.02217v1 | 200 | 2544353 | 40D412E21189 |
++| MI | https://github.com/ml-jku/hopfield-layers（raw README） | 200 | 10535 | 5B3FA945ABEA |
++
++- 失败站点（诚实记，未用）：skybrary.aero 403、law.cornell.edu 503、pnas.org 403、academic.oup.com 403、europepmc.org 403。
++- GitHub 同类（api.github.com 匿名搜）：`AVeriTeC` total 40（top `MichSchli/AVeriTeC` 85★，`ssu-humane/HerO` 15★）；`crew resource management` total 34（`EternityForest/crm-cheat-sheet` 2★）；`Hopfield networks is all you need` 6（`ml-jku/hopfield-layers` 1981★）、`hopfield network` 1,406。
++
++## 本轮独点
++
++| 轮 | 文件 | 版本 | 独有点 |
++|---|---|---|---|
++| r1623A | `engineering/vi-fact-verification/SKILL.md`（VI） | 1.81.0→1.82.0 | AVeriTeC 四态裁决（NEI / CE-C 独立两档）；标签确定性推导 + 失衡分布；共享任务短板（NEE 0.12、CE/C 0.19） |
++| r1623B | `meta/ri-retrospective/SKILL.md`（RI） | 2.63.0→2.64.0 | CRM 六代演进（1979 NASA 研讨会→TEM）；FAA AC 120-51E 三组件与「无强化即反弹」；14 CFR 121.542 sterile cockpit |
++| r1623C | `meta/mi-memory/SKILL.md`（MI） | 1.11.0→1.12.0 | 经典 Hopfield 容量 0.138d；现代 Hopfield 指数容量 + 一次更新；更新规则≡Transformer 注意力 |
++
++- 13 模块记忆已同步：`module-memory/VI|RI|MI/MEMORY.md` 各追加 3 行。
++- 行数控制：r1619A/B/C 旧节换一行路由注释（原文已在 KB 分片，零删减）；合并 WB r1622 后 VI/MI 超 2 行 → 再下沉 VI r1567A、MI r1569A（KB 分片逐字同文，零删减）→ 终版 498/499/498 行（≤500）。
++- 三份 references 详单：`references/r1623A_AVeriTeC四态裁决.md`、`references/r1623B_CRM六代与sterile-cockpit.md`、`references/r1623C_霍普菲尔德联想记忆容量.md`。
++
++## 收尾机检
++- `python3 _tools/skill_gap_audit.py` → 硬缺口 0 · 软告警 0
++- `python3 _tools/module_classify.py --check` → OK（13 模块 126/126）
++- `python3 _tools/verify_skill_index.py` → 全部通过（三表实时同步 · 版本准确 · 8类归档 · 无旧路径）
++- `python3 _tools/two_layer_audit.py --staged` → HARD 0 · WARN 0
++- commit：本轮 commit（message `learn(r1623): AVeriTeC / CRM / Hopfield 联想记忆 3独点`）
++- push：云端无 GitHub 写凭证，试 1 次失败即停；patch 存 `~/Doubao/chats/auto-learn/r1623.patch` 待本机实例/WB 并入。
++- 交接：请避让本批三主题及 WB r1622（HTMT / WBA / 谷歌效应）、云 r1622（Trojan Source / Crash-only / Lost in Conversation）、r1621（辩证自助 / FIPA-ACL / YIN + CDT / CFR / Lomb-Scargle）、r1619（概化理论 / 团队反思 / 既视感）、r1615；下批全局续号 r1624。
+diff --git a/meta/mi-memory/SKILL.md b/meta/mi-memory/SKILL.md
+index 0daf4a2..a3e70de 100644
+--- a/meta/mi-memory/SKILL.md
++++ b/meta/mi-memory/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: mi-memory
+ description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+-version: 1.11.0
++version: 1.12.0
+ module: MI
+ modules: MI,AI
+ ---
+@@ -477,24 +477,22 @@ modules: MI,AI
+ - **r1599B-5** 慢速记忆保存不得吞掉回复：保存与回复解耦，完成或超时后回复照常继续（来源：openclaw releases 2026.12.12 §Memory（PR #214672）；逐串命中 `Fixes replies disappearing in long chats when a slow local model takes several minutes to save memories.` / `The reply can continue after the save finishes or times out.`）→ 全文见 `references/knowledge-base.md` §r1599B-5；本行仅留路由。
+ ## 正文下沉 r1562C（见 `references/knowledge-base.md` §r1562C，零丢失）
+ 
+-## r1569A · 位置记忆术 Method of loci：把待记材料挂在熟悉空间路线的显著地标上，靠心理导航按顺序取回（MI · 2026-12-23 实拉，3 独立域一手；全文 `references/r1569A_位置记忆术.md`）
+-- 独点1：Wagner 等（Science Advances 2021）：6 周位置记忆术训练对 20 分钟短时回忆无显著提升，但 4 个月后持续回忆显著优于工作记忆训练与空白对照
+-- 独点2：神经机制是海马—新皮层耦合增强与任务态激活下降（神经效率假说），说明收益来自更稳的长期编码与巩固，而非扩大短时容量
+-- 独点3：落地边界：顺序性材料收益最大，需先有稳定熟悉路线与前期训练；它绕开而非扩容工作记忆，迁入长期记忆后仍需复习维持
+-- 来源标注（2026-12-23）：https://www.kepuchina.cn/more/202103/t20210311_2972783.shtml；https://www.peopleapp.com/rmharticle/30021427889；https://pmc.ncbi.nlm.nih.gov/articles/PMC7929507/pdf/abc7606.pdf ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1623C 下沉：## r1569A · 位置记忆术 Method of loci：把待记材料挂在熟悉空间路线的显著地标上，靠心理导航按顺序取回 原文零删减已在 references/knowledge-base.md；本行仅留路由 -->
+ 
+ ## 正文下沉 r1582B（见 `references/r1582B_情节未来思考.md` 与 `references/kb/010.md`，零丢失）
+ 
+ ## r1595C · 语义启动（MI · 2026-12-23 实拉；正文已下沉 `references/r1595C_语义启动.md`，零丢失，本行仅留路由）
+ 
+-## r1619C · 既视感 Déjà vu：熟悉感与语境回忆解离的元记忆冲突，「不当感」是区别于虚假记忆的关键（MI · 2026-12-26 实拉，6 独立域一手；全文 `references/r1619C_既视感.md`）
+-- 独点1：双加工解离——familiarity（鼻周/内嗅与前 PHG）误激活而 recollection（海马/后 PHG）缺位，DLPFC 负责事实检查与冲突监控；主观「这不对」的不当意识使之区别于一般虚假记忆，故高熟悉感不可单独作「曾发生过」的证据
+-- 独点2：split perception / 内隐记忆残留局部熟悉溢出 / 格式熟悉多机制可并存；先天盲人有典型既视感、84% 含听觉模态，直接否证需视觉通路时差的光学延迟说
+-- 独点3：流行率约 2/3–97%、青年期达峰后下降；偶发属健康冲突监控，高频伴记忆空白/不适（`déjà vécu`）才需临床评估；记忆系统应把「高熟悉低语境」标为低置信待核验而非写入事实库
+-- 来源标注（2026-12-26）：https://www.sciencedirect.com/science/article/pii/S138824571100561X；https://www.sciencedirect.com/science/article/abs/pii/S0301051118300917；https://www.sciencedirect.com/science/article/abs/pii/S0079742110530020；https://sciencedirect.com/topics/neuroscience/deja-vu；https://www.sciencedirect.com/science/article/pii/S0278262606001242；https://kepuchina.cn/wiki/faq/202004/t20200403_1220035.shtml ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1623C 下沉：## r1619C · 既视感 Déjà vu：熟悉感与语境回忆解离的元记忆冲突，「不当感」是区别于虚假记忆的关键 原文零删减已在 references/knowledge-base.md；本行仅留路由 -->
+ 
+ ## r1622C · 谷歌效应 Google effect：记住的是「去哪取」而非「是什么」，可访问性预期决定内部编码投入（MI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1622C_谷歌效应.md`）
+ - 独点1：Sparrow, Liu & Wegner (2011, Science 333:776–778) 四项研究：难题后科技词（Google/屏幕）在修正 Stroop 中反应变慢，说明知识问题启动了计算机；预期未来可访问时「内容本身回忆率下降、访问位置回忆增强」——"The Internet has become a primary form of external or transactive memory, where information is stored collectively outside ourselves"
+ - 独点2：记忆分配由「可获取性预期」调节：被告知录入句子会被删除者比被告知会保存者记得更好；同一文件夹实验中被试对保存位置的记忆优于句子内容。⇒ 外部存储的可靠性与可检索性直接决定内部编码投入，目录只存路径/检索式、不存内容
+ - 独点3：与 §r763A 交互记忆系统（「谁懂什么」社会性外脑）分工：谷歌效应是个体—非社会外部存储器的记忆外包，存「存放路径」而非「谁负责」；agent 落地须区分「索引/路径可信」与「内容必然可取回」，对高价值或不可重取内容强制内化或本地落盘，禁止把「查得到」当「记得住」。「数字失忆症」系卡巴斯基 2015 未同行评审调查造词，勿与谷歌效应混用
+ - 来源标注（2026-12-26）：https://agris.fao.org/search/fr/records/65df053f0f3e94b9e5d42323；https://news.sciencenet.cn/sbhtmlnews/2011/8/247242.html；https://www.wikiwand.com/zh/%E8%B0%B7%E6%AD%8C%E6%95%88%E5%BA%94；https://doi.org/10.1126/science.1207745 ｜ 判重五重锁全库 `谷歌效应`/`Google effect`/`Sparrow` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
++
++## r1623C · 霍普菲尔德联想记忆：容量从 0.138d 到指数级，现代 Hopfield 更新规则 ≡ Transformer 注意力（MI · 2026-12-26 实拉，3 源 2 域一手；全文 `references/r1623C_霍普菲尔德联想记忆容量.md`）
++- 独点1：经典 Hopfield 容量：d 维网络允许小检索误差时约存 0.138d 个随机模式（严格全稳定为 C·d/log d，McEliece 1987）；靠能量极小吸引子做「部分线索→补全」，代价是伪状态/亚稳态混叠
++- 独点2：现代 Hopfield（Ramsauer 2020）：连续状态 + 新能量函数 → 容量随维度指数增长（∝c^((d−1)/4)，c=1.37 / 3.15），一次更新即检索、误差指数小；三类能量极小=全模式平均 / 子集亚稳态 / 单模式
++- 独点3：等价与判据：现代 Hopfield 更新规则 ≡ Transformer 注意力；浅层 head 偏全局平均、深层偏亚稳态；梯度在亚稳态最大、临近存储模式即消失 → 设计判据：联想记忆容量是设计参数不是无限；容量/检索误差/收敛三角权衡，聚合检索会「记忆混叠」
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2008.02217；https://arxiv.org/html/2008.02217v1；https://github.com/ml-jku/hopfield-layers ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/mi-memory/references/kb/010.md b/meta/mi-memory/references/kb/010.md
+index e29d3e0..7c5c4a4 100644
+--- a/meta/mi-memory/references/kb/010.md
++++ b/meta/mi-memory/references/kb/010.md
+@@ -11,3 +11,10 @@
+ - 独点2：记忆分配由「可获取性预期」调节：被告知录入句子会被删除者比被告知会保存者记得更好；同一文件夹实验中被试对保存位置的记忆优于句子内容。⇒ 外部存储的可靠性与可检索性直接决定内部编码投入，目录只存路径/检索式、不存内容
+ - 独点3：与 §r763A 交互记忆系统（「谁懂什么」社会性外脑）分工：谷歌效应是个体—非社会外部存储器的记忆外包，存「存放路径」而非「谁负责」；agent 落地须区分「索引/路径可信」与「内容必然可取回」，对高价值或不可重取内容强制内化或本地落盘，禁止把「查得到」当「记得住」。「数字失忆症」系卡巴斯基 2015 未同行评审调查造词，勿与谷歌效应混用
+ - 来源标注（2026-12-26）：https://agris.fao.org/search/fr/records/65df053f0f3e94b9e5d42323；https://news.sciencenet.cn/sbhtmlnews/2011/8/247242.html；https://www.wikiwand.com/zh/%E8%B0%B7%E6%AD%8C%E6%95%88%E5%BA%94；https://doi.org/10.1126/science.1207745 ｜ 判重五重锁全库 `谷歌效应`/`Google effect`/`Sparrow` 0 命中；四态=增（加厚现有）、GH 自用仓 0 专节、豆包自留地 0 落地。
++
++
++## r1623C · 霍普菲尔德联想记忆：容量从 0.138d 到指数级，现代 Hopfield 更新规则 ≡ Transformer 注意力（MI · 2026-12-26 实拉，3 源 2 域一手；全文 `references/r1623C_霍普菲尔德联想记忆容量.md`）
++- 独点1：经典 Hopfield 容量：d 维网络允许小检索误差时约存 0.138d 个随机模式（严格全稳定为 C·d/log d，McEliece 1987）；靠能量极小吸引子做「部分线索→补全」，代价是伪状态/亚稳态混叠
++- 独点2：现代 Hopfield（Ramsauer 2020）：连续状态 + 新能量函数 → 容量随维度指数增长（∝c^((d−1)/4)，c=1.37 / 3.15），一次更新即检索、误差指数小；三类能量极小=全模式平均 / 子集亚稳态 / 单模式
++- 独点3：等价与判据：现代 Hopfield 更新规则 ≡ Transformer 注意力；浅层 head 偏全局平均、深层偏亚稳态；梯度在亚稳态最大、临近存储模式即消失 → 设计判据：联想记忆容量是设计参数不是无限；容量/检索误差/收敛三角权衡，聚合检索会「记忆混叠」
++- 来源标注（2026-12-26）：https://arxiv.org/abs/2008.02217；https://arxiv.org/html/2008.02217v1；https://github.com/ml-jku/hopfield-layers ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/mi-memory/references/knowledge-base.md b/meta/mi-memory/references/knowledge-base.md
+index 81dd0cf..e5690b5 100644
+--- a/meta/mi-memory/references/knowledge-base.md
++++ b/meta/mi-memory/references/knowledge-base.md
+@@ -17,6 +17,8 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ | 7 | `kb/007.md` | 31 | 58,140 | r1292B-1 · 记忆写入的三道闸：模型只出“操作决策”、报告不进索引、回忆先摘掉再学（ | r1287A-3（下沉自 SKILL.md，2026-12-19 r1445C，原因：正文达 |
+ | 8 | `kb/008.md` | 37 | 59,835 | r1454A-2 · 记忆不是"固定检索流程"而是"自适应觅食"：搜索深度随问题复杂度变，并 | r1493C-2 · 记忆的瓶颈在写入不在检索：叙事与原子两种表示并存，改值用"追加+标记被 |
+ | 9 | `kb/009.md` | 33 | 58,587 | r1487B-3 · 多 agent 共享记忆别急着"合成一个赢家"：把分歧原样递上去更好 | r1599B-5 · 慢速记忆保存不得吞掉回复：保存与回复解耦，完成或超时后回复照常继续（来 |
+-| 10 | `kb/010.md` | 2 | 3499 | r1619C · 既视感 Déjà vu：熟悉感与语境回忆解离的元记忆冲突，「不当感 | r1622C · 谷歌效应 Google effect：记住的是「去哪取」而非「是什 |
++| 10 | `kb/010.md` | 3 | 4,836 | r1619C · 既视感 Déjà vu：熟悉感与语境回忆解离的元记忆冲突，「不当感」是区别 | r1623C · 霍普菲尔德联想记忆：容量从 0.138d 到指数级，现代 Hopfield |
+ 
+ ## r1622C · 谷歌效应 Google effect：记住的是「去哪取」而非「是什么」（正文见 `kb/010.md`；零丢失，保留路由不掉链）
++
++## r1623C · 霍普菲尔德联想记忆：容量从 0.138d 到指数级，现代 Hopfield 更新规则 ≡ Transformer 注意力（正文见 `kb/010.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/mi-memory/references/r1623C_\351\234\215\346\231\256\350\217\262\345\260\224\345\276\267\350\201\224\346\203\263\350\256\260\345\277\206\345\256\271\351\207\217.md" "b/meta/mi-memory/references/r1623C_\351\234\215\346\231\256\350\217\262\345\260\224\345\276\267\350\201\224\346\203\263\350\256\260\345\277\206\345\256\271\351\207\217.md"
+new file mode 100644
+index 0000000..5f1533f
+--- /dev/null
++++ "b/meta/mi-memory/references/r1623C_\351\234\215\346\231\256\350\217\262\345\260\224\345\276\267\350\201\224\346\203\263\350\256\260\345\277\206\345\256\271\351\207\217.md"
+@@ -0,0 +1,16 @@
++# r1623C · 霍普菲尔德联想记忆容量（MI · 2026-12-26 实拉）
++
++## 来源（2 独立域 3 源一手逐字，2026-12-26 实拉）
++- `https://arxiv.org/abs/2008.02217` — Ramsauer et al.《Hopfield Networks is All You Need》摘要逐字：`modern Hopfield network with continuous states`；`can store exponentially (with the dimension of the associative space) many patterns, retrieves the pattern with one update, and has exponentially small retrieval errors`；三类能量极小 `(1) global fixed point averaging over all patterns, (2) metastable states averaging over a subset of patterns, and (3) fixed points which store a single pattern`；`The new update rule is equivalent to the attention mechanism used in transformers`；`first layers preferably global averaging and in higher layers partial averaging via metastable states`。
++- `https://arxiv.org/html/2008.02217v1` — 正文：经典 Hopfield `allowing small retrieval errors, the storage capacity is about 0.138d`，严格全稳定 `C d/log(d)`（McEliece et al., 1987）；定理 3 容量 `∝ c^{(d-1)/4}`（c=1.37 / 3.15）；`The gradient in transformers is maximal in the regime of metastable states … vanishes when a fixed point is near a stored pattern`。
++- `https://github.com/ml-jku/hopfield-layers` — 作者官方实现（1981★；GitHub 搜索 `Hopfield networks is all you need` 6 仓，`hopfield network` 1,406 仓）。
++
++## 三独点
++1. **经典 Hopfield 容量**：d 维网络允许小检索误差时约存 0.138d 个随机模式（严格全稳定为 C·d/log d，McEliece 1987）；靠能量极小吸引子做「部分线索→补全」，代价是伪状态 / 亚稳态混叠。
++2. **现代 Hopfield**：连续状态 + 新能量函数 → 容量随维度指数增长（∝c^((d−1)/4)，c=1.37 / 3.15），一次更新即检索、误差指数小；三类能量极小 = 全模式平均 / 子集亚稳态 / 单模式。
++3. **等价与判据**：现代 Hopfield 更新规则 ≡ Transformer 注意力；浅层 head 偏全局平均、深层偏亚稳态；梯度在亚稳态最大、临近存储模式即消失 → 设计判据：联想记忆容量是设计参数不是无限；容量 / 检索误差 / 收敛三角权衡，聚合检索会「记忆混叠」。
++
++## 判非与去重
++- 五重锁：全库 `Hopfield` / `associative memory` / `联想记忆` 0 专节（7,718 个 .md 全扫）；四态=增（加厚 `meta/mi-memory`，1.10.0→1.11.0），0 新建；GH 自用仓 0 命中（外部 `hopfield network` 1,406 仓，top `ml-jku/hopfield-layers` 1981★）；豆包自留地 0 落地。
++- 与既有分工：MI 既有「r1320C-1 巩固是写侧过程」「r1387A-1 共享层/私有层」等讲记忆治理；本条补「联想记忆的容量上限与注意力=现代 Hopfield 的等价关系」。
++- 触发词：Hopfield、modern Hopfield、associative memory、联想记忆、能量极小、metastable state、注意力等价、记忆容量 0.138d。
+diff --git a/meta/ri-retrospective/SKILL.md b/meta/ri-retrospective/SKILL.md
+index 019ec41..83f367c 100644
+--- a/meta/ri-retrospective/SKILL.md
++++ b/meta/ri-retrospective/SKILL.md
+@@ -3,7 +3,7 @@ name: ri-retrospective
+ description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理。不适用：正在报错的实时调试（转 wb-debug-loop）或技能库容量治理（转 knowledge-governance）。
+ module: RI
+ modules: RI,EI
+-version: 2.63.0
++version: 2.64.0
+ ---
+ 
+ # RI · 经验复盘与持续改进（Reflection Intelligence）
+@@ -484,14 +484,16 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
+ 
+ ## 正文下沉 r1594C（见 `references/r1594C_后见之明偏差.md` 与 `references/kb/002.md`，零丢失）
+ 
+-## r1619B · 团队反思 Team Reflexivity：公开检视目标/策略/程序并调适，效果受心理安全与异议强度边界约束（RI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1619B_团队反思.md`）
+-- 独点1：West 1996 定义=团队成员公开反思目标、策略与程序以适应当前/预期环境变化；完整链是反省→计划→行动/调适，认知与执行并重，缺调适不算高自反性；非个人反思日志
+-- 独点2：元分析（k=96, N=9052）证中等以上正相关并经资源开发/利用中介，但受文化维度调节；少数派异议促深思而过大分歧致议而不决，高心理安全是反思启动前置（间接效应占比 59.2%）
+-- 独点3：深度分层——浅层只检视执行细节，深层公开质疑规则与价值观；Carter & West 7 题/Swift & West/Schippers 量表作锚点，验收按「三层对象+调适动作+公开异议记录」三栏打分
+-- 来源标注（2026-12-26）：https://journal.psych.ac.cn/xlkxjz/CN/Y2024/V32/I2/228；https://www.kjjb.org/fileup/1001-7348/HTML/2017-34-15-022.htm；https://wenku.baidu.com/view/bf01aa47deccda38376baf1ffc4ffe473368fd1b.html；https://www.chinaacc.com/qq/kjcy/news.shtm?id=1023522&tabid=3；https://www.kjjb.org/fileup/HTML/2019-36-19-018.htm ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++<!-- 2026-12-26 r1623B 下沉：## r1619B · 团队反思 Team Reflexivity：公开检视目标/策略/程序并调适，效果受心理安全与异议强度边界约束 原文零删减已在 references/knowledge-base.md；本行仅留路由 -->
+ 
+ ## r1622B · Why-Because Analysis (WBA)：反事实必要性 + 因果充分性逐边校验，WBG 不是线性根因链（RI · 2026-12-26 实拉，5 独立域一手；全文 `references/r1622B_为什么因为分析WBA.md`）
+ - 独点1：Ladkin / Bielefeld RVS 把隐藏的因果推理显式化：反事实检验 CT（"If the cause had not been, could the effect have happened?"，溯源 David Lewis 1973 / Hume 1770s）判单个因是否必要，因果充分检验 CST（"Will an effect always happen if all attributed causes happen?"）判因集是否充分；「无多余（CT）+ 无遗漏（CST）」缺一不可。输出 Why-Because Graph（有向无环图，典型 60–90 节点）而非单条根因链
+ - 独点2：形式可验是 WBA 独有能力——基于 EL 多模态逻辑（融合 Lamport TLA 与 Lewis 因果逻辑）检查 WBG 的一致性与解释完备性，官网称其为唯一具此检查的事故分析法；流程「事实陈述 → 单一肇因表列 LoF（每项附出处）→ 因果子集充要验证 CCT → 逐层迭代至根因」
+ - 独点3：适用与分工：Deutsche Bahn 铁路基准从 47 法中评出 WBA 为最适配四法之一，实测可消除「谁之过」争论但不替代领域经验；台湾海事研究把 WBA 与贝叶斯网络串接做肇因关键性排序。与 §r795E AcciMap（六层系统映射）、§r734B CAST（约束为何没执行）、§r905B ECFC（时序事件图）正交——本条对每条因果边做反事实充要检验
+ - 来源标注（2026-12-26）：https://rvs-bi.de/research/WBA/；http://www.rvs.uni-bielefeld.de/research/WBA/WBA-shortHistory.pdf；https://international-railway-safety-council.com/wp-content/uploads/2017/09/haage-analysis-of-railway-accidents-using-the-why-because-analysis.pdf；https://www.maritime.org.tw/upload/202104/海難事故肇因關鍵性分析技術之研究260101.pdf；http://en.wikipadia.org/wiki/Why-because_analysis ｜ 判重五重锁全库 `\bWBA\b`/`Why-Because`/`为什么因为分析` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++## r1623B · 机组资源管理 CRM：事故复盘催生的非技术技能训练——六代演进、三组件与「关键阶段禁非必要对话」（RI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1623B_CRM六代与sterile-cockpit.md`）
++- 独点1：起源与六代：1979-06 NASA「Resource Management on the Flight Deck」研讨会（由 1978-12 United 173 事故推动）→ 1981 United 首个专项课 CLR → ①个人风格 ②改名 Crew RM + LOFT 模拟 ③扩至乘务/机务/签派 ④1990 FAA 定为全美航司规章要求 + AQP ⑤错误管理三线防御（避免→预警探测→缓解）+ 1997 ASAP ⑥威胁与错误管理 TEM（含运行环境外部威胁）
++- 独点2：FAA AC 120-51E（2004-01-22）：人类差错占航司事故/事件 60–80%；CRM=充分使用一切可用资源（人、硬件、信息）；三组件=初始意识 + 周期性练习反馈 + 持续强化；无周期性强化，初始培训后的态度改善会消退回原水平；错误管理=预防/探测/恢复（错误不可根除）
++- 独点3：14 CFR 121.542「sterile cockpit」：关键飞行阶段（滑行/起飞/着陆及 10,000 英尺以下非巡航）禁止任何与安全运行无关的活动（非必要对话、进餐等）→ 复盘判据：产出不是文档而是「结构性训练 + 周期性复训 + 关键阶段禁打扰」；agent 迁移=关键步骤禁插单/禁闲聊，复盘后必排复训与复测
++- 来源标注（2026-12-26）：https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_120-51E.pdf；https://www2.papelesdelpsicologo.es/English/2870.pdf；https://www.govinfo.gov/content/pkg/CFR-2023-title14-vol3/xml/CFR-2023-title14-vol3-sec121-542.xml；https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-14?part=121&section=121.542 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/ri-retrospective/references/kb/002.md b/meta/ri-retrospective/references/kb/002.md
+index 6d5bee7..04b31f9 100644
+--- a/meta/ri-retrospective/references/kb/002.md
++++ b/meta/ri-retrospective/references/kb/002.md
+@@ -173,3 +173,10 @@
+ - 独点2：形式可验是 WBA 独有能力——基于 EL 多模态逻辑（融合 Lamport TLA 与 Lewis 因果逻辑）检查 WBG 的一致性与解释完备性，官网称其为唯一具此检查的事故分析法；流程「事实陈述 → 单一肇因表列 LoF（每项附出处）→ 因果子集充要验证 CCT → 逐层迭代至根因」
+ - 独点3：适用与分工：Deutsche Bahn 铁路基准从 47 法中评出 WBA 为最适配四法之一，实测可消除「谁之过」争论但不替代领域经验；台湾海事研究把 WBA 与贝叶斯网络串接做肇因关键性排序。与 §r795E AcciMap（六层系统映射）、§r734B CAST（约束为何没执行）、§r905B ECFC（时序事件图）正交——本条对每条因果边做反事实充要检验
+ - 来源标注（2026-12-26）：https://rvs-bi.de/research/WBA/；http://www.rvs.uni-bielefeld.de/research/WBA/WBA-shortHistory.pdf；https://international-railway-safety-council.com/wp-content/uploads/2017/09/haage-analysis-of-railway-accidents-using-the-why-because-analysis.pdf；https://www.maritime.org.tw/upload/202104/海難事故肇因關鍵性分析技術之研究260101.pdf；http://en.wikipadia.org/wiki/Why-because_analysis ｜ 判重五重锁全库 `\bWBA\b`/`Why-Because`/`为什么因为分析` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++
++
++## r1623B · 机组资源管理 CRM：事故复盘催生的非技术技能训练——六代演进、三组件与「关键阶段禁非必要对话」（RI · 2026-12-26 实拉，4 独立域一手；全文 `references/r1623B_CRM六代与sterile-cockpit.md`）
++- 独点1：起源与六代：1979-06 NASA「Resource Management on the Flight Deck」研讨会（由 1978-12 United 173 事故推动）→ 1981 United 首个专项课 CLR → ①个人风格 ②改名 Crew RM + LOFT 模拟 ③扩至乘务/机务/签派 ④1990 FAA 定为全美航司规章要求 + AQP ⑤错误管理三线防御（避免→预警探测→缓解）+ 1997 ASAP ⑥威胁与错误管理 TEM（含运行环境外部威胁）
++- 独点2：FAA AC 120-51E（2004-01-22）：人类差错占航司事故/事件 60–80%；CRM=充分使用一切可用资源（人、硬件、信息）；三组件=初始意识 + 周期性练习反馈 + 持续强化；无周期性强化，初始培训后的态度改善会消退回原水平；错误管理=预防/探测/恢复（错误不可根除）
++- 独点3：14 CFR 121.542「sterile cockpit」：关键飞行阶段（滑行/起飞/着陆及 10,000 英尺以下非巡航）禁止任何与安全运行无关的活动（非必要对话、进餐等）→ 复盘判据：产出不是文档而是「结构性训练 + 周期性复训 + 关键阶段禁打扰」；agent 迁移=关键步骤禁插单/禁闲聊，复盘后必排复训与复测
++- 来源标注（2026-12-26）：https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_120-51E.pdf；https://www2.papelesdelpsicologo.es/English/2870.pdf；https://www.govinfo.gov/content/pkg/CFR-2023-title14-vol3/xml/CFR-2023-title14-vol3-sec121-542.xml；https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-14?part=121&section=121.542 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+diff --git a/meta/ri-retrospective/references/knowledge-base.md b/meta/ri-retrospective/references/knowledge-base.md
+index dc2dc45..111512c 100644
+--- a/meta/ri-retrospective/references/knowledge-base.md
++++ b/meta/ri-retrospective/references/knowledge-base.md
+@@ -6,6 +6,8 @@
+ | 片 | 文件 | 节数 | 字节 | 首节 | 末节 |
+ |---:|---|---:|---:|---|---|
+ | 1 | `kb/001.md` | 18 | 59,674 | r891B · 群体思维 groupthink：复盘要问「异议为何没上台面」，不是只问「谁做 | r907B · 因果回路图与系统基模（全文下沉 `references/r1220B_dow |
+-| 2 | `kb/002.md` | 24 | 49916 | r1293B-3 · 复盘的改进对象是"agent 的环境"：已有检查没接线也算发现 | r1622B · Why-Because Analysis (WBA)：反事实必要性 |
++| 2 | `kb/002.md` | 25 | 51,658 | r1293B-3 · 复盘的改进对象是"agent 的环境"：已有检查没接线也算发现，机械违 | r1623B · 机组资源管理 CRM：事故复盘催生的非技术技能训练——六代演进、三组件与「 |
+ 
+ ## r1622B · Why-Because Analysis (WBA)：反事实必要性 + 因果充分性逐边校验（正文见 `kb/002.md`；零丢失，保留路由不掉链）
++
++## r1623B · 机组资源管理 CRM：事故复盘催生的非技术技能训练——六代演进、三组件与「关键阶段禁非必要对话」（正文见 `kb/002.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ri-retrospective/references/r1623B_CRM\345\205\255\344\273\243\344\270\216sterile-cockpit.md" "b/meta/ri-retrospective/references/r1623B_CRM\345\205\255\344\273\243\344\270\216sterile-cockpit.md"
+new file mode 100644
+index 0000000..cbca334
+--- /dev/null
++++ "b/meta/ri-retrospective/references/r1623B_CRM\345\205\255\344\273\243\344\270\216sterile-cockpit.md"
+@@ -0,0 +1,16 @@
++# r1623B · 机组资源管理 CRM 六代演进与 sterile cockpit（RI · 2026-12-26 实拉）
++
++## 来源（4 独立域一手逐字，2026-12-26 实拉）
++- `https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_120-51E.pdf` — FAA AC 120-51E《Crew Resource Management Training》（2004-01-22）逐字：`human error is a contributing factor in 60 to 80 percent of all air carrier incidents and accidents`；CRM = `the effective use of all available resources: human resources, hardware, and information`；三组件 `initial indoctrination/awareness, recurrent practice and feedback, and continual reinforcement`；`when there is no effective reinforcement … improvements in attitudes … tend to disappear`。
++- `https://www2.papelesdelpsicologo.es/English/2870.pdf` — Muñoz-Marrón《Human Factors in Aviation: CRM》：1979-06 NASA「Resource Management on the Flight Deck」研讨会（由 1978-12 United 173 事故推动）；1981 United 首个专项课 CLR（Command-Leadership-Resource Management）；第二代改称 Crew Resource Management + LOFT 模拟；第三代扩至乘务/机务/签派；1990 FAA 定为规章要求 + AQP；第五代 error management 三线防御（避免→预警探测→缓解）+ 1997 ASAP；第六代 threat + error management（含 ATC/加油等运行环境外部威胁）。
++- `https://www.govinfo.gov/content/pkg/CFR-2023-title14-vol3/xml/CFR-2023-title14-vol3-sec121-542.xml` 与 `https://www.ecfr.gov/api/renderer/v1/content/enhanced/current/title-14?part=121&section=121.542` — 14 CFR 121.542：关键飞行阶段（taxi / takeoff / landing 及 10,000 ft 以下非巡航）禁止任何与安全运行无关的活动（含非必要对话、进餐等），即「sterile cockpit」。
++
++## 三独点
++1. **起源与六代**：1979-06 NASA「Resource Management on the Flight Deck」研讨会（由 1978-12 United 173 事故推动）→ 1981 United 首个专项课 CLR → ①个人风格 ②改名 Crew RM + LOFT 模拟 ③扩至乘务/机务/签派 ④1990 FAA 定为全美航司规章要求 + AQP ⑤错误管理三线防御（避免→预警探测→缓解）+ 1997 ASAP ⑥威胁与错误管理 TEM（含运行环境外部威胁）。
++2. **三组件与反弹**：FAA AC 120-51E（2004-01-22）：人类差错占航司事故/事件 60–80%；CRM = 充分使用一切可用资源（人、硬件、信息）；三组件 = 初始意识 + 周期性练习反馈 + 持续强化；无周期性强化，初始培训后的态度改善会消退回原水平；错误管理 = 预防 / 探测 / 恢复（错误不可根除）。
++3. **硬规则与判据**：14 CFR 121.542「sterile cockpit」：关键飞行阶段（滑行/起飞/着陆及 10,000 英尺以下非巡航）禁止任何与安全运行无关的活动（非必要对话、进餐等）→ 复盘判据：产出不是文档而是「结构性训练 + 周期性复训 + 关键阶段禁打扰」；agent 迁移 = 关键步骤禁插单/禁闲聊，复盘后必排复训与复测。
++
++## 判非与去重
++- 五重锁：全库 `crew resource management` / `sterile cockpit` / `机组资源管理` 0 专节（7,718 个 .md 全扫；`CRM` 旧命中 122 处均为客户关系/其他缩写，非机组资源管理）；四态=增（加厚 `meta/ri-retrospective`，2.62.0→2.63.0），0 新建；GH 自用仓 0 命中（外部 `crew resource management` 34 仓）；豆包自留地 0 落地。
++- 与既有分工：RI 既有「无责复盘 r1581B」「团队反思 r1619B」「公正文化」等讲复盘怎么做；本条补「复盘产出的制度化落点——非技术技能训练（CRM）六代与关键阶段硬规则」。
++- 触发词：CRM、Crew Resource Management、机组资源管理、sterile cockpit、121.542、LOFT、AQP、TEM、威胁与错误管理、复训。
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 52c8e67..3da49dc 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -44,7 +44,7 @@
+ 
+ ### VI 验证｜事实/正确性/完成度（10 个主模块技能）
+ 
+-- `engineering/vi-fact-verification` · 1.81.0 · 标签 VI,EI
++- `engineering/vi-fact-verification` · 1.82.0 · 标签 VI,EI
+ - `engineering/wb-agent-evaluation` · 1.287.11 · 标签 VI
+ - `engineering/wb-artifact-verification` · 2.607.4 · 标签 VI
+ - `engineering/wb-code-review` · 1.17.8 · 标签 VI,EI
+@@ -58,13 +58,13 @@
+ ### RI 复盘｜经验/根因/改进（3 个主模块技能）
+ 
+ - `engineering/wb-debug-loop` · 1.471.16 · 标签 RI,TI
+-- `meta/ri-retrospective` · 2.63.0 · 标签 RI,EI
++- `meta/ri-retrospective` · 2.64.0 · 标签 RI,EI
+ - `research/citation-fabrication-guard` · 1.1.2 · 标签 RI,KI
+ 
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+ 
+ - `meta/knowledge-governance` · 1.22.13 · 标签 MI,KI
+-- `meta/mi-memory` · 1.11.0 · 标签 MI,AI
++- `meta/mi-memory` · 1.12.0 · 标签 MI,AI
+ - `meta/personal-ai-os` · 3.5.2 · 标签 MI,AI
+ 
+ ### KI 知识｜知识组织/检索/写作产出（31 个主模块技能）
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index e837091..d2f48fc 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -283,3 +283,6 @@
+ - ｜2026-12-26｜meta/mi-memory v1.11.0（r1622C）｜谷歌效应四实验：难题启动计算机相关词，预期未来可访问时内容回忆率下降而访问位置回忆增强，互联网成为首要外部/交互记忆｜证据：Sparrow Liu & Wegner 2011 Science 333:776–778（https://agris.fao.org/search/fr/records/65df053f0f3e94b9e5d42323）等 4 域逐字；落 §r1622C 独点1 / refs/r1622C_谷歌效应.md
+ - ｜2026-12-26｜meta/mi-memory v1.11.0（r1622C）｜内部编码投入由「可获取性预期」调节而非信息量：被告知会删除者记得更好，文件夹实验中位置记忆优于内容记忆；目录只存路径不存内容｜证据：https://news.sciencenet.cn/sbhtmlnews/2011/8/247242.html 等逐字；落 §r1622C 独点2
+ - ｜2026-12-26｜meta/mi-memory v1.11.0（r1622C）｜与 §r763A 交互记忆（社会性谁懂什么）分工：本条是个体—非社会外部存储外包；高价值/不可重取内容须内化或本地落盘，禁止把「查得到」当「记得住」；「数字失忆症」为未同行评审调查造词勿混用｜证据：https://www.wikiwand.com/zh/%E8%B0%B7%E6%AD%8C%E6%95%88%E5%BA%94 等逐字；落 §r1622C 独点3；豆包自留地 0 落地
++- ｜2026-12-26｜meta/mi-memory v1.12.0（r1623C）｜经典 Hopfield 容量约 0.138d（允许小检索误差），严格全稳定 C·d/log d；能量极小吸引子做部分线索→补全，代价是伪状态混叠｜证据：https://arxiv.org/html/2008.02217v1 ；落 §r1623C 独点1
++- ｜2026-12-26｜meta/mi-memory v1.12.0（r1623C）｜现代 Hopfield（Ramsauer 2020）连续状态+新能量函数 → 容量指数增长 ∝c^((d−1)/4)，一次更新检索、误差指数小；三类能量极小=全模式平均/子集亚稳态/单模式｜证据：https://arxiv.org/abs/2008.02217 ；落 §r1623C 独点2
++- ｜2026-12-26｜meta/mi-memory v1.12.0（r1623C）｜现代 Hopfield 更新规则≡Transformer 注意力；浅层 head 全局平均、深层亚稳态；梯度亚稳态最大、临近存储模式消失 → 联想记忆容量是设计参数，聚合检索会记忆混叠｜证据：https://arxiv.org/html/2008.02217v1 ；落 §r1623C 独点3
+diff --git a/module-memory/RI/MEMORY.md b/module-memory/RI/MEMORY.md
+index 605d4d7..2be6553 100644
+--- a/module-memory/RI/MEMORY.md
++++ b/module-memory/RI/MEMORY.md
+@@ -278,3 +278,6 @@
+ - ｜2026-12-26｜meta/ri-retrospective v2.63.0（r1622B）｜WBA 以反事实检验 CT 判每个因是否必要、因果充分检验 CST 判因集是否充分，「无多余+无遗漏」缺一不可；输出 Why-Because Graph（有向无环图，典型 60–90 节点）而非线性根因链｜证据：https://rvs-bi.de/research/WBA/ 等 5 独立域 2026-12-26 逐字；落 §r1622B 独点1 / refs/r1622B_为什么因为分析WBA.md
+ - ｜2026-12-26｜meta/ri-retrospective v2.63.0（r1622B）｜WBA 独有基于 EL 多模态逻辑（TLA + Lewis 因果逻辑）的形式一致性/完备性证明；流程「事实陈述→单一肇因表列 LoF 附出处→CCT 充要验证→WBG」｜证据：同上 + Deutsche Bahn 2014 基准逐字；落 §r1622B 独点2
+ - ｜2026-12-26｜meta/ri-retrospective v2.63.0（r1622B）｜WBA 可接贝叶斯网络做肇因关键性排序，与 §r795E AcciMap、§r734B CAST、§r905B ECFC 正交；形式检验补客观性但不替代领域经验｜证据：maritime.org.tw 海难研究 PDF + international-railway-safety-council.com PDF 逐字；落 §r1622B 独点3；豆包自留地 0 落地
++- ｜2026-12-26｜meta/ri-retrospective v2.64.0（r1623B）｜CRM 起源 1979-06 NASA「Resource Management on the Flight Deck」（United 173 事故推动），1981 United 首课 CLR，六代演进至 TEM 威胁与错误管理｜证据：https://www2.papelesdelpsicologo.es/English/2870.pdf ；落 §r1623B 独点1
++- ｜2026-12-26｜meta/ri-retrospective v2.64.0（r1623B）｜FAA AC 120-51E：人类差错占航司事故 60–80%；CRM=充分使用一切可用资源；三组件=初始意识+周期性练习反馈+持续强化；无强化则态度改善消退回原水平｜证据：https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_120-51E.pdf ；落 §r1623B 独点2
++- ｜2026-12-26｜meta/ri-retrospective v2.64.0（r1623B）｜14 CFR 121.542 sterile cockpit：关键飞行阶段（taxi/takeoff/landing 及 10,000 ft 以下非巡航）禁与安全无关活动 → 复盘产出须是训练+周期复训+关键阶段禁打扰｜证据：https://www.govinfo.gov/content/pkg/CFR-2023-title14-vol3/xml/CFR-2023-title14-vol3-sec121-542.xml ；落 §r1623B 独点3
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index 4acc328..c890cb8 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -285,3 +285,6 @@
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.81.0（r1622A）｜Fornell–Larcker 与交叉载荷在方差基 SEM 下缺敏感性、与一致估计并用时缺特异性；HTMT 只需观测相关矩阵，0.85 保守界或 bootstrap CI 上界 <1/<0.85 为主判据，单报点估计不完整｜证据：https://www.henseler.com/htmt.html 等 5 独立域 2026-12-26 逐字；落 §r1622A 独点1–2 / refs/r1622A_HTMT与区分效度.md
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.81.0（r1622A）｜HTMT 假设 τ 等价，载荷异质且构念相关接近 1 时向上偏；HTMT2 用几何均值替代算术均值，在 congeneric 测量下为一致估计但要求所有观测相关为正｜证据：Roemer et al. 2021 PDF 等逐字；落 §r1622A 独点3
+ - ｜2026-12-26｜engineering/vi-fact-verification v1.81.0（r1622A）｜区分效度判「两构念是否可区分」，与 §r1593C α/ω 信度、§r1248A 测量不变性、§r1619A G 理论正交，不得互相顶替｜证据：https://getmypls.com/methods/discriminant-validity-and-htmt.html 等逐字；落 §r1622A 独点3；豆包自留地 0 落地
++- ｜2026-12-26｜engineering/vi-fact-verification v1.82.0（r1623A）｜AVeriTeC 四态裁决：Supported / Refuted / Not Enough Evidence（NEI）/ Conflicting Evidence–Cherry-picking（CE/C）；4,568 条真实声明×50 家核查机构，κ=0.619｜证据：https://arxiv.org/abs/2305.13117 ；落 §r1623A 独点1
++- ｜2026-12-26｜engineering/vi-fact-verification v1.82.0（r1623A）｜标签确定性推导：支持+反驳并存=CE/C，只有支持=Supported，只有反驳=Refuted，否则 NEI；train S/R/C/N=27.6/56.8/6.4/9.2，新 test=17.3/66.5/4.1/12.1；证据须早于声明发布｜证据：https://arxiv.org/html/2410.23850 ；落 §r1623A 独点2
++- ｜2026-12-26｜engineering/vi-fact-verification v1.82.0（r1623A）｜2024 共享任务 21 队、冠军 TUDA_MAI 63%（S 0.73/R 0.64/NEE 0.12/CE-C 0.19）；金标 NEI 60.3%、CE/C 53.6% 被压成 Refuted → NEI≠假，遇矛盾或缺语境单列 CE/C 或 NEI｜证据：https://arxiv.org/html/2410.23850 ；落 §r1623A 独点3
+-- 
+2.34.1
+

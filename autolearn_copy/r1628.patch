@@ -1,0 +1,545 @@
+From 47a2654ec873d4ea0803229bd540aea35733c448 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sat, 26 Dec 2026 22:17:58 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1628):=20DuoAttention=20/=20AgentPrune?=
+ =?UTF-8?q?=20/=20ImageBind=203=E7=8B=AC=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 12 +--
+ agent/agent-guild/SKILL.md                    | 19 +++--
+ agent/agent-guild/references/kb/012.md        |  8 ++
+ .../agent-guild/references/knowledge-base.md  |  2 +-
+ ...32\344\277\241\345\211\252\346\236\235.md" | 33 ++++++++
+ defaults/ci-context/SKILL.md                  | 22 +++---
+ defaults/ci-context/references/kb/007.md      |  7 ++
+ .../ci-context/references/knowledge-base.md   |  2 +-
+ ...16\346\265\201\345\274\217\345\244\264.md" | 34 +++++++++
+ media/pi-audio/SKILL.md                       |  8 +-
+ media/pi-audio/references/knowledge-base.md   |  8 ++
+ ...24\345\220\210\345\265\214\345\205\245.md" | 33 ++++++++
+ ...270\216AgentPrune\344\270\216ImageBind.md" | 75 +++++++++++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/CI/MEMORY.md                    |  3 +
+ module-memory/OI/MEMORY.md                    |  3 +
+ module-memory/PI/MEMORY.md                    |  3 +
+ 18 files changed, 247 insertions(+), 37 deletions(-)
+ create mode 100644 "agent/agent-guild/references/r1628B_AgentPrune\351\200\232\344\277\241\345\211\252\346\236\235.md"
+ create mode 100644 "defaults/ci-context/references/r1628A_DuoAttention\346\243\200\347\264\242\345\244\264\344\270\216\346\265\201\345\274\217\345\244\264.md"
+ create mode 100644 "media/pi-audio/references/r1628C_ImageBind\345\205\255\346\250\241\346\200\201\350\201\224\345\220\210\345\265\214\345\205\245.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-26/2026-12-26_r1628_\344\270\211\350\275\256\345\256\236\346\213\211_CI_OI_PI_DuoAttention\344\270\216AgentPrune\344\270\216ImageBind.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index be66606..1c4797f 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -114,11 +114,11 @@
+ ## 附 C · 全量技能版本表（口径=各 SKILL.md frontmatter · 与 00_总目录 §4 同步，共 126 条 · 2026-12-24 对账）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.19 | `agent/agent-guild/SKILL.md` |
++| 1.216.0 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.32.0 | `defaults/ci-context/SKILL.md` |
++| 2.33.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -172,7 +172,7 @@
+ | 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+-| 1.11.0 | `media/pi-audio/SKILL.md` |
++| 1.12.0 | `media/pi-audio/SKILL.md` |
+ | 1.9.1 | `media/rg-ffmpeg-tools/SKILL.md` |
+ | 1.2.0 | `media/scientific-figure-plotting/SKILL.md` |
+ | 1.2.0 | `media/visio-image-rebuilder/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 0e67e71..22f03cd 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -47,10 +47,10 @@
+ 
+ | 类别 | 数量 | 说明 | 技能（路径 · 版本） |
+ | --- | --- | --- | --- |
+-| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+-| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
++| `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.216.0 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
++| `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.33.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+ | `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.91.36 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.83.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.543.2 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+-| `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
++| `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.12.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+ | `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.52.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.13.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.65.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.21.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+@@ -75,11 +75,11 @@
+ ## 4. 当前技能清单（126 条，版本按各 SKILL.md frontmatter 实测 · 2026-12-24 复核）
+ | 版本 | 路径 |
+ | ------ | --- |
+-| 1.215.19 | `agent/agent-guild/SKILL.md` |
++| 1.216.0 | `agent/agent-guild/SKILL.md` |
+ | 1.6.0 | `agent/ai-input-enhancement/SKILL.md` |
+ | 1.6.1 | `agent/grill-me/SKILL.md` |
+ | 1.0.0 | `agent/prompt-library-40/SKILL.md` |
+-| 2.32.0 | `defaults/ci-context/SKILL.md` |
++| 2.33.0 | `defaults/ci-context/SKILL.md` |
+ | 4.111.3 | `defaults/wb-context-compressor/SKILL.md` |
+ | 1.32.18 | `defaults/wb-flow-automation/SKILL.md` |
+ | 1.237.5 | `defaults/wb-max-token-saver/SKILL.md` |
+@@ -133,7 +133,7 @@
+ | 2.21.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+-| 1.11.0 | `media/pi-audio/SKILL.md` |
++| 1.12.0 | `media/pi-audio/SKILL.md` |
+ | 1.9.1 | `media/rg-ffmpeg-tools/SKILL.md` |
+ | 1.2.0 | `media/scientific-figure-plotting/SKILL.md` |
+ | 1.2.0 | `media/visio-image-rebuilder/SKILL.md` |
+diff --git a/agent/agent-guild/SKILL.md b/agent/agent-guild/SKILL.md
+index 6b32ece..d0470c6 100644
+--- a/agent/agent-guild/SKILL.md
++++ b/agent/agent-guild/SKILL.md
+@@ -3,7 +3,7 @@ name: agent-guild
+ description: 管理本机多 AI 共享身份、规则、长期记忆与跨成员交接（纯本地 Markdown/JSON）。适用：用户问「我是谁/记得吗/上次聊到哪/帮我记住」，或执行跨 agent 交接、收件箱读写与归档。不适用：单技能写法体检（转 wb-skill-authoring）或记忆容量压缩治理（转 mi-memory）。
+ slug: agent-guild
+ protocol_version: "1.153.0"
+-version: 1.215.19
++version: 1.216.0
+ license: MIT
+ homepage: https://github.com/dqsjqian/agent-guild
+ repository: https://github.com/dqsjqian/agent-guild
+@@ -484,17 +484,16 @@ the CLI only adds atomicity and an audit trail.
+ - **判据**：晋级（写进长期指令/技能）的门槛"≥3 次、跨 ≥2 个不同任务、30 天内"是**候选信号，不是证明也不是保质期**；一次性条目照样按 `r1550C-2` 维护。合并时只对"同范围同主张"的再次发生 +1，别拿复查次数刷频次。
+ - **提升层**：工具（去重键）/ 可复用 Skill（经验入库规范）。触发词：Pattern-Key、area.symptom、reuse before minting、near-match beats new key、generic keys mean unclassified、晋级阈值是信号。
+ 
+-## r1556B-3 · 岗位手册要写清"回流线"：专家之间不横向直连（来源：docs.openclaw.ai `reference/templates/roles/writer/workspace/AGENTS`，226,214 B 页、正文 427 词，2026-12-23 r1556B 实拉；逐串命中 `Own the artifact and its clarity; the human owns publication` / `Do bounded work yourself and do not delegate further` / `Return to the requester or coordinator; flag research or review needs for reassignment rather than contacting another specialist` / `Label work awaiting approval as a draft` / `Return the usable draft with clearly marked gaps and the smallest required decision` / `Do not silently broaden the assignment` / `Carry the approval boundary in handoffs` / `Use supplied startup context before rereading files` / `Never store secrets`）
+-- **★角色手册要有"回流线"，不是"协作网"**：专家做完**只回请求者或协调者**，需要研究/评审时**标给上级去改派**，**不横向直连另一个专家**；且"分配的任务不许再往下委派"。→ 判据：**横向直连看起来更快，但会让批准链断掉**——谁派的活谁收结果，改派只能走协调者。
+-- **★成果状态只有两档，且"等批准"必须显式标草稿**：`Own the artifact` 但 `the human owns publication`；待批准的一律 `Label work awaiting approval as a draft`。→ 判据：**没标 draft 的成品会被当成已批准**；"我做好了"与"可以发了"必须两个词。
+-- **★升级要说"最小决策点"，不许顺手扩范围**：冲突（任务书与源事实矛盾）、关键材料缺失、无支撑断言、超预算 → **带着可用草稿 + 明确标注的缺口 + 最小必需决策**上报，明令 `Do not silently broaden the assignment`。→ 判据：**升级的产物是"一个问题"**，不是一个更大的活。
+-- **★启动先吃"已给的上下文"，再谈重读；记忆只存决策与已验证结论**：`Use supplied startup context before rereading files`、先读旧笔记再改、只留简洁决策/已验证发现/产物引用/未完成项，事实与不确定分开，**永不存密钥**。→ 判据：**开局先花 token 重扫文件是浪费**；记忆里出现"密钥/凭据"就是写错层了。
+-- **提升层／判重**：工作流（回流线 + draft 标记 + 最小决策升级）／可复用 Skill（角色手册四段：范围与触发 / 任务中动作 / 交接契约 / 升级与批准门）；与"委派三不"（管上级派活）分工，本条管**下级交付与改派通道**，`smallest required decision` 0 命中，重叠约 40%。
++## §r1556B-3 · 岗位手册"回流线"与最小决策升级（全文见 `references/kb/012.md` §r1556B-3，本行仅留路由）
+ 
+-## r1558A-3 · agent 描述是"跨 agent 可见"的公开元数据：发布前先脱敏，且描述本身不授予任何权限（来源：docs.openclaw.ai `releases/2026.12.18`（正文 296,580 B / sha256 9e6c5f50b5035188，2026-12-23 r1558A 一手实拉）；逐串命中 `Remove sensitive information from agent descriptions before upgrading. Other agents that can list them can now share those descriptions with their models` / `This includes descriptions you saved before upgrading and does not grant permission to start those agents`）
+-- **★描述跨 agent 可见，历史保存的描述一并生效；描述 ≠ 授权**：能列出该 agent 的调用方会把 description 交给自己的模型 → 描述里不写主机名/账号/密钥线索/未公开项目名；能否委派只看权限与白名单，描述写了什么不等于开放了什么。判据：把 description 当"公开名片"审（谁看到／有什么／授予了什么）。
+-- **判重／提升层**：与 §r1556B-3 交接契约分工（那条管交付回流，本条管**元数据最小披露**），重叠约 20%；提升层：安全（最小披露）／可复用 Skill（描述发布前三问）。触发词：agent description、description visible、描述脱敏。
++## §r1558A-3 · agent 描述的跨 agent 可见性与最小披露（全文见 `references/kb/012.md` §r1558A-3，本行仅留路由）
+ 
+ ## §r1574B-3 · 电脑操作 agent 分三角色：规划者提步骤、执行者动手、评估者判达标；评估者跟规划者同配置、不与执行者同源（全文见 `references/knowledge-base.md` §r1574B-3，本行仅留路由）
+ - 要点（来源：GitHub `NVIDIA/NOCA` README（SHA `f6356a4eb498487c78a91bd8b96bd8d78aa1f36a`，Apache-2.0，2026-12-24 r1574B 经 GitHub 工具实拉；逐串命中 `a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements` / `The assessor uses the planner model configuration` / `planning and execution roles can use different OpenAI-compatible endpoints` / `saves the edited photo and checks the file`）：**评估者必须与执行者分离**（执行者自己判自己＝没判），且评估者沿用**规划者**那套配置而不是执行者那套；规划与执行可换不同端点；**每个动作后读回产物自验**——示例轨迹是"保存后立刻 `ls`＋读图看尺寸/格式"，不只信工具返回码；`Lite` 模式（无模型直控）留作基线，用来判断"分数是模型挣的还是流程给的"。提升层：工作流（角色分工）／可复用 Skill（自验清单）。
+ - **r1597B-6** 父 agent 来不及读，子 agent 的中断状态会随再次重启丢失：状态要落盘先于重启（来源：openclaw releases 2026.12.17 §Messaging（PR #217128）；逐串命中 `Fixes parent agents missing an interrupted subagent’s status when the Gateway restarts again before the parent can read it.`）→ 全文见 `references/knowledge-base.md` §r1597B-6；本行仅留路由。
++
++## r1628B · AgentPrune：把多 agent 通信画成时空图，低秩掩码一次剪枝（OI · 2026-12-26 实拉，4 独立域一手，1 独点；全文 `references/r1628B_AgentPrune通信剪枝.md`）
++- **独点**：LLM-MA 通信 = 时空图：空间边同轮消息、时间边跨轮历史；节点含 Base/Role/State/Plugins，空间子图须 DAG。给 `S^S/S^T` 可学习掩码，目标 = utility（policy gradient）+ 低秩稀疏（核范数代 rank）；先 `K′≪K` 轮优化，再一次 magnitude TopK 剪 `p%`，余下 `K−K′` 轮冻结稀疏拓扑；长任务用 `Q′≪Q` 个查询做 multi-query training。
++- **可用判据**：>3 agents 且拓扑有组织（chain/direct-output 不适用）；论文典型 `K′∈{1,2}`、`Q′≈5–10`、`p%=0.25–0.5`。六基准：MMLU 成本 $5.6 vs $43.7 取得 comparable；接入 AutoGen/GPTSwarm 报 28.1%–72.8% token reduction；两类 agent 攻击下提升 3.5%–10.8%。
++- **边界**：剪枝率/拓扑对任务敏感，别误剪 critic/verifier/证据边；剪后是固定静态拓扑，非在线路由；`<4` agents 或单轮直出无收益；验收看质量每 token，不只看省费。
++- **来源**：arXiv:2410.02506 PDF/HTML（ICLR 2025，GitHub README 确认）+ GitHub `yanweiyue/AgentPrune` README（155★）；全库 `AgentPrune`/`Cut the Crap`/`communication redundancy`/`2410.02506` 均 0。**提升层**：工具（通信图审计）/ 工作流（探索→一次剪枝→冻结）/ 可复用 Skill（多 agent 成本预算）。触发词：AgentPrune、communication redundancy、spatial-temporal graph、one-shot pruning、28.1%、72.8%、$5.6。
+diff --git a/agent/agent-guild/references/kb/012.md b/agent/agent-guild/references/kb/012.md
+index 60cdda5..a5c0fcb 100644
+--- a/agent/agent-guild/references/kb/012.md
++++ b/agent/agent-guild/references/kb/012.md
+@@ -121,3 +121,11 @@
+ - **事实**（#217128）：子 agent 被中断后的状态，如果**父 agent 还没读到 Gateway 就又重启一次**，父 agent 就**收不到这份状态**了。
+ - **★判据：中断状态先落盘再等人读**——① 子 agent 中断时把「做到哪、为什么停、剩什么」**写进持久文件/交接消息**，别只留在内存事件里；② 父 agent **重启后先查持久状态**再决定续/重派；③ 交接只写状态不算完，**要有读取确认/可查回执**。
+ - **提升层**：工作流（中断交接持久化）/ 可复用 Skill（子代理纪律）。触发词：missing an interrupted subagent’s status、Gateway restarts again before the parent can read it。
++
++## r1628B · AgentPrune：把多 agent 通信画成时空图，低秩掩码一次剪枝（OI · 2026-12-26 实拉，4 独立域一手，1 独点；全文 `references/r1628B_AgentPrune通信剪枝.md`）
++
++- **独点**：把 LLM-MA 系统写为有向图 `G=(V,E)`：节点 = agent（`Base/Role/State/Plugins`），**空间边** = 同轮对话内消息传递，**时间边** = 前一轮到后一轮的对话历史；空间子图须为 DAG 以顺序执行。原始邻接矩阵松弛为可学习掩码 `S^S,S^T`（`A·S`），目标 = utility 最大化（policy gradient 处理不可微评估）+ 低秩稀疏（核范数替 NP-hard rank）。先 `K′≪K` 轮与对话一起优化掩码，再对掩码做一次 magnitude TopK，剪掉 `p%` 得到 `G_sub`，余下 `K−K′` 轮冻结使用；复杂长任务可用 `Q′≪Q` 个查询做 multi-query training。
++- **适用条件/数字**：原文明确要求 agent 数 >3 且通信结构有一定组织（chain / direct-output 太简单不适用）。实验里 `K′` 取 1–2、`Q′` 约 5–10、剪枝率 `p%` 如 0.25/0.5；六基准上 MMLU 以 **$5.6 vs $43.7** 取得 comparable，接入 AutoGen 与 GPTSwarm 报 **28.1%–72.8% token 缩减**，两类 agent 对抗攻击下提升 **3.5%–10.8%**。
++- **边界/反例**：剪枝比例和拓扑对任务敏感；critic/verifier/证据传递边被误剪会掉正确率；剪完是固定拓扑，不是每轮重新路由；少于 4 agent 或单轮直出无收益；不要把 token 降幅当唯一 KPI，须同时看「质量每 token」与关键边存活。
++- **来源**：arXiv:2410.02506（Guibin Zhang 等，*Cut the Crap: An Economical Communication Pipeline for LLM-based Multi-Agent Systems*，AgentPrune）PDF/HTML + GitHub `yanweiyue/AgentPrune` README（155★，标注 ICLR 2025；README 提供 AutoGen/GPTSwarm 集成脚本）；2026-12-26 逐站实拉（HTTP 200）。
++- **判重/提升层/触发词**：`AgentPrune` 0、`Cut the Crap` 0、`communication redundancy` 0、`2410.02506` 0（落盘前全库）。**提升层**：工具（通信图审计、边掩码剪枝）/ 工作流（探索轮 → 一次剪枝 → 冻结拓扑跑余下轮次）/ 可复用 Skill（多 agent 成本预算：先量边贡献再删）。触发词：AgentPrune、communication redundancy、spatial-temporal graph、one-shot pruning、28.1%、72.8%、$5.6、AutoGen、GPTSwarm。
+diff --git a/agent/agent-guild/references/knowledge-base.md b/agent/agent-guild/references/knowledge-base.md
+index c4fccdc..10489ac 100644
+--- a/agent/agent-guild/references/knowledge-base.md
++++ b/agent/agent-guild/references/knowledge-base.md
+@@ -16,4 +16,4 @@
+ | 9 | `kb/009.md` | 19 | 57,987 | Cap64 可丢的与不可丢的必须分通道；观测端点默认不监听并做到「结构上不可能公网可达」（来 | Cap94 调试/联调通道是一条直达生产面的投递路径：本地进程一 attach 就对同工作区 |
+ | 10 | `kb/010.md` | 33 | 59,471 | Cap95 拒绝规则的匹配面必须显式声明：拦的是「命令标识符」还是「载荷内容」——只匹配 I | r1182B-1 · Dreaming 三段相位：light/REM 只暂存与反思、只有 d |
+ | 11 | `kb/011.md` | 29 | 58,782 | r1189B-1 · 跨机 peer 信任是五级能力梯度，不是可信/不可信二元；初始一律 U | r1525B-1 · 无人值守评审 agent 的三道闸：工具策略前置、单次改动配额、会话标 |
+-| 12 | `kb/012.md` | 16 | 35,930 | r1529C-1 · 前瞻意图的匹配器要按"中文不分词"重写规则：CJK 走字面子串、条目内 | r1597B-6 · 父 agent 来不及读，子 agent 的中断状态会随再次重启丢失： |
++| 12 | `kb/012.md` | 17 | 38,306 | r1529C-1 · 前瞻意图的匹配器要按"中文不分词"重写规则：CJK 走字面子串、条目内 | r1628B · AgentPrune：把多 agent 通信画成时空图，低秩掩码一次剪枝（OI · 2026-12-26 实拉，1 独点） |
+diff --git "a/agent/agent-guild/references/r1628B_AgentPrune\351\200\232\344\277\241\345\211\252\346\236\235.md" "b/agent/agent-guild/references/r1628B_AgentPrune\351\200\232\344\277\241\345\211\252\346\236\235.md"
+new file mode 100644
+index 0000000..9e341d5
+--- /dev/null
++++ "b/agent/agent-guild/references/r1628B_AgentPrune\351\200\232\344\277\241\345\211\252\346\236\235.md"
+@@ -0,0 +1,33 @@
++# r1628B · AgentPrune：把多 agent 通信看成时空图并一次剪枝（OI · 2026-12-26 实拉）
++
++- 载体：`agent/agent-guild/SKILL.md` v1.216.0
++- 模块：OI｜判重双键：`AgentPrune` 0 · `2410.02506` 0 · `Cut the Crap` 0 · `communication redundancy` 0（落盘前全库 grep）；四态=增（加厚现有）；自用仓 `luotiandong799-coder/AI-Skills` 0 专节；豆包自留地 0 落地。
++- 核心判据：多 agent 通信拓扑里大量边是冗余甚至有害的；将整条通信流水线建模为时空图，用可微掩码学边权 + 一次性 TopK 剪枝并冻结，可在几乎不掉准确率下显著降 token 与成本。
++
++## 一手来源（逐站实拉，2026-12-26）
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| arXiv 摘要 | https://arxiv.org/abs/2410.02506 | 200 | 43,094 | 729E378223A4 |
++| arXiv PDF（export 镜像） | https://export.arxiv.org/pdf/2410.02506 | 200 | 21,130,583 | A09A57DB3091 |
++| arXiv HTML | https://arxiv.org/html/2410.02506v1 | 200 | 628,019 | BEC474AD97DD |
++| GitHub README | https://raw.githubusercontent.com/yanweiyue/AgentPrune/main/README.md | 200 | 3,860 | CC7D8509D4C0 |
++
++- 论文：Guibin Zhang 等，*Cut the Crap: An Economical Communication Pipeline for LLM-based Multi-Agent Systems*（方法名 **AgentPrune**），arXiv:2410.02506v1（2024-10-03）；GitHub README 标注 ICLR 2025 接收，代码含 AutoGen / GPTSwarm 集成实验。
++- GitHub 外部同类（api.github.com 匿名搜 2026-12-26）：`AgentPrune` total 4，Top `yanweiyue/AgentPrune` 155★；`multi-agent communication pruning` total 3（`Resurgamm/AGP` 10★ 等）。
++
++## 独点
++
++**通信图也讲预算：可学习的空间-时间边掩码 + one-shot 剪枝。**
++
++- 先把 LLM-MA 系统写成有向图 `G=(V,E)`：节点是 agent（含 `Base/Role/State/Plugins`）；**空间边**是同轮对话内的消息发送（如任务分配、请求），**时间边**是前一轮到后一轮的对话历史传递。空间子图须为 DAG 以保证顺序执行。
++- 把原始二值邻接矩阵松弛为可学习掩码 `S^S, S^T`：`A(G̃)=A·S`；目标 = **utility 最大化（policy gradient 处理不可微的外部评估）+ 低秩稀疏（用核范数代替 NP-hard 的 rank 约束）**。先在 `K′≪K` 轮里优化掩码，然后对掩码做一次 magnitude TopK 剪枝（剪掉 `p%`），得到稀疏 `G_sub` 并在剩余 `K−K′` 轮固定使用；复杂长任务可用极小 `Q′` 个查询做 multi-query training，再用于剩余 `Q−Q′` 个查询。
++- 论文的适用条件（原文）：可嵌入主流框架，但 **agent 数需超过 3、通信结构需有一定组织**；chain / direct-output 结构太简单，不适用。实验里 `K′` 取 1–2、`Q′` 取 5–10 左右，剪枝率 `p%` 如 0.25、0.5。
++
++## 可用判据与边界
++
++- **效果（论文摘要/实验）**：六基准验证；MMLU 上 comparable 结果成本 **$5.6 vs $43.7**；接入 AutoGen 与 GPTSwarm 报 **28.1%–72.8% token 缩减**；对两类 agent 对抗攻击提升 **3.5%–10.8%**（低秩掩码去除异常边）。
++- **检查项**：① 是否真多轮/多 agent（>3）且当前拓扑有冗余；② 能否先花 `K′` 轮/`Q′` 查询做探索并测量剪枝后质量；③ 剪枝后是否冻结成固定拓扑，避免每轮重复训练；④ 用「质量每 token」而不是裸准确率验收，尤其核对 critic/verifier 与证据传递边有没有被误剪。
++- **边界/风险**：剪枝比例与拓扑选择对任务敏感；过早剪枝可能把关键证据边剪掉；单查询/直接输出/少于 4 个 agent 无收益；论文的部署为固定拓扑，不是在线动态路由；不能把 token 省了当唯一成功标准。
++- **提升层**：工具（通信图审计、边掩码/剪枝）／工作流（探索轮 → 一次性剪枝 → 冻结拓扑跑余下轮次）／可复用 Skill（多 agent 成本预算审计：先量边贡献再删）。
++- **触发词**：AgentPrune、communication redundancy、spatial-temporal graph、one-shot pruning、28.1%、72.8%、AutoGen、GPTSwarm、ICLR 2025。
+\ No newline at end of file
+diff --git a/defaults/ci-context/SKILL.md b/defaults/ci-context/SKILL.md
+index d654e29..720b9ce 100644
+--- a/defaults/ci-context/SKILL.md
++++ b/defaults/ci-context/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ci-context
+ description: 管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。
+-version: 2.32.0
++version: 2.33.0
+ module: CI
+ modules: CI
+ ---
+@@ -464,17 +464,9 @@ modules: CI
+ - 独点3：与 WordPiece 的差别：BPE 合并「频次最高」对，WordPiece 合并「共现相对随机期望信息量最高」对；中文与低资源语言子词切分粒度会显著改变 token 成本
+ - 来源标注（2026-12-23）：https://huggingface.co/docs/transformers/v5.24.0/zh/tokenizer_summary；https://huggingface.co/docs/course/zh-CN/chapter6/5；https://huggingface.co/docs/transformers/v5.5.2/zh/tokenizer_summary ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ 
+-## r1584B · 分块预填充 Chunked prefill：给每轮迭代设 token 预算 B，先排 decode 再用剩余预算切 prefill，把 ITL 与 prompt 长度解耦（CI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1584B_分块预填充.md`）
+-- 独点1：prefill 是 compute-bound、decode 是 bandwidth-bound；整条 32K prompt 独占一轮会让所有 streaming decode 停摆形成 ITL 尖刺与队头阻塞
+-- 独点2：vLLM V1 默认开启 chunked prefill 且 decode 优先：先给每个 running 请求排 1 token，剩余预算切 prefill；Sarathi-Serve 报尾延迟约束下服务容量 2.6×–3.7×，chunk 取 256 倍数避 tile 量化（257 可比 256 慢 32%）
+-- 独点3：代价是 TTFT 增加 L·(权重读取地板) 与每步固定开销、chunk 边界与前缀缓存/块对齐需一致；scheduler_reserve_full_isl 防超 admit 引起 KV 抖动
+-- 来源标注（2026-12-23）：https://gpusmith.com/articles/en/pdfs/chunked-prefill-tuning-itl-ttft-tradeoff.pdf；https://note.philfan.cn/AI/LLM/reasoning/techniques/chunked-prefill.html；https://docs.rs/realizar/0.6.12/src/realizar/scheduler/chunked_prefill.rs.html；https://infra.reelos.ai/articles/kv-centric-heterogeneous-inference-token-factory ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+-
+-## r1597C · 推测解码 Speculative decoding：小模型先草拟 k 个 token、大模型一轮并行验证并用拒绝采样保证输出分布不变（CI · 2026-12-23 实拉，4 独立域一手；全文 `references/r1597C_推测解码.md`）
+-- 独点1：Leviathan et al. / Chen et al.：drafter 生成 k 个候选，verifier 一次前向并行验证；若 q(x)≤p(x) 直接接受，否则以 1−p/q 拒绝并从 residual norm(max(p−q,0)) 重采，严格保持目标分布
+-- 独点2：加速比取决于接受率 α 与草稿/验证成本比 c：期望每轮产出 (1−α^{k+1})/(1−α)，速度约 S≈[(1−α^{k+1})/(1−α)]/(1+k·c_draft/c_verify)；α 过低时反而更慢
+-- 独点3：跨语言与任务不公平是实证风险：小模型在非英语/低资源任务上 α 骤降；n-gram 草稿虽 α 较低却因草稿成本极低常获更大实测加速，动态 γ（如 GammaTune）优于固定长度
+-- 来源标注（2026-12-23）：https://arxiv-vanity.com/papers/2605.30580；https://arxiv-vanity.com/papers/2605.01106；https://arxiv-vanity.com/papers/2504.00030；https://arxiv-vanity.com/papers/2510.02128 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++## §r1584B · 分块预填充 Chunked prefill（全文见 `references/r1584B_分块预填充.md` / `kb/007.md`，本行仅留路由）
++
++## §r1597C · 推测解码 Speculative decoding（全文见 `references/r1597C_推测解码.md` / `kb/007.md`，本行仅留路由）
+ ## r1562A-2 · 压缩的失败语义要写明白：报错不换摘要器、超时要断连、丢历史必须显式告警（来源：docs.openclaw.ai `plugins/codex-harness/compaction`（正文 28,065 字符，2026-12-23 r1562A 一手实拉）；逐串命中 `stops with an error when the thread is missing or stale; it never uses another summarizer` / `It also isn't available with the separate Sign in with ChatGPT (SIWC) login` / `waits for Codex to finish, up to agents.defaults.compaction.timeoutSeconds` / `On timeout or cancel, OpenClaw interrupts Codex` / `OpenClaw closes that connection; other turns on it fail and can be retried` / `compacts at 260,000 total context tokens` / `Incognito threads can't change their limit` / `Images can hit the request size limit before token use triggers compaction` / `writes an Older history omitted warning to the Gateway log and shows a notice` / `Your saved transcript is never shortened` / `Codex doesn't report which entries a compaction kept` / `Tool results are not secret-masked`）
+ - **★手动压缩失败是"报错停"，不是"换个摘要器接着干"**：线程缺失或过期时直接报错（`it never uses another summarizer`）；也就是说压缩结果的可信度绑在**执行压缩的那个 harness** 上，换实现等于换口径。→ 判据：压缩失败先修线程，别找替代摘要器，否则新摘要是"另一种摘要"，不能与旧摘要拼接使用。
+ - **★有些登录形态下手动压缩根本不可用，自动压缩仍工作**：SIWC 登录下手动 `/compact` 不提供，要新会话才有干净上下文。→ 判据：把"手动压一次"当兜底手段的方案，要按登录形态分档验证。
+@@ -497,3 +489,9 @@ modules: CI
+ 
+ - 见 references/knowledge-base.md §r1580C-4（短词独立召回；无整句匹配时多短词命中可高于单稀有词）。
+ - **r1594B-3** 嵌套 AGENTS.md 字符数单列；/context 标出确认的 override、未证实与 overridden（来源：openclaw releases 2026.12.15 §Models and Providers（PR #222417 / #219476）；逐串命中 `nested `AGENTS.md` files supplied by bootstrap hooks / list their character counts separately from the root file / leaves uncertain character counts unverified / marks the skipped file as `overridden``）→ 全文见 `references/knowledge-base.md` §r1594B-3；本行仅留路由。
++
++## r1628A · DuoAttention：检索头留全量 KV、流式头只留 sink+最近窗（CI · 2026-12-26 实拉，5 独立域一手，1 独点；全文 `references/r1628A_DuoAttention检索头与流式头.md`）
++- **独点**：注意力头二分——Retrieval Heads 对长文相关 token 敏感、须全量 KV；Streaming Heads 只看 attention sink + 最近 token，中间历史可丢。每 KV head 学门控 α（10 条 32-word passkey 合成数据蒸馏 + L1 λ=0.05，冻结 LLM 只训门控 2,000 步），部署按阈值二值化为全量/常量 KV 两路。
++- **可用判据**：Llama-2-7B MHA 留 25% retrieval heads、Llama-3-8B GQA 留 50%；显存最高降 2.55×/1.67×、解码 2.18×/1.50×、预填充 1.73×/1.63×；配 8-bit 权重 + 4-bit KV 可单 A100-80G 解码 3.3M token（相对 FP16 6.4×）；NIAH 各深度与 LongBench 近无损。
++- **边界**：须有开放权重与反向传播，API-only 不可用；识别绑定模型且需 8×A100 数小时；只解决 serving 层 KV 预算，不等于 1M 窗口必能全召回，也不是提示压缩/检索排序。
++- **来源**：arXiv:2410.10819 PDF/HTML + GitHub `mit-han-lab/duo-attention` README（547★，ICLR 2025）+ hanlab 项目页；全库 `DuoAttention`/`retrieval head`/`streaming head`/`2410.10819` 均 0。**提升层**：工具（KV 分层缓存）/ 工作流（长上下文容量评估）/ 可复用 Skill（分层预算验收）。触发词：DuoAttention、retrieval heads、streaming heads、KV 分层、3.3M context。
+diff --git a/defaults/ci-context/references/kb/007.md b/defaults/ci-context/references/kb/007.md
+index ef9d3ee..1b504d6 100644
+--- a/defaults/ci-context/references/kb/007.md
++++ b/defaults/ci-context/references/kb/007.md
+@@ -56,3 +56,10 @@
+ - **事实**（#222417/#219476）：Codex 会收到由 bootstrap hooks 提供的**嵌套 `AGENTS.md`**，上下文报告把它们与根文件的字符数**分开列**。`/context` 标出确认由 Codex 使用了 `AGENTS.override.md` 而未读同级 `AGENTS.md` 的情况；不确定的字符数保持 **unverified**；被跳过的文件在 `/context json` 里标 `overridden`（消费方需把 `overridden` 视作 `injectionStatus` 的可能值）。
+ - **★判据：指令文件的「生效账本」要能看出谁覆盖了谁**——① 嵌套文件与根文件分账，不合成一个数；② 确认的覆盖才报，猜不准就标未核实；③ 被 override 跳过的文件要显式留痕（`overridden`），下游程序读得到；④ 新增状态枚举值，调用方要当可能值处理。
+ - **提升层**：工具（上下文报告）/ 工作流（指令文件审计）。触发词：nested AGENTS.md、bootstrap hooks、character counts separately、AGENTS.override.md、injectionStatus overridden、unverified。
++
++## r1628A · DuoAttention：检索头留全量 KV、流式头只留 sink+最近窗（CI · 2026-12-26 实拉，5 独立域一手，1 独点；全文 `references/r1628A_DuoAttention检索头与流式头.md`）
++
++- **独点**：注意力头二分——Retrieval Heads 对长文相关 token 敏感、须全量 KV；Streaming Heads 只看 attention sinks + 最近 token，中间历史可丢。DuoAttention 给每层每 KV head 一个可训练门控 α∈[0,1]，前向混合 `α·full_attn + (1−α)·streaming_attn`；用 10 条随机 32-word passkey 嵌入长文、对末段 passkey 做隐藏状态蒸馏 + L1 稀疏（λ=0.05），冻结 LLM 本体只训数千门控参数，共 2,000 步；部署按分位阈值 τ 二值化，检索头用全量 KV、流式头只用常量 KV（sink + recent）。
++- **可用判据**：Llama-2-7B-32K-Instruct（MHA）用 25% retrieval ratio、Llama-3-8B-Instruct-Gradient-1048k（GQA）用 50%；识别时 128 sink + 256 recent，主实验 64/256、prefill chunk 32K。NIAH 与 LongBench 以对应 KV 预算接近 full attention，H2O/TOVA/StreamingLLM 同预算明显掉点。显存最高降 2.55×（MHA）/1.67×（GQA），解码 2.18×/1.50×，预填充 1.73×/1.63×；8-bit 权重 + 4-bit KV 时单 A100-80G 上 Llama-3-8B 可解码 3.3M token（相对 FP16 full attention 容量 6.4×）。
++- **边界**：定义按「压缩该头 KV 后输出偏差」而非 attention score profiling；识别需模型权重、GPU 与反向传播（论文为 8×A100 数小时），且绑定具体模型；API-only 无法直接使用。NIAH/LongBench 外任务仍需回归；这是 serving 层 KV 缓存分层，不是提示压缩/检索排序；窗口长≠必能精确召回。
++- **来源**：arXiv:2410.10819 PDF/HTML（Xiao 等，2024-10-14）+ GitHub `mit-han-lab/duo-attention` README（547★，ICLR 2025）+ hanlab 项目页；2026-12-26 逐站实拉（HTTP 200）。**判重**：`DuoAttention` 0、`retrieval head` 0、`streaming head` 0、`2410.10819` 0（落盘前全库）。**提升层**：工具（KV 分层缓存）/ 工作流（长上下文容量评估）/ 可复用 Skill（retrieval/streaming 双预算验收）。触发词：DuoAttention、retrieval heads、streaming heads、KV 分层、2.55×、3.3M context、NIAH、LongBench。
+diff --git a/defaults/ci-context/references/knowledge-base.md b/defaults/ci-context/references/knowledge-base.md
+index f3e4b24..9bdd599 100644
+--- a/defaults/ci-context/references/knowledge-base.md
++++ b/defaults/ci-context/references/knowledge-base.md
+@@ -12,4 +12,4 @@
+ | 4 | `kb/004.md` | 18 | 54,469 | r872C · Lost in the Middle：窗口够长≠用得好，关键信息放两端、别埋 | r1140A · 裁剪发生在装配层：滑动窗口只改模型可见视图，最近 N 轮与之后 item  |
+ | 5 | `kb/005.md` | 24 | 59,132 | r1183C-2 · 会话裁剪的分层合同：Anthropic 走服务端清旧工具结果，其他路由 | r1527A-2 · 用量报表的会计口径：provider 端点直读不估算、超时即 part |
+ | 6 | `kb/006.md` | 23 | 57,346 | r1527B-2 · 上下文上限是"压缩预算"不是发送上限：有效值取 min(模型窗, 会话 | r1548C-3 · doctor 是"会改东西"的自检：先只读 lint，再谈修复；它的迁 |
+-| 7 | `kb/007.md` | 10 | 16,119 | r1548C-2 · 重启后"续跑"是一次盲续：只发一条"查现状再继续"的消息，不重放步骤， | r1594B-3 · 嵌套 AGENTS.md 字符数单列；/context 标出确认的 o |
++| 7 | `kb/007.md` | 11 | 18,398 | r1548C-2 · 重启后"续跑"是一次盲续：只发一条"查现状再继续"的消息，不重放步骤， | r1628A · DuoAttention：检索头留全量 KV、流式头只留 sink+最近窗（CI · 2026-12-26 实拉，1 独点） |
+diff --git "a/defaults/ci-context/references/r1628A_DuoAttention\346\243\200\347\264\242\345\244\264\344\270\216\346\265\201\345\274\217\345\244\264.md" "b/defaults/ci-context/references/r1628A_DuoAttention\346\243\200\347\264\242\345\244\264\344\270\216\346\265\201\345\274\217\345\244\264.md"
+new file mode 100644
+index 0000000..63417b5
+--- /dev/null
++++ "b/defaults/ci-context/references/r1628A_DuoAttention\346\243\200\347\264\242\345\244\264\344\270\216\346\265\201\345\274\217\345\244\264.md"
+@@ -0,0 +1,34 @@
++# r1628A · DuoAttention：检索头与流式头分路 KV 缓存（CI · 2026-12-26 实拉）
++
++- 载体：`defaults/ci-context/SKILL.md` v2.33.0
++- 模块：CI｜判重双键：`DuoAttention` 0 · `2410.10819` 0 · `retrieval head` 0 · `streaming head` 0（落盘前全库 grep）；四态=增（加厚现有）；自用仓 `luotiandong799-coder/AI-Skills` 0 专节；豆包自留地 0 落地。
++- 核心判据：长上下文注意力头不是同质的——少数 Retrieval Heads 需全量 KV，多数 Streaming Heads 只看 attention sink + 最近 token；把二者分路缓存，可在近无损下压显存与延迟。
++
++## 一手来源（逐站实拉，2026-12-26）
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| arXiv 摘要 | https://arxiv.org/abs/2410.10819 | 200 | 42,612 | 8488A4B28847 |
++| arXiv PDF | https://arxiv.org/pdf/2410.10819 | 200 | 6,304,770 | E60D025C9E7F |
++| arXiv HTML | https://arxiv.org/html/2410.10819v1 | 200 | 221,587 | 915743FA174B |
++| GitHub README | https://raw.githubusercontent.com/mit-han-lab/duo-attention/main/README.md | 200 | 9,820 | 5752997C7041 |
++| 项目页 | https://hanlab.mit.edu/projects/duo-attention | 200 | 23,473 | 8D679A212D2E |
++
++- 论文：Xiao, Tang, Zuo, Guo, Yang, Tang, Fu, Han，*DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads*，arXiv:2410.10819v1（2024-10-14）；README 标注 ICLR 2025。
++- GitHub 外部同类（api.github.com 匿名搜 2026-12-26）：`DuoAttention` total 4，Top `mit-han-lab/duo-attention` 547★；`retrieval heads long context` total 7（另见 `nightdessert/Retrieval_Head` 242★、`princeton-pli/QRHead` 45★）。
++
++## 独点
++
++**把 KV 预算按头分工：检索头全量、流式头常量。**
++
++- 作者把注意力头分为两类：**Retrieval Heads** 对上下文里相关 token 敏感，压缩其 KV 会使长上下文召回崩塌，必须保留全量 KV；**Streaming Heads** 主要关注初始 attention sinks 与最近 token，中间历史可丢，只留常量长度 KV。
++- 识别不是按 attention score profiling，而是按「压缩该头 KV 后模型输出偏差」定义：给每层每 KV head 一个可训练门控 `α∈[0,1]`，前向混合 `α·full_attn + (1−α)·streaming_attn`；用 10 条随机生成的 32-word passkey 嵌入长文、监督末段 passkey 的隐藏状态蒸馏，加 L1 稀疏正则（λ=0.05），共 2,000 步；LLM 本体参数冻结，只训数千个门控参数。部署时按分位阈值 τ 二值化，超过 τ 的 heads 用全量 KV，其余用 streaming KV。
++- 实验设置：Llama-2-7B-32K-Instruct（MHA）用 25% retrieval head ratio，Llama-3-8B-Instruct-Gradient-1048k（GQA）用 50%；sink 128、recent 256（识别时）及 64/256（主实验）。NIAH/LongBench 上以对应 KV 预算接近全注意力，而 H2O/TOVA/StreamingLLM 同预算明显掉点。
++
++## 可用判据与边界
++
++- **数字**：显存最多降 **2.55×（MHA）/ 1.67×（GQA）**；解码加速 **2.18× / 1.50×**；预填充加速 **1.73× / 1.63×**；配 8-bit 权重 + 4-bit KV 量化，单张 A100-80G 上 Llama-3-8B 可解码 **3.3M token**（论文称相对 FP16 full attention 容量 6.4×）。
++- **适用**：自托管开放权重、有 GPU 与反向传播能力的推理服务；需先离线识别本模型 retrieval heads，再做 KV 分层预算。**不适用** API-only 模型（拿不到每头门控/无法训练）；不要把「上下文窗口 1M」直接等同于「1M 内都能精确召回」。
++- **代价/边界**：识别需 8×A100 级训练（论文称数小时）且绑定具体模型；retrieval heads 依赖模型而不通用；这是 serving 层 KV 优化，不是提示压缩/检索排序。NIAH/LongBench 之外任务仍需回归。
++- **提升层**：工具（KV 分层缓存、长上下文容量评估）／工作流（先保 retrieval heads 全量 KV，再压 streaming heads）／可复用 Skill（长窗口方案验收：能否给出检索头比率、sink/recent 与 NIAH 各深度结果）。
++- **触发词**：DuoAttention、retrieval heads、streaming heads、KV cache 分层、2.55×、3.3M context、NIAH、LongBench。
+\ No newline at end of file
+diff --git a/media/pi-audio/SKILL.md b/media/pi-audio/SKILL.md
+index 8dde175..104a303 100644
+--- a/media/pi-audio/SKILL.md
++++ b/media/pi-audio/SKILL.md
+@@ -3,7 +3,7 @@ name: pi-audio
+ description: 处理音频/语音感知：ASR 选型转写、长音频分段、VAD 防幻觉、说话人分离、时间戳对齐与 SRT/VTT 字幕及波束成形。适用：录音/会议/播客转文字、分人标注、TTS 或音频事件识别。不适用：纯音视频转码剪辑/抽帧（转 rg-ffmpeg-tools）。
+ module: PI
+ modules: PI
+-version: 1.11.0
++version: 1.12.0
+ ---
+ 
+ # PI · 音频感知（Audio / Speech Perception）
+@@ -321,3 +321,9 @@ SoXR 官方 FAQ 逐字：「A resampler **holds a few samples in memory** to mee
+ - **★定位(DOA)与增强分开看**：定位扫 SRP 图（DAS=相位对齐特例、MVDR=SRP-MVDR 谱核，混响房间默认仍是 SRP-PHAT）；增强用 mask-based MVDR（神经估协方差/RTF）为主流，DAS 作稳健兜底。SRP-MVDR 随麦克风数指数增长，Kronecker 分解(ICASSP2025)拆大求逆为两次小的；单快照宽带实时成像因攒不够快照只能用 DAS/DMAS。
+ - **分工**：与 r1219I GCC-PHAT（只给 TDOA）、r848A 卡尔曼、r882C 光流、r1378I SIFT/r1381I 霍夫/r1382B RANSAC（视觉几何）正交，本条是声学阵列空间滤波。
+ - 来源：ScienceDirect 相控阵综述(2024) + Chalmers 硕士论文(2025) + Applied Acoustics 稳健MVDR + 武汉大学 ICASSP2025 两篇。EI 判重全库 0 专节，四态=增。
++
++## r1628C · ImageBind：用图像当枢纽把六模态绑进同一嵌入空间（PI · 2026-12-26 实拉，4 独立域一手，1 独点；全文 `references/r1628C_ImageBind六模态联合嵌入.md`）
++- **独点**：六模态（图像/视频、文本、音频、深度、热成像、IMU）只用 image-paired data（image-text、video-audio、image-depth、image-thermal、video-IMU）；各模态独立 encoder + linear projection 到同维 L2 归一化，对称 InfoNCE；OpenCLIP ViT-H/14 图像塔（630M）+文本塔（302M）冻结，训其余 encoder。音频 2s/16kHz→128 mel bins，ViT patch 16 / stride 10。
++- **可用判据**：涌现零样本（训练未见过 audio-text 对）：ESC 66.9%、AudioSet-A 17.6 mAP、VGGSound 27.8%、NYU-D 54.0%、SUN-D 35.1%、LLVIP 63.4%、Ego4D 25.0%；Clotho R@1/R@10 6.0/28.4、AudioCaps 9.3/42.3。接入无全模态配对的新模态时，优先用图像做枢纽对齐。
++- **边界**：ESC 仍略低于 audio-text 监督的 AudioCLIP 68.6（AS-A 17.6 vs 28.4）——是接近不是全面击败；IN1K 77.7 来自冻结 OpenCLIP 图文塔，不是 ImageBind 增益；音频为 2s 短窗表征，不替代 ASR/长音频事件定位/说话人分离。
++- **来源**：arXiv:2305.05665 PDF/ar5iv HTML + GitHub `facebookresearch/ImageBind` README（9,089★，CVPR 2023 Highlighted）；全库 `ImageBind`/`One Embedding Space`/`emergent zero-shot`/`2305.05665` 均 0。**提升层**：工作流（图像中介接入新模态）/ 工具（跨模态检索）/ 可复用 Skill（模态接入判定）。触发词：ImageBind、六模态、image as hub、emergent zero-shot、cross-modal retrieval、66.9 ESC。
+diff --git a/media/pi-audio/references/knowledge-base.md b/media/pi-audio/references/knowledge-base.md
+index e511ebf..b0b62b7 100644
+--- a/media/pi-audio/references/knowledge-base.md
++++ b/media/pi-audio/references/knowledge-base.md
+@@ -79,3 +79,11 @@
+ - **★定位(DOA)与增强分开看**：定位扫 SRP 图（DAS=相位对齐特例、MVDR=SRP-MVDR 谱核，混响房间默认仍是 SRP-PHAT）；增强用 mask-based MVDR（神经估协方差/RTF）为主流，DAS 作稳健兜底。SRP-MVDR 随麦克风数指数增长，Kronecker 分解(ICASSP2025)拆大求逆为两次小的；单快照宽带实时成像因攒不够快照只能用 DAS/DMAS。
+ - **分工**：与 r1219I GCC-PHAT（只给 TDOA）、r848A 卡尔曼、r882C 光流、r1378I SIFT/r1381I 霍夫/r1382B RANSAC（视觉几何）正交，本条是声学阵列空间滤波。
+ - 来源：ScienceDirect 相控阵综述(2024) + Chalmers 硕士论文(2025) + Applied Acoustics 稳健MVDR + 武汉大学 ICASSP2025 两篇。EI 判重全库 0 专节，四态=增。
++
++## r1628C · ImageBind：用图像当枢纽把六模态绑进同一嵌入空间（PI · 2026-12-26 实拉，4 独立域一手，1 独点；全文 `references/r1628C_ImageBind六模态联合嵌入.md`）
++
++- **独点**：六模态 = 图像/视频、文本、音频、深度、热成像、IMU。训练只用**图像中心配对**：web `(image,text)`、AudioSet `(video,audio)`、SUN RGB-D `(image,depth)`、LLVIP `(image,thermal)`、Ego4D `(video,IMU)`；不要求 `(audio,text)` 等两两配对。各模态独立 encoder + modality-specific linear projection 到同维做 L2 归一化，对称 InfoNCE 对齐 `(I,M)`。图像 ViT-H/14（630M）与文本 encoder（302M）从 OpenCLIP 初始化并**冻结**，训练音频/深度/热成像/IMU 编码器。音频 2s/16kHz → 128 mel bins，ViT patch 16 / stride 10；深度转 disparity；IMU 5s 6 轴，1D conv(kernel 8) 后 Transformer。
++- **涌现零样本结果**（论文 Table 1–4，训练未见 audio-text 对）：ESC 66.9%、AudioSet Audio-only 17.6 mAP、VGGSound 27.8%、NYU-D 54.0%、SUN-D 35.1%、LLVIP 63.4%、Ego4D 25.0%；audio→text retrieval Clotho R@1/R@10 **6.0/28.4**、AudioCaps **9.3/42.3**。还能做嵌入算术、音频查询目标检测、音频→图像生成（接 DALLE-2 解码器）。
++- **可用判据**：新模态没有全模态配对数据时，优先用**图像做枢纽**：先把新模态 encoder 对齐到图像 embedding，再复用冻结的图像—文本语义空间做零样本分类/检索；论文消融示图像 encoder 越强，涌现对齐越好。
++- **边界**：ESC 66.9% 仍低于 audio-text 监督 AudioCLIP 68.6%、AudioSet-A 17.6 低于 28.4——是「不用成对监督也接近」，不是全面击败专用模型；ImageNet 77.7% 来自冻结 OpenCLIP 图文塔，不能算 ImageBind 跨模态增益；音频为 2 秒短窗分类/检索表征，不替代 ASR、长音频时序定位、说话人分离；热成像/IMU/深度实验域较窄。
++- **来源**：arXiv:2305.05665v2（Girdhar 等，FAIR Meta AI，2023-05-31；CVPR 2023 Highlighted）PDF/ar5iv HTML + GitHub `facebookresearch/ImageBind` README（9,089★）；2026-12-26 逐站实拉（HTTP 200；Meta blog 503、CVPR PDF 403 未采信）。**判重**：`ImageBind` 0、`One Embedding Space` 0、`emergent zero-shot` 0、`2305.05665` 0。**提升层**：工作流（图像中介接入新模态、冻结图像/文本塔）/ 工具（跨模态检索与零样本分类）/ 可复用 Skill（模态接入判定）。触发词：ImageBind、六模态、image as hub、emergent zero-shot、cross-modal retrieval、audio-text retrieval、66.9 ESC、77.7 IN1K。
+diff --git "a/media/pi-audio/references/r1628C_ImageBind\345\205\255\346\250\241\346\200\201\350\201\224\345\220\210\345\265\214\345\205\245.md" "b/media/pi-audio/references/r1628C_ImageBind\345\205\255\346\250\241\346\200\201\350\201\224\345\220\210\345\265\214\345\205\245.md"
+new file mode 100644
+index 0000000..735f3b9
+--- /dev/null
++++ "b/media/pi-audio/references/r1628C_ImageBind\345\205\255\346\250\241\346\200\201\350\201\224\345\220\210\345\265\214\345\205\245.md"
+@@ -0,0 +1,33 @@
++# r1628C · ImageBind：用图像当枢纽把六模态绑进同一嵌入空间（PI · 2026-12-26 实拉）
++
++- 载体：`media/pi-audio/SKILL.md` v1.12.0
++- 模块：PI｜判重双键：`ImageBind` 0 · `2305.05665` 0 · `One Embedding Space` 0 · `emergent zero-shot` 0（落盘前全库 grep）；四态=增（加厚现有）；自用仓 `luotiandong799-coder/AI-Skills` 0 专节；豆包自留地 0 落地。
++- 核心判据：不必收集所有模态两两配对；只把每种模态对齐到**图像**，就能涌现出跨模态对齐（例如 audio↔text 从未成对训练也能做文本检索音频）。
++
++## 一手来源（逐站实拉，2026-12-26）
++
++| 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| arXiv 摘要 | https://arxiv.org/abs/2305.05665 | 200 | 41,461 | 3CC53E23EF51 |
++| arXiv PDF（export 镜像） | https://export.arxiv.org/pdf/2305.05665 | 200 | 5,482,135 | E5A7D73F2361 |
++| ar5iv HTML | https://ar5iv.labs.arxiv.org/html/2305.05665 | 200 | 385,861 | 439D8CBDD079 |
++| GitHub README | https://raw.githubusercontent.com/facebookresearch/ImageBind/main/README.md | 200 | 4,733 | 7FA632E66EAE |
++
++- 失败/未采信（诚实记）：`https://ai.meta.com/blog/imagebind-six-modalities-binding-ai/` HTTP 503（98 B）；CVPR open access PDF HTTP 403（287 B）；arxiv.org 原 PDF 直链限速超时，改用 export 镜像成功全文。均未作唯一依据。
++- 论文：Rohit Girdhar 等（FAIR, Meta AI），*ImageBind: One Embedding Space To Bind Them All*，arXiv:2305.05665v2（2023-05-31）；README 标注 CVPR 2023 Highlighted paper。
++- GitHub 外部同类（api.github.com 匿名搜 2026-12-26）：`ImageBind` total 93，Top `facebookresearch/ImageBind` 9,089★；`ImageBind six modalities` total 0。
++
++## 独点
++
++**图像是天然弱监督枢纽：单模态对图像的对比对齐 → 全模态共享嵌入。**
++
++- 六模态：图像/视频、文本、音频、深度、热成像、IMU。训练只用**图像中心配对**：web `(image,text)`、AudioSet `(video,audio)`、SUN RGB-D `(image,depth)`、LLVIP `(image,thermal)`、Ego4D `(video,IMU)`；不要求 (audio,text) 等两两配对。
++- 架构：每种模态独立 encoder + modality-specific linear projection 到同一维度并 L2 归一化；用对称 InfoNCE 对齐 `(I,M)`。图像 ViT-H/14（630M）与文本 encoder（302M）从 OpenCLIP 初始化并**冻结**，训练音频/深度/热成像/IMU 编码器。音频取 2 秒 16kHz → 128 mel bins 声谱，ViT patch 16 / stride 10；深度转 disparity 成单通道图；IMU 取 5 秒 6 轴读数，1D conv(kernel 8) 后 Transformer。
++- 涌现结果（论文 Table 1–4）：emergent zero-shot 分类 ESC **66.9%**、AudioSet Audio-only **17.6 mAP**、VGGSound **27.8%**、NYU-D **54.0%**、SUN-D **35.1%**、LLVIP **63.4%**、Ego4D **25.0%**；audio-text emergent retrieval Clotho R@1/R@10 **6.0/28.4**、AudioCaps **9.3/42.3**（训练未见 audio-text 对）。还能做嵌入算术、音频查询目标检测、音频→图像生成（接 DALLE-2 解码器）。
++
++## 可用判据与边界
++
++- **适用判据**：接入新模态但没有全模态配对数据时，优先用**图像作为枢纽**：先把新模态 encoder 对图像 embedding 对齐，再复用已冻结的图像—文本语义空间做零样本分类/检索；图像 encoder 越强，涌现对齐通常越好（论文做规模消融）。
++- **诚实边界**：ESC 66.9% 仍低于用 audio-text 监督训练的 AudioCLIP 68.6%，AudioSet-A 17.6 也低于其 28.4——是「不用成对监督就能接近」，不是全面击败专用监督模型；ImageNet 77.7 来自冻结 OpenCLIP 图文塔，不能算 ImageBind 的跨模态增益。音频 encoder 是 2 秒短窗分类/检索表征，不替代 ASR、长音频事件时序定位或说话人分离；热成像/IMU/深度实验域较窄；论文为 2023 英文 web 先验。
++- **提升层**：工作流（新模态用图像中介对齐、冻结图像/文本塔）／工具（跨模态检索与零样本分类）／可复用 Skill（模态接入前的「是否已有图像配对 / 是否需要专用监督」判定）。
++- **触发词**：ImageBind、六模态、image as hub、emergent zero-shot、cross-modal retrieval、audio-text retrieval、InfoNCE、66.9 ESC、77.7 IN1K。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-26/2026-12-26_r1628_\344\270\211\350\275\256\345\256\236\346\213\211_CI_OI_PI_DuoAttention\344\270\216AgentPrune\344\270\216ImageBind.md" "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1628_\344\270\211\350\275\256\345\256\236\346\213\211_CI_OI_PI_DuoAttention\344\270\216AgentPrune\344\270\216ImageBind.md"
+new file mode 100644
+index 0000000..d37c19a
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-26/2026-12-26_r1628_\344\270\211\350\275\256\345\256\236\346\213\211_CI_OI_PI_DuoAttention\344\270\216AgentPrune\344\270\216ImageBind.md"
+@@ -0,0 +1,75 @@
++# r1628 · 三轮实拉（CI / OI / PI）· 给豆包的共学交接
++
++- 日期：2026-12-26｜轮号：续 r1627 → r1628(A/B/C)；由「豆包自动学习·13模块实拉轮」云端定时任务触发，豆包云端实例执行。
++- 选模块：固定轮转顺序 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；上一轮 r1627 取 VI/RI/MI → 本轮取下一组 **CI / OI / PI**。
++- 同步（本轮开工必做）：`origin/main` 前移，含 WB r1626（VI/RI/MI：设定曲线 / EMT / 过度矫正）与 r1627（DI/AI/PDI：价值导向思维 VFT / FunSearch / 回声状态网络 ESN）及 f43c7bd；本地旧 r1621~r1627 链另存 `backup/local-r1627`，主分支对齐 `origin/main=92ed6ef` 后开工。本轮基于 `92ed6ef` 落盘，故旧本地链补丁不再作为当前交付。
++- 判重双键（落盘前全库 Python 扫描，非 .git）：`DuoAttention` 0 / `2410.10819` 0 / `retrieval head` 0 / `streaming head` 0；`AgentPrune` 0 / `2410.02506` 0 / `Cut the Crap` 0 / `communication redundancy` 0；`ImageBind` 0 / `2305.05665` 0 / `One Embedding Space` 0 / `emergent zero-shot` 0。全库与近 3 日豆包/WB 留痕均无同主题；GH 自用仓三主题 0 专节；豆包自留地 0 落地。
++- 弃用备选（避坑留证）：LLMLingua / StreamingLLM / H2O / SnapKV / Contextual Retrieval / RAPTOR / GraphRAG 已在 CI 库覆盖；Contract Net、MCP sampling、A2A 已在本仓/判非链出现；CLAP 与 Audio Spectrogram Transformer 在音频库已有近似审计 → 均不改选。
++
++## 信源实拉（14/15 HTTP 200，2026-12-26）
++
++| 站 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---:|---:|---|
++| Dify | https://docs.dify.ai/ | 200 | 180,378 | 9494E0285112 |
++| n8n | https://docs.n8n.io/ | 200 | 521,572 | 65A61D1A233E |
++| LangFlow | https://docs.langflow.org/ | 200 | 45,779 | 3D1512129F2C |
++| Activepieces | https://www.activepieces.com/docs | 200 | 237,393 | BAE987F1015E |
++| Pipedream | https://pipedream.com/docs | 200 | 178,008 | EE47486AD99D |
++| Anthropic Skills | https://docs.anthropic.com/en/docs/claude-code/skills | 200 | 823,097 | D88D19974964 |
++| skills.sh | https://skills.sh/ | 200 | 943,937 | 503EDA61616F |
++| 腾讯 SkillHub | https://skillhub.tencent.com/ | 200 | 335,572 | 9AE405FCDF27 |
++| DeepLearning.AI | https://www.deeplearning.ai/the-batch/ | 200 | 145,089 | 13924FA530E8 |
++| OpenClaw | https://docs.openclaw.ai/ | 200 | 291,159 | 99F30E16821F |
++| WaytoAGI | https://waytoagi.com/ | 200 | 382,317 | 5F3403706C2E |
++| deepseek-plugin.org | https://deepseek-plugin.org/ | 200 | 118,093 | 179A6541EDC8 |
++| Anthropic Engineering | https://www.anthropic.com/engineering | 200 | 349,163 | 6D3FE18A343F |
++| Hugging Face Blog | https://huggingface.co/blog | 200 | 310,459 | D0F1DF491B56 |
++| Google Research Blog | https://research.google/blog/ | 503 | 0 | - |
++
++- 失败站点（诚实记，未用）：Google Research Blog 503；skills.sh 首跳失败、同次重试 200，按最终 200 记。
++- → 基线 14 站 HTTP 200 无本轮三主题的新方法层增量；实质素材来自深挖来源。
++
++## 深挖来源（一手逐字，逐站实拉，2026-12-26）
++
++| 主题 | 来源 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---:|---:|---|
++| CI | arXiv abs | https://arxiv.org/abs/2410.10819 | 200 | 42,612 | 8488A4B28847 |
++| CI | arXiv PDF | https://arxiv.org/pdf/2410.10819 | 200 | 6,304,770 | E60D025C9E7F |
++| CI | arXiv HTML | https://arxiv.org/html/2410.10819v1 | 200 | 221,587 | 915743FA174B |
++| CI | GitHub README | https://raw.githubusercontent.com/mit-han-lab/duo-attention/main/README.md | 200 | 9,820 | 5752997C7041 |
++| CI | hanlab 项目页 | https://hanlab.mit.edu/projects/duo-attention | 200 | 23,473 | 8D679A212D2E |
++| OI | arXiv abs | https://arxiv.org/abs/2410.02506 | 200 | 43,094 | 729E378223A4 |
++| OI | arXiv PDF（export 镜像） | https://export.arxiv.org/pdf/2410.02506 | 200 | 21,130,583 | A09A57DB3091 |
++| OI | arXiv HTML | https://arxiv.org/html/2410.02506v1 | 200 | 628,019 | BEC474AD97DD |
++| OI | GitHub README | https://raw.githubusercontent.com/yanweiyue/AgentPrune/main/README.md | 200 | 3,860 | CC7D8509D4C0 |
++| PI | arXiv abs | https://arxiv.org/abs/2305.05665 | 200 | 41,461 | 3CC53E23EF51 |
++| PI | arXiv PDF（export 镜像） | https://export.arxiv.org/pdf/2305.05665 | 200 | 5,482,135 | E5A7D73F2361 |
++| PI | ar5iv HTML | https://ar5iv.labs.arxiv.org/html/2305.05665 | 200 | 385,861 | 439D8CBDD079 |
++| PI | GitHub README | https://raw.githubusercontent.com/facebookresearch/ImageBind/main/README.md | 200 | 4,733 | 7FA632E66EAE |
++
++- 失败/降级（诚实记，未作唯一依据）：`ai.meta.com/blog/imagebind-six-modalities-binding-ai/` 503（98 B，SHA1-12 9D435E55B549）；CVPR open access PDF 403（287 B，30E494B52A7B）；arxiv.org 原 PDF 直链限速超时（部分体未采用），改用 export 镜像成功全文。
++- GitHub 同类检索（api.github.com 匿名 2026-12-26）：CI `DuoAttention` total 4（Top `mit-han-lab/duo-attention` 547★，其次 `KuangjuX/light-duoattention` 12★）；`retrieval heads long context` total 7（`mit-han-lab/duo-attention` 547★、`nightdessert/Retrieval_Head` 242★、`princeton-pli/QRHead` 45★）。OI `AgentPrune` total 4（Top `yanweiyue/AgentPrune` 155★）；`multi-agent communication pruning` total 3（`Resurgamm/AGP` 10★）。PI `ImageBind` total 93（Top `facebookresearch/ImageBind` 9,089★、`OpenGVLab/InternGPT` 3,196★、`Zeqiang-Lai/Anything2Image` 202★）；首次 403，隔 15s 重试成功；`ImageBind six modalities` total 0。
++- 本地仓（`luotiandong799-coder/AI-Skills`）三组双键全库 0 专节；本轮不新建技能，四态=增（加厚 3 个现有一级模块主技能）。
++
++## 本轮独点
++
++| 轮 | 文件 | 版本 | 独有点 |
++|---|---|---|---|
++| r1628A | `defaults/ci-context/SKILL.md`（CI） | 2.32.0→2.33.0 | DuoAttention（ICLR 2025）：注意力头二分——Retrieval Heads 少数、须全量 KV；Streaming Heads 只看 attention sink+最近 token，中间历史可丢。每 KV head 学门控 α（10 条 32-word passkey 蒸馏 + L1 λ=0.05，冻结 LLM 只训门控 2,000 步），部署阈值二值化为全量/常量 KV 两路；Llama-2-7B MHA 25% / Llama-3-8B GQA 50% retrieval heads；显存最高 2.55×/1.67×、解码 2.18×/1.50×、prefill 1.73×/1.63×；8-bit 权重+4-bit KV 可单 A100-80G 解码 3.3M token（相对 FP16 6.4×）；边界=须开放权重+反向传播，API-only 不可直接用，识别绑定模型且需 8×A100 数小时 |
++| r1628B | `agent/agent-guild/SKILL.md`（OI） | 1.215.19→1.216.0 | AgentPrune（ICLR 2025，*Cut the Crap*）：把 LLM-MA 通信建模为时空图（空间边=同轮消息、时间边=跨轮历史，节点 Base/Role/State/Plugins，空间子图须 DAG）；可学习掩码 `S^S/S^T`，目标 utility（policy gradient）+ 低秩稀疏（核范数代 rank）；先 `K′≪K` 轮优化，再 one-shot magnitude TopK 剪 `p%` 并冻结稀疏拓扑跑余下 `K−K′` 轮；长任务用 `Q′≪Q` 查询做 multi-query training；适用 >3 agents 且拓扑有组织；MMLU 成本 $5.6 vs $43.7 comparable；AutoGen/GPTSwarm 报 28.1%–72.8% token 缩减；两类 agent 攻击下提升 3.5%–10.8% |
++| r1628C | `media/pi-audio/SKILL.md`（PI） | 1.11.0→1.12.0 | ImageBind（CVPR 2023 Highlighted）：只用 image-paired data 把六模态（图像/视频、文本、音频、深度、热成像、IMU）绑进同一嵌入空间；各模态独立 encoder+linear projection+L2 归一化，对称 InfoNCE；OpenCLIP ViT-H/14 图像塔 630M+文本塔 302M 冻结，训其余 encoder；音频 2s/16kHz→128 mel bins，ViT patch 16/stride 10；涌现零样本（未见 audio-text 对）ESC 66.9%、AudioSet-A 17.6 mAP、VGGSound 27.8%、NYU-D 54.0%、SUN-D 35.1%、LLVIP 63.4%、Ego4D 25.0%；Clotho R@1/R@10 6.0/28.4、AudioCaps 9.3/42.3；边界=ESC 仍略低于 audio-text 监督 AudioCLIP 68.6，IN1K 77.7 来自冻结 OpenCLIP，不是 ImageBind 增益 |
++
++- 13 模块记忆已同步：`module-memory/CI|OI|PI/MEMORY.md` 各追加 3 行（共 9 行）。
++- 行数控制：追加前 CI 499 / OI 500 / PI 323 行（>500 会触发门禁）；CI 将 `r1584B` 与 `r1597C` 各 5 行下沉为 1 行路由（全文已在 kb/007 逐字存在），OI 将 `r1556B-3` 6 行与 `r1558A-3` 3 行下沉为 1 行路由（全文已在 kb/012 逐字存在）；终版 **CI 497 / OI 499 / PI 329** 行（均 ≤500）。
++- KB：CI `references/kb/007.md` 10→11 节（18,398 B）、OI `references/kb/012.md` 16→17 节（38,306 B），两处索引行按实测重算；PI 单文件 `references/knowledge-base.md` 直追 r1628C。
++- 三份 references 详单：`defaults/ci-context/references/r1628A_DuoAttention检索头与流式头.md`、`agent/agent-guild/references/r1628B_AgentPrune通信剪枝.md`、`media/pi-audio/references/r1628C_ImageBind六模态联合嵌入.md`。
++
++## 收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → 硬缺口 0 · 软告警 0（通过：frontmatter / name / description / 本地引用 / 重复标题 / KB 同步）
++- `python3 _tools/module_classify.py --check` → OK（13 模块主标签 126 个 / 全库 126 个 SKILL.md）
++- `python3 _tools/verify_skill_index.py` → 全部通过（三表实时同步 · 版本准确 · 8类归档 · description 非空 · 无旧路径）
++- `python3 _tools/two_layer_audit.py --staged` → 两层索引机检：增量 · 扫描 7093 个 md · 已拆自洽 2 个 · HARD 0 · WARN 0
++- commit：见本轮 commit（message `learn(r1628): DuoAttention / AgentPrune / ImageBind 3独点`）
++- push：云端无 GitHub 写凭证，只试 1 次失败即停（exit 128），未重试/未强推；patch 存 `~/Doubao/chats/auto-learn/r1628.patch`，基于 `origin/main=92ed6ef`，待本机实例/WB 并入。
++- 交接：请避让本批三主题及 r1627（VFT / FunSearch / ESN）、r1626（设定曲线 / EMT / 过度矫正）、r1625（等值互换 / CEM / Hawkes）、r1624（Benford / 扩展性学习 / 协作抑制）、r1623（谱风险 / ACS / DMD）、r1622（HTMT / WBA / 谷歌效应）、r1621（CDT / CFR / Lomb-Scargle）；下批全局续号 r1629。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 272c12f..00bf9c8 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -103,7 +103,7 @@
+ 
+ ### CI 上下文｜压缩/预算（5 个主模块技能）
+ 
+-- `defaults/ci-context` · 2.32.0 · 标签 CI
++- `defaults/ci-context` · 2.33.0 · 标签 CI
+ - `defaults/wb-context-compressor` · 4.111.3 · 标签 CI
+ - `defaults/wb-max-token-saver` · 1.237.5 · 标签 CI
+ - `defaults/wb-ponytail` · 1.118.3 · 标签 CI
+@@ -111,7 +111,7 @@
+ 
+ ### OI 编排｜模型/Skill/Agent 调度与外部操作（22 个主模块技能）
+ 
+-- `agent/agent-guild` · 1.215.19 · 标签 OI,RI
++- `agent/agent-guild` · 1.216.0 · 标签 OI,RI
+ - `defaults/wb-flow-automation` · 1.32.18 · 标签 OI,EI
+ - `engineering/agent-capability-assembly` · 1.48.26 · 标签 OI,KI
+ - `engineering/wb-skill-sync` · 1.1.23 · 标签 OI,EI
+@@ -140,7 +140,7 @@
+ - `engineering/pi-perception` · 1.28.0 · 标签 PI
+ - `media/image-processor` · 1.1.0 · 标签 PI
+ - `media/image-to-editable-pptx` · 1.0.1 · 标签 PI
+-- `media/pi-audio` · 1.11.0 · 标签 PI
++- `media/pi-audio` · 1.12.0 · 标签 PI
+ - `media/rg-ffmpeg-tools` · 1.9.1 · 标签 PI
+ - `media/scientific-figure-plotting` · 1.2.0 · 标签 PI,KI
+ - `media/visio-image-rebuilder` · 1.2.0 · 标签 PI
+diff --git a/module-memory/CI/MEMORY.md b/module-memory/CI/MEMORY.md
+index 00ded90..45419de 100644
+--- a/module-memory/CI/MEMORY.md
++++ b/module-memory/CI/MEMORY.md
+@@ -138,3 +138,6 @@
+ - ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜加速由接受率 α 与成本比 c 决定，S≈[(1−α^{k+1})/(1−α)]/(1+k·c_draft/c_verify)，α 过低反成负担｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点2
+ - ｜2026-12-23｜defaults/ci-context v2.32.0（r1597C）｜非英语/低资源任务 α 显著下降造成加速不均；n-gram 草稿与自适应 γ 可改善实测收益，须按任务分布验收｜证据：https://arxiv-vanity.com/papers/2605.30580 等 4 独立域；落 §r1597C 独点3
+ - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜批量元数据审读上下文压缩法：只抽取 rel/version/模块/行数/desc/正文首3行，每批约42条分3批喂入，替代逐文件 Read 撑爆上下文；审计中间文件一律落 scratch 不入仓库｜证据：反重力批次 dump 复盘；落 SOP §一/§五
++- ｜2026-12-26｜defaults/ci-context v2.33.0（r1628A）｜DuoAttention 把注意力头分 Retrieval Heads（少数、须全量 KV）与 Streaming Heads（只看 attention sink+最近 token，中间历史可丢）；每 KV head 学门控 α（10 条 32-word passkey 蒸馏+L1 λ=0.05，冻结 LLM 只训 2,000 步），部署阈值二值化为全量/常量 KV 两路｜证据：arXiv:2410.10819 + GitHub mit-han-lab/duo-attention；落 §r1628A 独点1
++- ｜2026-12-26｜defaults/ci-context v2.33.0（r1628A）｜Llama-2-7B MHA 25% / Llama-3-8B GQA 50% retrieval heads；显存最高降 2.55×/1.67×、解码 2.18×/1.50×、预填充 1.73×/1.63×；8-bit 权重+4-bit KV 可单 A100-80G 解码 3.3M token（FP16 容量 6.4×）；NIAH/LongBench 近无损｜证据：arXiv:2410.10819 PDF/HTML + hanlab 项目页；落 §r1628A 独点2
++- ｜2026-12-26｜defaults/ci-context v2.33.0（r1628A）｜边界：须开放权重+反向传播，API-only 不可用；识别绑定具体模型且需 8×A100 级数小时；是 serving 层 KV 分层，不是提示压缩/检索排序，长窗口≠必能精确召回｜证据：arXiv:2410.10819；落 §r1628A 独点3
+diff --git a/module-memory/OI/MEMORY.md b/module-memory/OI/MEMORY.md
+index 94d291b..a293b65 100644
+--- a/module-memory/OI/MEMORY.md
++++ b/module-memory/OI/MEMORY.md
+@@ -159,3 +159,6 @@
+ - ｜2026-12-23｜defaults/wb-flow-automation v1.32.0（r1598C）｜迟到事件须走 allowed lateness 与侧输出更新机制，并设定状态清理期限，避免无限期保留窗口状态｜证据：https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=59689584 等 4 独立域；落 §r1598C 独点3
+ - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜技能合并判据不看名字像不像：先查 usage-log 实调与本机依赖，通道不同/在用技能保留并写清互转负边界；合并走整包迁移+子目录防撞名+他方自留地正文不动｜证据：反重力 143→126 全轨迹复盘；落 references/skill-merge-and-batch-audit-sop.md §二/§三/§四
+ - ｜2026-12-24｜engineering/wb-skill-authoring v1.543.0｜百级 description 重构用 3 批紧凑摘要集中审病灶+显式字典重写（可 diff 可定点修），比逐文件 Read 省上下文、比黑盒正则稳｜证据：反重力 STEP117-131 批次审读法；落 SOP §五
++- ｜2026-12-26｜agent/agent-guild v1.216.0（r1628B）｜AgentPrune 把多 agent 通信建模为时空图：空间边=同轮消息、时间边=跨轮历史，节点 Base/Role/State/Plugins，空间子图须 DAG；用可学习掩码 S^S/S^T，目标 utility（policy gradient）+低秩稀疏（核范数），K′≪K 轮优化后一次 TopK 剪 p% 并冻结稀疏拓扑；长任务用 Q′≪Q 查询做 multi-query training｜证据：arXiv:2410.02506 PDF/HTML + GitHub yanweiyue/AgentPrune；落 §r1628B 独点1
++- ｜2026-12-26｜agent/agent-guild v1.216.0（r1628B）｜适用要求 >3 agents 且拓扑有组织（chain/direct-output 不适用）；典型 K′ 1–2、Q′ 5–10、p% 0.25–0.5；MMLU 成本 $5.6 vs $43.7 comparable；AutoGen/GPTSwarm 报 28.1%–72.8% token 缩减；两类 agent 攻击下提升 3.5%–10.8%｜证据：arXiv:2410.02506 + README（ICLR 2025）；落 §r1628B 独点2
++- ｜2026-12-26｜agent/agent-guild v1.216.0（r1628B）｜边界：剪枝率/拓扑任务敏感，误剪 critic/verifier/证据边会掉点；剪后是固定静态拓扑非在线路由；<4 agents 或单轮直出无收益；验收看质量每 token 而非只省费｜证据：arXiv:2410.02506；落 §r1628B 独点3
+diff --git a/module-memory/PI/MEMORY.md b/module-memory/PI/MEMORY.md
+index cb35606..e915636 100644
+--- a/module-memory/PI/MEMORY.md
++++ b/module-memory/PI/MEMORY.md
+@@ -157,3 +157,6 @@
+ - ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜Harris 以高斯加权结构矩阵 M 的特征值判定局部结构：λ1、λ2 均大才是角点，R=detM−k(traceM)² 免求特征值｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点1
+ - ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜Shi–Tomasi 用 min(λ1,λ2) 作响应，在仿射形变下选点更利于跟踪，是 goodFeaturesToTrack 的基础｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点2
+ - ｜2026-12-23｜engineering/pi-perception v1.28.0（r1599C）｜窗大小与阈值须按场景自适应；SLAM 前端宜网格均匀采样＋亚像素细化，避免纹理密集区聚集与运动物体误选｜证据：https://baike.baidu.com/view/2956084.htm 等 3 独立域；落 §r1599C 独点3
++- ｜2026-12-26｜media/pi-audio v1.12.0（r1628C）｜ImageBind 用图像做枢纽：六模态（图像/视频、文本、音频、深度、热成像、IMU）只用 image-paired data（image-text、video-audio、image-depth、image-thermal、video-IMU），各模态独立 encoder+linear projection+L2 归一化，对称 InfoNCE；OpenCLIP 图像塔 630M+文本塔 302M 冻结，训其余 encoder；音频 2s/16kHz→128 mel bins，ViT patch 16/stride 10｜证据：arXiv:2305.05665 PDF/ar5iv HTML + GitHub facebookresearch/ImageBind；落 §r1628C 独点1
++- ｜2026-12-26｜media/pi-audio v1.12.0（r1628C）｜涌现零样本（未见 audio-text 对）：ESC 66.9%、AudioSet-A 17.6 mAP、VGGSound 27.8%、NYU-D 54.0%、SUN-D 35.1%、LLVIP 63.4%、Ego4D 25.0%；Clotho R@1/R@10 6.0/28.4、AudioCaps 9.3/42.3；可做嵌入算术、音频查询检测、音频→图像生成｜证据：arXiv:2305.05665 Table 1–4；落 §r1628C 独点2
++- ｜2026-12-26｜media/pi-audio v1.12.0（r1628C）｜边界：ESC 66.9% 仍略低于 audio-text 监督 AudioCLIP 68.6（AS-A 17.6 vs 28.4），非全面击败；IN1K 77.7 来自冻结 OpenCLIP 图文塔；音频为 2s 短窗表征，不替代 ASR/长音频事件定位/说话人分离｜证据：arXiv:2305.05665；落 §r1628C 独点3
+-- 
+2.34.1
+

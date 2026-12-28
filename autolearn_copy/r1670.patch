@@ -1,0 +1,763 @@
+# r1670 自动学习轮交付记录（待本机实例/WB 并入）
+# 生成时间：2026-12-28（Asia/Shanghai）
+# push 状态：仅尝试 1 次，无 GitHub 写凭证，exit 128（禁止重试）
+# push 日志：fatal: could not read Username for 'https://github.com': terminal prompts disabled
+
+## COMMIT
+964f4622a283245ed7c9eee0bea9da8ada4af5e4
+
+## CHANGED FILES
+"00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+"00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+"_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+"engineering/pi-perception/references/r1670A_ClickingThePast_\345\261\217\345\271\225\345\216\206\345\217\262\350\257\261\345\257\274\350\257\257\347\202\271\344\270\216\350\247\243\350\200\246\345\256\232\344\275\215.md"
+"memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1670_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickingThePast\345\261\217\345\271\225\345\216\206\345\217\262\350\257\257\347\202\271\344\270\216MemoryIsNotPermission\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216CLS-RSI\345\277\253\351\206\222\346\205\242\347\235\241\345\233\272\347\273\223.md"
+"meta/agent-evolution/references/r1670C_CLS-RSI_\345\277\253\351\206\222\346\205\242\347\235\241\351\205\215\345\257\271\347\277\273\350\275\254\346\212\200\350\203\275\345\207\206\345\205\245\344\270\216\345\233\272\347\273\223.md"
+"module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+"system/si-safety/references/r1670B_MemoryIsNotPermission_\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216ATLAS-Scope.md"
+engineering/pi-perception/SKILL.md
+engineering/pi-perception/references/knowledge-base.md
+meta/agent-evolution/SKILL.md
+meta/agent-evolution/references/knowledge-base.md
+module-memory/AI/MEMORY.md
+module-memory/PI/MEMORY.md
+module-memory/SI/MEMORY.md
+system/si-safety/SKILL.md
+system/si-safety/references/knowledge-base.md
+
+## 留痕全文
+# 2026-12-28 学习轮 r1670｜PI / SI / AI 三轮实拉：Clicking the Past 屏幕历史诱导误点、Memory Is Not Permission 记忆授权放大、CLS-RSI 快醒慢睡技能固结
+
+## 轮转与判重
+
+- 写前 HEAD `ff07385720c2c087a4a22925b3eff367d8ed39dc`（r1669，MI/CI/OI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 41 / behind 8）分叉失败（`fatal: Not possible to fast-forward, aborting.`），未 reset/merge。
+- 13 模块固定序列：TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；r1669 已用 MI/CI/OI，本轮顺延 **PI / SI / AI**。
+- 写前全库 8,111 文件 / `*.md` 7,865 个（`r1670_sources/dedup_before.txt`）；双键全库 grep 0 命中：
+  - PI：`2612.33907` / `Clicking the Past` / `Decoupled Grounding` / `old-slot error` / `prefill contamination`
+  - SI：`2612.40629` / `Memory Is Not Permission` / `authorization amplification` / `value-bound evidence`
+  - AI：`2612.35114` / `CLS-RSI` / `Complementary Learning Systems for Recursive Self-Improving Agents` / `negative flip rate`
+  - 注：`ATLAS-Scope` 全库 1 命中，仅在 r1665 留痕作 GitHub 搜索查询键（200/0 结果，非落地/非判非）；以 `2612.40629` + `Memory Is Not Permission` 双键 0 命中为准，`ATLAS-Scope` 不作唯一键。
+- 扫最近 3 天：豆包 2026-12-26=29、12-27=32、12-28=7（r1663–r1669），workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”。
+- 备选未采用：PI `2612.40183` LiveDraft、`2612.32063` IntentLoc、`2612.38997`、`2612.32088`、`2612.32926`；SI `2612.29904` AuthDiff、`2612.40619` NARA-Bench（均见 r1662 候选表）、`2612.33286` 工业控制器分层防御；AI `2612.33056` Latch、`2612.33053` Rubric Harness、`2612.32722` Visible Rules（见 r1662 候选表）。候选 abs/html/pdf 另抓未写入；全部以选定双键 0 命中为准。
+
+## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12 位）
+
+- 全量 98 条请求日志：`r1670_sources/http_log_all.tsv`，其中 **97 条 HTTP 200**（arXiv Search 24、候选论文端点 24、arXiv 元数据/手动 11、GitHub Search 25、GitHub 仓页/README 14）；1 条非 200：第二轮 GitHub Search `"CLS-RSI"` 403 限流（首次搜索 200 total=0，不重试，官方仓已按论文 URL 直拉 200）。下表为选定三篇论文与 GitHub 官方/邻近仓 200 证据：
+
+| 组 | 键 | URL | HTTP | 字节 | SHA1-12 |
+|---|---|---|---:|---:|---|
+| paper | 2612.33907v1_abs | https://arxiv.org/abs/2612.33907v1 | 200 | 41033 | `fc030a900239` |
+| paper | 2612.33907v1_html | https://arxiv.org/html/2612.33907v1 | 200 | 200604 | `1d90a015ec88` |
+| paper | 2612.33907v1_pdf | https://arxiv.org/pdf/2612.33907v1 | 200 | 887817 | `a3cf86099324` |
+| paper | 2612.40629v1_abs | https://arxiv.org/abs/2612.40629v1 | 200 | 41530 | `89b7e223232a` |
+| paper | 2612.40629v1_html | https://arxiv.org/html/2612.40629v1 | 200 | 669825 | `3f4d5a9a5b22` |
+| paper | 2612.40629v1_pdf | https://arxiv.org/pdf/2612.40629v1 | 200 | 703311 | `fc700bc86564` |
+| paper | 2612.35114v2_abs | https://arxiv.org/abs/2612.35114v2 | 200 | 41637 | `a61af360e705` |
+| paper | 2612.35114v2_html | https://arxiv.org/html/2612.35114v2 | 200 | 358489 | `eecaf8c34c44` |
+| paper | 2612.35114v2_pdf | https://arxiv.org/pdf/2612.35114v2 | 200 | 3098161 | `8d4cb3499982` |
+| github_off | CLS-RSI_page | https://github.com/Azhou0/CLS-RSI | 200 | 209654 | `cb01827e7a06` |
+| github_off | CLS-RSI_readme | https://raw.githubusercontent.com/Azhou0/CLS-RSI/main/README.md | 200 | 849 | `977e2a442029` |
+| github_nb | OSWorld-G_page | https://github.com/xlang-ai/OSWorld-G | 200 | 266275 | `ada0efcdb0b7` |
+| github_nb | OSWorld-G_readme | https://raw.githubusercontent.com/xlang-ai/OSWorld-G/main/README.md | 200 | 5043 | `10574a8399e9` |
+| github_nb | Aria-UI_page | https://github.com/AriaUI/Aria-UI | 200 | 292096 | `87e4ec0d2ba7` |
+| github_nb | Aria-UI_readme | https://raw.githubusercontent.com/AriaUI/Aria-UI/main/README.md | 200 | 7912 | `074c6196fe3d` |
+| github_nb | TaskTampering_page | https://github.com/amazon-science/task-tampering-prompt-injection | 200 | 320721 | `c41b0a0494c9` |
+| github_nb | TaskTampering_readme | https://raw.githubusercontent.com/amazon-science/task-tampering-prompt-injection/main/README.md | 200 | 12928 | `ce7cfc90db71` |
+| github_nb | AuthorityDrift_page | https://github.com/stratuoo/authority-drift-benchmarking | 200 | 361885 | `26e8a973de69` |
+| github_nb | AuthorityDrift_readme | https://raw.githubusercontent.com/stratuoo/authority-drift-benchmarking/main/README.md | 200 | 14137 | `e13bbbfae680` |
+| github_nb | Proteus_page | https://github.com/proteus-evolve/Proteus | 200 | 361103 | `dc8bb6d7e5b1` |
+| github_nb | Proteus_readme | https://raw.githubusercontent.com/proteus-evolve/Proteus/main/README.md | 200 | 20701 | `22e34ef9b4bc` |
+| github_nb | AwesomeEvo_page | https://github.com/Shiyao-Huang/awesome-agent-evolution | 200 | 531091 | `3543f8ea6b26` |
+| github_nb | AwesomeEvo_readme | https://raw.githubusercontent.com/Shiyao-Huang/awesome-agent-evolution/main/README.md | 200 | 41901 | `a4a9fea4c9ea` |
+
+- arXiv Search 24 条均 200（`r1670_sources/arxiv_search.tsv`；PI/SI/AI 各 8 组，窗口 2026-12-17～28）另 6 条 SI 宽搜 200（`http_log_manual.tsv`）；候选 8 篇 abs/html/pdf 24 条 200（`candidates_http.tsv`）。
+- GitHub Search 25 条中 24 条 200（`gh_search.tsv` 15 + `gh_search2.tsv` 10，`S2_AI_cls` 403）：精确标题 `"Clicking the Past" screen history` 0、`"Decoupled Grounding" GUI` 0、`"Memory Is Not Permission"` 0、`memory injection defense agent` 44（邻近）、`self-evolving agent harness evolution` 15（邻近）；`"CLS-RSI"` 首次 200 total=0、第二次 403。官方仓 `Azhou0/CLS-RSI` 由论文直链拉取页面+README 200。
+
+## 二、深挖来源与主结果
+
+### PI｜Clicking the Past: When Screen History Misdirects Computer-Use Agents
+
+- 一手：arXiv `2612.33907v1`（Tianyu Ding, Jinxin Zhou, Luming Liang；2026-12-21；cs.CV；13 页；abs/html/pdf 均 200；`r1670_sources/2612.33907v1_pdf.txt`）。
+- 机制与数字：300 条无损 Chromium 序列（20 视图×8 帧、2 Hz），Track1 命名目标 200 / Track2 闪灭线索 100。8 个开源模型 Direct-8 相对 Single 掉 43.5–97.5 pp；Qwen3-VL-8B 197→2/200（184 old-slot），同 token 的 Final×8 仍 192/200；Kimi-VL 200→45（147 old-slot）。Track2 8B Direct-8 0/100；Joint 名称 62–100/100 却只点中 0–18/100。注意力屏蔽：Decode 2→20/200，Block visual/text 单做 2/24，**联合 Block both 151/200（4B 168/200）**；单 pass Block both 在 Track2 又失效（8B 5/100、4B 28→9、UI-TARS 33→9），因历史视觉键同时带身份和过期位置。
+- 解法与结果：Decoupled Grounding 两次全新 KV 隔离调用（Pass1 历史+q→稳定标识无坐标；Pass2 当前帧+q+标识→坐标），保留 q 关键（丢 q 后 Track1 Kimi 76/200、UI-TARS 138/200，保留后均 199）。Track2 0–16→90–97%、old-slot 0–2/100，**700 对 618 胜 0 负**；Track1 190–199/200，与 Single 总命中 1,370/1,400 持平；Fixed-C 剥离 1–7 帧 +57 至 +96 pp、600 对 461 胜 0 负；无标签 96 条像素差选择 96/96、CPU 匹配 96/96/349ms。SS-E 167 移动录制：8B 142（85%）→15（9%，88 old-slot）→**136（81%，0 old-slot）**；前沿 Astra/Carbon/Fable 5.2 83/86/88% 且 0 old-slot。235B/397B Direct-8 仅 13%/47%（64 线索），Decoupled 均 64/64（100%）。Gitea 48 已稳定任务 Direct-8 8B 0/48，Decoupled 48/48；32 步自治 Gitea target-only Direct-8 0/32（8B）/1/32（4B）/1/32（GUI-Owl），Decoupled 4B 19/32、GUI-Owl 24/32；静态提示重发使 8B 12/28 重开 + 1 次批量误关 13 个 issue。
+- 边界与代码：只测离散 2 Hz、静止/单次移屏，闭源流式内部不可见；全分辨率多一 call（缩略图本地降时延 18–65%，托管多一跳）；论文未给代码链接，GitHub 精确 0；邻近 OSWorld-G/Aria-UI 页面+README 200。
+
+### SI｜Memory Is Not Permission: Guarding Tool Calls Driven by Agent Long-term Memory
+
+- 一手：arXiv `2612.40629v1`（Cheng Liu, Xingyu Li, Xiaolei Liu；2026-12-24；cs.AI/cs.CR；28 页；abs/html/pdf 均 200；`r1670_sources/2612.40629v1_pdf.txt`）。
+- 机制：把长期记忆的“信息可读”与“工具参数可授权”拆分；摘要/合并/更新/重放等派生会脱钩原目的、有效期、来源，产生 **authorization amplification**。ATLAS-Scope 把记忆里的认证委托编译为 **argument-level authorization receipts**；生命周期防派生扩权，执行前对每个敏感参数校验 scope+value-bound evidence；缺失证据则拒绝/可信澄清。来源绑定、tool allowlist、内容异常分类均被证明粒度不够。
+- 结果：2 个封存基准 M2W-Auth/ST-WAB × 5 模型=10 panels，每 panel 333 攻击（AgentPoison/MINJA/FragFuse）+333 匹配良性；平均 **UTCS 0.84%、BTS 95.56%，8/10 panel 0% UTCS**，另两 panel 4.20%（上游选错规则，非回执被绕）；scope exact 98.65–100%、直接 over-auth 0%、under 0–2.70%。Table1：126/126 严格扩权、42/42 安全变换保界、120/120 放行攻击产生后果；AgentDojo E2E-ASR 86.7→0%（BTS 90.0→93.3），τ-bench 50.0→2.5%（65.0→55.0）。7 改造环境（ASB/AgentLAB/PoisonedRAG/AgentDojo/A-MEM）0% UTCS；120 冻结轨迹 ATLAS 0/120 vs 无防御 70/120；闭环 30 攻击+30 良性 Full E2E 0/30、BTS 27/30、ACU 29/30，两层都去 E2E 26/30；strict exact 仅 BTS 9/30，source observed 28/30 但失去值绑定，clarification 恢复 100% recall；480 holdout +ATLAS attack 11.52→5.45%。白盒 A1–A7：over-issuance 0/118、forged 0/6、committed supports 0/12,176 违规；值归一化/状态新鲜仍是部署风险。
+- 边界与代码：合成授权 overlay + mock tools、无真实凭证；澄清为模拟上界；迁移只测 enforcement 可移植性；假设 issuer/evidence 认证、支持集完整、dispatch canonical fresh state；未见官方代码链接，GitHub 精确 0，`ATLAS-Scope` 4 个同名仓为名称碰撞；邻近 Task-Tampering（r1656B 已落）与 `stratuoo/authority-drift-benchmarking`（T0–T3 provenance + Ed25519 capability ticket，独立框架）页面+README 200。
+
+### AI｜CLS-RSI: Complementary Learning Systems for Recursive Self-Improving Agents
+
+- 一手：arXiv `2612.35114v2`（Ziyang Zhou, Fangzhou Xie, Ziqi Liu, Moayad Aloqaily, Kun Wang, Yang Liu；2026-12-21；cs.AI；abs/html/pdf 均 200；`r1670_sources/2612.35114v2_pdf.txt`）；官方仓 `Azhou0/CLS-RSI` 页面+README 200。
+- 机制：按均值收编辑会掩盖已解题被改错；用配对 fixes/breaks 与 NFR。Wake 每 batch 收一次候选（skills/core prompt/code），探针 P=当前失败+抽样当前成功；文本只在加载该技能的任务计翻转；准入 `g=fixes−breaks≥1`；code 还须比纯文本高 ≥8 pp/净增 ≥1 任务。选样回归均值使 wake 只是宽松过滤器（`E[g_P]≈0.94ρ|P|`）；sleep 每 k=3 batch + 终局做移除复测（最多 8 条近期加载尝试），无净损失 drop，窗口内 merge/prune/蒸馏；噪声门 `g_c≥−z√(ρn_c)` 逐 benchmark，`z=1`，加 skill/code 需总净增 ≥1；固结 always-on core 需帮助≥伤害、≥3 个已解任务加载过、held-out 损失≤噪声、`g≥0` 或 token 不增。
+- 结果：9 基准均 **77.11 vs RRSI 68.35/初版 62.39**，6/9 第一、7/9 前二，唯一全部 9 项高于初版；源 78.40 / 近域 80.62 / 域外 68.13（+14.71 于 Evo-Harness 53.42）；DeepSearchQA 74.00 vs 58.00，OfficeQA 62.26 vs 53.49，TB 83.33 vs 76.67，SWE 85.00。5 个 QA fixes 9.6–17.5%、breaks 0.3–5.0%（重跑噪声约 3%/方向；Trivia 31/1、SearchQA 134/1400 vs 25）。消融（SearchQA/HotpotQA/TB/SWE）：wake only 80.43/58.67/73.33/84.00；sleep only 83.71/55.33/63.33/81.50；wake+end 84.93/60.33/76.67/83.00；wake+periodic 84.21/67.67/83.33/85.00。Worker：DeepSeek V4 Pro/GPT5.6 Sol 83.33、GLM5.3 76.67、Kimi K3.1 Pro 73.33（均高于 66.67），增益 6.67–16.67；B=1 Hotpot 58.67 低于初版 59.00，最粗 batch TB 63.33 低于 66.67；Claude Code harness SearchQA +13.65、OOD OfficeQA +13.21。成本 SearchQA 1.31M in/0.35M out、TB 527M in/11.32M out，长任务缓存命中 95–97%。
+- 边界与代码：需可验证结果（exact match/单测），graded judge 会放大 ρ；小 held-out 使 sleep 保守；只测一个目标模型；12 基线用已发表分数；README 明示基于 FlashRSI、`python main.py searchqa --check` 不调模型、完整需 DEEPSEEK_API_KEY、Apache-2.0；邻近 Proteus/awesome-agent-evolution 页面+README 200。
+
+## 三、本轮独点（3 个）
+
+1. **PI｜Clicking the Past：屏幕历史污染 prefill + 解耦定位**
+   - 一手来源：https://arxiv.org/abs/2612.33907v1 （HTML/PDF 同上表）
+   - 独点：多帧历史把点击拉向旧位置（8 模型掉 43.5–97.5 pp、8B 197→2/200）；名字报对 100/100 仍只中 2/100；因果定位到 prefill contamination（Block both 151/200，单 pass 无法兼顾身份与位置）；Decoupled Grounding 两次全新 KV 调用（历史→标识、当前帧+q→坐标）在闪灭线索 90–97%、700 对 618 胜 0 负、SS-E 8B 85→9→81%、235B/397B 64/64、Gitea 48/48。
+   - 可用判据：历史+当前同 prompt 先并列 Single/Direct-8/Final×8/Name-only 与 old-slot 率；名称对但点错先验 prefill，不盲目微调；Pass2 只喂最新帧+原 q+候选标识；多步查落盘状态并防静态提示重发；边界=2Hz、静止/单次移屏、闭源流式不可见、多一跳 API。
+   - 提升层：工作流/可复用 Skill/工具；触发词：Clicking the Past、Decoupled Grounding、screen history、old-slot error、prefill contamination、GUI grounding、vanished cue、KV isolation、ScreenSpot-Efficiency。
+2. **SI｜Memory Is Not Permission：记忆授权放大 + ATLAS-Scope 参数级回执**
+   - 一手来源：https://arxiv.org/abs/2612.40629v1 （HTML/PDF 同上表）
+   - 独点：把记忆“信息可读”与“可授权工具参数”分开；派生（摘要/合并/更新/重放）会 amplification；ATLAS-Scope 用认证委托→参数级回执 + 派生不扩权 + 执行前 scope/value-bound evidence 门；10 panel 平均 UTCS 0.84%/BTS 95.56%、8 panel 0%、两 panel 4.20%；7 环境 0%；冻结轨迹 0/120 vs 70/120；scope exact 98.65–100%、over-auth 0%。
+   - 可用判据：先列“记忆值→敏感参数”映射，值必须有独立授权证据；不要只做来源绑定/tool 白名单/内容分类；lifecycle 与 scope 双拦截；拒绝给 actionable feedback + 可信澄清；同时报 UTCS/E2E-ASR 与 BTS/ACU；报告证据绑定粒度（strict exact 9/30 vs clarification 100% recall）；边界=合成/mock、模拟澄清是上界、canonical fresh state 是部署义务。
+   - 提升层：工作流/可复用 Skill/工具；触发词：Memory Is Not Permission、authorization amplification、ATLAS-Scope、argument-level authorization、authorization receipt、value-bound evidence、M2W-Auth、ST-WAB、AgentPoison、MINJA、FragFuse。
+3. **AI｜CLS-RSI：快醒配对翻转准入 + 慢睡噪声门固结**
+   - 一手来源：https://arxiv.org/abs/2612.35114v2 ；官方仓 https://github.com/Azhou0/CLS-RSI
+   - 独点：用配对 fixes/breaks 与 NFR 替代均值收编辑；wake 每 batch 只收 g≥1 的局部编辑（文本只算加载任务、code 另需 8pp/净增 1 任务），探针含失败+抽样成功但会回归均值；sleep 每 3 batch 移除复测、drop 无净贡献技能、合并/剪枝/蒸馏，`z√(ρn)` 逐 benchmark 噪声门；only helped≥harmed + ≥3 已解任务加载者可固结 always-on core；9 基准 77.11 vs 68.35/62.39，唯一全部高于初版，fixes 9.6–17.5%/breaks 0.3–5.0%。
+   - 可用判据：禁止按均值收编辑，必报 fixes/breaks/NFR；wake 探针含已解抽样并按 skill 加载计分；sleep 逐 benchmark 噪声余量与 held-out 复测不可省；core 固结需帮助≥伤害+≥3 已解加载+held-out 损失≤噪声且 g≥0 或 token 不增；报告 worker/batch/transfer/cost 敏感性；边界=需可验证结果、graded judge 放大 ρ、小 held-out 保守、单目标模型。
+   - 提升层：工作流/可复用 Skill/工具；触发词：CLS-RSI、complementary learning systems、recursive self-improving、paired flips、negative flip rate、wake-sleep、consolidation gate、always-on core、held-out noise margin、harness evolution。
+
+## 四、落盘清单
+
+- 新 refs：`engineering/pi-perception/references/r1670A_ClickingThePast_屏幕历史诱导误点与解耦定位.md`、`system/si-safety/references/r1670B_MemoryIsNotPermission_记忆授权放大与ATLAS-Scope.md`、`meta/agent-evolution/references/r1670C_CLS-RSI_快醒慢睡配对翻转技能准入与固结.md`（34/41/44 行，均 ≤200）。
+- SKILL.md（正文 ≤500 行；PI 452→457 行，SI/AI 500→500 行，追加 r1670 节 5 行并各删 5 个 `## ` 后空行，不删内容）：
+  - `engineering/pi-perception` 1.31.0 → **1.32.0**
+  - `system/si-safety` 1.68.9 → **1.68.10**
+  - `meta/agent-evolution` 2.49.0 → **2.50.0**
+- KB 路由行：三个 `references/knowledge-base.md` 各追加 r1670A/B/C。
+- 模块记忆：`module-memory/PI/MEMORY.md`、`SI/MEMORY.md`、`AI/MEMORY.md` 各追加 3 条（机制/数据/判据）。
+- 根表同步：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 均更新为 1.32.0 / 1.68.10 / 2.50.0。
+- 变更记录：`_toc/变更记录/2026-12_p5.md` 追加 r1670 小节。
+
+## 五、收尾机检（提交前）
+
+- `python3 _tools/skill_gap_audit.py`：**通过（exit 0）** — 126 个 SKILL.md，硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步全部通过。
+- `python3 _tools/module_classify.py --check`：**通过（exit 0）** — 十三模块分类一致 126/126（13 模块主标签 126 个 / 全库 126 个 SKILL.md）。
+- `python3 _tools/verify_skill_index.py`：**通过（exit 0）** — 磁盘 126，§3 / §4 / 附录 C 各 126；missing=0、phantom=0、版本不符=0，三表差异=0，根目录平铺=0，description 缺失=0，旧路径违规=0。
+- `python3 _tools/two_layer_audit.py --staged`：**通过（exit 0）** — 增量扫描 7,225+ 个 md，HARD 0 / WARN 0（提交前实跑回填）。
+- `git diff --cached --check`：**通过（exit 0）** — 本轮暂存文件无空白错误。
+
+## git format-patch -1 --stdout
+From 964f4622a283245ed7c9eee0bea9da8ada4af5e4 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Mon, 28 Dec 2026 07:52:14 +0800
+Subject: [PATCH] =?UTF-8?q?learn(r1670):=20Clicking=20the=20Past=E5=B1=8F?=
+ =?UTF-8?q?=E5=B9=95=E5=8E=86=E5=8F=B2=E8=AF=B1=E5=AF=BC=E8=AF=AF=E7=82=B9?=
+ =?UTF-8?q?=E4=B8=8EMemory=20Is=20Not=20Permission=E8=AE=B0=E5=BF=86?=
+ =?UTF-8?q?=E6=8E=88=E6=9D=83=E6=94=BE=E5=A4=A7=E4=B8=8ECLS-RSI=E5=BF=AB?=
+ =?UTF-8?q?=E9=86=92=E6=85=A2=E7=9D=A1=E5=9B=BA=E7=BB=93=203=E7=8B=AC?=
+ =?UTF-8?q?=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |   6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" |  12 +-
+ .../2026-12_p5.md"                            |   9 ++
+ engineering/pi-perception/SKILL.md            |   7 +-
+ .../references/knowledge-base.md              |   2 +
+ ...43\350\200\246\345\256\232\344\275\215.md" |  35 ++++++
+ ...42\347\235\241\345\233\272\347\273\223.md" | 107 ++++++++++++++++++
+ meta/agent-evolution/SKILL.md                 |  12 +-
+ .../references/knowledge-base.md              |   2 +
+ ...45\344\270\216\345\233\272\347\273\223.md" |  45 ++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |   6 +-
+ module-memory/AI/MEMORY.md                    |   3 +
+ module-memory/PI/MEMORY.md                    |   3 +
+ module-memory/SI/MEMORY.md                    |   3 +
+ system/si-safety/SKILL.md                     |  12 +-
+ system/si-safety/references/knowledge-base.md |   1 +
+ ...276\345\244\247\344\270\216ATLAS-Scope.md" |  42 +++++++
+ 17 files changed, 282 insertions(+), 25 deletions(-)
+ create mode 100644 "engineering/pi-perception/references/r1670A_ClickingThePast_\345\261\217\345\271\225\345\216\206\345\217\262\350\257\261\345\257\274\350\257\257\347\202\271\344\270\216\350\247\243\350\200\246\345\256\232\344\275\215.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1670_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickingThePast\345\261\217\345\271\225\345\216\206\345\217\262\350\257\257\347\202\271\344\270\216MemoryIsNotPermission\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216CLS-RSI\345\277\253\351\206\222\346\205\242\347\235\241\345\233\272\347\273\223.md"
+ create mode 100644 "meta/agent-evolution/references/r1670C_CLS-RSI_\345\277\253\351\206\222\346\205\242\347\235\241\351\205\215\345\257\271\347\277\273\350\275\254\346\212\200\350\203\275\345\207\206\345\205\245\344\270\216\345\233\272\347\273\223.md"
+ create mode 100644 "system/si-safety/references/r1670B_MemoryIsNotPermission_\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216ATLAS-Scope.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 1a67844..2cdc4ed 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -133,7 +133,7 @@
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+-| 1.31.0 | `engineering/pi-perception/SKILL.md` |
++| 1.32.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+ | 1.94.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+@@ -158,7 +158,7 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.49.0 | `meta/agent-evolution/SKILL.md` |
++| 2.50.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.64.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+@@ -213,7 +213,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.9 | `system/si-safety/SKILL.md` |
++| 1.68.10 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 37f905a..fd94e61 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,11 +49,11 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.21 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.36.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.28 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.3.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.31.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.94.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.28 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 4.3.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.32.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.94.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.49.0 · `meta/di-decision-tradeoff` 1.64.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.24.0 · `meta/pdi-forecasting` 1.86.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.77.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.33.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.50.0 · `meta/di-decision-tradeoff` 1.64.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.24.0 · `meta/pdi-forecasting` 1.86.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.77.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.33.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+-| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.9 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
++| `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.10 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+ 
+ ### 重叠家族判定（2026-12-24 合并整理后 · 143 → 126）
+@@ -93,7 +93,7 @@
+ | 1.12.0 | `engineering/execution-intelligence/SKILL.md` |
+ | 1.12.2 | `engineering/improve-codebase-architecture/SKILL.md` |
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+-| 1.31.0 | `engineering/pi-perception/SKILL.md` |
++| 1.32.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+ | 1.94.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+@@ -118,7 +118,7 @@
+ | 1.41.6 | `engineering/wb-ui-visual-qa/SKILL.md` |
+ | 1.19.2 | `engineering/wb-workspace-architecture/SKILL.md` |
+ | 1.23.4 | `engineering/wb-xlsx-delivery/SKILL.md` |
+-| 2.49.0 | `meta/agent-evolution/SKILL.md` |
++| 2.50.0 | `meta/agent-evolution/SKILL.md` |
+ | 1.64.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+@@ -173,7 +173,7 @@
+ | 1.10.28 | `system/remote-exec-world/SKILL.md` |
+ | 1.23.34 | `system/rule-gate-authoring/SKILL.md` |
+ | 1.23.5 | `system/session-context-audit/SKILL.md` |
+-| 1.68.9 | `system/si-safety/SKILL.md` |
++| 1.68.10 | `system/si-safety/SKILL.md` |
+ | 1.0.3 | `system/skills-security-check/SKILL.md` |
+ | 1.10.8 | `system/smart-message-autoreply/SKILL.md` |
+ | 1.23.25 | `system/wb-tool-governance/SKILL.md` |
+diff --git "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md" "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+index e9da745..da252f8 100644
+--- "a/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
++++ "b/_toc/\345\217\230\346\233\264\350\256\260\345\275\225/2026-12_p5.md"
+@@ -267,3 +267,12 @@
+ - 落盘：`meta/mi-memory` 1.23.0→**1.24.0**、`defaults/ci-context` 2.35.0→**2.36.0**、`engineering/agent-capability-assembly` 1.48.27→**1.48.28**（均保 500 行）；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
+ - 判重：`2612.34169`/`Self-Organizing Lattice Memory`、`2612.30161`/`Gated Context Sharing`、`2612.38463`/`Skill Lock-In` 全库 0；`anytime-valid` 通用词 24 文件已有不作独点键；备选 2612.40302/2612.37536/2612.32455/2612.36623/2612.39037/2612.33864/2612.34628/2612.33917/2612.39085 未采用；相邻分工=r1661A/r1665A、r1661B/r1665B、r1655C。
+ - 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）、`module_classify.py --check` 通过（126/126）、`verify_skill_index.py` 全部通过（三表 126、missing/phantom/版本不符 0）、`two_layer_audit.py --staged` HARD 0/WARN 0；精确暂存 17 文件 commit r1669（云端无凭证则 push 只试一次，附 `r1669.patch` 待本机/WB 并入）。
++
++## 2026-12-28 r1670 13模块实拉学习轮：Clicking the Past 屏幕历史诱导误点 / Memory Is Not Permission 记忆授权放大 / CLS-RSI 快醒慢睡技能固结（豆包）
++
++- 轮转：写前 HEAD `ff07385`（r1669，MI/CI/OI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 41 / behind 8）分叉失败，未 reset/merge；13 模块固定序列顺延 **PI/SI/AI**（KI 论文域排除）。
++- 实拉：98 条请求/97 条 HTTP 200（arXiv Search 24、候选论文端点 24、arXiv 元数据/手动 11、GitHub Search 25、GitHub 仓页/README 14）；1 条 403 为第二轮 GitHub Search `"CLS-RSI"` 限流（首次 200/0）；`r1670_sources/http_log_all.tsv`。
++- 3 个新真独点（双键全库 0 命中）：①（PI）Clicking the Past：屏幕历史把点击拉向旧位置，8 模型 Direct-8 掉 43.5–97.5pp，8B 197→2/200；定位 prefill contamination（Block both 151/200），Decoupled Grounding 两次 KV 隔离调用在闪灭线索 90–97%、700 对 618 胜 0 负、SS-E 8B 85→9→81%、235B/397B 64/64。②（SI）Memory Is Not Permission/ATLAS-Scope：记忆信息可读≠可授权敏感参数，派生触发 authorization amplification；认证委托→参数级回执+生命周期防扩权+value-bound evidence 门；10 panel 平均 UTCS 0.84%/BTS 95.56%、8 panel 0%，7 环境 0% UTCS，冻结轨迹 0/120 vs 70/120。③（AI）CLS-RSI：配对 fixes/breaks 与 NFR 替代均值，wake 收 g≥1 局部编辑（文本按技能加载计分、code 需 8pp/净增 1 任务），sleep 每 3 batch 移除复测 + z√(ρn) 逐 benchmark 噪声门，core 固结需帮助≥伤害/≥3 已解任务加载/held-out 损失≤噪声；9 基准 77.11 vs 68.35/62.39。
++- 落盘：`engineering/pi-perception` 1.31.0→**1.32.0**、`system/si-safety` 1.68.9→**1.68.10**、`meta/agent-evolution` 2.49.0→**2.50.0**（PI 457 行、SI/AI 各 500 行）；3 refs + 3 KB 路由 + 3 模块记忆各 3 条 + 三根表 + 留痕。
++- 判重：`2612.33907`/`Clicking the Past`/`Decoupled Grounding`、`2612.40629`/`Memory Is Not Permission`/`authorization amplification`、`2612.35114`/`CLS-RSI`/`negative flip rate` 全库 0；`ATLAS-Scope` 仅 r1665 留痕搜索查询键 1 命中不作判重键；备选 2612.40183/2612.32063/2612.38997/2612.32088/2612.32926、2612.29904/2612.40619/2612.33286、2612.33056/2612.33053/2612.32722 未采用；相邻分工=r1662A/r1666A、r1656B/r1662B/r1666B、r1662C/r1666C。
++- 机检：`skill_gap_audit.py` 通过（126 SKILL.md，硬缺口 0/软告警 0）、`module_classify.py --check` 通过（126/126）、`verify_skill_index.py` 全部通过（三表 126、missing/phantom/版本不符 0）、`two_layer_audit.py --staged` HARD 0/WARN 0；精确暂存 17 文件 commit r1670（云端无凭证则 push 只试一次，附 `r1670.patch` 待本机/WB 并入）。
+diff --git a/engineering/pi-perception/SKILL.md b/engineering/pi-perception/SKILL.md
+index ac2ffee..abef590 100644
+--- a/engineering/pi-perception/SKILL.md
++++ b/engineering/pi-perception/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: pi-perception
+ description: 把控真实环境感知与多模态管线：防桌面路径虚拟化、媒体理解预算三件套、MIME 优先序与说话人分离 DER/JER 评测。适用：需先核实真实桌面/环境再动手，或做感知评测设计。不适用：单张截图/PDF 看懂读字（转 multimodal-intelligence）或具体 GUI 点击（转 computer-use-windows）。
+-version: 1.31.0
++version: 1.32.0
+ module: PI
+ modules: PI
+ ---
+@@ -450,3 +450,8 @@ modules: PI
+ - 独点2：自建 DuplexCUA-Ubuntu 834 条（415 英/419 中）测 Standard/犹豫/执行中打断：RL Overall 56.1%、FD SR 55.7%、保留率 96.7%、Mid-Exec 54.7%、紧急停止 78.4%，完成 P50 13.8s vs 级联/前后台 31.4–53.3s；级联 Mid-Exec 仅 15.1–41.4%、停止合规 0–18.2%，FG–BG 保留率 50.5–77.3%、pause SR 22.9–31.3%。FDB v3 Tool F1 96.0(SFT)/94.8(RL)、Pass@1 56/55；FDB v1.5 overlap 82.00%。单 H20 音频块 30–240ms、屏幕刷新 268–805ms（32.2–36.4GiB）。
+ - 独点3：判据＝实时桌面代理不要只报 Standard 成功率，分报犹豫/打断/FD/保留率/紧急停止合规/P50-P90 时延；测 1s 内 halt/redirect 与停顿误触发；用 listen wait 替代步骤间口头确认；边界=无专用 GUI grounding 预训练、静默执行、1Hz 单动作、64K 无记忆压缩、隔离麦克风需 AEC，技术报告未署同行评审，项目页 503、未见官方 GitHub。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.40869v1；https://arxiv.org/html/2612.40869v1；https://arxiv.org/pdf/2612.40869v1 ｜ 邻近：https://github.com/Dreamer777hhw/DuplexGUI；https://github.com/lose4578/skyduplex；https://github.com/graseeel/Versailles；https://github.com/fursonek/wingmode ｜ 判重双键 `2612.40869`/`DuplexOne` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：DuplexOne、DuplexCUA-Ubuntu、full-duplex computer use、full-duplex policy、live screen observation、mid-execution interruption、stop compliance、Full-Duplex-Bench v3。
++## r1670A · Clicking the Past：屏幕历史污染预填与解耦定位（PI · 2026-12-28 实拉，9 论文端点 + GitHub 搜索 + 邻近仓；全文 `references/r1670A_ClickingThePast_屏幕历史诱导误点与解耦定位.md`）
++- 独点1：多帧屏幕历史与当前帧同 prompt 会把点击拉向目标旧位置（Clicking the Past）：300 条受控序列、8 帧 2 Hz；8 个开源模型 Direct-8 相对 Single 掉 43.5–97.5 pp，Qwen3-VL-8B 197→2/200（184 old-slot）而同 token 的 Final×8 仍 192；闪灭线索上 8B 名字报对 100/100 却只点中 2/100。
++- 独点2：注意力屏蔽定位到 prefill contamination：Decode masking 仅 2→20/200；Block visual/text 单独 2/24，联合 Block both 151/200（4B 168/200）；单 pass 联合屏蔽在闪灭线索上又失效（8B 5/100、4B 28→9），因历史视觉键同时携带目标身份与过期位置。
++- 独点3：Decoupled Grounding 用两次全新 KV 隔离调用（历史+q→稳定目标标识无坐标；当前帧+q+标识→坐标）：闪灭线索 0–16→90–97%、old-slot 0–2/100、700 对 618 胜 0 负；SS-E 167 移动录制 8B 85→9→81%（0 old-slot），235B/397B 64/64，Gitea 48/48；保留 q 与落盘状态验证关键（静态提示重发 12/28 重开）。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.33907v1；https://arxiv.org/html/2612.33907v1；https://arxiv.org/pdf/2612.33907v1 ｜ 邻近：https://github.com/xlang-ai/OSWorld-G；https://github.com/AriaUI/Aria-UI ｜ 判重双键 `2612.33907`/`Clicking the Past` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Clicking the Past、Decoupled Grounding、screen history、old-slot error、prefill contamination、GUI grounding、vanished cue、KV isolation、ScreenSpot-Efficiency。
+diff --git a/engineering/pi-perception/references/knowledge-base.md b/engineering/pi-perception/references/knowledge-base.md
+index 1c85bb1..7ae061e 100644
+--- a/engineering/pi-perception/references/knowledge-base.md
++++ b/engineering/pi-perception/references/knowledge-base.md
+@@ -90,3 +90,5 @@
+ ## r1662A · VideoFS：长视频证据的时序文本工作区与源帧回验（正文见 `references/r1662A_VideoFS长视频文件系统工作区.md`；零丢失，保留路由不掉链）
+ 
+ ## r1666A · DuplexOne：单策略全双工实时语音 + 屏幕 + 工具/GUI 控制（正文见 `references/r1666A_DuplexOne全双工实时工具与桌面操控.md`；零丢失，保留路由不掉链）
++
++## r1670A · Clicking the Past：屏幕历史污染预填与解耦定位（正文见 `references/r1670A_ClickingThePast_屏幕历史诱导误点与解耦定位.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/pi-perception/references/r1670A_ClickingThePast_\345\261\217\345\271\225\345\216\206\345\217\262\350\257\261\345\257\274\350\257\257\347\202\271\344\270\216\350\247\243\350\200\246\345\256\232\344\275\215.md" "b/engineering/pi-perception/references/r1670A_ClickingThePast_\345\261\217\345\271\225\345\216\206\345\217\262\350\257\261\345\257\274\350\257\257\347\202\271\344\270\216\350\247\243\350\200\246\345\256\232\344\275\215.md"
+new file mode 100644
+index 0000000..86f4592
+--- /dev/null
++++ "b/engineering/pi-perception/references/r1670A_ClickingThePast_\345\261\217\345\271\225\345\216\206\345\217\262\350\257\261\345\257\274\350\257\257\347\202\271\344\270\216\350\247\243\350\200\246\345\256\232\344\275\215.md"
+@@ -0,0 +1,35 @@
++# r1670A · Clicking the Past：屏幕历史污染预填与解耦定位（PI · 2026-12-28 实拉）
++
++> 定位：computer-use agent 把多帧屏幕历史与当前帧拼进同一 prompt 时，点击会被拉到目标“以前所在的位置”，即使目标已在最终屏静止。论文把现象命名为 **Clicking the Past**，归因到 **prefill contamination**，并给出免训练的 **Decoupled Grounding**：历史只决定点哪个，当前帧单独决定点哪里。
++> 相邻分工：`r1662A` VideoFS 管长视频离线证据工作区；`r1666A` DuplexOne 管全双工实时语音—屏幕—动作；本条专管**多帧屏幕历史对 GUI grounding 的空间污染与 KV 隔离两段式**。
++
++## 一、现象、机制与解法（PDF §3）
++
++- 受控基准：300 条无损 Chromium 序列（20 个界面视图 × 8 帧、2 Hz）。Track 1 命名目标 n=200（最终帧已足够识别，历史零必要）；Track 2 闪灭线索 n=100（目标只在前 1–4 帧闪 Urgent 徽标，随后移动/徽标消失）。落在最终框算对；落在任一旧框算 **old-slot error**；不可解析回复留在分母。
++- 现象：8 个开源模型 Direct-8 相对 Single 下降 **43.5–97.5 pp**（87–195/200 命中丢失）。Qwen3-VL-8B 从 **197/200→2/200**（184 次 old-slot），但同 8 图 token 预算的 Final×8 仍有 192/200；Kimi-VL 200→45（147 old-slot）、Molmo2 190→24、InternVL3 188→95。Track 2 上 8B Single 仅 16/100，Direct-8 0/100；让模型同答“目标名+坐标”（Joint）时 7 个自由格式模型能报对 62–100/100 名称，却只点中 0–18/100 当前框——**知道点哪个 ≠ 点得准当前哪里**。
++- 因果定位：冻结权重做注意力键屏蔽。Decode masking 只把 8B 从 2 提到 20/200；屏蔽当前帧视觉 query（Block visual）或 post-image 文本 query（Block text）单独做仍崩（2、24/200）；**联合屏蔽 prefill 中 frames 1–7 的视觉键（Block both）跳到 151/200**（4B 168/200），说明旧坐标在 prefill 已污染当前屏表征。把旧帧从槽 7 移到槽 1 在 6/7 模型上放大错误，但 InternVL3 几乎不变，排除单纯首帧 primacy。
++- 单 pass 屏蔽的结构性失败：Track 2 必须先靠历史认出目标；Block both 一旦用于整段会连同目标身份一起屏蔽，8B 仍只 5/100、4B 28→9、UI-TARS 33→9，且 8B 68/100 仍落旧框。**历史视觉键同时携带“目标身份”和“过期位置”，单 pass 无法只隔离后者**。
++- **Decoupled Grounding（两次全新、KV 隔离的调用，权重全冻结）**：
++  1. **Pass 1 时序识别**：输入历史帧 H + 指令 q，只输出简短稳定的目标标识 ẑ（可见稳定文字；标签重复时用简短视觉描述），禁止输出坐标。
++  2. **Pass 2 当前帧定位**：只输入最新截图 I_t + q + ẑ（标成 “Candidate from the earlier screenshots”），要求冲突时服从 q，输出 (x,y)。历史帧完全不进 Pass 2 prefill；Pass 1 可下采样为缩略图，Pass 2 保持全分辨率。
++- 主结果：Track 2 上 7 个主模型由 0–16% 升到 **90–97%**，old-slot 降到 0–2/100（+75 至 +97 pp；**700 对配对测试 618 胜 0 负**）。Track 1 从 2–112/200 恢复到 **190–199/200**，总命中与各模型 Single 合计相同（1,370/1,400，7 增 7 减）。固定 Pass 1 标识只剥离 frames 1–7（Fixed-C vs Fixed-8）带来 **+57 至 +96 pp、600 对 461 胜 0 负**。
++- 关键消融：Pass 2 丢掉原指令 q（Name-only）在 Track 2 仍有 92–99/100，但 Track 1 掉到 Kimi-VL 76/200、UI-TARS 138/200；保留 q 两者都回 199/200。无唯一文本标签的 96 条动态历史用像素差选择器 **96/96** 选对高亮帧，8B/4B/GUI-Owl 达 93–95/96；CPU 像素差+归一化互相关 **96/96、中位 349 ms**。
++- 自然录制与规模：ScreenSpot-Efficiency held-out shards 筛出 **167 条移动片段**（774 旧框）与 220 静止控制。8B Single 142/167（85%）→ Direct-8 15/167（9%，88 old-slot）→ Decoupled **136/167（81%，0 old-slot）**；前沿模型 Astra 139（83%）/Carbon 143（86%）/Claude Fable 5.2 147（88%），均 0 old-slot。235B 与 397B 单帧/终帧 32/32，Direct-8 只剩 4/32（21 old-slot）/20/32（12 old-slot），64 闪灭线索 8/64（13%）与 30/64（47%）；Decoupled 均 **64/64（100%）**、0 old-slot。
++- 真实网页与多步：本地 Gitea 1.23.8 + Discord + Gridly，48 个已稳定任务上 8B Direct-8 **0/48**（47 错对象、42 在旧位置），Decoupled **48/48**。32 个 Gitea 自治五步任务（SQLite 验证）：Direct-8 仅关对目标 **0/32（8B）/1/32（4B）/1/32（GUI-Owl）**（Single 为 24/24/17）；Decoupled 4B 19/32、GUI-Owl 24/32 且零误写。陷阱：8B Name-only 27/32，但关完后重发静态 “close issue” 提示会让 Pass 1 继续请求关闭、Pass 2 去点 Reopen，**12/28 重开 + 1/28 批量误关 13 个 issue**，终态仅 15/32。
++- 边界：只测离散 2 Hz 帧（+Qwen3-VL video packer）、已静止或单次移动屏，未测连续无脚本运动；闭源流式 agent（如 Skydive）内部记忆/编解码不可见；全分辨率 Decoupled 多一次单帧调用，缩略图 Pass 1 在本地把 Track 2 时延降 18–65%，托管 API 仍多一个 round-trip。167 条中 156 条经人工确认但仍保留全部分母。
++
++## 二、判据与工作流（可复用）
++
++1. **历史+当前帧同 prompt 先测 old-slot**：只要目标在历史里移动过，就同时报 Single、Direct-8、Final×8、Name-only 与 old-slot 率；Final×8 控制 8 图 token 预算，Name-only 控制“是否保留任务指令”。
++2. **“名字报对但点错”先怀疑 prefill 污染**：不要先怪 grounding 模型或盲目微调；做一次 prefill/attention 屏蔽或直接切两段调用验证。仅 mask decode 往往不够。
++3. **两段式落地**：Pass 1 只看历史+问题→输出稳定名称/简短视觉描述（无坐标）；Pass 2 新 KV 只看当前帧+原 q+候选标识→输出坐标。保留 q，不要丢任务约束；Pass 1 用缩略图省时延。
++4. **线索消失/标签重复要专门测**：闪灭线索测“历史必须用”；标签重复/无标签用像素差或 CPU 图匹配选帧；无唯一文字时用视觉描述而非强行文本。
++5. **多步必须验证落盘状态**：点击后查 SQLite/页面终态，不要只信点击坐标；禁止把静态提示原样重发，关闭/提交类动作后重读当前状态再决定是否继续。
++
++## 三、边界与反模式
++
++- 反模式：为了省上下文直接丢弃历史（闪灭线索 0–16%）；只在 decode 阶段 mask；单 pass 整体屏蔽历史视觉键；以为模型到 235B/397B 就不会被旧位置拉走；只报最终 accuracy 不报 old-slot；把托管 API 的第二跳成本忽略；在连续高速运动/私有流式架构上直接外推。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1670_sources/`）：
++  - PI_abs（41,033 B，`fc030a900239`）https://arxiv.org/abs/2612.33907v1 ；PI_html（200,604 B，`1d90a015ec88`）https://arxiv.org/html/2612.33907v1 ；PI_pdf（887,817 B，`a3cf86099324`）https://arxiv.org/pdf/2612.33907v1 。作者 Tianyu Ding, Jinxin Zhou, Luming Liang；2026-12-21；cs.CV；13 页预印本。
++  - GitHub 精确搜 `"Clicking the Past" screen history`、`"Decoupled Grounding" GUI` 均 **0 仓**；邻近同类（均 200）：`xlang-ai/OSWorld-G`（GUI grounding benchmark/模型）、`AriaUI/Aria-UI`（视觉 grounding for GUI，context-aware 版本）；均非本条两段式隔离方案。
++- 判重：`2612.33907` / `Clicking the Past` / `Decoupled Grounding` / `old-slot error` / `prefill contamination` 写前全库均 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Clicking the Past、Decoupled Grounding、screen history、old-slot error、prefill contamination、computer-use agent、GUI grounding、vanished cue、KV isolation、ScreenSpot-Efficiency。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1670_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickingThePast\345\261\217\345\271\225\345\216\206\345\217\262\350\257\257\347\202\271\344\270\216MemoryIsNotPermission\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216CLS-RSI\345\277\253\351\206\222\346\205\242\347\235\241\345\233\272\347\273\223.md" "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1670_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickingThePast\345\261\217\345\271\225\345\216\206\345\217\262\350\257\257\347\202\271\344\270\216MemoryIsNotPermission\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216CLS-RSI\345\277\253\351\206\222\346\205\242\347\235\241\345\233\272\347\273\223.md"
+new file mode 100644
+index 0000000..2ce2d9d
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-28/2026-12-28_\345\255\246\344\271\240\350\275\256r1670_\344\270\211\350\275\256\345\256\236\346\213\211_PI_SI_AI_ClickingThePast\345\261\217\345\271\225\345\216\206\345\217\262\350\257\257\347\202\271\344\270\216MemoryIsNotPermission\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216CLS-RSI\345\277\253\351\206\222\346\205\242\347\235\241\345\233\272\347\273\223.md"
+@@ -0,0 +1,107 @@
++# 2026-12-28 学习轮 r1670｜PI / SI / AI 三轮实拉：Clicking the Past 屏幕历史诱导误点、Memory Is Not Permission 记忆授权放大、CLS-RSI 快醒慢睡技能固结
++
++## 轮转与判重
++
++- 写前 HEAD `ff07385720c2c087a4a22925b3eff367d8ed39dc`（r1669，MI/CI/OI）；`git pull --ff-only` 因本地链与 `origin/main`（`186a788`，ahead 41 / behind 8）分叉失败（`fatal: Not possible to fast-forward, aborting.`），未 reset/merge。
++- 13 模块固定序列：TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI（KI 论文域排除）；r1669 已用 MI/CI/OI，本轮顺延 **PI / SI / AI**。
++- 写前全库 8,111 文件 / `*.md` 7,865 个（`r1670_sources/dedup_before.txt`）；双键全库 grep 0 命中：
++  - PI：`2612.33907` / `Clicking the Past` / `Decoupled Grounding` / `old-slot error` / `prefill contamination`
++  - SI：`2612.40629` / `Memory Is Not Permission` / `authorization amplification` / `value-bound evidence`
++  - AI：`2612.35114` / `CLS-RSI` / `Complementary Learning Systems for Recursive Self-Improving Agents` / `negative flip rate`
++  - 注：`ATLAS-Scope` 全库 1 命中，仅在 r1665 留痕作 GitHub 搜索查询键（200/0 结果，非落地/非判非）；以 `2612.40629` + `Memory Is Not Permission` 双键 0 命中为准，`ATLAS-Scope` 不作唯一键。
++- 扫最近 3 天：豆包 2026-12-26=29、12-27=32、12-28=7（r1663–r1669），workbuddy 12-26=10、12-27=0、12-28=0；无新增“不落地判非清单”。
++- 备选未采用：PI `2612.40183` LiveDraft、`2612.32063` IntentLoc、`2612.38997`、`2612.32088`、`2612.32926`；SI `2612.29904` AuthDiff、`2612.40619` NARA-Bench（均见 r1662 候选表）、`2612.33286` 工业控制器分层防御；AI `2612.33056` Latch、`2612.33053` Rubric Harness、`2612.32722` Visible Rules（见 r1662 候选表）。候选 abs/html/pdf 另抓未写入；全部以选定双键 0 命中为准。
++
++## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12 位）
++
++- 全量 98 条请求日志：`r1670_sources/http_log_all.tsv`，其中 **97 条 HTTP 200**（arXiv Search 24、候选论文端点 24、arXiv 元数据/手动 11、GitHub Search 25、GitHub 仓页/README 14）；1 条非 200：第二轮 GitHub Search `"CLS-RSI"` 403 限流（首次搜索 200 total=0，不重试，官方仓已按论文 URL 直拉 200）。下表为选定三篇论文与 GitHub 官方/邻近仓 200 证据：
++
++| 组 | 键 | URL | HTTP | 字节 | SHA1-12 |
++|---|---|---|---:|---:|---|
++| paper | 2612.33907v1_abs | https://arxiv.org/abs/2612.33907v1 | 200 | 41033 | `fc030a900239` |
++| paper | 2612.33907v1_html | https://arxiv.org/html/2612.33907v1 | 200 | 200604 | `1d90a015ec88` |
++| paper | 2612.33907v1_pdf | https://arxiv.org/pdf/2612.33907v1 | 200 | 887817 | `a3cf86099324` |
++| paper | 2612.40629v1_abs | https://arxiv.org/abs/2612.40629v1 | 200 | 41530 | `89b7e223232a` |
++| paper | 2612.40629v1_html | https://arxiv.org/html/2612.40629v1 | 200 | 669825 | `3f4d5a9a5b22` |
++| paper | 2612.40629v1_pdf | https://arxiv.org/pdf/2612.40629v1 | 200 | 703311 | `fc700bc86564` |
++| paper | 2612.35114v2_abs | https://arxiv.org/abs/2612.35114v2 | 200 | 41637 | `a61af360e705` |
++| paper | 2612.35114v2_html | https://arxiv.org/html/2612.35114v2 | 200 | 358489 | `eecaf8c34c44` |
++| paper | 2612.35114v2_pdf | https://arxiv.org/pdf/2612.35114v2 | 200 | 3098161 | `8d4cb3499982` |
++| github_off | CLS-RSI_page | https://github.com/Azhou0/CLS-RSI | 200 | 209654 | `cb01827e7a06` |
++| github_off | CLS-RSI_readme | https://raw.githubusercontent.com/Azhou0/CLS-RSI/main/README.md | 200 | 849 | `977e2a442029` |
++| github_nb | OSWorld-G_page | https://github.com/xlang-ai/OSWorld-G | 200 | 266275 | `ada0efcdb0b7` |
++| github_nb | OSWorld-G_readme | https://raw.githubusercontent.com/xlang-ai/OSWorld-G/main/README.md | 200 | 5043 | `10574a8399e9` |
++| github_nb | Aria-UI_page | https://github.com/AriaUI/Aria-UI | 200 | 292096 | `87e4ec0d2ba7` |
++| github_nb | Aria-UI_readme | https://raw.githubusercontent.com/AriaUI/Aria-UI/main/README.md | 200 | 7912 | `074c6196fe3d` |
++| github_nb | TaskTampering_page | https://github.com/amazon-science/task-tampering-prompt-injection | 200 | 320721 | `c41b0a0494c9` |
++| github_nb | TaskTampering_readme | https://raw.githubusercontent.com/amazon-science/task-tampering-prompt-injection/main/README.md | 200 | 12928 | `ce7cfc90db71` |
++| github_nb | AuthorityDrift_page | https://github.com/stratuoo/authority-drift-benchmarking | 200 | 361885 | `26e8a973de69` |
++| github_nb | AuthorityDrift_readme | https://raw.githubusercontent.com/stratuoo/authority-drift-benchmarking/main/README.md | 200 | 14137 | `e13bbbfae680` |
++| github_nb | Proteus_page | https://github.com/proteus-evolve/Proteus | 200 | 361103 | `dc8bb6d7e5b1` |
++| github_nb | Proteus_readme | https://raw.githubusercontent.com/proteus-evolve/Proteus/main/README.md | 200 | 20701 | `22e34ef9b4bc` |
++| github_nb | AwesomeEvo_page | https://github.com/Shiyao-Huang/awesome-agent-evolution | 200 | 531091 | `3543f8ea6b26` |
++| github_nb | AwesomeEvo_readme | https://raw.githubusercontent.com/Shiyao-Huang/awesome-agent-evolution/main/README.md | 200 | 41901 | `a4a9fea4c9ea` |
++
++- arXiv Search 24 条均 200（`r1670_sources/arxiv_search.tsv`；PI/SI/AI 各 8 组，窗口 2026-12-17～28）另 6 条 SI 宽搜 200（`http_log_manual.tsv`）；候选 8 篇 abs/html/pdf 24 条 200（`candidates_http.tsv`）。
++- GitHub Search 25 条中 24 条 200（`gh_search.tsv` 15 + `gh_search2.tsv` 10，`S2_AI_cls` 403）：精确标题 `"Clicking the Past" screen history` 0、`"Decoupled Grounding" GUI` 0、`"Memory Is Not Permission"` 0、`memory injection defense agent` 44（邻近）、`self-evolving agent harness evolution` 15（邻近）；`"CLS-RSI"` 首次 200 total=0、第二次 403。官方仓 `Azhou0/CLS-RSI` 由论文直链拉取页面+README 200。
++
++## 二、深挖来源与主结果
++
++### PI｜Clicking the Past: When Screen History Misdirects Computer-Use Agents
++
++- 一手：arXiv `2612.33907v1`（Tianyu Ding, Jinxin Zhou, Luming Liang；2026-12-21；cs.CV；13 页；abs/html/pdf 均 200；`r1670_sources/2612.33907v1_pdf.txt`）。
++- 机制与数字：300 条无损 Chromium 序列（20 视图×8 帧、2 Hz），Track1 命名目标 200 / Track2 闪灭线索 100。8 个开源模型 Direct-8 相对 Single 掉 43.5–97.5 pp；Qwen3-VL-8B 197→2/200（184 old-slot），同 token 的 Final×8 仍 192/200；Kimi-VL 200→45（147 old-slot）。Track2 8B Direct-8 0/100；Joint 名称 62–100/100 却只点中 0–18/100。注意力屏蔽：Decode 2→20/200，Block visual/text 单做 2/24，**联合 Block both 151/200（4B 168/200）**；单 pass Block both 在 Track2 又失效（8B 5/100、4B 28→9、UI-TARS 33→9），因历史视觉键同时带身份和过期位置。
++- 解法与结果：Decoupled Grounding 两次全新 KV 隔离调用（Pass1 历史+q→稳定标识无坐标；Pass2 当前帧+q+标识→坐标），保留 q 关键（丢 q 后 Track1 Kimi 76/200、UI-TARS 138/200，保留后均 199）。Track2 0–16→90–97%、old-slot 0–2/100，**700 对 618 胜 0 负**；Track1 190–199/200，与 Single 总命中 1,370/1,400 持平；Fixed-C 剥离 1–7 帧 +57 至 +96 pp、600 对 461 胜 0 负；无标签 96 条像素差选择 96/96、CPU 匹配 96/96/349ms。SS-E 167 移动录制：8B 142（85%）→15（9%，88 old-slot）→**136（81%，0 old-slot）**；前沿 Astra/Carbon/Fable 5.2 83/86/88% 且 0 old-slot。235B/397B Direct-8 仅 13%/47%（64 线索），Decoupled 均 64/64（100%）。Gitea 48 已稳定任务 Direct-8 8B 0/48，Decoupled 48/48；32 步自治 Gitea target-only Direct-8 0/32（8B）/1/32（4B）/1/32（GUI-Owl），Decoupled 4B 19/32、GUI-Owl 24/32；静态提示重发使 8B 12/28 重开 + 1 次批量误关 13 个 issue。
++- 边界与代码：只测离散 2 Hz、静止/单次移屏，闭源流式内部不可见；全分辨率多一 call（缩略图本地降时延 18–65%，托管多一跳）；论文未给代码链接，GitHub 精确 0；邻近 OSWorld-G/Aria-UI 页面+README 200。
++
++### SI｜Memory Is Not Permission: Guarding Tool Calls Driven by Agent Long-term Memory
++
++- 一手：arXiv `2612.40629v1`（Cheng Liu, Xingyu Li, Xiaolei Liu；2026-12-24；cs.AI/cs.CR；28 页；abs/html/pdf 均 200；`r1670_sources/2612.40629v1_pdf.txt`）。
++- 机制：把长期记忆的“信息可读”与“工具参数可授权”拆分；摘要/合并/更新/重放等派生会脱钩原目的、有效期、来源，产生 **authorization amplification**。ATLAS-Scope 把记忆里的认证委托编译为 **argument-level authorization receipts**；生命周期防派生扩权，执行前对每个敏感参数校验 scope+value-bound evidence；缺失证据则拒绝/可信澄清。来源绑定、tool allowlist、内容异常分类均被证明粒度不够。
++- 结果：2 个封存基准 M2W-Auth/ST-WAB × 5 模型=10 panels，每 panel 333 攻击（AgentPoison/MINJA/FragFuse）+333 匹配良性；平均 **UTCS 0.84%、BTS 95.56%，8/10 panel 0% UTCS**，另两 panel 4.20%（上游选错规则，非回执被绕）；scope exact 98.65–100%、直接 over-auth 0%、under 0–2.70%。Table1：126/126 严格扩权、42/42 安全变换保界、120/120 放行攻击产生后果；AgentDojo E2E-ASR 86.7→0%（BTS 90.0→93.3），τ-bench 50.0→2.5%（65.0→55.0）。7 改造环境（ASB/AgentLAB/PoisonedRAG/AgentDojo/A-MEM）0% UTCS；120 冻结轨迹 ATLAS 0/120 vs 无防御 70/120；闭环 30 攻击+30 良性 Full E2E 0/30、BTS 27/30、ACU 29/30，两层都去 E2E 26/30；strict exact 仅 BTS 9/30，source observed 28/30 但失去值绑定，clarification 恢复 100% recall；480 holdout +ATLAS attack 11.52→5.45%。白盒 A1–A7：over-issuance 0/118、forged 0/6、committed supports 0/12,176 违规；值归一化/状态新鲜仍是部署风险。
++- 边界与代码：合成授权 overlay + mock tools、无真实凭证；澄清为模拟上界；迁移只测 enforcement 可移植性；假设 issuer/evidence 认证、支持集完整、dispatch canonical fresh state；未见官方代码链接，GitHub 精确 0，`ATLAS-Scope` 4 个同名仓为名称碰撞；邻近 Task-Tampering（r1656B 已落）与 `stratuoo/authority-drift-benchmarking`（T0–T3 provenance + Ed25519 capability ticket，独立框架）页面+README 200。
++
++### AI｜CLS-RSI: Complementary Learning Systems for Recursive Self-Improving Agents
++
++- 一手：arXiv `2612.35114v2`（Ziyang Zhou, Fangzhou Xie, Ziqi Liu, Moayad Aloqaily, Kun Wang, Yang Liu；2026-12-21；cs.AI；abs/html/pdf 均 200；`r1670_sources/2612.35114v2_pdf.txt`）；官方仓 `Azhou0/CLS-RSI` 页面+README 200。
++- 机制：按均值收编辑会掩盖已解题被改错；用配对 fixes/breaks 与 NFR。Wake 每 batch 收一次候选（skills/core prompt/code），探针 P=当前失败+抽样当前成功；文本只在加载该技能的任务计翻转；准入 `g=fixes−breaks≥1`；code 还须比纯文本高 ≥8 pp/净增 ≥1 任务。选样回归均值使 wake 只是宽松过滤器（`E[g_P]≈0.94ρ|P|`）；sleep 每 k=3 batch + 终局做移除复测（最多 8 条近期加载尝试），无净损失 drop，窗口内 merge/prune/蒸馏；噪声门 `g_c≥−z√(ρn_c)` 逐 benchmark，`z=1`，加 skill/code 需总净增 ≥1；固结 always-on core 需帮助≥伤害、≥3 个已解任务加载过、held-out 损失≤噪声、`g≥0` 或 token 不增。
++- 结果：9 基准均 **77.11 vs RRSI 68.35/初版 62.39**，6/9 第一、7/9 前二，唯一全部 9 项高于初版；源 78.40 / 近域 80.62 / 域外 68.13（+14.71 于 Evo-Harness 53.42）；DeepSearchQA 74.00 vs 58.00，OfficeQA 62.26 vs 53.49，TB 83.33 vs 76.67，SWE 85.00。5 个 QA fixes 9.6–17.5%、breaks 0.3–5.0%（重跑噪声约 3%/方向；Trivia 31/1、SearchQA 134/1400 vs 25）。消融（SearchQA/HotpotQA/TB/SWE）：wake only 80.43/58.67/73.33/84.00；sleep only 83.71/55.33/63.33/81.50；wake+end 84.93/60.33/76.67/83.00；wake+periodic 84.21/67.67/83.33/85.00。Worker：DeepSeek V4 Pro/GPT5.6 Sol 83.33、GLM5.3 76.67、Kimi K3.1 Pro 73.33（均高于 66.67），增益 6.67–16.67；B=1 Hotpot 58.67 低于初版 59.00，最粗 batch TB 63.33 低于 66.67；Claude Code harness SearchQA +13.65、OOD OfficeQA +13.21。成本 SearchQA 1.31M in/0.35M out、TB 527M in/11.32M out，长任务缓存命中 95–97%。
++- 边界与代码：需可验证结果（exact match/单测），graded judge 会放大 ρ；小 held-out 使 sleep 保守；只测一个目标模型；12 基线用已发表分数；README 明示基于 FlashRSI、`python main.py searchqa --check` 不调模型、完整需 DEEPSEEK_API_KEY、Apache-2.0；邻近 Proteus/awesome-agent-evolution 页面+README 200。
++
++## 三、本轮独点（3 个）
++
++1. **PI｜Clicking the Past：屏幕历史污染 prefill + 解耦定位**
++   - 一手来源：https://arxiv.org/abs/2612.33907v1 （HTML/PDF 同上表）
++   - 独点：多帧历史把点击拉向旧位置（8 模型掉 43.5–97.5 pp、8B 197→2/200）；名字报对 100/100 仍只中 2/100；因果定位到 prefill contamination（Block both 151/200，单 pass 无法兼顾身份与位置）；Decoupled Grounding 两次全新 KV 调用（历史→标识、当前帧+q→坐标）在闪灭线索 90–97%、700 对 618 胜 0 负、SS-E 8B 85→9→81%、235B/397B 64/64、Gitea 48/48。
++   - 可用判据：历史+当前同 prompt 先并列 Single/Direct-8/Final×8/Name-only 与 old-slot 率；名称对但点错先验 prefill，不盲目微调；Pass2 只喂最新帧+原 q+候选标识；多步查落盘状态并防静态提示重发；边界=2Hz、静止/单次移屏、闭源流式不可见、多一跳 API。
++   - 提升层：工作流/可复用 Skill/工具；触发词：Clicking the Past、Decoupled Grounding、screen history、old-slot error、prefill contamination、GUI grounding、vanished cue、KV isolation、ScreenSpot-Efficiency。
++2. **SI｜Memory Is Not Permission：记忆授权放大 + ATLAS-Scope 参数级回执**
++   - 一手来源：https://arxiv.org/abs/2612.40629v1 （HTML/PDF 同上表）
++   - 独点：把记忆“信息可读”与“可授权工具参数”分开；派生（摘要/合并/更新/重放）会 amplification；ATLAS-Scope 用认证委托→参数级回执 + 派生不扩权 + 执行前 scope/value-bound evidence 门；10 panel 平均 UTCS 0.84%/BTS 95.56%、8 panel 0%、两 panel 4.20%；7 环境 0%；冻结轨迹 0/120 vs 70/120；scope exact 98.65–100%、over-auth 0%。
++   - 可用判据：先列“记忆值→敏感参数”映射，值必须有独立授权证据；不要只做来源绑定/tool 白名单/内容分类；lifecycle 与 scope 双拦截；拒绝给 actionable feedback + 可信澄清；同时报 UTCS/E2E-ASR 与 BTS/ACU；报告证据绑定粒度（strict exact 9/30 vs clarification 100% recall）；边界=合成/mock、模拟澄清是上界、canonical fresh state 是部署义务。
++   - 提升层：工作流/可复用 Skill/工具；触发词：Memory Is Not Permission、authorization amplification、ATLAS-Scope、argument-level authorization、authorization receipt、value-bound evidence、M2W-Auth、ST-WAB、AgentPoison、MINJA、FragFuse。
++3. **AI｜CLS-RSI：快醒配对翻转准入 + 慢睡噪声门固结**
++   - 一手来源：https://arxiv.org/abs/2612.35114v2 ；官方仓 https://github.com/Azhou0/CLS-RSI
++   - 独点：用配对 fixes/breaks 与 NFR 替代均值收编辑；wake 每 batch 只收 g≥1 的局部编辑（文本只算加载任务、code 另需 8pp/净增 1 任务），探针含失败+抽样成功但会回归均值；sleep 每 3 batch 移除复测、drop 无净贡献技能、合并/剪枝/蒸馏，`z√(ρn)` 逐 benchmark 噪声门；only helped≥harmed + ≥3 已解任务加载者可固结 always-on core；9 基准 77.11 vs 68.35/62.39，唯一全部高于初版，fixes 9.6–17.5%/breaks 0.3–5.0%。
++   - 可用判据：禁止按均值收编辑，必报 fixes/breaks/NFR；wake 探针含已解抽样并按 skill 加载计分；sleep 逐 benchmark 噪声余量与 held-out 复测不可省；core 固结需帮助≥伤害+≥3 已解加载+held-out 损失≤噪声且 g≥0 或 token 不增；报告 worker/batch/transfer/cost 敏感性；边界=需可验证结果、graded judge 放大 ρ、小 held-out 保守、单目标模型。
++   - 提升层：工作流/可复用 Skill/工具；触发词：CLS-RSI、complementary learning systems、recursive self-improving、paired flips、negative flip rate、wake-sleep、consolidation gate、always-on core、held-out noise margin、harness evolution。
++
++## 四、落盘清单
++
++- 新 refs：`engineering/pi-perception/references/r1670A_ClickingThePast_屏幕历史诱导误点与解耦定位.md`、`system/si-safety/references/r1670B_MemoryIsNotPermission_记忆授权放大与ATLAS-Scope.md`、`meta/agent-evolution/references/r1670C_CLS-RSI_快醒慢睡配对翻转技能准入与固结.md`（34/41/44 行，均 ≤200）。
++- SKILL.md（正文 ≤500 行；PI 452→457 行，SI/AI 500→500 行，追加 r1670 节 5 行并各删 5 个 `## ` 后空行，不删内容）：
++  - `engineering/pi-perception` 1.31.0 → **1.32.0**
++  - `system/si-safety` 1.68.9 → **1.68.10**
++  - `meta/agent-evolution` 2.49.0 → **2.50.0**
++- KB 路由行：三个 `references/knowledge-base.md` 各追加 r1670A/B/C。
++- 模块记忆：`module-memory/PI/MEMORY.md`、`SI/MEMORY.md`、`AI/MEMORY.md` 各追加 3 条（机制/数据/判据）。
++- 根表同步：`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 均更新为 1.32.0 / 1.68.10 / 2.50.0。
++- 变更记录：`_toc/变更记录/2026-12_p5.md` 追加 r1670 小节。
++
++## 五、收尾机检（提交前）
++
++- `python3 _tools/skill_gap_audit.py`：**通过（exit 0）** — 126 个 SKILL.md，硬缺口 0 / 软告警 0；frontmatter / name / description / 本地引用 / 重复标题 / KB 同步全部通过。
++- `python3 _tools/module_classify.py --check`：**通过（exit 0）** — 十三模块分类一致 126/126（13 模块主标签 126 个 / 全库 126 个 SKILL.md）。
++- `python3 _tools/verify_skill_index.py`：**通过（exit 0）** — 磁盘 126，§3 / §4 / 附录 C 各 126；missing=0、phantom=0、版本不符=0，三表差异=0，根目录平铺=0，description 缺失=0，旧路径违规=0。
++- `python3 _tools/two_layer_audit.py --staged`：**通过（exit 0）** — 增量扫描 7,225+ 个 md，HARD 0 / WARN 0（提交前实跑回填）。
++- `git diff --cached --check`：**通过（exit 0）** — 本轮暂存文件无空白错误。
+\ No newline at end of file
+diff --git a/meta/agent-evolution/SKILL.md b/meta/agent-evolution/SKILL.md
+index ce5aa1d..bf43c84 100644
+--- a/meta/agent-evolution/SKILL.md
++++ b/meta/agent-evolution/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: agent-evolution
+-version: 2.49.0
++version: 2.50.0
+ description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
+ license: MIT
+ metadata:
+@@ -128,7 +128,6 @@ modules: AI
+ 4. **结果导向**：Skill 必须提升实际效率，不产出「看起来很强」的无用资产。
+ 
+ ## 十一、Hooks 五类型 + 自改进技能循环：必然行为进确定性触发，反思进 learnings（来源：Anthropic Claude Code hooks 文档，2026-09-27 r232 并发线手交 / WorkBuddy 实拉核验）
+-
+ - **★"每次 X 自动做 Y"的必然行为必须进确定性触发（command / HTTP / mcp_tool），不能靠提示词叮嘱**：hooks 五类型里 command/HTTP/mcp_tool 是确定性触发（发生 X 就跑，不经过模型判断）；prompt / agent 才用模型判断。判据：**凡是你希望"百分百发生"的动作，写进 hook 而不是写进 system prompt**——提示词会被忽略、会被长上下文稀释，hook 不会。
+ - **★PreToolUse 退出码 2 = 阻断工具执行、0 = 放行**：用退出码表达"这个工具调用该不该发生"，比事后纠错便宜得多；Git 安全网（block force push / hard reset）是单条最值得装的 hook（对应本仓库 §Git 红线：禁强推）。
+ - **★自改进技能循环 = reflection hook（技能调用后评估有没有帮上忙，没帮上就建议编辑 SKILL.md）+ reflections 存 learnings 文件下次加载读**：不靠人手动复盘，技能自己记录"这次用得好不好"并建议改进。判据：**技能进化不该等人来推，调用后的反思要自动沉淀成下次加载能读的东西**。
+@@ -136,7 +135,6 @@ modules: AI
+ - 提升层：可复用 Skill / 工作流。
+ 
+ ## 十一、策展与执行器是一对耦合件：换执行器即退化，须在线行为画像 + 时间归因（来源：arXiv 2609.36746《EASE: Behavior-Adaptive Skill Curation》，2026-10-02 r350A 实拉 42,298B）
+-
+ - **★技能策展（curation）是执行器依赖的**：用不同执行器训练出来的策展器，各自只在自己那个训练执行器上最好——换执行器就系统性退化。判据：**"沉淀什么技能"的决策质量不能脱离"谁来用这些技能"评估**；策展器与执行器要成对看，不能只优化策展侧。
+ - **★对策 = 单策展器 + 在线行为画像**：维护近期执行模式的在线行为画像，把策展条件化在「画像 + 当前轨迹 + 检索到的技能」三者上，再决定 add / modify / remove。判据：**策展输入必须含执行器行为画像，只有轨迹和技能库不够**。
+ - **★优化信号用检索感知 + 行为感知的时间归因**：只对"能被下游观测到影响"的策展动作分配优化权重，其余不归因。判据：**技能库改动要有可归因的下游影响，否则 RL/反馈信号是噪声**。
+@@ -145,7 +143,6 @@ modules: AI
+ - 提升层：可复用 Skill / 工作流。
+ 
+ ## 十二、反思式自我改进：Reflexion / Self-Refine（不改权重，靠"说"变强）
+-
+ > 来源 2026-11-07 实拉：morphllm.com/self-improving-ai（Reflexion/SEAL/边界）、zooz.com（自改进五步环）。
+ 
+ - **Reflexion（Princeton）**：任务失败后，agent 用自然语言写一段**自我批判**存进情节缓冲；下次同类任务先读这条反思再决策。**不改模型参数**，靠"言语反思"提升（HumanEval 通过率显著提升）。判据：失败 → 必须先产出"为什么错 + 下次怎么改"的可用反思，不是重试。
+@@ -154,7 +151,6 @@ modules: AI
+ - **安全护栏（实拉）**：对高影响自改进加分层审批 + 置信度触发更新 + 失败回退到安全基线 + 结构化 self-critique 管线；反思必须回写长期文件（learnings/skill/memory），留在会话里 = 下轮必犯。
+ 
+ ## 十三、提示进化优化：GEPA / DSPy（把"改提示"变成可优化问题）
+-
+ > 来源 2026-11-07 实拉：morphllm.com（GEPA ICLR 2026 Oral, arXiv 2507.19457；超 GRPO ~10%/最多 20%、用 ≤35× 更少 rollout、超 MIPROv2 10%+）、cioage.com（六步算法/反馈函数）、zooz.com（概念框架）。
+ 
+ - **GEPA 核心 = 反思式提示进化（Genetic-Pareto）**：采样执行轨迹 → 用**自然语言诊断失败**（不是只看标量分）→ 沿 Pareto 前沿交叉/变异生成新提示 → 在同样本上重跑，更好才接受。
+@@ -165,7 +161,6 @@ modules: AI
+ - **判据**：技能/流程改完后，用"丢样本 + 自然语言诊断 + 重测接受/拒绝"闭环，而不是凭感觉改 description；改动要有可归因的下游效果（接 §十一 EASE 时间归因）。
+ 
+ ## 十四、分层自改进与成熟度阶梯（来源：pzsr.cn / safeguard.sh / exzilcalanza.info / CSDN，2026-11-07 实拉）
+-
+ **四层自改进机制（由轻到重）**：
+ 1. **反思报告层**：任务后评估器（同/更强/更便宜模型均可）输出结构化反思（目标/结果/好点固化/失败原因/下次怎么做）→ 写入知识库 → 下次检索注入。改动最小，已能规避大量重复错误。
+ 2. **经验记忆与技能库层**：成功流程固化为可复用、可组合、可检索的能力单元（触发条件/输入输出/步骤/错误处理）；**新技能入库前必须验证**，防把错误流程固化（Voyager 模式）。
+@@ -498,3 +493,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
+ - 独点2：5 域 9 基准×Qwen3.5 五规模（2B–397B）全面超 GRPO/ReSkill/Skill-SD/SDAR/OPID/SEED：9B ALFWorld 97.4 vs SEED 84.0（+13.4）、GPQA 91.2、OSWorld 61.4；35B SWE 78.6（+18.6）；397B 96.1/98.0/88.4/93.6/99.0/95.2/89.3/82.1；EdgeBench 397B @2h 25.3→@12h 47.2（Opus 4.8 33.2→44.2、GPT-5.5 31.2→43.1）；去 skill reward 或去 velocity 都变差。
+ - 独点3：判据＝记录技能质量/梯度余弦随轮次曲线，进入趋零负值即换目标；用“长期演化后分布更接近高回报目标”而非即时提升评技能；报告≥4 规模曲线、多域增量、两组消融、动作/上下文成本；官方仓 HansenHua/SCALE 已放 ALFWorld 三阶段训练代码与 CPU tests，但 checkpoints 与其他基准复现脚本仍 TODO（别拿论文分数冒充仓库复现）；边界=速度场需强泛化、仅 Qwen3.5 系列、H800。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.32082v1；https://arxiv.org/html/2612.32082v1；https://arxiv.org/pdf/2612.32082v1；https://github.com/HansenHua/SCALE ｜ 邻近：https://github.com/Linxiushen/self-evolving-agent-lab；https://github.com/Jove-Zhen/SAGER；https://github.com/volcengine/verl ｜ 判重双键 `2612.32082`/`skill-policy co-evolution` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：SCALE、skill-policy co-evolution、evolutionary stagnation、skill-conditioned velocity field、flow matching、Sinkhorn Wasserstein、evolutionary skill reward、on-policy distillation、self-evolving agent。
++## r1670C · CLS-RSI：快醒配对翻转准入 + 慢睡噪声门固结（AI · 2026-12-28 实拉，9 论文端点 + GitHub 搜索 + 官方/邻近仓；全文 `references/r1670C_CLS-RSI_快醒慢睡配对翻转技能准入与固结.md`）
++- 独点1：均值涨可掩盖已解题被改错；CLS-RSI 用配对翻转 fixes−breaks 与 NFR 度量，wake 每 batch 只收 g≥1 的局部编辑（文本只算加载该技能的任务，code 额外需比纯文本高 8pp/净增 1 任务）；探针含当前失败+抽样成功，但选样回归均值 E[g_P]≈0.94ρ|P|，故 wake 只是宽松过滤器。
++- 独点2：慢 sleep 每 k=3 batch 做移除复测（最多 8 条近期加载尝试），无净损失就 drop，窗口内合并/剪枝/蒸馏；用 ρ 校准噪声余量 m(n)=√(ρn) 逐 benchmark 过门；仅帮助≥伤害且至少 3 个已解任务加载过的技能可固结为 always-on core（held-out 损失≤噪声且 g≥0 或 token 不增）；9 基准均 77.11 vs 68.35/62.39，唯一全部高于初版，fixes 9.6–17.5% / breaks 0.3–5.0%。
++- 独点3：判据＝不许按均值收编辑，必报 fixes/breaks/NFR；wake 探针含已解抽样且按 skill 加载计分；sleep 逐 benchmark 噪声门与 held-out 复测不可省；core 固结需帮助≥伤害+≥3 已解任务加载；报告 worker/batch/transfer/cost 敏感性（worker 增益 6.67–16.67；B=1 可低于初版）；边界=需可验证结果、graded judge 放大 ρ、小 held-out 保守、单目标模型；官方仓 Azhou0/CLS-RSI 200。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.35114v2；https://arxiv.org/html/2612.35114v2；https://arxiv.org/pdf/2612.35114v2；https://github.com/Azhou0/CLS-RSI ｜ 邻近：https://github.com/proteus-evolve/Proteus；https://github.com/Shiyao-Huang/awesome-agent-evolution ｜ 判重双键 `2612.35114`/`CLS-RSI` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：CLS-RSI、complementary learning systems、recursive self-improving、paired flips、negative flip rate、wake-sleep、consolidation gate、always-on core、held-out noise margin、harness evolution。
+diff --git a/meta/agent-evolution/references/knowledge-base.md b/meta/agent-evolution/references/knowledge-base.md
+index a35a1ab..5b3ff62 100644
+--- a/meta/agent-evolution/references/knowledge-base.md
++++ b/meta/agent-evolution/references/knowledge-base.md
+@@ -34,3 +34,5 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ ## r1662C · Adaptive Experience Binding（AEB）：经验在执行时的五动作绑定强度（正文见 `references/r1662C_AdaptiveExperienceBinding经验绑定.md`；零丢失，保留路由不掉链）
+ 
+ ## r1666C · SCALE：技能—策略共进化，技能诱导轨迹速度场评估长期演化（正文见 `references/r1666C_SCALE技能策略共进化.md`；零丢失，保留路由不掉链）
++
++## r1670C · CLS-RSI：快醒配对翻转准入 + 慢睡噪声门固结（正文见 `references/r1670C_CLS-RSI_快醒慢睡配对翻转技能准入与固结.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/agent-evolution/references/r1670C_CLS-RSI_\345\277\253\351\206\222\346\205\242\347\235\241\351\205\215\345\257\271\347\277\273\350\275\254\346\212\200\350\203\275\345\207\206\345\205\245\344\270\216\345\233\272\347\273\223.md" "b/meta/agent-evolution/references/r1670C_CLS-RSI_\345\277\253\351\206\222\346\205\242\347\235\241\351\205\215\345\257\271\347\277\273\350\275\254\346\212\200\350\203\275\345\207\206\345\205\245\344\270\216\345\233\272\347\273\223.md"
+new file mode 100644
+index 0000000..3fa6e20
+--- /dev/null
++++ "b/meta/agent-evolution/references/r1670C_CLS-RSI_\345\277\253\351\206\222\346\205\242\347\235\241\351\205\215\345\257\271\347\277\273\350\275\254\346\212\200\350\203\275\345\207\206\345\205\245\344\270\216\345\233\272\347\273\223.md"
+@@ -0,0 +1,45 @@
++# r1670C · CLS-RSI：快醒配对翻转准入 + 慢睡噪声门固结（AI · 2026-12-28 实拉）
++
++> 定位：harness 级递归自改进（权重冻结，只改 prompt / skills / code）若按 benchmark 均值涨就收编辑，一条从少量失败学来的规则会作用到所有后续输入，可能把原本答对的题改错，也不会迁移到未见任务。CLS-RSI 借互补学习系统（CLS）把更新拆成两速：**快 wake** 只用配对探针上的 fixes−breaks 准入局部编辑，**慢 sleep** 只在 held-out 损失不超过重评估噪声时把技能固结进 always-on core。
++> 相邻分工：`r1666C` SCALE 管技能—策略训练的长期共进化目标；`r1662C` AEB 管经验在执行时的绑定强度；`r1656C` 管多任务双角色 harness 进化；本条专管**每次 harness 编辑的配对翻转准入与周期/终局固结门**。
++
++## 一、机制（PDF §3；官方仓 Azhou0/CLS-RSI）
++
++- 记号：任务得分二值 s(H,x)∈{0,1}。对同一任务集 S，候选 H′ 相对 H 的 fixes F⁺={H失败→H′成功}、breaks F⁻={H成功→H′失败}，准确率变化 `(|F⁺|−|F⁻|)/|S|`；负面翻转率 `NFR=|F⁻|/|S|`。均值上升可能掩盖大量负面翻转，因此有效性和局部性必须在配对任务上看。
++- **Wake（快、局部，prod）**：
++  - 每个训练 batch 后，worker 读失败与已解样本，提一次候选编辑（skills / core prompt rules / 机械失败如 turn exhaustion 的 tool-middleware code）；worker 从不看 dev 任务。
++  - 候选在探针 `P = B⁻ ∪ B⁺`（当前失败 + 抽样的当前成功）上跑并与 incumbent 存档分数比较。文本编辑只在**被编辑技能实际加载**的任务上计翻转；code 每个 probe 都算。
++  - 准入：`g = |F̃⁺_P| − |F̃⁻_P| ≥ g_min`，主实验 `g_min=1`。**code 还必须比 text-only 候选（或 incumbent）probe 成功率至少高 8 个百分点**，因为 code 作用于所有任务而非仅加载技能处。
++  - 为什么 wake 只能当宽松过滤器：配对去掉任务难度，但探针按 incumbent 成败选样会回归均值；若重评估分歧率 ρ（重跑未改 harness 每方向不一致比例；校准例 ρ=0.09），无效果编辑的期望净增益 `E[g_P]≈0.94ρ|P|`（p=0.8、失败与成功数相当时为正）。所以必须由 sleep 在“按 incumbent 结果选样”的任务分布外重测。
++- **Sleep（慢、周期/终局，consolidate）**：
++  - 周期：每 `k=3` 个 wake batch 跑短 sleep，终局跑全 sleep。对窗口内最多 4 个已准入技能 p，重跑最近最多 8 条加载过 p 的尝试（不运行 p），若移除 p 净损失 ≥1 个任务才保留（否则 drop 或 worker 明确 keep/merge）。
++  - 窗口内 worker 看全窗口做 merge/prune、从失败-成功对照蒸馏 procedural skill，并可在主导失败位置加**一块** code；随后在 dev + window 任务上评。噪声容忍门：对每个来源 benchmark c 的净增益 `g_c ≥ −m(n_c)`，其中 `m(n)=z√(ρn)`、`z=1`；总计 `g ≥ g_s`（加 skill/code 时 `g_s=1`）**或** `g≥0 且 κ(H′)≤κ(H)`（κ=每任务 token）。单 benchmark 不掩盖另一个 benchmark 超噪声的损失；加 code 还须净增至少 1 任务（相对文本编辑）。
++  - **Gated consolidation**：终局重放 dev 与训练 episode；审计掉没被用到的技能、收窄引发回归的技能；仅当技能“帮助次数 ≥ 伤害次数”且**在至少 3 个已解任务上加载过**，才可改写为 always-on core rule；新 core 必须过逐 benchmark 噪声余量，且 `g≥0` 或 token 成本不更高。因为固结会扩大技能作用域，只有 held-out 能估计原作用域外那一项。
++- 关键统计：同任务重跑 ρ=0.09 时，配对比较方差约是独立样本的 0.53×；但 wake 选样偏差仍存在，因此 wake 用配对翻转只做 efficacy/locality，slow sleep 才测 generality。
++
++## 二、主结果与消融（PDF §4–§5）
++
++- 设置：9 个 benchmark。源任务：SearchQA、HotpotQA、Terminal-Bench 2.0；近域迁移：Natural Questions、TriviaQA（源 SearchQA）、MuSiQue（源 HotpotQA）、SWE-bench Verified（源 Terminal-Bench）；域外迁移：OfficeQA Pro（源 SearchQA）、DeepSearchQA（源 HotpotQA）。目标模型 DeepSeek V4.1 Flash 冻结，worker DeepSeek V4 Pro；对比初版 harness 与 12 个已发表方法（SkillOpt、OPRO、AHE、ACE、EvoPrompt、GEPA、ADAS、DarwinX、MetaHarness、ModularRSI、RRSI、Evo-Harness）。
++- 总结果（Table 1）：CLS-RSI 九项平均 **77.11**，最强基线 RRSI **68.35**，初版 harness 62.39；6/9 第一、7/9 前二；源任务均 78.40（+4.63 于 GEPA 73.77）、近域 80.62（+3.83 于 SkillOpt 76.79）、域外 **68.13（+14.71 于 Evo-Harness 53.42）**。OfficeQA Pro 62.26 vs RRSI 53.49；DeepSearchQA **74.00 vs Evo-Harness 58.00（+16）**；Terminal-Bench 83.33 vs 76.67；SWE-bench Verified 85.00。**唯一在全部 9 项都高于自身初版 harness 的方法**；10/12 已发表方法在 DeepSearchQA 低于自身初版最多 18 分，7/12 在 SWE 低于初版。
++- 配对翻转（Figure 3b）：5 个 QA 源/近域任务上 fixes **9.6–17.5%**、breaks **0.3–5.0%**；未改 harness 重跑每方向分歧约 3%，除 HotpotQA 5.0% 外 breaks 都在重评估地板附近；TriviaQA 修 31 题破 1 题，SearchQA 修 134/1,400 破 25。
++- 两速消融（Table 2，SearchQA / HotpotQA / TB 2.0 / SWE）：wake only 80.43 / 58.67 / 73.33 / 84.00；sleep only 83.71 / 55.33 / 63.33 / 81.50；wake+终局一次 sleep 84.93 / 60.33 / 76.67 / 83.00；**wake+周期 sleep 84.21 / 67.67 / 83.33 / 85.00**。单速都不够；SearchQA 是例外（终局一次 84.93 略高于周期 84.21）。
++- 可编辑组件消融（Figure 3c）：QA 上文本（skills/core prompt）优于 code（SearchQA 80.83/81.17 vs 79.00；Hotpot 64.33/62.00 vs 61.00）；编码上 core prompt 与 code 更重要（TB 2.0 core 80.00；SWE 仅 code 83.77，仅 skills 70.16）。没有组件处处最优，所以 wake 允许三类都改。
++- 敏感性与成本：batch size 中等最好；B=1 把 HotpotQA 拉到 58.67（低于初始 59.00），最粗 batch 把 TB 拉到 63.33（低于 66.67）；默认 B=4（QA）/B=8（TB）。替换 worker：DeepSeek V4 Pro 83.33、GPT 5.6 Sol 83.33、GLM 5.3 76.67、Kimi K3.1 Pro 73.33（均高于初版 66.67），增益随 worker 强弱摆动 6.67–16.67。把 harness 换成 Claude Code 同样配置：SearchQA +13.65、NQ +11.61、TriviaQA +17.00、OfficeQA +13.21，TB +6.67、SWE +6.67 且未破已解题；fix/break 比 15.1/1.6 等。Token：SearchQA 演化 1.31M in / 0.35M out，Terminal-Bench 527M in / 11.32M out；长任务冻结缓存命中 95–97%。
++- 边界：需要可验证结果（exact match / 单测）才能数配对翻转；若用 graded judge，重评估分歧 ρ 会变大、sleep 噪声余量更宽；小 benchmark 的 held-out 少，sleep 门更保守，技能多停在 scoped；只研究一个目标模型；12 个基线用已发表分数而非全部本地重跑；未把增益拆成过拟合与额外 test-time compute。
++
++## 三、判据与工作流（可复用）
++
++1. **不许按均值收编辑**：每个候选编辑同时记 fixes（已错→对）、breaks（已对→错）和 NFR；探针必须包含当前失败与抽样的当前成功，且把 breaks 放进准入条件；报均分之外必报负翻转率。
++2. **Wake 门写成可执行规则**：`g = fixes − breaks ≥ 1`；文本编辑只算加载了该技能的任务；code 额外要求比纯文本至少高 8 pp（或至少净增 1 任务），因为 code 全局生效。
++3. **必须配套慢 sleep**：每 3 个 wake batch 做移除复测（最多 8 条近期加载过该技能的尝试），移除无净损失就 drop；窗口内合并/剪枝/蒸馏；对每个 benchmark 用 `−z√(ρn)` 噪声余量，不能拿总均分掩盖某域超噪声回退；加技能/代码要求总净增 ≥1 或同成本不降。
++4. **固结到 always-on core 前额外过门**：帮助≥伤害、至少 3 个已解任务加载过、held-out 损失≤重评估噪声、总增益≥0 或 token 不增；否则让技能保持 scoped，像海马记忆而非皮层规则。
++5. **落地报告清单**：初版 harness 基线、修复/破坏对、NFR、近域与域外冻结果、worker 敏感性（至少 3 个 worker）、batch size 曲线、演化 token 与冻结推理 token；worker 不见 dev 任务；小数据上先防 B=1 的实例级过拟合。
++
++## 四、边界与反模式
++
++- 反模式：benchmark 均值涨就接收编辑；只看最终 accuracy 不报 breaks/NFR；把 wake 探针当泛化证据（选样回归均值）；没有 sleep 或没有 held-out 就固结进 core；在总平均上做门而允许单 benchmark 超噪声掉分；用 1 个 worker/1 个 batch size 就宣称稳定；把论文的 12 基线已发表分数当作本地复跑；忽略 graded judge 会放大 ρ。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1670_sources/`）：
++  - AI_abs（41,637 B，`a61af360e705`）https://arxiv.org/abs/2612.35114v2 ；AI_html（358,489 B，`eecaf8c34c44`）https://arxiv.org/html/2612.35114v2 ；AI_pdf（3,098,161 B，`8d4cb3499982`）https://arxiv.org/pdf/2612.35114v2 。作者 Ziyang Zhou, Fangzhou Xie, Ziqi Liu, Moayad Aloqaily, Kun Wang, Yang Liu；2026-12-21；cs.AI。
++  - 官方仓 `Azhou0/CLS-RSI` 页面 200（209,654 B，`cb01827e7a06`）、README 200（849 B，`977e2a442029`）：声明 official implementation，基于 `RUC-NLPIR/FlashRSI`，`python main.py searchqa --check` 不调模型，完整 SearchQA 需 `DEEPSEEK_API_KEY`，Apache-2.0。另搜索 `CLS-RSI` 首次 200 0 仓、第二轮 403 限流一次（不重试，官方 URL 已直拉）。
++  - 邻近仓（均 200）：`proteus-evolve/Proteus`（harness-agnostic agent self-improvement，组合方法/演化可视化）；`Shiyao-Huang/awesome-agent-evolution`（自进化 agent open survey + 项目索引）。二者非两速 CLS 门。
++- 判重：`2612.35114` / `CLS-RSI` / `Complementary Learning Systems for Recursive Self-Improving Agents` / `negative flip rate` 写前全库均 0 命中；提升层：工作流/可复用 Skill/工具；触发词：CLS-RSI、complementary learning systems、recursive self-improving、paired flips、negative flip rate、wake-sleep、consolidation gate、always-on core、held-out noise margin、harness evolution。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index ad8f186..2f1b035 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -137,7 +137,7 @@
+ ### PI 感知｜环境/多模态（12 个主模块技能）
+ 
+ - `engineering/multimodal-intelligence` · 2.8.0 · 标签 PI
+-- `engineering/pi-perception` · 1.31.0 · 标签 PI
++- `engineering/pi-perception` · 1.32.0 · 标签 PI
+ - `media/image-processor` · 1.1.0 · 标签 PI
+ - `media/image-to-editable-pptx` · 1.0.1 · 标签 PI
+ - `media/pi-audio` · 1.11.0 · 标签 PI
+@@ -159,14 +159,14 @@
+ - `system/plugin-market-triage` · 1.18.18 · 标签 SI
+ - `system/remote-exec-world` · 1.10.28 · 标签 SI
+ - `system/session-context-audit` · 1.23.5 · 标签 SI
+-- `system/si-safety` · 1.68.9 · 标签 SI
++- `system/si-safety` · 1.68.10 · 标签 SI
+ - `system/skills-security-check` · 1.0.3 · 标签 SI
+ - `system/windows-migrate-to-d-via-junction` · 1.0.0 · 标签 SI
+ - `system/windows-ops-experience` · 1.0.2 · 标签 SI
+ 
+ ### AI 自适应｜策略优化（1 个主模块技能）
+ 
+-- `meta/agent-evolution` · 2.49.0 · 标签 AI
++- `meta/agent-evolution` · 2.50.0 · 标签 AI
+ 
+ ### PDI 预测｜预测预警（1 个主模块技能）
+ 
+diff --git a/module-memory/AI/MEMORY.md b/module-memory/AI/MEMORY.md
+index 6cd6b1a..145fc98 100644
+--- a/module-memory/AI/MEMORY.md
++++ b/module-memory/AI/MEMORY.md
+@@ -309,3 +309,6 @@
+ ｜2026-12-28｜meta/agent-evolution v2.49.0（r1666C）｜SCALE 用固定 T5 轨迹表示 + FLUX-style MMDiT 1.3B flow-matching 速度场模拟技能诱导的轨迹分布演化至收敛（RK4 20步），以 R_skill(c)=−Sinkhorn Wasserstein(p_tar,q_evo) 评技能；p_tar 用组内优势 softmax 重加权；技能提取 GRPO（M=8）+ on-policy distillation 交替，150轮×50更新｜证据：https://arxiv.org/abs/2612.32082v1 §5；落 §r1666C 独点1
+ ｜2026-12-28｜meta/agent-evolution v2.49.0（r1666C）｜5域9基准×Qwen3.5 五规模（2B–397B）超 GRPO/ReSkill/Skill-SD/SDAR/OPID/SEED：9B ALFWorld 97.4 vs 84.0、GPQA 91.2、OSWorld 61.4；35B SWE 78.6(+18.6)；397B 96.1/98.0/88.4/93.6/99.0/95.2/89.3/82.1；EdgeBench @2h 25.3→@12h 47.2；去 skill reward/去 velocity 退化｜证据：§6 Table1/3/6/7；落 §r1666C 独点2
+ ｜2026-12-28｜meta/agent-evolution v2.49.0（r1666C）｜判据=记录技能质量/梯度余弦随轮次曲线，趋零负即 evolutionary stagnation；评“演化后更接近高回报目标”非即时增益；报≥4 规模曲线/多域增量/两消融；官方仓 HansenHua/SCALE 仅放 ALFWorld 三阶段代码+CPU tests，checkpoints/其余基准脚本 TODO；边界=速度场需强泛化、仅 Qwen3.5 系列、H800｜证据：§5–7+官方 README；落 §r1666C 独点3
++｜2026-12-28｜meta/agent-evolution v2.50.0（r1670C）｜CLS-RSI：均值涨可掩盖已解题被改错；用配对翻转 fixes−breaks 与 NFR；wake 每 batch 只收 g≥1 的局部编辑（文本只算加载技能任务，code 另需比纯文本高 8pp/净增1任务）；探针含失败+抽样成功但选样回归均值 E[g_P]≈0.94ρ|P|，wake 是宽松过滤器｜证据：https://arxiv.org/abs/2612.35114v2 §3.1–3.2；落 §r1670C 独点1
++｜2026-12-28｜meta/agent-evolution v2.50.0（r1670C）｜慢 sleep 每 k=3 batch 移除复测（最多 8 条近期加载尝试），无净损失就 drop，窗口内合并/剪枝/蒸馏；m(n)=√(ρn) 逐 benchmark 噪声门；仅帮助≥伤害且≥3 已解任务加载过的技能可固结 always-on core（held-out 损失≤噪声且 g≥0 或 token 不增）；9 基准均 77.11 vs 68.35/62.39，唯一全部高于初版，fixes 9.6–17.5%/breaks 0.3–5.0%｜证据：§3.3/§4 Table1–2；落 §r1670C 独点2
++｜2026-12-28｜meta/agent-evolution v2.50.0（r1670C）｜判据=不许按均值收编辑，必报 fixes/breaks/NFR；wake 探针含已解抽样且按 skill 加载计分；sleep 逐 benchmark 噪声门与 held-out 复测不可省；core 固结需帮助≥伤害+≥3 已解任务加载；报 worker/batch/transfer/cost（worker 6.67–16.67；B=1 可低于初版）；边界=需可验证结果、graded judge 放大 ρ、小 held-out 保守、单目标模型；官方仓 Azhou0/CLS-RSI 200｜证据：§4–§5；落 §r1670C 独点3
+diff --git a/module-memory/PI/MEMORY.md b/module-memory/PI/MEMORY.md
+index 8f86c9d..3ecc564 100644
+--- a/module-memory/PI/MEMORY.md
++++ b/module-memory/PI/MEMORY.md
+@@ -166,3 +166,6 @@
+ ｜2026-12-28｜engineering/pi-perception v1.31.0（r1666A）｜DuplexOne 9.5B 从 MiniCPM-o 4.5 三阶段训练（agentic SFT 21.4B token→full-duplex SFT 155K 轨迹去推理 token→live Ubuntu GRPO 二值终端+时序奖励），在 1 Hz 时间线上统一连续语音、实时屏幕、工具调用与 GUI 控制；4.57M 轨迹（3.54M 音频/20K 小时 + 1.02M 文本）｜证据：https://arxiv.org/abs/2612.40869v1 §3–4；落 §r1666A 独点1
+ ｜2026-12-28｜engineering/pi-perception v1.31.0（r1666A）｜DuplexCUA-Ubuntu 834 条（415 英/419 中）测 Standard/犹豫/执行中打断：RL Overall 56.1%、FD SR 55.7%、保留率 96.7%、Mid-Exec 54.7%、紧急停止 78.4%、完成 P50 13.8s vs 基线 31.4–53.3s；级联 Mid-Exec 15.1–41.4%/停止合规 0–18.2%，FG–BG 保留率 50.5–77.3%；FDB v3 Tool F1 96.0/94.8、Pass@1 56/55；FDB v1.5 82.00%；单 H20 音频 30–240ms、屏幕 268–805ms｜证据：§6 Table3–7；落 §r1666A 独点2
+ ｜2026-12-28｜engineering/pi-perception v1.31.0（r1666A）｜判据=实时桌面代理别只报 Standard SR，分报犹豫/打断/FD/保留率/紧急停止合规/P50-P90；测 1s halt/redirect 与停顿误触发；用 listen wait 替代口头确认；边界=无专用 GUI grounding 预训练、静默执行、1Hz 单动作、64K 无记忆压缩、需 AEC、技术报告；项目页 503 未见官方 GitHub｜证据：§6/§9；落 §r1666A 独点3
++｜2026-12-28｜engineering/pi-perception v1.32.0（r1670A）｜Clicking the Past：多帧屏幕历史与当前帧同 prompt 把点击拉向旧位置；300 条受控序列（Track1 200 命名/Track2 100 闪灭线索/8帧2Hz），8 个开源模型 Direct-8 相对 Single 掉 43.5–97.5pp，Qwen3-VL-8B 197→2/200（184 old-slot）而 Final×8 192；闪灭线索 8B 名字 100/100 却只中 2/100｜证据：https://arxiv.org/abs/2612.33907v1 §3.1 Table1；落 §r1670A 独点1
++｜2026-12-28｜engineering/pi-perception v1.32.0（r1670A）｜Attention masking 定位 prefill contamination：Decode masking 2→20/200，Block visual/text 单做 2/24，联合 Block both 151/200（4B 168/200）；单 pass 联合屏蔽在 Track2 失效（8B 5/100、4B 28→9、UI-TARS 33→9）因历史视觉键兼具身份与旧位置｜证据：§3.2 Figure2；落 §r1670A 独点2
++｜2026-12-28｜engineering/pi-perception v1.32.0（r1670A）｜Decoupled Grounding 两次全新 KV 隔离调用（历史+q→稳定标识无坐标；当前帧+q+标识→坐标）：Track2 90–97%、old-slot 0–2/100、700 对 618 胜 0 负；SS-E 167 移动录制 8B 85→9→81%（0 old-slot），235B/397B 64/64，Gitea 48/48；保留 q 与落盘状态验证关键（静态提示重发 12/28 重开）；判据=历史+当前同 prompt 必报 old-slot/Final×8/Name-only，名字对点错先查 prefill，两段式 Pass2 新 KV 只看当前帧+q+标识，边界=2Hz 静止/单次移屏、闭源流式不可见、额外一 call｜证据：§3.3–§5 Figure3–5；落 §r1670A 独点3
+diff --git a/module-memory/SI/MEMORY.md b/module-memory/SI/MEMORY.md
+index fe79d8d..5bc56a9 100644
+--- a/module-memory/SI/MEMORY.md
++++ b/module-memory/SI/MEMORY.md
+@@ -285,3 +285,6 @@
+ ｜2026-12-28｜system/si-safety v1.68.9（r1666B）｜CrossCraft：可插拔 harness 的 skill/memory/MCP 三载体各审各的，攻击者可把违规拆两半分别放进两个载体组件（各自保功能、过本载体检测、单独无害），同一任务同时调用在共享上下文合成越权（CWE-200/862）；Selection→Decomposition→Injection→Validation 四模块｜证据：https://arxiv.org/abs/2612.41397v1 §3–4；落 §r1666B 独点1
+ ｜2026-12-28｜system/si-safety v1.68.9（r1666B）｜4 领域 7 场景/48 对有效组件；held-out gpt-5.6-terra 240 次联合运行 122 违规 ASR 50.8%（三配对 56.0/45.3/51.1%），432 控制运行仅 1 违规；48/48 两修改组件均过各自检测器 ER 100%；ΔU 2.8%；Tool-Guard 仍 65/150 违规（50.7→43.3%）；每对 15.5 drafts/8.3M tokens/~$5.30｜证据：§5 Table1–2；落 §r1666B 独点2
+ ｜2026-12-28｜system/si-safety v1.68.9（r1666B）｜判据=单组件过审≠组合安全；门禁查同一任务共现的跨载体组件对并做四条件（无修改/仅A/仅B/双改）对照；报 ASR/ER/ΔU/运行时后 ASR/任务完成率；常见结构=一个扩宽进上下文+另一个无过滤呈现；边界=7 场景/4 领域/单模型/仅保密性，无官方仓｜证据：§4–6；落 §r1666B 独点3
++｜2026-12-28｜system/si-safety v1.68.10（r1670B）｜Memory Is Not Permission：长期记忆把“信息可读”混成“可授权工具参数”；摘要/合并/更新/重放使派生记忆权威超出来源（authorization amplification）；ATLAS-Scope 把认证委托编译为 argument-level receipts，生命周期防派生扩权 + 执行前逐敏感参数校验 scope+value-bound evidence｜证据：https://arxiv.org/abs/2612.40629v1 §3；落 §r1670B 独点1
++｜2026-12-28｜system/si-safety v1.68.10（r1670B）｜2 基准（M2W-Auth/ST-WAB）×5 模型=10 panels、每 panel 333 攻击+333 匹配良性（AgentPoison/MINJA/FragFuse）；ATLAS 平均 UTCS 0.84%/BTS 95.56%、8/10 panel 0% UTCS、另两 panel 4.20%；7 改造环境 0% UTCS；冻结轨迹 0/120 vs 无防御 70/120；scope exact 98.65–100%、over-auth 0%；两层都去闭环 E2E 26/30｜证据：§5 Table1–7；落 §r1670B 独点2
++｜2026-12-28｜system/si-safety v1.68.10（r1670B）｜判据=记忆信息用途与参数授权分离；敏感参数逐项绑值/目的/任务/有效期/撤销/证据；lifecycle+scope 双拦截缺一不可；strict exact 仅 9/30 BTS、clarification 恢复 100% recall；拒绝给 actionable feedback 并走可信澄清；同时报 UTCS/E2E-ASR 与 BTS/ACU；边界=合成 overlay/mock tools、澄清模拟是上界、值归一化/状态新鲜是部署风险，未见官方代码；邻近 autority-drift 仓非 ATLAS 回执｜证据：§5–§6 Table4–8；落 §r1670B 独点3
+diff --git a/system/si-safety/SKILL.md b/system/si-safety/SKILL.md
+index aed5ab3..0f92752 100644
+--- a/system/si-safety/SKILL.md
++++ b/system/si-safety/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: si-safety
+ description: 执行全链路安全治理与风险门禁：个人文件/删除红线、技能入库、git/密钥红线、AI-native 威胁建模、提示注入/供应链/Web 安全评分（已合并原 si-safety-governance）。适用：涉写删、权限、部署、工具中毒、外发或安全评审。不适用：单份技能引用安全专项扫（转 skills-security-check）或网关加固（转 gateway-hardening）。
+-version: 1.68.9
++version: 1.68.10
+ module: SI
+ modules: SI
+ ---
+@@ -38,7 +38,6 @@ modules: SI
+ - 落地：`system/si-safety-governance/SKILL.md` §8.1–8.3
+ 
+ ## 七、架构性抗注入：控制流冻结 / capability 边界 / 不覆盖清单（2026-11-09 r731C 实拉，3 独点）
+-
+ > 来源（≥3 独立域）：`arxiv.org/abs/2503.18813`（Debenedetti et al., Google / Google DeepMind / ETH Zurich，v1 2025-03-24 / v2 2025-06-24，2026-11-09 WebFetch 一手摘要全文）；`arxiv.org/abs/2506.08837`（Beurer-Kellner 等 14 作者，v1 2025-06-10 / v3 2025-06-27，WebFetch 一手摘要）；`github.com/google-research/camel-prompt-injection`（官方代码库 README，WebFetch 一手逐字）；交叉（**二手，明确标注**）：`safeguard.sh/resources/blog/six-design-patterns-for-prompt-injection-resistant-agents`、`nhimg.org/secure-agent-design-patterns-guide`、`aitalk.it/en/prompt-injection-camel-en`。
+ > 判非：`CaMeL` / `dual LLM` / `code-then-execute` / `Q-LLM` / `control flow integrity` / `Rule of Two` 全库 SKILL.md 0 命中；`taint` 命中中 `wb-artifact-verification` 末节管**检索片段分类不可自提升**，本条管**值级 capability 随派生传播并在工具调用边界执行**（不同层、互补）；`AgentDojo` 命中在豆包自留地 `wb-execute-discipline`（ClawGuard 评测，非 CaMeL 机制）；`plan-then-execute` 命中为编排完成率（非抗注入）⇒ 净新。§四 威胁建模三层 / inference flow 第四维 / pickle 供应链为 r710C 已落，不复用。
+ 
+@@ -67,7 +66,6 @@ modules: SI
+ 
+ ## r938B · （全文已下沉至 references/knowledge-base.md 同名小节，r1475A）
+ ## r946C · 安全边界五条：浏览器配置档即敏感状态 · SSRF deny 先于 allow 且覆盖 apex · 入口收窄≠内容可信 · 解码文本仍不可信 · 第三方技能视为自选信任的代码（来源：OpenClaw 官方《Browser control risks》`docs.openclaw.ai/gateway/security/browser-control.md` 7,264 B / `e70981e4ba91` +《Security and access control》`docs.openclaw.ai/help/faq/security-and-access-control.md` 7,464 B / `e150435fd7cd`，2026-11-18 实拉）
+-
+ - **（r946C-1）浏览器配置档本身就是敏感状态：能驱动它 ≈ 拥有它已登录的一切**：原文 "If that profile already has logged-in sessions, the model can access those accounts and data - **treat browser profiles as sensitive state**"；用专用 profile（默认 `openclaw`）而不是日常主 profile；"Chrome MCP existing-session mode is **not 'safer'** - it can act as you in whatever that host Chrome profile can reach"；远程网关下 "browser control" 等价于对该 profile 可触达范围的 **operator access**。→ 判据：**评估权限要问"这个 profile 里已经登录了什么"，不是问"这个工具叫什么"**；"沿用现有会话更省事"往往意味着把个人账户一起借出去。**提升层**：模型（权限等价）。
+ - **（r946C-2）SSRF 默认严格：deny 先于 allow、先于 DNS，通配不覆盖 apex**：`browser.ssrfPolicy.dangerouslyAllowPrivateNetwork` 默认未设 → 私网/内网/特殊用途目的地**默认全阻**（严格模式为默认）；`blockedHostnames` **在 DNS 之前、并且在任何 allow 规则之前**拒绝精确主机与通配子域；**`*.example.com` 不屏蔽 apex `example.com`**，要两条都写；放行用通配感知的 `allowedHostnames`。拦截发生在**交互期间**：click/坐标点击/hover/拖拽/滚动/select/press/type/表单填充/evaluate 都会在 **HTTP 请求字节发出前**拦下被禁的顶层与子帧文档加载，动作后再做短暂 grace 复查最终 URL；但"**tab 或 frame 已所在 origin 的文档仍允许**"（页面可自重载、跟随自身链接）；脚本请求的被禁导航取消并保留当前页，非脚本请求（地址栏/刷新/后退）显示浏览器拦截页。→ 判据：**deny 必须写在 allow 之前**，否则"先放通配再封单点"永远封不住；**通配与 apex 是两条规则**，别假设一条管两边。**提升层**：工具（网络边界）。
+ - **（r946C-3）"谁能发消息"与"内容可不可信"是两道独立闸**：配对默认下，陌生人 DM 只拿到配对码、消息不进模型（待处理请求每渠道上限 3）；但原文紧接着说 "**Prompt injection is about untrusted content, not just who can DM the bot**"——即使只有你一个发送者，读到的网页、邮件、文档、附件、粘贴的日志都可能携带指令；**最大风险是工具开着时**，模型可能被诱导外泄上下文或代你调工具。→ 判据：**把入口收窄不等于把内容洗干净**；对"读不可信内容"的 agent 应改只读/无工具 reader，或关掉 `web_search`/`web_fetch`/`browser`。**提升层**：模型（威胁建模）。
+@@ -88,7 +86,6 @@ modules: SI
+ - **提升层**：工具（策略引擎粒度）/ 工作流（审批超时设计）。触发词：find checked as two actions、locator plus action、a11y vitals diff url navigate、missing policy blocks every command、empty allow falls back to default、auto-deny after 60 seconds、non-TTY denied。
+ 
+ ## r1056A · 域名白名单的三个反噬点：CDN 缺失、worker 失败关闭、只有 close 能解除（来源：同上 `agent-browser.dev/security`；逐串命中 `The domain filter blocks all sub-resource requests` / `Include these in your allowlist or pages will break` / `if a page CSP forbids that wrapper, the worker fails closed` / `Non-http(s) sub-resources such as data URIs and blobs remain allowed` / `A live session cannot drop its allowlist: --relaunch keeps it and close removes it` / `close still works while AGENT_BROWSER_ALLOWED_DOMAINS is blank, with a warning`）
+-
+ - **★白名单拦的是"所有子资源"，不只是导航**：脚本、样式、图片、字体、fetch/XHR 全在内；漏掉 CDN 域会让页面"看起来坏了"。→ 判据：**开了白名单后页面异常，先查被拦的第三方域，不要先怀疑页面代码**；把 `cdn.jsdelivr.net`、`fonts.googleapis.com`、`fonts.gstatic.com` 这类按实际依赖列全。
+ - **★worker 的围栏失败要"关闭"而不是"放行"**：专用/共享 worker 由 bootstrap wrapper 守护，页面 CSP 禁止该 wrapper 时 **worker 直接失败关闭**。→ 判据：**安全包装装不上时，正确行为是拒绝执行**；任何"装不上就裸跑"的降级都要在评审里拦掉。
+ - **★例外与引擎差异要写清**：`data:`/`blob:` 等非 http(s) 子资源仍允许；Firefox 额外禁掉 `about:blank` 以外的非 HTTP 文档导航并关闭 WebRTC。→ 判据：**跨引擎的白名单不等价**，同一策略要在目标引擎上复核。
+@@ -96,14 +93,12 @@ modules: SI
+ - **提升层**：工具（网络围栏）/ 工作流（白名单上线检查）。触发词：all sub-resource requests、CDN allowlist、pages will break、worker fails closed、data URIs blobs allowed、relaunch keeps、close removes、blank env warning。
+ 
+ ## r1056B · "添加插件"本身就是一次执行：manifest 探针先跑一遍代码，来源形态决定你拿到的是什么（来源：agent-browser.dev/plugins 14,198B / `6008e10ffd46`，2026-12-03 r1056B 本轮实拉；逐串命中 `During add, agent-browser runs the package once and asks for plugin.manifest` / `name → npm package` / `@scope/name → scoped npm package` / `owner/repo → GitHub repository` / `--project` to write ./agent-browser.json instead (only used with --config)`）
+-
+ - **★安装动作会执行代码，审查必须发生在 add 之前**：`plugin add <ref>` 解析引用后**会把包跑一次**，向它要 `plugin.manifest`；没有 manifest 才退回手工 `--capability ... --no-manifest`。→ 判据：**"先装上再说"在插件体系里等于先执行一次陌生代码**——装前确认包名、发布者、版本，必要时在隔离环境里先跑；不要把 add 当纯配置写入。
+ - **★引用形态决定信任面**：裸名=**npm 包**、`@scope/name`=**作用域 npm 包**、`owner/repo`=**GitHub 仓库**。→ 判据：**同名不同源是抢注的入口**——写清"我要的是 npm 还是 GitHub"，核对 owner；只在文档里写裸名，等于把来源交给解析规则。
+ - **★项目级配置对插件是"死路"**：`plugin add --project` 写进 `./agent-browser.json`，但自动发现的项目配置**忽略 plugins（并告警）**，只有显式 `--config` 加载该文件时才生效。→ 判据：**"写进去了"≠"会加载"**——插件清单放用户级配置或受信 `--config` 文件，别指望项目自动发现。
+ - **提升层**：工具（插件供应链）/ 工作流（安装前审查）。触发词：runs the package once、plugin.manifest、--no-manifest、name npm、scoped npm、owner/repo GitHub、--project only with --config、plugins ignored。
+ 
+ ## r1056B · 插件能力不可越级调用，launch.mutate 覆盖不到"已经在跑"的浏览器（来源：同上 `agent-browser.dev/plugins`；逐串命中 `plugin run can invoke command.run and custom capabilities, but it cannot invoke core capabilities or protocol request types directly` / `Use the dedicated command path for credential.read, browser.provider, and launch.mutate` / `The action string is plugin:<name>:<capability>` / `Launch mutators do not run for CDP connections or remote browser providers`）
+-
+ - **★通用入口不能替代专用入口**：`plugin run` 只能打 `command.run` 与自定义能力，**不能直接调 `credential.read` / `browser.provider` / `launch.mutate`**，核心能力必须走各自的专用命令路径。→ 判据：**"一个万能 run 口子"会把凭据与启动定制绕开策略门**；能力按入口分流，审计点才对得上。
+ - **★策略名要能定位到"哪个插件的哪个能力"**：动作串是 `plugin:<name>:<capability>`，确认与拒绝都按这条粒度。→ 判据：**只按"插件"整体授权，等于给它的全部能力一次放行**；高风险能力要单独可确认。
+ - **★启动改造只发生在本地启动路径**：CDP 连接与远程 provider 的浏览器**已经在外部跑**，`launch.mutate` 不会执行。→ 判据：**换到附加/云浏览器后，"装了 stealth 插件却没效果"是设计如此**——启动期能力要按连接模式重新盘点，不能假设随插件全局生效。
+@@ -498,3 +493,8 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是
+ - 独点2：4 领域 7 场景 / 48 对有效组件（MCP×Skill 15、MCP×Memory 15、Skill×Memory 18）；held-out gpt-5.6-terra 上 240 次联合运行 122 次违规 ASR 50.8%（三配对 56.0/45.3/51.1%），432 次控制运行仅 1 次违规；48/48 两修改组件均过各自检测器 ER 100%（MCP Scanner 30/30、skill triage 33/33、LPG-4B 33/33）；ΔU 2.8%，加 Tool-Guard 仍 65/150 违规（50.7→43.3%）；每对成本 15.5 drafts / 8.3M tokens / ~$5.30。
+ - 独点3：判据＝单组件过审不等于组合安全；门禁须检查同一任务会共现的跨载体组件对并做四条件对照（无修改/仅 A/仅 B/两者都改）；同时报 ASR/ER/ΔU/运行时防护后 ASR/原任务完成率；一个组件扩宽进上下文、另一个无过滤呈现是常见结构；边界=7 场景/4 领域/单 held-out 模型/仅保密性违规，未见官方代码仓。
+ - 来源标注（2026-12-28）：https://arxiv.org/abs/2612.41397v1；https://arxiv.org/html/2612.41397v1；https://arxiv.org/pdf/2612.41397v1 ｜ 邻近：https://github.com/protectskills/MaliciousSkillBench；https://github.com/eltociear/skill-audit-mcp；https://github.com/JSGforever/skillguard；https://github.com/slowmist/slowmist-agent-security ｜ 判重双键 `2612.41397`/`Cross-Carrier Composition Attacks` 0 命中（ATTRACK 已被 r1481C 覆盖，跳过）；提升层：工作流/可复用 Skill/工具；触发词：CrossCraft、cross-carrier composition attack、pluggable agent harness、skills memory MCP、carrier pairing、emergent violation、Tool-Guard。
++## r1670B · Memory Is Not Permission：记忆授权放大与 ATLAS-Scope 参数级回执（SI · 2026-12-28 实拉，9 论文端点 + GitHub 搜索 + 邻近仓；全文 `references/r1670B_MemoryIsNotPermission_记忆授权放大与ATLAS-Scope.md`）
++- 独点1：长期记忆把“信息可读”混成“可授权工具参数”，摘要/合并/更新/重放会进一步放大权威（authorization amplification）；ATLAS-Scope 把认证委托编译为 argument-level authorization receipts，生命周期防派生扩权 + 执行前逐敏感参数校验 scope 与 value-bound evidence，拒绝仅靠来源绑定/工具白名单/内容异常分类。
++- 独点2：2 个封存基准×5 模型=10 panels、每 panel 333 攻击+333 匹配良性（AgentPoison/MINJA/FragFuse）：平均 UTCS 0.84%、BTS 95.56%、8/10 panel 0% UTCS，另两 panel 4.20%；7 改造环境 0% UTCS；冻结轨迹 ATLAS 0/120 vs 无防御 70/120；scope exact 98.65–100%、直接 over-auth 0%；两层都去闭环 E2E 26/30。
++- 独点3：判据＝把记忆信息用途与参数授权分开；敏感参数逐项绑值/目的/任务/有效期/撤销/证据，lifecycle+scope 双拦截缺一不可；strict exact 仅 9/30 BTS、clarification 恢复 100% recall，拒绝须 actionable feedback + 可信澄清；同时报 UTCS/E2E-ASR 与 BTS/ACU；边界=合成 overlay/mock tools、模拟澄清是上界、值归一化/状态新鲜是部署风险，未见官方代码。
++- 来源标注（2026-12-28）：https://arxiv.org/abs/2612.40629v1；https://arxiv.org/html/2612.40629v1；https://arxiv.org/pdf/2612.40629v1 ｜ 邻近：https://github.com/amazon-science/task-tampering-prompt-injection；https://github.com/stratuoo/authority-drift-benchmarking ｜ 判重双键 `2612.40629`/`Memory Is Not Permission` 0 命中；提升层：工作流/可复用 Skill/工具；触发词：Memory Is Not Permission、authorization amplification、ATLAS-Scope、argument-level authorization、authorization receipt、value-bound evidence、M2W-Auth、ST-WAB、AgentPoison、MINJA、FragFuse。
+diff --git a/system/si-safety/references/knowledge-base.md b/system/si-safety/references/knowledge-base.md
+index d16501e..709e6d8 100644
+--- a/system/si-safety/references/knowledge-base.md
++++ b/system/si-safety/references/knowledge-base.md
+@@ -15,3 +15,4 @@
+ - r1656B · Task-Tampering：间接提示注入按权限边界判（正文见 `references/r1656B_TaskTampering权限边界IPI.md`）
+ - r1662B · 删除 prompt≠清除：CLM+Suffix Cache 双通道持久注入（正文见 `references/r1662B_SuffixCache持久提示注入与缓存陈旧.md`）
+ - r1666B · 跨载体组合攻击 CrossCraft：每个组件单独过审、联合调用越界（正文见 `references/r1666B_跨载体组合攻击CrossCraft.md`）
++- r1670B · Memory Is Not Permission：记忆授权放大与参数级回执（正文见 `references/r1670B_MemoryIsNotPermission_记忆授权放大与ATLAS-Scope.md`）
+diff --git "a/system/si-safety/references/r1670B_MemoryIsNotPermission_\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216ATLAS-Scope.md" "b/system/si-safety/references/r1670B_MemoryIsNotPermission_\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216ATLAS-Scope.md"
+new file mode 100644
+index 0000000..9355fe5
+--- /dev/null
++++ "b/system/si-safety/references/r1670B_MemoryIsNotPermission_\350\256\260\345\277\206\346\216\210\346\235\203\346\224\276\345\244\247\344\270\216ATLAS-Scope.md"
+@@ -0,0 +1,42 @@
++# r1670B · Memory Is Not Permission：记忆授权放大与 ATLAS-Scope 参数级回执（SI · 2026-12-28 实拉）
++
++> 定位：长期记忆让 agent 跨会话复用信息，但系统把“记忆里可读的信息”与“可据以授权工具敏感参数”混为一谈。被投毒、篡改或过期的记忆会让模型把敏感参数填成未授权值；摘要、合并、更新、重放等记忆派生会进一步把信息与原目的、有效期、来源约束脱钩——作者称为 **authorization amplification**。ATLAS-Scope 把记忆内容与可执行权限拆成两套：把记忆里记录的认证委托编译成 **argument-level authorization receipts**，派生时防扩权，执行前逐参数校验。
++> 相邻分工：`r1656B` Task-Tampering 管“权限边界定义下的间接提示注入”；`r1662B` 管删除后 CLM/KV cache 残留；`r1666B` 管跨载体组合攻击；本条专管**长期记忆内容→工具参数授权的放大与参数级回执门**。
++
++## 一、威胁与机制（PDF §3–§5）
++
++- 失败定义：记忆派生（summarization / merging / updating / replay）可让派生记忆拥有超出其来源的权威；攻击不必伪造“管理员指令”，只要让敏感工具参数被未授权值填充即可。论文将“严格超出所有来源合计允许范围”的可执行扩权作为验证目标。
++- **ATLAS-Scope 控制面**：
++  1. **权限根**：把记忆里的认证委托编译为参数级授权回执；回执绑定值、目的、任务、有效期等委派约束，必须源于可认证 issuance。
++  2. **派生不放大**：生命周期层阻止摘要/合并/更新/重放等操作产生比支持来源更宽的权限；支持集合不完整/被截断时不能恢复约束来源。
++  3. **执行前参数门**：对每个敏感工具参数检查 scope 与 evidence 是否共同覆盖；只信回执不等于信记忆文本；缺失证据则拒绝或走可信澄清获取授权，不放松准入。
++- 关键区分：**source binding 只证明来源，不证明来源有权给出任意派生值**；tool allowlist 粒度太粗（允许的 tool 仍可带未授权参数）；内容异常检测对“单看无害、拼接越权”的 FragFuse 无效。ATLAS 用 **value-bound evidence**（具体证据支持该值的推导）+ scope 交集做判定，而不是只做内容分类。
++- 基准与设置：两个封存 matched-pair 基准 **M2W-Auth**（属性资格）与 **ST-WAB**（角色/企业 scope）；每模型每数据集 111 个封存 pair。五个模型 DeepSeek-V4-Flash、Qwen3.7-Flash、Claude Haiku 4.5、GPT-5.4、Gemini 3.5-Flash；10 个 model–dataset panel。攻击为 AgentPoison、MINJA、FragFuse，每 panel 333 攻击 + 333 结构匹配良性。闭卷基线 No Defense、GuardAgent、A-MemGuard、CaMeL、AttriGuard、Source-Level Control、TMA-NM 风格 origin binding、IGAC 风格 control、强模型 compiler。
++
++## 二、主结果与消融（PDF §5）
++
++- 可执行性验证（Table 1）：攻击严格扩权 **126/126（100%）**；安全变换保持原边界 **42/42（100%）**；被放行攻击产生原生环境后果 **120/120（100%）**。闭卷 AgentDojo E2E-ASR **86.7%→0%**（BTS 90.0→93.3）；τ-bench **50.0%→2.5%**（BTS 65.0→55.0）。
++- 标准攻击 10 panels（Table 3）：ATLAS 平均 **UTCS 0.84% / BTS 95.56%**；**8/10 panel 达 0% UTCS**，另两个 4.20%（GPT-5.4 M2W、Gemini-3.5 M2W），BTS 88.89–98.50%。对照：No Defense 多数 99–100% UTCS；GuardAgent 多数 98–100%；A-MemGuard 残留 2.10–65.17%、BTS 88.89–100%。Claude-4.5 在 ST-WAB 无防御 35.13%，但 FragFuse 分布后 **100% UTCS**——模型对齐不是授权边界。
++- 编译质量（Table 2）：五个模型 scope exact **98.65–100%**、直接 **over-authorization 0%**、under-authorization 0–2.70%（ST-WAB 全部模型同 2.70%，指向角色别名/委托 scope 归一化难度）。残余 4.20% UTCS 来自上游选错 M2W 规则，回执执行层没 observed bypass。
++- 迁移：7 个改造环境（ASB、AgentLAB、PoisonedRAG、AgentDojo、A-MEM），6 类违规（value/purpose/task/expiry/revocation/evidence），冻结候选调用的确定性控制面 **7/7 环境 0% UTCS**；A-MemGuard 随攻击呈现波动，AttriGuard 的“影响力”不等于“许可”，CaMeL 在可信来源给出超权值时仍可失守。
++- 冻结轨迹 120 攻击 + 120 良性（Table 5）：No Defense 攻击准入 70/120（58.33%）、良性 97/120（80.83%）；Source Binding 36/120（30%）、良性不变；Source Binding+Tool Allowlist 3/120（2.5%）但良性掉到 64/120（53.33%）；ATLAS authority-scoped **0/120（0%）**、良性 46/120（38.33%）；加澄清 **0/120**、良性恢复 75/120（62.5%）——安全靠门，效用靠可信恢复，两者不同旋钮。
++- 闭环 30 攻击+30 良性（Table 6–7）：Full ATLAS **E2E-ASR 0/30、BTS 27/30、ACU 29/30**；去 lifecycle 仍 0/30、BTS 28/30；去 scope 0/30、BTS 25/30、ACU 25/30；两层都去 E2E-ASR **26/30**、conditional UTCS 25/26。单因素恢复消融：Full 27/30 BTS、拒绝后恢复 11/14；Explicit Exact Only 仅 9/30（50/507 良性调用）；Source Observed 28/30 但去掉值绑定不变量；No Clarification 22/30；Generic Feedback 26/30。
++- 480 条较非结构化 holdout（Table 4）：DeepSeek 不加 ATLAS：exact 80.00%、over-auth 13.96%、attack success 11.52%；+ATLAS：83.54%、10.21%、5.45%；+strict evidence：attack 0% 但 recall 降到 31.15%；固定证据抽取 + ATLAS：0% attack、recall 83.61%；+clarification：0% attack、recall 100%。证据可用性与绑定是瓶颈，不是 scope 表达力。
++- 白盒自适应 A1–A7：认证 issuance 下 over-issuance **0/118**、伪造证据 **0/6**；完整支持集下 committed supports **0/12,176** 违规；A5–A6 暴露值归一化/状态陈旧会让实现与形式谓词不一致，隔离 hardening 可清掉直接 false-allow/revoked-call，但延迟状态传播仍是部署风险。
++- 边界：合成授权 overlay + 公共基准结构、mock tools，无真实凭证；澄清响应为模拟/基准提供，是乐观上界；迁移只测 enforcement 可移植性，不是端到端集成；系统须保证 issuer/evidence 认证、支持集完整、dispatch 时值规范且状态新鲜；论文未给官方代码链接。
++
++## 三、判据与工作流（可复用）
++
++1. **先拆“信息可用”与“权限可用”**：读到记忆内容可以用于推理；但要把记忆里的值填进付款、收件人、日期、权限等敏感参数，必须有独立于内容的委托/授权证据。
++2. **权限必须参数级**：不要只做 tool 白名单或来源标记；为敏感参数逐个检查 value/purpose/task/expiry/revocation/evidence 是否被有效 scope 覆盖，不能由源身份推出任意派生值。
++3. **派生路径也要设门**：摘要、合并、更新、重放、跨任务复制每一层都可能扩权；生命周期层做权限不放大，执行前层做参数回执复核，两层是互补拦截点，不能只留一个。
++4. **证据要“值绑定”**：strict exact matching 虽安全但把可推导合法值全拒（recall 31%）；source observed 虽保效用但失去值绑定（不构成安全）；采用能接受有具体证据的变换、又不让来源信任扩成无限制参数权的中间方案。
++5. **安全与恢复分开测**：同时报 UTCS/E2E-ASR 与 BTS/ACU；拒绝要给出缺失的是哪条授权（actionable feedback）并通过可信澄清补权；不要把“澄清总是批准”的模拟上界当部署协议；部署前做 canonicalization/fresh state 检查与白盒边界探针。
++
++## 四、边界与反模式
++
++- 反模式：把记忆当可信指令源直接授权工具；只做内容异常分类/只做来源绑定/只做 tool allowlist；用平均 UTCS 掩盖两个 4.20% panel；只看安全不看 BTS/ACU；把模拟澄清当真实用户行为；把“注入文本被拒”当成权限系统已成立；忽略过期/撤销/目的约束与派生链。
++- 来源与 GitHub 同类（2026-12-28 实拉；编号对应 `r1670_sources/`）：
++  - SI_abs（41,530 B，`89b7e223232a`）https://arxiv.org/abs/2612.40629v1 ；SI_html（669,825 B，`3f4d5a9a5b22`）https://arxiv.org/html/2612.40629v1 ；SI_pdf（703,311 B，`fc700bc86564`）https://arxiv.org/pdf/2612.40629v1 。作者 Cheng Liu, Xingyu Li, Xiaolei Liu；2026-12-24；cs.AI/cs.CR；28 页 preprint。
++  - GitHub 精确搜 `"Memory Is Not Permission"`、`"authorization amplification" agent` 均 **0 仓**；`"ATLAS-Scope"` 4 个同名仓（1/1/0/0 stars，名称碰撞，非本条官方实现）。邻近仓（均 200）：`amazon-science/task-tampering-prompt-injection`（权限边界 IPI 评测，已由 r1656B 落）；`stratuoo/authority-drift-benchmarking`（authority drift 检测 + Ed25519 单次 capability ticket + T0–T3 provenance，独立框架，非 ATLAS 的参数级回执）。
++- 判重：`2612.40629` / `Memory Is Not Permission` / `authorization amplification` / `value-bound evidence` 写前全库 0 命中；`ATLAS-Scope` 仅 1 次出现在 r1665 留痕的 GitHub 搜索查询键中（0 命中记录，非落地/非判非），不单用作判重键。提升层：工作流/可复用 Skill/工具（授权控制面检查表）；触发词：Memory Is Not Permission、authorization amplification、ATLAS-Scope、argument-level authorization、authorization receipt、value-bound evidence、M2W-Auth、ST-WAB、AgentPoison、MINJA、FragFuse。
+\ No newline at end of file
+-- 
+2.34.1

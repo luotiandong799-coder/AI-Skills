@@ -1,0 +1,564 @@
+From 82d609876601ae17ba2741c70602e7bdf3bd8379 Mon Sep 17 00:00:00 2001
+From: doubao <doubao@local>
+Date: Sun, 27 Dec 2026 04:45:43 +0800
+Subject: [PATCH 04/46] =?UTF-8?q?learn(r1635):=20=E8=A1=A82=E8=B0=AC?=
+ =?UTF-8?q?=E8=AF=AF=E3=80=81=E8=84=86=E6=80=A7=E6=8C=87=E6=95=B0=E4=B8=8E?=
+ =?UTF-8?q?=E7=9B=AE=E7=9A=84=E5=9C=B0=E8=AE=B0=E5=BF=86=203=E7=8B=AC?=
+ =?UTF-8?q?=E7=82=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ ...11\346\226\271\347\272\252\345\276\213.md" |  6 +-
+ ...\346\234\211AI\345\205\245\345\217\243.md" | 10 +--
+ engineering/vi-fact-verification/SKILL.md     | 16 ++--
+ .../references/knowledge-base.md              |  1 +
+ ...\346\214\207\346\225\260FragilityIndex.md" | 51 +++++++++++
+ ...04\345\234\260\350\256\260\345\277\206.md" | 88 +++++++++++++++++++
+ meta/mi-memory/SKILL.md                       | 14 +--
+ meta/mi-memory/references/knowledge-base.md   |  1 +
+ ...0\256\260\345\277\206DestinationMemory.md" | 45 ++++++++++
+ meta/ti-critical-reasoning/SKILL.md           |  8 +-
+ .../references/knowledge-base.md              |  1 +
+ ...2\350\260\254\350\257\257Table2Fallacy.md" | 53 +++++++++++
+ ...06\347\261\273\346\200\273\350\241\250.md" |  6 +-
+ module-memory/MI/MEMORY.md                    |  3 +
+ module-memory/TI/MEMORY.md                    |  3 +
+ module-memory/VI/MEMORY.md                    |  3 +
+ 16 files changed, 283 insertions(+), 26 deletions(-)
+ create mode 100644 "engineering/vi-fact-verification/references/r1635B_\350\204\206\346\200\247\346\214\207\346\225\260FragilityIndex.md"
+ create mode 100644 "memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1635_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_\350\241\2502\350\260\254\350\257\257\344\270\216\350\204\206\346\200\247\346\214\207\346\225\260\344\270\216\347\233\256\347\232\204\345\234\260\350\256\260\345\277\206.md"
+ create mode 100644 "meta/mi-memory/references/r1635C_\347\233\256\347\232\204\345\234\260\350\256\260\345\277\206DestinationMemory.md"
+ create mode 100644 "meta/ti-critical-reasoning/references/r1635A_\350\241\2502\350\260\254\350\257\257Table2Fallacy.md"
+
+diff --git "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md" "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+index 7df88e4..9191b84 100644
+--- "a/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
++++ "b/00_\345\201\232\345\211\215\351\242\204\350\257\273_\345\205\261\345\255\246\344\270\211\346\226\271\347\272\252\345\276\213.md"
+@@ -135,7 +135,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.84.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.85.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -162,7 +162,7 @@
+ | 1.54.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.14.0 | `meta/mi-memory/SKILL.md` |
++| 1.15.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+@@ -170,7 +170,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.23.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md" "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+index 9e2ddd5..2c96bfc 100644
+--- "a/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
++++ "b/00_\346\200\273\347\233\256\345\275\225_\346\211\200\346\234\211AI\345\205\245\345\217\243.md"
+@@ -49,9 +49,9 @@
+ | --- | --- | --- | --- |
+ | `agent/` | 4 | 跨 agent 协作 / 拷问 / 提示词库 / 输入原则 | `agent/agent-guild` 1.215.19 · `agent/ai-input-enhancement` 1.6.0 · `agent/grill-me` 1.6.1 · `agent/prompt-library-40` 1.0.0 |
+ | `defaults/` | 6 | 默认长期开启 / 上下文与存储审计 / 事件工作流 | `defaults/ci-context` 2.32.0 · `defaults/wb-context-compressor` 4.111.3 · `defaults/wb-flow-automation` 1.32.18 · `defaults/wb-max-token-saver` 1.237.5 · `defaults/wb-ponytail` 1.118.3 · `defaults/wb-storage-audit` 1.17.44 |
+-| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.93.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.84.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
++| `engineering/` | 33 | 工程方法（调试 / 规格 / 验证 / 评审门 / 发布 / 技能工程 / QA / 教学 / 蒸馏 / 架构 / 工单） | `engineering/agent-capability-assembly` 1.48.26 · `engineering/agent-event-wiring` 1.18.37 · `engineering/data-insight-analysis` 1.2.5 · `engineering/distill-cat` 2.2.1 · `engineering/ei-reliability` 3.93.0 · `engineering/execution-intelligence` 1.12.0 · `engineering/improve-codebase-architecture` 1.12.2 · `engineering/multimodal-intelligence` 2.8.0 · `engineering/pi-perception` 1.28.0 · `engineering/to-tickets` 1.3.1 · `engineering/vi-fact-verification` 1.85.0 · `engineering/wb-agent-evaluation` 1.287.11 · `engineering/wb-agent-native-cli` 1.17.18 · `engineering/wb-artifact-verification` 2.607.4 · `engineering/wb-code-review` 1.17.8 · `engineering/wb-debug-loop` 1.471.16 · `engineering/wb-doc-file-intel` 1.24.6 · `engineering/wb-execute-discipline` 1.562.16 · `engineering/wb-harness-audit` 1.28.2 · `engineering/wb-instruction-prior` 1.15.9 · `engineering/wb-job-search` 1.4.1 · `engineering/wb-questionnaire` 1.0.0 · `engineering/wb-release-maintain` 1.225.7 · `engineering/wb-review-gate` 1.4.54 · `engineering/wb-skill-authoring` 1.544.1 · `engineering/wb-skill-sync` 1.1.23 · `engineering/wb-spec-driven` 1.178.4 · `engineering/wb-subagent-delegation` 2.85.9 · `engineering/wb-tdd` 1.6.8 · `engineering/wb-teaching` 1.6.0 · `engineering/wb-ui-visual-qa` 1.41.6 · `engineering/wb-workspace-architecture` 1.19.2 · `engineering/wb-xlsx-delivery` 1.23.4 |
+ | `media/` | 9 | 图像 / 音视频 / 生图 / 取证 / 科研绘图 / 可编辑 PPT 与 Visio | `media/image-processor` 1.1.0 · `media/image-to-editable-pptx` 1.0.1 · `media/pi-audio` 1.11.0 · `media/rg-ffmpeg-tools` 1.9.1 · `media/scientific-figure-plotting` 1.2.0 · `media/visio-image-rebuilder` 1.2.0 · `media/wb-media-forensics` 1.6.1 · `media/wb-ppt-production` 1.22.2 · `media/wb-visual-gen` 1.50.1 |
+-| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.54.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.14.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.67.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.22.0 |
++| `meta/` | 13 | 仓库元信息 / 治理 / 进化 / 推理 / 决策 / 预测 / 心理洞察 | `meta/agent-evolution` 2.46.0 · `meta/di-decision-tradeoff` 1.54.0 · `meta/doc-for-agents` 1.0.9 · `meta/knowledge-governance` 1.22.13 · `meta/mi-memory` 1.15.0 · `meta/pdi-forecasting` 1.83.0 · `meta/personal-ai-employees` 1.21.8 · `meta/personal-ai-os` 3.5.2 · `meta/ri-retrospective` 2.67.0 · `meta/shendeng-psychology` 1.0.0 · `meta/skill-hardline-and-curator` 1.15.18 · `meta/thinking-model-router` 1.0.0 · `meta/ti-critical-reasoning` 2.23.0 |
+ | `research/` | 12 | 调研 / 平台检索 / 知网全流程 / 单篇精读 / 知识图谱 / 实验设计 | `research/agent-reach` 1.6.3 · `research/bailian-mcp` 1.1.1 · `research/citation-fabrication-guard` 1.1.2 · `research/cnki-researcher` 2.0.0 · `research/ki-knowledge-graph` 1.1.7 · `research/last30days-cn` 3.4.0-cn · `research/local-semantic-search` 1.15.2 · `research/paper-close-reading` 1.0.0 · `research/user-centric-research` 1.0.1 · `research/wb-experiment-design` 1.7.4 · `research/wb-hv-research` 1.0.0 · `research/web-scrape` 1.1.13 |
+ | `system/` | 32 | 系统 / 文件 / GitHub / 浏览器与 Windows 自动化 / 微信通道 / 安全治理 | `system/automation-delivery-contract` 1.40.34 · `system/browser-automation` 2.9.10 · `system/bsk-drive-logged-in-browser` 1.4.0 · `system/computer-use-windows` 1.2.2 · `system/credential-scoping` 1.23.53 · `system/edge-pwa-shortcut` 1.0.0 · `system/file-semantic-filing` 1.0.2 · `system/gateway-hardening` 1.18.43 · `system/git-repo-recovery` 1.2.3 · `system/github` 1.0.0 · `system/github-ssh-over-443` 1.2.1 · `system/harness-decision-reuse` 1.7.7 · `system/local-file-dedup` 1.2.0 · `system/mcp-builder` 1.92.5 · `system/plugin-market-triage` 1.18.18 · `system/powershell-windows-cli` 1.3.0 · `system/prompt-surface` 1.5.47 · `system/remote-desktop-access` 1.1.1 · `system/remote-exec-world` 1.10.28 · `system/rule-gate-authoring` 1.23.34 · `system/session-context-audit` 1.23.5 · `system/si-safety` 1.68.6 · `system/skills-security-check` 1.0.3 · `system/smart-message-autoreply` 1.10.8 · `system/wb-tool-governance` 1.23.25 · `system/wechat-desktop-claw-automatic-control` 1.1.2 · `system/win-native-app-automation` 1.3.2 · `system/windows-agent-workstation` 1.2.3 · `system/windows-automation` 1.1.0 · `system/windows-migrate-to-d-via-junction` 1.0.0 · `system/windows-ops-experience` 1.0.2 · `system/workbuddy-claw-wechat-send` 1.0.1 |
+ | `writing/` | 17 | 写作 / 文档 / 去 AI 味 / 简历 / 采购 / 合同 / 供应链本科论文 | `writing/academic-deai-polish` 2.3.0 · `writing/academic-humanizer-zh` 1.0.1 · `writing/aigc-reduce` 1.0.3 · `writing/caigou-procurement` 2.15.2 · `writing/cangjie-skill` 2.5.4 · `writing/career-ops-resume` 1.0.0 · `writing/contract-clause-review` 1.0.0 · `writing/defensive-writing-audit` 1.1.1 · `writing/humanizer-zh` 1.7.0 · `writing/resume-ai-help` 2.1.0 · `writing/supply-chain-thesis-master` 1.8.0 · `writing/thesis-logic` 2.0.0 · `writing/visual-report-html` 1.5.4 · `writing/wb-content-origin` 1.1.0 · `writing/wb-doc-writing` 1.64.4 · `writing/wb-outreach` 1.3.0 · `writing/workplace-expression` 1.0.0 |
+@@ -95,7 +95,7 @@
+ | 2.8.0 | `engineering/multimodal-intelligence/SKILL.md` |
+ | 1.28.0 | `engineering/pi-perception/SKILL.md` |
+ | 1.3.1 | `engineering/to-tickets/SKILL.md` |
+-| 1.84.0 | `engineering/vi-fact-verification/SKILL.md` |
++| 1.85.0 | `engineering/vi-fact-verification/SKILL.md` |
+ | 1.287.11 | `engineering/wb-agent-evaluation/SKILL.md` |
+ | 1.17.18 | `engineering/wb-agent-native-cli/SKILL.md` |
+ | 2.607.4 | `engineering/wb-artifact-verification/SKILL.md` |
+@@ -122,7 +122,7 @@
+ | 1.54.0 | `meta/di-decision-tradeoff/SKILL.md` |
+ | 1.0.9 | `meta/doc-for-agents/SKILL.md` |
+ | 1.22.13 | `meta/knowledge-governance/SKILL.md` |
+-| 1.14.0 | `meta/mi-memory/SKILL.md` |
++| 1.15.0 | `meta/mi-memory/SKILL.md` |
+ | 1.83.0 | `meta/pdi-forecasting/SKILL.md` |
+ | 1.21.8 | `meta/personal-ai-employees/SKILL.md` |
+ | 3.5.2 | `meta/personal-ai-os/SKILL.md` |
+@@ -130,7 +130,7 @@
+ | 1.0.0 | `meta/shendeng-psychology/SKILL.md` |
+ | 1.15.18 | `meta/skill-hardline-and-curator/SKILL.md` |
+ | 1.0.0 | `meta/thinking-model-router/SKILL.md` |
+-| 2.22.0 | `meta/ti-critical-reasoning/SKILL.md` |
++| 2.23.0 | `meta/ti-critical-reasoning/SKILL.md` |
+ | 1.1.0 | `media/image-processor/SKILL.md` |
+ | 1.0.1 | `media/image-to-editable-pptx/SKILL.md` |
+ | 1.11.0 | `media/pi-audio/SKILL.md` |
+diff --git a/engineering/vi-fact-verification/SKILL.md b/engineering/vi-fact-verification/SKILL.md
+index b50889a..365d6e8 100644
+--- a/engineering/vi-fact-verification/SKILL.md
++++ b/engineering/vi-fact-verification/SKILL.md
+@@ -3,7 +3,7 @@ name: vi-fact-verification
+ description: 核验事实、来源、数据与验收结论：按来源独立性分级并给出真/误导/夸大/缺证据/假判定。适用：核实论断是否成立、数据是否支撑结论或验收结果是否过关。不适用：代码/脚本生成物跑通测试（转 wb-artifact-verification）或学术参考文献 DOI 核查（转 citation-fabrication-guard）。
+ module: VI
+ modules: VI,EI
+-version: 1.84.0
++version: 1.85.0
+ ---
+ 
+ # VI · 事实与结果验证（Verification Intelligence）
+@@ -440,13 +440,7 @@ version: 1.84.0
+ 
+ ## r1486A-2 · 证据约束写入：值必须在可读原文里出现过（VI · 2026-12-20 实拉；全文 `references/r1486A_证据约束写入ADMIT.md`，零丢失，本行仅留路由）
+ 
+-## r1487A-2 · 更正之后只说"改了什么"还不够：必须同时交代"仍然成立的相关事实"，否则是更正型遗漏（VI · 2026-12-20 实拉；全文 `references/r1487A_更正后遗漏.md`）
+-
+-- **★两种更正失败**：①报了更正后的事实，却漏掉另一条仍然有效的事实；②答案对但改动生效过早（在更正时点之前就用新值）。
+-- **实测**：48 组英/印地/西语案例中，自动判分给 A-MEM 与 Mem0 1.0.11 的"更新事实"全对；但 A-MEM 48/48、Mem0 37/48 把仍然有效的那条漏掉了。查记忆记录发现：**10 条相关事实从未被写入，1 条在检索前被覆盖**——根因多在写入侧，不在检索。
+-- **自用判据**：改一条设定后，回答里要显式列出"变了什么 + 没变但仍相关的是什么"；排查遗漏先查写入（有没有存过），再查检索（有没有召回），最后才怪模型。
+-- **提升层**：工作流（更正应答模板＋写入侧自查）；与 r1486B-2 时态压平互补：那条防"暂态被写成常态"，本条防"更正把旁证一起吞掉"。
+-- 来源：arXiv 2612.21429《LangState: Evaluating What Multilingual Agent Memory Keeps After a Correction》摘要实拉（2026-12-20）。判重：`LangState` 0 · `更正` 记忆域 0，四态=增。
++## r1487A-2 · 更正之后只说"改了什么"还不够：须同时交代"仍成立的相关事实"（正文见 `references/r1487A_更正后遗漏.md`；零丢失，保留路由不掉链）
+ 
+ ## r1487C-1 · 记忆该保什么：只有"改了它会改变下一步动作"的信息才算决策关键（**正文已下沉** `r1535A_down_r1487C_1.md`，零丢失）
+ ## r1489D · 测量等值性：跨群体比较前先问 scalar 过了没（VI · 2026-12-20 实拉，PMC7262996+PMC7869584+PMC5794665+PMC6877693+PLoS One ≥5 独立域一手；全文 `references/r1489D_测量等值性.md`）（本行仅留路由，内容零丢失）
+@@ -493,3 +487,9 @@ version: 1.84.0
+ - 独点2：效度有边界——gross 判定 sensitivity 85.3–100%、specificity 96.0–100%、accuracy 96.2–99.9%；人工对照只读到 67.5% 结果，不读表格/非 APA，忽略 Bonferroni 校正与未声明单侧，p=.000 默认记错，只能当粗筛
+ - 独点3：落地=固定输入范围与参数（α/pZeroError/OneTailedTxt），同时报 error 与 decision_error、逐条回原文核对；结论只写「发现报告不一致，需人工核对」，不写造假/结论无效；投稿前自检把 p=.000 改 p<.001
+ - 来源标注（2026-12-27）：https://pure.uva.nl/ws/files/21277070/The_prevalence_of_statistical_reporting_errors_in_psychology.pdf；https://osf.io/3j8rg/download/?version=1&displayName=NuijtenEtAl_2017_ValidityStatcheck-2017-11-16T12%3A08%3A17.916Z.pdf；https://www.scienceverse.org/metacheck_book/chapters/mod-stat-check.html；https://cran.r-project.org/web/packages/statcheck/refman/statcheck.html；https://rdrr.io/cran/statcheck/src/R/statcheck.R ｜ 判重五重锁全库 `statcheck`/`统计报告错误` 0 命中、GitHub `MicheleNuijten/statcheck` 197★、豆包自留地 0 落地
++
++## r1635B · 脆性指数 Fragility Index：用事件翻转次数检验二分类 RCT 显著结果的稳健性（VI · 2026-12-27 实拉，6 独立域一手；全文 `references/r1635B_脆性指数FragilityIndex.md`）
++- 独点1：Walsh 2014 算法=取原分析 2×2 表→在事件较少组逐例把非事件改事件（总 N 不变）→每步重算双侧 Fisher 精确检验→首次 p≥.05 的翻转数即 FI；FI=0 表示 Fisher 复算本已不显著；399 项高影响期刊 RCT 中位 FI=8（IQR 3–18）、25%≤3、10% FI=0、53% FI<失访
++- 独点2：无统一 cutoff；FI 只测统计显著性稳定度，不是效应量/质量/临床重要性；Fisher 口径可使 FI=0，仅适合两臂 RCT+二分类结局（连续/校正需专门扩展）；低 FI≠应盲目加样本；FI≤失访只是启发性比较；后续 643 项 meta-research 中位 FI=12（IQR 3–28，FQ=0.015）
++- 独点3：落地=先判适用性→重建 2×2→固定方向/双侧 Fisher/α=.05→FI 与 FQ 并同原始 p/效应量/95%CI/失访/偏倚风险一起报；结论只写“翻转 X 例会使 p 跨 .05”，不写试验无效/造假；agent 抽取字段缺失标 null，禁由 p 猜 FI
++- 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC10263243/；https://clincalc.com/Stats/FragilityIndex.aspx；https://pure.uva.nl/ws/files/228262437/Chapter_3.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC11323352/；https://www.cambridge.org/core/journals/journal-of-laryngology-and-otology/article/fragility-index-how-robust-are-the-outcomes-of-head-and-neck-cancer-randomised-controlled-trials/24B604AE3EC52ED413960892403AF9AD ｜ 判重五重锁全库 `fragility index`/`脆性指数` 0 命中、GitHub 同类 94 仓、豆包自留地 0 落地
+diff --git a/engineering/vi-fact-verification/references/knowledge-base.md b/engineering/vi-fact-verification/references/knowledge-base.md
+index 483e3c1..36d42c3 100644
+--- a/engineering/vi-fact-verification/references/knowledge-base.md
++++ b/engineering/vi-fact-verification/references/knowledge-base.md
+@@ -17,3 +17,4 @@
+ 
+ ## r1626A · 设定曲线与多元宇宙分析：结论稳健性要枚举全部合理设定并做曲线级联合推断（正文见 `references/r1626A_设定曲线与多元宇宙分析.md`；零丢失，保留路由不掉链）
+ ## r1633B · statcheck：APA 统计量—自由度—p 值复算成一致性筛查（正文见 `references/r1633B_statcheck统计报告一致性.md`；零丢失，保留路由不掉链）
++## r1635B · 脆性指数 Fragility Index：用事件翻转次数检验二分类 RCT 显著结果的稳健性（正文见 `references/r1635B_脆性指数FragilityIndex.md`；零丢失，保留路由不掉链）
+diff --git "a/engineering/vi-fact-verification/references/r1635B_\350\204\206\346\200\247\346\214\207\346\225\260FragilityIndex.md" "b/engineering/vi-fact-verification/references/r1635B_\350\204\206\346\200\247\346\214\207\346\225\260FragilityIndex.md"
+new file mode 100644
+index 0000000..11a44b9
+--- /dev/null
++++ "b/engineering/vi-fact-verification/references/r1635B_\350\204\206\346\200\247\346\214\207\346\225\260FragilityIndex.md"
+@@ -0,0 +1,51 @@
++# r1635B · 脆性指数 Fragility Index (FI)：用“事件翻转次数”检验二分类 RCT 显著结果的稳健性（VI · 2026-12-27 实拉）
++
++> 定位：对报告了统计学显著二分类（或转为事件计数）结局的两臂 RCT，计算“把多少例非事件改成事件（或反之）就会让 p≥.05”；数字越小，显著结果越脆。
++> 相邻分工：§r1633B statcheck 查“报告数字与 p 是否自洽”；§r1624A Benford 查分布异常；§r1626A 设定曲线查分析选择敏感度；本条查“显著结果对少数结局翻转的敏感度”，不替代偏倚风险/效应量/置信区间。
++
++## 一、定义与五步算法
++
++- **提出**：Walsh et al. 2014（J Clin Epidemiol 67(6):622–628；doi:10.1016/j.jclinepi.2013.10.019；PMID 24508144）命名 **Fragility Index**：统计显著结果常依赖少量事件。
++- **标准算法（Walsh 法）**：① 取原分析用的样本与 2×2 表（时间-事件结局用全随访期每臂总事件数）；② 找事件数较少的一组；③ 每次把该组 1 例“非事件”改为“事件”（同时扣除 1 例非事件，总 N 不变）；④ 每次重算**双侧 Fisher 精确检验**；⑤ 第一次使 p≥0.05 所需的额外事件数，即 FI。
++- **FI=0**：报告数据直接做 Fisher 精确检验就已不显著（原分析可能用了时间-事件、校正、卡方或插补）；Walsh 样本 399 项中 40 项（10%）如此，其中 28 项（70%）原用时间-事件分析。
++- **Fragility Quotient（FQ）**：FI / 总样本量（可×100 便于阅读），用于缓和经济样本量差异；但同样**没有公认阈值**。
++
++## 二、实证基线（别只报一个数字）
++
++- **Walsh 2014（399 项高影响期刊 RCT）**：中位样本 682 例（15–112,604），中位事件数 112（8–5,142）；中位 **FI=8**（IQR 3–18，摘要范围 0–109）；**25% FI≤3**，10% FI=0；**53%** 的试验 FI 小于失访人数。较小 p、较多事件、较大样本与较不脆相关；隐蔽分组不足/不清楚与更脆相关；试验结果在原始显著与敏感性分析（95% CI 方法）中位与范围一致。
++- **2025 UvA 学位论文第3章（meta-research，2,935 篇筛选、2,544 项原始 RCT、643 项可算 FI）**：中位样本 625（IQR 265–2056）；中位 **FI=12**（IQR 3–28，范围 0–994）；中位 FQ 0.015（IQR 0.004–0.045）；33 项（5%）FI=0；商业资助 FI 17（IQR 6–46）约为机构资助 9（3–22）的两倍；综述 57 篇/15 专科中位 FI 2–4；结论：十年间中位稳健性改善，但四分位下界仍为 3（25% 试验仍靠 ≤3 个事件维持显著）。
++- **头颈肿瘤系统综述（2023, J Laryngol Otol；123 项 RCT）**：中位样本 103（IQR 56–213）；中位 **FI=2**（IQR 0–5）；42 项（34.1%）FI=0；中位失访 1（0–8）；FI≤失访者 71 项（57.7%）；FI 与样本量 r=.514、事件数 r=.449、p 值 r=−.367；作者限定只纳入两臂 1:1 试验且无标准阈值。
++- **中药治疗肠易激综合征 RCT 系统综述（2024, PMC11323352；30 项）**：中位 **FI=1.5**（IQR 1–5），15 项 FI=1，12 项（40%）失访人数超过 FI，显示特殊专科的脆弱性普遍。
++
++## 三、迷思与边界（不按阈值乱判）
++
++- **无共识阈值**：Walsh 提出 ≤3 可视为脆，但后续文献并未建立统一 cutoff；有骨科研究把 FI=2 当稳定门槛，PMC 综述称那是对原研究的误读；不得把 FI=8/10 当“合格线”。
++- **低 FI ≠ 小效应量 ≠ 低质量**：FI 只测“统计显著性稳定度”，与 p 值强相关，不测效应量/临床重要性/偏倚风险；低 FI 可能是样本量小、事件少，也可能是恰当把握度设计的自然结果。
++- **只用 Fisher 精确检验的副作用**：Walsh 法统一用 Fisher（通常比卡方保守），可能人为加重脆弱或造成 FI=0；原始分析若为校正/时间-事件模型，FI 是不同检验口径下的压力测试，不是原分析“算错”。
++- **适用限制**：传统 Walsh 法只适合两臂 RCT + 二分类结局；连续/有序结局、带协变量校正的观察性研究需专门扩展，不能套用；时间-事件转为事件计数也有方法争议。
++- **失访比较是启发性而非金标准**：FI≤失访人数提示“失访足以改变显著性”，但短期终点/零失访试验中该比较无意义；报告时必须带原分析、失访与效应量。
++
++## 四、可用核验流程（读 RCT 或系统综述时）
++
++1. **先判适用性**：两臂 RCT？主结局二分类/可构造 2×2？样本与事件能否从原文还原？否则声明“不适用传统 FI”，改为效应量+CI+偏倚风险核查。
++2. **从原文重建 2×2**：记录干预/对照事件数、总 N、原 p 与检验方法、时间-事件或校正处理；缺失数据不可凭 p 值倒推，无法还原就标 missing/不做。
++3. **统一算法复算或引用已复算**：固定“事件较少组”方向、双侧 Fisher、α=.05、每次 1 例翻转；报 FI，另报 FQ=FI/N（×100 口径写明）。
++4. **四件套一起报**：原 p 与效应量（RR/OR/ARD）、95% CI、失访人数及其与 FI 比较、偏倚风险（Cochrane 域/隐蔽分组）；不要只报 FI 一行。
++5. **结论话术**：只写“在本样本与 Fisher 口径下，翻转 X 例事件会使该二分类结局跨过 p=.05”；不要写“因此试验无效/造假/效果小”。
++6. **给 AI agent 的抽取字段**：`fragility_index`、`fragility_quotient`、`original_p`、`original_test`、`event_arm`、`events_intervention`、`events_control`、`n_total`、`loss_to_follow_up`、`applicable`、`notes`；缺失就 null，禁止由 p 值猜 FI。
++
++## 五、来源（2026-12-27 均 HTTP 200 实拉）
++
++- Walsh, M. et al. (2014). *The statistical significance of randomized controlled trial results is frequently fragile: a case for a Fragility Index.* Journal of Clinical Epidemiology 67(6):622–628. https://doi.org/10.1016/j.jclinepi.2013.10.019 （文中数据经以下 200 实拉页面逐字核对：ClinCalc 页面、PMC10263243、UvA Chapter 3；PubMed 203 未采信）
++- *Statistics in Brief: The Fragility Index*（PMC10263243）. https://pmc.ncbi.nlm.nih.gov/articles/PMC10263243/
++- *Fragility Index Calculator*（ClinCalc；算法、FI=0 说明与局限）. https://clincalc.com/Stats/FragilityIndex.aspx
++- Kampman, J. M. (2025). *Appropriate care and sustainable anaesthesiology*（UvA-DARE 学位论文，Chapter 3：Randomised controlled trials 的 FI meta-research）. https://pure.uva.nl/ws/files/228262437/Chapter_3.pdf
++- *How fragile the positive results of Chinese herbal medicine randomized controlled trials on irritable bowel syndrome are?*（PMC11323352）. https://pmc.ncbi.nlm.nih.gov/articles/PMC11323352/
++- *The fragility index: how robust are the outcomes of head and neck cancer randomised, controlled trials?*（2023, J Laryngol Otol）. https://www.cambridge.org/core/journals/journal-of-laryngology-and-otology/article/fragility-index-how-robust-are-the-outcomes-of-head-and-neck-cancer-randomised-controlled-trials/24B604AE3EC52ED413960892403AF9AD
++
++## 六、判重与落地
++
++- 判重五重锁：落盘前全库 7,954 个文本文件扫描，`fragility index` = **0**、`fragility quotient` = **0**、`脆性指数` = **0**、`脆弱性指数` = **0**；`fragility` 仅 15 个文件 20 处普通词义，无统计学 FI 专节；最近 3 日 116 份豆包/WB 留痕 0 命中。
++- 本地仓无同类实现；GitHub 外部查询：`fragility index` 94 仓（多为噪声，`kippjohnson/fragilityindex` 3★），`fragility index calculator` 3 仓（0★ 为主），均非技能条目。
++- 四态：增＝加厚 `engineering/vi-fact-verification`（1.84.0→1.85.0）；新节 `## r1635B`，全文即本文件。
++- 触发词：fragility index、FI、脆性指数、脆弱性指数、fragility quotient、FQ、二分类终点、事件翻转、Fisher 精确检验、RCT 稳健性、statistical fragility。
+\ No newline at end of file
+diff --git "a/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1635_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_\350\241\2502\350\260\254\350\257\257\344\270\216\350\204\206\346\200\247\346\214\207\346\225\260\344\270\216\347\233\256\347\232\204\345\234\260\350\256\260\345\277\206.md" "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1635_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_\350\241\2502\350\260\254\350\257\257\344\270\216\350\204\206\346\200\247\346\214\207\346\225\260\344\270\216\347\233\256\347\232\204\345\234\260\350\256\260\345\277\206.md"
+new file mode 100644
+index 0000000..0c4f62e
+--- /dev/null
++++ "b/memory/co-learn/doubao/2026-12-27/2026-12-27_\345\255\246\344\271\240\350\275\256r1635_\344\270\211\350\275\256\345\256\236\346\213\211_TI_VI_MI_\350\241\2502\350\260\254\350\257\257\344\270\216\350\204\206\346\200\247\346\214\207\346\225\260\344\270\216\347\233\256\347\232\204\345\234\260\350\256\260\345\277\206.md"
+@@ -0,0 +1,88 @@
++# 2026-12-27 学习轮 r1635（TI / VI / MI 三轮实拉）
++
++> 轮号：r1635｜执行：豆包（MainAgent 自动学习轮，云端 vm）｜日期：2026-12-27｜上一轮：r1634（DI/EI/RI，最佳—最差法 / 灰故障 / M&M 讨论会）。
++> 模块：**TI → VI → MI**（固定顺序 TI→DI→EI→VI→RI→MI→KI→CI→OI→PI→SI→AI→PDI，KI 论文域排除；r1634 用了 DI/EI/RI，扫序跳过已用，取下一组未用模块 TI/VI/MI）。
++> 落盘：TI `meta/ti-critical-reasoning` v2.22.0→**2.23.0**；VI `engineering/vi-fact-verification` v1.84.0→**1.85.0**；MI `meta/mi-memory` v1.14.0→**1.15.0**。
++> 同步备注：`origin/main` 仍为 r1631 的 `4ce248f`；本地领先 3 个提交（r1632 `ecada86`、r1633 `26fa8e6`、r1634 `710c951`）；`git pull --ff-only` 无远端更新，本轮在本地 r1634 上续跑，未覆盖远端、未强推。
++
++## 判重基线（先判后学）
++
++- 落盘前全库扫描 7,954 个文本文件（`.md/.txt/.py/.json/.yaml/.yml/.sh/.csv`，排除 `.git`）：
++  - TI 双键 `table 2 fallacy` = **0**、`表2谬误` = **0**；旁查 `表二谬误`、`table2 fallacy`、`Westreich`、`controlled direct effect` 均 0。
++  - VI 双键 `fragility index` = **0**、`脆性指数` = **0**；旁查 `fragility quotient`、`脆弱性指数` 均 0；`fragility` 普通词义仅 15 个文件 20 处，与统计学 FI 无关。
++  - MI 双键 `destination memory` = **0**、`目的地记忆` = **0**；旁查 `传播对象记忆`、`destination-memory` 均 0。
++- 近 3 日豆包/WB 留痕（2026-12-25～27，116 个文件）同主题关键词 0 命中；三候选均未落地、未判非。
++- 本地仓同类检索（全库扫描）0 命中；GitHub 外部同类（API `search/repositories`，2026-12-27）如下：
++
++| 查询 | total_count | 相关同类仓（样本） |
++|---|---:|---|
++| `table 2 fallacy` | 1 | `isaac-nunez/table_2_fallacy`(0★) |
++| `table 2 fallacy causal inference` | 0 | 无命中 |
++| `fragility index` | 94 | 多为噪声；`kippjohnson/fragilityindex`(3★) 可作实现样例 |
++| `fragility index calculator` | 3 | `nirhoresh/RFI_Calculator`(0★) · `kahananoam/Bidirectional-Fragility-Index-Calculator`(0★) 等 |
++| `destination memory` | 319 | 关键词噪声（redis-replicator 等），无直接同类仓 |
++| `destination memory source memory` | 25 | 关键词噪声，无直接同类仓 |
++
++## 一、信源实拉表（逐站 URL / HTTP / 字节 / SHA1 前 12）
++
++> 共 **15 站成功 HTTP 200**（TI 4、VI 6、MI 5），均以 `curl -L` 实际 GET 到本地后 `wc -c` 与 `sha1sum | cut -c1-12` 计算；失败/未采信 7 条另列，未把搜索摘要当实拉。
++
++| # | 模块 | URL | HTTP | 字节 | SHA1(12) |
++|---|---|---|---:|---:|---|
++| TI2 | TI | https://pmc.ncbi.nlm.nih.gov/articles/PMC3626058/ | 200 | 152435 | `2b3c973df995` |
++| TI3 | TI | https://escholarship.org/content/qt5450f301/qt5450f301_noSplash_4a8be822304b4f83c0b3c1587ec98ab8.pdf | 200 | 494614 | `3b43627c3f1f` |
++| TI6 | TI | https://clio.uchile.cl/index.php/int/article/download/11767/11795/27398 | 200 | 177542 | `f03169b78ece` |
++| TI7 | TI | https://www.vicbiostat.org.au/files/event/document/johncarlin_iscb43_final_vicbiostat.pdf | 200 | 3155330 | `4a203ae3f356` |
++| VI1 | VI | https://pmc.ncbi.nlm.nih.gov/articles/PMC10263243/ | 200 | 140003 | `99f2277b35f3` |
++| VI2 | VI | https://cran.r-project.org/web/packages/fragility/fragility.pdf | 200 | 257630 | `238160bb2868` |
++| VI4 | VI | https://clincalc.com/Stats/FragilityIndex.aspx | 200 | 68017 | `81a90b01029f` |
++| VI5 | VI | https://pure.uva.nl/ws/files/228262437/Chapter_3.pdf | 200 | 2358676 | `b989ad68d11d` |
++| VI6 | VI | https://pmc.ncbi.nlm.nih.gov/articles/PMC11323352/ | 200 | 226740 | `bf38bd432e3b` |
++| VI7 | VI | https://www.cambridge.org/core/journals/journal-of-laryngology-and-otology/article/fragility-index-how-robust-are-the-outcomes-of-head-and-neck-cancer-randomised-controlled-trials/24B604AE3EC52ED413960892403AF9AD | 200 | 1288156 | `4ea2db5b627d` |
++| MI1 | MI | https://uwaterloo.ca/memory-attention-cognition-lab/sites/default/files/uploads/files/psysci09.pdf | 200 | 173186 | `c7d06a870bb3` |
++| MI2 | MI | https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2022.1061275/full | 200 | 706728 | `d23cf1453cf7` |
++| MI4 | MI | https://pmc.ncbi.nlm.nih.gov/articles/PMC3404123/ | 200 | 162917 | `2ab2914c3907` |
++| MI5 | MI | https://public-pages-files-2025.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1558110/pdf | 200 | 293387 | `aca3bc791b02` |
++| MI6 | MI | https://ac-psych.org/index.php/en/download-pdf/page/78/volume/18/issue/1/id/348 | 200 | 3425642 | `f12231575f36` |
++
++**失败/未采信（未作为依据）**：TI1 Oxford Academic PDF 403/5328B；TI4 PubMed 203/5590B（拦截页）；TI5 eScholarship 页 202/0B；VI3 Cambridge 直链 403/6078B；VI8 PubMed 203/5590B；MI3 Radboud Repository 403/239B；MI7 UMinho 503/91B。
++
++## 二、深挖来源
++
++- **TI**：Westreich & Greenland 2013（TI2 PMC3626058）取 Table 2 fallacy 定义、三种误导机制（效应类型不同/混杂程度不同/效应异质性）与建议（逐项说明效应类型、DAG 选协变量、为协变量另建模型）；Bandoli 2018（TI3 eScholarship HHS 稿）取 2,963,888 例出生队列算例（既往早产变 10%、酒精滥用减 23%，仅教育基本不变）；Chile 综述（TI6）取推荐摘要与“不要把同模型全部估计同型解释”；Carlin 2022 slides（TI7）取其回归模型 use/abuse 语境下的同表系数警示。
++- **VI**：PMC10263243（VI1）取 FI 定义/五步/Fisher 口径、FI=0 与四条迷思（无阈值、非效应量、不替代偏倚风险、失访启发）；ClinCalc（VI4）取算法说明、FI=0 成因与只适用二分类；UvA 学位论文第3章（VI5，Kampman 2025）取 643 项 RCT 的 FI=12/FQ=0.015/5% FI=0 与商业资助对比；PMC11323352（VI6）取 30 项中药 IBS RCT 中位 FI=1.5、40% 失访>FI；Cambridge 2023（VI7）取头颈肿瘤 123 项 RCT 中位 FI=2、34.1% FI=0、57.7% FI≤失访与相关分析；CRAN fragility 包手册（VI2）作实现/包语境核对。
++- **MI**：Gopie & MacLeod 2009（MI1）取 destination vs source 定义、实验1–3 设计与统计量（N=60/40/48；.44 vs .60、.21 vs .45、.50 vs .36）；PMC3404123（MI4，Gopie et al. 2010）取老年人目的地记忆更差、更自信“没说过”及来源方向年龄差异消失；El Haj 2023 综述（MI2）取定义/收件人与发送者因素/机制/临床边界；Rathore et al. 2025（MI5）取“lack of direct empirical evidence”（睡眠—目的地记忆无直接实证）；Li & Nie 2022（MI6）取合作 vs 欺骗的自我积极偏差与 ERP 研究（35 招募、30 分析）。
++
++## 三、本轮独点（每模块 1 个，共 3 个；均双键 0 命中）
++
++### r1635A（TI）表2谬误 Table 2 Fallacy：同一多变量模型的协变量系数不是同一型因果效应
++
++- **首要来源**：Westreich & Greenland 2013（TI2 PMC3626058）、Bandoli 2018（TI3）、Chile 综述（TI6）、Carlin 2022 slides（TI7）。
++- **可用判据**：① 定义=同一个多变量模型把主暴露与协变量（混杂/修饰变量）的调整估计并排呈现为“效应”；读者易整表当总效应。② 若 DAG=吸烟/年龄→HIV→卒中，则 HIV 系数 β₁ 是条件总效应，吸烟/年龄系数 β₂/β₃ 是控制直接效应（阻断其经暴露路径）；同一模型，效应类型不同。③ 主暴露无混杂≠协变量无混杂：U→吸烟+卒中且不碰 HIV 时，模型仍可无偏估 HIV 总效应，但吸烟系数仍被 U 混杂；效应异质性/效应测量修饰下单个协变量系数不是干预效应。④ Bandoli 2018 算例（2,963,888 例单胎出生）：既往早产效应从控制直接改为总效应变 10%，酒精滥用调整药物滥用后减 23%，母亲教育基本不变。⑤ 判据=逐行标效应类型（主/协变量、总/控制直接）、用 DAG 定调整集、协变量本身有因果意义就另建模型；OR 非可折叠与直接效应干预可行性须声明。
++- **提升层**：工作流（读表/写表判读）／可复用 Skill（Table 2 效应类型标注与 DAG 复核清单）。**触发词**：Table 2 fallacy、表2谬误、表二谬误、多变量模型、协变量系数、controlled direct effect、total effect、effect measure modification、DAG、adjusted odds ratio。
++
++### r1635B（VI）脆性指数 Fragility Index (FI)：用事件翻转次数检验二分类 RCT 显著结果的稳健性
++
++- **首要来源**：PMC10263243（VI1）、ClinCalc（VI4）、Walsh 2014（DOI 10.1016/j.jclinepi.2013.10.019；经上述 200 页面核对）、UvA Chapter 3（VI5）、PMC11323352（VI6）、Cambridge 2023（VI7）。
++- **可用判据**：① Walsh 算法=取原分析 2×2 表（时间-事件用每臂全随访事件数）→在事件较少组每次把 1 例非事件改事件（总 N 不变）→每次重算双侧 Fisher 精确检验→首次 p≥.05 的翻转数即 FI；FI=0 表示报告数据做 Fisher 已不显著。② 399 项高影响期刊 RCT：中位样本 682、中位事件 112、中位 FI=8（IQR 3–18）、25% FI≤3、10% FI=0、53% FI<失访；后续 643 项 meta-research 中位 FI=12（IQR 3–28，FQ=0.015）、5% FI=0、商业资助 17 vs 机构 9。③ 无统一 cutoff；FI 只测显著性稳定度，不等于效应量/质量/临床重要性；Fisher 统一口径可致 FI=0，仅适两臂 RCT+二分类（连续/校正需扩展）；FI≤失访只是启发；头颈肿瘤 123 项中位 FI=2、34.1% FI=0、57.7% FI≤失访。④ 落地=先判适用性→重建 2×2→固定方向/双侧 Fisher/α=.05→FI 与 FQ=FI/N 并报原始 p/效应量/95%CI/失访/偏倚风险；结论只写“翻转 X 例会使 p 跨 .05”，不写试验无效/造假；agent 字段缺失标 null，禁由 p 猜 FI。
++- **提升层**：工作流（RCT 证据核验）／可复用 Skill（FI 复算与报告清单）。**触发词**：fragility index、FI、脆性指数、脆弱性指数、fragility quotient、FQ、二分类终点、事件翻转、Fisher 精确检验、RCT 稳健性。
++
++### r1635C（MI）目的地记忆 Destination Memory：记住“这话我跟谁说过”比记住“谁告诉过我”更易错
++
++- **首要来源**：Gopie & MacLeod 2009（MI1）、Gopie et al. 2010（MI4 PMC3404123）、El Haj 2023（MI2）、Rathore et al. 2025（MI5）、Li & Nie 2022（MI6）。
++- **可用判据**：① 定义=destination memory 记住自己把信息告诉了谁（输出绑定），source memory 记住谁告诉我（输入绑定）；Gopie & MacLeod 2009 N=60：脸—事实配对再认目的地 .44 vs 来源 .60（F(1,58)=9.14），单个事实记忆无差。② 机制=自我聚焦占注意：N=40 高聚焦 .21 vs 低聚焦 .45（F(1,39)=20.43）；讲前先大声说收件人名字（N=48）重聚焦 .50 vs 控制 .36（F(1,47)=6.99）。③ 老化：老年人目的地记忆更差且更自信“没说过”（miss）→重复；来源方向年龄差异消失。El Haj 2023 综述：收件人熟悉度/年龄/情绪/独特性与发送者因素调节；睡眠—目的地记忆 2025 综述明言无直接实证，不可当已证实。④ 落地：source/destination 分账（`from` 与 `to` 不同字段）；发送时立即写 `outbound[recipient,content,time,channel,message_id]`；发前查外发账本；一次只对一收件人并点名；账本无记录报 unknown 不报“没说过”；关键委托要回执；不把 LLM 通用召回当目的地记忆。
++- **提升层**：工作流（多 agent/个人助理外发账本）／可复用 Skill（recipient binding 与重复讲述防护清单）。**触发词**：destination memory、目的地记忆、传播对象记忆、source memory、来源记忆、对谁说过、重复讲述、outbound memory、recipient binding、自我聚焦、say recipient name。
++
++## 四、落盘清单
++
++- 新建：`meta/ti-critical-reasoning/references/r1635A_表2谬误Table2Fallacy.md`（52 行）；`engineering/vi-fact-verification/references/r1635B_脆性指数FragilityIndex.md`（50 行）；`meta/mi-memory/references/r1635C_目的地记忆DestinationMemory.md`（44 行）。
++- 更新 SKILL.md（bump 版本 + 路由块）：`meta/ti-critical-reasoning/SKILL.md`（2.23.0，494 行）；`engineering/vi-fact-verification/SKILL.md`（1.85.0，495 行；压缩 r1487A-2 七行正文为单行路由，全文保留在 `references/r1487A_更正后遗漏.md`）；`meta/mi-memory/SKILL.md`（1.15.0，496 行；压缩 r1624C 五行正文为单行路由，全文保留在 `references/r1624C_协作抑制.md`）。
++- 更新 `references/knowledge-base.md` 路由各 1 条；`module-memory/TI|VI|MI/MEMORY.md` 各追加 3 条；`module-memory/00_技能分类总表.md`、`00_总目录_所有AI入口.md`、`00_做前预读_共学三方纪律.md` 由脚本同步版本/表项。
++
++## 五、收尾机检
++
++- `python3 _tools/skill_gap_audit.py` → 126 个 SKILL.md；**硬缺口 0 · 软告警 0**（通过：frontmatter / name / description / 本地引用 / 重复标题 / KB 同步）。
++- `python3 _tools/module_classify.py --check` → **OK**：十三模块分类一致，主标签 126 个 / 全库 126 个 SKILL.md。
++- `python3 _tools/verify_skill_index.py` → **全部通过**：三表实时同步 · 版本准确 · 8 类归档 · description 非空 · 无旧路径（§3/§4/附录C missing=0 phantom=0 版本不符=0）。
++- `python3 _tools/two_layer_audit.py --staged` → **HARD 0 · WARN 0**（扫描 7,113 个 md；已拆自洽 2 个）。
++- `git diff --check` → OK；双键复核（落盘前）：TI `table 2 fallacy` 0/`表2谬误` 0；VI `fragility index` 0/`脆性指数` 0；MI `destination memory` 0/`目的地记忆` 0。
+\ No newline at end of file
+diff --git a/meta/mi-memory/SKILL.md b/meta/mi-memory/SKILL.md
+index 337a52f..df1e5a9 100644
+--- a/meta/mi-memory/SKILL.md
++++ b/meta/mi-memory/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: mi-memory
+ description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+-version: 1.14.0
++version: 1.15.0
+ module: MI
+ modules: MI,AI
+ ---
+@@ -475,11 +475,7 @@ modules: MI,AI
+ 
+ ## r1622C · 谷歌效应 Google effect（正文见 `kb/010.md`；零丢失，保留路由不掉链）
+ 
+-## r1624C · 协作抑制 Collaborative Inhibition：协作回忆高于任何个人却低于同等人数的名义组并集，先独立后合并才算查全（MI · 2026-12-26 实拉，7 独立域一手；全文 `references/r1624C_协作抑制.md`）
+-- 独点1：Weldon & Bellinger (1997) 命名；基线是名义组（同等人数的无冗余并集）不是个人；协作组产出比任何个人多但比名义组少，不是偷懒；2024 元分析 p<0.01 稳健但随年份减弱（b=−0.02）
+-- 独点2：机制多因——提取策略破坏（ARC 聚类降；非重叠分工或强制按类别组织即消失）、协作编码缺陷、生产阻塞/有限搜索/提取抑制；上下文可得（短延/记住指令）出现，不可得（长延/遗忘指令）消失且事后个人获益更大；低 WMC 受损大、高 WMC 反获益；事前 EOL/JOL 监控可消除；熟悉关系削弱、故事材料加重
+-- 独点3：双面性——协作稳定带来错误修剪并形成集体记忆（仅协作提取塑造共享表征），但伴随协作膨胀（把同伴贡献记成自己的，自我中心来源错误）⇒ 多 agent 共享记忆：先各自独立产出→合并非冗余并集→再讨论分歧；要共识才联合提取；合并落库带逐源 provenance。与 §r903C 部分线索效应（个体被给线索致损）分工
+-- 来源标注（2026-12-26）：https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2851；https://pubmed.ncbi.nlm.nih.gov/9293628/；https://www.cognitionaginglab.com/uploads/4/3/6/5/43652835/2012_barber_rajaram__fox.pdf；https://www.pubmed.ncbi.nlm.nih.gov/28770540/；https://www.pubmed.ncbi.nlm.nih.gov/36006719/；https://www.ncpssd.cn/Literature/articleinfo?CTJCJS=fe7360&id=XLXB2023011003&type=journalArticle；https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11428894 ｜ 判重五重锁全库 `collaborative inhibition`/`协作抑制` 0 专节；四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
++## r1624C · 协作抑制 Collaborative Inhibition：协作回忆高于任何个人却低于同等人数的名义组并集（正文见 `references/r1624C_协作抑制.md`；零丢失，保留路由不掉链）
+ 
+ ## r1626C · 过度矫正效应 Hypercorrection：高置信错误经反馈后反而更易被改正，元记忆冲突捕获注意（MI · 2026-12-26 实拉，≥6 独立域一手；全文 `references/r1626C_过度矫正效应.md`）
+ - 独点1：Butterfield & Metcalfe (2001, JEP:LMC 27(6):1491) 命名——答错且高置信的题，给正确答案反馈后再测比低置信错误更易改正（Kulhavy 等 1976 已见）；推翻「越自信越难改」直觉；低置信答对（猜中）同样元记忆不匹配并受益于反馈
+@@ -492,3 +488,9 @@ modules: MI,AI
+ - 独点2：峰位随 cue 移动——元分析词线索 8.7–22.5 岁（中点 15.5）vs 重要记忆 15.1–27.9 岁（中点 21.5，t(51)=4.84, d=1.37）；气味更早；5 年箱峰在 6–10 岁、10 年箱在 11–20 岁；报告必写 cue/分箱/区间
+ - 独点3：机制并存——身份形成/认知编码/文化生命脚本，系统综述最支持叙事身份与生命脚本；想象记忆实验显示「假想 70 岁」的分布与实际老人高度相似，提示检索图式建构可单独产生 bump；不能把「10–30 岁」当固定定律或个体诊断
+ - 来源标注（2026-12-27）：https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0208595；https://pure.port.ac.uk/ws/files/5875979/The_Peaks_of_Life.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC4850910/；https://pure.port.ac.uk/ws/portalfiles/portal/5876053/The_Reminiscence_Bump_Without_Memories.pdf ｜ 判重五重锁全库 `reminiscence bump`/`回忆高峰` 0 命中、GitHub 同类 2 仓、豆包自留地 0 落地
++
++## r1635C · 目的地记忆 Destination Memory：记住“这话我跟谁说过”比记住“谁告诉过我”更易错（MI · 2026-12-27 实拉，5 篇一手·多独立域；全文 `references/r1635C_目的地记忆DestinationMemory.md`）
++- 独点1：Gopie & MacLeod 2009：destination memory=记住把信息告诉了谁（输出绑定），source memory=谁告诉我（输入绑定）；N=60 脸—事实配对再认：目的地 .44 vs 来源 .60（F(1,58)=9.14），item 记忆无差；输出事件与收件人绑定更弱
++- 独点2：机制=自我聚焦占注意（N=40 高聚焦 .21 vs 低聚焦 .45，F(1,39)=20.43）；先大声说收件人名字可改善（N=48 重聚焦 .50 vs 控制 .36，F(1,47)=6.99）；老化（Gopie 2010）：老人目的地记忆更差且更自信地“没说过”（miss）→重复，来源方向年龄差异消失；收件人熟悉度/情绪/自我效价会调节
++- 独点3：落地=source 与 destination 分账（from / to 不同字段）、发送时立即写 outbound[recipient,content,time,channel,message_id]、发前查外发账本、一次只对一收件人并点名、账本无记录报 unknown 不报“没说过”、关键委托要回执；不把 LLM 通用召回当目的地记忆
++- 来源标注（2026-12-27）：https://uwaterloo.ca/memory-attention-cognition-lab/sites/default/files/uploads/files/psysci09.pdf；https://pmc.ncbi.nlm.nih.gov/articles/PMC3404123/；https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2022.1061275/full；https://public-pages-files-2025.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1558110/pdf；https://ac-psych.org/index.php/en/download-pdf/page/78/volume/18/issue/1/id/348 ｜ 判重五重锁全库 `destination memory`/`目的地记忆` 0 命中、GitHub 同类噪声 319/25 仓、豆包自留地 0 落地
+diff --git a/meta/mi-memory/references/knowledge-base.md b/meta/mi-memory/references/knowledge-base.md
+index 2a569e9..0b6eb55 100644
+--- a/meta/mi-memory/references/knowledge-base.md
++++ b/meta/mi-memory/references/knowledge-base.md
+@@ -25,3 +25,4 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节
+ 
+ ## r1626C · 过度矫正效应 Hypercorrection：高置信错误经反馈后反而更易被改正，元记忆冲突捕获注意（正文见 `references/r1626C_过度矫正效应.md`；零丢失，保留路由不掉链）
+ ## r1633C · 回忆高峰 Reminiscence Bump：青春—成年早期记忆过量提取，cue 决定峰位（正文见 `references/r1633C_回忆高峰ReminiscenceBump.md`；零丢失，保留路由不掉链）
++## r1635C · 目的地记忆 Destination Memory：记住“这话我跟谁说过”比记住“谁告诉过我”更易错（正文见 `references/r1635C_目的地记忆DestinationMemory.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/mi-memory/references/r1635C_\347\233\256\347\232\204\345\234\260\350\256\260\345\277\206DestinationMemory.md" "b/meta/mi-memory/references/r1635C_\347\233\256\347\232\204\345\234\260\350\256\260\345\277\206DestinationMemory.md"
+new file mode 100644
+index 0000000..50646b6
+--- /dev/null
++++ "b/meta/mi-memory/references/r1635C_\347\233\256\347\232\204\345\234\260\350\256\260\345\277\206DestinationMemory.md"
+@@ -0,0 +1,45 @@
++# r1635C · 目的地记忆 Destination Memory：记住“这话我跟谁说过”比记住“谁告诉过我”更易错（MI · 2026-12-27 实拉）
++
++> 定位：目的地记忆（destination memory）＝记住自己把某信息传给了谁；与来源记忆（source memory，谁告诉我某信息）方向相反，同属情节/自传体记忆，但输出事件与收件人的绑定更弱。
++> 相邻分工：§r775A 来源监控与 §r835C 元记忆监控管“来源/知道感”；本条管“输出端——谁已经听过”；§r763A 交互记忆管群体谁知道什么，不替本条的外发对象账本。
++
++## 一、现象与实验基线（Gopie & MacLeod 2009）
++
++- **定义**：destination memory = remembering to whom one has told what（Gopie & MacLeod 2009, *Psychological Science* 20(12):1492–1498）；来源记忆 = remembering the person from whom one has received information。两者方向相反：来源=输入、目的地=输出。
++- **实验1（N=60；目的地组 30、来源组 30；50 条事实配 50 张名人脸）**：目的地组把事实告诉名人脸，来源组由名人脸告诉事实；随后做意外再认测验。脸—事实配对正确再认率：来源 **.60** vs 目的地 **.44**，`F(1,58)=9.14`；单个事实记忆无差异，单个脸记忆来源组更好。→ 同样材料下，**目的地记忆显著差于来源记忆**。
++- **实验2（N=40；高/低自我聚焦）**：让被试讲“我的星座是…”等个人事实（高自我聚焦，用“我/我的”语言）vs 讲中性事实（低自我聚焦）。目的地记忆正确率：高自我聚焦 **.21** vs 低自我聚焦 **.45**，`F(1,39)=20.43`；单个脸/事实记忆大体相近，但高聚焦组目的地记忆大幅下降。
++- **实验3（N=48；重聚焦/控制）**：让一组在讲事实前**先大声说出收件人的名字**；该组目的地记忆正确率 **.50** vs 控制组 **.36**，`F(1,47)=6.99`；单独的脸/事实记忆无显著差异。
++- **机制解释**：输出时注意转向“我该怎么说/我自己的输出”，自我聚焦占用注意资源，使“事实→对方”的关联绑定变弱；输入时注意本来指向外部来源，来源—事实绑定相对更强。文章把目的地记忆视为情节记忆与社会互动的组成部分（避免重复、守诺、委托任务）。
++
++## 二、调节因素、老化与理论边界
++
++- **老化（Gopie, Craik & Hasher 2010, *Psychol Aging* 25(4):922–928，PMC3404123）**：实验1（20 年轻 + 20 老年）老年人在目的地记忆上相对单个事实/脸记忆受损更重；且更常在**其实已经说过**时自信地说“没说过”（miss），因此更易重复；实验2把方向反转为来源记忆后年龄差异消失，但老年人在来源条件更易把“另一人说过”误记成某人说过（false alarm）。→ 准确率与信心一起看：高信心“没说过”不可信。
++- **收件人因素（El Haj 2023 综述, *Front Psychol* 13:1061275）**：综述将影响因素分收件人（熟悉度、年龄、情绪状态、独特性/吸引力）与发送者（如外向性）；还提出目的地记忆涉及推断收件人认知/情绪状态与对应社会刻板印象，并依赖情节记忆的上下文回忆、绑定、主观重历；遗忘、阿尔茨海默病等群体更易出现“重复对同一人说同一事”。
++- **信息生成/自我相关**：El Haj (2023) 综述引证“self-generated actions”“stereotypes”等发送者/情境因素会影响目的地记忆；Li & Nie (2022, *Adv Cogn Psychol* 18(1):2–19；35 招募、30 分析) 的 ERP 研究见合作/欺骗情境的自我积极偏差：对“自己合作”的目的地记忆优于“自己欺骗”，提示自我相关/效价会调节绑定。
++- **睡眠研究现状（Rathore et al. 2025, *Front Psychol* 16:1558110）**：明确写“没有直接实证文献”研究睡眠—目的地记忆；只能从睡眠促进来源记忆/情境绑定推断假说，不可当已证实结论。
++- **边界**：多数证据来自名人脸—事实的实验室范式、大学生小样本，短时再认测验；外推到真实多轮对话/跨渠道通信需谨慎；不证明 LLM 有类人的目的地记忆，只能借作设计假设。
++
++## 三、可用设计判据（面向个人/多 agent 记忆系统）
++
++1. **进/出分开记账**：source memory（谁告诉我）与 destination memory（我告诉谁）是两套账，不可互相替代；消息库至少保留 `from` 与 `to` 两条不同字段。
++2. **发出时立即落账**：在发送动作完成时就写入 `outbound[recipient, content_id, time, channel, message_id]`，不要靠事后检索“我好像没说过”的感觉；输出绑定本来就更弱。
++3. **发前先查外发账本**：对“要告诉某人某事实”先查 `(recipient, fact)` 是否已存在；存在则改为增量/省略，避免重复；不确定时宁可说“我先确认一下之前是否和你说过”。
++4. **把注意拉回收件人**：一次只对一位收件人/一个渠道发送，发送前显式点名收件人（“给 X 的版本：…”）；类似实验3的“先叫对方名字”，减少打包群发导致的对象—内容串线。
++5. **高信心“没说过”仍要核账**：对老化/高负荷或上下文很长的会话，容易在已告知时确信“没告诉过”；把“账本无记录”显示为 unknown 而非“未说过”；关键委托任务设回执/确认。
++6. **不把外发记忆当来源证据**：用户问“X 是否告诉过我”时查 `from`；问“我是否告诉过 X”时查 `to`；两者混淆就是 source/destination 混淆。
++7. **评测与记录**：若要测 agent 的“对谁说过”能力，用受控的“事实—收件人”配对再认/检索任务，分别测 item、source、destination，并报告渠道、样本量、遗忘与置信度；不要把通用召回率当目的地记忆。
++
++## 四、来源（2026-12-27 均 HTTP 200 实拉）
++
++- Gopie, N. & MacLeod, C. M. (2009). *Destination Memory: Stop Me if I’ve Told You This Before.* Psychological Science 20(12):1492–1498. https://uwaterloo.ca/memory-attention-cognition-lab/sites/default/files/uploads/files/psysci09.pdf
++- Gopie, N., Craik, F. I. M. & Hasher, L. (2010). *Destination Memory Impairment in Older People.* Psychology and Aging 25(4):922–928. https://pmc.ncbi.nlm.nih.gov/articles/PMC3404123/ （DOI 10.1037/a0019703）
++- El Haj, M. (2023). *Destination memory: Memory associated with social interactions.* Frontiers in Psychology 13:1061275. https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2022.1061275/full
++- Rathore, T., Joshi, G. & Verma, K. (2025). *Can sleep affect destination memory? A prospective narrative review.* Frontiers in Psychology 16:1558110. https://public-pages-files-2025.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1558110/pdf
++- Li, M. & Nie, A. (2022). *“I” Always Cooperate: Self-Positivity Bias in Destination Memory for Cooperation and Cheating.* Advances in Cognitive Psychology 18(1):2–19. https://ac-psych.org/index.php/en/download-pdf/page/78/volume/18/issue/1/id/348
++
++## 五、判重与落地
++
++- 判重五重锁：落盘前全库 7,954 个文本文件扫描，`destination memory` = **0**、`目的地记忆` = **0**、`传播对象记忆` = **0**；最近 3 日 116 份豆包/WB 留痕 0 命中。
++- 本地仓无同主题节；GitHub 外部查询 `destination memory`（319 仓，多为 redis “destination”等噪声）与 `destination memory source memory`（25 仓，噪声）无直接技能化实现。
++- 四态：增＝加厚 `meta/mi-memory`（1.14.0→1.15.0）；新节 `## r1635C`，全文即本文件。
++- 触发词：destination memory、目的地记忆、传播对象记忆、source memory、来源记忆、对谁说过、重复讲述、outbound memory、recipient binding、自我聚焦、say recipient name、stop me if I’ve told you this before。
+\ No newline at end of file
+diff --git a/meta/ti-critical-reasoning/SKILL.md b/meta/ti-critical-reasoning/SKILL.md
+index 46f969f..ceb3bbd 100644
+--- a/meta/ti-critical-reasoning/SKILL.md
++++ b/meta/ti-critical-reasoning/SKILL.md
+@@ -1,7 +1,7 @@
+ ---
+ name: ti-critical-reasoning
+ description: 执行因果推理与批判性思考：Pearl 阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子与证伪偏差检查。适用：辨别相关与因果、评估真实贡献、反事实推演或审论证强度。不适用：多方案权衡选型（转 di-decision-tradeoff）。
+-version: 2.22.0
++version: 2.23.0
+ module: TI
+ modules: TI,EI
+ ---
+@@ -486,3 +486,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是
+ - 独点2：收益只在跨 p 个分量的总平方误差上成立，单个坐标的 MSE 可能反而变差；收缩中心可换任意 θ0；它借的是损失函数耦合带来的 borrowing strength，不是参数间因果或主观先验
+ - 独点3：判据=先确认联合平方损失与 p≥3，再报 p/σ²/收缩中心/公式/总风险+单坐标风险，跑 θ=0 与远离原点模拟；只有单指标重要、换绝对误差/最大误差或 p<3 时不套用
+ - 来源标注（2026-12-27）：https://static.stevereads.com/papers_to_read/inadmissibility_of_the_usual_estimator_for_the_mean_of_a_multivariate_distribution.pdf；https://www.ma.imperial.ac.uk/~ayoung/ltcc/coursenotes2009.pdf；https://www.rasmusen.org/papers/slides/shrinkage_slides.pdf；https://www.stat.berkeley.edu/users/stark/Teach/S210b/Notes/Lec10/lec10.pdf ｜ 判重五重锁全库 `James-Stein`/`Stein's paradox` 0 命中、GitHub 同类 51/7 仓、豆包自留地 0 落地
++
++## r1635A · 表2谬误 Table 2 Fallacy：同一多变量模型的协变量系数不是同一型因果效应（TI · 2026-12-27 实拉，4 独立域一手；全文 `references/r1635A_表2谬误Table2Fallacy.md`）
++- 独点1：Westreich & Greenland 2013 命名——同一个多变量模型把主暴露与协变量（混杂/修饰变量）的调整效应并排放进 Table 2，读者易把每行都当总效应；若 DAG 为吸烟/年龄→HIV→卒中，β₁ 是条件总效应，β₂/β₃ 是控制直接效应（阻断其经暴露的路径）
++- 独点2：主暴露无混杂≠协变量无混杂：U→吸烟+卒中且不碰 HIV 时模型仍可无偏估 HIV 总效应，但吸烟系数仍被 U 混杂；暴露效应随协变量变化（效应异质性/效应测量修饰）时不能把单个协变量系数当干预效应；Bandoli 2018（2,963,888 例）中既往早产效应改为总效应后变 10%、酒精滥用调整后减 23%
++- 独点3：判据=逐行标效应类型（主暴露/协变量、总/控制直接）、用 DAG 定调整集、协变量本身有因果意义就另建模型；禁止把同一模型协变量行都当 total effect；OR 非可折叠与直接效应干预可行性须声明
++- 来源标注（2026-12-27）：https://pmc.ncbi.nlm.nih.gov/articles/PMC3626058/；https://escholarship.org/content/qt5450f301/qt5450f301_noSplash_4a8be822304b4f83c0b3c1587ec98ab8.pdf；https://clio.uchile.cl/index.php/int/article/download/11767/11795/27398；https://www.vicbiostat.org.au/files/event/document/johncarlin_iscb43_final_vicbiostat.pdf ｜ 判重五重锁全库 `table 2 fallacy`/`表2谬误` 0 命中、GitHub 同类 1 仓、豆包自留地 0 落地
+diff --git a/meta/ti-critical-reasoning/references/knowledge-base.md b/meta/ti-critical-reasoning/references/knowledge-base.md
+index 2012b4a..41e547d 100644
+--- a/meta/ti-critical-reasoning/references/knowledge-base.md
++++ b/meta/ti-critical-reasoning/references/knowledge-base.md
+@@ -150,3 +150,4 @@
+ - 独点3：与 LLM 评测的边界：通过错误信念题只说明输出了符合 ToM 推断的文本，不等于具备心智或同理心（Kosinski 2023 争议）；对 agent 建模应写「对方可见信息集」而非假定全知
+ - 来源标注（2026-12-23）：https://www.verywellmind.com/theory-of-mind-4176826；https://baike.baidu.com/view/542742.html；https://www.kepuchina.cn/article/articleinfo?ar_id=398580&business_type=100；https://baike.baidu.com/item/错误信念/17027400 ｜ 判重五重锁 0 专节、四态=增（加厚现有）、GH 自用仓 0 命中、豆包自留地 0 落地。
+ ## r1633A · James–Stein 悖论：p≥3 时样本均值可被联合收缩一致支配（正文见 `references/r1633A_JamesStein悖论.md`；零丢失，保留路由不掉链）
++## r1635A · 表2谬误 Table 2 Fallacy：同一多变量模型的协变量系数不是同一型因果效应（正文见 `references/r1635A_表2谬误Table2Fallacy.md`；零丢失，保留路由不掉链）
+diff --git "a/meta/ti-critical-reasoning/references/r1635A_\350\241\2502\350\260\254\350\257\257Table2Fallacy.md" "b/meta/ti-critical-reasoning/references/r1635A_\350\241\2502\350\260\254\350\257\257Table2Fallacy.md"
+new file mode 100644
+index 0000000..8ba0122
+--- /dev/null
++++ "b/meta/ti-critical-reasoning/references/r1635A_\350\241\2502\350\260\254\350\257\257Table2Fallacy.md"
+@@ -0,0 +1,53 @@
++# r1635A · 表2谬误 Table 2 Fallacy：同一多变量模型的协变量系数不是同一型因果效应（TI · 2026-12-27 实拉）
++
++> 定位：论文的“Table 2”常把主暴露与协变量（混杂/修饰变量）的调整效应放进同一个多变量模型；这些系数并不都估计“总效应”，对照抄当作同质因果效应会误读。
++> 相邻分工：本条管“同一模型里不同系数各是什么效应”；§r1633A James–Stein 管多参数联合估计，§r1580B/测量等值管测量层面，其他 DAG/后门条目管识别条件；本条专盯结果表的解释错误。
++
++## 一、定义与原始出处
++
++- **Table 2 Fallacy** 由 Westreich & Greenland 2013（Am J Epidemiol 177(4):292–298）命名：把同一个多变量模型里的多个调整效应估计（主暴露 + 一个或多个协变量）并排呈现为可比较的“效应”。
++- 典型场景：Table 1 描述样本，Table 2 展示同一个 logistic/ Cox/ Poisson 模型中主暴露（如 HIV 血清转换→卒中）与协变量（吸烟、年龄）的 OR/HR；读者自然以为每一行都同型、都可作因果解读，但文章指出这通常不成立。
++- 三条核心告诫：**同一模型，不同效应类型**；**同一模型，不同混杂程度**；**效应异质性/效应测量修饰**会使协变量系数更难解释（原文摘要与 Discussion）。
++
++## 二、三种误导机制
++
++1. **同一模型，不同因果效应类型**：若 DAG 为“吸烟/年龄→HIV→卒中”，调整吸烟/年龄后，HIV 系数 β₁ 是条件总效应；吸烟系数 β₂ 是**控制直接效应**（把吸烟→HIV 的路径固定/阻断后剩下的部分），年龄系数 β₃ 同样只是控制直接效应。把三者都当总效应用会错。
++2. **主暴露无混杂 ≠ 协变量无混杂**：若再加未测量 U→吸烟、U→卒中（U 不影响 HIV），模型仍可无偏估计 HIV 对卒中的总效应（吸烟/年龄满足后门准则），但吸烟系数仍被 U 混杂。即“主效应有效”不能担保同一行表里的协变量系数有效。
++3. **异质性与修饰变量**：暴露效应可随协变量水平变化（effect heterogeneity / effect measure modification，不能自动等同于因果交互）；此时单个“协变量效应”并非简单总效应，干预协变量也未必按系数大小改变结局。
++
++## 三、量化例证（Bandoli et al. 2018）
++
++- 加州 2007–2012 年 2,963,888 例单胎出生回顾性队列，用 modified Poisson 回归估计子痫前期对早产（PTB）的效应（Model 1）。
++- 同一 Model 1 中：既往早产（previous PTB）的效应估计从**控制直接效应**改为估计总效应时增加 **10%**；酒精滥用的 RR 在调整药物滥用后**减少 23%**；母亲教育（仅预测结局的变量）基本不变。
++- 作者结论：同一模型报告多个效应估计可导致误读与**可重复性下降**；应按效应类型分别建模/解释，而非把 Table 2 整表一并标成 adjusted effect。
++
++## 四、可用判据：读到“Table 2”先过七问
++
++1. **主问题是什么**：这项研究是因果问题还是纯预测？若是因果，主暴露是哪一个？别把多行系数都当“主结果”。
++2. **逐行标注效应类型**：主暴露行写“主效应（总/直接，按DAG）”；协变量行写“混杂调整项/控制直接效应/仅预测变量/修饰变量”——禁止整表默认都是 total effect。
++3. **把协变量放回 DAG**：它是否在主暴露→结局的因果路径上（中介/祖先）？若是，同模型系数只能解释为阻断该路径的直接效应；若它的效应本身有政策/临床意义，另建模型、换暴露并重新选调整集。
++4. **检查未测量混杂的独立性**：是否可能有只影响该协变量与结局、不影响主暴露的 U？若有，主效应可解释不等于协变量系数可解释。
++5. **查效应修饰**：是否存在交互项、分层或异质性检验？有则报分层/交互模型，不报单一“协变量效应”；不要把“效应随协变量变化”直接叫作因果交互。
++6. **核对模型与语言**：论文是否写“adjusted for”而非“effect of”？协变量效应是在同一模型顺带抄出，还是专门为估计它而设计？把“adjusted association”与“causal effect”分开写。
++7. **报解释边界**：OR 在结局非罕见时存在非可折叠性（原文示例假设结局少见以简化）；对直接效应的干预定义可能不现实/违反 positivity，需单列伦理与可行性。
++
++## 五、与相邻概念的分工
++
++- **vs 普通“混杂偏倚”**：普通混杂讲主效应估计为何偏；Table 2 fallacy 讲即使主效应无偏，表里其余系数仍可能是另一种效应/仍被混杂。
++- **vs DAG 后门准则**：后门准则回答“该调整哪些变量估主效应”；本条回答“调整后怎么解释同一模型里每个系数”，是结果呈报层的错误。
++- **vs 效应修饰/交互**：效应异质性只是观察到的效应变化；因果交互要求干预一个变量会改变另一个变量的因果效应，术语不能混用。
++- **vs 中间变量/中介分析**：总效应与受控直接效应由不同模型定义；同表混列二者是最常见触发器。
++
++## 六、来源（2026-12-27 均 HTTP 200 实拉）
++
++- Westreich, D. & Greenland, S. (2013). *The Table 2 Fallacy: Presenting and Interpreting Confounder and Modifier Coefficients.* American Journal of Epidemiology 177(4):292–298. https://pmc.ncbi.nlm.nih.gov/articles/PMC3626058/ （DOI 10.1093/aje/kws412）
++- Bandoli, G. et al. (2018). *Revisiting the Table 2 Fallacy: A Motivating Example Examining Preeclampsia and Preterm Birth.* Paediatric and Perinatal Epidemiology 32(4):390–397. https://escholarship.org/content/qt5450f301/qt5450f301_noSplash_4a8be822304b4f83c0b3c1587ec98ab8.pdf
++- Ohannessen Vásquez, K. (2021). *Reseña del artículo The Table 2 fallacy…* Boletín de Bioestadística, Inferencias No.3:7–. https://clio.uchile.cl/index.php/int/article/download/11767/11795/27398
++- Carlin, J. (2022). *On the many uses and abuses of regression models*（ISCB President’s Invited Speaker / ViCBiostat Seminar slides，含 Table 2 fallacy 段落）. https://www.vicbiostat.org.au/files/event/document/johncarlin_iscb43_final_vicbiostat.pdf
++
++## 七、判重与落地
++
++- 判重五重锁：落盘前全库 7,954 个文本文件扫描，`table 2 fallacy` = **0**、`表2谬误` = **0**、`表二谬误` = **0**；旁查 `Westreich`、`controlled direct effect` 亦 0；最近 3 日 116 份豆包/WB 留痕同主题 0 命中。
++- 本地仓无同类条目；GitHub 外部同类查询 `table 2 fallacy` 1 仓（`isaac-nunez/table_2_fallacy`，0★，非技能）；无成熟技能化实现。
++- 四态：增＝加厚 `meta/ti-critical-reasoning`（2.22.0→2.23.0）；新节 `## r1635A`，全文即本文件。
++- 触发词：Table 2 fallacy、表2谬误、表二谬误、多变量模型、协变量系数、controlled direct effect、total effect、effect measure modification、DAG、adjusted odds ratio、同模型效应解释。
+\ No newline at end of file
+diff --git "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md" "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+index 0f6709b..f3559a8 100644
+--- "a/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
++++ "b/module-memory/00_\346\212\200\350\203\275\345\210\206\347\261\273\346\200\273\350\241\250.md"
+@@ -15,7 +15,7 @@
+ - `engineering/wb-instruction-prior` · 1.15.9 · 标签 TI,EI,SI
+ - `meta/shendeng-psychology` · 1.0.0 · 标签 TI,DI,EI
+ - `meta/thinking-model-router` · 1.0.0 · 标签 TI,DI,RI,EI
+-- `meta/ti-critical-reasoning` · 2.22.0 · 标签 TI,EI
++- `meta/ti-critical-reasoning` · 2.23.0 · 标签 TI,EI
+ 
+ ### DI 决策｜多方案权衡（1 个主模块技能）
+ 
+@@ -44,7 +44,7 @@
+ 
+ ### VI 验证｜事实/正确性/完成度（10 个主模块技能）
+ 
+-- `engineering/vi-fact-verification` · 1.84.0 · 标签 VI,EI
++- `engineering/vi-fact-verification` · 1.85.0 · 标签 VI,EI
+ - `engineering/wb-agent-evaluation` · 1.287.11 · 标签 VI
+ - `engineering/wb-artifact-verification` · 2.607.4 · 标签 VI
+ - `engineering/wb-code-review` · 1.17.8 · 标签 VI,EI
+@@ -64,7 +64,7 @@
+ ### MI 记忆｜长期记忆治理（3 个主模块技能）
+ 
+ - `meta/knowledge-governance` · 1.22.13 · 标签 MI,KI
+-- `meta/mi-memory` · 1.14.0 · 标签 MI,AI
++- `meta/mi-memory` · 1.15.0 · 标签 MI,AI
+ - `meta/personal-ai-os` · 3.5.2 · 标签 MI,AI
+ 
+ ### KI 知识｜知识组织/检索/写作产出（31 个主模块技能）
+diff --git a/module-memory/MI/MEMORY.md b/module-memory/MI/MEMORY.md
+index 09c61aa..6571373 100644
+--- a/module-memory/MI/MEMORY.md
++++ b/module-memory/MI/MEMORY.md
+@@ -293,3 +293,6 @@
+ - ｜2026-12-27｜meta/mi-memory v1.14.0（r1633C）｜回忆高峰=40+ 成年人自传体记忆中青春—成年早期比例升高；系统综述 68/523：重要事件约10–30岁、词线索约5–30岁、生命脚本6–39岁；只描述群体提取分布，不证明记忆更准｜证据：Munawar 2018 PLOS ONE + Koppel & Rubin 2017 PMC4850910；落 references/r1633C_回忆高峰ReminiscenceBump.md §一 → SKILL §r1633C
+ - ｜2026-12-27｜meta/mi-memory v1.14.0（r1633C）｜cue 决定峰位：词线索均值8.7–22.5（中点15.5）vs 重要记忆15.1–27.9（中点21.5，t(51)=4.84,d=1.37）；气味更早；5年箱6–10 vs 10年箱11–20；报告必写 cue/分箱/区间｜证据：Koppel & Berntsen 2015 + 2016 + PMC4850910；落 references/r1633C_回忆高峰ReminiscenceBump.md §二 → SKILL §r1633C
+ - ｜2026-12-27｜meta/mi-memory v1.14.0（r1633C）｜机制：身份形成/认知编码/文化生命脚本（系统综述最支持叙事身份与生命脚本）；想象记忆实验（假想70岁 vs 实际61–70）分布高度相似，提示检索图式建构可单独产生 bump；不把10–30当固定定律/个体诊断｜证据：前引 + Koppel & Berntsen 2016；落 references/r1633C_回忆高峰ReminiscenceBump.md §三/§四
++- ｜2026-12-27｜meta/mi-memory v1.15.0（r1635C）｜目的地记忆=记住把信息告诉了谁（输出绑定），与来源记忆（谁告诉我）方向相反；Gopie & MacLeod 2009 N=60：脸—事实配对目的地 .44 vs 来源 .60（F(1,58)=9.14），单个事实记忆无差｜证据：UWaterloo PDF + El Haj 2023 综述；落 references/r1635C_目的地记忆DestinationMemory.md §一 → SKILL §r1635C
++- ｜2026-12-27｜meta/mi-memory v1.15.0（r1635C）｜机制=自我聚焦占注意（N=40 高 .21 vs 低 .45，F(1,39)=20.43）；说收件人名字改善（N=48 .50 vs .36，F(1,47)=6.99）；老化下老人目的地记忆更差且更自信“没说过”→重复，来源方向年龄差异消失；收件人熟悉度/情绪/自我效价调节｜证据：Gopie 2009 + PMC3404123 + Frontiers 2023 + Adv Cogn Psychol 2022；落 references/r1635C_目的地记忆DestinationMemory.md §二
++- ｜2026-12-27｜meta/mi-memory v1.15.0（r1635C）｜落地：source/destination 分账（from 与 to 不同字段）、发送时立即写 outbound[recipient,content,time,channel,message_id]、发前查外发账本、一次只对一收件人并点名、账本无记录报 unknown 不报“没说过”、关键委托要回执；不把 LLM 通用召回当目的地记忆｜证据：Gopie 2009 + Frontiers 2023 + Adv Cogn Psychol 2022；落 references/r1635C_目的地记忆DestinationMemory.md §三
+diff --git a/module-memory/TI/MEMORY.md b/module-memory/TI/MEMORY.md
+index b403a1a..250beaf 100644
+--- a/module-memory/TI/MEMORY.md
++++ b/module-memory/TI/MEMORY.md
+@@ -156,3 +156,6 @@
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1633A）｜Stein 1956：X_i~N(θ_i,σ²) p≥3、联合平方损失下样本均值 X 不可容许；James–Stein δ=(1−(p−2)σ²/||X||²)X 对一切 θ 风险 p−(p−2)²E[1/||X||²]<p，θ=0 风险 2，p≤2 不成立｜证据：Stein 1956 原文 + Imperial/Berkeley 讲义；落 references/r1633A_JamesStein悖论.md §一 → SKILL §r1633A
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1633A）｜收益是跨 p 个分量的总平方误差，单个坐标 MSE 可更差（Rasmusen 讲义方程18–19）；中心可换任意 θ0；不是因果/主观先验，是 borrowing strength｜证据：Rasmusen slides + Berkeley notes；落 references/r1633A_JamesStein悖论.md §二 → SKILL §r1633A
+ - ｜2026-12-27｜meta/ti-critical-reasoning v2.22.0（r1633A）｜判据：先确认联合平方损失与 p≥3，报 p/σ²/中心/公式/总风险+单坐标风险，做 θ=0 与远离原点模拟；单指标、绝对/最大误差、p<3 不套用｜证据：同上 + Stein 1956；落 references/r1633A_JamesStein悖论.md §三
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.23.0（r1635A）｜Westreich & Greenland 2013：同一多变量模型的 Table 2 并排放主暴露与协变量调整效应；若 DAG 为吸烟/年龄→HIV→卒中，β₁ 是条件总效应，β₂/β₃ 只是阻断其经暴露路径后的控制直接效应｜证据：PMC3626058 原文 + Bandoli 2018 eScholarship；落 references/r1635A_表2谬误Table2Fallacy.md §一/§二 → SKILL §r1635A
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.23.0（r1635A）｜主暴露无混杂≠协变量无混杂：U→吸烟+卒中且不碰 HIV 时 HIV 总效应仍可识别，吸烟系数仍被混杂；效应异质性/效应测量修饰时单个协变量系数不是干预效应；Bandoli 2018（2,963,888 例）中既往早产效应变 10%、酒精滥用调整后减 23%｜证据：PMC3626058 + Bandoli 2018 + Chile 综述；落 references/r1635A_表2谬误Table2Fallacy.md §二/§三
++- ｜2026-12-27｜meta/ti-critical-reasoning v2.23.0（r1635A）｜判据：逐行标效应类型（主暴露/协变量、总/控制直接）、先画 DAG 定调整集、协变量本身有因果意义就另建模型；不把同模型协变量行当 total effect，OR 非可折叠与直接效应干预可行性须声明｜证据：PMC3626058 + Carlin 2022 slides；落 references/r1635A_表2谬误Table2Fallacy.md §四/§五
+diff --git a/module-memory/VI/MEMORY.md b/module-memory/VI/MEMORY.md
+index 216a5bc..e1e59fd 100644
+--- a/module-memory/VI/MEMORY.md
++++ b/module-memory/VI/MEMORY.md
+@@ -297,3 +297,6 @@
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.84.0（r1633B）｜statcheck 1.6.1 从 APA 正文抽 t/F/cor/chisq/Z/Q 与 df 重算 p；不一致=error，跨 α=.05=decision_error；30,717 篇心理学期刊 16,695 含 NHST，49.6% 至少一处不一致、12.9% gross inconsistency｜证据：Nuijten 2016 + CRAN 手册；落 references/r1633B_statcheck统计报告一致性.md §一 → SKILL §r1633B
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.84.0（r1633B）｜效度有边界：gross sensitivity 85.3–100%、specificity 96.0–100%、accuracy 96.2–99.9%；人工对照只读到 67.5%，不读表格/非 APA，忽略 Bonferroni 与未声明单侧，p=.000 默认记错｜证据：Nuijten 2017 预印本 + metacheck 手册 + 2016 论文；落 references/r1633B_statcheck统计报告一致性.md §二 → SKILL §r1633B
+ - ｜2026-12-27｜engineering/vi-fact-verification v1.84.0（r1633B）｜落地：固定输入与参数（α/pZeroError/OneTailedTxt），同时报 error/decision_error、逐条回原文核对；结论只写「报告不一致需人工核对」，不写造假/结论无效；投稿前自检 p=.000→p<.001｜证据：CRAN 手册 + rdrr 源码；落 references/r1633B_statcheck统计报告一致性.md §三
++- ｜2026-12-27｜engineering/vi-fact-verification v1.85.0（r1635B）｜Fragility Index（Walsh 2014）：在事件较少组逐例把非事件改事件（N 不变）并重算双侧 Fisher，首次 p≥.05 的翻转数；FI=0 指 Fisher 复算本已不显著；399 项高影响期刊 RCT 中位 FI=8（IQR 3–18）、25%≤3、10% FI=0、53% FI<失访｜证据：PMC10263243 + ClinCalc + UvA Chapter3；落 references/r1635B_脆性指数FragilityIndex.md §一/§二 → SKILL §r1635B
++- ｜2026-12-27｜engineering/vi-fact-verification v1.85.0（r1635B）｜无统一 cutoff；低 FI 只说明显著性脆，不等于效应量小/质量差/造假；Fisher 口径可致 FI=0，仅适两臂 RCT+二分类（连续/校正需扩展）；FI≤失访只是启发；643 项 meta-research 中位 FI=12（IQR 3–28，FQ=0.015）｜证据：PMC10263243 + PMC11323352 + Head&Neck 2023 + UvA Chapter3；落 references/r1635B_脆性指数FragilityIndex.md §二/§三
++- ｜2026-12-27｜engineering/vi-fact-verification v1.85.0（r1635B）｜落地：先判适用性→重建 2×2→固定方向/双侧 Fisher/α=.05→FI+FQ 并报原 p/效应量/95%CI/失访/偏倚风险；结论只写“翻转 X 例会使 p 跨 .05”；agent 字段含 fragility_index/fragility_quotient/original_p/event_arm/loss_to_follow_up，缺失标 null，禁由 p 猜 FI｜证据：ClinCalc + PMC10263243；落 references/r1635B_脆性指数FragilityIndex.md §四
+-- 
+2.34.1
+
