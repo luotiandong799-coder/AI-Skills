@@ -2,9 +2,9 @@
 name: career-ops-resume
 display_name: Career-Ops 简历评估
 display_name_en: Career-Ops Resume Evaluation
-description: 对 JD 做硬红线筛查（外包/派遣/大小周）、A-F 六块评估与 10 维加权打分（低于 4.0 劝退，达 4.0 再转改简历）。适用：贴 JD 问该不该投、岗位打分匹配或排序。不适用：无评估意图直接润色简历（转 resume-ai-help）或全流程投递复盘（转 wb-job-search）。
+description: 对 JD 做硬红线筛查（外包/派遣/大小周）、A-F 六块评估与 10 维加权打分（低于 4.0 劝退，达 4.0 再转改简历；口径：N/A 归一、总分一位小数、4.00 含等号，附 score_gate 自检）。适用：贴 JD 问该不该投、岗位打分匹配或排序。不适用：无评估意图直接润色简历（转 resume-ai-help）或全流程投递复盘（转 wb-job-search）。
 category: 求职招聘
-version: 1.1.0
+version: 1.1.1
 author: WB
 agent_created: true
 module: KI
@@ -56,6 +56,19 @@ modules: KI,DI,TI
 
 （无「远程质量」维——国内远程岗几乎不存在。）
 
+### 第 2·B 步：打分口径（可复算，禁「感觉差不多」）
+
+来源：上游 `career-ops-hq/career-ops`（MIT）`modes/oferta.md` 与 `modes/_tracker-tsv.md`，2026-12-30 实拉逐串命中：`Unknown compensation does not move the 1-5 score`、`A–H are report sections, not scores to average`、`The summary never re-scores, re-weights, or overrides`、`score`（`X.X/5`）且未评分行只许写 `N/A` / `—` / `-`。本技能只给了权重表，没给打分口径——同一份 JD 两次能打出 3.8 与 4.2，判决线直接翻转。
+
+1. 一维一值：10 维每维先定性再落值，只能是整数 `1`–`5` 或 `N/A`；维度分不收小数（3.5 这类），小数只出现在总分。
+2. `N/A` 不是 3 分：只给「该维对该岗不适用」或「市场证据缺失」（薪资区间查不到、公司无口碑、流程未公开）。缺证据 = 未知 ≠ 中间值；拿 3 分当中位填充会把未知系统性拉平，差岗被抬高、好岗被压低。
+3. 归一：`总分 = Σ(分×权重) / Σ(有效权重)`。本表权重合计 115%（25+15+15+15+5+10+10+10+5+5），直接乘加必错；分母还要剔除 N/A 维，否则只有 8 维可评的岗永远够不到 4.0。
+4. 口径：总分**一位小数**（half-up），报告与 tracker 同串 `X.X/5`；禁 `78/100`、`4.0 左右`、`偏高` 这类不可复算形态。
+5. 判决用未入整值比较：`< 4.00` 劝退、`≥ 4.00` 才转改简历（等号归放行），防 3.96 进位成 4.0 的假放行。
+6. 只聚合不重判：红线命中、Block A–F、legitimacy 是文本块不是分，禁平均进总分，也禁因「感觉不对」手改总分；要改就改维度依据。
+7. 留痕：每维一行「维度 | 分 | 依据（JD 某行 / 简历某行 / N/A 原因）」；没有依据的分不许出。
+8. 自检：`scripts/score_gate.py` 读 record JSON，出 `SCORE_NOT_INT` / `NA_AS_NUMBER` / `MISSING_BASIS` / `NA_NO_REASON` / `WEIGHT_INVALID` / `TOTAL_RECALC` / `TOTAL_NOT_ONE_DECIMAL` / `BAND_MISMATCH` / `NON_SCORE_BLOCK`，任一命中即阻断交付。
+
 ### 第 3 步：判决
 
 - **< 4.0/5 → 明确劝退**，写明最大的 2-3 个失分维度；除非用户给出坚持理由。
@@ -66,7 +79,7 @@ modules: KI,DI,TI
 1. 简历 `cv.md`（或用户提供的原件）= 事实层：雇主、日期、学历、数字只能来自这里。
 2. 定制变体只能改写：改措辞、改标题、调顺序、删减、调侧重——**禁止新增简历里没有的雇主/日期/学历/数字**。
 3. 永不替用户点提交；邮件/打招呼只出草稿。
-4. 不编造经历与指标；不隐瞒外包经历（用项目而非 title 吸引人）。
+4. 不编造经历与指标；不隐短外包经历（用项目而非 title 吸引人）。
 5. HR 问婚育/年龄/加班：帮用户备得体应对，不美化问题本身。
 
 ## 国内特殊提醒（评估中命中即提示）
@@ -102,7 +115,7 @@ JD 如下：<粘贴 JD 全文>
 1. 进目录：`cd ph_voht8l9yxt4d\简历skill\repos\career-ops-china` → `npm install` → `npx playwright install chromium`（只为生成 PDF）
 2. 复制配置：`copy config\profile.example.yml config\profile.yml`；`copy templates\portals-china.example.yml portals.yml`
 3. 在同一目录开 `claude` → 说 **「帮我配置 career-ops-china」** → 按 CLAUDE.md 引导：贴简历（整理成 `cv.md`）→ base 城市/能否搬迁/目标岗位/期望薪资 → 增删目标公司 → 了解你（优势/deal-breaker/最自豪项目，给得越多过滤越准）
-4. 日常：**直接贴 JD 文本/截图/URL** → 自动全流程（A–F + report + 定制简历 PDF + tracker）；或 `/career-ops inbox` 批量评估 bookmarklet 抓来的 JD（`npm run inbox-server` → `npm run build-bookmarklets` → 把按钮拖到书签栏 → 打开 JD 页点按钮）；`/career-ops offer` 只评估不出 PDF；`/career-ops tracker` 看投递状态；`/career-ops deep` 公司调研；`/career-ops apply` 填表助手（**不提交**）
+4. 日常：**直接贴 JD 文本/截图/URL** → 自动全流程（A–F + report + 定制简历 PDF + tracker）；或 `/career-ops inbox` 批量评估 bookmarklet 抓来的 JD（`npm run inbox-server` → `npm run build-bookmarklets` → 把按钮拖到书签栁 → 打开 JD 页点按钮）；`/career-ops offer` 只评估不出 PDF；`/career-ops tracker` 看投递状态；`/career-ops deep` 公司调研；`/career-ops apply` 填表助手（**不提交**）
 5. 防造假：`npm run sync-check`（变体简历新增 `cv.md` 没有的事实直接报错）；飞书集成按 `docs/FEISHU.md`（可选插件）
 6. 换方向：它对「AI/数据/后端/平台」方向预置了 archetype，**换采购/供应链只需跟它说一句改方向**（`docs/MODES.md` 「换方向」）
 
