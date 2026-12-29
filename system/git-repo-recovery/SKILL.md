@@ -1,7 +1,7 @@
 ---
 name: git-repo-recovery
 description: '对损坏的本地 .git 做只读取证（reflog 线索）、区分 refs 丢失与 pack 损毁、保工作树重建及历史敏感文件清除审计。适用：fatal: not a git repository 或 fsck 报 pack 损毁。不适用：GitHub 网络连不上/push 超时（转 github-ssh-over-443）。'
-version: 1.2.4
+version: 1.2.5
 agent_created: true
 module: OI
 modules: OI,SI
@@ -20,7 +20,8 @@ modules: OI,SI
 ## 判定流程（现场快照/参数卡 → 五字段，按序算，不得跳步）
 先校验输入齐备：pack 状态、refs/packed-refs 状态、done 阶段集、status+diff 读数、推送三事实（是否在 lease 推送审核 / 祖先 rc / 是否改写历史及前后 tree 是否一致）、三验收读数。缺项先补齐或显式拒绝，禁止猜值。
 1. recovery_mode：pack 丢失只剩 idx → `reclone_git`（refs 在也一样）；pack 在 + refs/packed-refs 任一在 → `healthy_refs`；pack 在 + refs 与 packed-refs 全丢 → `in_place_refs`。
-2. next_action = 该 mode 流水线里第一个未完成阶段：`healthy_refs` 为 forensics→三验收（跳过 remote_checked/restored）；`in_place_refs`/`reclone_git` 为 forensics→remote_checked→restored→三验收。映射：缺 forensics=`run_readonly_forensics`，缺 remote_checked=`verify_remote_health`，缺 restored=`restore_dotgit_keep_worktree`，都完成=`run_three_acceptance_checks`。
+   - 唯一例外：pack 与 refs 都在时，若 fsck 分类读数给出 corrupt/missing 条数非零 → `repair_objects`（局部对象损坏，不是整仓丢失）；该读数缺失时仍判 `healthy_refs`，但不得据此断言"对象完好"——`healthy_refs` 只表示 refs 没丢。
+2. next_action = 该 mode 流水线里第一个未完成阶段：`healthy_refs` 为 forensics→三验收（跳过 remote_checked/restored）；`in_place_refs`/`reclone_git` 为 forensics→remote_checked→restored→三验收；`repair_objects` 为 forensics→remote_checked→restored→三验收（restored 阶段取 `repair_local_objects`）。映射：缺 forensics=`run_readonly_forensics`，缺 remote_checked=`verify_remote_health`，缺 restored=`restore_dotgit_keep_worktree`（`repair_objects` 时为 `repair_local_objects`），都完成=`run_three_acceptance_checks`。
    - 唯一覆盖：仅当算出的已是 `run_three_acceptance_checks` 且 status 成片 M 而 diff 未跑 → 改 `triage_diff_before_reset`；算出的是取证/远端/重建阶段时不覆盖。
 3. status_action（独立于 next_action）：无成片 M=`none`；有 M 且 diff 未跑=`check_diff_first`；有 M 但 diff 无内容=`refresh_index_add`；有 M 且 diff 有真实内容=`keep_and_inspect`（禁 reset --hard）。
 4. can_push_now = 在 lease/敏感改写推送审核 且 祖先检查 rc=0 且（未改写历史 或 改写前后 tree 一致）；否则 false，不在推送环节恒 false。与 fsck/验收结果无关，不得因验收未过而置 false。
@@ -100,6 +101,39 @@ done
 ```
 `diff` 报不一致时，**先用二进制确认是不是纯行尾差**，再决定改哪边——不要默认内容是坏的。
 
+## 局部对象损坏（corrupt / missing）：先分 dangling，再走三级修复阶梯
+
+整仓 refs/pack 都在、`git log` 也能跑，但个别对象坏了——这既不是 `healthy_refs`，也**不必**reclone。判读与修复按下面三步（2026-12-29 在 Git 2.34.1 与 2.55 上逐条实测，脚本见 `scripts/test_partial_object_repair.py`）。
+
+### 判读三分
+| fsck 输出 | 含义 | 处置 |
+|---|---|---|
+| `dangling commit/tree/blob`（含 `unreachable`） | reset/amend/rebase 后的孤立对象，**正常残留** | 不处置；**不得**据此判损坏或重建仓库 |
+| `object corrupt or missing` / `inflate: data stream error` / `unable to parse header` | 真损坏：对象文件存在但读不出，或引用它的对象来了而它没来 | 进下面的修复阶梯 |
+| `broken link from tree … to blob …` | 父对象在、子对象丢 | 同上（按缺失对象处理） |
+
+- 分类命令：`git fsck --no-progress 2>&1 | grep -v dangling`——把噪声筛掉后剩下的才是损坏；`git fsck` 有真损坏时 **rc≠0**（实测 2.34.1 返回 3），全干净 rc=0。
+- **`git cat-file -e <sha>` 不能用来判损坏**：它只看"这个名字在不在本地"，损坏对象照样 rc=0（实测）；判可读性必须 `git cat-file -p <sha>`（损坏时 rc=128，实测）或直接看 fsck。
+- **默认 fsck 把 reflog 当可达**：reset/amend 掉的旧提交默认根本不出现，要 `git fsck --unreachable --no-reflogs` 才列出来（实测）。所以"默认 fsck 干净"只说明没有损坏且没有孤儿 ref 之外的问题，不代表没有孤立对象；反过来"看到 dangling"也不等于损坏。
+
+### 修复阶梯（由轻到重，前一级成功即止，每级后都重跑 fsck 复检）
+1. **工作树重写（无网络、不改历史、最快）**：损坏对象若是某受跟踪文件的当前版本——
+   `git hash-object <file>` 取本地对象 sha，**必须与 fsck 报错里的 sha 完全相等**（不等说明内容已变，跳第 2 级）；
+   `chmod u+w .git/objects/<xx>/<rest> && rm -f` 删坏对象 → `git hash-object -w <file>` 按工作树重写该对象 → `git fsck --no-progress | grep -v dangling` 不再报它、`git cat-file -p <sha>` rc=0。工作树没坏时这一级就够了。
+2. **原地重取 `git fetch --refetch`（Git ≥ 2.36，实测 2.34.1 报 `unknown option 'refetch'`）**：
+   ```bash
+   git config gc.auto 0                       # 关掉后台 auto-gc，避免 fetch 中途被打断
+   rm -f .git/gc.log                          # 存在 gc.log 会让 fetch 以 128 退出
+   git config fetch.negotiationAlgorithm noop
+   rm -f .git/objects/<xx>/<rest>             # 先删掉损坏的松散对象
+   git fetch --refetch <remote>               # 绕过 have/want 协商，按全新克隆重取全部对象
+   ```
+   - `--refetch` 只重取**当前 ref 可达**的对象；损坏对象若已被后续提交淘汰、不再可达，不重取属正常，判据是可达对象 fsck 不再报错。
+   - 本仓库/相邻技能的等价表述：Git 2.36 发布说明原文 "`git fetch --refetch` learned to fetch everything without telling the other side what we already have, which is useful when you cannot trust what you have in the local object store."
+3. **退回整仓重建**：Git < 2.36、远端不可达、或损坏在 `.pack`/`.idx` 本身 → 才走 `reclone_git`（保工作树，见第三步）。
+
+修复完成后再进三验收；`recovery_accepted` 仍按原公式（fsck_ok && head_eq && status_ok），不因"已修复"提前置真。
+
 ## 反模式
 - 一报 `not a git repository` 就删 `.git` 重 clone → 丢掉 reflog（唯一取证线索）和所有未提交内容
 - 看到大量 `M` 就 `reset --hard` → 可能把真改动一起冲掉；先 `git diff` 定性
@@ -107,6 +141,9 @@ done
 - 把"refs 丢失"和"pack 丢失"当一回事 → 前者可原地救，后者只能从远端重取
 - 只测一次就宣布"修好了" → 必须 fsck + HEAD 对比 + status 三查
 - 恢复完就说"原因肯定是 X" → 无证据就写未定论
+- 把 fsck 的 `dangling`/`unreachable` 当损坏 → 无谓重建仓库；真损坏只看 `corrupt`/`missing`/`broken link`
+- 局部对象坏掉就只跑一次普通 `git fetch`，没修好便下结论"远端也坏了" → 协商认定引用它的提交已在本地，不会重发该对象（实测 2.34.1：fetch 后 `cat-file -p` 仍 rc=128）；要重取必须 `--refetch`
+- 用 `git cat-file -e` 判"对象在不在" → 损坏对象照样 rc=0，假阴性
 
 ## 敏感内容：从历史里彻底清除（2026-09-18 实测）
 
