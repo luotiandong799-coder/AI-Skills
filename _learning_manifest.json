@@ -1,0 +1,24 @@
+{
+  "run_id": "run-20261230-000036-dcdf6a",
+  "insight_id": "ins-e852eb17d4df",
+  "insight_count": 1,
+  "base_commit_sha": "4ed76515911626977b11aa0b3cfaa2616b38ac15",
+  "change_kind": "behavior_rule",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "bailian-mcp：生图/TTS 不在 MCP 路径——异步任务两段式 vs 一次同步返回 URL 两类结果契约",
+  "evidence_refs": [
+    "https://help.aliyun.com/en/model-studio/text-to-image-api-reference",
+    "https://www.alibabacloud.com/help/en/model-studio/qwen-image-generation-and-editing-api-reference",
+    "https://help.aliyun.com/zh/model-studio/qwen-tts-api",
+    "research/bailian-mcp/SKILL.md"
+  ],
+  "evidence_text": "该技能 description 明确承诺覆盖「生图/TTS」，但正文 181 行里 grep 生图|TTS 只命中 description 那一行，第四节端点表仅列 EnhancedSearch/WebFetch/WebSearch/WebParser 四路 MCP 服务，全包无 /api/v1/services、无 X-DashScope-Async、无 /api/v1/tasks，即 description 承诺的两路在正文里既没有端点也没有调用契约，只能被迫按第五节 JSON-RPC 配方硬套（必然缺 Mcp-Session-Id、无 result.content）。实拉阿里云文档：Wanx 文生图 POST /api/v1/services/aigc/text2image/image-synthesis 必带 X-DashScope-Async: enable，缺失报 current user api does not support synchronous calls；返回 output.task_id，再 GET /api/v1/tasks/<task_id> 轮询，task_status 为 PENDING→RUNNING→SUCCEEDED/FAILED，task_id 与图片 URL 均 24 小时有效，查询接口默认 RPS 20；Qwen-Image 走 /api/v1/services/aigc/image-generation/generation 同为异步；Qwen-TTS 则 POST /api/v1/services/aigc/multimodal-generation/generation 一次返回 output.audio.url（有效期 24 小时，expires_at 为 UNIX 秒），input.text 上限 600 字符、input.voice 必填，流式需 X-DashScope-SSE: enable 且只有末 chunk 的 url 是完整文件、中间 chunk 的 audio.data 只是 base64 片段。三类结果契约（MCP content / 异步 task / 同步 audio.url）互不相同，正文缺的就是这个分流判据。",
+  "root_cause": "正文的调用配方是按「托管 MCP = JSON-RPC + 会话头 + result.content」一条路写的，作者把生图/TTS 当作同一类托管服务留在 description 里却没写端点；实际上二者根本不在 /api/v1/mcps/<S>/mcp，且一个是异步任务、一个是同步返回临时 URL，套用 MCP 配方会同时错在鉴权头、结果取值位置和交付方式（URL 当成果），排障时也拿不到 112000xx 私有码可比对。",
+  "proposed_solution": "新增《五·六 生图 / TTS 不在 MCP 路径》五条有序判据（路径归属 → 生图异步两段式 → TTS 同步返回 URL → 成功判据换一套（status_code/code，mcp-burn 计数不作额度依据）→ 交付必须落盘）并升版 1.1.1→1.1.2；落地 scripts/dashscope_route_check.py 对请求计划一次判死 MCP_PATH_FOR_MEDIA/ASYNC_HEADER_MISSING/POLL_STEP_MISSING/TTS_TEXT_TOO_LONG/TTS_VOICE_MISSING/SSE_HEADER_MISSING/URL_AS_ARTIFACT 等码，含 13 组自测样本与合法/非法双样本断言。",
+  "test_command": [
+    "python3",
+    "research/bailian-mcp/scripts/dashscope_route_check.py",
+    "--self-test"
+  ]
+}

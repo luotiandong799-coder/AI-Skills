@@ -1,7 +1,7 @@
 ---
 name: bailian-mcp
-description: 直连调用并排障阿里云百炼（Bailian/DashScope）托管 MCP（联网搜索增强/网页解析/代码解释器/生图/TTS）。适用：内置搜索报 402 需切通道、批量打额度或接入配置。不适用：自建本地 MCP 服务器（转 mcp-builder）或登录态网页操作（转 browser-automation）。
-version: 1.1.1
+description: 直连调用并排障阿里云百炼（Bailian/DashScope）托管 MCP（联网搜索增强/网页解析/代码解释器/生图/TTS）。适用：内置搜索报 402 需切通道、批量打额度或接入配置。不适用：自建本地 MCP 服务器（转 mcp-builder）或登录态网页操作（转 browser-automation）。生图走异步任务两段式、TTS 走一次同步返回 URL，均不在 MCP 路径下（见五·六）。
+version: 1.1.2
 module: KI
 modules: KI,OI
 agent_created: true
@@ -103,6 +103,19 @@ const H = { 'Content-Type': 'application/json',
 | 配置 | 无 | `type: sse ↔ /sse`、`streamableHttp ↔ /mcp`，配错报 `11200054/11200058` |
 | 错误 | JSON-RPC error code | 另加 `112000xx` 数字码一整套 |
 | 计费 | 无 | **按次计费**，额度用尽自动停（`11200051`） |
+
+## 五·六、生图 / TTS 不在 MCP 路径（异步任务 vs 同步返回，两类契约）
+
+description 里的「生图 / TTS」不挂 `/api/v1/mcps/<S>/mcp`，硬套第五节的 JSON-RPC 配方必然对不上：没有 `Mcp-Session-Id`、没有 `result.content`、也不按次计费。按顺序判：
+
+1. **先判路径归属**：搜索/解析/代码解释器（EnhancedSearch / WebSearch / WebFetch / WebParser）走第四节 MCP 路径；生图、语音合成一律走 `/api/v1/services/aigc/...`，别再发 `initialize`、别带会话头。
+2. **生图是异步任务两段式**：`POST /api/v1/services/aigc/text2image/image-synthesis`（Wan 系）或 `/api/v1/services/aigc/image-generation/generation`（Qwen-Image 系）必须带 `X-DashScope-Async: enable`——缺这个头报 `current user api does not support synchronous calls`；先取 `output.task_id`，再 `GET /api/v1/tasks/<task_id>` 轮询 `output.task_status`：`PENDING`（排队）→ `RUNNING` → `SUCCEEDED` / `FAILED`。`task_id` 与结果图 URL 都只活 24 小时，`SUCCEEDED` 当场下载落盘；查询接口默认 RPS 20，别贴身轮询。
+3. **TTS 一次调用同步给 URL**：`POST /api/v1/services/aigc/multimodal-generation/generation`，`input.text` 上限 600 字符、`input.voice` 必填，完整音频在 `output.audio.url`（有效期 24 小时，`expires_at` 是 UNIX 秒）。要流式才加 `X-DashScope-SSE: enable`：中间 chunk 的 `audio.data` 是 base64 片段且 `url` 为空，只有最后一个 chunk 的 `url` 才是完整文件——拿中间 chunk 宣告成功是常见假成功。
+4. **成功判据换一套**：这两路只看 HTTP `status_code` 与 `code`/`message`，不看 `result.isError`；`scripts/mcp-burn.mjs` 只打 search/fetch，它的计数不能当生图/TTS 额度依据。
+5. **交付仍是落盘**：URL 是临时提货单不是成果，下载到本地再报路径（图片、wav 一样），满 24 小时链接全废。
+
+可执行复核：`scripts/dashscope_route_check.py` 读一份请求计划 JSON，一次判死路径挂到 MCP、缺 `X-DashScope-Async`、少轮询段、TTS 超长/缺音色、把 URL 当成果。依据：[Wanx 文生图 API](https://help.aliyun.com/en/model-studio/text-to-image-api-reference)、[Qwen-Image 生成](https://www.alibabacloud.com/help/en/model-studio/qwen-image-generation-and-editing-api-reference)、[Qwen-TTS HTTP API](https://help.aliyun.com/zh/model-studio/qwen-tts-api)。
+
 ## 六、批量打满额度
 
 ```bash
@@ -177,5 +190,6 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 ---
 
 **变更记录**
+- v1.1.2（2026-12-30）：description 承诺的「生图 / TTS」正文零覆盖，新增《五·六 生图 / TTS 不在 MCP 路径》五条判据（异步任务两段式 vs 一次同步返回 URL）并落地 `scripts/dashscope_route_check.py`；依据为阿里云 Wanx / Qwen-Image / Qwen-TTS 三份 API 文档实拉。
 - v1.1.0（2026-12-05）：按 MCP 2025-06-18 规范修正 5 处（`MCP-Protocol-Version` 头、会话过期以 HTTP 404 为准、单 endpoint POST+GET 与 202 语义、`structuredContent`/非 text 内容块、`tools/list` 分页与 `notifications/cancelled`）；新增「百炼私有 vs MCP 规范」对照表；`scripts/mcp-burn.mjs` 同步重写。依据来自 4 名队友的联网调研（`ph_0oe3jmgrh9ot\yt\outputs\2026-12-05_联网调研\`）。
 - v1.0.0（2026-12-05）：首版。
