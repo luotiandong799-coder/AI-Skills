@@ -87,7 +87,7 @@ for r in reversed(m):
 ## 六B、记录核查判定（取数 → 算四字段 → 自检）
 
 1. **取数**：甲ID、乙ID（只认 frontmatter，不看文件名/标题）、精确查询命中条数 n、类型一致 T、已确认同一实体 C、字段冲突 F、hops、成环 Y、断头 D。缺项先补齐再判，禁止猜测。
-2. **四字段各自独立计算，互不牽连**：
+2. **四字段各自独立计算，互不牵连**：
    - `same_identity` = (甲ID == 乙ID)；文件名相同或不同都不作依据。
    - `exact_lookup_hit` = (n == 1)；n=0 或 n≥2 一律 false。
    - `merge_action`：T 且 C 为真 → F 真取 `report_conflict_keep_target`，F 假取 `merge_keep_alias`；T 或 C 任一为假 → `do_not_merge`。不受 n / hops / Y / D / same_identity 影响。
@@ -128,7 +128,7 @@ for r in reversed(m):
 
 ## r1525C-3 · 记录身份只认 frontmatter：ID 不从文件名或标题推导，未知字段原样保留，坏文件留盘进诊断而不是删掉（来源：docs.openclaw.ai `plugins/knowledge/records-and-ontology`，2026-12-22 r1525C 实拉；逐串命中 `never from the filename, title, or alias` / `Unknown frontmatter survives reads and page saves` / `Duplicate IDs stay listed` / `exact lookup returns no record` / `stay on disk and appear in diagnostics` / `stay inspectable and are marked invalid` / `Filing elsewhere is a diagnostic, not a move or an invalid record`）
 
-- **★身份来自记录本体（frontmatter 的 ID），不是文件名、标题或别名**：改名/挠目录不该改变身份；反过来，同名的两个文件也不是同一条记录。→ 判据：任何"按文件名匹配记录"的脚本都是潜在的错配源。
+- **★身份来自记录本体（frontmatter 的 ID），不是文件名、标题或别名**：改名/挪目录不该改变身份；反过来，同名的两个文件也不是同一条记录。→ 判据：任何"按文件名匹配记录"的脚本都是潜在的错配源。
 - **★未知字段读进来要原样写回去**：旧版本读到新字段时保留不丢，才算前向兼容；"只写我认识的字段"会把别人的数据吃掉。
 - **★坏数据留在盘上进诊断，不要"顺手清理"**：信封或 YAML 非法的文件保留原样并出现在诊断里；本体数据或引用无效的记录仍可检视，标记为 invalid。→ 判据：自动删除"读不出来的文件"，等于把可修复的错误变成不可恢复的丢失。
 - **★重复 ID：列出来，但精确查询不返回**：让重复可见而不是静默取第一条，才是最省事的处理。
