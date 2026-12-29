@@ -87,7 +87,7 @@ for r in reversed(m):
 ## 六B、记录核查判定（取数 → 算四字段 → 自检）
 
 1. **取数**：甲ID、乙ID（只认 frontmatter，不看文件名/标题）、精确查询命中条数 n、类型一致 T、已确认同一实体 C、字段冲突 F、hops、成环 Y、断头 D。缺项先补齐再判，禁止猜测。
-2. **四字段各自独立计算，互不牵连**：
+2. **四字段各自独立计算，互不牽连**：
    - `same_identity` = (甲ID == 乙ID)；文件名相同或不同都不作依据。
    - `exact_lookup_hit` = (n == 1)；n=0 或 n≥2 一律 false。
    - `merge_action`：T 且 C 为真 → F 真取 `report_conflict_keep_target`，F 假取 `merge_keep_alias`；T 或 C 任一为假 → `do_not_merge`。不受 n / hops / Y / D / same_identity 影响。
