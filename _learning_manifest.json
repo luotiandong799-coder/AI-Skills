@@ -1,0 +1,23 @@
+{
+ "run_id": "run-20261230-050105-c0d8ad",
+ "insight_id": "ins-b1c1c430e3b9",
+ "insight_count": 1,
+ "base_commit_sha": "218dcdcc62868082240f8160a30d7f9a45085e95",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "简历评估 10 维评分补可复算口径：N/A 归一 + 总分一位小数 X.X/5 + 判决边界 4.00 含等号",
+ "evidence_refs": [
+  "https://github.com/career-ops-hq/career-ops/blob/main/modes/oferta.md",
+  "https://github.com/career-ops-hq/career-ops/blob/main/modes/_tracker-tsv.md",
+  "writing/career-ops-resume/SKILL.md"
+ ],
+ "evidence_text": "上游 MIT 仓库 career-ops-hq/career-ops 的 modes/oferta.md 逐串命中「Unknown compensation does not move the 1-5 score」「A–H are report sections, not scores to average」「The summary never re-scores, re-weights, or overrides」，modes/_tracker-tsv.md 规定 score 列写作 X.X/5 且无评分行只许用 N/A / — / - 哨兵、never blank。本技能正文只给了 10 维权重表（合计 115%），没有打分口径：无 N/A 与缺失证据处理、无小数位约定、无判决等号归属，导致同一 JD 两次可打出 3.8 与 4.2，判决线翻转；且缺失维被填 3 分会系统性拉平总分。",
+ "root_cause": "权重表存在但缺可复算口径（刻度锚点、缺失证据归一、单位与舍入、判决边界），打分退化为主观直觉，跨次/跨人不可复现，判决线 4.0 因舍入与缺维币值不稳定而误判。",
+ "proposed_solution": "在「第 2 步」后插入「第 2·B 步：打分口径」，给出 8 条有序判据：整数维度分或 N/A、N/A 只用于不适用/证据缺失且不得填 3、总分按 Σ(分×权重)/Σ(有效权重) 归一（本表权重合计 115%）、总分一位小数 X.X/5、判决用未入整值且 4.00 含等号归放行、文本块不平均进总分、每维留依据、scripts/score_gate.py 九码自检阻断。",
+ "test_command": [
+  "python3",
+  "writing/career-ops-resume/scripts/score_gate.py",
+  "--self-test"
+ ]
+}
