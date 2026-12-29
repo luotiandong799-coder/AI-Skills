@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import sys
+from pathlib import Path
 
 def _repo_root():
     """仓库根目录（本文件位于 <root>/_tools/ 下）。"""
