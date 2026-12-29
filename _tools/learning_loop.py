@@ -71,6 +71,8 @@ TRANSITIONS = {
 CHANGE_KINDS = {"behavior_rule", "doc_only", "reference_only", "bugfix"}
 SOURCE_WEIGHTS = {"eval_ledger": 0.40, "skill_gap_audit": 0.30, "task_feedback": 0.20, "external_research": 0.10}
 DEFAULT_SLOTS = ("08:28", "10:28", "12:28", "14:28", "16:28", "18:28", "20:28", "22:28")
+DEFAULT_INTERVAL_HOURS = 2.5  # 2026-12-29 用户令：取消固定钟点，按 2.5h 间隔放行（自动化 FREQ=MINUTELY;INTERVAL=150 同频）
+INTERVAL_TOLERANCE_MINUTES = 10  # 容忍调度抖动与上一轮耗时
 PATCH_CATEGORIES = ("UNIQUE", "DUPLICATE", "ALREADY_APPLIED", "CONFLICT", "STALE", "INVALID", "NEEDS_REVIEW")
 FORBIDDEN_PATH_PREFIXES = (".git/", ".github/workflows/", ".githooks/")
 FORBIDDEN_EXACT_FILES = {"_learning_manifest.json"}
@@ -87,8 +89,9 @@ BJ_TZ = dt.timezone(dt.timedelta(hours=8))
 def now_bj_naive() -> dt.datetime:
     """显式北京时间（UTC+8），与运行机器系统时区无关（防云端 UTC 沙箱把 08:28 判为时段外）。
 
-    2026-12-29 起时段改为 08:28-22:28 每 2 小时一次共 8 槽（DEFAULT_SLOTS），
-    日上限同步 8 runs / 8 insights；主库每日 DEPLOYED 仍 <=3。
+    2026-12-29 用户取消固定钟表时刻，precheck 默认按间隔放行：DEFAULT_INTERVAL_HOURS=2.5h
+    （与自动化 FREQ=MINUTELY;INTERVAL=150 同频）；显式传 --slots 仍可启用固定窗口模式。
+    日上限 10 runs / 10 insights（24h÷2.5h=9.6 的理论上限取 10），主库每日 DEPLOYED 仍 <=3。
     """
     return dt.datetime.now(BJ_TZ).replace(tzinfo=None)
 
@@ -352,11 +355,18 @@ def cmd_precheck(args) -> dict:
     (state_dir / "active_leases").mkdir(parents=True, exist_ok=True)
     now_dt = now_bj_naive()
     today = now_dt.date().isoformat()
-    slot = args.slot or slot_in_window(now_dt, tuple(args.slots.split(",")), args.grace_minutes)
-    if not args.ignore_window and not slot:
-        return {"decision": "SKIPPED_OUTSIDE_WINDOW", "now": now_dt.isoformat(timespec="seconds"),
-                "allowed_slots_beijing": list(args.slots.split(","))}
-    slot = slot or "manual"
+    slots = tuple(s for s in (getattr(args, "slots", "") or "").split(",") if s.strip())
+    interval_hours = float(getattr(args, "min_interval_hours", DEFAULT_INTERVAL_HOURS))
+    if args.slot:
+        slot = args.slot
+    elif slots:
+        slot = slot_in_window(now_dt, slots, args.grace_minutes)
+        if not args.ignore_window and not slot:
+            return {"decision": "SKIPPED_OUTSIDE_WINDOW", "now": now_dt.isoformat(timespec="seconds"),
+                    "allowed_slots_beijing": list(slots)}
+        slot = slot or "manual"
+    else:
+        slot = f"interval-{interval_hours:g}h"
     run_id = args.run_id or str(uuid.uuid4())
     ttl_min = float(getattr(args, "lease_ttl_minutes", 40))
 
@@ -383,7 +393,22 @@ def cmd_precheck(args) -> dict:
                 return {"decision": "SKIPPED_ALREADY_RUNNING", "active_run_id": d.get("run_id"),
                         "reason": "该 host 存在未关闭且未过期的心跳租约（单实例运行中）"}
 
-        if slot != "manual":
+        if not slots and not args.slot and not args.ignore_window:
+            starts = [r for r in runs if r.get("event") == "start" and r.get("host") == args.host and r.get("ts")]
+            if starts:
+                try:
+                    last_start = max(dt.datetime.fromisoformat(r["ts"]) for r in starts)
+                except ValueError:
+                    last_start = None
+                if last_start is not None:
+                    elapsed_min = (dt.datetime.now() - last_start).total_seconds() / 60.0
+                    required_min = interval_hours * 60 - INTERVAL_TOLERANCE_MINUTES
+                    if elapsed_min < required_min:
+                        return {"decision": "SKIPPED_TOO_SOON", "interval_hours": interval_hours,
+                                "elapsed_minutes": round(elapsed_min, 1), "required_minutes": round(required_min, 1),
+                                "last_started_at": last_start.isoformat(timespec="seconds")}
+
+        if slot != "manual" and (slots or args.slot):
             done_slot = any(r.get("event") in ("submitted", "no_actionable_insight") and r.get("date") == today
                             and r.get("host") == args.host and r.get("slot") == slot for r in runs)
             # 兼容 runs.jsonl 中 slot 存在终态行的情况
@@ -719,7 +744,7 @@ def ingest_branch(state_dir: Path, repo: Path, branch: str, host_label: str = "d
         title=mf.get("title") or branch, summary=mf.get("summary") or "", evidence=mf.get("evidence_refs") or [],
         evidence_text=mf.get("evidence_text") or "", root_cause=mf.get("root_cause") or "",
         proposed_solution=mf.get("proposed_solution") or "", eval_suite=mf.get("eval_suite") or "",
-        max_insights_per_day=8,
+        max_insights_per_day=10,
     )
     tmpd = Path(tempfile.mkdtemp(prefix="wb_branch_patch_"))
     try:
@@ -2813,6 +2838,26 @@ def selftest() -> int:
            and out_win["decision"] == "SKIPPED_OUTSIDE_WINDOW" and p_over["decision"] == "SKIPPED_DAILY_RUN_LIMIT",
            json.dumps({"p1": p1, "p1dup": p1_dup, "p1dup2": p1_dup2, "win": out_win, "over": p_over}, ensure_ascii=False))
 
+        # 间隔模式（取消固定钟表窗口后默认）：按距上次 start 的间隔放行，受容差保护
+        state_i = Path(td) / "state_interval"
+        ns_i = lambda **kw: argparse.Namespace(
+            state_dir=str(state_i), host="interval-host", slot=None, slots="", grace_minutes=45,
+            min_interval_hours=2.5, ignore_window=False, run_id=None, max_runs_per_day=10, max_insights_per_day=10, **kw)
+        pi1 = cmd_precheck(ns_i())
+        cmd_finish_run(argparse.Namespace(state_dir=str(state_i), run_id=pi1["run_id"],
+                                          outcome="no_actionable_insight", note="selftest"))
+        pi2 = cmd_precheck(ns_i())
+        rf = state_i / "runs.jsonl"
+        irows = read_jsonl(rf)
+        for r in irows:
+            if r.get("event") == "start" and r.get("run_id") == pi1["run_id"]:
+                r["ts"] = (dt.datetime.now() - dt.timedelta(hours=4)).isoformat(timespec="seconds")
+        rf.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in irows) + "\n", encoding="utf-8")
+        pi3 = cmd_precheck(ns_i())
+        ck("precheck_interval_mode_uses_elapsed_time",
+           pi1["slot"] == "interval-2.5h" and pi2["decision"] == "SKIPPED_TOO_SOON" and pi3["decision"] == "GO",
+           json.dumps({"pi1": pi1, "pi2": pi2, "pi3": pi3}, ensure_ascii=False))
+
         # 心跳租约互斥 + 跨进程/跨线程原子 check-and-set（当日 run 上限隔离到独立 host 测）
         ns_host_b = lambda **kw: argparse.Namespace(**{**ns_pre().__dict__, "host": "doubao", **kw})
         ra = cmd_precheck(ns_host_b(run_id="lease-a"))
@@ -3632,12 +3677,14 @@ def main() -> int:
     p_pre = sub.add_parser("precheck")
     p_pre.add_argument("--host", choices=["workbuddy", "doubao"], required=True)
     p_pre.add_argument("--slot", default=None)
-    p_pre.add_argument("--slots", default=",".join(DEFAULT_SLOTS))
+    p_pre.add_argument("--slots", default="", help="固定钟表窗口（如 08:28,14:28）；留空=按间隔放行")
     p_pre.add_argument("--grace-minutes", type=int, default=45)
+    p_pre.add_argument("--min-interval-hours", type=float, default=DEFAULT_INTERVAL_HOURS,
+                       help="两次触发的最小间隔小时数（默认 2.5，对齐自动化 FREQ=MINUTELY;INTERVAL=150）")
     p_pre.add_argument("--ignore-window", action="store_true")
     p_pre.add_argument("--run-id", default=None)
-    p_pre.add_argument("--max-runs-per-day", type=int, default=8)
-    p_pre.add_argument("--max-insights-per-day", type=int, default=8)
+    p_pre.add_argument("--max-runs-per-day", type=int, default=10)
+    p_pre.add_argument("--max-insights-per-day", type=int, default=10)
 
     p_hb = sub.add_parser("heartbeat")
     p_hb.add_argument("--run-id", required=True)
@@ -3676,7 +3723,7 @@ def main() -> int:
     p_sb.add_argument("--root-cause", default="")
     p_sb.add_argument("--proposed-solution", default="")
     p_sb.add_argument("--eval-suite", default="")
-    p_sb.add_argument("--max-insights-per-day", type=int, default=8)
+    p_sb.add_argument("--max-insights-per-day", type=int, default=10)
 
     p_ib = sub.add_parser("ingest-branch")
     p_ib.add_argument("--branch", required=True)

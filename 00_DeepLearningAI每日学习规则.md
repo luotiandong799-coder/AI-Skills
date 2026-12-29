@@ -20,8 +20,8 @@
 | **唯一写入集成引擎**（Integration） | **仅授权 Windows 本机**（`writer_identity.json` 的 `authorized_host == socket.gethostname()`） | `integrate`：集成锁内应用 `validated_snapshot` → 复核门禁 → 分配正式 `rXXXX` 并写 `memory/co-learn/<source_host对应side>/<日期>/<日期>_rXXXX_<主题>.md` → 精确 `git add --` → 单次非强推 `git push origin <sha>:refs/heads/main` + `git ls-remote` 核实 → 核实后落 D 盘模块记忆（先备份、幂等）并 FF 对齐干净主 checkout | 非授权机执行；`--force`/`-f`/`--force-with-lease`；脏主 checkout 上 rebase；push 失败后当场重试（守 `rules/06`，保留 `prepared_push` 待下周期幂等续推同一 `commit_sha`）；`dry-run` 写 D 盘真身 |
 
 ### 0.2 节奏、产出上限与合法零产出
-- **触发时间**：每天北京时间 `08:28 / 10:28 / 12:28 / 14:28 / 16:28 / 18:28 / 20:28 / 22:28` —— **每 2 小时一次、共 8 槽**（2026-12-29 用户改：学法仍照每日闭环原样，只把节奏从「每天三次」改成「2h 一次」；`precheck` 默认允许窗口为时点起 45 分钟内），**22:28 之后至次日 08:28 夜间关闭**；手动触发用 `--ignore-window`（slot 记 `manual`，仍受日上限约束）。
-- **三层上限**：单 host 每日 ≤8 runs、≤8 提交知识点（`--max-runs-per-day 8` / `--max-insights-per-day 8` 已设为默认）；主库全局（WB + 豆包合计）每日 `DEPLOYED` ≤3 个知识点（`daily_deploy_limit=3`，**未随节奏放宽**）；**每轮/每候选严格 `insight_count == 1`**（>1 直接 `REJECTED_MULTI_INSIGHT`）。
+- **触发节奏（2026-12-29 用户改）**：**取消固定钟表时刻窗口**，按时间间隔触发（`DEFAULT_INTERVAL_HOURS=2.5`，即 150 分钟，全天不设夜间关；WB 自动化 `070cce0c` 受调度器最低 1 小时粒度限制为 `FREQ=HOURLY;INTERVAL=3`，3h ≥ 2.5h 故每次触发均放行）。`precheck` 默认改为**间隔闸门**：距同 host 上次 `start` 不足 `2.5 小时 - 10 分钟容差` 返回 `SKIPPED_TOO_SOON`，否则 `GO`（slot 记 `interval-2.5h`）；心跳租约互斥与全局每日 DEPLOYED ≤3 不变。手动调试可用 `--ignore-window` 跳过间隔，或显式传 `--slots` 恢复旧固定窗口模式。
+- **三层上限**：单 host 每日 ≤10 runs、≤10 提交知识点（`--max-runs-per-day 10` / `--max-insights-per-day 10` 已设为默认）；主库全局（WB + 豆包合计）每日 `DEPLOYED` ≤3 个知识点（`daily_deploy_limit=3`，**未随节奏放宽**）；**每轮/每候选严格 `insight_count == 1`**（>1 直接 `REJECTED_MULTI_INSIGHT`）。
 - **去重与互斥**：`run_id` 幂等重入；`insight_id`/`patch_checksum` 多重幂等防重复入库；`precheck` 在 OS 文件锁临界区内原子完成检查+建租约，未关闭且未超 TTL（默认 40 分钟）的同 host 心跳租约使并发任务判 `SKIPPED_ALREADY_RUNNING`；非 manual slot 当日完成后重触发判 `SKIPPED_SLOT_ALREADY_DONE`；完成收尾跑 `heartbeat` 续租或 `finish-run` / `submit` 自动关租约。
 - **合法零产出**：`no_actionable_insight` 是一等合法结论（`finish-run --outcome no_actionable_insight`）。没有真实问题、没有可核证据或全部判重时**必须零产出收尾**；不以产量、入库率或文件数考核学习方。
 

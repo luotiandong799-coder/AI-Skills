@@ -78,9 +78,9 @@ python _tools/eval/rsi_loop.py --skill-dir <dir> --suite _tools/eval/suites/<sui
 python _tools/eval/rsi_loop.py --skill-dir <dir> --suite <挑战集目录> --challenge-suite <挑战集目录> --mutation-level V2 --min-holdout 12 --strict-holdout  # V2 正文卷闭环（默认 dry-run）
 
 # ---- 每日学习闭环（learning_loop.py；全局参数 --state-dir / --repo 放在子命令之前，默认即本机正式路径）----
-python _tools/learning_loop.py selftest                                # 22 组全离线闭环自测
+python _tools/learning_loop.py selftest                                # 49 项全离线闭环自测
 python _tools/learning_loop.py weakness --top-n 8 [--sync]             # 只读扫描当前主要薄弱点（--sync 同时写入问题池）
-python _tools/learning_loop.py precheck --host workbuddy               # 08:28-22:28 每 2h 共 8 槽窗口+租约+日限闸门（手动调试加 --ignore-window）
+python _tools/learning_loop.py precheck --host workbuddy               # 默认按 2.5h 间隔放行（SKIPPED_TOO_SOON）+租约+日限；显式 --slots 可恢复固定窗口
 python _tools/learning_loop.py heartbeat --run-id <id>                 # 续心跳（默认 TTL 40 分钟）
 python _tools/learning_loop.py problem sync-sources                    # 从 eval ledger 与 skill_gap_audit 同步问题池
 python _tools/learning_loop.py submit --manifest <外部m.json> --worktree <wt>  # 提交 DRAFTED 候选（自动关租约）
