@@ -718,7 +718,7 @@ def ingest_branch(state_dir: Path, repo: Path, branch: str, host_label: str = "d
         title=mf.get("title") or branch, summary=mf.get("summary") or "", evidence=mf.get("evidence_refs") or [],
         evidence_text=mf.get("evidence_text") or "", root_cause=mf.get("root_cause") or "",
         proposed_solution=mf.get("proposed_solution") or "", eval_suite=mf.get("eval_suite") or "",
-        max_insights_per_day=3,
+        max_insights_per_day=8,
     )
     tmpd = Path(tempfile.mkdtemp(prefix="wb_branch_patch_"))
     try:
@@ -2261,7 +2261,7 @@ def main() -> int:
     p_sb.add_argument("--root-cause", default="")
     p_sb.add_argument("--proposed-solution", default="")
     p_sb.add_argument("--eval-suite", default="")
-    p_sb.add_argument("--max-insights-per-day", type=int, default=3)
+    p_sb.add_argument("--max-insights-per-day", type=int, default=8)
 
     p_ib = sub.add_parser("ingest-branch")
     p_ib.add_argument("--branch", required=True)
