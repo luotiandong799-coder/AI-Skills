@@ -17,7 +17,8 @@ MEMORY.md 4000 字硬上限 · 实时卡点工具
 """
 import sys, re, os
 
-DEFAULT = str(__import__("pathlib").Path.home() / ".workbuddy" / "MEMORY.md")
+_def_p = list((__import__("pathlib").Path.home() / ".workbuddy").glob("user-*-personal/MEMORY.md"))
+DEFAULT = str(_def_p[0]) if _def_p else str(__import__("pathlib").Path.home() / ".workbuddy" / "MEMORY.md")
 LIMIT = 4000
 
 # 单源指针短语：行内出现即表示"此后/此前细节在别处"，内联副本可无损删
