@@ -1,8 +1,8 @@
 ---
 name: file-semantic-filing
-description: 按内容与用途只读盘点本地目录（桌面/下载/资料夹）并出归档方案，用户确认后分批移动且生成可回滚 manifest。适用：整理乱文件夹、按内容归类收拾桌面。不适用：内容级重复文件清理（转 local-file-dedup）或磁盘大缓存扫描（转 wb-storage-audit）。
+description: 按内容与用途只读盘点本地目录（桌面/下载/资料夹）并出归档方案，用户确认后分批移动且生成可回滚 manifest；含目标名可写性闸门（非法字符/保留名/批内撞名）。适用：整理乱文件夹、按内容归类收拾桌面。不适用：内容级重复文件清理（转 local-file-dedup）或磁盘大缓存扫描（转 wb-storage-audit）。
 agent_created: true
-version: 1.0.3
+version: 1.0.4
 module: EI
 modules: EI,SI
 ---
@@ -87,12 +87,27 @@ for r in reversed(m):
 ## 六B、记录核查判定（取数 → 算四字段 → 自检）
 
 1. **取数**：甲ID、乙ID（只认 frontmatter，不看文件名/标题）、精确查询命中条数 n、类型一致 T、已确认同一实体 C、字段冲突 F、hops、成环 Y、断头 D。缺项先补齐再判，禁止猜测。
-2. **四字段各自独立计算，互不牵连**：
+2. **四字段各自独立计算，互不牽连**：
    - `same_identity` = (甲ID == 乙ID)；文件名相同或不同都不作依据。
    - `exact_lookup_hit` = (n == 1)；n=0 或 n≥2 一律 false。
    - `merge_action`：T 且 C 为真 → F 真取 `report_conflict_keep_target`，F 假取 `merge_keep_alias`；T 或 C 任一为假 → `do_not_merge`。不受 n / hops / Y / D / same_identity 影响。
    - `alias_chain_valid` = (hops ≤ 8 且 Y 假 且 D 假)。
-3. **交付前自检**：四键齐全、布尔为 true/false、merge_action 属上述三值，然后只输出 `{"same_identity":…, "exact_lookup_hit":…, "merge_action":"…", "alias_chain_valid":…}`，不加解释。
+3. **交付前自检**：四键齐全、布尔为 true/false，merge_action 属上述三值，然后只输出 JSON，不加解释。
+
+## 六·C · 目标名闸门：先判能不能写，再谈搬（plan 一次校验）
+
+来源：Microsoft Learn《Naming Files, Paths, and Namespaces》（learn.microsoft.com ... /naming-a-file，2026-12-30 实拉）；逐串命中 `reserved characters` / `NUL.txt and NUL.tar.gz are both equivalent to NUL` / `echo test > COM¹ fails to create a file` / `Do not end a file or directory name with a space or a period`
+
+§四 的"重名→加日期后缀"只处理"目标已有同名"，没处理**本批自己撞自己**与**名字根本写不出**；两种情况都要到 `Move-Item` 才炸，此时 manifest 已落盘，回滚脚本悬空。
+
+1. **非法字符先拒**：`<>:"/\|?*` 与 0–31 控制字符，命中即改名或拒收。
+2. **保留名按主干判**：`CON/PRN/AUX/NUL/COM1-9/LPT1-9` 带扩展名仍是设备名（`NUL.tar.gz` 等价 `NUL`），上标 `COM¹` 同样保留。
+3. **不许以空格或句点结尾**：底层允许、shell 不认，先 trim 再判。
+4. **批内撞名按 `normcase(NFC(name))` 归一**：NTFS 不区分大小写但保留大小写，`x.docx` 与 `X.docx` 同目标；撞名组内每行显式定策（`(n)` 后缀或拒收），**禁交给系统自动重命名**。
+5. **每行出 `move/rename/reject/keep` + reason 码**，`reject` 在确认前点名列出、不静默丢行；`scripts/filing_name_check.py --plan` 跑（`--self-test` 12 例）。
+
+- 判重：库内 `NUL.tar.gz` · `reserved in every directory` · `Do not end a file or directory name` 均 0；与 §r1525A-2/§r1525C-3 不同轴（那两条管记录身份与合并，本条管目标名写盘前可写性）。同类 `sindresorhus/filenamify`（529★）只净化单串、自认 `distinct inputs can collapse to the same name` 要调用方防，本条补整批撞名与决策留痕。
+- 提升层：工作流（归档 plan 可写性校验）／可复用 Skill（三判据 + 决策四值）。触发词：`NUL.tar.gz`、`COM¹`、尾随句点、`normcase`、NFC、批内撞名。
 
 ## 七、已知坑
 
@@ -113,7 +128,7 @@ for r in reversed(m):
 
 ## r1525C-3 · 记录身份只认 frontmatter：ID 不从文件名或标题推导，未知字段原样保留，坏文件留盘进诊断而不是删掉（来源：docs.openclaw.ai `plugins/knowledge/records-and-ontology`，2026-12-22 r1525C 实拉；逐串命中 `never from the filename, title, or alias` / `Unknown frontmatter survives reads and page saves` / `Duplicate IDs stay listed` / `exact lookup returns no record` / `stay on disk and appear in diagnostics` / `stay inspectable and are marked invalid` / `Filing elsewhere is a diagnostic, not a move or an invalid record`）
 
-- **★身份来自记录本体（frontmatter 的 ID），不是文件名、标题或别名**：改名/挪目录不该改变身份；反过来，同名的两个文件也不是同一条记录。→ 判据：任何"按文件名匹配记录"的脚本都是潜在的错配源。
+- **★身份来自记录本体（frontmatter 的 ID），不是文件名、标题或别名**：改名/挠目录不该改变身份；反过来，同名的两个文件也不是同一条记录。→ 判据：任何"按文件名匹配记录"的脚本都是潜在的错配源。
 - **★未知字段读进来要原样写回去**：旧版本读到新字段时保留不丢，才算前向兼容；"只写我认识的字段"会把别人的数据吃掉。
 - **★坏数据留在盘上进诊断，不要"顺手清理"**：信封或 YAML 非法的文件保留原样并出现在诊断里；本体数据或引用无效的记录仍可检视，标记为 invalid。→ 判据：自动删除"读不出来的文件"，等于把可修复的错误变成不可恢复的丢失。
 - **★重复 ID：列出来，但精确查询不返回**：让重复可见而不是静默取第一条，才是最省事的处理。
