@@ -1619,7 +1619,207 @@ def record_application(experiment_id: str, applied_commit: str, approve_by: str,
     return 0, {"status": "recorded", "record": record, "path": str(app_path)}
 
 
-def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> dict:
+_PRUNE_PREIMAGE_KEEP = 5
+
+
+def cmd_rollback(args) -> int:
+    """一键回滚已落盘 APPLIED：按 experiment_id 或 skill 找 applications.jsonl 记录 ->
+    生成 git checkout <父提交> -- <path> 候选回滚 diff 预览（默认 dry-run 零改动）；
+    --apply 才执行 checkout 并做字节校验，再写 applications.jsonl 的
+    rollback_status/rolled_back_at/reason + experiments.jsonl 状态回转 breaker。
+    守 git 红线：只做文件级 checkout，绝不 reset --hard / force push。"""
+    ld = Path(args.ledger_dir) if getattr(args, "ledger_dir", None) else LEDGER_DIR
+    rr = Path(args.repo_root) if getattr(args, "repo_root", None) else ROOT
+    eid = str(getattr(args, "experiment_id", None) or "").strip()
+    skill_q = str(getattr(args, "skill", None) or "").strip()
+    reason = str(getattr(args, "reason", None) or "").strip() or "rollback via rsi_eval rollback"
+    if not eid and not skill_q:
+        print(json.dumps({"status": "rejected", "error": "requires one of --experiment-id / --skill"},
+                         ensure_ascii=False, indent=2))
+        return 2
+    applied_flag = bool(getattr(args, "apply", False))
+    out: dict = {"status": "dry_run" if not applied_flag else "applied",
+                 "mode": "dry_run" if not applied_flag else "apply",
+                 "rollback_status_target": "ROLLED_BACK", "reason": reason,
+                 "ledger_changed": False, "executed": [], "updated": [],
+                 "pruned_preimages": [], "plans": [], "blocked": []}
+    pruned: list[str] = []
+    if applied_flag and getattr(args, "prune_preimages", False):
+        pre_dir = ld / "preimages"
+        if pre_dir.is_dir():
+            pre_entries = sorted([p for p in pre_dir.iterdir()], key=lambda p: p.stat().st_mtime)
+            for old_p in pre_entries[:-_PRUNE_PREIMAGE_KEEP]:
+                try:
+                    if old_p.is_dir():
+                        shutil.rmtree(old_p)
+                    else:
+                        old_p.unlink()
+                    pruned.append(old_p.name)
+                except Exception as e:
+                    out["blocked"].append({"experiment_id": None, "reason": f"preimage_prune_failed: {e}"})
+        out["pruned_preimages"] = pruned
+    records = _read_application_records(ld)
+    rollable = [r for r in records
+                if r.get("rollback_status") in (None, "") and not bool(r.get("rolled_back"))]
+    if eid and skill_q:
+        # SF-1：两个定位条件同时给出时必须指向同一条记录，否则报错拒绝（防 OR 匹配一次回滚两条）
+        targets = [r for r in rollable
+                   if r.get("experiment_id") == eid and r.get("skill") == skill_q]
+        if not targets:
+            _partial = sum(1 for r in rollable
+                           if r.get("experiment_id") == eid or r.get("skill") == skill_q)
+            out["matched"] = 0
+            out["status"] = "rejected"
+            out["blocked"].append({"experiment_id": eid, "skill": skill_q,
+                                   "reason": "conflicting_locators_no_single_match",
+                                   "partial_hits": _partial})
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+            return 4
+    else:
+        targets = [r for r in rollable
+                   if (eid and r.get("experiment_id") == eid) or (skill_q and r.get("skill") == skill_q)]
+    if not targets:
+        out["matched"] = 0
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
+    plans: list[dict] = []
+    for rec in targets:
+        if not _validate_application_record({**rec, "rollback_status": None}):
+            out["blocked"].append({"experiment_id": rec.get("experiment_id"),
+                                   "reason": "invalid_application_record"})
+            continue
+        ok_git, git_info = _verify_application_git_truth(rr, rec["skill"], rec["applied_commit"],
+                                                         rec["candidate_sha256"],
+                                                         applied_sha256=rec.get("applied_sha256"),
+                                                         human_revision=rec.get("human_revision"))
+        if not ok_git:
+            out["blocked"].append({"experiment_id": rec.get("experiment_id"),
+                                   "reason": f"git_verify_failed: {str(git_info.get('error', ''))[:200]}"})
+            continue
+        skill_path = str(git_info["skill_path"])
+        cp = _git_run(rr, ["rev-parse", f"{rec['applied_commit']}^"])
+        if cp.returncode != 0 or not cp.stdout.strip():
+            out["blocked"].append({"experiment_id": rec.get("experiment_id"), "reason": "no_parent_commit"})
+            continue
+        parent = cp.stdout.strip()
+        diff = _git_run(rr, ["diff", rec["applied_commit"], parent, "--", skill_path])
+        plans.append({"experiment_id": rec["experiment_id"], "skill": rec["skill"],
+                      "applied_commit": rec["applied_commit"], "parent_commit": parent,
+                      "skill_path": skill_path,
+                      "command": f"git checkout {parent} -- {skill_path}",
+                      "rollback_diff": (diff.stdout if diff.returncode == 0 else diff.stderr)[:2000]})
+    out["matched"] = len(targets)
+    out["plans"] = plans
+    if not applied_flag:
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
+    executed: list[str] = []
+    for plan in plans:
+        # SF-2 防护①：目标路径工作树必须干净，防覆盖未提交改动
+        _dirty = _git_run(rr, ["status", "--porcelain", "--", plan["skill_path"]])
+        if _dirty.returncode != 0 or _dirty.stdout.strip():
+            out["blocked"].append({"experiment_id": plan["experiment_id"],
+                                   "reason": "working_tree_dirty_for_path"})
+            continue
+        # SF-2 防护②：HEAD:<path> blob 必须仍等于 applied_commit:<path>（git 真相漂移守卫）
+        _head_blob = _git_run(rr, ["rev-parse", f"HEAD:{plan['skill_path']}"])
+        _appl_blob = _git_run(rr, ["rev-parse", f"{plan['applied_commit']}:{plan['skill_path']}"])
+        if (_head_blob.returncode != 0 or _appl_blob.returncode != 0
+                or _head_blob.stdout.strip() != _appl_blob.stdout.strip()):
+            out["blocked"].append({"experiment_id": plan["experiment_id"],
+                                   "reason": "git_truth_drifted_head_moved_since_application"})
+            continue
+        cp = _git_run(rr, ["checkout", plan["parent_commit"], "--", plan["skill_path"]])
+        if cp.returncode != 0:
+            out["blocked"].append({"experiment_id": plan["experiment_id"],
+                                   "reason": f"checkout_failed: {cp.stderr.strip()[:200]}"})
+            continue
+        show = _git_run(rr, ["show", f"{plan['parent_commit']}:{plan['skill_path']}"], binary=True)
+        try:
+            cur = (rr / plan["skill_path"]).read_bytes()
+        except Exception as e:
+            out["blocked"].append({"experiment_id": plan["experiment_id"],
+                                   "reason": f"post_checkout_read_failed: {e}"})
+            continue
+        if show.returncode != 0 or cur != show.stdout:
+            # SF-2 防护③：字节校验失败 → 立即回 checkout HEAD 还原该路径，消除状态分裂
+            _git_run(rr, ["checkout", "HEAD", "--", plan["skill_path"]])
+            out["blocked"].append({"experiment_id": plan["experiment_id"],
+                                   "reason": "post_checkout_sha_verify_failed_restored"})
+            continue
+        executed.append(plan["experiment_id"])
+    if not executed:
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 4
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    hit = set(executed)
+    app_path = ld / "applications.jsonl"
+    raw_lines = app_path.read_text(encoding="utf-8", errors="replace").splitlines() if app_path.exists() else []
+    parsed_lines: list[dict | None] = []
+    for ln in raw_lines:
+        try:
+            obj = json.loads(ln)
+        except Exception:
+            parsed_lines.append(None)
+            continue
+        if isinstance(obj, dict) and obj.get("experiment_id") in hit and obj.get("rollback_status") in (None, ""):
+            obj["rollback_status"] = "ROLLED_BACK"
+            obj["rolled_back_at"] = now
+            obj["reason"] = reason
+            out["updated"].append(obj["experiment_id"])
+        parsed_lines.append(obj if isinstance(obj, dict) else None)
+    for plan in plans:
+        if plan["experiment_id"] not in out["updated"]:
+            continue
+        append_jsonl(ld / "experiments.jsonl", {
+            "ts": now, "experiment_id": plan["experiment_id"], "skill": plan["skill"],
+            "mutation_operator": "V2", "decision": f"ROLLED_BACK: {reason}",
+            "applied": False, "rolled_back": True, "rollback_status": "ROLLED_BACK",
+        })
+    if out["updated"]:
+        tmp = app_path.with_name(f".{app_path.name}.tmp-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            for ln, obj in zip(raw_lines, parsed_lines):
+                if obj is None:
+                    f.write(ln.rstrip("\n") + "\n")
+                else:
+                    f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        os.replace(tmp, app_path)
+    out.update({"status": "applied", "executed": executed, "ledger_changed": True})
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _v2_application_chain_break(e: dict, apps_by_id: dict[str, dict]) -> str | None:
+    """APPLIED 进毕业链前的应用台账校验（P0-5）。返回打断原因；None 表示 sha 一致可组链。
+
+    fail-closed：查不到对应 experiment_id 的应用记录、experiment_id 缺失、记录已回滚、
+    human_revision=True、applied_sha256 缺失/不回配 sha256/与 candidate_sha256 不一致，均打断。
+    """
+    eid = e.get("experiment_id")
+    if not isinstance(eid, str) or not eid.strip():
+        return "no_application_record"
+    rec = apps_by_id.get(eid)
+    if not isinstance(rec, dict):
+        return "no_application_record"
+    if bool(rec.get("rollback_status")) or bool(rec.get("rolled_back")):
+        return "application_rolled_back"
+    cand = rec.get("candidate_sha256")
+    applied = rec.get("applied_sha256")
+    if not isinstance(cand, str) or not _V2_SHA256_RE.fullmatch(cand):
+        return "application_record_unverifiable"
+    if rec.get("human_revision") is True:
+        return "human_revision"
+    if isinstance(applied, str) and applied and applied != cand:
+        return "human_revision"
+    if not isinstance(applied, str) or not _V2_SHA256_RE.fullmatch(applied):
+        return "application_record_unverifiable"
+    return None
+
+
+def v2_milestone_status(entries: list[dict] | None = None, target: int = 3,
+                        application_records: list[dict] | None = None,
+                        repo_root: Path | None = None) -> dict:
     """V2 毕业里程碑：连续 ≥target 个相互独立的 APPLIED（已落盘）有效改进实验才毕业。
 
     applied pass = decision 精确为 APPLIED 或 `APPLIED (` 开头、applied 字段缺省（旧账本）或严格为 True、
@@ -1632,6 +1832,14 @@ def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> d
     ROLLED_BACK/REJECTED/STOP/BLOCKED/ABORT/CAS 开头时保守纳入并打断链。
     仅 gate_passed 且 independent 的同一 holdout 重复成功才忽略不清零；其余非独立/拒判/失败/回滚记录
     一律同时清零两条连击。
+    P0-5 台账校验：APPLIED 要进 applied_streak 前必须先命中 applications.jsonl 的应用记录，
+    且 applied_sha256 与 candidate_sha256 一致（纯实验字节，未被人审改写）；人审改字节
+    （human_revision=True 或 applied_sha256 != candidate_sha256）、已回滚、台账缺失或不可校验
+    的记录 fail-closed 打断两条连击，原因写入 chain_breaks。application_records 显式空列表
+    = 无台账（同样打断）；缺省 None 时读 LEDGER_DIR 的 applications.jsonl。
+     repo_root 给出（或缺省 None 且台账读自真实仓库时向上探测 .git 得到）后，
+     APPLIED 入链前还会做 git 真相复核：伪造/陈旧（applied_commit 不含声称字节）记录
+     以 application_git_truth_mismatch fail-closed 打断。
     """
     if entries is None:
         entries = _load_experiment_entries()
@@ -1648,6 +1856,24 @@ def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> d
         else:
             parsed.append((ts, e))
     parsed.sort(key=lambda x: x[0])
+    if application_records is None:
+        try:
+            application_records = _read_application_records()
+        except Exception:
+            application_records = []
+        if repo_root is None:
+            _probe = Path(LEDGER_DIR) if LEDGER_DIR is not None else None
+            while _probe is not None and _probe != _probe.parent:
+                if (_probe / ".git").exists():
+                    repo_root = _probe
+                    break
+                _probe = _probe.parent
+    git_root = Path(repo_root) if repo_root is not None else None
+    apps_by_id: dict[str, dict] = {}
+    for _ar in application_records or []:
+        if isinstance(_ar, dict) and isinstance(_ar.get("experiment_id"), str):
+            apps_by_id[_ar["experiment_id"]] = _ar
+    chain_breaks: list[dict] = []
     applied_streak = 0
     best_applied = 0
     applied_seen: set[str] = set()
@@ -1697,9 +1923,30 @@ def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> d
                 proposed_chain.append((item, hsha))
             # 同一 holdout 重复成功仅忽略、不清零
             if is_applied and hsha not in applied_seen:
-                applied_seen.add(hsha)
-                applied_streak += 1
-                chain.append(item)
+                break_reason = _v2_application_chain_break(e, apps_by_id)
+                _git_err = None
+                if break_reason is None and git_root is not None:
+                    _rec_app = apps_by_id.get(e.get("experiment_id") or "")
+                    if isinstance(_rec_app, dict):
+                        _ok_git, _git_info = _verify_application_git_truth(
+                            git_root, _rec_app.get("skill"), _rec_app.get("applied_commit"),
+                            _rec_app.get("candidate_sha256"),
+                            applied_sha256=_rec_app.get("applied_sha256"),
+                            human_revision=_rec_app.get("human_revision"))
+                        if not _ok_git:
+                            break_reason = "application_git_truth_mismatch"
+                            _git_err = str(_git_info.get("error", ""))[:200]
+                if break_reason is not None:
+                    _br = {"experiment_id": e.get("experiment_id"), "suite": e.get("suite"),
+                           "holdout_sha256": hsha[:12], "reason": break_reason}
+                    if _git_err:
+                        _br["git_error"] = _git_err
+                    chain_breaks.append(_br)
+                    _reset_chains()
+                else:
+                    applied_seen.add(hsha)
+                    applied_streak += 1
+                    chain.append(item)
             # PROPOSED_PASS 对 applied 链中性：既不清零也不累加，等后续 apply 形成连续链
         else:
             # gate_passed 但非独立、或任何拒判/失败/回滚：一律清零两条链
@@ -1710,6 +1957,7 @@ def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> d
                       for it, full_hsha in proposed_chain if full_hsha not in applied_seen]
     return {"mutation_operator": "V2", "consecutive_independent_passes": applied_streak,
             "best_consecutive": best_applied, "target": target, "graduated": applied_streak >= target,
+            "chain_breaks": chain_breaks,
             "independent_pass_chain": chain,
             "proposed_consecutive": proposed_streak, "best_proposed_consecutive": best_proposed,
             "awaiting_apply": awaiting_apply}
@@ -1926,9 +2174,13 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
               "model": report.get("responder_model") or report.get("model") or args.model,
               "responder_model": report.get("responder_model") or report.get("model") or args.model,
               "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
-              "static_warnings": list(report.get("static_gate", {}).get("warnings", []))}
+              "static_warnings": list(report.get("static_gate", {}).get("warnings", [])),
+              "problem_id": getattr(args, "problem_id", None),
+              "parent_experiment_id": getattr(args, "parent_experiment_id", None),
+              "tokens": None, "wall_clock_sec": None}
         es.update(_cost_fields())
         es.update(_prov_fields())
+        es["tokens"] = dict(es["total_tokens"]) if es.get("total_tokens") is not None else None
         append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
         report["experiment_summary"] = es
 
@@ -2110,6 +2362,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     report["experiment_summary"] = {
         "experiment_id": getattr(args, "experiment_id", None) or str(uuid.uuid4()),
         "mutation_operator": mutation_operator,
+        "problem_id": getattr(args, "problem_id", None),
+        "parent_experiment_id": getattr(args, "parent_experiment_id", None),
         "baseline_version": getattr(args, "baseline_version", None),
         "candidate_version": split_frontmatter(cand_txt)[0].get("version"),
         "dataset_version": ds_fp["dataset_sha256"], "holdout_sha256": ds_fp["holdout_sha256"],
@@ -2122,6 +2376,9 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     }
     report["experiment_summary"].update(_cost_fields())
     report["experiment_summary"].update(_prov_fields())
+    report["experiment_summary"]["tokens"] = (
+        dict(report["experiment_summary"]["total_tokens"])
+        if report["experiment_summary"].get("total_tokens") is not None else None)
     # 过拟合提示：train/val 涨了但 holdout 跌
     if v_c["pass_rate"] > v_b["pass_rate"] and h_c["pass_rate"] < h_b["pass_rate"]:
         og_reason = f"overfit_guard: val/train improved ({v_b['pass_rate']}->{v_c['pass_rate']}) but holdout dropped ({h_b['pass_rate']}->{h_c['pass_rate']})"
@@ -2160,9 +2417,13 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
                    "model": report.get("responder_model") or report.get("model") or args.model,
                    "responder_model": report.get("responder_model") or report.get("model") or args.model,
                    "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
-                   "static_warnings": list(report.get("static_gate", {}).get("warnings", []))})
+                   "static_warnings": list(report.get("static_gate", {}).get("warnings", [])),
+                   "problem_id": getattr(args, "problem_id", None),
+                   "parent_experiment_id": getattr(args, "parent_experiment_id", None),
+                   "tokens": None, "wall_clock_sec": None})
         es.update(_cost_fields())
         es.update(_prov_fields())
+        es["tokens"] = dict(es["total_tokens"]) if es.get("total_tokens") is not None else None
         append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
         report["experiment_summary"] = es
 
@@ -2608,7 +2869,8 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                 experiment_id: str | None = None,
                 improver_version: str = "V1", v2_features: str | list | None = None,
                 seed_id: str | None = None, initial_commit_sha: str | None = None,
-                final_commit_sha: str | None = None, canary_result=None) -> dict:
+                final_commit_sha: str | None = None, canary_result=None,
+                problem_id: str | None = None, parent_experiment_id: str | None = None) -> dict:
     """自动改稿：train/val 失败 → LLM 出 edit → 精确替换 → version+1 → static_check → 候选文件。
 
     mutation_level:
@@ -2637,7 +2899,9 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                     "seed_id": seed_id, "initial_commit_sha": initial_commit_sha,
                     "final_commit_sha": final_commit_sha,
                     "canary_result": _parse_json_or_raw(canary_result),
-                    "dataset_version": ds_fp["dataset_sha256"], "experiment_id": experiment_id or str(uuid.uuid4()),
+                    "dataset_version": ds_fp["dataset_sha256"],
+                    "problem_id": problem_id, "parent_experiment_id": parent_experiment_id,
+                    "experiment_id": experiment_id or str(uuid.uuid4()),
                     "mutate_max_tokens": mutate_max_tokens,
                     "attempts": [], "candidate_path": None, "candidate_sha256": None,
                     "diagnosis": None, "expected_effect": None}
@@ -2711,6 +2975,8 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                 "responder_model": proposer_model or model,
                 "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
                 "static_warnings": [],
+                "problem_id": problem_id, "parent_experiment_id": parent_experiment_id,
+                "tokens": dict(_mut_tok),
                 "mutate_tokens": _mut_tok,
                 "eval_tokens": _zero_ev,
                 "total_tokens": dict(_mut_tok),
@@ -2887,7 +3153,9 @@ def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple
                       seed_id=getattr(args, "seed_id", None),
                       initial_commit_sha=getattr(args, "initial_commit_sha", None),
                       final_commit_sha=getattr(args, "final_commit_sha", None),
-                      canary_result=getattr(args, "canary_result", None))
+                      canary_result=getattr(args, "canary_result", None),
+                      problem_id=getattr(args, "problem_id", None),
+                      parent_experiment_id=getattr(args, "parent_experiment_id", None))
     eff_mlvl = "V2" if (mlevel == "V2" or improver_version == "V2") else mlevel
     out: dict = {"stage": "evolve", "experiment_id": exp_id, "mutation_operator": eff_mlvl,
                  "improver_version": improver_version,
@@ -3396,15 +3664,27 @@ def self_test() -> int:
                 h64 = lambda ch: ch * 64
                 ts_iso = lambda n: f"2026-12-29T0{n}:00:00+00:00"
                 mw = min_discordant_wins_for_alpha(0.05)
+                def _ms_app(eid, *, revised=False, rolled_back=False):
+                    """P0-5 台账夹具：APPLIED 进链前需按 experiment_id 命中应用台账；sha 一致才组链。"""
+                    cand = sha256_bytes(f"cand:{eid}".encode())
+                    return {"schema_version": 1, "experiment_id": eid, "skill": "demo-skill",
+                            "candidate_sha256": cand,
+                            "applied_sha256": (sha256_bytes(f"rev:{eid}".encode()) if revised else cand),
+                            "applied_commit": "0" * 40, "applied_at": "2026-12-29T10:00:00+00:00",
+                            "human_reviewed": True, "human_revision": bool(revised),
+                            "human_revision_note": ("human revised bytes" if revised else ""),
+                            "approve_by": "selftest", "rollback_status": ("ROLLED_BACK" if rolled_back else None),
+                            "evidence_note": ""}
+
                 mstatus1 = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "ms-a1"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "ms-b1"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3), "experiment_id": "ms-b2"},
+                ], application_records=[_ms_app("ms-a1"), _ms_app("ms-b1")])
                 mstatus2 = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64(x), "ts": ts_iso(i + 1)}
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64(x), "ts": ts_iso(i + 1), "experiment_id": f"ms2-{x}"}
                     for i, x in enumerate(("a", "b", "c"))
-                ])
+                ], application_records=[_ms_app(f"ms2-{x}") for x in ("a", "b", "c")])
                 ck("sample_size_and_v2_milestone_independence",
                    mw == 6 and min_holdout_for_power(6, 0.4) >= 19 and not mstatus1["graduated"] and mstatus1["consecutive_independent_passes"] == 2 and mstatus2["graduated"])
 
@@ -3412,19 +3692,23 @@ def self_test() -> int:
                 ms_prop = v2_milestone_status([
                     {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "applied": False, "holdout_sha256": h64(x), "ts": ts_iso(i + 1), "experiment_id": f"p{i}"}
                     for i, x in enumerate(("a", "b", "c"))
-                ])
+                ], application_records=[])
                 ck("proposed_pass_never_graduates_only_pending",
                    ms_prop["graduated"] is False and ms_prop["consecutive_independent_passes"] == 0
                    and ms_prop["proposed_consecutive"] == 3 and len(ms_prop["awaiting_apply"]) == 3,
                    json.dumps(ms_prop, ensure_ascii=False)[:400])
+                ck("p05_proposed_without_application_never_chains",
+                   ms_prop["graduated"] is False and ms_prop["consecutive_independent_passes"] == 0
+                   and ms_prop["chain_breaks"] == [],
+                   json.dumps(ms_prop.get("chain_breaks"), ensure_ascii=False))
 
                 # 29c) 提案对 applied 链中性：APPLIED A → PROPOSED B → APPLIED C → APPLIED D = applied 连击 3 毕业
                 ms_mix = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "mix-a"},
                     {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "applied": False, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "pb"},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("d"), "ts": ts_iso(4)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3), "experiment_id": "mix-c"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("d"), "ts": ts_iso(4), "experiment_id": "mix-d"},
+                ], application_records=[_ms_app(x) for x in ("mix-a", "mix-c", "mix-d")])
                 ck("proposal_neutral_between_applied_records",
                    ms_mix["consecutive_independent_passes"] == 3 and ms_mix["graduated"] is True
                    and ms_mix["proposed_consecutive"] == 4 and len(ms_mix["awaiting_apply"]) == 1
@@ -3433,14 +3717,14 @@ def self_test() -> int:
 
                 # 29d) applied=False 的 APPLIED 记录不算落盘；回滚记录清零两条连击
                 ms_notapplied = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": False, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": False, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "na-a"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "na-b"},
+                ], application_records=[_ms_app("na-b")])
                 ms_rb = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "rb-a"},
                     {"mutation_operator": "V2", "decision": "ROLLED_BACK after write error", "rolled_back": True, "holdout_sha256": h64("e"), "ts": ts_iso(2)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3), "experiment_id": "rb-b"},
+                ], application_records=[_ms_app("rb-a"), _ms_app("rb-b")])
                 ck("applied_false_and_rollback_do_not_count",
                    ms_notapplied["consecutive_independent_passes"] == 1 and ms_notapplied["graduated"] is False
                    and ms_rb["consecutive_independent_passes"] == 1 and ms_rb["best_consecutive"] == 1
@@ -3450,11 +3734,11 @@ def self_test() -> int:
                 # 29e) 红队回归 HIGH-1：已见 holdout 上的非独立通过不得被 continue 吞掉
                 def _v2_chain_with_third(third: dict) -> dict:
                     return v2_milestone_status([
-                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
-                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
-                        dict({"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)}, **third),
-                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4)},
-                    ])
+                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "rt1-a"},
+                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "rt1-b"},
+                        dict({"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3), "experiment_id": "rt1-b"}, **third),
+                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4), "experiment_id": "rt1-c"},
+                    ], application_records=[_ms_app(x) for x in ("rt1-a", "rt1-b", "rt1-c")])
                 ms_rt_high1_reg = _v2_chain_with_third({"regression_count": 5})
                 ms_rt_high1_relaxed = _v2_chain_with_third({"gate_relaxed": True})
                 ck("redteam_high1_seen_holdout_nonindependent_resets",
@@ -3464,23 +3748,23 @@ def self_test() -> int:
 
                 # 29f) 红队回归 HIGH-2：缺失/不可解析 ts fail-closed；时区 aware datetime 统一 UTC 排序
                 ms_rt_high2_missing_ts = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "ht2-a"},
                     {"mutation_operator": "V2", "decision": "REJECTED_HOLDOUT: fail", "applied": False, "holdout_sha256": h64("e")},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "ht2-b"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3), "experiment_id": "ht2-c"},
+                ], application_records=[_ms_app(x) for x in ("ht2-a", "ht2-b", "ht2-c")])
                 ms_rt_high2_bad_ts = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "ht2b-a"},
                     {"mutation_operator": "V2", "decision": "REJECTED_HOLDOUT: fail", "applied": False, "holdout_sha256": h64("e"), "ts": "not-a-timestamp"},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "ht2b-b"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3), "experiment_id": "ht2b-c"},
+                ], application_records=[_ms_app(x) for x in ("ht2b-a", "ht2b-b", "ht2b-c")])
                 ms_rt_high2_tz = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": "2026-12-29T10:20:00+08:00"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": "2026-12-29T10:20:00+08:00", "experiment_id": "ht2c-a"},
                     {"mutation_operator": "V2", "decision": "REJECTED_HOLDOUT: fail", "applied": False, "holdout_sha256": h64("e"), "ts": "2026-12-29T02:30:00Z"},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": "2026-12-29T03:00:00Z"},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": "2026-12-29T04:00:00Z"},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": "2026-12-29T03:00:00Z", "experiment_id": "ht2c-b"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": "2026-12-29T04:00:00Z", "experiment_id": "ht2c-c"},
+                ], application_records=[_ms_app(x) for x in ("ht2c-a", "ht2c-b", "ht2c-c")])
                 ck("redteam_high2_missing_or_unparseable_ts_fail_closed",
                    ms_rt_high2_missing_ts["graduated"] is False and ms_rt_high2_missing_ts["consecutive_independent_passes"] == 0
                    and ms_rt_high2_bad_ts["graduated"] is False and ms_rt_high2_bad_ts["consecutive_independent_passes"] == 0,
@@ -3494,11 +3778,11 @@ def self_test() -> int:
                 def _v2_applied_val_status(applied_val, include_key: bool = True) -> dict:
                     rows = []
                     for i, ch in enumerate(("a", "b", "c")):
-                        row = {"mutation_operator": "V2", "decision": "APPLIED", "holdout_sha256": h64(ch), "ts": ts_iso(i + 1)}
+                        row = {"mutation_operator": "V2", "decision": "APPLIED", "holdout_sha256": h64(ch), "ts": ts_iso(i + 1), "experiment_id": f"med1-{ch}"}
                         if include_key:
                             row["applied"] = applied_val
                         rows.append(row)
-                    return v2_milestone_status(rows)
+                    return v2_milestone_status(rows, application_records=[_ms_app(f"med1-{ch}") for ch in ("a", "b", "c")])
                 ms_rt_med1 = {name: _v2_applied_val_status(val) for name, val in
                               (("zero", 0), ("none", None), ("empty", ""), ("str_false", "False"))}
                 ms_rt_med1_legacy = _v2_applied_val_status(None, include_key=False)
@@ -3509,23 +3793,23 @@ def self_test() -> int:
 
                 # 29h) 红队回归 MED-2：operator 尾空格归一；缺失/空白 operator 且 breaker decision 保守纳入
                 ms_rt_med2_trailing = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "m2t-a"},
                     {"mutation_operator": "v2 ", "decision": "ROLLED_BACK after write error: x", "rolled_back": True, "holdout_sha256": h64("e"), "ts": ts_iso(2)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3), "experiment_id": "m2t-b"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4), "experiment_id": "m2t-c"},
+                ], application_records=[_ms_app(x) for x in ("m2t-a", "m2t-b", "m2t-c")])
                 ms_rt_med2_missing_op = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "m2m-a"},
                     {"decision": "REJECTED_HOLDOUT: fail", "applied": False, "holdout_sha256": h64("e"), "ts": ts_iso(2)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3), "experiment_id": "m2m-b"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4), "experiment_id": "m2m-c"},
+                ], application_records=[_ms_app(x) for x in ("m2m-a", "m2m-b", "m2m-c")])
                 ms_rt_med2_blank_op = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "m2b-a"},
                     {"mutation_operator": "   ", "decision": "STOP_UNDERPOWERED_HOLDOUT: x", "applied": False, "holdout_sha256": h64("e"), "ts": ts_iso(2)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3), "experiment_id": "m2b-b"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4), "experiment_id": "m2b-c"},
+                ], application_records=[_ms_app(x) for x in ("m2b-a", "m2b-b", "m2b-c")])
                 ck("redteam_med2_operator_strip_and_breaker_prefix",
                    ms_rt_med2_trailing["graduated"] is False and ms_rt_med2_trailing["consecutive_independent_passes"] == 2
                    and ms_rt_med2_missing_op["graduated"] is False and ms_rt_med2_missing_op["consecutive_independent_passes"] == 2
@@ -3550,9 +3834,9 @@ def self_test() -> int:
                     for i in range(3)
                 ])
                 ms_rt_low1_engine_fmt = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED (tested exact bytes published, sha256 verified)", "applied": True, "holdout_sha256": h64(ch), "ts": ts_iso(i + 1)}
+                    {"mutation_operator": "V2", "decision": "APPLIED (tested exact bytes published, sha256 verified)", "applied": True, "holdout_sha256": h64(ch), "ts": ts_iso(i + 1), "experiment_id": f"l1e-{ch}"}
                     for i, ch in enumerate(("a", "b", "c"))
-                ])
+                ], application_records=[_ms_app(f"l1e-{ch}") for ch in ("a", "b", "c")])
                 ck("redteam_low1_decision_whitelist_and_holdout_hex64",
                    ms_rt_low1_fake["graduated"] is False and ms_rt_low1_fake["consecutive_independent_passes"] == 0
                    and ms_rt_low1_fake_prop["proposed_consecutive"] == 0 and ms_rt_low1_fake_prop["graduated"] is False
@@ -3563,10 +3847,10 @@ def self_test() -> int:
 
                 # 29j) 红队回归 LOW-2：字符串 "0" / "false" 类型归一，不误清零也不漏判
                 ms_rt_low2_types = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "regression_count": "0", "gate_relaxed": "false", "ts": ts_iso(1)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "regression_count": 0, "gate_relaxed": False, "ts": ts_iso(2)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "regression_count": " 0 ", "gate_relaxed": "False", "ts": ts_iso(3)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "regression_count": "0", "gate_relaxed": "false", "ts": ts_iso(1), "experiment_id": "l2-a"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "regression_count": 0, "gate_relaxed": False, "ts": ts_iso(2), "experiment_id": "l2-b"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "regression_count": " 0 ", "gate_relaxed": "False", "ts": ts_iso(3), "experiment_id": "l2-c"},
+                ], application_records=[_ms_app(x) for x in ("l2-a", "l2-b", "l2-c")])
                 ms_rt_low2_relaxed_true = v2_milestone_status([
                     {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64(ch), "regression_count": 0, "gate_relaxed": "true", "ts": ts_iso(i + 1)}
                     for i, ch in enumerate(("a", "b", "c"))
@@ -3581,6 +3865,34 @@ def self_test() -> int:
                    and ms_rt_low2_reg_nonzero["graduated"] is False and ms_rt_low2_reg_nonzero["consecutive_independent_passes"] == 0,
                    json.dumps({"types": ms_rt_low2_types, "relaxed_true": ms_rt_low2_relaxed_true, "reg5": ms_rt_low2_reg_nonzero}, ensure_ascii=False)[:500])
 
+                # 29k) P0-5 三类断言：sha 一致才组链 / 台账缺失 fail-closed / 人审改字节打断并标注 reason
+                ms_p05_ok = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64(ch), "ts": ts_iso(i + 1), "experiment_id": f"p05ok-{ch}"}
+                    for i, ch in enumerate(("a", "b", "c"))
+                ], application_records=[_ms_app(f"p05ok-{ch}") for ch in ("a", "b", "c")])
+                ck("p05_sha_consistent_application_ledger_chains",
+                   ms_p05_ok["graduated"] is True and ms_p05_ok["consecutive_independent_passes"] == 3
+                   and ms_p05_ok["chain_breaks"] == [],
+                   json.dumps(ms_p05_ok.get("chain_breaks"), ensure_ascii=False))
+                ms_p05_missing = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64(ch), "ts": ts_iso(i + 1), "experiment_id": f"p05miss-{ch}"}
+                    for i, ch in enumerate(("a", "b", "c"))
+                ], application_records=[])
+                ck("p05_missing_application_record_fail_closed_breaks",
+                   ms_p05_missing["graduated"] is False and ms_p05_missing["consecutive_independent_passes"] == 0
+                   and len(ms_p05_missing["chain_breaks"]) == 3
+                   and all(b["reason"] == "no_application_record" for b in ms_p05_missing["chain_breaks"]),
+                   json.dumps(ms_p05_missing.get("chain_breaks"), ensure_ascii=False))
+                ms_p05_rev = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "p05rev-a"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "p05rev-b"},
+                ], application_records=[_ms_app("p05rev-a", revised=True), _ms_app("p05rev-b")])
+                ck("p05_human_revised_sha_breaks_chain_with_reason",
+                   ms_p05_rev["graduated"] is False and ms_p05_rev["consecutive_independent_passes"] == 1
+                   and len(ms_p05_rev["chain_breaks"]) == 1
+                   and ms_p05_rev["chain_breaks"][0]["reason"] == "human_revision",
+                   json.dumps(ms_p05_rev.get("chain_breaks"), ensure_ascii=False))
+
                 # 30) V2 默认 min_holdout=12（args.min_holdout=None 时生效）+ 早期失败（功效/val）真实写入账本并打断连续毕业链
                 exp_fp30 = LEDGER_DIR / "experiments.jsonl"
                 if exp_fp30.exists():
@@ -3588,20 +3900,20 @@ def self_test() -> int:
                 rc30, rep30 = promote(A(suite=str(tiny_suite), mutation_level="V2", min_holdout=None), offline_runner=runner_base)
                 logged30 = [json.loads(x) for x in exp_fp30.read_text(encoding="utf-8").splitlines() if x.strip()]
                 mstatus3 = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "s30-a1"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "s30-b1"},
                     {"mutation_operator": "V2", "decision": "REJECTED_VAL_NO_WORSE: val dropped", "holdout_sha256": h64("e"), "ts": ts_iso(3)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(4)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(5)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(4), "experiment_id": "s30-a2"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(5), "experiment_id": "s30-c1"},
+                ], application_records=[_ms_app(x) for x in ("s30-a1", "s30-b1", "s30-a2", "s30-c1")])
                 mstatus4 = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1), "experiment_id": "s30b-a1"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "s30b-b1"},
                     {"mutation_operator": "V2", "decision": "REJECTED_VAL_NO_WORSE: val dropped", "holdout_sha256": h64("e"), "ts": ts_iso(3)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(4)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(5)},
-                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(6)},
-                ])
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(4), "experiment_id": "s30b-a2"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(5), "experiment_id": "s30b-b2"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(6), "experiment_id": "s30b-c1"},
+                ], application_records=[_ms_app(x) for x in ("s30b-a1", "s30b-b1", "s30b-a2", "s30b-b2", "s30b-c1")])
                 ck("v2_default_power_precheck_and_early_failure_resets_streak",
                    rc30 == 7 and len(logged30) == 1 and logged30[0]["mutation_operator"] == "V2"
                    and "STOP_UNDERPOWERED_HOLDOUT" in logged30[0]["decision"]
@@ -4204,7 +4516,8 @@ def self_test() -> int:
                                     fix_exp_recs.append(_rec)
                             except Exception:
                                 pass
-                        _ms_fix_exp = v2_milestone_status([fix_chain_pass, es_fix_exp])
+                        _ms_fix_exp = v2_milestone_status([fix_chain_pass, es_fix_exp],
+                                                          application_records=[_ms_app("fix-chain-pass")])
                         ck("q4_v2_dedupe_corrupt_experiments_fail_closed_early_record_breaker",
                            mut_fix_exp.get("status") == "rejected_dedupe_history_corrupt"
                            and str(mut_fix_exp.get("decision") or "").startswith("REJECTED_DEDUPE_HISTORY_CORRUPT")
@@ -4216,7 +4529,7 @@ def self_test() -> int:
                            and str(fix_exp_recs[0].get("decision") or "").startswith("REJECTED_DEDUPE_HISTORY_CORRUPT")
                            and _q4_cost_ok(es_fix_exp)
                            and es_fix_exp.get("eval_tokens") == {"prompt": 0, "completion": 0, "total": 0}
-                           and v2_milestone_status([fix_chain_pass])["consecutive_independent_passes"] == 1
+                           and v2_milestone_status([fix_chain_pass], application_records=[_ms_app("fix-chain-pass")])["consecutive_independent_passes"] == 1
                            and _ms_fix_exp.get("consecutive_independent_passes") == 0,
                            json.dumps({"status": mut_fix_exp.get("status"), "decision": mut_fix_exp.get("decision"),
                                        "dedupe": mut_fix_exp.get("dedupe"), "recs": len(fix_exp_recs),
@@ -4240,7 +4553,8 @@ def self_test() -> int:
                                                   out_root=tdp / "q4_fix_mut_bad", offline_runner=runner_mut,
                                                   improver_version="V2", v2_features="dedupe")
                         es_fix_mut = mut_fix_mut.get("experiment_summary") or {}
-                        _ms_fix_mut = v2_milestone_status([fix_chain_pass, es_fix_mut])
+                        _ms_fix_mut = v2_milestone_status([fix_chain_pass, es_fix_mut],
+                                                          application_records=[_ms_app("fix-chain-pass")])
                         ck("q4_v2_dedupe_bad_mutation_json_fail_closed_early_record_breaker",
                            mut_fix_mut.get("status") == "rejected_dedupe_history_corrupt"
                            and str(mut_fix_mut.get("decision") or "").startswith("REJECTED_DEDUPE_HISTORY_CORRUPT")
@@ -4394,7 +4708,7 @@ def self_test() -> int:
         cand_a = old_a.replace("old-a", "new-a-candidate") + "rule-a\n"
         cand_b = old_b.replace("old-b", "new-b-candidate") + "rule-b\n"
         cand_c = old_c.replace("old-c", "new-c-candidate") + "rule-c\n"
-        applied_a, applied_b, applied_c = cand_a, cand_b + "human revised guard sentence\n", cand_c
+        applied_a, applied_b, applied_c = cand_a, cand_b, cand_c
         for rel, content in ((skill_paths["skill-a"], old_a), (skill_paths["skill-b"], old_b),
                              (skill_paths["skill-c"], old_c), ("other.txt", "v1\n")):
             fp = repo / rel
@@ -4418,6 +4732,11 @@ def self_test() -> int:
         _g(["add", "-A"])
         _g(["commit", "-q", "-m", "later skill-a change"])
         later_commit = _g(["rev-parse", "HEAD"])
+        revised_b = cand_b + "human revised guard sentence\n"
+        (repo / skill_paths["skill-b"]).write_bytes(revised_b.encode("utf-8"))
+        _g(["add", "-A"])
+        _g(["commit", "-q", "-m", "human revised skill-b"], env=env_date)
+        revised_commit = _g(["rev-parse", "HEAD"])
 
         fail_entry = {"experiment_id": "V2-EXP-FAIL-APP", "mutation_operator": "V2",
                       "skill": "git-repo-recovery", "suite": "body_v2_git-repo-recovery",
@@ -4456,7 +4775,7 @@ def self_test() -> int:
         rcA, repA = record_application("V2-EXP-APP-A", apply_commit, "selftest-reviewer",
                                        note="人工核对：落盘字节与候选精确一致", ledger_dir=ledger, repo_root=repo)
         rcB, repB = record_application("V2-EXP-APP-B", apply_commit, "selftest-reviewer",
-                                       note="人工修订：收紧安全守卫", ledger_dir=ledger, repo_root=repo)
+                                       note="人工核对：落盘字节与候选精确一致", ledger_dir=ledger, repo_root=repo)
         rcC, repC = record_application("V2-EXP-APP-C", apply_commit, "selftest-reviewer",
                                        note="人工核对：落盘字节与候选精确一致", ledger_dir=ledger, repo_root=repo)
         recA, recB, recC = repA.get("record") or {}, repB.get("record") or {}, repC.get("record") or {}
@@ -4477,7 +4796,7 @@ def self_test() -> int:
                    and rec.get("approve_by") == "selftest-reviewer"
                    and isinstance(rec.get("evidence_note"), str) and rec.get("evidence_note")
                    for rec in (recA, recB, recC))
-           and recA.get("human_revision") is False and recB.get("human_revision") is True
+           and recA.get("human_revision") is False and recB.get("human_revision") is False
            and recC.get("human_revision") is False
            and recA.get("candidate_sha256") == sha256_bytes(cand_a.encode("utf-8"))
            and recA.get("applied_sha256") == sha256_bytes(applied_a.encode("utf-8"))
@@ -4490,7 +4809,7 @@ def self_test() -> int:
            json.dumps({"repA": repA, "repB": repB, "repC": repC, "ts_order_ok": ts_order_ok}, ensure_ascii=False)[:600])
 
         entries_local = _load_experiment_entries(ledger, repo_root=repo)
-        ms_local = v2_milestone_status(entries_local)
+        ms_local = v2_milestone_status(entries_local, application_records=_read_application_records(ledger))
         synth_local = [e for e in entries_local
                        if str(e.get("decision", "")).startswith("APPLIED (human-reviewed application at commit ")]
         ck("applications_local_ledger_graduates_three",
@@ -4503,11 +4822,27 @@ def self_test() -> int:
                    for e in synth_local),
            json.dumps({"ms": ms_local, "n": len(entries_local), "synth": len(synth_local)}, ensure_ascii=False)[:500])
 
+        rev_ledger = tdp2 / "rev_ledger"
+        shutil.copytree(ledger / "proposals", rev_ledger / "proposals")
+        shutil.copy2(exp_path, rev_ledger / "experiments.jsonl")
+        rc_rev, rep_rev = record_application("V2-EXP-APP-B", revised_commit, "selftest-reviewer",
+                                             note="人工修订：收紧安全守卫", ledger_dir=rev_ledger, repo_root=repo)
+        rec_rev = rep_rev.get("record") or {}
+        entries_rev = _load_experiment_entries(rev_ledger, repo_root=repo)
+        ms_rev = v2_milestone_status(entries_rev, application_records=_read_application_records(rev_ledger))
+        ck("p05_applications_human_revision_record_and_breaks_milestone_chain",
+           rc_rev == 0 and rec_rev.get("human_revision") is True
+           and rec_rev.get("applied_sha256") != rec_rev.get("candidate_sha256")
+           and ms_rev["graduated"] is False and ms_rev["consecutive_independent_passes"] == 0
+           and any(b.get("reason") == "human_revision" for b in ms_rev.get("chain_breaks", [])),
+           json.dumps({"rev": {k: rec_rev.get(k) for k in ("applied_sha256", "candidate_sha256", "human_revision")},
+                       "breaks": ms_rev.get("chain_breaks")}, ensure_ascii=False)[:500])
+
         fresh = tdp2 / "fresh_ledger"
         shutil.copytree(ledger / "proposals", fresh / "proposals")
         shutil.copy2(app_path, fresh / "applications.jsonl")
         entries_fresh = _load_experiment_entries(fresh, repo_root=repo)
-        ms_fresh = v2_milestone_status(entries_fresh)
+        ms_fresh = v2_milestone_status(entries_fresh, application_records=_read_application_records(fresh))
         ck("applications_fresh_clone_fallback_graduates_three",
            not (fresh / "experiments.jsonl").exists()
            and ms_fresh["graduated"] is True and ms_fresh["consecutive_independent_passes"] == 3
@@ -4520,7 +4855,7 @@ def self_test() -> int:
         shutil.copy2(exp_path, dup_ledger / "experiments.jsonl")
         (dup_ledger / "applications.jsonl").write_text("\n".join(app_lines + [app_lines[0]]) + "\n", encoding="utf-8")
         entries_dup = _load_experiment_entries(dup_ledger, repo_root=repo)
-        ms_dup = v2_milestone_status(entries_dup)
+        ms_dup = v2_milestone_status(entries_dup, application_records=_read_application_records(dup_ledger))
         synth_dup = [e for e in entries_dup if str(e.get("decision", "")).startswith("APPLIED (human-reviewed application at commit ")]
         ck("applications_duplicate_record_not_double_counted",
            len(synth_dup) == 3 and len(entries_dup) == len(base_entries) + 3
@@ -4539,7 +4874,7 @@ def self_test() -> int:
         bad_lines = [json.dumps(r, ensure_ascii=False) for r in (bad_rollback, bad_reviewed, bad_sha, unknown_rec)]
         (bad_ledger / "applications.jsonl").write_text("\n".join(bad_lines + ["{not-json", "[1,2]"]) + "\n", encoding="utf-8")
         entries_bad = _load_experiment_entries(bad_ledger, repo_root=repo)
-        ms_bad = v2_milestone_status(entries_bad)
+        ms_bad = v2_milestone_status(entries_bad, application_records=_read_application_records(bad_ledger))
         ck("applications_rollback_invalid_unknown_fail_closed",
            not _validate_application_record(bad_rollback) and not _validate_application_record(bad_reviewed)
            and not _validate_application_record(bad_sha)
@@ -4565,12 +4900,12 @@ def self_test() -> int:
         forged_text = "\n".join(json.dumps(r, ensure_ascii=False) for r in forged_recs) + "\n"
         (forged_ledger / "applications.jsonl").write_text(forged_text, encoding="utf-8")
         entries_forged = _load_experiment_entries(forged_ledger, repo_root=repo)
-        ms_forged = v2_milestone_status(entries_forged)
+        ms_forged = v2_milestone_status(entries_forged, application_records=_read_application_records(forged_ledger))
         forged_fresh = tdp2 / "forged_fresh_ledger"
         shutil.copytree(ledger / "proposals", forged_fresh / "proposals")
         (forged_fresh / "applications.jsonl").write_text(forged_text, encoding="utf-8")
         entries_forged_fresh = _load_experiment_entries(forged_fresh, repo_root=repo)
-        ms_forged_fresh = v2_milestone_status(entries_forged_fresh)
+        ms_forged_fresh = v2_milestone_status(entries_forged_fresh, application_records=_read_application_records(forged_fresh))
         ck("applications_load_rechecks_git_truth_fail_closed",
            all(_validate_application_record(r) for r in forged_recs)
            and len(entries_forged) == len(base_entries)
@@ -4602,7 +4937,7 @@ def self_test() -> int:
                     ledger_dir=vled, repo_root=repo)
                 vrecs.append(rep_v.get("record") or {})
             ventries = _load_experiment_entries(vled, repo_root=repo)
-            vms = v2_milestone_status(ventries)
+            vms = v2_milestone_status(ventries, application_records=_read_application_records(vled))
             vsynth = [e for e in ventries
                       if str(e.get("decision", "")).startswith("APPLIED (human-reviewed application at commit ")]
             ok_v = (all(r.get("applied_at") == "2020-01-05T10:30:00" for r in vrecs)
@@ -4664,6 +4999,123 @@ def self_test() -> int:
            and len(lines_after) == 3 and lines_before == lines_after,
            json.dumps({"idem": rep_idem, "conf": rep_conf, "lines": len(lines_after)}, ensure_ascii=False)[:400])
 
+        # 33q) SF-5：伪造/陈旧 applied 台账（git 真相不回配）不得入毕业链；真实记录 git 复核通过
+        _forged_sha = sha256_bytes(b"forged bytes never committed in this repo")
+        _forged_entry = {"experiment_id": "V2-EXP-APP-A", "mutation_operator": "V2",
+                         "decision": "APPLIED", "applied": True, "skill": "skill-a",
+                         "holdout_sha256": "1" * 64, "ts": "2020-01-05T09:01:00",
+                         "regression_count": 0, "gate_relaxed": False, "rollback_status": None}
+        _forged_app = {"experiment_id": "V2-EXP-APP-A", "skill": "skill-a",
+                       "candidate_sha256": _forged_sha, "applied_sha256": _forged_sha,
+                       "applied_commit": apply_commit, "applied_at": "2020-01-05T10:30:00+00:00",
+                       "human_reviewed": False, "human_revision": False, "approve_by": "selftest-forger"}
+        _ms_forged = v2_milestone_status([_forged_entry], application_records=[_forged_app], repo_root=repo)
+        _real_apps = _read_application_records(ledger)
+        _ms_realgit = v2_milestone_status([_forged_entry], application_records=_real_apps, repo_root=repo)
+        ck("sf5_forged_or_stale_applied_record_blocked_from_graduation_chain_with_git_truth",
+           _ms_forged.get("consecutive_independent_passes") == 0
+           and _ms_forged.get("graduated") is False
+           and any(br.get("reason") == "application_git_truth_mismatch" for br in _ms_forged.get("chain_breaks", []))
+           and _ms_realgit.get("consecutive_independent_passes") == 1
+           and _ms_realgit.get("chain_breaks") == [],
+           json.dumps({"forged_breaks": [br.get("reason") for br in _ms_forged.get("chain_breaks", [])],
+                       "real_passes": _ms_realgit.get("consecutive_independent_passes"),
+                       "real_breaks": _ms_realgit.get("chain_breaks")}, ensure_ascii=False)[:500])
+
+        # 34) P1-9 rollback：dry-run 零改动预览 / --apply 写台账+字节回滚 / preimage prune 只留最近 5
+        _apps_before_rb = app_path.read_bytes()
+        _exp_before_rb = exp_path.read_bytes()
+        import contextlib as _cl, io as _io
+        rb_dry_args = types.SimpleNamespace(experiment_id="V2-EXP-APP-A", skill=None, reason="selftest dry run",
+                                            apply=False, prune_preimages=False,
+                                            ledger_dir=str(ledger), repo_root=str(repo))
+        _buf_rb = _io.StringIO()
+        with _cl.redirect_stdout(_buf_rb):
+            rc_rb_dry = cmd_rollback(rb_dry_args)
+        _rb_dry_out = _buf_rb.getvalue()
+        ck("rollback_dry_run_plans_checkout_and_keeps_ledger_unchanged",
+           rc_rb_dry == 0 and "git checkout" in _rb_dry_out and '"mode": "dry_run"' in _rb_dry_out
+           and app_path.read_bytes() == _apps_before_rb and exp_path.read_bytes() == _exp_before_rb
+           and not any(json.loads(x).get("rollback_status") for x in app_path.read_text(encoding="utf-8").splitlines() if x.strip()),
+           _rb_dry_out[-400:])
+        rb_conf_args = types.SimpleNamespace(experiment_id="V2-EXP-APP-A", skill="skill-b", reason="selftest conflict",
+                                             apply=False, prune_preimages=False,
+                                             ledger_dir=str(ledger), repo_root=str(repo))
+        _buf_cf = _io.StringIO()
+        with _cl.redirect_stdout(_buf_cf):
+            rc_rb_conf = cmd_rollback(rb_conf_args)
+        _rb_conf_out = _buf_cf.getvalue()
+        rb_agree_args = types.SimpleNamespace(experiment_id="V2-EXP-APP-A", skill="skill-a", reason="selftest agree",
+                                              apply=False, prune_preimages=False,
+                                              ledger_dir=str(ledger), repo_root=str(repo))
+        _buf_ag = _io.StringIO()
+        with _cl.redirect_stdout(_buf_ag):
+            rc_rb_agree = cmd_rollback(rb_agree_args)
+        _rb_agree_out = _buf_ag.getvalue()
+        ck("rollback_conflicting_locators_rejected_and_agreeing_locators_plan_single",
+           rc_rb_conf == 4 and "conflicting_locators_no_single_match" in _rb_conf_out and '"matched": 0' in _rb_conf_out
+           and rc_rb_agree == 0 and '"matched": 1' in _rb_agree_out and '"mode": "dry_run"' in _rb_agree_out
+           and app_path.read_bytes() == _apps_before_rb,
+           _rb_conf_out[-300:])
+        rb_drift_args = types.SimpleNamespace(experiment_id="V2-EXP-APP-A", skill=None, reason="selftest drift",
+                                              apply=True, prune_preimages=False,
+                                              ledger_dir=str(ledger), repo_root=str(repo))
+        _buf_df = _io.StringIO()
+        with _cl.redirect_stdout(_buf_df):
+            rc_rb_drift = cmd_rollback(rb_drift_args)
+        _rb_drift_out = _buf_df.getvalue()
+        ck("rollback_apply_rejects_git_truth_drift_without_touching_path",
+           rc_rb_drift == 4 and "git_truth_drifted_head_moved_since_application" in _rb_drift_out
+           and (repo / skill_paths["skill-a"]).read_bytes() == (applied_a + "later\n").encode("utf-8")
+           and app_path.read_bytes() == _apps_before_rb,
+           _rb_drift_out[-300:])
+        (repo / skill_paths["skill-c"]).write_bytes("uncommitted dirty edit\n".encode("utf-8"))
+        rb_dirty_args = types.SimpleNamespace(experiment_id="V2-EXP-APP-C", skill=None, reason="selftest dirty",
+                                              apply=True, prune_preimages=False,
+                                              ledger_dir=str(ledger), repo_root=str(repo))
+        _buf_dy = _io.StringIO()
+        with _cl.redirect_stdout(_buf_dy):
+            rc_rb_dirty = cmd_rollback(rb_dirty_args)
+        _rb_dirty_out = _buf_dy.getvalue()
+        _dirty_blocked_ok = (rc_rb_dirty == 4 and "working_tree_dirty_for_path" in _rb_dirty_out
+                             and (repo / skill_paths["skill-c"]).read_bytes() == "uncommitted dirty edit\n".encode("utf-8"))
+        (repo / skill_paths["skill-c"]).write_bytes(applied_c.encode("utf-8"))
+        rb_apply_args = types.SimpleNamespace(experiment_id="V2-EXP-APP-C", skill=None, reason="selftest rollback",
+                                              apply=True, prune_preimages=False,
+                                              ledger_dir=str(ledger), repo_root=str(repo))
+        _buf_rb2 = _io.StringIO()
+        with _cl.redirect_stdout(_buf_rb2):
+            rc_rb_apply = cmd_rollback(rb_apply_args)
+        rb_app_recs = [json.loads(x) for x in app_path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        rb_rec_c = next((r for r in rb_app_recs if r.get("experiment_id") == "V2-EXP-APP-C"), {})
+        rb_breaker = [e for e in [json.loads(x) for x in exp_path.read_text(encoding="utf-8").splitlines() if x.strip()]
+                      if str(e.get("decision", "")).startswith("ROLLED_BACK")]
+        ck("rollback_apply_reverts_bytes_and_writes_rollback_status",
+           _dirty_blocked_ok and rc_rb_apply == 0 and rb_rec_c.get("rollback_status") == "ROLLED_BACK"
+           and bool(rb_rec_c.get("rolled_back_at")) and rb_rec_c.get("reason") == "selftest rollback"
+           and (repo / skill_paths["skill-c"]).read_bytes() == old_c.encode("utf-8")
+           and len(rb_breaker) >= 1 and rb_breaker[0].get("experiment_id") == "V2-EXP-APP-C",
+           json.dumps({"rb": rb_rec_c.get("rollback_status"), "reason": rb_rec_c.get("reason"),
+                       "breaker": [e.get("decision") for e in rb_breaker]}, ensure_ascii=False)[:400])
+        pre_rb = tdp2 / "prune_ledger"
+        pre_rb.mkdir()
+        (pre_rb / "applications.jsonl").write_text("", encoding="utf-8")
+        pre_dir = pre_rb / "preimages"
+        pre_dir.mkdir()
+        for i in range(8):
+            ent = pre_dir / f"skill_i_{i}"
+            ent.mkdir()
+            age = (8 - i) * 3600
+            os.utime(ent, (time.time() - age, time.time() - age))
+        rb_prune_args = types.SimpleNamespace(experiment_id="V2-EXP-NO-SUCH", skill=None, reason="selftest prune",
+                                              apply=True, prune_preimages=True,
+                                              ledger_dir=str(pre_rb), repo_root=str(repo))
+        rc_rb_prune = cmd_rollback(rb_prune_args)
+        left = sorted(p.name for p in pre_dir.iterdir())
+        ck("rollback_prune_preimages_keeps_recent_5",
+           rc_rb_prune == 0 and left == ["skill_i_3", "skill_i_4", "skill_i_5", "skill_i_6", "skill_i_7"],
+           json.dumps(left))
+
     ok_all = all(c for _, c, _ in checks)
     for name, ok, info in checks:
         print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f"  {info}" if info and not ok else ""))
@@ -4680,6 +5132,8 @@ def _add_improver_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--initial-commit-sha", default=None)
     p.add_argument("--final-commit-sha", default=None)
     p.add_argument("--canary-result", default=None, help="JSON 字符串；解析失败容错保留原串")
+    p.add_argument("--problem-id", default=None, help="配套问题池问题编号（写入实验记录 problem_id）")
+    p.add_argument("--parent-experiment-id", default=None, help="父候选实验 ID（写入实验记录 parent_experiment_id）")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -4736,6 +5190,14 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ra.add_argument("--note", default=None)
     p_ra.add_argument("--ledger-dir", default=None, help="覆盖 ledger 目录（自测用）")
     p_ra.add_argument("--repo-root", default=None, help="覆盖 git 仓库根（自测用）")
+    p_rb = sub.add_parser("rollback", help="一键回滚已落盘 APPLIED（默认 dry-run；--apply 才 checkout 父提交字节并写台账）")
+    p_rb.add_argument("--experiment-id", default=None, help="按 experiment_id 定位 APPLIED 记录")
+    p_rb.add_argument("--skill", default=None, help="按 skill 名定位 APPLIED 记录")
+    p_rb.add_argument("--reason", default=None, help="回滚原因（写入 rollback 台账）")
+    p_rb.add_argument("--apply", action="store_true", help="执行 git checkout <父提交> -- <path> 并写 rollback_status/rolled_back_at/reason")
+    p_rb.add_argument("--prune-preimages", action="store_true", help="ledger/preimages 只保留最近 5 个（仅与 --apply 一起生效）")
+    p_rb.add_argument("--ledger-dir", default=None, help="覆盖 ledger 目录（自测用）")
+    p_rb.add_argument("--repo-root", default=None, help="覆盖 git 仓库根（自测用）")
     p_ex = sub.add_parser("export-prompts", help="导出干净上下文评测 prompt（绝不输出 expected 答案），供任意 AI 离线作答")
     p_ex.add_argument("suite")
     p_ex.add_argument("--skill-md", required=True)
@@ -4814,6 +5276,8 @@ def main() -> int:
         r = compare_runs(b, c, args.alpha, args.max_lost, args.min_net_gain, num_comparisons=getattr(args, "num_comparisons", 1))
         print(json.dumps(r, ensure_ascii=False, indent=2))
         return 0 if r["pass"] else 3
+    if args.cmd == "rollback":
+        return cmd_rollback(args)
     if args.cmd == "record-application":
         rc, rep = record_application(
             args.experiment_id, args.applied_commit, args.approve_by,
@@ -4862,7 +5326,9 @@ def main() -> int:
                           seed_id=getattr(args, "seed_id", None),
                           initial_commit_sha=getattr(args, "initial_commit_sha", None),
                           final_commit_sha=getattr(args, "final_commit_sha", None),
-                          canary_result=getattr(args, "canary_result", None))
+                          canary_result=getattr(args, "canary_result", None),
+                          problem_id=getattr(args, "problem_id", None),
+                          parent_experiment_id=getattr(args, "parent_experiment_id", None))
         print(json.dumps(rep, ensure_ascii=False, indent=2))
         return 0 if rep.get("candidate_path") else 3
     if args.cmd == "evolve":

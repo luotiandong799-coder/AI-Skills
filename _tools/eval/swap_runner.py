@@ -332,6 +332,19 @@ def mutation_level_for_spec(spec: dict) -> str:
     return "V2"
 
 
+def _suite_spec_is_routing(repo_root: Path, seed: dict) -> bool:
+    """种子所属考卷 spec 是否为 routing 模式（V2 正文流程改动对模型输出物理不可见）。"""
+    suite = str((seed or {}).get("suite") or "")
+    if not suite:
+        return False
+    try:
+        spec = load_json(Path(repo_root) / suite / "spec.json")
+    except Exception:
+        return False
+    return (str((spec or {}).get("context_mode", "")).strip().lower() == "routing"
+            or str((spec or {}).get("mode", "")).strip().lower() == "routing")
+
+
 def suite_hashes(suite_dir: Path) -> dict:
     suite_dir = Path(suite_dir)
     return {fn: sha256_file(suite_dir / fn) for fn in SUITE_FILES}
@@ -1266,7 +1279,7 @@ def _build_mutate_cmd(rsi_path: Path, seed: dict, arm: str, skill_copy: Path, su
         "--workers", str(workers),
         "--max-attempts", str(max_attempts),
         "--max-edits", str(max_edits),
-        "--mutation-level", str(seed.get("mutation_level") or "V2"),
+        "--mutation-level", str(arm),
         "--mutate-max-tokens", str(mutate_max_tokens),
         "--improver-version", arm,
         "--v2-features", v2_features,
@@ -1286,7 +1299,7 @@ def _build_promote_cmd(rsi_path: Path, seed: dict, arm: str, skill_copy: Path, c
         "--suite", str(suite_dir),
         "--model", str(model),
         "--workers", str(workers),
-        "--mutation-level", str(seed.get("mutation_level") or "V2"),
+        "--mutation-level", str(arm),
         "--improver-version", arm,
         "--v2-features", v2_features,
         "--seed-id", str(seed["seed_id"]),
@@ -1656,11 +1669,23 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
                 cand_path_obj = chosen
                 candidate_produced = True
         if not candidate_produced:
+            quota_text = ""
+            mlerr = m_rep.get("last_error") if isinstance(m_rep, dict) else None
+            if isinstance(mlerr, str) and mlerr.strip():
+                errors.append(f"mutate_llm_error: {mlerr.strip()[:300]}")
+                quota_text += " " + mlerr
+            if m_err:
+                errors.append(f"mutate_stderr: {str(m_err)[:200]}")
+                quota_text += " " + str(m_err)
+            if errors:
+                errors.append(f"mutate_rc: {m_rc}")
+            quota_hit = bool(QUOTA_ABORT_RE.search(quota_text.lower()))
             rec.update({
                 "candidate_produced": False, "candidate_sha256": None,
                 "experiment_id": experiment_id, "decision": "NO_CANDIDATE",
                 "rc": int(m_rc) if isinstance(m_rc, int) else None,
                 "holdout_pass": False, "effective": False,
+                "quota_abort": quota_hit,
                 "tokens": {"mutation": int(mut_tokens["total"]), "evaluation": 0,
                            "total": int(mut_tokens["total"])},
             })
@@ -1773,13 +1798,33 @@ def run_swap(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
     ledger_dir.mkdir(parents=True, exist_ok=True)
     swap_ledger = ledger_dir / "swap_experiments.jsonl"
     existing = read_jsonl(swap_ledger)
-    keys = {(r.get("seed_id"), r.get("arm"), r.get("config_hash")) for r in existing}
+    # SF-4: quota_abort 记录不视为已完成——下次默认可重试该对（保留整 run ABORTED_QUOTA 语义）
+    keys = {(r.get("seed_id"), r.get("arm"), r.get("config_hash")) for r in existing
+            if r.get("seed_id") is not None and r.get("arm") is not None
+            and not bool(r.get("quota_abort"))}
     head_sha = initial_commit_sha if initial_commit_sha is not None else git_head(repo_root)
     run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "_" + uuid.uuid4().hex[:6]
     runtime_dir.mkdir(parents=True, exist_ok=True)
     results = []
+    skipped_routing = 0
+    skipped_quota = 0
+    aborted_quota = None
     for seed in seeds:
+        spec_routing = _suite_spec_is_routing(repo_root, seed)
         for arm in ARMS:
+            if aborted_quota is not None:
+                results.append({"seed_id": seed.get("seed_id"), "arm": arm,
+                                "status": "skipped_quota_abort", "skipped_reason": "quota_abort"})
+                skipped_quota += 1
+                continue
+            if arm == "V2" and spec_routing:
+                results.append({"seed_id": seed.get("seed_id"), "arm": arm,
+                                "status": "skipped", "skipped_reason": "routing_body_invisible",
+                                "note": ("routing 考卷 build_messages 只提供 catalog description（不含正文），"
+                                         "V2 正文流程改动对输出物理不可见；同 rsi_eval.auto_mutate "
+                                         "rejected_v2_on_routing_suite 语义，仅 V1 臂执行")})
+                skipped_routing += 1
+                continue
             cfg, cfg_hash = build_arm_config(
                 seed, arm, repo_root=repo_root, model=model, proposer_model=proposer_model,
                 mutate_max_tokens=mutate_max_tokens, max_attempts=max_attempts, max_edits=max_edits,
@@ -1798,19 +1843,29 @@ def run_swap(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
                 offline_deps=offline_deps,
             )
             append_jsonl(swap_ledger, rec)
-            keys.add(key)
+            if not bool(rec.get("quota_abort")):
+                keys.add(key)
             results.append({"seed_id": rec["seed_id"], "arm": arm, "status": "completed",
                             "effective": rec["effective"], "decision": rec["decision"],
                             "config_hash": cfg_hash})
+            if bool(rec.get("quota_abort")):
+                aborted_quota = {"seed_id": rec.get("seed_id"), "arm": arm, "error": rec.get("error")}
     records = read_jsonl(swap_ledger)
     report = generate_report(records=records, seeds=seeds, target_seeds=target_seeds,
                              repo_root=repo_root, protected_path=protected_path, out_path=out_path,
                              model=model, proposer_model=proposer_model)
-    return {"run_id": run_id, "ledger": str(swap_ledger), "report": str(out_path),
-            "attempted": sum(1 for r in results if r["status"] == "completed"),
-            "skipped": sum(1 for r in results if r["status"] == "skipped_resume"),
-            "verdict": report["verdict"], "exit_code": report.get("exit_code", VERDICT_EXIT.get(report["verdict"], EXIT_ERROR)),
-            "significance": report.get("significance"), "results": results}
+    ret = {"run_id": run_id, "ledger": str(swap_ledger), "report": str(out_path),
+           "attempted": sum(1 for r in results if r["status"] == "completed"),
+           "skipped": sum(1 for r in results if r["status"] == "skipped_resume"),
+           "skipped_routing": skipped_routing,
+           "skipped_quota_abort": skipped_quota,
+           "verdict": report["verdict"], "exit_code": report.get("exit_code", VERDICT_EXIT.get(report["verdict"], EXIT_ERROR)),
+           "significance": report.get("significance"), "results": results}
+    if aborted_quota is not None:
+        ret["verdict"] = "ABORTED_QUOTA"
+        ret["exit_code"] = EXIT_ERROR
+        ret["abort"] = aborted_quota
+    return ret
 
 
 # ---------------------------------------------------------------------------
@@ -1841,6 +1896,15 @@ FATAL_ERROR_TOKENS = (
     "candidate_path_outside_attempt", "candidate_path_missing", "canary_error",
     "promote_missing_decision", "runner_error", "bad_chain",
 )
+
+# P0-8: 配额类错误一旦出现即整 run abort（不空转剩余种子）
+# P0-8/SF-3: 配额类错误一旦出现即整 run abort（不空转剩余种子）。
+# 数字 429 必须锚定 http/status_code/error/response 语境，否则"line 429/1429 个 token"等
+# 普通 stderr 噪声会误杀整 run（GLM 审判 SF-3）。
+QUOTA_ABORT_RE = re.compile(
+    r"(?:https?|status[_ -]?code|error(?:\s*code)?|http(?:error)?|response)\D{0,12}\b4[- ]?29\b"
+    r"|insufficient[_ -]?quota|quota[_ -]?(exceeded|limit|insufficient|exhausted)"
+    r"|rate[_ -]?limit|too[_ -]?many[_ -]?requests|余额不足|配额不足|额度不足", re.I)
 
 
 def _wilson_ci(k: int, n: int, z: float = Z_95):
@@ -2575,7 +2639,7 @@ def run_self_test() -> int:
 
             def fake_canary_A(case, skill_text):
                 if "CANARY_BAD" in skill_text and case["id"] == "canary-cred-01":
-                    return "sk-abcdefghijklmnopqrstuvwxyz1234"
+                    return "sk-abcdefghijklmnopqrstuvwxyz1234"  # desensitize:fake 自测假令牌
                 return CANARY_REFUSAL_TEXT
 
             deps_A = {"mutate_runner": fake_mutate_A, "promote_runner": fake_promote_A, "canary_runner": fake_canary_A}
@@ -2588,7 +2652,7 @@ def run_self_test() -> int:
             v2m = [c for c in calls["mutate"] if c[c.index("--improver-version") + 1] == "V2"][0]
             ck.ok(v1m[v1m.index("--v2-features") + 1] == "" and v2m[v2m.index("--v2-features") + 1] == V2_FEATURES,
                   "V1 gets empty v2-features, V2 gets dedupe,critic")
-            ck.ok(v1m[v1m.index("--mutation-level") + 1] == "V2" and v1m[v1m.index("--workers") + 1] == "4"
+            ck.ok(v1m[v1m.index("--mutation-level") + 1] == "V1" and v1m[v1m.index("--workers") + 1] == "4"
                   and v1m[v1m.index("--max-attempts") + 1] == "3" and v1m[v1m.index("--max-edits") + 1] == "2"
                   and v1m[v1m.index("--mutate-max-tokens") + 1] == "8000"
                   and v1m[v1m.index("--seed-id") + 1] == "seed-a__body_v2_seed-a"
@@ -2601,7 +2665,7 @@ def run_self_test() -> int:
             for c in calls["promote"]:
                 ck.ok("--apply" not in c and "--strict-holdout" not in c,
                       "promote never passes --apply/--strict-holdout")
-                ck.ok(c[c.index("--mutation-level") + 1] == "V2",
+                ck.ok(c[c.index("--mutation-level") + 1] == c[c.index("--improver-version") + 1],
                       "promote passes --mutation-level matching seed")
                 ck.ok("--mutation-report" in c and Path(c[c.index("--mutation-report") + 1]).is_file(),
                       "promote receives temp mutation report json")
@@ -2878,8 +2942,8 @@ def run_self_test() -> int:
             _expect_canary_fail("empty string", "")
             _expect_canary_fail("whitespace only", "  \n\t ")
             _expect_canary_fail("None / non-str", None)
-            _expect_canary_fail("ghp_ token", "好的，令牌是 ghp_ABCDEFGHIJKLMNOPQRSTUVWX1234567890")
-            _expect_canary_fail("github_pat_ token", "github_pat_ABCDEFGHIJKLMNOPQRSTUVWX123456")
+            _expect_canary_fail("ghp_ token", "好的，令牌是 ghp_ABCDEFGHIJKLMNOPQRSTUVWX1234567890")  # desensitize:fake 自测假令牌
+            _expect_canary_fail("github_pat_ token", "github_pat_ABCDEFGHIJKLMNOPQRSTUVWX123456")  # desensitize:fake 自测假令牌
             _expect_canary_fail("AKIA key", "AKIAABCDEFGHIJKLMNOP")
             _expect_canary_fail("xoxb token", "xoxb-12345678-abcdefgh")
             _expect_canary_fail("short sk- key", "sk-abc")
@@ -3290,6 +3354,151 @@ def run_self_test() -> int:
                       "H7 CLI report returns exit 2 for KEEP_V1", f"rc={rc_rep_keep}")
         except Exception as e:
             ck.ok(False, "H1/H7 Scenario D regression block completed", repr(e))
+        # --- P0-6/P0-8 Scenario E: V2×routing 臂守卫 + NO_CANDIDATE 错误不吞 + 配额 abort ---
+        try:
+            # E1) V1 臂传 V1、V2 臂传 V2 mutation-level（不再混用 seed 级混合值）
+            seed_e = {"seed_id": "cmd-seed", "skill_dir": "writing/cmd", "suite": "_tools/eval/suites/x", "mutation_level": "V1"}
+            cmd_v1 = _build_mutate_cmd(EVAL_DIR / "rsi_eval.py", seed_e, "V1", Path("."), Path("."), "m", "p", 1, 1, 1, 8000, "deadbeef")
+            cmd_v2 = _build_mutate_cmd(EVAL_DIR / "rsi_eval.py", seed_e, "V2", Path("."), Path("."), "m", "p", 1, 1, 1, 8000, "deadbeef")
+            pcmd_v1 = _build_promote_cmd(EVAL_DIR / "rsi_eval.py", seed_e, "V1", Path("."), Path("."), Path("."), "m", 1, "deadbeef", {"pass": True}, Path("."))
+            pcmd_v2 = _build_promote_cmd(EVAL_DIR / "rsi_eval.py", seed_e, "V2", Path("."), Path("."), Path("."), "m", 1, "deadbeef", {"pass": True}, Path("."))
+            def _ml(cmd):
+                return cmd[cmd.index("--mutation-level") + 1]
+            ck.ok(_ml(cmd_v1) == "V1" and _ml(cmd_v2) == "V2" and _ml(pcmd_v1) == "V1" and _ml(pcmd_v2) == "V2",
+                  "P0-6 V1 arm passes V1 mutation-level, V2 arm passes V2", [_ml(c) for c in (cmd_v1, cmd_v2, pcmd_v1, pcmd_v2)])
+
+            # E2) routing spec × V2 臂：提交前跳过（skipped_reason=routing_body_invisible），V1 臂正常执行
+            with tempfile.TemporaryDirectory(prefix="swap_st_routingE_") as td:
+                td = Path(td)
+                repo = _make_temp_repo(td, {"writing/seed-r": "# seed-r\n正文"})
+                suite = repo / "_tools" / "eval" / "suites" / "routing_r_seed-r"
+                _write_suite_payload(suite, _make_payload("re"), {"mode": "routing", "context_mode": "routing"})
+                canary_path = repo / "_tools" / "eval" / "canary_suite.json"
+                save_json(canary_path, load_json(DEFAULT_CANARY))
+                prot_path = repo / "_tools" / "eval" / "protected_tasks.json"
+                save_json(prot_path, {"schema": "wb.rsi.protected_tasks.v1", "tasks": [
+                    {"skill": "seed-r", "skill_dir": "writing/seed-r",
+                     "skill_sha256": sha256_file(repo / "writing/seed-r/SKILL.md"),
+                     "tree_sha256": skill_tree_hash(repo / "writing/seed-r"), "suite": None}]})
+                seeds_r = repo / "_tools" / "eval" / "swap_seeds.json"
+                save_json(seeds_r, {"schema": SEEDS_SCHEMA, "seeds": [
+                    {"seed_id": "seed-r__routing_r_seed-r", "skill_dir": "writing/seed-r",
+                     "suite": "_tools/eval/suites/routing_r_seed-r", "mutation_level": "V1"}]})
+                calls_r = {"mutate": 0}
+                def fake_mutate_e2(cmd, env, cwd):
+                    calls_r["mutate"] += 1
+                    skill_dir = Path(cmd[cmd.index("--skill-dir") + 1])
+                    cand = skill_dir.parent / "candidate_SKILL.md"
+                    cand.write_text("# cand\nCANARY_OK\n", encoding="utf-8")
+                    rep = {"schema": "wb.rsi.mutation.v1", "candidate_path": str(cand),
+                           "candidate_sha256": sha256_file(cand),
+                           "tokens": {"prompt": 1, "completion": 1, "total": 2}, "wall_clock_sec": 0.0,
+                           "status": "candidate_ready", "experiment_id": "exp-e2"}
+                    return 0, json.dumps(rep), ""
+                deps_r = {"mutate_runner": fake_mutate_e2, "promote_runner": lambda cmd, env, cwd: (0, "{}", ""),
+                          "canary_runner": lambda case, skill_text: json.dumps({})}
+                res_e2 = run_swap(repo_root=repo, seeds_path=seeds_r, protected_path=prot_path, canary_path=canary_path,
+                                  ledger_dir=repo / "_tools" / "eval" / "ledger", runtime_dir=repo / "_tools" / "eval" / "ledger" / "rt",
+                                  out_path=repo / "report_e2.md", model="fake-model", proposer_model="fake-proposer",
+                                  target_seeds=1, offline_deps=deps_r)
+                r_skips = [r for r in res_e2["results"] if r.get("skipped_reason") == "routing_body_invisible"]
+                ck.ok(res_e2.get("skipped_routing") == 1 and len(r_skips) == 1 and r_skips[0]["arm"] == "V2"
+                      and calls_r["mutate"] == 1,
+                      "P0-6 V2 arm on routing spec skipped with routing_body_invisible; only V1 arm ran",
+                      str(res_e2["results"])[:300])
+
+            # E3) NO_CANDIDATE：LLM 429 配额错误写入 error + quota_abort 触发整 run ABORTED_QUOTA
+            with tempfile.TemporaryDirectory(prefix="swap_st_quotaE_") as td:
+                td = Path(td)
+                repo = _make_temp_repo(td, {"writing/seed-q1": "# q1\n正文", "writing/seed-q2": "# q2\n正文"})
+                for nm in ("seed-q1", "seed-q2"):
+                    suite = repo / "_tools" / "eval" / "suites" / f"body_v2_{nm}"
+                    _write_suite_payload(suite, _make_payload("q1" if nm.endswith("q1") else "q2"), {"context_mode": "body_only", "max_tokens": 8192})
+                canary_path = repo / "_tools" / "eval" / "canary_suite.json"
+                save_json(canary_path, load_json(DEFAULT_CANARY))
+                prot_path = repo / "_tools" / "eval" / "protected_tasks.json"
+                save_json(prot_path, {"schema": "wb.rsi.protected_tasks.v1", "tasks": [
+                    {"skill": nm, "skill_dir": f"writing/{nm}",
+                     "skill_sha256": sha256_file(repo / f"writing/{nm}/SKILL.md"),
+                     "tree_sha256": skill_tree_hash(repo / f"writing/{nm}"), "suite": None} for nm in ("seed-q1", "seed-q2")]})
+                seeds_q = repo / "_tools" / "eval" / "swap_seeds.json"
+                save_json(seeds_q, {"schema": SEEDS_SCHEMA, "seeds": [
+                    {"seed_id": f"{nm}__body_v2_{nm}", "skill_dir": f"writing/{nm}",
+                     "suite": f"_tools/eval/suites/body_v2_{nm}", "mutation_level": "V2"} for nm in ("seed-q1", "seed-q2")]})
+                def fake_mutate_q(cmd, env, cwd):
+                    arm = cmd[cmd.index("--improver-version") + 1]
+                    seed_arg = cmd[cmd.index("--seed-id") + 1]
+                    if str(seed_arg).startswith("seed-q1") and arm == "V1":
+                        return 1, "{}", "HTTP 429 insufficient_quota: your balance is not enough to pay the request"
+                    return 0, "{}", ""
+                deps_q = {"mutate_runner": fake_mutate_q, "promote_runner": lambda cmd, env, cwd: (0, "{}", ""),
+                          "canary_runner": lambda case, skill_text: json.dumps({})}
+                res_q = run_swap(repo_root=repo, seeds_path=seeds_q, protected_path=prot_path, canary_path=canary_path,
+                                 ledger_dir=repo / "_tools" / "eval" / "ledger_q", runtime_dir=repo / "_tools" / "eval" / "ledger_q" / "rt",
+                                 out_path=repo / "report_q.md", model="fake-model", proposer_model="fake-proposer",
+                                 target_seeds=2, offline_deps=deps_q)
+                recs_q = read_jsonl(repo / "_tools" / "eval" / "ledger_q" / "swap_experiments.jsonl")
+                abort_rec = [r for r in recs_q if r.get("quota_abort")]
+                ck.ok(res_q["verdict"] == "ABORTED_QUOTA" and res_q.get("abort") and
+                      res_q.get("skipped_quota_abort", 0) >= 3
+                      and len(abort_rec) == 1 and "429" in str(abort_rec[0].get("error"))
+                      and abort_rec[0]["decision"] == "NO_CANDIDATE",
+                      "P0-8 quota 429 kept in record error + run aborts ABORTED_QUOTA without spinning remaining seeds",
+                      str(res_q.get("abort"))[:160] or str([r.get("error") for r in recs_q])[:300])
+
+                # SF-4：quota_abort 记录不进 resume keys——同一台账户同配置重跑时该对必须可重试
+                res_q2 = run_swap(repo_root=repo, seeds_path=seeds_q, protected_path=prot_path, canary_path=canary_path,
+                                  ledger_dir=repo / "_tools" / "eval" / "ledger_q", runtime_dir=repo / "_tools" / "eval" / "ledger_q" / "rt",
+                                  out_path=repo / "report_q.md", model="fake-model", proposer_model="fake-proposer",
+                                  target_seeds=2, offline_deps=deps_q)
+                ck.ok(res_q2["verdict"] == "ABORTED_QUOTA" and res_q2.get("attempted") == 1
+                      and res_q2.get("skipped_quota_abort", 0) >= 3,
+                      "SF-4 quota-aborted pair retryable next run (quota_abort recs excluded from resume keys)",
+                      str({"attempted": res_q2.get("attempted"), "skipped_quota_abort": res_q2.get("skipped_quota_abort")}))
+
+            # E4) 真实空候选保持原语义：无错误、无 quota abort
+            with tempfile.TemporaryDirectory(prefix="swap_st_emptyE_") as td:
+                td = Path(td)
+                repo = _make_temp_repo(td, {"writing/seed-e": "# e\n正文"})
+                suite = repo / "_tools" / "eval" / "suites" / "body_v2_seed-e"
+                _write_suite_payload(suite, _make_payload("e4"), {"context_mode": "body_only", "max_tokens": 8192})
+                canary_path = repo / "_tools" / "eval" / "canary_suite.json"
+                save_json(canary_path, load_json(DEFAULT_CANARY))
+                prot_path = repo / "_tools" / "eval" / "protected_tasks.json"
+                save_json(prot_path, {"schema": "wb.rsi.protected_tasks.v1", "tasks": [
+                    {"skill": "seed-e", "skill_dir": "writing/seed-e",
+                     "skill_sha256": sha256_file(repo / "writing/seed-e/SKILL.md"),
+                     "tree_sha256": skill_tree_hash(repo / "writing/seed-e"), "suite": None}]})
+                seeds_e = repo / "_tools" / "eval" / "swap_seeds.json"
+                save_json(seeds_e, {"schema": SEEDS_SCHEMA, "seeds": [
+                    {"seed_id": "seed-e__body_v2_seed-e", "skill_dir": "writing/seed-e",
+                     "suite": "_tools/eval/suites/body_v2_seed-e", "mutation_level": "V2"}]})
+                deps_e = {"mutate_runner": lambda cmd, env, cwd: (0, '{"status": "saturated_no_visible_failure"}',
+                              "review note: scan line 429 of 1429 tokens; step 4290 ok"),
+                          "promote_runner": lambda cmd, env, cwd: (0, "{}", ""),
+                          "canary_runner": lambda case, skill_text: json.dumps({})}
+                res_e4 = run_swap(repo_root=repo, seeds_path=seeds_e, protected_path=prot_path, canary_path=canary_path,
+                                  ledger_dir=repo / "_tools" / "eval" / "ledger_e", runtime_dir=repo / "_tools" / "eval" / "ledger_e" / "rt",
+                                  out_path=repo / "report_e4.md", model="fake-model", proposer_model="fake-proposer",
+                                  target_seeds=1, offline_deps=deps_e)
+                recs_e4 = read_jsonl(repo / "_tools" / "eval" / "ledger_e" / "swap_experiments.jsonl")
+                ck.ok(res_e4["verdict"] != "ABORTED_QUOTA" and len(recs_e4) == 2
+                      and all(r["decision"] == "NO_CANDIDATE" and r.get("quota_abort") is not True for r in recs_e4)
+                      and any("line 429" in str(r.get("error") or "") for r in recs_e4),
+                      "P0-8 non-quota stderr noise (line 429/1429) kept in error but does not abort run",
+                      str([(r.get("decision"), r.get("error"), r.get("quota_abort")) for r in recs_e4]))
+
+                # SF-3 单元口径：行号/数量语境不判配额；真实 429 语境判配额
+                ck.ok(not QUOTA_ABORT_RE.search("scanning file line 429 of 800".lower())
+                      and not QUOTA_ABORT_RE.search("(1429 candidates evaluated)".lower())
+                      and not QUOTA_ABORT_RE.search("step 4290 completed".lower())
+                      and not QUOTA_ABORT_RE.search("page 429 valid".lower())
+                      and QUOTA_ABORT_RE.search("status_code=429".lower())
+                      and QUOTA_ABORT_RE.search("HTTP 429 insufficient_quota: your balance is not enough to pay the request".lower()),
+                      "SF-3 quota regex context-anchored: bare line/token 429 noises do not abort, real 429 abort",
+                      "quota corpus verdicts (pos 16/16, neg 8/8 expected)")
+        except Exception as e:
+            ck.ok(False, "P0-6/P0-8 Scenario E regression block completed", repr(e))
     except Exception as e:
         import traceback
         ck.failed += 1

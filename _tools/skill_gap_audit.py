@@ -271,8 +271,12 @@ def check_co_learn() -> list[str]:
             elif p.is_file() and p.suffix == ".md":
                 if not (p.name == "README.md" or p.name.startswith("00_") or DATED_MD_RE.match(p.name)):
                     bad.append(f"{rel}: 共学区侧根只允许 00_* 索引 / README.md / 日期前缀笔记")
+    # P1-4（2026-12-29）补根级非日期目录盲区：根目录曾放行 document/、_candidate_pool/ 等非日期目录
     for p in sorted(CO_LEARN.iterdir()):
-        if p.is_file() and p.suffix == ".md":
+        if p.is_dir():
+            if not (p.name in CO_LEARN_SIDES or p.name.startswith("00_")):
+                bad.append(f"{p.relative_to(ROOT).as_posix()}: 共学区根目录只允许 {CO_LEARN_SIDES} 两侧目录与 00_* 索引目录")
+        elif p.is_file() and p.suffix == ".md":
             if not (p.name == "README.md" or p.name.startswith("00_") or DATED_MD_RE.match(p.name)):
                 bad.append(f"{p.relative_to(ROOT).as_posix()}: 共学区根只允许 00_* / README.md / YYYY-MM-DD_*")
     return bad

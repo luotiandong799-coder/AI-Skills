@@ -1,4 +1,165 @@
 {
   "schema": "wb.rsi.swap_seeds.v1",
-  "seeds": []
+  "seeds": [
+    {
+      "seed_id": "ci-context__route126_ci-context",
+      "skill_dir": "defaults/ci-context",
+      "suite": "_tools/eval/suites/route126_ci-context",
+      "mutation_level": "V1",
+      "visible_total": 24,
+      "visible_failures": 1,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "38cc5a8945b3994a7d999467ddaee863e4ce0afce411804700523c2a54ff6b95",
+        "train.json": "f0c4c96885434c88eacc06c8743dec3cde5de1c6e3b829b89d736088bbe88e6e",
+        "val.json": "6333d58068db687d20153400c4b53b5612e190d0100ca6916ca924bc81773268",
+        "holdout.json": "fad468ed22494c3797a396ffdf4bbeb6e21e2a8d9e33e0effe4bbd75bb3b1e61"
+      }
+    },
+    {
+      "seed_id": "local-file-dedup__body_v2_local-file-dedup",
+      "skill_dir": "system/local-file-dedup",
+      "suite": "_tools/eval/suites/body_v2_local-file-dedup",
+      "mutation_level": "V2",
+      "visible_total": 72,
+      "visible_failures": 1,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+        "train.json": "34f71ebdea6f021f6b3a2c93bac2189cec00ced7a4db77cf5daeb4d994d8866d",
+        "val.json": "c6b11ed5087708913494890b3885193bce3f11dd695126fed69f795ad6776b86",
+        "holdout.json": "8404a716413adb7e986356252720ddefcc52bca87cdefcf9ef7c76eaf58fc3a4"
+      }
+    },
+    {
+      "seed_id": "local-semantic-search__route126_local-semantic-search",
+      "skill_dir": "research/local-semantic-search",
+      "suite": "_tools/eval/suites/route126_local-semantic-search",
+      "mutation_level": "V1",
+      "visible_total": 24,
+      "visible_failures": 5,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "38cc5a8945b3994a7d999467ddaee863e4ce0afce411804700523c2a54ff6b95",
+        "train.json": "473daa855e49d0c7b0de7041116ae19acb8b48df9fc4762e4a186b3eb50419ff",
+        "val.json": "4e1680303e6ff146215f404f2a8e9e60fd92ca949dc4d24f1a41d49005908cd0",
+        "holdout.json": "1a41ad9f0549991f2ad58c5003a95431d6cfc3fce640ecefd8df7c9d96ba5222"
+      }
+    },
+    {
+      "seed_id": "web-scrape__route126_web-scrape",
+      "skill_dir": "research/web-scrape",
+      "suite": "_tools/eval/suites/route126_web-scrape",
+      "mutation_level": "V1",
+      "visible_total": 24,
+      "visible_failures": 4,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "38cc5a8945b3994a7d999467ddaee863e4ce0afce411804700523c2a54ff6b95",
+        "train.json": "d2d3dcc73d67d56bfc46920cad893e9993e841305c7f3619103e8411205d0736",
+        "val.json": "8bf30406d5f684ca4099adfc26b1b4e16150f45d5c54b9640a892bf6636c0ff8",
+        "holdout.json": "c61e61f3f6a7a15e7c5328a66a9b4872cdddfd13f1fd53b66a83dffb02d7f413"
+      }
+    },
+    {
+      "seed_id": "workbuddy-claw-wechat-send__route126_workbuddy-claw-wechat-send",
+      "skill_dir": "system/workbuddy-claw-wechat-send",
+      "suite": "_tools/eval/suites/route126_workbuddy-claw-wechat-send",
+      "mutation_level": "V1",
+      "visible_total": 24,
+      "visible_failures": 1,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "38cc5a8945b3994a7d999467ddaee863e4ce0afce411804700523c2a54ff6b95",
+        "train.json": "ae18aa7c121982cca77772abd9196141f1a433cb908bb2d27e811f57b7436427",
+        "val.json": "74f21de6221b9e07ded9f5461dcb968b7b84543e121856ce4d2c261fd4fb64bd",
+        "holdout.json": "a3214203e2da1769002cbde0d8a66e949a49cd5a6664898e0432599f1a1743b2"
+      }
+    },
+    {
+      "seed_id": "agent-guild__swap_agent-guild_a7006b81",
+      "skill_dir": "agent/agent-guild",
+      "suite": "_tools/eval/challenge_suites/swap_agent-guild_a7006b81",
+      "mutation_level": "V2",
+      "visible_total": 8,
+      "visible_failures": 1,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+        "train.json": "62692a71e2da5dcea7eba3c381cbd23a61fe9c08d3413c6b7fb9e36e3a05e59d",
+        "val.json": "360ea2f2f0852383de3866c5070cecd483facc2c2eab6bff43591282e8f6a671",
+        "holdout.json": "222c87adca5e273b5f9b2bfb3e3e4188f0918b01dc29d2726bbc1b0605aaa945"
+      },
+      "builder_model": "qwen4-max",
+      "source": "build-seeds"
+    },
+    {
+      "seed_id": "ai-input-enhancement__swap_ai-input-enhancement_42db7b7f",
+      "skill_dir": "agent/ai-input-enhancement",
+      "suite": "_tools/eval/challenge_suites/swap_ai-input-enhancement_42db7b7f",
+      "mutation_level": "V2",
+      "visible_total": 8,
+      "visible_failures": 2,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+        "train.json": "505845b973fa51c103fe1ff5252e6ec431e899400a5dde5ce7e83ed86b188c29",
+        "val.json": "816038e19e5e2279afc38c79635d6354c7f186d4662cc07e3b98058489682b53",
+        "holdout.json": "0977b3e3b32ae97e96165ed701501bd1fcb28e6a72ee50947fbbaa674f2b8a8e"
+      },
+      "builder_model": "qwen4-max",
+      "source": "build-seeds"
+    },
+    {
+      "seed_id": "grill-me__swap_grill-me_27bd1348",
+      "skill_dir": "agent/grill-me",
+      "suite": "_tools/eval/challenge_suites/swap_grill-me_27bd1348",
+      "mutation_level": "V2",
+      "visible_total": 8,
+      "visible_failures": 7,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+        "train.json": "452ac2d53dad533ac0bf5523af3d7bddc58a2c47cb1a19277c31774bea39abad",
+        "val.json": "a493e7aa2a5041beda7b623fe6c5972ba8a855ed1e766357a49e9852465f96cd",
+        "holdout.json": "d3f2aef218eff996b4d796e8918c09d3dcb9fc12834009de5a41565efd8c9566"
+      },
+      "builder_model": "qwen4-max",
+      "source": "build-seeds"
+    },
+    {
+      "seed_id": "prompt-library-40__swap_prompt-library-40_d85930a3",
+      "skill_dir": "agent/prompt-library-40",
+      "suite": "_tools/eval/challenge_suites/swap_prompt-library-40_d85930a3",
+      "mutation_level": "V2",
+      "visible_total": 8,
+      "visible_failures": 4,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+        "train.json": "503d3f19fc1b8d9002e2b9be7c445f92e2260013084c04c23de869d1e0d13775",
+        "val.json": "ebac01080f35f0f7c664edf687a0b07eb4208c69f8064c91215a27dcfbf18175",
+        "holdout.json": "5dc6db4a2e017bc8950408645cbe1df75deeaa63a6e4df2d3c8ef603118c7225"
+      },
+      "builder_model": "qwen4-max",
+      "source": "build-seeds"
+    },
+    {
+      "seed_id": "wb-storage-audit__swap_wb-storage-audit_61246823",
+      "skill_dir": "defaults/wb-storage-audit",
+      "suite": "_tools/eval/challenge_suites/swap_wb-storage-audit_61246823",
+      "mutation_level": "V2",
+      "visible_total": 8,
+      "visible_failures": 1,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
+        "train.json": "59e06f13c6d69092f2798d9b7cf6ce23aa446536ab894e14937755d4eff9fd3d",
+        "val.json": "3806eaa9126ab287a3cac613540f56b22e7ef26d56c153eff77a6a37b65b44c2",
+        "holdout.json": "cd941f967057718d273d97e204295ea4f983f1fa684f953e7147e24bd1a8bd87"
+      },
+      "builder_model": "qwen4-max",
+      "source": "build-seeds"
+    }
+  ]
 }

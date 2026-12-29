@@ -15,6 +15,35 @@ import re
 import shutil
 import sys
 
+# MF-3：镜像 D 盘真身→repo 时，文本类文件逐行过脱敏（同目录直接 import，禁全局源码复制）。
+# sanitize_text 对同一输入输出确定性占位 → 幂等；二进制/非文本块原样跳过。
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+import desensitize_repo  # noqa: E402
+
+_TEXT_EXTS = (".md", ".json", ".yaml", ".txt")
+
+
+def _mirror_copy(sp, dp):
+    """镜像单文件：文本类逐行脱敏后写；无命中则字节级原样 copyfile；二进制/解码失败原样 copyfile。"""
+    ext = os.path.splitext(sp)[1].lower()
+    if ext not in _TEXT_EXTS:
+        shutil.copyfile(sp, dp)
+        return
+    try:
+        with open(sp, "r", encoding="utf-8", newline="") as fh:
+            text = fh.read()
+    except (UnicodeDecodeError, OSError):
+        shutil.copyfile(sp, dp)  # 二进制/不可解码 → 跳过脱敏，原样镜像
+        return
+    clean = "".join(desensitize_repo.sanitize_text(ln) for ln in text.splitlines(keepends=True))
+    if clean == text:
+        shutil.copyfile(sp, dp)  # 无命中 → 字节级不受影响
+        return
+    with open(dp, "w", encoding="utf-8", newline="") as fh:
+        fh.write(clean)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MM = os.path.join(ROOT, "module-memory")
 INDEX = os.path.join(MM, "00_总索引.md")
@@ -160,7 +189,7 @@ def mirror(src):
     for name in sorted(os.listdir(src)):
         sp = os.path.join(src, name)
         if name == "00_总索引.md" and os.path.isfile(sp):
-            shutil.copyfile(sp, INDEX)
+            _mirror_copy(sp, INDEX)
             copied.append("00_总索引.md")
         elif os.path.isdir(sp) and name in MODULES:
             dp = os.path.join(MM, name)
@@ -173,7 +202,7 @@ def mirror(src):
                     rel = os.path.relpath(s2, sp)
                     d2 = os.path.join(dp, rel)
                     os.makedirs(os.path.dirname(d2), exist_ok=True)
-                    shutil.copyfile(s2, d2)
+                    _mirror_copy(s2, d2)
                     copied.append("%s/%s" % (name, rel.replace(os.sep, "/")))
     print("[OK  ] 已从 %s 镜像 %d 个文件 → module-memory/" % (src, len(copied)))
     return 0

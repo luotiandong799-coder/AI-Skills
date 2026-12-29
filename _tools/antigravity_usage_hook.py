@@ -17,8 +17,10 @@ Event record (one JSONL line, appended to the events file):
   appended. Env/arg overrides:
     --events-path / --events  (ANTIGRAVITY_USAGE_EVENTS_PATH)
     --dedupe-path / --dedupe  (ANTIGRAVITY_USAGE_DEDUPE_PATH; default=events)
-    --git-repo / --repo-path  (ANTIGRAVITY_USAGE_GIT_REPO; default D:\腾讯AI\skills)
+    --git-repo / --repo-path  (ANTIGRAVITY_USAGE_GIT_REPO; default <skills-root>)
     ANTIGRAVITY_USAGE_GIT_BIN optionally overrides the git executable.
+    ANTIGRAVITY_USAGE_BRIDGE=0 disables the post-append usage_bridge call;
+    ANTIGRAVITY_USAGE_BRIDGE_STATE_DIR overrides the bridge state dir (tests).
 
 Skill detection from transcriptPath (JSONL, streamed line-by-line with a
 per-line byte cap):
@@ -32,16 +34,16 @@ per-line byte cap):
     relative paths resolved against tool_call cwd or Stop payload cwd
     (falling back to workspacePaths).
   * A path maps to a real skill only under:
-      - D:\腾讯AI\skills\<category>\<skill>\...
+      - <skills-root>\<category>\<skill>\...  (this repository)
       - any .workbuddy\skills\<category>\<skill>\... junction alias
-      - D:\腾讯AI\WorkBuddy数据\主数据\skills\<category>\<skill>\... alias
+      - <data-root>\skills\<category>\<skill>\... mirror alias
     where <category> is one of the 8 skill categories and <category>/<skill>
     contains a real SKILL.md in SKILLS_ROOT. Nested references/ files under a
     skill directory ascend to that skill. Plugin paths (.gemini/config/plugins),
     non-8-category paths, memory, module-memory and _tools are excluded.
   * For each matched skill: repo HEAD and last commit touching the skill
     directory via git -C <repo> log -1 --format=%H -- <rel_dir>. Git runs with
-    -c safe.directory=D:/腾讯AI/skills, argv list (no shell), timeout 5s; all
+    -c safe.directory=<skills-root>, argv list (no shell), timeout 5s; all
     git output is captured and git stderr is forwarded to our stderr only.
 """
 
@@ -62,8 +64,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-DEFAULT_EVENTS_PATH = Path(r"D:\腾讯AI\WorkBuddy数据\learning-loop\usage_events.jsonl")
-SKILLS_ROOT = Path(r"D:\腾讯AI\skills")
+SKILLS_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_EVENTS_PATH = Path(
+    os.environ.get("ANTIGRAVITY_USAGE_EVENTS_PATH", "").strip()
+    or str(SKILLS_ROOT.parent / "WorkBuddy\u6570\u636e" / "learning-loop" / "usage_events.jsonl")
+)
 SKILL_CATEGORIES = (
     "agent",
     "defaults",
@@ -78,15 +83,30 @@ EVENTS_ENV_VARS = ("ANTIGRAVITY_USAGE_EVENTS_PATH", "ANTIGRAVITY_USAGE_EVENTS")
 DEDUPE_ENV_VARS = ("ANTIGRAVITY_USAGE_DEDUPE_PATH", "ANTIGRAVITY_USAGE_DEDUPE")
 GIT_REPO_ENV_VARS = ("ANTIGRAVITY_USAGE_GIT_REPO", "ANTIGRAVITY_SKILLS_REPO")
 GIT_BIN_ENV_VAR = "ANTIGRAVITY_USAGE_GIT_BIN"
+BRIDGE_ENV_VAR = "ANTIGRAVITY_USAGE_BRIDGE"
+BRIDGE_STATE_ENV_VAR = "ANTIGRAVITY_USAGE_BRIDGE_STATE_DIR"
+_BRIDGE_DISABLE_VALUES = {"0", "false", "off", "no"}
 ALLOW_JSON = '{"decision":"allow"}'
 GIT_TIMEOUT_SECONDS = 5
 TRANSCRIPT_MAX_LINE_CHARS = 8 * 1024 * 1024
-HOOKS_JSON_D = Path(r"D:\腾讯AI\反重力AI数据\主数据\config\hooks.json")
-HOOKS_JSON_C = Path(r"C:\Users\26719\.gemini\config\hooks.json")
+HOOKS_JSON_D = SKILLS_ROOT.parent / "\u53cd\u91cd\u529bAI\u6570\u636e" / "\u4e3b\u6570\u636e" / "config" / "hooks.json"
+# C-side hooks.json: keep only semantic relative parts at import time and resolve
+# lazily, because Path.home() raises RuntimeError when USERPROFILE/HOME are absent.
+HOOKS_JSON_C_REL = (".gemini", "config", "hooks.json")
 
-_REAL_SKILLS_PREFIX = "d:/腾讯ai/skills/"
+
+def resolve_hooks_json_c() -> Path | None:
+    """Return the user-level Gemini hooks.json path, or None if home is unknown."""
+    try:
+        return Path.home().joinpath(*HOOKS_JSON_C_REL)
+    except Exception:
+        return None
+
+_REAL_SKILLS_PREFIX = SKILLS_ROOT.as_posix().lower().rstrip("/") + "/"
 _WB_SKILLS_MARKER = "/.workbuddy/skills/"
-_WORKBUDDY_MAIN_MARKER = "/workbuddy数据/主数据/skills/"
+_WORKBUDDY_MAIN_MARKER = (
+    SKILLS_ROOT.parent / "WorkBuddy\u6570\u636e" / "\u4e3b\u6570\u636e" / "skills"
+).as_posix().lower().rstrip("/") + "/"
 _EXCLUDED_HEADS = {"memory", "module-memory", "_tools", ".gemini", "config", "plugins"}
 _CWD_KEYS = {"cwd", "workdir", "working_dir", "workingdirectory", "working_directory"}
 _PATH_KEYS = {
@@ -440,9 +460,13 @@ def scan_transcript(
 def run_git(args: list[str], repo: Path = SKILLS_ROOT, git_bin: str | None = None) -> str:
     repo_str = str(repo)
     git_exe = git_bin or os.environ.get(GIT_BIN_ENV_VAR, "").strip() or "git"
-    command = [git_exe, "-c", "safe.directory=D:/腾讯AI/skills"]
+    skills_root_fwd = SKILLS_ROOT.as_posix()
+    command = [git_exe, "-c", "safe.directory=" + skills_root_fwd]
     repo_fwd = repo_str.replace("\\", "/")
-    if repo_fwd.lower() != "d:/腾讯ai/skills":
+    same_repo = os.path.normcase(os.path.normpath(repo_fwd)) == os.path.normcase(
+        os.path.normpath(skills_root_fwd)
+    )
+    if not same_repo:
         command.extend(["-c", "safe.directory=" + repo_fwd])
     command.extend(["-C", repo_str, *args])
     try:
@@ -696,13 +720,50 @@ def process_event(payload: dict[str, Any], options: HookOptions) -> None:
         )
     event = build_event(payload, event_id, repo_head, skill_records)
 
+    appended = False
     lock_path = Path(str(options.events_path) + ".lock")
     with _exclusive_lock(lock_path):
         if event_id in load_existing_event_ids(options.events_path, options.dedupe_path):
             return
         append_event(options.events_path, event)
+        appended = True
         if options.dedupe_path is not None and options.dedupe_path != options.events_path:
             append_dedupe_id(options.dedupe_path, event_id)
+    if appended:
+        try:
+            _call_usage_bridge(event, options)
+        except Exception:
+            pass
+
+
+def _is_default_events_path(events_path: Path) -> bool:
+    try:
+        current = os.path.normcase(str(Path(events_path).resolve())).casefold()
+        default = os.path.normcase(str(DEFAULT_EVENTS_PATH.resolve())).casefold()
+        return current == default
+    except Exception:
+        return False
+
+
+def _call_usage_bridge(event: dict[str, Any], options: HookOptions) -> None:
+    try:
+        if os.environ.get(BRIDGE_ENV_VAR, "").strip().lower() in _BRIDGE_DISABLE_VALUES:
+            return
+        state_dir_value = os.environ.get(BRIDGE_STATE_ENV_VAR, "").strip()
+        if state_dir_value:
+            state_dir = Path(state_dir_value)
+        elif _is_default_events_path(options.events_path):
+            state_dir = DEFAULT_EVENTS_PATH.parent
+        else:
+            return
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import usage_bridge  # type: ignore
+
+        usage_bridge.ingest_event(event, state_dir=state_dir)
+    except Exception:
+        return
 
 
 def emit_allow() -> None:
@@ -753,12 +814,37 @@ def _snapshot(path: Path) -> tuple[bool, int, str]:
         return (False, 0, "")
 
 
+def _snapshot_tree(root: Path) -> dict[str, tuple[bool, int, str, int]]:
+    result: dict[str, tuple[bool, int, str, int]] = {}
+    try:
+        if not root.is_dir():
+            return result
+        for path in sorted(root.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(root).as_posix()
+            try:
+                stat = path.stat()
+                result[rel] = (
+                    True,
+                    stat.st_size,
+                    hashlib.sha256(path.read_bytes()).hexdigest(),
+                    stat.st_mtime_ns,
+                )
+            except OSError:
+                result[rel] = (False, 0, "", -1)
+    except OSError:
+        pass
+    return result
+
+
 def run_self_test() -> int:
     script_path = Path(__file__).resolve()
     python_exe = sys.executable
-    base_dir = Path(r"D:\腾讯AI\ai_tmp\hook-1214")
+    base_dir = SKILLS_ROOT.parent / "ai_tmp" / "hook-selftest"
     prod_lock = Path(str(DEFAULT_EVENTS_PATH) + ".lock")
     prod_before = (_snapshot(DEFAULT_EVENTS_PATH), _snapshot(prod_lock))
+    prod_tree_before = _snapshot_tree(DEFAULT_EVENTS_PATH.parent)
     passed: list[str] = []
     failed: list[str] = []
 
@@ -770,7 +856,7 @@ def run_self_test() -> int:
 
     def base_env() -> dict[str, str]:
         env = os.environ.copy()
-        for var in (*EVENTS_ENV_VARS, *DEDUPE_ENV_VARS, *GIT_REPO_ENV_VARS, GIT_BIN_ENV_VAR):
+        for var in (*EVENTS_ENV_VARS, *DEDUPE_ENV_VARS, *GIT_REPO_ENV_VARS, GIT_BIN_ENV_VAR, BRIDGE_ENV_VAR, BRIDGE_STATE_ENV_VAR):
             env.pop(var, None)
         return env
 
@@ -832,13 +918,14 @@ def run_self_test() -> int:
         else:
             skill_a = skill_b = skill_c = skill_d = skills[0]
 
-        alias_root = "C:\\Users\\26719\\.workbuddy\\skills"
+        home_root = str(Path.home())
+        alias_root = home_root + "\\.workbuddy\\skills"
         alias_cwd_c = alias_root + "\\" + skill_c.rel_dir.replace("/", "\\")
         real_a = str(SKILLS_ROOT / skill_a.rel_dir / "SKILL.md")
         alias_b = alias_root + "\\" + skill_b.rel_dir.replace("/", "\\") + "\\SKILL.md"
         real_d = str(SKILLS_ROOT / skill_d.rel_dir / "SKILL.md")
         plugin_d = (
-            "C:\\Users\\26719\\.gemini\\config\\plugins\\some-plugin\\skills\\agent\\"
+            home_root + "\\.gemini\\config\\plugins\\some-plugin\\skills\\agent\\"
             + skill_d.dir_name + "\\SKILL.md"
         )
         excluded_paths = [
@@ -848,7 +935,7 @@ def run_self_test() -> int:
             str(SKILLS_ROOT / "module-memory" / "agent" / skill_a.dir_name / "SKILL.md"),
             str(SKILLS_ROOT / "_tools" / "eval" / skill_a.dir_name / "SKILL.md"),
             plugin_d,
-            "C:\\Users\\26719\\.gemini\\config\\plugins\\google-developer-knowledge\\skills\\retrieving-developer-knowledge\\SKILL.md",
+            home_root + "\\.gemini\\config\\plugins\\google-developer-knowledge\\skills\\retrieving-developer-knowledge\\SKILL.md",
         ]
         transcript = base_dir / "transcript_multi.jsonl"
         lines = [
@@ -1250,6 +1337,272 @@ def run_self_test() -> int:
             f"results={conc_results} events={len(conc_events)} dedupe={len(conc_dedupe_ids)}",
         )
 
+        # usage_bridge hook integration (temp events + temp bridge state only).
+        def _write_bridge_state(
+            state_root: Path,
+            candidate_id: str,
+            insight_id: str,
+            status: str,
+            target_files: list[str],
+        ) -> None:
+            cand_dir = state_root / "candidates" / candidate_id
+            cand_dir.mkdir(parents=True, exist_ok=True)
+            (cand_dir / "manifest.json").write_text(
+                json.dumps(
+                    {
+                        "candidate_id": candidate_id,
+                        "insight_id": insight_id,
+                        "target_files": target_files,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            (cand_dir / "state.json").write_text(
+                json.dumps(
+                    {
+                        "candidate_id": candidate_id,
+                        "insight_id": insight_id,
+                        "status": status,
+                        "validated_files": [],
+                        "task_results": [],
+                        "usage_count": 0,
+                        "positive_effect_count": 0,
+                        "regression_count": 0,
+                        "history": [],
+                        "round_id": "r-" + candidate_id,
+                        "deployment_commit_sha": "a" * 40,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+
+        def _read_usage_rows(state_root: Path) -> list[dict[str, Any]]:
+            ledger_path = state_root / "usage_ledger.jsonl"
+            if not ledger_path.is_file():
+                return []
+            return [
+                json.loads(line)
+                for line in ledger_path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+
+        bridge_state = base_dir / "bridge_state"
+        _write_bridge_state(
+            bridge_state, "cand-selftest-a", "ins-selftest-a", "DEPLOYED", [skill_a.rel_path]
+        )
+        _write_bridge_state(
+            bridge_state, "cand-selftest-b", "ins-selftest-b", "PROVEN", [skill_b.rel_path]
+        )
+        events_bridge = base_dir / "events_bridge.jsonl"
+        expected_bridge_event_id = hashlib.sha256(b"conv-selftest-multi\x003").hexdigest()
+        rc, out, err = invoke(
+            payload_multi,
+            args=["--events-path", str(events_bridge)],
+            env={BRIDGE_STATE_ENV_VAR: str(bridge_state)},
+        )
+        bridge_events = load_events(events_bridge)
+        bridge_rows = _read_usage_rows(bridge_state)
+        bridge_state_a = json.loads(
+            (bridge_state / "candidates" / "cand-selftest-a" / "state.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        bridge_state_b = json.loads(
+            (bridge_state / "candidates" / "cand-selftest-b" / "state.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        bridge_row_a = next(
+            (r for r in bridge_rows if r.get("candidate_id") == "cand-selftest-a"), {}
+        )
+        bridge_row_b = next(
+            (r for r in bridge_rows if r.get("candidate_id") == "cand-selftest-b"), {}
+        )
+        check(
+            "hook_bridge_allow_stdout",
+            is_allow(rc, out) and len(bridge_events) == 1,
+            f"rc={rc} out={out!r} err={err[:200]!r} events={len(bridge_events)}",
+        )
+        check(
+            "hook_bridge_records_unknown_for_matching_candidates",
+            len(bridge_rows) == 2
+            and bridge_row_a.get("candidate_id") == "cand-selftest-a"
+            and bridge_row_a.get("insight_id") == "ins-selftest-a"
+            and bridge_row_a.get("outcome") == "unknown"
+            and bridge_row_a.get("event_id") == expected_bridge_event_id
+            and bridge_row_a.get("task_id") == "antigravity:conv-selftest-multi:3"
+            and bridge_row_a.get("model_version") == "gemini-test-model"
+            and bridge_row_a.get("note", "").startswith("antigravity hook skill=")
+            and "termination_reason=NO_TOOL_CALL" in bridge_row_a.get("note", "")
+            and not bridge_row_a.get("commit_sha")
+            and not bridge_row_a.get("deployment_id")
+            and bridge_row_b.get("candidate_id") == "cand-selftest-b"
+            and bridge_row_b.get("outcome") == "unknown"
+            and bridge_row_b.get("event_id") == expected_bridge_event_id,
+            f"rows={str(bridge_rows)[:700]}",
+        )
+        check(
+            "hook_bridge_never_positive",
+            all(r.get("outcome") in ("unknown", "negative") for r in bridge_rows)
+            and bridge_state_a.get("status") == "DEPLOYED"
+            and bridge_state_b.get("status") == "PROVEN"
+            and bridge_state_a.get("positive_effect_count") == 0
+            and bridge_state_b.get("positive_effect_count") == 0
+            and not any(
+                t.get("outcome") == "positive"
+                for t in (bridge_state_a.get("task_results") or [])
+                + (bridge_state_b.get("task_results") or [])
+            ),
+            f"rows={str(bridge_rows)[:400]} a={str(bridge_state_a)[:200]} b={str(bridge_state_b)[:200]}",
+        )
+
+        rc, out, err = invoke(
+            payload_multi,
+            args=["--events-path", str(events_bridge)],
+            env={BRIDGE_STATE_ENV_VAR: str(bridge_state)},
+        )
+        bridge_events_again = load_events(events_bridge)
+        bridge_rows_again = _read_usage_rows(bridge_state)
+        check(
+            "hook_bridge_dedupe_does_not_duplicate",
+            is_allow(rc, out)
+            and len(bridge_events_again) == 1
+            and len(bridge_rows_again) == len(bridge_rows),
+            f"rc={rc} out={out!r} events={len(bridge_events_again)} rows={len(bridge_rows_again)}",
+        )
+
+        bridge_state_disabled = base_dir / "bridge_state_disabled"
+        _write_bridge_state(
+            bridge_state_disabled,
+            "cand-selftest-a",
+            "ins-selftest-a",
+            "DEPLOYED",
+            [skill_a.rel_path],
+        )
+        events_disabled = base_dir / "events_bridge_disabled.jsonl"
+        rc, out, err = invoke(
+            payload_multi,
+            args=["--events-path", str(events_disabled)],
+            env={BRIDGE_STATE_ENV_VAR: str(bridge_state_disabled), BRIDGE_ENV_VAR: "0"},
+        )
+        check(
+            "hook_bridge_disabled_env_skips_bridge",
+            is_allow(rc, out)
+            and len(load_events(events_disabled)) == 1
+            and _read_usage_rows(bridge_state_disabled) == []
+            and not (bridge_state_disabled / "locks").exists(),
+            f"rc={rc} out={out!r} rows={_read_usage_rows(bridge_state_disabled)}",
+        )
+
+        events_no_state = base_dir / "events_bridge_no_state.jsonl"
+        rc, out, err = invoke(payload_multi, args=["--events-path", str(events_no_state)])
+        check(
+            "hook_bridge_nonprod_events_cli_no_prod_state",
+            is_allow(rc, out) and len(load_events(events_no_state)) == 1,
+            f"rc={rc} out={out!r} err={err[:200]!r}",
+        )
+
+        events_env_override = base_dir / "events_bridge_env_override.jsonl"
+        rc, out, err = invoke(payload_multi, env={EVENTS_ENV_VARS[0]: str(events_env_override)})
+        check(
+            "hook_bridge_nonprod_events_env_no_prod_state",
+            is_allow(rc, out) and len(load_events(events_env_override)) == 1,
+            f"rc={rc} out={out!r} err={err[:200]!r}",
+        )
+
+        blocked_state = base_dir / "bridge_state_not_a_directory"
+        blocked_state.write_text("not a directory", encoding="utf-8")
+        events_badstate = base_dir / "events_bridge_badstate.jsonl"
+        rc, out, err = invoke(
+            payload_multi,
+            args=["--events-path", str(events_badstate)],
+            env={BRIDGE_STATE_ENV_VAR: str(blocked_state)},
+        )
+        check(
+            "hook_bridge_bad_state_fail_open",
+            is_allow(rc, out) and len(load_events(events_badstate)) == 1,
+            f"rc={rc} out={out!r} err={err[:200]!r}",
+        )
+
+        import importlib.util
+        import types
+
+        hook_spec = importlib.util.spec_from_file_location(
+            "antigravity_usage_hook_selftest_mod", script_path
+        )
+        assert hook_spec is not None and hook_spec.loader is not None
+        hook_mod = importlib.util.module_from_spec(hook_spec)
+        test_mod_name = "antigravity_usage_hook_selftest_mod"
+        sys.modules[test_mod_name] = hook_mod
+        hook_spec.loader.exec_module(hook_mod)
+        fake_bridge = types.ModuleType("usage_bridge")
+        called = {"count": 0}
+
+        def _boom_ingest(*args: Any, **kwargs: Any) -> Any:
+            called["count"] += 1
+            raise RuntimeError("injected bridge failure")
+
+        fake_bridge.ingest_event = _boom_ingest  # type: ignore[attr-defined]
+        old_bridge_module = sys.modules.get("usage_bridge")
+        old_bridge_env = os.environ.get(BRIDGE_ENV_VAR)
+        old_bridge_state_env = os.environ.get(BRIDGE_STATE_ENV_VAR)
+        try:
+            sys.modules["usage_bridge"] = fake_bridge
+            os.environ.pop(BRIDGE_ENV_VAR, None)
+            os.environ[BRIDGE_STATE_ENV_VAR] = str(bridge_state)
+            bridge_opts = hook_mod.HookOptions(
+                events_path=events_bridge, dedupe_path=None, git_repo=SKILLS_ROOT, git_bin=None
+            )
+            raised_in_bridge = False
+            try:
+                hook_mod._call_usage_bridge({"event_id": "injected"}, bridge_opts)
+            except Exception:
+                raised_in_bridge = True
+            check(
+                "hook_bridge_exception_swallowed",
+                not raised_in_bridge and called["count"] == 1,
+                f"raised={raised_in_bridge} called={called['count']}",
+            )
+
+            def _boom_helper(*args: Any, **kwargs: Any) -> None:
+                raise RuntimeError("injected helper failure")
+
+            hook_mod._call_usage_bridge = _boom_helper  # type: ignore[attr-defined]
+            events_failopen = base_dir / "events_bridge_failopen.jsonl"
+            failopen_opts = hook_mod.HookOptions(
+                events_path=events_failopen, dedupe_path=None, git_repo=SKILLS_ROOT, git_bin=None
+            )
+            process_raised = False
+            try:
+                hook_mod.process_event(payload_multi, failopen_opts)
+            except Exception:
+                process_raised = True
+            failopen_events = load_events(events_failopen)
+            check(
+                "hook_process_event_fail_open_when_bridge_raises",
+                not process_raised and len(failopen_events) == 1,
+                f"raised={process_raised} events={len(failopen_events)}",
+            )
+        finally:
+            if sys.modules.get(test_mod_name) is hook_mod:
+                sys.modules.pop(test_mod_name, None)
+            if old_bridge_module is None:
+                sys.modules.pop("usage_bridge", None)
+            else:
+                sys.modules["usage_bridge"] = old_bridge_module
+            if old_bridge_env is None:
+                os.environ.pop(BRIDGE_ENV_VAR, None)
+            else:
+                os.environ[BRIDGE_ENV_VAR] = old_bridge_env
+            if old_bridge_state_env is None:
+                os.environ.pop(BRIDGE_STATE_ENV_VAR, None)
+            else:
+                os.environ[BRIDGE_STATE_ENV_VAR] = old_bridge_state_env
+
         # hooks.json validation: official native Stop schema = direct handler.
         hooks_text = HOOKS_JSON_D.read_text(encoding="utf-8") if HOOKS_JSON_D.is_file() else ""
         check("hooks_json_exists", bool(hooks_text), str(HOOKS_JSON_D))
@@ -1279,14 +1632,52 @@ def run_self_test() -> int:
             and Path(command_paths[1]).resolve() == script_path,
             f"paths={command_paths}",
         )
-        try:
-            c_same = HOOKS_JSON_C.is_file() and HOOKS_JSON_C.read_text(encoding="utf-8") == hooks_text
-        except OSError:
-            c_same = False
-        check("hooks_json_c_junction_alias", c_same, str(HOOKS_JSON_C))
+        hooks_json_c = resolve_hooks_json_c()
+        if hooks_json_c is None:
+            # Home is unknown: D-side hooks.json was validated above; skip the C-side alias.
+            c_same = True
+            c_detail = "skipped: home unresolved (D-side hooks.json validated above)"
+        else:
+            try:
+                c_same = hooks_json_c.is_file() and hooks_json_c.read_text(encoding="utf-8") == hooks_text
+            except OSError:
+                c_same = False
+            c_detail = str(hooks_json_c)
+        check("hooks_json_c_junction_alias", c_same, c_detail)
+
+        # Import must stay safe without USERPROFILE/HOME (Path.home() raises there).
+        no_home_env = base_env()
+        for var in ("HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH"):
+            no_home_env.pop(var, None)
+        no_home_code = (
+            "import importlib.util, sys; "
+            "spec = importlib.util.spec_from_file_location('hook_no_home', sys.argv[1]); "
+            "mod = importlib.util.module_from_spec(spec); "
+            "sys.modules['hook_no_home'] = mod; "
+            "spec.loader.exec_module(mod); "
+            "print('IMPORT_OK', mod.resolve_hooks_json_c() is None)"
+        )
+        no_home_proc = subprocess.run(
+            [python_exe, "-c", no_home_code, str(script_path)],
+            capture_output=True, timeout=45, env=no_home_env,
+        )
+        no_home_out = no_home_proc.stdout.decode("utf-8", errors="replace").strip()
+        no_home_err = no_home_proc.stderr.decode("utf-8", errors="replace").strip()
+        check(
+            "import_without_home_env",
+            no_home_proc.returncode == 0 and no_home_out == "IMPORT_OK True",
+            f"rc={no_home_proc.returncode} out={no_home_out[-200:]} err={no_home_err[-200:]}",
+        )
 
         prod_after = (_snapshot(DEFAULT_EVENTS_PATH), _snapshot(prod_lock))
         check("production_events_untouched", prod_after == prod_before, f"before={prod_before} after={prod_after}")
+        prod_tree_after = _snapshot_tree(DEFAULT_EVENTS_PATH.parent)
+        changed_tree = sorted(
+            key
+            for key in set(prod_tree_before) | set(prod_tree_after)
+            if prod_tree_before.get(key) != prod_tree_after.get(key)
+        )
+        check("production_state_tree_untouched", not changed_tree, f"changed={changed_tree[:10]}")
     finally:
         shutil.rmtree(base_dir, ignore_errors=True)
 

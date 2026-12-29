@@ -18,9 +18,9 @@
     {
       "skill": "wb-skill-authoring",
       "skill_dir": "engineering/wb-skill-authoring",
-      "skill_sha256": "e0e82b383b8504e533aa0f2485e1fecf811aa00a29b73868cdfbb6ec97a884d8",
+      "skill_sha256": "6dec3883ebca4d25029fa19f9cd5f3655a6acdff6e6af32aae3b6babd450426e",
       "suite": "_tools/eval/suites/wb-skill-authoring",
-      "tree_sha256": "c8313e768f2e13b05481e5c75def1ae10432d9b33aeae454f1fac19476c5d19c"
+      "tree_sha256": "cb49f5f9ab90edf73eab94abc120401ea7139989fc724ab93aa9eafabe9f2ab6"
     }
   ]
 }

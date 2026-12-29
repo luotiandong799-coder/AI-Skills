@@ -76,6 +76,10 @@ INTERVAL_TOLERANCE_MINUTES = 10  # 容忍调度抖动与上一轮耗时
 PATCH_CATEGORIES = ("UNIQUE", "DUPLICATE", "ALREADY_APPLIED", "CONFLICT", "STALE", "INVALID", "NEEDS_REVIEW")
 FORBIDDEN_PATH_PREFIXES = (".git/", ".github/workflows/", ".githooks/")
 FORBIDDEN_EXACT_FILES = {"_learning_manifest.json"}
+# P0-7 门禁自保：候选 patch 额外禁止触碰进化工具链本体（_tools/、module-memory/、根部 00_ 索引）。
+# 只作用于候选入口（submit/validate 的 patch 目标审查）；集成主流程的 worktree stage/snapshot
+# 仍用 path_forbidden——module_classify/verify_skill_index --fix 会合法重生成 00_ 索引与模块记忆镜像。
+CANDIDATE_EXTRA_FORBIDDEN_PREFIXES = ("_tools/", "module-memory/")
 MODULE_CODES = ("TI", "DI", "EI", "VI", "RI", "MI", "KI", "CI", "OI", "PI", "SI", "AI", "PDI")
 
 
@@ -253,12 +257,48 @@ def porcelain_paths(repo: Path) -> list[str]:
 
 
 def path_forbidden(rel: str) -> bool:
-    p = rel.replace("\\", "/").lstrip("./")
+    p = rel.replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
     if p in FORBIDDEN_EXACT_FILES:
         return True
     if p.startswith("/") or re.match(r"^[A-Za-z]:", p) or ".." in p.split("/"):
         return True
     return any(p == pref.rstrip("/") or p.startswith(pref) for pref in FORBIDDEN_PATH_PREFIXES)
+
+
+def _case_norm(p: str) -> str:
+    """MF-1：路径比对大小写归一（Windows 用 os.path.normcase _lower+斜杠归一；其他平台 lower()）。"""
+    if os.name == "nt":
+        return os.path.normcase(p).replace("\\", "/")
+    return p.lower()
+
+
+def candidate_path_forbidden(rel: str) -> bool:
+    """候选专用禁路径（P0-7）：path_forbidden 之上再禁进化工具链本体。
+
+    仅用于候选 patch 目标审查（submit/validate）；不用于集成门禁后的 worktree
+    stage/snapshot 路径（--fix 门禁合法重生成 00_ 索引与 module-memory 镜像，属授权主流程写入）。
+    MF-1：全部前缀/索引比对大小写不敏感（NTFS 上 git apply 会把 _Tools/ 落为 _tools/ 真实路径）。
+    """
+    if path_forbidden(rel):
+        return True
+    p = rel.replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
+    np = _case_norm(p)
+    if np in {_case_norm(f) for f in FORBIDDEN_EXACT_FILES}:
+        return True
+    for pref in (*FORBIDDEN_PATH_PREFIXES, *CANDIDATE_EXTRA_FORBIDDEN_PREFIXES):
+        cp = _case_norm(pref)
+        if np == cp.rstrip("/") or np.startswith(cp):
+            return True
+    if "/" not in np and np.startswith("00_"):
+        return True
+    parts = np.split("/")
+    if len(parts) == 4 and parts[0] == "memory" and parts[1] == "co-learn" and parts[3].startswith("00_"):
+        return True
+    return False
 
 
 def ngrams(text: str, n: int = 4) -> set[str]:
@@ -557,13 +597,125 @@ def sync_problems_from_sources(state_dir: Path, repo: Path) -> dict:
 # 3. submit（生产端提交候选包：严格 1 独立知识点，DRAFTED，绝不直接入库）
 # ---------------------------------------------------------------------------
 
-def extract_target_files_from_patch(patch_text: str) -> list[str]:
-    files = []
+def _unquote_git_path(tok: str) -> str:
+    """解码 core.quotePath 的 C 风格转义路径（\"a/00_\\345...\" → 真实 UTF-8 名）；非法转义抛 ValueError。"""
+    if not (tok.startswith('"') and tok.endswith('"') and len(tok) >= 2):
+        return tok
+    body = tok[1:-1]
+    out = bytearray()
+    simple = {"n": 10, "t": 9, "r": 13, "a": 7, "b": 8, "f": 12, "v": 11, "\\": 92, '"': 34}
+    i = 0
+    while i < len(body):
+        c = body[i]
+        if c == "\\":
+            if i + 1 >= len(body):
+                raise ValueError("dangling escape in quoted git path")
+            n = body[i + 1]
+            if n in "01234567":
+                oct3 = body[i + 1:i + 4]
+                if len(oct3) != 3 or any(ch not in "01234567" for ch in oct3):
+                    raise ValueError("bad octal escape in quoted git path")
+                out.append(int(oct3, 8))
+                i += 4
+                continue
+            if n in simple:
+                out.append(simple[n])
+                i += 2
+                continue
+            raise ValueError(f"unknown escape in quoted git path: \\{n}")
+        out.extend(c.encode("utf-8"))
+        i += 1
+    return out.decode("utf-8")
+
+
+def _parse_diff_git_header(rest: str) -> tuple[str, str]:
+    """严格解析 'diff --git ' 之后的两个路径（支持 C 转义引号头）；任何不可靠 → ValueError。"""
+    if rest.startswith('"'):
+        i = 1
+        while i < len(rest):
+            if rest[i] == "\\":
+                i += 2
+                continue
+            if rest[i] == '"':
+                break
+            i += 1
+        if i >= len(rest):
+            raise ValueError("unterminated quoted path in diff header")
+        q1, rest2 = rest[:i + 1], rest[i + 1:].strip()
+        if not rest2.startswith('"'):
+            raise ValueError("second quoted path missing in diff header")
+        a, b = _unquote_git_path(q1), _unquote_git_path(rest2)
+    else:
+        m = re.match(r"^a/(.+) b/(.+)$", rest)
+        if not m:
+            raise ValueError("unparseable diff header")
+        a, b = "a/" + m.group(1), "b/" + m.group(2)
+    if not a.startswith("a/") or not b.startswith("b/"):
+        raise ValueError("diff header paths lack a//b/ prefix")
+    return a[2:], b[2:]
+
+
+def _parse_apply_numstat_z(data: bytes) -> list[str]:
+    """git apply --numstat -z：每条 'added\\tdeleted\\tpath\\0'（rename 只报新名，旧名由 rename from 行补）。"""
+    files: list[str] = []
+    for ent in data.decode("utf-8").split("\0"):
+        if not ent:
+            continue
+        parts = ent.split("\t", 2)
+        if len(parts) != 3 or not parts[2]:
+            raise ValueError(f"unexpected numstat entry: {ent[:60]!r}")
+        files.append(parts[2])
+    if not files:
+        raise ValueError("numstat output has no entries")
+    return files
+
+
+def extract_target_files_from_patch(patch_text: str) -> list[str] | None:
+    """提取候选 patch 目标文件；解析失败/未覆盖 hunk 返回 None（fail-closed，调用方必须拒绝）。
+
+    MF-2：优先 git apply --numstat -z（core.quotepath=false + GIT_CONFIG_NOSYSTEM=1，
+    临时目录内只读统计、绝不 apply），正确处理转义头/非 ASCII 名/rename/纯 unified diff。
+    git 判非法或不可用时回退严格 diff --git 头解析（C 转义解码）；任何头损坏、
+    头数与 numstat 条目数不一致、或孤儿 ---/+++ hunk → None。
+    """
+    if not patch_text.strip():
+        return []
+    n_headers = len(re.findall(r"^diff --git ", patch_text, re.M))
+    header_paths: list[str] = []
+    headers_ok = True
     for ln in patch_text.splitlines():
-        m = re.match(r"^diff --git a/(.+?) b/(.+)$", ln)
-        if m:
-            files.append(m.group(2))
-    return sorted(set(files))
+        if ln.startswith("diff --git "):
+            try:
+                a, b = _parse_diff_git_header(ln[len("diff --git "):])
+                header_paths.extend([a, b])
+            except ValueError:
+                headers_ok = False
+    extra: list[str] = []
+    for m in re.finditer(r"^rename (?:from|to) (.+)$", patch_text, re.M):
+        try:
+            extra.append(_unquote_git_path(m.group(1).strip()))
+        except ValueError:
+            headers_ok = False
+    try:
+        with tempfile.TemporaryDirectory(prefix="wb_patchstat_") as td:
+            env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                   "GIT_OPTIONAL_LOCKS": "0"}
+            r = subprocess.run(["git", "-c", "core.quotepath=false", "apply", "--numstat", "-z"],
+                               input=patch_text.encode("utf-8"), capture_output=True,
+                               cwd=td, env=env, timeout=60)
+        if r.returncode == 0:
+            files = _parse_apply_numstat_z(r.stdout)
+            if n_headers and (len(files) != n_headers or not headers_ok):
+                return None  # hunk 未全覆盖 / 头损坏 → fail-closed
+            if not n_headers and not files:
+                return None
+            return sorted(set(files) | set(header_paths) | set(extra))
+        return None  # git 判 patch 非法/损坏 → fail-closed，不做宽松回退
+    except (OSError, subprocess.SubprocessError, ValueError, UnicodeDecodeError):
+        pass  # git 不可用/解析异常 → 严格正则回退
+    if not n_headers or not headers_ok:
+        return None
+    return sorted(set(header_paths) | set(extra))
 
 
 def build_patch_from_worktree(worktree: Path, base_sha: str) -> bytes:
@@ -628,11 +780,16 @@ def submit_candidate(args) -> dict:
             if m2.get("patch_checksum") == pchk and s2.get("status") not in ("REJECTED", "ROLLED_BACK"):
                 return {"accepted": False, "decision": "DUPLICATE_PATCH", "existing_candidate_id": cd.name, "patch_checksum": pchk}
 
-        target_files = manifest.get("target_files") or extract_target_files_from_patch(norm_patch.decode("utf-8", errors="replace"))
-        bad = [f for f in target_files if path_forbidden(f)]
+        patch_files = extract_target_files_from_patch(norm_patch.decode("utf-8", errors="replace"))
+        if patch_files is None:
+            return {"accepted": False, "decision": "REJECTED_FORBIDDEN_PATH",
+                    "reason": "patch 目标路径无法可靠解析（fail-closed）：损坏/未覆盖的 diff 头一律按禁路径拒绝"}
+        target_files = manifest.get("target_files") or patch_files
+        # P0-7：manifest 声明与 patch 实际目标取并集审查，防 manifest 谎报绕过工具链守卫
+        bad = sorted({f for f in [*target_files, *patch_files] if candidate_path_forbidden(f)})
         if bad:
             return {"accepted": False, "decision": "REJECTED_FORBIDDEN_PATH", "files": bad,
-                    "reason": "学习候选禁止修改 .git/.github/workflows/.githooks 或越界路径"}
+                    "reason": "学习候选禁止修改 .git/.github/workflows/.githooks、进化工具链（_tools/、module-memory/、根部 00_ 索引）或越界路径"}
         if not target_files:
             return {"accepted": False, "decision": "EMPTY_PATCH"}
 
@@ -709,10 +866,12 @@ def ingest_branch(state_dir: Path, repo: Path, branch: str, host_label: str = "d
     mb = git(repo, "merge-base", base_sha, ref)["stdout"].strip() or base_sha
     patch_r = run_cmd(["git", "-c", "core.quotepath=false", "-C", str(repo), "diff", "--binary", f"{mb}...{ref}"])
     patch_bytes = patch_r["stdout"].encode("utf-8")
-    files = extract_target_files_from_patch(patch_bytes.decode("utf-8", errors="replace"))
-    files = [f for f in files if f != "_learning_manifest.json"]
+    files0 = extract_target_files_from_patch(patch_bytes.decode("utf-8", errors="replace"))
+    if files0 is None:
+        return {"ok": False, "error": "分支 patch 目标路径无法可靠解析（fail-closed），拒绝摄取"}
+    files = [f for f in files0 if f != "_learning_manifest.json"]
     # 若分支带 _learning_manifest.json 改动，重新生成剔除该文件后的干净 patch（_learning_manifest.json 绝不落 main）
-    if "_learning_manifest.json" in extract_target_files_from_patch(patch_bytes.decode("utf-8", errors="replace")):
+    if "_learning_manifest.json" in files0:
         # 用临时 worktree 应用后剔除 manifest 再导出
         tmp = Path(tempfile.mkdtemp(prefix="wb_ing_branch_"))
         try:
@@ -736,6 +895,8 @@ def ingest_branch(state_dir: Path, repo: Path, branch: str, host_label: str = "d
     mf["source_branch_tip"] = git(repo, "rev-parse", ref)["stdout"].strip()
     mf["base_commit_sha"] = mb
     mf["target_files"] = extract_target_files_from_patch(patch_bytes.decode("utf-8", errors="replace"))
+    if mf["target_files"] is None:
+        return {"ok": False, "error": "重生成后的分支 patch 无法可靠解析（fail-closed）"}
     mf["insight_count"] = int(mf.get("insight_count", 1))
     ns = argparse.Namespace(
         state_dir=str(state_dir), manifest=None, patch=None, worktree=None, run_id=mf.get("run_id"),
@@ -842,6 +1003,10 @@ def run_repo_static_gates(wt: Path, mm_root: Path | None = None, apply_mm_entrie
         results.append({"gate": "module_classify_fix", **run_cmd([sys.executable, *mc_args], cwd=wt, timeout=180)})
         results.append({"gate": "module_classify_check",
                         **run_cmd([sys.executable, str(tools / "module_classify.py"), "--check"], cwd=wt, timeout=180)})
+    # P0-3：用量/脱敏链路三文件存在性闸门（只查存在，不查内容；缺一即 rc=1）
+    missing_chain = [f for f in ("antigravity_usage_hook.py", "usage_bridge.py", "desensitize_repo.py") if not (tools / f).exists()]
+    results.append({"gate": "usage_chain_files_exist", "rc": 1 if missing_chain else 0, "stdout": "",
+                    "stderr": ("missing _tools chain files: " + ", ".join(missing_chain)) if missing_chain else ""})
     return results
 
 
@@ -878,6 +1043,15 @@ def validate_candidate(args) -> dict:
     if pchk != m.get("patch_checksum"):
         transition(state_dir, cid, "REJECTED", "validation-engine", "patch_checksum 与提交时不一致（包被改动）")
         return {"candidate_id": cid, "verdict": "REJECTED", "reasons": ["checksum mismatch"]}
+    # P0-7：按 patch 实际目标复核工具链禁路径（覆盖本守卫上线前已提交的存量候选）
+    pf_targets = extract_target_files_from_patch(patch_bytes.decode("utf-8", errors="replace"))
+    if pf_targets is None:
+        transition(state_dir, cid, "REJECTED", "validation-engine", "patch 目标路径无法可靠解析（fail-closed）")
+        return {"candidate_id": cid, "verdict": "REJECTED", "reasons": ["patch unparseable fail-closed"]}
+    bad_targets = sorted({f for f in pf_targets if candidate_path_forbidden(f)})
+    if bad_targets:
+        transition(state_dir, cid, "REJECTED", "validation-engine", f"候选 patch 触碰进化工具链禁路径: {bad_targets}")
+        return {"candidate_id": cid, "verdict": "REJECTED", "reasons": ["forbidden toolchain path"], "files": bad_targets}
 
     # L1 知识真实性 / 证据
     ev_refs = m.get("evidence_refs") or []
@@ -1558,12 +1732,28 @@ def _row_is_legacy_unbound(row: dict) -> bool:
     return True
 
 
+def _row_is_legacy(row: dict) -> bool:
+    """P0-4：legacy/grandfather 行判定（显式置位、binding_status 标记或旧格式无绑定）。
+
+    此类行可在报表单独列出（注明「不计入 PROVEN」），但不得计入 PROVEN 所需
+    ≥3 个不同真实 task_id 正向；regression/usage 统计仍按 _row_matches_deployment 旧语义。
+    """
+    if not isinstance(row, dict):
+        return False
+    return (row.get("legacy_grandfathered") is True
+            or row.get("binding_status") == "legacy_grandfathered"
+            or _row_is_legacy_unbound(row))
+
+
 def _row_matches_deployment(state: dict, row: dict, outcome: str | None = None) -> bool:
     """共享谓词：任务结果是否属于当前部署有效证据（门禁/计数/trace 唯一规则）。
 
     - 显式拒绝/冲突/绑定不一致 → False（显式冲突绑定仍排除）；
     - 旧格式行（缺 commit_sha 且缺 deployment_id 且无 binding/rejected 标记）→ grandfather 视作当前部署有效；
     - legacy 无绑定 state → 沿用旧语义全部视为有效。
+
+    注意（P0-4）：PROVEN 正向计数经 _valid_positive_task_ids 额外排除 legacy/grandfather 行；
+    本谓词的 legacy 容忍仅保留给 regression/usage 统计与 trace 展示，不作为 PROVEN 正向证据。
     """
     if not isinstance(row, dict):
         return False
@@ -1591,8 +1781,10 @@ def _row_matches_deployment(state: dict, row: dict, outcome: str | None = None) 
 
 
 def _valid_positive_task_ids(state: dict, task_results: list) -> set:
+    """PROVEN 计入的正向 task_id：legacy/grandfather 行一律排除（P0-4），只认真实绑定行。"""
     return {t["task_id"] for t in (task_results or [])
-            if t.get("task_id") and _row_matches_deployment(state, t, "positive")}
+            if t.get("task_id") and not _row_is_legacy(t)
+            and _row_matches_deployment(state, t, "positive")}
 
 
 def _valid_regression_count(state: dict, task_results: list) -> int:
@@ -1613,6 +1805,7 @@ def _usage_counts(state: dict) -> dict:
         "usage_count": len(_real_usage_task_ids(state, tr)),
         "positive_effect_count": len(_valid_positive_task_ids(state, tr)),
         "regression_count": _valid_regression_count(state, tr),
+        "count_basis": "recomputed(_valid_positive_task_ids, legacy excluded)",
     }
 
 
@@ -1726,6 +1919,12 @@ def _reconcile_usage_state_ledger(state_dir: Path, cid: str, st: dict) -> tuple[
         append_jsonl(ulp, row)
         ledger_keys.add(_entry_key(row))
         repaired_ledger = True
+    # SF-7：存量存储计数≠新规则重算 → 只报告一行，不写状态文件（降级由用户裁定）
+    stored_pos = int(st.get("positive_effect_count", 0) or 0)
+    recount_pos = len(_valid_positive_task_ids(st, list(st.get("task_results") or [])))
+    if stored_pos != recount_pos:
+        print(f"[legacy_recount_mismatch] {cid}: state.json 存储 positive_effect_count={stored_pos}"
+              f" ≠ 新规则重算={recount_pos}（只报告不写状态，降级由用户裁定）")
     return st, repaired_state, repaired_ledger
 
 
@@ -1875,6 +2074,13 @@ def track_usage(state_dir: Path, insight_id: str, task_id: str, outcome: str, no
             "binding_ok": binding["ok"], "binding_status": bstatus, "binding": binding,
             "recorded_at": recorded_at,
         }
+        # SF-7：追加新事件前，存量存储计数 vs 既有行重算（legacy 排除）→ 不一致只报告
+        stored_pos_before = int(st.get("positive_effect_count", 0) or 0)
+        recount_existing = len(_valid_positive_task_ids(st, list(st.get("task_results") or [])))
+        legacy_mismatch = stored_pos_before != recount_existing
+        if legacy_mismatch:
+            print(f"[legacy_recount_mismatch] {cid}: state.json 存储 positive_effect_count={stored_pos_before}"
+                  f" ≠ 既有行重算={recount_existing}（只报告不写状态，降级由用户裁定）")
         task_results = [*list(st.get("task_results") or []), entry]
         pos_tasks = _valid_positive_task_ids(st, task_results)
         reg_count = _valid_regression_count(st, task_results)
@@ -1931,6 +2137,8 @@ def track_usage(state_dir: Path, insight_id: str, task_id: str, outcome: str, no
                 "usage_count": usage_count, "positive_effect_count": len(pos_tasks),
                 "regression_count": reg_count, "ledger_recorded": True,
                 "recorded_at": recorded_at, "min_proven_tasks": min_proven_tasks,
+                "legacy_recount_mismatch": legacy_mismatch,
+                "count_basis": "recomputed(_valid_positive_task_ids, legacy excluded)",
                 "reconciled": repaired_state or repaired_ledger}
 
 
@@ -2004,16 +2212,15 @@ def trace_proven(state_dir: Path, candidate_id: str, min_proven_tasks: int = 3) 
     for e in usage_ledger:
         if e.get("recorded") is True and e.get("outcome") == "positive" and e.get("task_id"):
             ledger_pos.setdefault(e["task_id"], []).append(e)
-    pos_records, bound_ids, unbound_ids = [], [], []
+    pos_records, bound_ids, unbound_ids, legacy_ids = [], [], [], []
     pos_rows_by_id = {}
     for t in task_results:
         if t.get("outcome") != "positive" or not t.get("task_id"):
             continue
         tid = t["task_id"]
         pos_rows_by_id[tid] = t
-        valid = _row_matches_deployment(st, t, "positive")
-        grandfathered = (_row_is_legacy_unbound(t) or t.get("legacy_grandfathered") is True
-                         or t.get("binding_status") == "legacy_grandfathered")
+        grandfathered = _row_is_legacy(t)
+        valid = _row_matches_deployment(st, t, "positive") and not grandfathered
         in_ledger = tid in ledger_pos
         rec = {
             "task_id": tid, "outcome": "positive", "ts": t.get("ts"), "event_id": t.get("event_id"),
@@ -2024,12 +2231,17 @@ def trace_proven(state_dir: Path, candidate_id: str, min_proven_tasks: int = 3) 
             "evidence_ref": t.get("evidence_ref"), "recorded_at": t.get("recorded_at"),
             "binding_status": t.get("binding_status") or ("legacy_grandfathered" if grandfathered else None),
             "binding_ok_trace": valid, "grandfathered": grandfathered,
+            "counts_toward_proven": not grandfathered,
+            "proven_note": ("不计入 PROVEN（legacy/grandfather 行）" if grandfathered else None),
             "usage_record_present": in_ledger or grandfathered,
             "usage_record_source": ("usage_ledger" if in_ledger
                                     else ("state.task_results:legacy_grandfathered" if grandfathered else None)),
         }
         pos_records.append(rec)
-        (bound_ids if valid else unbound_ids).append(tid)
+        if grandfathered:
+            legacy_ids.append(tid)
+        else:
+            (bound_ids if valid else unbound_ids).append(tid)
     distinct_pos = sorted(set(bound_ids))
     reg_count = _valid_regression_count(st, task_results)
     positive_ok = (len(distinct_pos) >= min_proven_tasks) and (reg_count == 0) and (not unbound_ids)
@@ -2038,6 +2250,7 @@ def trace_proven(state_dir: Path, candidate_id: str, min_proven_tasks: int = 3) 
     chain.append({"step": "positive_tasks", "ok": positive_ok, "value": distinct_pos,
                   "count": len(distinct_pos), "required": min_proven_tasks,
                   "regression_count": reg_count, "unbound_positive_task_ids": unbound_ids,
+                  "legacy_excluded_positive_task_ids": sorted(set(legacy_ids)),
                   "records": pos_records})
     ledger_records, missing_ledger = [], []
     for tid in distinct_pos:
@@ -2085,6 +2298,13 @@ def trace_proven(state_dir: Path, candidate_id: str, min_proven_tasks: int = 3) 
     if not status_ok:
         missing.append(f"status(current={status},required=PROVEN)")
     chain.append({"step": "status", "ok": status_ok, "value": status})
+    # SF-7：显示/判定层一律用 _valid_positive_task_ids 重算值；存量存储值≠重算值只报告不写状态
+    stored_pos = int(st.get("positive_effect_count", 0) or 0)
+    recount_pos = len(distinct_pos)
+    recount_mismatch = stored_pos != recount_pos
+    if recount_mismatch:
+        print(f"[legacy_recount_mismatch] {candidate_id}: state.json 存储 positive_effect_count={stored_pos}"
+              f" ≠ 新规则重算={recount_pos}（legacy/grandfathered 不计入 PROVEN；只报告不写状态，降级由用户裁定）")
     return {
         "found": True,
         "read_only": True,
@@ -2095,9 +2315,14 @@ def trace_proven(state_dir: Path, candidate_id: str, min_proven_tasks: int = 3) 
         "deployment_commit_sha": sha or None,
         "round_id": rid or None,
         "positive_task_ids": distinct_pos,
+        "legacy_excluded_positive_task_ids": sorted(set(legacy_ids)),
         "missing_links": missing,
         "chain": chain,
         "required_positive_tasks": min_proven_tasks,
+        "stored_positive_effect_count": stored_pos,
+        "recounted_positive_effect_count": recount_pos,
+        "legacy_recount_mismatch": recount_mismatch,
+        "count_basis": "recomputed(_valid_positive_task_ids, legacy excluded)",
     }
 
 
@@ -3290,7 +3515,7 @@ def selftest() -> int:
            and st_rd_final.get("positive_effect_count") == 3,
            json.dumps({"reg": rd_reg.get("decision"), "n1": rd_n1, "n3": rd_n3}, ensure_ascii=False)[:700])
 
-        # ATK-06/08: 真实形状 legacy PROVEN state（有绑定、task_results 旧格式无 binding 标记）grandfather 有效
+        # ATK-06/08（P0-4 改）: legacy PROVEN state 的旧格式行不再计入 PROVEN 正向；trace 单独列出并注明不计入
         def mk_legacy_proven(cid, insight_id, extra_rows=None):
             cdp = state / "candidates" / cid
             cdp.mkdir(parents=True, exist_ok=True)
@@ -3324,14 +3549,14 @@ def selftest() -> int:
                               commit_sha=synth_sha, deployment_id=synth_rid)
         st_leg = load_state(state, "cand-usage-legacy")
         tr_leg_after = trace_proven(state, "cand-usage-legacy")
-        ck("usage_legacy_rows_grandfathered_count_and_trace_complete",
-           tr_leg_before.get("trace_complete") is True and tr_leg_before.get("status") == "PROVEN"
-           and set(tr_leg_before.get("positive_task_ids", [])) == {"task-leg-1", "task-leg-2", "task-leg-3"}
+        ck("usage_legacy_rows_excluded_from_proven_count_and_trace",
+           tr_leg_before.get("trace_complete") is False and tr_leg_before.get("status") == "PROVEN"
+           and tr_leg_before.get("positive_task_ids", []) == []
+           and set(tr_leg_before.get("legacy_excluded_positive_task_ids", [])) == {"task-leg-1", "task-leg-2", "task-leg-3"}
            and leg_after_trace_bytes == leg_before_bytes
-           and leg_add["ok"] and st_leg.get("positive_effect_count") == 4 and st_leg.get("usage_count") == 4
-           and tr_leg_after.get("trace_complete") is True
-           and set(tr_leg_after.get("positive_task_ids", [])) == {
-               "task-leg-1", "task-leg-2", "task-leg-3", "new-bound-task"},
+           and leg_add["ok"] and st_leg.get("positive_effect_count") == 1 and st_leg.get("usage_count") == 4
+           and tr_leg_after.get("trace_complete") is False
+           and set(tr_leg_after.get("positive_task_ids", [])) == {"new-bound-task"},
            json.dumps({"before_missing": tr_leg_before.get("missing_links"),
                        "after": {"pos": st_leg.get("positive_effect_count"),
                                  "missing": tr_leg_after.get("missing_links")}},
@@ -3345,7 +3570,7 @@ def selftest() -> int:
         st_leg_conf = load_state(state, "cand-usage-legacy-conflict")
         tr_leg_conf = trace_proven(state, "cand-usage-legacy-conflict")
         ck("usage_explicit_conflict_binding_excluded_from_grandfather",
-           conf_unk["ok"] and st_leg_conf.get("positive_effect_count") == 3
+           conf_unk["ok"] and st_leg_conf.get("positive_effect_count") == 0
            and st_leg_conf.get("usage_count") == 3
            and "conflict-row" not in tr_leg_conf.get("positive_task_ids", [])
            and tr_leg_conf.get("trace_complete") is False,
@@ -3657,6 +3882,87 @@ def selftest() -> int:
         bad_push = [f'push", "origin", "{_fp}', f'push", "{_fp}', "--force-with-" + "lease"]
         ck("no_force_push_in_integrator_code", not any(b in src_self for b in bad_push))
 
+        # P0-7 回归：点目录规范化后仍须禁（旧 lstrip("./") 会剥掉首点放行 .git/.githooks）；候选工具链禁路径
+        ck("forbidden_paths_dotdirs_and_candidate_toolchain",
+           path_forbidden(".githooks/pre-commit") and path_forbidden(".git/config")
+           and path_forbidden(".github/workflows/x.yml")
+           and candidate_path_forbidden("_tools/learning_loop.py")
+           and candidate_path_forbidden("module-memory/KI/MEMORY.md")
+           and candidate_path_forbidden("00_总目录_所有AI入口.md")
+           and candidate_path_forbidden("memory/co-learn/doubao/00_做前预读_指针.md")
+           and not candidate_path_forbidden("agent/wb-ponytail/SKILL.md")
+           and not candidate_path_forbidden("memory/co-learn/workbuddy/2026-12-29/2026-12-29_x.md")
+           and not path_forbidden("_tools/learning_loop.py"))
+
+        # MF-1 回归：大小写变体一律禁（NTFS 上 git apply 会把 _Tools/ 落为 _tools/ 真实路径）；主流程语义不变
+        ck("candidate_forbidden_case_insensitive_mf1",
+           candidate_path_forbidden("_Tools/learning_loop.py")
+           and candidate_path_forbidden("Module-memory/KI/MEMORY.md")
+           and candidate_path_forbidden("MEMORY/CO-LEARN/DOUBAO/00_做前预读_指针.md")
+           and candidate_path_forbidden("00_总目录_所有AI入口.MD")
+           and candidate_path_forbidden(".GITHOOKS/pre-commit")
+           and candidate_path_forbidden("./_TOOLS/x.py")
+           and not candidate_path_forbidden("Agent/wb-ponytail/SKILL.md")
+           and not path_forbidden("_Tools/learning_loop.py"))
+
+        # MF-2 回归：真实 git 生成的 core.quotePath 转义头必须提取出真实非 ASCII 名；损坏头 fail-closed
+        na1 = repo / "00_测试索引.md"
+        na2 = repo / "memory" / "co-learn" / "doubao" / "00_指针.md"
+        na1.write_text("# 测试索引\n", encoding="utf-8")
+        na2.parent.mkdir(parents=True, exist_ok=True)
+        na2.write_text("# 指针\n", encoding="utf-8")
+        run_cmd(["git", "-C", str(repo), "add", "-N", "--", "00_测试索引.md", "memory/co-learn/doubao/00_指针.md"])
+        na_patch = run_cmd(["git", "-c", "core.quotePath=true", "-C", str(repo), "diff", "--binary", "HEAD"])["stdout"]
+        run_cmd(["git", "-C", str(repo), "reset", "-q", "--", "00_测试索引.md", "memory/co-learn/doubao/00_指针.md"])
+        na1.unlink(missing_ok=True)
+        na2.unlink(missing_ok=True)
+        na_files = extract_target_files_from_patch(na_patch)
+        ck("extract_quotepath_escaped_headers_mf2",
+           "\\346" in na_patch
+           and na_files is not None
+           and "00_测试索引.md" in na_files
+           and "memory/co-learn/doubao/00_指针.md" in na_files
+           and all(candidate_path_forbidden(f) for f in na_files))
+        broken_hdr = 'diff --git "a/00_\\345\\215 x.md b/00_x.md\n--- a/x\n+++ b/x\n@@ -0,0 +1 @@\n+y\n'
+        corrupt_body = "diff --git a/y.md b/y.md\nindex 111..222 100644\n--- a/y.md\n+++ b/y.md\n@@ -0,0 +1,2 @@\n+broken\n"
+        bad_patch = t / "bad_failclosed.patch"
+        bad_patch.write_text(broken_hdr, encoding="utf-8")
+        bad_submit = submit_candidate(argparse.Namespace(
+            state_dir=str(state), manifest=None, patch=str(bad_patch), worktree=str(repo), run_id="run-mf2-bad", insight_id="ins-mf2-bad",
+            problem_id=prob_id, base_sha=base_sha, host="workbuddy", change_kind="doc_only", source_type="learning",
+            title="mf2 fail-closed", summary="", evidence=[], evidence_text="", root_cause="", proposed_solution="", eval_suite="",
+            max_insights_per_day=99))
+        ck("extract_fail_closed_broken_headers_mf2",
+           extract_target_files_from_patch(broken_hdr) is None
+           and extract_target_files_from_patch(corrupt_body) is None
+           and not bad_submit.get("accepted", False)
+           and bad_submit.get("decision") == "REJECTED_FORBIDDEN_PATH", str(bad_submit.get("decision")))
+
+        # SF-7 回归：存量存储计数≠新规则重算 → 只报告一行，不写状态文件（降级由用户裁定）
+        sf7_dir = state / "candidates" / "cand-sf7-stale"
+        sf7_dir.mkdir(parents=True, exist_ok=True)
+        sf7_legacy = [{"task_id": f"sf7-leg-{k}", "outcome": "positive", "ts": "2026-12-29T00:00:00Z", "note": "legacy"} for k in (1, 2, 3)]
+        sf7_state = {"insight_id": "ins-sf7", "status": "PROVEN", "commit_sha": "a" * 40,
+                     "deployment_id": "r9999", "positive_effect_count": 3, "regression_count": 0,
+                     "task_results": sf7_legacy}
+        (sf7_dir / "state.json").write_text(json.dumps(sf7_state, ensure_ascii=False), encoding="utf-8")
+        (sf7_dir / "manifest.json").write_text(json.dumps({"insight_id": "ins-sf7", "candidate_id": "cand-sf7-stale"}, ensure_ascii=False), encoding="utf-8")
+        sf7_bytes_before = (sf7_dir / "state.json").read_bytes()
+        sf7_trace = trace_proven(state, "cand-sf7-stale")
+        sf7_trace_readonly = (sf7_dir / "state.json").read_bytes() == sf7_bytes_before
+        sf7_st_trace = json.loads((sf7_dir / "state.json").read_text(encoding="utf-8"))
+        _reconcile_usage_state_ledger(state, "cand-sf7-stale", sf7_state)
+        sf7_st_rec = json.loads((sf7_dir / "state.json").read_text(encoding="utf-8"))
+        sf7_use = track_usage(state, "ins-sf7", "sf7-new-task", "positive", commit_sha="a" * 40, deployment_id="r9999")
+        ck("legacy_recount_mismatch_report_only_sf7",
+           sf7_trace.get("legacy_recount_mismatch") is True
+           and sf7_trace.get("stored_positive_effect_count") == 3
+           and sf7_trace.get("recounted_positive_effect_count") == 0
+           and sf7_trace_readonly
+           and sf7_st_trace.get("positive_effect_count") == 3
+           and sf7_st_rec.get("positive_effect_count") == 3
+           and sf7_use.get("legacy_recount_mismatch") is True
+           and sf7_use.get("positive_effect_count") == 1, str(sf7_use.get("decision")))
     ok_all = all(c for _, c, _ in checks)
     print(f"\nselftest: {sum(1 for _, c, _ in checks if c)}/{len(checks)} passed")
     return 0 if ok_all else 1

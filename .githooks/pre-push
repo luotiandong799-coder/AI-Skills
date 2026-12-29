@@ -1,7 +1,18 @@
 #!/bin/sh
 # 推送前全量门：三表实时一致 + 本次推送新增 r 条目必须已同步 KB
-# Windows Git Bash 没有 python3，自动回落到 python
-PY=python3
-python3 -c "import sys" >/dev/null 2>&1 || PY=python
+# 解释器解析序与 pre-commit 相同；解析失败 fail-closed（P0-2 修复 2026-12-29）
+PY=""
+if python3 -c "import sys" >/dev/null 2>&1; then PY=python3; fi
+if [ -z "$PY" ]; then
+  for cand in "$HOME"/.workbuddy/binaries/python/versions/*/python.exe               "$HOME"/.dsh/dsh-runtimes/*/dependencies/python/python.exe; do
+    if [ -x "$cand" ] && "$cand" -c "import sys" >/dev/null 2>&1; then PY="$cand"; break; fi
+  done
+fi
+if [ -z "$PY" ]; then PY=python; fi
+if ! "$PY" -c "import sys" >/dev/null 2>&1; then
+  echo "pre-push: no usable python interpreter; refusing to bypass gates" >&2
+  exit 2
+fi
 BASE=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo origin/main)
 "$PY" _tools/skill_gap_audit.py --full --kb-diff "$BASE" || exit 1
+"$PY" _tools/desensitize_repo.py --scan || { echo "pre-push: desensitize_repo --scan failed; refusing to push" >&2; exit 1; }
