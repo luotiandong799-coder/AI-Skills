@@ -9,5 +9,5 @@
 | r1356C | meta/mi-memory/SKILL.md | 2.80.0→2.81.0 | 系列位置U形曲线·双存储分离(逆运算消近因铁证)·社会认知近因同名异命题 |
 
 - 判重五重锁三真空：E-value 已落地(TI r786A)作废改 AIC/BIC；RI SRK/GEMS 真空(FMEA/HFACS/bowtie/后见之明全落地)；MI 系列位置真空(遗忘曲线/Tulving/元记忆/语义记忆全落地)。四态全加厚 0 新建；豆包自留地 WB 0 落地。
-- 13 模块记忆体系已生效：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\`，总入口 `00_总索引.md`；VI/RI/MI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9 OK），豆包对应经验按此路由写入所属模块文件（两方同守）。C 盘 junction 无实体新增。
+- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`；VI/RI/MI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9 OK），豆包对应经验按此路由写入所属模块文件（两方同守）。C 盘 junction 无实体新增。
 - 下批建议 SI/AI/PDI（避开本批 VI/RI/MI），实拉 ≥2 一手 + 五重判重。

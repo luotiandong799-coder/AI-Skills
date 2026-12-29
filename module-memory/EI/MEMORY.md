@@ -1,6 +1,6 @@
 # 模块记忆｜EI 执行｜计划/约束/复用/验收
 
-> 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\EI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\EI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `engineering/agent-event-wiring`
 > - `engineering/ei-reliability`
 > - `engineering/execution-intelligence`
@@ -29,7 +29,7 @@
 - ｜2026-11-20｜ei-reliability（r777B）｜连接排空<会话排空是层级差，宽限期按最慢定且<10min（Cluster Autoscaler 只认10min）；kubelet/runtime 重启会从完整原宽限期重放⇒关闭逻辑必须幂等；STOPSIGNAL/lifecycle.stopSignal(v1.33 alpha 需 feature gate)可覆盖默认信号须绑版本｜k8s 官方 pod-lifecycle + zh-cn 镜像；落 §18；与 §r734C 幂等键呼应
 
 - ｜2026-09-25｜AGENTS.md §0.12｜★★ 任务步骤进度强制可见（最高优先）：任何任务（含单步）开工报「总共 N 步」+步骤清单，每步标「第 X 步（共 N 步）」；N≥2 必须 show_widget 进度条（纯文字被折叠=没做）；N=1 也须报「总共 1 步」。所有会话+自动化生效；压「简短输出」时本条优先。
-- ｜2026-09-04｜AGENTS.md §★开工三步+§5｜开工三动作：读 AGENTS.md 全文 → 读 `D:\腾讯AI\plugin-watch-report.md`（有候选报一句，无则略）→ 扫技能清单强相关立即加载（1–3 个；装了不调用=没装）→ 先查既往经验再动手（experience + skill 内嵌 experience + memory），禁重新摸索已踩坑，新经验写回。
+- ｜2026-09-04｜AGENTS.md §★开工三步+§5｜开工三动作：读 AGENTS.md 全文 → 读 `__ROOT__\plugin-watch-report.md`（有候选报一句，无则略）→ 扫技能清单强相关立即加载（1–3 个；装了不调用=没装）→ 先查既往经验再动手（experience + skill 内嵌 experience + memory），禁重新摸索已踩坑，新经验写回。
 - ｜2026-10-06｜AGENTS.md §0.9｜用户让做就做好，禁止反问废话（有前提）：仅当用户已给出明确指令时——下「全部做好/做好/做掉」等指令直接执行到底：不反问、不抛选项、不中途请示；遇能力边界先自行穷举替代路径交付可用结果，确需用户动手的只给一句动作说明而非提问。指令含糊/缺关键信息仍须先澄清。
 - ｜2026-10-09｜输出可见性铁律｜★★ 落地/结果汇报默认表格呈现：凡「落地汇报/结果汇报/汇总类」输出（含共学 §14 落点表、变更清单、对比结论）默认 markdown 表格，不得只用散文/项目符号；共学固定四列 `| 轮 | 文件 | 版本 | 独有点 |`；结论列前置。所有会话+自动化生效。
 - ｜2026-09-26｜AGENTS.md §0.51+rules/01｜★★ 收尾必清垃圾与无用缓存：任务完清本次产物与定点缓存；只清可重建/无用项，不碰个人文件/系统目录/软件核心/私钥。
@@ -118,7 +118,7 @@
 - ｜2026-11-29｜engineering/ei-reliability（r828C）｜发布判定三态 Successful/Failed/Inconclusive → 继续/中止/暂停，不是二值；示例每 5 分钟测 HTTP 成功率、successCondition result[0]>=0.95 且 failureLimit:3（连续三次低于阈值即中止、权重归零、Degraded）；Experiment 标准用法是同时起 baseline 与 canary 做等权比较；AWS 判据为 3000 个正数据点且零负点再加团队自定固定观察时长（影响越大/修复越慢等越久）；无指标分析只有流量阶梯＝人工拍脑袋｜Argo Rollouts analysis + AWS Builder Center 2019 WebFetch200 全文逐字；落 SKILL.md §29.2
 - ｜2026-11-29｜engineering/ei-reliability（r828C）｜Canary 是 ParallelChange 的 migrate 阶段、回滚=流量切回旧版；与 A/B 测试分离（前者查回归、后者检验假设，共用业务指标会污染，A/B 要数天显著而 canary 分钟~小时完成）；边界=多版本并存、客户端升级不可控、DB 须双版本兼容、小样本不保罕见缺陷、无流量管理器只得粗粒度能力；发布记录六项=策略/流量阶梯/指标与成功条件/失败次数上限/不确定态动作/回滚窗｜Martin Fowler bliki CanaryRelease 2014 + Argo + AWS 三独立域 WebFetch200 全文逐字（AWS PDF 本地回退禁用改 HTML 一手）；落 SKILL.md §29.3
 - ｜2026-11-30｜engineering/wb-execute-discipline（r832 全库矛盾审计实战）｜★批量文本替换的致命坑：全局 replace 版本号时，同一字符串模式会同时命中「现行版本表」与「§6 变更记录历史台账」——本次误把 120 行 append-only 历史改成当前版本=篡改历史。判据：**凡是 replace/正则批量的字符串，先问「它在文件里还出现在哪些语义区」**；版本号/日期/技能名这类值在历史台账里天然高频重复，全局替换必炸。防护=① 替换前限定行号范围或锚定区段 ② 替换后 `git diff` 核验变更是否只落在目标区（本次 diff 全是 `|` 开头表格行才算安全）③ 出错立即 `git checkout -- <file>` 止损，不在错误基础上继续叠加｜本次实测
-- ｜2026-11-30｜engineering/wb-execute-discipline（r832 全库矛盾审计实战）｜★仓库既有对账工具=单一权威，禁自造等价物：`D:\腾讯AI\skills\_tools\verify_skill_index.py --fix` 早已按磁盘真相重写 §3/§4/附录C 三表且自动避开历史台账（纪律文件第 20 行明文要求「动技能必跑」）。本次先手写正则改版本→翻车→回滚→改用官方工具一次全绿。判据：**动技能库三表前，第一动作是找/跑既有 verify 工具，不是自己写脚本**（AGENTS §0.7 同一功能位不并存 / rules/08 §一 先复用再执行）｜本次实测；工具输出「全部通过：三表实时同步·版本准确·8类归档·description 非空·无旧路径」
+- ｜2026-11-30｜engineering/wb-execute-discipline（r832 全库矛盾审计实战）｜★仓库既有对账工具=单一权威，禁自造等价物：`__ROOT__\skills\_tools\verify_skill_index.py --fix` 早已按磁盘真相重写 §3/§4/附录C 三表且自动避开历史台账（纪律文件第 20 行明文要求「动技能必跑」）。本次先手写正则改版本→翻车→回滚→改用官方工具一次全绿。判据：**动技能库三表前，第一动作是找/跑既有 verify 工具，不是自己写脚本**（AGENTS §0.7 同一功能位不并存 / rules/08 §一 先复用再执行）｜本次实测；工具输出「全部通过：三表实时同步·版本准确·8类归档·description 非空·无旧路径」
 - ｜2026-11-30｜engineering/wb-execute-discipline（r832 全库矛盾审计实战）｜★宿主技能发现 ≠ git 跟踪 ≠ gitignore：`.research/` 已被 `.gitignore:59` 忽略、`_archive/` 是归档区，但**两者的 SKILL.md 仍被 WorkBuddy 宿主当正式技能加载进系统提示**（实测 `.research` 下 10 个外部研究素材 name 全出现在技能清单，`supply-chain-thesis-master` 因 `_archive/2026-11-11` 同名副本在清单里出现两次）。判据：**git 不可见 / 被忽略 不等于 宿主不加载**——宿主按「目录树里有没有 SKILL.md」发现技能，与 git 状态无关。停用非正式技能的正解=`SKILL.md`→`SKILL.md.disabled` 改文件名（内容零删减、可逆），不是删目录、不是加 gitignore。反之深度过大（dup-drill 夹具深度 8+）宿主不加载则不必动｜本次实测
 
 - ｜2026-12-01｜ei-reliability｜r841A 限流令牌桶漏桶GCRA：令牌桶(r,b)：每 1/r 秒加 1 令牌、桶上限 b、请求消耗 n 令牌不足则拦截——平均速率=r、突发容忍=b。漏桶两种实现：计数器版(meter，水位+固定漏水、溢出拒绝)与队列版(FIFO 按固定速率流出、严格消除突发但引入时间位；GCRA（通用信元速率算法，ATM RFC2381 称"leaky bucket"）两种等价描述：漏桶模式（水位 X′≤τ 才确认、先确认后注水、容量 T+τ、X′=max(0,X′)）与虚拟调度模式（理论到达时间 TAT，t<TAT−τ ；选型：公开 API 用令牌桶/GCRA（客户端拿突发、超限快速失败 429）；后端需恒定速率且调用方可等用队列漏桶（延迟上升换平稳）；固定窗口边界可漏 2×limit 突发、滑动窗口计数约 1% 边界误差；GCRA 与等 rate/size｜见 engineering/ei-reliability/references/r841A_限流令牌桶漏桶GCRA.md；来源：loadtest.app《token bucket vs leaky bucket》（引 AWS API Gateway / Envoy / NGINX limit_req / RFC2381，2026-11-06 核）+ 稀土掘金 7356099456917422092（GCRA 双模式）+ DeepWiki skp-ratelimit 算法对比（WebSearch 2026-12-01 全文逐字）。与 §r809C 负载丢弃（goodput 分层）分工：本条管"以什么速率放行"。豆包自留地 WB 0 落地。

@@ -15,7 +15,7 @@
     "Review the network access permissions"
   ],
   "iconSource": "https://openplatform-cdn.codebuddy.cn/public/skills/icons/skills-security-check.svg",
-  "iconLocalPath": "C:\\Users\\26719\\.workbuddy\\skills\\skills-security-check\\_icon.svg",
+  "iconLocalPath": "C:\\Users\\__USER__\\.workbuddy\\skills\\skills-security-check\\_icon.svg",
   "iconDownloadedFrom": "https://openplatform-cdn.codebuddy.cn/public/skills/icons/skills-security-check.svg",
   "installedContentHash": "sha256:ba9f6644f0a644ccbb1c7419591af9eec0296ea1188a37189e802920126e2953",
   "description_zh": "腾讯云鼎出品，Skill 安全审计工具",

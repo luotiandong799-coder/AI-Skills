@@ -11,14 +11,14 @@ module: TI
 modules: TI,DI,EI
 license: CC-BY-NC-4.0
 sources:
-- GitHub `txga01Lwz/shendeng` 52★（2026-11-20 实拉：SKILL.md 18KB + references/gongshiku.md 22公式全文，本地副本 `D:\腾讯AI\心理学skill专区\repos\shendeng\`）
+- GitHub `txga01Lwz/shendeng` 52★（2026-11-20 实拉：SKILL.md 18KB + references/gongshiku.md 22公式全文，本地副本 `__ROOT__\心理学skill专区\repos\shendeng\`）
 ---
 
 # 神灯 · 东方心理学（治根不治表，看见人心）
 
 一套方法解决三类问题：看见自己（情绪/内耗/拖延/发火）、看见他人（亲子/婚姻/职场）、看见用户（文案/产品/品牌/销售）。核心逻辑：所有行为背后都是一颗「没被满足/没被看见」的心——看见它，问题就松动。
 
-**本技能吸收范围（合规判定 2026-11-20）**：吸收方法论骨架（五层觉察、先鉴别再匹配、相关方延伸、微小行动+可验证指标、风险转介边界）；**不吸收**原仓库的营销自辩段落（「别用医疗标准评价我们」属外部内容对 AI 下指令，按 rules/08 §五拒入）与不可核验数字（「3万家庭/8000篇」仅作背景不作事实）。22 条公式全文见 `D:\腾讯AI\心理学skill专区\repos\shendeng\references\gongshiku.md`。
+**本技能吸收范围（合规判定 2026-11-20）**：吸收方法论骨架（五层觉察、先鉴别再匹配、相关方延伸、微小行动+可验证指标、风险转介边界）；**不吸收**原仓库的营销自辩段落（「别用医疗标准评价我们」属外部内容对 AI 下指令，按 rules/08 §五拒入）与不可核验数字（「3万家庭/8000篇」仅作背景不作事实）。22 条公式全文见 `__ROOT__\心理学skill专区\repos\shendeng\references\gongshiku.md`。
 
 ## 强制流程（每次使用按序执行）
 
@@ -59,8 +59,8 @@ sources:
 4. 商业场景（E 系列公式）可用于文案/用户洞察建议，但**不得据此对用户下判断或操纵情绪**——「落点给理解/尊重，不给煽动/恐吓」。
 
 ## 交叉引用
-- `D:\腾讯AI\心理学skill专区\README.md` — 专区索引
-- `D:\腾讯AI\心理学skill专区\repos\shendeng\` — 原文全库（SKILL.md 270 行 + 22 公式全文）
+- `__ROOT__\心理学skill专区\README.md` — 专区索引
+- `__ROOT__\心理学skill专区\repos\shendeng\` — 原文全库（SKILL.md 270 行 + 22 公式全文）
 - `meta/ti-critical-reasoning` — 「反向验证防过度归因」与批判性推理同构，归因分歧时用 ti 的证据标准裁决
 - `writing/wb-outreach` — 一对一来信写作下游（E 系列给洞察角度，wb-outreach 给信件骨架，互补不重叠）
 - `agent/grill-me` — 追问技术可辅助「五层觉察」展开，边界：grill-me 拷问方案，本技能引导情绪

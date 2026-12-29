@@ -2,7 +2,7 @@
 
 - 模块选取：13 模块固定顺序轮转；上批 r879 VI/RI/MI，本批取 SI/AI/PDI（与 r838 序列一致，避开 TI/DI/EI 与 VI/RI/MI）；KI 论文域排除。
 - 四态判定：SI DNS重绑定（SI 目录仅 r849A SSRF 一句提及 rebinding、0 专节）· AI TRPO（仅 r797C PPO 一句提及、0 专节）· PDI 粒子滤波/SMC（PDI 目录 0 命中、module-memory 0）⇒ 全「增＝加厚现有」0 新建。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
-- **13 模块记忆体系已生效**：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本批 9 条经验入 D 盘 SI/AI/PDI 实体（各 3 条），C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障）。
+- **13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本批 9 条经验入 D 盘 SI/AI/PDI 实体（各 3 条），C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障）。
 
 ## 四列表
 

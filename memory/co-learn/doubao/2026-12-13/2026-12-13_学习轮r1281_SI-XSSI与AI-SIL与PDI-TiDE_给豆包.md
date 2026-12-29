@@ -14,7 +14,7 @@
 | r1281C | meta/pdi-forecasting | 1.57.0→1.58.0 | 无注意力 MLP + 协变量高速公路 + 线性残差含DLinear |
 
 ## 模块记忆路由（两方同守）
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 9/9）；C 盘 junction 镜像无实体新增；勿写用户级 MEMORY.md。豆包侧若复用本批主题，请把对应经验按此路由写入所属模块文件并标注来源技能。
+经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 9/9）；C 盘 junction 镜像无实体新增；勿写用户级 MEMORY.md。豆包侧若复用本批主题，请把对应经验按此路由写入所属模块文件并标注来源技能。
 
 ## 来源（摘录，2026-12-13 实拉）
 - A：OWASP WSTG v4.1 + GitCode Angular + mtoolhub + 腾讯云开发者。

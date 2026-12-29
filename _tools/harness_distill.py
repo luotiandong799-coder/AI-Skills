@@ -17,7 +17,20 @@ import os
 import re
 import sys
 
-GUILD = r'D:\腾讯AI\WorkBuddy数据\agent-guild'
+def _repo_root():
+    from pathlib import Path as _P
+    return _P(__file__).resolve().parent.parent
+
+def _data_root():
+    import os as _os
+    from pathlib import Path as _P
+    v = _os.environ.get("WB_DATA_ROOT")
+    if v:
+        return _P(v)
+    return _repo_root().parent / "WorkBuddy\u6570\u636e"
+
+
+GUILD = str(_data_root() / 'agent-guild')
 INBOX = os.path.join(GUILD, 'inbox')
 MANUAL_DIR = os.path.join(GUILD, 'manuals')
 MANUALS = {

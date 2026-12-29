@@ -31,7 +31,7 @@ tags:
 | 立场台账（JSON，「表头 + 每条款一行」） | B 台账核对 | `python scripts/clause_check.py ledger <台账.json> [--config 机构口径.json]` |
 | Word / PDF / 扫描件原件 | 先转文本 | 用 office 技能（docx→text）转出纯文本，再走 A；扫描件需 OCR，如实告知局限 |
 
-本机 python：`C:\Users\26719\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`（脚本零依赖，任意 python3 均可跑）。
+本机 python：`C:\Users\__USER__\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`（脚本零依赖，任意 python3 均可跑）。
 
 ## 路径 A：条款树 + 12 键 playbook
 

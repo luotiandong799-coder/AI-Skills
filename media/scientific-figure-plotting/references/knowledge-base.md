@@ -79,7 +79,7 @@
 - `hang-jin/editaplot` 13 个 open issues 内容、`doubaoplot` 1 个 open issue 内容——未逐条读。
 - 各 MCP 仓库的实测可用性（需真机 Origin 才能验）——未验。
 - 星数/推送时间为 2026-12-20 的 GitHub 返回值，后续会变。
-- 本机环境实测（同一天）：`C:\Program Files\OriginLab`、`C:\Program Files (x86)\OriginLab`、注册表 `HKLM/HKCU \SOFTWARE\OriginLab`、COM `Origin.Application` / `Origin.ApplicationSI`、开始菜单快捷方式、`Origin*.exe`（C/D 浅层）——全部无；`python` 在本机是豆包 `sandbox_runtime` 别名（3.13.16 64-bit，含 matplotlib/numpy，非系统 Python）；无 `py` launcher；`D:\腾讯AI\skills`、`~/.codex/skills`、豆包工作 `.user_skills` 存在；`check-env.ps1` 实测输出 `ROUTE_ORIGIN = BLOCKED`、`ROUTE_PYTHON = SANDBOX_ONLY`。
+- 本机环境实测（同一天）：`C:\Program Files\OriginLab`、`C:\Program Files (x86)\OriginLab`、注册表 `HKLM/HKCU \SOFTWARE\OriginLab`、COM `Origin.Application` / `Origin.ApplicationSI`、开始菜单快捷方式、`Origin*.exe`（C/D 浅层）——全部无；`python` 在本机是豆包 `sandbox_runtime` 别名（3.13.16 64-bit，含 matplotlib/numpy，非系统 Python）；无 `py` launcher；`__ROOT__\skills`、`~/.codex/skills`、豆包工作 `.user_skills` 存在；`check-env.ps1` 实测输出 `ROUTE_ORIGIN = BLOCKED`、`ROUTE_PYTHON = SANDBOX_ONLY`。
 ## 7. v1.1.0 Python 单路线重定版（2026-12-20 实测）
 
 - 决策：用户「只根据已有的 py 方案做」→ 删去 Origin 前置条件，技能改为「本机已有 Python（matplotlib + numpy + Pillow）」单路线；`scripts/check-env.ps1` 重写为 Python 栈体检（不再查 Origin）。

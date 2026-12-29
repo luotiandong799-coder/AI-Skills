@@ -1,6 +1,6 @@
 # 模块记忆｜SI 安全｜全局安全治理
 
-> 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\SI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\SI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `defaults/wb-storage-audit`
 > - `system/automation-delivery-contract`
 > - `system/credential-scoping`

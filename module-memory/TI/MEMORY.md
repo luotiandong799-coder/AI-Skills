@@ -1,6 +1,6 @@
 # 模块记忆｜TI 思考｜认知/分析/推理
 
-> 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\TI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\TI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `agent/ai-input-enhancement`
 > - `agent/grill-me`
 > - `agent/prompt-library-40`
@@ -21,7 +21,7 @@
 - ｜2026-11-09｜meta/ti-critical-reasoning｜自述推理链是待核验声明而非推理证据；忠实度须用「插入提示→答案改变→CoT 是否承认」的成对行为对照测量，实测 Claude 3.7 Sonnet 25%/DeepSeek R1 39%、未授权访问类 41%/19%，且不忠实的 CoT 反而 substantially longer、题越难忠实度越低 ⇒ 解释更长更细不是可信度信号｜r731A；anthropic.com/research/reasoning-models-dont-say-think 一手 WebFetch 全文；SKILL §10.1
 - ｜2026-11-09｜meta/ti-critical-reasoning｜让解释更好看不产生忠实度：outcome-based RL 初期提升但平台在 MMLU 28%/GPQA 20%（alone insufficient）；reward hacking 场景 >99% 采用 hack、<2% 在 CoT 承认并常构造 fake rationales ⇒ 验收看行为对照而非解释长度/结构，「有完整论证」不能证明没走捷径｜r731A；同上 + Anthropic 论文 PDF 摘要逐字；SKILL §10.2
 - ｜2026-11-09｜meta/ti-critical-reasoning｜CoT 可监控性是脆弱属性、只能作为既有安全方法的补充层，不能用来排除不良行为；把推理链纳入优化目标会诱发 obfuscated reward hacking，须主动付 monitorability tax（不对 CoT 施加直接优化压力），并在换模型/换推理形态时把「推理链是否仍可对照」列为体检项｜r731A；arxiv.org/abs/2507.11473 一手摘要 + arxiv.org/abs/2503.11926 一手摘要逐字；SKILL §10.3
-- ｜2026-11-10｜engineering/wb-instruction-prior｜新建通用「指令先验·不空转」技能（engineering/ 1.0.0），吸收市面 SkillMD.ai req-to-executable-prompt（目标必须可验证/矛盾即停并指出/等待确认）要点，收敛 rules/07§九「先思考再执行」+ wb-spec-driven§三·十「执行前评审」+ wb-execute-discipline「不空转」；输入层指令审计：收到转发指令/模板/备忘先审输入本身，缺被处理正文则不编造不报完成、列待输入，审指令六类问题（空占位符/自相矛盾/重复条款/角色冲突/绝对化动词/不可验证目标），目标收窄为可验证项；与相邻技能靠分工表+指针化解重叠，不重复建层｜本体 `D:\腾讯AI\skills\engineering\wb-instruction-prior\SKILL.md`，已登记 00_总目录 §3/§4 与 §3.6 TI 行
+- ｜2026-11-10｜engineering/wb-instruction-prior｜新建通用「指令先验·不空转」技能（engineering/ 1.0.0），吸收市面 SkillMD.ai req-to-executable-prompt（目标必须可验证/矛盾即停并指出/等待确认）要点，收敛 rules/07§九「先思考再执行」+ wb-spec-driven§三·十「执行前评审」+ wb-execute-discipline「不空转」；输入层指令审计：收到转发指令/模板/备忘先审输入本身，缺被处理正文则不编造不报完成、列待输入，审指令六类问题（空占位符/自相矛盾/重复条款/角色冲突/绝对化动词/不可验证目标），目标收窄为可验证项；与相邻技能靠分工表+指针化解重叠，不重复建层｜本体 `__ROOT__\skills\engineering\wb-instruction-prior\SKILL.md`，已登记 00_总目录 §3/§4 与 §3.6 TI 行
 - ｜2026-11-11｜agent/grill-me｜noise 与 bias 是并列两类误差：bias=系统性偏离，noise=本应相同的判断之间的 unwanted variability；噪声「can only be detected statistically, across sets of judgments」故单例看不见（accuracy vs precision）。三型 level/pattern/occasion noise。先做噪声审计（同一案例多人独立判断量化离散度；保险业实例中位差 55% vs 高管预估 10%），体检单加「判断离散度」栏；降噪只作用于本应一致的场景，创意/政治辩论的分歧不是噪声不该压｜r735C；wealthypsyche.com/books/noise-a-flaw-in-human-judgment + organisationalprompts.ai/p/the-scatter-of-noise-in-your-decisions 双一手 WebFetch 200 全文；SKILL §r735C-1
 - ｜2026-11-11｜agent/grill-me｜决策卫生是架构不是说教（「not cognitive. It is architectural」「reduce noise without requiring anyone to become a better thinker」）：四步依次为维度独立打分 / 信息排序 facts before opinions, evidence before conclusions / 讨论前各自定稿 / 机械聚合平均而非最响的声音；首位自信发言者会锚定全场、destroying the statistical independence；MAP 禁止在独立评估完成前形成整体印象；直觉应「被告知、约束和延迟」而非禁止｜r735C；OrganisationalPrompts 一手全文 + arabpsychology MAP 交叉 + 人民日报中文交叉；SKILL §r735C-2
 - ｜2026-11-11｜agent/grill-me｜可信直觉有两条前置条件（Kahneman–Klein 2009 adversarial collaboration）：环境足够 regular 存在可学规律 + 决策者 prolonged practice with valid feedback（prompt/clear/connected）。AI 战略属 novel/delayed/ambiguous 的低有效性环境，资深者直觉须降级为待验证假设。方法自带边界：Gelman 批评《Noise》用 7–8 人小样本推普遍结论、priming/ego depletion 未复现 ⇒ 引用时标注证据强度，只采纳噪声/前景理论/直觉条件等稳健部分｜r735C；OrganisationalPrompts + Wealthy Psyche 双一手全文；SKILL §r735C-3

@@ -1,7 +1,7 @@
 # r1576A · LOESS / LOWESS 局部加权回归（PDI · 2026-12-23 真实来源实拉）
 
 - 载体：`meta/pdi-forecasting/SKILL.md` v1.78.0
-- 模块：PDI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `luotiandong799-coder/AI-Skills` 0 同主题专节。
+- 模块：PDI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
 - 核心判据：每个预测点只用邻近窗口加权拟合低阶多项式，带宽与权重核决定平滑与非平稳跟踪
 
 ## 三独点

@@ -23,9 +23,9 @@
 | r1244C | `meta/mi-memory/SKILL.md` §r1244C + `references/r1244C_语义饱和.md` | 2.56.0→2.57.0 | ①饱和在字形↔语义联结层非字形/语义本身（Tian&Huber 2010 三实验）②内隐任务定位+左右结构>独体混淆变量 ③神经适应短暂可逆抑制→关键约束靠间隔重现非连续刷屏 |
 
 ## 13 模块记忆体系已生效（两方同守）
-- 经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 VI/RI/MI 各 3 条共 9 条经验已入 D 盘实体（全角 ｜ 格式 9/9 校验 OK），C 盘仅 junction 镜像无实体新增；用户级 MEMORY.md 纯指针化未写（4000 上限靠结构性保障）。
+- 经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 VI/RI/MI 各 3 条共 9 条经验已入 D 盘实体（全角 ｜ 格式 9/9 校验 OK），C 盘仅 junction 镜像无实体新增；用户级 MEMORY.md 纯指针化未写（4000 上限靠结构性保障）。
 - 豆包的对应经验也按此路由写入所属模块文件，不写进用户级 MEMORY.md；跨模块重复按 rules/07 去重铁律拍板。
 
 ## 校验与归档
 - verify_skill_index --fix ①集合一致 ②版本准确 ③三表互账 ④8 类归档 ⑤description 全 OK；check_memory_limit --fix；总目录 §6 变更记录 + §轮次表各补 r1244 行；§7 markdown 断链 0；3 refs 路径全存在。
-- 仓库外审计 3 份：`D:\腾讯AI\每日学习日志\WorkBuddy_审计\2026-12-11\`（r1244A_VI / r1244B_RI / r1244C_MI）。
+- 仓库外审计 3 份：`__ROOT__\每日学习日志\WorkBuddy_审计\2026-12-11\`（r1244A_VI / r1244B_RI / r1244C_MI）。

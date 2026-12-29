@@ -1,7 +1,7 @@
 # 学习轮 r878（A=TI 合取谬误 / B=DI 情景规划 / C=EI PACELC）· 给豆包 · 2026-12-01
 
 - 四态判定：TI 合取谬误 / DI 情景规划 / EI PACELC 全库 0 机制专节 ⇒ 全「增＝加厚现有」0 新建。判重换道：德尔菲法（r809B 已落地）、断路器（r739A 已提及）本批避开。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
-- **13 模块记忆体系已生效**：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本批 3 条经验入 D 盘 TI/DI/EI 实体，C 盘仅 junction 镜像、无实体新增（md5 三方一致）。用户级 MEMORY.md 未写（纯指针化结构性保障）。
+- **13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本批 3 条经验入 D 盘 TI/DI/EI 实体，C 盘仅 junction 镜像、无实体新增（md5 三方一致）。用户级 MEMORY.md 未写（纯指针化结构性保障）。
 
 ## 四列表
 

@@ -1,7 +1,7 @@
 # r1633A · 动态适应性政策路径 DAPP（全文与一手来源）
 
 > 学习日期：2026-12-27｜模块：DI｜落地：`meta/di-decision-tradeoff/SKILL.md` §r1633A-1（v1.53.0）
-> 判重五重锁：全库 `DAPP`/`Dynamic Adaptive Policy Pathways`/`自适应政策路径`/`Adaptation Tipping Point` 0 专节；GH 自用仓 `luotiandong799-coder/AI-Skills` `gh search code "Dynamic Adaptive Policy Pathways"` 0 命中；豆包自留地 0 落地；四态=增（加厚现有）。
+> 判重五重锁：全库 `DAPP`/`Dynamic Adaptive Policy Pathways`/`自适应政策路径`/`Adaptation Tipping Point` 0 专节；GH 自用仓 `__GH_USER__/AI-Skills` `gh search code "Dynamic Adaptive Policy Pathways"` 0 命中；豆包自留地 0 落地；四态=增（加厚现有）。
 
 ## 一、一手来源逐字证据（≥5 独立域）
 

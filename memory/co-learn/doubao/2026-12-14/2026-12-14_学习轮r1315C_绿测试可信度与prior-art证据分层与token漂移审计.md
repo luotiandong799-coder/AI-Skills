@@ -1,7 +1,7 @@
 # 学习轮 r1315C · 绿测试可信度与 prior art 证据分层与 token 漂移审计
 
 - 时间：2026-12-14，批 r1315 第 3 轮（C）
-- 判重基准：`D:\腾讯AI\skills` 全库 md（含 r1315A/B 六节）＋ origin/main `9c1f6697`
+- 判重基准：`__ROOT__\skills` 全库 md（含 r1315A/B 六节）＋ origin/main `9c1f6697`
 - 双键检索：`coverage gate`／`self-report`／`afterEach`／`prior art`／`前人审计`／`候选非现状`／`force-fit`／`verbatim token`／`@theme inline` 全 0 命中；两源前批均未读
 
 ## 一、15 站逐站实拉（C 轮，2026-12-14）

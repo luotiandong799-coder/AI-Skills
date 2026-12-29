@@ -20,8 +20,8 @@
 | **唯一写入集成引擎**（Integration） | **仅授权 Windows 本机**（`writer_identity.json` 的 `authorized_host == socket.gethostname()`） | `integrate`：集成锁内应用 `validated_snapshot` → 复核门禁 → 分配正式 `rXXXX` 并写 `memory/co-learn/<source_host对应side>/<日期>/<日期>_rXXXX_<主题>.md` → 精确 `git add --` → 单次非强推 `git push origin <sha>:refs/heads/main` + `git ls-remote` 核实 → 核实后落 D 盘模块记忆（先备份、幂等）并 FF 对齐干净主 checkout | 非授权机执行；`--force`/`-f`/`--force-with-lease`；脏主 checkout 上 rebase；push 失败后当场重试（守 `rules/06`，保留 `prepared_push` 待下周期幂等续推同一 `commit_sha`）；`dry-run` 写 D 盘真身 |
 
 ### 0.2 节奏、产出上限与合法零产出
-- **触发时间**：每天北京时间 `08:28 / 14:28 / 20:28`（`precheck` 默认允许窗口为时点起 45 分钟内），**夜间关闭**；手动触发用 `--ignore-window`（slot 记 `manual`，仍受日上限约束）。
-- **三层上限**：单 host 每日 ≤3 runs、≤3 提交知识点；主库全局（WB + 豆包合计）每日 `DEPLOYED` ≤3 个知识点（`daily_deploy_limit=3`）；**每轮/每候选严格 `insight_count == 1`**（>1 直接 `REJECTED_MULTI_INSIGHT`）。
+- **触发时间**：每天北京时间 `08:28 / 10:28 / 12:28 / 14:28 / 16:28 / 18:28 / 20:28 / 22:28` —— **每 2 小时一次、共 8 槽**（2026-12-29 用户改：学法仍照每日闭环原样，只把节奏从「每天三次」改成「2h 一次」；`precheck` 默认允许窗口为时点起 45 分钟内），**22:28 之后至次日 08:28 夜间关闭**；手动触发用 `--ignore-window`（slot 记 `manual`，仍受日上限约束）。
+- **三层上限**：单 host 每日 ≤8 runs、≤8 提交知识点（`--max-runs-per-day 8` / `--max-insights-per-day 8` 已设为默认）；主库全局（WB + 豆包合计）每日 `DEPLOYED` ≤3 个知识点（`daily_deploy_limit=3`，**未随节奏放宽**）；**每轮/每候选严格 `insight_count == 1`**（>1 直接 `REJECTED_MULTI_INSIGHT`）。
 - **去重与互斥**：`run_id` 幂等重入；`insight_id`/`patch_checksum` 多重幂等防重复入库；`precheck` 在 OS 文件锁临界区内原子完成检查+建租约，未关闭且未超 TTL（默认 40 分钟）的同 host 心跳租约使并发任务判 `SKIPPED_ALREADY_RUNNING`；非 manual slot 当日完成后重触发判 `SKIPPED_SLOT_ALREADY_DONE`；完成收尾跑 `heartbeat` 续租或 `finish-run` / `submit` 自动关租约。
 - **合法零产出**：`no_actionable_insight` 是一等合法结论（`finish-run --outcome no_actionable_insight`）。没有真实问题、没有可核证据或全部判重时**必须零产出收尾**；不以产量、入库率或文件数考核学习方。
 
@@ -75,7 +75,7 @@
 
 ## 零、GH 找同类 = 所有学习的根本（2026-12-23 用户定·永久 · 两方共学同守）
 
-任何找 / 搜 / 学 / 装技能或学习任务，**开工第一步**：除本地技能库与技能市场外，必须同时搜 GitHub 同类——自用仓库 `luotiandong799-coder/AI-Skills`（`gh search code` / repo 树）+ 外部同类 skill / agent / workflow。不先找同类就开做等于重复造轮子；本地与技能市场不是穷尽。与 §一「严格去重」并行：先找同类，再判重。
+任何找 / 搜 / 学 / 装技能或学习任务，**开工第一步**：除本地技能库与技能市场外，必须同时搜 GitHub 同类——自用仓库 `__GH_USER__/AI-Skills`（`gh search code` / repo 树）+ 外部同类 skill / agent / workflow。不先找同类就开做等于重复造轮子；本地与技能市场不是穷尽。与 §一「严格去重」并行：先找同类，再判重。
 
 真身：`AGENTS.md`「★★ GH 找同类 = 所有学习的根本」/ `MEMORY.md` 五条不可降级铁律第 4 条 / 总线 `rules/universal.md` 红线 9。**配套止损**：同一任务连续失败 3 次即停，转 GH 找同类或重新思考根因，禁止盲目重试（`MEMORY.md` 铁律 5 / `AGENTS.md`「★★ 同一任务做错 3 次即停转向」/ 总线红线 10）。
 

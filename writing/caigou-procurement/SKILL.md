@@ -11,7 +11,7 @@ modules: EI,TI,DI,VI,CI,PI
 
 > 定位：用户即将入职图拉斯（TORRAS，深圳市蓝禾技术有限公司旗下 3C 数码配件品牌）做采购。本技能 = 采购全流程 SOP + 话术锦囊 + 3C 品类 know-how。**采购能力的唯一一条技能，不在其它技能中穿插**（与 `writing/supply-chain-thesis-master` 同构的独立终局技能）。2026-12-02 用户裁决：大目录+分册制——本文件只做路由与执行方式，17 章细则在 `references/`，原文零删减。
 > 来源与逐条判非：见 `references/00_来源与判非档案.md`（原文逐字保留）。
-> **单向调用纪律（用户 2026-11-20 强制）**：① 本技能执行时可按需调用 13 大智能模块（EI 执行 / TI 思考 / DI 决策 / VI 验证 / CI 上下文 / PI 感知，经验真身 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`）与通用工具技能（表格 `workbuddy-sheetagent`、联网查证 research 类）；② **其它任何技能在任何流程中不得调用、引用、穿插本技能**——本技能是采购场景的终点，不是别家技能的零件；论文/学术内容一律走 `writing/supply-chain-thesis-master`，两线隔离，点名哪条动哪条。
+> **单向调用纪律（用户 2026-11-20 强制）**：① 本技能执行时可按需调用 13 大智能模块（EI 执行 / TI 思考 / DI 决策 / VI 验证 / CI 上下文 / PI 感知，经验真身 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`）与通用工具技能（表格 `workbuddy-sheetagent`、联网查证 research 类）；② **其它任何技能在任何流程中不得调用、引用、穿插本技能**——本技能是采购场景的终点，不是别家技能的零件；论文/学术内容一律走 `writing/supply-chain-thesis-master`，两线隔离，点名哪条动哪条。
 
 ## 分册目录（大目录 → 小目录路由）
 

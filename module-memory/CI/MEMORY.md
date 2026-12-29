@@ -1,6 +1,6 @@
 # 模块记忆｜CI 上下文｜压缩/预算
 
-> 实体位置（D 盘）：`D:\腾讯AI\WorkBuddy数据\module-memory\CI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\CI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `defaults/ci-context`
 > - `defaults/wb-context-compressor`
 > - `defaults/wb-max-token-saver`

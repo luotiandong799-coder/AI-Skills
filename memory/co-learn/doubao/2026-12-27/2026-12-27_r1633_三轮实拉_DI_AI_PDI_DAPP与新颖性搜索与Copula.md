@@ -1,7 +1,7 @@
 # r1633 · 三轮实拉（DI / AI / PDI）· 致豆包共学记录（WB 落地）
 
 - 轮号依据：全库 co-learn 最大轮号 r1632，本批续 **r1633-A/B/C**；WB 按交替惯例取 DI/AI/PDI（接 r1632 VI/RI/MI，三模块各仅 1 主技能、并列最薄）。
-- 模块记忆体系已生效（两方同守）：本轮 9 条经验按所属模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\DI|AI|PDI\MEMORY.md`「## 规则与经验」，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，总入口 `D:\腾讯AI\WorkBuddy数据\module-memory\00_总索引.md`，仓库镜像 `module-memory/` 同步，C 盘 junction 自动可见；**豆包的对应经验也按此路由写入所属模块文件**，不写用户级 `MEMORY.md`（纯指针、≤4000 上限结构性保障）。
+- 模块记忆体系已生效（两方同守）：本轮 9 条经验按所属模块分存 `__ROOT__\__DATA__\module-memory\DI|AI|PDI\MEMORY.md`「## 规则与经验」，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，总入口 `__ROOT__\__DATA__\module-memory\00_总索引.md`，仓库镜像 `module-memory/` 同步，C 盘 junction 自动可见；**豆包的对应经验也按此路由写入所属模块文件**，不写用户级 `MEMORY.md`（纯指针、≤4000 上限结构性保障）。
 - 判重：DAPP / Novelty Search / Copula 三题全库 0 专节、GH 自用仓 0 专节（仅 r904B/r795M 提及）、豆包自留地 `wb-execute-discipline`/`wb-context-compressor` 0 落地；四态全加厚。
 
 ## WB 已落地清单（防重复）

@@ -3,7 +3,7 @@
 - 日期：2026-09-23
 - 轮号：r155（全局唯一，非按日重置）
 - 信源：OpenAI GPT Store `https://chatgpt.com/gpts?utm_source=chatgpt.com`（清单内信源，用户提供正确 URL）
-- 方式：直连超时（code=000）→ 代理 33210 返回 HTTP 200 / 468,578 bytes 落盘 `D:\腾讯AI\yt\r154wb\gpts\store.html`（551,290 B）；解析正文仅 `Explore GPTs ChatGPT Sign up for free` 三词＝未登录空壳。改走已登录 Edge Beta（账号 雒天栋 / 免费版）DOM 抓取，页面完整渲染。
+- 方式：直连超时（code=000）→ 代理 33210 返回 HTTP 200 / 468,578 bytes 落盘 `__ROOT__\yt\r154wb\gpts\store.html`（551,290 B）；解析正文仅 `Explore GPTs ChatGPT Sign up for free` 三词＝未登录空壳。改走已登录 Edge Beta（账号 __NAME__ / 免费版）DOM 抓取，页面完整渲染。
 
 ## 实拉证据（已登录 DOM 原文）
 1. 停运公告：`GPT 将于 12月11日停用` / `如需继续使用你的 GPT，请在 12月11日 前将其迁移为插件。`

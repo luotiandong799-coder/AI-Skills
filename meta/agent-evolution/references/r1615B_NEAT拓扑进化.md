@@ -1,7 +1,7 @@
 # r1615B-1 · NEAT 拓扑进化（AI · 2026-12-26 真实来源实拉）
 
 - 载体：`meta/agent-evolution/SKILL.md` v2.42.0
-- 模块：AI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节（全库 `NEAT` 整词 0、`Miikkulainen` 0、`历史标记` 0）；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `luotiandong799-coder/AI-Skills` 0 同主题专节。
+- 模块：AI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节（全库 `NEAT` 整词 0、`Miikkulainen` 0、`历史标记` 0）；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
 - 核心判据：拓扑与权重同时进化，靠历史标记同源交叉 + 物种化适应度共享 + 从最小结构增量增长三件套协同
 
 ## 三独点（逐字证据）

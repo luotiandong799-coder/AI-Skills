@@ -13,7 +13,7 @@
       "static_reasons": []
     }
   ],
-  "candidate_path": "D:\\腾讯AI\\skills\\_tools\\eval\\ledger\\mutations\\workbuddy-claw-wechat-send_20261227_212629_636491f0\\candidate_SKILL.md",
+  "candidate_path": "__ROOT__\\skills\\_tools\\eval\\ledger\\mutations\\workbuddy-claw-wechat-send_20261227_212629_636491f0\\candidate_SKILL.md",
   "candidate_sha256": "636491f088bca29aeff2b1d178244f48a3379dce361d6e498f2936a01c6de2a1",
   "diagnosis": "失败题是让助手通过手机微信给同事转达一条会议顺延消息，属于给第三方发微信聊天内容；当前 description 的负向边界只写了“发文件/聊天”，模型容易把“发一句文本”误判为本技能的文本推送。需强化“仅推送给本机用户本人”的正向限制，并把“给同事/好友等第三方发微信消息（含纯文本转达）”明确列入不适用。",
   "expected_effect": "让“给同事发一句微信”这类第三方聊天/转达请求被判定为不适用（selected=none），同时保留自动化结果/提醒推送给用户本人微信的正向触发，不影响既有推送类题。",

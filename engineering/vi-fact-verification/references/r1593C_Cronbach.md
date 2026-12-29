@@ -1,7 +1,7 @@
 # r1593C · Cronbach α 与 τ 等价（VI · 2026-12-23 真实来源实拉）
 
 - 载体：`engineering/vi-fact-verification/SKILL.md` v1.79.0
-- 模块：VI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `luotiandong799-coder/AI-Skills` 0 同主题专节。
+- 模块：VI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
 - 核心判据：α 是 τ 等价假设下的内部一致性下界，非「量表同质」的充分证明
 
 ## 三独点

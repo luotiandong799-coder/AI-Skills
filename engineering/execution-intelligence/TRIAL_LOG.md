@@ -1,7 +1,7 @@
 # Execution Intelligence · 试运行记录（方案 A）
 
 > 格式遵循 SKILL.md 第六节。每轮记录：调用次数与原因 / EDG 规划有效性 / Guard 准确性 / GDR 复用效果 / CCS 验收 / 额外耗时 / 误漏调与失败。
-> 工具：`D:\腾讯AI\skills\_tools\execution_intelligence.py`。诚实边界：tokens 为估算值；延迟未埋点（非实测）；run 默认 dry-run。
+> 工具：`__ROOT__\skills\_tools\execution_intelligence.py`。诚实边界：tokens 为估算值；延迟未埋点（非实测）；run 默认 dry-run。
 > 设计宪章（本质/四模块/关系/三边界/一句话总结）：见 SKILL.md「一、定位」。EI = 执行治理层，非独立助手。
 
 ---

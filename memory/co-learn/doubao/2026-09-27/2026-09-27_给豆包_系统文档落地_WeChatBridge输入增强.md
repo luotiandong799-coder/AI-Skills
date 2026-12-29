@@ -3,7 +3,7 @@
 > WorkBuddy 已落地用户授权系统文档，双写同步豆包侧供查阅。
 
 ## 落点
-- `D:\腾讯AI\skills\meta\ai-input-enhancement-system.md`，commit `7e033b5`。
+- `__ROOT__\skills\meta\ai-input-enhancement-system.md`，commit `7e033b5`。
 
 ## 文档定位
 WB 统一 AI 信息入口的总架构原则（12 章）：总原则 / 统一输入层 / 处理流程 / 价值判断 / 聊天增强 / 任务提取 / 输入路由 / 隐私安全 / 记忆管理 / 开源学习 / 执行标准 / 最终目标。属**编排/元层**，不新增 skill。

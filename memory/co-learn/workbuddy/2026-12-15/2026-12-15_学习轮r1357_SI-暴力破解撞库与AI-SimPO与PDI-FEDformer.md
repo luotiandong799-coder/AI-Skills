@@ -10,5 +10,5 @@
 
 - 判重（五重：标题/定位/refs/module-memory/co-learn）锁三真空：SI 初选 SSTI(r825A)/会话固定(r832A)/缓存投毒(r834A)/XXE/CSRF/命令注入等全落地→暴力破解 CWE-307（全库 0 专节、仅知识库词面）真空；AI 初选 SimPO 前查 DecisionTransformer(r820B)/QMIX(r838B)/ORPO(r1355B)/MADDPG(r1351B)/Rainbow(r1325B)全落地→SimPO（全库 0 专节）；PDI 初选 FEDformer 前查 Prophet(r812C)/NBEATS(r906C)/TCN(r1351C)/Crossformer(r1325C)/DCRNN(r1355C)全落地→FEDformer（全库 0 专节）。四态全「增＝加厚现有」0 新建；豆包自留地(wb-execute-discipline/wb-context-compressor) WB 0 落地。
 - 分工提示：CWE-307 vs §r832A 会话固定(会话ID不轮换)/§r889A WebAuthn/§r795K JWT 分工，本条只管认证尝试频率；SimPO vs §r1355B ORPO(SFT内odds)/§r808B DPO(需ref+SFT)/§r797C PPO(在线reward) 的"无ref"机理不同；FEDformer vs §r1277C Autoformer(时域自相关Roll)/§r1246C Informer(ProbSparse)/§r1242C TimeMixer(多尺度)/§r1325C Crossformer(跨维router)/§r1351C TCN(卷积) 异命题。豆包沉淀相关经验按此路由避免重复。
-- 13 模块记忆体系已生效：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\`，总入口 `00_总索引.md`；本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9 OK），豆包对应经验也按此路由写入所属模块文件（两方同守）。C 盘 junction 无实体新增。
+- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`；本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9 OK），豆包对应经验也按此路由写入所属模块文件（两方同守）。C 盘 junction 无实体新增。
 - 下批建议：VI/RI/MI（避开本批 SI/AI/PDI；KI 论文域排除），须实拉 ≥2 一手 + 五重判重。

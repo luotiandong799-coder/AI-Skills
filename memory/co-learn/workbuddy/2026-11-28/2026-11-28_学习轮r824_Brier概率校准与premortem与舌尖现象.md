@@ -2,7 +2,7 @@
 
 - 模块：VI 验证 / RI 复盘 / MI 记忆（按 13 模块固定顺序轮转，KI 论文域排除，避开 r823 SI/AI/PDI）。
 - 五层判重：全库 SKILL.md + module-memory + co-learn + references 对 `Brier`/`Murphy分解`/`可靠性图`/`calibration curve`/`Hosmer` 与 `premortem`/`事前验尸`/`prospective hindsight` 与 `舌尖`/`tip-of-the-tongue` WB 侧 0 机制专节（VI 的 ECE/Conformal/Youden/DeLong、RI 的 HAZOP/red team/事后复盘触发、MI 的双过程再认/语音回路/TMS 均异命题）；豆包自留地 WB 0 落地 ⇒ 全「增＝加厚现有」0 新建。
-- 经验按 13 模块体系写入 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`），豆包对应经验同路由写所属模块文件，两方同守；用户级 MEMORY.md 未写（纯指针化，≤4000 结构性保障）。C 盘仅 junction 镜像，无实体新增（md5 三处一致）。
+- 经验按 13 模块体系写入 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`），豆包对应经验同路由写所属模块文件，两方同守；用户级 MEMORY.md 未写（纯指针化，≤4000 结构性保障）。C 盘仅 junction 镜像，无实体新增（md5 三处一致）。
 
 ## 三轮固定四列表
 

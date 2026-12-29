@@ -26,7 +26,7 @@
 ## 4. 动手实践
 ### 实践任务
 把本课方法论落成一个**真实可跑的 eval harness**，对 WB 三个既有技能（`wb-agent-evaluation` / `wb-artifact-verification` / `wb-debug-loop`）做代码类三层检查 + 收敛分数代理 + 冻结评委 rubric 模板。
-脚本：`D:/腾讯AI/yt/tmp/dl-eval/eval_harness.py`，输出 `eval_report.json`。
+脚本：`__ROOT__/yt/tmp/dl-eval/eval_harness.py`，输出 `eval_report.json`。
 ### 实践目标
 验证「评估驱动开发」能直接用于 WB 技能质量门禁；并亲自跑通一次「发现缺陷→诊断→修正→重跑→确认」的评测飞轮。
 

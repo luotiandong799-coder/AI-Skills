@@ -14,26 +14,41 @@
 口径（2026-12-05 实测 + 2026-12-06 扩三方）:
   - DSH 用户全局指令 = $DSH_HOME/AGENTS.md；实际注入 prompt-inject.md 保留自有内容，只挂 AGENTS.md 指针，本脚本校验指针存在（2026-12-07 用户定）
   - DSH 技能根优先级：project-dsh 100 > project-agents 200 > custom 300 > user-dsh 400 > user-agents 500 > bundled 600
-  - 本机把 D:\\腾讯AI\\skills 的 8 个分类目录写进 skill-filesystem 的 customSkillDirs，与 WorkBuddy 共用同一物理源
+  - 本机把 <repo> 的 8 个分类目录写进 skill-filesystem 的 customSkillDirs，与 WorkBuddy 共用同一物理源
 """
 import hashlib
 import json
 import os
 import sys
 
-SRC = r'D:\腾讯AI\WorkBuddy数据\主数据\AGENTS.md'
-TARGETS = [
-    r'C:\Users\26719\.workbuddy\AGENTS.md',
-    r'C:\Users\26719\.dsh\AGENTS.md',
-    r'C:\Users\26719\.codex\AGENTS.md',
-]
-INJECT = r'C:\Users\26719\.dsh\prompt-inject.md'
-INJECT_HEAD = '<|im_start|>system:<project_instructions>\n\n'
-SKILL_ROOT = r'D:\腾讯AI\skills'
-CATS = ['agent', 'defaults', 'engineering', 'media', 'meta', 'research', 'system', 'writing']
-DSH_USER_ROOT = r'C:\Users\26719\.dsh\skills'
+def _repo_root():
+    """仓库根目录（本文件位于 <root>/_tools/ 下）。"""
+    from pathlib import Path as _P
+    return _P(__file__).resolve().parent.parent
 
-GUILD = r'D:\腾讯AI\WorkBuddy数据\agent-guild'
+def _data_root():
+    """本地数据根：环境变量 WB_DATA_ROOT 优先，否则 <repo>/../WB_DATA（数据目录名）。"""
+    import os as _os
+    from pathlib import Path as _P
+    v = _os.environ.get("WB_DATA_ROOT")
+    if v:
+        return _P(v)
+    return _repo_root().parent / "WorkBuddy\u6570\u636e"
+
+
+SRC = str(_data_root() / '主数据' / 'AGENTS.md')
+TARGETS = [
+    str(Path.home() / '.workbuddy' / 'AGENTS.md'),
+    str(Path.home() / '.dsh' / 'AGENTS.md'),
+    str(Path.home() / '.codex' / 'AGENTS.md'),
+]
+INJECT = str(Path.home() / '.dsh' / 'prompt-inject.md')
+INJECT_HEAD = '<|im_start|>system:<project_instructions>\n\n'
+SKILL_ROOT = str(_repo_root())
+CATS = ['agent', 'defaults', 'engineering', 'media', 'meta', 'research', 'system', 'writing']
+DSH_USER_ROOT = str(Path.home() / '.dsh' / 'skills')
+
+GUILD = str(_data_root() / 'agent-guild')
 REGISTRY = os.path.join(GUILD, 'registry.json')
 MEMBERS = ['workbuddy', 'dsh', 'doubao']
 BUS_FILES = [
@@ -50,8 +65,8 @@ BUS_FILES = [
 ]
 BUS_TOKEN = 'agent-guild'
 ENTRYPOINTS = [
-    (r'C:\Users\26719\.workbuddy\AGENTS.md', 'WorkBuddy 全局指令'),
-    (r'C:\Users\26719\.dsh\AGENTS.md', 'DSH 全局指令'),
+    (str(Path.home() / '.workbuddy' / 'AGENTS.md'), 'WorkBuddy 全局指令'),
+    (str(Path.home() / '.dsh' / 'AGENTS.md'), 'DSH 全局指令'),
     (os.path.join(SKILL_ROOT, 'memory', 'co-learn', 'doubao', '00_做前预读_指针.md'), '豆包入口指针'),
 ]
 
@@ -68,7 +83,7 @@ STOP_TOKEN = '同一任务做错 3 次即停转向'
 AFSS_ANCHORS = ['0.22 技能话语优化与合理分类', '不适用', 'AFSS']
 GH_TARGETS = [
     (SRC, 'AGENTS 真身'),
-    (r'C:\Users\26719\.codex\AGENTS.md', 'Codex 全局指令'),
+    (str(Path.home() / '.codex' / 'AGENTS.md'), 'Codex 全局指令'),
     (os.path.join(SKILL_ROOT, '00_三方同守_记忆治理广播.md'), '共学广播'),
     (os.path.join(SKILL_ROOT, '00_DeepLearningAI每日学习规则.md'), '每日学习 SOP'),
     (os.path.join(GUILD, 'rules', 'universal.md'), '四方共享总线'),
@@ -262,8 +277,8 @@ def check_afss_rules():
     lines = []
     ok = True
     targets = [(p, label) for p, label in ENTRYPOINTS] + [
-        (r'C:\Users\26719\.codex\AGENTS.md', 'Codex 全局指令'),
-        (r'C:\Users\26719\.gemini\AGENTS.md', '反重力AI 全局指令'),
+        (str(Path.home() / '.codex' / 'AGENTS.md'), 'Codex 全局指令'),
+        (str(Path.home() / '.gemini' / 'AGENTS.md'), '反重力AI 全局指令'),
         (os.path.join(GUILD, 'rules', 'universal.md'), '共享总线通用规则'),
     ]
     for path, label in targets:
@@ -287,8 +302,8 @@ def check_afss_rules():
 
 LL_ENTRYPOINTS = [
     (SRC, 'AGENTS 真身', ['0.23 每日学习闭环与薄弱点优先', '_tools/learning_loop.py']),
-    (r'C:\Users\26719\Doubao\AGENTS.md', '豆包本机工作区入口', ['learning_loop.py', '0.23']),
-    (r'C:\Users\26719\.gemini\AGENTS.md', '反重力入口', ['0.23 每日学习闭环', 'learning_loop.py']),
+    (str(Path.home() / 'Doubao' / 'AGENTS.md'), '豆包本机工作区入口', ['learning_loop.py', '0.23']),
+    (str(Path.home() / '.gemini' / 'AGENTS.md'), '反重力入口', ['0.23 每日学习闭环', 'learning_loop.py']),
     (os.path.join(SKILL_ROOT, 'memory', 'co-learn', 'doubao', '00_做前预读_指针.md'), '豆包指针镜像',
      ['DOUBAO-ACK-20261228', 'learn/cloud-', '_learning_manifest.json']),
     (os.path.join(SKILL_ROOT, '00_DeepLearningAI每日学习规则.md'), '每日学习 SOP',

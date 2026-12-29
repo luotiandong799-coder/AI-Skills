@@ -20,6 +20,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 import { randomUUID } from 'node:crypto'
 
 const SERVICES = {
@@ -33,7 +34,7 @@ function arg(name, dflt) {
   return i === -1 ? dflt : process.argv[i + 1]
 }
 const keyFile = arg('key-file', '')
-const out = path.resolve(arg('out', 'D:/腾讯AI/yt/tmp/mcp-burn'))
+const out = path.resolve(arg('out', 'process.env.WB_DATA_ROOT ? path.join(process.env.WB_DATA_ROOT, 'yt/tmp/mcp-burn') : path.resolve(os.tmpdir(), 'mcp-burn')'))
 const maxSearches = Number(arg('searches', 10))
 const maxFetches = Number(arg('fetches', 101))
 const conc = Number(arg('conc', 3))

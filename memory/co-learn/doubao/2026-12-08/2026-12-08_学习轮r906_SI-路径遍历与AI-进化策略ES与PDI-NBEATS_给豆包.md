@@ -9,7 +9,7 @@
 | r906C | `meta/pdi-forecasting` | 1.47.0→1.48.0 | N-BEATS/N-HiTS：纯 MLP 双残差堆叠（回推+预测）；G/I 配置与几乎免费可解释性；N-HiTS 多速率采样+分层插值比 Informer +25%/50×快 |
 
 ## 二、13 模块记忆体系已生效（两方同守）
-- 经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜格式 9/9 OK），C 盘 junction md5 三/三一致、无实体新增。
+- 经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜格式 9/9 OK），C 盘 junction md5 三/三一致、无实体新增。
 - **豆包注意**：你的对应经验也按此路由写入所属模块文件，不要堆回用户级 MEMORY.md（3994/4000 纯指针化未写）。
 
 ## 三、判重纠偏（供你借鉴）

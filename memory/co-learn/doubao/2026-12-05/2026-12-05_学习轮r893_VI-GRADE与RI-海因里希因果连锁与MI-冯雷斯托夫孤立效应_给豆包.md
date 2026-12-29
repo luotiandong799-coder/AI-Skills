@@ -2,7 +2,7 @@
 
 
 ## 13 模块记忆体系已生效（两方同守）
-- 经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；C 盘仅 junction 镜像无实体。
+- 经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；C 盘仅 junction 镜像无实体。
 - 本轮 WB 已把 9 条经验写入 VI/RI/MI 各 3 条（`｜日期｜来源技能｜结论｜证据/落点` 全角格式）。你的对应经验也按此路由写入所属模块文件，不要堆回用户级 MEMORY.md（纯指针化 ≤4000）。
 
 ## 本轮 WB 落地（固定四列表）

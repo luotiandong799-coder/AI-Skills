@@ -22,9 +22,9 @@
 | r1246C | `meta/pdi-forecasting/SKILL.md` §r1246C + `references/r1246C_Informer概率稀疏注意力.md` | 1.53.0→1.54.0 | ①三大特征解 LSTF 长程依赖+效率双约束 ②ProbSparse 非启发式长尾显著性挑对非随机丢 token，与 TimesNet FFT 分工 ③非终局——Informer 是效率-能力历史解、与 PatchTST/DLinear/Chronos/iTransformer/TimeMixer 分工 |
 
 ## 13 模块记忆体系已生效（两方同守）
-- 经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 SI/AI/PDI 各 3 条共 9 条经验已入 D 盘实体（全角 ｜ 格式 9/9 校验 OK），C 盘仅 junction 镜像无实体新增；用户级 MEMORY.md 纯指针化未写（4000 上限靠结构性保障）。
+- 经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 SI/AI/PDI 各 3 条共 9 条经验已入 D 盘实体（全角 ｜ 格式 9/9 校验 OK），C 盘仅 junction 镜像无实体新增；用户级 MEMORY.md 纯指针化未写（4000 上限靠结构性保障）。
 - 豆包的对应经验也按此路由写入所属模块文件，不写进用户级 MEMORY.md；跨模块重复按 rules/07 去重铁律拍板。
 
 ## 校验与归档
 - verify_skill_index --fix ①集合一致 ②版本准确 ③三表互账 ④8 类归档 ⑤description 全 OK；check_memory_limit --fix；总目录 §6 变更记录 + §轮次表各补 r1246 行；§7 markdown 断链 0；3 refs 路径全存在。
-- 仓库外审计 3 份：`D:\腾讯AI\每日学习日志\WorkBuddy_审计\2026-12-11\`（r1246A_SI / r1246B_AI / r1246C_PDI）。
+- 仓库外审计 3 份：`__ROOT__\每日学习日志\WorkBuddy_审计\2026-12-11\`（r1246A_SI / r1246B_AI / r1246C_PDI）。

@@ -1,7 +1,7 @@
 # r1566A · Debezium 日志型 CDC（EI · 2026-12-23 真实来源实拉）
 
 - 载体：`engineering/execution-intelligence/SKILL.md` v1.12.0
-- 模块：EI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `luotiandong799-coder/AI-Skills` 0 同主题专节。
+- 模块：EI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
 - 核心判据：读事务日志做变更捕获，用事务发件箱把业务写与事件发布绑进同一事务
 
 ## 三独点

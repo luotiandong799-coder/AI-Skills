@@ -26,8 +26,21 @@ import sys
 import time
 import winreg
 
+def _repo_root():
+    from pathlib import Path as _P
+    return _P(__file__).resolve().parent.parent
+
+def _data_root():
+    import os as _os
+    from pathlib import Path as _P
+    v = _os.environ.get("WB_DATA_ROOT")
+    if v:
+        return _P(v)
+    return _repo_root().parent / "WorkBuddy\u6570\u636e"
+
+
 REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Internet Settings"
-LOG_PATH = r"D:\腾讯AI\WorkBuddy数据\主数据\logs\proxy_dead_guard.log"
+LOG_PATH = str(_data_root() / "主数据" / "logs" / "proxy_dead_guard.log")
 
 
 def _read_proxy():

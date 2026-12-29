@@ -9,5 +9,5 @@
 | r1357C | meta/pdi-forecasting/SKILL.md | 1.62→1.63 | FEDformer point-wise丢全局视图+O(L²)·分解捕轮廓+频域稀疏捕细节线性·FEB/FEA五步·MOE反复分解·傅里叶全局vs小波局部·6基准多变量−14.8%/单变量−22.6%·频域更强是实证非理论 |
 
 - 判重：SI 避 SSTI(r825A)/会话固定(r832A)/缓存投毒(r834A)→CWE-307；AI 避 DecisionTransformer(r820B)/QMIX(r838B)/ORPO(r1355B)/Rainbow(r1325B)→SimPO；PDI 避 Prophet(r812C)/NBEATS(r906C)/TCN(r1351C)/Crossformer(r1325C)/DCRNN(r1355C)→FEDformer。均五重锁真空。
-- 13 模块记忆体系已生效：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\`，总入口 `00_总索引.md`；本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体，豆包对应经验也按此路由写入所属模块文件（两方同守）。
+- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`；本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体，豆包对应经验也按此路由写入所属模块文件（两方同守）。
 - 下批建议：VI/RI/MI（避开本批 SI/AI/PDI；KI 排除）。

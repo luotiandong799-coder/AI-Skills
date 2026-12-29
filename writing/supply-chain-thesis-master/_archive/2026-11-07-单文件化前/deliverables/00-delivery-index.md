@@ -1,7 +1,7 @@
 # 交付索引与完整目录
 
 技能：`supply-chain-thesis-master` · 版本 1.0.0 · 2026-11-07 · 主技能 MIT（第三方许可见 `sources/github-learning-log.md`）
-根目录：`D:\腾讯AI\skills\writing\supply-chain-thesis-master\`
+根目录：`__ROOT__\skills\writing\supply-chain-thesis-master\`
 
 ## 一、八项交付对照
 
@@ -101,8 +101,8 @@ supply-chain-thesis-master/
 ## 四、快速验证
 
 ```bash
-python "D:/腾讯AI/skills/writing/supply-chain-thesis-master/tests/verify_acceptance.py"
-python "D:/腾讯AI/skills/writing/supply-chain-thesis-master/tests/inventory_snapshot.py"
+python "__ROOT__/skills/writing/supply-chain-thesis-master/tests/verify_acceptance.py"
+python "__ROOT__/skills/writing/supply-chain-thesis-master/tests/inventory_snapshot.py"
 ```
 
 验收脚本只读核心文件、只写 `tests/runtime/`，不修改任何真实技能或论文项目资料。

@@ -24,17 +24,32 @@ import json
 import glob
 import subprocess
 
+def _repo_root():
+    """仓库根目录（本文件位于 <root>/_tools/ 下）。"""
+    from pathlib import Path as _P
+    return _P(__file__).resolve().parent.parent
+
+def _data_root():
+    """本地数据根：环境变量 WB_DATA_ROOT 优先，否则 <repo>/../WB_DATA（数据目录名）。"""
+    import os as _os
+    from pathlib import Path as _P
+    v = _os.environ.get("WB_DATA_ROOT")
+    if v:
+        return _P(v)
+    return _repo_root().parent / "WorkBuddy\u6570\u636e"
+
+
 SKILL_ROOTS = [
     os.path.expanduser(r"~\.workbuddy\skills"),
-    r"D:\腾讯AI\skills",
+    str(_repo_root()),
 ]
 SEARCH_ROOTS = [
     r"D:\论文参考",
-    r"D:\腾讯AI\skills",
-    r"D:\腾讯AI\WorkBuddy数据",
+    str(_repo_root()),
+    str(_data_root()),
     os.path.expanduser(r"~\Desktop"),
     os.path.expanduser(r"~\Downloads"),
-    r"D:\腾讯AI",
+    str(_repo_root().parent),
 ]
 KEY_PKGS = ["PIL", "rapidocr_onnxruntime", "paddleocr", "pytesseract",
             "docx", "openpyxl", "pptx", "fitz", "yt_dlp",

@@ -8,6 +8,6 @@
   "description_en": "Send a text message to the user through the local WorkBuddy assistant's WeChat channel (Claw / weixinClawBot bot). Use this skill when a task needs to push a notification or result to the user via their connected WeChat bot, e.g. daily news push, reminders, or delivering automation output. No external WeChat API credentials are needed — the bot token and recipient id are already present in the local WorkBuddy settings. A getupdates warm-up is performed automatically before sending to avoid session timeout on a cold bot.",
   "iconSource": "https://openplatform-cdn.codebuddy.cn/public/common/capability_cover/60ce1cd2-78f8-48ac-b163-3e1f115a1cdc/b997d1bc-bca2-49fa-a682-48c56f695560.png",
   "installedContentHash": "sha256:af58f567cdb122deaa018ed2a3d89076dc8a88e024a814f648aeb2207e8d20a1",
-  "iconLocalPath": "C:\\Users\\26719\\.workbuddy\\skills\\workbuddy-claw-wechat-send\\_icon.png",
+  "iconLocalPath": "C:\\Users\\__USER__\\.workbuddy\\skills\\workbuddy-claw-wechat-send\\_icon.png",
   "iconDownloadedFrom": "https://openplatform-cdn.codebuddy.cn/public/common/capability_cover/60ce1cd2-78f8-48ac-b163-3e1f115a1cdc/b997d1bc-bca2-49fa-a682-48c56f695560.png"
 }

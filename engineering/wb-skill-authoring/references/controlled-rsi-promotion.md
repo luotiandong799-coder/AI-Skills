@@ -29,7 +29,7 @@
 | 静态+合规闸 | SKILL.md ≤500 行、行数与字节增幅均 ≤20%（字节 +128B buffer）、CRLF=0、U+FFFD=0、semver 递增、name/module/modules 不变、代码/路径 token 或纯文字核心行保留率 ≥80%；description ≤320 字（AFSS 硬顶，>260 软告警）、无尖括号/营销禁用词、含中文与明确触发/负向边界（无单字「非/仅」误放行，对齐 `skill_gap_audit.py`）；包内 `.py` 在隔离临时副本编译通过 | `static_check` |
 | 人审 + 原子晋升 | 默认 dry-run 只出 `PROPOSED_PASS`；`--apply` 必须带 `--approve-by`；写前 CAS 校验 live sha256 未被并发改动 → preimage 快照 → `os.replace` 原子写 → 写后 sha 校验失败自动回滚 | `promote` |
 
-## 3. 命令速查（在 `D:\腾讯AI\skills` 下执行）
+## 3. 命令速查（在 `__ROOT__\skills` 下执行）
 
 ### 3.1 有本机 API 环境（WorkBuddy / DSH 本机）
 

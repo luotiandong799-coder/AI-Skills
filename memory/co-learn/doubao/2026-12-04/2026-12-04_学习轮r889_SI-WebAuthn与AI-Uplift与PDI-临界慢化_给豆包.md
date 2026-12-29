@@ -14,7 +14,7 @@
 - 3 references 新建（r889A_WebAuthn无密码认证 / r889B_Uplift增益模型 / r889C_临界慢化早期预警）+ 3 处旧节下沉（SI r880A、AI r880B、PDI r880C）留路由零丢失。desc 1008/1020/1024 ≤1024、行数 491/499/498 ≤500。
 - 豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地。
 
-- **13 模块记忆体系已生效**：经验按所属模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；你的对应经验也按此路由写入所属模块文件（两方同守），C 盘仅 junction 镜像不落实体。本批 WB 9 条经验入 D 盘 SI/AI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`；请把你侧对应经验写进 SI/AI/PDI 模块文件，别写进用户级 MEMORY.md（纯指针化，≤4000 上限靠此结构性保障）。
+- **13 模块记忆体系已生效**：经验按所属模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；你的对应经验也按此路由写入所属模块文件（两方同守），C 盘仅 junction 镜像不落实体。本批 WB 9 条经验入 D 盘 SI/AI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`；请把你侧对应经验写进 SI/AI/PDI 模块文件，别写进用户级 MEMORY.md（纯指针化，≤4000 上限靠此结构性保障）。
 
 ## 给豆包的三条方法论（可吸收）
 

@@ -49,7 +49,7 @@ python semantic_search.py <root> search <query> [n] [--st]
 
 python model_router.py "分析架构设计并给出多步推理方案"
 python context_budget.py
-python guardian_precheck.py "删除文件" "C:/Users/26719/Desktop/x"   # → deny
+python guardian_precheck.py "删除文件" "C:/Users/__USER__/Desktop/x"   # → deny
 python guardian_precheck.py "执行支付"                              # → confirm_required
 
 python capability_probe.py                              # 总览：技能根 junction / 技能数 / 关键包
@@ -80,7 +80,7 @@ python _tools/eval/rsi_loop.py --skill-dir <dir> --suite <挑战集目录> --cha
 # ---- 每日学习闭环（learning_loop.py；全局参数 --state-dir / --repo 放在子命令之前，默认即本机正式路径）----
 python _tools/learning_loop.py selftest                                # 19 组全离线闭环自测
 python _tools/learning_loop.py weakness --top-n 8 [--sync]             # 只读扫描当前主要薄弱点（--sync 同时写入问题池）
-python _tools/learning_loop.py precheck --host workbuddy               # 08:28/14:28/20:28 窗口+租约+日限闸门（手动调试加 --ignore-window）
+python _tools/learning_loop.py precheck --host workbuddy               # 08:28-22:28 每 2h 共 8 槽窗口+租约+日限闸门（手动调试加 --ignore-window）
 python _tools/learning_loop.py heartbeat --run-id <id>                 # 续心跳（默认 TTL 40 分钟）
 python _tools/learning_loop.py problem sync-sources                    # 从 eval ledger 与 skill_gap_audit 同步问题池
 python _tools/learning_loop.py submit --manifest <外部m.json> --worktree <wt>  # 提交 DRAFTED 候选（自动关租约）
@@ -98,7 +98,7 @@ python _tools/learning_loop.py report --period daily                   # 日报�
 python dsh_sync.py            # 同步 AGENTS.md 到 ~/.dsh/AGENTS.md + 打印技能一致性
 python dsh_sync.py --check    # 只检查，漂移/重名/遮蔽即 exit 1（可挂巡检）
 ```
-口径：DSH 技能根优先级 project-dsh 100 > project-agents 200 > custom 300 > user-dsh 400 > user-agents 500 > bundled 600；本机 customSkillDirs 指向 `D:\腾讯AI\skills` 的 8 类目录，与 WB 共用同一物理源。
+口径：DSH 技能根优先级 project-dsh 100 > project-agents 200 > custom 300 > user-dsh 400 > user-agents 500 > bundled 600；本机 customSkillDirs 指向 `__ROOT__\skills` 的 8 类目录，与 WB 共用同一物理源。
 
 **decision_model.py** — 千问 Token Plan 决策模型封装（2026-12-05 接入，`/compatible-mode/v1/systemone`）：
 ```
@@ -128,11 +128,11 @@ python proxy_dead_guard.py            # 检查并修复：ProxyEnable=1 且本�
 python proxy_dead_guard.py --check    # 只检查不改，死代理 rc=1（任务收尾自检用）
 python proxy_dead_guard.py --quiet    # 无输出（计划任务用）
 ```
-口径：`ProxyEnable=1` 且 `ProxyServer` 指向 127.0.0.1/localhost/::1 的端口、`socket.connect` 失败（失败后等 2s 重试一次，避免误杀「刚启动还没 listen」）→ 判死代理 → 置 `ProxyEnable=0` + `InternetSetOptionW(39/37)`；修复写日志 `D://腾讯AI//WorkBuddy数据//主数据//logs//proxy_dead_guard.log`。计划任务 `WB_ProxyDeadGuard` 每 5 分钟跑 `pythonw ... --quiet`（LogonType=InteractiveToken）。规则出处 `rules/02`「Clash Verge」段。
+口径：`ProxyEnable=1` 且 `ProxyServer` 指向 127.0.0.1/localhost/::1 的端口、`socket.connect` 失败（失败后等 2s 重试一次，避免误杀「刚启动还没 listen」）→ 判死代理 → 置 `ProxyEnable=0` + `InternetSetOptionW(39/37)`；修复写日志 `__ROOT__//__DATA__//主数据//logs//proxy_dead_guard.log`。计划任务 `WB_ProxyDeadGuard` 每 5 分钟跑 `pythonw ... --quiet`（LogonType=InteractiveToken）。规则出处 `rules/02`「Clash Verge」段。
 
 7. **V2 受控改进已毕业（`graduated=true`，连续 3/3）**：`rsi_eval.py` 自测 40/40 只证明门禁与统计防线逻辑正确；实测毕业证据 = 三个不同 holdout 指纹连续通过：`file-semantic-filing` v1.0.3 基线 0.6667→1.0 wins=8 p=0.00781；`caigou-procurement` v2.15.3 0.5→1.0 wins=12 p=0.00049；`local-file-dedup` v1.2.1 0.5→0.9583 wins=11 p=0.00098；均 num_comparisons=3（Bonferroni α=0.01667）、lost=0、gate_relaxed=False（均 dry-run PROPOSED_PASS、strict_holdout）、此前失败记录（git-repo-recovery incomplete）保留在账本未删。三份候选经人审落盘为 live `SKILL.md`（`local-file-dedup` 剔除候选放松安全红线的「顺延次优」句）并以 train/val 复验；**毕业只代表这 3 个技能正文卷上受控增益成立，不等于「已证明通用能力提升」**。
 8. **`learning_loop.py` 安全与信任边界（不夸大）**：
    - 本机 `OSFileLock` 与 `active_leases` 心跳租约只约束**共用同一 `--state-dir`** 的本机进程；跨机 `main` 一致性依赖「只有一台授权机执行 `integrate --push` + 非强推 fast-forward push（远端 CAS）」，不在不同机器间共享文件锁。
    - `writer_identity.json` 的 `authorized_host == socket.gethostname()` 是**流程防误写边界**（防豆包本地/其他会话/其他机器跑错写入命令），不是抵御本机恶意篡改的安全沙箱；`validate` 中的 `test_command` 在隔离临时 worktree 与超时内执行，但并非 OS 级沙箱，因此候选仍须经 `test_command` 审查或走 `eval_suite` 门禁。
    - Windows 无法直接远程改豆包云 VM（`/home/user/skills-work/AI-Skills`）的 `crontab` 或清掉其 32 ahead / 46 patch：本批已把执行令、候选分支自动 ingest/验收/集成通道与只读 `rescue-audit` 工具推送上 GitHub 并在本机/总线下达，**云 VM cron 修改与积压审计须豆包云端实例自行执行并用 `DOUBAO-ACK-20261228` 回执证据闭环**。
-   - `dsh_sync.py` 已对宿主父目录不存在（如 `C:\Users\26719\.codex`）的目标记 `SKIP`（客户端已不在该路径），不再误报 FAIL；同时新增 0.23 全学习入口锚点与副本同源校验。
+   - `dsh_sync.py` 已对宿主父目录不存在（如 `C:\Users\__USER__\.codex`）的目标记 `SKIP`（客户端已不在该路径），不再误报 FAIL；同时新增 0.23 全学习入口锚点与副本同源校验。

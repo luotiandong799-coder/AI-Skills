@@ -1,7 +1,7 @@
 # r1586B · STFT 短时傅里叶变换（PI · 2026-12-23 真实来源实拉）
 
 - 载体：`engineering/pi-perception/SKILL.md` v1.28.0
-- 模块：PI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `luotiandong799-coder/AI-Skills` 0 同主题专节。
+- 模块：PI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
 - 核心判据：加窗切段后逐段做 FFT，用窗长换时间分辨率、用 Hop 换重叠与计算量
 
 ## 三独点

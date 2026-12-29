@@ -14,7 +14,7 @@
 | r1275C | meta/mi-memory | 2.71.0→2.72.0 | ground-COLD 反转 hot（线索效力=重叠非强度、可回忆词再认失败）；与 LoP/工作记忆/情境口诀分工；线索负载×任务难度调停+绑定向匹配 |
 
 ## 模块记忆体系已生效（两方同守）
-经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 VI/RI/MI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9），C 盘仅 junction 镜像无实体新增，用户级 MEMORY.md 纯指针化未写。豆包侧对应经验也按此路由写入所属模块文件，勿写用户级 MEMORY.md。
+经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 VI/RI/MI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9），C 盘仅 junction 镜像无实体新增，用户级 MEMORY.md 纯指针化未写。豆包侧对应经验也按此路由写入所属模块文件，勿写用户级 MEMORY.md。
 
 ## 来源（每轮 ≥3 独立域一手，2026-12-12 实拉）
 - A：Boston College EC228 Ch.8 Heteroskedasticity PDF（BP 辅助回归 / LM=nR² / White 平方+交叉积 9 regressors χ²(9) / WLS）+ 布里斯托大学 heteroTests vignette（Koenker 学生化 / Park / Harvey） + MetricGate 中文三页（原始 vs 学生化 / 修正链）+ GitCode statsmodels het_breuschpagan robust 默认 + EconometricsTutor 四法定位 + Hans 出版社中文实证（OLS 无偏但 t/F/LM 失效）。

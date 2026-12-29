@@ -8,7 +8,7 @@ version: 1.12.0
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
 > 采用方案 A：**被动架构下 Agent 主动调用**。不注册 Hook、不接管宿主工具调用链、不改模型路由/权限/现有工作流。
-> 依托工具：`D:\腾讯AI\skills\_tools\execution_intelligence.py`（EDG / GDR / CCS，纯标准库，已自测 8/8 + 验收对照通过）。
+> 依托工具：`__ROOT__\skills\_tools\execution_intelligence.py`（EDG / GDR / CCS，纯标准库，已自测 8/8 + 验收对照通过）。
 > 本文件是"何时调、怎么调、安全边界"的治理约定，不是工具本身。
 
 ## 一、定位
@@ -68,7 +68,7 @@ EI 不负责替代大模型思考，也不负责生成答案；它帮助 Agent �
 
 ## 四、调用接口（工具路径固定）
 ```bash
-cd "D:/腾讯AI/skills/_tools"
+cd "__ROOT__/skills/_tools"
 python execution_intelligence.py schema                                       # 查看 spec/facts 结构约定
 python execution_intelligence.py compile <spec.json> <edg.json>               # 结构/权限/参数三重校验 -> EDG
 python execution_intelligence.py plan   <edg.json> <facts.json>              # GDR 五态判定
@@ -103,7 +103,7 @@ python execution_intelligence.py selftest                                  # 8 �
 ## 八、停用 / 回滚
 
 - 停用：不再在触发任务中调用即可，零副作用（工具不被任何 Hook/自动化引用）。
-- 卸载：删除本 SKILL.md 及 `D:\腾讯AI\skills\_tools\execution_intelligence.py` + 其 `_acceptance_ei_*` 验收件；未改动任何既有工具、规则、模型配置或插件权限。
+- 卸载：删除本 SKILL.md 及 `__ROOT__\skills\_tools\execution_intelligence.py` + 其 `_acceptance_ei_*` 验收件；未改动任何既有工具、规则、模型配置或插件权限。
 
 ## 九、契约式执行：Guard 的最小完备集与责任归属（2026-11-08 实拉，r715A）
 

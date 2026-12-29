@@ -5,7 +5,22 @@
 """
 import glob, io, os, re, sys
 
-ROOT = r"D:\腾讯AI\skills"
+def _repo_root():
+    """仓库根目录（本文件位于 <root>/_tools/ 下）。"""
+    from pathlib import Path as _P
+    return _P(__file__).resolve().parent.parent
+
+def _data_root():
+    """本地数据根：环境变量 WB_DATA_ROOT 优先，否则 <repo>/../WB_DATA（数据目录名）。"""
+    import os as _os
+    from pathlib import Path as _P
+    v = _os.environ.get("WB_DATA_ROOT")
+    if v:
+        return _P(v)
+    return _repo_root().parent / "WorkBuddy\u6570\u636e"
+
+
+ROOT = str(_repo_root())
 APPLY = "--apply" in sys.argv
 PER = int(sys.argv[sys.argv.index("--per") + 1]) if "--per" in sys.argv else 40
 TARGET = int(sys.argv[sys.argv.index("--target") + 1]) if "--target" in sys.argv else 470

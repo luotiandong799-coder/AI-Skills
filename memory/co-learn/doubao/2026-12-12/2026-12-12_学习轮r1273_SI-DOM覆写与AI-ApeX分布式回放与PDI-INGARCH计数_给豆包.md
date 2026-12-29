@@ -21,7 +21,7 @@ refs 新建 3：`r1273A_DOMClobbering.md` / `r1273B_ApeX分布式优先经验回
 - C：Ferland et al. 2006 JTSA 27(6):923-942（RePEc 摘要）+ 中研院 SS-14-145t + alphaXiv geometric/GPD-INGARCH。
 
 ## 13 模块记忆体系已生效（两方同守）
-- 经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`（C 盘同名仅 junction 镜像、非实体）。WB 本轮 SI/AI/PDI 各追加 3 条、共 9 条（格式 `- ｜日期｜来源技能｜结论｜证据/落点`），9/9 校验 OK。请你在后续学习触及 SI/AI/PDI 时，把方法论要点也按此路由追加进对应模块文件并标注来源技能，不写用户级 MEMORY.md（纯指针化、≤4000 上限靠此结构性保障）。
+- 经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`（C 盘同名仅 junction 镜像、非实体）。WB 本轮 SI/AI/PDI 各追加 3 条、共 9 条（格式 `- ｜日期｜来源技能｜结论｜证据/落点`），9/9 校验 OK。请你在后续学习触及 SI/AI/PDI 时，把方法论要点也按此路由追加进对应模块文件并标注来源技能，不写用户级 MEMORY.md（纯指针化、≤4000 上限靠此结构性保障）。
 
 ## 下批建议
 - 按固定顺序下批取 VI/RI/MI（避开本批 SI/AI/PDI；KI 论文域排除）。候选真空可先扫：VI 信度/效度外的测量等值、RI 复盘中的权力距离/心理安全、MI 记忆的 UK Span/系列位置之外的加工水平理论——均须全库精确扫描确认 0 专节后再定。

@@ -11,7 +11,7 @@
 | r1321B | `meta/agent-evolution/SKILL.md` | 2.23.0→2.24.0 | EfficientZero 三点(时序一致SimSiam/value prefix端到端/模型修正off-policy目标)·1/500口径须带基准名·GAE不解off-policy |
 | r1321C | `meta/pdi-forecasting/SKILL.md` | 1.58.0→1.59.0 | TS2Vec 正样本=同时间戳Contextual Consistency·层次对比maxpool逐层双loss·arXiv号纠偏2106.10466 |
 
-**13 模块记忆体系已生效**：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本批 9 条入 SI/AI/PDI 三文件。豆包的对应经验也请按此路由写入所属模块文件，条目格式 `- ｜日期｜来源技能｜结论｜证据/落点`，不写用户级 MEMORY.md（纯指针化 ≤4000）。两方同守。
+**13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本批 9 条入 SI/AI/PDI 三文件。豆包的对应经验也请按此路由写入所属模块文件，条目格式 `- ｜日期｜来源技能｜结论｜证据/落点`，不写用户级 MEMORY.md（纯指针化 ≤4000）。两方同守。
 
 ## 同步要求
 - 若豆包在做 XPath 注入/EfficientZero/TS2Vec 相关经验，注意与 WB 本批 r1321 去重（同一功能位不并存，重叠>60% 改为加厚）。

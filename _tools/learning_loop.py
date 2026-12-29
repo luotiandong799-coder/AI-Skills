@@ -7,7 +7,7 @@
 - 三引擎职责在进程与状态机上分离：生成者只能 `precheck`/`problem`/`submit`（产出 DRAFTED，绝不直写 main）；
   `validate` 独立进程跑 L1–L5 才给 VALIDATED；`integrate` 仅授权写入机（Windows 本机）在临时 worktree 内分配正式
   rXXXX、精确 `git add -- <文件>`、commit、单次非强推 FF push 并用 `ls-remote` 对账。
-- 运行态（锁/问题池/候选/账本/报告）默认在仓库外 `D:\\腾讯AI\\WorkBuddy数据\\learning-loop`（可用
+- 运行态（锁/问题池/候选/账本/报告）默认在仓库外 `WB_DATA_ROOT/learning-loop`（可用
   `--state-dir` 或环境变量 `LEARNING_LOOP_STATE_DIR` 覆盖；云端默认 `~/learning-loop`），不污染 git 树、不跨机抢文件锁。
 - 跨机 main 一致性由「只有本机推送 main + 非强推 fast-forward push（远端 CAS）」保证；本机文件锁只防同机并发。
 - 所有 Git 操作禁止 force push；push 失败不立即重试（守 rules/06），结果不确定时用只读 `ls-remote` 核实 commit_sha。
@@ -28,6 +28,19 @@ import subprocess
 import sys
 import tarfile
 import threading
+
+def _repo_root():
+    from pathlib import Path as _P
+    return _P(__file__).resolve().parent.parent
+
+def _data_root():
+    import os as _os
+    from pathlib import Path as _P
+    v = _os.environ.get("WB_DATA_ROOT")
+    if v:
+        return _P(v)
+    return _repo_root().parent / "WorkBuddy\u6570\u636e"
+
 import tempfile
 import time
 import uuid
@@ -56,7 +69,7 @@ TRANSITIONS = {
 }
 CHANGE_KINDS = {"behavior_rule", "doc_only", "reference_only", "bugfix"}
 SOURCE_WEIGHTS = {"eval_ledger": 0.40, "skill_gap_audit": 0.30, "task_feedback": 0.20, "external_research": 0.10}
-DEFAULT_SLOTS = ("08:28", "14:28", "20:28")
+DEFAULT_SLOTS = ("08:28", "10:28", "12:28", "14:28", "16:28", "18:28", "20:28", "22:28")
 PATCH_CATEGORIES = ("UNIQUE", "DUPLICATE", "ALREADY_APPLIED", "CONFLICT", "STALE", "INVALID", "NEEDS_REVIEW")
 FORBIDDEN_PATH_PREFIXES = (".git/", ".github/workflows/", ".githooks/")
 FORBIDDEN_EXACT_FILES = {"_learning_manifest.json"}
@@ -71,7 +84,11 @@ BJ_TZ = dt.timezone(dt.timedelta(hours=8))
 
 
 def now_bj_naive() -> dt.datetime:
-    """显式北京时间（UTC+8），与运行机器系统时区无关（防云端 UTC 沙箱把 08:28 判为时段外）。"""
+    """显式北京时间（UTC+8），与运行机器系统时区无关（防云端 UTC 沙箱把 08:28 判为时段外）。
+
+    2026-12-29 起时段改为 08:28-22:28 每 2 小时一次共 8 槽（DEFAULT_SLOTS），
+    日上限同步 8 runs / 8 insights；主库每日 DEPLOYED 仍 <=3。
+    """
     return dt.datetime.now(BJ_TZ).replace(tzinfo=None)
 
 
@@ -87,8 +104,8 @@ def default_state_dir() -> Path:
     env = os.environ.get("LEARNING_LOOP_STATE_DIR")
     if env:
         return Path(env)
-    if os.name == "nt" and Path(r"D:\腾讯AI\WorkBuddy数据").is_dir():
-        return Path(r"D:\腾讯AI\WorkBuddy数据\learning-loop")
+    if os.name == "nt" and _data_root().is_dir():
+        return _data_root() / "learning-loop"
     return Path.home() / "learning-loop"
 
 
@@ -1132,7 +1149,7 @@ def integrate_one(args, state_dir: Path, repo: Path, cid: str) -> dict:
                 return {"candidate_id": cid, "integrated": False, "decision": "PENDING_CONFLICT"}
 
         # 模块记忆先写「临时 staging 目录」并镜像进临时 worktree；D 盘真身只在 push 远端核实成功后才落盘（dry-run 绝不碰真身）
-        mm_real = Path(r"D:\腾讯AI\WorkBuddy数据\module-memory") if os.name == "nt" else None
+        mm_real = _data_root() / "module-memory" if os.name == "nt" else None
         if mm_real is not None and not mm_real.is_dir():
             mm_real = None
         mm_gate_root = None
@@ -1241,7 +1258,7 @@ def sync_module_memory_to_real(state_dir: Path, repo: Path, commit_sha: str, m: 
     """远端 origin/main 核实含 commit_sha 后，把该 commit 中验收过的模块记忆落回 D 盘真身（先留档备份、幂等覆盖）。"""
     if os.name != "nt" or not m.get("module_memory_entries"):
         return []
-    mm_real = Path(r"D:\腾讯AI\WorkBuddy数据\module-memory")
+    mm_real = _data_root() / "module-memory"
     if not mm_real.is_dir():
         return []
     mods = sorted({str(e.get("module", "")).strip() for e in m["module_memory_entries"] if e.get("module") in MODULE_CODES})
@@ -1632,7 +1649,7 @@ def scan_weakness(state_dir: Path, repo: Path, top_n: int = 8) -> dict:
             if code in counts:
                 counts[code] += 1
                 skills_by_mod[code].append((sk.parent.name, sk))
-    mm_real = Path(r"D:\腾讯AI\WorkBuddy数据\module-memory") if os.name == "nt" else (repo / "module-memory")
+    mm_real = _data_root() / "module-memory" if os.name == "nt" else (repo / "module-memory")
     mm_rows = []
     for m in MODULE_CODES:
         mf = mm_real / m / "MEMORY.md"
@@ -2204,8 +2221,8 @@ def main() -> int:
     p_pre.add_argument("--grace-minutes", type=int, default=45)
     p_pre.add_argument("--ignore-window", action="store_true")
     p_pre.add_argument("--run-id", default=None)
-    p_pre.add_argument("--max-runs-per-day", type=int, default=3)
-    p_pre.add_argument("--max-insights-per-day", type=int, default=3)
+    p_pre.add_argument("--max-runs-per-day", type=int, default=8)
+    p_pre.add_argument("--max-insights-per-day", type=int, default=8)
 
     p_hb = sub.add_parser("heartbeat")
     p_hb.add_argument("--run-id", required=True)

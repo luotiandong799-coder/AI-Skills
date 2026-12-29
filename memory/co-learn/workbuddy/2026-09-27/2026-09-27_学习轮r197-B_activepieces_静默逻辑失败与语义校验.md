@@ -12,7 +12,7 @@
 | `.../blog/ai-agent-identity-management-why-you-need-action-boundaries.md` | 200 | 15,564 |
 | `.../blog/why-a-workflow-can-run-successfully-and-still-be-wrong.md` | 200 | 20,291 |
 
-落盘证据：`D:/腾讯AI/yt/r197wb/B_ap_llms.txt`、`B_ap_mem.md`、`B_ap_id.md`、`B_ap_wrong.md`。
+落盘证据：`__ROOT__/yt/r197wb/B_ap_llms.txt`、`B_ap_mem.md`、`B_ap_id.md`、`B_ap_wrong.md`。
 
 原文坐实（逐字）：
 

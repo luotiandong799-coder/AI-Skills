@@ -20,7 +20,7 @@ description: 对 DSH/社区插件市场条目按危险能力（shell/network/cre
 ### 1. 拉目录（走国内镜像，约 7 MB）
 
 ```powershell
-node D:\腾讯AI\skills\system\plugin-market-triage\scripts\triage.mjs pull
+node __ROOT__\skills\system\plugin-market-triage\scripts\triage.mjs pull
 ```
 
 目录来源是 npm 包 `dsh-plugin-catalog`（`awesome-dsh-plugin.com/plugins.json` 的镜像版），
@@ -47,7 +47,7 @@ node ...\triage.mjs localizable 25
 | 能力与内置或被本地技能覆盖的能力重复 | 不装：`§0.7 不膨胀`，重复即合并 |
 | 权限面含 `shell + network + credentials` 三项以上 | 慎装：等于把本机交给第三方代码 |
 | 纯 UI 装饰（皮肤、桌宠、挂件） | 不装：占内存，不产生能力 |
-| 能力可离线复刻（只读、纯计算、纯渲染） | **学成技能**：写成 `D:\腾讯AI\skills\...` 的 SKILL.md，不引入第三方代码 |
+| 能力可离线复刻（只读、纯计算、纯渲染） | **学成技能**：写成 `__ROOT__\skills\...` 的 SKILL.md，不引入第三方代码 |
 
 ## 已验证的替代关系（截至 2026-12）
 

@@ -11,7 +11,7 @@
 | `docs/api_data_update.md`（raw） | 200 | 4,672 |
 | `docs/architecture_evolution.md`（raw） | 200 | 9,863 |
 
-落盘证据：`D:/腾讯AI/yt/r197wb/C_aig_docs.json`、`C_aig_data.md`、`C_aig_arch.md`。
+落盘证据：`__ROOT__/yt/r197wb/C_aig_docs.json`、`C_aig_data.md`、`C_aig_arch.md`。
 注：raw.githubusercontent 在本机 000，改走 `api.github.com contents/<path>` + `Accept: application/vnd.github.raw`（与既有环境事实一致）。
 
 原文坐实（逐字）：

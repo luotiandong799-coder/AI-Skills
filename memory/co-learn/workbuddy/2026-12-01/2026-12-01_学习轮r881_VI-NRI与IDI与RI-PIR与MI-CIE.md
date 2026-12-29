@@ -2,7 +2,7 @@
 
 - 模块选取：13 模块固定顺序轮转；上批 r880 SI/AI/PDI，本批取 VI/RI/MI（与 r879 序列一致，避开 SI/AI/PDI）；KI 论文域排除。
 - 四态判定：VI NRI/IDI（全库 SKILL.md+module-memory 0 专节——VI 有 DeLong/Youden/DCA/TOST 但均异命题）· RI PIR（0 命中——有 AAR/CDM/CIT 但均管"怎么做复盘"，PIR 管"结项后效益兑现"）· MI CIE（0 命中——有 DRM/Bartlett/内隐但均异命题）⇒ 全「增＝加厚现有」0 新建。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
-- **13 模块记忆体系已生效**：经验按模块分存 `D:\腾讯AI\WorkBuddy数据\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本批 9 条经验入 D 盘 VI/RI/MI 实体（各 3 条），C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障，3751/4000）。
+- **13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本批 9 条经验入 D 盘 VI/RI/MI 实体（各 3 条），C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障，3751/4000）。
 
 ## 四列表
 

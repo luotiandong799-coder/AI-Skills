@@ -98,9 +98,9 @@ Public Agent Suite / SenseNova Skills / WG Skills / Frank Presales Skills / MOSS
 |---|---|---|
 | windows-mcp | ✅ 端到端通过 | 截图 / `DisplayInventory`(2560×1600@144dpi) / UI 树 / 剪贴板读写 / 开应用 / 点击 全部成功；完整链路＝开记事本→`Clipboard set`→`ctrl+v`→截图确认文字→点"不保存"→进程已退出 |
 | playwright | ✅ 端到端通过 | 导航 `example.com` 与**必应新闻动态页**并抽取可访问性树；headless Edge 带登录态（页面显示已登录账号） |
-| filesystem | ✅ 通过（含越权拒绝） | 白名单 `D:\腾讯AI` + `D:\腾讯AI\skills`；实测读 `C:\Windows\win.ini` 返回 `Access denied - path outside allowed directories` |
+| filesystem | ✅ 通过（含越权拒绝） | 白名单 `__ROOT__` + `__ROOT__\skills`；实测读 `C:\Windows\win.ini` 返回 `Access denied - path outside allowed directories` |
 | desktop-commander | ✅ 通过（只读） | 代理白名单 13 个只读工具（`read_file`/`list_directory`/`list_processes`…），显式拒绝 13 个写/高危工具（`write_file`/`edit_block`/`start_process`…）；实测 `get_config`（v0.2.51）+ `list_processes`（400+ 进程） |
-| GitHub | ✅ connected | `get_me` → `luotiandong799-coder` |
+| GitHub | ✅ connected | `get_me` → `__GH_USER__` |
 | agent-mail | ✅ connected | `GetMe` 可取别名（已隐去），日发额度 50 封 |
 | sheetagent | ⚠️ 需前置 | 服务存活，但未打开工作簿时返回 `MCP error -32603: No workbook open`（属正常前置缺失，非故障） |
 | genie-baas（云服务） | ⚠️ 无目标 | 需 `applicationId`（取自 `.workbuddy/applications.yaml`）；当前工作区无该文件 → 无应用可查 |
@@ -156,7 +156,7 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 
 持续维护能力索引（结构见 §一 九大模块），每个组件记录：
 名称 / GitHub 地址 / 类型 / 功能 / WorkBuddy 兼容性 / Windows 兼容性 / License / 权限 / 依赖 / 当前版本 / 安装时间 / 使用频率 / 测试结果 / 是否重复 / 是否启用 / 是否值得保留 / 替代项目 / 回滚方式 / 清理方式。
-（索引文件落 `D:\腾讯AI\yt\outputs\<日期>_PersonalAIOS能力索引\`。）
+（索引文件落 `__ROOT__\yt\outputs\<日期>_PersonalAIOS能力索引\`。）
 
 ---
 
@@ -311,7 +311,7 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 
 始终优先保留：**用户目标 → 关键约束 → 已获得结果 → 当前执行状态 → 必要技能信息**。
 自动削减：重复内容、无关工具描述、无关技能、已完成步骤、垃圾临时数据与缓存。
-**任务完成后清理不再需要的临时上下文、缓存与中间文件**（`D:\腾讯AI\yt\tmp\` 之类），**但绝不删除用户数据**（判据见 §七 与 §三十四）。
+**任务完成后清理不再需要的临时上下文、缓存与中间文件**（`__ROOT__\yt\tmp\` 之类），**但绝不删除用户数据**（判据见 §七 与 §三十四）。
 
 ---
 
@@ -382,7 +382,7 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 
 ## B1. 电脑助手（Computer Assistant）
 - **触发**："帮我打开 XX / 在 XX 里输入 / 截图看看 / 帮我点一下 / 桌面自动化"。
-- **流程**：①先看再动（`Snapshot` 取 UI 树含坐标 / `Screenshot` 取图像，注意下采样需按返回的 `Screenshot Coordinate Scale` 换算）；②激活目标窗口（`App` 或点窗口）；③执行（`Click`/`Type`/`Shortcut`/`Clipboard`/`Scroll`）；④关键动作前先 `ctrl+a` 清空再加；⑤截图留证到 `D:\腾讯AI\yt\outputs\<日期>_<主题>验证\`；⑥收尾关临时窗口、不留后台进程。
+- **流程**：①先看再动（`Snapshot` 取 UI 树含坐标 / `Screenshot` 取图像，注意下采样需按返回的 `Screenshot Coordinate Scale` 换算）；②激活目标窗口（`App` 或点窗口）；③执行（`Click`/`Type`/`Shortcut`/`Clipboard`/`Scroll`）；④关键动作前先 `ctrl+a` 清空再加；⑤截图留证到 `__ROOT__\yt\outputs\<日期>_<主题>验证\`；⑥收尾关临时窗口、不留后台进程。
 - **输出**：图片绝对路径清单 + 操作序列一句话 + 失败时卡点与换路。
 - **边界**：不操作无关窗口；发消息前先确认对象；`Registry` 默认禁用。
 
@@ -396,7 +396,7 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 - 不碰私钥/密码管理器/银行支付目录/`AppData`/`Library`/`~/.config`/系统目录；禁 `rm -rf`/`del /S /Q`/`shutil.rmtree`/通配符批量删；单批 ≤10 文件，每批验证，失败即停。
 
 ## B4. AI 信息雷达（AI Radar）
-- **流程**：①Playwright MCP 抓新闻聚合页（已验证 `https://www.bing.com/news/search?q=<关键词>&qft=interval%3d%227%22`）；②需深度/特定平台升级到 `agent-reach` / `web-scrape`；**②·五 内置 `web_search` 报 402 Insufficient Balance（搜索侧欠费）时，不要反复重试，改走 `bailian-mcp` 的 `EnhancedSearch` 通道（需普通 `sk-` 密钥，套餐 `sk-sp-` key 会 401）**；③同事件至少两个独立来源，单源标"待核实"；④按重要性排序剔营销稿；⑤输出中文，落 `D:\腾讯AI\yt\outputs\<日期>_AI简报\`。
+- **流程**：①Playwright MCP 抓新闻聚合页（已验证 `https://www.bing.com/news/search?q=<关键词>&qft=interval%3d%227%22`）；②需深度/特定平台升级到 `agent-reach` / `web-scrape`；**②·五 内置 `web_search` 报 402 Insufficient Balance（搜索侧欠费）时，不要反复重试，改走 `bailian-mcp` 的 `EnhancedSearch` 通道（需普通 `sk-` 密钥，套餐 `sk-sp-` key 会 401）**；③同事件至少两个独立来源，单源标"待核实"；④按重要性排序剔营销稿；⑤输出中文，落 `__ROOT__\yt\outputs\<日期>_AI简报\`。
 - 不编造来源与数据；抓取失败如实报"未取到"；评论类标注观点属性。
 
 ## B5. 个人知识管理（Personal Knowledge）

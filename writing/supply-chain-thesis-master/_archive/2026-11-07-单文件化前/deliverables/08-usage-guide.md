@@ -1,6 +1,6 @@
 # 使用说明与调用示例
 
-技能：`supply-chain-thesis-master` · 路径 `D:\腾讯AI\skills\writing\supply-chain-thesis-master\`
+技能：`supply-chain-thesis-master` · 路径 `__ROOT__\skills\writing\supply-chain-thesis-master\`
 
 ## 一、启用方式
 
@@ -9,7 +9,7 @@
 | 注册状态 | 已作为**唯一一个技能**存在；12 个模块是目录下的 `.md` 文件，不单独注册 |
 | 触发 | 对话中提到毕业论文、开题、选题、文献综述、大纲、章节写作、去 AI 味、内容去重、参考文献、查重预检、答辩，或要求分析仓储/库存数据写论文时自动命中 |
 | 显式调用 | 直接说「用供应链论文技能」或报出技能名 |
-| Junction | `C:\Users\26719\.workbuddy\skills` 指向 `D:\腾讯AI\skills`，改文件只需改 D 盘真身，不要改出第二个副本 |
+| Junction | `C:\Users\__USER__\.workbuddy\skills` 指向 `__ROOT__\skills`，改文件只需改 D 盘真身，不要改出第二个副本 |
 | 适用方向 | 仓储管理 / 库存管理 / 仓储与库存综合优化；越界题目会先说明边界 |
 
 ## 二、三方向调用示例（可直接复制）
@@ -77,8 +77,8 @@
 | 改润色规则 | **只改** `references/academic-writing-rules.md`；检查清单与模块只引用，不复制阈值 |
 | 改指标口径 | **只改** `references/formulas-and-indicators.md`；模块 03/04 只写编号 |
 | 新增方向外需求 | 先说明边界，由用户决定是否降级为通用论文支持 |
-| 规则改完复验 | `python "D:/腾讯AI/skills/writing/supply-chain-thesis-master/tests/verify_acceptance.py"` → 应输出 `49/49 PASS` |
-| 核验原有技能未被改动 | `python "D:/腾讯AI/skills/writing/supply-chain-thesis-master/tests/inventory_snapshot.py"` → 应输出 `60 skills` |
+| 规则改完复验 | `python "__ROOT__/skills/writing/supply-chain-thesis-master/tests/verify_acceptance.py"` → 应输出 `49/49 PASS` |
+| 核验原有技能未被改动 | `python "__ROOT__/skills/writing/supply-chain-thesis-master/tests/inventory_snapshot.py"` → 应输出 `60 skills` |
 | 收尾 | 验收脚本只写 `tests/runtime/`，不清理个人文件；打开的应用/窗口按用户习惯不主动关闭 |
 
 ## 八、许可与来源

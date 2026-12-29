@@ -3,7 +3,7 @@
 """
 技能预算与标题完整性机检（五轴 + 标题缺陷）
 
-用途：在唯一物理真身目录（D:\\腾讯AI\\skills）下运行，检查全部 SKILL.md 是否越预算。
+用途：在唯一物理真身目录（仓库根目录）下运行，检查全部 SKILL.md 是否越预算。
 
     python _tools/audit_skill_budget.py            # 只体检；有违规 exit 1
     python _tools/audit_skill_budget.py --near     # 额外列出预算临界项（>480 行 / >950 字符）

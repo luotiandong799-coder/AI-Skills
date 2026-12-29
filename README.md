@@ -1,6 +1,6 @@
-# AI-Skills 技能仓库（唯一真身 D:/腾讯AI/skills）
+# AI-Skills 技能仓库（唯一真身 __ROOT__/skills）
 
-WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（GitHub：`luotiandong799-coder/AI-Skills`）。
+WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（GitHub：`__GH_USER__/AI-Skills`）。
 **四层导航**：① 技能 = 8 类物理目录（`类别/技能名/SKILL.md`）② 能力视图 = 十三模块逻辑标签（`module:` / `modules:`）③ 分类总表 = `module-memory/00_技能分类总表.md` ④ 总入口 = [`00_总目录_所有AI入口.md`](00_总目录_所有AI入口.md)（任何 AI 先读它）。
 
 > ⚠️ **分类与命名硬规矩（2026-12-23 用户强制 · 全 AI 必知必守）**：全文见 [`00_做前预读_共学三方纪律.md`](00_做前预读_共学三方纪律.md) §八 与 [`00_总目录_所有AI入口.md`](00_总目录_所有AI入口.md) §7 ⑥；机检门禁 `_tools/skill_gap_audit.py`（pre-commit / pre-push 自动跑，不过直接拒提交拒推送）。
@@ -14,7 +14,7 @@ WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（
 | 路径 | 内容 |
 | --- | --- |
 | `agent/ defaults/ engineering/ media/ meta/ research/ system/ writing/` | 8 类技能（142 个 SKILL.md），见下表 |
-| `module-memory/` | 十三模块镜像：`00_总索引.md`、`00_技能分类总表.md`（自动生成）、13×`MEMORY.md`；本地真身 `D:\腾讯AI\WorkBuddy数据\module-memory\` |
+| `module-memory/` | 十三模块镜像：`00_总索引.md`、`00_技能分类总表.md`（自动生成）、13×`MEMORY.md`；本地真身 `__ROOT__\__DATA__\module-memory\` |
 | `memory/co-learn/` | 共学区：`doubao/` `workbuddy/` 按 `YYYY-MM-DD/YYYY-MM-DD_主题.md` 落盘，规则见 [`memory/co-learn/README.md`](memory/co-learn/README.md) |
 | `_tools/` | 校验与同步脚本（见「门禁与常用命令」） |
 | `.githooks/` | pre-commit / pre-push 门禁（`core.hooksPath=.githooks` 已启用） |
@@ -69,4 +69,4 @@ python _tools/verify_skill_index.py              # 00_总目录 §3 / §4 + 附�
 
 - push：SSH over 443（`~/.ssh/config` 已配 `github.com → ssh.github.com:443`），一次推送，不重试、不启 VPN、禁止强推；`core.hooksPath=.githooks` 已启用。
 - 云主机学习后无 GitHub 凭据：本地 push 后云主机 `git fetch && git merge --ff-only origin/main` 保持同基（见 `memory/co-learn/00_云本同步协议.md`）。
-- 本地实时技能目录 `D:\腾讯AI\skills`（junction → `C:\Users\26719\.workbuddy\skills`）保持**平铺**（WorkBuddy 加载所需）；仓库为**分类归档**，禁止在仓库根平铺技能。
+- 本地实时技能目录 `__ROOT__\skills`（junction → `C:\Users\__USER__\.workbuddy\skills`）保持**平铺**（WorkBuddy 加载所需）；仓库为**分类归档**，禁止在仓库根平铺技能。
