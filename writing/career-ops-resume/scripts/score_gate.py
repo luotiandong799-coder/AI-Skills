@@ -3,7 +3,7 @@
 
 用法：
   python3 scripts/score_gate.py --record record.json   # 有违例退出码 1
-  python3 scripts/score_gate.py --self-test            # 12 组样本
+  python3 scripts/score_gate.py --self-test            # 11 组样本
 """
 import argparse
 import json
