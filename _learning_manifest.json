@@ -1,0 +1,24 @@
+{
+  "run_id": "run-20261229-190225-d378a8",
+  "insight_id": "ins-c6f18ac6c814",
+  "insight_count": 1,
+  "base_commit_sha": "9cafa08f8d0ad573adfb1506e65345ad1e368ee9",
+  "change_kind": "behavior_rule",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "wb-ppt-production：spec 量纲闸门（整数 pt×12700、字号两位小数、安全区判死、占位符清零）",
+  "evidence_refs": [
+    "https://python-pptx.readthedocs.io/en/latest/_modules/pptx/util.html",
+    "https://dev.to/bestaitool/what-do-12192000-and-6858000-mean-in-a-pptx-and-how-big-will-the-black-bars-be-e2c",
+    "https://docs.rs/f-office-drawingml/0.2.1/f_office_drawingml/",
+    "media/wb-ppt-production/SKILL.md"
+  ],
+  "evidence_text": "wb-ppt-production 的 description 承诺「按模板与 JSON 批量生成数据驱动型 PPTX」，但正文 159 行里 grep -c JSON 只有 1 处（只在 description 本身）；§三 坐标表给出 960×540 pt 与安全下边界 518，§五 只列 8 个 type 名，references/kb/001.md §3 只到“每个 type 的参数字段”，全包 centipoint 0 命中、{{}} 0 命中——即正文有坐标数字却没有量纲口径与构建前校验。实拉证实两条硬口径被漏掉：python-pptx pptx/util.py 的 _EMUS_PER_PT=12700、_EMUS_PER_INCH=914400，Pt(x) 落地为 int(x*12700)，故 960×540 pt 精确等于 12,192,000×6,858,000 EMU（cx*9==cy*16 成立）；而按英寸小数写 13.333″ 只能得到 int(13.333*914400)=12,191,695，比精确值短 305 EMU，比例断言当场失败。字号一侧，DrawingML ST_TextFontSize 是“百分之一 pt 的整数、不接受小数”，fs=19.555 会失真且读不回原值。根因是 spec 只有字段白名单、没有量纲与边界闸门，错值要到 COM 渲染/导出 PDF 才暴露。",
+  "root_cause": "正文只给了坐标表的数字（960×540、y≤518）与元素字段清单，未给出“这些数字_unit_是什么、怎么进引擎”的可执行判据；校验发生在渲染之后，错量纲（英寸小数）与越界、未解析占位符只能靠目视返工。",
+  "proposed_solution": "在 §二 与 §三 之间新增《二·A 量纲闸门》四条判据（整数 pt + 画布 EMU 自洽 / 字号≤两位小数 / 安全区在 JSON 层判死 / 占位符清零才许构建），并落地 scripts/deck_spec_check.py 做构建前一次校验（10 组样本 + EMU 算术断言）。",
+  "test_command": [
+    "python3",
+    "media/wb-ppt-production/scripts/deck_spec_check.py",
+    "--self-test"
+  ]
+}
