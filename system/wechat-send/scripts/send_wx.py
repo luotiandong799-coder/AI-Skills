@@ -3,8 +3,8 @@
 
 Reads bot credentials from ~/.workbuddy/settings.json and POSTs to the
 ilinkai weixin bot sendmessage endpoint. Usage: python send_wx.py "message text" | python send_wx.py --selftest (6 offline contract tests)
-Exit codes: 0 = API accepted (ret=0 / errcode=0), 1 = bad usage or credentials,
-2 = API rejection / session timeout after warm-up retry.
+Exit codes: 0 = API accepted (ret=0 / errcode=0 and sendmessage has message_id),
+1 = bad usage or credentials, 2 = API rejection / missing message_id / session timeout after warm-up retry.
 """
 import base64
 import json
@@ -48,7 +48,11 @@ def load_creds():
 
 
 def _post(c, endpoint, body):
-    """POST to an ilink bot endpoint and reject HTTP/JSON/ret/errcode errors."""
+    """POST to an ilink bot endpoint and reject HTTP/JSON/ret/errcode errors.
+
+    sendmessage must also return a non-empty message_id: ret=0 without it means
+    the API did not acknowledge a delivered message, so it is never exit 0.
+    """
     url = f'{c["base"]}/ilink/bot/{endpoint}'
     raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
     uin = base64.b64encode(str(random.getrandbits(32)).encode()).decode()
@@ -80,6 +84,10 @@ def _post(c, endpoint, body):
                 endpoint, ret, errcode, data.get("errmsg", "")))
     except (TypeError, ValueError):
         raise SendError("API_ERR %s non-numeric ret/errcode: %r" % (endpoint, data)) from None
+    if endpoint == "sendmessage":
+        mid = data.get("message_id")
+        if not isinstance(mid, str) or not mid.strip():
+            raise SendError("API_ERR sendmessage missing message_id: %r" % (data,))
     return data
 
 
@@ -136,7 +144,7 @@ def send(text, warmup_retries=1, _prewarmed=False):
 
 
 def _run_selftests():
-    """Run the 6 offline delivery-contract behavioral tests.
+    """Run the 7 offline delivery-contract behavioral tests.
 
     Sourced from test_send_wx.py of the merged source skill
     workbuddy-claw-wechat-send v1.0.2; run: python send_wx.py --selftest
@@ -278,14 +286,26 @@ def _run_selftests():
                                text=True, timeout=30)
             assert r.returncode == 0 and "m-ok" in r.stdout, (r.returncode, r.stdout, r.stderr)
 
+    def test_missing_message_id_is_failure():
+        stub = Stub({"getupdates": [(200, {"ret": 0})],
+                     "sendmessage": [(200, {"ret": 0, "errcode": 0})]})
+        with stub as base, tempfile.TemporaryDirectory() as td:
+            prepare_home(td, base)
+            r = subprocess.run([sys.executable, str(HERE / "send_wx.py"), "hello"],
+                               env=dict(os.environ, USERPROFILE=td), capture_output=True,
+                               text=True, timeout=30)
+            assert r.returncode == 2 and "missing message_id" in (r.stdout + r.stderr), (
+                r.returncode, r.stdout, r.stderr)
+
     for fn in (test_nonzero_ret_is_failure,
                test_session_timeout_retries_warmup_once,
                test_warmup_failure_still_attempts_send,
                test_encrypted_token_fails_fast,
                test_cli_exit_two_on_api_error,
-               test_cli_exit_zero_on_success):
+               test_cli_exit_zero_on_success,
+               test_missing_message_id_is_failure):
         fn()
-    print("PASS 6 send_wx delivery-contract behavioral tests")
+    print("PASS 7 send_wx delivery-contract behavioral tests")
 if __name__ == "__main__":
     if len(sys.argv) not in (0, 1) and sys.argv[1] == "--selftest":
         _run_selftests()

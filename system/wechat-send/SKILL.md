@@ -1,7 +1,7 @@
 ---
 name: wechat-send
 description: 发送文本、图片、文件到微信联系人或群聊并验证送达。三通道：自动化结果推送走 WorkBuddy Claw 机器人，手动交互走 windows-mcp 键盘流，桌面批量兜底走 pywinauto。适用：发微信、微信推送、给某人发微信、给好友发消息、给群聊发图片文件、微信发送、通过微信发给、打开微信发消息。不适用：回什么内容与按谁风格回（转 smart-message-autoreply）；微信以外桌面应用驱动（转 win-native-app-automation）。
-version: 1.0.0
+version: 1.0.1
 agent_created: true
 module: OI
 modules: OI,PI
@@ -39,13 +39,13 @@ modules: OI,PI
 
 ### 通道一送达契约（可执行：禁拿脚本退出当已送达）
 
-- send_wx.py 对 getupdates 和 sendmessage 都解析 JSON：HTTP 200 但 ret / errcode 非 0 一律抛 SendError 算投递失败，不是成功。〔system/workbuddy-claw-wechat-send/SKILL.md:68-70; scripts/send_wx.py:50-63〕
+- send_wx.py 对 getupdates 和 sendmessage 都解析 JSON：HTTP 200 但 ret / errcode 非 0 一律抛 SendError 算投递失败，不是成功；sendmessage 响应还必须含非空 message_id，缺 message_id 即使 ret=0/errcode=0 也抛 SendError 并 exit 2，禁止报 Delivered。〔system/workbuddy-claw-wechat-send/SKILL.md:53-55,68-70; scripts/send_wx.py:50-88〕
 - errcode:-14 / ret:-2（session timeout / prepare failed）：重跑 getupdates 热身，用全新 client_id 重试 sendmessage 恰一次；不循环超过一次重试。〔system/workbuddy-claw-wechat-send/SKILL.md:71-73〕
 - 退出码：0 等于 API 接受（ret=0 且 errcode=0）；1 等于参数错或凭证缺失；2 等于 API 拒绝 / 会话过期 / 网络或 JSON 错。自动化必须把 exit 2 映射为 Not delivered（绝不是 Delivered）；四态配送状态约定见 automation-delivery-contract。〔system/workbuddy-claw-wechat-send/SKILL.md:74-77〕
 - 会话热身（关键）：sendmessage 只在 bot 有活跃服务端会话时被接受，该会话只在 getupdates 轮询或收到入站消息后短暂存在；脱离轮询直接 sendmessage 会返回 errcode:-14 session timeout（带 AuthorizationType header 时是 ret:-2 prepare failed）。永远先 getupdates 再 sendmessage；send_wx.py 的 send() 已自动调用 warmup()。实操含义：只有 Claw 应用保持连接轮询（或用户刚发过消息）时推送才可靠；冷 bot 需要一次入站消息或热身轮询。〔system/workbuddy-claw-wechat-send/SKILL.md:86-95〕
 - 其他坑：token 含 @ 和 : 两个字符时要原样当 Bearer 用、不额外编码；item_list 里文本 type=1、外层 message_type 和 message_state=2；context_token 可省略（桌面端机器人发起推送不带）；通道被禁用或 token 失效时 API 返回非 0，脚本 stderr 打 API_ERR 并 exit 2。〔system/workbuddy-claw-wechat-send/SKILL.md:80-84〕
 - 脚本锚点：load_creds() 遇 $wbEncrypted 加密 token 直接报错退出（加密后无法裸发 Bearer）；warmup() 尽力而为，失败打 WARMUP_WARN 并返回 False、仍尝试发一次；CLI 无参数 exit 1、SendError exit 2。〔system/workbuddy-claw-wechat-send/scripts/send_wx.py:27-46, 86-106, 138-146〕
-- 自测：python scripts/send_wx.py --selftest 跑 6 个离线送达契约测试（非零 ret 等于失败 / -14 超时热身重试恰一次 / 热身失败仍尝试发送 / 加密 token 快速失败 / CLI exit 2 / CLI exit 0），全部移自原 workbuddy-claw-wechat-send 的 test_send_wx.py 六个用例。
+- 自测：python scripts/send_wx.py --selftest 跑 7 个离线送达契约测试（非零 ret 等于失败 / -14 超时热身重试恰一次 / 热身失败仍尝试发送 / 加密 token 快速失败 / CLI exit 2 / CLI exit 0 / 缺 message_id 即使 ret=0 也 exit 2），前六个移自原 workbuddy-claw-wechat-send 的 test_send_wx.py，第七个为合并后补验真。
 
 ## 通道二：windows-mcp 手动交互（手动通道首选）
 
