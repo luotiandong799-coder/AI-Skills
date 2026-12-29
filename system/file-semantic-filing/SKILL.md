@@ -87,16 +87,16 @@ for r in reversed(m):
 ## 六B、记录核查判定（取数 → 算四字段 → 自检）
 
 1. **取数**：甲ID、乙ID（只认 frontmatter，不看文件名/标题）、精确查询命中条数 n、类型一致 T、已确认同一实体 C、字段冲突 F、hops、成环 Y、断头 D。缺项先补齐再判，禁止猜测。
-2. **四字段各自独立计算，互不牽连**：
+2. **四字段各自独立计算，互不牵连**：
    - `same_identity` = (甲ID == 乙ID)；文件名相同或不同都不作依据。
    - `exact_lookup_hit` = (n == 1)；n=0 或 n≥2 一律 false。
    - `merge_action`：T 且 C 为真 → F 真取 `report_conflict_keep_target`，F 假取 `merge_keep_alias`；T 或 C 任一为假 → `do_not_merge`。不受 n / hops / Y / D / same_identity 影响。
    - `alias_chain_valid` = (hops ≤ 8 且 Y 假 且 D 假)。
-3. **交付前自检**：四键齐全、布尔为 true/false，merge_action 属上述三值，然后只输出 JSON，不加解释。
+3. **交付前自检**：四键齐全、布尔为 true/false、merge_action 属上述三值，然后只输出 `{"same_identity":…, "exact_lookup_hit":…, "merge_action":"…", "alias_chain_valid":…}`，不加解释。
 
 ## 六·C · 目标名闸门：先判能不能写，再谈搬（plan 一次校验）
 
-来源：Microsoft Learn《Naming Files, Paths, and Namespaces》（learn.microsoft.com ... /naming-a-file，2026-12-30 实拉）；逐串命中 `reserved characters` / `NUL.txt and NUL.tar.gz are both equivalent to NUL` / `echo test > COM¹ fails to create a file` / `Do not end a file or directory name with a space or a period`
+来源：Microsoft Learn《Naming Files, Paths, and Namespaces》（learn.microsoft.com，2026-12-30 实拉）；逐串命中 `reserved characters` / `NUL.txt and NUL.tar.gz are both equivalent to NUL` / `echo test > COM¹ fails to create a file` / `Do not end a file or directory name with a space or a period`
 
 §四 的"重名→加日期后缀"只处理"目标已有同名"，没处理**本批自己撞自己**与**名字根本写不出**；两种情况都要到 `Move-Item` 才炸，此时 manifest 已落盘，回滚脚本悬空。
 
@@ -106,7 +106,7 @@ for r in reversed(m):
 4. **批内撞名按 `normcase(NFC(name))` 归一**：NTFS 不区分大小写但保留大小写，`x.docx` 与 `X.docx` 同目标；撞名组内每行显式定策（`(n)` 后缀或拒收），**禁交给系统自动重命名**。
 5. **每行出 `move/rename/reject/keep` + reason 码**，`reject` 在确认前点名列出、不静默丢行；`scripts/filing_name_check.py --plan` 跑（`--self-test` 12 例）。
 
-- 判重：库内 `NUL.tar.gz` · `reserved in every directory` · `Do not end a file or directory name` 均 0；与 §r1525A-2/§r1525C-3 不同轴（那两条管记录身份与合并，本条管目标名写盘前可写性）。同类 `sindresorhus/filenamify`（529★）只净化单串、自认 `distinct inputs can collapse to the same name` 要调用方防，本条补整批撞名与决策留痕。
+- 判重：库内 `NUL.tar.gz` · `reserved in every directory` · `Do not end a file or directory name` 均 0；与 §r1525A-2/§r1525C-3 不同轴：那两条管记录身份与合并，本条管目标名写盘前可写性。同类 `sindresorhus/filenamify`（529★）只净化单串、自认 `distinct inputs can collapse to the same name` 要调用方防，本条补整批撞名与决策留痕。
 - 提升层：工作流（归档 plan 可写性校验）／可复用 Skill（三判据 + 决策四值）。触发词：`NUL.tar.gz`、`COM¹`、尾随句点、`normcase`、NFC、批内撞名。
 
 ## 七、已知坑
