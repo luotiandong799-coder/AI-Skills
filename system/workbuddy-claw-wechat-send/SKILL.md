@@ -1,7 +1,7 @@
 ---
 name: workbuddy-claw-wechat-send
 description: 通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。
-version: 1.0.1
+version: 1.0.2
 display_name: 微信助理消息推送
 display_name_en: WeChat Claw Bot Message Push
 description_zh: 通过本地 WorkBuddy 助理已配置的微信通道（Claw / weixinClawBot 机器人）向用户推送文本消息。适用于需要将通知或任务结果经微信送达用户的场景，例如自动化每日资讯推送、定时提醒、任务结果回传等。无需额外申请微信 API 凭证，直接复用本地 settings.json 中已落盘的 botToken 与接收人 userId。发送前会自动以 getupdates 轮询进行会话热身，规避冷 bot 的 session timeout。
@@ -78,3 +78,9 @@ python scripts/send_wx.py "你的消息内容"
   Practical implication: the push works reliably only while the assistant/Claw app
   is connected and polling (or right after the user sent a message); a cold bot will
   need one inbound trigger or a warm-up poll first.
+
+## 失败判定与会话超时恢复（必须执行）
+
+1. `send_wx.py` 的 `parse_response()` 只有在响应是 JSON 对象、`errcode`/`ret` 均为 0（或缺失）且含非空 `message_id` 时才算送达；否则抛 `SendError`，`main()` 输出 `SEND_FAILED:` 到 stderr 并返回退出码 1。禁止把原始错误串或 HTTP 错误文本当作发送成功回执。
+2. 命中 `errcode:-14 "session timeout"` 或 `ret:-2 "prepare failed"` 时，最多重跑一次 `warmup()` 再发一次 `sendmessage`（`send()` 内自动完成）；第二次仍失败即终止并报错，不静默吞错。
+3. `warmup()` 的 `getupdates` 网络异常仍为 best-effort，不单独判定送达；自动化投递只能以 `SENT message_id=...` 与退出码 0 为成功凭据（与 `automation-delivery-contract` 的 Delivered/Unknown 区分一致）。
