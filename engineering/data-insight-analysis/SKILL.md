@@ -1,7 +1,7 @@
 ---
 name: data-insight-analysis
 display_name: 数据洞察分析
-version: 1.2.5
+version: 1.2.6
 module: KI
 modules: KI,VI
 agent_created: true
@@ -151,6 +151,13 @@ tags:
 ### CSV 文件
 - 优先 `node scripts/csv-profile.mjs <file.csv>` 出探查报告，再按口径计算。
 - 大文件（>2000 行）：先探查，指标计算交给脚本/DuckDB，不要让 LLM 逐行读全文（会爆上下文）。
+
+### JSON / JSONL 文件（description 承诺的这一路）
+- **先判形态再选读取器**：每行一个对象（JSON Lines / NDJSON，`jq -c` 输出即此形）走 `read_ndjson`；顶层是对象数组走 `read_json(records=true)`；两种形态混排的文件不许交给 `format='auto'` 去猜。同口径参照 `sqlite-utils`：`--nl` 读 JSON Lines，默认读对象数组。
+- **schema 取并集，不取采样**：DuckDB `read_json` 默认 `union_by_name=false`、`sample_size=20480`，只扫前 2 万个对象——后出现的键会被丢或直接报错。分析场景一律 `union_by_name=true` + `sample_size=-1`（超大文件显式给 `columns`），探查记录写清「列并集 n 列」。
+- **嵌套必须显式压平 / 展开**：对象字段压成 `a_b` 点列（与 `sqlite-utils --flatten` 同一口径；不压平则整块落进 VARCHAR/TEXT，等于「能读进表但不能分析」）；数组字段 explode 成多行并带父行 `_row_id`，否则统计按「一个格子里装了 n 条」算。
+- **混型列会退化成 VARCHAR**：同列既有数字又有字符串时整列按文本读入，`sum`/`avg` 直接报错；探查记录须列明「降级列」，算指标前显式 `CAST`。
+- **坏行不许静默吞**：`ignore_errors` 保持关闭，解析失败的行按「行号 + 原因」计数并列清单写附录；清单为空才算解析通过。判定可直接跑 `scripts/json_ingest_check.py --self-test`。
 
 ### 粘贴表格 / SQL 查询结果
 - 直接按上述阶段 1 解析（表头 + 分隔符 + 类型推断）。
