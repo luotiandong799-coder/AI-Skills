@@ -1,0 +1,22 @@
+{
+  "run_id": "run-20261229-170602-285a12",
+  "insight_id": "ins-a51501bf944f",
+  "insight_count": 1,
+  "base_commit_sha": "811c5b2e44eec6212e9822643d7c01c1b6547a7d",
+  "change_kind": "behavior_rule",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "RFC 体裁要素顺序 + BCP 14 关键词门禁（wb-doc-writing 补 description 承诺的 RFC 路）",
+  "evidence_refs": [
+    "writing/wb-doc-writing/SKILL.md",
+    "https://www.rfc-editor.org/rfc/rfc7322.txt",
+    "https://www.rfc-editor.org/rfc/rfc8174.txt",
+    "https://github.com/sage-s11/rfc-lint",
+    "https://github.com/mmmmaharshi/rfc-term-lint",
+    "https://github.com/luotiandong799-coder/AI-Skills"
+  ],
+  "evidence_text": "skill_gap_audit 把 wb-doc-writing 的 RFC 列为 description_body_gap：description 承诺写/审 RFC，但正文 160 行里 grep RFC 只有 frontmatter 那一处，没有任何要素顺序或关键词判据。实拉 RFC 7322 §4 确认 skeleton（Abstract/Status of This Memo/Copyright Notice/TOC/Introduction/Requirements Language/IANA/Security/References/Appendix/Acknowledgements/Authors' Address）且口径为 body 之外 required、body 之内 strongly recommended；§4.7 要求 TOC 在 Copyright Notice 之后、Introduction 之前；§4.8.2 要求使用大写关键词必须引用 RFC 2119 并列为 normative；§3 要求引用标签写 [RFC2119] 而非 [RFC 2119]。RFC 8174 明确小写关键词只取普通英文义、仅 all capitals 才有约束力。GitHub 同类（sage-s11/rfc-lint 查报文 MUST/SHOULD、mmmmaharshi/rfc-term-lint 查术语）只做单点，没有把要素顺序+BCP14 引用+References 二分合成前置门禁。",
+  "root_cause": "description 承诺 RFC 体裁但正文只覆盖技术设计文档/ADR/评审；写作者按带编号的方案直觉产出，导致缺 Requirements Language 段、大写关键词无 BCP14 引用、References 不拆 normative/informative、标签写成 [RFC 2119] 这类结构性缺陷没有前置判据拦截。",
+  "proposed_solution": "在 SKILL.md 新增六·A RFC 体裁：要素顺序 + BCP 14 关键词门禁五步有序判据（体裁判定→要素顺序→Requirements Language 与 BCP14 引用→全大写关键词→References 二分与标签格式→TBD/缺口显式化），并新增 scripts/rfc_draft_check.py 提供 9 类违例码与 10 组自测样本；version 1.64.4→1.64.5。",
+  "test_command": ["python3", "writing/wb-doc-writing/scripts/rfc_draft_check.py", "--self-test"]
+}

@@ -1,7 +1,7 @@
 ---
 name: wb-doc-writing
-description: 写作与评审技术设计文档、RFC、提案、迁移方案与 ADR 决策记录（缺口标记、Why&What 框、去名测试与冷读）。适用：写/审技术方案或记录不可逆决策。不适用：agent 友好切片文档规则（转 doc-for-agents）或开发前编码规约（转 wb-spec-driven）。
-version: 1.64.4
+description: 写作与评审技术设计文档、RFC、提案、迁移方案与 ADR 决策记录（缺口标记、Why&What 框、去名测试与冷读）；RFC 体裁按 RFC 7322 要素顺序与 BCP 14 全大写关键词做五步门禁（附可执行复核脚本）。适用：写/审技术方案或记录不可逆决策。不适用：agent 友好切片文档规则（转 doc-for-agents）或开发前编码规约（转 wb-spec-driven）。
+version: 1.64.5
 agent_created: true
 module: KI
 modules: KI,TI
@@ -40,7 +40,7 @@ modules: KI,TI
 
 | 标记 | 用在哪 | 语义 |
 |---|---|---|
-| `**[source wanted: <该主张>]**` | 数字 / 事实**没有来源** | 事实保留，来源待补——**绝不编造引用，也绝不静默丢弃这个事实** |
+| `**[source wanted: <该主张>]**` | 数字 / 事实**没有来源** | 事实保留，来源待补——**绝不编造引用，也绝不静默丢失这个事实** |
 | `**[input wanted: <该句应作出的主张>]**` | 源文本**没有可恢复的主张**（铺垫句、释义句、意义句） | 正确改法是**删除该句 + 留下标记缺口**，不是硬凑一句 |
 | `**[DRAFT - input wanted]**` | 段落**未完成** | 显式声明未完成，而不是省略不写 |
 
@@ -67,6 +67,18 @@ modules: KI,TI
 ## 四、评审报告格式（全文见 references/knowledge-base.md）
 ## 五、设计文档（提案类）（全文见 references/knowledge-base.md）
 ## 六、记录决策：ADR 与决策日志（全文见 references/knowledge-base.md）
+## 六·A · RFC 体裁：要素顺序 + BCP 14 关键词门禁（可执行）
+**先判体裁**：只是"写个方案给人看"→第五节设计文档；**要让外部实现者遵守约束（互操作、协议字段、注册表）→才走 RFC 体裁**。判据是"要素顺序 + Requirements Language 段"，不是"带编号的方案"。
+
+五步判据（任一条不过就原地改，不许继续往下写）：
+1. **要素顺序按 RFC 7322 §4 骨架核对**：Abstract → Status of This Memo → Copyright Notice → Table of Contents →（body：Introduction → Requirements Language → 主干 → IANA → Internationalization → Security → References）→ Appendix → Acknowledgements → Contributors → Author's Address。口径：**body 之外顺序必需、body 之内强荐**——正文内乱序可辩护、正文外乱序算缺陷；TOC 在 Copyright Notice 后、Introduction 前。
+2. **Requirements Language 段要真引到 BCP 14**：用了全大写 MUST/SHOULD/MAY 就必须有该段（Introduction 同级或之后），段内同时引 RFC 2119 与 RFC 8174，并把 RFC 2119 列为 normative 参考；"按 RFC 2119 惯例"不算引到。
+3. **约束只认全大写**（RFC 8174）：小写 must/should/may 只取普通英文义；正文表达"必须/严禁"却写小写 = 缺陷，改全大写或改陈述句；SHOULD 不得强推与互操作无关的方法。
+4. **References 必须二分**：两类并存就拆 Normative / Informative 两个子节，只有一类时直接用那个名字；标签写 `[RFC2119]` 不写 `[RFC 2119]`，有 STD/BCP/FYI 子系列的连子系列号一起写。
+5. **待分配值与缺口显式化**：`TBD1/TBD2` 只用于 IANA 待分配值并在 IANA Considerations 段集中交代；`[source wanted` / `[input wanted` 交付前清零或显式标 `[DRAFT - input wanted]`。
+6. **可执行复核**：跑 `scripts/rfc_draft_check.py`（draft.md；退出码 0/1/2=无违例/有违例/无法解析），输出 MISSING_FRONT/ORDER/BCP14_NO_REQUIREMENTS_SECTION/BCP14_UNCITED/LOWER_MIXED_CASE/REFERENCES_NOT_SPLIT/TAG_SPACE/TBD_UNREGISTERED/UNFILLED_PLACEHOLDER 9 类码；`--self-test` 10 组样本含乱序、单节 References、`[RFC 2119]` 带空格、TBD 无 IANA、小写混用五类反例。
+**来源**：RFC 7322 §4/§4.7/§4.8.2 与 RFC 8174（2026-12-29 实拉；`Outside the body of the memo, the order above is required` / `"[RFC2119]" rather than "[RFC 2119]"`）。
+
 ## 七、交付前清单（压缩版）（全文见 references/knowledge-base.md）
 ## 八、AI 改既有文档要“只动点名处、改已保存版、先看差异再保存”（全文见 references/knowledge-base.md）
 ## 与相邻技能的分工（防抢触发）（全文见 references/knowledge-base.md）
