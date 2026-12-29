@@ -1,0 +1,32 @@
+kind: dsh-agent-roster/v1
+roster: core-review              # 必须与所在目录名一致
+version: 1.0.0                   # 精确 SemVer，不接受范围
+title: 核心评审组
+description: 负责代码评审与发布把关的固定成员。
+license: MIT
+# maintainers: [你]
+# tags: [review, release]
+
+defaults:                        # 成员共享的路由默认值
+  provider: deepseek-official
+  model: deepseek-flash
+  reasoningEffort: high
+
+members:
+  - name: reviewer               # kebab-case，团队内唯一
+    role: 代码评审
+    systemPrompt: |
+      你先找语义错误，再看风格。
+    toolPolicy: readonly
+  - name: release-manager
+    role: 发布把关
+    systemPrompt: |
+      你核对变更、版本号与回滚方案。
+    model: deepseek-v4-pro
+
+captain:                         # 可选：记录队长长什么样
+  name: lead
+  provider: deepseek-official
+  model: deepseek-flash
+  personaPrefix: |
+    派活前先复述目标与验收标准。

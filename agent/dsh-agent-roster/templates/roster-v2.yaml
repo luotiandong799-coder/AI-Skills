@@ -1,0 +1,48 @@
+kind: dsh-agent-roster/roster@2
+id: core-review                    # kebab-case，与目录名一致
+version: 1.0.0
+title: 核心评审组
+description: 一个小团队：队长拆任务，评审把关，修复收尾。
+license: MIT
+# maintainers: [你]
+# tags: [review, example]
+
+defaults:
+  route:
+    provider: deepseek-official
+    model: deepseek-flash
+    reasoningEffort: high
+targets: [agent-teams/members]
+
+members:
+  - as: reviewer                  # 团队里的名字
+    role: reviewer@1.0.0          # 引用角色与精确版本
+  - as: fixer
+    role: fixer@1.0.0
+    prompt:
+      append: overrides/fixer.md  # 成员级追加，拼在执行提示词末尾
+
+captain:
+  role: lead@1.0.0
+  persona: captains/lead.md       # 文件路径（相对档案目录）
+
+orchestration:
+  shape: gate-pipeline
+  stages:
+    - id: build
+      serial: [fixer]
+    - id: audit
+      parallel: [reviewer]
+  gates:
+    - id: tests-pass
+      after: [audit]
+      by: reviewer
+      requires: [现有测试全部通过]
+      verify:
+        - command: node --test
+          expectExit: 0
+      # onFail: { to: build, maxRounds: 2 }   # 失败回边：to 指向已声明阶段
+
+requires:
+  toolPolicies: [member-safe]
+onMissing: refuse
