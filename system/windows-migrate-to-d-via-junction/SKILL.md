@@ -1,10 +1,10 @@
 ---
 name: windows-migrate-to-d-via-junction
-description: 将 C 盘占空间的应用数据目录整体迁至 D 盘并建 NTFS junction 保持原路径无感可用，含沙箱边界绕法。适用：C 盘数据换盘减负、迁移配置目录。不适用：仅扫描空间占比（转 wb-storage-audit）或单文件去重（转 local-file-dedup）。
+description: 将 C 盘占空间的应用数据目录整体迁至 D 盘并建 NTFS junction 保持原路径无感可用，含沙箱边界绕法与迁移前四道闸门校验（目标卷合法性、ACL/目录时间戳保真、重解析点遍历、删旧副本前置证据）。适用：C 盘数据换盘减负、迁移配置目录。不适用：仅扫描空间占比（转 wb-storage-audit）或单文件去重（转 local-file-dedup）。
 agent_created: true
 module: SI
 modules: SI
-version: 1.0.0
+version: 1.0.1
 ---
 
 # Windows: 把应用数据目录迁到 D 盘（junction 方案）
@@ -26,10 +26,21 @@ version: 1.0.0
 
 **推论**：只能用 junction 时，**被链接的必须整个是目录**。应用根目录里那几个散落的单文件（如 `AGENTS.md`、`settings.json`）**无法单独迁走**，只能迁整个父目录。所以真正彻底的迁移 = **迁整个数据目录 + 原位 junction**。
 
+## 迁移前四道闸门（plan 一次校验，构建前判死）
+
+`scripts/migration_plan_check.py` 吃一份迁移 plan JSON（`dest` / `junction_target` / `copy_argv` / `verification` / `cleanup`），一次列出全部违例码。
+
+1. **目标卷合法**：junction 只能指本地卷目录——官方口径「junctions can link directories located on different local volumes on the same computer」，而「`C:\dir1` linked to `Z:\dir2`」（映射网络盘）与「linked to a file」均 not permitted。UNC/映射盘 → `TARGET_UNC`，非盘符绝对路径 → `TARGET_FORMAT`，改走本地卷或退回符号链接。
+2. **复制保真位**：robocopy `/COPY` 默认 `DAT`（**不含 S=ACL、O=属主、U=审计**）、`/DCOPY` 默认 `DA`（**不含 T=目录时间戳**）。所以「`/E /XJ` 全量镜像」会把源目录 ACL 与目录时间一起丢掉，换链接后应用读到的权限/时间已变。缺 S → `COPY_ACL_LOST`，缺目录 T → `DIRMTIME_LOST`；显式加 `/COPYALL`（=`/COPY:DATSOU`）与 `/DCOPY:T`（`/SEC` 只管文件）。另：`/MIR` 会 overwrites the destination directory security settings，目标目录有定制 ACL 时记 `MIR_OVERWRITES_DEST_ACL`。
+3. **重解析点遍历**：`/XJ` 的定义是 excludes junction points, **which are normally included by default**——不加即默认进，内层 junction 的目标会被当普通文件再复制一份（体积翻倍）。要搬链接本身用 `/SJ`，要跳过用 `/XJ`；两者皆无 → `REPARSE_TRAVERSE`。
+4. **删旧副本的前置证据**：`cleanup.delete_old_after_verify` 须为 true，且 `verification` 两条同时成立——①新位置写探针、能经**原路径**读到；②`Target -join ''` **精确等于**期望路径（只判"是不是链接"不算）。否则 `DELETE_WITHOUT_PROOF`；清理命令里含**存活 junction 的原路径** → `DELETE_LIVE_PATH`（删的是链接位，应用当场断）。
+
+复核：跑 `scripts/migration_plan_check.py`（参数 `--plan <plan.json>`，无违例退出码 0；`--self-test` 12 组样本）。来源：Microsoft Learn robocopy 参数表（`/COPY` 默认 DAT、`/DCOPY` 默认 DA、`/XJ`、`/SJ`、`/MIR` 覆盖目标目录 ACL）与 Hard links and junctions。
+
 ## 标准流程（同卷重命名，秒级、可回滚）
 
 ```
-1. 建目标盘目录，robocopy 全量镜像（/E /XJ，跳过已存在的 junction 避免循环）
+1. 建目标盘目录，robocopy 全量镜像（`/COPYALL /DCOPY:T /E /XJ`：前两个补回 ACL 与目录时间戳，`/XJ` 跳过内层 junction；缺一项即触上节闸门）
 2. 校验：文件数、体积、关键文件存在性（不要只看 robocopy 退出码）
 3. 确认应用已完全退出（含托盘常驻、daemon、以及从该目录启动的子进程）
 4. 原目录改名：X  ->  X.old-<时间戳>   （同卷，瞬时；这就是回滚点，不做额外备份）
