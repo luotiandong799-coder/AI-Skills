@@ -1,0 +1,45 @@
+{
+  "schema_version": "wb.learning.manifest.v1",
+  "run_id": "run-doubao-20261229-1041-partialobj",
+  "insight_id": "ins-partial-obj-damage-20261229",
+  "insight_count": 1,
+  "problem_id": "",
+  "source_host": "doubao-cloud",
+  "source_branch": "learn/cloud-doubao-20261229-1041",
+  "base_commit_sha": "f26950442041713b45651b5e139e339224b471ec",
+  "target_branch": "main",
+  "target_files": [
+    "system/git-repo-recovery/SKILL.md",
+    "system/git-repo-recovery/scripts/test_partial_object_repair.py"
+  ],
+  "change_kind": "behavior_rule",
+  "source_type": "learning",
+  "claims_gain": true,
+  "title": "局部对象损坏判读三分与三级修复阶梯（repair_objects 分支）",
+  "summary": "pack/refs 都在但个别对象 corrupt/missing 时，原流程判 healthy_refs 后三验收必失败且无下一步；新增 repair_objects 分支 + 工作树重写→fetch --refetch→reclone 三级阶梯，并由真实 git 实验脚本断言",
+  "evidence_refs": [
+    "https://github.com/git/git/blob/master/Documentation/RelNotes/2.36.0.txt",
+    "https://github.com/git/git/blob/master/Documentation/git-fetch.txt",
+    "https://github.com/loopdive/js2/blob/main/.claude/memory/reference_git_corrupt_loose_object_refetch.md",
+    "https://github.com/AutomestHQ/shaft/blob/main/.memory/memory/gotchas/recurring-git-loose-object-corruption-on-this-machine-repair-recipe.md",
+    "system/git-repo-recovery/SKILL.md",
+    "system/git-repo-recovery/scripts/test_partial_object_repair.py"
+  ],
+  "evidence_text": "Git 2.36 发布说明逐字：「git fetch --refetch learned to fetch everything without telling the other side what we already have, which is useful when you cannot trust what you have in the local object store」；git-fetch 文档逐字：「Instead of negotiating with the server to avoid transferring commits and associated objects that are already present locally, this option fetches all objects as a fresh clone would」。两个真实修复记录佐证：plain `git fetch origin main` does NOT fix it — git's negotiation believes it already has the referencing commit（所以普通 fetch 修不好局部损坏）；`.git/gc.log` 存在会让 fetch 以 128 退出，需 gc.auto 0 并删 gc.log；损坏对象若正是受跟踪文件的当前版本，可 rm 后 `git hash-object -w` 离线重写。本地实测（Git 2.34.1）：损坏松散对象后 fsck rc=3、`cat-file -e` 仍 rc=0（假阴性）、`cat-file -p` rc=128、普通 fetch 后仍 rc=128、`hash-object -w` 重写后 fsck rc=0；`--refetch` 在 2.34.1 报 unknown option 'refetch'，与 ≥2.36 门槛一致。根因：本技能判定流程只按 pack/refs 两轴分 mode，pack 与 refs 都在即判 healthy_refs，缺 fsck 对象级分类这一轴，局部损坏要么被当健康、要么被误判成必须整仓 reclone。",
+  "root_cause": "五字段判定只覆盖整仓级损坏（pack 丢失 / refs 丢失），没有对象级分类读数；pack 与 refs 都在的局部 corrupt/missing 被判 healthy_refs，随后三验收必然失败且流程没有下一阶段。",
+  "proposed_solution": "在 recovery_mode 加唯一例外：fsck 分类读数非零 corrupt/missing → repair_objects（读数缺失仍 healthy_refs，保持原行为）；repair_objects 流水线 forensics→remote_checked→restored→三验收，restored 映射为 repair_local_objects；正文补「判读三分」（dangling 正常残留 / corrupt·missing·broken link 真损坏 / cat-file -e 不可用于判损坏）+ 三级修复阶梯（工作树 hash-object -w 重写 → fetch --refetch 含 gc.log/gc.auto/negotiationAlgorithm 前置 → 退 reclone），并附真实 git 实验测试脚本。",
+  "test_command": [
+    "python3",
+    "system/git-repo-recovery/scripts/test_partial_object_repair.py"
+  ],
+  "eval_suite": "",
+  "module_memory_entries": [
+    {
+      "module": "OI",
+      "title": "局部对象损坏判读三分与三级修复阶梯",
+      "summary": "pack/refs 都在但个别对象 corrupt/missing 不判 healthy_refs：先按 fsck 分类区分 dangling（正常残留）与 corrupt/missing/broken link（真损坏），cat-file -e 不判损坏（损坏仍 rc=0）；修复阶梯为工作树 hash-object -w 重写 → git fetch --refetch（≥2.36，前置 gc.auto 0 / 删 gc.log / negotiationAlgorithm noop / 先删坏对象）→ 最后才 reclone；普通 fetch 因协商认定已有该提交而不会重取。",
+      "skill": "git-repo-recovery",
+      "version": "1.2.5"
+    }
+  ]
+}
