@@ -1,7 +1,7 @@
 ---
 name: workbuddy-claw-wechat-send
 description: 通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。
-version: 1.0.1
+version: 1.0.2
 display_name: 微信助理消息推送
 display_name_en: WeChat Claw Bot Message Push
 description_zh: 通过本地 WorkBuddy 助理已配置的微信通道（Claw / weixinClawBot 机器人）向用户推送文本消息。适用于需要将通知或任务结果经微信送达用户的场景，例如自动化每日资讯推送、定时提醒、任务结果回传等。无需额外申请微信 API 凭证，直接复用本地 settings.json 中已落盘的 botToken 与接收人 userId。发送前会自动以 getupdates 轮询进行会话热身，规避冷 bot 的 session timeout。
@@ -51,13 +51,35 @@ bot token and recipient id are already present in the local WorkBuddy settings.
        "base_info": { "channel_version": "cbc-1.0.0" }
      }
      ```
-3. A successful response contains a `message_id`. Non-zero `ret` indicates failure
-   (check `errmsg`).
+3. Delivery is confirmed only when the response JSON has `ret == 0` (`errcode` 0 or
+   absent) **and** a non-empty `message_id`; see the next section for the retry
+   branches and exit status.
+
+## Delivery check and bounded retry
+
+- Confirmed delivery requires all three: `ret == 0`, `errcode` is `0`/absent, and a
+  non-empty `message_id`. A `ret == 0` reply without `message_id` is a silent drop —
+  treat it as NOT delivered.
+- Retry **once** (two attempts max) and reuse the **same `client_id`** on both
+  attempts: the server dedupes by `client_id`, so a fresh `client_id` on retry can
+  deliver the same notice twice.
+- Retry only these branches: transport error/timeout/non-JSON body; `ret` or
+  `errcode` == `-14` (session timeout — call `getupdates` warm-up again before the
+  retry); or a silent drop (`ret == 0` with no `message_id`). Any other non-zero
+  `ret`/`errcode` is an application rejection: do not retry — report `ret` and
+  `errmsg` as-is.
+- A single `-14` is a stale-session symptom, not proof the bot token is dead; only
+  report session/credential failure when `-14` persists after the warm-up retry.
+- Exit status for automation: `send_wx.py` exits `0` only on confirmed delivery
+  (`message_id` present) and `2` otherwise, printing a JSON summary with
+  `ok`/`ret`/`errcode`/`errmsg`/`attempts`/`client_id`, so a scheduled caller never
+  logs a failed push as success.
 
 ## Reference implementation
 
-Use `scripts/send_wx.py`. It reads settings automatically and sends a message passed
-as a CLI argument.
+Use `scripts/send_wx.py`. It reads settings automatically, sends a message passed
+as a CLI argument, and exits according to the delivery check above (0 = confirmed,
+2 = not confirmed, 1 = usage error).
 
 ```bash
 python scripts/send_wx.py "你的消息内容"

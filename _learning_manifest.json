@@ -1,0 +1,37 @@
+{
+  "run_id": "e244893c-fe43-4e06-9c7c-0868b5bb6a1a",
+  "insight_id": "ins-5ea42adea94f",
+  "insight_count": 1,
+  "base_commit_sha": "a04ec18a3e4797d550efb373e7f060eb938c7698",
+  "change_kind": "behavior_rule",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "module": "OI",
+  "title": "Claw 微信推送送达确认与同 client_id 有限重试",
+  "summary": "在 workbuddy-claw-wechat-send 正文新增 Delivery check and bounded retry 小节，并同步改 send_wx.py：成功判据为 ret==0/errcode==0 且 message_id 非空；未确认时最多重试 1 次且复用同一 client_id；仅传输异常、-14 会话超时（先重新热身）或无 message_id 静默丢弃可重试，其余非零 ret 不重试；CLI 退出码 0=送达、2=未确认、1=用法错误；新增本地假服务端行为测试。",
+  "evidence_refs": [
+    "https://github.com/gfydfhcf/wechat-ilink-muse-bridge/blob/main/ilink.py",
+    "https://github.com/maomaochong-ai/open-astravia/blob/main/apps/im-gateway/docs/ilink-protocol.md",
+    "https://github.com/HKUDS/nanobot/blob/main/nanobot/channels/weixin/runtime.py",
+    "https://github.com/ReachForStar/pi-weixin-bridge/blob/main/src/ilink/errors.ts",
+    "system/workbuddy-claw-wechat-send/SKILL.md",
+    "system/workbuddy-claw-wechat-send/scripts/send_wx.py"
+  ],
+  "evidence_text": "外部同类实现 wechat-ilink-muse-bridge/ilink.py 明确记载：网络异常重试一次必须复用同一 client_id（服务端按 client_id 去重，2026-10-23 实测；换新 client_id 的第二次独立发送靠服务端去重拦不住，会造成重复推送），且 _classify_send_response 判定 ret==0 但无 message_id 属静默丢弃必须判失败；其注释还说明官方 session-guard 把 -14 当 stale 而非立即 expired，窗口内先重试同 token。open-astravia 的 ilink 协议文档也把 -14 定义为 session timeout。反观本仓库 workbuddy-claw-wechat-send：SKILL.md 只写『成功响应含 message_id、非零 ret 失败』，send_wx.py 每次新建 client_id、不校验 ret/message_id、无论结果都 exit 0，定时自动化无法区分送达与失败，也没有幂等重试与退出码判据。",
+  "root_cause": "SKILL.md 正文只约定「成功响应含 message_id、非零 ret 失败」，未定义未确认送达后的重试分支与退出条件；参考实现 send_wx.py 每次调用现取新 client_id 且恒 exit 0，既让定时调用方把失败当成功，也让外层以新 client_id 重调时绕过服务端 client_id 去重造成重复推送。",
+  "proposed_solution": "SKILL.md 增补 Delivery check and bounded retry 小节：以 ret==0+errcode==0+非空 message_id 为唯一成功判据；至多重试 1 次且两次复用同一 client_id；仅传输异常/-14（先重新 getupdates 热身）/无 message_id 静默丢弃才重试，其余非零 ret 视为应用拒绝不重试；-14 持久存在才报会话失效；send_wx.py 落地 _classify/_post_send/send 与退出码 0/2/1，新增 scripts/test_send_wx.py 用本地假 ilink 服务端验证 8 个行为场景。",
+  "change_scope_note": "只改 system/workbuddy-claw-wechat-send 的 SKILL.md、scripts/send_wx.py 并新增 scripts/test_send_wx.py（版本 1.0.1→1.0.2，索引表由验收机 verify_skill_index --fix 自动同步）。",
+  "validation_method": "本地假 ilink HTTP 服务端行为测试（8 用例：首次成功/-14 重试/静默丢弃重试/缺 message_id 判失败/应用拒绝不重试/传输异常重试/退出码 0-2-1/正文规则存在）",
+  "test_command": [
+    "python3",
+    "system/workbuddy-claw-wechat-send/scripts/test_send_wx.py"
+  ],
+  "module_memory_entries": [
+    {
+      "module": "OI",
+      "source_skill": "workbuddy-claw-wechat-send",
+      "conclusion": "Claw 微信推送成功判据=ret==0且errcode==0且message_id非空（无message_id是静默丢弃）；未确认最多重试1次并复用同一client_id（服务端按client_id去重，换新id会重复推送）；-14先getupdates热身后再试，其余非零ret不重试；CLI退出码0=送达/2=未确认",
+      "evidence": "https://github.com/gfydfhcf/wechat-ilink-muse-bridge/blob/main/ilink.py"
+    }
+  ]
+}
