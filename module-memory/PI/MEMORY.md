@@ -1,6 +1,6 @@
 # 模块记忆｜PI 感知｜环境/多模态
 
-> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\PI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`ph_bl646gb2ufop\ph_gego43paqwrv\module-memory\PI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `engineering/multimodal-intelligence`
 > - `engineering/pi-perception`
 > - `media/auto-visio-helper`

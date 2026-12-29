@@ -8,7 +8,7 @@
 5. 中国报业/人民日报 `https://paper.people.com.cn/zgby/html/2007-01/01/content_13421975.htm`：社会化与综合化为量变、外化与内化为质变；外化把失败经验写成总结报告并建分享通道。
 
 ## GH 找同类（用户铁律 4）
-- 自用仓库 `__GH_USER__/AI-Skills`：`SECI` 仅在 `meta/ri-retrospective/references/r879B_关键决策法CDM.md` 一句分工提及，`知识螺旋`/`创始场`/`对话场`/`练习场` 0 专节；外部 GH 技能库检索未见独立 SECI 复盘闭环模板。⇒ 四态＝增（加厚现有 `meta/ri-retrospective`）。
+- 自用仓库 `ph_68h1fc0g8u2e/AI-Skills`：`SECI` 仅在 `meta/ri-retrospective/references/r879B_关键决策法CDM.md` 一句分工提及，`知识螺旋`/`创始场`/`对话场`/`练习场` 0 专节；外部 GH 技能库检索未见独立 SECI 复盘闭环模板。⇒ 四态＝增（加厚现有 `meta/ri-retrospective`）。
 
 ## 核心结论
 - **独点1**：四模式定位复盘断点——报告=外化，缺组合化与内化不算闭环。

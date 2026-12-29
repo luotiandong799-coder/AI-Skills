@@ -60,12 +60,12 @@ import os, win32com.client
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 ICON = r"C:\path\to\app.ico"
 URL  = "https://example.com/"
-PROFILE = r"C:\Users\__USER__\AppData\Local\__APP__-EdgeProfile"
+PROFILE = r"C:\Users\ph_gvulqemfa6cr\AppData\Local\__APP__-EdgeProfile"
 os.makedirs(PROFILE, exist_ok=True)
 
 ARGS = f'--app={URL} --user-data-dir="{PROFILE}" --window-size=1300,900'
 DESKTOP   = os.path.join(os.path.expanduser("~"), "Desktop")  # 注意 OneDrive 重定向
-STARTMENU = r"C:\Users\__USER__\AppData\Roaming\Microsoft\Windows\Start Menu\Programs"
+STARTMENU = r"C:\Users\ph_gvulqemfa6cr\AppData\Roaming\Microsoft\Windows\Start Menu\Programs"
 
 shell = win32com.client.Dispatch("WScript.Shell")
 for root in (DESKTOP, STARTMENU):

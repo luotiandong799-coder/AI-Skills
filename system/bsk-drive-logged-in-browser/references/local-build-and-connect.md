@@ -24,7 +24,7 @@ hoisted linker 会把依赖平铺，破坏 WXT 的多 HTML 入口（multi-page�
 ### 修复步骤
 1. 确认/切回 isolated linker：
    ```powershell
-   $repo = "__ROOT__\BrowserSkill"
+   $repo = "ph_o9we0r5k33tt\BrowserSkill"
    if (Test-Path "$repo\node_modules") { Rename-Item "$repo\node_modules" "node_modules_hoisted_bak" }
    Set-Location $repo
    pnpm install --no-frozen-lockfile    # 允许创建 symlink，产出 .pnpm/ 目录即为 isolated
@@ -66,7 +66,7 @@ INFO bsk daemon shutting down (idle)
 
 少数需要手动常驻时：
 ```powershell
-& "C:\Users\__USER__\.local\bin\bsk.exe" daemon start --foreground
+& "C:\Users\ph_63mqjjzlwgmc\.local\bin\bsk.exe" daemon start --foreground
 ```
 > **计划任务方案不可用**：`schtasks /create` 在本机报「拒绝访问」（需管理员），别走这条路。
 
@@ -105,7 +105,7 @@ INFO bsk daemon shutting down (idle)
 ```
 
 ## 三、扩展安装形态判断
-- 查 Edge 扩展目录是否有商店 ID：`C:\Users\__USER__\AppData\Local\Microsoft\Edge\User Data\Default\Extensions\emacgiaaaiojkkpkddmmdfhmokgmnikg`（emacgiaaa… = BrowserSkill Edge 商店扩展 ID）。存在即为**商店正式版、持久安装**，无需侧载自建版。
+- 查 Edge 扩展目录是否有商店 ID：`C:\Users\ph_63mqjjzlwgmc\AppData\Local\Microsoft\Edge\User Data\Default\Extensions\emacgiaaaiojkkpkddmmdfhmokgmnikg`（emacgiaaa… = BrowserSkill Edge 商店扩展 ID）。存在即为**商店正式版、持久安装**，无需侧载自建版。
 - 官方安装路径（`AGENT_INSTALL.md`）：**用户从商店安装扩展 → popup 开启连接**。自建侧载仅在需要改扩展源码时用。
 
 ## 四、沙箱注意
@@ -141,7 +141,7 @@ INFO session removed: user closed Agent Window session=gmln
 bsk **没有书签/历史命令**，但 Edge 书签是本地 JSON：
 
 ```
-C:\Users\__USER__\AppData\Local\Microsoft\Edge\User Data\Default\Bookmarks
+C:\Users\ph_63mqjjzlwgmc\AppData\Local\Microsoft\Edge\User Data\Default\Bookmarks
 ```
 
 结构：`roots.bookmark_bar` / `roots.other` / `roots.synced`，递归 `children`，`type=url` 的节点带 `name`+`url`。用 PowerShell `ConvertFrom-Json` + 递归解析即可列举。

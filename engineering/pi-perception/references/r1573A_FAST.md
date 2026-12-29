@@ -1,7 +1,7 @@
 # r1573A · FAST 角点检测（PI · 2026-12-23 真实来源实拉）
 
 - 载体：`engineering/pi-perception/SKILL.md` v1.28.0
-- 模块：PI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
+- 模块：PI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `ph_gfbqj9uoj3t8/AI-Skills` 0 同主题专节。
 - 核心判据：用中心像素与半径 16 像素圆周的连续亮度差做分段测试，以决策树加速实时检测
 
 ## 三独点

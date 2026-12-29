@@ -9,7 +9,7 @@ modules: OI,SI
 
 # git-repo-recovery（本地 .git 损坏的取证与恢复）
 
-来源：2026-09-18 实测事故（`__ROOT__\skills` 仓库，Windows + Git 2.55）。当时 `.git/refs/`、`packed-refs`、`objects/pack/*.pack` 全部消失，松散对象只剩 6 个，所有 git 命令报 `not a git repository`。**工作树文件一个没丢**，按下面流程 15 分钟内无损恢复。
+来源：2026-09-18 实测事故（`ph_nv9z8jpcc668\skills` 仓库，Windows + Git 2.55）。当时 `.git/refs/`、`packed-refs`、`objects/pack/*.pack` 全部消失，松散对象只剩 6 个，所有 git 命令报 `not a git repository`。**工作树文件一个没丢**，按下面流程 15 分钟内无损恢复。
 
 ## 症状识别
 - `fatal: not a git repository (or any of the parent directories)`

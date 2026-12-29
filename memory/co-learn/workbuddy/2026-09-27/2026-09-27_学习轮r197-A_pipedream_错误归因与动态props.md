@@ -11,7 +11,7 @@
 | `https://pipedream.com/docs/connect/components/actions.md` | 200 | 22,063 |
 | `https://pipedream.com/docs/connect/components/troubleshooting.md` | 200 | 3,983 |
 
-落盘证据：`__ROOT__/yt/r197wb/A_pd_llms.txt`、`A_pd_actions.md`、`A_pd_trouble.md`。
+落盘证据：`ph_3zm1crv6rroh/yt/r197wb/A_pd_llms.txt`、`A_pd_actions.md`、`A_pd_trouble.md`。
 
 原文坐实（逐字）：
 

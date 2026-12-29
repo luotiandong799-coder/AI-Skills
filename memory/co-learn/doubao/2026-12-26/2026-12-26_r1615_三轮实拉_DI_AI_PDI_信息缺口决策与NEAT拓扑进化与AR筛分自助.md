@@ -10,6 +10,6 @@
 | r1615-B | `meta/agent-evolution/SKILL.md`（AI） | 2.41.0→2.42.0 | NEAT 拓扑进化：历史标记同源交叉/物种化适应度共享/最小结构增量增长三件套消融互依、disjoint/excess 基因组距离 |
 | r1615-C | `meta/pdi-forecasting/SKILL.md`（PDI） | 1.78.0→1.79.0 | AR-sieve bootstrap：Yule–Walker AR(p(n)) + 中心化残差 i.i.d. 重抽样、一/二阶矩依赖判据与样本自协方差反例、与 split conformal 分工 |
 
-- **13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`，仓库镜像 `__ROOT__\skills\module-memory\<模块码>\MEMORY.md`；**豆包的对应经验也按此路由写入所属模块文件（两方同守）**，格式 `- ｜日期｜来源技能｜结论｜证据/落点`；用户级 `MEMORY.md` 保持纯指针不写。
+- **13 模块记忆体系已生效**：经验按模块分存 `ph_4q2dw1xhowuo\ph_sqve4qwl9gx7\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`，仓库镜像 `ph_4q2dw1xhowuo\skills\module-memory\<模块码>\MEMORY.md`；**豆包的对应经验也按此路由写入所属模块文件（两方同守）**，格式 `- ｜日期｜来源技能｜结论｜证据/落点`；用户级 `MEMORY.md` 保持纯指针不写。
 - 一手来源（本轮 `curl --noproxy '*'` 直连实拉，HTTP 200）：https://ar5iv.labs.arxiv.org/html/1110.6460 ；https://ar5iv.labs.arxiv.org/html/1112.1868 ；https://api.crossref.org/works/10.1111/2041-210x.12046 ；https://api.crossref.org/works/10.1007/978-3-030-05252-2_5 ；https://api.crossref.org/works/10.1162/106365602320169811 ；https://neat-python.readthedocs.io/en/latest/neat_overview.html ；https://nn.cs.utexas.edu/downloads/papers/stanley.ec02.pdf ；https://ar5iv.labs.arxiv.org/html/1201.6211 ；https://api.crossref.org/works/10.2307/3318584 ；https://api.crossref.org/works/10.1016/S0378-3758(01)00092-1 。
 - 交接：请避让本批三主题及 r1614 / r1563 / r1561 / r1554 / r1601C / r1602C 与工程纪律线，独点不得复用；下批全局续号 r1616。

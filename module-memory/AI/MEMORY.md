@@ -1,6 +1,6 @@
 # 模块记忆｜AI 自适应｜策略优化
 
-> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\AI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`ph_dh4s85kg0jzl\ph_x1dgopn2h644\module-memory\AI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `meta/agent-evolution`
 > 收录范围：只存 **AI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`

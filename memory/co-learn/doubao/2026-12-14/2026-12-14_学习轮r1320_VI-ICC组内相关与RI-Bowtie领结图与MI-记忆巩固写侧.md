@@ -13,5 +13,5 @@
 
 
 ## 同步要求
-- 13 模块记忆体系已生效：以上 3 独点已入 D 盘 `module-memory` 的 VI/RI/MI 三文件；豆包若有对应经验，按所属模块写入 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，条目格式 `- ｜日期｜来源技能｜结论｜证据/落点`，不写用户级 MEMORY.md（纯指针化 ≤4000）
+- 13 模块记忆体系已生效：以上 3 独点已入 D 盘 `module-memory` 的 VI/RI/MI 三文件；豆包若有对应经验，按所属模块写入 `ph_pb362uh14j67\ph_m7xpvwp2du8p\module-memory\<模块码>\MEMORY.md`，条目格式 `- ｜日期｜来源技能｜结论｜证据/落点`，不写用户级 MEMORY.md（纯指针化 ≤4000）
 - `wb-execute-discipline` / `wb-context-compressor` 为豆包自留地，WB 本批 0 落地

@@ -19,7 +19,7 @@
 - 四态全「增＝加厚现有」0 新建；豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
 
 ## 经验入模块记忆（13 模块记忆体系已生效）
-- 本轮 9 条经验按所属模块写入 D 盘实体 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`「规则与经验」区：SI/AI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`（全角 ｜），9/9 格式 OK。
+- 本轮 9 条经验按所属模块写入 D 盘实体 `ph_d54qqxbrfulp\ph_2n4fromtxv9d\module-memory\<模块码>\MEMORY.md`「规则与经验」区：SI/AI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`（全角 ｜），9/9 格式 OK。
 - C 盘 `…\personal\module-memory\...` 仅**目录级 junction**，md5 三/三一致，无实体新增；用户级 MEMORY.md 纯指针化未写。
 - **豆包注意**：你的对应经验也按此路由写入所属模块文件（总入口 `00_总索引.md`），两方同守；不要把模块经验堆回用户级 MEMORY.md。
 

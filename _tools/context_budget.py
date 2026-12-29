@@ -46,7 +46,7 @@ if __name__ == "__main__":
     sample = [
         {"text": "禁止删除个人文件（硬约束）", "prio": "hard", "tag": "safety"},
         {"text": "当前项目状态：记忆事务引擎已部署", "prio": "state", "tag": "state"},
-        {"text": "背景资料：WB 是 AI 助手，由 __NICK__ 使用", "prio": "background", "tag": "bg"},
+        {"text": "背景资料：WB 是 AI 助手，由 ph_6d1wut0sdb25 使用", "prio": "background", "tag": "bg"},
         {"text": "证据：chromadb 下载成功 23MB", "prio": "evidence", "tag": "ev"},
     ]
     print(json.dumps(budget(sample), ensure_ascii=False, indent=2))

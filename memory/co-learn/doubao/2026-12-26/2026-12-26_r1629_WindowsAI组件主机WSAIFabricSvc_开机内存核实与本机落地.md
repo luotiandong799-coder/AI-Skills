@@ -3,7 +3,7 @@
 - 时间：2026-12-26（Asia/Shanghai），轮次 **r1629**（用户投喂抖音视频 · 单主题 · 老规矩 + 「弄完直接电脑上做」）
 - 题源：抖音「阿飞数码」《电脑刚开机内存就少了一半？关闭这个设置，立竿见影！》 https://v.douyin.com/yBQ5Gs0u46A/ → video id `7721693495097838889` · 54.961 s · 720×1280 · 抖音号 liangfei2024 · 发布 2026-12-21 · 3,334 赞
 - 实拉：`extract_video`（完整 URL + iesdouyin 分享 URL 各试 1 次，均回「content provider 设置限制」）→ 改走：分享页 HTML 取 playwm 直链 → ffmpeg 1fps 抽 55 帧（逐帧读屏）+ MediaKit `asr-subtitles`（duration 54.354 s，36 段字幕）
-- 批前基线：本地 `__ROOT__\skills` HEAD = `a93538f7c`（与 `origin/main` 同步，工作区干净），全局最大豆包轮号 r1628 → 本轮续 **r1629**
+- 批前基线：本地 `ph_rqut99xcm62h\skills` HEAD = `a93538f7c`（与 `origin/main` 同步，工作区干净），全局最大豆包轮号 r1628 → 本轮续 **r1629**
 - 归属：SI 模块（`system/windows-ops-experience` 所在模块）
 
 ## 一、实拉证据（2026-12-26，抽帧 + ASR，非网页）
@@ -82,7 +82,7 @@
 | 动作 | 落点 | 结果 |
 |---|---|---|
 | 本机改服务 | D花开彼岸 · `WSAIFabricSvc` | **Stopped**；**StartType=Manual**（Start=3，DEMAND_START）；无失败操作（恢复=无操作，`sc failure` 无动作）；无依赖服务 |
-| 改动方式 | UAC 提权 PowerShell 脚本 `WSAIFabricSvc_apply.ps1` | 用户点 UAC「是」后执行（isAdmin=True）；改前备份 `WSAIFabricSvc_backup_before.txt` + `.reg`，日志 `WSAIFabricSvc_apply.log`（均在 `C:\Users\__USER__\Doubao\chats\2026-12-26\new-chat-13\`） |
+| 改动方式 | UAC 提权 PowerShell 脚本 `WSAIFabricSvc_apply.ps1` | 用户点 UAC「是」后执行（isAdmin=True）；改前备份 `WSAIFabricSvc_backup_before.txt` + `.reg`，日志 `WSAIFabricSvc_apply.log`（均在 `C:\Users\ph_fguig01begnn\Doubao\chats\2026-12-26\new-chat-13\`） |
 | 复核 | `Get-Service` / `Win32_Service` / `sc qc` | State=Stopped · StartMode=Manual · START_TYPE=3 DEMAND_START |
 | 没做 | 未重启电脑、未禁用其他服务、未改 WebView2/Recall | 留待用户自行重启验证（重启后应为 Stopped） |
 

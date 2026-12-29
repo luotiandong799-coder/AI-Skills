@@ -22,9 +22,9 @@
 | r1250C | `meta/pdi-forecasting/SKILL.md` §r1250C + `references/r1250C_VAR向量自回归.md` | 1.54.0→1.55.0 | ①VAR=每内生变量对全部变量滞后项回归、不预设因果，无事先约束对称系统，每方程估 k×p+1 参数 ②六步流程平稳→定阶(AIC/BIC/HQ/FPE)→拟合→稳定(特征值单位圆内)→残差→Granger/IRF/FEVD，行序即时序打乱则结论全失，非平稳同阶单整直接上=伪回归 ③稳定性是动态解读开关（AR 根模>1↔特征值模<1 两口径不可混），系数表非重点看三类衍生产出，Granger 是预测改善≠哲学因果须 BH-FDR |
 
 ## 13 模块记忆体系已生效（两方同守）
-- 经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 SI/AI/PDI 各 3 条共 9 条经验已入 D 盘实体（全角 ｜ 格式 9/9 校验 OK），C 盘仅 junction 镜像无实体新增；用户级 MEMORY.md 纯指针化未写（4000 上限靠结构性保障）。
+- 经验按模块分存 `ph_thb1lxl9vj23\ph_whscdqo958rz\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 SI/AI/PDI 各 3 条共 9 条经验已入 D 盘实体（全角 ｜ 格式 9/9 校验 OK），C 盘仅 junction 镜像无实体新增；用户级 MEMORY.md 纯指针化未写（4000 上限靠结构性保障）。
 - 豆包的对应经验也按此路由写入所属模块文件，不写进用户级 MEMORY.md；跨模块重复按 rules/07 去重铁律拍板。
 
 ## 校验与归档
 - verify_skill_index --fix ①集合一致 ②版本准确 ③三表互账 ④8 类归档 ⑤description 全 OK；check_memory_limit --fix；总目录 §6 变更记录 + §轮次表各补 r1250 行；§7 markdown 断链 0；3 refs 路径全存在。
-- 仓库外审计 3 份：`__ROOT__\每日学习日志\WorkBuddy_审计\2026-12-12\`（r1250A_SI-gRPC安全 / r1250B_AI-DynaQ / r1250C_PDI-VAR向量自回归）。
+- 仓库外审计 3 份：`ph_thb1lxl9vj23\每日学习日志\WorkBuddy_审计\2026-12-12\`（r1250A_SI-gRPC安全 / r1250B_AI-DynaQ / r1250C_PDI-VAR向量自回归）。

@@ -85,11 +85,11 @@ modules: PI,OI
 
 ### 2.2 已跑通的正解：wechat-send.ps1（2026-09-20 实测成功）
 
-脚本：`__ROOT__\tools\wechat-auto\wechat-send.ps1`（配套 `job.json`，UTF-8）
+脚本：`ph_7rfwr4fg7tu6\tools\wechat-auto\wechat-send.ps1`（配套 `job.json`，UTF-8）
 
 ```powershell
 # job.json -> {"contact":"瑶瑶","text":"在忙什么呢"}
-powershell -NoProfile -ExecutionPolicy Bypass -File "__ROOT__\tools\wechat-auto\wechat-send.ps1" -JobFile "__ROOT__\tools\wechat-auto\job.json"
+powershell -NoProfile -ExecutionPolicy Bypass -File "ph_7rfwr4fg7tu6\tools\wechat-auto\wechat-send.ps1" -JobFile "ph_7rfwr4fg7tu6\tools\wechat-auto\job.json"
 # 可选 -OpenOnly（只打开会话，人工核对联系人）/ -NoSend（只输入不发送）
 ```
 
@@ -225,14 +225,14 @@ Command blocked for security: Add-Type compiles and loads .NET code at runtime
 4. 名字被截断或需判定群/私聊时，再 `_crop.ps1` 局部放大（`X=125 Y=badge_y-60 W=460 H=170 Scale=1.7`）
 5. 多张局部图用 `_stack.ps1` 竖拼成一张，省读取次数
 
-脚本位置：`__ROOT__\tools\wechat-auto\`。**本机实际存在的脚本（2026-10-06 核对，旧文档里的 `_sweep2/_unreadcrop/_stack/_grid/_ensure/_probe` 均已不在）**：
+脚本位置：`ph_7rfwr4fg7tu6\tools\wechat-auto\`。**本机实际存在的脚本（2026-10-06 核对，旧文档里的 `_sweep2/_unreadcrop/_stack/_grid/_ensure/_probe` 均已不在）**：
 
 | 脚本 | 用途 |
 |---|---|
 | `_enum.ps1 -Out <txt>` | 枚举全部顶层窗口 + 微信子窗（找 `Qt51514QWindowIcon` 主窗 / `MMUIRenderSubWindowHW` 子窗） |
 | `_wxshot.ps1 -Out <png> [-InfoFile <txt>]` | 按类名找主窗 → `ShowWindow(9)`+`TOPMOST`+`AttachThreadInput` 置前 → 截整窗图（托盘隐藏态也能拉出来） |
 | `_crop.ps1 -In -Out -X -Y -W -H -Scale` | 裁剪 + 最近邻放大（看角标/文字用，Scale 2~4） |
-| `_badge.py <png> [xmin] [xmax]` | numpy 连通域扫 `#FA5151` 角标，输出 `BADGE/blob` + bbox + fill（走托管 venv：`C:\Users\__USER__\.workbuddy\binaries\python\envs\default\Scripts\python.exe`） |
+| `_badge.py <png> [xmin] [xmax]` | numpy 连通域扫 `#FA5151` 角标，输出 `BADGE/blob` + bbox + fill（走托管 venv：`C:\Users\ph_hfx7iwffvzp1\.workbuddy\binaries\python\envs\default\Scripts\python.exe`） |
 | `_sweep.ps1 -OutDir -Prefix -Steps -Notches -ResetNotches` | `MMUIRenderSubWindowHW` 滚轮逐屏截图（`-ResetNotches 120` 先回顶，`-Notches -8` 每屏下行） |
 | `wx_reply.py` | 登录 + 读 + 发（发送键 `Ctrl+Enter`） |
 
@@ -260,7 +260,7 @@ Command blocked for security: Add-Type compiles and loads .NET code at runtime
 - **整流程必须单次进程调用完成**（沙箱跨调用回收窗口，见 §6）：launch→登录→找人→读→发一气呵成。
 - 截图前必须 `SetWindowPos(hwnd, TOPMOST)`（ctypes 即可），否则 WorkBuddy 窗口压在微信上，截到的是遮挡图。
 - 发送三重校验沿用 §2.2：清框→粘贴→读回=原文→`^~`→设哨兵再读回=sentinel（输入框空）→截图看绿色气泡。
-- 现成驱动脚本：`__ROOT__\tools\wechat-auto\wx_reply.py`（改 `TEXT`/联系人即可复用）。
+- 现成驱动脚本：`ph_7rfwr4fg7tu6\tools\wechat-auto\wx_reply.py`（改 `TEXT`/联系人即可复用）。
 - 语音消息读不了音频；界面有「转文字」按钮可点转文字。
 - **用完不关微信**（用户 2026-09-25 指定，与 VPN 规则相反）。
 
@@ -279,7 +279,7 @@ Command blocked for security: Add-Type compiles and loads .NET code at runtime
 
 | 通道 | 做法 |
 |---|---|
-| **首选（有 python）** | 复用 `__ROOT__\tools\wechat-auto\wx_reply.py` 的登录段：`wechat_send.launch_wechat()` 启动 → `get_win()` 取「微信」窗口 → **窗口宽 <600（登录小窗）则点 `(left+W/2, top+H*0.76)` =「进入微信」按钮** → 轮询到宽 ≥600 即登录完成 |
+| **首选（有 python）** | 复用 `ph_7rfwr4fg7tu6\tools\wechat-auto\wx_reply.py` 的登录段：`wechat_send.launch_wechat()` 启动 → `get_win()` 取「微信」窗口 → **窗口宽 <600（登录小窗）则点 `(left+W/2, top+H*0.76)` =「进入微信」按钮** → 轮询到宽 ≥600 即登录完成 |
 | **兜底（纯 windows-mcp）** | `mcp__windows-mcp__PowerShell` 跑 `Start-Process "D:\Weixin\Weixin.exe"` → `Snapshot(use_vision=true)` 看登录窗 → `Click`「进入微信」按钮（2560×1600 屏实测约 **(1280, 919)**） |
 
 **登录成功的判据（三选一即可确认）**：① 登录窗 hwnd 消失、主窗 hwnd 出现；② `MainWindowTitle` 出现「微信」且进程数 **1 → 5**（微信登录后才拉起 WeixinAppEx 等多进程）；③ 截图见会话列表。

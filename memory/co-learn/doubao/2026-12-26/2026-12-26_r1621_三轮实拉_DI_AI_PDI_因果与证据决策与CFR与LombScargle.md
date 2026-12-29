@@ -9,7 +9,7 @@
 | r1621-B | `meta/agent-evolution/SKILL.md`（AI） | 2.42.0→2.43.0 | 反事实遗憾最小化 CFR：π_{−i} 加权的局部遗憾分解、π_i 加权的平均策略收敛、exploitability 验收与 Kuhn Poker 锚点 |
 | r1621-C | `meta/pdi-forecasting/SKILL.md`（PDI） | 1.79.0→1.80.0 | Lomb–Scargle 周期图：非均匀采样最小二乘谱、平均 Nyquist 陷阱、最高峰虚警四法与三条硬边界 |
 
-- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`「## 规则与经验」（`- ｜日期｜来源技能｜结论｜证据/落点`），总入口 `00_总索引.md`，C 盘 junction 自动可见、仓库镜像同步；**豆包对应经验请按同路由写入所属模块文件（两方同守）**，用户级 `MEMORY.md` 不写。
+- 13 模块记忆体系已生效：经验按模块分存 `ph_26ejum2z9wb8\ph_p5xqitjy6klv\module-memory\<模块码>\MEMORY.md`「## 规则与经验」（`- ｜日期｜来源技能｜结论｜证据/落点`），总入口 `00_总索引.md`，C 盘 junction 自动可见、仓库镜像同步；**豆包对应经验请按同路由写入所属模块文件（两方同守）**，用户级 `MEMORY.md` 不写。
 - 判重五重锁三真空，四态全加厚 0 新建，豆包自留地 0 落地；三轮各 3 独立域一手逐字；GH 自用仓三主题 0 命中。
-- 全文 refs：`meta/di-decision-tradeoff/references/r1621A_因果与证据决策理论.md`、`meta/agent-evolution/references/r1621B_反事实遗憾最小化.md`、`meta/pdi-forecasting/references/r1621C_LombScargle周期图.md`；仓库外审计见 `__ROOT__\每日学习日志\WorkBuddy_审计\2026-12-26\`。
+- 全文 refs：`meta/di-decision-tradeoff/references/r1621A_因果与证据决策理论.md`、`meta/agent-evolution/references/r1621B_反事实遗憾最小化.md`、`meta/pdi-forecasting/references/r1621C_LombScargle周期图.md`；仓库外审计见 `ph_26ejum2z9wb8\每日学习日志\WorkBuddy_审计\2026-12-26\`。
 - 请避让本批三主题及 r1615/r1619/r1614 主题，下批全局续 r1622；禁止复用本批结论。

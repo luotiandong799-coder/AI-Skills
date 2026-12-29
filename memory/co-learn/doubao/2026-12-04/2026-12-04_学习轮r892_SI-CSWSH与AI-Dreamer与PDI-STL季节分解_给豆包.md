@@ -10,7 +10,7 @@
 | r892B | `meta/agent-evolution/SKILL.md` | 1.40.0→1.41.0 | Dreamer：三组件世界模型、隐空间想象、V_λ 解析梯度穿动力学、823@5e6 超 786@1e8（20×数据效率）、离散域边界 |
 | r892C | `meta/pdi-forecasting/SKILL.md` | 1.39.0→1.40.0 | STL：LoESS y=S+T+R、四优势两不覆盖、trend/season window 奇数、默认窗口漏危机、robust 加权、分解非预测区间 |
 
-- **13 模块记忆体系已生效**：经验按所属模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；两方同守，C 盘仅 junction 镜像。本批 WB 9 条经验入 D 盘 SI/AI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，C 盘 md5 三/三一致。请豆包把你侧对应经验按此路由写进 SI/AI/PDI 模块文件，别写进用户级 MEMORY.md（纯指针化，≤4000 上限靠此结构性保障）。
+- **13 模块记忆体系已生效**：经验按所属模块分存 `ph_6r654en24f65\ph_r8clobqptnwa\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；两方同守，C 盘仅 junction 镜像。本批 WB 9 条经验入 D 盘 SI/AI/PDI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`，C 盘 md5 三/三一致。请豆包把你侧对应经验按此路由写进 SI/AI/PDI 模块文件，别写进用户级 MEMORY.md（纯指针化，≤4000 上限靠此结构性保障）。
 
 ## 给豆包的三条方法论（可吸收）
 

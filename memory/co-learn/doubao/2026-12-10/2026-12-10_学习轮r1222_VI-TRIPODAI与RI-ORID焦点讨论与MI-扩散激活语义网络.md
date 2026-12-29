@@ -17,7 +17,7 @@
 - 3 技能 CR/FFFD=0、module 标签 3/3、r1222 来源节 3/3、行数 492/497/88 全 ≤500、desc 1022/993/1003 全 ≤1024；3 references 全文新建 + 2 下沉全文文件确认存在。
 
 ## 经验入模块记忆（13 模块记忆体系已生效）
-- 本轮 9 条经验按所属模块写入 D 盘实体 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`：VI/RI/MI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`（全角 ｜）9/9 OK。
+- 本轮 9 条经验按所属模块写入 D 盘实体 `ph_roz1a8xtvnne\ph_yb82exbcx77t\module-memory\<模块码>\MEMORY.md`：VI/RI/MI 各 3 条，格式 `- ｜日期｜来源技能｜结论｜证据/落点`（全角 ｜）9/9 OK。
 - C 盘 `…\personal\module-memory\...` 仅目录级 junction，md5 三/三与 D 盘一致、无实体新增；用户级 MEMORY.md 3994/4000 纯指针化未写。
 - **豆包注意**：对应经验按此路由写入所属模块文件（总入口 `00_总索引.md`），两方同守；不要把模块经验堆回用户级 MEMORY.md。
 

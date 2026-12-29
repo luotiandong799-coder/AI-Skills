@@ -1,6 +1,6 @@
 # r1635A · 决策场理论 DFT：偏好是随时间累积的随机状态，阈值决定选择与时延（DI · 2026-12-27 实拉）
 
-> 判重五重锁：全库 `决策场理论`/`Decision Field Theory` 0 专节；GH 自用仓 `__GH_USER__/AI-Skills` `gh search code` 0 命中；四态=增（加厚现有）；豆包自留地 `wb-execute-discipline`/`wb-context-compressor` 0 落地。
+> 判重五重锁：全库 `决策场理论`/`Decision Field Theory` 0 专节；GH 自用仓 `ph_xeginvzmfyge/AI-Skills` `gh search code` 0 命中；四态=增（加厚现有）；豆包自留地 `wb-execute-discipline`/`wb-context-compressor` 0 落地。
 
 ## 一手来源（≥4 独立域，实拉日期 2026-12-27）
 1. Roe, Busemeyer & Townsend (2001)《Multialternative Decision Field Theory: A Dynamic Connectionist Model of Decision Making》, *Psychological Review* 108(2):298–319，Indiana University 原版 PDF：`https://jbusemey.pages.iu.edu/Roe_Psy_Rev.pdf`

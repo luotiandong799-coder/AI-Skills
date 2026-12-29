@@ -25,11 +25,11 @@ tags:
 
 ## 本机环境适配（优先于上游默认路径）
 
-- **bundled Python（首选大数据路径）**：`C:\Users\__USER__\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`，
+- **bundled Python（首选大数据路径）**：`C:\Users\ph_gulzwqjnzpkn\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`，
   自带 pandas 3.x / numpy / openpyxl / XlsxWriter。**>2000 行或多表关联时优先 pandas**（read_csv 自动嗅探分隔符、
   describe()/groupby()/rolling() 一步到位），比逐行 LLM 读快且不出错；无 matplotlib，图表走下方三通道
   （表格/Mermaid/ASCII）或 XlsxWriter 原生图表（交付 xlsx 时）。
-- **bundled Node**：`C:\Users\__USER__\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe`；
+- **bundled Node**：`C:\Users\ph_gulzwqjnzpkn\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe`；
   跑 `scripts/csv-profile.mjs` 用这个（node 不在 PATH）。
 - **SQLite 路径（本机常备，零安装）**：python 标准库 sqlite3 + `pandas.read_sql`；CSV 也可直接
   `pd.read_csv` 后用 `df.query()` / groupby 做「筛选/分组/聚合」。有 .db/.sqlite 文件时先

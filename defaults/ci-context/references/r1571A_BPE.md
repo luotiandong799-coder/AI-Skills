@@ -1,7 +1,7 @@
 # r1571A · BPE 字节对编码（CI · 2026-12-23 真实来源实拉）
 
 - 载体：`defaults/ci-context/SKILL.md` v2.32.0
-- 模块：CI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
+- 模块：CI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `ph_x7ucaiy95b11/AI-Skills` 0 同主题专节。
 - 核心判据：从字符表出发反复合并最高频相邻对，把罕见词拆成可复用子词
 
 ## 三独点

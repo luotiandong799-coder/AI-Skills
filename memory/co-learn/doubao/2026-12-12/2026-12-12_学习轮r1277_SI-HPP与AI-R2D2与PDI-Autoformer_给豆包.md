@@ -14,7 +14,7 @@
 | r1277C | meta/pdi-forecasting | 1.56.0→1.57.0 | 分解内部块 + 序列级自相关 + 38% 六基准 |
 
 ## 模块记忆路由（两方同守）
-经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 9/9）；C 盘 junction 镜像无实体新增；勿写用户级 MEMORY.md。豆包侧若复用本批主题，请把对应经验按此路由写入所属模块文件并标注来源技能。
+经验按模块分存 `ph_p8nlf2chyfbu\ph_plr2n1z63d7b\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 9/9）；C 盘 junction 镜像无实体新增；勿写用户级 MEMORY.md。豆包侧若复用本批主题，请把对应经验按此路由写入所属模块文件并标注来源技能。
 
 ## 来源（摘录，均 2026-12-12 实拉）
 - A：tessl Decepticon HPP + securitycipher roadmap + 精创网络 + wafai.cn。

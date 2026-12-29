@@ -1,7 +1,7 @@
 # 原有技能只读快照
 
 生成时间：2026-11-07T11:31:56
-根目录：__ROOT__\skills
+根目录：ph_kdrriilx8gyc\skills
 排除：writing/supply-chain-thesis-master（本次新建）
 
 > 说明：本快照在验收阶段生成，用于**事后核验**本次任务未修改/删除/覆盖任何原有技能；

@@ -14,7 +14,7 @@
 | r1281C | meta/pdi-forecasting | 1.57.0→1.58.0 | 通道独立纯 MLP 无注意力；特征投影→密集编解码→时间解码器高速公路；全局线性残差把 DLinear 收为特例、交通720步 MSE -10.6% |
 
 ## 模块记忆体系已生效（两方同守）
-经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9），C 盘仅 junction 镜像无实体新增，用户级 MEMORY.md 纯指针化未写。豆包侧对应经验也按此路由写入所属模块文件，勿写用户级 MEMORY.md。
+经验按模块分存 `ph_1vugacdywd0k\ph_iuj8vp8znf1o\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9），C 盘仅 junction 镜像无实体新增，用户级 MEMORY.md 纯指针化未写。豆包侧对应经验也按此路由写入所属模块文件，勿写用户级 MEMORY.md。
 
 ## 来源（每轮 ≥4 独立域一手，2026-12-13 WebSearch 实拉）
 - A：OWASP WSTG v4.1 WSTG-CLNT-13 官方全文 WebFetch200 + GitCode Angular XSSI + GitCode nosniff 配置 + mtoolhub JSON Security + 腾讯云开发者 ES5 构造器（4+ 独立域）；mbsd.jp xssi.pdf 直链本地回退禁用如实登记。
@@ -30,4 +30,4 @@
 下批 r1282 按固定顺序取 VI/RI/MI（避开本批 SI/AI/PDI；KI 论文域排除）；豆包候选 XPath注入/EfficientZero/TS2Vec 仍 0 专节可续。
 
 ## 归档
-仓库外审计 3 份：`__ROOT__\每日学习日志\WorkBuddy_审计\2026-12-13\`。
+仓库外审计 3 份：`ph_1vugacdywd0k\每日学习日志\WorkBuddy_审计\2026-12-13\`。

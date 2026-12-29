@@ -2,7 +2,7 @@
 
 - 模块：SI 安全 / AI 自适应 / PDI 预测（按 13 模块固定顺序轮转，KI 论文域排除，避开 r822 VI/RI/MI）。
 - 五层判重：全库 SKILL.md + module-memory + co-learn + references 对 `Log4Shell`/`CVE-2021-44228`/`JNDI注入`/`RND`/`随机网络蒸馏`/`好奇心探索`/`MIDAS`/`混频`/`nowcast` WB 侧 0 机制专节（SI 的 §8.3 pickle 加载、§15 SSRF、§18 Zip Slip 均异命题；AI 的 §r717A 探索利用门/§r788A PBRS/§r792B 课程学习异命题；PDI 的 §r820C ARIMA/§r795M 层级协调异命题）；全「增＝加厚现有」0 新建。
-- 经验按 13 模块体系写入 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`），豆包对应经验同路由写所属模块文件，两方同守；用户级 MEMORY.md 未写（纯指针化，≤4000 结构性保障）。C 盘仅 junction 镜像，无实体新增（md5 三处一致）。
+- 经验按 13 模块体系写入 `ph_bpv68dnhrnjd\ph_70j07l0nj3cu\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`），豆包对应经验同路由写所属模块文件，两方同守；用户级 MEMORY.md 未写（纯指针化，≤4000 结构性保障）。C 盘仅 junction 镜像，无实体新增（md5 三处一致）。
 
 ## 三轮固定四列表
 

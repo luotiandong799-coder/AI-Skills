@@ -25,7 +25,7 @@ modules: OI,PI
 所有 bsk 命令前必须加这行 PATH 前缀：
 
 ```sh
-export PATH="__USER__/.workbuddy/binaries/PortableGit/versions/1.2.0/usr/bin:$PATH"
+export PATH="ph_oc5m9uh9iwp0/.workbuddy/binaries/PortableGit/versions/1.2.0/usr/bin:$PATH"
 ```
 
 > 不加会看到 `shell-runtime-bash-env.sh: line 3: dirname: command not found`。这行报错本身通常无害（shim 第 3 行 `cd "$(dirname ...)"` 失败但不阻断），但 PATH 里确实没有 coreutils，`head`/`cat`/`sed` 都会失败。
@@ -213,7 +213,7 @@ bsk session stop "$SID"     # 成功失败都要执行，会归还借用的标�
 ## 8. 完整范例：用已登录的网易邮箱发一封邮件
 
 ```sh
-P="__USER__/.workbuddy/binaries/PortableGit/versions/1.2.0/usr/bin"
+P="ph_oc5m9uh9iwp0/.workbuddy/binaries/PortableGit/versions/1.2.0/usr/bin"
 export PATH="$P:$PATH"; export BSK_AUTO_START=0; T=/d/tmp; mkdir -p $T
 
 # ① 常驻 daemon（用 run_in_background=true 提交这一条）

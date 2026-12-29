@@ -13,7 +13,7 @@
       "static_reasons": []
     }
   ],
-  "candidate_path": "__ROOT__\\skills\\_tools\\eval\\ledger\\mutations\\workbuddy-claw-wechat-send_20261227_200535_2ce50afb\\candidate_SKILL.md",
+  "candidate_path": "ph_5ndf51jc5udu\\skills\\_tools\\eval\\ledger\\mutations\\workbuddy-claw-wechat-send_20261227_200535_2ce50afb\\candidate_SKILL.md",
   "candidate_sha256": "2ce50afb07abd4d1738c873d9399ce65b9407cd00744567be10539b5dca17cf2",
   "diagnosis": "失败题请求“每天备份任务结束无论成功失败都通过 Claw 微信机器人发通知”，当前 description 只写“自动化结果/提醒经微信机器人推送”，未覆盖定时/备份任务结束的成功失败通知，也未与 automation-delivery-contract 的“自动报告/告警投递”“投递状态契约”显式区隔，导致模型误选后者。",
   "expected_effect": "使“定时/备份任务结束成功失败通知、经 Claw 微信机器人推送文本给用户本人”类请求优先命中 workbuddy-claw-wechat-send；同时通过负向边界区隔 automation-delivery-contract，并保留对微信好友聊天/发文件、企微、邮件的原有分流。",

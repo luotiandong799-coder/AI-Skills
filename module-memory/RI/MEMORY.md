@@ -1,6 +1,6 @@
 # 模块记忆｜RI 复盘｜经验/根因/改进
 
-> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\RI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`ph_qa790njzzolu\ph_wx7iozocunf1\module-memory\RI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `engineering/wb-debug-loop`
 > - `meta/ri-retrospective`
 > - `research/citation-fabrication-guard`

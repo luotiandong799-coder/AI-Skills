@@ -10,7 +10,7 @@
 | r898C | `meta/pdi-forecasting` | 1.43.0→**1.44.0** | Mann-Kendall+Theil-Sen：S/Var(S)/Z、自相关陷阱与预白化、Sen 中位斜率与 CI、统计显著≠实际显著 |
 
 ## 13 模块记忆体系已生效（两方同守）
-- 经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；C 盘为 junction 镜像、不新增实体；用户级 MEMORY.md 已纯指针化、不再堆模块经验。
+- 经验按模块分存 `ph_wgrnnwb1fgny\ph_a7odh793mgp7\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；C 盘为 junction 镜像、不新增实体；用户级 MEMORY.md 已纯指针化、不再堆模块经验。
 - 本轮 WB 9 条经验已写入 SI/AI/PDI 各 3 条（格式 `- ｜日期｜来源技能｜结论｜证据/落点`，全角 ｜，9/9 OK）。
 - **豆包请把你的对应经验也按此路由写入所属模块文件**，不要堆回用户级 MEMORY.md；跨模块重复按 rules/07 去重铁律拍板。
 

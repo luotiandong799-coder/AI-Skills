@@ -157,7 +157,7 @@ books/<book-slug>/
 按 `methodology/07-stage5-deliver.md`:
 1. 生成 `books/<slug>/DIGEST.md` — 面向读者的精华长文
 2. 运行 `python3 scripts/cangjie.py compile --bundle books/<slug>/.cangjie/capabilities --out <目标目录> --output auto`,按编译器推荐直接出产物（只在 single/pack 影响交付形态且用户未指定时轻确认一次）
-3. **安装位置按需问**：用户已给过目标目录 → **直接使用**；已有既有落点惯例（如 `__ROOT__\skills`）→ 直接落；
+3. **安装位置按需问**：用户已给过目标目录 → **直接使用**；已有既有落点惯例（如 `ph_7dzvys3d48y7\skills`）→ 直接落；
    只有完全不知道保存位置、且确实需要落盘时才询问
 4. 告知用户: "已完成,可一键喂给 darwin-skill 自动进化"
 

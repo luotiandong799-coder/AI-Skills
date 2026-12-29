@@ -42,8 +42,8 @@ agent_created: true
 
 ```powershell
 # 装 CLI（只允许 npm；装到 D 盘，别进 C 盘）
-npm install bailian-cli --global --prefix "__ROOT__\bailian-cli" --no-audit --no-fund
-& "__ROOT__\bailian-cli\bl.cmd" --version        # 2026-12-05 实测 2.18.1
+npm install bailian-cli --global --prefix "ph_0oe3jmgrh9ot\bailian-cli" --no-audit --no-fund
+& "ph_0oe3jmgrh9ot\bailian-cli\bl.cmd" --version        # 2026-12-05 实测 2.18.1
 
 # 套餐 key：只能 --api-key，--console 不支持订阅计划
 bl auth login --api-key <sk-sp-...>               # 写入 C:\Users\<u>\.bailian\config.json
@@ -58,7 +58,7 @@ bl auth login --api-key <sk-普通key> --config default
 坑：
 - `bl` 的 profile 是 `{ "<名字>": {...}, "active_config": "<名字>" }` 嵌套结构，取 key 要 `cfg[active_config].api_key`，不是 `cfg.api_key`。
 - `bl config agent --agent qwen-code ...` 只写模型 provider 配置（`~/.qwen/settings.json` 的 `modelProviders`/`security.auth`），**不会**写 MCP 服务器；别指望它顺手把 MCP 配好。
-- 用 PowerShell 跑含中文路径的 `.ps1` 会被 PS 5.1 按 ANSI 解码成乱码路径（`__ROOT__` → `D:\鑵捐AI`）——要么脚本纯 ASCII，要么内联执行。
+- 用 PowerShell 跑含中文路径的 `.ps1` 会被 PS 5.1 按 ANSI 解码成乱码路径（`ph_0oe3jmgrh9ot` → `D:\鑵捐AI`）——要么脚本纯 ASCII，要么内联执行。
 - 打印配置前务必脱敏：`sk-sp-` 里有点号，`sk-[A-Za-z0-9]{12,}` 这类正则**匹配不到**，要用 `sk-[A-Za-z0-9_.\-]{12,}`。
 
 ## 四、端点表（Streamable HTTP，`Authorization: Bearer <普通sk-密钥>`）
@@ -107,7 +107,7 @@ const H = { 'Content-Type': 'application/json',
 
 ```bash
 node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
-     --out __ROOT__/yt/tmp/mcp-burn --searches 10 --fetches 101 --conc 3 [--dry] [--seed-file urls.txt]
+     --out ph_0oe3jmgrh9ot/yt/tmp/mcp-burn --searches 10 --fetches 101 --conc 3 [--dry] [--seed-file urls.txt]
 ```
 
 脚本行为（先跑 `--dry` 看计划，再真跑）：
@@ -144,10 +144,10 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 | 假设 | 手法 | 结论 |
 |---|---|---|
 | 递归改权限撞上 `timeout:1e4` | 手工跑 `Set-Acl` 计时 | ❌ 推翻。脚本不改权限；失败还在回调之前 |
-| 配置目录带外来 ACE | 用它的原文脚本逐目录跑 | ❌ 推翻。`C:\Users\__USER__\.bailian`、其 `oauth` 子目录、`D:\…\home\.bailian` 全 **PASS** |
+| 配置目录带外来 ACE | 用它的原文脚本逐目录跑 | ❌ 推翻。`C:\Users\ph_brsq51eksdf5\.bailian`、其 `oauth` 子目录、`D:\…\home\.bailian` 全 **PASS** |
 | 会话临时文件被 `nlink===1` / `ino`·`dev` 一致性卡住 | `openSync(O_CREAT\|O_EXCL,0o600)` 后 `fstat` 对 `lstat` | ❌ 推翻。`nlink=1`、`ino/dev` 一致，文件级也 **PASS** |
 | `os.tmpdir()` 带外来 ACE | 对 `%TEMP%` 跑校验 | ⚠️ 确实 FAIL：`AppData\Local\Temp` 上有 `S-1-5-21-178232648-…-1321482515`（孤儿机器 SID）和 `S-1-5-21-…-1011`（另一本地用户）。但把 `TEMP`/`TMP` 换成干净目录**仍然失败** → 不是这条 |
-| 用户根目录带外来 ACE | 对 `C:\Users\__USER__` 跑校验 | ⚠️ 确实 FAIL：有一条 `S-1-15-3-65536-…`（应用包 / AppContainer SID）。若 CLI 用系统 API 而非 `USERPROFILE` 解析配置根，就会撞这条 |
+| 用户根目录带外来 ACE | 对 `C:\Users\ph_brsq51eksdf5` 跑校验 | ⚠️ 确实 FAIL：有一条 `S-1-15-3-65536-…`（应用包 / AppContainer SID）。若 CLI 用系统 API 而非 `USERPROFILE` 解析配置根，就会撞这条 |
 | 直接拦它碰了哪些路径 | `node --import` 预加载包 `fs`/`fs/promises` | ❌ 拦不到：core 在 import 时就把 `mkdir/open/rename` **解构成常量绑定**，事后打补丁无效，得上 loader hook |
 
 **可复用判据**（不需要高级工具，一条命令看清某目录会不会被这类校验拒）：
@@ -158,7 +158,7 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
   Select-Object IdentityReference,FileSystemRights,IsInherited
 ```
 
-本机 `C:\Users\__USER__` 与 `%LOCALAPPDATA%\Temp` 都带外来 Allow 项 —— **任何采用「私有目录」式校验的程序在这台机器上都可能报"权限/文件访问失败"，先查这两条 ACE，别去动程序自己的目录权限。**
+本机 `C:\Users\ph_brsq51eksdf5` 与 `%LOCALAPPDATA%\Temp` 都带外来 Allow 项 —— **任何采用「私有目录」式校验的程序在这台机器上都可能报"权限/文件访问失败"，先查这两条 ACE，别去动程序自己的目录权限。**
 
 **改权限的两个坑（本机实测）**：
 1. `SetAccessRuleProtection($true,$false)` 断开继承后，必须同批把 自己 / SYSTEM / Administrators 三条加回去，否则下一步就把自己锁在外面（本次就是这么把自己锁掉的，用 `icacls` 恢复）。
@@ -177,5 +177,5 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 ---
 
 **变更记录**
-- v1.1.0（2026-12-05）：按 MCP 2025-06-18 规范修正 5 处（`MCP-Protocol-Version` 头、会话过期以 HTTP 404 为准、单 endpoint POST+GET 与 202 语义、`structuredContent`/非 text 内容块、`tools/list` 分页与 `notifications/cancelled`）；新增「百炼私有 vs MCP 规范」对照表；`scripts/mcp-burn.mjs` 同步重写。依据来自 4 名队友的联网调研（`__ROOT__\yt\outputs\2026-12-05_联网调研\`）。
+- v1.1.0（2026-12-05）：按 MCP 2025-06-18 规范修正 5 处（`MCP-Protocol-Version` 头、会话过期以 HTTP 404 为准、单 endpoint POST+GET 与 202 语义、`structuredContent`/非 text 内容块、`tools/list` 分页与 `notifications/cancelled`）；新增「百炼私有 vs MCP 规范」对照表；`scripts/mcp-burn.mjs` 同步重写。依据来自 4 名队友的联网调研（`ph_0oe3jmgrh9ot\yt\outputs\2026-12-05_联网调研\`）。
 - v1.0.0（2026-12-05）：首版。

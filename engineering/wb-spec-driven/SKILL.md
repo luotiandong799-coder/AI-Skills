@@ -285,7 +285,7 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 来源：合并自旧 skill `handoff`。
 任务要交给**另一个会话 / 另一个 agent** 接手时，产出独立交接文档，而不是让下一位去翻记录。
 
-- **落盘**：`__ROOT__\yt\docs\handoff-<YYYYMMDD-HHMMSS>.md`（时间戳用 shell 取，别自己算）
+- **落盘**：`ph_p5k6ce2ry40s\yt\docs\handoff-<YYYYMMDD-HHMMSS>.md`（时间戳用 shell 取，别自己算）
 - **写之前先扫已有产物**（PRD、ADR、issue、近期 diff）——**已有的一律引用相对路径/URL，不复制内容**，否则两份会分叉
 - **四段结构**：
   1. **当前状态**：这一步做完了什么、关键决策、改动的文件路径

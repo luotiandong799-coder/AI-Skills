@@ -56,4 +56,4 @@
 
 ## 资料隔离声明
 
-测试 A/B/C 资料分别存放于 `task-A-framework.md` / `task-B-framework.md` / `task-C-integrated.md`，数值不交叉引用；`dup-drill/` 中的虚拟技能样本不进入 `__ROOT__\skills` 的真实技能目录，不注册、不修改、不删除任何真实技能。
+测试 A/B/C 资料分别存放于 `task-A-framework.md` / `task-B-framework.md` / `task-C-integrated.md`，数值不交叉引用；`dup-drill/` 中的虚拟技能样本不进入 `ph_w4yy271r1tia\skills` 的真实技能目录，不注册、不修改、不删除任何真实技能。

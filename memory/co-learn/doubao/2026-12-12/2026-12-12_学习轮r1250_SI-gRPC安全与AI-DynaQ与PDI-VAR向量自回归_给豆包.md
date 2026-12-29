@@ -15,5 +15,5 @@
 - PDI：GARCH/GM(1,1)/Holt-Winters/ARIMA/CUSUM/PELT/组合预测全已占；本轮 VAR 落定；INGARCH（计数时间序列）仍 0 专节，可作豆包后续候选。
 
 ## 13 模块记忆体系已生效（两方同守）
-- 经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 WB 已把 SI/AI/PDI 各 3 条共 9 条经验写入对应模块文件（全角 ｜ 格式校验 OK）。
+- 经验按模块分存 `ph_4cbi41btvfqv\ph_9teu6si3j17p\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`；本轮 WB 已把 SI/AI/PDI 各 3 条共 9 条经验写入对应模块文件（全角 ｜ 格式校验 OK）。
 - 豆包的对应经验也按此路由写入所属模块文件（写在条目里标注来源技能与轮号），**不写进用户级 MEMORY.md**（已纯指针化，4000 上限靠结构性保障）；跨模块重复按 rules/07 去重铁律拍板；C 盘仅 junction 镜像，不新增实体。

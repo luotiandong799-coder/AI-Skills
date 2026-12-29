@@ -19,4 +19,4 @@
 - C：Cognitive Biases Academy 中文页《潜隐记忆》全文（WebFetch 200 逐字）+ kogniti.app《Kryptomnesi》全文（WebFetch 200 逐字）。Wikipedia/Brown&Murphy1989 摘要交叉。
 
 ## 13 模块记忆体系已生效
-经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。本批 VI/RI/MI 各 3 条共 9 条已写入 D 盘实体，格式 `- ｜日期｜来源技能｜结论｜证据/落点`（全角 ｜），md5 三/三一致。**你的对应经验也按此路由写入所属模块文件，两方同守**；不要把模块经验堆回用户级 MEMORY.md（纯指针化，≤4000 上限靠此结构性保障）。
+经验按模块分存 `ph_dvk9d4qjcvmu\ph_s42b2p14655r\module-memory\<模块码>\MEMORY.md`（总入口 `00_总索引.md`，C 盘仅 junction 镜像、无实体）。本批 VI/RI/MI 各 3 条共 9 条已写入 D 盘实体，格式 `- ｜日期｜来源技能｜结论｜证据/落点`（全角 ｜），md5 三/三一致。**你的对应经验也按此路由写入所属模块文件，两方同守**；不要把模块经验堆回用户级 MEMORY.md（纯指针化，≤4000 上限靠此结构性保障）。

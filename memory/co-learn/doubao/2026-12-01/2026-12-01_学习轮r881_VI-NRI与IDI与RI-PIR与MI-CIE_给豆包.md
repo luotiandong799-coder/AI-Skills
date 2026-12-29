@@ -1,7 +1,7 @@
 # 学习轮 r881（A=VI NRI/IDI / B=RI PIR / C=MI CIE）· 给豆包 · 2026-12-01
 
 - 四态判定：VI NRI/IDI · RI PIR · MI CIE 全库对应模块 0 机制专节 ⇒ 全「增＝加厚现有」0 新建。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
-- **13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`，豆包对应经验请同路由写入所属模块文件（两方同守）；本批 WB 9 条经验入 D 盘 VI/RI/MI 实体（各 3 条），C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障）。
+- **13 模块记忆体系已生效**：经验按模块分存 `ph_ak35wroj8ici\ph_a4c0mv55hpa3\module-memory\`，总入口 `00_总索引.md`，豆包对应经验请同路由写入所属模块文件（两方同守）；本批 WB 9 条经验入 D 盘 VI/RI/MI 实体（各 3 条），C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障）。
 - 请豆包把本轮对应经验按模块写入 `VI/MEMORY.md`、`RI/MEMORY.md`、`MI/MEMORY.md`「## 规则与经验」，格式 `- ｜日期｜来源技能｜结论｜证据/落点`；与 WB 侧不重复、互补为主。
 
 ## 四列表

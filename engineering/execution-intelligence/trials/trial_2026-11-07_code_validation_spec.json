@@ -7,7 +7,7 @@
       "id": "compile",
       "action": "run_command",
       "params": {
-        "command": "python -m py_compile __ROOT__/skills/_tools/execution_intelligence.py __ROOT__/skills/_tools/dag_scheduler.py __ROOT__/skills/_tools/memory_tx.py __ROOT__/skills/_tools/context_budget.py __ROOT__/skills/_tools/guardian_precheck.py __ROOT__/skills/_tools/model_router.py"
+        "command": "python -m py_compile ph_eqgze0d31gqk/skills/_tools/execution_intelligence.py ph_eqgze0d31gqk/skills/_tools/dag_scheduler.py ph_eqgze0d31gqk/skills/_tools/memory_tx.py ph_eqgze0d31gqk/skills/_tools/context_budget.py ph_eqgze0d31gqk/skills/_tools/guardian_precheck.py ph_eqgze0d31gqk/skills/_tools/model_router.py"
       },
       "guard": "true",
       "idempotent": true,
@@ -17,7 +17,7 @@
       "id": "test",
       "action": "run_command",
       "params": {
-        "command": "python __ROOT__/skills/_tools/execution_intelligence.py selftest"
+        "command": "python ph_eqgze0d31gqk/skills/_tools/execution_intelligence.py selftest"
       },
       "guard": "compile.exit_code == 0",
       "depends_on": ["compile"],

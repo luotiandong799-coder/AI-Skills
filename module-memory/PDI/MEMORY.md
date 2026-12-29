@@ -1,6 +1,6 @@
 # 模块记忆｜PDI 预测｜预测预警
 
-> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\PDI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`ph_6sd0fagn2lkv\ph_079bmsatte6o\module-memory\PDI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `meta/pdi-forecasting`
 > 收录范围：只存 **PDI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`

@@ -10,5 +10,5 @@
 
 - 判重（五重：标题/定位/refs/module-memory/co-learn）锁三真空：VI 候选 E-value 已在 TI(r786A)/VI 落地作废，AIC/BIC/赤池/Hedges/标准化均数差/似然比检验全库 0 专节→定 AIC/BIC；RI FMEA/FMECA/HFACS/瑞士奶酪/premortem/CIT/GSN/后见之明全落地→SRK/GEMS(KB/SB/RB 错层、slip/lapse 分类)真空；MI 系列位置/首因/加工水平仅 mention、遗忘曲线/Ebbinghaus/Tulving/元记忆/语义记忆/部分线索全落地→定系列位置效应。四态全「增＝加厚现有」0 新建；豆包自留地(wb-execute-discipline/wb-context-compressor) WB 0 落地。
 - 分工提示：AIC/BIC vs §r899A V&V（绝对问题）/§r891A 贝叶斯因子（支持H0）/§r884A 嵌套CV（选择偏差）分工——本条只答「候选里选哪个」；SRK/GEMS vs §r763C HRO（事前姿态）/§r1324B 自利偏差（归因扭曲）/§r888B STPA（交互危害）/§r795E AcciMap（六层因果）分工——本条只管个体认知层级与差错类型错配；系列位置 vs §r1222C 扩散激活/§r1275C 编码特异性/§r1244C 语义饱和分工——本条专管序列位置与双存储分离。豆包沉淀相关经验按此路由避免重复。
-- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`；本批 VI/RI/MI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9 OK），豆包对应经验也按此路由写入所属模块文件（两方同守）。C 盘 junction 无实体新增。
+- 13 模块记忆体系已生效：经验按模块分存 `ph_am9ouuakswy7\ph_gs69hnnkrre6\module-memory\`，总入口 `00_总索引.md`；本批 VI/RI/MI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9 OK），豆包对应经验也按此路由写入所属模块文件（两方同守）。C 盘 junction 无实体新增。
 - 下批建议：SI/AI/PDI（避开本批 VI/RI/MI；KI 论文域排除），须实拉 ≥2 一手 + 五重判重。

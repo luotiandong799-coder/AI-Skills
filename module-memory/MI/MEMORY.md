@@ -1,6 +1,6 @@
 # 模块记忆｜MI 记忆｜长期记忆治理
 
-> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\MI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`ph_6mj3sbutff2x\ph_qbb6r7jno9qo\module-memory\MI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `meta/knowledge-governance`
 > - `meta/mi-memory`
 > - `meta/personal-ai-os`
@@ -12,7 +12,7 @@
 - ｜2026-12-12｜meta/mi-memory（r1275C）｜Tulving&Thomson1973（Psych Review 80(5):352-373 doi:10.1037/h0020071）ground-COLD 弱线索编码后，同弱线索比学习时不存在的强联想 hot 回忆更好，尽管自由联想 hot 更常引出 cold；可回忆词也再认失败——线索效力=与编码进痕迹信息重叠量，非语义强度；agent 检索优先复用写入时上下文/键｜证据 episteme-self 中文逐字+恩特学术 PsychoPy 范式；全文 references/r1275C
 - ｜2026-12-12｜meta/mi-memory（r1275C）｜编码特异性≠LoP(Craik&Lockhart1972 问痕迹编多深)／≠工作记忆多成分/情境口诀；它问「同一已写痕迹换线索为何接通/不通」，拆「词在语义系统任何强联想都该钓上来」自动通道；先分「没存」（存储失败）与「存了取不出」（线索失配，舌尖/线索依赖遗忘属后者）｜同上 episteme 逐字 + 科普中国存取代
 - ｜2026-12-12｜meta/mi-memory（r1275C）｜线索负载×任务难度调停：国家学术搜索四实验，低负载(1:1)有明显环境线索效应、负载(1:2/1:3)越大趋于无；控难度后两负载都有效应⇒难度首要因素；线索与目标性质须匹配（颜色→形状有力、颜色→位置无效、字体朝向→位置有力）；与 r893C 冯雷斯托夫（独特性关系属性）、r1248C TNT 分工｜证据 napstic 学位论文四实验全文
-- ｜2026-11-08｜本体系｜用户级 MEMORY.md 为纯指针索引；模块经验存本目录（实体 __ROOT__\__DATA__\module-memory，C 盘同名 junction）。新经验按所属技能写入对应模块文件，不再挤 MEMORY。
+- ｜2026-11-08｜本体系｜用户级 MEMORY.md 为纯指针索引；模块经验存本目录（实体 ph_6mj3sbutff2x\ph_qbb6r7jno9qo\module-memory，C 盘同名 junction）。新经验按所属技能写入对应模块文件，不再挤 MEMORY。
 - ｜2026-10-02｜应用运行规则（跨任务）｜① 不自动开关（2026-09-26 强制）：打开后保持运行，禁自动关/反复开关（含微信、网易云），开关只按用户明确指令；② 浏览器打开默认 Edge（`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`）；③ 凡我打开的浏览器/应用/窗口/文件，任务结束绝不主动关闭，除非用户明说关。
 - ｜背景｜用户与环境｜用户供应链本科（西安欧亚）；不装全局技能；Agent 名称 yt；真实 AI 应用仅 WorkBuddy+豆包；学习轮不碰已删 4 类（重构/拆单/多媒体取证/扩展构建）；全局自定义指令无写入存储（勿改 leveldb）；workspace 级 AGENTS.md 不自动继承全局，发现无 AGENTS.md 就补 workspace 级；技能入库偏好：拒「太专业/过小众」，以实用常用能落地为准；「不要多模型随机换用」已撤回，rules/03 子任务级路由恢复生效。
 - ｜2026-11-08｜meta/personal-ai-os｜记忆写入端不预筛、容量治理放检索侧：memory stream 是时间驱动 append-only，写入时判「重不重要」会丢掉事后才有价值的上下文且不可重算；但需连成本量级一起报（25 agents/2天/数千美元 token），不自动迁移轻量场景｜arXiv 2304.03442 abs 一手 + CSDN 深读 + 中科院讲义；落 meta/personal-ai-os/references/knowledge-base.md §r713A A-1

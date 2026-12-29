@@ -39,7 +39,7 @@ curl -sIL -A "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit
 1. 下载 mp4 **必须带 Referer**，否则 403：
    `curl -sL -A "<桌面端 UA>" -H "Referer: https://www.douyin.com/" "<播放地址>" -o "<D盘tmp>/v.mp4`
 2. 本机无 ffmpeg → 用隔离 venv 的 **PyAV**：
-   `"C:/Users/__USER__/.workbuddy/binaries/python/envs/default/Scripts/python.exe" -m pip install --quiet av pillow numpy`
+   `"C:/Users/ph_cl3txuai6d4u/.workbuddy/binaries/python/envs/default/Scripts/python.exe" -m pip install --quiet av pillow numpy`
 3. 抽帧策略（省 token 的关键，别逐帧全读）：
    - **秒级采样 + 帧差去重**：只有相邻帧差异超过阈值才留（滚动字幕/静态画面不会重复占位）
    - 每帧缩到约 360px 宽，拼 **N×M 联络表**（实测 36s / 1024×576 → 26 帧 → 5 张 2×3 足够覆盖）
@@ -47,7 +47,7 @@ curl -sIL -A "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit
 
 ## 四、读图、提取、归档
 - 直接读取联络表（多模态），提取：屏幕上的工具名 / 仓库名 / 安装命令 / 字幕原文 / 网址
-- 产物归档 `__ROOT__\yt\outputs\<日期>_<主题>\`；临时 mp4 / HTML / 解码脚本落 `__ROOT__\yt\tmp`，**用完即清，不落 C 盘**
+- 产物归档 `ph_o3vt7rapbk8y\yt\outputs\<日期>_<主题>\`；临时 mp4 / HTML / 解码脚本落 `ph_o3vt7rapbk8y\yt\tmp`，**用完即清，不落 C 盘**
 
 ## 反模式
 - 只拿到标题 + 评论区就下结论（弱证据 → 结论错，本技能的第 0 条硬规则就是为此）

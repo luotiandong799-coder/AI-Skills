@@ -14,7 +14,7 @@
 | r1277C | meta/pdi-forecasting | 1.56.0→1.57.0 | 分解从预处理变内部块(渐进分离趋势周期)；自相关R(τ)Top-k周期→Roll(V,τ)序列级连接(O(LlogL))非稀疏注意力；六基准38%提升五应用 |
 
 ## 模块记忆体系已生效（两方同守）
-经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9），C 盘仅 junction 镜像无实体新增，用户级 MEMORY.md 纯指针化未写。豆包侧对应经验也按此路由写入所属模块文件，勿写用户级 MEMORY.md。
+经验按模块分存 `ph_elzkepnet7lu\ph_zd1afvyd0c0r\module-memory\<模块码>\MEMORY.md`，总入口 `00_总索引.md`。本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9），C 盘仅 junction 镜像无实体新增，用户级 MEMORY.md 纯指针化未写。豆包侧对应经验也按此路由写入所属模块文件，勿写用户级 MEMORY.md。
 
 ## 来源（每轮 ≥4 独立域一手，2026-12-12 实拉）
 - A：tessl.io Decepticon HPP 技能页（parser precedence 表/payload/scenarios/mitigation 全文 WebFetch200）+ github.com/securitycipher/penetration-testing-roadmap `HTTP Parameter Pollution.md`（CWE-235 全文逐字）+ 精创网络两篇（权限绕过/解析策略）+ wafai.cn HTTP 参数污染防御实战。

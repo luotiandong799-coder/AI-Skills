@@ -14,5 +14,5 @@
 - 判重：上批 r1327 建议三候选（Decision Transformer / TimesNet / 提示注入向量）五重扫描确认已全部落地 → 作废；重新扫描锁真空 SI=文件上传 CWE-434、AI=MADDPG、PDI=TCN，三技能正文 0 专节、refs 0 对应文件、模块记忆 0 专条。四态全「增＝加厚现有」0 新建；豆包自留地 WB 0 落地。
 - 行数治理：三 SKILL 接近 500 行上限，desc 用「细节在 refs」无损压缩腾位（SI 1008 / AI 997 / PDI 1020 ≤1024），PDI 把 r1325C Crossformer 4 条正文下沉其 refs（零丢失）后加 r1351C 专节，终态 SI 493 / AI 492 / PDI 498 行。
 - 实拉每轮 ≥4 独立域一手：A=MITRE CWE 官方+OWASP WSTG+阳明交大+Secra+Safeguard+VulDB ｜ B=arXiv 原论文+NeurIPS proceedings+腾讯云+玄策官方+Walking Labs+FACMAC ｜ C=Bai 等 arXiv:1803.01271(ICML2018)+官方代码+权威解读。均 2026-12-15 逐字。
-- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`；豆包对应经验也按此路由写入所属模块文件（两方同守）。
+- 13 模块记忆体系已生效：经验按模块分存 `ph_1o14ul72j7xt\ph_az5fvenm4igt\module-memory\`，总入口 `00_总索引.md`；豆包对应经验也按此路由写入所属模块文件（两方同守）。
 - 下批建议：交替应取 VI/RI/MI（避开本批 SI/AI/PDI；KI 论文域排除）。候选真空须实拉 ≥2 一手+判重后再定，勿直接复用本批结论。

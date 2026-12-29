@@ -1,13 +1,13 @@
 # 原有 Skills 盘点与重复分析报告
 
-盘点时间：2026-11-07 · 唯一真身：`__ROOT__\skills` · 证据：`deliverables/skills-inventory-snapshot.txt`
+盘点时间：2026-11-07 · 唯一真身：`ph_hqd44elbxxmg\skills` · 证据：`deliverables/skills-inventory-snapshot.txt`
 
 ## 一、盘点范围与口径
 
 | 项 | 结论 |
 |---|---|
-| 唯一真身 | `__ROOT__\skills`（rules/06 规定，禁止第二个 clone/工作副本） |
-| Junction | `C:\Users\__USER__\.workbuddy\skills` 指向 `__ROOT__\skills`，**同一批技能，不重复计数** |
+| 唯一真身 | `ph_hqd44elbxxmg\skills`（rules/06 规定，禁止第二个 clone/工作副本） |
+| Junction | `C:\Users\ph_uxdzf8d78dne\.workbuddy\skills` 指向 `ph_hqd44elbxxmg\skills`，**同一批技能，不重复计数** |
 | 计数口径 | 以含 `SKILL.md` 的目录计为 1 个技能 |
 | 原有技能 | **60 个** |
 | 本次新建 | 1 个（`writing/supply-chain-thesis-master`） |

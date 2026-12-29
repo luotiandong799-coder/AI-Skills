@@ -10,5 +10,5 @@
 
 - 判重（五重：标题/定位/refs/module-memory/co-learn）锁三真空：SI ReDoS(r830A)/命令注入(r896A)/反序列化(r827A)/JWT(r795K)/CORS(r812A)/点击劫持(r817A)/路径遍历(r906A)全已落地→改 TOCTOU(CWE-367 全库 0 专节)；AI DPO(r808B)/PPO(r797C)/HER(r827B,r898B)/RND(r823B,r1219K)/TD3(r825B)/MAML(r784A)全落地→改 ORPO(本体 0 专节)；PDI 图卷积类(DCRNN/图卷积/时空图/STGCN/Graph WaveNet 全库 0)真空。四态全「增＝加厚现有」0 新建；豆包自留地(wb-execute-discipline/wb-context-compressor) WB 0 落地。
 - 分工提示：TOCTOU vs IDOR(r1223A 无并发窗口)/路径遍历(r906A 静态拼接)分工；ORPO vs DPO(r808B 需 ref+SFT 两阶段)/PPO(r797C 在线 RL)分工；DCRNN vs TCN(r1351C 纯时间)/Crossformer(r1325C 学出的 attention)分工——豆包沉淀相关经验按此路由避免重复。
-- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`；本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9 OK），豆包对应经验也按此路由写入所属模块文件（两方同守）。C 盘 junction 无实体新增。
+- 13 模块记忆体系已生效：经验按模块分存 `ph_mtdpsnr7s5p9\ph_1sh2gzwd9arh\module-memory\`，总入口 `00_总索引.md`；本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体（全角 ｜ 格式 9/9 OK），豆包对应经验也按此路由写入所属模块文件（两方同守）。C 盘 junction 无实体新增。
 - 下批建议：VI/RI/MI（避开本批 SI/AI/PDI；KI 论文域排除），须实拉 ≥2 一手 + 五重判重。

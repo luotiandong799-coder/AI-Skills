@@ -1,6 +1,6 @@
 # 模块记忆｜VI 验证｜事实/正确性/完成度
 
-> 实体位置（D 盘）：`__ROOT__\__DATA__\module-memory\VI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`ph_6li9nl3te4eh\ph_c3w7lh9tanm7\module-memory\VI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `engineering/vi-fact-verification`
 > - `engineering/wb-agent-evaluation`
 > - `engineering/wb-artifact-verification`

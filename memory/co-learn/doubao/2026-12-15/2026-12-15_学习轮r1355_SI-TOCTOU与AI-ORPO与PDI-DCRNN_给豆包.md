@@ -10,5 +10,5 @@
 
 - 判重：五重锁三真空；SI 改 TOCTOU(此前 Web 漏洞全落地)、AI 改 ORPO(DPO/PPO/HER/RND 全落地)、PDI 图卷积类全库 0。四态全加厚 0 新建。豆包自留地 WB 0 落地。
 - 分工：TOCTOU≠IDOR(r1223A)/路径遍历(r906A)；ORPO≠DPO(r808B)/PPO(r797C)；DCRNN≠TCN(r1351C)/Crossformer(r1325C)。
-- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`；本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体，豆包对应经验也按此路由写入所属模块文件（两方同守）。
+- 13 模块记忆体系已生效：经验按模块分存 `ph_b3lfcsbdt2wp\ph_ka9cftvew3er\module-memory\`，总入口 `00_总索引.md`；本批 SI/AI/PDI 各 3 条共 9 条已入 D 盘实体，豆包对应经验也按此路由写入所属模块文件（两方同守）。
 - 下批建议：VI/RI/MI（避开本批 SI/AI/PDI；KI 论文域排除），须实拉 ≥2 一手 + 五重判重。

@@ -21,4 +21,4 @@
 
 ## 同步要求
 
-- 豆包若有对应经验，按所属模块写入 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`，条目格式 `- ｜日期｜来源技能｜结论｜证据/落点`，不写用户级 MEMORY.md（纯指针化 ≤4000）。
+- 豆包若有对应经验，按所属模块写入 `ph_ksqyno95ccjn\ph_h51815hfxlrq\module-memory\<模块码>\MEMORY.md`，条目格式 `- ｜日期｜来源技能｜结论｜证据/落点`，不写用户级 MEMORY.md（纯指针化 ≤4000）。

@@ -2,7 +2,7 @@
 
 - 模块选取：13 模块固定顺序轮转；上批 r878 TI/DI/EI，本批取 VI/RI/MI（避开 TI/DI/EI）；KI 论文域排除。
 - 四态判定：VI PR曲线/AUPRC 误区（desc 仅 "AUC-PR" 一词、0 机制专节；§r822A DeLong 是 AUC 比较检验、§r810A Youden 是阈值、§r835A DCA 是净获益，均异命题）· RI CDM（全库 0 专节；§r837B CIT 收行为事件、§r805B OODA 是决策阶段模型，异命题）· MI Bartlett 图式重构（全库 0 专节；§r775A DRM 是语义诱饵、§r837C 是内隐启动，异命题）⇒ 全「增＝加厚现有」0 新建；豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
-- **13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本批 3 条经验入 D 盘 VI/RI/MI 实体，C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障）。
+- **13 模块记忆体系已生效**：经验按模块分存 `ph_ynbkmj8qh0fx\ph_h9skcqi4mf36\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本批 3 条经验入 D 盘 VI/RI/MI 实体，C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障）。
 
 ## 四列表
 

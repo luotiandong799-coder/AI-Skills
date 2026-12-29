@@ -17,7 +17,7 @@ modules: OI,RI
 ---
 
 # Agent Guild（多 AI 共享总线运行技能）
-通过纯本地 `~/.agent-guild/`（真身 `__ROOT__\__DATA__\agent-guild`）统一本机多 AI 的身份、规则、项目台账、经验与交接。
+通过纯本地 `~/.agent-guild/`（真身 `ph_q0fasqjnhamv\ph_r0xw3nledpei\agent-guild`）统一本机多 AI 的身份、规则、项目台账、经验与交接。
 # Agent Guild — Runtime Skill
 
 > Local-first cross-agent shared memory. Join once, share identity/rules/focus
@@ -102,7 +102,7 @@ the CLI only adds atomicity and an audit trail.
 
 用户要求「Skill Evaluation 的 skill 学习必须做」。本学习技能除从外部信源学习外，也承担**内部技能库的健康审计**：
 
-- **审计脚本**：`__ROOT__\yt\scripts\skill_eval.py`（托管 python 运行），扫描 `__ROOT__\skills` 全部 SKILL.md，产出 `__ROOT__\yt\outputs\skill-eval\<日期>_eval.md`（技能总数、机检异常、重叠候选 Jaccard≥0.3）。
+- **审计脚本**：`ph_q0fasqjnhamv\yt\scripts\skill_eval.py`（托管 python 运行），扫描 `ph_q0fasqjnhamv\skills` 全部 SKILL.md，产出 `ph_q0fasqjnhamv\yt\outputs\skill-eval\<日期>_eval.md`（技能总数、机检异常、重叠候选 Jaccard≥0.3）。
 - **机检**：CRLF / STRAY_CR / FFFD / description≤1024，异常即 LF 化修复（repo 与 live 同步），修后重跑 sha256。
 - **重叠处置**：运行时治理 vs 编写期 ≠ 重复保留；同功能层 Jaccard>0.6 才列合并/淘汰候选。**淘汰/合并属 L2，须用户确认才执行，不擅自强删。**
 - **调度**：不另建自动化；作为本学习技能的职责，随现有学习循环（agent-guild 上下文）每次运行附带或周期性触发。

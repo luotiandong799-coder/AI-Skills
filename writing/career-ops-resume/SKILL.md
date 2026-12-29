@@ -14,7 +14,7 @@ modules: KI,DI,TI
 # Career-Ops 简历评估（本地零安装入口）
 
 框架来源：GitHub `career-ops-hq/career-ops`（2026-12-28 实查 **87,784 star / 15,998 fork / MIT**）及其中国改版 `shuheng-mo/career-ops-china`。
-本地仓库全文：`__ROOT__\简历skill\repos\`（专区说明见 `__ROOT__\简历skill\README.md`）。
+本地仓库全文：`ph_voht8l9yxt4d\简历skill\repos\`（专区说明见 `ph_voht8l9yxt4d\简历skill\README.md`）。
 本技能 = 零安装路径：不需要 Node.js/CLI，直接把评估框架跑在对话里。需要 bookmarklet 取数、飞书跟进、PDF 流水线时才去用 repos 里的完整版。
 
 ## 触发路由
@@ -96,10 +96,10 @@ JD 如下：<粘贴 JD 全文>
 
 ### 路线 B · 完整版（国内改版 career-ops-china，本机已下载）
 
-仓库：`__ROOT__\简历skill\repos\career-ops-china`（国内主力，50+ 公司预置、bookmarklet 取 JD、飞书 tracker）。
+仓库：`ph_voht8l9yxt4d\简历skill\repos\career-ops-china`（国内主力，50+ 公司预置、bookmarklet 取 JD、飞书 tracker）。
 前置：**Node.js 18+、Claude Code**（其 `docs/SETUP.zh.md` 写明）。
 
-1. 进目录：`cd __ROOT__\简历skill\repos\career-ops-china` → `npm install` → `npx playwright install chromium`（只为生成 PDF）
+1. 进目录：`cd ph_voht8l9yxt4d\简历skill\repos\career-ops-china` → `npm install` → `npx playwright install chromium`（只为生成 PDF）
 2. 复制配置：`copy config\profile.example.yml config\profile.yml`；`copy templates\portals-china.example.yml portals.yml`
 3. 在同一目录开 `claude` → 说 **「帮我配置 career-ops-china」** → 按 CLAUDE.md 引导：贴简历（整理成 `cv.md`）→ base 城市/能否搬迁/目标岗位/期望薪资 → 增删目标公司 → 了解你（优势/deal-breaker/最自豪项目，给得越多过滤越准）
 4. 日常：**直接贴 JD 文本/截图/URL** → 自动全流程（A–F + report + 定制简历 PDF + tracker）；或 `/career-ops inbox` 批量评估 bookmarklet 抓来的 JD（`npm run inbox-server` → `npm run build-bookmarklets` → 把按钮拖到书签栏 → 打开 JD 页点按钮）；`/career-ops offer` 只评估不出 PDF；`/career-ops tracker` 看投递状态；`/career-ops deep` 公司调研；`/career-ops apply` 填表助手（**不提交**）
@@ -131,7 +131,7 @@ JD 如下：<粘贴 JD 全文>
 
 ## 交叉引用
 
-- `__ROOT__\简历skill\README.md` — 专区与四仓库定位
-- `__ROOT__\简历skill\repos\career-ops\.agents\skills\career-ops\SKILL.md` — 原版 40+ mode 路由（scan/tracker/interview-prep/upskill…）
-- `__ROOT__\简历skill\repos\career-ops-china\docs\EVALUATION.md` — 本框架细则原文
+- `ph_voht8l9yxt4d\简历skill\README.md` — 专区与四仓库定位
+- `ph_voht8l9yxt4d\简历skill\repos\career-ops\.agents\skills\career-ops\SKILL.md` — 原版 40+ mode 路由（scan/tracker/interview-prep/upskill…）
+- `ph_voht8l9yxt4d\简历skill\repos\career-ops-china\docs\EVALUATION.md` — 本框架细则原文
 - `writing/resume-ai-help` — 内容改写下游（互指）

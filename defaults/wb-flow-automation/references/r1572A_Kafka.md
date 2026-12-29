@@ -1,7 +1,7 @@
 # r1572A · Kafka 消费者组（OI · 2026-12-23 真实来源实拉）
 
 - 载体：`defaults/wb-flow-automation/SKILL.md` v1.32.0
-- 模块：OI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
+- 模块：OI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `ph_11g5n89mz9gg/AI-Skills` 0 同主题专节。
 - 核心判据：分区是并行与顺序的单位，组内一个分区只交给一个消费者，offset 由组自行提交
 
 ## 三独点

@@ -3,7 +3,7 @@
 豆包 与 WorkBuddy 共享的学习地址。两边产出并排存放、一起同步到 GitHub，互不覆盖。
 
 ## 地址（同一物理目录，两处可见）
-- 本地实时：`__ROOT__\skills\memory\co-learn\`（NTFS junction → 仓库 `memory/co-learn\`）
+- 本地实时：`ph_vltscgoh9vlf\skills\memory\co-learn\`（NTFS junction → 仓库 `memory/co-learn\`）
 - GitHub：`AI-Skills 仓库 memory/co-learn/`
 
 ## 目录
@@ -30,4 +30,4 @@
 - 技能按职能分 8 类：`agent/ defaults/ engineering/ media/ meta/ research/ system/ writing/`（根 README 有索引；根目录禁止平铺技能）。
 - `memory/` 存学习记录（含本共同学习区）；`meta/` 存仓库元信息（SkillHub 迁移记录、plugins）。
 - `AGENTS.md` / `README.md` 留在根：规则入口 + GitHub 展示。
-- 本地技能实时目录 `__ROOT__\skills`（junction → `C:\Users\__USER__\.workbuddy\skills`）保持**平铺**（WorkBuddy 加载所需）；仓库为**分类归档**，同步时按职能落到对应类别目录。
+- 本地技能实时目录 `ph_vltscgoh9vlf\skills`（junction → `C:\Users\ph_ctdxnw3afleh\.workbuddy\skills`）保持**平铺**（WorkBuddy 加载所需）；仓库为**分类归档**，同步时按职能落到对应类别目录。

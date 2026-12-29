@@ -8,7 +8,7 @@ modules: PI
 
 # PI · 环境感知与多模态（Perception Intelligence）
 
-> 本技能是 13 模块中 **PI（感知智能）** 的载体。完整经验日志在 D 盘：`__ROOT__\__DATA__\module-memory\PI\MEMORY.md`。关联子技能：`engineering/multimodal-intelligence`、`media/image-processor`、`media/pi-audio`、`media/rg-ffmpeg-tools`、`media/wb-visual-gen`、`system/computer-use-windows`、`system/win-native-app-automation`、`system/windows-automation`。
+> 本技能是 13 模块中 **PI（感知智能）** 的载体。完整经验日志在 D 盘：`ph_mfk9uqgrp72c\ph_ab0nqzcsns0g\module-memory\PI\MEMORY.md`。关联子技能：`engineering/multimodal-intelligence`、`media/image-processor`、`media/pi-audio`、`media/rg-ffmpeg-tools`、`media/wb-visual-gen`、`system/computer-use-windows`、`system/win-native-app-automation`、`system/windows-automation`。
 
 ## 一、真实环境优先（本模块最硬的一条）
 
@@ -47,7 +47,7 @@ modules: PI
 - theaicompendium.com/8-audio/speaker-diarization.html（JER / Jaccard 交叉）
 - theneuralbase.com（no_speech_prob / 0.65 / 50+ / configurable）
 - pixldata / aicassindra / gitcode / transcribeall（交叉验证）
-- 本会话实测：沙箱桌面虚拟化（2026-11-08 __NAME__交付事故复盘）
+- 本会话实测：沙箱桌面虚拟化（2026-11-08 ph_u8wy3pca0xr3交付事故复盘）
 
 ## r945A · 感知管线五条：先描述后路由 · 预算三件套与首个附件 · 合规即原样 · MIME 强弱证据序 · 自述与机读分栏（来源：OpenClaw 官方《Media understanding》`docs.openclaw.ai/nodes/media-understanding.md` 30,941 B / `96ddae49c9a2` +《Image and media support》`docs.openclaw.ai/nodes/images.md` 8,735 B / `eb0bfa21be3b`，2026-11-18 实拉）
 

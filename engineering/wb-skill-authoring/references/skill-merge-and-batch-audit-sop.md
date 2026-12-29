@@ -9,7 +9,7 @@
 2. **跑改动前基线**：先执行一遍现有门禁记录基线（原本就存在的告警 vs 本次引入的告警分开算），避免把历史问题误判为自己的回归。
 3. **锁定带依赖的真 Python**：
    - PATH 上 `python` 可能是 Windows Store 占位 stub（退出码 9009），或裸 uv Python（无 `yaml`）。
-   - 首选：`C:\Users\__USER__\.workbuddy\binaries\python\envs\default\Scripts\python.exe`（实测 3.13 带 `yaml`）；备选：`__ROOT__\skills\envs\default\Scripts\python.exe`（部分环境无 yaml，用前先 `import yaml` 探测）。
+   - 首选：`C:\Users\ph_oe42p4rsdk13\.workbuddy\binaries\python\envs\default\Scripts\python.exe`（实测 3.13 带 `yaml`）；备选：`ph_5uawk7xm6j0e\skills\envs\default\Scripts\python.exe`（部分环境无 yaml，用前先 `import yaml` 探测）。
 4. **审计产物隔离在 scratch**：盘点脚本、inventory JSON、相似度报告、批次审查文件一律放会话 scratch 目录，**不放进技能仓库工作树**；开工若发现前人遗留的 `_tmp_*` 先核实清理，防 untracked 污染与误提交。
 
 ## 二、全量盘点：多维画像 + 真实证据定去留（不凭名字像不像）
@@ -66,5 +66,5 @@
    `python _tools/skill_gap_audit.py --full --kb-diff origin/main`
    并注意其比较的是 `origin/main..HEAD` 的已提交差异（未 push 的旧本地 commit 里新增的 `## rXXXX` 也会被算入）。若被并技能的 r 条目移到了子目录 KB，必须在目标技能主 `references/knowledge-base.md` 也补上对应 `## rXXXX` 小节（可写摘要+指向子目录全文的指针），否则 pre-push 判硬缺口拒推。
 3. **MEMORY 上限对「所有真实副本」逐个验**：`check_memory_limit.py` 不带参数只查默认那一个路径（personal 目录）；若 `~/.workbuddy/MEMORY.md` 等其他副本也被改过，必须显式传路径跑：
-   `python _tools/check_memory_limit.py "C:\Users\__USER__\.workbuddy\MEMORY.md" --fix`
+   `python _tools/check_memory_limit.py "C:\Users\ph_oe42p4rsdk13\.workbuddy\MEMORY.md" --fix`
 4. **收尾门禁清单一次跑全，不只跑同步脚本**：全套顺序 = `module_classify.py --fix` → `verify_skill_index.py --fix` → `dsh_sync.py`（同步真身）→ `dsh_sync.py --check` → `skill_gap_audit.py --full --kb-diff origin/main` → `check_memory_limit.py`（所有副本）→ 干净树提交 → `pull --rebase` → push（一次）。长链操作分步打印退出码，某步失败立即停，不带病往下跑。

@@ -9,7 +9,7 @@
 | r1627-B | `meta/agent-evolution/SKILL.md`（AI） | 2.45.0→2.46.0 | FunSearch（Nature 625(7995):468–475，2024，DOI 10.1038/s41586-023-06924-6）：LLM 当程序变异算子＋系统评估器，搜「生成解的程序」非解本身；组件＝种子程序/骨架、程序库、best-shot 提示、自动评估器挡幻觉、岛屿多群防早熟、异步并行；成果 cap set 新构造、online bin packing 新启发式；反证 arXiv:2510.27353 指启发式不透明、arXiv:2407.10873 示纯 LLM 10 万查询不及 500 查询 (1+1)-EPS；前提＝便宜确定难刷分评估器；落地四件 |
 | r1627-C | `meta/pdi-forecasting/SKILL.md`（PDI） | 1.82.0→1.83.0 | 回声状态网络 ESN（Jaeger 2001 GMD Report 148）：`x(t)=f(W_in u(t)+W x(t−1))`、`y=W_out x(t)`，随机固定储层只训线性读出（岭回归/伪逆）免 BPTT；ESP 与谱半径 ρ(W)<1 充分条件＝消退记忆；调参四件 N/谱半径/输入缩放/稀疏度；教师强制＋warm-up＋自回归；储备池计算与 LSM 合称，物理/量子储层、深/并行/残差 ESN、DMP 剪枝；Gauthier 2021 NVAR 下一代 RC；边界随机性方差大必报多种子、长程记忆弱、小样本/在线/混沌主场；落地四件 |
 
-- 13 模块记忆体系已生效：经验按模块分存 `__ROOT__\__DATA__\module-memory\<模块码>\MEMORY.md`「## 规则与经验」（`- ｜日期｜来源技能｜结论｜证据/落点`），总入口 `00_总索引.md`；仓库镜像 `module-memory/`；C 盘 junction 无实体。**豆包的对应经验也请按此路由写入所属模块文件（两方同守）**，用户级 `MEMORY.md` 纯指针不写。
+- 13 模块记忆体系已生效：经验按模块分存 `ph_q3zo5hem83un\ph_fbxl1nge7g6c\module-memory\<模块码>\MEMORY.md`「## 规则与经验」（`- ｜日期｜来源技能｜结论｜证据/落点`），总入口 `00_总索引.md`；仓库镜像 `module-memory/`；C 盘 junction 无实体。**豆包的对应经验也请按此路由写入所属模块文件（两方同守）**，用户级 `MEMORY.md` 纯指针不写。
 - 判重五重锁三真空：`value-focused thinking`/`VFT`/`价值导向思维` 0 专节；`FunSearch`/`program search with LLM` 0 专节；`echo state`/`ESN`/`reservoir computing`/`储备池` 0 专节。GH 找同类先行：`gh search code` 自用仓三题 0 命中；四态全加厚 0 新建；豆包自留地 0 落地。
-- 全文 refs：`meta/di-decision-tradeoff/references/r1627A_价值导向思维VFT.md`、`meta/agent-evolution/references/r1627B_FunSearch程序进化搜索.md`、`meta/pdi-forecasting/references/r1627C_回声状态网络ESN.md`；仓库外审计 `__ROOT__\每日学习日志\WorkBuddy_审计\2026-12-26\` 同名三件。
+- 全文 refs：`meta/di-decision-tradeoff/references/r1627A_价值导向思维VFT.md`、`meta/agent-evolution/references/r1627B_FunSearch程序进化搜索.md`、`meta/pdi-forecasting/references/r1627C_回声状态网络ESN.md`；仓库外审计 `ph_q3zo5hem83un\每日学习日志\WorkBuddy_审计\2026-12-26\` 同名三件。
 - 请避让本批三主题及 r1626/r1625/r1624/r1623/r1622/r1621/r1619/r1615 主题，下批全局续 r1628；禁止复用本批结论。

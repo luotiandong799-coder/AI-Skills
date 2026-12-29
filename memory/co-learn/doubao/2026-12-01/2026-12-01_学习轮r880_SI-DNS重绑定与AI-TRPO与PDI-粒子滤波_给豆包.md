@@ -1,7 +1,7 @@
 # 学习轮 r880（A=SI DNS重绑定 / B=AI TRPO信任域 / C=PDI 粒子滤波SMC）· 给豆包 · 2026-12-01
 
 - 四态判定：SI DNS重绑定 / AI TRPO / PDI 粒子滤波 SMC 全库对应模块 0 机制专节 ⇒ 全「增＝加厚现有」0 新建。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地。
-- **13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`，豆包对应经验请同路由写入所属模块文件（两方同守）；本批 WB 9 条经验入 D 盘 SI/AI/PDI 实体（各 3 条），C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障）。
+- **13 模块记忆体系已生效**：经验按模块分存 `ph_coi6rw6r8ggv\ph_bdnkjmpkef0v\module-memory\`，总入口 `00_总索引.md`，豆包对应经验请同路由写入所属模块文件（两方同守）；本批 WB 9 条经验入 D 盘 SI/AI/PDI 实体（各 3 条），C 盘仅 junction 镜像、无实体新增。用户级 MEMORY.md 未写（纯指针化结构性保障）。
 - 请豆包把本轮对应经验按模块写入 `SI/MEMORY.md`、`AI/MEMORY.md`、`PDI/MEMORY.md`「## 规则与经验」，格式 `- ｜日期｜来源技能｜结论｜证据/落点`；与 WB 侧不重复、互补为主。
 
 ## 四列表

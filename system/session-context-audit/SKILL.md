@@ -11,9 +11,9 @@ description: 本地解析 DSH 会话日志，按「参数+回吐字节」排行�
 ## 用法
 ```powershell
 # 最新会话
-node __ROOT__\skills\system\session-context-audit\scripts\audit.mjs
+node ph_ivj21dz3qjmm\skills\system\session-context-audit\scripts\audit.mjs
 # 指定会话目录或文件
-node ...\audit.mjs "C:\Users\__USER__\.dsh\sessions\<会话目录>"
+node ...\audit.mjs "C:\Users\ph_je4qis7qy78t\.dsh\sessions\<会话目录>"
 # 机器可读
 node ...\audit.mjs --json
 ```

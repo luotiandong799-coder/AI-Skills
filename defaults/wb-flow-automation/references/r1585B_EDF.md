@@ -1,7 +1,7 @@
 # r1585B · EDF 最早截止期优先（OI · 2026-12-23 真实来源实拉）
 
 - 载体：`defaults/wb-flow-automation/SKILL.md` v1.32.0
-- 模块：OI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `__GH_USER__/AI-Skills` 0 同主题专节。
+- 模块：OI｜判重五重锁：SKILL.md / module-memory / KB / co-learn / 文件名 0 专节；四态=增（加厚现有，0 新建）；豆包自留地 0 落地；GH 自用仓 `ph_2rsp3bfxj5p1/AI-Skills` 0 同主题专节。
 - 核心判据：单处理器抢占式调度的最优准则：每刻运行绝对截止期最早的任务
 
 ## 三独点

@@ -25,11 +25,11 @@ modules: PI
 
 ## 调用方式
 
-工具绝对路径为 `__ROOT__\skills\media\rg-ffmpeg-tools\bin\`，例如：
+工具绝对路径为 `ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\`，例如：
 
 ```powershell
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\rg.exe' --version
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -version
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\rg.exe' --version
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -version
 ```
 
 ## 常用命令示例
@@ -38,35 +38,35 @@ modules: PI
 
 ```powershell
 # 在目录中搜索关键词（递归、带行号、彩色）
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\rg.exe' '关键词' 'D:\目标目录'
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\rg.exe' '关键词' 'D:\目标目录'
 
 # 只搜 .py / .md 文件
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\rg.exe' -g '*.py' 'def main' 'D:\目标目录'
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\rg.exe' -g '*.py' 'def main' 'D:\目标目录'
 
 # 统计匹配文件数
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\rg.exe' -l '关键词' 'D:\目标目录' | Measure-Object
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\rg.exe' -l '关键词' 'D:\目标目录' | Measure-Object
 ```
 
 **ffmpeg 音视频处理**：
 
 ```powershell
 # 格式转换（mp4 -> mp3 提取音频）
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -i '输入.mp4' -vn '输出.mp3'
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -i '输入.mp4' -vn '输出.mp3'
 
 # 视频抽帧（每秒 1 帧输出为图片）
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -i '输入.mp4' -vf "fps=1" '帧_%03d.jpg'
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -i '输入.mp4' -vf "fps=1" '帧_%03d.jpg'
 
 # 裁剪片段（从第 10 秒开始截 30 秒）
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -ss 10 -i '输入.mp4' -t 30 -c copy '输出.mp4'
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -ss 10 -i '输入.mp4' -t 30 -c copy '输出.mp4'
 
 # 压缩视频（H.264，CRF 23）
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -i '输入.mp4' -c:v libx264 -crf 23 '输出.mp4'
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\ffmpeg.exe' -i '输入.mp4' -c:v libx264 -crf 23 '输出.mp4'
 ```
 
 **ffprobe 元数据**：
 
 ```powershell
-& '__ROOT__\skills\media\rg-ffmpeg-tools\bin\ffprobe.exe' -v error -show_format -show_streams '输入.mp4'
+& 'ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\ffprobe.exe' -v error -show_format -show_streams '输入.mp4'
 ```
 
 ## 说明

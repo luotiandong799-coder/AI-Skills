@@ -2,7 +2,7 @@
 
 - 模块：SI 安全 / AI 自适应 / PDI 预测（按 13 模块固定顺序轮转，KI 论文域排除，避开 r829 VI/RI/MI）。
 - 六层判重：全库 SKILL.md + module-memory + co-learn + references 精确词边界扫描——`ReDoS`/`CWE-1333`/`正则拒绝服务`/`灾难性回溯`（SI）、`分布式RL`/`值分布`/`C51`/`QR-DQN`/`分位数回归`/`Wasserstein收缩`（AI）、`Holt-Winters`/`温特斯`/`三次指数平滑`（PDI）WB 侧均 0 机制专节。初选 SSRF（§十五已有）/GAE（§25 已有）判非弃用；AI 初拉 1710.10069 误命中群论论文如实登记弃用、改 1710.10044。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地 ⇒ 全「增＝加厚现有」0 新建。
-- **13 模块记忆体系已生效**：经验按模块分存 `__ROOT__\__DATA__\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本轮 SI/AI/PDI 各 3 条共 9 条入 D 盘实体（57089/51370/54790 B），C 盘仅 junction 镜像、无实体新增，md5 一致 3/3。用户级 MEMORY.md 未写（3709/4000，纯指针化结构性保障）。
+- **13 模块记忆体系已生效**：经验按模块分存 `ph_3gvswd8jhogf\ph_hgew19pbqgub\module-memory\`，总入口 `00_总索引.md`，豆包对应经验同路由写所属模块文件（两方同守）；本轮 SI/AI/PDI 各 3 条共 9 条入 D 盘实体（57089/51370/54790 B），C 盘仅 junction 镜像、无实体新增，md5 一致 3/3。用户级 MEMORY.md 未写（3709/4000，纯指针化结构性保障）。
 
 ## 三轮固定四列表
 

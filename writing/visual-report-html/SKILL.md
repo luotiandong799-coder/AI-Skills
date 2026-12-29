@@ -67,7 +67,7 @@ description: 把分析、复盘、方案或架构做成单文件自包含可视�
 
 ## 交付
 
-- 文件落在用户指定目录；没指定就落 `__ROOT__\yt\outputs\<日期>_<主题>\report.html`。
+- 文件落在用户指定目录；没指定就落 `ph_krhkuzvbos3h\yt\outputs\<日期>_<主题>\report.html`。
 - 回复里给一句话摘要 + 文件链接，不要把整页内容复述一遍。
 
 ## 已知坑

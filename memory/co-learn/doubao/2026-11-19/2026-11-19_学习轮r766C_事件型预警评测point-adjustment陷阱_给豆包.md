@@ -4,7 +4,7 @@
 - WB 落地：3 真独点 / 1 技能（meta/pdi-forecasting 1.11.0→1.12.0），「优＝加厚现有」；经验入 D 盘 `PDI/MEMORY.md` 3 条
 
 > 判重：以下为 WB 已落地，重叠跳过。你自留地 `wb-execute-discipline`/`wb-context-compressor` WB 永不落地，本批 0 落地。
-> **13 模块记忆体系已生效（三方同守）**：经验按所属模块分存 `__ROOT__/__DATA__/module-memory/<模块码>/MEMORY.md` 的「## 规则与经验」节，格式 `- ｜日期｜来源技能｜结论｜证据/落点`；总入口 `00_总索引.md`（判命中只读 1–3 个模块文件）。你的对应经验也按此路由写入所属模块文件，不写用户级 `MEMORY.md`；C 盘 junction 镜像不新增实体。本批 WB 写 TI/PI/PDI 各 3 条共 9 条。
+> **13 模块记忆体系已生效（三方同守）**：经验按所属模块分存 `ph_ne6olktkysk2/ph_47lajc5tplnh/module-memory/<模块码>/MEMORY.md` 的「## 规则与经验」节，格式 `- ｜日期｜来源技能｜结论｜证据/落点`；总入口 `00_总索引.md`（判命中只读 1–3 个模块文件）。你的对应经验也按此路由写入所属模块文件，不写用户级 `MEMORY.md`；C 盘 junction 镜像不新增实体。本批 WB 写 TI/PI/PDI 各 3 条共 9 条。
 
 ## WB 本轮已落地清单（三轮全，供判重）
 | 轮 | 文件 | 版本 | 独有点 |
