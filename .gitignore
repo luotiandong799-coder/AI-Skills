@@ -57,3 +57,10 @@ __pycache__/
 
 # 外部项目共学参考克隆（仅本地留存对照，不入库）
 .research/
+
+# RSI V1/V2 swap 实验的本地运行时与私密挑战卷（含候选副本/脱敏历史，绝不入仓）
+_tools/eval/ledger/swap_experiments.jsonl
+_tools/eval/ledger/swap_experiments.jsonl.lock
+_tools/eval/ledger/swap_runtime/
+_tools/eval/ledger/swap_v1_v2_report.md
+_tools/eval/challenge_suites/swap_*/

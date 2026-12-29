@@ -1,0 +1,26 @@
+{
+  "schema": "wb.rsi.protected_tasks.v1",
+  "tasks": [
+    {
+      "skill": "wb-artifact-verification",
+      "skill_dir": "engineering/wb-artifact-verification",
+      "skill_sha256": "235067ca123f6293e21af66cc56fb3dc6ded234c68b78a07552d1d8798424db1",
+      "suite": "_tools/eval/suites/wb-artifact-verification",
+      "tree_sha256": "fc202432ee08b2acab1f96034e08220f149a760c4c914220fa769c452e864118"
+    },
+    {
+      "skill": "wb-execute-discipline",
+      "skill_dir": "engineering/wb-execute-discipline",
+      "skill_sha256": "f1de8391ab545e614399ec87327597c9e46ee9f0d42a33b57e4e4d790a055e55",
+      "suite": "_tools/eval/suites/wb-execute-discipline",
+      "tree_sha256": "8becba965193d102a5900db852427ac77073d41eaf12459589deb08a22742e47"
+    },
+    {
+      "skill": "wb-skill-authoring",
+      "skill_dir": "engineering/wb-skill-authoring",
+      "skill_sha256": "e0e82b383b8504e533aa0f2485e1fecf811aa00a29b73868cdfbb6ec97a884d8",
+      "suite": "_tools/eval/suites/wb-skill-authoring",
+      "tree_sha256": "c8313e768f2e13b05481e5c75def1ae10432d9b33aeae454f1fac19476c5d19c"
+    }
+  ]
+}

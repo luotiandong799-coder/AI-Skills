@@ -120,7 +120,7 @@ def load_rsi_module():
 def atomic_write_json(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".tmp.{os.getpid()}")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, path)
 
 
@@ -133,7 +133,7 @@ def read_json(path: Path, default=None):
 def append_jsonl(path: Path, obj: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        f.write(json.dumps(obj, ensure_ascii=False, allow_nan=False) + "\n")
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -1373,43 +1373,707 @@ def cmd_integrate(args) -> dict:
 # 7. 实际任务追踪（PROVEN 门槛：≥3 个不同 task_id 正向且无回归）与复核标记
 # ---------------------------------------------------------------------------
 
-def track_usage(state_dir: Path, insight_id: str, task_id: str, outcome: str, note: str = "",
-                min_proven_tasks: int = 3) -> dict:
-    matches = []
-    for cd in (Path(state_dir) / "candidates").iterdir():
-        if not cd.is_dir():
+USAGE_OUTCOMES = ("positive", "negative", "neutral", "regression", "unknown")
+BOUND_OUTCOMES = ("positive", "regression")
+
+
+def utc_now_iso() -> str:
+    """UTC 时间戳（秒精度，Z 后缀），用于 usage_ledger.jsonl 的 recorded_at。"""
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _norm_sha(v) -> str:
+    return str(v).strip().lower() if v is not None else ""
+
+
+def _norm_round_id(v) -> str:
+    return str(v).strip() if v is not None else ""
+
+
+def _effective_min_proven_tasks(v) -> int:
+    """PROVEN 门槛硬下限 3（API/CLI/trace 共用，小于 3 一律 clamp 为 3）。"""
+    try:
+        n = int(v)
+    except Exception:
+        n = 3
+    return max(3, n)
+
+
+def _sha_prefix_match(provided, expected) -> bool:
+    """完整 sha 或 >=7 位前缀唯一匹配（去空白、小写；expected 为候选 state 的部署 sha）。"""
+    p, e = _norm_sha(provided), _norm_sha(expected)
+    if not p or not e:
+        return False
+    if p == e:
+        return True
+    if len(p) >= 7 and len(p) < len(e) and e.startswith(p):
+        return True
+    if len(e) >= 7 and len(e) < len(p) and p.startswith(e):
+        return True
+    return False
+
+
+def _parse_tokens_metric(v):
+    """tokens 必须为非负有限整数（bool/float/NaN/负值/非法字符串均拒绝）。"""
+    if v is None:
+        return None, None
+    if isinstance(v, bool):
+        return None, "tokens 必须为非负有限整数"
+    if isinstance(v, int):
+        if v < 0:
+            return None, "tokens 必须为非负有限整数"
+        return v, None
+    if isinstance(v, str):
+        s = v.strip()
+        if not re.fullmatch(r"[+-]?\d+", s):
+            return None, "tokens 必须为非负有限整数"
+        n = int(s)
+        if n < 0:
+            return None, "tokens 必须为非负有限整数"
+        return n, None
+    return None, "tokens 必须为非负有限整数"
+
+
+def _parse_wall_clock_metric(v):
+    """wall_clock_sec 必须为非负有限数（NaN/Inf/负值/非法字符串均拒绝）。"""
+    if v is None:
+        return None, None
+    if isinstance(v, bool):
+        return None, "wall_clock_sec 必须为非负有限数"
+    if isinstance(v, (int, float)):
+        f = float(v)
+        if not math.isfinite(f) or f < 0:
+            return None, "wall_clock_sec 必须为非负有限数"
+        return f, None
+    if isinstance(v, str):
+        try:
+            f = float(v.strip())
+        except Exception:
+            return None, "wall_clock_sec 必须为非负有限数"
+        if not math.isfinite(f) or f < 0:
+            return None, "wall_clock_sec 必须为非负有限数"
+        return f, None
+    return None, "wall_clock_sec 必须为非负有限数"
+
+
+def _validate_bool_metric(v, name: str):
+    if v is None or isinstance(v, bool):
+        return v, None
+    return None, f"{name} 必须为 bool 或 None"
+
+
+def _cli_bool_opt(v):
+    if v is None:
+        return None
+    s = str(v).strip().lower()
+    if s in ("1", "true", "yes", "y"):
+        return True
+    if s in ("0", "false", "no", "n"):
+        return False
+    return v  # 非法字符串原样传入 track_usage，由 REJECTED_INVALID_METRIC 拒绝
+
+
+def _usage_binding(state: dict, commit_sha, deployment_id) -> dict:
+    """版本绑定校验（positive 与 regression 共用；fail-closed）。"""
+    exp_sha = _norm_sha(state.get("deployment_commit_sha"))
+    exp_rid = _norm_round_id(state.get("round_id"))
+    got_sha = _norm_sha(commit_sha)
+    got_rid = _norm_round_id(deployment_id)
+    state_has_binding = bool(exp_sha or exp_rid)
+    commit_match = _sha_prefix_match(got_sha, exp_sha) if (got_sha and exp_sha) else None
+    deployment_match = (got_rid == exp_rid) if (got_rid and exp_rid) else None
+    errors = []
+    if exp_sha:
+        if not got_sha:
+            errors.append("REJECTED_MISSING_COMMIT_SHA")
+        elif not commit_match:
+            errors.append("REJECTED_COMMIT_MISMATCH")
+    elif got_sha and exp_rid:
+        errors.append("REJECTED_STATE_MISSING_COMMIT_SHA")
+    if exp_rid:
+        if not got_rid:
+            errors.append("REJECTED_MISSING_DEPLOYMENT_ID")
+        elif not deployment_match:
+            errors.append("REJECTED_DEPLOYMENT_MISMATCH")
+    elif got_rid and exp_sha:
+        errors.append("REJECTED_STATE_MISSING_ROUND_ID")
+    return {
+        "state_deployment_commit_sha": exp_sha or None,
+        "state_round_id": exp_rid or None,
+        "provided_commit_sha": got_sha or None,
+        "provided_deployment_id": got_rid or None,
+        "commit_match": commit_match,
+        "deployment_match": deployment_match,
+        "state_has_binding": state_has_binding,
+        "ok": not errors,
+        "errors": errors,
+        "legacy_unbound": not state_has_binding,
+    }
+
+
+def _binding_status(binding: dict, outcome: str) -> str:
+    if binding.get("ok"):
+        return "unbound_legacy" if binding.get("legacy_unbound") else "matched"
+    return "rejected" if outcome in BOUND_OUTCOMES else "mismatch_recorded_only"
+
+
+def _row_is_legacy_unbound(row: dict) -> bool:
+    """旧格式 task_results 行：缺 commit_sha 且缺 deployment_id，且无 binding/rejected 标记。"""
+    if not isinstance(row, dict):
+        return False
+    if row.get("commit_sha") not in (None, ""):
+        return False
+    if row.get("deployment_id") not in (None, ""):
+        return False
+    for k in ("binding", "binding_status", "binding_ok"):
+        if k in row:
+            return False
+    if row.get("rejected") is True or row.get("decision") in ("REJECTED_BINDING", "REJECTED_EVENT_CONFLICT"):
+        return False
+    return True
+
+
+def _row_matches_deployment(state: dict, row: dict, outcome: str | None = None) -> bool:
+    """共享谓词：任务结果是否属于当前部署有效证据（门禁/计数/trace 唯一规则）。
+
+    - 显式拒绝/冲突/绑定不一致 → False（显式冲突绑定仍排除）；
+    - 旧格式行（缺 commit_sha 且缺 deployment_id 且无 binding/rejected 标记）→ grandfather 视作当前部署有效；
+    - legacy 无绑定 state → 沿用旧语义全部视为有效。
+    """
+    if not isinstance(row, dict):
+        return False
+    if outcome is not None and row.get("outcome") != outcome:
+        return False
+    if row.get("rejected") is True or row.get("binding_ok") is False:
+        return False
+    if row.get("decision") in ("REJECTED_BINDING", "REJECTED_EVENT_CONFLICT"):
+        return False
+    exp_sha = _norm_sha(state.get("deployment_commit_sha"))
+    exp_rid = _norm_round_id(state.get("round_id"))
+    if not exp_sha and not exp_rid:
+        return True
+    if row.get("legacy_grandfathered") is True or row.get("binding_status") == "legacy_grandfathered":
+        return True
+    if _row_is_legacy_unbound(row):
+        return True
+    got_sha = _norm_sha(row.get("commit_sha"))
+    got_rid = _norm_round_id(row.get("deployment_id"))
+    if exp_sha and not _sha_prefix_match(got_sha, exp_sha):
+        return False
+    if exp_rid and got_rid != exp_rid:
+        return False
+    return True
+
+
+def _valid_positive_task_ids(state: dict, task_results: list) -> set:
+    return {t["task_id"] for t in (task_results or [])
+            if t.get("task_id") and _row_matches_deployment(state, t, "positive")}
+
+
+def _valid_regression_count(state: dict, task_results: list) -> int:
+    return sum(1 for t in (task_results or [])
+               if t.get("task_id") and _row_matches_deployment(state, t, "regression"))
+
+
+def _real_usage_task_ids(state: dict, task_results: list) -> set:
+    """真实 usage 的 task_id（排除 unknown-only 与显式冲突/无效绑定行；共享谓词）。"""
+    return {t.get("task_id") for t in (task_results or [])
+            if t.get("task_id") and t.get("outcome") != "unknown"
+            and _row_matches_deployment(state, t)}
+
+
+def _usage_counts(state: dict) -> dict:
+    tr = state.get("task_results") or []
+    return {
+        "usage_count": len(_real_usage_task_ids(state, tr)),
+        "positive_effect_count": len(_valid_positive_task_ids(state, tr)),
+        "regression_count": _valid_regression_count(state, tr),
+    }
+
+
+def _entry_key(x: dict) -> tuple:
+    if not isinstance(x, dict):
+        return ("invalid", repr(x))
+    eid = x.get("event_id")
+    if eid:
+        return ("event_id", str(eid))
+    return ("row", str(x.get("task_id") or ""), str(x.get("outcome") or ""),
+            str(x.get("recorded_at") or x.get("ts") or ""),
+            _norm_sha(x.get("commit_sha")), _norm_round_id(x.get("deployment_id")))
+
+
+def _entry_from_ledger(row: dict) -> dict:
+    entry = {
+        "task_id": row.get("task_id"), "outcome": row.get("outcome"),
+        "ts": row.get("ts") or row.get("recorded_at"), "note": row.get("note", ""),
+        "event_id": row.get("event_id"), "commit_sha": row.get("commit_sha"),
+        "deployment_id": row.get("deployment_id"), "skill_version": row.get("skill_version"),
+        "model_version": row.get("model_version"), "tokens": row.get("tokens"),
+        "wall_clock_sec": row.get("wall_clock_sec"), "human_intervention": row.get("human_intervention"),
+        "rework": row.get("rework"), "evidence_ref": row.get("evidence_ref"),
+        "binding_ok": row.get("binding_ok"), "binding_status": row.get("binding_status"),
+        "binding": row.get("binding"), "recorded_at": row.get("recorded_at"),
+    }
+    if row.get("legacy_grandfathered") is True or row.get("binding_status") == "legacy_grandfathered":
+        entry["legacy_grandfathered"] = True
+    return entry
+
+
+def _reconcile_usage_state_ledger(state_dir: Path, cid: str, st: dict) -> tuple[dict, bool, bool]:
+    """同锁内修复 usage_ledger 与 state.task_results 的崩溃缺口。
+
+    - ledger 已有 recorded 事件但 state 缺 → 幂等补写 state 并恢复状态机；
+    - state 已有事件但 ledger 缺（旧实现残留/legacy 行）→ 在去重返回前补写 ledger。
+    """
+    state_dir = Path(state_dir)
+    sp = cand_dir(state_dir, cid) / "state.json"
+    ulp = state_dir / "usage_ledger.jsonl"
+    repaired_state, repaired_ledger = False, False
+    ledger_rows = read_jsonl(ulp)
+    cid_recorded = [e for e in ledger_rows if e.get("candidate_id") == cid and e.get("recorded") is True]
+    entries = list(st.get("task_results") or [])
+    known_keys = {_entry_key(t) for t in entries}
+    pending = []
+    for row in cid_recorded:
+        k = _entry_key(row)
+        if k not in known_keys:
+            known_keys.add(k)
+            pending.append(row)
+    if pending:
+        for row in pending:
+            entries.append(_entry_from_ledger(row))
+        st = dict(st)
+        st["task_results"] = entries
+        pos_ids = _valid_positive_task_ids(st, entries)
+        reg_count = _valid_regression_count(st, entries)
+        st["usage_count"] = len(_real_usage_task_ids(st, entries))
+        st["positive_effect_count"] = len(pos_ids)
+        st["regression_count"] = reg_count
+        current_status = st.get("status")
+        desired = current_status
+        review_needed = False
+        for row in pending:
+            dec = row.get("decision")
+            sa = row.get("status_after")
+            if (dec == "PROVEN" or sa == "PROVEN") and desired == "DEPLOYED" and len(pos_ids) >= 3 and reg_count == 0:
+                desired = "PROVEN"
+            elif (dec == "ROLLED_BACK_TO_DEPLOYED" or (sa == "DEPLOYED" and dec not in ("RECORDED", None))) and desired == "PROVEN":
+                desired = "DEPLOYED"
+                review_needed = True
+        if desired != current_status:
+            extra = {k: st.get(k) for k in ("usage_count", "positive_effect_count", "regression_count", "task_results")}
+            if review_needed:
+                extra["review_flag"] = True
+                extra["review_reason"] = "PROVEN 知识在实际任务中出现回归，待复核/回滚"
+            st = transition(state_dir, cid, desired, "usage-reconciler",
+                            "从 usage_ledger 幂等补写崩溃前已落账的 usage 事件", extra=extra)
+        else:
+            atomic_write_json(sp, st)
+        repaired_state = True
+    ledger_rows2 = read_jsonl(ulp)
+    cid_recorded2 = [e for e in ledger_rows2 if e.get("candidate_id") == cid and e.get("recorded") is True]
+    ledger_keys = {_entry_key(e) for e in cid_recorded2}
+    for t in list(st.get("task_results") or []):
+        if not t.get("task_id") or _entry_key(t) in ledger_keys:
             continue
-        m = read_json(cd / "manifest.json", {})
-        if m.get("insight_id") == insight_id:
-            matches.append((cd.name, m))
-    if not matches:
-        return {"ok": False, "error": f"insight_id 不存在: {insight_id}"}
-    cid, m = matches[0]
-    st = load_state(state_dir, cid)
-    if st.get("status") not in ("DEPLOYED", "PROVEN"):
-        return {"ok": False, "error": f"仅 DEPLOYED/PROVEN 可记录实际任务效果（当前 {st.get('status')}）"}
-    seen_tasks = {t.get("task_id") for t in st.get("task_results", [])}
-    if task_id not in seen_tasks:
-        st.setdefault("task_results", []).append({"task_id": task_id, "outcome": outcome, "ts": now_iso(), "note": note})
-    pos_tasks = {t["task_id"] for t in st["task_results"] if t.get("outcome") == "positive"}
-    reg_count = sum(1 for t in st["task_results"] if t.get("outcome") == "regression")
-    st["usage_count"] = len({t["task_id"] for t in st["task_results"]})
-    st["positive_effect_count"] = len(pos_tasks)
-    st["regression_count"] = reg_count
-    extra = {k: st[k] for k in ("usage_count", "positive_effect_count", "regression_count", "task_results")}
-    if outcome == "regression" and st.get("status") == "PROVEN":
-        extra["review_flag"] = True
-        extra["review_reason"] = "PROVEN 知识在实际任务中出现回归，待复核/回滚"
-        transition(state_dir, cid, "DEPLOYED", "usage-tracker", "实际使用出现回归，退回 DEPLOYED 复核", extra=extra)
-    elif st.get("status") == "DEPLOYED" and len(pos_tasks) >= min_proven_tasks and reg_count == 0:
-        transition(state_dir, cid, "PROVEN", "usage-tracker", f"累计 {len(pos_tasks)} 个独立真实任务正向且无回归，满足 PROVEN 门槛", extra=extra)
-    else:
-        st.update(extra)
-        atomic_write_json(cand_dir(state_dir, cid) / "state.json", st)
-        append_jsonl(Path(state_dir) / "ledger.jsonl", {"ts": now_iso(), "event": "usage_recorded", "candidate_id": cid,
-                                                        "insight_id": insight_id, "task_id": task_id, "outcome": outcome,
-                                                        "usage_count": st["usage_count"]})
-    return {"ok": True, "candidate_id": cid, "status": load_state(state_dir, cid)["status"], **{k: st[k] for k in ("usage_count", "positive_effect_count", "regression_count")}}
+        is_legacy = _row_is_legacy_unbound(t) or t.get("legacy_grandfathered") is True
+        row = {
+            "recorded_at": t.get("recorded_at") or t.get("ts") or utc_now_iso(),
+            "ts": t.get("ts") or t.get("recorded_at") or now_iso(),
+            "event_type": "usage",
+            "decision": "BACKFILLED_LEGACY" if is_legacy else "BACKFILLED_FROM_STATE",
+            "recorded": True, "candidate_id": cid, "insight_id": st.get("insight_id"),
+            "task_id": t.get("task_id"), "outcome": t.get("outcome"), "note": t.get("note", ""),
+            "event_id": t.get("event_id"), "commit_sha": t.get("commit_sha"),
+            "deployment_id": t.get("deployment_id"), "skill_version": t.get("skill_version"),
+            "model_version": t.get("model_version"), "tokens": t.get("tokens"),
+            "wall_clock_sec": t.get("wall_clock_sec"),
+            "human_intervention": t.get("human_intervention"), "rework": t.get("rework"),
+            "evidence_ref": t.get("evidence_ref"), "binding": t.get("binding"),
+            "binding_ok": t.get("binding_ok", True if is_legacy else None),
+            "binding_status": t.get("binding_status") or ("legacy_grandfathered" if is_legacy else "backfilled"),
+            "status_before": st.get("status"), "status_after": st.get("status"),
+            "usage_count": st.get("usage_count"), "positive_effect_count": st.get("positive_effect_count"),
+            "regression_count": st.get("regression_count"),
+        }
+        if is_legacy:
+            row["legacy_grandfathered"] = True
+        append_jsonl(ulp, row)
+        ledger_keys.add(_entry_key(row))
+        repaired_ledger = True
+    return st, repaired_state, repaired_ledger
+
+
+def track_usage(state_dir: Path, insight_id: str, task_id: str, outcome: str, note: str = "",
+                min_proven_tasks: int = 3, commit_sha: str | None = None, deployment_id: str | None = None,
+                skill_version: str | None = None, model_version: str | None = None,
+                tokens: int | None = None, wall_clock_sec: float | None = None,
+                human_intervention: bool | None = None, rework: bool | None = None,
+                evidence_ref: str | None = None, event_id: str | None = None) -> dict:
+    """记录实际任务使用事件（兼容旧 6 位置参数调用）。
+
+    新字段（可选）：commit_sha、deployment_id、skill_version、model_version、tokens、wall_clock_sec、
+    human_intervention、rework、evidence_ref、event_id。
+    - outcome=unknown 仅记事件（写 usage_ledger），不计 positive_effect_count、不计 usage_count/staleness、
+      不参与 distinct positive task_id、不触发 PROVEN。
+    - positive 与 regression 计入前必须通过版本绑定：commit_sha 与 state.deployment_commit_sha 一致
+      （去空白小写，完整 sha 或 >=7 前缀），deployment_id 等于 state.round_id；已有绑定字段的候选缺失/
+      不匹配即 fail-closed 返回 REJECTED_BINDING（usage_ledger 记录拒因，state 不变；regression 不降级）。
+    - event_id 幂等仅限同 payload（candidate/task_id/outcome 一致）返回 DUPLICATE；同 event_id 不同 payload →
+      REJECTED_EVENT_CONFLICT（ok False 不改 state）。positive 按同 task_id 去重；negative/neutral/regression/
+      unknown 不被 task_id 去重吞掉（同 task regression 必须落账并触发回退）。
+    - min_proven_tasks 硬下限 3（<3 自动 clamp）。
+    - 崩溃一致性：同锁内 ledger-first（先追加 usage_ledger.jsonl）再原子写 state；重试自动双向补写收敛。
+    """
+    state_dir = Path(state_dir)
+    min_proven_tasks = _effective_min_proven_tasks(min_proven_tasks)
+    if outcome not in USAGE_OUTCOMES:
+        return {"ok": False, "duplicate": False, "decision": "REJECTED_INVALID_OUTCOME",
+                "error_code": "INVALID_OUTCOME", "error": f"不支持的 outcome: {outcome}（允许 {list(USAGE_OUTCOMES)}）"}
+    task_id = str(task_id).strip() if task_id is not None else ""
+    if not task_id:
+        return {"ok": False, "duplicate": False, "decision": "REJECTED_INVALID_TASK_ID",
+                "error_code": "INVALID_TASK_ID", "error": "task_id 不能为空"}
+    event_id = str(event_id).strip() if event_id is not None else None
+    if event_id == "":
+        event_id = None
+    tokens_v, err = _parse_tokens_metric(tokens)
+    if err:
+        return {"ok": False, "duplicate": False, "decision": "REJECTED_INVALID_METRIC",
+                "error_code": "INVALID_METRIC", "error": err, "field": "tokens"}
+    wall_v, err = _parse_wall_clock_metric(wall_clock_sec)
+    if err:
+        return {"ok": False, "duplicate": False, "decision": "REJECTED_INVALID_METRIC",
+                "error_code": "INVALID_METRIC", "error": err, "field": "wall_clock_sec"}
+    human_v, err = _validate_bool_metric(human_intervention, "human_intervention")
+    if err:
+        return {"ok": False, "duplicate": False, "decision": "REJECTED_INVALID_METRIC",
+                "error_code": "INVALID_METRIC", "error": err, "field": "human_intervention"}
+    rework_v, err = _validate_bool_metric(rework, "rework")
+    if err:
+        return {"ok": False, "duplicate": False, "decision": "REJECTED_INVALID_METRIC",
+                "error_code": "INVALID_METRIC", "error": err, "field": "rework"}
+    usage_ledger_path = state_dir / "usage_ledger.jsonl"
+    with OSFileLock(state_dir / "locks" / "usage.lock", timeout=30.0):
+        matches = []
+        croot = state_dir / "candidates"
+        if croot.is_dir():
+            for cd in croot.iterdir():
+                if not cd.is_dir():
+                    continue
+                m = read_json(cd / "manifest.json", {})
+                if m.get("insight_id") == insight_id:
+                    matches.append((cd.name, m))
+        if not matches:
+            return {"ok": False, "duplicate": False, "decision": "REJECTED_UNKNOWN_INSIGHT",
+                    "error_code": "UNKNOWN_INSIGHT", "error": f"insight_id 不存在: {insight_id}"}
+        if len(matches) > 1:
+            return {"ok": False, "duplicate": False, "decision": "REJECTED_AMBIGUOUS_INSIGHT",
+                    "error_code": "AMBIGUOUS_INSIGHT",
+                    "error": f"insight_id 匹配多个候选（{len(matches)}），拒绝任取其一: {[x[0] for x in matches]}",
+                    "candidate_ids": [x[0] for x in matches], "wrote_state": False, "wrote_ledger": False}
+        cid, m = matches[0]
+        st = load_state(state_dir, cid)
+        if st.get("status") not in ("DEPLOYED", "PROVEN"):
+            return {"ok": False, "duplicate": False, "decision": "REJECTED_NOT_DEPLOYED",
+                    "error_code": "NOT_DEPLOYED",
+                    "error": f"仅 DEPLOYED/PROVEN 可记录实际任务效果（当前 {st.get('status')}）"}
+        st, repaired_state, repaired_ledger = _reconcile_usage_state_ledger(state_dir, cid, st)
+        recorded_rows = [e for e in read_jsonl(usage_ledger_path)
+                         if e.get("candidate_id") == cid and e.get("recorded") is True]
+        all_rows = [*list(st.get("task_results") or []), *recorded_rows]
+        counts = _usage_counts(st)
+        event_seen = {}
+        for row in all_rows:
+            eid = row.get("event_id")
+            if eid:
+                event_seen[str(eid)] = {"task_id": str(row.get("task_id") or ""),
+                                        "outcome": row.get("outcome")}
+        if event_id and event_id in event_seen:
+            prev = event_seen[event_id]
+            if prev["task_id"] == task_id and prev["outcome"] == outcome:
+                return {"ok": True, "duplicate": True, "decision": "DUPLICATE", "duplicate_reason": "event_id",
+                        "candidate_id": cid, "task_id": task_id, "event_id": event_id,
+                        "outcome": outcome, "status": st.get("status"), **counts,
+                        "wrote_state": repaired_state, "wrote_ledger": repaired_ledger,
+                        "reconciled": repaired_state or repaired_ledger}
+            return {"ok": False, "duplicate": False, "decision": "REJECTED_EVENT_CONFLICT",
+                    "error_code": "EVENT_CONFLICT",
+                    "error": (f"event_id {event_id} 已存在但 payload 不一致："
+                              f"已记录(task_id={prev['task_id']}, outcome={prev['outcome']})，"
+                              f"本次(task_id={task_id}, outcome={outcome})"),
+                    "candidate_id": cid, "status": st.get("status"),
+                    "existing": prev, "incoming": {"task_id": task_id, "outcome": outcome},
+                    **counts, "wrote_state": repaired_state, "wrote_ledger": repaired_ledger}
+        if outcome == "positive":
+            existing_positive_tasks = {str(row.get("task_id")) for row in all_rows
+                                       if row.get("outcome") == "positive" and row.get("task_id")}
+            if task_id in existing_positive_tasks:
+                return {"ok": True, "duplicate": True, "decision": "DUPLICATE", "duplicate_reason": "task_id",
+                        "candidate_id": cid, "task_id": task_id, "event_id": event_id,
+                        "outcome": outcome, "status": st.get("status"), **counts,
+                        "wrote_state": repaired_state, "wrote_ledger": repaired_ledger,
+                        "reconciled": repaired_state or repaired_ledger}
+        binding = _usage_binding(st, commit_sha, deployment_id)
+        bstatus = _binding_status(binding, outcome)
+        ts_local, recorded_at = now_iso(), utc_now_iso()
+        if outcome in BOUND_OUTCOMES and not binding["ok"]:
+            error_code = binding["errors"][0]
+            rej = {
+                "recorded_at": recorded_at, "ts": ts_local, "event_type": "usage",
+                "decision": "REJECTED_BINDING", "recorded": False, "rejected": True,
+                "candidate_id": cid, "insight_id": insight_id,
+                "task_id": task_id, "outcome": outcome, "note": note, "event_id": event_id,
+                "commit_sha": commit_sha, "deployment_id": deployment_id,
+                "skill_version": skill_version, "model_version": model_version,
+                "tokens": tokens_v, "wall_clock_sec": wall_v,
+                "human_intervention": human_v, "rework": rework_v, "evidence_ref": evidence_ref,
+                "binding": binding, "binding_ok": False, "binding_status": bstatus,
+                "error_code": error_code, "error_codes": list(binding["errors"]),
+                "reason": f"{outcome} 绑定校验失败（fail-closed 拒绝计入/回退）",
+                "status": st.get("status"), **counts,
+            }
+            append_jsonl(usage_ledger_path, rej)
+            return {"ok": False, "duplicate": False, "decision": "REJECTED_BINDING",
+                    "error_code": error_code, "error_codes": list(binding["errors"]),
+                    "error": f"绑定校验失败（fail-closed）：{', '.join(binding['errors'])}",
+                    "candidate_id": cid, "status": st.get("status"), **counts,
+                    "binding": binding, "binding_status": bstatus, "ledger_recorded": True,
+                    "wrote_state": repaired_state, "wrote_ledger": True}
+        status_before = st.get("status")
+        entry = {
+            "task_id": task_id, "outcome": outcome, "ts": ts_local, "note": note,
+            "event_id": event_id, "commit_sha": commit_sha, "deployment_id": deployment_id,
+            "skill_version": skill_version, "model_version": model_version,
+            "tokens": tokens_v, "wall_clock_sec": wall_v,
+            "human_intervention": human_v, "rework": rework_v, "evidence_ref": evidence_ref,
+            "binding_ok": binding["ok"], "binding_status": bstatus, "binding": binding,
+            "recorded_at": recorded_at,
+        }
+        task_results = [*list(st.get("task_results") or []), entry]
+        pos_tasks = _valid_positive_task_ids(st, task_results)
+        reg_count = _valid_regression_count(st, task_results)
+        st["task_results"] = task_results
+        usage_count = len(_real_usage_task_ids(st, task_results))
+        st["usage_count"] = usage_count
+        st["positive_effect_count"] = len(pos_tasks)
+        st["regression_count"] = reg_count
+        extra = {k: st[k] for k in ("usage_count", "positive_effect_count", "regression_count", "task_results")}
+        decision = "RECORDED"
+        status_after = status_before
+        if outcome == "regression" and status_before == "PROVEN":
+            decision = "ROLLED_BACK_TO_DEPLOYED"
+            status_after = "DEPLOYED"
+            extra["review_flag"] = True
+            extra["review_reason"] = "PROVEN 知识在实际任务中出现回归，待复核/回滚"
+        elif outcome == "positive" and status_before == "DEPLOYED" and len(pos_tasks) >= min_proven_tasks and reg_count == 0:
+            decision = "PROVEN"
+            status_after = "PROVEN"
+        ledger_rec = {
+            "recorded_at": recorded_at, "ts": ts_local, "event_type": "usage",
+            "decision": decision, "recorded": True,
+            "candidate_id": cid, "insight_id": insight_id, "task_id": task_id, "outcome": outcome,
+            "note": note, "event_id": event_id, "commit_sha": commit_sha, "deployment_id": deployment_id,
+            "skill_version": skill_version, "model_version": model_version,
+            "tokens": tokens_v, "wall_clock_sec": wall_v,
+            "human_intervention": human_v, "rework": rework_v, "evidence_ref": evidence_ref,
+            "binding": binding, "binding_ok": binding["ok"], "binding_status": bstatus,
+            "status_before": status_before, "status_after": status_after,
+            "usage_count": usage_count, "positive_effect_count": len(pos_tasks),
+            "regression_count": reg_count, "min_proven_tasks": min_proven_tasks,
+        }
+        # 崩溃一致性：同锁内 ledger-first，再原子写 state；中途崩溃由重试双侧补写收敛
+        append_jsonl(usage_ledger_path, ledger_rec)
+        if decision == "ROLLED_BACK_TO_DEPLOYED":
+            new_st = transition(state_dir, cid, "DEPLOYED", "usage-tracker",
+                                "实际使用出现回归，退回 DEPLOYED 复核", extra=extra)
+        elif decision == "PROVEN":
+            new_st = transition(state_dir, cid, "PROVEN", "usage-tracker",
+                                f"累计 {len(pos_tasks)} 个独立真实任务正向且无回归，满足 PROVEN 门槛", extra=extra)
+        else:
+            st.update(extra)
+            atomic_write_json(cand_dir(state_dir, cid) / "state.json", st)
+            new_st = st
+        status_after_final = new_st.get("status")
+        append_jsonl(state_dir / "ledger.jsonl", {
+            "ts": ts_local, "event": "usage_recorded", "candidate_id": cid, "insight_id": insight_id,
+            "task_id": task_id, "outcome": outcome, "usage_count": usage_count,
+            "positive_effect_count": len(pos_tasks), "regression_count": reg_count,
+            "event_id": event_id, "decision": decision})
+        return {"ok": True, "duplicate": False, "decision": decision, "candidate_id": cid,
+                "status": status_after_final, "task_id": task_id, "event_id": event_id, "outcome": outcome,
+                "binding_ok": binding["ok"], "binding_status": bstatus,
+                "usage_count": usage_count, "positive_effect_count": len(pos_tasks),
+                "regression_count": reg_count, "ledger_recorded": True,
+                "recorded_at": recorded_at, "min_proven_tasks": min_proven_tasks,
+                "reconciled": repaired_state or repaired_ledger}
+
+
+_CANDIDATE_ID_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$")
+
+
+def _safe_candidate_id(candidate_id) -> bool:
+    if not isinstance(candidate_id, str) or not candidate_id or len(candidate_id) > 128:
+        return False
+    if candidate_id in (".", "..") or ".." in candidate_id:
+        return False
+    for ch in ("/", chr(92), "\x00"):
+        if ch in candidate_id:
+            return False
+    return bool(_CANDIDATE_ID_RE.fullmatch(candidate_id))
+
+
+def _trace_missing_result(candidate_id, error: str) -> dict:
+    return {"found": False, "candidate_id": candidate_id, "trace_complete": False,
+            "status": None, "error": error, "missing_links": ["candidate_id"],
+            "chain": [], "read_only": True}
+
+
+def trace_proven(state_dir: Path, candidate_id: str, min_proven_tasks: int = 3) -> dict:
+    """只读追踪 PROVEN 证据链：candidate_id → commit_sha → deployment_id(round_id)
+    → distinct positive task_id/usage_record → validation_record → status。
+
+    退出码约定（CLI trace-proven）：找到候选（state.json 存在且 candidate_id 路径安全）返回 0，
+    是否已 PROVEN 与缺哪环看 trace_complete / missing_links；候选不存在或 candidate_id 非法/越界返回 2。
+    min_proven_tasks 硬下限 3。与门禁/计数共用 _row_matches_deployment 谓词。本函数全程只读。
+    """
+    min_proven_tasks = _effective_min_proven_tasks(min_proven_tasks)
+    state_dir = Path(state_dir)
+    if not _safe_candidate_id(candidate_id):
+        return _trace_missing_result(candidate_id, f"invalid candidate_id: {candidate_id!r}")
+    root = state_dir / "candidates"
+    cd = cand_dir(state_dir, candidate_id)
+    try:
+        if os.path.normcase(str(cd.resolve().parent)) != os.path.normcase(str(root.resolve())):
+            return _trace_missing_result(candidate_id, f"candidate_id 越界: {candidate_id!r}")
+    except Exception as e:
+        return _trace_missing_result(candidate_id, f"candidate_id 路径无效: {type(e).__name__}: {e}")
+    sp = cd / "state.json"
+    if not sp.exists():
+        return _trace_missing_result(candidate_id, f"candidate not found: {candidate_id}")
+    st = read_json(sp, {}) or {}
+    manifest = read_json(cd / "manifest.json", {}) or {}
+    usage_ledger = [e for e in read_jsonl(state_dir / "usage_ledger.jsonl") if e.get("candidate_id") == candidate_id]
+    vr_path = cd / "validation_report.json"
+    vr = read_json(vr_path, None)
+    status = st.get("status")
+    sha = _norm_sha(st.get("deployment_commit_sha"))
+    rid = _norm_round_id(st.get("round_id"))
+    missing = []
+    chain = []
+    chain.append({"step": "candidate_id", "ok": True, "value": candidate_id,
+                  "insight_id": st.get("insight_id") or manifest.get("insight_id"),
+                  "candidate_dir": str(cd)})
+    commit_ok = bool(sha)
+    if not commit_ok:
+        missing.append("commit_sha")
+    chain.append({"step": "commit_sha", "ok": commit_ok, "value": sha or None,
+                  "source": "state.deployment_commit_sha"})
+    dep_ok = bool(rid)
+    if not dep_ok:
+        missing.append("deployment_id(round_id)")
+    chain.append({"step": "deployment_id(round_id)", "ok": dep_ok, "value": rid or None,
+                  "source": "state.round_id"})
+    task_results = st.get("task_results") or []
+    ledger_pos = {}
+    for e in usage_ledger:
+        if e.get("recorded") is True and e.get("outcome") == "positive" and e.get("task_id"):
+            ledger_pos.setdefault(e["task_id"], []).append(e)
+    pos_records, bound_ids, unbound_ids = [], [], []
+    pos_rows_by_id = {}
+    for t in task_results:
+        if t.get("outcome") != "positive" or not t.get("task_id"):
+            continue
+        tid = t["task_id"]
+        pos_rows_by_id[tid] = t
+        valid = _row_matches_deployment(st, t, "positive")
+        grandfathered = (_row_is_legacy_unbound(t) or t.get("legacy_grandfathered") is True
+                         or t.get("binding_status") == "legacy_grandfathered")
+        in_ledger = tid in ledger_pos
+        rec = {
+            "task_id": tid, "outcome": "positive", "ts": t.get("ts"), "event_id": t.get("event_id"),
+            "commit_sha": t.get("commit_sha"), "deployment_id": t.get("deployment_id"),
+            "skill_version": t.get("skill_version"), "model_version": t.get("model_version"),
+            "tokens": t.get("tokens"), "wall_clock_sec": t.get("wall_clock_sec"),
+            "human_intervention": t.get("human_intervention"), "rework": t.get("rework"),
+            "evidence_ref": t.get("evidence_ref"), "recorded_at": t.get("recorded_at"),
+            "binding_status": t.get("binding_status") or ("legacy_grandfathered" if grandfathered else None),
+            "binding_ok_trace": valid, "grandfathered": grandfathered,
+            "usage_record_present": in_ledger or grandfathered,
+            "usage_record_source": ("usage_ledger" if in_ledger
+                                    else ("state.task_results:legacy_grandfathered" if grandfathered else None)),
+        }
+        pos_records.append(rec)
+        (bound_ids if valid else unbound_ids).append(tid)
+    distinct_pos = sorted(set(bound_ids))
+    reg_count = _valid_regression_count(st, task_results)
+    positive_ok = (len(distinct_pos) >= min_proven_tasks) and (reg_count == 0) and (not unbound_ids)
+    if not positive_ok:
+        missing.append(f"positive_tasks(count={len(distinct_pos)}/{min_proven_tasks},regression_count={reg_count},unbound={len(unbound_ids)})")
+    chain.append({"step": "positive_tasks", "ok": positive_ok, "value": distinct_pos,
+                  "count": len(distinct_pos), "required": min_proven_tasks,
+                  "regression_count": reg_count, "unbound_positive_task_ids": unbound_ids,
+                  "records": pos_records})
+    ledger_records, missing_ledger = [], []
+    for tid in distinct_pos:
+        if tid in ledger_pos:
+            for e in ledger_pos[tid]:
+                ledger_records.append({k: e.get(k) for k in (
+                    "task_id", "outcome", "decision", "recorded_at", "commit_sha", "deployment_id",
+                    "event_id", "binding_status", "status_after", "usage_count", "positive_effect_count")})
+        else:
+            t = pos_rows_by_id.get(tid, {})
+            is_gf = (_row_is_legacy_unbound(t) or t.get("legacy_grandfathered") is True
+                     or t.get("binding_status") == "legacy_grandfathered")
+            if is_gf:
+                ledger_records.append({
+                    "task_id": tid, "outcome": "positive", "decision": "LEGACY_GRANDFATHERED",
+                    "recorded_at": t.get("recorded_at") or t.get("ts"), "commit_sha": t.get("commit_sha"),
+                    "deployment_id": t.get("deployment_id"), "event_id": t.get("event_id"),
+                    "binding_status": "legacy_grandfathered", "status_after": status,
+                    "usage_count": st.get("usage_count"), "positive_effect_count": st.get("positive_effect_count"),
+                })
+            else:
+                missing_ledger.append(tid)
+    usage_ok = bool(distinct_pos) and not missing_ledger
+    if not usage_ok:
+        if not distinct_pos:
+            missing.append("usage_record(no distinct positive tasks)")
+        else:
+            missing.append(f"usage_record(missing={','.join(missing_ledger)})")
+    chain.append({"step": "usage_records", "ok": usage_ok,
+                  "count": len({r["task_id"] for r in ledger_records}),
+                  "records": ledger_records, "missing_task_ids": missing_ledger})
+    validation_ok = bool(vr) and vr.get("verdict") == "VALIDATED"
+    if not validation_ok:
+        if not vr:
+            missing.append("validation_record(validation_report.json 不存在)")
+        else:
+            missing.append(f"validation_record(verdict={vr.get('verdict')}, required=VALIDATED)")
+    chain.append({"step": "validation_record", "ok": validation_ok,
+                  "value": ({"verdict": vr.get("verdict"), "ts": vr.get("ts"),
+                             "validator_pid": vr.get("validator_pid"),
+                             "independent_from_generator": vr.get("independent_from_generator")}
+                            if vr else None),
+                  "path": str(vr_path)})
+    status_ok = status == "PROVEN"
+    if not status_ok:
+        missing.append(f"status(current={status},required=PROVEN)")
+    chain.append({"step": "status", "ok": status_ok, "value": status})
+    return {
+        "found": True,
+        "read_only": True,
+        "candidate_id": candidate_id,
+        "insight_id": st.get("insight_id") or manifest.get("insight_id"),
+        "status": status,
+        "trace_complete": not missing,
+        "deployment_commit_sha": sha or None,
+        "round_id": rid or None,
+        "positive_task_ids": distinct_pos,
+        "missing_links": missing,
+        "chain": chain,
+        "required_positive_tasks": min_proven_tasks,
+    }
 
 
 def review_stale(state_dir: Path, days: int = 7) -> dict:
@@ -1419,7 +2083,14 @@ def review_stale(state_dir: Path, days: int = 7) -> dict:
         if not cd.is_dir():
             continue
         st = load_state(state_dir, cd.name)
-        if st.get("status") != "DEPLOYED" or st.get("usage_count", 0) > 0:
+        if st.get("status") != "DEPLOYED":
+            continue
+        tr = st.get("task_results")
+        if tr:
+            has_real_usage = bool(_real_usage_task_ids(st, tr))
+        else:
+            has_real_usage = int(st.get("usage_count", 0) or 0) > 0
+        if has_real_usage:
             continue
         created = read_json(cd / "manifest.json", {}).get("created_at", "")
         try:
@@ -2266,12 +2937,514 @@ def selftest() -> int:
            before_sha == after_sha and int_again.get("decision") in ("ALREADY_DEPLOYED",), str(int_again))
 
         # 6) 实际使用追踪：不足 3 独立任务不进 PROVEN；重复同 task_id 不计；≥3 且无回归才进 PROVEN
-        u1 = track_usage(state, "ins-fixed-002", "task-1", "positive")
-        u1_rep = track_usage(state, "ins-fixed-002", "task-1", "positive")
-        u2 = track_usage(state, "ins-fixed-002", "task-2", "positive")
-        u3 = track_usage(state, "ins-fixed-002", "task-3", "positive")
+        _push_sha, _push_rid = int_push["commit_sha"], int_push["round_id"]
+        u1 = track_usage(state, "ins-fixed-002", "task-1", "positive", commit_sha=_push_sha, deployment_id=_push_rid)
+        u1_rep = track_usage(state, "ins-fixed-002", "task-1", "positive", commit_sha=_push_sha, deployment_id=_push_rid)
+        u2 = track_usage(state, "ins-fixed-002", "task-2", "positive", commit_sha=_push_sha, deployment_id=_push_rid)
+        u3 = track_usage(state, "ins-fixed-002", "task-3", "positive", commit_sha=_push_sha, deployment_id=_push_rid)
         ck("proven_requires_3_distinct_real_tasks_zero_regression",
            u1["status"] == "DEPLOYED" and u1_rep["usage_count"] == 1 and u2["status"] == "DEPLOYED" and u3["status"] == "PROVEN")
+
+        # 6a) 新增语义：unknown 不计数 / 版本绑定 fail-closed / event_id 与 task_id 幂等 / regression 回退 / trace-proven 只读链路
+        synth_sha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+        synth_rid = "r9001"
+        ins_syn = "ins-usage-synth-001"
+
+        def mk_usage_cand(cid, insight_id, status="DEPLOYED", sha=synth_sha, rid=synth_rid):
+            cdp = state / "candidates" / cid
+            cdp.mkdir(parents=True, exist_ok=True)
+            atomic_write_json(cdp / "manifest.json", {"insight_id": insight_id, "title": "usage synth", "created_at": now_iso()})
+            atomic_write_json(cdp / "state.json", {
+                "insight_id": insight_id, "status": status, "deployment_commit_sha": sha, "round_id": rid,
+                "usage_count": 0, "positive_effect_count": 0, "regression_count": 0,
+                "task_results": [], "history": []})
+            atomic_write_json(cdp / "validation_report.json", {
+                "candidate_id": cid, "verdict": "VALIDATED", "ts": now_iso(),
+                "independent_from_generator": True, "layers": {}})
+            return cdp
+
+        mk_usage_cand("cand-usage-synth", ins_syn)
+        r_unk0 = track_usage(state, ins_syn, "syn-unk-0", "unknown", commit_sha=synth_sha, deployment_id=synth_rid)
+        r_pos1 = track_usage(state, ins_syn, "syn-t1", "positive", commit_sha=synth_sha, deployment_id=synth_rid)
+        r_pos2 = track_usage(state, ins_syn, "syn-t2", "positive", commit_sha=synth_sha, deployment_id=synth_rid)
+        r_unk1 = track_usage(state, ins_syn, "syn-unk-1", "unknown", commit_sha=synth_sha, deployment_id=synth_rid)
+        ck("usage_unknown_records_event_without_positive_count_or_proven",
+           r_unk0["ok"] and r_unk0["positive_effect_count"] == 0 and r_unk0["status"] == "DEPLOYED"
+           and r_unk1["ok"] and r_unk1["positive_effect_count"] == 2 and r_unk1["usage_count"] == 2
+           and r_unk1["status"] == "DEPLOYED",
+           json.dumps({"unk0": r_unk0, "unk1": r_unk1}, ensure_ascii=False)[:600])
+
+        r_bad_c = track_usage(state, ins_syn, "syn-bad-c", "positive", commit_sha="0" * 40, deployment_id=synth_rid)
+        r_bad_d = track_usage(state, ins_syn, "syn-bad-d", "positive", commit_sha=synth_sha, deployment_id="r9999")
+        r_miss = track_usage(state, ins_syn, "syn-miss", "positive")
+        st_rej = load_state(state, "cand-usage-synth")
+        ul_syn = [e for e in read_jsonl(state / "usage_ledger.jsonl") if e.get("candidate_id") == "cand-usage-synth"]
+        rej_rows = [e for e in ul_syn if e.get("decision") == "REJECTED_BINDING" and e.get("recorded") is False]
+        ck("usage_binding_commit_mismatch_rejected",
+           r_bad_c["ok"] is False and r_bad_c.get("decision") == "REJECTED_BINDING"
+           and r_bad_c.get("error_code") == "REJECTED_COMMIT_MISMATCH"
+           and st_rej.get("positive_effect_count") == 2,
+           json.dumps(r_bad_c, ensure_ascii=False)[:600])
+        ck("usage_binding_deployment_mismatch_rejected",
+           r_bad_d["ok"] is False and r_bad_d.get("decision") == "REJECTED_BINDING"
+           and r_bad_d.get("error_code") == "REJECTED_DEPLOYMENT_MISMATCH"
+           and st_rej.get("positive_effect_count") == 2,
+           json.dumps(r_bad_d, ensure_ascii=False)[:600])
+        ck("usage_binding_missing_fail_closed_and_ledger_records_reason",
+           r_miss["ok"] is False and r_miss.get("decision") == "REJECTED_BINDING"
+           and "REJECTED_MISSING_COMMIT_SHA" in r_miss.get("error_codes", [])
+           and "REJECTED_MISSING_DEPLOYMENT_ID" in r_miss.get("error_codes", [])
+           and st_rej.get("positive_effect_count") == 2 and st_rej.get("usage_count") == 2
+           and st_rej.get("status") == "DEPLOYED"
+           and len(rej_rows) == 3
+           and all(str(e.get("recorded_at", "")).endswith("Z") and e.get("error_code") for e in rej_rows),
+           json.dumps({"miss": r_miss, "rej": len(rej_rows)}, ensure_ascii=False)[:600])
+
+        r_ev1 = track_usage(state, ins_syn, "syn-t3", "positive", event_id="ev-dup-1",
+                            commit_sha="  " + synth_sha[:12].upper() + " ", deployment_id=synth_rid)
+        st_ev1 = load_state(state, "cand-usage-synth")
+        ledger_n_after_ev1 = len(read_jsonl(state / "usage_ledger.jsonl"))
+        r_ev_dup = track_usage(state, ins_syn, "syn-t3", "positive", event_id="ev-dup-1",
+                               commit_sha=synth_sha, deployment_id=synth_rid)
+        st_ev_dup = load_state(state, "cand-usage-synth")
+        ledger_n_after_dup = len(read_jsonl(state / "usage_ledger.jsonl"))
+        ck("usage_prefix_sha_binding_and_event_id_dedup",
+           r_ev1["ok"] and r_ev1["status"] == "PROVEN" and r_ev1["positive_effect_count"] == 3
+           and r_ev_dup.get("duplicate") is True and r_ev_dup.get("decision") == "DUPLICATE"
+           and r_ev_dup.get("duplicate_reason") == "event_id"
+           and st_ev_dup.get("positive_effect_count") == 3 and st_ev_dup.get("usage_count") == 3
+           and st_ev_dup.get("status") == "PROVEN" and ledger_n_after_dup == ledger_n_after_ev1,
+           json.dumps({"ev1": r_ev1, "dup": r_ev_dup}, ensure_ascii=False)[:600])
+
+        r_t_dup = track_usage(state, ins_syn, "syn-t3", "positive", event_id="ev-dup-2",
+                              commit_sha=synth_sha, deployment_id=synth_rid)
+        st_t_dup = load_state(state, "cand-usage-synth")
+        ck("usage_task_id_dedup_no_double_count",
+           r_t_dup.get("duplicate") is True and r_t_dup.get("decision") == "DUPLICATE"
+           and r_t_dup.get("duplicate_reason") == "task_id"
+           and st_t_dup.get("positive_effect_count") == 3 and st_t_dup.get("usage_count") == 3
+           and len(read_jsonl(state / "usage_ledger.jsonl")) == ledger_n_after_dup,
+           json.dumps(r_t_dup, ensure_ascii=False)[:600])
+
+        r_unk2 = track_usage(state, ins_syn, "syn-unk-2", "unknown", commit_sha=synth_sha, deployment_id=synth_rid)
+        st_unk2 = load_state(state, "cand-usage-synth")
+        ck("usage_unknown_on_proven_never_changes_status",
+           r_unk2["ok"] and r_unk2["status"] == "PROVEN" and r_unk2["positive_effect_count"] == 3
+           and st_unk2.get("status") == "PROVEN" and st_unk2.get("positive_effect_count") == 3
+           and st_unk2.get("usage_count") == 3,
+           json.dumps(r_unk2, ensure_ascii=False)[:600])
+
+        r_reg = track_usage(state, ins_syn, "syn-reg-1", "regression", commit_sha=synth_sha, deployment_id=synth_rid)
+        st_reg = load_state(state, "cand-usage-synth")
+        ck("usage_regression_rolls_back_proven",
+           r_reg["ok"] and r_reg["status"] == "DEPLOYED" and st_reg.get("review_flag") is True
+           and st_reg.get("regression_count") == 1 and st_reg.get("positive_effect_count") == 3,
+           json.dumps(r_reg, ensure_ascii=False)[:600])
+
+        # trace-proven：已 PROVEN 的 cid2 完整链 + 只读（文件内容与 mtime 不变）
+        snap_paths = [cand_dir(state, cid2) / "state.json", state / "usage_ledger.jsonl",
+                      cand_dir(state, cid2) / "validation_report.json"]
+        before_snap = {str(p): (hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mtime_ns)
+                       for p in snap_paths if p.exists()}
+        tr_cid2 = trace_proven(state, cid2)
+        after_snap = {str(p): (hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mtime_ns)
+                      for p in snap_paths if p.exists()}
+        tr_steps = {s.get("step"): s.get("ok") for s in tr_cid2.get("chain", [])}
+        ck("trace_proven_complete_chain_and_readonly",
+           tr_cid2.get("found") is True and tr_cid2.get("trace_complete") is True
+           and tr_cid2.get("status") == "PROVEN" and tr_cid2.get("missing_links") == []
+           and all(tr_steps.get(k) is True for k in (
+               "candidate_id", "commit_sha", "deployment_id(round_id)", "positive_tasks",
+               "usage_records", "validation_record", "status"))
+           and set(tr_cid2.get("positive_task_ids", [])) == {"task-1", "task-2", "task-3"}
+           and tr_cid2.get("deployment_commit_sha") == _push_sha.strip().lower()
+           and tr_cid2.get("round_id") == _push_rid
+           and before_snap == after_snap,
+           json.dumps({"steps": tr_steps, "missing": tr_cid2.get("missing_links")}, ensure_ascii=False)[:600])
+
+        mk_usage_cand("cand-usage-nonproven", "ins-usage-synth-002", status="DEPLOYED", sha=None, rid=None)
+        tr_np = trace_proven(state, "cand-usage-nonproven")
+        tr_missing = trace_proven(state, "cand-does-not-exist")
+        ml = tr_np.get("missing_links") or []
+        ck("trace_proven_reports_missing_links_for_non_proven",
+           tr_np.get("found") is True and tr_np.get("trace_complete") is False
+           and "commit_sha" in ml and any("deployment_id" in x for x in ml)
+           and any("positive_tasks" in x for x in ml) and any("usage_record" in x for x in ml)
+           and any("status" in x for x in ml)
+           and tr_missing.get("found") is False and tr_missing.get("missing_links") == ["candidate_id"],
+           json.dumps({"np_missing": ml, "missing": tr_missing}, ensure_ascii=False)[:600])
+
+        # 6b) 红队回归：去重语义/门槛下限/数值校验/regression 绑定与重部署/legacy grandfather/崩溃一致性/歧义/路径安全/unknown staleness
+        # R9: 同 event_id 不同 payload → REJECTED_EVENT_CONFLICT，不改 state
+        mk_usage_cand("cand-usage-reg", "ins-usage-reg-001")
+        r_ev_f = track_usage(state, "ins-usage-reg-001", "T1", "positive", event_id="E-conf",
+                             commit_sha=synth_sha, deployment_id=synth_rid)
+        st_conf_before = load_state(state, "cand-usage-reg")
+        r_conf = track_usage(state, "ins-usage-reg-001", "T2", "positive", event_id="E-conf",
+                             commit_sha=synth_sha, deployment_id=synth_rid)
+        st_conf_after = load_state(state, "cand-usage-reg")
+        ck("usage_event_id_conflict_rejected_no_state_change",
+           r_ev_f["ok"] and r_conf.get("ok") is False and r_conf.get("decision") == "REJECTED_EVENT_CONFLICT"
+           and r_conf.get("error_code") == "EVENT_CONFLICT"
+           and st_conf_after == st_conf_before
+           and st_conf_after.get("usage_count") == 1 and len(st_conf_after.get("task_results", [])) == 1,
+           json.dumps(r_conf, ensure_ascii=False)[:600])
+
+        # R1c: unknown 先到后同 task positive 必须可记录并计正向（且 unknown 不计 usage_count）
+        mk_usage_cand("cand-usage-unkpos", "ins-usage-unkpos-001")
+        r_up_unk = track_usage(state, "ins-usage-unkpos-001", "same-task", "unknown",
+                               commit_sha=synth_sha, deployment_id=synth_rid)
+        r_up_pos = track_usage(state, "ins-usage-unkpos-001", "same-task", "positive",
+                               commit_sha=synth_sha, deployment_id=synth_rid)
+        st_up = load_state(state, "cand-usage-unkpos")
+        ck("usage_unknown_then_same_task_positive_recorded_and_counted",
+           r_up_unk["ok"] and r_up_unk["usage_count"] == 0
+           and r_up_pos["ok"] and r_up_pos.get("duplicate") is not True
+           and r_up_pos["positive_effect_count"] == 1 and r_up_pos["usage_count"] == 1
+           and st_up.get("positive_effect_count") == 1 and st_up.get("usage_count") == 1
+           and st_up.get("status") == "DEPLOYED",
+           json.dumps({"unk": r_up_unk, "pos": r_up_pos}, ensure_ascii=False)[:600])
+
+        # R1: regression 不被同 task_id 去重吞掉，落账并回退；同 event_id 幂等 duplicate；新 event_id 记录不 duplicate
+        mk_usage_cand("cand-usage-regrow", "ins-usage-regrow-001")
+        for _t in ("T1", "T2", "T3"):
+            track_usage(state, "ins-usage-regrow-001", _t, "positive", commit_sha=synth_sha, deployment_id=synth_rid)
+        r_rr = track_usage(state, "ins-usage-regrow-001", "T1", "regression", event_id="E-reg-1",
+                           commit_sha=synth_sha, deployment_id=synth_rid)
+        st_rr1 = load_state(state, "cand-usage-regrow")
+        r_rr_dup = track_usage(state, "ins-usage-regrow-001", "T1", "regression", event_id="E-reg-1",
+                               commit_sha=synth_sha, deployment_id=synth_rid)
+        st_rr2 = load_state(state, "cand-usage-regrow")
+        r_rr_new = track_usage(state, "ins-usage-regrow-001", "T1", "regression", event_id="E-reg-2",
+                               commit_sha=synth_sha, deployment_id=synth_rid)
+        st_rr3 = load_state(state, "cand-usage-regrow")
+        ck("usage_regression_not_swallowed_by_task_id_and_new_event_id_records",
+           r_rr["ok"] and r_rr.get("duplicate") is not True and r_rr.get("decision") == "ROLLED_BACK_TO_DEPLOYED"
+           and st_rr1.get("status") == "DEPLOYED" and st_rr1.get("review_flag") is True
+           and st_rr1.get("regression_count") == 1 and st_rr1.get("positive_effect_count") == 3
+           and r_rr_dup.get("ok") and r_rr_dup.get("duplicate") is True and r_rr_dup.get("duplicate_reason") == "event_id"
+           and st_rr2 == st_rr1
+           and r_rr_new["ok"] and r_rr_new.get("duplicate") is not True and r_rr_new.get("decision") == "RECORDED"
+           and st_rr3.get("regression_count") == 2 and st_rr3.get("status") == "DEPLOYED",
+           json.dumps({"reg": r_rr, "dup": r_rr_dup, "new": r_rr_new}, ensure_ascii=False)[:700])
+
+        # R2: min_proven_tasks 硬下限 3（API / CLI / trace_proven 全部 clamp 为 3）
+        mk_usage_cand("cand-usage-minfloor-api", "ins-usage-minfloor-api")
+        mf1 = track_usage(state, "ins-usage-minfloor-api", "M1", "positive", min_proven_tasks=1,
+                          commit_sha=synth_sha, deployment_id=synth_rid)
+        mf2 = track_usage(state, "ins-usage-minfloor-api", "M2", "positive", min_proven_tasks=0,
+                          commit_sha=synth_sha, deployment_id=synth_rid)
+        st_mf_api = load_state(state, "cand-usage-minfloor-api")
+        mk_usage_cand("cand-usage-minfloor-cli", "ins-usage-minfloor-cli")
+        cli_mf = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "--state-dir", str(state), "track-usage",
+             "--insight-id", "ins-usage-minfloor-cli", "--task-id", "M-cli", "--outcome", "positive",
+             "--commit-sha", synth_sha, "--deployment-id", synth_rid, "--min-proven-tasks", "1"],
+            capture_output=True, text=True, encoding="utf-8")
+        st_mf_cli = load_state(state, "cand-usage-minfloor-cli")
+        tr_mf = trace_proven(state, "cand-usage-minfloor-cli", min_proven_tasks=1)
+        mf_pos_step = next((s for s in tr_mf.get("chain", []) if s.get("step") == "positive_tasks"), {})
+        ck("usage_min_proven_tasks_floor_3_api_cli_trace",
+           mf1["ok"] and mf1["status"] == "DEPLOYED" and mf1.get("min_proven_tasks") == 3
+           and mf2["ok"] and mf2["status"] == "DEPLOYED"
+           and st_mf_api.get("status") == "DEPLOYED" and st_mf_api.get("positive_effect_count") == 2
+           and cli_mf.returncode == 0 and st_mf_cli.get("status") == "DEPLOYED"
+           and st_mf_cli.get("positive_effect_count") == 1
+           and mf_pos_step.get("required") == 3 and mf_pos_step.get("count") == 1
+           and mf_pos_step.get("ok") is False and tr_mf.get("required_positive_tasks") == 3,
+           json.dumps({"mf1": mf1.get("status"), "cli_rc": cli_mf.returncode,
+                       "trace_req": mf_pos_step.get("required")}, ensure_ascii=False)[:600])
+
+        # R3: 数值/布尔度量校验：非法类型 REJECTED_INVALID_METRIC，不写 state/ledger；CLI nan/inf/-5 exit 1；atomic_write_json NaN 兜底
+        mk_usage_cand("cand-usage-metric", "ins-usage-metric-001")
+        sp_metric = cand_dir(state, "cand-usage-metric") / "state.json"
+        metric_before = sp_metric.read_text(encoding="utf-8")
+        metric_rows_before = len(read_jsonl(state / "usage_ledger.jsonl"))
+        bad_metrics = [
+            track_usage(state, "ins-usage-metric-001", "bad-tok-nan", "positive", commit_sha=synth_sha,
+                        deployment_id=synth_rid, tokens=float("nan")),
+            track_usage(state, "ins-usage-metric-001", "bad-tok-neg", "positive", commit_sha=synth_sha,
+                        deployment_id=synth_rid, tokens=-5),
+            track_usage(state, "ins-usage-metric-001", "bad-wall-neg", "positive", commit_sha=synth_sha,
+                        deployment_id=synth_rid, wall_clock_sec=-1.5),
+            track_usage(state, "ins-usage-metric-001", "bad-wall-inf", "positive", commit_sha=synth_sha,
+                        deployment_id=synth_rid, wall_clock_sec=float("inf")),
+            track_usage(state, "ins-usage-metric-001", "bad-human", "positive", commit_sha=synth_sha,
+                        deployment_id=synth_rid, human_intervention="maybe"),
+            track_usage(state, "ins-usage-metric-001", "bad-rework", "positive", commit_sha=synth_sha,
+                        deployment_id=synth_rid, rework=2),
+        ]
+        metric_after = sp_metric.read_text(encoding="utf-8")
+        nan_file = state / "atomic-nan-check.json"
+        nan_guard_ok = False
+        try:
+            atomic_write_json(nan_file, {"x": float("nan")})
+        except (ValueError, TypeError):
+            nan_guard_ok = True
+        ck("usage_invalid_metrics_rejected_without_writes_and_atomic_nan_guard",
+           all(x.get("ok") is False and x.get("decision") == "REJECTED_INVALID_METRIC"
+               and x.get("error_code") == "INVALID_METRIC" for x in bad_metrics)
+           and metric_after == metric_before and "NaN" not in metric_after
+           and len(read_jsonl(state / "usage_ledger.jsonl")) == metric_rows_before
+           and nan_guard_ok and not nan_file.exists(),
+           json.dumps({"decisions": [x.get("decision") for x in bad_metrics],
+                       "nan_guard": nan_guard_ok}, ensure_ascii=False)[:600])
+        cli_bad_rcs = []
+        for _extra in (["--tokens", "nan"], ["--tokens", "-5"], ["--wall-clock-sec", "nan"],
+                       ["--wall-clock-sec", "inf"], ["--human-intervention", "maybe"]):
+            _cp = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "--state-dir", str(state), "track-usage",
+                 "--insight-id", "ins-usage-metric-001", "--task-id", "bad-cli", "--outcome", "positive",
+                 "--commit-sha", synth_sha, "--deployment-id", synth_rid, *_extra],
+                capture_output=True, text=True, encoding="utf-8")
+            cli_bad_rcs.append(_cp.returncode)
+        ck("usage_cli_invalid_metrics_exit_1_no_state_change",
+           all(rc == 1 for rc in cli_bad_rcs)
+           and sp_metric.read_text(encoding="utf-8") == metric_before
+           and len(read_jsonl(state / "usage_ledger.jsonl")) == metric_rows_before,
+           json.dumps({"cli_rcs": cli_bad_rcs}, ensure_ascii=False)[:300])
+
+        # R8/R4 前置: regression 版本绑定 fail-closed 不降级
+        mk_usage_cand("cand-usage-regbind", "ins-usage-regbind-001")
+        for _t in ("T1", "T2", "T3"):
+            track_usage(state, "ins-usage-regbind-001", _t, "positive", commit_sha=synth_sha, deployment_id=synth_rid)
+        rb_bad = track_usage(state, "ins-usage-regbind-001", "R-bad", "regression",
+                             commit_sha="f" * 40, deployment_id=synth_rid)
+        rb_missing = track_usage(state, "ins-usage-regbind-001", "R-miss", "regression")
+        st_rb = load_state(state, "cand-usage-regbind")
+        ck("usage_regression_binding_fail_closed_no_demotion",
+           rb_bad.get("ok") is False and rb_bad.get("decision") == "REJECTED_BINDING"
+           and rb_bad.get("error_code") == "REJECTED_COMMIT_MISMATCH"
+           and rb_missing.get("ok") is False and rb_missing.get("decision") == "REJECTED_BINDING"
+           and st_rb.get("status") == "PROVEN" and st_rb.get("regression_count") == 0
+           and st_rb.get("positive_effect_count") == 3 and st_rb.get("review_flag") is not True,
+           json.dumps({"bad": rb_bad, "miss": rb_missing}, ensure_ascii=False)[:600])
+
+        # R4/ATK-05: redeploy 后 regression_count 仅统计当前部署绑定一致的 regression，新证据可重新 PROVEN
+        sha_new = "d" * 40
+        rid_new = "r9200"
+        mk_usage_cand("cand-usage-redeploy", "ins-usage-redeploy-001")
+        for _t in ("T1", "T2", "T3"):
+            track_usage(state, "ins-usage-redeploy-001", _t, "positive", commit_sha=synth_sha, deployment_id=synth_rid)
+        rd_reg = track_usage(state, "ins-usage-redeploy-001", "T-reg", "regression",
+                             commit_sha=synth_sha, deployment_id=synth_rid)
+        st_rd = load_state(state, "cand-usage-redeploy")
+        st_rd["deployment_commit_sha"] = sha_new
+        st_rd["round_id"] = rid_new
+        atomic_write_json(cand_dir(state, "cand-usage-redeploy") / "state.json", st_rd)
+        rd_n1 = track_usage(state, "ins-usage-redeploy-001", "N1", "positive", commit_sha=sha_new, deployment_id=rid_new)
+        rd_n2 = track_usage(state, "ins-usage-redeploy-001", "N2", "positive", commit_sha=sha_new, deployment_id=rid_new)
+        rd_n3 = track_usage(state, "ins-usage-redeploy-001", "N3", "positive", commit_sha=sha_new, deployment_id=rid_new)
+        st_rd_final = load_state(state, "cand-usage-redeploy")
+        ck("usage_redeploy_regression_filtered_allows_reproven",
+           rd_reg["ok"] and rd_reg.get("decision") == "ROLLED_BACK_TO_DEPLOYED"
+           and rd_n1["ok"] and rd_n1.get("regression_count") == 0 and rd_n1.get("positive_effect_count") == 1
+           and rd_n2.get("status") == "DEPLOYED" and rd_n2.get("positive_effect_count") == 2
+           and rd_n3.get("status") == "PROVEN" and rd_n3.get("positive_effect_count") == 3
+           and st_rd_final.get("status") == "PROVEN" and st_rd_final.get("regression_count") == 0
+           and st_rd_final.get("positive_effect_count") == 3,
+           json.dumps({"reg": rd_reg.get("decision"), "n1": rd_n1, "n3": rd_n3}, ensure_ascii=False)[:700])
+
+        # ATK-06/08: 真实形状 legacy PROVEN state（有绑定、task_results 旧格式无 binding 标记）grandfather 有效
+        def mk_legacy_proven(cid, insight_id, extra_rows=None):
+            cdp = state / "candidates" / cid
+            cdp.mkdir(parents=True, exist_ok=True)
+            legacy_rows = [
+                {"task_id": "task-leg-1", "outcome": "positive", "ts": "2026-12-29T12:34:04", "note": "legacy 1"},
+                {"task_id": "task-leg-2", "outcome": "positive", "ts": "2026-12-29T12:34:05", "note": "legacy 2"},
+                {"task_id": "task-leg-3", "outcome": "positive", "ts": "2026-12-29T12:34:06", "note": "legacy 3"},
+            ] + list(extra_rows or [])
+            atomic_write_json(cdp / "manifest.json", {
+                "schema_version": "wb.learning.manifest.v1", "candidate_id": cid, "insight_id": insight_id,
+                "round_id": None, "created_at": "2026-12-29T11:43:53", "title": "legacy shape"})
+            atomic_write_json(cdp / "state.json", {
+                "status": "PROVEN", "candidate_id": cid, "insight_id": insight_id, "run_id": "legacy-run",
+                "usage_count": 3, "positive_effect_count": 3, "regression_count": 0,
+                "task_results": legacy_rows, "created_at": "2026-12-29T11:43:53",
+                "history": [{"from": "DEPLOYED", "to": "PROVEN", "ts": "2026-12-29T12:34:06",
+                             "actor": "usage-tracker", "reason": "legacy"}],
+                "round_id": synth_rid, "deployment_commit_sha": synth_sha, "merge_status": "merged",
+                "prepared_push": {"commit_sha": synth_sha, "round_id": synth_rid}})
+            atomic_write_json(cdp / "validation_report.json", {
+                "candidate_id": cid, "verdict": "VALIDATED", "ts": "2026-12-29T12:00:00",
+                "independent_from_generator": True})
+            return cdp
+
+        cdp_leg = mk_legacy_proven("cand-usage-legacy", "ins-usage-legacy-001")
+        sp_leg = cdp_leg / "state.json"
+        leg_before_bytes = sp_leg.read_bytes()
+        tr_leg_before = trace_proven(state, "cand-usage-legacy")
+        leg_after_trace_bytes = sp_leg.read_bytes()
+        leg_add = track_usage(state, "ins-usage-legacy-001", "new-bound-task", "positive",
+                              commit_sha=synth_sha, deployment_id=synth_rid)
+        st_leg = load_state(state, "cand-usage-legacy")
+        tr_leg_after = trace_proven(state, "cand-usage-legacy")
+        ck("usage_legacy_rows_grandfathered_count_and_trace_complete",
+           tr_leg_before.get("trace_complete") is True and tr_leg_before.get("status") == "PROVEN"
+           and set(tr_leg_before.get("positive_task_ids", [])) == {"task-leg-1", "task-leg-2", "task-leg-3"}
+           and leg_after_trace_bytes == leg_before_bytes
+           and leg_add["ok"] and st_leg.get("positive_effect_count") == 4 and st_leg.get("usage_count") == 4
+           and tr_leg_after.get("trace_complete") is True
+           and set(tr_leg_after.get("positive_task_ids", [])) == {
+               "task-leg-1", "task-leg-2", "task-leg-3", "new-bound-task"},
+           json.dumps({"before_missing": tr_leg_before.get("missing_links"),
+                       "after": {"pos": st_leg.get("positive_effect_count"),
+                                 "missing": tr_leg_after.get("missing_links")}},
+                      ensure_ascii=False)[:600])
+
+        mk_legacy_proven("cand-usage-legacy-conflict", "ins-usage-legacy-002", extra_rows=[
+            {"task_id": "conflict-row", "outcome": "positive", "ts": "2026-12-29T12:34:07",
+             "commit_sha": "f" * 40, "deployment_id": synth_rid}])
+        conf_unk = track_usage(state, "ins-usage-legacy-002", "legacy-unk", "unknown",
+                               commit_sha=synth_sha, deployment_id=synth_rid)
+        st_leg_conf = load_state(state, "cand-usage-legacy-conflict")
+        tr_leg_conf = trace_proven(state, "cand-usage-legacy-conflict")
+        ck("usage_explicit_conflict_binding_excluded_from_grandfather",
+           conf_unk["ok"] and st_leg_conf.get("positive_effect_count") == 3
+           and st_leg_conf.get("usage_count") == 3
+           and "conflict-row" not in tr_leg_conf.get("positive_task_ids", [])
+           and tr_leg_conf.get("trace_complete") is False,
+           json.dumps({"pos": st_leg_conf.get("positive_effect_count"),
+                       "trace": tr_leg_conf.get("positive_task_ids"),
+                       "missing": tr_leg_conf.get("missing_links")}, ensure_ascii=False)[:600])
+
+        # ATK-07 崩溃一致性：ledger 写失败 → 无残留；state 写失败 → 重试从 ledger 补写 state 收敛
+        mk_usage_cand("cand-usage-crash-ledger", "ins-usage-crash-ledger")
+        _orig_append = globals()["append_jsonl"]
+        def _boom_ledger(path, obj):
+            if Path(path).name == "usage_ledger.jsonl":
+                raise OSError("simulated ledger write crash")
+            return _orig_append(path, obj)
+        globals()["append_jsonl"] = _boom_ledger
+        crashed_l = False
+        try:
+            track_usage(state, "ins-usage-crash-ledger", "T-crash-l", "positive", commit_sha=synth_sha,
+                        deployment_id=synth_rid, event_id="E-crash-l")
+        except OSError:
+            crashed_l = True
+        finally:
+            globals()["append_jsonl"] = _orig_append
+        st_cl_mid = load_state(state, "cand-usage-crash-ledger")
+        retry_l = track_usage(state, "ins-usage-crash-ledger", "T-crash-l", "positive",
+                              commit_sha=synth_sha, deployment_id=synth_rid, event_id="E-crash-l")
+        st_cl_end = load_state(state, "cand-usage-crash-ledger")
+        ck("usage_crash_on_ledger_write_retry_converges",
+           crashed_l and st_cl_mid.get("task_results") == []
+           and retry_l["ok"] and retry_l.get("duplicate") is not True
+           and len(st_cl_end.get("task_results", [])) == 1
+           and st_cl_end.get("positive_effect_count") == 1 and st_cl_end.get("usage_count") == 1,
+           json.dumps({"retry": retry_l, "st": st_cl_end.get("usage_count")}, ensure_ascii=False)[:500])
+
+        mk_usage_cand("cand-usage-crash-state", "ins-usage-crash-state")
+        _orig_atomic = globals()["atomic_write_json"]
+        def _boom_state(path, obj):
+            if Path(path).name == "state.json":
+                raise OSError("simulated state write crash")
+            return _orig_atomic(path, obj)
+        globals()["atomic_write_json"] = _boom_state
+        crashed_s = False
+        try:
+            track_usage(state, "ins-usage-crash-state", "T-crash-s", "positive", commit_sha=synth_sha,
+                        deployment_id=synth_rid, event_id="E-crash-s")
+        except OSError:
+            crashed_s = True
+        finally:
+            globals()["atomic_write_json"] = _orig_atomic
+        st_cs_mid = load_state(state, "cand-usage-crash-state")
+        ul_cs_mid = [e for e in read_jsonl(state / "usage_ledger.jsonl")
+                     if e.get("candidate_id") == "cand-usage-crash-state"]
+        retry_s = track_usage(state, "ins-usage-crash-state", "T-crash-s", "positive",
+                              commit_sha=synth_sha, deployment_id=synth_rid, event_id="E-crash-s")
+        st_cs_end = load_state(state, "cand-usage-crash-state")
+        tr_cs = trace_proven(state, "cand-usage-crash-state")
+        ul_cs_end = [e for e in read_jsonl(state / "usage_ledger.jsonl")
+                     if e.get("candidate_id") == "cand-usage-crash-state"]
+        ck("usage_crash_on_state_write_retry_reconciles_from_ledger",
+           crashed_s and st_cs_mid.get("task_results") == []
+           and len(ul_cs_mid) == 1 and ul_cs_mid[0].get("recorded") is True
+           and retry_s["ok"] and retry_s.get("duplicate") is True
+           and retry_s.get("duplicate_reason") == "event_id"
+           and len(st_cs_end.get("task_results", [])) == 1
+           and st_cs_end.get("positive_effect_count") == 1 and st_cs_end.get("usage_count") == 1
+           and len(ul_cs_end) == 1
+           and not any("usage_record" in m for m in tr_cs.get("missing_links", [])),
+           json.dumps({"retry": retry_s, "missing": tr_cs.get("missing_links")},
+                      ensure_ascii=False)[:600])
+
+        # 旧实现残留：state 已有事件而 ledger 缺 → duplicate 返回前补写 ledger
+        mk_usage_cand("cand-usage-oldstate", "ins-usage-oldstate-001")
+        st_os = load_state(state, "cand-usage-oldstate")
+        st_os["task_results"] = [{
+            "task_id": "T-old", "outcome": "positive", "ts": now_iso(), "note": "",
+            "event_id": "E-old", "commit_sha": synth_sha, "deployment_id": synth_rid,
+            "binding_ok": True, "binding_status": "matched", "recorded_at": utc_now_iso()}]
+        st_os["usage_count"] = 1
+        st_os["positive_effect_count"] = 1
+        st_os["regression_count"] = 0
+        atomic_write_json(cand_dir(state, "cand-usage-oldstate") / "state.json", st_os)
+        retry_os = track_usage(state, "ins-usage-oldstate-001", "T-old", "positive",
+                               commit_sha=synth_sha, deployment_id=synth_rid, event_id="E-old")
+        st_os_end = load_state(state, "cand-usage-oldstate")
+        ul_os = [e for e in read_jsonl(state / "usage_ledger.jsonl")
+                 if e.get("candidate_id") == "cand-usage-oldstate"]
+        ck("usage_state_without_ledger_backfilled_before_duplicate_return",
+           retry_os["ok"] and retry_os.get("duplicate") is True
+           and retry_os.get("duplicate_reason") == "event_id"
+           and len(st_os_end.get("task_results", [])) == 1 and st_os_end.get("positive_effect_count") == 1
+           and len(ul_os) == 1 and ul_os[0].get("recorded") is True and ul_os[0].get("task_id") == "T-old",
+           json.dumps({"retry": retry_os, "ledger": len(ul_os)}, ensure_ascii=False)[:500])
+
+        # ATK-09: 同 insight_id 多候选 → REJECTED_AMBIGUOUS_INSIGHT，不任取 matches[0]
+        mk_usage_cand("cand-usage-amb1", "ins-usage-amb-001")
+        mk_usage_cand("cand-usage-amb2", "ins-usage-amb-001")
+        _amb_snap = {c: (cand_dir(state, c) / "state.json").read_bytes() for c in ("cand-usage-amb1", "cand-usage-amb2")}
+        r_amb = track_usage(state, "ins-usage-amb-001", "T-amb", "positive",
+                            commit_sha=synth_sha, deployment_id=synth_rid)
+        _amb_snap2 = {c: (cand_dir(state, c) / "state.json").read_bytes() for c in ("cand-usage-amb1", "cand-usage-amb2")}
+        _amb_ledger = [e for e in read_jsonl(state / "usage_ledger.jsonl")
+                       if e.get("candidate_id") in ("cand-usage-amb1", "cand-usage-amb2")]
+        ck("usage_ambiguous_insight_rejected_no_state_change",
+           r_amb.get("ok") is False and r_amb.get("decision") == "REJECTED_AMBIGUOUS_INSIGHT"
+           and r_amb.get("error_code") == "AMBIGUOUS_INSIGHT"
+           and set(r_amb.get("candidate_ids", [])) == {"cand-usage-amb1", "cand-usage-amb2"}
+           and _amb_snap == _amb_snap2 and not _amb_ledger,
+           json.dumps(r_amb, ensure_ascii=False)[:500])
+
+        # ATK-10: trace_proven candidate_id 路径安全（非法/越界 → found False / CLI exit 2）
+        unsafe_traces = [trace_proven(state, x) for x in (
+            "../cand-usage-synth", "..\\cand-usage-synth", "a/b", "", "cand-usage-synth/..", "bad:name")]
+        cli_unsafe = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "--state-dir", str(state),
+             "trace-proven", "--candidate-id", "../cand-usage-synth"],
+            capture_output=True, text=True, encoding="utf-8")
+        ck("trace_proven_rejects_unsafe_candidate_id",
+           all(x.get("found") is False and x.get("missing_links") == ["candidate_id"]
+               and x.get("read_only") is True for x in unsafe_traces)
+           and cli_unsafe.returncode == 2,
+           json.dumps({"unsafe": [x.get("found") for x in unsafe_traces],
+                       "cli_rc": cli_unsafe.returncode}, ensure_ascii=False)[:400])
+
+        # ATK-11: unknown-only 不算真实 usage：usage_count=0、review_stale 正常 flagged、事件仍写 usage_ledger
+        cdp_stale = mk_usage_cand("cand-usage-stale", "ins-usage-stale-001")
+        _mf_stale = read_json(cdp_stale / "manifest.json", {})
+        _mf_stale["created_at"] = "2020-01-01T00:00:00"
+        atomic_write_json(cdp_stale / "manifest.json", _mf_stale)
+        r_stale_unk = track_usage(state, "ins-usage-stale-001", "T-stale-unknown", "unknown",
+                                  commit_sha=synth_sha, deployment_id=synth_rid)
+        st_stale_before = load_state(state, "cand-usage-stale")
+        rs_res = review_stale(state, days=0)
+        st_stale_after = load_state(state, "cand-usage-stale")
+        ul_stale = [e for e in read_jsonl(state / "usage_ledger.jsonl")
+                    if e.get("candidate_id") == "cand-usage-stale"]
+        ck("usage_unknown_excluded_from_usage_count_and_stale_review",
+           r_stale_unk["ok"] and st_stale_before.get("usage_count") == 0
+           and st_stale_before.get("positive_effect_count") == 0
+           and "cand-usage-stale" in rs_res.get("candidate_ids", [])
+           and st_stale_after.get("review_flag") is True
+           and len(ul_stale) == 1 and ul_stale[0].get("outcome") == "unknown"
+           and ul_stale[0].get("recorded") is True,
+           json.dumps({"unk": r_stale_unk, "stale": rs_res.get("candidate_ids")},
+                      ensure_ascii=False)[:500])
 
         # 7) 并发正式轮号唯一性（两线程同时预占不同候选时锁内递增不撞号 —— 直接测 allocate 串行在锁内）
         with OSFileLock(state / "locks" / "round.lock", timeout=5):
@@ -2528,9 +3701,22 @@ def main() -> int:
     p_tu = sub.add_parser("track-usage")
     p_tu.add_argument("--insight-id", required=True)
     p_tu.add_argument("--task-id", required=True)
-    p_tu.add_argument("--outcome", choices=["positive", "negative", "neutral", "regression"], required=True)
+    p_tu.add_argument("--outcome", choices=list(USAGE_OUTCOMES), required=True)
     p_tu.add_argument("--note", default="")
-    p_tu.add_argument("--min-proven-tasks", type=int, default=3)
+    p_tu.add_argument("--min-proven-tasks", type=int, default=3, help="PROVEN 门槛；硬下限 3，小于 3 自动 clamp 为 3")
+    p_tu.add_argument("--commit-sha", default=None, help="部署 commit_sha（完整或 >=7 位前缀；positive 计入 PROVEN 前须匹配 state.deployment_commit_sha）")
+    p_tu.add_argument("--deployment-id", default=None, help="部署标识（须等于候选 state.round_id）")
+    p_tu.add_argument("--skill-version", default=None)
+    p_tu.add_argument("--model-version", default=None)
+    p_tu.add_argument("--tokens", default=None, help="非负有限整数；非法值返回 REJECTED_INVALID_METRIC（exit 1）")
+    p_tu.add_argument("--wall-clock-sec", default=None, help="非负有限数；nan/inf/负数返回 REJECTED_INVALID_METRIC（exit 1）")
+    p_tu.add_argument("--human-intervention", default=None, help="true/false（可选人工介入标记）")
+    p_tu.add_argument("--rework", default=None, help="true/false（可选返工标记）")
+    p_tu.add_argument("--evidence-ref", default=None)
+    p_tu.add_argument("--event-id", default=None, help="事件幂等键（同候选重复 event_id/task_id 返回 DUPLICATE）")
+
+    p_tp = sub.add_parser("trace-proven", help="只读追踪 PROVEN 证据链；找到候选返回 0（缺环见 missing_links），候选不存在返回 2")
+    p_tp.add_argument("--candidate-id", required=True)
 
     p_rs = sub.add_parser("review-stale")
     p_rs.add_argument("--days", type=int, default=7)
@@ -2547,7 +3733,8 @@ def main() -> int:
     args = ap.parse_args()
     state_dir = Path(args.state_dir)
     args.state_dir = str(state_dir)
-    ensure_dirs(state_dir)
+    if args.cmd not in ("selftest", "trace-proven"):
+        ensure_dirs(state_dir)
 
     if args.cmd == "selftest":
         return selftest()
@@ -2589,7 +3776,16 @@ def main() -> int:
     elif args.cmd == "integrate":
         out = cmd_integrate(args)
     elif args.cmd == "track-usage":
-        out = track_usage(state_dir, args.insight_id, args.task_id, args.outcome, args.note, args.min_proven_tasks)
+        out = track_usage(state_dir, args.insight_id, args.task_id, args.outcome, args.note, args.min_proven_tasks,
+                          commit_sha=args.commit_sha, deployment_id=args.deployment_id,
+                          skill_version=args.skill_version, model_version=args.model_version,
+                          tokens=args.tokens, wall_clock_sec=args.wall_clock_sec,
+                          human_intervention=_cli_bool_opt(args.human_intervention), rework=_cli_bool_opt(args.rework),
+                          evidence_ref=args.evidence_ref, event_id=args.event_id)
+    elif args.cmd == "trace-proven":
+        out = trace_proven(state_dir, args.candidate_id)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("found") else 2
     elif args.cmd == "review-stale":
         out = review_stale(state_dir, args.days)
     elif args.cmd == "rescue-audit":
@@ -2601,6 +3797,8 @@ def main() -> int:
     else:
         out = {"error": f"unknown cmd {args.cmd}"}
     print(json.dumps(out, ensure_ascii=False, indent=2))
+    if args.cmd == "track-usage" and isinstance(out, dict) and out.get("ok") is False:
+        return 1
     return 0 if not (isinstance(out, dict) and out.get("accepted") is False and str(out.get("decision", "")).startswith("ERROR")) else 1
 
 

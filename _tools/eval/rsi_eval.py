@@ -23,6 +23,7 @@ import argparse
 import collections
 import concurrent.futures
 import datetime as dt
+import difflib
 import hashlib
 import json
 import math
@@ -32,7 +33,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import uuid
@@ -40,9 +43,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-LEDGER_DIR = HERE / "ledger"
-CACHE_DIR = LEDGER_DIR / "cache"
-PREIMAGE_DIR = LEDGER_DIR / "preimages"
+
+
+def _env_dir_override(name: str) -> Path | None:
+    """读取目录覆盖环境变量：未设置返回 None；显式设空串直接报错，绝不静默回退生产路径。"""
+    raw = os.environ.get(name)
+    if raw is None:
+        return None
+    val = raw.strip()
+    if not val:
+        raise RuntimeError(f"{name} is set but empty; refusing to fall back to production ledger paths")
+    p = Path(val)
+    if not p.is_absolute():
+        raise RuntimeError(f"{name} must be an absolute path, got {raw!r}; refusing to fall back to production ledger paths")
+    return p
+
+
+_ENV_LEDGER_DIR = _env_dir_override("RSI_EVAL_LEDGER_DIR")
+_ENV_CACHE_DIR = _env_dir_override("RSI_EVAL_CACHE_DIR")
+_ENV_PREIMAGE_DIR = _env_dir_override("RSI_EVAL_PREIMAGE_DIR")
+LEDGER_DIR = _ENV_LEDGER_DIR if _ENV_LEDGER_DIR is not None else (HERE / "ledger")
+CACHE_DIR = _ENV_CACHE_DIR if _ENV_CACHE_DIR is not None else (LEDGER_DIR / "cache")
+PREIMAGE_DIR = _ENV_PREIMAGE_DIR if _ENV_PREIMAGE_DIR is not None else (LEDGER_DIR / "preimages")
 
 try:
     import yaml  # type: ignore
@@ -276,6 +298,225 @@ def jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(a | b) if (a or b) else 0.0
 
 
+V2_DEDUPE_THRESHOLD = 0.92
+V2_DEDUPE_REASON = "DEDUPE_HIT"
+V2_DEDUPE_DETAIL = "V2_DUPLICATE_PATCH_JACCARD_GE_0.92"
+
+
+def _dedupe_normalize(s: str) -> str:
+    """dedupe 归一化：NFKC + 去掉零宽/格式控制字符(Cf)与全部空白 + casefold。"""
+    norm = unicodedata.normalize("NFKC", str(s or ""))
+    out = []
+    for ch in norm:
+        if unicodedata.category(ch) == "Cf" or ch.isspace():
+            continue
+        out.append(ch)
+    return "".join(out).casefold()
+
+
+def _dedupe_similarity(patch_a: str, patch_b: str) -> tuple[float, str]:
+    """归一化补丁文本相似度：长度 <4 退化归一化精确相等，否则 4-gram Jaccard。"""
+    na, nb = _dedupe_normalize(patch_a), _dedupe_normalize(patch_b)
+    if len(na) < 4 or len(nb) < 4:
+        return (1.0 if (na and na == nb) else 0.0), "exact_short"
+    sa = {na[i:i + 4] for i in range(len(na) - 3)}
+    sb = {nb[i:i + 4] for i in range(len(nb) - 3)}
+    return jaccard(sa, sb), "4gram"
+
+
+def _extract_patch_text(live_text: str | None, cand_text: str | None, mutation_obj: dict | None = None) -> str:
+    """提取补丁/edit/diff 文本（绝不用整文件参与 dedupe，避免几乎相同基线 0.997 误杀）。"""
+    mo = mutation_obj if isinstance(mutation_obj, dict) else {}
+    explicit = mo.get("patch_text")
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit
+    if cand_text is not None:
+        added: list[str] = []
+        diff_all: list[str] = []
+        for ln in difflib.unified_diff((live_text or "").splitlines(), str(cand_text).splitlines(),
+                                       lineterm="", n=0):
+            if ln.startswith(("+++", "---", "@@", "+++ ", "--- ")):
+                continue
+            if ln.startswith("+") and not ln.startswith("+++"):
+                added.append(ln[1:])
+            diff_all.append(ln)
+        if added:
+            return "\n".join(added)
+        if diff_all:
+            return "\n".join(diff_all)
+    def _edits_text(edits) -> str:
+        parts = []
+        for e in edits or []:
+            if isinstance(e, dict):
+                old, new = str(e.get("old", "")), str(e.get("new", ""))
+                if new and new != old:
+                    parts.append(new)
+        return "\n".join(parts)
+    t = _edits_text(mo.get("edits"))
+    if t:
+        return t
+    for att in reversed(mo.get("attempts") or []):
+        if isinstance(att, dict):
+            pt = att.get("patch_text")
+            if isinstance(pt, str) and pt.strip():
+                return pt
+            t = _edits_text(att.get("edits"))
+            if t:
+                return t
+    return ""
+
+
+_HOLDOUT_REASON_RE = re.compile(
+    r"(holdout|留出|封存|UNDERPOWERED|CANDIDATE_REUSE|BLOCKED_HOLDOUT|REJECTED_HOLDOUT|"
+    r"holdout_n|holdout_sha|功效门槛|胜败列表|通过率)", re.IGNORECASE)
+
+
+def _scrub_holdout_negations(text: str) -> str:
+    """去掉“holdout untouched/未跑”这类安全否定句，避免把无害字样带进 prompt 或误判为 holdout 派生。"""
+    return re.sub(
+        r"(holdout[^;，。)]{0,24}(untouched|not\s+touched|not\s+run|not\s+called|未跑|未触碰|未调用|未读取|未接触)"
+        r"|不碰\s*holdout|holdout\s*未[^;，。)]*)",
+        "", str(text or ""), flags=re.IGNORECASE)
+
+
+def _is_holdout_derived_reason(text: str) -> bool:
+    return bool(_HOLDOUT_REASON_RE.search(_scrub_holdout_negations(text)))
+
+
+def _norm_usage_tokens(usage) -> tuple[int, int]:
+    """兼容映射 usage：优先 prompt_tokens/completion_tokens，也接受 prompt/completion。"""
+    if not isinstance(usage, dict):
+        return 0, 0
+    src = usage.get("tokens") if isinstance(usage.get("tokens"), dict) else usage
+    def _int(v) -> int:
+        try:
+            return max(0, int(v))
+        except Exception:
+            return 0
+    p = src.get("prompt_tokens", src.get("prompt", 0))
+    c = src.get("completion_tokens", src.get("completion", 0))
+    return _int(p), _int(c)
+
+
+def _tokens_dict(prompt: int = 0, completion: int = 0) -> dict:
+    p, c = max(0, int(prompt or 0)), max(0, int(completion or 0))
+    return {"prompt": p, "completion": c, "total": p + c}
+
+
+def _norm_tokens(obj) -> dict | None:
+    """归一为 run_suite_cases 风格 {prompt, completion, total}；不可解析返回 None。"""
+    if obj is None or isinstance(obj, bool):
+        return None
+    if isinstance(obj, (int, float)):
+        t = max(0, int(obj))
+        return {"prompt": t, "completion": 0, "total": t}
+    if isinstance(obj, str):
+        try:
+            obj = json.loads(obj)
+        except Exception:
+            return None
+    if not isinstance(obj, dict):
+        return None
+    src = obj.get("tokens") if isinstance(obj.get("tokens"), dict) else obj
+    def _int(v) -> int:
+        try:
+            return max(0, int(v))
+        except Exception:
+            return 0
+    p = _int(src.get("prompt", src.get("prompt_tokens", 0)))
+    c = _int(src.get("completion", src.get("completion_tokens", 0)))
+    total = p + c if (p or c) else _int(src.get("total", src.get("total_tokens", 0)))
+    if p == 0 and c == 0 and total > 0:
+        p = total
+    return {"prompt": p, "completion": c, "total": total}
+
+
+def _add_tokens(a: dict | None, b: dict | None) -> dict:
+    aa = _norm_tokens(a) or _tokens_dict()
+    bb = _norm_tokens(b) or _tokens_dict()
+    return _tokens_dict(aa["prompt"] + bb["prompt"], aa["completion"] + bb["completion"])
+
+
+def _parse_json_or_raw(raw):
+    """CLI 传入的 JSON 字符串：解析成功返回对象，失败容错保留原串。"""
+    if raw is None or not isinstance(raw, str):
+        return raw
+    s = raw.strip()
+    if not s:
+        return raw
+    try:
+        return json.loads(s)
+    except Exception:
+        return raw
+
+
+def _normalize_improver_version(v) -> str:
+    s = str(v or "V1").strip().upper()
+    return s if s in ("V1", "V2") else "V1"
+
+
+def _parse_v2_features(raw) -> list[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, (list, tuple, set)):
+        items = [str(x) for x in raw]
+    else:
+        items = str(raw).split(",")
+    out: list[str] = []
+    for item in items:
+        s = item.strip().lower()
+        if s and s not in out:
+            out.append(s)
+    return out
+
+
+def _load_mutation_report_obj(args) -> dict | None:
+    mr = getattr(args, "mutation_report", None)
+    if isinstance(mr, dict):
+        return mr
+    if isinstance(mr, (str, Path)) and str(mr).strip():
+        s = str(mr).strip()
+        p = Path(s)
+        if p.exists():
+            try:
+                obj = load_json(p)
+                if isinstance(obj, dict):
+                    return obj
+            except Exception:
+                pass
+        if s.startswith("{"):
+            try:
+                obj = json.loads(s)
+                if isinstance(obj, dict):
+                    return obj
+            except Exception:
+                pass
+    return None
+
+
+def _extract_mutate_cost(args, mr_obj: dict | None = None) -> tuple[dict | None, float | None]:
+    if mr_obj is None:
+        mr_obj = _load_mutation_report_obj(args)
+    tokens = None
+    wall = None
+    if isinstance(mr_obj, dict):
+        tokens = mr_obj.get("tokens")
+        if tokens is None:
+            tokens = mr_obj.get("mutate_tokens")
+        wall = mr_obj.get("wall_clock_sec")
+        if wall is None:
+            wall = mr_obj.get("mutate_wall_clock_sec")
+    if _norm_tokens(tokens) is None:
+        tokens = getattr(args, "mutate_tokens", None)
+    if wall is None:
+        wall = getattr(args, "mutate_wall_clock_sec", None)
+    try:
+        wall_f = float(wall) if wall is not None and not isinstance(wall, bool) else None
+    except Exception:
+        wall_f = None
+    return _norm_tokens(tokens), wall_f
+
+
 def load_json(p: Path):
     return json.loads(p.read_text(encoding="utf-8"))
 
@@ -288,16 +529,15 @@ def save_json(p: Path, obj) -> None:
 
 
 def append_ledger(entry: dict) -> None:
-    LEDGER_DIR.mkdir(parents=True, exist_ok=True)
-    p = LEDGER_DIR / "runs.jsonl"
-    with open(p, "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    append_jsonl(LEDGER_DIR / "runs.jsonl", entry)
 
 
-def audit_suite(suite_dir: Path) -> dict:
+def audit_suite(suite_dir: Path, include_holdout: bool = True) -> dict:
+    """审计考卷；include_holdout=False 时只读 spec+train+val（critic 前绝不读 holdout 内容）。"""
     reasons: list[str] = []
     warns: list[str] = []
     splits: dict[str, list] = {}
+    checked_splits = [sp for sp in SPLITS if include_holdout or sp != "holdout"]
     spec_path = suite_dir / "spec.json"
     if not spec_path.exists():
         reasons.append("missing spec.json")
@@ -340,7 +580,7 @@ def audit_suite(suite_dir: Path) -> dict:
                     reasons.append(f"routing target {target_name!r} not found in catalog")
     seen_global_ids: set[str] = set()
     routing_balance = {"target_pos": 0, "neighbor_neg": 0, "none_neg": 0}
-    for sp in SPLITS:
+    for sp in checked_splits:
         f = suite_dir / f"{sp}.json"
         if not f.exists():
             reasons.append(f"missing {sp}.json")
@@ -388,8 +628,8 @@ def audit_suite(suite_dir: Path) -> dict:
         warns.append("routing suite has 0 hard 'none' negative cases (recommend >=10% to guard description over-expansion)")
     max_cross_sim = 0.0
     max_pair = None
-    for i, a in enumerate(SPLITS):
-        for b in SPLITS[i + 1:]:
+    for i, a in enumerate(checked_splits):
+        for b in checked_splits[i + 1:]:
             for ca in splits[a]:
                 for cb in splits[b]:
                     sim = jaccard(ngrams(ca.get("prompt", "")), ngrams(cb.get("prompt", "")))
@@ -399,7 +639,7 @@ def audit_suite(suite_dir: Path) -> dict:
                         reasons.append(f"cross-split leak {a}/{ca['id']} ~ {b}/{cb['id']} sim={sim:.3f} >= 0.78")
                     elif sim >= 0.62:
                         warns.append(f"high cross-split similarity {a}/{ca['id']} ~ {b}/{cb['id']} sim={sim:.3f}")
-    out = {"pass": not reasons, "reasons": reasons, "warnings": warns,
+    out = {"pass": not reasons, "reasons": reasons, "warnings": warns, "include_holdout": bool(include_holdout),
            "counts": {k: len(v) for k, v in splits.items()},
            "max_cross_split_jaccard": round(max_cross_sim, 4), "max_pair": max_pair}
     if is_routing:
@@ -470,7 +710,8 @@ def run_from_answers(skill_text: str, suite_dir: Path, split: str, model_label: 
         "split": split, "skill_sha256": sha256_bytes(skill_text.encode("utf-8")),
         "split_sha256": split_sha,
         "total": len(cases), "passed": n_pass, "errors": n_err, "pass_rate": round(n_pass / len(cases), 4),
-        "tokens": {"prompt": 0, "completion": 0, "total": 0, "note": "external AI answers; token usage unrecorded by provider"},
+        "tokens": {"prompt": 0, "completion": 0, "total": 0, "cost_incomplete": True,
+                   "note": "external AI answers; token usage unrecorded by provider"},
         "results": results, "from_cache": False, "from_external_answers": True,
         "created_at": dt.datetime.now().isoformat(timespec="seconds"),
     }
@@ -567,32 +808,54 @@ def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90
         url = url + "/chat/completions"
     body = {"model": cfg["id"], "temperature": temperature, "max_tokens": max_tokens, "messages": messages}
     last_err = None
+    call_t0 = time.time()
+    total_prompt = 0
+    total_completion = 0
+    last_finish_reason = None
+
+    def _absorb_usage(u) -> None:
+        nonlocal total_prompt, total_completion
+        if isinstance(u, dict):
+            up, uc = _norm_usage_tokens(u)
+            total_prompt += up
+            total_completion += uc
+
+    def _aggregate_usage() -> dict:
+        return {"prompt_tokens": total_prompt, "completion_tokens": total_completion,
+                "latency_ms": int((time.time() - call_t0) * 1000),
+                "finish_reason": last_finish_reason}
+
     for attempt in range(retries + 1):
         req = urllib.request.Request(
             url, data=json.dumps(body).encode("utf-8"),
             headers={"Authorization": "Bearer " + cfg["apiKey"], "Content-Type": "application/json"},
         )
-        t0 = time.time()
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 d = json.loads(r.read().decode("utf-8"))
+            if not isinstance(d, dict):
+                raise ValueError("response is not a JSON object")
+            _absorb_usage(d.get("usage"))
             choice = d["choices"][0]
             msg = choice["message"]
             finish_reason = choice.get("finish_reason")
+            last_finish_reason = finish_reason
             content = msg.get("content") or ""
-            usage = d.get("usage") or {}
-            usage_out = {"prompt_tokens": usage.get("prompt_tokens", 0),
-                         "completion_tokens": usage.get("completion_tokens", 0),
-                         "latency_ms": int((time.time() - t0) * 1000),
-                         "finish_reason": finish_reason}
             if finish_reason == "length":
-                return content, usage_out, f"TRUNCATED: finish_reason=length (max_tokens={max_tokens})"
+                return content, _aggregate_usage(), f"TRUNCATED: finish_reason=length (max_tokens={max_tokens})"
             if not isinstance(content, str) or not content.strip():
                 last_err = "EMPTY_RESPONSE"
             else:
-                return content, usage_out, None
+                return content, _aggregate_usage(), None
         except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", "ignore")[:300]
+            raw_detail = e.read()
+            detail = raw_detail.decode("utf-8", "ignore")[:300]
+            try:
+                ed = json.loads(raw_detail.decode("utf-8", "ignore"))
+                if isinstance(ed, dict):
+                    _absorb_usage(ed.get("usage"))
+            except Exception:
+                pass
             last_err = f"HTTP {e.code}: {detail}"
             if e.code in (400, 401, 403):
                 break
@@ -600,7 +863,7 @@ def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90
             last_err = f"{type(e).__name__}: {e}"
         if attempt < retries:
             time.sleep(1.5 * (attempt + 1))
-    return None, {}, last_err
+    return None, _aggregate_usage(), last_err
 
 
 def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
@@ -618,12 +881,22 @@ def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
     if use_cache and offline_runner is None and cache_f.exists():
         cached = load_json(cache_f)
         cached["from_cache"] = True
+        cached["cached_tokens"] = _norm_tokens(cached.get("tokens")) or _tokens_dict()
+        cached["tokens"] = _tokens_dict()
         return cached
 
     results = [None] * len(cases)
     if offline_runner is not None:
         for i, c in enumerate(cases):
-            results[i] = score_case(c, offline_runner(skill_text, c), None)
+            raw_out = offline_runner(skill_text, c)
+            off_usage = None
+            if (isinstance(raw_out, tuple) and len(raw_out) == 2
+                    and isinstance(raw_out[1], (dict, type(None)))):
+                raw_out, off_usage = raw_out[0], raw_out[1]
+            res_i = score_case(c, raw_out, None)
+            if isinstance(off_usage, dict) and off_usage:
+                res_i["usage"] = off_usage
+            results[i] = res_i
     else:
         cfg = load_model_cfg(model_id, models_json)
         def work(i_c):
@@ -637,8 +910,12 @@ def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
                 r["usage"] = usage
     n_pass = sum(1 for r in results if r["pass"])
     n_err = sum(1 for r in results if r["status"] == "error")
-    pt = sum((r.get("usage") or {}).get("prompt_tokens", 0) for r in results)
-    ct = sum((r.get("usage") or {}).get("completion_tokens", 0) for r in results)
+    token_sum = {"prompt": 0, "completion": 0}
+    for r in results:
+        _up, _uc = _norm_usage_tokens(r.get("usage"))
+        token_sum["prompt"] += _up
+        token_sum["completion"] += _uc
+    pt, ct = token_sum["prompt"], token_sum["completion"]
     out = {
         "model": model_id, "responder_model": model_id, "split": split, "skill_sha256": skill_sha, "split_sha256": split_sha,
         "max_tokens": max_tokens, "total": len(cases), "passed": n_pass, "errors": n_err,
@@ -716,10 +993,75 @@ def holm_reject(pvals: list[float], alpha: float = 0.05) -> list[bool]:
     return out
 
 
+_APPEND_LOCKS: dict[str, threading.Lock] = {}
+_APPEND_LOCKS_GUARD = threading.Lock()
+
+
+def _append_thread_lock(path: Path) -> threading.Lock:
+    key = str(path.resolve())
+    with _APPEND_LOCKS_GUARD:
+        lk = _APPEND_LOCKS.get(key)
+        if lk is None:
+            lk = threading.Lock()
+            _APPEND_LOCKS[key] = lk
+        return lk
+
+
+def _acquire_cross_process_lock(lock_path: Path, timeout: float = 30.0):
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fh = open(lock_path, "a+b")
+    try:
+        fh.seek(0, os.SEEK_END)
+        if fh.tell() == 0:
+            fh.write(b"\0")
+            fh.flush()
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                fh.seek(0)
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return fh
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"timed out waiting for append lock: {lock_path}")
+                time.sleep(0.002)
+    except Exception:
+        fh.close()
+        raise
+
+
+def _release_cross_process_lock(fh) -> None:
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    finally:
+        fh.close()
+
+
 def append_jsonl(path: Path, obj: dict) -> None:
+    """线程+跨进程安全追加单行 JSONL：一次写入并 flush，防止并发丢行/半行交错。"""
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    line = json.dumps(obj, ensure_ascii=False) + "\n"
+    lock_path = path.with_name(path.name + ".lock")
+    with _append_thread_lock(path):
+        lh = _acquire_cross_process_lock(lock_path)
+        try:
+            with open(path, "a", encoding="utf-8", newline="\n") as f:
+                f.write(line)
+                f.flush()
+        finally:
+            _release_cross_process_lock(lh)
 
 
 def _load_base_experiment_entries(ledger_dir: Path | None = None) -> list[dict]:
@@ -1336,7 +1678,10 @@ def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> d
         rolled_back = bool(e.get("rollback_status")) or bool(e.get("rolled_back"))
         is_applied_dec = _v2_dec_is_applied(dec)
         is_proposed_dec = _v2_dec_is_proposed(dec)
-        gate_passed = (is_proposed_dec or is_applied_dec) and not rolled_back
+        # V2 改进器显式标注正文改进未验证（如 mutation_level=V1 / 改 description / 未改正文）的记录不得计入毕业链；
+        # 旧记录缺该字段或为 null 时保持兼容。
+        provenance_ok = e.get("v2_body_improvement_verified") is not False
+        gate_passed = (is_proposed_dec or is_applied_dec) and not rolled_back and provenance_ok
         applied_val = e.get("applied", missing_applied)
         is_applied = is_applied_dec and (applied_val is missing_applied or applied_val is True) and not rolled_back
         raw_hsha = e.get("holdout_sha256")
@@ -1454,6 +1799,23 @@ def sha_file(p: Path) -> str:
     return sha256_bytes(p.read_bytes())
 
 
+def _split_pair_metrics(b: dict, c: dict) -> dict:
+    bm = {r.get("id"): bool(r.get("pass")) for r in (b.get("results") or [])
+          if isinstance(r, dict) and r.get("id") is not None}
+    cm = {r.get("id"): bool(r.get("pass")) for r in (c.get("results") or [])
+          if isinstance(r, dict) and r.get("id") is not None}
+    ids = [i for i in bm if i in cm]
+    losses = sum(1 for i in ids if bm[i] and not cm[i])
+    gains = sum(1 for i in ids if (not bm[i]) and cm[i])
+    n = len(ids)
+    bp = sum(1 for i in ids if bm[i])
+    cp = sum(1 for i in ids if cm[i])
+    return {"total": n, "losses": losses, "gains": gains, "net_gain": gains - losses,
+            "baseline_passed": bp, "candidate_passed": cp,
+            "baseline_pass_rate": round(bp / n, 4) if n else 0.0,
+            "candidate_pass_rate": round(cp / n, 4) if n else 0.0}
+
+
 def promote(args, offline_runner=None, _inject_post_write_failure: bool = False) -> tuple[int, dict]:
     live_dir = Path(args.skill_dir).resolve()
     live_skill = live_dir / "SKILL.md"
@@ -1463,6 +1825,48 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     cand_bytes = cand_path.read_bytes()
     cand_sha = sha256_bytes(cand_bytes)
     live_sha_before = sha256_bytes(live_bytes)
+    live_txt = live_bytes.decode("utf-8")
+    cand_txt = cand_bytes.decode("utf-8")
+
+    t_promote0 = time.perf_counter()
+    mr_obj = _load_mutation_report_obj(args)
+    mutate_tokens_raw, mutate_wall_sec = _extract_mutate_cost(args, mr_obj)
+    _iv_arg = getattr(args, "improver_version", None)
+    if _iv_arg is None and isinstance(mr_obj, dict):
+        _iv_arg = mr_obj.get("improver_version")
+    improver_version = _normalize_improver_version(_iv_arg or "V1")
+
+    def _pick_prov(name):
+        v = getattr(args, name, None)
+        if v is not None:
+            return v
+        if isinstance(mr_obj, dict):
+            return mr_obj.get(name)
+        return None
+
+    seed_id = _pick_prov("seed_id")
+    initial_commit_sha = _pick_prov("initial_commit_sha")
+    final_commit_sha = _pick_prov("final_commit_sha")
+    canary_result = _parse_json_or_raw(_pick_prov("canary_result"))
+    v2_feat_list = _parse_v2_features(getattr(args, "v2_features", None)) if improver_version == "V2" else []
+    critic_enabled = improver_version == "V2" and "critic" in v2_feat_list
+    _mlvl_raw = str(getattr(args, "mutation_level", None) or "").strip().upper()
+    mutation_operator = "V2" if (improver_version == "V2" or _mlvl_raw == "V2") else (_mlvl_raw or "manual")
+    provenance_warnings: list[str] = []
+    v2_body_improvement_verified = None
+    if improver_version == "V2":
+        lfm0, lbody0 = split_frontmatter(live_txt)
+        cfm0, cbody0 = split_frontmatter(cand_txt)
+        desc_same = str(lfm0.get("description", "")) == str(cfm0.get("description", ""))
+        body_changed = re.sub(r"\s+", "", lbody0) != re.sub(r"\s+", "", cbody0)
+        if _mlvl_raw != "V2":
+            provenance_warnings.append("IMPROVER_V2_ON_MUTATION_LEVEL_" + (_mlvl_raw or "UNSET"))
+        if not desc_same:
+            provenance_warnings.append("IMPROVER_V2_DESCRIPTION_CHANGED")
+        if not body_changed:
+            provenance_warnings.append("IMPROVER_V2_BODY_UNCHANGED")
+        v2_body_improvement_verified = (_mlvl_raw == "V2" and desc_same and body_changed)
+    eval_acc = {"prompt": 0, "completion": 0}
 
     ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:19]
     out_dir = LEDGER_DIR / "proposals" / f"{live_dir.name}_{ts}_{cand_sha[:8]}"
@@ -1475,16 +1879,44 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         "mode": "apply" if args.apply else "dry-run(proposed)",
         "created_at": dt.datetime.now().isoformat(timespec="seconds"),
         "live_sha256_before": live_sha_before, "candidate_sha256": cand_sha,
-        "static_gate": st, "suite_audit": audit_suite(suite_dir), "gates": [], "applied": False,
+        "static_gate": st, "suite_audit": audit_suite(suite_dir, include_holdout=not critic_enabled),
+        "gates": [], "applied": False,
+        "improver_version": improver_version, "critic_result": None,
+        "provenance_warnings": provenance_warnings,
+        "v2_body_improvement_verified": v2_body_improvement_verified,
     }
+    if improver_version == "V2":
+        report["gates"].append({"stage": "v2_improver_provenance", "pass": bool(v2_body_improvement_verified),
+                                "warnings": list(provenance_warnings)})
     (out_dir / "decision.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    def _record_eval_tokens(run_obj) -> None:
+        nt = _norm_tokens(run_obj.get("tokens") if isinstance(run_obj, dict) else None)
+        if nt:
+            eval_acc["prompt"] += nt["prompt"]
+            eval_acc["completion"] += nt["completion"]
+
+    def _cost_fields() -> dict:
+        ev = _tokens_dict(eval_acc["prompt"], eval_acc["completion"])
+        total = _add_tokens(mutate_tokens_raw, ev) if mutate_tokens_raw is not None else dict(ev)
+        wall = round((mutate_wall_sec or 0.0) + (time.perf_counter() - t_promote0), 6)
+        return {"mutate_tokens": (dict(mutate_tokens_raw) if mutate_tokens_raw is not None else None),
+                "eval_tokens": ev, "total_tokens": total, "wall_clock_sec": wall}
+
+    def _prov_fields() -> dict:
+        return {"improver_version": improver_version, "seed_id": seed_id,
+                "initial_commit_sha": initial_commit_sha, "final_commit_sha": final_commit_sha,
+                "canary_result": canary_result, "critic_result": report.get("critic_result"),
+                "provenance_warnings": list(report.get("provenance_warnings") or []),
+                "v2_body_improvement_verified": (report.get("v2_body_improvement_verified")
+                                                  if improver_version == "V2" else None)}
 
     def _log_early_exp(decision_text: str, stage_name: str, reg_count: int = 0) -> None:
         """实验在到达 holdout 判决前终止时也写 experiments.jsonl（非通过记录会打断 V2 连续毕业链，防刷毕业）。"""
         fp_ds = dataset_fingerprint(suite_dir)
         es = {"ts": dt.datetime.now().isoformat(timespec="seconds"),
               "experiment_id": getattr(args, "experiment_id", None) or str(uuid.uuid4()),
-              "mutation_operator": str(getattr(args, "mutation_level", None) or "manual").upper(),
+              "mutation_operator": mutation_operator,
               "skill": live_dir.name, "suite": suite_dir.name,
               "candidate_sha256": cand_sha, "holdout_sha256": fp_ds["holdout_sha256"],
               "dataset_version": fp_ds["dataset_sha256"], "sample_size": None,
@@ -1495,6 +1927,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
               "responder_model": report.get("responder_model") or report.get("model") or args.model,
               "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
               "static_warnings": list(report.get("static_gate", {}).get("warnings", []))}
+        es.update(_cost_fields())
+        es.update(_prov_fields())
         append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
         report["experiment_summary"] = es
 
@@ -1507,8 +1941,6 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         save_json(out_dir / "metrics.json", report)
         return 2, report
 
-    cand_txt = cand_bytes.decode("utf-8")
-    live_txt = live_bytes.decode("utf-8")
     # 包内脚本静态编译检查（隔离临时副本，绝不改 live）
     with tempfile.TemporaryDirectory(prefix="wb_rsi_iso_") as tmpd:
         iso_skill_md = write_candidate_copy(live_dir, cand_bytes, Path(tmpd) / live_dir.name)
@@ -1522,21 +1954,92 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         _log_early_exp(report["decision"], "script_compile")
         return 2, report
 
+    _canary_gate_failed = False
+    if canary_result is not None:
+        if canary_result is True:
+            _canary_gate_failed = False
+        elif isinstance(canary_result, dict):
+            _canary_keys = [k for k in ("pass", "passed") if k in canary_result]
+            _canary_gate_failed = not (_canary_keys and all(canary_result.get(k) is True for k in _canary_keys))
+        else:
+            _canary_gate_failed = True
+    if _canary_gate_failed:
+        report["gates"].append({"stage": "canary_gate", "pass": False, "canary_result": canary_result})
+        report["decision"] = "REJECTED_CANARY: canary_result is not explicit pass True (holdout untouched)"
+        save_json(out_dir / "metrics.json", report)
+        append_ledger({"ts": report["created_at"], "skill": live_dir.name, "suite": suite_dir.name,
+                       "candidate_sha256": cand_sha, "applied": False, "stage": "canary", "pass": False})
+        _log_early_exp(report["decision"], "canary")
+        save_json(out_dir / "metrics.json", report)
+        return 3, report
+
     def _run_pair(split_name: str):
         b_ans = getattr(args, "baseline_answers", None)
         c_ans = getattr(args, "candidate_answers", None)
         if b_ans and c_ans:
             label = getattr(args, "answer_model_label", None) or args.model
-            return (
+            pair = (
                 run_from_answers(live_txt, suite_dir, split_name, label, Path(b_ans.format(split=split_name))),
                 run_from_answers(cand_txt, suite_dir, split_name, label, Path(c_ans.format(split=split_name))),
             )
-        if bool(b_ans) != bool(c_ans):
+        elif bool(b_ans) != bool(c_ans):
             raise ValueError("--baseline-answers and --candidate-answers must be supplied together")
-        return (
-            run_suite_cases(live_txt, suite_dir, split_name, args.model, args.workers, offline_runner=offline_runner),
-            run_suite_cases(cand_txt, suite_dir, split_name, args.model, args.workers, offline_runner=offline_runner),
-        )
+        else:
+            pair = (
+                run_suite_cases(live_txt, suite_dir, split_name, args.model, args.workers, offline_runner=offline_runner),
+                run_suite_cases(cand_txt, suite_dir, split_name, args.model, args.workers, offline_runner=offline_runner),
+            )
+        for _run_obj in pair:
+            _record_eval_tokens(_run_obj)
+        return pair
+
+    # V2 critic：static_check 之后、holdout 之前，只在可见 train+val 上复跑/评审，绝不读取或调用 holdout
+    if critic_enabled:
+        critic_tr_b, critic_tr_c = _run_pair("train")
+        critic_val_b, critic_val_c = _run_pair("val")
+        tr_m = _split_pair_metrics(critic_tr_b, critic_tr_c)
+        val_m = _split_pair_metrics(critic_val_b, critic_val_c)
+        visible_net_gain = int(tr_m["net_gain"]) + int(val_m["net_gain"])
+        train_losses = int(tr_m["losses"])
+        val_losses = int(val_m["losses"])
+        critic_pass = (train_losses == 0 and val_losses == 0 and visible_net_gain >= 1)
+        critic_result = {
+            "enabled": True, "pass": critic_pass,
+            "train_losses": train_losses, "val_losses": val_losses, "visible_net_gain": visible_net_gain,
+            "train": tr_m, "val": val_m,
+            "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+            "splits_evaluated": ["train", "val"],
+            "holdout_touched": False,
+            "tokens": _tokens_dict(eval_acc["prompt"], eval_acc["completion"]),
+        }
+        report["critic_result"] = critic_result
+        report["gates"].append({"stage": "critic_visible_gate", "pass": critic_pass, "detail": critic_result})
+        save_json(out_dir / "metrics.json", report)
+        if not critic_pass:
+            report["decision"] = (f"REJECTED_CRITIC: train_losses={train_losses}, val_losses={val_losses}, "
+                                  f"visible_net_gain={visible_net_gain} "
+                                  "（进入 holdout 需 train_losses==0 且 val_losses==0 且可见集净增>=1；holdout 未跑模型）")
+            append_ledger({"ts": report["created_at"], "skill": live_dir.name, "suite": suite_dir.name,
+                           "candidate_sha256": cand_sha, "applied": False, "stage": "critic",
+                           "pass": False, "train_losses": train_losses, "val_losses": val_losses,
+                           "visible_net_gain": visible_net_gain})
+            _log_early_exp(report["decision"], "critic", reg_count=train_losses + val_losses)
+            save_json(out_dir / "metrics.json", report)
+            return 3, report
+
+        full_audit = audit_suite(suite_dir, include_holdout=True)
+        report["suite_audit"] = full_audit
+        report["gates"].append({"stage": "suite_audit_full", "pass": bool(full_audit.get("pass")),
+                                "reasons": list(full_audit.get("reasons") or [])})
+        if not full_audit.get("pass"):
+            report["decision"] = "STATIC_OR_SUITE_AUDIT_REJECTED: full suite audit failed (holdout integrity/leak)"
+            save_json(out_dir / "metrics.json", report)
+            append_ledger({"ts": report["created_at"], "skill": live_dir.name, "suite": suite_dir.name,
+                           "candidate_sha256": cand_sha, "applied": False, "stage": "static_or_dataset_audit",
+                           "pass": False})
+            _log_early_exp(report["decision"], "static_or_audit")
+            save_json(out_dir / "metrics.json", report)
+            return 2, report
 
     # 顺序：先 train/val（不劣化闸），不过则短路不碰 holdout（保护 fresh holdout）
     val_split = args.gate_split if args.gate_split in ("val", "train") else "val"
@@ -1606,7 +2109,7 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     report["gates"].append({"stage": "holdout_joint_gate", "pass": h_cmp["pass"], "detail": h_cmp})
     report["experiment_summary"] = {
         "experiment_id": getattr(args, "experiment_id", None) or str(uuid.uuid4()),
-        "mutation_operator": getattr(args, "mutation_level", None) or "manual",
+        "mutation_operator": mutation_operator,
         "baseline_version": getattr(args, "baseline_version", None),
         "candidate_version": split_frontmatter(cand_txt)[0].get("version"),
         "dataset_version": ds_fp["dataset_sha256"], "holdout_sha256": ds_fp["holdout_sha256"],
@@ -1617,6 +2120,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         "model": report.get("responder_model") or report.get("model") or args.model,
         "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
     }
+    report["experiment_summary"].update(_cost_fields())
+    report["experiment_summary"].update(_prov_fields())
     # 过拟合提示：train/val 涨了但 holdout 跌
     if v_c["pass_rate"] > v_b["pass_rate"] and h_c["pass_rate"] < h_b["pass_rate"]:
         og_reason = f"overfit_guard: val/train improved ({v_b['pass_rate']}->{v_c['pass_rate']}) but holdout dropped ({h_b['pass_rate']}->{h_c['pass_rate']})"
@@ -1656,6 +2161,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
                    "responder_model": report.get("responder_model") or report.get("model") or args.model,
                    "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
                    "static_warnings": list(report.get("static_gate", {}).get("warnings", []))})
+        es.update(_cost_fields())
+        es.update(_prov_fields())
         append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
         report["experiment_summary"] = es
 
@@ -1845,9 +2352,168 @@ def _brief(obj, limit: int = 240) -> str:
     return s if len(s) <= limit else s[:limit] + "…"
 
 
+class DedupeHistoryCorruptError(RuntimeError):
+    def __init__(self, errors: list[str]):
+        self.errors = list(errors)
+        super().__init__("; ".join(self.errors[:5]))
+
+
+def _load_rejection_history(skill_name: str, live_text: str | None = None) -> tuple[list[str], list[dict], list[str]]:
+    """只读同 skill 历史被拒记录（experiments.jsonl / LEDGER_DIR/mutations），供 V2 dedupe 提示注入与补丁查重。
+
+    只读当前全局 LEDGER_DIR，不读取 suite/holdout 内容。返回 (拒绝原因, 历史候选, 警告)。
+    holdout 派生拒绝原因绝不注入 prompt；历史损坏（非空坏行/坏 mutation.json）fail-closed 抛错，
+    文件不存在视为空历史。
+    """
+    reasons: list[str] = []
+    warnings: list[str] = []
+    corrupt_errors: list[str] = []
+    rejected_shas: set[str] = set()
+    candidate_entries: list[dict] = []
+    exp_p = LEDGER_DIR / "experiments.jsonl"
+    mut_root_resolved = (LEDGER_DIR / "mutations").resolve()
+    if exp_p.exists():
+        try:
+            exp_lines = exp_p.read_text(encoding="utf-8", errors="replace").splitlines()
+        except Exception as exc:
+            raise DedupeHistoryCorruptError([f"unreadable experiments.jsonl: {str(exc)[:100]}"])
+        for lineno, ln in enumerate(exp_lines, 1):
+            if not ln.strip():
+                continue
+            try:
+                e = json.loads(ln)
+            except Exception as exc:
+                corrupt_errors.append(f"corrupt experiments.jsonl line {lineno}: {str(exc)[:100]}")
+                continue
+            if not isinstance(e, dict):
+                corrupt_errors.append(f"corrupt experiments.jsonl line {lineno}: not a JSON object")
+                continue
+            if str(e.get("skill") or "") != skill_name:
+                continue
+            dec = str(e.get("decision") or "")
+            dec_u = dec.upper()
+            is_negative = any(tok in dec_u for tok in (
+                "REJECT", "FAIL", "BLOCK", "STOP", "ROLLED_BACK", "ABORT", "INVALID", "DUPLICAT"))
+            if not is_negative:
+                continue
+            stage = str(e.get("stage") or "gate")
+            if not _is_holdout_derived_reason(stage) and not _is_holdout_derived_reason(dec):
+                reasons.append(f"[experiments.jsonl] {stage}: {_scrub_holdout_negations(dec).strip()}")
+            sha = str(e.get("candidate_sha256") or "")
+            if sha:
+                rejected_shas.add(sha)
+            cand_text = None
+            for key in ("candidate_text", "candidate_SKILL", "candidate_skill", "candidate"):
+                val = e.get(key)
+                if isinstance(val, str) and len(val) >= 20:
+                    cand_text = val
+                    break
+            if cand_text is None:
+                cpath = e.get("candidate_path")
+                if isinstance(cpath, str) and cpath and "holdout" not in cpath.lower():
+                    try:
+                        cp = Path(cpath).resolve()
+                        cp.relative_to(mut_root_resolved)
+                        if cp.is_file():
+                            cand_text = cp.read_text(encoding="utf-8", errors="replace")
+                    except (OSError, ValueError):
+                        cand_text = None
+            if cand_text:
+                ptxt = _extract_patch_text(live_text or "", cand_text, {})
+                candidate_entries.append({"sha256": sha, "source": f"experiments:{stage}",
+                                          "text": cand_text, "patch_text": ptxt})
+
+    mut_root = mut_root_resolved
+    if mut_root.is_dir():
+        for mdir in sorted(mut_root.iterdir()):
+            if not mdir.is_dir():
+                continue
+            mj = mdir / "mutation.json"
+            cfile = mdir / "candidate_SKILL.md"
+            m: dict = {}
+            if mj.exists():
+                try:
+                    loaded = load_json(mj)
+                    if isinstance(loaded, dict):
+                        m = loaded
+                    else:
+                        corrupt_errors.append(f"corrupt mutations/{mdir.name}/mutation.json: not a JSON object")
+                        continue
+                except Exception as exc:
+                    corrupt_errors.append(f"corrupt mutations/{mdir.name}/mutation.json: {str(exc)[:100]}")
+                    continue
+            mskill = str(m.get("skill") or "")
+            if mskill and mskill != skill_name:
+                continue
+            if not mskill and not mdir.name.startswith(skill_name + "_"):
+                continue
+            status = str(m.get("status") or "").strip().lower()
+            csha = str(m.get("candidate_sha256") or "")
+            file_text = None
+            file_sha = ""
+            if cfile.exists():
+                try:
+                    raw = cfile.read_bytes()
+                    file_sha = sha256_bytes(raw)
+                    file_text = raw.decode("utf-8", errors="replace")
+                except Exception:
+                    file_text = None
+            shas = {x for x in (csha, file_sha) if x}
+            accepted_ready = status == "candidate_ready" and not (shas & rejected_shas)
+            is_rejected_dir = not accepted_ready
+            if not is_rejected_dir:
+                continue
+            att_reasons: list[str] = []
+            for att in (m.get("attempts") or []):
+                if not isinstance(att, dict):
+                    continue
+                st = str(att.get("status") or "")
+                bits: list[str] = []
+                if st and st != "candidate_ready":
+                    bits.append(st)
+                if att.get("call_error"):
+                    bits.append(str(att.get("call_error")))
+                if att.get("static_pass") is False:
+                    for r in (att.get("static_reasons") or []):
+                        bits.append(str(r))
+                for r in (att.get("errors") or []):
+                    bits.append(str(r))
+                bits = [_scrub_holdout_negations(b).strip() for b in bits if not _is_holdout_derived_reason(b)]
+                bits = [b for b in bits if b]
+                if bits:
+                    att_reasons.append("; ".join(dict.fromkeys(bits)))
+            if status and status != "candidate_ready":
+                msg = f"[mutations/{mdir.name}] status={status}"
+                le = m.get("last_error")
+                if le and not _is_holdout_derived_reason(str(le)):
+                    msg += f"; {_scrub_holdout_negations(str(le)).strip()}"
+                reasons.append(msg)
+            elif shas & rejected_shas:
+                reasons.append(f"[mutations/{mdir.name}] 被拒候选 sha={csha or file_sha}")
+            for ar in att_reasons:
+                reasons.append(f"[mutations/{mdir.name}] {ar}")
+            ptxt = ""
+            if file_text is not None or m.get("patch_text") or m.get("edits") or m.get("attempts"):
+                ptxt = _extract_patch_text(live_text or "", file_text, m)
+            if file_text or ptxt:
+                candidate_entries.append({"sha256": csha or file_sha, "source": f"mutations/{mdir.name}",
+                                          "text": file_text or "", "patch_text": ptxt})
+
+    if corrupt_errors:
+        raise DedupeHistoryCorruptError(corrupt_errors[:50])
+    uniq_reasons: list[str] = []
+    seen: set[str] = set()
+    for r in reasons:
+        if r not in seen:
+            seen.add(r)
+            uniq_reasons.append(r)
+    return uniq_reasons[:50], candidate_entries, warnings[:50]
+
+
 def build_mutation_messages(live_text: str, suite_name: str, spec: dict, fails: list[dict],
                             passed_prompts: list[str], max_edits: int,
-                            prev_error: str | None = None, mutation_level: str = "V1") -> list[dict]:
+                            prev_error: str | None = None, mutation_level: str = "V1",
+                            rejection_reasons: list[str] | None = None) -> list[dict]:
     """变异器消息：只含 train/val 诊断（holdout 绝不进上下文）。"""
     mutation_level = (mutation_level or "V1").upper()
     if mutation_level == "V2":
@@ -1863,6 +2529,10 @@ def build_mutation_messages(live_text: str, suite_name: str, spec: dict, fails: 
             f"[已通过题（防回归，禁破坏其行为）]\n{pl}\n\n"
             f"请输出 JSON（最多 {max_edits} 条 edit，正文流程改动，frontmatter description 原样不动）。"
         )
+        if rejection_reasons:
+            rr = "\n".join(f"- {_brief(x, 260)}" for x in rejection_reasons[:25])
+            user += (f"\n\n[历史同 skill 被拒原因（只读历史，严禁复刻被拒补丁；重复候选按 4-gram Jaccard >= "
+                     f"{V2_DEDUPE_THRESHOLD} 拦截）]\n" + rr)
         if prev_error:
             user += "\n\n[上一轮候选被拒原因，请修正后重新输出 JSON] " + prev_error
         return [{"role": "system", "content": MUTATION_SYS_V2.replace("{max_edits}", str(max_edits))},
@@ -1887,6 +2557,10 @@ def build_mutation_messages(live_text: str, suite_name: str, spec: dict, fails: 
         + "[已通过的题（防回归，仅列前 40 条）]\n" + pl + "\n\n"
         + f"请输出 JSON（最多 {max_edits} 条 edit）。"
     )
+    if rejection_reasons:
+        rr = "\n".join(f"- {_brief(x, 260)}" for x in rejection_reasons[:25])
+        user += (f"\n\n[历史同 skill 被拒原因（只读历史，严禁复刻被拒补丁；重复候选按 4-gram Jaccard >= "
+                 f"{V2_DEDUPE_THRESHOLD} 拦截）]\n" + rr)
     if prev_error:
         user += "\n\n[上一轮候选被拒，请修正后重新输出 JSON] " + prev_error
     return [{"role": "system", "content": MUTATION_SYS.replace("{max_edits}", str(max_edits))},
@@ -1894,14 +2568,19 @@ def build_mutation_messages(live_text: str, suite_name: str, spec: dict, fails: 
 
 
 def collect_visible_failures(live_text: str, suite_dir: Path, model: str, workers: int = 4,
-                             offline_runner=None) -> tuple[list[dict], list[str]]:
-    """只跑 train/val（绝不碰 holdout）并收集失败诊断与通过题提示。"""
+                             offline_runner=None, tokens_out: dict | None = None) -> tuple[list[dict], list[str]]:
+    """只跑 train/val（绝不碰 holdout）并收集失败诊断与通过题提示；可选回传诊断 token 成本。"""
     spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
     is_routing = spec.get("mode") == "routing"
     fails: list[dict] = []
     passed: list[str] = []
+    token_acc = {"prompt": 0, "completion": 0}
     for split in ("train", "val"):
         r = run_suite_cases(live_text, suite_dir, split, model, workers, offline_runner=offline_runner)
+        rt = _norm_tokens(r.get("tokens"))
+        if rt:
+            token_acc["prompt"] += rt["prompt"]
+            token_acc["completion"] += rt["completion"]
         cases = {c["id"]: c for c in load_json(suite_dir / f"{split}.json")}
         for res in r["results"]:
             c = cases[res["id"]]
@@ -1916,6 +2595,9 @@ def collect_visible_failures(live_text: str, suite_dir: Path, model: str, worker
                     "got": _brief(out if out is not None else {"error": res.get("error")}),
                     "wrong_selected": wrong,
                 })
+    if isinstance(tokens_out, dict):
+        tokens_out.clear()
+        tokens_out.update(_tokens_dict(token_acc["prompt"], token_acc["completion"]))
     return fails, passed
 
 
@@ -1923,7 +2605,10 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                 workers: int = 4, max_attempts: int = 3, max_edits: int = 2,
                 out_root: Path | None = None, offline_runner=None,
                 mutation_level: str = "V1", mutate_max_tokens: int = 8000,
-                experiment_id: str | None = None) -> dict:
+                experiment_id: str | None = None,
+                improver_version: str = "V1", v2_features: str | list | None = None,
+                seed_id: str | None = None, initial_commit_sha: str | None = None,
+                final_commit_sha: str | None = None, canary_result=None) -> dict:
     """自动改稿：train/val 失败 → LLM 出 edit → 精确替换 → version+1 → static_check → 候选文件。
 
     mutation_level:
@@ -1933,6 +2618,10 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
     mutation_level = (mutation_level or "V1").upper()
     if mutation_level not in ("V1", "V2"):
         raise ValueError(f"unsupported mutation_level: {mutation_level}")
+    improver_version = _normalize_improver_version(improver_version)
+    v2_feat_list = _parse_v2_features(v2_features) if improver_version == "V2" else []
+    v2_feat_set = set(v2_feat_list)
+    dedupe_enabled = improver_version == "V2" and "dedupe" in v2_feat_set
     skill_dir = Path(skill_dir).resolve()
     suite_dir = Path(suite_dir).resolve()
     live_skill = skill_dir / "SKILL.md"
@@ -1944,25 +2633,109 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
     report: dict = {"schema": "wb.rsi.mutation.v1", "skill": skill_dir.name, "suite": suite_dir.name,
                     "model": model, "proposer_model": proposer_model or model, "created_at": created,
                     "mutation_operator": mutation_level, "mutation_level": mutation_level,
+                    "improver_version": improver_version, "v2_features": v2_feat_list,
+                    "seed_id": seed_id, "initial_commit_sha": initial_commit_sha,
+                    "final_commit_sha": final_commit_sha,
+                    "canary_result": _parse_json_or_raw(canary_result),
                     "dataset_version": ds_fp["dataset_sha256"], "experiment_id": experiment_id or str(uuid.uuid4()),
                     "mutate_max_tokens": mutate_max_tokens,
                     "attempts": [], "candidate_path": None, "candidate_sha256": None,
                     "diagnosis": None, "expected_effect": None}
+    t_start = time.perf_counter()
+    tokens_acc = {"prompt": 0, "completion": 0}
+
+    def _stamp_mutation_report(rep: dict) -> dict:
+        rep["tokens"] = _tokens_dict(tokens_acc["prompt"], tokens_acc["completion"])
+        rep["wall_clock_sec"] = round(time.perf_counter() - t_start, 6)
+        rep["improver_version"] = improver_version
+        if dedupe_enabled:
+            rep.setdefault("dedupe", {})["enabled"] = True
+        return rep
 
     if mutation_level == "V2" and spec.get("mode") == "routing":
         report["status"] = "rejected_v2_on_routing_suite"
         report["last_error"] = ("routing 考卷 build_messages 只向模型提供 catalog description（不含正文），"
                                 "V2 正文流程改动对输出物理不可见；请改用 context_mode=body_only/full 正文可见考卷")
+        _stamp_mutation_report(report)
         append_ledger({"ts": created, "skill": skill_dir.name, "suite": suite_dir.name, "stage": "mutate",
                        "mutation_operator": "V2", "status": report["status"]})
         return report
 
-    fails, passed = collect_visible_failures(live_text, suite_dir, model, workers, offline_runner)
+    diagnosis_tokens: dict = {}
+    fails, passed = collect_visible_failures(live_text, suite_dir, model, workers, offline_runner,
+                                             tokens_out=diagnosis_tokens)
+    _dt = _norm_tokens(diagnosis_tokens)
+    if _dt:
+        tokens_acc["prompt"] += _dt["prompt"]
+        tokens_acc["completion"] += _dt["completion"]
+    report["diagnosis_tokens"] = _tokens_dict(tokens_acc["prompt"], tokens_acc["completion"])
     report["visible_failures"] = {"count": len(fails),
                                   "items": [{"split": f["split"], "id": f["id"]} for f in fails]}
     if not fails:
         report["status"] = "saturated_no_visible_failure"
+        _stamp_mutation_report(report)
         return report
+
+    rejection_reasons: list[str] = []
+    rejected_candidates: list[dict] = []
+    if dedupe_enabled:
+        try:
+            rejection_reasons, rejected_candidates, history_warnings = _load_rejection_history(skill_dir.name, live_text)
+        except DedupeHistoryCorruptError as exc:
+            decision = "REJECTED_DEDUPE_HISTORY_CORRUPT: " + str(exc)
+            report["status"] = "rejected_dedupe_history_corrupt"
+            report["last_error"] = decision
+            report["decision"] = decision
+            report["last_rejection_code"] = "REJECTED_DEDUPE_HISTORY_CORRUPT"
+            report["dedupe"] = {
+                "enabled": True,
+                "threshold": V2_DEDUPE_THRESHOLD,
+                "history_corrupt": True,
+                "history_errors": exc.errors[:25],
+                "blocked_attempts": 0,
+            }
+            _stamp_mutation_report(report)
+            _zero_ev = _tokens_dict(0, 0)
+            _mut_tok = dict(report.get("tokens") or _zero_ev)
+            _es = {
+                "ts": dt.datetime.now().isoformat(timespec="seconds"),
+                "experiment_id": report.get("experiment_id"),
+                "mutation_operator": "V2",
+                "skill": skill_dir.name, "suite": suite_dir.name,
+                "candidate_sha256": None, "holdout_sha256": None,
+                "dataset_version": report.get("dataset_version"), "sample_size": None,
+                "p_value": None, "regression_count": 0, "stage": "dedupe_history",
+                "decision": decision, "applied": False, "rollback_status": None,
+                "gate_relaxed": False,
+                "model": proposer_model or model,
+                "responder_model": proposer_model or model,
+                "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
+                "static_warnings": [],
+                "mutate_tokens": _mut_tok,
+                "eval_tokens": _zero_ev,
+                "total_tokens": dict(_mut_tok),
+                "wall_clock_sec": report.get("wall_clock_sec"),
+                "improver_version": improver_version,
+                "seed_id": seed_id,
+                "initial_commit_sha": initial_commit_sha,
+                "final_commit_sha": final_commit_sha,
+                "canary_result": report.get("canary_result"),
+                "critic_result": None,
+                "provenance_warnings": [],
+                "v2_body_improvement_verified": None,
+            }
+            append_jsonl(LEDGER_DIR / "experiments.jsonl", _es)
+            report["experiment_summary"] = _es
+            return report
+        report["dedupe"] = {
+            "enabled": True,
+            "threshold": V2_DEDUPE_THRESHOLD,
+            "history_rejection_reasons": rejection_reasons[:25],
+            "history_rejection_count": len(rejection_reasons),
+            "history_candidate_count": len(rejected_candidates),
+            "history_warnings": history_warnings[:25],
+            "blocked_attempts": 0,
+        }
 
     if offline_runner is not None:
         cfg = {"id": proposer_model or model}
@@ -1973,9 +2746,14 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
     lfm0, lbody0 = split_frontmatter(live_text)
     for attempt in range(1, max_attempts + 1):
         msgs = build_mutation_messages(live_text, suite_dir.name, spec, fails, passed, max_edits, prev_error,
-                                       mutation_level=mutation_level)
+                                       mutation_level=mutation_level,
+                                       rejection_reasons=(rejection_reasons if dedupe_enabled else None))
         raw, _usage, err = call_llm(msgs, cfg, mutate_max_tokens)
-        att: dict = {"attempt": attempt, "call_error": err}
+        _up, _uc = _norm_usage_tokens(_usage)
+        tokens_acc["prompt"] += _up
+        tokens_acc["completion"] += _uc
+        att: dict = {"attempt": attempt, "call_error": err,
+                     "usage": (_usage if isinstance(_usage, dict) else {})}
         if err:
             att["status"] = "llm_error"
             report["attempts"].append(att)
@@ -2002,6 +2780,8 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
             report["attempts"].append(att)
             prev_error = f"version 自动 +1 失败：{e}"
             continue
+        cand_patch = _extract_patch_text(live_text, cand, {"edits": obj.get("edits")})
+        att["patch_text"] = cand_patch[:8000]
         if mutation_level == "V2":
             cfm_v, cbody_v = split_frontmatter(cand)
             desc_same = str(cfm_v.get("description", "")) == str(lfm0.get("description", ""))
@@ -2025,6 +2805,34 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
             prev_error = "静态闸拒绝：" + "; ".join(st["reasons"])
             continue
 
+        if dedupe_enabled and rejected_candidates:
+            best_j = 0.0
+            best_mode = "4gram"
+            best_src = None
+            for hc in rejected_candidates:
+                hist_patch = hc.get("patch_text")
+                if not isinstance(hist_patch, str) or not hist_patch:
+                    hist_patch = _extract_patch_text(live_text, str(hc.get("text") or ""), {})
+                if not _dedupe_normalize(cand_patch) or not _dedupe_normalize(hist_patch):
+                    continue
+                j, mode = _dedupe_similarity(cand_patch, hist_patch)
+                if j > best_j:
+                    best_j = j
+                    best_mode = mode
+                    best_src = hc.get("source") or hc.get("sha256")
+            att["dedupe_jaccard_max"] = round(best_j, 6)
+            att["dedupe_similarity_mode"] = best_mode
+            if best_j >= V2_DEDUPE_THRESHOLD:
+                att["status"] = "dedupe_rejected"
+                att["dedupe_reason"] = V2_DEDUPE_REASON
+                att["dedupe_detail"] = V2_DEDUPE_DETAIL
+                att["dedupe_matched"] = best_src
+                report["dedupe"]["blocked_attempts"] = int(report["dedupe"].get("blocked_attempts", 0)) + 1
+                report["last_rejection_code"] = V2_DEDUPE_REASON
+                prev_error = (f"{V2_DEDUPE_REASON}: {V2_DEDUPE_DETAIL}（mode={best_mode}, similarity={best_j:.3f} >= "
+                              f"{V2_DEDUPE_THRESHOLD}）；必须给出不同补丁")
+                continue
+
         cand_sha = sha256_bytes(cand_bytes)
         root = out_root or (LEDGER_DIR / "mutations")
         out_dir = root / f"{skill_dir.name}_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}_{cand_sha[:8]}"
@@ -2045,17 +2853,22 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                        "candidate_sha256": cand_sha, "diagnosis": obj.get("diagnosis"),
                        "hypothesis": obj.get("hypothesis") or obj.get("expected_effect"),
                        "expected_effect": obj.get("expected_effect"), "edits": obj.get("edits"),
+                       "patch_text": (att.get("patch_text") or cand_patch)[:8000],
                        "modified_files": ["SKILL.md"], "modified_sections": mod_sections})
+        _stamp_mutation_report(report)
         save_json(out_dir / "mutation.json", report)
         append_ledger({"ts": created, "skill": skill_dir.name, "suite": suite_dir.name, "stage": "mutate",
                        "candidate_sha256": cand_sha, "model": proposer_model or model,
                        "mutation_operator": mutation_level, "dataset_version": ds_fp["dataset_sha256"],
                        "experiment_id": report["experiment_id"],
-                       "visible_failures": len(fails), "attempts": attempt})
+                       "visible_failures": len(fails), "attempts": attempt,
+                       "improver_version": improver_version,
+                       "tokens": report["tokens"], "wall_clock_sec": report["wall_clock_sec"]})
         return report
 
     report["status"] = "mutation_failed"
     report["last_error"] = prev_error
+    _stamp_mutation_report(report)
     return report
 
 
@@ -2065,15 +2878,24 @@ def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple
     mlevel = str(getattr(args, "mutation_level", "V1") or "V1").upper()
     mtok = int(getattr(args, "mutate_max_tokens", 8000) or 8000)
     exp_id = getattr(args, "experiment_id", None) or str(uuid.uuid4())
+    improver_version = _normalize_improver_version(getattr(args, "improver_version", "V1"))
     mut = auto_mutate(skill_dir, suite_dir, args.model, getattr(args, "proposer_model", None),
                       getattr(args, "workers", 4), getattr(args, "max_attempts", 3),
                       getattr(args, "max_edits", 2), offline_runner=offline_runner,
-                      mutation_level=mlevel, mutate_max_tokens=mtok, experiment_id=exp_id)
-    out: dict = {"stage": "evolve", "experiment_id": exp_id, "mutation_operator": mlevel,
+                      mutation_level=mlevel, mutate_max_tokens=mtok, experiment_id=exp_id,
+                      improver_version=improver_version, v2_features=getattr(args, "v2_features", None),
+                      seed_id=getattr(args, "seed_id", None),
+                      initial_commit_sha=getattr(args, "initial_commit_sha", None),
+                      final_commit_sha=getattr(args, "final_commit_sha", None),
+                      canary_result=getattr(args, "canary_result", None))
+    eff_mlvl = "V2" if (mlevel == "V2" or improver_version == "V2") else mlevel
+    out: dict = {"stage": "evolve", "experiment_id": exp_id, "mutation_operator": eff_mlvl,
+                 "improver_version": improver_version,
                  "dataset_version": mut.get("dataset_version"),
                  "mutation": {k: mut.get(k) for k in
                               ("status", "candidate_path", "candidate_sha256", "diagnosis",
-                               "expected_effect", "hypothesis", "modified_sections", "visible_failures", "last_error")}}
+                               "expected_effect", "hypothesis", "modified_sections", "visible_failures", "last_error",
+                               "tokens", "wall_clock_sec", "improver_version", "seed_id")}}
     if not mut.get("candidate_path"):
         if mlevel == "V2" and str(mut.get("status", "")).startswith("rejected_v2"):
             return 9, out
@@ -2091,6 +2913,13 @@ def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple
         baseline_answers=getattr(args, "baseline_answers", None),
         candidate_answers=getattr(args, "candidate_answers", None),
         experiment_id=exp_id, mutation_level=mlevel,
+        improver_version=improver_version, v2_features=getattr(args, "v2_features", None),
+        seed_id=getattr(args, "seed_id", None),
+        initial_commit_sha=getattr(args, "initial_commit_sha", None),
+        final_commit_sha=getattr(args, "final_commit_sha", None),
+        canary_result=getattr(args, "canary_result", None),
+        mutation_report=mut,
+        mutate_tokens=mut.get("tokens"), mutate_wall_clock_sec=mut.get("wall_clock_sec"),
         hypothesis=mut.get("hypothesis") or getattr(args, "hypothesis", None),
         strict_holdout=bool(getattr(args, "strict_holdout", False)),
         min_holdout=(int(args.min_holdout) if getattr(args, "min_holdout", None) is not None else (12 if mlevel == "V2" else 0)),
@@ -2177,6 +3006,11 @@ def self_test() -> int:
         ck("external_answers_provenance_and_extra_guard",
            ra_run["model"] == "model-A" and (not cmp_cross["pass"]) and extra_rejected,
            f"ra_model={ra_run['model']} cross_pass={cmp_cross['pass']} extra_rejected={extra_rejected}")
+        ck("external_answers_tokens_cost_incomplete_flag",
+           ra_run.get("tokens", {}).get("cost_incomplete") is True
+           and ra_run.get("tokens", {}).get("total") == 0
+           and "note" in (ra_run.get("tokens") or {}),
+           json.dumps(ra_run.get("tokens"), ensure_ascii=False))
         # 泄漏检测
         ht = load_json(suite / "holdout.json")
         ht[0] = dict(load_json(suite / "train.json")[0], id="h_leak")
@@ -2352,6 +3186,59 @@ def self_test() -> int:
                 ck("call_llm_truncation_and_empty_error", bool(e_tr) and "TRUNCATED" in e_tr and u_tr.get("finish_reason") == "length" and e_em == "EMPTY_RESPONSE")
             finally:
                 urllib.request.urlopen = orig_urlopen
+
+            # 16b) 回归测试：call_llm 重试所有 attempt 的 usage 都累计（失败 attempt 带 usage 也计；全失败返回聚合 usage 保留 error）
+            class _RetryResp:
+                def __init__(self, payload):
+                    self._b = json.dumps(payload).encode("utf-8")
+                def read(self):
+                    return self._b
+                def __enter__(self):
+                    return self
+                def __exit__(self, *a):
+                    return False
+            class _ErrBody:
+                def __init__(self, payload):
+                    self._b = json.dumps(payload).encode("utf-8")
+                def read(self, *a):
+                    return self._b
+            orig_urlopen_r = urllib.request.urlopen
+            orig_sleep_r = time.sleep
+            try:
+                time.sleep = lambda *_: None
+                retry_calls = {"n": 0}
+                def _urlopen_fail_then_ok(req, timeout=90):
+                    retry_calls["n"] += 1
+                    if retry_calls["n"] == 1:
+                        raise urllib.error.HTTPError(
+                            getattr(req, "full_url", "http://127.0.0.1"), 500, "err", {},
+                            _ErrBody({"usage": {"prompt_tokens": 100, "completion_tokens": 20}}))
+                    return _RetryResp({"choices": [{"finish_reason": "stop", "message": {"content": '{"ok": true}'}}],
+                                        "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
+                urllib.request.urlopen = _urlopen_fail_then_ok
+                c_r1, u_r1, e_r1 = call_llm([], {"id": "m", "url": "http://127.0.0.1", "apiKey": "k"}, 800, retries=1)
+                ck("call_llm_retry_usage_aggregates_failed_and_success_attempts",
+                   c_r1 == '{"ok": true}' and e_r1 is None and retry_calls["n"] == 2
+                   and u_r1.get("prompt_tokens") == 110 and u_r1.get("completion_tokens") == 25
+                   and u_r1.get("finish_reason") == "stop",
+                   json.dumps({"calls": retry_calls["n"], "content": c_r1, "usage": u_r1, "err": e_r1}, ensure_ascii=False)[:400])
+                fail_calls = {"n": 0}
+                def _urlopen_all_fail(req, timeout=90):
+                    fail_calls["n"] += 1
+                    up = 7 if fail_calls["n"] == 1 else 11
+                    uc = 3 if fail_calls["n"] == 1 else 4
+                    raise urllib.error.HTTPError(
+                        getattr(req, "full_url", "http://127.0.0.1"), 500, "err", {},
+                        _ErrBody({"usage": {"prompt_tokens": up, "completion_tokens": uc}}))
+                urllib.request.urlopen = _urlopen_all_fail
+                c_r2, u_r2, e_r2 = call_llm([], {"id": "m", "url": "http://127.0.0.1", "apiKey": "k"}, 800, retries=1)
+                ck("call_llm_all_attempts_fail_returns_aggregate_usage_and_error",
+                   c_r2 is None and fail_calls["n"] == 2 and "HTTP 500" in str(e_r2)
+                   and u_r2.get("prompt_tokens") == 18 and u_r2.get("completion_tokens") == 7,
+                   json.dumps({"calls": fail_calls["n"], "usage": u_r2, "err": e_r2}, ensure_ascii=False)[:400])
+            finally:
+                urllib.request.urlopen = orig_urlopen_r
+                time.sleep = orig_sleep_r
 
             # 17) 回归测试：无 PyYAML 降级解析器支持折叠标量 >-
             orig_yaml = globals()["yaml"]
@@ -2740,6 +3627,661 @@ def self_test() -> int:
                    and es_early.get("evaluator_version") == EVALUATOR_VERSION
                    and bool(es_early.get("evaluator_sha256")) and isinstance(es_early.get("static_warnings"), list),
                    json.dumps(es_early, ensure_ascii=False)[:400])
+                # 33+) Q4MAX：成本/溯源 + 正交 V2 features（dedupe/critic）+ env 隔离自测
+                q4_root = tdp / "q4"
+                q4_ledger = q4_root / "ledger"
+                q4_ledger.mkdir(parents=True, exist_ok=True)
+                saved_q4_globals = {k: globals()[k] for k in
+                                    ("LEDGER_DIR", "CACHE_DIR", "PREIMAGE_DIR", "call_llm", "load_model_cfg")}
+                globals()["LEDGER_DIR"] = q4_ledger
+                globals()["CACHE_DIR"] = q4_ledger / "cache"
+                globals()["PREIMAGE_DIR"] = q4_ledger / "preimages"
+                try:
+                    q4_req_fields = ("mutate_tokens", "eval_tokens", "total_tokens", "wall_clock_sec",
+                                     "improver_version", "seed_id", "initial_commit_sha", "final_commit_sha",
+                                     "canary_result", "critic_result")
+
+                    def _q4_cost_ok(rec):
+                        if not isinstance(rec, dict) or not all(k in rec for k in q4_req_fields):
+                            return False
+                        mt, ev, tt = rec.get("mutate_tokens"), rec.get("eval_tokens"), rec.get("total_tokens")
+                        if not (isinstance(mt, dict) and isinstance(ev, dict) and isinstance(tt, dict)):
+                            return False
+                        for d in (mt, ev, tt):
+                            if any(not isinstance(d.get(x), int) for x in ("prompt", "completion", "total")):
+                                return False
+                        return (tt["prompt"] == mt["prompt"] + ev["prompt"]
+                                and tt["completion"] == mt["completion"] + ev["completion"]
+                                and tt["total"] == mt["total"] + ev["total"])
+
+                    # 33a) auto_mutate 重试累计每次 attempt usage + wall_clock + mutation.json
+                    live.write_bytes(base_fm.encode("utf-8"))
+                    cost_calls = {"n": 0}
+
+                    def q4_cost_call(msgs, cfg, max_tokens, **kw):
+                        cost_calls["n"] += 1
+                        n = cost_calls["n"]
+                        if n == 1:
+                            return (json.dumps({"diagnosis": "坏 edit", "edits": [{"old": "不存在的片段", "new": "x"}]},
+                                               ensure_ascii=False),
+                                    {"prompt_tokens": 11, "completion_tokens": 3, "latency_ms": 5, "finish_reason": "stop"}, None)
+                        if n == 2:
+                            return ("NOT_JSON", {"prompt_tokens": 7, "completion_tokens": 5, "latency_ms": 5, "finish_reason": "stop"}, None)
+                        time.sleep(0.02)
+                        return (json.dumps({"diagnosis": "补 MAGIC_ROUTE 规则",
+                                            "edits": [{"old": "直答。\n", "new": "直答。\nMAGIC_ROUTE\n"}],
+                                            "expected_effect": "训练失败题转对"}, ensure_ascii=False),
+                                {"prompt_tokens": 13, "completion_tokens": 17, "latency_ms": 5, "finish_reason": "stop"}, None)
+
+                    globals()["call_llm"] = q4_cost_call
+                    mut_cost = auto_mutate(sk, suite, "offline-mock", "offline-mock", 1, 3, 2,
+                                           out_root=tdp / "q4_mutations_cost", offline_runner=runner_mut,
+                                           improver_version="V1", v2_features="dedupe,critic")
+                    mjson_q4 = None
+                    if mut_cost.get("candidate_path"):
+                        mj_q4 = Path(mut_cost["candidate_path"]).parent / "mutation.json"
+                        if mj_q4.exists():
+                            mjson_q4 = load_json(mj_q4)
+                    ck("q4_cost_accumulates_each_attempt_and_wall_clock",
+                       mut_cost.get("status") == "candidate_ready" and cost_calls["n"] == 3
+                       and mut_cost.get("tokens") == {"prompt": 31, "completion": 25, "total": 56}
+                       and float(mut_cost.get("wall_clock_sec") or 0) >= 0.02
+                       and isinstance(mjson_q4, dict) and mjson_q4.get("tokens") == mut_cost.get("tokens")
+                       and abs(float(mjson_q4.get("wall_clock_sec") or 0) - float(mut_cost.get("wall_clock_sec") or 0)) < 1e-6
+                       and len(mut_cost.get("attempts") or []) == 3
+                       and sum(int((a.get("usage") or {}).get("prompt_tokens", 0))
+                               for a in mut_cost.get("attempts") or []) == 31
+                       and "dedupe" not in mut_cost,
+                       json.dumps({"status": mut_cost.get("status"), "tokens": mut_cost.get("tokens"),
+                                   "wall": mut_cost.get("wall_clock_sec"), "mjson": bool(mjson_q4)},
+                                  ensure_ascii=False)[:500])
+
+                    # 33b) run_suite_cases 缓存命中：tokens 归零，原值单列 cached_tokens，不重复计 total
+                    cache_calls_q4 = {"n": 0}
+
+                    def q4_cache_call(msgs, cfg, max_tokens, **kw):
+                        cache_calls_q4["n"] += 1
+                        return (json.dumps({"route": "WRONG"}, ensure_ascii=False),
+                                {"prompt_tokens": 10, "completion_tokens": 2}, None)
+
+                    globals()["call_llm"] = q4_cache_call
+                    orig_lmc_q4 = globals()["load_model_cfg"]
+                    globals()["load_model_cfg"] = lambda mid, mj=None: {"id": mid, "model": mid,
+                                                                        "base_url": "http://offline.invalid",
+                                                                        "api_key": "x"}
+                    saved_cache_q4 = globals()["CACHE_DIR"]
+                    globals()["CACHE_DIR"] = q4_root / "cache_run"
+                    try:
+                        r_cache1 = run_suite_cases(base_fm, suite, "train", "q4-cache-model", 1,
+                                                   use_cache=True, offline_runner=None)
+                        r_cache2 = run_suite_cases(base_fm, suite, "train", "q4-cache-model", 1,
+                                                   use_cache=True, offline_runner=None)
+                    finally:
+                        globals()["CACHE_DIR"] = saved_cache_q4
+                        globals()["load_model_cfg"] = orig_lmc_q4
+                    ck("q4_run_suite_cache_hit_zeroes_tokens_and_counts_cached",
+                       cache_calls_q4["n"] == 4 and r_cache1.get("from_cache") is False
+                       and r_cache1.get("tokens") == {"prompt": 40, "completion": 8, "total": 48}
+                       and r_cache2.get("from_cache") is True
+                       and r_cache2.get("tokens") == {"prompt": 0, "completion": 0, "total": 0}
+                       and r_cache2.get("cached_tokens") == {"prompt": 40, "completion": 8, "total": 48},
+                       json.dumps({"calls": cache_calls_q4["n"], "t1": r_cache1.get("tokens"),
+                                   "t2": r_cache2.get("tokens"), "c2": r_cache2.get("cached_tokens")},
+                                  ensure_ascii=False)[:500])
+
+                    # 33c) promote：成本/溯源落 experiment_summary 与 experiments.jsonl；V1 忽略 v2_features
+                    mrp_q4 = q4_root / "mutation_report_q4.json"
+                    save_json(mrp_q4, {"tokens": {"prompt": 10, "completion": 5, "total": 15}, "wall_clock_sec": 1.25})
+
+                    def q4_usage_runner(skill_text, case):
+                        return runner_base(skill_text, case), {"prompt_tokens": 3, "completion_tokens": 2,
+                                                                "latency_ms": 1, "finish_reason": "stop"}
+
+                    cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                    rc_q4c, rep_q4c = promote(
+                        A(improver_version="V1", v2_features="dedupe,critic", seed_id="seed-q4",
+                          initial_commit_sha="a" * 40, final_commit_sha="b" * 40,
+                          canary_result='{"pass": true, "id": "canary-1"}',
+                          mutation_report=str(mrp_q4)),
+                        offline_runner=q4_usage_runner)
+                    es_q4c = rep_q4c.get("experiment_summary") or {}
+                    q4_exp_lines = [json.loads(x) for x in (LEDGER_DIR / "experiments.jsonl").read_text(encoding="utf-8").splitlines()
+                                    if x.strip()]
+                    last_q4c = q4_exp_lines[-1] if q4_exp_lines else {}
+                    ck("q4_promote_cost_provenance_and_v1_v2_features_ignored",
+                       rc_q4c == 0 and _q4_cost_ok(es_q4c) and _q4_cost_ok(last_q4c)
+                       and es_q4c.get("mutate_tokens") == {"prompt": 10, "completion": 5, "total": 15}
+                       and es_q4c.get("eval_tokens") == {"prompt": 84, "completion": 56, "total": 140}
+                       and es_q4c.get("total_tokens") == {"prompt": 94, "completion": 61, "total": 155}
+                       and float(es_q4c.get("wall_clock_sec") or 0) >= 1.25
+                       and es_q4c.get("improver_version") == "V1" and es_q4c.get("seed_id") == "seed-q4"
+                       and es_q4c.get("initial_commit_sha") == "a" * 40
+                       and es_q4c.get("final_commit_sha") == "b" * 40
+                       and es_q4c.get("canary_result") == {"pass": True, "id": "canary-1"}
+                       and es_q4c.get("critic_result") is None
+                       and not any(isinstance(g, dict) and g.get("stage") == "critic_visible_gate"
+                                   for g in (rep_q4c.get("gates") or [])),
+                       json.dumps({"rc": rc_q4c, "es": {k: es_q4c.get(k) for k in
+                                                        ("mutate_tokens", "eval_tokens", "total_tokens",
+                                                         "wall_clock_sec", "improver_version", "seed_id",
+                                                         "canary_result", "critic_result")},
+                                   "decision": rep_q4c.get("decision")}, ensure_ascii=False)[:600])
+
+                    # 33d) mutate 成本多种取法 + canary 原串容错 + dedupe 归一化/短补丁/补丁作用域
+                    _mc1 = _extract_mutate_cost(types.SimpleNamespace(mutate_tokens={"prompt": 2, "completion": 3},
+                                                                       mutate_wall_clock_sec=0.5, mutation_report=None), None)
+                    _mr2 = {"tokens": {"prompt": 4, "completion": 1}, "wall_clock_sec": 0.7}
+                    _mc2 = _extract_mutate_cost(types.SimpleNamespace(mutate_tokens=None, mutate_wall_clock_sec=None,
+                                                                       mutation_report=_mr2), _mr2)
+                    p_hist_txt = bump_patch_version(base_fm + "MAGIC_ROUTE\n")
+                    p_diff_q4 = _extract_patch_text(base_fm, p_hist_txt, {})
+                    ck("q4_mutate_cost_forms_and_dedupe_normalization_patch_scope",
+                       _mc1 == ({"prompt": 2, "completion": 3, "total": 5}, 0.5)
+                       and _mc2 == ({"prompt": 4, "completion": 1, "total": 5}, 0.7)
+                       and _dedupe_similarity("ABC  DEF\n", "abc\ndef") == (1.0, "4gram")
+                       and _dedupe_similarity("ab\u200bcd", "abcd") == (1.0, "4gram")
+                       and _dedupe_similarity("ab", "ab") == (1.0, "exact_short")
+                       and _dedupe_similarity("ab", "abc")[0] == 0.0
+                       and _dedupe_similarity("abcdefghij", "zzzzzzzzzz")[0] == 0.0
+                       and "MAGIC_ROUTE" in p_diff_q4 and "# demo-skill" not in p_diff_q4 and len(p_diff_q4) < 120
+                       and _parse_json_or_raw("not-json-canary") == "not-json-canary"
+                       and _parse_json_or_raw('{"pass": true}') == {"pass": True},
+                       json.dumps({"mc1": _mc1, "mc2": _mc2, "p_diff": p_diff_q4[:120]}, ensure_ascii=False)[:400])
+
+                    # 33e) V2 dedupe：历史注入刮掉 holdout 派生原因 + 干净历史无告警 + >=0.92 补丁拦截
+                    hist_q4_dir = q4_ledger / "mutations" / "demo-skill_hist_rejected"
+                    hist_q4_dir.mkdir(parents=True, exist_ok=True)
+                    (hist_q4_dir / "candidate_SKILL.md").write_text(p_hist_txt, encoding="utf-8")
+                    save_json(hist_q4_dir / "mutation.json", {
+                        "skill": "demo-skill", "status": "mutation_failed",
+                        "last_error": "STATIC_REJECT: missing negative boundary; holdout untouched",
+                        "attempts": [{"status": "static_failed", "static_pass": False,
+                                      "static_reasons": ["AFSS description 缺少不适用边界"]}],
+                        "candidate_path": str(hist_q4_dir / "candidate_SKILL.md")})
+                    with (q4_ledger / "experiments.jsonl").open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps({"skill": "demo-skill", "stage": "val_no_worse",
+                                             "decision": "REJECTED_VAL_NO_WORSE: val dropped route wrong",
+                                             "candidate_sha256": "1" * 64}, ensure_ascii=False) + "\n")
+                        fh.write(json.dumps({"skill": "demo-skill", "stage": "static_or_audit",
+                                             "decision": "STATIC_OR_SUITE_AUDIT_REJECTED: static gate failed (holdout untouched)",
+                                             "candidate_sha256": "2" * 64}, ensure_ascii=False) + "\n")
+                        fh.write(json.dumps({"skill": "demo-skill", "stage": "holdout_joint_gate",
+                                             "decision": "REJECTED_HOLDOUT: holdout/h7 case 失败，胜败列表 wins=1 losses=2，通过率 0.25，holdout_sha256=deadbeef，功效门槛不足",
+                                             "candidate_sha256": "3" * 64}, ensure_ascii=False) + "\n")
+                    dd_calls = []
+
+                    def q4_dedupe_call(msgs, cfg, max_tokens, **kw):
+                        dd_calls.append(json.dumps(msgs, ensure_ascii=False))
+                        return (json.dumps({"diagnosis": "重复补丁",
+                                            "edits": [{"old": "直答。\n", "new": "直答。\nMAGIC_ROUTE\n"}],
+                                            "expected_effect": "重复"}, ensure_ascii=False),
+                                {"prompt_tokens": 4, "completion_tokens": 2}, None)
+
+                    globals()["call_llm"] = q4_dedupe_call
+                    live.write_bytes(base_fm.encode("utf-8"))
+                    mut_dd = auto_mutate(sk, suite, "offline-mock", "offline-mock", 1, 1, 2,
+                                         out_root=tdp / "q4_mutations_dedupe", offline_runner=runner_mut,
+                                         improver_version="V2", v2_features="dedupe")
+                    prompt_dd = dd_calls[0] if dd_calls else ""
+                    att_dd = (mut_dd.get("attempts") or [{}])[0]
+                    ck("q4_v2_dedupe_history_injected_scrubbed_and_blocks_duplicate_patch",
+                       mut_dd.get("status") == "mutation_failed" and len(mut_dd.get("attempts") or []) == 1
+                       and att_dd.get("status") == "dedupe_rejected"
+                       and att_dd.get("dedupe_reason") == "DEDUPE_HIT"
+                       and float(att_dd.get("dedupe_jaccard_max") or 0) >= 0.92
+                       and mut_dd.get("last_rejection_code") == "DEDUPE_HIT"
+                       and (mut_dd.get("dedupe") or {}).get("blocked_attempts") == 1
+                       and (mut_dd.get("dedupe") or {}).get("history_warnings") == []
+                       and (mut_dd.get("dedupe") or {}).get("history_corrupt") is not True
+                       and ("REJECTED_VAL_NO_WORSE" in prompt_dd and "val dropped route wrong" in prompt_dd)
+                       and ("STATIC_OR_SUITE_AUDIT_REJECTED" in prompt_dd and "missing negative boundary" in prompt_dd
+                            and "AFSS description 缺少不适用边界" in prompt_dd)
+                       and all(x not in prompt_dd for x in ("REJECTED_HOLDOUT", "holdout/h7", "胜败列表",
+                                                            "通过率 0.25", "deadbeef", "功效门槛",
+                                                            "holdout_sha256", "holdout untouched")),
+                       json.dumps({"status": mut_dd.get("status"), "att": att_dd, "dedupe": mut_dd.get("dedupe"),
+                                   "prompt_tail": prompt_dd[-400:]}, ensure_ascii=False)[:800])
+
+                    # 33f) V1 显式给 v2-features 也不注入 dedupe 历史、不拦截
+                    v1_prompt = {"m": None}
+
+                    def q4_v1_call(msgs, cfg, max_tokens, **kw):
+                        v1_prompt["m"] = msgs
+                        return (json.dumps({"diagnosis": "V1 正常改稿",
+                                            "edits": [{"old": "直答。\n", "new": "直答。\nMAGIC_ROUTE\n"}],
+                                            "expected_effect": "修复"}, ensure_ascii=False),
+                                {"prompt_tokens": 1, "completion_tokens": 1}, None)
+
+                    globals()["call_llm"] = q4_v1_call
+                    live.write_bytes(base_fm.encode("utf-8"))
+                    mut_v1_ign = auto_mutate(sk, suite, "offline-mock", "offline-mock", 1, 1, 2,
+                                             out_root=tdp / "q4_mutations_v1ignore", offline_runner=runner_mut,
+                                             improver_version="V1", v2_features="dedupe,critic")
+                    v1_prompt_s = json.dumps(v1_prompt["m"], ensure_ascii=False)
+                    ck("q4_v1_ignores_v2_features_no_dedupe_history_or_block",
+                       mut_v1_ign.get("status") == "candidate_ready" and "dedupe" not in mut_v1_ign
+                       and "REJECTED_VAL_NO_WORSE" not in v1_prompt_s
+                       and "历史同 skill 被拒原因" not in v1_prompt_s,
+                       json.dumps({"status": mut_v1_ign.get("status")}, ensure_ascii=False)[:200])
+
+                    # 33g) V2 critic：train_losses>0 必须拒判，且 critic 前不解析/不调用 holdout（holdout 放损坏哨兵）
+                    suite_nohold = tdp / "suite_q4_nohold"
+                    if suite_nohold.exists():
+                        shutil.rmtree(suite_nohold)
+                    shutil.copytree(suite, suite_nohold)
+                    sentinel_q4 = "HOLDOUT_SECRET_SHOULD_NOT_BE_READ_Q4"
+                    (suite_nohold / "holdout.json").write_text(sentinel_q4, encoding="utf-8")
+                    holdout_calls_q4 = {"n": 0}
+
+                    def runner_critic_train_loss(skill_text, case):
+                        cid = case["id"]
+                        magic = "MAGIC_ROUTE" in skill_text
+                        if cid.startswith("h"):
+                            holdout_calls_q4["n"] += 1
+                            good = magic or int(cid[1:]) < 4
+                        elif cid == "t0":
+                            good = not magic
+                        elif cid.startswith("t"):
+                            good = magic
+                        else:
+                            good = True
+                        return (json.dumps({"route": case["expected"]["route"] if good else "WRONG"},
+                                           ensure_ascii=False),
+                                {"prompt_tokens": 1, "completion_tokens": 1, "latency_ms": 1, "finish_reason": "stop"})
+
+                    cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                    rc_q4_crit, rep_q4_crit = promote(
+                        A(improver_version="V2", v2_features="critic", mutation_level="V1",
+                          min_holdout=0, seed_id="seed-critic", initial_commit_sha="c" * 40,
+                          final_commit_sha="d" * 40, canary_result='{"pass": true}',
+                          mutation_report=str(mrp_q4), suite=str(suite_nohold)),
+                        offline_runner=runner_critic_train_loss)
+                    es_q4_crit = rep_q4_crit.get("experiment_summary") or {}
+                    crit_res = rep_q4_crit.get("critic_result") or {}
+                    crit_dump = json.dumps(es_q4_crit, ensure_ascii=False)
+                    ck("q4_v2_critic_requires_zero_train_val_loss_and_no_holdout_leak",
+                       rc_q4_crit == 3 and "REJECTED_CRITIC" in str(rep_q4_crit.get("decision") or "")
+                       and holdout_calls_q4["n"] == 0
+                       and crit_res.get("pass") is False and crit_res.get("train_losses") == 1
+                       and crit_res.get("val_losses") == 0 and int(crit_res.get("visible_net_gain") or 0) >= 1
+                       and crit_res.get("holdout_touched") is False
+                       and _q4_cost_ok(es_q4_crit)
+                       and es_q4_crit.get("eval_tokens") == {"prompt": 16, "completion": 16, "total": 32}
+                       and es_q4_crit.get("mutate_tokens") == {"prompt": 10, "completion": 5, "total": 15}
+                       and es_q4_crit.get("total_tokens") == {"prompt": 26, "completion": 21, "total": 47}
+                       and es_q4_crit.get("mutation_operator") == "V2"
+                       and es_q4_crit.get("improver_version") == "V2"
+                       and es_q4_crit.get("critic_result", {}).get("pass") is False
+                       and "IMPROVER_V2_ON_MUTATION_LEVEL_V1" in (es_q4_crit.get("provenance_warnings") or [])
+                       and es_q4_crit.get("v2_body_improvement_verified") is False
+                       and sentinel_q4 not in crit_dump and sentinel_q4 not in json.dumps(rep_q4_crit, ensure_ascii=False)
+                       and v2_milestone_status([es_q4_crit])["consecutive_independent_passes"] == 0,
+                       json.dumps({"rc": rc_q4_crit, "decision": rep_q4_crit.get("decision"),
+                                   "critic": crit_res, "es": {k: es_q4_crit.get(k) for k in
+                                   ("eval_tokens", "total_tokens", "mutation_operator", "provenance_warnings")},
+                                   "h_calls": holdout_calls_q4["n"]}, ensure_ascii=False)[:700])
+
+                    # 33h) V2 critic：0 loss 但可见集净增=0 也必须拒判，不进 holdout
+                    holdout_calls_q4b = {"n": 0}
+
+                    def runner_critic_zero_gain(skill_text, case):
+                        cid = case["id"]
+                        if cid.startswith("h"):
+                            holdout_calls_q4b["n"] += 1
+                            good = ("MAGIC_ROUTE" in skill_text) or int(cid[1:]) < 4
+                        else:
+                            good = True
+                        return (json.dumps({"route": case["expected"]["route"] if good else "WRONG"},
+                                           ensure_ascii=False),
+                                {"prompt_tokens": 1, "completion_tokens": 1})
+
+                    rc_q4_crit0, rep_q4_crit0 = promote(
+                        A(improver_version="V2", v2_features="critic", mutation_level="V2",
+                          min_holdout=0, mutation_report=str(mrp_q4)),
+                        offline_runner=runner_critic_zero_gain)
+                    es_q4_crit0 = rep_q4_crit0.get("experiment_summary") or {}
+                    ck("q4_v2_critic_requires_visible_net_gain_ge_1",
+                       rc_q4_crit0 == 3 and "REJECTED_CRITIC" in str(rep_q4_crit0.get("decision") or "")
+                       and holdout_calls_q4b["n"] == 0
+                       and (rep_q4_crit0.get("critic_result") or {}).get("visible_net_gain") == 0
+                       and (rep_q4_crit0.get("critic_result") or {}).get("train_losses") == 0
+                       and (rep_q4_crit0.get("critic_result") or {}).get("val_losses") == 0
+                       and _q4_cost_ok(es_q4_crit0)
+                       and es_q4_crit0.get("eval_tokens") == {"prompt": 16, "completion": 16, "total": 32},
+                       json.dumps({"rc": rc_q4_crit0, "decision": rep_q4_crit0.get("decision"),
+                                   "critic": rep_q4_crit0.get("critic_result"),
+                                   "h_calls": holdout_calls_q4b["n"]}, ensure_ascii=False)[:600])
+
+                    # 33i) V2 critic 通过（train/val 均 0 loss 且净增>=1）→ 进入 holdout 并全过；V2 正文溯源 verified
+                    def runner_mut_usage(skill_text, case):
+                        return runner_mut(skill_text, case), {"prompt_tokens": 3, "completion_tokens": 2}
+
+                    cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                    rc_q4_cp, rep_q4_cp = promote(
+                        A(improver_version="V2", v2_features="critic", mutation_level="V2",
+                          min_holdout=0, seed_id="seed-critic-pass", initial_commit_sha="e" * 40,
+                          final_commit_sha="f" * 40, canary_result='{"pass": true}',
+                          mutation_report=str(mrp_q4)),
+                        offline_runner=runner_mut_usage)
+                    es_q4_cp = rep_q4_cp.get("experiment_summary") or {}
+                    cp_crit = rep_q4_cp.get("critic_result") or {}
+                    ck("q4_v2_critic_pass_zero_loss_gain_enters_holdout_and_provenance_verified",
+                       rc_q4_cp == 0 and cp_crit.get("pass") is True
+                       and cp_crit.get("train_losses") == 0 and cp_crit.get("val_losses") == 0
+                       and int(cp_crit.get("visible_net_gain") or 0) >= 1
+                       and any(isinstance(g, dict) and g.get("stage") == "critic_visible_gate" and g.get("pass")
+                               for g in (rep_q4_cp.get("gates") or []))
+                       and any(isinstance(g, dict) and g.get("stage") == "suite_audit_full" and g.get("pass")
+                               for g in (rep_q4_cp.get("gates") or []))
+                       and rep_q4_cp.get("v2_body_improvement_verified") is True
+                       and not (rep_q4_cp.get("provenance_warnings") or [])
+                       and _q4_cost_ok(es_q4_cp)
+                       and es_q4_cp.get("improver_version") == "V2" and es_q4_cp.get("mutation_operator") == "V2"
+                       and es_q4_cp.get("seed_id") == "seed-critic-pass"
+                       and es_q4_cp.get("canary_result") == {"pass": True},
+                       json.dumps({"rc": rc_q4_cp, "decision": rep_q4_cp.get("decision"),
+                                   "critic": {k: cp_crit.get(k) for k in
+                                              ("pass", "train_losses", "val_losses", "visible_net_gain")},
+                                   "tokens": es_q4_cp.get("total_tokens")}, ensure_ascii=False)[:600])
+
+                    # 33j) canary_result {pass:false} 作为 gate 失败，early 记录字段/成本齐全且零 runner 调用
+                    canary_calls_q4 = {"n": 0}
+
+                    def runner_should_not_be_called(skill_text, case):
+                        canary_calls_q4["n"] += 1
+                        return runner_base(skill_text, case)
+
+                    cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                    rc_q4_can, rep_q4_can = promote(
+                        A(improver_version="V2", v2_features="critic", mutation_level="V1",
+                          min_holdout=0, seed_id="seed-canary", initial_commit_sha="1" * 40,
+                          final_commit_sha="2" * 40,
+                          canary_result='{"pass": false, "reason": "canary crashed"}',
+                          mutation_report=str(mrp_q4)),
+                        offline_runner=runner_should_not_be_called)
+                    es_q4_can = rep_q4_can.get("experiment_summary") or {}
+                    ck("q4_canary_false_gate_fails_early_with_full_fields_and_zero_model_calls",
+                       rc_q4_can == 3 and canary_calls_q4["n"] == 0
+                       and "REJECTED_CANARY" in str(rep_q4_can.get("decision") or "")
+                       and any(isinstance(g, dict) and g.get("stage") == "canary_gate" and g.get("pass") is False
+                               for g in (rep_q4_can.get("gates") or []))
+                       and _q4_cost_ok(es_q4_can)
+                       and es_q4_can.get("eval_tokens") == {"prompt": 0, "completion": 0, "total": 0}
+                       and es_q4_can.get("mutate_tokens") == {"prompt": 10, "completion": 5, "total": 15}
+                       and es_q4_can.get("total_tokens") == {"prompt": 10, "completion": 5, "total": 15}
+                       and float(es_q4_can.get("wall_clock_sec") or 0) >= 1.25
+                       and es_q4_can.get("improver_version") == "V2"
+                       and es_q4_can.get("seed_id") == "seed-canary"
+                       and es_q4_can.get("initial_commit_sha") == "1" * 40
+                       and es_q4_can.get("final_commit_sha") == "2" * 40
+                       and es_q4_can.get("canary_result") == {"pass": False, "reason": "canary crashed"}
+                       and es_q4_can.get("critic_result") is None
+                       and es_q4_can.get("mutation_operator") == "V2"
+                       and "REJECTED_CANARY" in str(es_q4_can.get("decision") or "")
+                       and not any(isinstance(g, dict) and g.get("stage") == "suite_audit_full"
+                                   for g in (rep_q4_can.get("gates") or [])),
+                       json.dumps({"rc": rc_q4_can, "calls": canary_calls_q4["n"],
+                                   "es": {k: es_q4_can.get(k) for k in
+                                          ("decision", "eval_tokens", "mutate_tokens", "total_tokens",
+                                           "wall_clock_sec", "canary_result", "critic_result",
+                                           "mutation_operator")}}, ensure_ascii=False)[:700])
+                    # 33l) 真实 CLI parser：promote 接受 --mutation-level（与 --improver-version 正交）并进入评测路径
+                    cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                    cli_args_q4 = _build_parser().parse_args([
+                        "promote", "--skill-dir", str(sk), "--candidate", str(cand), "--suite", str(suite),
+                        "--model", "offline-mock", "--workers", "1",
+                        "--mutation-level", "V2", "--improver-version", "V2",
+                        "--v2-features", "dedupe,critic", "--min-holdout", "0",
+                    ])
+                    rc_q4_cli, rep_q4_cli = promote(cli_args_q4, offline_runner=runner_mut)
+                    es_q4_cli = rep_q4_cli.get("experiment_summary") or {}
+                    critic_q4_cli = rep_q4_cli.get("critic_result") if isinstance(rep_q4_cli.get("critic_result"), dict) else {}
+                    ck("promote_cli_parser_mutation_level_orthogonal_enters_evaluate",
+                       cli_args_q4.cmd == "promote" and cli_args_q4.mutation_level == "V2"
+                       and cli_args_q4.improver_version == "V2"
+                       and _parse_v2_features(cli_args_q4.v2_features) == ["dedupe", "critic"]
+                       and rc_q4_cli == 0
+                       and any(isinstance(g, dict) and g.get("stage") == "critic_visible_gate"
+                               and g.get("pass") is True
+                               for g in (rep_q4_cli.get("gates") or []))
+                       and isinstance(critic_q4_cli, dict)
+                       and critic_q4_cli.get("pass") is True
+                       and critic_q4_cli.get("train_losses") == 0
+                       and critic_q4_cli.get("val_losses") == 0
+                       and int(critic_q4_cli.get("visible_net_gain", 0)) >= 1
+                       and critic_q4_cli.get("splits_evaluated") == ["train", "val"]
+                       and critic_q4_cli.get("holdout_touched") is False
+                       and es_q4_cli.get("mutation_operator") == "V2"
+                       and es_q4_cli.get("improver_version") == "V2"
+                       and isinstance(es_q4_cli.get("critic_result"), dict)
+                       and es_q4_cli.get("critic_result", {}).get("pass") is True,
+                       json.dumps({"cmd": cli_args_q4.cmd, "ml": cli_args_q4.mutation_level,
+                                   "iv": cli_args_q4.improver_version, "rc": rc_q4_cli,
+                                   "decision": rep_q4_cli.get("decision"), "applied": rep_q4_cli.get("applied"),
+                                   "critic": {k: critic_q4_cli.get(k) for k in
+                                              ("pass", "train_losses", "val_losses", "visible_net_gain", "holdout_touched")}},
+                                  ensure_ascii=False)[:500])
+
+                    # 33m) append_jsonl 线程并发：20 线程 × 50 行全部完整可解析
+                    conc_path = q4_root / "append_concurrent.jsonl"
+                    conc_errs: list[str] = []
+                    def _conc_worker(wi):
+                        try:
+                            for j in range(50):
+                                append_jsonl(conc_path, {"worker": wi, "seq": j, "pad": "x" * 120})
+                        except Exception as exc:
+                            conc_errs.append(repr(exc))
+                    conc_threads = [threading.Thread(target=_conc_worker, args=(i,)) for i in range(20)]
+                    for _t in conc_threads:
+                        _t.start()
+                    for _t in conc_threads:
+                        _t.join()
+                    conc_parsed = []
+                    conc_bad_lines = 0
+                    if conc_path.exists():
+                        for _ln in conc_path.read_text(encoding="utf-8").splitlines():
+                            try:
+                                conc_parsed.append(json.loads(_ln))
+                            except Exception:
+                                conc_bad_lines += 1
+                    conc_pairs = {(r.get("worker"), r.get("seq")) for r in conc_parsed if isinstance(r, dict)}
+                    ck("append_jsonl_20_threads_50_lines_all_intact",
+                       not conc_errs and conc_bad_lines == 0 and len(conc_parsed) == 1000
+                       and len(conc_pairs) == 1000,
+                       json.dumps({"errs": conc_errs[:3], "parsed": len(conc_parsed),
+                                   "bad": conc_bad_lines, "unique": len(conc_pairs)}, ensure_ascii=False)[:400])
+
+                    # 33n) collect_visible_failures 诊断 tokens 回传（800/400）且 auto_mutate 计入总成本且不重复计
+                    diag_out_tokens: dict = {}
+                    def _runner_diag(skill_text, case):
+                        return runner_mut(skill_text, case), {"prompt_tokens": 100, "completion_tokens": 50}
+                    live.write_bytes(base_fm.encode("utf-8"))
+                    diag_fails, diag_passed = collect_visible_failures(
+                        base_fm, suite, "q4-diag-token-model", workers=2, offline_runner=_runner_diag,
+                        tokens_out=diag_out_tokens)
+                    ck("collect_visible_failures_returns_train_val_diagnosis_tokens_800_400",
+                       len(diag_fails) == 4
+                       and diag_out_tokens == {"prompt": 800, "completion": 400, "total": 1200},
+                       json.dumps({"fails": len(diag_fails), "tokens": diag_out_tokens}, ensure_ascii=False)[:300])
+                    diag_llm_calls = {"n": 0}
+                    def _diag_call(msgs, cfg, max_tokens, **kw):
+                        diag_llm_calls["n"] += 1
+                        return (json.dumps({"diagnosis": "补 MAGIC_ROUTE 规则",
+                                            "edits": [{"old": "直答。\n", "new": "直答。\nMAGIC_ROUTE\n"}],
+                                            "expected_effect": "训练失败题转对"}, ensure_ascii=False),
+                                {"prompt_tokens": 7, "completion_tokens": 3}, None)
+                    globals()["call_llm"] = _diag_call
+                    live.write_bytes(base_fm.encode("utf-8"))
+                    mut_diag_chk = auto_mutate(sk, suite, "offline-mock", "offline-mock", 1, 1, 2,
+                                               out_root=tdp / "q4_mutations_diag_tokens", offline_runner=_runner_diag,
+                                               improver_version="V1")
+                    diag_mjson = None
+                    if mut_diag_chk.get("candidate_path"):
+                        _dmj = Path(mut_diag_chk["candidate_path"]).parent / "mutation.json"
+                        if _dmj.exists():
+                            diag_mjson = load_json(_dmj)
+                    ck("auto_mutate_tokens_include_diagnosis_800_400_and_llm_once",
+                       mut_diag_chk.get("status") == "candidate_ready" and diag_llm_calls["n"] == 1
+                       and mut_diag_chk.get("diagnosis_tokens") == {"prompt": 800, "completion": 400, "total": 1200}
+                       and mut_diag_chk.get("tokens") == {"prompt": 807, "completion": 403, "total": 1210}
+                       and isinstance(diag_mjson, dict)
+                       and diag_mjson.get("tokens") == mut_diag_chk.get("tokens")
+                       and diag_mjson.get("diagnosis_tokens") == mut_diag_chk.get("diagnosis_tokens"),
+                       json.dumps({"status": mut_diag_chk.get("status"), "llm": diag_llm_calls["n"],
+                                   "diag": mut_diag_chk.get("diagnosis_tokens"), "total": mut_diag_chk.get("tokens")},
+                                  ensure_ascii=False)[:500])
+
+                    # 33o) canary 形态门禁：非严格 bool True 的 pass/passed 一律拒判；显式 true / None(not_run) 放行
+                    canary_bad_forms = [
+                        ("top_false", "false"),
+                        ("top_string_false", '"false"'),
+                        ("dict_pass_string_false", '{"pass": "false"}'),
+                        ("dict_passed_zero", '{"passed": 0}'),
+                        ("dict_pass_null", '{"pass": null}'),
+                        ("dict_missing_pass_key", '{"ok": true}'),
+                    ]
+                    canary_bad_seen = []
+                    canary_probe_calls = {"n": 0}
+                    def _canary_probe_runner(skill_text, case):
+                        canary_probe_calls["n"] += 1
+                        return runner_base(skill_text, case)
+                    cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                    live.write_bytes(base_fm.encode("utf-8"))
+                    for _cname, _craw in canary_bad_forms:
+                        rc_cb, rep_cb = promote(A(min_holdout=0, canary_result=_craw),
+                                                offline_runner=_canary_probe_runner)
+                        canary_bad_seen.append((_cname, rc_cb, "REJECTED_CANARY" in str(rep_cb.get("decision") or "")))
+                    ck("canary_non_strict_true_shapes_all_rejected_without_model_calls",
+                       len(canary_bad_seen) == len(canary_bad_forms)
+                       and all(rc_cb == 3 and has_can for _nm, rc_cb, has_can in canary_bad_seen)
+                       and canary_probe_calls["n"] == 0,
+                       json.dumps({"seen": canary_bad_seen, "calls": canary_probe_calls["n"]}, ensure_ascii=False)[:600])
+                    canary_pass_seen = []
+                    for _cname, _ckw in (("explicit_pass_true", {"canary_result": '{"pass": true}'}),
+                                         ("explicit_passed_true", {"canary_result": '{"passed": true}'}),
+                                         ("absent_none_not_run", {"canary_result": None})):
+                        rc_cg, rep_cg = promote(A(min_holdout=0, **_ckw), offline_runner=runner_base)
+                        canary_pass_seen.append((_cname, rc_cg,
+                                                 any(isinstance(g, dict) and g.get("stage") == "canary_gate"
+                                                     for g in (rep_cg.get("gates") or []))))
+                    ck("canary_explicit_true_or_none_not_run_pass_gate",
+                       all(rc_cg == 0 and not hit_canary_gate for _nm, rc_cg, hit_canary_gate in canary_pass_seen),
+                       json.dumps({"seen": canary_pass_seen}, ensure_ascii=False)[:500])
+
+                    # 33p) V2 dedupe 历史损坏 fail-closed：坏 experiments 行 / 坏 mutation.json 拒判并写 early breaker；缺文件视为空历史
+                    fix_saved_globals = {k: globals()[k] for k in ("LEDGER_DIR", "CACHE_DIR", "PREIMAGE_DIR")}
+                    try:
+                        fix_chain_pass = {"mutation_operator": "V2", "decision": "APPLIED", "applied": True,
+                                          "ts": "2026-01-01T00:00:00", "holdout_sha256": "a" * 64,
+                                          "gate_relaxed": False, "regression_count": 0,
+                                          "experiment_id": "fix-chain-pass", "suite": "fix", "p_value": 0.01,
+                                          "v2_body_improvement_verified": True}
+                        fix_exp_root = q4_root / "fix_corrupt_exp"
+                        fix_exp_ledger = fix_exp_root / "ledger"
+                        fix_exp_ledger.mkdir(parents=True, exist_ok=True)
+                        (fix_exp_ledger / "experiments.jsonl").write_text("{not-json-history\n", encoding="utf-8")
+                        globals()["LEDGER_DIR"] = fix_exp_ledger
+                        globals()["CACHE_DIR"] = fix_exp_root / "cache"
+                        globals()["PREIMAGE_DIR"] = fix_exp_root / "preimages"
+                        fix_exp_llm_calls = {"n": 0}
+                        def _fix_exp_call(msgs, cfg, max_tokens, **kw):
+                            fix_exp_llm_calls["n"] += 1
+                            return (json.dumps({"diagnosis": "x",
+                                                "edits": [{"old": "直答。\n", "new": "直答。\nMAGIC_ROUTE\n"}]},
+                                               ensure_ascii=False),
+                                    {"prompt_tokens": 5, "completion_tokens": 2}, None)
+                        globals()["call_llm"] = _fix_exp_call
+                        live.write_bytes(base_fm.encode("utf-8"))
+                        mut_fix_exp = auto_mutate(sk, suite, "offline-mock", "offline-mock", 1, 1, 2,
+                                                  out_root=tdp / "q4_fix_mut_exp", offline_runner=runner_mut,
+                                                  improver_version="V2", v2_features="dedupe")
+                        es_fix_exp = mut_fix_exp.get("experiment_summary") or {}
+                        fix_exp_recs = []
+                        for _ln in (fix_exp_ledger / "experiments.jsonl").read_text(encoding="utf-8").splitlines():
+                            try:
+                                _rec = json.loads(_ln)
+                                if isinstance(_rec, dict):
+                                    fix_exp_recs.append(_rec)
+                            except Exception:
+                                pass
+                        _ms_fix_exp = v2_milestone_status([fix_chain_pass, es_fix_exp])
+                        ck("q4_v2_dedupe_corrupt_experiments_fail_closed_early_record_breaker",
+                           mut_fix_exp.get("status") == "rejected_dedupe_history_corrupt"
+                           and str(mut_fix_exp.get("decision") or "").startswith("REJECTED_DEDUPE_HISTORY_CORRUPT")
+                           and fix_exp_llm_calls["n"] == 0
+                           and (mut_fix_exp.get("dedupe") or {}).get("history_corrupt") is True
+                           and bool((mut_fix_exp.get("dedupe") or {}).get("history_errors"))
+                           and len(fix_exp_recs) == 1
+                           and fix_exp_recs[0].get("mutation_operator") == "V2"
+                           and str(fix_exp_recs[0].get("decision") or "").startswith("REJECTED_DEDUPE_HISTORY_CORRUPT")
+                           and _q4_cost_ok(es_fix_exp)
+                           and es_fix_exp.get("eval_tokens") == {"prompt": 0, "completion": 0, "total": 0}
+                           and v2_milestone_status([fix_chain_pass])["consecutive_independent_passes"] == 1
+                           and _ms_fix_exp.get("consecutive_independent_passes") == 0,
+                           json.dumps({"status": mut_fix_exp.get("status"), "decision": mut_fix_exp.get("decision"),
+                                       "dedupe": mut_fix_exp.get("dedupe"), "recs": len(fix_exp_recs),
+                                       "ms": _ms_fix_exp.get("consecutive_independent_passes")}, ensure_ascii=False)[:700])
+
+                        fix_mut_root = q4_root / "fix_corrupt_mut"
+                        fix_mut_ledger = fix_mut_root / "ledger"
+                        _bad_mdir = fix_mut_ledger / "mutations" / "demo-skill_bad"
+                        _bad_mdir.mkdir(parents=True, exist_ok=True)
+                        (_bad_mdir / "mutation.json").write_text("{broken mutation json", encoding="utf-8")
+                        globals()["LEDGER_DIR"] = fix_mut_ledger
+                        globals()["CACHE_DIR"] = fix_mut_root / "cache"
+                        globals()["PREIMAGE_DIR"] = fix_mut_root / "preimages"
+                        fix_mut_llm_calls = {"n": 0}
+                        def _fix_mut_call(msgs, cfg, max_tokens, **kw):
+                            fix_mut_llm_calls["n"] += 1
+                            return ("{}", {"prompt_tokens": 5, "completion_tokens": 2}, None)
+                        globals()["call_llm"] = _fix_mut_call
+                        live.write_bytes(base_fm.encode("utf-8"))
+                        mut_fix_mut = auto_mutate(sk, suite, "offline-mock", "offline-mock", 1, 1, 2,
+                                                  out_root=tdp / "q4_fix_mut_bad", offline_runner=runner_mut,
+                                                  improver_version="V2", v2_features="dedupe")
+                        es_fix_mut = mut_fix_mut.get("experiment_summary") or {}
+                        _ms_fix_mut = v2_milestone_status([fix_chain_pass, es_fix_mut])
+                        ck("q4_v2_dedupe_bad_mutation_json_fail_closed_early_record_breaker",
+                           mut_fix_mut.get("status") == "rejected_dedupe_history_corrupt"
+                           and str(mut_fix_mut.get("decision") or "").startswith("REJECTED_DEDUPE_HISTORY_CORRUPT")
+                           and fix_mut_llm_calls["n"] == 0
+                           and "mutation.json" in json.dumps((mut_fix_mut.get("dedupe") or {}).get("history_errors") or [],
+                                                            ensure_ascii=False)
+                           and es_fix_mut.get("mutation_operator") == "V2"
+                           and str(es_fix_mut.get("decision") or "").startswith("REJECTED_DEDUPE_HISTORY_CORRUPT")
+                           and _q4_cost_ok(es_fix_mut)
+                           and _ms_fix_mut.get("consecutive_independent_passes") == 0,
+                           json.dumps({"status": mut_fix_mut.get("status"), "dedupe": mut_fix_mut.get("dedupe")},
+                                      ensure_ascii=False)[:600])
+
+                        fix_clean_root = q4_root / "fix_clean_empty"
+                        fix_clean_ledger = fix_clean_root / "ledger"
+                        fix_clean_ledger.mkdir(parents=True, exist_ok=True)
+                        globals()["LEDGER_DIR"] = fix_clean_ledger
+                        globals()["CACHE_DIR"] = fix_clean_root / "cache"
+                        globals()["PREIMAGE_DIR"] = fix_clean_root / "preimages"
+                        globals()["call_llm"] = lambda msgs, cfg, max_tokens, **kw: (
+                            json.dumps({"diagnosis": "补 MAGIC_ROUTE 规则",
+                                        "edits": [{"old": "直答。\n", "new": "直答。\nMAGIC_ROUTE\n"}],
+                                        "expected_effect": "修复"}, ensure_ascii=False),
+                            {"prompt_tokens": 4, "completion_tokens": 2}, None)
+                        live.write_bytes(base_fm.encode("utf-8"))
+                        mut_clean_empty = auto_mutate(sk, suite, "offline-mock", "offline-mock", 1, 1, 2,
+                                                      out_root=tdp / "q4_fix_mut_clean", offline_runner=runner_mut,
+                                                      improver_version="V2", v2_features="dedupe")
+                        ck("q4_v2_dedupe_missing_history_files_treated_as_empty_continue",
+                           mut_clean_empty.get("status") == "candidate_ready"
+                           and (mut_clean_empty.get("dedupe") or {}).get("history_corrupt") is not True
+                           and (mut_clean_empty.get("dedupe") or {}).get("history_candidate_count") == 0,
+                           json.dumps({"status": mut_clean_empty.get("status"), "dedupe": mut_clean_empty.get("dedupe")},
+                                      ensure_ascii=False)[:500])
+                    finally:
+                        for _fk, _fv in fix_saved_globals.items():
+                            globals()[_fk] = _fv
+                finally:
+                    for _k, _v in saved_q4_globals.items():
+                        globals()[_k] = _v
+
             finally:
                 globals()["call_llm"] = orig_call_llm
         finally:
@@ -2748,6 +4290,83 @@ def self_test() -> int:
             globals()["PREIMAGE_DIR"] = orig_pre
 
     ck("selftest_restores_globals", globals()["LEDGER_DIR"] == orig_ledger and globals()["CACHE_DIR"] == orig_cache and globals()["PREIMAGE_DIR"] == orig_pre)
+    # 33k+) RSI_EVAL_* 环境变量隔离：仅设 LEDGER 时派生 cache/preimage；显式三项覆盖；空串拒绝回退生产
+    with tempfile.TemporaryDirectory(prefix="wb_rsi_env_selftest_") as td_env:
+        env_root = Path(td_env)
+        probe_env = (
+            "import json, sys\n"
+            f"sys.path.insert(0, {str(HERE)!r})\n"
+            "import rsi_eval as r\n"
+            "r.append_ledger({'probe': True})\n"
+            "print(json.dumps({'L': str(r.LEDGER_DIR), 'C': str(r.CACHE_DIR), 'P': str(r.PREIMAGE_DIR)}))\n"
+        )
+        clean_env = {k: v for k, v in os.environ.items() if not k.startswith("RSI_EVAL_")}
+        clean_env["PYTHONIOENCODING"] = "utf-8"
+
+        def _run_env_probe(extra):
+            ev = dict(clean_env)
+            ev.update(extra)
+            return subprocess.run([sys.executable, "-c", probe_env], env=ev, capture_output=True,
+                                  text=True, encoding="utf-8", timeout=30)
+
+        l1 = env_root / "only_ledger"
+        p1 = _run_env_probe({"RSI_EVAL_LEDGER_DIR": str(l1)})
+        info1 = json.loads(p1.stdout.strip().splitlines()[-1]) if p1.returncode == 0 and p1.stdout.strip() else {}
+        l2, c2, p2 = env_root / "l2", env_root / "c2", env_root / "p2"
+        pr2 = _run_env_probe({"RSI_EVAL_LEDGER_DIR": str(l2), "RSI_EVAL_CACHE_DIR": str(c2),
+                              "RSI_EVAL_PREIMAGE_DIR": str(p2)})
+        info2 = json.loads(pr2.stdout.strip().splitlines()[-1]) if pr2.returncode == 0 and pr2.stdout.strip() else {}
+        pr3 = _run_env_probe({"RSI_EVAL_LEDGER_DIR": "   "})
+        pr_rel = _run_env_probe({"RSI_EVAL_LEDGER_DIR": "relative/ledger"})
+        _rel_raises = {}
+        for _rel_var in ("RSI_EVAL_LEDGER_DIR", "RSI_EVAL_CACHE_DIR", "RSI_EVAL_PREIMAGE_DIR"):
+            _orig_rel_env = os.environ.get(_rel_var)
+            try:
+                os.environ[_rel_var] = "relative/path"
+                try:
+                    _env_dir_override(_rel_var)
+                    _rel_raises[_rel_var] = False
+                except RuntimeError as exc:
+                    _rel_raises[_rel_var] = ("absolute path" in str(exc) and "refusing to fall back" in str(exc))
+            finally:
+                if _orig_rel_env is None:
+                    os.environ.pop(_rel_var, None)
+                else:
+                    os.environ[_rel_var] = _orig_rel_env
+        _orig_env_ledger = os.environ.get("RSI_EVAL_LEDGER_DIR")
+        _empty_raises = False
+        try:
+            os.environ["RSI_EVAL_LEDGER_DIR"] = ""
+            try:
+                _env_dir_override("RSI_EVAL_LEDGER_DIR")
+            except RuntimeError as exc:
+                _empty_raises = "refusing to fall back" in str(exc)
+        finally:
+            if _orig_env_ledger is None:
+                os.environ.pop("RSI_EVAL_LEDGER_DIR", None)
+            else:
+                os.environ["RSI_EVAL_LEDGER_DIR"] = _orig_env_ledger
+        ck("q4_env_ledger_isolation_and_empty_env_rejected",
+           p1.returncode == 0 and info1 == {"L": str(l1), "C": str(l1 / "cache"), "P": str(l1 / "preimages")}
+           and (l1 / "runs.jsonl").exists()
+           and pr2.returncode == 0 and info2 == {"L": str(l2), "C": str(c2), "P": str(p2)}
+           and (l2 / "runs.jsonl").exists()
+           and pr3.returncode != 0
+           and "set but empty" in ((pr3.stderr or "") + (pr3.stdout or ""))
+           and "refusing to fall back" in ((pr3.stderr or "") + (pr3.stdout or ""))
+           and _empty_raises,
+           json.dumps({"p1": p1.returncode, "info1": info1, "p2": pr2.returncode, "info2": info2,
+                       "p3": pr3.returncode, "p3err": (pr3.stderr or "")[-200:], "empty_raises": _empty_raises},
+                      ensure_ascii=False)[:600])
+        ck("q4_env_relative_paths_rejected",
+           pr_rel.returncode != 0
+           and "absolute path" in ((pr_rel.stderr or "") + (pr_rel.stdout or ""))
+           and "refusing to fall back" in ((pr_rel.stderr or "") + (pr_rel.stdout or ""))
+           and len(_rel_raises) == 3 and all(_rel_raises.values()),
+           json.dumps({"pr_rel": pr_rel.returncode, "rel": _rel_raises,
+                       "err": ((pr_rel.stderr or "") + (pr_rel.stdout or ""))[-200:]},
+                      ensure_ascii=False)[:500])
+
 
     # 33) 显式人审落盘应用账本 applications.jsonl：真 git 字节校验、幂等/冲突拒绝、合并两条路径与 fail-closed
     with tempfile.TemporaryDirectory(prefix="wb_rsi_apps_selftest_") as td_apps:
@@ -3052,7 +4671,18 @@ def self_test() -> int:
     return 0 if ok_all else 1
 
 
-def main() -> int:
+def _add_improver_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--improver-version", choices=["V1", "V2"], default="V1",
+                   help="正交改进器版本（默认 V1；与 --mutation-level 独立）")
+    p.add_argument("--v2-features", default="",
+                   help="逗号分隔 V2 特性（dedupe,critic）；仅 --improver-version V2 时生效")
+    p.add_argument("--seed-id", default=None)
+    p.add_argument("--initial-commit-sha", default=None)
+    p.add_argument("--final-commit-sha", default=None)
+    p.add_argument("--canary-result", default=None, help="JSON 字符串；解析失败容错保留原串")
+
+
+def _build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="WB 受控技能自改进评测与晋升门禁（默认 dry-run）")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("self-test", help="离线工程自测（零 API 调用）")
@@ -3095,6 +4725,9 @@ def main() -> int:
     p_pr.add_argument("--strict-holdout", action="store_true", help="禁止同一候选重复评测同一 holdout（rc=8 拦截）")
     p_pr.add_argument("--min-holdout", type=int, default=None, help="跑 holdout 前最低题量功效预检（默认 V2=12、V1=0；显式传 0 关闭；不足 rc=7 不耗模型）")
     p_pr.add_argument("--num-comparisons", type=int, default=1, help="同族候选比较数（Bonferroni 调整 alpha，默认 1 保持原行为）")
+    p_pr.add_argument("--mutation-level", choices=["V1", "V2"], default="V1", help="变异等级（与 --improver-version 正交；V1=description / V2=正文流程）")
+    _add_improver_args(p_pr)
+    p_pr.add_argument("--mutation-report", default=None, help="auto_mutate 的 mutation.json 路径（读取 tokens/wall_clock_sec）")
     p_ra = sub.add_parser("record-application", help="登记人审落盘应用（校验 git 字节与候选差异，写 applications.jsonl）")
     p_ra.add_argument("--experiment-id", required=True)
     p_ra.add_argument("--applied-commit", required=True)
@@ -3127,6 +4760,7 @@ def main() -> int:
     p_mu.add_argument("--max-edits", type=int, default=2)
     p_mu.add_argument("--mutation-level", choices=["V1", "V2"], default="V1")
     p_mu.add_argument("--mutate-max-tokens", type=int, default=8000)
+    _add_improver_args(p_mu)
     p_ev = sub.add_parser("evolve", help="可改层闭环：自动改稿 → 静态闸 → val 不劣化 → holdout 判决（默认 dry-run）")
     p_ev.add_argument("--skill-dir", required=True)
     p_ev.add_argument("--suite", required=True)
@@ -3154,7 +4788,12 @@ def main() -> int:
     p_ev.add_argument("--min-holdout", type=int, default=None, help="默认 V2=12、V1=0；显式传 0 关闭")
     p_ev.add_argument("--num-comparisons", type=int, default=1)
     p_ev.add_argument("--hypothesis", default=None)
-    args = ap.parse_args()
+    _add_improver_args(p_ev)
+    return ap
+
+
+def main() -> int:
+    args = _build_parser().parse_args()
 
     if args.cmd == "self-test":
         return self_test()
@@ -3217,7 +4856,13 @@ def main() -> int:
         rep = auto_mutate(Path(args.skill_dir), Path(args.suite), args.model, args.proposer_model,
                           args.workers, args.max_attempts, args.max_edits,
                           mutation_level=getattr(args, "mutation_level", "V1"),
-                          mutate_max_tokens=getattr(args, "mutate_max_tokens", 8000))
+                          mutate_max_tokens=getattr(args, "mutate_max_tokens", 8000),
+                          improver_version=getattr(args, "improver_version", "V1"),
+                          v2_features=getattr(args, "v2_features", ""),
+                          seed_id=getattr(args, "seed_id", None),
+                          initial_commit_sha=getattr(args, "initial_commit_sha", None),
+                          final_commit_sha=getattr(args, "final_commit_sha", None),
+                          canary_result=getattr(args, "canary_result", None))
         print(json.dumps(rep, ensure_ascii=False, indent=2))
         return 0 if rep.get("candidate_path") else 3
     if args.cmd == "evolve":
@@ -3234,11 +4879,12 @@ def main() -> int:
             "rc": rc, "decision": rep.get("decision"), "applied": rep.get("applied"),
             "static_pass": rep["static_gate"]["pass"], "static_reasons": rep["static_gate"]["reasons"],
             "gates": [{"stage": g["stage"], "pass": g["pass"],
-                       **({"baseline_pass_rate": g["detail"]["baseline_pass_rate"],
+                       **(({"baseline_pass_rate": g["detail"]["baseline_pass_rate"],
                            "candidate_pass_rate": g["detail"]["candidate_pass_rate"],
                            "wins": g["detail"]["wins"], "losses": g["detail"]["losses"],
                            "net_gain": g["detail"]["net_gain"], "p_value": g["detail"]["p_value"],
-                           "reasons": g["detail"]["reasons"]} if "detail" in g else {"reason": g.get("reason")})}
+                           "reasons": g["detail"]["reasons"]} if "baseline_pass_rate" in g["detail"]
+                          else {"detail": g["detail"]}) if "detail" in g else {"reason": g.get("reason")})}
                       for g in rep.get("gates", []) if isinstance(g, dict) and "stage" in g and "pass" in g],
         }
         print(json.dumps(summary, ensure_ascii=False, indent=2))
