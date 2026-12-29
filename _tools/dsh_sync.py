@@ -405,9 +405,9 @@ def main():
     sub, ok9 = check_afss_rules()
     lines += ['', '--- 技能话语优化与合理分类（AFSS v1.0）落地 ---'] + sub
     sub, ok10 = check_ll_closed_loop()
+    lines += ['', '--- 0.23 每日学习闭环与薄弱点优先落地 ---'] + sub
     sub, ok11 = check_method_skillify()
     lines += ["", "--- 最高法则：可复用方法必走技能化链落地 ---"] + sub
-    lines += ['', '--- 0.23 每日学习闭环与薄弱点优先落地 ---'] + sub
 
     skills = scan_skills()
     dup = {k: v for k, v in skills.items() if len(v) > 1}
