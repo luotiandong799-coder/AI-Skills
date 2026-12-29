@@ -1,7 +1,7 @@
 ---
 name: workbuddy-claw-wechat-send
-description: 通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。
-version: 1.0.1
+description: 通过本地 WorkBuddy Claw（weixinClawBot）机器人通道向用户微信推送文本通知（复用 settings.json 凭证，先 getupdates 热身防超时）。适用：自动化结果/提醒经微信机器人推送；用户点名 Claw/微信机器人通道即选本技能，即使同时提到定时任务结果通知。不适用：给指定微信好友发文件/聊天（转 win-native-app-automation）或企微/邮件。
+version: 1.0.2
 display_name: 微信助理消息推送
 display_name_en: WeChat Claw Bot Message Push
 description_zh: 通过本地 WorkBuddy 助理已配置的微信通道（Claw / weixinClawBot 机器人）向用户推送文本消息。适用于需要将通知或任务结果经微信送达用户的场景，例如自动化每日资讯推送、定时提醒、任务结果回传等。无需额外申请微信 API 凭证，直接复用本地 settings.json 中已落盘的 botToken 与接收人 userId。发送前会自动以 getupdates 轮询进行会话热身，规避冷 bot 的 session timeout。
@@ -78,3 +78,13 @@ python scripts/send_wx.py "你的消息内容"
   Practical implication: the push works reliably only while the assistant/Claw app
   is connected and polling (or right after the user sent a message); a cold bot will
   need one inbound trigger or a warm-up poll first.
+
+## 通道裁定前置校验（先判再发）
+
+"自动化结果 / 备份结果通知"这类措辞同时落在投递契约域，本技能与 `automation-delivery-contract` 的重叠就在这里。按序判、命中即停：
+
+1. 出现通道指名（Claw / weixinClawBot / 微信机器人 / 微信通道 / 推到我的微信）→ 本技能即执行主体；即使同时带"每天""跑完""备份结果"等契约域词，契约只作四态口径背景，不替代发送。
+2. 只问"跑了没收到 / 发了两份 / 空结果该不该发"且不点名通道 → 不选本技能，转 `automation-delivery-contract`。
+3. 点名的是邮件 / 企微 / 钉钉 / 飞书 / 短信 / 语音 / 公众号模板消息 → 一律不选本技能。
+4. 都对不上 → 停手先问用户目标通道；默认走微信视为选错。
+判定见 `scripts/route_precheck.py --self-test`（含失败题与边界断言）。
