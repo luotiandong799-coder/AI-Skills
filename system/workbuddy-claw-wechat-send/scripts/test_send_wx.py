@@ -84,7 +84,7 @@ def use_settings(tmpdir, base_url):
     settings.write_text(json.dumps({
         "claw": {"users": {"u1": {"channels": {"weixinClawBot": {
             "enabled": True, "botToken": "tok@a:b", "userId": "owner-1",
-            "baseUrl": base_url}}}}}}
+            "baseUrl": base_url}}}}}
     }), encoding="utf-8")
     send_wx.SETTINGS_PATH = str(settings)
 
