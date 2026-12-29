@@ -1,7 +1,7 @@
 ---
 name: wb-ppt-production
-description: 通过 Windows + WPS/Office COM 按模板与 JSON 批量生成数据驱动型 PPTX/PDF（母版/图表/构建三分离）。适用：9-15 页汇报、答辩、院校/机构介绍等固定版式批量出稿。不适用：单张图片转可编辑 PPT（转 image-to-editable-pptx）或纯 HTML 报告（转 visual-report-html）。
-version: 1.22.2
+description: 通过 Windows + WPS/Office COM 按模板与 JSON 批量生成数据驱动型 PPTX/PDF（母版/图表/构建三分离）；构建前先过 spec 量纲/安全区/占位符闸门（附校验脚本）。适用：9-15 页汇报、答辩、院校/机构介绍等固定版式批量出稿。不适用：单张图片转可编辑 PPT（转 image-to-editable-pptx）或纯 HTML 报告（转 visual-report-html）。
+version: 1.22.3
 agent_created: true
 sources:
 - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -54,6 +54,17 @@ work/
 3. **出图表**：matplotlib，`transparent=True`、`dpi≥250`、文字 `#333333`、品牌色只用于柱/块填充；每张图单独存 PNG。
 4. **装页面**：先写页面清单（页标题 + 每页 elements），再按坐标表填；每页 ≤80 中文字、≥2 种视觉元素（图/表/卡/编号圆）。
 5. **构建与目视**：先 `taskkill` 掉 wps/wpp 释放锁，再跑构建；WPS 可见模式逐页看一眼，导出 PDF 核对页数与溢出。
+
+## 二·A · 量纲闸门：spec 只收整数 pt，字号只收两位小数（构建前一次校验）
+
+§三 坐标表的单位是 **pt**；进引擎按 `Pt(x)` 落地为 `int(x*12700)` EMU。四条判据，全部在 spec 层判、不进构建：
+
+1. **画布必须整数 pt**：`960×540 pt` → `12,192,000×6,858,000 EMU`，正好 16:9。若有人按英寸小数写 `13.333″`，`int(13.333*914400)=12,191,695`，短 305 EMU，`cx*9==cy*16` 当场不成立 → 几何值带小数即判 `UNIT_SUSPECT`，先换算回整数 pt 再继续。
+2. **字号只许两位小数**：`a:rPr/@sz` 是"百分之一 pt 的整数"（`ST_TextFontSize`），`19.5` 合法（→1950），`19.555` 会被截成 1955/1956 且写回后读不回原值 → 超过两位小数判 `FONT_SUBPOINT`。
+3. **安全区在 JSON 层判死**：`x≥0`、`y≥90`、`x+w≤960`、`y+h≤518`，越界报 `OUT_OF_SAFE_AREA` 并带页号＋元素下标；不要等导出 PDF 再目视补漏。
+4. **占位符清零才许构建**：`{{kpi_east}}` 一类变量必须被 data.json 全部解析，残留即 `UNRESOLVED_PLACEHOLDER` 阻断，防模板词上屏。
+
+复核：`scripts/deck_spec_check.py`（spec.json 与 data.json；退出码 0/1）。来源：python-pptx `pptx/util.py` 的 `_EMUS_PER_PT=12700`／`_EMUS_PER_INCH=914400`（2026-12-29 实拉）＋ `ST_TextFontSize` 百分之一 pt 口径。
 
 ## 三、坐标网格（960×540 pt）
 
