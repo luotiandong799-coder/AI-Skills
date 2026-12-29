@@ -63,12 +63,26 @@ as a CLI argument.
 python scripts/send_wx.py "你的消息内容"
 ```
 
+## Delivery result contract (executable)
+
+Never treat a script exit as delivered without checking the API response:
+
+1. `send_wx.py` parses JSON for both `getupdates` and `sendmessage`; HTTP 200 with
+   non-zero `ret` or `errcode` is a delivery failure, not a success.
+2. On `errcode:-14` / `ret:-2` ("session timeout"), re-run `getupdates` warm-up and
+   retry `sendmessage` once with a fresh `client_id`; do not loop beyond one retry.
+3. Exit codes: `0` = API accepted (`ret=0`, `errcode=0`); `1` = bad argument or missing
+   credentials; `2` = API rejection / expired session / network or JSON error.
+4. Automations must map exit `2` to "Not delivered" (never "Delivered"); see
+   `automation-delivery-contract` for the four-state delivery status.
+
 ## Notes / pitfalls
 
 - The token contains `@` and `:` — it is used verbatim as a Bearer token; no extra encoding.
 - `item_list[].type` for text is `1`; the outer `message_type`/`message_state` are `2`.
 - `context_token` may be omitted (the desktop app omits it for bot-initiated pushes).
-- If the channel is disabled or the bot token is stale, the API returns a non-zero `ret`.
+- If the channel is disabled or the bot token is stale, the API returns a non-zero `ret`;
+  the script prints `API_ERR ...` to stderr and exits `2`.
 - **Session warm-up (critical):** `sendmessage` is only accepted when the bot has an
   active server-side session, which exists only briefly after a `getupdates` poll or
   inbound message. A detached/standalone send without a recent poll returns
@@ -78,9 +92,3 @@ python scripts/send_wx.py "你的消息内容"
   Practical implication: the push works reliably only while the assistant/Claw app
   is connected and polling (or right after the user sent a message); a cold bot will
   need one inbound trigger or a warm-up poll first.
-
-## 失败判定与会话超时恢复（必须执行）
-
-1. `send_wx.py` 的 `parse_response()` 只有在响应是 JSON 对象、`errcode`/`ret` 均为 0（或缺失）且含非空 `message_id` 时才算送达；否则抛 `SendError`，`main()` 输出 `SEND_FAILED:` 到 stderr 并返回退出码 1。禁止把原始错误串或 HTTP 错误文本当作发送成功回执。
-2. 命中 `errcode:-14 "session timeout"` 或 `ret:-2 "prepare failed"` 时，最多重跑一次 `warmup()` 再发一次 `sendmessage`（`send()` 内自动完成）；第二次仍失败即终止并报错，不静默吞错。
-3. `warmup()` 的 `getupdates` 网络异常仍为 best-effort，不单独判定送达；自动化投递只能以 `SENT message_id=...` 与退出码 0 为成功凭据（与 `automation-delivery-contract` 的 Delivered/Unknown 区分一致）。
