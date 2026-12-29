@@ -6,12 +6,12 @@
 用途：在唯一物理真身目录（仓库根目录）下运行，检查全部 SKILL.md 是否越预算。
 
     python _tools/audit_skill_budget.py            # 只体检；有违规 exit 1
-    python _tools/audit_skill_budget.py --near     # 额外列出预算临界项（>480 行 / >950 字符）
+    python _tools/audit_skill_budget.py --near     # 额外列出预算临界项（≥480 行 / ≥260 字符）
 
 五轴口径：
   ① 行数     ≤500（豆包自留地 wb-execute-discipline / wb-context-compressor 另有 ≤200 红线）
-  ② description ≤1024  —— **必须走 PyYAML 解析**。正则抓折行标量（`>-`）会把标量头与
-     换行/缩进算进去，虚增 3~5 字符（曾把 1022 误报成 1027）。
+  ② description ≤320（AFSS v1.0 硬限；推荐 ≤260）—— **必须走 PyYAML 解析**。正则抓折行
+     标量（`>-`）会把标量头与换行/缩进算进去，虚增 3~5 字符。
   ③ FFFD（U+FFFD 乱码替换符）=0
   ④ CRLF =0
   ⑤ frontmatter 可被 yaml.safe_load 解析，且 name/description 非空
@@ -33,7 +33,8 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SELF_GOVERNED = {"engineering/wb-execute-discipline", "engineering/wb-context-compressor"}
 NEAR_LINES = 480
-NEAR_DESC = 950
+DESC_LIMIT = 320
+NEAR_DESC = 260
 SEP = "=" * 70
 SHOW_NEAR = "--near" in sys.argv
 
@@ -107,8 +108,8 @@ def main():
         why = []
         if nlines > 500:
             why.append(f"行数 {nlines} > 500")
-        if desc_len is not None and desc_len > 1024:
-            why.append(f"description {desc_len} > 1024")
+        if desc_len is not None and desc_len > DESC_LIMIT:
+            why.append(f"description {desc_len} > {DESC_LIMIT}")
         if fffd:
             why.append(f"FFFD={fffd}")
         if crlf:
@@ -135,7 +136,7 @@ def main():
         for rel, why in bad:
             print(f"[FAIL] {rel}\n         " + " / ".join(why))
     else:
-        print("[OK  ] 行数 ≤500 · description ≤1024 · FFFD=0 · CRLF=0 · frontmatter 可解析 —— 0 违规")
+        print(f"[OK  ] 行数 ≤500 · description ≤{DESC_LIMIT} · FFFD=0 · CRLF=0 · frontmatter 可解析 —— 0 违规")
 
     print("\n--- ② 标题完整性 ---")
     if headbad:
@@ -149,7 +150,7 @@ def main():
     if SHOW_NEAR:
         print(f"\n--- ③ 预算临界（≥{NEAR_LINES} 行 或 ≥{NEAR_DESC} 字符，合规但下轮需盯）---")
         for rel, n, d in sorted(near, key=lambda x: -x[1]):
-            print(f"        {n:>4d}/500  {(d if d is not None else -1):>5d}/1024  {rel}")
+            print(f"        {n:>4d}/500  {(d if d is not None else -1):>5d}/{DESC_LIMIT}  {rel}")
 
     print("\n" + SEP)
     ok = not bad and not headbad

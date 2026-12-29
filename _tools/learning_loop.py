@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tarfile
 import threading
+import unicodedata
 
 def _repo_root():
     from pathlib import Path as _P
@@ -1628,6 +1629,202 @@ def cmd_rescue_audit(args) -> dict:
 
 
 
+def _strip_yaml_comment(text: str) -> str:
+    """去掉 YAML 行内注释（引号外、空白后或行首的 #），供 frontmatter 标量解析用。"""
+    out: list[str] = []
+    quote = ""
+    escape = False
+    for i, ch in enumerate(text):
+        if quote:
+            out.append(ch)
+            if quote == '"' and ch == "\\" and not escape:
+                escape = True
+                continue
+            if ch == quote and not escape:
+                quote = ""
+            escape = False
+        elif ch in ('"', "'"):
+            quote = ch
+            out.append(ch)
+        elif ch == "#" and (i == 0 or text[i - 1].isspace()):
+            break
+        else:
+            out.append(ch)
+    return "".join(out).rstrip()
+
+
+def _frontmatter_description(full: str) -> str:
+    """从 SKILL.md frontmatter 提取 description 标量（含 BOM、缩进指示块 >2/|2、plain 多行续行、行内注释），不依赖 PyYAML。"""
+    full = full.lstrip("\ufeff")
+    if not full.startswith("---"):
+        return ""
+    end = full.find("\n---", 3)
+    fm = full[3:end] if end > 0 else full[3:]
+    lines = fm.splitlines()
+    for i, ln in enumerate(lines):
+        m = re.match(r"^([ \t]*)description\s*:\s*(.*)$", ln)
+        if not m:
+            continue
+        key_indent = len(m.group(1))
+        val = _strip_yaml_comment(m.group(2)).strip()
+        if val[:1] in ('"', "'"):
+            q = val[0]
+            if len(val) >= 2 and val.endswith(q):
+                inner = val[1:-1]
+                if q == '"':
+                    inner = inner.replace('\\"', '"').replace("\\\\", "\\")
+                return inner.replace("''", "'") if q == "'" else inner
+            parts = [val[1:]]
+            closed = False
+            for cont in lines[i + 1:]:
+                if cont.strip() and not cont[0].isspace():
+                    break
+                s = _strip_yaml_comment(cont).strip()
+                if s.endswith(q):
+                    parts.append(s[:-1])
+                    closed = True
+                    break
+                if s:
+                    parts.append(s)
+            return " ".join(p for p in parts if p) if closed else ""
+        bm = re.match(r"^([|>])([+-]?)([1-9]?)([+-]?)$", val)
+        if bm and not (bm.group(2) and bm.group(4)):
+            style = bm.group(1)
+            chomp = bm.group(2) or bm.group(4) or ""
+            ind_digit = int(bm.group(3)) if bm.group(3) else 0
+            content: list[str] = []
+            base = None
+            for cont in lines[i + 1:]:
+                if cont.strip() == "":
+                    content.append("")
+                    continue
+                ind = len(cont) - len(cont.lstrip(" "))
+                if base is None:
+                    if ind == 0 and not ind_digit:
+                        break
+                    base = (key_indent + ind_digit) if ind_digit else ind
+                if ind < base:
+                    break
+                content.append(cont[base:])
+            while content and content[-1] == "" and chomp != "+":
+                content.pop()
+            if style == ">":
+                out: list[str] = []
+                para: list[str] = []
+                for c in content:
+                    if not c.strip():
+                        if para:
+                            out.append(" ".join(x.strip() for x in para))
+                            para = []
+                        out.append("")
+                    else:
+                        para.append(c)
+                if para:
+                    out.append(" ".join(x.strip() for x in para))
+                text = "\n".join(out)
+            else:
+                text = "\n".join(c.rstrip() for c in content)
+            if chomp != "+":
+                text = text.rstrip("\n")
+            return text.strip()
+        parts = [val] if val else []
+        for cont in lines[i + 1:]:
+            if cont.strip() and not cont[0].isspace():
+                break
+            s = _strip_yaml_comment(cont).strip()
+            if s:
+                parts.append(s)
+        return " ".join(parts).strip()
+    return ""
+
+
+_ACRO_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z][A-Za-z0-9]*(?:[.\-][A-Za-z0-9]+)*")
+_QUOTE_SPAN_RE = re.compile("[「《“`]([^」》”`]{2,24})[」》”`]")
+_PROSE_CONNECTOR_RE = re.compile(r"[\s→←↑↓↔+＋、，,；;。！？!?：:/\\|=\t\n—–]")
+_INTERROGATIVE_RE = re.compile(r"[谁什么怎么如何为什么哪是否吗呢]")
+
+
+def _looks_like_acronym(token: str) -> bool:
+    """缩写（全大写 ≥2 字母）或混合大小写专名（内嵌 ≥2 个大写，如 GPTZero/McNemar），排除普通首字母大写英文词。"""
+    alnum = [c for c in token if c.isalnum()]
+    if len(alnum) < 2:
+        return False
+    upper = sum(c.isupper() for c in token)
+    lower = sum(c.islower() for c in token)
+    if lower == 0:
+        return upper >= 2
+    return upper >= 2 and len(alnum) >= 3
+
+
+def _term_in_body(term: str, body: str) -> bool:
+    """NFKC 归一后的正文中按词边界、大小写不敏感、容复数 s 查找术语。"""
+    variants = [term]
+    pm = re.fullmatch(r"([A-Z][A-Z0-9]*(?:[.\-][A-Z0-9]+)*)s", term)
+    if pm:
+        variants.append(pm.group(1))
+    for v in variants:
+        left = r"(?<![A-Za-z0-9])" if v[:1].isascii() and v[:1].isalnum() else ""
+        right = r"(?![A-Za-z0-9])" if v[-1:].isascii() and v[-1:].isalnum() else ""
+        tail = r"s?" if v[-1:].isascii() and v[-1:].isalnum() else ""
+        if re.search(left + re.escape(v) + tail + right, body, re.IGNORECASE):
+            return True
+    return False
+
+
+# 通用最小常见缩写展开表（键为大写缩写，值为全称/别名；不绑定具体技能，别名也走词边界大小写不敏感判定）。
+_COMMON_ABBREV_EXPANSIONS: dict[str, tuple[str, ...]] = {
+    "FB": ("Facebook",),
+    "IG": ("Instagram",),
+}
+_COMPOUND_SPLIT_RE = re.compile(r"[·•・‧/／+＋&＆]+")
+
+
+def _term_covered(term: str, body: str) -> bool:
+    """术语是否被正文覆盖：直接词边界匹配 → 常见缩写展开别名 → 复合名按通用分隔符拆段且每段均被覆盖。"""
+    def _atomic_covered(t: str) -> bool:
+        if _term_in_body(t, body):
+            return True
+        return any(_term_in_body(alias, body) for alias in _COMMON_ABBREV_EXPANSIONS.get(t.strip().upper(), ()))
+
+    if _atomic_covered(term):
+        return True
+    parts = [p.strip() for p in _COMPOUND_SPLIT_RE.split(term) if p.strip()]
+    if len(parts) >= 2:
+        return all(_atomic_covered(p) for p in parts)
+    return False
+
+
+def _desc_claim_gaps(description: str, body: str) -> list[str]:
+    """通用 description vs 正文承诺断层：能力直答段（首个 适用：/适用: 之前，忽略触发与负边界段）
+    里的缩写/混合大小写专名与无散文连接符的引号名词短语，若正文（NFKC、大小写不敏感、词边界、
+    常见缩写展开或复合名逐段）未覆盖则记缺口；去重保序。"""
+    description = unicodedata.normalize("NFKC", description or "")
+    body = unicodedata.normalize("NFKC", body or "")
+    cap = re.split(r"适用[:：]", description, maxsplit=1)[0]
+    terms: list[str] = []
+    seen: set[str] = set()
+
+    def add(t: str) -> None:
+        t = t.strip()
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            terms.append(t)
+
+    for tok in _ACRO_TOKEN_RE.findall(cap):
+        if _looks_like_acronym(tok):
+            add(tok)
+    for quoted in _QUOTE_SPAN_RE.findall(cap):
+        q = quoted.strip()
+        if not (2 <= len(q) <= 24):
+            continue
+        if not re.search(r"[\u4e00-\u9fffA-Za-z]", q):
+            continue
+        if _PROSE_CONNECTOR_RE.search(q) or _INTERROGATIVE_RE.search(q):
+            continue
+        add(q)
+    return [t for t in terms if not _term_covered(t, body)]
+
+
 def scan_weakness(state_dir: Path, repo: Path, top_n: int = 8) -> dict:
     """主要学习薄弱点诊断（只读实测，替代「主技能数=1 就机械刷理论」的旧口径）：
     - 梯队 1（最高优先）：真实行为失败（eval ledger 拒判且非饱和、使用追踪 regression/negative）+ 测量盲区（考卷基线饱和 ≥0.95 无区分度）。
@@ -1680,7 +1877,7 @@ def scan_weakness(state_dir: Path, repo: Path, top_n: int = 8) -> dict:
         elif e.get("pass") is True and e.get("stage") == "promote_decision":
             skill_fail.pop(sk, None)
 
-    # 3) 技能 -> 模块归属 & description vs 正文声明核对（粗检 EVPI/双向门等高频承诺缺失）
+    # 3) 技能 -> 模块归属 & 通用 description vs 正文承诺断层核对（能力段缩写词/引号短语缺正文章节）
     skill_mod = {}
     desc_gap = []
     for m in MODULE_CODES:
@@ -1689,8 +1886,8 @@ def scan_weakness(state_dir: Path, repo: Path, top_n: int = 8) -> dict:
             full = sk.read_text(encoding="utf-8", errors="replace")
             fm_end = full.find("\n---", 3)
             body = full[fm_end:] if fm_end > 0 else full
-            if "evpi" in full[:fm_end].lower() and "evpi" not in body.lower() and "信息价值" not in body:
-                desc_gap.append({"skill": name, "module": m, "keyword": "EVPI/信息价值"})
+            for term in _desc_claim_gaps(_frontmatter_description(full), body):
+                desc_gap.append({"skill": name, "module": m, "keyword": term})
 
     # 4) 已入库未 PROVEN 积压（按目标技能 module 归属统计）
     unproven_by_mod = {m: 0 for m in MODULE_CODES}
@@ -2190,6 +2387,51 @@ def selftest() -> int:
         ck("weakness_scan_ranks_tiers_and_live_module_counts",
            len(wk["module_stats"]) == 13 and tiers_seq == sorted(tiers_seq) and wk["module_stats"][1]["main_skills"] >= 0,
            json.dumps(wk["module_stats"], ensure_ascii=False)[:200])
+
+        # 10c) description 解析与承诺断层通用规则回归（stdlib-only）
+        fm_edge = {
+            "indent_gt2": _frontmatter_description("---\nname: x\ndescription: >2\n  alpha beta\n  gamma delta\nversion: 1.0.0\n---\n正文"),
+            "indent_pipe2": _frontmatter_description("---\nname: x\ndescription: |2\n  alpha beta\n  gamma delta\nversion: 1.0.0\n---\n正文"),
+            "plain_multiline": _frontmatter_description("---\nname: x\ndescription: alpha beta\n  gamma delta\nversion: 1.0.0\n---\n正文"),
+            "bom": _frontmatter_description("\ufeff---\nname: x\ndescription: 处理任务。\nversion: 1.0.0\n---\n正文"),
+            "inline_comment": _frontmatter_description("---\nname: x\ndescription: 处理任务。 # 注释\nversion: 1.0.0\n---\n正文"),
+        }
+        ck("frontmatter_description_handles_indent_plain_bom_comment",
+           fm_edge["indent_gt2"] == "alpha beta gamma delta" and "alpha beta" in fm_edge["indent_pipe2"]
+           and "gamma delta" in fm_edge["indent_pipe2"] and fm_edge["plain_multiline"] == "alpha beta gamma delta"
+           and fm_edge["bom"] == "处理任务。" and fm_edge["inline_comment"] == "处理任务。", json.dumps(fm_edge, ensure_ascii=False))
+        g_edge = {
+            "ai_kb": _desc_claim_gaps("支持 AI 与 KB。适用：x", "正文无"),
+            "api_vs_rapid": _desc_claim_gaps("调用 API。适用：x", "rapid 流程"),
+            "api_lower": _desc_claim_gaps("调用 API。适用：x", "api 流程"),
+            "nfkc_desc": _desc_claim_gaps("调用 ＡＰＩ。适用：x", "正文无"),
+            "nfkc_body": _desc_claim_gaps("调用 API。适用：x", "正文 ＡＰＩ"),
+            "proper_names": _desc_claim_gaps("使用 GPTZero 与 McNemar。适用：x", "正文无"),
+            "prose_quotes": _desc_claim_gaps("按「复现→最小化→假设→观测→修复→回归」「指令 + 知识 + 工具」「发给谁、要拿回什么」「参数+回吐字节」「会被切片检索、只取一节、只引一句」执行。适用：x", "正文无"),
+            "noun_quote": _desc_claim_gaps("按「未核实草稿」处理。适用：x", "正文无"),
+        }
+        ck("desc_claim_gaps_generic_boundaries_nfkc_and_proper_names",
+           g_edge["ai_kb"] == ["AI", "KB"] and g_edge["api_vs_rapid"] == ["API"] and g_edge["api_lower"] == []
+           and g_edge["nfkc_desc"] == ["API"] and g_edge["nfkc_body"] == []
+           and g_edge["proper_names"] == ["GPTZero", "McNemar"] and g_edge["prose_quotes"] == []
+           and g_edge["noun_quote"] == ["未核实草稿"], json.dumps(g_edge, ensure_ascii=False))
+        g_alias = {
+            "fb_ig_covered": _desc_claim_gaps("检索 FB 与 IG。适用：x", "facebook 与 INSTAGRAM"),
+            "fb_ig_missing": _desc_claim_gaps("检索 FB 与 IG。适用：x", "rapid 流程"),
+            "fb_boundary": _desc_claim_gaps("使用 FB 检索。适用：x", "正文 Fakebook"),
+            "compound_covered": _desc_claim_gaps("基于「神灯·听心格爱」引导。适用：x", "神灯 与 听心格爱 方法"),
+            "compound_partial": _desc_claim_gaps("基于「神灯·听心格爱」引导。适用：x", "只含 神灯"),
+            "compound_seps_ok": _term_covered("甲/乙+丙&丁", "甲 乙 丙 丁"),
+            "compound_seps_missing": _term_covered("甲/乙+丙&丁", "甲 乙 丙"),
+            "true_gaps": _desc_claim_gaps("用 BrowserSkill 处理「大脑层」的 RFC、TOCTOU、NTFS、JSON、TTS、GPTZero。适用：x", "正文无"),
+        }
+        ck("desc_claim_gaps_expands_abbrev_and_splits_compound_names",
+           g_alias["fb_ig_covered"] == [] and g_alias["fb_ig_missing"] == ["FB", "IG"]
+           and g_alias["fb_boundary"] == ["FB"] and g_alias["compound_covered"] == []
+           and g_alias["compound_partial"] == ["神灯·听心格爱"] and g_alias["compound_seps_ok"]
+           and not g_alias["compound_seps_missing"]
+           and set(g_alias["true_gaps"]) == {"BrowserSkill", "大脑层", "RFC", "TOCTOU", "NTFS", "JSON", "TTS", "GPTZero"},
+           json.dumps(g_alias, ensure_ascii=False))
 
         # 11) 禁用强推字符串检查（源码层面保证不执行 --force push / push -f）
         src_self = Path(__file__).read_text(encoding="utf-8")

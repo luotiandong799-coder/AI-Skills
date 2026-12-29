@@ -51,6 +51,7 @@ except Exception:  # pragma: no cover
 SPLITS = ("train", "val", "holdout")
 MAX_SKILL_LINES = 500
 MAX_DESC_CHARS = 320
+MAX_SKILL_BYTES = 24000
 DESC_SOFT_LIMIT = 260
 AFSS_TRIGGERS = ("适用", "当用户", "当任务", "触发")
 AFSS_NEGATIONS = ("不适用", "不用于", "仅限", "仅用于", "仅在", "仅做", "仅对", "排除", "不包括", "不含", "而非", "禁止")
@@ -60,6 +61,11 @@ VALID_MODULES = ("TI", "DI", "EI", "VI", "RI", "MI", "KI", "CI", "OI", "PI", "SI
 
 def sha256_bytes(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
+
+
+EVALUATOR_VERSION = "rsi_eval-2026-12-29"
+# 每条新实验记录都带上评测器代码指纹，账本可追溯到产生该判决的确切代码版本
+EVALUATOR_SHA256 = sha256_bytes(Path(__file__).read_bytes())
 
 
 def norm_text(s: str) -> str:
@@ -192,6 +198,10 @@ def static_check(live_bytes: bytes, cand_bytes: bytes, retention_min: float = 0.
     cdesc = str(cfm.get("description", ""))
     metrics["description_chars"] = len(cdesc)
     warnings: list[str] = []
+    # 24KB 字节预算只警告不拦截：82/126 存量 live 技能已超 24KB，硬拦会冻结 V2；绝不进 reasons
+    if c_bytes > MAX_SKILL_BYTES:
+        warnings.append(f"candidate bytes {c_bytes} > {MAX_SKILL_BYTES} (SKILL.md byte budget exceeded; warning only, not a V2 blocker because legacy live skills exceed it)")
+    metrics['byte_budget'] = {'limit': MAX_SKILL_BYTES, 'cand_bytes': c_bytes, 'over': c_bytes > MAX_SKILL_BYTES}
     if not cdesc.strip() or len(cdesc) > MAX_DESC_CHARS:
         reasons.append(f"description empty or >{MAX_DESC_CHARS} chars ({len(cdesc)}, AFSS hard limit)")
     elif len(cdesc) > DESC_SOFT_LIMIT:
@@ -742,40 +752,172 @@ def _load_experiment_entries(ledger_dir: Path | None = None) -> list[dict]:
     return entries
 
 
-def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> dict:
-    """V2 毕业里程碑：连续 ≥target 个相互独立有效改进实验（不同 holdout 指纹、原门禁全过、无回归）。
+_V2_BREAKER_PREFIXES = ("ROLLED_BACK", "REJECTED", "STOP", "BLOCKED", "ABORT", "CAS")
+_V2_HOLDOUT_RE = re.compile(r"[0-9a-fA-F]{64}")
 
-    仅统计 decision 为门禁通过（PROPOSED_PASS 或 APPLIED）且 mutation_operator == V2、非回滚的记录；
-    同一 holdout_sha256 重复通过不计入新独立实验，失败/拒判会中断连续计数。
+
+def _v2_parse_ts(e: dict) -> dt.datetime | None:
+    raw = e.get("ts")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        raw = e.get("created_at")
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        try:
+            return dt.datetime.fromtimestamp(float(raw), tz=dt.timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    if not isinstance(raw, str):
+        return None
+    s = raw.strip()
+    if not s:
+        return None
+    if s.endswith(("Z", "z")):
+        s = s[:-1] + "+00:00"
+    try:
+        parsed = dt.datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.astimezone(dt.timezone.utc)
+
+
+def _v2_gate_relaxed(v) -> bool:
+    if v is None:
+        return False
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)):
+        return v != 0
+    if isinstance(v, str):
+        s = v.strip().lower()
+        if s in ("", "false", "f", "0", "no", "n", "off", "none", "null"):
+            return False
+        return True
+    return bool(v)
+
+
+def _v2_regression_zero(v) -> bool:
+    if v is None:
+        return True
+    if isinstance(v, bool):
+        return not v
+    if isinstance(v, (int, float)):
+        return v == 0
+    if isinstance(v, str):
+        s = v.strip()
+        if not s:
+            return True
+        try:
+            return int(s) == 0
+        except ValueError:
+            try:
+                return float(s) == 0
+            except ValueError:
+                return False
+    return False
+
+
+def _v2_dec_is_applied(dec: str) -> bool:
+    return dec == "APPLIED" or dec.startswith("APPLIED (")
+
+
+def _v2_dec_is_proposed(dec: str) -> bool:
+    return dec == "PROPOSED_PASS" or dec.startswith("PROPOSED_PASS (")
+
+
+def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> dict:
+    """V2 毕业里程碑：连续 ≥target 个相互独立的 APPLIED（已落盘）有效改进实验才毕业。
+
+    applied pass = decision 精确为 APPLIED 或 `APPLIED (` 开头、applied 字段缺省（旧账本）或严格为 True、
+    未回滚（rollback_status/rolled_back 均空）、holdout_sha256 为 64 位 hex 且在当前链内首次出现、
+    gate_relaxed 归一为假、regression_count 归一为 0。
+    PROPOSED_PASS（精确或 `PROPOSED_PASS (` 开头）只是待落盘提案：对 applied 连续链中性（不清零也不累加），
+    单独计入 proposed_consecutive，awaiting_apply 列出当前 proposed 连击中尚未进入 applied 链的提案。
+    时间戳解析为 aware datetime 统一按 UTC 排序（naive 按 UTC）；缺失/不可解析 ts 的记录 fail-closed，
+    强制打断两条连击。mutation_operator 做 strip().upper()=="V2"；operator 缺失/空白但 decision 以
+    ROLLED_BACK/REJECTED/STOP/BLOCKED/ABORT/CAS 开头时保守纳入并打断链。
+    仅 gate_passed 且 independent 的同一 holdout 重复成功才忽略不清零；其余非独立/拒判/失败/回滚记录
+    一律同时清零两条连击。
     """
     if entries is None:
         entries = _load_experiment_entries()
-    v2 = [e for e in entries if str(e.get("mutation_operator", "")).upper() == "V2"]
-    v2.sort(key=lambda e: str(e.get("ts") or e.get("created_at") or ""))
-    streak = 0
-    best = 0
-    seen_holdouts: set[str] = set()
-    chain: list[dict] = []
-    for e in v2:
-        dec = str(e.get("decision", ""))
-        passed = (dec.startswith("PROPOSED_PASS") or dec.startswith("APPLIED")) and not e.get("rollback_status")
-        hsha = e.get("holdout_sha256") or ""
-        if passed and hsha and hsha not in seen_holdouts and not e.get("gate_relaxed", False) and (e.get("regression_count", 0) or 0) == 0:
-            seen_holdouts.add(hsha)
-            streak += 1
-            chain.append({"experiment_id": e.get("experiment_id"), "suite": e.get("suite"),
-                          "holdout_sha256": hsha[:12], "p_value": e.get("p_value"), "decision": dec})
+    parsed: list[tuple[dt.datetime, dict]] = []
+    invalid_ts: list[dict] = []
+    for e in entries:
+        op = str(e.get("mutation_operator") or "").strip().upper()
+        dec_u = str(e.get("decision", "")).strip().upper()
+        if op != "V2" and not (not op and dec_u.startswith(_V2_BREAKER_PREFIXES)):
+            continue
+        ts = _v2_parse_ts(e)
+        if ts is None:
+            invalid_ts.append(e)
         else:
-            # 独立新实验失败才打断「连续有效实验」链；同一 holdout 重复成功仅忽略、不清零
-            if hsha and hsha in seen_holdouts and passed:
-                continue
-            streak = 0
-            seen_holdouts = set()
-            chain = []
-        best = max(best, streak)
-    return {"mutation_operator": "V2", "consecutive_independent_passes": streak,
-            "best_consecutive": best, "target": target, "graduated": streak >= target,
-            "independent_pass_chain": chain}
+            parsed.append((ts, e))
+    parsed.sort(key=lambda x: x[0])
+    applied_streak = 0
+    best_applied = 0
+    applied_seen: set[str] = set()
+    chain: list[dict] = []
+    proposed_streak = 0
+    best_proposed = 0
+    proposed_seen: set[str] = set()
+    proposed_chain: list[tuple[dict, str]] = []
+
+    def _reset_chains() -> None:
+        nonlocal applied_streak, applied_seen, chain, proposed_streak, proposed_seen, proposed_chain
+        applied_streak = 0
+        applied_seen = set()
+        chain = []
+        proposed_streak = 0
+        proposed_seen = set()
+        proposed_chain = []
+
+    missing_applied = object()
+    for ts_ok, e in [(ts, e) for ts, e in parsed] + [(None, e) for e in invalid_ts]:
+        if ts_ok is None:
+            # 缺失/不可解析 ts：无法定位时间顺序，fail-closed 视为打断链
+            _reset_chains()
+            best_applied = max(best_applied, applied_streak)
+            best_proposed = max(best_proposed, proposed_streak)
+            continue
+        dec = str(e.get("decision", ""))
+        rolled_back = bool(e.get("rollback_status")) or bool(e.get("rolled_back"))
+        is_applied_dec = _v2_dec_is_applied(dec)
+        is_proposed_dec = _v2_dec_is_proposed(dec)
+        gate_passed = (is_proposed_dec or is_applied_dec) and not rolled_back
+        applied_val = e.get("applied", missing_applied)
+        is_applied = is_applied_dec and (applied_val is missing_applied or applied_val is True) and not rolled_back
+        raw_hsha = e.get("holdout_sha256")
+        hsha = raw_hsha if isinstance(raw_hsha, str) and _V2_HOLDOUT_RE.fullmatch(raw_hsha) else ""
+        independent = (bool(hsha) and not _v2_gate_relaxed(e.get("gate_relaxed"))
+                       and _v2_regression_zero(e.get("regression_count", 0)))
+        item = {"experiment_id": e.get("experiment_id"), "suite": e.get("suite"),
+                "holdout_sha256": hsha[:12], "p_value": e.get("p_value"), "decision": dec}
+        if gate_passed and independent:
+            if hsha not in proposed_seen:
+                proposed_seen.add(hsha)
+                proposed_streak += 1
+                proposed_chain.append((item, hsha))
+            # 同一 holdout 重复成功仅忽略、不清零
+            if is_applied and hsha not in applied_seen:
+                applied_seen.add(hsha)
+                applied_streak += 1
+                chain.append(item)
+            # PROPOSED_PASS 对 applied 链中性：既不清零也不累加，等后续 apply 形成连续链
+        else:
+            # gate_passed 但非独立、或任何拒判/失败/回滚：一律清零两条链
+            _reset_chains()
+        best_applied = max(best_applied, applied_streak)
+        best_proposed = max(best_proposed, proposed_streak)
+    awaiting_apply = [{"experiment_id": it["experiment_id"], "holdout_sha256": it["holdout_sha256"]}
+                      for it, full_hsha in proposed_chain if full_hsha not in applied_seen]
+    return {"mutation_operator": "V2", "consecutive_independent_passes": applied_streak,
+            "best_consecutive": best_applied, "target": target, "graduated": applied_streak >= target,
+            "independent_pass_chain": chain,
+            "proposed_consecutive": proposed_streak, "best_proposed_consecutive": best_proposed,
+            "awaiting_apply": awaiting_apply}
 
 
 def compare_runs(b: dict, c: dict, alpha: float = 0.05, max_lost: int = 0, min_net_gain: int = 1,
@@ -898,7 +1040,11 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
               "dataset_version": fp_ds["dataset_sha256"], "sample_size": None,
               "p_value": None, "regression_count": reg_count, "stage": stage_name,
               "decision": decision_text, "applied": False,
-              "rollback_status": None, "gate_relaxed": bool(getattr(args, "gate_relaxed", False))}
+              "rollback_status": None, "gate_relaxed": bool(getattr(args, "gate_relaxed", False)),
+              "model": report.get("responder_model") or report.get("model") or args.model,
+              "responder_model": report.get("responder_model") or report.get("model") or args.model,
+              "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
+              "static_warnings": list(report.get("static_gate", {}).get("warnings", []))}
         append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
         report["experiment_summary"] = es
 
@@ -1018,6 +1164,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         "effect_size": h_cmp["effect_size"], "confidence_interval": h_cmp["confidence_interval"],
         "p_value": h_cmp["p_value"], "regression_count": h_cmp["losses"],
         "rollback_status": None, "holdout_prior_evaluations": len(same_holdout_prior),
+        "model": report.get("responder_model") or report.get("model") or args.model,
+        "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
     }
     # 过拟合提示：train/val 涨了但 holdout 跌
     if v_c["pass_rate"] > v_b["pass_rate"] and h_c["pass_rate"] < h_b["pass_rate"]:
@@ -1053,7 +1201,11 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
                    "suite": suite_dir.name, "hypothesis": getattr(args, "hypothesis", None),
                    "modified_files": ["SKILL.md"], "decision": decision_text, "applied": applied_flag,
                    "rollback_status": ("ROLLED_BACK" if rollback_flag else None),
-                   "gate_relaxed": bool(getattr(args, "gate_relaxed", False))})
+                   "gate_relaxed": bool(getattr(args, "gate_relaxed", False)),
+                   "model": report.get("responder_model") or report.get("model") or args.model,
+                   "responder_model": report.get("responder_model") or report.get("model") or args.model,
+                   "evaluator_version": EVALUATOR_VERSION, "evaluator_sha256": EVALUATOR_SHA256,
+                   "static_warnings": list(report.get("static_gate", {}).get("warnings", []))})
         append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
         report["experiment_summary"] = es
 
@@ -1903,19 +2055,194 @@ def self_test() -> int:
                    holm_res == [True, False, False] and cmp_multi["adjusted_alpha"] == 0.005 and not cmp_multi["pass"]
                    and "confidence_interval" in cmp_multi)
 
-                # 29) 样本量规划与 V2 毕业里程碑（3 个独立 holdout 才毕业，重复同一 holdout 不计）
+                # 29) 样本量规划与 V2 毕业里程碑（3 个独立 APPLIED 才毕业；PROPOSED_PASS 只是提案不毕业）
+                h64 = lambda ch: ch * 64
+                ts_iso = lambda n: f"2026-12-29T0{n}:00:00+00:00"
                 mw = min_discordant_wins_for_alpha(0.05)
                 mstatus1 = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "1"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "2"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "3"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
                 ])
                 mstatus2 = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": x, "ts": str(i)}
-                    for i, x in enumerate(("A", "B", "C"))
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64(x), "ts": ts_iso(i + 1)}
+                    for i, x in enumerate(("a", "b", "c"))
                 ])
                 ck("sample_size_and_v2_milestone_independence",
                    mw == 6 and min_holdout_for_power(6, 0.4) >= 19 and not mstatus1["graduated"] and mstatus1["consecutive_independent_passes"] == 2 and mstatus2["graduated"])
+
+                # 29b) PROPOSED_PASS(applied=False) 绝不毕业：只进 proposed 连击并列入 awaiting_apply
+                ms_prop = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "applied": False, "holdout_sha256": h64(x), "ts": ts_iso(i + 1), "experiment_id": f"p{i}"}
+                    for i, x in enumerate(("a", "b", "c"))
+                ])
+                ck("proposed_pass_never_graduates_only_pending",
+                   ms_prop["graduated"] is False and ms_prop["consecutive_independent_passes"] == 0
+                   and ms_prop["proposed_consecutive"] == 3 and len(ms_prop["awaiting_apply"]) == 3,
+                   json.dumps(ms_prop, ensure_ascii=False)[:400])
+
+                # 29c) 提案对 applied 链中性：APPLIED A → PROPOSED B → APPLIED C → APPLIED D = applied 连击 3 毕业
+                ms_mix = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "applied": False, "holdout_sha256": h64("b"), "ts": ts_iso(2), "experiment_id": "pb"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("d"), "ts": ts_iso(4)},
+                ])
+                ck("proposal_neutral_between_applied_records",
+                   ms_mix["consecutive_independent_passes"] == 3 and ms_mix["graduated"] is True
+                   and ms_mix["proposed_consecutive"] == 4 and len(ms_mix["awaiting_apply"]) == 1
+                   and ms_mix["awaiting_apply"][0]["experiment_id"] == "pb",
+                   json.dumps(ms_mix, ensure_ascii=False)[:400])
+
+                # 29d) applied=False 的 APPLIED 记录不算落盘；回滚记录清零两条连击
+                ms_notapplied = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": False, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                ])
+                ms_rb = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "ROLLED_BACK after write error", "rolled_back": True, "holdout_sha256": h64("e"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
+                ])
+                ck("applied_false_and_rollback_do_not_count",
+                   ms_notapplied["consecutive_independent_passes"] == 1 and ms_notapplied["graduated"] is False
+                   and ms_rb["consecutive_independent_passes"] == 1 and ms_rb["best_consecutive"] == 1
+                   and ms_rb["proposed_consecutive"] == 1 and ms_rb["best_proposed_consecutive"] == 1,
+                   json.dumps({"na": ms_notapplied, "rb": ms_rb}, ensure_ascii=False)[:400])
+
+                # 29e) 红队回归 HIGH-1：已见 holdout 上的非独立通过不得被 continue 吞掉
+                def _v2_chain_with_third(third: dict) -> dict:
+                    return v2_milestone_status([
+                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                        dict({"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)}, **third),
+                        {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4)},
+                    ])
+                ms_rt_high1_reg = _v2_chain_with_third({"regression_count": 5})
+                ms_rt_high1_relaxed = _v2_chain_with_third({"gate_relaxed": True})
+                ck("redteam_high1_seen_holdout_nonindependent_resets",
+                   ms_rt_high1_reg["graduated"] is False and ms_rt_high1_reg["consecutive_independent_passes"] == 1
+                   and ms_rt_high1_relaxed["graduated"] is False and ms_rt_high1_relaxed["consecutive_independent_passes"] == 1,
+                   json.dumps({"reg": ms_rt_high1_reg, "relaxed": ms_rt_high1_relaxed}, ensure_ascii=False)[:400])
+
+                # 29f) 红队回归 HIGH-2：缺失/不可解析 ts fail-closed；时区 aware datetime 统一 UTC 排序
+                ms_rt_high2_missing_ts = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "REJECTED_HOLDOUT: fail", "applied": False, "holdout_sha256": h64("e")},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3)},
+                ])
+                ms_rt_high2_bad_ts = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "REJECTED_HOLDOUT: fail", "applied": False, "holdout_sha256": h64("e"), "ts": "not-a-timestamp"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(3)},
+                ])
+                ms_rt_high2_tz = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": "2026-12-29T10:20:00+08:00"},
+                    {"mutation_operator": "V2", "decision": "REJECTED_HOLDOUT: fail", "applied": False, "holdout_sha256": h64("e"), "ts": "2026-12-29T02:30:00Z"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": "2026-12-29T03:00:00Z"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": "2026-12-29T04:00:00Z"},
+                ])
+                ck("redteam_high2_missing_or_unparseable_ts_fail_closed",
+                   ms_rt_high2_missing_ts["graduated"] is False and ms_rt_high2_missing_ts["consecutive_independent_passes"] == 0
+                   and ms_rt_high2_bad_ts["graduated"] is False and ms_rt_high2_bad_ts["consecutive_independent_passes"] == 0,
+                   json.dumps({"missing": ms_rt_high2_missing_ts, "bad": ms_rt_high2_bad_ts}, ensure_ascii=False)[:400])
+                ck("redteam_high2_timezone_aware_utc_ordering",
+                   ms_rt_high2_tz["graduated"] is False and ms_rt_high2_tz["consecutive_independent_passes"] == 2
+                   and ms_rt_high2_tz["best_consecutive"] == 2,
+                   json.dumps(ms_rt_high2_tz, ensure_ascii=False)[:400])
+
+                # 29g) 红队回归 MED-1：仅缺 applied 字段（旧账本）或严格 applied is True 才算落盘
+                def _v2_applied_val_status(applied_val, include_key: bool = True) -> dict:
+                    rows = []
+                    for i, ch in enumerate(("a", "b", "c")):
+                        row = {"mutation_operator": "V2", "decision": "APPLIED", "holdout_sha256": h64(ch), "ts": ts_iso(i + 1)}
+                        if include_key:
+                            row["applied"] = applied_val
+                        rows.append(row)
+                    return v2_milestone_status(rows)
+                ms_rt_med1 = {name: _v2_applied_val_status(val) for name, val in
+                              (("zero", 0), ("none", None), ("empty", ""), ("str_false", "False"))}
+                ms_rt_med1_legacy = _v2_applied_val_status(None, include_key=False)
+                ck("redteam_med1_applied_requires_missing_or_true",
+                   all(v["graduated"] is False and v["consecutive_independent_passes"] == 0 for v in ms_rt_med1.values())
+                   and ms_rt_med1_legacy["graduated"] is True and ms_rt_med1_legacy["consecutive_independent_passes"] == 3,
+                   json.dumps({"cases": ms_rt_med1, "legacy": ms_rt_med1_legacy}, ensure_ascii=False)[:500])
+
+                # 29h) 红队回归 MED-2：operator 尾空格归一；缺失/空白 operator 且 breaker decision 保守纳入
+                ms_rt_med2_trailing = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "v2 ", "decision": "ROLLED_BACK after write error: x", "rolled_back": True, "holdout_sha256": h64("e"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4)},
+                ])
+                ms_rt_med2_missing_op = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"decision": "REJECTED_HOLDOUT: fail", "applied": False, "holdout_sha256": h64("e"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4)},
+                ])
+                ms_rt_med2_blank_op = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "   ", "decision": "STOP_UNDERPOWERED_HOLDOUT: x", "applied": False, "holdout_sha256": h64("e"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(3)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(4)},
+                ])
+                ck("redteam_med2_operator_strip_and_breaker_prefix",
+                   ms_rt_med2_trailing["graduated"] is False and ms_rt_med2_trailing["consecutive_independent_passes"] == 2
+                   and ms_rt_med2_missing_op["graduated"] is False and ms_rt_med2_missing_op["consecutive_independent_passes"] == 2
+                   and ms_rt_med2_blank_op["graduated"] is False and ms_rt_med2_blank_op["consecutive_independent_passes"] == 2,
+                   json.dumps({"trailing": ms_rt_med2_trailing, "missing": ms_rt_med2_missing_op, "blank": ms_rt_med2_blank_op}, ensure_ascii=False)[:500])
+
+                # 29i) 红队回归 LOW-1：decision 精确白名单 + holdout_sha256 必须 64 位 hex
+                ms_rt_low1_fake = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED_FAKE", "applied": True, "holdout_sha256": h64(ch), "ts": ts_iso(i + 1)}
+                    for i, ch in enumerate(("a", "b", "c"))
+                ])
+                ms_rt_low1_fake_prop = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS_FAKE", "applied": False, "holdout_sha256": h64(ch), "ts": ts_iso(i + 1)}
+                    for i, ch in enumerate(("a", "b", "c"))
+                ])
+                ms_rt_low1_nonhex = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": ch, "ts": ts_iso(i + 1)}
+                    for i, ch in enumerate(("A", "B", "C"))
+                ])
+                ms_rt_low1_shorthex = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": "a" * 63, "ts": ts_iso(i + 1)}
+                    for i in range(3)
+                ])
+                ms_rt_low1_engine_fmt = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED (tested exact bytes published, sha256 verified)", "applied": True, "holdout_sha256": h64(ch), "ts": ts_iso(i + 1)}
+                    for i, ch in enumerate(("a", "b", "c"))
+                ])
+                ck("redteam_low1_decision_whitelist_and_holdout_hex64",
+                   ms_rt_low1_fake["graduated"] is False and ms_rt_low1_fake["consecutive_independent_passes"] == 0
+                   and ms_rt_low1_fake_prop["proposed_consecutive"] == 0 and ms_rt_low1_fake_prop["graduated"] is False
+                   and ms_rt_low1_nonhex["graduated"] is False and ms_rt_low1_nonhex["consecutive_independent_passes"] == 0
+                   and ms_rt_low1_shorthex["graduated"] is False and ms_rt_low1_shorthex["consecutive_independent_passes"] == 0
+                   and ms_rt_low1_engine_fmt["graduated"] is True and ms_rt_low1_engine_fmt["consecutive_independent_passes"] == 3,
+                   json.dumps({"fake": ms_rt_low1_fake, "nonhex": ms_rt_low1_nonhex, "engine": ms_rt_low1_engine_fmt}, ensure_ascii=False)[:500])
+
+                # 29j) 红队回归 LOW-2：字符串 "0" / "false" 类型归一，不误清零也不漏判
+                ms_rt_low2_types = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "regression_count": "0", "gate_relaxed": "false", "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "regression_count": 0, "gate_relaxed": False, "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "regression_count": " 0 ", "gate_relaxed": "False", "ts": ts_iso(3)},
+                ])
+                ms_rt_low2_relaxed_true = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64(ch), "regression_count": 0, "gate_relaxed": "true", "ts": ts_iso(i + 1)}
+                    for i, ch in enumerate(("a", "b", "c"))
+                ])
+                ms_rt_low2_reg_nonzero = v2_milestone_status([
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64(ch), "regression_count": "5", "gate_relaxed": "false", "ts": ts_iso(i + 1)}
+                    for i, ch in enumerate(("a", "b", "c"))
+                ])
+                ck("redteam_low2_type_normalization",
+                   ms_rt_low2_types["graduated"] is True and ms_rt_low2_types["consecutive_independent_passes"] == 3
+                   and ms_rt_low2_relaxed_true["graduated"] is False and ms_rt_low2_relaxed_true["consecutive_independent_passes"] == 0
+                   and ms_rt_low2_reg_nonzero["graduated"] is False and ms_rt_low2_reg_nonzero["consecutive_independent_passes"] == 0,
+                   json.dumps({"types": ms_rt_low2_types, "relaxed_true": ms_rt_low2_relaxed_true, "reg5": ms_rt_low2_reg_nonzero}, ensure_ascii=False)[:500])
 
                 # 30) V2 默认 min_holdout=12（args.min_holdout=None 时生效）+ 早期失败（功效/val）真实写入账本并打断连续毕业链
                 exp_fp30 = LEDGER_DIR / "experiments.jsonl"
@@ -1924,19 +2251,19 @@ def self_test() -> int:
                 rc30, rep30 = promote(A(suite=str(tiny_suite), mutation_level="V2", min_holdout=None), offline_runner=runner_base)
                 logged30 = [json.loads(x) for x in exp_fp30.read_text(encoding="utf-8").splitlines() if x.strip()]
                 mstatus3 = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "1"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "2"},
-                    {"mutation_operator": "V2", "decision": "REJECTED_VAL_NO_WORSE: val dropped", "holdout_sha256": "X", "ts": "3"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "4"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "C", "ts": "5"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "REJECTED_VAL_NO_WORSE: val dropped", "holdout_sha256": h64("e"), "ts": ts_iso(3)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(4)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(5)},
                 ])
                 mstatus4 = v2_milestone_status([
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "1"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "2"},
-                    {"mutation_operator": "V2", "decision": "REJECTED_VAL_NO_WORSE: val dropped", "holdout_sha256": "X", "ts": "3"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "A", "ts": "4"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "B", "ts": "5"},
-                    {"mutation_operator": "V2", "decision": "PROPOSED_PASS", "holdout_sha256": "C", "ts": "6"},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(1)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(2)},
+                    {"mutation_operator": "V2", "decision": "REJECTED_VAL_NO_WORSE: val dropped", "holdout_sha256": h64("e"), "ts": ts_iso(3)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("a"), "ts": ts_iso(4)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("b"), "ts": ts_iso(5)},
+                    {"mutation_operator": "V2", "decision": "APPLIED", "applied": True, "holdout_sha256": h64("c"), "ts": ts_iso(6)},
                 ])
                 ck("v2_default_power_precheck_and_early_failure_resets_streak",
                    rc30 == 7 and len(logged30) == 1 and logged30[0]["mutation_operator"] == "V2"
@@ -1944,6 +2271,25 @@ def self_test() -> int:
                    and not mstatus3["graduated"] and mstatus3["consecutive_independent_passes"] == 2
                    and mstatus4["graduated"] and mstatus4["consecutive_independent_passes"] == 3,
                    json.dumps({"rc": rc30, "logged": logged30, "ms3": mstatus3, "ms4": mstatus4}, ensure_ascii=False)[:600])
+
+                # 31) 溯源字段：promote dry-run 实验记录必须带 model/responder_model/evaluator_version/evaluator_sha256/static_warnings
+                cand.write_bytes((cand_fm + "MAGIC_ROUTE\n").encode("utf-8"))
+                rc_prov, rep_prov = promote(A(), offline_runner=runner_base)
+                es_prov = rep_prov.get("experiment_summary") or {}
+                ck("experiment_record_provenance_fields",
+                   rc_prov == 0 and es_prov.get("model") == "offline-mock" and es_prov.get("responder_model") == "offline-mock"
+                   and es_prov.get("evaluator_version") == EVALUATOR_VERSION
+                   and es_prov.get("evaluator_sha256") == sha256_bytes(Path(__file__).read_bytes())
+                   and isinstance(es_prov.get("static_warnings"), list),
+                   json.dumps({k: es_prov.get(k) for k in ("model", "responder_model", "evaluator_version", "evaluator_sha256", "static_warnings")}, ensure_ascii=False)[:400])
+
+                # 32) 早期失败记录同样带全部溯源字段（含 static_warnings）
+                es_early = logged30[0] if logged30 else {}
+                ck("early_experiment_record_provenance_fields",
+                   es_early.get("model") == "offline-mock" and es_early.get("responder_model") == "offline-mock"
+                   and es_early.get("evaluator_version") == EVALUATOR_VERSION
+                   and bool(es_early.get("evaluator_sha256")) and isinstance(es_early.get("static_warnings"), list),
+                   json.dumps(es_early, ensure_ascii=False)[:400])
             finally:
                 globals()["call_llm"] = orig_call_llm
         finally:
