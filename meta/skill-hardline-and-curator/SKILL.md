@@ -1,16 +1,17 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.15.18
+version: 1.15.19
 modules: KI,MI
 agent_created: true
 module: KI
-description: 核查技能发布硬线（60 字索引描述、原生工具命名、平台门控对齐 import、脚本三分目录）与自动清理/pin 边界。适用：发新技能、评审技能 PR 或配置自动生命周期。不适用：安装前第三方安全扫描（转 skills-security-check）或单文件正文写作（转 wb-skill-authoring）。
+description: 核查技能发布硬线（60 字索引描述、原生工具命名、平台门控对齐 import、脚本三分目录）与自动清理/pin 边界（发布门与 pin 边界归本技能，膨胀治理与合并/删除动作转 knowledge-governance）。适用：发新技能、评审技能 PR 或配置自动生命周期。不适用：安装前第三方安全扫描（转 skills-security-check）、单文件正文写作（转 wb-skill-authoring）或技能库膨胀治理与合并/删除动作（转 knowledge-governance）。
 ---
 
 # 技能硬线与生命周期
 
 **一句话结论：技能的"能不能用"取决于四件容易被跳过的事——描述放不进列表就当没写、正文指名裸 shell 就把模型从工具层赶走、平台门控与 import 不一致就装到一半才炸、非平凡逻辑留在正文里就每次都重写一遍；而自动生命周期的边界是"只碰它能读能写的"，pin 挡的是删除不是改进。**
+**边界**：发布门与 pin 边界归本技能；技能库膨胀治理与合并/删除动作归 `meta/knowledge-governance`（转）。
 
 ## r1345C-1 · 描述要在索引宽度内说完能力：60 字符一句话、写能力不写实现、不重复名字与分类（来源：GitHub `NousResearch/hermes-agent`·`skills/AGENTS.md`，SHA `75dfce6fbc0db57a208532e2e6f1884ba7d477e3`，2026-12-15 r1345C 经 GitHub MCP 实拉全文；逐串命中 `description ≤ 60 chars, one sentence, ends with a period` / `60 is the width the index shows by default (SKILL_PROMPT_DESC_LIMIT)` / `State the capability, not the implementation; no marketing words ("powerful", "comprehensive", "seamless", "advanced"); don't repeat the name or the category name` / `a user's skills.index_desc_limit widens their own index and skill_manage budget, never this standard`）
 - **★60 的来源是显示宽度，不是审美**：技能索引默认只显示 60 字符，超出的部分在列表里直接被吃掉——所以"描述写全"没有意义，**前 60 字符必须是一句完整的能力句**（一句话、句号收尾）。

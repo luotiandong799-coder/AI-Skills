@@ -3,7 +3,7 @@ name: powershell-windows-cli
 display_name: Windows命令行执行
 version: 1.3.0
 agent_created: true
-description: 用 PowerShell/CMD/Windows Terminal 高效完成文件、进程、服务、网络诊断与注册表只读查询，破坏动作守 L2 与回收站。适用：批量/可重复的 Windows 系统命令操作。不适用：需点击/截图操作的 GUI 应用（转 win-native-app-automation 或 computer-use-windows）。
+description: 用 PowerShell/CMD/Windows Terminal 高效完成文件、进程、服务、网络诊断与注册表只读查询，破坏动作守 L2 与回收站。适用：批量/可重复的 Windows 系统命令操作。不适用：需点击/截图操作的 GUI 应用（转 computer-use-windows）。
 module: OI
 modules: OI
 ---
@@ -28,7 +28,7 @@ modules: OI
 
 ## 三、沙箱坑（已实证，勿重复踩）
 
-- **内联 `Add-Type` 被硬拦**（`Command blocked for security`）→ 写进 `.ps1` 文件再 `-File` 执行（win-native-app-automation §9.1）。
+- **内联 `Add-Type` 被硬拦**（`Command blocked for security`）→ 写进 `.ps1` 文件再 `-File` 执行（computer-use-windows 应用专项）。
 - **内置 PowerShell 不返回 stdout** → 一律 `... | Out-File -FilePath <绝对路径> -Encoding utf8` 再 Read。
 - **中文路径/默认参数变乱码** → 新 `.ps1` 禁止硬编码中文路径，改从调用方传参。
 - **ExecutionPolicy 拦脚本** → 调用首行 `Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force`（仅当前进程）。

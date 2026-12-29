@@ -23,6 +23,8 @@ modules: PI
 | `ffprobe.exe` | 查看音视频文件的元数据（时长、编码、分辨率等） |
 | `ffplay.exe` | 本地播放音视频 |
 
+> 相邻分工：**无旁白知识短片**（讲解设计方法学 + 代码逐帧渲染成片管线）→ `vibe-knowledge-film`；本技能供其渲染执行层的 ffmpeg 参数路线。
+
 ## 调用方式
 
 工具绝对路径为 `ph_139oy3hk3p3b\skills\media\rg-ffmpeg-tools\bin\`，例如：

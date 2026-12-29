@@ -1,7 +1,7 @@
 # 消息回复经验库（由 smart-message-autoreply 技能维护）
 
 > 只存**跨会话可复用**的回复经验：联系人/群聊风格、场景规律、成功与失败策略、人工修改规律、效果与可信度。
-> 驱动细节（怎么点、怎么发）在 `win-native-app-automation`；操作方式择优在 `windows-ops-experience`。
+> 驱动细节（怎么点、怎么发）在 `system/computer-use-windows` 与 `system/wechat-send`；操作方式择优在 `windows-ops-experience`。
 > 更新纪律：**实测验证后才写/改**；不靠推测升级；旧经验与近期实际冲突 → 以降权处理（见 SKILL §十五）。
 > 目标：**经验越来越精，而不是越来越多。**
 
@@ -126,13 +126,13 @@
 ## 待填（由后续真实任务沉淀）
 
 - [ ] 高频固定咨询 / 常见通知 / 日常沟通 / 工作咨询 / 固定客户问题 / 常见确认 / 常见预约 / 常见售后 的可复用回复策略
-- [ ] 本机常用聊天软件的发送前置差异（如微信 `Ctrl+Enter` 而非 `Enter`，见 `win-native-app-automation` §2.2）
+- [ ] 本机常用聊天软件的发送前置差异（如微信 `Ctrl+Enter` 而非 `Enter`，见 `system/computer-use-windows` 应用专项）
 
 ---
 
 ## 十、本机巡检实测（驱动层事实 · 2026-10-06）
 
-> 只记**跨会话可复用**的事实；操作细节同步进了 `win-native-app-automation` §9.2 / §10.1。
+> 只记**跨会话可复用**的事实；操作细节同步进了 `system/computer-use-windows` 应用专项。
 
 - **windows-mcp 本会话未接线**：`ToolSearch` 无 `mcp__windows-mcp__*` → 按 SKILL §2 降级走内置 PowerShell 跑 `.ps1`，`Add-Type` 在 `.ps1` 内不被拦。可行，无需 MCP。
 - **★ 视觉通道已通（重要更正）**：`Read` 工具**能直接读 PNG 截图**，中文会话文本清晰可读。旧结论「Read 读 PNG 被模型侧过滤、只能靠 windows-mcp Snapshot」**已作废**。→ 巡检链路可简化为「截图落盘 → 裁剪放大 → Read 看图」。

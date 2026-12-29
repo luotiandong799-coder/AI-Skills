@@ -1,6 +1,6 @@
 # Windows 操作经验库（由 windows-ops-experience 技能维护）
 
-> 这里只存**跨任务可复用**的 Windows 操作经验。详细配方/脚本在对应底层技能（win-native-app-automation 等）。
+> 这里只存**跨任务可复用**的 Windows 操作经验。详细配方/脚本在对应底层技能（computer-use-windows 等）。
 > 更新纪律：必须"实测验证"后才写/改；不靠推测升级；旧法变慢或软件变化即调整。
 
 ## 单条经验结构
@@ -14,7 +14,7 @@
 - 场景：任何 Windows 应用输入框填中文
 - 最优方法：先 `Clipboard`(`mode: set`) 设值 → 输入框置前 → `Ctrl+V`
 - 易错点：`Type` 工具对中文常"报 Typed 但没进框"（SendKeys 不支持非 ASCII）
-- 验证状态：实测（win-native-app-automation §1）
+- 验证状态：实测（computer-use-windows 应用专项）
 - 更新：2026-09-21
 
 ### E2 PowerShell 内联 Add-Type 被沙箱硬拦

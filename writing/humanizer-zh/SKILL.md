@@ -1,6 +1,6 @@
 ---
 name: humanizer-zh
-description: 识别 24+ 种 AI 写作痕迹并改写通用中文文本，每版过机器事实锁（数字/人名/日期/链接零变）与保词表校验。适用：公众号、报告、日常文案去 AI 味/去翻译腔。不适用：学术学位论文标红降率（转 academic-deai-polish）或英文学术改写（转 aigc-reduce）。
+description: 识别 24+ 种 AI 写作痕迹并改写通用中文文本，每版过机器事实锁（数字/人名/日期/链接零变）与保词表校验。适用：公众号、报告、日常文案去 AI 味/去翻译腔。不适用：学术学位论文标红降率（转 academic-deai-polish）或英文学术改写（转 academic-deai-polish）。
 version: 1.7.0
 author: 本地整理（翻译自 blader/humanizer + hardikpandya/stop-slop + Wikipedia AI writing signs）
 license: MIT

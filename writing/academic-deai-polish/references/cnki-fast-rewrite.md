@@ -151,4 +151,4 @@
 ## 与库内同族的分工（2026-12-18 本地入库登记）
 
 - **本技能**＝知网红色显著段的快速改写路线（5 种语言模式 → 路线 A/B → 自检 5 项 → 段长 ±15%）。
-- 维普/知网/万方定量审计 + 保真 `--diff-check` 走 `writing/academic-deai-polish`；双轨评分与报告走 `writing/academic-humanizer-zh`；生成阶段防线走 `writing/thesis-aigc-rewrite`；通用中文去 AI 味走 `writing/humanizer-zh`。
+- 维普/知网/万方定量审计 + 保真 `--diff-check` 走 `writing/academic-deai-polish`；双轨评分与报告走 `本技能的检测与报告子流程`；生成阶段防线走 `本技能的三档模式防红`；通用中文去 AI 味走 `writing/humanizer-zh`。

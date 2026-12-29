@@ -2,7 +2,7 @@
 name: windows-agent-workstation
 display_name: Windows AI Agent 工作站优化
 display_name_en: Windows AI Agent Workstation Optimization
-description: 为 Windows 10/11 配置 AI Coding Agent 开发工作站并体检补全（Scoop/Everything/UTF-8/长路径/WSL2/Dev Drive/gapcheck 脚本）。适用：环境初始化、乱码修复或配工作站。不适用：日常 GUI/CLI 操控（转 windows-automation / powershell-windows-cli）。
+description: 为 Windows 10/11 配置 AI Coding Agent 开发工作站并体检补全（Scoop/Everything/UTF-8/长路径/WSL2/Dev Drive/gapcheck 脚本）。适用：环境初始化、乱码修复或配工作站。不适用：日常 GUI/CLI 操控（转 computer-use-windows / powershell-windows-cli）。
 version: 1.2.3
 agent_created: true
 module: OI
@@ -20,7 +20,7 @@ modules: OI,SI
 | 给 Agent 配 Windows 开发环境：CLI、搜索、编码、长路径、沙箱、可回滚 | **本技能** |
 | 只是执行 PowerShell / CMD 命令、进程/服务/注册表 | `system/powershell-windows-cli` |
 | 桌面点击 / 截图 / 输入 | `system/computer-use-windows` |
-| UIA 控件识别 / 多引擎路由 / 原生应用（微信等） | `system/windows-automation` · `system/windows-automation` · `system/win-native-app-automation` |
+| UIA 控件识别 / 多引擎路由 / 原生应用（微信等） | `system/computer-use-windows` |
 | 把目录迁到 D 盘（junction） | `system/windows-migrate-to-d-via-junction` |
 | 记录本次 Windows 操作教训 | `system/windows-ops-experience` |
 

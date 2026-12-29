@@ -11,6 +11,8 @@ modules: KI,TI
 
 来源：GitHub `KKKKhazix/khazix-skills`·`khazix-writer/references/content_methodology.md`（6,171B，2026-11-08 一手实拉，白皮书 v2.0 摘录）。只取选题与结构方法，不复制其风格参数。
 
+**下游成片**：选题定了要拍/做成无旁白知识短片（Vibe 知识大赏风）→ 转 `vibe-knowledge-film`。
+
 ## 一、选题交集模型
 
 **好选题 = 你的专业领域 + 读者的普遍兴趣 + 当下的时间节点。** 三者缺一即衰减：只有专业→曲高和寡；只有兴趣→流于肤浅；只有热点→昙花一现。

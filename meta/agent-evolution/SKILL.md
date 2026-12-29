@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.48.0
-description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
+version: 2.48.1
+description: 把高价值任务沉淀为 Skill、经验与规则并调度持续进化循环（含任务向量/TIES/DARE/Model Soup 模型合并、CEM 交叉熵优化）。适用：复杂任务收尾总结、可复用流程转 Skill 或设计自治进化机制（把高价值复盘沉淀为技能归本技能，复盘分析本身归 ri-retrospective，不重叠）。不适用：单次故障根因复盘（转 ri-retrospective）或记忆压缩（转 mi-memory）。
 license: MIT
 metadata:
   layer: meta

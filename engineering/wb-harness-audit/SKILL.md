@@ -1,7 +1,7 @@
 ---
 name: wb-harness-audit
-description: 对 Agent harness、技能库与工具面做可版本化体检：五维 readiness 评分、审计指纹、漂移检测与相似度匹配。适用：升级前后对比、决定 CLI 还是 MCP 或季度体检。不适用：单次任务报错排障（转 wb-debug-loop）或单技能写法评审（转 wb-skill-authoring）。
-version: 1.28.2
+description: 对 Agent harness、技能库与工具面做可版本化体检：五维 readiness 评分、审计指纹、漂移检测与相似度匹配（harness 与技能库整体五维 readiness/漂移检测归本技能）。适用：升级前后对比、决定 CLI 还是 MCP 或季度体检。不适用：单次任务报错排障（转 wb-debug-loop）或单个 SKILL.md 的写/体检/重构/评测（转 wb-skill-authoring）。
+version: 1.28.3
 agent_created: true
 module: VI
 modules: VI,KI
@@ -45,6 +45,7 @@ modules: VI,KI
 ## 与现有技能的分工
 - `wb-agent-evaluation` 管“一次执行好不好”（trace、过程/结果评估、judge）；本条管“整套配置配得齐不齐、升级后有没有漂移”。
 - `wb-skill-authoring` 管“单个技能写得对不对、触发准不准”；本条把技能库当作一个 harness 面来打分。
+- 体检子位二选一界限：单个 SKILL.md 的写/体检/重构/评测转 `wb-skill-authoring`；harness 与技能库整体五维 readiness/漂移检测归本技能。
 - `harness-decision-reuse` 管“同一决策复用与缓存正确性”；本条管“配置基线与变更检测”，两者可组合：体检指纹可作为决策复用的版本键。
 - `system/skills-security-check` 管供应链与技能内容安全；本条的 toolSafety 只做配置面姿态分，不替代安全审查。
 

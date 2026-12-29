@@ -8,7 +8,7 @@ modules: PI
 
 # PI · 环境感知与多模态（Perception Intelligence）
 
-> 本技能是 13 模块中 **PI（感知智能）** 的载体。完整经验日志在 D 盘：`ph_mfk9uqgrp72c\ph_ab0nqzcsns0g\module-memory\PI\MEMORY.md`。关联子技能：`engineering/multimodal-intelligence`、`media/image-processor`、`media/pi-audio`、`media/rg-ffmpeg-tools`、`media/wb-visual-gen`、`system/computer-use-windows`、`system/win-native-app-automation`、`system/windows-automation`。
+> 本技能是 13 模块中 **PI（感知智能）** 的载体。完整经验日志在 D 盘：`ph_mfk9uqgrp72c\ph_ab0nqzcsns0g\module-memory\PI\MEMORY.md`。关联子技能：`engineering/multimodal-intelligence`、`media/image-processor`、`media/pi-audio`、`media/rg-ffmpeg-tools`、`media/wb-visual-gen`、`system/computer-use-windows`。
 
 ## 一、真实环境优先（本模块最硬的一条）
 

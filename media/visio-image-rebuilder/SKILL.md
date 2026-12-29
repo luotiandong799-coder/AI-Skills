@@ -1,6 +1,6 @@
 ---
 name: visio-image-rebuilder
-description: 规划、生成与复刻可编辑图表：Microsoft Visio（.vsdx）科研流程图与架构图复刻、样式迁移、自然语言 JSON spec 生成与多格式导出，加 draw.io MCP 画布交互作图——新开画布、增量编辑、截图自查、版本回退、浏览器预览链接（已合并 auto-visio-helper 与 dsh-drawio-diagrams）。适用：画架构图、流程图、时序图、技术路线图；截图复刻 .vsdx；样式迁移；draw.io 画图与在线协作。不适用：本机无 Visio 需直接出可编辑图（转 image-to-editable-pptx）；期刊科研图与专题地图（转 scientific-figure-plotting）。
+description: 规划、生成与复刻可编辑图表：Visio（.vsdx）流程图/架构图复刻与样式迁移、JSON spec、多格式导出，加 draw.io MCP 交互作图（增量编辑、截图自查、版本回退）。适用：画架构图、流程图、时序图、技术路线图；截图复刻 .vsdx；draw.io 画图。不适用：本机无 Visio 直接出可编辑图（转 image-to-editable-pptx）；期刊科研图与专题地图（转 scientific-figure-plotting）。
 version: 1.3.0
 license: MIT
 module: PI

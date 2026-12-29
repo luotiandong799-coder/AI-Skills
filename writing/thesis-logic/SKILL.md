@@ -164,4 +164,4 @@ external actions.
 - 上游：GitHub `YongxuJin/graduate-skills`（MIT，3★，上游版本 2.0.0，commit `1ae5dcf`，2026-12-14）。本地目录与 name 改为 `thesis-logic`，正文未改，仅补 frontmatter 字段与本注。
 - 定位：**论文语言逻辑 / 章节衔接 / 精确表达**，对症「语言逻辑太简单、论证跳跃、段与段接不上」。
 - 用法：`python scripts/thesis_review.py outline|precision|learn ...` 与 `python scripts/graduate_audit.py doctor|inventory|check ...`（离线辅助，只出候选提示，不证明语义连贯/来源真实；机器检查与人工阅读分开写结论）。
-- 姊妹技能：去 AI 味量化审计 → `writing/academic-deai-polish`；中英双轨扫描与三轮协议 → `writing/aigc-reduce`。
+- 姊妹技能：去 AI 味量化审计 → `writing/academic-deai-polish`；中英双轨扫描与三轮协议 → `writing/academic-deai-polish`。

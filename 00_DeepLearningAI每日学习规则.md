@@ -28,7 +28,7 @@
 ### 0.3 主要学习薄弱点（选题第一依据，替代「按主技能数机械刷最薄模块」）
 先跑 `python _tools/learning_loop.py weakness --top-n 8`（实测脚本，可 `--sync` 把薄弱点写进问题池）与 `problem sync-sources` / `problem list`。选题严格按三梯队：
 1. **梯队 1（最高优先）**：
-   - **真实行为失败**：`_tools/eval/ledger` 中非饱和卷的拒判/失败（如当前 `workbuddy-claw-wechat-send` 门禁多次失败）、实际任务追踪出现 `regression`/`negative`。
+   - **真实行为失败**：`_tools/eval/ledger` 中非饱和卷的拒判/失败（如 `_tools/eval/ledger` 中某 route 卷的 `regression`/`negative` 记录）、实际任务追踪出现 `regression`/`negative`。
    - **测量盲区**：考卷基线 `pass_rate ≥ 0.95`（当前如 `wb-skill-authoring` 正文卷基线 1.0 饱和）测不出任何改动差异——**先补能区分能力的 `context_mode=body_only` 独立挑战集或可执行测试**（先跑基线筛真实易错题 pass<0.8、独立 judge 判歧、sha256 确定性切 train/val/holdout），不在饱和卷硬改技能。
 2. **梯队 2（高优先）**：`description` 承诺了某机制但正文没有对应可执行章节的「承诺断层」；已 `DEPLOYED` 长期未 `PROVEN` 的知识——优先在真实任务中调用并用 `track-usage` 积累证据，而不是再学新理论。
 3. **梯队 3（有条件做）**：结构载体薄（主技能数 ≤3 的 `DI/AI/PDI/RI/MI`）——**仅当**其现有载体正文存在具体不可执行步骤、未覆盖分支或臃肿稀释触发时才改（允许正文去冗、合并同义段、补判定分支）；**禁止**再按「主技能数=1」隔轮交替给 `DI/AI/PDI` 已 95–153KB 的 `MEMORY.md` 追加第 200 条纯外部理论。

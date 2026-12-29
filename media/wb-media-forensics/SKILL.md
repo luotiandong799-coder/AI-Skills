@@ -2,7 +2,7 @@
 name: wb-media-forensics
 description: 解析抖音/快手/B站/小红书/视频号等反爬短链并本地抽帧拼图，多模态读画面提取口播与工具线索（画面优先于字幕与标题）。适用：看视频讲了什么、无字幕接口或取证分享链接。不适用：纯本地已有音频转写（转 pi-audio）或静态公开网页抓取（转 web-scrape）。
 agent_created: true
-version: 1.6.1
+version: 1.6.2
 module: VI
 modules: VI
 ---
@@ -40,6 +40,7 @@ curl -sIL -A "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit
    `curl -sL -A "<桌面端 UA>" -H "Referer: https://www.douyin.com/" "<播放地址>" -o "<D盘tmp>/v.mp4`
 2. 本机无 ffmpeg → 用隔离 venv 的 **PyAV**：
    `"C:/Users/ph_cl3txuai6d4u/.workbuddy/binaries/python/envs/default/Scripts/python.exe" -m pip install --quiet av pillow numpy`
+> **参数与路线复用 rg-ffmpeg-tools（ffmpeg 抽帧部分）**：抽帧帧率/采样/去重阈值与 ffmpeg 命令行路线以该技能为准；本节 PyAV 只作本机无 ffmpeg 时的兜底。
 3. 抽帧策略（省 token 的关键，别逐帧全读）：
    - **秒级采样 + 帧差去重**：只有相邻帧差异超过阈值才留（滚动字幕/静态画面不会重复占位）
    - 每帧缩到约 360px 宽，拼 **N×M 联络表**（实测 36s / 1024×576 → 26 帧 → 5 张 2×3 足够覆盖）

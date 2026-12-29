@@ -1,6 +1,6 @@
 ---
 name: dsh-agent-roster
-description: 把多 Agent 团队写成可评审可校对的档案文件：人设、模型路由、工具边界、验收门写进 YAML 或 Markdown，编译为自包含产物，团队运行后逐字段核对运行时真实值（一致/降级/无法核对）。适用：建多 Agent 团队、固化成员人设与模型工具策略、团队换代。不适用：一次性并行委派（转 wb-subagent-delegation）、跨 agent 共享记忆（转 agent-guild）。身份真身读 agent/agent-guild 的 identity/profile.md（本技能只存定义与验收门）；8 岗人设可复用 meta/personal-ai-employees。
+description: 把多 Agent 团队写成可评审档案：人设、模型路由、工具边界、验收门写进 YAML/Markdown，编译为自包含产物，运行后逐字段核对真实值。适用：建多 Agent 团队、固化人设与模型工具策略、团队换代。不适用：一次性并行委派（转 wb-subagent-delegation）、跨 agent 共享记忆（转 agent-guild）。身份真身读 agent-guild 的 identity/profile.md（本技能只存定义与验收门）；8 岗人设复用 personal-ai-employees。
 version: 1.0.1
 module: OI
 modules: OI

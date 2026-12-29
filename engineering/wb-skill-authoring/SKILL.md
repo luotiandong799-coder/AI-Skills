@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
-description: 编写、体检、重构与评测已有 Skill：触发词与 description 质量、三分目录拆分、跨工具迁移、安全/接线与盲测。适用：新建/改写/审计/去重/排查触发失败的技能。不适用：从零蒸馏书籍长视频（转 cangjie-skill）或引用安全专项扫描（转 skills-security-check）。
-version: 1.544.1
+description: 编写、体检、重构与评测已有 Skill：触发词与 description 质量、三分目录拆分、跨工具迁移、安全/接线与盲测。适用：新建/改写/审计/去重/排查触发失败的技能（单个 SKILL.md 的写/体检/重构/评测归本技能）。不适用：从零蒸馏书籍长视频（转 cangjie-skill）、引用安全专项扫描（转 skills-security-check）、harness 与技能库整体五维 readiness 与漂移检测（转 wb-harness-audit）。
+version: 1.544.2
 module: KI
 modules: KI
 ---
@@ -14,6 +14,7 @@ modules: KI
 | 从零新建一个技能 | 平台内置 `skill-creator`（官方结构 / frontmatter / 脚本规范） |
 | 改造 / 体检**已有**技能（触发不准、描述过宽、去重合并、安装后接线、触发评测、安全审查） | **本技能**（批量合并/百级话语审查 SOP 见 `references/skill-merge-and-batch-audit-sop.md`） |
 | 长内容（书 / 长视频 / 播客 / 课程）蒸馏成技能 | `cangjie-skill`（本技能只管蒸馏产物落地后的写法与验收） |
+| harness 与技能库**整体**五维 readiness/漂移检测 | `wb-harness-audit`（本技能只管单个 SKILL.md 的写/体检/重构/评测） |
 > 本节（设计原则）已整段下沉至 `references/knowledge-base.md`，需要时按标题检索。
 > 本节（写"什么时候不该跑"：STOP / WAIT / PROCEED 快速路径表）已整段下沉至 `references/knowledge-base.md`，需要时按标题检索。
 > 本节原文已零删减下沉 `references/knowledge-base.md §r442B 下沉：技能是"指令 + 所需工具"的打包，不是一段文字（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·技能是指令所需工具的打包不是一段文字）`（正文预算 ≤500 行）

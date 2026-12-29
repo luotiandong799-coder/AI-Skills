@@ -3,23 +3,23 @@ name: windows-ops-experience
 display_name: Windows操作经验进化
 version: 1.0.2
 agent_created: true
-description: 记录并演化 Windows 操作经验：对比历史成功率与耗时、沉淀高频复用流程与易错解法（不重复实现操控）。适用：Windows 任务复盘择优、查既往踩坑。不适用：直接执行操控（转 win-native-app-automation / powershell-windows-cli）或通用记忆（转 mi-memory）。
+description: 记录并演化 Windows 操作经验：对比历史成功率与耗时、沉淀高频复用流程与易错解法（不重复实现操控）。适用：Windows 任务复盘择优、查既往踩坑。不适用：直接执行操控（转 computer-use-windows / powershell-windows-cli）或通用记忆（转 mi-memory）。
 module: SI
 modules: SI
 ---
 
 # Windows 操作经验与自进化引擎
 
-> 本技能是 Windows 操控的**经验层**。操控"怎么做"在 5 个底层技能 + `win-native-app-automation`；失败诊断在 `wb-debug-loop`；生命周期/权限在 `personal-ai-os`；跨 Agent 记忆在 `agent-guild`。本技能只负责：**把真实任务结果沉淀成可进化经验，并据此调整方法优先级。**
+> 本技能是 Windows 操控的**经验层**。操控"怎么做"在 5 个底层技能 + `system/computer-use-windows`；失败诊断在 `wb-debug-loop`；生命周期/权限在 `personal-ai-os`；跨 Agent 记忆在 `agent-guild`。本技能只负责：**把真实任务结果沉淀成可进化经验，并据此调整方法优先级。**
 
 ## 一、定位（不重复建设）
 
 | 9 项需求 | 由谁承担 |
 |---|---|
-| 1 智能操控（桌面/软件/窗口/菜单/输入/文件，不依赖坐标） | windows-automation（含自适应重识别）+ computer-use-windows + win-native-app-automation |
+| 1 智能操控（桌面/软件/窗口/菜单/输入/文件，不依赖坐标） | computer-use-windows（引擎路由/控件识别/手层/应用层，2026-12-29 三合一） |
 | 2 方式择优（软件直操/命令行/快捷键/鼠标 自动选最快最稳） | **本技能提供决策表**（见 §三） |
 | 3 切换接续（多软件切换保持上下文与目标） | personal-ai-os §三 生命周期 + agent-guild |
-| 4 失败换路（换法 + 记住易失败操作规避） | windows-automation（换路）+ **本技能（记住规避）** |
+| 4 失败换路（换法 + 记住易失败操作规避） | computer-use-windows（换路）+ **本技能（记住规避）** |
 | 5 速度/错误记忆 | **本技能** |
 | 6 重复自学习 | **本技能** |
 | 7 越用越聪明 | **本技能** |
@@ -37,7 +37,7 @@ modules: SI
 | 任务特征 | 优先方式 | 理由 |
 |---|---|---|
 | 批量 / 结构化 / 可重复 | **命令行（powershell-windows-cli）** | 快、稳、可验证、可脚本 |
-| 目标有稳定控件/AutomationId | **控件级（windows-automation）** | 不依赖坐标，抗布局变化 |
+| 目标有稳定控件/AutomationId | **控件级（computer-use-windows）** | 不依赖坐标，抗布局变化 |
 | 文本输入（尤其中文） | **剪贴板 + 快捷键** | SendKeys 不支持非 ASCII，见 computer-use-windows |
 | 无稳定控件 / 自绘 UI | **视觉 / OCR（computer-use-windows）** | 兜底 |
 | 单点且坐标固定且低风险 | 鼠标点击 | 仅最后手段 |
@@ -56,7 +56,7 @@ modules: SI
 → 经验必须"实测验证"后才更新/替代旧法，无实测依据不升级旧经验
 ```
 
-- **失败换路记忆**：某法失败 → 按 windows-automation 换路；把"易失败操作"记入经验库并标"规避"。
+- **失败换路记忆**：某法失败 → 按 computer-use-windows 换路；把"易失败操作"记入经验库并标"规避"。
 - **越用越聪明**：比较新旧方法真实结果，优者升、劣者降；跨软件/场景积累最佳经验。
 - **经验进化**：后续真实结果持续修正；旧法变慢或软件变化即调整，新法验证后逐步替代旧法。
 

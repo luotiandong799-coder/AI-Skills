@@ -1,7 +1,7 @@
 ---
 name: ci-context
-description: 管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。
-version: 2.32.0
+description: 管理长上下文工程、token 预算、有效长度衰减、提示缓存命中与确定性 hook 约束。适用：长上下文方案设计、窗口退化诊断、缓存优化或评估顺序误判（本技能给长上下文工程的预算/衰减/缓存理论，执行侧一律转 wb-context-compressor 管输入 / wb-max-token-saver 管输出 / session-context-audit 管会话体检）。不适用：单次输出压废话（转 wb-max-token-saver）或 DSH 会话日志成本体检（转 session-context-audit）。
+version: 2.32.1
 module: CI
 modules: CI
 ---
