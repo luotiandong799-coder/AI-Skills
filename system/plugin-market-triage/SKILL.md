@@ -1,11 +1,11 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.18.18
+version: 1.18.19
 agent_created: true
 module: SI
 modules: SI
-description: 对 DSH/社区插件市场条目按危险能力（shell/network/credentials/env/dynamic-code）评级并识别可本地 skill 化替代项。适用：问「插件市场有什么/这插件能装吗/要不要装」。不适用：已下载本地技能包的源码安全审计（转 skills-security-check）。
+description: 对 DSH/社区插件市场条目按危险能力（shell/network/credentials/env/dynamic-code）评级并识别可本地 skill 化替代项。适用：问「插件市场有什么/这插件能装吗/要不要装」、安装运维与修复治理（宿主兼容过滤、备份恢复协议、插件起不来时的恢复页、AI fix）。不适用：已下载本地技能包的源码安全审计（转 skills-security-check）。
 ---
 
 # 插件市场选品
@@ -62,6 +62,15 @@ node ...\triage.mjs localizable 25
 | `omdsh-dev/DSH-better-sidebar` | 内置文件树 / 终端 / 变更卡片 | 侧栏工作台 |
 | `ClaireXi99/dsh-data-insight`、`duyanta123/dsh-data-insight`、`alitrack/dsh-duckdb-skills` | `engineering/data-insight-analysis` | 已本地化（2026-12-06）：数据画像+五阶段报告+12键SQL方法学，MIT 源 |
 | `PerryLink/dsh-contract-stance`、`PerryLink/dsh-legal-clause` | `writing/contract-clause-review` | 已本地化（2026-12-06）：条款树+playbook+CS台账七规则，Apache-2.0 源 |
+
+## 安装运维与修复治理（第二条路径；合并自 dshmarket 1.89.1 README L113-203）
+
+1. **宿主感知过滤与源纪律**：只隐藏已确认与运行宿主不匹配的条目（对照 `engines.dsh` 或锁步 `@deepseek-ai/dsh-*` 声明的要求）；未声明 / 畸形 / 拉不到的版本要求保持「未知」并可见，不误杀。安装源仅限 curated registry（awesome-dsh-plugin），其余拒绝；构建脚本默认禁用（pnpm≥10，逐包显式放行才开）；Terminal/CLI-surface 插件装进 web profile 前给旗帜提醒。
+2. **备份 / 恢复协议**：导入先校验（路径、条目数、解压大小，通过才装）；restore 先验证再写、失败回滚；merge 语义 = 备份之后装的插件保留；更新行带「What changed」；不处理的更新通知可忽略到本次 boot 结束（作用域限运行宿主，重启后提醒回来，忽略≠关闭提醒）。
+3. **恢复页协议**：DSH 启动全有全无——一个插件起不来整进程停，市场自己的 UI 随宿主一起死。失败提示提供「Adjust plugins」：被点名的插件标红、默认不勾选，选择下次启动的启用集，经同一批 `cordis.patch.yml` 行写出（＋ `dsh.profile.bundles` 禁用载体）后重试 boot；由脱离宿主的 restart helper 在同地址独立服务，宿主不在也能打开，正常启动时它不出现。
+4. **恢复页 AI fix 流程**：一键复制诊断驱动的修复 prompt（错误/告警/顺序冲突＋保守范围指令）→ 贴进新会话、由模型决定是否发送 → prompt 先要求自检是否自身就是该 profile 的 harness——是则禁止改 live 组合、升级/重启宿主或核心包、重装依赖；改为写幂等 `apply` 脚本＋`rollback` 脚本，由用户在外部终端执行并贴回输出。
+
+全文证据见 references/knowledge-base.md §dshmarket-安装运维。
 
 ## 边界
 

@@ -1,9 +1,9 @@
 ---
 name: computer-use-windows
 display_name: Windows桌面操控
-version: 1.2.2
+version: 1.2.3
 agent_created: true
-description: 执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。
+description: 执行 Windows 桌面级输入与视觉操控（移动/点击/拖拽/键盘/切窗/截图/OCR 定位），优先 windows-mcp 且中文走剪贴板+Ctrl+V。适用：像素级或跨应用 GUI 交互、执行确认四步循环、Esc 急停与人工接管、高危动作单独执行。不适用：控件树识别与引擎路由（转 windows-automation）或命令行操作（转 powershell-windows-cli）。
 module: PI
 modules: PI,OI
 ---
@@ -36,6 +36,7 @@ modules: PI,OI
 
 - 截图 → 读 UI 树/视觉 → 定位目标；无稳定控件时按**颜色/形状/比例区域**识别（如微信发送按钮绿 `#07C160` 判据）。
 - 坐标点击仅兜底；能用键盘/控件解决就不点坐标。
+- 截图需要语义理解、OCR 提取或多引擎读图 → `engineering/multimodal-intelligence`（读图引擎故障转移链不进本技能）。
 
 ## 四、等待与验证
 
@@ -45,10 +46,42 @@ modules: PI,OI
 - 关键动作前先 `Ctrl+A` 清空再输入。
 - 验证以"实际结果"为准（见 `wb-artifact-verification`），不只看工具返回。
 
-## 五、与识别层衔接
+## 五、与识别层衔接（相邻路由）
+
+| 场景 | 走哪 |
+|---|---|
+| 控件树识别与引擎路由 | `windows-automation` |
+| 命令行操作 | `powershell-windows-cli` |
+| 读截屏（多引擎视觉理解/OCR 提取/故障转移） | `engineering/multimodal-intelligence` |
 
 - 能拿到 AutomationId/Name → 交给 `windows-automation` 控件级定位。
 - 识别失败 → `windows-automation` 降级到 OCR/视觉/坐标。
+- 截图需要语义理解、OCR 提取或多引擎读图 → `engineering/multimodal-intelligence`（读图引擎故障转移链不进本技能）。
+
+
+## 执行确认四步循环（2026-12-29 合并自插件 dsh-computer-use-win@0.7.3）
+
+每步按 观察 → 定位 → 执行 → 确认 推进：先看当前状态，定位目标（UI 树优先），执行最小动作，再确认状态变化确实发生。每步结果四态：`confirmed` / `unconfirmed` / `pending` / `rejected`。
+
+- 交互动作就地声明预期效果（`expectEffect`）或等待条件（`wait_for`，含 url / network_idle / network_status），确认状态变化后才走下一步——不是「点了就完」。
+- `unconfirmed` 不推进下一步；`rejected` 停下查因，不原样重试撞运气。
+- 与 §四等待与验证同源：验证按需取证、以实际结果为准（见 `wb-artifact-verification`）。
+
+## 急停/人工接管安全模型（合并自插件 dsh-computer-use-win@0.7.3）
+
+- 急停随时可用：键鼠接管期间按 `Esc` 立即中止；物理角落急停（光标停靠屏幕左上角 500ms）阻断前台物理键鼠输入，移出自动恢复。
+- 登录/验证码不超时：登录、扫码、验证码等待不触发操作超时，期间暂停截图与页面读取；人工完成后经只读核对再恢复写入。
+- 密码/OTP 人工盲接管：密码框、验证码框在派发动作前直接拦截转人工，机器不碰。
+- 高危硬闸：拒绝 `Ctrl+Alt+Delete` 等系统级危险键与破坏性终端命令；不可逆/破坏性动作必须单独确认（见下节）。
+
+## 高危动作单独执行（合并自插件 dsh-computer-use-win@0.7.3）
+
+- 提交、发送、删除、支付必须单独执行，不许混进批量步骤。
+- 执行前等控件就绪（`expect`）；用区域限定（`target.within`）区分不同区域的同名按钮。
+- 中断后先看哪些步骤已完成、哪些没做，再继续，不盲目重放。
+- 操作经验「说了才学」：只学脱敏后的经验，写入受审批闸；本机无该插件时按「用户说学才把操作细节写进长期记忆」执行。
+- 不迁（原生绑定）：`batch`/`expectEffect`/`wait_for` 工具参数协议、takeover 独立进程 Esc 监听、浏览器扩展三档权限、工作流录制/受控回放引擎绑定 dsh-computer-use-win 插件运行时；未装该插件时用 windows-mcp 原语按同一纪律执行；全文见 `references/2026-12-29_并入_dsh-computer-use-win.md`。
+
 
 ## r1129C · 点击"没反应"的六个底层原因：准入、完整性、边框、DPI、绘制、搜索
 

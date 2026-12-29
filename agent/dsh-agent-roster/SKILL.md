@@ -1,7 +1,7 @@
 ---
 name: dsh-agent-roster
-description: 把多 Agent 团队写成可评审可校对的档案文件：人设、模型路由、工具边界、验收门写进 YAML 或 Markdown，编译为自包含产物，团队运行后逐字段核对运行时真实值（一致/降级/无法核对）。适用：建多 Agent 团队、固化成员人设与模型工具策略、团队换代。不适用：一次性并行委派（转 wb-subagent-delegation）、跨 agent 共享记忆（转 agent-guild）。
-version: 1.0.0
+description: 把多 Agent 团队写成可评审可校对的档案文件：人设、模型路由、工具边界、验收门写进 YAML 或 Markdown，编译为自包含产物，团队运行后逐字段核对运行时真实值（一致/降级/无法核对）。适用：建多 Agent 团队、固化成员人设与模型工具策略、团队换代。不适用：一次性并行委派（转 wb-subagent-delegation）、跨 agent 共享记忆（转 agent-guild）。身份真身读 agent/agent-guild 的 identity/profile.md（本技能只存定义与验收门）；8 岗人设可复用 meta/personal-ai-employees。
+version: 1.0.1
 module: OI
 modules: OI
 sources:
@@ -15,7 +15,9 @@ sources:
 | --- | --- |
 | 即兴拆活、一次性并行委派 | engineering/wb-subagent-delegation |
 | 跨 agent 共享身份/记忆/交接 | agent/agent-guild |
-| 运行时团队协作与任务板编排 | agent/dsh-swarm-orchestration |
+| 运行时团队协作与公告板编队 | engineering/wb-subagent-delegation（群策公告板编队节，合并自 dsh-swarm-orchestration） |
+| 8 岗人设与领域角色分派 | meta/personal-ai-employees |
+| 主控分诊/拓扑/任务书/验收 | agent/dsh-lead-dispatch |
 
 ## 档案根（先选一个，同一空间别混放）
 `roster/` 空间库放共享角色与多档案（本机落点自定，推荐放主技能仓所在盘）；项目专属可放项目内 `.agents/roster/`。

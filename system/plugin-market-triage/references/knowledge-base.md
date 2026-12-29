@@ -47,3 +47,33 @@
 - **★淘汰要常态化**：官方把"删"写进介绍页而不是 changelog——意味着每次实测都可能删一个。→ 判据：技能库的健康指标要含"最近删了什么"，只有加没有减的库一定在堆积。
 - **与既有条分工**：r1308A-1 管默认连接器准入（成本论证"谁不配默认"）；本条管**已装技能的裁撤依据（受控实测 + 替代品 + 可回滚）**，重叠约 30%。
 - **提升层**：可复用 Skill（技能库裁撤流程）／工作流（对照评测）／模型（去掉拖累触发的技能）。触发词：delete what loses、controlled eval、no measurable gain、plain request beats it、cut list、替代方案、只有加没有减。
+
+## dshmarket · 安装运维与修复治理（合并自 1.89.1 README.md L113-203，2026-12-29 插件本地化；来源逐行摘证）
+
+### 宿主感知过滤与源纪律（README L162、L190-197）
+
+- 兼容过滤：条目卡片显示 `engines.dsh` 或锁步 `@deepseek-ai/dsh-*` peer 声明的 DSH 版本要求；兼容过滤只隐藏「已确认与运行宿主不匹配」的条目。
+- 未声明、畸形或拉不到的要求保持「未知」并继续可见（unknown and visible），不误杀。GitHub-only 条目读取链接包 manifest（含 monorepo 子目录）；Release 下载读所选 release 标签；公开 manifest 事实有缓存，兼容性对照运行宿主评估。
+- 安装源仅限 curated registry（awesome-dsh-plugin 目录所列来源），其余一律拒绝。
+- 构建脚本默认禁用（pnpm ≥10），放行一个构建脚本 = 逐包的显式选择。
+- Terminal/CLI-surface 插件在装进 web profile 前给旗帜提醒。
+
+### 备份 / 恢复协议（README L170-173、L198-199）
+
+- 导出 profile 插件清单与配置为可读 JSON；可在别的机器导入；可存 WebDAV（每日自动备份）或走私有 GitHub Gist 同步。
+- restore 语义：merge（备份之后装的插件保留）+ 先验证再写 + 失败回滚。
+- 「What changed」：每个有更新的插件行附 release notes；版本对不齐时展示 commits。
+- 不处理的更新通知可忽略到本次 boot 结束；作用域限运行宿主——重启后提醒会回来，忽略不等于关闭提醒。
+- 安全：备份可能含 profile 凭据——导出/上传前 UI 告警；WebDAV 同步仅 https、拒绝私网目标、不在浏览器存密码；Gist 认证请求直连 api.github.com，令牌绝不发给公共 GitHub 加速服务；restart 端点要求直连 loopback 客户端、转发请求拒绝。
+
+### 恢复页协议（README L178）
+
+- DSH 启动是全有全无：一个插件加载失败会停掉整个进程，市场自己的 UI 随宿主一起死。
+- 失败提示提供「Adjust plugins」：被 DSH 点名的插件标红且默认不勾选，由用户选择下次启动要启用的集合；选择经市场的 toggle 同款 `cordis.patch.yml` 行写出（禁载体另加 `dsh.profile.bundles`），然后重试 boot。
+- 页面由脱离的 restart helper 在原有轮询地址上独立服务——宿主不在也能工作；直接打开该 URL 会渲染同页面的独立版本；DSH 正常启动时这一切不出现。
+
+### 恢复页 AI fix 流程（README L184）
+
+- 一键复制「诊断驱动的修复 prompt」（错误/告警/顺序冲突＋保守范围指令），贴进一个新会话再决定是否发送。
+- prompt 首先要求 agent 检测自己是否就是运行该 profile 的 harness：若是，则硬禁止改动 live 组合、升级/重启 harness 或核心包、重装依赖；改为写幂等 `apply` 脚本＋`rollback` 脚本，由用户在外部终端执行并把输出贴回来。
+

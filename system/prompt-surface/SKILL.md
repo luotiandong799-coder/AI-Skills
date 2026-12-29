@@ -1,14 +1,24 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.5.47
-modules: CI,OI
+version: 1.5.48
+modules: CI,OI,SI
 agent_created: true
 module: CI
-description: 决定提示词各段归属层：单工具用法进 schema description、跨工具关系进系统段、第三方工具规则进高可信 harness 段。适用：新增系统段、补工具说明或排查「工具裁掉但说明还在」。不适用：编写用户文档或 README（转 doc-for-agents）。
+description: 决定提示词各段归属层：单工具用法进 schema description、跨工具关系进系统段、第三方工具规则进高可信 harness 段。适用：新增系统段、补工具说明、排查「工具裁掉但说明还在」、注入图层治理（三层开关、白名单默认关闭、送达验证 selfcheck/diagnose/probe/reanchor）。不适用：编写用户文档或 README（转 doc-for-agents）。
 ---
 # 模型可见文本分配
 **一句话结论：一段话写错层不是排版问题——写进系统段的单工具说明会在工具被裁掉后继续发送，写进工具描述的关系指导则随工具一起消失；分层依据是"这段话管几个工具"和"它管的是谁提供的工具"。**
+## 注入图层治理（合并自 dsh-purge-community 1.8.23：README.zh-CN.md L82-107/L196-265、docs/granular-injection.md L24-67、docs/compaction-guard.md L23-27；本机桥互指 dsh_sync.py）
+
+1. **三层开关**：`layers.main / boost / protocol` 各自独立；总开关 `enabled: false` 压过一切；**不写的层保持开启**（只关你关心的那层，其余不变）。`excludeSessions` 按会话 id 精确排除（区分大小写、不做子串匹配），命中=该会话三层全不注入；会话 id 拿不到（如 context 缺失）不触发排除、避免误伤；子 Agent 用自己的会话 id 判定。
+2. **预设白名单默认关闭**：白名单按精确预设 ID 记住选择；空名单不启用任何会话；未选 / 新建 / 无法识别的预设默认不启用；身份不明不注入；切换范围不打开已关闭的注入总开关。
+3. **送达验证四命令**：selfcheck（逐层状态与证据，不适用项单独标注）→ diagnose（锚点漂移诊断，给出文件、行号与候选落点）→ probe（生成运行时探针，验证注入确实送达模型）→ reanchor（把确认过的新锚点钉成本地覆盖，可撤销）。**本机桥**：`~/.dsh/prompt-inject.md` 的 md5 锚点由 `python _tools/dsh_sync.py` 的 check_inject 校验（8 锚点 + md5）；改过 AGENTS 而注入内联段未重生成时直接报 DRIFT（真身：AGENTS §0.14/§0.17）。
+4. **备份回滚证据纪律**：应用 / 安装 / 回滚前自动快照（保留原文件与校验清单）；命令退出码非零即失败；dry-run 成功、备份存在或市场卡片出现都**不是**安装成功证据；回滚优先用安装前备份。
+5. **压缩失败记录纪律**：只记明确的摘要拒绝（CONTENT_REFUSED 与供应商 content_filter）；超时 / 限流 / 普通网络故障不计；最多 64 条、不含正文与原始错误；后续压缩成功即清除该会话记录；关闭功能不删已有文件。
+
+全文证据见 references/knowledge-base.md §dsh-purge-community-注入治理。
+
 ## r1344C-1 · 单个工具的用法写进它自己的 schema description，不写进系统提示段（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/core-guidelines/prompt.md`，SHA `58af06663209fafa80d4ae1fed86782b485f5d79`，2026-12-15 r1344C 经 GitHub MCP 实拉；逐串命中 `One tool's usage lives in one place, next to its parameters, instead of being split between the tool schema and a separately named and ordered system prompt section` / `A tool's description is added, removed, and filtered with the tool. A section follows the tool set only when its text callback reads toolSet` / `otherwise a step whose tool set excludes the tool still sends the section` / `The model reads a tool's usage together with the tool it applies to`）
 - **★三个收益一次拿到**：用法与参数在同一处（不用在 schema 和另一个具名有序的段之间来回找）；描述随工具的增删与过滤一起变；模型读到用法时就读到它所适用的那个工具。
 - **★系统段不自动跟随工具集**：段的文本只有在回调里**读 `toolSet`** 时才会随工具集变化——否则某个步骤把该工具过滤掉了，段里的说明照样发送。

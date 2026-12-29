@@ -1,28 +1,48 @@
 ---
 name: visio-image-rebuilder
-description: 规划、生成、复刻与重绘可编辑 Microsoft Visio（.vsdx）科研流程图与架构图，支持 JSON spec 离线校验（--dry-run）与多格式导出（已合并原 auto-visio-helper）。适用：自然语言画技术路线图、截图复刻 .vsdx 或样式迁移。不适用：本机无 Visio 需直接出可编辑图（转 image-to-editable-pptx）。
-version: 1.2.0
+description: 规划、生成与复刻可编辑图表：Microsoft Visio（.vsdx）科研流程图与架构图复刻、样式迁移、自然语言 JSON spec 生成与多格式导出，加 draw.io MCP 画布交互作图——新开画布、增量编辑、截图自查、版本回退、浏览器预览链接（已合并 auto-visio-helper 与 dsh-drawio-diagrams）。适用：画架构图、流程图、时序图、技术路线图；截图复刻 .vsdx；样式迁移；draw.io 画图与在线协作。不适用：本机无 Visio 需直接出可编辑图（转 image-to-editable-pptx）；期刊科研图与专题地图（转 scientific-figure-plotting）。
+version: 1.3.0
 license: MIT
 module: PI
 modules: PI
 sources:
 - GitHub `pengjunchi0/codex-visio-paper-figure-skill`（MIT，1403★，commit bd6e7d2，2026-12-19 实拉；用户原写 pengjunchiO，实际是数字 0；SKILL.md/LICENSE/agents/references/scripts 原样装入，仅补 frontmatter 与本注）
+- 2026-12-29 合并 `media/dsh-drawio-diagrams`（DSH 插件 @next-ai-drawio/dsh@0.1.2 本地化：draw.io MCP 画布、工具表与 XML 模板，独占条目零丢失）
 ---
 
 # Visio 科研流程图与架构图（visio-image-rebuilder）
 
 统一提供 Visio（`.vsdx`）参考图复刻与自然语言 JSON spec 生成两条可编辑路线（本机无 Visio，仅支持 `--dry-run` 与包校验；无 Visio 出图转 `image-to-editable-pptx`）。
 
+## 相邻路由
 
-## 两条工作路线（2026-12-24 已合并 `auto-visio-helper`）
+| 场景 | 转哪里 |
+| --- | --- |
+| 期刊科研图与专题地图 | `media/scientific-figure-plotting` |
+| 位图修整与批量处理 | `media/image-processor` |
+| 本机无 Visio 又要直接出可编辑图 | `media/image-to-editable-pptx` |
+
+
+## 三条工作路线（2026-12-24 合并 `auto-visio-helper`；2026-12-29 合并 `dsh-drawio-diagrams`）
 
 | 路线 | 入口与脚本 | 适用 |
 |---|---|---|
 | A. 参考图 / 已有 `.vsdx` 复刻与样式迁移 | 本文件下方流程 + `scripts/visio_rebuild_scaffold.ps1` / `scripts/visio_page_tools.ps1` | 已有 PNG/JPG/截图或旧 `.vsdx` 需重建或改色排版 |
 | B. 自然语言 → JSON drawing spec → `.vsdx` | [spec-to-visio-workflow.md](./references/spec-to-visio-workflow.md) + `scripts/render_visio.py`（支持 `--dry-run` 离线校验，模板 `references/绘图模版.vsdx`） | 本科论文工作流程图、技术路线图、架构草图 |
+| C. 自然语言 → draw.io 可编辑画布（本机 MCP） | 下方「路线 C」节 + `references/drawio-mcp-path.md` | 架构图、流程图、时序图；浏览器预览链接、可手改、版本回退 |
 
 > **本机状态**：当前 Windows 未安装 Microsoft Visio，真 COM 渲染不可执行；仅支持 `--dry-run` 与 `.vsdx` 包结构检查。无 Visio 时做可编辑图请直接转 `media/image-to-editable-pptx`。
 > **许可说明**：`auto-visio-helper` 上游（`0Antique/Auto-Visio-Helper`）无独立 LICENSE 文件（README 徽章自称 MIT），引用时留意边界。
+> draw.io 路线 C 在本机可用：MCP 服务已配好（见「路线 C」节，配置以 `~/.dsh/profiles/desktop/cordis.patch.yml` 的 mcp-drawio 条目为准）。
+
+## 路线 C · draw.io MCP 画布（合并自 dsh-drawio-diagrams；原插件 @next-ai-drawio/dsh@0.1.2）
+
+- 连接：见本机 cordis.patch.yml 的 mcp-drawio 条目；env DRAWIO_ALLOW_EMBED=true、BROWSER=none，工具超时 120000ms、启动超时 60000ms。
+- 工具 mcp__drawio__*：start_session / create_new_diagram / edit_diagram / get_diagram / screenshot_diagram / export_diagram / restore_version；全表见 references/mcp-server-readme.md。
+- 工作流四步：先读材料再下笔（实体与连线都来自材料）；create_new_diagram 开新图、edit_diagram 迭代改；每次改动 screenshot_diagram 自查（预览已打开才有效；模型看不了图时改走兜底）；交付预览链接，MCP 重启后旧链接可能失效，用 get_diagram 恢复会话画布并给新链接。
+- 兜底：MCP 不可用或模型看不了图时，按 templates/diagram-min.xml 手写压缩 .drawio XML（mxfile/mxGraphModel/mxCell）写入 .drawio，用户用 draw.io 桌面版或网页版继续编辑。详细流程见 references/drawio-mcp-path.md。
+- 导出与版本：export_diagram 出 PNG/SVG/PDF；restore_version 回退到任一历史版本（每次 AI 改动自动存版本）。
+- 质量自检（每次交付前）：节点齐全、连线方向正确、无错别字、图例与单位同材料一致、截图确认无重叠渲染异常。
 
 ## Core Rule
 
@@ -150,6 +170,7 @@ Use `scripts/visio_page_tools.ps1` for common inspection, backup, preview export
 - 上游：GitHub `pengjunchi0/codex-visio-paper-figure-skill`（注意是数字 0，不是字母 O），README 标 v1.1.1，MIT，commit `bd6e7d2`。
 - 定位：**从参考图 / 已有 .vsdx 复刻**，或对现有 Visio 图做样式迁移，再导出 .vsdx/PNG/SVG/PDF/PPTX（以 .vsdx 为母版，禁止整图嵌入冒充）。不是「自然语言→图」。
 - 同族分工：自然语言→流程图已并入本技能路线 B（`references/spec-to-visio-workflow.md`）；没有 Visio 时图片/截图→可编辑 PPTX 用 `media/image-to-editable-pptx`。
+- 2026-12-29 合并 `dsh-drawio-diagrams`（DSH 插件 @next-ai-drawio/dsh@0.1.2 本地化）：draw.io MCP 画布并入「路线 C」，工具表与 XML 模板原样搬入；触发词合并（画架构图/流程图/时序图/draw.io）。
 - 本机实测（2026-12-19）：这台 Windows 没装 Microsoft Visio（无 Visio.Application COM），COM 脚本不能真渲染；只能做 `.vsdx` 包结构检查或 dry-run 级校验。
 
 ## r1482C-2 · 一张流程图要在五种画布上都能用：Parse/Style/Layout 三段各配"确定性检查 + 视觉反馈"双批评者，输出可编辑 mxGraph（来源：arXiv 2610.06852《One Figure, Every Canvas: Editable Flowchart Relayout via Agentic Pipeline》，100 张流程图 × 5 种比例基准，2026-12-20 r1482C 实拉 abs；双键判重 `2610.06852` 0 · `mxGraph` 0 · `flowchart relayout` 0）

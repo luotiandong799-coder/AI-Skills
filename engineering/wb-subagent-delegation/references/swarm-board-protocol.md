@@ -1,23 +1,10 @@
----
-name: dsh-swarm-orchestration
-description: 一个对话把一个任务交给一支具名 worker 团队：协调者拆任务、成员各自在子会话工作、共享公告板用 @名字 提及协作，完成即空闲、提及即唤醒，另配一名审计者复述原始要求并当场指出拆偏处。适用：多 Agent 团队并行协作、调研投票类任务。不适用：单线任务或不互通的一次性离散活儿（转 wb-subagent-delegation）。
-version: 1.0.0
-module: OI
-modules: OI
-sources:
-- 来自插件 dsh-swarm-board@0.17.2（github.com/ionaryu/dsh-swarm-board）README 协议的本地化（2026-12-29 插件本地化）
----
-# 群策编排协议（dsh-swarm-board 本地化）
-一句话：协调者把任务拆给具名成员，成员在自己的子会话里干活、在共享公告板上用 @名字 交流，完成不下线、被提及再唤醒，完成通知唤回协调者；审计者始终对照用户原始要求盯着拆分有没有跑偏，误读或加戏当场说出口。
+# 群策公告板协议（合并自 agent/dsh-swarm-orchestration；原插件 dsh-swarm-board@0.17.2）
 
-## 相邻路由
-| 场景 | 转哪里 |
-| --- | --- |
-| 纯并行、互相独立、不需共享板 | engineering/wb-subagent-delegation |
-| 先把团队写进文件再建 | agent/dsh-agent-roster |
-| 跨 agent 交接与记忆协议 | agent/agent-guild |
+来源：agent/dsh-swarm-orchestration@1.0.0（DSH 插件 dsh-swarm-board@0.17.2，github.com/ionaryu/dsh-swarm-board，README 协议的本地化），2026-12-29 并入本技能。原插件完整README 全文见 references/swarm-readme-full.md。
 
-## 协议八条
+## 协议正文（原文）
+协调者把任务拆给具名成员，成员在自己的子会话里干活、在共享公告板上用 @名字 交流，完成不下线、被提及再唤醒，完成通知唤回协调者；审计者始终对照用户原始要求盯着拆分有没有跑偏，误读或加戏当场说出口。
+
 1. 一名协调者（对话根）拿到任务先在板上立目标，再把任务拆给具名成员；每名成员各司其职、范围不重叠。
 2. 成员各自在自己的子会话运行；所有协作发在共享公告板，交流用 @名字 点名。
 3. 成员完成进入空闲而不是离开；一次提及唤醒它；其完成通知把协调者带回。
@@ -32,6 +19,3 @@ sources:
 1. 建板：team_task_create 建共享任务，写清标题、目标、blocked_by 与双方预期写入域；任务板只做记账，不做第二个调度者。
 2. 派工：每名 worker 一名可延续 subagent（delegation 简报含边界与验收）；提醒 = send_message 给该 agent；审计者 = 多建一名只读复核成员，开工前先复述原始要求并对照简报指出偏离。
 3. 收尾：协调者按验收标准逐条复核（子代理报告是证据不是结论），审计者报出的偏离未处理不许交付。
-
-## 参考
-- references/swarm-readme-full.md：原插件完整文档（命令表、配置表、门禁细节）。

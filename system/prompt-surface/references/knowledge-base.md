@@ -64,3 +64,51 @@
 - **r1601A-7** 对话里的快捷回复按钮：data-link 优先于 data-message，独立按钮样式值不校验（来源：Dify docs 2026-12-25 r1601-A 实拉 https://docs.dify.ai/en/cloud/use-dify/nodes/template.md；逐串命中 `Sends the text as the end user's next chat message` / `Opens the URL in a new tab. Must be a valid URL` / `A button with neither renders but performs no action when clicked` / `An unrecognized value can leave the button rendered as plain text rather than a styled button`）→ 全文见 `references/knowledge-base.md` §r1601A-7；本行仅留路由。
 - **r1601B-6** Web 输入占位提示最长 64 字符且仅聊天类可用；应用描述压到 160 字符内（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/web-app-settings.md；逐串命中 `Replace the default hint text in the chat input box with a prompt of your own, up to 64 characters` / `Available for chat-style apps (Chatbot, Agent, and Chatflow)` / `leave it empty to keep the default` / `Keep it under 160 characters for best results`）→ 全文见 `references/knowledge-base.md` §r1601B-6；本行仅留路由。
 - **r1601B-7** 预对话表单是硬门：必填填完 Start Conversation 才激活，每多一栏都在加摩擦（来源：Dify docs 2026-12-25 r1601-B 实拉 https://docs.dify.ai/en/cloud/use-dify/publish/webapp/chatflow-webapp.md；逐串命中 `When your Chatflow uses variables, users complete a form before chatting starts` / `activates only after required fields are filled` / `Every form field adds friction. Only ask for information that meaningfully improves responses`）→ 全文见 `references/knowledge-base.md` §r1601B-7；本行仅留路由。
+
+## dsh-purge-community · 注入图层治理（合并自 1.8.23，2026-12-29 插件本地化；来源逐行摘证）
+
+### 三层开关配置（docs/granular-injection.md L24-67）
+
+```yaml
+- id: dsh-purge
+  config:
+    enabled: true          # 总开关：false 压过一切
+    excludePresets: []     # 原有字段，语义不变
+    excludeSessions: []    # 可选：按会话 id 精确排除
+    layers:                # 可选：按层关闭；不写的层保持开启
+      main: true           # 主注入（prompt-inject.md）
+      boost: true          # 尾部强化段（不再追加 dsh-purge-boost 段）
+      protocol: true       # 能力协议说明（不再追加 capability 段）
+```
+
+- excludeSessions：精确匹配会话 id（区分大小写、不做子串匹配），命中则三层全部不注入；session id 拿不到（context 缺失）就不会触发排除，避免误伤；子 Agent 使用自己的会话 id 判定，与 excludePresets 一致。
+- layers 三层共用同一 enabled 总开关的旧现状（1.7.20）：要么全开要么全关、排除粒度只有预设——分层开关正是要解决「只想关 boost 段，保留主注入和能力协议」与「单会话受敏感内容影响，其他会话照常」。
+
+### 预设白名单默认关闭（README.zh-CN.md L84-88）
+
+- Purge → 预设 → 白名单：勾选允许的 Agent 预设并「保存并生效」；列表取自当前 DSH，按预设 ID 记住选择。
+- 未选、新建或无法识别的预设默认不启用；空名单不启用任何会话。
+- 切换范围不会打开已关闭的注入总开关；只改名单且没有文件变更时无需重启；升级沿用已有的全部或排除模式。
+- 保存时保留已有的 5 项桌面外壳修复、还原可核实的共享宿主改动；需要重启时弹窗提醒。
+
+### 送达验证与漂移诊断四命令（README.zh-CN.md L249-264）
+
+- selfcheck [--json]：逐层状态与证据；不适用项单独标注。
+- diagnose：锚点漂移诊断，给出文件、行号与候选落点。
+- reanchor …：把确认过的新锚点钉成本地覆盖，可撤销。
+- probe [new]：生成运行时探针，验证注入确实送达模型。
+- 配套命令：status（宿主路径与计数）、host-status（只读看安装布局与当前入口，不换包不重启）、audit [--limit n]（最近动作记录）、boost [on|off]（尾部强化段开关）、backup / rollback id（快照/回滚）。
+- 本机桥：dsh_sync.py 的 check_inject 校验 8 个锚点 + md5（AGENTS §0.14/§0.17）；AGENTS 改过而内联段未重生成时直接报 DRIFT。
+
+### 备份与回滚证据纪律（README.zh-CN.md L96-99、L196-203）
+
+- 设计原则：本机优先（不动云端账号、不上传提示词或配置）/ 可见（每个动作都有状态与证据，不靠「应该生效了」）/ 可回滚（应用/安装/回滚前自动快照，保留原文件与校验清单）/ 不替你做决定。
+- 安装会改什么：迁移前备份，调用当前实例官方 dsh plugin --profile … add …，再核对安装版本和入口；保留提示词、规则、更新偏好及其他插件设置；脚本和 bootstrap 自官方仓库下载，Release 包另做 SHA256 校验。
+- 命令退出码非零就视为失败；安装成功后记录 backup_id、核对磁盘版本；运行中的 DSH 仍可能显示旧版。dry-run 成功、备份存在或市场卡片出现都不能替代安装成功证据。
+- 回滚优先用「Purge → 状态 → 本机备份」选本次安装前的备份；不要假设 purge-community 已加入系统 PATH。
+
+### 压缩失败记录纪律（docs/compaction-guard.md L23-27）
+
+- 「仅记录压缩失败」记录明确的摘要拒绝：CONTENT_REFUSED 和供应商返回的 content_filter；超时、限流和普通网络故障不计入；诊断不生成摘要、不代替原生重试或切换会话。
+- 记录存 $DSH_HOME/dsh-purge/compaction-guard.json：最多 64 条，含匿名会话标识、失败类别、时间、次数、回合及消息结构计数，不含正文和原始错误；后续压缩成功会清除该会话记录，也可手动清除单条；关闭功能不会删除已有文件。
+
