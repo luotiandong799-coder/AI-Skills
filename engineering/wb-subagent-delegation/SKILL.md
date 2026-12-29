@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: 判定任务是否真能并行提效并规范子 Agent 委派：主代理定边界分工与冲突汇总，子代理交结构化结果。适用：明确可拆并行的多任务、多 Agent 协作或 A2A 委派。不适用：单线快速任务（主代理直接做）或静态拆工单（转 to-tickets）。
-version: 2.85.9
+version: 2.86.0
 agent_created: true
 module: OI
 modules: OI
@@ -36,45 +36,7 @@ modules: OI
 - 子Agent失败 / 超时：主Agent先**重试一次并收紧范围 / 澄清输入**；仍失败则主Agent**自己补做该块**或明确标注"未覆盖 + 原因 + 可继续位置"。
 - **严禁**：为"继续执行"掩盖子Agent真实失败；把未完成的块伪装成已完成；把冲突块擅自选边不报。
 - 整合后必须对**冲突块与受影响结果重新核对**（尤其多个子Agent结论互相打架时）。
-## 多 agent 不预定义角色：给共享库让 lead 自建五张表，任务树可动态下钻（r1210C-1）
-
-来源：Anthropic `claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/`（2026-11-09，2026-12-10 r1210C 本轮重拉 151,477B，正文 19,308B）；逐串命中 `The lead set up five tables in the database` / `Announce` `Assign` `Notes` `Subtasks` `Landed` / `Subtasks: A to-do list where any agent can add a task and the first helper to claim it owns it` / `The tree grew whenever a piece proved too hard for a single agent, ultimately reaching 2,418 tasks up to 10 levels deep` / `Each piece could assume the pieces beneath it, so hundreds of helpers could work in parallel before those pieces were proved`
-
-- **只给两层，不按组织架构预设专家角色**：一个 lead + N 个 helper。lead 在前 10 分钟自建五张共享表：`Announce`（对全队的命令）、`Assign`（谁负责什么）、`Notes`（公开进展板）、`Subtasks`（任何 agent 可添加、第一个认领者拥有的待办）、`Landed`（完成日志）。
-- **任务树由执行者继续下钻**：一块任务对单个 agent 太大，就拆成子任务挂到树下；案例中树长到 2,418 个任务、10 层深。拆分权不只在 lead，执行者遇到过大块可以自己拆。
-- **父任务可以先假设子任务成立**：因此数百个 helper 能在子任务尚未证明前并行推进，不必等所有前置串行完成；这是“宽并行 + 深分解”同时成立的关键。
-- → 判据：**协调靠共享账本里的状态，不靠消息工具或固定角色**；固定专家角色是弱模型脚手架，强模型会按当前上下文自己分工。没有共享任务状态时，加再多 agent 也只是加重复。
-- **提升层**：工作流（共享账本与动态任务树）/ 可复用 Skill（五表 schema 与认领规则）。
-## 每 agent 独立沙箱、身份在沙箱外打标、共享库限时限量、分支隔离（r1210C-2）
-
-来源：同上，2026-12-10 r1210C 实拉；逐串命中 `Each agent worked in a sandbox with no internet access` / `A single shared machine hit its limits at about 100 agents: more than half of our 100-agent runs had to be stopped or restarted because memory, disk, or CPU ran out` / `With 1,000 separate sandboxes` / `The gateway tagged each request with the agent's identity outside the sandbox, to prevent one agent from posing as another` / `Database calls ran under a shared unprivileged role. Each SQL statement had a five-second time limit, and writes were refused above 256 MiB` / `An agent could push only to its own Git branch and open a merge request into main` / `A separate job then merged the changes into main, refusing them only in cases of a conflict or a fault`
-
-- **一个 agent 一个沙箱，不共享一台机器**：单机在约 100 个 agent 就到内存/磁盘/CPU 上限，100 个 agent 的跑批过半被迫停止或重启；改成 1,000 个独立沙箱后规模才上去。扇出前先算“每个 agent 的独立资源账”，不是只算总并发。
-- **身份必须在沙箱外打标**：网关在请求进入沙箱前写入 agent 身份，防止一个 agent 冒充另一个；不能依赖 agent 自报身份。
-- **共享资源用最小权限 + 硬限额**：共享数据库用无特权角色；每条 SQL 5 秒上限；单次写入超过 256 MiB 直接拒绝；agent 没有专用消息工具，只能经数据库与 Git 协作。
-- **写入只到自己分支，合并由独立作业做**：agent 只能 push 自己的 Git 分支并开 merge request；另一个作业负责合入 main，只在冲突或故障（如无关历史）时拒绝。
-- → 判据：**能否安全扇出，取决于三件事是否同时成立**：独立计算、外部断言身份、共享资源有界；缺一项，规模一上去就先坏在隔离或写入上。
-- **提升层**：工具（沙箱/网关身份/限额）/ 工作流（分支与合并流水线）/ 可复用 Skill（扇出资源账）。
-
-## 监控要双版本：看 CoT + 互通信 vs 只看动作；拦截按角色分级（r1210C-3）
-
-来源：同上，2026-12-10 r1210C 实拉；逐串命中 `a prompted LLM classifier that can block each tool call` / `When the classifier blocks a tool call, the whole agent team stops and a person must review the block before the team can restart` / `monitors that viewed the agents' chain of thought (CoT) and interagent communication were able to detect all sabotage attempts` / `In parallel, we run an action-based version of the same monitor—which sees only actions, not CoT—to guard against an agent's reasoning persuading the monitor` / `Only a block on the lead would have ended the run; a block on a helper removed just that helper` / `offline monitor ... able to look up actions from other agents`
-
-- **两个实时监控并行，各看一面**：CoT + agent 间通信监控能看见“怎么商量”的破坏，红队分解攻击全部被它抓到；只看动作的监控看不见推理，因此不会被 agent 的自我辩解说服。两者都不能单独省掉。
-- **离线监控补跨 agent 视野**：离线监控能回查其他 agent 的动作，专门发现单条实时流里看不出的跨 agent 协同问题。
-- **拦截范围随角色关键性分级**：拦到 helper 只移除该 helper，队伍继续；拦到 lead 则全队停止，必须人工复核后才能重启。不是所有拦截都该全停。
-- → 判据：**监控要分别回答“它怎么想的”和“它做了什么”**；只监控动作会漏协同型攻击，只监控 CoT 会被说服型推理绕过。拦截后的爆炸半径要按角色预先定义。
-- **提升层**：工具（双监控与分类器）/ 工作流（拦截分级与人工复核）/ 可复用 Skill（多 agent 监控面清单）。
-
-## 难度判断是暂定值：agent 会低估并提前停，靠实际吞吐重排与人类鼓励（r1210C-4）
-
-来源：同上，2026-12-10 r1210C 实拉；逐串命中 `Agents tend to give up on hard problems and misjudge their difficulty` / `Early on, helpers judged 47 of the 60 statements infeasible within the run's budget, yet the team went on to prove most of them` / `Human encouragement at such moments can keep agents from stopping too early` / `there is no reason to idle` / `do not wait for me` / `the team's throughput is far higher than the early 'infeasible-in-budget' verdicts assumed`
-
-- **早期“做不完”的判断经常是错的**：60 个命题里 helper 初判 47 个在本轮预算内不可行，团队后来证明了其中大多数。不要把第一轮可行性投票当成最终范围。
-- **按实际吞吐动态重排**：lead 先把人集中到 10 个可完成的命题，吞吐被证明远高于预期后，再把 helper 调回先前被判“不可行”的硬任务；并明确告诉空闲 helper “不要等我”，允许自取任务。
-- **在 agent 想停的时刻给人一句鼓励**：agent 倾向在难题前放弃并误判难度；人类在这些节点介入，能阻止团队过早收工。
-- → 判据：**难度估计是暂定值，实际吞吐才是调度依据**；检查点看“事实增量/完成速率”，而不是看早期可行性投票。若 agent 集体想停，先复核是不是低估，再决定缩范围。
-- **提升层**：工作流（动态重排与人类鼓励节点）/ 可复用 Skill（难度复核与停摆检查单）。
+## r1210C · 多 agent 协调面（五表任务树 / 沙箱隔离 / 双监控 / 难度重估）— 全文见 `references/kb/012.md` §r1210C
 
 ## r1214B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-1 正文预算下沉）
 
@@ -498,3 +460,10 @@ modules: OI
 - **★为什么不能合并成一个工具**：若把 `sys_session_send` 扩展成也能给平级会话发消息，原有 blanket exemption 会让 peer 写入**静默获得自动批准**（用户共享的独立会话可能被其他经理写入）；服务器 owner/source 检查通过 ≠ 原生审批通过。**服务器授权与原生审批是两项独立检查**：server-policy ALLOW 不能替代 harness 原生权限。选项里"保留一个工具但按目标动态批准"要额外做 destination-aware gate；默认选择是**保留两个工具名**。
 - **★判据/落地**：给子代理编排接消息工具时，按"是否有 parent 关系、是否要完成回执"分流；不要因实现复用而合并模型可见工具名；扩展现有自动批准工具的作用域前，必须重新验证 native consent 在 Chat/CLI 两条路径都覆盖目标；审批拒绝的目标不得产生事件，查找失败不得授予批准。
 - **提升层**：工具（审批作用域）／工作流（子代理派发与 peer 消息分流）／可复用 Skill（自动批准工具扩容检查）。触发词：sys_session_send、sys_session_message、native approval contract、allowedTools、approval_mode approve、autoApprove、destination-aware gate。
+
+## 编排型主会话（L2）：持久化 Main Agent 托管并行 Task 队列，子任务继承项目 Context，仅「待你拍板」才冒泡（来源：cxuanAI《无敌了！Claude 之父的十二个最强使用焚诀》https://mp.weixin.qq.com/s/x4vP0vjsexIiq6Qnmeip7g 2026-12-28 实拉，转述 Boris Cherny 12 条用法第 1 条）
+- **★Projects 分两层，先判自己在哪层**：`L1 容器型 Project` = Workspace + 共享配置 + 人类主管多条 Session（同一项目开多个 CLI / 多个会话平铺轮巡，本质没变、分散注意力）；`L2 编排型 Project` = 持久化 Main Agent + 自动托管并行 Task 队列 + 冒泡式人机交互确认。→ 判据：缺「主控自动拉子任务 + 子任务回执汇总」的仍属 L1 容器，多开几个会话不叫编排。
+- **★L2 三件构成**：① 只跟一条主对话（总控）说大块目标 / 需求列表 / 一堆 Bug，它自己拆解、派活、跟踪并汇总总表；② 主控自动并行拉起并托管子任务线程（不手动开新会话、不挨个轮巡 Session），只有某条子任务真需人拍板时才标 `Waiting on you` 向上冒泡；③ 项目 Context（仓库、规则、长期背景）沉淀一处，主控 fork 的每个子任务自动继承，不用反复交待。
+- **★原生 L2 缺失时的自制四步**（以反重力为例，其它 Coding Agent 同构）：① 项目目录加进 Project + 权限改 Auto + 开 Prevent Sleep 防长任务休眠；② Context 落成仓库文件：根 `AGENTS.md` 交代结构 / 构建命令 / 约定，分模块规范进 `.agents/rules/`，主控与并行 Worker 自动读取继承；③ pin 一条主对话当总控 + `/swarm` 派具名并行 Worker（配 `@verifier` 核对每条结论对应的真实文件路径）再汇总；④ 开 Remote Control 扫码绑手机端，离开工位可远程接管、云端与本机一键切换。
+- **★日常主对话三命令**：`/btw` 中途追问细节、`/compact` 大活干完后压缩上下文、`/learn` 自动沉淀永久规则。
+- **分工**：既有条管「是否并行 / 并行形状 / 隔离 / 收摊 / 难度重估」；本条管 **Project 两层的形态判定与 L2 编排工作台的四件构成**，重叠约 30%。→ **提升层**：工作流（主会话编排形态）／可复用 Skill（L2 工作台四步搭建清单）。触发词：L1 容器型、L2 编排型、Waiting on you、冒泡确认、托管 Task 队列、/swarm、/btw、/compact、/learn。
