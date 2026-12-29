@@ -221,6 +221,8 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
             [sys.executable, str(ROOT / "_tools/verify_skill_index.py")],
             cwd=ROOT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
         )
         if proc.returncode != 0:
@@ -230,6 +232,8 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
             [sys.executable, str(ROOT / "_tools/module_classify.py"), "--check"],
             cwd=ROOT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
         )
         if proc.returncode != 0:
@@ -281,9 +285,11 @@ def check_kb_diff(base: str) -> list[str]:
             ["git", "diff", "--unified=0", f"{base}..HEAD", "--", "*/SKILL.md"],
             cwd=ROOT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
             check=True,
-        ).stdout
+        ).stdout or ""
     except subprocess.CalledProcessError as exc:
         return [f"git diff failed for base {base}: {exc.stderr.strip()}"]
 
@@ -293,7 +299,7 @@ def check_kb_diff(base: str) -> list[str]:
         if line.startswith("+++ b/"):
             current = line[6:]
         elif line.startswith("+## ") and current:
-            m = re.match(r"\+##\s+(r\d+[A-Z]?(?:-\d+)?)", line)
+            m = re.match(r"\+##\s+(r\d+[A-Z]?(?:-\d+)?)(?![A-Za-z0-9])", line)
             if m:
                 added[current].add(m.group(1))
 
@@ -303,10 +309,12 @@ def check_kb_diff(base: str) -> list[str]:
         if not kb.exists():
             missing.append(f"{rel}: new entries {sorted(ids)} but references/knowledge-base.md missing")
             continue
-        kb_text = kb.read_text(encoding="utf-8", errors="replace")
+        refs = ROOT / Path(rel).parent / "references"
+        kb_files = [kb] + sorted((refs / "kb").glob("*.md"))
+        kb_text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in kb_files)
         for rid in sorted(ids):
             if not re.search(r"^#{2,3}\s+" + re.escape(rid) + r"\b", kb_text, re.M):
-                missing.append(f"{rel}: {rid} not synced to references/knowledge-base.md")
+                missing.append(f"{rel}: {rid} not synced to references/knowledge-base.md or kb/ shards")
     return missing
 
 
