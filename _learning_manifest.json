@@ -1,0 +1,23 @@
+{
+  "run_id": "run-20261229-213552-83388c",
+  "insight_id": "ins-6a22c865c5b1",
+  "insight_count": 1,
+  "base_commit_sha": "efa5fed3be83ba1d5bad39a6ac0eadcf100c958c",
+  "change_kind": "behavior_rule",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "windows-migrate-to-d-via-junction：迁移前四道闸门（robocopy 保真位/重解析遍历/目标卷合法/删旧副本证据）",
+  "evidence_refs": [
+    "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy",
+    "https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions",
+    "system/windows-migrate-to-d-via-junction/SKILL.md"
+  ],
+  "evidence_text": "该技能正文 118 行里复制步骤只写 robocopy /E /XJ，全包 grep copyall|dcopy 零命中，ACL 仅在第 114-116 行作为删不掉时的事后排查出现，即复制保真位从未作为前置判据。实拉 Microsoft Learn robocopy 参数表：/COPY 默认值为 DAT（不含 S=NTFS ACL、O=owner、U=auditing），/DCOPY 默认值为 DA（不含 T=时间戳），/COPYALL 才等于 /COPY:DATSOU，/MIR 会 overwrites the destination directory security settings，/XJ 的定义是 excludes junction points, which are normally included by default。因此现行「/E /XJ 全量镜像」会同时丢掉目录 ACL 与目录时间戳，而内层 junction 不加 /XJ 时会被当普通文件再复制一份（体积翻倍、旧副本与新盘同源）。Hard links and junctions 页另证 junction 可跨本地卷、但指向映射网络盘（C:\\dir1 linked to Z:\\dir2）与指向文件均为 not permitted，正文对该前置合法性无判据。",
+  "root_cause": "正文章节把迁移写成七步手工流程，复制命令只给了 /E /XJ 两个开关，既未声明 robocopy 两个默认 COPY/DCOPY 会丢掉 ACL 与目录时间戳，也未在 plan 阶段校验 junction 目标是否本地卷、内层重解析点是否会被遍历、删旧副本是否有透传证据，问题只能在上线后由应用行为异常反推。",
+  "proposed_solution": "新增《二·A 迁移前四道闸门》节（目标卷合法 / 复制保真位 / 重解析点遍历 / 删旧副本前置证据）并把标准流程第 1 步改为 /COPYALL /DCOPY:T /E /XJ；落地 scripts/migration_plan_check.py 对 plan JSON 一次输出 TARGET_UNC/TARGET_FORMAT/COPY_ACL_LOST/DIRMTIME_LOST/MIR_OVERWRITES_DEST_ACL/REPARSE_TRAVERSE/DELETE_WITHOUT_PROOF/DELETE_LIVE_PATH，含 12 组自测样本。",
+  "test_command": [
+    "python3",
+    "system/windows-migrate-to-d-via-junction/scripts/migration_plan_check.py",
+    "--self-test"
+  ]
+}
