@@ -17,7 +17,7 @@
   python decision_model.py --items a.txt --criteria '{"pass":"正常","spam":"广告"}'
 
 字段参考：model 固定 decision-model；question type 支持 choice/noul/score。
-环境变量 QWEN_TP_KEY 优先，缺省用内置套餐 Key。
+密钥由环境变量 QWEN_TP_KEY（或 QWEN_TOKEN_PLAN_CN_API_KEY）或调用参数 key= 提供；2026-12-30 起移除硬编码 Key（§0.6 密钥不入仓）。
 """
 import argparse
 import json
@@ -27,14 +27,18 @@ import urllib.error
 import urllib.request
 
 ENDPOINT = "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone"
-DEFAULT_KEY = (
-    "sk-sp-H.IIMYLM.4Mv0.MEYCIQD_n8N-9hJW_hVEWB57sqdNsC3eA4-"
-    "AUH2q2kIW3BCl8AIhAMnptKbtGRubUdCDh3VeIJeUQJ59ghc6FQCGUlou5VZ3"
-)
+DEFAULT_KEY = ""  # 不内置明文密钥，统一走 _resolve_key()
+
+
+def _resolve_key(key=None):
+    k = key or os.environ.get("QWEN_TP_KEY") or os.environ.get("QWEN_TOKEN_PLAN_CN_API_KEY")
+    if not k:
+        raise RuntimeError("缺少千问 Token Plan 密钥：请设置环境变量 QWEN_TP_KEY 或在调用时传 key=...（已按 §0.6 移除硬编码密钥）")
+    return k
 
 
 def call(payload, key=None, timeout=120):
-    key = key or os.environ.get("QWEN_TP_KEY") or DEFAULT_KEY
+    key = _resolve_key(key)
     payload.setdefault("model", "decision-model")
     req = urllib.request.Request(
         ENDPOINT,
