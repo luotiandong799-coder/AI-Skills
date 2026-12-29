@@ -1,0 +1,23 @@
+{
+  "run_id": "run-20261230-023234-7c4a1b",
+  "insight_id": "ins-3f8c21e0a5d7",
+  "insight_count": 1,
+  "base_commit_sha": "218dcdcc62868082240f8160a30d7f9a45085e95",
+  "change_kind": "behavior_rule",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "归档 plan 先过目标名闸门：非法字符/保留名带扩展名/尾随空格点/批内 normcase+NFC 撞名，决策四值留痕",
+  "evidence_refs": [
+    "https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file",
+    "https://github.com/sindresorhus/filenamify",
+    "system/file-semantic-filing/SKILL.md"
+  ],
+  "evidence_text": "MS 命名规范页原文列出九类保留字符（尖括号、冒号、双引号、正斜杠、反斜杠、竖线、问号、星号）与 0–31 控制字符，并明写 NUL.txt 与 NUL.tar.gz 都等价 NUL、上标 COM¹ 会让 echo test > COM¹ 直接失败、名字不得以空格或句点结尾；而 file-semantic-filing 正文 §五.5 只写“目标已存在则加 _YYYYMMDD 后缀”，既无单名合法性判据，也无批内撞名（x.docx 与 X.docx 落同一目标）与决策留痕，失败要到 Move-Item 才暴露。",
+  "root_cause": "§四 只把重名当作目标目录已有同名，未区分本批两条归一后撞同一目标与名字在 Windows 上根本写不出两类，且 manifest 在移动前落盘，事后无法反推哪一行被系统自动改名。",
+  "proposed_solution": "在 §六B 与 §七 之间新增六·C 目标名闸门五条有序判据（非法字符/保留名按主干/尾随空格点/批内 normcase(NFC) 撞名/决策四值+reason 码），并新增 scripts/filing_name_check.py 做 plan 级校验与 12 例自测。",
+  "test_command": [
+    "python3",
+    "system/file-semantic-filing/scripts/filing_name_check.py",
+    "--self-test"
+  ]
+}
