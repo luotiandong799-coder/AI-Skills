@@ -134,32 +134,6 @@ EXIF 侧同样分裂：`DateTimeOriginal` 本身不带时区，时区另存于 `
 
 **来源（r1128A 独立实拉 2026-12-06）**：`ffmpeg.org/ffmpeg-formats.html`（mov demuxer `ignore_editlist`/`advanced_editlist` 默认值；muxer `movie_timescale` 1000、`video_track_timescale` 0、`use_editlist auto`、`write_tmcd auto`、faststart 二次扫描）；`ffmpeg.org/ffmpeg.html`（`-display_rotation` 逆时针定义与覆盖语义、`-autorotate` 默认开、`-map_metadata` 默认映射、`-keep_metadata` 与 stale key 自动丢弃、`major_brand` 恒移除、`-bitexact`）；`ffmpeg.org/ffprobe.html`（`show_entries` 语法；MOV timecode 只来自 tmcd 轨）；`ffmpeg.org/ffmpeg-codecs.html`（color_primaries / color_trc / colorspace 三组独立枚举，含 unspecified）；`exiftool.org/TagNames/QuickTime.html`（UTC 规范 vs 相机存本地时间、默认不假设时区、QuickTimeUTC 选项）；`exiftool.org/TagNames/EXIF.html`（Orientation 八值、OffsetTime/OffsetTimeOriginal 分列）；`wiki.multimedia.cx/index.php/QuickTime_container`（mdhd 结构、stts 时长公式、moov/mdat 顶层结构）；`developer.apple.com/.../QTFFChap2/qtff2.html`（QTFF 是 MP4/JPEG-2000 基础，atom 容器模型）；`agentskills.io/specification`、`skills.sh`、`ghtrends.dev/daily/2026-12-06/`、`docs.n8n.io/.../binary-data/`、`pipedream.com/docs/code/nodejs/working-with-files/`（生态面交叉，无同主题增量）。
 
-## r1241C-3 · 复刻成片：原片决定画布与时间，逐刀口读连续帧，差值报告收尾（来源：GitHub `heygen-com/hyperframes` `skills/reverse-any-video/SKILL.md`（SHA `3c3fd29bf87`），2026-12-11 r1241C 一手实拉；逐串命中 `the root composition is that size exactly, data-fps is its rate` / `its duration is the video's frames ÷ fps, not the audio's length` / `every cut with its frame, including jump cuts and punch-ins inside one take, which ffmpeg's scene score misses` / `Write times as frame ÷ fps rounded down` / `Read consecutive frames wherever something changes`）
-
-- **★画布与时长由原片决定，不由音频决定**：根组合尺寸取探测值，`data-fps` 取原片帧率（NTSC 保留分数如 `30000/1001`），时长 = 总帧数 ÷ fps。→ 判据：**按音频长度定时长，最后一个镜头会被拉长或截断**。
-- **★切点检测要含"跳切与推近"**：ffmpeg 场景分数会漏掉同一条长镜头内的跳切和推镜，必须用专门的切点测量逐条列出帧号。→ 判据：**漏一个跳切，整段节奏就错**。
-- **时间写法向下取整**：`frame ÷ fps` 取到毫秒时向下取整（30fps 第 83 帧 = `2.766666`，写 `2.767` 会晚一帧）。→ 判据：**四舍五入等于固定晚一帧**。
-- **声音用原片整轨**：把原视频作为一条覆盖全片的音轨，所有画面片段静音；不抽轨、不重编码。→ 判据：**重编码会把声画偏移变成不可比**。
-- **读连续帧而非抽帧表**：每个切点、入出场、转场前后各读几帧；1 秒或 0.25 秒一张的抽帧表会漏 1–3 帧的时序、进出方向、叠化与单帧闪。→ 判据：**抽帧只能看"有什么"，连续帧才能看"怎么动"**。
-- **收尾用差值报告，只修看得见的**：报告列漏切/多切、时长、声画偏移、内容缺失段、最差时刻并排；改完再渲一次就停。→ 判据：**不设停止条件会无限重渲**。
-- **一个 agent 看全片，胜过多个子 agent 各看一遍**：复刻依赖跨镜头的连贯判断，切碎会丢上下文。
-- **交付说明（REVERSE.md）四栏**：重建了什么、裁切了什么、重拍了什么、哪里是近似（如替换字体）+ 最后一次差值的数字；里面只记方法不记价格，命令只作备注、恢复时按配方重建并先 `--plan` 校验，不照抄执行。
-- **提升层**：工作流（视频复刻）/ 工具（切点与差值）/ 可复用 Skill（复刻检查单）。触发词：reverse video、frame ÷ fps、measure cuts、jump cuts、consecutive frames、diff report、REVERSE.md。
-
-## r1253C-3 · 用户给的素材先体检再策划：逐个探参数、转成策划含义，绝不从文件名猜内容（来源：同上 `OpenMontageInc/OpenMontage` README（SHA `add26aa3313c`）；逐串命中 `the system probes every file (resolution, codec, audio channels, duration) and builds planning implications before a single creative decision is made` / `No hallucinating content from filenames`）
-
-- **★素材一到手先探四项：分辨率、编码、声道、时长**：这四项决定"能做什么、不能做什么"，且都不需要看画面就能拿到。→ 判据：**不探参数就开始策划，等于在假设上做方案**——竖屏素材被当横屏剪，返工从第一刀开始。
-- **★探完要翻译成"策划含义"，不是列参数表**：1080×1920 竖屏 → 只能做竖版短视频；单声道 → 不能做立体声分离；23.976fps → 与 30fps 素材混剪要处理帧率；时长 8 秒 → 撑不起 30 秒段落。→ 判据：**参数本身没用，参数对方案的约束才有用**。
-- **★禁止从文件名推断内容**：`final_v2_ok.mp4` 不告诉你画面是什么；内容判断只能来自抽帧读图或转录文本。→ 判据：**文件名是命名者当时的心理状态，不是素材事实**。
-- **★体检结果要写进策划文档，成为后续决策的前提**：哪条素材可用、哪条要补拍、哪条只能当空镜，全部落到文档里。→ 判据：**只在对话里说过一次的约束，下一轮就消失了**。
-- **★和"抽帧读内容"配合，不互相替代**：参数探的是"能不能用"，抽帧读的是"讲了什么"；前者用 ffprobe，后者用视觉。→ 判据：**两项都做才算体检完**。
-- 与 `wb-media-forensics` 既有"画面 > 字幕 > 标题"条的分工：那条管**内容证据优先级**；本条管**技术参数前置体检与策划含义转换**，重叠约 30%，独有增量 >65%。
-- 提升层：工具（ffprobe 四项）/ 工作流（体检→策划含义→写入文档）。触发词：素材体检、probe、分辨率/编码/声道/时长、策划含义、不从文件名推断。
-
-## r1528C-2 · 抽帧评审的三条硬规矩：按帧率定密度、按命名部件判缺陷、结论必须留"没查什么"
-
-- **抽帧密度跟帧率挂钩，单点抽查必漏**：按约每秒 2 帧扫（`frameInterval` 取源帧率的一半，24fps → 12）。实例：`a spot check of one frame per shot read clean at 10.5 seconds on a clip whose defect appeared at 11.0`。→ 判据：别用"我看了一眼首帧/末帧是好的"当结论；漂移常在中段淡入，前后帧同时干净不构成证据。
-- **判缺陷要按"命名部件清单"逐项过，分清漂移与动画**：命名部件增加 / 缺失 / 换色 / 变形 = 漂移（缺陷）；随动作摆动的部件（斗篷甩动、天线倾斜）= 动画（正常）。→ 判据：动手看片前先把该出现的部件列成一张表，再逐帧对照，否则只能凭"感觉不对劲"。
-- **联络表（contact sheet）只能发现问题，不能排除问题**：`Sheets at this size cannot rule out a fault, only find one`；判手指、脸这类细节必须裁切放大。弱替代会骗人——红像素统计在烛光上同样触发，`it ranked nothing`。→ 判据：先用联络表扫全片定位可疑点，再对可疑点裁切复看；不要用单一像素指标当验收。
-- **每条评审结论要带三样东西**：缺陷时间戳、按变体分别排名、以及"哪些检查没做"的明示。→ 判据：只有"通过/不通过"的报告无法复核也无法回归；缺"未检项"声明就是把不确定性藏起来了。
-- 与 `engineering/wb-review-gate` §r1528B-2（判定取最坏值）配套：本条管"怎么取样"，那条管"取样结果怎么定性"。
+## r1241C-3 · 复刻成片：原片决定画布与时间，逐刀口读连续帧，差值报告收尾（全文见 references/knowledge-base.md）
+## r1253C-3 · 用户给的素材先体检再策划：逐个探参数、转成策划含义，绝不从文件名猜内容（全文见 references/knowledge-base.md）
+## r1528C-2 · 抽帧评审的三条硬规矩：按帧率定密度、按命名部件判缺陷（全文见 references/knowledge-base.md）

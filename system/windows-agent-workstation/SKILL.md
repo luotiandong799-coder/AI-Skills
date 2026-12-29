@@ -127,17 +127,5 @@ modules: OI,SI
 - **★没有 `--session` 会"接着上次"，接不上就静默开 Home**：上次会话已不存在时开 Home，且初始 `--message` **不发**并给出提示。→ 判据：脚本化投喂首条消息前显式指定 `--session`，否则可能整条消息被丢掉。
 - **提升层**：工作流（终端交互模式选择与中断语义）／工具（本地/网关模式与队列命令）／可复用 Skill（忙时输入决策：steer or queue）。
 
-## r1556C-3 · Windows 本机装 Agent 是"三选一"，不是一条安装路：本机 MCP 模式还能不装网关就用（来源：docs.openclaw.ai `platforms/windows`，正文 2,123 词，2026-12-23 r1556C 实拉；逐串命中 `installs without administrator privileges` / `Install a local native gateway ... Installs the Gateway from Microsoft Store with WinGet and runs it in an isolated session` / `Creates an app-owned OpenClawGateway WSL distro ... Your other distros are not changed` / `Windows Server does not support the native Gateway` / `Native setup uses its own profile and does not replace an existing Gateway` / `Local MCP mode ... without a running Gateway` / `It works with or without node mode` / `Command Center`）
-- **★首次启动三选一，判据是"机器支持什么"而不是"哪条最全"**：① **本机原生网关**（Microsoft Store + WinGet 装、跑在隔离会话、由 Store 更新、**无需管理员**，仅当系统报告原生支持才可用，`Recommended`）；② **本机 WSL 网关**（建一个**应用独占**的 `OpenClawGateway` 发行版，**不动你其它发行版**，原生不支持时才选）；③ **接已有网关**（本机/别的 WSL/远端/SSH 隧道，**不在本机装**）。→ 判据：**"装在哪"先看系统报告与已有网关**；已有网关时再装原生会把配置分叉（原生用自己 profile、不替换已有网关）。
-- **★Windows Server 没有原生网关**：只能走 WSL 或远端。→ 判据：**服务器版 Windows 上追"原生安装失败"是白费**。
-- **★本机 MCP 模式与节点模式是两条独立通道**：把 Windows 能力**以 MCP 暴露**给本机 MCP 客户端（Claude Desktop / Claude Code / Cursor）**不需要运行网关**，端点与 bearer token 在开发者/高级设置里显示；**可与节点模式并存，也可单独用**。→ 判据：**"我只想让本机 IDE 用上这台机器"就别装网关**；反之要让远端 agent 用这台机器才走节点模式。
-- **★节点模式的能力按族给，敏感项单独 opt-in**：`screen.snapshot` 默认可，`screen.record`/`camera.snap`/`camera.clip` 要显式开启；系统族 `system.run`/`system.notify`/`system.which`；设备族 `location.get`/`device.info`/`device.status`；语音族 `talk.ptt.*`/`talk.speak`。→ 判据：**"能力有"分两层**：声明 + 显式 opt-in，缺一层现象都是"命令不存在"。
-- **提升层**：工作流（三选一决策树 + 装完看 Command Center 的连接/配对/节点/频道四项）／工具（本机 MCP 端点与 bearer token）／可复用 Skill（"要本机能力先问是给谁用"）。
-- **判重**：库内 §r1551B-1 讲"开机自启三道门"（计划任务提权、WSL 保活、端口转发），本条讲**装哪条路 / 不装网关也能用 / 能力分族**，`app-owned` 与 `does not replace an existing Gateway` 全 0 命中，重叠约 30%。
-
-## r1562C-2 · 残留进程回收要 fail-closed：查不动就不起新进程，而 Windows 没有等价机制（来源：docs.openclaw.ai `plugins/codex-harness/recovery`（正文 25,392 字符，2026-12-23 r1562C 一手实拉）；逐串命中 `On macOS and Linux, OpenClaw stops Codex processes left by a Gateway that is no longer running` / `It does this at startup and before it starts a new Codex process` / `It leaves alone other live Gateways, other state directories, and WebSocket or Unix-socket app-servers that you manage` / `If OpenClaw can't inspect or stop a leftover process, it doesn't start a new one` / `Don't change permissions` / `OpenClaw finds only processes that it registered when it started them` / `It can't find children left by older versions or that detached` / `Windows has no equivalent recovery`）
-- **★回收时机是"启动时 + 每次起新进程前"，不是退出时**：崩溃或强制关机留下的孤儿进程，靠**下一次启动前的清扫**补掉。→ 判据：别指望优雅退出负责清理；要看"启动时有没有扫"。
-- **★只清"上一代网关的"，不碰别人**：只停那些由**已经不在运行的网关**留下的进程；其它仍在运行的网关、其它状态目录、你自己管理的 WebSocket/Unix socket 服务一律不动。→ 判据：多实例/多状态目录并存时，粗暴 `kill` 同名列进程会误杀邻居。
-- **★查不动就拒绝启动（fail-closed）**：无法检查或无法停止残留进程时**不启动新进程**，只报原因让人处理，并且明确"**不要改权限**"。→ 判据：遇到"起不来"，先看是不是残留进程挡路，改权限是把诊断信息也一起废掉。
-- **★只认自己登记过的进程**：注册表里没有的（旧版本留下的、已脱离父子关系的）**找不到**；**Windows 完全没有等价恢复机制**。→ 判据：Windows 上的残留进程只能自己按端口/命令行特征查（`Get-CimInstance Win32_Process` 筛 `CommandLine` + 起止时间），并把它写进启动前检查单；macOS/Linux 的自动回收经验不能平移到 Windows。
-- **判重**：`no equivalent recovery` 0 · `orphan` 3 处均非进程回收语义 · `残留进程` 出现在存储审计/可靠性技能但无 fail-closed 与平台差异条款。**提升层**：工具（启动前清扫）/ 工作流（跨平台差异检查单）。触发词：orphan process、leftover Codex、fail-closed startup、registered processes、Windows 无等价。
+## r1556C-3 · Windows 本机装 Agent 是"三选一"，不是一条安装路：本机（全文见 references/knowledge-base.md）
+## r1562C-2 · 残留进程回收要 fail-closed：查不动就不起新进程，而（全文见 references/knowledge-base.md）

@@ -93,268 +93,36 @@ description: 规范跨机执行（SSH/云主机/容器）：坐标只认执行�
 - **★集合变化要回收**：本轮服务的 home 列表每轮重发布，离开集合的 home 的并行池要被回收，否则每个曾服务过的 home 永久留一个线程池。
 - **判据**：多实例下出现"任务卡在运行中/幽灵任务/资源不释放" ⇒ 查键是不是裸 id、释放是不是在作用域外解析。
 
-## r1348C-3 · 唯一写者 + 所有者栅栏（epoch）：接管先拿锁再 bump，顺序反了就把活着的写者踢出局（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/session-storage.md`，SHA `f5c4a2568e9a43f5a9c06ebe7c1091cebf61e3d7`，2026-12-15 r1348C 经 GitHub MCP 实拉全文；逐串命中 `The agent's gateway is the only writer of canonical sessions` / `Out-of-process managed workers write through that owner (RuntimeSessionStore RPC), never by opening state.db for transcript writes themselves` / `The runtime_epoch row is the store's owner fence: the gateway captures it once at boot and every write is checked against it, so bumping it is a takeover` / `begin_runtime_epoch() refuses a bump while another process holds the agent's gateway.lock flock, because a stray bump leaves the running gateway permanently behind the fence` / `every write on that store then fails with stale_epoch until it restarts, and /reset does not recover it`；全库 `runtime_epoch` 0、`stale_epoch` 0）
-
-- **★写入只许一条路**：网关是唯一规范会话写者；CLI/TUI/桌面/API/ACP/cron/bot/kanban 全是客户端，经会话权威接口提交输入；进程外托管 worker 只走所有者 RPC，**绝不自己打开库写转写**。
-- **★栅栏用"启动时捕获一次 + 每次写校验"实现**：epoch 变 = 换主。
-- **★只有锁持有者能 bump**：没有锁就 bump，正在跑的写者会**永久落在栅栏后面**，此后每次写都 `stale_epoch`，重启才恢复，复位操作救不回来。
-- **★推论一：接管的顺序是"先拿锁，再 bump"**——反了就是把活着的写者踢出局。
-- **★推论二："写失败但版本号很新"要查是不是别人在你不知情时 bump 过**。
-- **判据**：多进程共享一个状态库时，先问"谁是唯一写者、栅栏在哪、谁有权抬栅栏"。**提升层**：工具（并发写控制）/工作流（多客户端架构）。触发词：single writer、RuntimeSessionStore RPC、runtime_epoch、owner fence、begin_runtime_epoch、stale_epoch、takeover。
-
-## r1402B-3 · 搬迁的"放弃源"只有一种合法情形；派发是单向的，自动选机只重试"准备前"的失败（来源：同上页，同轮实拉；逐串命中 `Only a Gateway target may add abandonSource: true, and only when the exact source is a currently offline paired-device placement` / `That durable decision force-fences and destroys the remote owner, skips remote workspace reconciliation, and continues from the last Gateway-synced state without replay; unsynced files and in-flight work may be lost` / `Available, unknown, profile, and other-worker sources reject explicit abandonment` / `Dispatch is one-way; worker-to-local pull-back is not part of this RPC` / `Automatic selection first ranks worker-slot runtimes by admitted work relative to worker capacity, then by free slots after accounting for pending dispatches, and finally by device ID` / `Only host eligibility failures detected before workspace preparation begins are retried, after any failed allocation is cleaned up, with up to three ranked candidates total` / `A missing origin, unmatched mapping, or mapping to an unconfigured profile returns a typed INVALID_REQUEST without provisioning or falling back to another target` / `The caller supplies the exact observed generation, environment, and owner epoch; session authorization and those source facts are revalidated before the move commits`）
-
-- **★"放弃源"是唯一可跳对账的通道**：只有**目标是网关**、且**精确源是当前离线配对设备**时才能 `abandonSource:true`；这一决定是**耐久**的——force-fence 并销毁远端 owner、跳过远端工作区对账、从最后一次网关同步态继续且**不重放**，**未同步文件与在途工作可能丢**。可用/未知/profile/其他 worker 来源一律拒绝显式放弃。
-- **★派发单向**：`sessions.dispatch` 只负责"搬过去"，**worker→local 的拉回不在该 RPC 里**；别在同一个调用里假设有回流。
-- **★自动选机有明确排序与重试边界**：先按"已接收工作量 / worker 容量"排，再按扣掉在途派发后的空闲槽位，最后按设备 ID；**只重试工作区准备开始前**的宿主资格失败（清理失败分配后，最多 3 个候选），其他错误立即返回、**已开始的工作不重放**。
-- **★映射缺失不回落别处**：origin 缺失、映射未命中、映到未配置 profile → 类型化 `INVALID_REQUEST`，**不做供给、也不改投其他目标**（静默改投比报错危险）。
-- **★搬迁提交前要复核源事实**：调用方须给精确的 generation / environment / owner epoch，**提交前重新校验会话授权与这些源事实**，否则并发的旧快照会把活着的会话搬走。
-- **判据**：搬迁后"文件少了、在途任务丢了" ⇒ 是不是走了 abandonSource；"自动选机试了七八次" ⇒ 重试越过了准备前边界。与 `system/remote-exec-world` 既有 r1348C-3（唯一写者 + epoch 栅栏，重叠约 30%）分工：那条管**写权归属**，本条管**搬迁的目标约束与重试边界**。
-- **提升层**：工作流（迁移预案）/ 工具（RPC 语义）。触发词：abandonSource、one-way dispatch、host eligibility、owner epoch。
-
-## r1403A-2 · 运行槽是"有下限的弹性池"：默认 8 槽永不因限流而减，多出来的槽按内存与安静分钟恢复（来源：同上 `how-it-works.md`；逐串命中 `Up to eight jobs run at once. While all eight are busy and more are due, each time the queue is drained ... it starts one more job if at least 1 GiB of memory is free, up to 16` / `Running jobs are never stopped, and condition checks do not use these slots` / `A provider rate limit or overload can pause extra runs for that provider when automation and hook turns sharing its budget hold more than eight agent sessions. The eight default slots stay available` / `its occurrence waits without holding a slot or repeating a completed condition check` / `Each quiet minute restores one extra slot for the provider at the next queue drain` / `A Gateway warning records each reduction, and a restart clears the backoff` / `Running jobs fill freed default slots first, so only work above that floor uses extra slots`）
-
-- **★扩容是"排空时 +1"而不是一次性拉满**：默认 8 并发，队列每排空一次（有作业结束或到期）且**至少 1 GiB 空闲内存**才多起一个，上限 16；内存读数取 Node 可用内存（**容器内存上限也算在内**）。
-- **★限流只减"多出来的槽"，不碰地板**：provider 限流/过载时，若共享该预算的 automation 与 hook 回合已占 **>8 个 agent 会话**，可暂停该 provider 的额外运行；**默认 8 槽始终可用**；backoff 中的作业**等待时不占槽、也不重复已完成的条件检查**；缺省槽的释放优先被运行中的作业占回，只有超过地板的部分才用额外槽。
-- **★恢复是时间函数**：每安静一分钟在下次排空时恢复**一个**额外槽；每次削减都写 Gateway 警告；**重启清 backoff**。**运行中的作业永不因降容被停**，条件检查不占槽。
-- **★换 provider 就换账**：某个额外运行降级到另一 provider 后，此后**记在新 provider 头上**——不是跟着原作业走。
-- **判据**：排队突然变长先看是地板打满还是额外槽被暂停；把"限流"当"系统崩溃"而重启，只会清掉 backoff 并把压力重新打回去。与 `system/remote-exec-world` 既有派发条款（重叠约 25%）分工：那条管"派给谁"，本条管"同时能跑几个"。
-- **提升层**：工作流（容量排障）／可复用 Skill（并发池参数表）。触发词：eight default slots、1 GiB、up to 16、extra slot、quiet minute、backoff clears on restart。
-
-## r1405B-1 · 工单派发默认"小步保守"：单趟最多三个 worker，每个执行者同时只准一张活跃卡（来源：docs.openclaw.ai `cli/workboard.md`，14,171 B，2026-12-17 r1405B 实拉；逐串命中 `One dispatch starts at most three workers by default` / `Each owner or agent may hold one active (running or claimed) card at a time, counted across boards` / `a board's maxActivePerOwner orchestration setting raises that limit` / `The per-owner limit still applies, so the effective number of starts can be lower`）
-
-- **★两道上限叠加**：单趟 `dispatch` 默认**最多启动 3 个 worker**；每个 owner/agent **同时只能持一张 running 或 claimed 的卡，且跨 board 计算**；board 级的 `maxActivePerOwner` 可以抬高该板的上限。
-- **★两层上限不互相替代**：`--max-starts` 只改单趟条数，**per-owner 限制照旧生效**，所以实际上车数可能更少；超限的卡**留给后续派发**，不排队、不抢占。
-- **★跳过而非重排**：archived 与已被 claim 的卡直接跳过；空闲扫描**不改 ready 卡的历史**，既有计数与时间戳保留为历史值，新的启动用卡的 launch/attempt/execution 历史记账。
-- **★派发循环六步定序**：把依赖就绪的子卡提为 `ready` → 清理过期 claim 与超时 worker → 选小批未 claim 的 ready 卡 → **workspace 与 target-worker 策略检查**后再 claim → 用有界卡上下文 + claim token 起 subagent → 把 run id、session key、执行状态与 worker 日志写回卡。
-- **判重**：`maxActivePerOwner`、`at most three workers`、`startFailures`、`stranded_ready` 全库 0 命中，判为真独有（既有并发池纪律讲"池容量"，未涉及**逐卡内存量 + 跨板计数**）。
-- **提升层**：工作流（多 worker 派发）／工具（dispatch 参数）。触发词：at most three workers、maxActivePerOwner、across boards、claim、max-starts 不覆盖 per-owner。
-
-## r1405C-2 通道绑定的具体度阶梯与就地升级
-
-来源：docs.openclaw.ai 的 `cli/agents.md` 路由绑定段。
-
-**三层具体度，从宽到窄**：`channel:*` 匹配该通道全部账号；`channel:account` 只匹配单个账号；只写 `channel` 只匹配默认账号（除非 CLI 能安全解析出插件专属账号范围）。存储层还有一条易错规则：**没有 accountId 的绑定只匹配字面上叫 `default` 的账号**，而 `accountId: "*"` 才是通道级兜底，且它比显式账号绑定更不具体。
-
-**比较按规范化账号 ID，不按大小写**：冲突检测、去重与移除都走规范化后的 ID，账号 ID 大小写不产生两条不同路由。
-
-**升级而不是叠加**：同一 agent 已有不带 accountId 的通道绑定，之后再绑显式或可解析的 accountId 时，系统**就地升级那条已有绑定**，不新增重复。升级后该绑定只作用于新账号，默认账号需要时得显式再绑一条 `channel:default`。省略 `--agent` 时 `bind`/`unbind` 落在当前默认 agent 上——批量改绑前先确认默认 agent 是谁。
-
-**用途**：把入站流量钉到指定 agent；若要每个 agent 暴露不同技能，另配默认技能与按 agent 技能两条配置项。
-
-## r1524A-2 · 杀超时只杀得到"壳"：子进程要单独成组、按组发信号、留升级定时器，并给 stdout 管道加 drain 超时（来源：WaytoAGI 转载《Agent Sandbox 进程管理：子进程清理与跨平台实现》`https://www.waytoagi.com/kb/ai-agents/agent-sandbox-process-management`（245,781 B 页，2026-12-22 r1524A 实拉；逐串命中 `sh 确实被杀掉了，但那个 sleep 100 依然在宿主机后台活得好好的` / `child.kill() 只杀掉了最外层的 sh 外壳；里面的 sleep 100 没了父进程，会被操作系统（Linux 下的 init/PID 1 或 macOS 下的 launchd）直接"收养"` / `只要让拉起的子进程单独成组，以后它里面不管生出多少个孙子进程，默认都会继承同一个组号（PGID）` / `传入负数 -pid，表示把信号发给整个进程组，而不是单个进程` / `先发 SIGTERM 是"礼貌通知退出"……等一小段宽限期（比如 500ms）后必须补一发 SIGKILL` / `graceTimer deliberately NOT cleared: the SIGKILL escalation must be able to reach tree survivors after the direct child settles` / `如果里面派生的孙子进程继承了标准输出管道（stdout / stderr）一直不关，Node.js 的 close 事件就不会触发，外部的 await 就会永远卡在那里` / `taskkill /T /F`）；全库 `孤儿进程` 0 · `进程树` 0，与 §r1421（systemd unit 停整组）不同轴：那条讲"父已死才动组"，本条讲"超时清理时如何不漏孙进程"）
-
-- **★根因**：`child.kill()` 只发给最外层 shell；shell 退出后其下的 `sleep`/死循环被 init 收养，脱离所有控制继续吃 CPU。→ 判据：杀完后仍能在 `ps` 里看到同名进程 = 清理失败，不是"偶发"。
-- **★三步修法**：① `detached: true` 让子进程自建会话/进程组（自己当组长）；② `kill(-pid)` 对**整组**发信号；③ 先 `SIGTERM` 给宽限（如 500ms 收尾），再 `SIGKILL` 兜底，并吞掉 `ESRCH` 这类"组已消失"的竞争错误。
-- **★升级定时器不能提前清掉**：最外层子进程先退出 ≠ 组内孙进程都死了；`graceTimer` 必须留着，让 `kill(-pid, 'SIGKILL')` 到时还能扫一遍幸存者。
-- **★还有一处更隐蔽的挂死**：孙进程继承了 stdout/stderr 管道且不关闭 → 主进程的 `close` 事件不触发 → 上层 `await` 永久挂起。修法是 exit 之后另起一个受同样宽限期约束的 **pipe drain 超时**，到点强制销毁流并结算结果。
-- **★跨平台**：Windows 没有 POSIX 进程组，改用 `taskkill /T /F`（/T 杀整棵树）。
-- **提升层**：工具（进程清理实现）／工作流（沙箱超时策略）。触发词：孤儿进程、进程组 PGID、detached、kill(-pid)、SIGTERM 升级、graceTimer、pipe drain、taskkill /T。
-
-## r1526B-3 · 会话级环境覆盖是"临时补丁"不是配置：替换非合并、重启即失、子会话拿副本、越权不设防（来源：GitHub `1jehuang/jcode`·`docs/HARNESS.md`「Session subprocess environment」，SHA `2933e0a5e464319b7811ec21697e33378cb80dcf`，2026-12-22 r1526B 经 GitHub MCP 重新实拉；逐串命中 `The map replaces, rather than merges with, previous overrides. An empty map clears it` / `Each accepted job keeps its own snapshot. Updating or clearing a session's map does not alter already accepted jobs or running processes` / `Forks, transfers, and swarm children receive independent copies of their parent's current overrides. Subsequent parent updates do not update existing children` / `Overrides are ephemeral and are explicitly lost on daemon restart or reload` / `Clients must reapply overrides before submitting resumed work` / `This is environment isolation, not a security sandbox or secret-redaction system` / `a command can print its environment into tool output`）
-
-- **★覆盖语义是"整体替换"**：`SetSessionEnv` 传入的 map 替换旧 map，不合并；空 map 等于清空。判据：想"只加一个变量"却直接传增量，会把之前的其它覆盖一起抹掉——要么读旧 map 再合并后传，要么每次都传全量。
-- **★生效边界在"任务被接受的那一刻"**：已接受/已在跑的任务各自保留自己的快照，事后改 map 不影响它们；要新值必须新起任务。
-- **★子会话拿副本，不是引用**：fork/transfer/swarm children 各得一份父当前覆盖的独立副本，父后续更新不回流。判据：给 worker 配了 `PATH`/代理，父再改不会同步——要一致就在 spawn 前定稿。
-- **★重启即失，且不提供 fail-closed**：覆盖不进 session JSON/日志/恢复记录，重连重启后必须重新施加；自动恢复可能在"没有覆盖"的状态下继续跑。判据：把"必须有覆盖才安全"的流程挂在这上面，就是在赌重启不发生。
-- **★它是隔离不是沙箱**：不脱敏、不阻止子进程打印环境、同用户进程仍可读到。判据：任何"把密钥塞进会话环境就算安全"的设计都错，凭证只给可信命令与可信子 agent。
-- **判重**：与 `remote-exec-world` 既有条（坐标指执行世界、断链不重放、进程组清理）互补——那几条管"在哪跑、断了怎么办"，本条管**会话级环境变量的生命周期与传播语义**；全库 `SetSessionEnv` 0、`ephemeral` 语境无重叠。
-- **提升层**：工具（会话环境语义）／工作流（worker 环境定稿时机）／可复用 Skill（"覆盖 vs 配置"判别）。触发词：session env override、replace not merge、per-job snapshot、inherited copy、lost on restart、not a sandbox。
-
-## r1530B-3 · 工作区是默认工作目录，不是沙箱：链接 worktree 要按注册校验、种子拷贝只认工作区内常规文件 · 来源：concepts/agent-workspace，r1530 实拉
-
-- **★"在 workspace 里"不等于"被关在 workspace 里"**：工作区只是**默认 cwd**，相对路径按它解析，绝对路径照样能到宿主别处；要真隔离必须开沙箱，且沙箱开着而 `workspaceAccess` 不是 `rw` 时，工具实际跑在 `~/.openclaw/sandboxes` 下的沙箱工作区，不是你看到的那个目录。判据：**"文件都在工作区"这种信心必须来自沙箱配置，不能来自路径写法**。
-- **★链接 worktree 的放行靠"当前注册"，不靠目录里有 `.git`**：工作区仓库已注册的 Git linked worktree 可以用，但**每次写入都重查注册并解析文件系统别名**；光放一个 `.git` 文件进去不会获得任何访问权。判据：**拷贝一份仓库目录不等于复制了访问权**——这条同时挡住了"把别人的工作树软链进来"这类操作。
-- **★种子拷贝只认工作区内的常规文件**：沙箱种子复制会忽略指向工作区外的符号链接/硬链接别名，只接受常规文件。判据：**"种子里塞个软链就能把外部文件带进去"不成立**，但反过来也要知道：链接被静默忽略，缺文件时要查这里。
-- **★工作区按记忆对待，且与配置/凭据/会话分开**：工作区应保持私有，配置、凭据、会话在另一个目录树里。判据：**把带凭据的配置文件放进工作区，等于把它交给文件工具与任何能读工作区的组件**。
-- **提升层**：工具（边界与放行判据）/ 工作流（多 agent 工作区规划）/ 可复用 Skill（执行边界检查单）。触发词：default cwd not sandbox、workspaceAccess rw、linked worktree registration、copied .git no access、seed copies ignore symlinks、workspace as memory。
-
-## r1531B-2 · worktree 的删除权只属于"仍持有注册"的那一方：路径消失就停、无法确认子进程灭绝就不执行 · 来源：concepts/mantis，r1531 实拉
-
-- **★清理只走持有注册的那一方**：Git 不再持有某个 worktree 的注册后，工具**绝不**递归删那个目录；清理失败时把保留下来的唯一命名目录路径写进 `error.txt` 并报出来，由人先看现场、再用 Git 删。判据：**"目录还在"不等于"归我删"**——所有权由注册表判定，不由路径存在判定。
-- **★注册还在而路径消失时，停止，不要重建**：owned 路径在注册仍在的情况下不见了，清理直接停下，而不是把路径重新造出来。判据：**重建会写到别人刚占的位置**，这是"删错"之外更隐蔽的一类破坏。
-- **★中断时"保留现场"优于"强行收尾"**：命令结算、产物暂存、Git 移除共享同一份清理预算；预算耗尽，或无法确认命令派生的子进程已经停止，就保留 worktree 供检查。判据：**清理预算用光时的正确动作是留证据，不是加大力度**。
-- **★平台验证不了"进程树灭绝"就不要在那儿跑**：默认本地命令执行器要求 Linux/macOS 的进程树所有权；在 Windows 上它会在启动命令**之前**拒绝该阶段，并保留已准备好的目录。判据：**能停掉自己启动的整棵进程树，才有资格谈"清理干净"**。
-- **★预备目录创建失败，不能按路径名去删**：`git worktree add` 在注册之前失败时，工具保留那个唯一命名的空预备目录，而不是顺着路径删——因为该路径可能已被替换。判据：**注册尚未建立时，任何按路径的删除都是 TOCTOU 风险**。
-- **★遗留目录只清点名的两个**：启动时只检查历史路径 `baseline` 与 `candidate`，且仅当"仍注册且存在"才用 Git 移除；该目录下其它注册或未注册条目一律不动。判据：**迁移清理必须按白名单点名，不能按"看起来像我们的"扫**。
-- **判重**：`system/remote-exec-world` §r1530B-3 管"工作区非沙箱、链接 worktree 每次写入查注册"；本条管**清理与所有权归属、失败保留语义、平台能力前置判断**，重叠约 25%。全库 `worktree remove` 0 · `进程树` 仅在执行纪律里泛指。
-- **提升层**：工具（worktree 生命周期与清理）／工作流（中断后的现场保留）／可复用 Skill（临时目录清理检查单）。触发词：owned by registration、path disappeared stop、retain for inspection、process-tree ownership、refuse before spawn、prepared dir not deleted by pathname、legacy paths allowlist。
-
-## r1533B-1 · 任务预算要分三层记：步 / 子步 / 请求，且"用满"不等于"做完" · 来源：GitHub `NVIDIA/NOCA`·`agent/docs/guides/budgets-and-audit.md`（SHA `be0138b6647edb81a2a9189d27b53bbc5ff74834`），2026-12-22 r1533B 经 GitHub MCP 实拉
-
-- **★三层额度各管一段，不能互换**：`max_steps` 管计划步（默认 400）、`max_substeps` 管**每个 executor** 的模型预测次数（默认 400）、`max_model_requests` 管整任务**所有**模型请求（planner/executor/vision/assessment/compaction 全算，默认不设上限）。判据：拿"步数"当"动作数"或反过来，预算永远对不上账。
-- **★子步不是动作**：一次预测里点几个工具只算**一个子步**；最终答复、追问澄清、输出不合法后的重试**都算**子步；某次预测的 provider 全部重试失败**仍算一个子步**；**恢复后被批准过的工具重跑不占新预测**。原文 `A prediction that asks for several tools counts as one substep` / `Running a tool that was already approved, after a resume, does not use a new prediction`。判据：要比较两次运行，必须把**预测尝试数、成功响应数、实际动作数**分开数。
-- **★并发不摊薄，而是各自满额**：每个并发 executor 都有**自己的** `max_substeps`，剩余额度**不在它们之间平分**；设了 `max_model_requests` 时会**预留一个请求给规划与收尾**。
-- **★预算耗尽是一个失败态，不是成功态**：额度用完后该步以 `substep_budget_exhausted` 结束并走正常失败处理，原文 `The agent never reports success because a budget ran out` / `A cap prevents overspending but cannot promise that every branch finishes`。
-- **★限额与恢复的方向不对称**：计数跨暂停、审批与重启累积；**调高限额不给运行中的任务加额度**，**调低则按更严的值生效**；无上限的任务恢复时可以接受一个 `max_model_requests`，且按**已用量**校验；进程在"已预留未发送"时崩溃，这个请求**仍可能被计入**。
-- **判别**：给任意 agent 加预算，先写清"记的是预测还是动作"，再写清"改配置对在跑的任务有没有效"——这两条不写清，预算就是装饰。
-- **提升层**：工具（预算记账口径）／工作流（长任务额度与恢复）／可复用 Skill（预算字段设计清单）。触发词：max_steps、max_substeps、max_model_requests、substep_budget_exhausted、预算恢复、并发额度。
-
-## r1536C-1 · 提权不是"绕开沙箱"，是换执行面：四道门全过才成立，且它绕不过自己门外的那四件事（来源：docs.openclaw.ai `tools/elevated.md`，5,255 B，2026-12-22 r1536C 实拉；逐串命中 `Elevated mode lets it run commands outside the sandbox instead, with your approval rules` / `It cannot bypass a sandbox that the session creator's role requires` / `Elevated mode only changes behavior when the agent is sandboxed` / `Run outside the sandbox, and skip approvals if your exec policy already allows everything` / `skips approvals only when the effective policy is security full and ask off` / `Inline directive on the message (applies only to that message)` / `Session override (set by sending a directive-only message)` / `Global default (agents.defaults.elevatedDefault in config)` / `can only further restrict; both the global and per-agent gate must be true` / `the sender must match both global + per-agent` / `Every channel needs its own tools.elevated.allowFrom.<provider> entry` / `if exec is denied by tool policy, elevated cannot override it` / `It does not let the agent choose any host` / `The ! chat command (alias /bash) needs both tools.elevated and tools.bash.enabled`）
-
-- **★先看有没有沙箱，再谈提权**：沙箱内 agent 的 `exec` 默认在沙箱里跑；提权让它**改在沙箱外、按你的审批规则跑**。原文限定 `Elevated mode only changes behavior when the agent is sandboxed`——**没沙箱时 exec 本来就在宿主上，提权什么也没改变**。→ 判据：**"我要提权"多半说明"我其实没有沙箱"**，先确认隔离层在哪。
-- **★四档里只有 `full` 会跳审批，且有前置条件**：`on`（＝`ask` 别名）只是"出去跑、照常审批"；`full` **只有在生效策略本身就是 `security=full` 且 `ask=off` 时才跳过审批**，否则仍按常规审批走。→ 判据：**提权档位不等于审批档位**，"我开了 full 怎么还问我"是正常结果，不是配置失效。
-- **★三道解析顺序，越近越优先**：① 消息内联指令（只对这一条生效）→ ② 会话覆盖（发一条只有指令的消息）→ ③ 全局默认 `agents.defaults.elevatedDefault`。**不带参数发 `/elevated` 只查当前档位**。
-- **★四道门全过才成立，而且 per-agent 只能更严**：全局 `tools.elevated.enabled=true`；全局 `allowFrom`（**每个渠道各自一条 `tools.elevated.allowFrom.<provider>`，不写就等于该渠道不放行**）；per-agent `enabled` **只能进一步限制**（全局与 per-agent 必须同时为 true）；per-agent `allowFrom`（发送者要**同时**匹配全局与 per-agent）。发送者条目支持 `name:`/`username:`/`tag:`/`id:`/`from:`/`e164:` 前缀，无前缀按发送者 ID/E.164/From 匹配。→ 判据：**"开了但没生效"先按四道门逐道对**，最常见是漏了渠道那一条。
-- **★它绕不过的四件事**：**工具策略拒了 `exec`，提权救不回来**；**会话创建者的角色要求沙箱时，提权不能在宿主或节点上跑**；**它不能自选主机**（只用配置好的 exec 目标）；**它与 `/exec` 是两条独立指令**（`/exec` 调会话级 host/security/ask/node，不需要提权）。→ 判据：**提权只改"在哪跑"，不改"能不能跑"**。
-- **★`!`（`/bash`）是双开关**：需要 `tools.elevated` 与 `tools.bash.enabled` **同时**开着；关掉提权，`!` 一起失效。→ 判据：**共享同一个开关面的能力，要按"关一个会连带关什么"记账**。
-- **与既有条分工**：`system/si-safety` r1232B-1 已定"`tools.elevated` 是 exec 专属逃生门、压不过 deny"；本条补**提权的四道门、三档解析、`full` 的前置条件与它明确管不到的四件事**（重叠约 45%）。**提升层**：工具（四道门与渠道粒度）／工作流（提权请求的分层排查顺序）／可复用 Skill（"提权前五问"：有沙箱吗、选的是哪档、策略本身是不是 full/off、四道门都过了吗、要的到底是提权还是 `/exec`）。触发词：elevated、/elevated on ask full off、elevatedDefault、allowFrom per-channel、per-agent 只能更严、cannot bypass role sandbox、exec-only escape hatch、! 与 /bash 双开关。
-
-## r1537A-3 · 沙箱工作区是"一次带进、按清单带回"的搬运协议：进去的只有那一个提交，回来的有一张明确的白名单与体积上限（来源：docs.openclaw.ai `gateway/sandboxing/workspace-access.md`（8,376 B，2026-12-22 r1537A 实拉）；逐串命中 `Only the selected commit. Your Git configuration, credentials, other branches, and files listed in .worktreeinclude stay out, and the repository's setup script does not run` / `Files that you add on the host later enter only after git add` / `A changed file larger than 64 MiB is not saved` / `The limit for all changes together is 768 MiB` / `These paths stay in the sandbox and are lost with it` / `Use .openclaw/tmp/ for temporary files. Do not change TMPDIR, TMP, or TEMP` / `fetches use --depth=64, and GitHub fetches also use --filter=blob:none` / `git log <base>..<branch> can be wrong` / `Publishing is refused until the refresh is finished` / `Sandboxes get read-only copies of the skills the agent can use`；全库 `768 MiB` 0 · `refresh_base` 0 · `worktreeinclude` 0）
-
-- **三个档位决定"能看见什么"，不是"能写什么"**：`none` 沙箱自带可写工作区、看不到 agent 工作区；`ro` 挂到 `/agent` 只读且写类工具关闭；`rw` 挂到 `/workspace` 可写。**角色要求沙箱时 `rw` 会被降成 `ro` 并记警告**，客人永远改不了共享工作区。
-- **进去的只有"那一个提交"**：Git 配置、凭据、其他分支、`.worktreeinclude` 里列的文件都不进去，仓库的 setup 脚本也不跑；宿主后来新增的文件要 `git add` 之后才进得去。子模块改动无法在宿主侧暂存。文件名必须是合法 UTF-8。
-- **回来的有白名单与上限**：编辑与新增文件会回写（含被忽略的报告），但 `.git`、`dist/`/`.cache` 忽略文件、`.openclaw/tmp|tools|.pnpm-store|sandbox-skills`、各类缓存目录永远留在沙箱里、随沙箱消失；单文件变更 >64 MiB 不保存，全部变更合计 >768 MiB 不保存（远端 worker 与发布到 GitHub 时大文件直接报错）。临时文件统一放 `.openclaw/tmp/`，不要改 `TMPDIR/TMP/TEMP`。
-- **私有检出的历史是短的，`git log` 会骗人**：拉取用 `--depth=64`，GitHub 再叠 `--filter=blob:none`；文件内容与 `git diff <base> <branch>` 是全的，但 `git log <base>..<branch>` 可能缺。要看全史得先从 origin 取基再加深两侧分支。**这解释了"本地明明有提交、远端日志里没有"的假象**，先怀疑克隆形态再怀疑丢提交。
-- **更新基线是显式三步而不是随手 merge**：先提交有未暂存改动的文件、结束未完成的 PR 准备 → 跑刷新动作拿回 `baseCommit` 与冲突清单 → 解冲突后带 `conflictsResolved: true` 与该 `baseCommit` 再跑一次 → 测试 + 自动评审 → 才能发布。**刷新未完成前发布被拒**；降级 OpenClaw 前必须先完成刷新，旧版本收不了尾。
-- **技能在沙箱里是只读副本**：`none` 放在沙箱工作区的 `skills`；`rw` 时工作区技能在 `/workspace/skills`，其他技能在 `/workspace/.openclaw/sandbox-skills/skills`。想在沙箱里"改技能再立刻生效"是不成立的，得走宿主侧。
-
-## r1538C-3 · 仓库工作树里的"自动准备脚本"是在宿主上跑的：只有直接连接的管理员能触发，且失败会连同分支一起删（来源：docs.openclaw.ai `concepts/managed-worktrees.md`（39,501 B，2026-12-22 r1538C 实拉）；逐串命中 `An executable .openclaw/worktree-setup.sh in the source repository can prepare a new worktree. It runs on the host, so only a directly connected administrator (operator.admin) can request it, for trusted repositories` / `These skip it: other Control UI chats, suggested tasks ... sandboxed sessions, required cloud profiles, and sessions_spawn children` / `OPENCLAW_SOURCE_TREE_PATH` / `OPENCLAW_WORKTREE_PATH` / `It has 120 seconds. A nonzero exit removes the worktree and branch` / `Snapshots include these files, except inside node_modules` / `Keep patterns narrow, or you can copy build outputs and caches`）
-
-- **这是"仓库决定、宿主执行"的口子**：脚本放在被检出的仓库里、却在**宿主**上执行——所以在不可信仓库上开它会直接变成任意命令执行。限制条件只有两条：必须是**直接连接的管理员**发起、仓库必须可信；沙箱会话、子代理、建议任务等路径**一律跳过**。
-- **失败即回收**：超 120 秒或非零退出，工作树与分支一起删掉，只回显最近输出与退出码/信号。→ 判据：把依赖下载、服务启动、交互式提示这类"可能挂住"的动作写进脚本，等于给自己埋一个"建了又被删"的循环。
-- **环境只给两个变量**：源检出路径与目标工作树路径；子模块要在脚本里显式初始化（即使开了递归）。
-- **复制清单要窄**：`.worktreeinclude` 用 gitignore 语法把被忽略的未跟踪文件带进新工作树，模式写宽了会把构建产物和缓存一起搬进去；快照包含这些文件但**不含 `node_modules` 内部**，恢复后要重装依赖。
-
-## r1543B-3 · 云会话的耐久性看"上一次保存的工作区"，中断的回合永不重放（来源：docs.openclaw.ai `gateway/cloud-workers/session-lifecycle`，15,597 B，2026-12-23 实拉）
-- **★状态单位是"上次保存的工作区"**：网关重启、机器丢失、跨机移动、断连之后，**一律从上次保存的工作区续**，**被中断的回合不会重放**；要接着做就再发一条消息。→ 判据：**"它是不是白干了"看有没有保存，不看有没有回话**。
-- **★工作区同步是白名单，不是整棵树**：回传只含**已跟踪文件、暂存文件、`.worktreeinclude` 文件、消息引用到的 `.artifacts/` 报告与截图**；空目录不保留；一批缓存目录**永不回传**（`.cache/vitest/`、`.cache/openclaw/bun/`、`.cache/ms-playwright/`、`.local/share/pnpm/store/`、`artifacts/task-environment/local/share/pnpm/store/`、`.artifacts/vitest-workers/`、`.artifacts/dist-artifacts.lock/`）。**别把 `.env` 放会话工作区**，改了 `.gitignore`/`.worktreeinclude` 可能让原本被忽略的文件变成可复制。
-- **★技能是每轮只读副本，用完即删**：后台命令**不能依赖这些路径**；技能内部的符号链接只允许指向同一技能内的文件，**目录链接、断链、指进 Git 或依赖目录的链接一律拒绝**，硬链接只在内置技能与 Nix store 里可用。
-- **★保存未完成就发消息会被排队，别重发**；两边都改了同名文件时**保留网关版本**，聊天里给文件清单与一个 Git ref：`git show :<path>` 看远端版本（路径不存在=远端删了它）、`git checkout -- <path>` 取远端版本；ref 不存在说明通知已过期、**不要再改这个文件**。
-- **★拆除要分级看状态，超时不等于已释放**：`draining`/`reconciling` 要**等到 `reclaimed`** 再重置或删除；`environments.destroy {force:true}` 会**丢弃机器上未保存的工作**；**客户端超时、lease 缺失、not found 都不能证明机器已删**；断连后最多等 45 秒才释放；删除检出会话前会先把工作树存到 `refs/openclaw/snapshots/`，仓库型会话删除会连检查点一起删。
-- **判重**：回传白名单七类缓存、技能只读副本与链接限制、`git show :<path>` 冲突处理、reclaim 状态机全库 0 命中。**提升层**：工作流（跨机续做的语义）／工具（同步白名单与拆除状态机）／可复用 Skill（"上次保存点"式交接）。
-
-## r1544A-3 · 目的地可以被"钉死"，而验证 profile 的四步清单不能替代一次真跑（来源：docs.openclaw.ai `gateway/cloud-workers/verify-the-profile` 1,875 B 与 `.../placement-and-machine-selection` 5,691 B，2026-12-23 实拉）
-- **★目的地可被强制，且失败不回退**：operator 设 `cloudWorkers.requiredProfile` 后 Control UI **不再给选择器**，指定其他目标直接拒；**准备失败时第一条消息保持未发送**，只有重试或停止两个选项，**永不回退到网关主机**。需要沙箱的会话**不能用配对设备 profile**——设备工作区不约束其 OS 账号。
-- **★"列表里没有"不是"已删除"**：`crabbox list` 只读；机器从列表消失**不能证明它被删除**，要加 `--retained` 才能找到清理未确认的机器；`warmup` 才建机器、`stop`/`release` 才删。
-- **★四步自检不替代第五步真跑**：校验配置与插件（`config validate --json`、`plugins inspect --runtime`）、应用变更、确认 profile 出现在 `environments.list` 的 `profiles` 里——**这三步都不算通过**，还要真派发一个回合、改一个文件确认回到网关、取消后重派、停掉后在 provider 控制台确认机器已消失。
-- **★配置生效的边界**：`cloudWorkers` 下的改动免重启，但**运行中的 worker 保留旧设置**（要新建会话才用新值）；`gateway.reload.mode: "off"` 时直接改文件必须手动 `gateway restart`；Codex 还需 `gateway.nodes.commands.allow` 含 `codex.exec-server.stdio.v1` 且无对应 deny。
-- **判重**：`requiredProfile`、`--retained`、"列表空≠已删"三处增量未覆盖；与 `remote-exec-world` 既有小节分工：那批讲**会话在远端怎么活、怎么拆**，本条讲**怎么选目的地、怎么证明它真的能用**。**提升层**：工作流（验证顺序）／工具（list/retained/describe）／可复用 Skill（"配置正确≠链路可用"的四步+一跑）。
-
-## r1544B-1 · 云会话的"工作对象"三选一，而模型永远不离开网关（来源：docs.openclaw.ai `gateway/cloud-workers/dispatching-a-session`，4,025 B，2026-12-23 实拉）
-- **★三种工作对象语义不同，别混着理解**：**新工作区**是空目录、**不拷本地文件**（默认）；**GitHub 仓库**由 worker 取指定分支、**网关侧什么都不 clone**；**网关文件夹**必须是 Git checkout，worker 拿到的是**带未提交提交的托管 worktree**。
-- **★首条消息的耐久边界**：worker 启动期间首条消息**排队等待且能扛网关重启**；setup 中选 Stop 则**消息不发送**（要 Retry 才发）；启动失败或超时的通知会**明确说明消息是否已发**，Retry 会先检查已有 worker；失败 worker 待清理时**先停掉再起新的**；会话有活跃回合时 `sessions.dispatch` 返回 busy。
-- **★模型永远跑在网关，只有命令与文件工具在 worker**：worker 不可用时这些调用**直接失败，绝不在网关主机上代跑**；设备 profile 设 `settings.inference: "worker"` 会被拒，必须设 `"gateway"`；未声明云能力的 runtime 根本不提供云目的地。
-- **★子会话（`sessions_spawn`）的三个硬约束**：子会话看不到父对话，**整个任务要写进 `task`**（背景、期望输出、小段摘录）；只接受 `task`/`label`/`agentId`/`model`/`runTimeoutSeconds`，**不能带附件也不能选目录**；**"已接受"不是答案**，要等完成消息，事后读 `sessions_history` 前先看 `truncated`、`contentTruncated`、`droppedMessages` 再决定能否引用原文。
-- **判重**：`sessions_spawn` 字段面在 `ci-context`/`wb-max-token-saver` KB 有部分条目，但**"接受≠答案"与三个截断标志的判读顺序**、以及**模型不离开网关、worker 挂就失败**这三处为新增量；与 r1544A-3 分工：那条讲**选目的地与验证**，本条讲**派下去之后跑在哪、返回什么算数**。**提升层**：工作流（派发与回收）／工具（worktree 与 history）／可复用 Skill（"子任务回执"的验收写法）。
-
-## r1545A-2 · 拆除是状态机，不是一次 Stop：四态、45 秒与"没删掉"的证据
-
-来源：docs.openclaw.ai `gateway/cloud-workers/session-lifecycle.md`（15,573 B，2026-12-23 r1545A 实拉）。
-
-- **先停回合再停机器**：先 `Stop` 或 `/stop`，再从 placement 芯片选 `Stop cloud device…`；网关会先保存工作区再移除机器。
-- **placement 四态**：`draining` / `reconciling` 时要**等 `reclaimed`** 再去 reset 或 delete 会话；environment 处于 `draining`/`destroying` 时**机器可能仍然存在**，错误会一直挂着，可以重试 Stop。只有 `reclaimed` 之后，下一条消息才会启动替代机器（前提是 profile 还在）。
-- **Stop 期间机器断连等 45 秒**后强制释放，下一条消息从最后一次保存的工作区继续。
-- **三条"看似删了其实没删"的证据否定**：`lease` 缺失、本地认领缺失、`not found` 报错，都**不能证明机器已删**；超时（客户端 10s 或 `--timeout`）也不证明已释放。要回 provider 控制台核对租约。
-- **API 回收**：`sessions.reclaim` 需 `operator.write`，取消运行中与排队工作、保存工作区、移除机器，返回 `reclaimed` 或 `local`（本来就没有活跃 worker）。
-- **`environments.destroy` 带 `"force": true` 是最后手段**：把 placement 标记为 failed 并**丢弃机器上未保存的工作**，非管理员不要用。
-- **判据**：拆除类操作只认 terminal state（`reclaimed`）与 provider 侧租约，不认返回码与"命令没报错"。
-- **提升层**：工具（回收 API 与状态字段）/ 工作流（拆除时序）/ 可复用 Skill（"结果不明先看 placement 再重试"的检查项）。
-
-## r1551A-1 · WSL2 网关连 Windows Chrome：两个 loopback 不是同一个，CDP 端口绝不能出本机（来源：docs.openclaw.ai `tools/browser-wsl2-windows-remote-cdp-troubleshooting`，14,778 B，2026-12-23 r1551A 一手实拉；逐串命中 `The Gateway runs in WSL2 on 127.0.0.1:18789` / `Chrome 136 and later need a separate data directory` / `Do not expose the CDP port on 0.0.0.0, a LAN address, or a tailnet address: CDP grants control of the browser session` / `If chrome.exe answers only on [::1], use v4tov6` / `a portproxy rule forwards to itself, or Chrome listens on the other loopback address` / `the user profile does not work across WSL2 and Windows` / `the HTTP endpoint answered, but the DevTools WebSocket could not be opened`）
-- **★跨世界的第一原则：两边的 127.0.0.1 不是同一台机器**。WSL2 里的 `127.0.0.1` 是 WSL 自己，Windows 的 `127.0.0.1:9222` 必须写成 WSL 可达的 Windows 主机地址（或 IPv4 映射），`cdpUrl` 填哪个地址，就得先在 WSL 里 `curl` 通那个地址。
-- **★按层定位，别在传输层查应用层**：L1 Windows 侧 `chrome.exe --remote-debugging-port=9222`（**Chrome 136+ 必须另给 `--user-data-dir`**）→ L2 WSL 侧 `curl <win-host>:9222/json/version` → L3 配置 `attachOnly: true` 的 remote profile → L4 Control UI 源与 token/配对 → L5 `browser --profile remote open`。`start`/`tabs` 都失败才是 CDP 不通；只有 `open`/`navigate` 失败是导航策略或页面问题。
-- **★portproxy 自环是最隐蔽的坑**：`curl` 返回空或 `other side closed`，常见原因是 portproxy 规则把 `127.0.0.1:9222` 又转回自己，或 Chrome 只监听在 `[::1]`——后者用 `netsh interface portproxy add v4tov6 ... connectaddress=::1`；先 `netstat -ano | findstr :9222` 与 `netsh interface portproxy show all` 对一遍 PID 再改配置。
-- **★安全红线**：CDP 端口等于浏览器会话控制权，只绑 loopback 或单机转发，**不上 0.0.0.0 / 局域网 / tailnet**；`user` profile 跨 WSL2 与 Windows 不成立，一律 remote profile。
-- **★报错先归类再修**：`control-ui-insecure-auth` 是 UI 源/安全上下文问题、`token_missing` 是鉴权配置、`pairing required` 是设备审批——三者都不是 CDP 传输故障；`attachOnly … websocket … not reachable` 表示 HTTP 通了但 DevTools WebSocket 没开；远控后视口/深色模式/语言不对，`browser --profile remote stop` 重启 profile 而不是改页面。
-- **提升层**：工具（`cdpUrl`/`attachOnly`/portproxy 三条配置面）／工作流（五层自下而上定位）／可复用 Skill（"跨执行世界先证通地址，再改配置"的检查表）。
-
-## r1552C-2 · 复制节点到另一个环境：配置跟着走，环境依赖在目标处重新判定（来源：docs.dify.ai `en/cloud/use-dify/build/orchestrate-node`，187,125 B HTML，2026-12-23 r1552C 一手实拉；逐串命中 `its configuration moves with it, but the availability of anything that depends on the surrounding environment is re-evaluated at the destination` / `Workflow-specific resources` / `Workspace-specific resources, such as integrations and knowledge bases` / `Pasting across workflows or Dify instances requires the Dify page to be served over HTTPS or accessed via a loopback address` / `They can't read each other's variables, but where parallel branches converge, the downstream node can read from all of them` / `A single execution path can have up to 30 nodes on Sandbox, or up to 100 on Professional and Team` / `The count starts at the Start or trigger node and skips nodes inside Iteration and Loop`）
-
-- **★跨环境搬配置，只有"配置"是可移植的**：节点复制过去，**参数一起走**，但**依赖环境的可用性在目标处重新判定**——流程级资源（变量）、工作区级资源（集成、知识库）在目标环境可能根本不存在。→ 判据：搬完必须逐个核"它引用的东西在目标环境存在吗"，别把"粘贴成功"当"能跑"。
-- **★跨实例粘贴有硬前提**：页面必须是 **HTTPS 或 loopback（localhost/127.0.0.1）**，否则粘贴直接不可用。
-- **★串行与并行的变量可见性不同**：串行链上每个节点能读**前面任意节点**的变量；并行分支**彼此读不到对方的变量**，但在**汇合点下游**能一次读到所有分支的输出。→ 判据：并行分支之间要传值，必须显式汇合，不能指望"隔壁分支先算完"。
-- **★路径长度有预算且循环体不计**：单条执行路径上限 30 个节点（沙箱）/ 100（付费），**从 Start 或触发节点起算，Iteration 与 Loop 内部的节点不计数**。→ 判据：编排过胖先看是不是把可并行的都串起来了。
-- **判重**：与 `ci-context` 的"配置重估"不同族——那条讲配置漂移的判定，本条讲**跨环境复制后依赖重判**与并行分支可见性。
-- **提升层**：工作流（跨环境搬运验收）／可复用 Skill（配置可移植、依赖不可移植）。触发词：节点复制、跨实例、re-evaluated、loopback、并行分支变量、路径节点上限。
-
-## r1556C-1 · 远端机器的边界是"只收命令与文件操作"：模型、提示、转录、工具策略一个都不下沉（来源：docs.openclaw.ai `gateway/cloud-workers/security-model`，222,076 B 页 / 正文 329 词，2026-12-23 r1556C 实拉；逐串命中 `Turns run on the Gateway` / `The remote machine receives only commands and file operations` / `Model credentials stay on the Gateway` / `Crabbox AWS machines with an instance role are rejected` / `Each dispatch creates a credential for one session. The Gateway stores only its hash` / `A stale worker that reconnects is refused` / `Enrollment is single-use` / `Setup commands should not contain credentials` / `Tokens are not written to command arguments, remote URLs, .git/config, or transcripts` / `Repository hooks do not run` / `OpenClaw does not change provider firewalls` / `Allow always ... up to 30 days or until the Gateway restarts`）
-- **★"算在哪跑"与"数据放哪"是两件事**：回合、模型、提示、转录、工具策略**全部留在 Gateway**，远端只收**命令与文件操作**；模型凭证**绝不发给 worker**，且**带 instance role 的 AWS 机器直接被拒**（那台机器自己就能取到云凭证）。→ 判据：**把活外包给远端 ≠ 把上下文外包**；"远端能看到 prompt"是设计错误，不是配置项。
-- **★worker 凭证是"一次派发一张、只存哈希、过期即拒"**：每次派发新建一份只服务一个会话的凭证，Gateway **只存其哈希**；**重连的旧 worker 一律拒绝**。→ 判据：**"这台机器昨天授权过"不构成今天可用**；凭证与会话同生命，不与会话同生死的授权就是长期后门。
-- **★enrollment 单次使用，失败或超时即吊销**：setup 凭证一次只登记一台设备/一个环境；**setup 命令本身不该包含凭据**（要用 `setup secrets` 单独投递）。→ 判据：**把 token 写进安装命令行**，等于在 shell 历史、进程列表、日志里各留一份。
-- **★远端发布走控制面，token 不进四处**：GitHub 发布在 Gateway 侧执行；token **不写进命令行参数、remote URL、`.git/config`、转录**，且**仓库 hooks 不运行**。→ 判据：**"远端机器能推代码"是不需要的能力**；谁持有令牌谁在控制面做，远端只交文件。
-- **★出站网络不归编排层管**：`Outbound network access is your provider's policy`，编排层**不改云厂商防火墙**。→ 判据：**"沙箱/网关替我挡网络"是幻觉**，出站限制必须在云侧配。
-- **提升层**：工具（凭证一次性 + 哈希存储 + 过期拒绝）／工作流（控制面发布、secrets 单独投递）／可复用 Skill（"远端只拿命令与文件，不拿模型与令牌"）。
-- **判重**：库内 `worker credentials` 0 · `stores only its hash` 0 · `GitHub publication` 0；与既有"placement/派发/会话存活"条款分工：那些管**派到哪台、断了怎么办**，本条管**哪些东西永远不下沉**，重叠约 25%。
-
-## r1566A-1 · 隔离是"装配的产物"，装配失败会被降级成"关掉沙箱"，而 CLI 容器与网关是同一信任域（来源：docs.openclaw.ai `install/docker/compose-operations` 251,761 B HTML / 7,854 字正文，2026-12-23 r1566A 一手实拉；逐串命中 `If sandbox setup can't complete, the script sets agents.defaults.sandbox.mode to off` / `Never mount the host Docker socket into agent sandbox containers` / `openclaw-cli shares the Gateway container's network and process namespace` / `keep both network_mode: "service:openclaw-gateway" and pid: "service:openclaw-gateway"` / `The CLI container can reach the Gateway over 127.0.0.1 and can see and signal its processes. Trust it as much as the Gateway.` / `Stopping the Gateway container also stops any running CLI container.` / `blocked plugin candidate: suspicious ownership (... uid=1000, expected uid=0 or root)` / `The image runs as node (UID 1000)` / `Do not recursively change ownership of a mounted project`）
-
-- **★"安装成功"不等于"隔离开着"：踩坑的默认行为是失败即降级。**装沙箱的脚本在准备不完整时**不报错退出，而是把 `agents.defaults.sandbox.mode` 写成 `off`**——于是整套流程以退出码 0 结束，能力表面可用，隔离已经没了。→ 判据：装完**必须回读 `sandbox.mode` 的实际值**（配置读取命令会隐藏 secrets，但模式这类非敏感键能读），**不能以脚本成功与否当验收**；同理任何"可选安全项装配脚本"，失败路径都要问一句"它把哪个开关关掉了"。
-- **★CLI 容器与网关共享网络与进程命名空间 = 同信任级，不是"辅助工具"。**`openclaw-cli` 与网关共用 `network_mode: service:` 与 `pid: service:`，**能经 `127.0.0.1` 直连网关、能看见并向网关进程发信号**；官方口径是"按信任网关同等程度信任它"，且**停网关会连带停掉在跑的 CLI 容器**。→ 判据：自建 compose 时这两个键**必须成对写**（漏 `pid:` 就只剩网络共享），并且**不要把 CLI 容器当低权限旁路**去跑不可信脚本。
-- **★三条硬边界：宿主 docker socket 不进口沙箱；属主必须等于进程用户；挂载目录不做递归 chown。**① `Never mount the host Docker socket into agent sandbox containers`——挂进去等于把宿主机控制权交给沙箱；② 镜像以 `node` UID 1000 运行，**挂载目录属主不是 1000 时插件会被判 `suspicious ownership (uid=1000, expected uid=0 or root)` 而拦下**（错误信息里 expected 写的是 root，实际要的是"与进程用户一致"）；③ 修权限只改出错的那一个目录，**不要对挂载的项目目录递归改属主**。
-- **提升层**：工具（装配失败检测点、socket 禁挂）／工作流（装完回读安全开关、compose 两键成对）／可复用 Skill（"可选安全项失败即降级"要当成默认风险来查）。
-- **判重**：全库 `sets agents.defaults.sandbox.mode` 0 · `network and process namespace` 0 · `suspicious ownership` 0；与 §r1556C-1 分工——那条讲**哪些东西不下沉到远端**，本条讲**本机隔离装配失败后的降级与同信任容器**，重叠约 15%。
-
-## r1567C-1 · 远端子机不导入宿主凭证：环境里只放占位符（字面钥匙＝节点拒绝启动），撤销靠解除 provider 而非停任务（来源：docs.openclaw.ai `gateway/openshell-workers`，1,454 词，2026-12-23 r1567C 实拉；逐串命中 `must hold an OpenShell openshell:resolve:env:… placeholder` / `Workers never import host credentials, whatever autoProviders says` / `Stopping a turn does not revoke it`）
-- **★运行时拿引用不拿凭证**：`credentialEnv` 必须是占位符；缺变量或字面 key 直接不启动；真钥匙只在 provider 里。
-- **★"不导入宿主凭证"是硬约定**，开关改不了；占位符**不许进模型对话**（可被兑换）。
-- **★撤销＝在 OpenShell 解绑 provider + 轮换**，停一轮任务不算撤销。
-- **提升层**：工具／工作流／可复用 Skill。触发词：credentialEnv 占位符、不导入宿主凭证、detach provider、placeholder 进对话。
-
-## r1567C-2 · 隔离粒度是节点不是会话；节点起来≠模型可用；`--required` 让 worker 成为全局单点（来源：同上，2026-12-23 r1567C 实拉；逐串命中 `They are not isolated from each other` / `A started node does not prove that a model call works` / `Turns are blocked while the worker or its model is unavailable`）
-- **★同一节点上的会话共享用户与沙箱**：需要互不影响就分节点 + 分 stateDir。
-- **★验收要"真实调用成功一次"**，出口策略/TLS/撤销都要先自验；进程在跑不算通过。
-- **★`--required` 全局生效**：worker 或其模型不可用时**所有会话停摆**——为单个会话开全局开关＝引入单点。
-- **★轮换与降级有顺序**：换凭证＝改 OpenShell 后重启；改模型设置不覆盖既有节点配置（停节点 + 新 stateDir 重配对）；降级前先停轮次、回收会话、移除 profile。
-- **提升层**：工作流／工具／可复用 Skill。触发词：节点级隔离、started≠works、required 全局阻断、stateDir 重配对。
-
-## r1568A-1 · "跑在哪"不是隔离也不是凭证：profile 缺失就失败、绝不悄悄回落到本机（来源：docs.openclaw.ai `gateway/config-cloud-workers`，1,685 词，2026-12-24 r1568A 一手实拉；逐串命中 `This chooses where sessions run. It is not a sandbox and does not provide credentials` / `If the profile is missing or its worker is offline, turns fail with an error. They never run on the Gateway instead` / `The Gateway still starts without the profile, so you can enroll or repair the worker` / `Existing sessions stay on their current worker when you change it` / `A device profile must leave settings.inference unset or set to "gateway"`）
-- **★一句话拆三层**：`requiredProfile` 只决定**会话跑在哪**；它**不是沙箱**、**不给凭证**——隔离要另配，钥匙要另取。
-- **★失败要吵不要降**：profile 缺 / worker 离线 → 该轮**直接报错**，**永不改在网关本机跑**（静默回落＝你以为在远端，其实在本机动了本机文件）。
-- **★网关照常启动**（否则无法 enroll/repair）；**换 profile 不动已存在的会话**——新配置只对新会話生效。
-- **★device profile 的 inference 必须留空或 `"gateway"`**，否则语义自相矛盾。
-- **提升层**：工作流（配置失败姿态）／可复用 Skill（位置≠隔离≠凭证）。触发词：requiredProfile、不回落本机、不是沙箱不给凭证、既有会话不迁移。
-
-## r1568A-2 · 工作区持久性三态：默认"改动拷回"、`retained-disk` 留在子机且窗口是硬上限（来源：同上，2026-12-24 r1568A 一手实拉；逐串命中 `By default, accepted changes are copied back to the Gateway` / `retained-disk keeps the repository on the worker's own disk between turns` / `computeWindowSeconds ... in whole seconds. Activity does not extend it` / `Use Move to Gateway before you stop, archive, delete, or fork the session` / `Changing the profile does not convert existing workspaces` / `Ready workers and suspendAfter do not apply` / `OpenClaw does not start a replacement when the lifetime ends`）
-- **★三态**：`mirrored`（默认，**已接受的改动拷回网关**）／`retained-disk`（仓库留在子机盘上）／无盘（一次性）。
-- **★`retained-disk` 的窗口是硬墙**：`computeWindowSeconds` 按整秒算、**活动不延长**、provider 还可能给你更低上限；到点**不会自动补一台**——收工前自己把东西搬回来。
-- **★搬迁动作只有一个**：停/归档/删/fork **之前先 Move to Gateway**（连文件带 git 历史一起回），否则那些内容只存在那台机器上。
-- **★换 profile 不转换旧工作区**；`retained-disk` 下 `readyWorkers`/`suspendAfter` **不适用**（预热与闲置回收这套逻辑对它无效）。
-- **提升层**：工作流（临时算力上的持久性契约）／工具（三态参数）。触发词：workspaceDurability、retained-disk、computeWindowSeconds、Move to Gateway、换 profile 不搬运。
-
-## r1568A-3 · setup 阶段的密钥：授权单元是"主机白名单"，命令只看得到占位符（来源：同上，2026-12-24 r1568A 一手实拉；逐串命中 `Give setup commands access to up to 16 secrets from the shared store` / `Each entry must exist in the store with explicit allowed_hosts. Inline values and env, file, or exec references are rejected` / `Commands see a placeholder, not the secret` / `The Gateway inserts the real value only in HTTPS requests to the allowed hosts` / `Allow only hosts you trust, because a service can return the secret in its response` / `Repositories can request these names but cannot grant themselves access`）
-- **★四道匝口**：只认 store 来源（**inline / env / file / exec 一律拒**）→ 必须带**显式 `allowed_hosts`** → 每次最多 16 个 → 保留名（`OPENCLAW_*`、proxy/cert/runner 变量）不许占用。
-- **★命令拿占位符、真实值只在"到白名单主机的 HTTPS 请求"里被注入**——所以**真正决定爆炸半径的是 host 列表，不是秘密的名字**。
-- **★白名单必须窄到"可信且不会回显"**：服务可以把这个 secret 原样塞进响应里，宽白名单＝把钥匙交给了对方。
-- **★仓库只能"申请"名字，不能给自己授权**——`.git` 里的配置无权提升权限。
-- **提升层**：工具（注入边界）／工作流（setup 失败即修）／可复用 Skill（授权单元＝主机）。触发词：setupSecrets、allowed_hosts、占位符注入、保留变量名、仓库不能自授权。
-
-## r1568C-2 · 容器里"命令找不到"多半是登录 shell 把 PATH 重置了，不是没装（来源：docs.openclaw.ai `install/docker/sandbox-and-troubleshooting`，422 词，2026-12-24 r1568C 一手实拉；逐串命中 `OpenClaw runs commands with sh -lc (login shell), which sources /etc/profile and may reset PATH` / `Set docker.env.PATH to prepend your custom tool paths, or add a script under /etc/profile.d/ in your Dockerfile`）
-- **★`sh -lc` 会 source `/etc/profile`，PATH 可能被重置**——你在 Dockerfile 里 `ENV PATH=/opt/mytool/bin:$PATH` 也可能在登录 shell 里被冲掉，于是"明明装了却 `command not found`"。
-- **★两种正解**：① 显式 `docker.env.PATH` 把自定义路径**前置**；② 在镜像里放 `/etc/profile.d/xxx.sh`。**不要在运行时 export 一次就算**（每条命令都是新 shell）。
-- **提升层**：工具（PATH 传递）／工作流（容器排障顺序：PATH→归属→资源）。触发词：sh -lc、/etc/profile 重置 PATH、docker.env.PATH、profile.d、命令找不到。
-
-## r1568C-3 · 沙箱"权限错误"改归属、"构建被杀"是资源不足：两类根因各有唯一正解（来源：同上，2026-12-24 r1568C 一手实拉；逐串命中 `Set docker.user to a UID:GID that matches your mounted workspace ownership, or chown the workspace folder` / `A local source image build needs at least 6 GB RAM` / `exit 137` / `Containers are auto-created per session on demand` / `Image missing or sandbox container not starting`）
-- **★权限错误的唯一正解是"对齐归属"**：把 `docker.user` 设成与挂载工作区一致的 `UID:GID`，或直接 `chown` 工作区；**`chmod 777` 只是把问题藏起来**（谁都能写＝以后更难查）。
-- **★构建被 OOM 杀表现为 `exit 137`**：本地源码构建需要 **≥6 GB 内存**——换更大机器类或改用预构建镜像；同一个资源上限下重试必然再死一次。
-- **★"镜像缺失/容器起不来"先分清是"没构建"还是"起不来"**：容器是**按会话按需自动创建**的，所以第一步永远是补镜像（官方 sandbox setup 脚本，或自定义 `docker.image`），而不是反复重启。
-- **提升层**：工具（归属与资源参数）／工作流（排障二分：归属 / 资源 / 镜像）。触发词：docker.user UID:GID、chown 工作区、chmod 777 藏问题、exit 137、6 GB、按会话自动建容器。
-
-## r1569A-3 · 会话归属解析要分五态：查不到 ≠ 无权 ≠ 走默认，混为一谈会把"重试一下"变成"永久拒绝"（来源：docs.openclaw.ai `plugins/sdk-channel-plugins/sessions-and-bindings`，880 词，2026-12-24 r1569A 一手实拉；逐串命中 `You cannot tell right now, for example during an adapter restart. The caller should retry` / `The identity is invalid or not authorized, for example because the account was removed or disabled` / `Use OpenClaw's generic resolution` / `Binding ids are local to a channel and account` / `Omit the scope only for intentional global cleanup` / `fallbackAgentId is used when that plugin has no active inbound claim handler`）
-- **★五态必须分开**：`agent`（智能体拥有该路由）／`plugin`+`fallbackAgentId`（插件拥有，插件无活跃入口处理器时落到 fallback）／`unavailable`（**现在查不出**，例如适配器重启中——调用方应**重试**）／`null`（身份**无效或未授权**，如账号被移除/禁用——**拒绝**）／`undefined`（走**通用兜底解析**）。把 `unavailable` 当 `null`＝把临时故障升级成永久封禁；把 `null` 当 `unavailable`＝无限重试一个死账号。
-- **★binding id 只在"频道+账号"内唯一**：改/解绑必须带 `scope=该会话`；**省略 scope 只用于刻意的全局清理**——否则一次"清理"会跨账号误伤。
-- **★插件拥有的目标没有 agentId**，别用 agentId 是否存在来判断"有没有人管"。
-- **提升层**：工作流（错误分流）／工具（契约判读）／可复用 Skill（五态分流表）。触发词：unavailable 就重试、null 即拒绝、undefined 走通用兜底、binding 作用域、fallbackAgentId。
-## r1572B-3 · 常驻主机的四个"看起来是细节、其实是必配"的项（来源：docs.openclaw.ai `install/raspberry-pi`，1,029 词，2026-12-24 r1572B 一手实拉；逐串命中 `SD cards are slow and wear out. Use a USB SSD` / `On a headless Pi, enable lingering once so the service survives logout` / `If the Gateway times out while starting, raise the limit in a systemd drop-in` / `Treat the pairing link and JSON output as credentials: do not share them in logs or support requests` / `Reduce swappiness for low-RAM devices`）
-- **★无头机器的服务要"linger"才活得下去**：`sudo loginctl enable-linger "$(whoami)"` 只做一次，否则**用户登出即杀服务**——表现为"昨天还好、今天连不上"。
-- **★启动超时要改 drop-in，不是改默认值**：机器慢（低配/小内存）时先抬 systemd 的启动超时（drop-in 覆盖），再去怀疑程序本身。判据：**超时是配置问题，不是性能结论**。
-- **★存储介质决定寿命**：SD 卡**又慢又会被写坏**，常驻主机用 **USB SSD**；低内存机器同时把 `vm.swappiness` 调低（减少无谓换页），并留 swap 给 1–2 GB 机型兜底。
-- **★配对链接与配对 JSON 就是凭据**：文档明写**按凭据对待，不得进日志、不得贴进求助帖**。远程协助时最常犯的错就是把这两样贴出去。
-- **★硬件下限要先算再买**：1 GB RAM / 1 核 / 500 MB 磁盘 / 64 位系统是底线，2 GB+ 与 16 GB 存储才叫可用；512 MB 型号直接判不可用——模型在云上跑，本地只负责网关与工具。
-- **判重**：`TimeoutStartSec` 0 命中 · `swappiness` 0 命中 · `USB SSD` 0 命中 · `linger` 13 处中仅 wb-execute-discipline KB 提到 `loginctl enable-linger`（未讲"登出即死"的表现与排障顺序）。重叠约 25%。**提升层**：工作流（常驻主机交付清单）／可复用 Skill（凭据不进日志的清单化）。
-- 触发词：enable-linger、登出即死、TimeoutStartSec drop-in、SD 卡写坏换 SSD、swappiness、配对链接是凭据。
-## r1577B-3 · 本地免凭据操作的前提是"服务真的没在跑"：端口空闲且无 owner（来源：docs.openclaw.ai `releases/2026.12.15`，1,231,235 B / 33,919 词，2026-12-24 r1577B 一手实拉；逐串命中 `devices approve without a token or password when the CLI confirms the default local Gateway is stopped` / `The port must be free and no Gateway owner can be active, even on another port`）
-
-- **★"免密"不是配置项，是一个可验证的状态**：CLI 能自证默认本地网关已停止时，设备列举/审批才免 token 与密码。判据：任何免凭据入口都必须**先证明目标服务处于停止态**，否则退回带凭据路径——免密是状态的副产品，不是权限的默认值。
-- **★三个条件要同时成立**：用默认本地连接（不指定 URL）、端口空闲、**没有任何 gateway owner 活着（占着别的端口也算有）**。判据：报"端口被占/已存在实例"时不要换端口硬连，先清残留进程。
-- **★与"远程免 token"分清楚**：远程侧那套免 token 只在特定代理身份与两类请求上成立（见 §r825C），本地这套的前提是"服务停着"，两者的边界完全不同，不能互相类推。
-- **判重**：`免 token` 命中处为 §r825C 远程 Tailscale 语义，本条讲**本地停止态**，重叠约 40%，独有增量为"停止态自证 + 三条件同时成立 + 端口/owner 区分"，按增量判定合并保留。**提升层：工具（本地鉴权边界）／安全（免密前置）**。
-- 触发词：本地免密、devices approve、端口空闲、无 owner、停止态自证。
-
-## r1578A-4 · 没有 deadline 的安静命令：拿句柄收结果，不要再跑一遍
-
-- 要点（来源：同上 `releases/2026.12.13`；逐串命中 `Keeps quiet commands without a process deadline running` / `When background work is supported, callers waiting for results get a handle after two minutes` / `Use it to collect the result or wait for completion instead of running the command again` / `Deadlines still apply`）：无超时的长命令不会自己收尾，等待方在固定窗口（此例 2 分钟）后**拿到的是句柄，不是结果**。判据——**① 句柄是"同一件事的取件凭证"**：用它取结果或等完成；**② 重跑＝另起一个进程**，副作用翻倍（重复写、重复提交），而且第一个还在跑，两者会互相踩；**③ 超时策略仍在**：没有进程级 deadline 不等于没有调用方等待上限，等待上限到期应转"后台继续 + 稍后取件"，不是取消重来。反例：等不到输出就 Ctrl-C 再敲一遍同样的命令。**提升层：工具（进程句柄语义）／工作流（长任务取件）**。触发词：无输出、静默命令、等了很久、拿 handle 取结果、重跑同一条命令。
-
-## r1579C-4 · 检索类操作的两道前置边界：deadline 已过不启动新查询，空查询不静默成功
-
-- 要点（来源：docs.openclaw.ai `releases/2026.12.9`，12,255 词，2026-12-24 r1579C 一手实拉；逐串命中 `LanceDB starting recall searches after the deadline expired` / `queries succeeding silently`）：① **deadline 是启动闸门**：剩余预算已不够就不要发起，否则必然超时还占资源——“已经来不及”与“做不完”是两件事，前者不该开工；② **空/空白查询必须报错**，不能返回空结果，否则调用方会把“没输东西”读成“库里没有”；③ 两者都属**发起前**的输入与预算校验，不在超时后补救；④ 报告要能区分“超时未回”“输入为空”“确实无匹配”。反例：空查询返回 0 条，下游据此判定知识库为空。**提升层：工具（检索前置校验）／输出校验（空与无匹配分离）**。触发词：deadline 闸门、空查询静默成功、无匹配、发起前校验。
+## r1348C-3 · 唯一写者 + 所有者栅栏（epoch）：接管先拿锁再 bump（全文见 references/knowledge-base.md）
+## r1402B-3 · 搬迁的"放弃源"只有一种合法情形；派发是单向的（全文见 references/knowledge-base.md）
+## r1403A-2 · 运行槽是"有下限的弹性池"：默认 8 槽永不因限流而减（全文见 references/knowledge-base.md）
+## r1405B-1 · 工单派发默认"小步保守"：单趟最多三个 worker（全文见 references/knowledge-base.md）
+## r1405C-2 通道绑定的具体度阶梯与就地升级（全文见 references/knowledge-base.md）
+## r1524A-2 · 杀超时只杀得到"壳"：子进程要单独成组、按组发信号、留升级定时器，并给（全文见 references/knowledge-base.md）
+## r1526B-3 · 会话级环境覆盖是"临时补丁"不是配置：替换非合并、重启即失、子会话拿副本（全文见 references/knowledge-base.md）
+## r1530B-3 · 工作区是默认工作目录，不是沙箱：链接 worktree 要按注册校验（全文见 references/knowledge-base.md）
+## r1531B-2 · worktree 的删除权只属于"仍持有注册"的那一方：路径消失就停（全文见 references/knowledge-base.md）
+## r1533B-1 · 任务预算要分三层记：步 / 子步 / 请求，且"用满"不等于"做完（全文见 references/knowledge-base.md）
+## r1536C-1 · 提权不是"绕开沙箱"，是换执行面：四道门全过才成立（全文见 references/knowledge-base.md）
+## r1537A-3 · 沙箱工作区是"一次带进、按清单带回"的搬运协议：进去的只有那一个提交（全文见 references/knowledge-base.md）
+## r1538C-3 · 仓库工作树里的"自动准备脚本"是在宿主上跑的：只有直接连接的管理员能触发（全文见 references/knowledge-base.md）
+## r1543B-3 · 云会话的耐久性看"上一次保存的工作区"，中断的回合永不重放（全文见 references/knowledge-base.md）
+## r1544A-3 · 目的地可以被"钉死"，而验证 profile 的四步清单不能替代一次真跑（全文见 references/knowledge-base.md）
+## r1544B-1 · 云会话的"工作对象"三选一，而模型永远不离开网关（全文见 references/knowledge-base.md）
+## r1545A-2 · 拆除是状态机，不是一次 Stop：四态、45 秒与"没删掉"的证据（全文见 references/knowledge-base.md）
+## r1551A-1 · WSL2 网关连 Windows Chrome：两个 loopback（全文见 references/knowledge-base.md）
+## r1552C-2 · 复制节点到另一个环境：配置跟着走，环境依赖在目标处重新判定（全文见 references/knowledge-base.md）
+## r1556C-1 · 远端机器的边界是"只收命令与文件操作"：模型、提示、转录（全文见 references/knowledge-base.md）
+## r1566A-1 · 隔离是"装配的产物"，装配失败会被降级成"关掉沙箱"，而 CLI（全文见 references/knowledge-base.md）
+## r1567C-1 · 远端子机不导入宿主凭证：环境里只放占位符（字面钥匙＝节点拒绝启动）（全文见 references/knowledge-base.md）
+## r1567C-2 · 隔离粒度是节点不是会话；节点起来≠模型可用；`--required` 让（全文见 references/knowledge-base.md）
+## r1568A-1 · "跑在哪"不是隔离也不是凭证：profile 缺失就失败（全文见 references/knowledge-base.md）
+## r1568A-2 · 工作区持久性三态：默认"改动拷回"、`retained-disk（全文见 references/knowledge-base.md）
+## r1568A-3 · setup 阶段的密钥：授权单元是"主机白名单"，命令只看得到占位符（全文见 references/knowledge-base.md）
+## r1568C-2 · 容器里"命令找不到"多半是登录 shell 把 PATH 重置了，不是没装（全文见 references/knowledge-base.md）
+## r1568C-3 · 沙箱"权限错误"改归属、"构建被杀"是资源不足：两类根因各有唯一正解（全文见 references/knowledge-base.md）
+## r1569A-3 · 会话归属解析要分五态：查不到 ≠ 无权 ≠ 走默认（全文见 references/knowledge-base.md）
+## r1572B-3 · 常驻主机的四个"看起来是细节、其实是必配"的项（全文见 references/knowledge-base.md）
+## r1577B-3 · 本地免凭据操作的前提是"服务真的没在跑"：端口空闲且无 owner（全文见 references/knowledge-base.md）
+## r1578A-4 · 没有 deadline 的安静命令：拿句柄收结果，不要再跑一遍（全文见 references/knowledge-base.md）
+## r1579C-4 · 检索类操作的两道前置边界：deadline 已过不启动新查询（全文见 references/knowledge-base.md）

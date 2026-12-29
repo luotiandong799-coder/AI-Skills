@@ -29,6 +29,7 @@ import math
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -721,7 +722,7 @@ def append_jsonl(path: Path, obj: dict) -> None:
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
-def _load_experiment_entries(ledger_dir: Path | None = None) -> list[dict]:
+def _load_base_experiment_entries(ledger_dir: Path | None = None) -> list[dict]:
     """读实验账本：优先本地 experiments.jsonl（gitignored 运行账本）；缺失/为空时回退到已提交的
     ledger/proposals/*/metrics.json 的 experiment_summary 重建同一时间序列。
     目的：fresh clone / 云主机没有本地 experiments.jsonl 时，已提交的毕业链仍可复现，不改任何门禁口径。
@@ -754,6 +755,14 @@ def _load_experiment_entries(ledger_dir: Path | None = None) -> list[dict]:
 
 _V2_BREAKER_PREFIXES = ("ROLLED_BACK", "REJECTED", "STOP", "BLOCKED", "ABORT", "CAS")
 _V2_HOLDOUT_RE = re.compile(r"[0-9a-fA-F]{64}")
+_V2_SHA256_RE = re.compile(r"[0-9a-f]{64}")
+_V2_COMMIT_RE = re.compile(r"[0-9a-f]{40}")
+_V2_SKILL_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+_V2_APP_REQUIRED = (
+    "schema_version", "experiment_id", "skill", "candidate_sha256", "applied_sha256",
+    "applied_commit", "applied_at", "human_reviewed", "human_revision",
+    "human_revision_note", "approve_by", "rollback_status", "evidence_note",
+)
 
 
 def _v2_parse_ts(e: dict) -> dt.datetime | None:
@@ -825,6 +834,447 @@ def _v2_dec_is_applied(dec: str) -> bool:
 
 def _v2_dec_is_proposed(dec: str) -> bool:
     return dec == "PROPOSED_PASS" or dec.startswith("PROPOSED_PASS (")
+
+
+def _validate_application_record(rec: object) -> bool:
+    """人审应用记录 fail-closed 校验：缺字段/坏哈希/非 null rollback 一律无效。"""
+    if not isinstance(rec, dict):
+        return False
+    if type(rec.get("schema_version")) is not int or rec.get("schema_version") != 1:
+        return False
+    if any(k not in rec for k in _V2_APP_REQUIRED):
+        return False
+    for k in ("experiment_id", "skill", "human_revision_note", "approve_by", "evidence_note"):
+        if not isinstance(rec.get(k), str) or not rec[k].strip():
+            return False
+    if not _V2_SKILL_NAME_RE.fullmatch(rec["skill"]):
+        return False
+    if not isinstance(rec.get("candidate_sha256"), str) or not _V2_SHA256_RE.fullmatch(rec["candidate_sha256"]):
+        return False
+    if not isinstance(rec.get("applied_sha256"), str) or not _V2_SHA256_RE.fullmatch(rec["applied_sha256"]):
+        return False
+    if not isinstance(rec.get("applied_commit"), str) or not _V2_COMMIT_RE.fullmatch(rec["applied_commit"]):
+        return False
+    if not isinstance(rec.get("applied_at"), str) or _v2_parse_ts({"ts": rec["applied_at"]}) is None:
+        return False
+    if rec.get("human_reviewed") is not True:
+        return False
+    if not isinstance(rec.get("human_revision"), bool):
+        return False
+    if rec.get("rollback_status") is not None:
+        return False
+    return True
+
+
+def _entry_true_applied(e: dict) -> bool:
+    dec = str(e.get("decision", ""))
+    missing = object()
+    applied_val = e.get("applied", missing)
+    rolled_back = bool(e.get("rollback_status")) or bool(e.get("rolled_back"))
+    return _v2_dec_is_applied(dec) and (applied_val is missing or applied_val is True) and not rolled_back
+
+
+def _base_entry_eligible_for_application(e: object) -> bool:
+    if not isinstance(e, dict):
+        return False
+    dec = str(e.get("decision", ""))
+    if not (_v2_dec_is_proposed(dec) or _v2_dec_is_applied(dec)):
+        return False
+    if bool(e.get("rollback_status")) or bool(e.get("rolled_back")):
+        return False
+    if not _v2_regression_zero(e.get("regression_count", 0)):
+        return False
+    if _v2_gate_relaxed(e.get("gate_relaxed")):
+        return False
+    return True
+
+
+def _read_application_records(ledger_dir: Path | None = None) -> list[dict]:
+    ld = Path(ledger_dir) if ledger_dir is not None else LEDGER_DIR
+    p = ld / "applications.jsonl"
+    if not p.exists():
+        return []
+    try:
+        text = p.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return []
+    out: list[dict] = []
+    for ln in text.splitlines():
+        if not ln.strip():
+            continue
+        try:
+            obj = json.loads(ln)
+        except Exception:
+            continue
+        if isinstance(obj, dict):
+            out.append(obj)
+    return out
+
+
+def _proposal_experiment_metadata(ledger_dir: Path | None = None) -> dict[str, dict]:
+    """从已提交 proposals/*/metrics.json 提取 experiment_id -> candidate_sha256/skill/文件证据。"""
+    ld = Path(ledger_dir) if ledger_dir is not None else LEDGER_DIR
+    out: dict[str, dict] = {}
+    for mf in sorted((ld / "proposals").glob("*/metrics.json")):
+        try:
+            m = json.loads(mf.read_text(encoding="utf-8", errors="replace"))
+        except Exception:
+            continue
+        if not isinstance(m, dict):
+            continue
+        s = m.get("experiment_summary")
+        if not isinstance(s, dict):
+            continue
+        eid = s.get("experiment_id")
+        if not isinstance(eid, str) or not eid.strip():
+            continue
+        entry = out.setdefault(eid, {"candidate_sha256": set(), "skills": set(), "files": []})
+        for cand in (m.get("candidate_sha256"), s.get("candidate_sha256")):
+            if isinstance(cand, str) and _V2_SHA256_RE.fullmatch(cand):
+                entry["candidate_sha256"].add(cand)
+        sk = s.get("skill") or m.get("skill")
+        if isinstance(sk, str) and sk:
+            entry["skills"].add(sk)
+        entry["files"].append((mf, mf.parent / "candidate_SKILL.md"))
+    return out
+
+
+def _merge_applications(base_entries: list[dict], records: list[dict],
+                        prop_meta: dict[str, dict] | None = None,
+                        repo_root: Path | None = None) -> list[dict]:
+    """把合法人审应用记录合成为合成 APPLIED 条目（不改原基础记录；非法/伪造/重复/已真 APPLIED 跳过）。"""
+    entries = [dict(e) for e in base_entries if isinstance(e, dict)]
+    prop_meta = prop_meta or {}
+    rr = Path(repo_root) if repo_root is not None else ROOT
+    by_eid: dict[str, list[dict]] = {}
+    true_applied_eids: set[str] = set()
+    for e in base_entries:
+        if not isinstance(e, dict):
+            continue
+        eid = e.get("experiment_id")
+        if not isinstance(eid, str) or not eid:
+            continue
+        by_eid.setdefault(eid, []).append(e)
+        if _entry_true_applied(e):
+            true_applied_eids.add(eid)
+    seen: set[str] = set()
+    for rec in records:
+        if not _validate_application_record(rec):
+            continue
+        ok_git, _git_info = _verify_application_git_truth(
+            rr, rec["skill"], rec["applied_commit"], rec["candidate_sha256"],
+            applied_sha256=rec["applied_sha256"], human_revision=rec["human_revision"])
+        if not ok_git:
+            continue
+        eid = rec["experiment_id"]
+        if eid in seen or eid in true_applied_eids:
+            continue
+        pm = prop_meta.get(eid)
+        if pm:
+            if pm.get("candidate_sha256") and rec["candidate_sha256"] not in pm["candidate_sha256"]:
+                continue
+            if pm.get("skills") and rec["skill"] not in pm["skills"]:
+                continue
+        base = None
+        for cand in by_eid.get(eid, []):
+            if not _base_entry_eligible_for_application(cand):
+                continue
+            if str(cand.get("skill") or "") != rec["skill"]:
+                continue
+            bcand = cand.get("candidate_sha256")
+            if isinstance(bcand, str) and _V2_SHA256_RE.fullmatch(bcand) and bcand != rec["candidate_sha256"]:
+                continue
+            base = cand
+            break
+        if base is None:
+            continue
+        norm_ts = _normalize_applied_at(rec["applied_at"], rr, rec["applied_commit"])
+        if not norm_ts:
+            continue
+        synth = dict(base)
+        synth["decision"] = f"APPLIED (human-reviewed application at commit {rec['applied_commit']})"
+        synth["applied"] = True
+        synth["ts"] = norm_ts
+        synth["rollback_status"] = None
+        synth["applied_commit"] = rec["applied_commit"]
+        synth["human_reviewed"] = True
+        synth["human_revision"] = rec["human_revision"]
+        synth["human_revision_note"] = rec["human_revision_note"]
+        synth["candidate_sha256"] = rec["candidate_sha256"]
+        synth["applied_sha256"] = rec["applied_sha256"]
+        synth["approve_by"] = rec["approve_by"]
+        synth["evidence_note"] = rec["evidence_note"]
+        entries.append(synth)
+        seen.add(eid)
+    return entries
+
+
+def _load_experiment_entries(ledger_dir: Path | None = None,
+                             repo_root: Path | None = None) -> list[dict]:
+    """基础实验记录 + applications.jsonl 人审落盘应用合并（本地与 fresh-clone 回退两条路径都生效）。"""
+    ld = Path(ledger_dir) if ledger_dir is not None else LEDGER_DIR
+    rr = Path(repo_root) if repo_root is not None else ROOT
+    base = _load_base_experiment_entries(ld)
+    records = _read_application_records(ld)
+    if not records:
+        return base
+    try:
+        prop_meta = _proposal_experiment_metadata(ld)
+    except Exception:
+        prop_meta = {}
+    return _merge_applications(base, records, prop_meta, repo_root=rr)
+
+
+def _git_run(repo_root: Path, args: list[str], binary: bool = False):
+    cmd = ["git", "-C", str(repo_root), *args]
+    if binary:
+        return subprocess.run(cmd, capture_output=True)
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+
+def _commit_local_iso(repo_root: Path, commit: str) -> str | None:
+    """取 commit 记录时的本地墙钟时间（剥离偏移），与 experiments.jsonl 的 naive 本地 ISO 同约定。"""
+    cp = _git_run(repo_root, ["show", "-s", "--format=%cI", commit])
+    if cp.returncode != 0:
+        return None
+    raw = cp.stdout.strip().splitlines()[0] if cp.stdout.strip() else ""
+    parsed = _parse_iso_dt(raw) if raw else None
+    if parsed is None:
+        return None
+    return parsed.replace(tzinfo=None).isoformat(timespec="seconds")
+
+
+def _parse_iso_dt(raw: str) -> dt.datetime | None:
+    if not isinstance(raw, str):
+        return None
+    s = raw.strip()
+    if not s:
+        return None
+    if s.endswith(("Z", "z")):
+        s = s[:-1] + "+00:00"
+    try:
+        return dt.datetime.fromisoformat(s)
+    except ValueError:
+        return None
+
+
+def _commit_tz(repo_root: Path, commit: str) -> dt.tzinfo | None:
+    """取 commit 记录时的时区偏移（与 _commit_local_iso 同一时间口径）。"""
+    cp = _git_run(repo_root, ["show", "-s", "--format=%cI", commit])
+    if cp.returncode != 0:
+        return None
+    raw = cp.stdout.strip().splitlines()[0] if cp.stdout.strip() else ""
+    parsed = _parse_iso_dt(raw) if raw else None
+    return parsed.tzinfo if parsed is not None else None
+
+
+def _normalize_applied_at(raw: str, repo_root: Path, commit: str) -> str | None:
+    """把显式 applied_at 统一归一到与 _commit_local_iso 相同的 naive 本地墙钟：
+    带 offset/Z 的 aware 时间先换算到该 commit 的时区再剥离 tzinfo；naive 时间保持墙钟原值。"""
+    parsed = _parse_iso_dt(raw)
+    if parsed is None:
+        return None
+    if parsed.tzinfo is not None:
+        tz = _commit_tz(repo_root, commit)
+        parsed = parsed.astimezone(tz) if tz is not None else parsed.astimezone()
+        parsed = parsed.replace(tzinfo=None)
+    return parsed.isoformat()
+
+
+def _skill_path_at_commit(repo_root: Path, commit: str, skill: str) -> tuple[str | None, str]:
+    if not isinstance(skill, str) or not _V2_SKILL_NAME_RE.fullmatch(skill):
+        return None, f"invalid skill name: {skill!r}"
+    cp = _git_run(repo_root, ["ls-tree", "-r", "--name-only", commit])
+    if cp.returncode != 0:
+        return None, f"git ls-tree failed: {cp.stderr.strip()[:200]}"
+    targets = [ln.strip() for ln in cp.stdout.splitlines()
+               if ln.strip() == f"{skill}/SKILL.md" or ln.strip().endswith(f"/{skill}/SKILL.md")]
+    if len(targets) != 1:
+        return None, f"expected uniquely one {skill}/SKILL.md in commit {commit}, got {targets}"
+    return targets[0], ""
+
+
+def _verify_application_git_truth(repo_root: Path, skill: object, applied_commit: object,
+                                  candidate_sha256: str, applied_sha256: str | None = None,
+                                  human_revision: bool | None = None) -> tuple[bool, dict]:
+    """写路径与 load/merge 共用的一套 git 真相校验：commit 存在、唯一目标 skill 文件、
+    commit 确实改动该文件、git show 字节 sha256 匹配，且 human_revision 与字节差异一致。
+    任一步失败 fail-closed 返回 (False, {'error': ...})。"""
+    try:
+        if not isinstance(skill, str) or not _V2_SKILL_NAME_RE.fullmatch(skill):
+            return False, {"error": f"invalid skill name: {skill!r}"}
+        if not isinstance(applied_commit, str) or not _V2_COMMIT_RE.fullmatch(applied_commit):
+            return False, {"error": "applied_commit must be 40 lowercase hex characters"}
+        if not isinstance(candidate_sha256, str) or not _V2_SHA256_RE.fullmatch(candidate_sha256):
+            return False, {"error": "invalid candidate_sha256"}
+        if applied_sha256 is not None and (
+                not isinstance(applied_sha256, str) or not _V2_SHA256_RE.fullmatch(applied_sha256)):
+            return False, {"error": "invalid applied_sha256"}
+        rr = Path(repo_root)
+        cp = _git_run(rr, ["cat-file", "-e", f"{applied_commit}^{{commit}}"])
+        if cp.returncode != 0:
+            return False, {"error": f"applied_commit not found in repo: {applied_commit}"}
+        skill_path, err = _skill_path_at_commit(rr, applied_commit, skill)
+        if not skill_path:
+            return False, {"error": err}
+        cp = _git_run(rr, ["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-m", applied_commit])
+        if cp.returncode != 0:
+            return False, {"error": f"git diff-tree failed: {cp.stderr.strip()[:200]}"}
+        changed = {ln.strip() for ln in cp.stdout.splitlines() if ln.strip()}
+        if skill_path not in changed:
+            return False, {"error": f"commit {applied_commit} does not modify target skill file {skill_path}"}
+        cp = _git_run(rr, ["show", f"{applied_commit}:{skill_path}"], binary=True)
+        if cp.returncode != 0:
+            return False, {"error": f"git show failed for {applied_commit}:{skill_path}"}
+        actual_sha = sha256_bytes(cp.stdout)
+        if applied_sha256 is not None and actual_sha != applied_sha256:
+            return False, {"error": f"applied_sha256 mismatch for {applied_commit}:{skill_path}"}
+        actual_revision = actual_sha != candidate_sha256
+        if human_revision is not None and human_revision != actual_revision:
+            return False, {"error": f"human_revision mismatch for {applied_commit}:{skill_path}"}
+        return True, {"skill_path": skill_path, "applied_sha256": actual_sha,
+                      "human_revision": actual_revision}
+    except Exception as e:
+        return False, {"error": f"git verification failed: {e}"}
+
+
+def record_application(experiment_id: str, applied_commit: str, approve_by: str,
+                       note: str | None = None, applied_at: str | None = None,
+                       ledger_dir: Path | None = None, repo_root: Path | None = None) -> tuple[int, dict]:
+    """登记人审落盘应用：校验基础实验合法 pass + git 提交真实改动目标技能字节，写 applications.jsonl。"""
+    ld = Path(ledger_dir) if ledger_dir is not None else LEDGER_DIR
+    rr = Path(repo_root) if repo_root is not None else ROOT
+    eid = experiment_id.strip() if isinstance(experiment_id, str) else ""
+    commit = applied_commit.strip() if isinstance(applied_commit, str) else ""
+    approver = approve_by.strip() if isinstance(approve_by, str) else ""
+
+    def _rej(msg: str, rc: int = 2, status: str = "rejected") -> tuple[int, dict]:
+        return rc, {"status": status, "error": msg, "experiment_id": eid, "applied_commit": commit}
+
+    if not eid:
+        return _rej("experiment_id is required")
+    if not _V2_COMMIT_RE.fullmatch(commit):
+        return _rej("applied_commit must be 40 lowercase hex characters")
+    if not approver:
+        return _rej("approve_by is required")
+    if note is not None and (not isinstance(note, str) or not note.strip()):
+        return _rej("note must be non-empty when provided")
+    if applied_at is not None:
+        if not isinstance(applied_at, str) or _parse_iso_dt(applied_at) is None:
+            return _rej("applied_at is not a parseable ISO timestamp")
+        applied_at = applied_at.strip()
+    base_entries = _load_base_experiment_entries(ld)
+    matching = [e for e in base_entries if isinstance(e, dict) and e.get("experiment_id") == eid]
+    if not matching:
+        return _rej(f"unknown experiment_id in base ledger: {eid}")
+    eligible = [e for e in matching if _base_entry_eligible_for_application(e)]
+    if not eligible:
+        return _rej(f"experiment is not a gate_passed PROPOSED_PASS/APPLIED record with regression_count=0 and gate_relaxed=false: {eid}")
+    base = eligible[0]
+    skill = base.get("skill")
+    if not isinstance(skill, str) or not _V2_SKILL_NAME_RE.fullmatch(skill):
+        return _rej(f"base experiment has invalid skill: {skill!r}")
+    if any(str(e.get("skill") or "") != skill for e in eligible):
+        return _rej(f"conflicting skill values among eligible base records for {eid}")
+    cand_shas: set[str] = set()
+    bcs = base.get("candidate_sha256")
+    if bcs is not None:
+        if isinstance(bcs, str) and _V2_SHA256_RE.fullmatch(bcs):
+            cand_shas.add(bcs)
+        else:
+            return _rej("base experiment candidate_sha256 is malformed")
+    meta = _proposal_experiment_metadata(ld).get(eid)
+    if meta:
+        cand_shas.update(meta.get("candidate_sha256") or set())
+        for _mf, cf in meta.get("files", []):
+            if cf.exists():
+                cand_shas.add(sha256_bytes(cf.read_bytes()))
+    if not cand_shas:
+        return _rej("cannot determine candidate_sha256 for experiment (no proposal candidate evidence)")
+    if len(cand_shas) > 1:
+        return _rej(f"conflicting candidate_sha256 evidence for {eid}: {sorted(cand_shas)}")
+    candidate_sha = next(iter(cand_shas))
+    ok_git, git_info = _verify_application_git_truth(rr, skill, commit, candidate_sha)
+    if not ok_git:
+        return _rej(str(git_info.get("error", "git verification failed")))
+    skill_path = str(git_info["skill_path"])
+    applied_sha = str(git_info["applied_sha256"])
+    human_revision = bool(git_info["human_revision"])
+    if applied_at is None:
+        applied_at = _commit_local_iso(rr, commit)
+        if not applied_at or _v2_parse_ts({"ts": applied_at}) is None:
+            return _rej(f"cannot resolve commit timestamp for {commit}")
+    else:
+        applied_at = _normalize_applied_at(applied_at, rr, commit)
+        if not applied_at or _v2_parse_ts({"ts": applied_at}) is None:
+            return _rej("applied_at is not a parseable ISO timestamp")
+    if note is None:
+        human_revision_note = ("Applied bytes differ from candidate sha256; human review revised content before commit."
+                               if human_revision else
+                               "Applied bytes identical to candidate sha256 (human reviewed, no content revision).")
+    else:
+        human_revision_note = note.strip()
+    evidence_note = (f"git show {commit}:{skill_path} sha256={applied_sha}; "
+                     f"candidate_sha256={candidate_sha}; commit modifies {skill_path}; "
+                     f"human_revision={str(human_revision).lower()}")
+    record = {
+        "schema_version": 1,
+        "experiment_id": eid,
+        "skill": skill,
+        "candidate_sha256": candidate_sha,
+        "applied_sha256": applied_sha,
+        "applied_commit": commit,
+        "applied_at": applied_at,
+        "human_reviewed": True,
+        "human_revision": bool(human_revision),
+        "human_revision_note": human_revision_note,
+        "approve_by": approver,
+        "rollback_status": None,
+        "evidence_note": evidence_note,
+    }
+    if not _validate_application_record(record):
+        return _rej("constructed application record failed validation")
+    app_path = ld / "applications.jsonl"
+    existing: list[dict] = []
+    if app_path.exists():
+        try:
+            raw_text = app_path.read_text(encoding="utf-8")
+        except Exception as e:
+            return _rej(f"cannot read {app_path}: {e}")
+        for ln in raw_text.splitlines():
+            if not ln.strip():
+                continue
+            try:
+                obj = json.loads(ln)
+            except Exception:
+                return _rej(f"{app_path.name} contains malformed JSON line; refusing to append")
+            if not isinstance(obj, dict):
+                return _rej(f"{app_path.name} contains non-object line; refusing to append")
+            existing.append(obj)
+        for rec0 in existing:
+            if rec0.get("experiment_id") == eid:
+                if rec0.get("applied_commit") == commit:
+                    if (_validate_application_record(rec0) and rec0.get("skill") == skill
+                            and rec0.get("candidate_sha256") == candidate_sha
+                            and rec0.get("applied_sha256") == applied_sha):
+                        return 0, {"status": "idempotent", "record": rec0, "path": str(app_path)}
+                    return _rej(f"existing application record for {eid} with same commit is invalid or conflicts", rc=3, status="conflict")
+                return _rej(f"different applied_commit already recorded for {eid}: {rec0.get('applied_commit')}", rc=3, status="conflict")
+    app_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = app_path.with_name(f".{app_path.name}.tmp-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            for rec0 in existing + [record]:
+                f.write(json.dumps(rec0, ensure_ascii=False) + "\n")
+        os.replace(tmp, app_path)
+    except Exception as e:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except Exception:
+            pass
+        return _rej(f"failed to write applications.jsonl: {e}")
+    return 0, {"status": "recorded", "record": record, "path": str(app_path)}
 
 
 def v2_milestone_status(entries: list[dict] | None = None, target: int = 3) -> dict:
@@ -2299,6 +2749,302 @@ def self_test() -> int:
 
     ck("selftest_restores_globals", globals()["LEDGER_DIR"] == orig_ledger and globals()["CACHE_DIR"] == orig_cache and globals()["PREIMAGE_DIR"] == orig_pre)
 
+    # 33) 显式人审落盘应用账本 applications.jsonl：真 git 字节校验、幂等/冲突拒绝、合并两条路径与 fail-closed
+    with tempfile.TemporaryDirectory(prefix="wb_rsi_apps_selftest_") as td_apps:
+        tdp2 = Path(td_apps)
+        repo = tdp2 / "repo"
+        ledger = tdp2 / "ledger"
+        repo.mkdir(parents=True)
+        (ledger / "proposals").mkdir(parents=True)
+
+        def _g(args, env=None):
+            cp = subprocess.run(
+                ["git", "-C", str(repo), "-c", "user.name=selftest", "-c", "user.email=selftest@example.invalid", *args],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+            if cp.returncode != 0:
+                raise RuntimeError(f"git {args} failed: {cp.stderr[:300]}")
+            return cp.stdout.strip()
+
+        _g(["init", "-q"])
+        skill_paths = {"skill-a": "system/skill-a/SKILL.md",
+                       "skill-b": "system/skill-b/SKILL.md",
+                       "skill-c": "system/skill-c/SKILL.md"}
+        old_a = "---\nname: skill-a\nversion: 1.0.0\n---\nold-a\n"
+        old_b = "---\nname: skill-b\nversion: 1.0.0\n---\nold-b\n"
+        old_c = "---\nname: skill-c\nversion: 1.0.0\n---\nold-c\n"
+        cand_a = old_a.replace("old-a", "new-a-candidate") + "rule-a\n"
+        cand_b = old_b.replace("old-b", "new-b-candidate") + "rule-b\n"
+        cand_c = old_c.replace("old-c", "new-c-candidate") + "rule-c\n"
+        applied_a, applied_b, applied_c = cand_a, cand_b + "human revised guard sentence\n", cand_c
+        for rel, content in ((skill_paths["skill-a"], old_a), (skill_paths["skill-b"], old_b),
+                             (skill_paths["skill-c"], old_c), ("other.txt", "v1\n")):
+            fp = repo / rel
+            fp.parent.mkdir(parents=True, exist_ok=True)
+            fp.write_bytes(content.encode("utf-8"))
+        _g(["add", "-A"])
+        _g(["commit", "-q", "-m", "initial skills"])
+        (repo / "other.txt").write_bytes(b"v2\n")
+        _g(["add", "-A"])
+        _g(["commit", "-q", "-m", "non-touch commit"])
+        non_touch = _g(["rev-parse", "HEAD"])
+        for sk, content in (("skill-a", applied_a), ("skill-b", applied_b), ("skill-c", applied_c)):
+            (repo / skill_paths[sk]).write_bytes(content.encode("utf-8"))
+        _g(["add", "-A"])
+        env_date = os.environ.copy()
+        env_date["GIT_AUTHOR_DATE"] = "2020-01-05T10:30:00+08:00"
+        env_date["GIT_COMMITTER_DATE"] = "2020-01-05T10:30:00+08:00"
+        _g(["commit", "-q", "-m", "human reviewed application"], env=env_date)
+        apply_commit = _g(["rev-parse", "HEAD"])
+        (repo / skill_paths["skill-a"]).write_bytes((applied_a + "later\n").encode("utf-8"))
+        _g(["add", "-A"])
+        _g(["commit", "-q", "-m", "later skill-a change"])
+        later_commit = _g(["rev-parse", "HEAD"])
+
+        fail_entry = {"experiment_id": "V2-EXP-FAIL-APP", "mutation_operator": "V2",
+                      "skill": "git-repo-recovery", "suite": "body_v2_git-repo-recovery",
+                      "holdout_sha256": "e" * 64, "ts": "2020-01-05T08:00:00",
+                      "decision": "REJECTED_HOLDOUT: incomplete run", "applied": False,
+                      "gate_relaxed": False, "regression_count": 0, "rollback_status": None}
+        prop_decision = "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)"
+
+        def _prop_entry(eid, skill, holdout, ts):
+            return {"experiment_id": eid, "mutation_operator": "V2", "skill": skill,
+                    "suite": f"body_v2_{skill}", "holdout_sha256": holdout, "ts": ts,
+                    "decision": prop_decision, "applied": False, "gate_relaxed": False,
+                    "regression_count": 0, "rollback_status": None, "model": "offline-mock",
+                    "responder_model": "offline-mock", "evaluator_version": "test",
+                    "evaluator_sha256": "0" * 64}
+
+        e_a = _prop_entry("V2-EXP-APP-A", "skill-a", "1" * 64, "2020-01-05T09:01:00")
+        e_b = _prop_entry("V2-EXP-APP-B", "skill-b", "2" * 64, "2020-01-05T09:02:00")
+        e_c = _prop_entry("V2-EXP-APP-C", "skill-c", "3" * 64, "2020-01-05T09:03:00")
+        base_entries = [fail_entry, e_a, e_b, e_c]
+        exp_path = ledger / "experiments.jsonl"
+        exp_text = "\n".join(json.dumps(x, ensure_ascii=False) for x in base_entries) + "\n"
+        exp_path.write_text(exp_text, encoding="utf-8")
+        orig_exp_bytes = exp_path.read_bytes()
+        for pname, entry, cand_bytes in (
+                ("skill-a_20200105_090100_000_aaaa", e_a, cand_a),
+                ("skill-b_20200105_090200_000_bbbb", e_b, cand_b),
+                ("skill-c_20200105_090300_000_cccc", e_c, cand_c)):
+            pdir = ledger / "proposals" / pname
+            pdir.mkdir(parents=True, exist_ok=True)
+            (pdir / "candidate_SKILL.md").write_bytes(cand_bytes.encode("utf-8"))
+            metrics = {"candidate_sha256": sha256_bytes(cand_bytes.encode("utf-8")),
+                       "experiment_summary": dict(entry)}
+            (pdir / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        rcA, repA = record_application("V2-EXP-APP-A", apply_commit, "selftest-reviewer",
+                                       note="人工核对：落盘字节与候选精确一致", ledger_dir=ledger, repo_root=repo)
+        rcB, repB = record_application("V2-EXP-APP-B", apply_commit, "selftest-reviewer",
+                                       note="人工修订：收紧安全守卫", ledger_dir=ledger, repo_root=repo)
+        rcC, repC = record_application("V2-EXP-APP-C", apply_commit, "selftest-reviewer",
+                                       note="人工核对：落盘字节与候选精确一致", ledger_dir=ledger, repo_root=repo)
+        recA, recB, recC = repA.get("record") or {}, repB.get("record") or {}, repC.get("record") or {}
+        app_path = ledger / "applications.jsonl"
+        app_lines = app_path.read_text(encoding="utf-8").splitlines() if app_path.exists() else []
+        ts_order_ok = False
+        if recA.get("applied_at"):
+            t_app = _v2_parse_ts({"ts": recA["applied_at"]})
+            t_fail = _v2_parse_ts({"ts": fail_entry["ts"]})
+            t_last_prop = _v2_parse_ts({"ts": e_c["ts"]})
+            ts_order_ok = bool(t_app and t_fail and t_last_prop and t_app > t_last_prop and t_app > t_fail)
+        ck("applications_recorded_three_schema_git_bytes_ts",
+           rcA == 0 and rcB == 0 and rcC == 0
+           and repA.get("status") == "recorded" and repB.get("status") == "recorded" and repC.get("status") == "recorded"
+           and len(app_lines) == 3 and all(_validate_application_record(json.loads(x)) for x in app_lines)
+           and all(rec.get("schema_version") == 1 and rec.get("human_reviewed") is True
+                   and rec.get("rollback_status") is None and rec.get("applied_commit") == apply_commit
+                   and rec.get("approve_by") == "selftest-reviewer"
+                   and isinstance(rec.get("evidence_note"), str) and rec.get("evidence_note")
+                   for rec in (recA, recB, recC))
+           and recA.get("human_revision") is False and recB.get("human_revision") is True
+           and recC.get("human_revision") is False
+           and recA.get("candidate_sha256") == sha256_bytes(cand_a.encode("utf-8"))
+           and recA.get("applied_sha256") == sha256_bytes(applied_a.encode("utf-8"))
+           and recB.get("candidate_sha256") == sha256_bytes(cand_b.encode("utf-8"))
+           and recB.get("applied_sha256") == sha256_bytes(applied_b.encode("utf-8"))
+           and recC.get("candidate_sha256") == sha256_bytes(cand_c.encode("utf-8"))
+           and recC.get("applied_sha256") == sha256_bytes(applied_c.encode("utf-8"))
+           and recA.get("applied_at") == "2020-01-05T10:30:00" and ts_order_ok
+           and exp_path.read_bytes() == orig_exp_bytes,
+           json.dumps({"repA": repA, "repB": repB, "repC": repC, "ts_order_ok": ts_order_ok}, ensure_ascii=False)[:600])
+
+        entries_local = _load_experiment_entries(ledger, repo_root=repo)
+        ms_local = v2_milestone_status(entries_local)
+        synth_local = [e for e in entries_local
+                       if str(e.get("decision", "")).startswith("APPLIED (human-reviewed application at commit ")]
+        ck("applications_local_ledger_graduates_three",
+           ms_local["graduated"] is True and ms_local["consecutive_independent_passes"] == 3
+           and ms_local["proposed_consecutive"] == 3 and ms_local["awaiting_apply"] == []
+           and len(synth_local) == 3 and len(entries_local) == len(base_entries) + 3
+           and all(e.get("applied_commit") == apply_commit
+                   and e.get("decision") == f"APPLIED (human-reviewed application at commit {apply_commit})"
+                   and e.get("applied") is True and e.get("ts") == "2020-01-05T10:30:00"
+                   for e in synth_local),
+           json.dumps({"ms": ms_local, "n": len(entries_local), "synth": len(synth_local)}, ensure_ascii=False)[:500])
+
+        fresh = tdp2 / "fresh_ledger"
+        shutil.copytree(ledger / "proposals", fresh / "proposals")
+        shutil.copy2(app_path, fresh / "applications.jsonl")
+        entries_fresh = _load_experiment_entries(fresh, repo_root=repo)
+        ms_fresh = v2_milestone_status(entries_fresh)
+        ck("applications_fresh_clone_fallback_graduates_three",
+           not (fresh / "experiments.jsonl").exists()
+           and ms_fresh["graduated"] is True and ms_fresh["consecutive_independent_passes"] == 3
+           and ms_fresh["proposed_consecutive"] == 3 and ms_fresh["awaiting_apply"] == []
+           and len(entries_fresh) == 6,
+           json.dumps({"ms": ms_fresh, "n": len(entries_fresh)}, ensure_ascii=False)[:500])
+
+        dup_ledger = tdp2 / "dup_ledger"
+        shutil.copytree(ledger / "proposals", dup_ledger / "proposals")
+        shutil.copy2(exp_path, dup_ledger / "experiments.jsonl")
+        (dup_ledger / "applications.jsonl").write_text("\n".join(app_lines + [app_lines[0]]) + "\n", encoding="utf-8")
+        entries_dup = _load_experiment_entries(dup_ledger, repo_root=repo)
+        ms_dup = v2_milestone_status(entries_dup)
+        synth_dup = [e for e in entries_dup if str(e.get("decision", "")).startswith("APPLIED (human-reviewed application at commit ")]
+        ck("applications_duplicate_record_not_double_counted",
+           len(synth_dup) == 3 and len(entries_dup) == len(base_entries) + 3
+           and ms_dup["graduated"] is True and ms_dup["consecutive_independent_passes"] == 3
+           and ms_dup["proposed_consecutive"] == 3 and ms_dup["awaiting_apply"] == [],
+           json.dumps({"ms": ms_dup, "n": len(entries_dup), "synth": len(synth_dup)}, ensure_ascii=False)[:500])
+
+        bad_ledger = tdp2 / "bad_ledger"
+        shutil.copytree(ledger / "proposals", bad_ledger / "proposals")
+        shutil.copy2(exp_path, bad_ledger / "experiments.jsonl")
+        base_recA, base_recB, base_recC = (json.loads(x) for x in app_lines[:3])
+        bad_rollback = dict(base_recA); bad_rollback["rollback_status"] = "rolled_back"
+        bad_reviewed = dict(base_recB); bad_reviewed["human_reviewed"] = False
+        bad_sha = dict(base_recC); bad_sha["applied_sha256"] = "not-a-sha"
+        unknown_rec = dict(base_recA); unknown_rec["experiment_id"] = "V2-EXP-UNKNOWN-APP"
+        bad_lines = [json.dumps(r, ensure_ascii=False) for r in (bad_rollback, bad_reviewed, bad_sha, unknown_rec)]
+        (bad_ledger / "applications.jsonl").write_text("\n".join(bad_lines + ["{not-json", "[1,2]"]) + "\n", encoding="utf-8")
+        entries_bad = _load_experiment_entries(bad_ledger, repo_root=repo)
+        ms_bad = v2_milestone_status(entries_bad)
+        ck("applications_rollback_invalid_unknown_fail_closed",
+           not _validate_application_record(bad_rollback) and not _validate_application_record(bad_reviewed)
+           and not _validate_application_record(bad_sha)
+           and len(entries_bad) == len(base_entries)
+           and ms_bad["graduated"] is False and ms_bad["consecutive_independent_passes"] == 0
+           and ms_bad["proposed_consecutive"] == 3 and len(ms_bad["awaiting_apply"]) == 3,
+           json.dumps({"ms": ms_bad, "n": len(entries_bad)}, ensure_ascii=False)[:500])
+
+        forged_ledger = tdp2 / "forged_ledger"
+        shutil.copytree(ledger / "proposals", forged_ledger / "proposals")
+        shutil.copy2(exp_path, forged_ledger / "experiments.jsonl")
+        base_recA, base_recB, base_recC = (json.loads(x) for x in app_lines[:3])
+        forged_fake_commit = dict(base_recA)
+        forged_fake_commit["applied_commit"] = "a" * 40
+        forged_fake_commit["applied_sha256"] = "b" * 64
+        forged_non_touch = dict(base_recA)
+        forged_non_touch["applied_commit"] = non_touch
+        forged_wrong_sha = dict(base_recB)
+        forged_wrong_sha["applied_sha256"] = "b" * 64
+        forged_wrong_rev = dict(base_recC)
+        forged_wrong_rev["human_revision"] = not bool(base_recC["human_revision"])
+        forged_recs = (forged_fake_commit, forged_non_touch, forged_wrong_sha, forged_wrong_rev)
+        forged_text = "\n".join(json.dumps(r, ensure_ascii=False) for r in forged_recs) + "\n"
+        (forged_ledger / "applications.jsonl").write_text(forged_text, encoding="utf-8")
+        entries_forged = _load_experiment_entries(forged_ledger, repo_root=repo)
+        ms_forged = v2_milestone_status(entries_forged)
+        forged_fresh = tdp2 / "forged_fresh_ledger"
+        shutil.copytree(ledger / "proposals", forged_fresh / "proposals")
+        (forged_fresh / "applications.jsonl").write_text(forged_text, encoding="utf-8")
+        entries_forged_fresh = _load_experiment_entries(forged_fresh, repo_root=repo)
+        ms_forged_fresh = v2_milestone_status(entries_forged_fresh)
+        ck("applications_load_rechecks_git_truth_fail_closed",
+           all(_validate_application_record(r) for r in forged_recs)
+           and len(entries_forged) == len(base_entries)
+           and len(entries_forged_fresh) == 3
+           and ms_forged["graduated"] is False and ms_forged["consecutive_independent_passes"] == 0
+           and ms_forged["proposed_consecutive"] == 3 and len(ms_forged["awaiting_apply"]) == 3
+           and ms_forged_fresh["graduated"] is False
+           and ms_forged_fresh["consecutive_independent_passes"] == 0,
+           json.dumps({"local": ms_forged, "fresh": ms_forged_fresh,
+                       "n_local": len(entries_forged), "n_fresh": len(entries_forged_fresh)},
+                      ensure_ascii=False)[:600])
+
+        tz_variants = (
+            ("default", None),
+            ("explicit_plus08", "2020-01-05T10:30:00+08:00"),
+            ("explicit_z", "2020-01-05T02:30:00Z"),
+            ("explicit_naive", "2020-01-05T10:30:00"),
+        )
+        tz_ok = True
+        tz_details: dict[str, dict] = {}
+        for vname, vat in tz_variants:
+            vled = tdp2 / f"tz_ledger_{vname}"
+            shutil.copytree(ledger / "proposals", vled / "proposals")
+            shutil.copy2(exp_path, vled / "experiments.jsonl")
+            vrecs: list[dict] = []
+            for eid, note in (("V2-EXP-APP-A", "tz-a"), ("V2-EXP-APP-B", "tz-b"), ("V2-EXP-APP-C", "tz-c")):
+                _rc_v, rep_v = record_application(
+                    eid, apply_commit, "tz-reviewer", note=note, applied_at=vat,
+                    ledger_dir=vled, repo_root=repo)
+                vrecs.append(rep_v.get("record") or {})
+            ventries = _load_experiment_entries(vled, repo_root=repo)
+            vms = v2_milestone_status(ventries)
+            vsynth = [e for e in ventries
+                      if str(e.get("decision", "")).startswith("APPLIED (human-reviewed application at commit ")]
+            ok_v = (all(r.get("applied_at") == "2020-01-05T10:30:00" for r in vrecs)
+                    and len(vsynth) == 3
+                    and all(e.get("ts") == "2020-01-05T10:30:00" for e in vsynth)
+                    and vms.get("graduated") is True
+                    and vms.get("consecutive_independent_passes") == 3
+                    and vms.get("proposed_consecutive") == 3
+                    and vms.get("awaiting_apply") == [])
+            tz_ok = tz_ok and ok_v
+            tz_details[vname] = {"applied_at": [r.get("applied_at") for r in vrecs][:1],
+                                 "ts": [e.get("ts") for e in vsynth][:1],
+                                 "graduated": vms.get("graduated"),
+                                 "passes": vms.get("consecutive_independent_passes")}
+        norm_examples = [
+            _normalize_applied_at(x, repo, apply_commit)
+            for x in ("2026-12-28T13:31:26+08:00", "2026-12-28T05:31:26Z", "2026-12-28T13:31:26")
+        ]
+        ck("applications_explicit_timezones_normalized_same_as_default",
+           tz_ok and norm_examples == ["2026-12-28T13:31:26"] * 3,
+           json.dumps({"variants": tz_details, "norm_examples": norm_examples},
+                      ensure_ascii=False)[:700])
+
+        rec_for_e1 = dict(base_recA); rec_for_e1["experiment_id"] = "E1"
+        base_true = [{"experiment_id": "E1", "skill": "skill-a", "mutation_operator": "V2",
+                      "decision": "APPLIED (tested exact bytes published, sha256 verified)", "applied": True,
+                      "holdout_sha256": "1" * 64, "ts": "2020-01-05T09:01:00",
+                      "regression_count": 0, "gate_relaxed": False, "rollback_status": None}]
+        merged_true = _merge_applications(base_true, [rec_for_e1], {}, repo_root=repo)
+        ck("applications_skip_synthesis_when_true_applied_exists",
+           len(merged_true) == 1
+           and merged_true[0]["decision"] == "APPLIED (tested exact bytes published, sha256 verified)"
+           and "human_revision_note" not in merged_true[0],
+           json.dumps(merged_true, ensure_ascii=False)[:400])
+
+        rc_badfmt, rep_badfmt = record_application("V2-EXP-APP-A", "abc123", "rev", ledger_dir=ledger, repo_root=repo)
+        rc_missing, rep_missing = record_application("V2-EXP-APP-A", "f" * 40, "rev", ledger_dir=ledger, repo_root=repo)
+        rc_nontouch, rep_nontouch = record_application("V2-EXP-APP-A", non_touch, "rev", ledger_dir=ledger, repo_root=repo)
+        rc_unknown, rep_unknown = record_application("V2-EXP-NO-SUCH", apply_commit, "rev", ledger_dir=ledger, repo_root=repo)
+        rc_fail, rep_fail = record_application("V2-EXP-FAIL-APP", apply_commit, "rev", ledger_dir=ledger, repo_root=repo)
+        ck("record_application_rejects_bad_commit_non_touch_unknown_ineligible",
+           rc_badfmt != 0 and rep_badfmt.get("status") == "rejected"
+           and rc_missing != 0 and rep_missing.get("status") == "rejected"
+           and rc_nontouch != 0 and "does not modify" in str(rep_nontouch.get("error", ""))
+           and rc_unknown != 0 and "unknown experiment" in str(rep_unknown.get("error", ""))
+           and rc_fail != 0 and rep_fail.get("status") == "rejected",
+           json.dumps({"badfmt": rep_badfmt, "missing": rep_missing, "nontouch": rep_nontouch,
+                       "unknown": rep_unknown, "fail": rep_fail}, ensure_ascii=False)[:600])
+
+        lines_before = app_path.read_text(encoding="utf-8").splitlines()
+        rc_idem, rep_idem = record_application("V2-EXP-APP-A", apply_commit, "selftest-reviewer",
+                                               ledger_dir=ledger, repo_root=repo)
+        rc_conf, rep_conf = record_application("V2-EXP-APP-A", later_commit, "selftest-reviewer",
+                                               ledger_dir=ledger, repo_root=repo)
+        lines_after = app_path.read_text(encoding="utf-8").splitlines()
+        ck("record_application_idempotent_and_conflict_rejects_different_commit",
+           rc_idem == 0 and rep_idem.get("status") == "idempotent"
+           and rc_conf != 0 and rep_conf.get("status") == "conflict"
+           and len(lines_after) == 3 and lines_before == lines_after,
+           json.dumps({"idem": rep_idem, "conf": rep_conf, "lines": len(lines_after)}, ensure_ascii=False)[:400])
+
     ok_all = all(c for _, c, _ in checks)
     for name, ok, info in checks:
         print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f"  {info}" if info and not ok else ""))
@@ -2349,6 +3095,14 @@ def main() -> int:
     p_pr.add_argument("--strict-holdout", action="store_true", help="禁止同一候选重复评测同一 holdout（rc=8 拦截）")
     p_pr.add_argument("--min-holdout", type=int, default=None, help="跑 holdout 前最低题量功效预检（默认 V2=12、V1=0；显式传 0 关闭；不足 rc=7 不耗模型）")
     p_pr.add_argument("--num-comparisons", type=int, default=1, help="同族候选比较数（Bonferroni 调整 alpha，默认 1 保持原行为）")
+    p_ra = sub.add_parser("record-application", help="登记人审落盘应用（校验 git 字节与候选差异，写 applications.jsonl）")
+    p_ra.add_argument("--experiment-id", required=True)
+    p_ra.add_argument("--applied-commit", required=True)
+    p_ra.add_argument("--approve-by", required=True)
+    p_ra.add_argument("--applied-at", default=None)
+    p_ra.add_argument("--note", default=None)
+    p_ra.add_argument("--ledger-dir", default=None, help="覆盖 ledger 目录（自测用）")
+    p_ra.add_argument("--repo-root", default=None, help="覆盖 git 仓库根（自测用）")
     p_ex = sub.add_parser("export-prompts", help="导出干净上下文评测 prompt（绝不输出 expected 答案），供任意 AI 离线作答")
     p_ex.add_argument("suite")
     p_ex.add_argument("--skill-md", required=True)
@@ -2421,6 +3175,15 @@ def main() -> int:
         r = compare_runs(b, c, args.alpha, args.max_lost, args.min_net_gain, num_comparisons=getattr(args, "num_comparisons", 1))
         print(json.dumps(r, ensure_ascii=False, indent=2))
         return 0 if r["pass"] else 3
+    if args.cmd == "record-application":
+        rc, rep = record_application(
+            args.experiment_id, args.applied_commit, args.approve_by,
+            note=args.note, applied_at=args.applied_at,
+            ledger_dir=Path(args.ledger_dir) if args.ledger_dir else None,
+            repo_root=Path(args.repo_root) if args.repo_root else None,
+        )
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        return rc
     if args.cmd == "export-prompts":
         suite_dir = Path(args.suite)
         spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}

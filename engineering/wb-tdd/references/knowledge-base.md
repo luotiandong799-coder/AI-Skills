@@ -175,3 +175,53 @@
 - **★结果被裁剪是默认行为**：`nodeResults` **最多 50 个节点**，超出时 `truncated: true` 且**丢掉最早的节点**；错误串会被脱敏并**截到 500 字符**加 `...`——排障别指望它给全量堆栈。
 - **判重**：与 §r1532B-1（测试结果三态）分工——那条管**结果怎么判**，本条管**跑的是哪一版、哪些节点被替换成假数据**，重叠 <25%。→ **提升层**：工作流（测试与上线分路）／工具（pin data 与两级报告）／可复用 Skill（"pin 只挡外呼"检查项）。触发词：test_workflow、pin data、executionMode manual/production、triggerNodeName、nodeResults 50、truncated。
 
+## r1310A-3 · 测试的三条防腐：不为换绿缩被测面、抖动至少跑三次、只在自己的工作目录写（来源：同上 `docs/behavioral-evals.md`，SHA `823be20bf9372dce9ecb28aaf4739de6b701b409`，2026-12-14 r1310A 实拉；逐串命中 `Never override settings.tools.core to limit tools. Evals must run against the default toolset` / `Deflake: Run your eval at least 3 times locally to verify it does not fail due to model variance` / `Does not write to files outside rig.testDir` / `Restricting core tools` 列为 anti-pattern）
+- **★不许改被测面来换绿**：把核心工具集缩到"能过的那几个"，等于自己出题自己判分；被测的必须是默认配置。
+- **★抖动与失败要分开**：非确定性系统里跑一次挂就判失败是误判——本地至少 3 次，稳定通过才算通过，稳定挂才去修。
+- **★写出边界写死**：只在自己的测试目录里落文件，越界写会把上一轮残留当成本轮结果。
+- **与既有条分工**：既有"能力门控不 skip""假模型 + 真执行器"管环境与成本；本条管**测试诚实性**（被测面不可改、抖动判据、写入范围），重叠约 30%。
+- **判据**：一次为过测试而改的配置，都会让下一次绿灯失去意义。→ **提升层**：工作流（测试诚实性）／工具（沙箱化写入）。触发词：default toolset、deflake 3 runs、testDir 边界、不许改被测面。
+
+## r1313B-1 · 测试留存的四条判据：默认不写，留下必须回退即红、期望硬编码、最便宜层、规模匹配（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/test-antipatterns.md`，SHA `b9816da026ca689922776b96b157bb50003b296a`，2026-12-14 r1313B 经 GitHub MCP 实拉；逐串命中 `Default to no test: prove a change by running it` / `The suite is deliberately small` / `Keep a test only if it fails when your change is reverted` / `its expected values are hardcoded (not computed by production code)` / `it lives at the one cheapest layer that owns the behavior` / `its size matches the change (a one-line fix gets about one case)`；全库 `回退即红` 0 / `最便宜层` 0 / `规模与改动匹配` 0）
+- **★默认是不写测试，先用「跑一遍」证明改动**：套件刻意保持很小（安全、线格式、数据完整性、并发不变量、少数 golden E2E 旅程），新增测试需要一个理由。→ 判据：**说不出这条测试守住哪个会被回退破坏的行为，就别加**。
+- **★留存四判据，缺一条就删**：① 改动被回退时它必须变红；② 期望值硬编码，**不能由生产代码算出来**；③ 落在拥有该行为的**最便宜那一层**；④ 规模与改动匹配——一行修复大约一个用例。→ 判据：四条里任何一条答不上，这条测试就是在给未来加维护费。
+- **★「最便宜层」优先于「最像用户的层」**：同一契约只在真正拥有它的那一层测一次，不在共享层/IPC/渲染层/移动端/CLI 各测一遍。→ 判据：**改一处要改五个测试文件，说明契约被复制了五份**。
+- **与 `r1307C-3`／`r1310A-3` 分工**：那两条管 E2E 胜利条件与防抖防腐；本条管**是否该存在这条测试**的门槛，重叠 <25%。
+- **提升层**：工作流（测试准入）／可复用 Skill（四判据问句）。触发词：default to no test、fails when reverted、hardcoded expected、cheapest layer、size matches the change。
+
+## r1313B-2 · 测试反模式清单：十六类「看着在测、其实没测」的写法（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/test-antipatterns.md`，SHA `b9816da026ca689922776b96b157bb50003b296a`，2026-12-14 r1313B 经 GitHub MCP 实拉；逐串命中 `Reimplement production logic, or use it as the oracle` / `Assemble production pieces ... instead of calling the real entry point` / `Assert nothing meaningful: expect(true)` / `Assert only mock calls, mock-supplied values` / `Claim pixel, layout, or interaction coverage from static markup, happy-dom/jsdom` / `Re-test one contract per layer` / `Cartesian it.each` / `Copy inventories, manifests, exports, strings, registry lists, or counts` / `Assert copy or translations` / `Pin constants, defaults, versions, or schema values` / `Test third-party behavior` / `Count internal work ... or assert wall-clock timing` / `Reach into private state` / `Check persistence at a path the code never writes` / `Wait on real time or networks instead of fake clocks`；全库 `it.each` 2 / `私有状态` 11 / `空断言` 6，均无本清单的分类学）
+- **★以生产代码当 oracle＝自我循环**：`expect(out).toBe(buildX(input))` 两边同一个实现，改坏了一起坏。→ 判据：**期望值必须来自规格/录制/手算，不能来自被测实现**。
+- **★只断言 mock 等于只测自己的假设**：断言 mock 被调用、断言 mock 返回值、断言测试自己搭的 fixture；顺序无关时还去查 `mock.calls[i][j]`。→ 判据：**把 mock 全换成空实现，这条测试还过，它就是假的**。
+- **★空断言与「未触发的输入」都算没测**：`expect(true)`、孤立 `toBeDefined()`、`expect(a || b)`、未固定的 `toThrow()`；以及 `it.each` 里那些改变不了任何行为的规模参数（1e3/1e4）和代码从没读过的字段。
+- **★静态标记不能宣称像素/布局/交互覆盖**：从 HTML 标记、`happy-dom`/`jsdom`、或 Tailwind/`data-slot` 类名推断"布局对/交互对"。→ 判据：**要断言视觉就得有真渲染出的帧**。
+- **★复制清单与计数是最快的腐化**：把注册表、manifest、导出项、字符串表、`registry.size).toBe(50)` 抄进断言；钉常量/默认值/版本/schema 值；断言文案与翻译。→ 判据：**清单会变，测试只会变红**；改成断言"能力存在"而不是"数量等于 N"。
+- **★别测第三方，别数内部工作量**：Radix 焦点、zustand selector、zod、i18next 的行为不归你测；用 `String.prototype` 探针/Proxy 计数/读预算/墙钟计时来证明性能，全部不合格（性能只走下面的 perf contract）。→ 判据：**测别人的库＝把上游 bug 记在自己账上**。
+- **★摸私有状态与测不存在的持久化都无效**：`obj['x']`、`*ForTests()`、测试专用子类；查一个代码从不写入的路径，或查能力开关而不查真实投递。
+- **★等真实时间/网络＝不确定源**：用假时钟，不用 sleep 与真实请求。
+- **★同一契约不在每层重测，参数化不做笛卡尔积**：`it.each` 不要做笛卡尔积，也不要在参数化体里分支，一个行为一个用例。
+- **与既有「拒绝实现耦合/同义反复」条分工**：那条给原则，本条给**可逐条勾选的反模式清单**，重叠约 40%，独有增量（mock-only、静态标记宣称覆盖、复制计数、per-layer 重测、私有状态、假时钟）>60%。
+- **提升层**：工具（评审时逐条勾）／可复用 Skill（十六类反模式清单）。触发词：oracle、mock-only assertion、expect(true)、static markup coverage、registry.size、pin constants、third-party behavior、count internal work、private state、fake clocks。
+
+## r1313B-3 · 性能契约独立成文件：命名事故、层内计数、硬编码阈值、秒级假时钟、文件外禁数（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/test-antipatterns.md`，SHA `b9816da026ca689922776b96b157bb50003b296a`，2026-12-14 r1313B 经 GitHub MCP 实拉；逐串命中 `The only tests allowed to count work` / `lives in a *.performance.test.{ts,tsx,mjs} file` / `pnpm test:perf:contracts` / `names, in a comment, the incident it guards (PR number)` / `fails when that fix is reverted (show it in the PR)` / `counts operations at the layer that owns the behavior` / `against hardcoded values, and never wall time` / `runs in seconds, with fake clocks` / `No test outside those files may count work` / `a perf contract may not test third-party behavior, reach into private state, or use test-only subclasses`；全库 `perf contract` 0 / `performance.test` 1（零散））
+- **★「数工作量」只允许一种测试**：性能契约单独放在 `*.performance.test.*`，由独立 config 与 CI job 选择；其他任何测试都禁止数操作次数。→ 判据：**在普通单测里加计数器，就是让测试变成性能哨兵**。
+- **★契约必须自证来历**：注释里写清它守住哪次事故（PR 号），并在 PR 里展示**把对应修复回退后它确实变红**。→ 判据：**说不出守住哪次事故的性能测试，是给未来随机变红**。
+- **★在拥有该行为的层计数，且对硬编码值**：计"发出的帧数/存储发布次数/本进程监听器注册数/被准入的启动数"，绝不用墙钟毫秒。→ 判据：**墙钟阈值在 CI 机器上必然抖**。
+- **★秒级完成 + 假时钟**：性能契约要能在几秒内跑完，且用假时钟推进，不 sleep。
+- **★边界同样适用**：性能契约也不许测第三方行为、摸私有状态、用测试专用子类；老的按名列入 config 的回归测试不享受豁免。
+- **与 `wb-tdd` 既有「抖动至少跑三次」条分工**：那条管模型随机性；本条管**性能断言的形态与准入**，重叠 <15%。
+- **提升层**：工具（可机器执行的 perf 门）／工作流（事故驱动契约 + revert 演示）。触发词：perf contract、*.performance.test、pin the incident PR、count frames sent、hardcoded threshold、never wall time、fake clocks。
+
+## r1314A-2 · CI 测试预算制：慢于 1 秒的真时钟必须登记昼夜套件或就地注释，禁"读文档断言措辞"的假测试（来源：GitHub `paperclipai/paperclip`·`rules/test-budget.mdc`，SHA `10c3a5e7cc45e97b33414ea804dcdeb365403e91`，2026-12-14 r1314A 经 GitHub 工具实拉全文；逐串命中 `No unbudgeted real-clock sleeps over 1 second in PR tests` / `nightly-only-suites.json` / `// test-budget:allow-sleep: <reason>` / `No brittle static prose-grep tests` / `readFileSync` / `Extend existing owner suites instead of adding tiny standalone embedded-Postgres files` / `Never demote suites covering ... approval gates, budget hard-stops` / `node scripts/check-test-budget.mjs`；全库 `nightly-only` 0 / `prose-grep` 0 / `owner suite` 0）
+- **★预算是"超时即需许可"而非"超时即禁止"**：PR 测试禁用 >1s 的 `setTimeout`/`delay`/`page.waitForTimeout`，改假时钟、条件等待或直接调服务；确需真时钟（幂等超时、socket deadline）就在该行写 `// test-budget:allow-sleep: <理由>`，让它带着代价进评审。
+- **★慢套件分仓不删**：soak、lease-expiry、重启恢复、保留清扫、压测登记到 `nightly-only-suites.json`，只在 master/发布验证/本地全量跑，不挡普通 PR。→ 判据：**慢不是罪，"悄悄拖慢每个 PR"才是**。
+- **★禁"读文档断言措辞"**：用 `readFileSync` 读 markdown/skill 散文/tsx 只为断言某句话存在的测试，是脆弱且零信号的假测试；只有安全/授权/安全静态守卫可豁免。
+- **★优先扩写"拥有该行为的套件"**：新增 ≤80 行、只为一条回归就起独立内嵌 Postgres 的文件，等于每文件付一次 worker 导入、转译、建库成本；确需进程/环境隔离时注释 `// test-budget:allow-standalone-db: <理由>`。
+- **★控制面不变量永不降级**：公司隔离、看板/代理授权、原子检出、单负责人、审批闸、预算硬停、变更审计、密钥/CSRF/脱敏、遥测契约——这些套件不许挪进昼夜名单换速度。
+- **★预算要有机检**：`check-test-budget.mjs`（`--base`/`--files`）校验昼夜名单完整性并对新改测试文件执行上述规则；评审按这五条直接 flag。→ 判据：**没有脚本的预算只是口号**。
+- **分工**：`r1313B-3` 管性能契约的形态与准入；本条管**普通功能测试的时间/形态预算与名单治理**，重叠约 25%。→ **提升层**：工作流（CI 预算）／工具（预算脚本）／可复用 Skill（五条 flag 清单）。触发词：test budget、fake timers、nightly-only-suites、allow-sleep、prose-grep、owner suite、控制面不降级。
+
+## r1449C-2 · 把 bug 报告炼成可复用的"测试常识"：实例规则（期望＋适用上下文）→分组泛化→按执行上下文检索（来源：arXiv 2612.25981《Scaling Commonsense Test Oracles: Automatically Mining Testing Commonsense from Mobile App Bug Reports》，2026-12-17 提交，868 个 Android 应用 4,634 条真实 bug 报告，2026-12-19 r1449C 实拉；逐串判重 `2612.25981` 0 · `测试常识` 0 · `期望规则` 0）
+- **★bug 报告里最值钱的不是复现步骤，是被违反的"理所当然"**：用户默认"点了保存就该存住""返回不该丢输入"——这类期望就是测试判据（oracle），但通常没人写下来。
+- **★三步把它变成可复用资产**：①抽取**实例级规则**＝被违反的期望＋适用上下文；②把语义相近的规则分组，用模型泛化成通用规则，**但保留有意义的上下文条件**（泛化过度会丢掉"仅在离线时成立"这类限定）；③测试时按当前执行上下文检索相关规则，作为外部知识喂给检测环节。4,634 条报告 → **1,399 条泛化规则**；三种 GUI 检错技术、两种主干上加成后 **F1 提升 8–28 个百分点**，真阳性升、假阳性降。
+- **判据**：自己的项目/工具出一类反复出现的毛病后，写成"期望＋成立条件"的规则卡，按场景检索复用；只写"要更稳"不算规则。规则库定期按新报告回归，泛化过头的条目要回退到带条件的实例级。
+- **提升层**：可复用 Skill（期望规则库）/ 工作流（测试判据来源）。触发词：测试常识、oracle、期望规则、上下文条件、bug 报告挖掘。

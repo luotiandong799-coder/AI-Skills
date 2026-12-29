@@ -96,206 +96,32 @@ version: 1.86.0
 
 本节全文已下沉至 `references/down_VI_r748A_评估独立性.md`，摘要：保留主题标题与关键判据，详情查存档文件。
 
-## 十一、多重检验校正：错误率承诺、依赖结构与 family 边界（r756B 实拉 · 2026-11-15，3 独点）
-
-> 与 §十 r748A（评估管线泄漏让分数虚高）、§九 r743A（变异测试测的是测试套件）、§八（无 oracle 怎么写断言）分工：那三条管**单个分数/单条断言**是否可信，本条管**同时下 N 条判定**时「至少一条显著」的联合假阳性。按 rules/07「优＝加厚现有」不新建。
-
-### 11.1 「显著」是 family 属性，不是单条结论属性
-- NBIS（瑞典国家生物信息基础设施《Statistical Methods for Life Sciences》§12.2）逐字：`P(No type I errors in m tests) = (1 − α)^m`、`**P(At least one type I error in m tests) = 1 − (1 − α)^m**`；CASRAI 给出读数「At m = 5 that is about **23%**; at m = 20 it is about **64%**; at m = 100 it is effectively certain」。
-- 判据：验证报告若同时跑多条断言 / 多个指标 / 多个子组 / 多组两两比较，必须**先声明 family 边界与 m**，再谈其中某条 p<0.05。「我们跑了 20 项检查、其中 1 项显著」在无校正时是**预期内的噪声**，不构成发现。与 §十的泄漏探针同样属于「绿灯 ≠ 已验证」，但成因正交：泄漏是数据边界被污染，多重检验是判定数量本身抬高假阳性。
-- 输出固定四栏：`family 定义 / m / 未校正联合假阳性 1−(1−α)^m / 校正方法与结果`。缺前两栏，任何单条 p 值不得写成结论。
-
-### 11.2 FWER 与 FDR 是两种承诺，不是「严格程度」的刻度
-- NBIS §12.2 逐字：「**FWER: family-wise error rate, control the probability of one or more false positive P(N_FP>0)**」；「**FDR: false discovery rate, control the expected value of the proportion of false positives among hits (rejected hypotheses), E[N_FP/(N_FP+N_TP)]**」；cttir 教程给标准式 `FWER=P(V≥1)`、`FDR=E[V/max(R,1)]`。
-- CASRAI 逐字：「**A 5% FDR does not mean any single result has a 5% chance of being wrong**; it means that, on average, no more than 5% of everything you called "significant" is expected to be a false positive」；「the FDR is **a property of the whole rejected set, not of each p-value in isolation**」。⇒ q 值不得降格为「这条结论有 5% 概率是错的」。
-- 选型按**代价**不按「哪个更严谨」（CASRAI：「a decision about the cost of a false positive relative to the cost of a false negative in your specific study, **not a rule about which procedure is "more rigorous" in the abstract**」）：确认性 / 监管 / 一个假阳性即灾难 → FWER（Bonferroni / Holm）；探索性大批量筛查、宁可短名单里混几条错 → FDR（BH）。与 §十「false accept 是验收指标」呼应，但本条给的是**一批判定的错误率口径**。
-
-### 11.3 方法受依赖结构约束；family 须事前冻结；校正救不了欠功效
-- **依赖结构**（statsmodels 0.15.0 官方 API 逐字）：方法清单 `bonferroni / sidak`（one-step）、`holm-sidak / holm`（step-down）、`simes-hochberg`（step-up, independent）、`hommel`、`fdr_bh : Benjamini/Hochberg (non-negative)`、`fdr_by : Benjamini/Yekutieli (negative)`、`fdr_tsbh / fdr_tsbky`（two stage）、`fdr_gbs`、`lfdr`；Notes「**All procedures that are included, control FWER or FDR in the independent case, and most are robust in the positively correlated case**」。NBIS §12.4：「The Benjamini-Hochberg procedure controls the FDR level … **under the assumption of independence (and also under certain forms of positive dependence)**」；CASRAI：「The standard Benjamini-Hochberg procedure assumes independence or positive regression dependence among the tests; under arbitrary or negative dependence, **the more conservative Benjamini-Yekutieli variant is the correct choice**」；「**Bonferroni is valid under any dependency structure**」。
-- **Holm 无代价优于 Bonferroni**（CASRAI 逐字）：「it is a step-down procedure that still guarantees FWER control (unlike FDR methods) but is **uniformly more powerful than plain Bonferroni** … **Holm-Bonferroni dominates plain Bonferroni with no downside**」；artofds 目录页逐字「**Holm over Bonferroni, always. Same promise, and never fewer findings**」。⇒ 需要 FWER 且 m>少量时默认取 Holm，不取 Bonferroni。
-- **α 与校正 p 值解耦**（statsmodels Notes 逐字）：「**Except for 'fdr_twostage', the p-value correction is independent of the alpha specified as argument. In these cases the corrected p-values can also be compared with a different alpha**」；两阶段法例外（「the corrected p-values are specific to the given alpha」）。⇒ 改判定阈值不必重算校正值，除非用了 `fdr_tsbh/fdr_tsbky`。
-- **family 按推断目标定义、事前冻结**（cttir 逐字）：「Correct for all tests that belong to the same family; **a family is defined by the inferential goal, not by software runs**」；「**Pre-specify the family and the method in the protocol; post-hoc changes to the correction are data-snooping**」；CASRAI「**Define the family before you see the results**」「Running a correction only over the tests that already looked promising, after seeing all the results, defeats the purpose and is **a form of p-hacking**」。⇒ 只把显著的那几条拿去校正 = 无效；须留「事前冻结的 family 清单 + m + method」三项可核查记录。
-- **校正不修功效**（CASRAI 逐字）：「**A correction does not rescue an underpowered study**」「A large, all-null result after correction can mean there is genuinely nothing there, **or it can mean the study was never powered** to detect the effect once the multiplicity penalty was applied — distinguishing the two requires a power calculation」。⇒ 校正后全不显著只能写「未检出」，不得写「验证通过/无差异」（与 §10.2 配对检验「p≥α 不得写等价」同族，但本条给出功效这一额外排查项）。
-- 公式备查（NBIS §12.3–12.5 逐字）：Bonferroni `p ≤ γ/m`、adjusted `p̃_i = min(m·p_i, 1)`；BH step-up「Sort the p-values `p_1≤…≤p_m`. Find the **maximum j** such that `p_j ≤ γ·j/m`. Declare significance for all tests `1,2,…,j`」；BH q 值 `q_i = min((m/i)·p_i, 1)`，解释为「the **lowest FDR** at which the corresponding null hypothesis will be rejected」。⇒ BH 不是逐条独立卡阈值，是**找最大 j 后把前 j 条整批判为发现**，单独拿第 k 条的 q 值做结论会读错。
-
-### 本轮来源（2026-11-15 r756B 实拉）
-- `https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html`（**statsmodels 0.15.0 官方 API 页**；`statsmodels.github.io` 请求**重定向到 www.statsmodels.org**，按重定向后 URL 重新 WebFetch 200 全文逐字）— `alpha: FWER, family-wise error rate`、12 种方法清单及 one-step/step-down/step-up 标注、`alphacSidak / alphacBonf`、Notes「Except for 'fdr_twostage', the p-value correction is independent of the alpha」「All procedures … control FWER or FDR in the independent case, and most are robust in the positively correlated case」「fdr_gbs is not verified against another package」、`method='hommel'` 大数组慢（n partitions）。**第一独立域（库官方一手）**。
-- `https://nbisweden.github.io/workshop-mlbiostatistics/docs/SM4LS-book/SM4LS-inference/infe_05multiple.html`（**NBIS 瑞典国家生物信息基础设施**官方教程 §12，WebFetch **200 全文 9,501 字逐字**；AI 摘要 60s 超时返回全部原文）— `1−(1−α)^m`、FWER/FDR 两定义、Bonferroni `p≤γ/m`「overly conservative」、BH 三步 step-up、`p̃_i=min(m p_i,1)`、`q_i=min((m/i)p_i,1)` 与 q 值解释、10,000 检验 p/q 对照表。**第二独立域（国家级学术机构教程一手）**。
-- `https://casrai.org/guides/bonferroni-correction-and-multiple-comparisons`（CASRAI，发布 2026-08-06 / 更新 2026-09-01，WebFetch 200 全文逐字）— m=5/20/100 的 23%/64%/几乎必然、Bonferroni adjusted α 表（m=2→0.025 … m=100→0.0005）、10 biomarker worked example（**页面自陈「numbers below are constructed for this walkthrough, not drawn from a real study」，按示例登记不冒充实测**）、「the FDR is a property of the whole rejected set, not of each p-value in isolation」、FWER vs FDR 选型按代价、Holm「dominates plain Bonferroni with no downside」、BY 适用任意依赖、「Define the family before you see the results」「A correction does not rescue an underpowered study」。**第三独立域（教学/工具站一手，商业立场已登记）**。
-- `https://artofds.com/en/catalogs/multiple-testing`（WebSearch 快照逐字：「**Choose the promise first**」「Two promises, not two strengths」「Holm over Bonferroni, always」「100 independent true nulls tested at 0.05 → about 99.4%」、BY「guaranteed to control the FDR even when the p-values are not from independent tests」、探索/确认分离与 holdout 复用破坏保护）+ `https://cttir.github.io/tutorials/tutorials/inference/multiple-comparisons-overview.html`（快照逐字：`FWER=P(V≥1)` / `FDR=E[V/max(R,1)]`、「a family is defined by the inferential goal, not by software runs」、「Pre-specify the family and the method in the protocol; post-hoc changes … are data-snooping」、R `p.adjust` 五种方法拒绝数 8/8/9/10/7、FDP 是 FDR 在给定数据集上的实现）。**第四、五独立域（教学立场，不作唯一结论来源）**。
-- **判非**：`Benjamini` / `fdr_bh` / `multipletests` / `Holm` / `q-value` / `FWER` / `FDR` / `family-wise error rate` / `false discovery rate` 全库 SKILL.md **0 命中**；`Bonferroni` 2 命中、`多重比较` 3 命中逐条查证均为**口号级提及且异命题**——`engineering/wb-agent-evaluation` §10.2/r752A（「多模型先 Cochran's Q 再两两 McNemar + 多重比较校正」，只提需校正未给机制）、`meta/agent-evolution` §r753A 附近（Adobe 对两个以上处理用 Bonferroni 补 family-wise error，主题是 mSPRT 早停）、`research/wb-experiment-design` §36（「多做比较会抬高假阳性，需要 Bonferroni 之类校正」，变体数预算）、`meta/pdi-forecasting` 快照引用（预测示例解析条件）。按「合」登记不重述、不新建并行层。与 §8.2 蜕变关系、§9 变异测试、§10 评估独立性分工明确。豆包自留地 **WB 0 落地**。
-
-## §十二 r760B · 自一致性幻觉检测（全文下沉 `references/r760B_自一致性幻觉检测.md`）
-
-零资源黑盒场景用同源高温采样分歧度给单句幻觉打弱信号（SelfCheckGPT五变体/10–15样本平台期/WikiBio三类标注/传记类边界），只作排序预警不作真假终判；与来源分级/FEVER三态/蜕变测试分工。
-
-## 十三、验证结论的「谱」依赖：换个人群/换种评测，准确率就变了（r764B 独立实拉 2026-11-18，≥2 独立域一手交叉，3 独点）
-
-> VI 前面各章管「这个分数是不是被管线/多重比较/采样虚高」，本章管一个更前置的问题：**这个准确率数字本身对它被测量的人群与评测方式有多依赖**。一个在特定样本上验证出的高准确率，换到真实使用人群可能系统性偏高——不是谁造假，是「准确率不是检验的固定固有属性」。
-
-- **r764B-1 ★准确率是 context/人群/评测法的函数，不是检验的固有常数；spectrum effect ≠ spectrum bias**：一手综述逐字「It is a common misconception that diagnostic accuracy is a fixed and inherent property of a medical test. There is empirical evidence that, in reality, diagnostic accuracy is also affected by the context in which it is deployed, the population in which it is used, and the methods by which it is evaluated」。要分两个概念：**spectrum effect**（预期变异）＝检验表现本就随疾病严重度/亚群而变，这是真实存在的异质性；**spectrum bias**（系统偏离）＝「in addition to expected variability, estimates … are distorted due to systematic deviations from their true values because of inadequate patient selection」。⇒ 验证报告固定写一行「本准确率测得的人群谱 + 预期随哪些亚群变（effect）+ 抽样是否系统性偏离真实使用场景（bias）」；把 effect 当 bias 会误判噪声为错误，把 bias 当 effect 会把抽样缺陷合理化。
-
-- **r764B-2 ★two-gate case-control 高估，single-gate cohort 才是解**：一手综述逐字：只收「advanced disease」病人对照「healthy controls」的两门（case-control）设计「the resulting sensitivity and specificity are likely to be overestimated…does not capture the actual mix of cases across the spectrum」；正确做法是「single-gate 'cohort' approach, enrolling patients who represent the intended use population」。CFP 官方给出机制：只查最病的人、不查同样多的健康人 ⇒ 制造虚假的正向关联（1970s 二尖瓣脱垂被报与胸痛/心律失常/卒中强相关，Framingham 社区样本严格标准后这些关联全消失；肥厚型心肌病在三级转诊中心被描述为高症状高致命，社区研究显示多数相对良性）。⇒ 验收一个「检测器/验证器」时，先问它的阳性样本是不是只取了「明显的重症例」、阴性是不是只取了「明显健康例」；若是，报出的高指标不可外推到真实混合人群，须重采样 single-gate 或标注适用人群边界。
-
-- **r764B-3 ★验证偏倚有方向，不是一律高估；且指标须预设防事后挑**：偏倚方向分型（Anesthesia Key 表 6.2 逐字）：partial verification bias（阳性更可能做金标准）→ sensitivity 假高、specificity 假低；differential verification bias（阳性做侵入金标准、阴性靠随访）→ 对可自愈病 sensitivity/specificity 双高、对只在随访期可检出的病双低；incorporation bias（index test 参与构成金标准）→ 两者双高；exclusion of ambiguous tests（剔除模棱两可结果）→ 双高；imperfect gold standard → 依误差是否相关方向不定。AJR 官方 PIOPED II 实例：低概率且 V/Q 阴性者未做侵入性肺动脉造影，因其随访极少发病可按阴性分析。另外「a study should focus on a limited set of predefined accuracy outcomes to avoid post hoc selection of the measure that appears more favorable」⇒ 验证报告须（a）声明每个偏倚的存在与方向，不笼统写「可能有偏倚」；（b）在看到结果前冻结用哪个指标，禁止事后挑最有利的那个报。
-
-**来源（r764B 独立实拉 2026-11-18，≥2 独立域一手交叉）**：
-- `https://pmc.ncbi.nlm.nih.gov/articles/PMC13665641/`（PMC13665641《Diagnostic Accuracy Studies: Sensitivity, Specificity, and Beyond》WebFetch 200 全文逐字）— 准确率非固有属性原句、Table 4 六类偏倚定义、two-gate vs single-gate、spectrum effect/bias 区分、预设指标避免事后挑选、Geersing 假阴性率<2.0% 样本量例。**第一独立域·一手综述**。
-- `https://pmc.ncbi.nlm.nih.gov/articles/PMC4644738/table/d35e1910/`（PMC4644738《Sources of Bias and Variations in Studies Evaluating Diagnostic Test Accuracy》WebFetch 逐字）— 四类偏倚 taxonomic（population-related / reference-standard-related / interpretation-related / analysis-related）：spectrum effect、sample selection、inappropriate reference、differential/partial verification、disease progression、diagnostic/test/clinical review、incorporation、indeterminate results、arbitrary threshold。**第二独立域·一手分类表**。
-- 交叉快照（不冒充一手全文）：`https://www.ajronline.org/doi/full/10.2214/AJR.11.7249`（AJR 官方 critically appraised topic，PIOPED II 验证偏倚实例、Bosniak 囊肿谱例、narrow spectrum 高估）· `https://aneskey.com/understanding-bias-in-diagnostic-research`（Anesthesia Key 表 6.2 各偏倚对 sensitivity/specificity 的方向）· `https://www.cfp.ca/.../62/9/708.atoms`（Canadian Family Physician 谱偏倚官方，二尖瓣脱垂/肥厚型心肌病社区对照、work-up bias 用 Bayes 或回归校正）。
-- **判非 / 去重**：`谱偏倚` / `spectrum bias` / `verification bias` / `work-up bias` / `two-gate` / `single-gate` / `incorporation bias` / `诊断准确性` 全库 SKILL.md **0 命中**；`sensitivity`/`specificity` 命中在 §8/§12 的 AUC-PR/自一致性语境（异命题）。与 PDI r734A/r737C 的 conformal 覆盖率保证分工：那两章管「区间覆盖率这个数保证不了什么」，本章管「准确率这个数依赖什么人群与抽样」，不并存。与 r763/r762/r761 九模块结论不复用。**豆包自留地 WB 0 落地**。
-- **未采纳**：STARD 报告清单逐条、Fagan nomogram 计算、似然比与预测值公式、Bayes 校正 work-up bias 的具体回归法（属诊断学建模细节，留给后续）。
-
-## 十四、似然比（r768B · 全文下沉 references/r768B_似然比.md）
-
-> 本节三独点（LR 定义与 portable 性 / 验前 odds×LR=验后 odds 与 Fagan / LR+≥3 与 DOR 与自然频率沟通）与四域一手来源逐字全文已下沉 `references/r768B_似然比.md`，结论仍有效：验前概率不同时预测值不能照搬，用 LR 迁移；与 §13 谱偏倚、§26 生存分析分工不复用。
-
-## 十五、Conformal prediction：不信模型概率、只信校准集，给预测集合一个有限样本覆盖保证（r772B 独立实拉 2026-11-19，≥2 独立域一手交叉，3 独点）
-
-- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
-
+## 十一、多重检验校正：错误率承诺、依赖结构与 family 边界（全文见 references/knowledge-base.md）
+## §十二 r760B · 自一致性幻觉检测（全文见 references/knowledge-base.md）
+## 十三、验证结论的「谱」依赖：换个人群/换种评测，准确率就变了（全文见 references/knowledge-base.md）
+## 十四、似然比（全文见 references/knowledge-base.md）
+## 十五、Conformal prediction：不信模型概率、只信校准集（全文见 references/knowledge-base.md）
 ## 十七、基准污染验证（r780B · 全文下沉 `references/r780B_down_基准污染验证.md`，摘要：分数虚高先查题目是否在训练数据里·污染检测统计；内容零丢失）
 
-## 十八、对抗验证：先验「测试集到底是不是同一分布」，再谈交叉验证分数（r784B 独立实拉 2026-11-20，≥2 独立域一手交叉，3 独点）
-> §10 管建模时用了预测时拿不到的信息的管线泄漏、§17 管题目进训练语料的基准污染；本章管一个更早的问题：**训练集与测试集/生产集本身是否可比**。CV 分数再高，若测试分布已偏移，生产仍会静默崩。
-- **r784B-1 ★合并打标训二分类器，AUC 是分布相似度不是模型成绩**：三步逐字（33rdsquare/inferensys）：合并 train 与 test，train 标 0、test 标 1，训二分类器（LightGBM/RF/逻辑回归），看 ROC AUC——**≈0.5 分不出=无显著偏移、0.5–0.7 轻微、>0.7 显著 covariate shift、>0.9 疑似时间/目标泄漏**（inferensys 阈值表）。与标准 CV 是两问："Standard k-fold cross-validation assumes that all folds are drawn from the same underlying distribution. Adversarial validation explicitly tests this assumption."；"Cross-validation measures how well a model generalizes within the training distribution. Adversarial validation measures whether the test set is even from the same distribution to begin with."（inferensys 逐字）⇒ 验证报告在 CV 分数前先给对抗验证 AUC，高分 CV 不得直接写成「已验证可上线」。
-- **r784B-2 ★特征重要性是诊断主体，且能抓单变量检验看不见的多变量联合漂移**：分类器给出"a ranked list of features most responsible for distinguishing training from test data"，SHAP/Gini 高的就是漂移载体（inferensys 逐字）；"Unlike statistical tests such as the Kolmogorov-Smirnov test or Population Stability Index (PSI), which evaluate each feature independently, adversarial validation captures multivariate interactions. The classifier can detect shifts that are invisible to univariate methods because it learns the joint distribution. A high AUC confirms that P_train(X) ≠ P_test(X), even if individual feature distributions appear stable."（inferensys 逐字）。处置=迭代删/变换高漂特征后重跑到 AUC→0.5、重要性加权、或构造"最像 test 的 train 样本当验证折"（33rdsquare Step5 逐字）；但 >0.9 常是 data leakage 而非真漂移——"A feature with near-perfect importance often indicates a temporal or target leakage"，删前先判泄漏还是漂移（inferensys 逐字）。
-- **r784B-3 ★只测 P(X) 不测 P(Y|X)，且大样本/漏放大是三个易错边界**："Does not detect concept drift: It only identifies shifts in P(X), not changes in the conditional relationship P(Y|X). A model can pass adversarial validation (AUC ≈ 0.5) yet still fail due to a changed decision boundary."（inferensys 逐字）⇒ 须配性能监控做两段诊断（纠了 covariate shift 后仍掉分→判 real concept drift）。另两条："A moderately elevated AUC (e.g., 0.55-0.60) on very large datasets may be statistically significant but practically negligible. Always pair AUC with sample size context."；"If the original data pipeline contains a subtle target leak, adversarial validation will amplify its signal, potentially leading to the removal of genuinely predictive features."（inferensys 逐字）；33rdsquare 补"can tell you that there is dataset shift, but not necessarily why"与"if the test data contains wholly new categories or concepts not seen in training, adversarial validation may not be as effective"。⇒ 报告固定四栏：AUC/样本量/高重要特征是漂移还是泄漏/是否配了生产性能监控。
-**来源（r784B 独立实拉 2026-11-20，≥2 独立域一手交叉）**：
-- `https://inferensys.com/glossary/quantitative-finance-and-algorithmic-trading/high-frequency-time-series-forecasting/adversarial-validation`（WebFetch 200 全文逐字）— CV 假设 vs 对抗验证明确对比、AUC 阈值表、SHAP 漂移归因、迭代收敛到 0.5、covariate/concept shift 两段诊断、walk-forward 配对。**第一独立域·一手术语页**。
-- `https://inferensys.com/glossary/financial-fraud-anomaly-detection/model-drift-and-continuous-evaluation/adversarial-validation`（WebFetch 200 全文逐字）— P(X) vs KS/PSI 独立特征、多变量交互、验证集构造、三点 limitations（不测 P(Y|X)/大样本 AUC 夸大/泄漏放大）、MMD/KL/PSI/OOD 对照。**同域第二页·一手（如实登记同域）**。
-- `https://33rdsquare.com/adversarial-validation-improving-ranking-in-hackathon/`（WebFetch 200 全文逐字）— 三步流程、dataset shift 三型（covariate/prior/concept）数学定义、AUC 0.926 实例、adversarial validation set 构造代码、四条 caveats。**第二独立域·一手教程**。
-- 交叉快照（不冒充一手全文）：`https://github.com/wenmin-wu/ds-skills/.../adversarial-validation/SKILL.md`（LightGBM 5-fold 代码与 AUC>0.7 阈值）· `https://www.skillsdirectory.com/skills/wenmin-wu-adversarial-validation`（同技能镜像）。
-- **判非/去重**：`adversarial validation`/`对抗验证`/`domain classifier`/`covariate shift detection` 全库 SKILL.md 本体 0（agent-evolution 命中是 CUPED 判非句里 covariate shift 一词、pdi-forecasting 命中是 conformal coverage shift，均异命题）。与 §10 管线泄漏、§15 conformal、§17 基准污染逐条分工。豆包自留地 WB 0 落地。
-- **未采纳**：MMD/KL 的数学检验构造、domain adaptation 的梯度反转层实现、walk-forward 完整框架（异命题与建模细节，留后续）。
-
-## 十九、Bland–Altman 一致性：相关不是一致，差值的均值与离散才是答案（r788B 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
-> §十三管「换人群/换评测准确率就变」、§十四似然比管「检验强度与验前拆开」、§十八对抗验证管「测试集是否同分布」；本章管一个更基础的问题：**两把尺子（两种测量方法/两个评审/旧版与新版）对同一对象读数是否可互换**。相关系数高不等于一致——这是方法比较里最普遍的误判。
-- **r788B-1 ★相关高≠一致：Y=X 与 Y=2X 的 r 完全相同**：系统综述（PMC3360667）逐字："it is possible to have perfect correlation (r = 1) for both situations of Y = X or Y = 2X. However in terms of agreement, we can say that there is an agreement in the first case of Y = X, but not for Y = 2X."表 4 实证："The correlation coefficient r for the relationship between variables A and B is 0.9798. Although the variable C is twice the value of B, the correlation coefficient of A and C is exactly the same (r = 0.9798). It is obvious that there is no agreement between A and C" ⇒ 结论逐字："it is clear that the correlation coefficient does not represent agreement."；r² 同理不合适（"being related to the correlation coefficient relies on a similar concept and is thus not suitable"）。MedCalc 逐字："Two methods that are perfectly correlated but where one consistently reads twice as high as the other will produce r=1.0 while disagreeing at every single observation. Correlation answers the wrong question." ⇒ 验收"两方法是否一致"禁只报 Pearson r，须报差值分布。
-- **r788B-2 ★LoA=平均差±1.96×差值的 SD，横轴用两法均值而非单一方法**：公式逐字（PMC3360667）："Limits of Agreement = mean difference ±1.96 x (standard deviation of differences)"，依赖两假设"the mean and standard deviation of the differences are constant throughout the range of measurement, and that the distribution of these differences approximately follows a normal distribution"。横轴取均值 mi=(Ai+Bi)/2 的理由（MedCalc 逐字）："it is the best available estimate of the true (unknown) value, and using either method's value alone would create an artificial correlation between the axis variable and the plotted differences."非正态时改用"2.5th and 97.5th percentiles of the observed differences"。散点图"was initially used only to check these assumptions and not for the analysis of agreement"（PMC3360667）；85% 一致性研究用此法（178/208 篇）。⇒ 报告固定三行：bias（平均差）、上下 LoA、差值是否随测量水平变化。
-- **r788B-3 ★可接受界限 Δ 须事前定，判定看 95%CI 不看点估计；比例偏倚/异方差要换回归式 LoA**：MedCalc 逐字："Agreement can only be declared adequate if the limits of agreement are clinically acceptable. This requires pre-specifying a maximum allowable difference Δ ... interchangeable when both limits of agreement, including their confidence intervals, lie within [−Δ,+Δ]"。血钾例逐字："a clinically acceptable difference might be Δ=0.5 mmol/L. If the upper limit of agreement is +0.45 mmol/L with a 95% CI extending to +0.52 mmol/L, the CI exceeds Δ and agreement cannot be declared adequate — despite the point estimate being within bounds. The confidence interval, not the point estimate alone, determines the verdict."；"how small LoA should be to conclude that methods agree sufficiently is a clinical, not a statistical, decision, and it is a decision that ideally is made in advance"（AJO 逐字）。图上有斜率=比例偏倚、漏斗形=异方差违反恒定 SD 假设，此时用回归式 LoA(A)=(b0±2.46c0)+(b1±2.46c1)·A（MedCalc 逐字）；同一对象重复测量须用 Bland-Altman 重复测量扩展（Bland & Altman 2007 / Zou 2013）。另禁混淆：配对 t 检验/McNemar 不显著是"均值差小"不是"一致"（AJNR 逐字）。
-**来源（r788B 独立实拉 2026-11-22，≥2 独立域一手交叉）**：
-- `https://medcalc.org/en/book/bland-altman.php`（WebFetch 200 全文逐字）— 相关为何错（r=1.0 仍处处不一致）、横轴取均值理由、bias/LoA 公式与非正态百分位、Δ 与 interchangeability 的 CI 判定、血钾 Δ=0.5 例、比例偏倚/异方差/回归式 LoA、重复测量扩展。**第一独立域·一手方法页**。
-- `https://pmc.ncbi.nlm.nih.gov/articles/PMC3360667/`（WebFetch 200 全文逐字）— 系统综述：Bland-Altman 占 85%（178/208）、LoA 公式与两假设、Y=X vs Y=2X 及表 4 的 r=0.9798 完全相同、散点图初仅查假设、r²/回归系数/比均值均不合适。**第二独立域·一手系统综述**。
-- 交叉快照（WebSearch 逐字，WebFetch 走外部跳转未直取）：`https://www.ajnr.org/...`（AJNR 常见陷阱：相关 r=0.98 仍一致差、配对检验不显著≠一致、LoA 多窄是临床决策）· `https://www.ajo.com/article/s0002-9394(08)00773-3/abstract`（AJO：相关依测量范围、bias 与个体一致性两面、Δ 事前定）。
-- **判非/去重**：`Bland-Altman`/`limits of agreement`/`一致性界限`/`一致性评价`/`相关不是一致` 全库 SKILL.md 本体 0（命中"一致性"多为 LLM-as-Judge 一致率、Cronbach、模型集成语义，异命题）。与 §十三谱依赖、§十四似然比、§十八对抗验证逐条分工。豆包自留地 WB 0 落地。
-- **未采纳**：Passing–Bablok / Deming 回归椭圆与截距斜率检验细节（是 刻画系统误差的补充，不直接回答"是否在可接受界限内"，异命题）；Cohen's kappa / ICC 用于分类与评分者间信度（变量类型不同，留后续）。
-
+## 十八、对抗验证：先验「测试集到底是不是同一分布」，再谈交叉验证分数（全文见 references/knowledge-base.md）
+## 十九、Bland–Altman 一致性：相关不是一致，差值的均值与离散才是答案（全文见 references/knowledge-base.md）
 ## 二十、变异测试（r792A · 全文下沉 `references/r792A_down_变异测试检错能力.md`，摘要：验的是测试套件检错能力非代码覆盖率·与九节互补；内容零丢失）
 
-## EXT-S1 · 核验结论与接受权限分记 + 证据复用边界（2026-11-22 外部共学，Solo to Team）
-- **★核验≠接受**：证据支持什么就报告什么；「核验通过」本身不授予验收权。先确认当前版本核验通过，再确认接受决定或明确适用的既有授权——两项都满足才记「已验收」；仅有核验时如实记「核验通过，待有权者决定」，保留未完。核验人已有该项授权则直接沿用不重复报批；执行人自查不替代独立核验（独审=非制作的真实上下文实际打开同版成品，见过已有结论不称盲审）。
-- **★有效证据=版本/范围/环境三同**：复用须写明哪一次核的哪个版本；之后有改动、出过失败或换环境（换机/换账号/换版本）的部分**只补核受影响部分**，不必整套重验，拿不准影响面就放大范围；他人报告只是线索不是证据；核旧版本或别的范围不算。只报「进行到哪」不触发重验，一旦说「这部分做完了」该部分就必须过检——换说法暗示做完与违反铁规同罪。
-- **★核对本身不得变成危险动作**：核对用只读、本地可逆手段；不为「试试能不能发出去」真发一条、不为测试下单、不为核对删东西；核对须碰对方账号/会被外人看到的，先走报审；实在核不了就说核不了并标「待核实」，不硬说做完。
-- **★交付三核分列**：「文件在某处」「宿主已上传附件」「用户原会话可取得」是三个独立事实，不能用路径/哈希/下载提示代替收件事实；「已交回」只是交付事实，不自动等于已验收。
-- 来源：GitHub `dabingfy-dot/solo-to-team-skills`（MIT，commit fedfd4e 2026-11-17，1091 stars）`skills/dispatch-accept-verify`+`evidence-before-done`+`ops-case-notes`+`beginner-ops-writing` 正文直读 + `alexzhu0/orchivane`（MIT，commit 5265857 2026-10-28）SKILL.md 全文直读；该包自述改写自 `obra/superpowers` verification-before-completion（MIT，commit 22f0b46）。2026-11-22 外部项目共学（EXT-S1），判重=四载体全库关键词 0 命中本体，判「增」。
-
+## EXT-S1 · 核验结论与接受权限分记 + 证据复用边界（2026-11-22 外部共学）（全文见 references/knowledge-base.md）
 ## 九、统计功效：没显著差异不等于没效果，事后功效不等于证据（r795D 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）（正文已下沉 `references/down_VI_r795D_正文下沉.md`，内容零丢失；摘要：旧节）
-## 十、等效性检验 TOST：不显著不是等效，先定等效界才有权说「一样」（r796D 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
-
-§9 管「没检出不等于没有」（防误报无效应），本章补正向命题——想证明「两者确实等效」必须换一套检验，不能靠 p>α。
-
-**独点1** 先看数据前写 Δ（±Δ 须附领域/成本-收益理由）与 α，再据 Δ 算样本量；判据——事后按结果挑 Δ、把 0 当等效界均判违规。Lakens 2017 逐字：researchers often incorrectly conclude an effect is absent based a nonsignificant result；「not possible to conclude there is no effect when p > α」。
-
-**独点2** 做两个单侧检验 H01:Δ≤−ΔL 与 H02:Δ≥ΔU，取较大 p 与 α 比；判据——两个都显著才等效，禁止用 p>α 宣布等效，禁止对两次检验做多重比较校正（Lakens 2018 逐字：not necessary to control for multiple comparisons）。若既非显著不同也非统计等效 → 写「数据不足」，不得二选一硬判。
-
-**独点3** 90% CI 必须完全落入 [−ΔL,+ΔU] 才写等效；判据——以「95%CI 含 0 / 不显著」替代等效结论、把等效检验与优效性 NHST 混用均判违规。界值来自 SESOI，界越窄所需样本越大（Lakens 2018 逐字）。与 §9 分工：§9 防止误报「无效应」，本条给「有界等效」的正向证据路径。
-
-- **判重：`TOST`/`等效性检验`/`equivalence test` 全库 SKILL.md 0；与 §9 统计功效（防误判）分工不复用。豆包自留地 WB 0 落地。**
-- **来源与诚信**：https://journals.sagepub.com/servlet/linkout?dbid=4&doi=10.1177%2F14761270251410355&key=10.1177%2F1948550617697177&site=sage&suffix=e_1_3_5_47_1（Lakens，SPPS 8(4)，2017，WebFetch 200 逐字：p>α 不能推出无效应/TOST 两单侧/90%CI 排除界/0 假设不可能被支持）; https://journals.sagepub.com/servlet/linkout?dbid=4&doi=10.1177%2F25152459251323480&key=10.1177%2F2515245918770963&site=sage&suffix=e_1_3_5_19_1（Lakens/Scheel/Isager，AMPPS，2018-06，WebFetch 200 逐字：取较大 p/无需多重校正/不显著=数据不足/90%CI 全落界内/SESOI 决定样本量）。FDA 生物等效性指南限定域检索无结果，未虚构 URL；Δ 预先定的「before looking at data」原句被截断，标注为谨慎外推。 逐字全文与判非见 `references/r796D_TOST等效性.md`。
-
-## 二十一、评分者间信度（inter-rater reliability）：系数按标签形状选，kappa 低可能是流行率假象（VI · 2026-11-23 实拉，≥2 独立域一手交叉，3 独点）
-
-§十九 Bland–Altman 管「连续测量的两人一致性」，§十九末留钩子「Cohen's kappa / ICC 用于分类与评分者间信度（变量类型不同，留后续）」——本章填该坑：多 judge 判定一致时，先按标签类型选系数，再警惕 kappa 悖论。
-
-**独点1** 系数选择表按标签形状，不是按习惯：名义/2 人→Cohen's kappa；有序→weighted kappa（二次加权在标准条件下≈两因素 ICC）；名义/≥3 人→Fleiss' kappa；缺评/每人评不同条/名义到比率→Krippendorff's alpha；连续→ICC（须报 model/type/definition + 95%CI，共 10 种形式）；区域→Dice/IoU；时序事件→event-level F1（先定匹配规则）（Cogn-IQ 选择图 + Metrics Reloaded 表逐字）。判据——用 ICC 评类别、kappa 评连续分均判 category error；只报 percent agreement 判不合格（无机会校正）。可信度是效度的前提不是证据：两个 judge 按同一错定义也能高度一致（CASRAI 逐字）。
-
-**独点2** kappa 悖论必须随报告拆开：95% 观察一致率在不同流行率下 kappa 可为 0.90 / 0.26 / −0.02（CASRAI 表逐字）；原因是主导类别使机会一致项 pe 变大、压掉高于机会的余量。Feinstein & Cicchetti 要求 kappa 永远配报原始一致率与边际分布，并分报 ppos/pneg；偏斜流行率下考虑 Gwet's AC1（但其机会定义有争议，须预注册、不得事后因 kappa 难看才换）（CASRAI + Cogn-IQ + PaloAltoHealthLabs 三源逐字）。判据——只报单个 kappa 不报边际判不完整。
-
-**独点3** 阈值是约定不是推导 + 样本量按 CI 宽度反推：Landis & Koch 0.61–0.80 substantial、Krippendorff α≥0.800 都是 convention；高风险逐人决策常要求 ICC>0.90，群体研究可放宽（Koo & Li 2016）。样本量无通用下限：2 平衡类别、kappa≈0.6 要 95%CI±0.1 需约 246 观测；稀有类别需更多。Low agreement 先归因三因——定义模糊/类别重叠/训练不足，而非直接换系数（MCP Analytics + Quali-Fi 逐字）。
-
-- **判重：`评分者间信度`/`inter-rater reliability`/`Krippendorff` 本体仅 §十九末一句留后续钩子（无专节）；`kappa`/`ICC` 命中为统计功效/Bland-Altman 语境异命题；与 §十九 Bland–Altman（连续两人）、§八 oracle/mutation 分工不复用。豆包自留地 WB 0 落地。**
-- **来源与诚信**：https://cogn-iq.org/learn/theory/inter-rater-reliability/（全文逐字：加权 kappa≈ICC / Fleiss / Krippendorff / ICC 族与 Koo & Li / Landis & Koch / kappa 两悖论）；https://mcpanalytics.ai/articles/cohens-kappa-agreement-beyond-chance（全文逐字：kappa 公式与决策指南 / 95% 全负仍 82% 机会一致 / 246 观测样本量 / 负 kappa 涵义）；https://paloaltohealthlabs.com/resources/inter-rater-agreement-medical-data-labeling.html（全文逐字：按标签形状选系数表 / Dice-IoU-event-F1 / Koo & Li 10 种 ICC / ppos/pneg 修补）；https://casrai.org/guides/inter-rater-reliability-choosing-a-coefficient（全文逐字：95% 一致率对应 kappa 0.90/0.26/−0.02 / 信度≠效度 / Gwet AC1 争议 / Krippendorff α≥0.8）；https://quali-fi.com/learn/inter-rater-reliability（全文逐字：kappa 公式 / 低一致三因 / 信度工作流 pilot 10–20% 至少 30–50 例）。均 WebSearch 返回页面全文逐字，未冒充期刊原文。 逐字全文与判非见 `references/r798B_评分者间信度.md`。
-
-## 二十三、回归均值（regression to the mean）：极端样本「自然回落」不是干预的效果证据（VI · 2026-11-25 实拉，≥2 独立域一手）
-
-**独点1** RTM 是抽样选择效应，不是干预效应：凡按「含随机成分的指标」挑出极端样本（最低分阅读班、最高击球率球员、SAT 表现低于预期者），再测必向均值回落。数学必然形式是标准化回归 `ZY′ = r·ZX`——只要 `|r|<1`，预测 Y 就永远比 X 更靠近 0 均值；`r=0`（纯运气）时无论 X 多极端，重测预测恒为均值（LibreTexts 抛硬币 12 次猜对 10 次者重测最佳预测仍是 6）。判据：见到「干预后极端值显著改善」先问「当初是否按该极端值选人 + 有无对照组」；无对照则回归效应与真实效应混淆——propranolol 提 SAT 研究里 25 名学生按「表现低于预期」选出，重测涨 120 分、单纯重测预期仅 38 分，官方教材明写「regression effects and propranolol effects were confounded，no firm conclusions should be drawn」。
-
-**独点2** RTM 的成立条件比直觉宽：Britannica 逐字「**RTM does not depend on the assumption of linearity, the level of measurement of the variable (for example, the variable can be dichotomous), or measurement error. Given a less than perfect correlation between X and Y, RTM is a mathematical necessity**」——不依赖线性、变量测度水平、也不依赖测量误差；把回落一律解释成「测量误差消失」或「只在线性场合成立」是错的。相关系数越小效应越大（`r` 从 0.835 的 Math→Verbal SAT：X=1.6 SD 预测 Y=0.835×1.6=1.34 SD）。Kahneman 飞行教官「表扬后动作变差、责骂后变好」正是 RTM：极端动作含运气，运气不延续，**after the praise but not because of it**。
-
-**独点3** 四种可机检的解混淆设计：①随机分配到对照使 RTM 对两组均等，组间差才是真效应；② placebo 组均值变化估 RTM+安慰剂，处理组变化减 placebo 组变化=调整后效应；③按多次测量均值选人而非单次；④一次测量筛选、第二次治疗前测量作基线——若 post 与首次测量的 r 等于两次前测的 r，则无期望 RTM 均值变化。数字锚：Schall & Smith 2000 选 1998 年击球率最高 10 人，1999 年 7/10 下降、平均降 33 点，但个别反升——RTM 是群体预测，不对每个个体成立（「although the predicted scores for every individual will be lower, some of the predictions will be wrong」）。
-
-**判重**：全库 SKILL.md / module-memory 对 `回归均值` / `regression to the mean` / `向均值回归` 0 命中；辛普森悖论在 ti-critical-reasoning §13（因果识别「该条件化哪个变量」，异命题）、幸存者偏差在 wb-agent-evaluation/references（打分集选择偏差，异命题）、Goodhart 在 ti §10.3/agent-evolution §22（指标被优化腐蚀，异命题）、agent-evolution always-valid 节只把 SRM/RTM 列入前置检查未立论。豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地。
-
-**来源与诚信**：`https://stats.libretexts.org/Courses/Luther_College/Psyc_350:_Behavioral_Statistics_(Toussaint)/10:_Regression/10.07:_Regression_Toward_the_Mean`（WebFetch 200 全文逐字：抛硬币重测=6、`ZY′=r(ZX)`、SAT 0.835×1.6=1.34、Kahneman 教官、Schall & Smith 7/10 降 33 点、propranolol 120 vs 38 与无对照结论）；`https://www.britannica.com/science/regression-to-the-mean`（WebFetch 200 全文逐字：RTM 定义、不依赖线性/测度/测量误差、Galton 930 成人子女身高、四类去混淆设计）；两域均一手全文，日期 2026-11-25 实拉。
-
-## 二十四、Youden 指数 J：选阈值时「敏感度+特异度−1」，不是准确率也不是 AUC（VI · 2026-11-26 实拉，≥3 独立域一手）
-
-**独点1** J 是二值诊断测试的单数性能量，与 PPV/准确率正交：定义 `J = sensitivity + specificity − 1 = TPR + TNR − 1 = TP/(TP+FN) + TN/(TN+FP) − 1`，展开后 `J = (TP·TN − FP·FN)/((TP+FN)(TN+FP))`。取值 0（对有病/无病两组给出相同阳性比例=无用）到 1（无假阳无假阴），形式上的负值只表示把正负标签接反了，纠正标签后回到 0–1。**J 对假阳与假阴等权**——原始论文明确「all tests with the same value of the index give the same proportion of total misclassified results」⇒ 若业务里漏报与误报代价不等（漏一个病的代价远高于多一次复查），J 相等的两个模型不可互换；此时须改显式代价加权阈值而不是默认 J。与 §十三谱偏倚分工：那里管「换人群准确率会变」，这里管「同一人群内选哪个阈值、按什么权重」。
-
-**独点2** J 用于选阈值而 AUC 用于评排序，两者不互相替代：对连续输出在每个截点 c 算 `J(c)=Se(c)+Sp(c)−1`，取 `max` 得 J-point；几何上等于 ROC 曲线到对角机会线的**最大垂直距离**（ScienceDirect 逐字），而「最近左上角」是另一个准则（只在 ROC 近似凸时才大概率与 J 重合，非同一判据）。SCI 原文强调「markers with the same Youden index can have very different sensitivity and specificity at the optimal cut-off point」⇒ 报告阈值时必须同时报该点的 Se/Sp 二元组，只报 J 或只报 AUC 都丢掉决策信息。J 相對患病率不变（PMC 逐字 `independently from the outcome prevalence`），这是它相对 PPV/NPV 的优势，但「等权」这一价值前提不会因此消失。
-
-**独点3** Se/Sp 在最优截点处相关，置信区间不能按两个独立比例各算一个：最优 c 同时由病人组与健康组数据估计，故该点的 Se 与 Sp **相关**，须报联合置信域而非两条边际区间（ScienceDirect S0167947314000450 全篇即为此）；固定预设阈值时 J 是两独立二项比例之差，可用两比例 Wald 区间；阈值是**从数据里挑出来的**时，选择过程额外引入方差，须用 delta method 或 bootstrap（Wikipedia 镜像逐字）。实证做法：PMC6355005 用 2000 次 bootstrap 重抽样给最优截点的 95% CI；另需注意 J 逼近上界（J≥0.90）时常规 bootstrap 覆盖变差，改用修正 bootstrap 或参数法。判据——凡报告「最佳阈值」，验收栏固定四格：`J 点估计 / 该点 Se·Sp / 阈值 CI（含选择不确定性）/ J 的区间方法`，缺任一判不完整。
-
-**判重**：全库 SKILL.md / module-memory / co-learn 对 `Youden` / `Youden index` / `J statistic` 0 专节；§十四似然比（验前验后与 portable）、§十九 Bland–Altman（一致性非相关）、§二十一评分者间信度（系数按标签形状选）、§九统计功效均异命题；与 PPV/准确率/ROC 是阈值选择与排序评价的分工，非重复。豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地。
-
-**来源与诚信**：`https://pmc.ncbi.nlm.nih.gov/articles/PMC6355005/`（WebFetch 200 全文逐字：J 定义、0–1、`independently from the outcome prevalence`、2000 repeats bootstrap CI、closest-top-left 对照）——第一独立域·同行评议开放全文；`https://www.sciencedirect.com/science/article/abs/pii/S0167947314000450`（WebSearch 摘要+Introduction 全文逐字：Se/Sp 在估计截点相关、须联合置信域、相同 J 不同 Se/Sp）——第二独立域·统计学期刊；`https://www.sciencedirect.com/science/article/pii/S0167947317300592`（WebSearch 全文逐字：最大垂直距离、等权前提、J≥0.90 边界覆盖）——第三独立域·统计学期刊；`https://wikipedia.com/wiki/Hanssen%E2%80%93Kuipers_discriminant` 镜像（WebSearch 全文逐字：展开式、负值语义、固定阈值 vs 优化阈值的区间区别；Wikipedia 原页 WebFetch failed 未冒充一手）交叉。逐字全文与判非见 `references/r810A_Youden指数J.md`。
-
-## 二十五、测量系统分析 MSA / 量具 GR&R：先证明「量尺本身」可信，再谈数据结论（VI · 2026-11-27 实拉，≥4 独立域一手）
-
-**独点 1｜变差分解：EV 重复性 × AV 再现性，GRR 是两个方差的合成而非相加。** 总变差 σ²_total = σ²_parts + σ²_repeatability + σ²_reproducibility。EV（equipment variation，重复性）= 同一操作者、同一量具、同一零件多次测量的波动，反映设备/夹具/分辨率/定位/方法本身；AV（appraiser variation，再现性）= 不同操作者对同一零件测量平均值的差异，反映手法/读数/基准理解/培训一致性。**GRR = √(EV² + AV²)**（按方差合成，不是 EV+AV），再与零件间变差 PV 合成总变差 TV = √(GRR² + PV²)。两口径必须分开看：`%GRR = GRR/TV × 100%`（占总变差，用于过程监控，反映测量噪声在过程波动中的占比）；`%P/T = GRR/TOL × 100%`（占公差带，用于公差判级/放行，反映测量误差吃掉多少规格）。只报一个口径不足以支撑结论——生产监控看前者、公差放行看后者。
-
-**独点 2｜AIAG MSA 4th 判定门槛与「GRR<10% 就合格」的陷阱。** 门槛：%GRR < 10% 可接受；10%–30% 条件可接受（按应用重要性/成本/风险决定）；> 30% 不可接受必须改进。可区分类别数 **ndc = 1.41 × (PV/GRR) ≥ 5**——ndc 与 %GRR 是一枚硬币两面（%GRR 越小 ndc 越大），ndc<5 说明量具分不出零件差异，即便 %GRR 数字好看也不合格。**核心陷阱：%GRR 是相对指标**，分母 TV 含零件真实差异——挑选覆盖公差带的大范围零件会压低 %GRR，制程优化后 TV 变小则同一把量具 %GRR 反而升高。故须同时检查量具分辨率、ndc、偏倚 Bias、线性 Linearity、稳定性 Stability 与实际过程能力，并核对取样零件是否代表正常过程范围；EV 明显大于 AV 时改进优先夹持定位与量具分辨率，而非先加强人员训练。
-
-**独点 3｜两算法与试验设计：均值极差法 vs ANOVA；10×3×3 与自动化第一类研究。** 均值极差法（Xbar-R）用极差估 EV、用操作者均值极差估 AV，简单可 Excel，但**无法分解「操作者×零件」交互作用**、受异常值影响大。ANOVA 把变差拆成零件、操作者、交互作用、重复性四块（EV=MSE，AV 含 (MSA−MSAP)/(n×r) 与交互 (MSAP−MSE)/r，PV=(MSP−MSAP)/(k×r)，估计值<0 取 0），可处理不平衡数据，是 AIAG MSA 4th 推荐完整方法；交互作用大 = 某些人量某些零件特别不一致（如形状导致有人侧量有人顶量），均值极差法会把它混进其他项。标准设计 **10 零件 × 3 操作者 × 3 次 = 90 读数**，零件须覆盖过程公差范围（不是挑 10 个几乎一样的），随机顺序、操作者互不知零件编号、不参考自己上轮读数（否则记忆偏差）。自动化设备/单一夹具再现性≈0 时，用**第一类研究**（一个工件 ≥25 次连续测量，σ_repeat = √(Σ(xᵢ−x̄)²/(n−1))，EV=6σ_repeat）替代完整 GR&R 在统计上更诚实；若仍有人工装载/选点则再现性重新引入，须做完整交叉/巢状 GR&R。
-
-**判据（VI 落地）**：凡以「同一套测量/标注/评分流程得出的数字」做结论——代码测试通过率、标注一致率、A/B 指标、模型评测分——先问三件事：① 量尺变差是否被分解并量化（重复 vs 再现 vs 对象差异）；② 门槛与口径是否事前声明（%GRR 还是 %P/T，阈值取几）；③ 取样范围是否被人为选择而压低了变差占比。不能回答者，结论只算「未验证测量系统下的观测」，不得升级为事实。与 §十九 Bland–Altman（两方法一致性）、§二十一 IRR（评分者间信度系数）、§九统计功效分工：本节点在「量尺自身的可重复/可再现与分辨力」，IRR 在「多个评分者系数的选择」，Bland–Altman 在「两方法可否互换」，均异命题。
-
-**判重**：全库 SKILL.md / module-memory / co-learn 对 `测量系统分析` / `GR&R` / `Grubbs` / `重复性再现性` 0 专节；豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地。
-
-**来源与诚信**：`https://www.6sq.net/intro/grr/`（WebFetch 200 全文逐字：EV/AV/GRR/PV/TV 定义、两口径、10/30 门槛、ndc 公式、两算法、10×3×3 设计）——第一独立域·行业工具站；`https://jiahon.com.tw/?p=124432`（WebSearch 全文逐字：AIAG 第四版 K 系数、%GRR 对总变异 10.1% / 对公差 15.3% 算例、ndc=13、EV 9.3%>AV 3.8% 的改进指向、ANOVA 四块方差分解式）——第二独立域·计量技术页；`https://jcetech.cn/equator-grr-ppap`（WebSearch 全文逐字：PPAP 公差带口径、GRR=√(EV²+AV²)、ndc≥5、10×3×3=90 读数、零件须覆盖过程变差）——第三独立域·检测厂商；`https://industrialmonitordirect.com/zh-hant/blogs/knowledgebase/alternatives-to-grr-msa-methods-for-industrial-measurements`（WebSearch 全文逐字：AIAG 门槛表含 Study Variation 30%/60% 对应、10×3×3 三点局限、第一类研究 ≥25 次 σ_repeat 与 6σ 公式、多夹具则须完整 GR&R；明言 MSA 是参考框架非法规、CSR 可改限值）——第四独立域·工业测量站；`https://ucourse.org/p/14482`（WebSearch 全文逐字：GRR 是相对指标受制程变异影响、ndc<5 时 %GRR 5% 仍不合格）——第五独立域·质量培训。逐字全文与判非见 `references/r814A_测量系统分析GRR.md`。
-
-## 二十六、生存分析（time-to-event）：还没发生的样本不是「成功」，也不是缺失值（VI · 2026-11-28 实拉，≥2 独立域一手交叉，3 独点）
-
-**独点 1｜删失不是缺失值、也不是事件：KM 乘积限把「最后一次观察时间」和「是否发生事件」两列同时用起来。** 生存分析的结局是「从起点到某事件发生的时间」（故障/死亡/流失/漂移），研究结束时未发生事件者是被**右删失**（right censoring：只知事件在 t 之后、不知确切时刻），既不能当「已发生」也不能整条丢弃。Kaplan–Meier 乘积限估计 `Ŝ(t)=∏_{tᵢ≤t}(1−dᵢ/nᵢ)`：在每个事件时刻 tᵢ，dᵢ 为该时刻事件数、nᵢ 为恰在 tᵢ 前的风险集人数，删失者在其删失时刻之前计入 nᵢ、之后退出；S(t) 是「到 t 仍未发生事件」的概率，S(0)=1 随 t 递减。StatsDirect 明列三条假设：① 删失者与继续随访者生存前景相同——**无法检验且会人为压低 S**；② 早晚期入组者生存前景相同（可检验）；③ 事件在规定时刻被记录，迟记会人为抬高 S。⇒ 凡「跑一段时间才知道结论」的验证（功能多久后出错、用户多久流失、设备多久失效），验收表必须同时有「末次观察时间」与「事件是否发生」两列，只统计已发生者或把未发生当作成功都判违规。
-
-**独点 2｜中位生存期是首次 S≤0.5 的时刻，曲线比较用 log-rank 而非某一时点的率。** 中位生存期 = S 首次降到 0.5 或以下的时刻（Brookmeyer–Crowley 给 95% CI）；平均生存期是 S 曲线下面积，受最长随访时间限制，删失多时只能估到删失比例以内的分位（statsmodels：约 30% 受试者死亡时，只能估 0.3 概率点以下的分位数，如 0.25 分位），拿平均生存期冒充典型值会掩盖重尾。比较两组不能挑某个时点的生存率比大小（选点即引入选择偏差）；`survdiff` 默认 **log-rank** 是非参数、对整条曲线做检验，另有 Gehan–Breslow（按风险集人数加权，更重早期差异）、Tarone–Ware（按 √风险集加权）、Fleming–Harrington（按合并生存时间加权，p=1 更重晚期）——**不同加权回答不同问题，须事前声明**，不能看完哪条显著再挑。⇒ 验证报告写「A 组更可靠」须给出曲线、log-rank p 值与所用权重，缺一不算。
-
-**独点 3｜Cox 比例风险模型估的是乘性效应，比例风险假设是前提而非可选项。** Cox 模型 `h(t|x)=h₀(t)·exp(xᵀβ)`：基线风险 h₀(t) 非参数、不必指定形状，协变量效应以**风险比 HR=exp(βₖ)** 表达——「瞬时事件率被乘以某个倍数」，不是「某时刻生存率高多少」，也不是概率。估计用**部分似然**（只用到事件时刻的风险集）。核心前提 **PH 假设**：任意两人的风险比不随时间变化；违例时 HR 是随时间变化的平均值、不可照搬。检验用 log-log 生存曲线是否平行、Schoenfeld 残差是否随时间有趋势、或引入时变协变量；违例改用**分层 Cox**（对违背 PH 的变量分层、对其余变量估系数）或**扩展 Cox**（含时变变量）。⇒ 凡报 HR 必同时报 95% CI、PH 假设检验结果与基线风险未参数化这一事实；把 HR 讲成「概率提升 x 倍」或跳过 PH 检验，判为误读。
-
-**判据（VI 落地）**：以「经过一段时间才见分晓」的指标做验证时，先问三件事——① 删失样本是否被显式记录而不是被删/被当成功；② 曲线比较是事前声明的 log-rank 与权重，还是事后挑时点；③ 若用 Cox 报效应，是否带 CI 且验过 PH 假设。三者缺一，结论只算「在有偏观测上的描述」，不得升级为事实。与 §九统计功效（多少样本）、§二十二序贯检验（何时看）、§二十四 Youden（阈值怎么选）、§二十五 MSA（量尺是否可信）分工：本节点在「时间到事件且结局尚未全部揭晓时怎么验证」，均异命题。
-
-**判重**：全库 SKILL.md / module-memory / co-learn 对 `生存分析` / `Kaplan-Meier` / `log-rank` / `Cox 比例风险` 0 专节（仅豆包自留地 `wb-context-compressor` 有 `calibration` 语境一句，异命题且 WB 0 落地）；与 PDI 预测（预测值校准）、VI §十四似然比（验前验后迁移）、§十三谱偏倚（人群依赖）分工不复用。
-
-**来源与诚信**：`https://www.statsdirect.com/help/survival_analysis/kaplan_meier.htm`（WebFetch 200 全文逐字：S(t) 定义、乘积限公式与 dᵢ/nᵢ 语义、删失三条假设、Greenwood 方差、Peterson=−ln(S) 与 Nelson–Aalen、log-rank/Wilcoxon 无需分布假设、Brookmeyer–Crowley 中位 CI）——第一独立域·统计软件官方文档；`https://www.statsmodels.org/stable/duration.html`（WebFetch 200 全文逐字：right-censoring 定义、SurvfuncRight、survdiff 默认 logrank 与 FH/Gehan-Breslow/Tarone-Ware 加权、PHReg Cox 模型、HR 乘性效应、30% 死亡只能估 <0.3 分位）——第二独立域·开源统计库官方文档；`https://zh.wikibooks.org/wiki/数理统计/生存分析与打分检验`（WebSearch 快照逐字：S=exp(−H)、KM 公式、Nelson–Aalen、Cox 部分似然 L(β)、Schoenfeld 残差、Score/log-rank/Wald 三者分工）与 `https://www.eolss.net/Sample-Chapters/C02/E4-31-02-04.pdf`（Kleinbaum 等《Survival Analysis》章节 WebSearch 摘要逐字：censored 定义、PH 假设 log-log 曲线、分层/扩展 Cox）——第三、四独立域教材交叉，WebFetch 本地回退禁用（`CODEBUDDY_WEBFETCH_DISABLE_LOCAL_FALLBACK=1`）如实登记不冒充全文。诚信：`https://www.ncbi.nlm.nih.gov/books/NBK539796/` 号错配（实为桡动脉置管）整篇弃用；`biostathandbook.com/survival.html`/`statology.org/kaplan-meier-curve`/`medcalc.org/manual/cox-*` 均 404 未采纳；维基教科书与 wipedia 同族按来源族折叠。逐字全文与判非见 `references/r819A_生存分析.md`。
-
+## 十、等效性检验 TOST：不显著不是等效，先定等效界才有权说「一样」（全文见 references/knowledge-base.md）
+## 二十一、评分者间信度（inter-rater reliability）：系数按标签形状选（全文见 references/knowledge-base.md）
+## 二十三、回归均值（regression to the mean）（全文见 references/knowledge-base.md）
+## 二十四、Youden 指数 J：选阈值时「敏感度+特异度−1」，不是准确率也不是 AUC（全文见 references/knowledge-base.md）
+## 二十五、测量系统分析 MSA / 量具 GR&R：先证明「量尺本身」可信，再谈数据结论（全文见 references/knowledge-base.md）
+## 二十六、生存分析（time-to-event）：还没发生的样本不是「成功」，也不是缺失值（全文见 references/knowledge-base.md）
 ## §r824A · Brier 分数与概率校准（全文下沉 `references/r824A_Brier分数与概率校准.md`，摘要：单一 Brier 值混合校准与分辨力，须报 Murphy 四格 REL/RES/UNC；内容零丢失）
 ## §r826A · Grubbs 异常值检验（全文下沉 `references/r826A_Grubbs异常值检验.md`，摘要：只检一个+正态前提、四行验收；掩蔽效应禁迭代 Grubbs 改用广义 ESD；α 是实验级、检出≠该删须逐值解释；内容零丢失）
 ## §r829A · 校准斜率与 Hosmer-Lemeshow：全文下沉 `references/r829A_校准斜率与Hosmer-Lemeshow.md`（摘要：三口径截距/slope/H-L 不可互换，大样本 H-L 假显著；内容零丢失）
 ## §r831A · 全文下沉 `references/r831A_Egger漏斗图不对称.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
-## §r833A · 竞争风险与 Fine-Gray（全文下沉 `references/r833A_竞争风险与FineGray.md`）
-
-摘要：竞争事件不是删失、先定 estimand 再选模型；cause-specific 与 subdistribution 两 hazard 风险集不同、HR 不可互换且符号可相反；报告四件=事件类型/所建 hazard/比较与风险集/绝对风险 CIF 值。
-
-## §r835A · 决策曲线分析 DCA：AUC 高不等于值得用，净获益要按阈值概率逐点比（VI · 2026-11-30 实拉，Vickers 两篇一手全文）
-
-**独点1 阈值概率编码相对危害，net benefit 把临床后果折进一个可直接算的数**：Vickers 2006 逐字「the threshold probability at which a patient will opt for treatment is informative of how a patient weighs the relative harms of false-positive and false-negative results」——`d−b`=不必要治疗（假阳性）危害、`a−c`=回避有益治疗（假阴性）危害；假阳性按 `pt/(1−pt)` 加权。公式 `NB=TP/n−FP/n×pt/(1−pt)`，原论文算例 pt=10% 时 `65/902−225/902×(0.1/0.9)=0.0443`；阈值 10% 意味着漏治比过度治疗差 9 倍。理论范围负无穷到患病率；「accuracy measures ... do not address clinical consequences」是 DCA 的出发点。
-
-**独点2 三条基线必须同图画：treat none 恒为 0、treat all 为过原点的患病率斜线、模型曲线只在部分阈值区间胜出**：逐字「the two lines ... (treat all) and ... (treat none) cross at the prevalence」；「the prediction model is comparable to the strategy of treat all at low pt and comparable to treat none at high pt」。判读示例：NB=0.062@5% =「每 100 人多 6.2 个真阳性而无假阳性增加」，比对 treat all 省 `0.013×100/(0.05/0.95)=25` 个假阳性。关键：「this method does not require information on the costs or effectiveness of treatment or how patients value different health states」——不必外部成本/效用数据；但「interpretation ... requires some understanding of the likely range of patients' values」。AUC 不是决策价值：0.82 vs 0.80 曲线几乎重叠，AUC 高得多的临床规则在 pt>2% 与模型无差别。
-
-**独点3 过拟合校正与边界必须报，否则曲线是乐观的**：Vickers 2008 逐字「repeated 10-fold crossvalidation provided the best method for correcting a decision curve for overfit」；bootstrap 仅在尾部 60%/80% 偏倚略小但「these are rarely encountered in clinical practice」，EPV>20 时 optimism 很小可不校正。置信区间不在整条曲线画带，而「choose a limited number of key thresholds, and ... report the 95% C.I. for the difference in net benefit for pairwise comparisons」（bootstrap n≥1000）。删失用 Kaplan-Meier 估真/假阳性、竞争风险用累积发生函数替代 KM（「net benefit will be lower when competing risks are taken into account」）。边界：预测概率与阈值概率须独立（第三变量相关则分组画）；「we do not propose decision curve analysis as a substitute for existing decision-analytic methods」，也不替代 sensitivity/specificity；不确定性尚未处理。验收四件=阈值范围与该区间内各策略净获益/三条基线是否同图/是否做过拟合校正与置信区间/阈值-预测独立性假设。
-
-**来源与判非**：`https://pmc.ncbi.nlm.nih.gov/articles/PMC2577036/`（Vickers & Elkin 2006 原论文，WebFetch 200 全文逐字：阈值概率-危害比推导/净获益公式/三策略/8 步作图/临床解释/AUC 反例/五项局限）· `https://pmc.ncbi.nlm.nih.gov/articles/PMC2611975/`（Vickers 2008 extensions，WebFetch 200 全文逐字：10 折交叉验证最优/bootstrap CI/删失 KM/竞争风险 CIF/直接由预测概率作图）。`决策曲线`/`decision curve analysis`/`net benefit`/`净获益`/`阈值概率` 全库 0 专节（DI r748B 的 `expected net benefit of sampling` 是 VOI 研究设计择优，异命题不互引）。与 §r833A 竞争风险（绝对风险口径）、§r824A Brier（概率校准）、§r829A 校准斜率互补不复用。逐字全文与判非见 `references/r835A_决策曲线分析DCA.md`。
-
-## §r837A · 验收抽样计划与 OC 曲线：批决策不是过程监控，α/β 由 n 与 c 共同锁定（VI · 2026-11-30 实拉，Saint Mary's 大学讲义 + CQE Academy + MetricGate + NIST TN2045 多独立域一手，3 独点；全文见 `references/r837A_验收抽样计划与OC曲线.md`）
-
-**独点1 验收抽样是一次性批接受/拒绝决策，与 SPC 过程监控正交，四参数锁一个计划**：Saint Mary's 讲义逐字「Acceptance sampling is used to decide whether to accept or reject shipments ("lots") of raw materials, parts, or finished goods from suppliers」；计划由样本量 n 与接受数 c 两值定义——「the acceptance criterion is the largest number of defective items allowed in the sample while allowing it to be accepted」，n=20,c=3 即抽 20 件、≤3 不合格接受、≥4 拒收。四参数=p0(AQL 可接受质量水平)/p1(LTPD 批最大允许不合格率)/α(生产者风险=好批被错拒)/β(消费者风险=坏批被错收)。MetricGate 逐字区分「control charts monitor a running process over time, acceptance sampling makes a one-time accept-or-reject decision about a finished lot... SPC prevents defects during production, while acceptance sampling screens lots at the point of receipt or shipment」。判据：把验收抽样当过程改进是误用——它只筛批，不给过程本身信息。
-
-**独点2 OC 曲线=P(accept|p) 对 p 的整条函数，陡峭度=区分力；α/β 是曲线上两个点不是独立旋钮**：CQE Academy 逐字「an OC Curve is a visual representation of how well a specific sampling plan can discern between good and bad lots」，Y 轴接受概率 Pa、X 轴来料质量 p；二项接受概率 `P(accept)=Σ_{k=0}^{c} C(n,k) p^k(1−p)^{n−k}`（有限批 N 用超几何，`n/N<0.10` 时二项近似足够）。AQL 接受概率典型 0.95、LTPD 典型 0.10；α 典型 0.05、β 典型 0.10。MetricGate 完整算例（逐字）：n=50、c=2、N=1000、AQL=0.01、LTPD=0.08 → `P(Accept|AQL)=0.9890 ⇒ α=0.0110`、`P(Accept|LTPD)=0.2186 ⇒ β=0.2186`（β 远超 0.10，「to reject 8%-defective lots more reliably, increase n or lower c」）、`AOQL=0.0262 (2.62%) at incoming p=0.0455`、`ATI at AQL=60`。判据：验收四参数不能各挑各的——同一 n,c 下 α 达标不代表 β 达标，必须在同一条 OC 曲线上同时读两点。
-
-**独点3 报告六件+四条局限，与 VI 既有「量具/异常值/功效」分工**：MetricGate「How to report」逐字六件=计划(n,c,N)/质量基准(AQL,LTPD)/α at AQL 与 β at LTPD/AOQL/ATI/OC 曲线形状。局限逐字四件事=「Does not prevent defective lots from entering production; it only limits the average rate of bad lots」「Assumes random sampling; biased or convenience samples invalidate the probability calculations」「binomial model assumes a stationary defect rate within the lot, which may not hold if the process drifted」「cannot replace process capability analysis」；另「small samples yield flat OC curves that cannot reliably separate AQL from LTPD」。标准=MIL-STD-1916、ISO 2859。分工：§r788B Bland-Altman 管两把尺子读数是否可互换、§r826A Grubbs 管单个异常值是否该删、§r795D 统计功效管「检出效应」、本章管「一批货能不能收」的批决策。验收六件=计划参数/两质量基准/两点风险/AOQL与ATI/OC陡峭度/随机抽样与平稳假设。
-**来源与判非**：`http://sites.saintmarys.edu/~cpeltier/Math241S09/Documents/AcceptanceSampling.pdf`（Saint Mary's College Math241 讲义，WebSearch 全文逐字：批决策定义/计划 n 与 c/OC 曲线二项公式/四参数 p0-p1-α-β/生产者消费者风险）· `https://www.cqeacademy.com/wp-content/uploads/2019/03/03.-Acceptance-Sampling_Pareto.pdf`（CQE Academy 官方培训 PDF，WebSearch 全文逐字：OC 曲线 Pa vs p/二项公式/两风险 5% 与 10%/AQL「worst tolerable process average」/LTPD/MIL-STD-1916 与 ISO 2859）· `https://metricgate.com/docs/acceptance-sampling/`（MetricGate 官方文档，WebFetch 200 全文逐字：二项与超几何公式/n/N<0.10/六步流程/AOQL 与 ATI 定义/完整 n=50 c=2 算例全部数值/六件报告格式/四局限）· `https://nist.gov/publications/confirming-performance-threshold-binary-experimental-response`（NIST TN 2045 摘要，WebFetch 200：二项响应固定样本确认性能阈值与序贯抽样对照；全文 PDF 本地回退禁用未取，如实登记）· 百度百科/科普中国「接受抽样」（WebSearch 逐字交叉：α≈5%、β≈10% 中文口径）。`验收抽样`/`acceptance sampling`/`OC 曲线`/`AQL`/`生产者风险` 全库 SKILL.md 0 专节（§r788B Bland-Altman 是量具一致性异命题）。逐字全文与判非见 `references/r837A_验收抽样计划与OC曲线.md`。
-
+## §r833A · 竞争风险与 Fine-Gray（全文见 references/knowledge-base.md）
+## §r835A · 决策曲线分析 DCA：AUC 高不等于值得用，净获益要按阈值概率逐点比（全文见 references/knowledge-base.md）
+## §r837A · 验收抽样计划与 OC 曲线：批决策不是过程监控，α/β 由 n 与 c（全文见 references/knowledge-base.md）
 ## r842A · FDR / BH 校正（全文下沉 `references/r842A_FDR_BH多重检验.md` 留路由行，零丢失）
 
 ## r855B · Cohen κ / Krippendorff α（全文下沉 `references/r855B_标注一致性Kappa与Alpha.md` 留路由行，零丢失）
@@ -308,13 +134,13 @@ version: 1.86.0
 ## r884A · 嵌套交叉验证：同一份数据既选超参又报性能，分数必然乐观（VI · 2026-12-02 实拉，Cawley & Talbot JMLR 2010 原论文 + scikit-learn 官方 + EMDGroup 官方，≥2 独立域一手，3 独点；全文见 `references/r884A_嵌套交叉验证与选择偏差.md`）（全文下沉 `references/r895A_Bootstrap乐观偏差校正.md` 留路由行，零丢失）
 
 ## r888A · （全文已下沉至 references/knowledge-base.md 同名小节，r1473 预算下沉）
-## r891A · 贝叶斯因子 BF：假设检验要给「支持 H0」的证据，不是只能拒绝（VI · 2026-12-04 实拉，≥3 独立域一手，3 独点；全文见 `references/r891A_贝叶斯因子.md`）（全文见 references/knowledge-base.md）
-## r893A · GRADE 证据确定性分级：按设计定起点、按 5 降级/3 升级域逐项判，不是给个分数（VI · 2026-12-05 实拉，≥2 独立域一手，3 独点）（全文见 references/knowledge-base.md）
-## r895A · Bootstrap 乐观偏差校正：训练即评估的分数必然乐观，Harrell/.632/.632+ 校正的是apparent 偏差（VI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895A_Bootstrap乐观偏差校正.md`）（全文见 references/knowledge-base.md）
-## r937C · 四点增量：**生成与评判必须分成两个 agent、主观标准要先拆成可打分维度再加权、评估器用 few-shot 打分样例校准、每轮迭代显式选择"精修还是转向"**（来源：Anthropic Labs《Harness design for long-running application development》2026-03-24，`anthropic.com/research/harness-design-long-running-apps`，2026-11-18 实拉，272,971 B / hash `215ff96c687d`）（全文见 references/knowledge-base.md）
-## r943A · 执行前核验四条：绑定要在启动前再查 · 白名单的单位是参数结构 · 校验器不得成预言机 · containment 看最严那层（来源：OpenClaw 官方《Exec approvals — advanced》`docs.openclaw.ai/tools/exec-approvals-advanced.md` 28,230 B / `3745c66e1320` +《apply_patch tool》`docs.openclaw.ai/tools/apply-patch.md` 4,785 B / `d57de7c8f067`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
-## r948A · 事实核验五条：证据是原件的不可变描述符 · 引用回原文而非复制 · 上传与引用分两步 · 证据迁移先预览 · 读取预算下身份不裁（来源：OpenClaw 官方《Knowledge evidence files》`docs.openclaw.ai/plugins/knowledge/evidence.md` 5,956 B / `fea409f27429` +《Knowledge tools》`docs.openclaw.ai/plugins/knowledge/tools.md` 25,115 B / `51fc15eb0035`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
-## r954A · 审查证据五条：审查器必须在同一沙箱且自身只读 · 审查者不拿宿主上下文 · findings 即完成且不许换引擎 · 补丁要写成可判定前置条件 · 本地检查≠线上健康（来源：OpenClaw 官方《Auto Review》`docs.openclaw.ai/tools/autoreview.md` 5,954 B / `65b745f8159f`、《apply_patch tool》4,785 B / `d57de7c8f067`、《Inspect and diagnose plugins》11,107 B / `3fb180e7262b`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+## r891A · 贝叶斯因子 BF：假设检验要给「支持 H0」的证据，不是只能拒绝（全文见 references/knowledge-base.md）
+## r893A · GRADE 证据确定性分级：按设计定起点、按 5 降级/3 升级域逐项判（全文见 references/knowledge-base.md）
+## r895A · Bootstrap 乐观偏差校正：训练即评估的分数必然乐观（全文见 references/knowledge-base.md）
+## r937C · 四点增量：**生成与评判必须分成两个 agent（全文见 references/knowledge-base.md）
+## r943A · 执行前核验四条：绑定要在启动前再查 · 白名单的单位是参数结构（全文见 references/knowledge-base.md）
+## r948A · 事实核验五条：证据是原件的不可变描述符 · 引用回原文而非复制（全文见 references/knowledge-base.md）
+## r954A · 审查证据五条：审查器必须在同一沙箱且自身只读 · 审查者不拿宿主上下文（全文见 references/knowledge-base.md）
 ## r1051B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1081A · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
@@ -331,10 +157,7 @@ version: 1.86.0
 
 ## r1224A · （全文已下沉至 references/knowledge-base.md 同名小节，r1472 预算下沉）
 
-## r1225B-1 · 传闻台账用四态而不是“真假二元”：Unconfirmed 是“官方没说过”，Confirmed 要带生效范围（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `Rumor Fact-Check Ledger` / `Debunked` / `Unconfirmed` / `Confirmed` / `Clarified` / `Verified directly against api-docs.deepseek.com/quick_start/pricing` / `neither DeepSeek's official news, API Change Log, nor GitHub has announced a release date` / `only returned context tokens are billed` / `Standalone /v1/tools/search remains $0.75 per 1,000` / `Both are retired`）
-
-- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
-
+## r1225B-1 · 传闻台账用四态而不是“真假二元”：Unconfirmed（全文见 references/knowledge-base.md）
 ## r1230A-3 · 同一生态五个合法数字（全文下沉 `references/r1230A_down_同生态五个数字.md`，摘要：数字须问数谁+并列日期/定义/局限·安装≠调用≠可靠·已知低估只做相对比较；内容零丢失）
 
 ## r1234C / r1235C · 授权粒度与就绪边界（全文下沉 `references/r1234C_r1235C_down_授权与就绪粒度.md`，摘要：仓库级授权不覆盖具名查询·网络来源授权不产生身份权·单次投影有上限；"就绪"只证准入与来源不证写权限/凭据/目的地/CI/评审/合并，缓存目标要标注；内容零丢失）
@@ -351,109 +174,20 @@ version: 1.86.0
 ## r1255A-2 · 证据状态有序档位与独立组去重（全文下沉 `references/r1255A_down_证据状态有序档位.md`，摘要：主张给离散状态非置信度%·副本归同一 independence_group·互证需两个独立组·同名个体先隔离；内容零丢失）
 
 ## r1264C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
-## r1443B-1 · 工具"看着正常但没关系"时 agent 不会停：静默失败要单列一档（来源：arXiv 2612.26750《Silent Failures in Tool-Using LLM Agents》，150 题 × 6 条件 × 8 配置 = 7,199 集，2026-12-19 r1443B 实拉；逐串判重 `silent failure` 18 处均旧文泛称，无"格式正常但无证据"这一档）
-- **★失败可见就会停，失败隐形就不停**：工具报错后只有 **1.2%** 继续作答、返回空结果后 **1.8%**；但把金标证据删掉、仍返回像样的段落，**33.9%** 的集照答，其中 **78%** 是错的（宽松口径 61%）。
-- **★换大模型没用，开思考有用**：Qwen3.5 2B→9B 无单调改善；开思考把这类静默失败从 **52.0%→12.7%**，且 96.9% 的集会跑满 3 次检索预算（不开思考 2.4%）。
-- **★事后核实只补一半**：换模型复核召回 43.4% > 自检 38.5%；开思考时自检只抓到 **8.5%**，交叉复核 27.7%；字符串匹配式支持检查放过了 **42%**——因为答案逐字出现在干扰段里。
-- **判据**：工具输出分三档（错误 / 成功 / **格式正常但无相关信息**），第三档必须触发"补检索或声明未查到"；检索型任务强制用满检索预算；支持性检查禁用纯字符串匹配，改换模型或换证据源复核。**提升层**：工作流（工具结果分档）／可复用 Skill（静默失败清单）。
-
-## r1448A-1 · "认出冲突"不等于"处理冲突"：决策前显式做一次来源冲突检查并把结果交给下游，冲突场景 grounded 成功率升到 62.51–100%（来源：arXiv 2612.28658《Agents Recognize Source Inconsistency but Rarely Act on It: Decision-Time Mediation for Grounded Resolution》，2026-12-17 提交，五个模型 × 受控 web-agent 设置，2026-12-19 r1448A 实拉；逐串判重 `2612.28658` 0 · `source inconsist` 0 · `SOIN` 0）
-- **★识别—行为落差是主症**：显式冲突识别最高到 **100.00%**，但自发处置率很低，模型表现为系统性的"来源承诺"（source-dependent commitment）——冲突没解决时会倒向某一类来源，而不是停下来。冲突源包括用户指令、外部网页观测、agent 自维护状态。
-- **★手段是训练无关的前置动作**：决策前跑一次 SOIN 检查，把"存在冲突 + 冲突的是哪几条声明"整体交给下游调解，而不是指望模型自觉避让。冲突场景 grounded 成功率 **62.51–100%**，五个模型里四个达 **99.13–100%**；无冲突场景保持 **98.82–100%**；DOM 观测与视觉观测冲突时同样有效。
-- **★只报"有冲突"会打折**：收益来自把候选声明一起交下去（完整检查结果），下游才能选、并或挂起。
-- **判据**：任何基于多来源的结论留一行——"来源冲突检查：有/无｜冲突项=…｜处置=采用谁/并列/挂起"；只写"已核对"按未检查算。
-- **判重**：库内既有条目管"跨源冲突先对齐口径再比、不对冲突数字取平均"（数值口径层）；本条管"识别与行动之间的落差"（决策动作层），重叠约 40%，独有增量 60%。
-- **提升层**：工作流（决策前置检查）/ 可复用 Skill（冲突检查三栏）。触发词：SOIN、source inconsistency、识别—行为落差、决策时冲突、来源承诺。
-
-## §r1459A · Bootstrap BCa 置信区间：偏差校正 + 加速（VI · 2026-12-19 实拉，≥5 独立域一手，3 独点；全文 `references/r1459A_BCa置信区间.md`）
-
-- **★独点1 · BCa 在百分位之上加两个从数据估的校正**：偏差校正 `z0=Φ⁻¹(#{θ*b<θ̂}/B)`（bootstrap 分布相对 θ̂ 的中位偏移）与加速 `a=Σd_i³/(6(Σd_i²)^{3/2})`（jackknife leave-one-out 影响值 `d_i=θ̂_(·)−θ̂_(i)` 的偏度，反映 SE 随真值变化）；端点 `α₁=Φ(z0+(z0+z_(α/2))/(1−a(z0+z_(α/2))))`，BCa 区间=`[G⁻¹(α₁),G⁻¹(α₂)]`；`z0=0 且 a=0` 时退化成百分位区间——口决「z0 管偏斜、a 管弯曲」。
-- **★独点2 · 四法分工与选型**：percentile（直接取 G⁻¹ 分位，不纠偏不纠偏斜）/ basic（`[2θ̂−θ*_(1−α/2), 2θ̂−θ*_(α/2)]`，反射纠位置偏但不纠偏斜）/ studentized bootstrap-t（`t*b=(θ*b−θ̂)/SE*b`，二阶精确但要嵌套 bootstrap B×B 或解析 SE，最贵）/ BCa（一般用途标准推荐，纠偏+纠偏斜、二阶精确且只需一层 bootstrap+jackknife）。B≥1000 做 95% CI（估 SE 只需 ≥500），端点本身有 Monte Carlo 误差，须固定随机种子保可复现。
-- **★独点3 · 边界与审计**：`0<c<B`（所有 bootstrap 值都大于或小于 θ̂ 时 z0 公式失效）；类别不均/群相关必须分层或分群重抽，异方差回归用 wild bootstrap；评估模型泛化用训练集 bootstrap+OOB，测试集只评一次不重抽；对 AUC/F1/损失做 CI 而非凭"差 0.3% 宣称 SOTA"。与 §r895A Bootstrap 乐观偏差分工：那条用 bootstrap 把 apparent 性能校正到真实（校正估计），本条用 bootstrap 构造区间量化不确定性（区间估计），同一重抽样工具两种用途。
-- 来源：MetricGate BCa 信赖区间(Efron, boot::boot.ci) · healtheconomics.wiki Bootstrapping（Efron&Tibshirani 三法与退化条件） · master-statistics.com Bootstrap confidence intervals（四法对比/studentized 二阶精确/BCa 标准推荐） · algorithm.tamnd.com BCa bootstrap interval（算法伪码与 0<c<B 约束） · GitHub yuanmomoya/ml-llm-math Bootstrap 方法（z0/a 直觉/B 选择/分层/wild/测试集只评一次）。均 2026-12-19。判重五重锁：VI SKILL 正文 0、refs 仅 r895A 乐观偏差（异命题）、module-memory VI 仅 r895A、co-learn 0 → 净新，四态=增。
-
-## r1461B-3 · 证明步校验不是越严越好：精度 +31/+46 点，代价是只答 35%/21%（来源：arXiv 2611.14794《When Is Proof-Step Verification Worth Its Cost? Operating Requirements of Certify-or-Decline Verification for Open-Weight Mathematical Reasoning》，2026-11-10，GPQA / AIME-2025 / MATH-500 子集；2026-12-19 r1461B 实拉 abs；逐串判重 `2611.14794` 0 · `certify-or-decline` 0 · `证明步验证` 0）
-- **★机制**：把答案改写成**分型步骤**，让 LLM 判官**认证或拒答**（certify-or-decline）——本质是用覆盖率换精度。
-- **★数字（精度与覆盖率必须同报）**：GPQA 强配置答案键匹配精度 **+31 点**、AIME **+46 点**，但只回答了 **35% / 21%** 的尝试；MATH-500 近满分区间增益 **≤5 点**，却损失 **13–27 点覆盖率**。token 匹配的自一致性选择器：**82.9% 精度 @35% 覆盖**，校验器池化 **87.6%**，配对差 **+4.8 点，95% 区间 [-8.2, 18.5]**（不显著）。
-- **★两个隐藏损耗**：①88 道"已完成"题里 **52 道在到达判官之前就构造失败**——执行失败不是判断失败，混在一起报会把工程问题当模型问题；②外部 LLM 对"已认证链条"的接受率仅 **61.0–67.6%**，而答案键匹配 **87.6%**——链写得通不等于证得对；开放权重审计对之间 chance-corrected 一致性近零，说明它测的是**一致性**而非**证明真值**。
-- **★判据**：报验证效果时**三列分开**——执行失败率 / 选中答案精度 / 独立评估的证明有效性；任何"精度提升"必须同时给出覆盖率与拒答率，否则提升可能只是"少答"换来的。
-- **提升层：可复用 Skill（验证口径）/ 工作流（拒答预算）**。触发词：proof-step、certify-or-decline、覆盖率、精度-覆盖权衡、拒答。
-
-## r1466C-2 · 零成本机械闸先挡 71.4%：断言台账+签名溯源+AST 闸+日志绑定（来源：arXiv 2611.38363《VeriLoop》，2026-12-08 v2，2026-12-20 r1466C 实拉；双键判重 `2611.38363` 0 · `VeriLoop` 0 · `claim ledger` 0）
-
-- **★零成本机械闸先挡，付费审查后审**：16 个冻结工作区配对试验里，**纯 stdlib 的确定性闸门在付费审查前挡下 71.4% 的缺陷工作区**；剩下交给只读跨模型审计，召回 **100.0%**。硬阻断口径下产出率 77.8%——严格与产出之间是可量化的取舍，不是口号。
-- **★确定性核的四件套**：**claim ledger（断言台账）** + **签名数值溯源**（每个数字带生成它的日志/脚本指纹） + **Python AST 闸**（检查计算与统计是否真的被记录） + **日志到 LaTeX 的绑定**（论文里的表必须能回溯到原始日志行）。这四件都不需要模型调用，成本为零。
-- **★误报口径**：18 次完成的未见场景里机械闸 **AST 误报 0**、**数字级误报率 0.69%**——低到可以当硬门禁用。
-- **★实战效果**：零成本外挂扫 7 篇官方 showcase 论文，在 3 篇里标出 **25 处未记录或超出日志的表内指标**。
-- **★判据**：交付前跑"断言台账 → 数字溯源 → 结构检查"三道机械闸；每个进正文的数字都要能指到一条日志/脚本输出，指不到就不许写。审查顺序固定：先机械后模型，别一上来就花钱让模型通读。
-- **判重**：与 `wb-artifact-verification` 的"读边界/证据准入"重叠约 45%，增量是 **机械闸挡下 71.4% + 四件套具体形态 + 数字级 0.69% 误报**。**提升层**：工具（机械闸脚本）／工作流（先机械后模型）。**触发词**：VeriLoop、claim ledger、签名溯源、AST 闸、日志到正文绑定、机械闸先行。
-
-## r1469A-1 · 结构性弃答：让不可答的请求不可表示
-
-- 正文已下沉 `references/knowledge-base.md` 同名节（腾行 2026-12-20）。
-
-## r1472B-1 · 幻觉引用是真实元素的模式化重组：30% 重复、逐字段核验优于判存在性（arXiv 2604.16407 + 2609.16574）
-（正文已下沉至 `references/knowledge-base.md`）
-## r1473B-2 · 引用要能"密码学绑定到检索时刻"，文本引用只是表层归因（来源：arXiv 2612.20492 Policy-Gated Verifiable Inference for GraphRAG，2026-12-13，IST 2026/IEEE）
-- **文本引用的两个硬缺陷**：只做**表面归属**，既**不能把回答绑定到 query 时刻的检索状态**，也**保证不了时间完整性**（事后换了语料/改了图，引用看不出来）。
-- **回执四件套**：每个回答附**数字签名的 Verifiable Inference Receipt**，规范化序列化后记录 ①检索状态（queries、**chunk digests**、**traversed subgraphs**）②claim-entity bindings ③策略引擎 **allow / qualify / abstain 三态决策** ④**策略版本号绑进回执**（治理规则换了，旧回执仍可解释）。
-- **只追加 Merkle log**：回执入 append-only Merkle log，第三方**仅凭公钥**即可验"日志包含性 + 消息完整性"，不需要信任服务方；这是"可审计"与"自称可审计"的分界。
-- **开销可忽略**：4,080 次逐层消融 × 6 个监管语料 × 2 个托管 LLM，回执生成相对图与策略操作的性能方差 **≤0.007**；另做三 judge 重打分与 signed-citation 基线对比。
-- **判据**：给可审计场景做"可核验引用"，要能回答三问——这条证据是**当时**检索到的吗（chunk digest）／走的是**哪条路径**（subgraph）／当时**哪版策略**允许它出现。三问缺一，就只是排版好看的归因。
-- **边界**：签名只证"回答与这次检索一致、未被篡改"，**不证内容为真**（与 r1473A-2 的 receipt 边界同构：receipt 只证完整不证为真）。
-- **提升层**：工具（回执结构 + 验签口径）/ 可复用 Skill（审计、合规、监管答复类交付的自检项）。
-
-## r1473B-3 · "引用真实但被误用"才是主战场；加深检索深度不等于提高核验准确率（来源：arXiv 2612.14537 Beyond Hallucinated References，2026-12-09）
-- **问题重定义**：既有工具只查**引用是否存在**（幻觉引用），查不到 **claim-source mismatch**——引用真实存在，但**不支持该论断**。后者才是 AI 辅助写作的主要风险形态。
-- **对照设置**：standard RAG vs **agentic RAG（迭代工具检索）**，3 数据集（FEVER / MMLongBench / scientific Error Detection）× 4 个 LLM；**任务越复杂，性能下降越明显**。
-- **agentic 检索并非普适更优（按模型分化）**：Gemma-4 31B **一致更好**；Qwen3.6-35B-A3B 与 GPT-OSS 120B **只在两个更复杂数据集上更好**；GPT 5.4-mini **除 Error Detection 外反而退化**。
-- **深度不是瓶颈**：**加深检索深度不能可靠提升难数据集的 Macro-F1**——证据"量"不是限制因素，须用 **oracle-evidence 实验**把"检索质量"与"证据解释"分开（作者留作 future work）。
-- **判据**：① 核验类任务先固定"正确证据是否已被召回"，再谈模型解释能力；② 不把"多检索几轮"当默认增益，换模型必须重测（不存在跨模型通用的检索策略）；③ 稳健核验＝可靠检索 ＋ **严格输出控制** ＋ 按模型定制的 agent 设计，三者缺一都会在复杂任务上崩。
-- **提升层**：工作流（核验分两段诊断：召回问题 vs 解释问题）/ 可复用 Skill（事实核查、引用审查、学术写作质检的评测口径）。
-
-## r1474A-1 · 判"证据是否支持结论"必须双向：单向蕴含会漏掉"关键词齐全但推不出"（来源：arXiv 2612.29410《Ask Twice: Bidirectional Cross-Encoder Scoring for Faithfulness Evaluation》，2026-12-17 提交，2026-12-20 r1474A 实拉；逐串判重 `2612.29410` 0 · `bidirectionality` 0 · `cross-encoder` 0）
-- **归因质量（attribution / faithfulness）不等于相关性**：判"这句话是否被它引的证据完整支持"，用词重叠（lexical overlap）与语义距离都不行——这正是老式 QA 相关性度量的残留。
-- **现状是二分天下且各有硬伤**：NLI 类模型、以及更大的微调模型（在 AttributionBench 这类专用基准上最强，但 **OOD 上明显吃力**）。
-- **该文的核心动作是把"方向"补上：引入双向（bidirectionality）**，并把这一想法固化成一种新的评测建模方式；作者称其**轻量、可扩展，且与 SOTA LLM 评测方法有竞争力**，从而同时避开标准 NLI 与词重叠两边的坑。
-- **为什么单向必然漏**：单向只问"证据能不能推出结论"，不问"结论是否把证据说全了"。前者放过"证据里出现了这些词、但结论多加了一层限定/因果"；后者靠词面一致就过。两个方向问的问题不同，缺一个就是半边检查。
-- **判据**：① 任何"引用是否支撑论断"的核验，写成两问——`证据 ⇒ 论断`（支持性）与 `论断 ⇒ 证据`（完整性与是否越界）；两问分别记分，不要合成一个模糊分。② 用轻量打分器（cross-encoder 双向）先筛，再上大模型复核，避免每句都调大模型。③ 论文**未给**具体准确率数字，只有"与 SOTA 有竞争力"的定性结论——引用时不要把轻量说成"更准"。
-- **提升层**：工具（核验打分器的双向结构）/ 可复用 Skill（引用核验、事实核查的口径：两问两分）。
-
-## r1475A-3 · 按权威文档起草条款这类活：先把检索与证据接地修好，别先加推理链——直白上下文提示在多组商品上打败 CoT 与 ToT（来源：arXiv 2612.14742《GRIPS: Evidence-grounded RAG for Sustainable Public Procurement》，2026-12 提交；2026-12-20 r1475A 实拉摘要；逐串判重 `2612.14742` 0 · `GRIPS` 0）
-
-- **原文管线**：GRIPS = **层级化文档摄取 + 混合检索 + cross-encoder 重排 + 自适应证据核验**，面向"按权威文件起草采购可持续性条款"这一知识密集写作任务；案例用瑞士国家级可持续采购建议书。
-- **八种生成策略对打**（直接上下文提示 / CoT / ToT / 检索接地的规划等），评测 = LLM-as-Judge **加** 德语母语采购研究者的专家评；四个维度：**证据接地、完整性、多样性、正确性**。
-- **结论（本条的独特增量）**：跨多个商品与服务品类，**直接上下文提示优于更复杂的推理策略**；而**证据接地检索管线显著提升事实接地与实践可用性**。也就是说，在这类"照权威文件写"的任务上，**收益来自检索与证据链，不来自让模型多想几步**。
-- **判据**：① 任务形态是"按既有权威文件起草/改写"（条款、标书、制度、评审要点）时，先投人力在**分层摄取 + 混合检索 + 重排 + 逐条证据回指**，不要先上 CoT/ToT；② 评测要双轨：自动判分 + 领域母语专家抽评，单靠 LLM 判官会把"读起来顺"当成"有依据"；③ 输出里每条要求/条款都挂来源片段，无来源的条款视为未完成。
-- **边界**：单国（瑞士）、单一文档体系、单一语言（德语）案例；"直白提示更好"是在**有检索接地**的前提下测的，不等于"任何任务都别用推理链"。
-- **提升层**：工具（证据接地检索管线四件套）／工作流（起草类任务的"先接地后推理"顺序与双轨评测）。
-
-## r1477A-3 · 引用对了不等于解释忠实：用"改证据看结论动不动"的干预法验（来源：arXiv 2612.20992《Cited, but Not Heard: Counterfactual Self-Explanations for Interpretable Spoken Language Assessment》，2026-12 提交；2026-12-20 r1477A 实拉摘要；判重 `Cited, but Not Heard`/`citation-intervention gap`/`行为忠实` 全库 0）
-
-- **★引对和解释对是两件事**：在一个 7B 全模态口语评分器上重建理由蒸馏管线（证据放在输入里，所以引用可核对），理由**引用准确率 97–99%**，但干预实验出现分裂：**换掉特征表 ⇒ Delivery 理由被改写、分数不动**；**从音频里去掉停顿 ⇒ 分数上升、理由不动**。→ 判据：`citation accuracy` 只证明"它指到了证据"，`behavioral fidelity` 才证明"结论真的由这条证据决定"。
-- **★干预法（任何带引用的解释都能套）**：对解释引用的每条证据做一次**可控替换或删除**，看结论动不动——动 ⇒ 该证据是真驱动；不动 ⇒ 装饰性引用。反向也要做：做一次**确实会动结论**的干预，看解释跟不跟得上。两种失败模式各对应一半：**解释与决策脱钩**、**决策变了解释没更新**。
-- **★三件套设计**：至少 1 条"应影响结论"的干预 + 1 条"应无影响"的**安慰剂**干预（用来抓"见什么都改口"的解释）+ 1 条未在训练中出现过的剂量，用来测外推。
-- **★论文的做法可借**：ISCE 训练模型直接陈述"如果这样改，我的分数会怎么变"，监督标签是**在它自己身上实测**的反应，同时保持原分数不变；三个未见测试表上 AUROC **0.68–0.77（去停顿）/ 0.76–0.84（截断）**，能泛化到未训练过的截断剂量；同一模型的**自由文本理由按同一尺度读接近随机**。→ 判据："让它预测自己的反应"比"让它解释自己"可信得多。
-- **用法（核查一份带引用的结论时）**：① 先问"这条结论由哪几条证据决定"；② 抽 1 条删掉重跑，结论应变化；③ 抽 1 条无关项改掉重跑，结论应不变；④ 两项都不符合就把整段解释降级为"叙述"、不作为依据。
-- **边界**：需要能动输入的场景；纯文本引用无法干预时，退化成"能否指出一个会推翻它的具体反例"，答不出即判不可信。
-- **提升层**：工作流（解释可信度验收步骤）／可复用 Skill（三件套干预清单）。
-
-## r1486A-2 · 证据约束写入：值必须在可读原文里出现过，最多重读一次，不过关就不许复用（VI · 2026-12-20 实拉；全文 `references/r1486A_证据约束写入ADMIT.md`）
-
-- **★中间答案会被当事实复用**：文档问答 agent 常把尚未核验的中间答案写进记忆、后续检索再拿它当证据，形成自我污染。判据：任何要进入"可复用事实"的值，先证明它出现在读者可见的原文里，而不是出现在上一轮自己的输出里。
-- **做法（ADMIT/ECMA）**：把"交付答案"与"自动复用"拆开——答案可以照常给出（标注为暂定），但只有通过出处核验的值才进可复用记忆；核验规则是"在可读文本中找得到"，允许最多重读一次原文，仍找不到就扣留该值。
-- **效果与边界**：三种 agent 设计下词面污染从 13.67% 降到 0，且比"同为零污染的拒答策略"高 5.56 pp；下游问答比继续存储高 3.50 pp。边界：只解决"值是否存在"，不解决"值是否被正确推断"——推断型结论仍需另做核验（见 r1477A-3 干预法）。
-- **提升层**：工作流（检索增强问答的写入闸）；与 r1472B-1 逐字段核验、r1474A-1 双向蕴含判定分工：本条管"进记忆前的准入"。
-- 来源：arXiv 2612.18217《ADMIT: Support-Gated Memory-Write Admission for Document QA Agents》摘要实拉（2026-12-20）。判重：`ADMIT` 0 · `可读原文` 0，四态=增。
-
-## r1487A-2 · 更正之后只说"改了什么"还不够：必须同时交代"仍然成立的相关事实"，否则是更正型遗漏（VI · 2026-12-20 实拉；全文 `references/r1487A_更正后遗漏.md`）
-
-- **★两种更正失败**：①报了更正后的事实，却漏掉另一条仍然有效的事实；②答案对但改动生效过早（在更正时点之前就用新值）。
-- **实测**：48 组英/印地/西语案例中，自动判分给 A-MEM 与 Mem0 1.0.11 的"更新事实"全对；但 A-MEM 48/48、Mem0 37/48 把仍然有效的那条漏掉了。查记忆记录发现：**10 条相关事实从未被写入，1 条在检索前被覆盖**——根因多在写入侧，不在检索。
-- **自用判据**：改一条设定后，回答里要显式列出"变了什么 + 没变但仍相关的是什么"；排查遗漏先查写入（有没有存过），再查检索（有没有召回），最后才怪模型。
-- **提升层**：工作流（更正应答模板＋写入侧自查）；与 r1486B-2 时态压平互补：那条防"暂态被写成常态"，本条防"更正把旁证一起吞掉"。
-- 来源：arXiv 2612.21429《LangState: Evaluating What Multilingual Agent Memory Keeps After a Correction》摘要实拉（2026-12-20）。判重：`LangState` 0 · `更正` 记忆域 0，四态=增。
-
+## r1443B-1 · 工具"看着正常但没关系"时 agent 不会停：静默失败要单列一档（全文见 references/knowledge-base.md）
+## r1448A-1 · "认出冲突"不等于"处理冲突"：决策前显式做一次来源冲突检查并把结果交给下（全文见 references/knowledge-base.md）
+## §r1459A · Bootstrap BCa 置信区间：偏差校正 + 加速（全文见 references/knowledge-base.md）
+## r1461B-3 · 证明步校验不是越严越好：精度 +31/+46 点，代价是只答（全文见 references/knowledge-base.md）
+## r1466C-2 · 零成本机械闸先挡 71.4%：断言台账+签名溯源+AST 闸+日志绑定（全文见 references/knowledge-base.md）
+## r1469A-1 · 结构性弃答：让不可答的请求不可表示（全文见 references/knowledge-base.md）
+## r1472B-1 · 幻觉引用是真实元素的模式化重组：30% 重复（全文见 references/knowledge-base.md）
+## r1473B-2 · 引用要能"密码学绑定到检索时刻"，文本引用只是表层归因（全文见 references/knowledge-base.md）
+## r1473B-3 · "引用真实但被误用"才是主战场；加深检索深度不等于提高核验准确率（全文见 references/knowledge-base.md）
+## r1474A-1 · 判"证据是否支持结论"必须双向：单向蕴含会漏掉"关键词齐全但推不出（全文见 references/knowledge-base.md）
+## r1475A-3 · 按权威文档起草条款这类活：先把检索与证据接地修好（全文见 references/knowledge-base.md）
+## r1477A-3 · 引用对了不等于解释忠实：用"改证据看结论动不动"的干预法验（全文见 references/knowledge-base.md）
+## r1486A-2 · 证据约束写入：值必须在可读原文里出现过，最多重读一次，不过关就不许复用（全文见 references/knowledge-base.md）
+## r1487A-2 · 更正之后只说"改了什么"还不够：必须同时交代"仍然成立的相关事实（全文见 references/knowledge-base.md）
 ## r1487C-1 · 记忆该保什么：只有"改了它会改变下一步动作"的信息才算决策关键（**正文已下沉** `r1535A_down_r1487C_1.md`，零丢失）
 ## r1489D · 测量等值性：跨群体比较前先问 scalar 过了没（VI · 2026-12-20 实拉，PMC7262996+PMC7869584+PMC5794665+PMC6877693+PLoS One ≥5 独立域一手；全文 `references/r1489D_测量等值性.md`）（本行仅留路由，内容零丢失）
 ## r1488A-1 · 证据门三态与回执双句划分（正文见 `kb/003.md`；零丢失，保留路由不掉链）
@@ -483,12 +217,5 @@ version: 1.86.0
 
 ## r1632A · p-curve 分析（正文见 `kb/003.md`；零丢失，保留路由不掉链）
 
-## r1634A · 循环分析 / Double Dipping：同一份数据既用来选目标又用来检验目标，等于自制显著性（VI · 2026-12-27 实拉，≥6 独立域一手；全文 `references/r1634A_循环分析与双重浸渍.md`）
-- 独点1：Kriegeskorte 等 (2009, Nat Neurosci 12(5):535–540, DOI 10.1038/nn.2303) 定义 double dipping＝同一数据集用于选择（含 weighting/sorting）与选择性分析；只要零假设下结果统计量不独立于选择准则，描述统计即失真、统计推断即无效。Example 2 在 100 体素真激活区用 P<0.05 簇阈定义 ROI，真值为零的 A–B 对比在 100 次仿真中有 20 次 P<0.05、9 次 P<0.01 假显著（正确测试应 5%/1%）；正交互对比向量本身不足以保证独立
-- 独点2：非循环策略（Figure 4）＝先做非选择分析→能证明零假设下结果独立于选择准则才用全数据选择性分析→否则拆独立集（set1 选择、set2 检验）或用独立 localizer／先验解剖 ROI；不能拆则「承认循环结果」加 circularity indicators 且不据受污染对比做推断。Button (2019, Nat Neurosci 22(5):688–690) 复查 134 篇 42% 含循环分析、14% 不清，并强调独立准则须事前预注册否则退化为 HARKing
-- 独点3：争议与补救边界＝Poldrack & Mumford (2009, SCAN 4(2):208–213) 指出组内 split-half 因被试间随机效应在群体层仍不独立（群体推断须按被试切分），且独立 ROI 亦可能出现 r>0.8；Kriegeskorte 等 (2010 JCBFM) 区分「被试内噪声独立 vs 群体随机效应」；小样本拆分损功效→选择性推断（FCR 控制置信区间，Ben-Shachar 等 2014 NeuroImage）与 bootstrap 偏倚校正（Selective peak inference, 2019 NeuroImage）作替代。验收四件＝选择/检验独立性证明＋准则事前冻结＋纯噪声零数据仿真验假阳性＋circularity indicators；与 §r884A 嵌套 CV、§r748A 数据泄漏、§r756B 多重检验分工（本条管选择→检验两步非独立）
-
-## r1643A · 注册报告 Registered Reports：把结论方向的验收权前移到看结果之前（VI · 2026-12-28 实拉，≥4 独立域一手；全文 `references/r1643A_注册报告RegisteredReports.md`）
-- 独点1：Stage 1 在数据收集前提交 Introduction/Methods/试点结果并受同行评审，过审给 in-principle acceptance (IPA)；Stage 2 交原方法＋Results/Discussion，只审是否遵循注册方案与结论是否受数据支撑。COS 最低资格：IPA 只能因质量保证失败、未遵循方案、不可解决的报告清晰/风格问题撤销，**不得因结果「surprising, counterintuitive, or unappealing」拒稿**。判据：验收标准须在拿到结果前锁定，事后不得因结论方向改判
-- 独点2：两条最低条件＝①评议发生在看到结果前②过审稿不基于结果本身拒稿；不限制探索分析，但 Results 须分列预注册确认性与 `Exploratory Analyses`，条件化分析可预注册决策树（If A→A1, If B→B1）；仅适合假说驱动研究，描述/发现型无增益。判据：把探索包装成事前假设即 HARKing
-- 独点3：与 §r1626A 设定曲线（测分析选择敏感度）/§r1632A p-curve（显著结果族证据）/§r1634A 循环分析（选择↔检验独立性）正交＝本条管**发表与验收闸门的结果无关性**；COS 称 >300 期刊采用、Stage 1 平均约 9 周；不修混杂与设计缺陷、不等于结论正确。落地四件＝事前协议与方法冻结、不可改判的验收口径、确认/探索分栏、偏离逐条登记并降级；来源：COS cos.io/initiatives/registered-reports＋DOI 10.14218/MRP.2021.134＋tul.blog.ntu.edu.tw/?p=27650＋科学网 20179271556144144908
+## r1634A · 循环分析 / Double Dipping：同一份数据既用来选目标又用来检验目（全文见 references/knowledge-base.md）
+## r1643A · 注册报告 Registered Reports（全文见 references/knowledge-base.md）

@@ -210,3 +210,66 @@
 - **★规则 5 与后台任务**：热路径（session create/get/list、events/streams、message post、MCP calls、runner/host connect、每次 poll/timer）不得在同一请求/WS 消息/event hop 里重复读同一行；把已加载对象传下去或请求级缓存；在锁下取新值不算重复但须写明原因。不要新增服务端周期任务/sweep/backfill/polling loop/timer（即使跑在 loop 外）；优先请求内联、有索引/LIMIT 的读、访问时惰性计算、复用已有机制；default-off flag 不是理由。
 - **证据门槛**：必须沿调用链指到具体 async caller、同步链、阻塞调用和使其增长的输入；await 真 async API 不算 finding。修复证据：给出 bound 与其 loop 成本（bound 不能清同步 I/O，即使一行 DB 读也须离 loop）；端到端并发 `/health` 在依赖被拖慢时仍快速响应；或 SQL 语句归因到线程（只数条数不证明在哪个线程）。修复顺序：先 cut work（封顶读、缓存、forward bytes、一次编码、传对象），再在 bound 前提下 offload（写/持锁用 `to_thread_joined`，只读可丢用 `to_thread`）。绝不以 rate limit、throttle、拉长 poll、缩小分页或砍功能来掩盖 stall。
 - **判重与提升层**：与 r1570A-2（Promise 包装不解除阻塞、写后 await、重试不换同步路径）互补：那条讲异步迁移基本纪律，本条讲单 loop 的 CPU/I/O/取消/无界集合审查与 GIL 边界，重叠约 25%。**提升层**：工具（event-loop 审查规则表）／工作流（PR 性能审查）／可复用 Skill（offload 判据）。触发词：EVENT_LOOP_BEST_PRACTICES、to_thread_joined、await_joined、jsonable_encoder、C-level parse holds GIL、lock released on cancellation、unbounded collection、duplicate reads、server background job、evidence first。
+
+## r1221A-2 · 小 diff 的爆炸半径：先找“它之所以安全的那一个事实”，按五级证据阶梯证到“跑过真代码”（来源：GitHub `backnotprop/pstack`·`skills/blast-radius/SKILL.md`（SHA `1f5c95140597b8aa42fadf165e1aa0bca01639ff`），2026-12-10 r1221A 本轮实拉；逐串命中 `Listing the callers is not the job` / `Find the one fact it's safe because of` / `You said so. Worthless on its own` / `You ran it` / `You reproduced it in the running app` / `never make up a caller or an API`）
+- **★列调用者不是爆炸半径，grep 看不到的才是**：真正要查的是库自身源码与钉住的版本/本地补丁、运行时机（microtask、卸载与 teardown）、API 返回的 JSON、DB 列、wire format、另一语言读同一批字节、feature flag、下游三跳。→ 判据：**符号搜索只能找到同名引用，找不到“格式/时序/契约”层面的断点**；只交调用者清单等于没做。
+- **★先找“这个改动之所以安全的那一个事实”**：多数看着危险的改动只靠一个事实成立，例如“这次调用只丢弃已死的缓存项，别的什么都不做”。这个事实成立，大类风险一次清掉；时间花在这里，不要摊在长长的 maybe 清单上。→ 判据：**找不到承重事实，就还没有爆炸半径结论**。
+- **★证据分五级，必须说停在哪一级**：① 你说安全（单独无价值）→ ② 指到真实 `file:line` 或库源码 → ③ 走一遍失败路径，证明到不了 → ④ 写脚本/测试调用真实代码，错了就大声失败 → ⑤ 在运行中的应用里复现。第 4 级通常只是一个导入同版本库、调用被担心函数的小脚本。→ 判据：**没跑过真代码的“安全”，只能标 unproven**；搜索不到也是答案，但不能编造调用者或 API。
+- **★风险分行记账，确认与已排除分开**：每条风险写“怎么坏 + `file:line` + 发生概率 + 代价 + 怎么查”；已查且排除的单列，并说明为什么没事；最后给合并前最便宜的复现脚本。宽改动再用多模型 arena 同题互查。→ 判据：**确认风险与已排除风险混在一张表里，读者无法判断还剩多少未知**。
+- **与既有审查条目的分工**：`wb-code-review` 的 r1218A-1 管读代码时的层数与状态负担，r1218C-1 管重复纠正升级为结构约束；本条补**diff 之外的跨边界断点、单一承重事实、五级证据与确认/排除分账**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（发布前爆炸半径核查）/ 可复用 Skill（承重事实与证据阶梯模板）。触发词：blast radius、what could this break、one fact it's safe because of、file:line、ran it、reproduced in the running app、unproven、cleared。
+
+## r1249B-1 · 复核要有"基线"：按内容指纹增量、已登记缺陷不重复报也不阻断合并（来源：GitHub `cloudflare/security-audit-skill`·README 27,695 字符 2026-12-11 实拉；逐串命中 `baseline: the content id of each reviewed file and the findings` / `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `about 13% of the units and 16-20% of the tokens of a full audit` / `A finding that is still present keeps its id`）
+- **★基线不是"上次报告"，是"文件内容指纹 + 发现清单"**：一次全量复核写出 `baseline.json`，里面是**每个已审文件的 content id**与发现项。下一轮判断"要不要重审"看内容指纹变没变，不看修改时间——时间会骗人（格式化、改注释都算变），指纹不会。
+- **★差量复核对"已登记缺陷"有三条纪律**：① 不重复报——变更涉及的文件里若有基线已列的同一条缺陷，不再报一次；② **绝不因为它阻断合并**——老问题不该卡住新改动，否则团队会为了过门禁去删检查；③ 缺陷身份延续——仍然存在的发现**保留原 id**，便于跨轮追踪"这条修没修"。
+- **★增量只读变更单元，成本可量化**：下次单元复核只读"文件自基线后变过的单元"，其余单元的结论直接结转；实测约 **13% 的单元、16–20% 的 token** 相当于一次全量。判据：增量复核要报"本轮实审单元数/总结元数"两个数，否则无法判断是不是真增量。
+- **★作用域复核不等于增量复核**：`--scope` 只限定审哪些单元，但跨单元缺陷（本作用域文件与作用域外文件的组合）仍需全库的跨单元遍历；要"只看上次之后的变化"必须走基线，不能拿 scope 顶替。
+- **★基线必须是私有的**：它列着尚未修复的缺陷，等于一份未公开的弱点清单；报告与基线只进私有目录，不进仓库、不进公开 CI 产物。
+- 落地动作：任何"复核/复查/再检查"任务，先问"有没有上一轮基线"；没有就先做一次全量并落基线（文件 content id + 发现 id + 状态）；有基线就按指纹挑单元，报告头部写"实审 X/Y 单元、token 约为全量的 Z%"。
+- 提升层：工作流（增量复核）/ 工具（content id 与 id 延续）/ 可复用 Skill（基线文件模板）。触发词：审计基线、content id、差量复核、已登记缺陷不阻断、finding id 延续、13% 单元。
+
+## r1278A-2 · 告警靠指纹跨运行认人、靠 category 与既有扫描器并存：路径不是身份，替换不是集成（来源：GitHub `pbakaus/impeccable`·`README.md`，SHA `a7227e8cf1af591264f72b9827f60529bf8a17e2`，2026-12-12 r1278A 经 GitHub contents API 实拉；逐串命中 `The upload action fills partialFingerprints.primaryLocationLineHash; detect leaves it unset.` / `category keeps this upload beside CodeQL instead of replacing it.` / `GitHub code scanning keeps these alerts on the pull request, lets reviewers dismiss them, and fails only on findings that are new in that PR.` / `A clean scan still prints a log with an empty results array, which is what closes alerts that were fixed.`）
+- **身份不由扫描器给**：指纹字段留空、由上传动作补 `primaryLocationLineHash`——同一缺陷换行、挪文件后仍算同一个告警；靠路径当身份会把重构读成新缺陷。
+- **同类扫描器要并存不要替换**：用 `category` 把本次上传放在既有扫描器旁边，否则后上传的直接顶掉前一个，历史告警全被清空、等于假干净。
+- **只对「新」告警失败**：老告警留在 PR 上供人 dismiss，不因历史债把每次合并永久打红；修复后传空 `results` 数组才是关闭告警的正确信号。
+- **落地**：CI 里三查——①本次上传带独立 category；②失败条件只匹配新增告警；③修复提交必须产生空结果扫描（空数组 ≠ 没跑）。
+- **提升层**：工具（告警生命周期）/ 工作流（CI 门禁）。
+- **触发词**：告警指纹、primaryLocationLineHash、category 并存、只对新告警失败、空 results 关闭告警。
+
+## r1314A-1 · Git 扫描安全与失败重跑纪律：ref×tree 扇出不算诊断，重跑只跑失败作业且改码必须验证新提交（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/git-workflow.md`，SHA `a59e63c22ae6108ff7030cd9d16df76895ce51d2`，2026-12-14 r1314A 经 GitHub 工具实拉全文；逐串命中 `Never enumerate every ref and then run` / `git ls-tree -r` / `ref × tree fan-out can retain gigabytes` / `Prefer rg over the checked-out files` / `do not use an unqualified --all scan as a first diagnostic` / `measure the ref count first, explain the cost, and get confirmation` / `gh run view <run-id> --log-failed` / `gh run rerun <run-id> --failed` / `If fixing the failure changes code, push the fix and validate the new commit` / `incomplete selection evidence is advisory`；全库 `git ls-tree` 0 / `shard artifact` 0）
+- **★先算扇出乘数再敲命令**：对每个 ref 跑一次 `git ls-tree -r` 或 `git show` 是 ref×tree 的乘法，输出在 `sort -u` 之前就能占住几个 GB；这不是"查得全"，是把诊断变成资源事故。
+- **★搜索按对象分路**：查源码用 `rg` 扫已检出工作树；查历史/ref 必须指定具名 ref、显式 namespace 或路径、`--max-count`、有界输出；无修饰的 `--all` 不许当第一诊断。
+- **★真需要无界扫描时先量规模再要授权**：数一遍 ref 数量、说明代价、拿到确认再跑，并把命令限制在当前仓库与工作树。
+- **★失败重跑只跑失败作业**：`gh run view <run-id> --log-failed` 先看失败日志，`gh run rerun --failed` 只重跑失败项（依赖作业连带重跑）；成功作业保留，除非确有 runner 相关抖动要复查。
+- **★改码后必须验证新提交**：重跑旧 run 测的仍是它原来那个 commit；既然改了代码就推新提交去验证，别拿旧 run 的绿当新代码的证据。
+- **★局部重跑的取证不完整**：部分重跑可能缺分片产物与用例选择计划，执行会回落到全量清单；残缺的选择证据只能参考，不能据此开启选择性执行。
+- **分工**：`wb-execute-discipline` 管命令执行前的作用域与不可逆边界；本条管**扫描规模与 CI 重跑的证据链**，重叠约 30%。→ **提升层**：工具（有界诊断命令）／工作流（CI 重跑纪律）／可复用 Skill（扇出乘数问句）。触发词：ref×tree、git ls-tree -r、rg over worktree、--max-count、--all 不是第一诊断、rerun --failed、validate the new commit、selection evidence advisory。
+
+## r1419A-1 · 双轴评审：Standards 与 Spec 分两个并行子代理，两份报告并列不合并不跨轴选冠军（来源：GitHub `mattpocock/skills` `skills/engineering/code-review/SKILL.md`（SHA `fff8fcd6ef95b61c3d7deaa2b6d65b5be1a71ef5`），2026-12-18 r1419A 经 GitHub MCP 实拉；逐串命中 `Two-axis review of the changes since a fixed point` / `so they don't pollute each other's context` / 归一空白后命中 `Do not merge or rerank findings` / `Don't pick a single winner across axes: that's the reranking the separation exists to prevent` / `The repo overrides` / `Always a judgement call` / `A bad ref or empty diff should fail here, not inside two parallel sub-agents` / `no spec available`）
+- **★两轴刻意分离，因为一轴会掩盖另一轴**：全程按规范写但做错了事 → **Standards 过、Spec 挂**；忠实地实现了 issue 但违了项目约定 → **Spec 过、Standards 挂**。两轴合成一份"综合评分"，等于允许强的那个轴替弱的那个轴背书。
+- **★分派与聚合都有硬约束**：两轴各起一个**全新上下文**的子代理（互不污染），聚合时**只并列**（`## Standards` / `## Spec` 两节），**不合并、不重排、不跨轴选"全场最严重的一条"**；结尾只允许给"每轴条数 + 每轴内最严重的一条"。
+- **★Standards 轴 = 仓库文档规范 + 一份兜底基线，且两条约束绑定**：`CODING_STANDARDS.md` / `CONTRIBUTING.md` 这类"仓库怎么写代码"的文件必须在源清单里；再加一份固定的坏味道基线（Fowler 12 味道：神秘命名 / 重复代码 / Feature Envy / Data Clumps / Primitive Obsession / Repeated Switches / Shotgun Surgery / Divergent Change / Speculative Generality / Message Chains / Middle Man / Refused Bequest）。约束一：**仓库规范永远压过基线**（仓库明说可以的味道，抑制）。约束二：**基线一律是判断项**（"可能有 Feature Envy"），永远不是硬违规；工具已强制的部分跳过。
+- **★硬违规与判断项要在报告里分开标注**：文档化规范的违背可判硬，基线味道只能是判断——混在一起写，作者无法区分"必须改"和"我觉得"。
+- **★锚点必须在主上下文先验，不能留给子代理**：固定点（commit / branch / tag / merge-base）先 `rev-parse` 解析、diff 非空（含未跟踪文件 `ls-files --others --exclude-standard`）；**坏 ref 或空 diff 必须在这里失败**，否则两个子代理各自失败、还要人去做三角定位。
+- **★Spec 来源按四级找，找不到就问，问不到就明说没有**：提交信息里的 issue 引用 → 用户显式传的路径 → `docs/` `specs/` `.scratch/` 下与分支/特性匹配的 spec → 问用户；确实没有则 Spec 子代理**跳过**并在报告注明"no spec available"，**不编 spec**（编出来等于把评审变成对着幻觉打分）。
+- **判据**：想合成一份"总分/总排名"时停手——先问"这个结论是哪个轴给的、另一个轴说什么"；两轴结论冲突不是要调和，而是要同时呈现。
+- **与既有条分工**：`wb-code-review` r1087C 管"审什么、按什么优先级排序、什么算推定阻断"，本条管**分工与聚合纪律**；与 `wb-spec-driven` 重叠约 25%（那条管实现跟随 spec，本条管评审是否忠实 spec）。
+- **提升层**：工作流（分轴评审与防掩盖）/ 可复用 Skill（评审模板）。触发词：two axes、Standards 与 Spec、不 rerank、不跨轴选冠军、Fowler 坏味道基线、repo overrides、judgement call、bad ref 先失败、no spec available。
+
+## r1446C-3 · 注释审查按"会不会让人形成错误心智模型"分类：文件头注释不是唯一盲区，行内语义错配更隐蔽（来源：arXiv 2612.28332《A Semantic Taxonomy of Code-Comment Inconsistencies in Smart Contracts》，2026-12-17 提交，开放卡片分类 + 饱和校验 + 16 名从业者评估，2026-12-19 r1446C 实拉；逐串判重 `注释与代码` 0 · `2612.28332` 0）
+- **★判"注释—代码不一致"的标准是误导而非措辞**：定义落在"注释是否让人对可执行代码形成错误心智模型"，四维 10 类 14 子类；同一句注释事实没错但让人预期错，也算不一致。
+- **★文件头与行内分布不同**：现有检测工具基本只盯文件头注释，行内注释的语义错配是主要盲区。
+- **判据**：审代码时反读——先按注释写出"我预期这行会做什么"，再读代码实际做什么，两者不一致即记一条；行内注释优先于文件头；审查报告分开写"事实错"与"预期错"。
+- **提升层**：工作流（代码评审）/ 可复用 Skill（注释审查清单）。触发词：comment-code inconsistency、误导性注释、行内注释。
+
+## r1450C-1 · 入口断言不是契约：审查要把"客户端能否自行校验"作为一等判据（来源：arXiv 2612.25520《Precheck: Promoting Assertions to Contracts in Java》，2026-12-15 提交，静态分析工具 + Maven 插件，2026-12-19 r1450C 实拉；逐串判重 `2612.25520` 0 · `断言前置` 1 处指完整性断言前置，非同轴）
+- **★`assert` 写下的约束对调用方是隐形的**：它只在实现内部触发，客户端既看不到也无法自检，还常依赖私有结构；于是"方法要求什么"变成靠读源码猜的隐含知识。
+- **★提升路径是可判定的三步**：找出方法入口处的断言 → 判断其表达式**对客户端是否可访问** → 可访问的就把前置条件写进方法头文档（作为契约），并进构建期检查；不可访问的留在内部，但要标注"无法对外校验"。
+- **★判定标准不是"有没有断言"，而是"调用方能不能在调用前自检"**：能自检＝契约；只能内部断言＝实现细节；两者都没有＝未文档化的隐含约束，评审要单独列一类。
+- **判据**：审函数/接口时逐条标三态（可对外校验／仅内部断言／缺失），并在报告里写清缺失项会让调用方踩什么坑；把入口校验写进文档或参数校验，而不是只留 assert。
+- **提升层**：工作流（接口评审）/ 可复用 Skill（契约三态表）。触发词：入口断言、接口契约、可访问性、隐含前置条件。
+
+## r1618A-1 · 单事件循环上的同步 I/O、无界 CPU 与可取消线程是 PR 阻断项：先切工作量，再谈 offload；C 级解析搬线程仍占 GIL（来源：omnigent-ai/omnigent `docs/EVENT_LOOP_BEST_PRACTICES.md` SHA `020816017b1186b1d0ecdded93cf8dd940188090`，2026-12-26 r1618-A 经 GitHub MCP 实拉；逐串命中 `to_thread_joined` / `to_thread` / `EVENT_LOOP_BEST_PRACTICES` 全库 0）
+- **★先切工作量**：同步 DB/HTTP/文件/`subprocess.run`/`time.sleep`/锁等待都在同一 asyncio loop 上堵住所有请求、流增量、心跳与健康检查；CPU 只对“小而 bounded”的输入允许留在 loop。`json.loads`/`json.dumps`（无 indent）/`orjson` 放 worker 仍全程持 GIL，offload 不算修好，要少解析、直接转发字节、少要字段或跳过重编码。
+- **★取消后线程还在跑**：`asyncio.to_thread` 不会随请求取消而停；写操作、持锁串行点、清理/重试/撤销依赖“未发生”或多次写有序时必须用 `to_thread_joined`；只读可丢弃的工作才可用 `to_thread`。无界集合遍历在 worker 里也抢 GIL，先分页/封顶/增量缓存。
+- **★新后台定时器默认不做**：周期任务、sweep、backfill、轮询循环需维护者批准，default-off flag 不算理由；热路径不重复读同一行，传对象或请求级缓存。评审要有调用链证据和并发 `/health` 延迟测试（仅数 SQL 条数不能证明在线程外）。
+- 提升层：工具（事件循环审查表）／工作流（PR 性能评审）／可复用 Skill（异步 offload 判据）。触发词：event loop、to_thread_joined、C-level parse holds GIL、unbounded collection、duplicate reads、periodic task。全文见 `references/knowledge-base.md` §r1618A-1。

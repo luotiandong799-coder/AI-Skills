@@ -260,19 +260,5 @@ python3 scripts/aigc_scan.py <file.txt>
 - 同族分工（去 AI 味家族，见 `00_总目录_所有AI入口.md` §3 重叠家族）：本 skill 主打「禁 AI 全量重写 + 确定性替换 + 三轮协议 + 英文轨」；维普/知网量化审计与保真验收仍走 `writing/academic-deai-polish`；双轨评分走 `writing/academic-humanizer-zh`；知网红段快速改写走 `writing/academic-deai-polish`。
 - 上游阈值（「修改率 >40%」「句长 CV 0.45」「审慎推断每段 ≤1 句」等）是作者经验口径，未见独立复现，引用时须标来源，不得当检测器官方阈值。
 
-## r1520B-2 · 批量生成的同质化随数量恶化：加量前先量"两两相似"，约束越多越像
-
-- **来源**：HF `adaptionlabs`《Invent a Dataset: Measuring Dataset Generation Abilities with Zero Seed Data》`https://huggingface.co/blog/adaptionlabs/invent-a-dataset-measuring-generation-capabilities`（141,740 B，2026-12-22 r1520B 实拉；逐串命中 `A core issue is diversity collapse as the volume of data requested expands` / `It is also hard to preserve the quality of data generations at scale` / `Real-world data requests often impose explicit constraints (length, format, structure, persona), which narrow the space of valid outputs and typically reduce diversity` / `reducing diversity for every external baseline, with drops in quality of up to 22%` / `about 58% above the next best`）
-- **★同质化随量恶化是结构性缺陷，不是偶然**：量一放大，模型会反复落回同一批高频句式/模板（原文称 diversity collapse），400 条和 4,000 条往往是同一批东西的排列组合。
-- **★约束是多样性的第二把刀**：一旦给了长度、格式、结构、人设这类限定，所有被测管线的多样性都下降，质量最多掉 **22%**——所以"按要求写 200 条"比"随意写 200 条"更容易撞车。
-- **★质量与多样性不是必然权衡**：最优解可以同时在前沿上（原文该管线比第二名的多样性高约 58%，质量也更高）。→ 判据：出现"要么好看要么丰富"的说法时，先怀疑是生成策略单一，而不是资源不够。
-- **判据（可直接执行）**：批量产出后**先算两两相似度/模板复用率**（抽样 30–50 条即可）再谈加量；相似度超阈值就换生成维度（换视角/换受众/换结构），而不是继续堆数量。
-- **提升层**：工作流（批量生成的自检步骤）／可复用 Skill（同质化检查清单）。触发词：diversity collapse、同质化、量增质降、约束压多样性、两两相似度。
-
-## r1615C-1 · 检测器结果只是风格线索不是作者证明：读评测先看固定误报预算与独立保留集
-
-- **来源**：GitHub `context-dot-dev/slopsans` `README.md`（SHA `738317c4b7a5265371a5dbe8401da43ee50cc122`）与 `DESIGN.md`（SHA `dd69983c2b68d7399b537b96d5465730720307cd`），2026-12-26 r1615-C 经 GitHub MCP 实拉全文。
-- **★作者身份红线**：`A flag is a style cue, never proof of authorship.` / `Neither a score nor an underline establishes authorship.` 下划线与篇章分可以互相打架（预处理器只测前 160 词、要求 ≥45 词；较短文本仍会划线）；不得把任何检测分数写成“AI 生成比例”或“代写证据”。
-- **★读评测看四个口径**：① 固定人类误报预算（如 1%）下，**每个模型在同一批人类样本上各自定 cutoff、排除平局、每行（含 pooled 行）重新校准**；② 开发/选择集与独立保留集分开报——1% 预算下保留集 443/485 对 164，但六开发源只差 1.8pp、配对 95% 区间 −11.1 到 +8.4（跨 0 不能说更优）；③ 编辑器固定 cutoff 与预算 cutoff 分开——固定 cutoff 在保留集抓 423/485 并误标 3 篇人类，在六开发源误标 47/1850；④ 剔除训练/校准重叠（删除 ≥14 个连续规范化词重合的 5 对），选择时看过分数的源只能称开发对比；`It does not guarantee a fixed false alarm rate on future writing.`
-- **★短语规则评测只算回归覆盖**：432 条合成英文句，其中一组用于开发短语规则；全匹配 165/215、部分 12、漏 38、对照误报 2/217；独立 100 目标集全匹配 55、2 误报，未过 75% 门。
-- **判据**：论文或审核里引用 AI 文本检测结果时，先问“误报预算多少、阈值是每模型在同一人类样本上定的吗、有没有未参与选择的保留集、报的是固定阈值还是预算阈值”；四条缺一就只写“风格提示”，不写“检测为 AI”。**提升层**：模型（检测阈值与误报评估）／工作流（检测报告复核）／可复用 Skill（检测结论引用口径）。触发词：固定误报率、1% human false-positive、fixed cutoff、paired interval、style cue not authorship、Slop Sans、AIGC 检测评估。
+## r1520B-2 · 批量生成的同质化随数量恶化：加量前先量"两两相似"，约束越多越像（全文见 references/knowledge-base.md）
+## r1615C-1 · 检测器结果只是风格线索不是作者证明：读评测先看固定误报预算与独立保留集（全文见 references/knowledge-base.md）

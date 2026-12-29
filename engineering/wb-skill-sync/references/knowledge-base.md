@@ -200,3 +200,5 @@
 - 通用化：迁移/同步/覆盖式复制同一套判据——**写目标与读来源不得为同一棵子树**。
 - **提升层：工具（安装前置校验）／可复用 Skill（替换式操作的检查表）**。触发词：替换安装、目录重叠、软链、自毁、清空目录、迁移覆盖。
 
+## r1580C-2 技能来源三档优先级：自身来源 > 保存记录 > 全局配置
+- **★`An installed skill’s own source takes priority`**（来源：https://docs.openclaw.ai/releases/2026.12.19（130,102 B / 12,087 词）；逐串命中 `recorded registry` / `a skill with the same name from another publisher does not replace them`）：恢复或更新技能时按三档解析来源——**① 技能包自身声明的 source；② 该技能的保存记录（recorded registry）；③ 全局配置的默认 registry**。同名不同发布者不得互相替换；两处都没写来源才落到全局。→ 判据：**“同名”不是同一技能**，更新前先看它记的是哪个 registry；迁移/换源时把记录一起搬，否则会被全局默认悄悄换掉。**提升层**：工具（来源解析顺序）／工作流（迁移带记录）。触发词：recorded registry、same name、another publisher、source 优先级。

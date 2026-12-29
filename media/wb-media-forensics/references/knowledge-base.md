@@ -22,3 +22,14 @@
 - **联络表（contact sheet）只能发现问题，不能排除问题**：`Sheets at this size cannot rule out a fault, only find one`；判手指、脸这类细节必须裁切放大。弱替代会骗人——红像素统计在烛光上同样触发，`it ranked nothing`。→ 判据：先用联络表扫全片定位可疑点，再对可疑点裁切复看；不要用单一像素指标当验收。
 - **每条评审结论要带三样东西**：缺陷时间戳、按变体分别排名、以及"哪些检查没做"的明示。→ 判据：只有"通过/不通过"的报告无法复核也无法回归；缺"未检项"声明就是把不确定性藏起来了。
 - 与 `engineering/wb-review-gate` §r1528B-2（判定取最坏值）配套：本条管"怎么取样"，那条管"取样结果怎么定性"。
+
+## r1241C-3 · 复刻成片：原片决定画布与时间，逐刀口读连续帧，差值报告收尾（来源：GitHub `heygen-com/hyperframes` `skills/reverse-any-video/SKILL.md`（SHA `3c3fd29bf87`），2026-12-11 r1241C 一手实拉；逐串命中 `the root composition is that size exactly, data-fps is its rate` / `its duration is the video's frames ÷ fps, not the audio's length` / `every cut with its frame, including jump cuts and punch-ins inside one take, which ffmpeg's scene score misses` / `Write times as frame ÷ fps rounded down` / `Read consecutive frames wherever something changes`）
+- **★画布与时长由原片决定，不由音频决定**：根组合尺寸取探测值，`data-fps` 取原片帧率（NTSC 保留分数如 `30000/1001`），时长 = 总帧数 ÷ fps。→ 判据：**按音频长度定时长，最后一个镜头会被拉长或截断**。
+- **★切点检测要含"跳切与推近"**：ffmpeg 场景分数会漏掉同一条长镜头内的跳切和推镜，必须用专门的切点测量逐条列出帧号。→ 判据：**漏一个跳切，整段节奏就错**。
+- **时间写法向下取整**：`frame ÷ fps` 取到毫秒时向下取整（30fps 第 83 帧 = `2.766666`，写 `2.767` 会晚一帧）。→ 判据：**四舍五入等于固定晚一帧**。
+- **声音用原片整轨**：把原视频作为一条覆盖全片的音轨，所有画面片段静音；不抽轨、不重编码。→ 判据：**重编码会把声画偏移变成不可比**。
+- **读连续帧而非抽帧表**：每个切点、入出场、转场前后各读几帧；1 秒或 0.25 秒一张的抽帧表会漏 1–3 帧的时序、进出方向、叠化与单帧闪。→ 判据：**抽帧只能看"有什么"，连续帧才能看"怎么动"**。
+- **收尾用差值报告，只修看得见的**：报告列漏切/多切、时长、声画偏移、内容缺失段、最差时刻并排；改完再渲一次就停。→ 判据：**不设停止条件会无限重渲**。
+- **一个 agent 看全片，胜过多个子 agent 各看一遍**：复刻依赖跨镜头的连贯判断，切碎会丢上下文。
+- **交付说明（REVERSE.md）四栏**：重建了什么、裁切了什么、重拍了什么、哪里是近似（如替换字体）+ 最后一次差值的数字；里面只记方法不记价格，命令只作备注、恢复时按配方重建并先 `--plan` 校验，不照抄执行。
+- **提升层**：工作流（视频复刻）/ 工具（切点与差值）/ 可复用 Skill（复刻检查单）。触发词：reverse video、frame ÷ fps、measure cuts、jump cuts、consecutive frames、diff report、REVERSE.md。

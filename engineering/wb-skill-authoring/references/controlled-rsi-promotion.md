@@ -27,7 +27,8 @@
 | 不完整拒判胜 | 任一侧 run 存在 error（网络/HTTP/超时/`finish_reason=length` 截断/空响应）→ 直接拒判胜；外部作答 `null`/`error` 计入 `errors`、缺 id/多未知 id/重复 id/非字符串 `response`/`split_sha256` 不符直接拒收；`compare_runs` 校验 `split_sha256` 与 `max_tokens` 一致 | `call_llm` / `run_from_answers` / `compare_runs` |
 | 同作答模型对照 | 基线与候选必须由同一模型作答；JSONL 逐行必填 `"model"`（禁部分行缺失），不一致直接拒比并在账本标 `provenance: self_reported` | `responder_model` 校验 |
 | 静态+合规闸 | SKILL.md ≤500 行、行数与字节增幅均 ≤20%（字节 +128B buffer）、CRLF=0、U+FFFD=0、semver 递增、name/module/modules 不变、代码/路径 token 或纯文字核心行保留率 ≥80%；description ≤320 字（AFSS 硬顶，>260 软告警）、无尖括号/营销禁用词、含中文与明确触发/负向边界（无单字「非/仅」误放行，对齐 `skill_gap_audit.py`）；包内 `.py` 在隔离临时副本编译通过 | `static_check` |
-| 人审 + 原子晋升 | 默认 dry-run 只出 `PROPOSED_PASS`；`--apply` 必须带 `--approve-by`；写前 CAS 校验 live sha256 未被并发改动 → preimage 快照 → `os.replace` 原子写 → 写后 sha 校验失败自动回滚 | `promote` |
+| 人审 + 原子晋升 | 默认 dry-run 只出 `PROPOSED_PASS`（对 applied 毕业链中性，不计入）；`--apply` 必须带 `--approve-by` 才发布精确测试字节并记 `APPLIED`；写前 CAS 校验 live sha256 未被并发改动 → preimage 快照 → `os.replace` 原子写 → 写后 sha 校验失败自动回滚 | `promote` |
+| 人审应用账本 | 历史/人工落盘记录写 `_tools/eval/ledger/applications.jsonl`（核心字段 `candidate_sha256` / `applied_sha256` / `human_revision` / `applied_commit` 等，是人审落盘记录，不是绕过人审的自动发布）；`record-application` 须带 `--approve-by` 人审署名，并校验 `experiment_id`、40 位 hex `applied_commit` 且该 commit 触及目标技能；`v2_milestone_status()` 合并已提交记录并视为 `APPLIED` | `record-application` / `v2_milestone_status` |
 
 ## 3. 命令速查（在 `ph_7mb3tuc6d3j3\skills` 下执行）
 
@@ -73,7 +74,7 @@ python _tools/eval/rsi_eval.py evolve --skill-dir <技能目录> --suite _tools/
   --mutation-level V2 --mutate-max-tokens 8000 --min-holdout 12 --strict-holdout --num-comparisons 1 --model deepseek-v4.1-flash-1214
 ```
 - 新增/调整参数（2026-12-28）：`--mutation-level {V1,V2}`（默认 V1 兼容旧行为）、`--mutate-max-tokens`（默认 **8000**，修旧写死 1600 导致推理模型 `finish_reason=length` 截断假失败）、`--min-holdout`（默认 `None`：V2 自动取 12、V1 取 0；显式传 `0` 关闭）、`--strict-holdout`、`--num-comparisons`（默认 1）、`--hypothesis`。
-- 自测基线：`python _tools/eval/rsi_eval.py self-test` 现为 **40/40 passed**（原 32 项全保留 + 新增 8 项覆盖 V2 routing 零 LLM 拒、偷改 description 拦截、V2 闭环写账本、功效预检 rc=7、刷卷 rc=8、Holm/Bonferroni/CI、样本量与独立性、V2 缺省功效预检与早期失败打断连续链）。
+- 自测基线：`python _tools/eval/rsi_eval.py self-test` 现为 **62/62 passed**（以该命令实测为准；覆盖 V2 routing 零 LLM 拒、偷改 description 拦截、V2 闭环写账本、功效预检 rc=7、刷卷 rc=8、Holm/Bonferroni/CI、样本量与独立性、V2 缺省功效预检与早期失败打断连续链等）。
 
 - 可改对象**只有技能文本**（`description` / 正文）；判分器、门禁阈值、holdout 一律不在可改范围（验证器外置红线）。
 - `mutate` 的输入只有 train/val 失败诊断（绝不读 holdout）；train/val 无失败 → 直接返回 `saturated_no_visible_failure`，不为凑改而改。
@@ -135,11 +136,11 @@ python _tools/eval/rsi_loop.py \
   3. **独立判歧与查重**：用与出题模型分离的 judge 复核 `expected` 是否唯一正确（防 `both_fail_suspect_assertion` 标签可疑题），按 4-gram Jaccard 0.78 去重、过 `audit_suite`（跨 split 泄漏闸）。
   4. **确定性切分与功效设计**：按题目 `id` 的 `sha256` 确定性切 train/val/holdout（holdout 封存、不进任何改稿 prompt）；**holdout ≥12 题**只是入场券，统计上 `lost=0` 且 `alpha=0.05` 至少需要 **6 个净胜不一致对**（`2×0.5^6=0.03125`）——若预期只提升 1–2 题，把 holdout 扩到 24–40 题才 realistic 能过显著性。预算有限时不要伪造 holdout，宁可先记 `STOP_UNDERPOWERED_HOLDOUT` 攒题。
 
-### 3.6 `promote` / `evolve` 返回码对照与 V2 毕业里程碑（2026-12-28 审计口径）
+### 3.6 `promote` / `evolve` 返回码对照与 V2 毕业里程碑（2026-12-29 按 APPLIED-only 口径更新）
 
 | rc | 含义与 `decision` 前缀 | 是否调用 holdout 模型 | 是否写 `experiments.jsonl` |
 |---:|---|---|---|
-| 0 | `PROPOSED_PASS ...`（dry-run 通过）或 `APPLIED ...`（`--apply --approve-by` 通过并已发布精确测试字节） | 是 | 是（计入里程碑链） |
+| 0 | `PROPOSED_PASS ...`（dry-run 通过；对 applied 毕业链中性，只计 `proposed_consecutive` 并列 `awaiting_apply`，不计入毕业）或 `APPLIED ...`（`--apply --approve-by` 通过并已发布精确测试字节） | 是 | 是（仅 `APPLIED` 计入 applied 里程碑链） |
 | 2 | `STATIC_OR_SUITE_AUDIT_REJECTED` / `STATIC_SCRIPT_COMPILE_REJECTED`（静态 AFSS/增幅/保留率/审计或脚本编译失败） | 否 | 是（非通过，打断连续链） |
 | 3 | `REJECTED_VAL_NO_WORSE: ...`（val 不劣化闸失败）或 `REJECTED_HOLDOUT: ...`（holdout 显著性/净增/lost/overfit 闸失败；`evolve` mutate 失败无候选亦 rc=3） | val 失败否；holdout 失败是 | 是（非通过，打断连续链） |
 | 4 | `BLOCKED: --apply requires explicit --approve-by ...`（dry-run 已过 holdout，但 apply 缺人审署名） | 是 | 是（非 APPLIED，不计入通过链） |
@@ -150,12 +151,12 @@ python _tools/eval/rsi_loop.py \
 | 9 | （仅 `evolve`）V2 用于 routing 卷被 `rejected_v2_on_routing_suite` 预检拒绝 | 否（零 LLM） | 否（未进入实验，零成本预检） |
 
 **V2 毕业硬里程碑（锐评原话落地）**：**「V2 连续完成至少 3 个相互独立的有效改进实验，每次都通过预先设计的独立评估，且不依靠更换题目或放宽门禁获得成功」**。
-- 计算入口：`python -c "import sys; sys.path.insert(0,'_tools/eval'); import rsi_eval as R, json; print(json.dumps(R.v2_milestone_status(), ensure_ascii=False, indent=2))"`（`learning_loop.py report` 也已内嵌）。
-- 判定规则（读 `ledger/experiments.jsonl` 中 `mutation_operator == "V2"` 的记录按 `ts` 排序）：
-  - 只有通过项 `decision` 以 `PROPOSED_PASS` 或 `APPLIED` 开头、无 `rollback_status`、`regression_count == 0`、`gate_relaxed == False` 且 `holdout_sha256` 未在当前连续链出现过，才使 `streak + 1`；
+- 计算入口：`python -c "import sys; sys.path.insert(0,'_tools/eval'); import rsi_eval as R, json; print(json.dumps(R.v2_milestone_status(), ensure_ascii=False, indent=2))"`（读取 `ledger/experiments.jsonl` 并合并已提交 `ledger/applications.jsonl` 的人审应用记录；`learning_loop.py report` 也已内嵌）。
+- 判定规则（合并 `ledger/experiments.jsonl` 中 `mutation_operator == "V2"` 的记录与已提交 `ledger/applications.jsonl` 人审应用记录，按 `ts` 排序；人审应用记录只对其 `experiment_id` 对应实验标 APPLIED）：
+  - 只有 **APPLIED** 通过项（`--apply --approve-by` 发布，或由已提交人审应用记录合并出的 APPLIED）、无 `rollback_status`、`regression_count == 0`、`gate_relaxed == False`、时间戳合法且 `holdout_sha256` 未在当前连续链出现过，才使 `streak + 1`；`PROPOSED_PASS` 是 dry-run 提案，对 applied 链中性（不清零也不累加），另计 `proposed_consecutive`，未进 applied 链的列在 `awaiting_apply`；
   - **同一 `holdout_sha256` 重复通过**：忽略该条，不增加计数也**不清零**（防重复刷同一题集刷满 3 次）；
-  - **其余一切记录**（早期失败、拒判、回滚、`gate_relaxed=True`、同 holdout 重复未过）：`streak = 0`、清空当前链 `chain` 与 `seen_holdouts` 重新起算；`best_consecutive` 记录历史最高连续数供审计。
-- **诚实现状（2026-12-28 实测）**：`consecutive_independent_passes=3 / target=3 / graduated=true`（2026-12-28 实测，`rsi_eval.v2_milestone_status()` 读 `_tools/eval/ledger/experiments.jsonl` 返回）（三个不同 holdout 指纹连续通过：`file-semantic-filing` v1.0.3 基线 0.6667→1.0 wins=8 p=0.00781；`caigou-procurement` v2.15.3 0.5→1.0 wins=12 p=0.00049；`local-file-dedup` v1.2.1 0.5→0.9583 wins=11 p=0.00098；均 num_comparisons=3（Bonferroni α=0.01667）、lost=0、gate_relaxed=False；此前失败记录 `V2-EXP2-git-repo-recovery`（基线 2 题截断判 incomplete 拒判）保留在账本未删、未换卷重刷）。三份候选经人审落盘为 live `SKILL.md`（`local-file-dedup` 剔除候选放松安全红线的「顺延次优」句）并以 train/val 复验；**毕业只证明这 3 个正文卷上受控增益成立，不写成「已证明通用能力提升」**。
+  - **其余一切记录**（早期失败、拒判、回滚、`gate_relaxed=True`、坏时间戳、同 holdout 重复未过）：`streak = 0`、清空当前链 `chain` 与 `seen_holdouts` 重新起算；`best_consecutive` 记录历史最高连续数供审计。
+- **历史与实测（2026-12-29 核账）**：2026-12-28 三个不同 holdout 指纹连续 dry-run `PROPOSED_PASS`：`file-semantic-filing` v1.0.3 基线 0.6667→1.0 wins=8 p=0.00781；`caigou-procurement` v2.15.3 0.5→1.0 wins=12 p=0.00049；`local-file-dedup` v1.2.1 0.5→0.9583 wins=11 p=0.00098；均 num_comparisons=3（Bonferroni α=0.01667）、lost=0、gate_relaxed=False、strict_holdout。三份候选经人工审查于 2026-12-28 13:31 以 commit `016003451889bad357ac0464a0dea508345f01c4`（r1637）落盘：filing 精确一致；dedup 人工删掉候选危险句「首选缺失则顺延到次优存在项」并收紧守卫；caigou 人工细化绿灯定义（后续隐私占位符脱敏不算应用差异）；三份候选均经 train/val 复验。失败记录 `V2-EXP2-git-repo-recovery`（基线 2 题截断判 incomplete 拒判）保留在账本未删、未换卷重刷，不计入 V2 pass。上述人工审查应用已凭 `applications.jsonl` 的 `record-application` 记录合并为 APPLIED，补记后 `rsi_eval.v2_milestone_status()` 实测：`graduated=true`、`consecutive_independent_passes=3`、`proposed_consecutive=3`、`awaiting_apply=[]`；**毕业只证明这 3 个正文卷上受控增益成立，不写成「已证明通用能力提升」**。
 - **外部机制参考（2026-12-28 `gh api` 实拉 README 核实）**：
   - CoEvoSkills（COLM 2026，arXiv:2604.01687，`https://github.com/Zhang-Henry/CoEvoSkills`）：Generator 与 Surrogate Verifier 分离、验证器不见 protected answers；最终技能由 fresh Agent 在 **Skill-only 模式**做独立迁移测试——与本库「独立子进程验收 + `body_only` 正文卷 + 干净临时 worktree」同构。
   - SkillProx（arXiv:2608.07449，`https://github.com/Steven011018/SkillProx`）：Forward 补丁须在训练批硬精度严格增益且不回归才保留；Backward leave-one-out 效用审计后收缩低效单元，要求**结构合法、正文更短、过验证门**——支持本库「薄弱点优先改正文/做去冗而非堆理论」，但收缩幅度仍受本库 `retention_min`（≥0.8）约束。

@@ -242,3 +242,32 @@
 - 写入归一化：trim、丢空项、单条截 64 字符、最多 32 条；判等忽略大小写、词边标点与多余空白（`"Hey, Bot!!"` ≡ `"hey bot"`，算重复）；清空 = 恢复默认（`openclaw/claude/computer`）。
 - 上限进契约（32 条 / 64 字符），超限行为要定义（截断 vs 拒绝）。
 - **提升层**：工作流／可复用 Skill。
+
+## r1150C · 指令二分：模型读的 vs harness 必执行的，五轴定归属（来源：Claude Code《Best practices》`code.claude.com/docs/en/best-practices.md` 52,474B / 52,095 字符，2026-12-07 r1150C 一手实拉；逐串命中 `Every instruction you give Claude Code is one of these:` / `Non-deterministic: you write the instruction, and Claude (the model) reads it.` / `Deterministic: you configure the instruction, and Claude Code (the harness) has to execute this.` / `If you keep adding emphasis to a CLAUDE.md line and Claude still misses it, that's a sign the line belongs in a hook. The reverse holds too: if you have hooks for things that are only preferences, delete them and let Claude decide.` / `"All tests pass" on its own tells you very little`）
+- **只有两类指令**：**非确定性**=你写、模型读、模型决定（prompt / CLAUDE.md / skill）；**确定性**=你配置、harness 必须执行（hook / deny 规则 / managed setting）。写规则前先归类，别把"必须发生"写成"请记得"。
+- **五轴归属表**：① 做什么——prompt/CLAUDE.md/模型自选 skill ↔ hooks 与只能用户启动的 skill；② 能碰什么——auto 模式分类器 ↔ deny 规则/strict 沙箱/managed settings；③ 何时算完成——要求证据/评审 ↔ 测试/类型检查/Stop 钩/CI；④ 花多少——effort/自定节奏 ↔ `--max-turns`/`--max-budget-usd`/花费上限；⑤ 谁说了算——模型的总结 ↔ 分支保护/人审合并。
+- **双向迁移判据**：反复给同一行加粗、模型仍漏 → **这行该进 hook**；反过来，只是偏好却挂了 hook → **删掉让模型决定**。两端都错：把硬约束写成叮嘱，把口味写成闸门。
+- **"完成"要有可核证据**：`"All tests pass"` 本身几乎不说明问题——要命令、要输出、要失败复现（如 `pnpm tsc --noEmit 1>&2 || exit 2`，把错误经 stderr 回给模型当理由）。
+- 判据：写每条规则先问"漏了会怎样"——**漏了会出事=确定性轨道；漏了只是不称心=偏好轨道**。
+- **提升层**：工作流（规则分层与验收）/ 模型（提示词不越权）。触发词：确定性指令、非确定性指令、指令放哪一层、hook 还是 CLAUDE.md、反复加粗仍漏、偏好挂了 hook、五轴归属、完成证据、All tests pass。
+
+## r1264B-3 · 自动注入面只留一个字段：recall.summary 是唯一可注入文本，非法块永不注入（来源：OpenClaw 官方《Knowledge records and ontology》`https://docs.openclaw.ai/plugins/knowledge/records-and-ontology`（11,522 字符，2026-12-12 r1264B 实拉；逐串命中 `summary (1–500 characters) is the only text automatic recall may inject` / `triggers holds at most 20 phrases of 1–100 characters without newlines, semicolons, or pipes` / `importance is 1–10` / `projects holds at most 20 host project keys without newlines or angle brackets` / `An invalid block produces an invalid-recall diagnostic and is never injected` / `approved_by: owner-private` / `approved_at`））
+- **★单一注入面**：自动召回**只注入 `recall.summary`（1–500 字符）**；正文、标题、证据、别名一律不进提示词。判据：要控制记忆投毒，先把"可注入字段"收窄到一个受审过的摘录。
+- **★限额与字符禁令**：`triggers` ≤20 条、每条 1–100 字符且**禁换行、分号、竖线**；`importance` 1–10；`projects` ≤20 个 host 项目键且**禁换行、尖括号**——这些字符禁令就是防"把指令塞进触发词"。
+- **★审批留痕**：块里带 `approved_by` 与 `approved_at`，注入的是"被批准过的文本"，不是模型自己写的。
+- **★非法即静默**：非法块产生 `invalid-recall` 诊断并**永不被注入**（宁可少注入，不注入半合法内容）。
+- **★署名≠身份**：只有当前修订有 journaled agent provenance 才显示"Saved by"；operator 保存、外部编辑、无来源导入**没有署名**；来源与发言人归属是另一回事，别混。
+- **提升层**：模型（注入面收窄）／工具（字段校验）。触发词：summary only injectable、invalid-recall never injected、approved_by、Saved by
+
+## §r1433B-1·2 · 共享指令要"注入"不要"复制"：位置≠优先级，生效点是重载（来源：docs.openclaw.ai `plugins/agent-guidance` 一手 6,932B；细则见 references/knowledge-base.md 同名节）
+- **★注入不改工作区**：共享规则直接拼进提示，不写 `AGENTS.md`/`SOUL.md`；未列名的 agent **零贡献**（不是继承一点），`agents` 是精确大小写敏感 ID。复制到 N 个工作区的同一段规则必然漂移。
+- **★位置只决定顺序**：prepend/append 不构成工具权限，也不保证指令优先级；把"放前面所以更权威"当事实是误读。
+- **★生效在 reload，不在保存**：注册期读一次成快照，无 watcher、不每轮回读、不远程拉；且**不把指令版本钉到会话**——要稳定就先排空会话再重载；已提交提示无法撤回。
+- **★注入不是策略门**：不授权、不保证服从；失败 reload 不保证旧指令仍在（原生恢复只管代码与配置，不管外部字节），必须留 operator 控制的 known-good 副本；整份不注册优于半加载，超限拒绝优于截断，诊断不回显内容。**提升层**：可复用 Skill（共享规范组织）／工具（注入校验与生效语义）。
+
+## r1566B-3 · 配置项要分三档写权限，列表写入先归一化再判重，清空即回默认（来源：docs.openclaw.ai `nodes/voicewake` 233,529 B HTML / 3,484 字正文，2026-12-23 r1566B 一手实拉；逐串命中 `voicewake.set trims whitespace, drops empty entries, keeps at most 32 triggers, and truncates each to 64 characters` / `An empty result restores the defaults (openclaw, claude, computer)` / `Routing is read-only. There is no RPC, CLI command, or settings UI to create or edit routes` / `Route triggers match case-insensitively, ignoring punctuation around words and extra whitespace` / `"Hey, Bot!!" and "hey bot" match and count as duplicates` / `Routes imported by Doctor from legacy settings/voicewake-routing.json stay in use` / `at most 32 routes, trigger text at most 64 characters`）
+- **★同一个"设置"面里要分三档写权限：可写 / 只读 / 仅迁移导入。**唤醒词列表**可写**（`set`），**路由只读**（没有 RPC、没有 CLI、没有设置界面能创建或编辑），老路由只能由 Doctor 从 legacy 文件搬过来。→ 判据：设计任何"用户能改的配置"时，先给每个键标档——**"这个键运行时能不能改"是设计决定，不是能力缺失**；反过来，遇到"这个设置改不了"，先问它是不是被刻意设成只读（那就不该绕着改文件）。
+- **★写入必须归一化：去空白、丢空项、截断超长、封顶条数，最后落到同一判等键。**写入侧 trim + 丢空 + 最多 32 条 + 每条截到 64 字符；**判等时忽略大小写、忽略词边标点与多余空白**——`"Hey, Bot!!"` 与 `"hey bot"` **匹配且算重复**。→ 判据：**判重不能比原文**；技能触发词、允许名单、关键字这类列表，**统一"归一化后比对"**才不会再塞进第二条同义项；而**清空列表 = 恢复默认**（默认 `openclaw/claude/computer`）这条要显式约定，否则"清空"到底意味着"禁用"还是"回默认"会各写各的。
+- **★白名单/触发词的数量上限要写进契约。**32 条路由、每条 64 字符是硬上限，不是建议值。→ 判据：给列表设上限时要**同时定义超限行为**（截断还是拒绝），并让判重在这条上限之内先做掉，别等超限才报错。
+- **提升层**：工作流（配置面分档、写入归一化）／可复用 Skill（"归一化判等 + 清空回默认 + 上限进契约"三件套）。
+- **判重**：全库 `归一化键` 3 处（均为其他语义）· `恢复默认` 17 处（无一处把"清空=回默认"写成配置契约）；与本技能既有"指令前置"条款分工：那些管**指令该写什么**，本条管**配置项该不该可写、怎么写、怎么判重**，重叠 <20%。

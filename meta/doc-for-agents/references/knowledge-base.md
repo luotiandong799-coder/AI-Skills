@@ -89,3 +89,9 @@
 - **★投影也固化在链接里**：响应只带选中的列（`issues_key` / `issues_title` 两个数组）；被排除的票据、票据描述、priority、MCP endpoint 与 token 均不出现在响应中。→ 好处是分享时天然做了列级最小暴露；代价是**接口/过滤/列任何一项改了都必须重新编译链接**。
 - **★怎么用与边界**：给 agent 或同事发数据链接时把它当“带范围与投影的静态快照”交付，标明来源、过滤条件、列与生成时间；源变了就重编译新链接，不把旧链接当实时看板或刷新入口。测试只覆盖 owner 批准的读与快照分享，**未覆盖** agent 实时调用、远程写与生产负载；要复现可用仓库 Library 示例：第一条 limit 设 2 保存并编译，再以 limit 3 + 新应用 ID 编译第二条，对比两链接。
 - **判重**：`compile-time snapshot` / `Backlog MCP` / `capability link` / `selected columns` / `still returned the original two` 全库 0（`still returned` 唯一命中在 `wb-artifact-verification` 且语义无关）；与既有“文档是给人看的交付物”“链接防腐”条重叠 <20%，独有增量是**快照链接的静态语义、旧链接不更新、投影固化与最小暴露**。**提升层**：工作流（分享数据链接的时效标注）／工具（能力链接编译器）。触发词：compile-time snapshot、capability link、reopen old link、selected columns、Backlog MCP、static projection、recompile link。
+
+## r1614A-3 · 一份合同只有一个主人 + walkthrough 复验绑定 + 活文档不写工具总数（全文见 `references/knowledge-base.md` §r1614A-3；提升层：可复用 Skill／工作流）
+- 要点：每个合同/工作流保留唯一 canonical owner，别处只链接不复述；合同变更与实现同改，并核对相关指南示例与恢复步骤。录制式 walkthrough 记版本/commit、OS/架构、provider 版本、夹具来源+digest、公开命令或 MCP 调用、期望答案、观测结果/限制、耗时资源与清理结果；命令/契约/夹具/构建/provider/宿主一变换就重跑。活文档不写“10 个以上工具”的字面总数，链生成目录；验证记录只在被引用时保留。
+
+## r1614C-2 · 共享链接是编译时快照，不是实时查询：旧链接重开不纳入新增数据，改数据必须重编译（全文见 `references/knowledge-base.md` §r1614C-2；提升层：工作流／工具）
+- 要点：MCP 工具映射选好过滤条件与列后 “Compile link” 得到的能力链接是**编译时快照**；源里后来新增匹配记录，重开旧链接仍返回原来的行，新链接才含新行。链接同时固化了投影：只给选中的列，被排除的票据、描述、优先级、MCP endpoint 与 token 都不出现在响应里。→ 给 agent/人发数据链接时标注快照范围与时间；源数据变了要重编译，别把旧链接当实时看板。

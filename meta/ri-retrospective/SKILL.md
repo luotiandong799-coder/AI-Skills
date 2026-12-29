@@ -92,252 +92,31 @@ version: 2.68.0
 
 本节全文已下沉至 `references/down_RI_r706C_复盘准入与行动项.md`，摘要：保留主题标题与关键判据，详情查存档文件。
 
-## 八、复盘有效性用复发率验收 + 反事实语言门 + 替换测试（2026-11-08 r717C 实拉）
-
-> 与 §七 分工：§7.1 准入触发器、§7.3/7.4 管**单条行动项**的动词与四种死法、§7.6 关闭三态；本节管**组织级有没有真的学到**（验收指标与季度仪式）、**复盘文档怎么写才不污染归因**（语言门 / 局域理性 / 主持中立），以及**无责与问责的可操作分界**。
-
-### 8.1 ★验收指标是复发率，不是文档数或行动项完成率
-- zakhassan 逐字："The most direct signal is incident recurrence rate — the fraction of incidents that represent a failure mode you've seen before. A genuine learning culture drives this number down over time."；前提是给事故打 `failure_mode` / `is_recurrence` 标签并按 90d 窗口查询（原文给出 PromQL 分子分母）。
-- 配套三个量："action item closure velocity — the ratio of action items completed per quarter to action items opened. If this ratio is below 1.0, your backlog is growing and systemic debt is accumulating faster than you're paying it down"；"items older than 90 days without progress are a signal of organizational prioritization failure, not engineering failure"；心理安全用季度 1–5 脉冲 + 独立发言人数 / 出席人数衡量参与分布。
-- 收口："The goal was never to have better postmortem documents."；"If your system design looks the same a year from now despite a year of postmortems, the learning culture is aspirational rather than real."；stackademic 交叉："repeat incident rate ... above 30%, your postmortems are producing documentation, not learning"，且"时间线凭记忆重建、根因停在症状"是典型坏味道。
-- ⇒ **「行动项全关了但复发率不降」仍判复盘无效**；与 §7.4 分层：那条管单条存活，本条管组织级成效。落地：复盘台账必须带失效模式标签，季度算复发率 + 闭环速度比 + 90 天存量；写「本轮产出 N 篇复盘」不算成效证据。
-- ★**单次复盘与季度学习复盘是两层**：zakhassan "A postmortem is incident-specific ... Individual incidents are noisy ... Treating each incident in isolation also makes it easy to miss patterns — the same class of failure appearing in different subsystems, the same type of action item that never gets implemented"；Learning review 每季度跑，把复盘语料当 "evidence about the state of the sociotechnical system, not just a collection of individual events"，议程五段（事故清单 / 模式分析含 "same root class appearing ≥2x" / 行动项审计含「上季被降优先级的项是否牵涉本季事故」/ 心理安全脉冲 / 前瞻风险）。反事实换框：不问 "what caused this?"，改问 "what would have had to be true for this incident not to happen?"，列**联合充分**的多个条件，按 generalizability 与 cost 挑干预组合 ⇒ "portfolio of interventions that would reduce the probability of this class of incident"。
-
-### 8.2 ★反事实语言门 + 局域理性 + 主持中立（可机检）
-- tinycto 逐字："Counterfactual reasoning—speculating about what people 'could have, should have, or failed to do'—is the most pervasive anti-pattern in incident postmortems. It is fueled by hindsight bias: knowing the outcome makes the failure seem obvious in retrospect."；"True blameless postmortems ban counterfactual language."
-- 四条硬规则："Ban counterfactual words: Scrub words like 'could have', 'should have', 'failed to', 'carelessly', and 'inadvertently'"；"Reconstruct the local rationality: Map out the exact UI screens, alert notifications, and architectural assumptions present during the action"；改为问 "Given the information, dashboard signals, time pressure, and organizational tools available to the engineer at that exact second, why did their action make complete sense to them at the time?"；行动项要技术护栏（automated schema validation / read-only DB replays / CI-CD gating / IAM scoping）而非 "remind developers to be more careful"。
-- **可机检**：tinycto "establish automated linting rules on postmortem markdown templates to flag words like 'should have' or 'human error'" + "Appoint trained postmortem facilitators outside the impacted team"；sph.sh "Hindsight bias in the timeline. Build it strictly from what each responder knew at the time, not from what the reviewers know now"；pmmilestone "Reconstruct the timeline first using logs, chat transcripts and pager data. Only then discuss what to do about it"、"Cap action items at five. A postmortem with 27 actions produces zero completed actions"、"Someone not directly involved in the incident" 主持。
-- sph.sh 的复发实例：第一次复盘停在「谁 merge 的 + 测试覆盖率 should have caught it」，同类 bug 两个发布周期后由**另一个人、另一条代码路径**复发；第二次深入到「无幂等保证 / 无 dry-run / 两服务无共享锁」并加幂等键、dry-run、重复写告警，该类才不再出现。⇒ **措辞不是文风问题，是会不会找到真因的因果开关**。
-
-### 8.3 ★替换测试：无责与问责的可操作分界
-- sph.sh 逐字："The substitution test is the hinge. It comes from James Reason's work and was popularized in Dekker's Just Culture. Would another competent person, with the same information and the same pressures, likely have made the same choice? If yes, the problem is the situation, not the person, and you stay in blameless analysis. If a reasonable peer clearly would not have, you have moved toward genuine recklessness, and the accountability path applies."；且 "Even then, the system learning still happens; an accountability case does not excuse the organization from fixing the conditions."
-- PagerDuty 的诚实修正："perfect blamelessness is unrealistic, because human bias toward attribution does not vanish on command. They prefer 'blame awareness'"，模板**刻意不设「谁造成事故」字段**，响应者只以角色出现（"the on-call engineer" / "an unspecified responder"），名字不作为归责载体。
-- 其余可复用动作：pmmilestone "Highlight near misses as well as full incidents. A caught-in-canary bug carries the same lessons at a fraction of the cost"、"Read old reports before writing a new one. Half the time the current incident is a variant of a past one, and the past report has the fix"、"Repeat incidents are review failures, not incident failures"。
-- ⇒ 与 §7.5「无责 ≠ 无人负责」互补：那条是原则声明，本条给**判定测试**。落地：复盘模板 + 禁用词 lint + 当事者视角时间线 + 局域理性栏 + 场外主持人；是否转问责由替换测试裁定，不靠主持人直觉。
-- 判非：§7.2 三分、§7.3 动词门、§7.4 四死法、§7.6 三类关闭态均不重复；全库 `替换测试` / `局域理性` / `local rationality` / `facilitator` / `repeat incident` / `near miss` 词边界 0 命中；`复发率` 仅 `wb-debug-loop` KB「按症状分诊导致复发率统计不出来」（不同命题）。
-
-## 九、来源（2026-11-07 首拉 / 2026-11-08 r706C、r717C 增补）
-
-- github.com/poloplay0114/hard-won-claude-skills（verification-discipline / handoff-protocol / engineering-economy / spec-citation / cache-discipline / ui-station-delivery，MIT，2026-08）
-- 互补：本仓 `engineering/wb-debug-loop`（调试复盘）、`agent/agent-guild`（learnings 台账）
-
-### 本轮深化来源（2026-11-07 实拉，无责复盘）
-- blameless.com/blog/incident-retrospective-postmortem-template（无责复盘标准模板）
-- itoc360.com（MTTA/MTTR 指标 + blameless 模板骨架）
-- aiknowledge.cn/article/75075（排障树 / 无责五问 / LLM 适配）
-- renrendaima.com/wap/article/2354.html（无指责 Postmortem / 5 Whys / FTA）
-- yisu.com/zixun/1107281.html（运维事后分析结构）
-
-### 2026-11-08 r706C 增补来源（逐字核验，双独立域交叉）
-
-- sre.google/sre-book/postmortem-culture/（Ch.15：postmortem 定义、三个主要目标、客观触发清单、「define postmortem criteria before an incident occurs」、any stakeholder may request、blameless 假定人人善意且按当时信息做了正确的事、「You can't 'fix' people, but you can fix systems and processes」）
-- sre.google/workbook/postmortem-culture/（好复盘五特征：Ownership/Prioritization/Measurability/Preventative action/Blamelessness；"A postmortem with no action items is ineffective"；Promptness 一周内传阅、长日志摘要+原文链接；Missing context / Key details omitted 反面案例）
-- sre.google/static/pdf/Anatomy_Of_An_Incident.pdf（AI 需 owner 与 deadline、时间线六时点、live document 事中记录、"Events should be analyzed in order to draw conclusions, not simply recounted"、最大范围共享）
-- incident.io/blog/why-post-mortem-action-items-die（2026-04-16，WebFetch 全文：四种死法 + 第五种系统性问题、结果动词 vs 过程动词、"Blame is backward-looking. Accountability is forward-looking."、follow-up ritual 常设问题、closing 是 deliberate act、显式降优先级、让闭环可见）
-- incident.io/guide/learn-and-improve/incident-reviews（Contributors / Mitigators / Risks and learnings 三分、recency bias 与 soak time、二阶效应、行动项与严重度成比例）
-- incident.io/blog/sre-incident-postmortem-best-practices（postmortem=artifact vs incident review=会议、文档应会前存在；blameless 不是无后果；语言对照表；psychological safety）
-- incident.io/blog/why-do-post-mortem-action-items-fail-how-to-make-incident-follow-ups-actually-get-done（动词对照表全量、系统性升级五步公式、"we're assigning ownership of the fix, not responsibility for the incident"）
-- 判非：§5.4 已有的 owner+到期日+验证测试、§5.2 的 5 Whys/FTA/排障树、§5.1 无责骨架与量化影响均不重复落地；`wb-agent-evaluation` 的评测有效性、`wb-debug-loop` 的调试六道门亦不在此重落。
-
-### 2026-11-08 r717C 增补来源（逐字核验，四独立域交叉）
-
-- zakhassan.com/blog/building-a-learning-culture-from-incidents-beyond-blameless-postmortems（2026-05-07，Staff SRE；incident recurrence rate 定义 + PromQL 90d 查询、closure velocity <1.0、>90 天无进展是优先级失败、季度 Learning Review 五段议程与模板、反事实分析「what would have had to be true」、供应商故障专门节、"The goal was never to have better postmortem documents"；WebFetch 全文逐字）
-- tinycto.tv/learn/blameless-postmortem-counterfactual-bias（counterfactual 是最普遍反模式、hindsight bias、禁用词表 could/should have/failed to/carelessly/inadvertently、局域理性重构原问句、latent traps、技术护栏型行动项、markdown 模板 lint、场外 facilitator、Dekker Safety Differently；WebFetch 全文逐字）
-- sph.sh/en/posts/blameless-culture-postmortem-thinking（2026-06-21；Dekker Old/New View、Allspaw second story、替换测试 James Reason / Just Culture、PagerDuty blame awareness 与 unspecified responder、无「谁造成事故」字段的模板、时间线 hindsight bias、双收费 bug 两次复盘实例、行动项只改系统；WebFetch 全文逐字）
-- pmmilestone.com/encyclopedia/post-incident-review（时间线先用 logs/chat/pager 重建再讨论、行动项上限 5 vs 27、owner+due date 进日常 tracker、near miss 同等价值、场外主持、5 工作日内、"Repeat incidents are review failures"、读旧报告；WebFetch 全文逐字）
-- blog.stackademic.com/your-incident-postmortem-process-is-probably-making-your-team-worse-heres-the-data-3092c9005ad2（交叉佐证：repeat incident rate >30% = 产出文档非学习、行业 35–50%、凭记忆重建时间线 / 根因停在症状 / 行动项无人认领四坏味道；WebSearch 结果全文）
-- 判非：r706C 的 SRE/incident.io 七源（准入触发器 / 三分 / 动词门 / 四死法 / 三态关闭 / soak time）不重复；本节只补「组织级有效性度量 + 语言门 + 替换测试」三维。豆包自留地 WB 0 落地。
-
-## 十、控制结构视角的复盘：CAST 把「事件链」换成「约束为何没被执行」（2026-11-11 r734B 实拉，五独立域交叉）
-
-> 与 §七（准入触发器／贡献三分／动词门／四死法／三态关闭）、§八（复发率验收／反事实语言门／替换测试）分工：那两节是**流程与语言层**；本节是**因果模型层**——用什么结构解释事故，决定复盘能问出哪些问题。CAST/STAMP 在 §七「拒绝单一根因」之上给出可操作的结构载体。
-- **r734B-1 ★复盘单位是控制结构，不是失效事件；安全是控制问题不是可靠性问题**：ScienceDirect《Learning from non-failure of Onagawa nuclear power station》(2020-12) 逐字 "STAMP consists of three principles: **safety constraints, hierarchical safety control structures, and process models**"；"accidents are viewed as **violations of system safety constraints and inadequate or ineffective control in enforcing safety constraints**"；"**There is no single root cause for accidents, and safety becomes a control problem where the goal of control is to enforce safety constraints**"；MIT Munekata 论文逐字 "STAMP **models safety as a control problem rather than the traditional view of safety as a reliability problem**"、"STAMP asks **why certain safety constraints were not enforced in the system**"、"It is much easier to blame the operators than to look at the confounding factors that may lead to human behaviors"。判据：① 复盘问题从「哪个组件／谁失效」改成「哪条约束、由谁负责执行、为何没执行」；② 停在找到 failure event 就写行动项，等于把症状当原因；③ 与 §7.2「贡献／缓解／风险三分」互补——三分是分类词汇，控制结构是因果骨架，两者要同时用。
-- **r734B-2 ★CAST 九步里第 6 步是核心，且必须逐层上溯；它是分析方法不是调查技术**：MIT smadnick《Cyber Safety》(2014-07) 表 2.3 逐字 "Moving up the levels of the hierarchical safety control structure, establish how and why each successive higher level control **allowed or contributed to** the inadequate control at the current level"；引用 Leveson 原文 "**fully understanding the behavior at any level of the sociotechnical safety control structure requires understanding how and why the control at the next higher level allowed or contributed to the inadequate control at the current level**"，并明写 "This step is the core of CAST analysis ... **This is in contrast to Chain of Events Model where the focus is on a failure event and analysis stops once a failure event is identified**"；MIT dspace 118131 逐字给出第 6 步的二选一归因 "either the responsibility for enforcing it **was never assigned** to a component ... or a component ... **did not exercise adequate control**"，以及人的决策须按四类解释（当时可得信息／缺失信息、behavior-shaping mechanisms、value structures、process models 缺陷及其成因）；同篇 "**CAST is not designed to be a linear process**"（MIT smadnick 亦写 "these steps can be carried out in **any order**"）；Munekata 原文 "CAST is an **analysis method, not an investigation technique** ... used to help identify what questions should be asked and what system design recommendations can be implemented"。判据：① 复盘模板须列出控制结构各层的角色／职责／控制动作／反馈通道，缺反馈通道就没法解释「为何上层没发现」；② 行动项若只落在物理层（修那个坏部件），等于跳过了第 6 步；③ 九步可按任意顺序迭代，做成线性 checklist 会丢掉「上层允许」这个主要结论；④ 与 §8.2「反事实语言门」互补：语言门管措辞（防后见之明），第 6 步管归因方向（防停在人）。
-- **r734B-3 ★时间维度独立成一步：控制结构随时间向高风险态迁移**：MIT smadnick 表 2.3 第 8 步逐字 "Determine the dynamics and changes in the system and the safety control structure ... and any **weakening of the safety control structure over time**"；"**Most accidents/incidents occur when a system migrates towards a higher risk state over time.** Understanding the dynamics of this migration towards less safe and secure environment will help with implementing appropriate countermeasures"；MIT dspace 122433 逐字 "CAST ... provides the ability to examine the entire sociotechnical system design to identify the weakness in the existing safety control structure and to identify changes that will not simply **eliminate symptoms but potentially all the causal factors, including the systemic ones**"；MIT Soma 矿难论文逐字 "the interactions in the system components and their changing nature during the course of the accident"、且在数据高度不确定／缺失时仍可给出预防建议。判据：① 复盘模板加一问「事故前 6–12 个月，哪些变更／降本／角色调整削弱了这条控制与反馈」，只重建事发当天时间线不算完成第 8 步；② 与 §8.1「复发率按 90d 窗口」互补——那条是组织级结果指标，本条是单次复盘必须重建的结构演化；③ 数据不全不等于不能复盘：约束执行链可从职责与反馈缺口推出（Soma 案例），但须显式标注证据强度，不得把推断写成事实。
-**提升层**：工作流（复盘模板与归因结构）+ 可复用 Skill。触发词：CAST、STAMP、safety constraints、hierarchical safety control structure、process model、control loop feedback、chain of events、migration to high-risk state、上层允许、分析而非调查、九步非线性、约束未分配。
-**判非（本轮独立机检，登记不落地）**：`CAST`／`STAMP` 经 **grep -w 词边界** 全库 SKILL.md **0 命中**（初始 7／10 命中全为 `broadcast`／`timestamp` 等子串噪声，已剔除）；`safety control structure`／`hierarchical control`／`chain of events`／`migration to a high-risk`／`an analysis method, not an investigation technique` 均 0 命中；`safety constraints` 1 命中位于豆包自留地 `wb-context-compressor`（语义为「给 SKILL.md 加 Safety Constraints 节」的工程约定），与事故因果模型无关，WB 按纪律 **0 落地**该文件；`sre.google` / `incident.io` 七源（r706C）与组织级学习度量四源（r717C）不重复立论，本节只补系统论因果模型这一层。
-
-### 2026-11-11 r734B 增补来源（逐字核验，五独立域交叉）
-
-- `web.mit.edu/smadnick/www/wp/2014-07.pdf`（MIT Sloan《Cyber Safety: A Systems Thinking and Systems Theory Approach》，**WebFetch 返回 application/pdf 二进制被丢弃**；改用 `curl` 200 取回 4,938,180B，Python 从 PDF stream 提取 282,723 字符，逐串命中 `nine step`×2、`hierarchical`×30、`migrat`×10、`Chain of Events`×1、`safety constraints`×12；WebSearch 快照取回表 2.3 九步原文与第 6 步 Leveson 引句）
-- `www.sciencedirect.com/science/article/abs/pii/S2590123020300931`（2020-12《Learning from non-failure of Onagawa nuclear power station》；WebFetch 200 全文逐字：STAMP 三原则、violations of safety constraints、no single root cause、CAST 九步、"shift away from assigning blame"）
-- `sunnyday.mit.edu/theses/Munekata-thesis.pdf`（MIT 学位论文《Safety in US Air Force Tandem Seat Pilot Training Applying STAMP Processes》；WebSearch 快照逐字："STAMP models safety as a control problem rather than ... reliability problem"、"CAST is ... an analysis method, not an investigation technique"、"control structures are drawn with information flowing to and from the control authority"、CAST 五步；`curl` 该 PDF **000 超时**，如实登记为快照取证）
-- `dspace.mit.edu/bitstream/handle/1721.1/118131/1051211763-MIT.pdf`（MIT《Systems Theoretic Accident Analysis of an Offshore Supply Vessel Collision》§2.5；WebSearch 快照逐字九步 + 第 6 步二选一归因 + 人的决策四要素 + "CAST is not designed to be a linear process"）
-- `dspace.mit.edu/bitstream/handle/1721.1/122433/1120721284-MIT.pdf` + `dspace.mit.edu/bitstream/handle/1721.1/126555/...`（MIT 铁路／Soma 矿难 CAST 案例；WebSearch 快照："The use of CAST does not lead to identifying single causal factors"、"not simply eliminate symptoms"、数据不确定下仍可给预防建议）· `qmro.qmul.ac.uk/.../Huang_Huayi_PhD_Final_111115.pdf` + `repository.lboro.ac.uk/.../16955600.pdf`（交叉佐证九步清单与 "steps can be carried out in any order"）
-
-## 十一、复盘文化的有效性度量：完成的行动项、事前触发条件、以及会奖励沉默的指标（RI · r738C 2026-11-11 实拉，五独立域交叉）
-
-§八给单篇复盘的语言门与行动项可验收动词，r717C 给复发率验收。本节处理另一层：**这一整套复盘机制本身有没有在起作用**。判断依据不在文档写得多完整，而在组织是否把结论变成改动，以及度量会不会反过来抑制上报。
-
-- **（r738C-1）触发条件必须事前定义，否则"要不要写复盘"变成事后裁量**。Google SRE 官方五类触发：用户可见停机/降级超阈、任何数据丢失、on-call 介入（回滚/切流）、解决时长超阈、监控失效（通常意味着人工发现）；并明确 "It is important to define postmortem criteria before an incident occurs so that everyone knows when a postmortem is necessary."，且 "any stakeholder may request a postmortem for an event"。判据：① 阈值写进规则、事故前生效；② 触发是客观条件匹配，不是负责人判断"这次算不算严重"；③ 存在"任何人可提请"的旁路，否则边界事件会被静默降级（与下面 days-since 计数器同族）。与 §八「行动项可验收动词门」分工：那条管单条行动项怎么写，本条管整场复盘该不该开。
-- **（r738C-2）有效性看行动项完成率，不看产出篇数；复发率与完成率是两个不同的量**。官方口径下 "A postmortem with no completed actions is a story."，Ben Treynor Sloss 引句 "To our users, a postmortem without subsequent action is indistinguishable from no postmortem."；行动项须 owner / priority / 真实日期 / 可外部验证的终态、并与功能需求进**同一个 backlog**（"file every action in the same tracker as other engineering work so it competes openly for time"），"improve" / "make better" 一类动词视为未写完。按 30/90 天跟踪关闭率；社区口径给出 85% 目标、并指出低完成率比不写更糟（制造改善幻觉）——该阈值为第三方立场、登记不作硬指标。判据：① 复盘质量报告至少并报"关闭率（30/90 天）"与"重复事件数"两栏；② 复发率是**结果**指标（同一事故是否再来），完成率是**过程**指标（结论是否兑现），只报前者会漏掉"改了但没改对"；③ 与 r717C 复发率验收分工明确，本条不重复立论。
-- **（r738C-3）少即是好的计数器会奖励沉默；失效早信号要在文档里查得出来**。"days since last incident" 只有"时间过去且没申报"这一种改善方式，会导致边界事件被改叫"只是告警"、延迟申报、降级严重度、近失不记录；替代指标组：首次信号到申报时长、近失上报数、有书面复盘的事故占比、复盘行动完成率，且"近失上报数上升"应读作信任上升而非安全变差。官方与二手共同列出的失效早信号：行动项永不关闭、只复盘客户可见事件、时间线含糊、无人愿当主持、只有当事组读过、发布严重滞后、重复事件。领导行为侧：不因某人复盘频繁而污名（"A team with many reviews may simply be honest. A team with none may be hiding."）、未评审的复盘等于没写过。判据：① 任何"越低越好"的安全指标先问"它能不能通过不报来变好"；② 复盘篇数不得进个人绩效；③ 每季度抽查近 N 篇看七个信号，比统计总篇数有用。
-
-**判非**：`second story` / 反事实语言门 / 替换测试 / 复发率验收已由 r717C 落地 §八，CAST/STAMP 由 r734B 落地 §十，本轮 **0 复用**，只补组织级有效性度量这一层。窄串 `30 and 90 days` / `same backlog` / `postmortem of postmortems` / `time from first signal` / `unreviewed postmortem` / `days since last` / `Wheel of Misfortune` 全库 0 命中；`85%` 10 命中经查为其他语境的泛数值，不与本轮立论冲突。
-
-### 2026-11-11 r738C 增补来源（五独立域交叉，逐字核验）
-
-- `sre.google/sre-book/postmortem-culture/`（Google SRE 官方第 15 章，**WebFetch fetch failed 如实登记**；由 `landing.google.com/sre/book/chapters/postmortem-culture.html` 官方镜像搜索快照逐字：primary goals / contributing root cause(s) / 五触发器 / "You can't 'fix' people, but you can fix systems and processes"）
-- `landing.google.com/sre/workbook/chapters/postmortem-culture/`（Google SRE Workbook 第 10 章，搜索快照逐字：坏复盘失败模式 / 案例三年后同类事件 blast radius 缩小；WebFetch 同样 fetch failed，登记）
-- `www.safeguard.sh/resources/blog/blameless-postmortem-template`（2026-10-18 一手 WebFetch 200 全文逐字：八字段模板含 What went well / Where we got lucky / Review questions / "A postmortem with no completed actions is a story." / "Report the completion rate to leadership."）
-- `centerconsulting.com/code-library/concepts/blameless-postmortem`（2026-06-08 校验，一手 WebFetch 200 全文逐字：first story / second story / 航空医疗起源；仅用于判非，未落地）
-- `www.safeguard.sh/resources/blog/why-a-days-since-last-incident-counter-backfires`（独立一手快照逐字：计数器反向激励 / 替代指标组）+ `www.safeguard.sh/resources/blog/reinforce-blameless-postmortem-culture-leaders-guide`（早信号 / 不污名化 / 未评审等于没写）+ `busfactor.tech/blog/blameless-postmortem-template`（Treynor Sloss 引句 / same backlog / verifiable end state / 30-90 天关闭率）+ `dev.to/senthil_kr/blameless-postmortems-a-leaders-guide-to-learning-from-incidents-10c0`（七个失效信号）+ `techblueprints.in/devops/monitoring/incident-management/postmortems`（85% / 30% 阈值，社区立场登记）
-
-## 十二、把"决策质量"与"结果质量"分成两栏：结果偏差、决策时间线与无事故样本（RI · r742C 2026-11-14 实拉，四独立域交叉）
-
-§八 r717C 立了反事实**语言门**（禁 could/should have、局域理性、替换测试），§十一 r738C 立了**组织级有效性度量**（完成率/复发率/计数器反激励）。本节处理一个更靠前的判据：**复盘在评价一个决策时，评价对象到底是不是那个决策**。若用结果给决策打分，前两节的机制再完备，结论仍会被运气改写。
-
-### r742C-1 ★结果偏差是独立偏差，不是后见之明的另一种说法
-Identec Solutions《Incident Analysis: Understanding Biases and Improving Investigations》（2026-07-20）逐字："**Outcome bias occurs when people judge a decision primarily by its result rather than by the information and reasoning available at the time.** This bias is especially problematic because **good decisions do not always produce good outcomes, and poor decisions do not always produce bad outcomes**. Randomness, uncertainty, and external factors can influence results."；两支海上维护队同样信息、同样风险评估流程，一队平安一队设备伤人，"Because investigators focus on the negative outcome, they may conclude that the second team's decision was flawed. However… the decision-making process itself may have been entirely reasonable."；官方结论逐字："**A robust incident analysis evaluates the quality of decisions independently of their outcomes.**"。Thinking Bugs 引 Baron & Hershey（1988, *JPSP*, "Outcome Bias in Decision Evaluation"）逐字："showed that **identical decisions were rated differently once people learned good versus bad outcomes**. Participants still cared about process information when it was available, but **outcome knowledge systematically shifted evaluations** — evidence that results leak into judgments of decision quality even when they should be held constant."；同一页明确分工："Hindsight makes the past feel more predictable. **Outcome bias uses the known result to grade whether the decision was competent.**"。
-- 判据：① 复盘报告模板强制两栏——「决策质量（按决策时可得信息、备选方案、风险定级、假设披露评）」与「结果质量（实际影响、含运气）」，**结果不得自动回写前一栏**；② 用"结果翻转测试"自检：若同一决策换成好结果，我的评语会不会变？会变即结果偏差在起作用；③ 两本账（Thinking Bugs 逐字 "Two ledgers: **quality of choice, and new information from the result**"）——结果只作为"关于世界的新信息"入第二本账，用于更新规则，不用于评级；④ 高风险决策在结果到达**之前**写下理由与概率，否则事后无法重建过程（与 `ti-critical-reasoning` 的 belief audit 交接）。与 §八 r717C 分工：那条管**措辞 lint**（could/should have），本条管**评分对象分离**；与 §十一 r738C 分工：那条管整套机制有没有效，本条管单次决策怎么被评。
-
-### r742C-2 ★三种偏差各需不同纠正动作，合谋会造出一条误导叙事
-Identec 逐字把三种偏差并列：**Hindsight bias**（"view an event as having been more predictable after it has occurred"，纠正 "investigators should **reconstruct events chronologically and evaluate decisions using only information available before the incident occurred**"）、**Outcome bias**（纠正＝"evaluates the quality of decisions independently of their outcomes"）、**Fundamental attribution error**（"overemphasise personal characteristics or individual mistakes while **underestimating situational and organisational influences**"，纠正清单：Excessive workload / Inadequate staffing / Poorly designed procedures / Equipment limitations / Production pressures / Organizational norms）。同页逐字给出三者合流后的产物："Together, these biases create a **misleading narrative**: The hazard was obvious. The decision was poor. The individual caused the problem."；后果逐字"**retraining an employee may have little impact if the real issue involves procedural complexity, inadequate staffing, or flawed equipment design**"。Cybermaniacs 独立交叉逐字："Hindsight bias harms incident learning **in two ways**. First, it encourages blame… Second, it creates **shallow corrective action**."。
-- 判据：① 复盘模板按三列分别记录「事前可知性」「结果是否影响评级」「是否只归到个人」，任一列为空即调查不完整；② 行动项若只有"再培训 / 提醒更小心 / 纪律处理"，触发 §7.3 动词门之外的**归因门**：回到工作量、编制、流程设计、设备、生产压力、组织规范六项找系统因；③ 时间线严格按"当时每人所知"重建（§八已有此纪律），本条补的是：**它只解决 hindsight，解决不了 outcome bias 与归因错误**，三者不可互相顶替。与 §十 r734B CAST 分工：CAST 分析控制结构为何没执行，本条约束调查者自身的认知偏差。
-
-### r742C-3 ★技术时间线回答不了"系统为何有能力这样做"；没出事的样本也要复盘
-Cybermaniacs（2026-10-26）逐字："A technical timeline answers questions such as: When did the agent begin the activity? Which identity or credential did it use? What tools did it call?… **They may not explain why the system was capable of doing it. That requires a decision timeline**: Why was the use case approved? Which assumptions supported the decision? Who believed the access was necessary? Why was a safeguard reduced? What compensating controls were expected? **Who accepted the remaining risk?** What evidence was available at the time? … When did the practical use move beyond the original approval?"；"A **bare approval** tells investigators that someone clicked a button. A **concise rationale** shows what they believed they were approving."；NIST AI RMF 逐字："calls for organizations to document system objectives, application scope, expected benefits and costs, human oversight, knowledge limits, and risks or impacts across the lifecycle"。决策环境重建清单逐字十一项：information available at the time / information that was missing / uncertainty understood / assumptions that appeared reasonable / competing priorities / time and commercial pressure / role and authority / previous experience / advice received from other teams / confidence in technical controls / perceived consequences of delaying the work。
-- **无事故样本**：同页逐字"Organizations need to **assess decision quality separately from outcome quality**. A good decision should be evaluated according to whether the person: used appropriate information; surfaced important assumptions; considered affected people; followed applicable decision rights; sought relevant expertise; identified material uncertainty; applied proportionate controls; documented the rationale; **defined conditions for reassessment**."；"Agentic systems can strengthen this pattern because **many unsafe decisions will initially produce useful results**. Broad access may make the agent more effective. Reduced review may increase throughput… **The absence of immediate harm becomes evidence that the decision was good. This is how weak decisions gain legitimacy.**"。Thinking Bugs 独立交叉："**unexamined wins teach luck as skill**"、"reviews that **hide the final score until the process is graded**"、"In postmortems, **label luck explicitly** before you change the playbook"。
-- 判据：① 复盘准入不得只挂负面结果（§7.1 触发条件之外补一条"成功但绕过了控制"的抽样复盘），否则"没出事"会持续给弱决策发通行证；② 每个具名批准留**理由**而非 boolean，`why are you doing this` 类问题作 cognitive forcing function（同页逐字 "interrupts automatic action long enough… to articulate the objective, assumptions, boundaries, and expected consequence"）；③ 决策记录须含"什么变化会触发重新评估"，否则批准时成立的假设在用途漂移后无人复核；④ 评"某次没出事的绕行是否可接受"时**先隐藏结果**评过程，再揭结果。与 §7.1 分工：那条管"要不要开复盘"（事前阈值），本条管"复盘调查哪条时间线、哪些样本该进池"。
-
-### r742C 来源与判非（逐字核验，2026-11-14）
-- `www.identecsolutions.com/news/incident-analysis-understanding-biases-and-improving-investigations`（2026-07-20, Mark Buzinkay，WebFetch 200 全文逐字：三偏差定义/两维护队案例/A robust incident analysis evaluates…/误导叙事三句/最佳实践七项）— 一手全文
-- `cybermaniacs.com/cm-blog/the-incident-started-before-the-ai-agent-took-action`（2026-10-26，WebFetch 200 全文逐字：决策时间线 12 问 / bare approval vs concise rationale / NIST AI RMF / hindsight 两危害 / outcome bias 与 weak decisions gain legitimacy / 决策质量九项清单 / cognitive forcing function / 决策环境十一项）— 独立域一手全文
-- `thinkingbugs.com/outcome-bias`（WebFetch 200 全文逐字：Baron & Hershey 1988 *JPSP* 同一决策不同评分 / hindsight 与 outcome 分工 / 两本账 / hide the final score / label luck / unexamined wins teach luck as skill）— 独立域交叉（含 doi 10.1037/0022-3514.54.4.569 原始出处）
-- `biascodex.com/hindsight-bias`（WebSearch 快照逐字：decision journals / 区分 'signals we missed' 与 'noise that became signal only in retrospect' / Fischhoff 1975 与 Roese & Vohs 2012 文献）＋ `sciencewalk.blog/what-is-the-i-knew-it-all-along-phenomenon`（WebSearch 快照，decision journal 与 consider-the-opposite）— 两独立域背景交叉，立场登记
-- **判非**：`outcome bias` / `fundamental attribution` / `Baron and Hershey` / `Hershey` / `decision timeline` / `decision rationale` / `bare approval` / `decision quality` / `two ledgers` / `reassessment` / `cognitive forcing` / `lucky win` / `label luck` 全库 SKILL.md **0 命中**；`hindsight bias` 2 命中＝本技能 §八 r717C 的**反事实语言门**（tinycto 引句）与 `meta/ti-critical-reasoning` 的 belief audit（记录预测是复盘输入），均为**语言/前置记录层**，本轮取的是**评价对象分离与决策时间线层**，明确分工不重述；`near miss` 1 命中＝r717C「near misses 同等价值」，本轮不重复该结论，只在"无事故样本"下另立"绕过控制但成功"这一不同命题。co-learn 台账 `outcome bias` / `decision timeline` **0 命中**，`hindsight bias` 6 命中经查均属 r717C 语言门语境。豆包自留地 WB 0 落地。
-- **未采纳**：Baron & Hershey 实验的具体效应量与样本数（二手转述，不冒充原始论文直读）、HRM 绩效制度设计（超出 RI 复盘技能边界）、NIST AI RMF 完整框架（只取"记录目标与理由"这一条）。A/B 两轮结论一律不复用。
-
-## 十三、让跨事故模式可见：severity 与 taxonomy 分工、起步标签 schema、标注自带证据等级（RI · r746C 2026-11-14 实拉，四独立域交叉）
-
-> §8 用复发率验收单次复盘有没有产生学习，§11 管计数器会不会奖励沉默，§12 管决策与结果分栏。本轮补的是**复盘产物如何变成可检索、可聚合、可核验的组织资产**——单个复盘讲一个故事，五十份打了标签的复盘才说明该往哪投。
-
-### r746C-1 ★ severity 管响应，taxonomy 管学习；只按严重度排序看到的是紧急度不是失效生物学
-Incident Index《Incident Taxonomy and Tags: Reporting Without Gaming Metrics》逐字："Severity ... answers '**how urgent and how bad right now?**' A taxonomy answers '**what kind of failure was this, where did it live, and what do we want to learn across quarters?**'"；"Teams that only sort by severity see trends in **urgency, not in failure biology**."；"**Keep severity for response policy**: paging, comms cadence, post-mortem requirement. **Keep taxonomy for learning**: which services repeat, which dependency classes burn time, where detection lagged." 同一事故可 "SEV2 for response while tags capture 'database failover' and 'vendor API throttle' as facts for analytics"。季度汇总逐字 "top three failure modes, detection gaps, customer-affected hours, and remediation backlog health"，图表须 "sourced from the same canonical tags"。
-- **判据**：复盘模板把两轴拆开——severity 只驱动响应动作与是否必须复盘；taxonomy（子系统/触发因 vs 贡献因素/失败模式/检测来源/客户可见与否/地域租户范围）驱动跨季度检索与投资。两者不可互相替代，更不可用 severity 当学习分类。与 §12 r742C-3「决策时间线」分工：那条重建单次决策的理由链，本条建立**跨事故可比的事实字段**。
-
-### r746C-2 ★ 起步 schema 5–8 字段 + 四个反模式 + 季度把一条模式转成带 owner 的路线项
-Safeguard《How should you tag past incidents so patterns become visible?》（Safeguard Security Team，Last reviewed 2026-10-19；转述 Google SRE Book 第 15 章「复盘完成评审后加入组织历史事故库」与 SRE Workbook「mature postmortem cultures often add **machine-readable tags** and other metadata for downstream analytics」）逐字："**One incident tells you a story. Fifty tagged incidents tell you where to invest.**" 起步八字段：detection source（自有监控/客户/合作方/研究者/审计）／cause class（访问控制/依赖/配置/构建发布/流程缺口/第三方）／affected area／severity／time to detect（分桶）／time to contain／action types（prevent/detect/mitigate）／status。设置六步：选单一可检索仓库→字段做**下拉**（"Free text produces twenty spellings of the same cause"）→回填过去一年→**标签进复盘关闭检查单**（"no postmortem is closed without them"）→每季度按 tag 计数看 top cause class 与最慢 detection source→"Turn one pattern into a roadmap item, with an owner"。四个反模式逐字：**Too many tags**（"Five to eight fields is plenty"）／**Tags as blame**（"Never tag a person. Tag the system and the control"）／**Counting incidents as a score**（"More incidents recorded can mean a healthier reporting culture, not a worse system"）／**One cause per incident**（"Allow multiple cause classes. Google's guidance speaks of contributing causes in the plural"）。近失也要打标，但用单独 severity/type 值以便与完整事故对比。Incident Index 独立补治理："**Assign owners for the taxonomy itself. When services are renamed, migrate tags or map old values explicitly**"、"Prefer **stable enums over clever synonyms**"、若领导只奖"更少事故"就会 "misclassify severity or avoid filing"。
-- **判据**：① 标签字典是**受控枚举且有人负责**，服务改名必须迁移旧值或显式映射，否则跨期对比静默断裂；② 标签是复盘关闭门（缺标签不算关）而非事后补录；③ 季度聚合必须落到一个带 owner 的路线项，只出图表不算闭环；④ 禁用"事故数"当绩效（与 §11 r738C-3「奖励沉默的计数器」同向，本条给出**标签层的抗博弈设计**：tag 系统与控制、不 tag 人、允许多因）；⑤ 近失单独取值，别与完整事故混在同一桶。
-
-### r746C-3 ★ 标注本身要带证据等级：已知 vs 潜在 + 原文锚点
-AI Incident Database 官方 GMF taxonomy（Goals, Methods, Failures；maintainer Nikiforos Pittaras / contributor Sean McGregor，SafeAI 2023 workshop paper）逐字：它是 "a **failure cause analysis taxonomy** for AI systems in the real world, interrelating the goals of the system deployment, the system's methods, and likely technical causal factors"；设计动机之一是公开事故报告 "which may **lack details and technical information**"／"noisy, low-information documents"。结构为**三个互相关联本体**（AI System Goals／AI Methods and Technologies／AI failure causes），每条标注强制配三件："**Confidence modifiers (known and potential)**, corresponding to the degree of certainty of the annotator"／"**Text samples** from the incident report relevant to the assigned label, which **ground each the classification to supporting text data**"／"**Free comments**, where the annotator may provide their rationale, evidence, sources"。检索相似事故时会带出历史标注、示例文本片段与标注者理由，以弥补报告细节缺失。
-- **判据**：任何标签都必须能回答"这是观察到的还是推断的"以及"报告里哪句话支撑它"。**没有原文锚点的标签不得进入跨事故统计**——否则聚合出来的是标注者的猜测分布，不是失效模式分布。三本体结构提示标签维应覆盖「目标／方法／失效因」而非只标后果。与 §10 r734B-3「数据不全须标证据强度、不得把推断写成事实」同构，本条把它落到**标签粒度并给出可机检字段**（confidence modifier + text sample）。与 §8 r717C「复发率按 failure_mode/is_recurrence 打标」分工：那条定义验收指标，本条定义**标签数据的可信度与可核验性**。
-
-### r746C 来源与判非（逐字核验，2026-11-14）
-- `safeguard.sh/resources/blog/tag-past-incidents-so-you-can-search-and-spot-patterns`（Safeguard Security Team，Last reviewed 2026-10-19；WebFetch 200 全文逐字；其引 Google SRE Book《Postmortem Culture》与 SRE Workbook《Postmortem Culture》属**二手转述**，如实登记，未冒充 Google 一手）— **第一独立域（厂商实践一手，含官方二手转录）**
-- `incidentdatabase.ai/taxonomies/gmf`（Responsible AI Collaborative / AIID 官方 taxonomy 页；WebFetch 200 全文逐字；外链 SafeAI 2023 workshop paper CEUR Vol-3381/17.pdf）— **第二独立域（学术/官方分类法一手）**
-- `incidentindex.com/guides/incident-taxonomy-tags-reporting`（Incident Index；WebFetch 200 全文逐字：severity vs taxonomy、useful dimensions、anti-patterns、rollups、governance）— **第三独立域（产品方指南，立场登记）**
-- `hireunderstudy.ai/blog/incident-postmortem-knowledge-capture`（WebSearch 快照逐字：postmortem graveyard、tag everything、决策树提取进 runbook、双向链接、runbook 更新内建进复盘流程）＋ `incidentdatabase.ai/es/taxonomies/csetv0`（CSETv0 字段与分布快照）— **第四独立域交叉（产品博客/镜像，不作结论唯一来源）**
-- **判重**：`machine-readable tags` / `detection source` / `cause class` / `tag as blame` / `five to eight` / `back fill` / `quarterly` / `confidence modifiers` / `GMF` 全库 SKILL.md **0 命中**；`taxonomy` 4 命中逐条核归属均**异命题**——`engineering/wb-agent-evaluation`（Microsoft KDD 2019 SRM 分类法）、`engineering/wb-subagent-delegation`（LLM 只能在固定 taxonomy 内选类别）、`defaults/wb-ponytail`（MCP 五层 taxonomy 触发词）、`engineering/wb-execute-discipline`（同族触发词）；`dropdown` 2 命中在 `wb-artifact-verification` / `wb-release-maintain`（界面控件与发布清单，非标签字典）⇒ 净新。A/B 两轮结论不复用；豆包自留地 WB **0 落地**。
-- **未采纳**：CSETv0 具体伤害等级分布数字、GMF 各标签的 incident 计数、Incident Index 的 RCA 模板与产品导流、hireunderstudy 的自动打标产品能力——前者是时点统计，后者是工具绑定。
-
-## 十四、关闭 ≠ 修复：行动项有效性验证的两阶段、原始 trigger 与三态结论（RI · r751C 2026-11-15 实拉，四独立域交叉）
-
-> 与 §7.4「三态关闭（已完成／显式降优先级／升级）」分工：那条管**动作状态**是否合法关闭，本条管**关闭之前有没有证明措施挡住了原失效**；与 §八 r717C「复发率是结果指标」、§十一 r738C「完成率是过程指标」分工：那两条定验收指标，本条定**单次行动项的关闭准入**。
-
-### r751C-1 ★ 「关闭」是工作量声明，「已验证」是结果声明，两者必须是两条独立字段
-qatronic《Postmortem Action Item Verification: Closed ≠ Fixed》逐字 "**a closed ticket is a claim about effort, and a verified fix is a claim about outcome**"；"All of this machinery answers one question well: **was the work done?** None of it, by itself, answers a different and more important question: **does the fix actually stop the specific failure that caused the incident from happening again?**"；四句对照表逐字 "The ticket is closed." ⇒ "**A change was made, reviewed, and deployed that is plausibly related to the action item's description**"，而 "It's been in production for months with no recurrence." 只确认 "**The exact triggering conditions have not recurred yet, or have recurred but did not reach the same severity by coincidence**"。devopsaitoolkit 逐字 "**'The ticket is closed' and 'the failure can no longer happen' are two entirely different claims**" / "**A remediation is a hypothesis** — 'this change will prevent the failure' — and a hypothesis that is never tested is just **an assumption wearing a completed checkbox**"。
-- **判据**：① 行动项生命周期固定 **implemented → verified** 两段，禁止一步到 closed；关闭条件是「复现原始失效 → 观察到措施确实改变结果」，而非「代码合并／上线数月无复发／QA 签字／加了条测试」——后者各自只证明别的事。② 复盘模板增两栏：**工作量状态**（已实施/未实施）与**有效性状态**（已验证/未验证/不可验证带残留风险），任一空即不完整。③ 「无复发」是弱证据：可能是触发条件未再出现，也可能是复发了但没到同一严重度被巧合掩盖；观察窗须含足够多的**相关机会**（见 C-3）。
-
-### r751C-2 ★ 验证必须打原始 trigger 而非症状；四类措施各有不同验证法，验证者≠实施者
-devopsaitoolkit 逐字 "**Symptom cleared != trigger neutralized. Test the trigger.**" / "**Verification must exercise the ORIGINAL trigger**: reproduce the failure condition (fault injection / game day / staging replay) … **for alerts** -> deliberately create the condition; confirm it fires / **for runbooks** -> have someone unfamiliar execute it end to end / **for retries/failover** -> inject the fault; watch it actually recover"；"**assign verification to someone other than the implementer**, and require evidence … before the action item is allowed to close"；"**'Should' language** … with no test, game day, or observation cited to turn 'should' into 'does'" 是可机检的未验证信号。qatronic 分类表逐字：告警须 "**replayed against the original incident's metric time series** … at the right time, with enough lead time to matter"（阈值按当前基线校准会失效）；断路器须 "**exercised under the original failure's concurrency and latency profile, across every call site** that implements the same underlying retry or request pattern"；输入校验须重放 "**the exact payload (or a faithful equivalent, with sensitive data removed)**" 且验证相邻合法输入不被破坏。
-- **判据**：① 症状消失 ≠ 触发中和；验收动作固定为「注入/重放**当时**的失效条件，看措施是否激活并挡住影响」，不是「看现在一切正常」。② 措施类型决定验证法（告警回放时序／断路器跨所有同构调用点注入原始并发延迟／校验重放原始 payload＋相邻合法输入／runbook 由不熟悉者端到端跑），不可用单一「加个测试」通吃。③ 验证者与实施者分离，证据（game-day 记录／测试结果／告警触发截图）须随关闭附档；「should prevent…」措辞命中即判未验证。④ 无法安全复现时**显式登记残留风险**，不得藏在绿勾后面。
-
-### r751C-3 ★ 三态结论 + 事前成功条件 + 无机会窗口判 inconclusive
-ones.com 逐字 "Keep three outcomes separate: **implemented** means the change was put into practice; **effective** means the evidence meets the agreed condition; **inconclusive** means the evidence is too limited or mixed for a fair decision."；"Define the **measure, target, counting method, baseline, and review window before work begins**"；"**A review window with no releases cannot tell you whether a release-handoff change worked**"；"**A convenient metric can improve while the postmortem problem remains**"（如交付变快不证明要求的评审发生了）；"**Record meaningful changes in team size, scope, workload, or tools that may affect interpretation**"；反模式逐字 "**Starting observation before agreeing on criteria** … makes it easier to **shift the success standard after results appear**" 与 "**Forcing a binary decision**"。
-- **判据**：① 成功条件（度量／目标／计数法／基线／观察窗）必须**在实施前**写明，看结果后再改阈值即无效；证据须直接对应原失效而非「附近但无关」的指标改善。② 结论固定三态，**inconclusive 是一等合法终态**：证据不足或观察窗内没有相关机会时延期或改措施，不默认关闭；上下文变化（人员／范围／工作量／工具）须记录并说明对归因的影响。③ 关闭记录含「成功条件＋基线＋观察窗＋所审证据＋复发检查＋结论＋理由＋剩余工作 owner/复审点」，交给未参与该措施的人也能复述（与 §十三 r746C-3 标签原文锚点同构，但落到**结论粒度**）。④ 与 §7.2 过程动词门分工：那条管行动项写成「可完成的任务」，本条管「完成后按什么条件判它有效」。
-**提升层**：复盘 / 验收协议。触发词：closed ≠ fixed、implemented → verified 两阶段、工作量声明 vs 结果声明、复现原始 trigger、symptom cleared != trigger neutralized、should 措辞门、验证者≠实施者、game day / fault injection / staging replay、implemented/effective/inconclusive 三态、事前成功条件、无机会窗口判 inconclusive、残留风险显式登记。
-
-### r751C 来源与判非（逐字核验，2026-11-15）
-- `https://qatronic.com/blog/postmortem-action-item-verification-closed-fixed`（QAtronic《Postmortem Action Item Verification: Why Closing the Ticket Is Not the Same as Fixing the Failure》，**2026-10-15**；**WebFetch 200，AI 摘要 60s 超时取前 15,000／64,446 字原文逐字**，如实登记：工作量 vs 结果两问、四句对照表、四类措施分类表、"a closed ticket is a claim about effort, and a verified fix is a claim about outcome"、独立复核与残留风险；其引 Google SRE Workbook／PagerDuty／Atlassian 均为**二手转述**，如实登记未冒充一手）— **第一独立域（厂商测试服务博客，商业立场登记）**。
-- `https://devopsaitoolkit.com/blog/postmortem-remediation-without-verification`（DevOps AI Toolkit，James Joyner IV，2026-07-09，Last reviewed Jul 2026；**WebFetch 200 全文逐字**：两个不同声明／假设穿复选框／8 症状／7 根因／Diagnostic Workflow 代码块／IdP 变慢 game day 反例／7 条 Prevention Best Practices／Quick Reference）— **第二独立域（教学/工具站一手，商业立场登记）**。
-- `https://ones.com/blog/best-practices-for-verifying-and-closing-corrective-actions-from-software-project-postmortems/`（ONES，**2026-10-31**，11 min；**WebFetch 200 全文逐字**：三态／事前成功条件五要素／实施与有效分离／无发布的观察窗／证据匹配原失败／6 反模式／验证质量 5 信号）与 `https://ones.com/blog/how-to-verify-whether-corrective-actions-from-a-project-postmortem-were-effective/`（同站姊妹篇，**WebSearch 快照逐字**：完成测试交给非 owner 复述／复发案例须重开决策／不可事后调阈值）— **第三独立域（产品方指南，立场登记）**。
-- `https://risksight.com.au/blog/workplace-incident-management`（RiskSight；**WebSearch 快照逐字**：「An action is closed when the task is complete. **An investigation is closed when the risk has demonstrably changed**」／verification of effectiveness／控制层级）＋ `https://www.kepuchina.cn/...`（本轮 A 域，不作 C 结论来源）— **第四独立域交叉（行业安全实践，不作唯一结论来源）**。
-- **判重**：全库 SKILL.md 精确扫描 `effectiveness verification` / `verification of effectiveness` / `reproduce the original` / `inconclusive` / `closed ticket` / `game day` / `fault injection` / `实施与有效` / `验证有效性` **全 0 命中**；`remediation` 3 命中逐条核归属——`meta/ri-retrospective` §十三 r746C「remediation backlog health」（跨季度聚合字段，异命题）、`engineering/wb-execute-discipline` 与 `engineering/wb-release-maintain`（**豆包自留地**，异命题）、`writing/wb-doc-writing`；`success condition` 1 命中为 `wb-artifact-verification` 定义完成口径、`复现` 27 命中为调试/验证通用词、`残留风险` 1 命中为发布门禁，均异命题登记不复用。`reproduction` 1 命中属实验可复现性。与本技能 §7.4／§八／§十一／§十二／§十三 结论不复用；豆包自留地 WB **0 落地**。
-- **未采纳**：PagerDuty 15/30 天、Atlassian 4–8 周 SLO 等具体时限数字（各站二手转述且随组织变化）、QAtronic 的托管测试服务导流、ONES 产品字段配置、IdP 案例的 2 秒超时与线程池数值、游戏日排期与故障注入平台选型——属产品绑定与运维实现细节。
-
-## 十五、复盘会是独立于文档的第二道门：准入、角色分离与发言权、时间盒议程（RI · r755C 2026-11-15 实拉，四独立域交叉）
-
-> 与 §7.1 / §十一 r738C-1（**文档**准入触发器事前定义）、§八 r717C（**文档**反事实措辞 lint）、§十三（跨事故标签）、§十四（行动项有效性验证）分工：本条管**那一次同步会议本身**——要不要开、谁主持谁记录、谁有发言权、这一小时怎么分配。厂商与教学站立场逐条登记；两来源对「是否设专门行动项时段」结论相反，按 rules/08 §二保留冲突、不强行统一。
-
-### r755C-1 ★ 文档写完不自动等于要开会；会议准入须单独定义且保留提请旁路
-DevOps AI Toolkit《Running a Postmortem Review Meeting: Agenda and Facilitation》（James Joyner IV，**2026-07-13**）逐字「**Not every incident earns a synchronous review. A small, well-understood SEV-3 with an obvious fix can be handled in the doc and a quick async review. Reserve the meeting for incidents that were severe, surprising, or crossed team boundaries — the ones where people genuinely disagree about what happened or what to do. Meeting for every trivial incident trains people to tune out.**」；并逐字「**The document is the artifact; the review meeting is the learning.**」。incident.io 官方《A guide to post-mortem meetings》（**2023-10-11**）给自家做法：「we run a debrief meeting … **for every major or critical incident** … We also **occasionally run them for lower-severity incidents too, at the discretion of the incident lead or by request from anyone involved**」。incident.io guide《Incident reviews》补时点：「**often within a few days, and ideally while the incident is still fresh enough in people's minds**」；同站博客逐字「**Don't wait too long to have the debrief. It's better to have a scrappier post-mortem and to hold the debrief sooner than it is to polish the doc for ages and have forgotten what happened by the time you run it**」。
-- **判据**：① 复盘制度要**两道独立门**——文档门（§7.1 事前触发清单）与会议门（严重度 / 意外度 / 跨团队边界 / 是否存在真实分歧）；「已产出复盘文档」不构成开会理由，反之「不写长文档」也不构成跳过会议的理由（scrappier doc + sooner debrief 是官方明确许可的形态）。② 会议门须留**任何干系人可提请**旁路（与 §7.1 同源），否则「要不要开」变成事后裁量、边界事故被静默降级。③ 每起小事都开会是**失效模式不是勤快**：官方明说会训练参与者把会议当噪声屏蔽；报「复盘覆盖率 100%」不得当作健康指标（与 §十一 r738C-3「越低越好的计数器奖励沉默」同向，本条给会议层的抗博弈口径）。④ 与 §十四 r751C 分工：那条管单次行动项关闭准入，本条管会议这一仪式本身的准入。
-
-### r755C-2 ★ 主持 / 记录 / 事故负责人三者分离；参会规模是发言权变量不是信息量变量
-incident.io 博客 ground rules 逐字「**Take notes**: … **Pro tip: the person running the meeting should not be the person taking notes. Their focus should be as a facilitator.**」；DevOps AI Toolkit 逐字「**Pick a neutral facilitator. Not the person who led the incident. They're too close; they'll re-litigate their own decisions. The facilitator runs the process; they don't need the answers.**」；incident.io guide 给三类候选并各自代价（文档作者「has the most context」/ 事故 lead「ability to replay what happened as they saw it」/ 完全中立的主持人池「It's important to ensure they have **time to prepare**」），统一要求「**comfortable walking through the incident, guiding the conversation, and helping to avoid the conversation getting stuck or too deep**」。**来源冲突如实登记**：guide 把事故 lead 列为合格候选，DevOps AI Toolkit 明确排除；incident.io 自家做法按严重度分档消解——「**For less severe incidents, it's common for the lead to write the postmortem and run the debrief. For bigger incidents, someone else, like a tech lead, will run the debrief. This frees up other key players to contribute to the conversation.**」⇒ 不强行统一，按「低严重度可兼任、大事故必须换人」采用。规模侧逐字「**The larger the "audience," the harder it is for participants to speak openly.** Reviewing what went wrong is challenging enough without feeling like you're **presenting to half the engineering team**」「**Recording the session and sharing is a great way to allow outside "read-only" participation**」「**Don't invite too many people … If it's valuable for people to "sit in," record it instead**」「if you invite all senior leaders, the environment will feel more like '**all the leaders are watching you explain yourself**'」。现场四个引导动作逐字：**Protect the quiet responder**（「The person who made the change under scrutiny will **go quiet or defensive**. Draw them out gently — **they hold the most context**」）、**Manage the loud room**（「Senior voices and executives can steamroll a retro … 'Let's hear from the on-call before we go to solutions'」）、**Redirect blame in real time**（「if Sam had just checked the dashboard」→「So the dashboard existed but **wasn't part of the on-call's normal flow — why not?**」）、**Timebox the rabbit holes**（「park it … keep moving」，incident.io 同向「we'll create a **follow-up** for someone to keep the session focused on learning」）。
-- **判据**：① 会议检查表至少查**三分离**（主持 ≠ 记录 ≠ 事故负责人），大事故由中立者主持并把关键当事人释放为**发言者**；② 「只读旁听」走**录播 + 分享**，不靠扩邀请名单；参会人数上限按「能否坦率发言」定而非按「谁该知情」定；③ 沉默当事人**须被专门引出**——掌握最多上下文的人恰是最可能不说话的人，缺这一动作即会议取证不完整；④ 现场 blame 重定向是**口语动作**，与 §八 r717C 文档措辞 lint 同一原则的两个执行面，不可互相顶替；⑤ 离题讨论转 follow-up 而不是当场判完，且须具名。与 §十三 r746C「标签不 tag 人」分工：那条管跨事故数据结构，本条管会场发言权。
-
-### r755C-3 ★ 会前准备决定会议是不是用来重建时间线；60 分钟按分歧密度分配，亮点刻意放末尾
-DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pull the incident channel, deploy log, and alerts into a chronological narrative **before the meeting. The review examines the timeline; it doesn't reconstruct it live.**」「**Circulate the draft 24 hours ahead.** Participants read the timeline and draft analysis *before* walking in. **The meeting is for discussion, not reading aloud.**」「**Invite the right people, not everyone** … Not a spectator gallery」「**Pick a neutral facilitator**」。定时议程逐分钟：`00:00 (2m)` 引导者定无责/学习框架 · `00:02 (8m)` 作者讲摘要与影响「**Clarifying questions only**」· `00:10 (15m)` 走时间线「Fill gaps, correct times, note surprises」· `00:25 (15m)` 根因/贡献因素 · `00:40 (10m)` 打磨行动项「owner, type, due date each」· `00:50 (5m)`「**What went well + where we got lucky**」· `00:55 (5m)`「Confirm owners, next steps, **who finalizes the doc**」。两条设计注记逐字：「**"what went well" comes near the end on purpose — by then the room has processed the failures and is ready to be honest about what saved them, rather than rushing past it**」「**the largest blocks are timeline and root cause, because that's where disagreement lives and where the learning happens**」。incident.io guide 独立交叉：「**The timeline should be updated with new information, comments and corrections as you go**」、走时间线时向**具体人发问**（「Sara – **how did you know that would work?**」→「We had an incident the week before ...」）、且「**there's no "root cause" section here, which is very intentional**」（与 §7.2 三分、§十 CAST 同源）；同页反向约束「**in reality a great incident review can bounce around between sections … We encourage leaning into the flow of the conversation rather than dogmatically following this structure**」。Common mistakes 逐字含「**No prep, so the hour is spent rebuilding the timeline**」「**Skipping the finalize step. Decide in the room who updates the doc and by when, or it stays a draft forever**」「**Ending with no named owners**」。incident.io 七步框架（WebSearch 快照）交叉：「**Step 2: Map it out** … Stick strictly to facts」「**Step 3: Focus on real-world impact**」「**Step 5: Extract actionable lessons** … the "**so what?**" test」「**Step 7: Finish strong … Celebrate what went well**」；nextretro 快照给 45–60 分钟、时间线会前 15 分钟异步写、detection/decision/recovery 三列。
-- **判据**：① 没提前 24h 发 draft、没预装时间线 ⇒ 会议降级为集体回忆，判**不合格**（与 §八 r717C「时间线严格按当时每人所知重建」互补：那条定内容口径，本条定它必须在会前就存在）；② 时间按**分歧密度**分配（时间线 15m + 贡献因素 15m = 半小时 / 60 分钟），「where we got lucky」放末尾而非开场暖场——顺序是设计，不是礼节；③ 议程是引导工具不是硬脚本，允许回跳但要有人负责 timebox（与 incident.io 的「leaning into the flow」一致）；④ 结尾必须**点名谁定稿、何时定稿**，否则文档永远停在草稿（与 §7.4 三态关闭、§十四验证分工：那两条管行动项状态与有效性，本条管会议产出物的归属）；⑤ 走时间线时向具名人发问「你当时怎么知道这样做有效」，把局域理性挖出来，而不是只念一遍自动生成的事件表。
-- **来源冲突登记**：incident.io guide 主张「**Let improvements surface naturally** … rather than setting aside time specifically for 'action items'」，DevOps AI Toolkit 的 60 分钟议程给了专门 10 分钟打磨行动项。两者立场不同，按 rules/08 §二**不强行统一**：只取可机检共识（owner / due date / 谁定稿必须在场确认），时段分配不作为定律。两站均强调 recency bias / soak time（本技能 §131 已落 r706C），**本轮不复用该结论**。
-**提升层**：复盘仪式 / 会议设计 / 组织学习。触发词：会议是第二道门、Not every incident earns a synchronous review、severity/surprising/跨团队/真实分歧、任何干系人可提请、文档是 artifact 会议是 learning、主持≠记录≠事故负责人、neutral facilitator、re-litigate their own decisions、read-only participation 走录播、观众越大越不敢说、protect the quiet responder、redirect blame in real time、timebox rabbit holes、timeline 会前组装、draft 24 hours ahead、60 分钟定时议程、what went well 放末尾、who finalizes the doc、议程可回跳但要 timebox。
-
-### r755C 来源与判非（2026-11-15 实拉，逐字核验）
-- `https://devopsaitoolkit.com/blog/running-a-postmortem-review-meeting-agenda-and-facilitation`（DevOps AI Toolkit，James Joyner IV，**2026-07-13**，9 min；**WebFetch 200 全文逐字**：会议准入、prep 四条、60 分钟逐分钟议程、两条设计注记、六个 facilitation moves、Common mistakes 五条、文档 artifact vs 会议 learning）— **第一独立域（教学/工具站一手，商业立场登记）**。
-- `https://www.incident.io/blog/a-guide-to-post-mortem-meetings`（incident.io 官方，**2023-10-11**，9 min；**WebFetch 200 全文逐字**：definition、blameless accountability note、三条 ground rules 含主持人不做记录、right people / agenda / 端到端 review / contributing factors / lessons / align on follow-ups、recency bias 与避免当场 commit、自家 debrief 频率与按严重度换主持人、Google Meet 录播、不过度纠正、行动项与严重度成比例、四条 responder tips、尽早开 debrief）— **第二独立域（厂商官方一手）**。
-- `https://incident.io/guide/learn-and-improve/incident-reviews`（incident.io 官方指南；**WebFetch 200 全文逐字**：会后数日内趁新鲜、参会限于直接相关者、larger audience 抑制坦率、read-only participation 走录播、三类主持人候选与代价、facilitator 避免卡住或过深、summary level-set、走时间线向具名人发问并边走边更新、无 root cause 环节是刻意的、contributors/mitigators/risks 三分、行动项自然浮现与二阶效应、soak time）— **第三独立域（厂商官方指南，与博客同厂商不同文档，按独立信源计并登记同源）**。
-- `https://www.incident.io/blog/a-seven-step-framework-for-running-incident-debriefs`（七步框架：ditch blame / map timeline 严格事实 / user-first impact / evaluate response / "so what?" test / owners+due dates 但 sleep on it / finish strong）+ `https://www.nextretro.io/blog/what-is-a-blameless-retrospective`（45–60 分钟、时间线会前 15 分钟异步写、detection/decision/recovery 三列、Prime Directive、语言纠正表）— **WebSearch 快照逐字，第四、五独立域交叉（教学/社区立场，不作结论唯一来源）**。
-- **判重**：全库 SKILL.md 精确扫描 `24 hours ahead` / `circulate the draft` / `neutral facilitator` / `timed agenda` / `what went well` / `rabbit hole` / `quiet responder` / `read-only participation` / `会议引导` / `时间盒议程` **全 0 命中**；`soak time` 1 命中在本技能 §131（r706C 行动项沉淀时间，**异命题**，本轮明确不复用）；`root cause` / `contributing factors` 命中在 §7.2 / §十 CAST（三分与九步，按「合」登记不重述）。与本技能 §十三（标签体系）、§十四（关闭≠修复）、§八（反事实措辞）、§十一（完成率与计数器）分工明确、结论不复用；与 r755A(MI) / r755B(CI) 信源域与结论不复用；与 r754/r753/r752 九模块结论不复用。**豆包自留地 WB 0 落地**。
-- **未采纳**：60 分钟各段分钟数当通用定律（来源自陈是可粘贴到邀请的样例，且明确允许回跳）、Google Meet / 具体录播工具、SEV-3 等厂商分级编号、「sleep on it overnight」等具体时限、nextretro 的 sprint retro 与匿名卡片流程（团队复盘而非事故复盘）。
-
-> 旧节「r759C · FRAM 功能共振：复盘对象从「失效事件」换成「日常绩效可变性的」全文已下沉 `references/r1219E_down.md`（零丢失，按原顺序 retained）。
+## 八、复盘有效性用复发率验收 + 反事实语言门 + 替换测试（2026-11-08 r717C）（全文见 references/knowledge-base.md）
+## 九、来源（2026-11-07 首拉 / 2026-11-08 r706C、r717C 增补）（全文见 references/knowledge-base.md）
+## 十、控制结构视角的复盘：CAST 把「事件链」换成「约束为何没被执行」（2026-11-11）（全文见 references/knowledge-base.md）
+## 十一、复盘文化的有效性度量：完成的行动项、事前触发条件、以及会奖励沉默的指标（全文见 references/knowledge-base.md）
+## 十二、把"决策质量"与"结果质量"分成两栏：结果偏差、决策时间线与无事故样本（全文见 references/knowledge-base.md）
+## 十三、让跨事故模式可见：severity 与 taxonomy 分工、起步标签 schema（全文见 references/knowledge-base.md）
+## 十四、关闭 ≠ 修复：行动项有效性验证的两阶段、原始 trigger 与三态结论（全文见 references/knowledge-base.md）
+## 十五、复盘会是独立于文档的第二道门：准入、角色分离与发言权、时间盒议程（全文见 references/knowledge-base.md）
 ## r763C · （全文已下沉 references/knowledge-base.md 同名小节，r1453B 正文预算下沉）
-## r767C · AAR 事后回顾薄门（四问四步 · 引导者只问不判 · 正式/非正式双轨）
-
-> 本节正文（三独点 + 四域一手来源 + 判重）已下沉 `references/r767C_AAR.md`，结论仍有效：每次行动都过的 15 分钟薄门、follow-up 才产生改进、主持人只问开放题不作评判、正式/非正式双轨并存；与 §十五事故深挖门分工不复用。
-
-## EXT-S1 · 成绩记录必附「仍未证明」栏：改进落地≠效果验证（2026-11-22 外部共学，正文见 references/EXT-S1_仍未证明栏.md）
-三独点速览：①每条改进记录四块结构末栏固定写「仍未解决的限制」，「方法已写进技能」≠「效果已验证」，缺口声明进行文结构而非收尾总声明；②证据四级分档（亲手运行/队内不可复核/推断/未验），承诺「方法可照做」不承诺「战绩可审计」，对他方状态断言须本回合实读否则标 unverified；③修正覆盖三分类：已更新／未变更（给理由）／不可核，不许沉默略过。
-来源：GitHub `dabingfy-dot/solo-to-team-skills`（MIT，commit fedfd4e 2026-11-17，1091 stars）`skills/ops-case-notes` 正文直读+Orchivane Close the turn 节；全文 references/EXT-S1_仍未证明栏.md。2026-11-22 外部项目共学（EXT-S1），判重=全库「仍未证明」0 命中，判「增」。
-
+## r767C · AAR 事后回顾薄门（四问四步 · 引导者只问不判 · 正式/非正式双轨）（全文见 references/knowledge-base.md）
+## EXT-S1 · 成绩记录必附「仍未证明」栏：改进落地≠效果验证（2026-11-22）（全文见 references/knowledge-base.md）
 ## 事故复盘 AcciMap：六层因果映射，别把系统性因素压成一条线性根因链（r795E 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）（正文已下沉 `references/down_RI_r795E_正文下沉.md`，内容零丢失；摘要：旧节）
-## r796E · 公正文化 Just Culture（全文下沉 references/r796E_公正文化.md）
-
-> 三独点（替换测试 substitution test 判 blameless/negligible-reckless-willful 四分类/报告激励链与「报告量下降=问责边界失败」）与 BMJ Reason2000 + GAIN Roadmap 两独立域一手逐字已下沉 `references/r796E_公正文化.md`，结论仍有效：只喊 blameless 会放过故意违规、只罚人会压掉报告量，须同时奖励报告并划清行为界线；与本轮 LOPA（保护层信用判定）分工不复用。
-
-## r800A · 变更分析（全文下沉 references/r800A_变更分析.md）
-
-> 三独点（曾正常→现失效才适用·拿基线比差异 / IS-IS-NOT 矩阵把「问题不存在处」当等值证据 / 临时与渐进漂移最易漏·替换件须规格相同）与四独立域一手逐字已下沉 `references/r800A_变更分析.md`，结论仍有效：找因先锁定差异集合；与本轮鱼骨图（分类穷举可能因）分工不复用。
-
-## r804A · Tripod Beta 事故树（全文下沉 `references/r804A_TripodBeta事故树.md`）
-
-Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常事件倒推；先查屏障存在/可用/有效/被正确使用再追人因（三层因果：直接→前提→潜在）；培训不是万能措施。与蝴蝶结/HFACS/CAST/FTA 分工。
-
+## r796E · 公正文化 Just Culture（全文见 references/knowledge-base.md）
+## r800A · 变更分析（全文见 references/knowledge-base.md）
+## r804A · Tripod Beta 事故树（全文见 references/knowledge-base.md）
 ## r806B · MORT（全文下沉 `references/r806B_MORT.md`）
 
-## r810B · 偏差正常化 normalization of deviance（全文下沉 references/r810B_偏差正常化.md）
-
-> 三独点（Vaughan 定义=社会过程阈值漂移·长潜伏期预警被重释／Feynman Appendix F 认证标准逐次放松+NASA 允许损伤量上调／反制=保留异常为异常+报告安全感+写边界值，非加大惩罚）与 NASA 官方调查 + Vaughan + 玻尔百科 + MBA智库五独立域一手逐字已下沉 `references/r810B_偏差正常化.md`，结论仍有效：听到「一直这么干以前都没事」即漂移证据；可接受偏差清单是会腐败的活文档；与 HRO/NAT/Just Culture 分工不复用。
-
-## r814B · HAZOP（危险与可操作性研究）：用「引导词 × 参数」系统枚举偏离设计意图的场景（RI · 2026-11-27 实拉，≥3 独立域一手）
-
-**独点 1｜核心机制是「引导词 + 参数 = 偏差」，不是自由头脑风暴。** 先精确写下每个节点（node，通常是连接主要设备的管段/逻辑段）的**设计意图**（流量、温度、压力、液位、成分等过程条件），再把一组固定引导词套到相关参数上。IEC 61882 标准引导词：No/NOT（完全否定）、LESS（定量减少）、MORE（定量增加）、AS WELL AS（定性增加/伴随）、PART OF（只实现部分）、REVERSE（与设计相反）、OTHER THAN（完全替代）、EARLY/LATE（相对时间）、BEFORE/AFTER（相对顺序，后四者用于批量/序列操作）。组合无意义即弃用（温度不能「part of」）；引导词的作用是「stimulate imaginative thinking, to focus the study and elicit ideas and discussion」，不是机械勾选。每个可信偏差记录：原因 → 后果 → 现有防护是否充分 → 残余风险不可接受则派发行动。IEC 61882:2016 第二版（2016-03-10 发布，124 页，TC 56 Dependability），源于 ICI 1964 苯酚厂 Method Study、1968 Olefines V 试运行、1977 CIA 首次成文。
-
-**独点 2｜四阶段流程 + 团队构成 + 输出边界。** IAEA 归纳四阶段：definition（定范围、指派专家）→ preparation（收集数据、约定引导词）→ examination（逐偏差逐节点检查）→ documentation and follow-up（**必须验证有流程确保建议被完成**）。团队跨学科，设 leader（facilitator）+ recorder，IAEA 引 IEC 61882 理想 4 人、最多 7 人。输出是**纯定性**——worksheet 记原因/后果/防护/建议并跟踪到完成，本身不产生定量风险数。美国 OSHA PSM（29 CFR 1910.119）把 HAZOP 列为可接受的 PHA 方法之一（与 What-If/Checklist/FMEA/FTA 并列），要求团队具备工程与过程操作专长、至少一名有该工艺经验者与方法论熟手，发现与建议须及时处置记录，**至少每 5 年更新再验证**。
-
-**独点 3｜局限、变体与与相邻方法的分工——形式化结构会制造「彻底感」但不保证穷尽。** 已知弱点：① 依赖启发式而非算法，形式结构给从业者「已彻底」的感觉却不保证所有重要偏差/始发事件/场景都识别到，复杂度越高遗漏越大；② 同一危险场景常经多个偏差浮现（重复）、相邻节点受同一次扰动影响，拖慢进度；③ 纯定性不给量化风险；④ 过度堆引导词与复合偏差反降低效能；⑤ 成功高度依赖团队知识与经验，已有事故归因于无经验团队漏检；PHA 团队认知偏差可致场景漏掉、风险误估、建议遗漏。精简变体有实证收益：Bridges & Marshall 发现 what-if 远快于 2-引导词 HAZOP、后者远快于 7–8 引导词版；某非例行作业从标准 HAZOP 的数十小时降到 2–4 小时，多级 HAZOP 把填表 20h 降到 6–8h。**Delta HAZOP**（基于 CCPS 再验证）聚焦上次研究以来的微妙/渐进变化，是再验证技术而非 IEC 定义的 HAZOP；重复 2–3 轮后中高风险发现数显著下降。分工：**FMEA** 适合离散子系统/部件的量化式优先级排序，**HAZOP** 是定性、场景中心、覆盖操作偏差与人机交互；**HAZID** 是更早的概念/前端阶段粗粒度识别，HAZOP 在详细工程、有 P&ID 时用。
-
-**判据（RI 落地）**：复盘/风险审查若只做「列出可能出错的地方」，等于没有引导词的结构化枚举；反过来，把 HAZOP 当量化概率工具或认为「做过一次就穷尽」也是误用。落地动作：① 先给每个对象写一句可验证的设计意图；② 用引导词×参数逐格生成偏差，空组合显式标注弃用理由；③ 每个保留偏差走完整四栏（原因/后果/防护/行动）；④ 行动项进入跟踪并定期再验证（长周期对象 5 年锚点），把「渐进漂移」单列而非重复全套节点。与 §r804A Tripod Beta（沿事件—屏障—人因—组织重建已发生事故）、§r806B MORT（管理系统完整性基准）、§r806C 蝴蝶结（屏障路径）分工：HAZOP 用于**事前/设计期系统枚举偏差**，其余用于事后或屏障评价。
-
-**判重**：全库 SKILL.md / module-memory / co-learn 对 `HAZOP` / `危险与可操作性` 0 专节；「引导词」仅一句在 wb-execute-discipline references 提及，非机制。豆包自留地 WB 0 落地。
-
-**来源与诚信**：`https://www.edgepedia.org/hazard-and-operability-study`（WebFetch 200 全文逐字：IEC 61882:2016 版本/页数/TC56、ICI 1964 起源、引导词表、四阶段、团队 4–7 人、OSHA PSM 29 CFR 1910.119 与五年再验证、局限与精简变体、HAZOP vs FMEA/HAZID、Delta HAZOP）——第一独立域·结构化知识库；`https://www.wikiwand.com/zh-sg/articles/危害與可操作性分析`（WebSearch 全文逐字：BS IEC 61882:2002 引导词表含 EARLY/LATE/BEFORE/AFTER、参数示例「96% 硫酸 20°C 2.3kg/s」、中型化工厂约 1200 设备管路需约 40 次会议）——第二独立域·百科镜像；`https://www.safehoo.com/Item/5610574.aspx`（WebSearch 全文逐字：ICI 1974、关键词+工艺参数=偏差、四步划分单元/定义关键词/分析原因后果/制定对策、步骤可交替进行）——第三独立域·安全管理站；`https://www.safvr.com/glossary/hazop`（WebSearch 全文逐字：引导词表、节点、COMAH/OSHA 适用场景）——第四独立域·术语库；`https://sgsystemsglobal.com/glossary/hazop`（WebSearch 全文逐字：节点选择→设计意图→引导词→原因后果→防护→带 owner 与 due date 的行动、输出可审计登记簿）——第五独立域·行业 glossary。诚信：Wikiwand 为镜像非原站，按来源族折叠为一条独立证据；起源年份 1964（ICI 起步）与 1974（安全管理网口径）并列如实登记，不强行统一。逐字全文与判非见 `references/r814B_HAZOP.md`。
-
+## r810B · 偏差正常化 normalization of deviance（全文见 references/knowledge-base.md）
+## r814B · HAZOP（危险与可操作性研究）：用「引导词 ×（全文见 references/knowledge-base.md）
 ## r819B · 鱼骨图/石川图（全文见 `references/r819B_鱼骨图.md`，摘要：6M 分类穷举可能因→逐层 Why 追因果、同一原因可挂多类、「治病因不治症状」、复杂问题需配 check sheet 定频；内容零丢失）
 ## r843A · 公正文化（全文下沉 `references/r843A_公正文化JustCulture.md` 留路由行，零丢失）
 
 ## r856B · 险兆报告（全文下沉 `references/r856B_险兆报告.md` 留路由行，零丢失）
 
-## r869C · 偏差正常化：没出事被当成安全证据，标准就在一次次侥幸中被重定义
-
-**独点1** Normalization of deviance(Diane Vaughan 1996《The Challenger Launch Decision》)：明确不安全的做法在没有立刻酿成灾难时逐渐被当作正常——"长潜伏期 + 被误读/忽略/完全错过的早期信号"。挑战者号 O 型圈侵蚀在 24 次成功飞行中被从异常重定义为可接受容差；哥伦比亚事故调查委员会原样借用它描述泡沫撞击的正常化。成因非个体邪恶, 是普通人在生产压力下遵循日常惯例 + 结构性保密(structural secrecy)让任一行动者看不到漂移全貌。
-**独点2** 机制=反向运行的错误学习循环：每次偏差未致灾→被读作"偏差安全"→"没有事故"被当成"存在安全"(与自动化偏见中的遗漏失败同一推理错误)。CCPS 三要素：偏差是人做的、反复发生、且不立即产生坏结果。三特征(IAEC)：渐进(没人周二决定把 Cpk 从 1.33 降到 1.10)、被成功强化(跳过校准十次没出事→怀疑校准多余, 但后果滞后到保修期)、社会性(主管沉默=组织背书, 新人把偏差当"这里的做法")。文化标记："我们一直这么做""标准不现实""终检会抓到"。
-**独点3** 与近邻区分：normal accidents(Perrow)=紧耦合+交互复杂系统的结构属性、未必靠学习；practical drift(Snook)=实际做法与书面程序缓慢脱钩, 常是偏差正常化的载体；latent conditions(Reason)=偏差正常化是潜在条件无声积累的主要方式。对策=基线复核(对照控制计划而非口头传统)、关键偏差强制 8D、校准到期即锁定、审计"不符合处置"趋势(use as-is 占比、8D 门槛是否悄悄抬高)。与 §r810B(偏差正常化全句)分工：那条仅一行留痕, 本条给机制/三特征/近邻判据/反制。豆包自留地 WB 0 落地。
-**来源与判非**：Wikipedia Normalization of deviance(Vaughan 定义/挑战者/Lion Air/沉默文化) + systemicfailure.org(反向学习循环/结构性保密/与 Perrow Snook Reason 区分) + Oulu 大学 Carillion 崩溃论文 PDF(Vaughan 1996/三要件/跨行业案例) + IAEC 质量管理(三特征/文化标记/反制)（WebSearch 2026-12-01 全文逐字）。
-
+## r869C · 偏差正常化：没出事被当成安全证据，标准就在一次次侥幸中被重定义（全文见 references/knowledge-base.md）
 ## r879B · 关键决策法 CDM：问"发生了什么"而非"你怎么做的"，逼出专家默会判断（RI · 2026-12-01 实拉，Gary Klein 官方 CDM 页 + UX Brighton UXDB + KMCenter CTA 中文 + Klein 1989 IEEE 溯源，3 独点；全文见 `references/r879B_关键决策法CDM.md`）（全文下沉 `references/r895B_24Model事故致因模型.md` 留路由行，零丢失）
 
 ## r881B · 实施后评审 PIR：结项后数月才回答"投资兑现了吗"，与经验教训复盘是两道门（RI · 2026-12-01 实拉，苏格兰 SPFM 官方 + UK IPA 效益管理指南 + UK Parliament PAC + ISO 21513 解读，≥2 独立域一手，3 独点；全文见 `references/r881B_实施后评审PIR.md`）（全文见 references/r881B_实施后评审PIR.md）
@@ -346,101 +125,30 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 ## r888B · STPA 系统理论过程分析：事前找"组件都正常却仍不安全"的交互危害（RI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888B_STPA系统理论过程分析.md`）（全文见 references/r888B_STPA系统理论过程分析.md）
 ## r891B · 群体思维 groupthink：复盘要问「异议为何没上台面」，不是只问「谁做错了」（RI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r891B_群体思维.md`）（全文见 references/r891B_群体思维.md）
 ## r893B · 海因里希因果连锁（多米诺）：事故是五块骨牌依次倒下，抽掉中间一块即断链（RI · 2026-12-05 实拉，≥2 独立域一手，3 独点）（全文见 references/r893B_海因里希因果连锁.md）
-## r895B · 24Model 事故致因模型：把「管理缺欠」拆成组织/个人两层四阶段，反向即预防链（RI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895B_24Model事故致因模型.md`）
-
-与 §r893B 海因里希（线性骨牌）、§r795E AcciMap（六层映射）、§r826B 瑞士奶酪（多层孔洞）分工：本章专管**双层四阶段行为控制缺欠定位与反向预防链**。
-**独点1 · 2层×4阶段**：安全文化（根源）→管理体系（根本）→习惯性行为（间接）→一次性行为+物态（直接）→事故；组织层=前两、个人层=后两，四阶段=指导/运行/习惯/一次性（超星逐字）。
-**独点2 · 原因具体化+行为演化**：间接=安全知识/意识/习惯不足，根本=管理体系缺欠，根源=安全文化欠缺；「一次性行为来自习惯性行为...运行行为为安全文化指导行为所导向」；应急部「换人不如换文化/制度」，二八定律组织主宰80%。
-**独点3 · 反向预防链+责任划分**：致因链反向=预防链；责任=直接（最近动作/物态）/间接（知识意识习惯缺乏者）/主要（管理团队）；「每个原因可用实际方法解决」是相对 Reason 模型最大特点。
-**来源与判非**：航安在线 + 超星慕课全文逐字 WebFetch200；应急管理部 docx 本地回退禁用如实登记、百度百科交叉；`24Model` 仅 §r826B 未采纳一句被提及，判「增」不删有效声明。
-
-## 十、复盘提问的四道语言闸门（r940A · 来源：PagerDuty Postmortem Docs《The Blameless Postmortem》`postmortems.pagerduty.com/culture/blameless/`，2026-11-18 实拉，26,922 B / hash `c0c23ebd1dc8`）
-
-- **（r940A-1）疑问词门：问 what / how，不问 who / why**：原文给的原话级建议是"Ask 'what' questions（你当时以为在发生什么？你下一步做了什么？）"、"用 how 问题让人描述**允许事件发生的条件**"，并明确"**避免 why**，因为它迫使人为自己的行为辩护，从而把归因推回个人"。→ 修正本技能 §5.3 的问法：**"为什么没能更早发现"是典型的 why 问句**，会把责任压回当事人；改写成 **"当时有哪些信号已经存在？哪些信号本可以更早亮？"**。判据：**换一个疑问词，就换了归因方向**——这是零成本、可机检的语言级干预。**提升层**：模型（提问设计）。
-- **（r940A-2）确认偏差要配"结构性反方"，且反方不能由队内一人扮演**：原文的反制是 appoint someone to play devil's advocate **或邀请外团队来提任何问题**，理由是**队内已经"习以为常"的假设只有外人问得出**；同时原文提醒 devils advocate 容易引入对抗情绪。→ 判据：**"我们都同意"不是证据，是共同盲区**；复盘要么请一个无利害关系的外部提问者，要么把"反方"角色显式轮换并规定只提问题不下结论。**提升层**：工作流（复盘流程）。
-- **（r940A-3）把主语从"你"抽象成"一个响应者"（inspecific responder）**：原文的落地句式是"**Anyone could have made the same mistake**"——问"一个响应者在那个界面、那条告警、那个时间压力下会怎么做"，而不是"你为什么这么做"。→ 与 §8.3 替换测试的分工：**替换测试是判定"该不该问责"的分析工具，本条是访谈时的措辞装置**——同一事实，换成不特指的主语后，其他人也敢补充"我当时也看到过同样信号"。判据：**具体到人只会得到辩解，抽象到角色才能得到系统因素**。**提升层**：模型（措辞装置）。
-- **（r940A-4）出现防御时用 contrasting 先修关系再继续**：原文给的两段式是——先说什么**无意**（"我无意暗示你能力不行"），再说什么**有意**（"我想问的是哪些情境因素会让任何响应者这样做"），并重申复盘的共同目的（理解系统因素、协作找动作）。→ 判据：**防御不是态度问题，是安全感被威胁**；此时继续追问事实只会加固防御，必须先恢复 mutual purpose / mutual respect 再回到分析。**提升层**：工作流（会议主持）。
-
-## r944B · 复盘证据留存五条：事件流不是状态快照 · 压缩损失有配额 · 调用与结果成对不可劈 · "没改"要显式声明 · 截断的输出不算摘要（来源：OpenClaw 官方《Session state on disk》`docs.openclaw.ai/reference/session-management-compaction/store.md` 5,821 B / `cce6e290d088` +《Compaction》`docs.openclaw.ai/concepts/compaction.md` 42,384 B / `260742ba2280`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
-## r949B · 复盘证据五条：账本无内容≠可公开 · 采集开关须事发前开 · 执行≠关联 · 四态字段与 unknown≠allowed · 动作发生≠授权成立（来源：OpenClaw 官方《Audit records》`docs.openclaw.ai/cli/audit.md` 21,411 B / `8f7ce1635ae3`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
-## r953A · 回滚复盘五条：三处版本一致 · 降级不回退迁移 · 恢复点按"代"成套 · 备份须 WAL-aware · 恢复终点是验证通过（来源：OpenClaw 官方《Rollback and recovery》`docs.openclaw.ai/install/updating/rollback-and-recovery.md` 32,185 B / `245eeffaf725`、《Gateway and service recovery》`docs.openclaw.ai/cli/doctor/recovery.md` 18,523 B / `3a36f238106d`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
-## 十一、多 agent 复盘：先分失败类别，再判致命性，最后才谈归因（来源：MAST《Why Do Multi-Agent LLM Systems Fail?》`arxiv.org/abs/2503.13657` + HTML v3 附录 A + TRAIL《Trace Reasoning and Agentic Issue Localization》`arxiv.org/abs/2505.08638` +《Which Agent Causes Task Failures and When?》`arxiv.org/abs/2505.00212` + Agent-as-a-Judge `arxiv.org/abs/2410.10934` + PagerDuty《Postmortem Process》`response.pagerduty.com/after/post_mortem_process/`、《The Blameless Postmortem》`postmortems.pagerduty.com/culture/blameless/` + Atlassian《Incident postmortem》`atlassian.com/incident-management/postmortem`，2026-12-06 r1122C 十站逐站实拉）
-
-- **★别用"模型不行"概括多 agent 失败：先归到 3 类 14 模式**：MAST 由 150 条 trace、专家标注、`kappa = 0.88` 得出 14 个失败模式，聚成三类——**系统设计（FC1）**：违任务规格 11.8%、违角色 1.5%、步骤重复 15.7%、丢对话历史 2.8%、不知终止条件 12.4%；**agent 间失配（FC2）**：对话重置 2.2%、该问不问 6.8%、任务脱轨 7.4%、隐瞒信息 0.85%、忽略他人输入 1.9%、推理-行动不一致 13.2%；**任务验证（FC3）**：过早终止 6.2%、未验证/不完整 8.2%、错误验证 9.1%。原文还明确「a well-designed MAS can result in performance gain when using the same underlying model」。→ 判据：**复盘第一条先打标签（FC1/FC2/FC3 + FM 编号），标签打不出就别谈根因**；同一模型下设计可改，所以"换更强模型"不能作为首选项。**提升层**：工作流（复盘分类骨架）。
-- **★成功轨迹也不是零失败：致命项与非致命项要分列**：MAST 附录 J 三条发现——「Successful runs are not failure-free」；「Certain failures, such as 1.5 Unaware of Termination Conditions and 2.4 Information Withholding, appear almost exclusively in failed runs, suggesting they are critical bugs」；而「3.2 No or Incomplete Verification and 3.3 Incorrect Verification appear frequently even in successful runs」。→ 判据：**复盘抽样必须含成功样本**；把 FM 分两栏——"出现即大概率失败"（1.5 / 2.4 类）优先堵，"出现但不致命"（3.2 / 3.3 类）按系统性弱点排期。只看失败样本会高估验证类问题、漏掉成功里的隐患。**提升层**：工作流（抽样与分级）。
-- **★"验证过"要问是哪一层：低层检查通过不等于任务成立**：MAST 举 ChatDev 例子——生成的国际象棋程序「passes superficial checks (e.g., code compilation) but contains runtime bugs because it fails to validate against actual game rules」；干预实验里加一层 **high-level task objective verification**，ProgramDev 成功率 **+15.6%**。→ 判据：**复盘验证环节要画层级：语法/编译 → 单测 → 业务规则 → 目标达成**，并指出这次卡在哪层；只有低层检查就写"未验证目标层"。**提升层**：工作流（验证分层）。
-- **★自动归因只能当线索：agent 级 53.5%、step 级 14.2%**：Who&When 用 127 个 MAS 的失败日志做基准，最佳方法「53.5% accuracy in identifying failure-responsible agents but only 14.2% in pinpointing failure steps」，且「some methods performing below random」，连 o1 / DeepSeek R1 也「fail to achieve practical usability」。→ 判据：**自动归因结论一律标"候选"，必须人工复核到具体步**；报告写"责任 agent / 决定性错误步"时附置信度与复核人，不能把模型判断当事实。**提升层**：工具（归因）/ 工作流（复核门）。
-- **★trace 本身难读：最好模型只有 11%，所以原始记录不能只留摘要**：TRAIL 建了 148 条人工标注 trace，覆盖单/多 agent、软件工程与开放检索，结论是最佳 Gemini-2.5-pro 在 trace 调试上「scoring a mere 11%」，并指出难点在于「interplay of external tool outputs and language model reasoning … more challenging than traditional software debugging」。→ 判据：**复盘留证要保留工具输入/输出成对、模型推理原文、时间戳**；只留摘要会让后来者无法定位（与 r944B「调用与结果成对不可劈」同向，此处补"多 agent 交织导致可读性更差"的量化依据）。**提升层**：工具（证据留存）。
-- **★复盘有时限、行动项要收敛**：PagerDuty 规定 SEV-1 在 **3 个日历日**内、SEV-2 在 **5 个工作日**内安排复盘会；timeline 是首要内容，每个时间点要挂指标或数据链接；会前约 **24 小时**发review；行动项「Be careful with creating too many tickets. Generally we only want to create things that are P0/P1's」；会议 **15-30 分钟**，只做事实对齐与行动确认。→ 判据：**多 agent 事故复盘同样定时限、定 owner、只开 P0/P1 行动项**；行动项超过一屏就说明没排序。**提升层**：工作流（复盘节奏）。
-- **★无指责要落到"blame-aware"的四个偏差对策**：PagerDuty 引 Dekker 的旧/新错误观，并给四组对策——基本归因误差→聚焦情境而非个人特质；确认偏差→指定反方/跨团队提问；后见偏差→**从事件前向后果顺推**，不要从结果倒推；负面偏差→同时记录处理得好的部分。提问用 what/how，避免 why（why 会逼人自证）。→ 判据：**复盘纪要检查四件事：时间线是否顺推、是否有反方、是否只写负面、问题是否全用 why**。**提升层**：工作流（会议语言）。
-- **提升层**：工作流（分类/抽样/验证分层/时限/提问）/ 工具（归因复核、trace 留存）。触发词：MAST、FC1/FC2/FC3、14 模式、成功轨迹也有失败、致命与非致命、验证分层、high-level verification、Who&When、53.5%、14.2%、TRAIL、11%、blame-aware、后见偏差、从事件前顺推。
-
-## r899B · 欣赏式探询（Appreciative Inquiry）：先查「什么有效」再设计，4D 不是问题分析的镜像（RI · 2026-12-07 实拉，WRHA/Cooperrider & Whitney 官方 PDF 原文 + 中欧商业评论 2012 + 维基百科 4D/DEFINE 条目，≥2 独立域一手，3 独点；全文见 `references/r899B_欣赏式探询4D.md`）
-- **定义与出发点**：Cooperrider & Whitney 原文"the cooperative search for the best in people, their organizations, and the world around them... systematic discovery of what gives a system 'life' when it is most effective"，提问"strengthen a system's capacity to heighten positive potential"。AI 1980 由 Cooperrider 与 Srivastva 在 Case Western Reserve 创立（另有 1987 起源说，如实登记两说）。⇒ 复盘不只问「哪里坏」，要独立问「哪里最好、为什么还活着」；成功核心是复盘一等字段。
-- **4D 四步各有产物**：Discover「 inquire into the best of the past and the present」→ 成功故事与积极核心；Dream「create a compelling, memorable and ambitious picture of the desired future」→ 结果导向愿景；Design「determine what should be」→ 共同愿景与关系/角色/职责约定；Destiny「determine what will be」→ 自组织行动。中文源逐字「发现：探询组织成功的原因，确定从过去走向现在和未来最核心的成功要素」「实现：帮助员工设计自己的方法和手段去实现梦想」。⇒ 验收按四段分别交产物，禁把 Dream 当 Design 跳过。
-- **DEFINE 前置**：维基条目指出 4D 之前有 DEFINE 步——「identifying what sponsors of the inquiry want more of」，且 AI 后来定位不是「problem-solving 的对立面」而是靠 generativity（"the creation of new ideas that people want to act on"）。⇒ 复盘开场先定义「我们要更多什么」，再进 4D；AI 不是禁止谈问题，是换生成式路径谈问题。
-- **边界与失效**：AI 假设「what we focus on becomes our reality」「the language we use creates our reality」是社会建构命题，不等于因果证据；巴西营养食品 700 人会谈后利润 200%、希尔咨询事业部收入 84%/利润 92% 均为单案例自述，非对照实验。⇒ 复盘报告把「积极叙事产出」与「绩效因果」分栏，案例数字标来源性质，不写成普适效应量。与既有 FRAM（成功失败同源）分工：FRAM 解释为何同一机制既致成也致败，AI 提供从成功侧取样的访谈流程。
-
+## r895B · 24Model 事故致因模型：把「管理缺欠」拆成组织/个人两层四阶段（全文见 references/knowledge-base.md）
+## 十、复盘提问的四道语言闸门（全文见 references/knowledge-base.md）
+## r944B · 复盘证据留存五条：事件流不是状态快照 · 压缩损失有配额（全文见 references/knowledge-base.md）
+## r949B · 复盘证据五条：账本无内容≠可公开 · 采集开关须事发前开 · 执行≠关联（全文见 references/knowledge-base.md）
+## r953A · 回滚复盘五条：三处版本一致 · 降级不回退迁移 · 恢复点按"代"成套（全文见 references/knowledge-base.md）
+## 十一、多 agent 复盘：先分失败类别，再判致命性，最后才谈归因（全文见 references/knowledge-base.md）
+## r899B · 欣赏式探询（Appreciative Inquiry）：先查「什么有效」再设计（全文见 references/knowledge-base.md）
 ## r901B · Turner 组织脆性/人为灾难孵化模型（全文见 `references/r901B_Turner组织脆性事故模型.md`，摘要：六阶段定位/孵化期四类必查/预警失败三机制；内容零丢失）
 
-## r903B · KPT 与 Start/Stop/Continue：把复盘收敛到「一个实验 + 一个回看日期」（RI · 2026-12-07 实拉，FocusRetro + LeaderTools 官方全文，≥2 独立域一手，3 独点；全文见 `references/r903B_KPT与StartStopContinue.md`）
-- **KPT 三列是因果链**：Tries 回应投票出的 Problems，成功的 Try 下次升为 Keep；引擎是「每次开场先 review 上次 Try 并判 worked/dropped/needs another sprint」，跳过则 Try 列永远增长却不改变任何事。Problem 必须写成本（"reviews took three days and two tickets missed the sprint" 才可催生实验），Try 最多三条、每条带 owner 与两周判据；失败 Try 要显式记为结论不许静默删除。
-- **SSC 七步/30 分钟**：Set scope→静默写→先读 Continue→读 Start/Stop→聚类各 2 票→**只选一个 start 一个 stop**（各带 owner+date）→两周后回看 "Did the start happen? Did the stop stick?"。具体性三要素 Situation/Observed Behavior/Impact——"communicate better" 不可执行，"周五下午发客户更新" 才是行为。
-- **按阶段选格式**：问题已明确要改什么→SSC 快速定夺；还在「为什么会这样/该试什么」→KPT 先诊断再实验。两者都把改进变成可判定字段（成本+行为+owner+日期+回看判据）；与 r767C AAR（每次行动的 15min 薄门）分工：前者高频薄门、本条周期性收敛门。
-
-## r905B · 时序事件图 ECFC / NASA STEP：先有时序事实线，再谈因果（RI · 2026-12-08 实拉，NASA NPR8621.1 I-3.1+I-3.3 官方全文 + 台湾 coapre ECFC 图卡 + improvement.company，≥2 独立域一手，3 独点；全文见 `references/r905B_时序事件图ECFC与STEP.md`）
-- **ECFC 结构**：首块=primary effect，每个 effect 的 cause 成为右侧下一 effect，cause 下方列两个「使其成立」理由，追到「可纠正以防复发」即根因；本身定性、不产频率（量化须接 FTA/ETA）。图卡符号：事件方框 / 条件椭圆 / 推测虚线 / 实线时序箭头+虚线影响箭头，事件从左到右按时间排、写「主词+动词」。
-- **NASA STEP**：多线性时序事件矩阵，事件用严格「actor+action」格式；缺口用逻辑树（Back STEP/FTA）系统假设；质量控制=poison word lists + event pairing + 每个 event/link 的必要充分逻辑检验，工作表通常改 3-5 次才定稿；产出 nonjudgmental descriptive product。
-- **判据**：HSE「start with a factual timeline；sequence alone does not prove causation」——事件发生时间与报告时间分开、冲突显示不确定、不可用叙事抹平缺口；事件≠条件≠causal factor（后者不自动是根因）；图上显示「当时知道什么」防后见之明；与 r767C AAR/r819B 鱼骨分工：ECFC/STEP 是二者底座，管时序+因果链可视化。
-
+## r903B · KPT 与 Start/Stop/Continue：把复盘收敛到「一个实验 +（全文见 references/knowledge-base.md）
+## r905B · 时序事件图 ECFC / NASA STEP：先有时序事实线，再谈因果（全文见 references/knowledge-base.md）
 ## r1219E · 个人构念储备格栅（全文下沉 `references/r1219E_个人构念与储备格栅.md`，摘要：元素→三元组引两极构念→1-7 打分成网格、聚类/PCA 显两难、构念随时间变；内容零丢失）
 
 ## r907B · 因果回路图与系统基模（全文下沉 `references/r1220B_down_cld.md`，摘要：CLD 先画结构再定根因、R/B 环负链接奇偶、饮鸩止渴 vs 舍本逐末、延迟致振荡；内容零丢失）
 
-## r1220B · 帆船复盘 Sailboat Retro：视觉隐喻把「拖累/风险/目标」摆到同一张图上（RI · 2026-12-10 实拉，RetroFlow 官方全文 + BoardSnap 词条全文 + Creately + Parabol，≥2 独立域一手，3 独点；全文见 `references/r1220B_帆船复盘Sailboat.md`）
-- **★四区隐喻 + 先定岛**：
-- Wind 推进力 / Anchor 当前拖累 / Rocks 前方风险 / Island 目的地目标，Sun（可选）近况正向；Speedboat 只有 engine+anchor，Sailboat 多了 rocks 与 island。它把抽象列名换成可视叙事，且 island+rocks 天然把讨论拉出当前 sprint。→ 硬判据：**先达成 island 共识再贴任何便签**——CoolRetrospectives 逐字「without an agreed destination, wind and anchors are just vibes with no direction to be judged against」。
-- **★六步时间盒（45–60min）**：Set stage 5min（定岛）→Silent brainstorm 10min（一便签一想法）→Share&discuss 20min（顺序 Island→Wind→Anchor→Rocks，追「这个 anchor 会不会撞上那个 rock」的关联）→Dot voting 5min→Action 10min（Anchor 怎么砍/Rock 怎么绕/Wind 怎么维持，各带 owner+date）→Close 5min。→ 判据：讨论聚焦 anchors 与 rocks，因二者产出最清晰行动项；**每条 rock 必须有 watcher**（「a rock that never gets discussed is a risk nobody owns」），否则只是好看的图。
-- **★分工与边界**：<30min→Start Stop Continue；纯情绪→Mad Sad Glad；行动导向→DAKI/Starfish；首次复盘→更简单格式；3–12 人，大组分组各画船。与 §KPT/§SSC（诊断与快定）、§AAR（每次行动 15min 薄门）、§个人构念格栅（挖评价尺子）分工：帆船复盘管「可视化 + 目标对齐 + 前瞻风险 + 落 owner/date」。→ 边界：无 dot voting 收敛、无 action owner/date、无 rock watcher 时，视觉化反而掩盖「没做出决定」。
-
-## r1222B · ORID 焦点讨论法：对话按 事实→感受→意义→决定 四层推进，跳层即会议失败常态（RI · 2026-12-10 实拉，ICA Associates 官方全文 + 北京市教委督导论文 + 百度百科/心创国际 ToP 起源，≥2 独立域一手，3 独点；全文见 `references/r1222B_ORID焦点讨论法.md`）
-- **★四层各问什么、反应层最常被砍但砍是错**：Objective「deals only in observable facts」先把组锚在共享信息、人人可答；Reflective 邀情绪/联想/记忆，ICA 逐字「Cutting it is a mistake. Feelings shape interpretation whether or not they are voiced... resurface later as resistance that appears to come from nowhere」；Interpretive 连事实与反应成 shared meaning；Decisional 落 what/who/by when，决定才 genuine 非 nominal。→ 判据：四层问题串缺 R 层=未完成。
-- **★顺序是硬约束 + 参与分配**：逐字「Used out of sequence, or with levels skipped, a group tends to argue about implications before it has agreed on facts, which is the ordinary way meetings fail」；常见失败=前五分钟就提行动、情境从未检视。客观层「answerable by everyone」、决定层只有资深/自信者舒服回答——从客观层起步使**安静者在风险升高前已发言**；真技能是「holding that structure without steering the outcome」。共识=人人被听见/理解推理/可支持方向，**非全员无异议**。
-- **★与复盘格式分工 + 落点**：ICA 明确适用 evaluation and debriefs（turning what happened into something the group has actually learned）；与 §AAR（15min 薄门）/§帆船（可视化+owner/date）/§KPT-SSC（收敛格式）分工——ORID 管对话提问层次与顺序，可叠用（先 ORID 不跳层，再 KPT/帆船收敛行动项）。验收四件：四层齐且按序、客观层纯事实无归因、决定层带 owner/date、共识按「听见/理解/可支持」判。**agent 边界**：人类群体引导法，迁移多 agent 复盘属类比，仅「产物分层」与「决定带 owner/date」两条可机检。
-
-## r1224B · 柯氏四级评估（Kirkpatrick/New World KM）：从结果倒推定义各层，多数评估卡在 L1 满意度（RI · 2026-12-10 实拉，台湾公务员培训 PDF + ERIC ED605969 实证全文 + PMC7241512 + MBA智库 + eslearning 2026，≥2 独立域一手，3 独点；全文见 `references/r1224B_柯氏四级培训评估.md`）
-- **★四层问什么 + 新柯氏拆子项**：原版（Donald Kirkpatrick 1959，4R）L1 反应（满意度，只作改进参考不能当结果）→L2 学习（知识/技能/态度，笔试实操）→L3 行为（岗位行为改变，靠上级/同事/客户观察）→L4 结果（事故率/生产率/离职率/客户满意）。新柯氏（父子 2010/2016）拆：L1=参与度+关联度+顾客满意；L2=知识/技能/态度/**信心+承诺**；L3 加**必要驱动因子 Required Drivers**（增强/鼓励/酬偿关键行为的制度）；L4 加**领先指标 Leading Indicators**（结果出来前的短期信号）。→ 判据：L3 无 drivers 行为不迁移；L4 用 leading 补早期信号。
-- **★两个结构性主张：从 L4 倒推 + 四层非彼此独立**：NWKM 逐字「definitions ... determined backwards from L4 (result) to L1 (reaction)」使评价反哺设计(washback)；并主张 L1+L2 一簇、L3+L4 一簇，理由是簇内相关高于 L2↔L3 跨簇最弱（Liao&Hsu 以 192h 针灸培训做 H1/H2 检验）。呼应「过程量 vs 结果量」——结果量应加权更重，L3/L4 比满意度更有意义但更难证明。
-- **★边界：多数卡在 L1 + 与相邻模型分工**：2026 综述逐字多数项目只停在 L1「smile sheets」、仅约 12% 受训者迁移所学。→ 判据：只报满意度的「培训有效」不合格，须至少给 L2 习得 + L3 行为证据。Phillips ROI 第五层(结果货币化)/CIRO(Context/Input/Reaction/Output)/Kaufman 五层(加社会回报)是扩展替代不混报；与 §r822B Kolb（单次学习怎么发生）、§r767C AAR（行动薄门）分工——本条管「干预后分层验收 + 从 L4 倒推设计」。agent 边界：可机检两条=「有无 L3 行为改变证据（非仅满意度）」与「有无从期望结果倒推定义」，L4 业务数据须人类提供不自证。
-
-## r1244B · 决策日志：把「怎么选」和「选得好不好」拆开，判断在结果出来前写下（RI · 2026-12-11 实拉，≥4 独立域一手，3 独点）
-
-来源：AVT Business School《The Decision Journal》白皮书（2026-06，PDF 一手）+ Leaders Loop《Decision journals & calibration: judge the choice, not the result》+ 费马测试《用决策日志观察自己怎么选，而不是给选择打分》+ LoomJournals《Printable Decision Journal》，2026-12-11 WebSearch 四域逐字片段交叉（WebFetch 本地回退禁用如实登记）。
-
-- **独点1 · 日志记过程不记分数**：一次选择拆两半——「当时怎么权衡（看了哪几条信息、略过哪几条、多久定、问了谁、留了什么退路）」是结果前已发生、不因结局改变的可核对事实；「结果好不好」留给事实说话。⇒ 日志字段固定为情境/决策/备选与为何否决/预期结果/置信度/当时情绪，不写「这次选对没有」；只记过程不看结果会把「我努力权衡过」当成「我判断得对」，回看栏必须留但只记预期与实际的差在哪。
-- **独点2 · 结果出来前写理由，是防结果偏差与后见之明的机械动作，不是靠意志**：Annie Duke 的 resulting（用结果给决策打分）与 hindsight（事后改写「我早就知道」）都无法靠回忆纠正——大脑会把预决策逻辑重写成与实际一致。⇒ 判断理由、置信度、备选必须在结果未知时落到纸上，30/90/365 天再回填结果；与 §八 r717C 措辞门、§十二 r742C 两栏评分互补——那两条管模板措辞与评分分离，本条管**时间戳**：理由条目的写入时间早于结果，才可被事后核对。
-- **独点3 · 置信度要可校准，且复盘要等情绪退潮**：写 0–100% 置信度并定期回填结果，看的是「说 70% 时对约 70% 吗」（Lichtenstein & Fischhoff：题越难，自信越超出正确率；Tetlock 预测锦标赛/CEO 过度自信 Ben-David Graham Harvey QJE——80% 区间实际只覆盖约三分之一）；刚做完决定写「复盘」多是辩护词（Nisbett & Wilson 1977 人对自己心理过程能读取的有限），隔 30 天才分得清当时依据与后来结果。⇒ 验收看三件事：置信度是否留了可回填的数值、条目写入时间是否早于结果日期、回看是否在延迟之后；缺一即退化为单向乐观记录。判重：decision journal/决策日志/resulting/calibration 在 RI 正文/refs/module-memory/co-learn 全库 0 专节（r742C 结果偏差、r824B premortem 异命题——那条管事前验尸、本条管决策时留痕）。
-
+## r1220B · 帆船复盘 Sailboat Retro：视觉隐喻把「拖累/风险/目标」摆到同一（全文见 references/knowledge-base.md）
+## r1222B · ORID 焦点讨论法：对话按 事实→感受→意义→决定 四层推进（全文见 references/knowledge-base.md）
+## r1224B · 柯氏四级评估（Kirkpatrick/New World KM）（全文见 references/knowledge-base.md）
+## r1244B · 决策日志：把「怎么选」和「选得好不好」拆开，判断在结果出来前写下（全文见 references/knowledge-base.md）
 ## §r1248B · 反事实思维（全文下沉 `references/r1248B_反事实思维.md`，摘要：上行管行为/下行管情绪按目标选·additive比subtractive更促改进·反事实含因果假设须回事实线核验；内容零丢失）
 
-## §r1271B · A3 问题解决法：一页强制 PDCA 链 + 三角色共创，汇报只是副产品（RI · 2026-12-12 实拉，≥5 独立域一手，3 独点；全文见 `references/r1271B_A3问题解决法.md`）
-
-- **独点1 · A3 是"边写边把问题想透"，汇报只是副产品**：严格一页、强制 PDCA 完整链、图表为主、团队过程共创、持续改善追踪载体；当汇报材料补写就丢了"用一页强制顺序堵跳步"的核心价值。丰田：能在一页纸上组织并解决=思考集中结构化。
-- **独点2 · 两类 A3 别混 + TBP 八步不可跳**：问题解决型（已发生偏差）走现状→目标→根因→对策→效果→标准化，重根因验证；提案型（未发生变革）走背景→现状→期望→方案→收益→计划，重方案比选。TBP 八步的第②分解问题（层别/帕累托）与第④把握真因（5WHY+验证）不能省——90% 对策无效源于根因没找对，根因没找对源于现状没数据。
-- **独点3 · 三角色 + KT 定位**：所有者（管流程文档）/导师（给方向激发找解、不给答案）/响应者（对结果有利益的第三方）；导师直接给答案摧毁共创。KT 问题分析法在"厘清问题本质"步可调用，5Why 在"找原因点"步调用——A3 是串起它们的骨架，不与单工具并列互斥。判重全库 A3报告/问题解决/丰田问题解决 0 专节。
-
-## §r1275B · GRAI 复盘法：四步闭环 + 目标质量门 + 洞察提炼密度门（RI · 2026-12-12 实拉，≥4 独立域一手，3 独点；全文见 `references/r1275B_GRAI复盘法.md`）
-
-- **独点1 · GRAI = Goal(回顾)/Result(结果)/Analysis(分析)/Insight(总结) 四步闭环，与 AAR 分工**：GRAI 比 r767C AAR 四问多两道显式门——G 步要求目标符合 SMART（目标不合理则结论无说服力），I 步要求提炼可复用规律而非只列行动项；AAR 是当场轻量四问、GRAI 是项目/活动级结构化沉淀。→ 判据：目标说不清先补目标再复盘，别对着错目标归因。
-- **独点2 · R 步结果对比分四类，"过程中新增目标"须单列**：结果超出/基本一致/未达成/活动中新增目标（意外情况）；结果用数据量化差距（如"完成率 80%、延期 3 天"）而非好坏形容词；A 步可用树状图（核心问题→主因→要素层层递进）或人/流程/资源/外部四维度拆解，目的是发现问题非追责。→ 判据：把新增目标硬塞进原目标分母＝制造假差距。
-- **独点3 · Insight 不是越多越好，须列优先级并闭环到责任人/时间/验证标准**：一次复盘真正有价值的经验 2–3 条即可，改进计划过细过多会失焦；须形成文字持续积累，落地跟踪明确 owner/执行时间/验证标准。→ 判据：与 r751C「关闭≠修复」衔接——I 步提炼的规律要能落成可验证字段；判重全库 GRAI/KT 复盘 0 专节（命中均 ORID/A3 异命题）。
-
-## §r1279B · 六顶思考帽：平行思维是全员同时同帽，不是按人分帽（RI · 2026-12-12 实拉，≥4 独立域一手，3 独点；全文见 `references/r1279B_六顶思考帽.md`）
-
-- **独点1 · 同一时间全员同一顶帽，禁把不同帽分给不同人**：de Bono 官方明确批评「advising participants to adopt different hats at the same time」「treat hats as personality types」是错误、违背平行思维；角色从人身上移到时间上——黑帽五分钟提案者也找风险、黄帽五分钟反对者也说好处。→ 判据：记「谁何时戴哪帽」时间轴，不给人贴「黑帽人格」标签；主持人兼决策者会把换帽指令变成引导结论的信号。
-- **独点2 · 六帽语义与顺序硬约束**：白事实/红感受（无需理由≤3min）/黑风险（必给逻辑理由，非坏帽）/黄价值（逻辑积极论证）/绿创意/蓝控流程（定议程+收尾结论与行动）。黄在黑前（批判先出现会关闭找优点）；蓝首尾；建议序列 蓝→白→绿→黄→黑→蓝（解题）或 蓝→白→黄→黑→红→蓝（检验方案）。每帽 3–5min、绿约 10min、整体 30–40min、4–8 人；>12 人红帽流于形式。
-- **独点3 · 价值三件与边界**：规定角色降自我防御 + 投射注意力到六面 + 颜色符号使切换轻量；只组织讨论不证明方案正确，brainstorming 近似单独拉长绿帽非六帽。与 §r1222B ORID、§r903B KPT/SSC、§r767C AAR 分工——六帽管「按思考模式分批推进」，可先按帽产材料再按 ORID 收 owner/date。判重全库六顶思考帽 0 专节（命中均判重词面）。
-
+## §r1271B · A3 问题解决法：一页强制 PDCA 链 + 三角色共创，汇报只是副产品（全文见 references/knowledge-base.md）
+## §r1275B · GRAI 复盘法：四步闭环 + 目标质量门 + 洞察提炼密度门（全文见 references/knowledge-base.md）
+## §r1279B · 六顶思考帽：平行思维是全员同时同帽，不是按人分帽（全文见 references/knowledge-base.md）
 ## 正文下沉 r1293B-3（见 `references/knowledge-base.md` §r1293B-3，零丢失）
 ## §r1320B · 领结图 Bowtie（全文下沉 `references/r1320B_领结图Bowtie分析.md`，摘要：FTA预防+ETA后果一图·顶事件=失控临界点·屏障owner+状态证据·无共因失效；内容零丢失）
 
@@ -460,10 +168,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 ## §r1410B · 名义群体技术 NGT：结构化收敛，把"谁嗓门大"从决策里拿掉（RI · 2026-12-17 实拉，≥4 独立域一手，3 独点；全文见 `references/r1410B_名义群体技术NGT.md`）（**正文已下沉** `r1535B_down_r1410B.md`，零丢失）
 ## 正文下沉 r1453B-2（见 `references/knowledge-base.md` §r1453B-2，零丢失）
 ## 正文下沉 r1455A（见 `references/knowledge-base.md` §r1455A，零丢失）
-## §r1485B · 未遂事件 Near miss：报告是学习系统不是计数（RI · 2026-12-20 实拉，DEKRA+SSRN deaf profession+TNO2013+HBS Edmondson ≥4 独立域一手，3 独点；全文 `references/r1485B_未遂事件.md`）
-
-- **摘要**：未遂报告是学习系统非计数指标（惩罚致崩塌、奖励致稀释）；三条件=后果计算/系统摩擦/弱闭环致信息不上行，「聋职业」=强责任与弱倾听并存；越接近伤害的未遂越依赖心理安全上报。判据：KPI 从「报告数」改「学习转化数」，每条指派 owner+缩闭环。全文 refs。
-
+## §r1485B · 未遂事件 Near miss：报告是学习系统不是计数（全文见 references/knowledge-base.md）
 ## 正文下沉 r1489E（见 `references/knowledge-base.md` §r1489E，零丢失）
 ## 正文下沉 r1535B（见 `references/knowledge-base.md` §r1535B，零丢失）
 ## §r1538B · Kelley 三维归因/共变模型（正文已下沉 `references/r1562B_down_r1538B.md`，零丢失）
@@ -486,12 +191,5 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 ## r1632B · Debriefing with Good Judgment（正文见 `kb/002.md`；零丢失，保留路由不掉链）
 
-## r1634B · 事故调查认知访谈 CI/ECI：先无诱导取全量记忆，再分轮补线索，禁止用结论倒灌证词（RI · 2026-12-27 实拉，≥6 独立域一手；全文 `references/r1634B_事故调查认知访谈.md`）
-- 独点1：Fisher & Geiselman (1988 NIJ 终报；Geiselman 等 1985) 原版四 mnemonic＝情境重现（编码特异性 Tulving & Thomson 1973）／全部报告（hypermnesia，不让受访者自审相关性）／改变顺序（倒序打断图式重构）／改变视角（他人所见，仅问「可能看到什么」不问猜心思）；实验室 25–35% 更多信息且不增错误，Geiselman 1985 正确事实 41.2 vs 催眠 38.0 vs 标准警访 29.4 且错误率无显著差；标准警访常打断约 11 次、多在开口 7.5 秒内（Fisher & Geiselman 1992）
-- 独点2：Memon, Meissner & Fraser (2010, PP&L 16(4):340–372) 25 年元分析（研究空间 57 篇/65 实验，46 篇入元）：正确细节 d=1.20（NFS>10000、59 效应仅 1 负）、错误细节 d=0.24、虚构 d=0.08 不显著，平均准确率差 <1%（MDIFF=0.32%, 95%CI −0.74~1.38）；调节＝儿童 d=0.91/老人 d=1.99 对青年 1.21，高唤醒事件 d=1.06<中性 1.43，延迟越长正确效应降(r=−0.29)而虚构升(r=+0.50)，MCI 错误细节 d=0.30>原版 0.12；对手为标准化结构化访谈时效应降（1.09 vs 1.38）
-- 独点3：现代 ECI 与落地＝Fisher & Geiselman (1992/2010) 改为「建立 rapport→全部报告→心智情境重现→聚焦检索＋与受访者记忆组织相容的提问」；倒序/换视角因虚构风险与增益有限被多版删去（Boon & Noon 1994；Roberts & Higham 2002；Dando 等 Sketch MRC 让受访者自绘减少暗示）。agent 事故访谈四步＝先取无引导自由叙述→按日志/时间线自绘线索（不先给结论）→按当时情境/角色分轮追问→逐条标「观察/推断/来源」与证据等级；高应激事件宜 48–72h 后走「即时安全问→回放/走查→完整 CI」三步混合（Geiselman）。与 §r837B CIT、§r905B ECFC/STEP、§r884B sensemaking 分工
-
-## r1643B · ETTO 效率—彻底性权衡：成功与失败同源，复盘要查当时局部合理性（RI · 2026-12-28 实拉，≥4 独立域一手；全文 `references/r1643B_ETTO效率彻底性权衡.md`）
-- 独点1：Hollnagel (2009, Ashgate/CRC 2017; ISBN 9780754676775) 主张人按已发生/正发生/将发生调整行为，通常牺牲彻底性换效率（ETTO）是常态；「these are due to the very same processes that produce successes, rather than to errors and malfunctions」，故失败与无差错绩效须一起研究。有限时间下多数权衡结局良好、运气耗尽才出事，事后明显而当时合理。判据：不得把「抄近路」直判为态度错误，先重建当时资源/工期/目标冲突
-- 独点2：个人规则＝「It will be checked later by someone else」「checked earlier」「It looks like a Y, so it probably is a Y」；组织规则＝negative reporting（不报告=一切正常）、降本指令、double-bind（明说安全第一、隐含冲突时生产优先）；以 tractability（可知/不可知）更新 Perrow 的 interactiveness。PubMed 29122975 对 8 家英国全科诊所 62 次访谈实证：处方链不同阶段分别偏效率或彻底性、不可同时最大化，效率取向多因高工作量被迫。判据：按事件链逐阶段标「优先级+谁定的+当时约束」，而非只贴末端标签
-- 独点3：与 §r897B 韧性四概念/§r1581B 无责复盘/§r1622B WBA/§r1594C 后见之明分工＝本条管**正常绩效变异中的权衡机理与可查规则**；边界＝Safetymatters 批其逻辑牵强概念浅，且按程序工作场景 ETTO 空间较小但管理层仍在。落地四件＝逐阶段 ETTO 日志、个人/组织规则命中清单、double-bind 显式上报最小决策点、环境设计（让合规容易）优先于培训；来源：Hollnagel 原书目录与内容简介＋PubMed 29122975＋Wikipedia ETTO＋Safetymatters 2013＋HSEdays
+## r1634B · 事故调查认知访谈 CI/ECI：先无诱导取全量记忆，再分轮补线索（全文见 references/knowledge-base.md）
+## r1643B · ETTO 效率—彻底性权衡：成功与失败同源，复盘要查当时局部合理性（全文见 references/knowledge-base.md）

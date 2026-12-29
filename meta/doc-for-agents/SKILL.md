@@ -91,15 +91,6 @@ description: 按「会被切片检索、只取一节、只引一句」原则写 
 - **判重**：`defaults/ci-context` §r1537C-2 只记了 `bootstrapMaxChars 20000`/`bootstrapTotalMaxChars 60000` 两个数字，本条讲**注入面归属（子代理/跨目录/链接越界）与截断语义**，重叠约 25%；全库 `Subagents get only` 0 命中、`注入面` 0 命中。
 - **提升层**：工作流（指令分层：谁能看见哪份文件）/ 可复用 Skill（指令文件放置检查单）。触发词：subagents get only AGENTS.md、bootstrap injection、outside workspace treated as missing、20k/60k、shortened in the prompt、daily notes not injected、prompt is not a security boundary。
 
-## r1553C-3 · 文档要给 agent 三条不同用途的入口：实例工具、文档检索、社区问答，再加一条不依赖 MCP 的直读通道（来源：docs.n8n.io `connect/workflow-sdk/build-with-ai.md`，7,471 B / 880 词，2026-12-23 r1553C 一手实拉；逐串命中 `n8n MCP server` / `GitBook docs MCP server` / `Kapa.ai docs MCP server` / `Questions the docs alone don't answer: forum threads and blog posts` / `Docs as Markdown` / `Append .md to any docs URL` / `n8n CLI skill` / `n8n-cli skill install --global` / `Managing workflows from the terminal with JSON, without an MCP server` / `The SDK itself ships inside n8n as the @n8n/workflow-sdk package` / `Your agent doesn't install it`）
-- **★三条 MCP 各管一段，别用一个顶三个**：**实例 MCP**＝对这台机器做事（建/改/发布工作流、跑执行、管凭据）；**文档 MCP（GitBook）**＝查与读文档；**社区 MCP（Kapa）**＝文档答不了的问题（论坛帖、博客）。→ 判据：**"文档里没有"不是"没人做过"**，该转社区通道而不是让模型编。
-- **★第四条是不装 MCP 的直读通道**：任意文档 URL **加 `.md`** 即得纯文本，`llms.txt` 当索引；另有 CLI skill（`n8n-cli skill install --global`）用 JSON 管工作流，**完全不需要 MCP**。→ 给"只能跑命令、接不了 MCP"的环境留后门，是文档站设计的一部分，不是临时技巧。
-- **★别让 agent 装 SDK**：`@n8n/workflow-sdk` **随实例一起发货**，agent 不需要安装——文档明确写出这一点，避免 agent 自行 `npm install` 引入版本漂移。
-- **★这一页本身就是"给 agent 的说明书"**：它把"接什么、按什么顺序用、起始 prompt 模板"写成一张表并让用户**直接粘进 agent 指令**——可复用形态：**文档站为 agent 单独出一页 `for-ai` 清单**，而不是指望 agent 自己从人读文档里拼出调用顺序。
-- **判重**：与 §r1511B（文档站四层取用：llms.txt / `.md` / `?ask=&goal=` / sitemap）部分重叠（`.md` 与 llms.txt 已落），本条增量是**三通道分工 + CLI 兜底 + SDK 不装 + for-ai 页形态**，独有增量 >50%。→ **提升层**：工具（MCP 三通道与 CLI 兜底）／工作流（文档取用路由）／可复用 Skill（"给 agent 的接入页"模板）。触发词：GitBook docs MCP、Kapa、forum threads、n8n-cli skill install、SDK 随实例发货、for-ai 页。
-
-## r1614A-3 · 一份合同只有一个主人 + walkthrough 复验绑定 + 活文档不写工具总数（全文见 `references/knowledge-base.md` §r1614A-3；提升层：可复用 Skill／工作流）
-- 要点：每个合同/工作流保留唯一 canonical owner，别处只链接不复述；合同变更与实现同改，并核对相关指南示例与恢复步骤。录制式 walkthrough 记版本/commit、OS/架构、provider 版本、夹具来源+digest、公开命令或 MCP 调用、期望答案、观测结果/限制、耗时资源与清理结果；命令/契约/夹具/构建/provider/宿主一变换就重跑。活文档不写“10 个以上工具”的字面总数，链生成目录；验证记录只在被引用时保留。
-
-## r1614C-2 · 共享链接是编译时快照，不是实时查询：旧链接重开不纳入新增数据，改数据必须重编译（全文见 `references/knowledge-base.md` §r1614C-2；提升层：工作流／工具）
-- 要点：MCP 工具映射选好过滤条件与列后 “Compile link” 得到的能力链接是**编译时快照**；源里后来新增匹配记录，重开旧链接仍返回原来的行，新链接才含新行。链接同时固化了投影：只给选中的列，被排除的票据、描述、优先级、MCP endpoint 与 token 都不出现在响应里。→ 给 agent/人发数据链接时标注快照范围与时间；源数据变了要重编译，别把旧链接当实时看板。
+## r1553C-3 · 文档要给 agent 三条不同用途的入口：实例工具、文档检索、社区问答（全文见 references/knowledge-base.md）
+## r1614A-3 · 一份合同只有一个主人 + walkthrough 复验绑定 +（全文见 references/knowledge-base.md）
+## r1614C-2 · 共享链接是编译时快照，不是实时查询：旧链接重开不纳入新增数据（全文见 references/knowledge-base.md）

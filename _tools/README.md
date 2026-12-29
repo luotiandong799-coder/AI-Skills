@@ -15,13 +15,13 @@
 | `ocr_tool.py` | 独立离线 OCR（图片不外传） | ✅ 已实测（RapidOCR，中文图识别通过） | `pip install rapidocr-onnxruntime pillow`（走 http://mirrors.aliyun.com/pypi/simple）；备选 paddleocr / Tesseract |
 | `dag_scheduler.py` | 多 Agent DAG 状态机底座：依赖/就绪队列/并行分层/循环依赖检测/质量门禁/重试上限/检查点恢复 | ✅ 已验证 | 标准库 |
 | `execution_intelligence.py` | EDG 编译校验 + Guard 求值 + GDR 决策复用 + CCS 执行证书账本 + Token 估算统计 | ✅ 自测 8/8 + 验收对照通过 | 标准库 |
-| `eval/rsi_eval.py` | 受控技能自改进评测与晋升门禁：外置确定性判分 + train/val/holdout 隔离防泄漏 + **精确双侧 McNemar/符号检验 p<0.05**（Wilson 95% CI、效应量、Bonferroni/Holm 多重比较校正）与 lost=0 不劣化 + 截断/空响应判 error 与 split_sha256 绑定 + 防过拟合/作答模型一致性 + AFSS 静态闸（含字节增幅与纯文字保留率） + dry-run/CAS/原子写/回滚 + **V1/V2 双算子 mutate / evolve**（V2 改正文流程禁改 description、routing 卷零 LLM 预检拒绝、缺省 mutate_max_tokens=8000）+ **min_holdout 功效预检 rc=7（V2 缺省 12）+ strict_holdout 刷卷拦截 rc=8 + experiments.jsonl 全实验账本与 v2_milestone_status 连续 3 独立实验毕业判据**；支持外部 AI 离线作答 JSONL | ✅ 自测 **40/40** + 真模型 dry-run 拒判饱和增益实测 | 标准库（PyYAML 推荐） |
+| `eval/rsi_eval.py` | 受控技能自改进评测与晋升门禁：外置确定性判分 + train/val/holdout 隔离防泄漏 + **精确双侧 McNemar/符号检验 p<0.05**（Wilson 95% CI、效应量、Bonferroni/Holm 多重比较校正）与 lost=0 不劣化 + 截断/空响应判 error 与 split_sha256 绑定 + 防过拟合/作答模型一致性 + AFSS 静态闸（含字节增幅与纯文字保留率） + dry-run/CAS/原子写/回滚 + **V1/V2 双算子 mutate / evolve**（V2 改正文流程禁改 description、routing 卷零 LLM 预检拒绝、缺省 mutate_max_tokens=8000）+ **min_holdout 功效预检 rc=7（V2 缺省 12）+ strict_holdout 刷卷拦截 rc=8 + experiments.jsonl 全实验账本 + applications.jsonl 人审应用账本（record-application）与 v2_milestone_status 仅认 APPLIED 的连续 3 独立实验毕业判据（PROPOSED_PASS 为 dry-run 提案，对 applied 链中性，另计 proposed_consecutive 并列 awaiting_apply）**；支持外部 AI 离线作答 JSONL | ✅ 自测 **62/62** + 真模型 dry-run 拒判饱和增益实测 | 标准库（PyYAML 推荐） |
 | `eval/failure_miner.py` | 失败分类器（五段式①）：只读 train/val；TRUNCATED→infra_truncation / JSON_PARSE_FAIL→format_error / 其余→infra_error 零 API 确定性分类；路由错选交独立 judge **多数票**（`--judge-votes` 默认 3，平票按 ambiguous）分 model_error / label_ambiguity / expected_wrong | ✅ 自测 6/6 + 真跑 route126_workbuddy-claw-wechat-send | 标准库 |
 | `eval/test_miner.py` | 自动造题器（五段式②前半）：routing catalog → target + 近邻小目录（`--catalog-k`）→ 分批 LLM 出候选题（chunk=5 防截断）→ **只出题不判合格**（判定交 test_validator） | ✅ 自测 5/5 + 真跑 12 条候选 | 标准库 |
 | `eval/test_validator.py` | 独立验题器（五段式②后半）：schema / 毒题注入 / 4-gram 0.78 去重 / 独立 judge 判歧义 / 真跑基线定难度（pass_rate ≥0.8 → too_easy 弃）→ 按 sha256 确定性切 train/val/holdout 组装动态挑战集 + `audit_suite` | ✅ 自测 7/7 + 真跑 | 标准库 |
 | `eval/rsi_loop.py` | 五段式主循环（段⑤）：默认「失败分类 → 自动造题 → 独立验题 → 动态挑战集 → `auto_mutate` → `promote`」；传 `--challenge-suite` 时跳过 routing 造题链直接用预校准挑战集进 mutate（V2 正文卷必走）；`--mutation-level V2` 在 routing 卷零 LLM 停 `stop_v2_routing_body_invisible`；V2 缺省 `min_holdout=12`；输出带 `milestone` | ✅ 真跑 + V2 routing 预检零 LLM 拦截冒烟实测 | 标准库 |
 
-| `sink_budget.py` | 超预算 SKILL.md 机械下沉：整节搬进本技能 KB、原位留合规索引行（全文见…）、description 超限折行+全文入正文末节；幂等 | ✅ 2026-12-06 全库 78 项缺陷清零实测 | 标准库 |
+| `sink_budget.py` | 超预算 SKILL.md 机械下沉（预算 TARGET=470 行 / BYTE_TARGET=22000 UTF-8 字节 / DESC_LIMIT=320 字符）：整节搬进本技能 KB、原位留合规索引行（全文见…）、description 超限折行+全文入正文末节；幂等 | ✅ 2026-12-06 全库 78 项缺陷清零实测 | 标准库 |
 | `batch_sink.py` | 小节数本身超预算的巨型技能：连续下沉节合并为批量索引行（默认 40 节/行），保留头部主干节 | ✅ 同上（1514 节/780 节两例） | 标准库 |
 
 ## 诚实边界（不得宣称已解决）
@@ -66,7 +66,7 @@ python execution_intelligence.py run     edg.json facts.json [--apply] [--write-
 python execution_intelligence.py stats   certs.jsonl
 python execution_intelligence.py schema
 
-python _tools/eval/rsi_eval.py self-test                                  # 40 组离线门禁自测（含 V2/功效预检/防刷卷/里程碑）
+python _tools/eval/rsi_eval.py self-test                                  # 62 组离线门禁自测（含 V2/功效预检/防刷卷/里程碑）
 python _tools/eval/rsi_eval.py audit-suite _tools/eval/suites/<suite>     # 考卷格式与跨集泄漏审计
 python _tools/eval/rsi_eval.py promote --skill-dir <dir> --candidate <md> --suite _tools/eval/suites/<suite>  # 默认 dry-run
 python _tools/eval/rsi_eval.py mutate  --skill-dir <dir> --suite _tools/eval/suites/<suite>   # 可改层：train/val 失败 → LLM 自动改稿
@@ -78,7 +78,7 @@ python _tools/eval/rsi_loop.py --skill-dir <dir> --suite _tools/eval/suites/<sui
 python _tools/eval/rsi_loop.py --skill-dir <dir> --suite <挑战集目录> --challenge-suite <挑战集目录> --mutation-level V2 --min-holdout 12 --strict-holdout  # V2 正文卷闭环（默认 dry-run）
 
 # ---- 每日学习闭环（learning_loop.py；全局参数 --state-dir / --repo 放在子命令之前，默认即本机正式路径）----
-python _tools/learning_loop.py selftest                                # 19 组全离线闭环自测
+python _tools/learning_loop.py selftest                                # 22 组全离线闭环自测
 python _tools/learning_loop.py weakness --top-n 8 [--sync]             # 只读扫描当前主要薄弱点（--sync 同时写入问题池）
 python _tools/learning_loop.py precheck --host workbuddy               # 08:28-22:28 每 2h 共 8 槽窗口+租约+日限闸门（手动调试加 --ignore-window）
 python _tools/learning_loop.py heartbeat --run-id <id>                 # 续心跳（默认 TTL 40 分钟）
@@ -113,7 +113,7 @@ python decision_model.py --file req.json --raw                                  
 python skill_gap_audit.py                                  # 结构硬缺口，exit 1
 python skill_gap_audit.py --full --kb-diff origin/main      # 加三表与 KB 同步门
 ```
-口径：硬失败只认 YAML 合法、name=目录名、description≤1024、无重名、无重复 H2、无本地断链、本次新增 r 条目已进 KB；行数预算与无 version 只告警。`pre-commit` 跑结构门，`pre-push` 跑全量门。
+口径：硬失败只认 YAML 合法、name=目录名、description≤320（推荐≤260；>260 软告警）、无重名、无重复 H2、无本地断链、本次新增 r 条目已进 KB；行数 >500 与无 version 只告警。`pre-commit` 跑结构门，`pre-push` 跑全量门。
 
 **harness_distill.py** — 个人 Harness 周蒸馏（2026-12-09 接入）：
 ```
@@ -130,7 +130,7 @@ python proxy_dead_guard.py --quiet    # 无输出（计划任务用）
 ```
 口径：`ProxyEnable=1` 且 `ProxyServer` 指向 127.0.0.1/localhost/::1 的端口、`socket.connect` 失败（失败后等 2s 重试一次，避免误杀「刚启动还没 listen」）→ 判死代理 → 置 `ProxyEnable=0` + `InternetSetOptionW(39/37)`；修复写日志 `ph_flr6bcc7dnd7//ph_k3k1qnpzntxv//主数据//logs//proxy_dead_guard.log`。计划任务 `WB_ProxyDeadGuard` 每 5 分钟跑 `pythonw ... --quiet`（LogonType=InteractiveToken）。规则出处 `rules/02`「Clash Verge」段。
 
-7. **V2 受控改进已毕业（`graduated=true`，连续 3/3）**：`rsi_eval.py` 自测 40/40 只证明门禁与统计防线逻辑正确；实测毕业证据 = 三个不同 holdout 指纹连续通过：`file-semantic-filing` v1.0.3 基线 0.6667→1.0 wins=8 p=0.00781；`caigou-procurement` v2.15.3 0.5→1.0 wins=12 p=0.00049；`local-file-dedup` v1.2.1 0.5→0.9583 wins=11 p=0.00098；均 num_comparisons=3（Bonferroni α=0.01667）、lost=0、gate_relaxed=False（均 dry-run PROPOSED_PASS、strict_holdout）、此前失败记录（git-repo-recovery incomplete）保留在账本未删。三份候选经人审落盘为 live `SKILL.md`（`local-file-dedup` 剔除候选放松安全红线的「顺延次优」句）并以 train/val 复验；**毕业只代表这 3 个技能正文卷上受控增益成立，不等于「已证明通用能力提升」**。
+7. **V2 受控改进已毕业（APPLIED-only；`graduated=true`，连续 3/3）**：`rsi_eval.py` 自测 62/62（以 `python _tools/eval/rsi_eval.py self-test` 实测为准）只证明门禁与统计防线逻辑正确；毕业只看 **APPLIED** 连续链：`--apply --approve-by` 精确字节发布，或已提交 `_tools/eval/ledger/applications.jsonl` 里的人审应用记录（`candidate_sha256` / `applied_sha256` / `human_revision` / `applied_commit`，由 `record-application` 校验 experiment_id、40 位 hex commit 且该 commit 触及目标技能）合并为 APPLIED。`PROPOSED_PASS` 只是 dry-run 提案，对 applied 链中性（另计 `proposed_consecutive`，未进 applied 链的列入 `awaiting_apply`）；同一 holdout 重复通过忽略；失败/拒判/回滚/坏时间戳打断链。2026-12-28 三条独立 holdout dry-run `PROPOSED_PASS`（`file-semantic-filing` v1.0.3 基线 0.6667→1.0 wins=8 p=0.00781；`caigou-procurement` v2.15.3 0.5→1.0 wins=12 p=0.00049；`local-file-dedup` v1.2.1 0.5→0.9583 wins=11 p=0.00098；均 num_comparisons=3、Bonferroni α=0.01667、lost=0、gate_relaxed=False、strict_holdout）经人工审查于 2026-12-28 13:31 以 commit `016003451889bad357ac0464a0dea508345f01c4`（r1637）落盘：filing 精确一致；dedup 人工删掉候选危险句「首选缺失则顺延到次优存在项」并收紧守卫；caigou 人工细化绿灯定义（后续隐私占位符脱敏不算应用差异）；三份候选经人审落盘为 live `SKILL.md` 并以 train/val 复验；失败的 `git-repo-recovery` 实验（基线 2 题截断判 incomplete 拒判）保留在账本未删，不计入 V2 pass。补记人审应用后 `v2_milestone_status()` 实测：`graduated=true`、`consecutive_independent_passes=3`、`proposed_consecutive=3`、`awaiting_apply=[]`；**毕业只代表这 3 个技能正文卷上受控增益成立，不等于「已证明通用能力提升」**。
 8. **`learning_loop.py` 安全与信任边界（不夸大）**：
    - 本机 `OSFileLock` 与 `active_leases` 心跳租约只约束**共用同一 `--state-dir`** 的本机进程；跨机 `main` 一致性依赖「只有一台授权机执行 `integrate --push` + 非强推 fast-forward push（远端 CAS）」，不在不同机器间共享文件锁。
    - `writer_identity.json` 的 `authorized_host == socket.gethostname()` 是**流程防误写边界**（防豆包本地/其他会话/其他机器跑错写入命令），不是抵御本机恶意篡改的安全沙箱；`validate` 中的 `test_command` 在隔离临时 worktree 与超时内执行，但并非 OS 级沙箱，因此候选仍须经 `test_command` 审查或走 `eval_suite` 门禁。

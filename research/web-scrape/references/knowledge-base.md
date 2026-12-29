@@ -161,3 +161,75 @@
 - **安全与边界**：页面输出按不可信处理，套应用自己的 HTML policy（含远程图片限制）；提取器不执行页面脚本、不抓媒体，只看输入 HTML 里已有的内容，纯客户端请求后才出现的内容取不到（转 browser-automation）。
 - **回归口径**：`--strict-markdown` 要求与 Defuddle 精确一致，当前 250 个 fixtures 中 43 个失败；默认 runner 也标记文本不一致。→ 判据：严格回归失败率是已知债，不能把“接近兼容”说成 exact compatibility。
 - **判重**：`empty operand positions` / `same status ID appear once` / `leading indentation tabs` / `43 of 250` 全库 0；与 r1615A-2（清洗删改/盲评）同源不同面，重叠 <30%。**提升层**：工具（抽取字段选择）／工作流（复用目的→投影）／可复用 Skill（代码/公式/线程验收）。触发词：codeBlocks、leading indentation tabs、empty operand positions、x^{2}、status ID、doc.charts、--strict-markdown、43/250、untrusted HTML。
+
+## r1311C-1 · 抓取结果要分两个问题：内容多旧（新鲜度）与条目是否还存在（活性）；缓存窗口 `maxAge` 只回答前者（来源：GitHub `firecrawl/firecrawl`·`skills/firecrawl-build-scrape/references/freshness-and-liveness.md`，SHA `b598ce89b03ccc64aead0a34bf1a762c25e97613`，2026-12-14 r1311C 经 GitHub 工具实拉全文；逐串命中 `Two separate questions. Keep them separate in code` / `Freshness — how old is this content? Controlled by maxAge` / `Liveness — is the thing the page describes still active?` / `Set maxAge explicitly when the feature has a real staleness bound` / `maxAge: 0 skips index reuse and takes the live scrape path` / `surfaces live-site failures that a reused copy would have masked`；全库 `cacheState` 0 / `cachedAt` 0 / `内容活性` 0）
+- **★两个问题写进两个变量**：“这份内容有多旧”由缓存窗口决定（可自动）；“页面描述的东西还在不在”只能由应用按源站语义判断（不可自动）。把两者揉成一个“是否最新”的布尔值，等于让缓存替你判断业务状态。
+- **★`maxAge` 三种用法**：省略＝让服务按域名自适应（多数读的正确默认）；显式给值＝该功能确实有过期上限；`0`＝跳过索引复用走现场抓。`0` 的代价是延迟，收益是**暴露被复用副本掩盖的站点故障**——只在对“过期会导致错误或昂贵决策”的读上这样花。
+- **★解析类接口不吃这个旋钮**：不缓存的接口忽略客户端传入的窗口也不存结果，别在那里调参自我安慰。
+- **与 `缓存失效键` 条分工**：那条管本地指纹回放的键与统计；本条管**服务端索引复用的窗口语义与两个问题的分离**，重叠约 30%。→ **提升层**：工作流（抓取语义分层）／可复用 Skill（新鲜度预算）。
+
+## r1311C-2 · 验证“我拿到的是缓存还是现场”：命中状态、时间戳、来源 URL 三件证据；而 `url` 相等只能证明“可能没重定向”（来源：同上；逐串命中 `cacheState — "hit" or "miss", present only when index reuse was eligible` / `With maxAge: 0 the field is absent, which is itself the confirmation that no indexed copy was used` / `cachedAt — ISO timestamp of the reused copy, present on a "hit"` / `url — the URL the response came from` / `Differing values mean the request was redirected` / `Equal values are not proof that no redirect occurred, because url falls back to the requested URL when the engine reports none`）
+- **★命中证据要看三件**：`cacheState`（hit/miss，只有在“有资格复用”时才出现）、`cachedAt`（复用副本的时间戳，仅 hit 时给）、`url`（响应真正来自哪个 URL）。三者一起才说明“我拿到的是哪一份、多旧、从哪来”。
+- **★字段缺席也是一种证据**：设了 `maxAge: 0` 后 `cacheState` 缺席，本身就是“没有用索引副本”的确认——不要把“没这个字段”当成“没实现”。
+- **★反向证据的不对称必须写清**：`url` 与请求 URL 不同＝一定发生过重定向；相同＝**不能**证明没重定向，因为引擎不上报时 `url` 会回落到请求 URL。→ 判据：**只把“不同”当证据，“相同”当过证据就等于把缺失当否定**。
+- **提升层**：工具（响应元数据校验）／可复用 Skill（抓取证据三件套）。
+
+## r1311C-3 · `200 + 内容非空` 只证明抓取成功，不证明条目仍有效：优先取源站 API 的状态字段，证据不足就停在 `unknown` 而不是猜 active（来源：同上；逐串命中 `200 plus non-empty content means the fetch succeeded, not that the item described by the page is still active` / `plenty of sites serve a full page for a removed record` / `Prefer a source-specific API or identifier where one exists` / `Those usually state a status that the rendered page only implies` / `keep the state unknown and stop before an expensive or irreversible step rather than assuming active`）
+- **★状态码不是业务状态**：下架/删除的记录常常照样返回整页，抓取成功与“还在售/还在招/还生效”是两件事。→ 判据：**涉及“是否仍有效”的结论，必须有页面内的源站信号，不能拿 200 顶替**。
+- **★能用源站 API/标识取状态就别读渲染页**：API 直接给状态，渲染页只能“暗示”。→ 判据：**同一事实有两个来源时，选那个“说”而不是“暗示”的**。
+- **★不确定就 `unknown` 并停**：在昂贵或不可逆动作（下单、报名、删除、发布）之前，证据不充分时保持 unknown 并停手，而不是默认 active 往前冲。
+- **与 `四·结构化提取` 分工**：那条管字段抽取的 schema；本条管**抽取结果之外的“存在性状态”判定与停手点**。→ **提升层**：工作流（存在性判定链）／可复用 Skill（不可逆动作前的证据闸）。触发词：200 not active、unknown state、source-specific API。
+
+## r1340C-5 · 取回请求故意最小化（不含超时/格式/提示/抽取参数）；跨源重定向要新一次调用，同源每跳重验（来源：同上，SHA `2e816422`；命中 `The request deliberately omits timeout, format, prompt, and extraction controls` / `cancellation is a direct execution argument, while presentation and higher-level LLM concerns belong outside safe retrieval` / `A cross-origin redirect requires a new tool call` / `repeats URL validation for every same-origin redirect hop`）
+- **★请求只带 URL**：取消是执行期参数（signal），超时/格式/提示/抽取都不进取回请求——**取回阶段一旦接进 LLM 语义，抓回的东西就不再是“原始资源”**；展示与抽取留给上层。
+- **★重定向按“同源/跨源”分治**：同源每跳重跑一次 URL 校验并限跳数；**跨源要新一次工具调用**（不让服务端悄悄把模型给的地址改写到别处）；重定向后返回 `url` 是**最终**地址（请求地址另存）。
+- **★“不限目的地”是显式设计而非疏漏**：该 seam 明确不限制私网/回环/云元数据，隔离靠网络围栏、`tools/pre-execute` 策略或干脆不给 fetch 工具——**边界声明写在文档里，防护责任写在外层**。
+- **★与既有条分工**：`browser-automation` 与 `si-safety` 讲“直连只发公网地址、解析与每次重定向各查一次、SSRF 打云元数据”；本条讲**该 seam 不做限制这一设计边界 + 跨源重定向必须换调用**，重叠约 50%，独有增量 >45%。
+- **提升层**：工具（取回请求面）／安全（重定向分治）／可复用 Skill（“取回阶段不接 LLM 语义”判据）。
+
+## r1439A-2 · 抓取交付是三条正交判据：请求成功 / 条目活性 / 交付合规；前两条过了也不等于拿得到能用的内容（来源：arXiv 2612.28703《LexBench-Web-Fetch》+ 开源框架 Webstone `github.com/lexmount/webstone`，v5.0.0 共 532 任务 8 类，2026-12-17 提交，2026-12-19 r1439A 实拉；与 r1311C-3「200+非空≠条目仍有效（活性）」分工：那条管第二轴，本条补第三轴与验收写法；逐串判重 `task-compliant` 0 · `验收范围` 0）
+- **★第三轴：交付合规**。请求 200、条目也还活着，正文仍可能是导航壳、登录墙、被截断的首屏，或"要结构化记录却只给散文"。基准把载荷分四类验：**正文文本 / 结构化记录 / 资源链接 / 直接文件**，并分**两个范围**——main（主体内容）与 full（含附录、评论、附表）。同一页在两范围下合规性不同，"抓到了"必须注明按哪个范围。
+- **★验收契约按任务写，不按 HTTP 写**：每类任务给程序化契约（字段齐全、条目数下限、文件类型与大小、链接可解析），而不是比文本相似度；只统计"请求成功"会系统性高估可用性。
+- **判据**：拿到内容后三问——① 请求成功了吗 ② 页面描述的条目还存在吗 ③ 我拿到的是"这类任务要的载荷、在这个范围内完整"吗。第三问答不上标 `unknown`，不当已获取。
+- **提升层**：工具（抓取验收）/ 工作流（三轴判定）。触发词：交付合规、main/full 范围、acceptance contract、JS 壳、登录墙、载荷类型。
+
+## r1442C-3 · 抓取验收按"交付物契约"判，不按请求成功判：200 与文本长度都不构成可用性（来源：arXiv 2612.28703《LexBench-Web-Fetch: A Live-Web Content Acquisition Benchmark for Agent-Oriented Browsers and Web Tools》，2026-12-17 提交，532 任务 / 8 类 / v5.0.0，2026-12-19 r1442C 实拉；逐串判重 `LexBench` 1 处非本节轴 · `抓取基准` 0）
+- **★"请求成功 ≠ 交付可用内容"是被独立基准量出来的**：5 种浏览器抓取配置在"请求成功"与"任务合规交付"之间差距显著，且**按任务类别差异巨大**（静态/动态/热门/受限页、长文、文档、内嵌媒体、直连媒体文件各自不同）。
+- **★验收契约分四类交付物**：交付的**文本**、**结构化记录**、**资源链接**、**文件**，每类用任务特定契约程序化校验；并要在**两个范围**上分别判——只看主内容（main）与看全文（full），很多"抓到了"只满足前者。
+- **★除状态码与文本相似度外要单列指标**：有效性（契约通过率）、延迟、成本三轴一起报，否则"快而空"会被记成好结果。
+- **判据**：抓取任务收尾时逐项打勾——目标交付物是哪几类、验的是 main 还是 full、有没有程序化契约（不是人眼看"差不多"）、该类页面的通过率是多少。**提升层**：工作流（抓取验收）／工具（契约检查表）。触发词：LB-WF、交付契约、main/full、请求成功≠可用。
+
+## r1484B-1 · 抓站先找站内搜索端点：通用引擎对单站 top-10 平均漏 64%（来源：arXiv 2612.26861 WebSearchActions）
+- **来源**：arXiv 2612.26861，2026-12 提交，2026-12-20 r1484B 实拉 abs；逐串判重 `2612.26861` 0 · `SearchAction` 全库 0 · `站内搜索` 仅 caigou 采购验收泛提。
+- **★做法**：站点若在页面里声明了 `schema.org/SearchAction`（一份"本站搜索 URL 模板"），就能直接拿它当检索入口做联邦式抓取，不必只靠通用搜索引擎。作者据此从 Web Data Commons 2024 版整理出 6,713,767 个域名上的 7,941,993 个已声明端点，实测 130,484 个可用。
+- **★为什么值得做**：把通用引擎限定在单站检索时，该站**自身 top-10 结果平均有 64% 不在通用引擎结果里**——站内搜索能进到通用引擎没索引的页面。
+- **★选站比检索更难**：同一需求该先打哪个站，是独立子任务；该基准（586 条查询）上 LLM 重排器 nDCG@10 = 0.669，词匹配基线 BM25 只有 0.276。判据：**多站抓取不要写成"一个搜索引擎轮着换"，要写成"先选站、再打站内端点"**；站内端点取不到时再退回通用引擎。**提升层**：工具（检索入口选择）/ 工作流（抓取路径）。
+
+## r1549B-2 · 一次检索拆"自包含目标 + 2–3 条短关键词"，再用 `session_id` 续查（来源：docs.openclaw.ai `tools/parallel-search`，6,318 B，2026-12-23 r1549B 一手实拉；逐串命中 `Natural-language description of the underlying question or goal (max 5000 chars). Should be self-contained.` / `Concise keyword search queries, 3-6 words each (1-5 entries, max 200 chars each). Provide 2-3 diverse queries for best results.` / `Session id from a previous result's sessionId. Pass it on follow-up searches in the same task to improve results.` / `Parallel uses it to tune the results.`）
+- **★一个请求两个通道，写法完全不同**：`objective` 是**自包含**的自然语言目标（≤5,000 字符，不许出现"上面那个/刚才那条"这类指代）；`search_queries` 是喂检索器的关键词串（每条 3–6 词、最多 5 条、推荐 **2–3 条不同角度**、每条 ≤200 字符）。→ 判据：把整段问题当 query 丢进去是最常见的无效检索；关键词通道要的是**去语境化的短串**，目标通道才承载上下文。
+- **★同任务续查带 `session_id`**：把上一轮结果里的 `sessionId` 传回来，"improve results" 是原话；长度上限付费 1,000 字符、免费 100 字符（超了就是截断，别指望长 ID）。
+- **★`client_model` 传真实模型 slug**（如具体模型名）会让排序按该模型调优；不传则按默认策略——同一问题不同模型跑出不同排序，归因时要把这个字段算进去。
+- **★`count` 1–40**，默认跟 `tools.web.search.maxResults`，没配就是 5；要靠"多给几条"提高命中率时记得这是显式参数，不是模型自觉。
+- **判重**：全库 `search_queries` / `client_model` 0 命中；`objective` 命中处均为"任务目标"别义，重叠 <15%。
+- **提升层**：工作流（查询构造模板）／工具（参数字段语义）／可复用 Skill（"检索三件套"：自包含目标、2–3 短查询、续查 ID）。触发词：`objective`、`search_queries`、`session_id`、`client_model`。
+- **r1610C-4** 抓取失败语义与提取兜底：FetchResult 四态 success/empty/partial_failure/failure + 具名 failures，空结果与失败不混，部分失败保留健康源；result.collect 把重试留协程内；RSS 同主机串行、等待重试保留自己的槽、结果保配置顺序；Reddit 429 只重试一次；全文提取任何失败回退 feed 摘要，Firecrawl 60s/65s 超时不自动重试（来源：Horizon docs/scrapers.md + extractors.md，r1610-C 实拉；逐串命中 `A successful request with no new items still counts as successful` / `A feed waiting to retry keeps its slot` / `the feed content is used as a fallback`）
+
+## r1612B-3 · 发现型抓取配额分账与跨 run 去重：关键词不是用户时间线的过滤器；回复扩展二次计费要设上限与点赞门槛
+- **Twitter（Apify）：** `users` 取用户时间线（`source_mode: profiles`），`keywords` 是**独立**的 `source_mode: search` 搜索 run，**不是**对 users 时间线做过滤；每个关键词各起一个 run、各计一份 Apify 费用，二者可单独使用；Apify 模式下每个 profile/关键词 run 请求 `max(100, fetch_limit)` 条，**不是合并上限**（2 用户 + 1 关键词 = 3 个发现 run × 100 条）；合并结果先按时间窗过滤、再按 tweet ID 跨 run 去重。`fetch_reply_text: true` 再为重要推文起**第二次** Apify run 抓回复，`max_replies_per_tweet` 限制每条存多少回复（按互动分排序），`max_tweets_to_expand` 限制每轮扩展 run 数、`reply_min_likes` 设回复点赞门槛；评论存 `comments` 不混进正文。
+- **OpenBB：** 跨 watchlist 按文章 URL 去重；跳过字段不全（缺 URL/title/date）和早于当前时间窗的行；某个 provider 调用失败仍继续抓其他 watchlist；可选依赖未装要报 source failure，不是空成功；**所有**尝试的源都失败时 CLI 失败。
+- **判据：** 建发现任务先分“按人”与“按关键词”两条账；给每个独立 run 算配额；扩展抓取（回复/详情）单独设全局上限+质量门槛；跨 run 用稳定 ID（tweet ID / URL）去重；可选能力缺失要显形为失败。
+- **来源：** GitHub `Thysrael/Horizon` `docs/scrapers.md`，12,263 B，SHA `cd40225051512d8119fa700db3c9f5c4dffa3860`，2026-12-25 r1612-B 经 GitHub MCP 实拉；逐串命中 `start separate search runs, independently of the configured users` / `This is not a combined limit` / `Each keyword adds an actor run and associated Apify usage` / `merged with deduplication by tweet ID across all runs` / `cap on reply expansion runs per pipeline cycle, to control Apify credit usage` / `Deduplicates duplicate news across watchlists by article URL`。
+- **判重：** `max_tweets_to_expand` / `reply_min_likes` / `max_replies_per_tweet` / `fetch_limit` / `tweet ID` 全库 0 命中；`Apify` 1 处为旧条平台名；与 r1610C-4（FetchResult 四态/失败回退/RSS 同主机串行/Reddit 429）重叠约 30%，本条增量是**多发现维度独立计费、扩展 run 上限与点赞门槛、跨 run ID 去重**。**提升层**：工作流（发现任务配额分账）／工具（抓取参数语义）。触发词：keywords 独立 run、fetch_limit 非合并上限、reply expansion cap、reply_min_likes、按 tweet ID 去重、OpenBB URL 去重。
+
+## r1612C-3 · 检索面的 categories 不是索引：`categories:["research"]` 只过滤普通网页搜索，不给摘要检索/相关工作扩展/全文段落；开发问答同理
+- **先定检索面，再看查询**：Firecrawl `/search` 是**发现、排序、选源**，输入是 query 不是 URL；已知 URL 用 `/scrape`，需要点击/填表/分页再升 `/interact`。`/search` 与提取要概念分开，除非明确要抓搜索结果页；成本或延迟敏感时优先**选择性二次提取**，不要全量 hydration。要写清需要 snippets、URLs 还是 full result content，保持 query 契约稳定。
+- **`categories:["research"]` 不是论文索引**：它只是把**普通网页搜索**过滤到研究相关站点（PubMed、bioRxiv、medRxiv、arXiv、出版商站点），返回的仍是**页面结果**——**没有摘要检索、没有相关工作扩展、没有全文段落**。要查正式发表的生物医学/临床/生命科学文献（PubMed/bioRxiv/medRxiv）或 arXiv 预印本，必须换**research paper index**，别用 `/search` 的 category 冒充。
+- **`categories:["developer"]` 同理不是开发者索引**：搜 issues、pull requests、README、文档页要换 **developer index**；该 category 只是把普通网页搜索偏向开发者站点。
+- **`/interact` 最小化原则**：能直接读就别用 `/interact`；必须交互时只保留解锁数据所需的最小浏览器流程；persistent profiles 仅在确实需要跨会话认证态时用；若需求变成完全开放式浏览器自动化，应评估换 browser sandbox，而不是硬堆 `/interact`。
+- **判重**：`categories: ["research"]` / `research-affiliated` / `related-paper expansion` / `full-text passages` / `developer index` / `research paper index` 全库 0 命中；与既有 r1549B-1（agent 检索端点）/r1549B-2（搜索 query 字段）互补，本条只补**网页搜索 vs 专用索引的检索面边界**，重叠 <20%。**提升层**：工作流（选对检索面再组装查询）／可复用 Skill（检索面检查项）／工具（Firecrawl `/search` 参数语义）。触发词：Firecrawl search、categories research、research paper index、developer index、abstract search、related-paper expansion、selective hydration、interact escalation。
+
+## r1615A-2 · 网页清洗的删改判据：冗余标签四条件齐才删、表格 covered cells 留空槽位、图表不从像素推数；盲评只认首跑（全文见 `references/knowledge-base.md` §r1615A-2；提升层：工作流／工具／可复用 Skill）
+- 要点：冗余 benchmark 标签行须同时满足 presentation signal + 标签匹配 + 尾部空单元格 + 下一行有数据才丢；重复数据行与真空白行保留。跳过 controls / inactive panels / hidden UI copies，保留 active testimonial 与分隔的流式段落；删推荐旁读 aside，链接只包图片并留 caption。表格从共享 row/cell records 渲染；HTML 留 scope/caption/sections/spans，Markdown 为 covered cells 留空槽位；接受 ARIA table/row/cell roles，CSS grid 仅在行宽一致且有表头证据时当表。图表用 descriptions/axes/series/point labels，绝不从像素位置推数字。请求 Markdown/HTML 与纯文本可能选不同区域，`isArticle:false` 也可能有可读 `bodyText`；评测 manifest 先定死，通过线 ≥0.90 normalized token F1，只有首次 run 算盲评；feed 22 条空 byline 不能证明页面无作者。
+
+## r1616B-1 · 富文本抽取按“复用目的”选字段：代码缩进、公式空位、线程去重与 HTML 边界（全文见 `references/knowledge-base.md` §r1616B-1；提升层：工具／工作流／可复用 Skill）
+- 要点：复制代码用 `codeBlocks`，原链接/原缩进用 `html` 或结构化字段；Markdown 预览会把 brace-delimited 语言的 leading tabs 展开到 4 列（行内 tabs、未标语言、Make/Python 保留字面 tabs）。无原 TeX 时 MathML 保留空操作数位（空下标+上标 2 → `x^{2}`）与矩阵列位。X 线程按 status ID 去重、引用帖保留自己的 attribution/timestamp/media，重复文本但不同 ID 仍分开。alternate chart panels 读 `doc.charts`；页面输出按不可信处理，提取器不跑脚本不抓媒体，纯客户端内容取不到；`--strict-markdown` 仍 43/250 失败。

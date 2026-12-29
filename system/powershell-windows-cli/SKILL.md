@@ -72,4 +72,3 @@ modules: OI
 - **与既有条分工**：既有条讲 PowerShell 参数与编码；本条讲**入口解析被策略拦截时的最小改法**，重叠约 15%。
 - **提升层**：工具（Windows 命令入口选择）。
 - 触发词：无法加载脚本、执行策略、Restricted、openclaw.ps1、openclaw.cmd、npm 全局 shim。
-

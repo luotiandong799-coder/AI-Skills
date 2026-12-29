@@ -55,3 +55,33 @@
   - 键组 A（名称/主题）：`name:\s*paper-close-reading` 命中文件数 `0`；`paper[-_]reading` 命中 `0`；`研究过程重建` 命中 `0`；`批判性证据审查` 命中 `0`。
   - 键组 B（机制/产出）：`证据卡` 命中 `0`；`claim[- ]evidence|主张.{0,4}证据.{0,2}对齐` 命中 `0`；`quick...deep...extend` 四模式组合命中 `0`；`精读` 仅 4 个文件各 1 次且均为非精读路由语境（`wb-hv-research` 排除说明、`ki-knowledge-graph` 笔记分层句、`ci-context` 来源 URL 注释、`pi-audio` 外部 URL）。
   - 悬空路由历史：`research/wb-hv-research/SKILL.md` 第 9 行 `单篇论文精读（走 paper-close-reading）` 自提交 `17c285c01` 写入后几经删改（`ee3f545df`、`66c43c7ff`），但 `git log --all -- "*paper-close-reading*"` 为空，证明 `paper-close-reading` 路径从未真正建过技能；外部已装技能 `doubao-critical-reading-companion` 与 `paper-spine` 的 SKILL.md 也均把单篇论文精读路由给 `doubao-paper-close-reading`，而本机未安装该技能。因此四态判定为「新建补缺」，并同时接通了库内 `wb-hv-research` 的既有路由。
+
+## r1565A 论文精读方法论内化（Norman 三层精读 + GitHub 同类源码级取长补短）
+来源与许可边界：抖音「AI情报站」视频（视频号 `7722393069923994930`，49.55s）指向 `N-tongxue/norman-skill`（1233★，HEAD 分支 main；`norman-paper-reading` v1.4.0，`SKILL.md` 13,182B、SHA `04c565afea495fd20fa2f127d3af47e5d054e5a8`）。仓库根目录与该技能目录均无 `LICENSE` 文件，README「作者与许可」段仅列作者社交账号（未授予许可），且随包只有编译二进制、无源码。故本技能只吸收公开方法思想，全部中文表述与 Python 脚本独立原创编写，未下载或执行其二进制，也未照搬其 `SKILL.md` 行文。完整同类核验与源码失败反例见 `references/knowledge-base.md`。
+
+### r1565A-1 覆盖契约与材料上限闸（提升层：工作流 / 可复用 Skill）
+
+- 机制：把「阅读深度」从模糊形容词升级为可机器校验的契约三元组——`(mode, material_level, no_extension)`。上游 Norman `SKILL.md` 的启发有三条：① 无修饰的「分析这篇文章」默认 `deep`，而 `focused` 局部解释不自动获得全篇研究计划；② 多轮追问保持已确立的 mode/coverage，速度只改执行不改完整度；③ 只有摘要的访问只准做带标签的 quick 评估，不能冒充全文精读。
+- 落地与脚本锚点：`audit_reading.py` 把 `abstract_only` + `deep/extend` 设为硬错误，把 `no_extension=true` 仍生成 `actions` 设为硬错误，`partial_pages`/`fulltext_no_figures` 强制要求非空 `coverage_note`。相比纯提示词约束，**覆盖了模型在长对话追问里偷偷缩水深度、或把未读全文的报告写得像全文精读这两类高频失败**。
+- 补充侦察假说机制（借鉴 CC BY 4.0 同类 `paper-hermeneutics` 的 Phase 1 侦察阶段，自主改写）：读全文前先写内部预判「核心主张 + 最可疑断点」，读完回填证实/推翻，避免读者被作者的行文节奏同化（生成顺序仍是先通俗重构问题，再技术拆解，最后批判综合，但受模式契约裁剪）。
+
+### r1565A-2 D-卡理由溯源三态与「反后视镜」替代方案（提升层：可复用 Skill）
+
+- 机制：针对精读中最隐蔽的失真——模型把「自己觉得合理的理由」写得像「作者说的理由」——给每条设计决策加 `rationale_source` 枚举（`author_text` / `analyst_inference` / `not_reported`），并把溯源证明做成脚本硬条件：`author_text` 无短引文或页节定位即拒；`analyst_inference` 无 `inference_basis` 即拒。
+- 与同类 `scientific-critical-thinking`（`K-Dense-AI/scientific-agent-skills`，frontmatter 声明 MIT，v1.5）联动的两个前置闸：一是先定**独立实验/抽样单位与主张类型**（描述/预测/因果），点破「优化器收敛或拟合好 ≠ 参数可识别 ≠ 因果效应成立」；二是 `alternative` 与 `alternative_cost` 强制做「发表时点可行的替代 + 连锁代价」，把讨论从「换个更强的模型会怎样」拉回到真实的假设—验证权衡。缺理由时允许 `not_reported`，不设「每节必须凑满 N 条」的配额。
+
+### r1565A-3 主张-证据错位五查与三条统计/报告红线的确定性落地（提升层：工具 + 可复用 Skill）
+
+- 机制：综合 `scientific-critical-thinking`（v1.5）与 `peer-review`（v2.4，frontmatter MIT）及 Norman `C01/E01` 卡思想，把「审稿人的直觉」转成可执行规则：
+  - 报告与证据分离：「未报告」与「未执行」分开写；报告完整度、偏倚风险、证据确定性三本账不合成为质量分；偏倚按具体结局/时间点/估计值判，不整篇一刀切。
+  - 等效红线脚本化：`peer-review` 正文明确指出非显著检验不能证明等效、需要声明界值并对应区间分析，且反对事后观测功效——本技能将其落成 JSON 字段 `equivalence_margin` + `ci_within_margin` 硬校验（含关键词兜底识别「等效/无差异」），比只靠提示词提醒更难被模型绕开。
+  - 借鉴 `validate_claim_evidence.py`（位于其 `peer-review` 技能目录） 的「只输出 ID 与计数、不回显原文长句」安全设计，但用纯 Python 独立实现自洽矩阵（`SUPPORTED_CLAIM_INCONSISTENT`、`PARTIAL_CLAIM_NEEDS_ISSUE`、`UNSUPPORTED_CLAIM_NEEDS_ISSUE` 等规则码），因果支持自动提示护栏依据；四层分离（观测事实/作者解释/读者推断/未验假设）保证报告不会把解释冒充观测。
+
+### r1565A-4 三向图像差集闸（源码级修 bug）与含放弃条件的 A-卡（提升层：可复用 Skill + 工具）
+
+- 源码级失败反例（一手读 `lucas4ai/lucas-skill`·`lucas-paper-read` v1.10.5 的 `check_imgs.py`（外部脚本）实锤，SHA `13a7d549612ce7a9dc5ec5ab8a4c254003e3ad71`）：原脚本思路好（落盘后把「图要嵌进正文」做成差集检查，退出码 0/1/2），但代码有三个真实漏洞：
+  1. **只查单向孤儿、不查断链**：只算 `orphans = [p for p in imgs if p.name not in referenced]`，正文写 `![](imgs/typo.png)` 而磁盘没这文件时照样返回 0（`rc=0`），用户打开笔记就是裂图。
+  2. **`notes[0]` 只验第一个 `.md`**：`find_note` 直接 `return notes[0]`，目录里有两篇笔记时其余笔记里的裂图、漏嵌全部静默跳过。
+  3. **正则匹配裸子串且按空白截断**：`re.findall(r"imgs/([^\s)\"'\]]+)", text)` 既会把远程链接 `https://cdn.x.com/imgs/a.png` 中的子串 `imgs/a.png` 当成「已本地引用」从而洗掉孤儿图，也会在文件名含空格时只截到空格前半截导致误判；且只按文件名 `p.name` 比对，`imgs/sub/a.png` 与 `imgs/a.png` 会混淆。
+- 本技能独立实现修正（`audit_notes`）：① 解析 Markdown `![](...)`（兼容 `<...>` 与可选 title）和 `<img src=...>`，跳过 `http(s)/data:` 远程 scheme，URL-decode `%20` 并按 `resolve()` 后完整路径集合比对；② 默认扫描 `--note-dir` 下**全部** `*.md` 汇总引用并逐文件查断链；③ 双向计算孤儿图集合与断链引用列表，顺带查 `{{...}}` 未替换占位符。以上每个反例均有 `selftest_paper_reading.py` 回归测试锁死。
+- A-卡在 Norman `A01`（gap → hypothesis → controls → supporting/weakening outcomes → deliverable）与视频口播「连放弃条件都帮你考虑」基础上，补齐两条落地硬约束：`stop_or_drop_condition` 必填（止损线写在前头，防事后挪球门）；`source_gap` 必须指向台账中非 `supported` 的既有 C 卡（防「缺口凭空捏造」）。同时吸收 `lucas-paper-read` 的「读者视角 verdict（精读/略读/跳过+理由）、无伪代码写 `n/a` 绝不编造、关键表转录 Markdown、读不懂标 `(uncertain)`、落盘后不在聊天重贴全文」读者体验纪律（其仓库为 0★ 小众仓，仅取合理工程细节并注明出处）。
