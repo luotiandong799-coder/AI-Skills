@@ -17,11 +17,12 @@
   python decision_model.py --items a.txt --criteria '{"pass":"正常","spam":"广告"}'
 
 字段参考：model 固定 decision-model；question type 支持 choice/noul/score。
-密钥由环境变量 QWEN_TP_KEY（或 QWEN_TOKEN_PLAN_CN_API_KEY）或调用参数 key= 提供；2026-12-30 起移除硬编码 Key（§0.6 密钥不入仓）。
+密钥由 key= 参数、环境变量 QWEN_TP_KEY 或本机 ~/.dsh/.credentials.yaml 的 QWEN_TOKEN_PLAN_CN_API_KEY 提供（2026-12-30 移除硬编码 Key，§0.6 密钥不入仓）。
 """
 import argparse
 import json
 import os
+import pathlib
 import sys
 import urllib.error
 import urllib.request
@@ -30,10 +31,30 @@ ENDPOINT = "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/s
 DEFAULT_KEY = ""  # 不内置明文密钥，统一走 _resolve_key()
 
 
+def _local_credential_key():
+    cred = pathlib.Path.home() / ".dsh" / ".credentials.yaml"
+    try:
+        lines = cred.read_text("utf-8").splitlines()
+    except OSError:
+        return ""
+    in_refs = False
+    for ln in lines:
+        s = ln.strip()
+        if s == "refs:":
+            in_refs = True
+            continue
+        if in_refs:
+            if ln and not ln.startswith(" "):
+                break
+            if s.startswith("QWEN_TOKEN_PLAN_CN_API_KEY:"):
+                return s.split(":", 1)[1].strip().strip('"').strip("'")
+    return ""
+
+
 def _resolve_key(key=None):
-    k = key or os.environ.get("QWEN_TP_KEY") or os.environ.get("QWEN_TOKEN_PLAN_CN_API_KEY")
+    k = key or os.environ.get("QWEN_TP_KEY") or os.environ.get("QWEN_TOKEN_PLAN_CN_API_KEY") or _local_credential_key()
     if not k:
-        raise RuntimeError("缺少千问 Token Plan 密钥：请设置环境变量 QWEN_TP_KEY 或在调用时传 key=...（已按 §0.6 移除硬编码密钥）")
+        raise RuntimeError("缺少千问 Token Plan 密钥：请设置环境变量 QWEN_TP_KEY、传 key=... 或在 ~/.dsh/.credentials.yaml 配置 QWEN_TOKEN_PLAN_CN_API_KEY")
     return k
 
 
