@@ -79,7 +79,7 @@ modules: KI,DI,TI
 1. 简历 `cv.md`（或用户提供的原件）= 事实层：雇主、日期、学历、数字只能来自这里。
 2. 定制变体只能改写：改措辞、改标题、调顺序、删减、调侧重——**禁止新增简历里没有的雇主/日期/学历/数字**。
 3. 永不替用户点提交；邮件/打招呼只出草稿。
-4. 不编造经历与指标；不隐瞞外包经历（用项目而非 title 吸引人）。
+4. 不编造经历与指标；不隐瞒外包经历（用项目而非 title 吸引人）。
 5. HR 问婚育/年龄/加班：帮用户备得体应对，不美化问题本身。
 
 ## 国内特殊提醒（评估中命中即提示）
@@ -115,7 +115,7 @@ JD 如下：<粘贴 JD 全文>
 1. 进目录：`cd ph_voht8l9yxt4d\简历skill\repos\career-ops-china` → `npm install` → `npx playwright install chromium`（只为生成 PDF）
 2. 复制配置：`copy config\profile.example.yml config\profile.yml`；`copy templates\portals-china.example.yml portals.yml`
 3. 在同一目录开 `claude` → 说 **「帮我配置 career-ops-china」** → 按 CLAUDE.md 引导：贴简历（整理成 `cv.md`）→ base 城市/能否搬迁/目标岗位/期望薪资 → 增删目标公司 → 了解你（优势/deal-breaker/最自豪项目，给得越多过滤越准）
-4. 日常：**直接贴 JD 文本/截图/URL** → 自动全流程（A–F + report + 定制简历 PDF + tracker）；或 `/career-ops inbox` 批量评估 bookmarklet 抓来的 JD（`npm run inbox-server` → `npm run build-bookmarklets` → 把按钮拖到书签欄 → 打开 JD 页点按钮）；`/career-ops offer` 只评估不出 PDF；`/career-ops tracker` 看投递状态；`/career-ops deep` 公司调研；`/career-ops apply` 填表助手（**不提交**）
+4. 日常：**直接贴 JD 文本/截图/URL** → 自动全流程（A–F + report + 定制简历 PDF + tracker）；或 `/career-ops inbox` 批量评估 bookmarklet 抓来的 JD（`npm run inbox-server` → `npm run build-bookmarklets` → 把按钮拖到书签栏 → 打开 JD 页点按钮）；`/career-ops offer` 只评估不出 PDF；`/career-ops tracker` 看投递状态；`/career-ops deep` 公司调研；`/career-ops apply` 填表助手（**不提交**）
 5. 防造假：`npm run sync-check`（变体简历新增 `cv.md` 没有的事实直接报错）；飞书集成按 `docs/FEISHU.md`（可选插件）
 6. 换方向：它对「AI/数据/后端/平台」方向预置了 archetype，**换采购/供应链只需跟它说一句改方向**（`docs/MODES.md` 「换方向」）
 
