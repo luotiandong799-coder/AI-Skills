@@ -16,6 +16,7 @@ WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（
 | `agent/ defaults/ engineering/ media/ meta/ research/ system/ writing/` | 8 类技能（142 个 SKILL.md），见下表 |
 | `module-memory/` | 十三模块镜像：`00_总索引.md`、`00_技能分类总表.md`（自动生成）、13×`MEMORY.md`；本地真身 `ph_z3ykfymlbg0z\ph_dlu3mgxynqs6\module-memory\` |
 | `memory/co-learn/` | 共学区：`doubao/` `workbuddy/` 按 `YYYY-MM-DD/YYYY-MM-DD_主题.md` 落盘，规则见 [`memory/co-learn/README.md`](memory/co-learn/README.md) |
+| `research/rsi-research/` | 非技能研究资产：RSI（递归自我改进）可复算评估与审计体系 v3.3，入口 [`research/rsi-research/README.md`](research/rsi-research/README.md)（26 文件：规则层/证据层/输出层 + 复算与自检脚本；15 号评审包已两层索引拆分） |
 | `_tools/` | 校验与同步脚本（见「门禁与常用命令」） |
 | `.githooks/` | pre-commit / pre-push 门禁（`core.hooksPath=.githooks` 已启用） |
 | `00_*.md` | 根规则 / 入口：总目录、做前预读、记忆治理广播、每日学习规则、工具优胜劣汰治理、记忆管理规则等 |

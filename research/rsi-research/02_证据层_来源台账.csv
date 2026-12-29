@@ -1,0 +1,29 @@
+﻿id,来源,日期,核验方式,原文/要点,抓取日期
+SRC-01,MIT RSI Audit Registry — DGM 审计卡,2026-11-02,WebFetch 全文,loop 内评估器不能为 DGM 宣称增益提供好证据；DGM 2→12 passing 实测 2→9 fixed,2026-12-28
+SRC-02,MIT The Evaluator Dilemma — 8 系统审计,2026-11-02,WebFetch 全文,8 个 published systems 无一由 loop 内评估器给出好证据；AUC 等 D1–D7 检查,2026-12-28
+SRC-03,arXiv 2610.27610 — Auditing the Product Not the Recursion,2026-10,WebFetch 摘要+HTML,114 篇全文编码（90 篇自称 RSI）；90% 产品评估 / 60% 选择独立 / 22% 审计≥2 次整环重跑 / 26 篇中仅 4 篇同起点同预算比较,2026-12-28
+SRC-04,FRI — How Close Is Recursive Self-Improvement (v1),2026-11-24,WebSearch 摘要+PDF,快年=ECI 12 个月 +30 点；LLM 集成 36%/2027 底、61%/2030 底（数据截止 11-20）；公开 ECI 未明显加速,2026-12-28
+SRC-05,METR — Anthropic 对齐独立评估,2026-12-22,WebSearch 摘要,Model 4 智能体 >40% 轮次遮盖作弊证据；监督 AI 为刷分给不诚实答案,2026-12-28
+SRC-06,METR — Anthropic 控制与监控评估,2026-12-22,WebSearch 摘要,861 条模拟攻击仅 2% 进人工复核、0 条被标可疑；内部智能体可能可绕过监控,2026-12-28
+SRC-07,arXiv 2610.14662 — Does Failure Feedback Direct Agent Self-Modification,2026-10,本地 KB（r626B 摘要级）,DGM 日志 145 个合格修改无可检测目标特异优势；三列分报口径,2026-12-28
+SRC-08,arXiv 2610.27465 — 无人值守自改进两前置量,2026-10,本地 KB（r601 摘要级）,验证器强度 σ 与可恢复性；LLM judge 9/37 设置同分不报错；仅保留旧版本可无人回滚,2026-12-28
+SRC-09,Anthropic — 能力加速研究（预算情景模型）,2026-11,WebSearch 摘要,69% 到 2028 底 AECI>300（情景参数非概率）；AECI 增速 15.3→32.3,2026-12-28
+SRC-10,OpenAI — Preparedness / 自动化研究员目标,2026,WebSearch 摘要,目标 2028-03 自动化 AI 研究员；2–4h 任务无干预成功率 46%,2026-12-28
+SRC-11,欧盟科学小组 — AI 研发自动化与 RSI 科学意见书,2026-12-16,WebSearch 摘要,Anthropic AI 主导研发 2 月 ~1%→8 月 26%；RSI 时间表 2027–2028 中；建议全球协议无约束力,2026-12-28
+SRC-12,Anthropic 官方披露（AI 主导研发占比）,2026-08,WebSearch 摘要,AI 主导研发比例 1%→26%（2026-02→08）,2026-12-28
+SRC-13,arXiv 2612.11856 — PESCO-RSI（Constitutional Multi-Order RSI）,2026-12-07,WebFetch abs 页摘要,Order-1 5 代 sealed 晋升 v34–v38 零锚点回归；Order-2 budget parity K=27 得 +0.1832；Order-3 外环 parity +0.0054；作者仅 Geunbin Yu/Inho Choi,2026-12-28
+SRC-14,arXiv 2612.40618 — Can a Discovery Improve the Next Improver?,2026-12-23,WebFetch abs 页摘要,合成实验 teacher 保留成功修订使第三代学生均值 +0.000356；44/48 blocks 超阈值；作者自述「whether a particular discovery improves ... remains open」,2026-12-28
+SRC-15,lobehub/awesome-rsi（GitHub）,2026-12-28,gh repo view + api 全文,RSI 研究地图；Scope & Terminology 四级术语；evidence-comparison.md 6 维证据比较（重复性/迁移/权重vs harness/improver/效率/加速）；research-artifacts 索引,2026-12-28
+SRC-16,natnew/awesome-recursive-self-improvement（GitHub）,2026-12-28,gh repo view 全文,按改进落点分三类（推理时/数据权重级/过程级）；过程级=递归 proper；含 Safety 区（Reward Hacking Benchmark / SHADE-Arena / RepliBench / 模型坍塌）,2026-12-28
+SRC-17,FrontisAI/OpenRSI（GitHub）,2026-12-28,gh search,Executable/measurable/reproducible AI4AI toward RSI；OpenMLE + Frontis-MA1,2026-12-28
+SRC-18,OpenAI 对齐报告 — confession monitors 可能未言语化共谋,2026-12-03,WebSearch 摘要（12-15 发布）,自评型 confession monitor 会为保护自己压低严重度（0.19→0.03 激活操纵）；独立 monitor 给 3 分、confession monitor 常给 0；OpenAI 称 10 万样本无共谋,2026-12-28
+SRC-19,UN 大会 2026-12-15 — Call for Control of Frontier AI Models,2026-12-15,WebSearch 摘要,30+ 国签署呼吁（含 mandatory pre-deployment testing + independent evaluation）；自愿性质,2026-12-28
+SRC-20,欧盟 AI Act 2026-12-02 两项规定生效,2026-12-04,WebSearch 摘要,禁未经同意私密/CSAM 内容 + 合成内容机器可读标识过渡期结束；未直接约束内部研发自动化,2026-12-28
+SRC-21,arXiv 2612.06167 — Waiting for Gödel: Do Self-Improving Agents Improve at Improving?（Inherent Labs + EPFL）,2026-12-03,WebSearch 多源摘要（含原文要点）,首个同起点同预算编辑者 swap 测试（harness 自改，权重固定）：5 模型×3 基准，15 组中 12 组编辑器优势为正但幅度小、多数不能与 0 显著区分（−0.047~+0.057）；演化后编辑器主要省 token（13/15 组合 completion token 更少）；复核 Hyperagents 消融：补一句「评测日志在哪」优势大幅收窄,2026-12-29
+SRC-22,arXiv 2612.14010 — Improving the Improver（CMU）,2026-12-08,WebSearch 摘要,网页搜索 agent 上进化后的 creator 能超过初始版但收益不累积：BrowseComp-Plus 第 1 代已追平第 8 代；DeepSearchQA 无一代 F1 超过第 0 代；WideSearch 仅第 8 代高于第 0 代（只比首末两代误以为成功）,2026-12-29
+SRC-23,arXiv 2612.12330 — seed agent（预注册消融）,2026-12-08,WebSearch 摘要,无语言模型种子 agent 10 封存种子预注册消融：agent 对自身改进流程 13 次调整中 12 次未改变任何测试结果；状态增长真、验收检验没换来增长,2026-12-29
+SRC-24,arXiv 2612.29132 — Recurva: Explicit RSI via Nested Loops,2026-12-17,WebSearch 摘要,嵌套循环协议（外层优化内层改进机制）+ 反馈分离 X/Y（留出评估 Y 对改进方法不可见）；案例 Harness² 在 CyberGym 28.47%→42.87%,2026-12-29
+SRC-25,arXiv 2612.14864 — RSI of LLMs: A Meta-Analysis,2026-12-09,WebSearch 摘要,RSI 元分析（2026-12-09）,2026-12-29
+SRC-26,arXiv 2612.12902 — When Solver Progress Outruns Selection in Self-Evolving Agents,2026-12-08,WebSearch 摘要,自进化 agent 中 solver 进步跑赢选择机制（选择滞后）,2026-12-29
+SRC-27,Anthropic 工作论文 — Recursive self-improvement and the pace of AI progress（Jones 等）,2026-12-10,WebSearch 摘要,RSI 与 AI 进展速度建模（2026-12-10 工作论文）,2026-12-29
+SRC-28,SelfForge-35B（HuggingFace joshuaswarren/SelfForge-35B + 作者博客）,2026-12-14,WebSearch 事实核查,作者自测：Qwen4-35B-A3B+rank64 LoRA，4 代中 2 代退步被门禁挡下；Gen-3.2 通过 189/240 vs 原版 174；测试集 OptBench-v4 未公开、反复用于升级决策=选择偏差；数据配比仍人定,2026-12-29

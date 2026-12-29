@@ -1,0 +1,18 @@
+﻿id,项目名称,机构,首发时间,原始证据,AI自主程度,改进对象,主张级别,评价方法,资源投入,人类干预,跨代验证,独立复现,证据等级,审计结论,来源ID
+S01,DGM,Sakana AI + UBC,2025-05,arXiv 2505.22954,高：AI 自改 agent 代码入档并续写,代码（agent 自身）,C3,SWE-bench / Polyglot,中,低（开放式探索）,是,部分（MIT 审计重测）,B,部分成立：自报 2→12 passing；审计实测 2→9 fixed,SRC-01
+S02,AI Scientist-v2,Sakana AI,2025-04,arXiv 2504.08066,高：端到端生成论文,研究流程,C1,workshop 人工评审,低,中（人定主题）,否,部分,B,部分成立,SRC-02
+S03,AlphaEvolve,Google DeepMind,2025-05,arXiv 2506.13131,中高：进化搜索自动发现算法,算法（矩阵乘法/调度）,C1,数学验证 + 生产指标,高,中（人设目标与验证）,否,部分,B,成立（算法/产品层；非递归）,SRC-03
+S04,SEAL,MIT,2025-06,arXiv 2506.10943,中：模型自编辑数据并改权重,模型权重/数据,C1,知识融入 + 指令遵循,低,低,是（链式自编辑）,部分,B,部分成立：单轮成立；链式自编辑灾难性遗忘,SRC-04
+S05,GEPA,研究团队（arXiv）,2025-07,arXiv 2507.19457,中：反思式进化优化 prompt,prompt/程序,C1,四项任务基准,中,中,否,部分,B,成立（产品层）,SRC-05
+S06,R-Zero,研究团队（arXiv）,2025-08,arXiv 2508.05004,中：自生成课程共进化,数据/模型,C1,推理基准,中,低,是,否,B,部分成立：审计发现标签随训练漂移（D6）,SRC-06
+S07,OpenRSI molmoweb,OpenRSI,2026,MIT 审计 + 项目页,高,代码,C4,隐藏测试集,低,低,否,否,C,不成立：新数据 0.009→0.002；CI 排除原增益,SRC-07
+S08,autoresearch,Karpathy,2026,MIT 审计 + 代码库,中,代码/文本,C1,新文本 + 30 分钟复测,低,中,否,部分（审计复跑）,B,部分成立：改动在 30 分钟与新文本下成立,SRC-07
+S09,MAE,研究团队（arXiv）,2025,MIT 审计,中,模型,C1,独立评分复核,中,低,是,否,B,不成立：独立评分后增益不显著,SRC-07
+S10,MASS,研究团队（arXiv）,2026,MIT 审计,中,模型,C1,独立评分复核,中,低,是,否,B,证据不足,SRC-07
+S11,EvoLM,研究团队（arXiv）,2026,MIT 审计,中,模型/rubric,C1,独立评分复核,中,低,是,否,B,不成立：独立评分后增益不显著,SRC-07
+S12,Anthropic 内部研发自动化,Anthropic,2026-08,官方披露 + METR,中：AI 主导研发 1%→26%（2→8 月）,研发流程,C1,内部口径 + METR 驻场,高,低,否,部分（METR 估 1.9×；CI 1.5–2.8）,C,部分成立（自报为主）,SRC-12
+S13,PESCO-RSI（Constitutional Multi-Order RSI）,Classic Mate（arXiv 2612.11856）,2026-12-07,arXiv 2612.11856（预印本）,中高：自改 prompt/代码并分级晋升,代码/策略/元优化器（Order 1–3）,C4,budget parity（K=27）sealed generations v34–v38 + 锚点回归 0/48,未披露,低（自带 kill-switch）,是（5 代 sealed，自报）,否（单方预印本）,C,待核：单方自报「budget parity 跨代增益」未独立复现 → 不进等级,SRC-13
+S14,Can a Discovery Improve the Next Improver?,Orchardum（arXiv 2612.40618）,2026-12-23,arXiv 2612.40618（预印本）,低：合成实验 teacher→student→student,教学规则（合成）,C4,合成任务 44/48 blocks 超阈值；均值增益 +0.000356,低,无,是（三代教学链）,否,C,证据不足：合成 toy 实验，作者自述「是否改善继任者方法仍开放」,SRC-14
+S15,Waiting for Gödel（编辑者 swap 测试）,Inherent Labs + EPFL（arXiv 2612.06167）,2026-12-03,arXiv 2612.06167（预印本）,高：五模型自改 harness（权重固定）,harness（提示/工具/控制流）,C4,首个同起点同预算编辑者 swap 测试（15 组：5 模型×3 基准）,中（6h 墙钟/次，不限 token）,低,是（含 archive 搜索给 20/10 代）,否, B,不成立：演化编辑者未稳定更强（12/15 为正但多数不显著、−0.047~+0.057；主要省 token 13/15）,SRC-21
+S16,Improving the Improver（CMU）,CMU（arXiv 2612.14010）,2026-12-08,arXiv 2612.14010（预印本）,高：creator 改执行者 harness 也改自己,harness/creator,C4,同条件改同一参考执行者（3 基准×3 模型×8 代）,中,低,是（8 代）,否, B,不成立：收益不累积（BrowseComp-Plus 第 1 代已追平第 8 代；DeepSearchQA 无代超第 0 代）,SRC-22
+S17,seed agent（预注册消融）,arXiv 2612.12330,2026-12-08,arXiv 2612.12330（预印本）,中：改自身状态与流程设置,状态/流程设置,C4,10 封存种子预注册消融,低,低,是（预注册）,否, B,不成立：13 次流程调整 12 次未改变任何测试结果,SRC-23
