@@ -351,6 +351,39 @@ def check_ll_closed_loop():
     return lines, ok
 
 
+def check_method_skillify():
+    """最高法则「可复用方法必走技能化链」全体送达校验（2026-12-30 用户定）。"""
+    lines, ok = [], True
+    tokens = ['最高法则：可复用方法必走技能化链', '同类组合成新 skill']
+    targets = [
+        (SRC, 'AGENTS 真身'),
+        (str(Path.home() / '.workbuddy' / 'AGENTS.md'), 'WB AGENTS'),
+        (str(Path.home() / '.dsh' / 'AGENTS.md'), 'DSH AGENTS'),
+        (str(Path.home() / '.gemini' / 'AGENTS.md'), '反重力入口'),
+        (str(Path.home() / 'Doubao' / 'AGENTS.md'), '豆包本机入口'),
+        (INJECT, 'DSH 注入内联'),
+        (os.path.join(SKILL_ROOT, 'memory', 'co-learn', 'doubao', '00_做前预读_指针.md'), '豆包云端指针'),
+        (os.path.join(SKILL_ROOT, '00_DeepLearningAI每日学习规则.md'), '每日学习 SOP'),
+        (os.path.join(SKILL_ROOT, '00_三方同守_记忆治理广播.md'), '共学广播'),
+        (os.path.join(GUILD, 'rules', 'universal.md'), '总线 universal'),
+    ]
+    for path, label in targets:
+        if not os.path.isdir(os.path.dirname(path)):
+            lines.append("[SKIP] %s 宿主目录不存在" % label)
+            continue
+        if not os.path.isfile(path):
+            lines.append("[MISS] %s 不存在" % label)
+            ok = False
+            continue
+        body = open(path, 'r', encoding='utf-8', errors='replace').read()
+        miss = [k for k in tokens if k not in body]
+        if miss:
+            lines.append("[FAIL] %s 缺最高法则锚点: %s" % (label, str(miss)))
+            ok = False
+        else:
+            lines.append("[OK] %s 含最高法则" % label)
+    return lines, ok
+
 def main():
     check_only = '--check' in sys.argv
     lines, ok = sync_agents(check_only)
@@ -372,6 +405,8 @@ def main():
     sub, ok9 = check_afss_rules()
     lines += ['', '--- 技能话语优化与合理分类（AFSS v1.0）落地 ---'] + sub
     sub, ok10 = check_ll_closed_loop()
+    sub, ok11 = check_method_skillify()
+    lines += ["", "--- 最高法则：可复用方法必走技能化链落地 ---"] + sub
     lines += ['', '--- 0.23 每日学习闭环与薄弱点优先落地 ---'] + sub
 
     skills = scan_skills()
@@ -387,7 +422,7 @@ def main():
                 shadow.append(name)
     lines.append('user-dsh 根(~/.dsh/skills) 遮蔽候选: %d %s' % (len(shadow), shadow))
 
-    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8 and ok9 and ok10
+    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8 and ok9 and ok10 and ok11
     if dup or shadow:
         ok = False
     lines.append('')
